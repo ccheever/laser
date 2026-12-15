@@ -19,3 +19,20 @@ for name,marker in [('modules.rs',b'#[cfg(test)]\nmod tests {'),('shape_schema.r
 (dst/'modules').mkdir(exist_ok=True)
 for f in ['store.rs','output.rs']:
     shutil.copyfile(here/f,dst/'modules'/f)
+
+# Only the isolated test tree gets this wrapper. Every returned Doc
+# must correspond to a completed K answer on the calling thread.
+if os.environ.get('CLI_MODULE_TRACE'):
+    output=dst/'modules/output.rs'
+    source=output.read_text()
+    assert source.count('pub fn run(')==1
+    output.write_text(source.replace('pub fn run(', 'fn run_inner(')+"""
+impl Doc {
+    pub fn run(self, op: u32, root: u32) -> (Self, u32, u32) {
+        let before = cli_k::calls(op);
+        let result = self.run_inner(op, root);
+        assert_eq!(cli_k::calls(op), before + 1, "missing K answer for op {op}");
+        result
+    }
+}
+""")

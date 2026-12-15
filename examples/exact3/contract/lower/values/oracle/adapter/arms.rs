@@ -11,7 +11,7 @@ pub(super) struct Arms {
 
 impl Arms {
     fn intern(&mut self, name: &str) -> u32 {
-        let n = self.names.len() as u32;
+        let n = u32::try_from(self.names.len()).expect("projection exceeds the K u32 limit");
         *self.names.entry(name.into()).or_insert(n)
     }
 
@@ -79,7 +79,7 @@ impl Arms {
             }
             _ => [0, 0, 0, 0, query(e)],
         };
-        let n = self.spans.len() as u32;
+        let n = u32::try_from(self.spans.len()).expect("projection exceeds the K u32 limit");
         self.rows.extend(row);
         self.spans.push(at);
         n

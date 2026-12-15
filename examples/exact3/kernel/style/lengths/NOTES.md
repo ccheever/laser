@@ -1,0 +1,77 @@
+# Lengths interface
+
+## For the lead
+
+The lengths group selects schema metric and ramp declarations
+through oracle/provider.py. It reuses the cell policy, viewport
+reader, ordered property handle map and number writer. The wire
+group can consume ks_len_read and ks_len_encode unchanged.
+The style row writer calls the same public prepare and of
+interfaces in the disposable integration workspace.
+
+## Relative values
+
+The low word of ks_len_parse packs the unit in the low byte and
+its argument above. The high word preserves binary32 bits.
+All ones means no parse. Unit ordinals 0 through 7 mean rem,
+em, text style, hairline, length ramp, capped text style,
+viewport and font expression. The last is a separate request
+to the comparison parser. Mode 0 parses ordinary units. Use
+1 for text styles, 2 for named lengths and 3 before font math.
+
+ks_len_policy uses the same bit index as StyleMask. Bits 0, 1
+and 2 mean relative allowed, pixel-only and nonnegative. Stroke
+width takes pixels only with a nonnegative constraint. It
+differs from the signed dash offset. ks_len_accept returns 0
+for no conversion, 1 for a retained pair and 2 through 6 for
+the five WrongKind diagnostics. ks_len_route returns a request
+for relative lookup alone, with a cell fallback, with a pixel
+fallback, for a unitless zero, or first for a font expression.
+Set attempted after an unsuccessful font lookup.
+
+Supply a sampled viewport basis or evaluated expression to
+ks_len_basis. The other tags read only scalar arguments and
+schema ROM. ks_len_px caps a text style before returning it.
+For other units it multiplies the basis by the authored number.
+A relative row's payload can own an interned expression. The
+K property map operates on unique opaque slots. The bridge
+publishes moved slots in map order and drops a displaced slot.
+
+## Wire progress
+
+Pass four u64 mask words and at most the next ten bytes to
+ks_len_read. Set header only for the two-byte count. For the
+first row pass u32::MAX as prev. Later calls pass the preceding
+accepted bit. Output words are consumed bytes, row or count,
+tag, index, number bits and size of an incomplete read. Status
+0 rejects the prefix, 1 returns a count, 2 commits a scalar,
+3 requests a comparison decoder at the current offset, 4
+reports truncation and 5 refuses a short ABI buffer. Advance
+by consumed bytes even for status 0 or 4. On truncation the
+caller reports all bytes left at that point. ks_len_encode
+accepts u32::MAX for the count prefix and writes no partial
+field if the buffer is short.
+
+## Text requests
+
+ks_len_scan returns the next requested range relative to the
+remaining suffix. Modes 0 and 1 request a base or a math word.
+Pass a bit set of already reported scale names for named_in,
+or zero to visit repetitions. Mode 2 returns only shadow items
+requiring substitution and folding. Submit replies through
+ks_len_insert. Its return is the full required byte count.
+
+ks_len_parts writes five half-open byte spans for style, weight,
+size, leading and family. A missing part uses u32::MAX as both
+bounds. An authored empty leading has equal ordinary bounds.
+ks_len_member takes the suffix after the previous comma. It
+returns a family, a generic or the system alias and writes
+the next comma offset and name bounds. ks_len_key emits one
+member, including any leading comma and required quotes.
+
+The theme action codes 0 through 4 request the authored value,
+the underlying base, another alias lookup, a calculation over
+base names or shadow substitution. The caller supplies the
+current lookup depth. Decisions are valid for that invocation
+only. TLS scope guards, recording and callback lifetimes remain
+with the host.

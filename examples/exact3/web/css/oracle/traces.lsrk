@@ -1,0 +1,144 @@
+fn web_css_test_attr(tag: u8, css, want: Slice[u8]) -> bool:
+	facets fuel
+	var s: FixedArray[u32, 5]=fixed_new()
+	var pool: FixedArray[u8, 1]=fixed_new()
+	var used: FixedArray[u32, 1]=fixed_new()
+	var dst: FixedArray[u8, 128]=fixed_new()
+	let n=web_css_attr(edit s: s.as_mut_slice(), edit data: pool.as_mut_slice(), tag:, css:, edit used: used.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(want.len))
+	return n==as_i64(want.len) and dst.as_slice().eq_at(0,want)
+
+fn web_css_test_fold(text: Slice[u8], ends: Slice[u32], want: Slice[u8], expected: Slice[u32]) -> bool:
+	facets fuel
+	var offsets: FixedArray[u32, 16]=fixed_new()
+	var dst: FixedArray[u8, 512]=fixed_new()
+	let n=web_css_fold(text:, ends:, edit offsets: offsets.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(want.len))
+	if n!=as_i64(expected.len) or not dst.as_slice().eq_at(0,want): return false
+	for i in 0..<expected.len:
+		if offsets[i]!=expected[i]: return false
+	return true
+
+fn web_css_test_four(edit s: Slice[u32], edit data: Slice[u8], css, want: Slice[u8], edit snap: Slice[u32], final: bool) -> bool:
+	facets fuel
+	var dst: FixedArray[u8, 512]=fixed_new()
+	var used: FixedArray[u32, 1]=fixed_new()
+	var pos: u32=0
+	let tags=b"HJPQ"
+	for i in 0..<4:
+		let n=web_css_attr(edit s:, edit data:, tag: tags[i], css:, edit used: used.as_mut_slice(), edit dst: dst.as_mut_slice().tail_mut(pos))
+		if n<0: return false
+		pos+=as_u32(n)
+		if i==1 and not final:
+			if web_css_snapshot(s:, edit dst: snap)!=1: return false
+	return pos==want.len and dst.as_slice().eq_at(0,want)
+
+fn web_css_test_trace(css, tokens: Slice[u8], before, change, uses: u32, source: Slice[u8], start: u32, want: Slice[u8], a, z: u32, attrs: Slice[u8]) -> bool:
+	facets fuel
+	var s: FixedArray[u32, 11]=fixed_new()
+	var pool: FixedArray[u8, 128]=fixed_new()
+	var dst: FixedArray[u8, 512]=fixed_new()
+	var snap: FixedArray[u32, 1]=fixed_new()
+	var delta: FixedArray[u32, 2]=fixed_new()
+	if web_css_init(blockers: 0, strings: b"", edit s: s.as_mut_slice())!=0: return false
+	if web_css_apply(edit s: s.as_mut_slice(), blockers: 0, edit dst: dst.as_mut_slice())!=3: return false
+	if not dst.as_slice().eq_at(0,source.take(3)): return false
+	if not web_css_test_four(edit s: s.as_mut_slice(), edit data: pool.as_mut_slice(), css:, want: tokens, edit snap: snap.as_mut_slice(), final: false): return false
+	if snap[0]!=before: return false
+	if web_css_diff(s: s.as_slice(), prev: snap.as_slice(), edit dst: delta.as_mut_slice())!=2: return false
+	if delta[0]!=0 or delta[1]!=change: return false
+	if not web_css_next(edit s: s.as_mut_slice()): return false
+	if not web_css_replay(edit s: s.as_mut_slice(), deltas: delta.as_slice()): return false
+	if web_css_snapshot(s: s.as_slice(), edit dst: snap.as_mut_slice())!=1 or snap[0]!=uses: return false
+	if web_css_finalize(edit s: s.as_mut_slice(), data: pool.as_slice())<0: return false
+	if web_css_snapshot(s: s.as_slice(), edit dst: snap.as_mut_slice())!=0: return false
+	var geometry: FixedArray[u32, 6]=fixed_new()
+	var updated: FixedArray[u32, 6]=fixed_new()
+	var flags: FixedArray[u32, 1]=fixed_new()
+	geometry[0]=1
+	geometry[2]=start
+	geometry[3]=source.len
+	let n=web_css_sheet_emit(s: s.as_slice(), data: pool.as_slice(), text: source, geometry: geometry.as_slice().take(4), edit updated: updated.as_mut_slice(), edit flags: flags.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(want.len))
+	if n!=as_i64(want.len) or not dst.as_slice().eq_at(0,want): return false
+	if updated[2]!=a or updated[3]!=z: return false
+	geometry[0]=2
+	geometry[1]=1
+	geometry[5]=source.len-start
+	let m=web_css_sheet_emit(s: s.as_slice(), data: pool.as_slice(), text: source, geometry: geometry.as_slice(), edit updated: updated.as_mut_slice(), edit flags: flags.as_mut_slice(), edit dst: dst.as_mut_slice())
+	if m!=n or not dst.as_slice().eq_at(0,want): return false
+	if updated[1]!=1 or updated[2]!=a or updated[3]!=z or updated[4]!=0 or updated[5]!=z-a: return false
+	return web_css_test_four(edit s: s.as_mut_slice(), edit data: pool.as_mut_slice(), css:, want: attrs, edit snap: snap.as_mut_slice(), final: true)
+
+fn web_css_test_insert(edit s: Slice[u32], edit data: Slice[u8], css: Slice[u8]) -> bool:
+	facets fuel
+	var dst: FixedArray[u8, 32]=fixed_new()
+	var used: FixedArray[u32, 1]=fixed_new()
+	for i in 0..<5:
+		if web_css_attr(edit s:, edit data:, tag: 72, css:, edit used: used.as_mut_slice(), edit dst: dst.as_mut_slice())!=4: return false
+	return true
+
+fn web_css_test_resolve(text: Slice[u8], allow: u32, want: Slice[u8], mask: u32, rules, pairs: Slice[u8]) -> bool:
+	facets fuel
+	var s: FixedArray[u32, 23]=fixed_new()
+	var pool: FixedArray[u8, 128]=fixed_new()
+	var flags: FixedArray[u32, 3]=fixed_new()
+	var dst: FixedArray[u8, 1024]=fixed_new()
+	if web_css_init(blockers: 0, strings: b"", edit s: s.as_mut_slice())!=0: return false
+	if not web_css_test_insert(edit s: s.as_mut_slice(), edit data: pool.as_mut_slice(), css: b"color:red;"): return false
+	if not web_css_test_insert(edit s: s.as_mut_slice(), edit data: pool.as_mut_slice(), css: b"color:blu;"): return false
+	if not web_css_test_insert(edit s: s.as_mut_slice(), edit data: pool.as_mut_slice(), css: b"box-shadow:<&'\";"): return false
+	if web_css_finalize(edit s: s.as_mut_slice(), data: pool.as_slice())!=3: return false
+	for i in 0..<3:
+		flags[i]=allow
+	let n=web_css_resolve(s: s.as_slice(), data: pool.as_slice(), text:, edit flags: flags.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(want.len))
+	if n!=as_i64(want.len) or not dst.as_slice().eq_at(0,want): return false
+	for i in 0..<3:
+		if flags[i]!=(allow|(((mask>>i)&1)<<1)): return false
+	let m=web_css_rules(s: s.as_slice(), data: pool.as_slice(), flags: flags.as_slice(), pairs: false, edit dst: dst.as_mut_slice())
+	if m!=as_i64(rules.len) or not dst.as_slice().eq_at(0,rules): return false
+	let p=web_css_rules(s: s.as_slice(), data: pool.as_slice(), flags: flags.as_slice(), pairs: true, edit dst: dst.as_mut_slice())
+	return p==as_i64(pairs.len) and dst.as_slice().eq_at(0,pairs)
+
+pub fn test_web_css_retry() -> bool:
+	facets fuel
+	var s: FixedArray[u32, 11]=fixed_new()
+	var data: FixedArray[u8, 4]=fixed_new()
+	var used: FixedArray[u32, 1]=fixed_new()
+	var dst: FixedArray[u8, 4]=fixed_new()
+	if web_css_init(blockers: 0, strings: b"\x1d", edit s: s.as_mut_slice())!=0 or web_css_enabled(s.as_slice()): return false
+	if web_css_init(blockers: 0, strings: b"x", edit s: s.as_mut_slice())!=0 or not web_css_enabled(s.as_slice()): return false
+	if web_css_attr(edit s: s.as_mut_slice(), edit data: data.as_mut_slice().take_mut(3), tag: 72, css: b"x:1;", edit used: used.as_mut_slice(), edit dst: dst.as_mut_slice())!= -1: return false
+	if s[3]!=0: return false
+	if web_css_attr(edit s: s.as_mut_slice(), edit data: data.as_mut_slice(), tag: 72, css: b"x:1;", edit used: used.as_mut_slice(), edit dst: dst.as_mut_slice())!=4: return false
+	if web_css_attr(edit s: s.as_mut_slice(), edit data: data.as_mut_slice(), tag: 72, css: b"x:1;", edit used: used.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(3))!= -1: return false
+	if s[3]!=1 or s[7]!=1: return false
+	if web_css_apply(edit s: s.as_mut_slice(), blockers: 4, edit dst: dst.as_mut_slice())!=0: return false
+	return not web_css_enabled(s.as_slice())
+
+fn web_css_test_js(text: Slice[u8], ends: Slice[u32], prefix, live, hoist: u32, dev, link: bool, want: Slice[u8], charged: u32) -> bool:
+	facets fuel
+	var s: FixedArray[u32, 11]=fixed_new()
+	var pool: FixedArray[u8, 128]=fixed_new()
+	var used: FixedArray[u32, 1]=fixed_new()
+	var dst: FixedArray[u8, 256]=fixed_new()
+	if web_css_init(blockers: 0, strings: b"", edit s: s.as_mut_slice())!=0: return false
+	if want.len!=0:
+		let short=web_css_js(edit s: s.as_mut_slice(), edit data: pool.as_mut_slice(), text:, ends:, prefix:, live:, excluded: 0, hoist:, development: dev, link:, edit used: used.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(want.len-1))
+		if short!= -1 or s[3]!=0: return false
+	let n=web_css_js(edit s: s.as_mut_slice(), edit data: pool.as_mut_slice(), text:, ends:, prefix:, live:, excluded: 0, hoist:, development: dev, link:, edit used: used.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(want.len))
+	return n==as_i64(want.len) and dst.as_slice().eq_at(0,want) and s[3]==charged
+
+pub fn test_web_css_binding_facts() -> bool:
+	facets fuel
+	var bindings: FixedArray[u32, 4]=fixed_new()
+	var dynamic: FixedArray[u8, 256]=fixed_new()
+	bindings[0]=0x130006
+	bindings[1]=0x300d3
+	bindings[2]=0x500ff
+	if web_css_site(rows: bindings.as_slice(), changing: 0, window: 0, tuples: 1, edit dynamic: dynamic.as_mut_slice())!=1: return false
+	if dynamic[211]!=0 or dynamic[255]!=1 or dynamic[6]!=0: return false
+	bindings[3]=0x30006
+	if web_css_site(rows: bindings.as_slice(), changing: 0, window: 0, tuples: 1, edit dynamic: dynamic.as_mut_slice())!=2 or dynamic[6]!=1: return false
+	if web_css_site(rows: bindings.as_slice(), changing: 0, window: 0, tuples: 2, edit dynamic: dynamic.as_mut_slice())!=0: return false
+	if web_css_site(rows: bindings.as_slice(), changing: 1, window: 0, tuples: 1, edit dynamic: dynamic.as_mut_slice())!=0: return false
+	bindings[3]=0xb0006
+	if web_css_site(rows: bindings.as_slice(), changing: 0, window: 0, tuples: 1, edit dynamic: dynamic.as_mut_slice())!=0: return false
+	return web_css_share(enabled: true, split: false, region: true) and not web_css_share(enabled: true, split: true, region: true)

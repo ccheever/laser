@@ -18,6 +18,7 @@ columns.lsrk
 font.lsrk
 decoration.lsrk
 state_choices.lsrk
+fold_link.lsrk
 fold_budget.lsrk
 fold_math.lsrk
 fold_values.lsrk
@@ -36,6 +37,7 @@ class_pairs.lsrk
 class_merge.lsrk
 class_check.lsrk
 class_index.lsrk
+class_store.lsrk
 class_cover.lsrk
 paint.lsrk
 decor_table.lsrk

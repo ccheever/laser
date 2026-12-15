@@ -45,7 +45,7 @@ def check_readers():
         unknown_escapes=int(m[4]),unknown_keys=int(m[5]),invalid_utf8=int(m[6]))
 
 
-applications=('files','metadata','uses','kept','warnings')
+applications=('files','metadata','uses','kept','warnings','schedule')
 
 
 def check_app():

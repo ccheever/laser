@@ -91,7 +91,7 @@ def integrate(work,run,stage,resume=False,relink=False):
             s=s.replace(env[key],'$'+key)
         return s
     failures=[]
-    selected=[('expressions','exact-static-web',['--lib','--','--nocapture','--include-ignored','expr_tests::','dataset::tests::','number_rows::tests::'])]
+    selected=[('expressions','exact-static-web',['--lib','--','--nocapture','--test-threads=1','--include-ignored','expr_tests::','dataset::tests::','number_rows::tests::'])]
     if resume: selected=[]
     import itertools
     jobs=itertools.chain(selected,batches(tree,work))
@@ -116,7 +116,7 @@ def integrate(work,run,stage,resume=False,relink=False):
             seen=defaultdict(Counter)
             for case,entry in re.findall(r'EXPR_CALL (\S+) (web_\w+)',output):
                 seen[case][entry]+=1
-            assert seen
+            assert len(seen)==counts['passed'], (counts, sorted(seen))
             calls=dict(command=label,passed=counts['passed'],observed=seen)
             Path('oracle/calls.json').write_text(json.dumps(calls,indent=2,sort_keys=True)+'\n')
             stage[name].update(direct=len(seen),trace='oracle/calls.json')

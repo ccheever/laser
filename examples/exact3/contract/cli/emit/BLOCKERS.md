@@ -107,3 +107,13 @@ An earlier stock it binary aborted with `fatal runtime error: stack
 overflow, aborting`. Both current arms set test opt-level 1 for contract,
 contract-syntax, contract-analyze and contract-lower with two test threads.
 The original test sources, checks and thresholds stay in force.
+
+The 116 common failures block all three source rows at rung 2. There
+were 107 in it, four in vnext, two in ported and one each in compile_cost,
+llp1248_wave1 and pages. Examples include the instruction budget for
+apps/notes/app.contract, regions.container and the style representation
+for border_radius_top_left. None of the failures is an assigned case.
+Both arms kept all original assertions. These are Rust test failures
+outside the emitter. There is no missing K syntax to reproduce here.
+See [the paired suite logs](oracle/suite-output.txt.gz). Separate from
+the correctness gate, all three integrated timings regress against Rust.

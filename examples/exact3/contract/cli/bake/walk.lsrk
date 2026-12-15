@@ -1,12 +1,31 @@
-// Row zero is a synthetic parent whose children are the roots.
-// The other rows are indexed directly by the view ID allocated by bake.
+// Row zero holds the roots. Each other row holds an edge span and
+// the original view ID. Binary search requires rows sorted by ID.
+fn cli_walk_row(s: Slice[u8], id, n: u32) -> u32:
+	facets fuel
+	if id==0: return 4
+	var lo: u32=0
+	var hi=n
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		let at=12+mid*12
+		let key=s.read_u32_le(at+8)
+		if key==id: return at
+		if key<id: lo=mid+1
+		else: hi=mid
+	return PA_FULL
+
 @export_abi
 pub fn cli_bake_preorder_ids(s: Slice[u8], edit d: Slice[u8]) -> i64:
 	facets fuel
 	if s.len<12 or s.len%4!=0: return -2
 	let n=s.read_u32_le(0)
-	if n>(s.len-12)/8: return -2
-	let base=12+8*n
+	if n>(s.len-12)/12: return -2
+	let base=12+12*n
+	var prev: u32=0
+	for i in 0..<n:
+		let key=s.read_u32_le(20+i*12)
+		if key<=prev: return -2
+		prev=key
 	let edges=(s.len-base)/4
 	var stack: Arena[u32]=arena_new(4+edges*4)
 	if not stack.push(0): return -1
@@ -17,10 +36,11 @@ pub fn cli_bake_preorder_ids(s: Slice[u8], edit d: Slice[u8]) -> i64:
 		left-=1
 		let id=stack.at(stack.len-1)
 		stack.pop()
-		if id>n: continue
-		let start=s.read_u32_le(4+8*id)
+		let row=cli_walk_row(s:, id:, n:)
+		if row==PA_FULL: continue
+		let start=s.read_u32_le(row)
 		if start==PA_FULL: continue
-		let count=s.read_u32_le(8+8*id)
+		let count=s.read_u32_le(row+4)
 		if start>edges or count>edges-start: return -2
 		if id!=0:
 			p=pa_word(edit d:, p:, v: id)

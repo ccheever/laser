@@ -1,0 +1,189 @@
+// Palette rows carry node, nearest ancestor joint, and the first
+// three rows of the affine inverse bind in row-major order.
+// The source skin indexes a stable insertion slot. The final sort
+// supplies a permutation for translating vertex influences.
+fn ab_find_source(sources: Slice[u32], index: u32) -> u32:
+	for i in 0..<sources.len:
+		if sources[i]==index: return i
+	return GA_NONE
+
+fn ab_intern_joint(node: u32, matrix: Slice[u32], edit palette: Slice[u32], edit state: Slice[u32]) -> u32:
+	let count=state[0]
+	for i in 0..<count:
+		let p=i*14
+		if palette[p]!=node: continue
+		var same=true
+		for j in 0..<12:
+			if f32_from_bits(palette[p+2+j])!=f32_from_bits(matrix[j%4*4+j/4]): same=false
+		if same: return i
+	if count>=256: return GA_NONE
+	let start=count*14
+	palette[start]=node
+	palette[start+1]=GA_NONE
+	for j in 0..<12: palette[start+2+j]=matrix[j%4*4+j/4]
+	state[0]=count+1
+	return count
+
+fn ab_collect_skin(t: Slice[u32], text,bin: Slice[u8], skin: u32, sources: Slice[u32], edit palette: Slice[u32], edit refs: Slice[u32], edit state: Slice[u32]) -> u32:
+	let joints=ab_get(t:, text:, node:skin, key:b"joints")
+	if t[joints]!=5: return 1
+	let n=t[joints+4]
+	if n==0 or n>256: return 2
+	let binds=ab_get(t:, text:, node:skin, key:b"inverseBindMatrices")
+	var d: FixedArray[u32,14]=fixed_new()
+	if t[binds]!=0:
+		let index=ab_field(t:, text:, node:skin, name:b"inverseBindMatrices")
+		if index<0: return 3
+		state[4]=as_u32(index)
+		let err=ab_accessor(t:, text:, bin:, index:as_u32(index), edit desc:d.as_mut_slice())
+		if err!=0: return 100+err
+		if d[2]!=5126 or d[1]!=16 or d[0]<n: return 4
+	var matrix: FixedArray[u32,16]=fixed_new()
+	let _=ab_identity(edit m:matrix.as_mut_slice())
+	var item=joints+6
+	for j in 0..<n:
+		state[3]=j
+		let index=ab_index(t:, node:item)
+		if index<0: return 3
+		state[4]=as_u32(index)
+		let node=ab_find_source(sources:, index:as_u32(index))
+		if node==GA_NONE: return 5
+		for k in 0..<j:
+			if palette[14*refs[k]]==node: return 6
+		if t[binds]!=0:
+			for k in 0..<16:
+				let code=ab_components(d:d.as_slice(), bin:, index:j, channel:k, vector:false, edit bits:matrix.as_mut_slice().tail_mut(k))
+				if code!=0: return 200+code
+			for k in 0..<3:
+				if (matrix[4*k+3]&0x7fffffff)!=0: return 7
+			if matrix[15]!=0x3f800000: return 7
+		let slot=ab_intern_joint(node:, matrix:matrix.as_slice(), edit palette:, edit state:)
+		if slot==GA_NONE: return 8
+		refs[j]=slot
+		item=t[item+1]
+	return 0
+
+fn ab_sort_palette(parents: Slice[u32], edit palette: Slice[u32], edit refs: Slice[u32], count: u32) -> bool:
+	var order: FixedArray[u32,256]=fixed_new()
+	for i in 0..<count:
+		order[i]=i
+		var j=i
+		for k in 0..<i:
+			if palette[14*j]>=palette[14*j-14]: break
+			for c in 0..<14:
+				let p=14*j+c
+				let v=palette[p]
+				palette[p]=palette[p-14]
+				palette[p-14]=v
+			order[j]=order[j-1]
+			j-=1
+		order[j]=i
+	var inverse: FixedArray[u32,256]=fixed_new()
+	for i in 0..<count:
+		inverse[order[i]]=i
+		var p=parents[palette[14*i]]
+		for depth in 0..<parents.len:
+			if p==GA_NONE: break
+			var found=GA_NONE
+			for j in 0..<i:
+				if palette[j*14]==p:
+					found=j
+					break
+			if found!=GA_NONE:
+				palette[i*14+1]=found
+				break
+			p=parents[p]
+	for i in 0..<refs.len: refs[i]=inverse[refs[i]]
+	return true
+
+@export_abi
+pub fn ab_palette(t: Slice[u32], text,bin: Slice[u8], sources,parents: Slice[u32], edit state: Slice[u32], edit starts: Slice[u32], edit refs: Slice[u32], edit palette: Slice[u32]) -> u32:
+	if state.len<6 or parents.len!=sources.len: return 255
+	let skins=ab_get(t:, text:, node:6, key:b"skins")
+	if t[skins]!=5 and t[skins]!=0: return 9
+	var count: u32=0
+	if t[skins]==5: count=t[skins+4]
+	var skin=skins+6
+	var total: u32=0
+	for i in 0..<count:
+		let list=ab_get(t:, text:, node:skin, key:b"joints")
+		if t[list]==5 and t[list+4]<=256: total+=t[list+4]
+		skin=t[skin+1]
+	state[0]=0
+	state[1]=count+1
+	state[5]=total
+	var cap=total
+	if cap>256: cap=256
+	if starts.len<=count or refs.len<total or palette.len<cap*14: return 254
+	starts[0]=0
+	skin=skins+6
+	for i in 0..<count:
+		state[2]=i
+		let start=starts[i]
+		let err=ab_collect_skin(t:, text:, bin:, skin:, sources:, edit palette:, edit refs:refs.tail_mut(start), edit state:)
+		if err!=0: return err
+		let list=ab_get(t:, text:, node:skin, key:b"joints")
+		starts[i+1]=start+t[list+4]
+		skin=t[skin+1]
+	let _=ab_sort_palette(parents:, edit palette:, edit refs:, count:state[0])
+	return 0
+
+@export_abi
+pub fn ab_influences(joints,weights: Slice[u32], bin: Slice[u8], refs: Slice[u32], count: u32, edit state: Slice[u32], edit dst: Slice[u32]) -> u32:
+	if joints.len<14 or weights.len<14 or state.len<2: return 255
+	if joints[2]!=5121 and joints[2]!=5123: return 1
+	if joints[3]!=0 or joints[1]!=4 or joints[0]!=count: return 1
+	if weights[1]!=4 or weights[0]!=count: return 1
+	if weights[2]!=5126 and ((weights[2]!=5121 and weights[2]!=5123) or weights[3]==0): return 1
+	state[0]=count*5
+	if dst.len<state[0]: return 254
+	var indices: FixedArray[u32,4]=fixed_new()
+	var values: FixedArray[u32,4]=fixed_new()
+	for i in 0..<count:
+		state[0]=i
+		let a=ab_components(d:joints, bin:, index:i, channel:0, vector:true, edit bits:indices.as_mut_slice())
+		if a!=0: return a+100
+		let b=ab_components(d:weights, bin:, index:i, channel:0, vector:true, edit bits:values.as_mut_slice())
+		if b!=0: return b+200
+		var packed: u32=0
+		var sum: f64=0.0
+		var good=true
+		for k in 0..<4:
+			let j=as_u32(f64_to_i32_sat(f32_to_f64(f32_from_bits(indices[k]))))
+			if j>=refs.len:
+				state[1]=k
+				return 2
+			packed=packed|(refs[j]<<(k*8))
+			let v=f32_to_f64(f32_from_bits(values[k]))
+			if v<0.0: good=false
+			sum+=v
+		if not good or sum<=0.0: return 3
+		dst[i*5]=packed
+		for k in 0..<4:
+			dst[i*5+1+k]=f32_to_bits(f64_to_f32(f32_to_f64(f32_from_bits(values[k]))/sum))
+	return 0
+
+// Each binding supplies (node, first weight or NONE). Only joints
+// carrying a positive influence contribute to the root motion scope.
+@export_abi
+pub fn ab_motion_root(parents,palette,bindings,weights: Slice[u32], edit roots: Slice[u32]) -> u32:
+	for i in 0..<parents.len:
+		let parent=parents[i]
+		roots[i]=i
+		if parent!=GA_NONE: roots[i]=roots[parent]
+	var common=GA_NONE
+	let n=bindings.len/2
+	for i in 0..<n:
+		if bindings[2*i+1]!=GA_NONE: continue
+		let node=roots[bindings[2*i]]
+		if common!=GA_NONE and node!=common: return GA_NONE
+		common=node
+	let m=weights.len/5
+	for i in 0..<m:
+		for j in 0..<4:
+			if f32_from_bits(weights[i*5+1+j])<=0.0: continue
+			let slot=(weights[i*5]>>(j*8))&255
+			let node=roots[palette[slot*14]]
+			if common!=GA_NONE and node!=common: return GA_NONE
+			common=node
+	return common

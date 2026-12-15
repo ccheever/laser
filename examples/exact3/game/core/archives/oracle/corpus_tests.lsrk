@@ -70,6 +70,30 @@ fn gc_ar_corpus_gather(list: Slice[u8], live: Slice[u64], attempts: u32, edit ca
 		ends[i]=used
 	return used
 
+// The decoded live list holds every referenced attempt once, ascending,
+// with the sum of its span lengths. Recount it from the references.
+fn gc_ar_corpus_live_sum(root: Slice[u8], refs: Slice[u32], key: u64) -> u64:
+	var sum: u64=0
+	for i in 0..<refs.len:
+		let at=refs[i]
+		if root.read_u64_le(at)==key: sum+=as_u64(root.read_u32_le(at+12))
+	return sum
+
+fn gc_ar_corpus_live_hits(root: Slice[u8], refs: Slice[u32], key: u64) -> u32:
+	var hits: u32=0
+	for i in 0..<refs.len:
+		if root.read_u64_le(refs[i])==key: hits+=1
+	return hits
+
+fn gc_ar_corpus_live_ok(root: Slice[u8], refs: Slice[u32], live: Slice[u64], attempts: u32) -> bool:
+	var hits: u32=0
+	for k in 0..<attempts:
+		let key=live[k*2]
+		if k!=0 and key<=live[k*2-2]: return false
+		if live[k*2+1]!=gc_ar_corpus_live_sum(root:, refs:, key:): return false
+		hits+=gc_ar_corpus_live_hits(root:, refs:, key:)
+	return hits==refs.len
+
 fn gc_ar_corpus_assemble(root: Slice[u8], list: Slice[u8]) -> GcArCorpusOut:
 	let none=GcArCorpusOut(code: 1, at: 0, id: 0)
 	var index: FixedArray[u32, 1024]=fixed_new()
@@ -89,6 +113,7 @@ fn gc_ar_corpus_assemble(root: Slice[u8], list: Slice[u8]) -> GcArCorpusOut:
 		s=gc_archives_loaded(state: s, root: b"", verified: false)
 	else:
 		let attempts=index[6]
+		if not gc_ar_corpus_live_ok(root:, refs: refs.as_slice().take(index[5]), live: live.as_slice(), attempts:): return GcArCorpusOut(code: 9, at: 0, id: 0)
 		let used=gc_ar_corpus_gather(list:, live: live.as_slice(), attempts:, edit cat: cat.as_mut_slice(), edit ends: ends.as_mut_slice())
 		var verified=used!=GD_NONE
 		var length: u32=0
@@ -213,7 +238,7 @@ fn gc_ar_corpus_roots(root: Slice[u8], list: Slice[u8], table: Slice[u8], cases:
 	if k>=GC_AR_CORPUS_FAIL: return k-GC_AR_CORPUS_FAIL
 	var at: u32=0
 	let end=list.len
-	for j in 0..<8:
+	for j in 0..<64:
 		if at<end and end-at>=12:
 			let len=list.read_u32_le(at+8)
 			k=gc_ar_corpus_blob(root:, list:, table:, cases:, first: k, j:, len:)
@@ -319,6 +344,12 @@ pub fn gc_archives_corpus_sp() -> u32:
 pub fn gc_archives_corpus_sd() -> u32:
 	return gc_ar_corpus_saves(save: GC_AR_CORPUS_SD_SAVE, table: GC_AR_CORPUS_SD_TABLE, cases: GC_AR_CORPUS_SD_CASES)
 
+pub fn gc_archives_corpus_sx() -> u32:
+	return gc_ar_corpus_saves(save: GC_AR_CORPUS_SX_SAVE, table: GC_AR_CORPUS_SX_TABLE, cases: GC_AR_CORPUS_SX_CASES)
+
+pub fn gc_archives_corpus_many() -> u32:
+	return gc_ar_corpus_roots(root: GC_AR_CORPUS_MANY_ROOT, list: GC_AR_CORPUS_MANY_BLOBS, table: GC_AR_CORPUS_MANY_TABLE, cases: GC_AR_CORPUS_MANY_CASES)
+
 // Zero when every corpus agrees with Rust, else base*1000000 plus the first differing case.
 pub fn gc_archives_corpus_run() -> u32:
 	var k=gc_archives_corpus_r64()
@@ -343,4 +374,8 @@ pub fn gc_archives_corpus_run() -> u32:
 	if k!=GD_NONE: return 10000000+k
 	k=gc_archives_corpus_sd()
 	if k!=GD_NONE: return 11000000+k
+	k=gc_archives_corpus_sx()
+	if k!=GD_NONE: return 12000000+k
+	k=gc_archives_corpus_many()
+	if k!=GD_NONE: return 13000000+k
 	return 0

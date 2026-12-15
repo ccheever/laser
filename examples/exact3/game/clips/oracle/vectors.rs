@@ -1,8 +1,9 @@
+mod rotations;
 include!("receipts.rs");
 use exact_game_core::math as exact_game_math;
 use exact_game_clips::*;
 fn main() {
-    receipts(); mixed_clocks(); examples(); segments::record(); requests(); anchors(); spring_limits();
+    rotations::record(); receipts(); mixed_clocks(); examples(); segments::record(); requests(); anchors(); spring_limits();
     let mut bytes = Vec::new();
     let mut n = 0;
     let mut x = 0xbad5eed_u32;

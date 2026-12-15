@@ -1,0 +1,431 @@
+{
+  "command": "cargo test --offline --locked -p exact-apple-tool --test '*' --no-fail-fast -- --test-threads=1",
+  "status": 101,
+  "suites": 66,
+  "passed": 217,
+  "failed": 6,
+  "ignored": 290,
+  "filtered": 0,
+  "failures": [
+    "test caltrain_release_names_the_missing_app_source_carrier ... FAILED",
+    "test row_recycle::row_recycle_seed_wrapper_anchors_match_current_swift_sources ... FAILED",
+    "test all_origin_seed_anchors_resolve_exactly_once ... FAILED",
+    "test row_raster_host_eligibility_swap_a11y_and_stale_restore_hold_on_simulator ... FAILED",
+    "test row_raster_compiles_with_session_view_and_emits_zero_symbols_when_unselected ... FAILED",
+    "test arguments::argument_fixture_has_an_executed_scene_reference ... FAILED"
+  ],
+  "summary": "error: 6 targets failed:\n    `-p exact-apple-tool --test compile_products`\n    `-p exact-apple-tool --test list`\n    `-p exact-apple-tool --test origin_startup`\n    `-p exact-apple-tool --test row_raster_host_sim`\n    `-p exact-apple-tool --test row_raster_link`\n    `-p exact-apple-tool --test vectors`\n",
+  "targets": {
+    "accessibility.rs": {
+      "passed": 5,
+      "failed": 0,
+      "ignored": 9,
+      "filtered": 0
+    },
+    "account_origin.rs": {
+      "passed": 1,
+      "failed": 0,
+      "ignored": 1,
+      "filtered": 0
+    },
+    "account_simulator.rs": {
+      "passed": 3,
+      "failed": 0,
+      "ignored": 1,
+      "filtered": 0
+    },
+    "alerts.rs": {
+      "passed": 2,
+      "failed": 0,
+      "ignored": 4,
+      "filtered": 0
+    },
+    "appearance.rs": {
+      "passed": 3,
+      "failed": 0,
+      "ignored": 11,
+      "filtered": 0
+    },
+    "box_shadow.rs": {
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0,
+      "filtered": 0
+    },
+    "build_record.rs": {
+      "passed": 0,
+      "failed": 0,
+      "ignored": 1,
+      "filtered": 0
+    },
+    "canvas_2d.rs": {
+      "passed": 3,
+      "failed": 0,
+      "ignored": 2,
+      "filtered": 0
+    },
+    "canvas_registry.rs": {
+      "passed": 0,
+      "failed": 0,
+      "ignored": 1,
+      "filtered": 0
+    },
+    "carrier.rs": {
+      "passed": 4,
+      "failed": 0,
+      "ignored": 8,
+      "filtered": 0
+    },
+    "clipboard.rs": {
+      "passed": 0,
+      "failed": 0,
+      "ignored": 1,
+      "filtered": 0
+    },
+    "clock_selection.rs": {
+      "passed": 0,
+      "failed": 0,
+      "ignored": 3,
+      "filtered": 0
+    },
+    "compile_products.rs": {
+      "passed": 0,
+      "failed": 1,
+      "ignored": 55,
+      "filtered": 0
+    },
+    "core_decoupling.rs": {
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0,
+      "filtered": 0
+    },
+    "coretext_measure_parity.rs": {
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0,
+      "filtered": 0
+    },
+    "counted_loader.rs": {
+      "passed": 6,
+      "failed": 0,
+      "ignored": 0,
+      "filtered": 0
+    },
+    "date_picker.rs": {
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0,
+      "filtered": 0
+    },
+    "delivery_simulator.rs": {
+      "passed": 0,
+      "failed": 0,
+      "ignored": 2,
+      "filtered": 0
+    },
+    "dialog_access.rs": {
+      "passed": 0,
+      "failed": 0,
+      "ignored": 1,
+      "filtered": 0
+    },
+    "dialog_popover_anchor.rs": {
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0,
+      "filtered": 0
+    },
+    "fields.rs": {
+      "passed": 7,
+      "failed": 0,
+      "ignored": 13,
+      "filtered": 0
+    },
+    "gestures.rs": {
+      "passed": 0,
+      "failed": 0,
+      "ignored": 1,
+      "filtered": 0
+    },
+    "haptic_playback.rs": {
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0,
+      "filtered": 0
+    },
+    "hourly_prebuild.rs": {
+      "passed": 0,
+      "failed": 0,
+      "ignored": 4,
+      "filtered": 0
+    },
+    "image_load.rs": {
+      "passed": 0,
+      "failed": 0,
+      "ignored": 1,
+      "filtered": 0
+    },
+    "image_resident.rs": {
+      "passed": 4,
+      "failed": 0,
+      "ignored": 2,
+      "filtered": 0
+    },
+    "images.rs": {
+      "passed": 13,
+      "failed": 0,
+      "ignored": 8,
+      "filtered": 0
+    },
+    "ios_keyboard_resize.rs": {
+      "passed": 0,
+      "failed": 0,
+      "ignored": 1,
+      "filtered": 0
+    },
+    "launch.rs": {
+      "passed": 6,
+      "failed": 0,
+      "ignored": 0,
+      "filtered": 0
+    },
+    "list.rs": {
+      "passed": 3,
+      "failed": 1,
+      "ignored": 6,
+      "filtered": 0
+    },
+    "modal_dialog_animations.rs": {
+      "passed": 0,
+      "failed": 0,
+      "ignored": 1,
+      "filtered": 0
+    },
+    "motion_ios.rs": {
+      "passed": 4,
+      "failed": 0,
+      "ignored": 1,
+      "filtered": 0
+    },
+    "native_bar_identifiers.rs": {
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0,
+      "filtered": 0
+    },
+    "native_callbacks.rs": {
+      "passed": 2,
+      "failed": 0,
+      "ignored": 3,
+      "filtered": 0
+    },
+    "native_input_links.rs": {
+      "passed": 1,
+      "failed": 0,
+      "ignored": 1,
+      "filtered": 0
+    },
+    "native_views.rs": {
+      "passed": 2,
+      "failed": 0,
+      "ignored": 9,
+      "filtered": 0
+    },
+    "navigation.rs": {
+      "passed": 7,
+      "failed": 0,
+      "ignored": 14,
+      "filtered": 0
+    },
+    "navigation_phase.rs": {
+      "passed": 6,
+      "failed": 0,
+      "ignored": 36,
+      "filtered": 0
+    },
+    "nested_paging.rs": {
+      "passed": 1,
+      "failed": 0,
+      "ignored": 2,
+      "filtered": 0
+    },
+    "open_url.rs": {
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0,
+      "filtered": 0
+    },
+    "origin_prelayout_parked.rs": {
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0,
+      "filtered": 0
+    },
+    "origin_startup.rs": {
+      "passed": 9,
+      "failed": 1,
+      "ignored": 2,
+      "filtered": 0
+    },
+    "plan_bytes.rs": {
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0,
+      "filtered": 0
+    },
+    "plant_life_world.rs": {
+      "passed": 0,
+      "failed": 0,
+      "ignored": 1,
+      "filtered": 0
+    },
+    "product_paths.rs": {
+      "passed": 5,
+      "failed": 0,
+      "ignored": 5,
+      "filtered": 0
+    },
+    "pull_to_refresh.rs": {
+      "passed": 2,
+      "failed": 0,
+      "ignored": 1,
+      "filtered": 0
+    },
+    "ratchets.rs": {
+      "passed": 8,
+      "failed": 0,
+      "ignored": 6,
+      "filtered": 0
+    },
+    "resident.rs": {
+      "passed": 0,
+      "failed": 0,
+      "ignored": 1,
+      "filtered": 0
+    },
+    "resident_sources.rs": {
+      "passed": 3,
+      "failed": 0,
+      "ignored": 3,
+      "filtered": 0
+    },
+    "row_raster_host_sim.rs": {
+      "passed": 0,
+      "failed": 1,
+      "ignored": 0,
+      "filtered": 0
+    },
+    "row_raster_link.rs": {
+      "passed": 0,
+      "failed": 1,
+      "ignored": 0,
+      "filtered": 0
+    },
+    "row_raster_runtime.rs": {
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0,
+      "filtered": 0
+    },
+    "s1_fold_host.rs": {
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0,
+      "filtered": 0
+    },
+    "s2_textarea.rs": {
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0,
+      "filtered": 0
+    },
+    "scene_admission.rs": {
+      "passed": 28,
+      "failed": 0,
+      "ignored": 19,
+      "filtered": 0
+    },
+    "scroll_edge.rs": {
+      "passed": 2,
+      "failed": 0,
+      "ignored": 2,
+      "filtered": 0
+    },
+    "sign_in.rs": {
+      "passed": 2,
+      "failed": 0,
+      "ignored": 1,
+      "filtered": 0
+    },
+    "simulator.rs": {
+      "passed": 13,
+      "failed": 0,
+      "ignored": 24,
+      "filtered": 0
+    },
+    "slider.rs": {
+      "passed": 0,
+      "failed": 0,
+      "ignored": 2,
+      "filtered": 0
+    },
+    "tab_observation.rs": {
+      "passed": 0,
+      "failed": 0,
+      "ignored": 1,
+      "filtered": 0
+    },
+    "test_identifiers.rs": {
+      "passed": 0,
+      "failed": 0,
+      "ignored": 1,
+      "filtered": 0
+    },
+    "text_styles.rs": {
+      "passed": 13,
+      "failed": 0,
+      "ignored": 10,
+      "filtered": 0
+    },
+    "vectors.rs": {
+      "passed": 5,
+      "failed": 1,
+      "ignored": 8,
+      "filtered": 0
+    },
+    "video_object_fit.rs": {
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0,
+      "filtered": 0
+    },
+    "wave1_host_fixes.rs": {
+      "passed": 9,
+      "failed": 0,
+      "ignored": 0,
+      "filtered": 0
+    },
+    "wave2_host_fixes.rs": {
+      "passed": 7,
+      "failed": 0,
+      "ignored": 0,
+      "filtered": 0
+    }
+  },
+  "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "archive_sha256": "4cdf765907015d74f4d0f86901817de640b691cd0d9fb377f07e249c5e7481a4",
+  "bindings_sha256": "3e44cf916036a3578fd4c0fc99c73e9b11791291f2fe69617d5170785b5c11b4",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "panics": [
+    "called `Result::unwrap()` on an `Err` value: \"unexpected release diagnostic: iOS release cannot answer app-source calls from board, defaultLocation, nearest, search, station, stations. Bundle app.ibc beside app.contract or build without app sources.\"",
+    "xcrun.py anchor check failed for mode=\"\" seed=\"\": Reports.swift: expected one row-recycle anchor '    let (header, offset) = (snapshot.header, mainAxis(scroll).offset)', found 0",
+    "called `Result::unwrap()` on an `Err` value: \"fixture hook \\\"  view\\\\n    svg\\\": expected one anchor, got 0\""
+  ],
+  "errors": [
+    "Internal(\"origin probe expected one anchor \\\"        DispatchQueue.main.asyncAfter(\\\\n          deadline: .now() + .nanoseconds(Int(exact_origin_deadline_ns(start))), execute: work)\\\", found 0\")",
+    "Internal(\"swiftc failed:\\napple/swift/ApplierApply.swift:751:7: error: cannot find 'bindLinkMenu' in scope\\n 749 |       bindSpringLink(self, view, nil)\\n 750 |       bindDragLink(self, view, nil)\\n 751 |       bindLinkMenu(self, view, nil)\\n     |       `- error: cannot find 'bindLinkMenu' in scope\\n 752 |       detachGestureBridge(id)\\n 753 |       retireTextSelection(self, view)\\n\\napple/swift/ApplierApply.swift:984:7: error: cannot find 'bindLinkMenu' in scope\\n 982 |       bindSpringLink(self, view, n)\\n 983 |       bindDragLink(self, view, n)\\n 984 |       bindLinkMenu(self, view, n)\\n     |       `- error: cannot find 'bindLinkMenu' in scope\\n 985 |       if !skipAccess { syncAccess(view, id, n, snapshot) }\\n 986 |     }\\n\")",
+    "Internal(\"swiftc (row_raster=false) failed:\\napple/swift/ApplierApply.swift:751:7: error: cannot find 'bindLinkMenu' in scope\\n 749 |       bindSpringLink(self, view, nil)\\n 750 |       bindDragLink(self, view, nil)\\n 751 |       bindLinkMenu(self, view, nil)\\n     |       `- error: cannot find 'bindLinkMenu' in scope\\n 752 |       detachGestureBridge(id)\\n 753 |       retireTextSelection(self, view)\\n\\napple/swift/ApplierApply.swift:984:7: error: cannot find 'bindLinkMenu' in scope\\n 982 |       bindSpringLink(self, view, n)\\n 983 |       bindDragLink(self, view, n)\\n 984 |       bindLinkMenu(self, view, n)\\n     |       `- error: cannot find 'bindLinkMenu' in scope\\n 985 |       if !skipAccess { syncAccess(view, id, n, snapshot) }\\n 986 |     }\\n\")"
+  ]
+}

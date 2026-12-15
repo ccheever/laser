@@ -149,6 +149,12 @@ pub fn lo_compare(bench: bool) {
     let routes = blocking_policy::lo_route_compare();
     let covered = blocking_policy::lo_covered_compare();
     let chain = blocking_policy::lo_chain_compare();
+    let copied = budget::lo_copy_compare();
+    let obs_warning_order = budget::lo_warning_compare();
+    let obs_workspaces = game_scope::lo_workspace_compare();
+    let obs_timing = lo_time_compare();
+    let points = budget::lo_events_compare();
+    let ranges = budget::lo_index_compare();
     let membership = game_scope::lo_membership_compare();
-    println!("{tested} {events} {ranks} {closures} {triggers} {resources} {flags} {lookups} {wide} {commands} {margins} {scoped} {reviews} {routes} {covered} {chain} {membership}");
+    println!("{tested} {events} {ranks} {closures} {triggers} {resources} {flags} {lookups} {wide} {commands} {margins} {scoped} {reviews} {routes} {covered} {chain} {membership} {ranges} {points} {obs_timing} {obs_workspaces} {obs_warning_order} {copied}");
 }

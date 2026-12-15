@@ -1,0 +1,149 @@
+// Source discovery completions arrive in Target::ALL order. An empty
+// selection preserves the interface. Only a multi-target call records a
+// discovery failure as a refusal instead of aborting the load.
+fn ms_scan_for(s: Slice[u8], list, target: u32) -> u32:
+	facets no_gc, fuel
+	var p=list+5
+	let end=ms_next(s:, p: list)
+	while p<end:
+		if ms_variant(s:, p:)==target: return p
+		p=ms_next(s:, p:)
+	return MS_NONE
+
+fn ms_needed(s: Slice[u8], targets, t: u32) -> bool:
+	facets no_gc, fuel
+	var p=targets+5
+	while p<ms_next(s:, p: targets):
+		if ms_ord(s:, p:)==t: return true
+		p=ms_next(s:, p:)
+	return false
+
+fn ms_files(s: Slice[u8], list, t: u32) -> u32:
+	facets no_gc, fuel
+	let p=ms_scan_for(s:, list:, target: t)
+	if p==MS_NONE: return MS_NONE
+	let files=ms_at(s:, p:, i: 2)
+	if ms_next(s:, p: files)==files+5: return MS_NONE
+	return files
+
+fn ms_provider_choice(s: Slice[u8], list, t: u32, edit dst: Slice[u8], edit n: u32) -> bool:
+	facets no_gc, fuel
+	let row=n
+	if not ms_open(tag: 23, edit dst:, edit n:): return false
+	if not ms_integer(tag: 101, value: t, edit dst:, edit n:): return false
+	let files=ms_files(s:, list:, t:)
+	if files!=MS_NONE:
+		if not ms_defaults(kinds: b"t00", edit dst:, edit n:): return false
+		if not ms_copy_row(s:, p: files+5, edit dst:, edit n:): return false
+	else:
+		if not ms_defaults(kinds: b"f0", edit dst:, edit n:): return false
+		let scan=ms_scan_for(s:, list:, target: t)
+		let error=ms_at(s:, p: scan, i: 1)
+		if error!=MS_NONE and s[error+4]==1:
+			if not ms_copy_row(s:, p: error, edit dst:, edit n:): return false
+		else:
+			let start=n
+			if not ms_open(tag: 1, edit dst:, edit n:): return false
+			if not ms_fmt(s:, fmt: b"$0 needs a $1 implementation under modules/", a: 10, b: MS_NONE-1-t, c: 0, d: 0, edit dst:, edit n:): return false
+			if not ms_put(edit dst:, edit n:, v: s.tail(21).take(s.read_u32_le(10)-7)): return false
+			if not ms_fmt(s:, fmt: b"/$0/", a: MS_NONE-1-t, b: 0, c: 0, d: 0, edit dst:, edit n:): return false
+			let stored=ms_close(edit dst:, start:, n:)
+		if not ms_defaults(kinds: b"0", edit dst:, edit n:): return false
+	if not ms_defaults(kinds: b"l", edit dst:, edit n:): return false
+	if not ms_integer(tag: 108, value: 0, edit dst:, edit n:): return false
+	let sealed=ms_close(edit dst:, start: row, n:)
+	return true
+
+fn ms_source_provider(s: Slice[u8], list: u32, edit dst: Slice[u8], edit n: u32) -> bool:
+	facets no_gc, fuel
+	let providers=n
+	if not ms_open(tag: 6, edit dst:, edit n:): return false
+	let provider=n
+	if not ms_open(tag: 26, edit dst:, edit n:): return false
+	if not ms_str(v: b"default", edit dst:, edit n:): return false
+	let defaults=n
+	if not ms_open(tag: 6, edit dst:, edit n:): return false
+	for i in 0..<7:
+		if ms_files(s:, list:, t: i)!=MS_NONE:
+			if not ms_integer(tag: 101, value: i, edit dst:, edit n:): return false
+	let selected=ms_close(edit dst:, start: defaults, n:)
+	let targets=n
+	if not ms_open(tag: 6, edit dst:, edit n:): return false
+	for i in 0..<7:
+		if not ms_provider_choice(s:, list:, t: i, edit dst:, edit n:): return false
+	let all=ms_close(edit dst:, start: targets, n:)
+	if not ms_defaults(kinds: b"ll", edit dst:, edit n:): return false
+	let declared=ms_close(edit dst:, start: provider, n:)
+	let done=ms_close(edit dst:, start: providers, n:)
+	return true
+
+fn ms_source_slice(s: Slice[u8], list, slice: u32, edit dst: Slice[u8], edit n: u32) -> bool:
+	facets no_gc, fuel
+	let slices=n
+	if not ms_open(tag: 6, edit dst:, edit n:): return false
+	let row=n
+	if not ms_open(tag: 25, edit dst:, edit n:): return false
+	for col in 0..<8:
+		if col!=5:
+			if not ms_copy_row(s:, p: ms_at(s:, p: slice, i: col), edit dst:, edit n:): return false
+			continue
+		let start=n
+		if not ms_open(tag: 6, edit dst:, edit n:): return false
+		for i in 0..<7:
+			let files=ms_files(s:, list:, t: i)
+			if files==MS_NONE: continue
+			let item=n
+			if not ms_open(tag: 53, edit dst:, edit n:): return false
+			if not ms_integer(tag: 2, value: 12, edit dst:, edit n:): return false
+			if not ms_integer(tag: 101, value: i, edit dst:, edit n:): return false
+			if not ms_copy_row(s:, p: files, edit dst:, edit n:): return false
+			let added=ms_close(edit dst:, start: item, n:)
+		let all=ms_close(edit dst:, start:, n:)
+	let ready=ms_close(edit dst:, start: row, n:)
+	let done=ms_close(edit dst:, start: slices, n:)
+	return true
+
+@export_abi
+pub fn ms_add_sources(s: Slice[u8], edit work: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if not ms_rows(s): return -2
+	let targets=ms_next(s:, p: 5)
+	let list=ms_next(s:, p: targets)
+	let count=ms_row_count(s:, list: targets)
+	for i in 0..<7:
+		if not ms_needed(s:, targets:, t: i): continue
+		let row=ms_scan_for(s:, list:, target: i)
+		if row==MS_NONE:
+			var size: u32=0
+			if not ms_put(edit dst:, edit n: size, v: b"scan:"): return -1
+			if not ms_dec(edit dst:, edit n: size, value: as_u64(i)): return -1
+			return -3-as_i64(size)
+		let why=ms_at(s:, p: row, i: 1)
+		if count==1 and s[why+4]==1: return ms_parse_fail(msg: s.tail(why+5).take(s.read_u32_le(why)-1), edit dst:)
+	var n: u32=0
+	if not ms_open(tag: 27, edit dst: work, edit n:): return -1
+	for i in 0..<15:
+		let p=ms_at(s:, p: 5, i:)
+		if count!=0 and i==8:
+			if not ms_source_slice(s:, list:, slice: p+5, edit dst: work, edit n:): return -1
+		else if count!=0 and i==9:
+			if not ms_source_provider(s:, list:, edit dst: work, edit n:): return -1
+		else:
+			if not ms_copy_row(s:, p:, edit dst: work, edit n:): return -1
+	let ready=ms_close(edit dst: work, start: 0, n:)
+	var size: u32=0
+	if not ms_json(s: work.take(n), root: 0, edit dst:, edit n: size): return -1
+	return as_i64(size)
+
+@export_abi
+pub fn ms_load(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if not ms_rows(s): return -2
+	let target=ms_next(s:, p: 5)
+	let provider=ms_at(s:, p: 5, i: 9)+5
+	let rows=ms_at(s:, p: provider, i: 2)
+	let support=ms_find(s:, list: rows, key: target, field: 0)
+	if support==MS_NONE: return -2
+	if ms_flag(s:, row: support, col: 1): return 0
+	let why=ms_at(s:, p: support, i: 3)
+	return ms_parse_fail(msg: s.tail(why+5).take(s.read_u32_le(why)-1), edit dst:)

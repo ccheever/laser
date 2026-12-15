@@ -143,8 +143,14 @@ fn fields_cases(buf: &mut String) {
                 crate::theme::measure_written(&cx, w).unwrap_or((Kind::Number, vec![]));
             let first = items.first().map_or("", String::as_str);
             replies.push((kind == Kind::Length) as u8);
-            replies.extend((items.len() as u32).to_le_bytes());
-            replies.extend((first.len() as u32).to_le_bytes());
+            replies.extend(
+                (u32::try_from(items.len()).expect("projection exceeds the K u32 limit"))
+                    .to_le_bytes(),
+            );
+            replies.extend(
+                (u32::try_from(first.len()).expect("projection exceeds the K u32 limit"))
+                    .to_le_bytes(),
+            );
             replies.extend(first.as_bytes());
         }
         writeln!(

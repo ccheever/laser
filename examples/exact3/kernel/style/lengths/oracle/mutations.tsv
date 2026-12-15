@@ -1,0 +1,102 @@
+column	stored>=1 and stored<=5	stored>1 and stored<=5
+neutral	if neutral: return 3	if neutral: return 0
+named	return sc_named(s)	return sc_named(s.take(0))
+number	if number: return sc_number_in	if not number: return sc_number_in
+length	sc_length_in(id:,column:,em:,rem:	sc_length_in(id:,column:,em: rem,rem: em
+written	dst[0]=value	dst[0]=value+1.0
+omitted	b: b"unset"): return 0	b: b"unSet"): return 0
+auto	b: b"auto") and ks_len_dimension	b: b"Auto") and ks_len_dimension
+percent	s[s.len-1]==37	s[s.len-1]!=37
+grouped	b: b"grouped-card-fill"): return 1	b: b"grouped-card-fill"): return 2
+separator	b: b"grouped-separator"): return 2	b: b"grouped-separator"): return 1
+pitch	if column==1:	if column==0:
+normal	if p==0 or sc_kind(p)==110: return false	if p==0 or sc_kind(p)!=110: return false
+device	return 1.0/scale	return 2.0/scale
+rem	if tag==0: return root	if tag==0: return reference
+em	if tag==1: return reference	if tag==1: return device
+style	if tag==2 or tag==5: return sc_text_style_size	if tag==2 or tag==6: return sc_text_style_size
+ramp	if p!=0: return ks_len_at	if p==0: return ks_len_at
+viewport	if tag==6: return sample/100.0	if tag==6: return sample/10.0
+fontMath	if tag==7 and sample>0.0	if tag==7 and sample<0.0
+basis	if tag!=5: return basis*n	if tag==5: return basis*n
+maximum	if n!=n or basis<n: return basis	if n!=n or basis>n: return basis
+capped	basis/16.0	basis/8.0
+role	stem[n]!=45	stem[n]!=46
+alias	sc_len(name)!=0 and sc_ci(a: s	sc_len(name)==0 and sc_ci(a: s
+hairline	ks_len_pack(tag: 3,id: 0	ks_len_pack(tag: 2,id: 0
+lengthRamp	ks_len_pack(tag: 4,id: i	ks_len_pack(tag: 5,id: i
+min	s[s.len-1]!=41	s[s.len-1]==41
+swap	if i==SC_NONE:	if i!=SC_NONE:
+capPx	not (f32_from_bits(bits)>0.0)	not (f32_from_bits(bits)>=0.0)
+mode	if mode==2: return ks_len_named_unit	if mode==1: return ks_len_named_unit
+vp	tag: 6,id: vp.unit	tag: 6,id: 0
+remSuffix	sc_lower(s[end-1])==114	sc_lower(s[end-1])!=114
+stroke	if id==99: return 6	if id==99: return 2
+pxOnly	if c==49: return 2	if c==49: return 0
+relative	if c>=51: return 5	if c>51: return 5
+font	and id!=64: return 2	and id==64: return 2
+width	(id==64 or id==69): return 3	(id==64 and id==69): return 3
+dimension	if tag==6 and ks_len_dimension(id)	if tag==5 and ks_len_dimension(id)
+negative	if n<0.0 and (flags&4)!=0	if n>0.0 and (flags&4)!=0
+plain	if id==69 or ((flags&1)==0	if id!=69 or ((flags&1)==0
+zero	f64_from_bits(value.bits)==0.0	f64_from_bits(value.bits)!=0.0
+pxNegative	f32_from_bits(bits)<0.0 and (flags&4)	f32_from_bits(bits)>0.0 and (flags&4)
+route	if c==109 or c==119 or c==110	if c==111 or c==119 or c==110
+cellRoute	if c==104: return 2	if c==104: return 3
+pixelRoute	if c==120: return 3	if c==120: return 1
+unitless	if c==46 or sc_digit(c): return 4	if c==46 and sc_digit(c): return 4
+extra	tag==2 or (tag>=4 and tag<=6)	tag==2 or (tag>=4 and tag<6)
+wireCount	dst[0]=as_u8(tag)	dst[0]=as_u8(tag+1)
+encodeIndex	dst[5]=as_u8(id)	dst[5]=as_u8(id+1)
+encodeBits	as_u8(bits>>(8*i))	as_u8(bits>>(7*i))
+encodeRow	as_u8(row>>(8*i))	as_u8(row>>(8*i+1))
+short	if dst.len<n: return 0	if dst.len<=n: return 0
+wireFinite	(bits&0x7fffffff)>=0x7f800000	(bits&0x7fffffff)>0x7f800000
+wireOne	if scalar!=1.0	if scalar==1.0
+wireCap	if tag==5 and scalar<=0.0	if tag==5 and scalar<0.0
+wireText	id>=sc_len(sc_group(b"textStyles"))	id>sc_len(sc_group(b"textStyles"))
+wireRamp	id>=sc_len(sc_group(b"lengthRamps"))	id>sc_len(sc_group(b"lengthRamps"))
+mask	if count>total: return 0	if count>=total: return 0
+ordered	row<=prev	row<prev
+missing	(mask[row/64]>>(row%64))	(mask[row/64]>>(row%63))
+wireExpression	if tag==7 and (row==64 or row==69)	if tag==7 and (row==65 or row==69)
+wireUnit	ks_viewport_unit_all(index)==SC_NONE	ks_viewport_unit_all(index)!=SC_NONE
+wireEOF	if s.len-at<4: return 4	if s.len-at<=4: return 4
+weight	if v>65535: return SC_NONE	if v>=65535: return SC_NONE
+typeStyle	dst[0]==SC_NONE and sc_eq(a: word	dst[0]!=SC_NONE and sc_eq(a: word
+typeWeight	dst[2]==SC_NONE and ks_len_uint	dst[2]!=SC_NONE and ks_len_uint
+leading	if slash<word.len:	if slash>=word.len:
+familyHash	s[t.a]!=35	s[t.a]==35
+quote	if c==quote: quote=0	if c!=quote: quote=0
+familyComma	else if c==44:	else if c==46:
+generic	if ks_len_generic(name): return 1	if ks_len_generic(name): return 0
+system	b: b"-apple-system"): return 2	b: b"-apple-system"): return 1
+keyComma	if comma: n=num_byte	if not comma: n=num_byte
+lower	as_u32(sc_lower(s[i]))	as_u32(s[i])
+baseName	sc_group(b"scale"),key: name	sc_group(b"scale"),key: name.take(0)
+web	if column==0: return 3	if column==0: return 1
+shipped	b"ios tvos visionos watchos"	b"ios tvos visionos"
+full	b"9999px"	b"999px"
+cells	if tag==1: return num_bytes	if tag==0: return num_bytes
+item	b"px") and num_parse_f64	b"PX") and num_parse_f64
+mathTail	not expression or s[s.len-1]==41	not expression or s[s.len-1]!=41
+seen	((seen>>id)&1)!=0	((seen>>id)&1)==0
+function	if at<s.len and s[at]==40: continue	if at<s.len and s[at]!=40: continue
+units	sc_digit(s[start-1]) or s[start-1]==46	sc_digit(s[start-1]) and s[start-1]==46
+depth	ks_len_item(s: part,expression: false)	ks_len_item(s: part,expression: true)
+group	if not math and not ks_len_spaced(word)	if not math and ks_len_spaced(word)
+bit	var hash: u32=37	var hash: u32=36
+kind	if code>6: return SC_NONE	if code>=6: return SC_NONE
+roleCase	if mode==0: return exact or (role	if mode==0: return exact or (not role
+synthetic	not synthetic and role and sc_ci	synthetic and role and sc_ci
+nested	if inside or kind!=0 or (not synthetic	if not inside or kind!=0 or (not synthetic
+depthLimit	if depth>=8: return 0	if depth>8: return 0
+self	if sc_eq(a: name,b: alias): return 1	if sc_eq(a: name,b: alias): return 2
+aliasMath	<alias.len:	>alias.len:
+shadows	if kind==3 or kind==4:	if kind==3 and kind==4:
+color	b"color auto-color current-color	b"colors auto-color current-color
+numberRows	id==48 or id==69 or id==20	id==49 or id==69 or id==20
+typeRows	id>=64 and id<=67	id>=64 and id<67
+fallback	return not defined and ks_len_row(text)!=SC_NONE	return not defined or ks_len_row(text)!=SC_NONE
+shadowPrecision	if tag==3: n=num_float	if tag==9: n=num_float
+remOnly	sc_lower(units[0])==101 and sc_lower(s[n-1])	sc_lower(s[n-1])

@@ -2,6 +2,7 @@ from typed import typed_case
 from continuations import probes
 from join import joined
 import verify
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -38,13 +39,14 @@ def workspace():
         run(["git", "init", "-q"], tree)
     src = tree / "apple/tool/src"
     (src.parent/"build.rs").unlink(missing_ok=True)
-    for name in ("failure.rs", "main.rs", "lib.rs", "selection.rs"):
+    for name in ("failure.rs", "main.rs", "lib.rs", "selection.rs", "selection/canvas.rs"):
         shutil.copyfile(root / "apple/tool/src" / name, src/name)
     examples = src.parent / "examples"
     examples.mkdir(exist_ok=True)
     from inputs import commands
     (examples/"diagnostic_args.json").write_text(json.dumps(commands(src)))
     shutil.copyfile("oracle/qualification_control.rs",examples/"diagnostic_control.inc")
+    shutil.copyfile("oracle/path_generated.rs",examples/"diagnostic_path.inc")
     shutil.copyfile("oracle/decode_generated.rs",examples/"diagnostic_random.inc")
     shutil.copyfile("oracle/dispatch.rs",examples/"diagnostic_dispatch.inc")
     shutil.copyfile("oracle/adapter/fields.rs", examples/"diagnostic_fields.inc")
@@ -93,6 +95,15 @@ def replay(rows):
 \tlet n=at_swift_module_cache(dir: {literal(path)}, override_path: {literal(override or "")}, present: {str(override is not None).lower()}, edit d: d.as_mut_slice())
 \treturn n=={n} and d.as_slice().eq_at(0,{literal(text)})
 """
+        elif name == "artifact_path":
+            _,root,path,expected=row
+            n=len(expected.encode())
+            body += f"""\tvar d: FixedArray[u8,{max(1,n)}]=fixed_new()
+\tvar hash: FixedArray[u8,71]=fixed_new()
+\tvar size: FixedArray[u64,1]=fixed_new()
+\tlet n=at_artifact(root: {binary(root)}, path: {binary(path)}, data: b"", edit display: d.as_mut_slice().take_mut({n}), edit revision: hash.as_mut_slice(), edit size: size.as_mut_slice())
+\treturn n=={n} and base_compare(a: d.as_slice().take(n), b: {literal(expected)})==0
+"""
         elif name == "artifact":
             _,raw,expected = row
             assert len(raw)==expected["bytes"]
@@ -121,6 +132,7 @@ def main():
         raise SystemExit("usage: ./check.sh [build|generated|bench|replay|integration|baseline]")
     if not mode:
         verify.published()
+    compiler_hash=hashlib.sha256(Path(laser).read_bytes()).hexdigest()
     source = joined()
     (work/"diagnostics.lsrk").write_text(source)
     build = ["build","diagnostics.lsrk","--lean","--release","--static-lib","libdiag.a","--emit-abi","abi"]
@@ -187,7 +199,7 @@ def main():
     run(unicode_cmd,Path.cwd())
     assert run([str(work/"unicode")])==Path("unicode.lsrk").read_text()
     generated = json.loads(run([optimized("generated")],tree))
-    assert all(generated[key]>=1000000 for key in ("wire","decoder","app","command","lossy","compile_display","compile_debug","dispatch","terminal"))
+    assert all(generated[key]>=1000000 for key in ("artifact_path","root","cache","wire","decoder","app","command","lossy","compile_display","compile_debug","dispatch","terminal"))
     print(generated,flush=True)
     portable = verify.wasm(source,tests,count,run,native)
     ratchet = "ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result"
@@ -212,7 +224,12 @@ def main():
     skips=["Windows build host enforcement (cfg windows)","ignored simulator qualification (requires a live simulator)"]
     if sys.platform!="darwin":
         skips.extend(["tool_children_inherit_a_raised_open_file_limit","a_carrier_build_starts_under_a_raised_open_file_limit"])
-    evidence = dict(skipped=skips,compiler=os.environ["K_PIN"],exact3=os.environ["EXACT3_PIN"],
+    if compiler_hash!=hashlib.sha256(Path(laser).read_bytes()).hexdigest():
+        raise RuntimeError("Laser changed during the check. Rerun under one pin.")
+    evidence = dict(skipped=skips,compiler_sha256=compiler_hash,
+                    archive_sha256=hashlib.sha256((work/"libdiag.a").read_bytes()).hexdigest(),
+                    bindings_sha256=hashlib.sha256((work/"abi/diagnostics.rs").read_bytes()).hexdigest(),
+                    compiler=os.environ["K_PIN"],exact3=os.environ["EXACT3_PIN"],
                     host=platform.platform(),rustc=run(["rustc","--version"]).strip(),
                     rung1=dict(command="laser "+" ".join(build),approved=ok,residual=total-ok),
                     rung2=dict(reference=" ".join(command),command="laser test tests.lsrk",

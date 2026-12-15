@@ -156,11 +156,9 @@ A further mutation treated a string value as a member name. The input
 `{"x":"typeCapture"}` now has to leave capture absent. That fault
 failed test_sw_key_not_value in all three arms. A run launched before
 the sampled audits finished also failed with `FileNotFoundError` for
-`oracle/audit/receive.tsv`. The check requires the matching logs.
-Each audit sampled 40 faults at the default seed, with independent
-reruns for files that had survivors. The per-file logs are samples
-from development checkpoints. The regular named mutations run against
-the whole current suite.
+`oracle/audit/receive.tsv`. The old check required matching logs from
+development checkpoints. The independent audit showed why this was
+insufficient. The default check now creates each sample from scratch.
 
 ## Previous measurement and scope before the session merge
 
@@ -245,7 +243,7 @@ that transport never reads. Both earlier restart survivors also remain
 equivalent. The file and line arguments are in mutation-survivors.tsv.
 
 
-## Native comparison and benchmark after the merge
+## Measurements before the independent audit
 
 The native oracle has 345 vectors, including 247 rows from the module
 probe and 98 from the standalone Rust harness. Original and adapted
@@ -268,15 +266,83 @@ and serde provide the grammar and formatting reference where the original
 logic is inline. A separate pipe driver compares the original Rust
 implementation. The generated inputs are not separate browser sessions.
 
-The latest receipt benchmark measured median times of 3,498,458 ns for
+The pre-audit receipt benchmark measured median times of 3,498,458 ns for
 Rust and 3,005,167 ns for K over eleven alternating pairs of 100,000
 owned results. Both arms returned capacities of 64, 64, 69 and 69 bytes.
 K also used a 96-byte staging buffer. See bench.json for the raw samples.
 This is a receipt-path baseline only.
 
-The final ./check.sh run with LANE_ROOT unset passed 29 tests in each of
+The pre-audit ./check.sh run with LANE_ROOT unset passed 29 tests in each of
 native O3, ASan/UBSan, Pilot and Wasm. Lean approved 713 sites and left
 362 checked at runtime. All 30 named mutations failed the suite. Across
 the nine sampled logs, 357 of 360 mutations were refused. The remaining
 three equivalent changes are documented. A separate K-only check passed
 with no Rust tree and disposable build and compiler cache directories.
+
+## Independent audit and inverse lookup
+
+[The audit response](AUDIT-RESPONSE.md) describes the three findings.
+The old receipt probe accepted the Rust fallback with 15 differing
+rows. After moving the fault to the ABI result the same scratch driver
+failed with `receipt: adapter ignored the changed K result`. Requiring
+that failure on each run makes this false positive reproducible.
+
+Sampling the manifest reader exposed a hang when a mutant ignored EOF.
+The reader now checks that each pull advances. A stalled cursor and a
+malformed event have distinct results. A root array containing a browser
+object caught an incorrect initial subtree flag. A root string of exactly
+64 hex bytes catches a spurious pending digest. A valid browser object
+followed by an unrelated sibling catches an unconditional reset. Boolean,
+numeric, array and object digest values exercise the nonstring path.
+The equivalent change that always tries to unquote still refuses them
+because the first input byte cannot be a quote.
+
+The integration at 0b618a2e6 supplied Forma's grammar, lexer, packet
+and declaration index. The inverse operation now counts lines, parses,
+resolves an unambiguous name and copies the original author value in K.
+The role dictionary is read from contract_lower in Rust. All workspaces
+are lent for a single call. The output length distinguishes an empty
+value from a missing or ambiguous value (-1) and short storage (-2).
+A first sample accepted removal of the parse failure check because
+declaration lookup normally failed too. A malformed input with no index
+space must report -1 before it can request more storage. A second change
+gave the line counter one scratch word. It needs six to store even one
+row, so neither capacity publishes a row.
+
+The native comparison uses exact_session::edit::restored_token_value as
+the oracle on a million generated inputs plus 18 fixed cases. Variations
+include duplicate names, token and dial qualifiers, CRLF, truncation,
+insertion, Unicode and absent declarations. An equal-length different
+role spelling tests the dynamic byte comparison brought in by Forma.
+The adapter has no Rust restoration fallback. Design construction,
+checked plan compilation and publication still require Rust.
+
+## Rerun at compiler 91ed8193
+
+The default check passed on macOS arm64 with Rust 1.100.1 and Exact3
+fa6a2bcc. The environment supplied a newer compiler than the update 4
+pin named in the request. The benchmark and the full run have identical
+source hashes and pins. A separate K-only build passed with RUST_TREE
+pointing to a nonexistent path and no lane, target or cache variables.
+
+* All 378 Rust vectors matched, including 280 native trace rows. Receipt
+  perturbation changed 18 rows, including all three direct observations.
+  The negative control failed as required. Each of the nine omissions
+  also changed the trace. Six original tests passed and bypassing build
+  and lookup failed three. The remaining integration limits are unchanged.
+* Each of the fifteen earlier generated comparisons and the new restoration
+  comparison ran a million inputs. Related operations share inputs.
+  There were 402,088 invalid replies and 254,465 refused splices.
+* The joined source had 217 declarations, no duplicates or f32 operations,
+  four dynamic byte comparisons, one signed wide slice and at most 608
+  bytes of local primitive arrays per function. Lean approved 1,087 sites
+  and left 767 runtime checks.
+* All 32 tests passed on native O3, native ASan/UBSan, Pilot and Wasm.
+  The suite refused 49 named faults. Both equivalent reviewer changes
+  passed. The fresh samples refused 395 of 400 changes with no timeouts.
+  The five equivalent survivors are two in restart and one each in
+  carrier, lookup and restore.
+* The eleven paired receipt samples in bench.json had medians of
+  4,031,333 ns for Rust and 3,266,708 ns for K per 100,000 owned results.
+  Output capacities were 64, 64, 69 and 69 bytes for both. K also used
+  a 96-byte staging array. No browser timing or peak memory was measured.

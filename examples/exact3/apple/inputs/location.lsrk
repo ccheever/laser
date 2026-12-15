@@ -1,0 +1,9 @@
+// The session owns scheme selection and engine location normalization.
+// 0 asks for a larger word loan. Negative refuses malformed UTF-8.
+// The positive offset addresses length followed by one word per byte.
+@export_abi
+pub fn ai_location(edit words: Slice[u32], raw: Slice[u8]) -> i64:
+	facets fuel
+	if base_validate(raw)!=as_u64(raw.len): return -1
+	if raw.len==0: return as_i64(apple_session_location(edit a: words, s: b"/"))
+	return as_i64(apple_session_location(edit a: words, s: raw))

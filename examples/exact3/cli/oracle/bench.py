@@ -29,7 +29,8 @@ def measure(work, oracle, link):
             sample[name] = dict(ns=ns, rss_bytes=rss)
         print(json.dumps(sample), flush=True)
         samples.append(sample)
-    output = dict(samples=samples, loops=100, verbs=rows, output_bytes=expected,
+    output = dict(compiler=os.environ["K_PIN"], exact3=os.environ["EXACT3_PIN"],
+                  samples=samples, loops=100, verbs=rows, output_bytes=expected,
                   grammar_bytes=table, workload="help::verb on all operation rows")
     rng = random.Random(20261215)
     median = statistics.median

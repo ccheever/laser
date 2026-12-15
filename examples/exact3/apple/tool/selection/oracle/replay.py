@@ -8,6 +8,7 @@ import registry_tests
 import parent_tests
 import viewport_tests
 import wake_tests
+import wire_tests
 import kind_tests
 import tier_tests
 import hint_tests
@@ -37,17 +38,9 @@ def rows():
     return [json.loads(row) for row in Path("oracle/vectors.jsonl").read_text().splitlines()]
 
 def source():
-    # Use the exact declarations needed by the portable graph. Pulling
-    # unrelated frame walkers into Wasm would require the native Arena.
     vendor = Path("../vendor")
-    types = (vendor / "plan/types.lsrk").read_text()
-    alias = (vendor / "plan/code/unsettled.lsrk").read_text()
     ascii_ops = (vendor / "base/ascii.lsrk").read_text()
-    parts = [types[types.index("const PLAN_NONE:"):types.index("const PLAN_MAX_COUNT:")],
-             types[types.index("record PlanCode:"):types.index("record PlanBytes:")],
-             types[types.index("fn plan_code_fit("):types.index("fn plan_range_iter(")],
-             alias[:alias.index("// A host callback")],
-             ascii_ops[ascii_ops.index("@export_abi"):ascii_ops.index("@export_abi\npub fn base_percent_custom")]]
+    parts = [ascii_ops[ascii_ops.index("@export_abi"):ascii_ops.index("@export_abi\npub fn base_percent_custom")]]
     text = (vendor / "base/text.lsrk").read_text()
     parts.append(text[:text.index("// Exclusive field ends")])
     parts.append(selected(text, "BASE_PAGES BASE_FLAGS base_flags base_whitespace"))
@@ -61,10 +54,7 @@ def source():
                   (vendor / "base/cursor.lsrk").read_text().split("\n", 1)[1],
                   (vendor / "base/radix.lsrk").read_text()])
     parts.extend(declarations(Path(p), Path(p).read_text()) for p in Path("order").read_text().splitlines()
-                 if p and not p.startswith(("../vendor/plan/", "../vendor/base/")))
-    layout = (vendor / "plan/code/layout.lsrk").read_text()
-    decode = (vendor / "plan/code/decode.lsrk").read_text()
-    parts.insert(0, layout + "\n" + decode[decode.index("fn plan_code_width("):decode.index("fn plan_code_error(")])
+                 if p and not p.startswith("../vendor/base/"))
     imports = 'from "types.lsrk" import AtRequiredLinks\n'
     return imports + "\n".join(parts).replace(imports, "")
 
@@ -183,6 +173,9 @@ fn at_test_words(raw: Slice[u8], edit words: Slice[u32]) -> bool:
         if "kind_rows" in row:
             parts.append(kind_tests.test_lines(i, row, byte_literal))
             continue
+        if "wire" in row:
+            parts.append(wire_tests.test_lines(i, row, byte_literal))
+            continue
         if "wake_rows" in row:
             parts.append(wake_tests.test_lines(i, row, byte_literal))
             continue
@@ -204,7 +197,7 @@ fn at_test_words(raw: Slice[u8], edit words: Slice[u32]) -> bool:
         if "registry_case" in row or "grid_fragment" in row:
             parts.append(registry_tests.test_lines(i, row, byte_literal))
             continue
-        if "origin_fixture" in row or "opener" in row:
+        if "origin_wire" in row or "origin_fixture" in row or "opener" in row:
             parts.append(origin_tests.test_lines(i, row, byte_literal))
             continue
         if "link_case" in row:

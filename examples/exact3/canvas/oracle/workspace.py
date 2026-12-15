@@ -7,10 +7,41 @@ import sys
 
 work = Path(os.environ['work'])
 dest = work / sys.argv[1]
-if dest.exists():
-    shutil.rmtree(dest)
-shutil.copytree(os.environ['RUST_TREE'], dest, symlinks=True,
-                ignore=shutil.ignore_patterns('.git', 'target'))
+# Avoid rewriting the entire workspace on repeat runs on a shared disk.
+# Prune stale files and links first, including previous overlay artifacts.
+# Never link back to the reference or trust timestamps as content checks.
+def mirror(src, dst):
+    dst.mkdir(exist_ok=True)
+    inputs = {p.name: p for p in src.iterdir() if p.name not in ('.git', 'target')}
+    for old in dst.iterdir():
+        new = inputs.get(old.name)
+        if old.is_symlink():
+            old.unlink()
+        elif old.is_dir():
+            if new is None or new.is_symlink() or not new.is_dir():
+                shutil.rmtree(old)
+        elif (new is None or new.is_symlink() or not new.is_file()
+              or not old.is_file() or old.stat().st_nlink != 1):
+            old.unlink()
+    for name, source in inputs.items():
+        target = dst / name
+        if source.is_symlink():
+            target.symlink_to(os.readlink(source))
+        elif source.is_dir():
+            mirror(source, target)
+        else:
+            if target.exists():
+                a, b = source.stat(), target.stat()
+                if (a.st_size == b.st_size and a.st_mode == b.st_mode
+                        and a.st_mtime_ns == b.st_mtime_ns
+                        and source.read_bytes() == target.read_bytes()):
+                    continue
+                target.unlink()
+            shutil.copy2(source, target)
+
+if dest.is_symlink():
+    dest.unlink()
+mirror(Path(os.environ['RUST_TREE']), dest)
 if sys.argv[1] == 'overlay':
     sys.exit(0)
 

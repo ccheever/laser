@@ -1,0 +1,12 @@
+pub fn test_web_split_frame() -> bool:
+	facets no_gc, fuel
+	var nodes: FixedArray[u32,2]=fixed_new()
+	var arms: FixedArray[u32,10]=fixed_new()
+	nodes[1]=2
+	arms[0]=1
+	if web_split_frame(nodes: nodes.as_slice(), arms: arms.as_slice(), parent: 0, arm: 1, depth: 1)!=2: return false
+	if web_split_frame(nodes: nodes.as_slice(), arms: arms.as_slice(), parent: 0, arm: 1, depth: 2)!=0: return false
+	if web_split_frame(nodes: nodes.as_slice(), arms: arms.as_slice(), parent: 0, arm: 3, depth: 0)!=-3: return false
+	nodes[0]=1
+	nodes[1]=0
+	return web_split_frame(nodes: nodes.as_slice(), arms: arms.as_slice(), parent: 1, arm: 0, depth: 0)==-3

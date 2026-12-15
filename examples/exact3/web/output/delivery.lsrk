@@ -1,4 +1,4 @@
-from "text.lsrk" import base_validate
+from "text.lsrk" import base_validate, base_alphanumeric, base_whitespace, base_scalar
 
 fn web_output_put(edit dst: Slice[u8], pos: i64, s: Slice[u8]) -> i64:
 	if pos<0: return pos

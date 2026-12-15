@@ -1,0 +1,40 @@
+// The handler dispatches only the projection action (0) to js/value.
+// All other replies have a terminal failure code and message.
+@export_abi
+pub fn seam_fetches_reply(source,origin,message: Slice[u8],kind,status: u32,edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var code: u32=6
+	var p: u32=0
+	if kind==0:
+		if status>=200 and status<300: return 0
+		p=gr_format(edit dst:,p:,fmt: b"$: HTTP ",a: source,b: b"")
+		p=seam_decimal(edit dst:,p:,n: as_u64(status))
+		p=gr_format(edit dst:,p:,fmt: b" from $",a: origin,b: b"")
+	else if kind==1:
+		code=seam_failure_of_kind(status)
+		p=gr_put(edit dst:,p:,s: message)
+	else:
+		p=gr_format(edit dst:,p:,fmt: b"$: no response",a: source,b: b"")
+	return (as_u64(code)<<32)|as_u64(p)
+
+@export_abi
+pub fn seam_fetches_header(name,value: Slice[u8],flags: u32) -> u32:
+	facets no_gc, fuel
+	if not gr_utf8(name) or not gr_utf8(value): return SEAM_NONE
+	for i in 0..<value.len:
+		if value[i]==13 or value[i]==10 or value[i]==0: return SEAM_NONE
+	if gr_ci(a: name,b: b"accept"): return flags|1
+	if gr_ci(a: name,b: b"content-type"): return flags|2
+	return flags
+
+@export_abi
+pub fn seam_fetches_scope(origin: Slice[u8],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	return gr_format(edit dst:,p: 0,fmt: b"net.fetch $",a: origin,b: b"")
+
+// Search in declaration order, preserving the first matching name.
+// SEAM_NONE becomes the caller's "a declared source" panic at the Rust edge.
+@export_abi
+pub fn seam_fetches_declared(names: Slice[u8],ends: Slice[u32],source: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	return seam_fetch_template_argument(names:,ends:,name: source)

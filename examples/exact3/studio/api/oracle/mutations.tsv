@@ -5,3 +5,8 @@ if found!=0: return 1	if found!=0: return found
 name: b"replayed"	name: b"replay"
 name: b"deselect"	name: b"unselect"
 field==0: return -2	field!=0: return -2
+return i==s.len	return i<=s.len
+if next==1 or	if next==99 or
+t==9 and i!=2	t==9 and i>2
+if c!=116 and c!=102:	if c!=116 and c!=102 and c!=110:
+if mode>2:	if mode>3:

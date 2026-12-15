@@ -32,13 +32,31 @@ faults += [('if prev<last: ordered=false', 'if prev<last: ordered=true', 'unsort
            ('for digit in 0..<4:', 'for digit in 0..<2:', 'radix'),
            ('if group==2: least=10', 'if group==2: least=11', 'min_columns'),
            ('if count!=0 and live[count-2]==key:', 'if false:', 'spans'),
-           ('if n==0: return 0', 'if n!=0: return 0', 'attempt_order'),
+           ('let n=words/2\n\tif n==0: return 0', 'let n=words/2\n\tif n!=0: return 0', 'attempt_order'),
            ('if live[i*2]>=live[child*2]: break', 'if live[i*2]<=live[child*2]: break', 'attempt_order')]
+faults += [('generation: gd_sat_add(a: t.generation, b: 1)', 'generation: t.generation+1', 'generation_cap'),
+           ('c<=102', 'c<=103', 'name_digits'),
+           ('\tif q[0]==0: q[1]=0\n', '', 'queue_rules'),
+           ('if n!=0 and content_error==0', 'if n!=0', 'corpus')]
+here=Path(os.environ['AR_DIR'])/'oracle'
+corpus=(here/'corpus.lsrk').read_text()+(here/'corpus_tests.lsrk').read_text()
+archive=Path('archive.lsrk').read_text()
 for i,(old,new,case) in enumerate(faults):
     assert src.count(old)==1,old
+    if case=='corpus':
+        # The native corpus replay names the first case whose answer moved.
+        assert archive.count(old)==1,old
+        p=Path(f'fault{i}.lsrk')
+        p.write_text(archive.replace(old,new)+corpus)
+        subprocess.run([os.environ['LASER'],'build',str(p),'--exe',f'fault{i}','--entry','gc_archives_corpus_run','--release'],check=True,stdout=subprocess.DEVNULL)
+        r=subprocess.run([f'./fault{i}'],text=True,stdout=subprocess.PIPE,timeout=600)
+        Path(f'fault{i}.log').write_text(r.stdout)
+        assert r.returncode==0 and r.stdout.strip() not in ('','0'), r.stdout
+        print(old.replace('\n','\\n'),'=>',new.replace('\n','\\n'),'refused')
+        continue
     p=Path(f'fault{i}.lsrk')
     p.write_text(focus(src.replace(old,new),['test_gc_archives_'+case]))
     r=subprocess.run([os.environ['LASER'],'test',str(p)],text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
     Path(f'fault{i}.log').write_text(r.stdout)
     assert r.returncode and 'FAIL test_gc_archives_'+case in r.stdout, r.stdout
-    print(old,'=>',new,'refused')
+    print(old.replace('\n','\\n'),'=>',new.replace('\n','\\n'),'refused')

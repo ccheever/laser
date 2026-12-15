@@ -10,12 +10,12 @@
   "rungs": {
     "1": {
       "native64": {
-        "approved": 7151,
-        "residual": 4500
+        "approved": 7602,
+        "residual": 4735
       },
       "wasm32": {
-        "approved": 7151,
-        "residual": 4500
+        "approved": 7602,
+        "residual": 4735
       }
     },
     "2": {
@@ -105,11 +105,14 @@
     "engine/turn.lsrk",
     "engine/resources.lsrk",
     "engine/pairs.lsrk",
+    "engine/image.lsrk",
     "vendor/scene/row_pairs.lsrk",
+    "vendor/kernel/schema/metrics.lsrk (sc_column_index)",
     "vendor/engine/core-data/kept.lsrk (cd_kept_declared)",
+    "vendor/engine/core-data/image.lsrk (with plan values)",
     "vendor/engine/core-route/declarations.lsrk (with location)"
   ],
-  "sha256": "3bab93fa470cc7ecc43e1c067e521d13f52aa9d7ba7c37ff02419080b008aa9d",
-  "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
-  "binary_sha256": "1a39d457473124e5f1f3feab552aec554580da9fea73f7e029a8b5a78f8ce88e"
+  "sha256": "0019f5b59aa76fe99f4077366a667cf8637b41d640de0c0f22602e428c4dd506",
+  "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "binary_sha256": "9bc384f305194eb9f1ecc2b53f4e74bc13a61d9f880b0e601979dbcca1e622cd"
 }

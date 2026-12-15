@@ -14,5 +14,5 @@ cp "$here/oracle/harvest.rs" reader/src/kcheck.rs
 cat "$here/oracle/generated.rs" >>reader/src/native_chain_tests.rs
 printf '\n#[cfg(test)]\nmod adapter;\n#[cfg(test)]\nmod kcheck;\n' >>reader/src/lib.rs
 cargo generate-lockfile --offline
-export GEN_OUT="$W/images.bin" GEN_IMAGES="${GEN_IMAGES:-200000}"
+export GEN_OUT="$W/images.bin" GEN_IMAGES="${GEN_IMAGES:-200000}" GEN_NUMBERED_OUT="$W/numbered.bin" GEN_NUMBERED="${GEN_NUMBERED:-1000000}"
 cargo test --target-dir "$S/target-generated" --offline --locked --release -p exact-store-reader --lib generated_ -- --test-threads=2 --nocapture

@@ -56,16 +56,20 @@ pub(crate) fn border(name: &str, text: &str, span: Span) -> Result<[String; 3], 
             }
             3 => {
                 let start = u32::from_le_bytes(dst[..4].try_into().unwrap()) as usize;
-                replies[p] = match crate::edits::role_hint(word(), true) {
-                    Some(edit) => {
-                        lead = edit.shifted(start).lead(name, text);
-                        if dst.len() < lead.len() + 24 {
-                            dst.resize(lead.len() + 24, 0);
-                        }
-                        3
-                    }
-                    None => 4,
-                }
+                let mut bytes = vec![0; dst.len()];
+                let len = cl_ffi::cl_styles_border_hint(
+                    name.as_bytes(),
+                    text.as_bytes(),
+                    word().as_bytes(),
+                    u32::try_from(start).unwrap(),
+                    &mut bytes,
+                )
+                .unwrap();
+                record("border_hint");
+                assert_ne!(len, u32::MAX);
+                bytes.truncate(len as usize);
+                lead = String::from_utf8(bytes).unwrap();
+                replies[p] = if len == 0 { 4 } else { 3 };
             }
             4 => {
                 let w = word();

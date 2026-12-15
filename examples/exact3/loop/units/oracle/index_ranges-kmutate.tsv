@@ -1,0 +1,216 @@
+file	line	class	was	became	result	seconds	source
+index_ranges.lsrk	4	1	lo_units_equal(text: path, word: b".")	true	refused	3	if lo_units_equal(text: path, word: b"."): return false
+index_ranges.lsrk	4	1	false	true	refused	3	if lo_units_equal(text: path, word: b"."): return false
+index_ranges.lsrk	4	1	lo_units_equal(text: path, word: b".")	false	refused	3	if lo_units_equal(text: path, word: b"."): return false
+index_ranges.lsrk	5	1	false	true	refused	3	if lo_units_equal(text: path, word: b"owners.toml"): return false
+index_ranges.lsrk	5	1	lo_units_equal(text: path, word: b"owners.toml")	false	refused	3	if lo_units_equal(text: path, word: b"owners.toml"): return false
+index_ranges.lsrk	5	1	lo_units_equal(text: path, word: b"owners.toml")	true	refused	3	if lo_units_equal(text: path, word: b"owners.toml"): return false
+index_ranges.lsrk	6	1	lo_units_equal(text: path, word: b"pieces.toml")	true	refused	3	if lo_units_equal(text: path, word: b"pieces.toml"): return false
+index_ranges.lsrk	6	1	lo_units_equal(text: path, word: b"pieces.toml")	false	refused	5	if lo_units_equal(text: path, word: b"pieces.toml"): return false
+index_ranges.lsrk	6	1	false	true	refused	3	if lo_units_equal(text: path, word: b"pieces.toml"): return false
+index_ranges.lsrk	7	1	lo_units_control(path:)	true	refused	3	if lo_units_control(path:): return false
+index_ranges.lsrk	7	1	lo_units_control(path:)	false	refused	3	if lo_units_control(path:): return false
+index_ranges.lsrk	7	1	false	true	refused	3	if lo_units_control(path:): return false
+index_ranges.lsrk	8	1	lo_units_equal(text: path, word: b"Cargo.toml")	false	refused	4	if lo_units_equal(text: path, word: b"Cargo.toml"): return false
+index_ranges.lsrk	8	1	false	true	refused	3	if lo_units_equal(text: path, word: b"Cargo.toml"): return false
+index_ranges.lsrk	8	1	lo_units_equal(text: path, word: b"Cargo.toml")	true	refused	3	if lo_units_equal(text: path, word: b"Cargo.toml"): return false
+index_ranges.lsrk	9	1	lo_units_equal(text: path, word: b"loop/tables/units.toml")	true	refused	3	if lo_units_equal(text: path, word: b"loop/tables/units.toml"): return false
+index_ranges.lsrk	9	1	false	true	refused	3	if lo_units_equal(text: path, word: b"loop/tables/units.toml"): return false
+index_ranges.lsrk	9	1	lo_units_equal(text: path, word: b"loop/tables/units.toml")	false	refused	3	if lo_units_equal(text: path, word: b"loop/tables/units.toml"): return false
+index_ranges.lsrk	10	1	lo_units_prefix(text: path, word: b"copied/") and path.eq_at(path.len-5,b".toml")	true	refused	3	if lo_units_prefix(text: path, word: b"copied/") and path.eq_at(path.len-5,b".toml"): return false
+index_ranges.lsrk	10	1	lo_units_prefix(text: path, word: b"copied/") and path.eq_at(path.len-5,b".toml")	false	refused	3	if lo_units_prefix(text: path, word: b"copied/") and path.eq_at(path.len-5,b".toml"): return false
+index_ranges.lsrk	10	1	false	true	refused	3	if lo_units_prefix(text: path, word: b"copied/") and path.eq_at(path.len-5,b".toml"): return false
+index_ranges.lsrk	10	1	and	or	refused	3	if lo_units_prefix(text: path, word: b"copied/") and path.eq_at(path.len-5,b".toml"): return false
+index_ranges.lsrk	10	2	-	+	refused	3	if lo_units_prefix(text: path, word: b"copied/") and path.eq_at(path.len-5,b".toml"): return false
+index_ranges.lsrk	10	3	5	4	refused	3	if lo_units_prefix(text: path, word: b"copied/") and path.eq_at(path.len-5,b".toml"): return false
+index_ranges.lsrk	10	3	5	6	refused	3	if lo_units_prefix(text: path, word: b"copied/") and path.eq_at(path.len-5,b".toml"): return false
+index_ranges.lsrk	11	1	true	false	refused	3	return true
+index_ranges.lsrk	16	1	n==0	true	refused	3	if n==0: return true
+index_ranges.lsrk	16	1	==	!=	refused	3	if n==0: return true
+index_ranges.lsrk	16	1	true	false	refused	3	if n==0: return true
+index_ranges.lsrk	16	1	n==0	false	refused	3	if n==0: return true
+index_ranges.lsrk	16	3	0	1	refused	2	if n==0: return true
+index_ranges.lsrk	17	1	or	and	refused	3	if n>=path.len or path[n]!=47: return false
+index_ranges.lsrk	17	1	!=	==	refused	3	if n>=path.len or path[n]!=47: return false
+index_ranges.lsrk	17	1	>=	>	refused	3	if n>=path.len or path[n]!=47: return false
+index_ranges.lsrk	17	1	n>=path.len or path[n]!=47	true	refused	3	if n>=path.len or path[n]!=47: return false
+index_ranges.lsrk	17	1	n>=path.len or path[n]!=47	false	refused	3	if n>=path.len or path[n]!=47: return false
+index_ranges.lsrk	17	1	false	true	refused	3	if n>=path.len or path[n]!=47: return false
+index_ranges.lsrk	17	3	47	46	refused	3	if n>=path.len or path[n]!=47: return false
+index_ranges.lsrk	17	3	47	48	refused	3	if n>=path.len or path[n]!=47: return false
+index_ranges.lsrk	18	2	>>	<<	refused	3	return text.eq_at(as_u32(key>>32),path.take(n))
+index_ranges.lsrk	18	3	32	31	refused	3	return text.eq_at(as_u32(key>>32),path.take(n))
+index_ranges.lsrk	18	3	32	33	refused	3	return text.eq_at(as_u32(key>>32),path.take(n))
+index_ranges.lsrk	24	2	+	-	refused	3	let heap=3+6*n
+index_ranges.lsrk	24	3	3	2	refused	3	let heap=3+6*n
+index_ranges.lsrk	24	3	6	7	refused	3	let heap=3+6*n
+index_ranges.lsrk	24	3	6	5	refused	3	let heap=3+6*n
+index_ranges.lsrk	24	3	3	4	refused	3	let heap=3+6*n
+index_ranges.lsrk	25	2	+	-	refused	3	let stack=heap+n
+index_ranges.lsrk	26	3	0	1	refused	3	var depth: u32=0
+index_ranges.lsrk	27	3	0	1	refused	3	var used: u64=0
+index_ranges.lsrk	28	3	1	0	refused	3	var nodes: u64=1
+index_ranges.lsrk	28	3	1	2	refused	3	var nodes: u64=1
+index_ranges.lsrk	29	3	0	1	refused	3	var prior: u64=0
+index_ranges.lsrk	30	3	0	1	SURVIVED	3	var last: u32=0
+index_ranges.lsrk	31	3	0	1	refused	3	var size: u32=0
+index_ranges.lsrk	32	3	0	1	refused	3	var i: u32=0
+index_ranges.lsrk	33	1	<	<=	refused	0	for position in 0..<n:
+index_ranges.lsrk	34	1	>=	>	refused	3	if i>=n: break
+index_ranges.lsrk	34	1	i>=n	true	refused	1	if i>=n: break
+index_ranges.lsrk	34	1	i>=n	false	refused	3	if i>=n: break
+index_ranges.lsrk	35	2	+	-	refused	3	let row=cells[heap+i]
+index_ranges.lsrk	36	3	2	3	refused	3	let key=keys[as_u32(row)*2]
+index_ranges.lsrk	36	3	2	1	refused	3	let key=keys[as_u32(row)*2]
+index_ranges.lsrk	37	2	>>	<<	refused	3	let path=text.tail(as_u32(key>>32)).take(as_u32(key))
+index_ranges.lsrk	37	3	32	33	refused	4	let path=text.tail(as_u32(key>>32)).take(as_u32(key))
+index_ranges.lsrk	37	3	32	31	refused	3	let path=text.tail(as_u32(key>>32)).take(as_u32(key))
+index_ranges.lsrk	38	2	>>	<<	refused	3	nodes+=lo_units_path_nodes(prior: text.tail(as_u32(prior>>32)).take(as_u32(prior)), path:)
+index_ranges.lsrk	38	3	32	31	refused	3	nodes+=lo_units_path_nodes(prior: text.tail(as_u32(prior>>32)).take(as_u32(prior)), path:)
+index_ranges.lsrk	38	3	32	33	refused	3	nodes+=lo_units_path_nodes(prior: text.tail(as_u32(prior>>32)).take(as_u32(prior)), path:)
+index_ranges.lsrk	40	3	0	1	refused	3	var flags: u64=0
+index_ranges.lsrk	41	3	0	1	refused	3	var owner: u64=0
+index_ranges.lsrk	42	1	<	<=	refused	0	for parent_level in 0..<n:
+index_ranges.lsrk	43	1	depth==0	false	refused	3	if depth==0: break
+index_ranges.lsrk	43	1	depth==0	true	refused	2	if depth==0: break
+index_ranges.lsrk	43	1	==	!=	refused	3	if depth==0: break
+index_ranges.lsrk	43	3	0	1	refused	3	if depth==0: break
+index_ranges.lsrk	44	2	+	-	refused	3	let parent=as_u32(cells[stack+depth-1])
+index_ranges.lsrk	44	2	-	+	refused	3	let parent=as_u32(cells[stack+depth-1])
+index_ranges.lsrk	44	3	1	2	refused	3	let parent=as_u32(cells[stack+depth-1])
+index_ranges.lsrk	44	3	1	0	refused	3	let parent=as_u32(cells[stack+depth-1])
+index_ranges.lsrk	45	3	2	3	refused	3	let k=keys[as_u32(cells[parent])*2]
+index_ranges.lsrk	45	3	2	1	refused	3	let k=keys[as_u32(cells[parent])*2]
+index_ranges.lsrk	46	1	lo_units_parent(key: k, text:, path:)	false	refused	3	if lo_units_parent(key: k, text:, path:):
+index_ranges.lsrk	46	1	lo_units_parent(key: k, text:, path:)	true	refused	2	if lo_units_parent(key: k, text:, path:):
+index_ranges.lsrk	47	2	+	-	refused	3	flags=cells[parent+4]&5
+index_ranges.lsrk	47	2	&	|	refused	3	flags=cells[parent+4]&5
+index_ranges.lsrk	47	3	5	4	refused	3	flags=cells[parent+4]&5
+index_ranges.lsrk	47	3	4	3	refused	3	flags=cells[parent+4]&5
+index_ranges.lsrk	47	3	4	5	refused	3	flags=cells[parent+4]&5
+index_ranges.lsrk	47	3	5	6	refused	3	flags=cells[parent+4]&5
+index_ranges.lsrk	48	2	+	-	refused	3	owner=cells[parent+3]
+index_ranges.lsrk	48	3	3	4	refused	3	owner=cells[parent+3]
+index_ranges.lsrk	48	3	3	2	refused	3	owner=cells[parent+3]
+index_ranges.lsrk	50	2	+	-	refused	3	cells[parent+2]=used
+index_ranges.lsrk	50	3	2	3	refused	3	cells[parent+2]=used
+index_ranges.lsrk	50	3	2	1	refused	3	cells[parent+2]=used
+index_ranges.lsrk	51	3	1	2	refused	3	depth-=1
+index_ranges.lsrk	51	3	1	0	refused	3	depth-=1
+index_ranges.lsrk	52	1	<	<=	refused	0	for duplicate in 0..<n:
+index_ranges.lsrk	53	1	>=	>	refused	3	if i>=n: break
+index_ranges.lsrk	53	1	i>=n	false	refused	3	if i>=n: break
+index_ranges.lsrk	53	1	i>=n	true	refused	1	if i>=n: break
+index_ranges.lsrk	54	2	+	-	refused	3	let index=cells[heap+i]
+index_ranges.lsrk	55	3	2	1	refused	3	let value=keys[as_u32(index)*2]
+index_ranges.lsrk	55	3	2	3	refused	3	let value=keys[as_u32(index)*2]
+index_ranges.lsrk	56	1	not	(removed)	refused	3	if as_u32(value)!=path.len or not text.eq_at(as_u32(value>>32),path): break
+index_ranges.lsrk	56	1	!=	==	refused	3	if as_u32(value)!=path.len or not text.eq_at(as_u32(value>>32),path): break
+index_ranges.lsrk	56	1	as_u32(value)!=path.len or not text.eq_at(as_u32(value>>32),path)	true	refused	1	if as_u32(value)!=path.len or not text.eq_at(as_u32(value>>32),path): break
+index_ranges.lsrk	56	1	or	and	refused	3	if as_u32(value)!=path.len or not text.eq_at(as_u32(value>>32),path): break
+index_ranges.lsrk	56	1	as_u32(value)!=path.len or not text.eq_at(as_u32(value>>32),path)	false	refused	2	if as_u32(value)!=path.len or not text.eq_at(as_u32(value>>32),path): break
+index_ranges.lsrk	56	2	>>	<<	refused	3	if as_u32(value)!=path.len or not text.eq_at(as_u32(value>>32),path): break
+index_ranges.lsrk	56	3	32	31	refused	3	if as_u32(value)!=path.len or not text.eq_at(as_u32(value>>32),path): break
+index_ranges.lsrk	56	3	32	33	refused	3	if as_u32(value)!=path.len or not text.eq_at(as_u32(value>>32),path): break
+index_ranges.lsrk	57	2	+	-	refused	3	let f=keys[as_u32(index)*2+1]
+index_ranges.lsrk	57	3	2	1	refused	3	let f=keys[as_u32(index)*2+1]
+index_ranges.lsrk	57	3	1	2	refused	3	let f=keys[as_u32(index)*2+1]
+index_ranges.lsrk	57	3	2	3	refused	3	let f=keys[as_u32(index)*2+1]
+index_ranges.lsrk	57	3	1	0	refused	3	let f=keys[as_u32(index)*2+1]
+index_ranges.lsrk	58	1	!=	==	refused	3	if (f&2)!=0:
+index_ranges.lsrk	58	1	(f&2)!=0	true	refused	3	if (f&2)!=0:
+index_ranges.lsrk	58	1	(f&2)!=0	false	refused	3	if (f&2)!=0:
+index_ranges.lsrk	58	2	&	|	refused	3	if (f&2)!=0:
+index_ranges.lsrk	58	3	2	3	refused	3	if (f&2)!=0:
+index_ranges.lsrk	58	3	0	1	refused	3	if (f&2)!=0:
+index_ranges.lsrk	58	3	2	1	refused	3	if (f&2)!=0:
+index_ranges.lsrk	59	2	+	-	refused	3	owner=index+1
+index_ranges.lsrk	59	3	1	2	refused	3	owner=index+1
+index_ranges.lsrk	59	3	1	0	refused	3	owner=index+1
+index_ranges.lsrk	60	2	|	&	refused	3	flags=(flags&1)|(f&4)
+index_ranges.lsrk	60	2	&	|	refused	3	flags=(flags&1)|(f&4)
+index_ranges.lsrk	60	2	&	|	refused	3	flags=(flags&1)|(f&4)
+index_ranges.lsrk	60	3	4	5	SURVIVED	3	flags=(flags&1)|(f&4)
+index_ranges.lsrk	60	3	1	0	refused	3	flags=(flags&1)|(f&4)
+index_ranges.lsrk	60	3	1	2	refused	3	flags=(flags&1)|(f&4)
+index_ranges.lsrk	60	3	4	3	refused	3	flags=(flags&1)|(f&4)
+index_ranges.lsrk	61	2	&	|	refused	3	flags=flags|(f&1)
+index_ranges.lsrk	61	2	|	&	refused	3	flags=flags|(f&1)
+index_ranges.lsrk	61	3	1	2	refused	3	flags=flags|(f&1)
+index_ranges.lsrk	61	3	1	0	refused	3	flags=flags|(f&1)
+index_ranges.lsrk	62	3	1	0	refused	3	i+=1
+index_ranges.lsrk	62	3	1	2	refused	3	i+=1
+index_ranges.lsrk	63	2	+	-	refused	3	let at=3+6*size
+index_ranges.lsrk	63	3	3	4	refused	3	let at=3+6*size
+index_ranges.lsrk	63	3	3	2	refused	3	let at=3+6*size
+index_ranges.lsrk	63	3	6	5	refused	3	let at=3+6*size
+index_ranges.lsrk	63	3	6	7	refused	3	let at=3+6*size
+index_ranges.lsrk	65	2	+	-	refused	3	cells[at+1]=used
+index_ranges.lsrk	65	3	1	2	refused	3	cells[at+1]=used
+index_ranges.lsrk	65	3	1	0	refused	3	cells[at+1]=used
+index_ranges.lsrk	66	2	+	-	refused	3	cells[at+3]=owner
+index_ranges.lsrk	66	3	3	2	refused	3	cells[at+3]=owner
+index_ranges.lsrk	66	3	3	4	refused	3	cells[at+3]=owner
+index_ranges.lsrk	67	2	+	-	refused	3	cells[at+5]=0
+index_ranges.lsrk	67	3	5	4	refused	3	cells[at+5]=0
+index_ranges.lsrk	67	3	5	6	refused	3	cells[at+5]=0
+index_ranges.lsrk	67	3	0	1	refused	3	cells[at+5]=0
+index_ranges.lsrk	68	1	and	or	refused	3	if flags!=0 and lo_units_path_ordinary(path:):
+index_ranges.lsrk	68	1	flags!=0 and lo_units_path_ordinary(path:)	false	refused	2	if flags!=0 and lo_units_path_ordinary(path:):
+index_ranges.lsrk	68	1	!=	==	refused	3	if flags!=0 and lo_units_path_ordinary(path:):
+index_ranges.lsrk	68	1	flags!=0 and lo_units_path_ordinary(path:)	true	refused	3	if flags!=0 and lo_units_path_ordinary(path:):
+index_ranges.lsrk	68	3	0	1	refused	3	if flags!=0 and lo_units_path_ordinary(path:):
+index_ranges.lsrk	69	2	|	&	refused	3	flags=flags|8
+index_ranges.lsrk	69	3	8	7	refused	3	flags=flags|8
+index_ranges.lsrk	69	3	8	9	refused	3	flags=flags|8
+index_ranges.lsrk	70	3	1	0	refused	3	used+=1
+index_ranges.lsrk	70	3	1	2	refused	3	used+=1
+index_ranges.lsrk	71	1	==	!=	refused	3	if last==0 or cells[last+3]!=owner: last=at
+index_ranges.lsrk	71	1	or	and	refused	3	if last==0 or cells[last+3]!=owner: last=at
+index_ranges.lsrk	71	1	!=	==	refused	2	if last==0 or cells[last+3]!=owner: last=at
+index_ranges.lsrk	71	1	last==0 or cells[last+3]!=owner	false	refused	3	if last==0 or cells[last+3]!=owner: last=at
+index_ranges.lsrk	71	1	last==0 or cells[last+3]!=owner	true	refused	3	if last==0 or cells[last+3]!=owner: last=at
+index_ranges.lsrk	71	2	+	-	refused	3	if last==0 or cells[last+3]!=owner: last=at
+index_ranges.lsrk	71	3	3	2	refused	3	if last==0 or cells[last+3]!=owner: last=at
+index_ranges.lsrk	71	3	3	4	refused	3	if last==0 or cells[last+3]!=owner: last=at
+index_ranges.lsrk	71	3	0	1	refused	3	if last==0 or cells[last+3]!=owner: last=at
+index_ranges.lsrk	72	1	owner!=0	false	refused	3	if owner!=0: cells[last+5]=used
+index_ranges.lsrk	72	1	owner!=0	true	refused	3	if owner!=0: cells[last+5]=used
+index_ranges.lsrk	72	1	!=	==	refused	3	if owner!=0: cells[last+5]=used
+index_ranges.lsrk	72	2	+	-	refused	3	if owner!=0: cells[last+5]=used
+index_ranges.lsrk	72	3	5	6	refused	3	if owner!=0: cells[last+5]=used
+index_ranges.lsrk	72	3	0	1	refused	3	if owner!=0: cells[last+5]=used
+index_ranges.lsrk	72	3	5	4	refused	3	if owner!=0: cells[last+5]=used
+index_ranges.lsrk	73	2	+	-	refused	3	cells[at+4]=flags
+index_ranges.lsrk	73	3	4	3	refused	3	cells[at+4]=flags
+index_ranges.lsrk	73	3	4	5	refused	3	cells[at+4]=flags
+index_ranges.lsrk	74	2	+	-	refused	3	cells[stack+depth]=as_u64(at)
+index_ranges.lsrk	75	3	1	2	refused	3	depth+=1
+index_ranges.lsrk	75	3	1	0	refused	2	depth+=1
+index_ranges.lsrk	76	3	1	0	refused	3	size+=1
+index_ranges.lsrk	76	3	1	2	refused	3	size+=1
+index_ranges.lsrk	77	1	<	<=	refused	0	for j in 0..<depth:
+index_ranges.lsrk	78	2	+	-	refused	3	cells[as_u32(cells[stack+j])+2]=used
+index_ranges.lsrk	78	2	+	-	refused	3	cells[as_u32(cells[stack+j])+2]=used
+index_ranges.lsrk	78	3	2	1	refused	2	cells[as_u32(cells[stack+j])+2]=used
+index_ranges.lsrk	78	3	2	3	refused	3	cells[as_u32(cells[stack+j])+2]=used
+index_ranges.lsrk	79	3	0	1	refused	3	cells[0]=as_u64(size)
+index_ranges.lsrk	80	3	1	0	refused	2	cells[1]=used
+index_ranges.lsrk	80	3	1	2	refused	3	cells[1]=used
+index_ranges.lsrk	81	3	2	1	refused	3	cells[2]=nodes
+index_ranges.lsrk	81	3	2	3	refused	3	cells[2]=nodes
+index_ranges.lsrk	87	3	2	3	refused	3	let n=keys.len/2
+index_ranges.lsrk	87	3	2	1	refused	3	let n=keys.len/2
+index_ranges.lsrk	88	2	+	-	refused	3	let size=3+8*as_u64(n)
+index_ranges.lsrk	88	3	3	2	refused	3	let size=3+8*as_u64(n)
+index_ranges.lsrk	88	3	8	9	refused	3	let size=3+8*as_u64(n)
+index_ranges.lsrk	88	3	3	4	refused	3	let size=3+8*as_u64(n)
+index_ranges.lsrk	88	3	8	7	refused	3	let size=3+8*as_u64(n)
+index_ranges.lsrk	89	1	size>as_u64(cells.len)	true	refused	3	if size>as_u64(cells.len): return size
+index_ranges.lsrk	89	1	>	>=	refused	3	if size>as_u64(cells.len): return size
+index_ranges.lsrk	89	1	size>as_u64(cells.len)	false	refused	3	if size>as_u64(cells.len): return size
+index_ranges.lsrk	90	2	+	-	refused	3	lo_units_path_order(keys:, text:, n:, edit heap: cells.tail_mut(3+6*n))
+index_ranges.lsrk	90	3	3	4	refused	3	lo_units_path_order(keys:, text:, n:, edit heap: cells.tail_mut(3+6*n))
+index_ranges.lsrk	90	3	3	2	refused	3	lo_units_path_order(keys:, text:, n:, edit heap: cells.tail_mut(3+6*n))
+index_ranges.lsrk	90	3	6	5	refused	3	lo_units_path_order(keys:, text:, n:, edit heap: cells.tail_mut(3+6*n))
+index_ranges.lsrk	90	3	6	7	refused	3	lo_units_path_order(keys:, text:, n:, edit heap: cells.tail_mut(3+6*n))

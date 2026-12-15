@@ -1,0 +1,2 @@
+file	line	was	became	reason
+line_height.lsrk	38	p==CL_NONE	false	After a short write p is UINT32_MAX. begin, put and finish all propagate that sentinel without writing. Continuing to the end returns the same retry with the same bytes.

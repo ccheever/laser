@@ -101,6 +101,9 @@ fn main() {
         "",
         "const f=()=>0",
         "function s(){}",
+        r"function s(){let \u006e=0;n++}",
+        r"function s(\u{61},p\u0032){a++; p2=3}",
+        r"function s(){let n=0;{let \u006e=0;n++}}",
         "function f(){let g=({x})=>x}",
         "function f({a,x:b},[c,d],...rest){const {p,q:r}=a;d++;}",
         "function f(){if(true){var n=1;let other=0}n++;}",
@@ -116,6 +119,8 @@ fn main() {
     }
     for (s, list) in [
         ("function s(){}", vec![]),
+        (r"function s(){let \u006e=0; n++}", vec![r"()=>({\u006e})", r"()=>n", r"()=>'\u006e'"]),
+        (r"function s(a\u0032){}", vec![r"()=>a2", r"()=>a\u{32}"]),
         ("function f(){let n=0;n++}", vec![
             "()=>`v=${n}`",
             "()=>`${n} + ${`${n}`}`",
@@ -130,6 +135,9 @@ fn main() {
         ("const x=1", vec!["()=>x"]),
         ("function s(){let n=0}", vec!["()=>{let $c=2;return $c}"]),
         ("function s(){let n=0}", vec!["()=>{({n}=x)}"]),
+        ("function s(){let n=0}", vec![r"()=>{({\u006e}=x)}"]),
+        ("function s(){let n=0}", vec![r"()=>{let \u0024c=2}"]),
+        (r"function s(\u005A,\u{00005f}){}", vec![r"()=>[Z,_,\u005a]"]),
         (
             "function s(){let n=0;n++}",
             vec!["()=>({n,n2:n})", "n=>n+1", "()=>[n,n,n]"],
@@ -171,6 +179,7 @@ fn main() {
     helpers("({x:y})=>[y,z]", &["y", "z"]);
     helpers("()=>/[a-z]/g.test(x)", &["a","z","g","x"]);
     helpers("()=>`${x} ${y}`", &["x","y"]);
+    helpers(r"()=>[\u007a,a\u0032]", &["a2","z"]);
     helpers("x=>[x,y,z]", &["z", "y", "x"]);
     for i in 0..15 {
         let s = format!("function s(a{i}){{let b{i}=0,k{i}=2;}}");

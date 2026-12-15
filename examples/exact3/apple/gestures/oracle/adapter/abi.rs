@@ -183,7 +183,9 @@ pub unsafe extern "C" fn exact_gesture_take_commits(
     for c in rows {
         let text = c.format_payload();
         if apple_gesture_commit(c.wire_id(), text.len() as u64).unwrap() {
-            f(ctx, c.node, c.wire_id(), text.as_ptr(), text.len());
+            Loan(&mut a.request).call(313, c.node, 1, || {
+                f(ctx, c.node, c.wire_id(), text.as_ptr(), text.len())
+            });
             n += 1;
         }
     }
@@ -268,7 +270,9 @@ pub unsafe extern "C" fn exact_gesture_reorder_sibling_offsets(
     let r = a.runtime.reorder();
     if let Some(f) = emit {
         for id in r.active_sibling_nodes() {
-            f(ctx, id, r.sibling_offset(id, &a.engine));
+            Loan(&mut a.request).call(314, id, 1, || {
+                f(ctx, id, r.sibling_offset(id, &a.engine))
+            });
         }
     }
     apple_gesture_reorder_sibling_offsets(r.is_active(), a.engine.settle_time().is_some()).unwrap()
@@ -284,7 +288,7 @@ pub unsafe extern "C" fn exact_gesture_reorder_available_actions(
     let x = a.runtime.reorder().available_actions(node);
     if let Some(f) = emit {
         for (id, s) in x.target_lists {
-            f(ctx, id, s.as_ptr(), s.len());
+            Loan(&mut a.request).call(315, id, 1, || f(ctx, id, s.as_ptr(), s.len()));
         }
     }
     apple_gesture_reorder_available_actions(x.can_move_up, x.can_move_down).unwrap()

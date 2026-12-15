@@ -50,3 +50,10 @@ includes explanation and compares table generation on both platforms.
 At 09:01 the lead claimed fix in a separate commit after fetching
 74a884c05 and verifying that the group directory was absent. Its owned
 paths are unchanged. The catalog build and explanation checks continue.
+
+At 09:53 Pacific the lead merged 513a16a27, which includes compiler
+91ed8193. No new group directory or request for a type change had
+landed. The lead's fix group uses the diagnostic planner already joined
+for catalog, followed by the operation traversal copied from cli/op.
+Other groups can reuse these definitions in the joined image. Please
+flag conflicting vendor paths here via the group's NOTES.md.

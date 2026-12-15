@@ -1,0 +1,61 @@
+// Declaration order from apple/link_table.rs. The oracle checks all
+// spellings against that table before collecting a single reference row.
+const AT_LINK_KEYS: Slice[u8]=b"requests requests_account transport router settings lists list_seek canvas format geometry surface keyframes components "
+
+// Convert declaration ordinals to a single ordered byte loan. The only
+// producer is at_selection_required_rows, which never emits duplicates.
+fn at_wire_emit_links(flags: Slice[u64], accessible, borders: bool, edit output: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var words: FixedArray[u32, 11]=fixed_new()
+	for i in 0..<11: words[i]=as_u32(flags[i])
+	var rows: FixedArray[u8, 13]=fixed_new()
+	let count=at_selection_required_rows(required: words.as_slice(), edit rows: rows.as_mut_slice())
+	var ends: FixedArray[u32, 13]=fixed_new()
+	var keys: FixedArray[u8, 128]=fixed_new()
+	var offset: u32=0
+	var part: u32=0
+	var at: u32=0
+	var selected: u32=0
+	for i in 0..<AT_LINK_KEYS.len:
+		if selected==count: break
+		if AT_LINK_KEYS[i]!=32: continue
+		if part==as_u32(rows[selected]):
+			for j in offset..<i:
+				keys[at]=AT_LINK_KEYS[j]
+				at+=1
+			ends[selected]=at
+			selected+=1
+		part+=1
+		offset=i+1
+	return at_selection_emit_registry(ends: ends.as_slice().take(count), keys: keys.as_slice().take(at), accessible:, kind: 0, clock: 0, account: false, borders:, edit dst: output)
+
+// The frame starts with the little-endian length of the header. A
+// zero-length header is the existing registry's diagnostic form.
+@export_abi
+pub fn at_selection_wire_registry(data: Slice[u8], edit work: Slice[u32], edit packed: Slice[u8], edit output: Slice[u8], edit dst: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if dst.len<11: return PLAN_INVALID
+	var view=plan_codec_view()
+	var spans: Arena[PlanText]=arena_new(0)
+	var tables: Arena[PlanTable]=arena_new(0)
+	var cells: Arena[u64]=arena_new(0)
+	let e=plan_decode_admitted(data:, admitted: plan_schema_all_mask(), mode: 0, entry: b"", lent: true, edit view:, edit spans:, edit tables:, edit cells:, edit scratch: work)
+	if e.tag==PLAN_CAPACITY and e.x>as_u64(work.len):
+		dst[0]=e.x
+		dst[1]=0
+		return PLAN_NONE
+	if e.tag!=0: return at_wire_error(e:, edit dst:)
+	let status=at_wire_link_rows(data:, view:, spans:, tables:, cells:, edit work:, edit packed:, edit dst:)
+	if status!=0: return status
+	let table=tables.at(PLAN_TABLE_BINDINGS).source
+	let bindings=data.tail(table.offset).take(table.len)
+	let pool=data.tail(view.code.offset).take(view.code.len)
+	let access=at_selection_accessibility(bindings:, pool:, spans: packed.take(spans.len*8), text: data)
+	let grid=at_selection_registry(bindings:, origin: false, router: dst[2]!=0)
+	let n=at_wire_emit_links(flags: dst, accessible: access, borders: (grid&1)!=0, edit output:)
+	if n<0:
+		dst[0]=as_u64(-n)
+		return PLAN_NONE-1
+	dst[0]=as_u64(n)
+	dst[1]=as_u64(grid>>1)
+	return 0

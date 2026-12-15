@@ -50,6 +50,11 @@ def faults(program, tail, work, run, laser):
         ('if baked: mask=1','if not baked: mask=1'),
         ('dead_length: dead[i]==1','dead_length: dead[i]==0'),
     ]
+    pairs += [
+        ('if row.document==current', 'if row.document!=current'),
+        ('(mask&allowed)!=mask', '(mask&allowed)==mask'),
+        ('if mask==3: tag=1', 'if mask==3: tag=5'),
+    ]
     src = work/'seeded.lsrk'
     wasm = work/'seeded.wasm'
     count = str(tail.count('pub fn test_web_'))

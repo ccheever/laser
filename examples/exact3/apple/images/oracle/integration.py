@@ -139,7 +139,16 @@ def bypass(run,work,site,tree,commands):
                          env={**os.environ,flag:'1'})
         assert p.returncode and test+' ... FAILED' in p.stdout,(p.stdout,p.stderr)
         refused[key]=test
-    return refused
+    from call_trace import stock
+    dependent={}
+    for op,(key,_) in stock.items():
+        test=refused[key]
+        commands.append('AIM_REPLY='+op+' $BUILD/negative --exact '+test)
+        p=subprocess.run([exe,'--exact',test],capture_output=True,text=True,cwd=tree/'apple/images',
+                         env={**os.environ,'AIM_REPLY':op})
+        assert p.returncode==101 and test+' ... FAILED' in p.stdout,(op,p.stdout,p.stderr)
+        dependent[op]=test
+    return refused,dependent
 
 def ignored(tree,work,commands):
     """Compare both opt-in failures verbatim after dropping variable paths and thread IDs."""
@@ -167,7 +176,7 @@ def entry_probe(run,tree,work,site,output,commands,*,harvest=False):
         ('native','input.rs','last = k::aim_native_step(', 'return true;'),
         ('field','entry_host.rs','last = k::aim_field_step(', 'return true;'),
         ('field_search','lib.rs','let mut iter=self.pending.iter();', 'return false;'),
-        ('dialog','entry_host.rs','let len = k::aim_dialog_list(', 'return true;'),
+        ('dialog','entry_host.rs','let len = k::aim_dialog_list(', 'return Ok(());'),
         ('source','lib.rs','let value=match k::aim_source_slot(', '*count=0;return b"".as_ptr();'),
     ]
     for name,out in [('reference','stock_out'),('mixed','adapter_out')]:
@@ -186,6 +195,8 @@ def entry_probe(run,tree,work,site,output,commands,*,harvest=False):
         assert text.endswith('}')
         live=('crate::admission::live(g,wanted)' if name=='mixed' else 'g==Some(wanted)')
         helper='fn audit_live(g:Option<u32>,wanted:u32)->bool{'+live+'}\n'
+        deliver='crate::entry_host::deliver' if name=='mixed' else 'crate::captured::deliver_dialog_commands'
+        helper+='use '+deliver+' as audit_deliver;\n'
         entry.write_text(text[:-1]+helper+Path('oracle/entry_probe.rs').read_text()+'}\n')
         os.environ['OUT_DIR']=str(work/out)
         link=['-L',work,'-lstatic=images','-lstatic=store'] if name=='mixed' else []
@@ -236,7 +247,11 @@ def entry_probe(run,tree,work,site,output,commands,*,harvest=False):
         delta=[(a,b) for a,b in zip(answers[0],rows) if a!=b]
         if op=='aim_read':
             assert delta==[('read [255] Err("invalid utf-8 sequence of 1 bytes from index 0")',
-                            'read [255] Err("changed")')],delta
+                            'read [255] Err("changed")'),
+                           ('read [97, 240, 159, 152, 128] Ok("a😀")',
+                            'read [97, 240, 159, 152, 128] Err("changed")'),
+                           ('field-error "invalid utf-8 sequence of 1 bytes from index 0"',
+                            'field-error "changed"')],delta
         if op=='aim_live':
             assert delta==[('live Some(5) false','live Some(5) true')],delta
         changes[op]=len(delta)

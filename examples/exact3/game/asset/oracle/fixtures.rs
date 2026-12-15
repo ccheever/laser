@@ -17,6 +17,16 @@ fn check_bytes(tag: u8, b: &[u8]) {
         _ => unreachable!(),
     };
     send("wire", &[&[tag, answer][..], b].concat());
+    // The public fields of every record read, beside its wire.
+    let fields = match tag {
+        1 => record::picture(b).ok().map(|p| [p.width, p.height, p.sampling as u32, p.border, p.frames(), p.pixel_bytes() as u32]),
+        2 => record::sound(b).ok().map(|s| [s.rate, s.channels, s.packed as u32, s.len() as u32, s.frames(), s.is_empty() as u32]),
+        _ => None,
+    };
+    if let Some(words) = fields.filter(|_| b.len() <= 8192) {
+        let head: Vec<u8> = words.iter().flat_map(|w| w.to_le_bytes()).collect();
+        send("fields", &[&[tag][..], &head, b].concat());
+    }
 }
 fn fixtures() {
     use hostile::What;

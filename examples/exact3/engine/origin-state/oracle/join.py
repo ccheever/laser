@@ -9,7 +9,7 @@ def join(names):
     return '\n'.join(Path(n+'.lsrk').read_text() for n in names.split())
 
 def text():
-    return join('vendor/base/004/text').split('// Case data')[0]
+    return join('vendor/base/006/text').split('// Case data')[0]
 
 def evaluation():
     # Keep whole functions from the value comparator, excluding unrelated
@@ -30,7 +30,7 @@ def wasm_state():
     alloc,exports=join('wasm').split('@export_abi',1)
     native=state().split('owner OsState:')[0]
     return (native[:native.index('fn os_alloc')]+alloc+
-            native[native.index('fn os_pack'):].replace('Arena[u32]','Slice[u32]')+
+            re.sub(r'\bh:( *)Arena\[u32\]',r'h:\1Slice[u32]',native[native.index('fn os_pack'):])+
             '\n@export_abi'+exports)
 
 if __name__=='__main__':

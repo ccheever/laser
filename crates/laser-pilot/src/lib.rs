@@ -414,7 +414,20 @@ impl<'a> PilotState<'a> {
                                     detail: format!("slice.at({idx}) out of bounds (len={})", v.len()),
                                 });
                             }
-                            v[idx as usize].clone()
+                            let mut item = v[idx as usize].clone();
+                            // @ref LLP 0043.025.003#across-a-call — translate a
+                            // loaded copy directly from its original module.
+                            if let Val::View(view) = &env[slice.0 as usize]
+                                && let Some((home, row)) = view.row_origin
+                            {
+                                let origin = self.program_modules.and_then(|ms| ms.get(home))
+                                    .ok_or_else(|| PilotTrap::Unsupported("missing row origin".into()))?;
+                                eval_builtins::cross_record(
+                                    &mut item, origin, Ty::Record(row),
+                                    self.module, f.locals[dst.0 as usize].ty,
+                                )?;
+                            }
+                            item
                         }
                         Some(SliceRef::Bytes(b)) => {
                             if idx < 0 || idx >= b.len() as i128 {

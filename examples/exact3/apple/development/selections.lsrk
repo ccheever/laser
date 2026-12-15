@@ -18,9 +18,9 @@ pub fn dev_bind(table, old, fresh: Slice[u8], excess: bool, edit dst: Slice[u8],
   let end=table.len-32
   var work=DevWork(bytes: 0, hashes: 0)
   let prior=dev_hash(src: old, edit work:)
-  if not table.eq_at(4,prior.as_slice()): return 1
+  if not dev_matches(data: table,at: 4,expected: prior.as_slice()): return 1
   let check=dev_hash(src: table.take(end), edit work:)
-  if not table.eq_at(end,check.as_slice()): return 1
+  if not dev_matches(data: table,at: end,expected: check.as_slice()): return 1
   if dst.len<table.len or costs.len<2: return 2
   for i in 0..<table.len:
     dst[i]=table[i]
@@ -48,3 +48,10 @@ pub fn dev_bind_error(edit dst: Slice[u8]) -> u64:
     for i in 0..<text.len:
       dst[i]=text[i]
   return as_u64(text.len)
+
+fn dev_matches(data: Slice[u8],at: u32,expected: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  if at>data.len or expected.len>data.len-at: return false
+  for i in 0..<expected.len:
+    if data[at+i]!=expected[i]: return false
+  return true

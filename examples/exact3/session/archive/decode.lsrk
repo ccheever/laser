@@ -68,6 +68,15 @@ fn ses_archive_fields(s: Slice[u8], start, t: u32, edit places: Slice[u32], edit
 fn ses_archive_null(s: Slice[u8], p: u32) -> bool:
 	return s.len-p>=4 and s.eq_at(p,b"null")
 
+fn ses_archive_unsigned(s: Slice[u8], p, t: u32, edit number: Slice[u64]) -> i64:
+	if p==s.len or s[p]<48 or s[p]>57: return -2
+	let end=ses_archive_digits(s:, start: p)
+	if end<s.len and (s[end]==46 or s[end]==69 or s[end]==101): return -2
+	if end-p>1 and s[p]==48: return -2
+	if base_integer(s: s.tail(p).take(end-p), is_signed: false, edit dst: number)!=0: return -2
+	if t==4 and number[0]>65535: return -2
+	return as_i64(end)
+
 // On success return the number of initialized words. Strings are
 // concatenated in tape order. A negative result discards both loans.
 @export_abi
@@ -114,15 +123,11 @@ pub fn ses_archive_decode(s: Slice[u8], edit words: Slice[u64], edit text: Slice
 			used+=as_u32(width)
 		else if t==3 or t==4:
 			if n==words.len: return -1
-			if p==s.len or s[p]<48 or s[p]>57: return -2
-			let end=ses_archive_digits(s:, start: p)
-			if end<s.len and (s[end]==46 or s[end]==69 or s[end]==101): return -2
-			if end-p>1 and s[p]==48: return -2
-			if base_integer(s: s.tail(p).take(end-p), is_signed: false, edit dst: number.as_mut_slice())!=0: return -2
-			if t==4 and number[0]>65535: return -2
+			let end=ses_archive_unsigned(s:, p:, t:, edit number: number.as_mut_slice())
+			if end<0: return end
 			words[n]=number[0]
 			n+=1
-			p=end
+			p=as_u32(end)
 		else if ses_archive_enum(t):
 			if p==s.len: return -2
 			if i==0:

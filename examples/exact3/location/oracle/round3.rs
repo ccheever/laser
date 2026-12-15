@@ -57,4 +57,37 @@ fn round3(v: &mut Vectors) {
     let dup_params=[Param {name:"id",kind:Kind::Text,required:true}];
     let dup_routes=[Route {name:"dup",pattern:"/:id/:id",params:&dup_params,places:&[Place::Main],contexts:&[],default_context:None,outlets:&[],parent:None,presentation:Presentation::Column}];
     v.text(11,"","","dup|/:id/:id|id:0:1|M",0,Routes::new(&dup_routes).map(|_| String::new()));
+    // Kill kmutate survivors in restore.lsrk (75, 77): version-2 trees whose fragments sit at every depth.
+    let nest=[Route {name:"root",pattern:"/",params:&[],places:&[Place::Main,Place::Outlet("side"),Place::Outlet("tail")],contexts:&[],default_context:None,outlets:&["side","tail"],parent:None,presentation:Presentation::Column}];
+    let t=Routes::new(&nest).unwrap();
+    let node=|outlets:&[(&str,Location)],fragment:Option<&str>| loc(&t,dest(&t,"root",&[]),None,outlets).with_fragment(fragment);
+    for (top,mid,low,tail) in [(Some("top"),None,None,None),(None,Some("mid"),None,None),(None,None,Some("low"),None),(None,None,None,Some("tail")),(Some("top"),Some("mid"),Some("low"),Some("tail")),(Some("top"),None,Some("low"),None)] {
+        let side=node(&[("side",node(&[],low))],mid);
+        let value=node(&[("side",side),("tail",node(&[],tail))],top);
+        stored(v,&t,&value.serialize(&t).unwrap());
+    }
+    v.round(&t,&node(&[("side",node(&[("side",node(&[],None))],None)),("tail",node(&[],None))],Some("top")));
+    // Kill kmutate survivors in values.lsrk (148, 151): an explicit context replaces a declared root that is also the parent.
+    let p=product();
+    let item=dest(&p,"product",&[("product",Parameter::Uint(1))]);
+    v.round(&p,&loc(&p,item.clone(),Some(dest(&p,"search",&[("q",text("a"))])),&[]));
+    v.round(&p,&loc(&p,item.clone(),Some(dest(&p,"category",&[("category",text("c"))])),&[]));
+    v.round(&p,&loc(&p,item,None,&[]));
+    let base=notes_routes()[0].clone();
+    let implied=[Route {places:&[Place::Main,Place::Context],..base.clone()},Route {name:"detail",pattern:"/d",contexts:&["notes"],default_context:Some("notes"),..base}];
+    let t=Routes::new(&implied).unwrap();
+    v.round(&t,&leaf(&t,"detail",&[]));
+    // Routes::unmatched_url (op 30) had no fixed vector: both sides of each guard it reaches.
+    let query=[Param {name:"q",kind:Kind::Text,required:false},Param {name:"n",kind:Kind::Uint,required:false}];
+    let root=[Route {name:"root",pattern:"/",params:&query,places:&[Place::Main],contexts:&[],default_context:None,outlets:&[],parent:None,presentation:Presentation::Column}];
+    let t=Routes::new(&root).unwrap();
+    for s in ["/nope","/","","/a/b?q=x","/a%20b/c%2Fd?n=7&q=a+b","/a/../b","/a/./b","/..//x","/a//b","//x","/a/..//x",
+        "/nope#frag","/a\\b","nope","/nope?z=1","/nope?q=1&q=2","/nope?n=x","/nope?q","/%ZZ","/%C0%AF","/nope?q=%ZZ",
+        "/caf%C3%A9?q=%E6%97%A5","/nope?_context=%2F","/nope?_outlet.side=%2F","/a/b/","/nope?","/nope?n=007","/A/B?q="] {
+        v.text(30,s,"",&config(&t),0,t.unmatched_url(s));
+    }
+    let t=Routes::new(notes_routes()).unwrap();
+    for s in ["/nope","/nope?offset=1","/notes/42?offset=-3","/compose/x"] {
+        v.text(30,s,"",&config(&t),0,t.unmatched_url(s));
+    }
 }

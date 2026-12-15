@@ -1,21 +1,27 @@
 {
-  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
   "host": "macOS-27.0.1-arm64-arm-64bit",
   "setup": [
     "rustc --version",
     "cargo tree --offline",
     "cargo run --offline --locked --quiet -p exact-module-doubles --example vectors"
   ],
+  "base": "006",
+  "compiler_sha256": "1bff589d0720bbdf68855dd2b97c1c200fdb3faf87c6a57653c72b2fe196cb16",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "compiler_sha256": "eef968f6c544805048be16bf42d0bb0e38aef63bc918c52cd56539f281a60e2e",
-  "source_sha256": "9bff6f73fd05d458efdca5eb5fdef48c58026a5c76208a5298c150c53bea8fc3",
+  "source_sha256": "4b4f01143e69fdb37a85c2649cc188ea495ccb229077ceae3dc4d6db3e6dd081",
   "rung2": {
     "vectors": 58,
-    "private": 6,
-    "sha256": "0b7e6c2e7cbbc0c8508a9b151dc25ba9732ee3e0729c9fe3afbe5c3ff17b629f",
+    "private": 24,
+    "sha256": "e7c23a8c1075da6547fe2b1e102c8aa31fcfd760847d0b2546f6ba7c1dcd0a9e",
     "commands": [
       "$LASER test $SCRATCH/doubles/replay.lsrk --json",
+      "$LASER test $SCRATCH/doubles/mutant.lsrk --json",
+      "$LASER test $SCRATCH/doubles/mutant.lsrk --json",
+      "$LASER test $SCRATCH/doubles/mutant.lsrk --json",
+      "$LASER test $SCRATCH/doubles/mutant.lsrk --json",
+      "$LASER test $SCRATCH/doubles/mutant.lsrk --json",
       "$LASER test $SCRATCH/doubles/mutant.lsrk --json",
       "$LASER test $SCRATCH/doubles/mutant.lsrk --json",
       "$LASER test $SCRATCH/doubles/mutant.lsrk --json",
@@ -38,7 +44,7 @@
     ],
     "refused": [
       "var j=i+1|var j=i+2",
-      "i>=bound|i>bound",
+      "as_u64(i)>=bound|as_u64(i)>bound",
       "times[i]>since|times[i]>=since",
       "times[last]<times[i]|times[last]>times[i]",
       "if phase==1: return 6|if phase==1: return 7",
@@ -50,19 +56,24 @@
       "b\" (real)\"|b\" (double)\"",
       "if dst[p]==0: dst[0]=0|if dst[p]==1: dst[0]=1",
       "phase<3: return phase+1|phase<2: return phase+1",
-      "return now+50|return now+49",
+      "return now+%50|return now+%49",
       "return 127|return 63",
       "count>callbacks|count>=callbacks",
-      "return previous+dropped|return dropped",
+      "return previous+%dropped|return dropped",
       "pending_requests\\x22:[|pending_request\\x22:[",
-      "if group==4: p=db_append|if group==3: p=db_append"
+      "if group==4: p=db_append|if group==3: p=db_append",
+      "return -slot|return slot",
+      "if outcome==1 or|if outcome==2 or",
+      "tag: b\"F\", data:)|tag: b\"I\", data:)",
+      "if op==11: p=db_append(edit dst:, p:, value: b\"{\")|if op==12: p=db_append(edit dst:, p:, value: b\"{\")",
+      "if checked and n>0|if false and n>0"
     ],
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "passed": 64
+    "passed": 82
   },
   "rung1": {
     "commands": [
@@ -73,49 +84,144 @@
       "node $CRATE/oracle/wasm.js replay.wasm"
     ],
     "native64": {
-      "approved": 899,
-      "residual": 423
+      "approved": 965,
+      "residual": 473
     },
     "wasm32": {
-      "approved": 899,
-      "residual": 423
+      "approved": 965,
+      "residual": 473
     },
-    "wasm_tests": 64
+    "wasm_tests": 82
   },
   "rung3": {
     "commands": [
+      "cargo tree --offline",
+      "cargo run --offline --locked --release --quiet -p exact-module-doubles --example compare",
       "cargo test --offline --locked --lib -p exact-module-doubles",
-      "cargo test --offline --locked --lib -p exact-pkg-oauth"
+      "cargo test --offline --locked --lib -p exact-pkg-oauth",
+      "cargo test --offline --locked --no-run --message-format=json --lib -p exact-module-doubles"
     ],
+    "platform_skips": [],
     "tests": {
       "tests.rs": "d96044ff02b76e594d6df5706ae4d67370dc126d37e464dfec6b03d305e1529a"
     },
     "adapter": {
-      "lib.rs": "d66f651c8d286be0d49994692691d513c346ba415c6825692b6b5e6cb30580a2",
-      "store.rs": "72beec894e6ad645c0ac06db10c133aa7d3b7340a438bc0dee88970a371758f7",
-      "l0.rs": "69c41448cb1e6bb0559641be71041f60061e31284d930f36b6587de60b59c3e0",
-      "packing.rs": "350a4ebfcb7128e5e7c767cafdb89baeb7abff3007e70003dc176f6410a44322"
+      "l0.rs": "13ef92a67f3243d5881008a2806587287d9b304b1e1a9b717dc9d6f73f39dce5",
+      "lib.rs": "03b7b7cf0bd42a9df8090688b75597b87c8be1b6d67f232c539d7a046e8a7dfe",
+      "packing.rs": "350a4ebfcb7128e5e7c767cafdb89baeb7abff3007e70003dc176f6410a44322",
+      "store.rs": "85334104e59475cc208a2be6430ab0401a17db2354cb96f732358808184ac778"
+    },
+    "comparison": {
+      "source_sha256": "8967f966cdb89d5db1fe7d1de74d57e1dfcf042e8842b3a8ffb51c9d5a1684b5",
+      "counts": {
+        "default_value_for_type": 1000000,
+        "drain_stream_samples": 1000000,
+        "emit_web_l0_module": 1000000,
+        "evaluate_operation": 1000000,
+        "receipt_line": 1000000
+      }
     },
     "crate": [
-      "tests::seeded_fork_vs_replay_purity_catches_hidden_reducer_state",
-      "tests::l0_schema_interpreter_runs_without_js_vm_and_prints_matching_web_defaults",
       "tests::door_trace_parity_matches_double_and_real_and_refuses_divergence",
+      "tests::l0_schema_interpreter_runs_without_js_vm_and_prints_matching_web_defaults",
+      "tests::seeded_fork_vs_replay_purity_catches_hidden_reducer_state",
       "tests::l1_durable_state_survives_crash_relaunch_and_avoids_re_emitting_settled_intent"
     ],
     "crate_passed": 4,
     "crate_ignored": [],
     "dependent": [
-      "tests::seeded_refuses_rfc9207_mismatch_expired_token_without_date_and_premature_logout",
       "tests::pkce_rfc7636_vector_oauth_flow_refresh_and_ts_codegen",
-      "tests::regression_authorize_encodes_query_blocks_reserved_overrides_handles_fragments_and_clears_tokens_on_revoke_err",
+      "tests::seeded_refuses_rfc9207_mismatch_expired_token_without_date_and_premature_logout",
       "tests::seeded_account_switch_401_retry_rejects_session_changed_and_signed_out",
       "tests::seeded_oauth_refuses_ungranted_issuer_origin",
-      "tests::oauth_csprng_pkce_epoch_fencing_revocation_origin_and_queue_cancel_no_deadlock",
-      "tests::seeded_refresh_flight_is_bound_to_its_session_and_redacts_its_token",
       "tests::seeded_sign_out_end_session_validates_origin_carries_hint_and_state_after_revocation",
+      "tests::seeded_refresh_flight_is_bound_to_its_session_and_redacts_its_token",
+      "tests::oauth_csprng_pkce_epoch_fencing_revocation_origin_and_queue_cancel_no_deadlock",
+      "tests::regression_authorize_encodes_query_blocks_reserved_overrides_handles_fragments_and_clears_tokens_on_revoke_err",
       "tests::native_oauth_host_matches_l1_parity_coalesces_refresh_redacts_debug_and_isolates_sessions"
     ],
     "dependent_passed": 9,
-    "dependent_ignored": []
+    "dependent_ignored": [],
+    "bypass": {
+      "fault": "return Ok(Default::default()) before calling K",
+      "failed_tests": {
+        "db_add_refused": [
+          "tests::gap_and_callback_deadline"
+        ],
+        "db_admit": [
+          "tests::gap_and_callback_deadline",
+          "tests::l1_durable_state_survives_crash_relaunch_and_avoids_re_emitting_settled_intent"
+        ],
+        "db_bounded_reorder_schedules": [
+          "tests::duplicate_and_protocol_boundaries",
+          "tests::schedule_bound_panics_at_usize_overflow"
+        ],
+        "db_coverage": [
+          "tests::duplicate_and_protocol_boundaries"
+        ],
+        "db_deadline": [
+          "tests::gap_and_callback_deadline"
+        ],
+        "db_due": [
+          "tests::l1_durable_state_survives_crash_relaunch_and_avoids_re_emitting_settled_intent"
+        ],
+        "db_equal": [
+          "tests::door_trace_parity_matches_double_and_real_and_refuses_divergence"
+        ],
+        "db_gap": [
+          "tests::gap_and_callback_deadline"
+        ],
+        "db_hash": [
+          "tests::l1_durable_state_survives_crash_relaunch_and_avoids_re_emitting_settled_intent"
+        ],
+        "db_line": [
+          "tests::duplicate_and_protocol_boundaries"
+        ],
+        "db_next": [
+          "tests::gap_and_callback_deadline",
+          "tests::l1_durable_state_survives_crash_relaunch_and_avoids_re_emitting_settled_intent"
+        ],
+        "db_normalize": [
+          "tests::door_trace_parity_matches_double_and_real_and_refuses_divergence"
+        ],
+        "db_operation": [
+          "tests::l0_schema_interpreter_runs_without_js_vm_and_prints_matching_web_defaults"
+        ],
+        "db_pending": [
+          "tests::gap_and_callback_deadline"
+        ],
+        "db_pre": [
+          "tests::gap_and_callback_deadline",
+          "tests::l1_durable_state_survives_crash_relaunch_and_avoids_re_emitting_settled_intent"
+        ],
+        "db_purity": [
+          "tests::seeded_fork_vs_replay_purity_catches_hidden_reducer_state",
+          "tests::signed_zero_purity"
+        ],
+        "db_reducer_equal": [
+          "tests::seeded_fork_vs_replay_purity_catches_hidden_reducer_state",
+          "tests::signed_zero_purity"
+        ],
+        "db_reset_mask": [
+          "tests::l1_durable_state_survives_crash_relaunch_and_avoids_re_emitting_settled_intent"
+        ],
+        "db_slot": [
+          "tests::l0_schema_interpreter_runs_without_js_vm_and_prints_matching_web_defaults"
+        ],
+        "db_stream": [
+          "tests::l0_schema_interpreter_runs_without_js_vm_and_prints_matching_web_defaults"
+        ],
+        "db_table": [
+          "tests::l0_schema_interpreter_runs_without_js_vm_and_prints_matching_web_defaults"
+        ],
+        "db_values": [
+          "tests::l0_schema_interpreter_runs_without_js_vm_and_prints_matching_web_defaults",
+          "tests::preserve_float_min"
+        ],
+        "db_web": [
+          "tests::l0_schema_interpreter_runs_without_js_vm_and_prints_matching_web_defaults"
+        ]
+      }
+    }
   }
 }

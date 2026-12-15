@@ -7,6 +7,7 @@ PROBES={'limits':'limits.txt','clock':'forecast.txt','endpoints':'endpoints.txt'
 
 def binaries(work):
     game=workspace.prepare(work)
+    workspace.review(game,'adapter')
     src=game/'mount/src'
     needed=runtime.instrument(src)
     api=src/'api.rs'
@@ -18,7 +19,7 @@ def binaries(work):
     code,n=re.subn(r'^pub fn (gm_\w+|gh_pixels)\([^\n]+\{\n',bypass,api.read_text(),flags=re.M)
     assert n==len(needed)
     api.write_text(code)
-    stock=Path(os.environ['RUST_TREE'])/'game'
+    stock=workspace.stock(work)
     messages=sp.check_output(['cargo','build','--offline','--locked','--message-format=json',
                               '-p','exact-game-mount'],cwd=stock,text=True)
     flags=contacts.dependencies(native.artifact_flags(messages))+['-Lnative='+str(work)]

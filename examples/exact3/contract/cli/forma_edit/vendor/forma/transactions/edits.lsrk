@@ -1,0 +1,125 @@
+// A comparison cursor carries [mode,old,new,now,next,respell,when,
+// ends of the three nullable text fields]. Frames hold a byte count
+// and event tag. Nullable strings use the all-ones length for None.
+fn forma_hname(c: Slice[u32]) -> u32:
+	if c[1]!=0: return c[1]
+	return c[2]
+
+fn forma_hlabel(s: Slice[u8],c: Slice[u32],edit dst: Slice[u8],pos: u32) -> u32:
+	let mode=c[0]
+	if mode==4: return forma_string(edit dst:,pos:,s: b"name")
+	if mode==5: return forma_string(edit dst:,pos:,s: b"exports")
+	let row=forma_hname(c)
+	var p=forma_write(edit dst:,pos:,v: 0)
+	if mode==6: p=forma_add(edit dst:,pos: p,s: b"icon ")
+	if mode==7: p=forma_add(edit dst:,pos: p,s: b"component ")
+	p=forma_add(edit dst:,pos: p,s: s.tail(s.read_u32_le(row)+4).take(forma_count(s:,field: row)))
+	if mode>=8: p=forma_add(edit dst:,pos: p,s: b" declaration")
+	return forma_diag_close(edit dst:,size: pos,pos: p)
+
+fn forma_hpairs(s: Slice[u8],field: u32,edit dst: Slice[u8],pos: u32) -> u32:
+	facets no_gc, fuel
+	if field==0: return forma_write(edit dst:,pos:,v: 0)
+	let n=forma_count(s:,field:)
+	var p=forma_write(edit dst:,pos:,v: n)
+	for i in 0..<n:
+		let pair=forma_entry(s:,field:,i:)
+		p=forma_string(edit dst:,pos: p,s: s.tail(s.read_u32_le(pair)+4).take(forma_count(s:,field: pair)))
+		p=forma_string(edit dst:,pos: p,s: s.tail(s.read_u32_le(pair+4)+4).take(forma_count(s:,field: pair+4)))
+	return p
+
+fn forma_hopen(edit dst: Slice[u8],pos,tag: u32) -> u32:
+	let p=forma_write(edit dst:,pos:,v: 0)
+	return forma_write(edit dst:,pos: p,v: tag)
+
+fn forma_hrecord(s,text: Slice[u8],c: Slice[u32],tag: u32,edit dst: Slice[u8],pos: u32) -> u32:
+	var what=c[0]
+	if what>4: what=4
+	var p=forma_hopen(edit dst:,pos:,tag:)
+	p=forma_write(edit dst:,pos: p,v: what)
+	p=forma_hlabel(s:,c:,edit dst:,pos: p)
+	p=forma_hpairs(s:,field: c[6],edit dst:,pos: p)
+	return forma_add(edit dst:,pos: p,s: text.take(c[8]))
+
+fn forma_hconflict(s,text: Slice[u8],c: Slice[u32],why: Slice[u8],edit dst: Slice[u8],pos: u32) -> u32:
+	var p=forma_hrecord(s:,text:,c:,tag: 3,edit dst:,pos:)
+	p=forma_add(edit dst:,pos: p,s: text.tail(c[8]).take(c[9]-c[8]))
+	p=forma_string(edit dst:,pos: p,s: why)
+	return forma_diag_close(edit dst:,size: pos,pos: p)
+
+fn forma_halready(s,text: Slice[u8],c: Slice[u32],edit dst: Slice[u8],pos: u32) -> u32:
+	let p=forma_hrecord(s:,text:,c:,tag: 2,edit dst:,pos:)
+	return forma_diag_close(edit dst:,size: pos,pos: p)
+
+fn forma_hambiguous_revert(reason: Slice[u8],edit dst: Slice[u8]) -> u32:
+	var p=forma_hopen(edit dst:,pos: 4,tag: 3)
+	p=forma_write(edit dst:,pos: p,v: 4)
+	p=forma_string(edit dst:,pos: p,s: b"declarations")
+	p=forma_write(edit dst:,pos: p,v: 0)
+	for i in 0..<3:
+		p=forma_write(edit dst:,pos: p,v: FORMA_SHORT)
+	p=forma_string(edit dst:,pos: p,s: reason)
+	return forma_diag_close(edit dst:,size: 4,pos: p)
+
+// The inverse adds dependencies first (10-12), edits in place (20-24),
+// and removes dependants last (30-31). Relative order within a phase
+// and both diagnostic lists is the traversal order.
+@export_abi
+pub fn forma_history_order(raw: Slice[u8],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var p=forma_write(edit dst:,pos: 0,v: 1)
+	if raw.read_u32_le(0)==0: return forma_hambiguous_revert(reason: raw.tail(4),edit dst:)
+	for group in 0..<5:
+		var i: u32=4
+		while i<raw.len:
+			let size=raw.read_u32_le(i)+4
+			let tag=raw.read_u32_le(i+4)
+			var phase=tag/10+1
+			if tag==2: phase=0
+			if phase==group: p=forma_add(edit dst:,pos: p,s: raw.tail(i).take(size))
+			i+=size
+	return p
+
+fn forma_hwrite_value(s: Slice[u8],c: Slice[u32],which: u32,edit scratch: Slice[u32],edit text: Slice[u8],pos: u32) -> u32:
+	let mode=c[0]
+	var row=c[which]
+	if mode>=4 and which==3: row=0
+	else if mode<=1: row=forma_hbranch(s:,token: row,conds: c[6],edit work: scratch)
+	else if (mode==2 or mode==6) and row!=0: row+=12
+	return forma_htext(s:,mode:,row:,edit dst: text,pos:)
+
+fn forma_hop_name(s: Slice[u8],c: Slice[u32],tag: u32,edit dst: Slice[u8],pos: u32) -> u32:
+	let p=forma_hopen(edit dst:,pos:,tag:)
+	let name=forma_hname(c)
+	return forma_string(edit dst:,pos: p,s: s.tail(s.read_u32_le(name)+4).take(forma_count(s:,field: name)))
+
+fn forma_hset(s,text: Slice[u8],c: Slice[u32],tag: u32,edit dst: Slice[u8],pos: u32) -> u32:
+	var p=forma_hop_name(s:,c:,tag:,edit dst:,pos:)
+	if tag!=20 and tag!=30: p=forma_hpairs(s:,field: c[6],edit dst:,pos: p)
+	if tag==20 or tag==21 or tag==23: p=forma_add(edit dst:,pos: p,s: text.take(c[7]))
+	return forma_diag_close(edit dst:,size: pos,pos: p)
+
+fn forma_hadd_token(s,text: Slice[u8],c: Slice[u32],edit dst: Slice[u8],pos: u32) -> u32:
+	facets no_gc, fuel
+	let t=c[1]
+	var p=forma_hop_name(s:,c:,tag: 12,edit dst:,pos:)
+	if s.read_u32_le(t+24)==0: p=forma_write(edit dst:,pos: p,v: FORMA_SHORT)
+	else: p=forma_string(edit dst:,pos: p,s: s.tail(s.read_u32_le(t+24)+4).take(forma_count(s:,field: t+24)))
+	p=forma_add(edit dst:,pos: p,s: text.take(c[7]))
+	let meta=forma_count(s:,field: t+32)
+	p=forma_write(edit dst:,pos: p,v: meta)
+	for j in 0..<meta:
+		let size=p
+		p=forma_write(edit dst:,pos: p,v: 0)
+		p=forma_hmeta(s:,row: forma_entry(s:,field: t+32,i: j),edit dst:,pos: p)
+		p=forma_diag_close(edit dst:,size:,pos: p)
+	let whens=forma_count(s:,field: t+28)
+	p=forma_write(edit dst:,pos: p,v: whens)
+	for j in 0..<whens:
+		let w=forma_entry(s:,field: t+28,i: j)
+		p=forma_hpairs(s:,field: w+20,edit dst:,pos: p)
+		p=forma_htext(s:,mode: 0,row: w,edit dst:,pos: p)
+	let next=c[4]
+	if next==0: p=forma_write(edit dst:,pos: p,v: FORMA_SHORT)
+	else: p=forma_string(edit dst:,pos: p,s: s.tail(s.read_u32_le(next)+4).take(forma_count(s:,field: next)))
+	return forma_diag_close(edit dst:,size: pos,pos: p)

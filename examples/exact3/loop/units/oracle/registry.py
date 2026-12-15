@@ -12,7 +12,10 @@ def compare(run,tree,dest,env):
     output=run(cmd,cwd=dest,env=env)
     assert 'test '+name+' ... ok' in output
     binary=dest/re.search(r'Running tests/module_registry_selection.rs \((.+)\)',output)[1]
-    result=run([binary,'--exact',name],cwd=dest,env=dict(env,LOOP_UNIT_BYPASS='price_event'),reject=True)
-    assert 'test '+name+' ... FAILED' in result and 'must select the registry declaration drift check' in result
-    return dict(command=' '.join(cmd),passed=1,cases=[name],bypass_rejected='price_event',
-                bypass_command='LOOP_UNIT_BYPASS=price_event module_registry_selection --exact '+name)
+    refused=[]
+    for key in ('price_event','ranges','endpoints'):
+        result=run([binary,'--exact',name],cwd=dest,env=dict(env,LOOP_UNIT_BYPASS=key),reject=True)
+        assert 'test '+name+' ... FAILED' in result and 'must select the registry declaration drift check' in result
+        refused.append(key)
+    return dict(command=' '.join(cmd),passed=1,cases=[name],bypass_rejected='price_event',bypasses_rejected=refused,
+                bypass_command='LOOP_UNIT_BYPASS=$ENTRY module_registry_selection --exact '+name)

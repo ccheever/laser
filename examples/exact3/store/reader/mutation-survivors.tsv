@@ -1,0 +1,4 @@
+file	line	change	why the changed program is the same program
+manifest.lsrk	if i>runs and id<=ids[i-1]: return 0	<= to <	Equal log numbers are refused two lines later by the duplicate loop (id==ids[j]), with the same answer; only the order test changes, and order is unchanged for unequal ids.
+log.lsrk	if sr_span(at: at, size: need)>as_u64(limit-at): return 0	dropped	A record whose span overruns the file is refused by the copy loop that follows (n>limit-cursor); the test only avoids copying it. generated_claimed_log holds its time (K under 60 s where Rust answers in 0.1 s).
+log.lsrk	if not b.pop(): return false	dropped or inverted	pop fails only on an empty arena and sr_drop pops only while b.len>to, so the branch is unreachable.

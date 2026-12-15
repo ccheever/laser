@@ -15,8 +15,15 @@ def compile_native(w,oracle,rust,run):
     args=(w/'rust.args').read_text().replace('harvest','native')
     args+='--extern\nexact_plan='+str(plan)+'\n--extern\ncli_k=libcli_k.rlib\n'
     (w/'native.args').write_text(args)
+    binding=(w/'abi/modules.rs').read_text()
+    def trace(m):
+        op={'desugar':'0','bind':'1','module_query':'op'}[m[1]]
+        return m[0]+'\n    if out_ret <= 1 { crate::record_call('+op+'); }'
+    binding,n=re.subn(r'let st = unsafe \{ laser_cli_(desugar|bind|module_query)\(.*?\};\s*LaserError::from_status\(st\)\?;',trace,binding)
+    assert n==3
+    (w/'traced.rs').write_text(binding+'\n'+(oracle/'trace.rs').read_text())
     run(2,'link',['rustc','--crate-name','cli_k','--edition=2024','--crate-type=rlib','-O',
-                'abi/modules.rs','-L','native=.','-l','static=modules','-o','libcli_k.rlib'])
+                'traced.rs','-L','native=.','-l','static=modules','-o','libcli_k.rlib'])
     run(2,'compile_native',['rustc','@native.args'])
 
 def adapter_vectors(w,oracle,run):
@@ -26,7 +33,7 @@ def adapter_vectors(w,oracle,run):
     run(2,'compile_verified',['rustc','@verified.args'])
     output=run(2,'verified',['./verified'])
     assert output==(oracle/'vectors.tsv').read_text()
-    return sum(not line.startswith('same\t') for line in output.splitlines())
+    return sum(not line.startswith(('same\t','missing_scope\t')) for line in output.splitlines())
 
 def wasm(w,oracle,laser,run):
     code=(w/'tests.lsrk').read_text()
@@ -35,7 +42,7 @@ def wasm(w,oracle,laser,run):
     (w/'wasm.lsrk').write_text(code)
     exports=[x for f in names for x in ('--wasm-export','laser_'+f)]
     run(1,'wasm_build',[laser,'build','wasm.lsrk','--target=wasm32','--release','--lean',
-                        '--wasm-ld-arg','-zstack-size=1048576',*exports,'-o','modules.wasm'])
+                        '--wasm-ld-arg','-z','--wasm-ld-arg','stack-size=1048576',*exports,'-o','modules.wasm'])
     result=run(2,'wasm',['node',oracle/'wasm.js','modules.wasm',str(len(names))])
     return int(result.split()[0])
 
@@ -58,5 +65,22 @@ def bypass(w,oracle,run):
         (w/'output.rs').write_text(mutated)
         run(2,'build_skip_'+name,['rustc','@native.args'])
         run(2,'skip_'+name,['./native','probe'],bypass=True)
+    # Reproduce the reviewer's stronger fault. Rust supplies exactly the
+    # expected string, so only a missing post-FFI observation can detect it.
+    start='pub fn run(mut self, op: u32, root: u32) -> (Self, u32, u32) {'
+    assert source.count(start)==1
+    (w/'output.rs').write_text(source.replace(start,start+"""
+        if op == 3 {
+            let text = crate::modules::written(&self.type_at(root));
+            let id = self.text(&text);
+            return (self, id, 0);
+        }"""))
+    for name,args in [('native',['./native','probe']),('verified',['./verified'])]:
+        run(2,'build_substitute_'+name,['rustc','@'+name+'.args'])
+        out=run(2,'substitute_'+name,args,substitute=True)
+        if name=='verified':
+            rows=''.join(line for line in out.splitlines(keepends=True) if line.count('\t')==5)
+            assert rows==(oracle/'vectors.tsv').read_text()
     (w/'output.rs').write_text(source)
     run(2,'restore',['rustc','@native.args'])
+    run(2,'restore_verified',['rustc','@verified.args'])

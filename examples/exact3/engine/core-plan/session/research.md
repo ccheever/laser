@@ -82,9 +82,9 @@ tests/routes.rs supplies the routed plan for modal tests. A repeated
 request can return true twice. The split writer removes unprojected
 groups in apply_column_styles, so the previous pair is zero on that
 fixture. A private case tests the equal nonzero pair and the actual
-packed output. Constraints::from_points has no matching K function in
-the vendored core yet. The four-line cp_session_length conversion is
-the local stand-in. It widens f32, adds half a grid unit and rejects
+packed output. Constraints::from_points initially had no matching K helper in
+the vendored core. The four-line cp_session_length conversion was
+the local stand-in. It widened f32, added half a grid unit and rejected
 nonpositive or overflowing dimensions before narrowing.
 
 [baseline.json](baseline.json) records the nine pairs. Every digest
@@ -951,3 +951,173 @@ wait or projection. The other branches have isolated evidence.
 Eleven targeted edits and all eight sampled gate and intent faults
 were caught. The first intents sampling run exhausted shared storage
 during copy. The recorded samples use the successful fresh run.
+
+## Live time context
+
+For op 85, 240 comparisons against Rust PartialEq include NaN, signed
+zero, unequal lengths, Unicode and a slash at the boundary between two
+strings. A cache key that concatenates those strings loses information.
+A countdown mounted in a real session observed five requests and two
+changes, at 1,000 ms and 2,000 ms. The first overlay build failed E0433
+because turns.rs needs super::port. With that fix the mounted run
+matched all 4,107 operations, SHA-256
+3803f9bf9e9ddb7c91855a16310987b53c0818a68f0daf05df546d6fd193ad51.
+The 9d7587d8 replay passed 242 cases per target and all eight targeted
+faults were refused. The next vendor refresh widened evaluator frame
+positions. The adapter now passes a u64 position and the return
+instruction retains its original width.
+
+## Root settings
+
+The store fixture keeps every assertion from settings_tests.rs.
+The harness reads back the three load requests and one save from
+the store and records their slot ids as the oracle. The adapter sent
+five declarations, two written ids and an empty batch, selecting
+[0, 2, 3] and [0]. The boot value had to reach a dependent initializer
+while the wrong type and oversized list fell back to defaults. A
+failed write produced no further save. A second fixture covers 514
+attached and detached flag combinations, including the largest id.
+
+A local variable in the integration checker overwrote the expected
+site list. The checker reported "site lookup calls differ from Rust"
+even though both site logs matched. Separating the two lists fixed
+the check. The fresh overlay matched 4,623 operations, SHA-256
+f9ec47dc9b2ee82bcefc3ad8037226fbf244136bd04a0c32d3c61821ec0258a3,
+and passed the original settings unit test. The native and wasm32
+suites both passed 246/246. All seven targeted edits were caught.
+
+## Viewport geometry
+
+The harness lifts the sample-building block in mount.rs and the
+width expression in boot.rs. The existing core_point_value and
+cd_viewport functions are taken from the unchanged providers. An
+early build failed LSR0102 because cp_session_width already reads a
+queue header. I named the pixel conversion cp_session_split_pixels.
+The first scratch overlay looked for the test workspace under the
+stock target, failing its directory assertion. The corrected overlay
+observed 179 initial viewport calls. The viewport-pointer fixture
+sent two point changes and two full samples. In order they returned
+0, 1, 1 and 0. The comparison matched 5,103 operations with SHA-256
+cb74ac969a9ea347050a973342b9fe6e55402d6ef90caada1b293548a81f9b0d.
+
+The two K targets passed 258/258. The 480 direct comparisons cover
+signed extrema, f32 rounding, separate point and environment values,
+a fold, the accessibility threshold and NaN. All 1,000,000 seeded
+projections and resizes matched including 740,404 changes. The test
+checks saved samples on change and untouched storage on equality.
+
+## Graph sizing and initializer order
+
+The harness extracts the two capacity expressions, paginated cell
+count, schedule and join selection directly from pinned mount.rs.
+The test varies the selection bits independently and includes wide
+totals that exceed a u32. It covers 512 graph projections plus 96
+initializer combinations. The adapter now uses the same K shape and
+finite checks at boot as it uses during candidate settlement.
+
+The 5,711-operation stock and overlay streams matched with SHA-256
+2519cd1e3bb8b1cc93f9143a797bec57861cb3714cae01844b0a39a18cd4ed39.
+I checked 170 graph projections and 374 initializer choices in the
+mounted logs. Both K targets passed 268 cases. The new ownership
+branch duplicated the read-source mutation's original line. The
+read mutation now anchors on the following refusal as well.
+
+## Boot dependency propagation
+
+The mounted session now obtains a stable partition from gate.lsrk.
+The unchanged evaluator decoder stops at the first unreadable
+instruction. A derive is deferred on a router or hold read, a read
+of a deferred derive or a dependency on an unguarded resource.
+The guard set uses binary search. The host still evaluates each
+vertex and enforces the guard at the returned boundary.
+
+A separate Rust projection uses the original depends_post_guard.
+The 362 cases include opcode 50, truncated bodies and chains of
+three derives. Of one million generated programs, 967,339 had work
+on both sides and 3,479,678 vertices were deferred. The mounted
+fixture ran one derive on each side and matched all 6,073 operations.
+
+## Split dimensions
+
+The shared core provider now includes core_env_units. It accepts a
+binary32 word and converts to the unsigned grid. The session still
+enforces the positive signed range for both members of the constraint.
+I removed cp_session_length. The full graph, the session assembly and
+the import probe all take the two definitions from the unchanged
+geometry/env.lsrk. The generator compares both acceptance and the
+packed value with Constraints::from_points. Its inputs include signed
+zeros, adjacent words at the upper boundary, arbitrary float bits
+and half-grid cases. All one million pairs matched with 612,035
+refusals on seed da7a55c014f4.
+
+## Whole-list allocation regression
+
+On a supplied append and prepend of a million numbers, the original
+work bound is 98,304 bytes. Serializing the input parameter and the
+candidate write independently added 67,108,848 allocated bytes to
+each edit. Both already had the right node, key and entry counts.
+The input had been constructed outside the measured turn.
+
+The adapter now projects at most 256 numeric words to the stack.
+The K cursor retains the first refusal and visits through that
+element. Capture still permits nonfinite numbers. K checks the type
+and maximum against the full length before looking at a page.
+Encountering any nonnumber in a list restarts the independent
+canonical K check so that a later shape error can outrank an earlier
+nonfinite number. Arbitrary nested or mixed values still need the
+full byte loan. There is no general memory bound for that path.
+
+The unchanged Rust test passed in a fresh mounted process. Append
+used 47,140 bytes with 521 entry visits. Prepend used 67,392 bytes
+with 517. The two refused concatenations used 580 bytes each.
+A complete million-key replacement used 716,140,419 bytes.
+The initial generated check incorrectly expected the canonical
+fallback even when a scalar declaration had already rejected the
+outer list. It failed at the assertion on number_pages(...).is_none().
+The check now verifies the immediate refusal and zero visits for
+that declaration. Both list declarations must still restart and
+match the canonical refusal, including reply visits.
+
+## Resource stand-ins
+
+The earlier tag 3 host equality result has been retired. Op 92
+borrows both Value encodings on demand. The evaluator's ce_equal
+takes the two validated buffers after the same tag conversion used
+by the parameter checker. It distinguishes incomparable structures
+from unequal values. Both cases expose the pending result. The
+private tests reject truncated fields, an invalid Boolean and an
+incomplete option. All 196 pairs of a fourteen-value table use the
+original PartialEq, including nested NaNs and signed zeros.
+
+## Windowed parents
+
+Op 93 uses the product selection before asking for a parent.
+The harness reads the original contract from landed_tests.rs,
+flips its literal for a negative control and borrows the actual
+keys and code. Stock compiles the original private predicates.
+The overlay calls the mounted predicate through a test entry.
+Each positive binding needs a property key and Boolean literal.
+The bytecode group supplies cp_literal and lists supplies
+cp_lists_enabled. The K helper uses a fixed local node and binding
+table and a slice of original code for each candidate.
+
+All 289 cases passed natively and on wasm32, spanning 6,275 operations
+and 52 private tests. Lean certified 2,973 of 4,352 trace sites.
+On seeds da7a55c014f5 through da7a55c014f7 each million comparisons
+matched. The number lists included 7,753 multi-page inputs and 1,943
+mixed lists. There were 512,999 equal pairs and 95,707 selected parents.
+
+## Marked action snapshots
+
+Op 94 walks the sparse pending arena. A write site can precede
+the direct write of a different slot. The position in the Rust
+loan therefore comes from the pending candidate, independently of
+the arena cursor. The private test creates that ordering, checks
+the two bounds policies and rejects invalid flags and cursors.
+
+The original ActionHook interface receives all ten slot values.
+The fixture stages the roots in reverse order, overwrites slot
+nine and rejects the first invocation. The second sees the same
+two chunks. After commit the third sees no pending overrides and
+reads the committed values. The test checks all three callbacks.
+Rust still owns Value cloning, hook invocation and publication.

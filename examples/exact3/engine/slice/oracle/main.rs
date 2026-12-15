@@ -49,7 +49,7 @@ fn main() {
         let mut pairs = vec![];
         for (k, v) in &o.failed {
             for s in [k, v] {
-                pairs.extend((s.len() as u32).to_le_bytes());
+                pairs.extend((u32::try_from(s.len()).expect("K length exceeds u32")).to_le_bytes());
                 pairs.extend(s.as_bytes());
             }
         }

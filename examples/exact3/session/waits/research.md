@@ -75,12 +75,11 @@ runs the compiler, codec and evaluator. The three K test arms and wasm
 exercise the boundary projections. The full compiler and very large
 cursor cases require the native tests.
 
-The 124 recorded vectors and 16 private checks passed on native O3,
+The 124 recorded vectors and 19 private checks passed on native O3,
 the ASan and UBSan build, Pilot and wasm32. No test exhausted fuel.
-With compiler 9d7587d8 Lean approved 1,542 of 2,475 library sites and
-3,727 of 4,662 suite sites. The extra residual checks cover the new
-request and handle paths. The evaluator had 2,442 approvals and 1,557
-residual sites, core-route 3,624 and 591, the codec 1,357 and 659.
+With compiler 91ed8193 Lean approved 1,543 of 2,476 library sites and
+3,762 of 4,697 suite sites. The evaluator had 2,444 approvals and
+1,555 residual sites, core-route 3,624 and 591, the codec 1,359 and 657.
 All residual checks remain enabled.
 
 The silent-result audit found one dynamic needle in the implementation.
@@ -91,23 +90,36 @@ no Slice[i64] or f32 arithmetic in the five group files. The portable
 suite runs with a 1 MiB wasm stack and uses internal arenas for graph
 walks. The adapter uses no serde derives to process waits.
 
-Native generator seeds 41–44 cover expression nesting, quoted operators,
+Native generator seeds 41–44 and 0x5eed cover expression nesting, quoted operators,
 invalid UTF-8, numeric records, list limits, missing or duplicate names,
 bad offsets, every instruction tag, truncated bytecode and altered Plan
 images. Each comparison runs one million inputs. A decoded instruction
 compares its offset, operation, integer operands and f64 bits, with NaN
 compared by class. A failed cursor must stop at the same offset. Plan
-damage starts from the minimal builder image. It exercises byte errors
-and re-encoding of accepted variants. This does not test arbitrary
+damage rotates through four compiled images and an empty builder image.
+It exercises byte errors and re-encoding of accepted variants.
+
+A second workload invokes both public observation entries on the
+same seeded inputs, including changed Plan bytes, repeated roots,
+missing or repeated paths, extra values, malformed JSON, mutation reads
+and valid ordered results. The reference executable uses the original
+Plan and observation libraries, including the Rust decoder. The adapted
+one uses K. One million names are also looked up via the actual private
+Rust derive helper and the K name table. The separate corruption loop
+checks private table invariants only. This does not test arbitrary
 malformed Contract programs.
 
 The adapter bypass gate compiles a separate copy with a selectable
-early return. All eight switches change the answer. The first fault
+early return. All eight switches change the answer. Replacing an entry
+with the original Rust changes no printed answers. A counter after each
+successful K call in the generated bindings detects the missing work.
+The check requires that change for each individual replacement and for
+the paired paths and observed replacement. The first fault
 samples missed short-buffer behavior, independent invalid UTF-8 inputs,
 alias resolution and forbidden loads. Private checks now cover those
 cases. Two equivalent changes are explained in
-[mutation-survivors.tsv](mutation-survivors.tsv). Each sample has at
-most 40 mutations per implementation file. This is a sample, with no
+[mutation-survivors.tsv](mutation-survivors.tsv). The two observation files use a limit of 96 mutations
+each. The remaining files use a limit of 40 each. This is a sample, with no
 claim about all possible changes.
 
 ## Authoring and performance
@@ -121,7 +133,7 @@ test fixtures under a short private temporary root restored those cases.
 
 The paired workload compares 20,000 complete diagnostics per batch
 after checking each Rust and K result. Across nine pairs the median
-was 4.894 ms Rust and 5.363 ms K including its typed adapter. This is
+was 10.872 ms Rust and 16.585 ms K including its typed adapter. This is
 a regression on a busy shared host. Rust requested 3,680,000 bytes
 in 30,000 allocations per batch. The K path requested 3,826,688 bytes
 in 24,948 allocations, including retries after a 128-byte first loan.

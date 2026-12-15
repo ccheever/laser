@@ -1,5 +1,5 @@
 {
-  "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
@@ -12,7 +12,21 @@
       "effects": 7,
       "text": 6,
       "motion": 3,
+      "colours": 5,
+      "media": 9,
       "navigation": 6
+    },
+    "by_rung": {
+      "2": {
+        "src": 17,
+        "test": 3,
+        "lines": 6202
+      },
+      "0": {
+        "src": 0,
+        "test": 18,
+        "lines": 9570
+      }
     },
     "lead_files": 2,
     "lead_lines": 848
@@ -28,6 +42,7 @@
   },
   "release_inputs": [
     "vendor/scene/bytes.lsrk",
+    "vendor/base/text.lsrk",
     "lead/hints.lsrk",
     "lead/reconcile.lsrk",
     "lead/traits.lsrk",
@@ -51,6 +66,54 @@
     "motion/layout_motion.lsrk",
     "motion/reorder.lsrk",
     "motion/tail.lsrk",
+    "colours/vendor/base/libm/single.lsrk",
+    "colours/vendor/schema/types.lsrk",
+    "colours/vendor/schema/common.lsrk",
+    "colours/vendor/schema/rom.lsrk",
+    "colours/vendor/schema/build/rows.lsrk",
+    "colours/vendor/engine/paint/linear.lsrk",
+    "colours/vendor/engine/paint/inset.lsrk",
+    "colours/material.lsrk",
+    "colours/dynamic_colours.lsrk",
+    "media/vendor/base/libm/cube.lsrk",
+    "media/vendor/base/libm/fused.lsrk",
+    "media/vendor/base/libm/integral.lsrk",
+    "media/vendor/base/libm/power.lsrk",
+    "media/vendor/base/libm/roots.lsrk",
+    "media/vendor/base/libm/trig.lsrk",
+    "media/vendor/base/libm/remainder.lsrk",
+    "media/vendor/schema/types.lsrk",
+    "media/vendor/schema/common.lsrk",
+    "media/vendor/schema/rom.lsrk",
+    "media/vendor/schema/build/rows.lsrk",
+    "media/vendor/schema/numbers.lsrk",
+    "media/vendor/schema/symbols.lsrk",
+    "media/vendor/num/records.lsrk",
+    "media/vendor/num/utf8.lsrk",
+    "media/vendor/num/decimal.lsrk",
+    "media/vendor/num/writer.lsrk",
+    "media/vendor/num/lib.lsrk",
+    "media/vendor/num/digits.lsrk",
+    "media/vendor/num/num_text.lsrk",
+    "media/vendor/color/platform_x86_64.lsrk",
+    "media/vendor/color/types.lsrk",
+    "media/vendor/color/common.lsrk",
+    "media/vendor/color/named.lsrk",
+    "media/vendor/color/syntax.lsrk",
+    "media/vendor/svg/types.lsrk",
+    "media/vendor/svg/svg_text.lsrk",
+    "media/vendor/svg/affine.lsrk",
+    "media/vendor/svg/view_box.lsrk",
+    "media/vendor/svg/trig.lsrk",
+    "media/vendor/svg/transform.lsrk",
+    "media/vendor/svg/segments.lsrk",
+    "media/vendor/svg/arc.lsrk",
+    "media/vendor/svg/path.lsrk",
+    "media/symbols.lsrk",
+    "media/tails.lsrk",
+    "media/transforms.lsrk",
+    "media/vectors.lsrk",
+    "media/publish.lsrk",
     "vendor/scene/types.lsrk",
     "vendor/scene/revision.lsrk",
     "vendor/scene/presented_stack.lsrk",
@@ -61,12 +124,12 @@
   ],
   "rung1": {
     "native": {
-      "approved": 1154,
-      "residual": 899
+      "approved": 2647,
+      "residual": 1624
     },
     "wasm32": {
-      "approved": 1154,
-      "residual": 899
+      "approved": 2647,
+      "residual": 1624
     }
   },
   "differential": {
@@ -311,6 +374,8 @@
       "effects",
       "text",
       "motion",
+      "colours",
+      "media",
       "navigation"
     ],
     "checks": {
@@ -375,6 +440,54 @@
           ]
         },
         "faults": 12
+      },
+      "colours": {
+        "command": "./check.sh",
+        "exit": 0,
+        "evidence": "colours/evidence.json",
+        "vectors": 506,
+        "wasm": 506,
+        "native": {
+          "palette": [
+            1000000,
+            676767
+          ],
+          "material": [
+            1000000,
+            802682
+          ]
+        },
+        "faults": 15
+      },
+      "media": {
+        "command": "./check.sh",
+        "exit": 0,
+        "evidence": "media/evidence.json",
+        "vectors": 386,
+        "wasm": 386,
+        "native": {
+          "video": [
+            1000000,
+            214706,
+            785294
+          ],
+          "vector": [
+            1000000,
+            518282,
+            481718
+          ],
+          "transform": [
+            1000000,
+            401438,
+            598562
+          ],
+          "symbol": [
+            1000000,
+            480478,
+            519522
+          ]
+        },
+        "faults": 14
       },
       "navigation": {
         "command": "./check.sh",

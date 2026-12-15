@@ -2,6 +2,7 @@ owner AimStore:
 	slots: Arena[u32]=arena_new(0)
 	head: u32=0
 	count: u32=0
+	buckets: Arena[u32]=arena_new(0)
 	rows: Arena[AimDimension]=arena_new(0)
 
 	fn append() -> u32:
@@ -19,19 +20,15 @@ owner AimStore:
 
 	fn put(node: u32, dims: u64, clear: bool) -> bool:
 		facets fuel
-		return aim_size_map(edit rows:,node:,dims:,clear:)
+		return aim_size_map(edit rows:,edit slots: buckets,node:,dims:,clear:)
 
 	fn has(node: u32) -> bool:
 		facets fuel
-		let at=aim_find(rows:,node:)
-		if at>=rows.len: return false
-		let row=rows.at(at)
-		return row.node==node
+		return aim_find(rows:,slots: buckets,node:)<rows.len
 
 	fn get(node: u32) -> u64:
 		facets fuel
-		let at=aim_find(rows:,node:)
+		let at=aim_find(rows:,slots: buckets,node:)
 		if at>=rows.len: return 0
 		let row=rows.at(at)
-		if row.node!=node: return 0
 		return row.dims

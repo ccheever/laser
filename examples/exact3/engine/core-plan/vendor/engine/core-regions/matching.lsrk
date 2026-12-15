@@ -88,8 +88,8 @@ pub fn cr_payload(region, value, index: bool, depth, kind: u32) -> u32:
 	return 0
 
 @export_abi
-pub fn cr_cut(region, wanted, outer: u32) -> u32:
-	if region==CR_NONE: return outer
+pub fn cr_cut(region, wanted: u64, outer: u32) -> u32:
+	if region==4294967296: return outer
 	if region==wanted: return 0
 	if outer>=65535: return CR_NONE
 	return outer+1

@@ -7,12 +7,78 @@ mod ce_image {
     use crate::ce_bindings;
     include!("image_adapter.rs");
     include!("image_tables.rs");
+
+    pub fn compare_values() -> usize {
+        use exact_plan::Items;
+        fn sharing(value: &Value) -> Vec<(bool, bool)> {
+            let Value::List(items) = value else { panic!("expected list") };
+            items.windows(2).map(|pair| {
+                let [Value::Record(a), Value::Record(b)] = pair else { panic!("expected records") };
+                (Items::ptr_eq(a, b), Value::same_str(&a[0], &b[0]))
+            }).collect()
+        }
+        // Both object tables become active only after enough eligible
+        // children. Inline strings and long strings follow separate paths.
+        for len in [14, 15, 24, 25] {
+            let child = Value::record(vec![Value::str(&"x".repeat(len))]);
+            let rows = Value::list(vec![child; 70]);
+            let bytes = rows.to_bytes();
+            assert_eq!(encoded_value(&rows), bytes);
+            let expected = Value::from_bytes(&bytes).unwrap();
+            let actual = decoded_value(&bytes);
+            assert_eq!(actual, expected);
+            let stock = sharing(&expected);
+            assert_eq!(sharing(&actual), stock);
+            assert!(!stock[62].0);
+            assert_eq!(stock[68].0, len <= 24);
+            assert_eq!(stock[68].1, len <= 24);
+        }
+        let mut seed = 0xa2ea15b0u32;
+        let mut samples = 0;
+        for i in 0..1_000_000 {
+            seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
+            let text = format!("é🦀{:0width$}", seed, width = (i % 40) as usize);
+            let v = match i % 10 {
+                0 => Value::Unit,
+                1 => Value::Bool(seed & 256 != 0),
+                2 => Value::NONE,
+                3 => Value::some(Value::str(&text)),
+                4 => Value::some(Value::some(Value::NONE)),
+                5 => Value::Number(f64::from_bits((seed as u64) << 32)),
+                6 => Value::list(vec![Value::str("a"); (seed % 18) as usize]),
+                7 => Value::record(vec![Value::str(""), Value::str(&text), Value::NONE]),
+                8 => Value::list(vec![Value::record(vec![Value::str(&text); 2]); 2]),
+                _ => Value::Number(-0.0),
+            };
+            let bytes = v.to_bytes();
+            assert_eq!(encoded_value(&v), bytes);
+            if let Ok(expected) = Value::from_bytes(&bytes) {
+                let actual = decoded_value(&bytes);
+                assert_eq!(actual, expected);
+                assert_eq!(actual.to_bytes(), bytes);
+                if i % 10 == 8 {
+                    assert_eq!(sharing(&actual), sharing(&expected));
+                }
+            } else {
+                let mut status = [0; 6];
+                let n = k::plan_values_decode_abi(&bytes, u64::MAX, u64::MAX, true, &mut status, &mut []).unwrap();
+                assert_eq!(n, 0);
+                assert_eq!(status[1], 17);
+            }
+            samples += 1;
+        }
+        samples
+    }
+
 }
 
 fn verify(plan: &Plan, wire: &[u8], account: Option<&str>) -> bool {
     let stock = KeptImage::decode_for_account(plan, wire, account);
     let replay = ce_image::decode(plan, wire, account);
     assert_eq!(stock, replay, "account={account:?} bytes={wire:?}");
+    if let Some(image) = &stock {
+        assert_eq!(image.encode(), ce_image::encode(image));
+    }
     stock.is_some()
 }
 
@@ -115,5 +181,49 @@ fn main() {
         }
         check(&wire, *key);
     }
-    println!("{cases} {valid}");
+    for len in [0, 1, 65535, 65536] {
+        let header = KeptImage {
+            account_key: Some("a".repeat(len)),
+            ..Default::default()
+        };
+        assert_eq!(header.encode(), ce_image::encode(&header));
+        for field in 0..3 {
+            let mut item = KeptImage::default();
+            let mut row = entry(0, Value::Bool(false));
+            let mut name = "item".to_owned();
+            let long = "x".repeat(len);
+            match field {
+                0 => name = long,
+                1 => row.etag = Some(long),
+                _ => row.last_modified = Some(long),
+            }
+            item.entries.insert(name, row);
+            assert_eq!(item.encode(), ce_image::encode(&item));
+        }
+    }
+    for len in [262138, 262139, 262140, 524288] {
+        let mut item = KeptImage::default();
+        for name in ["alpha", "beta"] {
+            item.entries.insert(name.into(), entry(0, Value::str(&"x".repeat(len))));
+        }
+        item.entries.insert("last".into(), entry(1, Value::Bool(true)));
+        assert_eq!(item.encode(), ce_image::encode(&item));
+    }
+    // Two entries fill the image. A later one leaves the complete
+    // prefix intact, without treating its end as an invalid cursor.
+    let mut full = KeptImage::default();
+    for (name, len) in [("a", 262139), ("b", 262045), ("c", 1)] {
+        let row = KeptEntry {
+            key: [0; 32],
+            etag: None,
+            last_modified: None,
+            value: Value::str(&"x".repeat(len)),
+        };
+        full.entries.insert(name.into(), row);
+    }
+    let stock = full.encode();
+    assert_eq!(stock.len(), 524288);
+    assert_eq!(stock[6..8], [2, 0]);
+    assert_eq!(stock, ce_image::encode(&full));
+    println!("{cases} {valid} {}", ce_image::compare_values());
 }

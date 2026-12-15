@@ -75,7 +75,7 @@ pub fn web_modes_folded(plan, literals: Slice[u8], enabled, count: u32, edit dig
 		if len>literals.len-pos: return KH_NO
 		let word=literals.tail(pos).take(len)
 		let pinned=kh_window_with(p:plan,base:,pins:word,pairs:false,edit digits:)
-		if pinned==0: return KH_NO
+		if (pinned>>32)!=1: return KH_NO
 		base=as_u32(pinned)
 		pos+=len
 	return base
@@ -87,7 +87,9 @@ pub fn web_modes_control(plan: Slice[u8], folded: u32, edit tuples: Slice[u32]) 
 		if tuples.len==0: return -1
 		tuples[0]=folded
 		return 1
-	let n=kh_tuples(plan)
+	let product=kh_tuples(plan)
+	if product>4294967295: return -3
+	let n=as_u32(product)
 	if tuples.len<n: return -1
 	for i in 0..<n:
 		tuples[i]=i

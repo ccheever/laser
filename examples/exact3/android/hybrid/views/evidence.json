@@ -1,0 +1,164 @@
+{
+  "adapter": {
+    "passed": 55,
+    "failed": 0,
+    "ignored": 2,
+    "bypass_refused": [
+      "ah_jni_ExactNativeViewHost_nativeCapability",
+      "ah_nv_split",
+      "ah_native_views_decode_native_views_tail",
+      "ah_nv_payload",
+      "ah_nv_touches",
+      "ah_nv_paths",
+      "ah_nv_encode"
+    ]
+  },
+  "mechanical": {
+    "results": {
+      "views/codec.lsrk": {
+        "tried": 28,
+        "refused": 28,
+        "equivalent": 0
+      },
+      "views/paths.lsrk": {
+        "tried": 36,
+        "refused": 34,
+        "equivalent": 2
+      },
+      "views/writer.lsrk": {
+        "tried": 32,
+        "refused": 31,
+        "equivalent": 1
+      }
+    },
+    "reproduce": "./check.sh audit",
+    "fresh": false
+  },
+  "faults": [
+    [
+      "0x45584e56",
+      "0x45584e57"
+    ],
+    [
+      "if i+1==s.len: return as_u64(i)",
+      "if i+1==s.len: return 0"
+    ],
+    [
+      "s[4]>1",
+      "s[4]>=1"
+    ],
+    [
+      "if keys[order[i]]==keys[order[i-1]]",
+      "if keys[order[i]]!=keys[order[i-1]]"
+    ],
+    [
+      "if p!=s.len: return 0",
+      "if p>s.len: return 0"
+    ],
+    [
+      "if x[p+6]!=0: return 5",
+      "if x[p+6]!=0: return 7"
+    ],
+    [
+      "if j==n or (work[j]&8)!=0",
+      "if j==n or (work[j]&8)==0"
+    ],
+    [
+      "if x[7]!=0 or x[8]!=0",
+      "if x[7]==0 or x[8]!=0"
+    ],
+    [
+      "if force:",
+      "if not force:"
+    ],
+    [
+      "dst[at]=123",
+      "dst[at]=125"
+    ],
+    [
+      "if work[i]==4: remove+=1",
+      "if work[i]==4: remove+=2"
+    ],
+    [
+      "if whole: dst[4]=1",
+      "if whole: dst[4]=0"
+    ]
+  ],
+  "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "reference": {
+    "passed": 56,
+    "failed": 0,
+    "ignored": 2,
+    "detail": {
+      "observed": 1363,
+      "unique": 236
+    }
+  },
+  "native": {
+    "split": [
+      1000000,
+      652645,
+      347355
+    ],
+    "decode": [
+      1000000,
+      142562,
+      857438
+    ]
+  },
+  "inputs": [
+    "vendor/scene/bytes.lsrk",
+    "views/vendor/base/order.lsrk",
+    "views/codec.lsrk",
+    "views/paths.lsrk",
+    "views/writer.lsrk"
+  ],
+  "rung1": {
+    "native": {
+      "approved": 239,
+      "residual": 345
+    },
+    "wasm32": {
+      "approved": 239,
+      "residual": 345
+    }
+  },
+  "replay": {
+    "vectors": 236,
+    "cases": {
+      "1": 12,
+      "2": 85,
+      "3": 13,
+      "4": 21,
+      "5": 15,
+      "6": 16,
+      "7": 41,
+      "8": 33
+    },
+    "tests": 9,
+    "arms": 3
+  },
+  "wasm": 236,
+  "commands": [
+    "$LASER build hybrid.lsrk --release --lean --static-lib libfields.a --emit-abi abi",
+    "$LASER build hybrid.lsrk --release --lean --target=wasm32 -o group.wasm",
+    "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --lib --test native_views --test defect_control_writer_parity",
+    "$LASER test cases.lsrk --pilot-fuel 200000000",
+    "$LASER build cases.lsrk --target=wasm32 --release --lean --wasm-ld-arg=-zstack-size=524288 -o cases.wasm",
+    "node $ROOT/oracle/group.js views",
+    "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --lib --test native_views --test defect_control_writer_parity --no-run --message-format=json",
+    "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --lib --test native_views --test defect_control_writer_parity",
+    "AH_SKIP=ah_jni_ExactNativeViewHost_nativeCapability exact_android ah_view_boundary",
+    "AH_SKIP=ah_nv_split exact_android ah_view_boundary",
+    "AH_SKIP=ah_native_views_decode_native_views_tail native_views native_view_mounts_updates",
+    "AH_SKIP=ah_nv_payload exact_android payload_only_retirement",
+    "AH_SKIP=ah_nv_touches exact_android rev_touches_native",
+    "AH_SKIP=ah_nv_paths exact_android ah_view_paths_remember_cover",
+    "AH_SKIP=ah_nv_encode native_views native_view_mounts_updates",
+    "$LASER test fault.lsrk --pilot-fuel 200000000 for each directed edit",
+    "rustc --version"
+  ]
+}

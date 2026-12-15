@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+bake.lsrk	5	1	!=	==	refused	3	if a.len<2 or (a.len-2)%3!=0 or e.len!=1: return -3
+bake.lsrk	18	1	==	!=	refused	3	if a[k+2]==0:
+bake.lsrk	20	1	or	and	refused	5	if a[0]==0 or a[1]!=0:
+bake.lsrk	20	1	a[0]==0 or a[1]!=0	false	refused	4	if a[0]==0 or a[1]!=0:
+bake.lsrk	28	1	a.len!=2 or a[0]>2	false	refused	4	if a.len!=2 or a[0]>2: return -3
+bake.lsrk	31	1	e.len%2!=1	true	refused	4	if e.len%2!=1: return -3
+bake.lsrk	31	1	e.len%2!=1	false	refused	7	if e.len%2!=1: return -3
+bake.lsrk	33	1	<	<=	refused	0	for i in 0..<(e.len-1)/2:
+bake.lsrk	43	1	!=	==	refused	3	if e.len!=2: return -3
+bake.lsrk	48	1	!=	==	refused	3	if e.len!=1: return -3
+bake.lsrk	56	1	or	and	refused	3	if a.len<3 or (a.len-3)%2!=0 or e.len!=2: return -3
+bake.lsrk	56	1	<	<=	SURVIVED	6	if a.len<3 or (a.len-3)%2!=0 or e.len!=2: return -3
+bake.lsrk	58	1	a[2]==0 and a[0]!=0 and a[1]==0	false	refused	3	if a[2]==0 and a[0]!=0 and a[1]==0:
+bake.lsrk	58	1	and	or	refused	3	if a[2]==0 and a[0]!=0 and a[1]==0:
+bake.lsrk	58	1	!=	==	refused	5	if a[2]==0 and a[0]!=0 and a[1]==0:
+bake.lsrk	62	1	false	true	refused	3	var dynamic=false
+bake.lsrk	63	1	<	<=	refused	1	for i in 0..<(a.len-3)/2:
+bake.lsrk	64	1	a[3+2*i]!=0	true	refused	3	if a[3+2*i]!=0: deferred=false
+bake.lsrk	65	1	true	false	refused	2	if a[4+2*i]==0: dynamic=true
+bake.lsrk	66	1	deferred	false	refused	3	if deferred:
+bake.lsrk	71	1	a[2]==0 and dynamic and t.len==missing.len and t.eq_at(0, missing)	true	refused	4	if a[2]==0 and dynamic and t.len==missing.len and t.eq_at(0, missing):
+bake.lsrk	81	1	!=	==	refused	3	if a.len!=9 or e.len!=2: return -3
+bake.lsrk	81	1	a.len!=9 or e.len!=2	true	refused	4	if a.len!=9 or e.len!=2: return -3
+bake.lsrk	83	1	and	or	refused	3	if a[0]!=0 and a[1]==0:
+bake.lsrk	85	1	!=	==	refused	3	else if a[2]!=0:
+bake.lsrk	88	1	a[3]!=0 and a[0]==0 and a[4]==0	false	refused	4	else if a[3]!=0 and a[0]==0 and a[4]==0:
+bake.lsrk	88	1	!=	==	refused	2	else if a[3]!=0 and a[0]==0 and a[4]==0:
+bake.lsrk	88	1	a[3]!=0 and a[0]==0 and a[4]==0	true	refused	3	else if a[3]!=0 and a[0]==0 and a[4]==0:
+bake.lsrk	92	1	a[6]==1 and a[7]!=0	true	refused	4	else if a[6]==1 and a[7]!=0:
+bake.lsrk	94	1	!=	==	refused	2	else if a[1]!=0 and a[8]!=0:
+bake.lsrk	104	1	!=	==	refused	3	if a.len!=7 or e.len!=1: return -3
+bake.lsrk	112	1	or	and	refused	3	else if a[2]==0 or a[3]==0 or a[4]==0 or a[5]==0:
+bake.lsrk	112	1	or	and	refused	3	else if a[2]==0 or a[3]==0 or a[4]==0 or a[5]==0:
+bake.lsrk	112	1	==	!=	refused	5	else if a[2]==0 or a[3]==0 or a[4]==0 or a[5]==0:
+bake.lsrk	124	1	or	and	refused	4	if a.len%4!=0 or e.len!=1: return -3
+bake.lsrk	124	1	a.len%4!=0 or e.len!=1	false	refused	3	if a.len%4!=0 or e.len!=1: return -3
+bake.lsrk	128	1	a[4*i]==0	false	refused	3	if a[4*i]==0:
+bake.lsrk	128	1	a[4*i]==0	true	refused	4	if a[4*i]==0:
+bake.lsrk	128	1	==	!=	refused	3	if a[4*i]==0:
+bake.lsrk	134	1	or	and	refused	4	if a[selected+1]==0 or a[selected+2]==0:

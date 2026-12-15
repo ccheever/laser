@@ -573,8 +573,8 @@ formats legacy getters. The adapter retains the public motion Rgba type.
 
 ## Scaffolding
 
-Under oracle/ the harness has 3,930 text lines and the adapter has
-1,317 more, counted recursively with wc -l. Counts exclude compressed
+Under oracle/ the harness has 4,100 text lines and the adapter has
+1,300 more, counted recursively with wc -l. Counts exclude compressed
 vectors, generated bindings, scratch copies and generated test functions. None
 of the scaffolding contributes to implementation coverage. The named
 faults run first against a checked subset, then against the full module

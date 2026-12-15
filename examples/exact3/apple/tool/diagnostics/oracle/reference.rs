@@ -8,6 +8,7 @@ fn main() {
     outcome_vectors();
     command_vectors();
     process_vectors();
+    artifact_paths();
     request_vectors();
     let error = contract::compile("not a component").unwrap_err();
     for (tag, failure) in [
@@ -365,7 +366,54 @@ fn process_vectors() {
         std::fs::write(&path, &data).unwrap();
         let a = artifact(&path).unwrap();
         println!("{}", json!(["artifact", data, a]));
+        let base = root();
+        let alternate = base
+            .parent()
+            .unwrap()
+            .join(".")
+            .join(base.file_name().unwrap())
+            .join("target/diagnostic-artifact");
+        assert_eq!(artifact(&alternate).unwrap(), a);
         std::fs::remove_file(path).unwrap();
+    }
+}
+
+fn artifact_paths() {
+    use std::{ffi::OsStr, os::unix::ffi::OsStrExt, path::Path};
+    let cases: &[(&[u8], &[u8])] = &[
+        (b"/a/b", b"/a//b/xy"),
+        (b"/a/b", b"/./a/./b//a/./b/./"),
+        (b"/a/b", b"/a/b2/x"),
+        (b"/a/b", b"/a/c/x"),
+        (b"/a/b", b"/a"),
+        (b"/a", b"/a/.//a/./b/"),
+        (b"/a", b"/a/b/../c/."),
+        (b"/", b"///./a/"),
+        (b"", b"./a///"),
+        (b"", b"//a///"),
+        (b"", b"././"),
+        (b"", b"/./"),
+        (b".", b"a"),
+        (b".", b"./a///"),
+        (b"a/", b"a"),
+        (b"a", b"a/.hidden"),
+        (b"/a", b"/b/./"),
+        (b"", b"a///.//"),
+        (b"", b"//"),
+        (b"", b"././a/./"),
+        (b"/a", b"/a/../x"),
+        (b"/a//b/.", b"/a/b/./xyz"),
+        (b"/a", b"/a/\xff/a\xfe"),
+        (b"/\xff", b"/\xff/\xc3\xa9"),
+        (b"/\xff", b"/\xfe/\xc3\xa9"),
+        (b"abc", b""),
+        (b"", b""),
+    ];
+    for &(root, path) in cases {
+        let p = Path::new(OsStr::from_bytes(path));
+        let r = Path::new(OsStr::from_bytes(root));
+        let expected = p.strip_prefix(r).unwrap_or(p).display().to_string();
+        println!("{}", json!(["artifact_path", root, path, expected]));
     }
 }
 

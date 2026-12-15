@@ -79,6 +79,9 @@ formats numbers, quotes text and escapes inline script delimiters.
 
 Source the lane environment. Set RUST_TREE to the pinned Exact3 checkout.
 Run from this directory. All compiled output belongs to scratch.
+The session tests append a socket, PID and timestamp. Set REGIONS_TEST_TMP
+to a short scratch directory on macOS if the default CARGO_TARGET_DIR
+is long. The recorded retry used a directory with a 54-byte path.
 
 | Command | Scope |
 |---|---|
@@ -90,6 +93,8 @@ Run from this directory. All compiled output belongs to scratch.
 | `./oracle/mutate.sh` | Sample up to 12 faults per file with seed 41. Pass bytes.lsrk loader.lsrk loader_values.lsrk templates.lsrk for the complete row. |
 | `./check.sh paths` | Compare the two route predicates with pinned Rust. Write paths.json. Also runs inside check and verify. |
 | `./check.sh boundaries` | Run the seven [dependency examples](BLOCKERS.md) on production K with no Rust tree. |
+| `./check.sh session` | Run the session dependent with a shorter socket directory and record session.json. |
+| `./check.sh bypass` | Rebuild the private comparisons, test each early return, run the typed value stream and record bypass.json. |
 | `./check.sh bench` | Compare loader-five and save paired raw samples to baseline.csv. |
 
 The five Rust test files remain unchanged. A replayed test row records
@@ -115,13 +120,17 @@ buffers are arenas. The immutable script constants stay literal.
 The sibling dependencies are copied unchanged. See [mutation samples](oracle/mutation)
 and [equivalent changes](mutation-survivors.tsv). Replay runs with
 only its vectors, shared types and vendored sources, including in a
-kmutate copy. The full check compares the private adapter observations
-and exercises untouched region tests when a skipped binding was
-undetected by those observations. An unchanged or unreached binding
-keeps that check red.
+kmutate copy. The full check compares private adapter observations with
+stock Rust, then tests each skipped binding. For paths outside that
+harvest it compares a literal form publication, alias, guard, stack and
+timer fixtures with stock Rust and runs untouched region tests. The
+covering decision uses the original statement extracted in each build.
+An unchanged or unreached binding keeps that check red.
+[The focused rerun](bypass.json) includes the additional fixtures and
+three million generated comparisons that postdate the broad run.
 
 Scaffolding excludes K production, generated bindings and data files.
-There are 323 Rust oracle and generator lines, 32 Rust benchmark lines,
-537 Rust adapter lines, 847 Python lines including the adapter installer,
-23 shell and JavaScript lines in oracle, 462 K test lines and 58 K
-reproduction lines. See [research.md](research.md) for limitations.
+There are 436 Rust oracle and generator lines, 32 Rust benchmark lines,
+537 Rust adapter lines, 939 Python lines including the adapter installer,
+23 shell and JavaScript lines in oracle, 462 K test lines and 65 K
+reproduction lines including the standalone compiler case. See [research.md](research.md) for limitations.

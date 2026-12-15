@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-game/asset-bake/examples/asset_bake_wasm.rs,48,example,partial,0,asset_bake_wasm.lsrk,Digest written. Verification pending.
-game/asset-bake/examples/model_digest.rs,8,example,untouched,0,,
+game/asset-bake/examples/asset_bake_wasm.rs,48,example,partial,0,asset_bake_wasm.lsrk model_digest.lsrk,Output hashing and Z1. Rust still drives the example bake.
+game/asset-bake/examples/model_digest.rs,8,example,partial,0,model_digest.lsrk,Palette and world samples from the arm record. Oracle supplies the record and verdict stream.
 game/asset-bake/src/aseprite.rs,271,src,partial,0,aseprite.lsrk,Frame and tag parsing. Rust joins layers and drafts clips.
 game/asset-bake/src/aseprite/timing.rs,210,src,partial,0,timing.lsrk,Tick boundaries and frame binding. Rust assembles drafts.
 game/asset-bake/src/astc.rs,273,src,complete,2,astc.lsrk,Integer endpoints and weights and block/image codec.
@@ -14,7 +14,7 @@ game/asset-bake/src/gltf_animation.rs,443,src,partial,0,gltf_animation.lsrk,Time
 game/asset-bake/src/gltf_animation_budget.rs,90,src,partial,0,gltf_animation_budget.lsrk,Preflight and location on the JSON tape. Focused replay passed.
 game/asset-bake/src/gltf_document.rs,62,src,complete,2,gltf_document.lsrk,Embedded URI decode and borrowed binary ranges. Rust lends storage.
 game/asset-bake/src/gltf_json.rs,300,src,partial,2,gltf_json.lsrk,JSON parser and preorder tree. Rust still projects Json and handles some getters.
-game/asset-bake/src/gltf_motion.rs,445,src,partial,0,gltf_motion.lsrk,Motion preflight. Bind and rig remain in Rust.
+game/asset-bake/src/gltf_motion.rs,445,src,partial,0,gltf_motion.lsrk skin.lsrk pose.lsrk,Palette assembly and skin weights and pose decomposition. Rust iterates meshes and projects loans.
 game/asset-bake/src/inflate.rs,252,src,complete,2,inflate.lsrk deflate.lsrk types.lsrk,Stored fixed and dynamic DEFLATE plus Adler-32. Rust supplies requested output.
 game/asset-bake/src/layout.rs,405,src,partial,2,layout.lsrk sheet.lsrk,Layer placement. Planning and pixel processing passed focused replay. Rust maps diagnostics and supplies storage.
 game/asset-bake/src/lib.rs,222,src,partial,2,lib.lsrk,Nearest name. Formatting and seed checks passed focused tests. Rust exposes types.

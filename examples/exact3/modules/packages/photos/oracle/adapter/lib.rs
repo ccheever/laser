@@ -85,7 +85,12 @@ impl L1Reducer for PhotosReducer {
                 dst.resize(dst.len() * 2, 0);
                 continue;
             }
-            let (session, effects) = serde_json::from_slice(&dst[..n as usize]).unwrap();
+            // This is the typed projection of K output. A resumed Value can
+            // legitimately be nested more deeply than the text parser default.
+            let mut decoder = serde_json::Deserializer::from_slice(&dst[..n as usize]);
+            decoder.disable_recursion_limit();
+            let (session, effects) = Deserialize::deserialize(&mut decoder).unwrap();
+            decoder.end().unwrap();
             return (
                 ReducerState {
                     session,

@@ -1,0 +1,132 @@
+// Read every frozen gesture argument before delivering the first observation.
+fn web_hooks_snapshot(f: u64, h: WebControlsState, early, choices, gestures: bool, edit d: Slice[u8], edit p: i64) -> bool:
+	let restore=h.input or h.change
+	let unread=h.unread or h.unread_row
+	let hold=web_hooks_early(f)
+	if early:
+		if h.checked or h.select: let _=web_controls_put(edit d:, edit p:, s: WEB_HOOKS_QUIET)
+		let _=web_controls_put(edit d:, edit p:, s: b"let controlRestored;function captureControls(){")
+		if choices or h.presses: let _=web_controls_put(edit d:, edit p:, s: b"r._sample?.();")
+		let _=web_controls_put(edit d:, edit p:, s: b"controlRestored=new Map();for(const n of r.querySelectorAll('input,select")
+		if h.textarea: let _=web_controls_put(edit d:, edit p:, s: b",textarea")
+		let _=web_controls_put(edit d:, edit p:, s: b"'))controlRestored.set(n,")
+		if choices: let _=web_controls_put(edit d:, edit p:, s: b"r._before?.has(n)?null:")
+		let _=web_controls_put(edit d:, edit p:, s: b"controlRead(n));}")
+	if early or gestures: let _=web_controls_put(edit d:, edit p:, s: b"function controlSnapshot(e,nodes){")
+	else: let _=web_controls_put(edit d:, edit p:, s: b"addEventListener('pageshow',e=>{")
+	let _=web_controls_put(edit d:, edit p:, s: b"if(hidden||e")
+	if early or gestures: let _=web_controls_put(edit d:, edit p:, s: b"?")
+	let _=web_controls_put(edit d:, edit p:, s: b".persisted||")
+	if gestures: let _=web_controls_put(edit d:, edit p:, s: b"e?.type==='pageshow'&&")
+	let _=web_controls_put(edit d:, edit p:, s: b"performance.getEntriesByType('navigation')[0]?.type!=='back_forward')return;")
+	if early: let _=web_controls_put(edit d:, edit p:, s: b"if(adoption){captureControls();return;}const snapshots=controlRestored;")
+	if restore: let _=web_controls_order(many: h.many, part: 0, edit d:, edit p:)
+	let _=web_controls_put(edit d:, edit p:, s: b"for(const n of ")
+	if gestures: let _=web_controls_put(edit d:, edit p:, s: b"nodes??")
+	let _=web_controls_put(edit d:, edit p:, s: b"r.querySelectorAll('input,select")
+	if h.textarea: let _=web_controls_put(edit d:, edit p:, s: b",textarea")
+	let _=web_controls_put(edit d:, edit p:, s: b"'))if(n._control){")
+	if h.freeze_gestures:
+		if restore: let _=web_controls_put(edit d:, edit p:, s: b"const slot=n.dataset.gestureSlot;let shown;if(e?._fields&&slot!==undefined){shown=controlRead(n);e._fields.set(+slot,n.type==='range'?Number(shown.value):shown.checked??shown.value);}")
+		else: let _=web_controls_put(edit d:, edit p:, s: b"const slot=n.dataset.gestureSlot;if(e?._fields&&slot!==undefined)e._fields.set(+slot,n.type==='checkbox'?n.checked:n.type==='range'?n.valueAsNumber:n.value);")
+	if h.click and gestures: let _=web_controls_put(edit d:, edit p:, s: b"if(e?.type==='click'&&n._control===1&&n===e.target.closest?.('[data-control-press]'))continue;")
+	if restore:
+		if unread: let _=web_controls_put(edit d:, edit p:, s: b"if(n._input||n._change){")
+		if h.unbound_text: let _=web_controls_put(edit d:, edit p:, s: b"if(n._control===2&&n.model===undefined)continue;")
+		let _=web_controls_put(edit d:, edit p:, s: b"const p=")
+		if early: let _=web_controls_put(edit d:, edit p:, s: b"snapshots?snapshots.get(n):")
+		if h.freeze_gestures: let _=web_controls_put(edit d:, edit p:, s: b"(shown??controlRead(n));")
+		else: let _=web_controls_put(edit d:, edit p:, s: b"controlRead(n);")
+		if early: let _=web_controls_put(edit d:, edit p:, s: b"if(!p||snapshots&&n._control===2)continue;")
+		if gestures and h.presses: let _=web_controls_put(edit d:, edit p:, s: b"if(n._declined){if(n._declined[0]===p.value&&n._declined[1]===n.model)continue;delete n._declined;}")
+		if hold and h.routed: let _=web_controls_put(edit d:, edit p:, s: b"if(n._restored!==undefined){const seen=n._restored;delete n._restored;if(p.value===seen)continue;}")
+		if gestures and h.change: let _=web_controls_put(edit d:, edit p:, s: b"if(n._offer&&(p.checked??p.value)===(n._offer.checked??n._offer.value))continue;")
+		if h.checked: let _=web_controls_put(edit d:, edit p:, s: b"if((p.checked??p.value)!==(")
+		else: let _=web_controls_put(edit d:, edit p:, s: b"if(p.value!==(")
+		if h.select: let _=web_controls_put(edit d:, edit p:, s: b"n.localName==='select'?(n._choices?n.options[n._choices.get(n.model)??0]?.value:n.model):")
+		if h.range: let _=web_controls_put(edit d:, edit p:, s: b"n._painted??")
+		let _=web_controls_put(edit d:, edit p:, s: b"n.model)")
+		if hold: let _=web_controls_put(edit d:, edit p:, s: b"&&(!n._hold||p.value!==n._hold.value)")
+		let _=web_controls_put(edit d:, edit p:, s: b")")
+		let _=web_controls_order(many: h.many, part: 1, edit d:, edit p:)
+		if unread: let _=web_controls_put(edit d:, edit p:, s: b"continue;}")
+	if not restore or unread:
+		if gestures: let _=web_controls_put(edit d:, edit p:, s: b"if(!e||e.type==='pageshow')")
+		let _=web_controls_put(edit d:, edit p:, s: b"controlRepair(n);")
+	let _=web_controls_put(edit d:, edit p:, s: b"}")
+	if restore:
+		let _=web_controls_order(many: h.many, part: 2, edit d:, edit p:)
+		let _=web_controls_put(edit d:, edit p:, s: b"for(const [n,p] of pending){")
+		if gestures and h.text and h.input: let _=web_controls_put(edit d:, edit p:, s: b"if(n._control===2)n._observed=e?.type==='input'&&e.target===n?e:p.value;")
+		if hold and not web_hooks_input_text(f):
+			if h.input: let _=web_controls_put(edit d:, edit p:, s: b"if(n._input)controlSend(n,'input',p);")
+			if h.change: let _=web_controls_put(edit d:, edit p:, s: b"if(n._change)controlSend(n,'change',p);")
+		else:
+			if h.input: let _=web_controls_put(edit d:, edit p:, s: b"if(n._input)controlRun(n,{type:'input',stopPropagation(){}},n._input,p);")
+			if h.change: let _=web_controls_put(edit d:, edit p:, s: b"if(n._change)controlRun(n,{type:'change',stopPropagation(){}},n._change,p);")
+		let _=web_controls_put(edit d:, edit p:, s: b"}")
+	if early or gestures: let _=web_controls_put(edit d:, edit p:, s: b"}addEventListener('pageshow',controlSnapshot);")
+	else: let _=web_controls_put(edit d:, edit p:, s: b"});")
+	return p>=0
+
+fn web_hooks_observe(h: WebControlsState, submit: bool, targets, keys: Slice[u8], edit d: Slice[u8], edit p: i64) -> bool:
+	let guard=not h.text and not h.editable and not h.freeze_gestures
+	if guard: let _=web_controls_put(edit d:, edit p:, s: b"if(performance.getEntriesByType('navigation')[0]?.type==='back_forward'){")
+	if targets.len!=0:
+		let _=web_controls_put(edit d:, edit p:, s: b"r._fields=new Set([")
+		let _=web_controls_put(edit d:, edit p:, s: keys)
+		let _=web_controls_put(edit d:, edit p:, s: b"]);r._fieldNodes=new Set(r.querySelectorAll('")
+		let _=web_controls_put(edit d:, edit p:, s: targets)
+		let _=web_controls_put(edit d:, edit p:, s: b"'));function controlFields(){for(const n of r._fieldNodes)if(!r.contains(n))r._fieldNodes.delete(n);return r._fieldNodes;}")
+	if h.freeze_gestures or submit: let _=web_controls_put(edit d:, edit p:, s: b"let enterFields;")
+	let _=web_controls_put(edit d:, edit p:, s: WEB_HOOKS_OBSERVE_0)
+	if h.freeze_gestures: let _=web_controls_put(edit d:, edit p:, s: b"if(e.type==='submit'&&enterFields){e._fields=enterFields;enterFields=null;return;}if(e.type==='click'||e.type==='submit')e._fields=new Map();else if(e.type==='keydown'&&e.key==='Enter')enterFields=e._fields=new Map();")
+	else if submit: let _=web_controls_put(edit d:, edit p:, s: b"if(e.type==='submit'&&enterFields)return;if(e.type==='keydown')enterFields=e.key==='Enter';")
+	let _=web_controls_put(edit d:, edit p:, s: b"controlSnapshot(e,")
+	if targets.len==0: let _=web_controls_put(edit d:, edit p:, s: b"[]")
+	else: let _=web_controls_put(edit d:, edit p:, s: b"controlFields()")
+	let _=web_controls_put(edit d:, edit p:, s: b");};for(const type of ['pointerdown','keydown',")
+	if h.text or h.editable: let _=web_controls_put(edit d:, edit p:, s: b"'beforeinput','compositionstart','compositionend',")
+	let _=web_controls_put(edit d:, edit p:, s: b"'click','submit'])addEventListener(type,observeGesture,true);addEventListener('keyup',()=>{keyTarget=null;")
+	if h.freeze_gestures or submit: let _=web_controls_put(edit d:, edit p:, s: b"enterFields=null;")
+	let _=web_controls_put(edit d:, edit p:, s: WEB_HOOKS_OBSERVE_1)
+	if h.other_rows and targets.len!=0: let _=web_controls_put(edit d:, edit p:, s: b"if(n._control===1){controlSnapshot(e,[...controlFields()].filter(other=>other!==n));return;}")
+	let _=web_controls_put(edit d:, edit p:, s: WEB_HOOKS_OBSERVE_2)
+	if guard: let _=web_controls_put(edit d:, edit p:, s: b"}")
+	return p>=0
+
+fn web_hooks_bootstrap(f: u64, startup, choices: bool, targets, keys: Slice[u8], ids: Slice[u32], edit d: Slice[u8]) -> i64:
+	facets fuel
+	let bits=web_hooks_controls(f)
+	let h=web_controls_state(bits)
+	if h.ordinary:
+		var start: u8=0
+		if startup: start=1
+		return web_control_bootstrap(bits:, startup: start, edit d:)
+	let gestures=h.routed and (h.presses or choices)
+	if web_hooks_input_text(f) and not startup and not gestures:
+		var node: u32=0
+		if h.text_node:
+			if ids.len==0: return -3
+			node=ids[0]
+		return web_control_history(bits:, node:, edit d:)
+	var p: i64=0
+	let early=startup and (h.input or h.change)
+	let submit=(f&WEB_HOOKS_SUBMIT)!=0
+	if h.unread: let _=web_controls_put(edit d:, edit p:, s: b"const controlObserve=e=>{const n=e.target;if(n._control===1&&!n._reader)controlRepair(n)};r.addEventListener('input',controlObserve,true);")
+	if h.selected: let _=web_hooks_snapshot(f:, h:, early:, choices:, gestures:, edit d:, edit p:)
+	if gestures:
+		let _=web_hooks_observe(h:, submit:, targets:, keys:, edit d:, edit p:)
+		if not early: let _=web_controls_put(edit d:, edit p:, s: b"if(performance.getEntriesByType('navigation')[0]?.type==='back_forward'){const parsed=()=>setTimeout(()=>setTimeout(()=>controlSnapshot()));if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',parsed,{once:true});else parsed();}")
+	if h.change:
+		let _=web_controls_put(edit d:, edit p:, s: b"const controlOffers=")
+		if h.routed: let _=web_controls_put(edit d:, edit p:, s: b"r._controlOffers??=")
+		let _=web_controls_put(edit d:, edit p:, s: b"new Set();addEventListener('pagehide',e=>{if(!hidden&&e.persisted)for(const n of controlOffers){")
+		if h.development: let _=web_controls_put(edit d:, edit p:, s: b"$work.controlFreezeVisits=($work.controlFreezeVisits||0)+1;")
+		let _=web_controls_put(edit d:, edit p:, s: b"controlEnd(n);}});")
+	return web_controls_owned(h:, edit d:, p:)
+
+const WEB_HOOKS_QUIET: Slice[u8]=b"let controlShown=document.readyState==='complete'&&performance.getEntriesByType('navigation')[0]?.loadEventEnd>0;const controlShowWrites=new Map(),controlShowDone=new WeakSet();addEventListener('pageshow',function publishRestoredChoices(e){if(e.persisted)return;controlShown=true;for(const write of controlShowWrites.values())write();controlShowWrites.clear();},{capture:true,once:true});"
+const WEB_HOOKS_OBSERVE_0: Slice[u8]=b"let keyTarget;const observeGesture=e=>{if(!(e.target instanceof Node)||!r.contains(e.target)||r._log)return;if(e.type==='keydown'){if(e.key?.startsWith('Arrow')&&e.target.role==='tab'&&!e.composedPath().some(n=>n.hasAttribute?.('data-exact-key')))return;keyTarget=e.target;}else if(e.type==='beforeinput'&&keyTarget===e.target){keyTarget=null;return;}if(e.type==='compositionend'&&!e.target._input)return;if(e.type==='click'&&!e.target.closest?.('button,[data-control-press]'))return;"
+const WEB_HOOKS_OBSERVE_1: Slice[u8]=b"},true);addEventListener('input',e=>{const n=e.target;if(r._log||!(n instanceof Node)||!r.contains(n))return;"
+const WEB_HOOKS_OBSERVE_2: Slice[u8]=b"if(n._control===2&&n._input){queueMicrotask(()=>{if(!e._controlRead&&n.isConnected)n.oninput?.(e);});}},true);const observeDocument=e=>{if(e.target!==document&&e.type!=='pagehide')return;if(r._log)r._sample?.();else if(e.type==='pagehide'){const fields=[...r.querySelectorAll('input,select,textarea')].filter(n=>n._control&&!n._replay);for(const n of fields)n._replay=true;try{controlSnapshot({type:e.type});}finally{for(const n of fields)n._replay=false;}}else controlSnapshot(e);};for(const type of ['DOMContentLoaded','load','pagehide'])addEventListener(type,observeDocument,true);"

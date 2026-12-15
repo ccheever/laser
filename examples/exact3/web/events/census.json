@@ -1,7 +1,7 @@
 {
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
   "rung1": {},
   "rung2": {
     "census": {
@@ -16,9 +16,9 @@
         "pilot"
       ],
       "failures": [],
-      "elapsed_ms": 15313.905,
+      "elapsed_ms": 15709.419,
       "wasm": 2,
-      "census_sha256": "e9187643c0e7dfa0709ce4fe4459b4370b7983f3686653dabeceab21de6428f7"
+      "census_sha256": "4fbcbb850773bafbf051a4140e01f90b067aeed7c33598da4ad67972f5015b4c"
     }
   },
   "rung3": {},
@@ -28,6 +28,6 @@
     "$LASER build $TMPDIR/eventconsumer.lsrk --lean --release --target=wasm32 -o $TMPDIR/eventconsumer.wasm",
     "node oracle/wasm.mjs $TMPDIR/eventconsumer.wasm"
   ],
-  "source_sha256": "ee7d0a13f7c0266d0126a56e6e549708e00e2c37966153f6aaa64029b35cbc59",
+  "source_sha256": "952e24c631a3575ab9f36af52a1c2550411055d8a0ec9418a3e3f4438de33e58",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)"
 }

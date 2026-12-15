@@ -1,0 +1,29 @@
+file	line	class	was	became	result	seconds	source
+dialogs/codec.lsrk	10	1	<	<=	refused	3	if s.len-p<4: return 0
+dialogs/codec.lsrk	13	1	n>s.len-p or base_validate(s:s.tail(p).take(n))!=as_u64(n)	false	refused	0	if n>s.len-p or base_validate(s:s.tail(p).take(n))!=as_u64(n): return 0
+dialogs/codec.lsrk	13	1	!=	==	refused	4	if n>s.len-p or base_validate(s:s.tail(p).take(n))!=as_u64(n): return 0
+dialogs/codec.lsrk	22	1	!=	==	refused	3	if s.len<8 or s.read_u32_le(0)!=AH_DIALOG_TAIL_MAGIC: return 0
+dialogs/codec.lsrk	22	1	s.len<8 or s.read_u32_le(0)!=AH_DIALOG_TAIL_MAGIC	true	refused	3	if s.len<8 or s.read_u32_le(0)!=AH_DIALOG_TAIL_MAGIC: return 0
+dialogs/codec.lsrk	22	1	or	and	refused	3	if s.len<8 or s.read_u32_le(0)!=AH_DIALOG_TAIL_MAGIC: return 0
+dialogs/codec.lsrk	24	1	>	>=	refused	3	if n>(s.len-8)/12: return 0
+dialogs/codec.lsrk	24	1	n>(s.len-8)/12	false	refused	4	if n>(s.len-8)/12: return 0
+dialogs/codec.lsrk	25	1	dst.len<2	true	refused	3	if dst.len<2: return AH_DG_SHORT
+dialogs/codec.lsrk	30	1	<	<=	refused	3	if s.len-p<12: return 0
+dialogs/codec.lsrk	31	1	dst.len-i<11	false	refused	3	if dst.len-i<11: return AH_DG_SHORT
+dialogs/codec.lsrk	41	1	p==0 or s.len-p<4	false	refused	5	if p==0 or s.len-p<4: return 0
+dialogs/codec.lsrk	41	1	<	<=	SURVIVED	3	if p==0 or s.len-p<4: return 0
+dialogs/codec.lsrk	41	1	or	and	refused	3	if p==0 or s.len-p<4: return 0
+dialogs/codec.lsrk	47	1	<	<=	refused	0	for action in 0..<actions:
+dialogs/codec.lsrk	48	1	s.len-p<10	true	refused	3	if s.len-p<10: return 0
+dialogs/codec.lsrk	48	1	s.len-p<10	false	refused	3	if s.len-p<10: return 0
+dialogs/codec.lsrk	49	1	<	<=	refused	3	if dst.len-i<8: return AH_DG_SHORT
+dialogs/codec.lsrk	58	1	<	<=	refused	3	if s.len-p<4: return 0
+dialogs/codec.lsrk	62	1	dst.len-i<=count	false	refused	3	if dst.len-i<=count: return AH_DG_SHORT
+dialogs/codec.lsrk	62	1	<=	<	refused	3	if dst.len-i<=count: return AH_DG_SHORT
+dialogs/codec.lsrk	64	1	<	<=	refused	0	for j in 0..<count:
+dialogs/codec.lsrk	73	1	==	!=	refused	3	if n==0 or n==AH_DG_SHORT: return n
+dialogs/codec.lsrk	73	1	n==0 or n==AH_DG_SHORT	true	refused	3	if n==0 or n==AH_DG_SHORT: return n
+dialogs/codec.lsrk	73	1	n==0 or n==AH_DG_SHORT	false	refused	3	if n==0 or n==AH_DG_SHORT: return n
+dialogs/codec.lsrk	73	1	==	!=	refused	3	if n==0 or n==AH_DG_SHORT: return n
+dialogs/codec.lsrk	74	1	dst[0]!=s.len	true	refused	3	if dst[0]!=s.len: return 0
+dialogs/codec.lsrk	74	1	!=	==	refused	3	if dst[0]!=s.len: return 0

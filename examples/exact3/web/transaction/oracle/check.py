@@ -1,4 +1,5 @@
 from pathlib import Path
+import patch
 import os, platform, re, subprocess, json, sys, shutil, shlex
 
 env=os.environ
@@ -26,6 +27,7 @@ def oracle():
     for name,items in [('region_tx',['fn extract_tx_script']),('tx_lazy',['struct NavSpan','fn find_nav_init_span','fn find_main_iife_span']),('tx_wake',['fn find_tx_script_span']),('tx_opt',['fn extract_scope_key'])]:
         text=(src/(name+'.rs')).read_text()
         for item in items: parts.append(re.search('(?ms)^'+item+r'\b.*?^}',text)[0])
+    patch.harvest(src,work,parts)
     (work/'ref.rs').write_text('\n'.join(parts))
     cases=['','/*tx.region.boot*/','<script>(()=>{/*tx.region.boot*/','<script>(()=>{/*tx.region.boot*/})();</script>','<script>(()=>{const regionViews=new Map(})();</script>', 'let nav={};if(start.router','let nav=routeShape({});if(start.router','let nav=routeShape({});if(start.routerlet nav=', 'let nav=;if(start.router','let nav={;if(start.router','let nav=routeShape({});if(start.router','const scopeKey=', 'const scopeKey=;', 'xconst scopeKey="abc";y', '<script>(()=>{x})();</script><script>(()=>{y})();</script>','<script>(()=>{})();</script><script>(()=>{zz})();</script>','<script>(()=>{})();</script>','<script>(()=>{<script>(()=>{/*tx.region.boot*/})();</script>','const regionViews=new Map(','<script>(()=>{const regionViews=new Map(']
     for file in ['tx_opt_tests','tx_lazy','region_tx','tx_patch']:
@@ -45,19 +47,23 @@ def oracle():
                     if row['target']['name']=='exact_static_web': lib=f
         for d in sorted(dirs):args+=['-L',d]
         args+=['--extern','exact_static_web='+lib,'--cfg','linked']
-    run('rustc','--edition=2021','-O','oracle/harvest.rs','-L',work,'-lstatic=transaction',*args,'-o',work/'oracle',env=dict(env,REFERENCE=str(work/'ref.rs'),BINDINGS=str(work/'transaction.rs'),FIXTURES=str(work/'fixtures.rs')))
+    run('rustc','--edition=2021','-O','oracle/harvest.rs','-L',work,'-lstatic=transaction',*args,'-o',work/'oracle',env=dict(env,PATCH=str(work/"patch.in"),REFERENCE=str(work/'ref.rs'),BINDINGS=str(work/'transaction.rs'),FIXTURES=str(work/'fixtures.rs')))
     if mode=='bench':
         samples=run(work/'oracle','bench')
         print(samples)
         Path('baseline.txt').write_text(samples)
         sys.exit()
+    patches=run(work/'oracle','patch')
+    if mode in ('dev','harvest'):Path('oracle/patch.tsv').write_text(patches)
+    assert patches==Path('oracle/patch.tsv').read_text()
     vectors=run(work/'oracle','vectors')
     if mode in ('dev','harvest'): Path('oracle/vectors.tsv').write_text(vectors)
     assert vectors==Path('oracle/vectors.tsv').read_text()
 
 def replay():
     rows=Path('oracle/vectors.tsv').read_text().splitlines()
-    tests=[]
+    tests=list(patch.tests())
+    stage['patch_vectors']=len(tests)
     for i,row in enumerate(rows):
         raw,*answers=row.split('\t')
         lit=''.join('\\x%02x'%x for x in bytes.fromhex(raw))
@@ -69,7 +75,7 @@ def replay():
     p.write_text(source+'\n'+'\n'.join(tests)+'\n')
     result=json.loads(run(laser,'test',p,'--pilot-fuel','200000000','--json'))
     print(result)
-    assert result['ok'] and result['passed']==len(rows)
+    assert result['ok'] and result['passed']==len(rows)+stage['patch_vectors']
     assert result['arms']==['native-o3','native-asan-ubsan','pilot']
     stage.update(tests=result['passed'],arms=result['arms'],span_vectors=sum(r.count('\t') for r in rows))
 

@@ -46,3 +46,6 @@ v_drop_neg_width	if width<0.0 or width>vector_RUNTIME_MAX_STROKE_WIDTH:	if width
 b7_segment_cap	if count>65535:	if count>65536:
 loop-reason	b"a `for` loop inside an SVG"	b"a `for` loop inside a SVG"
 when-reason	if kind==0 and has_key:	if kind==1 and has_key:
+verb-tag	if verb>3 or w.err!=0:	if verb>3 and w.err!=0:
+label-utf8	if w.size<=as_u64(dst.len):	if false:
+encoded-size	if w.size>4294967295:	if w.size>=4294967295:

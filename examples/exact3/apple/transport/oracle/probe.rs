@@ -81,6 +81,18 @@ fn trial(
 include!(concat!(env!("PORT"),"/oracle/carrier_probe.rs"));
 fn main() {
     let mode = std::env::args().nth(1).unwrap();
+    if mode=="wide" {
+        let mut cases=0;
+        for n in [0,1,8191,8192,8193,16383,16384,65535,65536,65537,1<<20] {
+            let p="x".repeat(n);
+            for prefix in [p.clone(),p+"@\0é"] {
+                assert_eq!(stock::carrier_bindings(&prefix),mixed::carrier_bindings(&prefix),"length {n}");
+                cases+=1;
+            }
+        }
+        println!("{cases}");
+        return
+    }
     if mode == "vectors" || mode=="control" {
         for prefix in [
             "",

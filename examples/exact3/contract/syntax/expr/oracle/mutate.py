@@ -1,4 +1,4 @@
-"""One build of independent faults. Each has a distinct witness that
+"""Two batches of independent faults. Each has a distinct witness that
 does not exercise the other changed rules. The per-file kmutate sweep
 in check.sh mutate also runs its faults individually."""
 from pathlib import Path
@@ -34,13 +34,29 @@ faults=[
     ('surface_70','slot lowering','and h.opt==0 and h.limit==0: return 42','and h.opt==0 and h.limit!=0: return 42'),
     ('constructor_capacity','empty loop branches','ops[22]=1\n  ops[23]=0','ops[22]=0\n  ops[23]=1')
 ]
-for case,name,a,b in faults:
-    assert source.count(a)==1,(name,source.count(a))
-    source=source.replace(a,b)
-Path('fault.lsrk').write_text(source)
-p=subprocess.run([os.environ['LASER'],'test','fault.lsrk'],stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
-Path('fault.log').write_text(p.stdout)
-assert p.returncode and '3-arm parity' in p.stdout,p.stdout[-1200:]
-for case,name,a,b in faults:
-    assert f'FAIL test_cs_ex_{case}:' in p.stdout,(case,name,p.stdout[-1000:])
-    print(name,'refused by',case)
+
+# R1 raises the operand precedence of ?? and would mask A1. Check
+# these faults together in a fresh copy of the clean test program.
+boundaries=[
+    ('ast_193','A1 retired or in coalescing','if f.prec<=2 and cs_ex_is(tokens:, text:, i: p.pos, word: b"or")','if f.prec<=1 and cs_ex_is(tokens:, text:, i: p.pos, word: b"or")'),
+    ('ast_198','A3 indented ternary colon','while cs_ex_kind(tokens:, i: j)==CS_T_NEWLINE or cs_ex_kind(tokens:, i: j)==CS_T_INDENT: j+=1','while cs_ex_kind(tokens:, i: j)==CS_T_NEWLINE: j+=1'),
+    ('ast_210','A4 percent before semicolon',' or cs_ex_is(tokens:, text:, i: p.pos+1, word: b";") or cs_ex_is(tokens:, text:, i: p.pos+1, word: b"{")',' or cs_ex_is(tokens:, text:, i: p.pos+1, word: b"{")'),
+    ('ast_203','B2 final dollar','if src[i]!=36 or i+1>=src.len or src[i+1]!=123:', 'if src[i]!=36 or i+1>src.len or src[i+1]!=123:'),
+    ('surface_82','equal-length field names','if text[s.text.start+i]!=text[t.text.start+i]: return false','if text[s.text.start+i]!=text[t.text.start+i]: return true'),
+]
+
+def reject(label, batch):
+    program=source
+    for case,name,a,b in batch:
+        assert program.count(a)==1,(name,program.count(a))
+        program=program.replace(a,b)
+    Path(label+'.lsrk').write_text(program)
+    p=subprocess.run([os.environ['LASER'],'test',label+'.lsrk'],stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
+    Path(label+'.log').write_text(p.stdout)
+    assert p.returncode and '3-arm parity' in p.stdout,p.stdout[-1200:]
+    for case,name,a,b in batch:
+        assert f'FAIL test_cs_ex_{case}:' in p.stdout,(case,name,p.stdout[-1000:])
+        print(name,'refused by',case)
+
+reject('fault',faults)
+reject('boundaries',boundaries)

@@ -51,6 +51,10 @@ groups['served']=groups['scene']+['served.lsrk']
 
 groups['urls']=groups['child']+['urls.lsrk']
 
+groups['walk']=groups['child']+['requests.lsrk','walk.lsrk']
+
+groups['lib']=groups['facts']+['lib.lsrk']
+
 def literal(data):
     if isinstance(data,str):
         data=data.encode()
@@ -107,6 +111,12 @@ def cases(group):
     elif group=='properties':
         for x,tag,bits,text in records(group):
             yield f'vfy_written_case(raw: {literal(x)},tag: {tag},bits: {bits},text: {literal(text)})'
+    elif group=='lib':
+        for pattern,n,want in records(group):
+            yield f'vfy_root_case(s: {literal(pattern)},n: {n},want: {literal(want)})'
+    elif group=='walk':
+        for tag,s,n,want in records(group):
+            yield f'vfy_walk_case(tag: {tag},s: {literal(s)},n: {n},want: {literal(want)})'
     elif group=='urls':
         for value,ok,idx in records(group):
             yield f'vfy_url_case(s: {literal(value)},ok: {str(ok).lower()},n: {idx})'

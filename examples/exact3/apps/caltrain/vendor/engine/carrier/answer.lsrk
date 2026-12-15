@@ -1,0 +1,10 @@
+// A successful list decode requests a query. The completion retains
+// the app's precise error class until this boundary.
+@export_abi
+fn ec_answer(list: bool, completion: u32) -> u32:
+	if not list: return 2
+	if completion==0: return 4
+	if completion==1: return 0
+	if completion==2: return 1
+	if completion==3: return 2
+	return 3

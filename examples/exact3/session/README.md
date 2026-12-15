@@ -47,7 +47,7 @@ are registered per session. A synchronous read borrows for one call.
 | test_driver::{start_replay,parse,run,run_step,settle} | ses_test_start_replay, ses_test_parse, ses_test_run, ses_run_step, ses_settle | driver owns test session, app copy and fault table |
 | test_driver::start_observed_module_collection | ses_start_observed_module_collection | origin owns writer and observation callback |
 
-## Running the lead group
+## Running the session checks
 
 Use `./check.sh` with LASER, LASER_LEAN_CHECK, K_PIN, EXACT3_PIN,
 RUST_TREE, LASER_CACHE_DIR and a private CARGO_TARGET_DIR set. Cargo
@@ -72,6 +72,16 @@ and [sources](sources/coverage.csv). The [archive](archive/coverage.csv),
 groups also have implementations. No credit accrues from
 passing a Rust test that uses another group's original implementation.
 
+The lead runs other writers' checks in scratch. If a report differs
+from the published bytes, the lead keeps its own copy under `oracle/runs`
+and records both SHA-256 digests in the aggregate. Use
+`./check.sh --collect` to rebuild the index from saved evidence. This
+mode runs no tests. It checks the digest before reusing a reproduction
+and drops it when the writer publishes a different report. Use the
+default command after any implementation or test change.
+
+* `python3 oracle/test_index.py` checks report isolation and collection,
+  including rejection of an altered reproduction.
 * `python3 oracle/test_combined.py` exercises nested imports and the
   rejection of two different definitions of a transitive provider.
   It uses LASER and CARGO_TARGET_DIR from the build environment.
@@ -98,8 +108,8 @@ excluded.
 
 | Directory | K | Rust oracle | Rust adapter | Python including installer | K replay | Node |
 |---|---:|---:|---:|---:|---:|---:|
-| lead | 308 | 0 | 0 | 638 | 0 | 0 |
-| checks | 680 | 932 | 472 | 536 | 197 | 15 |
+| lead | 308 | 0 | 0 | 714 | 0 | 0 |
+| checks | 680 | 932 | 472 | 537 | 197 | 15 |
 | sources | 441 | 773 | 466 | 390 | 222 | 0 |
 | editing | 259 | 435 | 290 | 301 | 186 | 0 |
 

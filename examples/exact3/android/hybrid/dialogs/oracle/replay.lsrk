@@ -1,0 +1,367 @@
+fn ah_dg_matches(dst: Slice[u32],n: u32,want: Slice[u8]) -> bool:
+	if n!=want.len/4: return false
+	for i in 0..<n:
+		if dst[i]!=want.read_u32_le(i*4): return false
+	return true
+
+fn ah_dg_read(tag: u32,s,want: Slice[u8]) -> bool:
+	facets fuel
+	var d: FixedArray[u32,2048]=fixed_new()
+	var n: u32=0
+	if tag==1: n=ah_dialogs_decode_dialog_tail(s:,edit dst:d.as_mut_slice())
+	else: n=ah_dialogs_decode_dialog_tail_prefix(s:,edit dst:d.as_mut_slice())
+	return ah_dg_matches(dst:d.as_slice(),n:,want:)
+
+fn ah_dg_stack_case(tag: u32,x: Slice[u32],want: Slice[u8]) -> bool:
+	facets fuel
+	var dst: FixedArray[u32,2048]=fixed_new()
+	var n: u32=0
+	if tag==3:
+		let r=ah_dialogs_classify_press(part:x[0],owner:x[1],commanded:x[2],kind:x[3],target:x[4],invoked:x[5],command:x[6],edit dst:dst.as_mut_slice())
+		return r==want.read_u32_le(0) and ah_dg_matches(dst:dst.as_slice(),n:r,want:want.tail(4))
+	if tag==4: return ah_dialogs_is_open(pairs:x.tail(1),target:x[0])==(want[0]!=0)
+	if tag==5: n=ah_dialogs_open_ids(pairs:x,edit dst:dst.as_mut_slice())
+	if tag==6: return ah_dg_pending(pairs:x.tail(1).take(x[0]),queue:x.tail(x[0]+1))==(want[0]!=0)
+	if tag==7: n=ah_dialogs_open_dialog(pairs:x.tail(5),target:x[0],present:x[1],generation:x[2],commanded:x[3],inert:x[4],edit dst:dst.as_mut_slice())
+	if tag==8:
+		let ret=ah_dialogs_close_dialog(pairs:x.tail(1),target:x[0],edit dst:dst.as_mut_slice())
+		if ret==0: return want.len==0
+		return want.len>=4 and ret==want.read_u32_le(0) and ah_dg_matches(dst:dst.as_slice(),n:x.len-1,want:want.tail(4))
+	if tag==9:
+		let size=x.len/3
+		let ret=ah_dialogs_reconcile(pairs:x.take(size),live:x.tail(size),edit dst:dst.as_mut_slice())
+		return ret==want.read_u32_le(0) and ah_dg_matches(dst:dst.as_slice(),n:size,want:want.tail(4))
+	if tag==10:
+		if not ah_dg_roots(x:,edit dst:dst.as_mut_slice()): return false
+		n=2+x[0]+dst[1]
+	if tag==11: return ah_dg_blocks(x:,node:x[x.len-1])==(want[0]!=0)
+	if tag==12:
+		for i in 0..<3: dst[i]=x[i]
+		if not ah_dialogs_clear_cache(edit meta:dst.as_mut_slice()): return false
+		n=3
+	if tag==13: return ah_dialogs_is_commanded_dialog(x[0])==(want[0]!=0)
+	return ah_dg_matches(dst:dst.as_slice(),n:,want:)
+
+fn ah_dg_write_case(x: Slice[u32],data,want: Slice[u8],edit store: Slice[u8]) -> bool:
+	facets fuel
+	var work: FixedArray[u32,2048]=fixed_new()
+	let r=ah_dialogs_encode_dialog_tail(x:,data:,edit work:work.as_mut_slice(),edit dst:store)
+	if as_u32(r)!=want.len-8 or want[0]!=0: return false
+	let op=as_u32(r>>32)
+	if (op==2 or (op==0 and x[8]!=0))!=(want[4]!=0): return false
+	for i in 0..<as_u32(r):
+		if store[i]!=want[i+8]: return false
+	return true
+
+fn ah_dialogs_case(tag: u32,x,want: Slice[u8],edit st: Slice[u64],edit store: Slice[u8]) -> bool:
+	facets fuel
+	if tag<=2: return ah_dg_read(tag:,s:x,want:)
+	var words: FixedArray[u32,8192]=fixed_new()
+	var n=x.len/4
+	var p: u32=0
+	if tag==14:
+		n=x.read_u32_le(0)
+		p=4
+	if n>8192: return false
+	for i in 0..<n: words[i]=x.read_u32_le(p+i*4)
+	let rows=words.as_slice().take(n)
+	if tag==14: return ah_dg_write_case(x:rows,data:x.tail(4+n*4),want:,edit store:)
+	return ah_dg_stack_case(tag:,x:rows,want:)
+
+@export_abi
+pub fn test_ah_dialog_stack_generation() -> bool:
+	facets fuel
+	var pairs: FixedArray[u32,6]=fixed_new()
+	var dst: FixedArray[u32,6]=fixed_new()
+	for i in 0..<6: pairs[i]=i+1
+	let s=pairs.as_slice()
+	if ah_dialogs_open_dialog(pairs:s,target:3,present:1,generation:4,commanded:1,inert:0,edit dst:dst.as_mut_slice())!=0: return false
+	if ah_dialogs_open_dialog(pairs:s,target:3,present:1,generation:7,commanded:1,inert:0,edit dst:dst.as_mut_slice())!=6: return false
+	if dst[2]!=5 or dst[3]!=6 or dst[4]!=3 or dst[5]!=7: return false
+	if ah_dialogs_open_dialog(pairs:s,target:3,present:1,generation:7,commanded:1,inert:1,edit dst:dst.as_mut_slice())!=0: return false
+	if ah_dialogs_open_dialog(pairs:s,target:2,present:1,generation:7,commanded:1,inert:0,edit dst:dst.as_mut_slice())!=AH_DG_SHORT: return false
+	return ah_dialogs_close_dialog(pairs:s,target:5,edit dst:dst.as_mut_slice())==2 and dst[4]==5
+
+@export_abi
+pub fn test_ah_dialog_stale_middle() -> bool:
+	facets fuel
+	var pairs: FixedArray[u32,6]=fixed_new()
+	var live: FixedArray[u32,12]=fixed_new()
+	var dst: FixedArray[u32,6]=fixed_new()
+	for i in 0..<3:
+		pairs[2*i]=i+10
+		pairs[2*i+1]=20
+		live[4*i]=1
+		live[4*i+1]=20
+		live[4*i+2]=2
+	live[1]=21
+	live[11]=1
+	return ah_dialogs_reconcile(pairs:pairs.as_slice(),live:live.as_slice(),edit dst:dst.as_mut_slice())==4 and dst[0]==11 and dst[2]==12 and dst[4]==10
+
+@export_abi
+pub fn test_ah_dialog_press_order() -> bool:
+	var d: FixedArray[u32,2]=fixed_new()
+	for i in 0..<6:
+		let r=ah_dialogs_classify_press(part:4,owner:7,commanded:2,kind:i,target:8,invoked:3,command:6,edit dst:d.as_mut_slice())
+		if i==0 or i==2:
+			if r!=1 or d[0]!=7: return false
+		else if r!=2 or d[0]!=8 or d[1]!=6: return false
+	return true
+
+@export_abi
+pub fn test_ah_dialog_commands() -> bool:
+	for command in 0..<8:
+		let a=ah_dg_command(command:,opened:true,blocked:true,deferred:true)
+		let b=ah_dg_command(command:,opened:false,blocked:true,deferred:false)
+		let c=ah_dg_command(command:,opened:false,blocked:true,deferred:true)
+		if command==6:
+			if a!=2 or b!=4 or c!=0: return false
+		else if command==1 or command==4:
+			if a!=0 or b!=1 or c!=0: return false
+		else if command==2 or command==5:
+			if a!=2 or b!=2 or c!=2: return false
+		else if command==3:
+			if a!=3 or b!=3 or c!=3: return false
+		else if a!=0 or b!=0 or c!=0: return false
+	if not ah_dialogs_close_dialog_and_notify(present:1,generation:3,expected:3,inert:0): return false
+	if ah_dialogs_close_dialog_and_notify(present:1,generation:3,expected:2,inert:0): return false
+	if ah_dialogs_close_dialog_and_notify(present:1,generation:3,expected:3,inert:1): return false
+	if ah_dialogs_close_dialog_and_notify(present:0,generation:3,expected:3,inert:0): return false
+	return ah_dg_pressed(invoker:true,accepted:true)==2 and ah_dg_pressed(invoker:true,accepted:false)==0 and ah_dg_pressed(invoker:false,accepted:true)==3 and ah_dg_pressed(invoker:false,accepted:false)==1
+
+@export_abi
+pub fn test_ah_dialog_dismiss() -> bool:
+	facets fuel
+	var pairs: FixedArray[u32,4]=fixed_new()
+	for i in 0..<4: pairs[i]=i+1
+	let s=pairs.as_slice()
+	if ah_dialogs_dismiss_dialog(pairs:s,queue:s,target:3,generation:4,light:true,pending:false)!=0: return false
+	if ah_dialogs_dismiss_dialog(pairs:s,queue:s.take(0),target:3,generation:99,light:true,pending:false)!=2: return false
+	if ah_dialogs_dismiss_dialog(pairs:s,queue:s.take(0),target:3,generation:4,light:true,pending:true)!=0: return false
+	if ah_dialogs_dismiss_dialog(pairs:s,queue:s.take(0),target:1,generation:2,light:true,pending:false)!=0: return false
+	if ah_dialogs_dismiss_dialog(pairs:s,queue:s,target:1,generation:2,light:false,pending:true)!=3: return false
+	if ah_dialogs_dismiss_dialog(pairs:s,queue:s,target:1,generation:3,light:false,pending:false)!=0: return false
+	if ah_dialogs_activate_dialog_action(pairs:s,part:4,owner:3,accepted:false)!=1: return false
+	if ah_dialogs_activate_dialog_action(pairs:s,part:3,owner:3,accepted:true)!=0: return false
+	if ah_dialogs_activate_dialog_action(pairs:s,part:4,owner:1,accepted:true)!=0: return false
+	return ah_dialogs_activate_dialog_action(pairs:s,part:4,owner:3,accepted:true)==2
+
+@export_abi
+pub fn test_ah_dialog_requests() -> bool:
+	var pairs: FixedArray[u32,2]=fixed_new()
+	pairs[0]=8
+	pairs[1]=9
+	let s=pairs.as_slice()
+	var answer: FixedArray[u64,2]=fixed_new()
+	if ah_dialogs_request_close_dialog(pairs:s,id:8,fenced:false,expected:0,present:false,closedby:1,last:1,edit dst:answer.as_mut_slice())!=0: return false
+	if ah_dialogs_request_close_dialog(pairs:s,id:6,fenced:false,expected:0,present:true,closedby:1,last:1,edit dst:answer.as_mut_slice())!=0: return false
+	if ah_dialogs_request_close_dialog(pairs:s,id:8,fenced:true,expected:8,present:true,closedby:1,last:1,edit dst:answer.as_mut_slice())!=0: return false
+	if ah_dialogs_request_close_dialog(pairs:s,id:8,fenced:true,expected:9,present:true,closedby:0,last:1,edit dst:answer.as_mut_slice())!=1: return false
+	if ah_dialogs_request_close_dialog(pairs:s,id:8,fenced:false,expected:0,present:true,closedby:1,last:0xffffffff,edit dst:answer.as_mut_slice())!=2: return false
+	if answer[0]!=0x100000000 or answer[1]!=9: return false
+	if ah_dialogs_request_close_dialog(pairs:s,id:8,fenced:false,expected:0,present:true,closedby:1,last:0xffffffffffffffff,edit dst:answer.as_mut_slice())!=AH_DG_SHORT: return false
+	if ah_dg_decision(request:7,answer:6,node:8,id:8,generation:9,expected:9,allowed:1): return false
+	if ah_dg_decision(request:7,answer:7,node:8,id:3,generation:9,expected:9,allowed:1): return false
+	if ah_dg_decision(request:7,answer:7,node:8,id:8,generation:8,expected:9,allowed:1): return false
+	if ah_dg_decision(request:7,answer:7,node:8,id:8,generation:9,expected:9,allowed:0): return false
+	return ah_dg_decision(request:7,answer:7,node:8,id:8,generation:9,expected:9,allowed:2)
+
+@export_abi
+pub fn test_ah_dialog_removals() -> bool:
+	facets fuel
+	var x: FixedArray[u32,130]=fixed_new()
+	x[0]=4
+	x[9]=1
+	x[10]=2
+	x[12]=3
+	x[14]=11
+	x[15]=12
+	x[16]=13
+	x[17]=256
+	for i in 0..<4:
+		x[18+i*26]=10+i
+		x[32+i*26]=1
+	x[32]=0
+	x[25]=1
+	x[122]=10
+	x[123]=10
+	x[124]=11
+	x[125]=11
+	x[126]=13
+	x[127]=12
+	x[128]=99
+	x[129]=13
+	var d: FixedArray[u32,11]=fixed_new()
+	if not ah_dg_roots(x:x.as_slice(),edit dst:d.as_mut_slice()): return false
+	if d[0]!=1 or d[1]!=2 or d[2]!=1 or d[3]!=0 or d[4]!=0 or d[5]!=1 or d[6]!=10 or d[7]!=11: return false
+	x[10]=0
+	x[12]=0
+	x[13]=1
+	x[122]=10
+	x[31]=11
+	if not ah_dg_roots(x:x.as_slice(),edit dst:d.as_mut_slice()) or d[0]!=1: return false
+	if not ah_dg_blocks(x:x.as_slice(),node:10): return false
+	x[31]=0
+	if not ah_dg_roots(x:x.as_slice(),edit dst:d.as_mut_slice()) or d[0]!=0: return false
+	if ah_dg_blocks(x:x.as_slice(),node:10): return false
+	x[11]=1
+	return ah_dg_roots(x:x.as_slice(),edit dst:d.as_mut_slice()) and d[0]==1
+
+@export_abi
+pub fn test_ah_dialog_nested_projection() -> bool:
+	facets fuel
+	var x: FixedArray[u32,154]=fixed_new()
+	x[0]=5
+	x[1]=7
+	x[2]=8
+	x[3]=6
+	for i in 0..<5:
+		let a=18+i*26
+		x[a]=i+1
+		x[a+1]=1
+		x[a+2]=13+i
+		x[a+5]=7
+		x[a+10]=1
+		x[a+11]=2
+		x[a+20]=i
+		x[a+21]=1
+	x[24]=1
+	x[25]=3
+	x[26]=2
+	x[27]=300
+	x[29]=0
+	x[32]=1
+	x[35]=6
+	x[107]=4
+	x[108]=9
+	x[128]=1
+	x[148]=2
+	x[149]=3
+	x[150]=4
+	x[151]=5
+	x[152]=3
+	x[153]=1
+	var work: FixedArray[u32,17]=fixed_new()
+	var dst: FixedArray[u8,57]=fixed_new()
+	var d: FixedArray[u32,22]=fixed_new()
+	if ah_dialogs_encode_dialog_tail(x:x.as_slice(),data:b"abcde",edit work:work.as_mut_slice(),edit dst:dst.as_mut_slice())!=0x200000039: return false
+	if dst[28]!=98 or dst[29]!=10 or dst[30]!=99: return false
+	if ah_dialogs_decode_dialog_tail(s:dst.as_slice(),edit dst:d.as_mut_slice())!=22: return false
+	if d[4]!=2 or d[6]!=255 or d[11]!=3 or d[12]!=1 or d[13]!=4 or d[14]!=16 or d[15]!=2 or d[16]!=1: return false
+	x[100]=8
+	if ah_dialogs_encode_dialog_tail(x:x.as_slice(),data:b"abcde",edit work:work.as_mut_slice(),edit dst:dst.as_mut_slice())!=0x200000039: return false
+	if dst[44]!=0: return false
+	x[100]=0
+	x[99]=1
+	if ah_dialogs_encode_dialog_tail(x:x.as_slice(),data:b"abcde",edit work:work.as_mut_slice(),edit dst:dst.as_mut_slice())!=0x200000039: return false
+	return dst[44]==0
+
+@export_abi
+pub fn test_ah_dialog_capacity() -> bool:
+	facets fuel
+	var d: FixedArray[u32,2]=fixed_new()
+	var w: FixedArray[u32,1]=fixed_new()
+	var x: FixedArray[u32,18]=fixed_new()
+	var b: FixedArray[u8,11]=fixed_new()
+	if ah_dialogs_close_dialog(pairs:d.as_slice(),target:0,edit dst:w.as_mut_slice())!=AH_DG_SHORT: return false
+	if ah_dialogs_reconcile(pairs:d.as_slice(),live:x.as_slice(),edit dst:w.as_mut_slice())!=AH_DG_SHORT: return false
+	if ah_dialogs_decode_dialog_tail(s:b"GDXE\x00\x00\x00\x00\x00\x00\x00\x00",edit dst:d.as_mut_slice())!=AH_DG_SHORT: return false
+	x[8]=1
+	x[5]=1
+	return ah_dialogs_encode_dialog_tail(x:x.as_slice(),data:b"x",edit work:w.as_mut_slice(),edit dst:b.as_mut_slice())==0xffffffffffffffff
+
+@export_abi
+pub fn test_ah_dialog_count_bounds() -> bool:
+	facets fuel
+	var b: FixedArray[u8,54]=fixed_new()
+	scene_put32(edit dst:b.as_mut_slice(),i:0,v:AH_DIALOG_TAIL_MAGIC)
+	var d: FixedArray[u32,22]=fixed_new()
+	var short: FixedArray[u32,1]=fixed_new()
+	var row: FixedArray[u32,12]=fixed_new()
+	var action: FixedArray[u32,21]=fixed_new()
+	if ah_dg_strings(s:b.as_slice().tail(4).take(8),start:0,edit dst:d.as_mut_slice(),at:0)!=8: return false
+	if ah_dialogs_decode_dialog_tail(s:b.as_slice().take(12),edit dst:d.as_mut_slice())!=3: return false
+	b[4]=1
+	if ah_dialogs_decode_dialog_tail(s:b.as_slice().take(19),edit dst:short.as_mut_slice())!=0: return false
+	if ah_dialogs_decode_dialog_tail(s:b.as_slice().take(20),edit dst:row.as_mut_slice())!=AH_DG_SHORT: return false
+	if ah_dialogs_decode_dialog_tail(s:b.as_slice().take(36),edit dst:row.as_mut_slice())!=AH_DG_SHORT: return false
+	b[28]=1
+	if ah_dialogs_decode_dialog_tail(s:b.as_slice().take(49),edit dst:action.as_mut_slice())!=0: return false
+	if ah_dialogs_decode_dialog_tail(s:b.as_slice(),edit dst:action.as_mut_slice())!=AH_DG_SHORT: return false
+	if ah_dialogs_decode_dialog_tail(s:b.as_slice(),edit dst:d.as_mut_slice())!=22: return false
+	b[28]=2
+	return ah_dialogs_decode_dialog_tail(s:b.as_slice(),edit dst:d.as_mut_slice())==0
+
+@export_abi
+pub fn test_ah_dialog_root_buffers() -> bool:
+	facets fuel
+	var short: FixedArray[u32,2]=fixed_new()
+	var exact: FixedArray[u32,3]=fixed_new()
+	if ah_dialogs_clear_cache(edit meta:short.as_mut_slice()): return false
+	if not ah_dialogs_clear_cache(edit meta:exact.as_mut_slice()): return false
+	var x: FixedArray[u32,45]=fixed_new()
+	x[0]=1
+	x[9]=1
+	x[10]=1
+	x[18]=10
+	x[44]=11
+	if ah_dg_roots(x:x.as_slice(),edit dst:exact.as_mut_slice()): return false
+	var output: FixedArray[u32,4]=fixed_new()
+	return ah_dg_roots(x:x.as_slice(),edit dst:output.as_mut_slice()) and output[0]==1 and output[1]==0
+
+@export_abi
+pub fn test_ah_dialog_writer_cache() -> bool:
+	facets fuel
+	var x: FixedArray[u32,46]=fixed_new()
+	x[0]=1
+	x[4]=2
+	x[7]=1
+	x[18]=7
+	x[19]=1
+	x[24]=1
+	x[25]=1
+	x[32]=1
+	x[44]=7
+	var w: FixedArray[u32,3]=fixed_new()
+	var first: FixedArray[u8,40]=fixed_new()
+	var next: FixedArray[u8,40]=fixed_new()
+	if ah_dialogs_encode_dialog_tail(x:x.as_slice(),data:b"",edit work:w.as_mut_slice(),edit dst:first.as_mut_slice())!=0x200000028: return false
+	x[8]=40
+	if ah_dialogs_encode_dialog_tail(x:x.as_slice(),data:first.as_slice(),edit work:w.as_mut_slice(),edit dst:next.as_mut_slice())!=0: return false
+	x[6]=1
+	if ah_dialogs_encode_dialog_tail(x:x.as_slice(),data:first.as_slice(),edit work:w.as_mut_slice(),edit dst:next.as_mut_slice())!=0x200000028: return false
+	x[6]=0
+	x[32]=0
+	x[7]=0
+	if ah_dialogs_encode_dialog_tail(x:x.as_slice(),data:first.as_slice(),edit work:w.as_mut_slice(),edit dst:next.as_mut_slice())!=0: return false
+	x[7]=1
+	return ah_dialogs_encode_dialog_tail(x:x.as_slice(),data:first.as_slice(),edit work:w.as_mut_slice(),edit dst:next.as_mut_slice())==0x10000000c and next[8]==0
+
+@export_abi
+pub fn test_ah_dialog_writer_short() -> bool:
+	facets fuel
+	var x: FixedArray[u32,45]=fixed_new()
+	x[0]=1
+	x[18]=1
+	x[19]=1
+	x[41]=3
+	var work: FixedArray[u32,3]=fixed_new()
+	var buf: FixedArray[u8,14]=fixed_new()
+	var small: FixedArray[u8,7]=fixed_new()
+	if ah_dg_text(x:x.as_slice(),data:b"",i:40,p:0,edit dst:buf.as_mut_slice())!=AH_DG_SHORT: return false
+	work[1]=18
+	if ah_dg_actions(x:x.as_slice(),data:b"abc",work:work.as_slice(),n:1,count:1,start:0,edit dst:buf.as_mut_slice())!=AH_DG_SHORT: return false
+	if ah_dg_walk(x:x.as_slice(),root:1,data:b"",pos:0,edit work:work.as_mut_slice(),edit dst:small.as_mut_slice())!=AH_DG_SHORT: return false
+	x[3]=1
+	x[35]=2
+	return ah_dg_walk(x:x.as_slice(),root:1,data:b"",pos:0,edit work:work.as_mut_slice(),edit dst:buf.as_mut_slice())==AH_DG_SHORT
+
+@export_abi
+pub fn test_ah_dialog_two_action_buffer() -> bool:
+	facets fuel
+	var x: FixedArray[u32,44]=fixed_new()
+	var work: FixedArray[u32,4]=fixed_new()
+	work[2]=18
+	work[3]=18
+	var buf: FixedArray[u8,14]=fixed_new()
+	return ah_dg_actions(x:x.as_slice(),data:b"",work:work.as_slice(),n:2,count:2,start:0,edit dst:buf.as_mut_slice())==AH_DG_SHORT

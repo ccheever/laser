@@ -94,3 +94,13 @@ pub fn gc_scratch_text(tick, count, index: u64, scalar: u32, edit dst: Slice[u8]
 	if scalar>1114111 or (scalar>=55296 and scalar<=57343): return bad
 	let n=gc_scratch_char(x: scalar, edit dst:)
 	return GcScratchText(action: 2, index:, written: n)
+
+// Type names here are displayed verbatim, unlike the Debug list
+// in the proof message. Refuse a short loan before any write.
+@export_abi
+pub fn gc_scratch_busy(name: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if dst.len<57 or name.len>dst.len-57: return 0
+	let start=gd_copy(edit dst:, at: 0, src: b"scratch `")
+	let end=gd_copy(edit dst:, at: start, src: name)
+	return gd_copy(edit dst:, at: end, src: b"` is already in use; use a distinct wrapper type")

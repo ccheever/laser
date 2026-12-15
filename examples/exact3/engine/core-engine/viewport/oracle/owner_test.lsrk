@@ -94,3 +94,27 @@ pub fn test_ce_viewport_target() -> bool:
 			if v!=32: return false
 		else if v!=16: return false
 	return ce_viewport_mount_request(node:1,report:true,parent:true,navigation:false,native:true,held:true)==33
+
+@export_abi
+pub fn test_ce_viewport_inactive_owner_fields() -> bool:
+	// Stale values in absent fields cannot reject a report or set flags.
+	var s:FixedArray[u32,36]=fixed_new()
+	var d:FixedArray[u32,36]=fixed_new()
+	s[0]=17
+	s[1]=5
+	s[2]=1
+	s[3]=0x40800000
+	s[4]=0x40000000
+	s[11]=0x7f800000
+	s[13]=0x7f800000
+	s[16]=0x7f800000
+	d[10]=1
+	d[12]=1
+	d[15]=1
+	if ce_update_controller_regions(s:s.as_slice(),edit dst:d.as_mut_slice())!=32: return false
+	if d[10]!=0 or d[12]!=0 or d[15]!=0: return false
+	s[2]=0
+	s[10]=1
+	s[12]=1
+	if ce_update_controller(s:s.as_slice(),edit dst:d.as_mut_slice())!=32: return false
+	return d[10]==0 and d[12]==0 and d[15]==0

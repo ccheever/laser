@@ -1,0 +1,341 @@
+@export_abi
+pub fn test_g3_joint_looks() -> bool:
+	facets fuel
+	for i in 0..<32:
+		let v=G3_JOINT_ATTACH.tail(i*32)
+		var host=i+2
+		if (i&2)!=0: host=0
+		if (i&1)!=0: host=host+13
+		var size: u32=5
+		if (i&8)!=0: size=6
+		var row=g3_at_joint_new(index: host, generation: 0, first: 7, count: size)
+		if row.overlay!=0 or row.view!=0 or row.offset_pose!=0: return false
+		row=g3_at_joint_offset(joint: row, pose: i+1)
+		if (i&4)!=0: row=g3_at_joint_in_view(joint: row, view: 0)
+		if row.host!=((as_u64(v.read_u32_le(0))<<32)|as_u64(v.read_u32_le(4))): return false
+		if row.name_first!=7 or row.name_count!=v.read_u32_le(8): return false
+		if as_u32(row.overlay)!=v.read_u32_le(12) or row.view!=v.read_u32_le(16): return false
+		if row.offset_pose!=i+1: return false
+		if f32_to_bits(f64_to_f32(u32_to_f64(row.offset_pose))-17.0)!=v.read_u32_le(20): return false
+		if g3_socket_words(word: v.read_u32_le(24), attached: (i&1)!=0)!=v.read_u32_le(28): return false
+	let f=g3_at_joint_new(index: 0xffffffff, generation: 0x87654321, first: 8, count: 0)
+	let scoped=g3_at_joint_in_view(joint: f, view: 0xffffffff)
+	if scoped.host!=0xffffffff87654321 or scoped.view!=0xffffffff or scoped.overlay!=1: return false
+	return true
+
+@export_abi
+pub fn test_g3_socket_rows() -> bool:
+	facets fuel
+	var words: FixedArray[u32,12]=fixed_new()
+	var dst: FixedArray[u8,68]=fixed_new()
+	for i in 0..<65:
+		let v=G3_JOINT_PACKED.tail(i*116)
+		for j in 0..<12: words[j]=v.read_u32_le(4+j*4)
+		for j in 0..<68: dst[j]=219
+		let n=v.read_u32_le(0)*12
+		if g3_socket_encode(words: words.as_slice().take(n), reset: false, edit dst: dst.as_mut_slice())!=64: return false
+		for j in 0..<64:
+			if dst[j]!=v[52+j]: return false
+		for j in 64..<68:
+			if dst[j]!=219: return false
+	var edge: FixedArray[u8,64]=fixed_new()
+	var short: FixedArray[u8,63]=fixed_new()
+	short[0]=12
+	edge[63]=91
+	if g3_socket_encode(words: words.as_slice(), reset: true, edit dst: short.as_mut_slice())!=0 or short[0]!=12: return false
+	if g3_socket_encode(words: words.as_slice().take(11), reset: false, edit dst: edge.as_mut_slice())!=0 or edge[63]!=91: return false
+	if g3_socket_encode(words: words.as_slice(), reset: true, edit dst: edge.as_mut_slice())!=64: return false
+	for i in 0..<64:
+		if edge[i]!=0: return false
+	return true
+
+@export_abi
+pub fn test_g3_socket_registry() -> bool:
+	facets fuel
+	var tmp: FixedArray[u8,64]=fixed_new()
+	for i in 0..<2:
+		let n=g3_socket_name(slot: i, edit dst: tmp.as_mut_slice())
+		if n==0 or gd_fnv1a(tmp.as_slice().take(n))!=G3_JOINT_LISTING.read_u64_le(16+i*8): return false
+		if g3_socket_list(i)!=G3_JOINT_LISTING.read_u64_le(16+i*8): return false
+		if g3_socket_name(slot: i, edit dst: tmp.as_mut_slice().take_mut(n-1))!=0: return false
+	return g3_socket_list(2)==0 and g3_socket_name(slot: 2, edit dst: tmp.as_mut_slice())==0
+
+fn g3_joint_case(i: u32) -> bool:
+	facets fuel
+	let data=G3_JOINT_MOVES.tail(i*408)
+	var values: FixedArray[f32,94]=fixed_new()
+	for j in 0..<94: values[j]=f32_from_bits(data.read_u32_le(32+j*4))
+	var dst: FixedArray[f32,20]=fixed_new()
+	let q=g3_socket_pose(revision: data.read_u64_le(0), last: 7, tick: data.read_u64_le(8), reset: (i&32)!=0, pair: (i&64)!=0, current: values.as_slice().take(20), input: values.as_slice().tail(20).take(20), edit dst: dst.as_mut_slice())
+	if q.status!=0 or q.detail!=data.read_u32_le(24) or q.completed!=data.read_u64_le(16) or q.remaining!=data.read_u64_le(8): return false
+	for j in 0..<20:
+		if f32_to_bits(dst[j])!=data.read_u32_le(192+j*4): return false
+	var matrix: FixedArray[f32,12]=fixed_new()
+	let code=g3_socket_matrix(pair: dst.as_slice(), node: values.as_slice().tail(70).take(12), offset: values.as_slice().tail(60).take(10), phase: data.read_u32_le(28), edit dst: matrix.as_mut_slice())
+	if code!=0: return false
+	for j in 0..<12:
+		if f32_to_bits(matrix[j])!=data.read_u32_le(360+j*4): return false
+	if g3_socket_changed(old: matrix.as_slice(), next: matrix.as_slice(), before: 0, after: 0): return false
+	if not g3_socket_changed(old: matrix.as_slice(), next: matrix.as_slice(), before: 0, after: 1): return false
+	return true
+
+@export_abi
+pub fn test_g3_joint_motion() -> bool:
+	facets fuel
+	for i in 0..<128:
+		if not g3_joint_case(i): return false
+	return true
+
+@export_abi
+pub fn test_g3_joint_names() -> bool:
+	facets fuel
+	var s: FixedArray[u32,15]=fixed_new()
+	s[6]=584
+	s[7]=752
+	s[8]=864
+	s[9]=888
+	s[10]=896
+	s[11]=956
+	s[12]=1028
+	s[13]=1140
+	s[14]=1157
+	let v=g3_socket_node(b: G3_JOINT_ARM, spans: s.as_slice(), name: G3_JOINT_WRIST, arrived: true)
+	if v.status!=0 or v.detail!=1 or v.completed!=1: return false
+	if g3_socket_node(b: G3_JOINT_ARM, spans: s.as_slice(), name: b"wrIst", arrived: true).status!=8: return false
+	if g3_socket_node(b: G3_JOINT_ARM, spans: s.as_slice(), name: b"", arrived: true).completed!=2: return false
+	if g3_socket_node(b: b"", spans: s.as_slice(), name: b"", arrived: true).status!=9: return false
+	if g3_socket_node(b: b"", spans: s.as_slice(), name: b"", arrived: false).detail!=0: return false
+	s[13]=1157
+	if g3_socket_node(b: G3_JOINT_ARM, spans: s.as_slice(), name: b"", arrived: true).status!=827: return false
+	s[7]=753
+	return g3_socket_node(b: G3_JOINT_ARM, spans: s.as_slice(), name: b"", arrived: true).status==827
+
+@export_abi
+pub fn test_g3_socket_refusals() -> bool:
+	facets fuel
+	var pose: FixedArray[f32,10]=fixed_new()
+	for i in 0..<11:
+		pose[0]=0.0
+		if i==1: pose[0]=f32_from_bits(0x7f800000)
+		var host: u64=0
+		if i==1 or i==2: host=2
+		if i==10: host=1
+		let code=g3_socket_evaluate(offset: pose.as_slice(), scope: 1, host_scope: host, same: i==2 or i==3, chained: i==3 or i==4, found: i!=5, refused: i==5 or i==6, child: i!=9, blended: i==7 or i==9, arrived: i!=8, stand: i>=8)
+		var expect=i
+		if i==8: expect=7
+		if i>8: expect=0
+		if code!=expect: return false
+	return true
+
+@export_abi
+pub fn test_g3_socket_phases() -> bool:
+	facets fuel
+	var key: FixedArray[u64,4]=fixed_new()
+	key[0]=13
+	key[1]=31
+	key[2]=55
+	key[3]=0x3f000000
+	for i in 0..<8:
+		let q=g3_socket_sample(tick: 44, at: 44, pose_revision: 55, revision: 13, key: 31, fraction: 0x3f000000, still: i==5, cached: key.as_slice())
+		if q.completed!=0x3f000000: return false
+		if i==5 and q.remaining!=0: return false
+		if (q.detail==0)!=(i==0 or i==6 or i==7): return false
+		if i<4: key[i]+=1
+		if i>0 and i<=4: key[i-1]-=1
+	let end=g3_socket_sample(tick: 44, at: 45, pose_revision: 55, revision: 13, key: 31, fraction: 0x3f000000, still: false, cached: key.as_slice().take(0))
+	return end.completed==0x3f800000 and end.remaining==0x3f800000 and end.detail==1
+
+@export_abi
+pub fn test_g3_joint_ends() -> bool:
+	facets fuel
+	var v: FixedArray[f32,20]=fixed_new()
+	var t: FixedArray[f32,20]=fixed_new()
+	var result: FixedArray[f32,20]=fixed_new()
+	t[10]=1.0
+	let q=g3_socket_pose(revision: 9, last: 1, tick: 2, reset: false, pair: true, current: v.as_slice(), input: t.as_slice(), edit dst: result.as_mut_slice())
+	if q.detail!=3 or q.completed!=10: return false
+	if not g3_socket_changed(old: t.as_slice().take(12), next: v.as_slice().take(12), before: 0, after: 0): return false
+	let short=g3_socket_pose(revision: 9, last: 1, tick: 2, reset: false, pair: true, current: v.as_slice(), input: t.as_slice().take(19), edit dst: result.as_mut_slice())
+	if short.status!=827 or short.completed!=9 or short.remaining!=1: return false
+	return g3_socket_matrix(pair: t.as_slice(), node: t.as_slice().take(11), offset: v.as_slice(), phase: 0, edit dst: result.as_mut_slice())==827
+
+@export_abi
+pub fn test_g3_socket_winding() -> bool:
+	let pos: f32=1.0
+	let neg: f32= -1.0
+	if g3_joint_mirror(GMV3(x: pos, y: pos, z: pos)): return false
+	if not g3_joint_mirror(GMV3(x: neg, y: pos, z: pos)): return false
+	if g3_joint_mirror(GMV3(x: neg, y: neg, z: pos)): return false
+	return g3_joint_mirror(GMV3(x: neg, y: neg, z: neg))
+
+@export_abi
+pub fn test_g3_socket_geometry() -> bool:
+	facets fuel
+	let b=G3_JOINT_ARM.tail(40).take(544)
+	if g3_socket_open(b)!=0 or g3_socket_open(b.take(7))==0: return false
+	var raw: FixedArray[u8,544]=fixed_new()
+	for j in 0..<544: raw[j]=b[j]
+	raw[248]=2
+	if g3_socket_open(raw.as_slice())!=1: return false
+	var world: FixedArray[f32,12]=fixed_new()
+	var camera: FixedArray[u32,26]=fixed_new()
+	var result: FixedArray[f32,5]=fixed_new()
+	for i in 0..<18:
+		let v=G3_JOINT_PROJECT.tail(i*152)
+		for j in 0..<12: world[j]=f32_from_bits(v.read_u32_le(j*4))
+		for j in 0..<20: camera[j]=v.read_u32_le(48+j*4)
+		let code=g3_socket_project(b:, part: 0, world: world.as_slice(), view: camera.as_slice(), edit bounds: result.as_mut_slice())
+		if code!=v.read_u32_le(128): return false
+		if code==0:
+			for j in 0..<5:
+				if f32_to_bits(result[j])!=v.read_u32_le(132+j*4): return false
+	// A material beginning with two zero factors keeps the off-by-one
+	// mutant in bounds, so the bad status itself has to be detected.
+	for j in 208..<216: raw[j]=0
+	if g3_socket_open(raw.as_slice())!=1: return false
+	if g3_socket_project(b: raw.as_slice(), part: 1, world: world.as_slice(), view: camera.as_slice(), edit bounds: result.as_mut_slice())!=2: return false
+	if g3_socket_project(b:, part: 1, world: world.as_slice(), view: camera.as_slice(), edit bounds: result.as_mut_slice())!=2: return false
+	return g3_socket_project(b: b"", part: 0, world: world.as_slice(), view: camera.as_slice(), edit bounds: result.as_mut_slice())==2
+
+@export_abi
+pub fn test_g3_socket_actions() -> bool:
+	facets fuel
+	if g3_socket_sync(previous: true, present: true, fresh: true, arrival: false, slotted: true)!=47: return false
+	if g3_socket_sync(previous: false, present: true, fresh: true, arrival: true, slotted: false)!=38: return false
+	if g3_socket_sync(previous: false, present: true, fresh: false, arrival: false, slotted: false)!=34: return false
+	if g3_socket_sync(previous: true, present: false, fresh: false, arrival: false, slotted: true)!=49: return false
+	if g3_socket_sync(previous: true, present: false, fresh: false, arrival: false, slotted: false)!=33: return false
+	if g3_socket_row(old: 2, slot: 3, host: true, changed: true, attached: true)!=31: return false
+	if g3_socket_row(old: 2, slot: 2, host: true, changed: false, attached: false)!=8: return false
+	if g3_socket_row(old: 0xffffffff, slot: 3, host: false, changed: true, attached: false)!=2: return false
+	if g3_socket_row(old: 3, slot: 0xffffffff, host: false, changed: false, attached: false)!=1: return false
+	if not g3_socket_stand(present: true, prior: false, blended: true): return false
+	if g3_socket_stand(present: false, prior: false, blended: true): return false
+	if g3_socket_stand(present: true, prior: true, blended: true): return false
+	if g3_socket_host(retained: false, live: true, playing: true, children: 3)!=0: return false
+	if g3_socket_host(retained: true, live: false, playing: true, children: 0)!=1: return false
+	if g3_socket_host(retained: true, live: true, playing: false, children: 1)!=2: return false
+	if g3_socket_host(retained: true, live: false, playing: true, children: 3)!=2: return false
+	if g3_socket_host(retained: true, live: true, playing: true, children: 1)!=6: return false
+	if g3_socket_change(arrival: true, look: true, restart: true, broken: false)!=0: return false
+	if g3_socket_change(arrival: false, look: true, restart: true, broken: false)!=7: return false
+	if g3_socket_change(arrival: false, look: false, restart: false, broken: true)!=5: return false
+	if g3_socket_change(arrival: false, look: false, restart: false, broken: false)!=1: return false
+	if g3_socket_arrived(present: false, model: 0, handle: 0): return false
+	if g3_socket_arrived(present: true, model: 0, handle: 7): return false
+	if not g3_socket_arrived(present: true, model: 7, handle: 7): return false
+	if not g3_socket_visible(scope: 0, view: 2, exact: false): return false
+	if g3_socket_visible(scope: 0, view: 2, exact: true): return false
+	if not g3_socket_visible(scope: 2, view: 2, exact: true): return false
+	return not g3_socket_visible(scope: 2, view: 1, exact: false)
+
+@export_abi
+pub fn test_g3_socket_bindings() -> bool:
+	facets fuel
+	if g3_socket_pipeline(vertex: b"model_vertex", animated: false, mapped: false)!=1: return false
+	if g3_socket_pipeline(vertex: b"model_missing_vertex", animated: false, mapped: false)!=2: return false
+	if g3_socket_pipeline(vertex: b"lit_vertex", animated: false, mapped: false)!=3: return false
+	if g3_socket_pipeline(vertex: b"lit_vertexx", animated: false, mapped: false)!=0: return false
+	if g3_socket_pipeline(vertex: b"", animated: true, mapped: true)!=4: return false
+	if g3_socket_pipeline(vertex: b"", animated: false, mapped: true)!=5: return false
+	let q=g3_socket_write(capacity: 0xffffffff, slot: 0, register: true, reset: false, live: false)
+	if q.detail!=1 or q.completed!=274877906880 or q.remaining!=14: return false
+	let w=g3_socket_write(capacity: 8, slot: 7, register: false, reset: false, live: true)
+	if w.detail!=3 or w.completed!=448 or w.remaining!=14: return false
+	return g3_socket_write(capacity: 8, slot: 0, register: false, reset: false, live: false).detail==0
+
+fn g3_socket_trace(i: u32) -> bool:
+	facets fuel
+	let v=G3_JOINT_QUEUE.tail(i*32)
+	let view=i%3
+	let at=as_u64((i/3)%4)
+	var pending: u32=0
+	var moving: u32=0
+	var playing: u32=0
+	var reset: u32=0
+	var shown: u32=0
+	var hidden: u32=0
+	var visited: u32=0
+	var calls: u32=0
+	for j in 0..<8:
+		let bit: u32=1<<j
+		var scope: u64=0
+		if j>=2: scope=as_u64((j-2)/2)+1
+		if j>=6:
+			let q=g3_socket_frame(scope:, view:, tick: as_u64(j-5), at:, retained: true, playing: (i&16)!=0 and j==6, queued: j==6)
+			if (q&4)!=0: moving=moving|bit
+			if (q&8)!=0: playing=playing|bit
+			if ((q&16)!=0)!=(j==7): return false
+			continue
+		let q=g3_socket_frame(scope:, view:, tick: 0, at:, retained: false, playing: false, queued: false)
+		if (q&2)!=0 and (j==1 or j==2 or j==5): pending=pending|bit
+		if (q&1)!=0:
+			visited=visited|bit
+			calls+=1
+			if (i&40)!=0 or j==0:
+				calls+=1
+				if j%2==0: shown=shown|bit
+				else: hidden=hidden|bit
+	if (i&32)==0:
+		for j in 0..<9:
+			if j!=1 and j!=7 and j!=8: continue
+			let clear=g3_socket_write(capacity: 8, slot: j, register: false, reset: true, live: false)
+			if clear.detail==2: reset=reset|(1<<j)
+	if pending!=v.read_u32_le(0) or moving!=v.read_u32_le(4) or playing!=v.read_u32_le(8): return false
+	if reset!=v.read_u32_le(12) or shown!=v.read_u32_le(16) or hidden!=v.read_u32_le(20): return false
+	return calls==v.read_u32_le(24) and visited==v.read_u32_le(28)
+
+@export_abi
+pub fn test_g3_socket_dispatch() -> bool:
+	facets fuel
+	for i in 0..<96:
+		if not g3_socket_trace(i): return false
+	return true
+
+@export_abi
+pub fn test_g3_socket_wgsl() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,21840]=fixed_new()
+	var a: FixedArray[u8,2048]=fixed_new()
+	var c: FixedArray[u8,2048]=fixed_new()
+	let data=G3_JOINT_SHADER
+	let n=data.read_u32_le(0)
+	let src=data.tail(4)
+	let m=src.read_u32_le(n)
+	let lib=src.tail(n+4)
+	let used=g3_socket_shader(src: src.take(n), library: lib.take(m), edit dst: dst.as_mut_slice(), edit a: a.as_mut_slice(), edit c: c.as_mut_slice())
+	return used==lib.read_u32_le(m) and lib.eq_at(m+4,dst.as_slice())
+
+@export_abi
+pub fn test_g3_socket_bad_wgsl() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,512]=fixed_new()
+	var a: FixedArray[u8,128]=fixed_new()
+	var c: FixedArray[u8,128]=fixed_new()
+	let src=b"@vertex\nfn animated_vertex\nout.normal = x;\nreturn out;\n}"
+	if g3_socket_span(src:, name: b"animated_vertex").completed!=as_u64(src.len): return false
+	if g3_socket_span(src: b"", name: b"animated_vertex").status!=1: return false
+	if g3_socket_span(src: src.take(30), name: b"animated_vertex").status!=1: return false
+	if g3_socket_entry(src: b"foo", name: b"x", replace: b"y", kind: 1, edit a: a.as_mut_slice(), edit c: c.as_mut_slice())!=GD_NONE: return false
+	if g3_socket_entry(src: b"out.normal = x", name: b"x", replace: b"y", kind: 1, edit a: a.as_mut_slice(), edit c: c.as_mut_slice())!=GD_NONE: return false
+	if g3_socket_shader(src:, library: b"", edit dst: dst.as_mut_slice(), edit a: a.as_mut_slice(), edit c: c.as_mut_slice())!=GD_NONE: return false
+	if g3_socket_shader(src: b"", library: b"", edit dst: dst.as_mut_slice(), edit a: a.as_mut_slice(), edit c: c.as_mut_slice())!=GD_NONE: return false
+	return g3_socket_shader(src: G3_JOINT_SHADER.tail(4).take(17529), library: b"", edit dst: dst.as_mut_slice().take_mut(1), edit a: a.as_mut_slice(), edit c: c.as_mut_slice())==GD_NONE
+
+@export_abi
+pub fn test_g3_socket_page() -> bool:
+	facets fuel
+	let v=G3_JOINT_FRAMES
+	let first=v.tail(8).take(36)
+	let second=v.tail(48).take(35)
+	let third=v.tail(87)
+	var arena: FixedArray[u32,512]=fixed_new()
+	var buf: FixedArray[u8,128]=fixed_new()
+	var dst: FixedArray[u8,125]=fixed_new()
+	dst[0]=255
+	let need=g3_socket_frames(first:, second:, third:, edit arena: arena.as_mut_slice(), edit buf: buf.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(124))
+	if need.status!=10 or need.remaining!=125 or dst[0]!=255: return false
+	if g3_socket_frames(first: b"", second:, third:, edit arena: arena.as_mut_slice(), edit buf: buf.as_mut_slice(), edit dst: dst.as_mut_slice()).status!=1: return false
+	if g3_socket_frames(first:, second:, third: b"", edit arena: arena.as_mut_slice(), edit buf: buf.as_mut_slice(), edit dst: dst.as_mut_slice()).status!=1: return false
+	let q=g3_socket_frames(first:, second:, third:, edit arena: arena.as_mut_slice(), edit buf: buf.as_mut_slice(), edit dst: dst.as_mut_slice())
+	return q.status==0 and q.detail==125 and q.completed==3 and dst.as_slice().eq_at(0,v)

@@ -1,3 +1,62 @@
+// The portable replay packs plan names and serializes selected fields.
+// Production takes typed slots directly and uses the same K selector.
+fn ad_text(text: Slice[u8], pos: u32, edit dst: Slice[u8]) -> u32:
+	if dst.len-pos<5 or text.len>dst.len-pos-5: return 0
+	dst[pos]=2
+	let at=sapi_word(edit dst:, pos: pos+1, n: text.len)
+	return sapi_copy(edit dst:, pos: at, src: text)
+
+fn ad_bit(value: bool, pos: u32, edit dst: Slice[u8]) -> u32:
+	if dst.len-pos<2: return 0
+	let v=plan_value_bool(value)
+	dst[pos]=1
+	dst[pos+1]=as_u8(v.payload)
+	return pos+2
+
+fn ad_unknown(name: Slice[u8], edit dst: Slice[u8]) -> i64:
+	let why=AD_UNKNOWN_FIELD
+	if why.len>=dst.len or name.len>=dst.len-why.len: return 0
+	let start=sapi_copy(edit dst:, pos: 0, src: why)
+	let end=sapi_copy(edit dst:, pos: start, src: name)
+	dst[end]=96
+	return 0-as_i64(end+1)
+
+// The caller flattens only the field names. A negative length publishes an
+// error instead of a record. Zero asks for space, leaving the draft private.
+pub fn ad_record(names: Slice[u8], outcome: bool, state: u32, a, b: Slice[u8], ok, retryable: bool, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if base_validate(a)!=as_u64(a.len) or base_validate(b)!=as_u64(b.len): return -9223372036854775807
+	if dst.len<5: return 0
+	var pos: u32=5
+	var at: u32=0
+	var count: u32=0
+	while at<names.len:
+		if names.len-at<4: return -9223372036854775807
+		var n: u32=0
+		for j in 0..<4:
+			n=n|(as_u32(names[at+j])<<(8*j))
+		at+=4
+		if n>names.len-at: return -9223372036854775807
+		let name=names.tail(at).take(n)
+		if base_validate(name)!=as_u64(n): return -9223372036854775807
+		at+=n
+		let op=ad_selection(name:, outcome:, state:, ok:, retryable:)
+		if op==7: return ad_unknown(name:, edit dst:)
+		if op==2: pos=ad_text(text: a, pos:, edit dst:)
+		if op==3: pos=ad_text(text: b, pos:, edit dst:)
+		if op==4:
+			var label: FixedArray[u8, 11]=fixed_new()
+			let len=ad_state_name(state:, edit dst: label.as_mut_slice())
+			if len==0: return -9223372036854775807
+			pos=ad_text(text: label.as_slice().take(len), pos:, edit dst:)
+		if op==5 or op==6: pos=ad_bit(value: op==6, pos:, edit dst:)
+		if op==12: pos=ad_text(text: b"", pos:, edit dst:)
+		if pos==0: return 0
+		count+=1
+	dst[0]=7
+	let _=sapi_word(edit dst:, pos: 1, n: count)
+	return as_i64(pos)
+
 fn ad_check_name(value: Slice[u8], at: u32, name: Slice[u8]) -> bool:
 	return value.eq_at(at, name)
 
@@ -890,3 +949,72 @@ pub fn test_ad_awaiting_phases() -> bool:
 		let after=ad_awaiting(hi: 0, lo: 0, gen: 0, attempt: 0, ticket_hi: 0, ticket_lo: 0, ticket_gen: 0, ticket_attempt: 0, current: 0, phase:, exchanging: true)
 		if before!=(i==1) or after!=(i==2): return false
 	return true
+
+// Origin ends at byte 81. Replacing its six-byte final component with
+// kept.exkp needs three more bytes. Do not touch an undersized tail.
+pub fn test_ad_kept_path_spare() -> bool:
+	let key=b"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+	var two: FixedArray[u8, 83]=fixed_new()
+	var three: FixedArray[u8, 84]=fixed_new()
+	two[82]=123
+	if ad_kept_path(base: b"/", key:, edit dst: two.as_mut_slice())!=0: return false
+	if two[82]!=123 or not two.as_slice().eq_at(75, b"Origin"): return false
+	if ad_kept_path(base: b"/", key:, edit dst: three.as_mut_slice())!=84: return false
+	return three.as_slice().eq_at(75, b"kept.exkp")
+
+fn ad_test_project(edit j: Slice[u32], count: u32, field: Slice[u8], edit bytes: Slice[u8]) -> u32:
+	return ad_project(edit job: j, count:, name: field, outcome: false, state: 1, ok: false, retryable: false, edit text: bytes)
+
+pub fn test_ad_project_order() -> bool:
+	var job: FixedArray[u32, 3]=fixed_new()
+	var text: FixedArray[u8, 35]=fixed_new()
+	let j=job.as_mut_slice()
+	let bytes=text.as_mut_slice()
+	if ad_test_project(edit j:, count: 3, field: b"", edit bytes:)!=1: return false
+	if ad_test_project(edit j:, count: 3, field: b"state", edit bytes:)!=4: return false
+	if j[2]!=9 or not bytes.eq_at(0, b"signed-in"): return false
+	if ad_test_project(edit j:, count: 3, field: b"", edit bytes:)!=1 or j[1]!=1: return false
+	if ad_test_project(edit j:, count: 3, field: b"subject", edit bytes:)!=2: return false
+	if ad_test_project(edit j:, count: 3, field: b"", edit bytes:)!=1 or j[1]!=2: return false
+	if ad_test_project(edit j:, count: 3, field: b"error", edit bytes:)!=3: return false
+	if ad_test_project(edit j:, count: 3, field: b"", edit bytes:)!=0 or j[1]!=3: return false
+	return ad_test_project(edit j:, count: 3, field: b"", edit bytes:)==11
+
+pub fn test_ad_project_refusal() -> bool:
+	var job: FixedArray[u32, 3]=fixed_new()
+	var text: FixedArray[u8, 35]=fixed_new()
+	let j=job.as_mut_slice()
+	let bytes=text.as_mut_slice()
+	if ad_test_project(edit j:, count: 2, field: b"", edit bytes:)!=1: return false
+	if ad_test_project(edit j:, count: 2, field: b"retryable!", edit bytes:)!=7: return false
+	if j[2]!=35 or not bytes.eq_at(0, b"the account link answers no field `"): return false
+	for i in 8..<11:
+		if ad_test_project(edit j:, count: 2, field: b"", edit bytes:)!=i: return false
+		if i==8 and (bytes[0]!=116 or j[2]!=35): return false
+		if i==9 and (bytes[0]!=96 or j[2]!=1): return false
+	if j[1]!=0 or ad_test_project(edit j:, count: 2, field: b"", edit bytes:)!=11: return false
+	return ad_selection(name: b"retryable", outcome: true, state: 0, ok: true, retryable: true)==6
+
+pub fn test_ad_project_limits() -> bool:
+	var job: FixedArray[u32, 3]=fixed_new()
+	var short: FixedArray[u32, 2]=fixed_new()
+	var text: FixedArray[u8, 35]=fixed_new()
+	var tiny: FixedArray[u8, 34]=fixed_new()
+	let j=job.as_mut_slice()
+	let bytes=text.as_mut_slice()
+	if ad_test_project(edit j: short.as_mut_slice(), count: 0, field: b"", edit bytes:)!=11: return false
+	if ad_test_project(edit j:, count: 0, field: b"", edit bytes: tiny.as_mut_slice())!=11: return false
+	if ad_test_project(edit j:, count: 0, field: b"", edit bytes:)!=0: return false
+	j[0]=1
+	if ad_test_project(edit j:, count: 0, field: b"", edit bytes:)!=11: return false
+	if ad_project(edit job: j, count: 1, name: b"state", outcome: false, state: 4, ok: false, retryable: false, edit text: bytes)!=11: return false
+	j[0]=6
+	j[1]=4294967294
+	if ad_test_project(edit j:, count: 4294967295, field: b"", edit bytes:)!=0: return false
+	if j[1]!=4294967295: return false
+	j[0]=12
+	if ad_test_project(edit j:, count: 4294967294, field: b"", edit bytes:)!=11: return false
+	j[1]=0
+	if ad_test_project(edit j:, count: 1, field: b"", edit bytes:)!=0: return false
+	j[0]=2
+	return ad_test_project(edit j:, count: 1, field: b"", edit bytes:)==11

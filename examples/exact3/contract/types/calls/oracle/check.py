@@ -136,10 +136,10 @@ def generated(tree):
     stage=ctx.step("generated")
     ctx.build_reference()
     src=work/"generated"
-    shutil.copytree(tree/"contract/types/src",src)
-    shutil.copy(oracle/"generated.rs",src)
-    with (src/"lib.rs").open("a") as f:
-        f.write("\nmod generated; fn main(){generated::run()}\n")
+    shutil.copytree(ctx.src,src)
+    import generator
+    stage["entries"]=generator.prepare(src,tree,oracle,(work/"abi/calls.rs").read_text())
+    stage["setup"]=ctx.sha(oracle/"generator.py")
     args=[x for lib in ctx.REFERENCE for x in ("--extern",ctx.external(lib.replace("-","_")))]
     ctx.run("rustc","--edition=2021","-O","-Clto=thin","-Cpanic=abort",src/"lib.rs",*ctx.dependencies(),*args,
             "--extern",f"calls_ffi={work}/libcalls_ffi.rlib","-o",work/"roster",cwd=ctx.rust)

@@ -34,9 +34,14 @@ fn lo_process_vectors() {
     let path = temp.path().join("a.lock");
     let lease = crate::lease::Lease::acquire(&path, Duration::ZERO).unwrap();
     let holder = path.with_extension("holder.json");
-    assert!(lease.check().unwrap_err().contains("expired"));
+    let expired=lease.check().unwrap_err();
+    assert!(expired.contains("expired"));
+    rows.push(json!(["failure",expired,48]));
+    let invalid=crate::lease::Lease::acquire(Path::new(""),Duration::ZERO).err().unwrap();
+    rows.push(json!(["failure",invalid,40]));
     for text in ["", r#"{"pid":7,"expires":40}"#, r#"{"expires":0,"pid":4294967295}"#,
         r#"{"other":[1,null],"\u0070id":1,"expires":18446744073709551615}"#,
+        "[4294967295,0]", "[4294967296,0]", "[4832530565,0]",
         "[1,2]", "{}", "[1,2,3]", "{", r#"{"pid":0,"pid":1,"expires":2}"#,
         r#"{"pid":4294967296,"expires":0}"#, r#"{"pid":-1,"expires":0}"#] {
         if text.is_empty() { std::fs::remove_file(&holder).unwrap(); }
@@ -51,6 +56,31 @@ fn lo_process_vectors() {
     long.check().unwrap();
     let desc: serde_json::Value=serde_json::from_slice(&std::fs::read(holder).unwrap()).unwrap();
     rows.push(json!(["saturate","",desc["expires"]]));
+    drop(long);
+    for name in ["/d/.lock","/d/x.lock","/d/..b","/d/..long","/d/..b/","/d/...b","/d/..a.b",
+                 "/d/a.lock/","/d/x/.","/d/..","/d/a/./.","/d//x","/d/./x","/d/foo././",
+                 ".","./","..","././x","a///b.","a/./","/","/.",""] {
+        let lock=Path::new(name);
+        rows.push(json!(["holder_path",name,lock.parent(),lock.with_extension("holder.json")]));
+    }
+    // Observe the actual file chosen by Lease::acquire. Normalize only
+    // the temporary directory and process id, leaving the expiry intact.
+    for name in [".lock", "a.lock", ".a.lock", "b.", "...b", "plain"] {
+        let dir=temp.path().join("d");
+        let lock=dir.join(name);
+        let long=crate::lease::Lease::acquire(&lock, Duration::from_secs(u64::MAX)).unwrap();
+        let metadata=lock.with_extension("holder.json");
+        let text=std::fs::read_to_string(&metadata).unwrap();
+        let pid=std::process::id().to_string();
+        let normalized=text.replacen(&format!(":{}",pid),":7",1);
+        let desc:serde_json::Value=serde_json::from_str(&text).unwrap();
+        assert_eq!(desc["pid"],std::process::id());
+        let live=long.check().is_ok();
+        let relative=|path:&Path|format!("/{}",path.strip_prefix(temp.path()).unwrap().display());
+        rows.push(json!(["lease",relative(&lock),relative(&metadata),u64::MAX,desc["expires"],normalized,live]));
+        drop(long);
+        assert!(!metadata.exists());
+    }
     use std::cell::Cell;
     for (script, merged, lossy, stop_at, expire_at) in [
         ("printf ok",true,true,1,0),

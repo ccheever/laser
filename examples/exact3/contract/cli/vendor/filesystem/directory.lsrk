@@ -1,4 +1,4 @@
-// Linux x86-64 ABI. History rows hold result, errno, mode, size,
+// Linux x86-64 and Darwin arm64 ABI. History rows hold result, errno, mode, size,
 // device and inode. Only the first outstanding effect may be executed.
 const FS_NONE: u32=4294967295
 const FS_DIR: u32=65536
@@ -44,8 +44,13 @@ fn fs_open(edit io: FsIo, log: Slice[u64], b: Slice[u8], fd, leaf, flags: u32) -
 	if not fs_name(b:, p: leaf):
 		io.err=10004
 		return FS_NONE
-	let result=fs_call(edit io:, log:, op: 2, fd:, a: leaf+4, b: flags|FS_SAFE, c: 420, d: 0)
-	if io.err==40 or io.err==20: io.err=10005
+	var safe=FS_SAFE
+	var loop_error: u32=40
+	if io.mac:
+		safe=16777476
+		loop_error=62
+	let result=fs_call(edit io:, log:, op: 2, fd:, a: leaf+4, b: flags|safe, c: 420, d: 0)
+	if io.err==loop_error or io.err==20: io.err=10005
 	return result
 
 fn fs_empty() -> FsKind:
@@ -59,7 +64,9 @@ fn fs_stat(edit io: FsIo, log: Slice[u64], b: Slice[u8], fd, leaf: u32) -> FsKin
 	let at=io.pos
 	var op: u32=4
 	if leaf==0: op=5
-	let status=fs_call(edit io:, log:, op:, fd:, a: leaf+4, b: 256, c: 0, d: 0)
+	var nofollow: u32=256
+	if io.mac: nofollow=32
+	let status=fs_call(edit io:, log:, op:, fd:, a: leaf+4, b: nofollow, c: 0, d: 0)
 	if io.err!=0: return fs_empty()
 	let mode=as_u32(log[at+2])&61440
 	if mode==40960: io.err=10006
@@ -72,6 +79,7 @@ fn fs_same(x, y: FsKind) -> bool:
 fn fs_child(edit io: FsIo, log: Slice[u64], b: Slice[u8], fd, leaf: u32, create, ancestor: bool) -> u32:
 	facets no_gc, fuel
 	var flags=FS_DIR
+	if io.mac: flags=1048576
 	if ancestor: flags=flags|FS_PATH
 	let result=fs_open(edit io:, log:, b:, fd:, leaf:, flags:)
 	if not create or io.err!=2: return result
@@ -115,13 +123,14 @@ fn fs_mac_alias(s: Slice[u8]) -> bool:
 	if s.len>4 and s[4]!=47: return false
 	return s.eq_at(0,b"/var") or s.eq_at(0,b"/tmp") or s.eq_at(0,b"/etc")
 
-fn fs_root(edit io: FsIo, log: Slice[u64], edit b: Slice[u8], path: u32, create, mac: bool) -> u32:
+fn fs_root(edit io: FsIo, log: Slice[u64], edit b: Slice[u8], path: u32, create: bool) -> u32:
 	facets no_gc, fuel
 	if io.err!=0: return FS_NONE
 	if fs_len(b:, p: path)==0 or b[path+4]!=47:
 		io.err=10009
 		return FS_NONE
 	var p=path
+	let mac=io.mac
 	if mac:
 		let t=b.tail(path+4)
 		let s=t.take(fs_len(b:, p: path))
@@ -131,8 +140,11 @@ fn fs_root(edit io: FsIo, log: Slice[u64], edit b: Slice[u8], path: u32, create,
 	let end=p+4+fs_len(b:, p:)
 	var i=fs_normal(b:, start: p+4, end:)
 	var flags=FS_DIR
+	if io.mac: flags=1048576
 	if i<end and not mac: flags=flags|FS_PATH
-	var fd=fs_open(edit io:, log:, b:, fd: 4294967196, leaf: slash, flags:)
+	var cwd: u32=4294967196
+	if mac: cwd=4294967294
+	var fd=fs_open(edit io:, log:, b:, fd: cwd, leaf: slash, flags:)
 	while i<end and io.err==0:
 		let stop=fs_next(b:, at: i, end:)
 		let leaf=fs_span(edit io:, edit b:, at: i, n: stop-i)
@@ -218,7 +230,9 @@ fn fs_read(edit io: FsIo, log: Slice[u64], edit b: Slice[u8], dir, leaf: u32, ma
 fn fs_unlink(edit io: FsIo, log: Slice[u64], b: Slice[u8], fd, leaf: u32, directory: bool) -> u32:
 	facets no_gc, fuel
 	if not fs_name(b:, p: leaf): return fs_fail(edit io:, code: 10004)
-	return fs_call(edit io:, log:, op: 9, fd:, a: leaf+4, b: as_u32(directory)*512, c: 0, d: 0)
+	var flag: u32=512
+	if io.mac: flag=128
+	return fs_call(edit io:, log:, op: 9, fd:, a: leaf+4, b: as_u32(directory)*flag, c: 0, d: 0)
 
 fn fs_publish(edit io: FsIo, log: Slice[u64], b: Slice[u8], fd, src, target, dst: u32, immutable: bool) -> u32:
 	facets no_gc, fuel
@@ -251,38 +265,34 @@ fn fs_entry(edit io: FsIo, b: Slice[u8], edit names: Arena[u32], start, leaf, li
 	if names.len-start>=limit: return false
 	return fs_sorted(edit io:, b:, edit names:, start:, leaf:)
 
-// getdents64 replaces libc's DIR cursor. Truncation tests the first
-// non-dot entry after the budget, before sorting the selected prefix.
+// A DIR stream takes ownership only after fdopendir succeeds. Read
+// exactly one name per request so a bounded walk stops at its sentinel.
+// The host retains the opaque pointer until the matching closedir.
 fn fs_names(edit io: FsIo, log: Slice[u64], edit b: Slice[u8], edit names: Arena[u32], dir, limit: u32) -> bool:
 	facets no_gc, fuel
 	let dot=fs_text(edit io:, edit b:, s: b".")
 	let fd=fs_child(edit io:, log:, b:, fd: dir, leaf: dot, create: false, ancestor: false)
+	if io.err!=0: return false
+	let opened=fs_call(edit io:, log:, op: 21, fd:, a: 0, b: 0, c: 0, d: 0)
+	if io.err!=0:
+		let closed=fs_close(edit io:, log:, fd:)
+		return false
 	let start=names.len
 	var truncated=false
-	while io.err==0 and not truncated:
-		var reserve: u32=32768
+	while io.err==0:
+		var reserve: u32=1024
 		if io.pos<log.len: reserve=as_u32(log[io.pos])
-		let at=fs_alloc(edit io:, cap: b.len, n: reserve)
-		let n=fs_call(edit io:, log:, op: 12, fd:, a: at, b: 32768, c: 0, d: 0)
+		let leaf=fs_space(edit io:, cap: b.len, n: reserve)
+		let n=fs_call(edit io:, log:, op: 12, fd:, a: leaf+4, b: 1024, c: 0, d: 0)
 		if io.err!=0 or n==0: break
-		io.top=at+n
-		var i=at
-		while i<at+n and io.err==0:
-			if at+n-i<20:
-				io.err=10014
-				break
-			let size=as_u32(b[i+16])+(as_u32(b[i+17])<<8)
-			if size<20 or size>at+n-i:
-				io.err=10014
-				break
-			var j=i+19
-			while j<i+size:
-				if b[j]==0: break
-				j+=1
-			let leaf=fs_span(edit io:, edit b:, at: i+19, n: j-i-19)
-			if not fs_entry(edit io:, b:, edit names:, start:, leaf:, limit:):
-				truncated=io.err==0
-				break
-			i+=size
-	let closed=fs_close(edit io:, log:, fd:)
+		io.top=leaf+5+n
+		let done=fs_finish(edit b:, p: leaf, n:)
+		if not fs_entry(edit io:, b:, edit names:, start:, leaf:, limit:):
+			truncated=io.err==0
+			break
+	if io.err!=FS_MORE:
+		let saved=io.err
+		io.err=0
+		let closed=fs_call(edit io:, log:, op: 22, fd:, a: 0, b: 0, c: 0, d: 0)
+		if io.err!=FS_MORE: io.err=saved
 	return truncated

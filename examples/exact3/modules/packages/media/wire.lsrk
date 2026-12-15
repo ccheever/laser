@@ -74,11 +74,22 @@ fn med_valid(s: Slice[u8]) -> bool:
 	while true:
 		let event=base_pull(s:, edit state: st.as_mut_slice())
 		if event==0: return true
+		if event==35:
+			if base_validate(s)!=as_u64(s.len): return false
+			var frames: Arena[u8]=arena_new(s.len)
+			for i in 0..<s.len:
+				if not frames.push(0): return false
+			let end=base_ignore(s:, start: 0, edit stack: frames.as_mut_slice())
+			return end==as_i64(s.len)
 		if event>=16: return false
 	return false
 // Merge only the changed properties into the ordered session object.
 // pos advances past a replaced property. An empty key flushes the suffix.
 fn med_before(s: Slice[u8], edit pos: u32, key: Slice[u8], edit dst: Slice[u8], at: u32) -> u32:
+	facets no_gc, fuel
+	return med_fields(s:, edit pos:, key:, edit dst:, at:, begin: 2)
+
+fn med_fields(s: Slice[u8], edit pos: u32, key: Slice[u8], edit dst: Slice[u8], at, begin: u32) -> u32:
 	facets no_gc, fuel
 	var n=at
 	while pos<s.len and s[pos]==34:
@@ -92,11 +103,11 @@ fn med_before(s: Slice[u8], edit pos: u32, key: Slice[u8], edit dst: Slice[u8], 
 		pos=end
 		if pos<s.len and s[pos]==44: pos+=1
 		if key.len!=0 and order==0: break
-		if n>2: n=med_put(edit dst:, at: n, v: b",")
+		if n>begin: n=med_put(edit dst:, at: n, v: b",")
 		let t=s.tail(start)
 		n=med_put(edit dst:, at: n, v: t.take(end-start))
 	if key.len==0: return n
-	if n>2: n=med_put(edit dst:, at: n, v: b",")
+	if n>begin: n=med_put(edit dst:, at: n, v: b",")
 	n=med_put(edit dst:, at: n, v: b"\"")
 	n=med_put(edit dst:, at: n, v: key)
 	return med_put(edit dst:, at: n, v: b"\":")

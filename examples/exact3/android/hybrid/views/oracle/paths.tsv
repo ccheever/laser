@@ -1,0 +1,37 @@
+file	line	class	was	became	result	seconds	source
+views/paths.lsrk	12	1	id<key	true	refused	2	if id<key: hi=mid
+views/paths.lsrk	12	1	<	<=	SURVIVED	2	if id<key: hi=mid
+views/paths.lsrk	18	1	<	<=	refused	2	if x.len<17: return false
+views/paths.lsrk	23	1	!=	==	refused	2	if need!=as_u64(x.len) or n>work.len: return false
+views/paths.lsrk	23	1	or	and	refused	2	if need!=as_u64(x.len) or n>work.len: return false
+views/paths.lsrk	23	1	false	true	refused	2	if need!=as_u64(x.len) or n>work.len: return false
+views/paths.lsrk	24	1	<	<=	refused	0	for i in 0..<n:
+views/paths.lsrk	26	1	!=	==	refused	2	if i!=0 and x[p]<=x[p-12]: return false
+views/paths.lsrk	51	1	not ah_nv_load(x:,edit work:)	false	refused	2	if not ah_nv_load(x:,edit work:): return false
+views/paths.lsrk	52	1	x[7]!=0 or x[8]!=0	true	refused	2	if x[7]!=0 or x[8]!=0: return true
+views/paths.lsrk	59	1	<	<=	refused	0	for i in 0..<x[12]:
+views/paths.lsrk	63	1	<	<=	refused	1	if table==x[3] and j<n and work[j]!=0: return true
+views/paths.lsrk	64	1	true	false	refused	2	if (table==x[4] or table==x[5]) and ah_nv_sent(x:,j:): return true
+views/paths.lsrk	67	1	ah_nv_sent(x:,j:ah_nv_find(x:,id:x[a+i]))	false	refused	2	if ah_nv_sent(x:,j:ah_nv_find(x:,id:x[a+i])): return true
+views/paths.lsrk	70	1	==	!=	refused	2	if x[a+2*i+1]==x[0]: return true
+views/paths.lsrk	72	1	true	false	refused	2	if ah_nv_sent(x:,j:): return true
+views/paths.lsrk	73	1	==	!=	refused	2	if j==n: continue
+views/paths.lsrk	77	1	ah_nv_sent(x:,j:ah_nv_find(x:,id:x[first+k]))	true	refused	2	if ah_nv_sent(x:,j:ah_nv_find(x:,id:x[first+k])): return true
+views/paths.lsrk	81	1	or	and	refused	2	if x[p+4]!=0 or (x[p+5]&x[6])!=0: return 7
+views/paths.lsrk	81	1	!=	==	refused	2	if x[p+4]!=0 or (x[p+5]&x[6])!=0: return 7
+views/paths.lsrk	81	1	x[p+4]!=0 or (x[p+5]&x[6])!=0	false	refused	2	if x[p+4]!=0 or (x[p+5]&x[6])!=0: return 7
+views/paths.lsrk	81	1	x[p+4]!=0 or (x[p+5]&x[6])!=0	true	refused	2	if x[p+4]!=0 or (x[p+5]&x[6])!=0: return 7
+views/paths.lsrk	91	1	j==n or x[17+12*j+1]==0	true	refused	2	if j==n or x[17+12*j+1]==0: return start
+views/paths.lsrk	91	1	or	and	refused	2	if j==n or x[17+12*j+1]==0: return start
+views/paths.lsrk	93	1	force	false	refused	2	if force:
+views/paths.lsrk	98	1	or	and	refused	2	if j==n or (work[j]&8)!=0: break
+views/paths.lsrk	98	1	j==n or (work[j]&8)!=0	false	refused	2	if j==n or (work[j]&8)!=0: break
+views/paths.lsrk	100	1	==	!=	refused	2	if x[p]==0: break
+views/paths.lsrk	103	1	and	or	refused	2	if not record and x[p+7]!=flags:
+views/paths.lsrk	122	1	record	false	refused	2	if record: return 0
+views/paths.lsrk	127	1	and	or	refused	2	let force=ah_nv_present(x:,j:)!=(j<n and (work[j]&1)!=0)
+views/paths.lsrk	131	1	<	<=	refused	0	for i in 0..<x[14]:
+views/paths.lsrk	132	1	x[a+2*i+1]!=x[0]	false	refused	2	if x[a+2*i+1]!=x[0]: continue
+views/paths.lsrk	133	1	false	true	refused	2	pos=ah_nv_walk(x:,id:x[a+2*i],start:pos,force:false,record:,edit work:,edit dirty:)
+views/paths.lsrk	134	1	pos==AH_NV_SHORT	false	SURVIVED	2	if pos==AH_NV_SHORT: return pos
+views/paths.lsrk	134	1	pos==AH_NV_SHORT	true	refused	2	if pos==AH_NV_SHORT: return pos

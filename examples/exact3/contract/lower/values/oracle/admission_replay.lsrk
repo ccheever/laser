@@ -13,4 +13,3 @@ fn cl_values_test_material(text, expected: Slice[u8]) -> bool:
   let r=cl_values_material(text:, nodes: nodes.as_slice(), edit dst: dst.as_mut_slice())
   if expected.len==0: return r==0
   return (r>>32)==1 and as_u32(r)==expected.len and cl_same(a: dst.as_slice().take(expected.len), b: expected)
-

@@ -2,9 +2,9 @@
 import json, os
 from pathlib import Path
 
-def libraries(run,tree,package):
+def libraries(run,tree,package,*features):
     output=run('cargo','test','--offline','--locked','--no-run','--message-format=json',
-               '-p',package,cwd=tree)
+               '-p',package,*features,cwd=tree)
     paths=set()
     libs={}
     debug={}

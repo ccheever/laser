@@ -22,5 +22,7 @@ if __name__ == '__main__':
     code = source()
     if sys.argv[1:] == ['--vendor']:
         code += '\n' + Path('oracle/vendor-tests.lsrk').read_text()
+    if sys.argv[1:] == ['--compact']:
+        code += '\n' + Path('oracle/compact-tests.lsrk').read_text()
     result = subprocess.run([os.environ['INTL_PILOT']], input=code, text=True)
     sys.exit(result.returncode)

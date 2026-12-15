@@ -1,0 +1,76 @@
+// data_arms route_test
+    let (test,routes,nodes,arms,derives,code,[router,parent,arm,seeds])=selector_rows(plan,region);
+    let result=split_k::web_split_route_test(&test,&routes,&nodes,&arms,&derives,&code,router,parent,arm,seeds).unwrap();
+    assert!(result>=0);
+    (result>0).then(|| plan.str(plan.routes[result as usize-1].name))
+// data_library share
+    if modules.len()<2 {return Ok(None)}
+    let mut inputs=vec![];
+    for (route,module) in modules {
+        if !module.starts_with(HEAD) {
+            return Err(format!("The {route} module does not open as an activation"));
+        }
+        inputs.push(read(module)?);
+    }
+    let f=Facts::pack(&inputs,reserved);
+    let ids=f.names_for(reserved);
+    let mut marks=vec![0;f.names.len()*2];
+    let mut ends=vec![0;modules.len()*2+1];
+    let out=super::split_write(f.store.len(),|dst| split_k::web_regions_data_library(f.store.as_bytes(),&f.names,
+        &f.modules,&f.statements,&f.declared,&f.uses,&f.symbols,&ids,&mut marks,dst,&mut ends))?;
+    if out.is_empty() {return Ok(None)}
+    let library=out[..ends[0] as usize].to_owned();
+    let mut result=BTreeMap::new();
+    let mut start=ends[0] as usize;
+    for (i,&route) in modules.keys().enumerate() {
+        let stop=ends[1+i*2] as usize;
+        let module=&out[start..stop];
+        if read(module)?.statements.len()!=ends[2+i*2] as usize {
+            return Err(format!("The {route} module's statements merge without the library"));
+        }
+        result.insert(route,module.to_owned());
+        start=stop;
+    }
+    read(&format!("export default function(){{{library}}}"))?;
+    Ok(Some((library,result)))
+// data_split shares
+    #[cfg(test)]
+    let forced=plan.facts.publication_work.count_data_documents as u8;
+    #[cfg(not(test))]
+    let forced=0;
+    let fallback=plan.route_index().fallback();
+    let rows=documents.iter().flat_map(|(url,_)|{
+        let Some(i)=plan.route_pattern(url).or(fallback) else {return [u32::MAX,0,0]};
+        let row=&plan.routes[i];
+        [i as u32,row.notfound as u32,crate::static_pages::is_static_pages_route(plan,row) as u32]
+    }).collect::<Vec<_>>();
+    split_k::web_split_admitted(&rows,written as u8,1,forced).unwrap()==1
+// data_split runtime
+    super::split_write(2048+library.unwrap_or_default().len(),|dst|split_k::web_split_runtime(
+        library.unwrap_or_default().as_bytes(),library.is_some() as u8,dst)).unwrap()
+// data_split route_module
+    #[cfg(test)]
+    let seed=_census.publication_work.evaluate_in_data_module as u8;
+    #[cfg(not(test))]
+    let seed=0;
+    super::split_write(activation.len()+64,|dst|split_k::web_split_module(activation.as_bytes(),seed,dst))
+        .map_err(|e| if e=="split error -3" {"A data split activation is not one emitted script".into()} else {e})
+// data_split boot
+    let (store,rows)=super::split_pairs(routes.iter().copied());
+    super::split_write(store.len()+1024,|dst|split_k::web_split_boot(runtime.as_bytes(),&store,&rows,dst)).unwrap()
+// data_split chain
+    let parents=plan.routes.iter().map(|r|r.parent.map_or(u32::MAX,|i|i.0)).collect::<Vec<_>>();
+    let fallback=plan.routes.iter().map(|r|r.notfound as u8).collect::<Vec<_>>();
+    let mut ids=vec![0;parents.len()];
+    let n=split_k::web_split_chain(&parents,&fallback,route as u32,&mut ids).unwrap();
+    ids[..usize::try_from(n).unwrap()].iter().map(|&i|plan.str(plan.routes[i as usize].name)).collect()
+// data_split tab_panel_active_expr
+    let (_,depth)=crate::route_scroll::entry_frame(plan,region_id).flatten()?;
+    let row=plan.region(region_id);
+    let parent=crate::route_scroll::dom_parent(plan,row.parent,row.arm)?;
+    let panel=crate::output::is_tabpanel(plan,parent.0 as usize);
+    let tab=scope.item(depth,joined)?;
+    let text=super::split_write(256,|dst|split_k::web_split_tab(tab.as_bytes(),panel as u8,dst)).unwrap();
+    (!text.is_empty()).then_some(text)
+// data_arms split
+    super::data_library::move_arms(library,modules,selectors)

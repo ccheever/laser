@@ -1,0 +1,92 @@
+// Stable row indices let several lists refer to one payload. Zero is
+// reserved for the current response. A zero tag retires a row.
+record DoorRow:
+	t: u32
+	a: u64
+	b: u64
+	c: u64
+	d: u64
+	e: u64
+	f: u64
+	g: u64
+	h: u64
+
+fn door_row(t: u32, a,b: u64) -> DoorRow:
+	facets no_gc
+	return DoorRow(t:,a:,b:,c: 0,d: 0,e: 0,f: 0,g: 0,h: 0)
+
+fn door_bit(yes: bool) -> u64:
+	facets no_gc
+	if yes: return 1
+	return 0
+
+// An allocator failure aborts this owner. Protocol errors always return
+// normally, including stream capacity exhaustion.
+fn door_pushed(ok: bool, slot: u32) -> u32:
+	facets no_gc
+	requires ok
+	return slot
+
+fn door_put(edit r: Arena[DoorRow], v: DoorRow) -> u32:
+	facets no_gc
+	let slot=r.len
+	let ok=r.push(v)
+	return door_pushed(ok:,slot:)
+
+fn door_find(r: Arena[DoorRow], t: u32, a,b: u64) -> u32:
+	facets no_gc, fuel
+	for i in 1..<r.len:
+		let v=r.at(i)
+		if v.t==t and v.a==a and v.b==b: return i
+	return 0
+
+fn door_first(r: Arena[DoorRow], t: u32, a: u64) -> u32:
+	facets no_gc, fuel
+	for i in 1..<r.len:
+		let v=r.at(i)
+		if v.t==t and v.a==a: return i
+	return 0
+
+fn door_nth(r: Arena[DoorRow], t,n: u32) -> u32:
+	facets no_gc, fuel
+	var count: u32=0
+	for i in 1..<r.len:
+		let v=r.at(i)
+		if v.t==t:
+			if n==count: return i
+			count+=1
+	return 0
+
+fn door_count(r: Arena[DoorRow], t: u32) -> u64:
+	facets no_gc, fuel
+	var n: u64=0
+	for i in 1..<r.len:
+		let v=r.at(i)
+		if v.t==t: n+=1
+	return n
+
+fn door_clear(edit r: Arena[DoorRow], t: u32) -> u64:
+	facets no_gc, fuel
+	for i in 1..<r.len:
+		let v=r.at(i)
+		if v.t==t: r[i].t=0
+	return 0
+
+fn door_field(v: DoorRow, col: u64) -> u64:
+	facets no_gc
+	if col==0: return v.a
+	if col==1: return v.b
+	if col==2: return v.c
+	if col==3: return v.d
+	if col==4: return v.e
+	if col==5: return v.f
+	if col==6: return v.g
+	if col==7: return v.h
+	return as_u64(v.t)
+
+fn door_input(t: u32, x: Slice[u64]) -> DoorRow:
+	facets no_gc
+	return DoorRow(t:,a: x[0],b: x[1],c: x[2],d: x[3],e: x[4],f: x[5],g: x[6],h: x[7])
+
+record DoorChar:
+	n: u32

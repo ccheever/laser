@@ -24,40 +24,39 @@ def install(admission, census):
                  '''        if k::web_census_static(!node.handlers.is_empty(),active,
             repeated(plan,node.parent,node.arm),crate::bindings::dead_length_site(plan,&node)).unwrap() {
 ''')
-    src = replace(src,'w.id == crate::app_data::types::SKIPPED.name',
-                  'k::web_census_warning(w.id.as_bytes()).unwrap()')
-    src = splice(src,'    let path = entry.file_name()', '    let compiled = match',
-                 '''    let orig = entry.to_string_lossy();
-    let base = root.to_string_lossy();
-    let name = entry.file_name().unwrap_or_default().to_string_lossy();
-    let mut dst = vec![0; orig.len() + base.len() + name.len() + 1];
-    let n = k::web_check_source(orig.as_bytes(),base.as_bytes(),name.as_bytes(),&mut dst).unwrap();
-    let path = std::path::PathBuf::from(census_text(&dst,n));
-    let entry = path.as_path();
-''')
-    src = splice(src,'    let parent = root.parent()', '    for range in findings',
-                 '''    let sources: std::collections::BTreeMap<_, _> = compiled.1.compiled_sources()
-        .filter_map(|(file,_)| {
-            let value = file.to_string_lossy();
-            let key = k::web_check_session(base.as_bytes(),value.as_bytes()).unwrap();
-            if key<0 { return None; }
-            Some((std::path::PathBuf::from(&value[(key>>32) as usize..]),
-                  std::path::PathBuf::from(&value[key as u32 as usize..])))
-        }).collect();
-''')
-    src = replace(src,'props::hatch_word(plan, h.expr).is_some_and(|word| !plan.handles_hatch(word, "web"))',
-                  '''let word=props::hatch_word(plan,h.expr);
-            k::web_census_hatch(true,word.is_some(),word.is_some_and(|w| plan.handles_hatch(w,"web"))).unwrap()==1''')
+    src = splice(src, 'pub fn check_session(', "enum Source", Path('oracle/adapter/session.rs').read_text())
+    src = splice(src, 'pub(crate) fn omit_native_hatch_props(', 'fn authored_hatches(', '')
+    src = splice(src, '            let diagnostic = |why: String|', '\n        }\n    }\n    Ok(())',
+                 Path('oracle/adapter/snapshot.rs').read_text())
+    src = replace(src, 'let (message, fix) = match word {',
+                  '''let choice = k::web_census_hatch(true,word.is_some(),
+                word.is_some_and(|w| plan.handles_hatch(w,"web"))).unwrap();
+            let (message,fix) = match (choice,word) {''')
+    src = replace(src,'Some(word) if plan.handles_hatch(word, "web") => {','(2,Some(word)) => {')
+    src = replace(src,'Some(_) => continue,','(1,Some(_)) => continue,')
+    src = replace(src,'None => (\n                    "A hatch','_ => (\n                    "A hatch')
     admission.write_text(src+'\n'+Path('oracle/adapter/admission.rs').read_text())
     src = census.read_text()
     src = splice(src,'        self.sites\n','\n    }','''        let sites: Vec<_> = self.sites.iter().map(|s| u8::from(s["origins"].get("omitted").is_some())).collect();
         k::web_census_omitted(false,&sites).unwrap()''')
     src = replace(src, 'self.keep_omitted_style_reader || self.has_omitted_styles()',
                   'k::web_census_omitted(self.keep_omitted_style_reader,&[u8::from(self.has_omitted_styles())]).unwrap()')
-    src = replace(src,'d.actual = Some(format!("{kind} `{name}` ({site})"));',
-                  '''let mut dst = vec![0; name.len()+site.len()+16];
-                            let n = k::web_census_label(kind=="style",name.as_bytes(),site.as_bytes(),&mut dst).unwrap();
-                            d.actual = Some(String::from_utf8(dst[..usize::try_from(n).unwrap()].to_vec()).unwrap());''')
+    src = replace(src,'expected: BTreeSet<String>', 'expected: Vec<String>')
+    src = replace(src,'pub refusals: BTreeMap<(String, String, Option<CommandSite>), exact_diag::Diagnostic>',
+                  'pub refusals: CensusRefusals')
+    src = splice(src,'        self.refusals\n            .entry((site.clone()', '\n    }',
+                 '''        let d = refusal(STATIC,message.clone(),"Remove the named requirement or add its web lowering").actual(site.clone());
+        self.refusals.retain((site,message,command),d,false);''')
+    src = splice(src,'        self.refusals\n            .entry((owner,', '\n    }',
+                 '        self.refusals.retain((owner,diagnostic.message.clone(),None),diagnostic,false);')
+    src = splice(src,'        let mut binding_nodes = None;', '\n    }', Path('oracle/adapter/diagnostics.rs').read_text())
+    src = splice(src,'        match result {','\n    }','''        let choice = k::web_census_take(result.is_ok(),0,1).unwrap();
+        match (choice,result) {
+            (0,Ok(value)) => value,
+            (1,Err(why)) => { self.refuse(site,why); placeholder }
+            _ => unreachable!(),
+        }''')
+    src += '\n'+Path('oracle/adapter/refusals.rs').read_text()
     src = splice(src,'        #[cfg(test)]\n        let errors = if self.first_expression_refusal','\n        value\n',
                  '''        #[cfg(test)]
         let first = self.first_expression_refusal;

@@ -57,7 +57,8 @@ def test(package,flags,log,library=work,bindings=work/"abi/diagnostics.rs"):
         result["summary"]=text.split("failures:")[-1][-1100:]
     if r.returncode or not hits:
         print(text[-2400:])
-    print(result,flush=True)
+    if "--test" not in flags:
+        print(result,flush=True)
     return result
 
 def integrate():

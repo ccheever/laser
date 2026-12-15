@@ -8,6 +8,7 @@ use serde_json::Value;
 
 include!("fuzz_extra.rs");
 include!("fuzz_wire.rs");
+include!("fuzz_restore.rs");
 fn main() {
     let mut seed = 0x51a5_0f33u32;
     let mut buf = [b'0'; 65];
@@ -41,5 +42,6 @@ fn main() {
     exercise(count);
     let mut result=wire_cases(count);
     result["generated_each_receipt_id_manifest"]=count.into();
+    result["generated_restore"]=restore_cases(count).into();
     println!("{result}");
 }

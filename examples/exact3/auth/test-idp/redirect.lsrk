@@ -45,7 +45,11 @@ fn id_path(s: Slice[u8], base: u32, authority: bool, edit dst: Slice[u8]) -> u32
 		let part=s.tail(start).take(end-start)
 		let count=id_dots(part)
 		if count==2:
-			while p>base:
+			// url never removes the slash after a two-byte drive segment
+			// (X: or X|), at any depth and for every scheme, so .. after
+			// it leaves the path unchanged.
+			let drive=p-base>=3 and dst[p-3]==47 and id_alpha(dst[p-2]) and (dst[p-1]==58 or dst[p-1]==124)
+			while not drive and p>base:
 				p-=1
 				if dst[p]==47: break
 		if count==0 or end==s.len:
@@ -98,7 +102,7 @@ fn id_ipv6(s: Slice[u8], start: u32, edit dst: Slice[u8]) -> u32:
 		let a=p
 		var value: u32=0
 		while p<end and s[p]!=58 and s[p]!=46:
-			let digit=base_nibble(s[p])
+			let digit=base_nibble(as_u32(s[p]))
 			if digit>15 or p-a>=4: return 0
 			value=value*16+digit
 			p+=1
@@ -171,19 +175,24 @@ fn id_forbidden(s: Slice[u8]) -> bool:
 		start=end+1
 	return false
 
-fn id_reserved(query: Slice[u8]) -> bool:
+// One is a reserved name, two an allocation failure.
+fn id_reserved(query: Slice[u8]) -> u32:
 	facets no_gc, fuel
-	var buf: FixedArray[u8, 49152]=fixed_new()
+	var buf: Arena[u8]=arena_new(0)
+	let size=query.len*3
+	for i in 0..<size:
+		if not buf.push(0): return 2
 	var start: u32=0
 	while start<query.len:
 		let end=id_at(s: query, start:, c: 38)
 		let eq=id_at(s: query.take(end), start:, c: 61)
 		let n=id_decode(s: query.tail(start).take(eq-start), edit outbuf: buf.as_mut_slice(), at: 0)
+		if n==id_nomem: return 2
 		let name=buf.as_slice().take(n)
-		if id_equal(s: name, value: b"code") or id_equal(s: name, value: b"state"): return true
-		if id_equal(s: name, value: b"iss") or id_equal(s: name, value: b"error"): return true
+		if id_equal(s: name, value: b"code") or id_equal(s: name, value: b"state"): return 1
+		if id_equal(s: name, value: b"iss") or id_equal(s: name, value: b"error"): return 1
 		start=end+1
-	return false
+	return 0
 
 // The URL host must normalize to one of the three allowed literals,
 // and the unmodified origin must also start with that exact spelling.
@@ -197,22 +206,22 @@ fn id_ignored(x: u32) -> bool:
 fn id_http_host(host: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	if id_equal(s: host, value: b"[::1]"): return 3
-	if host.len<9 or host.len>id_max: return 0
+	if host.len<9: return 0
 	let ip=host.eq_at(0,b"127.0.0.1")
 	if not ip and not id_ci(s: host.take(9), value: b"localhost"): return 0
-	var bytes: FixedArray[u8, 16384]=fixed_new()
+	var bytes: Arena[u8]=arena_new(0)
 	var at: u32=9
 	var n: u32=0
 	while at<host.len:
 		var b=host[at]
 		if b==37:
 			if host.len-at<3: return 0
-			let a=base_nibble(host[at+1])
-			let c=base_nibble(host[at+2])
+			let a=base_nibble(as_u32(host[at+1]))
+			let c=base_nibble(as_u32(host[at+2]))
 			if a>=16 or c>=16: return 0
 			b=as_u8(a*16+c)
 			at+=2
-		bytes[n]=b
+		if not bytes.push(b): return 4
 		n+=1
 		at+=1
 	let tail=bytes.as_slice().take(n)
@@ -231,9 +240,10 @@ fn id_http_host(host: Slice[u8]) -> u32:
 	return 2
 
 // Validate the original host spelling before normalizing scheme and port.
+// Zero refuses the URI. id_nomem reports an allocation failure.
 fn id_redirect(uri, cfg: Slice[u8], edit dst: Slice[u8]) -> u32:
 	facets no_gc, fuel
-	if uri.len==0 or uri.len>id_max or uri[uri.len-1]==32: return 0
+	if uri.len==0 or uri[uri.len-1]==32: return 0
 	var last=uri.len-1
 	for step in 0..<3:
 		if last==0 or uri[last]<128 or uri[last]>=192: break
@@ -254,7 +264,10 @@ fn id_redirect(uri, cfg: Slice[u8], edit dst: Slice[u8]) -> u32:
 		else if id_match(cfg:, tag: 4, value: scheme, any: false)==0:
 			return 0
 	let query=id_at(s: uri, start: colon+1, c: 63)
-	if query<uri.len and id_reserved(uri.tail(query+1)): return 0
+	if query<uri.len:
+		let reserved=id_reserved(uri.tail(query+1))
+		if reserved==2: return id_nomem
+		if reserved==1: return 0
 	var p: u32=0
 	for i in 0..<colon:
 		var c=uri[i]
@@ -271,7 +284,8 @@ fn id_redirect(uri, cfg: Slice[u8], edit dst: Slice[u8]) -> u32:
 		if user<end:
 			if http or (user!=start and (user!=start+1 or uri[start]!=58)): return 0
 			start=user+1
-			if start==end: return 0
+			// url refuses an empty userinfo followed directly by a path or query.
+			if user==p+2 and start==end and end<uri.len: return 0
 		var port=end
 		var bracket=false
 		for i in start..<end:
@@ -292,6 +306,7 @@ fn id_redirect(uri, cfg: Slice[u8], edit dst: Slice[u8]) -> u32:
 		if host.len==0 and port<end: return 0
 		if http:
 			let canonical=id_http_host(host)
+			if canonical==4: return id_nomem
 			if canonical==0: return 0
 			if canonical==1: p=id_put(edit d: dst, p:, s: b"127.0.0.1")
 			if canonical==2: p=id_put(edit d: dst, p:, s: b"localhost")
@@ -328,7 +343,7 @@ fn id_redirect(uri, cfg: Slice[u8], edit dst: Slice[u8]) -> u32:
 		p+=1
 	return p
 
-fn id_chooser(buf: Slice[u8], ix: Slice[u32], edit d: Slice[u8]) -> u32:
+fn id_chooser(buf: Slice[u8], ix: Arena[u32], edit d: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	var p=id_put(edit d:, p: 0, s: b"<!doctype html><meta charset=utf-8><title>Sign in</title>")
 	for choice in 0..<3:

@@ -45,7 +45,7 @@ checks the host list. Synthetic grammars still get their own bytes.
 K constructs the request, errors and fixes for each call. Reuse stores
 no input command, filesystem answer or parse result.
 
-[observed] The [second run](oracle/bench.json) used the same 760 calls,
+[observed] The [second run](oracle/pin4.json) used the same 760 calls,
 including 515 successes. Each process compares the full results before
 the timer starts. In the cached case this also warms the table. The
 projected number measures repeated calls. A one-command process can

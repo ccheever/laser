@@ -114,3 +114,13 @@ index and sample ordinal to web_viewport_resource. The returned bytes are
 a complete evaluator record. Reuse the reply storage only after ce_drive
 has consumed it. web_viewport_passive accepts node flags and a byte per
 binding. A Prop Id or a nonliteral unlowered binding precludes mounting.
+
+## For bindings
+
+Use `web_viewport_enabled(platforms:,regions:)` as the viewport list bit in
+scope_runtime. Pass the platform predicate for the current plan and the
+ordered flag bytes described above. For example, an Each with no window
+has byte 1, a windowed Each has byte 3. With platforms true, only the
+first enables the list. WebPlan itself contains six handles. The owner
+should compute the bit once on that generation and supply it to bindings.
+No second plan scan is needed in scope_runtime.

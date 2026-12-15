@@ -4,7 +4,7 @@ import re
 def harvest(crate, examples):
     source = (crate/'src/tests.rs').read_text()
     names = re.findall(r'#\[test\]\s*fn (\w+)', source)
-    assert len(names)==9
+    assert names and len(set(names))==len(names)
     source = source.replace('#[test]\nfn ', 'fn ')
     source = source.replace('OAuthClient::new(', 'crate::Probe::new(')
     for method, probe, borrow in [('finish_refresh','finish','&mut '), ('authorize_retry_after_401','retry','&')]:

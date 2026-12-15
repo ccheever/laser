@@ -17,10 +17,7 @@ def provenance():
     pin = (version("git","-C",rust,"rev-parse","HEAD") if (rust/".git").exists()
            else version("printenv","EXACT3_PIN"))
     binary=Path(shutil.which(laser)).resolve()
-    try:
-        compiler=version("git","-C",binary.parent,"rev-parse","HEAD")
-    except subprocess.CalledProcessError:
-        compiler=version("printenv","LASER_COMMIT")
+    compiler=version("printenv","K_PIN" if os.environ.get("K_PIN") else "LASER_PIN")
     assert all(re.fullmatch("[0-9a-f]{40}",v) for v in (compiler,pin))
     evidence.update(rust=pin, rustc=version("rustc","--version"),compiler=compiler,
                     compiler_sha256=hashlib.sha256(binary.read_bytes()).hexdigest())
@@ -59,7 +56,7 @@ def harness(tree, name, bench=False):
     (work/"fixture.rs").write_text(tests+head.replace("fn widths(","fn reference(")+"fn fractional_tracks_keep"+tail)
     dest=work/name
     (work/(name+".rs")).write_text(Path("oracle/bench.rs" if bench else "oracle/harvest.rs").read_text())
-    run("rustc","--edition=2021","-O","-Cpanic=abort","-Clto=thin",work/(name+".rs"),
+    run("rustc","--edition=2021","-O","-Cpanic=abort",work/(name+".rs"),
         *["-Ldependency="+str(d) for d in sorted({p.parent for p in deps.values()})],
         *["--extern="+n+"="+str(deps[n]) for n in ("exact_layout","exact_layout_grid")],"-o",dest,cwd=tree)
     return dest
@@ -169,7 +166,8 @@ def build():
     proof=json.loads(run(laser,"verify",joined,"--lean","--json"))
     assert proof["ok"] and proof["lean_certify_ok"]
     approved=proof["lean_approved_sites"]
-    info["layout_join"]=dict(approved=approved,residual=proof["lean_total_sites"]-approved)
+    info["layout_join"]=dict(approved=approved,residual=proof["lean_total_sites"]-approved,
+                             source_sha256=hashlib.sha256(joined.read_bytes()).hexdigest())
     evidence["rung1"]=info
     print(info,flush=True)
     return abi
@@ -177,17 +175,17 @@ def build():
 def targets(axes):
     from wasm import bounded
     src=work/"portable.lsrk"
-    output=work/"axes.wasm"
-    flags=["--target=wasm32","--release","--lean","-o",output]
     kernel=source()+Path("oracle/replay.lsrk").read_text().replace("fn gd_sz_replay(", "@export_abi\npub fn gd_sz_replay(")
-    src.write_text(kernel)
-    error=run(laser,"build",src,*flags,reject=True)
-    assert "LaserArena" in error
-    src.write_text(bounded(kernel))
-    run(laser,"build",src,*flags,"--wasm-ld-arg","-zstack-size=1048576")
-    count=int(run("node","oracle/wasm.js",output))
-    assert count==len(axes.splitlines())
-    return dict(arena_error=error.splitlines()[:2],bounded_axes=count,rows_per_array=32)
+    results={}
+    for name,text in (("arena",kernel),("bounded",bounded(kernel))):
+        output=work/(name+".wasm")
+        src.write_text(text)
+        run(laser,"build",src,"--target=wasm32","--release","--lean","-o",output,
+            "--wasm-ld-arg","-zstack-size=1048576")
+        count=int(run("node","oracle/wasm.js",output))
+        assert count==len(axes.splitlines())
+        results[name+"_axes"]=count
+    return dict(results,rows_per_array=32)
 
 def owner_tests(abi):
     for name in ("owner","owner_vectors"):
@@ -198,6 +196,13 @@ def owner_tests(abi):
     assert evidence["owner_cycles"]==96
     run(work/"owner_vectors","oracle/traces.tsv")
     evidence["owner_traces"]=len(Path("oracle/traces.tsv").read_text().splitlines())
+    shutil.copyfile("oracle/refusal.rs",abi/"refusal.rs")
+    run("clang","-std=c11","-ffp-contract=off","-fno-strict-aliasing","-I",abi,
+        "-c","oracle/refusal.c","-o",abi/"refusal.o")
+    run("rustc","--edition=2021",abi/"refusal.rs","-Clink-arg="+str(abi/"refusal.o"),
+        "-o",work/"refusal")
+    run(work/"refusal")
+    evidence["owner_allocation_refusal"]=True
 
 def main():
     from integration import overlay,integrated,extra_tests
@@ -213,7 +218,10 @@ def main():
         from bench import benchmark
         benchmark(run,harness,rust,overlay(rust,abi,work),work)
         return
+    from edge_check import check_edges
     owner_tests(abi)
+    evidence["edge_probes"]=check_edges(run,rust,work,abi)
+    print(evidence["edge_probes"],flush=True)
     raw=run(harness(rust,"harvest"))
     axes=trace()
     hashes={}
@@ -231,7 +239,7 @@ def main():
     assert set(result["arms"])=={"native-o3","native-asan-ubsan","pilot"}
     assert len(raw.splitlines())==8 and len(axes.splitlines())==64
     evidence["targets"]=targets(axes)
-    evidence["rung2"]=dict(tests=result["passed"],arms=result["arms"],widths=8,axes=64,
+    evidence["rung2"]=dict(tests=result["passed"],arms=result["arms"],widths=len(raw.splitlines()),axes=len(axes.splitlines()),
                             steps=sum(int(line.split("\t")[1]) for line in axes.splitlines()),
                             vectors_sha256=hashes,rejected=mutations(prefix,suite))
     dst=overlay(rust,abi,work)
@@ -239,6 +247,8 @@ def main():
     assert trace(dst)==axes, "the native Rust adapter differs from the original sizing module"
     evidence["rung3"]["adapter_traces"]=len(axes.splitlines())
     evidence["supplemental"]=extra_tests(run,rust,dst)
+    assert evidence["compiler_sha256"]==hashlib.sha256(Path(shutil.which(laser)).read_bytes()).hexdigest(), "compiler changed during this run"
+    assert (work/"sizing.lsrk").read_text()==source()+Path("owner.lsrk").read_text(), "joined owner changed during this run"
     (work/"evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")
     print(evidence["supplemental"])
     print(work/"evidence.json")

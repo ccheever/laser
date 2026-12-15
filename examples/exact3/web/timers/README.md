@@ -32,13 +32,17 @@ queue, visibility listeners and time samples at execution.
 
 ## Running the checks
 
-Source the port environment, export `RUST_TREE` pointing to the pinned
-Exact3 tree and run `./check.sh` here. It writes [evidence.json](evidence.json)
+Source the port environment and run `./check.sh` here. Set `RUST_TREE`
+to the pinned Exact3 tree to override the lane copy or, outside a lane,
+the port environment's reference checkout. It writes [evidence.json](evidence.json)
 and returns a failure if either package fails. Keep Cargo offline. The
 workspace copies and all generated bindings live in
 `$CARGO_TARGET_DIR/webtimers`. Set `TIMER_PRUNE=1` on a space-constrained
 builder to discard the web integration test executables in this scratch
-target after each batch. The command retains the logs.
+target after each batch. The command retains the logs. With `TIMER_JOBS=1`
+one isolated mutation worker runs alongside integration. The mechanism
+matrix runs separately from the other Cargo targets and contributes its
+last test summary once to the web package totals.
 
 * `./check.sh k` needs no Exact3 sources. It joins the files in [order](order),
   checks the unchanged base 006 files, builds both targets with Lean and
@@ -79,6 +83,6 @@ scripts contain the actual browser work. No job suspends or retains
 a borrow between calls.
 
 Scaffolding is excluded from coverage. The adapter has 211 lines,
-including 105 lines of input packing. The oracle and runner have 1,110
-lines including 433 Rust lines, 485 Python lines, 163 JavaScript lines,
-12 K lines for rendering returned field IDs and 17 shell lines.
+including 105 lines of input packing. The oracle and runner have 1,194
+lines including 454 Rust lines, 541 Python lines, 163 JavaScript lines,
+12 K lines for rendering returned field IDs and 24 shell lines.

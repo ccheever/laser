@@ -1,6 +1,6 @@
 {
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "laser": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "laser": "91ed8193ec878057442a32463ff2c33e4a7b57be",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "commands": [
@@ -21,6 +21,7 @@
     "cargo test --offline --locked -p exact-pkg-auth-session -- --test-threads=1 --show-output",
     "cargo build --locked --offline -p exact-pkg-local-server --example limits",
     "$CARGO_TARGET_DIR/debug/examples/limits",
+    "cargo test --offline --locked -p exact-pkg-local-server --lib -- --exact ffi_tests::the_jni_entry_points_take_and_return_only_primitives --show-output",
     "cargo test --offline --locked -p exact-pkg-local-server --lib -- --exact --test-threads=1 callback_tests::the_host_header_must_name_this_loopback_listener tests::seeded_non_loopback_bind_and_bad_pipe_names_are_refused ffi_tests::the_jni_entry_points_take_and_return_only_primitives wake::tests::a_pending_wake_wins_over_a_ready_listener host_tests::a_queued_bind_runs_only_when_the_holder_releases_its_lease",
     "xcrun --find swiftc",
     "$CARGO_TARGET_DIR/debug/build/exact-pkg-auth-session/8678086f3e6f8105/out/exact_pkg_auth_session-8678086f3e6f8105 --ignored --exact tests::swift_adapter_refuses_userinfo_auth_urls",
@@ -50,7 +51,7 @@
     "residual": 390,
     "sha256": "0a76ab974376545fbaba92fe948acd3eee0501f3c9992da405f6bdc704f9578e"
   },
-  "binary_sha256": "1f6ab31c7e745abf89d6b8d653bdbb8b99ff57018796332e3dfd0cdea9995c0a",
+  "binary_sha256": "c82d963c08cb60c75dfc8cb48b6f075ed29131ace46637c71ca8e2573a26e438",
   "rung2": {
     "vectors": 285,
     "private": 23,
@@ -149,7 +150,49 @@
     "exact-pkg-local-server": {
       "passed": 40,
       "ignored": 0,
-      "with_captured_calls": 35
+      "with_captured_calls": 35,
+      "entries": {
+        "exact_local_server_bind_loopback": {
+          "ls_ffi:1 ls_guard ls_family ls_session ls_family ls_bind ls_bind ls_bind ls_session ls_table ls_family ls_publish": 13,
+          "ls_ffi:1": 4
+        },
+        "exact_local_server_close_listener": {
+          "ls_ffi:3 ls_guard ls_close ls_table ls_close ls_table ls_close ls_status": 3,
+          "ls_ffi:3": 1
+        },
+        "exact_local_server_session_create": {
+          "ls_ffi:0": 5
+        },
+        "exact_local_server_session_destroy": {
+          "ls_ffi:4 ls_guard ls_session ls_session ls_close ls_table ls_close ls_table ls_close ls_session ls_close ls_table ls_close ls_table ls_close ls_session ls_close ls_table ls_close ls_table ls_close ls_session ls_close ls_table ls_close ls_table ls_close ls_session ls_close ls_table ls_close ls_table ls_close ls_session ls_close ls_table ls_close ls_table ls_close ls_session ls_close ls_table ls_close ls_table ls_close ls_session ls_close ls_table ls_close ls_table ls_close ls_session": 1,
+          "ls_ffi:4 ls_guard ls_session ls_session ls_close ls_table ls_close ls_table ls_close ls_session ls_close ls_table ls_close ls_table ls_close ls_session": 1,
+          "ls_ffi:4": 3,
+          "ls_ffi:4 ls_guard ls_session ls_session": 1,
+          "ls_ffi:4 ls_guard ls_session ls_session ls_close ls_table ls_close ls_table ls_close ls_session": 2
+        },
+        "nativeBindLoopback": {
+          "ls_ffi:1 ls_guard ls_family ls_session ls_family ls_bind ls_bind ls_bind ls_session ls_table ls_family ls_publish ls_jni": 1,
+          "ls_ffi:1 ls_jni": 3
+        },
+        "nativeCloseListener": {
+          "ls_id_ok ls_ffi:3 ls_guard ls_close ls_table ls_close ls_table ls_close ls_status": 2
+        },
+        "nativeCreateSession": {
+          "ls_ffi:0": 1
+        },
+        "nativeDestroySession": {
+          "ls_ffi:4": 1,
+          "ls_ffi:4 ls_guard ls_session ls_session": 1
+        },
+        "nativeListenerPort": {
+          "ls_id_ok ls_ffi:2 ls_guard ls_lookup ls_status ls_jni": 2
+        }
+      },
+      "wake_arguments": {
+        "0": 54,
+        "1": 16,
+        "2": 4
+      }
     },
     "exact-pkg-auth-session": {
       "passed": 8,
@@ -228,6 +271,7 @@
       ]
     },
     "reducer_limit_cases": 6,
+    "rust_only_port_refused": "nativeListenerPort: expected ['ls_id_ok', 'ls_ffi:2', 'ls_guard', 'ls_lookup', 'ls_status', 'ls_jni'], observed ['ls_lookup']",
     "skipped_call_refused": {
       "ls_authority": "callback_tests::the_host_header_must_name_this_loopback_listener",
       "ls_pipe": "tests::seeded_non_loopback_bind_and_bad_pipe_names_are_refused",

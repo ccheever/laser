@@ -247,7 +247,43 @@ fn main() {
     t.rows[0].status = DeclaredSupportStatus::Supported {
         binding: "x".into(),
     };
-    record_verify_b1_promotion(&t, &[c], &e);
+    record_verify_b1_promotion(&t, std::slice::from_ref(&c), &e);
+    let mut cell = c.clone();
+    for digest in ["0123456789é", "012345678901é", "0123456789012"] {
+        cell.expected_impl_digest = digest.into();
+        record_verify_b1_promotion(&t, std::slice::from_ref(&cell), &e);
+    }
+    cell.expected_impl_digest = "01234567890é".into();
+    for both in [false, true] {
+        if both {
+            t.rows[0].target_schema_digest = "abcdefghijk雪".into();
+        }
+        let cells = std::slice::from_ref(&cell);
+        let hook = std::panic::take_hook();
+        std::panic::set_hook(Box::new(|_| {}));
+        let failed = std::panic::catch_unwind(|| verify_b1_promotion(&t, cells, &e));
+
+        let err = failed.unwrap_err();
+        let offending = if both {
+            &t.rows[0].target_schema_digest
+        } else {
+            &cell.expected_impl_digest
+        };
+        let expected = std::panic::catch_unwind(|| &offending[..12]).unwrap_err();
+        std::panic::set_hook(hook);
+        assert_eq!(
+            err.downcast_ref::<String>().unwrap(),
+            expected.downcast_ref::<String>().unwrap()
+        );
+        let input = evidence(&t, &e, None, cells);
+        let mut output = Vec::new();
+        put(&mut output, &[offending]);
+        println!("pub fn test_rc_digest_panic_{}() -> bool:\n  var dst: FixedArray[u8, 256]=fixed_new()\n  let code=rc_run(op: 2, s: {}, edit dst: dst.as_mut_slice())\n  return code==-3 and base_compare(a: dst.as_slice().take({}), b: {})==0",both,lit(&input),output.len(),lit(&output));
+    }
+    t.rows[0].status = DeclaredSupportStatus::DeclaredRefusal {
+        reason: "refused".into(),
+    };
+    record_verify_b1_promotion(&t, &[cell], &e);
     e.single_signer_verified = false;
     record_verify_beta_roster(&["z", "z", "a"], &t, &e);
 }

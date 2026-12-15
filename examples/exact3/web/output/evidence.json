@@ -11,10 +11,10 @@
     "$LASER build $TMPDIR/output.lsrk --lean --release --target=wasm32 -o $TMPDIR/output.wasm"
   ],
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "vectors": 73,
+  "vectors": 137,
   "test": {
     "ok": true,
-    "passed": 73,
+    "passed": 137,
     "failed": 0,
     "pilot_fuel": 5000000,
     "fuel_exhausted": 0,
@@ -24,14 +24,14 @@
       "pilot"
     ],
     "failures": [],
-    "elapsed_ms": 163068.44
+    "elapsed_ms": 367024.31
   },
   "native64": {
-    "approved": 77,
-    "residual": 52
+    "approved": 142,
+    "residual": 123
   },
   "wasm32": {
-    "approved": 77,
-    "residual": 52
+    "approved": 142,
+    "residual": 123
   }
 }

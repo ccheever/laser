@@ -1,3 +1,4 @@
+from source import joined
 """Run the copied K against every committed answer. No Rust checkout needed."""
 import os, resource, subprocess, sys, tempfile
 from pathlib import Path
@@ -7,7 +8,7 @@ prefix="gcx"
 vectors=(here/"oracle/vectors.txt").read_text()
 indexed=sys.argv[1:]==["indexed"]
 manifest="indexed.modules" if indexed else "modules"
-source="\n".join((here/file).read_text() for file in (here/manifest).read_text().split())
+source=joined(here, manifest)
 if indexed:
     from model_tests import model_tests
     source,names,_=model_tests(source,vectors)

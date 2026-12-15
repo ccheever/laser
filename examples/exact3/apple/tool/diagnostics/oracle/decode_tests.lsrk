@@ -5,8 +5,8 @@ fn at_diagnostics_decode_case(raw: Slice[u8], ok: bool, want: Slice[u8]) -> bool
 	var error: FixedArray[u8,512]=fixed_new()
 	var tape: FixedArray[u32,4100]=fixed_new()
 	let n=at_qualification_decode(raw:, edit doc: doc.as_mut_slice(), edit b: b.as_mut_slice(), edit t: tape.as_mut_slice(), edit error: error.as_mut_slice())
-	if ok: return n==as_i64(want.len) and doc.as_slice().eq_at(0,want)
-	return n==-as_i64(want.len) and error.as_slice().eq_at(0,want)
+	if ok: return n==as_i64(want.len) and base_compare(a: doc.as_slice().take(want.len), b: want)==0
+	return n==-as_i64(want.len) and base_compare(a: error.as_slice().take(want.len), b: want)==0
 
 pub fn test_at_decode_credit() -> bool:
 	facets fuel

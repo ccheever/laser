@@ -182,9 +182,9 @@ test files remain untouched.
 
 ## Audit notes
 
-The ten paired samples for this checkout have medians of 2.40 ms for Rust
-and 17.17 ms for K. Process maxima for the two separate runs are 1,933,312
-and 1,949,696 bytes. The native microbenchmark includes the ABI crossing.
+The ten paired samples for this checkout have medians of 22.41 ms for Rust
+and 37.78 ms for K. Process maxima for the two separate runs are 1,933,312
+bytes each. The native microbenchmark includes the ABI crossing.
 Machine contention and the small workload make these poor predictors for
 a device session.
 
@@ -204,8 +204,10 @@ source loader predated the registry module and printed
 `TypeError: joined() got an unexpected keyword argument 'registry'`.
 A fresh process resumed at integrated() with the prior rung data and same
 compiler. The registry, combined archive and tests all load from disk.
-All comparisons use the lane environment pin, which still names 9d7587d8
-even though the header of COMPILER.md names a newer deployment.
+The earlier checks used the lane environment pin 9d7587d8. When the
+environment moved to 91ed8193 I stopped that run during the stock
+command phase (exit 143) and restarted both the benchmark and full check
+with the new compiler and Lean checker. The timings above use this pin.
 
 A direct rustc preview of the adapter first needed the canvas fixture
 and Debug for Tickets. An overlapping Cargo rebuild temporarily removed
@@ -249,3 +251,9 @@ providers. The adapter still uses exact_forma for the typed edit and
 contract::forma_params::fold_with with the contract vocabulary and
 compiled design selection. Those paths are not replaced by copying an
 isolated editor. No generated Rust binding or copied file is port credit.
+
+The merge to 0b618a2e6 added session/editing's stage, line and call
+modules, now in oracle/providers. Its own coverage still places target
+selection and edit proof in Rust. Refreshing the changed Forma files
+and Plan schema rows left all four joined K inputs byte identical. The
+updated public row iterator is outside the reachable Plan decoder.

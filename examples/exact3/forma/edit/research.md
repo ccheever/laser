@@ -2,7 +2,7 @@
 
 ## Ownership and cost
 
-The four files use the join from [PLAN.md](../PLAN.md). Source bytes
+The four files use the lead's production join. Source bytes
 stay borrowed. Each call creates a K arena of physical lines, a hash
 index for targets and a separate store for inserted or rewritten bytes.
 The linked list keeps original positions stable. A sibling link tracks
@@ -66,8 +66,8 @@ A large validator with several loops failed the Lean cutpoint check.
 Splitting the loops by variant allowed certification. Explicit edit
 annotations are required on each mutable slice. Selecting an immutable
 prefix after computing its length worked for a retry test that could
-not rebind a slice. The macOS linker rejected the SDK 27 TAPI files.
-The launcher selects the installed SDK 26 when no SDK is specified.
+not rebind a slice. The macOS linker rejected the SDK 27 TAPI files;
+see the audit section below for how check.sh now chooses a linker.
 Generated bindings compile in a separate rlib for the benchmark so the
 stock crate retains its unsafe-code restriction.
 
@@ -112,3 +112,63 @@ The group reached rung 3 on 2,200 source and 2,110 test lines. The
 public folding pipeline remains with the sibling group. The crate-wide
 flag in the group evidence stays false until the lead settles the
 other groups.
+
+## Audit preparation, compiler 9d7587d8 (2026-12-15)
+
+This pass reran everything on compiler 9d7587d8 with Rust 1.100.1 and
+widened the evidence where an auditor would look. It found six K
+defects that the earlier 299 vectors and 47 replayed cases missed. All
+six are fixed and each now has Rust-answered vectors:
+
+- A single edit whose result ends in a blank row produced an inverse
+  that lost that row (`keep_blank`, document.lsrk).
+- `when` with no conditions was written without its separating space
+  (params.lsrk).
+- Sizes past 2^32 reached the ABI narrowed. K now refuses them with
+  `the edit exceeds the 32-bit storage limit` before any slice is
+  built (loans.lsrk `forma_edit_size`); the adapter calls it for every
+  length and never narrows with `as`.
+- `batch::mixed` returned an accepted prefix where Rust declines the
+  whole list when a later operation is refused (batch.lsrk).
+- `batch::mixed` accepted an added token with a bare `when` that Rust
+  declines (batch.lsrk `forma_edit_bare_when`).
+- `batch::added` refused a list containing a restore, because K applied
+  the public restore gate to the private batch modes. Rust's batch
+  functions have no gate (edit.lsrk).
+
+The first two came from the adapter probe (`./check.sh probe`), which
+builds the stock crate example against the K adapter and compares one
+million generated inputs per entry. The two `mixed` defects failed
+two chunks of the new seeded batch vectors, and the probe then found
+the `added` gate. The size refusal came from reading
+every `as` in the adapter (STEER step 6). The R9 bypass list (18
+entries) confirms each probe entry fails when its K call is skipped.
+
+The kmutate audit (40 faults per implementation file, seed 1) first
+accepted 62 of 400 faults. Most were refusal branches no vector
+reached: short output loans, malformed role tables, malformed packets,
+job arguments and long ambiguity messages. The harvest now writes
+Rust-answered rows for role-table lookups, every malformed field of
+every operation kind, checked mode-0 batches, stepped edits on
+targeted designs and ambiguity messages long enough to be cut, and
+the replay has K tests for the conditions only the adapter can create.
+The remaining survivors are listed with reasons in
+[mutation-survivors.tsv](mutation-survivors.tsv).
+
+Two compiler limits cost time; both are in BLOCKERS.md. `laser run
+--release` (the mutation command) refused a replay loop that `laser
+test` accepted, with a Lean cutpoint failure, until the loop moved into
+a function taking its storage as `edit` slices. On this Mac, LLD 21
+cannot read SDK 27's TAPI stubs and a Homebrew clang config file pins
+that SDK, so check.sh tests a one-line sanitizer link and falls back to
+the Xcode clang with the system linker; the choice is recorded in
+`evidence.json` as `native_cc`.
+
+What the replay cannot decide stays with Rust and is compared only at
+rung 3: the rename's typed comparison (request 5) and the final check
+(request 6) are host calls. A replay row whose Rust answer is a text
+passed both, so its text is compared; a refusal that came from either
+is not replayed. Rust's ambiguity message is cut at a character
+boundary, but token names are ASCII identifiers, so no reachable
+message has a multibyte character at the cut and K's backoff loop is
+never taken on a Rust input.

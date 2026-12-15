@@ -115,7 +115,7 @@ pub const COOPERATIVE_HOOKS: &[CooperativeDelegateHook] = &[
 pub struct NotificationsReducer;
 mod k;
 mod store;
-use store::{bytes, Table};
+use store::{bytes, Indexed, Stream};
 fn json_bytes(x: &impl Serialize) -> Vec<u8> {
     serde_json::to_vec(x).unwrap()
 }
@@ -146,23 +146,21 @@ fn check(
 }
 pub struct NotificationCenterCore {
     destroyed: bool,
-    channels: Table,
-    delivered: Table,
-    subscription: Table,
-    actions: Table,
-    wakes: Table,
-    borrowed: Option<ChannelConfig>,
+    channels: Indexed<ChannelConfig>,
+    delivered: Indexed<LocalNotification>,
+    subscription: Indexed<PushSubscription>,
+    actions: Stream,
+    wakes: Stream,
 }
 impl Default for NotificationCenterCore {
     fn default() -> Self {
         let mut c = Self {
             destroyed: false,
-            channels: Table::default(),
-            delivered: Table::default(),
-            subscription: Table::default(),
-            actions: Table::default(),
-            wakes: Table::default(),
-            borrowed: None,
+            channels: Default::default(),
+            delivered: Default::default(),
+            subscription: Default::default(),
+            actions: Default::default(),
+            wakes: Default::default(),
         };
         c.upsert_channel("default", "Default", 3, None, false)
             .unwrap();
@@ -186,10 +184,7 @@ impl NotificationCenterCore {
             sound,
             custom_hatches_applied: apply_hatch,
         };
-        self.channels.edit(0, id.as_bytes(), &json_bytes(&c));
-        Ok(self
-            .borrowed
-            .insert(serde_json::from_slice(&self.channels.get(id.as_bytes()).unwrap()).unwrap()))
+        Ok(self.channels.put(id.as_bytes(), c))
     }
     pub fn schedule_local(&mut self, n: LocalNotification) -> Result<(), NotificationError> {
         let (kind, x, y) = match n.trigger {
@@ -208,7 +203,7 @@ impl NotificationCenterCore {
             y,
             self.channels.get(n.channel_id.as_bytes()).is_some(),
         )?;
-        self.delivered.edit(0, n.id.as_bytes(), &json_bytes(&n));
+        self.delivered.put(n.id.clone().as_bytes(), n);
         Ok(())
     }
     pub fn delivered_ids(&self) -> Vec<String> {
@@ -219,7 +214,7 @@ impl NotificationCenterCore {
             .collect()
     }
     pub fn clear_delivered(&mut self, id: &str) -> bool {
-        self.delivered.edit(1, id.as_bytes(), &[])
+        self.delivered.remove(id.as_bytes()).is_some()
     }
     pub fn subscribe_push(
         &mut self,
@@ -241,8 +236,7 @@ impl NotificationCenterCore {
             apns_environment,
             vapid_public_key,
         };
-        self.subscription.edit(0, &[], &json_bytes(&sub));
-        Ok(sub)
+        Ok(self.subscription.put(&[], sub).clone())
     }
     pub fn unsubscribe_push(&mut self) -> Result<(), NotificationError> {
         check(
@@ -252,7 +246,7 @@ impl NotificationCenterCore {
             "",
             0,
             0,
-            self.subscription.edit(1, &[], &[]),
+            self.subscription.remove(&[]).is_some(),
         )
     }
     pub fn handle_tap_or_action(
@@ -260,15 +254,27 @@ impl NotificationCenterCore {
         event: NotificationActionEvent,
     ) -> Result<(), NotificationError> {
         check(0, self.destroyed, "", "", 0, 0, false)?;
-        self.actions
-            .edit(7, &[], &json_bytes(&action_stream_item(&event)));
+        self.actions.push(action_stream_item(&event));
         Ok(())
     }
     pub fn receive_remote_push(&mut self, p: RemotePushPayload) -> Result<bool, NotificationError> {
         check(0, self.destroyed, "", "", 0, 0, false)?;
         let route = k::nt_transition(1, p.content_available, false).unwrap();
         if route == 1 {
-            self.wakes.edit(7, &[], &json_bytes(&p));
+            let keys = bytes(|d| k::nt_layout(1, d).unwrap());
+            let data = [
+                Json::from(p.id),
+                Json::from(p.content_available),
+                Json::from(p.title),
+                Json::from(p.navigate),
+                p.data,
+            ];
+            self.wakes.push(Json::Object(
+                store::fields(&keys)
+                    .map(|s| std::str::from_utf8(s).unwrap().to_string())
+                    .zip(data)
+                    .collect(),
+            ));
         } else {
             let local = LocalNotification {
                 id: p.id,
@@ -279,8 +285,7 @@ impl NotificationCenterCore {
                 attachment_uri: None,
                 data: p.data,
             };
-            self.delivered
-                .edit(0, local.id.as_bytes(), &json_bytes(&local));
+            self.delivered.put(local.id.clone().as_bytes(), local);
         }
         Ok(route == 1)
     }
@@ -294,7 +299,9 @@ impl NotificationCenterCore {
         let mask = k::nt_transition(3, false, false).unwrap();
         self.destroyed = mask & 16 != 0;
         if mask & 32 != 0 {
-            self.subscription.edit(8, &[], &[]);
+            self.subscription.clear();
+            self.actions.close();
+            self.wakes.close();
         }
     }
 }
@@ -344,9 +351,12 @@ impl L1Reducer for NotificationsReducer {
             } => {
                 let op = k::nt_operation(operation.as_bytes(), false, false).unwrap();
                 if op == 1 {
-                    let id = args.get("id").map(json_bytes).unwrap_or_default();
-                    if let Some(s) = next.durable.get_mut("scheduled") {
-                        *s = reduce(op, &json_bytes(s), &id)
+                    if let (Some(arr), Some(id)) =
+                        (next.durable["scheduled"].as_array_mut(), args.get("id"))
+                    {
+                        let mut index = [0, u64::try_from(arr.len()).unwrap()];
+                        let slot = k::nt_fifo(&mut index, 1).unwrap();
+                        arr.insert(usize::try_from(slot).unwrap() - 1, id.clone());
                     }
                     effects.push(ReducerEffect::Reply {
                         request_id: *request_id,
@@ -364,7 +374,7 @@ impl L1Reducer for NotificationsReducer {
             ReducerInput::Stimulus { kind, payload }
                 if k::nt_operation(kind.as_bytes(), false, true).unwrap() == 4 =>
             {
-                if let Ok(e) = serde_json::from_value(payload.clone()) {
+                if let Some(e) = action_record(payload) {
                     effects.push(ReducerEffect::EmitStream {
                         stream_name: kind.clone(),
                         item: action_stream_item(&e),
@@ -375,4 +385,41 @@ impl L1Reducer for NotificationsReducer {
         }
         (next, effects)
     }
+}
+
+fn action_record(v: &Json) -> Option<NotificationActionEvent> {
+    let keys = bytes(|d| k::nt_layout(2, d).unwrap());
+    let loan = store::fields(&keys)
+        .enumerate()
+        .map(|(i, key)| match v {
+            Json::Array(a) => a.get(i),
+            _ => v.get(std::str::from_utf8(key).unwrap()),
+        })
+        .collect::<Vec<_>>();
+    let tags = loan
+        .iter()
+        .map(|x| match x {
+            None => 0,
+            Some(Json::Null) => 1,
+            Some(Json::String(_)) => 2,
+            Some(Json::Bool(_)) => 3,
+            _ => 4,
+        })
+        .collect::<Vec<_>>();
+    if !k::nt_payload(
+        &tags,
+        v.is_array(),
+        v.as_array().map_or(0, |a| u64::try_from(a.len()).unwrap()),
+    )
+    .unwrap()
+    {
+        return None;
+    }
+    Some(NotificationActionEvent {
+        notification_id: loan[0]?.as_str()?.into(),
+        action_id: loan[1]?.as_str()?.into(),
+        foreground: loan[2]?.as_bool()?,
+        navigate: loan[3].and_then(Json::as_str).map(String::from),
+        data: loan[4]?.clone(),
+    })
 }

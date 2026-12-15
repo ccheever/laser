@@ -1,0 +1,70 @@
+const SEAM_BACKGROUND: u64=18446744073709551613
+
+@export_abi
+pub fn seam_source_target(kind: u32,index,send: u64,edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var p: u32=0
+	if kind==0: p=gr_put(edit dst:,p:,s: b"Resource(")
+	if kind==1: p=gr_put(edit dst:,p:,s: b"Mutation(")
+	if kind==2: p=gr_put(edit dst:,p:,s: b"Sent(")
+	if kind>2: return SEAM_NONE
+	p=seam_decimal(edit dst:,p:,n: index)
+	if kind==2:
+		p=gr_put(edit dst:,p:,s: b", ")
+		p=seam_decimal(edit dst:,p:,n: send)
+	return gr_put(edit dst:,p:,s: b")")
+
+// Each installation receives its own latch, including a replacement
+// installed while an earlier host callback is still pending.
+@export_abi
+pub fn seam_source_preload_wake(edit latch: Slice[u64],event: u32,token: u64) -> u64:
+	if latch.len<2: return 0
+	if event==0:
+		latch[0]=token
+		latch[1]=0
+		return 0
+	if event==1 and latch[0]!=0 and latch[1]==0:
+		latch[1]=1
+		return latch[0]
+	if event==2:
+		if token==latch[0]: latch[1]=0
+		return token
+	return 0
+
+@export_abi
+pub fn seam_source_native_handler(own,hosted: u64) -> u64:
+	if own!=0: return own
+	return hosted
+
+// No extension/sync pair passes directly to the host. A named operation
+// requires a table entry even when the table has no cached answer.
+@export_abi
+pub fn seam_source_native_key(body: Slice[u8],edit tmp: Slice[u8],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if not base_accept(body): return SEAM_NONE
+	var p=seam_json_string(s: body,key: b"extension",edit tmp:,edit dst:)
+	if p>=dst.len: return SEAM_NONE
+	p=gr_put(edit dst:,p:,s: b".")
+	let op=seam_json_string(s: body,key: b"sync",edit tmp:,edit dst: dst.tail_mut(p))
+	if op==SEAM_NONE: return SEAM_NONE
+	p+=op
+	if p>=dst.len: return SEAM_NONE
+	let owner=seam_json_string(s: body,key: b"owner",edit tmp:,edit dst: dst.tail_mut(p+1))
+	if owner==SEAM_NONE: return p
+	dst[p]=35
+	return p+1+owner
+
+@export_abi
+pub fn seam_source_native_action(named,exists,cached: bool) -> u32:
+	if not named: return 1
+	if not exists: return 2
+	if cached: return 3
+	return 1
+
+@export_abi
+pub fn seam_source_error(kind: u32,text: Slice[u8],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if not gr_utf8(text): return SEAM_NONE
+	var p: u32=0
+	if kind==0: p=gr_put(edit dst:,p:,s: b"unknown source: ")
+	return gr_put(edit dst:,p:,s: text)

@@ -1,0 +1,61 @@
+// A snapshot starts with five fields followed by five groups. Only the
+// two arbitrary reducer JSON values arrive as compact JSON documents.
+// The public BTree maps supply numeric or byte order for their own keys.
+fn db_snapshot_header(s: Slice[u8], edit dst: Slice[u8]) -> u32:
+  facets fuel
+  var p=db_append(edit dst:, p: 0, value: b"exact-door-snapshot-v1\x00{\x22package_id\x22:")
+  p=db_quoted(s:, at: 0, edit dst:, p:)
+  p=db_append(edit dst:, p:, value: b",\x22provider\x22:")
+  p=db_quoted(s:, at: db_skip(s:, at: 0, count: 1), edit dst:, p:)
+  p=db_append(edit dst:, p:, value: b",\x22binding\x22:")
+  let at=db_skip(s:, at: 0, count: 2)
+  if db_is(s:, at:, word: b"1"): p=db_append(edit dst:, p:, value: b"\x22double\x22")
+  else if db_is(s:, at:, word: b"2"): p=db_append(edit dst:, p:, value: b"\x22fixture\x22")
+  else: p=db_append(edit dst:, p:, value: b"\x22real\x22")
+  p=db_append(edit dst:, p:, value: b",\x22session_state\x22:")
+  p=db_copy(edit dst:, p:, s:, at: db_skip(s:, at:, count: 1))
+  p=db_append(edit dst:, p:, value: b",\x22durable_state\x22:")
+  return db_copy(edit dst:, p:, s:, at: db_skip(s:, at:, count: 2))
+
+@export_abi
+pub fn db_hash(payload: Slice[u8], edit work: Slice[u8], edit dst: Slice[u8]) -> i64:
+  facets fuel
+  let s=payload
+  if not db_valid(s): return -2
+  var at=db_skip(s:, at: 0, count: 5)
+  if at==s.len: return -2
+  var p=db_snapshot_header(s:, edit dst: work)
+  for group in 0..<5:
+    if group==0: p=db_append(edit dst: work, p:, value: b",\x22pending_requests\x22:[")
+    if group==1: p=db_append(edit dst: work, p:, value: b"],\x22pending_wakes\x22:{")
+    if group==2: p=db_append(edit dst: work, p:, value: b"},\x22stream_positions\x22:{")
+    if group==3: p=db_append(edit dst: work, p:, value: b"},\x22pending_gaps\x22:{")
+    if group==4: p=db_append(edit dst: work, p:, value: b"},\x22active_callbacks\x22:[")
+    var first=true
+    while db_is(s:, at:, word: b"+"):
+      at=at+5
+      if not first: p=db_append(edit dst: work, p:, value: b",")
+      first=false
+      if group==0:
+        p=db_copy(edit dst: work, p:, s:, at:)
+        at=db_skip(s:, at:, count: 1)
+      else if group==4:
+        p=db_append(edit dst: work, p:, value: b"[")
+        p=db_copy(edit dst: work, p:, s:, at:)
+        p=db_append(edit dst: work, p:, value: b",")
+        p=db_quoted(s:, at: db_skip(s:, at:, count: 1), edit dst: work, p:)
+        p=db_append(edit dst: work, p:, value: b",")
+        p=db_copy(edit dst: work, p:, s:, at: db_skip(s:, at:, count: 2))
+        p=db_append(edit dst: work, p:, value: b"]")
+        at=db_skip(s:, at:, count: 3)
+      else:
+        p=db_quoted(s:, at:, edit dst: work, p:)
+        p=db_append(edit dst: work, p:, value: b":")
+        p=db_copy(edit dst: work, p:, s:, at: db_skip(s:, at:, count: 1))
+        at=db_skip(s:, at:, count: 2)
+    if not db_is(s:, at:, word: b""): return -2
+    at=at+4
+  if at!=s.len: return -2
+  p=db_append(edit dst: work, p:, value: b"]}")
+  if p==DB_FULL or dst.len<32: return -1
+  return as_i64(base_sha256(s: work.take(p), edit dst:))

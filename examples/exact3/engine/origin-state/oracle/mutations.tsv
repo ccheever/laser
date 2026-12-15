@@ -36,3 +36,7 @@ negative_zero	boundary	b:b.as_slice(),bits:true)==1	b:b.as_slice(),bits:false)==
 invalid_page	boundary	if seq<prior or	if seq>prior or
 reconciliation	boundary	if h[OS_PHASE]==4: return 1	if h[OS_PHASE]==4: return 2
 flat_journal	boundary	if why!=0 and h[p+5]==0 and n==0: h[p+5]=2	if why!=0 and h[p+5]==0 and n==0: h[p+5]=0
+viewport127	boundary	q>=128.0	q>=127.0
+wrapsuccessor	boundary	seq!=18446744073709551615 and seq+1==	seq+%1==
+bothzero	boundary	(bits&0x7fffffffffffffff)==0: return 1	(bits&0x7fffffffffffffff)==0: return 0
+nextinfinity	boundary	if bits==0x7ff0000000000000: return bits	if bits==0x7ff0000000000001: return bits

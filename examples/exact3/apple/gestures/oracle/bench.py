@@ -1,18 +1,18 @@
 """Same detent transaction in optimized stock and adapted processes."""
 import os,sys,subprocess,json,shutil,statistics,re
 from pathlib import Path
-from native import rust,d
+from native import common,rust,d
 from integrate import adapter
 
 def measure():
-    target=d/"bench-target"
+    target=common/"bench-target"
     abi=d/"motion/abi"
     lib=(rust/"apple/src/lib.rs").read_text()
     header=lib[lib.index("/// Flat C-ABI projection of one"):lib.index("pub mod gestures;")+len("pub mod gestures;")]
     env=dict(os.environ,CARGO_PROFILE_RELEASE_LTO="false",GESTURE_BINDINGS=str(d/"gestures.rs"))
     result=dict(name="detent create/register/down/move/move/up/two drains/drop",iterations=1000,raw=[],commands=[])
     def run(*args,**kw):
-        result["commands"].append(" ".join(map(str,args)).replace(str(d),"$TMPDIR").replace(str(rust),"$RUST_TREE"))
+        result["commands"].append(" ".join(map(str,args)).replace(str(d),"$TMPDIR").replace(str(common),"$CARGO_TARGET_DIR/apple-gestures").replace(str(rust),"$RUST_TREE"))
         return subprocess.check_output(args,text=True,env=env,**kw)
     output=run("cargo","build","--release","--locked","--offline","--target-dir",target,"-p","exact-motion","--message-format=json",cwd=rust)
     paths=sorted({str(Path(p).parent) for row in output.splitlines() for p in json.loads(row).get("filenames",[]) if p.endswith(".rlib")})

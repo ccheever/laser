@@ -1,5 +1,5 @@
 {
-  "command": "python3 -B oracle/quick.py focused",
+  "command": "EXPR_TRACE=1 python3 -B ../oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/reference/Cargo.toml -p exact-static-web --lib -- --nocapture --test-threads=1 --include-ignored expr_tests:: dataset::tests:: number_rows::tests::",
   "observed": {
     "expr::dataset::tests::generated_dataset_expressions_carry_their_helpers": {
       "web_dataset_color": 30,
@@ -31,6 +31,7 @@
       "web_expr_conditional": 19,
       "web_expr_disposition": 1188,
       "web_expr_finish": 231,
+      "web_expr_frames": 5,
       "web_expr_literal": 211,
       "web_expr_merge": 2,
       "web_expr_primitive": 188,
@@ -51,6 +52,7 @@
       "web_expr_conditional": 19,
       "web_expr_disposition": 836,
       "web_expr_finish": 231,
+      "web_expr_frames": 5,
       "web_expr_literal": 211,
       "web_expr_merge": 2,
       "web_expr_primitive": 188,
@@ -69,6 +71,7 @@
       "web_expr_arity": 36754,
       "web_expr_conditional": 1417,
       "web_expr_finish": 1440,
+      "web_expr_frames": 1114,
       "web_expr_literal": 2206,
       "web_expr_page": 248,
       "web_expr_primitive": 2414,
@@ -80,6 +83,7 @@
     },
     "expr_tests::id_text_constant_keeps_eager_derive_unfolding": {
       "web_expr_finish": 2,
+      "web_expr_frames": 1,
       "web_expr_literal": 1,
       "web_expr_schedule": 2
     },
@@ -88,6 +92,7 @@
       "web_expr_arity": 31,
       "web_expr_conditional": 1707,
       "web_expr_finish": 39,
+      "web_expr_frames": 26,
       "web_expr_literal": 872,
       "web_expr_schedule": 31
     },
@@ -96,6 +101,7 @@
       "web_expr_arity": 3,
       "web_expr_conditional": 7,
       "web_expr_finish": 5,
+      "web_expr_frames": 4,
       "web_expr_literal": 16,
       "web_expr_page": 10,
       "web_expr_schedule": 5
@@ -144,6 +150,7 @@
       "web_expr_conditional": 19,
       "web_expr_disposition": 836,
       "web_expr_finish": 231,
+      "web_expr_frames": 5,
       "web_expr_literal": 211,
       "web_expr_merge": 2,
       "web_expr_primitive": 188,

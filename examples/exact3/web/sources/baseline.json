@@ -1,0 +1,87 @@
+{
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "failures": [],
+  "rung1": {
+    "commands": [
+      "$LASER build $TMPDIR/websources.lsrk --release --lean --emit-abi $TMPDIR --static-lib $TMPDIR/libwebsources.a",
+      "$LASER verify $TMPDIR/websources.lsrk --target=native64 --lean --json",
+      "$LASER build $TMPDIR/websources.lsrk --release --lean --target=wasm32 -o $TMPDIR/websources.wasm",
+      "$LASER verify $TMPDIR/websources.lsrk --target=wasm32 --lean --json"
+    ],
+    "native64": {
+      "approved": 4,
+      "residual": 0
+    },
+    "wasm32": {
+      "approved": 4,
+      "residual": 0
+    }
+  },
+  "rung2": {
+    "commands": [
+      "rustc --version",
+      "rustc --edition=2021 -O $TMPDIR/bench.rs -L $TMPDIR -lstatic=websources -o $TMPDIR/bench",
+      "$TMPDIR/bench"
+    ]
+  },
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "carrier": {
+    "iterations": 800000,
+    "columns": [
+      "rust_ns",
+      "k_ns"
+    ],
+    "pairs": [
+      [
+        6775000,
+        3179167
+      ],
+      [
+        1219375,
+        181945875
+      ],
+      [
+        1219125,
+        3193625
+      ],
+      [
+        45454875,
+        4208834
+      ],
+      [
+        56088166,
+        14459625
+      ],
+      [
+        1220333,
+        30837875
+      ],
+      [
+        21865541,
+        145078541
+      ],
+      [
+        1218333,
+        181743333
+      ],
+      [
+        1219625,
+        83841542
+      ],
+      [
+        97123125,
+        3171791
+      ],
+      [
+        24615708,
+        58377542
+      ]
+    ],
+    "heap_bytes_per_call": [
+      0,
+      0
+    ]
+  }
+}

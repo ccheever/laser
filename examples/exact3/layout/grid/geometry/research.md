@@ -46,7 +46,7 @@ The pinned Rust source stays untouched. A separate capture copy renames
 both original files, adds field access for private constructor results
 and records distinct little-endian calls. The reference ran all 65 grid
 tests including ignored cases. The capture ran the same 65 tests and
-twelve extra fixtures. Seeds 918273645 and 0x791bc2d3 supplement the
+fourteen extra fixtures. Seeds 918273645 and 0x791bc2d3 supplement the
 domain sweeps. The integration copy replaces both original files and
 compares the test trees byte for byte with the pin before Cargo runs.
 The adapter's capture branches are disabled there.
@@ -55,14 +55,21 @@ The adapter's capture branches are disabled there.
 |---|---|
 | Helper archive | 1,203 approved sites and 514 residual checks |
 | Full archive with K guard tests | 1,185 approved sites and 508 residual checks on each target |
-| Direct helper replay | 3,046 forwarded rows, 10,372 comparisons in 22 tests and Wasm |
-| Full replay | 46,399 distinct calls across 27 operations, 2,334 batches plus one guard test, and Wasm |
+| Direct helper replay | 3,058 forwarded rows, 10,384 comparisons and a missing-root guard in 23 tests, plus Wasm replay |
+| Full replay | 46,454 distinct calls across 27 operations, 2,336 batches plus one guard test, and Wasm |
 | Native overlay | 65 grid and 181 block passed, four block tests ignored |
+
+Operation 10 includes 32 release inputs from the Rust point helper
+with the check flag cleared. For the new boundaries, the checked
+capture returns eight additional panic replies while the release
+helper returns packed coordinates. Twelve new item calls isolate
+the clamp after block-to-inline transfer. Both NaN bounds return
+NanInput and both succeed when the measure pass skips transfer.
 
 The two replays overlap. Their counts should stay separate. Both run
 optimized native, ASan and UBSan native, and Pilot through laser test.
 Node replays the same calls against release Wasm. The full trace includes
-583 container calls, 6,981 item calls and 212 tree
+584 container calls, 6,993 item calls and 212 tree
 requests or answers. See [evidence](evidence.json) for the individual
 operation frequencies, hashes, host, toolchains and commands.
 The block suite includes the named-placement edit test. Its ignored
@@ -87,7 +94,7 @@ The constructors use the declared default space and conversion
 functions. The K ABI uses gd_flag. No K floating-point arithmetic
 depends on untyped literals.
 
-Of the distinct calls, 61 expect a panic. The projection preserves
+Of the distinct calls, 69 expect a panic. The projection preserves
 missing calculation IDs until K actually reaches a lookup. This
 matters for baseline selection, early tree hints, auto-repeat, row
 tracks, stretch and competing diagnostics on different sides.
@@ -124,18 +131,14 @@ first rerun of an intentionally corrupted intrinsic switch stopped at
 `Error: geometry guard 7`. The runner now reports that guard and
 still requires a vector mismatch for each targeted mutation.
 
-The helper suite seeds 45 changes. The full suite seeds 16 more,
+The helper suite seeds 45 changes. The full suite seeds 23 more,
 including sibling order, error propagation, transfer and fitting.
 The separate [sample](oracle/full/kmutate.tsv) tries 40 mutations
 per production file, seed 1. Its runner rebuilds from the mutated
 directory with the grid schema and vendored K files borrowed from the
 parent. The current runner exercises both vector sets on Wasm.
-The axes sample started with the full vectors alone. All three axes
-survivors also passed separate runs with both sets. They return equal
-operands, set an unused safety bit or initialize a variable overwritten
-before use. The full vectors alone missed changes to the helper for
-precomputed cyclic basis flags. The
-direct helper vectors caught those changes. The additional tree cases
+The direct helpers catch changes to precomputed cyclic basis flags
+which the full vectors alone missed. The additional tree cases
 isolate nonzero roots, dependency flags, gap and text gates, missing
 minimum lengths, and the difference between wrapped rows and columns.
 Of 280 seeds, 273 failed and seven were equivalent. None timed out
@@ -149,8 +152,16 @@ edited parameter, so the code uses `draft`. Named parameters caught a
 parent and child reversal before execution. The grid build still joins
 the nested and edited records in the order in SOURCES.
 
+The merge retains the lead’s additional missing-root regression.
+It passes a one-node table with root index one and seven remaining
+child credits. The walk must return false without spending any credits.
+
 ## Timing and memory
 
+The table below records this lane's Linux run at 7fce24244. Its
+two CSV files are available at that revision. The current files in
+`oracle/` are the lead's macOS measurements, including the two new
+tree workloads, reported in the [grid study](../research.md#paired-measurements-after-both-handoffs).
 The workloads and timing rule follow the lead's existing benchmark.
 Each of 15 pairs alternates which implementation runs first. A third
 Rust run measures noise. The checksums include geometry and job credit
@@ -163,8 +174,13 @@ the machine.
 
 | Workload per sample | K time change | Interval | Rust control | Rust RSS | K RSS |
 |---|---:|---:|---:|---:|---:|
-| [524,288 alignments](oracle/alignment.csv) | +108.16% | +99.08 to +135.18% | −1.31% | 2,359,296 B | 2,359,296 B |
-| [128 solves with 16 children](oracle/solve.csv) | +188.08% | +182.45 to +210.52% | +0.77% | 2,359,296 B | 2,359,296 B |
+| 524,288 alignments | +108.16% | +99.08 to +135.18% | −1.31% | 2,359,296 B | 2,359,296 B |
+| 128 solves with 16 children | +188.08% | +182.45 to +210.52% | +0.77% | 2,359,296 B | 2,359,296 B |
+
+On the merged Linux checkout, both benchmark commands produced
+15 pairs per workload. The checksums for alignment, solve, default
+tree hints and forced unproven hints matched the corresponding
+committed CSVs. Absolute timing and memory vary between hosts.
 
 The solve includes full style projections, repeated temporary Rust
 vector allocations, native calls and K work. The measurements do not

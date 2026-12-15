@@ -23,6 +23,7 @@ python3 oracle/vectors.py
 run 2 "$LASER" test "$S/faultsv.lsrk"
 run 2 python3 oracle/mutate.py "$S/faultsv.lsrk" oracle/mutations.tsv
 run 1 bash oracle/masks.sh
+run 0 bash oracle/limits_rust.sh
 run 1 bash oracle/wasm.sh "$S/faultsv.lsrk" faultsv
 run 0 bash oracle/disk.sh
 run 1 bash oracle/build.sh
@@ -40,4 +41,6 @@ run 0 python3 oracle/cuts.py
 run 2 "$LASER" test "$S/cutv.lsrk"
 run 2 python3 oracle/mutate.py "$S/cutv.lsrk" oracle/cuts.tsv
 bash oracle/extended.sh
+# The committed vectors kmutate compares with, replayed with no Rust tree.
+run 2 python3 oracle/regression.py
 python3 oracle/evidence.py finish

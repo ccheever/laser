@@ -172,6 +172,15 @@ pub enum Ty {
 }
 
 impl Ty {
+    /// @ref LLP 0043.025.002#imported-declarations — identity dependencies
+    /// of shared K signatures. Eligibility still requires a checked layout.
+    pub fn k_record_dependency(self) -> Option<RecordId> {
+        match self {
+            Self::Record(r) | Self::Arena(r) | Self::SlabView(r) | Self::RowEdit(r) => Some(r),
+            _ => None,
+        }
+    }
+
     pub const fn representation(self) -> Self {
         match self {
             Self::Scalar(s) => Self::Scalar(s.representation()),

@@ -1,0 +1,523 @@
+{
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "rungs": {
+    "1": [
+      {
+        "command": "$LASER verify api.lsrk --target=native64 --lean --json",
+        "exit": 0,
+        "approved": 362,
+        "sites": 571,
+        "residual": 209
+      },
+      {
+        "command": "$LASER build probe.lsrk --target=native64 --release --lean --static-lib libprobe.a --emit-abi probeabi",
+        "exit": 0
+      }
+    ],
+    "2": [
+      {
+        "command": "cargo build --offline --locked --release -p contract --lib --message-format=json",
+        "exit": 0
+      },
+      {
+        "command": "/home/ccheever/.rustup/toolchains/1.100.1-x86_64-unknown-linux-gnu/bin/rustc --edition=2021 -C opt-level=2 -C panic=abort $PLAN_SRC/account/oracle/corpus.rs --extern exact_plan=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/exact-plan/3924ae69a0867cf6/out/libexact_plan-3924ae69a0867cf6.rlib --extern contract=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/libcontract.rlib -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/aho-corasick/a8eab1de096c765b/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/allocator-api2/f62e1a9c9dd35835/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/arcstr/2c60c3adc9dab694/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/arcstr/82028859d7d42e07/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/arcstr/d16629fe41755403/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/arcstr/d69638ae06f23070/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/autocfg/d322d5601b4d2033/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/base64/4e67f33153410bec/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/bitflags/18d8c11ef39ec8a6/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/block-buffer/0060a63918e6722c/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/block-buffer/07e7a71b8e40fb91/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/block-buffer/0f1695b95f9ecd8f/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/block-buffer/5596688646ec2732/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/block-buffer/5f31f383e62714b7/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/bytecount/b522e5c91c65e4a2/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/castaway/9c3835afae77afe9/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/cfg-if/01c62c091c5a4844/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/cfg-if/0ec0214b33ad56ae/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/cfg-if/8f8bb75a5f92ed2e/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/cfg-if/bf911b2e3e54e42a/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/cfg-if/dbbcafb6e8b861cd/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/compact_str/6db16124022d7cf9/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/contract-analyze/531dfc061113b2bd/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/contract-lower/f3fc81aada829bfd/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/contract-syntax/1d90ad31a94e68b3/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/contract-types/bba78625771d3aca/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/contract/51620d66ec45422e/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/cow-utils/e75b485535bd5703/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/cpufeatures/a95e9d2ebf1c6665/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/cpufeatures/afc88f211c8a97f4/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/cpufeatures/c7c8e347c62fbbc6/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/cpufeatures/e4dac7e0cd60cb65/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/cpufeatures/f5d1cf423c720f13/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/crypto-common/3e808061153672bc/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/crypto-common/76fad13ea0077166/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/crypto-common/96b3e1c85d9f105f/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/crypto-common/9db0796252916eff/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/crypto-common/a8f7ee1eef358cda/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/cssparser/c55b1377c81bcc1a/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/digest/0003a18424047cde/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/digest/149639c8384022b1/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/digest/77fb9202ebb54354/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/digest/b99a169792eda02d/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/digest/cd84096d5ad164e7/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/displaydoc/3f2a141f24c15b9c/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/displaydoc/c73a25d86aed95fc/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/dtoa-short/990908da07d8b2df/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/dtoa/b0c2b0c45abab0cc/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/exact-canvas/08f46c0539192819/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/exact-canvas/32b0000e0e52409e/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/exact-color/b672abdd5d078dde/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/exact-color/fc2bb55b0a2600f7/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/exact-core-eval/76e53db8270d6249/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/exact-core-route/9675cb1e74dd7001/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/exact-core/387022e18cfe8fa6/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/exact-data-seam/60a741d113334e9f/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/exact-data-seam/6efca4d707f90861/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/exact-data-seam/f35e847e5b3a9312/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/exact-filesystem/1bc5d7f11f40066d/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/exact-forma/cc175185db1b0a84/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/exact-grants/082836768ad993ef/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/exact-grants/5d05ed88cc438915/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/exact-js-value/0d603a6e56c4a61a/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/exact-js-value/767aadce148ab7d3/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/exact-js-value/dbd36a323ce495a2/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/exact-kernel-style/bb57561da6394c65/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/exact-layout-block/1754324884f97402/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/exact-layout-flex/5d8054f4fa70837f/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/exact-layout-grid/bd8a90daed775c7a/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/exact-layout-unit/673cf93bb31d8365/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/exact-layout/b2701dd2103b0e73/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/exact-location/0c162ea54bbaa64f/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/exact-module-schema/7b7ad535ef51a16b/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/exact-motion/8bfc6bc67125cc30/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/exact-motion/d9c718a271a91af7/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/exact-num/3881b07d9745e12f/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/exact-num/73db06014f149861/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/exact-num/993a75cf3d76d363/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/exact-num/a44fb06ca0a9056a/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/exact-num/ce37a458ea4fdb8e/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/exact-plan-analysis/7807e7eb44192cf3/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/exact-plan-analysis/c2c9ca938399407d/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/exact-plan-analysis/de51e9b6e47149cc/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/exact-plan-kernel-helpers/1f94ac5c9cf70042/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/exact-plan/08d4f306690e66de/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/exact-plan/0bfa27da648fd210/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/exact-plan/3924ae69a0867cf6/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/exact-plan/40cba56c5fb9d11e/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/exact-plan/98b5b5cfcced1f54/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/exact-plan/9a208a6c2c09a5e1/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/exact-plan/c925e64a68ee6e1e/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/exact-plan/d2d300c7f1ad45ed/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/exact-route/06652ded7a451cee/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/exact-schema/0e4d158369623c23/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/exact-schema/8f2ef6136eb7b59f/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/exact-stdlib/1868f4b0976e4995/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/exact-svg-file/0471c20b41645f7d/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/exact-svg-parse/6141e27faedb525c/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/exact-text-tables/d6ba4218a3784d8b/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/exact-text/e6aceb01c2d7c801/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/fastrand/6bc02f0ef449f9d4/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/foldhash/523ccdff1643f801/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/form_urlencoded/3b546a7307514f45/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/form_urlencoded/4abe0f9c4c7e5155/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/form_urlencoded/5189339c4f78df49/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/form_urlencoded/8f98e4920846665c/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/form_urlencoded/d756ba968d3a85c1/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/form_urlencoded/ee72a51fe1095306/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/generic-array/56f1744e8807b88a/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/generic-array/89b79b8408d12a04/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/generic-array/c57da6de1523c658/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/generic-array/ccc9053093aed494/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/generic-array/d9aa64a177a340e6/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/glob/fdeb2884f135e92c/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/hashbrown/3fc8ababc78270e1/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/icu_casemap/3b34b352012a7a24/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/icu_casemap_data/8d063b6c3849ecc8/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/icu_collections/74044a00328d6bc6/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/icu_collections/c1721437d84e5234/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/icu_locale/2d0ffcc31b4f7376/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/icu_locale_core/202e5af6cb955fd1/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/icu_locale_core/cebf6599a1248a74/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/icu_locale_data/9350b8bfdff58196/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/icu_locale_fallback/b9579610f4fcf7cb/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/icu_locale_fallback_data/5f546e7678f54232/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/icu_normalizer/4fa469c9f1dd7554/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/icu_normalizer/ff6e1049a23ec54b/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/icu_normalizer_data/0538e25adcfb0b7c/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/icu_normalizer_data/bcf3a5d272340e0b/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/icu_properties/1cb090147327ab8c/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/icu_properties/a5ddc1f2c7a5e4bf/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/icu_properties_data/7c99093d9aa81448/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/icu_properties_data/d18f94d02d1bdac6/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/icu_provider/a950ac67a81eb082/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/icu_provider/ac4ae6916503164f/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/icu_segmenter/a71e55c67753fc43/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/icu_segmenter_data/41e0cbca4dde88be/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/idna/54f8398732a195c5/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/idna/7fd1a367bbba8723/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/idna_adapter/b9837c4ba4158a79/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/idna_adapter/da8286d8c14b2312/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/itoa/1430a492aa03d39f/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/itoa/2f88c0ec8c5ed536/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/itoa/4279c9daf1ed534b/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/itoa/69ce750b5816d676/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/itoa/7f898d42a9e6e4da/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/libc/62fafb573be4261c/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/libm/92830b457a130cab/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/libm/e905c6e56b32fe70/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/litemap/65e6ab125ed1431d/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/litemap/eb3673197a3fe7d2/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/memchr/4de49291ede15c8a/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/memchr/68cbf4a9b7fc3f61/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/memchr/ab56b39818ac68b6/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/memchr/af5a3dfb15e5e8de/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/memchr/bd9f24bc6c6fd417/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/nonmax/cd841faa31367737/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/num-bigint/cff86e5af29e033f/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/num-integer/e62eaa484df0e9f6/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/num-traits/e4db46db91a575e2/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/oxc_allocator/0819dfaaec5bb07a/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/oxc_ast/1233b1e749705cd2/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/oxc_ast_macros/3c22a941e31e1ec6/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/oxc_ast_visit/f5ff65eeaf2b9d9f/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/oxc_data_structures/09b79079688f316b/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/oxc_diagnostics/0fb8248c1fdb809a/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/oxc_ecmascript/9bc058fda9b78e18/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/oxc_estree/d1df9a633dfd1179/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/oxc_index/ac1d15be414a1387/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/oxc_parser/d307abc2ba2631f1/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/oxc_regular_expression/21ecc8aed8847fd0/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/oxc_span/90cb93ac2c98bf94/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/oxc_str/17644d981465687b/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/oxc_syntax/726bb298a75779d1/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/percent-encoding/090ca2764a23eb49/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/percent-encoding/74e2f938c3fdf2de/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/percent-encoding/79ba05f89f2a0471/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/percent-encoding/8d9621ef0f3879b8/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/percent-encoding/f8205336234bc4b6/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/percent-encoding/fb9eadb2e68770e0/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/phf/501e5c914623e222/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/phf/f033e7b0af6cbd7e/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/phf_generator/1791a29765c5a41b/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/phf_macros/5faa9710869b8aa1/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/phf_shared/34349b814d04bdf7/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/phf_shared/56276f6927f9452c/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/plan-code-k/9ffe51926e2fb16e/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/plan-code-k/b025bce55a5c6aa9/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/potential_utf/097283e9527ea1be/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/potential_utf/109b8b9e48c8fda0/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/proc-macro2/054944dc59251c87/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/proc-macro2/2cde21c167b78fbf/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/proc-macro2/633ed8aa4201256f/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/proc-macro2/89c8a7d77dd7b8a5/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/quote/17fd371728774992/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/quote/6111edd72d7a5f32/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/quote/8151e8344c48c701/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/quote/8bc6930209ffff38/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/regex-automata/0aca7b191c49282a/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/regex-syntax/617a8ea59fc27827/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/regex/53ff79bee25bbb68/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/rustc-hash/b3135484af9b22d2/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/rustversion/da96aa4c56ef804f/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/semver/78547f99f52a4ded/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/seq-macro/32c90449d99d17e2/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/serde/19875f54ebc123b1/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/serde/2b9d6736e80212c4/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/serde/33c67b6dd4db29d0/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/serde/8947ee94ce012daf/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/serde/c776992adf349118/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/serde_core/36c04b071d1b050d/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/serde_core/5e1dc1dd18aaa30b/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/serde_core/b4b0d12a61d92a52/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/serde_core/b4ffbb31518d1d94/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/serde_core/d074e1d1420f60f1/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/serde_derive/1b9f8ece2a2b15d8/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/serde_derive/25ac741fc75ab18f/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/serde_derive/9bee87d722188601/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/serde_derive/f4beb49bd05cdd8b/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/serde_json/72e35738325ab023/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/serde_json/74e86bc5c6beee97/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/serde_json/790b96c0bdb3ef7c/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/serde_json/a3e231e752f4e9ef/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/serde_json/db39a7b5adefb9d2/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/serde_spanned/aec6e726ce659e8c/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/sha2/131ce983bdf77fa8/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/sha2/8b9561639e0dfe9e/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/sha2/d6200ffcb570f94a/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/sha2/e083a895975bf193/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/sha2/f0a11ceb1f87a5ce/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/siphasher/d4c34806eb2acf58/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/siphasher/d66e5f595047d264/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/smallvec/7ba50f4e5d480ac7/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/smallvec/8399cf0babaf7ccd/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/smawk/b47d4bba2391366f/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/smol_str/4d83c3e6872f00c6/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/stable_deref_trait/a090e3f73ece4e26/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/stable_deref_trait/c2f6716d30e9f34b/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/static_assertions/13e19c1d882705e3/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/syn/481559b8a3dd7938/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/syn/4a167e90202fc559/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/syn/4ac5a9d2cdc335a6/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/syn/784c7b9fbdd2da20/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/syn/833434dcbf158a6c/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/synstructure/36b2e65aee089d19/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/synstructure/e6ffc82ec48aa248/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/textwrap/f9e896238a623b99/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/tinystr/382b0185a1766b82/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/tinystr/c662d700837f4ea8/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/toml/1bd5f485bc2e1ec7/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/toml_datetime/2f900bc066729daf/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/toml_parser/2b961285fc72d7c3/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/toml_writer/1cf04e52e22a026f/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/triomphe/0928adbc8df1ecea/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/triomphe/67b8f87bfd251804/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/triomphe/87c6757f9f410f9a/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/triomphe/b5ca1b5f4efa0bd7/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/typenum/29d35e79b840952e/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/typenum/39e1fb58ee8c5d0f/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/typenum/b60f8656af701d43/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/typenum/ba47803d355b4883/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/typenum/c578accf84de2b49/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/unicode-id-start/b872055e760f69ce/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/unicode-ident/38e86bbf69ccf8ba/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/unicode-ident/b1990406b7255420/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/unicode-segmentation/0be06d151de9ebce/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/unicode-width/1d6db5a5afee2b7f/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/url/08da995635984cb1/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/url/be6bfb89737b801d/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/utf8_iter/06610324274fb330/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/utf8_iter/860031ce130d2ccb/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/utf_types/60ff7c8d2da756d6/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/utf_types/76be14dce642c47c/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/version_check/2842dc2337f832e9/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/version_check/bbae97a250608710/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/winnow/1c76cae2c19204be/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/writeable/0dd0c861e284b1d5/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/writeable/3182363a4f04e83e/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/yoke-derive/0fe7d5af57b3745a/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/yoke-derive/8886f59604ba7310/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/yoke/44d6fbdc4ec1cc4f/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/yoke/c1d9c6179e1b69c7/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/zerofrom-derive/c5c5a885f0ecbf90/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/zerofrom-derive/cdadd72917e11e2b/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/zerofrom/596e65ceb28ccf6c/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/zerofrom/747dc79e6ac91078/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/zerotrie/2824816875544751/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/zerotrie/a9e14c707709bac4/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/zerovec-derive/375f08a36a0e1ba3/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/zerovec-derive/3e6677c8d5d60e99/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/zerovec/18ff149131a4a4c5/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/zerovec/666377ff1df95546/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/zmij/16d9e580b58434bb/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/zmij/69655f405f77c876/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/zmij/a56028fa40062f52/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/zmij/bc8c01de765ad21c/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/zmij/e5b9eb56c1bbaf1b/out -Ldependency=/home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/zmij_ecma/e762be632520a074/out -o corpus",
+        "exit": 0
+      },
+      {
+        "command": "./corpus $RUST_TREE corpus.bin",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test account.lsrk --target=native64 --pilot-fuel 200000000 --json",
+        "exit": 0,
+        "passed": 112,
+        "failed": 0,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "pilot_fuel": 200000000,
+        "fuel_exhausted": 0
+      },
+      {
+        "command": "$LASER test account_account.lsrk --target=native64 --pilot-fuel 200000000 --json",
+        "exit": 1,
+        "passed": 52,
+        "failed": 60,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "pilot_fuel": 200000000,
+        "fuel_exhausted": 0,
+        "mutation": [
+          "if source.kind==PLAN_SOURCE_ORDINARY and plan_is_account_source(name):",
+          "if false:"
+        ]
+      },
+      {
+        "command": "$LASER test account_credentialed.lsrk --target=native64 --pilot-fuel 200000000 --json",
+        "exit": 1,
+        "passed": 98,
+        "failed": 14,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "pilot_fuel": 200000000,
+        "fuel_exhausted": 0,
+        "mutation": [
+          "else if source.kind==PLAN_SOURCE_ORDINARY and plan_account_in(names: credentialed, spans:, data:, s: name):",
+          "else if false:"
+        ]
+      },
+      {
+        "command": "$LASER test account_authorization.lsrk --target=native64 --pilot-fuel 200000000 --json",
+        "exit": 1,
+        "passed": 109,
+        "failed": 3,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "pilot_fuel": 200000000,
+        "fuel_exhausted": 0,
+        "mutation": [
+          "lower: b\"authorization\")",
+          "lower: b\"authorizations\")"
+        ]
+      },
+      {
+        "command": "$LASER test account_cookie.lsrk --target=native64 --pilot-fuel 200000000 --json",
+        "exit": 1,
+        "passed": 110,
+        "failed": 2,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "pilot_fuel": 200000000,
+        "fuel_exhausted": 0,
+        "mutation": [
+          "lower: b\"cookie\")",
+          "lower: b\"cookies\")"
+        ]
+      },
+      {
+        "command": "$LASER test account_secret.lsrk --target=native64 --pilot-fuel 200000000 --json",
+        "exit": 1,
+        "passed": 111,
+        "failed": 1,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "pilot_fuel": 200000000,
+        "fuel_exhausted": 0,
+        "mutation": [
+          "pat: b\"{secret:\")",
+          "pat: b\"{secrets:\")"
+        ]
+      },
+      {
+        "command": "$LASER test account_host.lsrk --target=native64 --pilot-fuel 200000000 --json",
+        "exit": 1,
+        "passed": 111,
+        "failed": 1,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "pilot_fuel": 200000000,
+        "fuel_exhausted": 0,
+        "mutation": [
+          "host_owned: plan_host_owned(source))",
+          "host_owned: false)"
+        ]
+      },
+      {
+        "command": "$LASER test account_empty.lsrk --target=native64 --pilot-fuel 200000000 --json",
+        "exit": 1,
+        "passed": 111,
+        "failed": 1,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "pilot_fuel": 200000000,
+        "fuel_exhausted": 0,
+        "mutation": [
+          "if scoped.len==0:\n\t\tdst.clear()\n",
+          "if scoped.len==0:\n"
+        ]
+      },
+      {
+        "command": "$LASER test account_reply.lsrk --target=native64 --pilot-fuel 200000000 --json",
+        "exit": 1,
+        "passed": 111,
+        "failed": 1,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "pilot_fuel": 200000000,
+        "fuel_exhausted": 0,
+        "mutation": [
+          "if not plan_account_edge(edit edges:, read: action, dependent: slot): return PLAN_ACCOUNT_FAILED",
+          "let _=0"
+        ]
+      },
+      {
+        "command": "$LASER test account_send_scope.lsrk --target=native64 --pilot-fuel 200000000 --json",
+        "exit": 1,
+        "passed": 94,
+        "failed": 18,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "pilot_fuel": 200000000,
+        "fuel_exhausted": 0,
+        "mutation": [
+          "and marked.at(slot-graph.derives)==0:",
+          "and false:"
+        ]
+      },
+      {
+        "command": "$LASER test account_writes.lsrk --target=native64 --pilot-fuel 200000000 --json",
+        "exit": 1,
+        "passed": 89,
+        "failed": 23,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "pilot_fuel": 200000000,
+        "fuel_exhausted": 0,
+        "mutation": [
+          "if not plan_account_edge(edit edges:, read: action, dependent: graph.slots+slot): return PLAN_ACCOUNT_FAILED",
+          "let _=0"
+        ]
+      },
+      {
+        "command": "$LASER test account_then.lsrk --target=native64 --pilot-fuel 200000000 --json",
+        "exit": 1,
+        "passed": 111,
+        "failed": 1,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "pilot_fuel": 200000000,
+        "fuel_exhausted": 0,
+        "mutation": [
+          "if not plan_account_edge(edit edges:, read: graph.slots+row.slot, dependent: graph.actions+row.then): return PLAN_ACCOUNT_FAILED",
+          "let _=0"
+        ]
+      },
+      {
+        "command": "$LASER test account_placeholder.lsrk --target=native64 --pilot-fuel 200000000 --json",
+        "exit": 1,
+        "passed": 111,
+        "failed": 1,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "pilot_fuel": 200000000,
+        "fuel_exhausted": 0,
+        "mutation": [
+          "if not plan_account_edge(edit edges:, read: p, dependent: i): return PLAN_ACCOUNT_FAILED",
+          "let _=0"
+        ]
+      },
+      {
+        "command": "$LASER test account_frame.lsrk --target=native64 --pilot-fuel 200000000 --json",
+        "exit": 1,
+        "passed": 111,
+        "failed": 1,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "pilot_fuel": 200000000,
+        "fuel_exhausted": 0,
+        "mutation": [
+          "arm=plan_regions_read(t: regions, cells:, data:, id: region).arm",
+          "arm=arm"
+        ]
+      },
+      {
+        "command": "$LASER test account_resources.lsrk --target=native64 --pilot-fuel 200000000 --json",
+        "exit": 1,
+        "passed": 92,
+        "failed": 20,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "pilot_fuel": 200000000,
+        "fuel_exhausted": 0,
+        "mutation": [
+          "if index and table==PLAN_TABLE_RESOURCES:",
+          "if false:"
+        ]
+      },
+      {
+        "command": "$LASER test account_derives.lsrk --target=native64 --pilot-fuel 200000000 --json",
+        "exit": 1,
+        "passed": 91,
+        "failed": 21,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "pilot_fuel": 200000000,
+        "fuel_exhausted": 0,
+        "mutation": [
+          "if index and table==PLAN_TABLE_DERIVES:",
+          "if false:"
+        ]
+      },
+      {
+        "command": "$LASER test account_slots.lsrk --target=native64 --pilot-fuel 200000000 --json",
+        "exit": 1,
+        "passed": 88,
+        "failed": 24,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "pilot_fuel": 200000000,
+        "fuel_exhausted": 0,
+        "mutation": [
+          "if op==PLAN_ACCOUNT_OP_LOAD_SLOT:",
+          "if false:"
+        ]
+      },
+      {
+        "command": "$LASER test account_mutation_reads.lsrk --target=native64 --pilot-fuel 200000000 --json",
+        "exit": 1,
+        "passed": 110,
+        "failed": 2,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "pilot_fuel": 200000000,
+        "fuel_exhausted": 0,
+        "mutation": [
+          "if index and table==PLAN_TABLE_MUTATIONS:",
+          "if false:"
+        ]
+      },
+      {
+        "command": "$LASER test account_items.lsrk --target=native64 --pilot-fuel 200000000 --json",
+        "exit": 1,
+        "passed": 108,
+        "failed": 4,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "pilot_fuel": 200000000,
+        "fuel_exhausted": 0,
+        "mutation": [
+          "if op==PLAN_ACCOUNT_OP_LOAD_ITEM or op==PLAN_ACCOUNT_OP_LOAD_BOUND or op==PLAN_ACCOUNT_OP_LOAD_INDEX:",
+          "if false:"
+        ]
+      },
+      {
+        "command": "$LASER test account_refresh.lsrk --target=native64 --pilot-fuel 200000000 --json",
+        "exit": 1,
+        "passed": 111,
+        "failed": 1,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "pilot_fuel": 200000000,
+        "fuel_exhausted": 0,
+        "mutation": [
+          "if op==PLAN_ACCOUNT_OP_REFRESH or op==PLAN_ACCOUNT_OP_MORE",
+          "if op==PLAN_ACCOUNT_OP_MORE"
+        ]
+      },
+      {
+        "command": "$LASER test account_regions.lsrk --target=native64 --pilot-fuel 200000000 --json",
+        "exit": 1,
+        "passed": 108,
+        "failed": 4,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "pilot_fuel": 200000000,
+        "fuel_exhausted": 0,
+        "mutation": [
+          "\tvar status=plan_account_region_edges(tables:, cells:, data:, code:, graph:, edit edges:)",
+          "\tvar status: u32=0"
+        ]
+      },
+      {
+        "command": "$LASER test account_handlers.lsrk --target=native64 --pilot-fuel 200000000 --json",
+        "exit": 1,
+        "passed": 106,
+        "failed": 6,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "pilot_fuel": 200000000,
+        "fuel_exhausted": 0,
+        "mutation": [
+          "if status==0: status=plan_account_handler_edges(",
+          "if false: status=plan_account_handler_edges("
+        ]
+      },
+      {
+        "command": "$LASER test account_pages.lsrk --target=native64 --pilot-fuel 200000000 --json",
+        "exit": 1,
+        "passed": 111,
+        "failed": 1,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "pilot_fuel": 200000000,
+        "fuel_exhausted": 0,
+        "mutation": [
+          "if status==0: status=plan_account_page_edges(",
+          "if false: status=plan_account_page_edges("
+        ]
+      },
+      {
+        "command": "$LASER test account_timers.lsrk --target=native64 --pilot-fuel 200000000 --json",
+        "exit": 1,
+        "passed": 110,
+        "failed": 2,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "pilot_fuel": 200000000,
+        "fuel_exhausted": 0,
+        "mutation": [
+          "if status==0: status=plan_account_timer_edges(",
+          "if false: status=plan_account_timer_edges("
+        ]
+      },
+      {
+        "command": "$LASER test account_sequences.lsrk --target=native64 --pilot-fuel 200000000 --json",
+        "exit": 1,
+        "passed": 111,
+        "failed": 1,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "pilot_fuel": 200000000,
+        "fuel_exhausted": 0,
+        "mutation": [
+          "if status==0: status=plan_account_sequence_edges(",
+          "if false: status=plan_account_sequence_edges("
+        ]
+      },
+      {
+        "command": "$LASER test account_gate_args.lsrk --target=native64 --pilot-fuel 200000000 --json",
+        "exit": 1,
+        "passed": 106,
+        "failed": 6,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "pilot_fuel": 200000000,
+        "fuel_exhausted": 0,
+        "mutation": [
+          "if status==0: status=plan_account_arg_edges(tables:, cells:, data:, code:, graph:, dependent: i, args: row.gate,",
+          "if false: status=plan_account_arg_edges(tables:, cells:, data:, code:, graph:, dependent: i, args: row.gate,"
+        ]
+      },
+      {
+        "command": "$LASER test account_first.lsrk --target=native64 --pilot-fuel 200000000 --json",
+        "exit": 1,
+        "passed": 55,
+        "failed": 57,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "pilot_fuel": 200000000,
+        "fuel_exhausted": 0,
+        "mutation": [
+          "if found!=PLAN_NONE: return found\n\tif tables.at(PLAN_TABLE_MUTATIONS)",
+          "if false: return found\n\tif tables.at(PLAN_TABLE_MUTATIONS)"
+        ]
+      },
+      {
+        "command": "$LASER test account_no_resources.lsrk --target=native64 --pilot-fuel 200000000 --json",
+        "exit": 1,
+        "passed": 109,
+        "failed": 3,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "pilot_fuel": 200000000,
+        "fuel_exhausted": 0,
+        "mutation": [
+          "if tables.at(PLAN_TABLE_RESOURCES).rows==0: return false",
+          "let _=0"
+        ]
+      }
+    ]
+  },
+  "files": {
+    "plan/src/collection/account.rs": 2,
+    "plan/src/units.rs": 2
+  },
+  "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "compiler_sha256": "8cd2ab3cc29b2f92a451ce10646678d9d86bda20b761eb9f36d6448e878ed4aa",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "corpus": {
+    "counts": {
+      "plans": 112,
+      "variants": 70,
+      "needs": 81,
+      "calls": 78,
+      "scoped": 71
+    },
+    "sha256": "8d0254396bbfcbb77d58ebd534dbf0d50dd175e224436ca740f4929fe440556d"
+  },
+  "ok": true
+}

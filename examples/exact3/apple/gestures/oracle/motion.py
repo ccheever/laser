@@ -19,6 +19,15 @@ def build():
     src=work/"motion.lsrk"
     code="\n".join(Path(p).read_text() for p in Path('join').read_text().splitlines())+"\n"
     body,_=separate(code,work)
+    # Pin 91ed8193 rejects a fresh local remainder at Lean cutpoints.
+    # For unsigned a and positive d, (a/d)*d <= a. Neither op wraps.
+    # Keep the dependency intact and lower just these five bindings.
+    if os.environ['K_PIN'].startswith('91ed8193'):
+        for name,x,n,count in [('it','e',3,1),('shift','offset',24,1),
+                               ('rem','exponent',9,2),('rest','places',13,1)]:
+            old=f'let {name}={x}%{n}'
+            assert body.count(old)==count
+            body=body.replace(old,f'let {name}={x}-%(({x}/{n})*%{n})')
     src.write_text(body)
     run(os.environ['LASER'],'build',src,'--release','--lean','--symbol-prefix','applemotion',
         '--emit-abi',abi,'--static-lib',abi/'libmotion.a','--json')

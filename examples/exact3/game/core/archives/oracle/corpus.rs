@@ -55,6 +55,50 @@ impl<const ROWS: usize> Game for G<ROWS> {
     }
 }
 
+// Ten pages of one column, each rewritten in a scrambled order, so that the
+// root references ten attempts out of attempt order. Wide compresses; Mark
+// encodes to no bytes.
+mod many {
+    use exact_game_core::{components, Data, Game, Input, Registration, World};
+    #[derive(Clone, Copy, Debug, PartialEq, Data)]
+    #[data(name = "archives.corpus.many.Cell")]
+    pub struct Cell {
+        pub v: u32,
+    }
+    #[derive(Clone, Copy, Debug, PartialEq, Data)]
+    #[data(name = "archives.corpus.many.Wide")]
+    pub struct Wide {
+        pub w: [u32; 32],
+    }
+    #[derive(Clone, Copy, Debug, PartialEq, Data)]
+    #[data(name = "archives.corpus.many.Mark")]
+    pub struct Mark;
+    components! { saved: [Cell], resources: [Wide, Mark], }
+    pub struct H;
+    const ORDER: [u64; 9] = [5, 2, 7, 0, 8, 3, 6, 1, 4];
+    impl Game for H {
+        type Args = u32;
+        fn registration() -> Registration {
+            Registration::new().list(list()).page_rows(64)
+        }
+        fn setup(w: &mut World, n: &u32) {
+            for i in 0..*n {
+                w.spawn(Cell { v: i });
+            }
+            w.insert_resource(Wide { w: [0; 32] });
+            w.insert_resource(Mark);
+        }
+        fn tick(w: &mut World, _: &Input, _: &u32) {
+            let page = ORDER[(w.tick().0 % 9) as usize];
+            for (e, mut c) in w.query::<&mut Cell>().iter() {
+                if u64::from(e.index) / 64 == page {
+                    c.v += 1;
+                }
+            }
+        }
+    }
+}
+
 fn hash(b: &[u8]) -> u64 {
     let mut h = Hasher::new();
     h.bytes(b);
@@ -393,7 +437,7 @@ fn shape(w: &mut Writer, x: u32, tag: u8) {
     w.u8(if x % 5 == 0 { tag } else { (x % 11) as u8 });
 }
 /// The structured save of oracle/generated.rs before its damage step.
-fn written(x: u32, tag: u8) -> Vec<u8> {
+fn written(x: u32, tag: u8, sections: [&[u8]; 2]) -> Vec<u8> {
     let mut w = Writer::new();
     w.raw(b"EXACT3GS");
     w.u32(5);
@@ -425,8 +469,8 @@ fn written(x: u32, tag: u8) -> Vec<u8> {
     }
     w.bytes(b"alloc");
     w.bytes(&[tag; 128][..(x % 129) as usize]);
-    w.bytes(b"");
-    w.bytes(b"");
+    w.bytes(sections[0]);
+    w.bytes(sections[1]);
     w.bytes(&x.to_le_bytes());
     w.bytes(b"");
     w.bytes(b"\0\n");
@@ -492,7 +536,7 @@ fn main() {
     // Structured saves: supplied content args with a non-ASCII capability,
     // plain args, and a duplicate capability name.
     let pick = |want: &dyn Fn(u32, &Result<Vec<u8>, LoadError>) -> bool| {
-        (1..).find(|&x| want(x, &compact_save(&written(x, 7)))).unwrap()
+        (1..).find(|&x| want(x, &compact_save(&written(x, 7, [b"", b""])))).unwrap()
     };
     let sc = pick(&|x, r| x % 3 == 0 && x % 8 == 3 && x % 5 != 0 && r.is_ok());
     let sp = pick(&|x, r| x % 3 != 0 && x % 8 == 2 && x % 5 == 0 && r.is_ok());
@@ -505,8 +549,35 @@ fn main() {
         ("GC_AR_CORPUS_SD", sd),
     ] {
         eprintln!("{name} x={x}");
-        total += save_base(name, &written(x, 7), &mut out);
+        total += save_base(name, &written(x, 7, [b"", b""]), &mut out);
     }
+    // Both content resources hold bytes: the first one is reported.
+    let both = written(sc, 7, [b"bad", b"worse"]);
+    assert!(matches!(compact_save(&both), Err(LoadError::ContentSection { id: 5 })));
+    total += save_base("GC_AR_CORPUS_SX", &both, &mut out);
+    // Ten attempts referenced out of order, a compressible resource and a
+    // resource of no bytes.
+    let mut sim = Sim::new::<many::H>(640, 5, id).unwrap();
+    let mut s = FaultStore::default();
+    let mut t = AutosaveTracker::new("x").unwrap();
+    t.commit(&mut s, t.capture_delta(&sim)).unwrap();
+    for _ in 0..9 {
+        sim.step(1);
+        t.commit(&mut s, t.capture_delta(&sim)).unwrap();
+    }
+    let names = s.names().unwrap();
+    // The newest root has the larger generation, the word at byte 16.
+    let generation = |r: &[u8]| u64::from_le_bytes(r[16..24].try_into().unwrap());
+    let (ra, rb) = (s.get("x-r-a").unwrap().unwrap(), s.get("x-r-b").unwrap().unwrap());
+    let root = if generation(&rb) >= generation(&ra) { rb } else { ra };
+    assert_eq!(assemble_autosave(&s, "x").unwrap(), sim.save());
+    let blobs: Vec<(u64, Vec<u8>)> = names
+        .iter()
+        .filter_map(|n| n.strip_prefix("x-d-"))
+        .map(|a| (u64::from_str_radix(a, 16).unwrap(), s.get(&format!("x-d-{a}")).unwrap().unwrap()))
+        .collect();
+    eprintln!("GC_AR_CORPUS_MANY attempts {}", blobs.len());
+    total += root_base("GC_AR_CORPUS_MANY", &root, &blobs, &mut out);
     eprintln!("corpus {total}");
     print!("{out}");
 }

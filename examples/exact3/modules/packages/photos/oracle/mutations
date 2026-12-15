@@ -13,3 +13,18 @@ stage	id.len>256	id.len>257
 failure_path	failed or completed==4	completed==4
 failure_path	not owned and holds	not owned or holds
 short_message	b"OutOfBeta"	b"OutOfBeto"
+release	frame[2]=state[3]	frame[2]=0
+load_limits	uri.len>=23 and uri.eq_at(0,b"content://media/picker/")	true
+load_limits	if q.len<2: return 4	if q.len<=2: return 4
+load_limits	given and ph_validate_android_media_uri(uri)==0	false
+load_limits	ph_validate_android_media_uri(uri)==0	ph_validate_android_media_uri(uri)!=0
+single_slot	if q.len<4 or q[0]>q[1]	if q.len<=4 or q[0]>q[1]
+single_slot	if op==1:	if false:
+single_slot	if op==4:	if false:
+single_slot	if i<end and q[i]==id:	if i<=end and q[i]==id:
+single_slot	if op==2:	if true:
+single_slot	if q.len-end<2:	if false:
+empty_field	if end>=i+2 and	if end>i+2 and
+one_photo	if s[2]<1: s[2]=1	if false: s[2]=1
+one_photo	if op==4: s[3]+=1	if op!=4: s[3]+=1
+one_photo	if destroyed: return 4	if true: return 4

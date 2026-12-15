@@ -8,11 +8,13 @@ work = Path(tempfile.mkdtemp(prefix='game3d_', dir=target))
 os.environ['TMPDIR'] = str(work)
 laser = os.environ['LASER']
 mode = (sys.argv[1:] or ['check'])[0]
-focus=next((g for g in ('sun','clusters','effects','geometry','visibility','models','animation') if mode.startswith(g+'-')),None)
+focus=next((g for g in ('sun','clusters','effects','geometry','visibility','models','animation','sockets') if mode.startswith(g+'-')),None)
 if focus:
     mode=mode[len(focus)+1:]
     sys.path.insert(0,str(root))
-    if focus=='animation':
+    if focus=='sockets':
+        from sockets.oracle import driver
+    elif focus=='animation':
         from animation.oracle import driver
     elif focus=='models':
         from models.oracle import driver
@@ -60,12 +62,13 @@ def harvest():
     flags=['-Ldependency='+d for d in sorted({str(Path(f).parent) for f in libs.values()})]
     for name in ['exact_game_3d','exact_game_core']:
         flags.extend(['--extern',name+'='+libs[name]])
-    if focus in (None,'clusters','effects','geometry','visibility','models','animation'):
+    if focus in (None,'clusters','effects','geometry','visibility','models','animation','sockets'):
         flags.extend(['--extern','exact_gpu_device='+libs['exact_gpu_device']])
         flags.extend(['--extern','exact_game_asset='+libs['exact_game_asset']])
         flags.extend(['--extern','exact_game_render_core='+libs['exact_game_render_core']])
-    if focus=='animation':
+    if focus in ('animation','sockets'):
         flags.extend(['--extern','exact_game_clips='+libs['exact_game_clips']])
+        flags.extend(['--extern','exact_game_clips_indexed='+libs['exact_game_clips_indexed']])
     if focus:
         driver.harvest(run,work,src,flags,mode=='harvest')
         return flags

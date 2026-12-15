@@ -1,0 +1,82 @@
+fn forma_xaxes(s: Slice[u8],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var c: FixedArray[u32,8]=fixed_new()
+	var p: u32=0
+	let n=forma_count(s:,field: 52)
+	let m=forma_count(s:,field: 4)
+	for i in 0..<n:
+		let axis=forma_entry(s:,field: 52,i:)
+		var have: u32=0
+		for j in 0..<m:
+			let a=forma_entry(s:,field: 4,i: j)
+			if forma_xeq(s:,a:,b: axis):
+				have=a
+				break
+		c[1]=axis
+		if have==0:
+			p=forma_haxis_add(s:,c: c.as_slice(),edit dst:,pos: p)
+			continue
+		let size=forma_count(s:,field: axis+16)
+		for j in 0..<size:
+			let key=forma_hval(s:,axis:,i: j)
+			if forma_hhas(s:,axis: have,key:): continue
+			let start=p
+			p=forma_hop_name(s:,c: c.as_slice(),tag: 11,edit dst:,pos: p)
+			p=forma_string(edit dst:,pos: p,s: s.tail(s.read_u32_le(key)+4).take(forma_count(s:,field: key)))
+			p=forma_write(edit dst:,pos: p,v: FORMA_SHORT)
+			p=forma_diag_close(edit dst:,size: start,pos: p)
+	return p
+
+fn forma_xdiff(s: Slice[u8],a,b: u32,edit tmp: Slice[u8]) -> u32:
+	let m=forma_import_squash(s: s.tail(s.read_u32_le(a)+4).take(forma_count(s:,field: a)),literal: false,edit dst: tmp)
+	if m==FORMA_SHORT: return m
+	let n=forma_import_squash(s: s.tail(s.read_u32_le(b)+4).take(forma_count(s:,field: b)),literal: false,edit dst: tmp.tail_mut(m))
+	if n==FORMA_SHORT: return n
+	if forma_equal(a: tmp.take(m),b: tmp.tail(m).take(n)): return 0
+	return 1
+
+fn forma_xtoken(s: Slice[u8],row,old: u32,edit tmp: Slice[u8],edit dst: Slice[u8],pos: u32) -> u32:
+	facets no_gc, fuel
+	var p=pos
+	var c: FixedArray[u32,8]=fixed_new()
+	c[1]=row
+	c[7]=4+forma_count(s:,field: row+12)
+	let at=s.read_u32_le(row+12)
+	if old==0: return forma_hadd_token(s:,text: s.tail(at),c: c.as_slice(),edit dst:,pos:)
+	let diff=forma_xdiff(s:,a: old+12,b: row+12,edit tmp:)
+	if diff==FORMA_SHORT: return diff
+	if diff!=0: p=forma_hset(s:,text: s.tail(at),c: c.as_slice(),tag: 21,edit dst:,pos: p)
+	let n=forma_count(s:,field: old+28)
+	for i in 0..<n:
+		let w=forma_entry(s:,field: old+28,i:)
+		if forma_xkept(s:,w:,row:,both: true): continue
+		c[6]=w+20
+		p=forma_hset(s:,text: b"",c: c.as_slice(),tag: 22,edit dst:,pos: p)
+	let m=forma_count(s:,field: row+28)
+	for i in 0..<m:
+		let w=forma_entry(s:,field: row+28,i:)
+		let have=forma_xwhen(s:,row: old,key: w+20,both: true)
+		if have!=0:
+			let changed=forma_xdiff(s:,a: have,b: w,edit tmp:)
+			if changed==FORMA_SHORT: return changed
+			if changed==0: continue
+		c[6]=w+20
+		c[7]=4+forma_count(s:,field: w)
+		p=forma_hset(s:,text: s.tail(s.read_u32_le(w)),c: c.as_slice(),tag: 21,edit dst:,pos: p)
+	return p
+
+@export_abi
+pub fn forma_import_reconcile(s: Slice[u8],edit tab: Slice[u32],edit tmp: Slice[u8],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let count=forma_xindex(s:,field: 12,start: 0,last: false,edit tab:)
+	if count==0: return FORMA_SHORT
+	var p=forma_xaxes(s:,edit dst:)
+	let n=forma_count(s:,field: 48)
+	for i in 0..<n:
+		if p==FORMA_SHORT: return p
+		let row=forma_entry(s:,field: 48,i:)
+		let index=forma_xlookup(s:,key: s.tail(s.read_u32_le(row)+4).take(forma_count(s:,field: row)),tab:,start: 0,count:)
+		var old: u32=0
+		if index!=0: old=forma_entry(s:,field: 12,i: index-1)
+		p=forma_xtoken(s:,row:,old:,edit tmp:,edit dst:,pos: p)
+	return p

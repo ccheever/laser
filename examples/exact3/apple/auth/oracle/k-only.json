@@ -1,0 +1,40 @@
+{
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "rust_pin": null,
+  "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "rung1": {
+    "commands": [
+      "$LASER verify $WORK/aa.lsrk --lean --json",
+      "$LASER build $WORK/aa.lsrk --lean --release --emit-abi $WORK/abi --static-lib $WORK/libaa.a",
+      "$LASER build $WORK/aa.lsrk --target=wasm32 --lean --release -o $WORK/aa.wasm"
+    ],
+    "sha256": "f29c824609ab0ee7b243ea2eefae5f07655c9e03549e92be924d074de8d9fefb",
+    "exports": [
+      "aa_answer",
+      "aa_workspace",
+      "aa_sheet",
+      "aa_refusal",
+      "aa_read",
+      "aa_namespace",
+      "aa_record_step",
+      "aa_same",
+      "aa_protection",
+      "aa_deadline",
+      "aa_text",
+      "aa_text_room",
+      "aa_hold",
+      "aa_probe",
+      "aa_security",
+      "aa_sec_success",
+      "aa_sec_step"
+    ],
+    "internal": [
+      "aa_fields"
+    ],
+    "approved": 909,
+    "residual": 440
+  },
+  "rung2": {},
+  "rung3": {},
+  "base_snapshot": "006"
+}

@@ -1,0 +1,76 @@
+// Force split and wrapped growth before consuming another ticket.
+pub fn test_aim_owner() -> bool:
+	var q: Arena[u32]=arena_new(0)
+	var head: u32=0
+	var count: u32=0
+	if aim_consume(slots: q,edit head:,edit count:)!=4294967295: return false
+	for i in 0..<4:
+		if aim_enqueue(edit slots: q,edit head:,edit count:)!=i: return false
+	for i in 0..<2:
+		if aim_consume(slots: q,edit head:,edit count:)!=i: return false
+	for i in 0..<2:
+		if aim_enqueue(edit slots: q,edit head:,edit count:)!=i: return false
+	if aim_enqueue(edit slots: q,edit head:,edit count:)!=4: return false
+	if count!=5 or head!=3: return false
+	if aim_slot(slots: q,head:,count:,index: 5)!=4294967295: return false
+	for i in 0..<5:
+		var want=(i+2)%4
+		if i==4: want=4
+		if aim_slot(slots: q,head:,count:,index: 0)!=want: return false
+		if aim_consume(slots: q,edit head:,edit count:)!=want: return false
+	var tiny: Arena[u32]=arena_new(1)
+	head=0
+	return aim_enqueue(edit slots: tiny,edit head:,edit count:)==4294967295 and count==0 and head==0
+
+pub fn test_aim_dimensions() -> bool:
+	var rows: Arena[AimDimension]=arena_new(0)
+	var slots: Arena[u32]=arena_new(0)
+	for i in 0..<5:
+		if not aim_size_map(edit rows:,edit slots:,node: 4-i,dims: as_u64(i),clear: false): return false
+	if slots.len!=16 or rows.len!=5: return false
+	if not aim_size_map(edit rows:,edit slots:,node: 2,dims: 4294967297,clear: false): return false
+	if not aim_size_map(edit rows:,edit slots:,node: 1,dims: 0,clear: true): return false
+	if not aim_size_map(edit rows:,edit slots:,node: 1,dims: 0,clear: true): return false
+	let second=rows.at(aim_find(rows:,slots:,node: 2))
+	if rows.len!=4 or second.node!=2 or second.dims!=4294967297: return false
+	for i in 0..<6:
+		let at=aim_find(rows:,slots:,node: i)
+		if i==1 or i==5:
+			if at!=rows.len: return false
+		else:
+			let row=rows.at(at)
+			if row.node!=i: return false
+			if i!=2 and row.dims!=as_u64(4-i): return false
+	var tiny: Arena[AimDimension]=arena_new(1)
+	var small: Arena[u32]=arena_new(12)
+	if aim_size_map(edit rows: tiny,edit slots: small,node: 1,dims: 0,clear: false): return false
+	if small.len!=0: return false
+	var fresh: Arena[u32]=arena_new(0)
+	return not aim_size_map(edit rows: tiny,edit slots: fresh,node: 1,dims: 0,clear: false) and tiny.len==0
+
+pub fn test_aim_map_clusters() -> bool:
+	var rows: Arena[AimDimension]=arena_new(0)
+	var slots: Arena[u32]=arena_new(0)
+	for i in 0..<96:
+		if not aim_size_map(edit rows:,edit slots:,node: 95-i,dims: as_u64(i),clear: false): return false
+	for i in 0..<48:
+		if not aim_size_map(edit rows:,edit slots:,node: i*2,dims: 0,clear: true): return false
+	for i in 0..<96:
+		let at=aim_find(rows:,slots:,node: i)
+		if i%2==0:
+			if at!=rows.len: return false
+		else:
+			let row=rows.at(at)
+			if row.node!=i or row.dims!=as_u64(95-i): return false
+	return rows.len==48 and slots.len==256
+
+pub fn test_aim_failed_growth() -> bool:
+	var rows: Arena[AimDimension]=arena_new(0)
+	var slots: Arena[u32]=arena_new(40)
+	for i in 0..<4:
+		if not aim_size_map(edit rows:,edit slots:,node: i,dims: as_u64(i),clear: false): return false
+	if aim_size_map(edit rows:,edit slots:,node: 4,dims: 0,clear: false): return false
+	if slots.len!=8 or rows.len!=4: return false
+	for i in 0..<4:
+		if aim_find(rows:,slots:,node: i)!=i: return false
+	return aim_size_map(edit rows:,edit slots:,node: 3,dims: 6,clear: false) and rows.len==4

@@ -1,0 +1,87 @@
+const FORMA_LATER: Slice[u8]=b"changed since"
+const FORMA_CANNOT: Slice[u8]=b"no operation changes a kind, a range, metadata, the design's name, exports, icons or component declarations"
+const FORMA_RESPELLED: Slice[u8]=b"the param's spelling differs between short and full names; no operation restores it"
+
+fn forma_hcompare(s: Slice[u8],mode,a,b: u32,edit tmp: Slice[u8]) -> u32:
+	let p=forma_htext(s:,mode:,row: a,edit dst: tmp,pos: 0)
+	if p==FORMA_SHORT: return p
+	let q=forma_htext(s:,mode:,row: b,edit dst: tmp,pos: p)
+	if q==FORMA_SHORT: return q
+	if forma_hsame(s: tmp,x: 0,y: p): return 1
+	return 0
+
+fn forma_hmatch(s: Slice[u8],a,b: u32,edit scratch: Slice[u32],edit tmp: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let shape=forma_hcompare(s:,mode: 9,a:,b:,edit tmp:)
+	if shape!=1: return shape
+	let base=forma_hcompare(s:,mode: 0,a: a+12,b: b+12,edit tmp:)
+	if base!=1: return base
+	for pass in 0..<2:
+		var t=a
+		var u=b
+		if pass==1:
+			t=b
+			u=a
+		let rows0=forma_count(s:,field: t+28)
+		for i in 0..<rows0:
+			let w=forma_entry(s:,field: t+28,i:)
+			if forma_count(s:,field: w+20)==0: continue
+			let other=forma_hbranch(s:,token: u,conds: w+20,edit work: scratch)
+			if other==0: return 0
+			let same=forma_hcompare(s:,mode: 0,a: w,b: other,edit tmp:)
+			if same!=1: return same
+	return 1
+
+fn forma_hdial(s,text: Slice[u8],c: Slice[u32],edit scratch: Slice[u8],edit dst: Slice[u8],pos: u32) -> u32:
+	let was=forma_hsame(s: text,x: 0,y: c[8])
+	if c[1]!=0 and c[2]!=0:
+		if forma_hsame(s: text,x: c[7],y: c[8]): return forma_hset(s:,text:,c:,tag: 20,edit dst:,pos:)
+		if was: return forma_halready(s:,text:,c:,edit dst:,pos:)
+		return forma_hconflict(s:,text:,c:,why: FORMA_LATER,edit dst:,pos:)
+	if c[1]==0 and c[3]==0: return forma_halready(s:,text:,c:,edit dst:,pos:)
+	if c[2]==0 and c[3]!=0:
+		if was:
+			let same=forma_hcompare(s:,mode: 8,a: c[1],b: c[3],edit tmp: scratch)
+			if same==FORMA_SHORT: return same
+			if same==1: return forma_halready(s:,text:,c:,edit dst:,pos:)
+		return forma_hconflict(s:,text:,c:,why: b"a dial by that name is there again, with another declaration",edit dst:,pos:)
+	return forma_hconflict(s:,text:,c:,why: b"no operation adds or removes a dial",edit dst:,pos:)
+
+fn forma_hwhole(s,text: Slice[u8],c: Slice[u32],edit scratch: Slice[u32],edit tmp: Slice[u8],edit dst: Slice[u8],pos: u32) -> u32:
+	let param=c[0]==1
+	let old=c[1]
+	let added=old==0
+	if c[6]!=0 and (added or not param): return pos
+	if c[3]==0:
+		if added: return forma_halready(s:,text:,c:,edit dst:,pos:)
+		if not param: return forma_hadd_token(s:,text:,c:,edit dst:,pos:)
+		if forma_count(s:,field: old+32)!=0: return forma_hconflict(s:,text:,c:,why: b"no operation restores a param's metadata",edit dst:,pos:)
+		return forma_hset(s:,text:,c:,tag: 23,edit dst:,pos:)
+	let same=forma_hmatch(s:,a: c[3],b: forma_hname(c),edit scratch:,edit tmp:)
+	if same==FORMA_SHORT: return same
+	if added:
+		if same==0: return forma_hconflict(s:,text:,c:,why: FORMA_LATER,edit dst:,pos:)
+		if param: return forma_hset(s:,text:,c:,tag: 24,edit dst:,pos:)
+		return forma_hset(s:,text:,c:,tag: 30,edit dst:,pos:)
+	if same==1: return forma_halready(s:,text:,c:,edit dst:,pos:)
+	if param: return forma_hconflict(s:,text:,c:,why: b"a param by that name is there again, with other values",edit dst:,pos:)
+	return forma_hconflict(s:,text:,c:,why: b"a token by that name is there again, with other values",edit dst:,pos:)
+
+fn forma_hrevert(s,text: Slice[u8],c: Slice[u32],edit scratch: Slice[u32],edit tmp: Slice[u8],edit dst: Slice[u8],pos: u32) -> u32:
+	if c[0]>=4: return forma_hconflict(s:,text:,c:,why: FORMA_CANNOT,edit dst:,pos:)
+	if c[0]==2: return forma_hdial(s:,text:,c:,edit scratch: tmp,edit dst:,pos:)
+	if c[0]==3: return forma_haxis(s:,text:,c:,edit scratch:,edit dst:,pos:)
+	let param=c[0]==1
+	if param and c[5]!=0: return forma_hconflict(s:,text:,c:,why: FORMA_RESPELLED,edit dst:,pos:)
+	if c[1]==0 or c[2]==0:
+		return forma_hwhole(s:,text:,c:,edit scratch:,edit tmp:,edit dst:,pos:)
+	if c[3]==0:
+		if param: return forma_hconflict(s:,text:,c:,why: b"the param has been removed since",edit dst:,pos:)
+		return forma_hconflict(s:,text:,c:,why: b"the token has been removed since",edit dst:,pos:)
+	if forma_hsame(s: text,x: 0,y: c[8]): return forma_halready(s:,text:,c:,edit dst:,pos:)
+	if not forma_hsame(s: text,x: c[7],y: c[8]): return forma_hconflict(s:,text:,c:,why: FORMA_LATER,edit dst:,pos:)
+	if text.read_u32_le(0)!=FORMA_SHORT:
+		if param: return forma_hset(s:,text:,c:,tag: 23,edit dst:,pos:)
+		return forma_hset(s:,text:,c:,tag: 21,edit dst:,pos:)
+	if param: return forma_hset(s:,text:,c:,tag: 24,edit dst:,pos:)
+	return forma_hset(s:,text:,c:,tag: 22,edit dst:,pos:)

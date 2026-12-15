@@ -83,7 +83,7 @@ occupancy, mismatched generation, expiry and a receipt for another
 surface. The host callback stream for the full scheduling suite is a
 native comparison. Only the selected drive and probes run on every target.
 
-Cargo passes 123 mount tests with two ignored, plus 37 hosted tests on
+The pre-review Cargo run passed 123 mount tests with two ignored, plus 37 hosted tests on
 both sides. All 118 drive cases under exact_game_two_contacts are checked
 separately, including the 116 default cases. The single-thread instrumented
 run compares the uncompressed bytes, preserving callback order within each
@@ -125,7 +125,6 @@ No external Rust library body or temporary Exact3 substitute is linked
 into the K implementation. The public host and GPU dependencies retain
 their native implementations at the trait boundary. The vendor snapshots
 are unchanged. Only host/types and host/view enter the portable build.
-Plain record imports cannot express these f32 view fields across modules.
 The join also keeps the ABI, constants and continuation helpers together.
 
 The request protocol has a cost. It takes many short calls, repeated
@@ -136,7 +135,7 @@ host. The bench compares one already-due decision. Its 192-byte Rust
 Forecast includes public data and callback storage. The 40-byte K timing
 subset excludes those. Neither size measures total process memory.
 
-## Independent audit preparation
+## Before the independent audit
 
 After the first integration pass the frame observer moved into K.
 A direct loan probe now observes an empty ledger immediately after
@@ -160,11 +159,11 @@ math operation, Unicode table, serde implementation or vendored base file.
 The ordered source list joins unedited host code. No silent finding was
 listed for mount at this pin.
 
-The word loans use u32 lengths. K checks the maximum batch of 858,993,459
-five-word replies, surface runs up to 2,147,483,647 pairs and a present
-command index up to 4,294,967,295. A larger index or projection returns
-`mount transport capacity exceeded`. This is a portability limit for
-exceptionally large native inputs. The probes simulate counts, with no
+The original word loans refused batches above 858,993,459 replies,
+histories above 2,147,483,647 run pairs or command indices above
+4,294,967,295. Review G2 led to bounded transfers and a wide cursor.
+The current driver has no transport refusal at these thresholds.
+The probes simulate counts, with no
 claim about allocating objects of those sizes. Exhausting a submission
 counter produces a separate K signal. The adapter restores the Rust
 `submission ids exhausted` panic. Private ledger operations signal a
@@ -180,7 +179,7 @@ the trial independent of the native SDK and avoids compiling Lean and
 wasm for each changed copy. The unmutated suite still runs all targets.
 Only equivalences listed by file, line, edit and source are allowed.
 
-The clean archive ran 107 test functions on all three native arms
+The pre-review archive ran 107 test functions on all three native arms
 and on wasm. With compiler update 4 both suite targets approved
 1,719 of 2,495 sites with 776 residual checks. The release library
 approved 558 of 1,317 with 759 residual. Comparing the native suite's
@@ -192,7 +191,7 @@ Coverage counts each original file once. The runner reads the files as
 bytes to check the newline counts against the committed inventory.
 The original Rust mutation script remains the sole partial test row.
 
-The full seed-1 sweep tried 385 mutations across the ten implementation
+The pre-review seed-1 sweep tried 385 mutations across the ten implementation
 files. 379 were refused. Six changes survived and are listed individually
 in mutation-survivors.tsv. Three affect an assignment at a tie in the
 forecast. An equal submission id and an equal live and remaining count

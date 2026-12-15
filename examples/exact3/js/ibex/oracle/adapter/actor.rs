@@ -92,13 +92,18 @@ fn new() {
     let mut keys = Vec::new();
     for raw in allowed_origins {
         let key = ibx_key(&raw);
-        let used = keys.len();
-        keys.resize(used + key.len() + 4, 0);
-        let end = crate::k::ibx_insert_origin(&mut keys, used as u32, &key).unwrap();
+        let invalid = || RuntimeFault::BadArguments {
+            detail: format!("invalid allowed origin: {raw}"),
+        };
+        let used = u32::try_from(keys.len()).map_err(|_| invalid())?;
+        let size = u32::try_from(key.len()).ok()
+            .and_then(|n| used.checked_add(n))
+            .and_then(|n| n.checked_add(4))
+            .ok_or_else(invalid)?;
+        keys.resize(size as usize, 0);
+        let end = crate::k::ibx_insert_origin(&mut keys, used, &key).unwrap();
         if end == 0 {
-            return Err(RuntimeFault::BadArguments {
-                detail: format!("invalid allowed origin: {raw}"),
-            });
+            return Err(invalid());
         }
         keys.truncate(end as usize);
     }

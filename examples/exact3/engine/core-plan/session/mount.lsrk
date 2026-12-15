@@ -1,0 +1,71 @@
+// Inputs are table counts, followed by the data switch, executable
+// selection and optional member/schedule links. The delivery provider
+// has already included its extra source in the mutation count.
+// Keep the two sizes wide even when individual tables fit in u32.
+pub fn cp_session_graph(edit msg: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if msg.len!=10: return 8
+	for i in 0..<10:
+		if msg[i]>0xffffffff: return 8
+	if msg[7]>1 or msg[9]>3: return 8
+	let slots=as_u32(msg[0])
+	let derives=msg[1]
+	let select_mask=as_u32(msg[8])
+	var first=msg[0]
+	var pages: u32=0
+	var joins: u64=0
+	var schedule: u64=0
+	if msg[7]!=0:
+		if (select_mask&CP_LINKS_PAGINATED)!=0: pages=as_u32(msg[3])
+		first=cd_cell(slots:, resources: as_u32(msg[2]), resource: 0, ordinal: pages, part: 4)+msg[4]
+		if (msg[9]&1)!=0 and msg[6]>1: joins=1
+		if (msg[9]&2)!=0 and (select_mask&CP_LINKS_SCHEDULED)!=0: schedule=1
+	msg[0]=as_u64(pages)
+	msg[1]=first
+	msg[2]=first+derives+msg[5]*2
+	msg[3]=joins
+	msg[4]=schedule
+	return 0
+
+// First pass installs one cell or placeholder per declaration.
+// The late pass may read questions after route guards have run.
+pub fn cp_session_initializer(second, owned, late: bool, slot: u32, router: u64) -> u32:
+	if second:
+		if late: return 4
+		return 0
+	if owned: return 1
+	if late: return 2
+	if as_u64(slot)==router: return 3
+	return 4
+
+// Query selection with node ~0 before touching the parent. Products
+// without WINDOWS can have no parent row. Otherwise lend the packed
+// binding keys and code spans. Feed each literal to the lists group
+// as one local declaration, stopping at its first positive answer.
+pub fn cp_session_parent(selection, node: u32, pool: Slice[u8], bindings: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if (selection&CP_LINKS_WINDOWS)==0: return 0
+	if node==0xffffffff: return 2
+	if node>255 or bindings.len%2!=0: return 8
+	var facts: FixedArray[u32,42]=fixed_new()
+	var literal: FixedArray[u64,3]=fixed_new()
+	facts[0]=1
+	facts[1]=1
+	let n=cp_lists_node(0)
+	let b=cp_lists_binding(d: facts.as_slice(), id: 0)
+	facts[n]=node
+	facts[n+6]=1
+	facts[b+2]=40
+	facts[40]=3
+	for i in 0..<bindings.len/2:
+		if bindings[i*2]!=as_u64(CP_LISTS_VIRTUALIZED): continue
+		let span=bindings[i*2+1]
+		let start=as_u32(span>>32)
+		let size=as_u32(span)
+		if start>pool.len or size>pool.len-start: return 8
+		let code=pool.tail(start).take(size)
+		if cp_literal(code:, edit dst: literal.as_mut_slice())!=0 or literal[1]!=0: continue
+		facts[b]=as_u32(bindings[i*2])
+		facts[41]=as_u32(literal[2])
+		if cp_lists_enabled(d: facts.as_slice(), id: 0): return 1
+	return 0

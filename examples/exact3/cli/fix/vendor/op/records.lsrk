@@ -1,0 +1,48 @@
+// Tuple fields are transported in declaration order. Text has no slot
+// in the serialized envelope and remains with the terminal consumer.
+fn op_record(keys,b: Slice[u8], t: Slice[u32], edit dst: Slice[u8]) -> u32:
+	var p=op_write(edit dst:, p: 0, s: b"{")
+	var a: u32=8
+	var start: u32=0
+	for i in 0..<keys.len:
+		if keys[i]!=32: continue
+		if a>=t[6]: return 0
+		if start>0: p=op_write(edit dst:, p:, s: b",")
+		p=op_write(edit dst:, p:, s: b"\"")
+		p=op_copy(edit dst:, p:, s: keys, lo: start, hi: i)
+		p=op_write(edit dst:, p:, s: b"\":")
+		p=op_emit(edit dst:, p:, b:, t:, a:)
+		a=t[a+2]
+		start=i+1
+	if a!=t[6]: return 0
+	return op_write(edit dst:, p:, s: b"}")
+
+// Index pairs for a borrowing Rust iterator. Each refers to the prior
+// parent ordinal and the index within its consequences.
+fn op_visits(b: Slice[u8], t: Slice[u32], edit order: Slice[u32]) -> u32:
+	facets fuel
+	var a=op_every(b:, t:, roots: 4, a: 0)
+	var count: u32=0
+	while a!=0:
+		if count>=order.len/3: return OP_BAD
+		let parent=t[a+3]
+		let owner=t[parent+3]
+		var prev: u32=0
+		for j in 0..<count:
+			if order[j*3]==owner: prev=j
+		var idx: u32=0
+		var child=parent+4
+		while child<a:
+			child=t[child+2]
+			idx+=1
+		order[count*3]=a
+		order[count*3+1]=prev
+		order[count*3+2]=idx
+		count+=1
+		a=op_every(b:, t:, roots: 4, a:)
+	return count
+
+@export_abi
+fn op_exit(rank: u32) -> i32:
+	if rank>4: return -1
+	return as_i32(rank)

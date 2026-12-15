@@ -13,7 +13,7 @@ def instrument(work):
     }}
 '''
     source=(work/'abi/assertions.rs').read_text()
-    edited=re.sub(r'^pub fn (cli_\w+)\([^\n]*?\{',point,source,flags=re.M)
+    edited=re.sub(r'^pub fn (cli?_\w+)\([^\n]*?\{',point,source,flags=re.M)
     assert names and len(names)==len(set(names))
     (work/'negative.rs').write_text(edited)
     return names

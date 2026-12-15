@@ -1,0 +1,41 @@
+{
+  "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "compiler_sha256": "1bff589d0720bbdf68855dd2b97c1c200fdb3faf87c6a57653c72b2fe196cb16",
+  "archive_sha256": "4cdf765907015d74f4d0f86901817de640b691cd0d9fb377f07e249c5e7481a4",
+  "bindings_sha256": "3e44cf916036a3578fd4c0fc99c73e9b11791291f2fe69617d5170785b5c11b4",
+  "host": "macOS-27.0.1-arm64-arm-64bit",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "overlay": {
+    "command": "cargo test --offline --locked -p exact-session-ios --lib -- --test-threads=1",
+    "status": 101,
+    "suites": 1,
+    "passed": 44,
+    "failed": 1,
+    "ignored": 38,
+    "filtered": 0,
+    "failures": [
+      "test resident_tests::replacement_compile_refusal_leaves_no_output ... FAILED"
+    ],
+    "diagnostics": [
+      "<scratch>/started/source/design/ink.forma:0:0 [forma-unreadable] the app's design `<scratch>/started/source/design/ink.forma`: No such file or directory (os error 2)"
+    ],
+    "location": "session/ios/src/resident_tests.rs:723:5"
+  },
+  "control": {
+    "command": "cargo test --offline --locked -p exact-session-ios --lib -- --exact resident_tests::replacement_compile_refusal_leaves_no_output --test-threads=1",
+    "status": 101,
+    "suites": 1,
+    "passed": 0,
+    "failed": 1,
+    "ignored": 0,
+    "filtered": 82,
+    "failures": [
+      "test resident_tests::replacement_compile_refusal_leaves_no_output ... FAILED"
+    ],
+    "location": "session/ios/src/resident_tests.rs:723:5",
+    "diagnostics": [
+      "<scratch>/started/source/design/ink.forma:0:0 [forma-unreadable] the app's design `<scratch>/started/source/design/ink.forma`: No such file or directory (os error 2)"
+    ]
+  }
+}

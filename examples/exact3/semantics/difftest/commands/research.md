@@ -28,3 +28,9 @@ binary tests twice and yielded 103 passes. The overlay now disables
 automatic discovery and keeps the original named binary as the only
 explicit target. Both test modules are unchanged. The suite compares
 sorted test name hashes whenever it repeats a run on stock Rust.
+
+The first live comparison normalized the runner and semantics wall times
+but missed the Precision::seconds field on the suggestion line. That was
+the sole mismatch (0.000342s versus 0.000310s). The command evidence now
+keeps all measured wall times in an elapsed array. Comparison includes
+the complete candidate counts, frames, details and all other output.

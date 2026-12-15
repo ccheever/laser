@@ -6,7 +6,57 @@ The [gate record](evidence.json) identifies the compiler, Rust toolchain,
 host, replay results and runtime calls. The coordinator owns the next
 independent review.
 
-## F1. Oversized return dropped the release wake
+## Round 2
+
+### N1. LaunchClock exposed its internal representation
+
+I added the two audit inputs to [the public probe](oracle/public.rs)
+before changing the adapter. The first run compared the following values.
+
+| Launch sample | Stock Rust | Earlier adapter |
+| --- | --- | --- |
+| (0, 5) | `LaunchClock(-5)` | `LaunchClock(18446744073709551611, true)` |
+| (7, 2) | `LaunchClock(5)` | `LaunchClock(5, false)` |
+
+K returns the offset's low word and sign. The [Debug implementation](oracle/adapter/clock.rs)
+recovers the signed i128 by subtracting 2⁶⁴ when that sign is negative
+and passes one field to Rust's tuple formatter. A cast through i64
+would lose valid offsets outside its range. The adapter never needs
+the original clock readings to display the value.
+
+`./check.sh public` compares ordinary, pretty, lower-hex and upper-hex
+Debug output on 12 inputs. They cover both audit cases, zero, offsets
+with identical low words and opposite signs, the signed 64-bit boundary
+and both extreme differences of u64 readings. It also checks pairwise
+equality and wall times against Rust and requires calls to `ash_clock`,
+`ash_negative` and `ash_wall`. This probe runs during integration and
+the full gate. The clock row returns to complete at rung 3. Linux and
+Android system clock reads remain unverified on this macOS host.
+
+### N2. An adapter could discard a completed union call
+
+I reproduced A3 in a scratch adapter. The original public check
+accepted Rust maxima after a redundant K call. A second instance of
+the same view adapter now uses a test binding that complements each
+word returned by the real K call. The probe requires that change in
+every public result. The ordinary instance still compares unaltered
+answers with Rust.
+
+A3 now fails with “union discarded the changed K result”. A1 and A2
+fail with missing `ash_union` and `ash_wall` respectively. The changed
+result test covers the union method specifically. A completed call
+trace on its own cannot establish how another adapter uses a result.
+
+### N3. Sanitizer startup on the audit host
+
+The hang did not recur here. With the lane's current compiler,
+`./check.sh k` in a Git archive without RUST_TREE passed 54 groups
+on native O3, ASan with UBSan, Pilot and Node WebAssembly. The gate
+still requires all arms. The Linux ALSA run under F5 remains outstanding.
+
+## Round 1
+
+### F1. Oversized return dropped the release wake
 
 I reproduced the failure before changing K. With a fresh queue, a wake
 counter and 129 returned items, the release reference produced one wake,
@@ -25,7 +75,7 @@ with debug assertions enabled and disabled. It compares 0, 1, 127, 128,
 occupancy, push status and wake counts. The replay checks both oversized
 examples. A directed fault suppresses the wake above capacity.
 
-## F2. A public union could bypass K
+### F2. A public union could bypass K
 
 `./check.sh public`, `./check.sh integrate` and the full gate run
 [the public probe](oracle/public.rs) against the actual adapter and the
@@ -42,7 +92,7 @@ has been removed. The default check now runs kmutate on every local
 implementation and compares results with the committed sample, excluding
 wall times. Only `./check.sh sample` checks the saved ledger alone.
 
-## F3. Missing haptic sharpness went undetected
+### F3. Missing haptic sharpness went undetected
 
 The Rust harvester now varies the sharpness bits by batch and cue,
 including distinct NaN payloads. It overwrites the transfer buffer before
@@ -50,7 +100,7 @@ each drain. These words are transported unchanged, so the comparison
 uses exact bits. Dropping word three from the copy loop now fails
 `test_ash_haptic` under `./check.sh replay`. The full gate seeds m07.
 
-## F4. Nanosecond overflow went undetected
+### F4. Nanosecond overflow went undetected
 
 `ash_nanos` returns distinct multiplication and addition refusals without
 writing the destination. The adapter converts each refusal back to the
@@ -67,7 +117,7 @@ that the original branch returns. The signed holder vectors encode
 negative values as hexadecimal words through `ash_signed_token`.
 [The harvester](oracle/contacts.rs) includes −1, −257 and both i64 extrema.
 
-## F5. Linux ALSA build dependency
+### F5. Linux ALSA build dependency
 
 [The Linux helper](oracle/audio.py) first uses system ALSA metadata.
 When only the runtime is installed, it resolves the installed
@@ -81,7 +131,7 @@ directory and the real pkg-config client. It returned the expected version,
 library search directory and `-lasound`. The full Linux x86-64 build and
 test run remains unverified here.
 
-## F6. Quadratic device insertion
+### F6. Quadratic device insertion
 
 K splits each nonnegative i32 device ID into three directory indices
 and an eight-bit leaf position. Each leaf holds at most 256 sorted
@@ -97,7 +147,7 @@ cases cross each radix boundary, reach i32::MAX, reject a negative device
 and compare a release at usize::MAX spare with Rust's checked addition.
 These are structural and differential checks. No timing threshold is used.
 
-## F7. Overstated ownership
+### F7. Overstated ownership
 
 Seven source rows now say `partial`. Rung 3 applies to the integrated K
 paths in each row. The following work is still in Rust.

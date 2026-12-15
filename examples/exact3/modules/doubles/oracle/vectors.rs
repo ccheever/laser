@@ -35,14 +35,14 @@ fn main() {
         } else {
             (seed >> 8) as usize % 7
         };
-        let items: Vec<u32> = (0..n as u32).collect();
+        let items: Vec<u32> = (0..u32::try_from(n).unwrap()).collect();
         let rows = bounded_reorder_schedules(&items, bound);
         let data: Vec<_> = rows
             .into_iter()
-            .flat_map(|row| std::iter::once(row.len() as u32).chain(row))
+            .flat_map(|row| std::iter::once(u32::try_from(row.len()).unwrap()).chain(row))
             .collect();
         let size = data.len();
-        println!("pub fn test_schedule_{i}() -> bool:\n  var dst: FixedArray[u32, {size}]=fixed_new()\n  let n=db_bounded_reorder_schedules(n: {n}, bound: {bound}, edit dst: dst.as_mut_slice())\n  if n!={size}: return false");
+        println!("pub fn test_schedule_{i}() -> bool:\n  var dst: FixedArray[u32, {size}]=fixed_new()\n  let n=db_bounded_reorder_schedules(n: {n}, bound: {bound}, checked: true, edit dst: dst.as_mut_slice())\n  if n!={size}: return false");
         for (j, v) in data.iter().enumerate() {
             println!("  if dst[{j}]!={v}: return false");
         }

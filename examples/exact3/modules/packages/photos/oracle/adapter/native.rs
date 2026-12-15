@@ -242,29 +242,79 @@ impl NativePhotosHost {
         fg: bool,
     ) -> Result<DoorCallOutcome, DoorError> {
         let action = ph_operation(self.is_destroyed(), operation.as_bytes()).unwrap();
-        if action == 4 {
-            return Err(DoorError::SessionDestroyed {
-                session_id: self.session_id(),
-            });
+        let mut f = [0; 3];
+        let (mut result, mut id) = (0, 0);
+        let (mut waiter, mut failure, mut answer) = (None, None, None);
+        let mut wakes = vec![];
+        loop {
+            let cmd = ph_call(
+                &mut f,
+                &mut self.queue,
+                action,
+                id,
+                self.unknown.len() as u64,
+                result,
+            )
+            .unwrap();
+            if cmd == 10 {
+                self.queue.resize(self.queue.len() * 2, 0);
+                continue;
+            }
+            result = 0;
+            match cmd {
+                1 => match d.admit_call(
+                    c,
+                    PACKAGE_ID,
+                    operation,
+                    &args,
+                    owner,
+                    origin.clone(),
+                    active,
+                    fg,
+                    false,
+                    None,
+                    None,
+                ) {
+                    Ok((ctx, a)) => {
+                        id = ctx.request_id;
+                        if let Admission::Queued(w) = a {
+                            waiter = Some(w);
+                            result = 1;
+                        }
+                    }
+                    Err(e) => {
+                        failure = Some(e);
+                        result = 2;
+                    }
+                },
+                2 => {
+                    if f[2] > 3 {
+                        self.unknown.push(operation.into());
+                    }
+                    return Ok(DoorCallOutcome::Queued {
+                        request_id: f[1],
+                        waiter: waiter.unwrap(),
+                    });
+                }
+                3 => answer = Some(self.run(f[2], operation)),
+                4 => match d.deliver_reply(c, f[1], &wire(answer.as_ref().unwrap())) {
+                    Ok(w) => wakes = w,
+                    Err(e) => {
+                        failure = Some(e);
+                        result = 2;
+                    }
+                },
+                5 => wakes = self.drain_woken(d, c, wakes),
+                6 => return answer.unwrap().map(|v| DoorCallOutcome::Settled(v, wakes)),
+                8 => {
+                    return Err(DoorError::SessionDestroyed {
+                        session_id: self.session_id(),
+                    })
+                }
+                9 => return Err(failure.unwrap()),
+                _ => unreachable!(),
+            }
         }
-        let (ctx, a) = d.admit_call(
-            c, PACKAGE_ID, operation, &args, owner, origin, active, fg, false, None, None,
-        )?;
-        let request_id = ctx.request_id;
-        if let Admission::Queued(waiter) = a {
-            let command = if action == 3 {
-                self.unknown.push(operation.into());
-                self.unknown.len() as u64 + 3
-            } else {
-                action
-            };
-            self.queued(1, request_id, command);
-            return Ok(DoorCallOutcome::Queued { request_id, waiter });
-        }
-        let r = self.run(action, operation);
-        let w = d.deliver_reply(c, request_id, &wire(&r))?;
-        let other = self.drain_woken(d, c, w);
-        r.map(|v| DoorCallOutcome::Settled(v, other))
     }
     fn run(&self, action: u64, name: &str) -> Reply {
         if self.is_destroyed() {
@@ -351,22 +401,30 @@ impl NativePhotosHost {
         c: &mut HostCoordinatorRegistry,
     ) -> Woken {
         let mut w = vec![];
-        while self.queued(0, 0, 0) > 0 {
-            let id = self.queued(3, 0, 0);
-            self.queued(2, id, 0);
-            w.extend(d.cancel_call(c, id))
-        }
-        self.destroy();
+        self.cleanup(true, |id| w.extend(d.cancel_call(c, id)));
         w.retain(|&(id, lease)| ph_forward(false, d.holds_grant(id, lease)).unwrap());
         w
     }
     pub fn destroy(&mut self) {
-        ph_stage(&mut self.s, 5, &[], &[], 0, &mut []).unwrap();
-        self.loads.destroy();
-        for v in self.items.drain(..) {
-            let _ = fs::remove_file(v.staged_path);
+        self.cleanup(false, |_| unreachable!());
+    }
+    fn cleanup(&mut self, through: bool, mut cancel: impl FnMut(u64)) {
+        let mut frame = [0; 3];
+        loop {
+            match ph_cleanup(&mut frame, &mut self.queue, &mut self.s, through).unwrap() {
+                1 => cancel(frame[1]),
+                2 => self.loads.destroy(),
+                3 => {
+                    let _ = fs::remove_file(&self.items[frame[1] as usize].staged_path);
+                }
+                4 => {
+                    self.items.clear();
+                    let _ = fs::remove_dir_all(&self.dir);
+                }
+                5 => return,
+                _ => unreachable!(),
+            }
         }
-        let _ = fs::remove_dir_all(&self.dir);
     }
 }
 fn wire(r: &Reply) -> Result<Json, String> {

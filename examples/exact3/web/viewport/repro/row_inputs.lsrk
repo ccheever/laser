@@ -1,0 +1,11 @@
+// The same resource descriptor needs a live expression from the scope.
+pub fn test_web_viewport_gate_input() -> bool:
+	facets fuel
+	if web_viewport_row_request(admit: false,kind: 0,flags: 128)!=2: return false
+	var m: FixedArray[u32,5]=fixed_new()
+	m[4]=1
+	var dst: FixedArray[u8,512]=fixed_new()
+	let a=web_viewport_row(op: 16,flags: 128,id: 0,source: b"",extra: b"x",meta: m.as_slice(),edit dst: dst.as_mut_slice())
+	if a<=0 or web_viewport_find(s: dst.as_slice(),anchor: b"gate:()=>x}",start: 0)<0: return false
+	let b=web_viewport_row(op: 16,flags: 128,id: 0,source: b"",extra: b"y",meta: m.as_slice(),edit dst: dst.as_mut_slice())
+	return a==b and web_viewport_find(s: dst.as_slice(),anchor: b"gate:()=>y}",start: 0)>=0

@@ -20,6 +20,7 @@ record GdSzState:
 	axis: GdAxisSizing
 	first: i64
 	definite: bool
+	simple: bool
 	basis: i32
 	lower: i32
 	upper: i32
@@ -60,7 +61,7 @@ fn gd_axis_sizing_new(first: i64, count: u32, gap: i32, definite: bool, basis, l
 	let search=gd_sz_find_new(span: empty, target: 0, gaps: 0)
 	let spread=gd_sz_spread_new(span: empty, stage: 0, target: 0, gap: 0, flexible: false, group: 0)
 	let zero: f32=0.0
-	return GdSzState(axis:, first:, definite:, basis:, lower:, upper:, min_content:, align:, phase: GD_SZ_INITIALIZE, index: 0, covered: 0, active: 0, active_index: 0, flags: 0, flexible: false, has_span: false, key: 1, serial: 0, node: GD_SZ_NIL, stage: 0, limit_steps: 0, spreading: false, spread:, sum: 0, growth: 0, next_growth: 0, autos: 0, free: 0, prefix: 0, distributed: 0, grown: 0, offset: 0, searching: false, search:, fraction: search.fraction, carry: zero)
+	return GdSzState(axis:, first:, definite:, simple: false, basis:, lower:, upper:, min_content:, align:, phase: GD_SZ_INITIALIZE, index: 0, covered: 0, active: 0, active_index: 0, flags: 0, flexible: false, has_span: false, key: 1, serial: 0, node: GD_SZ_NIL, stage: 0, limit_steps: 0, spreading: false, spread:, sum: 0, growth: 0, next_growth: 0, autos: 0, free: 0, prefix: 0, distributed: 0, grown: 0, offset: 0, searching: false, search:, fraction: search.fraction, carry: zero)
 
 fn gd_sz_gaps(gap: i32, n: u32) -> i64:
 	if n<2: return 0
@@ -93,8 +94,9 @@ fn gd_axis_sizing_track_span(tracks: Arena[GdTrack]) -> GdSzEdges:
 // The sentinel lies outside the range of a saturated LayoutUnit.
 const GD_SZ_MISSING: i64=-9223372036854775808
 fn gd_axis_sizing_positioned_edge(s: GdSzState, tracks: Arena[GdTrack], line: i64, start: bool) -> i64:
-	if line<s.first or tracks.len==0: return GD_SZ_MISSING
+	// Rust converts the signed difference to usize after subtraction.
 	let i=as_u64(line)-%as_u64(s.first)
+	if as_i64(i)<0 or tracks.len==0: return GD_SZ_MISSING
 	if (start and i<as_u64(tracks.len)) or i==0:
 		let t=tracks[as_u32(i)]
 		return as_i64(lu_narrow(t.start))
@@ -124,7 +126,7 @@ fn gd_sz_summarize(edit s: GdSzState, edit tracks: Arena[GdTrack]) -> bool:
 	if gd_track_limit(t)>t.base: s.growth=s.growth+1
 	if t.max_tag==1: s.autos=s.autos+1
 	let w=gd_track_bits(gd_track_weight(t))
-	if w.lo!=0 or w.hi!=0:
+	if gd_sz_positive(w):
 		s.fraction=gd_sz_include(a: s.fraction, b: gd_sz_fraction(n: as_i64(t.base), d: w))
 	s.index=i+1
 	return true
@@ -204,7 +206,7 @@ fn gd_sz_expand(edit s: GdSzState, edit tracks: Arena[GdTrack]) -> bool:
 		let index=s.index
 		var t=tracks[index]
 		let w=gd_track_bits(gd_track_weight(t))
-		if w.lo!=0 or w.hi!=0:
+		if gd_sz_positive(w):
 			var carry=s.carry
 			let base=gd_sz_expand_weight(edit carry:, q: s.fraction, w:, base: t.base)
 			s.carry=carry
@@ -242,7 +244,9 @@ fn gd_sz_position(edit s: GdSzState, edit tracks: Arena[GdTrack]) -> bool:
 	let a=s.axis
 	let i=s.index
 	var t=tracks[i]
-	if t.collapsed==0 and s.active_index>0: s.offset=s.offset+as_i64(a.gap)
+	// Simple finalization positions every entry, including collapsed rows.
+	let active=s.simple or t.collapsed==0
+	if active and s.active_index>0: s.offset=s.offset+as_i64(a.gap)
 	t.start=s.offset+gd_sz_spacing(align: s.align, free: s.free, i: as_i64(s.active_index), count: as_i64(s.active))
 	if s.align==6 and t.max_tag==1 and s.free>0:
 		let inc=(s.free-s.distributed)/as_i64(s.autos-s.prefix)
@@ -250,7 +254,7 @@ fn gd_sz_position(edit s: GdSzState, edit tracks: Arena[GdTrack]) -> bool:
 		s.distributed=s.distributed+inc
 		s.prefix=s.prefix+1
 	s.offset=s.offset+as_i64(t.base)
-	if t.collapsed==0: s.active_index=s.active_index+1
+	if active: s.active_index=s.active_index+1
 	s.index=i+1
 	tracks[i]=t
 	return true
@@ -268,6 +272,7 @@ fn gd_sz_finish(edit s: GdSzState, edit tracks: Arena[GdTrack], edit candidates:
 fn gd_finalize_simple_tracks(edit tracks: Arena[GdTrack], gap: i32, definite: bool, basis, lower, upper: i32, align: u32) -> i64:
 	facets no_gc, fuel
 	var s=gd_axis_sizing_new(first: 0, count: tracks.len, gap:, definite:, basis:, lower:, upper:, min_content: false, align:)
+	s.simple=true
 	s.active=tracks.len
 	s.phase=GD_SZ_SUMMARIZE
 	var candidates: Arena[u32]=arena_new(0)
@@ -276,7 +281,7 @@ fn gd_finalize_simple_tracks(edit tracks: Arena[GdTrack], gap: i32, definite: bo
 		for i in 0..<tracks.len:
 			let t=tracks[i]
 			let w=gd_track_bits(gd_track_weight(t))
-			if w.lo!=0 or w.hi!=0: s.flexible=true
+			if gd_sz_positive(w): s.flexible=true
 	while s.phase!=GD_SZ_DONE:
 		if not gd_sz_finish(edit s:, edit tracks:, edit candidates:, edit flexes:): return GD_SZ_MISSING
 	let a=s.axis

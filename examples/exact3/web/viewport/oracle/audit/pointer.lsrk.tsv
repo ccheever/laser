@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+pointer.lsrk	7	1	i==2	false	refused	3	if i==2: p=web_viewport_put(edit dst:,p:,s: b"none")
+pointer.lsrk	18	1	not web_viewport_has(mask: flags>>2,field: i)	true	refused	4	if not web_viewport_has(mask: flags>>2,field: i):
+pointer.lsrk	21	1	not	(removed)	refused	4	if not first: p=web_viewport_put(edit dst:,p:,s: b",")
+pointer.lsrk	35	1	==	!=	refused	4	return a.len==b.len and a.eq_at(0,b)
+pointer.lsrk	60	1	start<0	true	refused	6	if start<0: return start
+pointer.lsrk	70	1	and	or	refused	6	if p-begin==as_i64(base.count) and dst.eq_at(as_u32(begin),dst.tail(base.start).take(base.count)): return start
+pointer.lsrk	79	1	flags==0	false	refused	3	if flags==0: return 0
+pointer.lsrk	87	1	or	and	refused	5	if op!=21 or flags>extra.len: return -3
+pointer.lsrk	87	1	op!=21 or flags>extra.len	false	refused	7	if op!=21 or flags>extra.len: return -3
+pointer.lsrk	87	1	op!=21 or flags>extra.len	true	refused	6	if op!=21 or flags>extra.len: return -3
+pointer.lsrk	90	1	base_validate(coarse)!=as_u64(coarse.len)	true	refused	14	if base_validate(coarse)!=as_u64(coarse.len): return -2
+pointer.lsrk	90	1	!=	==	refused	5	if base_validate(coarse)!=as_u64(coarse.len): return -2
+pointer.lsrk	91	1	web_viewport_same(a: source,b: coarse) and web_viewport_same(a: source,b: none)	false	refused	4	if web_viewport_same(a: source,b: coarse) and web_viewport_same(a: source,b: none): return 0
+pointer.lsrk	93	1	p<0	true	refused	3	if p<0: return p
+pointer.lsrk	106	1	!=	==	refused	6	if (flags&3)!=3: return -1
+pointer.lsrk	107	1	evaluate and flags!=3	false	refused	3	if evaluate and flags!=3: return -1
+pointer.lsrk	110	1	fields[i]>9 and evaluate	false	refused	4	if fields[i]>9 and evaluate: return -1
+pointer.lsrk	111	1	and	or	SURVIVED	7	if fields[i]==8 and found<0: found=as_i64(i)
+pointer.lsrk	132	1	id>=derives.len or derives[id]==0	true	refused	4	if id>=derives.len or derives[id]==0: return false
+pointer.lsrk	134	1	op>2 and op!=21 and op!=22 and op!=27 and op!=29 and op!=30 and op!=40	false	refused	7	else if op>2 and op!=21 and op!=22 and op!=27 and op!=29 and op!=30 and op!=40: return false
+pointer.lsrk	142	1	<	<=	refused	7	while lo<hi:
+pointer.lsrk	147	1	false	true	refused	3	return false
+pointer.lsrk	162	1	false	true	refused	6	if a>=owners.len or owners[a]!=0 or seen>=owners.len: return false
+pointer.lsrk	162	1	a>=owners.len or owners[a]!=0 or seen>=owners.len	true	refused	6	if a>=owners.len or owners[a]!=0 or seen>=owners.len: return false
+pointer.lsrk	167	1	row[0]!=a+1	true	refused	3	if row[0]!=a+1: continue
+pointer.lsrk	168	1	false	true	SURVIVED	3	if row[2]!=0: return false
+pointer.lsrk	173	1	r[0]!=a+1	true	refused	3	if r[0]!=a+1: continue
+pointer.lsrk	174	1	==	!=	refused	3	if r[4]==0 or r[2]>owners.len or r[3]>owners.len-r[2]: return false
+pointer.lsrk	175	1	<	<=	refused	0	for j in 0..<r[3]:
+pointer.lsrk	178	1	not pending.push(child)	false	refused	4	if not pending.push(child): return false
+pointer.lsrk	186	1	or	and	refused	4	if nodes.len%3!=0 or regions.len%6!=0: return -3
+pointer.lsrk	193	1	>	>=	SURVIVED	8	if row[4]!=2 or row[3]!=2 or row[5]>7: continue
+pointer.lsrk	196	1	not web_viewport_branch(nodes:,regions:,owners:,arm: row[2],edit roots:)	false	refused	4	if not web_viewport_branch(nodes:,regions:,owners:,arm: row[2],edit roots:): continue
+pointer.lsrk	203	1	j<cut	false	refused	5	if j<cut: mask=mask^7
+pointer.lsrk	217	1	available[i]==0 or uses[i]!=0	true	refused	4	if available[i]==0 or uses[i]!=0: continue
+pointer.lsrk	217	1	or	and	refused	7	if available[i]==0 or uses[i]!=0: continue
+pointer.lsrk	221	1	<	<=	refused	0	for j in offsets[i]..<stop:
+pointer.lsrk	241	1	>	>=	refused	3	if dst.len<9+size or arity>dst.len-9-size: return -1
+pointer.lsrk	241	1	dst.len<9+size or arity>dst.len-9-size	false	refused	5	if dst.len<9+size or arity>dst.len-9-size: return -1
+pointer.lsrk	269	1	==	!=	refused	4	if (b&3)==3 or (b&12)==0: return false
