@@ -81,6 +81,29 @@ The earlier supplemental focus and explore-engine results remain in
 research.md and oracle/supplement.json. They are historical and do
 not support the current coverage claims.
 
+## Supplemental exact-session failure
+
+A separate exact-session run through the adapter returned 101.
+It observed 24 generated K entry points. It reported 427 unique passes,
+16 failures and 76 ignores by target and name. The tally kept
+in oracle/session.json counts a nested pass and failure twice. The
+library portion matched the separate pinned Rust library control on
+all 290 outcomes, including 8 failures. Five of those failures report
+a missing playwright-core module. The full pinned Rust control also
+returned 101 and matched all 519 distinct outcomes and six failed
+targets. See oracle/session-lib-comparison.json and
+oracle/session-comparison.json. Neither control emitted K receipts.
+
+```
+error: 6 targets failed:
+    `-p exact-session --lib`
+    `-p exact-session --test fixtures`
+    `-p exact-session --test hosts_cli`
+    `-p exact-session --test notes_cli`
+    `-p exact-session --test origin_module`
+    `-p exact-session --test record_cli`
+```
+
 ## Remaining dependencies
 
 BLOCKERS.md gives the inclusive ranges used to estimate the affected

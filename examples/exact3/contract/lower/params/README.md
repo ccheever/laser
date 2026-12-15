@@ -35,7 +35,7 @@ aggregate reads those dependencies from the lead using base.txt.
 
 Scaffolding is excluded from implementation counts. The three Rust
 drivers have 1,848 lines and the adapter Rust files 1,004. The two
-adapter Python scripts have 221 lines, the other Python scripts 356.
+adapter Python scripts have 234 lines, the other Python scripts 356.
 The K replay has 432 lines, five reproducers 44, the shell scripts 29
 and the Wasm runner 13. There are 534 fixed vector records. The build
 writes generated checks, joined sources and ABI files to CARGO_TARGET_DIR.
@@ -59,7 +59,18 @@ the populated offline cache.
   for a focused CLI comparison and the direct explore-engine dependent.
   It retains both results under CARGO_TARGET_DIR/cl_params/supplement.json
   and exits nonzero on failure. With --session the same driver runs
-  the additional exact-session dependent and writes session.json. See research.md for the control command.
+  the additional exact-session dependent and writes session.json.
+  For this lane on macOS, use a short absolute spelling for sockets.
+  From the group directory after the full check, with an unused alias,
+  run the following. Keep the alias for the control in research.md,
+  then unlink it. All temporary data stays under scratch.
+
+  ```sh
+  ln -s "$LANE_ROOT/scratch" "$LANE_ROOT/tmp" || exit 1
+  export CARGO_HOME="$LANE_ROOT/scratch/cargo" TMPDIR="$LANE_ROOT/scratch"
+  export CL_SESSION_TMP="$LANE_ROOT/tmp"
+  python3 -B oracle/adapter/supplement.py --session
+  ```
 * `./check.sh generated` compares 45 result groups over one million
   seeded iterations, validates Unicode whitespace and requires all
   46 early-return faults at the generated ABI to fail. The main check

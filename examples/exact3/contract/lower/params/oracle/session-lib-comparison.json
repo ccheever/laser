@@ -1,0 +1,83 @@
+{
+  "reference": {
+    "failed_targets": [
+      "-p exact-session --lib"
+    ],
+    "stack_abort": false,
+    "notes": [],
+    "reported": {
+      "ok": 265,
+      "FAILED": 8,
+      "ignored": 17
+    }
+  },
+  "adapter": {
+    "failed_targets": [
+      "-p exact-session --lib"
+    ],
+    "stack_abort": false,
+    "notes": [],
+    "reported": {
+      "ok": 265,
+      "FAILED": 8,
+      "ignored": 17
+    }
+  },
+  "differing_results": 0,
+  "columns": [
+    "target",
+    "test",
+    "reference",
+    "adapter"
+  ],
+  "failures_and_differences": [
+    [
+      "unittests",
+      "hosts::tests::secure_journal_tests::reader_sequences::reader_a4_web_text_reads_retain_the_bound_value",
+      "FAILED",
+      "FAILED"
+    ],
+    [
+      "unittests",
+      "hosts::tests::secure_journal_tests::reader_sequences::reader_a5_web_checkpoint_retains_the_request_body",
+      "FAILED",
+      "FAILED"
+    ],
+    [
+      "unittests",
+      "hosts::tests::secure_journal_tests::reader_sequences::reader_b4_a_publication_reset_starts_a_reopenable_history",
+      "FAILED",
+      "FAILED"
+    ],
+    [
+      "unittests",
+      "hosts::tests::secure_journal_tests::seeded_real_carriers_keep_secure_typing_in_the_outer_journal",
+      "FAILED",
+      "FAILED"
+    ],
+    [
+      "unittests",
+      "hosts::tests::secure_journal_tests::web_carrier_keeps_secure_typing_out_of_the_outer_journal",
+      "FAILED",
+      "FAILED"
+    ],
+    [
+      "unittests",
+      "state::tests::compiled_argument_tests::a_design_only_rebuild_stales_an_ambiguous_inner_badge",
+      "FAILED",
+      "FAILED"
+    ],
+    [
+      "unittests",
+      "state::tests::compiled_argument_tests::a_shared_selection_refuses_ambiguous_outer_calls_and_rebinds_a_unique_inner_call",
+      "FAILED",
+      "FAILED"
+    ],
+    [
+      "unittests",
+      "test_driver::tests::hostless_test_runs_type_and_request_assertions_on_notes",
+      "FAILED",
+      "FAILED"
+    ]
+  ]
+}

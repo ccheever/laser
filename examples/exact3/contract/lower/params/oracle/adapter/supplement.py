@@ -22,8 +22,17 @@ tests={'focus':['contract','--test','it','--',*[x+'::' for x in filters]],
        'explore':['exact-explore-engine','--no-fail-fast']}
 output_file='supplement.json'
 if sys.argv[1:]==['--session']:
-    tests={'session':['exact-session','--no-fail-fast']}
+    env['CARGO_NET_OFFLINE']='true'
+    with (work/'session-prebuild.log').open('w') as stream:
+        subprocess.run(['cargo','build','--offline','--locked','-p','exact-cli','--bins'],
+                       cwd=overlay,env=env,stdout=stream,stderr=subprocess.STDOUT,check=True)
+    env['EXACT_SESSION_TEST_PREBUILT']='1'
+    tests={'session': ['exact-session','--no-fail-fast']}
     output_file='session.json'
+    # A resident creates a temporary socket with a PID and nanosecond suffix.
+    # The spelling of an absolute path matters for Darwin's 103-byte limit.
+    if 'CL_SESSION_TMP' in env:
+        env['TMPDIR']=env['CL_SESSION_TMP']
 result={}
 for label,args in tests.items():
     trace=work/(label+'.trace')

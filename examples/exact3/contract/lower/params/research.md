@@ -412,3 +412,64 @@ This describes the naming operation only. The full Notes CLI check
 measured 34,655,176 instructions compared with 33,864,402 on the reference.
 Both exceed 33,762,858. Across all reported CLI results the two runs
 had identical test statuses and both aborted on stack overflow.
+
+### Additional exact-session control
+
+This is a separate dependent run. It earns no extra coverage. On
+Darwin the long temporary directory name caused socket failures with
+`path must be shorter than SUN_LEN`. I stopped the stalled first attempt
+after 187 printed passes, 85 failures and 17 ignores. Using the short
+scratch alias in README.md removed those socket errors. The next run
+started a nested CLI build without explicit offline and lock flags.
+I stopped it and switched to the test helper's own prebuilt mode.
+The supplement now explicitly builds the CLI offline with the lockfile
+before running the unchanged tests.
+
+After the adapter run, use an unchanged scratch copy of the pinned
+Rust workspace at scratch/session-reference for the control. Keep
+the same compiler search paths and flags. The original Rust sources
+do not reference cl_ffi. Compare receipts as well as test statuses.
+Start with fresh log and trace paths and the populated Cargo cache.
+
+```sh
+s="$LANE_ROOT/scratch"
+w="$CARGO_TARGET_DIR/cl_params"
+(
+  cd "$s/session-reference" || exit 1
+  export RUST_TEST_THREADS=2 CARGO_NET_OFFLINE=true TMPDIR="$s"
+  export RUSTFLAGS="-L dependency=$w --extern cl_ffi=$w/libcl_ffi.rlib"
+  export RUSTDOCFLAGS="$RUSTFLAGS" CL_PARAMS_TRACE="$s/session-control-full.trace"
+  cargo build --offline --locked -p exact-cli --bins || exit 1
+  export TMPDIR="$CL_SESSION_TMP" EXACT_SESSION_TEST_PREBUILT=1
+  cargo test --offline --locked -p exact-session --no-fail-fast > "$s/session-control-full.log" 2>&1
+)
+python3 -B oracle/compare_cli.py "$s/session-control-full.log" "$w/session.log"
+test ! -s "$s/session-control-full.trace"
+if test -L "$CL_SESSION_TMP" && test "$(readlink "$CL_SESSION_TMP")" = "$s"
+then
+  unlink "$CL_SESSION_TMP"
+fi
+```
+
+A separate control with `cargo test --offline --locked -p exact-session --lib`
+matched all 290 library outcomes in oracle/session-lib-comparison.json.
+Five failures report a missing playwright-core module. The other three
+involve two compiled argument selections and the expected number of
+Notes tests. No package was installed. The overlay's session.json
+counts printed result lines, including a repeated pass and failure
+from nested tests. The paired comparison counts each target and name
+once. Post-call traces in the overlay reached 24 distinct K entries.
+
+In the session integration failures, fixtures reports a termination
+diagnostic about the list-step work in timer poll. hosts_cli and
+notes_cli fail at the lookup of an unmounted node. origin_module
+misses the module-failed node within its bound. The four record_cli
+failures stop at the whole-record check, including three tests that
+expect to reach a more specific explanation. The nested hosts_cli
+failure and the origin_session pass each print twice.
+
+The full control exited 101. It produced no K receipts. The comparison
+in oracle/session-comparison.json found no status differences in 519
+distinct results across the two runs. Both had 427 passes, 16 failures,
+76 ignores and the same six failed targets. These results compare test
+statuses. They do not establish equivalence for the unported paths.
