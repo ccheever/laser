@@ -201,34 +201,44 @@ fn ask(cx: &LowerCx, r: &Row, inherited: bool) -> Result<bool, LowerError> {
     let a = &r.attr;
     let mut uses = vec![];
     let mut unread = false;
-    if !inherited {
-        for f in r.within.iter().flat_map(|w| w.iter()).chain(r.fonts.iter()) {
-            match crate::fonts::font_use(cx, &f.declared.fonts, &f.attrs) {
-                Err(_) => {
-                    unread = true;
-                    break;
+    let ancestors = r.within.as_ref().map_or(0, |w| word(w.len()));
+    let mut completed = 0;
+    let mut numeric = 0;
+    let target_id = target(a);
+    let op = loop {
+        match k::cl_rows_service(
+            a.name.as_bytes(),
+            target_id,
+            ancestors,
+            completed,
+            inherited,
+            unread,
+            r.fonts.is_some(),
+            r.computed.is_some(),
+            numeric,
+        )
+        .unwrap()
+        {
+            step @ (8 | 9) => {
+                let f = if step == 8 {
+                    &r.within.as_ref().unwrap()[completed as usize]
+                } else {
+                    r.fonts.as_ref().unwrap()
+                };
+                match crate::fonts::font_use(cx, &f.declared.fonts, &f.attrs) {
+                    Err(_) => unread = true,
+                    Ok(u) if step == 9 => uses = u,
+                    Ok(_) => {}
                 }
-                Ok(u) => uses = u,
+                completed += 1;
             }
+            10 => numeric = 1 + u32::from(leaves(&a.value).0),
+            op => break op,
         }
-        if r.fonts.is_none() {
-            uses.clear();
-        }
-    }
-    let numeric = leaves(&a.value).0;
+    };
     let scope = contract_types::Scope::default();
     let shapes = contract_types::Shapes::default();
     let ids = crate::tags::rows(a);
-    let op = k::cl_rows_judge(
-        a.name.as_bytes(),
-        target(a),
-        inherited,
-        unread,
-        r.fonts.is_some(),
-        r.computed.is_some(),
-        numeric,
-    )
-    .unwrap();
     match op {
         0 => return Ok(true),
         1 => return Ok(false),
@@ -423,32 +433,34 @@ fn query(
             }
         };
     }
-    let site = site_ids(&spans);
-    for p in places.chunks_exact_mut(7) {
-        for v in &mut p[1..4] {
-            *v = site[*v as usize];
-        }
-    }
-    for v in &mut after {
-        if let Some(&id) = site.get(*v as usize) {
-            *v = id;
-        }
-    }
+    let sites = locations(&spans);
+    let mut previous = vec![0; rows.len()];
+    let request = k::cl_rows_review(
+        first,
+        stale,
+        word(ids.len()),
+        &sites.cells,
+        &sites.ends,
+        &mut vec![0; spans.len()],
+        &mut after,
+        &mut places,
+        &mut previous,
+    )
+    .unwrap();
+    assert_ne!(request, u64::MAX);
     let coords = spans
         .iter()
         .flat_map(|s| [s.source_id, s.line, s.col, s.end_col])
         .collect::<Vec<_>>();
     let mut dst = vec![0; 2 * (places.len() / 7)];
-    let count = match k::cl_rows_request(first, stale, word(ids.len()), &after).unwrap() {
+    let count = match request as u32 {
         2 => {
             let prior = before.unwrap()()?;
-            let mut ids = vec![0; rows.len()];
-            let n = k::cl_rows_before(&after, &places, &mut ids).unwrap();
-            ids.truncate(n as usize);
+            let ids = &previous[..(request >> 32) as usize];
             let mut passed = vec![0; rows.len()];
             for (&id, v) in ids
                 .iter()
-                .zip(provider(&prior, None, rows, &ids, exprs, params)?)
+                .zip(provider(&prior, None, rows, ids, exprs, params)?)
             {
                 passed[id as usize] = u8::from(matches!(v, Ok(true)));
             }

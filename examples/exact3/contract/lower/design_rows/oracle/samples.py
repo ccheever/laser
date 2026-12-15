@@ -1,5 +1,6 @@
 """Reproduce the offline kmutate sample separately from mandatory fault replays."""
-import csv
+import csv, json
+from tool_identity import identity
 import subprocess
 
 
@@ -28,5 +29,8 @@ def sample(root, work, rerun):
             else:
                 assert row['result']=='refused',row
         result[name]=sum(r['result']=='refused' for r in rows)
-    return dict(seed=71,per_file=8,refused=result,mode='fresh' if rerun else 'recorded',
+    pins=({name:identity()['pins']['laser'] for name in result} if rerun
+          else json.loads((root/'oracle/sweep-pins.json').read_text()))
+    assert set(pins)==set(result) and all(len(v)==40 for v in pins.values())
+    return dict(pins=pins,seed=71,per_file=8,refused=result,mode='fresh' if rerun else 'recorded',
                 reproduce='./check.sh sweep',exceptions='mutation-survivors.tsv')

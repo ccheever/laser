@@ -9,6 +9,7 @@ with tempfile.TemporaryDirectory(dir=work) as path:
     tests+='\n'+(here/'storage.lsrk').read_text()
     tests+='\n'+(here/'ownership.lsrk').read_text()
     tests+='\n'+(here/'calls.lsrk').read_text()
+    tests+='\n'+(here/'services.lsrk').read_text()
     # The complete graph is checked separately. Trim unreachable declarations
     # to avoid compiling unrelated providers on every single mutation.
     chunks=re.split(r'(?=^(?:@export_abi\n)?(?:pub )?(?:fn |const |record ))', (k+tests).replace('@export_abi\n',''),flags=re.M)
@@ -20,6 +21,9 @@ with tempfile.TemporaryDirectory(dir=work) as path:
     roots=[]
     for name,b in blocks.items():
         if not name.startswith('test_cl_design_rows_'):continue
+        if group=='services':
+            if 'cl_rows_review(' in b or 'cl_rows_service(' in b:roots.append(name)
+            continue
         if group=='calls':
             if 'cl_rows_calls(' in b:roots.append(name)
             continue

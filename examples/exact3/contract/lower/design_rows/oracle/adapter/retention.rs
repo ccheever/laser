@@ -285,13 +285,13 @@ pub(crate) fn typed(v: &Expr, typing: &Typing) -> Option<Ty> {
     types[(result >> 32) as usize].take()
 }
 
-fn site_ids(spans: &[Span]) -> Vec<u32> {
+fn locations(spans: &[Span]) -> Tape {
     let mut keys = Tape::default();
     for s in spans {
         keys.location(*s);
         keys.finish();
     }
-    keys.ids()
+    keys
 }
 
 pub(crate) fn grouped(attrs: Vec<Said>) -> Vec<Row> {
@@ -368,7 +368,7 @@ pub(crate) fn grouped(attrs: Vec<Said>) -> Vec<Row> {
     let n = k::cl_rows_capture(
         &data.cells,
         &data.ends,
-        &site_ids(&spans),
+        &locations(&spans).ids(),
         &labels,
         &offers,
         &mut vec![0; data.ends.len()],

@@ -41,6 +41,8 @@ seeds=[
     (484,'rows_select','if start!=text.len','if start==text.len'),
     (513,'control_roles_note_accent','ink[1]=ratio_bits','ink[1]=0'),
     (516,'control_roles','ratio<3.0','ratio<3.0 and ratio>=0.0'),
+    ('review','rows_review','if op!=2','if op==2'),
+    ('service','rows_service','return 8','return 9'),
     (507,'rows_leaf_order','return 4294967296+as_u64(n)','return as_u64(n)'),
 ]
 
