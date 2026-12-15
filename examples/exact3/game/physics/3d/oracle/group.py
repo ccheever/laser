@@ -23,6 +23,12 @@ def sample(adapter=None,skip=False):
         sys.path.insert(0,str(harness.resolve()))
         from fixtures import fixtures
         observer+="\n"+fixtures(crate)
+    if name=="search":
+        original=(src/"ccd/search.rs").read_text()
+        left=original.index("        let reserve = |")
+        right=original.index("        #[cfg(test)]\n        let mut visits",left)
+        grant=adapter.grant_code(skip) if adapter else original[left:right]
+        observer+="\n"+(harness/"axis.rs").read_text().replace("// GRANT",grant)
     if name=="broad":
         observer+="\n"+(harness/("projected.rs" if adapter else "stock.rs")).read_text()
     readers=harness/"inputs.tsv"
@@ -40,6 +46,11 @@ def sample(adapter=None,skip=False):
     module=(harness/"module").read_text().split("/")[0].split(".")[0]
     with (src/"lib.rs").open("a") as f:
         f.write('\npub fn run_observer() { '+module+'::observe_for_k() }\n')
+    if name=="search":
+        with (src/"ccd.rs").open("a") as f:
+            f.write("\npub(crate) fn observe_for_k() {trajectory::observe_for_k()}\n")
+        search=src/"ccd/search.rs"
+        search.write_text(search.read_text().replace("fn plane_time(","pub(super) fn plane_time("))
     if name=="terrain":
         with (src/"mesh_windows.rs").open("a") as f:
             f.write("\n"+(harness/"windows_probe.rs").read_text())
@@ -75,6 +86,14 @@ def sample(adapter=None,skip=False):
         for file in ("poly","rounded"):
             with (src/"geometry"/(file+".rs")).open("a") as f:
                 f.write("\n"+inspect(Path(f.name),(harness/("inspect_"+file+".rs")).read_text()))
+    if name=="search":
+        # Use the test build's work counter without enabling unrelated
+        # test modules in the standalone observer.
+        code=target.read_text()
+        at=code.index("pub(super) fn turning_advance(")
+        counted=code[at:code.index("\n}",at)+2]
+        counted=counted.replace("#[cfg(test)]","").replace("fn turning_advance(","fn turning_counted(")
+        with target.open("a") as f: f.write("\n"+counted+"\n")
     if (harness/"inspect.rs").exists():
         lane=src/"solver/lanes.rs"
         lane.write_text(lane.read_text().replace("#[cfg(any(test, physics_lanes_check))]","")+"\n"+(harness/"inspect.rs").read_text())
@@ -141,6 +160,9 @@ def check():
     if name=="broad":
         helper=Path("bodies/oracle/replay.lsrk").read_text()
         probe=helper[:helper.index("fn p3_bt_state")]+helper[helper.index("fn p3_bt_input"):helper.index("fn p3_bt_properties")]+probe
+    if name=="search":
+        helper=Path("bodies/oracle/replay.lsrk").read_text()
+        probe=helper[:helper.index("fn p3_bt_properties")]+probe
     if name=="packs":
         helper=Path("rows/oracle/replay.lsrk").read_text()
         probe=helper[:helper.index("@export_abi")]+probe

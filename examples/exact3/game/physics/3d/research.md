@@ -298,3 +298,32 @@ The first 363-row projection passed nine native bypass checks. The
 caused the observer itself to panic on an expected successful fixture.
 The observer now records the refusal as a different row, preserving the
 remaining observations in the same run.
+
+## Continuous collision search
+
+The K trajectory samples a body from an absolute clock, including
+a prescribed parent with an independent drift clock. Its clearance
+table has 64 wrapping nonzero versions and 128 paired stamps. The
+oracle touches a body 65,535 times and reads the cache both before
+and after a global invalidation. Turning replay supplies the two
+endpoint poses only after K requests the matching time. A test-only
+copy of the same function enables the Rust work counter. An initial
+version comparing only requested times missed elimination of the
+two rotating support frames. Counting support evaluations caught it.
+
+Directional grants use the unchanged physics/core drift error and
+straight advance. The standalone observer extracts the original
+reserve and grant closures from src/ccd/search.rs. Zero elapsed time
+exercises the reduced closing-speed retry at zero budget. A reset
+to the stamp 1 is invisible since both 16-bit halves of a valid tag
+are nonzero. The replacement fault 65537 is the initial live tag.
+For a centred symmetric box, reversing the support direction on the
+first body leaves the support value unchanged. Zeroing the direction
+makes that mutation observable.
+
+Search still depends on Ground borrowing the live Derived table,
+the terrain source interface and the physics/core path callbacks
+target_snap, prescribed_end and turning_cells. The native projection
+keeps the outer event decisions and future-plane search in Rust.
+No ownership is claimed for those decisions. The 304 files in
+vendor are byte copies of the current providers.
