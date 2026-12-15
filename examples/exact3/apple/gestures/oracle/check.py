@@ -51,7 +51,8 @@ def build():
     v=json.loads(run(laser,"verify",src,"--lean","--json"))
     assert v["ok"] and v["lean_certify_ok"] and v["verification_mode"]=="lean4"
     report["rung1"]=dict(approved=v["lean_approved_sites"],residual=v["lean_total_sites"]-v["lean_approved_sites"],sha256=hashlib.sha256(src.read_bytes()).hexdigest())
-    run(laser,"build",src,"--release","--lean","--emit-abi",d,"--static-lib",d/"libgestures.a","--json")
+    owner=json.loads(run(laser,"build",src,"--owner","AppleGestureStore","--release","--lean","--emit-abi",d,"--static-lib",d/"libgestures.a","--json"))
+    report["rung1"]["owner"]=dict(name=owner["owner"],**owner["lean_ir"])
     run(sys.executable,"-B","oracle/motion.py",*sys.argv[1:])
     report["audit"]["motion"]=audit.inspect((d/"motion/motion.lsrk").read_text())
     if env.get("APPLE_LIBRARIES"):
