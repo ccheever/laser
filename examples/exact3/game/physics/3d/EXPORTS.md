@@ -64,3 +64,23 @@ capacity refusal before publishing. Status 8 means the caller can retry
 with a higher limit or more memory. Status 9 means a diagnostic counter
 would overflow. Ignore the patch on either status. Capacity describes
 the last operation. Only an enclosing K caller can retain the buffers.
+
+## Broad-phase proxies
+
+Import these items from `shared/proxy.lsrk`. Resolve `key` against the
+local and placed geometry tables and the input snapshot. Resolve
+`root` against the body table. Keep each table in the same snapshot.
+
+| Name | Contract |
+|---|---|
+| `P3ProxyRow` | Child and root keys with generations, collider presence and both masks, friction, restitution, rolling arm, core reach and the working axis-aligned bounds. |
+| `p3_proxy_create(loan)` | Normalize missing collider masks to zero. The presence code must be 0 or 1. |
+| `p3_proxy_find(rows, key)` | Find a child or return the length. |
+| `p3_proxy_store(edit rows, loan)` | Normalize and publish a replacement or append. Allocation refusal returns false. |
+| `p3_proxy_bound(edit rows, slot, prediction)` | Update six endpoints only. Requires a live slot. A different child or root returns false with no edit. |
+| `p3_proxy_material(friction, restitution)` | Check friction before restitution. Return 0 on success, 1 on nonfinite friction, 2 on a material range error including NaN restitution. |
+| `p3_proxy_rolling(present, arm)` | Return 3 for nonzero resistance without a collider, 1 for nonfinite resistance, 4 for a negative arm, otherwise 0. |
+
+Check material before borrowing rolling resistance. With the optional
+column disabled the arm is zero. The proxy table accepts validated rows.
+The masks are filter inputs borrowed from game/collide's collider.

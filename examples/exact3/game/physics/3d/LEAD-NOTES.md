@@ -244,3 +244,55 @@ In `src/step.rs` (1,063) create the workspace before contact generation
 and pass the core travel ends on the unswept path. Reset capacity at
 each new lease. The current ABI releases the arenas after a call.
 Cross-tick retained storage and the step transaction remain separate.
+
+## Proxy on compiler update 6
+
+Import `P3ProxyRow`, `p3_proxy_create`, `p3_proxy_find`,
+`p3_proxy_store` and `p3_proxy_bound` from `shared/proxy.lsrk`. Keys
+contain both entity index and generation. Two children can share a root
+and still own different surfaces, bounds and collision masks.
+
+### broad
+
+In `src/broadphase.rs` (1,092), also import `p3_proxy_material` and
+`p3_proxy_rolling` for the two validation stages in Proxy::read.
+`broad/proxy.lsrk` adapts these rows to the existing K filters for
+Proxy::allows and Derived::candidate. Use `p3_proxy_store` for a full
+refresh. A broad-phase prediction updates only its six bounds through
+`p3_proxy_bound`. The retained slot map is a separate seam.
+
+### geometry
+
+In `src/geometry/mod.rs` (755), look up the child for its collider
+offset and relative input, then resolve the root pose for authored
+support. In `src/geometry/query_shapes.rs` (109) the same keys select
+the local geometry and accepted body for binary64 queries.
+
+### terrain
+
+In `src/part_walk.rs` (58), callers supply placed frames for the two
+child keys. In `src/mesh_windows.rs` (229) use the child key in window
+selection and the root for recorded motion. In `src/source_geometry.rs`
+(131) validate the surface before storing a proxy for a source frame.
+
+### search
+
+In `src/ccd/search.rs` (738) and `src/ccd/trajectory.rs` (336), fetch
+core reach and child shape by key and velocity by root. Predicted
+placements stay local to the candidate being evaluated.
+
+### drift
+
+In `src/ccd.rs` (740) use the child key for pair identity and the
+root for clamps and body edits. Skip a missing child before dereference.
+
+### commit
+
+In `src/commit.rs` (353) publish bounds using `p3_proxy_bound`. A
+failed identity check indicates that the whole child row needs refresh.
+
+### step
+
+In `src/step.rs` (1,063) retain the proxy table with its input snapshot.
+Read surface properties from the child and solve using the root body.
+Discard the staged table if a provider refuses publication.

@@ -20,6 +20,8 @@ def paths(group):
              if line.strip() and not line.lstrip().startswith("#")]
     assert entries and len(entries)==len(set(entries)),group
     result=[]
+    if group=="broad":
+        result.append(Path("shared/proxy.lsrk"))
     if group=="bodies":
         result.append(Path("shared/body.lsrk"))
     if group=="geometry":

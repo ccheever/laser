@@ -452,3 +452,14 @@ three edits that reported success on refusal were rejected. This gives
 changes and zero timeouts. The direct graph now approves 22 sites and
 retains 13 per target. The refreshed terrain replay also passed all
 837 three-arm checks.
+
+## Proxy publication
+
+The Proxy seam touched 5,604 lines at inventory time. The joined native
+and wasm32 libraries now approve 4,259 sites and retain 1,702 each.
+The proxy module passed three tests and three invalid calls. Its 56 new
+material and rolling observations distinguish 24 skipped material checks
+and nine skipped rolling checks. The first 405-row replay missed a
+reversal of admission order for two moved leaves. The expanded 420-row
+replay passed on Wasm and all three test arms. The full broadphase.rs
+row still depends on the retained Derived slots and change observations.
