@@ -3,7 +3,9 @@ set -eu
 cd "$(dirname "$0")/.."
 export TMPDIR="${CARGO_TARGET_DIR:?}/aim"
 mkdir -p "$TMPDIR"
+all=no
 if [ "$#" -eq 0 ]; then
+  all=yes
   set -- export.lsrk build.lsrk storage.lsrk scene_bridge.lsrk session.lsrk entries.lsrk entry_flow.lsrk events.lsrk admission.lsrk owner.lsrk
 fi
 for file in "$@"; do
@@ -33,4 +35,4 @@ assert observed and observed==edits('mutation-survivors.tsv'),observed
 PYTHON
   fi
 done
-if [ "$#" -eq 10 ]; then python3 oracle/audit.py "$TMPDIR"; fi
+if [ "$all" = yes ]; then python3 oracle/audit.py "$TMPDIR"; fi

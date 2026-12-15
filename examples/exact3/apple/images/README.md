@@ -3,24 +3,43 @@
 Experimental interface for exact-apple-images. The [coverage table](coverage.csv)
 distinguishes implemented paths from targets. Keep shipping Rust in place.
 The port environment supplies LASER, LASER_LEAN_CHECK, RUSTUP_TOOLCHAIN,
-K_PIN, EXACT3_PIN, LASER_CACHE_DIR and CARGO_TARGET_DIR. Use a sourced
-lane shell and run these commands from this directory.
+K_PIN, EXACT3_PIN, LASER_CACHE_DIR and CARGO_TARGET_DIR. For the full
+run, set RUST_TREE to a local copy of the pinned Exact3 workspace with
+the offline Cargo dependencies available. Use the same Rust toolchain
+for both the standalone harness and the Cargo build. Run from here.
 
 ```sh
-export RUST_TREE="$LANE_ROOT/rust"
+env -u RUST_TREE ./check.sh k
 ./check.sh
 ./check.sh bench
 ./check.sh audit
 ```
 
-The first command after export rebuilds both K libraries, checks vendored
-sources, replays the oracle, runs seeded faults and compares the integrated
-suites. It writes [evidence](evidence.json). Success requires matching
-the separately recorded upstream failures too. The bench command reports
-raw samples for export generation and the full queue fixture. The optional
-long audit repeats the mutation sample with kmutate in addition to all
-regular checks. Normal checks verify the archived fault locations and
-outcomes and independently execute targeted K mutations and adapter bypasses.
+The K command builds the portable library and the native owner, checks
+the vendored inputs, exercises the generated owner binding, runs Lean
+and replays the committed vectors on all three arms and Wasm. It needs
+rustc for the binding test and no Exact3 tree. The full check also
+rebuilds the Rust answers, reruns seeded faults and compares the
+integrated suites. It checks the recorded upstream failures separately.
+Generated reports and vector captures go to
+`$CARGO_TARGET_DIR/aim/results`. The checked-in [evidence](evidence.json)
+is a copy of the successful run. No mode rewrites the source checkout.
+
+The bench command prints raw paired samples. The optional long audit
+repeats the [mutation plan](oracle/mutation-plan.tsv) using kmutate on
+fresh copies. The normal check validates each archived edit against its
+source line and independently runs targeted source faults and bypasses.
+The driver uses Python 3, Node, rustc, Cargo and the pinned Laser tools.
+The native library and Wasm inputs are identical on both host platforms.
+
+[Completed calls](oracle/calls.tsv) lists each original test that ran.
+A dash means no completed binding call in that test thread. Checks on
+the generated bindings record a method after its status succeeds. The
+trace excludes K-to-K calls. For example, aim_ack runs within
+aim_finish_entry. The build executable calls aim_build_step before
+the image library is compiled. The separate [entry probes](oracle/entries.txt)
+compare fresh stock and mixed builds. They are additional cases outside
+the stock test counts.
 
 This is a mixed experimental port. K owns build scheduling, export rewriting and
 entry decisions. The Rust entry host implements the requested effects.
@@ -95,9 +114,9 @@ The generated shared Apple consumer still uses Rust bodies for most
 operations. The two Rust source files covering that ownership and
 projection remain partial.
 
-Handwritten scaffolding in oracle includes 588 Rust lines for the harness
-and 1,466 Rust lines in adapter fragments, plus 176 Python lines assembling
+Handwritten scaffolding in oracle includes 848 Rust lines for the harness
+and 1,493 Rust lines in adapter fragments, plus 176 Python lines assembling
 the adapter. These counts exclude the original Rust fragments still in
 use and generated bindings. The test driver and supporting scripts add
-666 Python lines, 45 shell lines and 12 JavaScript lines. Another 498
+878 Python lines, 48 shell lines and 12 JavaScript lines. Another 506
 lines are K test cases. None of the scaffolding counts toward coverage.

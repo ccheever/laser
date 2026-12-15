@@ -11,11 +11,17 @@ def verify(folder=Path('oracle')):
     expected={key(row) for row in records(Path('mutation-survivors.tsv')) if row['reason']}
     found=set()
     counts={}
+    attempts={}
+    plan={row['file']:row for row in records(Path('oracle/mutation-plan.tsv'))}
     for src in sorted(Path('.').glob('*.lsrk')):
         if src.name=='types.lsrk': continue
         lines=src.read_text().splitlines()
         rows=records(folder/(src.name+'.tsv'))
-        assert len(rows)=={'owner.lsrk':17,'build.lsrk':50,'export.lsrk':141}.get(src.name,40),src
+        attempts[src.name]=len(rows)
+        assert 0<len(rows)==int(plan[src.name]['tried'])<=int(plan[src.name]['available']),src
+        if folder!=Path('oracle'):
+            archive=records(Path('oracle')/(src.name+'.tsv'))
+            assert sorted(map(key,rows))==sorted(map(key,archive)),src
         for row in rows:
             assert row['file']==src.name and row['source'].strip()==lines[int(row['line'])-1].strip(),row
             if row['result']=='SURVIVED':
@@ -24,7 +30,8 @@ def verify(folder=Path('oracle')):
                 assert row['result']=='refused',row
         counts[src.name]=sum(r['result']=='refused' for r in rows)
     assert found==expected,(found,expected)
-    return dict(refused=counts,equivalent=len(found))
+    assert set(plan)==set(attempts)
+    return dict(attempted=attempts,refused=counts,equivalent=len(found))
 
 if __name__=='__main__':
     import sys
