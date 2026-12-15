@@ -18,5 +18,6 @@ values
 lib
 schema
 session
+storage
 reply
 owner

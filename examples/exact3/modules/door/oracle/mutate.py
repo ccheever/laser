@@ -22,7 +22,7 @@ class Loan(c.Structure):
 
 def build(source):
     file.write_text(source)
-    flags=['--owner','DoorStore'] if focus=='owner' else []
+    flags=['--owner','DoorStore'] if focus in ('owner','storage') else []
     subprocess.run([laser,'build',file,'--lean','--dev','--emit-abi',directory,*flags],
                    check=True, stdout=subprocess.DEVNULL)
     subprocess.run(['clang','-dynamiclib' if sys.platform=='darwin' else '-shared','-fPIC','-O0','-ffp-contract=off','mutation.c','-o','mutation.so'],
@@ -94,14 +94,14 @@ def replay():
     else:
         names=cases.keys()
         source='\n'.join(read(x) for x in 'types handles streams views lease bytes values lib schema session reply'.split())
-    if focus=='owner':
-        source='\n'.join(read(x) for x in 'vendor/base/text vendor/grants/text'.split())+'\n'+source+'\n'+read('symbols')
+    if focus in ('owner','storage'):
+        source='\n'.join(read(x) for x in 'vendor/base/text vendor/grants/text'.split())+'\n'+source+'\n'+read('symbols')+'\n'+read('storage')
         dispatch=read('owner')
     source+='\n'+dispatch+'\n@export_abi\npub '+read('oracle/replay')
     check=Path('oracle/private')/(focus+'.lsrk')
     if check.exists(): source+='\n'+check.read_text()
     lib=build(source)
-    if focus=='owner': native_checks.owner(lib,(directory/'mutation.c').read_text())
+    if focus in ('owner','storage'): native_checks.owner(lib,(directory/'mutation.c').read_text())
     if check.exists():
         name=check.read_text().split('pub fn ')[1].split('(')[0]
         result=c.c_bool()

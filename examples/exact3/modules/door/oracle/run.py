@@ -178,6 +178,8 @@ else:
     stage['generated']=dict(zip(('paths','urls','invalid_utf8','debug_scalars','case_scalars'),counts))
     print('generated',stage['generated'],flush=True)
     generated.unlink()
+    import scaling
+    rust_scale = scaling.measure(crate,cargo,False)
     raw = cargo('run','-q','--example','vectors')
     compare('vectors.txt',raw)
 from testdata import vectors
@@ -206,8 +208,19 @@ assert set(v['arms'])=={'native-o3','native-asan-ubsan','pilot'}
 stage.update(arms=v['arms'],passed=v['passed'],refused={})
 stage['observations'] = sum(not line.startswith(('case ','observe ')) for line in raw.splitlines())
 print('replayed',v['passed'],'cases',flush=True)
+# Wasm uses the same state transitions. Export each u32 mismatch index
+# as a boolean so the host can use the same ABI for every test.
+program = core.split('owner DoorStore:')[0]+'\n'+Path('oracle/replay.lsrk').read_text()
+for name,source in tests.items():
+    if name in cases:
+        source = '@export_abi\n'+source.strip().replace('-> u32:', '-> bool:')+'==0\n'
+    program += '\n'+source
+(work/'stateful.lsrk').write_text(program)
+run(laser,'build','stateful.lsrk','--release','--lean','--target=wasm32','-o','stateful.wasm')
+stage['wasm_replay_passed'] = int(run('node',root/'oracle/wasm.js','stateful.wasm'))
+assert stage['wasm_replay_passed']==len(tests)
 if k_only:
-    print('K-only build, Lean, native ABI and replay passed,',stage['wasm_passed'],'Wasm tests passed')
+    print('K-only build, Lean, native ABI and replay passed,',stage['wasm_replay_passed'],'Wasm tests passed')
     sys.exit()
 from directed import family
 keys,before,after=family(body,tests)
@@ -261,6 +274,14 @@ stage['matched_lines']=len(raw.splitlines())
 stage['full_values']=sum(line.startswith('observe ') for line in raw.splitlines())
 stage['vector_sha256']=hashlib.sha256(raw.encode()).hexdigest()
 print('integration',results[:2],stage['matched_lines'],'matched lines',flush=True)
+k_scale = scaling.measure(crate,cargo,True)
+assert [r[:2] for r in rust_scale]==[r[:2] for r in k_scale]
+stage['scaling'] = dict(columns=['pairs','trace_events','rows','loan_bytes','symbol_bytes','blob_bytes'],
+                        results=[r[:2]+r[3:] for r in k_scale])
+comparison = dict(columns=['pairs','trace_events','rust_ns','k_ns'],
+                  results=[a[:3]+[b[2]] for a,b in zip(rust_scale,k_scale)])
+(work/'scaling.json').write_text(json.dumps(comparison,indent=2)+'\n')
+print('scaling',comparison,flush=True)
 import visits
 expected=visits.install(rust,crate/'src')
 hits=set()
