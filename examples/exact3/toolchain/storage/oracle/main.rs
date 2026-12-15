@@ -29,6 +29,10 @@ fn main() {
         markers::generated();
         return;
     }
+    if std::env::args().nth(1).as_deref() == Some("walk") {
+        println!("{}", markers::walk_pairs());
+        return;
+    }
     markers::emit();
     extra::emit();
     extra::records();

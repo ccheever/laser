@@ -99,12 +99,10 @@ def install(base):
     end=s.index('\n}',start)
     s=s[:start]+'''    let raw=|s:&Stamp|[s.bytes,s.mode as u64,s.modified.0 as u64,s.modified.1 as u64,s.changed.0 as u64,s.changed.1 as u64,s.device,s.inode];
     Ok(marker.hash==hash && marker.files.values().zip(files.values()).all(|(a,b)|crate::xtc::xtc_cache_stamp(&raw(a),&raw(b)).unwrap()))'''+s[end:]
-    start=s.index('        let stale = entry')
-    end=s.index('            let _ = fs::remove_dir_all(entry.path());',start)
-    s=s[:start]+'''        let elapsed=entry.metadata().and_then(|m|m.modified()).ok().and_then(|t|t.elapsed().ok());
-        let age=elapsed.map(|v|v.as_secs()).unwrap_or_default();
-        if crate::xtc::xtc_cache_stale(name.as_bytes(),age,elapsed.is_some()).unwrap() {
-'''+s[end:]
+    s=replace(s,'stamps','''    assert_eq!(root,dir);
+    cache_walk(root,false,files)''')
+    s=replace(s,'sweep','    cache_walk(cache,true,&mut BTreeMap::new())')
+    s=replace(s,'read_marker','    cache_read_marker(root)')
     s=s.replace('serde_json::to_vec(&complete).map_err(io)?','marker_encode(&complete)')
     s=s.replace('serde_json::to_vec(&marker).map_err(io)?','marker_encode(&marker)')
     s=s.replace('serde_json::from_slice(&bytes).ok()', 'marker_decode(&bytes)')
@@ -113,4 +111,5 @@ def install(base):
     s=s.replace('#[derive(Debug, Serialize, Deserialize, PartialEq, Eq)]','#[derive(Debug, PartialEq, Eq)]')
     s=s.replace('#[derive(Serialize, Deserialize)]','').replace('#[serde(default)]','')
     s+='\n'+Path(__file__).with_name('marker.rs').read_text()
+    s+='\n'+Path(__file__).with_name('walk.rs').read_text()
     (src/'cache.rs').write_text(s)

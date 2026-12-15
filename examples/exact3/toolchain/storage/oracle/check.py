@@ -11,7 +11,7 @@ from sdk import sdk
 target=Path(os.environ['CARGO_TARGET_DIR']).resolve()
 work=target/'xtc/storage'
 mode=sys.argv[1] if len(sys.argv)>1 else 'full'
-assert mode in ('build','harvest','full','mutate','replay','resolve','marker')
+assert mode in ('build','harvest','full','mutate','replay','resolve','marker','walk')
 if mode=='mutate':
     temp=tempfile.TemporaryDirectory(dir=work/'tmp')
     work=Path(temp.name)
@@ -56,14 +56,22 @@ def harvest():
     for prefix in ('pub(crate) fn resolve_cache(', 'fn identity(', 'fn entered('):
         reference+=body(local,prefix)
     (work/'marker_reference.rs').write_text(cache[cache.index('#[derive(Debug, Serialize'):cache.index('impl Complete {')])
+    stock=body(lib,'fn refuse(')+body(lib,'fn io(')
+    stock+=''.join(line+'\n' for line in cache.splitlines() if line.startswith(('const ENTRY:', 'const STAGE:')))
+    for prefix in ('pub fn differs(', 'pub fn unread(', 'fn stamps(', 'fn read_marker(', 'pub fn sweep('):
+        stock+=body(cache,prefix)
+    (work/'cache_reference.rs').write_text(stock)
     (work/'reference.rs').write_text(reference)
-    for name in ['driver.rs','installer.rs','resolver.rs','marker.rs','markers.rs','main.rs','extra.rs','generated.rs','Cargo.lock']:
+    for name in ['driver.rs','installer.rs','resolver.rs','marker.rs','markers.rs','walk.rs','walk_cases.rs','main.rs','extra.rs','generated.rs','Cargo.lock']:
         shutil.copyfile(oracle/name,work/name)
     manifest=(oracle/'Cargo.toml').read_text().replace('reference/',str(tree.resolve())+'/')
     (work/'Cargo.toml').write_text(manifest)
     report['rustc']=run(2,['rustc','--version']).strip()
     run(2,['cargo','rustc','--offline','--locked','--release','--','-L',work,'-l','static=storage'])
     exe=target/'release/xtc-storage-oracle'
+    report['rungs']['2']['walk_pairs']=int(run(2,[exe,'walk']))
+    print(report['rungs']['2']['walk_pairs'],'cache walk comparisons',flush=True)
+    if mode=='walk':return
     if mode=='marker':
         run(2,[exe])
         print(run(2,[exe,'marker']),flush=True)
@@ -168,7 +176,7 @@ def check():
         print('storage Lean',a,n-a,'residual',flush=True)
         if mode=='build':return
         data=harvest()
-        if mode in ('resolve','marker'):return
+        if mode in ('resolve','marker','walk'):return
         if mode=='harvest':
             (oracle/'vectors.jsonl').write_bytes(data)
             return

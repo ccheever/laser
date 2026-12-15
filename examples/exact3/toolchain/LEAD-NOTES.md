@@ -21,3 +21,15 @@ The root descriptor is borrowed. Returning an open file transfers it
 only after the held-file metadata check. Cache admission compares the
 extra-name set before the missing-name set and execute bits separately
 from the other mode bits.
+
+### Unix storage interfaces
+
+The common read and lock protocol is in storage/README.md. Group
+consumers can now use xtc_resolve_step, xtc_entered_step, xtc_place_step
+and xtc_apart_step for path selection. The marker encoder and decoder
+operate on original digest bytes and ordered stamp rows. xtc_cache_walk
+owns iteration decisions, xtc_cache_install owns stage publication
+and restamping. Their sources are in storage/order. No record names or
+layouts changed. The archive Manifest decoder and validation are still
+required from the archive group. No group requests were present at
+f871cbfb9.

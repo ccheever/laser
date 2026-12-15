@@ -59,3 +59,9 @@ storage/marker_read.lsrk	51	1	==	!=	refused	1	if event==start+1: return mask==63
 storage/marker_read.lsrk	53	1	start==1	false	refused	2	if start==1:
 storage/marker_read.lsrk	67	1	field==2 or field==3	false	refused	2	if field==2 or field==3:
 storage/marker_read.lsrk	185	1	not xtc_marker_files(s:, edit st: st.as_mut_slice(), edit scratch:, edit buf:, edit meta:, edit rows:)	false	refused	1	if not xtc_marker_files(s:, edit st: st.as_mut_slice(), edit scratch:, edit buf:, edit meta:, edit rows:): return false
+storage/walk.lsrk	18	1	<	<=	refused	1	if j.len<16: return 255
+storage/walk.lsrk	29	1	==	!=	refused	1	if op==5:
+storage/walk.lsrk	39	1	reply[1]!=0	false	refused	1	if reply[1]!=0: return xtc_cache_walk_failed(edit j:, tag: 1)
+storage/walk.lsrk	71	1	or	and	refused	1	if reply[1]!=0 or (reply[2]&0xf000)!=0x4000: return xtc_resolve_finish(edit j:, status: 1)
+storage/walk.lsrk	76	1	!=	==	refused	1	if j[0]!=3: return 255
+storage/walk.lsrk	77	1	reply[1]!=0	false	refused	2	if reply[1]!=0: return xtc_resolve_finish(edit j:, status: 2)

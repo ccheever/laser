@@ -80,6 +80,8 @@ fn xtc_storage_cancel(which: u32) -> bool:
 
 pub fn test_xtc_storage_private() -> bool:
 	facets no_gc, fuel
+	if not xtc_marker_read_test(8388607) or not xtc_marker_read_test(8388608): return false
+	if not xtc_walk_errors() or not xtc_cache_walk_private(true) or not xtc_cache_walk_private(false): return false
 	if not xtc_resolution_loans() or not xtc_resolve_private() or not xtc_entered_private() or not xtc_places_private(): return false
 	if not xtc_install_private() or not xtc_storage_edges() or not xtc_keep_private(): return false
 	if not xtc_storage_cancel(99) or not xtc_storage_cancel(7) or not xtc_storage_cancel(11): return false
@@ -437,3 +439,63 @@ fn xtc_marker_trial(input, expected, digest: Slice[u8], accepted: bool) -> bool:
 	let size=xtc_marker_encode(hash:, manifest:, names:, present: meta[5]!=0, archive: meta[2], rows: values, edit dst: scratch.as_mut_slice().take_mut(expected.len))
 	if size!=as_u64(expected.len) or scratch[expected.len]!=177: return false
 	return base_compare(a: scratch.as_slice().take(expected.len), b: expected)==0
+
+fn xtc_marker_read_test(size: u64) -> bool:
+	facets no_gc, fuel
+	var j: FixedArray[u64, 3]=fixed_new()
+	var r: FixedArray[u64, 4]=fixed_new()
+	if xtc_marker_read(action: 0,edit j: j.as_mut_slice(),reply: r.as_slice())!=1: return false
+	r[0]=1
+	r[2]=0x4000
+	if xtc_marker_read(action: 1,edit j: j.as_mut_slice(),reply: r.as_slice())!=2: return false
+	r[0]=2
+	r[2]=0x8000
+	r[3]=size
+	let op=xtc_marker_read(action: 1,edit j: j.as_mut_slice(),reply: r.as_slice())
+	if size==8388608: return op==0 and j[2]==2
+	if op!=3: return false
+	r[0]=3
+	return xtc_marker_read(action: 1,edit j: j.as_mut_slice(),reply: r.as_slice())==0 and j[2]==0
+
+fn xtc_cache_walk_private(cancel: bool) -> bool:
+	facets no_gc, fuel
+	var j: FixedArray[u64, 16]=fixed_new()
+	var r: FixedArray[u64, 11]=fixed_new()
+	var action: u32=0
+	let sequence=b"\x01\x02\x02\x03\x01\x02\x03\x04\x02\x03\x05\x05"
+	for i in 0..<13:
+		var op: u32=0
+		if i==2:
+			op=xtc_cache_walk(action:,sweep: false,relative: b".complete.json",edit j: j.as_mut_slice(),reply: r.as_slice())
+		else:
+			op=xtc_cache_walk(action:,sweep: false,relative: b"d/f",edit j: j.as_mut_slice(),reply: r.as_slice())
+		if op==0:
+			if i!=12 or j[5]!=1 or j[2]!=0: return false
+			if cancel: return j[3]==99
+			return j[3]==3
+		if i>=12 or op!=as_u32(sequence[i]): return false
+		if op==4 and (j[8]!=12 or j[9]!=0x81ed or j[15]!=9): return false
+		r[0]=j[1]
+		r[2]=1
+		r[3]=12
+		r[4]=0x81ed
+		r[10]=9
+		if i==3: r[4]=0x4000
+		if i==9: r[4]=0xa000
+		action=1
+		if i==9 and cancel: action=2
+	return false
+
+fn xtc_walk_errors() -> bool:
+	facets no_gc, fuel
+	var j: FixedArray[u64, 16]=fixed_new()
+	var r: FixedArray[u64, 11]=fixed_new()
+	if xtc_cache_walk(action: 0,sweep: false,relative: b"",edit j: j.as_mut_slice(),reply: r.as_slice())!=1: return false
+	r[0]=1
+	r[1]=13
+	if xtc_cache_walk(action: 1,sweep: false,relative: b"",edit j: j.as_mut_slice(),reply: r.as_slice())!=0 or j[3]!=1: return false
+	j[0]=1
+	r[2]=0x4000
+	if xtc_marker_read(action: 1,edit j: j.as_mut_slice(),reply: r.as_slice().take(4))!=0 or j[2]!=1: return false
+	j[0]=3
+	return xtc_marker_read(action: 1,edit j: j.as_mut_slice(),reply: r.as_slice().take(4))==0 and j[2]==2

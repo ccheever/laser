@@ -81,7 +81,7 @@ is sticky even on a subsequent directory sync failure. See install.lsrk
 for request numbers. Cancellation applies to an unissued request.
 
 K encodes completion markers and computes SHA-256 over the bytes
-provided by the host. Manifest admission and enumeration are outstanding. Unix tests compare exclusive staging, duplicate writes,
+provided by the host. Manifest admission is outstanding. Unix tests compare exclusive staging, duplicate writes,
 modes and rename races with the original functions in scratch. The K
 test also injects failures at both syncs and cancellation during a write.
 
@@ -118,3 +118,13 @@ The writer uses declaration order for the structs and key order for
 the file map. The generated comparison uses the original two derives
 only on the reference side. The disposable cache overlay strips them.
 It still uses Rust for the separate Manifest type owned by archive.
+
+## Stamp collection and sweep
+
+K tracks depth and selects the next directory, iterator advance, metadata
+read, stamp transfer and iterator release. It skips the marker at the
+root only. On failure it unwinds all held iterators. Sweep uses the same
+driver with no descent, and K orders removal only for a stale stage. A
+separate marker job asks for root and marker metadata before any read.
+The oracle checks the actual names, times, modes, lengths, identities and
+failure messages, including a root marker precisely eight MiB long.

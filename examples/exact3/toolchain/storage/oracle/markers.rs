@@ -155,3 +155,5 @@ pub fn generated() {
         json!({"seed":seed,"entry":"marker","ok":ok,"refused":rejected})
     );
 }
+
+include!("walk_cases.rs");

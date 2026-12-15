@@ -38,5 +38,9 @@
  ["return mask==63", "return mask==31"],
  ["cmp==0 and a<b", "cmp==0 and a>b"],
  ["if (mask&7)!=7 or", "if (mask&7)==7 or"],
- ["if event==7 and field==3:", "if event==7 and field==2:"]
+ ["if event==7 and field==3:", "if event==7 and field==2:"],
+ ["relative.len==14 and", "relative.len==13 and"],
+ ["if mode!=0x8000: return xtc_cache_walk_failed", "if mode==0x8000: return xtc_cache_walk_failed"],
+ ["reply[3]>=8388608", "reply[3]>8388608"],
+ ["if j[3]==0: j[3]=99", "if j[3]!=0: j[3]=99"]
 ]
