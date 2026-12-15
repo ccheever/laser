@@ -42,7 +42,7 @@ records=original[original.index('/// The code'):original.index('/// Check candid
 p.write_text((here/p.name).read_text()+'\n'+records)
 p=dest/'lib.rs'
 orig=p.read_text()
-types=orig[orig.index('/// Another authored'):orig.index('fn err<T>')]
+types=orig[orig.index('/// Another authored'):orig.index('impl std::fmt::Display for AnalyzeError')]
 ids=sorted(set(re.findall('"analyze-[a-z-]+"',src)))
 p.write_text((here/'lib.rs').read_text()+'\n'+types+'\nconst IDS:&[&str]=&['+','.join(ids)+'];\n')
 (dest.parent/'build.rs').write_text('fn main(){println!("cargo:rustc-link-search=native='+str(d)+'");println!("cargo:rustc-link-lib=static=ca_adapter");}')
