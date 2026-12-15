@@ -479,6 +479,46 @@ windows/app_fs_windows.lsrk	31	==	!=	refused	if op==10: s.index=1
 windows/app_fs_windows.lsrk	31	op==10	true	refused	if op==10: s.index=1
 windows/app_fs_windows.lsrk	31	op==10	false	refused	if op==10: s.index=1
 windows/app_fs_windows.lsrk	33	true	false	refused	return true
+windows/fs_known_windows.lsrk	9	op==3	false	refused	if op==3:
+windows/fs_known_windows.lsrk	9	==	!=	refused	if op==3:
+windows/fs_known_windows.lsrk	11	false	true	refused	if slots.len==0: return false
+windows/fs_known_windows.lsrk	11	slots.len==0	false	refused	if slots.len==0: return false
+windows/fs_known_windows.lsrk	11	slots.len==0	true	refused	if slots.len==0: return false
+windows/fs_known_windows.lsrk	15	>=	>	refused	if i>=slots.len: return false
+windows/fs_known_windows.lsrk	15	i>=slots.len	true	refused	if i>=slots.len: return false
+windows/fs_known_windows.lsrk	16	==	!=	refused	if op==1:
+windows/fs_known_windows.lsrk	16	op==1	true	refused	if op==1:
+windows/fs_known_windows.lsrk	16	op==1	false	refused	if op==1:
+windows/fs_known_windows.lsrk	17	result==0	true	refused	if result==0:
+windows/fs_known_windows.lsrk	17	result==0	false	refused	if result==0:
+windows/fs_known_windows.lsrk	17	==	!=	refused	if result==0:
+windows/fs_known_windows.lsrk	20	s.index<slots.len	false	refused	if s.index<slots.len: return true
+windows/fs_known_windows.lsrk	20	true	false	refused	if s.index<slots.len: return true
+windows/fs_known_windows.lsrk	22	false	true	refused	return false
+windows/fs_known_windows.lsrk	24	op==2	false	refused	else if op==2:
+windows/fs_known_windows.lsrk	24	op==2	true	refused	else if op==2:
+windows/fs_known_windows.lsrk	26	false	true	refused	else: return false
+windows/fs_known_windows.lsrk	27	==	!=	refused	if i==0:
+windows/fs_known_windows.lsrk	27	i==0	false	refused	if i==0:
+windows/fs_known_windows.lsrk	29	false	true	refused	return false
+windows/fs_known_windows.lsrk	32	true	false	refused	return true
+windows/fs_known_windows.lsrk	38	or	and	refused	if op==0 or op>8: return false
+windows/fs_known_windows.lsrk	38	op==0 or op>8	true	refused	if op==0 or op>8: return false
+windows/fs_known_windows.lsrk	38	>	>=	refused	if op==0 or op>8: return false
+windows/fs_known_windows.lsrk	39	op==8	true	refused	if op==8:
+windows/fs_known_windows.lsrk	41	false	true	refused	return false
+windows/fs_known_windows.lsrk	42	op==7	false	refused	if op==7:
+windows/fs_known_windows.lsrk	44	true	false	refused	return true
+windows/fs_known_windows.lsrk	45	result!=0	true	refused	if result!=0:
+windows/fs_known_windows.lsrk	45	!=	==	refused	if result!=0:
+windows/fs_known_windows.lsrk	47	<=	<	refused	if op<=2:
+windows/fs_known_windows.lsrk	47	op<=2	true	refused	if op<=2:
+windows/fs_known_windows.lsrk	51	true	false	refused	return true
+windows/fs_known_windows.lsrk	52	op==6	false	refused	if op==6:
+windows/fs_known_windows.lsrk	52	==	!=	refused	if op==6:
+windows/fs_known_windows.lsrk	52	op==6	true	refused	if op==6:
+windows/fs_known_windows.lsrk	54	true	false	refused	return true
+windows/fs_known_windows.lsrk	56	true	false	refused	return true
 windows/windows_directory.lsrk	7	(flags&1)==0	true	refused	if (flags&1)==0: access=1
 windows/windows_directory.lsrk	8	(flags&3)!=0	false	refused	if (flags&3)!=0:
 windows/windows_directory.lsrk	8	!=	==	refused	if (flags&3)!=0:
