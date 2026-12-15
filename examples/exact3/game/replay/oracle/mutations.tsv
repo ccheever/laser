@@ -79,3 +79,5 @@ log	if not world: return 3	if world: return 3
 grow	if keep: q.publish=1	if not keep: q.publish=1
 confirm	q.tick=q.tick+1	q.tick=q.tick+2
 confirm	if through>=now: return 998	if through>now: return 998
+shape	if left[u+3]!=right[v+3]	if left[u+3]==right[v+3]
+request	s.steps=state.steps+1	s.steps=state.steps+2

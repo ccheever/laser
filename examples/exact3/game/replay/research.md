@@ -378,3 +378,13 @@ to the confirm request. The initial test binding named fail was reserved.
 Renaming it and disambiguating the tick mutation from gr_folded got both
 negative controls to the intended assertion. The host still holds the two
 live KeyMap instances of owned frames and simulator checkpoints.
+
+### Replay
+
+GrRun selects feed, step, verify and checkpoint actions. gr_restore
+chooses the nearest save newer than the retained checkpoint. gr_shape_match
+pairs fields by ordinal and variants by tag and reports an owner id.
+The original private same() and content_shapes mutation helper produced
+five schema comparisons, including a removed variant and reordered Ray.
+Three request mutations and the field-order mutation were caught. Game
+construction, load callback ownership and panic recovery remain in Rust.

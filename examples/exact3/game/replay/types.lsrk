@@ -302,3 +302,15 @@ record GrConfirmation:
 	staged: u32
 	index: u32
 	flags: u32
+
+record GrRun:
+	request: u32
+	tick: u64
+	target: u64
+	steps: u64
+	restore: u32
+	halted: u32
+
+record GrShapeDiff:
+	code: u32
+	id: u64

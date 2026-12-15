@@ -37,3 +37,7 @@ def prepare(r,s):
     test=(r/'tests/round.rs').read_text()
     stem=test[test.index('    let record = |extra:'):test.index('    assert!(crate::history::decoded')]
     (s/'round_chunk.rs').write_text('fn fixture(extra:&[u8],tail:&[u8],tag:u16)->Vec<u8>{\n'+stem+'chunk(record(extra,tag),tail)\n}\n')
+    replay=(r/'src/replay.rs').read_text()
+    helpers=replay[replay.index('    type At<'):replay.index('    let saved = Inputs::read')]
+    mutate=replay[replay.index('    fn mutate(shape:'):replay.index("    /// A fixture's bytes.")]
+    (s/'original_same.rs').write_text(helpers+'\n'+mutate)

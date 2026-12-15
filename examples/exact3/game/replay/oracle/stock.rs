@@ -92,6 +92,7 @@ fn main() {
     archive::sample();
     queue_vectors();
     confirm_vectors();
+    contracts::sample();
     pins();
     slots();
     claim::sample();

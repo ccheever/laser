@@ -56,3 +56,45 @@ fn confirm_vectors() {
         }
     }
 }
+
+mod contracts {
+    use super::{cause, refusal, Error};
+    use exact_game_core::data::{refusal::Argument, variant_id, Data, Field, Shape, Writer};
+    include!("original_same.rs");
+    pub fn sample() {
+        let base = exact_game_core::InputEvent::shape();
+        let mut old = base.clone();
+        mutate(&mut old, false);
+        let mut reordered = base.clone();
+        mutate(&mut reordered, true);
+        for (a, b) in [
+            (&base, &base),
+            (&old, &base),
+            (&base, &old),
+            (&reordered, &base),
+            (&base, &reordered),
+        ] {
+            let at = match b {
+                Shape::Record(r) => (r.id, r.name),
+                _ => (0, ""),
+            };
+            let (code, id) = match same(a, b, at) {
+                Ok(_) => (0, 0),
+                Err(e) => {
+                    let Argument::Unsigned(id) = e.0.data.arguments[0] else {
+                        panic!()
+                    };
+                    (e.0.data.code[1..].parse().unwrap(), id)
+                }
+            };
+            let mut w = Writer::new();
+            let mut saved = Writer::new();
+            a.encode(&mut saved);
+            w.u32(code);
+            w.u64(id);
+            w.bytes(saved.as_bytes());
+            b.encode(&mut w);
+            super::vector("shape", w.as_bytes());
+        }
+    }
+}

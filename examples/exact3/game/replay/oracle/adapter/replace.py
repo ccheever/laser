@@ -512,3 +512,21 @@ def apply(src):
 ''')
     swap('rollback','tick.0 - r.capsule.end_tick().0 >= self.window','grbindings::ffi::gr_rollback_advance(tick.0,r.capsule.end_tick().0,self.window,true).unwrap()!=0')
     swap('rollback','self.sim.tick().0.saturating_sub(self.window)','grbindings::ffi::gr_oldest(self.sim.tick().0,self.window).unwrap()')
+    region('replay','    fn step_inner(', '    /// A recorded tick',shim('run_ticks'))
+    region('replay','        let saved = saved\n', '        if let Some((tick, bytes)) = saved {','''        let ticks:Vec<_>=saved.iter().map(|(t,_)|t.0).collect();
+        let index=grbindings::ffi::gr_restore(&ticks,target.0,kept.0).unwrap();
+        let saved=saved.get(index as usize);
+''')
+    region('replay','/// The index of the last of a tick-ordered', '/// A capsule\'s input contract', '')
+    swap('replay','if r.hash != Some(loaded.hash()) || r.emitted != Some(loaded.emitted_digest()) {','''if grbindings::ffi::gr_boundary(r.hash.is_some(),r.hash.unwrap_or_default(),loaded.hash(),
+                r.emitted.is_some(),r.emitted.unwrap_or_default(),loaded.emitted_digest(),true).unwrap()!=0 {''')
+    region('replay','        let mut sim = match &capsule.starting_save', '        if sim.tick() != h.start_tick {','''        let mut sim = match grbindings::ffi::gr_open_mode(capsule.starting_save.is_some(),_options.source.is_some()).unwrap(){
+            1|2=>load(capsule.starting_save.as_ref().unwrap(),_options.source.as_ref()).map_err(self::load)?,
+            3=>Sim::new_with::<G>(args,h.seed,identity,_options.source.as_ref().unwrap(),&_options.starts).map_err(registration)?,
+            4=>Sim::new::<G>(args,h.seed,identity).map_err(registration)?,
+            _=>unreachable!()
+        };
+''')
+    region('replay','    fn fields(a: &[Field]', '    let saved = Inputs::read', '')
+    swap('replay','use exact_game_core::data::{variant_id, Field, Shape};','use exact_game_core::data::{variant_id, Shape};')
+    region('replay','    let at = match shape {','\n}',shim('shape'))
