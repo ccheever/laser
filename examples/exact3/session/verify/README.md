@@ -25,7 +25,7 @@ and coverage. Paths here exclude that package.
 | scene_checks::FocusReport, passed, check_modal_focus_and_back | vfy_focus | K selects top modal and orders focus violations |
 | scene_checks::RouteCoverReport, passed, check_covered_routes | vfy_cover | K selects opaque top and collects interactive entries below it |
 | scene_checks::QuietScrollAdvisory, check_quiet_scroll_advisory | vfy_scroll | K classifies tag and attributes, selects first literal ID and advisory |
-| symmetry::SymmetryReport, eligible, analyze_file | vfy_symmetry | Analysis owns entity set and ordered disqualifications |
+| symmetry::SymmetryReport, eligible, analyze_file | vfy_sym_visit, vfy_sym_event, vfy_reason, vfy_eligible | Analysis owns entity set and ordered disqualifications |
 | symmetry::OrbitValue, OrbitState, OrbitRepresentative, canonicalize_orbit, receipt_scope | vfy_orbit, vfy_orbit_scope | Per-state table owns first-use ordinals across slots, URL, requests and events |
 
 ## Internal ownership
@@ -68,8 +68,8 @@ The ABI uses u32 lengths for individual payloads and the packed path list.
 Aggregate state bytes are separate loans. Greater-than-u32 objects are
 outside the tested range. The host retains physical allocations and
 translates typed Rust results. The adapter has no serde derives. The
-oracle contains 1931 Rust lines and 546 Python and JavaScript lines. The
-adapter contains 2053 Rust lines before generated bindings and constants.
+oracle contains 2166 Rust lines and 607 Python and JavaScript lines. The
+adapter contains 2524 Rust lines before generated bindings and constants.
 None counts toward coverage.
 
 `./check.sh differential` runs through rung 2. The default command also
@@ -185,3 +185,15 @@ held and latest collections. K stores target names and ticket slots in indexed l
 the pending fields for each Rust tuple. The job supports a
 provider supplied by the caller. External provider behavior is outside
 the port. Run replay world for its mutation log.
+
+## Symmetry
+
+The syntax reader supplies trees and the expression iterator from
+contract-syntax. K requests roots and child fields by tag, counts escapes
+and emits reasons in order. Rust inserts the selected names into the
+public set. For orbit canonicalization the adapter lends a preorder view
+with tagged rows and byte spans. K assigns first-use ordinals, emits
+the versioned little-endian encoding and computes its SHA-256. Rust
+materializes the public per-entity counts. The orbit and symmetry test
+groups cover these paths separately. The Rust probe includes source from
+id_and_enum.rs and compares reports for every parseable apps/*/app.contract.

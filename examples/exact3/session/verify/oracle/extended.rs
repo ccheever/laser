@@ -1,3 +1,4 @@
+mod sym_cases;
 mod world_cases;
 mod projection;
 include!(concat!(env!("VFY_BUILD"), "/original.rs"));
@@ -105,6 +106,7 @@ mod inventory {
 fn main() {
     match std::env::args().nth(1).unwrap().as_str() {
         "bench" => {
+            sym_cases::bench();
             scene::bench();
             witness::bench();
             panics::bench();
@@ -113,6 +115,8 @@ fn main() {
             projection::bench();
         }
         "failure_view" => witness::run(),
+        "orbit" => sym_cases::orbit(),
+        "symmetry" => sym_cases::analysis(),
         "scene" => scene::run(),
         "child" => journal::run(),
         "world" => world_cases::run(),

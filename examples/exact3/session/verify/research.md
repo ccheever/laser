@@ -227,3 +227,21 @@ improvement. Measure hit and miss distributions, then test at walk scale.
 Target lookup now uses K-owned slots. Rust materializes the public
 collections at the API boundary. Benchmark the retained slots in the
 whole walk before considering adoption.
+
+## Symmetry
+
+[observed] The reference agreed on 512 orbit states including non-finite
+values, repeated identifiers across entities and nested options. The
+analysis agreed on 29 apps, four test declarations under four combinations
+of flags and a typed call example. A nonzero last byte in the output
+loan exposed a previously unobserved omitted write. Added a relative
+two-segment URL to distinguish counting from the second byte. Both
+mutation samples now reject every change.
+
+[observed] In 21 pairs of 512 canonicalizations on the 32-ID workload,
+the median difference was +42.5% (38.4 to 53.2%). The Rust output had
+960 bytes of capacity, the K output 908. K also used 512 bytes of input
+capacity, 1536 bytes of row capacity and 376 bytes for the ordinal table.
+The linear lookup can make a state quadratic. Compare a byte-key index
+with collision checking on larger states before changing the layout.
+The adapter cost is included. There is no integrated parity claim.

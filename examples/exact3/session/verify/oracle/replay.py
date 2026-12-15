@@ -25,6 +25,9 @@ groups['world']=groups['scene']+['world.lsrk']
 
 groups['history']=groups['scene']+['history.lsrk']
 
+groups['orbit']=groups['scene']+['vendor/base/digest.lsrk','orbit.lsrk']
+groups['symmetry']=groups['scene']+['symmetry.lsrk']
+
 def literal(data):
     if isinstance(data,str):
         data=data.encode()
@@ -125,6 +128,9 @@ def join(program,tests,group=None):
             if key=='key':
                 counts[key]=key_replay(stream)
                 continue
+            if key in ('orbit','symmetry'):
+                counts[key]=sym_replay(stream,key)
+                continue
             if key=='scene':
                 counts[key]=scene_replay(stream)
                 continue
@@ -223,4 +229,59 @@ def key_replay(stream):
         emit('if size!=as_u64(expected.len): return false')
         emit(f'let n={call}edit dst: dst.as_mut_slice().take_mut(expected.len))')
         emit('return n==size and dst.as_slice().eq_at(0,expected)')
+    return len(rows)
+
+def sym_replay(stream,group):
+    rows=records(group)
+    for i,row in enumerate(rows):
+        def emit(line):
+            print('  '+line,file=stream)
+        print(f'@export_abi\npub fn test_vfy_{group}_{i}() -> bool:',file=stream)
+        if group=='symmetry':
+            world,collection,events,entities,eligible,reasons=row
+            emit('var job: FixedArray[u64,7]=fixed_new()')
+            for e,name,x,ordinal,s,n in [[0,'','',0,world,collection]]+events:
+                emit(f'if vfy_sym_event(edit job: job.as_mut_slice(),event: {e},name: {literal(name)},value: {literal(x)},ordinal: {ordinal},string: {str(s).lower()},number: {str(n).lower()})==0: return false')
+            emit('var dst: FixedArray[u8,160]=fixed_new()')
+            emit('var count: u32=0')
+            emit('for i in 0..<6:')
+            emit('  let n=vfy_reason(job: job.as_slice(),i:,edit dst: dst.as_mut_slice())')
+            emit('  if n==0: continue')
+            for j,reason in enumerate(reasons):
+                emit(f'  if count=={j} and (n!={len(reason.encode())} or not dst.as_slice().eq_at(0,{literal(reason)})): return false')
+            emit('  count+=1')
+            emit(f'return count=={len(reasons)} and vfy_eligible(entities: {entities},reasons: as_u64(count))=={str(eligible).lower()}')
+            continue
+        data,cells,expected,digest,stored,distinct,scope=row
+        m=len(cells)
+        emit(f'var rows: FixedArray[u32,{m}]=fixed_new()')
+        for j,c in enumerate(cells):
+            if c: emit(f'rows[{j}]={c}')
+        emit(f'var tab: FixedArray[u32,{m//3}]=fixed_new()')
+        emit('var totals: FixedArray[u64,2]=fixed_new()')
+        emit('var hash: FixedArray[u8,32]=fixed_new()')
+        cap=max(len(expected),len(scope.encode()))
+        emit(f'var dst: FixedArray[u8,{cap}]=fixed_new()')
+        call=f'vfy_orbit(data: {literal(data)},rows: rows.as_slice(),edit table: tab.as_mut_slice(),edit counts: totals.as_mut_slice(),'
+        for length,status in [(len(expected)-1,1),(len(expected),2)]:
+            emit(f'if {call}edit bytes: dst.as_mut_slice().take_mut({length}),edit digest: hash.as_mut_slice())!={status}: return false')
+            emit(f'if totals[0]!={len(expected)} or totals[1]!={stored}: return false')
+        emit(f'if not hash.as_slice().eq_at(0,{literal(digest)}) or not dst.as_slice().eq_at(0,{literal(expected)}): return false')
+        seen=set()
+        for j in range(0,m,6):
+            if cells[j]==3:
+                key=bytes(data[cells[j+1]:cells[j+2]]).decode()
+                emit(f'if tab[{j//3+1}]!={0 if key in seen else distinct[key]}: return false')
+                seen.add(key)
+        assert seen==set(distinct)
+        d=len(distinct)
+        emit(f'var ends: FixedArray[u32,{max(1,d)}]=fixed_new()')
+        emit(f'var distinct: FixedArray[u64,{max(1,d)}]=fixed_new()')
+        payload=b''
+        for j,name in enumerate(sorted(distinct)):
+            payload+=name.encode()
+            emit(f'ends[{j}]={len(payload)}')
+            emit(f'distinct[{j}]={distinct[name]}')
+        emit(f'let n=vfy_orbit_scope(data: {literal(payload)},ends: ends.as_slice().take({d}),distinct: distinct.as_slice().take({d}),stored: {stored},edit dst: dst.as_mut_slice())')
+        emit(f'return n=={len(scope.encode())} and dst.as_slice().eq_at(0,{literal(scope)})')
     return len(rows)

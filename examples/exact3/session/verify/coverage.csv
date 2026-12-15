@@ -20,7 +20,7 @@ session/verify/src/results_tests.rs,157,test,untouched,0,,Rust oracle only
 session/verify/src/scene_checks.rs,241,src,complete,2,scene_checks.lsrk,"K owns check decisions, samples, ancestry, class flags and messages. Snapshot and syntax iterators supply dependency data. Rust materializes reports. Reference failures block integration."
 session/verify/src/seed.rs,201,src,complete,2,seed.lsrk,"K selects the last refusal and terminal answers and builds the panic payload. The Rust traits forward other engine operations and raise the requested panic."
 session/verify/src/served.rs,147,src,untouched,0,,Rust owns module
-session/verify/src/symmetry.rs,605,src,untouched,0,,Rust owns module
+session/verify/src/symmetry.rs,605,src,complete,2,symmetry.lsrk orbit.lsrk,"K owns traversal requests, disqualifications, ordinals, wire layout, hash and scope. Rust exposes syntax and value nodes and materializes output maps."
 session/verify/src/termination_tests.rs,70,test,untouched,0,,Rust oracle only
 session/verify/src/urls.rs,430,src,untouched,0,,Rust owns module
 session/verify/src/urls_tests.rs,50,test,untouched,0,,Rust oracle only
