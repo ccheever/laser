@@ -781,3 +781,7 @@ The atomFaces driver passes the pinned bind_atom_faces method an
 instrumented type service and uses production prop_row. Sixty cases
 cover both written bits, direct and list types, bounded lists, record
 spelling and service failure. All 40 focused native tests passed.
+
+The face checkpoint passed 1,523 tests on all three native arms and
+on Wasm with 23,403 comparisons. Each of the eight edits to the
+type, request and binding paths failed a named test.

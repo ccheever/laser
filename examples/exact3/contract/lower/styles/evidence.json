@@ -3716,7 +3716,10 @@
     "commands": [
       "laser verify styles.lsrk --lean",
       "laser build styles.lsrk --release --lean --static-lib libstyles.a --emit-abi abi",
-      "laser test new.lsrk (oracle/check.py replay with the listed vector families and all private probes)"
+      "laser test new.lsrk (oracle/check.py replay with the listed vector families and all private probes)",
+      "laser test suite.lsrk",
+      "laser build portable.lsrk --target=wasm32 --release --lean -o suite.wasm --wasm-export laser_test_* (each test)",
+      "node oracle/wasm.js 1523"
     ],
     "source_sha256": "c5373528f0ddb679121d0264760263ea53ee89534c7cabaf0a3203abcd74d0a5",
     "vectors_sha256": "f8a726cb60014ddc88e3e8f1e59acfa977e2a7c26d85d28cb48e6c40e8eb8cb8",
@@ -3725,6 +3728,50 @@
     "tests": 40,
     "vectors": {
       "atom_faces": 60
+    },
+    "full_tests": 1523,
+    "full_vectors": 23403,
+    "wasm_tests": 1523,
+    "wasm_approved": 27700,
+    "wasm_residual": 2494,
+    "mutation_replay": {
+      "command": "oracle/faults.py exercise with mutations.py seeds[428:436], numbered locally from 0, laser test mutant.lsrk",
+      "mutations_refused": 8,
+      "first_seed": 428,
+      "mutation_witnesses": [
+        {
+          "test": "test_cl_styles_seed0_atom_faces_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed1_atom_faces_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed2_atom_faces_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed3_atom_faces_16",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed4_atom_faces_32",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed5_atom_faces_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed6_atom_faces_16",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed7_atom_faces_16",
+          "first_input": 0
+        }
+      ]
     }
   }
 }

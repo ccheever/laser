@@ -655,3 +655,10 @@ passed 205 lower and 177 origin tests, all five normally ignored
 tests and the two separate spelling and decoration probes. The latter
 reached K JSON rendering. All 1,498 native three-arm and Wasm style
 tests passed on 23,011 comparisons, including 198 rendering cases.
+
+The 205-file library approved 10,963 of 18,346 sites. Unmodified
+suites yielded 205 lower and 177 origin passes plus five ignored cases
+run individually. The independent Markdown probe matched both property
+flags and both JSON strings produced by stock Rust. Its trace reached
+K form normalization and default state handling. The 206-file build
+with atom face handling approved 10,969 of 18,352 sites.
