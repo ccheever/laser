@@ -36,3 +36,13 @@ Vendor inputs are base snapshot 002, canvas, grants, js/value, num and
 plan from the lane checkout. Shared types are byte copies. The join uses
 grants' Unicode-aware whitespace, UTF-8 validation and parsing helpers.
 Nested records and edit parameters still need a join at this pin.
+
+## First integrated run
+
+The scratch overlay replaced 34 method bodies. The seam passed 60 unit
+tests, two integration tests and a compile-fail doctest. The dependent
+exact-logic-abi passed 31 tests including cache spelling over the module
+codec. The adapter checks that test sources remain byte-identical.
+Rung 3 on a partial row applies only to the selected decisions. The
+rest of the original crate still participates. Failure::error still has
+its Rust constructor in this overlay, so its row remains at rung 2.

@@ -67,6 +67,11 @@ wasm=d/"replay.wasm"
 run(laser,"build",replay,"--release","--lean","--target=wasm32","-o",wasm)
 n=int(run("node","oracle/wasm.js",wasm))
 assert n==tests.count("pub fn test_")
+bindings=run("python3","oracle/adapter/install.py").splitlines()
+integrated=run("cargo","test","--offline","--locked","--manifest-path",d/"integrated/Cargo.toml","-p","exact-data-seam","-p","exact-logic-abi")
+integrated_counts=[int(x) for x in re.findall(r"test result: ok. (\d+) passed",integrated)]
+assert integrated_counts==[60,2,31,1,0],integrated_counts
+print("Integration",len(bindings),integrated_counts)
 import mutate
 refused=mutate.check(d,files,lines,render,run,laser)
 print("Mutations refused",len(refused))
@@ -75,5 +80,5 @@ data=dict(exact3="fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
     binary_sha256=hashlib.sha256(Path(laser).read_bytes()).hexdigest(),
     host=platform.platform(),reference=counts,commands=log,
     k_sha256=hashlib.sha256(source.encode()).hexdigest(),
-    rung1=proof,rung2=dict(vectors=len(lines),tests=tests.count("pub fn test_"),arms=result["arms"],wasm=n,refused=refused))
+    rung3=dict(scope="Selected bodies only",replacements=bindings,counts=integrated_counts),rung1=proof,rung2=dict(vectors=len(lines),tests=tests.count("pub fn test_"),arms=result["arms"],wasm=n,refused=refused))
 evidence.write_text(json.dumps(data,indent=2)+"\n")
