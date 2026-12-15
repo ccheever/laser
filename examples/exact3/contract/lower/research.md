@@ -823,3 +823,6 @@ Moving the press slot body to its own helper left both cutpoints
 unproved. With the header checked explicitly and a separate traversal,
 1,841 placement tests passed in Wasm on 28,237 answers. No vector or
 expected result changed.
+Native replay also passed all 1,841 tests with the split traversal.
+The 3b5476346 integration reached 205 lower and 177 dependent passes.
+The five additional ignored cases and probes run separately.
