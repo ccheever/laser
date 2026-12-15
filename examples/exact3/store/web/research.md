@@ -388,3 +388,25 @@ repeat publication alone lacked the temporary process variable
 Cargo result, source and vector hashes and replay inventory again.
 The committed evidence matches the completed run byte for byte.
 Publication now stages the final JSON beside its destination.
+
+## Quota and maintenance
+
+[observed] The first reservation vectors reported `[LSR0002]
+expected binding name; found \`out\`` (scratch/gprobe2.log). Renamed
+that binding. The level threshold compiled for native but failed
+on Wasm with `undefined symbol: __multi3` (scratch/gprobe6.log).
+The second adapter attempt stopped with `RuntimeError: see
+gprobe6.log`. The lane blocker contains the reduced guarded product.
+For a nonzero ratio and a length below u64::MAX the equivalent
+comparison divides length by ratio. At u64::MAX the saturated
+threshold always fits.
+
+[observed] merge_deletes and route_held each survived their first
+96 route cases with `"ok":true,"passed":96,"failed":0` in
+scratch/gmut1.log. One new two-run case crosses the delete threshold.
+A three-run case applies pressure with a merge reservation. Each
+mutation now fails a case. All 215 unmutated focused cases passed
+on the three arms and Wasm. The scratch integration with policy
+passed 347 store, three allocation and 106 dependent cases,
+with 141 ignored. The integrated passes exercise other Rust paths
+as well. The maintenance state machine is still a separate task.

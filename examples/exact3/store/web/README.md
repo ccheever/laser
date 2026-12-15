@@ -168,7 +168,10 @@ clock spans and platform-specific instructions. The adapter does not replace
 all store logic. Native read_root uses sw_read_slot with head false
 and head_layout uses sw_read_layout with head true.
 
-Differential Rust harness 4,079 lines, benchmark 32, adapter 2,656 including the overlay script. The Python and JS runners add 355 lines. The K replay helpers use 680 lines of K.
+The Rust harness has 4,757 lines and the benchmark has 32. The adapter
+has 3,176 lines including its overlay scripts. Python and JS runners
+add 386 lines. K replay helpers use 891 lines. These counts exclude
+generated bindings, generated vectors and the mutation manifest.
 
 For the manifest pair K drives slot order, bounded length requests,
 authentication, error precedence, run decoding, selection and encoding.
@@ -310,3 +313,26 @@ validate the key width, filter, references and fences. K finds each
 answer and bounds a loaded interval in either direction. Rust keeps
 the platform-specific representation of a tagged entry and drives
 the forward maintenance cursor.
+
+## File space and job selection
+
+The quota has five words and a file map. Refreshes build private
+candidates so a failed length request leaves published accounting
+intact. K decides when to refresh, which files to count and how to
+change the reserved, written and reclaimable figures. The host
+supplies exact lengths, available space, the native layout predicate
+and the buffers requested by the map. A compressed binary trie
+orders 32-bit file numbers, supports replacement and removal and
+reuses triples from a free list. An independent inventory walk
+deduplicates named and present files before summing their sizes.
+A four-word reservation records the log charge, live put charge,
+maximum put key and strict bit.
+
+K uses six numbers per run to decide which adjacent deletions,
+levels and backpressure conditions warrant a job. It projects
+a half-open interval for each chosen job and apportions cache
+space after checksums. Rust still drives the maintenance ticks,
+runs the jobs and publishes the new manifest. The test recorder
+compiles the unmodified private modules with observation functions
+appended in scratch. It can therefore inspect the original quota
+and the exact jobs chosen before execution.

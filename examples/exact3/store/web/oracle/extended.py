@@ -29,7 +29,7 @@ def file_evidence(evidence,schedule):
         elif "/native_parts/" in key:
             prefix="native::parts::checks::"+name
         else:
-            prefix="checks::"+name
+            prefix="checks::"+"::".join(Path(key.split("/tests/checks/")[1]).with_suffix("").parts)
         cases=[t for t in ordinary if t.rpartition("::")[0]==prefix]
         extra=sorted(t for t in scheduled if t.rpartition("::")[0]==prefix)
         expected=(lane/"rust"/key).read_text().count("#[test]")

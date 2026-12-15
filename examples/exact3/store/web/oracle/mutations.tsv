@@ -333,3 +333,74 @@ ptrinterval	interval_lower	var equal=lower==2	var equal=lower==1
 ptrinterval	interval_upper	equal=upper==1	equal=upper==2
 ptrinterval	interval_reverse	if reverse: c[6]=c[5]-1	if reverse: c[6]=c[4]
 ptrinterval	interval_terminal	(reverse and c[4]!=0)	(reverse and c[4]==0)
+spacecharge	space_index	let blocks=2*(data/4092)+2	let blocks=2*(data/4092)+1
+spacecharge	space_header	var header: u64=4096	var header: u64=4095
+spacecharge	space_frozen	if frozen!=0:	if frozen==0:
+spacecharge	space_unit	if unit: now=next	if not unit: now=next
+spacecharge	space_shared	let fixed=368+output	let fixed=369+output
+spacecharge	space_future	fixed+later+4096+output	fixed+later+4096
+spacecharge	space_length_charge	sums[0]+=length	sums[0]+=length+1
+spacecharge	space_data	sums[1]+=data	sums[1]+=data+1
+spacecharge	space_key	if sums[2]<key: sums[2]=key	if sums[2]>key: sums[2]=key
+spacerecord	reserve_overhead	r[0]=32	r[0]=33
+spacerecord	reserve_delete	if not deleted:	if deleted:
+spacerecord	reserve_largest	if r[2]<as_u64(key)	if r[2]>as_u64(key)
+spacerecord	reserve_align	if r[3]!=0:	if r[3]==0:
+spacerecord	reserve_value	return 6+as_u64(key)+as_u64(value)	return 6+as_u64(key)
+spacerecord	reserve_limit	if start>SW_LIMIT-width: return SA_FULL	if start>=SW_LIMIT-width: return SA_FULL
+spacemap	quota_size	q[4]=sw_space_sat(x: q[4], y: length)	q[4]=sw_space_sat(x: q[4], y: 1)
+spacemap	quota_release	q[4]-=old[0]	q[4]-=0
+spacemap	quota_saturate	if old[0]>q[4]:	if old[0]>q[4] or old[0]==1:
+spacemap	quota_record	nodes[leaf+1]=value	nodes[leaf+1]=0
+spacemap	quota_order	c[1]=nodes[link]	c[1]=nodes[link+1]
+spacemap	quota_last	if c[0]==1: return false	if c[0]<=2: return false
+spaceread	quota_refresh	if refresh: return sw_map_next	if not refresh: return sw_map_next
+spaceread	quota_count	q[3]=as_u64(m[3])	q[3]=0
+spaceread	quota_first	next[2]=1	next[2]=0
+spaceread	quota_probe	c[1]=as_u64(finished[as_u32(c[0])])	c[1]=0
+spaceread	quota_recount	total=sw_space_sat(x: total, y: cursor[2])	total=sw_space_sat(x: total, y: cursor[1])
+spaceread	quota_missing	if status==SF_NOT_FOUND: return 0	if status==SF_NOT_FOUND: return 1
+spaceread	quota_measured	if not present: return 0	if present: return 0
+spaceadmit	allowance_some	return q.len==5 and q[0]!=0	return q.len==5 and q[0]==0
+spaceadmit	allowance_over	later<=q[1] and sw_space_sat	later>q[1] and sw_space_sat
+spaceadmit	allowance_ask	if state[0]==0:	if state[0]!=0:
+spaceadmit	allowance_removed	if state[1]==0 and not stale_quota	if state[1]==1 and not stale_quota
+spaceadmit	allowance_alone	alone>q[1]	alone>=q[1]
+spaceadmit	allowance_busy	if suppress: pressure[0]=0	if not suppress: pressure[0]=0
+spaceadmit	allowance_wait	q[4]!=0 and q[0]!=0 and now<=q[1]	q[4]==0 and q[0]!=0 and now<=q[1]
+spaceadmit	allowance_holds	now+more+q[4]<=q[1]	now+more+q[4]>q[1]
+spaceadmit	allowance_unit	(force or puts!=0)	(force or puts==0)
+spacetotal	space_disk	totals[0]+=length	totals[0]+=0
+spacetotal	space_reclaim	totals[1]+=length	totals[1]+=0
+inventory	space_finished	flag=1	flag=0
+inventory	space_live	if at==2: file=live	if at==2: file=0
+inventory	space_retired	if at<count: file=retired[at]	if at<count: file=0
+inventory	space_needed	if at<count: file=needed[at]	if at<count: file=0
+inventory	space_named	if at<count: file=runs[at]	if at<count: file=0
+route	level_first	if length<first: return 0	if length<=first: return 0
+route	level_second	length/ratio>=first: return 2	length/ratio>first: return 2
+route	level_small	if runs[at]>=limit: return i	if runs[at]>limit: return i
+route	place_full	if as_u64(n)<opt[4]: return 0	if as_u64(n)<=opt[4]: return 0
+route	place_empty	if small==0: return SW_NONE	if small==0: return 0
+route	merge_held	if n<2 or held>=n or opt[7]!=0	if n<2 or held>=n or opt[7]==0
+route	merge_adjacent	runs[at+5]>opt[2]	runs[at+5]>SW_LIMIT
+route	merge_deletes	runs[at+4]>opt[2] and runs[at+4]>runs[at+9]/opt[3]	runs[at+4]>SW_LIMIT
+route	merge_pair	a>=b and last+1>=small	a>b and last+1>=small
+route	merge_join	var join=small>=3	var join=small>=4
+route	merge_allowance	if not sw_space_holds(q:, now: opt[11], more: bound, waiting: false): return false	if sw_space_holds(q:, now: opt[11], more: bound, waiting: false): return false
+route	flush_pressure	(pressed and opt[12]!=9) or not sw_space_holds	(not pressed and opt[12]!=9) or not sw_space_holds
+route	route_threshold	if owed and not waits and opt[9]>4096	if owed and not waits and opt[9]>=4096
+route	route_every	let all=pressed and n>1	let all=not pressed and n>1
+route	route_held	if opt[7]!=0 and (not all or opt[7]==2): return mask	if opt[7]!=0: return mask
+route	cache_share	(budget-checksum)*%runs[at]/den	(budget-checksum)*%runs[at]/(den+1)
+trigger	freeze_size	if records>limit: return true	if records>=limit: return true
+trigger	freeze_count	if entries>count: return true	if entries>=count: return true
+trigger	freeze_extent	return n>extent	return n>=extent
+trigger	freeze_uncompacted	if end<=4096: return 0	if end<=4096: return 1
+trigger	freeze_replay_records	totals[0]=records+held	totals[0]=records
+trigger	freeze_replay_entries	totals[1]=entries+frozen	totals[1]=entries
+trigger	freeze_replay_limit	held+bytes>limit	held+bytes>=limit
+trigger	freeze_replay_count	count+entries>most	count+entries>=most
+trigger	freeze_pressure	(pressed and (end>4096 or runs>1))	(pressed and (end>8192 or runs>1))
+upcoming	ask_next	ahead>4294967293	ahead>=4294967293
+upcoming	ask_order	files[1]=ahead+1	files[1]=ahead

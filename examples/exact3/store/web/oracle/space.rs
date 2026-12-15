@@ -1,0 +1,7 @@
+#![allow(unexpected_cfgs, dead_code, unused_imports)]
+#![deny(unsafe_code)]
+include!(env!("SW_QUOTA"));
+fn main() {
+    println!("{}",include_str!("space_tests.lsrk"));
+    space::vectors();
+}

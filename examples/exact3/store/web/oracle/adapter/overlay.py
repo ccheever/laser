@@ -409,5 +409,9 @@ def install(lane,work):
     change_group(src)
     from adapter.index import change_run
     change_run(src,forward,replace)
+    from adapter.space import change_space
+    change_space(src,replace)
+    from adapter.policy import change_policy
+    change_policy(src,forward)
     shutil.copyfile(here/"rows.rs",src/"rows.rs")
     return tree

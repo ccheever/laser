@@ -3,7 +3,7 @@ store/web/src/format.rs,285,src,partial,3,A/crc.lsrk A/format.lsrk A/work.lsrk,"
 store/web/src/format/native.rs,141,src,partial,3,A/crc.lsrk A/eight.lsrk,"Parts checksum and IEEE capability selection. Rust retains platform detection, hardware paths, observation and CRC32C dispatch."
 store/web/src/lib.rs,1297,src,partial,3,A/header.lsrk,Directory options admission only. Rust owns store and directory.
 store/web/src/log.rs,590,src,complete,3,C/log.lsrk C/frame.lsrk C/replay.lsrk,"Head, initialization, framing, replay requests, validation and repair. Host performs I/O and supplies requested buffers. Rows is provided by group B."
-store/web/src/maintenance.rs,1258,src,untouched,0,,group G
+store/web/src/maintenance.rs,1258,src,partial,3,G/policy.lsrk G/trigger.lsrk,Job choice and bounds plus freeze and replay triggers and cache sharing. Job execution remains Rust.
 store/web/src/manifest.rs,213,src,complete,3,C/manifest.lsrk,"Slot state and requests, validation, selection, name and run projections, encoding. Host performs I/O."
 store/web/src/native/crc_tests.rs,112,test,replayed,3,A/crc.lsrk A/eight.lsrk,All three cases on x86-64. Host supplies architecture and feature bits.
 store/web/src/native/group.rs,901,src,complete,3,F/segment.lsrk F/group.lsrk F/packet.lsrk F/chain.lsrk,"Frame and copy bytes, settlement, reservations, chain traversal and witness checks, ordered projection and work. Adapter supplies storage."
@@ -37,10 +37,10 @@ store/web/src/run.rs,1022,src,partial,3,D/index.lsrk D/open.lsrk D/cache.lsrk,"K
 store/web/src/run/build.rs,458,build,partial,3,D/build.lsrk D/index.lsrk,"K owns bounds, fit, entry encoding, level state, page packing and footer. Rust provides loans, keeps root bytes, drives block completion and retains the cursor."
 store/web/src/run/levels.rs,640,src,partial,3,D/pointers.lsrk D/index.lsrk,"K checks part flags, pointer rows and current leaf, answers and limits intervals. Rust retains forward loading, tagging projections and platform macros."
 store/web/src/run/points.rs,83,src,complete,3,D/points.lsrk D/index.lsrk,"K drives batch seeks, group boundaries, long-block exclusions, filter probes and read requests. Adapter lends the path and invokes the selected reader."
-store/web/src/space.rs,386,src,untouched,0,,group G
+store/web/src/space.rs,386,src,partial,3,G/space.lsrk G/files.lsrk G/quota.lsrk,K owns quota state and file map decisions. Platform kept! and the host file calls remain Rust.
 store/web/tests/allocations.rs,325,test,untouched,0,,group H
 store/web/tests/checks/ahead.rs,247,test,untouched,0,,group D
-store/web/tests/checks/asks.rs,355,test,untouched,0,,group G
+store/web/tests/checks/asks.rs,355,test,replayed,3,G/space.lsrk G/files.lsrk G/quota.lsrk G/policy.lsrk G/trigger.lsrk,All active cases in the integrated Rust suite.
 store/web/tests/checks/churn.rs,709,test,untouched,0,,group G
 store/web/tests/checks/conformance.rs,1017,test,untouched,0,,group H
 store/web/tests/checks/crash_schedules.rs,266,test,untouched,0,,group H
@@ -53,13 +53,13 @@ store/web/tests/checks/full.rs,238,test,untouched,0,,group G
 store/web/tests/checks/full_schedule.rs,644,test,untouched,0,,group G
 store/web/tests/checks/headers.rs,405,test,replayed,3,A/header.lsrk A/format.lsrk C/manifest.lsrk C/log.lsrk,All 11 header tests in integration. Rust still drives open and destroy.
 store/web/tests/checks/jobs.rs,1398,test,untouched,0,,group G
-store/web/tests/checks/jobs/cuts.rs,132,test,untouched,0,,group G
+store/web/tests/checks/jobs/cuts.rs,132,test,replayed,3,G/space.lsrk G/files.lsrk G/quota.lsrk G/policy.lsrk G/trigger.lsrk,All active cases in the integrated Rust suite.
 store/web/tests/checks/jobs/long_keys.rs,239,test,untouched,0,,group G
 store/web/tests/checks/jobs/policy_cuts.rs,263,test,untouched,0,,group G
 store/web/tests/checks/jobs/spared.rs,148,test,untouched,0,,group G
 store/web/tests/checks/law.rs,160,test,untouched,0,,group H
 store/web/tests/checks/levels.rs,581,test,untouched,0,,group D
-store/web/tests/checks/maintenance.rs,568,test,untouched,0,,group G
+store/web/tests/checks/maintenance.rs,568,test,replayed,3,G/space.lsrk G/files.lsrk G/quota.lsrk G/policy.lsrk G/trigger.lsrk,All active cases in the integrated Rust suite.
 store/web/tests/checks/mod.rs,658,test,untouched,0,,group H
 store/web/tests/checks/next.rs,546,test,untouched,0,,group H
 store/web/tests/checks/open_law.rs,569,test,replayed,3,B/rows.lsrk B/order.lsrk C/log.lsrk C/replay.lsrk A/crc.lsrk,All 15 workloads including three scheduled cases. Directory and inventory remain Rust.
