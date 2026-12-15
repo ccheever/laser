@@ -43,6 +43,11 @@ def replay(raw):
             labels="s m a b c d"
         else:
             labels,binary={
+                "confined":("missing dangling real expected size",[2]),
+                "family":("s code result raw",[0,2,3]),"faces":("raw want",[0,1]),
+                "draw":("name sf svg want step",[0,4]),"targets":("s text raw",range(3)),
+                "form":("sf view path svg want",range(5)),
+                "svg":("s view path odd why fix error",[0,1,2,4,5,6]),
                 "wav":("s frames rate channels why digest",[0,4]),
                 "path":("s outside path why portable",[0,3]),
                 "raster":("s yes",[0]),"hint":("name id",[0]),
@@ -58,9 +63,10 @@ def replay(raw):
         cases[tag].append('  if not cl_assets_'+tag+'('+call+'): return false\n')
     body=(oracle/"replay.lsrk").read_text()
     for tag,group in cases.items():
-        for i in range(0,len(group),8):
+        step=1 if tag=="svg" else 8
+        for i in range(0,len(group),step):
             body+=f'\n@export_abi\npub fn test_cl_assets_{tag}_{i}() -> bool:\n  facets no_gc, fuel\n'
-            body+=''.join(group[i:i+8])+'  return true\n'
+            body+=''.join(group[i:i+step])+'  return true\n'
     return body,{k:len(v) for k,v in cases.items()}
 
 from join import join
@@ -91,7 +97,8 @@ def main():
     if mode==['bench']:
         shutil.copy(work/'abi/assets.rs',work/'ffi.rs')
         run('rustc','--edition=2024','-O','axes.rs','--cfg','bench','-L.','-lstatic=assets',log='bench_compile')
-        print(run('/usr/bin/time','-f','max_rss_kib=%M','./axes',log='bench'))
+        cmd=['/usr/bin/time']+(['-l'] if sys.platform=='darwin' else ['-f','max_rss_kib=%M'])
+        print(run(*cmd,'./axes',log='bench'))
         return
     tests,cases=replay(raw)
     (work/'suite.lsrk').write_text(source+tests)
@@ -107,7 +114,10 @@ def main():
     mutations=[('low>high','low>=high'),('if pairs.len<4','if pairs.len<3'),
                ('size<=s.len-start','size<s.len-start'),
                ('b"loading"','b"loadinG"'),('b"saturation"','b"Saturation"'),
-               ('b"GIF89a"','b"GIF89b"'),('rate>96000','rate>=96000')]
+               ('b"GIF89a"','b"GIF89b"'),('rate>96000','rate>=96000'),
+               ('if mixed:', 'if not mixed:'),('if id==12:', 'if id==22:'),
+               ('if rule: return svg_ci','if not rule: return svg_ci'),
+               ('suffix.len<6','suffix.len<16')]
     for i,(before,after) in enumerate(mutations):
         assert source.count(before)==1,before
         (work/'mut.lsrk').write_text(source.replace(before,after)+tests)

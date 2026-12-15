@@ -30,8 +30,11 @@ def stage(tree,work,oracle):
         path=package/'src'/('icons/confined.rs' if key=='confined' else shim.name)
         original=path.read_text()
         marker={'font_axes':'/// The `wght`','confined':'/// The bytes of','icon_svg':'/// The fix for a property',
-                'sounds':'impl Lowerer','icons':'impl Resolved'}.get(key)
+                'icons':'impl Resolved'}.get(key)
         before=original[:original.index(marker)] if marker else ''
+        if key=="icons":
+            template=next(l for l in (oracle.parent/'icons.lsrk').read_text().splitlines() if l.startswith('const CL_ICONS_TEMPLATE:'))
+            before+='pub(crate) const TEMPLATE:&str='+template.split('=b',1)[1]+';\n'
         match=re.search(r'#\[cfg\((?:all\()?test[^\n]*\]\n(?:pub\(crate\) )?mod tests',original)
         after=original[match.start():] if match else ''
         path.write_text(before+shim.read_text()+'\n'+after)
@@ -41,7 +44,7 @@ def stage(tree,work,oracle):
 def integrate(tree,work,oracle,run):
     copy=stage(tree,work,oracle)
     results={}
-    for package in ['contract-lower','exact-explore-engine']:
+    for package in ['contract-lower','exact-core-eval']:
         cmd=['cargo','test','--offline','--locked','-p',package]
         log=run(*cmd,cwd=copy,log=package)
         totals=re.findall(r'test result: ok\. (\d+) passed; 0 failed; (\d+) ignored',log)
@@ -49,3 +52,7 @@ def integrate(tree,work,oracle,run):
         results[package]=dict(command=' '.join(cmd),passed=sum(int(n) for n,_ in totals),ignored=sum(int(n) for _,n in totals))
         print(results[package],flush=True)
     return results
+
+if __name__=='__main__':
+    from check import tree,work,oracle,run
+    integrate(tree,work,oracle,run)
