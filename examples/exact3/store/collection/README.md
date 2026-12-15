@@ -43,7 +43,7 @@ u32 IDs, using optimized builds and a checksum. Report alternating raw pairs
 and peak memory, with no adoption inference. The host owns ABI transport.
 An unexpected trap invalidates unpublished outputs and leaves charge unknown.
 
-Harness 9194 lines including bench and driver. Adapter 6466 lines.
+Harness 9395 lines including bench and driver. Adapter 6466 lines.
 
 ## Persistent state
 
@@ -170,8 +170,22 @@ The adapter also provides the spelling of usage and error messages.
 The portable build joins modules in the order in oracle/check.py. It
 selects complete definitions from the vendored snapshots, normalizing
 indentation for the joined unit. ColWrites and ColSpans use separate
-native owner builds. Their arena runtime is unavailable on wasm32.
-The Wasm test count covers the portable replay only.
+native owner builds. Wasm uses
+caller-backed storage in buffers.lsrk. Native and Wasm both replay the
+same 224 span and pending-write vectors against that storage. The
+portable_buffers entry in evidence.json counts those tests separately
+to keep the vector total independent of the number of backends.
+
+Each portable span or write instance has its own byte log and u32
+index. The first two zero-initialized words are used bytes and slot
+count. Each span uses three words and each write uses five. Only K
+updates the index. On growth preserve both live prefixes. buf_add
+returns 1 for index space or 2 for log space. buf_query tests a point
+or half-open range. buf_command holds eight additional u64 price and
+error words and returns 3 for insufficient capacity. buf_lower and
+buf_fetch expose sorted entries and byte offsets. Discard all loans
+on batch cancellation. As with the other sessions, mutation by the
+host invalidates the private layout.
 
 ## Reproduction and scope
 

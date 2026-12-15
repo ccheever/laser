@@ -5,6 +5,7 @@ import re
 def declarations(rust_tree, logs):
     base=rust_tree/'store/collection'
     modules={}
+    declared=set()
     lines='\n'.join(path.read_text() for path in logs)
     passed=set(re.findall(r'^test (\S+) (?:- should panic )?\.\.\. ok$',lines,re.M))
     skipped=set(re.findall(r'^test (\S+) (?:- should panic )?\.\.\. ignored',lines,re.M))
@@ -18,6 +19,9 @@ def declarations(rust_tree, logs):
         ok=[]
         ignored=[]
         for name in names:
+            # The pin has unique leaf names in the collection test tree.
+            assert name not in declared, (rel,name)
+            declared.add(name)
             def matches(group):
                 return [x for x in group if x.split('::')[-1]==name]
             if matches(passed): ok.append(name)

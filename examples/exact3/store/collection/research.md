@@ -580,3 +580,22 @@ extended storage workloads.
 prefixes gave median Rust 3.623 ms, K 4.177 ms, combined peak RSS
 2,064,384 bytes. Ten pairs agreed on checksum 14936260241543366146.
 The workstation was shared. This is a narrow boundary benchmark.
+
+## Freestanding span and pending-write storage
+
+Update 3 still reports `<stdin>:1322:5: error: use of undeclared
+identifier 'LaserArena'` for a one-byte push on Wasm. A fixed array
+of ColSpan hit LSR0102, "FixedArray requires a scalar element type
+and a length". buffers.lsrk uses scalar loans. It shares the original
+ColPrice, charge removal and visit routines. Unlike native arena
+push and rollback, it preflights capacity after locating a merge or
+replacement. The check uses the exact native owner traces. The first
+two tests passed native parity but the Wasm build failed Lean at
+183/467 sites. Separating the write-directory comparison from the
+trace loop let the checker analyze the nested loops. Four tests now
+pass, including growth refusal and retry without a lost entry. The
+portable library has 171 approved and 218 residual sites per target.
+All 18 explicit buffer mutations and the two sampled faults were
+refused. These buffers have rung 2 evidence. The Rust adapter uses
+the native owners at rung 3. The extra code requires maintaining two
+storage representations until freestanding arenas are available.

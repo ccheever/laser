@@ -105,6 +105,8 @@ j=json.loads(run(laser,'verify',wsrc,'--lean','--json'))
 assert j['ok'] and j['lean_certify_ok'] and j['verification_mode']=='lean4'
 a=j['lean_approved_sites']
 lean['writes_native']=dict(approved=a,residual=j['lean_total_sites']-a,functions=j['total_fns'])
+import buffers
+buffers.verify(laser,run,s,lean)
 r1=commands[:]
 commands.clear()
 shutil.copyfile('oracle/harvest.rs',ex/'harvest.rs')
@@ -740,6 +742,7 @@ for i in range(0,len(seeds),8):
     log=f'mutants{i}.log'
     run(laser,'test',mutant,'--target=native64',log=log,mutant=True)
     assert set(re.findall(r'FAIL (test_col_\w+):',(s/log).read_text()))=={k for k,_ in group},log
+portable_buffers=buffers.check(laser,run,s,cases,literal)
 r2=commands[:]
 commands.clear()
 from adapter.build import setup
@@ -777,7 +780,7 @@ cases_run=declarations(rust_tree,[s/'integrated.log',s/'file-host.log',s/'native
 assert compiler()==start
 evidence=dict(compiler_pin=start,rust_pin=revision('exact3-pin',rust_tree),rustc=rustc,
     host=platform.platform(),rungs={1:dict(commands=r1,lean=lean),
-    2:dict(commands=r2,by_case={k:len(v) for k,v in cases.items()},three_arm_tests=int(re.search(r'(\d+)/\d+ passed',parity)[1]),
+    2:dict(commands=r2,portable_buffers=portable_buffers,by_case={k:len(v) for k,v in cases.items()},three_arm_tests=int(re.search(r'(\d+)/\d+ passed',parity)[1]),
         writes_tests=1,spans_tests=1,wasm_tests=wasm,vectors=len(vectors.splitlines()),sha256=hashlib.sha256(vectors.encode()).hexdigest(),mutations=len(seeds)+len(span_seeds)+len(wseeds)),
-    3:dict(commands=commands,origin_cases=published,collection=totals([*range(8),11]),collection_host=totals([8,9,10,12]),file_host=results(file_counts[0]),probe=results(file_counts[1]),native_marks=results(marks[0]),cli_help=True,declared_tests=cases_run,scope="K collection and probe over typed Rust adapters and host callbacks")})
+    3:dict(commands=commands,origin_cases=published,collection=totals([*range(8),11]),collection_host=totals([8,9,10,12]),file_host=results(file_counts[0]),probe=results(file_counts[1]),native_marks=results(marks[0]),cli_help=True,declared_tests=cases_run,supplement="oracle/extended.json from ./check.sh extended",scope="K collection and probe over typed Rust adapters and host callbacks")})
 Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
