@@ -29,3 +29,8 @@ state[0]!=0x61707865 or state[1]!=0x3320646e => state[0]!=0x61707865 and state[1
 state[1]!=0x3320646e or state[2]!=0x79622d32 => state[1]!=0x3320646e and state[2]!=0x79622d32
 state[2]!=0x79622d32 or state[3]!=0x6b206574 => state[2]!=0x79622d32 and state[3]!=0x6b206574
         if pos<lead: =>         if false:
+w[14]=total>>61 => w[14]=total>>29
+if state.len!=8 or (before&127)!=0: return false => if state.len!=8 or (before&126)!=0: return false
+if (data.len&127)!=0: return false => if (data.len&126)!=0: return false
+for i in 16..<32: => for i in 16..<31:
+state[i]=0 => state[i]=1

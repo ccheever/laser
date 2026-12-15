@@ -1,0 +1,9 @@
+// The policy accepts both hrefs. Joining the second reference fails
+// because its host is not IPv6. A policy success cannot supply the URL.
+pub fn test_web_shapes_url_service() -> bool:
+	facets fuel
+	var buf: FixedArray[u8,32]=fixed_new()
+	var ids: FixedArray[u32,1]=fixed_new()
+	let a=ct_admit_url_scheme(raw: b"https://[::1]/", sink: 0, custom: b"", ends: ids.as_slice().take(0), edit dst: buf.as_mut_slice())
+	let b=ct_admit_url_scheme(raw: b"https://[::g]/", sink: 0, custom: b"", ends: ids.as_slice().take(0), edit dst: buf.as_mut_slice())
+	return a==0 and b==0

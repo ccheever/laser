@@ -84,13 +84,11 @@ impl Input {
     }
 }
 impl Input {
-    pub fn split(plan:&crate::plan::Plan,development:bool,controls:bool,embed:bool,app:Option<&str>)->Self {
+    pub fn split(plan:&crate::plan::Plan,development:bool,controls:bool,embed:bool,app:Option<&str>,policy:&[u8])->Self {
         use crate::routes::split;
         let mut a=Self::routes(plan,app);
-        let modal=(0..plan.nodes.len()).any(|i|split::modal(plan,i)) || plan.routes.iter().any(|r|r.presentation!=exact_plan::RoutePresentation::Push);
-        let inert=plan.bindings.iter().any(|b|b.kind==exact_plan::BindingKind::Prop && b.id==exact_kernel_style::PropId::Inert as u16);
-        a.m.extend([split::selected(plan) as u32,development as u32,controls as u32,embed as u32,modal as u32,
-                    crate::bindings::scoped(plan) as u32,inert as u32,(!crate::route_scroll::scroll_kinds(plan).is_empty()) as u32]);
+        a.m.extend([policy[2] as u32,development as u32,controls as u32,embed as u32,policy[5] as u32,
+                    crate::bindings::scoped(plan) as u32,policy[6] as u32,(!crate::route_scroll::scroll_kinds(plan).is_empty()) as u32]);
         for row in &plan.route_splits {a.m.extend([row.route.0,row.width,row.min_width,row.min_pane,row.max_pane]);}
         a
     }

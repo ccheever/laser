@@ -25,8 +25,13 @@ def bindings(work):
         # create its own witness by reaching the top of a Rust function.
         assert 'laser_'+name+'(' in m[3]
         visit=f'\n    super::g2_visit({idx},"{name}",{words});'
-        probe={'g2_rekey_y':'key as u32,(key>>32) as u32,bits','g2_hud_rect':'x,y,w,h'}.get(name)
+        probe={'g2_anchor':'tag,w,h,left,top,right,bottom,bw,bh,dx,dy','g2_rekey_y':'key as u32,(key>>32) as u32,bits','g2_hud_rect':'x,y,w,h'}.get(name)
         if probe: visit+=f'\n    #[cfg(probe)] crate::record("{name}",&[{probe}]);'
+        # Only the isolated result-flow driver can change a successful
+        # native answer. The ordinary overlay always consumes the real one.
+        if probe:
+            replacement={'g2_anchor':'crate::PLACEMENT','g2_rekey_y':'crate::KEY','g2_hud_rect':'!out_ret'}[name]
+            visit+=f'\n    #[cfg(probe)] if crate::INJECT.get() {{out_ret={replacement};}}'
         seed='\n    #[cfg(bypass)] if super::SKIP.load(std::sync::atomic::Ordering::Relaxed)=='+str(idx)+' {return Ok(Default::default())}'
         return '#[track_caller]\n'+m[0].replace(m[3],seed+m[3]+visit)
     code=re.sub(r'^pub fn (g2_\w+)\((.*?)\) -> Result<\w+, LaserError> \{(\n(?:    .*\n)*?    let st = unsafe .*?;)$',inject,source,flags=re.M)

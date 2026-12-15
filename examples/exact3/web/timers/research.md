@@ -157,3 +157,12 @@ have the same names as [stock](../oracle/failures/stock-exact-web-routes-check.t
 The declared split check fails earlier here because Bun cannot resolve
 rolldown/parseAst. The other failures concern missing regional records,
 a keyboard seed, a Bun publication suite and a source line limit.
+
+The web library passed 451 cases, including the five in-module clock
+and instrumentation tests. Four failures report missing esbuild and
+117 cases were ignored. The publication check reports exactly the same
+89 changed paths, including apps/web-fixture/clock/index.html, as the
+lead's stock Rust run. I did not regenerate recorded pages.
+The authored-data script parser fails before parsing any generated
+JavaScript. A [direct import](oracle/failures/stock-import.txt) also failed
+from the untouched Rust web directory with installation disabled.
