@@ -1,2 +1,49 @@
 pub fn test_control_tags() -> bool:
 	return studio_code(1)==1 and studio_code(2)==2 and studio_code(3)==3 and studio_code(4)==4 and studio_code(5)==5 and studio_code(6)==6 and studio_code(7)==5 and studio_code(15)==5
+
+// All five seeds are normally reached only from the Rust unit tests.
+// Exercise the exact continuations here as well for offline mutation runs.
+pub fn test_fault_declaration() -> bool:
+	var b: FixedArray[u64,26]=fixed_new()
+	b[0]=13
+	b[1]=1
+	b[11]=1
+	b[12]=1
+	if studio_call(edit b: b.as_mut_slice(), x: 0, y: 0, z: 0, w: 0, a: b"", other: b"")!=16: return false
+	if b[2]!=1 or b[3]!=1 or b[9]!=0: return false
+	return studio_call(edit b: b.as_mut_slice(), x: 0, y: 0, z: 0, w: 0, a: b"", other: b"")==105
+
+pub fn test_fault_edit() -> bool:
+	var b: FixedArray[u64,34]=fixed_new()
+	b[0]=21
+	b[1]=5
+	b[2]=2
+	b[12]=3
+	b[18]=1
+	b[26]=1
+	if studio_call(edit b: b.as_mut_slice(), x: 1, y: 0, z: 0, w: 0, a: b"", other: b"")!=22: return false
+	if b[25]!=1 or b[33]!=0: return false
+	b[0]=24
+	b[12]=2
+	b[18]=0
+	b[21]=2
+	if studio_call(edit b: b.as_mut_slice(), x: 0, y: 0, z: 0, w: 0, a: b"0123456789abcdef", other: b"")!=40: return false
+	if b[21]!=1 or b[22]!=0x0123456789abcdef or b[29]!=0: return false
+	if studio_call(edit b: b.as_mut_slice(), x: 0, y: 0, z: 0, w: 0, a: b"", other: b"")!=1: return false
+	b[0]=24
+	return studio_call(edit b: b.as_mut_slice(), x: 0, y: 0, z: 0, w: 0, a: b"", other: b"")==106
+
+pub fn test_fault_launch_and_keep() -> bool:
+	var b: FixedArray[u64,34]=fixed_new()
+	b[0]=30
+	b[1]=6
+	b[2]=2
+	b[12]=4
+	if studio_call(edit b: b.as_mut_slice(), x: 0, y: 0, z: 0, w: 0, a: b"", other: b"")!=31: return false
+	if b[4]!=1 or b[16]!=0: return false
+	b[12]=5
+	b[7]=2
+	if studio_call(edit b: b.as_mut_slice(), x: 0, y: 0, z: 0, w: 0, a: b"", other: b"")!=31: return false
+	if b[4]!=2 or b[16]!=1: return false
+	if studio_show(edit b: b.as_mut_slice(), index: 1)!=10: return false
+	return b[16]==2
