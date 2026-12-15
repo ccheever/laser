@@ -1,0 +1,5 @@
+rate/1000	rate/999
+q.count>=q.capacity	q.count>q.capacity
+level>1000	level>=1000
+previous+%1	previous+%2
+counts.at(12)+%1	counts.at(12)+%2

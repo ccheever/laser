@@ -7,6 +7,12 @@ fragments. No edits to a sibling or to the Rust pin. Keep the stock Rust tests
 intact. Use a private K fixture for an absent producer, document it and exclude
 it when linking. Exercise both refusal and successful handoffs.
 
+[GROUPS.tsv](GROUPS.tsv) gives the coordinator the same assignments by
+full Rust path. Needs lists production dependencies. The lead's test
+also consumes the repeat count from place. Each directory keeps its
+own check.sh, oracle, evidence and coverage for the assigned rows.
+The lead runs the names group from the crate root.
+
 ## Frozen values and linking
 
 `shared.lsrk` is the only grid exchange schema, SHA-256
@@ -19,8 +25,10 @@ slices. For record calls, edited state, sums, nested types, owner builds and
 single-file Wasm, join once in this order, omitting imports resolved by the join.
 
 1. `vendor/layout/api/shared.lsrk` unchanged (La types), layout/unit and API
-   implementation files needed by the group, each once. Take these from the
-   API plan. Do not duplicate them in group sources.
+   implementation files needed by the group, each once. This snapshot
+   includes vendor/layout/unit/lib.lsrk and vendor/layout/api/core/
+   types, ratio, host and budget. Follow the API plan for later groups.
+   Do not duplicate them in group sources.
 2. Required base snapshot files once, then grid `shared.lsrk`.
 3. Production groups in table order, then the adapter entry points or tests.
    Keep standalone owner declarations out of ordinary test joins. Their methods

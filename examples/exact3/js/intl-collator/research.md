@@ -1,0 +1,1 @@
+The inline test exercises magic refusal. The initial local provider header check distinguishes bad magic from a well-framed prefix with a malformed body. js/intl has no blob implementation. Its catalogue and base snapshot 002 are vendored unchanged. Measure alternating release batches of cached numeric comparisons with checksum agreement and process peak RSS.

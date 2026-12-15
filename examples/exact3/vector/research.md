@@ -43,3 +43,43 @@ messages. The three-arm replay now runs 526 vectors and rejects 17
 mutations. The overflow vectors omit unused tails following counts.
 The adapter materializes record tapes on both sides. It proves the
 forwarding boundary and makes no integrated performance claim.
+
+The base decimal code is vendored unmodified from the same tree as
+base/text. SVG numeric tokens are parsed directly into single precision.
+The private helpers for view box, aspect, length and dashes are extracted
+verbatim from the Rust source by prepare.py for harvesting.
+
+The lowering slice now compares 602 string inputs plus eight numeric
+casts. The Rust adapter passed all active crate and host tests. As with
+the rest of lower.rs, the plan traversal supplying these values remains
+an open dependency. The base number test contributes to the 105 tests.
+
+The corpus now includes both workspace-boundary test files. The host
+executes Cargo and filesystem queries. The harvester intercepts the
+typed package lists, paths, graph IDs and filesystem observations,
+normalizes the workspace prefix and numbers the package IDs. The normal
+edge flag is extracted from the Cargo dep_kinds array. K checks the
+closures, direct dependencies and path predicates. This is test support.
+Linking the host serde_json artifact first failed with "Can't find section
+.llvmbc". The harness now selects the optimized target artifact.
+The first replay failed 104/107 with pilot=Ok(0) on vectors 1128,
+1140 and 1152. A two-string reduction showed variable-needle eq_at
+gave true for exact-vector vs exact-kernel. Using base_compare fixed
+all five individual failures. Details in the lane's BLOCKERS.md.
+
+After merging c1d03708 the libraries build separately from any harness
+input. The path reader is vendored from svg-parse d24040ac. It supplies
+the parser, numeric lexer, affine math, colour primitives and cubic
+conversion. The two predicates in vendor/svg/predicates.lsrk are copied
+verbatim from svg-parse/color.lsrk so this subset needs no generated
+role table. Base snapshot 002 replaces the unnumbered text and number
+files. Its three regression tests stay in oracle/base.lsrk.
+
+An audit for WORKAROUNDS.md issue 01 found an earlier variable needle
+in vector_contains. The original Swift negative control was too short
+to detect it. New controls replace each individual guard with the same
+number of underscores. A same-length negative input also runs in Pilot.
+An intermediate template build reported "LSR0002 expected parameter
+name" for out. The parameter is now dest. An in-progress check failed
+with "unexpected EOF while looking for matching" when its shell script
+changed under it. The complete rerun uses the new script.

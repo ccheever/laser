@@ -82,45 +82,11 @@ fn loc_serialize(edit a: Slice[u32], nodes: u32) -> u32:
         v=loc_owner(a: a, v: v)
   return dst
 
-fn loc_invalid(edit a: Slice[u32]) -> u32:
-  facets no_gc, fuel
-  return loc_error(edit a: a, code: 2, detail: b"stored location", fix: b"restore an intact version-1 or version-2 location value that checks against the current table")
-
-fn loc_octet(edit a: Slice[u32], s: u32) -> u32:
-  facets no_gc, fuel
-  let i=a[12]
-  if i>=loc_len(a: a, s: s) or loc_failed(a): return loc_invalid(edit a: a)
-  a[12]=i+1
-  return loc_byte(a: a, s: s, i: i)
-
-fn loc_read_num(edit a: Slice[u32], s: u32) -> u64:
-  facets no_gc, fuel
-  var n: u64=0
-  for i in 0..<8:
-    if loc_failed(a): return 0
-    n=n|(as_u64(loc_octet(edit a: a, s: s))<<(i*8))
-  return n
-
-fn loc_read_count(edit a: Slice[u32], s: u32) -> u32:
-  facets no_gc, fuel
-  let n=loc_read_num(edit a: a, s: s)
-  if n>as_u64(loc_len(a: a, s: s)-a[12]): return loc_invalid(edit a: a)
-  return as_u32(n)
-
-fn loc_read_text(edit a: Slice[u32], s: u32) -> u32:
-  facets no_gc, fuel
-  let n=loc_read_count(edit a: a, s: s)
-  if loc_failed(a): return 0
-  let start=a[12]
-  a[12]=start+n
-  let t=loc_sub(edit a: a, s: s, i: start, end: start+n)
-  if not loc_valid(a: a, s: t): return loc_invalid(edit a: a)
-  return t
-
 // Preserve unknown names until the structural reader has accepted the end.
 fn loc_read_dest(edit a: Slice[u32], s: u32) -> u32:
   facets no_gc, fuel
   a[13]=a[13]+1
+  if a[13]>LOC_NODES and a[29]!=0: return loc_limit(edit a: a)
   if a[13]>LOC_NODES: return loc_error(edit a: a, code: 11, detail: b"stored destinations", fix: b"store at most 64 destinations")
   let name=loc_read_text(edit a: a, s: s)
   var row=loc_row(a: a, name: name)
@@ -153,6 +119,7 @@ fn loc_read_dest(edit a: Slice[u32], s: u32) -> u32:
 
 fn loc_read_node(edit a: Slice[u32], s: u32, parent: u32, edge: u32, depth: u32) -> u32:
   facets no_gc, fuel
+  if depth>=LOC_DEPTH and a[29]!=0: return loc_limit(edit a: a)
   if depth>=LOC_DEPTH: return loc_error(edit a: a, code: 11, detail: b"stored nesting", fix: b"store fewer than 8 nested levels")
   let v=loc_read_dest(edit a: a, s: s)
   if loc_failed(a): return 0
@@ -181,14 +148,22 @@ fn loc_flatten(edit a: Slice[u32], root: u32) -> u32:
     v=loc_val(a: a, e: link)
     if v!=0:
       let _=loc_set(edit a: a, p: v, i: 8, v: link)
+  if a[29]==58 or a[29]==59: return nodes
+  if a[29]==57:
+    let ctx=loc_context(a: a, v: root)
+    if ctx!=0 and loc_eq(a: a, s: loc_implied(a: a, row: loc_route_of(a: a, v: root)), t: loc_rname(a: a, row: loc_route_of(a: a, v: ctx))) and loc_count(a: a, xs: loc_params(a: a, v: ctx))==0:
+      let _=loc_set(edit a: a, p: root, i: 2, v: 0)
   return loc_validate(edit a: a, nodes: nodes)
 
 fn loc_restore(edit a: Slice[u32], s: u32) -> u32:
   facets no_gc, fuel
-  if not loc_at(a: a, s: s, i: 0, b: b"ELV", fold: false): return loc_invalid(edit a: a)
-  let version=loc_byte(a: a, s: s, i: 3)
-  if version!=1 and version!=2: return loc_invalid(edit a: a)
-  a[12]=4
+  var version: u32=2
+  a[12]=0
+  if a[29]==0:
+    if not loc_at(a: a, s: s, i: 0, b: b"ELV", fold: false): return loc_invalid(edit a: a)
+    version=loc_byte(a: a, s: s, i: 3)
+    if version!=1 and version!=2: return loc_invalid(edit a: a)
+    a[12]=4
   a[13]=0
   let root=loc_read_node(edit a: a, s: s, parent: 0, edge: 0, depth: 0)
   var v=root

@@ -13,7 +13,7 @@ fn game_space_request(data: Slice[u8], at: u32) -> SpaceRequest:
 	var dir=game_space_point64(v: b)
 	if kind==3 or kind==4 or kind==6: dir=game_space_unit(v: b)
 	var ball=SpaceBox3(lo: a, hi: b)
-	if kind==0: ball=game_space_ball(c: origin, radius: maximum, tight: false)
+	if (kind==0 or kind==2 or kind==5) and maximum>=0.0 and maximum<=3.4028234663852886e38: ball=game_space_ball(c: origin, radius: maximum, tight: false)
 	return SpaceRequest(kind:, a:, b:, origin:, direction: dir, ball:, maximum:, k: data.read_u32_le(at+32), every: data.read_u32_le(at+36)!=0, mask: data.read_u32_le(at+40), except: data.read_u32_le(at+44), generation: data.read_u32_le(at+48))
 
 fn game_space_validate(q: SpaceRequest) -> u32:

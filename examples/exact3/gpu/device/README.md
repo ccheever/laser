@@ -1,8 +1,38 @@
 # GPU device in Laser K
 
-Experimental counterpart of exact-gpu-device at fa6a2bcc. The interface below
-is the port plan. See coverage.csv for what actually runs. No change to the
-shipping crate or its callers. The differential oracle is test scaffolding.
+Experimental port of exact-gpu-device at fa6a2bcc. Shipping Rust stays
+unchanged. [Coverage](coverage.csv) records the strongest evidence per
+file and [evidence](evidence.json) identifies the compiler, counts and
+16 outstanding large traces. See [research](research.md) for measurements
+and limits.
+
+## Reproduce
+
+From the provisioned lane, with the pinned compiler, Rust copy, Cargo
+cache, Bun 1.4.5, Clang and Node available, run
+
+```bash
+source /home/ccheever/k-port/lanes/gpu-device/lane-env.sh
+cd "$LANE_ROOT/laser/examples/exact3/gpu/device"
+./check.sh
+```
+
+The runner joins sources in sources.order and writes builds, generated
+bindings, disposable Cargo workspaces and vectors under lane scratch.
+The tracked output is evidence.json. A fresh run regenerates all vectors.
+Successful three-arm batches can reuse logs keyed by compiler pin and
+exact generated K. A timeout is recorded separately under the same key.
+The runner stops the large batch on the first timeout, completes unrelated
+checks, writes evidence and exits nonzero for incomplete replay. The
+default limit for one large test is 600 seconds. Use
+`LARGE_SECONDS=0 ./check.sh` to ignore timeout records and remove the
+limit. A clean scratch directory also reruns all successful batches.
+`./check.sh bench` runs the one paired workload independently.
+
+The production K totals 2,653 lines. Scaffolding comprises 1,774 lines
+directly under oracle/, 646 lines under oracle/adapter/, 175 lines of
+K tests and 53 lines in check.sh. These counts exclude generated bindings
+and are separate from implementation credit.
 
 ## Interface and ownership
 
@@ -23,20 +53,76 @@ Discard an unpublished job after a trap, including its unknown charge.
 | Format::bytes_per_pixel, block_size, bytes_per_block, is_compressed, required_capability, row_bytes, block_rows | gd_pixel, gd_block, gd_bytes, gd_compressed, gd_cap, gd_row, gd_rows | Pure |
 | SampleCount, VertexStep, VertexFormat, Topology, Cull, FrontFace, IndexFormat, Compare, StencilOp, BlendFactor, BlendOp, AddressMode, Filter, Stages, BindingKind, ColorLoad, DepthLoad, Store | gd_ schema choices of the same name | Frame |
 | Size, ByteRange, Span, BufferDesc, TextureDesc, SamplerDesc, VertexAttribute, VertexLayout, BlendComponent, BlendState, ColorTarget, BlendConstant, StencilFace, StencilState, DepthState | gd_ schema records of the same name | Frame, retained descriptors after commit |
-| BlendState::reads_constant, StencilState::default | gd_reads_constant, gd_default_stencil | Pure |
+| BlendState::reads_constant, StencilState::default | gd_blend, gd_stencil and gd_default_stencil | Pure |
 | BindingLayout, BindingResource, Binding, PipelineDesc, ComputePipelineDesc, ComputePassDesc, ColorAttachment, DepthAttachment, PassDesc, Viewport, Rect | gd_ schema records and choices | Frame and committed table |
 | AdapterIdentity, CompletedImage, SurfaceId, Presentation, PresentTarget, ReadbackId | schema records and choices, u32 surface, u64 readback | Client, table holds attachments and adapter |
 | ShaderKey, ShaderBindingReflection, ShaderEntryReflection, ShaderReflection | gd_ShaderKey and corresponding gd_ records | Bundle |
 | Command (all 41), Frame, picture | gd_Command, gd_Frame, gd_picture | Frame, recorder retains accepted frames |
 | DecodeError, encode, decode, Frame::encode_live, decode_live | gd_error, gd_encode, gd_decode with mode | Codec owns cursor, output length and checksum |
 | Refusal, SubmissionId, Reply, ReplyBody (all ten), presentation_outcome | gd_ records and choices, u64 id, gd_outcome | Recorder until poll, then caller |
-| encode_replies, decode_replies, reply_schema, reply_examples, frame_schema, frame_corpus, bin/frames | reply codec mode, gd_schema, gd_examples, gd_corpus | K produces bytes, host owns paths and process launch |
+| encode_replies, decode_replies, reply_schema, reply_examples, frame_schema, frame_corpus, bin/frames | reply codec mode, gd_schema, gd_example, gd_corpus, gd_files | K produces bytes, host owns paths and process launch |
 | SurfaceState, Event, Action, Lifecycle::new, state, generation, may_submit, apply | gd_Life, event and action tags, gd_life, gd_active, gd_apply | Lifecycle owns attachment, independent idle flags and generation |
-| FrameExecutor::Binding, wait, updates, poll_by, expires, visible, rate, register, end_generation, close_retained_generation, recover | gd_ executor requests, gd_Wait | Executor owns clocks, binding and device replacement |
-| Wait, TargetKind, NoticeWake::with_signal, bind, arm, interrupted, frame_thread, replies_ready, take_feedback, signal | gd_Wait, gd_Wake and epoch operations | Shared wake owns epoch and feedback, host owns thread and callback |
+| FrameExecutor::Binding, wait, updates, poll_by, expires, visible, rate, register, end_generation, close_retained_generation, recover | gd_Request, gd_Wait | Executor owns clocks, binding and device replacement |
+| Wait, TargetKind, NoticeWake::with_signal, bind, arm, interrupted, frame_thread, replies_ready, take_feedback, signal | gd_Wait, gd_Wake and gd_notice | Shared wake owns epoch and feedback, host owns thread and callback |
 | ResourceTable::new, generation, capabilities, reset, with_adapter, attach, detach, commit | gd_init, table header, gd_reset, gd_adapter, gd_surface, gd_commit | Session owns keys and retirements until reset, attachments survive reset |
-| ResourceChanges, entries_visited, entries_kept, equality | transaction delta, visit and cache counters | Validator until commit or rollback |
-| arena, create_key, validate, validate_whole, validate_native, validate_native_whole | gd_range, gd_kind and handle index, gd_validate with run and native modes | One frame borrows the base, stages changes and reports first indexed refusal |
-| ValidationView::texture, attachment, attachment_size, layout, bindings, group, compute_group, view_mip, drawing | staged lookup, view and pass inspection | Borrowed for a command, executor owns preflight |
-| Device::capabilities, generation, compiles_source, submit, poll, Submissions::submit | header, gd_submit, gd_poll, gd_next | Client allocates ids, device queues replies |
-| Recorder::new, with_adapter, attach, set_visible, has_replies, frames | gd_init, gd_adapter, gd_surface, visibility and queue headers | Recorder owns accepted history and pending replies |
+| ResourceChanges, entries_visited, entries_kept, equality | transaction delta, visit and cache counters, gd_changes_equal | Validator until commit or rollback |
+| arena, create_key, validate, validate_whole, validate_native, validate_native_whole | gd_arena, gd_kind and handle index, gd_validate with run and native modes | One frame borrows the base, stages changes and reports first indexed refusal |
+| ValidationView::texture, attachment, attachment_size, layout, bindings, group, compute_group, view_mip, drawing | gd_begin, gd_step, gd_inspect, gd_preflight_error | Borrowed for a command, executor owns preflight |
+| Device::capabilities, generation, compiles_source, submit, poll, Submissions::submit | header, gd_submit, gd_poll, gd_next, gd_submit_next | Client allocates ids, device queues replies |
+| Recorder::new, with_adapter, attach, set_visible, has_replies, frames | gd_init, gd_adapter, gd_surface, gd_visible, gd_frame and queue headers | Recorder owns accepted history and pending replies |
+
+## Calling convention
+
+The generated Rust module lives in scratch/abi/device.rs. Indices start at
+zero and all storage loans to a call must be disjoint. Treat the words as
+opaque across calls. Only use indices from the current image. Grow a short
+loan by copying its prefix without shifting it. Drop the whole image to
+release the session.
+
+- Initialize a table once with gd_init on at least 386 words. Add surfaces
+  and adapter identity before validation. Session words 5 and 6 report
+  generation and capabilities. The table owns the live and retired keys.
+  Descriptor storage lives until reset. Reset preserves current attachments.
+- gd_validate checks one recorded frame. With runs enabled a repeated draw
+  or bind reuses the saved answer. Use runs disabled for the whole check.
+  Success stages one delta. Commit it once or cancel. Command errors report
+  the first zero-based index in word 16 and text via gd_reason. Words
+  17–18 and 19–20 hold visited and kept counts. Refusal rewinds allocation.
+  Status 112 means exhausted storage and 113 indicates protocol misuse.
+  Validation reports codec failures as 1000 plus the codec status.
+- For native preflight call gd_begin with native enabled. Call gd_step
+  once per command while word 45 equals 1. After each successful command,
+  use gd_inspect only during that loan. Results in 60–62 are borrowed.
+  A lookup error is in word 15. Read its reason and clear the error before
+  continuing after a handled error. An executor refusal via gd_preflight_error
+  rolls back on successful message transfer. A short loan can be retried.
+  One final step checks closure and changes word 45 to 2 for commit.
+- gd_submit commits accepted frames, queues refusals and records picture
+  answers. Words 48 and 49 count frames and pending replies. gd_poll drains
+  only on success. A zero status indicates successful processing, including
+  a submission answered by a refusal. Retained history prevents a table
+  reset. Reclaim a recorder by dropping its image.
+- Codec modes 0, 1 and 2 mean recording, live frame and replies. The web
+  flag selects browser variants and length rules independently of compiler
+  target. gd_decode uses word 0 as allocation cursor and sets word 1 to
+  the root. Start a standalone decode with zeroed storage. gd_encode
+  publishes byte length in word 2 and scanned length in word 3. Use
+  gd_error for decode status. Status 10 requests a larger loan.
+- gd_files asks for operations 1 through 4 in order. gd_file_name supplies
+  a path relative to ring. gd_file_bytes fills the three file loans.
+  The host performs writes and launches Bun. Success, failure or cancellation
+  advance the state to the next request or a terminal result.
+
+## Adapter boundary
+
+The adapter installs only in scratch. Public typed values are projections
+of the K tree. Rust supplies trait dispatch, numeric bit casts, borrowed
+slices and thread or process operations. The standalone validation adapter
+imports the typed base each call and projects staged changes into the Rust
+table interface. The persistent recorder keeps its K image and also holds a
+Rust slice for frames(). Its projected values cost extra memory. Four Format
+const methods become runtime calls in the adapter. Rust retains test-only
+fault bodies, private wire construction helpers, and the original tests.
+The shared wake uses a host mutex and K state. The original atomic
+implementation remains a portability gap. The fixture binary is tested
+through explicit file requests in scratch. Shipping code never calls K.

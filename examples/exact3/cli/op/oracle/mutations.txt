@@ -17,7 +17,7 @@ kind!=mode+45 => kind!=mode+44
 if mode!=5: return op_emit => if mode!=4: return op_emit
 if b[lo]==47 => if b[lo]==48
 b[end-1]!=47 => b[end-1]==47
-b: rhs)<0 => b: rhs)>0
+return as_u32(lhs)<as_u32(rhs) => return as_u32(lhs)>as_u32(rhs)
 s: b",\"target\":" => s: b",\"t\":"
 OP_VERSION: u32=1 => OP_VERSION: u32=2
 s: b"[null,\"\",[],[],[]]" => s: b"[0,\"\",[],[],[]]"
@@ -31,3 +31,5 @@ envelope verb verdict exit_code => envelope verb verdict code
 order[count*3+2]=idx => order[count*3+2]=0
 s: b"\xef\xbf\xbd" => s: b"?"
 cwd[cwd.len-1]!=47 => cwd[cwd.len-1]==47
+if c==98: x=8 => if c==98: x=9
+return p==end => return p!=end

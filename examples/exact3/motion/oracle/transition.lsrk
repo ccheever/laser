@@ -1,0 +1,166 @@
+// Only the recorded frame cases need a buffer. Production takes a
+// caller-provided slice and sizes every result before writing.
+fn motion_tr_f(r: Slice[u8], p: u32) -> f64:
+	return f64_from_bits(r.read_u64_le(p))
+
+fn motion_tr_val(r: Slice[u8], p: u32) -> MotionValue:
+	return MotionValue(x: motion_tr_f(r:, p:), y: motion_tr_f(r:, p: p+8), z: motion_tr_f(r:, p: p+16), w: motion_tr_f(r:, p: p+24), oklab: motion_tr_f(r:, p: p+32)!=0.0)
+
+fn motion_tr_compare(r: Slice[u8], p: u32, v: MotionValue) -> bool:
+	return f64_to_bits(v.x)==r.read_u64_le(p) and f64_to_bits(v.y)==r.read_u64_le(p+8) and f64_to_bits(v.z)==r.read_u64_le(p+16) and f64_to_bits(v.w)==r.read_u64_le(p+24) and v.oklab==(motion_tr_f(r:, p: p+32)!=0.0)
+
+fn motion_tr_byte(x: u8) -> u32:
+	if x==255: return MOTION_NONE
+	return as_u32(x)
+
+fn motion_tr_selector(r: Slice[u8]) -> u32:
+	let n=r.read_u32_le(1)
+	let id=motion_transition_property_from_name(r.tail(5).take(n))
+	if id!=motion_tr_byte(r[5+n]): return 0
+	let size=r.read_u32_le(6+n)
+	let span=motion_transition_property_css_name(id)
+	if span.count!=size: return 0
+	for i in 0..<size:
+		let j=span.first+i
+		let expected=r[10+n+i]
+		if j<MOTION_PROPERTY_NAMES.len:
+			if MOTION_PROPERTY_NAMES[j]!=expected: return 0
+		else if MOTION_TRANSITION_NAMES[j-MOTION_PROPERTY_NAMES.len]!=expected: return 0
+	for p in 0..<29:
+		if motion_transition_property_covers(selector: id, p:)!=(r[10+n+size+p]!=0): return 0
+	return 39+n+size
+
+fn motion_tr_list(r: Slice[u8]) -> u32:
+	let n=as_u32(r[2])
+	var selectors: FixedArray[u32, 32]=fixed_new()
+	var statuses: FixedArray[u32, 32]=fixed_new()
+	var finite: FixedArray[u8, 32]=fixed_new()
+	for i in 0..<n:
+		selectors[i]=as_u32(r[6+3*i])
+		statuses[i]=as_u32(r[7+3*i])
+		finite[i]=r[8+3*i]
+	let at=motion_transitions_matching(selectors: selectors.as_slice().take(n), p: as_u32(r[1]))
+	if at!=motion_tr_byte(r[3]): return 0
+	if motion_transitions_validate(statuses.as_slice().take(n))!=as_u32(r[4]): return 0
+	if motion_transitions_is_finite(finite.as_slice().take(n))!=(r[5]!=0): return 0
+	return 6+n*3
+
+fn motion_tr_govern(r: Slice[u8], d: MotionTransition, p: u32, spring: MotionSpringConfig) -> u32:
+	let expected=r.read_u32_le(0)
+	if expected==MOTION_NONE: return 4
+	var buf: FixedArray[f64, 4803]=fixed_new()
+	let count=motion_transition_governing(d:, p:, spring:, edit dst: buf.as_mut_slice())
+	if count!=as_i32(expected): return 0
+	if expected==0: return 4
+	let n=2*expected+1
+	for i in 0..<n:
+		if f64_to_bits(buf[i])!=r.read_u64_le(4+i*8): return 0
+	return 4+n*8
+
+fn motion_tr_declaration(r: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var d=motion_transition_new(selector: as_u32(r[1]), duration: motion_tr_f(r:, p: 9), timing: as_u32(r[3]))
+	if d.delay!=0.0: return 0
+	d.delay=motion_tr_f(r:, p: 17)
+	let c=MotionCurve(x1: motion_tr_f(r:, p: 25), y1: motion_tr_f(r:, p: 33), x2: motion_tr_f(r:, p: 41), y2: motion_tr_f(r:, p: 49), kind: d.timing, count: r.read_u32_le(4), position: as_u32(r[8]))
+	let spring=MotionSpringConfig(stiffness: c.x1, damping: c.y1, mass: c.x2)
+	let n=r.read_u32_le(57)*2
+	var pairs: FixedArray[f64, 130]=fixed_new()
+	for i in 0..<n:
+		pairs[i]=motion_tr_f(r:, p: 61+i*8)
+	let stops=pairs.as_slice().take(n)
+	let at=61+n*8
+	let code=motion_transition_validate(d:, c:, stops:, spring:)
+	if code!=as_u32(r[at]): return 0
+	if motion_transition_is_finite(d:, c:, stops:, spring:)!=(r[at+1]!=0): return 0
+	if motion_transition_starts(d)!=(r[at+2]!=0): return 0
+	let size=r.read_u32_le(at+3)
+	if code!=0:
+		var buf: FixedArray[u8, 384]=fixed_new()
+		let text=motion_transition_error_fmt(code:, field: b"", edit dst: buf.as_mut_slice())
+		if text.status!=0 or text.end!=size: return 0
+		for j in 0..<size:
+			if buf[j]!=r[at+7+j]: return 0
+	let offset=at+7+size
+	let bytes=motion_tr_govern(r: r.tail(offset), d:, p: as_u32(r[2]), spring:)
+	if bytes==0: return 0
+	return offset+bytes
+
+fn motion_tr_frames(data: Slice[u8], r: MotionRunning, v: MotionValue, duration: f64) -> u32:
+	var buf: FixedArray[f64, 6001]=fixed_new()
+	let count=motion_running_spring_frames(r:, spring: motion_spring_config_default(), velocity: v, duration:, edit dst: buf.as_mut_slice())
+	let expected=data.read_u32_le(0)
+	if count!=as_i32(expected): return 0
+	if expected==0: return 4
+	let n=5*expected+1
+	for i in 0..<n:
+		if f64_to_bits(buf[i])!=data.read_u64_le(4+i*8): return 0
+	return 4+n*8
+
+fn motion_tr_running(data: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let kind=as_u32(data[1])
+	let d=MotionTransition(property: 29, duration: motion_tr_f(r: data, p: 4), delay: motion_tr_f(r: data, p: 12), timing: kind)
+	let spring=motion_spring_config_default()
+	let c=MotionCurve(x1: 0.0, y1: 0.0, x2: 0.0, y2: 0.0, kind:, count: 4, position: 1)
+	var info: FixedArray[f64, 6]=fixed_new()
+	let pending=motion_tr_f(r: data, p: 36)
+	let now=motion_tr_f(r: data, p: 44)
+	let factor=motion_tr_f(r: data, p: 28)
+	var r=motion_running_start(d:, spring:, origin: motion_tr_val(r: data, p: 52), to: motion_tr_val(r: data, p: 92), v: motion_tr_val(r: data, p: 132), now: motion_tr_f(r: data, p: 20), adjusted: motion_tr_val(r: data, p: 172), factor:, edit dst: info.as_mut_slice())
+	if r.curve!=kind or r.pending!=MOTION_NONE or r.reversing_shortening!=factor: return 0
+	if data[2]!=0: r.pending=0
+	if not motion_tr_compare(r: data, p: 212, v: r.origin): return 0
+	if not motion_tr_compare(r: data, p: 252, v: r.to): return 0
+	if not motion_tr_compare(r: data, p: 292, v: r.reversing_adjusted_start): return 0
+	var v=motion_value_zero()
+	if kind==8: v=MotionValue(x: info[1], y: info[2], z: info[3], w: info[4], oklab: info[5]!=0.0)
+	if not motion_tr_compare(r: data, p: 332, v:): return 0
+	let duration=info[0]
+	let stops=info.as_slice().take(0)
+	if f64_to_bits(r.start)!=data.read_u64_le(372) or f64_to_bits(duration)!=data.read_u64_le(380): return 0
+	if f64_to_bits(motion_running_start_at(r:, pending:, now:))!=data.read_u64_le(388): return 0
+	if f64_to_bits(motion_running_end_at(r:, duration:, pending:, now:))!=data.read_u64_le(396): return 0
+	if f64_to_bits(motion_running_end_time(r:, duration:))!=data.read_u64_le(404): return 0
+	if f64_to_bits(motion_running_easing_progress(r:, c:, stops:, duration:, pending:, now:))!=data.read_u64_le(412): return 0
+	let s=motion_running_sample(r:, c:, stops:, spring:, velocity: v, duration:, pending:, now:)
+	if not motion_tr_compare(r: data, p: 420, v: s.value): return 0
+	if not motion_tr_compare(r: data, p: 460, v: s.velocity): return 0
+	if s.done!=(data[500]!=0): return 0
+	if data[3]==0: return 501
+	let bytes=motion_tr_frames(data: data.tail(501), r:, v:, duration:)
+	if bytes==0: return 0
+	return 501+bytes
+
+fn motion_tr_diff() -> u32:
+	facets no_gc, fuel
+	let data=MOTION_TRANSITION_VECTORS
+	var p=0
+	var line=0
+	while p<data.len:
+		line+=1
+		let row=data.tail(p)
+		var bytes=0
+		if row[0]==0: bytes=motion_tr_selector(row)
+		else if row[0]==1: bytes=motion_tr_declaration(row)
+		else if row[0]==2: bytes=motion_tr_list(row)
+		else if row[0]==3: bytes=motion_tr_running(row)
+		if bytes==0: return line
+		p+=bytes
+	if p!=data.len: return 1
+	return 0
+
+@export_abi
+pub fn test_motion_transition() -> bool:
+	facets no_gc, fuel
+	return motion_tr_diff()==0
+
+@export_abi
+pub fn test_motion_transition_refuse() -> bool:
+	let zero=motion_value_zero()
+	let d=motion_transitions_initial()
+	if d.duration!=0.0 or d.delay!=0.0 or d.timing!=1 or d.property!=29: return false
+	var buf: FixedArray[f64, 5]=fixed_new()
+	buf[0]=31.0
+	let r=motion_running_start(d:, spring: motion_spring_config_default(), origin: zero, to: zero, v: zero, now: 0.0, adjusted: zero, factor: 1.0, edit dst: buf.as_mut_slice())
+	return r.curve==MOTION_NONE and buf[0]==31.0

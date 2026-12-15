@@ -1,0 +1,170 @@
+// First pass validates the complete wire value including skipped fields.
+// Report the byte cursor separately from the error kind for line/column.
+fn doc_fail(code,p: u32) -> u64:
+  return (as_u64(p)<<32)|as_u64(code)
+
+fn doc_digit(c: u8) -> bool:
+  return c>=48 and c<=57
+
+fn doc_number_end(s: Slice[u8],at: u32) -> u32:
+  facets no_gc, fuel
+  var p=at
+  if s[p]==45: p+=1
+  if p==s.len or not doc_digit(s[p]): return DOC_BAD
+  if s[p]==48:
+    p+=1
+  else:
+    while p<s.len and doc_digit(s[p]): p+=1
+  if p<s.len and s[p]==46:
+    p+=1
+    if p==s.len or not doc_digit(s[p]): return DOC_BAD
+    while p<s.len and doc_digit(s[p]): p+=1
+  if p<s.len and (s[p]==101 or s[p]==69):
+    p+=1
+    if p<s.len and (s[p]==43 or s[p]==45): p+=1
+    if p==s.len or not doc_digit(s[p]): return DOC_BAD
+    while p<s.len and doc_digit(s[p]): p+=1
+  return p
+
+fn doc_literal(s,word: Slice[u8],at: u32) -> u64:
+  facets no_gc, fuel
+  for i in 0..<word.len:
+    if i>=s.len-at: return doc_fail(code: 1,p: s.len)
+    if word[i]!=s[at+i]: return doc_fail(code: 9,p: at+i+1)
+  return 0
+
+fn doc_scan(s: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  var stack: FixedArray[u8,127]=fixed_new()
+  var depth: u32=0
+  var p=doc_ws(s:,start: 0)
+  var done=false
+  var empty: FixedArray[u8,1]=fixed_new()
+  while true:
+    if done:
+      p=doc_ws(s:,start: p)
+      if depth==0:
+        if p==s.len: return 0
+        return doc_fail(code: 8,p: p+1)
+      let close=stack[depth-1]
+      if p==s.len:
+        if close==125: return doc_fail(code: 2,p:)
+        return doc_fail(code: 3,p:)
+      if s[p]==close:
+        depth-=1
+        p+=1
+        continue
+      if s[p]!=44:
+        if close==125: return doc_fail(code: 11,p: p+1)
+        return doc_fail(code: 12,p: p+1)
+      p=doc_ws(s:,start: p+1)
+      if p<s.len and s[p]==close: return doc_fail(code: 5,p: p+1)
+      done=false
+    if p==s.len: return doc_fail(code: 1,p:)
+    if depth!=0 and stack[depth-1]==125:
+      if s[p]!=34: return doc_fail(code: 4,p: p+1)
+      let key=doc_string(s:,start: p,write: false,edit dst: empty.as_mut_slice(),at: 0)
+      if key.status!=0: return doc_fail(code: 6,p: s.len)
+      p=doc_ws(s:,start: key.end)
+      if p==s.len: return doc_fail(code: 2,p:)
+      if s[p]!=58: return doc_fail(code: 7,p: p+1)
+      p=doc_ws(s:,start: p+1)
+      if p==s.len: return doc_fail(code: 1,p:)
+    let c=s[p]
+    if c==123 or c==91:
+      if depth>=127: return doc_fail(code: 13,p: p+1)
+      stack[depth]=c+2
+      depth+=1
+      p=doc_ws(s:,start: p+1)
+      if p>=s.len:
+        if c==123: return doc_fail(code: 2,p:)
+        return doc_fail(code: 3,p:)
+      done=s[p]==c+2
+      continue
+    done=true
+    if c==34:
+      let val=doc_string(s:,start: p,write: false,edit dst: empty.as_mut_slice(),at: 0)
+      if val.status!=0: return doc_fail(code: 6,p: s.len)
+      p=val.end
+    else if c==45 or doc_digit(c):
+      let end=doc_number_end(s:,at: p)
+      if end==DOC_BAD: return doc_fail(code: 14,p: p+1)
+      p=end
+    else:
+      var err: u64=0
+      if c==110:
+        err=doc_literal(s:,word: b"null",at: p)
+      else if c==116:
+        err=doc_literal(s:,word: b"true",at: p)
+      else if c==102:
+        err=doc_literal(s:,word: b"false",at: p)
+      else:
+        return doc_fail(code: 10,p: p+1)
+      if err!=0: return err
+      p+=4
+      if c==102: p+=1
+  return 0
+
+// Serde accepts positional sequences as well as maps for named structs.
+fn doc_pos(s: Slice[u8],obj: u32,key: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  var ordinal: u32=0
+  var width: u32=4
+  if base_compare(a: key,b: b"next_number")==0 or base_compare(a: key,b: b"display_name")==0: ordinal=1
+  if base_compare(a: key,b: b"entries")==0 or base_compare(a: key,b: b"read_write")==0: ordinal=2
+  if base_compare(a: key,b: b"sha256")==0 or base_compare(a: key,b: b"identity")==0: ordinal=3
+  if base_compare(a: key,b: b"device")==0 or base_compare(a: key,b: b"volume_serial")==0 or base_compare(a: key,b: b"persistable_uri")==0: width=2
+  if base_compare(a: key,b: b"inode")==0 or base_compare(a: key,b: b"file_index")==0 or base_compare(a: key,b: b"is_tree")==0:
+    width=2
+    ordinal=1
+  if base_compare(a: key,b: b"ios_protection")==0: width=2
+  if base_compare(a: key,b: b"exclude_from_icloud_backup")==0:
+    width=2
+    ordinal=1
+  if base_compare(a: key,b: b"portal_doc_id")==0: width=1
+  var p=doc_ws(s:,start: obj+1)
+  var result=DOC_BAD
+  for j in 0..<width:
+    if p>=s.len or s[p]==93: return DOC_BAD
+    if j==ordinal: result=p
+    p=doc_ws(s:,start: doc_end(s:,start: p))
+    if p>=s.len: return DOC_BAD
+    if j+1==width:
+      if s[p]==93: return result
+    else:
+      if s[p]!=44: return DOC_BAD
+      p=doc_ws(s:,start: p+1)
+  return DOC_BAD
+
+fn doc_reason(code: u32,edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if code==1: return doc_put(edit dst:,p: 0,s: b"EOF while parsing a value")
+  if code==2: return doc_put(edit dst:,p: 0,s: b"EOF while parsing an object")
+  if code==3: return doc_put(edit dst:,p: 0,s: b"EOF while parsing a list")
+  if code==4: return doc_put(edit dst:,p: 0,s: b"key must be a string")
+  if code==5: return doc_put(edit dst:,p: 0,s: b"trailing comma")
+  if code==6: return doc_put(edit dst:,p: 0,s: b"EOF while parsing a string")
+  if code==7: return doc_put(edit dst:,p: 0,s: b"expected `:`")
+  if code==8: return doc_put(edit dst:,p: 0,s: b"trailing characters")
+  if code==9: return doc_put(edit dst:,p: 0,s: b"expected ident")
+  if code==10: return doc_put(edit dst:,p: 0,s: b"expected value")
+  if code==11: return doc_put(edit dst:,p: 0,s: b"expected `,` or `}`")
+  if code==12: return doc_put(edit dst:,p: 0,s: b"expected `,` or `]`")
+  if code==13: return doc_put(edit dst:,p: 0,s: b"recursion limit exceeded")
+  if code==14: return doc_put(edit dst:,p: 0,s: b"invalid number")
+  if code==25: return doc_put(edit dst:,p: 0,s: b"invalid kept document manifest")
+  if code==26: return doc_put(edit dst:,p: 0,s: b"invalid unicode code point")
+  return DOC_BAD
+
+// Called only after doc_open returns a syntax error. No state is retained.
+@export_abi
+pub fn doc_diagnostic(s: Slice[u8],edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  let valid=base_validate(s)
+  var failure=doc_fail(code: 26,p: as_u32(valid))
+  if valid==as_u64(s.len):
+    failure=doc_scan(s)
+    if failure==0: return doc_schema(s:,edit dst:)
+
+  let n=doc_reason(code: as_u32(failure),edit dst:)
+  return doc_location(s:,end: as_u32(failure>>32),edit dst:,start: n)

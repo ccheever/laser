@@ -30,6 +30,37 @@ e['rungs']['1']['wasm_scope']='Geometry, root streams and order. Dynamic arena b
 e['rungs']['2']['portable_three_arm_tests']=parity('portable.log')
 e['rungs']['2']['commands']+=['bash oracle/portable.sh','bash oracle/mutations.sh']
 e['rungs']['2']['mutation_control_tests']=parity('sample.log')
+e['rungs']['2']['commands'].append('bash oracle/digest.sh')
+e['rungs']['2']['script']=dict(ticks=parity('ticks.log'),hash=parity('hash.log'),inputs=read('script.log').strip(),pinned_digest='0xb69420f927aa4289')
+w=json.loads(read('digest.json'))
+e['rungs']['1']['digest_wasm']=dict(checks=int(read('digest-wasm.log').split()[0]),approved=w['lean_approved'],total=w['lean_total'],residual=w['lean_total']-w['lean_approved'])
+e['rungs']['2']['commands']+=['bash oracle/extra.sh','source oracle/examples.sh']
+e['rungs']['2']['extra_cases']=counts('extra-harvest.log')
+e['rungs']['2']['extra_checks']=parity('extra.log')
+e['rungs']['1']['example_lean']=lean('examples')
+e['rungs']['2']['example_checks']=parity('example.log')
+e['native_only']={'commands':['source oracle/large.sh'],'rust_tests':counts('large-harvest.log'),'answers':read('large-native.log').splitlines()[0]}
+assert counts('fallback-harvest.log')==1 and read('fallback-native.log').startswith('10420 requests across 4 snapshots matched')
+e['native_only'].update(fallback_tests=counts('fallback-harvest.log'),fallback_answers=read('fallback-native.log').splitlines()[0])
+e['native_only']['commands'].append('bash oracle/fallback.sh')
+e['rungs']['1']['members_lean']=lean('run-lean')
+assert counts('run-harvest.log')==parity('runs.log')==4
+assert 'FAIL test_space_edits_name_only_run_occupancy_changes' in read('run-mutant.log')
+assert 'FAIL test_space_seeded_linear_growth_is_refused' in read('growth-mutant.log')
+e['rungs']['2']['commands']+=['bash oracle/runs.sh','bash oracle/run_native.sh','bash oracle/run_mutate.sh']
+e['rungs']['2']['members']=dict(harvest=counts('run-harvest.log'),grouped=parity('runs.log'),individual=read('run-native.log').splitlines(),controls=parity('run-sample.log'),mutations_rejected=3)
+assert 'FAIL test_space_masks_grow_and_recycle' in read('spare-mutant.log')
+assert parity('narrow.log')==17 and 'FAIL test_space_extremes_a_nearest' in read('narrow-mutant.log')
+e['rungs']['2']['narrowing']=dict(three_arm_tests=parity('narrow.log'),mutations_rejected=1)
+checks=e['rungs']['2']
+checks['total_three_arm_tests_excluding_controls']=sum([
+    checks['three_arm_tests'],checks['portable_three_arm_tests'],checks['script']['ticks'],
+    checks['script']['hash'],checks['extra_checks'],checks['example_checks'],
+    checks['members']['grouped'],checks['narrowing']['three_arm_tests']])
+checks['total_mutations_rejected']=sum([checks['runtime_mutations_rejected'],
+    checks['members']['mutations_rejected'],checks['narrowing']['mutations_rejected']])
+assert checks['total_three_arm_tests_excluding_controls']==500
+assert checks['total_mutations_rejected']==22
 assert counts('integration.log')==188
 e['rungs']['3']={'commands':['bash oracle/integrate.sh','cargo test --offline --locked --no-fail-fast -p exact-game-spatial -p exact-game-steer','cargo run --release --offline --locked -p exact-game-spatial --example geometry'],
                  'scope':'shape and grid arithmetic only. Rust maintains the ECS, index and traversal in this adapter.',

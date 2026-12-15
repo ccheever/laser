@@ -2,9 +2,7 @@
 // The legacy grapheme names above tag 15 have no entries in the trie.
 fn tt_grapheme(cp: u32) -> u32:
 	facets no_gc
-	let leaf=tt_leaf(cp:, size: 4, page: 5, top_bits: 7, middle_bits: 9, top: TT_GRAPHEME_TOP, middle: TT_GRAPHEME_MIDDLE)
-	let index=tt_run(cp:, leaf:, changes: TT_GRAPHEME_CHANGES)
-	return tt_packed(data: TT_GRAPHEME_LEAVES, bits: 8, index:)
+	return tt_raw_grapheme(cp)
 
 @export_abi
 pub fn tt_grapheme_break_class(cp: u32) -> u32:
@@ -43,6 +41,4 @@ pub fn tt_is_extended_pictographic(cp: u32) -> bool:
 	facets no_gc
 	certify no_alloc
 	if not tt_is_scalar(cp): return false
-	let leaf=tt_leaf(cp:, size: 6, page: 6, top_bits: 3, middle_bits: 6, top: TT_PICTOGRAPHIC_TOP, middle: TT_PICTOGRAPHIC_MIDDLE)
-	let index=(leaf<<6)|(cp&63)
-	return tt_packed(data: TT_PICTOGRAPHIC_LEAVES, bits: 1, index:)!=0
+	return tt_raw_pictographic(cp)!=0

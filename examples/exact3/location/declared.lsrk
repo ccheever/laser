@@ -161,7 +161,7 @@ fn loc_match_route_names(edit a: Slice[u32], s: u32) -> u32:
   let names=loc_list(edit a: a)
   var x=loc_head(a: a, xs: loc_split(edit a: a, s: s, c: 10, start: 0))
   while x!=0 and a[1]==0:
-    let nodes=loc_open(edit a: a, s: loc_key(a: a, e: x), frag: false)
+    let nodes=loc_open(edit a: a, s: loc_field(edit a: a, s: loc_key(a: a, e: x)), frag: false)
     var name: u32=0
     if nodes!=0: name=loc_rname(a: a, row: loc_route_of(a: a, v: loc_byte(a: a, s: nodes, i: 0)))
     if a[2]==5 and a[10]!=0: name=loc_rname(a: a, row: a[10])

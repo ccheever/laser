@@ -26,3 +26,73 @@ control after each pair. The first pair warms both arms. Median K time was
 KiB high-water RSS includes both arms, allocator and harness. The binding
 copies into a String and checks UTF-8. This cannot isolate kernel cost.
 Keep shipping Rust.
+
+## Wire format and integration
+
+Base snapshot 002 text.lsrk supplies comparison and UTF-8 validation.
+The remaining Postcard subset, sorted insertion, payload interning,
+marker index, counts, exact and prefix search, and breakdown are local K.
+Each builder edit reads an immutable previous encoding and writes a new
+one. This simplifies rollback but copies the whole prefix on each edit.
+Expect quadratic packing time. Payload offsets refer into one immutable
+source. Callers must keep index and source paired. Duplicate hashes use
+the last marker. Ties in Rust byte totals inherit randomized HashMap
+order, so ordered comparisons use unequal totals. The index uses u32
+offsets and supports at most u32-addressable borrowed input and storage.
+
+The first provider replay failed insert_7 on all three arms. A variable
+needle passed to eq_at compiled to length zero. Switching to base_compare
+fixed this and a new bad-magic case covers an eight-byte impostor. The
+compiler reproducer is in the lane BLOCKERS.md. A loop using a record
+field bound required a temporary. The current record import trial does
+not carry record arguments through helper calls, so private cursor and
+wire records stay together in blob.lsrk.
+
+Integration stages the two original crates in scratch. The stock source
+is unchanged. The second build keeps both lib.rs files and the catalogue
+test block byte-for-byte, reusing Rust data declarations for the ABI.
+The generated bindings have their own crate so the original ban on
+unsafe code still applies. The adapter owns Vec storage and conversion
+to Rust return types. The collator test only asks for bad magic. The
+catalogue tests do not construct any successful locale formatter.
+
+## Embedded fallback
+
+The K reader uses the two singleton marker hashes from the pinned ICU
+marker IDs. It reads the three fixed-width likely-subtag maps and
+VarZeroVec16 parents from the blob. It normalizes and steps language,
+region and script priority with saved variants, subdivision and region.
+Nine additional queries compare response bytes and resolved metadata
+against a Rust provider constructed with small synthetic maps. This also
+caught a mutation targeting the wrong occurrence of the root key. The
+runner now requires unique mutation sites. Each repeated output check
+uses a scoped view to release the shared loan before the next query.
+Malformed cyclic parents terminate with a bounded search.
+
+## Formatting from real data
+
+oracle/pack builds the unchanged packer offline in its own small
+workspace. A pruned 118,981-byte blob supplies the same payloads for
+both arms. The Rust oracle uses the public IntlCatalogue API, then
+projects the corresponding inputs from the provider to keep Pilot
+vectors small. K parses ICU decimal symbols and digits, sign patterns,
+plural relations and list patterns, including anchored sparse DFA
+conditions for Spanish. The 31 groups exercise Indian grouping, Arabic
+digits, percent sign order, cardinal and ordinal selection including
+non-finites, and list inputs from zero to four items. Twelve mutations
+failed. These checks isolate rendering from provider selection and
+cache ownership. The K readers implement the pinned binary formats
+locally. No external Rust formatter is linked into the adapter.
+
+## State and additional formatters
+
+K maintains FIFO ranges into the immutable blob and a compacting key
+pool. No host map or callbacks. A hit does not promote the key. The test
+generator emits Rust build count and occupancy after each request,
+including failed validation, private extensions, overflow and reuse.
+The public consumer in probe.rs exposed 33 mismatches on 2,417 lines.
+Four-digit compact significands needed a grouping minimum of two.
+The pinned locale parser rejects en_US. Two French failures remained.
+Adding 1000 and 1200 exposed an incorrect pattern change when consecutive
+powers share a divisor (66/68). A carry now compares the next power.
+The replay passed 68/68 and the consumer traces matched byte for byte.

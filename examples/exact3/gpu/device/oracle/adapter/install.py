@@ -33,7 +33,7 @@ def wire(s):
     s=p+load('record.in')+anchor+q+load('variants.in')+anchor+r
     s=fn(s,'encode_into','''let scanned=crate::flat::encode(frame,out,u32::from(live));
     #[cfg(all(test,debug_assertions))]
-    if live && excess{return out.len()-8;}
+    if live && excess{let n=out.len()-8;let sum=gd_api::ffi::gd_checksum(out,n as u32).unwrap();out[n..].copy_from_slice(&sum.to_le_bytes());return n;}
     scanned''')
     s=fn(s,'decode','crate::flat::decode(bytes,0)')
     s=fn(s,'decode_live','crate::flat::decode(bytes,1)')
@@ -85,9 +85,11 @@ for dest in (d,work/'web/fixture'):
     for f in list(source.glob('tests/**/*.rs'))+list(source.glob('src/*tests.rs')):
         assert f.read_bytes()==(dest/f.relative_to(source)).read_bytes()
 def validator(s):
+    s=s[:s.index('pub struct ValidationView')]+load('view.in')+s[s.index("impl<'a> Validator<'a> {",s.index('pub struct ValidationView')):]
+    s=s[:s.index('        let result = if V::NATIVE {')]+s[s.index('        if let Err(mut reason)'):]
     return s.replace('    let view = TableView {','''    #[cfg(test)]let faults=seeds.clone_retained||seeds.skip_bounds||seeds.stale.is_some();
     #[cfg(not(test))]let faults=false;
-    if !V::NATIVE && !faults {return portable_k(frame,table,V::RUNS);}
+    if !faults {return validate_k(frame,table,extension);}
     let view = TableView {''')+'\n'+load('validate.in')
 edit('validate',validator)
 (work/'Cargo.lock').write_text('''version = 4
@@ -99,3 +101,67 @@ name = "exact-gpu-web-fixture"
 version = "0.1.0"
 dependencies = ["exact-gpu-device"]
 ''')
+def pacing(s):
+    s=s.replace('epoch: AtomicU64,\n    feedback: AtomicBool,','words: std::sync::Mutex<[u64;3]>,')
+    s=s[:s.index('impl Signal {')]+'''impl Signal {
+    fn request(&self,op:u32,observed:u64)->u64{
+        gd_api::ffi::gd_notice(&mut *self.words.lock().unwrap(),op,self.interrupt_wait.is_some(),observed).unwrap()
+    }
+    fn notify(&self,op:u32){
+        let actions=self.request(op,0);
+        if actions&1!=0 {self.interrupt_wait.as_ref().unwrap()();}
+        if actions&2!=0 {self.thread.get().unwrap().unpark();}
+    }
+}
+'''+s[s.index('/// The frame thread\'s wake.'):]
+    s=fn(s,'bind','''let mut w=self.shared.words.lock().unwrap();
+        let ok=gd_api::ffi::gd_notice(&mut *w,2,false,0).unwrap();
+        if ok==1{self.shared.thread.set(thread::current()).unwrap();}
+        drop(w);assert_eq!(ok,1,"new frame thread");''')
+    s=fn(s,'interrupted','self.shared.request(1,self.observed)!=0')
+    s=fn(s,'take_feedback','self.shared.request(3,0)!=0')
+    s=fn(s,'replies_ready','self.shared.notify(4)')
+    s=fn(s,'signal','self.shared.notify(5)')
+    return s.replace('self.shared.epoch.load(SeqCst)','self.shared.request(0,0)')
+edit('pacing',pacing)
+def descriptors(s):
+    s=fn(s,'reads_constant','''use crate::flat::Flat;
+        let mut w=vec![0];let at=self.pack(&mut w);
+        gd_api::ffi::gd_blend(&w,at).unwrap()''')
+    s=fn(s,'default','''use crate::flat::Flat;
+        let mut w=[0;13];w[0]=1;
+        let at=gd_api::ffi::gd_stencil(&mut w).unwrap();
+        Self::read(&w,at)''')
+    return fn(s,'picture','''use crate::flat::Flat;
+        let mut w=vec![0];let at=self.pack(&mut w);
+        match gd_api::ffi::gd_picture_index(&w,at).unwrap(){
+            0=>None,i=>match &self.commands[i as usize-1]{
+                Command::Present{target}=>Some(target),_=>unreachable!()
+            }
+        }''')
+edit('types',descriptors)
+def shared(s):
+    s=fn(s,'check_sampler','''let e=gd_api::ffi::gd_sampler(d.mag as u32,d.min as u32,d.mipmap as u32,anisotropy as u32).unwrap();
+    if e==0{return Ok(())}
+    Err(reason_k(&[0;128],e))''')
+    s=fn(s,'arena','''let e=gd_api::ffi::gd_arena(frame.bytes.len().try_into().unwrap(),range.offset,range.length,cfg!(target_arch="wasm32")).unwrap();
+    if e!=0{return Err(reason_k(&[0;128],e))}
+    Ok(&frame.bytes[range.offset as usize..][..range.length as usize])''')
+    return s+'''
+fn reason_k(w:&[u32],code:u32)->String{
+    let mut msg=[0;512];
+    let n=gd_api::ffi::gd_reason(w,&mut msg,code).unwrap();
+    assert_ne!(n,0);
+    String::from_utf8(msg[..n as usize].to_vec()).unwrap()
+}
+'''
+edit('validate',shared)
+edit('lifecycle',lambda s:fn(s,'may_submit','''let a=self.state;
+    let bits=a.attached.is_some() as u32+2*a.resting as u32+4*a.hidden as u32+8*a.interrupted as u32+16*a.lost as u32;
+    gd_api::ffi::gd_may_submit(bits).unwrap()'''))
+edit('validate',lambda s:fn(s,'create_key','''use crate::flat::Flat;
+    let mut w=vec![0];let p=c.pack(&mut w) as usize;
+    let k=gd_api::ffi::gd_kind(w[p]).unwrap();
+    (k<10).then(||(Kind::read(&w,k),w[w[p+1] as usize]))'''))
+edit('validate',lambda s:s.replace('self.draw(indexed)?','self.seed_draw(indexed)?').replace(
+    'fn draw(&self, indexed: bool)','fn seed_draw(&self, indexed: bool)')+load('draw.in'))
