@@ -57,3 +57,11 @@ Please resolve the nodes import to the existing definition in the
 joined module before looking up images.lsrk by vendor filename. The
 specific import should disappear from the combined header. No change
 to the shared types is needed.
+
+I tested this on the assembled 42-group source in scratch. I removed
+only `from "images.lsrk" import web_assets_url_for` from the header.
+Running `$LASER verify webjoined.lsrk --target=native64 --lean --json`
+then exited 0 with ok and lean_certify_ok true and zero entry
+diagnostics or certification errors. Lean approved 41,012 of 58,982
+sites. This tests the proposed resolution on native64 only. The
+shared assembler and the results of both official attempts stand.
