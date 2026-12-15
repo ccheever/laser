@@ -54,9 +54,11 @@ pub fn test_dev_reply() -> bool:
   if dev_candidate(previous: 1,wanted: a.as_slice(),issued: b.as_slice())!=2: return false
   a[3]=9
   if dev_candidate(previous: 0,wanted: a.as_slice(),issued: b.as_slice())!=0: return false
-  if dev_missing(legacy: false,ticket: 9,ended: a.as_slice())!=0: return false
-  if dev_missing(legacy: true,ticket: 9,ended: a.as_slice())!=8: return false
-  return dev_missing(legacy: true,ticket: 1,ended: a.as_slice())==11
+  var history: TicketHistory=TicketHistory()
+  if not history.cancellations(tickets: a.as_slice()): return false
+  if dev_missing(legacy: false,scan: history.search(legacy: false,ticket: 9))!=0: return false
+  if dev_missing(legacy: true,scan: history.search(legacy: true,ticket: 9))!=8: return false
+  return dev_missing(legacy: true,scan: history.search(legacy: true,ticket: 1))==11
 
 pub fn test_dev_design() -> bool:
   if dev_design(done: 0,ok: true,publication: false,drain: true)!=0: return false
@@ -196,7 +198,11 @@ pub fn test_dev_long_blocks() -> bool:
     var k: u32=55+n
     if n==3: k=64
     if n==4: k=0
+    for i in 0..<32:
+      d[i]=165
     if not dev_stream(data: s.take(128),offset: 0,last: false,edit state: h.as_mut_slice(),edit digest: d.as_mut_slice()): return false
+    for i in 0..<32:
+      if d[i]!=165: return false
     if not dev_stream(data: s.tail(128).take(k),offset: 128,last: true,edit state: h.as_mut_slice(),edit digest: d.as_mut_slice()): return false
     let expected=sha256_digest(s.take(128+k))
     if not dev_same(got: d.as_slice(),expected: expected.as_slice()): return false
@@ -250,3 +256,82 @@ pub fn test_dev_long_work() -> bool:
   if dev_wide(done: 1,size: 68,old: 0,fresh: 0,excess: false,head: t,tail:,digest: tail,edit job: job.as_mut_slice())!=0: return false
   if dev_wide(done: 2,size: 68,old: 0,fresh: 0,excess: false,head: t,tail: t,digest: tail,edit job: job.as_mut_slice())!=0: return false
   return dev_wide(done: 9,size: 68,old: 0,fresh: 0,excess: false,head: t,tail:,digest: tail,edit job: job.as_mut_slice())==0
+
+pub fn test_dev_windows() -> bool:
+  facets no_gc, fuel
+  if dev_window(size: 65536,old: 65536,fresh: 65536)!=0: return false
+  if dev_window(size: 65537,old: 0,fresh: 0)!=65536 or dev_window(size: 0,old: 65537,fresh: 0)!=65536: return false
+  if dev_window(size: 0,old: 0,fresh: 65537)!=65536 or dev_window(size: 4294967296,old: 0,fresh: 0)!=65536: return false
+  var dst: FixedArray[u8,3]=fixed_new()
+  if not dev_write(src: b"abc",edit dst: dst.as_mut_slice()): return false
+  if dev_write(src: b"defg",edit dst: dst.as_mut_slice()): return false
+  if not dev_same(got: dst.as_slice(),expected: b"abc"): return false
+  if not dev_write(src: b"XY",edit dst: dst.as_mut_slice()): return false
+  return dev_same(got: dst.as_slice(),expected: b"XYc")
+
+fn dev_charge_at(n,old,fresh,want: u64) -> bool:
+  facets no_gc, fuel
+  var job: FixedArray[u64,2]=fixed_new()
+  let digest=DEV_CAPACITY.take(32)
+  let op=dev_wide(done: 8,size: n,old:,fresh:,excess: false,head: b"",tail: b"",digest:,edit job: job.as_mut_slice())
+  return op==9 and job[0]==want and job[1]==4
+
+// Probe the arithmetic by itself without manufacturing invalid Rust loans.
+pub fn test_dev_charge_wrap() -> bool:
+  facets no_gc, fuel
+  if not dev_charge_at(n: 6148914691236517205,old: 0,fresh: 0,want: 18446744073709551615): return false
+  if not dev_charge_at(n: 6148914691236517206,old: 0,fresh: 0,want: 2): return false
+  if not dev_charge_at(n: 6148914691236517205,old: 1,fresh: 0,want: 0): return false
+  return dev_charge_at(n: 6148914691236517205,old: 0,fresh: 1,want: 0)
+
+pub fn test_dev_history() -> bool:
+  facets no_gc, fuel
+  var a: TicketHistory=TicketHistory()
+  var b: TicketHistory=TicketHistory()
+  var batch: FixedArray[u64,3]=fixed_new()
+  var dst: FixedArray[u64,3]=fixed_new()
+  batch[0]=9
+  batch[1]=18446744073709551615
+  batch[2]=0
+  if a.waiting()!=0 or not a.outstanding(ticket: 0): return false
+  if not a.cancellations(tickets: batch.as_slice()): return false
+  if a.retired(edit dst: dst.as_mut_slice())!=3: return false
+  for i in 0..<3:
+    if dst[i]!=batch[i]: return false
+    dst[i]=37
+  if not a.retire(ticket: 5) or a.waiting()!=3: return false
+  if a.retired(edit dst: dst.as_mut_slice())!=4 or dst[0]!=37: return false
+  var all_ids: FixedArray[u64,5]=fixed_new()
+  if a.retired(edit dst: all_ids.as_mut_slice())!=4 or all_ids[3]!=5: return false
+  if b.retired(edit dst: dst.as_mut_slice())!=0 or dst[0]!=37: return false
+  if a.outstanding(ticket: 5) or a.outstanding(ticket: 9) or a.outstanding(ticket: 0): return false
+  if not b.outstanding(ticket: 5) or b.waiting()!=0: return false
+  if a.search(legacy: false,ticket: 5)!=0: return false
+  if a.search(legacy: true,ticket: 5)!=4294967300: return false
+  if a.search(legacy: true,ticket: 1)!=4: return false
+  var short: FixedArray[u64,2]=fixed_new()
+  if a.drain(edit dst: short.as_mut_slice()) or a.waiting()!=3 or short[0]!=0: return false
+  if not a.drain(edit dst: dst.as_mut_slice()) or a.waiting()!=0: return false
+  for i in 0..<3:
+    if dst[i]!=batch[i]: return false
+  if not a.drain(edit dst: dst.as_mut_slice()) or dst[0]!=9: return false
+  return not a.outstanding(ticket: 9) and a.outstanding(ticket: 11)
+
+fn dev_stop_first(notification,ok: bool) -> bool:
+  return notification and ok
+
+fn dev_stop_second(notification,ok: bool) -> bool:
+  return not notification and ok
+
+pub fn test_dev_retirement_failure() -> bool:
+  facets no_gc, fuel
+  var a: Arena[u64]=arena_new(0)
+  var b: Arena[u64]=arena_new(0)
+  var ids: FixedArray[u64,2]=fixed_new()
+  if dev_written(notification: true,ok: false) or dev_written(notification: false,ok: false): return false
+  if dev_capture(edit ended: a,edit pending: b,tickets: ids.as_slice(),result: dev_stop_first): return false
+  if a.len!=1 or b.len!=0: return false
+  if dev_capture(edit ended: a,edit pending: b,tickets: ids.as_slice(),result: dev_stop_second): return false
+  if a.len!=2 or b.len!=1: return false
+  if not dev_outstanding(4294967295) or dev_outstanding(4294967296): return false
+  return dev_outstanding(2147483648)

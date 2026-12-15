@@ -10,8 +10,9 @@ pub(super) fn bind(
     new: &[u8],
     excess: bool,
 ) -> Result<(Vec<u8>, Work), String> {
-    if table.len().max(old.len()).max(new.len()) > WINDOW {
-        return wide(table, old, new, excess);
+    let window = crate::ffi::dev_window(table.len() as u64, old.len() as u64, new.len() as u64).unwrap() as usize;
+    if window != 0 {
+        return wide(table, old, new, excess, window);
     }
     let mut dst = vec![0; table.len()];
     let mut costs = [0; 2];
