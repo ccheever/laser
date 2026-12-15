@@ -34,7 +34,7 @@ def expr(kind,raw,want):
     if kind in ('default','codec','authored','accept'): row=int(raw)
     if kind in ('host','field'): row,slot=map(int,raw.split(b','))
     if kind=='roles': row=int(raw==b'true')
-    tag='tags attrs renamed html_tags textmate treesitter default codec authored host roles field note edge screen accept'.split().index(kind)
+    tag='tags attrs renamed html_tags textmate treesitter default codec authored host roles field note edge screen accept transitions'.split().index(kind)
     return f'cl_vocab_test_write(kind: {tag}, row: {row}, slot: {slot}, input: {s}, expected: {res}, missing: {missing})'
 
 def tests(raw):

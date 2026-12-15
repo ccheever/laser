@@ -111,6 +111,7 @@ fn main() {
         }
         emit("host",&format!("{key},{}",entries.len()),None);
     }
+    emit("transitions","",Some(&list(v::transition_properties())));
     let (exact,css)=v::color_roles();
     emit("roles","false",Some(&list(exact)));
     emit("roles","true",Some(&list(css)));

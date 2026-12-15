@@ -42,14 +42,16 @@ def rust():
     raw = sp.check_output(['cargo','build','--offline','--locked','--release',
                            '-p','contract-lower','--message-format=json'], cwd=tree)
     libs = {}
+    search=set()
     for line in raw.splitlines():
         item = json.loads(line)
         if item['reason']=='compiler-artifact':
             for filename in item['filenames']:
+                search.add(Path(filename).parent)
                 if filename.endswith('.rlib'):
                     libs[item['target']['name']] = Path(filename)
     args = ['rustc','--edition=2021','-O','-C','panic=abort']
-    for folder in sorted({p.parent for p in libs.values()}):
+    for folder in sorted(search):
         args.extend(['-L',f'dependency={folder}'])
     for name in ['contract_lower','exact_kernel_style']:
         args.extend(['--extern',f'{name}={libs[name]}'])

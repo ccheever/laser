@@ -39,6 +39,7 @@ fn cl_vocab_test_write(kind, row, slot: u32, input, expected: Slice[u8], missing
   if kind==13: n=cl_vocab_collection_edge_refusal(event: input, edit dst:)
   if kind==14: n=cl_vocab_screen_lock_note(name: input, edit dst:)
   if kind==15: n=cl_vocab_accepts(prop: row, edit dst:)
+  if kind==16: n=cl_vocab_transition_properties(edit dst:)
   if missing: return n==CL_NONE
   return n==expected.len and dst.eq_at(0,expected)
 
@@ -47,7 +48,7 @@ pub fn test_cl_vocabulary_private() -> bool:
   var buf: FixedArray[u8,64]=fixed_new()
   var spans: FixedArray[u32,4]=fixed_new()
   let res=cl_part_colors_check_part_colors(property: b"color", name: b"x", literal: false, value: b"", edit spans: spans.as_mut_slice(), edit message: buf.as_mut_slice())
-  if as_u32(res)!=3 or as_u32(res>>32)!=43: return false
+  if as_u32(res)!=3 or as_u32(res>>32)!=44: return false
   if not buf.as_slice().eq_at(0,b"x takes a literal color or Forma color token"): return false
   if cl_part_colors_components(property: b"color", value: b"\xff", edit spans: spans.as_mut_slice())!=CL_NONE: return false
   if cl_part_colors_components(property: b"color", value: b"", edit spans: spans.as_mut_slice().take_mut(3))!=CL_NONE: return false

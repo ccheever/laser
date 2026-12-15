@@ -13,7 +13,7 @@ def constant(file,name):
 def replace(text, start, body):
     a=text.index(start)
     b=text.index('{',a)+1
-    end=text.index('\n}',b)
+    end=text.index('\n}\n',b)
     return text[:b]+'\n    '+body+text[end:]
 
 def install(lower):
@@ -32,6 +32,12 @@ def install(lower):
             body='name.get('+body+' as usize..)'
         text=replace(text,'pub fn '+name+'(',body)
     text=replace(text,'pub(crate) fn paint_part(', 'crate::cl_ffi::cl_dataset_paint_part(name.as_bytes()).unwrap()')
+    text=replace(text,'pub(crate) fn refused(', """let mut dst=vec![0;a.name.len()+256];
+    let n=crate::cl_ffi::cl_dataset_refused(a.name.as_bytes(),&mut dst).unwrap();
+    (n!=0).then(||decode_error(&dst[..n as usize],a.span))""")
+    text=text[:text.index('fn hatch_refusal(')]+text[text.index('/// Reserved dataset keys'):]
+    text=text[:text.index('pub fn part_value(')]+text[text.index('pub(crate) fn paint_part('):]
+    text=text[:text.index("impl Lowerer<")]+(here/'dataset.rs').read_text()+text[text.index('#[cfg(test)]'):]
     d.write_text(text)
     g=lower/'editor_grammar.rs'
     text=g.read_text()
@@ -43,6 +49,7 @@ def install(lower):
     assert_ne!(n,u32::MAX);
     buf.truncate(n as usize);
     {result}''')
+    text=replace(text,'pub fn check_source(', (here/'stages.inc').read_text())
     g.write_text(text)
     v=lower/'vocab.rs'
     text=replace(v.read_text(),'pub fn compile_attr(', 'COMPILE_ATTRS.get(crate::cl_ffi::cl_vocab_compile_attr(name.as_bytes()).unwrap() as usize)')
@@ -60,7 +67,9 @@ def install(lower):
         if name=='attrs_ref':
             collection="static ATTRS: std::sync::OnceLock<Vec<(&'static str, AttrTarget)>> = std::sync::OnceLock::new();\n    ATTRS.get_or_init(|| {\n        "+collection+"\n    })"
         text=replace(text,'fn '+name+'(',collection)
-    v.write_text(text)
+    import runpy
+    extras=runpy.run_path(str(here/'vocabulary.py'))
+    v.write_text(extras['bypass'](text,replace))
     projection=(group.parent/'tags/oracle/adapter/valued.rs').read_text()
     projection=projection[projection.index('pub(crate) fn project('):projection.index('pub(crate) fn requires_authored_value(')]
     (lower/'style_hosts.rs').write_text((here/'style_hosts.rs').read_text()+projection)

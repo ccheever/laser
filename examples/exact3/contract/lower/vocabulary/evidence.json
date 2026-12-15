@@ -7,12 +7,12 @@
   "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "source_sha256": "668b7e768220c56b69857f9a8829bcbec9bdc3b7ff90fb3fe0dd7a83256afaaf",
+  "source_sha256": "b95ec6ce95501c0e7ebc29c1faae392a3b9ec79cc0793d322f93362a818dc45c",
   "rung1": {
     "command": "./check.sh k",
-    "output": "built 2 modules (-O3, 1/2 CAS hits, 171627.58 ms, elided=785, emitted=1090, cache=12338 KiB, LEAN 1842/2945)\n  types: CAS HIT (lsri=182d158c8a86.., elided=0, emitted=0)\n  vocabulary: compiled (lsri=43f489bf151b.., elided=785, emitted=1090)\n",
-    "approved": 1842,
-    "residual": 1103
+    "output": "built 2 modules (-O3, 2/2 CAS hits, 16748.37 ms, elided=788, emitted=1093, cache=24055 KiB, LEAN 1873/2979)\n  types: CAS HIT (lsri=182d158c8a86.., elided=0, emitted=0)\n  vocabulary: CAS HIT (lsri=8459f3ad8b98.., elided=788, emitted=1093)\n",
+    "approved": 1873,
+    "residual": 1106
   },
   "rung2": null,
   "rung3": null

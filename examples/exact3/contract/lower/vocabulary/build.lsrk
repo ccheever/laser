@@ -159,3 +159,11 @@ pub fn cl_vocab_build_scan(src, name: Slice[u8], edit dst: Slice[u8]) -> u64:
     pos=cl_vocab_skip_body(tokens:, start: pos+1)
     if pos==CL_NONE: return line|5
   return 0x100000005
+
+// Rows in the pinned schema are in bit order. The adapter needs the
+// kernel's field spelling even for rows without an authored name.
+@export_abi
+pub fn cl_vocab_build_field(row: u32, edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if row>=sc_len(sc_group(b"styles")): return CL_NONE
+  return sc_output(p: sc_field(p: sc_row(key: b"styles", i: row), key: b"field"), edit dst:)

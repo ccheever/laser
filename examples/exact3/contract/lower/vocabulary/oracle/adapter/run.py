@@ -2,6 +2,13 @@ from pathlib import Path
 import os, sys, re, shutil, subprocess
 from install import install
 
+def generate(work,tree,lib):
+    os.environ['VOCAB_ABI']=str(lib)
+    driver=Path(__file__).with_name('generate.rs')
+    subprocess.run(['rustc','--edition=2021',driver,'-L',work,'-l','static=vocabulary','-o',work/'generate'],check=True)
+    with (work/'vocab.rs').open('w') as out:
+        subprocess.run([work/'generate',tree/'contract/lower/src/tags.rs'],stdout=out,check=True)
+
 def integrated(work,tree,lib):
     base=work/'integrated'
     base.mkdir(exist_ok=True)
@@ -19,18 +26,9 @@ def integrated(work,tree,lib):
     install(lower/'src')
     with (lower/'src/lib.rs').open('a') as f:
         f.write('\nextern crate cl_ffi;\n')
-    build=lower/'build.rs'
-    build.write_text(build.read_text().replace('fn main() {','''fn main() {
-    let dir=std::env::var("OUT_DIR").unwrap();
-    let bindings=std::env::var("CL_VOCAB_BINDINGS").unwrap();
-    println!("cargo:rerun-if-changed={bindings}");
-    assert!(std::process::Command::new(std::env::var_os("RUSTC").unwrap())
-        .args(["--edition=2021","--crate-type=rlib","--crate-name=cl_ffi","--out-dir",&dir,&bindings])
-        .status().unwrap().success());
-    println!("cargo:rustc-link-search=dependency={dir}");
-    println!("cargo:rustc-link-search=native={}",std::env::var("CL_VOCAB_DIR").unwrap());
-    println!("cargo:rustc-link-lib=static=vocabulary");
-    println!("cargo:rerun-if-changed={}/libvocabulary.a",std::env::var("CL_VOCAB_DIR").unwrap());'''))
+    here=Path(__file__).resolve().parent
+    shutil.copyfile(here/'build.rs',lower/'build.rs')
+    generate(work,tree,lib)
     os.environ.update(CL_VOCAB_BINDINGS=str(lib),CL_VOCAB_DIR=str(work))
     results={}
     for pkg in ['contract-lower','exact-core-eval']:

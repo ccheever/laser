@@ -187,3 +187,54 @@ pub fn cl_dataset_bindings(text: Slice[u8], attrs, words, replies: Slice[u32], e
       meta[3]=replies[id]
       return 1
   return 0
+
+// Diagnostic output is the stable ID, NUL and UTF-8 message. Code 6
+// forwards a failed TextColor request intact and needs no formatting.
+fn cl_dataset_diagnostic(prefix, value, suffix: Slice[u8], edit dst: Slice[u8]) -> u32:
+  let start=cl_put(edit dst:, pos: 0, part: prefix)
+  let p=cl_put(edit dst:, pos: start, part: value)
+  return cl_put(edit dst:, pos: p, part: suffix)
+
+@export_abi
+pub fn cl_dataset_message(code: u32, tag, name, literal, reason: Slice[u8], edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if not cl_text(name) or not cl_text(literal) or not cl_text(reason) or not cl_text(tag): return CL_NONE
+  if code==1:
+    return cl_dataset_diagnostic(prefix: b"lower-hatch-module\x00\x60", value: tag, suffix: b"\x60 is a module view, already the module's own: it takes no \x60hatch\x60", edit dst:)
+  if code==2:
+    return cl_dataset_diagnostic(prefix: b"lower-hatch-word\x00\x60hatch=\x22", value: literal, suffix: b"\x22\x60 is not a word: lowercase words of letters and digits joined by \x60-\x60", edit dst:)
+  if code==3:
+    return cl_put(edit dst:, pos: 0, part: b"lower-hatch-value\x00\x60hatch\x60 takes a literal word, never a binding: the build decides which nodes leave the fast path")
+  if code==4:
+    return cl_put(edit dst:, pos: 0, part: b"lower-attr-tag\x00\x60head\x60 takes no \x60gesture\x60 declaration")
+  if code==5:
+    return cl_dataset_diagnostic(prefix: b"lower-gesture-spec\x00\x60gesture\x60 declaration refused: ", value: reason, suffix: b"", edit dst:)
+  if code==7:
+    return cl_put(edit dst:, pos: 0, part: b"lower-attr-tag\x00Use color or background-color in ::selection.")
+  if code==8:
+    return cl_put(edit dst:, pos: 0, part: b"lower-attr-tag\x00Use a range input with a literal track height, thumb width, thumb box-shadow, thumb transition on box-shadow or part background-color.")
+  if code==9:
+    return cl_put(edit dst:, pos: 0, part: b"lower-attr-tag\x00Use literal border-width or border-radius in whole pixels on an input type=\x22color\x22 ::color-swatch.")
+  if code==10:
+    return cl_put(edit dst:, pos: 0, part: b"lower-attr-tag\x00A dialog's \x60::backdrop\x60 accepts literal \x60background-color\x60 (#RRGGBB or #RRGGBBAA) and \x60backdrop-filter\x60 (blur from 0px to 64px).")
+  if code==11:
+    var p=cl_put(edit dst:, pos: 0, part: b"lower-attr-tag\x00\x60head\x60 takes only ")
+    let data=CL_TAGS_HEAD_FIELDS
+    var i: u32=0
+    while i<data.len:
+      let n=as_u32(data[i])
+      if i!=0: p=cl_put(edit dst:, pos: p, part: b", ")
+      p=cl_put(edit dst:, pos: p, part: data.tail(i+1).take(n))
+      i+=n+1
+    p=cl_put(edit dst:, pos: p, part: b"; \x60")
+    p=cl_put(edit dst:, pos: p, part: name)
+    return cl_put(edit dst:, pos: p, part: b"\x60 is not one")
+  if code==12:
+    return cl_dataset_diagnostic(prefix: b"lower-data-value\x00\x60", value: name, suffix: b"\x60 is a string, number or bool, or an option of one", edit dst:)
+  return CL_NONE
+
+// Parsers supply the count and the first transition's property and
+// timing tags. K enforces the one-shadow rule and applies CSS safety.
+@export_abi
+pub fn cl_dataset_motion(count: u32, box_shadow, easing: bool) -> bool:
+  return count==1 and box_shadow and easing
