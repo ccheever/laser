@@ -558,7 +558,7 @@ For a method pass the receiver first. Pass text as validated UTF-8 slices and se
 | gesture/reorder/a11y.rs | `ReorderSession::key_cancel` | `motion_reorder_session_apply (14)` | reorder session |
 | gesture/reorder/a11y.rs | `ReorderSession::available_actions` | `motion_reorder_session_available_actions` | reorder session |
 | gesture/reorder/a11y.rs | `ReorderSession::step_action` | `motion_reorder_session_step_action` | reorder session |
-| gesture/reorder/mod.rs | `reorder` | `gesture_reorder_mod.lsrk` | static |
+| gesture/reorder/mod.rs | `reorder` | `reorder/gesture_reorder_mod.lsrk` | static |
 | gesture/reorder/mod.rs | `REORDER_OFFSET_NODE_BIT` | `MOTION_GESTURE_REORDER_REORDER_OFFSET_NODE_BIT` | static |
 | gesture/reorder/mod.rs | `REORDER_OVERLAY_NODE` | `MOTION_GESTURE_REORDER_REORDER_OVERLAY_NODE` | static |
 | gesture/reorder/mod.rs | `REORDER_SLOP_MIN` | `MOTION_GESTURE_REORDER_REORDER_SLOP_MIN` | static |

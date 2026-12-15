@@ -70,7 +70,7 @@ programs/gesture_dsl.lsrk
 arena/gesture_script.lsrk
 arena/gesture_arena_mod.lsrk
 arena/gesture_arena_step.lsrk
-gesture_reorder_helpers.lsrk
-gesture_reorder_a11y.lsrk
-gesture_reorder_mod.lsrk
+reorder/gesture_reorder_helpers.lsrk
+reorder/gesture_reorder_a11y.lsrk
+reorder/gesture_reorder_mod.lsrk
 gesture_runtime.lsrk
