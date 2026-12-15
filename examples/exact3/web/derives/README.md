@@ -76,7 +76,7 @@ passed the integrated gate.
 
 Line counts exclude generated code, data and logs. The nine K sources
 have 1,276 lines. The adapter directory has 688 lines of Rust and Python.
-The rest of the oracle has 2,103 lines of source, including test drivers
+The rest of the oracle has 2,108 lines of source, including test drivers
 and installation code. The shell entry point has nine lines. Only the K
 implementation contributes to the port.
 

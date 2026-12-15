@@ -183,3 +183,27 @@ stock artifacts under a separate control directory, also for the routes
 control. The publication benchmark checks the web optimization level
 in Cargo's artifact records and requires a traced K call in each linked
 warm-up before accepting timed runs.
+
+## Integrated cost
+
+[observed] After separating the builds, the first JSON reader stopped
+on a warning with `KeyError: 'profile'`. Only compiler artifacts carry
+the profile. Parsing those records confirmed level 3 for the web library
+and both tests on both builds. The warm-ups verified entry to K on the
+linked side and no K calls on stock. Every timed run matched all exported
+HTML bytes. [Raw samples](publication.csv) and [peak memory](publication.json)
+cover nine paired runs per fixture. Ratios give minimum, median and
+maximum elapsed time. Memory is the median process peak in bytes.
+
+| Publisher test | Linked/stock | Stock repeat/stock | Linked peak | Stock peak |
+|---|---|---|---:|---:|
+| Modal release and development | 0.112 / 0.996 / 2.158 | 0.102 / 1.234 / 2.042 | 45662208 | 45596672 |
+| State inputs | 0.558 / 1.007 / 1.497 | 0.610 / 0.685 / 12.125 | 42156032 | 42270720 |
+
+[inferred] Both intervals cross one. Process startup and output storage
+are included. The second stock state-input run took up to twelve times
+the first. The profile keeps Rust assertions and the other packages'
+test settings. This measures a partial adapter with Rust still owning
+the plan. Neither parity with shipping Rust nor a memory saving is
+established. Keep shipping Rust. Profile hook scans and repeated plan
+projections once the missing owner interfaces can support a full run.

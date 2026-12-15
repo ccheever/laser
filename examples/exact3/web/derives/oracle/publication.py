@@ -38,10 +38,15 @@ def build(arm):
             if 'message' in r:
                 print(r['message']['rendered'],file=sys.stderr)
     child.check_returncode()
+    collect(arm)
+
+
+def collect(arm):
+    dst = out/arm
     paths = {}
-    for line in child.stdout.splitlines():
+    for line in (dst/'cargo.jsonl').read_text().splitlines():
         data = json.loads(line)
-        if data.get('target',{}).get('name') in ('exact_static_web', *cases):
+        if data['reason'] == 'compiler-artifact' and data['target']['name'] in ('exact_static_web', *cases):
             assert data['profile']['opt_level']=='3'
         if data.get('executable') and data['target']['name'] in cases:
             paths[data['target']['name']] = data['executable']

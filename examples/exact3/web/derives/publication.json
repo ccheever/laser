@@ -1,0 +1,72 @@
+{
+  "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "build": "cargo test --offline --locked --no-run --message-format=json --config profile.test.package.exact-static-web.opt-level=3 -p exact-static-web --test modal_derive --test state_inputs",
+  "cases": {
+    "modal_derive": [
+      "modal_and_root_numeric_derive_publish",
+      [
+        "release.html",
+        "dev.html"
+      ]
+    ],
+    "state_inputs": [
+      "activation_initializers_publish_in_runner_order",
+      [
+        "state.html"
+      ]
+    ]
+  },
+  "sha256": {
+    "release.html": "56c8b56a7afab6237965770be8c45cc493aeadf0dc30940b9715f2a05a217ade",
+    "dev.html": "3754bd89be22ff974fbe6e9fe7e33bb8fdb269ab73aab49f27e46485eb23b98c",
+    "state.html": "36df21cc1794adc3a76b92db77516000a9396146140d1ee5b857584326a423f2"
+  },
+  "results": {
+    "modal_derive": {
+      "linked_over_stock": [
+        0.11233233763607782,
+        0.9958392779447328,
+        2.157540595500224
+      ],
+      "control_over_stock": [
+        0.10172525775839071,
+        1.2338454541948982,
+        2.0421528948807466
+      ],
+      "stock_peak_bytes": [
+        44433408,
+        45596672,
+        46989312
+      ],
+      "linked_peak_bytes": [
+        45219840,
+        45662208,
+        46071808
+      ]
+    },
+    "state_inputs": {
+      "linked_over_stock": [
+        0.5577335110502075,
+        1.0066020900045645,
+        1.4967812327175187
+      ],
+      "control_over_stock": [
+        0.6096345721118874,
+        0.6853401277998307,
+        12.125459213642532
+      ],
+      "stock_peak_bytes": [
+        41926656,
+        42270720,
+        42450944
+      ],
+      "linked_peak_bytes": [
+        41664512,
+        42156032,
+        42450944
+      ]
+    }
+  }
+}

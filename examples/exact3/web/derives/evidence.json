@@ -309,6 +309,17 @@
         "scalar_cold_counter_selects_its_fixed_helper"
       ]
     },
+    "web72": {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-static-web --test sources-requests --test sources-status --test state_inputs --test static_data_pages --test token_edits --test token_shape",
+      "exit": 101,
+      "passed": 35,
+      "failed": 1,
+      "ignored": 15,
+      "failure": "oracle/web72-failure.txt",
+      "failures": [
+        "resident_publications_select_optional_paint_helpers"
+      ]
+    },
     "stock-routes": {
       "command": "cargo test --offline --locked --no-fail-fast -p exact-web-routes-check",
       "exit": 101,
@@ -365,13 +376,13 @@
   },
   "comparison": {
     "integration_tests": {
-      "passed": 487,
-      "failed": 40,
-      "ignored": 110,
-      "targets": 72
+      "passed": 522,
+      "failed": 41,
+      "ignored": 125,
+      "targets": 78
     },
     "lead_log": "../oracle/failures/stock-exact-static-web.txt",
-    "also_in_lead_stock": 40,
+    "also_in_lead_stock": 41,
     "absent_from_lead_stock": [],
     "same_routes_failures": true,
     "same_routes_panic_sites_and_first_lines": true
