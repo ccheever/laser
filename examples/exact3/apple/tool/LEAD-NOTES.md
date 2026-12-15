@@ -127,6 +127,15 @@ source-range and account failures before any product selection.
 
 ## catalogue
 
+Import AtRecipeMember and at_recipe_sets from shared/recipe_set.lsrk
+alongside AtRecipeRange and AtSpan. Replace the two BTreeSet collectors
+in Catalogue::load_recipes with one at_recipe_sets call before
+Inputs::load_from. Lend each sorted arena to the resolver without
+reordering the recipe arena. Results 1 and 2 mean “archive recipe lacks
+its package” and “archive recipe lacks its target”. Result 3 discards
+the unpublished job. This addresses the two set loans for catalogue.rs
+and catalogue_inputs.rs (2,926 distinct lines).
+
 Import AtSpan from types.lsrk and AtRecipeRange, at_recipe_append,
 at_recipe_word and at_recipe_find from shared/recipe_rows.lsrk.
 Replace the Vec<Vec<String>> loan from Catalogue::load_recipes
@@ -200,6 +209,15 @@ lifetime. An isolated test with recorded provider answers covers the
 consumer only. No shared record changed.
 
 ## catalogue_inputs
+
+Import AtRecipeMember and at_recipe_sets from shared/recipe_set.lsrk
+alongside AtRecipeRange and AtSpan. Replace the two BTreeSet collectors
+in Catalogue::load_recipes with one at_recipe_sets call before
+Inputs::load_from. Lend each sorted arena to the resolver without
+reordering the recipe arena. Results 1 and 2 mean “archive recipe lacks
+its package” and “archive recipe lacks its target”. Result 3 discards
+the unpublished job. This addresses the two set loans for catalogue.rs
+and catalogue_inputs.rs (2,926 distinct lines).
 
 Import AtSpan from types.lsrk and AtRecipeRange, at_recipe_append,
 at_recipe_word and at_recipe_find from shared/recipe_rows.lsrk.

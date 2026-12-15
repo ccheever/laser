@@ -44,3 +44,18 @@ The first-pair search includes arguments after the option separator.
 The configuration search remains separate. Cases in oracle/batch_probe.py
 compare the bytes, spans and three flag indices against the 40 archived
 Rust argument vectors.
+
+## Ordered recipe sets
+
+Stage `shared/recipe_set.lsrk`, `shared/recipe_rows.lsrk` and `types.lsrk`
+as siblings. Retain the argument byte arena for the lifetime of both sets.
+
+| Name | Contract |
+| --- | --- |
+| AtRecipeMember | The AtSpan of a name and the u32 index of its first recipe |
+| at_recipe_lower_bound | Return the insertion index in unsigned byte order |
+| at_recipe_set_put | Insert a span into an ordered arena. Equal names keep their first recipe |
+| at_recipe_sets | Fill empty package and target arenas. Return 0 on success, 1 for a missing package, 2 for a missing target, 3 on allocation failure |
+
+The caller discards both unpublished arenas on any failure. The collector
+finishes the entire package pass before checking targets.

@@ -148,7 +148,7 @@ def wasm_build():
     # Flattening module boundaries would accidentally export the internal
     # arena loans to the Wasm host. Preserve every body, changing visibility
     # for those K-only calls in the scratch entry module.
-    text = re.sub(r"^pub fn (at_(?:recipe_|store_)[a-z_]+\([^\n]*Arena\[.*)$",
+    text = re.sub(r"^pub fn (at_[a-z0-9_]+\([^\n]*Arena\[.*)$",
                   r"fn \1",text,flags=re.M)
     (folder / "apple_join_wasm.lsrk").write_text(text)
     cmd = [LASER,"build","apple_join_wasm.lsrk","--release","--lean",
@@ -213,7 +213,13 @@ def run_group(group, arguments, details=None):
         Path(env["CARGO_TARGET_DIR"]).mkdir(parents=True, exist_ok=True)
         evidence = clone / group / "evidence.json"
         previous = evidence.stat().st_mtime_ns if evidence.is_file() else None
-        status = subprocess.call(["bash", "check.sh", *arguments], cwd=clone / group, env=env)
+        # haptics/check.sh sources the lane environment again and loses
+        # the per-copy target. Cargo can then reuse an embedded manifest
+        # path from diagnostics. Run the identical Python entry point
+        # with this already-sourced environment and isolated Cargo root.
+        command = ([sys.executable,"-B","oracle/check.py"] if group=="haptics"
+                   else ["bash","check.sh"])
+        status = subprocess.call([*command, *arguments], cwd=clone / group, env=env)
         if status and details is not None and evidence.is_file() and evidence.stat().st_mtime_ns != previous:
             try:
                 failures = integration_failures(json.loads(evidence.read_text()))
@@ -307,7 +313,8 @@ def main():
             print(f"Checking {group} failed to start: {err}", file=sys.stderr, flush=True)
             status = 1
         checks[group] = {"command": " ".join(
-            (["python3", "-B", "oracle/check.py"] if group == "controls" else [group+"/check.sh"]) + args),
+            (["python3", "-B", "oracle/check.py"] if group == "controls" else
+             ["cd haptics && python3 -B oracle/check.py"] if group=="haptics" else [group+"/check.sh"]) + args),
             "exit": status, **details}
         if status:
             failures.append(group)

@@ -840,3 +840,27 @@ The 329-source archive passed both release builds. Lean approved 13,201
 of 20,882 sites on each target. The Wasm check invoked five functions or
 operations through the actual host ABI. See joined-recipe-rows.json.
 These storage calls alone do not complete either catalogue row.
+
+## Ordered recipe names
+
+The two BTreeSet collectors share one implementation. The two dependencies
+cover the same 2,926 lines. Both use byte ordering and keep the first
+representative of a duplicate. Five tests passed on each target, including
+byte, span, recipe and set allocation refusals. The 330-source joined
+build passed on both targets with 13,210 approvals and 7,695 residuals
+each, followed by five direct Wasm calls.
+
+Two deliberately damaged loop steps stopped making progress. I terminated
+the four corresponding optimized and sanitizer processes. Those results
+are excluded. The replacement uses bounded loops for search and insertion.
+A further prefix case caught backward indexing. The final sweep refused
+73 of 78 changes. Four changed comparator magnitudes without changing
+their signs. One weakened a precondition outside the supported domain.
+
+The combined 328-source rerun passed ten of twelve group commands.
+Packages retained the stale Wasm view. The haptics overlay reported the
+stock Swift ceiling and a second resident failure caused by Cargo paths
+from two copies of exact-canvas. Its standalone launcher re-sourced the
+lane environment and lost the per-group target. The combined launcher
+now runs the same Python entry with the isolated target. The original
+failures remain in joined-update6-328-build.json.
