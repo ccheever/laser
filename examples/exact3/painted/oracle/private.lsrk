@@ -34,9 +34,10 @@ pub fn test_painted_bad_pool_and_parent() -> bool:
 	rows[44]=1
 	if painted_read(revision: 1, full: false, rows: rows.as_slice(), pool: b"\xff", colour: b"", edit dst: dst.as_mut_slice())!=-2: return false
 	if painted_read(revision: 1, full: false, rows: rows.as_slice(), pool: b"\xf0", colour: b"", edit dst: dst.as_mut_slice())!=-2: return false
+	// The kind check must come second. If the parent guard is removed,
+	// fail with the longer missing-role error before following a cycle.
 	rows[4]=1
-	for i in 8..<12:
-		rows[i]=255
+	rows[12]=as_u8(PAINTED_ROLES.len)
 	return painted_read(revision: 1, full: false, rows: rows.as_slice(), pool: b"x", colour: b"", edit dst: dst.as_mut_slice())==-2
 
 pub fn test_painted_sheet_boundary() -> bool:
