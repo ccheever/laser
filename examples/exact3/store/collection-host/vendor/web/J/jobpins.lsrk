@@ -1,0 +1,104 @@
+// One maintenance job pins table pages by (file, offset). The
+// three-word state holds activity, occupied slots and stack height.
+// Each slot holds a file and offset, a collision link, and an
+// independent bucket head. Links are one-based stable page handles.
+@export_abi
+pub fn sw_job_reset(edit state: Slice[u32], start: bool) -> bool:
+	facets no_gc, fuel
+	if state.len!=3 or (start and state[0]!=0): return false
+	state[0]=0
+	state[1]=0
+	state[2]=0
+	if start: state[0]=1
+	return true
+
+@export_abi
+pub fn sw_job_storage(count, capacity: u32) -> u32:
+	if count<capacity: return capacity
+	if capacity<4: return 4
+	if capacity>=536870911: return SW_NONE
+	return capacity*2
+
+fn sw_job_link(edit pins: Slice[u64], id: u32) -> bool:
+	facets no_gc, fuel
+	let pos=id*4
+	let bucket=sw_bucket(file: pins[pos], offset: pins[pos+1], count: pins.len/4)*4+3
+	pins[pos+2]=pins[bucket]
+	pins[bucket]=as_u64(id)+1
+	return true
+
+@export_abi
+pub fn sw_job_grow(state: Slice[u32], edit pins: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if state.len!=3 or state[1]>pins.len/4: return false
+	let count=pins.len/4
+	for i in 0..<count:
+		pins[i*4+3]=0
+	let n=state[1]
+	for i in 0..<n:
+		if not sw_job_link(edit pins:, id: i): return false
+	return true
+
+@export_abi
+pub fn sw_job_lookup(state: Slice[u32], pins: Slice[u64], file: u32, offset: u64) -> u32:
+	facets no_gc, fuel
+	let count=pins.len/4
+	if state.len!=3 or state[1]>count or state[1]==0: return SW_NONE
+	let bucket=sw_bucket(file: as_u64(file), offset:, count:)*4+3
+	var link=as_u32(pins[bucket])
+	for step in 0..<count:
+		if link==0 or link>state[1]: break
+		let at=(link-1)*4
+		if pins[at]==as_u64(file) and pins[at+1]==offset: return link-1
+		link=as_u32(pins[at+2])
+	return SW_NONE
+
+@export_abi
+pub fn sw_job_pin(edit state: Slice[u32], edit pins: Slice[u64], file: u32, offset: u64) -> u32:
+	facets no_gc, fuel
+	if state.len!=3 or state[0]==0 or state[1]>pins.len/4: return SW_NONE
+	let existing=sw_job_lookup(state:, pins:, file:, offset:)
+	if existing!=SW_NONE: return existing
+	let n=state[1]
+	if n>=pins.len/4: return SW_NONE
+	pins[n*4]=as_u64(file)
+	pins[n*4+1]=offset
+	if not sw_job_link(edit pins:, id: n): return SW_NONE
+	state[1]=n+1
+	return n
+
+// Roots have no expected level. A child must have the level of
+// its parent less one. Push the siblings from the right.
+@export_abi
+pub fn sw_job_push(edit state: Slice[u32], edit stack: Slice[u64], file: u32, offset: u64, sum, expected: u32) -> bool:
+	facets no_gc, fuel
+	if state.len!=3 or state[0]==0 or state[2]>=stack.len/4: return false
+	let at=state[2]*4
+	stack[at]=as_u64(file)
+	stack[at+1]=offset
+	stack[at+2]=as_u64(sum)
+	stack[at+3]=as_u64(expected)
+	state[2]+=1
+	return true
+
+// 0 ready, 1 compare a pin, 2 load and pin, 3 wait for credit.
+// The host only commits the pop after a successful level check.
+@export_abi
+pub fn sw_job_page(state: Slice[u32], pins, stack: Slice[u64], room, header: u64, edit request: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if state.len!=3 or state[2]>stack.len/4 or request.len!=5: return SW_NONE
+	if state[2]==0: return 0
+	let at=(state[2]-1)*4
+	for i in 0..<4: request[i]=stack[at+i]
+	let slot=sw_job_lookup(state:, pins:, file: as_u32(stack[at]), offset: stack[at+1])
+	request[4]=as_u64(slot)
+	if slot!=SW_NONE: return 1
+	if not sw_read_admit(bytes: 4096+header, room:): return 3
+	return 2
+
+@export_abi
+pub fn sw_job_pop(edit state: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if state.len!=3 or state[2]==0: return false
+	state[2]-=1
+	return true

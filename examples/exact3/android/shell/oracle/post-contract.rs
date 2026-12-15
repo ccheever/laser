@@ -39,6 +39,30 @@ fn main() {
             (second, count, bad, after, first, tail, q.occupied())
         }};
     }
+    macro_rules! observe {
+        ($m:ident, $n:expr, $rearm:expr) => {{
+            use std::sync::{Arc, atomic::{AtomicUsize, Ordering}};
+            let q = $m::PostInbox::new();
+            let wakes = Arc::new(AtomicUsize::new(0));
+            let counter = wakes.clone();
+            q.set_wake(Arc::new(move || { counter.fetch_add(1, Ordering::SeqCst); }));
+            let panicked = catch_unwind(AssertUnwindSafe(|| {
+                q.finish_batch((0..$n).map(|i| (i, "item".into())).collect(), $rearm);
+            })).is_err();
+            (panicked, wakes.load(Ordering::SeqCst), q.occupied(),
+             q.try_push(1, "next".into()), wakes.load(Ordering::SeqCst))
+        }};
+    }
+    for n in [0, 1, 127, 128, 129, 186] {
+        for rearm in [false, true] {
+            let stock = observe!(stock, n, rearm);
+            let candidate = observe!(candidate, n, rearm);
+            if stock != candidate {
+                eprintln!("tail={n} rearm={rearm} stock={stock:?} K={candidate:?}");
+            }
+            assert_eq!(stock, candidate);
+        }
+    }
     let expected = run!(stock);
     let actual = run!(candidate);
     std::panic::set_hook(prior);

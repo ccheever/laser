@@ -1,0 +1,77 @@
+from "text.lsrk" import base_find, base_validate
+
+// Positive offsets in the high word distinguish a span from a refusal.
+// All the selected bodies begin after a nonempty prefix.
+fn web_transaction_range(first, end: u32) -> u64:
+	return (as_u64(first)<<32)|as_u64(end)
+
+fn web_transaction_rfind(s, key: Slice[u8], end: u32) -> i64:
+	facets fuel
+	var i=end
+	while i>=key.len:
+		if s.eq_at(i-key.len,key): return as_i64(i-key.len)
+		i-=1
+	return -1
+
+fn web_transaction_marked(s, marker: Slice[u8]) -> u64:
+	facets fuel
+	let mark=base_find(s:, needle: marker, start: 0)
+	if mark<0: return 1
+	let left=web_transaction_rfind(s:, key: b"<script>(()=>{", end: as_u32(mark))
+	if left<0: return 2
+	let right=base_find(s:, needle: b"})();</script>", start: as_u32(mark))
+	if right<0: return 3
+	return web_transaction_range(first: as_u32(left)+14, end: as_u32(right))
+
+fn web_transaction_longest(s: Slice[u8]) -> u64:
+	facets fuel
+	var cursor: u32=0
+	var best: u64=0
+	var length: u32=0
+	while cursor<s.len:
+		let start=base_find(s:, needle: b"<script>(()=>{", start: cursor)
+		if start<0: break
+		let first=as_u32(start)+14
+		let close=base_find(s:, needle: b"})();</script>", start: first)
+		if close<0: break
+		let end=as_u32(close)
+		if best==0 or end-first>length:
+			best=web_transaction_range(first:, end:)
+			length=end-first
+		cursor=end+14
+	return best
+
+fn web_transaction_nav_init(s: Slice[u8]) -> u64:
+	facets fuel
+	let pos=base_find(s:, needle: b"let nav=", start: 0)
+	if pos<0: return 0
+	let first=as_u32(pos)+8
+	let stop=base_find(s:, needle: b";if(start.router", start: first)
+	if stop<0: return 0
+	let end=as_u32(stop)
+	if base_find(s:, needle: b"let nav=", start: end)>=0: return 0
+	if end-first>=13 and s.eq_at(first,b"routeShape({") and s.eq_at(end-2,b"})"):
+		return web_transaction_range(first:, end:)
+	if end-first>=2 and s[first]==123 and s[end-1]==125:
+		return web_transaction_range(first:, end:)
+	return 0
+
+// 0 region boot, 1 wake body, 2 largest lazy body, 3 navigation
+// initializer (leading 'r' means wrapped), 4 scopeKey declaration.
+@export_abi
+pub fn web_transaction_span(kind: u32, s: Slice[u8]) -> u64:
+	facets fuel
+	if base_validate(s)!=as_u64(s.len): return 6
+	if kind==0: return web_transaction_marked(s:, marker: b"/*tx.region.boot*/")
+	if kind==1:
+		let wake=web_transaction_marked(s:, marker: b"const regionViews=new Map(")
+		if wake<4: return 0
+		return wake
+	if kind==2: return web_transaction_longest(s)
+	if kind==3: return web_transaction_nav_init(s)
+	if kind!=4: return 7
+	let start=base_find(s:, needle: b"const scopeKey=", start: 0)
+	if start<0: return 4
+	let stop=base_find(s:, needle: b";", start: as_u32(start))
+	if stop<0: return 5
+	return web_transaction_range(first: as_u32(start), end: as_u32(stop)+1)

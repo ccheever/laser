@@ -23,7 +23,11 @@ fn gp_replay(mode: u32,src: Slice[u32],credit,left: u64,answer: Slice[u8],refuse
 		var count: u64=0
 		let ok=gp_blur_samples(src: src.tail(3),sigma: f32_from_bits(src[2]),w: src[0],h: src[1],edit count:)
 		return ok!=refused and (refused or count==left)
-	if mode==20:
+	if mode==28:
+		// A short loan reports the full serialized size without publishing.
+		size=gp_path(src:,device: false,edit credit: remaining.as_mut_slice(),edit dst: dst.as_mut_slice().tail_mut(32767))
+		return size==left and remaining[0]==credit
+	if mode==20 or mode==27:
 		size=gp_stroke(src:,edit credit: remaining.as_mut_slice(),edit dst: dst.as_mut_slice())
 	if mode==21:
 		var initial: FixedArray[u32,1]=fixed_new()
