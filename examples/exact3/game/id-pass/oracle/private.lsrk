@@ -310,3 +310,9 @@ fn audit_unpublished() -> bool:
 	dst[0]=41
 	let e=idp_table_add(edit ranges: ranges.as_mut_slice(), names: b"", producer: b"x", edit row: row.as_mut_slice(), edit dst: dst.as_mut_slice(), start: 0, kind: 0, a: 0, b: 0, key: b"", opaque: true)
 	return e.tag==9 and row.at(0)==37 and dst.at(0)==41
+
+fn audit_packed_length() -> bool:
+	if idp_size(width: 2, height: 1, stride: 8, actual: 7, limit: 9, padded: false).status!=3: return false
+	if idp_size(width: 2, height: 1, stride: 8, actual: 8, limit: 9, padded: false).status!=0: return false
+	if idp_size(width: 2, height: 1, stride: 8, actual: 9, limit: 9, padded: false).status!=3: return false
+	return idp_size(width: 2, height: 1, stride: 8, actual: 9, limit: 9, padded: true).status==0
