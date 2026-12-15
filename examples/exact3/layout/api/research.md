@@ -1325,3 +1325,32 @@ nanoseconds were 5,544,413 for stock Rust, 4,254,207 for K and
 3, 8 and 13 were -31.12%, -23.78% and -22.03%. The host recorded
 zero allocated bytes per timed arm and the input occupied 40,960
 bytes. Load average was 135.69. These are local baseline data.
+
+### Cold drain and release reservation on 91ed8193
+
+In the joined replay at 1fc2726fa the peer runner took exactly the
+same private fixtures as the small session join. Both targets admitted
+7,460 of 13,001 Lean sites. The native three-arm run passed 24 batches
+of 1,024 host and 480 forward cases, 13 batches for 205 projections
+and 37 session fixtures. The earlier hand-maintained source list left
+out two cold tests and failed the count assertion at 72. All 13 cold
+mutants failed at least one test in the focused join. The first drain
+fixture initially used zero starting slots and exercised insertion
+instead of saving an existing node. Initializing the three original
+slots made the short journal fail at the intended point.
+
+The next fixture drives three layout runs against one live observation.
+A replay changes just the parent epoch and run. A new offer with a
+saturated break edge must leave the saved clone live, the old row
+visible and the drain index unchanged. A retry with space for the
+edge must succeed even though the single journal slot is now full.
+Rollback restores the first row and all its references.
+
+A final release, retain and second release of one fragment incorrectly
+requested two FIFO entries. The old preflight subtracted one from the
+reference count on every release. The graph instead keeps the final
+reference for the queued drain. With one available FIFO entry the case
+returned 3 on all three arms. Track physical and reserved counts
+separately while simulating the ordered prefix. A fourth, unmatched
+release still fails with ample FIFO space. Reject short operation
+headers and counts outside the supplied slice before narrowing to u32.

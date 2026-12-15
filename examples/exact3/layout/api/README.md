@@ -125,7 +125,9 @@ At the top of the log, la_session_finish_save either restores the saved
 observation and its presence on rollback or releases its holds on commit.
 A header rollback restores the epoch and run. The session checks the
 key including generation and reserves space for the complete ordered
-release batch. On failure keep the loans and retry. The caller still
+release batch. The last physical fragment hold belongs to the queue.
+Reacquiring and giving back the same ID before draining needs only
+one queue entry. On failure keep the loans and retry. The caller still
 routes the appropriate undo action and supplies the current observation.
 
 After journaling, la_session_install can consume answers directly into
@@ -1487,8 +1489,8 @@ each row and the complete batch. See [research](research.md).
 |---|---:|
 | check.sh, oracle/wasm-cc.sh | 38 |
 | oracle/*.rs excluding bench.rs | 1266 |
-| oracle/*.py excluding bench.py | 1643 |
-| oracle/*.lsrk and oracle/*.mjs excluding bench files | 1993 |
+| oracle/*.py excluding bench.py | 1648 |
+| oracle/*.lsrk and oracle/*.mjs excluding bench files | 2094 |
 | oracle/adapter sources | 1305 |
 | oracle/bench.rs, bench.py, bench.lsrk and bench.mjs | 218 |
 | oracle/storage sources | 1650 |
