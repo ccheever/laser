@@ -165,3 +165,42 @@ impl Asm {
             .replace('static_data_derives: BTreeMap::new()', 'static_data_derives: Vec::new()'))
     replace(lower/'expr.rs','    if name == "failed" || name == "failure" {',
             '    if contract_types::records::is_record_call(name, &l.types.shapes) {',part('status'))
+    path=lower/'expr.rs'
+    replace(path,'    if let (contract_syntax::COMPOSITE_KEY','    if let Some(ty) = l.origin_status',part('dispatch'))
+    data=path.read_text()
+    data=data.replace('if contract_types::records::is_record_call(name, &l.types.shapes) {','if route==5 {')
+    data=data.replace('if let Some((f, shared)) = l.fns.get(name).copied() {','if route==6 {\n        let (f,shared)=l.fns[name];')
+    start=data.index('    if let (Some(f @ (Stdlib::Map')
+    end=data.index('        let t = compile(l, asm, obj, scope, locals)?;',start)
+    data=data[:start]+'''    if route==7 {return callback_call(l,asm,roster.unwrap(),&args[0],&args[1],scope,locals)}
+    if route==8 {return sort_by(l,asm,&args[0],&args[1],&args[2..],scope,locals)}
+    if route==10 {return err("lower-unknown-function",format!("`{name}` is not in the stdlib roster"),span)}
+    let f=roster.unwrap();
+    if route==9 {
+        let obj=&args[0];
+'''+data[end:]
+    data=data.replace('if !scope.in_action() {','if cl_ffi::cl_expr_visit(scope.in_action(),motion,l.fn_budget.depth).unwrap()&1!=0 {')
+    data=data.replace('if motion && l.fn_budget.depth > 0 {','if cl_ffi::cl_expr_visit(scope.in_action(),motion,l.fn_budget.depth).unwrap()&2!=0 {')
+    data=data.replace('asm.number(*n);','instruction(asm,0,n.to_bits() as u32,(n.to_bits()>>32) as u32,0);')
+    data=data.replace('asm.bool(*b);','instruction(asm,3,u32::from(*b),0,0);')
+    data=data.replace('asm.str(id);','instruction(asm,1,id.0,0,0);')
+    data=data.replace('asm.simple(Opcode::None);','instruction(asm,4,0,0,0);')
+    data=data.replace('asm.simple(Opcode::Some);','instruction(asm,6,0,0,1);')
+    data=data.replace('asm.list(members(items.len(), *span)?);','instruction(asm,5,0,0,members(items.len(),*span)?);')
+    data=data.replace('asm.record(id);','instruction(asm,17,id.0,0,0);')
+    data=data.replace('asm.field(field_operand(index, field, *span)?);','instruction(asm,8,field_operand(index,field,*span)?.into(),0,1);')
+    for original,kind,arg in [('load_slot(l.slots[i as usize])',0,'l.slots[i as usize].0'),('load_derive(l.derives[i as usize])',1,'l.derives[i as usize].0'),
+        ('load_resource(l.resources[i as usize])',2,'l.resources[i as usize].0'),('load_slot(l.mutation_slots[i as usize])',3,'l.mutation_slots[i as usize].0'),
+        ('load_derive(id)',5,'id.0'),('load_item(d as u16)',7,'d as u16 as u32'),('load_index(d as u16)',8,'d as u16 as u32'),
+        ('load_bound(d as u16)',9,'d as u16 as u32'),('load_local(i as u16)',10,'i as u16 as u32')]:
+        data=data.replace('asm.'+original+';',f'instruction(asm,7,{arg},{kind},0);')
+    path.write_text(data)
+    replace(path,'    Ok(match (f, given.first()', '#[inline(never)]\nfn compile_binary',part('result'))
+    replace(path,'    match op {\n        BinOp::And | BinOp::Or', '#[inline(never)]\nfn compile_ternary',part('binary'))
+    replace(path,'    compile(l, asm, c, scope, locals)?;\n    let key', '#[inline(never)]\nfn compile_opt_match',part('ternary'))
+    replace(path,'    let descending = match rest {','    let listed = compile(l, asm, list, scope, locals)?;', '''
+    let direction=match rest.first(){Some(Expr::Str(s,_))=>s.as_bytes(),_=>&[]};
+    let descending=match cl_ffi::cl_expr_sort_direction(rest.len() as u32,direction).unwrap(){
+        0=>false,1=>true,_=>return err("lower-sort-direction",r#"the direction of `sortBy` is "asc" or "desc""#,callback.span()),
+    };
+''')

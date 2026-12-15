@@ -21,7 +21,7 @@ def sample(root,work,parts,prefix,tests):
         path.unlink(missing_ok=True)
         log=work/(part+'.mutations')
         with log.open('w') as f:
-            proc=subprocess.run(['kmutate',part,'--root','.','--run',replay,'--max','4',
+            proc=subprocess.run(['kmutate',part,'--root','.','--run',replay,'--max','4','--jobs','2',
                 '--seed','1243','--out',str(path)],cwd=directory,stdout=f,stderr=subprocess.STDOUT)
         assert path.is_file(),log.read_text()[-1200:]
         with path.open() as f:

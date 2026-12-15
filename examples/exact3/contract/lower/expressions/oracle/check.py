@@ -184,7 +184,7 @@ passed,total=map(int,re.search(r'(\d+)/(\d+) passed',log).groups())
 assert total==passed>0
 if mode==['replay']: sys.exit(0)
 if mode==['full']:
-    # One mutation replay beside the two Cargo jobs. All edits are in
+    # Two mutation replays beside the two Cargo jobs. All edits are in
     # kmutate's own copy. Neither workload writes the other's inputs.
     mutations=subprocess.Popen([sys.executable,'-B',str(oracle/'check.py'),'mutate'])
 

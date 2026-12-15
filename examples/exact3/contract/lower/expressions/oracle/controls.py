@@ -31,6 +31,14 @@ fn controls(){
     for call in ["a","aa","ab","ba",""] {
         assert_eq!(cl_ffi::cl_expr_eval_named(b"aaaab",&[1,3,5],call.as_bytes()).unwrap(),names.contains(&call));
     }
+    assert_eq!(cl_ffi::cl_expr_visit(false,true,1).unwrap(),3);
+    assert_eq!(cl_ffi::cl_expr_visit(true,false,0).unwrap(),0);
+    assert_eq!(cl_ffi::cl_expr_template_part(1,false).unwrap(),3);
+    assert_eq!(cl_ffi::cl_expr_ternary_step(6,true,true,false).unwrap(),8);
+    assert_eq!(cl_ffi::cl_expr_ternary_step(2,false,false,true).unwrap(),11);
+    assert_eq!(cl_ffi::cl_expr_call_result(6,2,1,true).unwrap(),2);
+    assert_eq!(cl_ffi::cl_expr_call_kind(b"path",1,true,false,false,0).unwrap(),6);
+    assert_eq!(cl_ffi::cl_expr_sort_direction(1,b"desc").unwrap(),1);
     assert!(cl_ffi::cl_expr_activity(b"startActivity").unwrap());
     let mut events=[0;9];
     assert_eq!(cl_ffi::cl_expr_send_plan(2,1,true,&mut events).unwrap(),8);

@@ -793,3 +793,87 @@ pub fn test_cl_expressions_template_dynamic() -> bool:
   parts[0]=0
   if cl_expr_template(parts: parts.as_slice(), text: b"", edit dst: dst.as_mut_slice())!=0x300000000: return false
   return cl_expr_template_part(index: 0, string: true)==0 and cl_expr_template_part(index: 1, string: false)==3
+
+pub fn test_cl_expressions_statement_ranges() -> bool:
+  facets fuel
+  var module: FixedArray[u32,3]=fixed_new()
+  var sites: FixedArray[u32,5]=fixed_new()
+  var events: FixedArray[u64,10]=fixed_new()
+  module[0]=1
+  module[2]=6
+  if cl_expressions_local_write(text: b"local/", modules: module.as_slice(), commands: sites.as_slice(), receiver: 1)!=0: return false
+  module[1]=1
+  if cl_expressions_local_write(text: b"local/", modules: module.as_slice(), commands: sites.as_slice(), receiver: 1)!=CL_NONE: return false
+  module[1]=7
+  if cl_expressions_local_write(text: b"local/", modules: module.as_slice(), commands: sites.as_slice(), receiver: 1)!=CL_NONE: return false
+  if cl_expr_reads_write(site: sites.as_slice().take(4), reads: sites.as_slice()): return false
+  if cl_expr_reads_write(site: sites.as_slice(), reads: sites.as_slice().take(4)): return false
+  let n=cl_expr_command_plan(name: b"setMode", argc: 1, origin: false, canvas: false, fields: sites.as_slice().take(0), edit events: events.as_mut_slice())
+  return n==5 and events[0]==0x200000000 and events[1]==0x400000000
+
+pub fn test_cl_expressions_picture_ranges() -> bool:
+  facets fuel
+  var node: FixedArray[u32,4]=fixed_new()
+  var a: FixedArray[u32,4]=fixed_new()
+  var slots: FixedArray[u64,2]=fixed_new()
+  return cl_expressions_picture_ranges(edit node: node.as_mut_slice(), a: a.as_slice(), edit slots: slots.as_mut_slice())
+
+fn cl_expressions_picture_ranges(edit node: Slice[u32], a: Slice[u32], edit slots: Slice[u64]) -> bool:
+  facets fuel
+  if node.len!=4 or a.len!=4 or slots.len!=2: return false
+  node[0]=CL_NONE
+  for i in 0..<4:
+    if cl_expressions_share_pictures(text: b"", nodes: node, attrs: a.take(1+i%3), files: a, edit slots: slots)!=CL_NONE: return false
+    if cl_expressions_share_pictures(text: b"", nodes: node, attrs: a, files: a.take(1+i%3), edit slots: slots)!=CL_NONE: return false
+  if cl_expressions_share_pictures(text: b"", nodes: node, attrs: a, files: a, edit slots: slots.take_mut(1))!=CL_NONE: return false
+  if cl_expressions_share_pictures(text: b"", nodes: node.take(1), attrs: a, files: a, edit slots: slots)!=CL_NONE: return false
+  node[0]=0
+  if cl_expressions_share_pictures(text: b"", nodes: node, attrs: a.take(0), files: a.take(0), edit slots: slots)!=0: return false
+  for i in 0..<4:
+    node[i]=1
+    if cl_expressions_share_pictures(text: b"", nodes: node, attrs: a.take(0), files: a.take(0), edit slots: slots)!=CL_NONE: return false
+    node[i]=0
+  return true
+
+pub fn test_cl_expressions_typed_binary() -> bool:
+  facets fuel
+  if cl_expr_binary_step(op: 5, phase: 1, left: 4, right: 0, motion: false)!=15: return false
+  if cl_expr_binary_step(op: 5, phase: 2, left: 4, right: 8, motion: false)!=16: return false
+  if cl_expr_binary_step(op: 6, phase: 4, left: 8, right: 4, motion: false)!=16: return false
+  if cl_expr_binary_step(op: 0, phase: 0, left: 0, right: 0, motion: true)!=2: return false
+  if cl_expr_binary_step(op: 0, phase: 3, left: 2, right: 0, motion: true)!=4: return false
+  if cl_expr_binary_step(op: 0, phase: 5, left: 2, right: 2, motion: false)!=22: return false
+  if cl_expr_binary_step(op: 0, phase: 6, left: 2, right: 2, motion: false)!=18: return false
+  if cl_expr_binary_step(op: 1, phase: 6, left: 1, right: 1, motion: false)!=19: return false
+  if cl_expr_binary_step(op: 0, phase: 6, left: 2, right: 1, motion: false)!=20: return false
+  if cl_expr_binary_step(op: 11, phase: 3, left: 0, right: 0, motion: false)!=14: return false
+  if cl_expr_binary_step(op: 12, phase: 3, left: 0, right: 0, motion: false)!=7: return false
+  return cl_expr_binary_step(op: 13, phase: 0, left: 0, right: 0, motion: false)==CL_NONE
+
+pub fn test_cl_expressions_ternary_cleanup() -> bool:
+  facets fuel
+  let normal=b"\x01\x03\x04\x06\x04\x07\x08\x09"
+  let nested=b"\x02\x03\x05\x06\x05\x07\x0c"
+  for i in 0..<normal.len:
+    if cl_expr_ternary_step(phase: i, outer: true, inferred: true, failed: false)!=as_u32(normal[i]): return false
+    if cl_expr_ternary_step(phase: i, outer: true, inferred: true, failed: true)!=10: return false
+    if cl_expr_ternary_step(phase: i, outer: false, inferred: true, failed: true)!=11: return false
+  for i in 0..<nested.len:
+    if cl_expr_ternary_step(phase: i, outer: false, inferred: false, failed: false)!=as_u32(nested[i]): return false
+  return true
+
+pub fn test_cl_expressions_callable() -> bool:
+  facets fuel
+  if cl_expr_call_kind(name: b"formatId", argc: 1, authored: false, text: true, record_call: false, roster: 1)!=2: return false
+  if cl_expr_call_kind(name: b"formatId", argc: 1, authored: true, text: true, record_call: false, roster: 1)!=6: return false
+  if cl_expr_call_kind(name: b"path", argc: 0, authored: false, text: false, record_call: false, roster: 0)!=3: return false
+  if cl_expr_call_kind(name: b"f", argc: 1, authored: true, text: false, record_call: true, roster: 0)!=5: return false
+  if cl_expr_call_kind(name: b"map", argc: 2, authored: false, text: false, record_call: false, roster: 1)!=7: return false
+  if cl_expr_call_kind(name: b"map", argc: 1, authored: false, text: false, record_call: false, roster: 1)!=11: return false
+  if cl_expr_call_result(roster: 6, argc: 2, first: 1, track: true)!=2: return false
+  if cl_expr_call_result(roster: 6, argc: 2, first: 1, track: false)!=3: return false
+  if cl_expr_call_result(roster: 6, argc: 1, first: 1, track: true)!=7: return false
+  if cl_expr_visit(in_action: false, motion: true, depth: 1)!=3: return false
+  if cl_expr_visit(in_action: true, motion: false, depth: 1)!=0: return false
+  if cl_expr_sort_direction(rest: 1, direction: b"desc")!=1 or cl_expr_sort_direction(rest: 1, direction: b"descx")!=CL_NONE: return false
+  return cl_expr_sort_direction(rest: 0, direction: b"")==0 and cl_expr_sort_direction(rest: 2, direction: b"asc")==CL_NONE
