@@ -138,10 +138,10 @@ def successful(results):
 
 def main():
     import matrix,mutants,faults,summary,compare_suites
-    import scenarios
+    import scenarios,mount
     path=stage()
     source=path.read_text()
-    extra=vectors.tests(vectors.load()+vectors.matrix_rows(),lit)+'\n'+frames.tests(lit)+'\n'+scenarios.tests(lit)
+    extra=vectors.tests(vectors.load()+vectors.matrix_rows(),lit)+'\n'+frames.tests(lit)+'\n'+scenarios.tests(lit)+'\n'+mount.tests(lit)
     cases=tests()+'\n'+extra
     if mode=='mutate':
         mutants.audit(source,cases,int(sys.argv[2]) if len(sys.argv)>2 else 5)
@@ -166,6 +166,7 @@ def main():
     report['rustc']=run('rustc','--version').strip()
     harvest()
     report['frame_rows']=frames.harvest(work,run,mode=='harvest')
+    report['mount']=mount.harvest(work,item,run,mode=='harvest')
     if mode=='harvest': return
     if mode=='bench':
         build(path)
@@ -185,6 +186,7 @@ def main():
     assert rows==vectors.matrix_rows()
     report['boundary_rows']=len(rows)
     report['random_native']=matrix.compare(work,run)
+    report['generated_mount']=mount.generated(work,run)
     report['generated_scripts']=frames.generated(work,run)
     if mode=='matrix': return
     import table_cases

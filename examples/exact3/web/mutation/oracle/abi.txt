@@ -20,6 +20,7 @@ web_mutation_label
 web_mutation_layout
 web_mutation_local
 web_mutation_local_rows
+web_mutation_mount
 web_mutation_omitted
 web_mutation_product
 web_mutation_refusal

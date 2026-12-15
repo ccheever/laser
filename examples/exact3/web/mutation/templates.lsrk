@@ -109,3 +109,17 @@ pub fn web_mutation_transaction(wired: Slice[u8], local: u8, edit dst: Slice[u8]
 @export_abi
 pub fn web_mutation_runtime(writes, scheduled: u8, edit dst: Slice[u8]) -> i64:
 	return web_mutation_request_template(source: WEB_MUTATION_RUNTIME, writes:, scheduled:, edit dst:)
+
+// Local request_mount counterpart while resource exports no mount writer.
+// A row backed by a platform, the world or an app module needs no request.
+@export_abi
+pub fn web_mutation_mount(source: Slice[u8], mutations: u32, resources: Slice[u8], edit dst: Slice[u8]) -> i64:
+	if not web_mutation_valid(source): return -2
+	var requests=mutations!=0
+	for i in 0..<resources.len:
+		if resources[i]>7: return -3
+		if resources[i]==0: requests=true
+	let n=web_mutation_put(edit dst:, pos: 0, text: source)
+	let hook=b"/*resource.mount*/"
+	if requests: return web_mutation_patch(edit dst:, size: n, hook:, value: b"if(!r.isConnected)return 'OwnerGone';", fault: -37)
+	return web_mutation_patch(edit dst:, size: n, hook:, value: b"", fault: -37)

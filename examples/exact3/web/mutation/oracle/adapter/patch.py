@@ -204,6 +204,14 @@ def script(src):
             crate::resource::sources::read_only(plan) as u8,development as u8,routed as u8,
             crate::admission::auth::declared(plan) as u8,&mutation_slots,dst))?;
 """+src[end:]
+    src=src.replace("        let template = crate::resource::request_mount(&template, plan)?;", """
+        let resources:Vec<_>=plan.resources.iter().map(|r|{
+            crate::resource::sources::platform(plan,r) as u8
+            | ((crate::world::resource(plan,r) as u8)<<1)
+            | ((crate::app_data::esm::resource(plan,r) as u8)<<2)
+        }).collect();
+        let template=k::write(template.len()+64,|dst|k::web_mutation_mount(template.as_bytes(),
+            plan.mutations.len().try_into().unwrap(),&resources,dst))?;""")
     start=src.index('    let startup = routed')
     end=src.index('    page.startup_boundary',start)
     src=src[:start]+'''    let startup=k::web_mutation_startup(routed as u8,page.initial_read as u8,
