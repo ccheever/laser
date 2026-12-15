@@ -4,22 +4,22 @@
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "rung1": {
     "native64": {
-      "approved": 2109,
-      "residual": 331
+      "approved": 3782,
+      "residual": 631
     },
     "wasm32": {
-      "approved": 2109,
-      "residual": 331
+      "approved": 3782,
+      "residual": 631
     }
   },
   "rung2": {
-    "vectors": 51,
-    "tests": 50,
-    "seeds": 1
+    "vectors": 69,
+    "tests": 68,
+    "seeds": 6
   },
   "commands": [
     "cargo build --release --offline --locked --message-format=json -p exact-core-route",
-    "rustc --edition=2021 -O /Users/ccheever/k-port/lanes/engine-core-small/laser/examples/exact3/engine/core-route/oracle/main.rs -Cpanic=abort -Clto=thin -Ldependency=/Users/ccheever/k-port/lanes/engine-core-small/scratch/target/release -Ldependency=/Users/ccheever/k-port/lanes/engine-core-small/scratch/target/release/build/arcstr/c4eb76d8dd133997/out -Ldependency=/Users/ccheever/k-port/lanes/engine-core-small/scratch/target/release/build/block-buffer/a5e6a86a6f1a7da3/out -Ldependency=/Users/ccheever/k-port/lanes/engine-core-small/scratch/target/release/build/cfg-if/f43712d7c3fa481a/out -Ldependency=/Users/ccheever/k-port/lanes/engine-core-small/scratch/target/release/build/cpufeatures/b0337e59aa0ba0c6/out -Ldependency=/Users/ccheever/k-port/lanes/engine-core-small/scratch/target/release/build/crypto-common/f33c346bdcc69dde/out -Ldependency=/Users/ccheever/k-port/lanes/engine-core-small/scratch/target/release/build/digest/4877efe74a4b343d/out -Ldependency=/Users/ccheever/k-port/lanes/engine-core-small/scratch/target/release/build/exact-location/a9e79db376b48394/out -Ldependency=/Users/ccheever/k-port/lanes/engine-core-small/scratch/target/release/build/exact-num/352f0a224b7a148d/out -Ldependency=/Users/ccheever/k-port/lanes/engine-core-small/scratch/target/release/build/exact-plan/1691adce896d29af/out -Ldependency=/Users/ccheever/k-port/lanes/engine-core-small/scratch/target/release/build/exact-route/928728a95e56ef77/out -Ldependency=/Users/ccheever/k-port/lanes/engine-core-small/scratch/target/release/build/form_urlencoded/c187150573766aee/out -Ldependency=/Users/ccheever/k-port/lanes/engine-core-small/scratch/target/release/build/generic-array/27df5956f3cf0a40/out -Ldependency=/Users/ccheever/k-port/lanes/engine-core-small/scratch/target/release/build/itoa/109d90c86aaeb853/out -Ldependency=/Users/ccheever/k-port/lanes/engine-core-small/scratch/target/release/build/libc/70bc89a0fe2cf917/out -Ldependency=/Users/ccheever/k-port/lanes/engine-core-small/scratch/target/release/build/memchr/7a4fa31c9d70b0e3/out -Ldependency=/Users/ccheever/k-port/lanes/engine-core-small/scratch/target/release/build/percent-encoding/dfd04e7126adef9b/out -Ldependency=/Users/ccheever/k-port/lanes/engine-core-small/scratch/target/release/build/proc-macro2/3cc0d0e47947ad90/out -Ldependency=/Users/ccheever/k-port/lanes/engine-core-small/scratch/target/release/build/quote/6629ff850b6c2a59/out -Ldependency=/Users/ccheever/k-port/lanes/engine-core-small/scratch/target/release/build/serde/3b8149fe77c1b616/out -Ldependency=/Users/ccheever/k-port/lanes/engine-core-small/scratch/target/release/build/serde/9efbb1dee3d9a58b/out -Ldependency=/Users/ccheever/k-port/lanes/engine-core-small/scratch/target/release/build/serde_core/3bb0d17b600a7b1f/out -Ldependency=/Users/ccheever/k-port/lanes/engine-core-small/scratch/target/release/build/serde_core/dde6cbac4c01f632/out -Ldependency=/Users/ccheever/k-port/lanes/engine-core-small/scratch/target/release/build/serde_derive/9aa39b584e4f9367/out -Ldependency=/Users/ccheever/k-port/lanes/engine-core-small/scratch/target/release/build/serde_json/b50c80a2e938698e/out -Ldependency=/Users/ccheever/k-port/lanes/engine-core-small/scratch/target/release/build/sha2/ff82d2b63a24e671/out -Ldependency=/Users/ccheever/k-port/lanes/engine-core-small/scratch/target/release/build/syn/1c6930c2aa440fc5/out -Ldependency=/Users/ccheever/k-port/lanes/engine-core-small/scratch/target/release/build/triomphe/2de55fd08ba65a69/out -Ldependency=/Users/ccheever/k-port/lanes/engine-core-small/scratch/target/release/build/typenum/07bf689b89602535/out -Ldependency=/Users/ccheever/k-port/lanes/engine-core-small/scratch/target/release/build/unicode-ident/76bf4ef1cf3f939f/out -Ldependency=/Users/ccheever/k-port/lanes/engine-core-small/scratch/target/release/build/version_check/4902ca3d525390fc/out -Ldependency=/Users/ccheever/k-port/lanes/engine-core-small/scratch/target/release/build/zmij/71004e2288cc996a/out --extern exact_location=/Users/ccheever/k-port/lanes/engine-core-small/scratch/target/release/build/exact-location/a9e79db376b48394/out/libexact_location-a9e79db376b48394.rlib --extern exact_num=/Users/ccheever/k-port/lanes/engine-core-small/scratch/target/release/build/exact-num/352f0a224b7a148d/out/libexact_num-352f0a224b7a148d.rlib --extern exact_route=/Users/ccheever/k-port/lanes/engine-core-small/scratch/target/release/build/exact-route/928728a95e56ef77/out/libexact_route-928728a95e56ef77.rlib --extern exact_plan=/Users/ccheever/k-port/lanes/engine-core-small/scratch/target/release/build/exact-plan/1691adce896d29af/out/libexact_plan-1691adce896d29af.rlib --extern exact_core_route=/Users/ccheever/k-port/lanes/engine-core-small/scratch/target/release/libexact_core_route.rlib -o /Users/ccheever/k-port/lanes/engine-core-small/scratch/exact-core-route/main",
+    "rustc --edition=2021 -O /Users/ccheever/k-port/lanes/engine-core-small/laser/examples/exact3/engine/core-route/oracle/main.rs -Cpanic=abort -Clto=thin -Ldependency=/Users/ccheever/k-port/lanes/engine-core-small/scratch/target/release -Ldependency=/Users/ccheever/k-port/lanes/engine-core-small/scratch/target/release/build/arcstr/c4eb76d8dd133997/out -Ldependency=/Users/ccheever/k-port/lanes/engine-core-small/scratch/target/release/build/block-buffer/a5e6a86a6f1a7da3/out -Ldependency=/Users/ccheever/k-port/lanes/engine-core-small/scratch/target/release/build/cfg-if/f43712d7c3fa481a/out -Ldependency=/Users/ccheever/k-port/lanes/engine-core-small/scratch/target/release/build/cpufeatures/b0337e59aa0ba0c6/out -Ldependency=/Users/ccheever/k-port/lanes/engine-core-small/scratch/target/release/build/crypto-common/f33c346bdcc69dde/out -Ldependency=/Users/ccheever/k-port/lanes/engine-core-small/scratch/target/release/build/digest/4877efe74a4b343d/out -Ldependency=/Users/ccheever/k-port/lanes/engine-core-small/scratch/target/release/build/exact-location/a9e79db376b48394/out -Ldependency=/Users/ccheever/k-port/lanes/engine-core-small/scratch/target/release/build/exact-num/352f0a224b7a148d/out -Ldependency=/Users/ccheever/k-port/lanes/engine-core-small/scratch/target/release/build/exact-plan/1691adce896d29af/out -Ldependency=/Users/ccheever/k-port/lanes/engine-core-small/scratch/target/release/build/exact-route/928728a95e56ef77/out -Ldependency=/Users/ccheever/k-port/lanes/engine-core-small/scratch/target/release/build/form_urlencoded/c187150573766aee/out -Ldependency=/Users/ccheever/k-port/lanes/engine-core-small/scratch/target/release/build/generic-array/27df5956f3cf0a40/out -Ldependency=/Users/ccheever/k-port/lanes/engine-core-small/scratch/target/release/build/itoa/109d90c86aaeb853/out -Ldependency=/Users/ccheever/k-port/lanes/engine-core-small/scratch/target/release/build/libc/70bc89a0fe2cf917/out -Ldependency=/Users/ccheever/k-port/lanes/engine-core-small/scratch/target/release/build/memchr/7a4fa31c9d70b0e3/out -Ldependency=/Users/ccheever/k-port/lanes/engine-core-small/scratch/target/release/build/percent-encoding/dfd04e7126adef9b/out -Ldependency=/Users/ccheever/k-port/lanes/engine-core-small/scratch/target/release/build/proc-macro2/3cc0d0e47947ad90/out -Ldependency=/Users/ccheever/k-port/lanes/engine-core-small/scratch/target/release/build/quote/6629ff850b6c2a59/out -Ldependency=/Users/ccheever/k-port/lanes/engine-core-small/scratch/target/release/build/serde/3b8149fe77c1b616/out -Ldependency=/Users/ccheever/k-port/lanes/engine-core-small/scratch/target/release/build/serde/9efbb1dee3d9a58b/out -Ldependency=/Users/ccheever/k-port/lanes/engine-core-small/scratch/target/release/build/serde_core/3bb0d17b600a7b1f/out -Ldependency=/Users/ccheever/k-port/lanes/engine-core-small/scratch/target/release/build/serde_core/dde6cbac4c01f632/out -Ldependency=/Users/ccheever/k-port/lanes/engine-core-small/scratch/target/release/build/serde_derive/9aa39b584e4f9367/out -Ldependency=/Users/ccheever/k-port/lanes/engine-core-small/scratch/target/release/build/serde_json/b50c80a2e938698e/out -Ldependency=/Users/ccheever/k-port/lanes/engine-core-small/scratch/target/release/build/sha2/ff82d2b63a24e671/out -Ldependency=/Users/ccheever/k-port/lanes/engine-core-small/scratch/target/release/build/syn/1c6930c2aa440fc5/out -Ldependency=/Users/ccheever/k-port/lanes/engine-core-small/scratch/target/release/build/triomphe/2de55fd08ba65a69/out -Ldependency=/Users/ccheever/k-port/lanes/engine-core-small/scratch/target/release/build/typenum/07bf689b89602535/out -Ldependency=/Users/ccheever/k-port/lanes/engine-core-small/scratch/target/release/build/unicode-ident/76bf4ef1cf3f939f/out -Ldependency=/Users/ccheever/k-port/lanes/engine-core-small/scratch/target/release/build/version_check/4902ca3d525390fc/out -Ldependency=/Users/ccheever/k-port/lanes/engine-core-small/scratch/target/release/build/zmij/71004e2288cc996a/out --extern exact_location=/Users/ccheever/k-port/lanes/engine-core-small/scratch/target/release/build/exact-location/a9e79db376b48394/out/libexact_location-a9e79db376b48394.rlib --extern exact_num=/Users/ccheever/k-port/lanes/engine-core-small/scratch/target/release/build/exact-num/352f0a224b7a148d/out/libexact_num-352f0a224b7a148d.rlib --extern exact_plan=/Users/ccheever/k-port/lanes/engine-core-small/scratch/target/release/build/exact-plan/1691adce896d29af/out/libexact_plan-1691adce896d29af.rlib --extern exact_route=/Users/ccheever/k-port/lanes/engine-core-small/scratch/target/release/build/exact-route/928728a95e56ef77/out/libexact_route-928728a95e56ef77.rlib --extern exact_core_route=/Users/ccheever/k-port/lanes/engine-core-small/scratch/target/release/libexact_core_route.rlib -o /Users/ccheever/k-port/lanes/engine-core-small/scratch/exact-core-route/main",
     "/Users/ccheever/k-port/lanes/engine-core-small/scratch/exact-core-route/main",
     "/Users/ccheever/k-port/tools/laser/target/release/laser test /Users/ccheever/k-port/lanes/engine-core-small/scratch/exact-core-route/suite.lsrk",
     "/Users/ccheever/k-port/tools/laser/target/release/laser verify /Users/ccheever/k-port/lanes/engine-core-small/scratch/exact-core-route/port.lsrk --target=native64 --lean --json",
@@ -27,10 +27,43 @@
     "/Users/ccheever/k-port/tools/laser/target/release/laser verify /Users/ccheever/k-port/lanes/engine-core-small/scratch/exact-core-route/port.lsrk --target=wasm32 --lean --json",
     "/Users/ccheever/k-port/tools/laser/target/release/laser build /Users/ccheever/k-port/lanes/engine-core-small/scratch/exact-core-route/port.lsrk --target=wasm32 --lean --release -o /Users/ccheever/k-port/lanes/engine-core-small/scratch/exact-core-route/port.wasm",
     "/Users/ccheever/k-port/tools/laser/target/release/laser test /Users/ccheever/k-port/lanes/engine-core-small/scratch/exact-core-route/seed.lsrk",
+    "/Users/ccheever/k-port/tools/laser/target/release/laser test /Users/ccheever/k-port/lanes/engine-core-small/scratch/exact-core-route/seed.lsrk",
+    "/Users/ccheever/k-port/tools/laser/target/release/laser test /Users/ccheever/k-port/lanes/engine-core-small/scratch/exact-core-route/seed.lsrk",
+    "/Users/ccheever/k-port/tools/laser/target/release/laser test /Users/ccheever/k-port/lanes/engine-core-small/scratch/exact-core-route/seed.lsrk",
+    "/Users/ccheever/k-port/tools/laser/target/release/laser test /Users/ccheever/k-port/lanes/engine-core-small/scratch/exact-core-route/seed.lsrk",
+    "/Users/ccheever/k-port/tools/laser/target/release/laser test /Users/ccheever/k-port/lanes/engine-core-small/scratch/exact-core-route/seed.lsrk",
     "clang -O3 -std=c11 -ffp-contract=off -fstack-usage -c /Users/ccheever/k-port/lanes/engine-core-small/scratch/exact-core-route/port.c -o /Users/ccheever/k-port/lanes/engine-core-small/scratch/exact-core-route/port.o",
     "llvm-ar rcsD /Users/ccheever/k-port/lanes/engine-core-small/scratch/exact-core-route/libport.a /Users/ccheever/k-port/lanes/engine-core-small/scratch/exact-core-route/port.o",
     "/Users/ccheever/k-port/tools/laser/target/release/laser build /Users/ccheever/k-port/lanes/engine-core-small/scratch/exact-core-route/suite.lsrk --release --lean --target=wasm32 -o /Users/ccheever/k-port/lanes/engine-core-small/scratch/exact-core-route/suite.wasm",
-    "node oracle/wasm.js /Users/ccheever/k-port/lanes/engine-core-small/scratch/exact-core-route/suite.wasm"
+    "node oracle/wasm.js /Users/ccheever/k-port/lanes/engine-core-small/scratch/exact-core-route/suite.wasm",
+    "cargo test --offline --locked -p exact-core-route --test harvest -- --test-threads=1",
+    "rustc --edition=2021 -O --crate-type=rlib /Users/ccheever/k-port/lanes/engine-core-small/scratch/exact-core-route/port.rs -Lnative=/Users/ccheever/k-port/lanes/engine-core-small/scratch/exact-core-route -lstatic=port --out-dir /Users/ccheever/k-port/lanes/engine-core-small/scratch/exact-core-route",
+    "rustc --edition=2021 -O /Users/ccheever/k-port/lanes/engine-core-small/laser/examples/exact3/engine/core-route/oracle/full.rs --extern port=/Users/ccheever/k-port/lanes/engine-core-small/scratch/exact-core-route/libport.rlib -Lnative=/Users/ccheever/k-port/lanes/engine-core-small/scratch/exact-core-route -o /Users/ccheever/k-port/lanes/engine-core-small/scratch/exact-core-route/full",
+    "/Users/ccheever/k-port/lanes/engine-core-small/scratch/exact-core-route/full /Users/ccheever/k-port/lanes/engine-core-small/scratch/exact-core-route/harvested.txt",
+    "node oracle/full.js /Users/ccheever/k-port/lanes/engine-core-small/scratch/exact-core-route/port.wasm /Users/ccheever/k-port/lanes/engine-core-small/scratch/exact-core-route/harvested.txt",
+    "cargo test --offline --locked --no-fail-fast -p exact-core-route -- --test-threads=1",
+    "cargo test --offline --locked --no-fail-fast -p exact-core-eval -- --test-threads=1"
   ],
-  "wasm": 51
+  "wasm": 70,
+  "capture": {
+    "cases": 22,
+    "calls": 752686,
+    "sha256": "8b9591ffa750da886db201e64c844b60dbeea264a919b84fa1f3f92aa10212d1",
+    "native": 752686,
+    "wasm": 752686
+  },
+  "rung3": {
+    "exact-core-route": {
+      "passed": 22,
+      "failed": 0,
+      "ignored": 0,
+      "errors": []
+    },
+    "exact-core-eval": {
+      "passed": 25,
+      "failed": 0,
+      "ignored": 0,
+      "errors": []
+    }
+  }
 }
