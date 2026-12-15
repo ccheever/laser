@@ -8,5 +8,5 @@ vector/tests/folding.rs,244,test,untouched,0,,Rust reference
 vector/tests/lowering.rs,307,test,untouched,0,,Rust reference
 vector/tests/no_kernel_dep.rs,83,test,untouched,0,,Rust reference
 vector/tests/runtime_bounds.rs,169,test,complete,2,runtime_bounds.lsrk,Wire tests in K and Swift source supplied by oracle.
-vector/tests/seed.rs,104,test,untouched,0,,Rust reference
+vector/tests/seed.rs,104,test,complete,2,seed.lsrk,Test-only mutations on every corpus d and boundaries
 vector/tests/support/oracle.rs,150,test,untouched,0,,Rust reference

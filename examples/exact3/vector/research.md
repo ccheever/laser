@@ -24,3 +24,4 @@ Harness bring-up failures included `expected item after doc comment`,
 `cannot find struct, variant or union type Row`, `use of undeclared type Dynamic`
 and `requires panic strategy abort`. Trimming at a declaration boundary,
 importing the two types and matching the release panic strategy fixed them.
+The path mutation helper now replays 162 Rust results. The test-only K rewrite walks UTF-8 bytes and locates arc flags even without a separator. All three mutation variants were detected.
