@@ -3,7 +3,12 @@ from pathlib import Path
 import os, platform, json, subprocess, re, collections, csv
 S=Path(os.environ['S'])
 report=Path('evidence.json')
-result=dict(compiler=(Path(os.environ['KPORT'])/'compiler-pin').read_text().strip(),
+def compiler_pin():
+    root=os.environ.get('KPORT')
+    if root and (Path(root)/'compiler-pin').is_file():
+        return (Path(root)/'compiler-pin').read_text().strip()
+    return os.environ['K_PIN']
+result=dict(compiler=compiler_pin(),
             exact3='fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f',
             host=platform.platform(),passed=False,rungs={})
 def run(args,log):
@@ -15,13 +20,16 @@ def run(args,log):
     return text
 def collect():
     import hashlib
+    rustc=subprocess.check_output(['rustc','--version'],cwd=os.environ['R'],text=True).strip()
+    assert rustc.split()[1]=='1.100.1',rustc
+    result['rustc']=rustc
     h=hashlib.sha256()
     for path,*_ in list(csv.reader(Path('coverage.csv').read_text().splitlines()))[1:]:
         h.update((Path(os.environ['R'])/path).read_bytes())
     result['rust_sources_sha256']=h.hexdigest()
     assert h.hexdigest()=="6982cd66ac9c220b5c2a61b83a9f27e2b6d40d772697b0647f17ad1b7d672bf2"
     text=run(['bash','oracle/run.sh'],'checks.log')
-    r1=result['rungs'][1]=dict(commands=['python3 build/generate.py','python3 join.py'])
+    r1=result['rungs'][1]=dict(commands=['python3 build/generate.py','cmp rom.lsrk $S/rom.lsrk','python3 join.py --replay'])
     assert 'schema validation passed' in text
     r1['digest']=re.search(r'digest (0x[0-9a-f]+)',text)[1]
     r1['indexed_bytes']=int(re.search(r'indexed bytes (\d+)',text)[1])
@@ -45,9 +53,9 @@ def collect():
     result['rungs'][2]=dict(commands=['bash oracle/record.sh','cmp oracle/vectors.tsv $S/vectors.tsv','laser test schema.lsrk --target=native64','oracle/main.rs via oracle/run.sh','python3 oracle/mutate.py'],tests=tests,vector_count=sum(cases.values()),vectors=cases,refused=refused,extra_native=[x for x in text.splitlines() if x.startswith(('alert ','controls ','detent ','vocabulary ','tables ','bars ','enums ','text '))])
     integrated=run(['python3','oracle/adapter/run.py'],'integrated.log')
     counts=re.findall(r'test result: ok. (\d+) passed; 0 failed; (\d+) ignored',integrated)
-    assert len(counts)==2 and counts[0][0]=='12' and int(counts[1][0])>0
+    assert counts==[('12','0'),('37','1')]
     result['rungs'][3]=dict(commands=['python3 oracle/adapter/run.py'],counts={key:dict(passed=int(x),ignored=int(y)) for key,(x,y) in zip(['exact-schema','exact-scene-images'],counts)})
-    assert result['compiler']==(Path(os.environ['KPORT'])/'compiler-pin').read_text().strip(), 'compiler pin changed during run'
+    assert result['compiler']==compiler_pin(), 'compiler pin changed during run'
     result['passed']=True
 try:
     collect()

@@ -690,6 +690,13 @@ facts	sc_facts(node:34,present:263,level:6,role:b"heading",kind:b"search",tag:b"
 facts	sc_facts(node:35,present:263,level:6,role:b"heading",kind:b"search",tag:b"header",id:b"a",bar:b"",back:b"a")==104
 facts	sc_facts(node:36,present:263,level:6,role:b"heading",kind:b"search",tag:b"header",id:b"a",bar:b"",back:b"a")==104
 facts	sc_facts(node:37,present:263,level:6,role:b"heading",kind:b"search",tag:b"header",id:b"a",bar:b"",back:b"a")==104
+trim_edge	sc_audit_trim(trim:0,h:2147483648,b:2147483648,over:1065353216,under:1103101952,et:0,eh:0,eb:0)
+trim_edge	sc_audit_trim(trim:0,h:0,b:0,over:1065353216,under:1103101952,et:0,eh:0,eb:0)
+trim_edge	sc_audit_trim(trim:0,h:3212836864,b:3212836864,over:1065353216,under:1103101952,et:0,eh:0,eb:0)
+trim_edge	sc_audit_trim(trim:3,h:1106247680,b:1088421888,over:2139095040,under:1103101952,et:0,eh:1106247680,eb:1088421888)
+trim_edge	sc_audit_trim(trim:3,h:1106247680,b:1088421888,over:1065353216,under:4286578688,et:0,eh:1106247680,eb:1088421888)
+trim_edge	sc_audit_trim(trim:3,h:1106247680,b:1088421888,over:2143289344,under:1103101952,et:0,eh:1106247680,eb:1088421888)
+trim_edge	sc_audit_trim(trim:3,h:1106247680,b:1088421888,over:1065353216,under:1103101952,et:1065353216,eh:1102577664,eb:1086324736)
 confirmation	sc_is_alert(texts:1,actions:1,cancels:1)==true
 confirmation	sc_is_alert(texts:2,actions:2,cancels:1)==true
 confirmation	sc_is_alert(texts:0,actions:1,cancels:1)==false
