@@ -22,6 +22,14 @@ def fixture(d, entry):
         assert len(inputs)>25
         (d/"transition_inputs.rs").write_text("&"+json.dumps(inputs,ensure_ascii=False))
         return
+    if entry=="parse":
+        body=(d/"stock/motion/src/parse.rs").read_text().split("#[cfg(test)]")[1]
+        names=re.findall(r"#\[test\]\s+fn (\w+)\(",body)
+        assert len(names)==6
+        body=body.replace("#[test]","").replace("Transitions::parse(","crate::observe(")
+        actions="".join(n+"();\n" for n in names)
+        (d/"parse_cases.rs").write_text(body[:body.rindex("}")]+"pub fn run(){\n"+actions+"}\n}\n")
+        return
     if entry=="path":
         source=(d/"stock/motion/src/path.rs").read_text()
         tests=source.split("#[cfg(test)]",1)[1]

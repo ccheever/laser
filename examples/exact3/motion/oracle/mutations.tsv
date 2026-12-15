@@ -106,3 +106,20 @@ transition	slope	let slope=(after-before)/(2.0*step)	let slope=(after-before)/st
 transition	delayed	return MotionRunningSample(value: r.origin, velocity:, done: false)	return MotionRunningSample(value: r.origin, velocity: zero, done: false)
 transition	done	value: r.to, velocity: zero, done: true	value: r.to, velocity: zero, done: false
 transition	frames	v: r.to, at: count*5+1	v: r.origin, at: count*5+1
+parse	space	c==133 or c==160	c==133 or c==161
+parse	depth	if c==40: depth+=1	if c==40: depth+=0
+parse	formfeed	c==12 or c==13	c==11 or c==13
+parse	step_limit	if n>65535: return MOTION_NONE	if n>65536: return MOTION_NONE
+parse	position	pos==2 or pos==3	pos==2 or pos==1
+parse	missing	if dst[11]!=dst[11]: dst[11]=0.0	if dst[11]!=dst[11]: dst[11]=0.2
+parse	spread	(x-prev)*u32_to_f64(j-anchor)/width	(x-prev)/width
+parse	percentage	dst[p]=x.value/100.0	dst[p]=x.value/10.0
+parse	monotone	if x<prev:	if x>prev:
+parse	cubic	if n!=4: return bad	if n!=3: return bad
+parse	spring	dst[7]=c.damping	dst[7]=c.stiffness
+parse	case	lower[i]=as_u8(motion_fold(s[i]))	lower[i]=s[i]
+parse	priority	if status==4 and not named and not disabled: status=2	if status==4 and not named and not disabled: status=3
+parse	matching	row[0]=29.0	row[0]=28.0
+parse	diagnostic	b"four numbers: x1, y1, x2, y2"	b"four"
+parse	list	if rows>MOTION_TRANSITION_MAX_TRANSITIONS: return 101	if rows>=MOTION_TRANSITION_MAX_TRANSITIONS: return 101
+parse	buffer	if row.len<11: return MOTION_PARSE_SHORT	if row.len<11: return MOTION_NONE

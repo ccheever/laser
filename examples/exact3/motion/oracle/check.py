@@ -24,7 +24,7 @@ pin = Path(os.environ["KPORT"]) / "compiler-pin"
 abi = d / "abi"
 oracle = Path("oracle")
 adapt = oracle / "adapter"
-entries = ["velocity","word","easing","math","spring","uikit","property","color_css","color","path","transition"]
+entries = ["velocity","word","easing","math","spring","uikit","property","color_css","color","path","transition","parse"]
 module_paths = {k:("color/css" if k=="color_css" else k)+".rs" for k in entries}
 color_math = ["vendor/color/"+f for f in ("common","math","trig")]
 color = ["vendor/color/"+Path(f).stem for f in Path("vendor/color/join").read_text().split()]
@@ -150,7 +150,7 @@ def source(files):
 
 def build():
     src = d/"motion.lsrk"
-    files=num+color+["types","wasm_runtime"]+entries
+    files=["vendor/base/text"]+num+color+["types","wasm_runtime"]+entries
     seen={}
     for name in files:
         for item in re.findall(r"^(?:pub )?(?:fn|sum|record|const) (\w+)",source([name]),re.M):
@@ -176,6 +176,7 @@ def replay(body):
     tests=body+"\n".join(cases.values())
     src = d/"replay.lsrk"
     src.write_text(tests)
+    verify(src,"wasm32")
     result = json.loads(call(laser,"test",src,"--json"))
     assert result["ok"] and result["arms"]==arms and result["passed"]>0
     stage.update(arms=arms,passed=result["passed"],refused=[])
@@ -192,7 +193,8 @@ def replay(body):
             "color_css": num+color+["velocity","property","color"],
             "color": num+color+["velocity","property","color_css"],
             "path": num+["velocity"],
-            "transition": num+color+["velocity","word","easing","math","spring","property"]
+            "transition": num+color+["velocity","word","easing","math","spring","property"],
+            "parse": ["vendor/base/text"]+num+color+["velocity","word","easing","math","spring","property","transition"]
         }[entry]
         original=source([entry])
         assert original.count(before)==1 and before!=after, (entry,label)
@@ -276,6 +278,11 @@ def integrate():
         dest=base/"motion/src"/module_paths[entry]
         original=dest.read_text()
         impl=(adapt/(entry+".rs")).read_text()
+        if entry=="parse":
+            decl=declarations(original,["ParseError"])
+            decl+=original[original.index("///",original.index("pub(crate) fn time")):original.index("pub(crate) fn easing")]
+            assert "fn " not in decl
+            impl=impl.replace("// DECLARATIONS",decl)
         if entry=="transition":
             decl=declarations(original,["TransitionProperty","TimingFunction","Transition","TransitionError"],["MAX_TRANSITIONS"])
             for name,following in [("pub struct Transitions","impl Transitions"),("pub(crate) struct Running","impl Running")]:

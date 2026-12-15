@@ -31,7 +31,7 @@ motion/src/gesture/script.rs,266,src,untouched,0,,Group 15 arena
 motion/src/gesture/types.rs,784,src,untouched,0,,Group 14 programs
 motion/src/lib.rs,76,src,untouched,0,,Group 18 integration
 motion/src/math.rs,74,src,complete,3,math.lsrk vendor/color/common.lsrk vendor/color/math.lsrk vendor/color/trig.lsrk wasm_runtime.lsrk,All six kernels bypassed. wasm32 uses K wide multiplication
-motion/src/parse.rs,705,src,untouched,0,,Group 08 transitions
+motion/src/parse.rs,705,src,complete,3,parse.lsrk word.lsrk transition.lsrk vendor/base/text.lsrk,Declarations and timings including linear stop expansion and diagnostics
 motion/src/path.rs,151,src,complete,3,path.lsrk types.lsrk vendor/num,Arity matching interpolation finiteness and path writing
 motion/src/property.rs,527,src,complete,3,property.lsrk types.lsrk vendor/color,Wire and CSS mapping and value arithmetic. Three const constructors are runtime calls in adapter
 motion/src/spring.rs,363,src,complete,3,spring.lsrk types.lsrk math.lsrk,Validation sample rest and lowering into caller buffers
@@ -39,7 +39,7 @@ motion/src/transition.rs,529,src,complete,3,transition.lsrk types.lsrk,Matching 
 motion/src/uikit.rs,374,src,complete,3,uikit.lsrk types.lsrk spring.lsrk,All three resolvers both sampling branches and measured settle behavior
 motion/src/velocity.rs,88,src,complete,3,types.lsrk velocity.lsrk,Inline K ring and fit. Both Rust suites pass via adapter
 motion/src/word.rs,132,src,complete,3,types.lsrk word.lsrk vendor/num,UTF-8 and numeric grammar. Scratch adapter packs borrowed keyword tables
-motion/tests/bounded_motion_1209.rs,38,test,untouched,0,,Group 08 transitions
+motion/tests/bounded_motion_1209.rs,38,test,replayed,3,oracle/transition.rs oracle/property.rs,All eight selector inputs and the wire table. Original case integrated
 motion/tests/it/animation.rs,805,test,untouched,0,,Group 09 animation
 motion/tests/it/cadence.rs,61,test,untouched,0,,Group 11 playback
 motion/tests/it/clock.rs,310,test,untouched,0,,Group 11 playback
