@@ -40,7 +40,7 @@ seed	lock timeout	if dst[0]>600000	if dst[0]>10
 guard	sticky refusal	links>1 or gr_covers	links>2 or gr_covers
 resolve	known path check	not efs_parts(s: rest,strict: false)	not efs_parts(s: rest,strict: true)
 refusal	publish category	if event==1: return gr_put	if event==3: return gr_put
-sort	UTF8 order	less=a[p]<b[p]	less=a[p]>b[p]
+sort	UTF8 order	base_compare(a:,b:)<0	base_compare(a:,b:)>0
 names	name delimiter	if used>0:	if used>1 and used<3:
 tree	directory completion	if count==0: next=4	if count==0: next=7
 direct	direct arity	if op>18 or (efs_second(op) and not has)	if op>18 or (efs_second(op) and has)
@@ -52,3 +52,8 @@ located	located suffix	if base[base.len-1]==47	if base[base.len-1]!=47
 fallback	fallback IO	if document: return 5	if document: return 7
 create	no replace	if exclusive: next=10	if exclusive: next=9
 create	regular source	if kind!=1: return 109	if kind==0: return 109
+custom_digest	digest diagnostic	base_ascii(edit s: dst,upper: true	base_ascii(edit s: dst,upper: false
+custom_denied	custom capability	if family==0:	if family==100:
+busy	lock busy text	b"EBUSY: the lock is held by another"	b"EBUSY: lock held"
+fallback	identity extension	if item==18: return 0	if item==18: return 8
+fixture	fixture exact cap	else if count>cap:	else if count>=cap:

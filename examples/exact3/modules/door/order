@@ -1,4 +1,17 @@
+vendor/grants/text
+vendor/grants/sha256
+vendor/grants/paths
+scope
 types
 handles
 streams
+views
+lease
+symbols
+bytes
+values
+lib
+schema
+session
+reply
 owner

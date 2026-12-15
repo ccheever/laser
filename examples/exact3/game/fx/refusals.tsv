@@ -1,0 +1,30 @@
+1	FX01	rate	use a positive rate at most 512 births per tick
+2	FX02	life	use at least one tick
+3	FX03	jitter	use nonnegative jitter
+4	FX04	life	keep life plus jitter at most 3600 ticks
+5	FX05	slots	use at most 16384 live slots
+6	FX06	period	use a repeated burst or a shorter interval
+8	FX08	picture	use cells inside the atlas
+9	FX09	shape/motion	use nonnegative dimensions and drag, ordered speed and spread in 0..pi
+10	FX10	points/spacing	use 2..256 points and positive finite spacing
+11	FX00	hz	use a positive tick rate
+12	FX08	frames	pass at least one frame
+13	FX06	period	keep the period below 2^24 steps
+14	FX00	hz	declare effects at the installation tick rate
+15	FX11	effect	use a particle handle from this table
+16	FX11	trail	use a trail handle from this table
+17	FX12	density	use density in 0..1
+18	FX12	extent/scale	use finite nonnegative values
+19	FX12	kind/dimensions	match the effect kind and use 2 or 3 dimensions
+20	FX07	rate	use a finite value
+21	FX07	life	use a finite value
+22	FX07	jitter	use a finite value
+23	FX07	speed	use a finite value
+24	FX07	spread	use a finite value
+25	FX07	drag	use a finite value
+26	FX07	size	use a finite value
+27	FX07	spin	use a finite value
+28	FX07	stretch	use a finite value
+29	FX07	shape	use a finite value
+30	FX07	gravity	use a finite value
+31	FX07	reach	reduce motion or dimensions to a finite reach

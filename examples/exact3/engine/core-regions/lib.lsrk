@@ -1,0 +1,78 @@
+// Charges survive refusal. The evaluator attaches the last instruction's
+// pc to a charge above PLAN_MAX_STRING.
+@export_abi
+pub fn cr_charge(spent, bytes: u64) -> u64:
+	if bytes>18446744073709551615-spent: return 18446744073709551615
+	return spent+bytes
+
+@export_abi
+pub fn cr_refused(spent: u64) -> bool:
+	return spent>as_u64(PLAN_MAX_STRING)
+
+// Key tags 0 number, 1 boolean, 2 UTF-8. Length on success,
+// -1 type mismatch, -2 nonfinite number, -3 capacity refusal.
+@export_abi
+pub fn cr_typed(tag: u32, bits: u64, text: Slice[u8], edit dst: Slice[u8]) -> i64:
+	var pos: u64=0
+	if tag==0:
+		let mag=bits&0x7fffffffffffffff
+		if mag>=0x7ff0000000000000: return -2
+		pos=num_bytes(edit dst:, pos: 0, s: b"n:")
+		var value=bits
+		if mag==0: value=0
+		pos=num_float(edit dst:, pos:, bits: value, mode: 0, frac: 0)
+	else if tag==1:
+		if bits==0:
+			pos=num_bytes(edit dst:, pos: 0, s: b"b:false")
+		else:
+			pos=num_bytes(edit dst:, pos: 0, s: b"b:true")
+	else if tag==2:
+		if not plan_utf8(data: text, offset: 0, len: text.len): return -1
+		pos=num_bytes(edit dst:, pos: 0, s: b"s:")
+		pos=num_bytes(edit dst:, pos:, s: text)
+	else:
+		return -1
+	if pos>as_u64(dst.len): return -3
+	return as_i64(pos)
+
+// The caller appends each borrowed identity to an immutable prefix of
+// data. Table keys always refer to this same prefix, including on retry.
+// A kept dN: prefix raises the count to at least N+1. A new occurrence
+// spends exactly one count after checking the output capacity.
+@export_abi
+pub fn cr_numbered(data: Slice[u8], offset: u32, kept: bool, edit slots: Slice[u64], edit dst: Slice[u8]) -> i64:
+	if offset>data.len or not plan_utf8(data:, offset:, len: data.len-offset): return -1
+	var start=offset
+	var ordinal: u32=0
+	if kept and offset<data.len and data[offset]==100:
+		for i in offset+1..<data.len:
+			if data[i]!=58: continue
+			let tail=data.tail(offset+1)
+			let digits=tail.take(i-offset-1)
+			var n: FixedArray[u64, 1]=fixed_new()
+			if base_integer(s: digits, is_signed: false, edit dst: n.as_mut_slice())==0:
+				if n[0]>=4294967295: return -1
+				ordinal=as_u32(n[0])
+				start=i+1
+			break
+	let len=data.len-start
+	let old=base_map_bytes(edit slots:, data:, at: start, n: len, op: 0, value: 0)
+	if (old>>32)>1: return -1
+	let prior=as_u32(old)
+	if prior==CR_NONE: return -1
+	var next=prior+1
+	var size: u64=0
+	if kept:
+		if prior>ordinal: return 0
+		next=ordinal+1
+	else:
+		if prior!=0:
+			size=num_byte(edit dst:, pos: 0, c: 100)
+			size=num_unsigned(edit dst:, pos: size, v: as_u64(prior))
+			size=num_byte(edit dst:, pos: size, c: 58)
+		let key=data.tail(start)
+		size=num_bytes(edit dst:, pos: size, s: key)
+		if size>as_u64(dst.len): return -3
+	let changed=base_map_bytes(edit slots:, data:, at: start, n: len, op: 1, value: next)
+	if (changed>>32)>2: return -3
+	return as_i64(size)

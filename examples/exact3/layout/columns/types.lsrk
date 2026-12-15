@@ -166,6 +166,8 @@ record LcPiece:
 	dy: i32
 	continues: bool
 	temporary: bool
+	hold: bool
+	base_piece: u32
 
 record LcVisit:
 	piece: LcPiece
@@ -193,6 +195,9 @@ record LcFlow:
 	parent_columns: bool
 	nested: bool
 	direct: bool
+	local_x: i32
+	local_y: i32
+	local: bool
 	anchor: u32
 	exported: bool
 
@@ -268,3 +273,8 @@ record LcBoundary:
 	i: u32
 	left: bool
 	right: bool
+
+record LcBand:
+	index: u32
+	start: i32
+	end: i32

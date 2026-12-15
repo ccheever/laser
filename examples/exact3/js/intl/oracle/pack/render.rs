@@ -83,4 +83,109 @@ fn main(){
         let percent=raw(&cat,DecimalPercentV1::INFO,l,"");
         answer(format!("intl_number(symbols: {symbols}, digits: {digits}, percent: {percent}, bits: {}, style: {style}, grouping: {group}, minimum: 256, maximum: 256, edit dst: dst.as_mut_slice())",v.to_bits()),&want);
     }
+    use icu_experimental::relativetime::provider::DatetimeRelativeDayLongV1;
+    use icu_experimental::dimension::provider::currency::{essentials::CurrencyEssentialsV1,
+        symbols::CurrencySymbolsV1, fractions::CurrencyFractionsV1};
+    for (i,(l,v,auto)) in [("en",2.,false),("en",-1.,false),("en",1.,true),
+          ("ar",2.,false),("de",-2.,true),("fr",-0.,true),("ru",5.5,false)].into_iter().enumerate(){
+        let numeric=if auto{RelativeNumeric::Auto}else{RelativeNumeric::Always};
+        let want=cat.format_relative_time(l,RelativeUnit::Day,RelativeWidth::Long,numeric,v).unwrap();
+        let rules=raw(&cat,PluralsCardinalV1::INFO,l,"");
+        let data=raw(&cat,DatetimeRelativeDayLongV1::INFO,l,"");
+        let symbols=raw(&cat,DecimalSymbolsV1::INFO,l,"");
+        let digits=raw(&cat,DecimalDigitsV1::INFO,"und","latn");
+        start(&format!("relative_{i}"));
+        writer();
+        answer(format!("intl_relative(data: {data}, rules: {rules}, symbols: {symbols}, digits: {digits}, bits: {}, auto: {auto}, edit dst: dst.as_mut_slice())",v.to_bits()),&want);
+    }
+    let symbols=raw(&cat,DecimalSymbolsV1::INFO,"en","");
+    let digits=raw(&cat,DecimalDigitsV1::INFO,"und","latn");
+    let percent=raw(&cat,DecimalPercentV1::INFO,"en","");
+    let rules=raw(&cat,PluralsCardinalV1::INFO,"en","");
+    let short=raw(&cat,DecimalCompactShortV1::INFO,"en","");
+    let long=raw(&cat,DecimalCompactLongV1::INFO,"en","");
+    for (i,(v,s,is_long)) in [(12300.,0,false),(9274743.,0,true),(12.,1,true),
+        (-12.,1,false),(0.5,1,false),(999.5,0,false),(0.0125,0,false),(0.,0,false),
+        (1250.,0,false),(-1350.,0,false),(1e12,0,true)].into_iter().enumerate(){
+        let opts=NumberOptions{style:if s==0{NumberStyle::Decimal}else{NumberStyle::Percent},
+            notation:if is_long{NumberNotation::CompactLong}else{NumberNotation::CompactShort},..Default::default()};
+        let want=cat.format_number("en",&opts,v).unwrap();
+        let patterns=if is_long{&long}else{&short};
+        start(&format!("compact_{i}"));
+        writer();
+        answer(format!("intl_compact(patterns: {patterns}, rules: {rules}, symbols: {symbols}, digits: {digits}, percent: {percent}, bits: {}, style: {s}, grouping: true, minimum: 256, maximum: 256, edit dst: dst.as_mut_slice())",v.to_bits()),&want);
+    }
+    for (i,v) in [1000.,1200.,2100.,1200000.].into_iter().enumerate() {
+        let want=cat.format_number("fr",&NumberOptions{notation:NumberNotation::CompactLong,..Default::default()},v).unwrap();
+        let symbols=raw(&cat,DecimalSymbolsV1::INFO,"fr","");
+        let patterns=raw(&cat,DecimalCompactLongV1::INFO,"fr","");
+        let rules=raw(&cat,PluralsCardinalV1::INFO,"fr","");
+        start(&format!("french_{i}"));
+        writer();
+        answer(format!("intl_compact(patterns: {patterns}, rules: {rules}, symbols: {symbols}, digits: {digits}, percent: {percent}, bits: {}, style: 0, grouping: true, minimum: 256, maximum: 256, edit dst: dst.as_mut_slice())",v.to_bits()),&want);
+    }
+    let fractions=raw(&cat,CurrencyFractionsV1::INFO,"und","");
+    for (i,(l,code,as_code,v,compact)) in [("en","USD",false,0.825,false),("en","USD",false,-1200.,true),
+        ("en","USD",true,1200.,true),("en","USD",false,f64::NAN,false),
+        ("en","USD",false,f64::NEG_INFINITY,false),("en","JPY",true,1234.5,false),
+        ("de","EUR",false,1234.56,false),("de","EUR",false,-1234.5,false)].into_iter().enumerate(){
+        let display=if as_code{CurrencyDisplay::Code}else{CurrencyDisplay::Symbol};
+        let opts=NumberOptions{style:NumberStyle::Currency{code:code.into(),display},
+            notation:if compact{NumberNotation::CompactShort}else{NumberNotation::Standard},..Default::default()};
+        let want=cat.format_number(l,&opts,v).unwrap();
+        let essentials=raw(&cat,CurrencyEssentialsV1::INFO,l,"");
+        let symbol=if as_code{lit(&[])}else{raw(&cat,CurrencySymbolsV1::INFO,l,code)};
+        let symbols=raw(&cat,DecimalSymbolsV1::INFO,l,"");
+        let patterns=if compact{short.clone()}else{lit(&[])};
+        start(&format!("money_{i}"));
+        writer();
+        answer(format!("intl_currency(essentials: {essentials}, fractions: {fractions}, symbol: {symbol}, code: {}, symbols: {symbols}, digits: {digits}, compact: {patterns}, rules: {rules}, bits: {}, minimum: 256, maximum: 256, edit dst: dst.as_mut_slice())",lit(code.as_bytes()),v.to_bits()),&want);
+    }
+    for (i,(l,t,upper)) in [("tr","istanbul",true),("tr","Iİ",false),("az","i",true),
+        ("en-US","Straße",true),("el","ΟΣ",false),("en","İ",false)].into_iter().enumerate(){
+        let want=if upper{cat.to_locale_upper_case(l,t)}else{cat.to_locale_lower_case(l,t)}.unwrap();
+        start(&format!("case_{i}"));
+        writer();
+        answer(format!("intl_case(locale: {}, text: {}, upper: {upper}, edit dst: dst.as_mut_slice())",lit(l.as_bytes()),lit(t.as_bytes())),&want);
+    }
+    // Give Pilot a small independent blob of real root payloads. Query
+    // Rust's full provider for the formatter results and eviction trace.
+    let mut small=BlobBuilder::new();
+    for (m,attr) in [(DecimalSymbolsV1::INFO,""),(DecimalDigitsV1::INFO,"latn"),
+                     (PluralsCardinalV1::INFO,""),(ListAndV1::INFO,"W"),
+                     (DatetimeRelativeDayLongV1::INFO,"")] {
+        let loc=DataLocale::default();
+        let mut req=DataRequest::default();
+        req.id=DataIdentifierBorrowed::for_marker_attributes_and_locale(DataMarkerAttributes::try_from_str(attr).unwrap(),&loc);
+        let r=DynamicDataProvider::<BufferMarker>::load_data(cat.provider(),m,req).unwrap();
+        small.insert_entry(m,r.metadata.checksum,"und",attr,r.payload.get().to_vec());
+    }
+    let wire=small.finish().unwrap();
+    start("cache");
+    println!("\tlet wire: Slice[u8]={}",lit(&wire));
+    println!("\tvar index: FixedArray[u32, 32]=fixed_new()\n\tvar state: FixedArray[u64, 3527]=fixed_new()\n\tvar keys: FixedArray[u8, 1024]=fixed_new()\n\tvar dst: FixedArray[u8, 50]=fixed_new()\n\tvar ends: FixedArray[u32, 2]=fixed_new()\n\tends[0]=1\n\tends[1]=2");
+    println!("\tif intl_decode(src: wire, edit index: index.as_mut_slice())<0: return false");
+    let mut fresh=IntlCatalogue::from_postcard(&blob).unwrap();
+    for (kind,opt) in [(0,64),(2,0),(3,0),(4,9)] {
+        let v=2.;
+        let want=match kind {
+            0=>fresh.format_number("und",&NumberOptions::default(),v).unwrap(),
+            2=>fresh.select_plural("und",PluralKind::Cardinal,v).unwrap().to_string(),
+            3=>fresh.format_list("und",ListKind::Conjunction,ListWidth::Long,&["a","b"]).unwrap(),
+            _=>fresh.format_relative_time("und",RelativeUnit::Day,RelativeWidth::Long,RelativeNumeric::Always,v).unwrap(),
+        };
+        let result=if kind==2{["zero","one","two","few","many","other"].iter().position(|s|*s==want).unwrap()}else{want.len()};
+        println!("\tif intl_call(src: wire, index: index.as_slice(), tag: b\"und\", category: {kind}, options: {opt}, code: b\"\", bits: {}, minimum: 256, maximum: 256, text: b\"ab\", ends: ends.as_slice(), edit state: state.as_mut_slice(), edit keys: keys.as_mut_slice(), edit dst: dst.as_mut_slice())!={result}: return false",v.to_bits());
+        if kind!=2 { println!("\tif true:\n\t\tif not dst.as_slice().eq_at(0, {}): return false",lit(want.as_bytes())); }
+        println!("\tif state[0]!={} or state[{}]!=1: return false",fresh.formatter_builds(),kind+1);
+    }
+    let mut tags=vec!["uNd-x-test".to_string(),"bad locale!".into(),"en-us".into(),"en-US-t-es".into(),"en-US-u-nu-latn".into()];
+    for i in 0..66 {tags.push(format!("en-{:03}",i));}
+    tags.extend(["en-003".into(),"en-066".into(),"en-002".into(),"en-003".into()]);
+    for tag in tags {
+        let ok=fresh.validate_number_options(&tag,&NumberOptions::default()).is_ok();
+        println!("\tif (intl_ensure(src: wire, index: index.as_slice(), tag: {}, category: 0, options: 64, code: b\"\", edit state: state.as_mut_slice(), edit keys: keys.as_mut_slice())>0)!={ok}: return false",lit(tag.as_bytes()));
+        println!("\tif state[0]!={} or state[1]!={}: return false",fresh.formatter_builds(),fresh.cache_len().0);
+    }
+    println!("\treturn true");
 }

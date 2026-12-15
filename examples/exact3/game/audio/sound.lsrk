@@ -5,7 +5,8 @@
 const GA_ROW: u32=24
 
 fn ga_units(x, hi: f32) -> bool:
-	return x>=GA_NIL and x<=hi
+	let ga_nil: f32=0.0
+	return x>=ga_nil and x<=hi
 
 @export_abi
 pub fn ga_frames(count, stereo: u64) -> u64:
@@ -13,6 +14,8 @@ pub fn ga_frames(count, stereo: u64) -> u64:
 
 @export_abi
 pub fn ga_source_refusal(a: Slice[u64], p: u32) -> u32:
+	let ga_nil: f32=0.0
+	let ga_one: f32=1.0
 	if a[p+1]==0:
 		let n=ga_frames(count: a[p+5], stereo: a[p+2])
 		if a[p+3]==0: return 1
@@ -21,13 +24,13 @@ pub fn ga_source_refusal(a: Slice[u64], p: u32) -> u32:
 		if n>=2147483648: return 4
 		return 0
 	let hz=ga_float(a[p+6])
-	if a[p+1]!=5 and not (gm_finite(hz) and hz>GA_NIL): return 5
+	if a[p+1]!=5 and not (gm_finite(hz) and hz>ga_nil): return 5
 	let seconds=ga_float(a[p+7])
 	let longest: f32=300.0
-	if not (seconds>GA_NIL and seconds<=longest): return 6
+	if not (seconds>ga_nil and seconds<=longest): return 6
 	for i in 8..<12:
 		var hi=longest
-		if i==10: hi=GA_ONE
+		if i==10: hi=ga_one
 		if not ga_units(x: ga_float(a[p+i]), hi:): return 7
 	return 0
 
@@ -38,14 +41,16 @@ pub fn ga_filter_refusal(low, high: f32) -> u32:
 
 @export_abi
 pub fn ga_distance_refusal(model: u64, a, b, c: f32) -> u32:
+	let ga_nil: f32=0.0
 	let valid=ga_units(x: a, hi: 1000000000.0) and ga_units(x: b, hi: 1000000000.0)
 	if model==1:
 		if valid and a<b and ga_units(x: c, hi: 1.0): return 0
 		return 10
-	if valid and a>GA_NIL: return 0
+	if valid and a>ga_nil: return 0
 	return 9
 
 fn ga_falloff(x: f64, y: f32) -> f32:
+	let ga_nil: f32=0.0
 	let bits=f64_to_bits(x)
 	var e=as_i32(bits>>52)-1023
 	var m=f64_from_bits((bits&0x000fffffffffffff)|0x3ff0000000000000)
@@ -59,7 +64,7 @@ fn ga_falloff(x: f64, y: f32) -> f32:
 		series=1.0/u32_to_f64(9-i*2)+t2*series
 	let log=i32_to_f64(e)+t*series*(2.0/0.6931471805599453)
 	let power=(-f32_to_f64(y))*log
-	if power< -126.0: return GA_NIL
+	if power< -126.0: return ga_nil
 	let n=as_i64(0)-%f64_to_i64_sat(0.5-power)
 	let g=(power-i64_to_f64(n))*0.6931471805599453
 	var r: f64=1.0
@@ -69,14 +74,15 @@ fn ga_falloff(x: f64, y: f32) -> f32:
 
 @export_abi
 pub fn ga_distance_gain(model: u64, a, b, c, d: f32, seed: u32) -> f32:
-	if seed==57 or (model==0 and a==GA_ONE and b==GA_ONE and seed!=59):
-		return GA_ONE/gm_max(a: d, b: GA_ONE)
+	let ga_one: f32=1.0
+	if seed==57 or (model==0 and a==ga_one and b==ga_one and seed!=59):
+		return ga_one/gm_max(a: d, b: ga_one)
 	let far=gm_max(a: d, b: a)
 	if model==0: return a/(a+b*(far-a))
 	if model==1:
 		var distance=gm_min(a: far, b:)
 		if seed==58: distance=far
-		return GA_ONE-c*(distance-a)/(b-a)
+		return ga_one-c*(distance-a)/(b-a)
 	if seed==60: return ga_falloff(x: f32_to_f64(far/a), y: b)
 	return ga_falloff(x: f32_to_f64(far)/f32_to_f64(a), y: b)
 
@@ -95,6 +101,8 @@ fn ga_heard_refusal(a: Slice[u64], p: u32) -> u32:
 // One logical insert per call. Report room for retry before publishing.
 @export_abi
 pub fn ga_register(edit a: Slice[u64], edit data: Slice[u8], name: Slice[u8], params: Slice[u64], pcm: Slice[i32], op, used, size: u32, edit err: Slice[u64]) -> u32:
+	let ga_nil: f32=0.0
+	let ga_one: f32=1.0
 	if not gd_utf8(name): return 472
 	let id=gd_fnv1a(name)
 	err[0]=id
@@ -112,8 +120,8 @@ pub fn ga_register(edit a: Slice[u64], edit data: Slice[u8], name: Slice[u8], pa
 			for j in 14..<18:
 				a[at+j]=params[j]
 		var mask: u64=0
-		if ga_float(a[at+12])!=GA_NIL or ga_float(a[at+13])!=GA_NIL: mask=1
-		if a[at+14]!=0 or ga_float(a[at+15])!=GA_ONE or ga_float(a[at+16])!=GA_ONE: mask=mask|2
+		if ga_float(a[at+12])!=ga_nil or ga_float(a[at+13])!=ga_nil: mask=1
+		if a[at+14]!=0 or ga_float(a[at+15])!=ga_one or ga_float(a[at+16])!=ga_one: mask=mask|2
 		a[at+18]=mask
 		a[at+22]=0
 		return 0
@@ -187,11 +195,12 @@ fn ga_get(edit r: GDReader, src: Slice[u8], kind: u32) -> u64:
 	return gd_read(edit r:, src:, kind:)
 
 fn ga_bank_read(edit r: GDReader, src: Slice[u8], edit a: Slice[u64], p, seed: u32, plain: bool) -> u32:
+	let ga_one: f32=1.0
 	let start=r.pos
 	var tag=ga_get(edit r:, src:, kind: 1)
 	if plain and (tag==6 or tag==7): return 486
-	a[p+15]=ga_bits(GA_ONE)
-	a[p+16]=ga_bits(GA_ONE)
+	a[p+15]=ga_bits(ga_one)
+	a[p+16]=ga_bits(ga_one)
 	if tag==6:
 		a[p+18]=1
 		a[p+12]=ga_get(edit r:, src:, kind: 9)
@@ -215,8 +224,8 @@ fn ga_bank_read(edit r: GDReader, src: Slice[u8], edit a: Slice[u64], p, seed: u
 	if seed==61:
 		for j in 12..<18:
 			a[p+j]=0
-		a[p+15]=ga_bits(GA_ONE)
-		a[p+16]=ga_bits(GA_ONE)
+		a[p+15]=ga_bits(ga_one)
+		a[p+16]=ga_bits(ga_one)
 	a[p+1]=tag
 	if tag>5:
 		r.at=r.pos

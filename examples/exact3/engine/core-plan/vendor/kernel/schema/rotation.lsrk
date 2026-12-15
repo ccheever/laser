@@ -1,0 +1,77 @@
+fn sc_angle(s: Slice[u8]) -> f32:
+	var n=s.len
+	var k: f32=1.0
+	if sc_suffix(s:,end:b"deg"):
+		n-=3
+	else if sc_suffix(s:,end:b"grad"):
+		n-=4
+		k=0.9
+	else if sc_suffix(s:,end:b"rad"):
+		n-=3
+		k=180.0/3.141592653589793
+	else if sc_suffix(s:,end:b"turn"):
+		n-=4
+		k=360.0
+	return sc_float(s:s.take(n),css:true)*k
+
+fn sc_axis(s: Slice[u8]) -> u32:
+	if s.len!=1: return SC_NONE
+	let c=sc_lower(s[0])
+	if c<120 or c>122: return SC_NONE
+	return as_u32(c)-120
+
+@export_abi
+fn sc_rotation(s: Slice[u8], edit dst: Slice[f32]) -> bool:
+	if dst.len<4 or not sc_utf8(s): return false
+	let a=sc_word(s:,pos:0)
+	let b=sc_word(s:,pos:a.b)
+	let c=sc_word(s:,pos:b.b)
+	let d=sc_word(s:,pos:c.b)
+	if a.a==s.len or sc_skip(s:,pos:d.b)!=s.len: return false
+	let first=s.tail(a.a).take(a.b-a.a)
+	let second=s.tail(b.a).take(b.b-b.a)
+	var x: f32=0.0
+	var y: f32=0.0
+	var z: f32=1.0
+	var angle: f32=0.0
+	if b.a==s.len:
+		if not sc_ci(a:first,b:b"none"): angle=sc_angle(first)
+	else if c.a==s.len:
+		var axis=sc_axis(first)
+		angle=sc_angle(second)
+		if first.len!=1 or not sc_finite(angle):
+			axis=sc_axis(second)
+			angle=sc_angle(first)
+		if axis==SC_NONE: return false
+		if axis!=2: z=0.0
+		if axis==0: x=1.0
+		if axis==1: y=1.0
+	else:
+		if d.a==s.len: return false
+		let third=s.tail(c.a).take(c.b-c.a)
+		let last=s.tail(d.a).take(d.b-d.a)
+		if sc_css_number(first):
+			x=sc_float(s:first,css:true)
+			y=sc_float(s:second,css:true)
+			z=sc_float(s:third,css:true)
+			angle=sc_angle(last)
+		else:
+			x=sc_float(s:second,css:true)
+			y=sc_float(s:third,css:true)
+			z=sc_float(s:last,css:true)
+			angle=sc_angle(first)
+		if not sc_finite(x) or not sc_finite(y) or not sc_finite(z): return false
+		if x==0.0 and y==0.0 and z==0.0: return false
+	if not sc_finite(angle): return false
+	dst[0]=x
+	dst[1]=y
+	dst[2]=z
+	dst[3]=angle
+	return true
+
+@export_abi
+fn test_sc_rotation() -> bool:
+	var v: FixedArray[f32,4]=fixed_new()
+	if sc_rotation(s:b"0 0 0 1",edit dst:v.as_mut_slice()): return false
+	if not sc_rotation(s:b".25turn X",edit dst:v.as_mut_slice()): return false
+	return v[0]==1.0 and v[1]==0.0 and v[2]==0.0 and v[3]==90.0

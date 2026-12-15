@@ -1,0 +1,57 @@
+const SE_FIRST: Slice[u8]=b"\x46\x01\x02\x03\x1e\x05\x06\x1e\x08\x1e\x0a\x0b\x0c\x0d\x1e\x0f\x47\x47\x12\x13\x23\x15\x1e\x2b\x49\x19\x1a"
+pub fn test_presentation_refusal() -> bool:
+	var state: FixedArray[u64, 5]=fixed_new()
+	if not se_about(edit state: state.as_mut_slice(), serial: 23): return false
+	if se_present(edit state: state.as_mut_slice(), step: 2, revision: 3, ok: true)!=3: return false
+	if se_present(edit state: state.as_mut_slice(), step: 3, revision: 3, ok: false)!=0: return false
+	if state[2]!=3 or state[3]!=0 or state[4]!=23: return false
+	if se_finish(edit state: state.as_mut_slice(), tag: 5, verdict: 0, disposition: 2, moved: true, opened: true, ok: true)!=4: return false
+	if se_style(edit state: state.as_mut_slice(), step: 0, staged: true, ok: true)!=12: return false
+	return se_disposition(tag: 5, disposition: 2, failed: true)==2 and se_disposition(tag: 5, disposition: 0, failed: true)==1
+
+pub fn test_cleanup() -> bool:
+	var state: FixedArray[u64, 5]=fixed_new()
+	if not se_about(edit state: state.as_mut_slice(), serial: 0): return false
+	for i in 0..<11:
+		if se_style(edit state: state.as_mut_slice(), step: i, staged: true, ok: true)!=i+1: return false
+	if state[4]!=1: return false
+	if se_style(edit state: state.as_mut_slice(), step: 3, staged: true, ok: false)!=6: return false
+	if se_style(edit state: state.as_mut_slice(), step: 4, staged: true, ok: false)!=5: return false
+	if se_style(edit state: state.as_mut_slice(), step: 5, staged: true, ok: false)!=6: return false
+	if se_style(edit state: state.as_mut_slice(), step: 6, staged: true, ok: false)!=90: return false
+	if se_style(edit state: state.as_mut_slice(), step: 6, staged: false, ok: true)!=8: return false
+	state[4]=0xffffffffffffffff
+	return se_style(edit state: state.as_mut_slice(), step: 2, staged: true, ok: true)==90
+
+pub fn test_ownership() -> bool:
+	if se_copy(step: 0, missing: true, original: true, changed: true, absolute: true)!=5: return false
+	if se_copy(step: 0, missing: false, original: true, changed: true, absolute: false)!=6: return false
+	if se_copy(step: 2, missing: false, original: true, changed: false, absolute: true)!=7: return false
+	if se_collect(directory: true, exact: true, forma: true)!=0: return false
+	if se_collect(directory: false, exact: false, forma: true)!=2: return false
+	if se_start(candidate: true, step: 0, fresh: false)!=4: return false
+	if se_start(candidate: false, step: 6, fresh: false)!=12: return false
+	if se_start(candidate: true, step: 4, fresh: true)!=6: return false
+	if se_error(0)!=1 or se_error(8)!=2 or se_error(5)!=3: return false
+	return se_drain(4)==5 and se_drain(5)==0
+
+pub fn test_replay_checks() -> bool:
+	if se_replay(tag: 21, expected: 99, actual: 99, after: false)!=0: return false
+	if se_replay(tag: 13, expected: 15, actual: 0, after: false)!=2: return false
+	if se_replay(tag: 13, expected: 15, actual: 0, after: true)!=4: return false
+	if not se_live(ticket: 1, session: 2, owner: 3, other_ticket: 1, other_session: 2, other_owner: 3, same_kind: true): return false
+	if se_live(ticket: 1, session: 2, owner: 3, other_ticket: 0, other_session: 2, other_owner: 3, same_kind: true): return false
+	if se_live(ticket: 1, session: 2, owner: 3, other_ticket: 1, other_session: 0, other_owner: 3, same_kind: true): return false
+	if se_live(ticket: 1, session: 2, owner: 3, other_ticket: 1, other_session: 2, other_owner: 0, same_kind: true): return false
+	return not se_live(ticket: 1, session: 2, owner: 3, other_ticket: 1, other_session: 2, other_owner: 3, same_kind: false)
+
+pub fn test_record_requests() -> bool:
+	for t in 0..<27:
+		if se_act(tag: t, step: 0, result: 0, flag: false)!=as_u32(SE_FIRST[t]): return false
+	if se_act(tag: 5, step: 5, result: 1, flag: false)!=41: return false
+	if se_act(tag: 7, step: 7, result: 1, flag: false)!=76: return false
+	if se_act(tag: 13, step: 13, result: 15, flag: true)!=46: return false
+	if se_act(tag: 13, step: 13, result: 21, flag: true)!=47: return false
+	if se_act(tag: 20, step: 0, result: 0, flag: true)!=72: return false
+	if se_act(tag: 25, step: 0, result: 0, flag: true)!=74: return false
+	return se_act(tag: 9, step: 30, result: 0, flag: false)==44

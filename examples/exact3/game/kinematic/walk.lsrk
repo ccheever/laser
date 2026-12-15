@@ -1,0 +1,188 @@
+// The caller supplies the position after resolving penetration and each
+// ground or slide completion. A failed snap preserves the previous position.
+@export_abi
+pub fn kin_walk_new(start, position, motion: GMV3) -> KinWalk:
+	let z=gm_v3_zero()
+	let zero: f32=kin_zero
+	return KinWalk(start:, position:, motion:, vector: z, normal: z, snapped: z, base: zero, stood: 0, on: 0, stage: 1, action: 1)
+
+@export_abi
+pub fn kin_walk(s: KinWalk, answer, plane: GMV3, found, walkable: bool, base, snap: f32) -> KinWalk:
+	var r=s
+	let zero: f32=kin_zero
+	if s.stage==1:
+		if found: r.stood=1
+		r.vector=kin_flat(v: kin_level(s.motion), plane:)
+		r.stage=2
+		if not gm_v3_eq(a: r.vector, b: gm_v3_zero()):
+			if found and s.motion.y<=zero:
+				r.on=1
+				r.base=base
+				if walkable: r.vector=kin_turned(v: r.vector, n: answer, plane:)
+			r.action=2
+			return r
+	if s.stage==2 or s.stage==3: r.position=answer
+	if r.stage==2:
+		r.stage=3
+		if s.motion.y!=zero:
+			r.vector=GMV3(x: zero, y: s.motion.y, z: zero)
+			r.action=3
+			return r
+	if r.stage==3:
+		r.action=1
+		r.stage=7
+		if r.stood!=0 and s.motion.y<=zero: r.stage=4
+		return r
+	if s.stage==4:
+		if not found:
+			r.vector=GMV3(x: zero, y: -snap, z: zero)
+			r.stage=5
+			r.action=4
+			return r
+		r.stage=7
+		r.action=1
+		return r
+	if s.stage==5:
+		r.snapped=answer
+		r.stage=6
+		r.action=5
+		return r
+	if s.stage==6:
+		if found: r.position=s.snapped
+		r.stage=7
+		r.action=1
+		return r
+	r.action=0
+	r.vector=gm_v3_sub(a: r.position, b: r.start)
+	r.normal=gm_v3_zero()
+	if found: r.normal=answer
+	return r
+
+@export_abi
+pub fn kin_step_new(p, forward, plane: GMV3, base, height: f32, any: bool) -> KinStep:
+	let zero: f32=kin_zero
+	let one: f32=kin_one
+	let ten: f32=10.0
+	var h=height
+	if any: h=h*ten
+	let lift=kin_flat(v: GMV3(x: zero, y: h, z: zero), plane:)
+	let reach=gm_v3_length(lift)
+	let f=kin_flat(v: forward, plane:)
+	var r=KinStep(position: p, forward: f, up: gm_v3_zero(), vector: lift, reach:, rise: zero, length: gm_v3_length(f), foot: zero, base:, room: zero, stage: 1, action: 0)
+	if reach!=zero:
+		r.action=1
+		r.up=gm_v3_scale(a: lift, k: one/reach)
+	return r
+
+fn kin_travel(length, distance: f32, found: bool) -> f32:
+	if found and distance<length: return distance
+	return length
+
+// Yield 1 for a sweep, 2 for a checked commit, 3 for a support test,
+// 4 for a completed step and 0 for refusal.
+@export_abi
+pub fn kin_step(s: KinStep, answer: GMV3, c: KinCharacter, distance, room, point: f32, found, any, unrest: bool) -> KinStep:
+	let eighth: f32=kin_eighth
+	let half: f32=kin_half
+	let one: f32=kin_one
+	let least=c.skin*eighth
+	var r=s
+	r.stage=s.stage+1
+	r.action=0
+	if s.stage==1:
+		r.rise=kin_travel(length: s.reach, distance:, found:)
+		if not kin_makes(distance: r.rise, least:, unrest:) or not kin_makes(distance: s.length, least:, unrest:): return r
+		r.vector=gm_v3_add(a: s.position, b: gm_v3_scale(a: s.up, k: r.rise))
+		r.room=room
+		r.action=2
+	else if s.stage==2:
+		r.position=answer
+		r.foot=answer.y-c.height*half
+		r.vector=s.forward
+		r.action=1
+	else if s.stage==3:
+		let advance=kin_travel(length: s.length, distance:, found:)
+		if not kin_makes(distance: advance, least:, unrest:): return r
+		let dir=gm_v3_scale(a: s.forward, k: one/s.length)
+		r.vector=gm_v3_add(a: s.position, b: gm_v3_scale(a: dir, k: advance))
+		r.room=room
+		r.action=2
+	else if s.stage==4:
+		r.position=answer
+		r.reach=s.rise+c.snap
+		r.vector=gm_v3_scale(a: gm_v3_neg(s.up), k: r.reach)
+		r.action=1
+	else if s.stage==5:
+		if not found: return r
+		r.room=room
+		r.action=3
+	else if s.stage==6:
+		if not found or not (any or (point-s.base<=c.step+c.skin and point<=s.foot)): return r
+		let travel=kin_travel(length: s.reach, distance:, found: true)
+		r.vector=gm_v3_sub(a: s.position, b: gm_v3_scale(a: s.up, k: travel))
+		r.action=2
+	else:
+		r.position=answer
+		r.action=4
+	return r
+
+@export_abi
+pub fn kin_ground(near, y, skin: f32) -> bool:
+	return near*y<=skin
+
+@export_abi
+pub fn kin_out(depth, skin, least: f32, i: u32) -> u32:
+	if depth<=skin: return 0
+	if depth-skin>=least or i==4: return 2
+	return 1
+
+@export_abi
+pub fn kin_ease(p: GMV3, skin, within: f32, pushed: bool) -> bool:
+	let ease: f32=0.015625
+	let slack: f32=kin_slack
+	return pushed or within>kin_max(a: skin*ease, b: kin_far(p)*slack)
+
+@export_abi
+pub fn kin_reach(old, radius, height: f32) -> f32:
+	let half: f32=kin_half
+	var r=old
+	if radius>r: r=radius
+	if height*half>r: r=height*half
+	return r
+
+@export_abi
+pub fn kin_grow(reach, height, skin: f32, p, motion: GMV3) -> f32:
+	let factor: f32=1.0009765625
+	let slack: f32=kin_slack
+	return reach*factor+height+skin+(kin_far(p)+gm_v3_length(motion))*slack
+
+@export_abi
+pub fn kin_carry(start, by: GMV3, distance, least: f32, found, unrest: bool) -> GMV3:
+	let length=gm_v3_length(by)
+	let travel=kin_travel(length:, distance:, found:)
+	if travel==length: return gm_v3_add(a: start, b: by)
+	if not kin_makes(distance: travel, least:, unrest:): return start
+	return gm_v3_add(a: start, b: gm_v3_scale(a: by, k: travel/length))
+
+@export_abi
+pub fn kin_anchor(end, translation, scale: GMV3, rotation: GMQuat) -> GMV3:
+	let d=gm_v3_sub(a: end, b: translation)
+	let v=gm_q_rotate(q: gm_q_inverse(rotation), v: d)
+	return GMV3(x: v.x/scale.x, y: v.y/scale.y, z: v.z/scale.z)
+
+@export_abi
+pub fn kin_body_placement(translation: GMV3) -> GMPose:
+	return GMPose(t: translation, q: gm_identity(), s: gm_v3_one())
+
+@export_abi
+pub fn kin_motion(i: u32) -> GMV3:
+	let speed: f32=0.05
+	let fall: f32= -0.1
+	let side: f32=0.03
+	if i%50<25: return GMV3(x: speed, y: fall, z: side)
+	return GMV3(x: -speed, y: fall, z: side)
+
+@export_abi
+pub fn kin_digest(script, world: u64) -> u64:
+	let h=gd_word(v: gd_hasher(), word: script, rounds: 1)
+	return gd_finish(v: gd_word(v: h, word: world, rounds: 1), rounds: 1, final_rounds: 3)

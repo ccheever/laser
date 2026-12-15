@@ -8,19 +8,19 @@ Reviewed production K by function name, body, constants and callers. Excluded ba
 | ---: | --- | ---: |
 | 28 | [Hex digits, escapes and byte strings](#family-1) | 63 |
 | 27 | [Byte order and substring search](#family-2) | 38 |
-| 26 | [UTF-8 validation and scalar decoding](#family-3) | 35 |
+| 26 | [UTF-8 validation and scalar decoding](#family-3) | 36 |
 | 25 | [Decimal integer output](#family-4) | 28 |
-| 23 | [Byte or integer key indexes](#family-5) | 37 |
+| 24 | [Byte or integer key indexes](#family-5) | 38 |
 | 19 | [Whitespace scanning](#family-6) | 30 |
-| 17 | [Decimal integer input](#family-7) | 27 |
-| 17 | [Other byte cursors and integer codecs](#family-8) | 27 |
-| 16 | [JSON tokens and readers](#family-9) | 44 |
+| 18 | [Other byte cursors and integer codecs](#family-7) | 28 |
+| 17 | [Decimal integer input](#family-8) | 27 |
+| 16 | [JSON tokens and readers](#family-9) | 45 |
 | 15 | [UTF-8 scalar emission](#family-10) | 15 |
 | 14 | [ASCII classification and case](#family-11) | 20 |
 | 12 | [JSON quotes and writers](#family-12) | 25 |
 | 11 | [Binary search and ordered insertion](#family-13) | 16 |
 | 11 | [Sorting](#family-14) | 12 |
-| 9 | [Sticky readers and writers](#family-15) | 20 |
+| 9 | [Sticky readers and writers](#family-15) | 25 |
 | 7 | [SHA-256](#family-16) | 24 |
 | 6 | [FNV-1a and word variants](#family-17) | 12 |
 | 5 | [Float input and decimal conversion](#family-18) | 7 |
@@ -129,7 +129,7 @@ Reviewed production K by function name, body, constants and callers. Excluded ba
 | num | [utf8.lsrk:3 `num_utf8`](../num/utf8.lsrk#L3) |
 | piece-table | [text.lsrk:2 `pt_width`](../piece-table/text.lsrk#L2), [text.lsrk:19 `pt_utf`](../piece-table/text.lsrk#L19) |
 | plan | [reader.lsrk:4 `plan_utf8`](../plan/reader.lsrk#L4) |
-| route | [codec.lsrk:14 `rtUtf`](../route/codec.lsrk#L14) |
+| route | [codec.lsrk:14 `rtUtf`](../route/codec.lsrk#L14), [codec.lsrk:31 `rtValid`](../route/codec.lsrk#L31) |
 | session/verify/api | [json.lsrk:100 `sv_utf8`](../session/verify/api/json.lsrk#L100) |
 | store/api | [utf8.lsrk:2 `sa_utf8`](../store/api/utf8.lsrk#L2) |
 | store/collection-api | [lib.lsrk:97 `ca_utf8`](../store/collection-api/lib.lsrk#L97) |
@@ -170,7 +170,7 @@ Reviewed production K by function name, body, constants and callers. Excluded ba
 | trust | [serialize.lsrk:16 `trust_write_num`](../trust/serialize.lsrk#L16) |
 
 <a id="family-5"></a>
-## Byte or integer key indexes (23)
+## Byte or integer key indexes (24)
 
 | Crate | File, line and function |
 | --- | --- |
@@ -185,6 +185,7 @@ Reviewed production K by function name, body, constants and callers. Excluded ba
 | kernel/schema | [build/rows.lsrk:51 `sc_locate`](../kernel/schema/build/rows.lsrk#L51), [build/rows.lsrk:124 `sc_find`](../kernel/schema/build/rows.lsrk#L124) |
 | layout/unit | [audit_table.lsrk:34 `lu_entry`](../layout/unit/audit_table.lsrk#L34), [audit_table.lsrk:42 `lu_group`](../layout/unit/audit_table.lsrk#L42) |
 | location | [maps.lsrk:31 `loc_lookup`](../location/maps.lsrk#L31) |
+| markdown | [style.lsrk:3 `md_note`](../markdown/style.lsrk#L3) |
 | model | [storage.lsrk:42 `model_find`](../model/storage.lsrk#L42), [storage.lsrk:63 `model_set`](../model/storage.lsrk#L63) |
 | piece-table | [rows.lsrk:119 `pt_lookup`](../piece-table/rows.lsrk#L119) |
 | route | [values.lsrk:197 `rtLower`](../route/values.lsrk#L197), [values.lsrk:216 `rtInsert`](../route/values.lsrk#L216) |
@@ -224,6 +225,30 @@ Reviewed production K by function name, body, constants and callers. Excluded ba
 | text/tables | [ucd.lsrk:50 `tt_space`](../text/tables/ucd.lsrk#L50) |
 
 <a id="family-7"></a>
+## Other byte cursors and integer codecs (18)
+
+| Crate | File, line and function |
+| --- | --- |
+| canvas | [list.lsrk:31 `canvas_bits`](../canvas/list.lsrk#L31) |
+| contract/certify-validator | [writer.lsrk:7 `cv_byte`](../contract/certify-validator/writer.lsrk#L7) |
+| game/data | [codec.lsrk:19 `gd_take`](../game/data/codec.lsrk#L19), [codec.lsrk:48 `gd_read`](../game/data/codec.lsrk#L48), [codec.lsrk:109 `gd_put`](../game/data/codec.lsrk#L109) |
+| game/durable | [bytes.lsrk:8 `gd_word`](../game/durable/bytes.lsrk#L8) |
+| game/host | [bytes.lsrk:1 `gh_put`](../game/host/bytes.lsrk#L1) |
+| gpu/device | [wire.lsrk:18 `gd_word`](../gpu/device/wire.lsrk#L18), [wire.lsrk:22 `gd_put`](../gpu/device/wire.lsrk#L22) |
+| gpu/manifest | [bytes.lsrk:18 `gm_put`](../gpu/manifest/bytes.lsrk#L18) |
+| js/value | [codec.lsrk:2 `jv_read`](../js/value/codec.lsrk#L2), [codec.lsrk:11 `jv_le`](../js/value/codec.lsrk#L11) |
+| location | [restore.lsrk:13 `loc_emit_num`](../location/restore.lsrk#L13), [restore.lsrk:96 `loc_read_num`](../location/restore.lsrk#L96) |
+| num | [writer.lsrk:12 `num_byte`](../num/writer.lsrk#L12), [writer.lsrk:16 `num_bytes`](../num/writer.lsrk#L16) |
+| plan | [reader.lsrk:48 `plan_reader_reserve`](../plan/reader.lsrk#L48), [writer.lsrk:17 `plan_writer_bytes`](../plan/writer.lsrk#L17), [writer.lsrk:60 `plan_writer_string`](../plan/writer.lsrk#L60), [writer.lsrk:87 `plan_reader_string`](../plan/writer.lsrk#L87) |
+| scene | [exgl.lsrk:4 `scene_put32`](../scene/exgl.lsrk#L4) |
+| session/verify/api | [writer.lsrk:7 `sv_byte`](../session/verify/api/writer.lsrk#L7) |
+| store/api | [bytes.lsrk:8 `sa_word`](../store/api/bytes.lsrk#L8) |
+| store/faults | [disk.lsrk:5 `sf_num`](../store/faults/disk.lsrk#L5) |
+| store/operation | [sha256.lsrk:135 `op_number`](../store/operation/sha256.lsrk#L135), [wire.lsrk:38 `op_u16`](../store/operation/wire.lsrk#L38) |
+| store/reader | [selector.lsrk:22 `sr_word`](../store/reader/selector.lsrk#L22) |
+| toolchain/api | [writer.lsrk:7 `tc_byte`](../toolchain/api/writer.lsrk#L7) |
+
+<a id="family-8"></a>
 ## Decimal integer input (17)
 
 | Crate | File, line and function |
@@ -246,35 +271,12 @@ Reviewed production K by function name, body, constants and callers. Excluded ba
 | toolchain/api | [json.lsrk:92 `tc_num`](../toolchain/api/json.lsrk#L92), [update.lsrk:6 `tc_number_part`](../toolchain/api/update.lsrk#L6), [writer.lsrk:116 `tc_uint`](../toolchain/api/writer.lsrk#L116) |
 | trust | [origin.lsrk:16 `trust_ipv4`](../trust/origin.lsrk#L16), [origin.lsrk:101 `trust_valid_origin_url`](../trust/origin.lsrk#L101), [parse.lsrk:84 `trust_decimal`](../trust/parse.lsrk#L84) |
 
-<a id="family-8"></a>
-## Other byte cursors and integer codecs (17)
-
-| Crate | File, line and function |
-| --- | --- |
-| contract/certify-validator | [writer.lsrk:7 `cv_byte`](../contract/certify-validator/writer.lsrk#L7) |
-| game/data | [codec.lsrk:19 `gd_take`](../game/data/codec.lsrk#L19), [codec.lsrk:48 `gd_read`](../game/data/codec.lsrk#L48), [codec.lsrk:109 `gd_put`](../game/data/codec.lsrk#L109) |
-| game/durable | [bytes.lsrk:8 `gd_word`](../game/durable/bytes.lsrk#L8) |
-| game/host | [bytes.lsrk:1 `gh_put`](../game/host/bytes.lsrk#L1) |
-| gpu/device | [wire.lsrk:18 `gd_word`](../gpu/device/wire.lsrk#L18), [wire.lsrk:22 `gd_put`](../gpu/device/wire.lsrk#L22) |
-| gpu/manifest | [bytes.lsrk:18 `gm_put`](../gpu/manifest/bytes.lsrk#L18) |
-| js/value | [codec.lsrk:2 `jv_read`](../js/value/codec.lsrk#L2), [codec.lsrk:11 `jv_le`](../js/value/codec.lsrk#L11) |
-| location | [restore.lsrk:13 `loc_emit_num`](../location/restore.lsrk#L13), [restore.lsrk:96 `loc_read_num`](../location/restore.lsrk#L96) |
-| num | [writer.lsrk:12 `num_byte`](../num/writer.lsrk#L12), [writer.lsrk:16 `num_bytes`](../num/writer.lsrk#L16) |
-| plan | [reader.lsrk:48 `plan_reader_reserve`](../plan/reader.lsrk#L48), [writer.lsrk:17 `plan_writer_bytes`](../plan/writer.lsrk#L17), [writer.lsrk:60 `plan_writer_string`](../plan/writer.lsrk#L60), [writer.lsrk:87 `plan_reader_string`](../plan/writer.lsrk#L87) |
-| scene | [exgl.lsrk:4 `scene_put32`](../scene/exgl.lsrk#L4) |
-| session/verify/api | [writer.lsrk:7 `sv_byte`](../session/verify/api/writer.lsrk#L7) |
-| store/api | [bytes.lsrk:8 `sa_word`](../store/api/bytes.lsrk#L8) |
-| store/faults | [disk.lsrk:5 `sf_num`](../store/faults/disk.lsrk#L5) |
-| store/operation | [sha256.lsrk:135 `op_number`](../store/operation/sha256.lsrk#L135), [wire.lsrk:38 `op_u16`](../store/operation/wire.lsrk#L38) |
-| store/reader | [selector.lsrk:22 `sr_word`](../store/reader/selector.lsrk#L22) |
-| toolchain/api | [writer.lsrk:7 `tc_byte`](../toolchain/api/writer.lsrk#L7) |
-
 <a id="family-9"></a>
 ## JSON tokens and readers (16)
 
 | Crate | File, line and function |
 | --- | --- |
-| canvas | [seam.lsrk:129 `canvas_escape`](../canvas/seam.lsrk#L129), [seam.lsrk:161 `canvas_string`](../canvas/seam.lsrk#L161), [seam.lsrk:192 `canvas_array`](../canvas/seam.lsrk#L192) |
+| canvas | [seam.lsrk:109 `canvas_eat`](../canvas/seam.lsrk#L109), [seam.lsrk:129 `canvas_escape`](../canvas/seam.lsrk#L129), [seam.lsrk:161 `canvas_string`](../canvas/seam.lsrk#L161), [seam.lsrk:192 `canvas_array`](../canvas/seam.lsrk#L192) |
 | contract/certify-validator | [json.lsrk:138 `cv_unescape`](../contract/certify-validator/json.lsrk#L138), [json.lsrk:212 `cv_number`](../contract/certify-validator/json.lsrk#L212), [json.lsrk:234 `cv_parse`](../contract/certify-validator/json.lsrk#L234) |
 | engine/core-eval | [native_props.lsrk:22 `ce_json_str`](../engine/core-eval/native_props.lsrk#L22), [native_props.lsrk:64 `ce_json_num`](../engine/core-eval/native_props.lsrk#L64), [native_props.lsrk:86 `ce_json_skip`](../engine/core-eval/native_props.lsrk#L86), [native_props.lsrk:141 `ce_json_get`](../engine/core-eval/native_props.lsrk#L141) |
 | engine/style/api | [json.lsrk:53 `style_string`](../engine/style/api/json.lsrk#L53), [json.lsrk:94 `style_atom`](../engine/style/api/json.lsrk#L94), [json.lsrk:115 `style_parse`](../engine/style/api/json.lsrk#L115) |
@@ -389,13 +391,13 @@ Reviewed production K by function name, body, constants and callers. Excluded ba
 
 | Crate | File, line and function |
 | --- | --- |
-| diag | [pool.lsrk:39 `dg_byte`](../diag/pool.lsrk#L39), [pool.lsrk:48 `dg_put`](../diag/pool.lsrk#L48) |
+| diag | [apply.lsrk:7 `dg_part`](../diag/apply.lsrk#L7), [apply.lsrk:21 `dg_size`](../diag/apply.lsrk#L21), [apply.lsrk:32 `dg_patch`](../diag/apply.lsrk#L32), [pool.lsrk:39 `dg_byte`](../diag/pool.lsrk#L39), [pool.lsrk:48 `dg_put`](../diag/pool.lsrk#L48) |
 | engine/core-eval | [strings.lsrk:68 `ce_byte`](../engine/core-eval/strings.lsrk#L68), [strings.lsrk:80 `ce_copy`](../engine/core-eval/strings.lsrk#L80) |
 | filesystem | [bytes.lsrk:35 `fs_space`](../filesystem/bytes.lsrk#L35), [json.lsrk:6 `fs_put`](../filesystem/json.lsrk#L6) |
-| gpu/manifest | [reader.lsrk:3 `gm_take`](../gpu/manifest/reader.lsrk#L3) |
+| gpu/manifest | [reader.lsrk:3 `gm_take`](../gpu/manifest/reader.lsrk#L3), [reader.lsrk:37 `gm_room`](../gpu/manifest/reader.lsrk#L37) |
 | piece-table | [pool.lsrk:39 `pt_byte`](../piece-table/pool.lsrk#L39), [pool.lsrk:48 `pt_put`](../piece-table/pool.lsrk#L48) |
 | plan | [reader.lsrk:73 `plan_sticky_fail`](../plan/reader.lsrk#L73), [reader.lsrk:84 `plan_reader_bytes`](../plan/reader.lsrk#L84), [reader.lsrk:98 `plan_reader_word`](../plan/reader.lsrk#L98), [writer.lsrk:26 `plan_writer_word`](../plan/writer.lsrk#L26) |
-| sdui/wire | [base.lsrk:10 `sw_byte`](../sdui/wire/base.lsrk#L10), [base.lsrk:17 `sw_put`](../sdui/wire/base.lsrk#L17), [base.lsrk:22 `sw_read`](../sdui/wire/base.lsrk#L22) |
+| sdui/wire | [base.lsrk:6 `sw_error`](../sdui/wire/base.lsrk#L6), [base.lsrk:10 `sw_byte`](../sdui/wire/base.lsrk#L10), [base.lsrk:17 `sw_put`](../sdui/wire/base.lsrk#L17), [base.lsrk:22 `sw_read`](../sdui/wire/base.lsrk#L22) |
 | store/collection-api | [wire.lsrk:6 `ca_get_int`](../store/collection-api/wire.lsrk#L6), [wire.lsrk:39 `ca_write_int`](../store/collection-api/wire.lsrk#L39) |
 | vector | [record.lsrk:30 `vector_get`](../vector/record.lsrk#L30), [record.lsrk:51 `vector_put`](../vector/record.lsrk#L51) |
 
@@ -549,7 +551,7 @@ All 73 crate directories are included. Counts exclude the test and vendor paths 
 
 | Crate | Functions examined | Families |
 | --- | ---: | ---: |
-| canvas | 51 | 4 |
+| canvas | 51 | 5 |
 | cli/governs | 7 | 1 |
 | cli/op | 0 | 0 |
 | color | 149 | 2 |
@@ -589,7 +591,7 @@ All 73 crate directories are included. Counts exclude the test and vendor paths 
 | layout/shapes | 61 | 1 |
 | layout/unit | 115 | 9 |
 | location | 203 | 10 |
-| markdown | 183 | 11 |
+| markdown | 183 | 12 |
 | model | 121 | 9 |
 | modules/builtins-parity | 8 | 0 |
 | modules/documents-parity | 1 | 0 |

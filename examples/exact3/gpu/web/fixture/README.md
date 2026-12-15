@@ -22,5 +22,5 @@ requirement for retry. The generator requests two writes in order. The
 host stops on a failed write. Run `./check.sh bench` for raw pairs.
 
 Scaffolding comprises 74 lines of Rust vectors, 30 of measurement, 41 of
-adapter including linking and file writes, 154 of Python and 11 of Node.
+adapter including linking and file writes, 155 of Python and 11 of Node.
 The order file joins unchanged device and base sources before local K.

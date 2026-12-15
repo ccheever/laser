@@ -57,6 +57,11 @@ fn main() {
     let cases = std::fs::read("cases").unwrap();
     let mut stream = BufWriter::new(std::fs::File::create("matched").unwrap());
     let mut total = 0;
+    let mut retries = 0;
+    let fixtures: usize = std::fs::read_to_string("fixture-count")
+        .unwrap()
+        .parse()
+        .unwrap();
     for (idx, bytes) in cases.split(|x| *x == 0xff).enumerate() {
         let s = std::str::from_utf8(bytes).unwrap();
         let n = bytes.len();
@@ -100,7 +105,7 @@ fn main() {
                     let used = run(bytes, o, g, &mut t, &mut b, &mut d).unwrap() as usize;
                     assert!(used >= 28, "{idx} {s:?} {used}");
                     compare(&d[..used], &r, if rewrite { &tail } else { "" });
-                    if o == 1 && g == 0 && idx < 106 {
+                    if o == 1 && g == 0 && idx < fixtures {
                         let expected = d[..used].to_vec();
                         assert_eq!(
                             run(bytes, o, g, &mut t, &mut b, &mut d[..used - 1]).unwrap(),
@@ -111,6 +116,7 @@ fn main() {
                             used
                         );
                         assert_eq!(&d[..used], expected);
+                        retries += 1;
                     }
                     stream.write_all(&(used as u32).to_le_bytes()).unwrap();
                     stream.write_all(&d[..used]).unwrap();
@@ -119,5 +125,5 @@ fn main() {
             }
         }
     }
-    println!("matched {total} public calls, plus 212 short buffers and retries");
+    println!("matched {total} public calls, plus {retries} short buffers and retries");
 }
