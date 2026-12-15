@@ -1,0 +1,59 @@
+{
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "host": "macOS-27.0.1-arm64-arm-64bit",
+  "command": "./check.sh",
+  "failures": [],
+  "source_sha256": "d558ed1af0b4d6cf9a564c9e95476fcfa3f2fa00bb4a48dc6bc4e41c83188cb8",
+  "rung2": {
+    "vectors": {
+      "rounded": 281
+    },
+    "sha256": "542ecf2ab5f919a044b355f87082cc5724159f5568ed5a190d8abde6916d17de",
+    "tests": 1,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "rejected": [
+      "refuse_nan",
+      "round_toward_zero",
+      "negative_order"
+    ]
+  },
+  "rung1": {
+    "native64": {
+      "approved": 0,
+      "residual": 0,
+      "functions": 1
+    },
+    "wasm32": {
+      "approved": 0,
+      "residual": 0,
+      "functions": 1
+    }
+  },
+  "wasm_tests": 1,
+  "rung3": "pending",
+  "commands": {
+    "oracle": [
+      "cargo run --manifest-path oracle/Cargo.toml --locked --offline --quiet --bin store-vectors"
+    ],
+    "rung2": [
+      "$LASER test $LANE_ROOT/scratch/store-check/replay.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-check/refuse_nan.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-check/round_toward_zero.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-check/negative_order.lsrk --json"
+    ],
+    "rung1": [
+      "$LASER verify $LANE_ROOT/scratch/store-check/store.lsrk --target=native64 --lean --json",
+      "$LASER verify $LANE_ROOT/scratch/store-check/store.lsrk --target=wasm32 --lean --json",
+      "$LASER build $LANE_ROOT/scratch/store-check/store.lsrk --release --lean --emit-abi $LANE_ROOT/scratch/store-check/abi --static-lib $LANE_ROOT/scratch/store-check/libgs.a --json"
+    ],
+    "wasm32": [
+      "$LASER build $LANE_ROOT/scratch/store-check/replay.lsrk --target=wasm32 --release --lean -o $LANE_ROOT/scratch/store-check/replay.wasm",
+      "node oracle/wasm.js $LANE_ROOT/scratch/store-check/replay.wasm"
+    ]
+  }
+}

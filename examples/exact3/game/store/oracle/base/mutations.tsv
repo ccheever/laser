@@ -1,0 +1,3 @@
+rounded	refuse_nan	magnitude>0x7f800000	magnitude>=0x7f800000
+rounded	round_toward_zero	magnitude&0xffffff00	magnitude&0xffffff80
+rounded	negative_order	0-%key	key

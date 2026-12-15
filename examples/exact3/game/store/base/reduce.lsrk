@@ -1,0 +1,10 @@
+// The high-bit sentinel is below negative infinity in signed key order.
+@export_abi
+pub fn gs_rounded(bits: u32) -> u32:
+	facets no_gc
+	certify no_alloc, no_trap
+	let magnitude=bits&0x7fffffff
+	if magnitude>0x7f800000: return 0x80000000
+	let key=magnitude&0xffffff00
+	if (bits>>31)!=0: return 0-%key
+	return key

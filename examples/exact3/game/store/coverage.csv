@@ -26,7 +26,7 @@ game/store/src/prepared.rs,422,src,untouched,0,,index group
 game/store/src/prepared_arrival_tests.rs,209,test,untouched,0,,index group
 game/store/src/present_work.rs,100,src,untouched,0,,base group
 game/store/src/query.rs,1018,src,untouched,0,,query group
-game/store/src/reduce.rs,102,src,untouched,0,,base group
+game/store/src/reduce.rs,102,src,partial,2,base/reduce.lsrk,Rounded key only. Rust owns query walk and selection.
 game/store/src/refusal.rs,122,src,untouched,0,,holds group
 game/store/src/sparse.rs,117,src,untouched,0,,index group
 game/store/src/staged.rs,228,src,untouched,0,,save group
