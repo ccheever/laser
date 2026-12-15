@@ -66,6 +66,8 @@ pub fn test_stage() -> bool:
 	return gw_stage(b"\x00") and gw_stage(b"\x09\x08") and gw_stage(b"\x1a") and gw_stage(b"\x1f") and gw_stage(b"\x27") and gw_stage(b"\x28")
 
 pub fn test_boundaries() -> bool:
+	if gw_packet(kind: 0, name: 1, size: 12, previous: 2, held: 1, used: 4)!=0xffffffffffffffff: return false
+	if gw_packet(kind: 0, name: 1, size: 12, previous: 2, held: 2, used: 4)!=(as_u64(12)<<32): return false
 	if gw_packet(kind: 0, name: 1, size: 12, previous: 2, held: 262134, used: 4)!=(as_u64(262144)<<32): return false
 	if gw_packet(kind: 0, name: 1, size: 13, previous: 2, held: 262134, used: 4)!=((as_u64(262134)<<32)|1): return false
 	if gw_packet(kind: 0, name: 1, size: 8, previous: 9, held: 10, used: 65518)!=((as_u64(9)<<32)|512): return false
