@@ -1,0 +1,157 @@
+// One draft is a frame-local set of typed slots. Geometry borrows writing
+// and ratio slot 0, sides 0/1 and offers 0/1 until the frame is released.
+record GdBoxDraft:
+	geometry: GdBoxGeometry
+	writing: LaWriting
+	padding: LaLayoutSides
+	border: LaLayoutSides
+	ratio: LaAspectRatio
+	available: LaOffer
+
+record GdBoxAxis:
+	low: i32
+	high: i32
+	basis: LaOptionalUnit
+	definite: bool
+
+record GdBoxInput:
+	intrinsic: bool
+	writing: LaWriting
+	env: u64
+	available: LaOffer
+	fixed_inline: LaFixed
+	fixed_block: LaFixed
+	basis: LaBasis
+	ignore_size: LaAxes
+	ignore_bounds: LaAxes
+
+fn gd_no_fixed() -> LaFixed:
+	return LaFixed(present: false, raw: 0, definite: false)
+
+fn gd_max_offer() -> LaAvailable:
+	return LaAvailable(tag: LA_AVAILABLE_MAX_CONTENT, raw: 0)
+
+fn gd_box_inner(style: GdGeometryStyle, axis: u32, v: LaLengthValue, basis, inline: LaOptionalUnit, edges: i32, calc: Slice[u32], edit err: GdDiagnostic) -> LaOptionalUnit:
+	if gd_stretch(v):
+		let s=gd_resolve_stretch(style:, axis:, basis:, inline:, edges:, calc:, edit err:)
+		if not s.present: return gd_none()
+		return gd_some(gd_nonnegative(lu_sub(a: s.raw, b: edges)))
+	let length=gd_resolve_length(v:, basis:, calc:, edit err:)
+	if not length.present: return gd_none()
+	let border=gd_border_size(style:, value: length.raw, axis:, edges:)
+	return gd_some(lu_sub(a: border, b: edges))
+
+fn gd_box_axis(style: GdGeometryStyle, axis: u32, basis, inline: LaOptionalUnit, fixed: LaFixed, ignore_size, ignore_bounds: bool, edges: i32, calc: Slice[u32], edit err: GdDiagnostic) -> GdBoxAxis:
+	var low: i32=0
+	var high=LU_MAX
+	if not ignore_size and not ignore_bounds:
+		let minimum=gd_box_inner(style:, axis:, v: gd_by_axis(pair: style.min_size, axis:), basis:, inline:, edges:, calc:, edit err:)
+		let maximum=gd_box_inner(style:, axis:, v: gd_by_axis(pair: style.max_size, axis:), basis:, inline:, edges:, calc:, edit err:)
+		if minimum.present: low=minimum.raw
+		if maximum.present: high=gd_upper(a: low, b: maximum.raw)
+	var size=gd_none()
+	var definite=false
+	if fixed.present:
+		size=gd_some(gd_nonnegative(lu_sub(a: fixed.raw, b: edges)))
+		definite=fixed.definite
+	else if not ignore_size:
+		size=gd_box_inner(style:, axis:, v: gd_by_axis(pair: style.size, axis:), basis:, inline:, edges:, calc:, edit err:)
+		definite=size.present
+	if size.present: size.raw=gd_lower(a: high, b: gd_upper(a: low, b: size.raw))
+	return GdBoxAxis(low:, high:, basis: size, definite:)
+
+fn gd_box_geometry_clamp(g: GdBoxGeometry, axis: u32, value: i32) -> i32:
+	if axis==0: return gd_lower(a: g.max_inline, b: gd_upper(a: g.min_inline, b: value))
+	return gd_lower(a: g.max_block, b: gd_upper(a: g.min_block, b: value))
+
+fn gd_box_geometry_transfer(g: GdBoxGeometry, writing: LaWriting, ratio: LaAspectRatio, to: u32, source: i32) -> LaOptionalUnit:
+	if g.has_ratio==0: return gd_none()
+	let other=la_axis(axis: to, x: g.ratio_edges_block, y: g.ratio_edges_inline)
+	let own=la_axis(axis: to, x: g.ratio_edges_inline, y: g.ratio_edges_block)
+	let width=(to==0)==(writing.mode==LA_WRITING_MODE_HORIZONTAL_TB)
+	let raw=la_aspect_ratio_transfer(ratio:, raw: lu_add(a: source, b: other), to_width: width)
+	return gd_some(lu_sub(a: raw, b: own))
+
+fn gd_box_geometry_set_ratio_size(edit g: GdBoxGeometry, writing: LaWriting, ratio: LaAspectRatio, style: GdGeometryStyle, to: u32, source: i32) -> bool:
+	let bit=as_u8(1<<to)
+	if (g.ignore_own_size&bit)!=0: return false
+	let transfer=gd_box_geometry_transfer(g:, writing:, ratio:, to:, source:)
+	if not transfer.present: return false
+	let size=gd_box_geometry_clamp(g:, axis: to, value: transfer.raw)
+	var overflow=style.physical.overflow.first
+	if to==0:
+		g.basis_inline=size
+	else:
+		g.basis_block=size
+		overflow=style.physical.overflow.second
+	g.has_basis=g.has_basis|bit
+	let minimum=gd_by_axis(pair: style.min_size, axis: to)
+	g.ratio_minimum=g.ratio_minimum&(bit^3)
+	if minimum.tag==LA_LENGTH_VALUE_AUTO and (overflow==LA_OVERFLOW_VISIBLE or overflow==LA_OVERFLOW_CLIP):
+		g.ratio_minimum=g.ratio_minimum|bit
+	return true
+
+fn gd_mask(a, b: bool) -> u8:
+	return gd_flag(a)|(gd_flag(b)<<1)
+
+fn gd_box_geometry_new(style: GdGeometryStyle, kind: GdBoxInput, calc: Slice[u32], edit err: GdDiagnostic) -> GdBoxDraft:
+	let writing=kind.writing
+	var available=kind.available
+	var fixed_i=kind.fixed_inline
+	var fixed_b=kind.fixed_block
+	var ignore=kind.ignore_size
+	var bounds=kind.ignore_bounds
+	if kind.intrinsic:
+		available=LaOffer(first: gd_max_offer(), second: gd_max_offer())
+		fixed_i=gd_no_fixed()
+		fixed_b.definite=fixed_b.present
+		ignore=LaAxes(x: true, y: false)
+		bounds.y=false
+	let inline=kind.basis.first
+	let padding=gd_padding(s: style.padding, basis: inline, calc:, edit err:)
+	let border=la_forward_padding(style.physical)
+	let p=gd_logical_sides(writing:, s: padding)
+	let b=gd_logical_sides(writing:, s: border)
+	let si=lu_add(a: p.inline_start, b: b.inline_start)
+	let sb=lu_add(a: p.block_start, b: b.block_start)
+	let ei=lu_add(a: lu_add(a: si, b: p.inline_end), b: b.inline_end)
+	let eb=lu_add(a: lu_add(a: sb, b: p.block_end), b: b.block_end)
+	let i=gd_box_axis(style:, axis: 0, basis: inline, inline:, fixed: fixed_i, ignore_size: ignore.x, ignore_bounds: bounds.x, edges: ei, calc:, edit err:)
+	let h=gd_box_axis(style:, axis: 1, basis: kind.basis.second, inline:, fixed: fixed_b, ignore_size: ignore.y, ignore_bounds: bounds.y, edges: eb, calc:, edit err:)
+	let preferred=la_aspect_ratio_preferred(present: style.has_ratio, value: style.ratio)
+	if err.code==0: err.code=preferred.diagnostic
+	var ri=ei
+	var rb=eb
+	if gd_ratio_content(style):
+		ri=gd_gutter(s: style.physical, axis: 0)
+		rb=gd_gutter(s: style.physical, axis: 1)
+	let ai=gd_content_align_from_justify_content(style.justify_content)
+	let ab=gd_content_align_from_align_content(style.align_content)
+	var g=GdBoxGeometry(writing: 0, padding: 0, border: 1, start_inline: si, start_block: sb, edges_inline: ei, edges_block: eb, basis_inline: i.basis.raw, basis_block: h.basis.raw, has_basis: gd_mask(a: i.basis.present, b: h.basis.present), definite_block: gd_flag(h.definite), ratio_minimum: 0, has_ratio: gd_flag(preferred.present), ratio: 0, ignore_own_size: gd_mask(a: ignore.x, b: ignore.y), ratio_edges_inline: ri, ratio_edges_block: rb, min_inline: i.low, max_inline: i.high, min_block: h.low, max_block: h.high, available_inline: 0, available_block: 1, env: kind.env, align_inline: ai, align_block: ab)
+	let kw=not ignore.x and gd_intrinsic(style.size.first)
+	let bound_kw=not bounds.x and (gd_intrinsic(style.min_size.first) or gd_intrinsic(style.max_size.first))
+	var definite=i.definite
+	if not ignore.x and not i.basis.present and not kw and not bound_kw:
+		if h.basis.present:
+			let applied=gd_box_geometry_set_ratio_size(edit g:, writing:, ratio: preferred.value, style:, to: 0, source: h.basis.raw)
+		if (g.has_basis&1)==0 and (style.display==LA_DISPLAY_GRID or style.display==LA_DISPLAY_GRID_LANES) and available.first.tag==LA_AVAILABLE_DEFINITE:
+			var width=gd_nonnegative(lu_sub(a: available.first.raw, b: ei))
+			let low=gd_box_geometry_transfer(g:, writing:, ratio: preferred.value, to: 0, source: h.low)
+			if low.present: width=gd_upper(a: low.raw, b: width)
+			if h.high!=LU_MAX:
+				let high=gd_box_geometry_transfer(g:, writing:, ratio: preferred.value, to: 0, source: h.high)
+				if high.present: width=gd_lower(a: high.raw, b: width)
+			g.basis_inline=gd_box_geometry_clamp(g:, axis: 0, value: width)
+			g.has_basis=g.has_basis|1
+			definite=true
+	else if bound_kw and not fixed_i.present:
+		g.has_basis=g.has_basis&2
+		g.basis_inline=0
+	if not fixed_i.present and kw:
+		if style.size.first.word==LA_SIZE_KEYWORD_MIN_CONTENT: available.first=LaAvailable(tag: LA_AVAILABLE_MIN_CONTENT, raw: 0)
+		if style.size.first.word==LA_SIZE_KEYWORD_MAX_CONTENT: available.first=gd_max_offer()
+	if not ignore.y and not h.basis.present and (g.has_basis&1)!=0:
+		let width=g.basis_inline
+		let applied=gd_box_geometry_set_ratio_size(edit g:, writing:, ratio: preferred.value, style:, to: 1, source: width)
+		g.definite_block=gd_flag(definite and (g.has_basis&2)!=0)
+	return GdBoxDraft(geometry: g, writing:, padding:, border:, ratio: preferred.value, available:)
