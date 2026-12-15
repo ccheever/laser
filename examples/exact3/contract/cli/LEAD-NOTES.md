@@ -42,6 +42,13 @@ operations. See `oracle/app.py` for both skipped and replaced calls.
 
 ## assertions
 
+For src/vnext.rs stage `shared/provenance.lsrk` with
+shared/source_table.lsrk, paths/workspace_policy.lsrk and
+vendor/base/text.lsrk. Replace ProvenanceCtx construction and
+attach_span with `cli_provenance_begin` and `cli_provenance_attach`.
+Replace file_for with `cli_provenance_name` on the two resolved path
+loans. Emit no file member when the location has an absent path.
+
 For src/assert_scenarios.rs import `shared/scenario_scope.lsrk`.
 Replace PureScope's slot, derive, executable, cut, param and store with
 `cli_scenario_dispatch` using the six tags in EXPORTS.md. Supply the
@@ -623,3 +630,6 @@ The audit rejected 39 of 40 changes with no timeouts. See the shared ledger.
 
 The `lean_list.lsrk` join on 335a4d45 passed 61 cases on each target.
 The audit rejected 40 of 40 changes with no timeouts.
+
+The `provenance.lsrk` join on 335a4d45 passed 63 cases on each target.
+The audit rejected 39 of 40 changes with no timeouts. See the shared ledger.

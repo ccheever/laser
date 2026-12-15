@@ -12,3 +12,4 @@ baked_session.lsrk	33	<	<=	At index equal to the session count, the immediate se
 scenario.lsrk	104	and	or	Both commit calls finish before this return. The private commit loop performs in-bounds writes and always returns true after its last write. Both operands are true on every return.
 development.lsrk	34	<	<=	For equal kinds the equality return already handled equal IDs. A non-equal ID is below the request exactly when it is below or equal. The two-row same-kind lookup guards the distinct kind comparison on this line.
 contract_op.lsrk	33	>	>=	When first equals cells.len the preceding field check requires a positive count. The remaining zero cells cannot hold that count and both guards reject the payload.
+provenance.lsrk	38	end==path.len	false	At the byte limit cli_segment returns the empty range [len,len). The next break therefore exits at the same end without reading another component.

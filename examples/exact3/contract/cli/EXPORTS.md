@@ -411,3 +411,16 @@ failure and bool closed.
 | `cli_list_begin` | Select expression (0), statement (1) or node (2) writer. Retain the output mark. |
 | `cli_list_request` | Request expr (1), stmt (2), node (3) or closing bracket (4). Zero rejects invalid or finished turns. |
 | `cli_list_supply` | Append one writer result or close the list. Reject stale replies. On failure roll back the entire list, preserving any earlier output and the first diagnostic ID. |
+
+## Provenance
+
+[provenance.lsrk](shared/provenance.lsrk) uses source_table.lsrk,
+paths/workspace_policy.lsrk and vendor/base/text.lsrk as siblings.
+`CliProvenanceCtx` holds a root path ID and a CliSourceTable.
+`CliProvenanceLocation` contains u32 path, line, col and end_col.
+
+| Operation | Contract |
+| --- | --- |
+| `cli_provenance_begin` | Bind an app root and source table on one lease. |
+| `cli_provenance_attach` | Resolve span.source_id if present. Always preserve line and both columns. |
+| `cli_provenance_name` | Strip the app root by path component, convert invalid UTF-8 lossily and return the byte count or -1 for a short destination. |
