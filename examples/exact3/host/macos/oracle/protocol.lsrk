@@ -314,3 +314,34 @@ pub fn test_mac_variable_needles() -> bool:
 	var ids: FixedArray[u32,1]=fixed_new()
 	if mac_workspace_nodes(names:a,nodes:b,edit matches:ids.as_mut_slice())!=0 or ids[0]!=0xffffffff: return false
 	return mac_workspace_nodes(names:a,nodes:a,edit matches:ids.as_mut_slice())==0 and ids[0]==0
+
+pub fn test_mac_launch_session() -> bool:
+	facets fuel
+	var st: FixedArray[u32,5]=fixed_new()
+	var data: FixedArray[u8,11]=fixed_new()
+	if mac_launch_session(modules:2,reply:0,path:b"",edit state:st.as_mut_slice(),edit files:data.as_mut_slice())!=1: return false
+	for m in 0..<2:
+		if st[2]!=m or st[3]!=0: return false
+		for i in 0..<5:
+			if mac_launch_session(modules:2,reply:1,path:b"",edit state:st.as_mut_slice(),edit files:data.as_mut_slice())!=i+2: return false
+		if mac_launch_session(modules:2,reply:1,path:b"x.swift",edit state:st.as_mut_slice(),edit files:data.as_mut_slice())!=7: return false
+		if mac_launch_session(modules:2,reply:1,path:b"x.swift",edit state:st.as_mut_slice(),edit files:data.as_mut_slice().take_mut(10))!=13: return false
+		if st[4]!=11 or st[0]!=7 or st[1]!=0 or st[3]!=0: return false
+		if mac_launch_session(modules:2,reply:1,path:b"x.swift",edit state:st.as_mut_slice(),edit files:data.as_mut_slice())!=6: return false
+		if st[1]!=1 or st[3]!=11 or st[4]!=0: return false
+		if mac_launch_session(modules:2,reply:3,path:b"",edit state:st.as_mut_slice(),edit files:data.as_mut_slice())!=8: return false
+		let next=mac_launch_session(modules:2,reply:1,path:b"",edit state:st.as_mut_slice(),edit files:data.as_mut_slice())
+		if (m==0 and next!=1) or (m==1 and next!=14): return false
+	if mac_launch_session(modules:2,reply:1,path:b"",edit state:st.as_mut_slice(),edit files:data.as_mut_slice())!=0: return false
+	return mac_launch_error(code:12,relative:b"abc",detail:b"x",edit dst:data.as_mut_slice())==11 and data.as_slice().eq_at(0,b"read abc: x")
+
+pub fn test_mac_launch_bad_ack() -> bool:
+	facets fuel
+	var st: FixedArray[u32,5]=fixed_new()
+	var buf: FixedArray[u8,96]=fixed_new()
+	st[0]=8
+	if mac_launch_session(modules:1,reply:2,path:b"",edit state:st.as_mut_slice(),edit files:buf.as_mut_slice())!=0: return false
+	if mac_launch_session(modules:0,reply:1,path:b"",edit state:st.as_mut_slice(),edit files:buf.as_mut_slice())!=0: return false
+	let expected=b"launch requires an app directory at x with Swift sources"
+	let size=mac_launch_error(code:9,relative:b"x",detail:b"",edit dst:buf.as_mut_slice())
+	return size==as_u64(expected.len) and buf.as_slice().eq_at(0,expected)

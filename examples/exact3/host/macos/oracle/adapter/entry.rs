@@ -37,7 +37,7 @@ pub(crate) fn validate_launch(names: &[String]) -> Result<(), String> {
     if valid {
         Ok(())
     } else {
-        Err("launch must list distinct module names matching [a-z][a-z0-9]*".into())
+        Err(render(|dst|k::mac_launch_error(15,&[],&[],dst)))
     }
 }
 
