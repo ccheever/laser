@@ -1,8 +1,9 @@
 # exact-game-render-core in Laser K
 
 This is an experimental port at Exact3 fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f.
-[Coverage](coverage.csv) identifies the implemented subset. Rows at zero
-remain Rust. The [plan](PLAN.md) assigns publication and release for each
+See [the file inventory](inventory.csv), [schedule coverage](coverage.csv)
+and [storage coverage](storage/coverage.csv). A file with no group claim
+remains at rung zero. The [plan](PLAN.md) assigns publication and release for each
 store. The renderer owns session roots, slots, pose generations and GPU
 resources. Each producer store owns its records, payloads, clips and order.
 The frame owns fit storage, commands and report until publication. Producers
@@ -60,7 +61,7 @@ to runs and manages first-fit allocation in a borrowed word array.
 K also selects both generation destinations, reads pending endpoints
 and sequences settlement. K owns page lookup, held ranges and scoped owner
 buckets using the unchanged game-data AVL. Rust still provides
-physical owner vectors, callback transport and outer routing. Passing
+physical owner vectors and callback transport. K routes pose reads and writes. Passing
 a surrounding suite gives no coverage credit to those implementations.
 
 ## Verification
@@ -72,7 +73,16 @@ RUST_TREE pointing to the Exact3 root for checks involving Rust. Use
 the pins in [evidence.json](evidence.json), the game's Rust toolchain
 with cached dependencies, Python 3, Node and Bun 1.4.5. The
 script prints the scratch directory containing logs and generated
-bindings. Cargo runs locked and offline.
+bindings. Cargo runs locked and offline. In a coordinator environment
+EXACT3_BASE supplies the default Rust tree. The probes check 98 record
+copies and 196 short loans through the native ABI. A host without a
+usable adapter records the named readbacks as skipped with zero replay
+credit. The committed native run required actual device output.
+
+Signed zeros, finite values and copied payloads are compared bitwise.
+A NaN produced by floating arithmetic would be compared by class. No
+current arithmetic output vector is NaN. A signaling NaN in the codec
+and the raw matrices is a byte-preservation test.
 
 | Command | Work |
 |---|---|
@@ -97,10 +107,10 @@ the performance gaps, scope of the measurements and proposal.
 | Rust oracle, reference.rs, private.rs and depth.rs | 513 |
 | K replay, excluding generated data | 247 |
 | Runtime Rust adapters | 400 |
-| Python overlay | 156 |
+| Python overlay | 166 |
 | Four Rust benchmarks | 412 |
-| Shell, Python driver, profiling script and Wasm runner | 381 |
-| Import, join, provider and mutation drivers | 273 |
+| Shell, Python driver, profiling script and Wasm runner | 383 |
+| Import, join, provider and mutation drivers | 327 |
 | Storage oracle, adapters and scripts | See [storage](storage/README.md) |
 
 The 303 schedule implementation lines and frozen 699-line schema are separate

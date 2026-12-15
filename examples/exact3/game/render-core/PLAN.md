@@ -8,7 +8,9 @@ inside its own `<group>/` directory. Keep sources and sources.order there,
 with a local check.sh, coverage.csv, evidence.json and research.md.
 Use `<group>/oracle/` for tests, vectors and adapters. Request changes
 under `## For the lead` in `<group>/NOTES.md`. Read LEAD-NOTES.md
-at each merge. The coordinator takes the strongest rung for each path.
+at each merge. Each file gets a single coverage claim. The lead keeps the schedule
+claims in the root coverage.csv and the storage claims in storage/.
+The complete 128-path manifest and line counts are in inventory.csv.
 The frame writer owns the Rust lib.rs
 facade and suite wiring. Cross-module impls belong to the writer of the
 Rust file that defines the method. Leave all Rust originals in place.
@@ -44,7 +46,11 @@ presence fields where optional. A matrix spans 16 words in column order.
 An owner id indexes the full canonical game owner, including instance key
 bytes. Retain no borrowed slice, pointer, or host type id.
 
-Native scalar and slice calls can stay separate. A function taking or
+Use SlabView[RcOrderEntry] to read record rows and edit Slice[RcOrderEntry]
+to write them through an exported native ABI. All 98 record layouts passed
+this experiment. Do not pass the SlabView to a sibling K module. Its
+function import fails LSR0203, so join these operations with their callers.
+Native scalar and scalar slice calls can stay separate. A function taking or
 returning a record, an edit loan of owner state, nested records, native
 sums and arena access still require the same source. For these joins
 and explicit --target=native64 or --target=wasm32 builds, stage the needed dependency files,
