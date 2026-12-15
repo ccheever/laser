@@ -2,12 +2,15 @@ extern crate self as exact_engine_cost;
 include!(env!("EC_BINDINGS"));
 use exact_engine_api::*;
 use exact_scene::Snapshot;
-use serde_json::{json, Value};
+#[cfg(test)]
+use serde_json::json;
+use serde_json::Value;
 #[cfg(test)]
 use std::time::Instant;
 mod counter;
 pub use counter::{measured, Cost};
 mod drive;
+#[cfg(test)]
 use drive::*;
 pub use drive::{rows_plan, rows_run, run, run_with};
 #[cfg(test)]
@@ -110,6 +113,30 @@ pub fn summary(v: &[Sample]) -> Value {
     let first = &v[0];
     let mut d = vec![0; 3 * (first.phases.len() + 1)];
     assert!(ffi::ec_summary(&rows, &mut vec![0; v.len()], &mut d).unwrap());
-    let phases:Vec<_>=first.phases.iter().zip(d[3..].chunks_exact(3)).map(|((name,_),r)|json!({"name":name,"instructions":r[0],"wall_ns_median":r[1],"wall_ns_min":r[2]})).collect();
-    json!({"repetitions":v.len(),"instructions":d[0],"wall_ns_median":d[1],"wall_ns_min":d[2],"revision_bytes":first.bytes,"changed_nodes":first.changed,"revisions":first.revisions,"reads":first.reads,"writes":first.writes,"read_names":first.read_names,"write_names":first.write_names,"phases":phases,"publication_changed_nodes":first.publications})
+    let mut names = Vec::new();
+    for name in first
+        .phases
+        .iter()
+        .map(|p| &p.0)
+        .chain(&first.read_names)
+        .chain(&first.write_names)
+    {
+        names.extend(u32::try_from(name.len()).unwrap().to_le_bytes());
+        names.extend(name.as_bytes());
+    }
+    let meta = [
+        v.len(),
+        first.revisions,
+        first.changed,
+        first.bytes,
+        first.reads,
+        first.writes,
+        first.read_names.len(),
+        first.write_names.len(),
+    ]
+    .map(|v| v as u64);
+    let pubs: Vec<_> = first.publications.iter().map(|&v| v as u64).collect();
+    let mut buf = vec![0; 512 + d.len() * 64 + names.len() * 6 + pubs.len() * 24];
+    let n = ffi::ec_report(&meta, &d, &pubs, &names, &mut buf).unwrap();
+    serde_json::from_slice(&buf[..n as usize]).unwrap()
 }

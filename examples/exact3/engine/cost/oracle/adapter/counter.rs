@@ -25,11 +25,26 @@ fn record() -> (u64, u64) {
     }
 }
 pub fn marked<T>(f: impl FnOnce() -> T) -> (T, Cost, u64) {
-    let (a, before) = record();
-    let t = Instant::now();
-    let v = f();
-    let ns = t.elapsed().as_nanos() as u64;
-    let (b, after) = record();
+    let mut callback = Some(f);
+    let mut readings = [(0, 0); 2];
+    let mut timed = None;
+    let mut step = 0;
+    loop {
+        match ffi::ec_measure(step).unwrap() {
+            1 => readings[step as usize / 2] = record(),
+            2 => {
+                let call = callback.take().unwrap();
+                let t = Instant::now();
+                let v = call();
+                timed = Some((v, t.elapsed().as_nanos() as u64));
+            }
+            0 => break,
+            _ => unreachable!(),
+        }
+        step += 1;
+    }
+    let [(a, before), (b, after)] = readings;
+    let (v, ns) = timed.unwrap();
     let mut result = [0; 3];
     assert_eq!(
         ffi::ec_marked(a, before, ns, b, after, &mut result).unwrap(),

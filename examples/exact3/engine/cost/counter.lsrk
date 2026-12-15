@@ -16,3 +16,11 @@ pub fn ec_marked(a, before, ns, b, after: u64, edit dst: Slice[u64]) -> u32:
 	dst[1]=cost.ns
 	dst[2]=after-before
 	return 0
+
+// One protected host operation per request. A failed record raises its
+// diagnostic before the host asks for the next operation.
+@export_abi
+pub fn ec_measure(step: u32) -> u32:
+	if step==0 or step==2: return 1
+	if step==1: return 2
+	return 0

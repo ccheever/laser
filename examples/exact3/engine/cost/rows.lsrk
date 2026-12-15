@@ -53,3 +53,41 @@ pub fn ec_ratio(presses: Slice[u64], index: u32) -> f64:
 		if x<low: low=x
 		if x>high: high=x
 	return ec_float(high)/ec_float(low)
+
+// Each of the six cells owns seven complete samples. Addresses into the
+// final matrix are size-major, while trials visit positions first.
+@export_abi
+pub fn ec_trial(index: u32, edit row: Slice[u32]) -> bool:
+	if index>=42 or row.len<5: return false
+	let p=index/14
+	let size=(index/7)%2
+	var n: u32=10
+	if size==1: n=10000
+	row[0]=p
+	row[1]=n
+	row[2]=ec_position(p:, n:)
+	row[3]=size*3+p
+	row[4]=index%7
+	return true
+
+@export_abi
+pub fn ec_row_name(row: u32, text: bool, edit d: Slice[u8]) -> u32:
+	facets fuel
+	var pos: u32=0
+	if text: pos=ec_put(edit dst: d, pos:, s: b"Note ")
+	else: pos=ec_put(edit dst: d, pos:, s: b"row-")
+	pos=ec_uint(edit dst: d, pos:, x: as_u64(row))
+	if text: pos=ec_put(edit dst: d, pos:, s: b" 1")
+	return pos
+
+@export_abi
+pub fn ec_press_key(i: u32, edit d: Slice[u8]) -> u32:
+	facets fuel
+	if i>=5: return EC_SHORT
+	var pos=ec_put(edit dst: d, pos: 0, s: b"rows.core.1.press-")
+	if i==0: pos=ec_put(edit dst: d, pos:, s: b"first")
+	if i==1: pos=ec_put(edit dst: d, pos:, s: b"middle")
+	if i==2: pos=ec_put(edit dst: d, pos:, s: b"last")
+	if i<3: return ec_put(edit dst: d, pos:, s: b".10-10000")
+	if i==3: return ec_put(edit dst: d, pos:, s: b"positions.10")
+	return ec_put(edit dst: d, pos:, s: b"positions.10000")
