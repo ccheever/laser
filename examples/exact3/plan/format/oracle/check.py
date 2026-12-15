@@ -137,7 +137,7 @@ def fixtures():
     output=run('cargo','test','--offline','--locked','--release','-p','exact-plan',
                '--test','format','--test','query','--test','list_maxima',cwd=rust)
     passed=[int(n) for n in re.findall(r'test result: ok\. (\d+) passed',output)]
-    assert sorted(passed)==[3,5,30],passed
+    assert sorted(passed)==[2,5,32],passed
     evidence['rungs']['2'][-1]['passed']=sum(passed)
     run('python3',root/'oracle/format_inputs.py','format')
     inputs=work/'format-inputs'
