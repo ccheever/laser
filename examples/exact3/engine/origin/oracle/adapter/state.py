@@ -60,6 +60,9 @@ def source(body):
     for mod in ['served','paged']:
         replace(mod,'(200..300).contains(&response.status)','k::eo_http_ok(response.status as u32).unwrap()')
 
+    replace('served','            self.rows = Some(Vec::new());','''            k::eo_source(&mut self.flight,7,0,false).unwrap();
+            self.rows = Some(Vec::new());''')
+
 def page():
     span('paged','    /// The load the last answer', '    /// The next page, staged', '    ledger: std::cell::Cell<[u64;13]>,\n')
     replace('paged','    closed: bool,','')
@@ -108,14 +111,28 @@ def page():
     page.page=state[0] as u32;
 ''')
 
+    replace('paged','    page.counts.requests += 1;\n    page.counts.minted();','')
+
 def callbacks(body):
     replace('hook','use exact_core_engine::ActionHook;', 'use super::k;\nuse exact_core_engine::ActionHook;')
     replace('hook','if let Some((_, val)) = self.overrides.iter().find(|(id, _)| *id == slot) {','''let ids:Vec<_>=self.overrides.iter().map(|(id,_)|id.0).collect();
         let index=k::eo_override(&ids,slot.0).unwrap();
         if let Some((_,val))=self.overrides.get(index as usize) {''')
-    replace('hook','let mut args = BTreeMap::new();','let mut args = BTreeMap::new();\n        let mut pairs=Vec::new();')
-    replace('hook','if !args.contains_key(&key) {','''if k::eo_argument(&pairs,key.0,key.1).unwrap() as usize==pairs.len()/2 {
-                pairs.extend([key.0,key.1]);''')
+    p=src/'hook.rs'
+    s=p.read_text().replace('BTreeMap<(u32, u32), Vec<Step>>','Arguments')
+    s=s.replace('use std::collections::{BTreeMap, BTreeSet};',"""use std::collections::BTreeSet;
+#[derive(Default)]
+pub(crate) struct Arguments { pairs:Vec<u32>, steps:Vec<Vec<Step>> }
+impl Arguments {
+    fn get(&self,key:&(u32,u32))->Option<&Vec<Step>> {
+        let i=k::eo_argument(&self.pairs,key.0,key.1).unwrap();
+        self.steps.get(i as usize)
+    }
+}""")
+    s=s.replace('let mut args = BTreeMap::new();','let mut args=Arguments::default();')
+    s=s.replace('!args.contains_key(&key)','args.get(&key).is_none()')
+    s=s.replace('args.insert(key, lowered);','args.pairs.extend([key.0,key.1]); args.steps.push(lowered);')
+    p.write_text(s)
     span('styled','            for site in &opened.declaration().sites {','            let host = HostInputs', '''            let sites=&opened.declaration().sites;
             let mut n=0;
             loop {
@@ -153,6 +170,40 @@ def callbacks(body):
             }
         }
 ''')
-    replace('paged','    page.counts.requests += 1;\n    page.counts.minted();','')
-    replace('served','            self.rows = Some(Vec::new());','''            k::eo_source(&mut self.flight,7,0,false).unwrap();
-            self.rows = Some(Vec::new());''')
+
+def rows(body):
+    body('lib','pub(crate) fn row_value(',Path('oracle/adapter/rows.rs').read_text())
+    body('lib','fn measure(&self, request:',Path('oracle/adapter/measure.rs').read_text())
+    span('lib','    let list = match plan','            let name = plan.types', '''    let mut bytes=[0;6];
+    let list=TypesId(k::eo_window(&wire::elems(plan),declaration.shape.0,plan.slots.len() as u32,&mut bytes).unwrap());
+    if list.0 as usize==plan.types.len() {
+''')
+    span('lib','            TypesId(plan.types.len() as u32 - 1)','    let region = declaration.region','    }\n')
+    span('lib','    code.push(Opcode::LoadSlot','    plan.regions[region].subject = Code','    code.extend(bytes);\n')
+
+def session(body):
+    replace('paged','use std::collections::HashSet;',Path('oracle/adapter/cursors.rs').read_text())
+    replace('paged','seen: HashSet<String>,','seen: Cursors,')
+    replace('paged','let mut seen = HashSet::new();','let mut seen=Cursors::default();')
+    replace('paged','page.seen = HashSet::from([page.first.url.clone()]);','page.seen=Cursors::default(); page.seen.insert(page.first.url.clone());')
+    replace('lib','if scroll && matches!(verdict, Verdict::Accepted | Verdict::Queued) {','if k::eo_scroll(scroll,verdict==Verdict::Accepted,verdict==Verdict::Queued).unwrap() {')
+    span('lib','            let start =\n                if start.is_finite()', '            self.engine.set_boot_clock(start);','            let start=k::eo_launch(start).unwrap();\n')
+    replace('hook','impl OriginHook {','''impl OriginHook {
+    pub(crate) fn debt(&mut self,action:u32,ticket:u64,due:bool)->bool {
+        let mut pair=[self.owed_by,u64::from(self.due)];
+        let result=k::eo_debt(&mut pair,action,ticket,due).unwrap();
+        self.owed_by=pair[0]; self.due=pair[1]!=0;
+        result
+    }''')
+    p=src/'lib.rs'
+    s=p.read_text()
+    assert s.count("hook.due |= due;")==2
+    p.write_text(s.replace("hook.due |= due;","hook.debt(1,0,due);"))
+    replace('lib','let due = std::mem::take(&mut hook.due);','let due=hook.debt(2,0,false);')
+    replace('lib','hook.owed_by = ticket;\n            hook.due = false;','hook.debt(3,ticket,false);')
+    body('lib','fn publish_owed_core(',Path('oracle/adapter/publish.rs').read_text())
+    replace('development','if verdict == Verdict::Accepted {','if k::eo_development(4,2,0,verdict==Verdict::Accepted).unwrap()==6 {')
+    for operation in ('acknowledge_dialogs(shown)','located(kind, id)'):
+        replace('development',operation+';\n        self.publish_owed();',operation+';\n        if k::eo_development(5,2,0,true).unwrap()==4 {self.publish_owed();}')
+    replace('development','trace(&mut self.engine, node, property, table);\n        self.publish_owed();',
+            'trace(&mut self.engine, node, property, table);\n        if k::eo_development(5,2,0,true).unwrap()==4 {self.publish_owed();}')

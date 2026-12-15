@@ -11,6 +11,15 @@ pub(super) fn hex(s:&[u8])->String {
 }
 
 pub(super) fn observe(plan:&CollectionPlan, app:&str) {
+    let clocks=ClockEntries::for_plan(plan);
+    let ops=wire::instructions(plan);
+    let mut resources=Vec::new();
+    for r in &plan.plan().resources {
+        let source=plan.plan().str(r.source).as_bytes();
+        resources.extend((source.len() as u32).to_le_bytes());
+        resources.extend(source);
+    }
+    emit(format!("clocks {} {} {} {} x{} x{}",clocks.wake,clocks.wall,reads_elapsed_clock(plan),clocks.bits(),hex(&ops),hex(&resources)));
     let Ok(schema)=wire::schema(plan) else {return};
     let Ok(d)=descriptor(plan,app) else {return};
     let c=&d.collections[0];
@@ -64,4 +73,23 @@ component Notes:
         };
         emit(format!("inexact {n} {}",served::inexact(&presented)));
     }
+}
+
+#[cfg(test)]
+#[test]
+fn eo_fixture_inputs() {
+    let root=std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let trace=std::path::PathBuf::from(std::env::var_os("EO_TRACE").unwrap());
+    let out=trace.parent().unwrap();
+    for (name,path) in [
+        ("notebook","apple/tool/tests/origin/default-order/app.contract"),
+        ("projected","engine/origin/tests/fixtures/notebook_projected.contract"),
+        ("flat","session/tests/fixtures/served-products/app.contract"),
+        ("mapped","engine/origin/tests/fixtures/mapped_served.contract"),
+        ("paged","engine/origin/tests/fixtures/paged_served.contract"),
+    ] {
+        let compiled=contract::compile_path_collection_mapped(&root.join(path)).unwrap();
+        std::fs::write(out.join(name),compiled.envelope).unwrap();
+    }
+    std::fs::write(out.join("reply-body"),[b' ';200]).unwrap();
 }

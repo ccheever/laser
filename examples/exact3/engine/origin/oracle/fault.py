@@ -6,9 +6,9 @@ def program(module):
     files=['types','lib']
     if module=='catalog': files=['vendor/store/collection-api/lib','vendor/store/collection-api/digest']+files
     if module!='lib':files.append(module)
-    if module=='lib':files.append('links')
+    if module in ('lib','clock'):files.append('links')
     src='\n'.join(Path(f+'.lsrk').read_text() for f in files)
-    tags={'lib':{'sets','turn'},'links':{'links'},'paged':{'next','ack'},'door':{'admit'},'served':{'inexact'},'development':{'typing'},'hook':{'arg','override'},'styled':{'style'},'catalog':{'catalog'}}
+    tags={'opening':{'bound','header','identity','column'},'clock':{'clocks'},'session':{'cursor','debt','scroll','boot','publish'},'rows':{'measure','window','row'},'lib':{'sets','turn'},'links':{'links'},'paged':{'next','ack'},'door':{'admit'},'served':{'inexact'},'development':{'typing'},'hook':{'arg','override'},'styled':{'style'},'catalog':{'catalog'}}
     tests=replay.generate(Path('oracle/observed.txt').read_text(),tags.get(module,{'none'}))
     private=Path('oracle/private',module+'.lsrk')
     if private.exists():tests+=private.read_text()

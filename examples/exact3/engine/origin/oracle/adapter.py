@@ -42,3 +42,25 @@ def install():
     state.source(body)
     state.page()
     state.callbacks(body)
+    state.rows(body)
+    state.session(body)
+    body('links','pub fn reads_wall_clock(','''    let p=opened.plan();
+    p.resources.iter().any(|r|k::eo_wall(p.str(r.source).as_bytes()).unwrap())''')
+    body('links','pub fn reads_elapsed_clock(','''    k::eo_elapsed(&wire::instructions(opened)).unwrap()''')
+    body('links','pub fn for_plan(opened:', '''        let wake=!exact_core_engine::never_wakes(opened.plan());
+        Self::from_bits(k::eo_clocks(reads_wall_clock(opened),reads_elapsed_clock(opened),wake).unwrap() as u8)''')
+    replace('served','if rows.kind != TypeKind::List || rows.elem != Some(declaration.shape) {',
+            'if !k::eo_bound(rows.kind==TypeKind::List,rows.elem.is_some(),rows.elem.map_or(0,|v|v.0),declaration.shape.0).unwrap() {')
+    replace('served','name.eq_ignore_ascii_case("Authorization")','k::eo_prohibited(name.as_bytes()).unwrap()')
+    replace('lib','if engine.session() != session {','if !k::eo_matches(session,engine.session()).unwrap() {')
+    replace('styled','column: links.style_column.unwrap_or(StyleColumn::Web),',
+            'column: if k::eo_web(false,links.style_column.is_some()).unwrap(){StyleColumn::Web}else{links.style_column.unwrap()},')
+    replace('styled','                links.check_code(&plan, site.argument)?;','''                if let Err(e)=links.check_code(&plan, site.argument){
+                    match k::eo_styled(false,sites.len() as u32,action,false).unwrap(){
+                        0xfffffffe=>return Err(e),_=>unreachable!(),
+                    }
+                }''')
+    replace('styled','            CoreEngine::new_origin(plan, session, host, opened.needs_account_classification())','''            match k::eo_styled(true,opened.declaration().sites.len() as u32,0,true).unwrap(){
+                0xffffffff=>CoreEngine::new_origin(plan, session, host, opened.needs_account_classification()),
+                _=>unreachable!(),
+            }''')

@@ -5,7 +5,7 @@ env = os.environ
 work = Path(env['TMPDIR'])
 laser = env['LASER']
 from replay import generate
-files = ['vendor/store/collection-api/lib','vendor/store/collection-api/digest','types','lib','links','paged','catalog','door','served','hook','development','styled']
+files = ['vendor/store/collection-api/lib','vendor/store/collection-api/digest','types','lib','links','paged','catalog','door','served','hook','development','styled','rows','session','clock','opening']
 src = '\n'.join(Path(f+'.lsrk').read_text() for f in files)
 mode = sys.argv[1] if len(sys.argv)>1 else 'check'
 commands = []
@@ -98,7 +98,8 @@ data=rust('reference')
 if vectors.exists(): assert vectors.read_text()==data
 else: vectors.write_text(data)
 import suite
-control,events=suite.harvest(run)
+control,events,expected=suite.harvest(run,mode=='extend')
+trace=Path('oracle/observed.txt').read_text()
 tests=cases(data)+generate(trace)+private
 passed=replay(src,tests)
 lean['wasm_tests']=wasm_tests(passed)
@@ -107,9 +108,14 @@ ok,n=map(int,re.search(r'LEAN (\d+)/(\d+)',wasm).groups())
 lean['wasm']=dict(approved=ok,sites=n,residual=n-ok)
 seeds()
 integrated=suite.integrate(run)
-assert dict(integrated,origin=integrated["origin"]+1)==control
-evidence=dict(host=platform.platform(),rustc=rustc,compiler=env['LASER_PIN'],exact3=env['EXACT3_PIN'],
+assert dict(integrated,origin=integrated["origin"]+2)==control
+assert expected==suite.fixtures(run)
+ignored=suite.ignored(run)
+import reach
+reach_log=reach.report(work)
+Path('oracle/reach.tsv').write_text(reach_log)
+evidence=dict(successful_call_traces=len(reach_log.splitlines())-1,fixtures=expected,host=platform.platform(),rustc=rustc,compiler=env['LASER_PIN'],exact3=env['EXACT3_PIN'],
               rung1=lean,rung2=dict(vectors=len(data.splitlines()),events=events,unique=len(trace.splitlines()),observer=control,passed=passed,mutations=mutations),
-              mixed_integration=integrated,ignored=suite.ignored(run),rung3=None,commands=commands)
+              mixed_integration=integrated,ignored=ignored,rung3=None,commands=commands)
 Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
 print(lean,passed)

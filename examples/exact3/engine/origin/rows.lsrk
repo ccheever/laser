@@ -1,0 +1,52 @@
+// Plan kinds 2/3/4 are number, bool and string. Bit 3 wraps an option.
+// Record values retain their exact-collection-api wire tags. Zero rejects
+// the whole row. The adapter only materializes the successful projection.
+@export_abi
+pub fn eo_row(shape, actual, version: u32, ranked: bool, kinds, tags: Slice[u8], edit converted: Slice[u8]) -> bool:
+	if shape!=actual or version!=1 or kinds.len>converted.len: return false
+	if as_u64(kinds.len)+as_u64(as_u32(ranked))!=as_u64(tags.len): return false
+	if ranked and tags[kinds.len]!=1: return false
+	for i in 0..<kinds.len:
+		let kind=kinds[i]&7
+		let tag=tags[i]
+		let wrap=kinds[i]&8
+		if tag==0 and wrap!=0:
+			converted[i]=8
+			continue
+		if kind==2 and (tag==2 or tag==3) or kind==3 and tag==4 or kind==4 and tag==5:
+			converted[i]=tag|wrap
+		else:
+			return false
+	return true
+
+@export_abi
+pub fn eo_signed(n: i64) -> u64:
+	return f64_to_bits(i64_to_f64(n))
+
+// Return the first list type for the shape, or request append at len.
+// The plan never admits u32::MAX as a shape index.
+@export_abi
+pub fn eo_window(elems: Slice[u32], shape, slot: u32, edit code: Slice[u8]) -> u32:
+	if code.len<6: return 0xffffffff
+	code[0]=6
+	for i in 0..<4: code[i+1]=as_u8(slot>>(i*8))
+	code[5]=40
+	for i in 0..<elems.len:
+		if elems[i]==shape: return i
+	return elems.len
+
+// High word is the offered width, low word is font size. Keep raw f32 bits.
+@export_abi
+pub fn eo_measure(sizes: Slice[u32], offer, raw: u32) -> u64:
+	var size: u32=0x41800000
+	if sizes.len>0: size=sizes[0]
+	var width=raw
+	if offer==1: width=0
+	if offer==2: width=0x7f800000
+	return (as_u64(width)<<32)|as_u64(size)
+
+@export_abi
+pub fn eo_run(edit dst: Slice[u8], at: u32, text: Slice[u8]) -> u32:
+	if at>dst.len or text.len>dst.len-at: return 0xffffffff
+	for i in 0..<text.len: dst[at+i]=text[i]
+	return at+text.len

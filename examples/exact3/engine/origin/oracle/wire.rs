@@ -58,3 +58,15 @@ pub(super) fn elems(plan:&Plan)->Vec<u32> {
         (TypeKind::List,Some(id))=>id.0,_=>u32::MAX
     }).collect()
 }
+
+pub(super) fn instructions(opened:&CollectionPlan)->Vec<u8> {
+    use exact_plan::units::Units;
+    let mut ops=vec![];
+    opened.each_unit(&mut |code|{
+        for instruction in exact_plan::bytecode::instructions(opened.plan().code(code)){
+            let instruction=instruction.expect("admitted instruction");
+            ops.extend([instruction.op as u8,instruction.args[0] as u8]);
+        }
+    });
+    ops
+}

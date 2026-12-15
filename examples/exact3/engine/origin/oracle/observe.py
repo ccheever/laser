@@ -55,7 +55,7 @@ def observe():
     let observe = |result| probe::emit(format!("next {number} {max} {} {duplicate} {result}",next.is_some()));''')
     replace('paged','            return Err(failure(served, "PageCapExceeded", &what));','            observe(1);\n            return Err(failure(served, "PageCapExceeded", &what));')
     replace('paged','            return Err(failure(served, "RepeatedNextCursor", &what));','            observe(2);\n            return Err(failure(served, "RepeatedNextCursor", &what));')
-    replace('paged','    let decoded = Decoded(&value, served::Seed::None);','    let decoded = Decoded(&value, served::Seed::None);')
+    replace('paged','    let value = |row: &Row| crate::row_value(shape, row);', '')
     replace('paged','    let rows = match served.convert_ranked {','''    #[cfg(test)]
     let unseeded = page.seed == PageSeed::None;
     #[cfg(not(test))]
@@ -137,3 +137,46 @@ fn original_row((shape,fields,served_order):(u32,&[RowField],bool),row:&Row)->Re
         let sizes=request.runs.iter().flat_map(|r|r.style.font_size.to_bits().to_le_bytes()).collect::<Vec<_>>();
         probe::emit(format!("measure {tag} {raw} {} {} x{}",size.to_bits(),width.to_bits(),probe::hex(&sizes)));
         self.0.measure(&text, size, width)''')
+    replace('lib','        if scroll && matches!(verdict, Verdict::Accepted | Verdict::Queued) {','''        let consumes=scroll && matches!(verdict,Verdict::Accepted | Verdict::Queued);
+        probe::emit(format!("scroll {scroll} {} {} {consumes}",verdict==Verdict::Accepted,verdict==Verdict::Queued));
+        if scroll && matches!(verdict, Verdict::Accepted | Verdict::Queued) {''')
+    replace('lib','            let due = std::mem::take(&mut hook.due);','''            let was=hook.due;
+            let due = std::mem::take(&mut hook.due);
+            probe::emit(format!("debt {was} {due} {}",hook.due));''')
+    replace('lib','            let start = exact_origin_state::time::launch_clock();','''            let start = exact_origin_state::time::launch_clock();
+            let raw=start.to_bits();''')
+    replace('lib','            self.engine.set_boot_clock(start);','''            probe::emit(format!("boot {raw} {}",start.to_bits()));
+            self.engine.set_boot_clock(start);''')
+    replace('lib','        let verdict = self.engine.apply_origin_writes(ticket, owed, lines, || {','''        let mut restored=false;
+        let verdict = self.engine.apply_origin_writes(ticket, owed, lines, || {
+            restored=true;''')
+    replace('lib','            self.engine.push_log(format!("{what} refused"));\n        }\n        verdict','''            self.engine.push_log(format!("{what} refused"));
+        }
+        probe::emit(format!("publish {} {restored}",verdict==Verdict::Accepted));
+        verdict''')
+    replace('paged','        if repeated {','''        #[cfg(test)]
+        let clean=page.seed==PageSeed::None;
+        #[cfg(not(test))]
+        let clean=true;
+        if clean {
+            let mut tokens=page.seen.iter().collect::<Vec<_>>();
+            tokens.sort();
+            let mut packed=Vec::new();
+            for token in tokens {
+                packed.extend((token.len() as u32).to_le_bytes());
+                packed.extend(token.as_bytes());
+            }
+            probe::emit(format!("cursor {repeated} x{} x{}",probe::hex(&packed),probe::hex(next.token.as_bytes())));
+        }
+        if repeated {''')
+    replace('served','        if rows.kind != TypeKind::List || rows.elem != Some(declaration.shape) {','''        let fits=rows.kind==TypeKind::List && rows.elem==Some(declaration.shape);
+        probe::emit(format!("bound {} {} {} {} {fits}",rows.kind==TypeKind::List,rows.elem.is_some(),rows.elem.map_or(0,|v|v.0),declaration.shape.0));
+        if rows.kind != TypeKind::List || rows.elem != Some(declaration.shape) {''')
+    replace('served','        if let Some((header, _)) = request','''        for (name,_) in &request.headers {
+            probe::emit(format!("header {} x{}",name.eq_ignore_ascii_case("Authorization"),probe::hex(name.as_bytes())));
+        }
+        if let Some((header, _)) = request''')
+    replace('lib','        if engine.session() != session {','''        probe::emit(format!("identity {session} {} {}",engine.session(),engine.session()==session));
+        if engine.session() != session {''')
+    replace('styled','            let sites=&opened.declaration().sites;', '''            probe::emit(format!("column {} {}",links.style_column.is_some(),links.style_column.is_none()));
+            let sites=&opened.declaration().sites;''')
