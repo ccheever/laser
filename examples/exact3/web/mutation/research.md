@@ -43,7 +43,7 @@ region and handler code ranges, resource inputs and page facts. Rust
 maintains the whole-plan guard cache, allocates the caller's buffers and
 coordinates controls, drawing, transport, source carriers, authorization,
 edits, projection and census. The adapter is too broad for a complete
-ownership claim. See NOTES.md for handoffs and the combined module error.
+ownership claim. See NOTES.md for handoffs and the resolved module error.
 
 ## Evidence
 
@@ -138,3 +138,22 @@ differed. The first mismatch is a local assignment at frame 4. A GET
 remains pending while the engine expects no release. A separate stock
 rerun of this single schedule produced the same frame. Agreement on a
 failed product leaves the integration gate open.
+
+## Combined unit
+
+The first combined check failed twice with LSR0105 on a u64 shift by
+a u32 in modules/preview.lsrk. The next integration merge supplied
+the fix. On b293dd7b5 the five-group and six-group assemblies both
+check. The six-group release builds for native64 and wasm32 each have
+4,117 approved sites and 4,251 residual. The two joined tests pass
+all three arms. One checks that the source owner's reordering preserves
+the guard already inserted by mutation, including a short-buffer refusal.
+The other uses active reader storage, shapes registration and the modules
+loader to check activation length, view offsets and suffix placement.
+The full Cargo adapter uses the standalone K library. It has not replaced
+Rust orchestration with the entire six-group graph.
+
+The mutation sample used the replay available at each step. The final
+76 frame vectors and request and local-row boundary additions ran in
+the independent altered-result controls. The complete checks rerun the
+sample against the expanded suite.

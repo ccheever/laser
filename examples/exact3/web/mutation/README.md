@@ -80,10 +80,12 @@ bytes and the two shared inline-script helpers from sanitize.
   product on both sides and the lead's join. It writes evidence.json and
   returns failure on the known integration failures. The command can take
   a long time. The failure baseline uses a separate untouched Rust workspace.
+  The six-group artifact builds with Lean for both targets. Two private
+  tests exercise ordering and activation with sibling outputs.
 * `./check.sh resume` is specific to the recorded split run. It uses
   preserved Cargo and mutation logs in the scratch tree, requires the
   same assembled K for the focused binary and reruns the direct checks.
 
 The adapter is 106 lines of Rust and 219 lines of Python. The remaining
-oracle harness and tests are 1,346 lines, excluding data, generated
+oracle harness and tests are 1,407 lines, excluding data, generated
 bindings and the shell launcher. None of this is ported implementation.
