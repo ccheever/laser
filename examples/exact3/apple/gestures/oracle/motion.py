@@ -43,7 +43,8 @@ def test(label):
     result=log.read_text()
     if p.returncode: print(result[-2600:],flush=True)
     p.check_returncode()
-    cases=sorted(re.findall(r'^test (\S+) \.\.\. ok$',result,re.M))
+    cases=sorted(re.findall(r'^test (\S+)(?: - should panic)? \.\.\. ok$',result,re.M))
+    assert len(cases)==int(re.search(r'test result: ok. (\d+) passed',result)[1])
     assert sum(x.startswith('gestures::') for x in cases)>=3
     record[label]=cases
     print(label,len(cases),flush=True)

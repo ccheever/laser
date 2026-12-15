@@ -7,7 +7,7 @@ the runtime reports a claim. A later lifecycle event can lower the state.
 
 Run ./check.sh motion to compare the stock feature build with the
 Apple bridge and the published exact-motion K implementation linked
-together. It uses 62 additional lines of feature test scaffolding and
+together. It uses 63 additional lines of feature test scaffolding and
 the provider's own adapter generator. The local vendor directory
 contains all 76 inputs to the provider join unchanged.
 
