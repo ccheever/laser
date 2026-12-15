@@ -205,3 +205,13 @@ The expanded clock_floor bridge failed with
 `engine/core-engine/src/clock_arm.rs:217:21`. The lead now uses
 self.queue.iter() in the combined adapter. It follows ce_queue_at
 through wraparound. Keep the current standalone bridge and shared types.
+
+### native, fields and state subset builds
+
+The lead reproduced `AttributeError: module 'join' has no attribute
+'bytecode'` when the caller had already imported a group join.py.
+The provider selector now has its own module. No changes are needed
+in group drivers. A build including paint without native loads the
+schema image and its row functions. An engine subset without windows
+loads windows/bounds.lsrk. The fields selection runs only for subsets
+that include fields. Use the existing combined.assemble interface.

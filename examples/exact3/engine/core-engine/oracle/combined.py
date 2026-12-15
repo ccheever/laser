@@ -12,7 +12,7 @@ import sys
 import traceback
 import records
 import carrier
-import join
+import ce_providers
 
 
 def manifest():
@@ -106,16 +106,24 @@ def assemble(groups, order):
                 add(path)
             elif path.resolve() != base / 'types.lsrk':
                 production.append(path)
+    # Independent lanes also request subsets. Include the two cross-group
+    # loans even when their owning group was omitted from that request.
+    selected = {group['group'] for group in groups}
+    if 'paint' in selected and 'native' not in selected:
+        add(Path('native/vendor/schema/rom.lsrk'))
+        add(Path('native/vendor/schema/rows.lsrk'))
+    if 'engine' in selected and 'windows' not in selected:
+        production.insert(0, Path('windows/bounds.lsrk'))
     # Fields selects individual functions and the active Unicode table.
     # Run its own assembly in a separate interpreter to keep the group's
     # join.py distinct from the lead module of the same name.
-    if Path('fields/join.list').exists() and 'scene_utf8' not in symbols:
+    if 'fields' in selected and Path('fields/join.list').exists() and 'scene_utf8' not in symbols:
         body = subprocess.check_output([sys.executable, '-B', '../oracle/dependencies.py'],
                                        cwd='fields', text=True)
         append('fields/oracle/join.py (shared providers)', body.splitlines())
     append('vendor/engine/core-plan/bytecode/scan.lsrk (with providers)',
-           join.bytecode('\n'.join(chunks)).splitlines())
-    append('vendor/engine/core-plan/sites/panels.lsrk (cp_tabs)', join.tabs.splitlines())
+           ce_providers.bytecode('\n'.join(chunks)).splitlines())
+    append('vendor/engine/core-plan/sites/panels.lsrk (cp_tabs)', ce_providers.panel_tabs().splitlines())
     add(Path('types.lsrk'))
     for path in production:
         add(path)

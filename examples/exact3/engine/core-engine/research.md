@@ -639,3 +639,15 @@ The state clock adapter uses VecDeque in isolation. For the lead's
 physical ring the combined adapter borrows queue.iter(). That iterator
 asks K for each occupied slot in logical order. The arrival bits stay
 in the borrowed event payload.
+
+## Subsets after the scanner change
+
+[observed] Loading a group join.py before importing the lead assembler
+failed with `AttributeError: module 'join' has no attribute 'bytecode'`.
+The lead now imports ce_providers with no eager reads from the working
+directory. Both the native subset and the fields subset need window
+bounds. Fields also needs the schema image from native. Running the
+selector in the fields, native and state directories gave the same
+source hash per subset. The full graph is byte-identical to the
+96-input source before this fix. The independent graphs have 50 and
+51 inputs. Assembly alone does not establish a successful build.
