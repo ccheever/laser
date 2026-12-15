@@ -48,3 +48,300 @@ pub fn test_plan_values_output_sentinel() -> bool:
 	if fail_n!=0 or status[1]!=99 or dst[0]!=77: return false
 	let bad=plan_values_call(op: 7, ty: 0, input: b"\x04\x00\x00\x00", data: b"", other: b"", edit output: dst.as_mut_slice())
 	return bad==PLAN_NONE and dst[0]==77
+
+pub fn test_plan_values_round_trip() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,6]=fixed_new()
+	var short: FixedArray[u8,1]=fixed_new()
+	var usage: FixedArray[u32,2]=fixed_new()
+	var missing: FixedArray[u32,1]=fixed_new()
+	let bytes=b"\x02\x01\x00\x00\x00x"
+	if plan_values_roundtrip(data: bytes, edit dst: dst.as_mut_slice(), edit usage: usage.as_mut_slice())!=6: return false
+	for i in 0..<6:
+		if dst[i]!=bytes[i]: return false
+	if usage[0]!=0 or usage[1]!=0: return false
+	short[0]=99
+	if plan_values_roundtrip(data: bytes, edit dst: short.as_mut_slice(), edit usage: usage.as_mut_slice())!=PLAN_NONE: return false
+	if short[0]!=99: return false
+	if plan_values_roundtrip(data: bytes, edit dst: dst.as_mut_slice(), edit usage: missing.as_mut_slice())!=PLAN_NONE: return false
+	return plan_values_roundtrip(data: b"\x04\x04", edit dst: dst.as_mut_slice(), edit usage: usage.as_mut_slice())==PLAN_NONE
+
+pub fn test_plan_values_invalid_type() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,1]=fixed_new()
+	dst[0]=45
+	let empty=b"\x00\x00\x00\x00\x00\x00\x00\x00"
+	for i in 0..<4:
+		let r=plan_values_call(op: 4+i, ty: 0, input: b"\x04\x00\x00\x00", data: empty, other: b"", edit output: dst.as_mut_slice())
+		if r!=PLAN_NONE-1 and i==0: return false
+		if r!=PLAN_NONE and i!=0: return false
+	return dst[0]==45
+
+pub fn test_plan_values_field_bounds() -> bool:
+	facets no_gc, fuel
+	var words: FixedArray[u32,15]=fixed_new()
+	var dst: FixedArray[u8,13]=fixed_new()
+	words[0]=7
+	dst[0]=87
+	if plan_values_unpack(bits: 0, edit fields: words.as_mut_slice()) or words[0]!=7: return false
+	if plan_values_pack(words.as_slice())!=PLAN_NONE: return false
+	if plan_page_debug(fields: words.as_slice(), pretty: false, edit output: dst.as_mut_slice())!=PLAN_NONE: return false
+	if plan_values_field_index(words: PLAN_PAGE_FIELDS, name: b"plat")!=PLAN_NONE: return false
+	if plan_values_field_index(words: PLAN_PAGE_FIELDS, name: b"")!=PLAN_NONE: return false
+	if plan_values_answer(bits: 0, query: 0, name: b"platform", edit dst: dst.as_mut_slice())!=PLAN_NONE: return false
+	if not plan_count_fits(n: PLAN_MAX_COUNT, remaining: PLAN_MAX_COUNT): return false
+	if plan_count_fits(n: PLAN_MAX_COUNT+1, remaining: PLAN_NONE): return false
+	if plan_count_fits(n: PLAN_MAX_COUNT, remaining: PLAN_MAX_COUNT-1): return false
+	return dst[0]==87
+
+pub fn test_plan_values_scalar_limits() -> bool:
+	facets no_gc, fuel
+	let unit=plan_value_unit()
+	if unit.payload!=0 or unit.meta!=0x0400000000000000: return false
+	if f64_to_bits(plan_value_as_number(plan_value_bool(true)))!=0: return false
+	if plan_value_tag(plan_values_inline(b"123456789012345"))!=255: return false
+	let v=plan_values_inline(b"12345678901234")
+	return plan_value_tag(v)==3 and plan_values_len(v)==14 and plan_values_byte(v:, i: 13)==52
+
+pub fn test_plan_values_page_debug_budget() -> bool:
+	facets no_gc, fuel
+	var small: Arena[u8]=arena_new(64)
+	for i in 0..<64:
+		if not small.push(77): return false
+	if plan_values_page_member(edit dst: small, i: 1, x: 1, pretty: true): return false
+	for j in 0..<12:
+		small.pop()
+	if plan_values_page_member(edit dst: small, i: 1, x: 1, pretty: true): return false
+	small.clear()
+	for j in 0..<47:
+		if not small.push(77): return false
+	return not plan_values_page_member(edit dst: small, i: 1, x: 1, pretty: true)
+
+pub fn test_plan_values_mismatch_space() -> bool:
+	facets no_gc, fuel
+	var types: Arena[PlanTypesRow]=arena_new(0)
+	var fields: Arena[PlanFieldsRow]=arena_new(0)
+	var names: Arena[PlanBytes]=arena_new(0)
+	var maxima: Arena[PlanListMaximaRow]=arena_new(0)
+	var slots: Arena[PlanValuesSlot]=arena_new(0)
+	var cells: Arena[PlanValue]=arena_new(0)
+	var path: Arena[PlanValuesVisit]=arena_new(1)
+	var dst: Arena[u8]=arena_new(64)
+	let name=PlanStrId(index: 0)
+	if not names.push(PlanBytes(offset: 0, len: 1)): return false
+	let range=PlanRange(start: 0, len: 0)
+	if not types.push(PlanTypesRow(kind: PlanTypeKind(wire: 3), elem: PLAN_NONE, fields: range, name:)): return false
+	if not types.push(PlanTypesRow(kind: PlanTypeKind(wire: 5), elem: 0, fields: range, name:)): return false
+	let v=plan_value_bool(true)
+	if plan_values_reason(slots:, cells:, types:, fields:, maxima:, names:, data: b"T", v:, ty: 0, edit path:, edit dst:): return false
+	if not plan_mismatch(slots:, cells:, types:, fields:, maxima:, names:, data: b"T", v:, ty: 0, edit dst:): return false
+	if not plan_values_match(dst:, data: b"T: a Unit was declared, and true answered"): return false
+	dst.clear()
+	var visits: Arena[PlanValuesVisit]=arena_new(0)
+	if not visits.push(PlanValuesVisit(v:, ty: 1, index: 1)): return false
+	if not visits.push(PlanValuesVisit(v:, ty: 0, index: 0)): return false
+	for i in 0..<62:
+		if not dst.push(1): return false
+	if plan_values_path(types:, fields:, names:, data: b"T", path: visits, edit dst:): return false
+	if dst.len!=64: return false
+	if plan_values_found(slots:, cells:, v:, edit dst:): return false
+	if plan_values_found(slots:, cells:, v: plan_value_none(), edit dst:): return false
+	for i in 0..<40:
+		dst.pop()
+	// Leave room for the prefix but not the observed bool.
+	if plan_mismatch(slots:, cells:, types:, fields:, maxima:, names:, data: b"T", v:, ty: 0, edit dst:): return false
+	if dst.len!=24: return false
+	for i in 0..<10:
+		if not dst.push(1): return false
+	if plan_mismatch(slots:, cells:, types:, fields:, maxima:, names:, data: b"T", v:, ty: 0, edit dst:): return false
+	return dst.len==34
+
+pub fn test_plan_values_format_edges() -> bool:
+	facets no_gc, fuel
+	var slots: Arena[PlanValuesSlot]=arena_new(0)
+	var cells: Arena[PlanValue]=arena_new(0)
+	var dst: Arena[u8]=arena_new(64)
+	let value=plan_values_inline(b"\xf0\x9f\x92\x9c\xc2\x80")
+	if not plan_str_debug(slots:, cells:, v: value, edit dst:): return false
+	if not plan_values_match(dst:, data: b"\"\xf0\x9f\x92\x9c\\u{80}\""): return false
+	dst.clear()
+	for i in 0..<64:
+		if not dst.push(1): return false
+	return not plan_value_debug(slots:, cells:, v: plan_value_bool(true), pretty: false, edit dst:) and dst.len==64
+
+pub fn test_plan_values_transport_limits() -> bool:
+	facets no_gc, fuel
+	var slots: Arena[PlanValuesSlot]=arena_new(0)
+	var cells: Arena[PlanValue]=arena_new(0)
+	var types: Arena[PlanTypesRow]=arena_new(0)
+	var fields: Arena[PlanFieldsRow]=arena_new(0)
+	var names: Arena[PlanBytes]=arena_new(0)
+	var maxima: Arena[PlanListMaximaRow]=arena_new(0)
+	if plan_values_schema(edit types:, edit fields:, edit maxima:, edit names:, data: b"\xff\xff\xff\xff\x00\x00\x00\x00"): return false
+	if plan_values_schema(edit types:, edit fields:, edit maxima:, edit names:, data: b"\x01\x00\x00\x00\x00\x00\x00\x00"): return false
+	let short=plan_values_import(edit slots:, edit cells:, data: b"\x06\x00\x00\x00\x01\x00\x00\x00")
+	if plan_value_tag(short)!=255: return false
+	let inline=plan_values_import(edit slots:, edit cells:, data: b"\x03\x00\x00\x00\x01\x00\x00\x00x")
+	if plan_value_tag(inline)!=3: return false
+	var dst: Arena[u8]=arena_new(4)
+	if plan_values_event(slots:, cells:, v: inline, edit dst:): return false
+	let root=plan_value_some(edit slots:, edit cells:, child: inline)
+	var path: Arena[PlanValuesVisit]=arena_new(24)
+	var events: Arena[u8]=arena_new(0)
+	if plan_values_events(slots:, cells:, root:, edit path:, edit dst: events): return false
+	if path.len!=1 or events.len!=0: return false
+	if not plan_value_release(edit slots:, cells:, v: root): return false
+	var status: FixedArray[u64,6]=fixed_new()
+	var small: FixedArray[u64,5]=fixed_new()
+	var buf: FixedArray[u8,32]=fixed_new()
+	let data=b"\x05\x02\x01\x00\x00\x00x"
+	if plan_values_decode_abi(data:, nodes: 1, text: 1, exact: true, edit status: small.as_mut_slice(), edit output: buf.as_mut_slice())!=PLAN_NONE: return false
+	if plan_values_decode_abi(data:, nodes: 1, text: 1, exact: true, edit status: status.as_mut_slice(), edit output: buf.as_mut_slice())!=15: return false
+	if status[0]!=7 or status[1]!=0 or buf[0]!=3 or buf[1]!=1 or buf[5]!=120 or buf[6]!=5: return false
+	return plan_values_clean(slots)
+
+pub fn test_plan_values_transfer() -> bool:
+	facets no_gc, fuel
+	var slots: Arena[PlanValuesSlot]=arena_new(0)
+	var cells: Arena[PlanValue]=arena_new(0)
+	var src: Arena[PlanValue]=arena_new(0)
+	var buf: FixedArray[u8,1]=fixed_new()
+	let key=plan_values_publish(edit slots:, edit cells:, items: false, input: b"x", edit projection: buf.as_mut_slice())
+	if key==PLAN_VALUES_REFUSED or buf[0]!=120: return false
+	if plan_values_held(edit slots:, cells:, items: true, key: 0, action: 2)!=0: return false
+	let text=plan_values_root(items: false, key:)
+	if not src.push(text): return false
+	let list=plan_value_list(edit slots:, edit cells:, src:)
+	if plan_values_count(slots:, v: text)!=2 or slots.len!=3: return false
+	if not plan_value_release(edit slots:, cells:, v: list): return false
+	if not src.push(list): return false
+	let failed=plan_items_from(edit slots:, edit cells:, src:, start: 0, len: 2, kind: 6, borrow: false)
+	if plan_value_tag(failed)!=255 or plan_values_count(slots:, v: text)!=1: return false
+	if not plan_value_release(edit slots:, cells:, v: text): return false
+	let reused=plan_str_new(edit slots:, edit cells:, s: b"y")
+	if as_u32(reused.payload)!=as_u32(key) or reused.payload==key: return false
+	if not plan_value_release(edit slots:, cells:, v: reused): return false
+	return plan_values_clean(slots)
+
+pub fn test_plan_values_invalid_construction() -> bool:
+	facets no_gc, fuel
+	var slots: Arena[PlanValuesSlot]=arena_new(0)
+	var cells: Arena[PlanValue]=arena_new(0)
+	let list=b"\x06\x00\x00\x00\x00\x00\x00\x00"
+	let wrong=plan_values_form(edit slots:, edit cells:, kind: 8, input: list)
+	if plan_value_tag(wrong)!=255 or slots.len!=0: return false
+	let bad=plan_values_form(edit slots:, edit cells:, kind: 5, input: b"")
+	if plan_value_tag(bad)!=255 or slots.len!=0: return false
+	let ok=plan_values_form(edit slots:, edit cells:, kind: 7, input: list)
+	if plan_values_finish(edit slots:, cells:, v: ok)!=(as_u64(7)<<32): return false
+	return plan_values_clean(slots)
+
+pub fn test_plan_values_text_limits() -> bool:
+	facets no_gc, fuel
+	var slots: Arena[PlanValuesSlot]=arena_new(0)
+	var cells: Arena[PlanValue]=arena_new(0)
+	var dst: Arena[u8]=arena_new(0)
+	var buf: FixedArray[u8,14]=fixed_new()
+	let unit=plan_value_unit()
+	let bad=plan_value_to_shared_str(edit slots:, edit cells:, v: unit)
+	if plan_value_tag(bad)!=255 or plan_value_as_str(slots:, cells:, v: unit, edit dst:): return false
+	if plan_values_text_fits(mark: PLAN_NONE-2, n: 3): return false
+	if not plan_values_text_fits(mark: PLAN_NONE-2, n: 2): return false
+	if plan_values_inline_abi(data: b"0123456789abcd", edit dst: buf.as_mut_slice())==0: return false
+	return buf[13]==100 and dst.len==0 and plan_values_clean(slots)
+
+pub fn test_plan_values_cache_keys() -> bool:
+	facets no_gc, fuel
+	var slots: Arena[PlanValuesSlot]=arena_new(0)
+	var cells: Arena[PlanValue]=arena_new(0)
+	var src: Arena[PlanValue]=arena_new(0)
+	var strings: Arena[PlanValue]=arena_new(0)
+	var objects: Arena[PlanValue]=arena_new(0)
+	var budget=plan_values_unlimited()
+	budget.objects=63
+	budget.strings=63
+	if plan_values_shallow_hash(plan_value_unit())!=4: return false
+	if plan_values_shallow_hash(plan_value_number(12))!=plan_values_mix(h: 1, x: 12): return false
+	let pending=plan_values_handle(index: 1, generation: 1, kind: 5)
+	if plan_values_shallow_hash(pending)!=plan_values_mix(h: 6, x: pending.payload): return false
+	if not src.push(plan_value_number(12)): return false
+	let left=plan_value_list(edit slots:, edit cells:, src:)
+	let record=plan_value_record(edit slots:, edit cells:, src:)
+	src.clear()
+	if not src.push(plan_value_number(13)): return false
+	let right=plan_value_list(edit slots:, edit cells:, src:)
+	let a=slots.at(as_u32(left.payload))
+	if plan_values_shallow_eq(cells:, a:, b: slots.at(as_u32(right.payload))): return false
+	if plan_values_shallow_eq(cells:, a:, b: slots.at(as_u32(record.payload))): return false
+	let hash=plan_values_object_hash(cells:, slot: a)
+	if (hash>>51)==0: return false
+	let obj=plan_values_cache(edit slots:, cells:, edit strings:, edit objects:, edit budget:, v: left)
+	if objects.len!=8192 or objects.at(as_u32(hash>>51)).payload!=obj.payload: return false
+	let s=plan_str_new(edit slots:, edit cells:, s: b"123456789012345")
+	let text=plan_values_cache(edit slots:, cells:, edit strings:, edit objects:, edit budget:, v: s)
+	if strings.len!=4096 or text.payload!=s.payload: return false
+	if not plan_value_release(edit slots:, cells:, v: text): return false
+	if not plan_value_release(edit slots:, cells:, v: obj): return false
+	if not plan_value_release(edit slots:, cells:, v: record): return false
+	if not plan_value_release(edit slots:, cells:, v: right): return false
+	return plan_values_clean(slots)
+
+pub fn test_plan_values_unique_and_failed_parent() -> bool:
+	facets no_gc, fuel
+	var slots: Arena[PlanValuesSlot]=arena_new(0)
+	var cells: Arena[PlanValue]=arena_new(0)
+	var stack: Arena[PlanValue]=arena_new(0)
+	var frames: Arena[PlanValuesFrame]=arena_new(0)
+	var strings: Arena[PlanValue]=arena_new(0)
+	var objects: Arena[PlanValue]=arena_new(0)
+	var budget=plan_values_unlimited()
+	var r=plan_reader_new()
+	let data=b"\x06\x01\x00\x00\x00\x05\x03"
+	let list=plan_value_from_bytes_bounded(edit slots:, edit cells:, edit r:, data:, edit budget:)
+	if plan_value_tag(list)!=6 or budget.objects!=0: return false
+	if not plan_value_release(edit slots:, cells:, v: list): return false
+	var small: Arena[PlanValuesSlot]=arena_new(1)
+	if not frames.push(PlanValuesFrame(kind: 6, start: 0, count: 1, unique: false)): return false
+	if not stack.push(plan_value_unit()): return false
+	let failed=plan_values_step(edit slots: small, edit cells:, edit r:, data:, edit budget:, edit stack:, edit frames:, edit strings:, edit objects:)
+	return plan_value_tag(failed)==255 and stack.len==1 and plan_values_clean(slots)
+
+pub fn test_plan_values_compare_and_encode() -> bool:
+	facets no_gc, fuel
+	var slots: Arena[PlanValuesSlot]=arena_new(0)
+	var cells: Arena[PlanValue]=arena_new(0)
+	var walk: Arena[PlanValuesPair]=arena_new(1)
+	var dst: Arena[u8]=arena_new(0)
+	let yes=plan_value_bool(true)
+	let no=plan_value_bool(false)
+	if plan_value_eq(slots:, cells:, a: yes, b: no): return false
+	if plan_value_eq(slots:, cells:, a: plan_value_unit(), b: no): return false
+	let left=plan_value_some(edit slots:, edit cells:, child: no)
+	let right=plan_value_some(edit slots:, edit cells:, child: yes)
+	if plan_value_eq(slots:, cells:, a: left, b: right): return false
+	if not plan_value_eq(slots:, cells:, a: right, b: right): return false
+	if plan_values_compare_walk(slots:, cells:, a: left, b: left, edit walk:): return false
+	if not plan_value_release(edit slots:, cells:, v: left): return false
+	if plan_value_encode(slots:, cells:, v: left, edit dst:): return false
+	if not dst.push(1) or plan_value_to_bytes(slots:, cells:, v: right, edit dst:): return false
+	if not plan_value_release(edit slots:, cells:, v: right): return false
+	var src: Arena[PlanValue]=arena_new(0)
+	if not src.push(yes) or not src.push(no): return false
+	let a=plan_value_list(edit slots:, edit cells:, src:)
+	src[1]=yes
+	let b=plan_value_list(edit slots:, edit cells:, src:)
+	if plan_items_eq(slots:, cells:, a:, b:): return false
+	if not plan_value_release(edit slots:, cells:, v: a): return false
+	if not plan_value_release(edit slots:, cells:, v: b): return false
+	return plan_values_clean(slots)
+
+pub fn test_plan_values_type_boundaries() -> bool:
+	facets no_gc, fuel
+	var maxima: Arena[PlanListMaximaRow]=arena_new(0)
+	if plan_values_limit(maxima:, ty: 0)!=0: return false
+	var fields: Arena[PlanFieldsRow]=arena_new(0)
+	var names: Arena[PlanBytes]=arena_new(0)
+	var slots: Arena[PlanValuesSlot]=arena_new(0)
+	var cells: Arena[PlanValue]=arena_new(0)
+	let row=PlanTypesRow(kind: PlanTypeKind(wire: 4), elem: 0, fields: PlanRange(start: 0, len: 0), name: PlanStrId(index: 0))
+	return not plan_values_matches(slots:, cells:, fields:, names:, data: b"", row:, v: plan_value_unit(), finite: true)

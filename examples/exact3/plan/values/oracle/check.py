@@ -249,6 +249,8 @@ def main():
         ('record','if kind==7: result=plan_value_record','if kind==7: result=plan_value_list'),
         ('arity','return (as_u64(tag)<<32)|as_u64(span.len)','return as_u64(tag)<<32')])
     rust('shapes')
+    for op in ['field','typed','conforms','mismatch']:
+        assert run(2,'./shapes',op).strip()=='bounds panic'
     controls=full+join('oracle/codec','oracle/controls')
     audit(controls)
     Path('controls.lsrk').write_text(controls)
@@ -256,6 +258,7 @@ def main():
     mutate('values',controls,[
         ('inline_output','dst[i]=plan_values_byte(v:, i:)\n\treturn plan_value_str_identity(v)','dst[i]=0\n\treturn plan_value_str_identity(v)'),
         ('cancel','let dropped=plan_value_release(edit slots:, cells:, v: stack.at(i))','let dropped=true'),
+        ('type_refusal','if op==4: return PLAN_NONE-1','if op==4: return PLAN_NONE'),
         ('status','status[1]=99','status[1]=0')])
     typed=full+join('oracle/codec','oracle/shape')
     shape=batches('shape',typed,'plan_values_shapes')
@@ -275,6 +278,9 @@ def main():
         ('json_zero','if (bits<<1)==0: return dst.push(48)','if (bits<<1)==0: return dst.push(49)'),
         ('pretty','s: b"    "): return false','s: b"   "): return false'),
         ('escape','if cp==9: return dst.push(116)','if cp==9: return dst.push(110)')])
+    runtime=json.loads(run(2,'python3',src/'oracle/replay.py','--trace'))
+    receipt['runtime']=runtime
+    assert runtime['calls'] and not runtime['unreached'],runtime['unreached']
     integrate('held')
     receipt['files']={'plan/src/page.rs':3,'plan/src/shared.rs':3,'plan/src/value.rs':3,'plan/src/mismatch.rs':3}
     receipt['ok']=True
