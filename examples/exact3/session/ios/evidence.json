@@ -1,57 +1,36 @@
 {
-  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "sha256": "0bb31875b530f9539a8a25afe55572728673233083212a05181946420b72f3e7",
+  "plan_sha256": "333b36dbb2d910ac4d29d10f4125b71c50188af7e5fb32a9b9a7ea1b2b525a90",
+  "sha256": "8b38db56f8e5cff3e42e4f04c3527b4219b444897509b586f4fb294ddf0fa627",
   "rung1": {
     "commands": [
       "$LASER verify $WORK/ios.lsrk --lean --target=native64 --json",
       "$LASER verify $WORK/ios.lsrk --lean --target=wasm32 --json",
       "$LASER build $WORK/ios.lsrk --lean --release --static-lib $WORK/libios.a --emit-abi $WORK",
+      "$LASER verify $WORK/iosplan.lsrk --lean --target=native64 --json",
+      "$LASER verify $WORK/iosplan.lsrk --lean --target=wasm32 --json",
+      "$LASER build $WORK/iosplan.lsrk --lean --release --static-lib $WORK/libiosplan.a --emit-abi $WORK",
+      "$LASER build $WORK/iosplan.lsrk --lean --release --target=wasm32 -o $WORK/iosplan.wasm",
       "$LASER build $WORK/ios.lsrk --lean --release --target=wasm32 -o $WORK/ios.wasm"
     ],
     "native64": {
-      "approved": 16,
-      "residual": 16
+      "approved": 602,
+      "residual": 370
     },
     "wasm32": {
-      "approved": 16,
-      "residual": 16
+      "approved": 602,
+      "residual": 370
+    },
+    "plan_native64": {
+      "approved": 381,
+      "residual": 204
+    },
+    "plan_wasm32": {
+      "approved": 381,
+      "residual": 204
     }
-  },
-  "rung2": {
-    "commands": [
-      "rustc --edition=2021 -O $WORK/expiry.rs -o $WORK/expiry",
-      "$WORK/expiry",
-      "$LASER test $WORK/suite.lsrk --json",
-      "$LASER build $WORK/suite.lsrk --target=wasm32 --release --lean -o $WORK/suite.wasm",
-      "node oracle/wasm.js $WORK/suite.wasm",
-      "$LASER test $WORK/suite.lsrk --json",
-      "$LASER test $WORK/suite.lsrk --json"
-    ],
-    "vectors": 25,
-    "private": 5,
-    "arms": [
-      "native-o3",
-      "native-asan-ubsan",
-      "pilot"
-    ],
-    "rejected": [
-      [
-        ">=600000",
-        ">600000"
-      ],
-      [
-        "if released: return 0",
-        "if released: return 1"
-      ]
-    ],
-    "wasm": 30
-  },
-  "rung3": {
-    "commands": [],
-    "passed": 0
-  },
-  "ok": true
+  }
 }

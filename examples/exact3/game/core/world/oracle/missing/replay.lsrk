@@ -1,0 +1,95 @@
+@export_abi
+pub fn gc_missing_replay(tape: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var memory: FixedArray[u8, 256]=fixed_new()
+	let text=memory.as_mut_slice()
+	var backing: FixedArray[u32, 74]=fixed_new()
+	var entries: FixedArray[u32, 28]=fixed_new()
+	var shapes: FixedArray[u32, 1]=fixed_new()
+	var ids: FixedArray[u64, 4]=fixed_new()
+	let store=backing.as_mut_slice()
+	let stack=entries.as_mut_slice()
+	let terms=shapes.as_mut_slice()
+	let tickets=ids.as_mut_slice()
+	if not gc_world_new(edit store:): return 1
+	let old=gc_world_spawn(edit store:, bytes: b"")
+	let other=gc_world_spawn(edit store:, bytes: b"")
+	if other.index!=1 or not gc_world_despawn(edit store:, entity: old): return 1
+	let fresh=gc_world_spawn(edit store:, bytes: b"")
+	if fresh.index!=old.index or fresh.generation==old.generation: return 1
+	var cursor: u32=0
+	while cursor<tape.len:
+		if tape.len-cursor<12: return cursor+1
+		let start=cursor+1
+		let index=tape.read_u32_le(cursor)
+		let generation=tape.read_u32_le(cursor+4)
+		let live=tape[cursor+8]!=0
+		let write=tape[cursor+9]!=0
+		let size=as_u32(tape[cursor+10])
+		let expected=as_u32(tape[cursor+11])
+		cursor+=12
+		if tape.len-cursor<size+expected: return start
+		let name=tape.tail(cursor).take(size)
+		cursor+=size
+		let entity=GcEntity(index:, generation:)
+		if gc_world_alive(store:, entity:)!=live: return start
+		var issue=GcRequired(loan: gc_guard_refused(0), written: 0)
+		if write:
+			issue=gc_world_require_mut(store:, edit stack:, edit terms:, edit tickets:, entity:, edit text:)
+		else:
+			issue=gc_world_require(store:, edit stack:, edit terms:, edit tickets:, entity:, edit text:)
+		if issue.loan.status!=1 or stack[0]!=0 or issue.written!=expected: return start
+		if not tape.eq_at(cursor, text.take(issue.written)): return start
+		let n=gc_world_missing(index:, generation:, alive: live, name:, edit text:)
+		if n!=expected or not tape.eq_at(cursor, text.take(n)): return start
+		cursor+=expected
+	return 0
+
+pub fn test_gc_missing_room() -> bool:
+	facets no_gc, fuel
+	var memory: FixedArray[u8, 67]=fixed_new()
+	let text=memory.as_mut_slice()
+	text[0]=255
+	if gc_world_missing(index: 1, generation: 1, alive: true, name: b"", edit text: text.take_mut(63))!=0: return false
+	if gc_world_missing(index: 1, generation: 1, alive: true, name: b"xyz", edit text: text.take_mut(66))!=0: return false
+	if text[0]!=255: return false
+	if gc_world_missing(index: 0, generation: 0, alive: true, name: b"", edit text: text.take_mut(64))==0: return false
+	let n=gc_world_missing(index: 4294967295, generation: 4294967295, alive: false, name: b"xyz", edit text:)
+	let expected=b"entity 4294967295v4294967295 is not alive, so it has no `xyz`"
+	return n==expected.len and text.eq_at(0, expected)
+
+pub fn test_gc_require_guards() -> bool:
+	facets no_gc, fuel
+	var backing: FixedArray[u32, 74]=fixed_new()
+	var raw: FixedArray[u8, 128]=fixed_new()
+	var entries: FixedArray[u32, 28]=fixed_new()
+	var shapes: FixedArray[u32, 1]=fixed_new()
+	var ids: FixedArray[u64, 4]=fixed_new()
+	var pose: FixedArray[u32, 10]=fixed_new()
+	let store=backing.as_mut_slice()
+	let text=raw.as_mut_slice()
+	let stack=entries.as_mut_slice()
+	let terms=shapes.as_mut_slice()
+	let tickets=ids.as_mut_slice()
+	if not gc_world_new(edit store:): return false
+	let e=gc_world_spawn(edit store:, bytes: b"")
+	let short=gc_world_require(store:, edit stack:, edit terms:, edit tickets:, entity: e, edit text: text.take_mut(63))
+	if short.loan.status!=3 or short.written!=0 or stack[0]!=0: return false
+	pose[6]=0x3f800000
+	for i in 7..<10: pose[i]=0x3f800000
+	if gc_world_insert(edit store:, entity: e, row: pose.as_slice())!=1: return false
+	text[0]=255
+	let read=gc_world_require(store:, edit stack:, edit terms:, edit tickets:, entity: e, edit text:)
+	if read.loan.status!=0 or read.written!=0: return false
+	let shared=gc_world_require(store:, edit stack:, edit terms:, edit tickets:, entity: e, edit text:)
+	if shared.loan.status!=0 or shared.written!=0 or shared.loan.ticket==read.loan.ticket: return false
+	if not gc_guard_release(edit stack:, edit terms:, edit tickets:, loan: shared.loan): return false
+	let denied=gc_world_require_mut(store:, edit stack:, edit terms:, edit tickets:, entity: e, edit text:)
+	if denied.loan.status!=2 or denied.written!=0: return false
+	if not gc_guard_release(edit stack:, edit terms:, edit tickets:, loan: read.loan): return false
+	let write=gc_world_require_mut(store:, edit stack:, edit terms:, edit tickets:, entity: e, edit text:)
+	if write.loan.status!=0 or write.written!=0: return false
+	let held=gc_world_require(store:, edit stack:, edit terms:, edit tickets:, entity: e, edit text:)
+	if held.loan.status!=2 or held.written!=0: return false
+	if not gc_guard_release(edit stack:, edit terms:, edit tickets:, loan: write.loan): return false
+	return stack[0]==0 and text[0]==255

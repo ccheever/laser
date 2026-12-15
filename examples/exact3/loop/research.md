@@ -303,3 +303,61 @@ events, 71 ranking calls and 185 dependency queries alongside all 503
 field checks. Schedule had 776 distinct answers in 78 batches and the
 units suite passed 466 batches in each arm. The coverage snapshot in
 this run preceded the final budget mutation sweep at 30bc1f244.
+
+## Joined trigger paths
+
+The 15:14 UTC merge again reported 3b5476346. The full check at
+999c7dd05 passed 77 scheduler batches and 756 unit batches per arm,
+then 89 records with 503 fields in the joined graph. Both joined
+targets reported 317 approvals and 323 residual sites. Wasm replayed
+the 20 frozen trigger runs alongside scheduler calls, unit queries,
+price events, ranking calls and package queries. The combined evidence
+now includes both refusals of the exact trigger case with one K call
+bypassed at a time. Six rows cover 2,113 Rust lines at rung 2. Seven
+rows remain at zero. The other writers have no coverage table here yet.
+
+## One native adapter run
+
+The joined compiler emits a separate binding module for each member.
+Use abi/schedule.rs and abi/units.rs from that build. The scheduler
+installer links the single combined archive under its expected name.
+The units installer adds no second link. A cold trial passed all 16
+original tests and two contracts in a single process. The trace counted
+508 next calls and 45 dependency lookups including the contract.
+Turning off next_counted failed the scheduler contract. Turning off
+trigger_step failed the original dead-trigger test. The complete root
+command now repeats this after both group checks and the Wasm replay.
+It still covers a subset of the crate. There is no dependent claim.
+
+## Process policy in the joined library
+
+The merge of 49a000de2 brought in the first process slice. On compiler
+9d7587d8 the three-group probe built both targets with 429 Lean approvals
+and 393 residual sites apiece. All three K modes passed the record probe
+for 89 types and 503 fields. Each group returned the loaned LoSpan.
+The joined Wasm module matched the 265 original process vectors for
+environment keys, stop classes and UTF-8 suffix boundaries. The same
+build passed 978 scheduler calls, 4,897 unit queries, 836 budget events,
+71 ranking calls, 185 dependency traversals, 20 trigger runs, 274
+resource checks and 1,065 argument lists. The standalone probe skips
+the Rust overlays. The root check also builds and runs those overlays.
+
+## Joined replay of package ownership and registry selection
+
+The 15:54 UTC merge on December 15 retained 49a000de2. For overlapping
+runs use an isolated copy of the input tree for the new check. The copy
+here included the lookup and registry changes through efceb2ede. All
+163 input files matched the committed tree before collecting evidence.
+The three-group graph had 444 approvals and 412 residual sites on each
+target. Its Wasm replay added 486 directory and file queries. The process
+check reproduced all 265 answers on Linux and detected all three named
+changes. Its 12 replay batches passed in each mode. The scheduler ran
+78 batches per arm on 776 distinct inputs, with 1,955 Wasm observations
+including repetitions. Interleavings vary between runs.
+
+The native graph passed 16 original cases plus two contracts, with 506
+admission and 45 dependency calls. Both bypasses failed their intended
+tests. The group run passed 1,127 batches per mode and the separate
+registry selection test. Disabling price events failed the latter case.
+No dependent exists at the pin. The two stock failures recorded in
+units/oracle/stock-failures.log still prevent any clean suite claim.

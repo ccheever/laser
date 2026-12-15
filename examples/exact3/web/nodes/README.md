@@ -1,0 +1,51 @@
+# Web nodes
+
+This group implements the node, property and reference part of
+[the shared plan](../PLAN.md). The table specifies the port interface.
+See coverage.csv for the implemented subset. Names in the last two
+columns describe the intended K boundary even when the Rust implementation
+is still in use.
+
+| Rust module and items | K counterparts | State owner |
+|---|---|---|
+| nodes SVG, HTML, TIME_REFUSAL | WEB_NODES_SVG, WEB_NODES_HTML, WEB_NODES_TIME | immutable K bytes |
+| Disposition, disposition, control_row | tag, namespace and payload, web_nodes_emit, web_nodes_control | K node table |
+| heading_tag, default_css, is_void, keep_style, inline_run | web_nodes_heading, web_nodes_css, web_nodes_void, web_nodes_keep_style, web_nodes_inline | K selection on borrowed facts |
+| element, plan_element, plan_element_in | web_nodes_element over resolved binding rows | K selects the tag and first refusal, projection owns the output |
+| needs_control, supplies_value, bound_value, managed_text, written_text, textarea, reads_control, unread_control | web_nodes_control_flags | K folds site facts |
+| turns, discrete_control, controlled, scoped_ids | web_nodes_page_flags | plan owns cached decision after K reduction |
+| input_attributes, extra_attributes | web_nodes_input, web_nodes_extra | projection receives ordered attributes |
+| runtime | web_nodes_runtime | K edits private activation draft, caller commits bytes and prefix count |
+| props MountedIds, names | site and path spans, web_nodes_mounted | projection retains mounted views for the build |
+| Printer, Target, Disposition, SiteValue, disposition, accepts | numeric tags, web_nodes_prop, web_nodes_accepts | K property table and target checks |
+| is_presence, omitted, editor_scope | web_nodes_presence, web_nodes_omitted, web_nodes_editor | K decisions |
+| hatch, hatch_word, inert_binding, dataset, binding, literal, has_prop | web_nodes_binding, web_nodes_literal | plan loans code and bindings |
+| ACTIVE_SITE_WORD, data_name | WEB_NODES_ACTIVE, web_nodes_data_name | K validates and reserves data words |
+| SCROLL_OFFSETS, offsets, live | WEB_NODES_SCROLL, web_nodes_live | K emits selected script from plan facts |
+| attribute, attribute_at, expression_scoped | web_props_print, web_nodes_attribute_at, web_nodes_expression | K owns value checks, bytes and scoped deltas |
+| image_url, media_url, href_url, href_url_for | web_nodes_url | sanitize supplies scheme status, K maps sink refusals |
+| exact_link_window, merge_noopener | web_nodes_window, web_nodes_noopener | K maps sentinels and normalizes rel tokens |
+| default_loading, record_hero_preload | web_nodes_loading, web_nodes_preload | K chooses hints and appends to projection's two-slot table |
+| viewport_meta | web_nodes_viewport | K selects per-document metadata or first site error |
+| image_runtime, media_runtime, href_runtime | web_nodes_asset_runtime | K assembles guards and URL tables |
+| symbol, RASTER_TINT | web_nodes_symbol, WEB_NODES_TINT | K selects borrowed schema or icon art |
+| stepped_range, range_min | web_nodes_range | K validates and selects minimum expression |
+| destructive, part_rule, surface_paint | sibling destructive and paint modules | sibling owners retain ink and paint logic |
+| idref arms, site_scope, repeated_site, repeated_id, instance_id | web_nodes_arms, web_nodes_scope, web_nodes_repeated, web_nodes_instance | K traverses plan edges and emits scoped names |
+| IdText, concat, Declarations | constant or prefix/suffix spans, web_nodes_concat, web_nodes_declarations | plan owns frozen declaration index |
+| ComponentCopy, share_dialog_copies | copy chain spans, web_nodes_copies | plan shares immutable mapped origins |
+| DialogTarget, site, scoped, command_target | site and scope flag, web_nodes_command | K checks command visibility |
+| target_site, reference_target, alert_id, expression | web_idref_read, web_nodes_reference, web_nodes_alert, web_nodes_reference_expr | K resolves candidates in site order and formats errors |
+| props idref, site_scope, target_site reexports | same idref functions | no second owner |
+| regressions_tests fixture | oracle only | Rust owns temporary app and Build |
+
+No generated binding retains a borrow. Synchronous writers borrow validated
+UTF-8 and caller capacity, returning the written length or -1 for capacity,
+-2 for malformed text and -3 for invalid tags. Discard scratch on failure.
+No operation publishes a partial document.
+
+Run ./check.sh with LASER, LASER_LEAN_CHECK, RUST_TREE, CARGO_TARGET_DIR
+and LASER_CACHE_DIR set as in PORTING.md. The named benchmark for
+./check.sh bench is repeated link normalization on the same input corpus.
+Measure alternating optimized calls, check bytes, report elapsed nanoseconds
+and peak process RSS. No timing gate.

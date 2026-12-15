@@ -1,0 +1,12 @@
+file	line	was	became	result	seconds
+parse/line.lsrk	13	i==line.read_u32_le(0)	false	refused	3.4
+parse/line.lsrk	104	<	<=	SURVIVED	3.1
+parse/line.lsrk	105	<	<=	SURVIVED	2.4
+parse/output.lsrk	130	>=	>	refused	2.3
+parse/output.lsrk	130	i>=total	false	refused	2.4
+parse/output.lsrk	162	flag	true	refused	2.5
+parse/output.lsrk	174	>=	>	refused	2.2
+parse/output.lsrk	176	<	<=	refused	2.0
+parse/parse.lsrk	207	true	false	refused	7.3
+parse/tokens.lsrk	104	>	>=	SURVIVED	2.7
+parse/tokens.lsrk	114	and	or	refused	2.9

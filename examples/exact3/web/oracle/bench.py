@@ -22,7 +22,7 @@ def sample(driver, language, repeats):
                 max_result_capacity=largest, batch_result_capacity=total)
 
 
-def benchmark(driver, evidence):
+def benchmark(driver, evidence, workload='owned history JS and scoped CSS over oracle/vectors.tsv'):
     pairs = []
     for i in range(10):
         order = ['rust', 'k'] if i % 2 == 0 else ['k', 'rust']
@@ -35,7 +35,7 @@ def benchmark(driver, evidence):
     medians = {}
     for key in ['elapsed_ns', 'peak_rss_bytes']:
         medians[key] = {lang: statistics.median(p[lang][key] for p in pairs) for lang in order}
-    report = dict(workload='owned history JS and scoped CSS over oracle/vectors.tsv',
+    report = dict(workload=workload,
                   host=platform.platform(), compiler_pin=evidence['compiler_pin'],
                   rust_pin=evidence['rust_pin'], rustc=evidence['rustc'],
                   medians=medians, samples=pairs)

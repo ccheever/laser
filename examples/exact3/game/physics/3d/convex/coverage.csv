@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-game/physics/3d/src/geometry/poly.rs,447,src,partial,1,hull.lsrk poly.lsrk sat.lsrk codec.lsrk material.lsrk bridge.lsrk,K owns hull seal and Data plus convex lookups and SAT. Rust still dispatches empty and mesh face counts.
+game/physics/3d/src/geometry/poly.rs,447,src,complete,2,hull.lsrk poly.lsrk sat.lsrk codec.lsrk material.lsrk bridge.lsrk ../geometry/shape.lsrk,K supplies the sealed hull and Data plus all convex views and SAT. The geometry join also dispatches face counts on the other kinds.
 game/physics/3d/src/geometry/clip.rs,262,src,complete,2,clip.lsrk poly.lsrk sat.lsrk,K owns clipped faces and reduction including feature order and short loans. The caller provides disjoint scratch.
 game/physics/3d/src/geometry/rounded.rs,322,src,complete,2,rounded.lsrk gjk.lsrk against.lsrk,K computes segment contacts and simplex distance including repeated supports and bounded fallback.
 game/physics/3d/tests/unit/face_preference.rs,212,test,replayed,1,sat.lsrk poly.lsrk,All eight tests including fault seeds and stepped queries passed with native K SAT.

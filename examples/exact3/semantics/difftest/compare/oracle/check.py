@@ -129,6 +129,27 @@ faults = {
         ('path[path.len-10]==47','path[path.len-10]==46'),
         ('path.len>=14','path.len>=30'),
     ],
+    'record':[
+        ('ends[i]<start or ends[i]>size','ends[i]<start and ends[i]>size'),
+        ('ends[i]<start or ends[i]>size','false'),
+        ('n+as_i64(data.len)>','n+as_i64(data.len)>='),
+        ('if size==-1: return -4','if size==-1: return -2'),
+        ('if size<0: return -2','if size<0: return -4'),
+        ('i!=start','i==start'),
+        ('ends[i]<start','ends[i]<=start'),
+        ('ends[i]>size','ends[i]>=size'),
+        ('if start!=size','if start==size'),
+        ('left<2 or','left<=3 or'),
+        ('counts[i]>left-2','counts[i]>left'),
+        ('left>=1','left>=0'),
+        ('if i!=0: n=','if i==0: n='),
+        ('first+2+counts[i]','first+2'),
+        ('data: b"],\\"name','data: b"],\\"Name'),
+        ('item: first+1','item: first'),
+        ('first=stop','first=0'),
+        ('start: first+1','start: first'),
+        ('version\\":2','version\\":1'),
+    ],
 }
 
 def check(build, unit, portable):

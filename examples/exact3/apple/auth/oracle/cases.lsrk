@@ -1,3 +1,12 @@
+fn aa_prefix(s,expected: Slice[u8]) -> bool:
+	if expected.len>s.len: return false
+	return gr_eq(a: s.take(expected.len),b: expected)
+
+pub fn test_aa_prefix_negative() -> bool:
+	if aa_prefix(s: b"abc",expected: b"abd"): return false
+	if aa_prefix(s: b"abc",expected: b"abcd"): return false
+	return aa_prefix(s: b"abc",expected: b"ab")
+
 // The publishing boundary must leave even the unused suffix alone.
 fn aa_page_case(callback, url: Slice[u8], cap: u32, null_dst: bool, code: i64, expected: Slice[u8]) -> bool:
 	var dst: FixedArray[u8,96]=fixed_new()
@@ -7,7 +16,7 @@ fn aa_page_case(callback, url: Slice[u8], cap: u32, null_dst: bool, code: i64, e
 	for i in 0..<dst.len:
 		dst[i]=165
 	let n=aa_sheet(callback:, url:, null_dst:, edit clean: clean.as_mut_slice(), edit host: host.as_mut_slice(), edit temp: temp.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(cap))
-	if code!=n or not dst.as_slice().eq_at(0,expected): return false
+	if code!=n or not aa_prefix(s: dst.as_slice(),expected:): return false
 	for i in expected.len..<dst.len:
 		if dst[i]!=165: return false
 	return true
@@ -15,12 +24,12 @@ fn aa_page_case(callback, url: Slice[u8], cap: u32, null_dst: bool, code: i64, e
 fn aa_error_case(status: i32, op, name: Slice[u8], code: u32, expected: Slice[u8]) -> bool:
 	var dst: FixedArray[u8,160]=fixed_new()
 	let n=aa_text(kind: 7, a: op, b: name, c: b"", status:, edit dst: dst.as_mut_slice())
-	return aa_refusal(status)==code and n==expected.len and dst.as_slice().eq_at(0,expected)
+	return aa_refusal(status)==code and n==expected.len and aa_prefix(s: dst.as_slice(),expected:)
 
 fn aa_text_case(kind: u32, a, b, c, expected: Slice[u8]) -> bool:
 	var dst: FixedArray[u8,256]=fixed_new()
 	let n=aa_text(kind:, a:, b:, c:, status: 0, edit dst: dst.as_mut_slice())
-	return n==expected.len and dst.as_slice().eq_at(0,expected)
+	return n==expected.len and aa_prefix(s: dst.as_slice(),expected:)
 
 // The Rust probe observes copy/update/add/delete and permits. Transitions
 // through internal identity checks leave that observation stream untouched.

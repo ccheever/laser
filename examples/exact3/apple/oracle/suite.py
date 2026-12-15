@@ -17,10 +17,6 @@ def execute(root,work,laser,run,record,data):
         assert result['ok'] and result['passed']==source.count('pub fn test_apple_')
         assert set(result['arms'])=={'native-o3','native-asan-ubsan','pilot'}
         record[name+'_tests']=result
-        if name=='admission': continue
-        source='\n'.join([join.read('types'),join.portable(),
-            replay.tests(data,[k for k in record['vectors'] if k not in ('turn','admit')]),
-            'pub fn test_apple_configuration'+join.read('oracle/private').split('pub fn test_apple_configuration')[1]])
         wasm=work/(name+'.wasm')
         path.write_text(source.replace('pub fn test_apple_', '@export_abi\npub fn test_apple_'))
         run([laser,'build',path,'--target=wasm32','--release','--lean','-o',wasm],rung=2)

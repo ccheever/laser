@@ -1,28 +1,428 @@
 {
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "compiler_sha256": "f6fc6201a7929e4bb081d61aedc31f8ed9d14e48a2cbc25bdbbf844c15048cb4",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "lean": {
-    "approved": 215,
-    "residual": 144
+  "environment": {
+    "OUT_DIR": "realpath($CARGO_TARGET_DIR)/waits",
+    "CARGO_PROFILE_DEV_DEBUG": "0",
+    "CARGO_PROFILE_RELEASE_LTO": "false",
+    "CARGO_NET_OFFLINE": "true",
+    "EXACT_SESSION_TEST_PREBUILT": "1 after building CLI"
   },
-  "tests": {
-    "arms": [
-      "native-o3",
-      "native-asan-ubsan",
-      "pilot"
-    ],
-    "passed": 18,
-    "failed": 0,
-    "fuel_exhausted": 0
-  },
-  "commands": [
-    "rustc --edition=2021 oracle/harvest.rs -o $OUT_DIR/harvest",
-    "$OUT_DIR/harvest",
-    "rustc --version",
-    "$LASER verify $OUT_DIR/suite.lsrk --lean --json",
-    "$LASER test $OUT_DIR/suite.lsrk --json"
+  "tool_commands": [
+    "rustc --version"
   ],
-  "vectors": 18
+  "rung1": {
+    "library": "1516/2439 CheckIr sites approved by Lean, 923 residual",
+    "commands": [
+      "$LASER build $OUT_DIR/waits.lsrk --release --lean --emit-abi $OUT_DIR --static-lib $OUT_DIR/libwaits.a"
+    ]
+  },
+  "rung2": {
+    "portable": {
+      "lean": {
+        "approved": 3611,
+        "residual": 924
+      },
+      "tests": {
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "passed": 135,
+        "failed": 0,
+        "fuel_exhausted": 0,
+        "wasm32": 135
+      },
+      "commands": [
+        "$LASER verify $OUT_DIR/suite.lsrk --lean --json",
+        "$LASER test $OUT_DIR/suite.lsrk --json",
+        "$LASER build $OUT_DIR/suite.lsrk --release --lean --target=wasm32 --wasm-ld-arg -zstack-size=1048576 -o $OUT_DIR/suite.wasm",
+        "node oracle/wasm.js $OUT_DIR/suite.wasm 135"
+      ]
+    },
+    "native": {
+      "native": {
+        "paths": 25,
+        "compile": 19,
+        "observation": 11,
+        "decode": 23,
+        "read": 23,
+        "evaluate": 5,
+        "revisions": 18
+      },
+      "dependencies": {
+        "ce": "2442/3999 CheckIr sites approved by Lean, 1557 residual",
+        "redirect": "2217/2555 CheckIr sites approved by Lean, 338 residual"
+      },
+      "generated_operands": 1000000,
+      "generated_utf8": 1000000,
+      "commands": [
+        "rustc --edition=2021 oracle/harvest.rs -o $OUT_DIR/harvest",
+        "$OUT_DIR/harvest",
+        "cd $RUST_TREE && cargo build --offline --locked -p exact-session --message-format=json",
+        "cd $RUST_TREE && rustc @$OUT_DIR/original.flags",
+        "cd $RUST_TREE && $OUT_DIR/original",
+        "rustc @$OUT_DIR/generated.flags",
+        "$OUT_DIR/generated",
+        "$LASER build $OUT_DIR/ce.lsrk --release --lean --emit-abi $OUT_DIR --static-lib $OUT_DIR/libce.a",
+        "$LASER build $OUT_DIR/redirect.lsrk --release --lean --emit-abi $OUT_DIR --static-lib $OUT_DIR/libredirect.a",
+        "cd $OUT_DIR/workspace && cargo build --offline --locked -p exact-session --message-format=json",
+        "cd $OUT_DIR/workspace && rustc @$OUT_DIR/adapter.flags",
+        "cd $OUT_DIR/workspace && $OUT_DIR/adapter",
+        "cd $OUT_DIR/workspace && rustc @$OUT_DIR/skipped.flags",
+        "cd $OUT_DIR/workspace && $OUT_DIR/skipped",
+        "cd $OUT_DIR/workspace && SKIP_WAIT=compile $OUT_DIR/skipped",
+        "cd $OUT_DIR/workspace && SKIP_WAIT=compile_checked $OUT_DIR/skipped",
+        "cd $OUT_DIR/workspace && SKIP_WAIT=values $OUT_DIR/skipped",
+        "cd $OUT_DIR/workspace && SKIP_WAIT=observation $OUT_DIR/skipped",
+        "cd $OUT_DIR/workspace && SKIP_WAIT=presented $OUT_DIR/skipped",
+        "cd $OUT_DIR/workspace && SKIP_WAIT=evaluate $OUT_DIR/skipped",
+        "cd $OUT_DIR/workspace && SKIP_WAIT=paths $OUT_DIR/skipped",
+        "cd $OUT_DIR/workspace && SKIP_WAIT=observed $OUT_DIR/skipped"
+      ],
+      "skips_refused": [
+        "compile",
+        "compile_checked",
+        "values",
+        "observation",
+        "presented",
+        "evaluate",
+        "paths",
+        "observed"
+      ]
+    },
+    "mutations": {
+      "files": {
+        "compile.lsrk": {
+          "seeded": 40,
+          "refused": 40
+        },
+        "condition.lsrk": {
+          "seeded": 40,
+          "refused": 40
+        },
+        "observed.lsrk": {
+          "seeded": 40,
+          "refused": 39
+        },
+        "schedule.lsrk": {
+          "seeded": 40,
+          "refused": 40
+        }
+      },
+      "seed": 41,
+      "commands": [
+        "kmutate compile.lsrk --root . --run 'python3 oracle/mutate.py' --seed 41 --max 40 --jobs 1 --out $OUT_DIR/compile.tsv",
+        "kmutate condition.lsrk --root . --run 'python3 oracle/mutate.py' --seed 41 --max 40 --jobs 1 --out $OUT_DIR/condition.tsv",
+        "kmutate observed.lsrk --root . --run 'python3 oracle/mutate.py' --seed 41 --max 40 --jobs 1 --out $OUT_DIR/observed.tsv",
+        "kmutate schedule.lsrk --root . --run 'python3 oracle/mutate.py' --seed 41 --max 40 --jobs 1 --out $OUT_DIR/schedule.tsv"
+      ]
+    }
+  },
+  "rung3": {
+    "targets": [
+      {
+        "target": "exact_session",
+        "passed": 270,
+        "failed": 3,
+        "ignored": 17,
+        "failures": [
+          "state::tests::compiled_argument_tests::a_design_only_rebuild_stales_an_ambiguous_inner_badge",
+          "state::tests::compiled_argument_tests::a_shared_selection_refuses_ambiguous_outer_calls_and_rebinds_a_unique_inner_call",
+          "test_driver::tests::hostless_test_runs_type_and_request_assertions_on_notes"
+        ]
+      },
+      {
+        "target": "tests/build_why.rs",
+        "passed": 1,
+        "failed": 0,
+        "ignored": 2,
+        "failures": []
+      },
+      {
+        "target": "tests/build_why_standalone.rs",
+        "passed": 1,
+        "failed": 0,
+        "ignored": 1,
+        "failures": []
+      },
+      {
+        "target": "tests/calls_cli.rs",
+        "passed": 2,
+        "failed": 0,
+        "ignored": 2,
+        "failures": []
+      },
+      {
+        "target": "tests/descriptors.rs",
+        "passed": 1,
+        "failed": 0,
+        "ignored": 0,
+        "failures": []
+      },
+      {
+        "target": "tests/engine_client.rs",
+        "passed": 21,
+        "failed": 0,
+        "ignored": 0,
+        "failures": []
+      },
+      {
+        "target": "tests/fixtures.rs",
+        "passed": 7,
+        "failed": 1,
+        "ignored": 1,
+        "failures": [
+          "every_session_id_is_produced_by_its_fixture"
+        ]
+      },
+      {
+        "target": "tests/handles.rs",
+        "passed": 3,
+        "failed": 0,
+        "ignored": 0,
+        "failures": []
+      },
+      {
+        "target": "tests/handles_ios.rs",
+        "passed": 0,
+        "failed": 0,
+        "ignored": 1,
+        "failures": []
+      },
+      {
+        "target": "tests/handles_web.rs",
+        "passed": 0,
+        "failed": 0,
+        "ignored": 1,
+        "failures": []
+      },
+      {
+        "target": "tests/held_style_seeds.rs",
+        "passed": 1,
+        "failed": 0,
+        "ignored": 0,
+        "failures": []
+      },
+      {
+        "target": "tests/hosts_cli.rs",
+        "passed": 18,
+        "failed": 1,
+        "ignored": 10,
+        "failures": [
+          "the_notes_walk_on_a_named_host_passes_as_it_does_on_the_engine"
+        ]
+      },
+      {
+        "target": "tests/interfaces_cli.rs",
+        "passed": 12,
+        "failed": 0,
+        "ignored": 14,
+        "failures": []
+      },
+      {
+        "target": "tests/isolation.rs",
+        "passed": 5,
+        "failed": 0,
+        "ignored": 0,
+        "failures": []
+      },
+      {
+        "target": "leases_tmp.rs",
+        "passed": 3,
+        "failed": 0,
+        "ignored": 1,
+        "failures": []
+      },
+      {
+        "target": "tests/lifecycle.rs",
+        "passed": 5,
+        "failed": 0,
+        "ignored": 0,
+        "failures": []
+      },
+      {
+        "target": "tests/notebook.rs",
+        "passed": 6,
+        "failed": 0,
+        "ignored": 1,
+        "failures": []
+      },
+      {
+        "target": "tests/notes_cli.rs",
+        "passed": 1,
+        "failed": 1,
+        "ignored": 10,
+        "failures": [
+          "notes_cli"
+        ]
+      },
+      {
+        "target": "tests/notes_slice.rs",
+        "passed": 2,
+        "failed": 0,
+        "ignored": 0,
+        "failures": []
+      },
+      {
+        "target": "tests/origin_module.rs",
+        "passed": 17,
+        "failed": 1,
+        "ignored": 0,
+        "failures": [
+          "verifying_accepts_a_concrete_launcher_in_an_arc"
+        ]
+      },
+      {
+        "target": "tests/origin_plain.rs",
+        "passed": 1,
+        "failed": 0,
+        "ignored": 0,
+        "failures": []
+      },
+      {
+        "target": "tests/origin_session.rs",
+        "passed": 16,
+        "failed": 0,
+        "ignored": 0,
+        "failures": []
+      },
+      {
+        "target": "tests/pinned_sources.rs",
+        "passed": 1,
+        "failed": 0,
+        "ignored": 0,
+        "failures": []
+      },
+      {
+        "target": "tests/record_cli.rs",
+        "passed": 4,
+        "failed": 4,
+        "ignored": 0,
+        "failures": [
+          "record_cli",
+          "seeded_a_nodes_mount_attributed_to_the_wrong_turn",
+          "seeded_a_why_answered_from_current_state",
+          "seeded_an_absent_node_explained_by_a_condition_that_is_true"
+        ]
+      },
+      {
+        "target": "tests/scroll_clock.rs",
+        "passed": 6,
+        "failed": 0,
+        "ignored": 0,
+        "failures": []
+      },
+      {
+        "target": "tests/scroll_geometry.rs",
+        "passed": 6,
+        "failed": 0,
+        "ignored": 0,
+        "failures": []
+      },
+      {
+        "target": "tests/served_session.rs",
+        "passed": 3,
+        "failed": 0,
+        "ignored": 0,
+        "failures": []
+      },
+      {
+        "target": "tests/style_cost.rs",
+        "passed": 0,
+        "failed": 0,
+        "ignored": 0,
+        "failures": []
+      },
+      {
+        "target": "tests/style_origins.rs",
+        "passed": 5,
+        "failed": 0,
+        "ignored": 0,
+        "failures": []
+      },
+      {
+        "target": "tests/style_selection.rs",
+        "passed": 11,
+        "failed": 0,
+        "ignored": 9,
+        "failures": []
+      },
+      {
+        "target": "tests/wait_conditions.rs",
+        "passed": 3,
+        "failed": 0,
+        "ignored": 3,
+        "failures": []
+      },
+      {
+        "target": "exact_session_host_engine",
+        "passed": 14,
+        "failed": 0,
+        "ignored": 0,
+        "failures": []
+      },
+      {
+        "target": "exact_session",
+        "passed": 0,
+        "failed": 0,
+        "ignored": 0,
+        "failures": []
+      },
+      {
+        "target": "exact_session_host_engine",
+        "passed": 0,
+        "failed": 0,
+        "ignored": 0,
+        "failures": []
+      }
+    ],
+    "passed": 446,
+    "failed": 11,
+    "ignored": 73,
+    "browser": "workspace",
+    "wait_units": 10,
+    "exit": 101,
+    "web": {
+      "targets": [
+        {
+          "target": "tests/wait_conditions.rs",
+          "passed": 2,
+          "failed": 0,
+          "ignored": 0,
+          "failures": []
+        }
+      ],
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0,
+      "exit": 0
+    },
+    "commands": [
+      "cd $OUT_DIR/workspace && cargo build --offline --locked -p exact-cli --bins",
+      "cd $OUT_DIR/workspace && cargo test --offline --locked --no-fail-fast -p exact-session -p exact-session-host-engine -- --test-threads=1",
+      "cd $OUT_DIR/workspace && cargo test --offline --locked -p exact-session --test wait_conditions -- --ignored hourly_web --test-threads=1"
+    ],
+    "failure_output": {
+      "every_session_id_is_produced_by_its_fixture": "verify.incomplete: exact produces\n{\n\"actual\": \"termination: app.contract:10:3: main entry `app`: Carried state `items` can change the list-step work in timer `poll`. The compiler cannot establish that it stays within 65,536 steps. Cap each list before iterating, for example `items.slice(0, 1)`. Or declare a bounded list type on the state slot, for example `state items: Item[256] = ...`.\",\n\"class\":",
+      "notes_cli": "assertion `left == right` failed\nleft: Err((\"lookup what is not mounted\", \"{\\\"artifacts\\\":[],\\\"envelope\\\":1,\\\"exit_code\\\":1,\\\"findings\\\":[{\\\"actual\\\":null,\\\"class\\\":\\\"finding\\\",\\\"consequences\\\":[],\\\"doc\\\":\\\"diag/REFERENCE.md#session.no-target\\\",\\\"expected\\\":null,\\\"fixes\\\":[{\\\"action\\\":{\\\"argv\\\":[\\\"exact\\\",\\\"explain\\\",\\\"session.no-target\\\"],\\\"kind\\\":\\\"command\\\"},\\\"applicability\\\":\\\"none\\\",\\\"title\\\"",
+      "record_cli": "assertion `left == right` failed\nleft: Err((\"the record, whole\", \"turn 0 at 1.28d22cfba3fbec81\\n  input open /\\n  handler router\\n  write nav absent -> [\\\"notes\\\",[[\\\"notes\\\",[[0,\\\"notes\\\",\\\"/\\\",\\\"notes\\\",[\\\"\\\"],\\\"\\\"]]]],1] at absent\\n  write draft absent -> [\\\"Clean\\\",\\\"\\\",\\\"\\\"] at absent\\n  write saved absent -> null at absent\\n  issued 1 GET https://notes.example/notes for list\\n  mounted site ",
+      "seeded_a_nodes_mount_attributed_to_the_wrong_turn": "assertion `left == right` failed\nleft: Some(\"the record, whole\")\nright: Some(\"why a row's title names the turn that mounted it\")",
+      "seeded_a_why_answered_from_current_state": "assertion `left == right` failed\nleft: Some(\"the record, whole\")\nright: Some(\"why draft names the last write\")",
+      "seeded_an_absent_node_explained_by_a_condition_that_is_true": "assertion `left == right` failed\nleft: Some(\"the record, whole\")\nright: Some(\"why the save's error is absent names the condition that keeps it out\")\nfailures:",
+      "state::tests::compiled_argument_tests::a_design_only_rebuild_stales_an_ambiguous_inner_badge": "the first badge must be selectable",
+      "state::tests::compiled_argument_tests::a_shared_selection_refuses_ambiguous_outer_calls_and_rebinds_a_unique_inner_call": "Absent { reason: Ambiguous }",
+      "test_driver::tests::hostless_test_runs_type_and_request_assertions_on_notes": "assertion `left == right` failed\nleft: \"4 tests, 0 failed\"\nright: \"3 tests, 0 failed\"\nfailures:",
+      "the_notes_walk_on_a_named_host_passes_as_it_does_on_the_engine": "web token edit: \"kept\"\nweb CLI walk: 50 commands, 5.357s; Err((\"lookup what is not mounted\", \"{\\\"artifacts\\\":[],\\\"envelope\\\":1,\\\"exit_code\\\":1,\\\"findings\\\":[{\\\"actual\\\":null,\\\"class\\\":\\\"finding\\\",\\\"consequences\\\":[],\\\"doc\\\":\\\"diag/REFERENCE.md#session.no-target\\\",\\\"expected\\\":null,\\\"fixes\\\":[{\\\"action\\\":{\\\"argv\\\":[\\\"exact\\\",\\\"explain\\\",\\\"session.no-target\\\"],\\\"kind\\\":\\\"command\\\"},\\\"applicability\\\"",
+      "verifying_accepts_a_concrete_launcher_in_an_arc": "called `Result::unwrap()` on an `Err` value: Refused { code: Missed, message: \"not within the bound; last seen: no node has test id module-failed\" }"
+    },
+    "stock_control": "oracle/stock.json",
+    "new_failures": [],
+    "missing_stock_failures": [],
+    "passed_gate": false
+  }
 }

@@ -1,0 +1,87 @@
+from pathlib import Path as P
+import hashlib, json, os, platform, re, shlex, shutil, subprocess, sys
+
+env = os.environ
+laser = env['LASER']
+tmp = P(env['TMPDIR'])
+mode = sys.argv[1] if len(sys.argv)>1 else 'check'
+stats = dict(compiler_pin=env['K_PIN'], rust_pin=env['EXACT3_PIN'], host=platform.platform(),
+             commands=[], rung1={}, rung2={}, rung3={})
+
+def run(*args, reject=False, **kwargs):
+    label = shlex.join(list(map(str,args)))
+    for key in ['LASER','TMPDIR','RUST_TREE','CARGO_TARGET_DIR']:
+        if key in env:
+            label=label.replace(env[key],'$'+key)
+    print(label, flush=True)
+    stats['commands'].append(label)
+    p=subprocess.run(args, text=True, capture_output=True, **kwargs)
+    if bool(p.returncode)!=reject:
+        raise RuntimeError((p.stdout+p.stderr)[-3000:])
+    return p.stdout
+
+def harvest():
+    src=P(env['RUST_TREE'])/'web/src'
+    for file, name, dest in [('world','wire','wire'), ('events','replace_once','replace')]:
+        text=(src/(file+'.rs')).read_text()
+        start=text.index('pub(crate) fn '+name+'(')
+        (tmp/(dest+'.rs')).write_text(text[start:text.index('\n}',start)+2])
+    run('rustc','--edition=2021','-O','oracle/wire.rs','-o',tmp/'oracle',
+        env=dict(env, WORLD=str(src/'world.rs')), **{})
+    vectors=run(tmp/'oracle')
+    path=P('oracle/wire.tsv')
+    if mode=='harvest':
+        path.write_text(vectors)
+    assert path.read_text()==vectors
+
+def replay():
+    for i, line in enumerate(P('oracle/wire.tsv').read_text().splitlines()):
+        flag, raw, ok, data=line.split('\t')
+        count=len(data)//2
+        def lit(s):
+            return 'b"'+''.join('\\x'+s[j:j+2] for j in range(0,len(s),2))+'"'
+        call=f'web_world_wire(enabled: {flag}, runtime: {lit(raw)}, edit dst: buf.as_mut_slice().take_mut({count}))'
+        yield f'pub fn test_web_modules_wire_{i}() -> bool:\n\tfacets fuel\n\tvar buf: FixedArray[u8, {max(1,count)}]=fixed_new()'
+        if ok=='0':
+            yield f'\tif {call}!= -5: return false'
+            call='web_world_wire_error(edit dst: buf.as_mut_slice())'
+        if count:
+            yield '\tif '+call.replace(f'take_mut({count})', f'take_mut({count-1})').replace('as_mut_slice())',f'as_mut_slice().take_mut({count-1}))')+'!= -1: return false'
+        yield f'\tif {call}!={count}: return false\n\treturn buf.as_slice().eq_at(0,{lit(data)})\n'
+
+def main():
+    for p in P('vendor/base').glob('*/*.lsrk'):
+        latest=max(P('../../base/snapshot').glob('[0-9]*'))
+        assert p.read_bytes()==(latest/p.name).read_bytes()
+        print(p.name,latest.name)
+        shutil.copy(p,tmp/p.name)
+    shutil.copy('../types.lsrk',tmp)
+    src=tmp/'webmodules.lsrk'
+    body='\n'.join(p.read_text() for p in sorted(P('.').glob('*.lsrk')))
+    src.write_text(body)
+    stats['sha256']=hashlib.sha256(body.encode()).hexdigest()
+    if mode not in ['k','test']:
+        stats['rustc']=run('rustc','--version').strip()
+        harvest()
+    tests='\n'.join(replay())
+    path=tmp/'replay.lsrk'
+    path.write_text(body+'\n'+tests)
+    result=json.loads(run(laser,'test',path,'--json'))
+    print(result,flush=True)
+    assert result['ok'] and result['passed']==tests.count('pub fn test_')
+    assert result['arms']==['native-o3','native-asan-ubsan','pilot']
+    stats['rung2']['isolated']=result
+    if mode=='test': return
+    for target,opts in [('native',['--emit-abi',tmp,'--static-lib',tmp/'libwebmodules.a']),
+                        ('wasm32',['--target=wasm32','-o',tmp/'webmodules.wasm'])]:
+        log=run(laser,'build',src,'--release','--lean',*opts)
+        a,t=map(int,re.search(r'LEAN (\d+)/(\d+)',log).groups())
+        stats['rung1'][target]=dict(approved=a,residual=t-a)
+    if mode=='k': return
+    path.write_text(body.replace('worldDestroyAll();','worldDestroy();')+'\n'+tests)
+    fault=json.loads(run(laser,'test',path,'--json',reject=True))
+    assert fault['failed'] and not fault['ok']
+    stats['rung2']['refused']=['omit All in destroy']
+    P('evidence.json').write_text(json.dumps(stats,indent=2)+'\n')
+
+main()

@@ -5,6 +5,12 @@
   "rungs": {
     "1": [
       {
+        "name": "join_grants",
+        "cwd": "$WORK",
+        "command": "python3 $GRANTS/oracle/deps.py",
+        "exit": 0
+      },
+      {
         "name": "verify_tokens",
         "cwd": "$WORK",
         "command": "$LASER verify tokens.lsrk --lean",
@@ -83,6 +89,84 @@
         "exit": 0,
         "approved": 107,
         "residual": 71
+      },
+      {
+        "name": "verify_files",
+        "cwd": "$WORK",
+        "command": "$LASER verify files.lsrk --lean",
+        "exit": 0,
+        "approved": 80,
+        "residual": 70
+      },
+      {
+        "name": "build_files",
+        "cwd": "$WORK",
+        "command": "$LASER build files.lsrk --symbol-prefix cli_grants_ --release --lean --emit-abi abi --static-lib libfiles.a",
+        "exit": 0
+      },
+      {
+        "name": "verify_metadata",
+        "cwd": "$WORK",
+        "command": "$LASER verify metadata.lsrk --lean",
+        "exit": 0,
+        "approved": 22,
+        "residual": 31
+      },
+      {
+        "name": "build_metadata",
+        "cwd": "$WORK",
+        "command": "$LASER build metadata.lsrk --symbol-prefix cli_grants_ --release --lean --emit-abi abi --static-lib libmetadata.a",
+        "exit": 0,
+        "approved": 610,
+        "residual": 531
+      },
+      {
+        "name": "verify_uses",
+        "cwd": "$WORK",
+        "command": "$LASER verify uses.lsrk --lean",
+        "exit": 0,
+        "approved": 54,
+        "residual": 54
+      },
+      {
+        "name": "build_uses",
+        "cwd": "$WORK",
+        "command": "$LASER build uses.lsrk --symbol-prefix cli_grants_ --release --lean --emit-abi abi --static-lib libuses.a",
+        "exit": 0,
+        "approved": 926,
+        "residual": 607
+      },
+      {
+        "name": "verify_kept",
+        "cwd": "$WORK",
+        "command": "$LASER verify kept.lsrk --lean",
+        "exit": 0,
+        "approved": 26,
+        "residual": 8
+      },
+      {
+        "name": "build_kept",
+        "cwd": "$WORK",
+        "command": "$LASER build kept.lsrk --symbol-prefix cli_grants_ --release --lean --emit-abi abi --static-lib libkept.a",
+        "exit": 0,
+        "approved": 943,
+        "residual": 590
+      },
+      {
+        "name": "verify_warnings",
+        "cwd": "$WORK",
+        "command": "$LASER verify warnings.lsrk --lean",
+        "exit": 0,
+        "approved": 75,
+        "residual": 38
+      },
+      {
+        "name": "build_warnings",
+        "cwd": "$WORK",
+        "command": "$LASER build warnings.lsrk --symbol-prefix cli_grants_ --release --lean --emit-abi abi --static-lib libwarnings.a",
+        "exit": 0,
+        "approved": 969,
+        "residual": 622
       }
     ],
     "2": [
@@ -90,6 +174,12 @@
         "name": "rustc",
         "cwd": "$RUST_TREE",
         "command": "rustc --version",
+        "exit": 0
+      },
+      {
+        "name": "cargo",
+        "cwd": "$RUST_TREE",
+        "command": "cargo build --offline --locked --release -p contract --lib --message-format=json",
         "exit": 0
       },
       {
@@ -187,6 +277,119 @@
         "invalid_utf8": 100000
       },
       {
+        "name": "prepare_apps",
+        "cwd": "$WORK",
+        "command": "python3 $GRANTS/oracle/app.py",
+        "exit": 0
+      },
+      {
+        "name": "compile_app_cases",
+        "cwd": "$WORK",
+        "command": "rustc @app_cases.args",
+        "exit": 0
+      },
+      {
+        "name": "app_answers",
+        "cwd": "$WORK",
+        "command": "./app_cases vectors",
+        "exit": 0,
+        "cases": 344
+      },
+      {
+        "name": "generate_app",
+        "cwd": "$WORK",
+        "command": "python3 app_replay.py",
+        "exit": 0
+      },
+      {
+        "name": "replay_files",
+        "cwd": "$WORK",
+        "command": "$LASER test files_test.lsrk",
+        "exit": 0,
+        "passed": 59,
+        "tests": 59
+      },
+      {
+        "name": "replay_metadata",
+        "cwd": "$WORK",
+        "command": "$LASER test metadata_test.lsrk",
+        "exit": 0,
+        "passed": 31,
+        "tests": 31
+      },
+      {
+        "name": "replay_uses",
+        "cwd": "$WORK",
+        "command": "$LASER test uses_test.lsrk",
+        "exit": 0,
+        "passed": 81,
+        "tests": 81
+      },
+      {
+        "name": "replay_kept",
+        "cwd": "$WORK",
+        "command": "$LASER test kept_test.lsrk",
+        "exit": 0,
+        "passed": 29,
+        "tests": 29
+      },
+      {
+        "name": "replay_warnings",
+        "cwd": "$WORK",
+        "command": "$LASER test warnings_test.lsrk",
+        "exit": 0,
+        "passed": 200,
+        "tests": 200
+      },
+      {
+        "name": "control_apps",
+        "cwd": "$WORK",
+        "command": "./app_cases control",
+        "exit": 0
+      },
+      {
+        "name": "bypass_check",
+        "cwd": "$WORK",
+        "command": "./app_cases check",
+        "exit": 7,
+        "refused": true
+      },
+      {
+        "name": "bypass_source_use",
+        "cwd": "$WORK",
+        "command": "./app_cases source_use",
+        "exit": 7,
+        "refused": true
+      },
+      {
+        "name": "bypass_kept_names",
+        "cwd": "$WORK",
+        "command": "./app_cases kept_names",
+        "exit": 7,
+        "refused": true
+      },
+      {
+        "name": "app_filesystem",
+        "cwd": "$WORK",
+        "command": "./app_cases",
+        "exit": 0,
+        "comparisons": 1138,
+        "warnings": 2246
+      },
+      {
+        "name": "generated_apps",
+        "cwd": "$WORK",
+        "command": "./app_cases generated",
+        "exit": 0,
+        "seed": "fc1da8e2",
+        "per_reader": 1000000,
+        "dependencies": 93807,
+        "lists": 350021,
+        "invalid_utf8": 167571,
+        "imports": 295049,
+        "kept": 303245
+      },
+      {
         "name": "audit_tokens",
         "cwd": "$WORK/audit",
         "command": "kmutate tokens.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/tokens-audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec \"$LASER\" test tokens_test.lsrk'",
@@ -224,7 +427,7 @@
             "was": "<",
             "became": "<=",
             "result": "SURVIVED",
-            "seconds": "3",
+            "seconds": "4",
             "source": "if start>s.len or s.len-start<word.len: return CLI_NO_WORD"
           }
         ],
@@ -268,7 +471,7 @@
             "was": ">",
             "became": ">=",
             "result": "SURVIVED",
-            "seconds": "7",
+            "seconds": "8",
             "source": "while i>0 and s[i]>=128 and s[i]<192:"
           },
           {
@@ -278,7 +481,7 @@
             "was": "not more",
             "became": "false",
             "result": "SURVIVED",
-            "seconds": "6",
+            "seconds": "8",
             "source": "if not more: break"
           },
           {
@@ -288,7 +491,7 @@
             "was": "prefix==0",
             "became": "true",
             "result": "SURVIVED",
-            "seconds": "8",
+            "seconds": "7",
             "source": "if prefix==0:"
           },
           {
@@ -298,7 +501,7 @@
             "was": "false",
             "became": "true",
             "result": "SURVIVED",
-            "seconds": "7",
+            "seconds": "8",
             "source": "more=false"
           }
         ],
@@ -314,6 +517,266 @@
         "refused": 40,
         "survivors": [],
         "timeouts": []
+      },
+      {
+        "name": "audit_files",
+        "cwd": "$WORK/audit",
+        "command": "kmutate files.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/files-audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec \"$LASER\" test files_test.lsrk'",
+        "exit": 0,
+        "possible": 481,
+        "seeded": 40,
+        "refused": 40,
+        "survivors": [],
+        "timeouts": []
+      },
+      {
+        "name": "audit_metadata",
+        "cwd": "$WORK/audit",
+        "command": "kmutate metadata.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/metadata-audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec \"$LASER\" test metadata_test.lsrk'",
+        "exit": 1,
+        "possible": 202,
+        "seeded": 40,
+        "refused": 37,
+        "survivors": [
+          {
+            "file": "metadata.lsrk",
+            "line": "29",
+            "class": "1",
+            "was": "<",
+            "became": "<=",
+            "result": "SURVIVED",
+            "seconds": "9",
+            "source": "if size<0: return 0"
+          },
+          {
+            "file": "metadata.lsrk",
+            "line": "59",
+            "class": "1",
+            "was": "<",
+            "became": "<=",
+            "result": "SURVIVED",
+            "seconds": "10",
+            "source": "if end<0: return 0"
+          }
+        ],
+        "timeouts": [
+          {
+            "file": "metadata.lsrk",
+            "line": "67",
+            "class": "1",
+            "was": "<",
+            "became": "<=",
+            "result": "timeout",
+            "seconds": "180",
+            "source": "while i<s.len:"
+          }
+        ]
+      },
+      {
+        "name": "audit_uses",
+        "cwd": "$WORK/audit",
+        "command": "kmutate uses.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/uses-audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec \"$LASER\" test uses_test.lsrk'",
+        "exit": 1,
+        "possible": 276,
+        "seeded": 40,
+        "refused": 32,
+        "survivors": [
+          {
+            "file": "uses.lsrk",
+            "line": "7",
+            "class": "1",
+            "was": "and",
+            "became": "or",
+            "result": "SURVIVED",
+            "seconds": "11",
+            "source": "return rows[p+1]==name.len and data.eq_at(rows[p],name)"
+          },
+          {
+            "file": "uses.lsrk",
+            "line": "46",
+            "class": "1",
+            "was": "false",
+            "became": "true",
+            "result": "SURVIVED",
+            "seconds": "11",
+            "source": "silent=false"
+          },
+          {
+            "file": "uses.lsrk",
+            "line": "66",
+            "class": "1",
+            "was": "not cli_use_is(data:, rows: modules, p: b+2, name: ext)",
+            "became": "false",
+            "result": "SURVIVED",
+            "seconds": "12",
+            "source": "if not cli_use_is(data:, rows: modules, p: b+2, name: ext): return false"
+          },
+          {
+            "file": "uses.lsrk",
+            "line": "66",
+            "class": "1",
+            "was": "false",
+            "became": "true",
+            "result": "SURVIVED",
+            "seconds": "12",
+            "source": "if not cli_use_is(data:, rows: modules, p: b+2, name: ext): return false"
+          },
+          {
+            "file": "uses.lsrk",
+            "line": "69",
+            "class": "1",
+            "was": "modules[a+7]-i!=modules[b+7]-j",
+            "became": "false",
+            "result": "SURVIVED",
+            "seconds": "10",
+            "source": "if modules[a+7]-i!=modules[b+7]-j: return false"
+          },
+          {
+            "file": "uses.lsrk",
+            "line": "86",
+            "class": "1",
+            "was": "output.len<3",
+            "became": "false",
+            "result": "SURVIVED",
+            "seconds": "11",
+            "source": "if output.len<3: return -1"
+          },
+          {
+            "file": "uses.lsrk",
+            "line": "86",
+            "class": "1",
+            "was": "<",
+            "became": "<=",
+            "result": "SURVIVED",
+            "seconds": "12",
+            "source": "if output.len<3: return -1"
+          },
+          {
+            "file": "uses.lsrk",
+            "line": "95",
+            "class": "1",
+            "was": "modules[p+6]==modules[p+7]",
+            "became": "false",
+            "result": "SURVIVED",
+            "seconds": "10",
+            "source": "if modules[p+6]==modules[p+7]: continue"
+          }
+        ],
+        "timeouts": []
+      },
+      {
+        "name": "audit_kept",
+        "cwd": "$WORK/audit",
+        "command": "kmutate kept.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/kept-audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec \"$LASER\" test kept_test.lsrk'",
+        "exit": 1,
+        "possible": 144,
+        "seeded": 40,
+        "refused": 35,
+        "survivors": [
+          {
+            "file": "kept.lsrk",
+            "line": "15",
+            "class": "1",
+            "was": "selected!=lits.len",
+            "became": "false",
+            "result": "SURVIVED",
+            "seconds": "11",
+            "source": "if selected!=lits.len: return 0"
+          },
+          {
+            "file": "kept.lsrk",
+            "line": "30",
+            "class": "1",
+            "was": "or",
+            "became": "and",
+            "result": "SURVIVED",
+            "seconds": "11",
+            "source": "if action==3 or action==4: return 0"
+          },
+          {
+            "file": "kept.lsrk",
+            "line": "30",
+            "class": "1",
+            "was": "action==3 or action==4",
+            "became": "false",
+            "result": "SURVIVED",
+            "seconds": "11",
+            "source": "if action==3 or action==4: return 0"
+          },
+          {
+            "file": "kept.lsrk",
+            "line": "35",
+            "class": "1",
+            "was": "error==4294967295",
+            "became": "false",
+            "result": "SURVIVED",
+            "seconds": "11",
+            "source": "if error==4294967295: return -1"
+          },
+          {
+            "file": "kept.lsrk",
+            "line": "40",
+            "class": "1",
+            "was": "<",
+            "became": "<=",
+            "result": "SURVIVED",
+            "seconds": "11",
+            "source": "if names.len-n<2: return -1"
+          }
+        ],
+        "timeouts": []
+      },
+      {
+        "name": "audit_warnings",
+        "cwd": "$WORK/audit",
+        "command": "kmutate warnings.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/warnings-audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec \"$LASER\" test warnings_test.lsrk'",
+        "exit": 1,
+        "possible": 199,
+        "seeded": 40,
+        "refused": 36,
+        "survivors": [
+          {
+            "file": "warnings.lsrk",
+            "line": "8",
+            "class": "1",
+            "was": ">",
+            "became": ">=",
+            "result": "SURVIVED",
+            "seconds": "17",
+            "source": "if p>dst.len or s.len>dst.len-p: return CLI_MSG_FULL"
+          },
+          {
+            "file": "warnings.lsrk",
+            "line": "97",
+            "class": "1",
+            "was": "<",
+            "became": "<=",
+            "result": "SURVIVED",
+            "seconds": "17",
+            "source": "if lines.len<2: return 0"
+          },
+          {
+            "file": "warnings.lsrk",
+            "line": "108",
+            "class": "1",
+            "was": "not valid",
+            "became": "false",
+            "result": "SURVIVED",
+            "seconds": "23",
+            "source": "if not valid: return -5"
+          },
+          {
+            "file": "warnings.lsrk",
+            "line": "115",
+            "class": "1",
+            "was": "false",
+            "became": "true",
+            "result": "SURVIVED",
+            "seconds": "19",
+            "source": "return cli_message_size(cli_midi_message(call:, key:, base:, ts:, granted: true, has: false, edit dst:))"
+          }
+        ],
+        "timeouts": []
       }
     ],
     "3": []
@@ -324,6 +787,9 @@
   },
   "rustc_version": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "failed_steps": [
-    "audit_keys"
+    "audit_metadata",
+    "audit_uses",
+    "audit_kept",
+    "audit_warnings"
   ]
 }

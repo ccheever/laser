@@ -1,0 +1,24 @@
+{
+  "workload": "joined-sparse",
+  "pairs": 15,
+  "k_change_percent": [
+    36.41,
+    37.18,
+    38.62
+  ],
+  "rust_control_change_percent": [
+    -12.64,
+    -0.66,
+    0.98
+  ],
+  "rust_rss_bytes": [
+    5275648,
+    5177344,
+    5439488
+  ],
+  "k_rss_bytes": [
+    5242880,
+    5292032,
+    5046272
+  ]
+}

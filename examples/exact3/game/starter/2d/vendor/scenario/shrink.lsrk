@@ -21,6 +21,8 @@ pub fn sc_shrink(edit st: Slice[u64], times: Slice[u64], edit best: Slice[u32], 
 	if phase==3: st[10]=st[10]+1
 	let failed=phase==3 and hit
 	if not failed and st[10]<st[7]:
+		// Rust computes base + (step + 1) before subtracting one.
+		if st[10]>=18446744073709551615-base: return 10
 		let index=as_u32(st[11])
 		if st[11]<st[6] and times[trial[index]]<=base+st[10]:
 			st[0]=2
@@ -28,6 +30,7 @@ pub fn sc_shrink(edit st: Slice[u64], times: Slice[u64], edit best: Slice[u32], 
 		st[0]=3
 		return 3
 	if failed:
+		if st[10]>18446744073709551615-base: return 10
 		st[7]=st[10]
 		st[8]=hash
 		st[3]=0
@@ -93,7 +96,7 @@ pub fn sc_minimize(edit life: Slice[u64], edit st: Slice[u64], times: Slice[u64]
 		return 7
 	else if prev!=1 and prev!=2 and prev!=3 and prev!=8: return SC_NONE
 	let cmd=sc_shrink(edit st:,times:,edit best:,edit trial:,base:,horizon:,limit:,hit: prev==8,hash:)
-	if prev!=0 and (cmd==0 or cmd==1 or cmd==4):
+	if prev!=0 and (cmd==0 or cmd==1 or cmd==4 or cmd==10):
 		life[1]=as_u64(cmd)
 		life[0]=7
 		return 7

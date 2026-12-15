@@ -29,6 +29,11 @@ def install_selection(tool):
             source = source[:start] + body + source[end:]
         if shim == "queries.rs":
             source += "\nmod at_views;\n"
+            for unit in ("conflicts", "glyph", "handles"):
+                source += "\n" + (adapter / (unit + ".rs")).read_text()
+            a = source.index("pub(crate) fn style_refusals_for_product(")
+            b = source.index("\n}",a)+2
+            source = source[:a] + (adapter / "rulings.rs").read_text() + source[b:]
         target.write_text(source)
     for name, filename in [("fields.rs","fields.rs"), ("views.rs","at_views.rs")]:
         shutil.copyfile(adapter / name, tool / "src/selection" / filename)

@@ -1,0 +1,95 @@
+// The normalized tag is shared with admission. Button remains a gesture
+// target. Unrecognized native controls participate only in admission.
+@export_abi
+pub fn web_control_kind(node: u8, name: Slice[u8]) -> i32:
+	if base_validate(name)!=as_u64(name.len): return -2
+	if node==0: return 0
+	if node==1: return 1
+	if node!=2: return -3
+	if name.len==6 and name.eq_at(0,b"button"): return 0
+	if name.len==8 and name.eq_at(0,b"checkbox"): return 2
+	if name.len==5 and name.eq_at(0,b"range"): return 3
+	if name.len==6 and name.eq_at(0,b"select"): return 4
+	if name.len==6 and name.eq_at(0,b"switch"): return 5
+	if name.len==4 and name.eq_at(0,b"date"): return 6
+	if name.len==4 and name.eq_at(0,b"time"): return 7
+	return 8
+
+@export_abi
+pub fn web_control_editable(status: u8, lowered: Slice[u8]) -> i32:
+	if base_validate(lowered)!=as_u64(lowered.len): return -2
+	if status==0: return 0
+	if status==2: return 1
+	if status!=1: return -3
+	if lowered.len==5 and lowered.eq_at(0,b"false"): return 0
+	return 1
+
+// Low nibble is kind. Following bits are included, bound, reader,
+// change handler, editable, readonly, and any handler, in that order.
+@export_abi
+pub fn web_control_parts(row: u32, turns: u8) -> u32:
+	let kind=row&15
+	if (row&16)==0 or kind==0 or kind>=8: return 0
+	let text=kind==1
+	let bound=(row&32)!=0
+	let reader=(row&64)!=0
+	let change=(row&128)!=0
+	let editable=(row&256)!=0
+	var mask: u32=0
+	if change and (kind==3 or kind==4): mask=mask|1
+	if text and (reader or (bound and editable)) and turns!=0: mask=mask|2
+	if reader: mask=mask|4
+	if text and reader and turns!=0: mask=mask|8
+	if change: mask=mask|16
+	if (row&512)!=0: mask=mask|32
+	if (row&1024)!=0: mask=mask|64
+	if bound and not text and not reader: mask=mask|128
+	if bound and turns!=0: mask=mask|256
+	return mask
+
+// Return the union and the early decision presence bit, together with
+// one mask per input site. Empty rows retain their original positions.
+@export_abi
+pub fn web_control_needs(doc: u8, rows: Slice[u32], edit parts: Slice[u32]) -> i64:
+	facets fuel
+	if doc>7: return -3
+	if parts.len<rows.len: return -1
+	var combined: u32=0
+	for i in 0..<rows.len:
+		let row=rows[i]
+		if row>2047 or (row&15)>8: return -3
+		let mask=web_control_parts(row:, turns: doc&1)
+		parts[i]=mask
+		combined=combined|mask
+	if (doc&6)!=0: combined=combined|512
+	return as_i64(combined)
+
+pub fn web_control_report(doc: u8, decision, location, controls, sources, combined: u32) -> WebNeeds:
+	var early: u32=0
+	if (doc&6)!=0: early=decision
+	return WebNeeds(early_input: early, early_input_source: location, controls:, control_sources: sources, combined:)
+
+pub fn web_control_source(site, tag, test_id, source, parts: u32) -> WebControlSource:
+	return WebControlSource(site:, tag:, test_id:, source:, parts:)
+
+@export_abi
+pub fn web_control_readonly(mask: u32) -> bool:
+	return (mask&32)!=0
+
+@export_abi
+pub fn web_control_diagnostic(field: u32, edit d: Slice[u8]) -> i64:
+	var p: i64=0
+	if field==0: let _=web_controls_put(edit d:, edit p:, s: b"web.control-readonly")
+	if field==1: let _=web_controls_put(edit d:, edit p:, s: b"An unread text field is readonly")
+	if field==2: let _=web_controls_put(edit d:, edit p:, s: b"This bound text field defaults to readonly. To allow edits, add a reader or set readonly=false.")
+	if field>2: return -3
+	return p
+
+@export_abi
+pub fn web_control_location(file: Slice[u8], line: u32, edit d: Slice[u8]) -> i64:
+	if base_validate(file)!=as_u64(file.len): return -2
+	var p: i64=0
+	let _=web_controls_put(edit d:, edit p:, s: file)
+	let _=web_controls_put(edit d:, edit p:, s: b":")
+	let _=web_controls_decimal(edit d:, edit p:, n: line)
+	return p
