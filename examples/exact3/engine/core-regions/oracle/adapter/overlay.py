@@ -14,7 +14,7 @@ def apply(src):
     replace(src/"template/delivered.rs","/// The resource","impl Forest {",snippet("delivered"))
     replace(src/"template/components.rs","/// Classify","/// Lowered once",snippet("projection")+snippet("components"))
     mounted=src/"mounted.rs"
-    replace(mounted,"    pub fn mount(","/// Decode only",snippet("mounted"))
+    replace(mounted,"    pub fn new(","/// Decode only",snippet("mounted"))
     mounted.write_text(mounted.read_text().replace("use alloc::collections::BTreeMap;","").replace("BTreeMap<SlotId, (NodesId, Option<StrId>)>","Vec<u64>"))
     lib=src/"lib.rs"
     replace(lib,"fn typed(","pub mod mounted;",snippet("lib"))
@@ -56,3 +56,4 @@ def apply(src):
         .replace("use exact_plan::{bytes::Reader, Items, Stdlib};","use exact_plan::Items;\n#[cfg(test)]\nuse exact_plan::Stdlib;"))
     comp=src/"template/components.rs"
     comp.write_text(comp.read_text().split("/// Lowered once")[0]+snippet("calls"))
+    template.write_text(template.read_text()+"\npub(crate) use components::programs;\n")

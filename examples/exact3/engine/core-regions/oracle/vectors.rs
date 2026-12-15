@@ -896,4 +896,60 @@ fn named() {
         );
     }
     println!("\treturn true");
+    println!("pub fn test_cr_scalars() -> bool:");
+    p.actions[0].params = ParamsRange { start: 0, len: 1 };
+    p.params.push(ParamsRow {
+        name: StrId(0),
+        ty: TypesId(0),
+    });
+    p.types.push(TypesRow {
+        kind: TypeKind::Bool,
+        elem: None,
+        fields: Default::default(),
+        name: StrId(0),
+    });
+    for (tag, kind, arg) in [
+        (1, TypeKind::Number, "1.25"),
+        (1, TypeKind::Number, "-0"),
+        (1, TypeKind::Number, "1e-10"),
+        (1, TypeKind::Number, "true"),
+        (2, TypeKind::Bool, "true"),
+        (2, TypeKind::Bool, "false"),
+        (2, TypeKind::Bool, "null"),
+        (4, TypeKind::Unit, "null"),
+        (4, TypeKind::Unit, "0"),
+        (3, TypeKind::String, r#""\u6d77""#),
+        (3, TypeKind::String, "[]"),
+    ] {
+        p.types[0].kind = kind;
+        let text = format!(r#"{{"exact:event":"ping","args":[{arg}]}}"#);
+        let result = sites.invocation(
+            &p,
+            exact_core::SlotId::initial(3),
+            Some(NodesId(0)),
+            EventKind::Message,
+            Some(Value::str(&text)),
+            &mut Scope,
+            None,
+        );
+        let expected = match result {
+            Ok((id, v)) => {
+                assert_eq!(id.0, 0);
+                assert_eq!(v.len(), 1);
+                match &v[0] {
+                    Value::Number(x) => x.to_bits(),
+                    Value::Bool(b) => u64::from(*b),
+                    Value::Unit => 0,
+                    x => x.as_str().unwrap().len() as u64,
+                }
+            }
+            Err(EventError::ControlPayload(_)) => u64::MAX,
+            other => panic!("{other:?}"),
+        };
+        println!(
+            "\tif cr_scalar(s: {}, tag: {tag})!={expected}: return false",
+            lit(arg.as_bytes())
+        );
+    }
+    println!("\treturn true");
 }

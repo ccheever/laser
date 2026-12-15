@@ -212,3 +212,59 @@ pub fn test_cr_init_call() -> bool:
 	if cr_init(edit state: state.as_mut_slice(), count: 2, ok: false)!=5: return false
 	if cr_init(edit state: state.as_mut_slice(), count: 2, ok: true)!=3: return false
 	return cr_init(edit state: state.as_mut_slice(), count: 2, ok: true)==4 and state[0]==2
+
+fn cr_arg_case(s: Slice[u8], wanted: Slice[u8]) -> bool:
+	// {a: option<list<number>>, b: string}, with fields out of order.
+	var types: FixedArray[u32, 20]=fixed_new()
+	types[0]=7
+	types[3]=2
+	types[4]=5
+	types[5]=2
+	types[8]=6
+	types[9]=3
+	types[12]=1
+	types[16]=3
+	var fields: FixedArray[u32, 6]=fixed_new()
+	fields[0]=1
+	fields[2]=1
+	fields[3]=4
+	fields[4]=1
+	fields[5]=1
+	var stack: FixedArray[u32, 17]=fixed_new()
+	var tape: FixedArray[u32, 64]=fixed_new()
+	var buf: FixedArray[u8, 96]=fixed_new()
+	var text: FixedArray[u8, 64]=fixed_new()
+	var data: FixedArray[u64, 1]=fixed_new()
+	let length=cr_prepare(s:, root: 0, edit tape: tape.as_mut_slice(), edit normalized: buf.as_mut_slice(), edit stack: stack.as_mut_slice())
+	if length<=0: return false
+	let all=buf.as_slice()
+	let json=all.take(as_u32(length))
+	for i in 0..<wanted.len:
+		let op=cr_argument(s: json, types: types.as_slice(), fields: fields.as_slice(), names: b"ab", edit stack: stack.as_mut_slice(), edit payload: data.as_mut_slice(), edit text: text.as_mut_slice())
+		if op!=as_u32(wanted[i]): return false
+		if op==1 and data[0]!=f64_to_bits(1.5): return false
+		if op==3 and (data[0]!=1 or text[0]!=120): return false
+		if op==7 and data[0]!=2: return false
+		if op==8 and data[0]!=2: return false
+	return true
+
+pub fn test_cr_record_args() -> bool:
+	if not cr_arg_case(s: b"{\"b\":0,\"b\":\"x\",\"a\":[1.5,1.5]}", wanted: b"\x01\x01\x07\x06\x03\x08\x09"): return false
+	if not cr_arg_case(s: b"{\"a\":null,\"b\":\"x\"}", wanted: b"\x05\x03\x08\x09"): return false
+	if not cr_arg_case(s: b"{\"a\":null,\"b\":\"x\",\"c\":1}", wanted: b"\x05\x03\x00"): return false
+	return cr_arg_case(s: b"{\"b\":\"x\"}", wanted: b"\x00")
+
+fn cr_scalar(s: Slice[u8], tag: u32) -> u64:
+	var shape: FixedArray[u32, 4]=fixed_new()
+	shape[0]=tag
+	var stack: FixedArray[u32, 5]=fixed_new()
+	var tape: FixedArray[u32, 64]=fixed_new()
+	var buf: FixedArray[u8, 128]=fixed_new()
+	var text: FixedArray[u8, 64]=fixed_new()
+	var data: FixedArray[u64, 1]=fixed_new()
+	let length=cr_prepare(s:, root: 0, edit tape: tape.as_mut_slice(), edit normalized: buf.as_mut_slice(), edit stack: stack.as_mut_slice())
+	if length<=0: return 18446744073709551615
+	let all=buf.as_slice()
+	let op=cr_argument(s: all.take(as_u32(length)), types: shape.as_slice(), fields: shape.as_slice(), names: b"", edit stack: stack.as_mut_slice(), edit payload: data.as_mut_slice(), edit text: text.as_mut_slice())
+	if op!=tag: return 18446744073709551615
+	return data[0]

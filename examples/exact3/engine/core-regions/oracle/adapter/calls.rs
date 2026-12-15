@@ -4,7 +4,7 @@ pub struct Call {
     args: Vec<Body>,
 }
 
-pub(super) fn programs(p: &Plan, lower: Lower, start: u32, len: u32) -> Result<Vec<Body>, String> {
+pub(crate) fn programs(p: &Plan, lower: Lower, start: u32, len: u32) -> Result<Vec<Body>, String> {
     let mut args = Vec::with_capacity(len as usize);
     let mut error = None;
     loop {

@@ -1389,6 +1389,19 @@ pub fn test_cr_named() -> bool:
 	if not cr_named_case(s: b"\x6e\x75\x6c\x6c", expected: -1): return false
 	if not cr_named_case(s: b"\x5b\x5d", expected: -1): return false
 	return true
+pub fn test_cr_scalars() -> bool:
+	if cr_scalar(s: b"\x31\x2e\x32\x35", tag: 1)!=4608308318706860032: return false
+	if cr_scalar(s: b"\x2d\x30", tag: 1)!=9223372036854775808: return false
+	if cr_scalar(s: b"\x31\x65\x2d\x31\x30", tag: 1)!=4457293557087583675: return false
+	if cr_scalar(s: b"\x74\x72\x75\x65", tag: 1)!=18446744073709551615: return false
+	if cr_scalar(s: b"\x74\x72\x75\x65", tag: 2)!=1: return false
+	if cr_scalar(s: b"\x66\x61\x6c\x73\x65", tag: 2)!=0: return false
+	if cr_scalar(s: b"\x6e\x75\x6c\x6c", tag: 2)!=18446744073709551615: return false
+	if cr_scalar(s: b"\x6e\x75\x6c\x6c", tag: 4)!=0: return false
+	if cr_scalar(s: b"\x30", tag: 4)!=18446744073709551615: return false
+	if cr_scalar(s: b"\x22\x5c\x75\x36\x64\x37\x37\x22", tag: 3)!=3: return false
+	if cr_scalar(s: b"\x5b\x5d", tag: 3)!=18446744073709551615: return false
+	return true
 pub fn test_cr_template() -> bool:
 	if not cr_check_address(path: b"", key: b"", want: b"\x3a\x30\x3a"): return false
 	if cr_next(data: b"\x3a\x30\x3a", start: 0)!=12884901891: return false

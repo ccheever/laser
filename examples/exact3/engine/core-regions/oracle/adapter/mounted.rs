@@ -1,3 +1,10 @@
+    pub fn new(p: &Plan, lower: fn(&[u8]) -> Result<Vec<Step>, String>) -> Result<Self, String> {
+        let arguments = crate::template::programs(p, lower, 0, p.args.len() as u32)?;
+        Ok(Self {
+            arguments,
+            ..Self::default()
+        })
+    }
     pub fn mount(
         &mut self,
         plan: &Plan,

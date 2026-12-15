@@ -39,3 +39,8 @@ enter_call	if done<row[2]: return 1	if done<=row[2]: return 1
 enter_call	if flags==2 or row[4]!=CR_NONE	if flags==2 and row[4]!=CR_NONE
 init_call	if phase==2: return 5	if phase==2: return 0
 enter_call	return as_u64(start+done)+1	return as_u64(start+done)+2
+record_args	if c==110: op=5	if c==110: op=4
+record_args	if n==size:	if n>=size+1:
+record_args	if c!=91: return 0	if c==91: return 0
+scalars	if c==116: payload[0]=1	if c==116: payload[0]=0
+scalars	if c!=110: return 0	if c==110: return 0
