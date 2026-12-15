@@ -29,14 +29,16 @@ shared layout requests were present at the 03:59 Pacific refresh.
 The K scanner exports at_selection_field_handles, at_selection_field_submit
 and at_selection_secure_field_text. Start against the validated node,
 binding and event columns described in selection/README.md. Keep the
-request for native kind or Swift registry data separate.
+Swift registry request separate. The current native catalogue includes
+Canvas and the other 23 kinds, with exact spelling.
 
 ## sources
 
 The K scanner exports at_selection_required_inputs. It accepts the
 validated nodes and timer count and returns a Boolean. This is enough
-to start the input and link cases. Native kinds and style refusals
-still need a separate provider.
+to start the input and link cases. at_selection_native accepts a canonical
+name, nodes, bindings, derives, code and strings. Style refusals still
+need a separate provider.
 
 ## capture
 

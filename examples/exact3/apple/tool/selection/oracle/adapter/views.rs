@@ -40,3 +40,40 @@ pub fn project(p: &Plan) -> Views {
         d.owner.map(|x| x.0).unwrap_or(u32::MAX), d.unsettled as u32, d.ty.0]).collect::<Vec<_>>();
     Views { nodes, bindings, events, text, spans, derives }
 }
+
+// cp_ancestor_nodes consumes these tables. Preserve the source plan's
+// indices and row strides. Leave the unconsumed site columns at zero.
+pub fn sites(p: &Plan) -> Vec<u32> {
+    fn table(out: &mut Vec<u32>, at: usize, count: usize) {
+        out[at] = count.try_into().unwrap();
+        out[at + 1] = out.len().try_into().unwrap();
+    }
+    let mut out = vec![0; 26];
+    let none = u32::MAX;
+    table(&mut out, 0, p.nodes.len());
+    for n in p.nodes.iter() {
+        out.extend([n.parent.map_or(none, |i| i.0), n.arm.map_or(none, |i| i.0),
+                    n.node_type as u32, 0, 0, 0, 0, 0, 0, 0]);
+    }
+    table(&mut out, 4, p.arms.len());
+    out.extend(p.arms.iter().map(|a| a.region.0));
+    table(&mut out, 6, p.regions.len());
+    for r in &p.regions {
+        out.extend([r.parent.map_or(none, |i| i.0), r.arm.map_or(none, |i| i.0), r.kind as u32]);
+    }
+    table(&mut out, 8, p.component_defs.len());
+    out.extend(p.component_defs.iter().map(|d| d.arm.0));
+    table(&mut out, 10, p.component_uses.len());
+    for u in &p.component_uses {
+        out.extend([u.parent.map_or(none, |i| i.0), u.arm.map_or(none, |i| i.0), u.def.0]);
+    }
+    table(&mut out, 12, p.component_use_frames.len());
+    for f in &p.component_use_frames {
+        out.extend([f.slot_arm.map_or(none, |i| i.0), f.use_id.0]);
+    }
+    table(&mut out, 14, p.component_slots.len());
+    for s in &p.component_slots {
+        out.extend([s.parent.map_or(none, |i| i.0), s.arm.map_or(none, |i| i.0), s.def.0]);
+    }
+    out
+}

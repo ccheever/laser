@@ -4,6 +4,7 @@ from pathlib import Path
 import shutil
 import subprocess
 import sys
+from fixtures import scene_inputs
 
 def harvest(work, root):
     tree = work / "exact3"
@@ -20,9 +21,14 @@ def harvest(work, root):
     end = source.index(".unwrap();", begin) + len(".unwrap()")
     (examples / "at_password.in").write_text(source[begin:end])
     selection = (app / "src/selection.rs").read_text()
-    start = selection.index("pub(crate) fn native_property(")
-    end = selection.index("\n}", start) + 2
-    (examples / "at_property.in").write_text(selection[start:end] + "\n")
+    excerpts = []
+    for name in ["pub(crate) fn native_property(", "fn ancestor_nodes(",
+                 "pub(crate) fn image_control_hit(", "fn control_kind("]:
+        start = selection.index(name)
+        end = selection.index("\n}", start) + 2
+        excerpts.append(selection[start:end])
+    (examples / "at_property.in").write_text("\n".join(excerpts) + "\n")
+    scene_inputs(app, examples)
     shutil.copyfile("oracle/adapter/views.rs", examples / "at_views.in")
     shutil.copyfile("oracle/reference.rs", examples / "at_selection.rs")
     cmd = ["cargo", "run", "--offline", "--locked", "-p", "exact-apple-tool", "--example", "at_selection"]

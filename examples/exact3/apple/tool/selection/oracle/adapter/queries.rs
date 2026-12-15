@@ -76,3 +76,34 @@ pub fn keyboard_geometry(plan: &exact_plan::Plan) -> bool {
     let v = at_views::project(plan);
     crate::at_bridge::at_selection_keyboard_geometry(&v.events).expect("K keyboard geometry")
 }
+
+pub fn native(plan: &exact_plan::Plan, kind: &str) -> bool {
+    let v = at_views::project(plan);
+    crate::at_bridge::at_selection_native(&v.nodes, &v.bindings, &v.derives, &plan.code,
+        &v.spans, &v.text, kind.as_bytes()).expect("K native view")
+}
+
+pub(crate) fn image_control_hit(plan: &exact_plan::Plan) -> bool {
+    let sites = at_views::sites(plan);
+    let mut scratch = vec![0; sites.len()];
+    loop {
+        match crate::at_bridge::at_selection_image_control_hit(&sites, &mut scratch).expect("K image hit") {
+            0 => return false,
+            1 => return true,
+            2 => scratch.resize(scratch.len().checked_mul(2).unwrap(), 0),
+            _ => panic!("invalid plan ancestry"),
+        }
+    }
+}
+
+fn control_kind(plan: &exact_plan::Plan, n: &exact_plan::NodesRow) -> Option<exact_schema::ControlKind> {
+    use exact_schema::ControlKind::*;
+    let v = at_views::project(plan);
+    let mut row = [0; 33];
+    row[13..17].copy_from_slice(&n.bindings.start.to_le_bytes());
+    row[17..21].copy_from_slice(&n.bindings.len.to_le_bytes());
+    let result = crate::at_bridge::at_selection_control_kind(&row, 0, &v.bindings, &v.derives,
+        &plan.code, &v.spans, &v.text).expect("K control kind");
+    [Checkbox, Switch, Radio, File, Select, Range, Date, Time, DateTimeLocal, Button, Progress,
+        ProgressBar].get(result as usize).copied()
+}

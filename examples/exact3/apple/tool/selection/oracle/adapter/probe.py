@@ -12,8 +12,12 @@ def verify():
     parent = Path("selection/oracle").resolve()
     lib = Path(os.environ["AT_WORK"])
     examples = overlay.tool / "examples"
+    import sys
+    sys.path.insert(0, str(parent))
+    from fixtures import scene_inputs
     with tempfile.TemporaryDirectory(dir=overlay.work) as tmp:
         scratch = Path(tmp)
+        scene_inputs(overlay.tool, scratch)
         generated = (lib / "abi/apple_join.rs").read_text()
         # Trace the successful return from the K function, not Rust wrapper entry.
         instrumented = re.sub(r"(let st = unsafe \{ laser_(at_selection_\w+)\(.*?;)",
@@ -24,10 +28,11 @@ def verify():
             src = (parent / f"adapter/{unit}.rs").read_text()
             if unit == "queries":
                 src = "use super::at_views;\n" + src
+                src = src.replace("fn control_kind(", "pub(super) fn control_kind(")
             for name in re.findall(r"\bfn (\w+)\(",src):
                 key = "selection_" + name
                 names.append(key)
-                result = "None" if name == "literal_string" else "false"
+                result = {"literal_string":"None", "control_kind":"Some(exact_schema::ControlKind::Button)"}.get(name, "false")
                 pos = src.index("{", src.index("fn " + name + "(")) + 1
                 change = f'\n    if std::env::var("AT_BYPASS").as_deref() == Ok("{key}") {{ return {result}; }}'
                 src = src[:pos] + change + src[pos:]
@@ -45,7 +50,7 @@ def verify():
 use at_views as views;
 #[path="{scratch}/at_bridge.rs"] mod at_bridge;
 #[path="{scratch}/queries.rs"] mod selection;
-use selection::{{literal_string, native_property}};
+use selection::{{literal_string, native_property, image_control_hit, native, control_kind}};
 #[path="{scratch}/fields.rs"] mod fields;
 ''' + original[original.index("use exact_plan::"):]
         source = source.replace('#[path = "at_views.in"]\nmod views;', '')
@@ -63,7 +68,8 @@ use selection::{{literal_string, native_property}};
                 raise RuntimeError((lib / "probe.log").read_text()[-1900:])
             binary, = [m["executable"] for m in messages if m.get("executable")
                        and m["target"]["name"]=="at_field_probe"]
-            counts = bypass.verify(binary, (parent / "vectors.jsonl").read_bytes(), names)
+            counts = bypass.verify(binary, (parent / "vectors.jsonl").read_bytes(), names,
+                                   ("selection_native", "selection_image_control_hit"))
             print("Selection bypasses refused", len(counts), flush=True)
             return dict(command=" ".join(cmd), observed_calls=counts, bypasses_refused=len(counts))
         finally:

@@ -11,6 +11,7 @@ import sys
 import tempfile
 
 import records
+from projections import declarations
 
 ROOT = Path.cwd()
 WORK = Path(os.environ["AT_WORK"]).resolve()
@@ -51,7 +52,7 @@ def graph(groups):
         if data == frozen.read_bytes():
             return
         body = []
-        for line in data.decode().splitlines():
+        for line in declarations(path, data.decode()).splitlines():
             match = IMPORT.fullmatch(line)
             if not match:
                 body.append(line)

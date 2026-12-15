@@ -5,6 +5,9 @@ from pathlib import Path
 import re
 import subprocess
 import tempfile
+import sys
+sys.path.append(str(Path(__file__).resolve().parents[2] / 'oracle'))
+from projections import declarations
 
 def byte_literal(value):
     return 'b"' + ''.join('\\x' + value[i:i+2] for i in range(0, len(value), 2)) + '"'
@@ -24,8 +27,11 @@ def source():
              types[types.index("fn plan_code_fit("):types.index("fn plan_range_iter(")],
              alias[:alias.index("// A host callback")],
              ascii_ops[ascii_ops.index("@export_abi"):ascii_ops.index("@export_abi\npub fn base_percent_custom")]]
-    parts.extend(Path(p).read_text() for p in Path("order").read_text().splitlines()
-                 if p and not p.startswith("../"))
+    text = (vendor / "base/text.lsrk").read_text()
+    parts.append(text[:text.index("@export_abi\npub fn base_find")])
+    parts.append(text[text.index("pub fn base_scalar"):text.index("// Case data")])
+    parts.extend(declarations(Path(p), Path(p).read_text()) for p in Path("order").read_text().splitlines()
+                 if p and not p.startswith(("../vendor/plan/", "../vendor/base/")))
     return "\n".join(parts)
 
 def tests(data):
@@ -35,6 +41,19 @@ def tests(data):
 	rows[1]=6
 	rows[3]=1
 	return at_selection_literal_string(derives: rows.as_slice(), pool: b"", body: b"\x07\x00\x00\x00\x00\x28")==PLAN_NONE
+
+pub fn test_at_selection_hit_status() -> bool:
+	facets fuel
+	var sites: FixedArray[u32, 36]=fixed_new()
+	var scratch: FixedArray[u32, 1]=fixed_new()
+	sites[0]=1
+	sites[1]=26
+	sites[26]=PLAN_NONE
+	sites[27]=PLAN_NONE
+	sites[28]=2
+	if at_selection_image_control_hit(sites: sites.as_slice(), edit scratch: scratch.as_mut_slice())!=2: return false
+	sites[26]=1
+	return at_selection_image_control_hit(sites: sites.as_slice(), edit scratch: scratch.as_mut_slice())==3
 
 fn at_test_words(raw: Slice[u8], edit words: Slice[u32]) -> bool:
 	facets no_gc, fuel
@@ -78,6 +97,18 @@ fn at_test_words(raw: Slice[u8], edit words: Slice[u32]) -> bool:
         check("textarea", "nodes:, bindings:, " + args, "textarea")
         check("secure_field_text", "nodes:, bindings:, " + args, "secure")
         check("growing_textarea", "bindings:, " + args, "growing")
+        if scene := row["scene"]:
+            args = "nodes:, bindings:, derives:, pool: code, spans:, text:"
+            for name, answer in scene["names"]:
+                check("native", args + ", name: " + byte_literal(name.encode().hex()), answer)
+            for index, result in scene["controls"]:
+                check("control_kind", args.replace("nodes:,", f"nodes:, index: {index},"), result)
+            sites = scene["sites"]
+            raw = b"".join(v.to_bytes(4, "little") for v in sites)
+            lines += [f"\tvar sites: FixedArray[u32, {len(sites)}]=fixed_new()",
+                      f"\tvar scratch: FixedArray[u32, {len(sites)*2}]=fixed_new()",
+                      f"\tif not at_test_words(raw: {byte_literal(raw.hex())}, edit words: sites.as_mut_slice()): return false"]
+            check("image_control_hit", "sites: sites.as_slice(), edit scratch: scratch.as_mut_slice()", int(scene["hit"]))
         for j, literal in enumerate(row["literals"]):
             lines.append(f"\tlet lit{j}=at_selection_binding_literal(bindings:, p: {12*j}, derives:, pool: code)")
             if literal is None:
@@ -101,7 +132,7 @@ def replay(folder, program, data):
     if result.returncode or "3-arm parity" not in result.stdout:
         raise SystemExit(1)
     passed, total = map(int, re.search(r"(\d+)/(\d+) passed", result.stdout).groups())
-    if passed != total or total != len(data)+1:
+    if passed != total or total != len(data)+2:
         raise SystemExit(1)
     return passed
 

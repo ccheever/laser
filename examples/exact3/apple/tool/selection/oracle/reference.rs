@@ -1,6 +1,6 @@
 // The application library is unmodified. Compile the private field functions
 // by path, with their original public literal_string method in scope.
-use exact_apple_tool::selection::{self, literal_string};
+use exact_apple_tool::selection::{self, literal_string, native};
 #[path = "../src/selection/fields.rs"]
 mod fields;
 include!("at_property.in");
@@ -26,7 +26,16 @@ fn record(name: &str, p: &Plan) {
     let literals = p.bindings.iter().map(|b| literal_string(p,b.expr).map(|v| hex(v.as_bytes()))).collect::<Vec<_>>();
     let ids = [PropId::TestId, PropId::TransferFiles, PropId::Autofocus];
     let generic = (0..=ids.len()).map(|i| native_property(p, &ids[..i])).collect::<Vec<_>>();
+    let scene = name.starts_with("scene-").then(|| {
+        let mut kinds = exact_scene_images::Kind::SPELLINGS.split_whitespace().collect::<Vec<_>>();
+        kinds.extend(["", "image", "BOX", "Img", "Box ", "Button\0", "Switch", "é"]);
+        let named = kinds.into_iter().map(|kind| (kind, native(p, kind))).collect::<Vec<_>>();
+        let controls = p.nodes.iter().enumerate().filter(|(_, n)| n.node_type == NodeType::Control as u8)
+            .map(|(i,n)| (i, control_kind(p,&n).unwrap() as u32)).collect::<Vec<_>>();
+        json!({"names":named, "controls":controls, "hit":image_control_hit(p), "sites":views::sites(p)})
+    });
     println!("{}", json!({
+        "scene":scene,
         "router":p.router.is_some(), "generic":generic,
         "features":{"heading":selection::heading(p),
                     "test_identifiers":selection::test_identifiers(p),
@@ -64,6 +73,8 @@ fn main() {
     record("password-app", &password);
     editor_cases(&bound);
     property_cases(&bound);
+    include!("at_scene.in");
+    scene_cases(&bound);
     let mut sample = bound.clone();
     let node = sample.nodes.iter().find(|n| n.node_type == NodeType::TextInput as u8).unwrap();
     let mut field = node;
@@ -236,4 +247,78 @@ fn property_cases(bound: &Plan) {
     }
     p.bindings.to_mut()[1].id = 324;
     record("accept-and-type", &p);
+}
+
+fn scene_cases(bound: &Plan) {
+    use exact_plan::{Code, NodesId, Opcode};
+    let mut p = bound.clone();
+    let mut node = p.nodes.get(0).unwrap();
+    node.parent = None;
+    node.arm = None;
+    node.bindings = exact_plan::BindingsRange { start:0, len:0 };
+    let image = exact_plan::NodesRow { node_type:NodeType::Image as u8,
+        parent:Some(NodesId(0)), ..node };
+    for kind in (0u8..=38).chain([255]) {
+        node.node_type = kind;
+        *p.nodes.to_mut() = vec![node];
+        record(&format!("scene-kind-{kind}"), &p);
+    }
+    for kind in [NodeType::Control, NodeType::Pressable, NodeType::Text, NodeType::View] {
+        node.node_type = kind as u8;
+        *p.nodes.to_mut() = vec![node, image];
+        record(&format!("scene-parent-{kind:?}"), &p);
+    }
+    node.node_type = NodeType::Control as u8;
+    node.bindings.len = 3;
+    *p.nodes.to_mut() = vec![image, node];
+    p.nodes.to_mut()[0].parent = Some(NodesId(1));
+    let mut prop = p.bindings.get(0).unwrap();
+    prop.kind = BindingKind::Prop;
+    let mut expression = |word: &str| {
+        let id = p.strings.len() as u32;
+        p.strings.push(word);
+        let offset = p.code.len() as u32;
+        let code = p.code.to_mut();
+        code.push(Opcode::Str as u8);
+        code.extend(id.to_le_bytes());
+        code.push(Opcode::Return as u8);
+        Code { offset, len:6 }
+    };
+    let switch = expression("switch");
+    let words = ["button", "progress", "file", "select", "range", "date", "time",
+                 "datetime-local", "radio", "other", "Button", "checkbox", "", "switch"];
+    let expressions = words.map(&mut expression);
+    let dynamic = Code { offset:0, len:0 };
+    for (word, expr) in words.into_iter().zip(expressions) {
+        let ty = exact_plan::BindingsRow { id:15, expr, ..prop };
+        let role = exact_plan::BindingsRow { id:21, expr:switch, ..prop };
+        let empty = exact_plan::BindingsRow { id:0, expr:dynamic, ..prop };
+        *p.bindings.to_mut() = vec![empty, ty, role];
+        record(&format!("scene-switch-{word}"), &p);
+        p.bindings.to_mut()[2] = empty;
+        record(&format!("scene-type-{word}"), &p);
+        if word == "progress" {
+            for id in [17, 274, 273] {
+                p.bindings.to_mut()[2].id = id;
+                record(&format!("scene-progress-{id}"), &p);
+            }
+        }
+        if word == "button" {
+            for (i, rows) in [
+                [role, empty, empty],
+                [ty, exact_plan::BindingsRow { expr:dynamic, ..ty }, empty],
+                [role, exact_plan::BindingsRow { expr:dynamic, ..role }, empty],
+                [empty, exact_plan::BindingsRow { kind:BindingKind::Style, ..ty }, empty],
+                [empty, exact_plan::BindingsRow { kind:BindingKind::Style, ..role }, empty],
+            ].into_iter().enumerate() {
+                *p.bindings.to_mut() = rows.to_vec();
+                record(&format!("scene-last-{i}"), &p);
+            }
+        }
+    }
+    p.strings = Default::default();
+    p.bindings.to_mut().clear();
+    node.bindings.len = 0;
+    *p.nodes.to_mut() = vec![node; 32];
+    record("scene-empty-strings-32", &p);
 }

@@ -1,12 +1,12 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-apple/tool/src/selection.rs,1396,src,partial,2,queries.lsrk literals.lsrk properties.lsrk,K owns required inputs and scroll reports and literal resolution plus 12 property and event queries. Registry composition and other selection decisions remain Rust.
+apple/tool/src/selection.rs,1396,src,partial,2,queries.lsrk literals.lsrk properties.lsrk native.lsrk hit.lsrk,K owns input and scroll checks plus literal and property queries and native view classification and image hits. Registry composition and other selection decisions remain Rust.
 apple/tool/src/selection/fields.rs,136,src,complete,2,fields.lsrk editor.lsrk literals.lsrk,K owns all field queries including the same-node completion check and literal type rules.
 apple/tool/src/selection/canvas.rs,254,src,untouched,0,,Awaiting selection replay
 apple/tool/src/selection_account_tests.rs,68,test,untouched,0,,Awaiting selection replay
 apple/tool/src/selection_border_tests.rs,42,test,untouched,0,,Awaiting selection replay
 apple/tool/src/selection_tests.rs,1473,test,untouched,0,,Awaiting selection replay
 apple/tool/src/registry_selection_tests.rs,42,test,untouched,0,,Awaiting selection replay
-apple/tool/src/image_hit_selection_tests.rs,44,test,untouched,0,,Awaiting selection replay
+apple/tool/src/image_hit_selection_tests.rs,44,test,replayed,2,native.lsrk hit.lsrk,All six original bodies run native Image and image_control_hit through K with their original assertions.
 apple/tool/src/suspension_selection_tests.rs,76,test,untouched,0,,Awaiting selection replay
 apple/tool/src/tier2_selection_tests.rs,778,test,untouched,0,,Awaiting selection replay
 apple/tool/tests/clock_selection.rs,326,test,untouched,0,,Awaiting selection replay

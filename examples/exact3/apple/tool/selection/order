@@ -12,3 +12,10 @@ fields.lsrk
 literals.lsrk
 editor.lsrk
 properties.lsrk
+../vendor/kernel/schema/common.lsrk
+../vendor/kernel/schema/control.lsrk
+../vendor/engine/core_plan/sites/clock.lsrk
+../vendor/engine/core_plan/sites/facts.lsrk
+../vendor/engine/core_plan/sites/sites.lsrk
+native.lsrk
+hit.lsrk

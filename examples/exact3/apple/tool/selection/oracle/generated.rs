@@ -38,13 +38,17 @@ fn main() {
     let handler = p.handlers[0].clone();
     let first_string = p.strings.len();
     let words = ["", "password", "Password", "password\0", "passworD", "TEXTAREA",
-                 "textarea", "content", "Content", "x\n", "æ", "😃", "teXtArea"];
+                 "textarea", "content", "Content", "x\n", "æ", "😃", "teXtArea",
+                 "button", "progress", "file", "select", "range", "date", "time", "datetime-local",
+                 "radio", "switch", "checkbox", "progress\0"];
     for word in words {
         p.strings.push(word);
     }
-    let binding_ids = [0, 5, 6, 7, 8, 9, 10, 15, 16, 17, 33, 42, 43, 44, 45, 46, 47, 80, 256, 65535, 11, 14, 21, 40, 112, 220, 259, 318, 320, 322, 324, 329, 330];
+    let names = exact_scene_images::Kind::SPELLINGS.split_whitespace().collect::<Vec<_>>();
+    let binding_ids = [0, 15, 21, 274, 5, 6, 7, 8, 9, 10, 15, 16, 17, 33, 42, 43, 44, 45, 46, 47, 80, 256, 65535, 11, 14, 21, 40, 112, 220, 259, 318, 320, 322, 324, 329, 330];
     let types = [NodeType::TextInput, NodeType::Text, NodeType::TextInput,
-                 NodeType::List, NodeType::ScrollView, NodeType::Canvas];
+                 NodeType::List, NodeType::ScrollView, NodeType::Canvas, NodeType::View, NodeType::Image,
+                 NodeType::Control, NodeType::Pressable];
     let events = [EventKind::Change, EventKind::Input, EventKind::Scroll,
                   EventKind::Scrollend, EventKind::Submit, EventKind::Key];
     let path = exact_apple_tool::root().join("apps/apple-navigation/app.contract");
@@ -59,8 +63,12 @@ fn main() {
         let m = random.index(8);
         let h = random.index(7);
         p.nodes.to_mut().resize(n, node);
-        for row in p.nodes.to_mut() {
+        for (i, row) in p.nodes.to_mut().iter_mut().enumerate() {
             row.node_type = types[random.index(types.len())] as u8;
+            if seed & 32 != 0 { row.node_type = ((seed >> (8 * i)) & 255) as u8; }
+            row.arm = None;
+            row.parent = if i == 0 || seed & (1 << i) == 0 { None }
+                else { Some(exact_plan::NodesId((seed as usize % i) as u32)) };
             (row.bindings.start, row.bindings.len) = random.range(m);
             (row.handlers.start, row.handlers.len) = random.range(h);
         }
@@ -111,6 +119,14 @@ fn main() {
             row.id = binding_ids[random.index(binding_ids.len())];
             row.expr = if random.index(2) == 0 { expr } else { direct };
         }
+        // Include one loan for the private control classifier on every
+        // iteration, even for empty node tables in the other queries.
+        let mut control = node;
+        control.node_type = NodeType::Control as u8;
+        control.bindings.start = 0;
+        control.bindings.len = m as u32;
+        let mut control_row = [0; 33];
+        control_row[17..21].copy_from_slice(&(m as u32).to_le_bytes());
         let v = views::project(&p);
         let (nodes, bindings, events) = (&v.nodes, &v.bindings, &v.events);
         let (d, code, s, t) = (&v.derives, &p.code, &v.spans, &v.text);
@@ -142,6 +158,14 @@ fn main() {
         compare!(selection::navigation_chrome(&p), k::at_selection_navigation_chrome(bindings, events, p.router.is_some()));
         compare!(selection::local_drops(&p), k::at_selection_local_drops(bindings, events));
         compare!(selection::keyboard_geometry(&p), k::at_selection_keyboard_geometry(events));
+        let requested = names[(seed as usize >> 5) % names.len()];
+        let spelling = if seed & 256 == 0 { requested.to_owned() } else { requested.to_lowercase() };
+        compare!(selection::native(&p, &spelling), k::at_selection_native(nodes, bindings, d, code, s, t, spelling.as_bytes()));
+        compare!(control_kind(&p, &control).unwrap() as u32,
+            k::at_selection_control_kind(&control_row, 0, bindings, d, code, s, t));
+        let sites = views::sites(&p);
+        let mut scratch = vec![0; sites.len()];
+        compare!(u32::from(image_control_hit(&p)), k::at_selection_image_control_hit(&sites, &mut scratch));
         compare!(fields::field_handles(&p, event), k::at_selection_field_handles(nodes, events, event as u8));
         compare!(fields::field_completion(&p), k::at_selection_field_completion(nodes, events));
         compare!(fields::field_submit(&p), k::at_selection_field_submit(nodes, events));

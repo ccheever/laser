@@ -17,6 +17,13 @@ def checker():
     if(laser_at_selection_literal_string((LaserSliceU32){bad,5},(LaserSliceU8){(const uint8_t*)"",0},
         (LaserSliceU8){(const uint8_t*)"\x07\x00\x00\x00\x00\x28",6},&id) || id!=UINT32_MAX) return 1;
     """)
+    lines.append("""
+    uint32_t sites_bad[36]={1,26}, short_dst[1]={0};
+    sites_bad[26]=sites_bad[27]=UINT32_MAX; sites_bad[28]=2;
+    if(laser_at_selection_image_control_hit((LaserSliceU32){sites_bad,36},(LaserMutSliceU32){short_dst,1},&id) || id!=2) return 1;
+    sites_bad[26]=1;
+    if(laser_at_selection_image_control_hit((LaserSliceU32){sites_bad,36},(LaserMutSliceU32){short_dst,1},&id) || id!=3) return 1;
+    """)
     for r in rows():
         lines.append("{")
         for k in ["nodes", "bindings", "events", "code", "spans", "text"]:
@@ -46,6 +53,17 @@ def checker():
         check("growing_textarea","bindings,"+inputs,r["growing"])
         check("secure_field_text","nodes,bindings,"+inputs,r["secure"])
         check("field_policy","nodes,bindings,events,"+inputs,r["policy"])
+        if scene := r["scene"]:
+            for name, expected in scene["names"]:
+                word = "".join("\\x%02x" % b for b in name.encode())
+                text_arg = f'(LaserSliceU8){{(const uint8_t*)"{word}",{len(name.encode())}}}'
+                check("native","nodes,bindings,der,code,spans,text," + text_arg,expected)
+            for i, expected in scene["controls"]:
+                lines.append(f"if(laser_at_selection_control_kind(nodes,{i},bindings,der,code,spans,text,&id) || id!={expected}) return 1;")
+            words = ",".join(str(v)+"u" for v in scene["sites"])
+            n = len(scene["sites"])
+            lines += [f"static const uint32_t sites[]={{{words}}}; uint32_t scratch[{n*2}];",
+                      f"if(laser_at_selection_image_control_hit((LaserSliceU32){{sites,{n}}},(LaserMutSliceU32){{scratch,{n*2}}},&id) || id!={int(scene['hit'])}) return 1;"]
         bindings = bytes.fromhex(r["bindings"])
         for j, expected in enumerate(r["literals"]):
             off = int.from_bytes(bindings[12*j+3:12*j+7],"little")

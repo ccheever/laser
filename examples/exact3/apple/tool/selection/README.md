@@ -52,3 +52,19 @@ take only the bindings column. Keyboard geometry takes only events.
 Local drops takes both. Navigation chrome also takes the presence bit
 for the compiled router. None of these scans depends on node ranges.
 A Style binding with the same numeric ID does not count.
+
+## Native views and image hits
+
+The native query takes the case-sensitive catalogue name and the plan
+columns for nodes, bindings, derives, code and strings. For control
+nodes the last type and role binding win independently. A dynamic
+binding clears a previously known value. The schema classifier receives
+those spans and whether Value or Start appeared. Both progress forms
+select the same native kind. The control query still distinguishes them.
+
+For image hits, project only the table offsets, counts and rows read
+by cp_ancestor_nodes. Keep node, arm, region, component definition, use,
+frame and slot indices unchanged. The caller lends a u32 workspace
+for the ordered result, marks and stack. Return codes 0 and 1 mean
+false and true. Code 2 asks for a larger loan and restart, and 3 rejects
+an invalid parent or arm. Only a Control or Pressable ancestor counts.

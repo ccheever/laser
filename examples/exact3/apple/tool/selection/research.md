@@ -63,3 +63,38 @@ not make a wire-decoder claim about invalid Plan files. The original
 12 entries matched on 1,000,000 typed plans. Rust returned literals for
 403,435 and no string for 596,565. The first unequal comparison reports
 the turn, the generator state and the relevant columns.
+
+## Native catalogue and ancestry
+
+K uses sc_control from kernel/schema and cp_ancestor_nodes from
+engine/core-plan/sites. The Apple stamp crate reexports that traversal.
+The joined library and standalone tests use the same declaration
+boundaries in oracle/projections.py. The complete upstream inputs remain
+unchanged. The scene port lists the catalogue as planned, and has no
+kind_of_schema or Kind::named body. The small local replacement in
+native.lsrk holds only the 24 image-enabled canonical spellings and
+the two ordinal maps. Replace it when scene supplies those lookups.
+
+The probe compiles the original six nested-image bodies and all five
+native control and scroll bodies. It compares every canonical kind,
+unknown names, letter case, a NUL, trailing spaces, every valid node
+type and two unknown types. It checks the private control classification
+as well as the public spelling. Two deliberate probe bypasses now cause
+the original button-if assertions to stop the Rust process. The probe
+requires the specific fixture failure, a changed result before that
+assertion and no corresponding K call. Other process errors still fail
+the check. The first driver treated these expected exits as harness
+failures. The first wider generator also shadowed the u16 input list
+with a typed property list. Naming the two tables separately restored
+the one-million-plan comparison.
+
+All 95 property and 46 image ancestry mutations were refused. Six of
+115 catalogue mutations survived the first run. A role followed by
+unrelated bindings tests the distinction between a missing writer and
+a dynamic one. An empty string pool on 32 control nodes tests default
+zero spans and the exact node stride. The private hit test also borrows
+an undersized workspace and then supplies an invalid parent.
+
+The repeated sweep refused all 115 catalogue changes. The 27-entry
+generated comparison agreed on all one million plans. All original
+image-hit assertions passed against the joined production archive.

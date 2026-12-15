@@ -18,7 +18,7 @@ def install_selection(tool):
     # Replace only the ported top-level functions. The original private test
     # modules and inline assertions remain in their source locations.
     for body in (adapter / "queries.rs").read_text().strip().split("\n\n"):
-        signature = re.match(r"pub(?:\(crate\))? fn \w+\(", body)[0]
+        signature = re.match(r"(?:pub(?:\(crate\))? )?fn \w+\(", body)[0]
         start = source.index(signature)
         end = source.index("\n}", start) + 2
         source = source[:start] + body + source[end:]

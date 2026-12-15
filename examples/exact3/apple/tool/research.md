@@ -193,3 +193,13 @@ successful K returns and independently replaces each of the 12 adapter
 calls with a constant. Every such change failed comparison and suppressed
 the corresponding K trace. This check does not claim broader Rust test
 coverage. Full dependent and Apple tool results above used controls only.
+
+## Downstream consumers
+
+The selection graph now consumes two further existing K implementations.
+The upstream kernel/schema control classifier and engine/core-plan/sites
+ancestor traversal are vendored byte for byte. The projection helper
+selects complete declarations at fixed source boundaries for both builds.
+The local scene catalogue mapping in selection/native.lsrk is temporary.
+No kind_of_schema or Kind::named body is available in the scene port at
+this revision. See the group study for the case and ordinal comparisons.
