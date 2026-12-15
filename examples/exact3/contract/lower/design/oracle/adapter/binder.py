@@ -73,3 +73,17 @@ def install(src):
         {
 '''+s[b:]
     p.write_text(s)
+    a=s.index('        // A `when` that holds')
+    b=s.index('        let t = &mut design.tokens[i];',a)
+    s=s[:a]+'''        let token=&design.tokens[i];
+        if let Some((hit,message))=super::design_packet::profile_error(&token.name.value,&design.axes,&token.whens,false){
+            let w=&token.whens[hit-1];
+            let span=sink.span(origin,w.line,w.col);
+            sink.push(LowerError{id:"lower-theme-value",message,span});
+        }
+'''+s[b:]
+    a=s.index('                message: format!',s.index('    for index in bad {'))
+    b=s.index('                span,',a)
+    s=s[:a]+'''                message: super::design_packet::profile_error(&t.name.value,&[],&[],true).unwrap().1,
+'''+s[b:]
+    p.write_text(s)

@@ -59,13 +59,18 @@ def install(lower,work):
 def link(src,work,observe=False):
     bindings=(work/'abi/design.rs').read_text()
     def trace(match):
-        return match[0]+f"""
+        assert 'laser_'+match[1]+'(' in match[2]
+        # A zero kept count asks the fold caller to retry forever on
+        # an invalid design. Use its terminal no-retry answer instead.
+        skipped='u64::from(u32::MAX)' if match[1]=='cl_theme_fold' else 'Default::default()'
+        return match[0][:-len(match[2])]+f"""
     static SKIP: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
     if *SKIP.get_or_init(|| std::env::var("DESIGN_SKIP").as_deref()==Ok("{match[1]}")) {{
         let marker=std::env::var_os("DESIGN_BYPASS_MARKER").unwrap();
         std::fs::write(marker,b"{match[1]}").unwrap();
-        return Ok(Default::default());
+        return Ok({skipped});
     }}
+{match[2]}
     static ONCE: std::sync::Once = std::sync::Once::new();
     ONCE.call_once(|| {{
         if let Some(dir)=std::env::var_os("DESIGN_TRACE") {{
@@ -74,7 +79,7 @@ def link(src,work,observe=False):
         }}
     }});
 """
-    if observe: bindings=re.sub(r'pub fn (cl_\w+)\([^\n]*\{',trace,bindings)
+    if observe: bindings=re.sub(r'pub fn (cl_\w+)\([^\n]*\{([\s\S]*?LaserError::from_status\(st\)\?;)',trace,bindings)
     import subprocess
     (work/'observed.rs').write_text(bindings)
     subprocess.run(['rustc','--crate-type=rlib','--crate-name','design_ffi','--edition=2021','-O',

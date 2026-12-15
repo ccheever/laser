@@ -46,6 +46,8 @@ def replay(rows):
     ])
     guards=Path(__file__).with_name('guards.lsrk').read_text() if any(r.startswith(('["role"', '["literals"')) for r in rows) else ''
     if any(r.startswith('["retain"') for r in rows): guards+="\n"+Path(__file__).with_name("capture.lsrk").read_text()
+    if any(r.startswith('["mentions"') for r in rows): guards+="\n"+Path(__file__).with_name("mention_checks.lsrk").read_text()
+    if any(r.startswith('["condition"') for r in rows): guards+="\n"+Path(__file__).with_name("condition_checks.lsrk").read_text()
     if any(r.startswith('["scheme"') for r in rows): guards+="\n"+Path(__file__).with_name("alpha.lsrk").read_text()
     if any(r.startswith('["pkgerr"') for r in rows): guards+='\n'+Path(__file__).with_name('message_checks.lsrk').read_text()
     if any(r.startswith('["read"') for r in rows): guards+='\n'+Path(__file__).with_name('read_checks.lsrk').read_text()
@@ -136,6 +138,19 @@ def private(case):
         for i,(p,n) in enumerate(pairs):
             code.append(f'if buf[{2*i}]!={p} or buf[{2*i+1}]!={n}: return false')
         return code+['return true']
+    if tag=='condition':
+        clauses,hit,message,mention=data
+        flat=[]; ends=[]
+        for pairs in clauses:
+            flat+=pairs
+            ends.append(len(flat))
+        result=(hit<<32)|len(message.encode())
+        return array('pairs',flat)+array('ends',ends)+array('base',[0,1])+[
+            'var buf: FixedArray[u8,256]=fixed_new()',
+            f'if cl_theme_profile_error(mention: false, name: b"ink", defaults: base.as_slice(), conditions: pairs.as_slice().take({len(flat)}), ends: ends.as_slice().take({len(ends)}), edit dst: buf.as_mut_slice())!=0x{result:016x}: return false',
+            f'if not buf.as_slice().eq_at(0,{literal(message)}): return false',
+            f'if cl_theme_profile_error(mention: true, name: b"x", defaults: base.as_slice().take(0), conditions: pairs.as_slice().take(0), ends: ends.as_slice().take(0), edit dst: buf.as_mut_slice())!={len(mention.encode())}: return false',
+            f'return buf.as_slice().eq_at(0,{literal(mention)})']
     if tag=='mentions':
         names,values,active,rejected=data
         ends=[]

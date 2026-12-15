@@ -1,0 +1,12 @@
+pub fn test_cl_design_condition_limits() -> bool:
+  var vals: FixedArray[u32,2]=fixed_new()
+  var ends: FixedArray[u32,1]=fixed_new()
+  var dst: FixedArray[u8,200]=fixed_new()
+  ends[0]=1
+  if cl_theme_profile_error(mention: false, name: b"x", defaults: vals.as_slice(), conditions: vals.as_slice().take(1), ends: ends.as_slice(), edit dst: dst.as_mut_slice())!=0xffffffffffffffff: return false
+  ends[0]=2
+  if cl_theme_profile_error(mention: false, name: b"x", defaults: vals.as_slice().take(1), conditions: vals.as_slice(), ends: ends.as_slice(), edit dst: dst.as_mut_slice())!=0xffffffffffffffff: return false
+  if cl_theme_profile_error(mention: true, name: b"x", defaults: vals.as_slice(), conditions: vals.as_slice(), ends: ends.as_slice(), edit dst: dst.as_mut_slice())!=0xffffffffffffffff: return false
+  if cl_theme_profile_error(mention: false, name: b"x", defaults: vals.as_slice(), conditions: vals.as_slice(), ends: ends.as_slice().take(0), edit dst: dst.as_mut_slice())!=0xffffffffffffffff: return false
+  if cl_theme_profile_error(mention: false, name: b"\xff", defaults: vals.as_slice(), conditions: vals.as_slice(), ends: ends.as_slice(), edit dst: dst.as_mut_slice())!=0xffffffffffffffff: return false
+  return cl_theme_profile_error(mention: false, name: b"x", defaults: vals.as_slice(), conditions: vals.as_slice(), ends: ends.as_slice(), edit dst: dst.as_mut_slice().take_mut(2))==0xffffffffffffffff

@@ -200,3 +200,39 @@ pub(super) fn keys<'a>(values: impl IntoIterator<Item = (&'a str, u8)>) -> (Vec<
         first[..n as usize].iter().map(|&k| k as usize).collect(),
     )
 }
+
+pub(super) fn profile_error(
+    name: &str,
+    axes: &[forma::Axis],
+    whens: &[forma::When],
+    mention: bool,
+) -> Option<(usize, String)> {
+    let mut inputs = Vec::new();
+    for a in axes {
+        if let Some(v) = a.values.first() {
+            inputs.extend([(a.name.value.as_str(), 0), (v.as_str(), 0)]);
+        }
+    }
+    let offset = inputs.len();
+    let mut ends = Vec::new();
+    for w in whens {
+        for (axis, value) in &w.conds {
+            inputs.extend([(axis.as_str(), 0), (value.as_str(), 0)]);
+        }
+        ends.push(u32::try_from(inputs.len() - offset).unwrap());
+    }
+    let (ids, _) = keys(inputs);
+    let mut msg = vec![0; name.len() + 256];
+    let status = crate::ffi::cl_theme_profile_error(
+        mention,
+        name.as_bytes(),
+        &ids[..offset],
+        &ids[offset..],
+        &ends,
+        &mut msg,
+    )
+    .unwrap();
+    assert_ne!(status, u64::MAX);
+    msg.truncate(status as u32 as usize);
+    (status != 0).then(|| ((status >> 32) as usize, String::from_utf8(msg).unwrap()))
+}
