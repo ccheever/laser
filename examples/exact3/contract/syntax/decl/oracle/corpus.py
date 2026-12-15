@@ -4,7 +4,7 @@ import hashlib,subprocess
 src=Path('harvest.bin').read_bytes().split(b'\0')
 for exe in ('original','adapted'):
     with open('harvest.bin','rb') as inputs,open(exe+'.results','wb') as out:
-        subprocess.run(['./'+exe],stdin=inputs,stdout=out,check=True)
+        subprocess.run(['./'+exe],stdin=inputs,stdout=out,check=True,timeout=900)
 original=Path('original.results').read_bytes().splitlines()
 adapted=Path('adapted.results').read_bytes().splitlines()
 assert len(original)==len(adapted)==len(src),(len(original),len(adapted),len(src))

@@ -18,11 +18,24 @@ def cargo_tests(file):
 
 approved,total,residual=match("build",r"(\d+)/(\d+) CheckIr sites approved by Lean, (\d+) residual")
 assert total==approved+residual and match("wasm",r"LEAN (\d+)/(\d+)")==(approved,total)
-tests,n=match("test",r"(\d+)/(\d+) passed")
+tests,total_tests_listed=match("test",r"(\d+)/(\d+) passed")
 assert "Native -O3 == ASan/UBSan == Pilot" in Path("test.log").read_text()
 calls,windows=match('replay',r'Wasm matched (\d+) calls and (\d+) windows')
+resumed,=match('replay',r'Resumed (\d+) checkpointed calls')
+assert 0<resumed<calls
+regressions,=match('regressions',r'Matched (\d+) audit regressions')
+assert regressions>=14
+files,snapshot=match("base",r"(\d+) files match (\d+), copied 0")
+assert files>0
+scale={}
+for line in Path("scale.log").read_text().splitlines():
+    label,entry,n,*fields=line.split()
+    assert label=="Scale"
+    scale.setdefault(entry,[]).append(dict(n=int(n),**{x:int(y) for x,y in (f.split("=") for f in fields)}))
+assert len(scale)==7 and all([x["n"] for x in rows]==[250,500,1000,2000,4000] for rows in scale.values())
+assert 'Rejected tool success without progress' in Path('drivers.log').read_text()
 limits,=match('replay',r'Capacity checks (\d+)')
-assert tests==n==calls+(group/'oracle/replay.lsrk').read_text().count('pub fn test_') and windows*5==Path('clauses.bin').stat().st_size
+assert tests==total_tests_listed==calls+(group/'oracle/replay.lsrk').read_text().count('pub fn test_') and windows*5==Path('clauses.bin').stat().st_size
 assert limits>calls and (group/'oracle/capacity.sha256').read_text().strip() in Path('replay.log').read_text()
 seen,distinct=match('harvest',r'harvest (\d+) parser calls (\d+) distinct')
 assert match('corpus',r'Full corpus matched (\d+)')==(distinct,)
@@ -41,6 +54,7 @@ generated={entry:int(n) for entry,n in re.findall(r"Matched (\w+) (\d+)",Path("g
 assert entries and sorted(entries)==sorted(generated) and min(generated.values())>=1000000
 for entry in entries:
     assert Path(f"skip-{entry}.log").read_text().startswith(f"Mismatch {entry} ")
+    assert Path(f"fallback-{entry}.log").read_text().startswith(f"No K call {entry} ")
 mutations=[]
 for source in (group/"sources.txt").read_text().splitlines():
     with open(f'faults/mutations/{source}.tsv') as f:
@@ -61,18 +75,22 @@ result={
     "compiler_pin":os.environ["K_PIN"], "exact3_pin":os.environ["EXACT3_PIN"],
     "rustc":subprocess.check_output(["rustc","--version"],text=True).strip(),
     "host":platform.platform(),
+    "base":{"files":files,"snapshot":f"{snapshot:03}"},
     "module_sha256":hashlib.sha256(Path("joined.lsrk").read_bytes()).hexdigest(),
     "rungs":{
         "1":{"commands":[line for line in (group/"check.sh").read_text().splitlines() if '"$LASER" build' in line],
              "approved":approved,"sites":total,"residual":residual},
-        "2":{"commands":["cargo build --offline --locked --release -p contract-syntax","./clauses",
+        "2":{"commands":["export CARGO_PROFILE_RELEASE_LTO=off","cargo build --offline --locked --release -p contract-syntax","./clauses",
                         "python3 oracle/harvest.py","source oracle/diff.sh","python3 oracle/corpus.py",
                         "python3 oracle/frozen.py","node oracle/wasm.js","laser test tests.lsrk",
-                        "source oracle/generate.sh","source oracle/mutate.sh","python3 oracle/semantic.py"],
+                        "source oracle/generate.sh","./regressions","python3 oracle/bypasses.py",
+                        "./scale","./generate 1000000","source oracle/mutate.sh","python3 oracle/semantic.py"],
              "harvest_tests":syntax,"parser_calls":seen,"distinct_parser_sources":distinct,
              "focused_sources":len(Path('expected').read_bytes().splitlines()),
              "byte_inputs":byte_inputs,"invalid_utf8":invalid,"panics":panics,
-             "generated":generated,"skips_rejected":len(entries),
+             "generated":generated,"skips_rejected":len(entries),"fallbacks_rejected":len(entries),
+             "tool_stall_rejected":True,"audit_regressions":regressions,"scale":scale,
+             "wasm_step_calls":calls,"checkpoint_resumes":resumed,
              "tests":tests,"trace_calls":calls,"clause_windows":windows,
              "wasm_calls":calls+windows,"wasm_capacity":limits,
              "mutations_refused":len(mutations)+seeded,"semantic_seeds":seeded,

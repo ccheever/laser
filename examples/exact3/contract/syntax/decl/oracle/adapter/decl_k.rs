@@ -2,6 +2,9 @@ use super::*;
 use crate::cst::SyntaxKind;
 use crate::migrate::Edit;
 use crate::params::{ComponentParam, ParamAttr, ParamValue};
+use std::cell::OnceCell;
+use std::collections::HashMap;
+use std::rc::Rc;
 const NONE: u32 = u32::MAX;
 
 fn capacity(span: Span) -> SyntaxError {
@@ -15,12 +18,24 @@ fn count(n: usize, span: Span) -> R<u32> {
     u32::try_from(n).map_err(|_| capacity(span))
 }
 
+// The lexer stream is immutable for the life of one Rust parser. Children
+// borrow suffixes by index. The map projects authored spans back to token
+// handles without searching the whole stream for each attribute.
+#[derive(Clone)]
+pub(super) struct Packed {
+    words: Rc<Vec<u32>>,
+    bytes: Rc<String>,
+    index: Rc<OnceCell<HashMap<(u32, u32), u32>>>,
+}
+
 struct Rows {
     base: usize,
     a: Vec<u32>,
     root: u32,
-    text: String,
-    tokens: Vec<u32>,
+    text: Rc<String>,
+    tokens: Rc<Vec<u32>>,
+    first: usize,
+    index: Rc<OnceCell<HashMap<(u32, u32), u32>>>,
     expr: Vec<Expr>,
     args: Vec<Vec<Expr>>,
     targets: Vec<String>,
@@ -30,17 +45,22 @@ struct Rows {
 }
 
 impl Rows {
-    fn new(p: &Parser, max: usize) -> R<Self> {
+    fn pack(p: &Parser, from: usize, max: usize) -> R<Packed> {
         let span = p.peek().span;
-        let size = (p.tokens.len() - p.pos).min(max);
+        let size = (p.tokens.len() - from).min(max);
         count(size * 11, span)?;
+        // PACKED
         let mut tokens = Vec::new();
         let mut text = String::new();
         let mut lines = None;
-        for t in p.tokens.iter().skip(p.pos).take(max) {
+        for t in p.tokens.iter().skip(from).take(max) {
             let at = t.span;
             let (kind, word, n, unit) = match &t.kind {
                 TokenKind::Ident(s) => (0, s.as_str(), 0, 0),
+                // Lookahead windows only use kind and identifier text.
+                // Rebuilding the source line table here would rescan the
+                // whole file for every assignment in an action.
+                TokenKind::Number(n) if max==3 => (1,"",n.to_bits(),0),
                 TokenKind::Number(n) => {
                     let src = lines.get_or_insert_with(|| p.source.lines().collect::<Vec<_>>());
                     let s = src
@@ -82,14 +102,31 @@ impl Rows {
                 unit,
             ]);
         }
-        let words = (512 + size * 12).min(u32::MAX as usize);
-        count(words, span)?;
+        Ok(Packed {
+            words: Rc::new(tokens),
+            bytes: Rc::new(text),
+            index: Default::default(),
+        })
+    }
+    fn new(p: &Parser, max: usize) -> R<Self> {
+        let (packed, first) = if max == usize::MAX {
+            if p.decl_tokens.get().is_none() {
+                let _ = p.decl_tokens.set(Self::pack(p, 0, max)?);
+            }
+            (p.decl_tokens.get().unwrap().clone(), p.pos * 11)
+        } else {
+            (Self::pack(p, p.pos, max)?, 0)
+        };
+        let size = (packed.words.len() - first) / 11;
+        let words = 512 + size.min(128) * 12;
         Ok(Self {
             base: p.pos,
             a: vec![0; words],
             root: NONE,
-            tokens,
-            text,
+            tokens: packed.words,
+            first,
+            index: packed.index,
+            text: packed.bytes,
             expr: vec![],
             args: vec![],
             targets: vec![],
@@ -99,11 +136,11 @@ impl Rows {
         })
     }
     fn word(&self, id: u32) -> String {
-        let i = id as usize * 11;
+        let i = self.first + id as usize * 11;
         self.text[self.tokens[i + 6] as usize..self.tokens[i + 7] as usize].into()
     }
     fn span(&self, id: u32) -> Span {
-        let w = &self.tokens[id as usize * 11..];
+        let w = &self.tokens[self.first + id as usize * 11..];
         Span::at(w[1], w[2], w[3], w[4])
     }
     fn row(&self, r: u32) -> &[u32] {
@@ -154,7 +191,7 @@ impl Rows {
         }
     }
     fn number(&self, id: u32) -> f64 {
-        let i = id as usize * 11;
+        let i = self.first + id as usize * 11;
         f64::from_bits(self.tokens[i + 8] as u64 | (self.tokens[i + 9] as u64) << 32)
     }
     fn publish(&self, p: &mut Parser) {
@@ -187,8 +224,8 @@ impl Rows {
                     let retired = self.tag(i) == 4;
                     if retired {
                         let mut d = Self::new(p, 0).expect("empty loan");
-                        d.tokens.extend([9, 0, 0, 0, 0, NONE, 0, 0, 0, 0, 0]);
-                        d.text = self.ty(e[2]).to_string();
+                        Rc::make_mut(&mut d.tokens).extend([9, 0, 0, 0, 0, NONE, 0, 0, 0, 0, 0]);
+                        d.text = Rc::new(self.ty(e[2]).to_string());
                         p.retired.push(d.lookup(303, &[], start).unwrap_err());
                     }
                     let edits = if retired {
@@ -245,23 +282,36 @@ impl Rows {
             replies.push(0);
             for prev in p.names.collections.iter().flat_map(|c| &c.declarations) {
                 let lo = count(d.text.len(), owner)?;
-                d.text.push_str(&prev.name);
+                Rc::make_mut(&mut d.text).push_str(&prev.name);
                 replies.extend([lo, count(d.text.len(), owner)?, prev.span.line, prev.span.col]);
                 replies[1] = count((replies.len() - 2) / 4, owner)?;
             }
-            d.text.push_str(dirs);
+            Rc::make_mut(&mut d.text).push_str(dirs);
         }
         let mut depths = vec![];
+        let mut state = [0; 32];
         loop {
             count(replies.len(), owner)?;
-            let r = syntax_ffi::cs_decl_parse(op, &d.tokens, d.text.as_bytes(), &replies, &mut d.a, &mut dst)
-                .map_err(|_| capacity(owner))?;
+            // START_STEP
+            let r = syntax_ffi::cs_decl_step(
+                op,
+                &d.tokens[d.first..],
+                d.text.as_bytes(),
+                &replies,
+                &mut d.a,
+                &mut dst,
+                &mut state,
+            )
+            .map_err(|_| capacity(owner))?;
+            // VISIT_STEP
             if r.status == 3 {
+                state.fill(0);
                 count(d.a.len() * 2, owner)?;
                 d.a.resize(d.a.len() * 2, 0);
                 continue;
             }
             if r.status == 6 {
+                state.fill(0);
                 count(dst.len() * 2, owner)?;
                 dst.resize(dst.len() * 2, 0);
                 continue;
@@ -269,6 +319,13 @@ impl Rows {
             p.pos = d.base + d.a[1] as usize;
             if matches!(op, 39 | 139) {
                 p.in_block = d.a[8] == 1;
+            }
+            if r.status == 403 {
+                return Err(SyntaxError {
+                    id: "syntax-declaration-input",
+                    message: format!("invalid child progress at {}", r.value),
+                    span: p.peek().span,
+                });
             }
             if r.status == 404 {
                 unreachable!()
@@ -401,6 +458,7 @@ impl Parser<'_> {
         else {
             return false;
         };
+        // VISIT_CLAUSE
         self.pos += (flags & 3) as usize;
         *continued = flags & 4 != 0;
         flags & 8 != 0
@@ -504,13 +562,17 @@ impl Parser<'_> {
 }
 impl Rows {
     fn token(&self, span: Span) -> u32 {
-        u32::try_from(
-            self.tokens
-                .chunks_exact(11)
-                .position(|w| w[0] < 6 && w[1] == span.line && w[2] == span.col)
-                .expect("expression span"),
-        )
-        .expect("checked token loan")
+        let index = self.index.get_or_init(|| {
+            let mut ids = HashMap::new();
+            for (i, w) in self.tokens.chunks_exact(11).enumerate() {
+                if w[0] < 6 {
+                    ids.entry((w[1], w[2]))
+                        .or_insert(u32::try_from(i).expect("checked token loan"));
+                }
+            }
+            ids
+        });
+        index[&(span.line, span.col)] - u32::try_from(self.first / 11).expect("checked token offset")
     }
     fn calls(&self, expr: &Expr, calls: &mut Vec<u32>) {
         if let Expr::Call(_, _, span) = expr {
@@ -798,8 +860,8 @@ impl Rows {
                 0,
             ]);
         }
-        d.text = text;
-        d.tokens = t;
+        d.text = Rc::new(text);
+        d.tokens = Rc::new(t);
         d.base = 0;
         let mut prior = vec![];
         for decl in p.names.collections.iter().flat_map(|x| &x.declarations) {
@@ -865,11 +927,11 @@ impl Parser<'_> {
         let Ok(offset) = count(d.text.len(), span) else {
             return capacity(span);
         };
-        d.text.push_str(name);
+        Rc::make_mut(&mut d.text).push_str(name);
         let Ok(mid) = count(d.text.len(), span) else {
             return capacity(span);
         };
-        d.text.push_str(error.id);
+        Rc::make_mut(&mut d.text).push_str(error.id);
         let (Ok(pos), Ok(start)) = (count(self.pos, span), count(start, span)) else {
             return capacity(span);
         };
@@ -1127,7 +1189,13 @@ impl Rows {
             return Ok(r.value);
         }
         let raw = std::str::from_utf8(&dst[..self.a[3] as usize]).unwrap();
-        let (id, message) = raw.split_once('|').expect("lookup diagnostic");
+        let Some((id, message)) = raw.split_once('|') else {
+            return Err(SyntaxError {
+                id: "syntax-declaration-input",
+                message: format!("invalid lookup frame ({})", r.status),
+                span,
+            });
+        };
         Err(SyntaxError {
             id: static_id(id),
             message: message.into(),

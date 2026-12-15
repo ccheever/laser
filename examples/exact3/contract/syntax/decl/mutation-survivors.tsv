@@ -1,2 +1,7 @@
 file	line	change	reason
 store.lsrk	168 (deeea0026)	pos==CS_NONE to false	The final guard after an atom was redundant. Every template ends there or continues with a literal. Returning pos preserves CS_NONE and the literal branch already checks the limit. The redundant guard has been deleted. All other initial survivors are now rejected.
+sequence.lsrk	85-86 (audit A2)	swap ended action and value span	The accepted value must be an identifier so both fields refer to the same token.
+route_fields.lsrk	34 (audit)	4294967295 to 4294967294	The sole extra saturated integer is 4294967295 and CS_NONE has exactly this representation.
+route_path.lsrk	99 (audit)	2^63 to 2^62	All binary64 values in that interval have no fractional part and already follow the integer arm.
+collections.lsrk	89 (audit)	remaining <3 to <=3	With only three tokens remaining the last two are newline and EOF, so there is no key followed by a field.
+collections.lsrk	368 (20261215)	false to true in write lookahead	Operation 0 returns the at_write result before using element, first or method. Those flags only affect operation 2.

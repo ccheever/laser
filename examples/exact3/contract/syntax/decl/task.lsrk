@@ -1,4 +1,4 @@
-fn cs_p_task(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit a: Slice[u32], replies: Slice[u32]) -> CsResult:
+fn cs_p_task(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit a: Slice[u32], replies: Slice[u32], edit state: Slice[u32]) -> CsResult:
   facets fuel
   let start=p.pos
   let check3=cs_p_expect_word(edit p:, tokens:, text:, word: b"task")
@@ -26,48 +26,75 @@ fn cs_p_task(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit a: Slic
   a[root+6]=a[gate+4]
   a[root+9]=start
   let mark=p.pos
-  if cs_decl_indent(edit p:, tokens:):
-    while cs_p_block_more(edit p:, tokens:):
-      let sm=p.pos
-      let discard=cs_p_eat_punct(edit p:, tokens:, text:, word: b"/-")
-      if discard: a[10]=sm
-      let f_result=cs_p_ident(edit p:, tokens:, text:)
-      if f_result.status!=CS_OK: return f_result
-      let f=f_result.value
+  return cs_decl_more_task(edit p:, tokens:, text:, edit a:, replies:, edit state:, root:, mark:)
+
+fn cs_decl_more_task(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit a: Slice[u32], replies: Slice[u32], edit state: Slice[u32], root, mark: u32) -> CsResult:
+  facets fuel
+  let start=a[root+9]
+  if state[0]!=0 or cs_decl_indent(edit p:, tokens:):
+    while state[0]!=0 or cs_p_block_more(edit p:, tokens:):
+      var sm: u32=0
+      var discard=false
+      var f: u32=0
       var kind: u32=0
-      if cs_decl_is(tokens:, text:, idx: f, word: b"after"):
-        kind=1
-      else if cs_decl_is(tokens:, text:, idx: f, word: b"change"):
-        kind=3
-      else if not cs_decl_is(tokens:, text:, idx: f, word: b"every"):
-        return cs_decl_bad(edit a:, at: p.pos, msg: b"contract-task-body|a task body is `every(ms, action)`, `every(frame, action)`, `after(ms, action)` or `change(action)` with `key=`", x: CS_NONE, y: CS_NONE)
-      let check29=cs_p_expect_punct(edit p:, tokens:, text:, word: b"(")
-      if check29.status!=CS_OK: return cs_decl_bad(edit a:, at: p.pos, msg: b"syntax-expected|expected `(`, found %d", x: CS_NONE, y: CS_NONE)
       var ms=CS_NONE
-      var zero=f
-      if kind!=3:
-        if cs_p_at_ident(p:, tokens:, text:, word: b"frame") and cs_decl_second(p:, tokens:, text:, word: b","):
-          if kind==1: return cs_decl_bad(edit a:, at: p.pos, msg: b"contract-task-body|`after` takes milliseconds; `every(frame, action)` fires each frame", x: CS_NONE, y: CS_NONE)
-          kind=2
-          zero=p.pos
-          let frame=cs_p_next(edit p:, tokens:)
-        else:
-          let duration_result=cs_decl_child(edit p:, edit a:, replies:, op: 4, arg: CS_NONE)
-          if duration_result.status!=CS_OK: return duration_result
-          let duration=duration_result.value
-          ms=duration
-        let check41=cs_p_expect_punct(edit p:, tokens:, text:, word: b",")
-        if check41.status!=CS_OK: return cs_decl_bad(edit a:, at: p.pos, msg: b"syntax-expected|expected `,`, found %d", x: CS_NONE, y: CS_NONE)
-      let action_result=cs_p_ident(edit p:, tokens:, text:)
-      if action_result.status!=CS_OK: return action_result
-      let action=action_result.value
-      if not discard:
-        let action_mark=cs_decl_row(edit a:, ty: 0, tag: 0, n: 2)
-        if action_mark==CS_NONE: return cs_decl_full()
-        a[action_mark+3]=f
-        a[action_mark+4]=action
-        let link46=cs_decl_append(edit a:, head: 0+11, item: action_mark)
-      while cs_p_eat_punct(edit p:, tokens:, text:, word: b","):
+      var zero: u32=0
+      var action: u32=0
+      if state[0]!=0:
+        sm=state[23]
+        discard=a[10]!=CS_NONE
+        f=state[24]
+        kind=state[25]
+        ms=state[26]
+        zero=state[27]
+        action=state[28]
+      else:
+        sm=p.pos
+        discard=cs_p_eat_punct(edit p:, tokens:, text:, word: b"/-")
+        if discard: a[10]=sm
+        let f_result=cs_p_ident(edit p:, tokens:, text:)
+        if f_result.status!=CS_OK: return f_result
+        f=f_result.value
+        if cs_decl_is(tokens:, text:, idx: f, word: b"after"):
+          kind=1
+        else if cs_decl_is(tokens:, text:, idx: f, word: b"change"):
+          kind=3
+        else if not cs_decl_is(tokens:, text:, idx: f, word: b"every"):
+          return cs_decl_bad(edit a:, at: p.pos, msg: b"contract-task-body|a task body is `every(ms, action)`, `every(frame, action)`, `after(ms, action)` or `change(action)` with `key=`", x: CS_NONE, y: CS_NONE)
+        let check29=cs_p_expect_punct(edit p:, tokens:, text:, word: b"(")
+        if check29.status!=CS_OK: return cs_decl_bad(edit a:, at: p.pos, msg: b"syntax-expected|expected `(`, found %d", x: CS_NONE, y: CS_NONE)
+        zero=f
+        if kind!=3:
+          if cs_p_at_ident(p:, tokens:, text:, word: b"frame") and cs_decl_second(p:, tokens:, text:, word: b","):
+            if kind==1: return cs_decl_bad(edit a:, at: p.pos, msg: b"contract-task-body|`after` takes milliseconds; `every(frame, action)` fires each frame", x: CS_NONE, y: CS_NONE)
+            kind=2
+            zero=p.pos
+            let frame=cs_p_next(edit p:, tokens:)
+          else:
+            let duration_result=cs_decl_child(edit p:, edit a:, replies:, op: 4, arg: CS_NONE)
+            if duration_result.status!=CS_OK: return duration_result
+            let duration=duration_result.value
+            ms=duration
+          let check41=cs_p_expect_punct(edit p:, tokens:, text:, word: b",")
+          if check41.status!=CS_OK: return cs_decl_bad(edit a:, at: p.pos, msg: b"syntax-expected|expected `,`, found %d", x: CS_NONE, y: CS_NONE)
+        let action_result=cs_p_ident(edit p:, tokens:, text:)
+        if action_result.status!=CS_OK: return action_result
+        action=action_result.value
+        if not discard:
+          let action_mark=cs_decl_row(edit a:, ty: 0, tag: 0, n: 2)
+          if action_mark==CS_NONE: return cs_decl_full()
+          a[action_mark+3]=f
+          a[action_mark+4]=action
+          let link46=cs_decl_append(edit a:, head: 0+11, item: action_mark)
+      while cs_p_at_punct(p:, tokens:, text:, word: b","):
+        let saved=cs_decl_save(p:, a:, edit state:, root:, begin: mark, parent: CS_NONE, singleton: root+8)
+        state[23]=sm
+        state[24]=f
+        state[25]=kind
+        state[26]=ms
+        state[27]=zero
+        state[28]=action
+        let comma=cs_p_next(edit p:, tokens:)
         let option_result=cs_p_ident(edit p:, tokens:, text:)
         if option_result.status!=CS_OK: return option_result
         let option=option_result.value
@@ -103,6 +130,7 @@ fn cs_p_task(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit a: Slic
         a[disabled+4]=p.pos
         let link65=cs_decl_append(edit a:, head: 0+7, item: disabled)
         a[10]=CS_NONE
+      state[0]=0
   let event=cs_decl_row(edit a:, ty: 0, tag: 1, n: 2)
   if event==CS_NONE: return cs_decl_full()
   a[event+3]=mark

@@ -91,7 +91,7 @@ fn cs_decl_pages(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit a: 
   a[root+9]=maximum
   return CsResult(status: CS_OK, value: root)
 
-fn cs_p_resource(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit a: Slice[u32], replies: Slice[u32]) -> CsResult:
+fn cs_p_resource(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit a: Slice[u32], replies: Slice[u32], edit state: Slice[u32]) -> CsResult:
   facets fuel
   let start=p.pos
   let check65=cs_p_expect_word(edit p:, tokens:, text:, word: b"resource")
@@ -154,9 +154,20 @@ fn cs_p_resource(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit a: 
       a[loop_row+5]=key
     if cs_p_at_ident(p:, tokens:, text:, word: b"with"): return cs_decl_bad(edit a:, at: p.pos, msg: b"syntax-resource-for-with|a resource over a list takes no `with`: write the context among the call's arguments", x: CS_NONE, y: CS_NONE)
     a[root+9]=loop_row
-  if cs_p_at_ident(p:, tokens:, text:, word: b"with"):
+  let with_args=cs_p_at_ident(p:, tokens:, text:, word: b"with")
+  if with_args:
     let context=cs_p_next(edit p:, tokens:)
+  return cs_decl_more_resource(edit p:, tokens:, text:, edit a:, replies:, edit state:, root:, with_args:)
+
+fn cs_decl_more_resource(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit a: Slice[u32], replies: Slice[u32], edit state: Slice[u32], root: u32, with_args: bool) -> CsResult:
+  facets fuel
+  let start=a[root+14]
+  let each=a[root+9]!=CS_NONE
+  if with_args:
     while true:
+      // Later clauses can request children after the final argument.
+      let saved=cs_decl_save(p:, a:, edit state:, root:, begin: start, parent: CS_NONE, singleton: root+6)
+      for i in 0..<7: state[23+i]=a[root+7+i]
       let expr_result=cs_decl_child(edit p:, edit a:, replies:, op: 1, arg: CS_NONE)
       if expr_result.status!=CS_OK: return expr_result
       let expr=expr_result.value
