@@ -39,10 +39,21 @@ fn position_cases(buf: &mut String) {
         };
         for bits in 0..8 {
             let (svg, host, empty) = (bits & 1 != 0, bits & 2 != 0, bits & 4 != 0);
-            for p in [
+            let mut positions = vec![
                 "-", "static", "relative", "unknown", "unset", "", "choice", "match", "dynamic",
                 "sticky",
-            ] {
+            ];
+            if key == "view" && bits == 4 {
+                positions.extend([
+                    "markup",
+                    "inset-",
+                    "top",
+                    "overflow-visible",
+                    "-exact-grouped-separator-gap",
+                    "-exact-grouped-edge-width",
+                ]);
+            }
+            for p in positions {
                 let mut attrs = vec![attr("overflow", lit("hidden"))];
                 let expr = match p {
                     "choice" => Expr::Ternary(
@@ -61,8 +72,12 @@ fn position_cases(buf: &mut String) {
                     "dynamic" => Expr::Ident("p".into(), span),
                     _ => lit(p),
                 };
-                if p != "-" {
-                    attrs.push(attr("position", expr));
+                match p {
+                    "markup" => attrs.push(attr("markup", lit("markdown"))),
+                    "top" | "inset-" => attrs.push(attr(p, lit("0"))),
+                    "overflow-visible" => attrs = vec![attr("overflow", lit("visible"))],
+                    "-" => {}
+                    _ => attrs.push(attr("position", expr)),
                 }
                 let data = stream::Stream::new(&attrs, "");
                 let raw: Vec<_> = data.rows.iter().flat_map(|x| x.to_le_bytes()).collect();

@@ -100,6 +100,37 @@ fn cross_check() {
                 assert_eq!($l, $r, "case {i}, seed {seed:x}, input {s:?}")
             };
         }
+        let mut extra_seed = seed;
+        let token = atom(
+            &mut extra_seed,
+            &["true", "false", "TRUE", "False", "mixed", "", "\0", a, b],
+        );
+        let literal = lit(token);
+        same!(
+            reference::aria_bool_literal(&literal),
+            super::aria_bool_literal(&literal)
+        );
+        let words = [token, atom(&mut extra_seed, &["false", "true", b]), a];
+        same!(
+            reference::aria_takes_bool(&words),
+            super::aria_takes_bool(&words)
+        );
+        let template = Expr::Template(
+            vec![
+                TemplatePart::Text(a.into()),
+                TemplatePart::Expr(if i % 3 == 0 {
+                    Expr::None(at)
+                } else {
+                    v.clone()
+                }),
+                TemplatePart::Text(b.into()),
+            ],
+            at,
+        );
+        same!(
+            reference::constant_text(&template),
+            super::constant_text(&template)
+        );
         same!(reference::flex_longhands(&v), super::flex_longhands(&v));
         same!(reference::flex_bounds(&v), super::flex_bounds(&v));
         same!(
@@ -358,6 +389,9 @@ fn cross_check() {
         }
     }
     for name in [
+        "aria_bool_literal",
+        "aria_takes_bool",
+        "constant_text",
         "flex_longhands",
         "flex_bounds",
         "flex_basis_bounds",
