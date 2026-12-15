@@ -135,6 +135,7 @@ if mode not in (['slice'],['refresh']):
         (work/'updated_plans.tsv').write_text(live_plans)
         sys.exit("K edits changed, compare updated_plans.tsv")
 if mode!=["slice"]:
+    discarded=runtime.discard_probe(run)
     from generated import compare
     generated=compare(run)
     integrated=runtime.integrate(run)
@@ -151,6 +152,6 @@ report=dict(exact3=env['EXACT3_PIN'],compiler=pin,compiler_version=version,host=
             provenance=provenance,coverage=coverage(src,root),
             types_sha256=digest((work/'types.lsrk').read_bytes()),
             compiler_sha256=digest(Path(shutil.which(laser)).read_bytes()),control=control,rung3=integrated,
-            rung1=dict(approved=approved,residual=sites-approved),rung2=dict(generated=generated,parity=passed,wasm=passed,vectors=counts,mutations=mutations,abi=abi,semantic=semantic))
+            rung1=dict(approved=approved,residual=sites-approved),rung2=dict(discarded=discarded,generated=generated,parity=passed,wasm=passed,vectors=counts,mutations=mutations,abi=abi,semantic=semantic))
 (work/'evidence.json').write_text(json.dumps(report,indent=2)+'\n')
 print(report['rung1'],report['rung2'],report['rung3'])
