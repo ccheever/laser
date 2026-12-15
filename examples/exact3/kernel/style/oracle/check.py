@@ -4,7 +4,7 @@ import writers, bypass, runpy
 from layouts import consumers
 from focus import focus
 from schema import provider as schema_provider, prepare_generator, generator_vectors
-from groups import prepare, declared
+from groups import prepare, declared, publish_joined
 from integrate import benchmark, overlay, suites
 import csv, hashlib, json, os, platform, re, shlex, shutil, subprocess, sys
 
@@ -326,6 +326,8 @@ def check():
         print("overlay",stage["overlay"])
         if errors:
             raise RuntimeError("group checks failed: "+", ".join(errors))
+        if not scope:
+            publish_joined(report)
 
 
 if __name__=="__main__":

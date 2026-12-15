@@ -718,3 +718,12 @@ writer, author limits, unit reduction, owner selection and literal
 formatting share the [preorder interface](calc/NOTES.md).
 See its [ledger](calc/coverage.csv) for the expression grammar,
 generic indexing, token substitution and other Rust responsibilities.
+
+After a successful root check, every lead-owned group that ran
+also receives its current evidence. The invocation field identifies
+the joint run. The root replay, Rust comparisons, compiler identity
+and Wasm proof apply to the same joined library. The group report
+names its own refused mutations and preserves the focused command
+log under groups. The root evidence holds all siblings and the
+storage faults. Invoking a group directly still runs an independent
+comparison with its own focused mutation pass.
