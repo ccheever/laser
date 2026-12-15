@@ -65,7 +65,8 @@ def install(oracle, work, dest):
         a=model.index(start)
         model=model[:a]+model[model.index(stop,a):]
     shutil.copy(fix/'loan.rs',target.parent)
-    target.write_text((fix/'model.rs').read_text()+'\n'+model)
+    end=model.index('#[cfg(test)]')
+    target.write_text(model[:end]+(fix/'model.rs').read_text()+'\n'+model[end:])
     builder(oracle,work)
     (dest/'cli/build.rs').write_text("""fn main() {
     let root=std::path::PathBuf::from(std::env::var_os("XCLI_BUILD").unwrap());
