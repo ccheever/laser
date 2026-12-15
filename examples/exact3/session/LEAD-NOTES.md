@@ -1,0 +1,22 @@
+# Session integration
+
+## All groups
+
+The published path sets are fixed. The lead owns checks and sources.
+There are no shared type changes. All 49 descriptors can be imported
+from a single types.lsrk and passed and returned across modules on
+compiler 9d7587d8. Follow [the recipe](PLAN.md) for private helpers and
+provider assembly. Use group-specific names to avoid collisions. Put
+requests in the For the lead section of the group's NOTES.md.
+
+## checks
+
+The session and verifier tests already fail on the pinned stock Rust
+tree. Keep those failures visible in the unfiltered run. Compare
+individual failing names against the control. See BLOCKERS.md.
+
+## sources
+
+The group will supply source snapshots, edit shifts and the development
+location bridge. Editing, selection and history may use the frozen
+SesSources, SesShift, SesLocations and SesSite projections now.

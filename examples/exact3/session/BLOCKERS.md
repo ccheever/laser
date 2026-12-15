@@ -85,8 +85,61 @@ Lean certify gate failed on `session` (312 residual site(s)): ses_decimal (funct
 
   The diagnostic was `[LSR0107] Error line 2:2 (31..64): unsupported call target in K`.
   Binding `let raw=b"source/0/item"` and taking `raw.take(n)` works.
-* Fixed integer projection records can cross named modules. A Rust
-  binding still needs scalar and slice arguments. The entry points
-  publish tags and checked byte prefixes. The decoded tree and parser
-  can stay private behind that boundary. Exposing a checked record
-  through the generated ABI would remove some packet glue.
+### Module boundaries on update 4
+
+The earlier scalar-only assumption at the Rust boundary was too
+conservative. The pinned compiler emitted Rust bindings for all 49
+shared records. The record experiment in oracle/records.py uses the
+generated signatures to decide which arguments to borrow.
+
+A declaration file may only publish flat numeric records. With
+`compound.lsrk` and `testnested.lsrk` as follows, a nested descriptor
+still requires either a private join or an index into a separate table.
+
+```text
+pub record Inner:
+	pos: u32
+pub record Outer:
+	part: Inner
+```
+
+```text
+from "compound.lsrk" import Outer
+pub fn read(row: Outer) -> u32:
+	return row.part.pos
+```
+
+Building testnested gives `compound.lsrk: K line 4: public record fields require a fixed-width integer, f32 or f64`.
+The same error at line 2 occurs for this boolean in boolrow.lsrk,
+imported as Ready from testbool.lsrk.
+
+```text
+pub record Ready:
+	ok: bool
+```
+
+```text
+from "boolrow.lsrk" import Ready
+pub fn read(row: Ready) -> bool:
+	return row.ok
+```
+
+SesMounts and SesWaiting represent booleans with u8. Leave private
+parser cursors private. A private implementation helper in
+internals.lsrk cannot be imported from privatecall.lsrk.
+
+```text
+fn private_helper() -> u32:
+	return 5
+```
+
+```text
+from "internals.lsrk" import private_helper
+pub fn read() -> u32:
+	return private_helper()
+```
+
+The build gives `[LSR0102] unknown K function \`private_helper\`` and
+`[LSR0203] module \`internals\` does not export public symbol \`private_helper\``.
+The checks formatter uses a scratch join for private syntax helpers.
+Public functions and the fixed descriptors need no such join.
