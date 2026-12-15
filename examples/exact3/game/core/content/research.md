@@ -444,3 +444,25 @@ explicit targeted edits in oracle/mutations.py.
 archive produced byte-identical joined K and 234,015-byte Wasm. On
 both targets Lean approved 1,996 sites and left 1,600 residual. This
 supersedes the previous site counts.
+
+[Observed] The unmodified core and scene suites passed at b5cd771d0
+but reached only 44 Content bindings. The additional harness alone
+called several parser entries. The checker now also runs the library,
+development and look_part test targets of exact-game-scene-text in the
+same overlay. Their 27 tests passed in the supplemental run and called
+five more bindings. The receipt requires a named test witness for each.
+The K extent walk uses numeric_kind internally. Only the direct binding
+for numeric_kind still has a harness-only observation. A separate K
+case checks duplicate declaration against all seven tool roles. The
+expanded replay at 06e26617a passed 449/449 and refused 115/115 edits.
+
+[Observed] The aggregate at aa1a78cb3 built 170 files on both targets.
+Lean approved 5,987 of 10,880 sites per target. The aggregate ledger now
+accepts groups with newline counts. The probe in repro/checkpoint.py
+confirmed the typed checkpoint implementation is unchanged in the
+adapter. The old missing-function explanation is obsolete.
+
+[Observed] The benchmark at b5cd771d0 used the same production join as
+the final audit. Its nine checksum-matched samples had median Rust
+5,897,685 ns and K 7,484,497 ns for 20,000 content hashes. The combined
+process peak was 10,752 KiB. See oracle/benchmark-audit.txt.

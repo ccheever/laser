@@ -46,6 +46,9 @@ SAMPLE_JOBS to change those bounds. The sweep writes TSV logs under
 CARGO_TARGET_DIR and checks the unmodified copy first. It reuses the
 production provider definitions needed by content. The main check tests
 each targeted edit in a separate copy of the affected K functions.
+A retained equivalent change in look_read.lsrk makes the supplemental
+sample exit nonzero. See mutation-survivors.tsv and the regression case
+for empty values in oracle/limits.lsrk.
 
 ## Ownership and scope
 
@@ -84,6 +87,12 @@ The table below maps the interface, including specializations exercised
 only by K tests. The Cargo runtime claim is limited to the entries named
 in `rung3.cargo_bindings` in evidence.json and the behavior those calls
 exercise. `harness_bindings` lists calls by the separate oracle program.
+The full core and scene suites are followed by the library,
+development and look_part targets of exact-game-scene-text. These
+unmodified tests must call the declaration, extent, command payload,
+error text and look-part unpack bindings. See targeted_dependent for
+the test names. Numeric classification runs inside the K extent walk.
+The standalone numeric_kind binding is covered directly by the oracle.
 An unobserved binding receives no Cargo credit. A helper with no test
 execution has only build evidence at rung 1.
 
@@ -182,7 +191,7 @@ whose generic implementation belongs to game data.
 ## Size accounting
 
 The six files in join total 1,853 lines of production K. The oracle
-harness is 2,372 lines across its top-level Rust, Python, shell, JavaScript
-and K test files. The adapter is another 1,108 lines including its overlay
+harness is 2,397 lines across its top-level Rust, Python, shell, JavaScript
+and K test files. The adapter is another 1,116 lines including its overlay
 and test script. These counts exclude vectors, logs, the group check
 driver and generated bindings. Neither harness nor adapter is ported code.
