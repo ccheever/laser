@@ -152,3 +152,36 @@ gives 3.4538109e-4. At the positive 0.9995 cutoff it is 0.03161956.
 Thus the change from <= to < at 1e-6 cannot affect the spherical
 interpolation branch. The audit checks the exact file, line and mutation
 against this single exception. Any other survivor or timeout fails.
+
+## Timing and memory
+
+`./check.sh bench` built the pinned release example twice, once against
+the stock crate and once against the adapter and static K library. Both
+use the same Rust scene, the same tick count and the same output hashing.
+A separate invocation of the native K printer establishes the digest.
+The small C launcher records monotonic elapsed time around fork, exec
+and wait4. It reads the child high-water mark with wait4. Every invocation,
+including warmup, returned 0x3855fe3868e4e617. See benchmark.json for
+the raw alternating pairs and toolchain.
+
+| Seven measured pairs | Median elapsed | Median peak RSS |
+|---|---:|---:|
+| Rust | 11.642 ms | 2,490,368 bytes |
+| K with Rust adapter | 30.401 ms | 2,621,440 bytes |
+
+The median elapsed time through the adapter was 2.61 times the Rust
+median. Peak RSS increased by 128 KiB. These are whole-process readings
+on a shared host with other checks running. Startup, the game simulation,
+every transition through the ABI and the allocator are included.
+The 200-word load and save per request and allocating a fresh collection
+for a changed sample are plausible costs. I did not isolate them. The
+samples do not measure performance of a fully K-hosted game.
+
+## Final checks
+
+Lean approved 1,023 of 1,610 sites on each target. The remaining 587
+keep their checks. The compact replay has 77 rectangle rows, 614 rig
+calls and completions, 22 tests across three builds and 691 wasm32 rows.
+Thirteen prefixes and the complete printed and exported digest agree.
+All 147 camera tests, including both doctests, and 261 dependent session
+tests passed. The two additional typed-delivery checks are reruns.
