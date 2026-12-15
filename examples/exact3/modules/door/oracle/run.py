@@ -144,17 +144,19 @@ assert set(v['arms'])=={'native-o3','native-asan-ubsan','pilot'}
 stage.update(arms=v['arms'],passed=v['passed'],refused={})
 stage['observations'] = sum(not line.startswith(('case ','observe ')) for line in raw.splitlines())
 print('replayed',v['passed'],'cases',flush=True)
-for line in Path('oracle/mutations').read_text().splitlines():
-    name,old,new = line.split('\t')
-    src = portable if name.startswith(('origin','message','url','path')) else body
-    # The unrelated Unicode case table and its functions are unused by
-    # these mutations. The complete unit runs in the three arms above.
-    text=Path('vendor/base/text.lsrk').read_text()
-    src=src.replace(text,text.split('const BASE_PAIRS:')[0])
-    assert src.count(old)==1 and name in tests and old!=new,(name,old)
-    mutant = work/('mutant'+str(len(stage['refused']))+'.lsrk')
-    mutant.write_text(src.replace(old,new,1)+'\n'+tests[name])
-    stage['refused'][name+' '+old] = run(laser,'test',mutant,'--json',mutation=True)
+from directed import family
+keys,before,after=family(body,tests)
+for filename,program,mutated in [('seeds',before,False),('faults',after,True)]:
+    group=work/(filename+'.lsrk')
+    group.write_text(program)
+    result=run(laser,'test',group,'--json',mutation=mutated)
+    if mutated:
+        assert result==len(keys), (result,len(keys))
+    else:
+        plain=json.loads(result)
+        assert plain['ok'] and plain['passed']==len(keys) and plain['arms']==v['arms'],plain
+stage['mutation_controls']=len(keys)
+stage['refused']=dict.fromkeys(keys,1)
 print(v['passed'],'tests,',len(stage['refused']),'mutations refused',flush=True)
 stage = report['rung3'] = dict(commands=[])
 import integrate

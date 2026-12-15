@@ -1,3 +1,28 @@
+# Door compatibility
+
+## Remaining file blocker
+
+**lib.rs, lines 62–64 of 1,376 (3 lines, 0.22%).** The generated native
+binding cannot run in Rust constant evaluation. The predicate is K at
+runtime. A const caller needs a const-capable binding for this pure K
+function. Checking [the minimal file](repro/const.lsrk) from repro with
+`$LASER check const.lsrk` on 378c10b8 gives
+
+```
+const.lsrk: K line 2: expected fn or pub fn
+```
+
+An answer table generated at build time would bypass the required runtime
+call. The row stays partial. There are no other unported handwritten
+runtime bodies in this accounting. Rust continues to supply DTO layout,
+generic derives and foreign payload operations.
+
+The remaining probes document host and target boundaries. The native
+runtime uses indexed loans for references and request/completion calls
+for callbacks. Only the portable subset runs in Wasm. See
+[borrowed](repro/borrowed.lsrk), [generic](repro/generic.lsrk),
+[serde](repro/serde.lsrk) and [Wasm](repro/probe.lsrk).
+
 ## Friction
 
 ### Foreign payloads and references
@@ -176,19 +201,39 @@ const.lsrk: K line 2: expected fn or pub fn
 The runtime binding calls the K function in every case. A caller in a
 const context cannot use this adapter.
 
-### Missing dependency surface
+### Dependency resolution and imports
 
-At the last merge the schema lane listed ModuleSchema construction and
-validation as Rust, and support.rs as untouched. K implements door's
-support lookup and option checks in schema.lsrk. The K schema lane
-supplies slice refusal and response predicate evaluation. ModuleDoor::new
-still uses the dependency's Rust ModuleSchema::validate before projecting
-rows. Full generation of digests and schema diagnostics is outside this
-stand-in. The engine's shared EaDurableCompletion is a nested record
-using ranges. Door uses a private row with a payload index in its blob
-arena. The frozen engine declaration is unchanged. Record imports on
-this compiler require public scalar fields. Cross-file mutating functions
-still need Arena[DoorRow], so the build joins owner sources.
+The schema dependency now supplies the required K implementation.
+Generation, validation, diagnostics, support evaluation, effective
+resources and response predicates run in the separate K library.
+The shared engine record contains nested ranges, so its loan uses an
+offset into the binary pool. The shared type is unchanged. Current
+record imports require scalar fields and cross-file functions cannot
+take the mutable arena. The owner therefore uses an ordered source join.
+
+After a grants refresh the previous manifest failed with
+
+```
+native K build: LSR0102 unknown K function `base_compare`
+LSR0102 unknown K function `base_validate`
+```
+
+Adding vendor/base/text before grants in the owner and portable units
+resolved both calls. It would help to have import checking for composed
+K units before invoking a native build.
+
+### Indexed updates
+
+When importing public session fields I wanted `r[1].a=x[0]`.
+The compiler reported
+
+```
+native K build: K line 2572: use a simple index and bind the new field value before assignment
+```
+
+I now load a local row, assign its fields and write it back once.
+
+### Validation stack alternative
 
 Changing the validation stack loop to an explicit break also failed.
 The local top index was the important change. This alternate probe used

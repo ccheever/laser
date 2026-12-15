@@ -10,8 +10,8 @@ pub fn test_binding_transaction() -> bool:
 	if cap==0 or door_step(edit r:,op: 128,x: x.as_slice())!=0: return false
 	x[1]=2
 	let first=door_step(edit r:,op: 128,x: x.as_slice())
-	let second=door_step(edit r:,op: 128,x: x.as_slice())
-	if first==0 or second<=first or door_count(r:,t: 128)!=3: return false
+	let again=door_step(edit r:,op: 128,x: x.as_slice())
+	if first==0 or again<=first or door_count(r:,t: 128)!=3: return false
 	x[1]=0
 	let slice=door_put(edit r:,v: door_row(t: 89,a: 1,b: 3))
 	x[0]=1
@@ -33,6 +33,32 @@ pub fn test_binding_transaction() -> bool:
 	if door_availability(edit r:,x: x.as_slice())!=1: return false
 	let result=r.at(0)
 	if result.a!=as_u64(p) or result.b!=1 or result.c!=1 or result.f!=0: return false
+	x[0]=77
+	if door_availability(edit r:,x: x.as_slice())!=0: return false
+	x[0]=1
+	x[1]=77
+	if door_availability(edit r:,x: x.as_slice())!=1: return false
+	let missing=r.at(0)
+	if missing.c!=0: return false
+	var spec=door_row(t: 88,a: as_u64(slice),b: 28)
+	spec.c=1
+	spec.d=11
+	let req=door_put(edit r:,v: spec)
+	if door_require(edit r:,parent: as_u64(slice),args: 0)!=1: return false
+	r[0].c=5
+	if door_grant(r:,spec:,args: 33)!=1: return false
+	var arg=door_row(t: 73,a: 33,b: 11)
+	arg.d=24
+	let field=door_put(edit r:,v: arg)
+	if door_grant(r:,spec:,args: 33)!=1: return false
+	r[field].c=5
+	var grant=door_row(t: 87,a: 28,b: 1)
+	grant.c=23
+	let wrong=door_put(edit r:,v: grant)
+	if door_require(edit r:,parent: as_u64(slice),args: 33)!=2: return false
+	r[wrong].c=24
+	if door_require(edit r:,parent: as_u64(slice),args: 33)!=0: return false
+	let unrelated=door_put(edit r:,v: door_row(t: 95,a: 41,b: 88))
 	let op=door_put(edit r:,v: door_row(t: 82,a: 1,b: 4))
 	let edge=door_put(edit r:,v: door_row(t: 95,a: as_u64(op),b: 5))
 	if door_reserve(edit r:,operation: op,req: 1,parent: 0,has_parent: 0)!=1: return false

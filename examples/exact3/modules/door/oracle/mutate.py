@@ -47,7 +47,23 @@ def replay():
         base=Path('vendor/modules/schema')
         paths=[Path(p) if p.startswith('vendor/') else base/p for p in (base/'order').read_text().split()]
         source='\n'.join(re.sub(r'(?m)^from .* import .*','',p.read_text().split('const BASE_PAIRS:')[0]).expandtabs(2) for p in paths)
-        lib=build(source+'\n'+read('schema_bridge').expandtabs(2))
+        # Keep the exact bodies reachable from the bridge. The full
+        # integration build also includes the entire validation library.
+        bridge=read('schema_bridge').expandtabs(2)
+        definitions={m[1]:m[0].removeprefix('pub ') for m in re.finditer(
+            r'(?m)^(?:pub )?fn (\w+)\([^\n]*\n(?:[ \t].*\n|\n)*',source+'\n')}
+        def calls(body):
+            return set(re.findall(r'\b(\w+)\(',body)) & definitions.keys()
+        needed=calls(bridge)
+        while True:
+            more=set().union(*(calls(definitions[n]) for n in needed))-needed
+            if not more: break
+            needed.update(more)
+        declarations=source.splitlines()
+        records=re.findall(r'(?m)^(?:pub )?record [^\n]*\n(?:[ \t].*\n|\n)*',source+'\n')
+        source='\n'.join(definitions[n] for n in sorted(needed))+'\n'+bridge
+        constants=[line for line in declarations if line.startswith('const ')]
+        lib=build('\n'.join(constants+records)+'\n'+source)
         native_checks.bridge(lib,'laser_')
         return
     if focus in ('scope','messages','symbols','lib'):

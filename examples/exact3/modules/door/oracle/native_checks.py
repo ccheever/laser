@@ -34,6 +34,13 @@ def bridge(lib, prefix):
     check('diagnostics', row(6,item), -1, len(text)-1)
     check('error_debug', b'', -2)
     check('error_debug', row(7), -2)
+    # Missing siblings in structurally valid but mistyped loans.
+    check('error_debug', row(7,row(1,b'a'*23)), -2)
+    check('error_debug', row(7,number(3),row(1,b'a'*10)), -2)
+    check('error_debug', row(7,number(3),row(1,b'abc'),row(1,b'def')), -2)
+    # Tag 3 only consumes its first string. Null in the unused last
+    # position makes the minimum length of 33 exactly reachable.
+    check('error_debug', row(7,number(3),row(1),row(1),row(0)), b'GrantDenied { capability: "" }')
     for tag in [0,15]:
         check('error_debug', row(7,number(tag),row(1),row(1),number(0)), -2)
     for line in Path('oracle/trace.tsv').read_bytes().splitlines():
@@ -69,8 +76,9 @@ def owner(lib, code):
     assert call(0,127,99)==4
     assert call(0,122,1,2,3,0)==0 and call(0,1,87)==0
     assert call(0,122,1,2,3,1)==0 and call(0,1,87)==1
-    for args in [(1,2,3),(2,2,3),(1,3,3),(1,2,4)]:
+    for n,args in enumerate([(1,2,3),(2,2,3),(1,3,3),(1,2,4)],1):
         assert call(0,122,*args,1)==0
+        assert call(0,1,87)==n
     assert call(0,1,87)==4
     assert call(0,128,55,0)==9 and call(0,128,55,0)==0
     assert call(0,6,6,7)==10 and call(0,6,6,7)==10
