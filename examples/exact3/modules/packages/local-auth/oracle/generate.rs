@@ -113,6 +113,11 @@ pub fn run() {
             let reason = atom(&mut seed, i);
             let bio = if j % 8 == 0 { "strong-class3" } else { &reason };
             initial.durable["biometry"] = json!(bio);
+            initial.session["authenticatedCount"] = json!(match i % 4 {
+                0 => u64::MAX,
+                1 => u64::MAX - 1,
+                _ => u64::from(i),
+            });
             let name = pick(
                 &mut seed,
                 &["authenticate", "canAuthenticate", "canAuthenticate", ""],

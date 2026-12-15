@@ -18,6 +18,15 @@ pub fn schema() -> ModuleSchema {
     serde_json::from_slice(&bytes).unwrap()
 }
 
+// Check the actual ABI extent before requesting memory. This includes
+// the expansion and framing bytes used by the K writer.
+fn abi_size(parts: &[usize], expansion: u32, extra: u32) -> Option<usize> {
+    let bytes = parts.iter().try_fold(0u32, |total, &len| {
+        total.checked_add(u32::try_from(len).ok()?)
+    })?;
+    usize::try_from(bytes.checked_mul(expansion)?.checked_add(extra)?).ok()
+}
+
 fn text(tag: u32) -> String {
     let mut b = [0; 128];
     let n = k::la_text(tag, &mut b).unwrap() as usize;
@@ -205,8 +214,15 @@ impl<E: AuthEvaluator, B: OsCredentialBackend> LocalAuthService<E, B> {
 fn store_error(e: SecretStoreError) -> LocalAuthError {
     LocalAuthError::SecretUnavailable(e.to_string())
 }
+fn checked_count(next: u64) -> u64 {
+    if cfg!(debug_assertions) && next == 0 {
+        panic!("attempt to add with overflow");
+    }
+    next
+}
+
 fn caps_json(input: &str, flag: bool) -> serde_json::Value {
-    let mut wire = vec![0; input.len() * 6 + 64];
+    let mut wire = vec![0; abi_size(&[input.len()], 6, 64).expect("reply exceeds K capacity")];
     let n = k::la_reply(input.as_bytes(), flag, &mut wire).unwrap();
     serde_json::from_slice(&wire[..n as usize]).unwrap()
 }
@@ -240,10 +256,9 @@ impl L1Reducer for LocalAuthReducer {
             }
             2 => {
                 let key = text(25);
-                next.session[&key] = json!(k::la_increment(
-                    state.session[&key].as_u64().unwrap_or_default()
-                )
-                .unwrap());
+                next.session[&key] = json!(checked_count(
+                    k::la_increment(state.session[&key].as_u64().unwrap_or_default()).unwrap()
+                ));
                 value(26)
             }
             _ => return (next, vec![]),
