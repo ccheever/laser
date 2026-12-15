@@ -1,3 +1,5 @@
+vendor/base/fields.lsrk
+vendor/base/number.lsrk
 vendor/base/text.lsrk
 lib.lsrk
 vendor/grants/sha256.lsrk

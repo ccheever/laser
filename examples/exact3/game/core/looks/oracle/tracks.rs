@@ -26,3 +26,13 @@ pub fn boundary() {
         println!("K b\"{}\"",key.iter().map(|b|format!("\\x{b:02x}")).collect::<String>());
     }
 }
+
+pub fn fields() {
+    for curve in [Curve::Linear,Curve::EaseIn,Curve::EaseOut,Curve::EaseInOut,Curve::Step] {
+        let t=Track{value:[0u8,100,255,1],target:[255,250,0,45],start:Tick(2),phase:Phase::from_bits(0),ticks:4,curve};
+        for tick in 1..=7 {
+            let colour=u32::from_le_bytes(t.at(Tick(tick),0.0));
+            println!("F {} {tick} {} {} {colour}",curve as u32,u32::from_le_bytes(t.value),u32::from_le_bytes(t.target));
+        }
+    }
+}

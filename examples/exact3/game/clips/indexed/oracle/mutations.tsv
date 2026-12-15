@@ -13,3 +13,5 @@ mean	f64_to_f32(acc/total)	f64_to_f32(acc)
 rest	node*56+16+4*k	node*56+12+4*k
 nodes	len/24!=nodes.len/56	len/24>nodes.len/56
 missing	if count==0: return 0	if count==0: return 3
+short-entry	n>3 or entries.len<n*3	n>3 and entries.len<n*3
+joint-end	node>=nodes.len/56	node>nodes.len/56

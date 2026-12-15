@@ -35,7 +35,7 @@ pub fn http_deliver(a,b: Slice[u64]) -> bool:
 // Drive the record grammar via single synchronous operations. Bytes
 // below 256 are expectations. 256+b is a conditional consume.
 @export_abi
-pub fn http_rows(reply: u32, desc: Slice[u32], edit seen: Slice[u32], edit state: Slice[u32], edit cost: Slice[u64]) -> u32:
+pub fn http_rows(reply: u32, desc, staged: Slice[u32], edit seen: Slice[u32], edit state: Slice[u32], edit cost: Slice[u64]) -> u32:
 	let phase=state[0]
 	if phase==0:
 		state[0]=1
@@ -96,6 +96,63 @@ pub fn http_rows(reply: u32, desc: Slice[u32], edit seen: Slice[u32], edit state
 		state[0]=14
 		return 517
 	if state[3]<state[4]:
+		state[5]=staged[state[3]]
 		state[3]+=1
 		return 520
 	return 521
+
+// Held inserts survive moves and deletions. Store their destination
+// here. The corresponding typed payload is an opaque handle at index i.
+@export_abi
+pub fn http_hold(edit grammar: Slice[u32], edit staged: Slice[u32]) -> u32:
+	let i=grammar[4]
+	if i>=staged.len: return 6
+	staged[i]=grammar[2]
+	grammar[4]=i+1
+	return 1
+
+// Tentative receipt [phase, count]. Ask for a slot (0), acknowledge
+// storage (1), seal on successful EOF (2) or cancel on any fault (3).
+// Never expose the prefix on cancellation or accept a late completion.
+@export_abi
+pub fn http_collect(event, capacity: u32, edit receipt: Slice[u32]) -> u32:
+	let phase=receipt[0]
+	if phase>=2: return 0
+	if phase==0 and event==0:
+		if receipt[1]>=capacity: return 6
+		receipt[0]=1
+		return 1
+	if phase==1 and event==1:
+		receipt[1]+=1
+		receipt[0]=0
+		return 1
+	if phase==0 and event==2:
+		receipt[0]=2
+		return 2
+	receipt[0]=3
+	receipt[1]=0
+	return 0
+
+// Enter only inside a capability-checked Core turn. Commands read the
+// collection, decode against its verified base, apply, then publish.
+@export_abi
+pub fn http_turn(ok: bool, expected, actual: Slice[u64], edit turn: Slice[u32]) -> u32:
+	let phase=turn[0]
+	if phase>=4: return 0
+	if not ok or (phase==1 and not http_deliver(a: expected, b: actual)):
+		turn[0]=5
+		return 0
+	turn[0]=phase+1
+	return phase+1
+
+@export_abi
+pub fn http_counts(used, start, steps, prior, keys: u64, cost: Slice[u64], edit counts: Slice[u64]) -> bool:
+	if steps<start or keys<prior: return false
+	counts[0]=used
+	counts[1]=cost[4]
+	counts[2]=cost[2]
+	counts[3]=steps-start
+	counts[4]=cost[5]+(keys-prior)
+	counts[5]=cost[3]
+	counts[6]=cost[1]
+	return true

@@ -1,21 +1,10 @@
-// The schema K module resolves slice exclusions at row construction.
-// Option predicates are checked against the live session on each query.
-fn door_support(r: Arena[DoorRow], pkg,provider,slice,target,options: u64) -> u32:
+// Generated, ordered schema rows are held in the K blob pool. Admission
+// needs only the matching index. The schema library evaluates options.
+fn door_support(r: Arena[DoorRow], pkg,provider,slice,target: u64) -> u32:
 	facets no_gc, fuel
 	for i in 1..<r.len:
 		let row=r.at(i)
-		if row.t!=83 or row.a!=pkg or row.b!=provider or row.c!=slice or row.d!=target: continue
-		if row.e==0: return i
-		for j in 1..<r.len:
-			let pred=r.at(j)
-			if pred.t!=90 or pred.a!=as_u64(i): continue
-			if options==0: continue
-			let option=door_find(r:,t: 73,a: options,b: pred.b)
-			if option==0: continue
-			let v=r.at(option)
-			let value=v.d
-			if door_find(r:,t: 115,a: as_u64(j),b: value)==0: return j
-		return i
+		if row.t==83 and row.a==pkg and row.b==provider and row.c==slice and row.d==target: return i
 	return 0
 
 fn door_supported(r: Arena[DoorRow], index: u32) -> bool:
@@ -34,7 +23,7 @@ fn door_bind(edit r: Arena[DoorRow], x: Slice[u64]) -> u64:
 		for i in 1..<r.len:
 			let candidate=r.at(i)
 			if candidate.t!=84: continue
-			let p=door_support(r:,pkg: x[0],provider: x[1],slice: candidate.b,target: session.c,options: 0)
+			let p=door_support(r:,pkg: x[0],provider: x[1],slice: candidate.b,target: session.c)
 			if not door_supported(r:,index: p):
 				r[0]=candidate
 				status=2
@@ -84,7 +73,7 @@ fn door_availability(edit r: Arena[DoorRow], x: Slice[u64]) -> u64:
 	let p=door_first(r:,t: 85,a: x[0])
 	if p==0: return 0
 	let binding=r.at(p)
-	let found=door_support(r:,pkg: x[0],provider: binding.b,slice: x[1],target: session.c,options: x[2])
+	let found=door_support(r:,pkg: x[0],provider: binding.b,slice: x[1],target: session.c)
 	let link=door_find(r:,t: 116,a: x[0],b: x[1])
 	let slice=door_find(r:,t: 89,a: x[0],b: x[1])
 	var granted=false
@@ -110,3 +99,10 @@ fn door_reserve(edit r: Arena[DoorRow], operation: u32, req,parent,has_parent: u
 		if edge.t==95:
 			let allowed=door_put(edit r:,v: door_row(t: 57,a: as_u64(p),b: edge.b))
 	return door_lease_admit(edit r:,p:)
+
+// A public SessionGrants map can change between calls. Import the named
+// bucket as indexed loans, append in order, and intern set members once.
+fn door_allow(edit r: Arena[DoorRow], x: Slice[u64]) -> u64:
+	facets no_gc, fuel
+	if x[1]==0 and door_find(r:,t: 128,a: x[0],b: 0)!=0: return 0
+	return as_u64(door_put(edit r:,v: door_input(t: 128,x:)))

@@ -1,0 +1,34 @@
+@export_abi
+pub fn test_eo_row_rejection() -> bool:
+	var o: FixedArray[u8, 1]=fixed_new()
+	if eo_row(shape: 1, actual: 2, version: 1, ranked: false, kinds: b"", tags: b"", edit converted: o.as_mut_slice()): return false
+	if eo_row(shape: 1, actual: 1, version: 2, ranked: false, kinds: b"", tags: b"", edit converted: o.as_mut_slice()): return false
+	if eo_row(shape: 1, actual: 1, version: 1, ranked: true, kinds: b"", tags: b"\x02", edit converted: o.as_mut_slice()): return false
+	if eo_row(shape: 1, actual: 1, version: 1, ranked: false, kinds: b"\x02\x02", tags: b"\x02\x02", edit converted: o.as_mut_slice()): return false
+	if eo_row(shape: 1, actual: 1, version: 1, ranked: false, kinds: b"\x02", tags: b"", edit converted: o.as_mut_slice()): return false
+	if eo_row(shape: 1, actual: 1, version: 1, ranked: false, kinds: b"\x02", tags: b"\x00", edit converted: o.as_mut_slice()): return false
+	if not eo_row(shape: 1, actual: 1, version: 1, ranked: true, kinds: b"\x0a", tags: b"\x00\x01", edit converted: o.as_mut_slice()) or o[0]!=8: return false
+	if not eo_row(shape: 1, actual: 1, version: 1, ranked: false, kinds: b"\x0a", tags: b"\x02", edit converted: o.as_mut_slice()) or o[0]!=10: return false
+	if not eo_row(shape: 1, actual: 1, version: 1, ranked: false, kinds: b"\x02", tags: b"\x03", edit converted: o.as_mut_slice()) or o[0]!=3: return false
+	if not eo_row(shape: 1, actual: 1, version: 1, ranked: false, kinds: b"\x03", tags: b"\x04", edit converted: o.as_mut_slice()) or o[0]!=4: return false
+	if eo_row(shape: 1, actual: 1, version: 1, ranked: false, kinds: b"\x03", tags: b"\x03", edit converted: o.as_mut_slice()): return false
+	if eo_row(shape: 1, actual: 1, version: 1, ranked: false, kinds: b"\x04", tags: b"\x04", edit converted: o.as_mut_slice()): return false
+	if eo_row(shape: 1, actual: 1, version: 1, ranked: false, kinds: b"\x02", tags: b"\x04", edit converted: o.as_mut_slice()): return false
+	return eo_signed(-3)==0xc008000000000000
+
+@export_abi
+pub fn test_eo_text_loans() -> bool:
+	var sizes: FixedArray[u32, 2]=fixed_new()
+	sizes[0]=123
+	sizes[1]=567
+	if eo_measure(sizes: sizes.as_slice().take(0), offer: 1, raw: 2)!=0x41800000: return false
+	if eo_measure(sizes: sizes.as_slice(), offer: 2, raw: 1)!=0x7f8000000000007b: return false
+	if eo_measure(sizes: sizes.as_slice(), offer: 0, raw: 7)!=0x70000007b: return false
+	var data: FixedArray[u8, 5]=fixed_new()
+	if eo_window(elems: sizes.as_slice(), shape: 123, slot: 2, edit code: data.as_mut_slice())!=0xffffffff: return false
+	if eo_run(edit dst: data.as_mut_slice(), at: 6, text: b"")!=0xffffffff: return false
+	if eo_run(edit dst: data.as_mut_slice(), at: 0, text: b"ab")!=2: return false
+	if eo_run(edit dst: data.as_mut_slice(), at: 2, text: b"cdef")!=0xffffffff: return false
+	if eo_run(edit dst: data.as_mut_slice(), at: 2, text: b"cde")!=5: return false
+	if eo_run(edit dst: data.as_mut_slice(), at: 5, text: b"")!=5: return false
+	return data.as_slice().eq_at(0,b"abcde")

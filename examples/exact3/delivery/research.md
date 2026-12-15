@@ -12,7 +12,7 @@ This small filter cannot establish delivery performance or adoption parity.
 and 30 boundary and seeded inputs across the three arms and Wasm. The two
 mutations change uppercase folding and substring exclusion. The initial filter in isolation had 11 approved
 sites and three residuals. K searches borrowed str bytes without allocation.
-[Raw timings](oracle/bench.txt) give medians of 3.102 ms K and 6.873 ms Rust
+[Historical timings](oracle/bench.txt) from the first compiler give medians of 3.102 ms K and 6.873 ms Rust
 for 140,000 calls. Peak RSS was 2,228 KiB for the combined process. This
 includes both libraries and excludes compilation. The original creates a
 lowercase string per key. That algorithm difference limits interpretation.
@@ -37,7 +37,7 @@ the internal typed ABI. Never give these offsets to a network decoder.
 (E0463, missing exact_delivery dependency). RUSTDOCFLAGS now supplies the
 generated bindings. The 126 passes include three fixtureless returns.
 The K range entry points cannot preserve Rust const evaluation. The trial
-uses runtime calls for those two queries. The updated compiler dc92ac9b
+uses runtime calls for those two queries. The pinned compiler
 supports shared scalar records. No shared nominal record was duplicated
 here, so that feature does not replace the packet ABI.
 
@@ -101,47 +101,56 @@ of BootRecord and transfer of generation and owner leases.
 
 ## Collection
 
-[observed] The K sweep counts every name toward a 32-entry transaction and
-checks the checkpoint under each fresh lease. Release retirement and
-temporary handling distinguish a missing pin, a busy pin and a vanished
-directory. A K directory frame requests list, child open, descent, unlink
-or empty directory removal. Rust holds the live descriptor stack, visits the roots
-and lends storage for the K root index and retained set. The 11 Rust-derived counts
-cover batch boundaries and malformed digest names. Those counts alone do
-not establish which blobs were removed. Workspace tests and ordered
-journey comparisons cover actual contents on their inputs.
+[observed] The sweep counts every name toward a 32-entry transaction and
+checks the checkpoint under each fresh lease. K orders the active, healthy
+and staged roots by digest, detects length conflicts, compares canonical
+checkpoints, indexes the retained set and controls traversal. The caller
+lends opaque names and backing bytes. K distinguishes absent, leased and
+vanished releases. The first integration passed the Cargo tests but the
+ordered journey failed. The blob directory closed after transfer cleanup.
+Moving the handle into the sweep request releases it before cleanup.
+The regression appeared as two misplaced fcntl and close events.
 
-## Local trust dependency
+[observed] The directory driver replaces the whole original module.
+The runner also includes the stock private directory source in the
+independent Rust recorder. Creation, collision, rename, missing entry,
+unlink, sync, non-UTF-8 names and nonregular files are covered on Linux.
+Fallback ancestor checks run in the portable protocol tests only.
+The first collection mutation pass missed the empty temporary directory
+and empty union. Both are now checked, including the equality boundary.
 
-[observed] The checkout lacks chain and release policy functions despite
-the planned interface. trust.lsrk supplies round-robin signature selection,
-pair deduplication, clock and span comparisons, epoch union, immutable pins,
-root and release sequencing. vendor/trust is copied unchanged, as is
-vendor/crypto/sha512.lsrk from data/crypto. The build lowers the K front end
-then prepends Laser std SHA-256 and UTF-8 in the same order used by trust.
-A unique symbol prefix avoids duplicating SHA exports across libraries.
-The scratch trust adapter replaces parsing, Ed25519 and verification
-bodies. The Rust trait remains callable for observed signature hooks.
-Rust retains the transport records, field projection, identity comparison
-and error construction. The verifier expects canonical key IDs from the
-bounded protocol. It has no independent cryptographic review.
+## Trust dependency
 
-[observed] The direct vectors cover one genuine and one changed signature,
-root clock boundaries, and pinned sequences. The threshold check separately
-visits duplicate and distinct key entries. Passing a small sample does not
-prove equivalence of signature implementations on arbitrary curve points.
+[observed] The merged checkout at 9a723f226 supplies the K verifier.
+vendor/trust contains unchanged library, parsing, serialization, epoch,
+threshold, release and dispatch code. The verifier consumes the exact
+signature transcript, including the key, signature and message, from
+the Rust fixture. The runtime adapter calls the original verifier trait
+so application hooks still run. The default verifier uses K Ed25519.
+K controls policy and signature ordering. The adapter in oracle/adapter/trust.rs
+is based on the trust lane's public projection and links to the safe
+delivery binding library. The old policy probes now live only under
+oracle. Binary upgrade still needs a distinct rule in startup.lsrk.
+It takes the union even across disjoint epochs and marks it unknown after
+32 distinct identifiers.
+
+[observed] The build prepends Laser std SHA-256 and UTF-8 after lowering.
+A separate symbol prefix prevents collisions. SHA-512 is copied from
+data/crypto. The direct cases include a genuine and a mutated signature,
+clock boundaries, release pins and an ordered threshold probe. They give
+no independent review of the curve implementation.
 
 ## Session and asset boundaries
 
-[observed] Thirteen projected host results exercise size and trusted-clock
-gates, launch status and active JSON. A private test exercises the failed
-resume path. K requests rearming and decides when to abandon. Rust holds
-the optional tokens and executes the requests. Twenty-three further
-vectors use signed asset paths and reads from real installed generations.
-Transfer reservation has a bounded collision retry and a lease. Snapshots
-probe after an exact read. Staging rechecks both checkpoint handles even
-if the content was already present. The shim projects file handles in
-drop order and retains allocation of the snapshot and generation backing.
+[observed] K requests marker access, handles contention and poisoned locks
+and chooses whether to retry a positional write. The host retains guards
+and dispatches OS operations. Each asset generation contains a tagged
+provider slot or an indexed name table with immutable blob rows. K
+looks up installed names, requests open and snapshot, decides capacity
+and checks metadata, contents, EOF and digest. A u64 cursor selects up
+to 16 MiB per ABI loan. K also writes the transfer name from the PID,
+seconds, nanoseconds and retry counter. Signed paths, real installed reads,
+missing assets and decimal name boundaries supply 30 vectors.
 
 ## Faults
 
@@ -200,7 +209,7 @@ size before calling the Rust JSON decoder. A changed schema-floor test
 survived when both the read and write constraints failed at once.
 `{"ok":true,"passed":27,"failed":0,"arms":["native-o3","native-asan-ubsan","pilot"],"elapsed_ms":522.701}`
 Adding an independently readable lower write and valid higher write exposed
-the change. Six startup mutations are now detected.
+the change. The current check has twelve startup mutations.
 
 [observed] Paired Cargo runs compare passed case names. A typed forwarding
 layer records the set of completed K calls on each named test thread in
@@ -224,14 +233,14 @@ if background publication fails. The directory recorder includes the
 unaltered private Rust module in the harness, tests real files, creation
 collisions and non-UTF-8 names, and compares leaf classifications. A K
 packed set handles retained digests. Its linear scans can cost quadratic
-time. Rust still walks the observed directory lists and owns handle slots.
+time. Rust owns the live handle slots and applies K's index to the list.
 
 [observed] Snapshot 001 of base supplies text comparison in the fault
 identity check. The tracked copy is unchanged. The joined scratch file
 expands tabs to two spaces after the compiler reported
 `K line 167: mixed indentation. Use one tab or two spaces per level throughout the file`.
 The native-only vector helper in 001 is unsuitable for stored handles
-and the Wasm replay. No numbered JSON or hashing snapshot was available.
+and the Wasm replay. Snapshot 005 now includes JSON events and one-shot digests. The events do not supply the typed serde interface or its errors. The transfer protocol needs incremental SHA-256 compression.
 
 [observed] The expanded trace runner includes initialization, close and
 the system calls of a second process. The first run stopped at close 5
@@ -267,14 +276,14 @@ files, including the case of a successful rename followed by failed sync.
 
 | Component | Lines | What the count includes |
 | --- | ---: | --- |
-| Local K | 2,052 | All non-vendored product files |
-| Borrowed K | 1,180 | Trust, SHA-512 and base 001 including unused copies |
-| Driver Rust | 2,351 | Includes both delivery and trust fragments |
-| Driver Python | 570 | Installer plus inline Rust replacements |
-| Integration and timing helpers | 168 | 19 Rust, 149 Python under adapter |
-| Remaining oracle and runner | 1,829 | 900 Rust, 562 K, 350 Python, 11 JavaScript and 6 shell |
-| Matching original delivery lines | 2,436 | Of 4,404 physical source lines |
-| Matching original trust lines | 717 | Of 1,516 physical source lines |
+| Local K | 2,431 | All non-vendored product files |
+| Borrowed K | 1,587 | Trust, SHA-512 and base 001 text |
+| Driver Rust | 3,579 | Includes both delivery and trust fragments |
+| Driver Python | 642 | Installer plus inline Rust replacements |
+| Integration and timing helpers | 454 | 240 Rust, 214 Python under adapter |
+| Remaining oracle and runner | 2,748 | 1,093 Rust, 1,203 K, 429 Python, 11 JavaScript and 12 shell |
+| Matching original delivery lines | 2,069 | Of 4,404 physical source lines |
+| Matching original trust lines | 197 | Of 269 lines in the replaced trust lib.rs. Sibling modules are unlinked |
 
 The two matching-line estimates use exact ordered blocks from Python
 SequenceMatcher in corresponding files. They include imports, declarations,
@@ -288,8 +297,7 @@ supplied counts. Neither adapter code nor inherited Rust earns port credit.
 serde records, converts errors, keeps and drops file descriptors, allocates
 slots, resolves embedded receipt traits, obtains wall clocks and provides
 the shared mutex. It still compares several projected identities and
-selects some diagnostic text, marker and manifest paths. Rust chooses
-temporary names and runs the underlying file and platform primitives.
+selects some diagnostic text, marker and manifest paths. The host supplies wall time, process identity and platform primitives.
 Even though the K protocol chooses publication order, drop order still
 depends on local declaration order. Rust also builds the signature and
 archive input columns. A fully independent library would need its own
@@ -325,20 +333,82 @@ matched histories. A mismatch leaves the two expanded histories in scratch.
 [observed] The root BLOCKERS.md records minimal compiler diagnostics.
 Public const methods cannot call generated runtime functions. K cannot
 directly express the open host callbacks, borrowed record fields, nested
-digest arrays and variant payloads used here. Returning a native arena
-produced an unsafe scalar result and the Wasm build failed on LaserArena.
+digest arrays and variant payloads used here. The early native arena experiment
+returned an unsafe scalar. On 2f0700f0 the result has only a C declaration.
+The Wasm build also lacks an owner ABI.
 One test scanning 64 MiB exhausted Pilot fuel. The direct bounds cases
 therefore separate size checks and smaller payload tests. Some remaining
 work is implementation effort rather than a demonstrated language limit,
 including the JSON codecs, other helper decisions and wider replay.
 
+## Additional audit checks
+
+[observed] The merged compiler is 2f0700f0. It supersedes 378c10b8.
+The lane findings list had no delivery entries. I inspected the K joins
+for duplicate declarations, undeclared calls, nonliteral eq_at needles,
+f32 arithmetic and Slice[i64]. None needed a correction. The 16,480-byte
+trust reply buffer was the largest fixed scratch object found in the
+local replay. The actual Wasm runs execute that path. The source join
+rejects duplicate names and the new compiler checks calls. The new
+cross-module support does not yet replace the lower-k step for std SHA-256
+and UTF-8. No cache invalidation or toolchain substitution is required.
+
+[observed] The seeded native comparison uses public stock calls for
+hex encoding, hex decoding, origin validation, telemetry attributes and
+Format-7 admission. The last compares complete Result values, including
+the refusal string. The generator extracts the private asset path
+predicate and the expression decoding a 17-byte marker from the pinned
+source into the Rust oracle. The directory filter compares opaque bytes
+with the two navigation names. Receipt length compares eight bytes with
+u64::from_le_bytes. These last two controls use Rust primitives. Each
+operation has one million trials, including repeats. Inputs with invalid
+UTF-8 are possible for directory names and binary fields. The public str
+functions take valid UTF-8. This does not test the typed JSON decoders
+or independently exercise the entire trust dependency on random inputs.
+
+[observed] The original Linux pin test failed in the stock run with
+`a generation must hold exactly one pin`, `left: 0`, `right: 1`.
+The shared cache moved behind a symlink. The fixture prefix used its
+logical name while /proc/self/fd returned physical paths. Resolving
+TMPDIR before both runs fixed this without changing the assertion.
+An obsolete run reached `StopIteration` looking for TRACE_BEGIN after
+the trace runner switched build directories. The corrected six-scenario
+smoke test passed. The new runner checks its inputs again before injection.
+The initial generated mask suffix failed with `error[E0308]: mismatched
+types` and `expected char, found &str`. The generator now appends strings.
+The adapter also preserves the cursor error display for invalid seeks.
+
+[observed] Switching integration directories exposed a stale Cargo hit
+on an external binding. The error was `error[E0463]: can't find crate
+for exact_delivery` in the Apple doctest. The cached delivery rlib had
+the earlier build timestamp. Rustc receives the K library via the workspace
+wrapper, so Cargo did not see the change. The wrapper filename now hashes
+the binding library, both overlaid source trees and the wrapper itself.
+Cargo built a new delivery rlib under a different hash. The integration
+retry reused portable checks only after validating their source, vector,
+library and tool fingerprints.
+
+[observed] An early external sample left five asset, four transfer, nine
+file-protocol and two collection mutants alive. Tests now exercise
+snapshot EOF, missing leases, decimal output exhaustion, invalid job
+shapes, stale completions, cancellation, snapshot read branches, cleanup
+boundaries, staleness during handoff, empty traversal and zero-length
+digest union. The final samples under oracle/*.kmutate.tsv reject
+40 of 40 in each of collection, directory, files and transfer, and
+38 of 40 in assets. Neither remaining edit changes the output.
+At the exact end, saturating the span and subtracting the equal endpoints
+both give zero. Clamping a window already equal to its limit leaves the
+same limit. See [the survivor log](mutation-survivors.tsv). Samples
+are distinct from the fixed mutations in the full runner and do not
+establish exhaustive branch coverage.
+
 ## Paired timing and memory
 
-[observed] [Raw second run](oracle/paired.txt). The repeat of the key
-workload reported 10.806 ms Rust, 5.425 ms K, 11.109 ms Rust control
-and 2,300 KiB process high water. It still admitted 40,000 of 140,000
-keys. This differs appreciably from the first measurement on this
-shared machine.
+[observed] [Current samples](oracle/paired.txt) on 2f0700f0 and Rust
+1.100.1 gave median elapsed times of 13.049 ms Rust, 6.399 ms K and
+14.220 ms Rust control. The combined process peaked at 2,308 KiB.
+Every run admitted 40,000 of 140,000 keys. The first historical run
+had quite different times on this shared machine.
 
 The second workload starts a fresh process and temporary store, creates
 the same signing fixture, stages a manifest and one six-byte blob,
@@ -352,14 +422,14 @@ excluded. The K run here includes all remaining Rust work.
 
 | Measurement | Rust | Mixed K and Rust |
 | --- | ---: | ---: |
-| Median elapsed | 28.017 ms | 35.096 ms |
-| Range | 17.671–55.410 ms | 22.838–54.336 ms |
+| Median elapsed | 49.735 ms | 63.336 ms |
+| Range | 33.108–70.968 ms | 49.470–95.217 ms |
 | Median peak RSS | 2,304 KiB | 2,304 KiB |
 | Successful runs after warmup | 9 | 9 |
 
-The median within-pair increase was 7.372 ms. All RSS readings matched
+The median within-pair increase was 17.246 ms. All RSS readings matched
 at the reporting resolution. This cannot resolve small differences in
-live storage. Other lanes and the trace comparison were active. The
+live storage. Other lanes and the portable checks were active. The
 sample includes signing, disk sync latency and scheduler variation.
 It gives no reliable estimate for a larger release or a pure K crate.
 
@@ -375,32 +445,59 @@ would address this separate storage issue.
 
 ## Checked result
 
-[observed] The full check at compiler dc92ac9b and Rust fa6a2bcc passed
-17 module builds. Across those builds 1,528 sites were approved and
-702 remained checked at runtime. There were 354 Rust-derived vectors,
-13 additional private checks and three tests from linked Beam sources.
-All 370 tests passed on native O3, native ASan/UBSan and Pilot. All
-367 exported delivery tests passed on Wasm. All 98 seeded K changes
-were rejected by a failing test. The internal K controls above are
-separate from the ignored upstream Rust mutation driver.
+[observed] The portable check at compiler 2f0700f0 and Rust fa6a2bcc passed
+17 module builds. Across those builds 2,113 sites were approved and
+965 remained checked at runtime. There were 389 Rust-derived vectors,
+37 additional private checks and three tests from linked Beam sources.
+All 429 tests passed on native O3, native ASan/UBSan and Pilot. All
+426 exported delivery tests passed on Wasm. All 131 seeded changes
+were rejected by a failing test. The internal K controls above include
+test-only probes and are separate from the ignored upstream Rust mutation
+driver and from the external 200-mutation sample.
 
-[observed] Stock and mixed Cargo runs each reported 126 passing tests and
-one ignored. Of 124 declared delivery cases, K calls were observed in
-120. Three clean-machine tests returned before fetching their missing
-fixtures. The ignored seeds driver compiles patched Rust. All three
-Apple dependent tests passed. The fixture helper has no cases. Three
-test rows have focused rung 3 evidence, one has a rung 2 replay and
-seven have mixed native replay with only a conservative rung 1 claim.
-All ten source rows are partial at rung 2. Three test files stay
-untouched. No source file has been independently reviewed.
+[observed] Independent replay of the committed vectors with RUST_TREE
+set to a missing path passed 429 tests across the same 17 joins. All
+12 vendored K files matched the corresponding source snapshots. A separate
+64 MiB one-shot probe still reported `Trap(FuelExhausted)` in Pilot.
+An exported arena still failed in Wasm clang with `unknown type name
+'LaserArena'`. These probes are outside the passing product suites.
 
-[observed] The instrumented signed journey had 701 traced calls, followed
-by 98 calls on a normal restart. The callback supersession returned
-StaleRelease after 491 traced operations and made 60 more on restart.
-The complete comparison passed 1,404 schedules, comprising those two
-paths plus 701 single EIO injections and 701 process deaths. One EIO
-schedule reproduced the closedir panic. Eight schedules required matching
-more than one directory order. Temporary names, descriptor numbers and
-process-dependent metadata are normalized. The permanent files are
-compared by path and content hash. Observations do not include file
-mode, durability after device loss or file identity after restart.
+[observed] The two Cargo suites each reported 126 passing tests and one
+ignored. Those include three exact-apple-delivery tests. In delivery,
+120 of 124 declared tests completed a recorded K call. Three clean-machine
+cases returned before using their absent fixtures. The ignored seeds
+driver compiles patched Rust. The helper module has no cases. Three test
+rows have focused rung 3 evidence, one has a rung 2 replay and seven have
+mixed native replay with only a conservative rung 1 claim. No source
+file has received independent review.
+
+[observed] The named-thread observations include 14 of the 15 exported
+asset functions, 11 of 14 collection functions, eight of ten directory
+functions and all four transfer functions. Calls inside K are invisible
+to that instrument. Windowed reads call del_read_asset, retention calls
+del_retention_length, the set operations call del_keep and del_digest_name,
+and directory traversal uses del_entry. The fallback del_ancestor is
+tested portably. Of the eight exports in files.lsrk, six were recorded
+in these runs. The two missing ones, del_bundle and del_lookup, serve
+host.rs, which remains partial.
+
+## Final signed comparison
+
+[observed] 1,404 compared schedules passed. The runner paired one
+successful signed journey and one callback cancellation with 701
+single EIO faults and 701 process deaths. Each side ran a fresh
+restart and retry. The ordinary launch had 701 foreground calls and
+98 restart calls. Cancellation returned StaleRelease after 491
+calls and made 60 on restart. Five schedules required matching multiple
+directory orders. One injected error triggered the same closedir panic
+on both sides.
+
+The comparison normalizes temporary names, descriptor numbers and
+process-dependent metadata. It observes paths and content hashes,
+excluding file modes and file identity after restart. See the earlier
+publication section for the scope of injection. The native integration
+exercised Unix. Three source rows reached rung 3 on this basis. The
+directory, collection and asset implementations use caller-supplied
+storage and primitive host requests. The other seven source rows remain
+partial at rung 2. In particular a request to read a manifest can still
+reach a Rust JSON decoder outside these three files.

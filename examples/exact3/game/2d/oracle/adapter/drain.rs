@@ -11,20 +11,21 @@
         #[cfg(debug_assertions)]
         if plan&2!=0 {
             out.inspect_picture_records(|record| {
-                self.visits.set(self.visits.get()+1);
+                self.visits.set(crate::g2::g2_picture_visit(self.visits.get()).unwrap());
                 std::hint::black_box(record);
             });
         }
         if plan&4!=0 {
             for (id,mut payload) in pending {
                 #[cfg(debug_assertions)]
-                self.visits.set(self.visits.get()+1);
+                self.visits.set(crate::g2::g2_picture_visit(self.visits.get()).unwrap());
                 let pair=crate::g2::g2_pivot(&payload.bytes).unwrap();
                 let mut pivot=Vec2::new(f32::from_bits(pair as u32),f32::from_bits((pair>>32) as u32));
-                if let Some((uv,sample,_))=pictures.place(payload.region,payload.flip,&mut pivot){
+                let placement=pictures.place(payload.region,payload.flip,&mut pivot).map(|(uv,sample,_)|{
                     let [u,v,r,b]=uv.map(f32::to_bits);
-                    let placement=[pivot.x.to_bits(),pivot.y.to_bits(),u,v,r,b,u32::from_le_bytes(sample)];
-                    assert!(crate::g2::g2_arrived(&mut payload.bytes,&placement).unwrap());
+                    [pivot.x.to_bits(),pivot.y.to_bits(),u,v,r,b,u32::from_le_bytes(sample)]
+                });
+                    if crate::g2::g2_arrived(&mut payload.bytes,placement.as_ref().map_or(&[][..],|p|p.as_slice())).unwrap(){
                     out.update_payload(id,&payload.bytes);
                 }
             }

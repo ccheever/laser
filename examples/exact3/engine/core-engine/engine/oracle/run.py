@@ -11,7 +11,7 @@ from sides import literal
 from stack import boolean, driver
 
 base = Path('engine/oracle')
-source = join.stack + join.join('windows/bounds', *('engine/'+Path(name).stem for name in Path('engine/join.list').read_text().splitlines()))
+source = join.base + join.tabs + join.join('paint/index', 'windows/bounds', *('engine/'+Path(name).stem for name in Path('engine/join.list').read_text().splitlines()))
 
 
 def harvest():
@@ -31,9 +31,23 @@ def suite(text):
     queue = bytearray()
     samples = []
     for kind, *args in cases:
-        if kind == 'admit':
+        if kind == 'product':
+            width, height, font, error = args
+            status = [None, "use a representable viewport and body font", "layout.font-range"].index(error)
+            tests += f'\tif ce_product(width:{width},height:{height},font:{font})!={status}: return false\n'
+        elif kind == 'tabs':
+            select, mask, bit, flags, error = args
+            assert error in (None, 'routes.tab: regenerate the product links with its tabs')
+            tests += (f'\tif ce_product_tabs(routes:true,selected:{select},properties:{mask},bit:{bit},scanned:true,'
+                      f'tabs:ce_test_tabs(flags:{literal(bytes(flags))}))!={2 if error else 0}: return false\n')
+        elif kind == 'admit':
             width, height, font, expected = args
             samples.append((width, height, font, expected))
+        elif kind == 'wake':
+            session, turn, payload, expected, count = args
+            raw = literal(struct.pack('<7Q', *payload))
+            tests += (f'\tif not ce_test_wake(session:{session},turn:{turn},data:{raw},'
+                      f'verdict:{expected},count:{count}): return false\n')
         elif kind == 'life':
             data.extend(struct.pack('<12I', *args))
         elif kind == 'open':
@@ -72,6 +86,24 @@ def suite(text):
 
 def mutations():
     return [
+        ('session cursor', 'return cursor+size', 'return size'),
+        ('session turn', 'log[start]=turn', 'log[start]=turn+1'),
+        ('session verdict', 'if tag>=2: row[0]=2', 'if tag>2: row[0]=2'),
+        ('session payload', 'log[start+2+i]=payload[i]', 'log[start+2+i]=payload[0]'),
+        ('session short loan', 'if end>log.len:', 'if end>=log.len:'),
+        ('session growth', 'return log.len*2', 'return log.len*3'),
+        ('tab descriptor', 'plan[18]=plan.len-26', 'plan[18]=0'),
+        ('tab bit', 'if p[p[19]+i]==1: return 8192', 'if p[p[19]+i]==1: return 4096'),
+        ('missing links', 'if tabs!=0: return 2', 'if tabs!=0: return 0'),
+        ('unlinked routes', 'if not routes or (selected', 'if routes or (selected'),
+        ('inspect plan', 'if not scanned: return 1', 'if not scanned: return 2'),
+        ('negative zero', 'font&0x7fffffff', 'font&0xffffffff'),
+        ('dimension before font', 'ce_windows_point(height): return 1\n\tif (font&', 'ce_windows_point(height): return 2\n\tif (font&'),
+        ('last font', 'font>0x4a4ccccc: return 2', 'font>=0x4a4ccccc: return 2'),
+        ('location', 'if linked and router:', 'if linked or router:'),
+        ('folding', 'if not native and (edits', 'if native and (edits'),
+        ('viewport resource', 'if data and viewport:', 'if data or viewport:'),
+        ('epoch', 'if data and uses_data:', 'if data or uses_data:'),
         ('held reveal', 'if reveals and not held:', 'if reveals or not held:'),
         ('probe after reveal', 'if prior==1: return 2', 'if prior==1: return 0'),
         ('closed revision', '\t\tif not opened: return 0', '\t\tif not opened: return 3'),
@@ -116,7 +148,7 @@ def mutations():
         ('invalid sample', 'if status!=0: return status', 'if status!=0: return 4'),
         ('height bound', 'or not ce_windows_point(height): return 5', 'and not ce_windows_point(height): return 5'),
         ('zero font', 'if font==0 or', 'if font==1 or'),
-        ('font bound', 'font>0x4a4ccccc', 'font>=0x4a4ccccc'),
+        ('font bound', 'font>0x4a4ccccc: return 5', 'font>=0x4a4ccccc: return 5'),
         ('minimum dimension', 'n>=1.0 and n<', 'n>1.0 and n<'),
         ('events ahead', 'q[at+3]=pending-q[3]', 'q[at+3]=0'),
         ('dequeue', 'q[4+i]=q[8+i]', 'q[4+i]=q[4+i]'),
@@ -150,7 +182,7 @@ def main():
     c.build('lifecycle', source)
     entry = c.replay('lifecycle', source, tests, mutations())
     counts = [json.loads(row)[0] for row in text.splitlines()]
-    entry.update(samples=counts.count("admit"), operations=counts.count("life"), queue=counts.count("queue"),
+    entry.update(wakes=counts.count("wake"), products=counts.count("product"), tabs=counts.count("tabs"), samples=counts.count("admit"), operations=counts.count("life"), queue=counts.count("queue"),
                  revisions=counts.count("revision"), opens=counts.count("open"), kept=counts.count("kept"), selections=counts.count("selection"), retirement='observed public trace and private order tests')
     entry['commands'] += ['cargo test --offline --locked -p exact-core-engine --lib --no-run --message-format=json',
                           'rustc --edition=2021 engine/oracle/capture.rs against the reported artifacts']

@@ -16,3 +16,141 @@ checkpoint. Only retry and stage publish an acknowledgement. The tests
 join sources so record ABI support is unnecessary. The comparison and
 acknowledgement mutation checks catch a changed reload threshold and a
 reversed final flag. Rust still owns the other operations at this step.
+
+## Pages and worker
+
+On a held commit the new sequence is tentative. The action after the
+commit either reads the held head, publishes the successor or retains
+the attempted first page. K keeps these in eight u64s. The adapter lends
+a separate three-word slot array. On a worker handoff, a queued read
+becomes free while other kinds remain taken until answered. The worker
+stores the six states and the FIFO in twelve u32s. Its host still owns
+the synchronization, generic payloads, panic isolation and callback calls.
+The trace records actual FIFO changes under the original lock. Race order
+and hence the set of observed transitions can vary between runs.
+
+The first nine optimized samples in samples.json alternated the call
+order. A loop of 4.5 million admissions took roughly 5 to 6 ms in Rust
+and 52 to 54 ms through the generated K ABI. Both reached 2048 KiB
+maximum RSS. This is a material slowdown in the scalar call experiment.
+It includes dispatch and binding overhead and says little about a whole
+worker under contention. No replacement decision follows.
+
+## Expanding the adapter
+
+The combined run initially gave the following output.
+
+```
+served_lost_tests::seeded_an_unknown_record_kept_past_its_answer_fails_the_check
+called `Result::unwrap_err()` on an `Ok` value: ()
+served_settles_tests::seeded_an_open_parked_in_the_replace_slot_fails_the_check
+called `Option::unwrap()` on a `None` value
+test result: FAILED. 201 passed; 2 failed; 20 ignored; 0 measured; 0 filtered out
+```
+
+The first fault needed an unknown record retained after an answer but
+ignored during admission. The second needed the parked payload moved with
+the wrong slot marker. Both original negative tests passed after changing
+the test-only adapter injection. The first debug sweep of ignored tests
+was stopped after the single-failure walk so the entire sweep could run
+with the later adapter in release mode.
+
+Adding the launch selection to the admission callback initially gave
+`error[E0507]: cannot move out of selection, a captured variable in an FnMut closure`
+and `error[E0382]: use of moved value: selection`. The selection is only IDs
+and an optional rank slot, so the callback can copy it. A replay helper
+named `out` also failed with `invalid lowered Beam [LSR0002] expected binding name; found out`.
+The binding is now `verdict`.
+
+On inspection, the flat writer's normal open/read path includes a
+NotServed arm, but its replace slot actually dispatches to a served-only
+path. A stock Rust probe recorded a panic for this misuse. K returns
+request 28 to the adapter to reproduce it. This matters when comparing
+the writer with a port deduced from API descriptions alone.
+
+## State, dependencies and limits
+
+The K interface uses private slices to keep state across generated ABI
+calls. The early plain-record import update helps K callers share field
+names, but it does not let Rust lend a generic capability, a store lease
+or a borrowed view to K as a plain record. This port uses no shared
+record definitions of its own. The join selects declarations from
+unchanged copies of the defining modules and normalizes indentation in
+scratch. The list is in order. There is no build-time extraction of Rust
+constants into K.
+
+* Engine API collections and types supply operation and reply kind
+  handling for the collection door. The writer maps these to its slots.
+* Store API supplies the batch limit, byte copy and decimal rendering.
+* Collection API supplies UTF-8 checking and collection IDs. Collection
+  checkpoint and storage supply row digest matching and byte equality.
+  The SHA-256 core is from base snapshot 004. Its file is byte-identical
+  to snapshot 005. The current coordinator merge changed none of those
+  inputs.
+* No substitute dependency algorithm is kept locally. The typed calls
+  in the integration are genuine calls into the other crates. For example
+  the collection API writes a Row to Wire bytes, and the K checkpoint
+  code compares those bytes with the recovered digest. A full Rust
+  descriptor or engine is never represented by a fake success. The
+  borrowed host payloads are essential to this test.
+
+A writer request borrows its capability and operation until a terminal
+reply or requeue. A first-page loss is separate from durable progress.
+A retry can acknowledge the held head without another write. A served
+replacement can be unknown even while another request succeeds. The
+step traces therefore include separate refusal counts, pending sequence,
+maintenance credit, grant counter and ordered dependency completions.
+A stopped inbox has different obligations for a waiting caller, an
+async closer, a later observer and an ordinary drop. A repeated stop
+must preserve the first close's cancellation count.
+
+The original Rust capture calls the private bodies with probes around
+their inputs and results in a scratch copy. It also includes 1,024 seeded
+checkpoint samples. It skips deliberate fault injections where their
+wrong transitions would become the expected result. The unchanged Rust
+tests check those faults against the adapter. The vector set keeps
+distinct transitions, so its size is neither a count of cases nor a
+measure of scheduling probabilities. The adapter runs the complete test
+inputs, including full row values, delivery ordering and real host
+failures. A vector of a failed call alone cannot reproduce a crash or a
+race. Device-host integration and the dependent are exercised directly.
+Only the portable writer decision library and replay run on Wasm.
+
+The most expensive part of the adapter is the generic Rust surface.
+The generated calls keep the queue and transitions in K, while actual
+mutex operations, closures and store borrows have to stay valid across
+a call. ABI word positions are private and unchecked for hostile inputs.
+The integrated tests are the safeguard against a misnumbered action.
+The per-module mutation samples are finite. They cannot demonstrate
+exhaustiveness or platform portability.
+
+## Mutation history
+
+The first writer sample accepted seven changes. Preserving an occupied
+slot's retry count is observable even when post returns Full. A trace of
+the earlier tag alone did not check that count. The other changes reached
+untested branches of Display. The new vectors compare bytes and lengths
+from Rust, including maximum integer widths. The first grant sample
+accepted a restore completion sent after a failed begin. A misuse check
+now asserts refusal. Two device mutations changed which fields were
+written to zero. Prefilling the descriptor with a nonzero sentinel
+detected both omissions.
+
+The final [sample](oracle/mutations.tsv) covers 40 changes in each of
+nine files. Of 360 seeded changes 358 were refused, with no timeouts.
+The two remaining changes and their equivalence arguments are in
+[mutation-survivors.tsv](mutation-survivors.tsv). These counts are from
+the per-file kmutate invocations during development. The separate 16
+hand-seeded changes in the normal check exercise named behavior on the
+assembled program.
+
+The long release sweeps run on separate directory copies. A secondary
+invocation of `python3 -B oracle/extended.py` during stock capture can
+overlap them. Its result is specific to the current capture directory,
+Rust and compiler pins, static library, bindings, adapter contents and
+command. The integration step consumes the result once. A fresh check
+removes the old capture and runs the sweep itself unless a concurrent
+invocation supplies that run's result. The ordinary and extended
+worker tests share neither stores nor writable source files during
+this overlap. The original seed harness's cwd probes run in the subprocess
+launched by their parent tests.

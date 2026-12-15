@@ -19,6 +19,10 @@ def measure(ctx,tree,oracle):
             ctx.run("rustc","--edition=2021","-O","-Clto=thin","-Cpanic=abort",src,
                     *ctx.dependencies(),"--extern",ctx.external("contract_types"),*args,
                     *(["--cfg","trace"] if trace else []),"-o",w/name,cwd=ctx.rust)
+            if name=="bench":
+                merge=ctx.run("./bench","merge")
+                if trace:print(merge,end="")
+                else:ctx.summarize("list-and-roster",merge,count)
             out=ctx.run("./"+name)
             if trace:print(out,end="")
             else:ctx.summarize("depth-and-bounds" if name=="bench" else "checker-actions-32",out,count)

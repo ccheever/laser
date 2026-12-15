@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+remote.lsrk	6	1	d==0	false	refused	5	if d==0: return LxEdges(near: -b, far: -t, low: l, high: r)
+remote.lsrk	6	1	==	!=	refused	5	if d==0: return LxEdges(near: -b, far: -t, low: l, high: r)
+remote.lsrk	7	1	d==1	true	refused	7	if d==1: return LxEdges(near: t, far: b, low: l, high: r)
+remote.lsrk	7	1	d==1	false	refused	3	if d==1: return LxEdges(near: t, far: b, low: l, high: r)
+remote.lsrk	7	1	==	!=	refused	6	if d==1: return LxEdges(near: t, far: b, low: l, high: r)
+remote.lsrk	8	1	==	!=	refused	14	if d==2: return LxEdges(near: -r, far: -l, low: t, high: b)
+remote.lsrk	8	1	d==2	true	refused	4	if d==2: return LxEdges(near: -r, far: -l, low: t, high: b)
+remote.lsrk	12	1	and	or	refused	12	return t.high>s.low and t.low<s.high
+remote.lsrk	16	1	t.near<s.far	false	refused	15	if t.near<s.far: return zero
+remote.lsrk	16	1	t.near<s.far	true	refused	5	if t.near<s.far: return zero
+remote.lsrk	20	1	false	true	refused	4	if not lx_beam(s:, t: a) or lx_beam(s:, t: b): return false
+remote.lsrk	20	1	not lx_beam(s:, t: a) or lx_beam(s:, t: b)	true	refused	5	if not lx_beam(s:, t: a) or lx_beam(s:, t: b): return false
+remote.lsrk	20	1	not	(removed)	refused	5	if not lx_beam(s:, t: a) or lx_beam(s:, t: b): return false
+remote.lsrk	20	1	or	and	refused	5	if not lx_beam(s:, t: a) or lx_beam(s:, t: b): return false
+remote.lsrk	20	1	not lx_beam(s:, t: a) or lx_beam(s:, t: b)	false	refused	3	if not lx_beam(s:, t: a) or lx_beam(s:, t: b): return false
+remote.lsrk	21	1	<	<=	refused	12	if b.near<s.far or d>=2: return true
+remote.lsrk	21	1	or	and	refused	4	if b.near<s.far or d>=2: return true
+remote.lsrk	21	1	true	false	refused	5	if b.near<s.far or d>=2: return true
+remote.lsrk	21	1	b.near<s.far or d>=2	false	refused	6	if b.near<s.far or d>=2: return true
+remote.lsrk	24	1	<	<=	refused	11	return m<one or m<b.far-s.far
+remote.lsrk	24	1	or	and	refused	3	return m<one or m<b.far-s.far
+remote.lsrk	24	1	<	<=	SURVIVED	4	return m<one or m<b.far-s.far
+remote.lsrk	34	1	lx_beats(d:, s:, a:, b:)	true	refused	4	if lx_beats(d:, s:, a:, b:): return true
+remote.lsrk	34	1	lx_beats(d:, s:, a:, b:)	false	refused	4	if lx_beats(d:, s:, a:, b:): return true
+remote.lsrk	35	1	lx_beats(d:, s:, a: b, b: a)	true	refused	5	if lx_beats(d:, s:, a: b, b: a): return false
+remote.lsrk	35	1	lx_beats(d:, s:, a: b, b: a)	false	refused	5	if lx_beats(d:, s:, a: b, b: a): return false
+remote.lsrk	36	1	<	<=	refused	5	return lx_weight(s:, t: a)<lx_weight(s:, t: b)
+remote.lsrk	42	1	d>3 or stops.len%5!=0	true	refused	3	if d>3 or stops.len%5!=0: return 8589934592
+remote.lsrk	42	1	or	and	refused	5	if d>3 or stops.len%5!=0: return 8589934592
+remote.lsrk	42	1	>	>=	refused	3	if d>3 or stops.len%5!=0: return 8589934592
+remote.lsrk	50	1	and	or	refused	17	if (s.near<t.near or s.far<=t.near) and s.far<t.far:
+remote.lsrk	50	1	(s.near<t.near or s.far<=t.near) and s.far<t.far	true	refused	9	if (s.near<t.near or s.far<=t.near) and s.far<t.far:
+remote.lsrk	50	1	<	<=	refused	10	if (s.near<t.near or s.far<=t.near) and s.far<t.far:
+remote.lsrk	50	1	<=	<	SURVIVED	4	if (s.near<t.near or s.far<=t.near) and s.far<t.far:
+remote.lsrk	50	1	(s.near<t.near or s.far<=t.near) and s.far<t.far	false	refused	4	if (s.near<t.near or s.far<=t.near) and s.far<t.far:
+remote.lsrk	50	1	<	<=	refused	6	if (s.near<t.near or s.far<=t.near) and s.far<t.far:
+remote.lsrk	51	1	or	and	refused	18	if found==0 or lx_better(d:, s:, a: t, b: best):
+remote.lsrk	51	1	==	!=	refused	5	if found==0 or lx_better(d:, s:, a: t, b: best):
+remote.lsrk	51	1	found==0 or lx_better(d:, s:, a: t, b: best)	false	refused	5	if found==0 or lx_better(d:, s:, a: t, b: best):
+remote.lsrk	51	1	found==0 or lx_better(d:, s:, a: t, b: best)	true	refused	5	if found==0 or lx_better(d:, s:, a: t, b: best):

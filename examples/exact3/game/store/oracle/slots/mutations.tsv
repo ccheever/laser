@@ -1,0 +1,11 @@
+dir_bound	if size>limit:	if size>=limit:
+dir_shrink	if cells.at(i)!=GS_NONE: return false	if cells.at(i)==GS_NONE: return false
+dir_undo	let added=cells.len-old	let added=old
+dir_hole	cells.push(GS_NONE)	cells.push(0)
+dir_length	if page>=cells.len:	if page>cells.len:
+dir_publish	cells[page]=id	cells[page]=0
+dir_missing	or id==GS_NONE	or id==0
+dir_count	if cells.at(i)!=GS_NONE: n+=1	if cells.at(i)==GS_NONE: n+=1
+dir_copy	dst[i]=cells.at(i)	dst[i]=GS_NONE
+dir_fresh	if cells.len!=0: return false	if cells.len==0: return false
+dir_load	cells[i]=ids[i]	cells[i]=ids[0]

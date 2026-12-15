@@ -2,24 +2,35 @@
 
 This is an experimental implementation at Exact3 fa6a2bcc. The table maps the
 public interface. See coverage.csv and evidence.json for the tested scope.
-Source the lane environment if present. Run `./check.sh` from this directory
-to harvest Rust fixtures, compare three K builds, test seeded faults, verify
-with Lean, execute Wasm and link the original schema and receipts suites.
-Use `./check.sh bench` for seven alternating pairs after warmup. The named
-workload constructs 500,000 Pascal slugs. RSS covers the entire process.
+Run `./check.sh` from this directory to harvest Rust fixtures, compare
+three K builds, test seeded faults, verify with Lean, execute Wasm and
+link the original schema and receipts suites. Use `./check.sh bench`
+for seven alternating pairs after warmup. The workload constructs
+500,000 Pascal slugs. RSS covers the entire process.
 
-For an independent checkout, supply the pinned environment including
-`K_PIN`, `EXACT3_PIN`, `RUSTUP_TOOLCHAIN=1.100.1`, `LASER`,
-`LASER_LEAN_CHECK` and `RUST_TREE`. Cargo runs locked and offline.
-`SCHEMA_SCRATCH` selects the working directory. The default is lane
-scratch or a fresh temporary directory. `LASER_CACHE_DIR` and
-`CARGO_TARGET_DIR` override the build locations. The macOS runner
-looks for the installed 26 SDK if the user has not set `SDKROOT`.
-The build joins `oracle/order` without reading Rust. Integration
-replaces bodies only in a scratch workspace and restores it afterward.
-The fixture writer rebases the three temporary filesystem roots to
-`/fixtures` in both loans and answers before computing string lengths.
-The linked adapter retains real paths.
+Set `LASER`, `LASER_LEAN_CHECK` and `K_PIN` from the compiler environment.
+`./check.sh k` builds and verifies both targets from the committed K
+alone. The full check and benchmark also require `EXACT3_PIN`,
+`RUSTUP_TOOLCHAIN=1.100.1` and `RUST_TREE` (or `EXACT3_BASE`). Cargo
+runs locked and offline. Put Python 3, Node, kmutate and clang on PATH.
+The diagnostic native trace accepts a C compiler override in `CC`.
+On macOS, set `SDKROOT` to choose an SDK explicitly. Otherwise the runner
+probes installed SDKs if the default linker rejects the TAPI format.
+
+Outputs go to `SCHEMA_SCRATCH` or a new temporary directory printed at
+startup. The full run writes `evidence.json` and `vectors.jsonl` there,
+the standalone build writes `k-build.json` and the benchmark writes
+`baseline.json`. Set `LASER_CACHE_DIR` and `CARGO_TARGET_DIR` to reuse
+build caches. Integration replaces bodies only in a fresh scratch
+workspace. The fixture writer rebases three filesystem roots to
+`/fixtures` before framing strings. The linked adapter retains real paths.
+
+The driver compares the committed corpus and extra host directory
+orders with K. A Rust executable replays every committed row through
+the generated native bindings. A second replay counts entries into
+each schema function in a separate instrumented copy of the emitted C.
+Both compare status and output bytes. The Rust suites use the original
+uninstrumented K library.
 
 The check also runs one deterministic kmutate sample per implementation
 file with a candidate, using seed 1. The constant Unicode escape table
@@ -62,7 +73,10 @@ JSON readers, including invalid UTF-8. Output status -1 requests more
 capacity, -2 signals an invalid ABI input and -3 minus the diagnostic
 length represents a domain error or an explicit host request. Requests
 are resumed with a completion log. Public return values never borrow the
-temporary arenas.
+temporary arenas. A Rust panic on an invalid package ID slice or
+reversed manifest bounds becomes -2 in K. The adapter raises a panic
+on that status. The comparison measures the panic outcome, without
+requiring Rust's panic message.
 
 The module declaration reader uses Contract's published raw lexer,
 string decoder and reserved-name table. It reads the type expressions
@@ -223,6 +237,6 @@ sample. See research.md for scope and earlier failures.
 
 The root predicate re-exports and the local Apple and release re-exports use the same entries. SchemaError and ClosureError Display map to ms_schema_error_display and ms_closure_error_display. Derived traits use the row representation above.
 
-The differential and benchmark harness has 2,075 source lines. The
-adapter has 860 lines including its overlay installer. These counts exclude
+The differential and benchmark harness has 2,272 source lines. The
+adapter has 873 lines including its overlay installer. These counts exclude
 data, K sources, generated bindings and the unmodified Rust test files.

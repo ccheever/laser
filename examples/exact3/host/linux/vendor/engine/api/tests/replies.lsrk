@@ -1,0 +1,109 @@
+// Bit faults are independent. Return both the verdict and number of table
+// lookups, including an unsuccessful lookup.
+@export_abi
+pub fn ea_admission_probe(n, faults, kind, status: u32, durable: bool) -> u32:
+	facets no_gc, fuel
+	if n==0 or n>64: return 999
+	var owners: FixedArray[u64, 64]=fixed_new()
+	var statuses: FixedArray[u32, 64]=fixed_new()
+	var issuer=EaIssuer(serial: 0, salt: 17)
+	var epoch=ea_epoch()
+	let c=ea_construction(edit issuer:, edit epoch:, session: 7)
+	for j in 0..<n:
+		owners[j]=as_u64(j)+1
+		statuses[j]=status
+	var cap=ea_issue(c:, ticket: as_u64(n), owner: as_u64(n), kind:, recovery: 0)
+	var i=cap.info
+	if (faults&1)!=0: i.session+=1
+	if (faults&2)!=0: i.generation+=1
+	if (faults&4)!=0: cap.stamp+=1
+	if (faults&8)!=0: i.owner+=1
+	if (faults&16)!=0: i.ticket=0
+	if (faults&32)!=0:
+		let rotated=ea_rotate(edit epoch:)
+	cap.info=i
+	var reads: u32=0
+	var v: u32=0
+	if durable:
+		v=ea_admit_durable(epoch:, session: 7, cap:, first: 1, owners: owners.as_slice(), statuses: statuses.as_slice(), edit reads:)
+	else:
+		v=ea_admit(epoch:, session: 7, cap:, first: 1, owners: owners.as_slice(), statuses: statuses.as_slice(), edit reads:)
+	return v+(reads<<8)
+
+pub fn test_ea_admission_looks_up_only_the_addressed_owner() -> bool:
+	facets no_gc, fuel
+	for j in 0..<2:
+		var n: u32=8
+		if j==1: n=64
+		if ea_admission_probe(n:, faults: 1, kind: 0, status: 1, durable: false)!=EA_WRONG_SESSION: return false
+		if ea_admission_probe(n:, faults: 2, kind: 0, status: 1, durable: false)!=EA_STALE_GENERATION: return false
+		if ea_admission_probe(n:, faults: 4, kind: 0, status: 1, durable: false)!=EA_STALE_GENERATION: return false
+		if ea_admission_probe(n:, faults: 8, kind: 0, status: 1, durable: false)!=256+EA_OWNER_GONE: return false
+		if ea_admission_probe(n:, faults: 0, kind: 0, status: 1, durable: false)!=256+EA_QUEUED: return false
+	return true
+
+pub fn test_ea_durable_identity_and_recovery_matrix() -> bool:
+	facets no_gc, fuel
+	var issuer=EaIssuer(serial: 0, salt: 77)
+	var epoch=ea_epoch()
+	let first=ea_issue_for_owner(edit issuer:, edit epoch:, session: 7, ticket: 21, owner: 3)
+	if first.info.kind!=EA_ONE_SHOT: return false
+	if ea_admission_probe(n: 8, faults: 1, kind: 0, status: 1, durable: true)!=EA_COMMIT_REFUSED: return false
+	for recovery in 0..<2:
+		let cap=ea_issue_durable(edit issuer:, edit epoch:, session: 7, ticket: 21, owner: 3, recovery:)
+		if cap.info.kind!=EA_DURABLE or cap.info.recovery!=recovery or cap.stamp!=first.stamp: return false
+		if ea_admission_probe(n: 8, faults: 0, kind: cap.info.kind, status: EA_CANCELLED, durable: true)!=256+EA_CANCELLED: return false
+		if ea_admission_probe(n: 8, faults: 0, kind: cap.info.kind, status: EA_CONSUMED, durable: true)!=256+EA_CONSUMED: return false
+	let rotated=ea_rotate(edit epoch:)
+	if ea_preflight(epoch:, session: 7, cap: first, durable: false)!=EA_STALE_GENERATION: return false
+	let next=ea_construction(edit issuer:, edit epoch:, session: 7)
+	if next.stamp==first.stamp or next.generation==first.info.generation: return false
+	if ea_scene_generation(next.stamp)!=3 or ea_scene_generation(4294967294)!=4294967295 or ea_scene_generation(4294967295)!=0: return false
+	issuer.serial=0xffffffffffffffff
+	let again=ea_rotate(edit epoch:)
+	let none=ea_construction(edit issuer:, edit epoch:, session: 7)
+	return none.stamp==0 and issuer.serial==0xffffffffffffffff
+
+pub fn test_ea_lock_and_callbacks() -> bool:
+	facets no_gc, fuel
+	var w: FixedArray[u64,5]=fixed_new()
+	if ea_mint_step(done: 0, edit state: w.as_mut_slice())!=1: return false
+	if ea_mint_step(done: 1, edit state: w.as_mut_slice())!=2: return false
+	if ea_mint_step(done: 2, edit state: w.as_mut_slice())!=3: return false
+	if ea_mint_step(done: 3, edit state: w.as_mut_slice())!=0: return false
+	if w[0]!=1 or w[1]!=1 or (w[2]>>52)!=1: return false
+	if ea_mint_step(done: 0, edit state: w.as_mut_slice())!=0: return false
+	w[0]=0xffffffffffffffff
+	w[1]=0
+	if ea_mint_step(done: 1, edit state: w.as_mut_slice())!=4: return false
+	if ea_mint_step(done: 4, edit state: w.as_mut_slice())!=5 or w[1]!=0: return false
+	if ea_mint_step(done: 2, edit state: w.as_mut_slice())!=4: return false
+	if ea_mint_step(done: 0, edit state: w.as_mut_slice().tail_mut(1))!=5: return false
+	for done in 0..<4:
+		let r=ea_compare_step(session: 1, generation: 2, stamp: 3, asked: 4, candidate: 5, token: 6, done:, enabled: false)
+		if done<3 and r!=256+done: return false
+		if done==3 and r!=0: return false
+	if ea_compare_step(session: 1, generation: 2, stamp: 0, asked: 4, candidate: 5, token: 6, done: 1, enabled: true)!=EA_WRONG_SESSION: return false
+	if ea_compare_step(session: 1, generation: 2, stamp: 0, asked: 4, candidate: 5, token: 6, done: 1, enabled: false)!=EA_STALE_GENERATION: return false
+	if ea_ticket_request(session: 1, generation: 2, stamp: 3, asked: 1, candidate: 2, token: 3, ticket: 9, owner: 4, kind: 0, durable: true)!=EA_COMMIT_REFUSED: return false
+	return ea_ticket_request(session: 1, generation: 2, stamp: 3, asked: 1, candidate: 2, token: 3, ticket: 9, owner: 4, kind: 2, durable: true)==256
+
+pub fn test_ea_issuer_abi() -> bool:
+	facets no_gc, fuel
+	var words: FixedArray[u64,3]=fixed_new()
+	if ea_fence(edit words: words.as_mut_slice()): return false
+	words[0]=0xffffffffffffffff
+	if ea_mint(session: 1, salt: 9, edit words: words.as_mut_slice()): return false
+	if words[0]!=0xffffffffffffffff or words[1]!=0: return false
+	words[0]=12
+	if ea_mint(session: 1, salt: 9, edit words: words.as_mut_slice().tail_mut(1)): return false
+	if not ea_mint(session: 1, salt: 9, edit words: words.as_mut_slice()): return false
+	if words[0]!=13 or words[1]!=13 or words[2]!=ea_generation(previous: 12, salt: 9): return false
+	if not ea_fence(edit words: words.as_mut_slice().tail_mut(1)) or words[1]!=0 or words[2]!=0: return false
+	if ea_class_allowed(false)!=15 or ea_class_allowed(true)!=0: return false
+	if ea_owner_status(expected: 3, actual: 2, present: false, status: 0)!=11: return false
+	if ea_owner_status(expected: 3, actual: 2, present: true, status: 0)!=8: return false
+	if ea_owner_status(expected: 3, actual: 3, present: true, status: 14)!=14: return false
+	for n in 0..<22:
+		if ea_delivered(n)!=(n==0 or n==15 or n==21): return false
+	return true

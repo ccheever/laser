@@ -13,6 +13,10 @@ fn lit(s: impl AsRef<[u8]>) -> String {
 }
 
 fn main() {
+    if std::env::args().len()>1 {return fetch::dag()}
+    for n in [0_u64,1,4294967294,4294967295,4294967296,u64::MAX] {
+        println!("seam_table_size({n})=={}", u32::try_from(n).is_ok_and(|v|v!=u32::MAX));
+    }
     requests::harvest();
     requests::process_work();
     requests::vocab();

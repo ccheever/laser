@@ -20,7 +20,13 @@ laser = os.environ["LASER"]
 os.environ["TMPDIR"] = str(target.parent)
 engine = Path.cwd()
 api = engine.parents[1] / "api"
-report = {"commands": [], "passed": {}, "sources": {}}
+pin = Path(os.environ.get("KPORT","."))/"compiler-pin"
+report = {"commands": [], "passed": {}, "sources": {},
+          "rust_pin": os.environ.get("EXACT3_PIN") or os.environ["RUST_PIN"],
+          "compiler_pin": pin.read_text().strip() if pin.exists() else os.environ["LASER_PIN"],
+          "rustc": subprocess.check_output(["rustc","--version"],text=True).strip(),
+          "compiler_sha256": hashlib.sha256(Path(laser).read_bytes()).hexdigest()}
+assert report["rustc"].startswith("rustc 1.100.1 ")
 
 
 def run(cwd, *args):

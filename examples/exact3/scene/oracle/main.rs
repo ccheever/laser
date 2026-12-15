@@ -12,19 +12,25 @@ mod reorder;
 mod grid;
 mod catalogue;
 mod producer;
+mod index;
+mod generated;
 fn main() {
     if std::env::args().nth(1).as_deref()==Some("bench") { return bench(); }
     reorder::run();
     grid::run();
     catalogue::run();
+    generated::run();
+    index::run();
     run_trace();
     let mut seed = 41;
+    let mut pairs=0;
     for table in (0..129).chain([u32::MAX]).chain((0..10000).map(|_| random(&mut seed))) {
+        pairs+=1;
         assert_eq!(ffi::scene_table_bit(table).unwrap(), Header::table_bit(table));
         let n = Node { node: table, generation: !table, ..Default::default() };
         assert_eq!(ffi::scene_node_key(n.node, n.generation).unwrap(), n.key());
     }
-    println!("10130 mask and node key pairs matched");
+    println!("{pairs} mask and node key pairs matched");
 }
 fn bench() {
     let mut seed=41;
@@ -53,5 +59,5 @@ fn run_trace() {
     for (i,(a,b)) in expected.chunks_exact(6).zip(got.chunks_exact(6)).enumerate() {
         assert_eq!(a,b,"step {i}");
     }
-    println!("10000 producer transitions matched");
+    println!("{} producer transitions matched",ops.len());
 }
