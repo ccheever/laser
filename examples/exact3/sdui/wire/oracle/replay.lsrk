@@ -391,3 +391,13 @@ fn sw_replay_decimal(data: Slice[u8], count: u32) -> bool:
 		if sw_json(bits: v.arg,edit b: b.as_mut_slice())!=v.m: return false
 		if not sw_eq(b: b.as_slice(),p: 0,text: output.take(v.m)): return false
 	return c.err==0 and c.p==data.len
+
+fn sw_replay_sir(data: Slice[u8], count: u32) -> bool:
+	var c=sw_io()
+	var t: FixedArray[u64,1]=fixed_new()
+	var a: FixedArray[u64,1]=fixed_new()
+	for i in 0..<count:
+		let v=sw_vector(b: data,edit c:,edit t: t.as_mut_slice(),edit ans: a.as_mut_slice())
+		let input=data.tail(v.src)
+		if sw_sir(src: input.take(v.n),s: sw_span(p: 0,n: v.n))!=(v.err==0): return false
+	return c.err==0 and c.p==data.len
