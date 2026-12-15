@@ -11,3 +11,4 @@ walk.lsrk	51	false	true	dg_patch can only fail when the writer is already full. 
 ingest.lsrk	32	>	>=	The preceding branch consumes integer tag 7. Equality is impossible at this comparison.
 build.lsrk	39	<	<=	When dot equals size the last conjunct requires size minus itself to exceed one. It is always zero.
 build.lsrk	87	true	false	The title check asks only whether trimmed length is zero. Left trim cannot remove a nonspace and both modes return zero on all-space input.
+bridge.lsrk	45	fixes==0	false	A failed dg_append sets p.err. The immediately following append has an empty key, checks that error and returns zero without allocating. Its caller returns the same failure.
