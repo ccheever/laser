@@ -84,7 +84,7 @@ def integrate(root,work,run,stage):
     for args in commands:
         hits.unlink(missing_ok=True)
         out=run('cargo','test','--offline','--locked','--no-fail-fast','--config',
-                'profile.test.package.exact-static-web.codegen-units=31',*args,cwd=root,env=cfg)
+                'profile.test.package.exact-static-web.codegen-units=29',*args,cwd=root,env=cfg)
         witnesses=len(hits.read_text().splitlines()) if hits.exists() else 0
         stage['processes_in_k'].append(witnesses)
         assert witnesses>0, 'No runtime K calls in '+str(args)

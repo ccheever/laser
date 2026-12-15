@@ -73,8 +73,13 @@ section ending at byte zero, an out-of-range child, an empty body, an
 unknown diagnostic, the keyed origin, a duplicate projection and keyed
 failure logging now have tests. All seven original samples failed on
 rerun. Of 15 units, two contain only constants. The original facts sample
-changed a range token and its refusal alone is weak evidence. The normal
-check also changes the failure-observer bits. This is sampling. Full
+changed a range token. After the bytecode work a new facts sample
+disabled the sole gate on an otherwise fixed view. A new test observes
+the transition from no gates to one. This sample also failed on rerun.
+The [last sample per unit](oracle/seed19.tsv) retains the concrete edits.
+The normal check runs 13 independently renamed variants in one test
+compilation. Each must fail a witness that passed against the original.
+This is sampling. Full
 coverage of every predicate, poisoned plan and compound failure remains
 unproven.
 

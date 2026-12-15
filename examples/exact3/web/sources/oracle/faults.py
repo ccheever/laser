@@ -5,6 +5,7 @@ import json,re
 # The witness is the unchanged passing test with only its callee renamed.
 # A helper fault also needs its immediate consumer under the same suffix.
 FAULTS=[
+    ('gate_only','can_reask','if gates[i]!=0: return true','if false: return true'),
     ('carrier_3','carrier','if tag==3: return 1','if tag==2: return 1'),
     ('invalid','carrier','tag>7','tag>8'),
     ('secret','carrier_error','dst.len<WEB_SOURCES_SECRET.len','dst.len<=WEB_SOURCES_SECRET.len'),

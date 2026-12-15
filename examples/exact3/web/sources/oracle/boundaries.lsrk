@@ -131,3 +131,9 @@ pub fn test_web_sources_quote_chunks() -> bool:
 	let n3=web_sources_quote(edit dst: dst.as_mut_slice(), n: 0, s: b"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa<b")
 	if n3!=169 or not dst.as_slice().eq_at(0,b"\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\\u003cb\""): return false
 	return true
+
+pub fn test_web_sources_gate_only() -> bool:
+	var gates: FixedArray[u32,2]=fixed_new()
+	if web_sources_can_reask(handlers: 0, regions: 0, gates: gates.as_slice()): return false
+	gates[1]=1
+	return web_sources_can_reask(handlers: 0, regions: 0, gates: gates.as_slice())

@@ -41,7 +41,8 @@ belong to their respective groups. No shared type changes are planned.
 Join expressions, routing, resources and sources in dependency order.
 Within sources use lexical order beside the shared types and vendored
 base modules. The isolated build stages only the resource declarations it
-calls, their sanitizer and the existing lazy Rust query driver. Each plan table belongs to one call. Type rows are
+calls, their sanitizer and the existing lazy Rust query driver. Each plan
+table belongs to one call. Type rows are
 five u32 words consisting of kind, element or u32::MAX, field start, field
 count and list maximum or zero. A vector of field types and a byte store
 indexed by cumulative ends supply field data. The first offset is zero.
@@ -52,9 +53,9 @@ own four-word type rows. The two layouts are deliberately separate.
 The adapter replaces both source modules in a scratch mirror at compile
 time. It retains declarations, constants for siblings, reexports and the
 original Rust tests. It calls K at runtime, including the plan reader and
-projector from vendor/plan. The resource owner selects transaction facts and slots in K.
-The three Rust integration binaries are compiled
-from their stock paths. A per-process witness checks that each Cargo suite
+projector from vendor/plan. The resource owner selects transaction facts
+and slots in K. The three Rust integration binaries are compiled from
+their stock paths. A per-process witness checks that each Cargo suite
 reaches a K writer or the viewport mapper.
 
 The adapter still borrows Rust plans, assembles temporary columns, walks
@@ -68,7 +69,7 @@ Those costs and decisions limit the ownership claim. Keep shipping Rust.
 
 There are 1,473 lines of top-level K. Excluded scaffolding consists of
 1,099 lines of Rust and 15 of Python under oracle/adapter, plus 290 Rust,
-489 Python, 41 JavaScript and 133 K lines elsewhere under oracle.
+490 Python, 41 JavaScript and 139 K lines elsewhere under oracle.
 Generated bindings, data and vendor snapshots are excluded.
 
 ## Reproduction
@@ -83,7 +84,8 @@ node_modules the harness can expose cached Playwright to Bun via NODE_PATH.
 All build products go below CARGO_TARGET_DIR.
 
 Use `./check.sh replay` for committed K cases only and `./check.sh mutations`
-for the separate seed-19 sample of each implementation unit. Run them
+for the separate [seed-19 sample](oracle/seed19.tsv) of the implementation
+units. The two constant files have no seedable sites. Run them
 sequentially. Use `./check.sh bench` to reproduce the optimized paired
 carrier and page-helper batches in [baseline.json](baseline.json).
 See [research](research.md) for limitations.
