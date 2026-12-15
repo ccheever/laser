@@ -218,3 +218,23 @@ test row in this assignment. The CLI's Notes cost was 34,220,438
 instructions with K, 356,036 more than the Rust control. Both exceed
 the 33,762,858 ceiling. The extra cost is about 1.05% of the observed
 control, with no attribution between the adapter and K.
+
+The final adapter reached 27 distinct traced entries in contract-lower,
+including indexed queries and column expansion. The required evaluator
+suite reached three. Accordingly only the identity and token projection
+in params.rs and fallback_warning in var_tokens.rs receive rung 3 on
+the evaluator evidence. Unreached operations do not inherit that claim.
+
+The full CLI failed with one more preflight failure on the adapter than
+the control. oracle/cli-comparison.json records the six common targets,
+the additional lock failure and all 84 failed names. Both runs aborted
+their integration executable with stack overflow. The observed passing
+counts are incomplete. In a separate process, the 129 focused outcomes
+matched exactly. The failures in oracle/focus-comparison.json occur in
+both trees. All three large parameter workloads completed within their
+original CPU budgets with the indexed resolver.
+
+The lock failure in preflight occurred in the test's own try_lock at
+regressions.rs line 837. Repeating the full target on the same overlay
+with two threads passed all 77 tests. This retry is separate from the
+failed broad run.

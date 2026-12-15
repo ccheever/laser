@@ -66,3 +66,42 @@ integration and reference failures below remain open.
 * The Notes instruction check failed at 34,174,854 and 34,341,581 in
   earlier attempts. The latest adapter measured 34,220,438 versus
   33,864,402 for the pinned Rust control. Both exceed 33,762,858.
+
+## CLI control and adapter
+
+`./check.sh` exited 1 after the extra CLI's Cargo exit 101. The two
+required lower and evaluator suites passed. The broad command was
+`cargo test --offline --locked -p contract --no-fail-fast` with two
+test threads in each tree. The integration executable aborted with
+`fatal runtime error: stack overflow, aborting` in both. The numbers
+below count observed results only. No aborted remainder is counted.
+
+| Run | Passed | Failed | Ignored |
+|---|---:|---:|---:|
+| Pinned Rust | 1,793 | 83 | 1 |
+| K adapter | 1,792 | 84 | 1 |
+| Focused Rust | 126 | 3 | 0 |
+| Focused K adapter | 126 | 3 | 0 |
+
+The two broad runs failed compile_cost, it, llp1248_wave1, pages,
+ported and vnext. All 83 Rust failures were also seen on the adapter.
+The only extra failure was preflight's
+`regressions::distinct_plans_contend_for_each_shared_bundle_file`.
+At regressions.rs line 837, `lock.try_lock().unwrap()` reported
+`called Result::unwrap() on an Err value: "WouldBlock"`.
+All three large indexed parameter cases and the gallery case passed
+on the new adapter.
+
+The 129 focused CLI cases have identical outcomes. Both runs failed
+the no-design message assertion at forma_var.rs line 149. The pinned
+test looks for "forma import css" and the actual fallback diagnostic
+omits that phrase. Both failed the motion_feel preference test with
+`left: Null` and `right: true` and the reduced-motion update test
+with ``reduced: the app chose `none` ``. The two comparison JSON files
+in oracle list exact names and results. The lane retains the original
+stdout and stderr under scratch/reference-cli, scratch/reference-focus,
+scratch/target/cl_params/contract.log and scratch/target/cl_params/focus.log.
+
+The complete preflight target passed all 77 tests on an immediate rerun
+using the same overlay, two test threads and unchanged assertions. The
+initial lock error is retained above and in oracle/cli-comparison.json.
