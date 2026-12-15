@@ -68,8 +68,8 @@ The ABI uses u32 lengths for individual payloads and the packed path list.
 Aggregate state bytes are separate loans. Greater-than-u32 objects are
 outside the tested range. The host retains physical allocations and
 translates typed Rust results. The adapter has no serde derives. The
-oracle contains 2333 Rust lines and 630 Python and JavaScript lines. The
-adapter contains 2810 Rust lines before generated bindings and constants.
+oracle contains 2606 Rust lines and 641 Python and JavaScript lines. The
+adapter contains 3402 Rust lines before generated bindings and constants.
 None counts toward coverage.
 
 `./check.sh differential` runs through rung 2. The default command also
@@ -221,3 +221,13 @@ candidate and updates six counters. The engine owns opaque capabilities.
 The call_failures group checks the work bound for one and eight independent
 and dependent releases. The private oracle also runs both cancellation
 policies and skips presentation under a seed.
+
+## HTTP failure probes
+
+The requests group compares the pinned failure_law workloads with one
+and eight releases. K selects five injections per live release, checks
+work fields, counts outcomes and selects the first gap or a candidate.
+It orders distinct replay reasons, chooses the failure word and returns
+the final claim tag and messages. The adapter passes session and engine
+values across the typed boundary, packages public evidence and calls the
+replay dependency. The host catches the engine panic at the fork.

@@ -1,3 +1,4 @@
+mod http;
 mod calls;
 use crate::{child::Journal, replay as original, walk::Input};
 use serde_json::json;
@@ -117,6 +118,7 @@ fn replay() {
 pub fn run() {
     match std::env::args().nth(1).unwrap().as_str() {
         "replay" => replay(),
+        "requests" => http::run(),
         "call_failures" => calls::run(),
         "bench" => bench(),
         _ => panic!(),
@@ -125,6 +127,7 @@ pub fn run() {
 
 fn bench() {
     calls::bench();
+    http::bench();
     use std::{hint::black_box, time::Instant};
     let items: Vec<String> = [
         "open /",

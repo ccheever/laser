@@ -9,11 +9,11 @@ session/verify/src/facts.rs,301,src,untouched,0,,Rust owns module
 session/verify/src/failure_replay.rs,133,src,untouched,0,,Rust owns module
 session/verify/src/failure_view.rs,81,src,complete,2,failure_view.lsrk,"K selects targets, reads, positive arms and aliases and checks exact guard bytecode. Plan, engine and schema supply observations."
 session/verify/src/key.rs,250,src,complete,2,key.lsrk,"K owns schema, route and control selection, scene rendering, state reduction, work order and hash. Host retains snapshot and output loans."
-session/verify/src/key_tests.rs,79,test,untouched,0,,Rust oracle only
+session/verify/src/key_tests.rs,79,test,replayed,2,key.lsrk,"All three tests exercised the K projection and passed in the integrated build. Suite gate remains red."
 session/verify/src/lib.rs,457,src,untouched,0,,Rust owns module
 session/verify/src/properties.rs,458,src,untouched,0,,Rust owns module
 session/verify/src/replay.rs,225,src,complete,2,replay.lsrk,"K drives session operations and cleanup policy, claim directory retries, recording, observation and JSON test steps. Rust owns handles and issues selected operations."
-session/verify/src/requests.rs,268,src,untouched,0,,Rust owns module
+session/verify/src/requests.rs,268,src,complete,1,requests.lsrk,"K owns HTTP failure policy, gaps, counters, work comparisons and claim decisions. Rust dispatches engine operations and materializes claim fields. Combined comparison pending."
 session/verify/src/requests_tests.rs,557,test,untouched,0,,Rust oracle only
 session/verify/src/results.rs,419,src,untouched,0,,Rust owns module
 session/verify/src/results_tests.rs,157,test,untouched,0,,Rust oracle only

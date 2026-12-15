@@ -32,6 +32,8 @@ groups['replay']=groups['scene']+['statics.lsrk','vendor/base/json.lsrk','replay
 
 groups['call_failures']=groups['scene']+['call_failures.lsrk']
 
+groups['requests']=groups['scene']+['statics.lsrk','requests.lsrk']
+
 def literal(data):
     if isinstance(data,str):
         data=data.encode()
@@ -69,6 +71,9 @@ def cases(group):
         for late,items,r,c,o in records(group):
             t=bytes(a+2*b for a,b in items)
             yield f'vfy_calls_case(late: {str(late).lower()},tickets: {literal(t)},releases: {r},cancelled: {c},outcomes: {o})'
+    elif group=='requests':
+        for count,detail in records(group):
+            yield f'vfy_http_case(count: {count},detail: {literal(detail)})'
     elif group=='replay':
         for x,quoted,ok,y in records('replay'):
             yield f'vfy_step_case(input: {literal(x)},quote: {str(quoted).lower()},ok: {str(ok).lower()},expected: {literal(y)})'

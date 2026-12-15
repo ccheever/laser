@@ -262,3 +262,15 @@ space for the worst JSON expansion. A short initial buffer followed by
 retry on expansion could reduce retained capacity. The drive job uses
 16 bytes plus host session handles. This measures no session startup
 or integrated verification cost.
+
+## Failure probes
+
+[observed] For 16 checks per measurement on a single release the
+app-call median difference was −3.1% (−21.9 to 26.5%, Rust control
+−12.4%). For HTTP it was −5.8% (−18.0 to 22.0%, control −8.1%).
+Neither establishes parity. Both paths include a new engine per fork.
+The inline checks were 72 bytes on both sides for calls and 152 for
+HTTP. K borrows a further 48 and 40 bytes for counters respectively.
+Compare long schedules separately. Folding typed engine replies into
+one buffer per batch might reduce the number of ABI crossings without
+allowing a probe to read the following input before its own settlement.
