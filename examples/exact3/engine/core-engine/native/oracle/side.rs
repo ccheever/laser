@@ -21,11 +21,26 @@ fn ce_native_side_inputs() {
         .unwrap();
     }
     let mut seed = 191826u32;
+    let mut inputs = vec![];
     for x in [
         "-0", "0.1", "-1e250", "1e309", "1e-323", "+2.50", "NaN", "-inf", "", " 1", "1.", "0x01",
     ] {
         seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
         let wire = format!("x-exact/move\n{x}\n{seed}\n-3.25\n0\n海\n");
+        inputs.push(wire);
+    }
+    for kind in ["x-exac/", "x-exact/", "x-exact/a", "y-exact/a"] {
+        inputs.push(format!("{kind}\n1\n2\n3\n4\nbody"));
+    }
+    inputs.extend(
+        [
+            "x-exact/a",
+            "x-exact/a\n1\n2\n3\n4",
+            "x-exact/a\n1\n2\n3\n4\n",
+        ]
+        .map(str::to_owned),
+    );
+    for wire in inputs {
         for (tag, event) in [EventKind::Dragover, EventKind::Dragleave, EventKind::Drop]
             .into_iter()
             .enumerate()

@@ -1,9 +1,9 @@
 # Response to the independent game/math audit
 
-The audit used Linux x86-64 at c1d03708. The follow-up uses macOS
-arm64, Rust 1.100.1 and Laser dc92ac9b. [Evidence](evidence.json)
-records the exact pins, host and commands. The coordinator decides
-whether any row advances beyond rung 3.
+Round 1 used Linux x86-64 at c1d03708 and a macOS arm64 follow-up on
+dc92ac9b. The [receipt](evidence.json) now records the second follow-up
+on 378c10b8 with Rust 1.100.1. The six rows and their rung 3 scope stand
+as confirmed in round 2. The coordinator owns higher rung decisions.
 
 ## F1 — opposite zeros in min and max
 
@@ -119,12 +119,102 @@ inputs. The three-arm replay compares all result words. The native ABI
 and Node Wasm loops also consume the whole stream. The receipt derives
 row counts from file lengths and checks both completion logs.
 
-## Follow-up result
+## Round 1 result on dc92ac9b
 
-The full check exited 0. The 6,349 replay checks, 128 suite checks and
-all 97 mutation rejections are recorded in evidence.json. Both targets
+The earlier check exited 0 with 6,349 replay checks and 128 suite
+checks. It reported 97 mutation rejections. F11 invalidates one of those
+results because that compiler silently accepted an unknown name. Only
+96 of the original 97 were valid tests. Both targets
 matched the 103,512 full packets and one million additional scalar rows.
 The original Rust tests passed through K (18 debug, 14 release and one
 explicit exhaustive release), along with three additional adapter checks
-per profile and 130 audio tests. The independent rerun remains with the
-coordinator.
+per profile and 130 audio tests.
+
+## Round 2
+
+### F11 — the shader edit hit a declaration
+
+The previous check stopped with exit 1. I reproduced the diagnostic
+[LSR0102] for the unknown K function `gm_shader_fns` on the current compiler.
+The edit had renamed a declaration. oracle/mutate.py now searches inside
+the selected body and changes the emitted prefix from `pub fn gm_` to
+`pub fn gn_`. The edited module builds and fails
+`test_gm_shader_generation`. The runtime mutation gate still requires
+an actual failing check for every edit.
+
+### F12 — NaN operand selection
+
+oracle/audit.rs calls the Rust helpers with NaN and 1 in both orders
+and with two NaNs. oracle/audit.lsrk compares the result words with
+arithmetic NaNs normalized by class. Removing the first-operand NaN
+clause from min (N1) or max (N1-max) fails `test_gm_fixture_audit`.
+
+### F13 — unit magnitude and infinite exponent
+
+The same Rust and K fixture covers bases bf7fffff, bf800000 and bf800001
+with each infinity as exponent. Both unit cases return 3f800000.
+Deleting the exact-unit branch (N3) fails `test_gm_fixture_audit`.
+
+### F14 — short joined output
+
+`test_gm_joined_room` checks span [0, 4] over abcd, with capacities
+2, 3, 4 and 5. The first two require status 4, size 4, position zero
+and unchanged bytes. The others require exact output and any spare
+byte untouched. This checks the K contract directly. Removing the
+refusal (N6) traps in that test. The separate gm_typed test remains.
+
+### Implementation sweep
+
+I ran kmutate once per game/math implementation file with its default
+sample (up to 40, seed 1), two jobs and `bash oracle/accept.sh` in
+each copy. This includes the generated definitions. The unchanged
+vendor/game-data snapshot belongs to the dependency. There were no
+timeouts. The two zero rows had no candidates under the tool's rules.
+
+| File | Seeded | Initially refused | Caught by added checks | Equivalent | Added checks or gate |
+|---|---:|---:|---:|---:|---|
+| types.lsrk | 0 | 0 | 0 | 0 | Record declarations |
+| array.lsrk | 40 | 37 | 3 | 0 | Unequal lengths and quaternion row positions |
+| data.lsrk | 40 | 25 | 15 | 0 | Record sizes, invalid kinds, field tags, defaults and inline metadata |
+| shader_fns.lsrk | 40 | 35 | 3 | 2 | Unsigned split, short suffix and embedded digits |
+| shaders/expand.lsrk | 40 | 34 | 5 | 1 | Copy room, comparison boundaries, empty arguments, unknown call and final identifier |
+| power.lsrk | 40 | 31 | 5 | 4 | Split exponents near overflow and ½, reciprocal, square and 2^27 |
+| scalar.lsrk | 40 | 35 | 1 | 4 | Integral threshold at ±2^23 |
+| turn.lsrk | 40 | 29 | 10 | 1 | 2/π digits, carry, rounding, extra digits and quadrant cut |
+| vector.lsrk | 40 | 32 | 8 | 0 | Two half-turn ties, finite components and equality with one changed field |
+| mix.lsrk | 0 | 0 | 0 | 0 | Forwarding functions, exercised by the named mutations |
+| shaders/definitions.lsrk | 40 | 40 | 0 | 0 | Byte comparison with regenerated output |
+| Total | 360 | 298 | 50 | 12 | |
+
+The initial column includes build and regeneration failures. The
+acceptance command joined the K sources, checked regenerated shader
+definitions and ran the committed fixtures and Rust streams on Wasm.
+During the sweep I added guard tests and enabled release optimization
+for the copy builds. A fresh archive of the final code passed the
+unchanged control with 39 checks, four overflow refusals and five
+streams.
+
+I rechecked the 62 survivors in a three-arm batch. Each edit used a
+separate copy of the affected function and its callers up to the guard.
+For repeated operators on one line I checked every matching position.
+All 16 original guards passed. Of the 74 edited checks, 61 failed and
+13 passed, including repeated positions. Mapping back to the sampled
+edits gives the last two counts in the table. The
+[equivalence notes](mutation-survivors.tsv) give the reason for each
+remaining edit. The 16 regressions run in check.sh. This exploratory
+sample is separate from the 101 named edits, each of which must produce
+a test failure on every full run.
+
+### Round 2 result
+
+The full check exited 0 on 378c10b8 in a fresh build and cache directory
+outside the checkout. The [receipt](evidence.json) records 6,350 replay
+checks, 129 suite checks (19 shared with replay), 16 additional checks
+and 101 named mutation failures. Native and Wasm each matched 103,512
+packets and one million additional scalar rows. The native sweep covered
+all 2^32 square-root inputs. The adapter passed the original math tests
+(18 debug, 14 release and one explicit exhaustive release), three extra
+checks per profile and 130 audio tests. Both targets verified with
+504 of 590 library sites approved, or 605 of 747 with the packet probe.
+The remaining sites keep runtime checks. The two verifier examples are
+covered by the overflow refusal tests.

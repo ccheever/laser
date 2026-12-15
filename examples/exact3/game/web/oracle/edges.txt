@@ -1,0 +1,16 @@
+name 65506 None
+name 65507 Some("publications: name is 65507 bytes; fix: shorten it to 65506 UTF-8 bytes")
+name 65507 Some("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"; fix: remove the leading byte order mark")
+name 65507 Some("publications: name is 65507 bytes; fix: shorten it to 65506 UTF-8 bytes")
+name 65506 Some("aaaaaaaaaaaaaaaaaaaaa\"; fix: use a nonempty, printable name other than __proto__")
+hints before 1
+hints after 0
+held [48, 9, 114, 105, 103, 104, 116, 10]
+install 0
+rebind 0
+resume 4 0 ""
+resume 5 1 "E0121"
+attach 0
+read 0
+wants 2
+print actions: duplicate "a"; fix: declare the name once in this table

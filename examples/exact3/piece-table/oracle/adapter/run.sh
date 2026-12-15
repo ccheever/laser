@@ -3,7 +3,7 @@ source oracle/env.sh
 export PORT_DIR="$PWD" BINDINGS="$s/abi/port.rs" CARGO_NET_OFFLINE=true RUST_TEST_THREADS=1
 ref="$RUST_TREE"
 dir=$(mktemp -d "$s/loop.XXXXXX")
-if [ "$(uname)" = Darwin ]; then cp -cR "$ref/." "$dir"; else cp -R "$ref/." "$dir"; fi
+python3 oracle/adapter/snapshot.py "$ref" "$dir"
 if [ "${1:-}" != stock ]; then
     cp oracle/adapter/lib.rs "$dir/piece-table/src/lib.rs"
     sed -n '/^#\[cfg(test)\]/,$p' "$ref/piece-table/src/source.rs" >> "$dir/piece-table/src/lib.rs"

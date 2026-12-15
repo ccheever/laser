@@ -4,7 +4,7 @@ def projection(tables, names):
     for i,t in enumerate(tables):
         name=t['name']
         if name not in names: continue
-        code.append(f'if !p.{name}.is_empty() {{v.push({i});v.extend((p.{name}.len() as u32).to_le_bytes());for r in p.{name}.iter() {{')
+        code.append(f'if !p.{name}.is_empty() {{v.push({i});v.extend((u32::try_from(p.{name}.len()).unwrap()).to_le_bytes());for r in p.{name}.iter() {{')
         for f in t['fields']:
             kind=f['codec'].split(':')[0]
             x='r.'+f['name']

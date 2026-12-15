@@ -334,10 +334,10 @@ differences which would overflow ordinary interpolation.
 ## Mutation audit at 378c10b8
 
 [observed] The coordinator's kmutate sampled 40 changes in each of
-15 implementation files. Each command rebuilt the changed K with
+17 implementation files. Each command rebuilt the changed K with
 --release --lean for WebAssembly and ran the checked-in vector replay
-through Node. The 600 results in oracle/kmutate.tsv include compile
-refusals. Of these, 538 were refused and 62 survived. Each remaining
+through Node. The 680 results in oracle/kmutate.tsv include compile
+refusals. Of these, 612 were refused and 68 survived. Each remaining
 change has an explanation in mutation-survivors.tsv. The private
 0xfffffffe dirty limit is equivalent at the publication boundary
 only. An extra word in uncommitted scratch is never consumed.
@@ -385,3 +385,63 @@ edits. Four surviving checks at index.lsrk line 64 follow successful
 removal of a full six-word node. Two at walk.lsrk line 31 follow a
 guard requiring the chunk and predecessor width to be zero together.
 No generated change to owners.lsrk survived.
+
+## Full sparse ownership and scoped routing
+
+[observed] The final join on 95645d51d contains the sparse directory
+transaction and view-key routing. The [frame pairs](oracle/schedule/routing-frame/frame.csv)
+show a +28.50% median time change against shipping with 95% interval
++15.80% to +30.95%. The repeated Rust control moved −5.68% [−12.12,
+−1.25]. Median peak RSS was 3,522,560 bytes for shipping and the
+control, 3,538,944 for the adapter. The raw builder, screen and fit
+samples are in the same directory. [Storage measurements](storage/research.md#page-ownership-and-boundary-call-profile)
+include matched and shipping Rust, profile and reruns. Keep shipping
+Rust for this experiment.
+
+[observed] Native unchanged record imports supported all 98 exported
+read-only SlabViews and editable record slices. The harness copied
+every field and rejected 196 empty loans. Both the native and joined
+Wasm probes proved 392/392 sites. A helper import with a SlabView
+argument failed LSR0203. A Slice[u32] control compiled. The limitation
+and remedies are in BLOCKERS.md. The [derived length proposal](tail-length.rfc.md)
+addresses the repeated bounds tests in sparse storage.
+
+[observed] The updated generated audit covers 680 changes across 17
+files. It rejected 612 with 68 equivalent survivors. The sparse tests
+now require refusal before mutation with a short loan and preservation
+of surviving instance pages. Deleting an absent page while another
+page is present has its own vector. The routing survivor assigns the
+same length when the two lengths are equal.
+
+## Supplemental native readbacks
+
+[observed] The [six additional tests](oracle/adapter/readbacks.json)
+used the same archive as the [routing overlay](oracle/adapter/routing-integration.json).
+The four-event sprite and tile check visited 28,561 paths, or
+114,244 events. Both counted GPU paths ran on Metal. The unmodified
+Rust and overlay runs emitted identical target frames and counted
+frames for the ordinary and seeded exporter, plus 2D packets at
+zero and 16,384 particle slots. All 64,236 bytes matched. These
+are additional integration checks. The ledger gives no new file
+credit for these cases and the default ignored counts remain unchanged.
+
+[observed] The update to WORKAROUNDS through R8 was checked against the
+production join. It contains no Unicode lookup and no platform C math
+calls. The active game-math dependency uses the correctly rounded IEEE
+binary32 square root instruction, matching the Rust game-math sqrt
+entry. The unused manifest copy of base 001 text flagged by ADOPT-005
+is outside the joined subset. Revisit it before enabling a text consumer.
+
+
+## Shared record array ABI
+
+[observed] The exact 13,317-byte standalone Wasm probe built by the
+combined check also ran in Node. It copied all 484 fields of 98
+records. Empty input and output were independently refused for each
+record. The script checked the destination guards and compared the
+field bytes with their source. Padding has no contract. The independent
+rebuild and replay generated identical Wasm bytes. See
+[results and hashes](oracle/record-loans.json) and
+[the probe](oracle/record-loans.js). This validates the exported
+record rows on this layout. It does not unblock imported K functions
+with SlabView arguments or a callback that expects owned Rust keys.

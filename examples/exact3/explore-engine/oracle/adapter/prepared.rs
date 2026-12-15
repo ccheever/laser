@@ -60,10 +60,11 @@ impl Prepared {
         self
     }
     pub fn host(&self) -> HostPolicy {
-        [HostPolicy::Discard, HostPolicy::Keep][(self.config >> 4) as usize]
+        [HostPolicy::Discard, HostPolicy::Keep]
+            [ee_config_field(self.config, true).unwrap() as usize]
     }
     pub fn subject_id(&self) -> u16 {
-        (self.config & 15) as u16
+        ee_config_field(self.config, false).unwrap() as u16
     }
     pub fn plan(&self) -> &Plan {
         &self.plan
@@ -77,12 +78,41 @@ impl Prepared {
             .unwrap()
     }
     pub fn compile(app: Fixture) -> Result<Self, String> {
-        let plan = compile_plan(app, None).map_err(|e| format!("{app:?}: {e}"))?;
+        let plan = compile_plan(app, None).map_err(|e| {
+            let name = format!("{app:?}");
+            let mut dst = vec![0; name.len() + e.len() + 2];
+            let n = ee_compile_error(name.as_bytes(), e.as_bytes(), &mut dst).unwrap();
+            dst.truncate(n as usize);
+            String::from_utf8(dst).unwrap()
+        })?;
         Ok(Self {
             app,
             plan: Arc::new(plan),
             config: ee_config(app as u32, 0).unwrap(),
         })
+    }
+}
+
+fn decode(text: &str) -> Result<Schedule, String> {
+    let mut m = vec![0; 64 + text.len()];
+    let mut dst = vec![0; 2 + text.len()];
+    loop {
+        let n = ee_decode_schedule(text.as_bytes(), &mut m, &mut dst).unwrap();
+        if n < 0 {
+            return Err(format!("Invalid embedded schedule ({n})"));
+        }
+        if n > 0 {
+            return Ok(Schedule {
+                scenario: dst[0] as _,
+                seed: dst[1],
+                commands: dst[2..n as usize]
+                    .chunks_exact(6)
+                    .map(|row| unpack(row, &[]))
+                    .collect(),
+            });
+        }
+        m.resize(m.len() * 2, 0);
+        dst.resize(dst.len() * 2, 0);
     }
 }
 
@@ -101,8 +131,8 @@ pub fn catalogue_replays() -> Result<Vec<(String, HostPolicy, Schedule, Schedule
         result.push((
             name,
             HostPolicy::parse(&read(1))?,
-            Schedule::from_text(&read(2))?,
-            Schedule::from_text(&read(3))?,
+            decode(&read(2))?,
+            decode(&read(3))?,
         ));
     }
     Ok(result)

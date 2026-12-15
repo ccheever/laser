@@ -1,0 +1,59 @@
+@export_abi
+pub fn cl_motion_is_row(name: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  if cl_same(a: name, b: b"transition") or cl_same(a: name, b: b"animation"): return true
+  if cl_same(a: name, b: b"-exact-exit-animation") or cl_same(a: name, b: b"-exact-layout-transition"): return true
+  var i: u32=0
+  if name.len>=10 and name.eq_at(0, b"transition"): i=10
+  if name.len>=9 and name.eq_at(0, b"animation"): i=9
+  if i==0: return false
+  let suffix=name.tail(i)
+  if cl_same(a: suffix, b: b"-duration") or cl_same(a: suffix, b: b"Duration"): return true
+  if cl_same(a: suffix, b: b"-delay") or cl_same(a: suffix, b: b"Delay"): return true
+  return cl_same(a: suffix, b: b"-timing-function") or cl_same(a: suffix, b: b"TimingFunction")
+
+// Each site keeps the first occurrence of each name, in encounter order.
+// Use the pair's byte offset as its stable identity within the borrowed table.
+@export_abi
+pub fn cl_motion_text(text, tokens: Slice[u8], flags: u32, edit dst: Slice[u8], edit site: Slice[u32]) -> u64:
+  facets no_gc, fuel
+  if not cl_text(text) or not cl_params_table(tokens) or site.len==0: return 0xffffffffffffffff
+  var q=as_u8(flags>>8)
+  var start: u32=0
+  var i: u32=0
+  var n: u32=0
+  var used: u32=1
+  while i<text.len:
+    let c=text[i]
+    if q!=0:
+      if c==q: q=0
+      i=i+1
+      continue
+    if c==34 or c==39: q=c
+    if not cl_params_word(c):
+      i=i+1
+      continue
+    let at=i
+    var dot=false
+    while i<text.len and cl_params_word(text[i]):
+      if text[i]==46: dot=true
+      i=i+1
+    if not dot or (at==0 and (flags&1)!=0) or (i==text.len and (flags&2)!=0): continue
+    let p=cl_params_lookup(data: tokens, key: text.tail(at).take(i-at), prefix: false)
+    if p.end==0: continue
+    n=cl_put(edit dst:, pos: n, part: text.tail(start).take(at-start))
+    n=cl_put(edit dst:, pos: n, part: tokens.tail(p.value).take(p.end-p.value))
+    start=i
+    var seen=false
+    let size=used
+    for j in 1..<size:
+      if site[j]==p.key-8: seen=true
+    if not seen:
+      if used==site.len: return 0xffffffffffffffff
+      site[used]=p.key-8
+      used=used+1
+  site[0]=as_u32(q)
+  if used==1: return 0
+  n=cl_put(edit dst:, pos: n, part: text.tail(start))
+  if n==CL_NONE: return 0xffffffffffffffff
+  return (as_u64(used-1)<<32)|as_u64(n)

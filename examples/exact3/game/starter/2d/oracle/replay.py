@@ -33,7 +33,9 @@ def unique(src):
 if __name__ == '__main__':
     suite = joined() + '\n' + Path('oracle/vectors.lsrk').read_text()
     unique(suite)
-    with tempfile.TemporaryDirectory(dir=os.environ['CARGO_TARGET_DIR']) as scratch:
+    parent = os.environ.get('CARGO_TARGET_DIR')
+    if parent: Path(parent).mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=parent) as scratch:
         Path(scratch, 'suite.lsrk').write_text(suite)
         result = subprocess.run([os.environ['LASER'], 'test', 'suite.lsrk'], cwd=scratch)
         raise SystemExit(result.returncode)

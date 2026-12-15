@@ -194,7 +194,7 @@ impl Names {
                     }
                     17 => self.barrier(borrowed.or(owned.as_ref()).unwrap())?,
                     11 => self.rename(&from.to_owned(), &to.to_owned())?,
-                    22 => self.directory(to.parent().ok_or(io::ErrorKind::InvalidInput)?)?,
+                    22 => self.directory(fh_parent(to)?)?,
                     other => panic!("invalid publication effect {other}"),
                 }
                 Ok(0)
@@ -354,5 +354,15 @@ impl Names {
     ) -> io::Result<T> {
         self.fh_check(4)?;
         op(self)
+    }
+}
+
+fn fh_parent(path: &Path) -> io::Result<&Path> {
+    use std::ffi::OsStr;
+    use std::os::unix::ffi::OsStrExt;
+    let raw = path.as_os_str().as_bytes();
+    match fh_k::fh_parent_len(raw).unwrap() {
+        u32::MAX => Err(io::ErrorKind::InvalidInput.into()),
+        n => Ok(Path::new(OsStr::from_bytes(&raw[..n as usize]))),
     }
 }

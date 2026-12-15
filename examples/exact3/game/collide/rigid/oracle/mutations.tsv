@@ -39,3 +39,8 @@ if field and ((dx== -2	if field and ((dx== -1
 0xcbf29ce484222325	0xcbf29ce484222324
 if a[14]==0 and not unchecked	if a[14]!=0 and not unchecked
 if not found or p<best:	if not found or p>best:
+pending>RG_MAX-since	pending>=RG_MAX-since
+return rows<=4294967295/as_u64(stride)	return rows<4294967295/as_u64(stride)
+if a[5]>RG_MAX-a[4]: return 10	if a[5]>RG_MAX-a[4]: return 3
+if h[ghost]==RG_MAX: return 6	if h[ghost]==RG_MAX: return 7
+if used>limit: return 2	if used>limit: return 0

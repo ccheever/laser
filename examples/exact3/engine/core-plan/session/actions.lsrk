@@ -6,10 +6,15 @@ pub fn cp_session_preflight(action, total, expected, actual: u64) -> u32:
 	if actual!=expected: return 11
 	return 0
 
-// Admitted root-number actions with a single live operand. The caller
+const CP_ACTION_PUBLISH: u32=0
+const CP_ACTION_INTENTS: u32=1
+const CP_ACTION_STAGE: u32=2
+const CP_ACTION_DERIVE: u32=3
+
+// Admitted root-number actions with local bindings and branches. The caller
 // supplies the action table bound, parameter count and declared writes.
 // An unsupported body returns 12 without publishing any candidate.
-fn cp_session_action(edit roots: Arena[CpSessionNumber], code: Slice[u8], args: Slice[u64], edit msg: Slice[u64]) -> u32:
+fn cp_session_execute(edit roots: Arena[CpSessionNumber], code: Slice[u8], args: Slice[u64], edit msg: Slice[u64], mode: u32, edit intents: Slice[u64]) -> u32:
 	facets no_gc, fuel
 	let action=msg[0]
 	let preflight=cp_session_preflight(action:, total: msg[1], expected: msg[2], actual: msg[3])
@@ -23,22 +28,56 @@ fn cp_session_action(edit roots: Arena[CpSessionNumber], code: Slice[u8], args: 
 		if not cp_session_finite(args[i]):
 			msg[0]=as_u64(i)
 			return 10
-	let status=cp_session_stage(edit roots:, action: true, edit msg:)
-	if status!=0: return status
-	var pc: u32=0
-	var full=false
-	var value: u64=0
-	var step: FixedArray[u64,4]=fixed_new()
-	while pc<code.len:
-		let next=ce_instruction(s: code, pc:, edit args: step.as_mut_slice())
-		if next==CE_BAD or next<=pc: return 8
-		let op=step[0]
-		let arg=step[1]
+	// Every admitted instruction advances, including forward jumps. At
+	// most one new number (9 bytes) per step plus the six initial bytes.
+	var steps: FixedArray[u64,512]=fixed_new()
+	let lowered=ce_lower(s: code, edit steps: steps.as_mut_slice())
+	if as_u32(lowered>>32)==CE_SPACE: return 6
+	if lowered>256: return 8
+	var mem: FixedArray[u32,512]=fixed_new()
+	var heap: FixedArray[u8,2310]=fixed_new()
+	var frame=ce_frame(n: as_u32(lowered), limit: 256, depth: 0)
+	var writer=ce_writer(2310)
+	if ce_init(edit h: heap.as_mut_slice(), edit w: writer, edit mem: mem.as_mut_slice(), edit f: frame, locals: b"")!=0: return 6
+	if mode!=CP_ACTION_DERIVE:
+		let status=cp_session_stage(edit roots:, action: true, edit msg:)
+		if status!=0: return status
+	// Evaluation records all write PCs, even if settlement later refuses
+	// a nonfinite value. Retain the first bad slot in program order.
+	var written: u32=0
+	var invalid: u64=0xffffffffffffffff
+	while frame.next<frame.end:
+		let head=steps[frame.next*2]
+		let pc=as_u32(head>>32)
+		let op=as_u32(head)&255
+		let arg=steps[frame.next*2+1]
+		frame.next+=1
+		frame.op=op
+		frame.pc=pc
 		if op==40:
-			if full or next!=code.len: return 12
+			if frame.next!=frame.end: return 12
+			if mode==CP_ACTION_DERIVE:
+				if frame.sp!=1: return 12
+				let top=mem[0]
+				if heap[top]!=0: return 12
+				let result=heap.as_slice().read_u64_le(top+1)
+				if not cp_session_finite(result):
+					msg[0]=msg[5]
+					return 14
+				msg[0]=result
+				return 0
+			if frame.sp!=0: return 12
+			if mode==CP_ACTION_INTENTS:
+				msg[0]=as_u64(written)
+				return 0
+			if invalid!=0xffffffffffffffff:
+				msg[0]=invalid
+				return 10
+			if mode==CP_ACTION_STAGE: return 0
 			return cp_session_publish(edit roots:, report: false, edit msg:)
+		if mode==CP_ACTION_DERIVE and (op==34 or op==9): return 12
 		if op==34:
-			if not full or arg>=as_u64(roots.len): return 8
+			if frame.sp==0 or arg>=as_u64(roots.len): return 8
 			var declared=false
 			for j in count..<args.len:
 				if args[j]==arg: declared=true
@@ -46,26 +85,58 @@ fn cp_session_action(edit roots: Arena[CpSessionNumber], code: Slice[u8], args: 
 				msg[0]=as_u64(pc)
 				msg[1]=arg
 				return 13
-			if not cp_session_finite(value):
-				msg[0]=arg
-				return 10
+			frame.sp-=1
+			let at=mem[frame.sp]
+			if heap[at]!=0: return 12
+			let value=heap.as_slice().read_u64_le(at+1)
+			if invalid==0xffffffffffffffff and not cp_session_finite(value): invalid=arg
 			let id=as_u32(arg)
 			var slot=roots.at(id)
 			slot.candidate=value
 			slot.last_pc=(action<<32)|as_u64(pc)
+			if mode==CP_ACTION_INTENTS:
+				if written>=intents.len/3: return 6
+				intents[3*written]=arg
+				intents[3*written+1]=value
+				intents[3*written+2]=slot.last_pc
+				written+=1
 			roots[id]=slot
-			full=false
-		else:
-			if full: return 12
-			if op==0: value=arg
-			else:
-				if op==6:
-					if arg>=as_u64(roots.len): return 8
-					value=cp_session_snapshot(roots.at(as_u32(arg)))
+			continue
+		var err: u32=0
+		if op==6 or op==9:
+			var value: u64=0
+			if op==6:
+				if arg>=as_u64(roots.len): return 8
+				if mode==CP_ACTION_DERIVE:
+					value=roots.at(as_u32(arg)).candidate
 				else:
-					if op!=9: return 12
-					if arg>=as_u64(count): return 8
-					value=args[as_u32(arg)]
-			full=true
-		pc=next
+					value=cp_session_snapshot(roots.at(as_u32(arg)))
+			else:
+				if arg>=as_u64(count): return 8
+				value=args[as_u32(arg)]
+			err=ce_push_number(edit f: frame, edit mem: mem.as_mut_slice(), edit h: heap.as_mut_slice(), edit w: writer, bits: value)
+		else:
+			if op>=37 and op<=39:
+				err=ce_callback(edit f: frame, edit mem: mem.as_mut_slice(), edit h: heap.as_mut_slice(), edit w: writer, steps: steps.as_slice(), arg: as_u32(arg))
+			else:
+				if op>1 and (op<15 or op>27) and op!=29 and op!=30 and op!=36: return 12
+				err=ce_expression(edit f: frame, edit mem: mem.as_mut_slice(), edit h: heap.as_mut_slice(), edit w: writer, steps: steps.as_slice(), arg:)
+		if err==CE_WORDS or err==CE_SPACE: return 6
+		if err!=0: return 12
 	return 8
+
+fn cp_session_action(edit roots: Arena[CpSessionNumber], code: Slice[u8], args: Slice[u64], edit msg: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	var unused: FixedArray[u64,1]=fixed_new()
+	return cp_session_execute(edit roots:, code:, args:, edit msg:, mode: CP_ACTION_PUBLISH, edit intents: unused.as_mut_slice())
+
+// The mounted graph owns settlement. Give it every store in program
+// order, including writes that its value check will later reject.
+// The caller may read the output count and triples only on success.
+pub fn cp_session_intents(code: Slice[u8], initial, args: Slice[u64], edit msg: Slice[u64], edit intents: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if msg.len<4: return 8
+	var roots: Arena[CpSessionNumber]=arena_new(0)
+	let status=cp_session_roots(edit roots:, initial:)
+	if status!=0: return status
+	return cp_session_execute(edit roots:, code:, args:, edit msg:, mode: CP_ACTION_INTENTS, edit intents:)

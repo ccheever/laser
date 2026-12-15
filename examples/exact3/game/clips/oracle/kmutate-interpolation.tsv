@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
-interpolation.lsrk	15	1	true	false	refused	4	return GcxValue(x: q.x, y: q.y, z: q.z, w: q.w, steps:, ok: true)
-interpolation.lsrk	18	1	false	true	refused	4	return GcxValue(x: 0.0, y: 0.0, z: 0.0, w: 0.0, steps: false, ok: false)
-interpolation.lsrk	18	1	false	true	refused	4	return GcxValue(x: 0.0, y: 0.0, z: 0.0, w: 0.0, steps: false, ok: false)
-interpolation.lsrk	24	1	v.len<16 or start>=end	false	refused	5	if v.len<16 or start>=end: return gcx_empty()
-interpolation.lsrk	24	1	v.len<16 or start>=end	true	refused	4	if v.len<16 or start>=end: return gcx_empty()
-interpolation.lsrk	24	1	>=	>	refused	5	if v.len<16 or start>=end: return gcx_empty()
-interpolation.lsrk	24	1	<	<=	refused	5	if v.len<16 or start>=end: return gcx_empty()
-interpolation.lsrk	24	1	or	and	refused	5	if v.len<16 or start>=end: return gcx_empty()
-interpolation.lsrk	26	1	>	>=	refused	5	if pos<x0 or pos>(as_u64(end)<<16): return gcx_empty()
-interpolation.lsrk	26	1	or	and	refused	5	if pos<x0 or pos>(as_u64(end)<<16): return gcx_empty()
-interpolation.lsrk	26	1	pos<x0 or pos>(as_u64(end)<<16)	false	refused	4	if pos<x0 or pos>(as_u64(end)<<16): return gcx_empty()
-interpolation.lsrk	26	1	pos<x0 or pos>(as_u64(end)<<16)	true	refused	5	if pos<x0 or pos>(as_u64(end)<<16): return gcx_empty()
-interpolation.lsrk	31	1	true	false	refused	4	if interp==0: return gcx_value(q: a, steps: true)
-interpolation.lsrk	31	1	==	!=	refused	4	if interp==0: return gcx_value(q: a, steps: true)
-interpolation.lsrk	31	1	interp==0	true	refused	5	if interp==0: return gcx_value(q: a, steps: true)
-interpolation.lsrk	31	1	interp==0	false	refused	5	if interp==0: return gcx_value(q: a, steps: true)
-interpolation.lsrk	32	1	interp==2 and ignore_tangents	false	refused	5	if interp==2 and ignore_tangents: t=t*t*(3.0-2.0*t)
-interpolation.lsrk	32	1	==	!=	refused	5	if interp==2 and ignore_tangents: t=t*t*(3.0-2.0*t)
-interpolation.lsrk	32	1	interp==2 and ignore_tangents	true	refused	5	if interp==2 and ignore_tangents: t=t*t*(3.0-2.0*t)
-interpolation.lsrk	32	1	and	or	refused	4	if interp==2 and ignore_tangents: t=t*t*(3.0-2.0*t)
-interpolation.lsrk	33	1	==	!=	refused	5	let cubic=interp==2 and not ignore_tangents
-interpolation.lsrk	33	1	not	(removed)	refused	4	let cubic=interp==2 and not ignore_tangents
-interpolation.lsrk	33	1	and	or	refused	5	let cubic=interp==2 and not ignore_tangents
-interpolation.lsrk	34	1	not cubic and kind==3	true	refused	4	if not cubic and kind==3:
-interpolation.lsrk	34	1	==	!=	refused	4	if not cubic and kind==3:
-interpolation.lsrk	34	1	and	or	refused	4	if not cubic and kind==3:
-interpolation.lsrk	34	1	not	(removed)	refused	4	if not cubic and kind==3:
-interpolation.lsrk	34	1	not cubic and kind==3	false	refused	4	if not cubic and kind==3:
-interpolation.lsrk	35	1	false	true	refused	5	return gcx_value(q: gm_q_lerp(a:, b:, t: f64_to_f32(t)), steps: false)
-interpolation.lsrk	38	1	<	<=	refused	5	if kind==3 and gm_q_dot(a:, b:)<zero: sign= -1.0
-interpolation.lsrk	38	1	kind==3 and gm_q_dot(a:, b:)<zero	false	refused	4	if kind==3 and gm_q_dot(a:, b:)<zero: sign= -1.0
-interpolation.lsrk	38	1	and	or	refused	4	if kind==3 and gm_q_dot(a:, b:)<zero: sign= -1.0
-interpolation.lsrk	38	1	==	!=	refused	5	if kind==3 and gm_q_dot(a:, b:)<zero: sign= -1.0
+interpolation.lsrk	15	1	true	false	refused	1	return GcxValue(x: q.x, y: q.y, z: q.z, w: q.w, steps:, ok: true)
+interpolation.lsrk	18	1	false	true	refused	1	return GcxValue(x: 0.0, y: 0.0, z: 0.0, w: 0.0, steps: false, ok: false)
+interpolation.lsrk	18	1	false	true	refused	1	return GcxValue(x: 0.0, y: 0.0, z: 0.0, w: 0.0, steps: false, ok: false)
+interpolation.lsrk	24	1	v.len<16 or start>=end	false	refused	1	if v.len<16 or start>=end: return gcx_empty()
+interpolation.lsrk	24	1	v.len<16 or start>=end	true	refused	2	if v.len<16 or start>=end: return gcx_empty()
+interpolation.lsrk	24	1	>=	>	refused	1	if v.len<16 or start>=end: return gcx_empty()
+interpolation.lsrk	24	1	<	<=	refused	1	if v.len<16 or start>=end: return gcx_empty()
+interpolation.lsrk	24	1	or	and	refused	1	if v.len<16 or start>=end: return gcx_empty()
+interpolation.lsrk	26	1	>	>=	refused	1	if pos<x0 or pos>(as_u64(end)<<16): return gcx_empty()
+interpolation.lsrk	26	1	or	and	refused	2	if pos<x0 or pos>(as_u64(end)<<16): return gcx_empty()
+interpolation.lsrk	26	1	pos<x0 or pos>(as_u64(end)<<16)	false	refused	1	if pos<x0 or pos>(as_u64(end)<<16): return gcx_empty()
+interpolation.lsrk	26	1	pos<x0 or pos>(as_u64(end)<<16)	true	refused	1	if pos<x0 or pos>(as_u64(end)<<16): return gcx_empty()
+interpolation.lsrk	31	1	true	false	refused	1	if interp==0: return gcx_value(q: a, steps: true)
+interpolation.lsrk	31	1	==	!=	refused	1	if interp==0: return gcx_value(q: a, steps: true)
+interpolation.lsrk	31	1	interp==0	true	refused	1	if interp==0: return gcx_value(q: a, steps: true)
+interpolation.lsrk	31	1	interp==0	false	refused	1	if interp==0: return gcx_value(q: a, steps: true)
+interpolation.lsrk	32	1	interp==2 and ignore_tangents	false	refused	1	if interp==2 and ignore_tangents: t=t*t*(3.0-2.0*t)
+interpolation.lsrk	32	1	==	!=	refused	1	if interp==2 and ignore_tangents: t=t*t*(3.0-2.0*t)
+interpolation.lsrk	32	1	interp==2 and ignore_tangents	true	refused	1	if interp==2 and ignore_tangents: t=t*t*(3.0-2.0*t)
+interpolation.lsrk	32	1	and	or	refused	1	if interp==2 and ignore_tangents: t=t*t*(3.0-2.0*t)
+interpolation.lsrk	33	1	==	!=	refused	1	let cubic=interp==2 and not ignore_tangents
+interpolation.lsrk	33	1	not	(removed)	refused	1	let cubic=interp==2 and not ignore_tangents
+interpolation.lsrk	33	1	and	or	refused	1	let cubic=interp==2 and not ignore_tangents
+interpolation.lsrk	34	1	not cubic and kind==3	true	refused	1	if not cubic and kind==3:
+interpolation.lsrk	34	1	==	!=	refused	1	if not cubic and kind==3:
+interpolation.lsrk	34	1	and	or	refused	1	if not cubic and kind==3:
+interpolation.lsrk	34	1	not	(removed)	refused	1	if not cubic and kind==3:
+interpolation.lsrk	34	1	not cubic and kind==3	false	refused	1	if not cubic and kind==3:
+interpolation.lsrk	35	1	false	true	refused	1	return gcx_value(q: gm_q_lerp(a:, b:, t: f64_to_f32(t)), steps: false)
+interpolation.lsrk	38	1	<	<=	refused	2	if kind==3 and gm_q_dot(a:, b:)<zero: sign= -1.0
+interpolation.lsrk	38	1	kind==3 and gm_q_dot(a:, b:)<zero	false	refused	1	if kind==3 and gm_q_dot(a:, b:)<zero: sign= -1.0
+interpolation.lsrk	38	1	and	or	refused	1	if kind==3 and gm_q_dot(a:, b:)<zero: sign= -1.0
+interpolation.lsrk	38	1	==	!=	refused	1	if kind==3 and gm_q_dot(a:, b:)<zero: sign= -1.0
 interpolation.lsrk	40	1	<	<=	refused	0	for i in 0..<4:
-interpolation.lsrk	41	1	cubic	false	refused	5	if cubic:
-interpolation.lsrk	41	1	cubic	true	refused	4	if cubic:
-interpolation.lsrk	48	1	==	!=	refused	5	if kind==3: q=gm_q_normalize(q)
-interpolation.lsrk	48	1	kind==3	true	refused	5	if kind==3: q=gm_q_normalize(q)
-interpolation.lsrk	48	1	kind==3	false	refused	4	if kind==3: q=gm_q_normalize(q)
-interpolation.lsrk	49	1	false	true	refused	4	return gcx_value(q:, steps: false)
+interpolation.lsrk	41	1	cubic	false	refused	1	if cubic:
+interpolation.lsrk	41	1	cubic	true	refused	1	if cubic:
+interpolation.lsrk	48	1	==	!=	refused	1	if kind==3: q=gm_q_normalize(q)
+interpolation.lsrk	48	1	kind==3	true	refused	1	if kind==3: q=gm_q_normalize(q)
+interpolation.lsrk	48	1	kind==3	false	refused	1	if kind==3: q=gm_q_normalize(q)
+interpolation.lsrk	49	1	false	true	refused	1	return gcx_value(q:, steps: false)

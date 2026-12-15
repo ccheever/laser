@@ -90,7 +90,19 @@ fn gm_replay_audit(data: Slice[u8]) -> bool:
 	if gm_u32(4294967296.0)!=data.read_u32_le(264): return false
 	if f32_to_bits(gm_f32(2147483776))!=data.read_u32_le(268): return false
 	if f32_to_bits(gm_min(a: 2.0, b: 1.0))!=data.read_u32_le(272): return false
-	return f32_to_bits(gm_max(a: 2.0, b: 1.0))==data.read_u32_le(276)
+	if f32_to_bits(gm_max(a: 2.0, b: 1.0))!=data.read_u32_le(276): return false
+	for i in 0..<3:
+		var lhs=gm_nan()
+		var rhs=gm_nan()
+		if i==0: rhs=1.0
+		if i==1: lhs=1.0
+		if f32_to_bits(gm_min(a: lhs, b: rhs))!=data.read_u32_le(280+%8*%i): return false
+		if f32_to_bits(gm_max(a: lhs, b: rhs))!=data.read_u32_le(284+%8*%i): return false
+		let base=f32_from_bits(0xbf7fffff+%i)
+		let inf=f32_from_bits(0x7f800000)
+		if f32_to_bits(gm_powf(x: base, y: inf))!=data.read_u32_le(304+%8*%i): return false
+		if f32_to_bits(gm_powf(x: base, y: -inf))!=data.read_u32_le(308+%8*%i): return false
+	return true
 
 pub fn test_gm_reversed_span() -> bool:
 	var dst: FixedArray[u8, 4]=fixed_new()
@@ -129,3 +141,30 @@ pub fn test_gm_shader_generation() -> bool:
 	if n<10 or buf[7]!=103 or buf[8]!=109: return false
 	let failed=gm_shader_fns(s: b"fn a() {", defs: b"", edit stack: stack.as_mut_slice(), edit dst: buf.as_mut_slice())
 	return failed==0
+
+fn gm_join_room(edit dst: Slice[u8]) -> bool:
+	var spans: FixedArray[u32, 2]=fixed_new()
+	spans[1]=4
+	for i in 0..<dst.len:
+		dst[i]=77
+	let r=gm_joined(pool: b"abcd", spans: spans.as_slice(), edit dst:)
+	if r.size!=4: return false
+	if dst.len<4:
+		if r.status!=4 or r.at!=0: return false
+		for j in 0..<dst.len:
+			if dst[j]!=77: return false
+		return true
+	if r.status!=0 or r.at!=1: return false
+	if dst[0]!=97 or dst[1]!=98 or dst[2]!=99 or dst[3]!=100: return false
+	if dst.len>4 and dst[4]!=77: return false
+	return true
+
+pub fn test_gm_joined_room() -> bool:
+	var two: FixedArray[u8, 2]=fixed_new()
+	var three: FixedArray[u8, 3]=fixed_new()
+	var four: FixedArray[u8, 4]=fixed_new()
+	var five: FixedArray[u8, 5]=fixed_new()
+	if not gm_join_room(edit dst: two.as_mut_slice()): return false
+	if not gm_join_room(edit dst: three.as_mut_slice()): return false
+	if not gm_join_room(edit dst: four.as_mut_slice()): return false
+	return gm_join_room(edit dst: five.as_mut_slice())

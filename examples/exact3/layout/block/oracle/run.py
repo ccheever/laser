@@ -20,6 +20,14 @@ production = units + ["shared.lsrk", "bands/edges.lsrk", "bands/project.lsrk",
                       "bands/tree.lsrk", "bands/index.lsrk"]
 
 
+def compiler_pin():
+    pin = os.environ.get("K_PIN") or os.environ["LASER_PIN"]
+    assert re.fullmatch("[0-9a-f]{40}",pin)
+    if "KPORT" in os.environ:
+        assert pin==(Path(os.environ["KPORT"])/"compiler-pin").read_text().strip()
+    return pin
+
+
 def run(*args, cwd=None, env=None, fail=False, log=None):
     args = list(map(str, args))
     label = " ".join(args).replace(laser, "laser").replace(str(tmp), "$TMPDIR")

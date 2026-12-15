@@ -1,12 +1,12 @@
 fn sm_maintain() -> bool:
 	return false
 
-fn sm_space() -> SaSpace:
-	return sa_space()
+fn sm_space() -> SapiSpace:
+	return sapi_space()
 
 // Both read methods publish a packed vector of option lengths and
 // payloads. Success detail is the number of bytes written.
-fn sm_read_rows(rows, keys: Slice[u8], single: bool, edit dst: Slice[u8]) -> SaResult:
+fn sm_read_rows(rows, keys: Slice[u8], single: bool, edit dst: Slice[u8]) -> SapiResult:
 	facets no_gc, fuel
 	var p: u32=0
 	for pass in 0..<2:
@@ -18,53 +18,53 @@ fn sm_read_rows(rows, keys: Slice[u8], single: bool, edit dst: Slice[u8]) -> SaR
 				n=keys.read_u32_le(i)
 				i+=4
 			let t=keys.tail(i)
-			let row=sa_find(data: rows, used: rows.len, key: t.take(n))
+			let row=sapi_find(data: rows, used: rows.len, key: t.take(n))
 			let length=row.next-row.value
 			if as_u64(dst.len-p)<4+as_u64(length):
 				let required=as_u64(p)+4+as_u64(length)
 				var ask=as_u64(dst.len)*2
 				if ask<required or ask>4294967295: ask=required
-				return SaResult(status: SA_FULL, detail: ask, recorded: 0)
+				return SapiResult(status: SAPI_FULL, detail: ask, recorded: 0)
 			if pass==1:
 				var code=length
 				if row.deleted: code=4294967295
-				let a=sa_word(edit dst:, pos: p, n: code)
+				let a=sapi_word(edit dst:, pos: p, n: code)
 				let value=rows.tail(row.value)
-				let b=sa_copy(edit dst:, pos: a, src: value.take(length))
+				let b=sapi_copy(edit dst:, pos: a, src: value.take(length))
 			p+=4+length
 			i+=n
-	return SaResult(status: 0, detail: as_u64(p), recorded: 0)
+	return SapiResult(status: 0, detail: as_u64(p), recorded: 0)
 
-fn sm_read(reg: SmRegistry, db: Slice[u8], leases: Slice[u64], token: u64, keys: Slice[u8], single: bool, edit dst: Slice[u8]) -> SaResult:
+fn sm_read(reg: SmRegistry, db: Slice[u8], leases: Slice[u64], token: u64, keys: Slice[u8], single: bool, edit dst: Slice[u8]) -> SapiResult:
 	facets no_gc, fuel
-	var check=sa_result(0)
+	var check=sapi_result(0)
 	if single:
-		check=sa_validate_key(keys)
+		check=sapi_validate_key(keys)
 	else:
-		check=sa_keys(keys)
+		check=sapi_keys(keys)
 	if check.status!=0: return check
 	let s=sm_slot(leases:, token:)
-	if token==0 or s==leases.len: return sa_result(SA_BUSY)
+	if token==0 or s==leases.len: return sapi_result(SAPI_BUSY)
 	let pos=sm_location(reg:, db:, id: leases[s+1])
 	let tail=db.tail(sm_start(db:, pos:))
 	return sm_read_rows(rows: tail.take(db.read_u32_le(pos+20)), keys:, single:, edit dst:)
 
-fn sm_get(reg: SmRegistry, db: Slice[u8], leases: Slice[u64], token: u64, key: Slice[u8], edit dst: Slice[u8]) -> SaResult:
+fn sm_get(reg: SmRegistry, db: Slice[u8], leases: Slice[u64], token: u64, key: Slice[u8], edit dst: Slice[u8]) -> SapiResult:
 	facets no_gc, fuel
 	return sm_read(reg:, db:, leases:, token:, keys: key, single: true, edit dst:)
 
-fn sm_get_many(reg: SmRegistry, db: Slice[u8], leases: Slice[u64], token: u64, keys: Slice[u8], edit dst: Slice[u8]) -> SaResult:
+fn sm_get_many(reg: SmRegistry, db: Slice[u8], leases: Slice[u64], token: u64, keys: Slice[u8], edit dst: Slice[u8]) -> SapiResult:
 	facets no_gc, fuel
 	return sm_read(reg:, db:, leases:, token:, keys:, single: false, edit dst:)
 
-fn sm_range(reg: SmRegistry, db: Slice[u8], edit leases: Slice[u64], token: u64, r: SaRange, lo, hi: Slice[u8]) -> SmCursor:
+fn sm_range(reg: SmRegistry, db: Slice[u8], edit leases: Slice[u64], token: u64, r: SapiRange, lo, hi: Slice[u8]) -> SmCursor:
 	facets no_gc, fuel
-	let ok=sa_has_entries(r:, lo:, hi:)
+	let ok=sapi_has_entries(r:, lo:, hi:)
 	var c=SmCursor(status: ok.status, detail: ok.detail, token: 0, begin: 0, end: 0, left: 0, reverse: r.reverse)
 	if ok.status!=0 or ok.detail==0: return c
 	let s=sm_slot(leases:, token:)
 	if token==0 or s==leases.len:
-		c.status=SA_BUSY
+		c.status=SAPI_BUSY
 		return c
 	let pos=sm_location(reg:, db:, id: leases[s+1])
 	let start=sm_start(db:, pos:)
@@ -72,11 +72,11 @@ fn sm_range(reg: SmRegistry, db: Slice[u8], edit leases: Slice[u64], token: u64,
 	let n=db.read_u32_le(pos+20)
 	c.end=n
 	if r.lo!=0:
-		let row=sa_find(data: tail, used: n, key: lo)
+		let row=sapi_find(data: tail, used: n, key: lo)
 		c.begin=row.start
 		if r.lo==2: c.begin=row.next
 	if r.hi!=0:
-		let row=sa_find(data: tail, used: n, key: hi)
+		let row=sapi_find(data: tail, used: n, key: hi)
 		c.end=row.start
 		if r.hi==1: c.end=row.next
 	c.token=token
@@ -94,11 +94,11 @@ fn sm_next(reg: SmRegistry, db: Slice[u8], leases: Slice[u64], edit c: SmCursor)
 	let pos=sm_location(reg:, db:, id: leases[s+1])
 	let base=sm_start(db:, pos:)
 	var offset=base+c.begin
-	var row=sa_entry(data: db, pos: offset)
+	var row=sapi_entry(data: db, pos: offset)
 	if c.reverse:
 		while row.next<base+c.end:
 			offset=row.next
-			row=sa_entry(data: db, pos: offset)
+			row=sapi_entry(data: db, pos: offset)
 		c.end=offset-base
 	else:
 		c.begin=row.next-base

@@ -41,10 +41,12 @@ pin=os.environ["EXACT3_PIN"]
 assert pin=="fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f"
 checks={key:suite(key) for key in ["tests","replayed","audit_tests"]}
 mutants=load("mutations.json")
-assert len(mutants)>=66 and all(mutants.values())
+assert len(mutants)>=68 and all(mutants.values())
 wasm=read("wasm.log")
 assert "20 Wasm boundary checks passed" in wasm
 assert "3 allocation failures" in read("alloc.log")
+assert "Duplicate file refused without publication" in read("live.log")
+assert cargo("traits.log")==dict(passed=9,failed=0,ignored=0)
 assert "UTF-8 bundle probes 29" in read("live.log")
 assert "oversize refusal preserved destination" in wasm
 packages={name:cargo(name+".log") for name in ["exact-layout-unit","exact-layout-shapes","exact-layout"]}
@@ -69,11 +71,11 @@ report={
              "stock":cargo("reference.log"),"stock_exact_core_no_std":cargo("no_std.log"),"rust_vectors":load("vectors.json"),
              "sha256":{f:hashlib.sha256((d/f).read_bytes()).hexdigest() for f in ["arithmetic.bin","edges.bin","seed.txt","audit.bin"]},
              "laser_test":checks,"native_differential":read("compare.log").splitlines(),
-             "allocation_refusals":read("alloc.log").strip(),"utf8_package_probes":29,
+             "allocation_refusals":read("alloc.log").strip(),"utf8_package_probes":29,"duplicate_file_refused":True,
              "mutants_refused":len(mutants),"mutations":list(mutants),
              "scope":"Arithmetic and example vectors. The audit suite includes the ignored verdicts, site order and 30 UTF-8 vectors. Raw workspace dumps run natively."},
-        "3":{"commands":["bash oracle/adapter/run.sh","cargo test --offline --locked --release -p $package"],
-             "adapter":"oracle/adapter","packages":packages,"passed":sum(r["passed"] for r in packages.values()),
+        "3":{"commands":["bash oracle/adapter/run.sh","bash oracle/traits.sh","cargo test --offline --locked --release -p $package"],
+             "adapter":"oracle/adapter","trait_comparisons":cargo("traits.log"),"packages":packages,"passed":sum(r["passed"] for r in packages.values()),
              "scope":"Default unmodified tests. The source scanner still inspects the pinned Rust files."}},
     "wasm":{"command":"bash oracle/wasm.sh","tests":int(re.search(r"(\d+) Wasm tests passed",wasm)[1]),
             "boundary_checks":20,"tested_lengths":[0,1,4095,4096,4097],"refusal":True,"row_limit":4096,"bytes":(d/"unit.wasm").stat().st_size},

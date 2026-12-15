@@ -1,13 +1,6 @@
 // Only Rust const items use build-time answers.
 include!(env!("WEB_ABI"));
 fn main() {
-    let mut dst = [0; 5];
-    let n = ffi::gw_reload_code(&mut dst).unwrap();
-    std::fs::write(
-        "reload_code.rs",
-        format!("{:?}", std::str::from_utf8(&dst[..n as usize]).unwrap()),
-    )
-    .unwrap();
     fn label(slot: u32) -> String {
         let mut b = [0; 32];
         let n = ffi::gw_label(slot, &mut b).unwrap();
@@ -23,5 +16,4 @@ fn main() {
         "pub const SPRITE:Publication<Sprite>=Publication::named({:?});",
         label(2)
     );
-    println!("pub const SPRITE_NAME:&str={:?};", label(2));
 }

@@ -8,7 +8,7 @@ grammar and formatter are ready for sibling consumers. The color group also owns
 parameters and icons. Each of the eleven groups has one writer. The
 [launcher manifest](GROUPS.tsv) is in dependency order. Every group can
 start against the frozen interface.
-The lead alone edits types.lsrk, the root ledger, runner, vendor snapshots and
+The lead alone edits types.lsrk, the group assignments, runner, vendor snapshots and
 root documents. Other writers work exclusively under `<group>/`, including their
 `check.sh`, `oracle/`, `coverage.csv` and `NOTES.md`. The lead runs these checks
 in order and joins the production sources. Keep Rust tests and fixtures unchanged. Their assignment below

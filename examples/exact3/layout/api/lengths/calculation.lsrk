@@ -142,12 +142,10 @@ fn la_lengths_linear_at(expr: LaCalcExpression, basis: i32) -> f64:
 	return raw/64.0
 
 fn la_lengths_min(a,b: f64) -> f64:
-	if b<a or a!=a: return b
-	return a
+	return f64_from_bits(base_fmin(x: f64_to_bits(a), y: f64_to_bits(b)))
 
 fn la_lengths_max(a,b: f64) -> f64:
-	if b>a or a!=a: return b
-	return a
+	return f64_from_bits(base_fmax(x: f64_to_bits(a), y: f64_to_bits(b)))
 
 fn la_calc_scalar(tag: u32, a,b: f64) -> f64:
 	if a!=a or b!=b: return f64_from_bits(0x7ff8000000000000)

@@ -1,0 +1,4 @@
+// Negative dependency probe for src/state.rs:148. Join with the frozen declarations.
+// Request to serialize accepted job state for rollback comparison. No fallback in the probe.
+fn cl_probe_state(edit owner_words: Slice[u32], edit dest: Slice[u8]) -> u32:
+	return la_layout_job_state_text(edit owner_words:, edit dest:)

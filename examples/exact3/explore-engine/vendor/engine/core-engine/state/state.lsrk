@@ -1,0 +1,307 @@
+// Retained handles point at immutable settings. Empty vectors have no
+// allocation. Subsequent edits install new values in the borrowing window.
+fn ce_window_new(viewport, body, points: u32) -> CeWindowState:
+	return CeWindowState(viewport:, env: 0, rooted: 0, back_to_first_tab: 0, webpage_origin: 0, intents: 0, surface_messages: 0, app: 0, seen_auth_epoch: 0, is_primary: 1, local_app_scheme: 0, pending_commands: 0, resolved_commands: 0, in_flight: 0, points:, insets: 0, body:)
+
+fn ce_window_sibling(window: CeWindowState) -> CeWindowState:
+	var w=window
+	w.intents=0
+	w.surface_messages=0
+	w.pending_commands=0
+	w.resolved_commands=0
+	w.in_flight=0
+	return w
+
+fn ce_host_new(measure, column: u32) -> CeHostConfig:
+	return CeHostConfig(facts: 0, measure:, text_scale: 0x3f800000, tier2_driver: 0, tier2_handle: 0, column:, image_intrinsics: 0, platform_dark: 0, native_button_sizing: 0, border_grid: 0)
+
+fn ce_host_sibling(host: CeHostConfig) -> CeHostConfig:
+	var h=host
+	h.tier2_driver=0
+	h.tier2_handle=0
+	h.image_intrinsics=0
+	return h
+
+@export_abi
+pub fn ce_state_points(units: i32) -> u32:
+	let scale: f32=64.0
+	return f32_to_bits(f64_to_f32(i64_to_f64(as_i64(units)))/scale)
+
+// A boxed environment is already a complete dependency row. For the
+// default row the first six fields are viewport and safe area, followed
+// by the continuous fold handle and zero region and keyboard handles.
+fn ce_layout_env(boxed: Slice[u32], dimensions: Slice[i32], points: Slice[u32], edit result: Slice[u32]) -> u32:
+	if boxed.len!=0:
+		if boxed.len!=result.len: return 2
+		for i in 0..<boxed.len: result[i]=boxed[i]
+		return 0
+	if dimensions.len!=6 or (points.len!=0 and points.len!=2): return 2
+	if result.len<10: return 1
+	for i in 0..<6: result[i]=ce_state_points(dimensions[i])
+	for i in 0..<points.len: result[i]=points[i]
+	for i in 6..<result.len: result[i]=0
+	return 0
+
+fn ce_preferences(w: CeWindowState, env: CeBoxedEnv) -> u32:
+	if w.env==0: return 0
+	return env.preferences
+
+fn ce_font_points(w: CeWindowState, env: CeBoxedEnv, body: u32) -> u32:
+	if w.env==0: return body
+	return env.font
+
+fn ce_fold(w: CeWindowState, fold: u32) -> u32:
+	if w.env==0: return 0
+	return fold
+
+fn ce_state_round(v: f32) -> u32:
+	let x=f32_to_f64(v)
+	if not (x>0.0 and x<1.0e39): return 0
+	if x+0.5>=4294967295.0: return 4294967295
+	return as_u32(f64_to_i64_sat(x+0.5))
+
+record CeStateGeometry:
+	width: u32
+	dual: u32
+	x: u32
+	span: u32
+
+// Split data holds hinge x and width, then the first two segments'
+// horizontal coordinates and widths when both are present.
+fn ce_split_geometry_at(width: i32, cols: u32, separating: bool, split: Slice[u32]) -> CeStateGeometry:
+	var result=CeStateGeometry(width: 0, dual: 0, x: 0, span: 0)
+	if width>0: result.width=as_u32(width)/64
+	if cols<2: return result
+	result.dual=1
+	if not separating or width<=0 or split.len<2: return result
+	var left=f32_from_bits(split[0])
+	var right=left+f32_from_bits(split[1])
+	var valid=left>0.0 and right<f32_from_bits(ce_state_points(width))
+	if split.len>=6:
+		let l=f32_from_bits(split[3])
+		let r=f32_from_bits(split[4])
+		if l>0.0 and f32_from_bits(split[5])>0.0 and r>=f32_from_bits(split[2])+l:
+			valid=true
+			left=l
+			right=r
+	if valid:
+		let x=ce_state_round(left)
+		let end=ce_state_round(right)
+		var span: u32=0
+		if end>x: span=end-x
+		result.x=route_hinge(width: result.width, dual: 1, separating: 1, x:, w: span)
+		if result.x!=0: result.span=span
+	return result
+
+fn ce_split_geometry(width: i32, cols: u32, separating: bool, split: Slice[u32]) -> CeStateGeometry:
+	return ce_split_geometry_at(width:, cols:, separating:, split:)
+
+fn ce_session_inputs(host: CeHostConfig, window: CeWindowState, env: CeBoxedEnv, session: u64, edit dst: Slice[u64]) -> u32:
+	if host.column>=4: return 2
+	if dst.len<12: return 1
+	dst[0]=session
+	dst[1]=as_u64(host.column)
+	dst[2]=as_u64(host.measure)
+	dst[3]=as_u64(window.body)
+	dst[4]=as_u64(window.points)
+	dst[5]=as_u64(window.insets)
+	dst[6]=0
+	if window.env!=0: dst[6]=as_u64(env.env)
+	dst[7]=as_u64(ce_preferences(w: window, env:))
+	dst[8]=as_u64(host.native_button_sizing)
+	dst[9]=as_u64(host.border_grid)
+	dst[10]=as_u64(host.text_scale)
+	dst[11]=as_u64(host.tier2_driver)
+	return 0
+
+// AppKit rounds the first metric after the platform measurement.
+@export_abi
+pub fn ce_state_scaled_metric(bits, scale: u32) -> u32:
+	let factor=f32_from_bits(scale)
+	let product=f32_from_bits(bits)*factor
+	let rounded=f32_from_bits(base_ceilf(f32_to_bits(product)))
+	return f32_to_bits(rounded/factor)
+
+fn ce_kept_new() -> CeKeptStore:
+	return CeKeptStore(image: 0, dirty: 0, conditional: 0)
+
+fn ce_inspection_new() -> CeInspectionState:
+	return CeInspectionState(sites: 0, dev: 0)
+
+record CeStateTest:
+	seed: u32
+	check: u32
+	entries_read: u64
+	declarations_read: u64
+	coverage: u32
+
+fn ce_state_test_new() -> CeStateTest:
+	return CeStateTest(seed: 0, check: 0, entries_read: 0, declarations_read: 0, coverage: 0)
+
+fn ce_call_metrics_new() -> CeCallMetrics:
+	return CeCallMetrics(refusals: 0, keep_finished: 0, settled: 0, ticket_visits: 0)
+
+fn ce_call_metrics_reset(edit metrics: CeCallMetrics) -> u32:
+	let dropped=metrics.refusals
+	metrics.refusals=0
+	metrics.settled=0
+	return dropped
+
+fn ce_turn_log_new() -> CeTurnLog:
+	return CeTurnLog(turns: 0, forgotten: 0, refused: 0, resize_refused: 0)
+
+@export_abi
+pub fn ce_next_index(forgotten: u64, count: u32) -> u64:
+	return forgotten+as_u64(count)
+
+// Borrow or clone the suffix starting at this validated offset.
+@export_abi
+pub fn ce_since(forgotten, start: u64, count: u32) -> u32:
+	if start<=forgotten: return 0
+	let distance=start-forgotten
+	if distance>=as_u64(count): return count
+	return as_u32(distance)
+
+@export_abi
+pub fn ce_forget(forgotten, before: u64, count: u32) -> u64:
+	if count==0: return forgotten
+	return forgotten+as_u64(ce_since(forgotten:, start: before, count: count-1))
+
+@export_abi
+pub fn ce_state_release_room(capacity, count: u64) -> u64:
+	var kept=count
+	if kept<4: kept=4
+	if kept<=0x3fffffffffffffff and capacity>kept*%4: return kept
+	return capacity
+
+// First diagnostic at or after the requested index. Diagnostics are
+// published in commit order, at most one per turn.
+@export_abi
+pub fn ce_state_lower_bound(indices: Slice[u64], turn: u64) -> u32:
+	facets fuel
+	var lo: u32=0
+	var hi=indices.len
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		if indices[mid]<turn: lo=mid+1
+		else: hi=mid
+	return lo
+
+@export_abi
+pub fn ce_reason(indices: Slice[u64], turn: u64) -> u32:
+	let p=ce_state_lower_bound(indices:, turn:)
+	if p>=indices.len or indices[p]!=turn: return 0
+	return p+1
+
+fn ce_log_action_refusal(reason: CeReason) -> u32:
+	if reason.tag==2: return reason.payload
+	return 0
+
+fn ce_log_resize_refusal(log: CeTurnLog) -> u32:
+	return log.resize_refused
+
+fn ce_log_refusal(indices: Slice[u64], turn: u64, keys: Slice[u32]) -> u32:
+	let p=ce_reason(indices:, turn:)
+	if p==0 or p>keys.len: return 0
+	return keys[p-1]
+
+// First release the prefix's children, then compact retained handles.
+// Return the number of live entries. Dropped handles remain available
+// to their originating pool in released, in original order.
+fn ce_state_compact(edit ids: Slice[u32], count, drop: u32, edit released: Slice[u32]) -> u32:
+	if count>ids.len or drop>count or drop>released.len: return 4294967295
+	for i in 0..<drop: released[i]=ids[i]
+	let kept=count-drop
+	for i in 0..<kept: ids[i]=ids[i+drop]
+	for i in kept..<count: ids[i]=0
+	return kept
+
+fn ce_publication_new(scene, generation, sites: u32) -> CePublicationState:
+	return CePublicationState(scene:, generation:, sites:, numbers: 0, last: 0, entries: 0, covered: 0, covered_headers: 0, status: 0, held_epoch: 0, held_revision: 0, native_decision: 0, key_receiver_installed: 0, dialogs: 0, row_pairs: 0)
+
+@export_abi
+pub fn ce_delta_allowed(allowed, full_projection, snap, reorder, recovering: bool) -> bool:
+	return allowed and not full_projection and not snap and not reorder and not recovering
+
+// Each side row is a node or visit, modal group and presentation.
+// A separate success bit preserves visit zero and u64::MAX.
+fn ce_state_modal(rows: Slice[u64], id, sheet: u64) -> bool:
+	let n=rows.len/3
+	for i in 0..<n:
+		let p=i*3
+		if rows[p]==id and (rows[p+1]!=0 or rows[p+2]==sheet): return true
+	return false
+
+fn ce_is_active_modal_slot(held: bool, node: u64, sides: Slice[u64], key: Slice[u8], entries: Slice[u64], sheet: u64) -> bool:
+	if held and ce_state_modal(rows: sides, id: node, sheet:): return true
+	if key.len==0: return false
+	var start: u32=0
+	if key[0]==43: start=1
+	if start==key.len: return false
+	var visit: u64=0
+	for i in start..<key.len:
+		let b=as_u64(key[i])
+		if b<48 or b>57: return false
+		let digit=b-48
+		if visit>1844674407370955161 or (visit==1844674407370955161 and digit>5): return false
+		visit=(visit*%10)+digit
+	return ce_state_modal(rows: entries, id: visit, sheet:)
+
+// Rows indexed by checked reader offset. Bits are present, inert,
+// active modal and disabled. A missing parent ends the walk.
+@export_abi
+pub fn ce_slot_inert(selection, slot: u32, flags: Slice[u8], parents: Slice[u32]) -> bool:
+	facets fuel
+	if (selection&1)==0: return false
+	var id=slot
+	for i in 0..<flags.len:
+		if id>=flags.len or (flags[id]&1)==0: return false
+		if (flags[id]&2)!=0: return true
+		if (flags[id]&4)!=0 or id>=parents.len: return false
+		id=parents[id]
+	return false
+
+@export_abi
+pub fn ce_slot_disabled(selection, slot: u32, flags: Slice[u8]) -> bool:
+	return (selection&1)!=0 and slot<flags.len and (flags[slot]&9)==9
+
+// Return 0 no change, 1 updates, 2 structural, 3 structural with a
+// stacking check requested from sites. Updated flags encode Id, Back,
+// NavigationKey, split placeholder, and a node held by the last keyed map.
+@export_abi
+pub fn ce_pending_projection(based, edits, change, created, removed, parents, routed, guards, entries, last: bool, updated: Slice[u8]) -> u32:
+	if not based or not change: return 0
+	if not edits: return 1
+	var structural=created or removed or parents or routed
+	for i in 0..<updated.len:
+		let row=updated[i]
+		if (guards and entries and (row&3)!=0) or (row&14)!=0 or (last and (row&16)!=0):
+			structural=true
+			break
+	if not structural: return 1
+	if last: return 3
+	return 2
+
+// header = forgotten, turn count, refusal count. The counts delimit
+// initialized prefixes. Both release loans must fit before either owner
+// changes. The caller returns each released handle to its originating pool.
+@export_abi
+pub fn ce_state_forget_log(before: u64, edit header: Slice[u64], edit turns: Slice[u32], edit reasons: Slice[u32], edit indices: Slice[u64], edit released_turns: Slice[u32], edit released_reasons: Slice[u32]) -> u32:
+	facets fuel
+	if header.len<3: return 2
+	if header[1]>as_u64(turns.len) or header[2]>as_u64(reasons.len) or header[2]>as_u64(indices.len): return 2
+	if header[1]>0xffffffffffffffff-header[0]: return 2
+	let n=as_u32(header[1])
+	let m=as_u32(header[2])
+	let to=ce_forget(forgotten: header[0], before:, count: n)
+	let drop=as_u32(to-header[0])
+	let cut=ce_state_lower_bound(indices: indices.take(m), turn: to)
+	if drop>released_turns.len or cut>released_reasons.len: return 1
+	let saved=ce_state_compact(edit ids: turns, count: n, drop:, edit released: released_turns)
+	let kept=ce_state_compact(edit ids: reasons, count: m, drop: cut, edit released: released_reasons)
+	for i in 0..<kept: indices[i]=indices[i+cut]
+	for i in kept..<m: indices[i]=0
+	header[0]=to
+	header[1]=as_u64(saved)
+	header[2]=as_u64(kept)
+	return 0

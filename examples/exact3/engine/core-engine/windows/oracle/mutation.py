@@ -20,6 +20,7 @@ def focused(name):
         'registry': (['vendor/base/text','wake','snapshot'], registry, ('registry','refusals','reserve','exact_capacity'), ''),
         'snapshot': (['vendor/base/text'], decoder, ('decode','encode','prefixes'), ''),
         'digest': (['vendor/base/checksum'], '', ('digest',), ''),
+        'effects': (['vendor/base/text','wake','window'], 'const CE_NAV_SNAPSHOT_SCHEMA: u32=1\n', ('effect_',), ''),
         'bounds':engine,'window':engine,
     }
     deps, prefix, names, tail = groups[name]
@@ -31,6 +32,11 @@ def focused(name):
     return join(deps+[name])+'\n'+prefix+'\n'+tail
 
 if __name__=='__main__':
+    # A mutated binary-search guard can spin forever in both native arms.
+    # Bound each child independently. The unchanged replay must pass first.
+    import resource
+    if os.environ.get('KMUTATE_ROOT'):
+        resource.setrlimit(resource.RLIMIT_CPU, (25, 30))
     with tempfile.TemporaryDirectory() as temp:
         path=Path(temp)/'mutant.lsrk'
         path.write_text(focused(sys.argv[1]))

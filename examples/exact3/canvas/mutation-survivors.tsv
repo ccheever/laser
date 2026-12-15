@@ -12,5 +12,9 @@ attributes.lsrk	53	>=	>	The only different scan would leave an a or A in the num
 attributes.lsrk	53	<=	<	The only different scan would leave a z or Z in the numeric prefix. No supported spacing unit begins with that letter, and the numeric parser rejects it.
 css.lsrk	211	>	>=	A final token ending at the end of input after oblique can never supply both a size and the required family. Both variants reject it.
 serialize.lsrk	19	>	>=	The only affected input is 2^-1022, whose significand is exactly the hidden bit and biased exponent is 1. Its shortest 2.2250738585072014e-308 rounds from above. Narrowing only the lower margin cannot admit a shorter candidate or displace this nearest one. Both variants passed the exact digit test.
-trig.lsrk	53	<=	<	Only abs(v) equal to the binary64 constant 2.356194490192345 takes another branch. The alternate reduction gives the same quadrant 1 and both identical nonzero residual components, checked by test_canvas_private_trig under the mutation. Negative inputs enter with the same magnitude.
 list.lsrk	61	>	>=	For the pos > dst.len comparison the extra equality also has dst.len - pos < 8. Both branches reject the write. The other comparison on the same line is covered by an exact fit.
+trig.lsrk	9	>	>=	At exactly +1, acos returns positive zero. The early return has identical bits.
+trig.lsrk	10	<	<=	At exactly -1, acos returns the same binary64 pi as BASE_M_PI.
+path2d.lsrk	143	>	>=	When count is four the extra assignment stores four.
+svg.lsrk	67	not canvas_finite(x1) or not canvas_finite(y1)	false	A nonfinite numerator in the following squared ratios produces infinity or NaN. The nonfinite lambda guard rejects both before output.
+svg.lsrk	67	or	and	With either numerator nonfinite, lambda is nonfinite and the next guard rejects the arc.

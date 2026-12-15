@@ -1,0 +1,4 @@
+// Negative dependency probe for src/unmount.rs:70. Join with the frozen declarations.
+// Request to step job removal with the undo journal and orphan progress. No fallback in the probe.
+fn cl_probe_unmount(edit owner_words: Slice[u32]) -> bool:
+	return la_layout_job_txn_remove_step(edit owner_words:)

@@ -1,12 +1,12 @@
 use exact_game_scenario::{sweep_forks,sweep_forks_parallel,FeelTarget,SweepOutcome};
 use exact_game_core::{Sim,ForkBudget,World};
 fn observe_sweep(candidates:&[f32],ranked:&[SweepOutcome<f32>],target:FeelTarget,threads:usize){
-    let mut ranking=vec![candidates.len() as u8,threads as u8];
+    let mut ranking=vec![u8::try_from(candidates.len()).expect("length exceeds field width"),u8::try_from(threads).unwrap()];
     let mut taken=vec![false;candidates.len()];
     for item in ranked {
         let index=candidates.iter().enumerate().position(|(i,&x)|!taken[i] && x==item.param).unwrap();
         taken[index]=true;
-        ranking.push(index as u8);
+        ranking.push(u8::try_from(index).unwrap());
         ranking.extend(item.error.to_le_bytes());
         let t=&item.trace;
         let mut row=Vec::new();

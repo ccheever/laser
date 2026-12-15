@@ -28,6 +28,9 @@ path="abi.rs"
     types=types[:types.rindex('#[derive')]
     types=types.replace('Debug, PartialEq, Eq, Hash)]\npub struct NumberOptions',
                         'Debug, Eq, Hash)]\npub struct NumberOptions')
+    types=types.replace('Copy, Debug, Default, PartialEq, Eq, Hash)]\npub enum NumberNotation',
+                        'Copy, Debug, PartialEq, Eq, Hash)]\npub enum NumberNotation')
+    types=types.replace('    #[default]\n    Standard,','    Standard,')
     for name in ['NumberOptions','DateTimeOptions']:
         start=types.index('impl Default for '+name)
         types=types[:start]+types[types.index('#[derive',start):]

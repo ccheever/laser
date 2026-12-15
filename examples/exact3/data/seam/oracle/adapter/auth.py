@@ -4,7 +4,7 @@ def install(replace):
     auth("parse",'''let mut f=[0;5];
         if !seam_k::seam_auth_offsets(text.as_bytes(),&mut f).unwrap(){return None}
         let [c,h,p,q,end]=f.map(|i|i as usize);
-        Some(Url{scheme:text[..c].to_ascii_lowercase(),authority:(h!=p).then(||&text[h..p]),path:&text[p..q],query:(q<end).then(||&text[q+1..end]),fragment:(end<text.len()).then(||&text[end+1..])})''')
+        Some(Url{scheme:crate::wire::text(c,|b|seam_k::seam_auth_scheme(&text.as_bytes()[..c],b)),authority:(h!=p).then(||&text[h..p]),path:&text[p..q],query:(q<end).then(||&text[q+1..end]),fragment:(end<text.len()).then(||&text[end+1..])})''')
     auth("from_json",'''let mut url=vec![0;json.len()];
         let (mut cb,mut state,mut message)=(url.clone(),url.clone(),url.clone());
         let mut f=[0;5];
@@ -36,3 +36,23 @@ def install(replace):
     auth("check_grants",'''let n=1024+8*(session.url.len()+session.callback.len()+admitted.len()+scope.unwrap_or("").len()+web_origin.unwrap_or("").len());
         let result=crate::wire::text(n,|dst|seam_k::seam_auth_check(session.url.as_bytes(),session.callback.as_bytes(),admitted.as_bytes(),scope.unwrap_or(admitted).as_bytes(),web_origin.unwrap_or("").as_bytes(),scope.is_some(),web_origin.is_some(),&mut vec![0;n],&mut vec![0;n],&mut vec![0;n],&mut vec![0;n],&mut vec![0;n],&mut vec![0;n],dst));
         if result.is_empty(){Ok(())}else{Err(result)}''')
+    auth("query_pairs",'''let mut cursor=[0];
+        let mut tmp=vec![0;query.len()];
+        let mut k=vec![0;query.len()*3];
+        let mut v=k.clone();
+        std::iter::from_fn(move ||{
+            let n=seam_k::seam_auth_next(query.as_bytes(),&mut cursor,&mut tmp,&mut k,&mut v).unwrap();
+            if n==u64::MAX{return None}
+            Some((String::from_utf8(k[..(n>>32) as usize].to_vec()).unwrap(),
+                String::from_utf8(v[..n as u32 as usize].to_vec()).unwrap()))
+        })''')
+    auth("origin",'''let authority=self.authority.unwrap_or_default();
+        crate::wire::optional(self.scheme.len()+authority.len()+3,|dst|seam_k::seam_auth_authority(self.scheme.as_bytes(),authority.as_bytes(),self.authority.is_some(),dst))''')
+    auth("origin_admits",'''let origin=url.origin().unwrap_or_default();
+        let n=1024+8*(origin.len()+grant.len());
+        seam_k::seam_auth_admits(grant.as_bytes(),origin.as_bytes(),&mut vec![0;n],&mut vec![0;n],&mut vec![0;n],&mut vec![0;n],&mut vec![0;n]).unwrap()''')
+    auth("callbacks",'''let mut cursor=[0];
+        std::iter::from_fn(||crate::wire::span(grants,seam_k::seam_auth_callback(grants.as_bytes(),&mut cursor).unwrap()).map(str::to_owned)).collect()''')
+    auth("fixture_origin",'''let var=|agent|crate::wire::text(32,|dst|seam_k::seam_auth_variable(agent,dst));
+        let agent=std::env::var_os(var(true)).is_some();
+        declared_fixture(std::env::var(var(false)).ok(),agent)''')

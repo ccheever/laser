@@ -102,7 +102,13 @@ pub fn idp_frame_begin(base: u32, baked, supplied: bool, edit ops: Slice[u8], ed
 
 @export_abi
 pub fn idp_draw(first, vertices, indices: u32, masked: bool) -> IdpDraw:
-	var d=IdpDraw(uniform: first, vertex: first+%1, index: first+%2, mask: 0, view: 0, group: first+%3, vbytes: vertices*20, ibytes: indices*4)
+	// A valid byte count is a multiple of four. Reserve the odd maximum
+	// to carry a failed multiplication into idp_prepare.
+	var vb: u32=4294967295
+	var ib: u32=4294967295
+	if vertices<=214748364: vb=vertices*20
+	if indices<=1073741823: ib=indices*4
+	var d=IdpDraw(uniform: first, vertex: first+%1, index: first+%2, mask: 0, view: 0, group: first+%3, vbytes: vb, ibytes: ib)
 	if masked:
 		d.mask=first+%3
 		d.view=first+%4
@@ -113,6 +119,10 @@ pub fn idp_draw(first, vertices, indices: u32, masked: bool) -> IdpDraw:
 pub fn idp_prepare(state: IdpFrame, d: IdpDraw, mask_bytes: u32, edit ops: Slice[u8]) -> IdpFrame:
 	var s=state
 	if d.ibytes==0 or s.status!=0: return s
+	let end=as_u64(s.offset)+96+as_u64(d.vbytes)+as_u64(d.ibytes)+as_u64(mask_bytes)
+	if end>4294967295:
+		s.status=2
+		return s
 	let at=s.commands
 	var size: u32=7
 	if mask_bytes!=0: size=10
@@ -124,7 +134,7 @@ pub fn idp_prepare(state: IdpFrame, d: IdpDraw, mask_bytes: u32, edit ops: Slice
 	ops[at+size-1]=22
 	s.commands=at+size
 	s.next=d.group+%1
-	s.offset=s.offset+96+d.vbytes+d.ibytes+mask_bytes
+	s.offset=as_u32(end)
 	s.prepared=s.prepared+1
 	return s
 
@@ -132,10 +142,11 @@ pub fn idp_prepare(state: IdpFrame, d: IdpDraw, mask_bytes: u32, edit ops: Slice
 pub fn idp_finish(state: IdpFrame, edit ops: Slice[u8]) -> IdpFrame:
 	var r=state
 	if state.status!=0: return r
-	let n=state.commands+6+state.prepared*4
-	if ops.len<n:
+	let count=as_u64(state.commands)+6+as_u64(state.prepared)*4
+	if count>as_u64(ops.len):
 		r.status=2
 		return r
+	let n=as_u32(count)
 	for i in 0..<4:
 		ops[state.commands+i]=as_u8(23+i)
 	let draws=state.prepared

@@ -40,7 +40,10 @@ The current kmutate run refused 37 of 40 road edits, 39 of 40 terrain
 edits and 28 of 28 shader edits. All four remaining edits preserve the result
 as described in mutation-survivors.tsv. The tests cover individual buffer
 shortages, registration capacity, narrow counts, an exact shader byte digest
-and a same-length mismatch for the depth pass name.
+and a same-length mismatch for the depth pass name. The new cases check
+the cloud speed threshold, validation order, and a four-million-vertex
+grid before any allocation. The stock and adapter road queries also test
+NaN results by class and negative zero by its exact representation.
 
 There are no duplicate declarations, unresolved names, arenas or signed
 i64 slices in the joined library. The single eq_at call checks the length
@@ -52,13 +55,13 @@ The road calculations bind binary32 coefficients to typed locals.
 ## Baseline and evidence
 
 Six alternating optimized pairs had equal checksums. Median Rust time was
-14.643 ms and K time was 15.217 ms. Median process peak RSS was
+6.187 ms and K time was 6.782 ms. Median process peak RSS was
 1920 KiB for Rust and 1920 KiB for K. This shared machine
 was under variable load. These measurements do not isolate heap allocation.
 See oracle/bench.csv for every observation.
 
 Both Lean builds reported 161 approved and 82 residual sites each.
-All 69 groups passed the release, forced-check sanitizer and Pilot
+All 71 groups passed the release, forced-check sanitizer and Pilot
 comparison and ran again on Wasm. All 25 targeted mutations were
 rejected by Wasm replay. The evidence includes the compiler and Rust version
 for this run. Record arguments and floating fields still require joining

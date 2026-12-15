@@ -52,8 +52,7 @@ fn sh_mask_edge(y,best: i32,base,margin: f64,data: Slice[u8],stride,rows: u32,th
 		if index>=data.len: break
 		let lo=u32_to_f64(row)*i32_to_f64(LU_SCALE)
 		if sh_past_best(best: b,lower: base+lo-margin): break
-		var n=data.len-index
-		if n>stride: n=stride
+		let n=sh_row_width(remaining: data.len-index,stride:)
 		if base+(lo+i32_to_f64(LU_SCALE))+margin>i32_to_f64(y):
 			for i in 0..<n:
 				let pos=index+%i

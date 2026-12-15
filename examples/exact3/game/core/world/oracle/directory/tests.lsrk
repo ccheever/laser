@@ -1,0 +1,37 @@
+pub fn test_gc_resource_directories() -> bool:
+	facets no_gc, fuel
+	var sealed: FixedArray[u64, 3]=fixed_new()
+	var ops: FixedArray[u64, 4]=fixed_new()
+	sealed[0]=5
+	sealed[1]=4
+	sealed[2]=0
+	ops[0]=0
+	ops[1]=18446744073709551615
+	ops[2]=18446744073709551615
+	ops[3]=9
+	let a=gc_resource_binding(slot: 0, id: 18446744073709551615, content: sealed.as_slice(), paged: ops.as_slice())
+	let b=gc_resource_binding(slot: 1, id: 0, content: sealed.as_slice(), paged: ops.as_slice())
+	let c=gc_resource_binding(slot: 4, id: 9, content: sealed.as_slice(), paged: ops.as_slice())
+	let d=gc_resource_binding(slot: 5, id: 5, content: sealed.as_slice(), paged: ops.as_slice())
+	if not a.sealed or a.callback!=1: return false
+	if b.sealed or b.callback!=0: return false
+	if not c.sealed or c.callback!=3: return false
+	return d.sealed and d.callback==4294967295
+
+pub fn test_gc_resource_list_limits() -> bool:
+	facets no_gc, fuel
+	var t: FixedArray[u64, 6]=fixed_new()
+	t[0]=11
+	t[1]=20
+	t[2]=22
+	t[3]=4294967292
+	t[4]=11
+	t[5]=9
+	if gs_listed_slot(bases: t.as_slice(), list: 11, index: 2)!=22: return false
+	if gs_listed_slot(bases: t.as_slice(), list: 22, index: 3)!=4294967295: return false
+	if gs_listed_slot(bases: t.as_slice(), list: 22, index: 4)!=4294967297: return false
+	if gs_listed_slot(bases: t.as_slice(), list: 7, index: 0)!=4294967296: return false
+	if gs_listed_slot(bases: t.as_slice().take(0), list: 11, index: 0)!=4294967296: return false
+	if gs_listed_slot(bases: t.as_slice().take(5), list: 11, index: 0)!=4294967297: return false
+	t[1]=4294967296
+	return gs_listed_slot(bases: t.as_slice(), list: 11, index: 0)==4294967297

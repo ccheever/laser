@@ -1,3 +1,5 @@
+vendor/base/text.lsrk
+vendor/base/number.lsrk
 vendor/game/math/types.lsrk
 vendor/game/math/turn.lsrk
 vendor/game/math/scalar.lsrk
@@ -39,3 +41,6 @@ profile.lsrk
 cold.lsrk
 held.lsrk
 turning.lsrk
+vendor/game/collide/placed.lsrk
+vendor/game/collide/pair.lsrk
+vendor/game/collide/near.lsrk

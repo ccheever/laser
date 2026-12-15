@@ -88,6 +88,7 @@ fn gr_check_slots(row: Slice[u8]) -> bool:
 
 // Storage refusal, retry and misuse are private K transitions.
 fn gr_loan_checks() -> bool:
+	if not gr_pin_limits(): return false
 	var data: FixedArray[u64, 6]=fixed_new()
 	let bad=gr_keeper_new(start: 1, spacing: 0, cap: 3)
 	if bad.need!=0 or gr_due(state: bad, tick: 1): return false
@@ -104,3 +105,26 @@ fn gr_loan_checks() -> bool:
 	if short.size!=2: return false
 	let missed=gr_keep(edit store: data.as_mut_slice(), old_state: added, tick: 1, thins: true)
 	return missed.assigned==4294967295 and missed.size==2 and data[0]==2 and data[3]==3
+
+fn gr_pin_limits() -> bool:
+	var buf: FixedArray[u64, 9]=fixed_new()
+	var s=gr_keeper_new(start: 0, spacing: 1, cap: 2)
+	if gr_before(store: buf.as_slice(), state: s, tick: 0)!=GD_NONE: return false
+	s=gr_keep(edit store: buf.as_mut_slice(), old_state: s, tick: 0, thins: true)
+	s=gr_keep(edit store: buf.as_mut_slice(), old_state: s, tick: 2, thins: true)
+	if gr_find(store: buf.as_slice().take(6), state: s, tick: 2)!=1: return false
+	if gr_find(store: buf.as_slice().take(5), state: s, tick: 2)!=GD_MAX: return false
+	if gr_before(store: buf.as_slice().take(5), state: s, tick: 2)!=GD_NONE: return false
+	if gr_offer(store: buf.as_slice(), state: s, tick: 1)!=1: return false
+	if gr_offer(store: buf.as_slice(), state: s, tick: 2)!=GD_NONE: return false
+	let released=gr_release(edit store: buf.as_mut_slice().take_mut(6), state: s)
+	if released.size!=1: return false
+	for i in 0..<2:
+		let half: u64=9223372036854775807
+		let spacing=half+as_u64(i)
+		var large=gr_keeper_new(start: 0, spacing:, cap: 2)
+		large=gr_keep(edit store: buf.as_mut_slice(), old_state: large, tick: 0, thins: true)
+		large=gr_keep(edit store: buf.as_mut_slice(), old_state: large, tick: spacing, thins: true)
+		large=gr_keep(edit store: buf.as_mut_slice(), old_state: large, tick: GD_MAX-1, thins: true)
+		if large.spacing!=GD_MAX-1+as_u64(i): return false
+	return true

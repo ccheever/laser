@@ -1,50 +1,50 @@
-fn sm_emit_error(edit dst: Slice[u8], p: u32, r: SaResult) -> u32:
+fn sm_emit_error(edit dst: Slice[u8], p: u32, r: SapiResult) -> u32:
 	facets no_gc, fuel
-	let n=sa_word(edit dst:, pos: p, n: r.status)
-	if r.status==SA_KEY: return sa_word(edit dst:, pos: n, n: as_u32(r.detail))
-	if r.status==SA_SUPERSEDED:
+	let n=sapi_word(edit dst:, pos: p, n: r.status)
+	if r.status==SAPI_KEY: return sapi_word(edit dst:, pos: n, n: as_u32(r.detail))
+	if r.status==SAPI_SUPERSEDED:
 		let end=sm_write64(edit db: dst, offset: n, value: r.detail)
 		return sm_write64(edit db: dst, offset: end, value: r.recorded)
-	if r.status==SA_RECOVERY: return sa_copy(edit dst:, pos: n, src: SM_EPOCH_ERROR)
+	if r.status==SAPI_RECOVERY: return sapi_copy(edit dst:, pos: n, src: SM_EPOCH_ERROR)
 	return n
 
 fn sm_observe(reg: SmRegistry, db: Slice[u8], leases: Slice[u64], token: u64, key: Slice[u8], edit dst: Slice[u8], p: u32) -> u32:
 	facets no_gc, fuel
 	if token==0:
-		let empty=sa_empty_read(key)
+		let empty=sapi_empty_read(key)
 		if empty.status!=0: return 0
-		return sa_word(edit dst:, pos: p, n: 4294967295)
+		return sapi_word(edit dst:, pos: p, n: 4294967295)
 	var bytes: FixedArray[u8, 128]=fixed_new()
 	let r=sm_get(reg:, db:, leases:, token:, key:, edit dst: bytes.as_mut_slice())
 	if r.status!=0: return 0
-	return sa_copy(edit dst:, pos: p, src: bytes.as_slice().take(as_u32(r.detail)))
+	return sapi_copy(edit dst:, pos: p, src: bytes.as_slice().take(as_u32(r.detail)))
 
 fn sm_decide(edit reg: SmRegistry, edit db: Slice[u8], edit leases: Slice[u64], path: Slice[u8], pending: SmHandle, decision: u32, bytes: Slice[u8]) -> SmHandle:
 	facets no_gc, fuel
-	var batch=sa_batch()
+	var batch=sapi_batch()
 	var change: FixedArray[u8, 128]=fixed_new()
 	var stage: FixedArray[u8, 256]=fixed_new()
-	if decision==SA_COMMIT:
-		let status=sa_submit(edit batch:, edit data: change.as_mut_slice(), key: b"k", value: bytes, deleted: false)
+	if decision==SAPI_COMMIT:
+		let status=sapi_submit(edit batch:, edit data: change.as_mut_slice(), key: b"k", value: bytes, deleted: false)
 	return sm_finish(edit reg:, edit db:, edit leases:, path:, pending:, decision:, batch:, changes: change.as_slice(), edit stage: stage.as_mut_slice())
 
 fn sm_nested(edit reg: SmRegistry, edit db: Slice[u8], edit leases: Slice[u64], path, other, bytes: Slice[u8], mode: u32, edit dst: Slice[u8], start: u32) -> u32:
 	facets no_gc, fuel
 	let outer=sm_begin(edit reg:, edit db:, edit leases:, path:)
 	var p=sm_observe(reg:, db:, leases:, token: outer.token, key: b"k", edit dst:, p: start)
-	var decision=SA_REJECT
+	var decision=SAPI_REJECT
 	var inner=sm_error(0)
 	if mode!=2:
 		let pending=sm_begin(edit reg:, edit db:, edit leases:, path: other)
-		inner=sm_decide(edit reg:, edit db:, edit leases:, path: other, pending:, decision: SA_COMMIT, bytes:)
+		inner=sm_decide(edit reg:, edit db:, edit leases:, path: other, pending:, decision: SAPI_COMMIT, bytes:)
 		p=sm_write64(edit db: dst, offset: p, value: inner.epoch)
-		if mode==0: decision=SA_COMMIT
+		if mode==0: decision=SAPI_COMMIT
 		if mode==1:
 			let closed=sm_close(edit leases:, token: inner.token)
 	var h=sm_decide(edit reg:, edit db:, edit leases:, path:, pending: outer, decision:, bytes: path)
 	if h.phase==2:
 		p=sm_observe(reg:, db:, leases:, token: h.token, key: b"k", edit dst:, p:)
-		h=sm_decide(edit reg:, edit db:, edit leases:, path:, pending: h, decision: SA_ACCEPT, bytes: b"")
+		h=sm_decide(edit reg:, edit db:, edit leases:, path:, pending: h, decision: SAPI_ACCEPT, bytes: b"")
 	p=sm_write64(edit db: dst, offset: p, value: h.epoch)
 	if h.token!=0:
 		p=sm_observe(reg:, db:, leases:, token: h.token, key: b"k", edit dst:, p:)
@@ -67,7 +67,7 @@ pub fn sm_replay(input: Slice[u8], edit dst: Slice[u8], edit work: Slice[u8]) ->
 	var stage: FixedArray[u8, 512]=fixed_new()
 	var reg=sm_registry(edit leases: leases.as_mut_slice())
 	reg=sm_with_opened_durable(reg:, durable: true)
-	var batch=sa_batch()
+	var batch=sapi_batch()
 	var i: u32=0
 	var p: u32=0
 	while i<input.len:
@@ -98,13 +98,13 @@ pub fn sm_replay(input: Slice[u8], edit dst: Slice[u8], edit work: Slice[u8]) ->
 					p=sm_observe(reg:, db: work, leases: leases.as_slice(), token: h.token, key: b"k", edit dst:, p:)
 					h=sm_decide(edit reg:, edit db: work, edit leases: leases.as_mut_slice(), path: x, pending: h, decision: b, bytes: y)
 			if h.status!=0:
-				p=sm_emit_error(edit dst:, p:, r: SaResult(status: h.status, detail: h.epoch, recorded: h.recorded))
+				p=sm_emit_error(edit dst:, p:, r: SapiResult(status: h.status, detail: h.epoch, recorded: h.recorded))
 			else:
 				if h.token==0:
-					p=sa_word(edit dst:, pos: p, n: 99)
+					p=sapi_word(edit dst:, pos: p, n: 99)
 				else:
 					tokens[a]=h.token
-					p=sa_word(edit dst:, pos: p, n: 0)
+					p=sapi_word(edit dst:, pos: p, n: 0)
 					p=sm_write64(edit db: dst, offset: p, value: h.epoch)
 					dst[p]=0
 					if sm_opened_durable(leases: leases.as_slice(), token: h.token): dst[p]=1
@@ -119,34 +119,34 @@ pub fn sm_replay(input: Slice[u8], edit dst: Slice[u8], edit work: Slice[u8]) ->
 			tokens[a]=0
 		if op==4:
 			let status=sm_destroy(edit reg:, edit db: work, leases: leases.as_slice(), path: x)
-			p=sa_word(edit dst:, pos: p, n: status)
+			p=sapi_word(edit dst:, pos: p, n: status)
 		if op==6 or op==7:
-			let added=sa_submit(edit batch:, edit data: changes.as_mut_slice(), key: x, value: y, deleted: op==7)
+			let added=sapi_submit(edit batch:, edit data: changes.as_mut_slice(), key: x, value: y, deleted: op==7)
 		if op==10:
 			let res=sm_commit(edit reg:, edit db: work, leases: leases.as_slice(), token:, batch:, changes: changes.as_slice(), durability: b, edit stage: stage.as_mut_slice())
 			p=sm_emit_error(edit dst:, p:, r: res)
-			batch=sa_batch()
+			batch=sapi_batch()
 		if op==8:
-			let r=SaRange(lo: b%3, hi: (b/3)%3, limit: b/36, reverse: (b/9)%2==1)
+			let r=SapiRange(lo: b%3, hi: (b/3)%3, limit: b/36, reverse: (b/9)%2==1)
 			var c=sm_range(reg:, db: work, edit leases: leases.as_mut_slice(), token:, r:, lo: x, hi: y)
 			while c.left>0:
 				let at=sm_next(reg:, db: work, leases: leases.as_slice(), edit c:)
 				if at==reg.used: break
-				let row=sa_entry(data: work, pos: at)
+				let row=sapi_entry(data: work, pos: at)
 				let tail=work.tail(row.key)
 				let key=tail.take(row.value-row.key)
-				p=sa_word(edit dst:, pos: p, n: key.len)
-				p=sa_copy(edit dst:, pos: p, src: key)
+				p=sapi_word(edit dst:, pos: p, n: key.len)
+				p=sapi_copy(edit dst:, pos: p, src: key)
 				let value=work.tail(row.value)
-				p=sa_word(edit dst:, pos: p, n: row.next-row.value)
-				p=sa_copy(edit dst:, pos: p, src: value.take(row.next-row.value))
+				p=sapi_word(edit dst:, pos: p, n: row.next-row.value)
+				p=sapi_copy(edit dst:, pos: p, src: value.take(row.next-row.value))
 				p=sm_observe(reg:, db: work, leases: leases.as_slice(), token:, key:, edit dst:, p:)
 				if (b/18)%2==1: break
 			if not sm_end(edit leases: leases.as_mut_slice(), edit c:): return 0
-			p=sa_word(edit dst:, pos: p, n: 0)
-			p=sm_emit_error(edit dst:, p:, r: SaResult(status: c.status, detail: c.detail, recorded: 0))
+			p=sapi_word(edit dst:, pos: p, n: 0)
+			p=sm_emit_error(edit dst:, p:, r: SapiResult(status: c.status, detail: c.detail, recorded: 0))
 		if op==9 or op==11:
 			let res=sm_read(reg:, db: work, leases: leases.as_slice(), token:, keys: x, single: op==11, edit dst: stage.as_mut_slice())
 			p=sm_emit_error(edit dst:, p:, r: res)
-			if res.status==0: p=sa_copy(edit dst:, pos: p, src: stage.as_slice().take(as_u32(res.detail)))
+			if res.status==0: p=sapi_copy(edit dst:, pos: p, src: stage.as_slice().take(as_u32(res.detail)))
 	return p

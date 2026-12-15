@@ -15,7 +15,7 @@
     }
     pub fn record_event_for(&mut self,cause:Cause,tick:Tick,event:impl Into<String>){
         let name=event.into();
-        self.append(cause.clone(),tick,self.events.len() as u32,true);
+        self.append(cause.clone(),tick,u32::try_from(self.events.len()).expect("length exceeds field width"),true);
         self.events.push((cause,tick,name));
     }
     pub fn record_response_for(&mut self,cause:Cause,tick:Tick,channel:FeedbackChannel){
@@ -34,9 +34,9 @@
         ->Result<Vec<EventCoverage<Cause>>,Vec<UnansweredEvent<Cause>>>{
         let mut data=Vec::new();
         for (key,list) in policy {
-            data.extend((key.len() as u32).to_le_bytes());
+            data.extend((u32::try_from(key.len()).expect("length exceeds field width")).to_le_bytes());
             data.extend(key.as_bytes());
-            data.extend((list.len() as u32).to_le_bytes());
+            data.extend((u32::try_from(list.len()).expect("length exceeds field width")).to_le_bytes());
             data.extend(list.iter().map(|&ch|ch as u8));
         }
         let mut out=vec![0;data.len()];

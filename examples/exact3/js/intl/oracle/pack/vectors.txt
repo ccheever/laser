@@ -938,54 +938,82 @@ pub fn test_intl_dates() -> bool:
 	var extra: FixedArray[u8, 1024]=fixed_new()
 	var dst: FixedArray[u8, 512]=fixed_new()
 	if intl_decode(src: wire, edit index: index.as_mut_slice())<0: return false
+	if intl_datetime(src: wire, index: index.as_slice(), tag: b"en", date: 3, time: 0, zoned: true, zone: b"\x4d\x69\x73\x73\x69\x6e\x67", db:, epoch: 9223372036854775807, validate: false, edit scratch: scratch.as_mut_slice(), edit state: state.as_mut_slice(), edit keys: keys.as_mut_slice(), edit work: work.as_mut_slice(), edit aux: aux.as_mut_slice(), edit extra: extra.as_mut_slice(), edit dst: dst.as_mut_slice())!=-6: return false
+	if state[0]!=0 or state[2]!=0: return false
+	if intl_datetime(src: wire, index: index.as_slice(), tag: b"en", date: 3, time: 0, zoned: false, zone: b"", db:, epoch: -8334601228800001, validate: false, edit scratch: scratch.as_mut_slice(), edit state: state.as_mut_slice(), edit keys: keys.as_mut_slice(), edit work: work.as_mut_slice(), edit aux: aux.as_mut_slice(), edit extra: extra.as_mut_slice(), edit dst: dst.as_mut_slice())!=-7: return false
+	if state[0]!=0 or state[2]!=0: return false
+	if intl_datetime(src: wire, index: index.as_slice(), tag: b"en", date: 3, time: 0, zoned: false, zone: b"", db:, epoch: -8334601228800000, validate: false, edit scratch: scratch.as_mut_slice(), edit state: state.as_mut_slice(), edit keys: keys.as_mut_slice(), edit work: work.as_mut_slice(), edit aux: aux.as_mut_slice(), edit extra: extra.as_mut_slice(), edit dst: dst.as_mut_slice())!=-737857: return false
+	if state[0]!=0 or state[2]!=0: return false
+	if intl_datetime(src: wire, index: index.as_slice(), tag: b"en", date: 3, time: 0, zoned: false, zone: b"", db:, epoch: 8210266876799999, validate: false, edit scratch: scratch.as_mut_slice(), edit state: state.as_mut_slice(), edit keys: keys.as_mut_slice(), edit work: work.as_mut_slice(), edit aux: aux.as_mut_slice(), edit extra: extra.as_mut_slice(), edit dst: dst.as_mut_slice())!=-1262142: return false
+	if state[0]!=0 or state[2]!=0: return false
+	if intl_datetime(src: wire, index: index.as_slice(), tag: b"en", date: 3, time: 0, zoned: false, zone: b"", db:, epoch: 8210266876800000, validate: false, edit scratch: scratch.as_mut_slice(), edit state: state.as_mut_slice(), edit keys: keys.as_mut_slice(), edit work: work.as_mut_slice(), edit aux: aux.as_mut_slice(), edit extra: extra.as_mut_slice(), edit dst: dst.as_mut_slice())!=-7: return false
+	if state[0]!=0 or state[2]!=0: return false
+	if intl_datetime(src: wire, index: index.as_slice(), tag: b"en", date: 3, time: 0, zoned: false, zone: b"", db:, epoch: -377705116800001, validate: false, edit scratch: scratch.as_mut_slice(), edit state: state.as_mut_slice(), edit keys: keys.as_mut_slice(), edit work: work.as_mut_slice(), edit aux: aux.as_mut_slice(), edit extra: extra.as_mut_slice(), edit dst: dst.as_mut_slice())!=-990000: return false
+	if state[0]!=0 or state[2]!=0: return false
+	if intl_datetime(src: wire, index: index.as_slice(), tag: b"en", date: 3, time: 0, zoned: false, zone: b"", db:, epoch: 253402300800000, validate: false, edit scratch: scratch.as_mut_slice(), edit state: state.as_mut_slice(), edit keys: keys.as_mut_slice(), edit work: work.as_mut_slice(), edit aux: aux.as_mut_slice(), edit extra: extra.as_mut_slice(), edit dst: dst.as_mut_slice())!=-1010000: return false
+	if state[0]!=0 or state[2]!=0: return false
+	if intl_datetime(src: wire, index: index.as_slice(), tag: b"en", date: 3, time: 0, zoned: true, zone: b"\x41\x73\x69\x61\x2f\x4b\x6f\x6c\x6b\x61\x74\x61", db:, epoch: 253402300799999, validate: false, edit scratch: scratch.as_mut_slice(), edit state: state.as_mut_slice(), edit keys: keys.as_mut_slice(), edit work: work.as_mut_slice(), edit aux: aux.as_mut_slice(), edit extra: extra.as_mut_slice(), edit dst: dst.as_mut_slice())!=-1010000: return false
+	if state[0]!=0 or state[2]!=0: return false
+	if intl_datetime(src: wire, index: index.as_slice(), tag: b"en", date: 3, time: 0, zoned: false, zone: b"", db:, epoch: -377705116800000, validate: false, edit scratch: scratch.as_mut_slice(), edit state: state.as_mut_slice(), edit keys: keys.as_mut_slice(), edit work: work.as_mut_slice(), edit aux: aux.as_mut_slice(), edit extra: extra.as_mut_slice(), edit dst: dst.as_mut_slice())!=15: return false
+	if true:
+		if not dst.as_slice().eq_at(0, b"\x4a\x61\x6e\x20\x31\x2c\x20\x31\x30\x30\x30\x30\x20\x42\x43"): return false
+	if state[0]!=1 or state[2]!=1: return false
+	if intl_datetime(src: wire, index: index.as_slice(), tag: b"en", date: 3, time: 0, zoned: false, zone: b"", db:, epoch: 253402300799999, validate: false, edit scratch: scratch.as_mut_slice(), edit state: state.as_mut_slice(), edit keys: keys.as_mut_slice(), edit work: work.as_mut_slice(), edit aux: aux.as_mut_slice(), edit extra: extra.as_mut_slice(), edit dst: dst.as_mut_slice())!=12: return false
+	if true:
+		if not dst.as_slice().eq_at(0, b"\x44\x65\x63\x20\x33\x31\x2c\x20\x39\x39\x39\x39"): return false
+	if state[0]!=1 or state[2]!=1: return false
+	if intl_datetime(src: wire, index: index.as_slice(), tag: b"en", date: 3, time: 0, zoned: true, zone: b"\x41\x6d\x65\x72\x69\x63\x61\x2f\x4c\x6f\x73\x5f\x41\x6e\x67\x65\x6c\x65\x73", db:, epoch: 253402300800000, validate: false, edit scratch: scratch.as_mut_slice(), edit state: state.as_mut_slice(), edit keys: keys.as_mut_slice(), edit work: work.as_mut_slice(), edit aux: aux.as_mut_slice(), edit extra: extra.as_mut_slice(), edit dst: dst.as_mut_slice())!=12: return false
+	if true:
+		if not dst.as_slice().eq_at(0, b"\x44\x65\x63\x20\x33\x31\x2c\x20\x39\x39\x39\x39"): return false
+	if state[0]!=1 or state[2]!=1: return false
 	if intl_datetime(src: wire, index: index.as_slice(), tag: b"en", date: 1, time: 0, zoned: false, zone: b"", db:, epoch: -1, validate: false, edit scratch: scratch.as_mut_slice(), edit state: state.as_mut_slice(), edit keys: keys.as_mut_slice(), edit work: work.as_mut_slice(), edit aux: aux.as_mut_slice(), edit extra: extra.as_mut_slice(), edit dst: dst.as_mut_slice())!=28: return false
 	if true:
 		if not dst.as_slice().eq_at(0, b"\x57\x65\x64\x6e\x65\x73\x64\x61\x79\x2c\x20\x44\x65\x63\x65\x6d\x62\x65\x72\x20\x33\x31\x2c\x20\x31\x39\x36\x39"): return false
-	if state[0]!=1 or state[2]!=1: return false
+	if state[0]!=2 or state[2]!=2: return false
 	if intl_datetime(src: wire, index: index.as_slice(), tag: b"en", date: 4, time: 0, zoned: false, zone: b"", db:, epoch: 0, validate: false, edit scratch: scratch.as_mut_slice(), edit state: state.as_mut_slice(), edit keys: keys.as_mut_slice(), edit work: work.as_mut_slice(), edit aux: aux.as_mut_slice(), edit extra: extra.as_mut_slice(), edit dst: dst.as_mut_slice())!=6: return false
 	if true:
 		if not dst.as_slice().eq_at(0, b"\x31\x2f\x31\x2f\x37\x30"): return false
-	if state[0]!=2 or state[2]!=2: return false
+	if state[0]!=3 or state[2]!=3: return false
 	if intl_datetime(src: wire, index: index.as_slice(), tag: b"en", date: 4, time: 0, zoned: false, zone: b"", db:, epoch: 4102444800000, validate: false, edit scratch: scratch.as_mut_slice(), edit state: state.as_mut_slice(), edit keys: keys.as_mut_slice(), edit work: work.as_mut_slice(), edit aux: aux.as_mut_slice(), edit extra: extra.as_mut_slice(), edit dst: dst.as_mut_slice())!=8: return false
 	if true:
 		if not dst.as_slice().eq_at(0, b"\x31\x2f\x31\x2f\x32\x31\x30\x30"): return false
-	if state[0]!=2 or state[2]!=2: return false
+	if state[0]!=3 or state[2]!=3: return false
 	if intl_datetime(src: wire, index: index.as_slice(), tag: b"en", date: 0, time: 0, zoned: false, zone: b"", db:, epoch: 1583020799123, validate: false, edit scratch: scratch.as_mut_slice(), edit state: state.as_mut_slice(), edit keys: keys.as_mut_slice(), edit work: work.as_mut_slice(), edit aux: aux.as_mut_slice(), edit extra: extra.as_mut_slice(), edit dst: dst.as_mut_slice())!=12: return false
 	if true:
 		if not dst.as_slice().eq_at(0, b"\x46\x65\x62\x20\x32\x39\x2c\x20\x32\x30\x32\x30"): return false
-	if state[0]!=3 or state[2]!=3: return false
+	if state[0]!=4 or state[2]!=4: return false
 	if intl_datetime(src: wire, index: index.as_slice(), tag: b"en", date: 0, time: 4, zoned: false, zone: b"", db:, epoch: -1, validate: false, edit scratch: scratch.as_mut_slice(), edit state: state.as_mut_slice(), edit keys: keys.as_mut_slice(), edit work: work.as_mut_slice(), edit aux: aux.as_mut_slice(), edit extra: extra.as_mut_slice(), edit dst: dst.as_mut_slice())!=13: return false
 	if true:
 		if not dst.as_slice().eq_at(0, b"\x31\x31\x3a\x35\x39\x3a\x35\x39\xe2\x80\xaf\x50\x4d"): return false
-	if state[0]!=4 or state[2]!=4: return false
+	if state[0]!=5 or state[2]!=5: return false
 	if intl_datetime(src: wire, index: index.as_slice(), tag: b"en", date: 2, time: 1, zoned: false, zone: b"", db:, epoch: 0, validate: false, edit scratch: scratch.as_mut_slice(), edit state: state.as_mut_slice(), edit keys: keys.as_mut_slice(), edit work: work.as_mut_slice(), edit aux: aux.as_mut_slice(), edit extra: extra.as_mut_slice(), edit dst: dst.as_mut_slice())!=32: return false
 	if true:
 		if not dst.as_slice().eq_at(0, b"\x4a\x61\x6e\x75\x61\x72\x79\x20\x31\x2c\x20\x31\x39\x37\x30\x20\x61\x74\x20\x31\x32\x3a\x30\x30\x3a\x30\x30\xe2\x80\xaf\x41\x4d"): return false
-	if state[0]!=5 or state[2]!=5: return false
+	if state[0]!=6 or state[2]!=6: return false
 	if intl_datetime(src: wire, index: index.as_slice(), tag: b"en", date: 0, time: 3, zoned: true, zone: b"\x55\x54\x43", db:, epoch: 0, validate: false, edit scratch: scratch.as_mut_slice(), edit state: state.as_mut_slice(), edit keys: keys.as_mut_slice(), edit work: work.as_mut_slice(), edit aux: aux.as_mut_slice(), edit extra: extra.as_mut_slice(), edit dst: dst.as_mut_slice())!=17: return false
 	if true:
 		if not dst.as_slice().eq_at(0, b"\x31\x32\x3a\x30\x30\x3a\x30\x30\xe2\x80\xaf\x41\x4d\x20\x55\x54\x43"): return false
-	if state[0]!=6 or state[2]!=6: return false
+	if state[0]!=7 or state[2]!=7: return false
 	if intl_datetime(src: wire, index: index.as_slice(), tag: b"en", date: 3, time: 4, zoned: true, zone: b"\x41\x6d\x65\x72\x69\x63\x61\x2f\x4c\x6f\x73\x5f\x41\x6e\x67\x65\x6c\x65\x73", db:, epoch: 1710064799999, validate: false, edit scratch: scratch.as_mut_slice(), edit state: state.as_mut_slice(), edit keys: keys.as_mut_slice(), edit work: work.as_mut_slice(), edit aux: aux.as_mut_slice(), edit extra: extra.as_mut_slice(), edit dst: dst.as_mut_slice())!=27: return false
 	if true:
 		if not dst.as_slice().eq_at(0, b"\x4d\x61\x72\x20\x31\x30\x2c\x20\x32\x30\x32\x34\x2c\x20\x31\x3a\x35\x39\xe2\x80\xaf\x41\x4d\x20\x50\x53\x54"): return false
-	if state[0]!=7 or state[2]!=7: return false
+	if state[0]!=8 or state[2]!=8: return false
 	if intl_datetime(src: wire, index: index.as_slice(), tag: b"en", date: 3, time: 4, zoned: true, zone: b"\x41\x6d\x65\x72\x69\x63\x61\x2f\x4c\x6f\x73\x5f\x41\x6e\x67\x65\x6c\x65\x73", db:, epoch: 1710064800000, validate: false, edit scratch: scratch.as_mut_slice(), edit state: state.as_mut_slice(), edit keys: keys.as_mut_slice(), edit work: work.as_mut_slice(), edit aux: aux.as_mut_slice(), edit extra: extra.as_mut_slice(), edit dst: dst.as_mut_slice())!=27: return false
 	if true:
 		if not dst.as_slice().eq_at(0, b"\x4d\x61\x72\x20\x31\x30\x2c\x20\x32\x30\x32\x34\x2c\x20\x33\x3a\x30\x30\xe2\x80\xaf\x41\x4d\x20\x50\x44\x54"): return false
-	if state[0]!=7 or state[2]!=7: return false
+	if state[0]!=8 or state[2]!=8: return false
 	if intl_datetime(src: wire, index: index.as_slice(), tag: b"en", date: 3, time: 4, zoned: true, zone: b"\x41\x6d\x65\x72\x69\x63\x61\x2f\x4c\x6f\x73\x5f\x41\x6e\x67\x65\x6c\x65\x73", db:, epoch: 1730624400000, validate: false, edit scratch: scratch.as_mut_slice(), edit state: state.as_mut_slice(), edit keys: keys.as_mut_slice(), edit work: work.as_mut_slice(), edit aux: aux.as_mut_slice(), edit extra: extra.as_mut_slice(), edit dst: dst.as_mut_slice())!=26: return false
 	if true:
 		if not dst.as_slice().eq_at(0, b"\x4e\x6f\x76\x20\x33\x2c\x20\x32\x30\x32\x34\x2c\x20\x31\x3a\x30\x30\xe2\x80\xaf\x41\x4d\x20\x50\x53\x54"): return false
-	if state[0]!=7 or state[2]!=7: return false
+	if state[0]!=8 or state[2]!=8: return false
 	if intl_datetime(src: wire, index: index.as_slice(), tag: b"en", date: 3, time: 4, zoned: true, zone: b"\x41\x73\x69\x61\x2f\x4b\x6f\x6c\x6b\x61\x74\x61", db:, epoch: -1, validate: false, edit scratch: scratch.as_mut_slice(), edit state: state.as_mut_slice(), edit keys: keys.as_mut_slice(), edit work: work.as_mut_slice(), edit aux: aux.as_mut_slice(), edit extra: extra.as_mut_slice(), edit dst: dst.as_mut_slice())!=31: return false
 	if true:
 		if not dst.as_slice().eq_at(0, b"\x4a\x61\x6e\x20\x31\x2c\x20\x31\x39\x37\x30\x2c\x20\x35\x3a\x32\x39\xe2\x80\xaf\x41\x4d\x20\x47\x4d\x54\x2b\x35\x3a\x33\x30"): return false
-	if state[0]!=7 or state[2]!=7: return false
+	if state[0]!=8 or state[2]!=8: return false
 	if intl_datetime(src: wire, index: index.as_slice(), tag: b"en", date: 2, time: 0, zoned: true, zone: b"\x4d\x69\x73\x73\x69\x6e\x67", db:, epoch: 1, validate: false, edit scratch: scratch.as_mut_slice(), edit state: state.as_mut_slice(), edit keys: keys.as_mut_slice(), edit work: work.as_mut_slice(), edit aux: aux.as_mut_slice(), edit extra: extra.as_mut_slice(), edit dst: dst.as_mut_slice())!=-6: return false
-	if state[0]!=7 or state[2]!=7: return false
+	if state[0]!=8 or state[2]!=8: return false
 	if intl_datetime(src: wire, index: index.as_slice(), tag: b"en", date: 2, time: 0, zoned: false, zone: b"", db:, epoch: 9223372036854775807, validate: false, edit scratch: scratch.as_mut_slice(), edit state: state.as_mut_slice(), edit keys: keys.as_mut_slice(), edit work: work.as_mut_slice(), edit aux: aux.as_mut_slice(), edit extra: extra.as_mut_slice(), edit dst: dst.as_mut_slice())!=-7: return false
-	if state[0]!=7 or state[2]!=7: return false
+	if state[0]!=8 or state[2]!=8: return false
 	return true
 
 @export_abi
