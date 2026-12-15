@@ -10,11 +10,13 @@ export CARGO_NET_OFFLINE=true
 export TMPDIR="${CARGO_TARGET_DIR:?}/layout-corpus"
 mkdir -p "$TMPDIR"
 ulimit -c 0
+if [[ ${1:-} == joined ]]; then exec python3 -B oracle/aggregate.py joined; fi
 if [[ $# != 0 ]]; then exec python3 -B oracle/check.py "$@"; fi
-# Keep the original suite failure even if the additional debug law passes.
+# An implementation failure must remain visible even with a red upstream suite.
 status=0
 python3 -B oracle/check.py || status=$?
 if [[ $status == 0 || $status == 3 ]]; then
-    python3 -B oracle/observer.py
+    python3 -B oracle/observer.py || status=1
 fi
+python3 -B oracle/aggregate.py || status=1
 exit "$status"
