@@ -27,6 +27,11 @@ cat workspace/engine/core/src/window2d.rs "$src/oracle/adapter/seed.rs" > window
 "$CORE_RUSTC" --edition 2021 -C panic=abort --extern core_k=libcore_k.rlib \
     --extern exact_core="$CARGO_TARGET_DIR/release/libexact_core.rlib" probe.rs -o probe
 LLVM_PROFILE_FILE="$BRIDGE/probe.profraw" ./probe
+cp "$src/oracle/adapter/index_probe.rs" index_probe.rs
+"$CORE_RUSTC" --edition 2021 -C debug-assertions=yes -C opt-level=2 -C panic=abort \
+    --extern core_k=libcore_k.rlib --extern exact_core="$CARGO_TARGET_DIR/debug/libexact_core.rlib" \
+    index_probe.rs -o index_probe
+LLVM_PROFILE_FILE="$BRIDGE/index_probe.profraw" ./index_probe > index_probe.log
 export RUSTC="$src/oracle/adapter/rustc.sh"
 export RUSTDOCFLAGS="-Ldependency=$BRIDGE --extern core_k=$BRIDGE/libcore_k.rlib"
 export CARGO_TARGET_DIR="$TMPDIR/adapter-target"

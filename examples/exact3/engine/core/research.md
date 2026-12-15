@@ -519,3 +519,12 @@ scalar results. The infallible Rust edit and clone signatures still
 cannot return an allocation error. The wrapper panics if those calls
 fail. ByteTable keeps its aligned storage in Rust in this experiment.
 The codec row stays partial at rung 2.
+
+The additional debug counter probe compared 12 byte strings ranging
+from empty to 4,097 bytes. It compared counters after each insert,
+duplicate, lookup, erase, miss and mutable loan. An original Rust
+lookup visits the same probes as its private value edit. Editing the
+borrowed word while deleting the same key in the snapshot produced
+independent results. Work matched Rust at every comparison and ended
+at 29,748 on the edited index and 14,874 on the snapshot. The repeated
+index survey again left only the two documented equivalent edits.

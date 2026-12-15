@@ -224,6 +224,8 @@ def integration():
         "build":"$LASER build index.lsrk --release --lean --owner CoreIndexBridge --emit-abi index",
         "verify":"$LASER verify index.lsrk --target=native64 --lean --json",
         "test":"$LASER test index_tests.lsrk --target=native64 --json",
+        "probe":"LLVM_PROFILE_FILE=$BRIDGE/index_probe.profraw ./index_probe",
+        "probe_result":(folder/"index_probe.log").read_text().strip(),
         "tests":{k:loan[k] for k in ["arms","passed","failed"]},
         **verify_counts((folder/"index.json").read_text()),
     }

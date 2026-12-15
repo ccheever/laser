@@ -114,8 +114,8 @@ runner also checks five additional dependents and compares failing
 cases to stock Rust. LLVM profile counts from generated C distinguish
 calls from mere linkage. The shipping reference is never edited. Generated joins, Rust
 bindings, profiles, native objects and replay bytes live in scratch.
-`oracle/` and `check.sh` contain 2,283 lines of harness and measurement
-code outside `oracle/adapter/`, which has 1,015 lines of adapter scaffolding.
+`oracle/` and `check.sh` contain 2,285 lines of harness and measurement
+code outside `oracle/adapter/`, which has 1,068 lines of adapter scaffolding.
 The storage check and its oracle contribute another 1,818 lines.
 These counts exclude generated code. All scaffolding is excluded from ported source.
 
