@@ -458,6 +458,19 @@ def adapted_session(work, dest, env, records):
                 sum(int(n) for n,_ in matches) != len(reference[3].split(","))):
             raise RuntimeError(f"settings {stage} differed from the stock store {matches}")
         item[f"settings_{stage}"] = selected
+    replies = re.findall(r"^K setting reply (\d+) (\d+) (\d+)$", log, re.M)
+    decisions = [tuple(map(int, row)) for row in replies]
+    expected_replies = []
+    for line in expected.splitlines():
+        if line.startswith("settings_flow\t125\t"):
+            _, _, _, _, args, _, values = line.split("\t")
+            _, slot, status = map(int, args.split(","))
+            decision = int(values.split(",")[-1])
+            if decision != 2:
+                expected_replies.append((slot, status, decision))
+    if not expected_replies or decisions != expected_replies:
+        raise RuntimeError(f"unexpected setting replies {decisions}")
+    item["setting_replies"] = decisions
     starts = re.findall(r"^K viewport (\d) (\d) (\d+)$", log, re.M)
     sizes = re.findall(r"^K resize (\d+) (\d+)$", log, re.M)
     if ("1","1","71") not in starts or sizes != [("2","0"),("2","1"),("34","1"),("34","0")]:
@@ -726,5 +739,7 @@ def integrated(work, rust, target, records):
                 print(output[-1200:], flush=True)
     if all(r["passed"] for r in records):
         adapted_session(work, dest, env, records)
+        from faults import settings_faults
+        settings_faults(work, dest, env, records)
     if totals:
         raise RuntimeError(f"{totals} integration runs failed or diverged. See rung 3.")

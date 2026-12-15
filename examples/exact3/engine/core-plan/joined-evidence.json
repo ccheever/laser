@@ -55,6 +55,25 @@
       "005",
       "006"
     ],
+    "links/vendor/base/004/fields.lsrk": [
+      "003",
+      "004",
+      "005",
+      "006"
+    ],
+    "links/vendor/base/004/number.lsrk": [
+      "003",
+      "004",
+      "005"
+    ],
+    "links/vendor/base/004/text.lsrk": [
+      "003",
+      "004"
+    ],
+    "links/vendor/base/005/libm/integral.lsrk": [
+      "005",
+      "006"
+    ],
     "links/vendor/base/fields.lsrk": [
       "003",
       "004",
@@ -220,6 +239,32 @@
       "exit": 0
     },
     {
+      "step": "settings_tests",
+      "command": "$LASER test settings_tests.lsrk",
+      "exit": 0,
+      "passed": 4,
+      "tests": 4
+    },
+    {
+      "step": "settings_tests_wasm",
+      "command": "$LASER build settings_tests.lsrk --release --lean --target=wasm32 -o settings_tests.wasm",
+      "exit": 0,
+      "lean_approved": 21,
+      "lean_residual": 3
+    },
+    {
+      "step": "settings_tests_node",
+      "command": "node $BUILD/schema/wasm.js settings_tests.wasm --suite settings_tests.lsrk 4",
+      "exit": 0,
+      "passed": 4,
+      "tests": 4
+    },
+    {
+      "step": "settings_tests_contract",
+      "command": "node settings_contract.js settings_tests.wasm",
+      "exit": 0
+    },
+    {
       "step": "joined",
       "command": "$LASER verify joined.lsrk --lean",
       "exit": 0,
@@ -236,16 +281,16 @@
         "lists",
         "session"
       ],
-      "sha256": "c76a259f4c0e78ac21c17815eb7012a282309712c60bb507c4b1d007a2333972",
-      "lean_approved": 7869,
-      "lean_residual": 7669
+      "sha256": "3b2a53172f2477df7860a5b88901ed9459e41d135e36d79ad24d8e940aaf1a7c",
+      "lean_approved": 8991,
+      "lean_residual": 6580
     },
     {
       "step": "library",
       "command": "$LASER build joined.lsrk --release --lean --emit-abi lib --static-lib lib/libplan.a",
       "exit": 0,
-      "lean_approved": 7869,
-      "lean_residual": 7669
+      "lean_approved": 8991,
+      "lean_residual": 6580
     },
     {
       "step": "regions",

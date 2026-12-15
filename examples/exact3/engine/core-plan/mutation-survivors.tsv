@@ -1,0 +1,2 @@
+file	line	change	reason
+shared/settings.lsrk	24	and to or	cp_settings_find is private. Its only caller cp_settings_next checks both bounds on the same fields and slice before the call. Neither value can change between checks.

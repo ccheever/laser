@@ -690,6 +690,14 @@ persistent roots in declaration order for boot and in commit order
 for saves. The host calls RootSettings. The candidate checker applies
 the declared type before the next initializer can see the value.
 
+Ops 123 through 125 use the shared settings cursor. Bind the store
+with op 123 (zero detaches). Op 124 takes the phase and commit bit.
+Op 125 takes the store, slot and reply status (0 absent, 1 invalid,
+2 checked). Each step borrows the original ordered rows and returns
+the next operation, slot and previous decision. A malformed message
+or mismatched reply returns 8 and leaves the cursor intact. See
+`../EXPORTS.md` for the shared layout and result codes.
+
 ## Viewport projection and resize
 
 Op 87 projects six signed layout units, an optional point pair and

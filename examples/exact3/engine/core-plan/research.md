@@ -1558,3 +1558,31 @@ and 61,925 misses. One batch requires an astral prefix. Comparing
 result bytes preserved 95,383 negative zeros. The mounted check
 also requires the provider's action id, executed reads, ordered
 stores and last-write PCs for all 28 additional actions.
+
+## Root settings across the session boundary
+
+The five callers cover 4,818 physical lines. A mounted session has
+one store, so its K owner can keep a single cursor. A load borrows
+one declaration because an initializer can read the previous result.
+Saves borrow the accepted write order. A scalar callback selected in
+K tests the packed persistence and ownership flags. A stored tag
+dispatches either a load or a save. Reply matching checks the store,
+slot and outstanding bit before any change. An invalid reply leaves
+the request pending. No borrow survives the host call.
+
+The first installed version lost registration when the mount rewrite
+replaced a longer source span. The unchanged Rust test observed 12
+instead of 13. Installing registration after graph sizing fixed that
+failure. The adapter now has four test-only fault switches. Skipping
+registration, skipping load and ignoring the accepted reply each
+restore 12. Skipping save leaves the observed write list empty.
+The control passes and all four fail the original assertions.
+
+The shared module tests use real sibling imports. The native owner
+build still requires executable helpers in its entry file, so the
+join removes the import and includes the same declarations once.
+The schema remains unchanged. The native, wasm32 and Node checks
+also exercise invalid public preconditions. On wasm32 an invalid call
+returns status 4 and preserves the output sentinel. The sole surviving
+shared mutation is the redundant internal bound in
+`mutation-survivors.tsv`.

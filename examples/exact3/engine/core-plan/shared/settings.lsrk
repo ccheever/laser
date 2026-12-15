@@ -1,0 +1,62 @@
+from "settings_types.lsrk" import CpRootSettings
+
+// The stored tag crosses the host boundary. Only committed turns
+// can create a save batch. A disabled cursor never issues a request.
+sum CpSettingCall:
+	Load
+	Save
+
+pub fn cp_settings_start(store, phase, size: u32, committed: bool) -> CpRootSettings:
+	facets no_gc
+	requires phase<=2
+	var enabled=phase
+	if store==0 or (phase==2 and not committed): enabled=0
+	return CpRootSettings(store:, phase: enabled, size:, next: 0, slot: 0, waiting: false)
+
+fn cp_settings_root(flags: u32) -> bool:
+	facets no_gc
+	return flags==1
+
+// Low 32 bits are a slot id. High bits carry persist and owner.
+// Use a named predicate so the scan is shared with the batch adapter.
+fn cp_settings_find(rows: Slice[u64], start, size: u32, accept: fn(u32) -> bool) -> u32:
+	facets no_gc, fuel
+	requires start<=size and size<=rows.len
+	for i in start..<size:
+		if accept(as_u32(rows[i]>>32)): return i
+	return size
+
+fn cp_settings_issue(edit cursor: CpRootSettings, call: CpSettingCall, slot: u32) -> u32:
+	facets no_gc
+	cursor.waiting=true
+	cursor.slot=slot
+	match call:
+		CpSettingCall.Load: return 1
+		CpSettingCall.Save: return 2
+
+// Return 1 to load, 2 to save, 0 at the end and 3 for a pending
+// request. No second request can displace an unanswered one.
+pub fn cp_settings_next(edit cursor: CpRootSettings, rows: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	requires cursor.size<=rows.len and cursor.next<=cursor.size
+	if cursor.waiting: return 3
+	if cursor.store==0 or cursor.phase==0: return 0
+	if cursor.phase>2: return 3
+	let at=cp_settings_find(rows:, start: cursor.next, size: cursor.size, accept: cp_settings_root)
+	if at==cursor.size:
+		cursor.next=at
+		return 0
+	cursor.next=at+1
+	let slot=as_u32(rows[at])
+	if cursor.phase==1: return cp_settings_issue(edit cursor:, call: CpSettingCall.Load, slot:)
+	return cp_settings_issue(edit cursor:, call: CpSettingCall.Save, slot:)
+
+// A stale reply leaves the request pending. Only a present,
+// schema-checked value can override the initializer.
+pub fn cp_settings_answer(edit cursor: CpRootSettings, store, slot: u32, present, conforms: bool) -> u32:
+	facets no_gc
+	if not cursor.waiting or cursor.store!=store or cursor.slot!=slot: return 3
+	cursor.waiting=false
+	if cursor.phase==2: return 2
+	if present and conforms: return 1
+	return 0

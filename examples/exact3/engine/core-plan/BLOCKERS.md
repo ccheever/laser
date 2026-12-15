@@ -511,3 +511,30 @@ Function not proved. See loops on K lines 9026, 9042, 9045, 9060,
 9065, 9072." The failing driver is in 920e1cf613. Moving only the
 value and region traces into helpers preserved every comparison
 and certified 4,838 of 7,777 sites.
+
+### Nested records in an owner on 335a4d45
+
+A nested record works in a function, but a persistent owner field
+containing it failed. I wanted to keep the callback cursor inside
+the session metadata. A separate field on the same owner works.
+This reproduces the failure with no other modules.
+
+```lsrk
+pub record Cursor:
+	slot: u32
+	waiting: bool
+
+record Metadata:
+	active: bool
+	cursor: Cursor
+
+owner Small:
+	meta: Metadata=Metadata(active: false, cursor: Cursor(slot: 0, waiting: false))
+
+	fn get() -> u32:
+		return meta.cursor.slot
+```
+
+`laser build nested.lsrk --release --lean --owner Small --emit-abi mini --static-lib mini/libmini.a`
+reported `native K build: unsupported persistent local __ko5_Small_state_meta`.
+The original session diagnostic ended in `__ko9_CpSession_state_s`.

@@ -1,3 +1,10 @@
+fn cp_session_send_registered(edit s: CpSessionMeta, edit settings: CpRootSettings, edit rows: Arena[u64], edit roots: Arena[CpSessionNumber], edit walk: Arena[u64], edit value_slots: Arena[PlanValuesSlot], edit value_cells: Arena[PlanValue], op: u32, key: Slice[u8], args: Slice[u64], edit msg: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if op>=123 and op<=125:
+		if not s.mounted: return 8
+		return cp_session_setting_step(edit saved: settings, op:, rows: args, edit msg:)
+	return cp_session_send(edit s:, edit rows:, edit roots:, edit walk:, edit value_slots:, edit value_cells:, op:, key:, args:, edit msg:)
+
 fn cp_session_send(edit s: CpSessionMeta, edit rows: Arena[u64], edit roots: Arena[CpSessionNumber], edit walk: Arena[u64], edit value_slots: Arena[PlanValuesSlot], edit value_cells: Arena[PlanValue], op: u32, key: Slice[u8], args: Slice[u64], edit msg: Slice[u64]) -> u32:
 	facets no_gc, fuel
 	if op>=120 and op<=122:

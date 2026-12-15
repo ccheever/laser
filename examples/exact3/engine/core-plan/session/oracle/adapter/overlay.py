@@ -15,7 +15,7 @@ def install(root):
     state = root / "src/state.rs"
     directory = state.with_suffix("")
     shutil.copyfile(Path(__file__).with_name("session.rs"), directory / "port.rs")
-    for name in ("action_bridge.rs", "command_bridge.rs", "journal_bridge.rs", "publication.rs"):
+    for name in ("action_bridge.rs", "command_bridge.rs", "journal_bridge.rs", "settings_bridge.rs", "publication.rs"):
         shutil.copyfile(Path(__file__).with_name(name), directory / name)
     shutil.copyfile(Path(__file__).with_name("params.rs"), directory / "params.rs")
     shutil.copyfile(Path(__file__).with_name("number_pages.rs"), directory / "number_pages.rs")
@@ -259,9 +259,9 @@ def install(root):
     install_region_work(directory / "settlement.rs")
     install_intents(state, directory / "actions.rs")
     install_live_time(root, state, directory / "turns.rs")
-    install_settings(directory)
     install_viewport(directory)
     install_mount(mount)
+    install_settings(directory)
     install_boot_order(mount)
     replace(mount, "    if const { SELECT & crate::WINDOWS == 0 }", "\n}", """
     if port::native::ffi::cp_session_parent(SELECT, u32::MAX, &[], &[]).unwrap() == 0 {
@@ -894,25 +894,16 @@ def install_live_time(root, state, turns):
 
 
 def install_settings(directory):
-    replace(directory / "mount.rs", "    if let Some(store) = &state.settings {", "    #[cfg(exact_core_no_std)]", """    {
-        let slot = SlotsId(index as u32);
-        let mut row = [port::setting_row(plan, slot)];
-        if port::settings("restore", state.settings.is_some(), &mut row) != 0 {
-            let id = SlotsId(row[0] as u32);
-            let value = state.settings.as_ref().unwrap().load(plan, id)?;
-            let check = port::TypeCheck::default();
-            let status = check.check(plan, 2, plan.slot(id).ty, &value);
-            return (status == 0).then_some(value);
-        }
-    }
-""")
-    replace(directory / "settlement.rs", "            for &id in &written {\n                let row = self.plan.slot(id);",
-            "\n        }\n        Ok(self.rested(written))", """            let mut rows: Vec<_> = written.iter().map(|&id| port::setting_row(&self.plan, id)).collect();
-            let n = port::settings("save", true, &mut rows);
-            for &slot in &rows[..n] {
-                let id = SlotsId(slot as u32);
-                store.save(&self.plan, id, &state.graph.slots[id.0 as usize].value);
-            }""")
+    replace(directory / "mount.rs", "    let mut state = State {", "\n",
+            """    #[cfg(not(exact_core_no_std))]
+    session.port.bind_settings(admitted.settings.is_some());
+    let mut state = State {""")
+    replace(directory / "mount.rs", "    if let Some(store) = &state.settings {", "    #[cfg(exact_core_no_std)]",
+            "    return state.session_port.as_ref().unwrap().restore_setting(plan, state, index);\n")
+    replace(directory / "settlement.rs", "        if let Some(store) = &state.settings {",
+            "\n        Ok(self.rested(written))", """        if state.settings.is_some() {
+            state.session_port.as_ref().unwrap().save_settings(&self.plan, state, &written);
+        }""")
 
 
 def install_viewport(directory):

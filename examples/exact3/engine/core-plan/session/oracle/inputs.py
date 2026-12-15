@@ -539,6 +539,22 @@ fn after_guard(body:&[u8], router_slot_idx:Option<u32>, hold_slot_idx:Option<u32
     ]:
         assert settings.count(old) == 1
         settings = settings.replace(old, new)
+    # Take the observed boot image before the first action. Query a
+    # separate instance of the same store for the proposed values, so
+    # the fixture's side-effect counters still reflect the real session.
+    action = "    s.action(ActionsId(0), &[]).unwrap();"
+    assert settings.count(action) == 1
+    settings = settings.replace(action, """
+    let candidates = Store::default();
+    let outcomes: Vec<_> = store.reads.lock().unwrap().iter().map(|name| {
+        let slot = id(name);
+        let value = candidates.load(&plan, slot);
+        let checked = value.as_ref().is_some_and(|v| v.conforms(&plan, plan.slot(slot).ty));
+        let accepted = s.slot(slot) != clean.slot(slot);
+        if accepted { assert_eq!(s.slot(slot), value.as_ref()); }
+        (u64::from(value.is_some())+u64::from(checked), u64::from(accepted))
+    }).collect();
+""" + action)
     # Record the store's actual requests after all original assertions.
     settings = settings.rstrip().removesuffix("}") + """
     let mask = |slot: SlotsId| {
@@ -547,11 +563,25 @@ fn after_guard(body:&[u8], router_slot_idx:Option<u32>, hold_slot_idx:Option<u32
     };
     let loads: Vec<_> = (0..plan.slots.len()).map(|i| mask(SlotsId(i as u32))).collect();
     let saves = [mask(id("size")), mask(id("other"))];
-    let mut read = vec![3];
+    let mut read = vec![outcomes.len() as u64];
     read.extend(store.reads.lock().unwrap().iter().map(|name| u64::from(id(name).0)));
     record("settings_restore", 86, "", &loads, &[1], 0, &read);
     let writes = store.writes.lock().unwrap();
     record("settings_save", 86, "", &saves, &[1], 0, &[1, u64::from(id(&writes[0].0).0)]);
+    let flow = "settings_flow";
+    record(flow, 0, "", &[], &[0,1,1,u32::MAX as u64], 0, &[0,1]);
+    record(flow, 123, "", &[], &[1], 0, &[]);
+    record(flow, 124, "", &loads, &[1,0], 0, &[1,read[1],0]);
+    for (i,&slot) in read[1..].iter().enumerate() {
+        let (status, accepted) = outcomes[i];
+        let next = read.get(i+2);
+        record(flow,125,"",&loads,&[1,slot,status],0,
+            &[u64::from(next.is_some()),next.copied().unwrap_or(slot),accepted]);
+    }
+    let saved = u64::from(id(&writes[0].0).0);
+    record(flow,124,"",&saves,&[2,0],0,&[0]);
+    record(flow,124,"",&saves,&[2,1],0,&[2,saved,0]);
+    record(flow,125,"",&saves,&[1,saved,0],0,&[0,saved,2]);
 }
 """
     (work / "setting_test.rs").write_text(settings)

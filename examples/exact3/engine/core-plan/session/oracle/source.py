@@ -146,6 +146,16 @@ def runner_declarations():
             yield block
 
 
+def shared_declarations():
+    # Executable imports cannot be used by --owner. Preserve the same
+    # bodies that ordinary clients import from the shared modules.
+    folder = Path(__file__).resolve().parents[2] / "shared"
+    for filename in ("settings_types.lsrk", "settings.lsrk"):
+        path = folder / filename
+        source = path.read_text().removeprefix('from "settings_types.lsrk" import CpRootSettings\n')
+        yield "shared/" + filename, source
+
+
 def implementation():
     root = Path(__file__).resolve().parents[1]
     fragments = (root / "join.txt").read_text().splitlines()
@@ -170,6 +180,7 @@ def implementation():
         for name in names.split():
             block, = re.findall(r"^(?:fn|const) " + name + r"\b[^\n]*(?:\n[\t ]+[^\n]*)*", source, re.M)
             chunks.append(block)
+    chunks.extend(code for _, code in shared_declarations())
     chunks.extend(runner_declarations())
     chunks.extend(code for _, code in frame_declarations())
     chunks.extend(code for _, code in location_declarations())
@@ -186,7 +197,7 @@ def implementation():
 
 
 def private_tests():
-    return "\n".join(Path("oracle", name).read_text() for name in ("private.lsrk", "command_private.lsrk"))
+    return "\n".join(Path("oracle", name).read_text() for name in ("private.lsrk", "command_private.lsrk", "setting_private.lsrk"))
 
 
 def tests(data):
@@ -231,7 +242,7 @@ def tests(data):
     sys.path.insert(0, str(Path("../oracle").resolve()))
     from owner_replay import native_fields
     code = native_fields(Path("oracle/replay.lsrk").read_text(), "owner.lsrk",
-                         "cp_session_send", {"s": "cp_session_empty"})
+                         "cp_session_send_registered", {"s": "cp_session_empty", "settings": "cp_session_no_settings"})
     for name, sequence in traces.items():
         literal = "".join(f"\\x{b:02x}" for b in sequence)
         code += f'\npub fn test_cp_session_{name}() -> u32:\n\tfacets no_gc, fuel\n\treturn cp_session_replay(b"{literal}")\n'

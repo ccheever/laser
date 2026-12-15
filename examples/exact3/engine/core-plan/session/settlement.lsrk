@@ -223,22 +223,6 @@ pub fn cp_session_spend(failed, landed: bool, verdict: u32) -> u32:
 	if failed and not landed: return 2
 	return 1
 
-// A setting row carries its slot id in the low word. In the high
-// word bit 0 means persistent and bit 1 means component owned.
-// Select the loads at boot and the saves after publication in their
-// original order. Never ask the store to load a component value.
-pub fn cp_session_settings(attached: bool, size: u32, edit slots: Slice[u64]) -> u32:
-	facets no_gc, fuel
-	if size>slots.len: return 0xffffffff
-	if not attached: return 0
-	var count: u32=0
-	for i in 0..<size:
-		let row=slots[i]
-		if (row>>32)==1:
-			slots[count]=row&0xffffffff
-			count+=1
-	return count
-
 // Enumerate pending roots for a marked hook or scalar action. The
 // cursor indexes the sparse arena. A loan position remains stable
 // across disappearance of earlier write-site-only entries.

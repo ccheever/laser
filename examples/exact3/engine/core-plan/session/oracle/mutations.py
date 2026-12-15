@@ -523,13 +523,13 @@ EDITS.update({
 })
 
 EDITS.update({
-    'setting_new_store': ('if not attached: return 0', 'if attached: return 0'),
+    'setting_new_store': ('if attached: store=1', 'if not attached: store=1'),
     'setting_new_short': ('if size>slots.len: return 0xffffffff', 'if size>=slots.len: return 0xffffffff'),
-    'setting_new_bounded': ('for i in 0..<size:\n\t\tlet row=slots[i]', 'for i in 0..<slots.len:\n\t\tlet row=slots[i]'),
-    'setting_new_mask': ('if (row>>32)==1:', 'if (row>>32)!=0:'),
-    'setting_new_owner': ('if (row>>32)==1:', 'if (row>>32)==3:'),
-    'setting_new_id': ('slots[count]=row&0xffffffff', 'slots[count]=row&0xffff'),
-    'setting_new_order': ('slots[count]=row&0xffffffff', 'slots[i]=row&0xffffffff'),
+    'setting_new_bounded': ('start(store:, phase: 1, size:, committed:', 'start(store:, phase: 1, size: slots.len, committed:'),
+    'setting_new_mask': ('return flags==1\n\n// Low 32', 'return flags!=0\n\n// Low 32'),
+    'setting_new_owner': ('return flags==1\n\n// Low 32', 'return flags==3\n\n// Low 32'),
+    'setting_new_id': ('slots[count]=as_u64(id)', 'slots[count]=as_u64(id)&0xffff'),
+    'setting_new_order': ('slots[count]=as_u64(id)', 'slots[cursor.next-1]=as_u64(id)'),
 })
 
 EDITS.update({

@@ -1,5 +1,5 @@
 seam	kind	rows waiting	lines waiting	state
-RootSettings load and save	callback	engine/core-plan/src/state.rs,engine/core-plan/src/state/boot.rs,engine/core-plan/src/state/hooks.rs,engine/core-plan/src/state/mount.rs,engine/core-plan/src/state/settlement.rs	4818	open
+RootSettings load and save	callback	engine/core-plan/src/state.rs,engine/core-plan/src/state/boot.rs,engine/core-plan/src/state/hooks.rs,engine/core-plan/src/state/mount.rs,engine/core-plan/src/state/settlement.rs	4818	adopted
 Image source selection and read set	map	engine/core-plan/src/state.rs,engine/core-plan/src/state/actions.rs,engine/core-plan/src/state/hooks.rs,engine/core-plan/src/state/mount.rs,engine/core-plan/src/state/settlement.rs	4767	open
 RunLink evaluator dispatch	callback	engine/core-plan/src/state.rs,engine/core-plan/src/state/actions.rs,engine/core-plan/src/state/hooks.rs,engine/core-plan/src/state/mount.rs,engine/core-plan/src/state/settlement.rs	4767	open
 BoundStyle application	callback	engine/core-plan/src/state.rs,engine/core-plan/src/state/hooks.rs,engine/core-plan/src/state/mount.rs,engine/core-plan/src/state/settlement.rs	4649	open

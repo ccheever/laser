@@ -970,3 +970,40 @@ matched 8,554/8,554 with 57 value actions, 92 stores and six
 commands. The two component checks and both the kept-order and
 allocation checks passed. The full package results immediately
 above apply to the source split before these calls.
+
+## Shared interfaces on 335a4d45
+
+At b6a8643bd7 the 34 entries in SEAMS.tsv cover 12 partial source
+files and 8,726 distinct lines. The first entry, RootSettings, is
+published and adopted by session. It removes the callback-order
+dependency from five files containing 4,818 lines. Zero entire rows
+freed so far. Admission, PlanRef, host objects, graph, evaluation
+and other hooks still account for work in those rows. See EXPORTS,
+NEEDS and LEAD-NOTES for the K calls and remaining provider loans.
+
+The first installed version dropped registration and the stock
+settings fixture failed with 12 instead of 13. After fixing the
+installation order the mounted check matched 8,563 operations.
+The focused control passed. All four adapter faults failed in the
+original settings test, covering registration, load, replacement
+of the K answer and save. Seven of seven targeted session mutations
+were refused by the 388-case replay. Native and wasm32 passed the
+same 388 cases before two further protocol checks were added.
+The shared module refused 90 of 91 faults with zero timeouts. Its
+only survivor is equivalent under the caller's checked preconditions.
+
+The dependent component suite passed 2/2. Kept order and allocation
+work passed 1/1 each. The adapted package matched all stock outcomes,
+457 passing and one failing at tests/census.rs:344. The diagnostic
+was `census differs at line 1; inspect EXACT_CORE_PLAN_CENSUS_OUTPUT before updating the ledger`.
+The two outputs both hash to
+`7158f7fd9ec1f0291dd2eee8151f9d7bc5ff4577443726eaf55cad303ecdc904`.
+Cost passed 25/25 with six ignored. Held memory was 154,892 bytes
+at one row and 81,683,068 at 10,000 rows, 8,153 per added row.
+The complete combined check remains red. The stock census and the
+bytecode group's stale seed are still open. No rung 3 credit.
+
+The joined build passed all 17 steps, including the two owners,
+whole archive link, four shared tests per target and the wasm32
+contract checks for invalid phases and bounds. All 463 vendor
+modules and three bridge files matched upstream at 21:45 UTC.

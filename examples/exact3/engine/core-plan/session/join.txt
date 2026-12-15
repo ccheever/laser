@@ -17,6 +17,7 @@ timer_views.lsrk
 journal.lsrk
 frames.lsrk
 settlement.lsrk
+settings.lsrk
 payloads.lsrk
 fold.lsrk
 answers.lsrk

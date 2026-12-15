@@ -617,3 +617,28 @@ from `oracle/check.py` against your current `join()` reproduces
 `args[1]`. Please retarget both columns to that index, keeping
 the boundary change from `>=` to `>`, and rerun the mutations.
 All other 28 seeds have exactly one target. No schema change.
+
+## Shared settings cursor
+
+### session
+
+Import `CpRootSettings` from `shared/settings_types.lsrk` and
+`cp_settings_start`, `cp_settings_next`, `cp_settings_answer` from
+`shared/settings.lsrk`. The native owner join uses these same bodies.
+Keep the cursor beside the other owner fields in `session/owner.lsrk`.
+Bind the admitted store at stateful mount (123). Replace the persistent
+root scan in `state/mount.rs` with load requests (124), the typed
+reply (125) and K's decision. In `state/settlement.rs` start a save
+batch only after publication and drive each reply to completion.
+`session/oracle/adapter/settings_bridge.rs` does the conversions.
+These changes cover the RootSettings portion of `state.rs`,
+`state/boot.rs`, `state/hooks.rs`, `state/mount.rs` and
+`state/settlement.rs` (4,818 lines). None of the five whole rows
+can advance on callback selection alone.
+
+### session_cases
+
+Keep `state/settings_tests.rs` unchanged. The settings flow in
+`session/oracle/inputs.py` projects its reads, typed outcomes and
+committed writes. Preserve the clean boot, wrong type, oversized
+list, no-op write and rejected batch when combining fixtures.
