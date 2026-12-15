@@ -6,7 +6,7 @@ game/clips/examples/indexed_run.rs,88,example,partial,2,indexed_run.lsrk indexed
 game/clips/examples/indexed_wasm.rs,9,example,partial,2,indexed_run.lsrk indexed_fixture.lsrk,K exports full model evaluation on Wasm through the checked status and output slot ABI. The plain three-argument symbol remains external.
 game/clips/src/blend.rs,427,src,partial,2,blend.lsrk wide.lsrk,"Winner, fade, weight quantization, two-word clock, rescaling, folding and clip mapping. Rust still traverses channels, world queries and markers."
 game/clips/src/clip.rs,709,src,partial,2,clip.lsrk curves.lsrk interpolation.lsrk,"Key checks, cubic bounds, frame packing, lookup and weighted mixing. Rust stores the draft and channels and runs the Data codec."
-game/clips/src/curves.rs,31,src,partial,2,curves.lsrk interpolation.lsrk,Packed and indexed sampling and weighted blending including empty-run and invalid-weight refusal. Rust carries the callback and converts records.
+game/clips/src/curves.rs,31,src,complete,3,curves.lsrk interpolation.lsrk,"K requests callback indices, selects held and interpolated values and blends up to three weighted samples. The adapter only carries requested records and flags."
 game/clips/src/frame.rs,156,src,partial,2,frame.lsrk,"K owns single-run and synchronized snapshot positions and the moving predicate. Rust captures the components, stores entries and iterates them."
 game/clips/src/interpolation.rs,23,src,partial,2,interpolation.lsrk,"K owns linear, cubic, rotation and the ignored-tangents branch. Differential covers normal mode. The adapter selects the development seed."
 game/clips/src/lib.rs,179,src,partial,2,lib.lsrk,Four component identifiers and storage roles. Rust registers the types and supplies development fault settings.
