@@ -120,7 +120,7 @@ pub struct Released<C> {
     pub retired: BTreeMap<u64, Work<C>>,
     pub earlier: BTreeMap<u64, u64>,
     pub calls: CallReleases<C>,
-    last_by_target: BTreeMap<String, u64>,
+    last_by_target: History,
     last: Option<u64>,
 }
 
@@ -131,7 +131,7 @@ pub struct CallReleases<C> {
     pub cancelled_at_release: BTreeSet<u64>,
     pub held: BTreeSet<u64>,
     pub earlier: BTreeMap<u64, u64>,
-    last_by_target: BTreeMap<String, u64>,
+    last_by_target: History,
     stop_at: Option<u64>,
     stopped: bool,
     hold: Option<u64>,
@@ -148,7 +148,7 @@ impl<C> Default for CallReleases<C> {
             cancelled_at_release: BTreeSet::new(),
             held: BTreeSet::new(),
             earlier: BTreeMap::new(),
-            last_by_target: BTreeMap::new(),
+            last_by_target: History::default(),
             stop_at: None,
             stopped: false,
             hold: None,
@@ -175,7 +175,7 @@ impl<C> CallReleases<C> {
     }
 
     fn record(&mut self, ticket: u64, call: Call<C>, sibling: Option<u64>) {
-        let prior = self.last_by_target.insert(call.target.clone(), ticket);
+        let prior = self.last_by_target.insert(&call.target, ticket);
         let mask = vfy::vfy_outstanding(
             1,
             prior.is_some(),
@@ -216,7 +216,7 @@ impl<C> Default for Released<C> {
             retired: BTreeMap::new(),
             earlier: BTreeMap::new(),
             calls: CallReleases::default(),
-            last_by_target: BTreeMap::new(),
+            last_by_target: History::default(),
             last: None,
         }
     }
@@ -224,7 +224,7 @@ impl<C> Default for Released<C> {
 
 impl<C> Released<C> {
     fn release(&mut self, ticket: u64, work: Work<C>) {
-        let prior = self.last_by_target.insert(work.target.clone(), ticket);
+        let prior = self.last_by_target.insert(&work.target, ticket);
         match vfy::vfy_outstanding(1, prior.is_some(), self.last.is_some(), false).unwrap() {
             1 => {
                 self.earlier.insert(ticket, prior.unwrap());
@@ -269,20 +269,73 @@ impl<C> Released<C> {
         }
     }
     pub fn key(&self) -> key::Work {
-        self.pending
-            .iter()
-            .map(|(&ticket, w)| {
-                (
-                    ticket,
-                    (
-                        w.method.clone(),
-                        w.url.clone(),
-                        w.target.clone(),
-                        w.body.clone(),
-                    ),
+        let mut out = key::Work::new();
+        let mut buf = Vec::new();
+        for (active, rows) in [(true, &self.pending), (false, &self.retired)] {
+            for (&id, w) in rows {
+                let mut cuts = [0; 4];
+                let need = w.method.len() + w.url.len() + w.target.len() + w.body.len();
+                buf.resize(need, 0);
+                match vfy::vfy_pending(
+                    active,
+                    w.method.as_bytes(),
+                    w.url.as_bytes(),
+                    w.target.as_bytes(),
+                    &w.body,
+                    &mut cuts,
+                    &mut buf,
                 )
-            })
-            .collect()
+                .unwrap()
+                {
+                    0 => (),
+                    1 => {
+                        let [a, b, c, d] = cuts.map(|x| x as usize);
+                        let string = |i, j| String::from_utf8(buf[i..j].to_vec()).unwrap();
+                        out.insert(
+                            id,
+                            (string(0, a), string(a, b), string(b, c), buf[c..d].to_vec()),
+                        );
+                    }
+                    _ => unreachable!(),
+                }
+            }
+        }
+        out
+    }
+}
+
+#[derive(Default)]
+struct History {
+    meta: [u64; 4],
+    names: Vec<u8>,
+    ends: Vec<u32>,
+    tickets: Vec<u64>,
+}
+impl History {
+    fn insert(&mut self, name: &str, ticket: u64) -> Option<u64> {
+        loop {
+            match vfy::vfy_history(
+                &mut self.meta,
+                &mut self.names,
+                &mut self.ends,
+                &mut self.tickets,
+                name.as_bytes(),
+                ticket,
+            )
+            .unwrap()
+            {
+                1 => return None,
+                2 => return Some(self.meta[1]),
+                3 => {
+                    let n = u32::try_from(self.meta[2]).unwrap() as usize;
+                    let m = u32::try_from(self.meta[3]).unwrap() as usize;
+                    self.names.resize(n, 0);
+                    self.ends.resize(m, 0);
+                    self.tickets.resize(m, 0);
+                }
+                _ => unreachable!(),
+            }
+        }
     }
 }
 

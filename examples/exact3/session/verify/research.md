@@ -224,4 +224,6 @@ control −0.2%). The world itself is 40 bytes on each side and holds
 The K search currently visits retained entries in insertion order. A
 hash-directed list of candidates with exact byte comparison is a plausible
 improvement. Measure hit and miss distributions, then test at walk scale.
-Private target lookup and public collection ownership need further work.
+Target lookup now uses K-owned slots. Rust materializes the public
+collections at the API boundary. Benchmark the retained slots in the
+whole walk before considering adoption.

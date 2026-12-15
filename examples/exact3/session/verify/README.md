@@ -68,8 +68,8 @@ The ABI uses u32 lengths for individual payloads and the packed path list.
 Aggregate state bytes are separate loans. Greater-than-u32 objects are
 outside the tested range. The host retains physical allocations and
 translates typed Rust results. The adapter has no serde derives. The
-oracle contains 1931 Rust lines and 544 Python and JavaScript lines. The
-adapter contains 2000 Rust lines before generated bindings and constants.
+oracle contains 1931 Rust lines and 546 Python and JavaScript lines. The
+adapter contains 2053 Rust lines before generated bindings and constants.
 None counts toward coverage.
 
 `./check.sh differential` runs through rung 2. The default command also
@@ -181,7 +181,7 @@ bytes and decides whether to retain a reply. The settle job enforces
 the 64-round limit, consumes sibling tickets in order and stops the
 entire batch before the first answer when it includes the stop ticket.
 The adapter materializes the externally used pending, retired, cancelled,
-held and latest collections. It still keeps the private last-by-target
-map and projects pending work into Rust tuples. The job supports a
+held and latest collections. K stores target names and ticket slots in indexed loans. K selects
+the pending fields for each Rust tuple. The job supports a
 provider supplied by the caller. External provider behavior is outside
 the port. Run replay world for its mutation log.

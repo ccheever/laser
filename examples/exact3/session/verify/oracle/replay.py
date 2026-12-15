@@ -23,6 +23,8 @@ groups["key"]=groups["child"]+["key.lsrk"]
 
 groups['world']=groups['scene']+['world.lsrk']
 
+groups['history']=groups['scene']+['history.lsrk']
+
 def literal(data):
     if isinstance(data,str):
         data=data.encode()
