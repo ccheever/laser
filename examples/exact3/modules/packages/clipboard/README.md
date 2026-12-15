@@ -25,10 +25,10 @@ a trap. A synchronous host request has exactly one completion.
 | exact_clipboard_writer_open, _begin, _finish, _close | apple_target, apple, begin, finish, close_writer. K checks arguments, host owns opaque pointer lifetime |
 | native::HostReply::{Done,Pending}, ClipboardNativeHost::new_real, new, edge, is_destroyed | host. Adapter owns injected trait object and typed Rust return storage |
 | ClipboardEdge::read_text, write_text, write_html, write_png_spill, spill_accepted, discard_spill, sweep_expired_spills, destroy, is_destroyed | edge, spill, tracker. One edge owns item and spills. Host performs requested effects |
-| RealClipboardEdge::new, spill_dir, last_html, spill_paths and ClipboardEdge implementation | edge, session, filename, spill. Host supplies entropy, path and file operations. K controls retries and publication |
-| ClipboardNativeHost::read_text, write_text, write_html, write_sanitized_png_spill | admit, arg, host. K checks size before copy and stages work behind the external door |
+| RealClipboardEdge::new, spill_dir, last_html, spill_paths and ClipboardEdge implementation | edge, visible, session, filename, spill. Host supplies entropy, path and file operations. K controls retries and publication |
+| ClipboardNativeHost::read_text, write_text, write_html, write_sanitized_png_spill | admit, arg, packet, host, message. K checks size before copy and stages work behind the external door |
 | ClipboardNativeHost::pending_count, resume, take_resumed, take_unclaimed_wakes | count, wake, queue, transfer. K matches pending calls, leases and generations and orders continuations. Door owns admission, grants and leases |
-| ClipboardNativeHost::sweep_expired_spills, destroy, run_canonical_scenario | tracker, destroy, scenario. K requests cleanup, release and calls in order |
+| ClipboardNativeHost::sweep_expired_spills, destroy, run_canonical_scenario | tracker, destroy, scenario, scenario_result. K requests cleanup, release and calls in order |
 
 ## Build and boundary
 
@@ -50,7 +50,7 @@ A writer checks size and pointers before making a slice. Its private door
 has a single package and no external contenders. The native host instead
 borrows the caller's shared door, which can queue or cancel work.
 
-Deferred calls keep one opaque Rust payload per live K request slot. New
+Deferred calls keep a tagged K descriptor and byte backing per request slot. New
 wake pairs append to a FIFO owned by K. A late wake never transfers a newer
 lease. K orders exclusive file creation, write, sync, close, tracking and
 unlink. A staged PNG clears the current item only after the door accepts

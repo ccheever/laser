@@ -194,3 +194,15 @@ While refreshing the oracle I edited the launcher before an older capture
 process finished reading it. Its shell reported a syntax error near
 `then` after 306 checks. The saved file passed bash -n and the integration
 run. Subsequent full runs use the saved launcher throughout.
+
+## Native completion
+
+Deferred calls now move a byte backing into the slot K chooses. ClipPacket
+stores the discriminant, length and expiry. A read retains no payload,
+and only a PNG retains an expiry. The adapter no longer holds queued Op
+variants. The same descriptor drives immediate execution. K selects
+visible fields, message bytes, spill diagnostics, operation names and
+scenario result slots. Rust supplies process entropy, real files, PathBuf
+handles, trait and shared Door invocations, the OS error suffix and physical
+backing for the byte and return slots. The adapter and stock package
+each passed 33 cases. The real registry passed 42 with 23 ignored.

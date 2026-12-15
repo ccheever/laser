@@ -4,7 +4,7 @@ modules/packages/clipboard/src/apple_writer_tests.rs,72,test,replayed,3,oracle/v
 modules/packages/clipboard/src/ffi.rs,264,src,complete,3,ffi.lsrk html.lsrk png.lsrk,K controls C and JNI requests including errors. Rust performs pointer and VM operations
 modules/packages/clipboard/src/identity.rs,3,src,complete,3,identity.lsrk,Constant projection for the Rust API
 modules/packages/clipboard/src/lib.rs,356,src,complete,3,schema.lsrk tracker.lsrk reducer.lsrk publication.lsrk,Typed JSON and path loans. K selects publication and eviction
-modules/packages/clipboard/src/native.rs,560,src,partial,3,native.lsrk spill.lsrk publication.lsrk tracker.lsrk,K owns queue policy and spill requests. Rust retains typed payloads and host errors
+modules/packages/clipboard/src/native.rs,560,src,complete,3,types.lsrk native.lsrk spill.lsrk publication.lsrk tracker.lsrk,K owns descriptors and slot order and errors. Rust executes trait and OS requests and holds backing
 modules/packages/clipboard/src/native_tests.rs,811,test,replayed,3,oracle/vectors.jsonl oracle/private.lsrk,20 unchanged cases including 64 MiB and the original adverse host seeds
 modules/packages/clipboard/src/sanitize.rs,526,src,complete,3,crc.lsrk png.lsrk html.lsrk entities.lsrk tags.lsrk types.lsrk ffi.lsrk identity.lsrk,Sanitizers and projection plus error detail and names
 modules/packages/clipboard/src/tests.rs,521,test,replayed,3,oracle/vectors.jsonl oracle/private.lsrk,12 unchanged cases with shared fixtures and Rust-only negative controls

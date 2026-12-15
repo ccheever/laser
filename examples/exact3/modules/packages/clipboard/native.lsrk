@@ -105,3 +105,79 @@ pub fn clip_scenario(step: u32, edit dst: Slice[u8]) -> u32:
 		if not ms_put(edit dst:, edit n:, v: b"<p onclick=\x22x()\x22>Safe<script>evil()</script></p>"): return 0
 		return 3
 	return 4
+
+// Keep the payload in its original backing. Ownership moves with the
+// three-word descriptor. Text and reads cannot inherit a stale expiry.
+@export_abi
+pub fn clip_packet(op: u32, length, expires: u64, edit words: Slice[u64]) -> bool:
+	if op<1 or op>4 or words.len<3: return false
+	var packet=ClipPacket(kind: op, length:, expiry: 0)
+	if op==4: packet.expiry=expires
+	if op==1: packet.length=0
+	words[0]=as_u64(packet.kind)
+	words[1]=packet.length
+	words[2]=packet.expiry
+	return true
+
+// Result 1 exposes plain text, 2 also exposes markup. Destruction and
+// accepted PNGs expose neither, irrespective of old backing bytes.
+@export_abi
+pub fn clip_visible(kind: u64, markup: bool) -> bool:
+	if kind==3: return true
+	return kind==2 and not markup
+
+// Return one immutable string or a composed refusal. The host provides
+// the platform-specific suffix and owns only the outgoing String.
+fn clip_join(edit dst: Slice[u8], prefix, why: Slice[u8]) -> i64:
+	facets fuel
+	var n: u32=0
+	if not ms_put(edit dst:, edit n:, v: prefix): return -1
+	if not ms_put(edit dst:, edit n:, v: why): return -1
+	return as_i64(n)
+
+fn clip_literal(v: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	return clip_join(edit dst:, prefix: v, why: b"")
+
+fn clip_number(prefix: Slice[u8], x: u64, suffix: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var n: u32=0
+	if not ms_put(edit dst:, edit n:, v: prefix): return -1
+	let end=base_padded(x:, hex: false, upper: false, width: 0, at: n, edit dst:)
+	if end<0: return -1
+	n=as_u32(end)
+	if not ms_put(edit dst:, edit n:, v: suffix): return -1
+	return as_i64(n)
+
+@export_abi
+pub fn clip_message(key: u32, x: u64, why: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if key==1: return clip_literal(v: b"readText", edit dst:)
+	if key==2: return clip_literal(v: CLIP_WRITE, edit dst:)
+	if key==3: return clip_literal(v: b"writeHtml", edit dst:)
+	if key==4: return clip_literal(v: b"writePng", edit dst:)
+	if key==10: return clip_literal(v: b"SESSION_DESTROYED", edit dst:)
+	if key==11: return clip_join(edit dst:, prefix: b"spill dir: ", why:)
+	if key==12: return clip_join(edit dst:, prefix: b"spill open: ", why:)
+	if key==13: return clip_join(edit dst:, prefix: b"spill write: ", why:)
+	if key==14: return clip_literal(v: b"no free spill name after 16 attempts", edit dst:)
+	if key==20: return clip_literal(v: b"PAYLOAD_TOO_LARGE", edit dst:)
+	if key==21 or key==22: return clip_number(prefix: b"clipboard text exceeds ", x:, suffix: b" byte cap", edit dst:)
+	if key==23: return clip_number(prefix: b"clipboard HTML exceeds ", x:, suffix: b" byte cap", edit dst:)
+	if key==24: return clip_number(prefix: b"clipboard PNG exceeds ", x:, suffix: b" byte cap", edit dst:)
+	if key==30: return clip_literal(v: b"INVALID_PNG", edit dst:)
+	if key==31: return clip_literal(v: b"SANITIZE_FAILED", edit dst:)
+	if key==32: return clip_literal(v: b"clipboard writeText failed", edit dst:)
+	if key==33: return clip_literal(v: b"clipboard writeHtml failed", edit dst:)
+	if key==34: return clip_literal(v: b"SPILL_FAILED", edit dst:)
+	if key==35: return clip_literal(v: b"PENDING", edit dst:)
+	if key==36: return clip_number(prefix: b"request ", x:, suffix: b" is queued in an uncontended scenario", edit dst:)
+	return -1
+
+// Scenario steps retain the read and HTML results for return, and reject
+// unexpected queueing before advancing to the next request.
+@export_abi
+pub fn clip_scenario_result(step: u32, pending: bool) -> u32:
+	if pending: return 3
+	if step==1 or step==2: return step
+	return 0

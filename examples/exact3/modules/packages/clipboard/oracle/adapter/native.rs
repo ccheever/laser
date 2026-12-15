@@ -1,7 +1,4 @@
-use crate::{
-    identity::WRITE_TEXT, kernel::*, sanitize, ClipboardTempTracker, MAX_CLIPBOARD_BYTES,
-    PACKAGE_ID,
-};
+use crate::{kernel::*, sanitize, ClipboardTempTracker, MAX_CLIPBOARD_BYTES, PACKAGE_ID};
 use exact_module_door::lease::{Admission, HostCoordinatorRegistry, LeaseId};
 use exact_module_door::{CallOrigin, DoorError, ModuleDoor};
 use serde_json::{json, Value as Json};
@@ -40,8 +37,8 @@ pub(crate) enum Op {
 
 pub struct RealClipboardEdge {
     state: [u64; 5],
-    text: Option<String>,
-    html: Option<String>,
+    text: String,
+    html: String,
     dir: PathBuf,
     tag: String,
     tracker: ClipboardTempTracker,
@@ -61,8 +58,8 @@ impl RealClipboardEdge {
     pub(crate) fn with_session_tag(dir: PathBuf, tag: String) -> Self {
         Self {
             state: [0; 5],
-            text: None,
-            html: None,
+            text: String::new(),
+            html: String::new(),
             dir,
             tag,
             tracker: Default::default(),
@@ -74,17 +71,19 @@ impl RealClipboardEdge {
         &self.dir
     }
     pub fn last_html(&self) -> Option<&str> {
-        self.html.as_deref()
+        clip_visible(self.state[1], true)
+            .unwrap()
+            .then_some(self.html.as_str())
     }
     pub fn spill_paths(&self) -> Vec<PathBuf> {
         self.tracker.paths()
     }
     fn apply(&mut self, event: u32, s: &str) -> Result<(), String> {
         let item = match clip_edge(&mut self.state, event).unwrap() {
-            0 => return Err("SESSION_DESTROYED".into()),
-            2 => (Some(s.to_owned()), None),
-            3 => (Some(sanitize::plain_text(s)), Some(s.to_owned())),
-            4 | 5 => (None, None),
+            0 => return Err(message(10, 0, "")),
+            2 => (s.to_owned(), String::new()),
+            3 => (sanitize::plain_text(s), s.to_owned()),
+            4 | 5 => (String::new(), String::new()),
             _ => unreachable!(),
         };
         (self.text, self.html) = item;
@@ -93,7 +92,9 @@ impl RealClipboardEdge {
 }
 impl ClipboardEdge for RealClipboardEdge {
     fn read_text(&self) -> Option<String> {
-        self.text.clone()
+        clip_visible(self.state[1], false)
+            .unwrap()
+            .then(|| self.text.clone())
     }
     fn write_text(&mut self, text: &str) -> Result<(), String> {
         self.apply(2, text)
@@ -107,7 +108,8 @@ impl ClipboardEdge for RealClipboardEdge {
         let mut completion = 0;
         let mut error = String::new();
         loop {
-            let io = match clip_spill(&mut self.state, completion).unwrap() {
+            let request = clip_spill(&mut self.state, completion).unwrap();
+            let io = match request {
                 0 => return Ok(path),
                 1 => std::fs::create_dir_all(&self.dir),
                 2 => {
@@ -138,11 +140,7 @@ impl ClipboardEdge for RealClipboardEdge {
                     let _ = std::fs::remove_file(&path);
                     Ok(())
                 }
-                10 => return Err("SESSION_DESTROYED".into()),
-                11 => return Err(format!("spill dir: {error}")),
-                12 => return Err(format!("spill open: {error}")),
-                13 => return Err(format!("spill write: {error}")),
-                14 => return Err("no free spill name after 16 attempts".into()),
+                10..=14 => return Err(message(request, 0, &error)),
                 _ => unreachable!(),
             };
             completion = match io {
@@ -196,11 +194,37 @@ impl Op {
         }
     }
 }
+// K owns the descriptor and the request table. The host moves the
+// original backing into the chosen slot without copying an owned PNG.
+struct Packet {
+    words: [u64; 3],
+    bytes: Vec<u8>,
+}
+impl From<Op> for Packet {
+    fn from(op: Op) -> Self {
+        let kind = op.tag();
+        let (bytes, expiry) = match op {
+            Op::ReadText => (vec![], 0),
+            Op::WriteText(s) | Op::WriteHtml(s) => (s.into_bytes(), 0),
+            Op::WritePng { png, expires_at_ms } => (png, expires_at_ms),
+        };
+        let mut words = [0; 3];
+        assert!(clip_packet(kind, bytes.len() as u64, expiry, &mut words).unwrap());
+        Self { words, bytes }
+    }
+}
+fn message(key: u32, x: u64, why: &str) -> String {
+    let mut buf = vec![0; why.len() + 96];
+    let n = clip_message(key, x, why.as_bytes(), &mut buf).unwrap();
+    buf.truncate(usize::try_from(n).unwrap());
+    String::from_utf8(buf).unwrap()
+}
+
 pub struct ClipboardNativeHost<E: ClipboardEdge = RealClipboardEdge> {
     edge: E,
     pub(crate) max_bytes: usize,
     ids: Vec<u64>,
-    payloads: Vec<Option<Op>>,
+    payloads: Vec<Option<Packet>>,
     counts: [u64; 2],
     resumed: Vec<Answer>,
     foreign: Vec<Wake>,
@@ -261,10 +285,9 @@ impl<E: ClipboardEdge> ClipboardNativeHost<E> {
         self.foreign.drain(..n as usize).collect()
     }
     fn over(&self, tag: u32) -> DoorError {
-        let kind = ["", "text", "text", "HTML", "PNG"][tag as usize];
         custom(
-            "PAYLOAD_TOO_LARGE",
-            format!("clipboard {kind} exceeds {} byte cap", self.max_bytes),
+            &message(20, 0, ""),
+            message(20 + tag, self.max_bytes as u64, ""),
         )
     }
     pub fn read_text(
@@ -339,11 +362,11 @@ impl<E: ClipboardEdge> ClipboardNativeHost<E> {
             Op::WritePng { png, .. } => Some([("png", png.as_slice())]),
             _ => None,
         };
-        let name = ["", "readText", WRITE_TEXT, "writeHtml", "writePng"][tag as usize];
+        let name = message(tag, 0, "");
         let (ctx, admission) = d.admit_call_with_bytes(
             c,
             PACKAGE_ID,
-            name,
+            &name,
             &op.args(),
             bytes.as_ref().map_or(&[], |b| b),
             owner,
@@ -352,6 +375,7 @@ impl<E: ClipboardEdge> ClipboardNativeHost<E> {
             fg,
         )?;
         let id = ctx.request_id;
+        let op = Packet::from(op);
         let kind = match admission {
             Admission::Acquired(_) => 0,
             Admission::Inherited(_) => 1,
@@ -445,9 +469,10 @@ impl<E: ClipboardEdge> ClipboardNativeHost<E> {
         d: &mut ModuleDoor,
         c: &mut HostCoordinatorRegistry,
         id: u64,
-        op: Op,
+        op: Packet,
     ) -> (Reply, Vec<Wake>) {
-        let tag = op.tag();
+        let tag = op.words[0] as u32;
+        let raw = &op.bytes[..op.words[1] as usize];
         let mut staged = None;
         let mut html = String::new();
         let mut png = vec![];
@@ -455,9 +480,9 @@ impl<E: ClipboardEdge> ClipboardNativeHost<E> {
         let mut code = String::new();
         let mut request = clip_host(0, tag, 0, 0, 0, false).unwrap();
         let reply = loop {
-            let effect = match (request, &op) {
-                (0, _) => break Ok(value),
-                (1, _) => {
+            let effect = match request {
+                0 => break Ok(value),
+                1 => {
                     let text = self.edge.read_text();
                     let size = text.as_ref().map_or(0, String::len);
                     request =
@@ -465,28 +490,26 @@ impl<E: ClipboardEdge> ClipboardNativeHost<E> {
                     value = json!({"text":text});
                     continue;
                 }
-                (2, Op::WriteText(text)) => self.edge.write_text(text),
-                (3, Op::WriteHtml(raw)) => {
-                    let r = sanitize::sanitize_html(raw).map(|s| html = s);
+                2 => self.edge.write_text(std::str::from_utf8(raw).unwrap()),
+                3 => {
+                    let r = sanitize::sanitize_html(std::str::from_utf8(raw).unwrap())
+                        .map(|s| html = s);
                     request = sanitized(tag, r, &mut code);
                     continue;
                 }
-                (4, Op::WritePng { png: raw, .. }) => {
+                4 => {
                     let r = sanitize::sanitize_png(raw).map(|v| png = v);
                     request = sanitized(tag, r, &mut code);
                     continue;
                 }
-                (5, _) => self.edge.write_html(&html).map(|()| value = json!(html)),
-                (6, Op::WritePng { expires_at_ms, .. }) => self
+                5 => self.edge.write_html(&html).map(|()| value = json!(html)),
+                6 => self
                     .edge
-                    .write_png_spill(&png, *expires_at_ms)
+                    .write_png_spill(&png, op.words[2])
                     .map(|p| staged = Some(p)),
-                (9, _) => break Err(self.over(tag)),
-                (10, _) => break Err(custom("INVALID_PNG", code)),
-                (11, _) => break Err(custom("SANITIZE_FAILED", code)),
-                (12, _) => break Err(custom(&code, "clipboard writeText failed")),
-                (13, _) => break Err(custom(&code, "clipboard writeHtml failed")),
-                (14, _) => break Err(custom("SPILL_FAILED", code)),
+                9 => break Err(self.over(tag)),
+                10 | 11 | 14 => break Err(custom(&message(request + 20, 0, ""), code)),
+                12 | 13 => break Err(custom(&code, message(request + 20, 0, ""))),
                 _ => unreachable!(),
             };
             request = clip_host(
@@ -555,7 +578,7 @@ impl<E: ClipboardEdge> ClipboardNativeHost<E> {
         c: &mut HostCoordinatorRegistry,
     ) -> Result<(Json, Json), DoorError> {
         let mut step = 0;
-        let mut results = Vec::new();
+        let mut results = [Json::Null, Json::Null];
         loop {
             let mut bytes = [0; 128];
             let request = clip_scenario(step, &mut bytes).unwrap();
@@ -566,18 +589,21 @@ impl<E: ClipboardEdge> ClipboardNativeHost<E> {
                 3 => self.write_html(d, c, 1, true, s),
                 4 => {
                     self.destroy(d, c);
-                    return Ok((results.remove(1), results.remove(1)));
+                    let [text, html] = results;
+                    return Ok((text, html));
                 }
                 _ => unreachable!(),
             }?;
-            match answer {
-                HostReply::Done(v) => results.push(v),
-                HostReply::Pending { request_id } => {
-                    return Err(custom(
-                        "PENDING",
-                        format!("request {request_id} is queued in an uncontended scenario"),
-                    ))
+            match (
+                clip_scenario_result(step, matches!(answer, HostReply::Pending { .. })).unwrap(),
+                answer,
+            ) {
+                (0, _) => (),
+                (slot @ 1..=2, HostReply::Done(v)) => results[(slot - 1) as usize] = v,
+                (3, HostReply::Pending { request_id }) => {
+                    return Err(custom(&message(35, 0, ""), message(36, request_id, "")))
                 }
+                _ => unreachable!(),
             }
             step += 1;
         }

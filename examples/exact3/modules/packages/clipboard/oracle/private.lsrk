@@ -185,3 +185,54 @@ pub fn test_clip_projection_invalid() -> bool:
 	if clip_html(s: b"<b>", edit dst: b.as_mut_slice(), edit link: link.as_mut_slice())!=CLIP_SHORT: return false
 	if clip_html(s: b"<a href='http://'>", edit dst: b.as_mut_slice(), edit link: link.as_mut_slice())!=CLIP_SHORT: return false
 	return true
+
+pub fn test_clip_host_descriptors() -> bool:
+	facets fuel
+	var p: FixedArray[u64, 3]=fixed_new()
+	var small: FixedArray[u64, 2]=fixed_new()
+	if clip_packet(op: 0, length: 0, expires: 0, edit words: p.as_mut_slice()): return false
+	if clip_packet(op: 5, length: 0, expires: 0, edit words: p.as_mut_slice()): return false
+	if clip_packet(op: 1, length: 0, expires: 0, edit words: small.as_mut_slice()): return false
+	for i in 1..<5:
+		if not clip_packet(op: i, length: 9, expires: 19, edit words: p.as_mut_slice()): return false
+		if p[0]!=as_u64(i): return false
+		if (p[1]==9)!=(i!=1) or (p[2]==19)!=(i==4): return false
+		if clip_visible(kind: p[0], markup: true)!=(i==3): return false
+		if clip_visible(kind: p[0], markup: false)!=(i==2 or i==3): return false
+	for step in 0..<4:
+		if clip_scenario_result(step:, pending: true)!=3: return false
+		let slot=clip_scenario_result(step:, pending: false)
+		if step==1 or step==2:
+			if step!=slot: return false
+		else:
+			if slot!=0: return false
+	return not clip_visible(kind: 0, markup: false)
+
+pub fn test_clip_host_messages() -> bool:
+	facets fuel
+	var dst: FixedArray[u8, 96]=fixed_new()
+	var tiny: FixedArray[u8, 2]=fixed_new()
+	if clip_message(key: 1, x: 123, why: b"error", edit dst: dst.as_mut_slice())!=8 or not dst.as_slice().eq_at(0, b"readText"): return false
+	if clip_message(key: 2, x: 123, why: b"error", edit dst: dst.as_mut_slice())!=9 or not dst.as_slice().eq_at(0, b"writeText"): return false
+	if clip_message(key: 3, x: 123, why: b"error", edit dst: dst.as_mut_slice())!=9 or not dst.as_slice().eq_at(0, b"writeHtml"): return false
+	if clip_message(key: 4, x: 123, why: b"error", edit dst: dst.as_mut_slice())!=8 or not dst.as_slice().eq_at(0, b"writePng"): return false
+	if clip_message(key: 10, x: 123, why: b"error", edit dst: dst.as_mut_slice())!=17 or not dst.as_slice().eq_at(0, b"SESSION_DESTROYED"): return false
+	if clip_message(key: 11, x: 123, why: b"error", edit dst: dst.as_mut_slice())!=16 or not dst.as_slice().eq_at(0, b"spill dir: error"): return false
+	if clip_message(key: 12, x: 123, why: b"error", edit dst: dst.as_mut_slice())!=17 or not dst.as_slice().eq_at(0, b"spill open: error"): return false
+	if clip_message(key: 13, x: 123, why: b"error", edit dst: dst.as_mut_slice())!=18 or not dst.as_slice().eq_at(0, b"spill write: error"): return false
+	if clip_message(key: 14, x: 123, why: b"error", edit dst: dst.as_mut_slice())!=36 or not dst.as_slice().eq_at(0, b"no free spill name after 16 attempts"): return false
+	if clip_message(key: 20, x: 123, why: b"error", edit dst: dst.as_mut_slice())!=17 or not dst.as_slice().eq_at(0, b"PAYLOAD_TOO_LARGE"): return false
+	if clip_message(key: 21, x: 123, why: b"error", edit dst: dst.as_mut_slice())!=35 or not dst.as_slice().eq_at(0, b"clipboard text exceeds 123 byte cap"): return false
+	if clip_message(key: 22, x: 123, why: b"error", edit dst: dst.as_mut_slice())!=35 or not dst.as_slice().eq_at(0, b"clipboard text exceeds 123 byte cap"): return false
+	if clip_message(key: 23, x: 123, why: b"error", edit dst: dst.as_mut_slice())!=35 or not dst.as_slice().eq_at(0, b"clipboard HTML exceeds 123 byte cap"): return false
+	if clip_message(key: 24, x: 123, why: b"error", edit dst: dst.as_mut_slice())!=34 or not dst.as_slice().eq_at(0, b"clipboard PNG exceeds 123 byte cap"): return false
+	if clip_message(key: 30, x: 123, why: b"error", edit dst: dst.as_mut_slice())!=11 or not dst.as_slice().eq_at(0, b"INVALID_PNG"): return false
+	if clip_message(key: 31, x: 123, why: b"error", edit dst: dst.as_mut_slice())!=15 or not dst.as_slice().eq_at(0, b"SANITIZE_FAILED"): return false
+	if clip_message(key: 32, x: 123, why: b"error", edit dst: dst.as_mut_slice())!=26 or not dst.as_slice().eq_at(0, b"clipboard writeText failed"): return false
+	if clip_message(key: 33, x: 123, why: b"error", edit dst: dst.as_mut_slice())!=26 or not dst.as_slice().eq_at(0, b"clipboard writeHtml failed"): return false
+	if clip_message(key: 34, x: 123, why: b"error", edit dst: dst.as_mut_slice())!=12 or not dst.as_slice().eq_at(0, b"SPILL_FAILED"): return false
+	if clip_message(key: 35, x: 123, why: b"error", edit dst: dst.as_mut_slice())!=7 or not dst.as_slice().eq_at(0, b"PENDING"): return false
+	if clip_message(key: 36, x: 123, why: b"error", edit dst: dst.as_mut_slice())!=48 or not dst.as_slice().eq_at(0, b"request 123 is queued in an uncontended scenario"): return false
+	if clip_message(key: 37, x: 0, why: b"", edit dst: dst.as_mut_slice())!=-1: return false
+	if clip_message(key: 21, x: 0, why: b"", edit dst: tiny.as_mut_slice())!=-1: return false
+	return clip_message(key: 11, x: 0, why: b"", edit dst: tiny.as_mut_slice())==-1
