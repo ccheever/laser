@@ -84,6 +84,11 @@ def scroll_bits():
     count=int(run(work/'scroll_bits',cwd=work))
     assert count==1000000
     stage['scroll_bits']=count
+    shutil.copy('oracle/projection.rs',work)
+    run('rustc','--edition=2021','-O','projection.rs','-L','abi','-lstatic=input',cwd=work)
+    count=int(run(work/'projection',cwd=work))
+    assert count==1000000
+    stage['projection_model']=count
 
 def replay_source():
     return production()+native()+scene()+replay(P('oracle/gesture.tsv').read_text())+domain_tests(P('oracle/domains.tsv').read_text())+captures(P('oracle/traces.tsv').read_text())+P('oracle/private.lsrk').read_text()+P('oracle/boundaries.lsrk').read_text()
@@ -169,7 +174,8 @@ def main():
             with results.open() as stream: faults=list(csv.DictReader(stream,delimiter='\t'))
             assert len(faults)==40 and all(row['source'] in path.read_text().splitlines()[int(row['line'])-1] for row in faults)
             refused=sum(f['result']=='refused' for f in faults)
-            stage["sweeps"][path.name]=dict(compiler="335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",command='./oracle/sweep.sh '+path.name,
+            pin=re.search(r"git=([0-9a-f]{40})",results.with_suffix('.pin').read_text())[1]
+            stage["sweeps"][path.name]=dict(compiler=pin,command='./oracle/sweep.sh '+path.name,
                 seeded=len(faults),refused=refused,survived=len(faults)-refused)
             for fault in faults:
                 if fault['result']!='refused':
