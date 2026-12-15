@@ -79,7 +79,7 @@ def validate(rust, names):
         total+=replay_checks(group,run['rung2'])
         for key in ('rust', 'compiler', 'rustc'):
             assert run[key] == data[key], (group, key, run[key], data[key])
-        if group.name in ('geometry','place','lanes','support','lane_updates','patch'):
+        if group.name in ('geometry','place','lanes','support','lane_updates','patch','position'):
             assert run == groups.summary(group,group/'evidence.json',False)
         if group.name=='geometry':
             code=groups.production([group],groups.schema.read_text(),distribution=False)
@@ -102,6 +102,12 @@ def validate(rust, names):
             traces=run_path('lanes/oracle/scenarios.py')['traces']
             assert (group/'oracle/phases.tsv').read_text().splitlines()==list(traces())
             assert run['owner_cycles']==len(list(traces()))
+        if group.name=='position':
+            assert digest(groups.position_source())==run['rung1']['source_sha256']
+            vectors=(group/'oracle/vectors.tsv').read_text()
+            assert digest(vectors)==run['rung2']['vector_sha256']
+            assert len(vectors.splitlines())==run['harvest']['distinct']==run['rung2']['wasm']
+            assert Counter(row.split('\t')[0] for row in vectors.splitlines())==run['harvest']['kinds']
         if group.name=='patch':
             assert digest(groups.patch_source())==run['rung1']['source_sha256']
             vectors=(group/'oracle/vectors.tsv').read_text()

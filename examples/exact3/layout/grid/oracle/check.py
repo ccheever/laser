@@ -183,6 +183,11 @@ def integration(abi):
             files=[Path('patch/oracle/adapter/'+name+'.rs'),Path('patch/oracle/'+helper+'.rs')]
             assert actual.read_text()=='\n'.join(p.read_text() for p in files)
             info['bypassed'].append('layout/grid/src/simple_inline/'+name+'.rs')
+    if (abi/'position.rs').exists():
+        from runpy import run_path
+        assert (dst/'layout/grid/src/position.rs').read_text()==run_path('position/oracle/install.py')['source']()
+        assert 'gd_position_offer' in (abi/'position.rs').read_text()
+        info['bypassed'].append('layout/grid/src/position.rs')
     for crate in ["exact-layout-grid","exact-layout-block"]:
         extra=["--","--include-ignored"] if crate=="exact-layout-grid" else []
         # Keep generated crate fingerprints specific to this adapter assembly.
@@ -253,7 +258,7 @@ def main():
         from bench import joined_benchmark
         os.environ["GRID_STAGE"]=str(abi)
         groups.provider_libraries(run,laser,work,abi)
-        for group in ("geometry","place","lanes","support","lane_updates","patch"):
+        for group in ("geometry","place","lanes","support","lane_updates","patch","position"):
             run("bash",group+"/check.sh","build")
         if sys.argv[1:]==["handoffs"]:
             import handoffs

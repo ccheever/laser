@@ -1,2 +1,2 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-layout/grid/src/position.rs,371,src,partial,2,position/axis.lsrk vendor/layout/unit/lib.lsrk,"K replays axis room and offset. Rust still constructs the positioned item, its offers and its static entry."
+layout/grid/src/position.rs,371,src,partial,2,position/axis.lsrk position/box.lsrk position/offer.lsrk geometry/axes.lsrk geometry/style.lsrk vendor/layout/unit/lib.lsrk,"K constructs both axes and chooses intrinsic, static and stretch requests. Native handoffs passed. Full mutation and aggregate evidence pending."
