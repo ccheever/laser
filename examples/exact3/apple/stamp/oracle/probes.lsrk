@@ -1015,3 +1015,28 @@ pub fn test_ast_lib_diagnostic_fields() -> bool:
 pub fn test_ast_lib_deep_missing() -> bool:
 	facets fuel
 	return ast_clip_match(required: true,manifest: b"{\"extra\":[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[0]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]],\"grants\":[[\"clipboard.write\"]]}",code: 3)
+
+@export_abi
+pub fn test_ast_privacy_capacity() -> bool:
+	facets fuel
+	var w=AstWriter(n: 0)
+	var d: FixedArray[u8,4]=fixed_new()
+	if not ast_grant_header(edit w:,edit dst: d.as_mut_slice(),n: 4294967295): return false
+	if d.as_slice().read_u32_le(0)!=4294967295: return false
+	if ast_grant_header(edit w:,edit dst: d.as_mut_slice(),n: 4294967296): return false
+	if not ast_grant_header(edit w:,edit dst: d.as_mut_slice(),n: 0) or w.n!=8: return false
+	var scratch: FixedArray[u8,5]=fixed_new()
+	if ast_privacy(data: b"\x02",edit scratch: scratch.as_mut_slice(),edit dst: d.as_mut_slice())!=-1: return false
+	if ast_privacy(data: b"\x02\x00\x00\x00\x00",edit scratch: scratch.as_mut_slice(),edit dst: d.as_mut_slice())<=0: return false
+	let data=b"\x02\x00\x00\x00\x00\x03\x00\x00\x00\x00"
+	return not ast_before(data:,a: 5,b: 5)
+
+@export_abi
+pub fn test_ast_privacy_allocation() -> bool:
+	facets fuel
+	var rows: Arena[u64]=arena_new(0)
+	let data=b"\x02\x00\x00\x00\x00\x03\x00\x00\x00\x00"
+	if ast_order_fields(data:,privacy: true,limit: 0,edit rows:): return false
+	if ast_order_fields(data:,privacy: true,limit: 1,edit rows:): return false
+	var full: Arena[u64]=arena_new(0)
+	return ast_order_fields(data:,privacy: true,limit: 2,edit rows: full) and full.len==2
