@@ -39,5 +39,7 @@ for tag,rows in groups.items():
     for k in range(0,len(rows),32):
         data=b''.join(rows[k:k+32])
         tests.append(f'pub fn test_gr_{tag}_{k//32}() -> u32:\n\tfacets no_gc, fuel\n\treturn gr_replay(id: {tags.index(tag)+1},s: {lit(data)})\n')
+assert not missing, missing
+tests.append(Path('private_tests.lsrk').read_text())
 (S/'test.lsrk').write_text('\n'.join(tests))
-print('events',len(events),'tests',len(tests)-4,'pending',dict(missing))
+print('events',len(events),'tests',len(tests)-5,'pending',dict(missing))
