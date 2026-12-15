@@ -83,5 +83,18 @@
         "notes_reaches_each_route_and_names_each_control"
       ]
     }
+  },
+  "ignored_release": {
+    "command": "cargo test --offline --locked --release -p exact-session-verify --test release -- --ignored --test-threads=1",
+    "passed": 0,
+    "failed": 1,
+    "ignored": 0,
+    "failures": [
+      "hourly_a_release_session_names_a_panic_in_its_walk_and_answers_on"
+    ],
+    "mismatch": [
+      "  left: Array [String(\"open /items/1\"), String(\"press node 28\")]",
+      " right: Array [String(\"open /items/1\"), String(\"press node 26\")]"
+    ]
   }
 }

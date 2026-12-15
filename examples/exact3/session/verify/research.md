@@ -514,3 +514,27 @@ different times on a shared host. The controls moved, the intervals
 are wide and the routed median regressed. No speedup or peak memory
 advantage follows from the smaller cumulative request count in bytes.
 Leave the adapter unchanged and keep shipping Rust.
+
+## Replaying the additional release inputs
+
+The four readings passed. The release session test failed at line 56
+after receiving the false claim for a restored panic. It expected
+`open /items/1` followed by `press node 26`. The receipt named node 28.
+The regular verifier test at tests/verify.rs line 348 expects 28.
+
+For the control, restore the pinned verifier directory and original
+Cargo.lock in the same temporary workspace, build exact-cli in release
+mode and set EXACT_SESSION_BINARY to that executable. The unmodified
+release test reported the identical mismatch, recorded separately
+in [stock.json](oracle/stock.json). The failed assertion prevents the
+follow-up URL request. The ledger leaves release.rs uncredited.
+[Release results](oracle/hourly-release.json) carry the same native
+archive and source digests as the regular integration run.
+
+The early debug carrier failure was a build-path problem. The carrier
+uses its embedded manifest path to generate a new dependency graph.
+Cargo reused an artifact referring to the stock path after the source
+was copied with its timestamp intact. That put two exact-canvas paths
+in one graph. Refreshing the timestamp of the identical builder in
+scratch forced Cargo to use the current workspace. No fixture or
+dependency source had to change.
