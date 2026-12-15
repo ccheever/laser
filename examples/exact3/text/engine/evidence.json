@@ -5,10 +5,15 @@
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "commands": [
-    "cargo build --release --offline --locked -p exact-text -p exact-text-tables",
+    "cargo build --release --offline --locked -p exact-text -p exact-text-tables -p exact-layout",
     "rustc --edition=2021 -O -C panic=abort -C lto=thin -C codegen-units=1 -L dependency=$TMPDIR/target/release/deps --extern exact_text=$TMPDIR/target/release/libexact_text.rlib $ENGINE/oracle/record.rs -o record",
+    "rustc --edition=2021 -O -C panic=abort -C lto=thin -C codegen-units=1 -L dependency=$TMPDIR/target/release/deps --extern exact_text=$TMPDIR/target/release/libexact_text.rlib --extern exact_text_tables=$TMPDIR/target/release/libexact_text_tables.rlib --extern exact_layout=$TMPDIR/target/release/libexact_layout.rlib schedule.rs -o schedule",
     "./record",
+    "./schedule",
     "$LASER test replay.lsrk --target=native64 --json",
+    "$LASER test corpus.lsrk --target=native64 --json",
+    "$LASER test charge.lsrk --target=native64 --json",
+    "$LASER test resume.lsrk --target=native64 --json",
     "$LASER test ascii_crlf.lsrk --target=native64 --json",
     "$LASER test regional.lsrk --target=native64 --json",
     "$LASER test linker.lsrk --target=native64 --json",
@@ -19,7 +24,16 @@
     "$LASER verify engine.lsrk --target=native64 --lean --json",
     "$LASER build engine.lsrk --lean --target=native64 --release --emit-abi native",
     "$LASER verify engine.lsrk --target=wasm32 --lean --json",
-    "$LASER build engine.lsrk --lean --target=wasm32 --release -o engine.wasm"
+    "$LASER build engine.lsrk --lean --target=wasm32 --release -o engine.wasm",
+    "$LASER build replay.lsrk --lean --target=wasm32 --release -o replay.wasm",
+    "node $ENGINE/oracle/wasm.mjs",
+    "clang -std=c11 -O3 -ffp-contract=off -c native/engine.c -o engine.o",
+    "llvm-ar rcsD libengine.a engine.o",
+    "rustc --crate-type=rlib --crate-name engine_k --edition=2021 -O -L native=. -l static=engine native/engine.rs -o libengine_k.rlib",
+    "cargo test --locked --offline -p exact-text",
+    "cargo test --locked --offline -p exact-text",
+    "cargo test --locked --offline -p exact-text-balance",
+    "cargo test --locked --offline -p exact-text-balance"
   ],
   "rungs": {
     "1": {
@@ -30,19 +44,43 @@
       "wasm32": {
         "approved": 135,
         "residual": 105
+      },
+      "wasm_tests": 4
+    },
+    "3": {
+      "bypassed": [
+        "grapheme",
+        "Work::due",
+        "Work::due_chunk"
+      ],
+      "tests": {
+        "exact-text": {
+          "passed": 81,
+          "ignored": 7
+        },
+        "exact-text-balance": {
+          "passed": 3,
+          "ignored": 0
+        }
       }
     },
     "2": {
-      "passed_per_arm": 2,
-      "vectors": 397,
+      "passed_per_arm": 7,
+      "vectors": {
+        "grapheme": 397,
+        "corpus": 271,
+        "schedule": 30
+      },
       "mutations_refused": {
-        "ascii_crlf": 1,
-        "regional": 1,
+        "charge": 1,
+        "resume": 2,
+        "ascii_crlf": 2,
+        "regional": 2,
         "linker": 1,
         "hangul": 1,
-        "zwj": 1,
+        "zwj": 2,
         "invalid": 2,
-        "capacity": 1
+        "capacity": 2
       },
       "sha256": "f16973dfcf8c0b7928d61ec14479278e928b56ef74cd99057487641026071768"
     }

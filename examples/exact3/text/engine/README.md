@@ -251,7 +251,10 @@ there. See [research.md](research.md) for study limits and local helpers.
 Coverage uses the brief's split-on-newline counts, including the empty final
 segment in each file. The total is 12,687 source lines and 4,280 test lines.
 
-The initial slice owns UTF-8 admission, scalar state, byte offsets, the final
-marker and capacity refusal. The caller lends storage and publishes only
-a positive count. Rust still owns preparation and the other modules. The
-Rust recording harness is 127 lines. No integrated adapter in this slice.
+K owns the scalar and scheduled grapheme scans, UTF-8 validation, the
+terminal offset, work charges, pause and retry. The caller lends scratch
+space, discards it on cancellation and publishes only a positive count.
+Rust allocates the ABI conversion buffers and owns generic parts, futures
+and the other modules. Rust scaffolding counts are 186 lines of recording,
+160 of timing and allocation measurement and 69 of adapter code. Generated
+bindings and copied tests are excluded.

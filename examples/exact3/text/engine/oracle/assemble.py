@@ -15,6 +15,9 @@ def assemble():
              here / "shared.lsrk", here / "core/work.lsrk", here / "core/grapheme.lsrk"]
     source = "\n".join(re.sub('^from "shared.lsrk" import .*$', '', p.read_text(), flags=re.M)
                        for p in paths)
+    # Only the adapter uses these typed calls. Rust supplies validated chars and str.
+    source = re.sub(r"^fn (te_grapheme_(?:step|advance|start|new)|te_work_due_chunk)\(",
+                    r"@export_abi\npub fn \1(", source, flags=re.M)
     (scratch / "engine.lsrk").write_text(source)
     return source
 

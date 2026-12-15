@@ -3,7 +3,7 @@ text/engine/src/bidi.rs,1015,src,untouched,0,,bidi group
 text/engine/src/bidi/sequence.rs,172,src,untouched,0,,bidi group
 text/engine/src/edit.rs,602,src,untouched,0,,edit group
 text/engine/src/edit/source.rs,180,src,untouched,0,,edit group
-text/engine/src/grapheme.rs,119,src,partial,2,core/grapheme.lsrk shared.lsrk,Unscheduled scan and advance. Scheduled traces and integration pending
+text/engine/src/grapheme.rs,119,src,partial,3,core/grapheme.lsrk shared.lsrk,All scans including scheduled. Rust lends storage and converts Vec
 text/engine/src/itemize.rs,811,src,untouched,0,,itemize group
 text/engine/src/itemize/fallback_tests.rs,410,test,untouched,0,,itemize group
 text/engine/src/items.rs,788,src,untouched,0,,flow group
@@ -26,7 +26,7 @@ text/engine/src/lines/tests.rs,267,test,untouched,0,,selection group
 text/engine/src/lines/walk.rs,752,src,untouched,0,,walk group
 text/engine/src/shaping.rs,668,src,untouched,0,,shaping group
 text/engine/src/whitespace.rs,344,src,untouched,0,,flow group
-text/engine/src/work.rs,202,src,partial,1,core/work.lsrk shared.lsrk,Charge helpers build. Rust owns parts and polling
+text/engine/src/work.rs,202,src,partial,3,core/work.lsrk shared.lsrk,Work charge and chunk. Rust owns generic parts and futures
 text/engine/tests/collapse_normal.rs,66,test,untouched,0,,flow group
 text/engine/tests/css_text_and_shaping.rs,866,test,untouched,0,,selection group
 text/engine/tests/inline_edits.rs,338,test,untouched,0,,edit group

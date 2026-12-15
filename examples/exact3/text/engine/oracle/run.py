@@ -9,6 +9,7 @@ import subprocess
 import sys
 from assemble import assemble, here, scratch
 from workspace import prepare
+from integrate import integrate
 
 laser = os.environ["LASER"]
 pin_file = Path(os.environ["KPORT"]) / "compiler-pin"
@@ -19,13 +20,13 @@ evidence = here / "evidence.json"
 commands = []
 
 
-def run(*args, cwd=scratch, failure=False):
+def run(*args, cwd=scratch, failure=False, env=None):
     cmd = list(map(str, args))
     shown = " ".join(cmd).replace(str(here), "$ENGINE").replace(str(scratch), "$TMPDIR")
     shown = shown.replace(laser, "$LASER")
     commands.append(shown)
     print(shown, flush=True)
-    proc = subprocess.run(cmd, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    proc = subprocess.run(cmd, cwd=cwd, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
     if bool(proc.returncode) != failure:
         print(proc.stdout[-5000:], file=sys.stderr)
         raise RuntimeError(f"unexpected exit {proc.returncode} from {shown}")
@@ -35,10 +36,16 @@ def run(*args, cwd=scratch, failure=False):
 def record():
     stock = prepare("stock")
     run("cargo", "build", "--release", "--offline", "--locked", "-p", "exact-text",
-        "-p", "exact-text-tables", cwd=stock)
+        "-p", "exact-text-tables", "-p", "exact-layout", cwd=stock)
     run("rustc", "--edition=2021", "-O", "-C", "panic=abort", "-C", "lto=thin", "-C", "codegen-units=1", "-L", f"dependency={release}/deps",
         "--extern", f"exact_text={release}/libexact_text.rlib", oracle / "record.rs", "-o", "record")
-    return {name: int(n) for name, n in (line.split() for line in run("./record").splitlines())}
+    (scratch / "schedule.rs").write_bytes((oracle / "schedule.rs").read_bytes())
+    run("rustc", "--edition=2021", "-O", "-C", "panic=abort", "-C", "lto=thin", "-C", "codegen-units=1",
+        "-L", f"dependency={release}/deps", "--extern", f"exact_text={release}/libexact_text.rlib",
+        "--extern", f"exact_text_tables={release}/libexact_text_tables.rlib",
+        "--extern", f"exact_layout={release}/libexact_layout.rlib", "schedule.rs", "-o", "schedule")
+    lines = run("./record").splitlines() + run("./schedule").splitlines()
+    return {name: int(n) for name, n in (line.split() for line in lines)}
 
 
 def literal(data):
@@ -50,6 +57,9 @@ def replay(source, counts):
     tests = source + "\n" + (oracle / "grapheme.lsrk").read_text()
     tests += ('\n@export_abi\nfn test_te_grapheme_vectors() -> bool:\n\tfacets no_gc, fuel\n'
               f'\treturn te_replay_graphemes(data: {literal(data)}, count: {counts["grapheme"]})\n')
+    data = (scratch / "schedule.bin").read_bytes()
+    tests += ('\n@export_abi\nfn test_te_schedule_vectors() -> bool:\n\tfacets no_gc, fuel\n'
+              f'\treturn te_replay_schedule(data: {literal(data)}, count: {counts["schedule"]})\n')
     return tests
 
 
@@ -76,6 +86,8 @@ def build():
         lean[target] = dict(approved=n, residual=v["lean_total_sites"]-n)
         flags = ["--emit-abi", "native"] if target == "native64" else ["-o", "engine.wasm"]
         run(laser, "build", "engine.lsrk", "--lean", "--target="+target, "--release", *flags)
+    run(laser, "build", "replay.lsrk", "--lean", "--target=wasm32", "--release", "-o", "replay.wasm")
+    lean["wasm_tests"] = int(run("node", oracle / "wasm.mjs"))
     return lean
 
 
@@ -85,8 +97,15 @@ def main():
     source = assemble()
     tests = replay(source, counts)
     passed = test(tests, "replay")
+    corpus = (scratch / "corpus.bin").read_bytes()
+    corpus_suite = source + "\n" + (oracle / "grapheme.lsrk").read_text()
+    corpus_suite += ('\n@export_abi\nfn test_te_corpus() -> bool:\n\tfacets no_gc, fuel\n'
+                     f'\treturn te_replay_graphemes(data: {literal(corpus)}, count: {counts["corpus"]})\n')
+    passed += test(corpus_suite, "corpus")
     mutants = {}
     for name, old, new in [
+        ("charge", "return total>=256", "return total>256"),
+        ("resume", "if cursor.pending==0:", "if cursor.pending!=0:"),
         ("ascii_crlf", "text[i-1]==13", "text[i-1]==12"),
         ("regional", "return state.ri_odd==0", "return state.ri_odd!=0"),
         ("linker", "indic==TT_INCB_Linker", "indic==TT_INCB_None"),
@@ -98,14 +117,21 @@ def main():
         assert tests.count(old)==1
         mutants[name] = test(tests.replace(old, new), name, True)
     lean = build()
+    integration = integrate(run)
     assert pin == pin_file.read_text().strip()
     results = dict(ok=True, crate="exact-text", compiler_pin=pin, rust_pin=os.environ["EXACT3_PIN"],
                    host=platform.platform(), commands=commands,
-                   rungs={"1":lean,"2":dict(passed_per_arm=passed, vectors=counts["grapheme"],
+                   rungs={"1":lean, "3":{"bypassed":["grapheme", "Work::due", "Work::due_chunk"],"tests":integration},"2":dict(passed_per_arm=passed, vectors=counts,
                          mutations_refused=mutants,
                          sha256=hashlib.sha256((scratch/"grapheme.bin").read_bytes()).hexdigest())})
     evidence.write_text(json.dumps(results, indent=2)+"\n")
 
 
 if __name__ == "__main__":
-    main()
+    if sys.argv[1:] == ["bench"]:
+        from bench import bench
+        bench(run, release)
+    elif len(sys.argv) == 1:
+        main()
+    else:
+        raise SystemExit("usage: ./check.sh [bench]")
