@@ -1,10 +1,15 @@
 # Render core lead integration
 
-The schema was frozen in 5e03c9cd. The original plan landed in
-55adc112. GROUPS.tsv now partitions all 128 files among 13 groups of
-850 to 5,670 Rust lines. Schedule is done. The lead takes each unstaffed group in dependency order. Read
-LEAD-NOTES.md for group requests and integration decisions. Keep
-shipping Rust. The whole renderer is incomplete.
+The 13 groups cover the 128 paths at the pin. **Keep shipping
+Rust.** Of 53 source files, 10 are fully implemented in K and
+43 still depend on Rust for some of their behavior. See the
+[group boundaries](README.md#ownership-by-group) and the
+[reproducers](BLOCKERS.md). A rung measures the checks on the
+claimed behavior. It does not measure how much of a file moved.
+
+The shared types were frozen in 5e03c9cd and the original plan
+landed in 55adc112. Later sections below retain earlier attempts,
+including failures that changed the test strategy.
 
 ## Coverage at the Exact3 pin
 
@@ -23,7 +28,10 @@ file compared with wc -l (41,288 physical lines). Keep the dispatch
 counts for comparison with the coordinator’s ledger. The separate
 code-only counts in the brief exclude comments and blank lines.
 
-The completed sources are schedule.rs, depth_fit.rs and mirror.rs.
+## Initial schedule and mirror run
+
+The first three complete sources were schedule.rs, depth_fit.rs
+and mirror.rs.
 The four lit_scheduled and three post_baseline cases ran through the
 adapter. The three baseline cases were also rerun with visible output
 to verify the Metal readback. They count only once. K owns generation
@@ -149,10 +157,10 @@ Rust source was replaced and types.lsrk retains its frozen hash.
 * `npm run check` passed the repository budgets, 22/22 regression cases,
   issue formatting and LLP references and metadata.
 
-## Blockers and next integration
+## Earlier integration constraints
 
-* The remaining work follows GROUPS.tsv. The latest steering assigns
-  unstaffed groups to the lead. The values group now uses the shared
+* The lead took every unstaffed group in GROUPS.tsv. The values
+  group uses the shared
   orthographic depth constant.
 * Native record parameters across modules still fail LSR0203. The K
   implementation uses scalars for those calls and joins the ABI, replay
@@ -356,8 +364,8 @@ ignored. There were 182 individual bypass failures. Two routes
 require additional evidence. The typed receipt passed without
 a trace of rc_receipt_part. The data archive in Cargo's shared
 target predates the patch. The seeded model-limit test stopped in
-mesh before constructing a renderer. Both files remain at zero
-until explicit witnesses pass in a fresh integration target.
+mesh before constructing a renderer. The two rows were returned to zero pending
+explicit witnesses in a fresh integration target.
 
 ## Synchronization differential
 

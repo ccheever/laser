@@ -59,3 +59,13 @@ accepted all 98 layouts as SlabView inputs and editable Slice outputs.
 Importing a function with a SlabView argument from a sibling K file
 failed with LSR0203. Join that function and its caller in one unit.
 See BLOCKERS.md for the minimal example and scalar control.
+
+
+## Integration at aa1a78cb3
+
+No separate group lane arrived. All twelve groups following schedule
+were claimed by the lead. Each has a sources.order, its own three
+check artifacts, an oracle, raw timings and research notes. The root
+check compiles the unmodified test programs against the combined
+library in a scratch target. The base text provider matches snapshot
+006. No private patch was applied to a provider.
