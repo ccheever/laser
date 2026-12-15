@@ -154,10 +154,12 @@ pub(crate) fn command(desc: &Desc, path: &str, value: &str) -> String {
             }
             -4 => {
                 let (name, _, variant) = found.unwrap();
-                let topic = format!("{}{name}", exact_game_core::development::PREFIX);
+                let mut topic = vec![0; 10 + name.len()];
+                let n = st_k::st_topic(name.as_bytes(), &mut topic).unwrap();
+                topic.truncate(usize::try_from(n).unwrap());
                 let mut reply = vec![0; 64 + 6 * topic.len() + 2 * checked.bytes.len()];
                 let n = st_k::st_command_reply(
-                    topic.as_bytes(),
+                    &topic,
                     variant.tag,
                     &checked.bytes,
                     &mut reply,

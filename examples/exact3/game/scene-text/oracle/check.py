@@ -208,6 +208,7 @@ mutations={}
 # refusal probes. The unmutated binary must run every family together.
 all_tests=tests
 mutants=[
+    ('panel','s: b"exact.dev/"','s: b"exact.dec/"'),
     ('transport','op.len==5 and op.eq_at','op.len>=5 and op.eq_at'),
     ('colors','dst[3]=255','dst[3]=254'),
     ('transport','proposed>ceiling and not unchecked','proposed>=ceiling and not unchecked'),

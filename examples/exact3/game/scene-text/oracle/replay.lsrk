@@ -664,3 +664,12 @@ fn st_colors(data: Slice[u8]) -> u32:
 			if not data.eq_at(at,dst.as_slice().take(as_u32(n))): return at
 			at+=as_u32(n)
 	return 0
+
+pub fn test_st_topic() -> u32:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,16]=fixed_new()
+	for i in 0..<17:
+		let n=st_topic(name: b"Lights", edit dst: dst.as_mut_slice().take_mut(i))
+		if i<16 and n!= -1: return 1
+		if i==16 and (n!=16 or not dst.as_slice().eq_at(0,b"exact.dev/Lights")): return 2
+	return 0

@@ -99,3 +99,12 @@ pub fn st_admit(stage: u32, success: bool, detail: Slice[u8], edit dst: Slice[u8
 		if not st_emit(edit dst:, edit n:, s: b"fields\x00"): return -5
 		if not st_emit(edit dst:, edit n:, s: detail): return -5
 	return as_i64(n)
+
+// exact_game_core::development::PREFIX followed by the qualified tool.
+@export_abi
+pub fn st_topic(name: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var n: u32=0
+	if not st_emit(edit dst:, edit n:, s: b"exact.dev/"): return -1
+	if not st_emit(edit dst:, edit n:, s: name): return -1
+	return as_i64(n)
