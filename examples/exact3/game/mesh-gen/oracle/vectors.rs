@@ -233,9 +233,8 @@ fn exercise(name: &str, b: &mut MeshBuilder, s: Case) {
         }
         println!("\tlet {name}view={name}.as_slice().take({})", data.len());
     }
-    let view = if t == 0 { ".take(0)" } else { "" };
     let t = t.max(1);
-    println!("\tvar v: FixedArray[u32,{v}]=fixed_new()\n\tvar t: FixedArray[u32,{t}]=fixed_new()\n\treturn mg_replay(s:,base: {base},prior: {prior},err: {e},hash: {h},src: srcview,tri: triview,paint: paintview,edit v: v.as_mut_slice(),edit t: t.as_mut_slice(){view})");
+    println!("\tvar v: FixedArray[u32,{v}]=fixed_new()\n\tvar t: FixedArray[u32,{t}]=fixed_new()\n\treturn mg_replay(s:,base: {base},prior: {prior},err: {e},hash: {h},src: srcview,tri: triview,paint: paintview,edit v: v.as_mut_slice(),edit t: t.as_mut_slice())");
 }
 fn cases() {
     let white = linear_rgba(0.9, 0.9, 0.9, 1.);

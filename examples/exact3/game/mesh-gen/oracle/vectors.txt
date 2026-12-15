@@ -354,7 +354,7 @@ pub fn test_chunk_empty() -> bool:
 	let paintview=paint.as_slice().take(0)
 	var v: FixedArray[u32,28]=fixed_new()
 	var t: FixedArray[u32,1]=fixed_new()
-	return mg_replay(s:,base: 0,prior: 0,err: 70,hash: 0,src: srcview,tri: triview,paint: paintview,edit v: v.as_mut_slice(),edit t: t.as_mut_slice().take(0))
+	return mg_replay(s:,base: 0,prior: 0,err: 70,hash: 0,src: srcview,tri: triview,paint: paintview,edit v: v.as_mut_slice(),edit t: t.as_mut_slice())
 @export_abi
 pub fn test_wire_shallow() -> bool:
 	let s=MgSpec(kind: 5, x: f32_from_bits(0), y: f32_from_bits(0), z: f32_from_bits(0), u: f32_from_bits(1092616192), v: f32_from_bits(1065353216), w: f32_from_bits(1077936128), a: f32_from_bits(1028443341), b: f32_from_bits(1028443341), c: f32_from_bits(0), d: f32_from_bits(0), n: 4, m: 4, colour: 4294967295, tip: 0, seed: 0)
