@@ -7,7 +7,8 @@ vendored = (root/'vendor.txt').read_text().splitlines()
 services = ['design','occurrences','expansion','classes']
 def body(standalone=False):
     files = vendored+parts if standalone else parts
-    return '\n'.join((root / p).read_text().expandtabs(2) for p in files)
+    lead = runpy.run_path(str(root.parent/'oracle/join.py'))
+    return '\n'.join(lead['joined'](root / p).expandtabs(2) for p in files)
 
 def library(parent=None):
     """Use the lead's production join, including its shared service definitions once."""
