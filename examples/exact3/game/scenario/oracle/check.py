@@ -83,6 +83,7 @@ def main():
     if bench: return
     replay='\n'.join(x.read_text() for x in sorted(Path('oracle').glob('*.lsrk')))
     tests['protocol']=''
+    tests['frozen']=''
     suite=s/'suite.lsrk'
     suite.write_text(body+replay+''.join(tests.values()))
     ev['suite_audit']=audit(suite.read_text())

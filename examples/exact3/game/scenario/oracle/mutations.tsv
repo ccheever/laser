@@ -150,3 +150,5 @@ protocol	if line.tag>=12: store=1	if line.tag>12: store=1
 protocol	if refused: meta[0]=1	if refused: meta[0]=0
 protocol	if tag==0: return message	if tag==1: return message
 report	index[1]=index[1]-1	index[1]=index[1]+1
+frozen	if tag==2: meta[5]=2	if tag==2: meta[5]=3
+frozen	if n!=0: at=ends[n-1]	if n!=0: at=0

@@ -41,3 +41,44 @@ pub fn test_sc_edges_store() -> bool:
 	if sc_publish(status: 4,position: 0,text: b"",seen: b"",edit store: store.as_mut_slice(),edit index: index.as_mut_slice())!=SC_NONE: return false
 	if sc_publish(status: 0,position: 1,text: b"A",seen: b"B",edit store: store.as_mut_slice(),edit index: index.as_mut_slice())!=90: return false
 	return index[0]==71 and index[1]==1 and store[67]==1
+
+@export_abi
+pub fn test_sc_frozen_origins() -> bool:
+	for tag in 0..<4:
+		var meta: FixedArray[u64,6]=fixed_new()
+		let first=sc_freeze(edit meta: meta.as_mut_slice(),tag:,stamp: 9,logic: 7,content: 8,sources: 0,ok: true)
+		if tag==0 and first!=1: return false
+		if tag==1 and first!=4: return false
+		if tag==2 and first!=2: return false
+		if tag==3 and first!=3: return false
+		if tag==0 or tag==2:
+			if meta[1]!=9 or meta[2]!=7 or meta[3]!=8: return false
+		else if meta[1]!=0 or meta[2]!=0 or meta[3]!=0: return false
+		if first!=4:
+			if sc_freeze(edit meta: meta.as_mut_slice(),tag: 9,stamp: 0,logic: 0,content: 0,sources: 2,ok: true)!=4: return false
+		if tag==3:
+			for i in 0..<2:
+				if sc_freeze(edit meta: meta.as_mut_slice(),tag: 9,stamp: 0,logic: 0,content: 0,sources: 2,ok: true)!=5: return false
+				if meta[4]!=as_u64(i): return false
+		if sc_freeze(edit meta: meta.as_mut_slice(),tag: 9,stamp: 0,logic: 0,content: 0,sources: 2,ok: true)!=0: return false
+		if sc_freeze(edit meta: meta.as_mut_slice(),tag: 9,stamp: 0,logic: 0,content: 0,sources: 2,ok: true)!=SC_NONE: return false
+	return true
+
+@export_abi
+pub fn test_sc_frozen_blobs() -> bool:
+	var ends: FixedArray[u32,3]=fixed_new()
+	var store: FixedArray[u8,4]=fixed_new()
+	if sc_blob(n: 0,src: b"ab",edit ends: ends.as_mut_slice(),edit store: store.as_mut_slice())!=2: return false
+	if sc_blob(n: 1,src: b"",edit ends: ends.as_mut_slice(),edit store: store.as_mut_slice())!=2: return false
+	if sc_blob(n: 2,src: b"cde",edit ends: ends.as_mut_slice(),edit store: store.as_mut_slice())!=5: return false
+	if ends[2]!=0 or store[2]!=0: return false
+	if sc_blob(n: 2,src: b"cd",edit ends: ends.as_mut_slice(),edit store: store.as_mut_slice())!=4: return false
+	if ends[0]!=2 or ends[1]!=2 or ends[2]!=4 or store[3]!=100: return false
+	var view: FixedArray[u32,8]=fixed_new()
+	var safe: FixedArray[u32,4]=fixed_new()
+	safe[1]=42
+	let insets=safe.as_slice()
+	if not sc_view_data(edit fields: view.as_mut_slice(),id: 3,width: 5,height: 6,scale: 7,safe: insets): return false
+	if view[0]!=3 or view[1]!=5 or view[2]!=6 or view[3]!=7 or view[5]!=42: return false
+	if not sc_view_data(edit fields: view.as_mut_slice(),id: 4,width: 6,height: 7,scale: 8,safe: insets.take(0)): return false
+	return view[5]==0
