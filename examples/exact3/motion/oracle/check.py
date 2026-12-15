@@ -223,7 +223,8 @@ def source(files):
 
 def build():
     src = d/"motion.lsrk"
-    files=["vendor/base/text"]+num+color+["types","wasm_runtime","engine_index"]+entries
+    files=[Path(name).with_suffix("").as_posix() for name in Path("join").read_text().splitlines()]
+    assert files==["vendor/base/text"]+num+color+["types","wasm_runtime","engine_index"]+entries
     seen={}
     for name in files:
         for item in re.findall(r"^(?:pub )?(?:fn|sum|record|const) (\w+)",source([name]),re.M):
@@ -231,6 +232,10 @@ def build():
             seen[item]=name
     for entry,label,before,after in csv.reader((oracle/"mutations.tsv").read_text().splitlines(),delimiter="\t"):
         assert source([entry]).count(before)==1 and before!=after, (entry,label)
+    from exports import exports
+    _,aliases=exports((rust/"motion/src/lib.rs").read_text(),module_paths.values(),seen)
+    stage["root_aliases"]=len(aliases)
+    stage["joined_files"]=len(files)
     body = source(files)
     src.write_text(body)
     stage["sha256"] = hashlib.sha256(body.encode()).hexdigest()
@@ -525,15 +530,23 @@ def integrate():
         if entry!="engine_slots" and "#[cfg(test)]" in original:
             impl+="\n"+original[original.index("#[cfg(test)]"):]
         dest.write_text(impl)
+    from exports import exports
+    root=base/"motion/src/lib.rs"
+    public,aliases=exports(root.read_text(),module_paths.values(),re.findall(r"^(?:pub )?(?:fn|sum|record|const) (\w+)",(d/"motion.lsrk").read_text(),re.M))
+    root.write_text((adapt/"lib.rs").read_text().replace("// EXPORTS",public))
     flags=f"-Ldependency={abi} --extern=laser_motion={abi}/liblaser_motion.rlib"
     env={"RUSTFLAGS":flags,"RUSTDOCFLAGS":flags}
     if bench:
         stage = report["bench"]={}
         timings(env)
     else:
-        stage["bypassed"]=["motion/src/"+module_paths[e] for e in entries]
+        stage["bypassed"]=["motion/src/"+module_paths[e] for e in entries]+["motion/src/lib.rs"]
         stage["passed"]=suites("integrated",env)
+        with open("coverage.csv") as f:
+            sources={row["rust_path"] for row in csv.DictReader(f) if row["kind"]=="src"}
+        assert set(stage["bypassed"])==sources
     assert pin.read_text().strip()==report["compiler_pin"], "compiler changed, repeat the run"
+    if not bench: report["crate_rung3"]=True
 
 
 try:

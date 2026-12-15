@@ -2,7 +2,9 @@
 
 This experimental library targets the Exact3 motion crate. [PLAN.md](PLAN.md) assigns source and test ownership, publication, cancellation and cleanup. [coverage.csv](coverage.csv) is the implementation ledger. A name in this contract reserves an interface and gives no evidence of implementation. Rust still owns all behavior outside the rows credited there.
 
-From this directory run `./check.sh` in the lane for differential, Lean, wasm32 and integrated checks. Run `./check.sh bench` for paired timing. Build products stay in the lane scratch directory. Scaffolding includes 10739 lines of harness and 7153 lines of adapter, excluding vector data and generated bindings. The shared animation, engine and gesture row codecs are counted once in the harness. Neither earns port credit.
+From this directory run `./check.sh` in the lane for differential, Lean, wasm32 and integrated checks. Run `./check.sh bench` for paired timing. Build products stay in the lane scratch directory. Scaffolding includes 10774 lines of harness and 7158 lines of adapter, excluding vector data and generated bindings. The shared animation, engine and gesture row codecs are counted once in the harness. Neither earns port credit.
+
+[join](join) is the crate root. Concatenate the listed sources in order with a newline between each. It includes the frozen shared declarations once. The checker compares the public re-export list with the aliases in this document and the symbols in the joined sources. Rust retains only the module declarations and re-export paths at the root.
 
 ## Replay
 
@@ -26,7 +28,7 @@ For a method pass the receiver first. Pass text as validated UTF-8 slices and se
 
 | Rust source | Public declaration | K counterpart | Owner |
 |---|---|---|---|
-| animation.rs | `animation` | `motion_animation` | static |
+| animation.rs | `animation` | `animation.lsrk` | static |
 | animation.rs | `easing_css ← parse::easing_css` | `motion_animation_parse_easing_css` | rule holder |
 | animation.rs | `is_easing ← parse::is_easing` | `motion_animation_parse_is_easing` | rule holder |
 | animation.rs | `link ← parse::link` | `motion_animation_parse_link` | rule holder |
@@ -125,7 +127,7 @@ For a method pass the receiver first. Pass text as validated UTF-8 slices and se
 | animation/parse.rs | `is_easing` | `motion_animation_parse_is_easing` | rule holder |
 | animation/parse.rs | `MAX_AXES` | `MOTION_ANIMATION_PARSE_MAX_AXES` | static |
 | animation/schedule.rs | `Animation::next_change` | `motion_animation_next_change` | rule holder |
-| color.rs | `color` | `motion_color` | static |
+| color.rs | `color` | `color.lsrk` | static |
 | color.rs | `parse` | `motion_color_parse` | value holder |
 | color.rs | `css` | `motion_color_css` | value holder |
 | color/css.rs | `css` | `motion_color_css` | static |
@@ -142,7 +144,7 @@ For a method pass the receiver first. Pass text as validated UTF-8 slices and se
 | color/css.rs | `parse` | `motion_color_css_parse` | value holder |
 | color/css.rs | `parse_exact` | `motion_color_css_parse_exact` | value holder |
 | color/css.rs | `link_wide` | `motion_color_css_link_wide` | value holder |
-| easing.rs | `easing` | `motion_easing` | static |
+| easing.rs | `easing` | `easing.lsrk` | static |
 | easing.rs | `StepPosition` | `MotionStepPosition` | curve holder |
 | easing.rs | `StepPosition::JumpStart` | `MotionStepPosition.JumpStart` | curve holder |
 | easing.rs | `StepPosition::JumpEnd` | `MotionStepPosition.JumpEnd` | curve holder |
@@ -178,7 +180,7 @@ For a method pass the receiver first. Pass text as validated UTF-8 slices and se
 | easing.rs | `Easing::css` | `motion_easing_css` | curve holder |
 | easing.rs | `Easing::progress` | `motion_easing_progress` | curve holder |
 | easing.rs | `Easing::progress_from` | `motion_easing_progress_from` | curve holder |
-| engine.rs | `engine` | `motion_engine` | static |
+| engine.rs | `engine` | `engine.lsrk` | static |
 | engine.rs | `EngineLinks ← links::EngineLinks` | `MotionEngineLinks` | engine |
 | engine.rs | `PlayedCurve ← played::PlayedCurve` | `MotionPlayedCurve` | engine |
 | engine.rs | `PlayedTransition ← played::PlayedTransition` | `MotionPlayedTransition` | engine |
@@ -321,7 +323,7 @@ For a method pass the receiver first. Pass text as validated UTF-8 slices and se
 | engine/timeline.rs | `Engine::set_scroll_offset` | `motion_engine_set_scroll_offset` | engine |
 | engine/timeline.rs | `Engine::set_animation_timeline` | `motion_engine_set_animation_timeline` | engine |
 | engine/timeline.rs | `Engine::timeline_bound` | `motion_engine_timeline_bound` | engine |
-| gesture/arena/mod.rs | `arena` | `motion_gesture_arena` | static |
+| gesture/arena/mod.rs | `arena` | `gesture_arena_mod.lsrk` | static |
 | gesture/arena/mod.rs | `GestureArena` | `MotionGestureArena` | arena |
 | gesture/arena/mod.rs | `GestureArena::new` | `motion_gesture_arena_new` | arena |
 | gesture/arena/mod.rs | `GestureArena::register` | `motion_gesture_arena_register` | arena |
@@ -339,7 +341,7 @@ For a method pass the receiver first. Pass text as validated UTF-8 slices and se
 | gesture/arena/mod.rs | `GestureArena::advance` | `motion_gesture_arena_advance` | arena |
 | gesture/arena/step.rs | `GestureArena::step_down` | `motion_gesture_arena_step_down` | arena |
 | gesture/arena/step.rs | `GestureArena::step` | `motion_gesture_arena_step` | arena |
-| gesture/commit.rs | `commit` | `motion_gesture_commit` | static |
+| gesture/commit.rs | `commit` | `gesture_commit.lsrk` | static |
 | gesture/commit.rs | `COMMIT_WIRE_SWIPE_RIGHT` | `MOTION_GESTURE_COMMIT_COMMIT_WIRE_SWIPE_RIGHT` | static |
 | gesture/commit.rs | `COMMIT_WIRE_SWIPE_LEFT` | `MOTION_GESTURE_COMMIT_COMMIT_WIRE_SWIPE_LEFT` | static |
 | gesture/commit.rs | `COMMIT_WIRE_DETENT_RELEASE` | `MOTION_GESTURE_COMMIT_COMMIT_WIRE_DETENT_RELEASE` | static |
@@ -371,7 +373,7 @@ For a method pass the receiver first. Pass text as validated UTF-8 slices and se
 | gesture/commit.rs | `GestureCommitKind::format_payload` | `motion_gesture_commit_kind_format_payload` | program holder |
 | gesture/commit.rs | `GestureCommitKind::is_valid` | `motion_gesture_commit_kind_is_valid` | program holder |
 | gesture/commit.rs | `format_reorder_drop_payload` | `motion_gesture_commit_format_reorder_drop_payload` | program holder |
-| gesture/dsl.rs | `dsl` | `motion_gesture_dsl` | static |
+| gesture/dsl.rs | `dsl` | `gesture_dsl.lsrk` | static |
 | gesture/dsl.rs | `GestureClause` | `MotionGestureClause` | program holder |
 | gesture/dsl.rs | `GestureClause::Program(0)` | `MotionGestureClause.Program + MotionGestureClauseProgramData` | program holder |
 | gesture/dsl.rs | `GestureClause::Recognizer(spec, scroll)` | `MotionGestureClause.Recognizer + MotionGestureClauseRecognizerData` | program holder |
@@ -383,7 +385,7 @@ For a method pass the receiver first. Pass text as validated UTF-8 slices and se
 | gesture/dsl.rs | `GestureDsl` | `MotionGestureDsl` | program holder |
 | gesture/dsl.rs | `GestureDsl.{clauses, relations}` | `MotionGestureDsl.{clauses, relations}` | program holder |
 | gesture/dsl.rs | `parse_gesture_dsl` | `motion_gesture_dsl_parse_gesture_dsl` | program holder |
-| gesture/mod.rs | `gesture` | `motion_gesture` | static |
+| gesture/mod.rs | `gesture` | `gesture_mod.lsrk` | static |
 | gesture/mod.rs | `GestureArena ← arena::GestureArena` | `MotionGestureArena` | arena |
 | gesture/mod.rs | `format_reorder_drop_payload ← commit::format_reorder_drop_payload` | `motion_gesture_commit_format_reorder_drop_payload` | program holder |
 | gesture/mod.rs | `GestureCommit ← commit::GestureCommit` | `MotionGestureCommit` | program holder |
@@ -475,9 +477,9 @@ For a method pass the receiver first. Pass text as validated UTF-8 slices and se
 | gesture/mod.rs | `SWIPE_RESISTANCE` | `MOTION_GESTURE_SWIPE_RESISTANCE` | static |
 | gesture/mod.rs | `SWIPE_EDGE` | `MOTION_GESTURE_SWIPE_EDGE` | static |
 | gesture/mod.rs | `SLOP` | `MOTION_GESTURE_SLOP` | static |
-| gesture/mod.rs | `CONSTANTS` | `MOTION_GESTURE_CONSTANTS` | static |
+| gesture/mod.rs | `CONSTANTS` | `motion_gesture_constants` | static |
 | gesture/mod.rs | `swipe_displacement` | `motion_gesture_swipe_displacement` | program holder |
-| gesture/program.rs | `program` | `motion_gesture_program` | static |
+| gesture/program.rs | `program` | `gesture_program.lsrk` | static |
 | gesture/program.rs | `rubber_band` | `motion_gesture_program_rubber_band` | program holder |
 | gesture/program.rs | `rubber_band_inv` | `motion_gesture_program_rubber_band_inv` | program holder |
 | gesture/program.rs | `scale_rubber_band` | `motion_gesture_program_scale_rubber_band` | program holder |
@@ -544,7 +546,7 @@ For a method pass the receiver first. Pass text as validated UTF-8 slices and se
 | gesture/reorder/a11y.rs | `ReorderSession::key_cancel` | `motion_reorder_session_apply (14)` | reorder session |
 | gesture/reorder/a11y.rs | `ReorderSession::available_actions` | `motion_reorder_session_available_actions` | reorder session |
 | gesture/reorder/a11y.rs | `ReorderSession::step_action` | `motion_reorder_session_step_action` | reorder session |
-| gesture/reorder/mod.rs | `reorder` | `motion_gesture_reorder` | static |
+| gesture/reorder/mod.rs | `reorder` | `gesture_reorder_mod.lsrk` | static |
 | gesture/reorder/mod.rs | `REORDER_OFFSET_NODE_BIT` | `MOTION_GESTURE_REORDER_REORDER_OFFSET_NODE_BIT` | static |
 | gesture/reorder/mod.rs | `REORDER_OVERLAY_NODE` | `MOTION_GESTURE_REORDER_REORDER_OVERLAY_NODE` | static |
 | gesture/reorder/mod.rs | `REORDER_SLOP_MIN` | `MOTION_GESTURE_REORDER_REORDER_SLOP_MIN` | static |
@@ -603,15 +605,15 @@ For a method pass the receiver first. Pass text as validated UTF-8 slices and se
 | gesture/reorder/mod.rs | `ReorderSession::sibling_offset` | `motion_reorder_session_sibling_offset` | reorder session |
 | gesture/reorder/mod.rs | `ReorderSession::active_sibling_nodes` | `motion_reorder_session_view (25 onward)` | reorder session |
 | gesture/reorder/mod.rs | `ReorderSession::is_row_hidden` | `motion_reorder_session_is_row_hidden` | reorder session |
-| gesture/runtime.rs | `runtime` | `motion_gesture_runtime` | static |
+| gesture/runtime.rs | `runtime` | `gesture_runtime.lsrk` | static |
 | gesture/runtime.rs | `GestureRuntime` | `MotionGestureRuntime` | runtime |
 | gesture/runtime.rs | `GestureRuntime::new` | `motion_gesture_runtime_new` | runtime |
 | gesture/runtime.rs | `GestureRuntime::set_platform_feel` | `motion_gesture_runtime_set_platform_feel` | runtime |
 | gesture/runtime.rs | `GestureRuntime::platform_feel` | `motion_gesture_runtime_platform_feel` | runtime |
 | gesture/runtime.rs | `GestureRuntime::primary_gesture_id` | `motion_gesture_runtime_primary_gesture_id` | runtime |
 | gesture/runtime.rs | `GestureRuntime::handoff_detent_bounds` | `motion_gesture_runtime_handoff_detent_bounds` | runtime |
-| gesture/runtime.rs | `GestureRuntime::arena` | `motion_gesture_arena` borrow | runtime |
-| gesture/runtime.rs | `GestureRuntime::arena_mut` | `motion_gesture_arena` mutable borrow | runtime |
+| gesture/runtime.rs | `GestureRuntime::arena` | `MotionGestureArena` borrow | runtime |
+| gesture/runtime.rs | `GestureRuntime::arena_mut` | `MotionGestureArena` mutable borrow | runtime |
 | gesture/runtime.rs | `GestureRuntime::register_dsl` | `motion_gesture_runtime_register_dsl` | runtime |
 | gesture/runtime.rs | `GestureRuntime::register` | `motion_gesture_runtime_register` | runtime |
 | gesture/runtime.rs | `GestureRuntime::register_photo_drag` | `motion_gesture_runtime_register_photo_drag` | runtime |
@@ -619,14 +621,14 @@ For a method pass the receiver first. Pass text as validated UTF-8 slices and se
 | gesture/runtime.rs | `GestureRuntime::detach_node` | `motion_gesture_runtime_detach_node` | runtime |
 | gesture/runtime.rs | `GestureRuntime::cancel_node` | `motion_gesture_runtime_cancel_node` | runtime |
 | gesture/runtime.rs | `GestureRuntime::touch_action_for_node` | `motion_gesture_arena_touch_action_for_node` | runtime |
-| gesture/runtime.rs | `GestureRuntime::reorder` | `motion_reorder_session` borrow | runtime |
-| gesture/runtime.rs | `GestureRuntime::reorder_mut` | `motion_reorder_session` mutable borrow | runtime |
+| gesture/runtime.rs | `GestureRuntime::reorder` | `MotionReorderSession` borrow | runtime |
+| gesture/runtime.rs | `GestureRuntime::reorder_mut` | `MotionReorderSession` mutable borrow | runtime |
 | gesture/runtime.rs | `GestureRuntime::next_deadline` | `motion_gesture_runtime_next_deadline` | runtime |
 | gesture/runtime.rs | `GestureRuntime::step_down` | `motion_gesture_runtime_step_down` | runtime |
 | gesture/runtime.rs | `GestureRuntime::step` | `motion_gesture_runtime_step` | runtime |
 | gesture/runtime.rs | `GestureRuntime::advance` | `motion_gesture_runtime_advance` | runtime |
 | gesture/runtime.rs | `GestureRuntime::height_program_nodes` | `motion_gesture_runtime_height_program_nodes` | runtime |
-| gesture/script.rs | `script` | `motion_gesture_script` | static |
+| gesture/script.rs | `script` | `gesture_script.lsrk` | static |
 | gesture/script.rs | `ScriptAction` | `MotionScriptAction` | arena |
 | gesture/script.rs | `ScriptAction::Down(sample, hit_chain)` | `MotionScriptAction.Down + MotionScriptActionDownData` | arena |
 | gesture/script.rs | `ScriptAction::Sample(0)` | `MotionScriptAction.Sample + MotionScriptActionSampleData` | arena |
@@ -642,7 +644,7 @@ For a method pass the receiver first. Pass text as validated UTF-8 slices and se
 | gesture/script.rs | `GestureScript::two_finger` | `motion_gesture_script_two_finger` | arena |
 | gesture/script.rs | `GestureScript::run_arena` | `motion_gesture_script_run_arena` | arena |
 | gesture/script.rs | `GestureScript::run_runtime` | `motion_gesture_script_run_runtime` | arena |
-| gesture/types.rs | `types` | `motion_gesture_types` | static |
+| gesture/types.rs | `types` | `gesture_types.lsrk` | static |
 | gesture/types.rs | `MAX_CONTACTS` | `MOTION_GESTURE_TYPES_MAX_CONTACTS` | static |
 | gesture/types.rs | `MAX_RECOGNIZERS` | `MOTION_GESTURE_TYPES_MAX_RECOGNIZERS` | static |
 | gesture/types.rs | `MAX_COMBINATOR_DEPTH` | `MOTION_GESTURE_TYPES_MAX_COMBINATOR_DEPTH` | static |
@@ -759,7 +761,7 @@ For a method pass the receiver first. Pass text as validated UTF-8 slices and se
 | gesture/types.rs | `GesturePayload::Rotate(focal, rotation_rad, angular_velocity_rad_s)` | `MotionGesturePayload.Rotate + MotionGesturePayloadRotateData` | program holder |
 | gesture/types.rs | `GestureEvent` | `MotionGestureEvent` | program holder |
 | gesture/types.rs | `GestureEvent.{gesture_id, node, kind, time_s, payload}` | `MotionGestureEvent.{gesture_id, node, kind, time_s, payload}` | program holder |
-| lib.rs | `exact_motion` | `motion_library` | static |
+| lib.rs | `exact_motion` | `join` | static |
 | lib.rs | `link_animations ← animation::link` | `motion_animation_parse_link` | rule holder |
 | lib.rs | `Animation ← animation::Animation` | `MotionAnimation` | rule holder |
 | lib.rs | `AnimationError ← animation::AnimationError` | `MotionAnimationError` | rule holder |
@@ -808,7 +810,7 @@ For a method pass the receiver first. Pass text as validated UTF-8 slices and se
 | lib.rs | `Transitions ← transition::Transitions` | `MotionTransitions` | declaration holder |
 | lib.rs | `MAX_TRANSITIONS ← transition::MAX_TRANSITIONS` | `MOTION_TRANSITION_MAX_TRANSITIONS` | static |
 | lib.rs | `VelocityTracker ← velocity::VelocityTracker` | `MotionVelocityTracker` | tracker |
-| math.rs | `math` | `motion_math` | static |
+| math.rs | `math` | `math.lsrk` | static |
 | math.rs | `LIBM_PINNED_VERSION` | `MOTION_MATH_LIBM_PINNED_VERSION` | static |
 | math.rs | `exp` | `motion_math_exp` | caller |
 | math.rs | `expm1` | `motion_math_expm1` | caller |
@@ -816,7 +818,7 @@ For a method pass the receiver first. Pass text as validated UTF-8 slices and se
 | math.rs | `cos` | `motion_math_cos` | caller |
 | math.rs | `ln` | `motion_math_ln` | caller |
 | math.rs | `sqrt` | `motion_math_sqrt` | caller |
-| parse.rs | `parse` | `motion_parse` | static |
+| parse.rs | `parse` | `parse.lsrk` | static |
 | parse.rs | `ParseError` | `MotionParseError` | declaration holder |
 | parse.rs | `ParseError::Empty` | `MotionParseError.Empty` | declaration holder |
 | parse.rs | `ParseError::UnknownProperty(0)` | `MotionParseError.UnknownProperty + MotionParseErrorUnknownPropertyData` | declaration holder |
@@ -831,7 +833,7 @@ For a method pass the receiver first. Pass text as validated UTF-8 slices and se
 | parse.rs | `ParseError::Display::fmt` | `motion_parse_error_fmt` | declaration holder |
 | parse.rs | `Transitions::parse` | `motion_transitions_parse` | declaration holder |
 | parse.rs | `EASING_FUNCTIONS` | `MOTION_PARSE_EASING_FUNCTIONS` | static |
-| path.rs | `path` | `motion_path` | static |
+| path.rs | `path` | `path.lsrk` | static |
 | path.rs | `PathCommand` | `MotionPathCommand` | path holder |
 | path.rs | `PathCommand.{verb, args}` | `MotionPathCommand.{verb, args}` | path holder |
 | path.rs | `arity` | `motion_path_arity` | path holder |
@@ -841,7 +843,7 @@ For a method pass the receiver first. Pass text as validated UTF-8 slices and se
 | path.rs | `PathValue::lerp` | `motion_path_value_lerp` | path holder |
 | path.rs | `PathValue::is_finite` | `motion_path_value_is_finite` | path holder |
 | path.rs | `PathValue::to_d` | `motion_path_value_to_d` | path holder |
-| property.rs | `property` | `motion_property` | static |
+| property.rs | `property` | `property.lsrk` | static |
 | property.rs | `Property` | `MotionProperty` | value holder |
 | property.rs | `Property::Translate` | `MotionProperty.Translate` | value holder |
 | property.rs | `Property::Scale` | `MotionProperty.Scale` | value holder |
@@ -909,7 +911,7 @@ For a method pass the receiver first. Pass text as validated UTF-8 slices and se
 | property.rs | `Value::components` | `motion_value_components` | value holder |
 | property.rs | `Value::Sub::sub` | `motion_value_sub` | value holder |
 | property.rs | `Value::Add::add` | `motion_value_add` | value holder |
-| spring.rs | `spring` | `motion_spring` | static |
+| spring.rs | `spring` | `spring.lsrk` | static |
 | spring.rs | `SpringConfig` | `MotionSpringConfig` | spring caller |
 | spring.rs | `SpringConfig.{stiffness, damping, mass}` | `MotionSpringConfig.{stiffness, damping, mass}` | spring caller |
 | spring.rs | `SpringConfig::Default::default` | `motion_spring_config_default` | spring caller |
@@ -934,7 +936,7 @@ For a method pass the receiver first. Pass text as validated UTF-8 slices and se
 | spring.rs | `Keyframe` | `MotionKeyframe` | spring caller |
 | spring.rs | `Keyframe.{offset, value}` | `MotionKeyframe.{offset, value}` | spring caller |
 | spring.rs | `keyframes` | `motion_spring_keyframes` | spring caller |
-| transition.rs | `transition` | `motion_transition` | static |
+| transition.rs | `transition` | `transition.lsrk` | static |
 | transition.rs | `MAX_TRANSITIONS` | `MOTION_TRANSITION_MAX_TRANSITIONS` | static |
 | transition.rs | `TransitionProperty` | `MotionTransitionProperty` | declaration holder |
 | transition.rs | `TransitionProperty::All` | `MotionTransitionProperty.All` | declaration holder |
@@ -977,7 +979,7 @@ For a method pass the receiver first. Pass text as validated UTF-8 slices and se
 | transition.rs | `Running::end_at` | `motion_running_end_at` | declaration holder |
 | transition.rs | `Running::start_at` | `motion_running_start_at` | declaration holder |
 | transition.rs | `Running::end_time` | `motion_running_end_time` | declaration holder |
-| uikit.rs | `uikit` | `motion_uikit` | static |
+| uikit.rs | `uikit` | `uikit.lsrk` | static |
 | uikit.rs | `EPSILON` | `MOTION_UIKIT_EPSILON` | static |
 | uikit.rs | `MIN_DURATION` | `MOTION_UIKIT_MIN_DURATION` | static |
 | uikit.rs | `MAX_END` | `MOTION_UIKIT_MAX_END` | static |
@@ -1005,14 +1007,14 @@ For a method pass the receiver first. Pass text as validated UTF-8 slices and se
 | uikit.rs | `core_animation_settle` | `motion_uikit_core_animation_settle` | spring caller |
 | uikit.rs | `critical_settle` | `motion_uikit_critical_settle` | spring caller |
 | uikit.rs | `sample` | `motion_uikit_sample` | spring caller |
-| velocity.rs | `velocity` | `motion_velocity` | static |
+| velocity.rs | `velocity` | `velocity.lsrk` | static |
 | velocity.rs | `WINDOW` | `MOTION_VELOCITY_WINDOW` | static |
 | velocity.rs | `VelocityTracker` | `MotionVelocityTracker` | tracker |
 | velocity.rs | `VelocityTracker::new` | `motion_velocity_tracker_new` | tracker |
 | velocity.rs | `VelocityTracker::reset` | `motion_velocity_tracker_reset` | tracker |
 | velocity.rs | `VelocityTracker::push` | `motion_velocity_tracker_push` | tracker |
 | velocity.rs | `VelocityTracker::estimate` | `motion_velocity_tracker_estimate` | tracker |
-| word.rs | `word` | `motion_word` | static |
+| word.rs | `word` | `word.lsrk` | static |
 | word.rs | `is_number ← exact_num::is_css_number` | `motion_word_is_number` | input borrow |
 | word.rs | `number` | `motion_word_number` | input borrow |
 | word.rs | `strip_unit` | `motion_word_strip_unit` | input borrow |

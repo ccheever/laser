@@ -29,7 +29,7 @@ motion/src/gesture/reorder/mod.rs,1121,src,partial,0,gesture_reorder_mod.lsrk,"K
 motion/src/gesture/runtime.rs,1465,src,partial,0,gesture_runtime.lsrk gesture_program.lsrk gesture_commit.lsrk,"K binding table, staged registration, holds, threshold tracking and request flow. Full mutation run pending"
 motion/src/gesture/script.rs,266,src,partial,0,gesture_script.lsrk gesture_types.lsrk math.lsrk,"Script allocation, gestures, execution requests and refusal. Awaiting full run"
 motion/src/gesture/types.rs,784,src,complete,3,gesture_types.lsrk types.lsrk,"Gesture definitions, presets, validation and swipe behavior"
-motion/src/lib.rs,76,src,untouched,0,,Group 18 integration
+motion/src/lib.rs,76,src,partial,0,join types.lsrk,14 modules and 48 re-exports checked against the joined K sources. Full run pending
 motion/src/math.rs,74,src,complete,3,math.lsrk vendor/color/common.lsrk vendor/color/math.lsrk vendor/color/trig.lsrk wasm_runtime.lsrk,All six kernels bypassed. Checked wasm32 multiplication now uses compiler support
 motion/src/parse.rs,705,src,complete,3,parse.lsrk word.lsrk transition.lsrk vendor/base/text.lsrk,Declarations and timings including linear stop expansion and diagnostics
 motion/src/path.rs,151,src,complete,3,path.lsrk types.lsrk vendor/num,Arity matching interpolation finiteness and path writing
@@ -56,7 +56,7 @@ motion/tests/it/gesture/reorder.rs,1461,test,partial,0,oracle/gesture_reorder_mo
 motion/tests/it/gesture/reorder/clipping.rs,147,test,partial,0,oracle/gesture_reorder_mod.rs oracle/gesture_reorder_mod.lsrk oracle/gesture_runtime.rs,Original gesture suite including private runtime dispatch recorded. Full run pending
 motion/tests/it/height.rs,198,test,replayed,3,oracle/engine.rs oracle/players.rs oracle/holds.rs,"All original cases integrated through K engine, playback and hold paths"
 motion/tests/it/hold.rs,465,test,replayed,3,oracle/holds.rs,"All original cases integrated through K engine, playback and hold paths"
-motion/tests/it/main.rs,47,test,untouched,0,,Group 18 integration
+motion/tests/it/main.rs,47,test,partial,0,oracle/animation_parse.rs oracle/animation.rs join,Shared fixture loader retained. Joined integration run pending
 motion/tests/it/paint.rs,412,test,replayed,3,oracle/color.rs oracle/property.rs oracle/animation_parse.rs oracle/players.rs,All original cases integrated through K playback and engine
 motion/tests/it/path.rs,142,test,replayed,3,oracle/path.rs oracle/tracks.rs,"All original cases integrated through K engine, playback and hold paths"
 motion/tests/it/played.rs,198,test,replayed,3,oracle/tracks.rs oracle/holds.rs,"All original cases integrated through K engine, playback and hold paths"
