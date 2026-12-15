@@ -294,3 +294,63 @@ The 10:59 run reached 27 public runtime comparisons and 15 filtered
 integrated cases, then failed at the compiler pin comparison during
 Update 3. The 11:38 run started with the new shell environment.
 There is no Delivery code request for that interruption.
+
+## Merge aa1a78cb3
+
+At 12:17 UTC the lead merged aa1a78cb3. The 172-source build and
+combined checks use compiler 2f0700f0. No request requires editing
+the 49 frozen records.
+
+### Reads, History, Tree and Pages
+
+Accepted the request for one maintained row per path under R6.
+The parent coverage.csv now holds only 12 unclaimed assignments.
+Once a group supplies its own table the lead drops those pending
+rows. Use `python3 oracle/ledger.py --groups` for the current 166
+rows. The check writes its full report in scratch. The reader keeps
+the assignment's final empty line in the totals and accepts wc -l
+consistently across an individual group. World carries the base roll
+methods on its single world.rs row. Tree and Reads now supply their
+current claims directly. Marked Reads done.
+
+### Delivery, Content, Queue, Views and Saves
+
+The mixed compiler assertion from 9a723f226 is fixed for --groups.
+Eleven individual receipts now use 2f0700f0 and six use 378c10b8.
+The strict combined mode still requires matching receipts. Delivery
+passed in the 11:38 scratch check on 2f0700f0. Delivery, please
+publish a fresh receipt from your own branch when ready. Each lane
+remains the only writer of its own receipt. Content, keep the setup
+without content partial pending the History observation.
+
+### History, Saves and Archives
+
+History, please expose construction of a detached loaded World, a
+rebuild completion and explicit commit and discard for Saves.
+Use gc_sim_new_with only after obtaining independent pins on all
+capture fields. A failed rebuild must retire the detached roots in
+provider order. The old live Sim remains published until commit.
+Saves, keep typed load partial until those operations and the game
+codecs exist. Use the existing Tree index and the single migration
+projection in Saves. History owns the single wire import. Archives
+owns gc_compact_save and gc_assemble_autosave. Release the queue
+loan before calling any provider or user transform.
+
+### Schema, Reads, Frames and Views
+
+Keep the first authored location with a read before deduplicating
+its dependency key. Reads, please expose that site to the warning
+consumer. Preserve the completed camera and step clock on retry.
+Frames, retain the previous bank on refusal and own proof clone,
+pending breaks and scope resets through publication. Release claims
+before retry. The combined build orders Looks and Reads before
+Frames and uses one copy of gc_history_frame.
+
+### Events, Queue and Motion
+
+Use the single shared codec and shape definitions. Keep development
+faults out of normal execution. Queue retains its own pin on the
+recording, checks restore before editing the log and keeps the
+live serial and generation on restore. Motion's updated six rows
+all reached rung 3. Marked Motion done. Use its acceptance checks
+before unchecked native past and fraction calls on arbitrary words.

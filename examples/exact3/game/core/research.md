@@ -659,3 +659,17 @@ tree, registration and engine bridges. The lead changes the archive
 name and generated ABI path and attaches World's per-schema caches.
 Delivery follows. Only the root check has all three groups. The
 standalone group checks keep their separate build and attribution.
+
+[observed] On 2f0700f0 the independent base check using the 11:36
+World snapshot passed the unmodified core suite before and after the
+replacement, 887 tests with 19 ignored each time. Drift passed 16.
+The comparison ran 46 replay batches and 12 other three-arm tests.
+All 29 targeted edits failed. The native oracle also checked 131,072
+two-byte text admissions. Wasm matched all 237,984 inputs. This run
+precedes the combined Schema and Delivery adapters.
+
+[observed] After aa1a78cb3 the 17 group ledgers plus the 12 pending
+rows give exactly 166 distinct paths. Directly comparing status and
+rung on every row to the generated report found no differences.
+Six groups use historical 378c10b8 receipts. Eleven use 2f0700f0.
+The combined run has yet to confirm those receipts on one pin.

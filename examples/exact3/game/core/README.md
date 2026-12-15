@@ -8,9 +8,11 @@ the K implementation.
 
 ## What runs today
 
-The [aggregate ledger](coverage.csv) tracks Rust paths across the
-[assigned groups](GROUPS.tsv). Read the child ledgers for fresh work
-in progress between successful combined runs. The latest merge includes
+The [aggregate report](oracle/ledger.py) takes one maintained row per
+Rust file. Run `python3 oracle/ledger.py --groups` for the full CSV.
+The [root table](coverage.csv) holds only unclaimed assignments until
+their group tables land. See [the ownership plan](GROUPS.tsv).
+The latest merge includes
 [delivery](delivery/coverage.csv), [schema](schema/coverage.csv),
 [pages](pages/coverage.csv), [events](events/coverage.csv),
 [motion](motion/coverage.csv), [World](world/coverage.csv),
@@ -26,12 +28,21 @@ the roll projections of World. [The World receipt](world/evidence.json)
 covers additional partial implementations and replayed transactions.
 Each source row counts the entire original file once, including any
 unported methods. The seventeen individual receipts and the base rows
-give 18 complete files, 40 partial files, 49 replayed tests and 59
-untouched files. Eleven group receipts use 378c10b8. The other six
-use dc92ac9b. These are historical receipts while checks on 2f0700f0
-run. The highest rungs from zero through three contain 59, 14, 48
-and 45 files respectively. Motion lowered all six of its claims to
-rung 1. See [the merge notes](LEAD-NOTES.md#merge-9a723f226).
+give 24 complete files, 47 partial files, 78 replayed tests and 17
+untouched files. Eleven group receipts use 2f0700f0. Six use 378c10b8.
+The highest rungs from zero through three contain 17, 0, 50 and 99
+files respectively. The full combined rerun is pending. See
+[the merge notes](LEAD-NOTES.md#merge-aa1a78cb3).
+
+| Status | Files | Assigned Rust lines |
+|---|---:|---:|
+| Complete | 24 | 4,535 |
+| Partial | 47 | 23,086 |
+| Replayed | 78 | 20,288 |
+| Adapter | 0 | 0 |
+| Untouched | 17 | 7,172 |
+| Total | 166 | 55,081 |
+
 The last combined receipt covers seven earlier groups at its own pin.
 
 The [frozen shared declarations](types.lsrk) and [base join](base/join)
@@ -124,8 +135,8 @@ a cursor. Generic callbacks become concrete K functions in the final join.
 
 ## Public interface index
 
-The table is a design inventory. Only [coverage.csv](coverage.csv) reports
-implementation. It uses rustdoc JSON for the public paths of the debug
+The table is a design inventory. Use the [aggregate report](oracle/ledger.py) for
+implementation status. It uses rustdoc JSON for the public paths of the debug
 library, including hidden exports and the optional two-contact API.
 Source locations are relative to `game/core/` at the pin. The writer
 column identifies the implementing group. Its state owner, publisher
@@ -940,12 +951,13 @@ code are scaffolding, excluded from Rust coverage. Of the latter, 526
 lines are Rust forwarding code and 223 prepare and run the overlay.
 Another 203 lines in oracle/build.sh, oracle/diagnose.py, oracle/imports.py,
 oracle/paths.py and oracle/join.py probe record support, assemble the crate and map
-compiler errors to their source files. The 141 lines in oracle/ledger.py
+compiler errors to their source files. The 151 lines in oracle/ledger.py
 validate group coverage against receipts and print a new aggregate CSV.
-The combined check emits coverage.csv in its output directory. The root
-copy is a generated snapshot for the full crate inventory. Both the
-join and ledger work without it. Each group maintains its own rows.
-During a run, pass --groups
+The combined check emits coverage.csv in its output directory. The
+root coverage.csv contains the 12 untouched Tools and Integration
+assignments. Refresh it with `python3 oracle/ledger.py --groups --pending`
+after a new group lands. Both the join and the aggregate derive the
+inventory from PLAN.md. Each group maintains its own rows. Pass --groups
 to report individual receipts. The command identifies each group
 awaiting a matching aggregate receipt and prints its compiler pin to
 standard error. Exact3 must match throughout. During the rollout,

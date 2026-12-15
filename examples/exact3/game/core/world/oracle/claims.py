@@ -12,7 +12,7 @@ replays = proof['3']['public_replays']
 assert replays['resources'] == 6 and replays['capabilities'] == 4
 changes = {
     'src/world.rs': ('capabilities.lsrk liveness.lsrk',
-        'Clock, hook dispatch and ordered capability searches use K at runtime. Empty and Transform bundles, leaf removal, breaks and Value lending have narrower replays. Rust keeps generic storage and callbacks.'),
+        'Four roll methods, clock, hook dispatch and ordered capability searches use K at runtime. Empty and Transform bundles, leaf removal, breaks and Value lending have narrower replays. Rust keeps generic storage and callbacks.'),
     'src/resources.rs': ('access.lsrk hash_plan.lsrk directory.lsrk restore.lsrk writes.lsrk',
         'K owns listed lookup, bindings, guard admission, write stamps, digest dispatch, capture seals and restore decisions. Rust retains typed cells, encoding, page callbacks and allocation.'),
     'src/staged.rs': ('columns.lsrk',
