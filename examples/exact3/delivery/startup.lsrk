@@ -1,0 +1,130 @@
+// Parse limits precede allocation and parsing. Offline roots are checked
+// at issuance. A supplied zero online clock is passed on as unavailable.
+@export_abi
+pub fn del_bootstrap(done: u32,failed: bool,length: u64,online,valid,domain,channel: bool,version,expected: u64) -> u32:
+  facets no_gc
+  if failed: return 10
+  if done==0 and length>32768: return 7
+  if done==2:
+    if not valid: return 8
+    if online: return 4
+  if done==4:
+    if not domain or not channel or version!=expected: return 9
+    return 6
+  return done+1
+
+fn del_file_prefix(name,pattern: Slice[u8],exact,fold: bool) -> bool:
+  facets no_gc, fuel
+  if name.len<pattern.len or (exact and name.len!=pattern.len): return false
+  for i in 0..<pattern.len:
+    var ch=name[i]
+    if fold and ch>=65 and ch<=90: ch+=32
+    if ch!=pattern[i]: return false
+  return true
+
+@export_abi
+pub fn del_reserved(name: Slice[u8],initializing: bool) -> bool:
+  facets no_gc, fuel
+  let fold=not initializing
+  if del_file_prefix(name:,pattern: b"lock",exact: true,fold:): return true
+  if del_file_prefix(name:,pattern: b"trust.json",exact: true,fold:): return true
+  if del_file_prefix(name:,pattern: b".tmp",exact: false,fold:): return true
+  if initializing: return false
+  if del_file_prefix(name:,pattern: b"launch-",exact: false,fold:): return true
+  if del_file_prefix(name:,pattern: b"quarantine-",exact: false,fold:): return true
+  if del_file_prefix(name:,pattern: b"record.json",exact: true,fold:): return true
+  if del_file_prefix(name:,pattern: b"stage.json",exact: true,fold:): return true
+  if del_file_prefix(name:,pattern: b"releases",exact: true,fold:): return true
+  if del_file_prefix(name:,pattern: b"blobs",exact: true,fold:): return true
+  if del_file_prefix(name:,pattern: b"tmp",exact: true,fold:): return true
+  if del_file_prefix(name:,pattern: b"initialized",exact: true,fold:): return true
+  return del_file_prefix(name:,pattern: b"crash",exact: true,fold:)
+
+// 1 owner hash, 2 binary hash, 3 mkdirs, 4 realpath, 5 build store,
+// 6 overlap, 7 transaction, 8 read boot, 9 read trust, 10 upgrade,
+// 11 publish floors, 12 embedded, 13 scan, 14 read trust, 15 publish
+// trust, 16 publish boot, 17 initialization marker.
+@export_abi
+pub fn del_open(edit j: Slice[u64],done: u32,failed,exists: bool,low,high,writes,floor: u32,root,time,x,y: u64) -> u32:
+  facets no_gc
+  if j.len!=3 or j[0]!=as_u64(done) or done>17: return 21
+  var op=done+1
+  if done==0:
+    if low>floor or high<floor or low>writes or high<writes or writes<floor: op=20
+    j[1]=root
+    j[2]=time
+  if done==8:
+    if not exists:
+      op=12
+    else:
+      if x>=root:
+        op=18
+        if y<time: op=11
+        j[1]=x
+      if y>time: j[2]=y
+  if done==9 and x==0: op=11
+  if done==10 and x>j[1]: j[1]=x
+  if done==11: op=18
+  if done==13 and x==0: op=18
+  if done==14 and x!=0:
+    op=16
+    if y==0: op=18
+  if failed: op=19
+  j[0]=as_u64(op)
+  return op
+
+// The release receipt can only be read outside the writer lease. An older
+// binary returns an embedded-only view without modifying the selection.
+// K owns recovery eligibility, lease reacquisition and stale detection.
+@export_abi
+pub fn del_binary(edit j: Slice[u32],done: u32,failed,current,active,healthy,compatible,can_embed: bool,abi,binary_abi: u32) -> u32:
+  facets no_gc
+  if j.len!=3 or j[0]!=done or done>10: return 17
+  var op=done+1
+  if done==0:
+    if current: op=11
+    if not current and not active and not healthy: op=12
+  if done==1 and not active: op=3
+  if done==2 and abi>binary_abi:
+    j[1]=1
+    op=9
+  if (done==1 or done==2) and op==3 and not healthy: op=5
+  if done==3 and compatible:
+    j[2]=1
+    op=5
+  if op==5 and not active: op=9
+  if done==5:
+    if compatible:
+      op=9
+    else:
+      if j[2]==0: op=7
+  if done==6 and compatible: op=8
+  if op==7 and not can_embed: op=14
+  if done==10:
+    op=12
+    if j[1]==1: op=13
+    if not compatible: op=15
+  if failed: op=16
+  j[0]=op
+  return op
+
+// Carry the bootstrap clock floor even when a root upgrade is unnecessary.
+@export_abi
+pub fn del_upgrade(edit j: Slice[u64],done: u32,failed,owner: bool,root,embedded,boot_root,time,embedded_time,boot_time,version: u64) -> u32:
+  facets no_gc
+  if j.len!=2 or j[0]!=as_u64(done) or done>3: return 9
+  var op=done+1
+  if done==0:
+    j[1]=time
+    if embedded_time>j[1]: j[1]=embedded_time
+    if boot_time>j[1]: j[1]=boot_time
+    if root>=embedded:
+      op=4
+      if j[1]>time: op=3
+    if root<boot_root and embedded<boot_root: op=5
+  if done==1:
+    if version!=embedded: op=7
+    if not owner: op=6
+  if failed: op=8
+  j[0]=as_u64(op)
+  return op

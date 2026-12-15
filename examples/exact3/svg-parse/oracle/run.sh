@@ -1,38 +1,22 @@
 #!/usr/bin/env bash
-source "$(dirname "$0")/../../../../../lane-env.sh"
-set -euo pipefail
-cd "$LANE_ROOT/laser/examples/exact3/svg-parse"
-export D="$LANE_ROOT/scratch" R="$LANE_ROOT/rust" TMPDIR="$LANE_ROOT/scratch"
-mkdir -p "$D/abi"
-deps="$CARGO_TARGET_DIR/release"
-if [[ ${1:-} == bench ]]; then
-    (cd "$R" && cargo build --offline --locked --release -p exact-svg-parse)
-fi
-search=()
-for f in "$deps"/build/*/*/out/*.rlib; do search+=(-L "dependency=${f%/*}"); done
-compile_driver() {
-    rustc +1.100.1 --edition 2024 -O -Cpanic=abort -Adead_code -Aunused_imports "oracle/$1.rs" \
-        -L "dependency=$deps/deps" "${search[@]}" --extern "exact_svg_parse=$deps/libexact_svg_parse.rlib" \
-        -L "native=$D/abi" "-lstatic=$2" -o "$D/$1"
-}
+source "$(dirname "$0")/env.sh"
+
 build_native() {
     "$LASER" build "$D/$1.lsrk" --target=native64 --release --lean --emit-abi "$D/abi" \
         --static-lib "$D/abi/lib$1.a" | grep -v 'no ensures requested'
 }
 
-cat types.lsrk vendor/num/utf8.lsrk text.lsrk build.lsrk >"$D/schema.lsrk"
-"$LASER" build "$D/schema.lsrk" --release --lean --target=wasm32 -o "$D/schema.wasm"
-node oracle/generate.mjs
-cat types.lsrk vendor/num/{utf8,decimal,writer,digits,text}.lsrk \
-    vendor/color/{named,decimal,common,syntax,parse}.lsrk text.lsrk "$D/generated.lsrk" \
-    ids.lsrk color.lsrk affine.lsrk view_box.lsrk trig.lsrk transform.lsrk format.lsrk \
-    segments.lsrk arc.lsrk path.lsrk geometry.lsrk >"$D/svg.lsrk"
+./join.sh >"$D/svg.lsrk"
+build_native svg
+if [[ ${1:-} == bench ]]; then build_reference; fi
+compile_driver constants -lstatic=svg
+"$D/constants" >"$D/constants.rs"
 if [[ ${1:-} == bench ]]; then
-    build_native svg
-    compile_driver bench svg
+    compile_driver bench -lstatic=svg
     "$D/bench"
     exit
 fi
+./join.sh schema >"$D/schema.lsrk"
 cat "$D/schema.lsrk" "$D/schema_vector.lsrk" >"$D/schema_test.lsrk"
 cat "$D/svg.lsrk" tests.lsrk oracle/replay.lsrk "$D/vectors.lsrk" >"$D/replay.lsrk"
 "$LASER" test "$D/schema_test.lsrk" --target=native64
@@ -42,12 +26,22 @@ for name in schema svg; do
         "$LASER" verify "$D/$name.lsrk" --target="$target" --lean >"$D/$name-$target.log" 2>&1
         grep 'PROVED (' "$D/$name-$target.log"
     done
-    build_native "$name"
 done
-"$LASER" build "$D/svg.lsrk" --target=wasm32 --release --lean -o "$D/svg.wasm"
-"$LASER" build "$D/replay.lsrk" --target=wasm32 --release --lean -o "$D/replay.wasm"
-node oracle/wasm.mjs "$(grep -c '^fn test_svg_' "$D/replay.lsrk")"
-compile_driver schema schema
-"$D/schema" "$(find "$deps/build" -path "*/out/generated.rs" | grep exact-svg-parse | head -1)"
-compile_driver check svg
+build_native schema
+compile_driver schema -lstatic=schema
+schema=$(rust_schema)
+"$D/schema" "$schema"
+compile_driver check -lstatic=svg
 "$D/check"
+
+if command -v wasm-ld >/dev/null; then
+    for name in schema svg replay; do
+        "$LASER" build "$D/$name.lsrk" --target=wasm32 --release --lean -o "$D/$name.wasm"
+    done
+    node oracle/generate.mjs
+    cmp generated.lsrk "$D/generated.lsrk"
+    node oracle/wasm.mjs "$(grep -c '^fn test_svg_' "$D/replay.lsrk")"
+else
+    echo "Wasm32 link and replay unavailable (missing wasm-ld)"
+fi
+compile_driver arcs -lstatic=svg --cfg compare_k

@@ -1,7 +1,15 @@
 // Plan projections are borrowed at the caller. The arena only retains the
 // checked field selection, VM text and point data needed by this session.
+// Plan's projected origin order encodes a little-endian field id
+// followed by a direction byte. Only descending origins can stamp.
+fn os_order_field(h:Arena[u32],order,authority:u32) -> u32:
+	if authority!=0 or h[order]!=5: return OS_NONE
+	let p=h[order+1]
+	if h[p+4]!=1: return OS_NONE
+	return h[p]|(h[p+1]<<8)|(h[p+2]<<16)|(h[p+3]<<24)
+
 fn os_notebook(h:Arena[u32], app,name,field,ops:u32, flags:u32) -> bool:
-	if flags!=15 or h[ops]==0: return false
+	if flags!=3 or h[ops]==0: return false
 	if not os_eq(h:,a:app,s:b"com.exact.notebook"): return false
 	if not os_eq(h:,a:name,s:b"notes") or not os_eq(h:,a:field,s:b"updatedAt"): return false
 	let n=h[ops]
@@ -16,7 +24,10 @@ fn os_launch(edit h:Arena[u32], frame:u32, place_only:bool) -> unit:
 	h[OS_LAUNCH]=frame
 
 fn os_restore(edit h:Arena[u32]) -> unit:
-	h[OS_LAUNCH]=h[h[OS_LAUNCH]]
+	let frame=h[OS_LAUNCH]
+	h[OS_LAUNCH]=h[frame]
+	let base=h[frame+6]
+	let _=os_release_frame(edit h:,base:)
 
 // Internal commands use only handles constructed by the binding in this
 // same session. The native owner is private to the typed adapter.
@@ -78,5 +89,23 @@ fn os_call(edit h:Arena[u32], op,a,b,c,d,e:u32, x:u64) -> u32:
 	if op==41: return os_bit(os_busy(h)!=0)
 	if op==42: return os_bit(os_exact(h))
 	if op==43: return os_code(edit h:,why:a)
+	if op==45:
+		h[OS_SERVED]=os_bit(a==b)
+		h[OS_ASK]=h[OS_SERVED]
+		if d!=OS_NONE: h[OS_SECOND]=d-(c-h[OS_KEY])
+	if op==46: return os_mark(h)
+	if op==47: return os_order_field(h:,order:a,authority:b)
+	if op==48:
+		let n=h[a]
+		for i in 0..<n:
+			if os_eq(h:,a:h[h[a+1]+i],s:b"exactTime"): return 1
+	if op==49:
+		if a==1: return os_text(edit h:,s:b"en-US")
+		if a==2: return os_text(edit h:,s:b"UTC")
+		if a==3: return os_number(edit h:,bits:0)
+		if a==4: return os_text(edit h:,s:b"")
+		return os_text(edit h:,s:b"main")
+	if op==50:
+		h[OS_POS]=os_bit(h[a]==1 and h[h[a+1]]==1)
 	if op==44: return os_bit(os_equiv(h:,a:,b:))
 	return 0

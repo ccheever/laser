@@ -30,7 +30,7 @@ fn gm_write_GMPose(edit dst: Slice[u32], at: u32, v: GMPose) -> u32:
 	return 0
 
 @export_abi
-pub fn gm_probe(src: Slice[u32], edit dst: Slice[u32]) -> u32:
+pub fn gm_scalars(src: Slice[u32], edit dst: Slice[u32]) -> u32:
 	facets no_gc
 	let a=f32_from_bits(src[0])
 	let b=f32_from_bits(src[1])
@@ -52,6 +52,15 @@ pub fn gm_probe(src: Slice[u32], edit dst: Slice[u32]) -> u32:
 	dst[14]=f32_to_bits(gm_atan2(y: a, x: b))
 	dst[15]=f32_to_bits(gm_powf(x: a, y: b))
 
+	return 16
+
+@export_abi
+pub fn gm_probe(src: Slice[u32], edit dst: Slice[u32]) -> u32:
+	facets no_gc
+	let a=f32_from_bits(src[0])
+	let b=f32_from_bits(src[1])
+	let t=f32_from_bits(src[2])
+	let count=gm_scalars(src:, edit dst:)
 	let u=GMV2(x: a, y: b)
 	let v=GMV2(x: t, y: a)
 	let c=f32_from_bits(src[0]^0x3fac31ce)

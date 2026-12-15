@@ -1,32 +1,32 @@
 // Slot zero holds the coarse list. Link indices are one based so a
 // cleared directory contains only empty bucket chains.
-fn game_space_zero() -> SpacePoint3:
-	facets no_gc
-	return SpacePoint3(x: 0.0, y: 0.0, z: 0.0)
-
 fn game_space_register(size: f32, coarse: u32, offsets: bool) -> SpaceIndex:
 	facets no_gc
 	var error: u32=0
 	if f32_to_f64(size)<=0.0 or f32_to_bits(size)>=0x7f800000 or coarse==0: error=1
-	return SpaceIndex(size:, coarse:, offsets:, held: 0, free: 0, error:, rows: 0, moved: 0, edits: 0, cells: 0, entries: 0, exact: 0, pruned: 0, selected: 0, fallback: 0)
+	let key=SpaceGridKey(x: 0, y: 0, z: 0)
+	let empty=SpaceCellSpan(lo: key, hi: key, ok: 0)
+	return SpaceIndex(bounds: empty, window: empty, dirty: true, laid: 0, probes: 0, crowded_cell: key, crowded: 0, size:, coarse:, offsets:, held: 0, free: 0, error:, rows: 0, moved: 0, edits: 0, cells: 0, entries: 0, exact: 0, pruned: 0, selected: 0, fallback: 0)
 
 fn game_space_row(id, generation, mask: u32, box: SpaceBox3, index: SpaceIndex) -> SpaceRow:
 	facets no_gc
 	let span=game_space_cells(low: game_space_point64(v: box.lo), high: game_space_point64(v: box.hi), size: index.size, short: false, coarse: as_u64(index.coarse))
 	let live=game_space_finite(p: box.lo) and game_space_finite(p: box.hi) and game_space_meet(lo: box.lo, hi: box.hi, other_lo: box.lo, other_hi: box.hi)
-	return SpaceRow(id:, generation:, mask:, box:, span:, first: 0, live:)
+	return SpaceRow(slot: 0, chain: 0, id:, generation:, mask:, box:, span:, first: 0, live:)
 
-fn game_space_bounds(rows: Arena[SpaceRow], id, generation: u32) -> u32:
-	facets no_gc
-	if id>=rows.len: return 0
-	let row=rows.at(id)
+fn game_space_lookup(rows: Arena[SpaceRow], directory: Arena[u32], id: u32) -> u32:
+	facets no_gc, fuel
+	var at=directory.at(id%directory.len)
+	while at!=0:
+		let row=rows.at(at-1)
+		if row.id==id: return at
+		at=row.chain
+	return 0
+
+fn game_space_bounds(rows: Arena[SpaceRow], directory: Arena[u32], id, generation: u32) -> u32:
+	facets no_gc, fuel
+	let at=game_space_lookup(rows:, directory:, id:)
+	if at==0: return 0
+	let row=rows.at(at-1)
 	if not row.live or generation!=row.generation: return 0
-	return row.first
-
-fn game_space_read_point(data: Slice[u8], at: u32) -> SpacePoint3:
-	facets no_gc
-	return SpacePoint3(x: f32_from_bits(data.read_u32_le(at)), y: f32_from_bits(data.read_u32_le(at+4)), z: f32_from_bits(data.read_u32_le(at+8)))
-
-fn game_space_equal_point(a, b: SpacePoint3) -> bool:
-	facets no_gc
-	return f32_to_bits(a.x)==f32_to_bits(b.x) and f32_to_bits(a.y)==f32_to_bits(b.y) and f32_to_bits(a.z)==f32_to_bits(b.z)
+	return at

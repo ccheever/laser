@@ -1,0 +1,13 @@
+stock {'exact-motion': 273, 'exact-web-motion': 13}
+{'velocity': 171, 'word': 132, 'easing': 317, 'math': 509, 'spring': 14049, 'uikit': 22755, 'property': 593, 'color': 609, 'path': 352, 'transition': 645, 'parse': 223} 125 mutations refused
+Traceback (most recent call last):
+  File "/Users/ccheever/k-port/lanes/motion-lead/laser/examples/exact3/motion/oracle/check.py", line 334, in <module>
+    main()
+  File "/Users/ccheever/k-port/lanes/motion-lead/laser/examples/exact3/motion/oracle/check.py", line 268, in main
+    if not bench: replay(body)
+  File "/Users/ccheever/k-port/lanes/motion-lead/laser/examples/exact3/motion/oracle/check.py", line 218, in replay
+    meta = json.loads(call(laser,"build",d/(module+".lsrk"),"--release","--lean",
+  File "/Users/ccheever/k-port/lanes/motion-lead/laser/examples/exact3/motion/oracle/check.py", line 53, in call
+    raise RuntimeError(f"{cmd} exited {p.returncode}\n{p.stdout}")
+RuntimeError: $LASER build $LANE_ROOT/scratch/motion/replay.lsrk --release --lean --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 --wasm-shim oracle/wasm_abi.c -o $LANE_ROOT/scratch/motion/replay.wasm --json exited 1
+error: wasm32 Lean certify gate failed (2393/3390 sites Lean-certified)

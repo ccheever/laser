@@ -1,0 +1,143 @@
+fn gc_delivery_value_check(shape, payload: Slice[u8], code, at, why: u32, bits: u64) -> bool:
+	var nodes: FixedArray[u64, 64]=fixed_new()
+	let a=gc_message_value(shape:, payload:, edit nodes: nodes.as_mut_slice())
+	let b=gc_cue_value(shape:, payload:, edit nodes: nodes.as_mut_slice())
+	if a.code!=code or a.at!=at or a.why!=why: return false
+	if b.code!=code or b.at!=at or b.why!=why: return false
+	if code!=0: return a.written==0 and b.written==0
+	return a.ty==bits and b.ty==bits and a.written==payload.len and b.written==payload.len
+
+fn gc_delivery_restore_test(msg, cue: Slice[u8], prior, digest: u64, n: u32) -> bool:
+	var m: FixedArray[u8, 24]=fixed_new()
+	var c: FixedArray[u8, 96]=fixed_new()
+	var mr: FixedArray[u32, 1]=fixed_new()
+	var cr: FixedArray[u32, 3]=fixed_new()
+	var slots: FixedArray[u32, 16]=fixed_new()
+	let a=gc_delivery_open(src: msg, cue: false, edit stream: m.as_mut_slice(), edit rows: mr.as_mut_slice())
+	let b=gc_delivery_open(src: cue, cue: true, edit stream: c.as_mut_slice(), edit rows: cr.as_mut_slice())
+	let s=gc_outbox_open(messages: a, cues: b, digest: prior)
+	if s.status!=0 or s.cues!=2 or s.messages!=1 or s.size!=0: return false
+	let first=gc_delivery_message(data: m.as_slice(), at: mr[0])
+	let second=gc_delivery_cue(data: c.as_slice(), at: cr[1])
+	if first.tick.value!=1 or first.topic.first!=12 or first.topic.count!=3 or first.payload.first!=19 or first.payload.count!=1: return false
+	if second.key.source.index!=2 or second.payload.count!=1 or second.payload.first!=59: return false
+	let t=gc_outbox_cue(state: s, edit stream: c.as_mut_slice(), edit rows: cr.as_mut_slice(), edit slots: slots.as_mut_slice(), tick: 1, kind: 9, present: false, index: 0, generation: 0, payload: b"\x04", debug: false, scan: true, search: true)
+	return t.n==n and t.status==0 and t.steps==0 and t.digest==digest
+
+pub fn test_gc_delivery_limits() -> bool:
+	let s=gc_outbox_new()
+	if gc_delivery_room(have: 2147483648, need: 2147483649)!=2147483649: return false
+	if gc_delivery_size(current: 268435456, held: 134217728)!=1073741824: return false
+	if gc_delivery_size(current: 1073741824, held: 536870912)!=GC_DELIVERY_NONE: return false
+	let bytes=gc_delivery_admit(state: s, end: 4294967292, next: 0, size: 0, bytes: 0, rows: 0, slots: 0)
+	let rows=gc_delivery_admit(state: s, end: 0, next: GC_DELIVERY_NONE, size: 0, bytes: 0, rows: 0, slots: 0)
+	let slots=gc_delivery_admit(state: s, end: 0, next: 0, size: GC_DELIVERY_NONE, bytes: 0, rows: 0, slots: 0)
+	let last=gc_delivery_admit(state: s, end: 4294967291, next: 0, size: 0, bytes: 0, rows: 0, slots: 0)
+	return bytes.status==2 and rows.status==2 and slots.status==2 and last.status==1 and last.bytes==4294967291
+
+pub fn test_gc_delivery_atomic() -> bool:
+	var m: FixedArray[u8, 17]=fixed_new()
+	var c: FixedArray[u8, 25]=fixed_new()
+	var mr: FixedArray[u32, 1]=fixed_new()
+	var cr: FixedArray[u32, 1]=fixed_new()
+	var slots: FixedArray[u32, 16]=fixed_new()
+	var mo: FixedArray[u8, 21]=fixed_new()
+	var co: FixedArray[u8, 29]=fixed_new()
+	var s=gc_outbox_new()
+	let invalid=gc_outbox_message(state: s, edit stream: m.as_mut_slice(), edit rows: mr.as_mut_slice(), tick: 1, topic: b"\xff", payload: b"")
+	if invalid.status!=3 or m[0]!=0: return false
+	let short=gc_outbox_message(state: s, edit stream: m.as_mut_slice().take_mut(16), edit rows: mr.as_mut_slice(), tick: 1, topic: b"T", payload: b"")
+	if short.status!=1 or short.bytes!=32 or short.messages!=0 or m[0]!=0: return false
+	let missing=gc_outbox_message(state: s, edit stream: m.as_mut_slice(), edit rows: mr.as_mut_slice().take_mut(0), tick: 1, topic: b"T", payload: b"")
+	if missing.status!=1 or missing.rows!=16 or m[0]!=0: return false
+	s=gc_outbox_message(state: s, edit stream: m.as_mut_slice(), edit rows: mr.as_mut_slice(), tick: 1, topic: b"T", payload: b"")
+	let no=gc_outbox_cue(state: s, edit stream: c.as_mut_slice(), edit rows: cr.as_mut_slice(), edit slots: slots.as_mut_slice().take_mut(15), tick: 1, kind: 5, present: false, index: 0, generation: 0, payload: b"", debug: true, scan: false, search: false)
+	if no.status!=1 or no.slots<16 or no.steps!=0 or c[0]!=0 or slots[1]!=0 or no.digest!=s.digest: return false
+	s=gc_outbox_cue(state: s, edit stream: c.as_mut_slice(), edit rows: cr.as_mut_slice(), edit slots: slots.as_mut_slice(), tick: 1, kind: 5, present: false, index: 0, generation: 0, payload: b"", debug: true, scan: false, search: false)
+	if s.status!=0 or s.steps!=18: return false
+	let r=gc_outbox_take(state: s, edit messages: m.as_mut_slice(), edit cues: c.as_mut_slice(), edit mr: mr.as_mut_slice(), edit cr: cr.as_mut_slice(), confirmed: 2, edit mout: mo.as_mut_slice(), edit cout: co.as_mut_slice().take_mut(28))
+	if r.status!=1 or r.bytes!=21 or r.rows!=29 or r.messages!=1 or r.cues!=1 or co[0]!=0 or mo[0]!=0: return false
+	let q=gc_outbox_take(state: s, edit messages: m.as_mut_slice(), edit cues: c.as_mut_slice(), edit mr: mr.as_mut_slice(), edit cr: cr.as_mut_slice(), confirmed: 2, edit mout: mo.as_mut_slice().take_mut(20), edit cout: co.as_mut_slice())
+	if q.status!=1 or q.digest!=s.digest or m[0]!=1 or c[0]!=1: return false
+	let ok=gc_outbox_take(state: s, edit messages: m.as_mut_slice(), edit cues: c.as_mut_slice(), edit mr: mr.as_mut_slice(), edit cr: cr.as_mut_slice(), confirmed: 2, edit mout: mo.as_mut_slice(), edit cout: co.as_mut_slice())
+	return ok.status==0 and ok.cues==0 and ok.messages==0 and ok.digest==s.digest and mo[20]==0 and mo[16]==84 and co[12]==5
+
+pub fn test_gc_delivery_projection() -> bool:
+	var m: FixedArray[u8, 48]=fixed_new()
+	var c: FixedArray[u8, 50]=fixed_new()
+	var mr: FixedArray[u32, 3]=fixed_new()
+	var cr: FixedArray[u32, 2]=fixed_new()
+	var slots: FixedArray[u32, 16]=fixed_new()
+	var order: FixedArray[u64, 5]=fixed_new()
+	let cursor=gc_delivery_new(GcLifetime(stamp: 731))
+	if cursor.lifetime.stamp!=731 or gc_delivery_start_tick(731)!=0: return false
+	var s=gc_outbox_new()
+	s=gc_outbox_message(state: s, edit stream: m.as_mut_slice(), edit rows: mr.as_mut_slice(), tick: 0, topic: b"", payload: b"")
+	s=gc_outbox_message(state: s, edit stream: m.as_mut_slice(), edit rows: mr.as_mut_slice(), tick: 1, topic: b"", payload: b"")
+	s=gc_outbox_message(state: s, edit stream: m.as_mut_slice(), edit rows: mr.as_mut_slice(), tick: 2, topic: b"", payload: b"")
+	s=gc_outbox_cue(state: s, edit stream: c.as_mut_slice(), edit rows: cr.as_mut_slice(), edit slots: slots.as_mut_slice(), tick: 0, kind: 2, present: false, index: 0, generation: 0, payload: b"", debug: false, scan: false, search: false)
+	s=gc_outbox_cue(state: s, edit stream: c.as_mut_slice(), edit rows: cr.as_mut_slice(), edit slots: slots.as_mut_slice(), tick: 1, kind: 2, present: false, index: 0, generation: 0, payload: b"", debug: false, scan: false, search: false)
+	if s.messages!=3 or s.cues!=2: return false
+	let short=gc_delivery_plan(state: s, messages: m.as_slice(), cues: c.as_slice(), mr: mr.as_slice(), cr: cr.as_slice(), confirmed: 2, through: 0, mode: 0, edit order: order.as_mut_slice().take_mut(3))
+	if short.full!=1 or short.required!=4 or short.written!=0 or short.through!=0 or order[1]!=0: return false
+	let live=gc_delivery_plan(state: s, messages: m.as_slice(), cues: c.as_slice(), mr: mr.as_slice(), cr: cr.as_slice(), confirmed: 2, through: 0, mode: 0, edit order: order.as_mut_slice())
+	if live.full!=0 or live.written!=4 or live.messages!=2 or live.cues!=2 or live.through!=2: return false
+	if order[0]!=0 or order[1]!=4294967296 or order[2]!=1 or order[3]!=4294967297: return false
+	let stage=gc_delivery_plan(state: s, messages: m.as_slice(), cues: c.as_slice(), mr: mr.as_slice(), cr: cr.as_slice(), confirmed: 3, through: 1, mode: 1, edit order: order.as_mut_slice())
+	if stage.written!=0 or stage.messages!=0 or stage.cues!=0 or stage.through!=1: return false
+	let replay=gc_delivery_plan(state: s, messages: m.as_slice(), cues: c.as_slice(), mr: mr.as_slice(), cr: cr.as_slice(), confirmed: 3, through: 1, mode: 2, edit order: order.as_mut_slice())
+	if replay.written!=1 or order[0]!=8589934593 or replay.messages!=3 or replay.through!=3: return false
+	let entry=gc_delivery_emission(order[0])
+	if entry.row.slot!=1: return false
+	match entry.kind:
+		GcOutbound.Message: return false
+		GcOutbound.Cue: return false
+		GcOutbound.Replayed: order[0]=0
+	let older=gc_delivery_plan(state: s, messages: m.as_slice(), cues: c.as_slice(), mr: mr.as_slice(), cr: cr.as_slice(), confirmed: 1, through: 2, mode: 0, edit order: order.as_mut_slice())
+	if older.through!=2 or older.written!=0: return false
+	// Restored tick order may differ from append order.
+	m[0]=2
+	m[32]=0
+	let unsorted=gc_delivery_plan(state: s, messages: m.as_slice(), cues: c.as_slice(), mr: mr.as_slice(), cr: cr.as_slice(), confirmed: 3, through: 1, mode: 0, edit order: order.as_mut_slice())
+	if unsorted.written!=3 or order[0]!=1 or order[1]!=4294967297 or order[2]!=0: return false
+	return true
+
+fn gc_delivery_refusal(src: Slice[u8], cue: bool, code, at, why: u32) -> bool:
+	var data: FixedArray[u8, 64]=fixed_new()
+	var rows: FixedArray[u32, 1]=fixed_new()
+	let r=gc_delivery_open(src:, cue:, edit stream: data.as_mut_slice(), edit rows: rows.as_mut_slice())
+	let s=gc_outbox_open(messages: r, cues: r, digest: 9)
+	return r.code==code and r.at==at and r.why==why and r.written==0 and s.status!=0 and s.digest==0
+
+pub fn test_gc_delivery_open_errors() -> bool:
+	if not gc_delivery_refusal(src: b"", cue: false, code: 1, at: 0, why: 0): return false
+	if not gc_delivery_refusal(src: b"\x01\x00\x00\x00", cue: false, code: 2, at: 0, why: 3): return false
+	if not gc_delivery_refusal(src: b"\x01\x00\x00\x00x", cue: false, code: 1, at: 5, why: 0): return false
+	if not gc_delivery_refusal(src: b"\x01\x00\x00\x00abcdefgh", cue: true, code: 1, at: 12, why: 0): return false
+	if not gc_delivery_refusal(src: b"\x01\x00\x00\x00abcdefghABCDEFGH\x02", cue: true, code: 2, at: 20, why: 1): return false
+	if not gc_delivery_refusal(src: b"\x01\x00\x00\x00abcdefghABCDEFGH\x01", cue: true, code: 1, at: 21, why: 0): return false
+	if not gc_delivery_refusal(src: b"\x01\x00\x00\x00abcdefghABCDEFGH\x00", cue: true, code: 1, at: 21, why: 0): return false
+	if not gc_delivery_refusal(src: b"\x01\x00\x00\x00abcdefgh\x01\x00\x00\x00\xff", cue: false, code: 2, at: 12, why: 4): return false
+	if not gc_delivery_refusal(src: b"\x01\x00\x00\x00abcdefgh\x00\x00\x00\x00\x02\x00\x00\x00x", cue: false, code: 2, at: 16, why: 3): return false
+	if not gc_delivery_refusal(src: b"\x00\x00\x00\x00x", cue: true, code: 2, at: 4, why: 5): return false
+	return gc_delivery_refusal(src: b"\x02\x00\x00\x00xy", cue: true, code: 8, at: 0, why: 0)
+
+pub fn test_gc_delivery_snapshot() -> bool:
+	var data: FixedArray[u8, 21]=fixed_new()
+	var m: FixedArray[u8, 17]=fixed_new()
+	var rows: FixedArray[u32, 1]=fixed_new()
+	let s=gc_outbox_message(state: gc_outbox_new(), edit stream: m.as_mut_slice(), edit rows: rows.as_mut_slice(), tick: 18446744073709551615, topic: b"", payload: b"q")
+	let cut=gc_outbox_confirmed(state: s, messages: m.as_slice(), cues: b"", mr: rows.as_slice(), cr: rows.as_slice(), confirmed: 0, all: true)
+	if cut.message_bytes!=17 or cut.messages!=1: return false
+	if gc_delivery_list(stream: m.as_slice(), count: 1, end: 18, edit dst: data.as_mut_slice()): return false
+	if gc_delivery_list(stream: m.as_slice(), count: 1, end: 0, edit dst: data.as_mut_slice().take_mut(3)): return false
+	if gc_delivery_list(stream: m.as_slice(), count: 1, end: 17, edit dst: data.as_mut_slice().take_mut(20)): return false
+	if not gc_delivery_list(stream: m.as_slice(), count: 1, end: 17, edit dst: data.as_mut_slice()): return false
+	if data[0]!=1 or data[4]!=255 or data[20]!=113: return false
+	var other=gc_outbox_snapshot(s)
+	other.size=16
+	if not gc_outbox_equal(a: s, b: other, am: m.as_slice(), ac: b"", bm: data.as_slice().tail(4), bc: b""): return false
+	other.digest=0
+	if gc_outbox_equal(a: s, b: other, am: m.as_slice(), ac: b"", bm: data.as_slice().tail(4), bc: b""): return false
+	data[20]=114
+	return not gc_outbox_equal(a: s, b: s, am: m.as_slice(), ac: b"", bm: data.as_slice().tail(4), bc: b"")

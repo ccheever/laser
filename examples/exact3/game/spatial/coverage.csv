@@ -4,13 +4,13 @@ game/spatial/examples/kept/readings.rs,33,example,partial,2,examples.lsrk,61 kep
 game/spatial/examples/spatial_digest.rs,9,example,partial,2,digest.lsrk,K folds words. Simulation and terminal in Rust
 game/spatial/examples/spatial_digest_wasm.rs,12,example,partial,2,digest.lsrk,Wasm folds captured words. Simulation in Rust
 game/spatial/examples/spatial_entries.rs,252,example,partial,2,examples.lsrk,Regular and clustered placements. Host times and reports in Rust
-game/spatial/src/cells.rs,349,src,partial,2,cells.lsrk shape.lsrk,Chained hash and dense windows. Stale slots retained until end of batch
+game/spatial/src/cells.rs,349,src,complete,3,table.lsrk cells.lsrk shape.lsrk,Live open addressing with gap closing and dense relaying. Separate batch has chained storage
 game/spatial/src/index.rs,685,src,partial,2,world.lsrk index.lsrk components.lsrk,Changed rows and removals. No engine revision log
 game/spatial/src/lib.rs,628,src,partial,2,world.lsrk types.lsrk components.lsrk batch.lsrk,Typed components and configuration. Engine capability and Reader remain Rust
-game/spatial/src/members.rs,213,src,partial,2,members.lsrk runs.lsrk,Linked grid and separate packed mask runs. Grid does not account for run costs
-game/spatial/src/members_tests.rs,67,test,replayed,2,runs.lsrk oracle/run_trace.lsrk,All three private traces. Grouped parity and individual native replay
+game/spatial/src/members.rs,213,src,complete,3,member_ops.lsrk runs.lsrk members.lsrk,Live mask decisions and costs in K. Adapter lends the run storage and invokes movement callbacks
+game/spatial/src/members_tests.rs,67,test,replayed,3,runs.lsrk oracle/run_trace.lsrk,All three private traces. Grouped parity and individual native replay
 game/spatial/src/near.rs,440,src,partial,2,near.lsrk,Bounded sorted selection and distance bounds. No frontier heap
-game/spatial/src/overlap.rs,86,src,partial,2,overlap.lsrk batch.lsrk,Refit and disconnect with ordered neighbors. Persistent clone ABI pending
+game/spatial/src/overlap.rs,86,src,complete,3,graph_store.lsrk overlap.lsrk batch.lsrk,Persistent table and adjacency loans. Public Rust adapter graph trace matched after integration
 game/spatial/src/query.rs,948,src,partial,2,query.lsrk batch.lsrk order.lsrk,Typed requests and packed output. Rust callbacks pending
 game/spatial/src/search.rs,368,src,partial,2,search.lsrk,Grid traversal and occupied fallback. Ray frontier pending
 game/spatial/src/shape.rs,358,src,complete,3,shape.lsrk points.lsrk roots.lsrk,Geometry forwarded to K in original spatial and steer tests

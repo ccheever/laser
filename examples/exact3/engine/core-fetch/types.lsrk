@@ -38,6 +38,7 @@ record FetchWork:
 	found: bool
 	errors: bool
 	shifted: bool
+	failed_row: bool
 
 fn fetch_alloc(edit r: FetchWork, cap, n: u32) -> u32:
 	if r.top>cap or n>cap-r.top:
@@ -80,7 +81,7 @@ record FetchNext:
 	wrap: u32
 
 fn fetch_work(top, end, flags: u32, nodes, bytes: u64) -> FetchWork:
-	return FetchWork(at: 0, top: top, end: end, flags: flags, err: 0, nodes:, bytes:, numbers: 0, converted: 0, built: 0, copied: 0, values: 0, inspections: 0, compared: 0, row: 0, slot: 0, want: 0, got: 0, maximum: 0, token: 0, length: 0, cursor: 0, found: false, errors: false, shifted: false)
+	return FetchWork(at: 0, top: top, end: end, flags: flags, err: 0, nodes:, bytes:, numbers: 0, converted: 0, built: 0, copied: 0, values: 0, inspections: 0, compared: 0, row: 0, slot: 0, want: 0, got: 0, maximum: 0, token: 0, length: 0, cursor: 0, found: false, errors: false, shifted: false, failed_row: false)
 
 record FetchHeader:
 	at: u32

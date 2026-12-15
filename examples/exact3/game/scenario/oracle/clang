@@ -3,8 +3,9 @@
 import os, sys
 args = sys.argv[1:]
 if any('wasm32' in arg for arg in args):
-    cc = '/opt/homebrew/opt/llvm/bin/clang'
+    cc = os.environ['WASM_CLANG']
 else:
-    cc = '/usr/bin/clang'
-    args = [a for a in args if a != '-fuse-ld=lld']
-os.execv(cc, [cc, *args])
+    cc = os.environ['NATIVE_CLANG']
+    if sys.platform == 'darwin':
+        args = [a for a in args if a != '-fuse-ld=lld']
+os.execvp(cc, [cc, *args])

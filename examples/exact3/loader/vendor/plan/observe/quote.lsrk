@@ -1,0 +1,7 @@
+const OBS_PERSIST_LIMIT: u32=16384
+const OBS_MAX_BYTES: u32=2097152
+const OBS_MAX_VALUES: u32=65536
+
+@export_abi
+pub fn obs_quote(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	return base_quote(s:, edit dst:)

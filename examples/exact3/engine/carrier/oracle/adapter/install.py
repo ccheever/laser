@@ -1,0 +1,30 @@
+"""Install only in the temporary workspace. Keep unported build code visible."""
+from pathlib import Path
+here=Path(__file__).parent
+p=Path('src/build.rs')
+s=p.read_text().replace('use sha2::{Digest, Sha256};','use crate::ffi;')
+def replace(a,b,text):
+    global s
+    i=s.index(a)
+    s=s[:i]+text+'\n'+s[s.index(b,i):]
+replace('    let key = Sha256','    Ok(target','''    let mut hash=CacheKey::default();
+    hash.update(3,app.as_os_str().as_encoded_bytes());
+    hash.update(3,&[0]);
+    hash.update(3,data.as_os_str().as_encoded_bytes());
+    let key=hash.finish();''')
+s=s.replace('{key:x}','{key}')
+replace('fn build_cached(', '/// Locate the unit',(here/'cache.inc').read_text())
+replace('fn source(lib:', '/// The tree', '''fn source(lib:&str)->Result<String,String>{
+    let mut span=[0;2];
+    let n=ffi::ec_source(lib.as_bytes(),&mut span).unwrap();
+    match n{
+        1=>Ok(lib[span[0] as usize..span[1] as usize].into()),
+        _=>Err(format!("data/src/lib.rs implements DataSource {n} times, not once; {FIX}"))
+    }
+}''')
+replace('fn carrier_build_environment(', 'fn hash_cargo_configs(', '''fn carrier_build_environment(name:&OsStr)->bool{
+    ffi::ec_env(name.as_encoded_bytes()).unwrap()
+}''')
+replace('        let name_str = name.to_string_lossy();','        let path = entry.path();','''        if ffi::ec_entry(name.as_encoded_bytes(),2,false).unwrap()==0{continue}''')
+replace('#[derive(Default)]\nstruct CacheKey','#[cfg(test)]',(here/'digest.inc').read_text())
+p.write_text(s)

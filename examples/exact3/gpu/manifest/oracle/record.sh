@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-source "$LANE_ROOT/lane-env.sh"
 set -eu
 lib="$CARGO_TARGET_DIR/release"
 cargo build --manifest-path "$R/Cargo.toml" --offline --locked --release -p exact-gpu-device -p exact-gpu-manifest

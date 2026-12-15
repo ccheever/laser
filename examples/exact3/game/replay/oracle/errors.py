@@ -19,3 +19,13 @@ def prepare(r,s):
     tests=(r/'tests/refusals.rs').read_text()
     integers=tests[tests.index('fn integers()'):].split('\n}')[0]+'\n}\n'
     (s/'integers.rs').write_text(integers)
+    rule=(r/'src/rule.rs').read_text()
+    args=(r/'tests/history.rs').read_text()
+    start=args.rindex('#[derive',0,args.index('pub(crate) struct Args'))
+    args=args[start:args.index('\n}',start)+2]
+    pause=rule[rule.index('fn pause_only('):].split('\n}')[0]+'\n}\n'
+    (s/'original_pause.rs').write_text(args+'\n'+pause)
+    driver=(r/'tests/rollback_refusal.rs').read_text()
+    (s/'original_driver.rs').write_text(driver[driver.index('#[derive'):driver.index('fn atomic(')])
+    source=(r/'src/search.rs').read_text()
+    (s/'changed.rs').write_text(source[source.index('pub(crate) fn changed_frames('):])

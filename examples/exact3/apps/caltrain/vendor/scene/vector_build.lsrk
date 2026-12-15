@@ -1,0 +1,69 @@
+// Project immutable schema rows without duplicating their payloads.
+// Mode 0 excludes vector tables. Mode 1 enables vectors. Mode 2 projects
+// a header variant. Flavors 0 through 3 are core through admission.
+// Group order is roles, kinds, tables, records, then replacement kinds.
+// Each input row is an interned name, feature tag, typography width and
+// image-role marker. Output pairs select a row and a field suffix count.
+// The reserved suffix u32::MAX clears the selected role's feature.
+fn scene_keep_schema_row(mode, flavor, group, feature: u32) -> bool:
+	if mode==0: return group!=2 or feature!=1
+	if mode!=2: return true
+	if group==2 and flavor<3 and feature==2: return false
+	if (group==2 or group==3) and flavor<2 and feature==3: return false
+	return true
+
+fn scene_vector_kind(data: Slice[u32], start, base, name, fallback: u32) -> u32:
+	facets no_gc, fuel
+	let count=data[start]
+	for i in 0..<count:
+		if data[start+1+4*i]==name: return base+i
+	return fallback
+
+@export_abi
+fn scene_vector_select(data: Slice[u32], edit dst: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	if data.len<16 or data[0]>2 or data[1]>3: return -2
+	let mode=data[0]
+	let flavor=data[1]
+	var pos: u32=11
+	var base: u32=0
+	var vectors: u32=0
+	for group in 0..<5:
+		if pos>=data.len: return -2
+		let count=data[pos]
+		if count>(data.len-pos-1)/4: return -2
+		if group==4: vectors=pos
+		else: base+=count
+		pos+=1+count*4
+	if pos!=data.len: return -2
+	if dst.len<10: return -1
+	for i in 0..<5:
+		dst[i]=data[i+2]
+		if mode!=0: dst[i]=data[7+flavor]
+	pos=11
+	var slot: u32=0
+	var used: u32=5
+	for group in 0..<5:
+		let count=data[pos]
+		pos+=1
+		if used>=dst.len: return -1
+		let index=used
+		dst[index]=0
+		used+=1
+		for i in 0..<count:
+			let at=pos+4*i
+			if not scene_keep_schema_row(mode:, flavor:, group:, feature: data[at+1]): continue
+			if dst.len-used<2: return -1
+			var selected=slot+i
+			var suffix: u32=0
+			if mode!=0 and group==0 and data[at+3]!=0: suffix=4294967295
+			if mode!=0 and group==1:
+				selected=scene_vector_kind(data:, start: vectors, base:, name: data[at], fallback: selected)
+			if mode==2 and group==2 and flavor!=0: suffix=data[at+2]
+			dst[used]=selected
+			dst[used+1]=suffix
+			dst[index]+=1
+			used+=2
+		slot+=count
+		pos+=4*count
+	return as_i64(used)

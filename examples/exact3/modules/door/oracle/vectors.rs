@@ -1,8 +1,13 @@
+include!("extra.rs");
 include!("calls.rs");
 include!("lease.rs");
 include!("origins.rs");
 
 fn main() {
+    extra();
+    scope_cases();
+    predicates();
+    lifecycle();
     buffers();
     calls();
     leases();
@@ -66,6 +71,11 @@ fn handles() {
             Err(DoorError::HandleMismatch { reason }) if reason.contains("released") => 0,
             other => panic!("{other:?}"),
         };
+        if let Err(DoorError::HandleMismatch { reason }) = &result {
+            if tag == 3 {
+                println!("message 31 {reason}");
+            }
+        }
         step(12, &[id, s, g, k, 2, bridge as u64], tag);
         if let Ok(h) = result {
             field(0, 7, h.ref_count.into());
@@ -340,6 +350,7 @@ fn views() {
         }
     }
     for (i, d) in gate.discarded().iter().enumerate() {
+        println!("message {} {}", 26 - i, d.reason);
         step(5, &[43, i as u64, 0], d.command_seq);
         step(
             5,

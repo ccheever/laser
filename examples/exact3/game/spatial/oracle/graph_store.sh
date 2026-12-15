@@ -1,0 +1,9 @@
+cat "$dir/spatial.lsrk" oracle/graph_store.lsrk >"$dir/persistent.lsrk"
+python3 oracle/replay.py "$dir/vectors" graph | sed 's/test_space_overlap/test_space_persist/;s/game_space_check_graph/game_space_persist/' >>"$dir/persistent.lsrk"
+"$LASER" test "$dir/persistent.lsrk" 2>&1 | tee "$dir/persistent.log"
+sed 's/if other!=id:/if other==id:/' "$dir/persistent.lsrk" >"$dir/erase_mutant.lsrk"
+if "$LASER" test "$dir/erase_mutant.lsrk" >"$dir/erase_mutant.log" 2>&1; then exit 1; fi
+grep 'FAIL test_space_persist' "$dir/erase_mutant.log"
+sed 's/if need>as_u64(edges.len):/if need>=as_u64(edges.len):/' "$dir/persistent.lsrk" >"$dir/credit_mutant.lsrk"
+if "$LASER" test "$dir/credit_mutant.lsrk" >"$dir/credit_mutant.log" 2>&1; then exit 1; fi
+grep 'FAIL test_space_graph_loans' "$dir/credit_mutant.log"

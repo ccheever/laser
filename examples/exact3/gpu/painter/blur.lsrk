@@ -4,9 +4,11 @@ const gp_d1: f64=1.0
 const gp_dhalf: f64=0.5
 
 fn gp_kernel(sigma: f32) -> u32:
+	let scalar_half=gp_half
+	let scalar_two=gp_two
 	if not (sigma>=gp_zero and sigma<=gp_limit): return 4294967295
 	let pi: f32=3.141592653589793
-	return gp_uint(sigma*gp_float(3)*f32_sqrt(gp_two*pi)/gp_float(4)+gp_half)
+	return gp_uint(sigma*gp_float(3)*f32_sqrt(scalar_two*pi)/gp_float(4)+scalar_half)
 
 fn gp_radius(p: gp_P) -> f32:
 	let x=f32_to_f64(p.x)

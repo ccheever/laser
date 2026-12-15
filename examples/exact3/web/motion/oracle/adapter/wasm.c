@@ -3,14 +3,14 @@ void __multi3(uint64_t *out, uint64_t a, uint64_t ah, uint64_t b, uint64_t bh) {
     if (laser_motion_product_low(a, b, out)) __builtin_trap();
     if (laser_motion_product_high(a, ah, b, bh, out + 1)) __builtin_trap();
 }
-// The three growable loans are separate. Grow only on K's explicit request.
+// The four growable loans are separate. Grow only on K's explicit request.
 // The instance owns the linear memory and releases all blocks on teardown.
 typedef uint64_t U;
 typedef uint32_t I;
 typedef double F;
-static U meta[10], hits[64], events[256], empty[3];
-static void *loan[3]={empty, empty+1, empty+2};
-static I capacity[3];
+static U meta[10], hits[64], events[9216], empty[4];
+static void *loan[4]={empty, empty+1, empty+2, empty+3};
+static I capacity[4];
 static U bits(F v){union {F f; U u;} x={.f=v}; return x.u;}
 static F number(U v){union {F f; U u;} x={.u=v}; return x.f;}
 static U send(const U *args){
@@ -19,8 +19,9 @@ static U send(const U *args){
         if(laser_wm_abi((LaserMutSliceU64){loan[0],capacity[0]},
               (LaserMutSliceU64){meta,10},(LaserSliceU64){args,17},
               (LaserMutSliceU8){loan[1],capacity[1]},
-              (LaserMutSliceU64){hits,64},(LaserMutSliceU64){events,256},
-              (LaserMutSliceU64){loan[2],capacity[2]},&r)) __builtin_trap();
+              (LaserMutSliceU64){hits,64},(LaserMutSliceU64){events,9216},
+              (LaserMutSliceU64){loan[2],capacity[2]},
+              (LaserMutSliceU64){loan[3],capacity[3]},&r)) __builtin_trap();
         if(r!=~(U)0) return r;
         I slot=meta[7], width=slot==1 ? 1 : 8;
         U bytes=meta[9]*width;

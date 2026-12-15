@@ -1,0 +1,192 @@
+// Each byte is the expected wire ticket on that cancellation, or zero.
+// The reference is the real loader with the crate's Stub and Faults.
+fn loader_leases(forced, cancel, expected, started: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var g: FixedArray[u64, 128]=fixed_new()
+	var q: FixedArray[u64, 12]=fixed_new()
+	var w: FixedArray[u64, 30]=fixed_new()
+	var book: FixedArray[u64, 20]=fixed_new()
+	var info: FixedArray[u64, 6]=fixed_new()
+	var keys: FixedArray[u8, 8]=fixed_new()
+	var empty: FixedArray[u64, 1]=fixed_new()
+	if not loader_init(edit g: g.as_mut_slice(), edit book: book.as_mut_slice(), bound: 1024, cap: 0, default_cap: true): return false
+	let key=loader_intern(edit book: book.as_mut_slice(), edit keys: keys.as_mut_slice(), key: b"one")
+	if forced.len!=cancel.len or cancel.len!=expected.len or forced.len>8: return false
+	var n: u32=0
+	if forced.len>0:
+		let op=loader_ask(edit g: g.as_mut_slice(), edit w: w.as_mut_slice(), edit q: q.as_mut_slice(), edit book: book.as_mut_slice(), key:, flags: 1, ticket: 1, now: 0, force: forced[0]!=0, cancelled: empty.as_slice().take(0), seed: 0, edit result: info.as_mut_slice())
+		if op==1:
+			if n>=started.len: return false
+			if info[1]!=as_u64(started[n]): return false
+			n+=1
+		else:
+			if op!=2: return false
+	if forced.len>1:
+		let op=loader_ask(edit g: g.as_mut_slice(), edit w: w.as_mut_slice(), edit q: q.as_mut_slice(), edit book: book.as_mut_slice(), key:, flags: 1, ticket: 2, now: 0, force: forced[1]!=0, cancelled: empty.as_slice().take(0), seed: 0, edit result: info.as_mut_slice())
+		if op==1:
+			if n>=started.len: return false
+			if info[1]!=as_u64(started[n]): return false
+			n+=1
+		else:
+			if op!=2: return false
+	if forced.len>2:
+		let op=loader_ask(edit g: g.as_mut_slice(), edit w: w.as_mut_slice(), edit q: q.as_mut_slice(), edit book: book.as_mut_slice(), key:, flags: 1, ticket: 3, now: 0, force: forced[2]!=0, cancelled: empty.as_slice().take(0), seed: 0, edit result: info.as_mut_slice())
+		if op==1:
+			if n>=started.len: return false
+			if info[1]!=as_u64(started[n]): return false
+			n+=1
+		else:
+			if op!=2: return false
+	if forced.len>3:
+		let op=loader_ask(edit g: g.as_mut_slice(), edit w: w.as_mut_slice(), edit q: q.as_mut_slice(), edit book: book.as_mut_slice(), key:, flags: 1, ticket: 4, now: 0, force: forced[3]!=0, cancelled: empty.as_slice().take(0), seed: 0, edit result: info.as_mut_slice())
+		if op==1:
+			if n>=started.len: return false
+			if info[1]!=as_u64(started[n]): return false
+			n+=1
+		else:
+			if op!=2: return false
+	if forced.len>4:
+		let op=loader_ask(edit g: g.as_mut_slice(), edit w: w.as_mut_slice(), edit q: q.as_mut_slice(), edit book: book.as_mut_slice(), key:, flags: 1, ticket: 5, now: 0, force: forced[4]!=0, cancelled: empty.as_slice().take(0), seed: 0, edit result: info.as_mut_slice())
+		if op==1:
+			if n>=started.len: return false
+			if info[1]!=as_u64(started[n]): return false
+			n+=1
+		else:
+			if op!=2: return false
+	if forced.len>5:
+		let op=loader_ask(edit g: g.as_mut_slice(), edit w: w.as_mut_slice(), edit q: q.as_mut_slice(), edit book: book.as_mut_slice(), key:, flags: 1, ticket: 6, now: 0, force: forced[5]!=0, cancelled: empty.as_slice().take(0), seed: 0, edit result: info.as_mut_slice())
+		if op==1:
+			if n>=started.len: return false
+			if info[1]!=as_u64(started[n]): return false
+			n+=1
+		else:
+			if op!=2: return false
+	if forced.len>6:
+		let op=loader_ask(edit g: g.as_mut_slice(), edit w: w.as_mut_slice(), edit q: q.as_mut_slice(), edit book: book.as_mut_slice(), key:, flags: 1, ticket: 7, now: 0, force: forced[6]!=0, cancelled: empty.as_slice().take(0), seed: 0, edit result: info.as_mut_slice())
+		if op==1:
+			if n>=started.len: return false
+			if info[1]!=as_u64(started[n]): return false
+			n+=1
+		else:
+			if op!=2: return false
+	if forced.len>7:
+		let op=loader_ask(edit g: g.as_mut_slice(), edit w: w.as_mut_slice(), edit q: q.as_mut_slice(), edit book: book.as_mut_slice(), key:, flags: 1, ticket: 8, now: 0, force: forced[7]!=0, cancelled: empty.as_slice().take(0), seed: 0, edit result: info.as_mut_slice())
+		if op==1:
+			if n>=started.len: return false
+			if info[1]!=as_u64(started[n]): return false
+			n+=1
+		else:
+			if op!=2: return false
+	if n!=started.len: return false
+	if cancel.len>0:
+		let op=loader_cancel(edit g: g.as_mut_slice(), edit w: w.as_mut_slice(), ticket: as_u64(cancel[0]), seed: 0, edit result: info.as_mut_slice())
+		if op==3:
+			let p=as_u32(info[0])
+			if g[p]!=as_u64(expected[0]): return false
+			let _=loader_retire(edit g: g.as_mut_slice(), edit book: book.as_mut_slice(), p:)
+			let _=loader_release_key(g: g.as_slice(), edit book: book.as_mut_slice(), edit keys: keys.as_mut_slice(), key:)
+		else:
+			if op!=1 or expected[0]!=0: return false
+		if not loader_valid(g: g.as_slice(), q: q.as_slice(), w: w.as_slice(), book: book.as_slice()): return false
+	if cancel.len>1:
+		let op=loader_cancel(edit g: g.as_mut_slice(), edit w: w.as_mut_slice(), ticket: as_u64(cancel[1]), seed: 0, edit result: info.as_mut_slice())
+		if op==3:
+			let p=as_u32(info[0])
+			if g[p]!=as_u64(expected[1]): return false
+			let _=loader_retire(edit g: g.as_mut_slice(), edit book: book.as_mut_slice(), p:)
+			let _=loader_release_key(g: g.as_slice(), edit book: book.as_mut_slice(), edit keys: keys.as_mut_slice(), key:)
+		else:
+			if op!=1 or expected[1]!=0: return false
+		if not loader_valid(g: g.as_slice(), q: q.as_slice(), w: w.as_slice(), book: book.as_slice()): return false
+	if cancel.len>2:
+		let op=loader_cancel(edit g: g.as_mut_slice(), edit w: w.as_mut_slice(), ticket: as_u64(cancel[2]), seed: 0, edit result: info.as_mut_slice())
+		if op==3:
+			let p=as_u32(info[0])
+			if g[p]!=as_u64(expected[2]): return false
+			let _=loader_retire(edit g: g.as_mut_slice(), edit book: book.as_mut_slice(), p:)
+			let _=loader_release_key(g: g.as_slice(), edit book: book.as_mut_slice(), edit keys: keys.as_mut_slice(), key:)
+		else:
+			if op!=1 or expected[2]!=0: return false
+		if not loader_valid(g: g.as_slice(), q: q.as_slice(), w: w.as_slice(), book: book.as_slice()): return false
+	if cancel.len>3:
+		let op=loader_cancel(edit g: g.as_mut_slice(), edit w: w.as_mut_slice(), ticket: as_u64(cancel[3]), seed: 0, edit result: info.as_mut_slice())
+		if op==3:
+			let p=as_u32(info[0])
+			if g[p]!=as_u64(expected[3]): return false
+			let _=loader_retire(edit g: g.as_mut_slice(), edit book: book.as_mut_slice(), p:)
+			let _=loader_release_key(g: g.as_slice(), edit book: book.as_mut_slice(), edit keys: keys.as_mut_slice(), key:)
+		else:
+			if op!=1 or expected[3]!=0: return false
+		if not loader_valid(g: g.as_slice(), q: q.as_slice(), w: w.as_slice(), book: book.as_slice()): return false
+	if cancel.len>4:
+		let op=loader_cancel(edit g: g.as_mut_slice(), edit w: w.as_mut_slice(), ticket: as_u64(cancel[4]), seed: 0, edit result: info.as_mut_slice())
+		if op==3:
+			let p=as_u32(info[0])
+			if g[p]!=as_u64(expected[4]): return false
+			let _=loader_retire(edit g: g.as_mut_slice(), edit book: book.as_mut_slice(), p:)
+			let _=loader_release_key(g: g.as_slice(), edit book: book.as_mut_slice(), edit keys: keys.as_mut_slice(), key:)
+		else:
+			if op!=1 or expected[4]!=0: return false
+		if not loader_valid(g: g.as_slice(), q: q.as_slice(), w: w.as_slice(), book: book.as_slice()): return false
+	if cancel.len>5:
+		let op=loader_cancel(edit g: g.as_mut_slice(), edit w: w.as_mut_slice(), ticket: as_u64(cancel[5]), seed: 0, edit result: info.as_mut_slice())
+		if op==3:
+			let p=as_u32(info[0])
+			if g[p]!=as_u64(expected[5]): return false
+			let _=loader_retire(edit g: g.as_mut_slice(), edit book: book.as_mut_slice(), p:)
+			let _=loader_release_key(g: g.as_slice(), edit book: book.as_mut_slice(), edit keys: keys.as_mut_slice(), key:)
+		else:
+			if op!=1 or expected[5]!=0: return false
+		if not loader_valid(g: g.as_slice(), q: q.as_slice(), w: w.as_slice(), book: book.as_slice()): return false
+	if cancel.len>6:
+		let op=loader_cancel(edit g: g.as_mut_slice(), edit w: w.as_mut_slice(), ticket: as_u64(cancel[6]), seed: 0, edit result: info.as_mut_slice())
+		if op==3:
+			let p=as_u32(info[0])
+			if g[p]!=as_u64(expected[6]): return false
+			let _=loader_retire(edit g: g.as_mut_slice(), edit book: book.as_mut_slice(), p:)
+			let _=loader_release_key(g: g.as_slice(), edit book: book.as_mut_slice(), edit keys: keys.as_mut_slice(), key:)
+		else:
+			if op!=1 or expected[6]!=0: return false
+		if not loader_valid(g: g.as_slice(), q: q.as_slice(), w: w.as_slice(), book: book.as_slice()): return false
+	if cancel.len>7:
+		let op=loader_cancel(edit g: g.as_mut_slice(), edit w: w.as_mut_slice(), ticket: as_u64(cancel[7]), seed: 0, edit result: info.as_mut_slice())
+		if op==3:
+			let p=as_u32(info[0])
+			if g[p]!=as_u64(expected[7]): return false
+			let _=loader_retire(edit g: g.as_mut_slice(), edit book: book.as_mut_slice(), p:)
+			let _=loader_release_key(g: g.as_slice(), edit book: book.as_mut_slice(), edit keys: keys.as_mut_slice(), key:)
+		else:
+			if op!=1 or expected[7]!=0: return false
+		if not loader_valid(g: g.as_slice(), q: q.as_slice(), w: w.as_slice(), book: book.as_slice()): return false
+	if book[0]!=0 or book[7]!=0 or g[4]!=0: return false
+	return loader_close(edit g: g.as_mut_slice(), edit q: q.as_mut_slice(), edit w: w.as_mut_slice(), edit book: book.as_mut_slice())==EA_ENDED
+
+pub fn test_loader_payload_loan() -> bool:
+	facets no_gc, fuel
+	var s: FixedArray[u8, 64]=fixed_new()
+	var f: FixedArray[u32, 4]=fixed_new()
+	f[1]=1
+	f[2]=1
+	f[3]=3
+	var small: FixedArray[u8, 1]=fixed_new()
+	if loader_pack(status: 203, text: b"xok", body: b"abc", fields: f.as_slice(), edit dst: small.as_mut_slice())!=34: return false
+	if small[0]!=0: return false
+	let n=loader_pack(status: 203, text: b"xok", body: b"abc", fields: f.as_slice(), edit dst: s.as_mut_slice())
+	var a: FixedArray[u32, 6]=fixed_new()
+	if loader_unpack(src: s.as_slice().take(as_u32(n)), edit dst: a.as_mut_slice())!=6: return false
+	if a[0]!=203 or a[1]!=31 or a[2]!=28 or a[5]!=31: return false
+	if s[28]!=120 or s[29]!=111 or s[30]!=107 or s[31]!=97 or s[32]!=98 or s[33]!=99: return false
+	s[12]=64
+	return loader_unpack(src: s.as_slice(), edit dst: a.as_mut_slice())==0
+
+pub fn test_loader_drive_credit() -> bool:
+	facets no_gc, fuel
+	var g: FixedArray[u64, 8]=fixed_new()
+	var q: FixedArray[u64, 8]=fixed_new()
+	var c: FixedArray[u64, 5]=fixed_new()
+	if loader_dispatch(g: g.as_slice(), edit q: q.as_mut_slice(), seed: 0, event: false, edit drive: c.as_mut_slice())!=2: return false
+	if loader_dispatch(g: g.as_slice(), edit q: q.as_mut_slice(), seed: 0, event: false, edit drive: c.as_mut_slice())!=6: return false
+	if loader_dispatch(g: g.as_slice(), edit q: q.as_mut_slice(), seed: 0, event: true, edit drive: c.as_mut_slice())!=7: return false
+	if loader_dispatch(g: g.as_slice(), edit q: q.as_mut_slice(), seed: 0, event: false, edit drive: c.as_mut_slice())!=2: return false
+	if loader_dispatch(g: g.as_slice(), edit q: q.as_mut_slice(), seed: 0, event: false, edit drive: c.as_mut_slice())!=6: return false
+	return loader_dispatch(g: g.as_slice(), edit q: q.as_mut_slice(), seed: 0, event: false, edit drive: c.as_mut_slice())==0
