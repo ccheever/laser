@@ -248,14 +248,29 @@ def sweeps():
                 assert row["result"]=="refused",row
         totals[file]=dict(sample=len(rows),refused=sum(row["result"]=="refused" for row in rows))
     assert not known
-    return dict(command="./oracle/mutate.sh draw_resources draw_controls draw_records drawing inputs oracle/adapter/values",seed=1,compiler=report["compiler"],results=totals)
+    return dict(command="./oracle/mutate.sh draw_resources draw_controls draw_records drawing inputs oracle/adapter/values",seed=1,compiler=Path("oracle/sweeps/compiler.txt").read_text().strip(),results=totals)
+
+
+def boundary():
+    differential=report["rungs"].get(2,report["rungs"].get("2"))
+    differential["bridge"]=bridge.replay(work,abi,stock_args()[1],run)
+    program=deps.select()
+    assert program==(work/"deps.lsrk").read_text()
+    driver=work/"dependency_tests.lsrk"
+    body=program+"\n"+motion.cases()+"\n"+values.cases()
+    driver.write_text(body.replace("pub fn test_ce_drawing_", "@export_abi\npub fn test_ce_drawing_"))
+    wasm=work/"dependency_tests.wasm"
+    run([laser,"build",driver,"--lean","--release","--target=wasm32","-o",wasm])
+    count=int(run(["node","oracle/wasm.js",wasm]))
+    assert count==differential["motion"]["passed"]+differential["values"]["passed"]
+    differential["dependency_wasm"]=dict(command="node oracle/wasm.js dependency_tests.wasm",passed=count)
+    print("bridge",differential["bridge"]["rows"],"dependency wasm",count,flush=True)
 
 
 def integrate():
     report["rungs"].pop("3",None)
     report["dependencies"]=integrated.dependencies(work,abi,run,laser,deps.select())
-    differential=report["rungs"].get(2,report["rungs"].get("2"))
-    differential["bridge"]=bridge.replay(work,abi,stock_args()[1],run)
+    boundary()
     report["rungs"][3]=integrated.check(rust,work,abi,features)
     Path("evidence.json").write_text(json.dumps(report,indent=2)+"\n")
     if not report["rungs"][3]["passed"] or not report["rungs"][3]["bypass_refused"]:
@@ -266,11 +281,14 @@ def main():
     source.write_text("\n".join(Path(p).read_text() for p in Path("join.list").read_text().splitlines()))
     if mode=="bridge":
         return print(bridge.replay(work,abi,stock_args()[1],run))
-    if mode=="integrate":
+    if mode in ("integrate","boundary"):
         snapshot=json.loads(Path("evidence.json").read_text())
         assert snapshot["source"]==hashlib.sha256(source.read_bytes()).hexdigest()
         assert snapshot["compiler"]==report["compiler"]
         report.update(snapshot)
+        if mode=="boundary":
+            boundary()
+            return Path("evidence.json").write_text(json.dumps(report,indent=2)+"\n")
         return integrate()
     report["rungs"][2] = {}
     if mode!="test":
