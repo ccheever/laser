@@ -41,7 +41,7 @@ def compare(work,rust,baseline,result):
             passed=name in tests
             stats["passed"]+=int(passed)
             stats["observed"]+=int(passed and bool(functions))
-            out.append("\t".join([file,name,str(int(passed))," ".join(functions)]))
+            out.append("\t".join([file,name,str(int(passed))," ".join(functions) or "-"]))
         counts[file]=stats
     Path("oracle/cases.tsv").write_text("\n".join(out)+"\n")
     return counts

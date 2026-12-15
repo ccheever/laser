@@ -107,7 +107,7 @@ assigning ownership. Some commands still terminate in Rust helpers.
 
 `python3 -B oracle/size.py` counts physical source lines. The local port
 has 2,052 K lines. The unchanged vendor copies add 1,180 K lines including
-unused tests and native-only helpers. The adapter has 2,362 Rust lines
+unused tests and native-only helpers. The adapter has 2,351 Rust lines
 and 570 Python lines including injected Rust fragments. Integration and
 measurement add 19 Rust and 149 Python lines in the adapter directory.
 The rest of the harness has 900 Rust, 562 K, 350 Python, 11 JavaScript

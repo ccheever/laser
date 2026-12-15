@@ -269,11 +269,11 @@ files, including the case of a successful rename followed by failed sync.
 | --- | ---: | --- |
 | Local K | 2,052 | All non-vendored product files |
 | Borrowed K | 1,180 | Trust, SHA-512 and base 001 including unused copies |
-| Driver Rust | 2,362 | Includes both delivery and trust fragments |
+| Driver Rust | 2,351 | Includes both delivery and trust fragments |
 | Driver Python | 570 | Installer plus inline Rust replacements |
 | Integration and timing helpers | 168 | 19 Rust, 149 Python under adapter |
 | Remaining oracle and runner | 1,829 | 900 Rust, 562 K, 350 Python, 11 JavaScript and 6 shell |
-| Matching original delivery lines | 2,450 | Of 4,404 physical source lines |
+| Matching original delivery lines | 2,436 | Of 4,404 physical source lines |
 | Matching original trust lines | 717 | Of 1,516 physical source lines |
 
 The two matching-line estimates use exact ordered blocks from Python
