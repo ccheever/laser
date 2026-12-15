@@ -19,6 +19,10 @@ pub fn test_la_graph_producer() -> bool:
 	let a=LaFragmentArena(session: 2, capacity: 1)
 	let b=LaFragmentArena(session: 3, capacity: 1)
 	var lookup=LaGraphLookup(begun: false, session: 0, finished: false)
+	if not la_graph_enqueue(edit fifo: fifo.as_mut_slice(), tag: LA_GRAPH_LINES, id: 4): return false
+	if la_graph_begin_poll(arena: a, edit lookup:, fifo: fifo.as_slice()): return false
+	if lookup.begun or lookup.session!=0: return false
+	let _=la_graph_pop(edit fifo: fifo.as_mut_slice())
 	if not la_graph_begin_poll(arena: a, edit lookup:, fifo: fifo.as_slice()): return false
 	if la_graph_begin_poll(arena: b, edit lookup:, fifo: fifo.as_slice()): return false
 	let span=LaSpan(start: 42, count: 9)
@@ -69,7 +73,7 @@ pub fn test_la_graph_columns() -> bool:
 	var slots: FixedArray[u32, 14]=fixed_new()
 	var rows: FixedArray[u64, 52]=fixed_new()
 	var fifo: FixedArray[u64, 2]=fixed_new()
-	var table: FixedArray[u64, 5]=fixed_new()
+	var table: FixedArray[u64, 8]=fixed_new()
 	var ids: FixedArray[u32, 3]=fixed_new()
 	let f=la_graph_blank()
 	let id=la_fragment_arena_insert(edit slots: slots.as_mut_slice(), edit rows: rows.as_mut_slice(), fragment: f, children: ids.as_slice().take(0), reserved: true)
@@ -78,15 +82,20 @@ pub fn test_la_graph_columns() -> bool:
 	var value=LaColumnRecord(node:, content: id, column_width: 5, block_size: 7, columns: LaSpan(start: 2, count: 1))
 	ids[2]=9
 	if la_fragment_arena_set_column_record(edit slots: slots.as_mut_slice(), rows: rows.as_slice(), edit fifo: fifo.as_mut_slice(), edit table: table.as_mut_slice(), node:, handle: yes, value:, fresh: ids.as_slice(), old: ids.as_slice().take(0)): return false
-	if slots[7]!=1 or table[1]!=0: return false
+	if slots[7]!=1 or table[2]!=0: return false
 	ids[2]=0
+	rows[0]=1
+	if la_fragment_arena_set_column_record(edit slots: slots.as_mut_slice(), rows: rows.as_slice(), edit fifo: fifo.as_mut_slice(), edit table: table.as_mut_slice(), node:, handle: yes, value:, fresh: ids.as_slice(), old: ids.as_slice().take(0)): return false
+	if slots[7]!=1 or table[2]!=0: return false
+	rows[0]=la_graph_node(node)
 	if not la_fragment_arena_set_column_record(edit slots: slots.as_mut_slice(), rows: rows.as_slice(), edit fifo: fifo.as_mut_slice(), edit table: table.as_mut_slice(), node:, handle: yes, value:, fresh: ids.as_slice(), old: ids.as_slice().take(0)): return false
-	let read=la_graph_column_read(table: table.as_slice(), p: 0)
+	if la_fragment_arena_set_column_record(edit slots: slots.as_mut_slice(), rows: rows.as_slice(), edit fifo: fifo.as_mut_slice(), edit table: table.as_mut_slice(), node:, handle: yes, value:, fresh: ids.as_slice(), old: ids.as_slice().take(0)): return false
+	let read=la_graph_column_read(table: table.as_slice(), p: 1)
 	if read.column_width!=5 or read.block_size!=7 or slots[7]!=4: return false
 	value.node=LaNodeKey(index: 0, generation: 1)
 	if la_fragment_arena_set_column_record(edit slots: slots.as_mut_slice(), rows: rows.as_slice(), edit fifo: fifo.as_mut_slice(), edit table: table.as_mut_slice(), node:, handle: yes, value:, fresh: ids.as_slice(), old: ids.as_slice()): return false
 	let retired=la_fragment_arena_retire_column_record(edit table: table.as_mut_slice(), edit fifo: fifo.as_mut_slice(), cursor: 9)
-	return retired.present and retired.id==0 and table[1]==0 and fifo[1]==la_graph_pair(hi: LA_GRAPH_ITEMS, lo: 9)
+	return retired.present and retired.id==0 and table[2]==0 and fifo[1]==la_graph_pair(hi: LA_GRAPH_ITEMS, lo: 9)
 
 pub fn test_la_graph_resume() -> bool:
 	facets fuel
@@ -116,6 +125,7 @@ pub fn test_la_graph_cache_page() -> bool:
 	let first=la_pages_cache_for(edit meta: meta.as_mut_slice(), edit pool: pool.as_mut_slice(), node:, fresh: 0)
 	if first!=LA_PAGE_SOME: return false
 	if la_pages_cache_for(edit meta: meta.as_mut_slice(), edit pool: pool.as_mut_slice(), node:, fresh: 17)!=first: return false
+	if la_pages_cache_for(edit meta: meta.as_mut_slice(), edit pool: pool.as_mut_slice(), node:, fresh: 18)!=first: return false
 	var entry=la_node_cache_new(arena:, node:, edit data: cache.as_mut_slice())
 	let yes=LaOptionalId(present: true, id: 0)
 	if la_pages_observation_mut(edit cache: entry, node: other, fresh: yes): return false

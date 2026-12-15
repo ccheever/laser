@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+select.lsrk	4	1	or	and	refused	3	return tabs or radio
+select.lsrk	9	1	families or weights.len==0	true	refused	4	if families or weights.len==0: return true
+select.lsrk	9	1	==	!=	refused	4	if families or weights.len==0: return true
+select.lsrk	9	1	true	false	refused	4	if families or weights.len==0: return true
+select.lsrk	11	1	weights[i]%100!=0	false	refused	3	if weights[i]%100!=0: return true
+select.lsrk	11	1	weights[i]%100!=0	true	refused	4	if weights[i]%100!=0: return true
+select.lsrk	17	1	or	and	refused	4	return native and (context or (status and dialogs))
+select.lsrk	22	1	and	or	refused	3	return enabled and release and scroll and not no_std and (lists or workspace)

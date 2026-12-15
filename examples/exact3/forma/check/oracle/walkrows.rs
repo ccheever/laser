@@ -35,6 +35,8 @@ fn walk_rows(){
             run(&d,13,cycle||n%2==0)
         }
     }
+    d.tokens=vec![reg_token(1,"entry",Some("number"),"a"),reg_token(2,"a",Some("number"),"b"),reg_token(3,"b",Some("number"),"a")];
+    run(&d,13,true);
     let axis=|name:&str,values:&[&str]|Axis{name:At{line:1,col:2,value:name.into()},values:values.iter().map(|k|k.to_string()).collect(),under_dark:false};
     let when=|i:u32,a:&str,b:&str,value:&str|When{line:i,col:3,conds:vec![(a.into(),b.into())],value:At{line:i,col:11,value:value.into()}};
     d.axes=vec![axis("m",&["a","b","c"])];

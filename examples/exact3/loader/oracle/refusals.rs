@@ -5,6 +5,51 @@ use exact_loader::{
 };
 
 fn main() {
+    // Exercise both ways of a route-dependent gate in the encoded plan.
+    // It may be resolved after opening but cannot be sent before the URL.
+    use exact_plan::{asm::Asm, builder::PlanBuilder, Opcode, Stdlib, TypeKind, Value};
+    let mut b = PlanBuilder::new(0, 1);
+    let string = b.primitive(TypeKind::String);
+    let unit = b.constant(&Value::Unit);
+    let router = b.record("Router", &[("tab", string)]);
+    let nav = b.slot("nav", router, unit);
+    b.set_router(nav);
+    let home = b.route("home", "/", None, false, false);
+    let fallback = b.route("fallback", "/fallback", None, false, false);
+    let mut allow = Asm::new();
+    allow.bool(true);
+    let predicate = b.code(allow);
+    b.route_guard_full(home, predicate, fallback, "nav", &[0], "", None);
+    let f = b.source("feed", &[], string);
+    b.fetch(
+        f,
+        "GET",
+        "https://a.test/",
+        "https://a.test",
+        &[],
+        &[],
+        "",
+        "",
+        "",
+    );
+    let row = b.resource("news", "feed", &[], string, None);
+    let mut a = Asm::new();
+    let (other, end) = (a.label(), a.label());
+    a.load_slot(nav)
+        .call(Stdlib::Top)
+        .field(1)
+        .str(b.str("home"))
+        .simple(Opcode::Eq)
+        .jump_if_false(other)
+        .bool(true)
+        .jump(end)
+        .place(other)
+        .bool(false)
+        .place(end);
+    let gate = b.code(a);
+    b.set_resource_gate(row, gate);
+    let input = b.finish().unwrap().encode();
+    println!("route gate {:?}", encode_for_plan(&input));
     // The two flag methods have distinct wrappers over the same K body.
     // Compare both on all combinations including an unrelated high bit.
     for flags in [0, 1, 2, 3, 0x8000, 0xffff] {

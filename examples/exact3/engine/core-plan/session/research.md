@@ -572,3 +572,21 @@ All 1,824 mounted operations matched, including 45 logged decisions,
 unchanged. The full clock source raised the trace count to 1,154
 approved and 668 residual sites. All 69 traces and private tests passed,
 as did all 87 portable vectors.
+
+## Mounted node selection
+
+The stock display-first fixture publishes a static button, a hidden
+text role and one press handler. The each and when fixtures expose
+four named compact rows. They have authored node ids and visible text
+roles but neither an occurrence nor a static site. Asking for a new
+generation of each slot gives five additional misses. The first
+harvester attempted to index Rows directly and rustc returned E0608.
+The pinned API uses get. All fixtures now use that method.
+
+Three new traces and three private checks cover selection, inherited
+live text, repeated events, u32 limits and invalid spans. Replay
+matched 1,907 operations in 52 traces plus 23 private cases. Lean
+approved 1,210 of 1,897 sites. The native harness compared all 50
+site queries, 10 role queries and 20 handler queries in order. All
+nine new seeds and eight preceding write-site seeds were detected.
+The original regions tests passed 34/34 and events passed 3/3.

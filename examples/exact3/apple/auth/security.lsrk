@@ -1,0 +1,14 @@
+// CF dictionary pair tags shared with the host shim. Requests are copy,
+// add, update query, update attributes, delete. Only the query names the
+// protection keychain. Both add and change specify device-only access.
+@export_abi
+pub fn aa_security(kind: u32, edit tags: Slice[u8]) -> u32:
+	if kind==1: return gr_put(edit dst: tags,p: 0,s: b"\x01\x02\x03\x04\x07\x08")
+	if kind==2: return gr_put(edit dst: tags,p: 0,s: b"\x01\x02\x03\x04\x05\x06")
+	if kind==4: return gr_put(edit dst: tags,p: 0,s: b"\x05\x06")
+	if kind==3 or kind==5: return gr_put(edit dst: tags,p: 0,s: b"\x01\x02\x03\x04")
+	return gr_NONE
+
+@export_abi
+pub fn aa_sec_success(status: i32) -> bool:
+	return status==0

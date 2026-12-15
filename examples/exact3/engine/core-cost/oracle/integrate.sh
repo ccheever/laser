@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
 set -euo pipefail
-if [[ -f ${LANE_ROOT:-.}/lane-env.sh ]]; then source "$LANE_ROOT/lane-env.sh"; fi
 w=$CC_WORK
 cargo rustc --offline --locked --release --manifest-path oracle/domain/Cargo.toml -- -L "native=$w"
 "$CARGO_TARGET_DIR/release/cc-domain" | tee "$w/domain"
@@ -23,6 +22,7 @@ for mode in reference adapter; do
 done
 cmp "$w/reference.events" "$w/adapter.events"
 cmp "$w/reference.cc_cells" "$w/adapter.cc_cells"
+cmp "$w/reference.cc_edges" "$w/adapter.cc_edges"
 cmp "$w/reference.cc_harvest" "$w/adapter.cc_harvest"
 python3 oracle/bypass.py > "$w/control"
 bash oracle/heap.sh

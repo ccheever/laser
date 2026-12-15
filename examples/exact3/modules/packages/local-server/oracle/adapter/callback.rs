@@ -85,7 +85,7 @@ fn path_issue(status: u32, path: &str, len: usize) -> LocalServerError {
     LocalServerError::InvalidArgument(text(status, &quoted, path.len() as u64 + len as u64))
 }
 fn checked(path: &str, len: usize) -> Result<String, LocalServerError> {
-    match ls_path(path.as_bytes(), len as u32).unwrap() {
+    match ls_path(path.as_bytes(), len.try_into().unwrap()).unwrap() {
         0 => Ok(path.into()),
         s => Err(path_issue(s, path, len)),
     }

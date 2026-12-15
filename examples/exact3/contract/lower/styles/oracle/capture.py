@@ -20,6 +20,10 @@ def section(path, first, stop):
 def prepare(work):
     for name in ['atoms', 'decorations']:
         (work/(name+'.rs')).write_text(section(name,'pub(super) fn check_field','impl Lowerer'))
+    paint=(rust/'decorations.rs').read_text()
+    body=section('decorations',"impl Lowerer<'_> {",'    pub(super) fn bind_decorations(')
+    (work/'paint_body.rs').write_text(body+"}\n"+paint[paint.index("const PAINT:"):])
+    shutil.copyfile(here/'paint_cases.rs',work/'paint_cases.rs')
     (work/'words.rs').write_text(section('atoms/style','fn words(', 'fn refuse'))
     (work/'paragraph.rs').write_text(section('tags','pub(crate) fn paragraph','/// What a prop attribute'))
     pieces = [('pub(crate) fn rows(', 'pub(crate) fn component('),
@@ -58,6 +62,8 @@ def prepare(work):
     (work/'index_input.rs').write_text((here/'adapter/class_index.rs').read_text().split('pub fn index<')[0])
     shutil.copyfile(here/'index_cases.rs',work/'index_cases.rs')
     shutil.copyfile(here/'declaration_cases.rs',work/'declaration_cases.rs')
+    (work/'class_scroll.rs').write_text(section('class','pub(crate) fn scroll_sheet(', 'pub(crate) fn rows_mapped'))
+    shutil.copyfile(here/'cover_cases.rs',work/'cover_cases.rs')
     shutil.copyfile(here/'select_cases.rs',work/'select_cases.rs')
     (work/'class_body.rs').write_text(section('class','fn absent(', '/// `a` as one attribute per row'))
     (work/'class_input.rs').write_text((here/'adapter/class_defaults.rs').read_text().split('pub(crate) fn absent(')[0])

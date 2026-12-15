@@ -20,11 +20,17 @@ pub fn sa_next(held: u64, chunk: Slice[u8]) -> i64:
 	if (response>>32)==2: return -1
 	return as_i64(as_u32(response))
 
+// The public reader checks the complete frame before parsing its bytes.
+fn sa_frame_length(length: u64) -> i64:
+	if length==0: return 0
+	if length>HOST_REPLY_LIMIT: return -1
+	return 1
+
 @export_abi
 pub fn sa_receive(line: Slice[u8]) -> i64:
 	facets no_gc, fuel
-	if line.len==0: return 0
-	if as_u64(line.len)>HOST_REPLY_LIMIT: return -1
+	let status=sa_frame_length(length: as_u64(line.len))
+	if status!=1: return status
 	if not base_accept(line): return -2
 	return 1
 

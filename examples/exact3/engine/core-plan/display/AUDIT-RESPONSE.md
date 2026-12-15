@@ -111,3 +111,33 @@ all matching published snapshots and requires the newest. Isolated
 archives check the same files against committed SHA-256 digests. A
 local edit to the exported text file failed the build as expected.
 The plan layout remains the upstream code layout.
+
+## Post-fix mutation sample
+
+The full seed-1 run tested 503 faults across all 13 implementation
+files. It refused 499 with no timeouts. The [remaining four](mutation-survivors.tsv)
+change an unused letter-case flag in decimal output, remove an explicit
+sentinel return with the same cast result, repeat an existing length
+guard, or repeat an unchanged pass within the readiness bound.
+The readiness mutation can add work on a cycle. It does not change the
+published state. The sample changed when the guard moved and the
+caption header gained a word. A preflight exposed two more untested
+conditions. The replay now rejects an overlong percent request and
+checks the inclusive catalogue and string-span bounds. All 40 style
+mutations failed in the final sample.
+
+## Results after the fixes
+
+A clean archive passed `./check.sh quick`. The native and wasm32
+standalone replays each passed 1,333 of 1,333 packets without a Rust
+source tree. The depth mutation M4 failed packet 436 with status 0.
+The arithmetic mutation M6 failed packet 438 with status 2.
+All three assigned paths occur once in the aggregate coverage ledger
+at 2cd2451f3. Each now reports complete at rung 2.
+
+The full check exited 1 with `Integration did not pass. See rung 3.`
+The 535 observed calls yielded the same 206 distinct traces. The
+adapter run passed 634 tests with two ignored. Its sole failure was
+the same census assertion as stock Rust. The three generated ledgers
+matched byte for byte. See [REPORT.md](REPORT.md) and
+[evidence.json](evidence.json) for the counts and compiler pin.

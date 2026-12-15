@@ -13,13 +13,13 @@
         account: Option<&str>,
         kept: &[u8],
     ) -> Result<String, Refusal> {
-        use exact_core_plan::kept::{has_kept_declared, KeptImage};
+        use exact_core_plan::kept::KeptImage;
         let mut action = 0;
         let mut success = false;
         let mut decoded = None;
         let mut result = None;
         let opened = self.session.is_some();
-        let declared = has_kept_declared(&self.plan);
+        let declared = self.ce_has_kept(opened, account, !kept.is_empty());
         loop {
             action = ce_bindings::ce_open_kept(
                 action, opened, DATA, declared, account.is_some(),

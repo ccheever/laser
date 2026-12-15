@@ -1,6 +1,6 @@
 use crate::gc;
 
-fn checked(r: gc::GDReader) -> Result<gc::GDReader, DecodeError> {
+pub(super) fn checked(r: gc::GDReader) -> Result<gc::GDReader, DecodeError> {
     let at = r.at as usize;
     match r.code {
         0 => Ok(r),
@@ -27,35 +27,6 @@ fn checked(r: gc::GDReader) -> Result<gc::GDReader, DecodeError> {
         }),
         code => panic!("delivery status {code}"),
     }
-}
-
-fn materialize<T: Data>(payload: &[u8], cue: bool) -> Result<T, DecodeError> {
-    let mut shape = data::Writer::new();
-    // A growing unit list has a decoder but its Shape builder asserts
-    // positive element width in debug. Supply the missing declaration
-    // explicitly. K checks both the prefix and the progress condition.
-    let schema = if std::any::type_name::<T>() == std::any::type_name::<Vec<()>>() {
-        data::Shape::Seq(Box::new(<()>::shape()), data::Cap::NONE)
-    } else {
-        T::shape()
-    };
-    let mut caps = Vec::new();
-    capacities(&schema, &mut caps);
-    schema.encode(&mut shape);
-    let shape = shape.as_bytes();
-    let words = u32::try_from(shape.len())
-        .ok()
-        .and_then(|n| n.checked_mul(8))
-        .expect("delivery shape exceeds the portable node budget");
-    let mut nodes = vec![0; words as usize];
-    let read = if cue {
-        gc::gc_cue_value
-    } else {
-        gc::gc_message_value
-    };
-    let r = checked(read(shape, payload, &caps, &mut nodes).unwrap())?;
-    // The Rust declaration projects the admitted bytes to its concrete T.
-    T::decode(&mut data::Reader::new(&payload[..r.written as usize]))
 }
 
 #[derive(Debug, Default)]

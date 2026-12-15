@@ -46,17 +46,22 @@ def main():
         if selected:
             os.environ['SDKROOT']=os.environ['XTC_SDK']=str(selected)
     out['records']=probe(root,work/'records')
-    stages=plan(root)
     for row in groups(root):
         name=row['group']
         group=root/name
         item=out['groups'][name]={'state':row['state'],'landed':group.is_dir()}
         if not item['landed']:continue
-        item['sources']={str(p.relative_to(root)):sha(p) for p in stages.get(name,[])}
+        # A bad recipe must fail the joined graph without suppressing
+        # independent checks for this group or later groups.
+        try:
+            files=plan(root,{name})[name]
+            item['sources']={str(p.relative_to(root)):sha(p) for p in files}
+        except (OSError,ValueError) as exc:
+            item['recipe_error']=str(exc)
+            out['failures'].append(name+' build order')
         if name=='payload':
             item['check']='included in linked payload gate'
             continue
-        if name not in stages:out['failures'].append(name+' missing build order')
         if not (group/'check.sh').is_file():
             out['failures'].append(name+' missing check.sh')
             continue
@@ -69,11 +74,18 @@ def main():
                 link=mirror.parent/dep
                 if not link.exists():link.symlink_to(root.parent/dep,target_is_directory=True)
             group=mirror/name
-        invoke('group-'+name,['./check.sh'],group,item)
+        try:
+            invoke('group-'+name,['./check.sh'],group,item)
+        except OSError as exc:
+            item['error']=str(exc)
+            out['failures'].append('group-'+name)
     out['joint']={}
+    # Avoid crediting a stale source or answer hash on preflight errors.
+    before=(root/'evidence.json').stat().st_mtime_ns if (root/'evidence.json').is_file() else None
+    (work/'xtc.lsrk').unlink(missing_ok=True)
     invoke('joined',[sys.executable,'-B','oracle/check.py','build' if mode=='joined' else 'full'],root,out['joint'])
     if (work/'xtc.lsrk').is_file():out['joint']['source_sha256']=sha(work/'xtc.lsrk')
-    if mode=='full' and (root/'evidence.json').is_file():
+    if mode=='full' and (root/'evidence.json').is_file() and (root/'evidence.json').stat().st_mtime_ns!=before:
         out['joint']['evidence_sha256']=sha(root/'evidence.json')
 
 try:

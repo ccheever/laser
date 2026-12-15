@@ -1,0 +1,88 @@
+fn p3_pack_fast(lane: P3PackLane, threshold: f32) -> bool:
+	let a=lane.speed_a
+	let b=lane.speed_b
+	let bound=(a.x+a.y*lane.reach.x)+(b.x+b.y*lane.reach.y)
+	let n=lane.work.n
+	if gm_abs(n.x)>1.0 or gm_abs(n.y)>1.0 or gm_abs(n.z)>1.0: return true
+	return not pc_below(bound:, threshold:)
+
+fn p3_pack_needs_capture(p: P3Packed, threshold: f32) -> bool:
+	facets fuel
+	if p.bounced or p.closing: return true
+	for k in 0..<p.len:
+		if p3_pack_fast(lane: p3_pack_get(p:, k:), threshold:): return true
+	return false
+
+fn p3_pack_bounce(lane: P3PackLane, edit w: P3RowWork, threshold: f32) -> u32:
+	facets fuel
+	var flags: u32=0
+	for i in 0..<lane.row.count:
+		var p=p3_row_slot(w:, i:)
+		let state=p.state
+		if state.approach>= -threshold or p.kn<=0.0: continue
+		if not state.responded:
+			flags=flags|1
+			continue
+		if p3_row_bounce_point(edit w:, p:, rest: lane.row.restitution):
+			p.state=P3RowState(closing: state.closing, approach: f32_from_bits(0x7f800000), responded: true, bounces: false)
+			let after=p3_row_store(edit w:, i:, p:)
+			flags=flags|2
+		else:
+			flags=flags|1
+	return flags
+
+@export_abi
+pub fn p3_pack_apply(input: P3Packed, c: P3RowLimit, op: u32, reassociate: bool) -> P3Packed:
+	facets fuel
+	var p=input
+	p.visits=0
+	p.full=p3_pack_full(input)
+	p.whole=p3_pack_whole(input)
+	if op==3:  // Reset aggregate capture flags once.
+		if not p3_pack_needs_capture(p:, threshold: c.threshold): return p
+		p.closing=false
+		p.may_bounce=false
+	if op==7: p.may_bounce=false
+	for k in 0..<p.len:
+		var lane=p3_pack_get(p: input, k:)
+		var w=lane.work
+		if op==2:
+			let refreshed=p3_row_locate(row: lane.row, edit w:, masses: false)
+		else if op==3:
+			let captured=p3_row_capture(row: lane.row, edit w:, c:)
+			for i in 0..<lane.row.count:
+				let state=p3_row_slot(w:, i:).state
+				if state.closing: p.closing=true
+				if state.bounces: p.may_bounce=true
+		else if op==4:
+			let warmed=p3_row_warm(row: lane.row, edit w:)
+		else if op==5 or op==6:
+			let visits=p3_pack_solve(lane:, edit w:, c:, relax: op==6, reassociate:)
+			p.visits=p.visits+visits
+		else if op==7:
+			let flags=p3_pack_bounce(lane:, edit w:, threshold: c.threshold)
+			if (flags&1)!=0: p.may_bounce=true
+			if (flags&2)!=0: p.bounced=true
+		lane.work=w
+		let next=p3_pack_put(edit p:, k:, lane:)
+	return p
+
+record P3PackImpulse:
+	j: f32
+	t: GMV2
+
+record P3PackWrite:
+	index: u32
+	count: u32
+	p0: P3PackImpulse
+	p1: P3PackImpulse
+	p2: P3PackImpulse
+	p3: P3PackImpulse
+
+fn p3_pack_impulse(p: P3RowSlot) -> P3PackImpulse:
+	return P3PackImpulse(j: p.j, t: p.t)
+
+@export_abi
+pub fn p3_pack_writeback(lane: P3PackLane) -> P3PackWrite:
+	let w=lane.work
+	return P3PackWrite(index: lane.index, count: lane.row.count, p0: p3_pack_impulse(w.p0), p1: p3_pack_impulse(w.p1), p2: p3_pack_impulse(w.p2), p3: p3_pack_impulse(w.p3))

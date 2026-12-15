@@ -380,6 +380,31 @@ does not edit the checkout.
 
 `./check.sh bench` runs a single pair of measurements.
 
+### Audit checks
+
+The full check compares one million seeded inputs per reader listed in
+`native_differential`. A mismatch stops the run and prints the diagnostic.
+See [AUDIT-RESPONSE.md](AUDIT-RESPONSE.md) for the cases and limits.
+
+`oracle/probe.rs` runs first against the original API in the reference
+workspace. The same calls in an extra unit test of the overlay must give
+the same answers. No existing tests are replaced. The total for the
+crate in rung 3 includes this one additional test.
+
+The binding instrumentation in `oracle/trace.py` and `oracle/trace.rs`
+records a witness only after the K call succeeds. Each entry in
+`oracle/entries.txt` identifies a function and its caller in the pinned
+overlay. An edit that moves a call requires reviewing the new locations
+in `observed.txt` under the work directory. A missing or extra site
+fails the check. Each site is also tested with an early return using a
+test binary and test name observed in the current run. The check requires
+the fault to execute and the missing call to be detected, even when
+a test would accept the stub value.
+
+Both build modes compare vendored base and libm files against snapshot
+006 under `../base/snapshot`. Keep that sibling directory when extracting
+an archive. Library builds need no reference source.
+
 ## EC2D and seam
 
 canvas_writer_new and canvas_writer_op return the publication cursor, zero on
@@ -542,18 +567,17 @@ formats legacy getters. The adapter retains the public motion Rgba type.
 
 ## Scaffolding
 
-Under oracle/ the harness has 3,221 text lines and the adapter has
-1,303 more, counted recursively with wc -l. Counts exclude compressed
+Under oracle/ the harness has 3,930 text lines and the adapter has
+1,317 more, counted recursively with wc -l. Counts exclude compressed
 vectors, generated bindings, scratch copies and generated test functions. None
 of the scaffolding contributes to implementation coverage. The named
 faults run first against a checked subset, then against the full module
-if needed. Each must produce a test failure. Eighteen extra private boundary
+if needed. Each must produce a test failure. The extra private boundary
 tests run in a separate module on all three native arms and Wasm with
 their own Lean verification. Both Wasm links reserve a 1 MiB stack.
 
 For the additional sampler set FILE and FAMILIES from the first two
-fields in oracle/kmutate.tsv. Set MAX to 40 where 40 faults were
-sampled, otherwise 12. The sampler tries all eligible faults if there
+fields in oracle/kmutate.tsv. Set MAX to 12. The sampler tries all eligible faults if there
 are fewer. Run the following in this directory.
 
 ```sh
@@ -562,7 +586,7 @@ kmutate "$FILE" --root . --max "$MAX" --run "python3 oracle/mutate.py $FAMILIES"
 
 The runner unpacks the committed vectors, joins the mutated copy and
 runs the selected families and their private tests. The table records
-samples during development. Later tests cover the missed boundaries.
+the latest samples, including reruns of corrected families.
 See mutation-survivors.tsv for changes with identical results. A
 sampler refusal can include a rejected program. The named faults in
 evidence.json require an actual failing test.

@@ -251,3 +251,234 @@ for(let i=0;i<1024;i++) {
         t.run("node", &["check.cjs", n], true);
     }
 }
+
+// @ref LLP 0044.002#refutations — a prior report never indicates success.
+#[test]
+fn listing_rejects_unhandled_builds_and_partial_outputs() {
+    let t = Trial::new("listing-errors");
+    t.write("f.lsrk", "pub fn f(a:u32) -> u32:\n  return a\n");
+    t.write(
+        "g.lsrk",
+        "from \"f.lsrk\" import f\npub fn g(a:u32) -> u32:\n  return f(a:)\n",
+    );
+    t.write("occupied", "old");
+    for arg in [
+        "--asm",
+        "--exe",
+        "--target=wasm32",
+        "--dev",
+        "--check-asm",
+        "--thin-lto",
+        "--bad",
+        "--emit-object-listing",
+        "f.lsrk",
+    ] {
+        t.run(
+            LASER,
+            &[
+                "build",
+                "f.lsrk",
+                "--release",
+                "--emit-object-listing",
+                "details",
+                arg,
+            ],
+            false,
+        );
+    }
+    for args in [
+        &["check", "f.lsrk", "--emit-object-listing", "details"][..],
+        &[
+            "build",
+            "g.lsrk",
+            "--release",
+            "--emit-object-listing",
+            "details",
+        ],
+        &["build", "f.lsrk", "--emit-object-listing", "details"],
+        &[
+            "build",
+            "f.lsrk",
+            "--release",
+            "--emit-object-listing=details",
+        ],
+        &[
+            "build",
+            "f.lsrk",
+            "--release",
+            "--emit-object-listing",
+            "details",
+            "--static-lib",
+            "./details",
+        ],
+        &[
+            "build",
+            "f.lsrk",
+            "--release",
+            "--emit-object-listing",
+            "details",
+            "--emit-abi",
+            "occupied",
+        ],
+    ] {
+        t.run(LASER, args, false);
+        assert!(!t.0.join("details").exists());
+    }
+    assert_eq!(fs::read_to_string(t.0.join("occupied")).unwrap(), "old");
+}
+
+#[test]
+fn native_listing_follows_the_archive_across_cache_hits_and_edits() {
+    use laser_sunfish::blake3_hex;
+    use std::process::Command;
+    let t = Trial::new("listing");
+    let available = Command::new("llvm-objdump")
+        .arg("--version")
+        .output()
+        .is_ok_and(|o| o.status.success());
+    let mut prior = Vec::new();
+    for (dir, n, mode) in [
+        ("first", 1, "--lean"),
+        ("warm", 1, "--lean"),
+        ("changed", 2, "--lean"),
+        ("tier", 2, "--tier1-only"),
+    ] {
+        let src = format!("@export_abi\npub fn plus(a:u32) -> u32:\n  return a+%{n}\n");
+        t.write("f.lsrk", &src);
+        let args = [
+            "build",
+            "--emit-object-listing",
+            dir,
+            "f.lsrk",
+            "--release",
+            mode,
+            "--json",
+            "--static-lib",
+            "./libf.a",
+        ];
+        let log = t.run(LASER, &args, available);
+        let path = t.0.join(dir);
+        if !available {
+            assert!(log.contains("llvm-objdump"), "{log}");
+            assert!(!path.join("report.json").exists());
+            return;
+        }
+        let report = fs::read_to_string(path.join("report.json")).unwrap();
+        let object = fs::read(path.join("module.o")).unwrap();
+        let listing = fs::read_to_string(path.join("listing.txt")).unwrap();
+        for item in [
+            "native-object-before-link",
+            "-ffp-contract=off",
+            "llvm-objdump",
+            if mode == "--lean" {
+                "lean4"
+            } else {
+                "tier1-only"
+            },
+            &blake3_hex(src.as_bytes()),
+            &blake3_hex(&object),
+            &blake3_hex(listing.as_bytes()),
+        ] {
+            assert!(report.contains(item), "{report}");
+        }
+        assert!(listing.contains("laser_plus"));
+        let member = blake3_hex(&object);
+        let bytes = Command::new("ar")
+            .current_dir(&t.0)
+            .args(["-p", "libf.a", &member])
+            .output()
+            .unwrap();
+        assert!(bytes.status.success());
+        assert_eq!(bytes.stdout, object);
+        if dir == "warm" {
+            assert!(log.contains(r#""cache_hit":true"#), "{log}");
+            assert_eq!(object, prior);
+        } else if dir == "changed" {
+            assert_ne!(object, prior);
+        }
+        prior = object;
+        let retry = t.run(LASER, &args, false);
+        assert!(retry.contains("fresh listing"), "{retry}");
+        assert_eq!(
+            report,
+            fs::read_to_string(path.join("report.json")).unwrap()
+        );
+    }
+}
+
+#[test]
+fn escaped_file_stems_and_failure_names() {
+    let t = Trial::new("stem");
+    let src = "const WORD:Slice[u8]=b\"range\"
+pub fn test_word() -> bool:
+  let input=b\"other\"
+  return not input.eq_at(0,WORD)
+pub fn test_small() -> u8:
+  return 0
+pub fn test_long() -> i64:
+  return 0
+";
+    for path in ["33-test.lsrk", "33_test.lsrk", "a-b.lsrk", "a_b.lsrk"] {
+        t.write(path, src);
+        t.run(LASER, &["test", path, "--json"], true);
+        t.run(
+            LASER,
+            &[
+                "build",
+                path,
+                "--release",
+                "--emit-abi",
+                ".",
+                "--emit-inline-header",
+                "inline.h",
+            ],
+            true,
+        );
+        t.run(
+            "cc",
+            &[
+                "-std=c11",
+                "-Werror",
+                "-x",
+                "c",
+                "-fsyntax-only",
+                "inline.h",
+            ],
+            true,
+        );
+        let hdr = path.replace(".lsrk", ".h");
+        t.run(
+            "cc",
+            &["-std=c11", "-Werror", "-x", "c", "-fsyntax-only", &hdr],
+            true,
+        );
+    }
+    let guard = |stem: &str| {
+        fs::read_to_string(t.0.join(format!("{stem}.h")))
+            .unwrap()
+            .lines()
+            .find(|x| x.starts_with("#ifndef "))
+            .unwrap()
+            .to_owned()
+    };
+    assert_ne!(guard("a-b"), guard("a_b"));
+    assert_ne!(guard("33-test"), guard("33_test"));
+    let bad = "pub fn test_false() -> bool:\n  return false\npub fn test_big() -> u64:\n  return 18446744073709551615\n";
+    t.write("fails.lsrk", &format!("{src}{bad}"));
+    let log = t.run(LASER, &["test", "fails.lsrk", "--json"], false);
+    t.write("report.json", &log);
+    t.write(
+        "parse.cjs",
+        r#"
+const a=require("node:assert/strict"), report=require("./report.json")
+a.equal(report.passed,3)
+a.deepEqual(report.failures.map(item=>item.test),["test_false","test_big"])
+for(const arm of ["native-o3","native-asan-ubsan"]){
+  a.equal(report.failures[0][arm],"test_false 0 0")
+  a.equal(report.failures[1][arm],"test_big 0 18446744073709551615")
+}
+a.equal(report.failures[1].pilot,"Ok(18446744073709551615)")
+"#,
+    );
+    t.run("node", &["parse.cjs"], true);
+}
