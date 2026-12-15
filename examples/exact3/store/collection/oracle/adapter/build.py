@@ -540,3 +540,87 @@ path="lib.rs"
     mod.write_text(mod.read_text().replace('mod change;', 'mod change;\nmod view_index;').replace('Map<Vec<u8>, change::Point>', 'view_index::Index<change::Point>').replace('points: Map::new()', 'points: view_index::Index::new()'))
     run=p/'window/run.rs'
     run.write_text(run.read_text().replace('Map<Vec<u8>, Arc<Held>>', 'super::view_index::Index<Arc<Held>>').replace('Map<Vec<u8>, Vec<u8>>','super::view_index::Index<Vec<u8>>'))
+    mod.write_text(mod.read_text().split('struct Lease {')[0].replace('    serial: u64,\n    grant: u64,','    session: [u64;3],')+Path('oracle/adapter/lease.rs').read_text())
+    replace(change,'end','if k::col_lease_close(&mut self.session,grant.unwrap_or_default(),grant.is_some()).unwrap(){self.lease=None}')
+    replace(change,'invalidate','if k::col_lease_note(&mut self.h,3,0).unwrap(){self.points.clear()}')
+    change.write_text(change.read_text().replace('self.refresh = true;', 'k::col_lease_note(&mut self.h,2,0).unwrap();').replace('self.coverage,','self.h[10]!=0,').replace('self.head = Some(seq);','k::col_lease_note(&mut self.h,1,seq).unwrap();').replace('let mut count = [self.point_bytes as u64];','').replace('&mut count,','&mut self.h[13..14],').replace('self.point_bytes = count[0] as usize;',''))
+    run.write_text(run.read_text().replace('!lease.coverage','lease.h[10]==0'))
+    change.write_text(change.read_text().replace('fn starts(', 'pub(super) fn starts('))
+    reader=p/'window/read.rs'
+    reader.write_text(reader.read_text().split("impl<'a, 'schema, S: Store>")[0]+Path('oracle/adapter/reader.rs').read_text())
+    segment('window/run','impl Held {','/// A settled answer', '')
+    segment('window/run','impl View {','fn trim(',Path('oracle/adapter/run.rs').read_text())
+    path=p/'served_page.rs'
+    path.write_text(path.read_text().replace('fn descriptor_error(h:', 'pub(crate) fn descriptor_error(h:'))
+    controller=Path('oracle/adapter/engine.rs').read_text().split('// body ')
+    pieces=dict(body.split('\n',1) for body in controller[1:])
+    segment('lib','let mut writes = point::Writes::new(limit);','        let batch = writes.finish(staged.has_hole)?',pieces.pop('stage'))
+    segment('lib','let [head, state] = records.try_into()', '\n    }',pieces.pop('resume_value'))
+    segment('lib','    fn retire_partition(', '    /// Reads the committed head','')
+    for name,body in pieces.items():
+        replace(engine,name,body)
+    text=engine.read_text()
+    def sub(old,new,count=1):
+        nonlocal text
+        assert text.count(old)==count,(old,text.count(old))
+        text=text.replace(old,new)
+    sub("    schema: &'a Descriptor<'a>,\n    store: S,", "    schema: &'a Descriptor<'a>,\n    catalog: Vec<u64>,\n    store: S,")
+    sub('schema.validate()?;', 'admit_schema(schema,false)?;')
+    sub('schema.validate_with_local_collections()?;', 'admit_schema(schema,true)?;')
+    sub('if ticket.source != self.source {\n            return Err(Refusal::WrongSource);\n        }','gate(false,false,0,false,Some(self.source),ticket.source)?;')
+    sub('if bound.is_some_and(|bound| bound != source) {\n            return Err(Refusal::WrongSource);\n        }','gate(false,false,0,false,bound,source)?;')
+    sub('if self.engine.uncertain.get() {\n            return Err(Refusal::LostAuthority);\n        }','gate(self.engine.uncertain.get(),false,0,false,None,0)?;')
+    sub('''if self.origin.is_some() {
+            return Err(Refusal::WrongCollection);
+        }
+        if self.uncertain.get() {
+            return Err(Refusal::LostAuthority);
+        }
+        let collection = self
+            .schema
+            .collection(collection)
+            .map_err(|_| Refusal::WrongCollection)?;''','let collection=self.flat_read(collection)?;',2)
+    sub('''if self.uncertain.get() {
+            return Err(Refusal::LostAuthority);
+        }
+        if local.is_empty() {
+            return Ok(());
+        }
+        if self.origin.is_some() {
+            return Err(Refusal::WrongCollection);
+        }''','if !gate(self.uncertain.get(),self.origin.is_some(),2,local.is_empty(),None,0)?{return Ok(())}')
+    sub('if self.uncertain.get() {\n            return Err(Refusal::LostAuthority);\n        }','gate(self.uncertain.get(),false,0,false,None,0)?;',2)
+    sub('''if batch.entries().next().is_none() {
+            return Ok(());
+        }
+        self.commit(&batch, exact_store_api::Durability::Strict)''','''let empty=batch.entries().next().is_none();match k::col_engine_publish(2,0,true,empty).unwrap(){
+            0=>Ok(()), a=>self.commit(&batch,store_mode(a))
+        }''')
+    sub('''let durability = match input.durability {
+            Durability::Strict => exact_store_api::Durability::Strict,
+            Durability::Relaxed => exact_store_api::Durability::Relaxed,
+        };''','let durability=store_mode(k::col_engine_publish(0,0,input.durability==Durability::Strict,false).unwrap());')
+    sub('self.view_notice(ViewNotice::Commit(input, &batch, ack.seq));','if k::col_engine_publish(0,3,false,false).unwrap()==5{self.view_notice(ViewNotice::Commit(input,&batch,ack.seq));}')
+    sub('exact_store_api::Durability::Strict,\n            marks.into_jobs(),','store_mode(k::col_engine_publish(1,0,false,false).unwrap()),\n            marks.into_jobs(),')
+    sub('self.view_notice(ViewNotice::Mark(collection, span));','if k::col_engine_publish(1,3,false,false).unwrap()==6{self.view_notice(ViewNotice::Mark(collection,span));}')
+    engine.write_text(text+controller[0])
+    segment('../probe/rows','const fn field(', '/// Whether the body', Path('oracle/adapter/probe_rows.rs').read_text())
+    replace(rows,'schema','project_schema(self as usize)')
+    for i,(ty,items,why) in enumerate([
+        ('Layout',['Inline','Apart'],'use layout inline or apart'),
+        ('Shape',['Small','Large','Mixed'],'use shape small, large or mixed'),
+        ('Edit',['Field','Body','Resize','Same'],'use edit field, body, resize or same')]):
+        src=rows.read_text()
+        start=src.index('    pub fn name(',src.index('impl '+ty+' {'))
+        a=src.index('{',start)+1
+        b=src.index('\n    }',a)
+        src=src[:a]+f'name({i},self as u32)'+src[b:]
+        a=src.index('{',src.index('fn from_str(',src.index('impl FromStr for '+ty)))+1
+        b=src.index('\n    }',a)
+        arms=','.join(f'{j}=>Ok(Self::{v})' for j,v in enumerate(items))
+        rows.write_text(src[:a]+f'match k::col_probe_parse({i},word.as_bytes()).unwrap(){{{arms},_=>Err("{why}")}}'+src[b:])
+    replace(rows,'demand','''let mut h=[0;3];let mut dst=[0;20];
+        let n=k::col_probe_demand(first as u64,width as u64,&mut h,&mut dst).unwrap();assert_ne!(n,0);
+        let key=vec![Value::Text(String::from_utf8(dst[..n as usize].to_vec()).unwrap())];
+        Demand{collection:h[0],prefix:vec![],anchor:Anchor::At(Located{identity:Identity{collection:h[0],key:key.clone()},position:Position{order:key.clone(),key}}),before:h[1],after:h[2],velocity_rows_per_second:0.}''')
+    replace(probe/'store.rs','name','crate::rows::name(3,self as u32)')

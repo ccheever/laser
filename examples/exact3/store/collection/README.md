@@ -41,7 +41,7 @@ u32 IDs, using optimized builds and a checksum. Report alternating raw pairs
 and peak memory, with no adoption inference. The host owns ABI transport.
 An unexpected trap invalidates unpublished outputs and leaves charge unknown.
 
-Harness 7136 lines including bench and driver. Adapter 4424 lines.
+Harness 8329 lines including bench and driver. Adapter 5824 lines.
 
 ## Persistent state
 
@@ -122,3 +122,18 @@ The view index uses view_edit, view_slot, view_range and view_index.
 The adapter lends slots for typed row and point projections. K owns
 the sorted index, notice selection, cache budget and field reuse.
 The receipt diff uses the wire representation of each held value.
+
+The window controller in window.lsrk uses a 15-word lease frame and
+a session counter. K reserves grants and serials, tracks demand and
+revision, charges cached changes, and orders delivery, acknowledgement,
+repair and retirement. Rust lends slots for the typed demand, current
+view, last acknowledged view and outstanding receipt.
+
+The reader issues bounded coverage and data requests through scan_step.
+K validates the returned keys, selects gather slots, and patches held
+fields with the collection API completion routine. The run controller
+uses held_size, run_reuse, run_local, run_center, run_target, run_extend,
+run_counts, run_slot and trim. It selects the anchor and fetch order,
+measures the wire image, and decides which contiguous rows to publish.
+The adapter projects caller values and presents the ordered slots as a
+Rust iterator. Store calls and user projection callbacks run on the host.

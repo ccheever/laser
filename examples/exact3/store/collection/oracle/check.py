@@ -59,10 +59,10 @@ def join_wire():
     layout+=apart[apart.index('fn ca_push('):apart.index('fn ca_stored(')]
     layout+=apart[:apart.index('fn ca_prefix_matches(')]+apart[apart.index('fn ca_apart_keys('):apart.index('fn ca_apart_puts(')]
     layout+=apart[apart.index('fn ca_stored('):apart.index('fn ca_encode_apart(')]+apart[apart.index('fn ca_same('):apart.index('fn ca_apart_value(')]
-    return '\n'.join((api_dir/(name+'.lsrk')).read_text() for name in ['types','lib','wire','records','store','schema','descriptor'])+'\n'+clone+apart[apart.index('fn ca_encode_apart('):apart.index('fn ca_same(')]+apart[apart.index('fn ca_summary('):apart.index('fn ca_push(')]+apart[apart.index('fn ca_apart_value('):apart.index('fn ca_complete(')]+layout
+    return '\n'.join((api_dir/(name+'.lsrk')).read_text() for name in ['types','lib','wire','records','store','schema','descriptor'])+'\n'+clone+apart[apart.index('fn ca_encode_apart('):apart.index('fn ca_same(')]+apart[apart.index('fn ca_summary('):apart.index('fn ca_push(')]+apart[apart.index('fn ca_apart_value('):]+layout
 ex=workspace(stock)
-src=join_wire()+'\n'+'\n'.join(Path(f+'.lsrk').read_text() for f in 'vendor/base/004/digest vendor/collection-api/digest storage layout checkpoint vendor/base/004/text vendor/base/004/radix coverage window_run origin_records served_page space job engine reclaim window window_read window_origin origin pages window_change tickets probe_rows probe_store probe_drive probe_output primary positions point_apply'.split())
-# Snapshot 004 digest uses two spaces. Joined K permits a single style.
+src=join_wire()+'\n'+'\n'.join(Path(f+'.lsrk').read_text() for f in 'vendor/base/005/digest vendor/collection-api/digest storage layout checkpoint vendor/base/005/text vendor/base/005/radix coverage window_run origin_records served_page space job engine reclaim window window_read window_origin origin pages window_change tickets probe_rows probe_store probe_drive probe_output primary positions point_apply'.split())
+# Snapshot 005 digest uses two spaces. Joined K permits a single style.
 src=re.sub(r'^(?:  )+',lambda m:'\t'*(len(m[0])//2),src,flags=re.M)
 module=s/'col.lsrk'
 def check_names(code):
@@ -106,6 +106,7 @@ lean['writes_native']=dict(approved=a,residual=j['lean_total_sites']-a,functions
 r1=commands[:]
 commands.clear()
 shutil.copyfile('oracle/harvest.rs',ex/'harvest.rs')
+shutil.copyfile("oracle/engine_cases.rs",ex/"engine_cases.inc")
 from private import generate
 generate(ex)
 vectors=run('cargo','run','--offline','--locked','--quiet','-p','exact-collection','--example','harvest',cwd=stock,log='harvest.log')
@@ -115,7 +116,7 @@ cases=defaultdict(list)
 for line in vectors.splitlines():
     name,raw=line.split()
     cases[name].append(bytes.fromhex(raw))
-test=Path('oracle/replay.lsrk').read_text()+Path('oracle/page.lsrk').read_text()+Path('oracle/point_apply.lsrk').read_text()+Path('oracle/batch.lsrk').read_text()+Path('oracle/marks.lsrk').read_text()+Path('oracle/reap.lsrk').read_text()+Path('oracle/notice.lsrk').read_text()+Path('oracle/page_ops.lsrk').read_text()+Path('oracle/limits.lsrk').read_text()
+test=Path('oracle/replay.lsrk').read_text()+Path('oracle/page.lsrk').read_text()+Path('oracle/point_apply.lsrk').read_text()+Path('oracle/batch.lsrk').read_text()+Path('oracle/marks.lsrk').read_text()+Path('oracle/reap.lsrk').read_text()+Path('oracle/notice.lsrk').read_text()+Path('oracle/lease.lsrk').read_text()+Path('oracle/reader.lsrk').read_text()+Path('oracle/run.lsrk').read_text()+Path('oracle/engine.lsrk').read_text()+Path('oracle/page_ops.lsrk').read_text()+Path('oracle/limits.lsrk').read_text()
 rows=cases['write']
 trace=b''.join(bytes([len(row)])+row for row in rows)
 wtest=Path('oracle/writes.lsrk').read_text().replace('TRACE',literal(trace)).replace('COUNT',str(len(rows)))
@@ -221,7 +222,7 @@ seeds.extend([('state[0]=displaced','state[0]=displaced+1'),
     ('if state[2]!=0: return state[2]','if state[2]!=0: return 0'),
     ('or hi.len<7: return 17\n\tif failure!=0: return ca_store_refusal(code: failure-1)','or hi.len<7: return 17\n\tif failure!=0: return 17'),
     ('at: n,value: generation)','at: n,value: generation+1)'),
-    ('return key.len-8','return key.len-7')])
+    ('if key.len<=8: return 0\n\treturn key.len-8','if key.len<=8: return 0\n\treturn key.len-7')])
 seeds.extend([('if ca_key_ascending(h:, c:)==projected','if ca_key_ascending(h:, c:)!=projected'),
     ('if projected: return 305','if not projected: return 305'),
     ('if code==102: return 302','if code==102: return 303'),
@@ -359,7 +360,7 @@ seeds.extend([
     ('if holes and hidden', 'if holes and not hidden'),
     ('log[3+log[0]]=effect', 'log[3+log[0]]=effect+1'),
     ('if present and stamp>capture', 'if present and stamp>=capture'),
-    ('if generation==live: return 3', 'if generation!=live: return 3'),
+    ('if phase==1:\n\t\tif generation==live: return 3', 'if phase==1:\n\t\tif generation!=live: return 3'),
     ('if protected: return 3', 'if not protected: return 3'),
     ('let matches=ca_starts(h:,v: order,prefix:)', 'let matches=not ca_starts(h:,v: order,prefix:)'),
     ('hi:,prefix: matches,unique:)', 'hi:,prefix: matches,unique: not unique)'),
@@ -437,6 +438,133 @@ seeds.extend([
     ('if held or entering or pending', 'if held or not entering or pending'),
     ('not has or grant==current', 'not has and grant==current'),
     ('target==id and selected', 'target!=id and selected')])
+seeds.extend([
+    ('h[1]=session[0]+1\n\th[2]=1', 'h[1]=session[0]+1\n\th[2]=2'),
+    ('if h[4]!=0: return 2\n\tif h[9]==0', 'if h[4]==0: return 2\n\tif h[9]==0'),
+    ('same and not reusable and forward==direction', 'same and not reusable and forward!=direction'),
+    ('h.len>=15 and h[4]==0 and h[9]!=0', 'h.len>=15 and h[4]==0 and h[9]==0'),
+    ('if explicit or h[8]==0 or not same', 'if explicit or h[8]==0 or same'),
+    ('if repair: h[14]=base', 'if repair: h[14]=0'),
+    ('h[5]=h[2]\n\th[6]=as_u64(repair)', 'h[5]=0\n\th[6]=as_u64(repair)'),
+    ('if (action&2)!=0:\n\t\th[7]=base', 'if (action&2)!=0:\n\t\th[7]=0'),
+    ('if (command&4)!=0: return 2', 'if (command&4)==0: return 2'),
+    ('if h[8]!=0: return 2\n\treturn 1', 'if h[8]==0: return 2\n\treturn 1'),
+    ('if session[2]!=0: return 2', 'if session[2]==0: return 2'),
+    ('if session[0]==18446744073709551615', 'if session[0]!=18446744073709551615'),
+    ('or not col_notice_end(has:', 'or col_notice_end(has:'),
+    ('session[2]!=0 and session[0]==id', 'session[2]!=0 and session[0]!=id'),
+    ('if point: return 1\n\tif prior', 'if point: return 2\n\tif prior'),
+    ('if equal: return 1\n\tif h[2]', 'if equal: return 0\n\tif h[2]'),
+    ('if h[12]!=0: return plan|4', 'if h[12]==0: return plan|4'),
+    ('if not selection:\n\t\th[11]=0', 'if selection:\n\t\th[11]=0'),
+    ('if kind==3:\n\t\t\th[10]=1', 'if kind!=3:\n\t\t\th[10]=1'),
+    ('if h.len<15 or h[2]==18446744073709551615: return false', 'if h.len<15 or h[2]!=18446744073709551615: return false')])
+seeds.extend([
+    ('if h[2]==h[3]: return 5', 'if h[2]!=h[3]: return 5'),
+    ('numbered: points and h[1]!=0', 'numbered: points and h[1]==0'),
+    ('if not loaded: return 6', 'if loaded: return 6'),
+    ('h[8]=h[2]-h[3]', 'h[8]=h[2]+h[3]'),
+    ('if col_eq(a: at,b: hi): return 0', 'if not col_eq(a: at,b: hi): return 0'),
+    ('h[11]+8>=as_u64(key.len)', 'h[11]+2>=as_u64(key.len)'),
+    ('let suffix=key.tail(as_u32(h[11]))', 'let suffix=key.tail(as_u32(h[11])-1)'),
+    ('value[2]=col_u64(src: data,at: at+4+n)', 'value[2]=col_u64(src: data,at: at+3+n)'),
+    ('h[4]=generation\n\t\th[0]=2', 'h[4]=0\n\t\th[0]=2'),
+    ('if not marked: return 1\n\tlet root', 'if marked: return 1\n\tlet root'),
+    ('if old.len!=0:', 'if old.len==0:'),
+    ('if present:\n\t\tlet part=ca_bytes', 'if not present:\n\t\tlet part=ca_bytes'),
+    ('return code\n\n// Record the row completion', 'return 2\n\n// Record the row completion'),
+    ('((bits>>52)&2047)!=2047', '((bits>>52)&2047)==2047'),
+    ('id==target and same and prefix', 'id==target and not same and prefix'),
+    ('if ticket: return 2', 'if ticket: return 3'),
+    ('if deleted: return 1\n\tif ready', 'if deleted: return 2\n\tif ready'),
+    ('base_compare(a: lo,b: position)<0', 'base_compare(a: lo,b: position)<=0'),
+    ('present and held==wanted', 'present and held!=wanted'),
+    ('wanted==actual and col_eq(a: expected', 'wanted==actual or col_eq(a: expected'),
+    ('return keys==values', 'return keys!=values'),
+    ('h[9]+12+as_u64(suffix.len)>as_u64(data.len)', 'h[9]+12+as_u64(suffix.len)>=as_u64(data.len)')])
+seeds.extend([
+    ('h[p]): return 0\n\treturn w.pos', 'h[p]): return 0\n\treturn w.pos-1'),
+    ('edit w:,v: h[p+2]): return 0', 'edit w:,v: h[p+1]): return 0'),
+    ('bits<=9223372036854775808', 'bits<9223372036854775808'),
+    ('if forward!=was', 'if forward==was'),
+    ('before>index or after>count-index-1', 'before>=index or after>count-index-1'),
+    ('after>count-index-1', 'after>=count-index-1'),
+    ('count-index-1-after>64', 'count-index-1-after>=64'),
+    ('index-before>64', 'index-before>=64'),
+    ('position[position.len-1]=2', 'position[position.len-1]=1'),
+    ('if forward==side: extra=128', 'if forward==side: extra=127'),
+    ('as_u64(before)+as_u64(after)+1', 'as_u64(before)+as_u64(after)+2'),
+    ('if left<before: counts', 'if left>before: counts'),
+    ('if right<after: counts', 'if right>after: counts'),
+    ('if i==as_u32(forward): extra=128', 'if i==as_u32(forward): extra=129'),
+    ('if requested!=4294967295: n', 'if requested==4294967295: n'),
+    ('if n<counts[i]: n', 'if n>counts[i]: n'),
+    ('if n>available: n=available', 'if n<available: n=available'),
+    ('if i<=left: return 2*i-1', 'if i<left: return 2*i-1'),
+    ('if i-left<=right: return 2*(i-left)', 'if i-left<right: return 2*(i-left)'),
+    ('anchor and low and high and left==right', 'anchor and low and high and left!=right'),
+    ('not lease or coverage: return 0', 'not lease and coverage: return 0'),
+    ('if stationary: return 2', 'if stationary: return 1'),
+    ('if low_end: return 1', 'if low_end: return 0'),
+    ('if identity<count: return identity+1', 'if identity<=count: return identity+1'),
+    ('if lower<count: return lower+1', 'if lower<=count: return lower+1'),
+    ('if not checked: return 5', 'if checked: return 5'),
+    ('if located: return 6', 'if located: return 7'),
+    ('if gap: return 2\n\tif fallback', 'if gap: return 1\n\tif fallback'),
+    ('if fallback: return 3', 'if fallback: return 0'),
+    ('if retained>aim: aim=retained', 'if retained<aim: aim=retained'),
+    ('if available>aim: result[1]=aim+1', 'if available>aim: result[1]=aim'),
+    ('if open and available<aim:', 'if open and available<=aim:'),
+    ('if count==length and stopped', 'if count==length or stopped'),
+    ('or (local and prior)', 'or (local or prior)')])
+seeds.extend([
+    ('after>4294967294 or before>4294967294-after', 'after>4294967294 and before>4294967294-after'),
+    ('4294967294-after or center>18446744073709551611', '4294967294-after and center>18446744073709551611')])
+seeds.extend([
+    ('count!=2 or (not head and state)', 'count==2 or (not head and state)'),
+    ('not head and state): return false', 'head and state): return false'),
+    ('return col_head(found: head,value:', 'return col_head(found: not head,value:'),
+    ('return ca_validate_schema(spec:,local:,edit h:)', 'return ca_validate_schema(spec:,local: not local,edit h:)'),
+    ('if origin or h.len<8 or h[5]==0', 'if not origin or h.len<8 or h[5]==0'),
+    ('if mode==0: list=as_u32(h[d])', 'if mode==1: list=as_u32(h[d])'),
+    ('if owner==0: return false', 'if owner!=0: return false'),
+    ('result[1]=as_u32(h[owner])', 'result[1]=as_u32(h[owner])+1'),
+    ('result[0]=i\n\treturn true', 'result[0]=i+1\n\treturn true'),
+    ('return seq<=head', 'return seq<head'),
+    ('if not col_eq(a: prior,b: expected): return 7', 'if col_eq(a: prior,b: expected): return 7'),
+    ('mode==1 and origin', 'mode!=1 and origin'),
+    ('if uncertain: return 2\n\tif mode', 'if not uncertain: return 2\n\tif mode'),
+    ('if empty: return 1\n\t\tif origin', 'if empty: return 3\n\t\tif origin'),
+    ('bound and want!=actual', 'bound and want==actual'),
+    ('if marked: return 2\n\t\treturn 1', 'if marked: return 1\n\t\treturn 1'),
+    ('if not present: return 0\n\tif generation==live: return 3', 'if not present: return 0\n\tif generation!=live: return 3'),
+    ('if step==3 and layout: return 4', 'if step==3 or layout: return 4'),
+    ('if kind==0: return flags|2', 'if kind==0: return flags|1'),
+    ('if kind==1 and failed: return flags|12', 'if kind==1 and failed: return flags|4'),
+    ('return (flags&2)|28', 'return (flags&2)|24'),
+    ('if kind==3: return flags|48', 'if kind==3: return flags|16'),
+    ('if drain or owed: return 1', 'if drain and owed: return 1'),
+    ('if drain: return 1\n\t\t\treturn 2', 'if not drain: return 1\n\t\t\treturn 2'),
+    ('if advance: return 2', 'if not advance: return 2'),
+    ('if step>=3 and step<=5: return step+1', 'if step>3 and step<=5: return step+1'),
+    ('if oversize and reported==limit', 'if oversize or reported==limit'),
+    ('if kind==2 and empty: return 0', 'if kind==2 and empty: return 1'),
+    ('if strict or kind!=0: return 1', 'if strict and kind!=0: return 1'),
+    ('if step==1: return 3\n\tif step==2: return 4', 'if step==1: return 4\n\tif step==2: return 3'),
+    ('if kind==1: return 6\n\t\treturn 5', 'if kind!=1: return 6\n\t\treturn 5'),
+    ('if step==1 and local: return 2', 'if step==1 or local: return 2')])
+seeds.extend([
+    ('if word.len==0: return CA_NONE', 'if word.len==0: return 0'),
+    ('s: b"inline",edit dst:', 's: b"inlino",edit dst:'),
+    ('s: b"mixed",edit dst:', 's: b"mixad",edit dst:'),
+    ('s: b"resize",edit dst:', 's: b"resiza",edit dst:'),
+    ('s: b"native",edit dst:', 's: b"nativa",edit dst:'),
+    ('if col_eq(a: word,b: name.as_slice().take(n)): return tag', 'if col_eq(a: word,b: name.as_slice().take(n)): return tag+1'),
+    ('words[18]=layout', 'words[18]=0'),
+    ('words[i]=as_u32(COL_PROBE_DESCRIPTOR[i])', 'words[i]=as_u32(COL_PROBE_DESCRIPTOR[0])'),
+    ('width>4294967296 or header.len<3', 'width>=4294967296 or header.len<3'),
+    ('header[2]=as_u32(width-1)', 'header[2]=as_u32(width-1)+%1'),
+    ('return col_probe_text(id: first,edit dst:)', 'return col_probe_text(id: first+1,edit dst:)')])
 # Compile independent copies of the changed definitions and their callers
 # together. Each copy must fail its own named test on the real vectors.
 targets=('key key key key read start start start start start start rank declaration digest '
@@ -451,6 +579,12 @@ targets+=['delta']*4+['effects']*3+['protect']*3+['offer']*4
 targets+=['span_keys']*3+['prior']*5+['loaded']*5+['mark_steps']*5+['mark_limits']*6
 targets+=['reap']*16+['reap_limits']*6
 targets+=['view_index']*4+['notice']*3+['notice_body']*5+['notice_enter']*4+['notice_limits']*7
+targets+=['lease']*10+['lease_limits']*10
+targets+=['scan']*9+['patch']*4+['reader_limits']*9
+targets+=['held_bytes']*2+['run_reuse']*7+['run_sizes']*10+['run_limits']*15
+targets+=['run_limits']*2
+targets+=['engine_resume']*3+['engine_find']*6+['engine_state']*2+['engine_limits']*21
+targets+=['probe_tag']*6+['probe_schema']*2+['probe_demand']*3
 assert len(targets)==len(seeds)
 for before,_ in seeds: assert src.count(before)==1,before
 decls=list(re.finditer(r'^(?:@export_abi\n)?(?:(?:pub )?fn |const |record |sum )(\w+)',src+test,re.M))

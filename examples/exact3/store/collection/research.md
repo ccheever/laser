@@ -445,3 +445,63 @@ The other accepted malformed order keys. An exact single-slot loan
 and byte-by-byte corruption of the order header now reject both.
 The two sampled mutations in each of coverage, reclaim and window_change
 were all refused on the last runs.
+
+## Windows and shared dependencies
+
+The lease harness compiles the original methods over a scripted view
+provider for 64 histories. Scans compare the actual range boundaries,
+directions, limits, failures, generations and ordering for 220 histories.
+Twelve patch cases exercise marked and unmarked completion with edits,
+unavailable fields and held summaries. For run construction the oracle
+uses the original Held, View and side selection fragments. It compares
+three wire images, 128 reuse decisions (including negative zero), and
+96 side targets, lengths and slot traversals. Whole cache transitions
+also run in the integration suites. Isolated requests alone do not
+establish the cost of a long-lived view.
+
+The reader's first 160 scans missed a change from eight suffix bytes
+to two. Added suffix widths three through eight in ten contexts each.
+Two successive sampled trim audits accepted an OR changed to AND, first
+on the overflow guard and then on the length check. The arithmetic guard
+is now independently callable at the u32 and u64 maxima. Added short
+result and overlong input checks. The last sampled runs for lease,
+reader and run refused two faults each. The mutant builder initially
+reported "not enough values to unpack" for a selector crossing two
+function definitions. The selector now ends inside held_size.
+
+The typed loan first failed E0502 borrowing demand.anchor mutably and
+E0373 borrowing counts in a returned iterator. Ending the immutable
+loan before updating the anchor and moving counts into the iterator
+fixed those errors. Store API renaming initially left unknown identifiers
+SA_ENTRY_HEADER_BYTES and SA_MAX_BATCH_BYTES. The caller now uses SAPI
+names. Base snapshot 005 replaces 004. The C in the point key is a
+binary tag. Packet length casts are bounded by the four MiB view and
+256 row limits, and reclamation by the delete group limit.
+
+The first combined window check ended with
+`assert compiler()==start`, `AssertionError`. The shared pin advanced
+during file-host tests. The previous evidence covers only the earlier
+commit. A fresh integrated check is required at 2f0700f0.
+
+## Engine and probe rows
+
+The engine stores K's descriptor index alongside the caller's schema.
+The adapter reuses the collection API descriptor diagnostics. It holds
+typed slots while K requests the head write, prior-token check, page
+staging, extra writes and publication. A temporary batch iterator
+initially failed E0597. Taking its empty flag before dispatch fixes
+the lifetime. Corrupt records installed before startup gave
+`OpenStore(7, DamagedStore)` even after layout installation. A scripted
+Store now returns the malformed get_many reply only on resume. The
+first engine vectors missed a mutation negating local admission. An
+unowned resident descriptor now distinguishes it. Rust E0599 on
+Collection::clone was resolved with the fixture's struct update form.
+The mutation selectors for visibility and live-page protection now
+include their respective preceding guards.
+
+Probe names use a byte loan because returning a static slice produced
+LSR1002. A missed fallback then returned a slice in a u32 function
+(LSR0105). The first adapter replacement captured the schema projector
+instead of the original method, causing E0424 and E0425. The projector
+has its own name now. The harness also needed the Backend declaration
+(E0433). Both sampled engine and probe row faults were refused.
