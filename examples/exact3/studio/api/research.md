@@ -1,7 +1,8 @@
 # Port study
 
-The pre-audit rerun and pinned benchmark below give the current results.
-Earlier checkpoints record how the implementation changed.
+See [the audit response](AUDIT-RESPONSE.md) and the final section for
+the current implementation. Earlier measurements and samples below
+refer to the snapshots at c40c82a9d and its predecessors.
 
 ## Earlier checkpoints
 
@@ -52,11 +53,11 @@ The archived checkout passed 56 cases per arm and on Wasm. Lean
 approved 527 sites, leaving 359 checks. All seven original seeds failed.
 The dependent passed its one test, three explicit session checks passed
 and the adapter reproduced all 53 Rust vectors. The crate still has zero
-tests of its own. The full sampled faults are in [the log](oracle/kmutate.tsv).
+tests of its own. The full sampled faults are in the earlier log.
 
-## Pinned benchmark
+## Pre-audit benchmark
 
-[Eight pairs](oracle/bench.csv) of 50,000 refusal serializations per side
+Eight pairs of 50,000 refusal serializations per side
 gave a Rust median of 13.43 ms (7.91–22.12) and a K median of
 43.30 ms (24.16–51.81). K won 0 pairs. The paired child process
 peaked at 26,160 KiB RSS according to wait4. This number can include

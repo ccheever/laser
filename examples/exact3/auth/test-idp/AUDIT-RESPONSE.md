@@ -65,3 +65,11 @@ loop, stream operations, threads, mutexes, condition variable, waits,
 wakes, joining, clock and entropy. K owns provider state, service
 phases and the hold epoch. The protocol row retains its integrated
 claim after the redirect correction. Original tests remain replayed.
+
+## Reapplying the audit changes
+
+Both deadline mutations failed case 123. The refresh comparison
+failed case 126. Both query and space mutations failed case 61.
+Raising the seconds threshold by one trapped on multiplication
+overflow. Lowering it by one failed the stored deadline comparison
+in case 127. The latter change was previously thought equivalent.

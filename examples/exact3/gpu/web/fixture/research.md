@@ -1,7 +1,8 @@
 # Port study
 
-The pre-audit rerun and pinned benchmark below give the current results.
-Earlier checkpoints record how the implementation changed.
+See [the audit response](AUDIT-RESPONSE.md) and the final section for
+the current implementation. Earlier measurements and samples below
+refer to the snapshots at c40c82a9d and its predecessors.
 
 ## Earlier checkpoints
 
@@ -54,15 +55,15 @@ two boundary tests replace the old doubling guard. See
 [mutation equivalents](mutation-survivors.tsv) for the unused storage
 and redundant web validation changes. The first pass and the later
 resampling of replies used 40 seeds per file. The current
-[sample](oracle/kmutate.tsv) counts 77 initial refusals, one rejection
+sample counts 77 initial refusals, one rejection
 after adding the upload case and two equivalent changes at lines 23
 and 28. The two other storage-size explanations at lines 20 and 21
-belong to the earlier sample. The current slot guard matches debug
-Rust on overflow. It does not replicate optimized wrapping there.
+belong to the earlier sample. That slot guard matched debug
+Rust on overflow. It did not replicate optimized wrapping there.
 
-## Pinned benchmark
+## Pre-audit benchmark
 
-[Eight pairs](oracle/bench.csv) of 2,500 scene encodings per side
+Eight pairs of 2,500 scene encodings per side
 gave a Rust median of 54.97 ms (35.13–66.67) and a K median of
 57.10 ms (35.80–65.29). K won 2 pairs. The paired child process
 peaked at 25,060 KiB RSS according to wait4. This number can include
