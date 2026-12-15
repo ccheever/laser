@@ -360,13 +360,13 @@ fn audit_three() {
     for close in ["#", "##", "###"] {
         source_lines("x.rs", &format!("r##\"text\"{close}\n// comment\n"));
     }
-    for value in ["0xG","0b2","0o8","0x1G","","1.0.0","'unfinished","\"unfinished","01","0.", "truex"] {
+    for value in ["0xG","0b2","0o8","0x1G","","1.0.0","'unfinished","\"unfinished","01","0.", "truex","falsex","false","true","0.5","0xAB","0o7","0b1"] {
         let _ = validate(&format!("[[piece]]\npath = 'a'\nceiling = {value}"));
     }
     for text in ["path = 'x'\npath = 'y'", "\"日\" = 99999999999999999999", "x = 1\r\nx = 2\r\n", "a = [", "a = [[", "a = [[1]", "[[piece]]\npath=' x '\nceiling = 0x"] {
         let _ = validate(text);
     }
     for gap in [" ", "\n"] {
-        let _ = validate(&format!("x={}{}", "[".repeat(80), format!("{gap}[")));
+        let _ = validate(&format!("x={}{gap}[", "[".repeat(80)));
     }
 }

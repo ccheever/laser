@@ -6,11 +6,12 @@ fn event_capacity(n: usize) -> Result<usize, &'static str> {
 }
 
 fn wire_capacity(lengths: [usize; 5]) -> Result<usize, &'static str> {
+    // Scratch is sized by actual K demand. Long comments need almost
+    // no events. Each incoming slice has its own ABI length.
     let mut total = 128usize;
     for n in lengths {
         u32::try_from(n).map_err(|_| "input exceeds ABI capacity")?;
-        total = total.checked_add(n).ok_or("input capacity overflow")?;
+        total = total.saturating_add(n).min(65536);
     }
-    event_capacity(total)?;
     Ok(total)
 }

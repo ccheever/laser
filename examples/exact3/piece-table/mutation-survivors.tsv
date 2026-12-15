@@ -3,10 +3,10 @@ revision.lsrk	10	<	<=	After the final unterminated line the local cursor is disc
 revision.lsrk	51	true	false	pt_credit callers consume only the counter updates. No caller reads its boolean.
 revision.lsrk	143	true	false	pt_balance callers consume only the counter and writer updates. No caller reads its boolean.
 revision.lsrk	172	<	<=	The unterminated final query has already been emitted. The local cursor is discarded for all representable framed query buffers below u32::MAX.
-parse.lsrk	42	>	>=	The comparison runs only when the two bytes are unequal, so equality cannot change its result.
+parse.lsrk	43	>	>=	The comparison runs only when the two bytes are unequal, so equality cannot change its result.
 pool.lsrk	106	>	>=	At exact capacity the second disjunct already refuses the allocation because zero words remain.
 api.lsrk	142	false	true	All branches set good unconditionally before any read of its initial value.
 source.lsrk	122	text[end-1]==13	text[end-1]==12	Both carriage return and form feed at the line end are whitespace to the scanner. Removing either trailing byte cannot add a code token.
 api.lsrk	43	row<s.len	true	At EOF the local row cursor is discarded. Incrementing it still exits the loop, and the adapter bounds total input below u32::MAX/13.
 api.lsrk	43	<	<=	At EOF the local row cursor is discarded. Incrementing it still exits the loop, and the adapter bounds total input below u32::MAX/13.
-parse.lsrk	57	<	<=	base_toml returns a negative error or a positive word count including the 13-word root on empty input. Zero cannot be returned.
+parse.lsrk	58	<	<=	base_toml returns a negative error or a positive word count including the 13-word root on empty input. Zero cannot be returned.

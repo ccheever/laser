@@ -11,14 +11,20 @@ fn main() {
     }
     let limit = usize::try_from(u32::MAX).unwrap();
     let max_events = limit / 13;
+    assert_eq!(event_capacity(max_events), Ok(max_events * 13));
     assert_eq!(
-        wire_capacity([max_events - 128, 0, 0, 0, 0]),
-        Ok(max_events)
-    );
-    assert_eq!(
-        wire_capacity([max_events - 128, 0, 0, 0, 1]),
+        event_capacity(max_events + 1),
         Err("TOML events exceed ABI capacity")
     );
+    assert_eq!(wire_capacity([limit, limit, 0, 0, 0]), Ok(65536));
+    assert_eq!(wire_capacity([65536-129,0,0,0,0]), Ok(65535));
+    // Crossing the old 13-words-per-input-byte limit no longer rejects
+    // a sparse input before K can read it.
+    assert_eq!(wire_capacity([max_events + 1, 0, 0, 0, 0]), Ok(65536));
+    let sparse = format!("#{}\n[[piece]]\npath='x'\nceiling=3", "x".repeat(1024 * 1024));
+    assert_eq!(adapter::ceilings(&sparse), reference::ceilings(&sparse));
+    let dense = format!("[[piece]]\npath='{}'\nceiling=3", "a".repeat(65537));
+    assert_eq!(adapter::ceilings(&dense), reference::ceilings(&dense));
     assert_eq!(
         wire_capacity([1, limit + 1, 0, 0, 0]),
         Err("input exceeds ABI capacity")
@@ -97,7 +103,7 @@ fn scan() {
     println!("5000 source counts matched");
 }
 fn run(op: u32, old: &str, new: &str, msg: &str, ret: &str, files: &str) -> Result<String, String> {
-    let n = wire_capacity([old.len(), new.len(), msg.len(), ret.len(), files.len()]).unwrap();
+    let n = old.len() + new.len() + msg.len() + ret.len() + files.len() + 128;
     let mut t = vec![42; n * 12];
     let mut b = vec![0; n];
     let mut dst = vec![0; 4096 + n * 2];

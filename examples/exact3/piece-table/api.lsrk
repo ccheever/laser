@@ -10,11 +10,14 @@ fn pt_syntax(s: Slice[u8], p: PtState, edit w: PtWriter, edit dst: Slice[u8]) ->
 	var row: u32=0
 	let stop=p.at
 	let marks=p.width
+	var column: u32=0
 	var step0: u32=0
 	while step0<stop:
 		if s[step0]==10:
 			line+=1
 			start=step0+1
+			column=0
+		else if (s[step0]&192)!=128: column+=1
 		if pt_at(s:, i: step0, v: b"[[piece]]"): row=step0
 		step0+=1
 	var found=false
@@ -28,12 +31,16 @@ fn pt_syntax(s: Slice[u8], p: PtState, edit w: PtWriter, edit dst: Slice[u8]) ->
 				row+=1
 			if row<s.len and s[row]==61:
 				row+=1
-				while row<s.len and (pt_space_byte(s[row]) or s[row]==39 or s[row]==34):
+				while row<s.len and pt_space_byte(s[row]):
+					row+=1
+				while row<s.len and (s[row]==39 or s[row]==34):
 					row+=1
 				let first=row
 				while row<s.len and s[row]!=10:
 					row+=1
-				while row>first and (pt_space_byte(s[row-1]) or s[row-1]==39 or s[row-1]==34):
+				while row>first and pt_space_byte(s[row-1]):
+					row=row-1
+				while row>first and (s[row-1]==39 or s[row-1]==34):
 					row=row-1
 				let ok1029=pt_write(edit w:, edit dst:, b: s, a: pt_span(lo: first, hi: row))
 				found=true
@@ -46,7 +53,7 @@ fn pt_syntax(s: Slice[u8], p: PtState, edit w: PtWriter, edit dst: Slice[u8]) ->
 	let ok1251=pt_put(edit w:, edit dst:, v: b"]: TOML parse error at line ")
 	let ok1315=pt_number(edit w:, edit dst:, high: 0, low: as_u64(line))
 	let ok1374=pt_put(edit w:, edit dst:, v: b", column ")
-	let ok1419=pt_number(edit w:, edit dst:, high: 0, low: as_u64(p.at-start)+1)
+	let ok1419=pt_number(edit w:, edit dst:, high: 0, low: as_u64(column)+1)
 	let ok1486=pt_put(edit w:, edit dst:, v: b"\n ")
 	var width: u32=1
 	var num=line
@@ -58,7 +65,7 @@ fn pt_syntax(s: Slice[u8], p: PtState, edit w: PtWriter, edit dst: Slice[u8]) ->
 	let ok1675=pt_number(edit w:, edit dst:, high: 0, low: as_u64(line))
 	let ok1734=pt_put(edit w:, edit dst:, v: b" | ")
 	var end=start
-	while end<s.len and s[end]!=10 and (p.err==8 or s[end]!=13):
+	while end<s.len and s[end]!=10:
 		end+=1
 	let ok1845=pt_write(edit w:, edit dst:, b: s, a: pt_span(lo: start, hi: end))
 	let ok1913=pt_put(edit w:, edit dst:, v: b"\n")
@@ -67,8 +74,8 @@ fn pt_syntax(s: Slice[u8], p: PtState, edit w: PtWriter, edit dst: Slice[u8]) ->
 		let ok1989=pt_put(edit w:, edit dst:, v: b" ")
 		step1+=1
 	let ok2038=pt_put(edit w:, edit dst:, v: b" | ")
-	var step2: u32=start
-	while step2<stop:
+	var step2: u32=0
+	while step2<column:
 		let ok2118=pt_put(edit w:, edit dst:, v: b" ")
 		step2+=1
 	var step3: u32=0
@@ -85,6 +92,24 @@ fn pt_syntax(s: Slice[u8], p: PtState, edit w: PtWriter, edit dst: Slice[u8]) ->
 		let array=pt_put(edit w:, edit dst:, v: b"\nunclosed array, expected \x60]\x60")
 	else if p.err==10:
 		let radix=pt_put(edit w:, edit dst:, v: b"\ninteger number overflowed")
+	else if p.err==11:
+		let reason11=pt_put(edit w:, edit dst:, v: b"\ninvalid hexadecimal number")
+	else if p.err==12:
+		let reason12=pt_put(edit w:, edit dst:, v: b"\ninvalid binary number")
+	else if p.err==13:
+		let reason13=pt_put(edit w:, edit dst:, v: b"\ninvalid octal number")
+	else if p.err==14:
+		let reason14=pt_put(edit w:, edit dst:, v: b"\ninvalid fraction, expected digits")
+	else if p.err==15:
+		let reason15=pt_put(edit w:, edit dst:, v: b"\ninvalid float, expected nothing")
+	else if p.err==16:
+		let reason16=pt_put(edit w:, edit dst:, v: b"\ninvalid literal string, expected \x60'\x60")
+	else if p.err==17:
+		let reason17=pt_put(edit w:, edit dst:, v: b"\ninvalid basic string, expected \x60\x22\x60")
+	else if p.err==18:
+		let reason18=pt_put(edit w:, edit dst:, v: b"\ninvalid boolean, expected \x60true\x60")
+	else if p.err==19:
+		let reason19=pt_put(edit w:, edit dst:, v: b"\ninvalid boolean, expected \x60false\x60")
 	else if p.err==5:
 		let leading=pt_put(edit w:, edit dst:, v: b"\nunexpected leading zero, expected nothing")
 	else if p.err==6:
