@@ -64,8 +64,8 @@ last successful increment on a checked overflow. The adapter raises the
 same panic after copying it out. Unchecked arithmetic wraps in K.
 
 The 875 implementation lines exclude 3,269 vendored K lines, 622
-adapter lines, 676 harness and driver lines, 479 K helper and test lines,
-266 vector lines, 105 directed edits and the four-line shell wrapper.
+adapter lines, 676 harness and driver lines, 547 K helper and test lines,
+266 vector lines, 107 directed edits and the four-line shell wrapper.
 
 NaN results are compared by class. Other floating results use exact
 bits, including signed zeros. Serialized text is compared byte for byte.

@@ -2,8 +2,8 @@
 
 ## Outcomes and misses
 
-The [evidence](evidence.json) records 167 replay tests. These include
-131 generated from Rust, 34 private K tests and two tests from the
+The [evidence](evidence.json) records 172 replay tests. These include
+131 generated from Rust, 39 private K tests and two tests from the
 schema dependency. All ran on optimized native, ASan/UBSan, Pilot and
 Wasm. Lean approved 1,231 sites and left 774 residual sites on each
 target. Residual checks remain in the build.
@@ -102,7 +102,7 @@ three. All other survivors led to tests. One recheck still accepted
 removing the range-capacity guard. A two-record input now also tests
 that the short output stays unmodified. The three repeated-operator
 edits from the [original recheck](oracle/km/recheck.txt) are now in
-the same 105-entry mutation list. Each uses enough context to select
+the same 107-entry mutation list. Each uses enough context to select
 the correct occurrence in the join. These trials overlap the discovery
 runs and give no exhaustive mutation score.
 
@@ -133,3 +133,22 @@ a tuple index above u32, supplied corrupt sites and the four possible
 outcomes near usize::MAX for a successful omitted lookup. Separate K
 checks distinguish the first visit, test-only scan, final pair, wrapping
 mode and invalid winner before guard-count errors.
+
+The pinned baseline passed with 164 tests on each arm. A clean Git
+archive at 5801c643d then ran 167 per arm, 105 directed edits and all
+17 Rust tests. It observed 25 distinct native entry points over the Rust
+suite, six mounted traces and the linked vector generator. Internal
+calls include es_origin to es_trace and es_overlay, es_counted to
+es_omitted, es_select to es_resolve and es_code, es_value to es_suffix,
+and es_walk to es_reads. The diagnostics es_ranges_error and
+es_selection_error have K tests only.
+
+The second [discovery pass](oracle/km/audit) used the seven files at
+47f64fcd2 with `kmutate FILE.lsrk --root . --run 'python3 oracle/mutate.py --wasm'`.
+It rebuilt each copy with Lean for development Wasm and ran the local
+tests and vectors in Node. Of 280 edits, 274 were refused, none timed
+out, and four are [equivalent](mutation-survivors.tsv). The other two
+exposed a gap in the sort and a missing cursor assertion. The new
+three-name sort and derive-resumption test is paired with both edits
+in the directed native check. A test helper initially collided with
+es_message. Giving it the distinct name es_guard_message fixed the join.
