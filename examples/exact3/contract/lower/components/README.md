@@ -28,4 +28,4 @@ contract-lower.
 
 All fields of each shared type follow types.lsrk in declaration order.
 The five admission tests and the three internal sharing tests stay in Rust.
-The test meters belong to their harnesses. No harness or adapter lines yet.
+The test meters belong to their harnesses. The oracle and runner are scaffolding. See the evidence for counts.

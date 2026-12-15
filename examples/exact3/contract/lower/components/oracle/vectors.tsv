@@ -1,0 +1,30 @@
+name	0		
+name	1		$a11y
+name	2		$pop
+name	3		$pop$a11y
+name	0	Badge	Badge
+name	1	Badge	Badge$a11y
+name	2	Badge	Badge$pop
+name	3	Badge	Badge$pop$a11y
+name	0	Écran	Écran
+name	1	Écran	Écran$a11y
+name	2	Écran	Écran$pop
+name	3	Écran	Écran$pop$a11y
+name	0	Badge$pop	Badge$pop
+name	1	Badge$pop	Badge$pop$a11y
+name	2	Badge$pop	Badge$pop$pop
+name	3	Badge$pop	Badge$pop$pop$a11y
+work	8	1	1	0	0	0
+work	8	2	1	1	17	1
+work	8	2	2	2	34	2
+work	64	1	1	0	0	0
+work	64	2	1	1	129	1
+work	64	2	2	2	258	2
+design	0	0	Badge	1	3	1
+design	0	1	Badge	1	3	1
+design	1	0		1	3	1
+design	1	1		1	3	1
+design	2	0		0	0	0
+design	2	1		0	0	0
+design	3	0	Badge	1	3	1
+design	3	1	Badge	1	3	1

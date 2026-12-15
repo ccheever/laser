@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-contract/lower/src/components.rs,1455,src,untouched,0,,Interface only
+contract/lower/src/components.rs,1455,src,partial,2,names.lsrk,Definition names only. Preparation and publication remain in Rust.
 contract/lower/src/components_frames.rs,772,src,untouched,0,,Interface only
 contract/lower/src/components_tests.rs,141,test,untouched,0,,Five admission cases
 contract/lower/src/sharing.rs,806,src,untouched,0,,Interface only

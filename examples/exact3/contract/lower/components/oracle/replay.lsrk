@@ -1,7 +1,7 @@
 fn cl_components_test_name(base: Slice[u8], key: u32, want: Slice[u8]) -> bool:
   facets no_gc, fuel
   var dst: FixedArray[u8,64]=fixed_new()
-  let n=cl_components_def_name(base:, key:, edit dst: dst.as_mut_slice().take(want.len))
+  let n=cl_components_def_name(base:, key:, edit dst: dst.as_mut_slice().take_mut(want.len))
   if n!=want.len: return false
   return cl_same(a: dst.as_slice().take(n), b: want)
 

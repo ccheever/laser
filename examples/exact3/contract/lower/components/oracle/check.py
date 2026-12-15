@@ -65,6 +65,13 @@ def main(mode):
     if mode!='replay':
         proof=lean(run([laser,*native],'build'))
     if mode=='build': return
+    if mode=='bench':
+        original=(tree/'contract/lower/src/components.rs').read_text()
+        (work/'original.rs').write_text(original[original.index('pub(crate) struct ContextKey'):original.index('#[derive(Debug, Clone)]')])
+        shutil.copyfile(root/'bench.rs',work/'bench.rs')
+        run(['rustc','--edition=2021','-O','bench.rs','-L','.','-lstatic=components'],'bench_build')
+        print(run(['./bench'],'samples'))
+        return
     if mode=='record':
         (root/'vectors.tsv').write_bytes(harvest())
         return
@@ -92,7 +99,9 @@ def main(mode):
         assert 'FAIL test_cl_components_' in out,out[-1000:]
     assert compiler==digest(Path(shutil.which(laser)).read_bytes())
     if mode=='k': return
-    ev=dict(pins=dict(exact3=env['EXACT3_PIN'],compiler=env['K_PIN']),
+    version=run([laser,'--version'],'version').strip()
+    assert 'git='+env['K_PIN'] in version
+    ev=dict(compiler_version=version,pins=dict(exact3=env['EXACT3_PIN'],compiler=env['K_PIN']),
         compiler_sha256=compiler,host=platform.platform(),rust=run(['rustc','--version'],'rust',tree).strip(),
         joined_sha256=digest(source.encode()),vectors_sha256=digest(raw),
         rung1=dict(commands=['laser '+' '.join(native),'laser '+' '.join(wasm)+' --wasm-export laser_test_cl_components_*'],native=proof,wasm=wp),
