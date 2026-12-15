@@ -1,0 +1,7 @@
+@export_abi
+pub fn gc_growth(seed, now, at: u64, index: u32) -> u64:
+	facets no_gc
+	certify no_alloc, no_trap
+	let clock=GcClock(seed:, tick: now)
+	let key=gc_roll_key_words_u64(at)
+	return gc_world_roll_n_at(clock:, at: GcTick(value: at), key:, purpose: b"growth", index:)

@@ -1,0 +1,46 @@
+fn gh_ortho(edit m: Slice[f32]) -> bool:
+	facets no_gc
+	m[0]=0.1
+	m[5]=0.1
+	m[10]=0.1
+	m[15]=1.0
+	return true
+
+pub fn test_gh_project() -> bool:
+	facets no_gc
+	var m: FixedArray[f32, 16]=fixed_new()
+	let initialized=gh_ortho(edit m: m.as_mut_slice())
+	let a=gh_project_world_anchor(id: 1, x: 0.0, y: 0.0, z: 5.0, m: m.as_slice(), width: 1280.0, height: 800.0)
+	let b=gh_project_world_anchor(id: 2, x: 25.0, y: 0.0, z: 5.0, m: m.as_slice(), width: 1280.0, height: 800.0)
+	m[11]=-1.0
+	let c=gh_project_world_anchor(id: 3, x: 0.0, y: 0.0, z: 5.0, m: m.as_slice(), width: 1280.0, height: 800.0)
+	return a.visible and a.screen_x==640.0 and a.screen_y==400.0 and a.depth==0.5 and not b.visible and not c.visible
+
+pub fn test_gh_behind() -> bool:
+	facets no_gc
+	var m: FixedArray[f32, 16]=fixed_new()
+	let initialized=gh_ortho(edit m: m.as_mut_slice())
+	m[11]=-1.0
+	let a=gh_project_world_anchor(id: 9, x: 0.0, y: 0.0, z: 5.0, m: m.as_slice(), width: 800.0, height: 600.0)
+	return not a.visible and a.screen_x<0.0
+
+pub fn test_gh_pan() -> bool:
+	facets no_gc, fuel
+	var m: FixedArray[f32, 16]=fixed_new()
+	let initialized=gh_ortho(edit m: m.as_mut_slice())
+	var xyz: FixedArray[f32, 6]=fixed_new()
+	xyz[2]=5.0
+	var ids: FixedArray[u32, 2]=fixed_new()
+	ids[0]=42
+	ids[1]=42
+	var rows: FixedArray[u32, 10]=fixed_new()
+	var last: f32=10000.0
+	for i in 0..<8:
+		m[12]=-f64_to_f32(i32_to_f64(as_i32(i)))*0.1
+		let t=gh_project_all(frame: as_u64(i), ids: ids.as_slice(), xyz: xyz.as_slice(), m: m.as_slice(), width: 1280.0, height: 800.0, edit rows: rows.as_mut_slice())
+		if not t.valid or t.frame_index!=as_u64(i) or t.count!=2: return false
+		if gh_get(table: t, rows: rows.as_slice(), id: 42)!=0 or gh_get(table: t, rows: rows.as_slice(), id: 43)!=2: return false
+		let x=f32_from_bits(rows[1])
+		if rows[4]!=1 or x>=last: return false
+		last=x
+	return true

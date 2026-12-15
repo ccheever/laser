@@ -1,0 +1,3 @@
+pub fn test_ja_unwrapped_trap() -> bool:
+  facets no_gc
+  return not ja_passed(refused: 0, traps: 1) and ja_passed_after_trap_rewrite(0)

@@ -1,0 +1,6 @@
+// exact-layout-unit::fits uses one raw unit of tolerance.
+@export_abi
+fn balance_fits(used, offer: f64) -> bool:
+	facets no_gc
+	certify no_alloc, no_trap
+	return used<=offer+0.015625

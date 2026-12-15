@@ -1,0 +1,17 @@
+@export_abi
+
+pub fn md_request(op: u32, a: u32, b: u32, s: Slice[u8], arg: Slice[u8], kinds: Slice[u8], faces: Slice[u8], spoken: u32, edit w: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let error=md_init(s:, arg:, edit w:)
+	if error!=0: return error
+	w[MD_OP]=op
+	w[MD_SPEAK]=spoken
+	if op==4:
+		w[MD_RESULT]=w[MD_TOP]
+		let _=md_embed(a: MD_TEXT, b: w[MD_END], emit: true, edit w:)
+		return w[MD_ERR]
+	let _=md_blocks(edit w:)
+	let _=md_figures(edit w:)
+	w[MD_RESULT]=w[MD_TOP]
+	if op==5 or op==6: return md_segments(limit: a, split: op==6, edit w:)
+	return 3

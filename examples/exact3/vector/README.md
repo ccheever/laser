@@ -1,0 +1,93 @@
+# exact-vector in Laser K
+
+## Interface plan at fa6a2bcc
+
+This table maps the intended surface. [Coverage](coverage.csv) tracks which parts actually run.
+K borrows input slices for one call. The named owner controls mutation, logical
+length, capacity checks, publication and release. A failed capacity check leaves
+the unpublished suffix invalid. Discard scratch on traps. Indices are u32 and
+byte totals are u64. Strings cross as validated UTF-8. Fields and variants keep
+their source names or occupy ordered slots with those meanings. Reexports
+refer to the defining row. Rust under oracle is test scaffolding only.
+
+The host supplies plan tables and raw expression bytes. K must classify
+bindings and build ordered records and diagnostics before publishing bytes.
+Row sites become relative before deduplication. The serde Serialize surface
+maps to a K record visitor, with UTF-8 and variant tags owned by the encoder.
+
+
+### src/lib.rs
+
+| Rust | Planned K | State owner |
+|---|---|---|
+| `lower` | `vector_lower` | catalogue publisher |
+| `record` | `vector_record` | catalogue publisher |
+| `bake` | `vector_bake` | catalogue publisher |
+
+### src/lower.rs
+
+| Rust | Planned K | State owner |
+|---|---|---|
+| `Lowered` | `vector_Lowered` | lowering pass per SVG root |
+| `Refusal` | `vector_Refusal` | lowering pass per SVG root |
+| `lower_plan` | `vector_lower_plan` | lowering pass per SVG root |
+| `REFUSED` | `vector_REFUSED` | lowering pass per SVG root |
+| `template` | `vector_template` | lowering pass per SVG root |
+| Lowered | site, test_id, size, node_ids, record | lowering pass per SVG root |
+| Refusal | site, binding, what, fix | lowering pass per SVG root |
+
+### src/record.rs
+
+| Rust | Planned K | State owner |
+|---|---|---|
+| `Record` | `vector_Record` | record builder or checked wire cursor |
+| `Align` | `vector_Align` | record builder or checked wire cursor |
+| `Node` | `vector_Node` | record builder or checked wire cursor |
+| `Shape` | `vector_Shape` | record builder or checked wire cursor |
+| `Geometry` | `vector_Geometry` | record builder or checked wire cursor |
+| `Seg` | `vector_Seg` | record builder or checked wire cursor |
+| `Paint` | `vector_Paint` | record builder or checked wire cursor |
+| `Cap` | `vector_Cap` | record builder or checked wire cursor |
+| `Join` | `vector_Join` | record builder or checked wire cursor |
+| `Row` | `vector_Row` | record builder or checked wire cursor |
+| `Dynamic` | `vector_Dynamic` | record builder or checked wire cursor |
+| `Geometry::segments` | `vector_geometry_segments` | record builder or checked wire cursor |
+| `encode` | `vector_encode` | record builder or checked wire cursor |
+| `try_encode` | `vector_try_encode` | record builder or checked wire cursor |
+| `RUNTIME_MAX_NODES` | `vector_RUNTIME_MAX_NODES` | record builder or checked wire cursor |
+| `RUNTIME_MAX_SEGMENTS` | `vector_RUNTIME_MAX_SEGMENTS` | record builder or checked wire cursor |
+| `RUNTIME_MAX_DEPTH` | `vector_RUNTIME_MAX_DEPTH` | record builder or checked wire cursor |
+| `RUNTIME_MAX_WIRE_BYTES` | `vector_RUNTIME_MAX_WIRE_BYTES` | record builder or checked wire cursor |
+| `RUNTIME_MAX_COMPUTED_DASHES` | `vector_RUNTIME_MAX_COMPUTED_DASHES` | record builder or checked wire cursor |
+| `RUNTIME_MIN_DASH_PERIOD` | `vector_RUNTIME_MIN_DASH_PERIOD` | record builder or checked wire cursor |
+| `RUNTIME_MAX_COORD` | `vector_RUNTIME_MAX_COORD` | record builder or checked wire cursor |
+| `RUNTIME_MAX_STROKE_WIDTH` | `vector_RUNTIME_MAX_STROKE_WIDTH` | record builder or checked wire cursor |
+| `RUNTIME_MAX_MITER_LIMIT` | `vector_RUNTIME_MAX_MITER_LIMIT` | record builder or checked wire cursor |
+| `estimate_path_length` | `vector_estimate_path_length` | record builder or checked wire cursor |
+| `check_dash_budget` | `vector_check_dash_budget` | record builder or checked wire cursor |
+| `validate_runtime_wire` | `vector_validate_runtime_wire` | record builder or checked wire cursor |
+| `decode_runtime` | `vector_decode_runtime` | record builder or checked wire cursor |
+| Record | view_box, align, slice, label, nodes, rows | record builder or checked wire cursor |
+| Align | None, Fit | record builder or checked wire cursor |
+| Node | parent, transform, opacity, shape | record builder or checked wire cursor |
+| Shape | geometry, fill, fill_opacity, even_odd, stroke, stroke_opacity, width, cap, join, miter, dashes, dash_offset | record builder or checked wire cursor |
+| Geometry | Path, Ellipse, Rect | record builder or checked wire cursor |
+| Seg | Move, Line, Cubic, Close | record builder or checked wire cursor |
+| Paint | None, Current, Color, Row | record builder or checked wire cursor |
+| Cap | Butt, Round, Square | record builder or checked wire cursor |
+| Join | Miter, Round, Bevel | record builder or checked wire cursor |
+| Row | site, what | record builder or checked wire cursor |
+| Dynamic | Fill, Stroke, Color | record builder or checked wire cursor |
+
+## Replay
+
+From this directory in the lane, after sourcing lane-env.sh, run
+
+```bash
+(cd "$LANE_ROOT/rust" && cargo build --locked --offline --release -p exact-canvas -p exact-vector)
+bash oracle/check.sh
+```
+
+The script joins K sources in filename order, runs native parity, verifies
+each target, executes the Wasm tests in Node and links the generated bindings
+with oracle/check.rs. The unmodified crate is the reference only.

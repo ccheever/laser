@@ -1,0 +1,14 @@
+[workspace]
+[package]
+name="oracle"
+version="0.1.0"
+edition="2024"
+[dependencies]
+exact-sdui-wire={path="@WIRE@"}
+exact-engine-wire={path="@WIRE@/../../engine/wire"}
+[[test]]
+name="sdui_wire"
+path="@WIRE@/tests/sdui_wire.rs"
+[[bin]]
+name="compare"
+path="@DIR@/oracle/main.rs"

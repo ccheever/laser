@@ -1,0 +1,10 @@
+// All rows of tests/names.txt, with its escaped newline decoded.
+pub fn test_gd_names_fixture() -> bool:
+	facets no_gc, fuel
+	if gd_valid_name(b"save")!=0 or gd_valid_name(b"player.settings")!=0: return false
+	if gd_valid_name(b"slot-1")!=0 or gd_valid_name(b"A_9")!=0: return false
+	if gd_valid_name(b"")!=GD_NAME or gd_valid_name(b".")!=GD_NAME: return false
+	if gd_valid_name(b"..")!=GD_NAME or gd_valid_name(b".hidden")!=GD_NAME: return false
+	if gd_valid_name(b"a/b")!=GD_NAME or gd_valid_name(b"save tmp")!=GD_NAME: return false
+	if gd_valid_name(b"save\n")!=GD_NAME: return false
+	return gd_valid_name(b"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx")==GD_NAME
