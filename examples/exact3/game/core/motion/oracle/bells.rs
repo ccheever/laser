@@ -14,7 +14,7 @@ fn frame<const SEED: u8>(sim: &mut Sim, bells: u32, bytes: &mut Vec<u8>) {
             let at = bell(i);
             if let Some(r) = sim.looks().get::<Ring>(at) {
                 changes.push([0, i, 0, 0]);
-                changes.push([0, i, 1, r.until().unwrap().0 as u32]);
+                changes.push([0, i, 1, u32::try_from(r.until().unwrap().0).unwrap()]);
             }
         }
     }
@@ -29,7 +29,7 @@ fn frame<const SEED: u8>(sim: &mut Sim, bells: u32, bytes: &mut Vec<u8>) {
             source,
             e.index,
             (c.look() == Ring::ID) as u32,
-            until.map_or(0, |t| t.0 as u32),
+            until.map_or(0, |t| u32::try_from(t.0).unwrap()),
         ]);
     }
     let awake = sim.why_awake();
@@ -45,16 +45,16 @@ fn frame<const SEED: u8>(sim: &mut Sim, bells: u32, bytes: &mut Vec<u8>) {
     save(
         bytes,
         [
-            before as u32,
-            sim.looks().serial() as u32,
-            changes.len() as u32,
-            sim.deadline_work() as u32,
-            sim.deadline_storage() as u32,
+            u32::try_from(before).unwrap(),
+            u32::try_from(sim.looks().serial()).unwrap(),
+            u32::try_from(changes.len()).unwrap(),
+            u32::try_from(sim.deadline_work()).unwrap(),
+            u32::try_from(sim.deadline_storage()).unwrap(),
             latest.is_some() as u32,
-            latest.map_or(0, |v| v.0 as u32),
-            sim.tick().0 as u32,
+            latest.map_or(0, |v| u32::try_from(v.0).unwrap()),
+            u32::try_from(sim.tick().0).unwrap(),
             sim.tracks_moving(&view) as u32,
-            awake.tracks.len() as u32,
+            u32::try_from(awake.tracks.len()).unwrap(),
         ],
     );
     for row in changes {
@@ -64,7 +64,7 @@ fn frame<const SEED: u8>(sim: &mut Sim, bells: u32, bytes: &mut Vec<u8>) {
         let Owner::Entity(e) = track.owner else {
             unreachable!()
         };
-        save(bytes, [e.index, track.ends.0 as u32]);
+        save(bytes, [e.index, u32::try_from(track.ends.0).unwrap()]);
     }
 }
 fn run<const SEED: u8>(bells: u32, removal: bool) {
