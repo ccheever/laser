@@ -1,3 +1,18 @@
+fn style_catalogue(v:&at_views::Views,jobs:&[u32])->Vec<u8> {
+    let mut out=vec![0;jobs.len()/3];
+    let n=crate::at_bridge::at_selection_style_catalogue(&v.bindings,jobs,&mut out).unwrap();
+    assert_eq!(n as usize,out.len());
+    out
+}
+
+fn theme_words(plan:&exact_plan::Plan,v:&at_views::Views)->Vec<u8> {
+    let mut out=vec![0;plan.strings.len()];
+    let rows=at_views::theme_rows(plan);
+    let n=crate::at_bridge::at_selection_theme_words(&v.spans,&v.text,&rows,&mut out).unwrap();
+    assert_eq!(n as usize,out.len());
+    out
+}
+
 fn presentation_flags(plan:&exact_plan::Plan,jobs:&[u32],catalogue:&[u8])->Vec<u8> {
     let t=at_views::bytecode::Tables::new(plan);
     let mut work=vec![0;t.p.len()];
@@ -15,7 +30,8 @@ fn presentation_flags(plan:&exact_plan::Plan,jobs:&[u32],catalogue:&[u8])->Vec<u
 
 fn stamp_answers(plan:&exact_plan::Plan,v:&at_views::Views,jobs:&[u32])->Vec<u8> {
     let sites=at_views::sites(plan);
-    let (catalogue,metrics)=at_views::stamp_inputs(plan,jobs);
+    let catalogue=style_catalogue(v,jobs);
+    let metrics=theme_words(plan,v);
     let providers=presentation_flags(plan,jobs,&catalogue);
     let n=plan.bindings.len();
     let mut facts=vec![0;sites.len()+15*n];
@@ -56,6 +72,6 @@ pub(crate) fn style_refusals_for_product(plan:&exact_plan::Plan,tier:bool,canvas
         &scope,&pan,&answers,&jobs,&handles,tier,canvas,&mut out).unwrap();
     out[..used as usize].chunks_exact(2).map(|q|(q[0],match q[1] {
         65536=>"pan",65611=>"heightDragFor",65612=>"transformDragFor",
-        id=>exact_scene_images::uikit_style(id).unwrap().0
+        id=>at_views::STYLE_LABELS[id as usize]
     })).collect()
 }

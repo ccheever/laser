@@ -61,3 +61,7 @@ state_conditions.lsrk
 state_order.lsrk
 state_fold.lsrk
 class_single.lsrk
+border.lsrk
+component.lsrk
+style_values.lsrk
+shorthand_bind.lsrk

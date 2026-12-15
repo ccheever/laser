@@ -133,3 +133,26 @@ pub fn gr_presence_name(s: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	let w=gr_words(s)
 	return w.c
+
+// A public Presence may contain words outside the compact parser table.
+// Each UTF-8 word ends in FF. This preserves empty and repeated words.
+// The high word reports membership, the low word is the rendered length.
+pub fn gr_presence_public(code: u32,words,query: Slice[u8],edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	let refused=as_u64(gr_NONE)
+	if code>15 or not gr_utf8(query): return refused
+	var n=gr_line_words(value: code,edit dst:)
+	var p: u32=0
+	var found: u64=0
+	while p<words.len:
+		let rest=words.tail(p)
+		let len=gr_find(s: rest,c: 255)
+		if len==rest.len: return refused
+		let word=rest.take(len)
+		if not gr_utf8(word): return refused
+		if gr_eq(a: word,b: query): found=1
+		n=gr_put(edit dst:,p: n,s: b" ")
+		n=gr_put(edit dst:,p: n,s: word)
+		if n==gr_NONE: return refused
+		p+=len+1
+	return (found<<32)|as_u64(n)

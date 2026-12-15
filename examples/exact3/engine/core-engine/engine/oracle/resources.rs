@@ -52,6 +52,17 @@ mod exact_core_plan {
     }
 }
 use exact_core_plan::kept::KeptImage;
+// Keep the same observable decoder peer on both sides of this
+// scheduler probe. The typed image probe exercises the real decoder.
+mod ce_image {
+    use super::*;
+    pub fn decode(p: &Plan, image: &[u8], account: Option<&str>) -> Option<KeptImage> {
+        match account {
+            Some(_) => KeptImage::decode_for_account(p, image, account),
+            None => KeptImage::decode(p, image),
+        }
+    }
+}
 struct KeptStore { image: KeptImage, dirty: bool, conditional: std::collections::BTreeMap<u32,u32> }
 enum Reason { Table }
 struct Refusal { reason: Reason, detail: String, fix: &'static str }

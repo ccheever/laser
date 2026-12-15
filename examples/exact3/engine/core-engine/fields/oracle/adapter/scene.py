@@ -85,8 +85,16 @@ def install(code,body,scratch):
         else:
             call='''            let rows=R::of_mut(&mut self.1);
             let held=R::of_mut(self.0);
+            // Transferring a whole table preserves every row address.
+            match fields_bindings::ce_fields_side_visit(2,0,R::TABLE as u32,R::BY_NODE,
+                held.is_empty(),rows.is_empty(),false,false,false,&[],&[]).unwrap() {
+                0=>return,
+                2=>{*held=core::mem::take(rows); return;}
+                3=>(),
+                _=>unreachable!()
+            }
             for (key,payload) in core::mem::take(rows) {
-                // The two handles refer to the predecessor image and incoming
+                // The two handles refer to the lower bound and incoming
                 // row in this one table. Publish only the selected new handle.
                 let current=held.range(key..).next().map_or([0;4],|(&id,_)|[1,R::TABLE as u64,id,1]);
                 let incoming=[1,R::TABLE as u64,key,2];

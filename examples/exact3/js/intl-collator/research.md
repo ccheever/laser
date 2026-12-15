@@ -23,3 +23,24 @@ The evidence covers the pinned ICU data and targeted changes to that data. It do
 A million generated EXICU02 inputs found 149 differences in the first run. For wire 11215 Rust reported a bad Option discriminant while K reported end of buffer. A host-width marker count above u32::MAX caused the shared decoder to refuse before examining the available rows. A local wide scan fixed that earlier failure. The refreshed shared catalogue now visits those rows, so the local copy was removed. Six committed Rust examples cover invalid discriminants, booleans and UTF-8 with wide counts. A complete invalid marker distinguishes the Option guard independently of end-of-buffer. A second mutation targets the shared sequence guard.
 
 The audit exposed valid Chinese and Canadian French comparisons missed by the first million pairs. Before changing K, 300 of 768 new comparisons disagreed. The failures involved a partial trie path across skipped marks and Canadian French secondary comparison after a shared prefix. See AUDIT-RESPONSE.md for inputs and corrections. The current generator compares 2,225,217 outcomes and both cache counters, including the original million, a sweep of Chinese and Cantonese combinations, a second million mixed strings and a 128 MiB common prefix. An independent example exercises five adapter entries with one bypass and one changed K result per entry. No adapter derives a serde implementation.
+
+## Update 4 results
+
+Compiler 9d7587d8 and rustc 1.100.1 (20ddd0171 2026-11-25) on Linux x86-64. The 39 main tests and 15 additional ABI cases passed on native O3, ASan/UBSan, Pilot and Wasm. Native64 and Wasm32 each have 892 approved sites and 842 residual checks. The native residuals include 499 arithmetic overflow checks, 256 index checks and 87 slice, call or divisor checks. These remain runtime obligations. Both the crate and its dependent passed through the native adapter. See evidence.json for commands and individual counts.
+
+## Measurements
+
+Seven alternating release pairs from `./check.sh bench` on a shared host. The median was 2,489,649 ns in Rust and 8,630,599 ns in K. Both implementations run in the same process and check matching results. The wait4 peak below can include the launching process before exec. A separate direct run under GNU time peaked at 3,072 KiB for the combined binary. There is no per-language memory attribution.
+
+```text
+5000 cached numeric pairs, Rust ns, K ns
+2489649,13883357
+5361280,12238628
+2327775,10138764
+6444286,8630599
+5420820,5519088
+2346374,7423968
+2345542,5671877
+
+peak RSS KiB 21504
+```

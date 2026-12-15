@@ -116,6 +116,10 @@ linker and an 8 MiB Wasm stack.
   compiled mutants, compares the original tests and steering dependent,
   then runs additional adapter drivers. The original Rust suite runs
   unchanged before secondary test copies are instrumented.
+* After the full check, `bash oracle/churn.sh` measures graph storage
+  using the stock and adapter test executables in scratch. It checks
+  neighbor updates, erasures, warm allocations and live bytes at drop.
+  This separate measurement does not add to the integration count.
 * `CHECK_PHYSICS=1 bash check.sh` also requests the optional physics
   suite. See research.md for the observed reference failure.
 * `bash check.sh bench` runs the single offset-box smoke workload.

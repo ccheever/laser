@@ -12,25 +12,29 @@
       "$LASER build $TMPDIR/webcss.lsrk --lean --release --target=wasm32 -o $TMPDIR/webcss.wasm"
     ],
     "native64": {
-      "approved": 2,
-      "residual": 0
+      "approved": 67,
+      "residual": 40
     },
     "wasm32": {
-      "approved": 2,
-      "residual": 0
+      "approved": 67,
+      "residual": 40
     }
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "rung2": {
     "commands": [
+      "rustc -O --edition=2021 normalize.rs --cfg compare -L . -lstatic=webcss -o normalize",
+      "$TMPDIR/normalize",
       "rustc -O --edition=2021 numbers.rs -o numbers",
       "$TMPDIR/numbers",
       "$LASER test $TMPDIR/replay.lsrk --json --pilot-fuel 200000000",
       "$LASER test $TMPDIR/replay.lsrk --json --pilot-fuel 200000000",
       "$LASER test $TMPDIR/replay.lsrk --json --pilot-fuel 200000000"
     ],
+    "normalize": 66,
+    "generated_normalizations": 1000000,
     "numbers": 41,
-    "passed": 41,
+    "passed": 108,
     "arms": [
       "native-o3",
       "native-asan-ubsan",

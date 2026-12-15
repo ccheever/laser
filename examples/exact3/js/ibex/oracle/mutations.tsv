@@ -18,7 +18,7 @@ capsec_carriers	a==0x2002	a==0x2003
 host	label: b"typescript"	label: b"type"
 host	line>left	line>=left
 host	bytes[offset+i]	bytes[i]
-host	kind==384, edit dst:	kind==512, edit dst:
+host	kind==384: return base_sha384	kind==512: return base_sha384
 turn_host	steps[1]=steps[1]+1	steps[1]=steps[1]+2
 turn_host	if answer!=1: return 8	if answer!=1: return 7
 turn_host	if answer==1: next=1	if answer==1: next=2

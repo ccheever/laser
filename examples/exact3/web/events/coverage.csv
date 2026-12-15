@@ -1,8 +1,8 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-web/src/commands.rs,819,src,partial,2,commands.lsrk selection.lsrk scheme.lsrk,"Rust retains command traversal and caches, ID aliases, hook sequencing and diagnostics."
+web/src/commands.rs,819,src,partial,2,commands.lsrk selection.lsrk scheme.lsrk,"K folds the operation stream and sequences template edits. Rust retains the active walk, handler captures, ID maps and shared publication."
 web/src/destructive.rs,120,src,partial,2,destructive.lsrk,K requests ancestor and snapshot reads and writes the unreachable indexes. Rust supplies plan and expression facts and applies the selected arms.
 web/src/dialog_popover_tests.rs,113,test,replayed,0,oracle/integrate.py,Both popover cases passed against linked commands.
-web/src/events.rs,745,src,partial,2,events.lsrk arguments.lsrk bytes.lsrk edits.lsrk runtime.lsrk,"Rust obtains plan facts, sequences edits and collects strings. Reach geometry and row template come from siblings."
+web/src/events.rs,745,src,partial,2,events.lsrk arguments.lsrk bytes.lsrk edits.lsrk runtime.lsrk,"K drives retirement edits and selects gesture and edge reads. Rust still owns plan traversal and static spelling caches. Siblings supply reach geometry and row templates."
 web/src/focus.rs,200,src,partial,2,focus.lsrk diagnostic.lsrk,Rust enumerates sites and supplies expression and idref facts. K selects aliases and arms and formats ambiguity errors.
 web/src/press_haptic.rs,54,src,complete,2,press_haptic.lsrk press.lsrk,"K owns cue scans, lazy cache and emission deltas, attributes and scripts. Facts and page owners apply the outputs."
 web/src/press_rows.rs,54,src,complete,2,press_rows.lsrk encoding.lsrk press.lsrk,"K owns template lookup, alias and fallback order, source slots, flags and manifest. Rust converts slots to the caller map."
