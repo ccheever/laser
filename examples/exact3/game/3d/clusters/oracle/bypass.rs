@@ -114,6 +114,29 @@ fn check_grid() {
 }
 
 fn check_admission() {
+    assert_eq!(k::g3_lamp_registration(0).unwrap(), 127);
+    let mut buf = [0; 9];
+    assert_eq!(k::g3_lamp_name(1, &mut buf).unwrap(), 4);
+    assert_eq!(&buf[..4], b"Lamp");
+    assert_eq!(k::g3_lamp_report(0, &[], &[], 0, &mut []).unwrap(), 1);
+    let mut ids = [0; 3];
+    assert_eq!(k::g3_lamp_view(8, false, &mut ids).unwrap(), 0);
+    assert_eq!(ids, [1, 8, 0]);
+    let fault = k::G3ClusterFault { tag: 2 };
+    assert_eq!(k::g3_lamp_plan(fault, false).unwrap(), 1);
+    assert_eq!(k::g3_lamp_limit(301).unwrap(), 256);
+    assert_eq!(
+        k::g3_lamp_work(&Default::default(), &Default::default(), 7, false)
+            .unwrap()
+            .visited,
+        7
+    );
+    assert_eq!(k::g3_lamp_capacity(0, 3, 1).unwrap(), 4);
+    assert_eq!(
+        k::g3_lamp_text(0, fault, b"abc", b"d", &mut buf).unwrap(),
+        4
+    );
+    assert_eq!(&buf[..4], b"abcd");
     let len = k::g3_lamp_words(0, 1).unwrap();
     assert_eq!(len, 21);
     let mut bank = vec![0; len as usize];

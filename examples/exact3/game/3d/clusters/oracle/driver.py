@@ -101,6 +101,11 @@ pub fn test_g3_pose_{i}() -> bool:
 		if not g3_test_lamp_pose({name}.tail(j*316)): return false
 	return true
 """
+    for fixture,name in [('manager','G3_MANAGEMENT'),('reports','G3_PLACED'),('local_shader','G3_LOCAL_SHADER')]:
+        raw=bytes.fromhex((base/(fixture+'.hex')).read_text())
+        code+='\n'+literal(name,raw)
+    code+=(base/'manager.lsrk').read_text()
+    info['vectors'].update(registration=1,reports=64,view_edits=11,lamp_counters=8,local_shaders=8)
     return code
 
 mutations=[
@@ -155,9 +160,32 @@ def batch_reference(run,work,src,flags,update):
     shutil.copy(base/'batch.rs',work)
     shutil.copy(base/'index.rs',work)
     shutil.copy(base/'tiles.rs',work)
+    shutil.copy(base/'manager.rs',work)
+    shutil.copy(src/'text.rs',work/'original_text.rs')
+    shutil.copy(src/'clusters.wgsl',work)
+    def between(a,b): return stock[stock.index(a)+len(a):stock.index(b,stock.index(a)+len(a))]
+    counts=between('/// Development counts since the last reset; no clock is a verdict.','type SocketPose')
+    register=between('    register: |r| {','    },\n    sync:')
+    report=between('    report: |p, v| {','    },\n    forget:')
+    shader=between('    text: |lamps, text| {','    },\n    report:')
+    view=between('            let n = self\n                .views','            let force = out.fresh();')
+    add=between('                let work = self.views[n].1.work;', '            }\n        }\n    };')
+    forget=between('    forget: |s, v| ', ',\n};')
+    grid=(src/'clusters.rs').read_text()
+    cells=grid[grid.index('pub(crate) const CELLS:'):].splitlines()[0]
+    (work/'original_control.rs').write_text(counts+cells+'''
+fn register_lights(r:&mut Registrar) {'''+register+'''}
+fn report_light(p:&Posed,v:&ViewMath)->Option<Placed>{'''+report+'''}
+fn lamp_shader(lamps:&Manager,text:&mut String){'''+shader+'''}
+fn forget_view(s:&mut Manager,v:ViewId){'''+forget+'''}
+impl Manager{
+    fn view(&mut self,at:&At)->usize{let n=self.views'''+view+'''n}
+    fn append(&mut self,work:ClusterWork,out:&Output){'''+add+'''}
+}
+''')
     body=stock[stock.index('                    if !self.shadow_tiles.is_empty()'):stock.index('                    lights.push(light);')]
     (work/'original_tile.rs').write_text('impl Atlas {fn lookup(&self,scope:&Option<ViewId>,owner:&Owner,part:&u32,light:&mut LitRow){\n'+body+'}}\n')
-    run('rustc','--edition=2021','-O','-C','overflow-checks=yes',*flags,'batch.rs','-o','batch')
+    run('rustc','--edition=2021','-O','-C','overflow-checks=yes','-C','debug-assertions=yes',*flags,'batch.rs','-o','batch')
     run('./batch')
     rows=(work/'batch.bin').read_bytes()
     path=base/'batch.hex'
@@ -167,6 +195,12 @@ def batch_reference(run,work,src,flags,update):
     path=base/'tiles.hex'
     if update: path.write_text(rows.hex()+'\n')
     assert rows==bytes.fromhex(path.read_text()),'stock atlas lookup drift'
+
+    for name in ['manager','local_shader','reports']:
+        rows=(work/(name+'.bin')).read_bytes()
+        path=base/(name+'.hex')
+        if update: path.write_text(''.join(rows[i:i+80].hex()+'\n' for i in range(0,len(rows),80)))
+        assert rows==bytes.fromhex(path.read_text()),'stock '+name+' drift'
 
     rows=(work/'index.bin').read_bytes()
     path=base/'index.hex'
@@ -207,4 +241,19 @@ mutations.extend([
     ('if response==1: return 2', 'if response==1: return 1'),
     ('light[13]=key[8]', 'light[13]=key[9]'),
     ('if cmp==0: hi=mid', 'if cmp==2: hi=mid'),
+])
+
+mutations.extend([
+    ('if i==4: return 160+G3_GRID_CELLS*16','if i==4: return 156+G3_GRID_CELLS*16'),
+    ('name: b"Spot", edit dst:', 'name: b"spot", edit dst:'),
+    ('if (sort>>56)!=as_u64', 'if (sort>>55)!=as_u64'),
+    ('dst[3]=f32_to_bits(y+one)', 'dst[3]=f32_to_bits(y-one)'),
+    ('ids[j]=ids[j+1]', 'ids[j]=ids[j]'),
+    ('if fresh or seed.tag==1', 'if fresh and seed.tag==1'),
+    ('if count>256: return 256', 'if count>256: return 257'),
+    ('total.visited+delta.visited+instances','total.visited+delta.visited'),
+    ('if local>=0xffffffff-source: return 0xffffffff', 'if local>=0xffffffff-source: return 0'),
+    ('pat: b"var c = m[1].rgb;"', 'pat: b"var c = M[1].rgb;"'),
+    ('if seed.tag==6:', 'if seed.tag==7:'),
+    ('l.colour.w * l.colour.w * weight")','l.colour.w * weight")'),
 ])

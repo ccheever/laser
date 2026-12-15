@@ -97,6 +97,45 @@ def admission(src,registry):
                     assert!(g3_native::g3_lamp_tile(&mut self.bank,&mut self.pool,i as u32,&tiles,&keys,&mut words).unwrap());
                     light.data=words.map(f32::from_bits);
 """+stock[j:]
+    stock=stock.replace('#[cfg(not(exact_baked_shaders))]\nuse exact_game_core::data::Replaced;', '')
+    stock=stock.replace('use crate::clusters::{Grid, Light, CELLS};','use crate::clusters::{Grid, Light};')
+    stock=stock.replace('pub(crate) const CLASS: u64 = 127;', '')
+    stock=stock.replace('views: Vec<(ViewId, Grid)>,', 'views: Vec<Grid>, ids: Vec<u32>,')
+    i=stock.index('pub(crate) static HOOKS:')
+    j=stock.index('impl<M: crate::producer::models::Moving>',i)
+    stock=stock[:i]+(here/'manager.rs').read_text()+stock[j:]
+    stock=stock.replace('l.0.work = ClusterWork::default();','l.0.work = counters(l.0.work,ClusterWork::default(),0,true);')
+    stock=stock.replace('.map_or(ClusterWork::default(), |l| l.0.work)', '.map_or_else(|| counters(Default::default(),Default::default(),0,true), |l| l.0.work)')
+    stock=stock.replace('            let mut tiles=', '            let plan=k::g3_lamp_plan(self.fault(),out.fresh()).unwrap();\n            let mut tiles=')
+    i=stock.index('                #[cfg(debug_assertions)]\n                let again =')
+    j=stock.index('                let pair = if again',i)
+    stock=stock[:i]+"""                let again=plan&1!=0;
+"""+stock[j:]
+    i=stock.index('                    #[cfg(debug_assertions)]\n                    let tick=')
+    j=stock.index('                    let pose=interpolate',i)
+    stock=stock[:i]+"""                    let tick=plan&2!=0;
+"""+stock[j:]
+    i=stock.index('            if lights.len() > 256')
+    j=stock.index('        }\n    };\n}\nimpl Lamps {',i)
+    stock=stock[:i]+"""            let limit=k::g3_lamp_limit(lights.len().try_into().unwrap()).unwrap() as usize;
+            if lights.len()>limit {
+                crate::clusters::nearest(at,&mut lights);
+                #[cfg(debug_assertions)]
+                if lights.len()>limit {
+                    eprintln!("local lights: {} past {limit}; reduce lights reaching this view",lights.len()-limit);
+                }
+                lights.truncate(limit);
+            }
+            let n=self.view_loan(at.view,false);
+            self.views[n].update(at,lights,splits,out,plan&4!=0);
+            #[cfg(debug_assertions)]
+            {
+                let extra=if plan&8!=0 {out.records()} else {0};
+                for i in 0..extra { std::hint::black_box(i); }
+                self.work=counters(self.work,self.views[n].work,u64::from(extra),false);
+            }
+"""+stock[j:]
+    assert 'self.seed ==' not in stock and 'views: Vec<Grid>' in stock
     stock+=(here/'retain.rs').read_text()
     file.write_text(stock)
 

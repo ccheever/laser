@@ -13,9 +13,9 @@ root types.lsrk without changing their layouts.
 | Lamp::sample | g3_cluster_sample owns range, distance floor, window, incidence and spot interpolation |
 | lamps::list | g3_lamp_list supplies the look registry in Lamp and Spot order |
 | Lamps, Hooks, HOOKS, Solids::lamps, Solids::socket_lamps | g3_lamp_hooks selects ordinary or socket callbacks. Per-producer state owns sorted keys, live rows, retained poses, tiles and per-view grids. Registration exposes only requests to the renderer |
-| Lamps::sync, frame, frame_with | g3_lamp_sync validates a complete batch before changing rows. g3_lamp_frame resolves posed and socket inputs and emits the list for one view |
+| Lamps::sync, frame, frame_with | g3_lamp_sync validates a complete batch before changing rows. g3_lamp_visit, g3_lamp_plan and g3_lamp_pose select rows and request poses for g3_lamp_socket and g3_lamp_tile |
 | ClusterFault, Solids::cluster_seed | G3ClusterFault selects a development fault. The release path uses no fault |
-| ClusterWork, Solids::cluster_work and clear_cluster_work | G3ClusterWork holds the seven cumulative counts. The owner reads or resets them |
+| ClusterWork, Solids::cluster_work and clear_cluster_work | g3_lamp_work reads, accumulates and resets all seven G3ClusterWork counts |
 | Light, Projection, Grid, nearest | g3_cluster_light packs 16 words. g3_cluster_bounds, g3_cluster_score and g3_cluster_nearest handle projection, clipping and stable ranking. g3_grid_update maintains the masks and emits ordered buffer writes |
 
 The grid owner retains each view until the producer forgets it. It owns
@@ -92,3 +92,22 @@ g3_lamp_tile borrows the sorted atlas descriptors, each with eight key
 words and two tile words. It selects by scope, owner and part, preserving
 an unshadowed row on a miss. The Rust adapter supplies pose pairs,
 socket matrices and the atlas loans and executes the requested writes.
+
+
+## Hooks and view lifetime
+
+g3_lamp_registration publishes the sort class, the ordered look slots,
+then fragment buffer bindings and byte counts. g3_lamp_name supplies
+the names. g3_lamp_report borrows the matrix, viewport and translation
+and asks render-core to project a two-pixel square. A different sort
+class or an invisible point yields no report. g3_lamp_capacity sizes
+the output of each g3_lamp_text pass. The three passes append the kept
+source, install the local term and apply the requested development edit.
+
+The first word of the view loan counts the live IDs that follow it.
+Allow one spare slot on acquisition. g3_lamp_view selects the grid by
+slot, creates a slot on the first request and shifts subsequent slots
+on release. The host binds a grid to the returned index, retaining each
+view's bank across frames. A forget miss is 0xffffffff. A short or
+invalid loan returns 0xfffffffe. g3_lamp_plan selects pose refresh, tick,
+buffer refresh and work sampling. g3_lamp_limit caps the nearest list.

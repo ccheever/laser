@@ -196,3 +196,20 @@ rows, stable replacements and the 64-slot and quarter-live thresholds.
 The Rust overlay keeps opaque pose loans and the callback signatures.
 K stores the key bytes, manages the sorted row permutation and chooses
 which cache survives each publication.
+
+## Lamp callbacks
+
+The callbacks expose a second ownership boundary inside the 3D producer.
+A count and one ID per live view suffice to let K select, reuse and
+release grids. The adapter binds the opaque render-core cache loans by
+index. The admission owner publishes a relocation for each retained row
+before any key can move. Both lookup tables preserve insertion order.
+
+The harness compiles the original registration, placement, view lookup,
+forget, text and counter bodies against small collectors. It records
+the registered looks and fragment buffers, 64 perspective and orthographic
+placements, 11 view edits, eight counter deltas and eight text edits.
+The K report uses the published render-core projection. Shader edits
+use the game-data replace implementation. The adapter still dispatches
+typed registration requests, links borrowed pose pairs and binds the
+K-owned view slots to their grid storage.
