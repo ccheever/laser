@@ -163,3 +163,82 @@ fn design_measures() {
         );
     }
 }
+
+#[test]
+fn design_role_vectors() {
+    let mut cases = std::collections::BTreeSet::new();
+    for r in exact_kernel_style::COLOR_ROLES {
+        cases.insert(r.name.to_string());
+        cases.insert(r.alias.to_string());
+        cases.insert(format!("-exact-{}", r.name.to_ascii_uppercase()));
+        cases.insert(format!("var(--exact-{}, red)", r.name));
+    }
+    for s in [
+        " x",
+        " label",
+        "label ",
+        " LABEL ",
+        " Canvas ",
+        "label\u{2002}",
+        "東京",
+        "var(--exact-label",
+        "var(--exact-accent, LinkText)",
+        "var(--exact-accent, Canvas)",
+        "VaR( --EXACT-Accent-Text,\u{a0} AccentColorText )",
+        "var(--exact-accent, -exact-link)",
+        "var(--exact-accent, -exact-label)",
+        "-exact-",
+        "VAR(--exact-linktext)",
+        "i.n.k",
+        "-other",
+        "",
+    ] {
+        cases.insert(s.to_owned());
+    }
+    for s in cases {
+        println!("DESIGN {}", serde_json::json!(["role", s, role_named(&s)]));
+    }
+}
+
+#[test]
+fn design_mode_vectors() {
+    let mut cx = LowerCx::default();
+    let span = Span::point(14, 12);
+    let text = |s: &str| Expr::Str(s.into(), span);
+    let computed = || Expr::Ident("computed".into(), span);
+    for n in 0..=2 {
+        cx.axes = vec![
+            ("size".into(), vec!["s".into(), "m".into()]),
+            ("tone".into(), vec!["day".into(), "night".into()]),
+        ];
+        cx.axes.truncate(n);
+        for args in [
+            vec![],
+            vec![text("s")],
+            vec![computed(), text("x")],
+            vec![text("size"), computed()],
+            vec![text("tone"), text("night")],
+            vec![text("tone"), text("dawn")],
+            vec![text("size"), text("m")],
+            vec![text(""), text("")],
+            vec![text("size"), text("x"), computed()],
+        ] {
+            let literals: Vec<_> = args
+                .iter()
+                .map(|a| match a {
+                    Expr::Str(s, _) => Some(s),
+                    _ => None,
+                })
+                .collect();
+            let answer = set_mode_args(&cx, &args, span).err().map(|e| {
+                assert_eq!(e.id, "forma-mode");
+                assert_eq!(e.span, span);
+                e.message
+            });
+            println!(
+                "DESIGN {}",
+                serde_json::json!(["mode", literals, cx.axes, answer])
+            );
+        }
+    }
+}

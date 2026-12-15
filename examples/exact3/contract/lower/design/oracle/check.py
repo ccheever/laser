@@ -37,13 +37,13 @@ def check(source,rows):
     assert n==passed and n>0 and '3-arm parity' in log
     suite=suite.replace('pub fn test_cl_design_', '@export_abi\npub fn test_cl_design_')
     (work/'suite.lsrk').write_text(suite)
-    exports=re.findall(r'^pub fn (test_cl_design_\w+)\(',suite,re.M)
+    exports=re.findall(r'^(?:pub )?fn (test_(?:cl_design_|sc_)\w+)\(',suite,re.M)
     assert len(exports)==n
     args=[laser,'build','suite.lsrk','--target=wasm32','--release','--lean']
     for name in exports:
         args+=['--wasm-export','laser_'+name]
     run('wasm',args)
-    commands['wasm']=commands['wasm'].split(' --wasm-export')[0]+' --wasm-export laser_<each test_cl_design_*>'
+    commands['wasm']=commands['wasm'].split(' --wasm-export')[0]+' --wasm-export laser_<each design and schema test>'
     print(run('node',['node',oracle/'wasm.js',str(n)]),flush=True)
     return dict(vectors=len(rows),tests=n,wasm=n)
 
@@ -60,20 +60,33 @@ def mutate(source,rows,selected=None):
     action='if [ -n "${LANE_ROOT:-}" ]; then . "$LANE_ROOT/lane-env.sh"; fi; cat prefix '+' '.join(parts)+' tests > trial.lsrk && "$LASER" test trial.lsrk'
     stats={}
     failures=[]
-    for p in selected or parts:
-        tag={'packages':'span base ns merge reference','retained':'retain','bind':'fold bind profiles','scheme':'scheme','theme':'pins leaves kind number measure profile','scan':'words expr selected'}[Path(p).stem]
+    # Check the latest modules first. Keep only successes with the
+    # same compiler, full implementation and exact generated test text.
+    for p in selected or reversed(parts):
+        tag={'packages':'span base ns merge reference','retained':'retain','bind':'fold bind profiles','roles':'role admit mode','literals':'literals','scheme':'scheme','theme':'pins leaves kind number measure profile','scan':'words expr selected'}[Path(p).stem]
         chosen=[row for row in rows if (json.loads(row)[0] in (tag or '').split() if row.startswith('[') else p=="packages.lsrk")]
         assert chosen
         (trial/'tests').write_text(replay(chosen))
         table=work/(p+'.tsv')
-        try:
-            run('mutate_'+p,['kmutate',p,'--root','.','--seed','1121','--max','4','--out',table,'--run',action],trial)
-        except SystemExit as exc:
-            print(str(exc),flush=True)
-            failures.append(p)
-            continue
+        args=['kmutate',p,'--root','.','--seed','1121','--max','4','--out',table,'--run',action]
+        stamp=work/(p+'.stamp')
+        key=hashlib.sha256(json.dumps([pin,source,(work/'types.lsrk').read_text(),
+            (trial/'tests').read_text(),list(map(str,args))]).encode()).hexdigest()
+        def fingerprint():
+            return key+' '+hashlib.sha256(table.read_bytes()).hexdigest()
+        if selected is None and table.exists() and stamp.exists() and stamp.read_text()==fingerprint():
+            commands['mutate_'+p]=' '.join(map(str,args))+' (reused exact inputs)'
+        else:
+            stamp.unlink(missing_ok=True)
+            try:
+                run('mutate_'+p,args,trial)
+            except SystemExit as exc:
+                print(str(exc),flush=True)
+                failures.append(p)
+                continue
         cases=list(csv.DictReader(table.open(),delimiter='\t'))
-        assert cases and all(r['result']=='refused' for r in cases)
+        assert len(cases)==4 and all(r['result']=='refused' and r['file']==p for r in cases)
+        stamp.write_text(fingerprint())
         stats[p]=len(cases)
         print(p,stats[p],'mutations refused',flush=True)
     if failures: sys.exit("Failed mutation checks: "+", ".join(failures))

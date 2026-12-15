@@ -25,7 +25,7 @@ def install(lower,work):
     package.write_text(references.apply(original))
     patch(src/'theme/scan.rs','scan.rs')
     scan=src/'theme/scan.rs'
-    original=scan.read_text()
+    original=scan.read_text()+'\n'+(here/'literals.inc').read_text()
     a=original.index("fn expressions<'t>")
     b=original.index('/// Whether `word` is a dotted',a)
     original=original[:a]+(here/'expressions.inc').read_text()+original[b:]

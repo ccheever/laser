@@ -61,3 +61,31 @@ invalidates the request. Keep the input generation live through bind.
   trimmed text. Lend twice the sum of key and token counts in work
   words. Result pairs identify the declaration and its original
   source value. Freeze originals until all substitutions finish.
+* The joined role resolver uses the lead's kernel schema types, ROM,
+  common and build/rows files. It emits the canonical spelling into
+  caller storage. High word 0xffffffff with low word zero means
+  unrecognized, both all ones means malformed or insufficient space.
+  Admission returns zero or a high diagnostic class (1 reserved, 2 tint)
+  and low message length. Pass the host role spelling if present.
+  For setMode, pass arity and both literal flags even when neither
+  operand has text. Supply at least eleven bytes for the prefix.
+* Literal scan takes the same tree as leaves. Store a plain leaf's kind
+  in its second word (other 0, string 1, number 2, template 3). Use
+  a stack and result of one word per node. Retain the expression
+  generation while reading the returned ordinals. A one in bit 32
+  means all strings and a one in bit 33 means all numbers. No binding
+  substitution on this path. Only descend through the body of a let.
+
+## Remaining integration needs
+
+* Entry needs to lend the checked syntax and expanded component roots,
+  issue the typing and property requests, and take ClLowerCapture
+  exactly once. Connect ClRead and ClLeft through grouped rows before
+  a capture can be transferred. The isolated adapter invokes the
+  original typed Rust providers.
+* Expose a shared lifetime for the mutable merged Forma packet, the
+  vocabulary and the complete checked reply including icons and dials.
+  The local check can borrow a typed projection of one generation. It
+  cannot store raw indices in a different generation or retain them
+  across the next fold. Expose the declared profile scope, lengths
+  and scale replies for the same generation. No new fields requested.

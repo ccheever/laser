@@ -129,6 +129,10 @@ fn design_profile_vectors() {
     }
     for items in [
         vec!["#123456"],
+        vec![
+            "color(--brand 0.1 0.2 0.3 0.4)",
+            "color(--brand 0.2 0.2 0.3 0.4)",
+        ],
         vec!["color(--brand 0.1 0.2 0.3 0.4)", "t0", "t1", "t0"],
         vec![
             "t2",
@@ -157,6 +161,10 @@ fn design_profile_vectors() {
             text.push_str(&format!("  t{i} = {s}\n"));
         }
         let mut design = forma::parse(&text).unwrap();
+        if items.len() == 2 {
+            design.tokens[0].name.value = "label".into();
+            design.tokens[1].name.value = "-exact-label".into();
+        }
         let (keys, rows, bytes) = design_packet::profile_rows(&design);
         let names: Vec<_> = design.tokens.iter().map(|t| t.name.value.clone()).collect();
         let values: Vec<_> = design

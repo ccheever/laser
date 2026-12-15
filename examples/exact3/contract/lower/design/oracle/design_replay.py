@@ -44,7 +44,8 @@ def replay(rows):
         ['var buf: FixedArray[u32,1]=fixed_new()', 'return cl_theme_retained_scan(keep: true, stop: false, declared: 0, views: 0, carried: 0, offer: buf.as_slice())==CL_NONE'],
         ['var buf: FixedArray[u8,5]=fixed_new()', 'var seen: FixedArray[u8,1]=fixed_new()', 'return cl_theme_check_pins(text: b"a=b", axes: b"x", edit seen: seen.as_mut_slice(), edit dst: buf.as_mut_slice())==CL_NONE']
     ])
-    return '\n'+Path(__file__).with_name('boundary.lsrk').read_text()+''.join(f'\npub fn test_cl_design_{i}() -> bool:\n  facets fuel\n  '+'\n  '.join(body)+'\n' for i,body in enumerate(bodies))
+    guards=Path(__file__).with_name('guards.lsrk').read_text() if any(r.startswith(('["role"', '["literals"')) for r in rows) else ''
+    return '\n'+Path(__file__).with_name('boundary.lsrk').read_text()+guards+''.join(f'\npub fn test_cl_design_{i}() -> bool:\n  facets fuel\n  '+'\n  '.join(body)+'\n' for i,body in enumerate(bodies))
 
 def byte_string(data):
     return 'b"'+''.join(f'\\x{b:02x}' for b in data)+'"'
@@ -130,6 +131,35 @@ def private(case):
         for i,(p,n) in enumerate(pairs):
             code.append(f'if buf[{2*i}]!={p} or buf[{2*i+1}]!={n}: return false')
         return code+['return true']
+    if tag=='role':
+        name,role=data
+        expected=(role[0]<<32 | len(role[1].encode())) if role else 0xffffffff00000000
+        return ['var buf: FixedArray[u8,256]=fixed_new()',
+            f'let word=cl_theme_role_named(name: {literal(name)}, edit dst: buf.as_mut_slice())',
+            f'return word==0x{expected:016x} and buf.as_slice().eq_at(0,{literal(role[1] if role else "")})']
+    if tag=='admit':
+        name,host,role,answer=data
+        index=role if role is not None else 'CL_NONE'
+        code={'lower-theme-name':1,'lower-theme-tint':2}[answer[0]] if answer else 0
+        msg=answer[1] if answer else ""
+        return ['var buf: FixedArray[u8,256]=fixed_new()',
+            f'let word=cl_theme_admitted(name: {literal(name)}, host: {literal(host)}, role: {index}, edit dst: buf.as_mut_slice())',
+            f'return word==0x{(code<<32 | len(msg.encode())):016x} and buf.as_slice().eq_at(0,{literal(msg)})']
+    if tag=='mode':
+        args,axes,error=data
+        buf=b''.join(packed(name)+le(len(values))+b''.join(map(packed,values)) for name,values in axes)
+        axis,val=(args+[None,None])[:2]
+        return ['var seen: FixedArray[u8,4]=fixed_new()','var buf: FixedArray[u8,256]=fixed_new()',
+                f'let n=cl_theme_set_mode_args(arity: {len(args)}, literal_axis: {boolean(axis is not None)}, literal_value: {boolean(val is not None)}, axis: {literal(axis or "")}, value: {literal(val or "")}, axes: {byte_string(buf)}, edit seen: seen.as_mut_slice(), edit dst: buf.as_mut_slice())',
+                f'return n=={len((error or "").encode())} and buf.as_slice().eq_at(0,{literal(error or "")})']
+    if tag=='literals':
+        nodes,strings,numbers,leaves,all_values=data
+        flags=int(strings)+2*int(numbers)
+        checks=array('nodes',nodes)+['var work: FixedArray[u32,32]=fixed_new()','var dst: FixedArray[u32,32]=fixed_new()']
+        for templates,indices in [(False,leaves),(True,all_values)]:
+            checks.append(f'if cl_theme_scan_literals(nodes: nodes.as_slice(), root: {len(nodes)//4-1}, templates: {boolean(templates)}, edit stack: work.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut({len(indices)}))!=0x{flags:08x}{len(indices):08x}: return false')
+            checks.extend(f'if dst[{i}]!={v}: return false' for i,v in enumerate(indices))
+        return checks+['return true']
     if tag=='pins':
         text,axes,error=data
         buf=b''.join(packed(name)+le(len(values))+b''.join(map(packed,values)) for name,values in axes)

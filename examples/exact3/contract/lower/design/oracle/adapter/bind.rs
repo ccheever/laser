@@ -44,3 +44,41 @@ pub(crate) fn fold(
             .collect();
     }
 }
+
+fn admitted(
+    sink: &mut dyn Sink,
+    name: &str,
+    role: Option<&(u8, String)>,
+    value: &forma::Folded,
+    (line, col): (u32, u32),
+    origin: &Origin,
+) -> bool {
+    let span = sink.span(origin, line, col);
+    let host = match value {
+        forma::Folded::Host(forma::Host::Role(s)) => s.as_str(),
+        _ => "",
+    };
+    let mut out = vec![0; name.len() + host.len() + 128];
+    let answer = crate::ffi::cl_theme_admitted(
+        name.as_bytes(),
+        host.as_bytes(),
+        role.map_or(u32::MAX, |r| u32::from(r.0)),
+        &mut out,
+    )
+    .unwrap();
+    if answer == 0 {
+        return true;
+    }
+    let id = match answer >> 32 {
+        1 => "lower-theme-name",
+        2 => "lower-theme-tint",
+        _ => panic!("malformed admission"),
+    };
+    out.truncate(answer as u32 as usize);
+    sink.push(LowerError {
+        id,
+        message: String::from_utf8(out).unwrap(),
+        span,
+    });
+    false
+}

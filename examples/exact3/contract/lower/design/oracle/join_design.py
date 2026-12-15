@@ -10,7 +10,10 @@ def build(work):
     # Only load the foundation routines needed by the group.
     base = '\n'.join(join.joined(root.parent/'vendor/base'/(p+'.lsrk')).expandtabs(2)
                      for p in ('fields','text','checksum','radix','cursor'))
-    text = '\n'.join([base, join.joined(root.parent/'types.lsrk'),
+    schema = root.parent/'vendor/kernel/style/vendor/kernel/schema'
+    roles = '\n'.join(join.joined(schema/(p+'.lsrk')).expandtabs(2)
+                      for p in ('types','rom','common','build/rows'))
+    text = '\n'.join([base, roles, join.joined(root.parent/'types.lsrk'),
                       join.joined(root.parent/'foundation/bytes.lsrk'),
                       join.joined(root.parent/'vendor/forma/core/name.lsrk').expandtabs(2),
                       join.joined(root.parent/'assets/vendor/kernel/style/words.lsrk').expandtabs(2),

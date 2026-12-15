@@ -85,3 +85,60 @@ fn design_scan_vectors() {
         );
     }
 }
+
+#[test]
+fn design_literal_vectors() {
+    let span = Span::point(7, 2);
+    let word = |s: &str| Expr::Str(s.into(), span);
+    let id = || Expr::Ident("a".into(), span);
+    let num = || Expr::Number(1.0, span);
+    let template = || Expr::Template(vec![TemplatePart::Text("part".into())], span);
+    let pair = |x, y| Expr::Ternary(Box::new(id()), Box::new(x), Box::new(y), span);
+    let bind = |x, y| Expr::Let {
+        name: "a".into(),
+        value: Box::new(x),
+        body: Box::new(y),
+        span,
+    };
+    for exp in [
+        num(),
+        word("a"),
+        id(),
+        template(),
+        pair(word("yes"), word("no")),
+        pair(num(), num()),
+        pair(num(), word("a")),
+        pair(template(), word("ok")),
+        bind(word("hidden"), id()),
+        bind(word("hidden"), num()),
+        bind(num(), pair(word("x"), pair(template(), word("z")))),
+    ] {
+        let (nodes, items) = super::design_packet::leaf_rows(&exp);
+        let mut leaves = vec![];
+        literal_leaves(&exp, &mut leaves);
+        let mut strict = vec![];
+        values(&exp, &mut strict);
+        let index = |s: &str| {
+            items
+                .iter()
+                .position(|x| match x {
+                    Expr::Str(v, _) => v == s,
+                    Expr::Template(..) => s == "part",
+                    _ => false,
+                })
+                .unwrap()
+        };
+        let actual: Vec<_> = leaves.iter().map(|x| index(&x.0)).collect();
+        let all: Vec<_> = strict
+            .iter()
+            .map(|x| {
+                assert!(x.2);
+                index(&x.0)
+            })
+            .collect();
+        println!(
+            "DESIGN {}",
+            serde_json::json!(["literals", nodes, literal(&exp), number(&exp), actual, all])
+        );
+    }
+}

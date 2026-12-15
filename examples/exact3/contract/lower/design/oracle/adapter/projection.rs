@@ -70,6 +70,9 @@ pub(super) fn leaf_rows<'a>(expr: &'a Expr) -> (Vec<u32>, Vec<&'a Expr>) {
                 visit(body, ids, nodes, items),
             ],
             Expr::Ident(name, _) => [3, key(name), 0, 0],
+            Expr::Str(..) => [0, 1, 0, 0],
+            Expr::Number(..) => [0, 2, 0, 0],
+            Expr::Template(..) => [0, 3, 0, 0],
             _ => [0, 0, 0, 0],
         };
         nodes.extend(row);
@@ -119,4 +122,20 @@ pub(super) fn profile_rows(d: &forma::Design) -> (u32, Vec<u32>, Vec<u8>) {
         data.extend(text.as_bytes());
     }
     (ids.len() as u32, rows, data)
+}
+
+pub(super) fn pack_axes(axes: &[(String, Vec<String>)]) -> Vec<u8> {
+    fn put(buf: &mut Vec<u8>, s: &str) {
+        buf.extend(u32::try_from(s.len()).unwrap().to_le_bytes());
+        buf.extend(s.as_bytes());
+    }
+    let mut buf = Vec::new();
+    for (name, values) in axes {
+        put(&mut buf, name);
+        buf.extend(u32::try_from(values.len()).unwrap().to_le_bytes());
+        for value in values {
+            put(&mut buf, value);
+        }
+    }
+    buf
 }
