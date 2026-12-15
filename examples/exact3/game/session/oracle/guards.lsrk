@@ -69,3 +69,14 @@ pub fn test_gs_error_utf8() -> bool:
 	if gs_refusal(code: b"\xff", sentence: b"x", edit dst: buf.as_mut_slice())!=0: return false
 	if gs_refusal(code: b"E", sentence: b"\xc0\x80", edit dst: buf.as_mut_slice())!=0: return false
 	return buf[0]==0
+
+pub fn test_gs_sparse_capacity() -> bool:
+	var keys: FixedArray[u64, 4]=fixed_new()
+	var dst: FixedArray[u32, 1]=fixed_new()
+	dst[0]=77
+	if gs_store_move(rows: keys.as_slice(), key: 3, pos: 0, anchor: 0, anchored: 0, latest_only: 0, edit order: dst.as_mut_slice())!=4294967295: return false
+	if gs_release_move(rows: keys.as_slice(), at: 0, edit order: dst.as_mut_slice())!=4294967295: return false
+	if gs_release_move(rows: keys.as_slice().take(2), at: 1, edit order: dst.as_mut_slice())!=4294967295: return false
+	if gs_release_move(rows: keys.as_slice().take(3), at: 0, edit order: dst.as_mut_slice())!=4294967295: return false
+	if gs_store_move(rows: keys.as_slice().take(3), key: 0, pos: 0, anchor: 0, anchored: 0, latest_only: 0, edit order: dst.as_mut_slice())!=4294967295: return false
+	return dst[0]==77

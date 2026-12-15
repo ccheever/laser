@@ -4,3 +4,5 @@ clock.lsrk	27	>	>=	On equality assigning now to last stores its current value.
 clock.lsrk	32	>	>=	On equality the cap is already the maximum and the assignment cannot change it.
 clock.lsrk	49	>	>=	On equality ticks already equals the cap and the assignment preserves it.
 clock.lsrk	63	>=	>	At exactly one second the alternative computes (rate-1)/rate which is zero for every positive normalized rate.
+held.lsrk	6	<	<=	Both products are zero at d=0.
+held.lsrk	6	d<0	true	Negating a positive d before conversion leaves its wrapping square unchanged modulo 2^64. The difference of two i32 values cannot be i64::MIN.

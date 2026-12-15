@@ -63,6 +63,8 @@ fn take(w: &mut impl Write, events: &mut Vec<InputEvent>, i: usize) {
     if let Some(other) = &last {
         assert_eq!(*other, old[i + 1]);
     }
+    assert_eq!(old[..i], events[..i]);
+    assert_eq!(old[i + 1 + last.is_some() as usize..], events[i..]);
     write!(w, "take {i} {}", 1 + last.is_some() as usize).unwrap();
     for v in old.iter().flat_map(project) {
         write!(w, " {v}").unwrap();
@@ -129,6 +131,23 @@ fn vectors() {
     let mut a = vec![];
     for x in [9, 2, 8, -9, 1, -11] {
         movement(&mut w, &mut a, sample(x, 0, 0, 0), Some([0, 0]), false);
+    }
+    // A single square is nearly 2^64. The added y square crosses 2^64
+    // but yields a smaller low limb. Check both directions at nonzero index.
+    let h = i32::MAX;
+    for pair in [[h, h - 100_000], [h - 100_000, h]] {
+        let mut held = vec![sample(0, 0, 1, 0)];
+        for y in pair {
+            movement(
+                &mut w,
+                &mut held,
+                sample(i32::MIN, y, 2, 0),
+                Some([h, h]),
+                false,
+            );
+        }
+        held.push(sample(3, 5, 3, 0));
+        take(&mut w, &mut held, 1);
     }
     settings(&mut w);
     readers::capture(&mut w);

@@ -117,3 +117,5 @@ next-level	level.phase==2 and tag==5	level.phase==2 and tag==9
 restart	level.phase==0 and tag==6	level.phase==0 and tag==9
 live-rate	hz!=0 and cap!=0	hz==0 and cap!=0
 live-cap	hz!=0 and cap!=0	hz!=0 or cap!=0
+release-order	order[kept+i]=at+i	order[kept+i]=0
+incoming-order	order[at]=n	order[at]=0

@@ -7,7 +7,7 @@ game/session/src/deliver.rs,270,src,partial,3,deliver.lsrk types.lsrk,K owns ret
 game/session/src/devices.rs,889,src,partial,3,devices.lsrk,K rounds points and decides host connection transitions. Vendored K owns Hub. Rust routes Session events.
 game/session/src/devices/data.rs,223,src,partial,3,devices.lsrk,K checks contradictory holds and flips axes. Rust supplies tags bindings digest and control objects.
 game/session/src/devices/travel.rs,347,src,partial,3,types.lsrk travel.lsrk vendor/base/libm/remainder.lsrk,K owns expansion arithmetic travel bounds and digital steps. Rust lends storage and groups sources.
-game/session/src/held.rs,54,src,partial,3,held.lsrk,K selects paired ranges and 65-bit distance. Sim owns events and adapter commits the splice
+game/session/src/held.rs,54,src,complete,1,held.lsrk,K computes 65-bit distances and writes live and released event orders. Bridge translates borrowed core event tokens.
 game/session/src/hosted.rs,19,src,untouched,0,,Only forwards to rebuild_inner with a renderer callback. Renderer remains upstream Rust.
 game/session/src/hosted/native.rs,235,src,partial,3,advance.lsrk hosted.lsrk,K plans timed steps and checks rebuild formats. Host owns callbacks and renderer.
 game/session/src/keys.rs,48,src,partial,3,keys.lsrk,K checks recording preconditions. Renderer owns shaders and handles.

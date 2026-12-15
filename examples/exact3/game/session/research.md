@@ -351,3 +351,13 @@ a long Rust subtraction loop. Six new Rust observations reduce the list
 to five equivalent boundary comparisons in mutation-survivors.tsv.
 
 A repeat of the same nonzero work counters exercises the zero-delta read. The second 40-change sample rejected every change.
+
+## Held moves after Update 2
+
+K writes the live and released orders from one borrowed input. The new
+token follows the old tokens. The bridge lends short arrays for 16 events
+and grows a scratch loan for longer lists. The payloads remain core handles.
+The Oracle checks the entire order after taking from a nonzero offset.
+Opposite directions of an extreme-distance comparison distinguish a carry
+from an ordinary large square. Two equivalent sign changes remain in
+the sample, explained in mutation-survivors.tsv.

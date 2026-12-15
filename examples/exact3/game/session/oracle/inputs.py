@@ -90,7 +90,25 @@ def replay(text):
                 call=f'gs_take_moves(rows: r, at: {at})'
             code+=f'\tvar a: FixedArray[u64, {max(1,len(rows))}]=fixed_new()\n'
             for j,x in enumerate(rows):code+=f'\ta[{j}]={x}\n'
-            code+=f'\tlet r=a.as_slice().take({len(rows)})\n\treturn {call}=={v}\n'
+            code+=f'\tlet r=a.as_slice().take({len(rows)})\n\tif {call}!={v}: return false\n'
+            ids=list(range(len(rows)//2))
+            capacity=len(ids)+(op=='hold')
+            if op=='hold':
+                at=int(v)&0xffffffff
+                ids[at:at+(int(v)>>32)]=[len(ids)]
+                count=len(ids)
+                owner=call.replace('gs_hold','gs_store_move')
+            else:
+                at=int(at)
+                end=at+int(v)
+                count=len(ids)-int(v)
+                ids=ids[:at]+ids[end:]+ids[at:end]
+                owner=call.replace('gs_take_moves','gs_release_move')
+            code+=f'\tvar ids: FixedArray[u32, {capacity}]=fixed_new()\n'
+            code+=f'\tif {owner[:-1]}, edit order: ids.as_mut_slice())!={count}: return false\n'
+            for j,val in enumerate(ids):
+                code+=f'\tif ids[{j}]!={val}: return false\n'
+            code+='\treturn true\n'
         tests.append(code)
     return "".join(tests)+reader_tests(text)
 def readers(src,w):
