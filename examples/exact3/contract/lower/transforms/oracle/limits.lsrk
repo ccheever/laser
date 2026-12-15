@@ -126,3 +126,25 @@ pub fn test_cl_transforms_invalid_0() -> bool:
   var dst: FixedArray[u8,22]=fixed_new()
   if cl_native_typed_prop_schema(data: b"", nodes: nodes.as_slice().take(1), depth: 0, edit dst: dst.as_mut_slice())!=0: return false
   return cl_native_typed_view_event(data: b"", args: nodes.as_slice().take(0), params: nodes.as_slice().take(2), tag: b"t", event: b"e", name: b"n", action: 2, edit dst: dst.as_mut_slice())==0xffffffffffffffff
+
+// No builder write can precede its request. Completion 2 asks for
+// schema lookup. A failed compile must not issue a publish operation.
+pub fn test_cl_transforms_program_0() -> bool:
+  facets no_gc, fuel
+  var order: FixedArray[u32,6]=fixed_new()
+  var attrs: FixedArray[u32,4]=fixed_new()
+  var cursor: FixedArray[u32,4]=fixed_new()
+  order[0]=1
+  order[1]=1
+  order[2]=1
+  order[5]=1
+  attrs[3]=3
+  let ops=b"\x01\x02\x10\x03\x04\x05\x06\x07\x08\x09\x0d"
+  let results=b"\x00\x00\x00\x00\x02\x01\x00\x00\x00\x00\x00"
+  for i in 0..<ops.len:
+    let r=cl_native_program(order: order.as_slice(), attrs: attrs.as_slice(), supplied: 1, status: 0, result: as_u32(results[i]), edit cursor: cursor.as_mut_slice())
+    if as_u32(r>>32)!=as_u32(ops[i]): return false
+    if i==7 and as_u32(r)!=2: return false
+  cursor[0]=8
+  let error=cl_native_program(order: order.as_slice(), attrs: attrs.as_slice(), supplied: 1, status: 0, result: 3, edit cursor: cursor.as_mut_slice())
+  return as_u32(error>>32)==18 and as_u32(error)==1
