@@ -18,7 +18,11 @@ evidence = dict(compiler=pin("COMPILER_PIN","dc92ac9bdf9c69cb80b57c2959c23234149
 def save():
     report.write_text(json.dumps(evidence,indent=2)+"\n")
 def run(stage,*cmd,cwd=s):
-    rec=dict(command=join(map(str,cmd)),cwd=str(cwd))
+    def portable(value):
+        for path, key in [(laser,"$LASER"),(s,"$WORK"),(root,"$CRATE")]:
+            value=value.replace(str(path),key)
+        return value
+    rec=dict(command=portable(join(map(str,cmd))),cwd=portable(str(cwd)))
     evidence["rungs"].setdefault(stage,[]).append(rec)
     print(rec["command"],flush=True)
     save()
@@ -49,9 +53,12 @@ if not bench:
     passed,total=map(int,re.search(r"(\d+)/(\d+) passed",out).groups())
     assert passed==total
     rec.update(passed=passed,total=total,arms=["optimized","forced checks ASan/UBSan","Pilot"])
-    rec,out=run(2,"python3",root/"oracle/mutate.py")
+    rec,out=run(2,"python3","oracle/mutate.py",cwd=root)
     rec["refused"]=out.splitlines()
     assert len(rec["refused"])==20
+    rec,out=run(2,"python3","oracle/audit.py",cwd=root)
+    rec["audit_refusals"]=out.splitlines()
+    assert len(rec["audit_refusals"])==28
     rec,out=run(1,laser,"verify","production.lsrk","--lean","--target=native64")
     assert "PROVED" in out
     rec["verified"]=out.splitlines()[0]
