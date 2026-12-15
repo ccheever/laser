@@ -64,7 +64,7 @@ def module(group, dest, groups):
     if name=="waits":
         return waits_module(group,dest,groups)
     stage=group/"oracle/stage.py"
-    if name in ("checks","sources","editing") and stage.exists():
+    if name in ("checks","sources","jobs","editing") and stage.exists():
         cwd=Path.cwd()
         try:
             os.chdir(group)

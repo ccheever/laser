@@ -60,7 +60,7 @@ def read_group(name,row,group,evidence=None):
         assert item["rung"] in ("0","1","2","3","4")
         lines[item["rung"]]+=int(item["rust_lines"])
     stats["rust_lines_by_rung"]=lines
-    if name in ("checks","sources","editing"):
+    if name in ("checks","sources","jobs","editing"):
         assert data["compiler_pin"]==os.environ["K_PIN"]
         assert data["rust_pin"]==os.environ["EXACT3_PIN"]
         stats.update(rung1=data["rung1"],rung2={k:v for k,v in data["rung2"].items() if k not in ("commands","rejected")},
@@ -105,7 +105,7 @@ def read_group(name,row,group,evidence=None):
 def prepare(name,library):
     # Other groups own their evidence. Reproduce in a separate scratch
     # directory and preserve the original bytes for the next merge.
-    if name in ("checks","sources","editing"):
+    if name in ("checks","sources","jobs","editing"):
         return Path(name)
     root=library/"exact3/session"
     root.mkdir(exist_ok=True,parents=True)
@@ -126,7 +126,7 @@ def group_env(name):
     env=os.environ.copy()
     env.pop("SES_JOINED",None)
     env["SES_INDEX_PIN"]=env["K_PIN"]
-    if name not in ("checks","sources","editing"):
+    if name not in ("checks","sources","jobs","editing"):
         # These writers use the parent of the group target as the
         # socket directory. Keep it as short as the lead Cargo target.
         out=Path(env["CARGO_TARGET_DIR"]).resolve()/("ses_"+name)
@@ -156,7 +156,7 @@ def execute(name,group,library,build):
                     ignore=shutil.ignore_patterns(".git","target"))
                 browser["browser"](control)
             env["RUST_TREE"]=str(control)
-    if name=="checks" and build["ok"] and all(n in implementations for n in ("archive","sources","editing")):
+    if name=="checks" and build["ok"] and all(n in implementations for n in ("archive","sources","jobs","editing")):
         env["SES_JOINED"]=str(library)
     print("Checking",name,flush=True)
     status=subprocess.call([str((group/"check.sh").resolve())],env=env)
@@ -192,6 +192,16 @@ def observe(name,row,group,prior=None):
     return stats
 
 
+def validated_suite(build,suite):
+    if not build["ok"] or any(build[k]!=suite[k] for k in ("compiler_pin","sha256","inputs","modules")):
+        raise ValueError("the joined library differs from the replay")
+    if (list(suite["cases"])!=build["groups"] or not all(n>0 for n in suite["cases"].values())
+            or sum(suite["cases"].values())!=suite["passed"] or suite["wasm"]!=suite["passed"]
+            or set(suite["arms"])!={"native-o3","native-asan-ubsan","pilot"}):
+        raise ValueError("incomplete joined replay")
+    return {k:suite[k] for k in ("cases","passed","arms","wasm")}
+
+
 def check(rows,mode,library):
     landed=[name for name in rows if Path(name).is_dir()]
     implementations=[name for name in landed if Path(name,"sources.order").exists()
@@ -221,18 +231,15 @@ def check(rows,mode,library):
     assert build["groups"]==implementations and build["compiler_pin"]==os.environ["K_PIN"]
     summary["joined"]={k:v for k,v in build.items() if k not in ("commands","inputs","modules")}
     ok=build["ok"]
-    if ok and mode=="all":
+    if ok:
         from suite import replay
         try:
-            suite=replay(implementations,True)
-            summary["joined_suite"]={k:suite[k] for k in ("cases","passed","arms","wasm")}
+            suite=replay(implementations,True) if mode=="all" else json.loads(Path("suite.json").read_text())
+            summary["joined_suite"]=validated_suite(build,suite)
         except (OSError,ValueError,AssertionError,KeyError,RuntimeError,subprocess.CalledProcessError) as error:
             summary["joined_suite"]={"error":str(error) or "joined replay failed"}
             print("Joined replay failed",repr(error),flush=True)
             ok=False
-    elif mode=="--collect" and previous.get("joined")==summary["joined"] and "joined_suite" in previous:
-        summary["joined_suite"]=previous["joined_suite"]
-        ok=ok and "error" not in summary["joined_suite"]
     totals=Counter()
     lines=Counter()
     for name,row in rows.items():
