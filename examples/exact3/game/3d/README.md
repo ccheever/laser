@@ -12,7 +12,7 @@ adds [nine rows](visibility/coverage.csv) and [models](models/README.md) adds
 [sixteen rows](models/coverage.csv). The [animation group](animation/README.md) owns another
 [sixteen rows](animation/coverage.csv). [Sockets](sockets/README.md) covers
 [twelve paths](sockets/coverage.csv). [Maps](maps/README.md) covers
-[twelve more](maps/coverage.csv). Every path has one writer.
+[twelve more](maps/coverage.csv). [Sky](sky/README.md) owns [seven files](sky/coverage.csv). Every path has one writer.
 The original Rust crate is the reference and remains shipping code.
 
 ## Current scope

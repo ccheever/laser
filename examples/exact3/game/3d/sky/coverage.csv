@@ -1,0 +1,8 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+game/3d/src/bounce.rs,121,src,untouched,0,,Interface published
+game/3d/src/bounce_tests.rs,41,test,untouched,0,,Interface published
+game/3d/src/cloud_shadow.rs,283,src,untouched,0,,Interface published
+game/3d/src/ibl.rs,196,src,untouched,0,,Interface published
+game/3d/src/presets.rs,336,src,untouched,0,,Interface published
+game/3d/tests/cinematic_hooks.rs,227,test,untouched,0,,Interface published
+game/3d/tests/ibl_and_surface_fx.rs,733,test,untouched,0,,Interface published
