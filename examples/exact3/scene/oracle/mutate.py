@@ -4,6 +4,9 @@ import subprocess
 
 source = Path('scene.lsrk').read_text()
 seeds = [
+    ("i<6 or palette.len==9","i<9 or palette.len==9"),
+    ("if facts.tracked:", "if not facts.tracked:"),
+    ("return role-1", "return role+1"),
     ("fraction < -0.5", "fraction <= -0.5"),
     ("if integral: return x-scene_nearest(x)", "if integral: return x"),
     ("if rebuild:", "if whole:"),

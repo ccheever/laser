@@ -29,10 +29,10 @@ scene/src/row_pairs_tests.rs,467,untouched,,,Rust only
 scene/src/sides.rs,341,untouched,,,Rust only
 scene/src/snapshot.rs,1162,untouched,,,Rust only
 scene/src/snapshot_reference_tests.rs,149,untouched,,,Rust only
-scene/src/symbol.rs,42,untouched,,,Rust only
-scene/src/tests.rs,702,untouched,,,Rust only
+scene/src/symbol.rs,42,complete,symbol.lsrk,oracle/catalogue.rs,All eighteen words and optional presence
+scene/src/tests.rs,702,partial,walk_stub.lsrk,laser test,Authored role cases only. Rust retains rest
 scene/src/text.rs,47,untouched,,,Rust only
-scene/src/walk_stub.rs,34,untouched,,,Rust only
+scene/src/walk_stub.rs,34,partial,walk_stub.lsrk,oracle/catalogue.rs,Facts and role parsing. Rust still formats unknown-role diagnostics
 scene/tests/apply.rs,303,untouched,,,Rust only
 scene/tests/cfg_matrix.rs,149,untouched,,,Rust only
 scene/tests/exgl_wire.rs,424,untouched,,,Rust only

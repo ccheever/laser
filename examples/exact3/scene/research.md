@@ -51,3 +51,13 @@ and recovered Lean replay (238/364 approved, 126 checked). K walks
 reverse sibling links so dirty ancestors and descendants may overlap
 without duplicating a changed row. Capacity stays with K's caller. The
 slot representation still needs integration with arbitrary snapshot IDs.
+
+## Catalogue projections
+
+Both release rlibs matched all 600 role queries across the core and
+image catalogues. The role list is local to this port, tied to the pin.
+Unknown tokens return a status. Formatting a Rust error is still outside
+the parser. All 1024 ImageStyle cases matched, including palettes
+longer than three. The third swatch disappears in this case. Both
+operations need only scalar temporaries and the supplied image row.
+Nine tests, 16 rejected mutations and 304/443 Lean sites passed here.
