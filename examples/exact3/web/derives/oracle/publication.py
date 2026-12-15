@@ -28,12 +28,21 @@ def build(arm):
     dst = out/arm
     dst.mkdir(parents=True, exist_ok=True)
     print(arm, *cmd, flush=True)
-    child = subprocess.run(cmd, cwd=work/arm, env=env, text=True, stdout=subprocess.PIPE)
+    # Cargo can reuse the stock build script across two copies of a package.
+    build_env = env if arm=='stock' else integrate.env
+    child = subprocess.run(cmd, cwd=work/arm, env=build_env, text=True, stdout=subprocess.PIPE)
     (dst/'cargo.jsonl').write_text(child.stdout)
+    if child.returncode:
+        for line in child.stdout.splitlines():
+            r=json.loads(line)
+            if 'message' in r:
+                print(r['message']['rendered'],file=sys.stderr)
     child.check_returncode()
     paths = {}
     for line in child.stdout.splitlines():
         data = json.loads(line)
+        if data.get('target',{}).get('name') in ('exact_static_web', *cases):
+            assert data['profile']['opt_level']=='3'
         if data.get('executable') and data['target']['name'] in cases:
             paths[data['target']['name']] = data['executable']
     assert set(paths) == set(cases)
@@ -68,6 +77,10 @@ def sample(arm, name, warm=False):
 def main():
     for arm in ['stock','linked']:
         build(arm)
+    measure()
+
+
+def measure():
     meta = dict(compiler_pin=env['K_PIN'], rust_pin=env['EXACT3_PIN'],
                 rustc=subprocess.check_output(['rustc','--version'],text=True).strip(),
                 build=' '.join(cmd), cases=cases, sha256={}, results={})

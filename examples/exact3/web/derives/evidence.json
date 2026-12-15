@@ -122,6 +122,9 @@
       "ignored": 0,
       "passed": 4,
       "trace": "oracle/fixtures-calls.json",
+      "no_direct_call": [
+        "runner_refuses_the_derive_before_releasing_a_command"
+      ],
       "observed": 3,
       "invocations": 798
     },
@@ -132,6 +135,10 @@
       "ignored": 0,
       "passed": 16,
       "trace": "oracle/focused-calls.json",
+      "no_direct_call": [
+        "derive::tests::cache_leaves_distinguish_signed_zero_and_retain_nan",
+        "leaf_updates::tests::only_passive_resource_items_elide_scopes_in_release"
+      ],
       "observed": 14,
       "invocations": 1998
     },
@@ -279,6 +286,29 @@
         "words_beside_live_fixture_reports_resource_reason_and_keeps_bytes"
       ]
     },
+    "web60": {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-static-web --test root-submit --test root_height --test route_conformance --test route_requests --test routed_items --test routed_turn_differential",
+      "exit": 101,
+      "passed": 10,
+      "failed": 1,
+      "ignored": 5,
+      "failure": "oracle/web60-failure.txt",
+      "failures": [
+        "publish_route_requests"
+      ]
+    },
+    "web66": {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-static-web --test row-markup --test saves --test scope_publications --test shadow --test source_state --test sources",
+      "exit": 101,
+      "passed": 64,
+      "failed": 2,
+      "ignored": 24,
+      "failure": "oracle/web66-failure.txt",
+      "failures": [
+        "cold_and_prunes_only_route_invariant_guards",
+        "scalar_cold_counter_selects_its_fixed_helper"
+      ]
+    },
     "stock-routes": {
       "command": "cargo test --offline --locked --no-fail-fast -p exact-web-routes-check",
       "exit": 101,
@@ -335,13 +365,13 @@
   },
   "comparison": {
     "integration_tests": {
-      "passed": 413,
-      "failed": 37,
-      "ignored": 81,
-      "targets": 60
+      "passed": 487,
+      "failed": 40,
+      "ignored": 110,
+      "targets": 72
     },
     "lead_log": "../oracle/failures/stock-exact-static-web.txt",
-    "also_in_lead_stock": 37,
+    "also_in_lead_stock": 40,
     "absent_from_lead_stock": [],
     "same_routes_failures": true,
     "same_routes_panic_sites_and_first_lines": true

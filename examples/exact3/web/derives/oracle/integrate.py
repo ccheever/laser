@@ -93,8 +93,13 @@ def run(name,package,*args,stock=False):
     home=root if stock else tree
     cmd=['cargo','test','--offline','--locked','--no-fail-fast','-p',package,*args]
     print(name,*cmd,flush=True)
+    run_env = dict(env)
+    if name in ['focused','fixtures','dependent']:
+        run_env['DERIVES_TRACE']='1'
+    if name=='stock-routes':
+        run_env['CARGO_TARGET_DIR']=str(Path(env['CARGO_TARGET_DIR'])/'control')
     with (work/(name+'.log')).open('w') as f:
-        r=subprocess.run(cmd,cwd=home,stdout=f,stderr=subprocess.STDOUT,env=dict(env,DERIVES_TRACE='1') if name in ['focused','fixtures','dependent'] else env)
+        r=subprocess.run(cmd,cwd=home,stdout=f,stderr=subprocess.STDOUT,env=run_env)
     output=(work/(name+'.log')).read_text()
     counts=re.findall(r'(?m)^test result: \w+\. (\d+) passed; (\d+) failed; (\d+) ignored',output)
     entry=dict(command=' '.join(cmd),exit=r.returncode,passed=sum(int(c[0]) for c in counts),failed=sum(int(c[1]) for c in counts),ignored=sum(int(c[2]) for c in counts))

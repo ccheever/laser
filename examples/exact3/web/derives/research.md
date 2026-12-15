@@ -162,3 +162,24 @@ still invokes Rust services and orchestration. No external library
 algorithm was needed for these K routines. The local stdlib arities
 come from the plan schema plus implicit locale arguments. Rust and
 K graph comparisons exercise all arities, including the localized ones.
+
+## Reproduction issue
+
+[observed] The first optimized publication comparison put both copies
+of the package in one Cargo target directory. The stock build succeeded.
+The linked build stopped before sampling with the following error.
+
+```
+error[E0463]: can't find crate for `derives_k`
+    --> web/src/lib.rs:1465:1
+     |
+1465 | extern crate derives_k;
+     | ^^^^^^^^^^^^^^^^^^^^^^^ can't find crate
+```
+
+The rlib existed. The two packages have the same identity but differ in
+the build script that passes its search path. The harness now keeps
+stock artifacts under a separate control directory, also for the routes
+control. The publication benchmark checks the web optimization level
+in Cargo's artifact records and requires a traced K call in each linked
+warm-up before accepting timed runs.
