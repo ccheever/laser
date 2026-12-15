@@ -13,7 +13,7 @@ if mode=='replay':
     work.mkdir(exist_ok=True)
 evidence = dict(host=platform.platform(), compiler=env.get("K_PIN") or env["LASER_PIN"],
                 exact3=env.get("EXACT3_PIN"), rungs={"1":[],"2":[],"3":[]})
-def run(rung,*cmd,cwd=work,negative=False,fixture_probe=False,**meta):
+def run(rung,*cmd,cwd=work,negative=False,fixture_probe=False,skip_probe=False,**meta):
     opts = env.copy()
     if sys.platform=="darwin" and cmd[:2]==(laser,"test"):
         opts["CCC_OVERRIDE_OPTIONS"]="x-fuse-ld=lld"
@@ -31,6 +31,10 @@ def run(rung,*cmd,cwd=work,negative=False,fixture_probe=False,**meta):
     if m: rec.update(approved=int(m[1]),residual=int(m[2])-int(m[1]))
     m=re.search(r'(\d+)/(\d+) passed',s)
     if m: rec.update(passed=int(m[1]),total=int(m[2]))
+    if skip_probe:
+        rec['refused']=result.returncode==42 and 'K calls missing' in s
+        if not rec['refused']: raise RuntimeError('skipped adapter was not detected: '+s[-1000:])
+        return s
     if fixture_probe and result.returncode:
         errors=[line for line in s.splitlines() if line.startswith('error[')]
         if errors and all('error[E0063]: missing field `clipboard` in initializer of `Links`' in line for line in errors) and '.expr:1:1' in s:
@@ -142,18 +146,17 @@ def main():
             return
         rust_build()
         if mode=='bench': return
-        if mode=='cross':
-            from adapter.overlay import prepare
-            dest=prepare(root,rust,work)
-            run(0,'rustc','--edition=2021','--crate-type=rlib','--crate-name=cl_abi','-O','abi/cl.rs',
-                '-Lnative=abi','-lstatic=cl','-o','abi/libcl_abi.rlib')
-            run(0,'rustc','--edition=2021','@benchdeps','--crate-name=cl_mixed','--crate-type=rlib',
-                '--extern=cl_abi=abi/libcl_abi.rlib','-Ldependency=abi',
-                dest/'engine/core-link/src/lib.rs','-o','libcl_mixed.rlib')
-            run(0,'rustc','--edition=2021','@deps','-Ldependency=abi','--extern=cl_mixed=libcl_mixed.rlib',
-                root/'oracle/cross.rs','-o','cross')
-            print(run(0,'./cross'),end='')
-            return
+        if mode in ('cross','check'):
+            from audit import audit
+            audit(root,rust,work,run,evidence)
+            if mode=='cross': return
+        if mode in ('generated','check'):
+            env['CL_ABI']=str(work/'abi')
+            run(2,'rustc','--edition=2021','@deps','-O','-Lnative=abi','-lstatic=cl',root/'oracle/generated.rs','-o','generated')
+            report=run(2,'./generated')
+            print(report,end='')
+            evidence['rungs']['2'][-1].update({k:int(n) for k,n in re.findall(r'(\w+)=(\d+)',report)})
+            if mode=='generated':return
     only=sys.argv[2] if mode=='replay' and len(sys.argv)>2 else None
     tests,count=replay(root,only)
     if only:
