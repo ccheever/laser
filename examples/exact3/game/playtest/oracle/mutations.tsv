@@ -166,3 +166,5 @@ protocol	if phase==1: return 6	if phase==1: return 7
 delta	if not pt_retain(tick:,data: now	if not pt_retain(tick: 0,data: now
 round	base_round(f64_to_bits(x))	base_round(f64_to_bits(0.0))
 limits	PT_MAX_CHECKPOINTS: u32=32	PT_MAX_CHECKPOINTS: u32=31
+identity	h.code==0 and (h.logic!=logic or h.content!=content)	h.code==0 and (h.logic!=logic and h.content!=content)
+identity	if v<3 or v>5:	if v<=3 or v>5:

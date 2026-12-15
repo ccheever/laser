@@ -1,6 +1,7 @@
 import os, json, sys, re, platform, hashlib, subprocess, collections, struct, shutil
 from pathlib import Path
 from library import joined
+from concurrent.futures import ThreadPoolExecutor
 
 here = Path.cwd()
 work = Path(os.environ["WORK"]).resolve()
@@ -225,11 +226,33 @@ def main():
     suite.write_text(body+replay+''.join(groups.values()))
     result=run(laser,'test',suite)
     print(result[-400:],flush=True)
-    run(laser,'build',suite,'--lean','--target=wasm32','--release','--wasm-ld-arg','-z','--wasm-ld-arg','stack-size=1048576','-o',work/'suite.wasm')
+    run(laser,'build',suite,'--lean','--target=wasm32','--release','--wasm-ld-arg','-zstack-size=1048576','-o',work/'suite.wasm')
     wasm=run('node','oracle/wasm.mjs',work/'suite.wasm')
     print(wasm,flush=True)
     total=suite.read_text().count('pub fn test_')
     assert f'{total}/{total} passed' in result and wasm.startswith(str(total)+' ')
+    # The Rust build gets its configured two jobs. Each K loop is serial.
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        comparison=pool.submit(integrated)
+        independent=pool.submit(audit,body)
+        mutations(body,replay,groups,total,wasm)
+        independent.result()
+        comparison.result()
+
+def audit(body):
+    guard=work/'guard.lsrk'
+    guard.write_text(focus(body+Path('oracle/audit.lsrk').read_text(),'guard'))
+    assert '1/1 passed' in run(laser,'test',guard)
+    wasm=work/'guard.wasm'
+    run(laser,'build',guard,'--lean','--target=wasm32','--release','-o',wasm)
+    assert run('node','oracle/wasm.mjs',wasm).startswith('1 ')
+    result=run('python3','-B','oracle/audit.py')
+    print(result.splitlines()[-1],flush=True)
+    table=Path('oracle/independent.tsv').read_bytes()
+    report['independent']=dict(guard=1,guard_wasm=1,seed=1,per_file=4,
+        refused=table.count(b'\trefused\t'),sha256=hashlib.sha256(table).hexdigest())
+
+def mutations(body,replay,groups,total,wasm):
     killed=[]
     for line in Path('oracle/mutations.tsv').read_text().splitlines():
         family,old,new=line.split('\t')
@@ -240,14 +263,16 @@ def main():
         assert 'FAIL test_pt_'+family in failure,failure[-1200:]
         killed.append(line)
         if len(killed)%25==0:print("mutations checked",len(killed),flush=True)
-    report['rungs'][2]=dict(tests=suite.read_text().count('pub fn test_'),wasm=wasm.strip(),
+    report['rungs'][2]=dict(tests=total,wasm=wasm.strip(),
                             vectors=sum(report['vectors'].values()),mutations=killed)
     print('mutations refused',len(killed),flush=True)
-    integrated()
 
 if __name__ == "__main__":
     try:
         main()
+        assert report['binary_sha256']==hashlib.sha256(Path(laser).read_bytes()).hexdigest(), "compiler changed during check"
+        if pin.exists():
+            assert report['compiler']==pin.read_text().strip(), "compiler pin changed during check"
         report['passed']=True
     finally:
         if not bench:

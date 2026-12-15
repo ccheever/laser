@@ -362,3 +362,39 @@ calls covered every instrumented boundary.
 These are outer argument and result traces. They cannot establish
 that opaque game internals are equivalent to a future K replacement.
 The host invokes every concrete simulation effect in both builds.
+
+## Compiler change during validation
+
+The compiler changed at 11:21 UTC during the 967-vector run. The final
+pin comparison failed after that run had passed its tests. The evidence
+from it is superseded. The harness now checks both the binary hash and
+the commit again before reporting a pass. It runs the serial selected
+mutations, serial per-file audit and two-job Cargo integration concurrently
+after ordinary replay. The guard has its own three-arm and Wasm runs.
+The new Wasm linker accepts the stack request as one argument.
+
+Merged local coordinator 9a723f226 and refreshed unchanged game sources.
+Compiler 2f0700f0 allows cross-file calls with integer records. The
+private PtRect and PtPoint still require floating-point fields. The
+callback and retained-view examples still report LSR0005 and LSR1001.
+
+The group-specific core ledgers now include partial history, queue
+and save implementations. Stopped the initial new-pin verification
+run to use the available save header routine. The held-save path now
+uses gc_saves_head and pt_identity_changed. A truncated, invalid or
+unsupported header does not establish a mismatch. A refusal from
+adopt_save still carries its own identity flag. Forty-two cases use
+Sim::identity_of on the first bytes of a real save with different
+truncations, versions and expected identities. The remaining typed
+world operations listed in the README are still external.
+
+## Timing after the final core refresh
+
+The paired base64 workload at 2f0700f0 again produced checksum 350000
+in both arms. Median time was 125.64 ms for Rust and 135.51 ms for K.
+Across the ten matched pairs the median K minus Rust difference was
+−6.40 ms. The two statistics differ because marginal medians discard
+the pairing. Rust ranged from 103.73 to 180.26 ms and K from 65.60
+to 184.91 ms. Process high-water marks were 2448 KiB for Rust and
+2440 KiB for K. The noisy results remain inconclusive. The samples
+are in [bench.csv](oracle/bench.csv) and [memory.csv](oracle/memory.csv).

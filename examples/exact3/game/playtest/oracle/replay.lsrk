@@ -643,6 +643,8 @@ pub fn test_pt_protocol_order() -> bool:
 	if pt_admit(n: 2,done: 1,captured: true,failed: true,unique: true)!=3: return false
 	if pt_admit(n: 2,done: 2,captured: true,failed: false,unique: true)!=4: return false
 	if pt_admit(n: 2,done: 2,captured: true,failed: false,unique: false)!=5: return false
+	if pt_held(ticks: 1,limit: 5,actions: 1,done: 0,paused: true)!=1: return false
+	if pt_held(ticks: 1,limit: 5,actions: 1,done: 1,paused: true)!=0: return false
 	if pt_record(step: 3,target: 5,pending: true,enqueue: 3,advanced: false)!=1: return false
 	if pt_record(step: 3,target: 5,pending: true,enqueue: 4,advanced: false)!=2: return false
 	if pt_record(step: 3,target: 5,pending: false,enqueue: 0,advanced: true)!=3: return false
@@ -712,3 +714,7 @@ pub fn test_pt_lease_raw() -> bool:
 	var dst: FixedArray[u8,16]=fixed_new()
 	if pt_input(s: b"",op: 1,player: 0,id: b"a",data: b"\xff",edit dst: dst.as_mut_slice())!=-2: return false
 	return pt_input(s: b"",op: 2,player: 0,id: b"a",data: b"\xc2",edit dst: dst.as_mut_slice())==-2
+
+fn pt_check_identity(v: Slice[u8]) -> bool:
+	let different=pt_identity_changed(src: v.tail(17),logic: v.read_u64_le(0),content: v.read_u64_le(8))
+	return different==(v[16]!=0)

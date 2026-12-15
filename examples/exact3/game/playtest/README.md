@@ -6,9 +6,9 @@ for file status and [research.md](research.md) for limitations. The
 ordered join in `modules` includes every local definition and the
 vendored definitions it uses, selected by `oracle/library.py`. K builds
 without Rust source.
-The matching compiler is `378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe`.
+The matching compiler is `2f0700f0c59dbe568fb89bcc0548a577065dcede`.
 Use Rust 1.100.1 for the oracle. The lane uses unchanged files from
-base snapshot 005 and the game dependencies at coordinator 57ddbe47c.
+base snapshot 005 and the game dependencies at coordinator 9a723f226.
 Remaining Rust dependencies prevent a standalone replacement of
 `PlaytestSession<G, A>`. Shipping Rust is unchanged.
 
@@ -46,7 +46,7 @@ constants and explicitly identified host-only interfaces.
 | handle_json_line | pt_parse, pt_dispatch, pt_input_request, pt_batch, pt_render and pt_envelope. Host runs ordered calls and batch children |
 | run_stdio_jsonl | pt_line. K bounds retained bytes, host supplies BufRead, Write, flush and I/O errors |
 | base64_encode, base64_decode | base_encode64 and pt_decode64. Borrowed source, publish caller buffer prefix only on success |
-| ReloadOutcome, as_str, HeldSaveReport, verify_held_save, save_bytes | pt_reload, pt_held and pt_parity. Host binds static labels and invokes core save, adoption, isolated simulation and differences |
+| ReloadOutcome, as_str, HeldSaveReport, verify_held_save, save_bytes | pt_reload, pt_held, pt_parity, pt_identity_changed and gc_saves_head. Host binds static labels and invokes core save, adoption, isolated simulation and differences |
 | CapsuleReplayReport, export_capsule_bytes, replay_capsule_bytes, compare_capsule_bytes | pt_record, pt_capsule, pt_replay, gr_search, gr_search_at, gr_answer, pt_frames and pt_detail. Host supplies recorded frames, Replay probes, game effects and event Debug values |
 | PixelPickReport, pick_pixel | pt_pick and vendored idp_validate, idp_rasterize_geometry_id, idp_pick. Host supplies scene data and registered owner metadata |
 
@@ -88,8 +88,8 @@ a dev-dependency. A separate pair of scratch builds records per-case
 arguments and results. The traces remain in the printed work directory.
 Evidence stores the byte count and hash per case.
 
-The final audit samples four independent mutations per local module
-with seed 1. Run just this step with `./check.sh audit`. The probe
+The per-file audit samples four independent mutations per local module
+with seed 1. Run just the sampling with `./check.sh audit`. The probe
 follows calls and constant references from the replay tests, then
 runs the affected cases in the copied tree. Its additional guard
 test exercises the private error slot after a failed argument read.
@@ -104,9 +104,9 @@ Linux VmHWM and records unavailable on other platforms.
 
 ## Scaffolding
 
-The 17 local K modules total 2,202 lines. The adapter has 1,835 Rust
-lines and 265 Python lines in `oracle/adapter`. The harness outside
-that directory has 1,949 Rust, 437 Python, 724 K and 11 JavaScript
+The 17 local K modules total 2,209 lines. The adapter has 1,835 Rust
+lines and 266 Python lines in `oracle/adapter`. The harness outside
+that directory has 1,974 Rust, 462 Python, 730 K and 11 JavaScript
 lines. These figures exclude generated bindings, the shell launcher,
 vendored libraries, vectors and mutation data. Scaffolding and retained
 Rust bodies earn no port credit.

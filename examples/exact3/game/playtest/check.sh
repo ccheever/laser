@@ -6,9 +6,7 @@ mkdir -p "$CARGO_TARGET_DIR"
 export TMPDIR="$CARGO_TARGET_DIR"
 export WORK="$(mktemp -d "$TMPDIR/playtest.XXXXXXXX")"
 export RUST_TEST_THREADS=2
-if [[ ${1:-} != audit ]]; then
-    python3 -B oracle/check.py "$@"
+if [[ ${1:-} == audit ]]; then
+    exec python3 -B oracle/audit.py
 fi
-if [[ ${1:-} != bench ]]; then
-    python3 -B oracle/audit.py
-fi
+exec python3 -B oracle/check.py "$@"
