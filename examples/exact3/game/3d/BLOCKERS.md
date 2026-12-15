@@ -190,3 +190,13 @@ pub fn test_row() -> bool:
 
 An underscore in the generated basename avoids this issue. The desired
 compiler behaviour is to escape punctuation in generated C names.
+
+### Independent glow test loops
+
+The Wasm gate reported `suite.test_g3_glow_boundaries (function 93),
+declared on K line 1579: Lean cutpoint check failed. Function not proved.
+See loops on K lines 1590, 1601, 1603, 1606.` The small form is the
+short-loan checks, six admission lanes and 17 independent sample rows
+in effects/oracle/glow.lsrk in one test with shared arrays. Separate
+tests prove with the same data. A diagnostic identifying the failed
+loop obligation would help keep the original shared setup.

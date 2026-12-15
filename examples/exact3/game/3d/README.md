@@ -158,9 +158,10 @@ The default gate runs a separate compiler invocation per mutation.
 
 The shared schema has 705 lines. The values implementation has 586
 and the sun implementation has 348. Local lights currently add 1,088.
-The root, sun and cluster oracles outside the adapters contain 3,498
-Rust, 1,143 Python, 1,050 K and 14 JavaScript lines. The adapters contain
-1,787 Rust and 498 Python lines including templates and observers.
-The three shell drivers have 31 lines. Scaffolding,
+Effects currently add 41.
+The root, sun, cluster and effects oracles outside the adapters contain 3,607
+Rust, 1,190 Python, 1,127 K and 14 JavaScript lines. The adapters contain
+1,839 Rust and 531 Python lines including templates and observers.
+The four shell drivers have 38 lines. Scaffolding,
 generated bindings, data and unchanged provider copies are excluded
 from ported totals.
