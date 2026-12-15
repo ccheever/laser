@@ -20,6 +20,12 @@ def run(*args,negative=False):
         raise RuntimeError("unexpected exit "+str(p.returncode))
     return p.stdout
 
+def compiler_version():
+    version=run(laser,"--version").strip()
+    assert "git="+os.environ["K_PIN"] in version,version
+    return version
+evidence["laser"]=compiler_version()
+
 def rustc(name,*extra):
     run("rustc","--edition=2021","-O","-Cpanic=abort",f"oracle/{name}.rs",*deps,*extra,"-o",work/name)
     return run(work/name)
@@ -200,4 +206,5 @@ evidence["generated"]=json.loads(rustc("grammar","--extern","ss_bindings="+str(a
 assert evidence["generated"]["cases_per_entry"]>=1_000_000
 evidence["scaling_sha256"]=hashlib.sha256(Path("oracle/scaling.csv").read_bytes()).hexdigest()
 print("generated", len(evidence["generated"]["entries"]), "entries",evidence["generated"]["cases_per_entry"],flush=True)
+assert compiler_version()==evidence["laser"], "compiler changed during check"
 Path("evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")

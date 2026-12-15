@@ -223,3 +223,10 @@ pub fn test_ss_typeguard_2() -> bool:
 	m[7]=34
 	if ss_sorted_rows(pool: b"ab",edit m: m.as_mut_slice().take_mut(9),stride: 3)!=6: return false
 	return m[0]==a and m[1]==34 and m[3]==b and m[4]==32
+
+pub fn test_ss_presetguard_2() -> bool:
+	var dst: FixedArray[u8,256]=fixed_new()
+	let r=ss_template_error(kind: 2,detail: 2,name: b"captio",screen: b"",hint: b"",edit dst: dst.as_mut_slice())
+	if r==0 or not sw_eq(b: dst.as_slice(),p: as_u32(r),text: b"did you mean 'caption'?"): return false
+	let s=ss_template_error(kind: 2,detail: 3,name: b"captio",screen: b"",hint: b"",edit dst: dst.as_mut_slice())
+	return s!=0 and as_u32(s)==sw_len(s)

@@ -90,6 +90,18 @@ fn public_results() {
         .join("\n");
         println!("PROBE {:?}", dry_run_widget(&doc).diagnostics);
     }
+    for style in [
+        StyleSpec {
+            emphasis: Some("captio".into()),
+            ..StyleSpec::default()
+        },
+        StyleSpec {
+            padding: Some("captio".into()),
+            ..StyleSpec::default()
+        },
+    ] {
+        println!("PROBE {}", style.to_preset().unwrap_err());
+    }
     let bad = StyleSpec {
         surface: Some("bogus".into()),
         ..StyleSpec::default()

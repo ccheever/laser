@@ -328,7 +328,8 @@ per entry, with individual comparisons for URLs, diagram kinds, query
 decoding, host selection, request parsing, negotiation, formulas,
 interpolation, TeX ASTs and wire output, JSONL lines, whole documents,
 previews and policy maps. It compares the public wire error on line
-refusal and checks the message and byte location for JSON syntax errors. The documents used for full preview comparison are valid and
+refusal and checks the message and byte location for JSON syntax errors.
+The documents used for full preview comparison are valid and
 sealed. Exact malformed-input diagnostics remain partial. Text inputs
 follow the Rust str contract. Raw request inputs also cover lone bytes,
 truncation and invalid UTF-8. Repetitions at short boundary cases are
@@ -345,34 +346,23 @@ sample, including its original source lines, elapsed times and follow-up
 tests. Those locations predate some edits. A sample cannot certify that
 every possible mutation will be rejected.
 
-## Mutation review
-
-The committed `oracle/kmutate.tsv` has one sampled fault for each
-implementation file. types.lsrk contains declarations only. The command
-uses a fresh copy, joins the selected suites from that copy and runs
-Laser tests. `oracle/kmutate-review.tsv` preserves the larger development
-sample, including its original source lines, elapsed times and follow-up
-tests. Those locations predate some edits. A sample cannot certify that
-every possible mutation will be rejected.
-
 ## Size
 
 | Source | Lines |
 |---|---:|
-| K implementation | 5,927 |
-| Vendored K, including unused modules | 32,265 |
-| Rust oracle and timing | 3,063 |
-| K replay helpers | 823 |
-| K private regression tests | 189 |
-| Python runner | 451 |
+| K implementation | 6,225 |
+| Vendored K, including unused modules | 37,745 |
+| Rust oracle and timing | 3,321 |
+| K replay helpers | 862 |
+| K private regression tests | 232 |
+| Python runner | 492 |
 | JavaScript runner | 11 |
-| Shell entry | 22 |
-| Rust adapter | 3,149 |
-| Python adapter | 190 |
+| Shell entry | 20 |
+| Rust adapter | 3,267 |
+| Python adapter | 235 |
 
 Only the first row counts toward the port. These counts exclude generated
 bindings, captured vectors, tables and the scratch copy of the reference.
-
 
 ## Scaling checks
 

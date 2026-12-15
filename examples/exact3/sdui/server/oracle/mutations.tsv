@@ -190,3 +190,4 @@ sdk	b"FirstParty X3RS requires	b"FirstParty X3RX requires	url_90
 diagram	b"diagram has no nodes"	b"diagram has no node"	diagram_5
 diagram	b" -> "	b" <- "	diagram_23
 diagram	b"invalid or duplicate diagram	b"invalid duplicate diagram	diagram_22
+template	if idx==2: return ss_hint	if false: return ss_hint	presetguard_2
