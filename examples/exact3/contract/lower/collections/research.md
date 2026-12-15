@@ -1,5 +1,37 @@
 # Collection lowering experiment
 
+## Shared services on 335a4d45
+
+Two commits, aa63bb5e89 and fabb3d5d29, adopt the implementations
+in lower/shared. session.lsrk and margin.lsrk borrow syntax ordinals,
+UTF-8 and spans. The class store receives raw, kept and omitted ranges
+for each declaration. The name lookup picks the last bound class,
+then skips kept attributes overridden inline. Function lookup uses
+the paired prefix of declarations and shared expressions. A missing
+pair leaves the margin template intact. The mode width comes from
+the K store. A short tuple uses its default. The former private Rust
+cache of mode tables is gone. Rebuilding the projection per host may
+cost more than retaining one generation.
+
+bodies.lsrk and arguments.lsrk distinguish a complete checked body
+from a fragment. A complete body includes Return. The builder interns
+its bytes before K accepts the resulting offset. A fragment goes
+straight into the current Asm and retains the caller's labels, local
+state and carrier check. Field identity comes from the write's visit. The diagnostic uses the span
+of the expression at the returned ordinal. Each call uses scoped
+handles within fresh private arenas. Sharing a persistent generation
+requires the entry job and the missing checked projector in NOTES.md.
+
+The standalone checks use the lead's staging functions for bindings
+and expression code. The emitter closure excludes unrelated duplicate
+base definitions. The class store comes from styles, with its byte
+helpers and the tags sentinel. No shared record is redefined. The
+ordinary, account and paged Plan writers exist. All need a typed Plan
+from the same job. The hosted overlay adds a byte append method to
+Asm and exposes the builder's existing intern operation for completed
+K bodies. Neither edit touches the reference checkout. The timings
+below predate this change and measure only the port diagnostic.
+
 ## Target without a collection port
 
 The first projection uses the foundation byte and diagnostic layout.

@@ -60,5 +60,6 @@ def install(lower):
                 k::cl_col_mode(&mut modes,first,matches!(length,WindowMargin::Hairline),bits).unwrap();
                 first=false;
     """).replace('if varies {', 'if modes[2]!=0 {')
-    from services import services
+    import runpy
+    services=runpy.run_path(str(adapter/'services.py'))['services']
     f.write_text(services(lower,s))
