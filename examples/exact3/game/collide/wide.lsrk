@@ -40,10 +40,12 @@ fn co_abs(x: f64) -> f64:
 
 fn co_max(a,b: f64) -> f64:
 	if a!=a or b>a: return b
+	if a==0.0 and b==0.0: return f64_from_bits(f64_to_bits(a)&f64_to_bits(b))
 	return a
 
 fn co_min(a,b: f64) -> f64:
 	if a!=a or b<a: return b
+	if a==0.0 and b==0.0: return f64_from_bits(f64_to_bits(a)|f64_to_bits(b))
 	return a
 
 fn co_clamp(x,lo,hi: f64) -> f64:

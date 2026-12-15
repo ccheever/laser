@@ -35,3 +35,7 @@ Path(os.environ['S'],'diagnostics.rs').write_text(repr([(i,len(args.split(',')) 
 Path(os.environ['S'],'wide_cases.rs').write_text(wide[wide.index('use exact_game_core'):wide.index('/// A list of at most')])
 pair=(Path(os.environ['RUST_TREE'])/'game/collide/src/pair.rs').read_text()
 Path(os.environ['S'],'seeds.rs').write_text(extract_item(pair,pair.index('fn seeds(')))
+# Link the private reference geometry directly from the pinned source tree.
+root=Path(os.environ['RUST_TREE'],'game/collide/src').resolve()
+Path(os.environ['S'],'geometry.rs').write_text(
+    ''.join(f'#[path=r"{root}/{module}.rs"] mod {module};\n' for module in ('wide','near')))
