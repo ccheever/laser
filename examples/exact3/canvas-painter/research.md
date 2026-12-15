@@ -46,3 +46,17 @@ floor division for negative coordinates in K. dashes.lsrk prepares one
 request for the external trait and K consumes its response, including
 remaining points. Two outlines borrow the immutable cut and pay the
 duplicate charge. The current evidence covers compilation only.
+
+## Integrated callback
+
+The engine owns a word-addressed persistent graph in a caller loan.
+K allocates and compacts reachable blocks after export, including both
+path roots, saved states and the current version of each object. Grows
+retry the current record. The caller retains dash completions until the
+record succeeds. A callback checkpoint restores the old graph and
+invalidates geometry caches on refusal. paint.lsrk supplies the missing
+painter blur_samples on line paths. Native integration uses the actual
+supplied dash unit. The Rust adapter packages accepted commands, pinned
+pixels and trait objects. The full Wasm build fails on LaserArena. The
+allocation-free solid subset uses the installed Rust lld via a scratch
+wasm-ld-21 symlink and runs in Node.

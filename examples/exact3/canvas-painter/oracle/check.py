@@ -8,7 +8,7 @@ def run(*args,reject=False,cwd=None):
     cmd=list(map(str,args))
     p=subprocess.run(cmd,text=True,capture_output=True,cwd=cwd)
     name=" ".join(cmd).replace(laser,"$LASER").replace(os.environ["LANE_ROOT"],"$LANE_ROOT")
-    e['runs'].append(dict(command=name,exit=p.returncode))
+    e["runs"].append(dict(command=name,exit=p.returncode,cwd=str(cwd or Path.cwd()).replace(os.environ["LANE_ROOT"],"$LANE_ROOT")))
     if (p.returncode!=0)!=reject or (reject and 'FAIL' not in p.stdout+p.stderr):
         sys.exit(name+'\n'+p.stdout[-1500:]+p.stderr[-2500:])
     return p.stdout+p.stderr if cmd[0]==laser else p.stdout
@@ -63,8 +63,27 @@ for i,(src,dst) in enumerate(seeds):
     assert solid.count(src)==1
     test('seed'+str(i),solid.replace(src,dst)+tests,True)
 e['rung2']=dict(solid=len(data.splitlines()),mutations=len(seeds),arms=3)
-Path('evidence.json').write_text(json.dumps(e,indent=2)+'\n')
-files='vendor/base/002/text vendor/canvas/types vendor/canvas/codes vendor/canvas/list vendor/canvas/geom vendor/gpu/painter/types vendor/gpu/painter/lib vendor/gpu/painter/destination vendor/gpu/painter/path vendor/turn solid types store records image gradient shapes strokes dashes'
+files='vendor/base/002/text vendor/canvas/types vendor/canvas/codes vendor/canvas/list vendor/canvas/geom vendor/gpu/painter/types vendor/gpu/painter/lib vendor/gpu/painter/destination vendor/gpu/painter/path vendor/turn solid types store records image gradient shapes strokes dashes paint translate collect'
 engine=join(files)
 build('engine',engine)
+import integrate
+integrate.integration(s,r,run,e)
+link=s/'link'
+link.mkdir(exist_ok=True)
+tool=Path(run('rustc','--print','sysroot').strip())/'lib/rustlib/x86_64-unknown-linux-gnu/bin/rust-lld'
+ld=link/'wasm-ld-21'
+ld.unlink(missing_ok=True)
+ld.symlink_to(tool)
+os.environ['PATH']=str(link)+':'+os.environ['PATH']
+for name in ['solid','engine']:
+    cmd=[laser,'build',str(s/(name+'.lsrk')),'--lean','--release','--target=wasm32','-o',str(s/(name+'.wasm'))]
+    p=subprocess.run(cmd,capture_output=True,text=True)
+    result=dict(command=' '.join(cmd).replace(laser,'$LASER').replace(os.environ['LANE_ROOT'],'$LANE_ROOT'),exit=p.returncode)
+    e['wasm_'+name]=result
+    if p.returncode:
+        result['output']=p.stderr[:600]
+        assert name=='engine' and 'LaserArena' in p.stderr,p.stderr
+    if name=='solid':
+        run('node','oracle/wasm.js')
+        result['vectors']=len(data.splitlines())
 Path('evidence.json').write_text(json.dumps(e,indent=2)+'\n')

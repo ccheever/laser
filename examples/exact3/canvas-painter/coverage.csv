@@ -1,17 +1,17 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 canvas-painter/src/canvas_tests.rs,959,test,untouched,0,,
 canvas-painter/src/dash_budget_tests.rs,165,test,untouched,0,,
-canvas-painter/src/dash_double.rs,69,src,untouched,0,,
+canvas-painter/src/dash_double.rs,69,src,untouched,0,,Rust test doubles invoked via dash protocol
 canvas-painter/src/dashes.rs,91,src,partial,1,dashes.lsrk,Opaque unit protocol pending adapter
 canvas-painter/src/gradient.rs,254,src,partial,1,gradient.lsrk,Snapshot and shade kernels awaiting draw integration
 canvas-painter/src/gradient_tests.rs,184,test,untouched,0,,
 canvas-painter/src/image.rs,103,src,complete,1,image.lsrk,Host loans decoded RGBA
-canvas-painter/src/lib.rs,33,src,untouched,0,,
+canvas-painter/src/lib.rs,33,src,complete,1,store.lsrk translate.lsrk,New generation and translation entry
 canvas-painter/src/path_budget_tests.rs,156,test,untouched,0,,
 canvas-painter/src/records.rs,82,src,partial,1,records.lsrk,Diagnostic rendering pending
 canvas-painter/src/shapes.rs,109,src,complete,1,shapes.lsrk strokes.lsrk,Includes zero-length split
 canvas-painter/src/strokes.rs,66,src,complete,1,strokes.lsrk dashes.lsrk,Local K stroke_within
-canvas-painter/src/translate.rs,1479,src,partial,2,solid.lsrk,Solid ink at rung 2 plus state checkpoints at rung 1
+canvas-painter/src/translate.rs,1479,src,partial,2,solid.lsrk,Full integration passed pending differential expansion
 canvas-painter/tests/hostile.rs,360,test,untouched,0,,
 canvas-painter/tests/solid_blend.rs,98,test,untouched,0,,
 canvas-painter/tests/support/generated.rs,101,test,untouched,0,,
