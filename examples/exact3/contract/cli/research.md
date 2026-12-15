@@ -277,8 +277,37 @@ The [survivor table](mutation-survivors.tsv) explains equivalent changes
 in the fixed sample. Only the sampled faults were tried. Passing these
 checks does not establish that all possible faults are detected.
 
-The [004 samples](oracle/bench.csv) gave 4.183 ms for Rust and 22.744 ms
+The [004 samples](oracle/bench-004.csv) gave 4.183 ms for Rust and 22.744 ms
 for K, a ratio of 5.44 by batch medians. The same 28,000 and 2,000 Rust
 allocation calls requested 9,998,000 and 426,000 bytes respectively.
 Compare the two arms within a run. Load on the shared machine changed
 between samples and between compiler versions.
+
+## Base 005
+
+The previous process stopped during reject_three on a scratch copy.
+I rebuilt from the committed sources with the new published base and
+route files. The Rust vector generator again emitted exactly the 178
+committed rows. The update replaces UTF-8 tables and whitespace lookup
+in base/text. No render file uses a platform math function.
+
+I compiled the same benchmark driver against a separate copy of the
+release archive and generated binding from this run. The nine [raw
+pairs](oracle/bench.csv) had medians of 16.054 ms for Rust and 108.080 ms
+for K, a ratio of 6.73. The Rust allocator counts stayed at 28,000 calls
+for 9,998,000 bytes and 2,000 for 426,000 bytes respectively. Shared-host
+load was high. These wall-clock samples cannot isolate the effect of
+the snapshot change.
+
+| Module on 378c10b8 | Local sites approved | Residual | Three-arm tests | Rust vectors |
+|---|---:|---:|---:|---:|
+| excerpt | 39 | 28 | 81 | 80 |
+| cap | 40 | 49 | 18 | 17 |
+| diff | 73 | 100 | 83 | 81 |
+| Total | 152 | 177 | 182 | 178 |
+
+The freestanding Wasm binary grew from 16,874 bytes with 004 to
+58,297 bytes with 005. It now includes the base Unicode classification
+tables used for trimming. The joined build had 376 approved and 357
+residual sites. All 178 vectors matched on Wasm. The full scalar sweep,
+65,025 short document pairs and 19,600 path pairs matched Rust on native.
