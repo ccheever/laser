@@ -69,6 +69,7 @@ table identifies the actual state owners in the mixed build.
 | pacing, turn, events | The K deadline is a duration pair. A turn is an ordered sequence of requests to the display, session, clock and consumers. The carrier retains actual device objects, forwards their replies, and stores the completed turn and counters. K chooses resize, input, suspend, wake, acquisition and visibility effects. The event receiver, panic boundary and threads stay in Rust. |
 | pointer, display, screen | K decides cursor requests, capture ownership, button transitions, pixel comparison, recovery retries, surface timing, adapter admission and drawable acquisition. The host holds grab and layer lifetimes, submits work and reports OS or GPU failures. |
 | metrics, png, envelope, capture | K owns the histogram, byte layout, checksums, span counts, script advancement and draw retries. The carrier lends storage and retains frame objects. The report model, game frame encoding, digest, output writing and outer capture loop still run in Rust. |
+| publication (separate module) | K hashes the length-prefixed frame, selects the owner spelling, number text, entry limit, visibility and output operations. Rust still supplies all of these to Cargo callers. |
 | writer, store | K chooses directory and lock operations, cleanup, ordering, failure precedence, temporary writes and publication. The shim owns the PathBuf, File and directory iterator handles, the log and the storage lent for sorting. The caller drops file handles on return. |
 | restore, shelf | K requests game creation and restore operations, chooses recovery and builds the origin bytes from encoded arguments and facts. The host owns the typed configuration, producer functions and session, and performs file reads. |
 | atlas, examples | K builds pixels and initial parameters, selects timeout and verification policy, plans texture retirement, orders keys and validates a digest. The host owns fixture types, event loops, drawing and platform registration. |
@@ -94,6 +95,10 @@ No install or toolchain download is part of this check.
   pinned crate. It then runs the native and native-sound Rust tests
   through a private overlay and writes evidence.json. Cargo runs offline
   with the lockfile. The two package logs stay in CARGO_TARGET_DIR.
+- `./check.sh publication` runs the separate output module, writing
+  oracle/publication.json. The full check merges it into evidence.json.
+  Its vectors use private Rust functions and injected I/O. This module
+  has no integrated Rust callers.
 - `./check.sh replay script store` selects committed vector groups.
   Omit the names for all groups. This requires no Rust source.
 - `./check.sh build` verifies and builds the joined library. RUST_TREE
@@ -105,7 +110,14 @@ No install or toolchain download is part of this check.
   the count per file. The committed reports describe the samples used.
 
 Generated bindings, static archives and patched sources are build
-outputs. Handwritten scaffolding currently includes 1,084 Rust oracle and
-benchmark lines, 740 Python harness lines, 393 private K test lines,
-832 Rust adapter lines and 340 Python adapter lines. These counts exclude
-all generated source, fixtures, vendored K and ported code.
+outputs. Handwritten scaffolding excludes generated source, fixtures,
+vendored K and ported code. Physical counts are listed below.
+
+| Scaffolding | Lines |
+| --- | ---: |
+| Rust oracle and benchmark | 1,163 |
+| Python runner and oracle | 852 |
+| Private K tests | 404 |
+| Rust adapter | 832 |
+| Python adapter including inline Rust | 340 |
+| Shell runners | 31 |

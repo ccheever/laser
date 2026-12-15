@@ -198,3 +198,52 @@ fixture and the two altered draws in held.rs contribute records. The
 capture state machine decides whether to run another script line, serve,
 advance, wait, reacquire after loss, report, return a picture or refuse.
 A consumer forces a single tick. The driver keeps Frame and Drawn values.
+
+## Report fields and publication
+
+The separate publication unit takes the encoded frame bytes. The length
+word preceding the bytes matters. Calling game/data's raw gd_digest
+would hash a different stream. The unit vendors the original game/data
+types, digest and text modules at 2cd2451f3. K selects the held output
+sequence and propagates the first failure. It also spells the owner
+keys, checks the visible rectangle, bounds the seen list and writes
+finite values with base_display using Rust Display rounding. The
+fallback for a nonfinite field is the literal 0.0. Instance key strings
+must have an exact little-endian length and valid UTF-8. The hex
+fallback includes every byte. A short output retains its original bytes.
+
+The 315 cases include 35 hashes, 12 numeric spellings, 16 owners,
+5 capacities, 32 rectangles and 215 publication traces. The storage
+oracle executes the original write_capture and write_with functions
+with faultable callbacks. The capture bytes are markers for operations.
+This comparison checks publication order and termination. PNG and
+envelope bytes have their own tests in the main unit. The separate
+library has no installed Cargo adapter. In particular its count does
+not increase the native call trace or prove the whole JSON serializer.
+The additional Lean counts include shared code and should be reported
+separately.
+
+## What still depends on Rust
+
+The port has no local replacement for a missing upstream shared type.
+Only the helpers called by the portable implementation are copied.
+All remaining game, GPU and window APIs in the adapter are Rust
+dependencies. The private display, clock, session, renderer, writer and
+fixture models under oracle are test doubles and never ship as K.
+The production missing interfaces are typed game construction, access
+to view and renderer state, callbacks with captured values, lifetime
+and destruction of weak senders, platform event and surface handling,
+and thread transfer. Event decoding, native resource management and the
+live driver's outer scheduling still use those Rust APIs. K currently
+borrows fixed-width buffers, leaving vector growth, ownership transfer
+and typed object storage in the carrier. Native frame encoding, the
+report's ordered maps, fixed precision metrics and terminal messages
+are outstanding too. The prototype is insufficient to remove the Rust
+native crate. Some of this work is feasible with more request protocols.
+The syntax probes document narrower representation limits.
+
+The additional direct probes used unmodified test files against the
+twenty-module adapter. After building the example programs, all 123
+cases in durable, relative_store, default_store, reload_stdio (debug),
+turns, hostless, arrival, live and session passed. This was a diagnostic
+during the build. Only the Cargo runs are eligible integration evidence.
