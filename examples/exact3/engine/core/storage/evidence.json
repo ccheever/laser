@@ -1,4 +1,10 @@
 {
+  "compiler_pin": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": {
+    "rust": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+    "system": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39"
+  },
   "inputs": {
     "pool": {
       "bytes": 2088,
@@ -205,6 +211,16 @@
       "after": "cells.len>slot+1:"
     },
     {
+      "test": "test_core_dir_shared_release",
+      "before": "if node.refs>1:",
+      "after": "if node.refs>2:"
+    },
+    {
+      "test": "test_core_dir_remove_budget",
+      "before": "if node.key==key: return CoreColumnRead",
+      "after": "if true: return CoreColumnRead"
+    },
+    {
       "test": "test_core_dir_budget",
       "before": "links.len>mark:",
       "after": "links.len>mark+1:"
@@ -230,6 +246,16 @@
       "after": "result.len>0:"
     },
     {
+      "test": "test_core_index_prefixes",
+      "before": "if tail.next==0: break",
+      "after": "if true: break"
+    },
+    {
+      "test": "test_core_index_erase_refused",
+      "before": "status: CORE_ALLOCATION_REFUSED, present: false",
+      "after": "status: CORE_ALLOCATION_REFUSED, present: true"
+    },
+    {
       "test": "test_core_index_budget",
       "before": "keys.len>mark:",
       "after": "keys.len>mark+1:"
@@ -240,7 +266,7 @@
       "after": "dst.len>mark+1:"
     }
   ],
-  "production_sha256": "57dd09f81c247b68c7a9d5ea94c3b089da5106eeb6773b76a08f8e26d17a9884",
+  "production_sha256": "316b70ee14035257426867eef233c43a538680c7eee9e274afe57a635d61da47",
   "command": "bash storage/check.sh",
   "verify": "$LASER verify store.lsrk --target=native64 --lean --json",
   "replay": "$LASER test store.lsrk --target=native64 --json",
@@ -256,11 +282,11 @@
     "table"
   ],
   "lean": {
-    "lean_total_sites": 1054,
-    "lean_approved_sites": 564
+    "lean_total_sites": 1091,
+    "lean_approved_sites": 598
   },
   "tests": {
-    "passed": 17,
+    "passed": 21,
     "failed": 0,
     "arms": [
       "native-o3",
