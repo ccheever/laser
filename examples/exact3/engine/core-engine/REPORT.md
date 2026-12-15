@@ -1623,3 +1623,23 @@ generated catalogues (585,410 accepted and 414,590 rejected). Its
 standalone graph had 655 approved and 383 residual sites per target.
 See shared/build-evidence.json and shared/evidence.json. The latter is
 from ./check.sh seams and covers all fifteen published modules.
+### Final joined library at 549c1a092f
+
+[The native integration result](shared/integration-evidence.json) and
+[the two-target build](shared/evidence.json) have the same production
+source hash. The fresh library matched 551 engine observations and
+passed all 41 worker tests. The original library roster had 89 passes
+and four ignored. Two additional adapter probes passed. Both contract
+builds failed at core-link/tests/fixtures/body.expr with E0063 for
+the missing clipboard field. After regenerating that external fixture
+in scratch only, Cargo reported 328 passes and six ignored, including
+the probes. The regenerated run is diagnostic only. The original
+rung 3 check remains failed.
+
+The individual group suites were not rerun by the shared command.
+The earlier joined run, the current 69-test build-script comparison
+and the current integration results have separate scopes. The
+committed top-level evidence.json still describes its earlier run.
+Use ./check.sh for the full group rerun, ./check.sh joined for the
+integrated suite and ./check.sh seams for the production graph and
+shared tests. The standalone audit and repository checks passed.

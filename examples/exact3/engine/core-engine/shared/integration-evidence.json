@@ -1,0 +1,91 @@
+{
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "passed": false,
+  "rungs": {
+    "3": {
+      "commands": [
+        "cargo run --offline --locked -p exact-core-engine --example ce_capture",
+        "cargo test --offline --locked -p exact-engine-worker",
+        "cargo test --offline --locked -p exact-core-engine",
+        "stock CARGO_TARGET_DIR=$CARGO_TARGET_DIR/core-engine/stock cargo test --offline --locked -p exact-core-engine --test contract",
+        "cargo test --offline --locked -p exact-core-engine --lib",
+        "cargo run --offline --locked -p exact-core-engine --example ce_regen",
+        "regenerated external fixture only, cargo test --offline --locked -p exact-core-engine",
+        "stock cargo test --offline --locked -p exact-core-engine --lib -- --list"
+      ],
+      "packages": {
+        "exact-engine-worker": {
+          "passed": 41,
+          "ignored": 0
+        },
+        "exact-core-engine --lib": {
+          "passed": 91,
+          "ignored": 4
+        },
+        "exact-core-engine (regenerated external fixture)": {
+          "passed": 328,
+          "ignored": 6
+        }
+      },
+      "passed": false,
+      "engine_trace_rows": 551,
+      "stock_exit": 101,
+      "engine_exit": 101,
+      "blocked": "error[E0063]: missing field `clipboard` in initializer of `Links`\n --> engine/core-engine/tests/../../core-link/tests/fixtures/body.expr:1:1\n  |\n1 | exact_core_plan::Links {\n  | ^^^^^^^^^^^^^^^^^^^^^^ missing `clipboard`",
+      "library_roster": {
+        "passed": 89,
+        "ignored": 4,
+        "adapter_probes": {
+          "publication::helpers::fields_probes::fields_adapter_probe": "ok",
+          "publication::helpers::fields_probes::fields_navigation_probe": "ok"
+        }
+      }
+    }
+  },
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "compiler_sha256": "3e9bb2f90da658b4b05873084183f03fc5a8df51c62a91e55829ec83c96195a9",
+  "commands": [
+    "rustc --version",
+    "read compiler-pin and exact3-pin",
+    "sha256sum $LASER"
+  ],
+  "coverage": {
+    "0": {
+      "files": 85,
+      "lines": 46580
+    },
+    "1": {
+      "files": 0,
+      "lines": 0
+    },
+    "2": {
+      "files": 31,
+      "lines": 14820
+    },
+    "3": {
+      "files": 0,
+      "lines": 0
+    },
+    "4": {
+      "files": 0,
+      "lines": 0
+    }
+  },
+  "source_sha256": "579d3f9fa765317c1731ea69e321018d612f4702db58ff56cf3e490d8a3993e3",
+  "files": 116,
+  "combined_sha256": "e4b1df268a1d3255e1070ee026a0b7c70cfe91355841c25389c6945263396a26",
+  "archive_sha256": "d68a1627c581d4fcd444ae05f36c77437528e07e58e817a675bc7bea0d908d87",
+  "mode": "integrated",
+  "adapter_groups": [
+    "paint",
+    "engine",
+    "state",
+    "windows",
+    "fields",
+    "native",
+    "snapshot",
+    "viewport"
+  ]
+}
