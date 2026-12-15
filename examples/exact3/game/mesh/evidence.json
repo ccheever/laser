@@ -1,18 +1,16 @@
 {
   "package": "exact-game-mesh",
-  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
-  "compiler_sha256": "61abc2236d7afa30b876c3920b2e191949c3a4b4f26ab65957f31af5d7dfd143",
+  "compiler_sha256": "3e03256ac2f69c817556f71294c0e8d42bf2496925555f6ff98c8bc654693062",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "rungs": {
     "1": {
       "native64": {
-        "approved": 418,
-        "residual": 385
+        "approved": 631,
+        "residual": 396
       },
       "wasm32": {
-        "approved": 418,
-        "residual": 385
+        "approved": 631,
+        "residual": 396
       }
     },
     "2": {
@@ -49,7 +47,26 @@
         "registered",
         "depth",
         "inject",
-        "drop"
+        "drop",
+        "reserve-code",
+        "reserve-size",
+        "rollover",
+        "shader-short",
+        "shader-exact",
+        "world-w",
+        "behind",
+        "midpoint",
+        "corner",
+        "eye-y",
+        "eye-z",
+        "eye-offset",
+        "prior-claim",
+        "release-pass",
+        "late-failure",
+        "early-failure",
+        "transfer",
+        "leaving-model",
+        "leaving-part"
       ],
       "sha256": "4064effa12626dc6f87779a8ad2320e0da183e71a1849a8fb08ddbf3a6804656"
     },
@@ -68,6 +85,14 @@
   },
   "commands": [
     {
+      "command": "rustc --version",
+      "code": 0
+    },
+    {
+      "command": "cat $KPORT/exact3-pin",
+      "code": 0
+    },
+    {
       "command": "laser verify port.lsrk --lean --target=native64 --json",
       "code": 0
     },
@@ -84,7 +109,7 @@
       "code": 0
     },
     {
-      "command": "llvm-ar rcs libport.a port.o",
+      "command": "/usr/bin/llvm-ar rcs libport.a port.o",
       "code": 0
     },
     {
@@ -108,7 +133,7 @@
       "code": 0
     },
     {
-      "command": "laser build suite.lsrk --release --lean --target=wasm32 -o suite.wasm",
+      "command": "laser build suite.lsrk --release --lean --target=wasm32 --wasm-ld-arg -zstack-size=1048576 -o suite.wasm",
       "code": 0
     },
     {
@@ -216,7 +241,87 @@
       "code": 1
     },
     {
+      "command": "laser test mutant.lsrk",
+      "code": 1
+    },
+    {
+      "command": "laser test mutant.lsrk",
+      "code": 1
+    },
+    {
+      "command": "laser test mutant.lsrk",
+      "code": 1
+    },
+    {
+      "command": "laser test mutant.lsrk",
+      "code": 1
+    },
+    {
+      "command": "laser test mutant.lsrk",
+      "code": 1
+    },
+    {
+      "command": "laser test mutant.lsrk",
+      "code": 1
+    },
+    {
+      "command": "laser test mutant.lsrk",
+      "code": 1
+    },
+    {
+      "command": "laser test mutant.lsrk",
+      "code": 1
+    },
+    {
+      "command": "laser test mutant.lsrk",
+      "code": 1
+    },
+    {
+      "command": "laser test mutant.lsrk",
+      "code": 1
+    },
+    {
+      "command": "laser test mutant.lsrk",
+      "code": 1
+    },
+    {
+      "command": "laser test mutant.lsrk",
+      "code": 1
+    },
+    {
+      "command": "laser test mutant.lsrk",
+      "code": 1
+    },
+    {
+      "command": "laser test mutant.lsrk",
+      "code": 1
+    },
+    {
+      "command": "laser test mutant.lsrk",
+      "code": 1
+    },
+    {
+      "command": "laser test mutant.lsrk",
+      "code": 1
+    },
+    {
+      "command": "laser test mutant.lsrk",
+      "code": 1
+    },
+    {
+      "command": "laser test mutant.lsrk",
+      "code": 1
+    },
+    {
+      "command": "laser test mutant.lsrk",
+      "code": 1
+    },
+    {
       "command": "cargo test --offline --locked -p exact-game-mesh",
+      "code": 0
+    },
+    {
+      "command": "cargo test --offline --locked -p exact-game-easel",
       "code": 0
     },
     {
@@ -226,11 +331,23 @@
     {
       "command": "cargo test --offline --locked -p exact-game-easel",
       "code": 0
+    },
+    {
+      "command": "cat $LASER_PIN_FILE",
+      "code": 0
     }
   ],
-  "source_sha256": "e08ec168c20985a4dba1a60c025c8b2141d61307ef6783006249a0f15a581534",
+  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "source_sha256": "5105be1774b6c66bb7386a4c4bdd601549241126370d24fca152530b58a5697d",
   "stock": {
     "passed": 13,
+    "failed": 0,
+    "ignored": 0
+  },
+  "stock_dependent": {
+    "passed": 71,
     "failed": 0,
     "ignored": 0
   }
