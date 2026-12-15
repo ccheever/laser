@@ -348,5 +348,7 @@ pub fn test_ss_previewguard_0() -> bool:
 	if not data.as_slice().eq_at(as_u32(rows[3]),b"cat") or not data.as_slice().eq_at(as_u32(rows[8]),b"bad"): return false
 	let short=ss_preview_scan(doc:,edit d: d.as_mut_slice(),edit pool: pool.as_mut_slice(),edit a: a.as_mut_slice(),edit links: links.as_mut_slice(),edit json: json.as_mut_slice(),edit t: t.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit dst: dst.as_mut_slice(),edit rows: rows.as_mut_slice().take_mut(9),edit data: data.as_mut_slice(),edit result: result.as_mut_slice())
 	if short!=0xffffffff: return false
+	let tiny=ss_preview_scan(doc: b"",edit d: d.as_mut_slice(),edit pool: pool.as_mut_slice(),edit a: a.as_mut_slice(),edit links: links.as_mut_slice(),edit json: json.as_mut_slice(),edit t: t.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit dst: dst.as_mut_slice(),edit rows: rows.as_mut_slice().take_mut(4),edit data: data.as_mut_slice(),edit result: result.as_mut_slice())
+	if tiny!=0xffffffff: return false
 	let missing=ss_preview_scan(doc: b"",edit d: d.as_mut_slice(),edit pool: pool.as_mut_slice(),edit a: a.as_mut_slice(),edit links: links.as_mut_slice(),edit json: json.as_mut_slice(),edit t: t.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit dst: dst.as_mut_slice(),edit rows: rows.as_mut_slice(),edit data: data.as_mut_slice(),edit result: result.as_mut_slice())
 	return missing==1 and rows[1]==42 and data.as_slice().eq_at(as_u32(rows[2]),b"done")
