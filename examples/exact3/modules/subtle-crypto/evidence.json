@@ -1,28 +1,68 @@
 {
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "af0e038d40604495d1dd9d5f1d0fccee0baa4487",
+  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
   "host": "macOS-27.0.1-arm64-arm-64bit",
   "setup": [
     "cargo tree --offline",
     "cargo run --offline --locked --quiet -p exact-subtle-crypto --example vectors"
   ],
-  "source_sha256": "0544184765d15ce6524639f1776f302023ab02abad2c9d219f54127f12816afd",
+  "source_sha256": "d67515e204263dadbe63a2aef08a691e842adbd38e29972ed2111da550cc8aaa",
   "rung2": {
-    "vectors": 4,
-    "sha256": "7086b6fbe6ce416e0bf639ab860bd8ba4170f7fc0f4883e263f14752fe3228ba",
+    "vectors": 88,
+    "sha256": "b0f0c055ec797d1d689a926f67617994eab145a0fec2efa6008e93f9a7a29dbe",
     "commands": [
       "$LASER test $LANE_ROOT/scratch/subtle-crypto/replay.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/subtle-crypto/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/subtle-crypto/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/subtle-crypto/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/subtle-crypto/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/subtle-crypto/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/subtle-crypto/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/subtle-crypto/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/subtle-crypto/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/subtle-crypto/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/subtle-crypto/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/subtle-crypto/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/subtle-crypto/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/subtle-crypto/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/subtle-crypto/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/subtle-crypto/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/subtle-crypto/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/subtle-crypto/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/subtle-crypto/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/subtle-crypto/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/subtle-crypto/mutant.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/subtle-crypto/mutant.lsrk --json"
     ],
     "refused": [
-      "iv!=12|iv!=8"
+      "iv!=12|iv!=8|check0",
+      "tag[15]=1|tag[15]=2|seal0",
+      "rcon: u8=1|rcon: u8=2|seal1",
+      "if key.len==0|if key.len==1|empty",
+      "pad[i]^54|pad[i]^55|mac256",
+      "tag): return 0|tag): return 1|verify256_0",
+      "if iterations==0|if iterations==1|pb256_0_32",
+      "counter.as_slice().tail(3)|counter.as_slice().tail(2)|hkdf256_42",
+      "expanded[0]&248|expanded[0]&240|seed2",
+      "as_u32(r[i])|as_u32(r[i])+1|edsign",
+      "key.len!=32 or sig.len!=64|key.len==32 or sig.len!=64|edverify0",
+      "secret.len<24|secret.len<32|scalar24",
+      "tag: 1,seed: seed|tag: 0,seed: seed|psign",
+      "a: 72,b: 88|a: 64,b: 88|pverify0",
+      "key[0]!=2 and key[0]!=3|key[0]!=2 or key[0]!=3|pverify2",
+      "em[em.len-1]!=188|em[em.len-1]!=187|rsa0_1",
+      "em[1]!=1|em[1]!=2|rsa1_1",
+      "if seq==0 or as_u32(seq)!=key.len: return false|if seq==0 or as_u32(seq)!=key.len: return true|rsa1_0",
+      "invalid IV length|invalid iv length|display1",
+      "if not ok: return 9|if not ok: return 10|rng",
+      "as_u64(sc_size(as_u32(expected)))*255|as_u64(sc_size(as_u32(expected)))*254|hkdferror"
     ],
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "passed": 4
+    "passed": 88
   },
   "rung1": {
     "commands": [
@@ -33,13 +73,44 @@
       "node /Users/ccheever/k-port/lanes/modules-small/laser/examples/exact3/modules/subtle-crypto/oracle/wasm.js replay.wasm"
     ],
     "native64": {
-      "approved": 0,
-      "residual": 0
+      "approved": 760,
+      "residual": 369
     },
     "wasm32": {
-      "approved": 0,
-      "residual": 0
+      "approved": 760,
+      "residual": 369
     },
-    "wasm_tests": 4
+    "wasm_tests": 88
+  },
+  "rung3": {
+    "commands": [
+      "cargo test --offline --locked --lib -p exact-subtle-crypto",
+      "cargo test --offline --locked --lib -p exact-module-registry"
+    ],
+    "adapter_sha256": "37df0021e005d482c354696c261bf91a1121d75cde783cba9f8f66a2f374724c",
+    "dependent_tests_sha256": "c21864053a557788636071111a9f6b1d610ac0187735c8bd99507d36a29da012",
+    "tests_sha256": "2cc0a52a2976554bcad7780602f7e5bb85e6d9d8bdbd374038357f3beebade5b",
+    "crate": [
+      "tests::aes_gcm_128_and_256_match_nist_vectors_and_refuse_tampering",
+      "tests::seeded_rsa_verify_refuses_corrupt_key_and_signature",
+      "tests::seeded_aes_gcm_refuses_tampered_ciphertext_aad_and_bad_iv_or_key",
+      "tests::hmac_matches_rfc_4231_case_2_and_refuses_forged_tag",
+      "tests::hkdf_matches_rfc_5869_case_1_and_pbkdf2_matches_rfc_6070_sha256",
+      "tests::ed25519_matches_rfc_8032_vector_1_and_ecdsa_p256_verifies_and_refuses_tamper"
+    ],
+    "crate_passed": 6,
+    "dependent": [
+      "tests::e10_third_party_sdk_embed_closure_and_active_prewarm_deferral",
+      "tests::unknown_declaration_entry_refuses_before_writing",
+      "tests::optional_answer_uses_the_doors_null_or_bare_value_shape",
+      "tests::seeded_declaration_drift_refuses_mutated_operation_result",
+      "tests::exported_declarations_match_all_13_schemas_without_drift",
+      "tests::e14_beta_13_capability_app_per_artifact_containment_and_toolchain_manifest",
+      "tests::seeded_rfc_properties_release_scan_and_l1_serialized_vs_native_overhead",
+      "tests::full_beta_13_package_roster_validates_generates_and_builds_pure_host_support_table",
+      "tests::declaration_drift_detects_bounds_stream_items_windows_and_view_fields",
+      "tests::e13_app_local_composition_drive_scoped_secrets_and_live_swift6_interface"
+    ],
+    "dependent_passed": 10
   }
 }

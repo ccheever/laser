@@ -25,6 +25,10 @@ const OPS: [FsOp; 19] = [
 fn main() {
     windows::cases();
     policy::cases();
+    more::cases();
+    io::cases();
+    grant::cases();
+    paths::cases();
     let source = include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/tests/seeded.rs"));
     let mut cases = Vec::new();
     for tail in source.split("FsOp::").skip(1) {
@@ -50,6 +54,7 @@ fn main() {
         let mask = r as u32 + 2 * w as u32;
         println!("pub fn test_efs_op_{i}() -> bool:\n\treturn efs_required({0})=={mask} and efs_second({0})=={1}", op as u32, op.takes_second_path());
     }
+    policy::direct();
 }
 
 #[cfg(not(bench))]
@@ -58,5 +63,13 @@ fn bytes(b: &[u8]) -> String {
     let text: String = b.iter().map(|x| format!("\\x{x:02x}")).collect();
     format!("b\"{text}\"")
 }
+#[cfg(not(bench))]
+mod grant;
+#[cfg(not(bench))]
+mod io;
+#[cfg(not(bench))]
+mod more;
+#[cfg(not(bench))]
+mod paths;
 #[cfg(not(bench))]
 mod policy;

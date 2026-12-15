@@ -1,0 +1,4 @@
+initial_digit	b==95	b==95 or b==48
+empty_segment	return not initial	return true
+dotted	else if b==46:	else if b==44:
+hyphens	or b==45	or b==43

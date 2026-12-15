@@ -1,0 +1,78 @@
+{
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "host": "macOS-27.0.1-arm64-arm-64bit",
+  "source_sha256": "96fc893725b197899b88cd5ca53fbb46435829e6566137f8730c6b2c61b7f27b",
+  "vectors_sha256": "711f24ed29c4ad570162c1df0be77872a3a2ea1e44eaa0da04e1bdd534290691",
+  "entry": "bash check.sh",
+  "rungs": {
+    "1": {
+      "commands": [
+        "bash oracle/join.sh",
+        "laser verify model.lsrk --lean --target=native64 --json",
+        "bash oracle/native.sh vectors codec loans search",
+        "laser build model.lsrk --release --lean --target=wasm32 -o model.wasm"
+      ],
+      "lean_approved": 1024,
+      "lean_residual": 1197,
+      "verified": true,
+      "targets": [
+        "native64",
+        "wasm32"
+      ]
+    },
+    "2": {
+      "commands": [
+        "bash oracle/reference.sh",
+        "python3 oracle/harvest.py",
+        "bash oracle/json.sh",
+        "bash oracle/slice.sh",
+        "vectors",
+        "codec",
+        "loans",
+        "python3 oracle/cases.py turns json codec",
+        "node oracle/wasm.js",
+        "laser test loans.lsrk --json",
+        "laser test v{0,1,2}.lsrk --json (separately)",
+        "search",
+        "python3 oracle/mutate.py",
+        "bash oracle/adapter/run.sh"
+      ],
+      "reference_tests": 58,
+      "prefixes": 1950,
+      "three_arm_vectors": {
+        "turns": 219,
+        "json": 308,
+        "codec": 69
+      },
+      "three_arm_groups": [
+        199,
+        199,
+        198
+      ],
+      "three_arm_total": 599,
+      "wasm_vectors": 596,
+      "native_codec_cases": 6689,
+      "native_verdicts": 22,
+      "loan_checks": "35994 refusals and 16 exact-capacity retries matched",
+      "explorer": "matched 7589 states 45652 transitions and 10 seeded 80-step walks twice",
+      "refused_mutations": {
+        "wasm": 18,
+        "verdict": 1,
+        "explorer": 48
+      }
+    },
+    "3": {
+      "commands": [
+        "bash oracle/adapter/run.sh",
+        "cargo test --release --offline --locked -p exact-model -- --test-threads=1 --nocapture",
+        "cargo test --release --offline --locked -p exact-explore"
+      ],
+      "model_tests": 58,
+      "exact_explore_tests": 2,
+      "states": 7589,
+      "transitions": 45652,
+      "test_faults_found": 48
+    }
+  }
+}

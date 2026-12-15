@@ -1,1 +1,22 @@
 stream	>>30	>>29
+initial long value	n=99987	n=99986
+many order	276-i	i
+takeover	step%64==63	step%64==62
+maintenance	step%64==31	step%64==30
+range limit	width: 10	width: 9
+duplicate	index: first	index: 0
+durability	width: 32	width: 31
+opening epoch	state[1]=42	state[1]=41
+visit progress	as_u64(rows)	as_u64(rows)+1
+handover accounting	state[3]+1	state[3]+2
+first stale probe	if count==0:	if count==9:
+view	if before: return 1	if before: return 2
+maintenance	slices>=10	slices>=11
+reclaimable	after>before	after<before
+space	reclaimable<=disk	reclaimable>=disk
+visitor	seen<limit	seen<=limit
+script offsets	as_u64(index)-6	as_u64(index)-5
+writer	data[6]=42	data[6]=41
+difference	b" step "	b" Step "
+stale reference	if leases[s+2]!=current	if leases[s+2]==current
+reference values	value: values.take(n)	value: values.take(0)

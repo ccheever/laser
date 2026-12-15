@@ -1,0 +1,42 @@
+@export_abi
+pub fn gs_named(name: Slice[u8]) -> u64:
+	if not gd_utf8(name): return 0
+	return gd_fnv1a(name)
+
+// A segment is all decimal digits or an ASCII identifier. A leading
+// digit commits the segment to the decimal case.
+@export_abi
+pub fn gs_is_path(text: Slice[u8]) -> bool:
+	var keys: u32=1
+	var parts: u32=1
+	var n: u32=0
+	var number=false
+	for i in 0..<text.len:
+		let b=text[i]
+		if b==46 or b==47:
+			if n==0: return false
+			n=0
+			if b==47:
+				keys+=1
+				if keys>33: return false
+				parts=1
+			else:
+				parts+=1
+				if parts>16: return false
+			continue
+		let digit=b>=48 and b<=57
+		if n==0: number=digit
+		let letter=(b>=65 and b<=90) or (b>=97 and b<=122)
+		if not digit and (number or (not letter and b!=95)): return false
+		n+=1
+		if n>256: return false
+	return n!=0
+
+@export_abi
+pub fn gs_continued(hash: u64, data: Slice[u8]) -> u64:
+	return gd_fnv(h: hash, data:)
+
+@export_abi
+pub fn gs_child(root: u64, path: Slice[u8]) -> u64:
+	let h=gs_continued(hash: root, data: b"/")
+	return gs_continued(hash: h, data: path)

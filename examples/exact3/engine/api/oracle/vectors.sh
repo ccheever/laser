@@ -13,5 +13,5 @@ for lib in exact_engine_api exact_scene exact_image_api exact_collection_api exa
     args+=(--extern "$lib=$deps/lib$lib.rlib")
 done
 "$(cd "$LANE_ROOT/rust" && rustup which rustc)" -Cpanic=abort --edition=2021 -O oracle/vectors.rs "${args[@]}" -o "$s/vectors"
-cat "$s/default.calls" "$s/selected.calls" | python3 oracle/shown.py | "$s/vectors" > "$s/answers"
+cat "$s/default.calls" "$s/selected.calls" "$s/ignored.calls" | python3 oracle/shown.py | "$s/vectors" > "$s/answers"
 cut -d' ' -f1 "$s/answers" | sort | uniq -c

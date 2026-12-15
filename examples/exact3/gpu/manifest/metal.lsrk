@@ -70,7 +70,7 @@ fn gm_insert(s: Slice[u8], name, slot, limit, space: u32, edit slots: FixedArray
 	at=gm_number(edit dst:, at:, v: limit)
 	return gm_err(gm_add(edit dst:, at:, text: b")"))
 
-fn gm_verify_slots(s: Slice[u8], a: GMStage, e: GMEntry, cfg: u32, edit dst: Slice[u8]) -> u64:
+fn gm_verify_slots(s: Slice[u8], a: GMStage, e: gd_ShaderEntryReflection, cfg: u32, edit dst: Slice[u8]) -> u64:
 	facets no_gc, fuel
 	var slots: FixedArray[u8, 768]=fixed_new()
 	let buffers=(cfg>>8)&255

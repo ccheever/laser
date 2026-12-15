@@ -1,0 +1,79 @@
+// Fixed-width entry points for native language adapters.
+@export_abi
+pub fn ea_mint(session, salt: u64, edit words: Slice[u64]) -> bool:
+	facets no_gc
+	if words.len!=3: return false
+	var issuer=EaIssuer(serial: words[0], salt:)
+	var epoch=EaReplyEpoch(stamp: words[1], generation: words[2])
+	let c=ea_construction(edit issuer:, edit epoch:, session:)
+	if c.stamp==0: return false
+	words[0]=issuer.serial
+	words[1]=c.stamp
+	words[2]=c.generation
+	return true
+
+@export_abi
+pub fn ea_check(session, generation, stamp, asked, candidate, token: u64, mask: u32) -> u32:
+	facets no_gc
+	let epoch=EaReplyEpoch(stamp:, generation:)
+	let c=EaConstruction(session: asked, generation: candidate, stamp: token)
+	return ea_check_construction(epoch:, session:, c:, mask:)
+
+@export_abi
+pub fn ea_class_allowed(durable: bool) -> u32:
+	facets no_gc
+	if not durable: return EA_COMMIT_REFUSED
+	return EA_ACCEPTED
+
+@export_abi
+pub fn ea_owner_status(expected, actual: u64, present: bool, status: u32) -> u32:
+	facets no_gc
+	if not present: return EA_UNKNOWN_CAPABILITY
+	let info=EaCapabilityInfo(ticket: 0, session: 0, generation: 0, owner: expected, kind: EA_ONE_SHOT, recovery: 0)
+	return ea_resolve(info:, owner: actual, status:)
+
+@export_abi
+pub fn ea_arrival_ms(ingress: u64) -> u64:
+	facets no_gc
+	return f64_to_bits(ea_ms(EaArrival(ingress:, observed: 0)))
+
+@export_abi
+pub fn ea_arrival_equal(a, b, observed_a, observed_b: u64) -> bool:
+	facets no_gc
+	return ea_equal_arrival(a: EaArrival(ingress: a, observed: observed_a), b: EaArrival(ingress: b, observed: observed_b))
+
+@export_abi
+pub fn ea_scroll(session: u64, generation: u32, revision: u64, node, node_generation: u32, offset, maximum: u64, completed: bool, edit value: Slice[u8], edit header: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if header.len!=10: return EA_APP_REFUSED
+	let target=EaTarget(revision:, node:, generation: node_generation)
+	let answer=ea_scroll_observation(session:, generation:, target:, offset:, maximum:, completed:, edit value:)
+	if answer.status!=EA_ACCEPTED: return answer.status
+	let r=answer.recorded
+	header[0]=r.session
+	header[1]=r.revision
+	header[2]=as_u64(r.generation)
+	header[3]=as_u64(r.node)
+	header[4]=as_u64(r.node_generation)
+	header[5]=as_u64(r.interaction)
+	header[6]=as_u64(r.kind)
+	header[7]=as_u64(r.phase)
+	header[8]=as_u64(r.value_offset)
+	header[9]=as_u64(r.value_count)
+	return EA_ACCEPTED
+
+@export_abi
+pub fn ea_valid_segment(x, y, w, h: u32) -> bool:
+	facets no_gc
+	return ea_valid_rect(ea_rect(x: f32_from_bits(x), y: f32_from_bits(y), width: f32_from_bits(w), height: f32_from_bits(h)))
+
+@export_abi
+pub fn ea_lookup_edges(w: Slice[u32], region: u8, edit dst: Slice[u32]) -> bool:
+	facets no_gc
+	if w.len!=55 or dst.len!=4: return false
+	let e=ea_edges_or(regions: ea_region_words(w), region:, safe_area: ea_edge_words(w:, i: 10))
+	dst[0]=f32_to_bits(e.top)
+	dst[1]=f32_to_bits(e.right)
+	dst[2]=f32_to_bits(e.bottom)
+	dst[3]=f32_to_bits(e.left)
+	return true

@@ -4,4 +4,5 @@ args=()
 for arg in "$@"; do
   if [[ $arg != -fuse-ld=lld ]]; then args+=("$arg"); fi
 done
+if [[ "$*" == *wasm32* ]]; then args+=(-Wl,-z,stack-size=8388608); fi
 exec /usr/bin/clang -ffp-contract=off "${args[@]}"

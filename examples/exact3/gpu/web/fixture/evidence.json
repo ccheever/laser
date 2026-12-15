@@ -1,0 +1,114 @@
+{
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "host": "Linux-7.0.0-44-generic-x86_64-with-glibc2.43",
+  "package": "exact-gpu-web-fixture",
+  "source_sha256": "fb1cb283f677bb85f990cc717824d205d5168ef76bd4baafec16dbc8958c3014",
+  "rung2": {
+    "commands": [
+      "cargo build --manifest-path $LANE_ROOT/scratch/gpu/web/fixture/Cargo.toml --offline --locked --example vectors_gpu",
+      "$LANE_ROOT/scratch/target/debug/examples/vectors_gpu",
+      "$LASER test $LANE_ROOT/scratch/gpu-checks/test.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/gpu-checks/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/gpu-checks/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/gpu-checks/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/gpu-checks/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/gpu-checks/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/gpu-checks/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/gpu-checks/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/gpu-checks/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/gpu-checks/mutant.lsrk --json"
+    ],
+    "vectors_sha256": "a949d9db3a65b8dd693b7469f14f1e81409dc72893e0c25a8953d8465120b702",
+    "vectors": 20,
+    "tests": 20,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "rejected": [
+      [
+        "dst[as_u32(end)]=10",
+        "dst[as_u32(end)]=13",
+        6
+      ],
+      [
+        "replies: true)",
+        "replies: false)",
+        1
+      ],
+      [
+        "ordinal: i, start: 0, end: 0, web: true)",
+        "ordinal: 0, start: 0, end: 0, web: true)",
+        1
+      ],
+      [
+        "slot*%100",
+        "slot*%101",
+        2
+      ],
+      [
+        "24+row*48",
+        "24+row*47",
+        7
+      ],
+      [
+        "x: gd_Compare_GreaterEqual",
+        "x: gd_Compare_Less",
+        6
+      ],
+      [
+        "if kind==5: blue=wf_one",
+        "if kind==5: blue=0",
+        1
+      ],
+      [
+        "if kind==7: x=wf_one",
+        "if kind==6: x=wf_one",
+        2
+      ],
+      [
+        "1048576",
+        "1048575",
+        1
+      ]
+    ]
+  },
+  "rung1": {
+    "commands": [
+      "$LASER verify $LANE_ROOT/scratch/gpu-checks/gpu.lsrk --target=native64 --lean --json",
+      "$LASER build $LANE_ROOT/scratch/gpu-checks/gpu.lsrk --target=native64 --release --lean --emit-abi $LANE_ROOT/scratch/gpu-checks/abi --static-lib $LANE_ROOT/scratch/gpu-checks/abi/libport.a"
+    ],
+    "approved": 431,
+    "residual": 290
+  },
+  "wasm32": {
+    "commands": [
+      "$LASER build $LANE_ROOT/scratch/gpu-checks/test.lsrk --target=wasm32 --lean --release -o $LANE_ROOT/scratch/gpu-checks/port.wasm",
+      "node oracle/wasm.js $LANE_ROOT/scratch/gpu-checks/port.wasm"
+    ],
+    "passed": 20
+  },
+  "rung3": {
+    "commands": [
+      "cargo run --manifest-path $LANE_ROOT/scratch/gpu/web/fixture/Cargo.toml --offline --locked --bin replies",
+      "cargo test --manifest-path $LANE_ROOT/scratch/gpu/web/fixture/Cargo.toml --offline --locked -p exact-gpu-web-fixture --no-fail-fast -- --test-threads=1",
+      "cargo test --manifest-path $LANE_ROOT/scratch/gpu/web/fixture/Cargo.toml --offline --locked -p exact-gpu-wgpu --no-fail-fast -- --test-threads=1"
+    ],
+    "byte_identical_files": 2,
+    "exact-gpu-web-fixture": {
+      "passed": 2,
+      "ignored": 0
+    },
+    "recordings": {
+      "scene.bin": "e8c8616bba75332e2ce91cc320a157fe17e7b1012e8fd0afbafe7b0a80bbeda9",
+      "draw.bin": "bc6a0d87834cfd996c8ab51dfd76dcdb4d910723550df0f5ba24d3ce7971a913",
+      "wrong-clear.bin": "146cac0460199971d56b196b6dad72f2ecda995a716096374f639a9fff73b8a6"
+    },
+    "exact-gpu-wgpu": {
+      "passed": 104,
+      "ignored": 2
+    }
+  }
+}

@@ -25,6 +25,10 @@ def inline(original):
 
 lib = read("lib.rs")
 public = lib[:lib.index("impl Origin {")].replace("mod placement;", "").replace("pub use placement::place;", "")
+public = public.replace("inputs: Counts::default(),", """inputs: {
+                let c = k::gh_failed_counts().unwrap();
+                Counts { admitted: c.admitted as _, clamped: c.clamped as _ }
+            },""")
 write("lib.rs", public + shim("bridge.rs") + lib[lib.index("#[cfg(all(test, debug_assertions))]"):])
 queue = read("queue.rs")
 write("queue.rs", queue[queue.index("/// Ordinary input"):queue.index("/// Inputs awaiting")] + shim("queue.rs"))

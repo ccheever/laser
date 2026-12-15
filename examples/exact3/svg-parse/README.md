@@ -46,7 +46,7 @@ cd "$LANE_ROOT/laser/examples/exact3/svg-parse"
 ```
 
 The first command rebuilds the reference, regenerates test vectors and
-runs the checks in [evidence.json](evidence.json). The serial mutations
+runs the checks in [evidence.json](evidence.json). The isolated mutations
 take several minutes. Only a runtime test failure counts as a rejection.
 The second command prints paired times and allocation counts for one
 rectangle. Both leave compiler outputs and the integration tree in
@@ -101,7 +101,7 @@ a trap. Its exact charge is unknown.
 
 The eight Rust rows total 1,543 lines. Seven source and build files account
 for 1,448 lines and one replayed test file accounts for 95. Scaffolding is
-excluded. The oracle has 1,414 lines including inputs, mutations and the
+excluded. The oracle has 1,423 lines including inputs, mutations and the
 benchmark, plus 415 lines for the adapter including overlay generation.
 The top-level check script is another 20 lines. Rust bindings, generated
 IDs and generated test data are build outputs.

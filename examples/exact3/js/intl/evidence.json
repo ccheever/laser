@@ -1,0 +1,336 @@
+{
+  "host": "Linux-7.0.0-44-generic-x86_64-with-glibc2.43",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "entry": "./check.sh",
+  "setup": [
+    "cargo run --offline --locked --release --manifest-path $WORK/ref/Cargo.toml --example vectors"
+  ],
+  "blob": {
+    "source_sha256": "1759e336f6deedeef5fc48cd17013ef5680a030a77bfe3e9110a1618ef5992fa",
+    "rung1": [
+      "$LASER verify $WORK/blob.lsrk --lean --target=native64 --json",
+      "$LASER build $WORK/blob.lsrk --lean --release --target=native64 --emit-abi $WORK --static-lib $WORK/libblob_k.a"
+    ],
+    "native64": {
+      "approved": 217,
+      "residual": 183
+    },
+    "rung2": [
+      "$LASER test $WORK/blob_test.lsrk --json",
+      "$LASER test $WORK/blob_bad.lsrk --json",
+      "$LASER test $WORK/blob_bad.lsrk --json",
+      "$LASER test $WORK/blob_bad.lsrk --json",
+      "$LASER test $WORK/blob_bad.lsrk --json",
+      "$LASER test $WORK/blob_bad.lsrk --json",
+      "$LASER test $WORK/blob_bad.lsrk --json",
+      "$LASER test $WORK/blob_bad.lsrk --json",
+      "$LASER test $WORK/blob_bad.lsrk --json",
+      "$LASER test $WORK/blob_bad.lsrk --json",
+      "$LASER test $WORK/blob_bad.lsrk --json",
+      "$LASER test $WORK/blob_bad.lsrk --json",
+      "$LASER test $WORK/blob_bad.lsrk --json",
+      "$LASER test $WORK/blob_bad.lsrk --json",
+      "$LASER test $WORK/blob_bad.lsrk --json",
+      "$LASER test $WORK/blob_bad.lsrk --json",
+      "$LASER test $WORK/blob_bad.lsrk --json",
+      "$LASER test $WORK/blob_bad.lsrk --json",
+      "$LASER test $WORK/blob_bad.lsrk --json"
+    ],
+    "tests": 13,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "vectors_sha256": "90934bd5b007f77bc14b0058b441f0c2bd1d04d8d645b6fa9b0d83f8261f24e6",
+    "assertions": 119,
+    "rejected": [
+      [
+        "if src.len<8",
+        "if src.len<11"
+      ],
+      [
+        "if has>1",
+        "if has>2"
+      ],
+      [
+        "if singleton>1",
+        "if singleton>2"
+      ],
+      [
+        "if text and base_validate",
+        "if false and base_validate"
+      ],
+      [
+        "if slot==count: count+=1",
+        "if slot==count: count+=0"
+      ],
+      [
+        "not found and prefix",
+        "not found and false"
+      ],
+      [
+        "if (m.flags&2)!=0: return e.id",
+        "if (m.flags&2)==4: return e.id"
+      ],
+      [
+        "locale: b\"und\", attr:, prefix:)",
+        "locale: b\"de\", attr:, prefix:)"
+      ],
+      [
+        "seen[e.id]=i+1",
+        "seen[e.id]=0"
+      ],
+      [
+        "if row.hash>hash",
+        "if row.hash<hash"
+      ],
+      [
+        "if cmp==0: cmp=",
+        "if cmp==1: cmp="
+      ],
+      [
+        "if (m.flags&1)==0 and has",
+        "if (m.flags&1)!=0 and has"
+      ],
+      [
+        "if c.at-pos==data.len",
+        "if false and c.at-pos==data.len"
+      ],
+      [
+        "if priority==2:",
+        "if priority==4:"
+      ],
+      [
+        "if priority==1 and tag.lang",
+        "if priority==4 and tag.lang"
+      ],
+      [
+        "tag.lang=intl_part(src:, at: p, n: 3)",
+        "tag.lang=INTL_UND"
+      ],
+      [
+        "let n=t.regions",
+        "let n: u32=0"
+      ],
+      [
+        "chain.variant=tag.variant",
+        "chain.variant=0"
+      ]
+    ],
+    "wasm_commands": [
+      "$LASER verify $WORK/blob_test.lsrk --lean --target=wasm32 --json",
+      "$LASER build $WORK/blob_test.lsrk --lean --release --target=wasm32 -o $WORK/blob.wasm",
+      "node oracle/wasm.js $WORK/blob.wasm"
+    ],
+    "wasm32": {
+      "approved": 421,
+      "residual": 203,
+      "passed": 13
+    }
+  },
+  "catalogue": {
+    "source_sha256": "00e14e0bfff245544729c1d1f219f92cc8c5c14b4203d1e4809af129e86bb5ef",
+    "rung1": [
+      "$LASER verify $WORK/catalogue.lsrk --lean --target=native64 --json",
+      "$LASER build $WORK/catalogue.lsrk --lean --release --target=native64 --emit-abi $WORK --static-lib $WORK/libcatalogue_k.a"
+    ],
+    "native64": {
+      "approved": 168,
+      "residual": 159
+    },
+    "rung2": [
+      "$LASER test $WORK/catalogue_test.lsrk --json",
+      "$LASER test $WORK/catalogue_bad.lsrk --json",
+      "$LASER test $WORK/catalogue_bad.lsrk --json",
+      "$LASER test $WORK/catalogue_bad.lsrk --json",
+      "$LASER test $WORK/catalogue_bad.lsrk --json",
+      "$LASER test $WORK/catalogue_bad.lsrk --json",
+      "$LASER test $WORK/catalogue_bad.lsrk --json",
+      "$LASER test $WORK/catalogue_bad.lsrk --json",
+      "$LASER test $WORK/catalogue_bad.lsrk --json",
+      "$LASER test $WORK/catalogue_bad.lsrk --json"
+    ],
+    "tests": 29,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "vectors_sha256": "b2b0cb74ccf6d31efe911420e50d36b724d41895fed65a154ba4c365ea82e8b4",
+    "assertions": 55,
+    "rejected": [
+      [
+        "limit=3",
+        "limit=4"
+      ],
+      [
+        "limit=0",
+        "limit=1"
+      ],
+      [
+        "notation==0",
+        "notation<=1"
+      ],
+      [
+        "if a!=b or code_a.len",
+        "if false or code_a.len"
+      ],
+      [
+        "if code_a[i]!=code_b[i]",
+        "if code_a[i]==code_b[i]"
+      ],
+      [
+        "if digits[end]>=5",
+        "if digits[end]>5"
+      ],
+      [
+        "319-k)-scale",
+        "319-k)-0"
+      ],
+      [
+        "end=padded",
+        "end=end"
+      ],
+      [
+        "if exp==2047: return -2",
+        "if exp==2047: return -1"
+      ]
+    ],
+    "wasm_commands": [
+      "$LASER verify $WORK/catalogue_test.lsrk --lean --target=wasm32 --json",
+      "$LASER build $WORK/catalogue_test.lsrk --lean --release --target=wasm32 -o $WORK/catalogue.wasm",
+      "node oracle/wasm.js $WORK/catalogue.wasm"
+    ],
+    "wasm32": {
+      "approved": 253,
+      "residual": 159,
+      "passed": 29
+    }
+  },
+  "rung3": [
+    "cargo test --offline --locked --release --manifest-path $WORK/ref/Cargo.toml -p exact-js-intl-catalogue -p exact-js-intl-collator",
+    "cargo test --offline --locked --release --manifest-path $WORK/integrated/Cargo.toml -p exact-js-intl-catalogue -p exact-js-intl-collator"
+  ],
+  "reference": {
+    "catalogue": 4,
+    "collator": 1,
+    "cases": [
+      "catalogue::tests::number_options_keeps_style_and_notation_independent",
+      "catalogue::tests::percent_scaling_avoids_binary_float_artifacts_and_applies_before_rounding",
+      "catalogue::tests::resolved_fraction_digits_defaults_standard_percent_max_from_min",
+      "tests::seeded_invalid_collator_blob_is_refused",
+      "tests::seeded_invalid_postcard_blob_is_refused"
+    ]
+  },
+  "integrated": {
+    "catalogue": 4,
+    "collator": 1,
+    "cases": [
+      "catalogue::tests::number_options_keeps_style_and_notation_independent",
+      "catalogue::tests::percent_scaling_avoids_binary_float_artifacts_and_applies_before_rounding",
+      "catalogue::tests::resolved_fraction_digits_defaults_standard_percent_max_from_min",
+      "tests::seeded_invalid_collator_blob_is_refused",
+      "tests::seeded_invalid_postcard_blob_is_refused"
+    ]
+  },
+  "pack": [
+    "cargo run --offline --locked --release --manifest-path $WORK/data/Cargo.toml --example render"
+  ],
+  "asset_sha256": "6f87c08933c988892faf14c620b1bc93bd15fa7b6481f470b6df3f8b13bed9fb",
+  "format": {
+    "source_sha256": "044c62a7d12811406ea3af1e60468a9d99664a0f0b9b2a819462a158acf579d9",
+    "rung1": [
+      "$LASER verify $WORK/format.lsrk --lean --target=native64 --json",
+      "$LASER build $WORK/format.lsrk --lean --release --target=native64 --emit-abi $WORK --static-lib $WORK/libformat_k.a"
+    ],
+    "native64": {
+      "approved": 529,
+      "residual": 473
+    },
+    "rung2": [
+      "$LASER test $WORK/format_test.lsrk --json",
+      "$LASER test $WORK/format_bad.lsrk --json",
+      "$LASER test $WORK/format_bad.lsrk --json",
+      "$LASER test $WORK/format_bad.lsrk --json",
+      "$LASER test $WORK/format_bad.lsrk --json",
+      "$LASER test $WORK/format_bad.lsrk --json",
+      "$LASER test $WORK/format_bad.lsrk --json",
+      "$LASER test $WORK/format_bad.lsrk --json",
+      "$LASER test $WORK/format_bad.lsrk --json",
+      "$LASER test $WORK/format_bad.lsrk --json",
+      "$LASER test $WORK/format_bad.lsrk --json",
+      "$LASER test $WORK/format_bad.lsrk --json",
+      "$LASER test $WORK/format_bad.lsrk --json"
+    ],
+    "tests": 31,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "vectors_sha256": "0deede1e337ff3213bb11f999dc13cd88af4070e28203cebe82c9df44abd2f88",
+    "assertions": 115,
+    "rejected": [
+      [
+        "if modulo>0: value",
+        "if modulo>1000: value"
+      ],
+      [
+        "if n<0: return 5",
+        "if n<0: return 1"
+      ],
+      [
+        "if r==1 and selected==5",
+        "if r==0 and selected==5"
+      ],
+      [
+        "if n==2: join=pair",
+        "if n==1: join=pair"
+      ],
+      [
+        "if matches:",
+        "if not matches:"
+      ],
+      [
+        "if j+1==n:",
+        "if j==n:"
+      ],
+      [
+        "let grouped=grouping",
+        "let grouped=false"
+      ],
+      [
+        "secondary==0: secondary",
+        "secondary!=0: secondary"
+      ],
+      [
+        "let j=as_u32(value[i]-48)*2",
+        "let j=as_u32(value[i]-48)*0"
+      ],
+      [
+        "scale: style*2",
+        "scale: style*1"
+      ],
+      [
+        "if style==0: return intl_token",
+        "if style==1: return intl_token"
+      ],
+      [
+        "minus=(code&1)!=0",
+        "minus=(code&1)==0"
+      ]
+    ],
+    "wasm_commands": [
+      "$LASER verify $WORK/format_test.lsrk --lean --target=wasm32 --json",
+      "$LASER build $WORK/format_test.lsrk --lean --release --target=wasm32 -o $WORK/format.wasm",
+      "node oracle/wasm.js $WORK/format.wasm"
+    ],
+    "wasm32": {
+      "approved": 699,
+      "residual": 473,
+      "passed": 31
+    }
+  }
+}

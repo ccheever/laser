@@ -1,0 +1,112 @@
+// JS prints the shortest round-tripping digits with decimal exponents
+// -6 through 20 in fixed notation. Font sizes are nonnegative.
+fn canvas_size_string(size: f64,edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if dst.len<32 or not (size>=0.0): return 0
+	if size==0.0:
+		dst[0]=48
+		return 1
+	if not canvas_finite(size): return canvas_copy(edit dst:,at: 0,s: b"Infinity")
+	let bits=f64_to_bits(size)
+	let hidden=as_u64(1)<<52
+	let exp=bits>>52
+	var m=bits&(hidden-1)
+	var e: i64= -1074
+	if exp!=0:
+		m=m|hidden
+		e+=as_i64(exp)-1
+	var buf: FixedArray[u8,20]=fixed_new()
+	var k=base_shortest(m:,e:,narrow: exp>1 and m==hidden,json: true,edit buf:)
+	let count=as_u32(buf[19])
+	let scientific=k< -6 or k>20
+	var point=k+1
+	if scientific: point=1
+	var at=0
+	if point<=0:
+		dst[0]=48
+		dst[1]=46
+		at=2
+		let pad=as_u32(0-point)
+		for i in 0..<pad:
+			dst[at]=48
+			at+=1
+	for i in 0..<count:
+		if i!=0 and as_i64(i)==point:
+			dst[at]=46
+			at+=1
+		dst[at]=buf[i]
+		at+=1
+	if point>as_i64(count):
+		let end=as_u32(point)
+		for i in count..<end:
+			dst[at]=48
+			at+=1
+	if scientific:
+		dst[at]=101
+		dst[at+1]=43
+		if k<0:
+			dst[at+1]=45
+			k=0-k
+		return canvas_digits(edit dst:,at: at+2,x: as_u32(k))
+	return at
+
+fn canvas_plain(s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if s.len==0 or (s[0]>=48 and s[0]<=57): return false
+	for i in 0..<s.len:
+		let c=canvas_lower(s[i])
+		if c>=128 or c==45 or c==95 or (c>=48 and c<=57) or (c>=97 and c<=122): continue
+		return false
+	return true
+
+@export_abi
+fn canvas_serialize_font(s: Slice[u8],families: bool,edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if s.len<24: return 0
+	var pos=0
+	if not families:
+		if dst.len<70: return 0
+		if s[0]==1: pos=canvas_copy(edit dst:,at: pos,s: b"italic ")
+		let weight=s.read_u32_le(0)>>16
+		if weight==700: pos=canvas_copy(edit dst:,at: pos,s: b"bold ")
+		else if weight!=400:
+			pos=canvas_digits(edit dst:,at: pos,x: weight)
+			dst[pos]=32
+			pos+=1
+		if s[1]==1: pos=canvas_copy(edit dst:,at: pos,s: b"small-caps ")
+		let size=canvas_size_string(size: canvas_at(s:,at: 12),edit dst: dst.tail_mut(pos))
+		if size==0: return 0
+		pos=canvas_copy(edit dst:,at: pos+size,s: b"px ")
+	let count=s.read_u32_le(20)
+	var at=24
+	for i in 0..<count:
+		if s.len-at<4: return 0
+		let len=s.read_u32_le(at)
+		at+=4
+		if s.len-at<len: return 0
+		let name=s.tail(at).take(len)
+		if not canvas_utf8(name): return 0
+		at+=len
+		if i>0:
+			if families: pos=canvas_copy(edit dst:,at: pos,s: b",")
+			else: pos=canvas_copy(edit dst:,at: pos,s: b", ")
+			if pos==0: return 0
+		if families or canvas_plain(name):
+			if len>dst.len-pos: return 0
+			pos=canvas_copy(edit dst:,at: pos,s: name)
+		else:
+			if dst.len-pos<2: return 0
+			dst[pos]=34
+			pos+=1
+			for j in 0..<len:
+				if name[j]==34:
+					if pos==dst.len: return 0
+					dst[pos]=92
+					pos+=1
+				if pos==dst.len: return 0
+				dst[pos]=name[j]
+				pos+=1
+			if pos==dst.len: return 0
+			dst[pos]=34
+			pos+=1
+	return pos

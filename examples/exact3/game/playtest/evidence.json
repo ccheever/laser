@@ -1,0 +1,107 @@
+{
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "binary_sha256": "61abc2236d7afa30b876c3920b2e191949c3a4b4f26ab65957f31af5d7dfd143",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "commands": [
+    {
+      "cmd": "$LASER verify $WORK/pt.lsrk --lean --target=native64 --json",
+      "cwd": "$PORT",
+      "status": 0
+    },
+    {
+      "cmd": "$LASER verify $WORK/pt.lsrk --lean --target=wasm32 --json",
+      "cwd": "$PORT",
+      "status": 0
+    },
+    {
+      "cmd": "$LASER build $WORK/pt.lsrk --lean --release --emit-abi $WORK/abi --static-lib $WORK/libpt.a",
+      "cwd": "$PORT",
+      "status": 0
+    },
+    {
+      "cmd": "cargo build --offline --locked --release -p exact-game-playtest -p exact-game-core -p exact-game-data",
+      "cwd": "$RUST_TREE/game",
+      "status": 0
+    },
+    {
+      "cmd": "rustc --edition=2021 -O -Coverflow-checks=yes -L dependency=$TARGET/release/deps -L dependency=$TARGET/release/build/exact-game-core/be4168bff084edc2/out -L dependency=$TARGET/release/build/exact-game-data/f2db60bfece9a6d6/out -L dependency=$TARGET/release/build/exact-game-derive/f5fe603a48ae4b5c/out -L dependency=$TARGET/release/build/exact-game-durable/af9250810a56b0ad/out -L dependency=$TARGET/release/build/exact-game-id-pass/f9330bb9194deb71/out -L dependency=$TARGET/release/build/exact-game-math/299de0bba875dafc/out -L dependency=$TARGET/release/build/exact-game-playtest/c0d2ae1b2da5a6bf/out -L dependency=$TARGET/release/build/exact-game-render-core/e64612e4c8c42e20/out -L dependency=$TARGET/release/build/exact-game-replay/f6f0d04f46240e43/out -L dependency=$TARGET/release/build/exact-game-store/7bb1ca55dc853be3/out -L dependency=$TARGET/release/build/exact-gpu-device/988fcc234201af4d/out -L dependency=$TARGET/release/build/exact-gpu-manifest/bfa338d28bd47496/out -L dependency=$TARGET/release/build/libm/0078e2abedd38b67/out -L dependency=$TARGET/release/build/libm/be5a1f05895fdc6c/out -L dependency=$TARGET/release/build/libm/fe49fdf7c51404c2/out -L dependency=$TARGET/release/build/proc-macro2/4cd1256065c7b4b9/out -L dependency=$TARGET/release/build/proc-macro2/ab798f2cc748203c/out -L dependency=$TARGET/release/build/proc-macro2/cb25086ab9e495a3/out -L dependency=$TARGET/release/build/quote/00ba0ff52fcc8329/out -L dependency=$TARGET/release/build/quote/4146f756fc7637a3/out -L dependency=$TARGET/release/build/quote/589b08f875f96250/out -L dependency=$TARGET/release/build/syn/ce92d23f57dcfec4/out -L dependency=$TARGET/release/build/unicode-ident/6affb9eeac3d63f9/out --extern exact_game_playtest=$TARGET/release/libexact_game_playtest.rlib --extern exact_game_core=$TARGET/release/libexact_game_core.rlib --extern exact_game_data=$TARGET/release/libexact_game_data.rlib $PORT/oracle/stock.rs -o $WORK/stock",
+      "cwd": "$RUST_TREE/game",
+      "status": 0
+    },
+    {
+      "cmd": "$WORK/stock",
+      "cwd": "$PORT",
+      "status": 0
+    },
+    {
+      "cmd": "$LASER test $WORK/suite.lsrk",
+      "cwd": "$PORT",
+      "status": 0
+    },
+    {
+      "cmd": "$LASER build $WORK/suite.lsrk --lean --target=wasm32 --release -o $WORK/suite.wasm",
+      "cwd": "$PORT",
+      "status": 0
+    },
+    {
+      "cmd": "node oracle/wasm.mjs $WORK/suite.wasm",
+      "cwd": "$PORT",
+      "status": 0
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cwd": "$PORT",
+      "status": 1
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cwd": "$PORT",
+      "status": 1
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cwd": "$PORT",
+      "status": 1
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cwd": "$PORT",
+      "status": 1
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cwd": "$PORT",
+      "status": 1
+    }
+  ],
+  "rungs": {
+    "1": {
+      "native64": {
+        "approved": 79,
+        "residual": 45
+      },
+      "wasm32": {
+        "approved": 79,
+        "residual": 45
+      }
+    },
+    "2": {
+      "tests": 5,
+      "wasm": "5 wasm tests passed",
+      "vectors": 80,
+      "mutations": [
+        "codec\tsize%4!=0\tsize%4==0",
+        "codec\tif quad[3]!=61: return -4\tif quad[3]!=61: return -3",
+        "codec\tif a>=64 or b>=64: return -3\tif a>=64 or b>=64: return -4",
+        "codec\tdst[n]=as_u8((c<<6)|d)\tdst[n]=as_u8((c<<5)|d)",
+        "codec\tBASE_B64[v>>18]\tBASE_B64[v>>19]"
+      ]
+    }
+  },
+  "passed": true,
+  "vectors": {
+    "codec": 80
+  },
+  "vectors_sha256": "0429ad6220001d513276ab7a6c17cf89bb44d38da7e9d343fb0fdd4365331b45"
+}

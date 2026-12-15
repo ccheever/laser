@@ -9,6 +9,8 @@ clang -std=c11 -O3 -ffp-contract=off -c "$TMPDIR/build/fs.c" -o "$TMPDIR/fs.o"
 ar rcs "$TMPDIR/libkfilesystem.a" "$TMPDIR/fs.o"
 bash oracle/prepare.sh
 src="$TMPDIR/overlay/filesystem/src"
+rm -f "$TMPDIR/overlay/filesystem/build.rs"
+cp "$LANE_ROOT/rust/filesystem/src/lib.rs" "$src/lib.rs"
 cp oracle/adapter/cli.rs "$src/main.rs"
 cp oracle/adapter/host.rs "$src/"
 cd "$TMPDIR/overlay"

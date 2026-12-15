@@ -18,7 +18,7 @@ extern "C" {
 
 #[derive(Default)]
 struct Storage {
-    state: [u64; 3],
+    state: [u64; 4],
     db: Vec<u8>,
     leases: Vec<u64>,
 }
@@ -47,11 +47,12 @@ impl Directories {
         if matches!(op, 1..=3 | 6 | 7) && db.len() < bound {
             db.resize(bound, 0);
         }
-        if matches!(op, 1..=3 | 6) && leases.len() / 5 <= state[1] as usize {
-            leases.resize(leases.len() + 5, 0);
+        if matches!(op, 1..=3 | 6) {
+            leases.resize((state[3] as usize).max(5), 0);
         }
         let size = match op {
-            6 | 7 => bound,
+            1..=3 => 32,
+            6 | 7 => bound.max(32),
             8 | 11 => db.len() + 4,
             9 => x.len().saturating_mul(db.len() + 4).min(65536),
             _ => 0,
@@ -99,7 +100,11 @@ impl Directories {
                     dst.resize((dst.len() * 2).min(u32::MAX as usize), 0)
                 }
                 6 => return Err(Refusal::Full),
-                13 => return Err(Refusal::CannotRecover("the epoch cannot advance".into())),
+                13 => {
+                    return Err(Refusal::CannotRecover(
+                        String::from_utf8(dst[..a[1] as usize].to_vec()).unwrap(),
+                    ))
+                }
                 _ => unreachable!(),
             }
         }

@@ -1,6 +1,8 @@
 source "$LANE_ROOT/lane-env.sh"
 source oracle/env.sh
-: > "$S/route.lsrk"
+# Only scalar and validate are needed. Keep the Unicode case data out of the join.
+sed -n '/^pub fn base_scalar(/,/^\/\/ Case data/{ /^\/\/ Case data/d; /^@export_abi/d; s/^pub fn /fn /; p; }' vendor/base/text.lsrk | expand -t 2 > "$S/route.lsrk"
+grep -q '^fn base_validate(' "$S/route.lsrk"
 for name in geometry values codec vendor/location/store vendor/location/url location table index chain router project runner api; do
-    if test -f "$name.lsrk"; then cat "$name.lsrk" >> "$S/route.lsrk"; fi
+    cat "$name.lsrk" >> "$S/route.lsrk"
 done

@@ -148,3 +148,52 @@ can retain the existing language. No new language change or independent
 review is claimed. Recheck the tables against the chosen Rust toolchain
 when changing pins. These samples leave platform costs, actual allocation
 failure, extreme slice sizes and all-input JSON equivalence open.
+
+## Snapshot 003 at dc92ac9b
+
+[observed] The leading families in DUPLICATES.md include specialized
+subroutines. Whole-slice hex and decimal APIs force a second buffer in
+offset-based emitters. Radix checks room before any writes and uses a
+20-byte local array. A width is a minimum, so an oversized integer
+survives intact. Exhaustive quad decoding and randomized offset writes
+agree with Rust. The new import facility shares four record layouts
+across base. Constructors and record arguments remain local. Explicit
+target checks still join the declarations once in scratch after running
+a real import test.
+
+[observed] Scalar output reuses the case writer after rejecting non-scalars
+and invalid offsets. The offset guard matters because the internal writer
+subtracts from capacity. char::is_whitespace includes vertical tab and
+excludes BOM. Keep JSON and language-specific whitespace sets separate.
+The Rust oracle walks the whole Unicode range, including surrogate gaps.
+
+[observed] String token extraction now imports radix and scalar output.
+A whole JSON reader validates UTF-8 up front. A token reader has to reject
+a malformed scalar before adding one to the packed code, since carry
+could turn an error into a closing quote. The suffix remains unexamined.
+The stream oracle checks byte offsets and mutated input. Destination
+scratch can contain a prefix on refusal. Keep it private until success.
+
+[observed] The cursor reserves once before a byte copy or a little-endian
+word. This differs from writers that expose the prefix of a failed word.
+The state is two caller words because record arguments across modules
+still require a slice interface. The claim helper reads a shared BaseCursor
+locally. Sticky errors, exact fits and overflows are exercised separately.
+No internal buffer allocation is required.
+
+[observed] Streaming FNV-1a needs one u64 across calls. Keep little-endian
+serialization and length prefixes in each format. A whole-word xor is
+a distinct hash. The oracle splits streams at arbitrary byte boundaries
+and compares the final value against fnv with a non-default seed.
+
+[observed] The store/web lookup tables trade 2 KiB of constants for
+eight bit steps per byte in store/reader. Both polynomials accept a
+finalized prefix. CRC-32C and IEEE agree with their separate Rust crates
+under split updates. The test stream covering every byte also covers
+every table index via seeded native cases.
+
+[observed] Dense membership uses one u64 per 64 possible items. It avoids
+the full map for bounded domains. Out-of-range operations return 2 before
+mutation. The BTreeSet oracle checks prior membership and population
+after each operation. Retain bounds, reserved bits and diagnostics in
+callers. No integrated speed or allocation advantage is established.

@@ -1,0 +1,79 @@
+const CRYPTO_MAX_RANDOM_BYTES: u64=65536
+
+// Words 0..15 are the ChaCha input. The next 16 cache the output,
+// and word 32 counts consumed bytes, including the initial empty block.
+@export_abi
+pub fn crypto_keyed(key, nonce: Slice[u8], counter: u32, edit state: Slice[u32]) -> bool:
+  facets no_gc, fuel
+  if key.len!=32 or nonce.len!=12 or state.len!=33: return false
+  state[0]=0x61707865
+  state[1]=0x3320646e
+  state[2]=0x79622d32
+  state[3]=0x6b206574
+  for i in 0..<8:
+    state[4+i]=key.read_u32_le(i*4)
+  state[12]=counter
+  for i in 0..<3:
+    state[13+i]=nonce.read_u32_le(i*4)
+  for i in 16..<32:
+    state[i]=0
+  state[32]=64
+  return true
+
+@export_abi
+pub fn crypto_new(seed: u64, label: Slice[u8], edit state: Slice[u32]) -> bool:
+  facets no_gc, fuel
+  if not validate_utf8_range(bytes: label, start: 0, end: label.len): return false
+  var key: FixedArray[u8,32]=fixed_new()
+  var nonce: FixedArray[u8,12]=fixed_new()
+  for i in 0..<8:
+    key[i]=as_u8(seed>>(i*8))
+  for i in 0..<12:
+    if i<label.len: nonce[i]=label[i]
+  return crypto_keyed(key: key.as_slice(), nonce: nonce.as_slice(), counter: 0, edit state:)
+
+fn crypto_rot(x, n: u32) -> u32:
+  facets no_gc
+  return (x<<n)|(x>>(32-n))
+
+fn crypto_quarter(edit x: FixedArray[u32,16], a,b,c,d: u32) -> unit:
+  facets no_gc
+  x[a]=x[a]+%x[b]
+  x[d]=crypto_rot(x: x[d]^x[a], n: 16)
+  x[c]=x[c]+%x[d]
+  x[b]=crypto_rot(x: x[b]^x[c], n: 12)
+  x[a]=x[a]+%x[b]
+  x[d]=crypto_rot(x: x[d]^x[a], n: 8)
+  x[c]=x[c]+%x[d]
+  x[b]=crypto_rot(x: x[b]^x[c], n: 7)
+
+fn crypto_next_block(edit state: Slice[u32]) -> unit:
+  facets no_gc, fuel
+  var x: FixedArray[u32,16]=fixed_new()
+  for i in 0..<16:
+    x[i]=state[i]
+  for round in 0..<10:
+    let _=crypto_quarter(edit x:, a: 0,b: 4,c: 8,d: 12)
+    let _=crypto_quarter(edit x:, a: 1,b: 5,c: 9,d: 13)
+    let _=crypto_quarter(edit x:, a: 2,b: 6,c: 10,d: 14)
+    let _=crypto_quarter(edit x:, a: 3,b: 7,c: 11,d: 15)
+    let _=crypto_quarter(edit x:, a: 0,b: 5,c: 10,d: 15)
+    let _=crypto_quarter(edit x:, a: 1,b: 6,c: 11,d: 12)
+    let _=crypto_quarter(edit x:, a: 2,b: 7,c: 8,d: 13)
+    let _=crypto_quarter(edit x:, a: 3,b: 4,c: 9,d: 14)
+  for i in 0..<16:
+    state[16+i]=x[i]+%state[i]
+  state[12]=state[12]+%1
+  state[32]=0
+
+@export_abi
+pub fn crypto_fill(edit state: Slice[u32], edit dst: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  if state.len!=33 or state[32]>64: return false
+  if state[0]!=0x61707865 or state[1]!=0x3320646e or state[2]!=0x79622d32 or state[3]!=0x6b206574: return false
+  for i in 0..<dst.len:
+    if state[32]==64: let _=crypto_next_block(edit state:)
+    let j=state[32]
+    dst[i]=as_u8(state[16+(j>>2)]>>((j&3)*8))
+    state[32]=j+1
+  return true

@@ -1,0 +1,8 @@
+state[0]=frames	state[0]=0
+state[0]>0	state[0]>1
+dx= -dx	dx=dx
+one-duck	one+duck
+0xedb88320	0xedb88321
+b+a	b+1
+not inserted:	inserted:
+a!=logic	a==logic

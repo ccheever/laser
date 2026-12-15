@@ -1,0 +1,10 @@
+fn ss_check_diagram(k,n,m: u32,s: Slice[u8],code: u64,wire,labels: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var t: FixedArray[u64,963]=fixed_new()
+	var dst: FixedArray[u8,20000]=fixed_new()
+	let got=ss_layout_diagram(k:,n:,m:,s:,edit labels: t.as_mut_slice(),edit dst: dst.as_mut_slice())
+	if code!=0: return got==code
+	if got!=(as_u64(wire.len)<<32): return false
+	if base_compare(a: dst.as_slice().take(wire.len),b: wire)!=0: return false
+	let lbl=ss_diagram_lowering_encode_labels_wire(s:,edit labels: t.as_mut_slice(),edit dst: dst.as_mut_slice())
+	return lbl==(as_u64(labels.len)<<32) and base_compare(a: dst.as_slice().take(labels.len),b: labels)==0
