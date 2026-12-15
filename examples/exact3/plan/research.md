@@ -570,3 +570,18 @@ in name start, unknown label and digest position failed 60, 196 and
 60 cases respectively. This tests schema dispatch at the pin. It
 does not by itself exercise Plan loading, generation for other schema
 versions or integrated calls from an adapter.
+
+## Format-7 admission
+
+The codec checks extensions before surface selection, then reads pools,
+the whole directory, the row payloads and references in order. A paired
+field must use two primitive reads to preserve the Truncated payload.
+The passed-in scratch carries code and page projections. The K reader
+publishes the borrowed view only after semantics succeeds. Header and
+pool loans still limit its lifetime. Both row modes together match 1,949
+real decoder calls on native and 1,948 on three arms, including the
+paired owned and static calls at all 913 cut positions. The remaining
+1,620,256-byte graph was run through the optimized ABI. All 40 accepted
+images re-encoded byte for byte. Five runtime faults and three ID faults
+failed their replays. The native codec probe approved 1,151 of 1,623
+sites. These are differential checks, without a Rust adapter for codec.

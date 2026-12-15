@@ -1,2 +1,2 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-plan/build/codec.rs,906,src,partial,2,generate.lsrk layout.lsrk tables.lsrk,Table IDs masks names digests and field descriptors. Plan admission and encoding remain.
+plan/build/codec.rs,906,src,partial,2,generate.lsrk layout.lsrk tables.lsrk header.lsrk read.lsrk validate.lsrk write.lsrk,K admits borrowed inputs validates rows and re-encodes. Persistent pool ownership and structure remain.

@@ -359,3 +359,11 @@ functions after removing the annotation. Change just that prefix to
 Leave the generator and the vendored file intact. Rerun integration
 and the complete check on the current compiler. The production join
 already contains a single text module. No shared types change.
+
+### builder, collection and semantics
+
+The codec reader and encoder now join the 60 tables with check_code
+and validate_semantics. See codec/README.md for the staging, projection
+sizes and text lifetime. The scanner leaves the cursor on the first
+body byte after the sparse directory. The lead supplies the projections
+from the actual candidate, including its page references.

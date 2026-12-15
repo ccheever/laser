@@ -17,3 +17,26 @@ accessors, fixed prefix, table IDs and mask constants.
 The name of the runtime digest lookup distinguishes it from the schema
 compiler's plan_table_digest. The root ledger records the implemented
 subset. Builder, semantics and collection should use the root join.
+
+## Joining the reader
+
+Call plan_decode_admitted with the immutable data, a PlanMask, GUI
+(0), terminal (1) or snapshot (2) mode, snapshot name, static row
+flag and fresh staging. Pass a PlanCodecView from plan_codec_view,
+Arena[PlanText], Arena[PlanTable], Arena[u64] and u32 scratch. On
+ordinary failure the arenas are empty again and the view is unchanged.
+The projection needs one word per page and slot, five per derive and
+resource, and two per argument. Capacity refusal carries required and
+available counts. Keep the input alive through the last read. A
+non-static row decode materializes all rows. Static decoding lends
+nodes and bindings, including empty tables. Both forms currently
+borrow text and byte pools. plan_codec_scan stops at the body start.
+Use plan_validate_admitted for a separately assembled plan. Only pass
+descriptors constructed by the row owner. Validation assumes one
+contiguous text loan, with header strings in that loan as well.
+
+The root check includes codec/check.sh. It compares all 1,949 captured
+decoder calls from format, list_maxima and query including 40 exact
+re-encodings. It runs 1,948 on the three test arms. The damaged
+20,000-component graph runs natively. This does not cover every test
+in those files or replace the production Rust codec.

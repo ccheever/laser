@@ -45,6 +45,19 @@
         "command": "$LASER build tables.lsrk --target=wasm32 --lean --release -o tables.wasm",
         "exit": 0,
         "cwd": "$WORK"
+      },
+      {
+        "command": "$LASER verify native.lsrk --target=native64 --lean --json",
+        "exit": 0,
+        "cwd": "$WORK",
+        "approved": 1151,
+        "sites": 1623,
+        "residual": 472
+      },
+      {
+        "command": "$LASER build native.lsrk --target=native64 --lean --release --static-lib libnative.a --emit-abi nativeabi",
+        "exit": 0,
+        "cwd": "$WORK"
       }
     ],
     "2": [
@@ -122,6 +135,130 @@
           "pos: 5+12*id",
           "pos: 4+12*id"
         ]
+      },
+      {
+        "command": "cargo test --offline --locked --release -p exact-plan --no-run",
+        "exit": 0,
+        "cwd": "$RUST_TREE"
+      },
+      {
+        "command": "python3 $PLAN_SRC/oracle/format_inputs.py codec",
+        "exit": 0,
+        "cwd": "$WORK"
+      },
+      {
+        "command": "$PLAN_RUSTC --edition=2021 -O -Cpanic=abort $SRC/oracle/probe.rs -L. -lstatic=native -o probe",
+        "exit": 0,
+        "cwd": "$WORK"
+      },
+      {
+        "command": "./probe",
+        "exit": 0,
+        "cwd": "$WORK"
+      },
+      {
+        "command": "$LASER test wire.lsrk --target=native64 --json",
+        "exit": 0,
+        "cwd": "$WORK",
+        "passed": 237,
+        "failed": 0,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ]
+      },
+      {
+        "command": "$LASER test short.lsrk --target=native64 --json",
+        "exit": 0,
+        "cwd": "$WORK",
+        "passed": 9,
+        "failed": 0,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ]
+      },
+      {
+        "command": "$LASER test digest_check.lsrk --target=native64 --json",
+        "exit": 1,
+        "cwd": "$WORK",
+        "passed": 6,
+        "failed": 3,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "mutation": [
+          "if expected!=actual:",
+          "if expected==actual:"
+        ]
+      },
+      {
+        "command": "$LASER test unknown_bool.lsrk --target=native64 --json",
+        "exit": 1,
+        "cwd": "$WORK",
+        "passed": 8,
+        "failed": 1,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "mutation": [
+          "(tag==6 or tag==12) and value",
+          "(tag==6 or tag==13) and value"
+        ]
+      },
+      {
+        "command": "$LASER test trailing.lsrk --target=native64 --json",
+        "exit": 1,
+        "cwd": "$WORK",
+        "passed": 8,
+        "failed": 1,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "mutation": [
+          "if r.pos!=data.len: return plan_error(tag: PLAN_TRAILING_BYTES",
+          "if r.pos>data.len: return plan_error(tag: PLAN_TRAILING_BYTES"
+        ]
+      },
+      {
+        "command": "$LASER test code_empty.lsrk --target=native64 --json",
+        "exit": 1,
+        "cwd": "$WORK",
+        "passed": 8,
+        "failed": 1,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "mutation": [
+          "if error.tag!=0: return plan_code_error_at(code: error, table: id",
+          "if error.tag>1: return plan_code_error_at(code: error, table: id"
+        ]
+      },
+      {
+        "command": "$LASER test encoded_count.lsrk --target=native64 --json",
+        "exit": 1,
+        "cwd": "$WORK",
+        "passed": 8,
+        "failed": 1,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "mutation": [
+          "v: (id<<24)|t.rows",
+          "v: (id<<24)|(t.rows+1)"
+        ]
       }
     ]
   },
@@ -138,5 +275,13 @@
     "bytes": 1796,
     "sha256": "fb1069e65b4caa297d484153bc09d04b9e8251b44c43fd0b45a6eddd1b3db4d8"
   },
-  "lookup_vectors": 256
+  "lookup_vectors": 256,
+  "native": {
+    "calls": 1949,
+    "accepted": 40,
+    "refused": 1909,
+    "input_sha256": "61c97928a0991bdde69ac6133c7e5ff17becaac59546613615d5a6ac670acb87",
+    "output_sha256": "bc83a75fa1f0cb9028814c3922532062ab635502130b4456a34c82226ea8ba75"
+  },
+  "three_arm_calls": 1948
 }

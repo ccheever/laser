@@ -149,6 +149,37 @@ def ids():
         ('digest','pos: 5+12*id','pos: 4+12*id')])
     evidence['lookup_vectors']=256
 
+def runtime():
+    from replay import read,prepare
+    run(2,'cargo','test','--offline','--locked','--release','-p','exact-plan','--no-run',cwd=rust)
+    run(2,'python3',plan/'oracle/format_inputs.py','codec')
+    inputs=work/'format-inputs'
+    report=json.loads((inputs/'report.json').read_text())
+    pinned=json.loads((plan/'oracle/fixture_hashes.json').read_text())
+    for name in ['format','query','list_maxima']:
+        assert report[name]==pinned['fixtures'][name],name
+    rows=list(read(inputs))
+    assert len(rows)==1949 and sum(not row[-1] for row in rows)==40
+    body=prepare(rows,json.loads((work/'format.json').read_text()),work)
+    build('native',body,'native64')
+    env['CODEC_BINDINGS']=str(work/'nativeabi/native.rs')
+    run(2,env['PLAN_RUSTC'],'--edition=2021','-O','-Cpanic=abort',oracle/'probe.rs','-L.','-lstatic=native','-o','probe')
+    actual=run(2,'./probe')
+    (work/'observed.txt').write_text(actual)
+    assert actual==(work/'expected.txt').read_text()
+    evidence['native']=dict(calls=len(rows),accepted=40,refused=1909,
+                            input_sha256=hashlib.sha256((work/'probes.bin').read_bytes()).hexdigest(),
+                            output_sha256=hashlib.sha256(actual.encode()).hexdigest())
+    run(2,laser,'test','wire.lsrk','--target=native64','--json')
+    assert evidence['rungs']['2'][-1]['passed']==237
+    evidence['three_arm_calls']=1948
+    replay('short',(work/'short.lsrk').read_text(),[
+        ('digest_check','if expected!=actual:', 'if expected==actual:'),
+        ('unknown_bool','(tag==6 or tag==12) and value','(tag==6 or tag==13) and value'),
+        ('trailing','if r.pos!=data.len: return plan_error(tag: PLAN_TRAILING_BYTES','if r.pos>data.len: return plan_error(tag: PLAN_TRAILING_BYTES'),
+        ('code_empty','if error.tag!=0: return plan_code_error_at(code: error, table: id','if error.tag>1: return plan_code_error_at(code: error, table: id'),
+        ('encoded_count','v: (id<<24)|t.rows','v: (id<<24)|(t.rows+1)')])
+
 if sys.argv[1:]!=["emit"]:
     rust=Path(env["RUST_TREE"])
     evidence.update(compiler_pin=env["K_PIN"],exact3_pin=env["EXACT3_PIN"],rustc=env["PLAN_TOOLCHAIN"])
@@ -156,6 +187,7 @@ descriptors()
 if sys.argv[1:]==['emit']:
     sys.exit(0)
 ids()
+runtime()
 evidence['files']['plan/build/codec.rs']=2
 evidence['ok']=True
 (src/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
