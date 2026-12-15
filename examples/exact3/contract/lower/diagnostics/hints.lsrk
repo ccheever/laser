@@ -1,0 +1,15 @@
+// The caller supplies syntax text and keeps the original attribute span.
+fn cl_lint_unknown_attr(tag, name: Slice[u8], edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  var n=cl_put(edit dst:, pos: 0, part: b"lower-unknown-attr\x00\x60")
+  n=cl_put(edit dst:, pos: n, part: tag)
+  n=cl_put(edit dst:, pos: n, part: b"\x60 has no attribute \x60")
+  n=cl_put(edit dst:, pos: n, part: name)
+  n=cl_put(edit dst:, pos: n, part: b"\x60; \x60")
+  n=cl_put(edit dst:, pos: n, part: name)
+  n=cl_put(edit dst:, pos: n, part: b"\x60 is \x60")
+  var tmp: FixedArray[u8,512]=fixed_new()
+  let size=cl_tags_entry(ordinal: cl_tags_renamed(name), edit dst: tmp.as_mut_slice())
+  if size>tmp.len: return CL_NONE
+  n=cl_put(edit dst:, pos: n, part: tmp.as_slice().take(size))
+  return cl_put(edit dst:, pos: n, part: b"\x60 here: a handler is named for its event (LLP 1005 \xc2\xa73)")

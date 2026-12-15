@@ -1,0 +1,11 @@
+@export_abi
+pub fn cl_diagnostics(op: u32, d: Slice[u8], edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if op!=1 or d.len<4: return CL_NONE-1
+  let size=d.read_u32_le(0)
+  let body=d.tail(4)
+  if size>body.len: return CL_NONE-1
+  let tag=body.take(size)
+  let name=body.tail(size)
+  if not cl_text(tag) or not cl_text(name): return CL_NONE-1
+  return cl_lint_unknown_attr(tag:, name:, edit dst:)

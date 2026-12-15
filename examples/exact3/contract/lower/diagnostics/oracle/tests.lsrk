@@ -1,0 +1,15 @@
+fn cl_diagnostics_case(op: u32, d, want: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,16384]=fixed_new()
+  let n=cl_diagnostics(op:, d:, edit dst: dst.as_mut_slice())
+  if n!=want.len: return false
+  if not dst.as_slice().eq_at(0,want): return false
+  if n==0: return true
+  return cl_diagnostics(op:, d:, edit dst: dst.as_mut_slice().take_mut(n-1))==CL_NONE
+
+pub fn test_cl_diagnostics_invalid() -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,1]=fixed_new()
+  if cl_diagnostics(op: 1, d: b"", edit dst: dst.as_mut_slice())!=CL_NONE-1: return false
+  if cl_diagnostics(op: 1, d: b"\xff\xff\xff\xff", edit dst: dst.as_mut_slice())!=CL_NONE-1: return false
+  return cl_diagnostics(op: 1, d: b"\x01\x00\x00\x00\xff", edit dst: dst.as_mut_slice())==CL_NONE-1
