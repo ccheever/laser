@@ -289,3 +289,20 @@ corrected counts agree on the scoped, module, route and library logs.
 The additional seeded_web_delivery_mutations_are_refused failure starts
 before any mutation. Four tests of the unmodified delivery.js copy
 exceeded Bun's 5,000 ms deadline.
+
+The updated escaper passed the same 332 tests on all three builds,
+the generated and Wasm comparisons, and all the sampled mutations.
+The new Wasm size was 231,305 bytes. The lead CSS assembly passed
+laser check with 1,046 of 2,406 checks deleted, seven modules, no
+diagnostics. This check ran under 335a4d45 before the compiler rollout.
+
+## Compiler 3214567e
+
+The 14-value shorthand array now uses the lead's WebSpan directly.
+The former local duplicate had exactly the same two u32 fields.
+The standalone source passed laser check after this change. Both
+retained arena experiments still failed with LSR0107 and LSR1003.
+The harness now requires version 2 of the test report, checks the
+one expected file with status complete and matches every passing
+name against the generated tests. A one-hour native limit accommodates
+the load on the shared machine.
