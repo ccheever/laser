@@ -115,6 +115,8 @@ fn rg_guard_tile() -> bool:
 
 pub fn test_rg_guards() -> bool:
 	facets fuel
+	if base_hex4(s: b"+123",at: 0)!=291: return false
+	if base_hex4(s: b"+123",at: 1)!=65536: return false
 	if not rg_guard_audit() or not rg_guard_revisions(): return false
 	if not rg_guard_sweep(): return false
 	if not rg_guard_script() or not rg_guard_rounding() or not rg_guard_errors(): return false
