@@ -79,3 +79,6 @@ if mode!='replay':
         a,t=map(int,re.search(r'(?:LEAN |^  )(\d+)/(\d+)(?: CheckIr sites approved by Lean|\)|,)',log,re.M).groups())
         report[target]=dict(approved=a,residual=t-a)
     P('evidence.json').write_text(json.dumps(report,indent=2)+'\n')
+if mode=='bench':
+    from bench import benchmark
+    benchmark(run,work,report)
