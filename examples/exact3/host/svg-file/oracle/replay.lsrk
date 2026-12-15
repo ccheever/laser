@@ -495,3 +495,20 @@ pub fn test_svg_merge_full() -> bool:
 	var n: u32=0
 	var pos: u32=0
 	return not svg_put(key: b"x",value: b"y",edit buf: buf.as_mut_slice(),edit names: names.as_mut_slice().take_mut(0),edit pairs: pairs.as_mut_slice(),edit pos:,edit n:)
+
+@export_abi
+pub fn test_svg_font_edges() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,12]=fixed_new()
+	var rows: FixedArray[u32,3]=fixed_new()
+	if svg_presentation(name: b"\xff",value: b"0",parent: 400,edit dst: dst.as_mut_slice())!=18446744073709551615: return false
+	if svg_ident(s: b"",p: 0): return false
+	var i: u32=0
+	if svg_escape(s: b"41g",edit i:)!=65 or i!=2: return false
+	i=0
+	if svg_escape(s: b"41\r\n",edit i:)!=65 or i!=4: return false
+	if svg_families(s: b"\xff",edit dst: dst.as_mut_slice(),edit rows: rows.as_mut_slice())!=0: return false
+	if svg_families(s: b"'X\nY'",edit dst: dst.as_mut_slice(),edit rows: rows.as_mut_slice())!=0: return false
+	if svg_families(s: b"'X\x5c",edit dst: dst.as_mut_slice(),edit rows: rows.as_mut_slice())!=3 or rows[2]!=1: return false
+	if svg_families(s: b"X",edit dst: dst.as_mut_slice().take_mut(1),edit rows: rows.as_mut_slice())!=3: return false
+	return svg_families(s: b"X Y",edit dst: dst.as_mut_slice().take_mut(3),edit rows: rows.as_mut_slice())==3 and rows[2]==3

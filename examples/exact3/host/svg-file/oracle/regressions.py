@@ -41,3 +41,4 @@ def regressions():
     })
     yield from retest("natural",dict.fromkeys([4,37,54,72,93,94,104,131],"size_edges"))
     yield from retest("cascade",{13:"merge_sheet",15:"merge_full",86:"merge_sheet"})
+    yield from retest("values",dict.fromkeys([40,64,86,87,102,105,150,161,182],"font_edges"))
