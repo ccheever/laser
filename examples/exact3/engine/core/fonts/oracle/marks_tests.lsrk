@@ -37,7 +37,13 @@ fn core_fonts_rollback() -> bool:
 	var indices: Arena[u32]=arena_new(8)
 	if not words.push(9) or not indices.push(0): return false
 	if core_named_cover(edit marks: words, edit pages: indices, slot: 128)!=CORE_ALLOCATION_REFUSED: return false
-	return words.len==1 and indices.len==1 and words.at(0)==9 and indices.at(0)==0
+	if words.len!=1 or indices.len!=1 or words.at(0)!=9 or indices.at(0)!=0: return false
+	var state=CoreHeld(link: 5, listed: 1)
+	if core_named_cover(edit marks: words, edit pages: indices, slot: 64)!=0: return false
+	let add=core_named_toggle(edit held: state, edit marks: words, edit pages: indices, slot: 64)
+	let first=core_named_toggle(edit held: state, edit marks: words, edit pages: indices, slot: 3)
+	let second=core_named_toggle(edit held: state, edit marks: words, edit pages: indices, slot: 0)
+	return state.listed==1 and indices.at(0)==1 and words.at(0)==0 and words.at(1)==1
 
 pub fn test_core_fonts_mark_budget() -> bool:
 	facets no_gc, fuel

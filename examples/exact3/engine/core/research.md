@@ -740,3 +740,21 @@ empty test. Each mutation fails on all three arms. Replacing the
 reader's bit loop by ctz64 also makes a broken page scan fail
 immediately. A separate three-test replay rejected that mutation
 and both rollback changes. All three are in the next full gate.
+
+### Compiler change during the fonts gate
+
+At 2f0700f0 the full join reported "joined.function 233 failed Lean
+cutpoint check". This was core_byte_table_encode_delta. The first
+report used an index into the free function list, omitting methods.
+The diagnostic now reads certification_details. The storage replay
+gave the same failure at function 126. Naming the width and body
+offset or using an absolute loop bound did not resolve it. Splitting
+out the fallible growth step as core_delta_reserve preserved the same
+failed-push rollback and passed both verifies. The helper also keeps
+the index lookup and publication work separate. The combined unit
+including the first order predicates approved 1020 sites.
+
+A reader mutation also removed one page too many when all physical
+pages were in use. The earlier vectors had unused space. The new
+two-page fixture rejected that mutation on all arms with an attempted
+read at index 2 of length 2.

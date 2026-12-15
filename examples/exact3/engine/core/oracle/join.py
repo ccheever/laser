@@ -3,7 +3,7 @@ import csv, json, os, re, subprocess, tempfile
 from pathlib import Path
 
 src=Path(__file__).resolve().parents[1]
-lead=["types","vendor/base/text","vendor/base/fields","vendor/base/radix","vendor/base/ascii","vendor/base/number","lead/table_work","lead/action_bits","lead/action",
+lead=["types","vendor/base/text","lead/table_work","lead/action_bits","lead/action",
       "lead/column","lead/slot","lead/window2d","lead/window_storage"]
 
 def groups():
@@ -42,7 +42,12 @@ def sources(group):
     return [str(p.relative_to(src).with_suffix("")) for p in paths]
 
 def production():
-    return lead+[p for group in groups() for p in sources(group)]
+    files=list(lead)
+    for name in groups():
+        if name=="fonts":
+            files.extend(["vendor/base/fields","vendor/base/radix","vendor/base/ascii","vendor/base/number"])
+        files.extend(sources(name))
+    return files
 
 def join(files, previous=""):
     declared={name:"previous join" for name in re.findall(
@@ -71,17 +76,18 @@ def join(files, previous=""):
     return body
 
 def diagnosis(unit, raw):
-    # Lean numbers functions in declaration order. Preserve the original
-    # diagnostic as well as a readable symbol to route it to its owner.
+    # The module also contains methods. Function numbers need not
+    # agree with a count of the free functions.
     try:
         data=json.loads(raw)
     except ValueError:
         return raw[-1800:]
-    symbols=re.findall(r"^(?:pub )?fn (\w+)",Path(unit).read_text(),re.M)
+    symbols={item["fn_id"]:item["fn"] for item in data.get("certification_details",[])
+             if "fn_id" in item and "fn" in item}
     lines=[]
     for msg in data.get("certification_errors",[]):
         hit=re.search(r"function (\d+)",msg)
-        if hit and int(hit[1])<len(symbols):
+        if hit and int(hit[1]) in symbols:
             msg+=" ("+symbols[int(hit[1])]+")"
         lines.append(msg)
     if not lines:
