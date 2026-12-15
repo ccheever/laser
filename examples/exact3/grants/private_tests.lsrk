@@ -740,6 +740,20 @@ pub fn test_gr_audit_bounds() -> u32:
 	if gr_origin(s: b"ftp://x",grant: false,wild: false,edit dst: dst.as_mut_slice(),edit scratch: tmp.as_mut_slice(),edit o:)!=0 or o.port!=21: return 11
 	if gr_origin(s: b"file://C|",grant: false,wild: false,edit dst: dst.as_mut_slice(),edit scratch: tmp.as_mut_slice(),edit o:)!=17: return 12
 	if gr_origin(s: b"http://\xc2\xad",grant: false,wild: false,edit dst: dst.as_mut_slice(),edit scratch: tmp.as_mut_slice(),edit o:)!=3: return 13
+	if gr_ipv4_url(s: b"0x",edit dst: dst.as_mut_slice())!=7 or not gr_eq(a: dst.as_slice().take(7),b: b"0.0.0.0"): return 14
+	if gr_ipv4_url(s: b"0xAf",edit dst: dst.as_mut_slice())!=9 or not gr_eq(a: dst.as_slice().take(9),b: b"0.0.0.175"): return 18
+	o.scheme=0
+	if gr_authority(host: b"\x09",ipv6: false,wild: false,edit dst: dst.as_mut_slice(),edit scratch: tmp.as_mut_slice(),edit o:)!=3: return 15
+	// Punycode for 1995 or 1996 basic a's followed by U+00E9.
+	// Test the payload bound separately from the decoded label limit.
+	var payload: FixedArray[u8,2001]=fixed_new()
+	var points: FixedArray[u32,2000]=fixed_new()
+	for i in 0..<1995:
+		payload[i]=97
+	let exact=gr_put(edit dst: payload.as_mut_slice(),p: 1995,s: b"-9y6o")
+	if gr_puny_payload(s: payload.as_slice().take(exact),edit points: points.as_mut_slice())!=1996 or points[1995]!=233: return 16
+	let over=gr_put(edit dst: payload.as_mut_slice(),p: 1995,s: b"a-b26o")
+	if gr_puny_payload(s: payload.as_slice().take(over),edit points: points.as_mut_slice())!=gr_NONE: return 17
 	return 0
 
 // A duplicate can use the next free byte temporarily. Only a new row
