@@ -123,6 +123,9 @@ fn transform_cases(bound:&Plan) {
             BindingsRow{expr:expr[0],..b}];
         transform_record(&p);
     }
+    *p.nodes.to_mut()=vec![head;32];
+    *p.bindings.to_mut()=vec![pad;12];
+    transform_record(&p);
     for text in ["svg(width=30, height=30, viewBox=\"0 0 30 30\", scale=2):\n      circle(cx=15, cy=15, r=6)",
                  "svg(width=30, height=30, viewBox=\"0 0 30 30\"):\n      circle(cx=15, cy=15, r=6, scale=2)"] {
         let src=format!("component App:\n  view:\n    {text}\n");

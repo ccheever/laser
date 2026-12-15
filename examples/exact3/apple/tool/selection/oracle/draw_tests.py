@@ -93,7 +93,8 @@ def comparison(r):
         lines.append("arity.len++;")
     call(0,-3 if r["asked"] else k)
     if n:call(r["complete"],-1,a=n-1)
-    call(r["complete"],-1,h=m-1)
+    for width in {m-1, max(0,m-2),max(0,m-3),1}:
+        call(r["complete"],-1,h=width)
     if any("color-space" in s for _,s in r["refusals"]):call(r["complete"],-2,b=0)
     if k:call(r["complete"],k,f=k-1)
     call(r["complete"],k)

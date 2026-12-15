@@ -768,3 +768,20 @@ Across 412 product and tier inputs, K matched 5,336 requests, including
 620 that select presentation and 72 with a planar rotation. It emitted
 2,458 refusals in order. All 3,684 replays per target, 89 bypass checks
 and the 125 and 13 original library cases passed on 117 sources.
+
+## Additional Canvas boundaries
+
+The first drawer sweep rejected 330 of 353 changes. The diagnostic
+writer rejected 154 of 192. To expose the missing cases the new matrix
+varies the row buffer by one, two and three words, tests every shorter
+diagnostic capacity, distinguishes empty strings from invalid ones
+and inserts a bad colour after 1 or 31 unrelated sites. An independent
+property and style pair checks identical numeric IDs. The comparison
+keeps the original output bytes and stream order for every case.
+
+With a full row buffer the writer records PLAN_NONE instead of computing
+another count from a truncated capacity. The root array close now goes
+directly to the token reader for the EOF or trailing-character check.
+The 138 Canvas cases include 65 roster requests and 40 colour refusals.
+All 3,737 replays per target, 89 bypasses and the 125 and 13 library
+tests passed. The automatic fault counts above refer to the earlier code.

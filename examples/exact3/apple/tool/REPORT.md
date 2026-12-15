@@ -102,6 +102,11 @@ selection cases were rejected. The first scratch script requested a
 missing source fragment for the fifth change. The corrected script
 repeated all five and required each to compile before comparison.
 The repository checks also passed on the decoder commit.
+The initial drawer sweep rejected 330 of 353 changes. The diagnostic
+writer rejected 154 of 192. The expanded suite now includes 138 Canvas
+selections with 65 roster requests and 40 colour refusals, 123 raw
+rosters with every shorter diagnostic length and 213 transform cases.
+The earlier sweep counts have not been applied to these new cases.
 The first classifier covered 4,016 style requests, matching 2,842 positive
 answers including 398 outside the basic UIKit catalogue. The joined
 probe called the classifier 560 times. The initial build reported
@@ -116,13 +121,13 @@ The enlarged native C comparison exceeded the Mac stack and exited
 default stack size. The full replays then passed on native and Wasm.
 
 * All 97 shared declarations and their 646 fields passed across modules
-  on three native arms and Wasm. The 117-file joined archive had 4,055
-  approved and 2,570 residual Lean sites. In that overlay, 125
+  on three native arms and Wasm. The 117-file joined archive had 4,054
+  approved and 2,568 residual Lean sites. In that overlay, 125
   Apple tool tests passed with 6 ignored and 13 macOS library tests
   passed with 1 ignored. The filters cover selection and Swift hooks.
-* Selection passed 3,679 differential vectors and five private checks
-  on each native arm and Wasm. Lean approved 2295 with 2138 residual in the
-  library and 62,851 with 12,537 residual in the Wasm tests. All 89 adapter
+* Selection passed 3,732 differential vectors and five private checks
+  on each native arm and Wasm. Lean approved 2294 with 2136 residual in the
+  library and 64,011 with 12,711 residual in the Wasm tests. All 89 adapter
   bypasses were rejected. Four role queries agreed on a million generated
   expressions. The 378 style cases each exercise eleven queries. The standalone
   style sweep rejected all 271 changes. The grid sweep rejected 45 of 48

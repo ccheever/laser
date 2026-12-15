@@ -65,9 +65,14 @@ def comparison(row):
                 f"(LaserMutSliceU8){{scratch,{len(raw)}}},(LaserMutSliceU8){{error,{cap}}},"
                 f"&end)||end!={expected}||error[{cap}]!=77||scratch[{len(raw)}]!=79)return 1;"])
         if want:
-            check(full-1,-1)
+            lines.append(f"for(uint32_t width=0;width<{full};width++){{")
+            check("width",-1)
+            lines.append("}")
         if prefix:
             check(len(prefix)-1,-1)
         check(full,len(want))
         lines.append(f"if(memcmp(error,{c_bytes(want)},{len(want)}))return 1;")
+    if raw==b'["\xc3\xa9"]':
+        lines.append("if(laser_at_selection_drawer_error(raw,(LaserSliceU8){0,0},(LaserMutSliceU8){scratch,1},"
+                     "(LaserMutSliceU8){error,sizeof(error)},&end)||end!=-1)return 1;")
     return lines + ["}"]
