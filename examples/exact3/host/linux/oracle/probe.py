@@ -6,21 +6,87 @@ import re
 import sys
 
 groups={
+    'font':('glyph scale width wrap','font_bounds'),
     'keymap':('key','keymap_bounds'),
     'keys':('bit held chord name','key_bounds'),
     'remote':('remote','remote_bounds'),
 }
+def packed(rows):
+    # Same comparisons as replay. Group by tuple shape so the compiler
+    # need only emit one loop for hundreds of identical call sites.
+    from check import literal
+    from collections import defaultdict
+    def word(n): return (int(n)&0xffffffff).to_bytes(4,'big')
+    def blob(arg):
+        v=bytes.fromhex(arg[1:])
+        return word(len(v))+v
+    groups=defaultdict(list)
+    for row in rows:
+        kind,*a=row.split()
+        if kind=='glyph':
+            groups[kind].append(word(a[0])+word(a[1])+b''.join(int(v).to_bytes(2,'little') for v in a[2:]))
+        elif kind=='wrap': groups[kind].append(word(a[1])+word(a[2])+blob(a[0])+blob(a[3]))
+        elif kind=='width': groups[kind].append(word(a[1])+blob(a[0]))
+        elif kind=='remote':
+            groups[kind].append(word(a[0])+word(int(a[1])>>32)+word(a[1])+word(len(a)-6)+b''.join(map(word,a[2:])))
+        else: raise ValueError(kind)
+    bodies={
+        "glyph": """    let next=t.tail(8)
+    if not lx_test_glyph(c: lx_test_word(data: t,i: 0),advance: lx_test_word(data: t,i: 1),expected: next.take(36)): return false
+    p+=44""",
+        "width": """    let n=lx_test_word(data: t,i: 1)
+    let next=t.tail(8)
+    if lx_width(next.take(n))!=lx_test_word(data: t,i: 0): return false
+    p+=8+n""",
+        "wrap": """    let n=lx_test_word(data: t,i: 2)
+    let next=t.tail(12)
+    let other=next.tail(n)
+    let m=lx_test_word(data: other,i: 0)
+    let expected=other.tail(4)
+    if not lx_test_wrap(s: next.take(n),limit: lx_test_word(data: t,i: 0),mode: lx_test_word(data: t,i: 1),expected: expected.take(m)): return false
+    p+=16+n+m""",
+        "remote": """    let n=lx_test_word(data: t,i: 3)
+    var v: FixedArray[i32,24]=fixed_new()
+    let size=n+4
+    for j in 0..<size:
+      v[j]=as_i32(lx_test_word(data: t,i: j+4))
+    let data=v.as_slice()
+    let stops=data.tail(4)
+    let expect=(as_u64(lx_test_word(data: t,i: 1))<<32)|as_u64(lx_test_word(data: t,i: 2))
+    if lx_nearest(d: lx_test_word(data: t,i: 0),x: v[0],y: v[1],w: v[2],h: v[3],stops: stops.take(n))!=expect: return false
+    p+=32+4*n""",
+    }
+    tests=[]
+    for kind,values in groups.items():
+        for index in range(0,len(values),48):
+            data=literal('x'+b''.join(values[index:index+48]).hex())
+            tests.append(f'''
+pub fn test_lx_pack_{kind}_{index}() -> bool:
+  facets fuel
+  let bytes={data}
+  var p: u32=0
+  while p<bytes.len:
+    let t=bytes.tail(p)
+{bodies[kind]}
+  return p==bytes.len
+''')
+    return ''.join(tests)
+
 def probe(name):
     kinds, extra=groups[name]
     rows=[line for line in Path("oracle/vectors.txt").read_text().splitlines()
           if line.split()[0] in kinds.split()]
     assert rows
-    full=sources()+"\n"+replay("\n".join(rows))
+    batch=[r for r in rows if r.split()[0] in {"width","wrap","glyph","remote"}]
+    plain=[r for r in rows if r.split()[0] not in {"width","wrap","glyph","remote"}]
+    full=sources()+"\n"+replay("\n".join(plain))+packed(batch)
     # Resolve the dependency closure from the actual joined source. Mutations
     # change a callee or body in the copy, never a precompiled test object.
     decls={m[1]:m[0] for m in re.finditer(
         r"^(?:@export_abi\n)?(?:pub )?(?:fn|const|record|sum) (\w+).*\n(?:  .*\n)*",full,re.M)}
-    roots=["test_lx_"+str(i) for i in range(len(rows))]+["test_lx_"+n for n in extra.split()]
+    roots=["test_lx_"+str(i) for i in range(len(plain))]+["test_lx_"+n for n in extra.split()]
+    roots.extend(k for k in decls if k.startswith("test_lx_pack_"))
+    count=len(roots)
     need=set()
     while roots:
         key=roots.pop()
@@ -32,7 +98,7 @@ def probe(name):
         src=Path(td)/"probe.lsrk"
         src.write_text("\n".join(body for k,body in decls.items() if k in need))
         result=json.loads(run(laser,"test",src,"--json"))
-        assert result["ok"] and result["passed"]==len(rows)+len(extra.split()),result
+        assert result["ok"] and result["passed"]==count,result
         print(result)
 if __name__=="__main__":
     probe(sys.argv[1])

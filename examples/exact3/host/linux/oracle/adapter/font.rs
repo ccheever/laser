@@ -36,7 +36,7 @@ fn mode(ws: WhiteSpace) -> u32 {
     }
 }
 pub fn wrap(s: &str, limit: Option<u32>, space: WhiteSpace) -> Vec<String> {
-    let mut bytes = vec![0; 2 * s.len() + 1];
+    let mut bytes = vec![0; k::lx_wrap_room(s.len().try_into().unwrap()).unwrap() as usize];
     let n = k::lx_wrap(
         s.as_bytes(),
         limit.unwrap_or(u32::MAX),
@@ -45,27 +45,47 @@ pub fn wrap(s: &str, limit: Option<u32>, space: WhiteSpace) -> Vec<String> {
     )
     .unwrap();
     assert_ne!(n, u64::MAX);
-    std::str::from_utf8(&bytes[..n as u32 as usize])
-        .unwrap()
-        .split_terminator('\n')
-        .map(String::from)
-        .collect()
+    let published = &bytes[..n as u32 as usize];
+    let mut lines = Vec::new();
+    let mut start = 0;
+    while start < published.len() {
+        let end = k::lx_line_end(published, start as u32).unwrap() as usize;
+        lines.push(
+            std::str::from_utf8(&published[start..end])
+                .unwrap()
+                .to_owned(),
+        );
+        start = end + 1;
+    }
+    lines
 }
 pub struct Measurer;
 impl StyledPlatform for Measurer {
     fn measure(&self, request: &Measurement<'_>) -> Metrics {
-        let text: String = request.runs.iter().map(|run| run.text.as_ref()).collect();
-        let size = request.runs.first().map_or(SIZE, |r| r.style.font_size);
+        let mut text = vec![0; request.runs.iter().map(|r| r.text.len()).sum()];
+        let mut cursor = u64::from(SIZE.to_bits()) << 32;
+        for (i, run) in request.runs.iter().enumerate() {
+            cursor = k::lx_run(
+                cursor,
+                i == 0,
+                run.style.font_size.to_bits(),
+                run.text.as_bytes(),
+                &mut text,
+            )
+            .unwrap();
+            assert_ne!(cursor, u64::MAX);
+        }
+        let size = (cursor >> 32) as u32;
         let (offer, width) = match request.width {
             AxisOffer::Definite(x) => (0, x.to_bits()),
             AxisOffer::MinContent => (1, 0),
             AxisOffer::MaxContent => (2, 0),
         };
-        let mut work = vec![0; 2 * text.len() + 1];
+        let mut work = vec![0; k::lx_wrap_room(cursor as u32).unwrap() as usize];
         let mut m = [0; 3];
         assert!(k::lx_measure(
-            text.as_bytes(),
-            size.to_bits(),
+            &text[..cursor as u32 as usize],
+            size,
             offer,
             width,
             mode(request.paragraph.white_space),

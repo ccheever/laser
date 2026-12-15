@@ -132,3 +132,27 @@ fn lx_test_atlas(src,expected: Slice[u8]) -> bool:
   var atlas: FixedArray[u8,3515]=fixed_new()
   if lx_bdf(src:,edit dst: atlas.as_mut_slice())!=0: return false
   return expected.len==3515 and atlas.as_slice().eq_at(0,expected)
+
+pub fn test_lx_font_bounds() -> bool:
+  facets fuel
+  if lx_wrap_room(0)!=1 or lx_wrap_room(3)!=7: return false
+  if lx_glyph(c: 65,row: 19)!=0 or lx_glyph_index(31)!=31 or lx_glyph_index(32)!=0 or lx_glyph_index(126)!=94 or lx_glyph_index(127)!=31: return false
+  var a: FixedArray[u8,4]=fixed_new()
+  var work: FixedArray[u8,9]=fixed_new()
+  var metrics: FixedArray[u32,3]=fixed_new()
+  let first=lx_run(cursor: 0,first: true,size: 0x42000000,s: b"",edit text: a.as_mut_slice())
+  let full=lx_run(cursor: first,first: false,size: 0,s: b"a  b",edit text: a.as_mut_slice())
+  if as_u32(full>>32)!=0x42000000 or as_u32(full)!=4: return false
+  if lx_run(cursor: full,first: false,size: 0,s: b"c",edit text: a.as_mut_slice())!=0xffffffffffffffff: return false
+  if lx_run(cursor: 0,first: true,size: 0,s: b"\xff",edit text: a.as_mut_slice())!=0xffffffffffffffff: return false
+  if not lx_measure(s: a.as_slice(),size: as_u32(full>>32),offer: 1,width: 0,mode: 0,edit work: work.as_mut_slice(),edit metrics: metrics.as_mut_slice()): return false
+  if metrics[1]!=72 or metrics[2]!=26 or lx_line_end(lines: work.as_slice(),start: 0)!=1 or lx_line_end(lines: work.as_slice(),start: 2)!=3: return false
+  if lx_line_end(lines: work.as_slice(),start: 4)!=0xffffffff: return false
+  if lx_measure(s: b"",size: 0,offer: 2,width: 0,mode: 0,edit work: work.as_mut_slice(),edit metrics: metrics.as_mut_slice().take_mut(2)): return false
+  if lx_measure(s: b"",size: 0,offer: 2,width: 0,mode: 0,edit work: work.as_mut_slice().take_mut(0),edit metrics: metrics.as_mut_slice()): return false
+  if lx_wrap(s: b"",limit: 0,mode: 0,edit dst: a.as_mut_slice().take_mut(0))!=0xffffffffffffffff: return false
+  if lx_wrap(s: b"\n",limit: 0,mode: 2,edit dst: a.as_mut_slice().take_mut(0))!=0xffffffffffffffff: return false
+  if lx_wrap(s: b"a b",limit: 0,mode: 0,edit dst: a.as_mut_slice().take_mut(1))!=0xffffffffffffffff: return false
+  if lx_wrap(s: b"a b",limit: 99,mode: 0,edit dst: a.as_mut_slice().take_mut(1))!=0xffffffffffffffff: return false
+  if lx_wrap(s: b"ab",limit: 0,mode: 2,edit dst: a.as_mut_slice().take_mut(1))!=0xffffffffffffffff: return false
+  return lx_width(b"\xc0")==0xffffffff and lx_wrap(s: b"\xff",limit: 0,mode: 0,edit dst: a.as_mut_slice())==0xffffffffffffffff

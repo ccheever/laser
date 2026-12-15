@@ -3,6 +3,8 @@ import re
 
 # Select one existing oracle result (or private transition check) per fault.
 seeds = [
+    ("line_end", "lines[i]==10", "lines[i]!=10", "test_lx_font_bounds"),
+    ("run", "if first:", "if not first:", "test_lx_font_bounds"),
     ("empty", "w<=0", "w<0", "contains 0 1 "),
     ("contains", "x>=l", "x>l", "contains 1 1 1 2 "),
     ("progress", "1000000)", "1000001)", "progress 36 250000 "),

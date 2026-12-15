@@ -141,3 +141,33 @@ pub fn lx_measure(s: Slice[u8], size, offer, width, mode: u32, edit work: Slice[
 @export_abi
 pub fn lx_glyph_index(c: u32) -> u32:
   return lx_offset(c)/37
+
+// The caller lends storage. The breaker can insert at most one separator
+// per source byte and a final line terminator.
+@export_abi
+pub fn lx_wrap_room(n: u32) -> u64:
+  return as_u64(n)*2+1
+
+// Cursor low word counts runs' bytes. High word keeps the first style,
+// including when the first run has no text. An empty run list starts at SIZE.
+@export_abi
+pub fn lx_run(cursor: u64,first: bool,size: u32,s: Slice[u8],edit text: Slice[u8]) -> u64:
+  facets fuel
+  let at=as_u32(cursor)
+  if at>text.len or s.len>text.len-at: return 0xffffffffffffffff
+  if base_validate(s)!=as_u64(s.len): return 0xffffffffffffffff
+  var style=as_u32(cursor>>32)
+  if first: style=size
+  for i in 0..<s.len:
+    text[at+i]=s[i]
+  return (as_u64(style)<<32)|as_u64(at+s.len)
+
+// Enumerate published line spans. Missing terminator means unpublished.
+@export_abi
+pub fn lx_line_end(lines: Slice[u8],start: u32) -> u32:
+  facets fuel
+  var i=start
+  while i<lines.len:
+    if lines[i]==10: return i
+    i+=1
+  return 0xffffffff
