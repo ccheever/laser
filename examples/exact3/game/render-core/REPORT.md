@@ -10,9 +10,9 @@ shipping Rust. The whole renderer is incomplete.
 
 | Highest rung | Sources | Tests and fixtures | Files | Rust lines |
 |---|---:|---:|---:|---:|
-| 0 | 15 | 43 | 58 | 20,806 |
+| 0 | 14 | 43 | 57 | 20,304 |
 | 1 | 0 | 0 | 0 | 0 |
-| 2 | 13 | 0 | 13 | 4,387 |
+| 2 | 14 | 0 | 14 | 4,889 |
 | 3 | 25 | 32 | 57 | 16,223 |
 | 4 | 0 | 0 | 0 | 0 |
 | Total | 53 | 75 | 128 | 41,416 |
@@ -340,3 +340,11 @@ and rustc reported E0599. The pin calls it VertexFragment. After
 adding mixed visibility, empty spans and exact range endpoints, all
 243 generated mutations and 29 directed changes failed as required.
 The zero-base comparison regressed on both controls.
+
+## Arrival differential
+
+An initial local edit produced SyntaxError in the group source
+selector. Correcting its newlines restored the independent build.
+All 528 rows pass in eight tests. The 14 directed faults and 75
+of 80 generated changes were refused. The five equivalent changes
+are documented per site. The optimized Rust batch is faster.

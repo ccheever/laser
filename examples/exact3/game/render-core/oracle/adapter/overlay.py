@@ -98,7 +98,7 @@ def prepare(run, work, rust, target, laser, trace=False):
         order.write_text(module['order_module'](order.read_text()))
         poses=overlay/'game/render-core/src/poses.rs'
         poses.write_text(module['poses_module'](poses.read_text()))
-        for group in ('values','keys','spatial','assets','records','producer','device'):
+        for group in ('values','keys','spatial','assets','records','producer','device','arrival'):
             script=here.parents[1]/group/'oracle/prepare.py'
             if script.is_file():
                 runpy.run_path(str(script))['install'](overlay/'game/render-core/src')
@@ -244,6 +244,18 @@ def integrate(run, work, rust, target, laser):
                 pixels=run('cargo','test','--offline','--locked','-p','exact-game-render-core','--test','suite',
                            key+'::','--','--show-output','--test-threads=1',cwd=overlay/'game',label=key+'.log')
                 readback(key,pixels,len(cases))
+    if (here.parents[1]/'arrival/oracle/prepare.py').exists():
+        files+=['arrival.rs']
+        groups['arrival']={}
+        for key in ['arrival::tests','shelf_waits','shelf_ready::model','shelf_ready::pictures','shelf_ready::pictures::constructors']:
+            cases=re.findall(r'test '+key+r'::([\w:]+)(?: - should panic)? \.\.\. ok',log)
+            assert cases,key
+            groups['arrival'][key]=cases
+        slow=run('cargo','test','--offline','--locked','-p','exact-game-render-core','--test','suite',
+                 'shelf_ready::','--','--ignored','--show-output','--test-threads=1',cwd=overlay/'game',label='shelf-laws.log')
+        names=re.findall(r'test shelf_ready::([\w:]+) \.\.\. ok',slow)
+        assert names and set(names)==set(re.findall(r'test shelf_ready::([\w:]+) \.\.\. ignored',log))
+        groups['arrival']['shelf_ignored']=names
     import bypass
     witnesses=bypass.check(work,overlay,log)
     return dict(files=files,refused_bypasses=witnesses,group_cases=groups,dependent='exact-game-2d',

@@ -84,3 +84,8 @@ producer/registrar.lsrk	33	>	>=	SURVIVED	Every RGBA byte count and the running t
 producer/rows.lsrk	13	>	>=	SURVIVED	Both branches return the same extent when held equals need.
 producer/time.lsrk	3	>	>=	SURVIVED	Both signed zeros convert to zero. NaN still takes the early return.
 producer/time.lsrk	18	8	9	SURVIVED	The extra store is inside the validated tail and the first phase byte immediately overwrites it before the loan returns.
+arrival/waits.lsrk	22	6	5	SURVIVED	The preflight caps the number of insertions at one per six words. Raising the internal limit cannot admit another insertion.
+arrival/waits.lsrk	23	1	2	SURVIVED	Insert ignores the result slice. Neither one nor two scratch cells are read.
+arrival/waits.lsrk	25	0	1	SURVIVED	Changing the stored value to one cannot change the ordered keys. The independent change to the operation number was refused.
+arrival/waits.lsrk	26	tree.code!=0	false	SURVIVED	A fresh index has at least one node per input, and six words per node. The preflight and AVL height bound make insertion failure unreachable.
+arrival/waits.lsrk	26	0xffffffff	0xfffffffe	SURVIVED	A fresh index has at least one node per input, and six words per node. The preflight and AVL height bound make insertion failure unreachable.

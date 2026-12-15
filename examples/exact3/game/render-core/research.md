@@ -495,3 +495,10 @@ device/research.md records the distinct-span regression, heap and
 stack costs, extra declaration cases and the proposed compaction
 loan. Keep the host device as the executor. The GPU maps still
 need a common K owner with the frame producer.
+
+## Shelf arrival
+
+arrival/research.md compares the ordered carrier to KeySet and an
+optimized Rust batch. Both memory use and the large regression
+against a sorted batch need a separate optimization pass. The
+owner comparison and callback boundary are in BLOCKERS.md.

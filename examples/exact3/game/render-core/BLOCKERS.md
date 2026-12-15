@@ -511,3 +511,15 @@ two_producers_draw_in_one_pass case. The device requires a live
 group handle from this generation. The remaining port needs a
 shared K handle table and command sink for this protocol. The
 other retained state is listed in device/coverage.csv.
+
+## Waiting shelf tokens
+
+Run arrival/check.sh and inspect arrival::tests in the staged
+renderer. Two distinct Rc values holding the same value must not
+cancel one another. A readiness closure may enqueue a replacement
+during a drain. The K index only borrows the owner list and cannot
+own or release Rc<dyn Any> or Box<dyn Fn()> stored by Shelves.
+Reproduce the identity requirement with cancellation_keeps_the_other_shelf
+and the scan limit with registration_and_cancellation_visit_only_the_named_scope.
+A complete port needs a host-owned closure registry with stable
+tokens and a K-owned scope index that retires those tokens.
