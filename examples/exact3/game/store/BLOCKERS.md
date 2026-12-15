@@ -521,3 +521,7 @@ check loan.lsrk: FAILED (0.25 ms, 1 diags, 0/0 checks deleted)
 ### Index
 
 The generic and call examples block arbitrary keys, comparison and fallible rebuild callbacks. The guard and loan examples apply to typed sparse leaves and indexed references. Returning handles alone changes the Rust caller contract. These gaps also prevent full replay of the band and arrival tests.
+
+### Holds
+
+The guard and loan examples preclude storing the Rust row loan inside a movable K guard that remains valid while another operation replaces a page. The call example applies to typed equality and the refusal delivery hooks. Rust still controls drop during unwinding. The shape, fallback and lending suites require those typed contracts for complete replay.

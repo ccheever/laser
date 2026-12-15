@@ -244,3 +244,8 @@ The combined report now lists by-rung input totals, status counts and contributi
 
 The prepared state spans four words. K carries pending work across abandonment and retries, and selects when to use dense lookup. The fixture originally published its first slot before reserving the remaining slots. Stock indexed.rs:214 panicked with “index out of bounds: the len is 1 but the index is 2”. The corrected fixture reserves the whole batch before publishing. All 231 observations then agreed in three arms and Node, and all 19 targeted edits failed.
 The seeded audit refused 165 of 166 edits with no timeouts. The remaining assignment writes the existing peak at equality.
+
+## Holds
+
+A shared capture and 32 sequences of five equal or differing writes exercise lazy page copies. Each sequence compares the read history, successful updates, page copies, marked rows and value after reacquiring the hold. All four direct changes and 26 seeded guard edits failed. The earlier restart fault in gs_scan could run forever. Counting both passes in u64 allows at most two visits per slot, including the end marker.
+The targeted restart change now fails immediately. The new stack sample refused 39 of 40 changes with no timeout. The redundant early exit for invalid starts is explained in mutation-survivors.tsv.

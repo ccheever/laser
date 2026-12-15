@@ -5,6 +5,10 @@ from pathlib import Path
 
 
 def modules(work):
+    original = (Path(os.environ['LANE_ROOT'])/'rust/game/store/tests/tools.rs').read_text()
+    tool = work/'store-tools.rs'
+    tool.write_text(original[original.index('use exact_game_data'):original.index('/// The source line')])
+    os.environ['STORE_TOOLS'] = str(tool)
     parts = []
     calls = []
     for path in sorted(Path('.').glob('*/oracle/observe.rs')):

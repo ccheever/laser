@@ -24,3 +24,4 @@ query/dense.lsrk	27	<	<=	start always names a row in a nonempty run. One past th
 query/dense.lsrk	28	-	+	The original upper bound is the remaining row count. Adding start only admits invalid longer counts on this domain of at most 512 rows.
 query/dense.lsrk	38	<	<=	When next equals end, next minus start equals count. The same source and length are returned by the final expression.
 index/prepared.lsrk	37	>	>=	At equality the peak already equals value. Reassigning the same u32 has no effect.
+holds/stack.lsrk	51	or	and	For empty stacks both conditions are true. For nonempty stacks with start beyond the last index, slot<=end fails before any edits and returns the same GS_HOLD_ERROR. Valid starts pass either test.

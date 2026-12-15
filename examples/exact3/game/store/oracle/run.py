@@ -139,11 +139,14 @@ def portable_mutations(production, replay, tests, r2):
             families[key] = '\n' + selected + '\n' + tests[key]
             control = work/('control_'+key+'.lsrk')
             control.write_text(production + families[key])
-            baseline = json.loads(run(laser, 'test', control, '--json', bucket='controls'))
-            assert baseline['ok'] and baseline['passed'] == 1, baseline
-            controls.append(key)
         mutant.write_text(production.replace(old, new) + families[key])
         cases.append((name, mutant))
+
+    def control(key):
+        path = work/('control_'+key+'.lsrk')
+        baseline = json.loads(run(laser, 'test', path, '--json', bucket='controls'))
+        assert baseline['ok'] and baseline['passed'] == 1, baseline
+        return key
 
     def refuse(case):
         name, mutant = case
@@ -157,6 +160,8 @@ def portable_mutations(production, replay, tests, r2):
 
     assert len({name for name, _ in cases}) == len(cases)
     with ThreadPoolExecutor(max_workers=2) as pool:
+        controls.extend(pool.map(control, families))
+        steps['controls'].sort()
         r2['rejected'].extend(pool.map(refuse, cases))
     steps['mutants'].sort()
     print('Mutations', len(r2['rejected']), flush=True)
@@ -216,24 +221,24 @@ def check(bench):
     r2 = report['rung2'] = dict(vectors=counts, sha256=digest(raw), tests=passed['passed'],
                                 arms=passed['arms'], rejected=[])
     print('Replay', counts, passed['arms'], flush=True)
-    phase = 'rung1'
-    build(src)
-    main = work/'native'/src.name
-    report['rung1'] = dict(native64=verify(main, 'native64'), wasm32=verify(main, 'wasm32'))
-    print('Lean', report['rung1'], flush=True)
-    phase = 'wasm32'
-    wasm = work / 'replay.wasm'
-    run(laser, 'build', suite, '--target=wasm32', '--release', '--lean', '-o', wasm)
-    report['wasm_tests'] = int(run('node', 'oracle/wasm.js', wasm))
-    assert report['wasm_tests'] == len(tests)
-    for phase in ('page', 'slots', 'holds', 'ties'):
-        report[phase] = check_owner(phase, work, run, verify, digest)
-        print(phase, report[phase], flush=True)
-    phase = 'rung3'
     # Cargo keeps its two build jobs. The two independent mutation workers
     # take the remaining slots and write only their own K programs.
     with ThreadPoolExecutor(max_workers=1) as background:
         mutations = background.submit(portable_mutations, production, replay, tests, r2)
+        phase = 'rung1'
+        build(src)
+        main = work/'native'/src.name
+        report['rung1'] = dict(native64=verify(main, 'native64'), wasm32=verify(main, 'wasm32'))
+        print('Lean', report['rung1'], flush=True)
+        phase = 'wasm32'
+        wasm = work / 'replay.wasm'
+        run(laser, 'build', suite, '--target=wasm32', '--release', '--lean', '-o', wasm)
+        report['wasm_tests'] = int(run('node', 'oracle/wasm.js', wasm))
+        assert report['wasm_tests'] == len(tests)
+        for phase in ('page', 'slots', 'holds', 'ties'):
+            report[phase] = check_owner(phase, work, run, verify, digest)
+            print(phase, report[phase], flush=True)
+        phase = 'rung3'
         report['rung3'] = integrated(lane, work, run)
         mutations.result()
     print(report['rung3'])

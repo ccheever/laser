@@ -60,10 +60,7 @@ def instrument(work, game):
 
 
 def setup(lane, work, game, run):
-    original = (lane/'rust/game/store/tests/tools.rs').read_text()
-    tool = work/'store-tools.rs'
-    tool.write_text(original[original.index('use exact_game_data'):original.index('/// The source line')])
-    os.environ['STORE_TOOLS'] = str(tool)
+    assert Path(os.environ['STORE_TOOLS']).is_file()
     example = game/'store/examples/store_boundaries.rs'
     example.write_bytes(Path('oracle/boundaries.rs').read_bytes())
     target = lane/'scratch/target'

@@ -12,7 +12,7 @@ The frozen types are available now. No pending request.
 
 Keep stack.lsrk, owner.lsrk and bounded.lsrk separate. The lead checks them alongside refusal.lsrk. No pending request.
 
-The inherited stack audit timed out after 90 seconds with the comparison at stack.lsrk line 60 changed from `pass==1` to `pass!=1`. Reaching the end on pass 2 restarts pass 2 forever. Please make the two passes a bounded pair of scans when revising this loop. The lead's replay now also checks repeated probe requests and an upper bound on the number of terms. The unmodified stack passes.
+The inherited stack audit timed out after 90 seconds with the comparison at stack.lsrk line 60 changed from `pass==1` to `pass!=1`. Reaching the end on pass 2 restarts pass 2 forever. The scan now counts at most two complete passes and its restart fault is detected.
 
 ## store
 
