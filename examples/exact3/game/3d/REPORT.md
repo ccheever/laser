@@ -4,13 +4,13 @@ The lead owns values, sun, clusters, effects, geometry, visibility and models. T
 142 files and 37,373 physical Rust lines, with one writer per path.
 Values, sun, clusters, effects, geometry and visibility have evidence on
 every row. Six open groups have no landed work here. Model looks have
-differential evidence and catalogue integration is in progress.
+differential evidence and upload integration is in progress.
 
 | Highest rung reached | Files | Rust lines | Scope |
 |---|---:|---:|---|
-| Awaiting evidence | 80 | 22,449 | 20 sources, 54 tests and six examples |
+| Awaiting evidence | 79 | 22,037 | 19 sources, 54 tests and six examples |
 | 1 only | 0 | 0 | No rows |
-| 2 only | 6 | 1,465 | Two model sources, three tests and one example. Includes partial models.rs. |
+| 2 only | 7 | 1,877 | Three model sources, three tests and one example. Includes partial models.rs. |
 | 3, integrated | 56 | 13,459 | Nineteen sources (5,456), 36 test files (7,964) and one example (39) |
 | 4 | 0 | 0 | Reserved for the coordinator |
 
@@ -634,3 +634,23 @@ Rust run. The new model payload has the same presence test. The
 original mutation now selects the complete metallic assignment in
 values/finishes.lsrk. All 21 original mutation targets occur once in
 each of the joined setup, arrival and sync builds. No case was removed.
+
+## Group arrival
+
+The model gate passed 16 batches on the three native arms and Wasm.
+All 140 directed edits and 234 native early returns were caught.
+Each target has 831 approved sites and 891 residual checks. The
+development adapter passed 43 tests. Thirty exercised the new
+arrival module and all nine of its arrival entries were witnessed.
+The initial observer failed with E0639 on the non-exhaustive Material
+literal. Compiling the original declaration locally fixed it. Two
+Lean cutpoint failures and the bounded trace reader are in BLOCKERS.md.
+The first standalone scratch runner also imported an old groups.py
+and failed with AttributeError. With the project module first, all
+14 initial batches passed, followed by the two extra payload and
+capacity cases in the full gate.
+
+The catalogue sweep repeat caught 39/40. The pool classifier can
+return 0 through 5 or u32::MAX, so the remaining comparison at 6 is
+equivalent. The setup repeat caught 33/40. The other seven changes
+are documented above.

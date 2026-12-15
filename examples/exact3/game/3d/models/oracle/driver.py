@@ -1,5 +1,5 @@
 from pathlib import Path
-import re,shutil
+import re,shutil,struct
 base=Path('models/oracle').resolve()
 
 def harvest(run,work,src,flags,update):
@@ -15,11 +15,18 @@ def harvest(run,work,src,flags,update):
     (work/'pool.rs').write_text(source[source.index('fn pool('):source.index('impl ModelAssets {')])
     setup=(src.parent/'tests/model_setup/mod.rs').read_text()
     (work/'setup.rs').write_text(setup+'\npub fn input(layer:u32)->Vec<u8>{catalogue(layer)}\n')
+    lib=(src/'lib.rs').read_text()
+    (work/'material.rs').write_text(lib[lib.index('pub struct Material {'):lib.index('/// Parameters one solid draws')])
+    shutil.copy(base/'transport.rs',work)
+    source=(src/'model_arrival.rs').read_text()
+    (work/'original_arrival.rs').write_text(source.replace('use exact_game_render_core::Renderer;', 'use super::Renderer;')+'\npub(super) fn observe(s:&Shelf,r:&ModelRecord,idx:u32)->[u8;PAYLOAD]{material_payload(s,r,idx,&r.material(idx).unwrap()).unwrap()}\n')
+    source=(src.parent/'tests/compressed_models.rs').read_text()
+    (work/'inputs.rs').write_text(source[source.index('const ASTC_WHITE_BLOCK'):source.index('#[test]')])
     shutil.copy(base/'assets.rs',work)
     shutil.copy(base/'observe.rs',work)
-    run('rustc','--edition=2021','-O','-C','overflow-checks=yes',*flags,'observe.rs','-o','observe')
+    run('rustc','--edition=2021','-O','-C','overflow-checks=yes','-C','debug-assertions=yes',*flags,'observe.rs','-o','observe')
     run('./observe')
-    for name in ['look','pools','catalogues','setup']:
+    for name in ['look','pools','catalogues','setup','mesh','pixels','scene','payload','factors','transfers']:
         data=(work/(name+'.bin')).read_bytes()
         path=base/(name+'.hex')
         if update: path.write_text(''.join(data[i:i+64].hex()+'\n' for i in range(0,len(data),64)))
@@ -28,12 +35,21 @@ def harvest(run,work,src,flags,update):
 def cases(info,literal):
     code=''
     info['vectors']={}
-    for name,count,stride in [('look',320,256),('pools',72,48),('catalogues',90,0),('setup',1,8)]:
+    for name,count,stride in [('look',320,256),('pools',72,48),('catalogues',90,0),('setup',1,8),('mesh',1,0),('pixels',1,0),('scene',1,156),('payload',1,128),('factors',32,524),('transfers',6,0)]:
         data=bytes.fromhex((base/(name+'.hex')).read_text())
         if stride: assert len(data)==count*stride
         code+=literal('G3_MODEL_'+name.upper(),data)
         info['vectors'][name]=count
-    return code+'\n'+(base/'models.lsrk').read_text()+'\n'
+    code+='\n'+(base/'models.lsrk').read_text()+'\n'+(base/'arrival.lsrk').read_text()+'\n'
+    pos=0
+    for tag in range(6):
+        code+=f'\n@export_abi\npub fn test_g3_model_trace_{tag}() -> bool:\n\tfacets fuel\n\treturn g3_test_model_transfer(tag: {tag}, offset: {pos})\n'
+        steps=struct.unpack_from('<I',data,pos)[0]
+        pos+=4
+        for _ in range(steps):
+            pos+=48*(1+struct.unpack_from('<I',data,pos+16)[0])
+    assert pos==len(data)
+    return code
 
 mutations=[]
 mutations += [
@@ -89,7 +105,7 @@ mutations += [
  ('dst[0]=192','dst[0]=193'),
  ('dst[8]=1\n\t\tfor i in 9','dst[8]=0\n\t\tfor i in 9'),
  ('if enc==3: return bc','if enc==3: return astc'),
- ('if code!=0: return g3_model_refuse(code)','if code!=0: return g3_model_refuse(837)'),
+ ('if code!=0: return g3_model_refuse(code)\n\tvar layers','if code!=0: return g3_model_refuse(837)\n\tvar layers'),
  ('total+=as_u64(w)*36','total+=as_u64(w)*35'),
  ('parts+=as_u64(cat.read_u32_le(p+56))','parts+=as_u64(cat.read_u32_le(p+60))'),
  ('if layer==0xffffffff: return g3_model_refuse(826)','if layer==0xffffffff: return g3_model_refuse(838)'),
@@ -116,3 +132,72 @@ mutations += [
  ('if layer>=layers[k]: layers[k]=layer+1','if true: layers[k]=layer+1'),
 ]
 mutations.append(('for i in 0..<4:\n\t\tentry[10]', 'for i in 0..<3:\n\t\tentry[10]'))
+mutations += [
+ ('if not registered: return g3_model_refuse(832)','if registered: return g3_model_refuse(832)'),
+ ('if bound<256: return g3_model_refuse(838)','if bound<=256: return g3_model_refuse(838)'),
+ ('state[13]*13)\n\tstate[16]','state[13]*12)\n\tstate[16]'),
+ ('state[16]=as_u64(bound)','state[16]=0'),
+ ('if moving: state[26]=1','if moving: state[26]=0'),
+ ('state[27]=group','state[27]=0'),
+ ('completed: pair[1], remaining: pair[0]','completed: pair[0], remaining: pair[1]'),
+ ('status: code, detail: as_u32(state[14])','status: code, detail: 0'),
+ ('completed: state[15], remaining: state[1]-state[2]','completed: 0, remaining: state[1]-state[2]'),
+ ('if cmd==0: state[16]','if cmd==8: state[16]'),
+ ('if cmd==1 and debug: state[22]','if cmd==1 and not debug: state[22]'),
+ ('if cmd==2:\n\t\tstate[17]=0','if cmd==2:\n\t\tstate[17]=1'),
+ ('state[28]=0','state[28]=1'),
+ ('if fault==1 and last','if fault==1 and not last'),
+ ('return as_u32(bound-written)','return as_u32(bound)'),
+ ('if state[21]!=0: return g3_model_refuse(0)\n\tif state[20]!=0:', 'if state[21]!=0: return g3_model_refuse(4)\n\tif state[20]!=0:'),
+ ('detail: 3, completed: state[20]-1','detail: 0, completed: state[20]-1'),
+ ('if state[1]==state[2]: return G3Progress(status: 4, detail: 2','if state[1]!=state[2]: return G3Progress(status: 4, detail: 2'),
+ ('completed: as_u64(idx), remaining: state[26]','completed: as_u64(idx), remaining: 0'),
+ ('if current==slot: return mid','if current==slot: return 0xffffffff'),
+ ('state[24]=as_u64(data.read_u32_le(16))','state[24]=0'),
+ ('state[25]=as_u64(data.read_u32_le(24))','state[25]=0'),
+ ('if i==0xffffffff: return g3_model_refuse(837)','if i==0xffffffff: return g3_model_refuse(832)'),
+ ('or part>=(spans[3]-spans[2])/48','or part==0'),
+ ('m.base_a=data.read_u32_le(p+12)','m.base_a=data.read_u32_le(p)'),
+ ('m.emissive_b=data.read_u32_le(p+24)','m.emissive_b=data.read_u32_le(p+16)'),
+ ('m.cutoff=data.read_u32_le(p+36)','m.cutoff=0'),
+ ('let kind=(flags&3)*2+((flags>>2)&1)','let kind=(flags&3)*2'),
+ ('if pic==0xffffffff: continue','if pic!=0xffffffff: continue'),
+ ('if slot==0xffffffff: return g3_model_refuse(837)','if slot==0xffffffff: return g3_model_refuse(834)'),
+ ('p: 48, v: f32_to_bits(g3_model_float(cls+1))','p: 48, v: f32_to_bits(g3_model_float(cls))'),
+ ('((cls+1)<<12)|(layer<<4)|addr','((cls+1)<<12)|(layer<<3)|addr'),
+ ('if j==1 or j==4:', 'if j==1:'),
+ ('if data[p+44]!=0: word=', 'if data[p+44]==0: word='),
+ ('if a<b: return a\n\treturn b','if a<b: return 0\n\treturn b'),
+ ('room/36, b: vertices-first','room/37, b: vertices-first'),
+ ('state[17]+=as_u64(n)*36','state[17]+=as_u64(n)*35'),
+ ('state[18]=2\n\t\tstate[19]=0','state[18]=3\n\t\tstate[19]=0'),
+ ('(room/24)*3','(room/25)*3'),
+ ('state[17]+=as_u64(n)*8','state[17]+=as_u64(n)*7'),
+ ('if room<128: return g3_model_refuse(4)','if room<=128: return g3_model_refuse(4)'),
+ ('state[17]+=128','state[17]+=127'),
+ ('op: 4, first: part, count: 1','op: 4, first: part, count: 0'),
+ ('count>dst.len/2','count>=dst.len/2'),
+ ('count>indices-first','count>=indices-first'),
+ ('start+as_u64(count)*4>as_u64(data.len)','start+as_u64(count)*4>=as_u64(data.len)'),
+ ('dst[count+j+1]=c','dst[count+j+1]=b'),
+ ('(resident[word]&bit)!=0 and state[22]!=3','(resident[word]&bit)!=0 and state[22]==3'),
+ ('if enc!=expected: return g3_model_refuse(836)','if enc==expected: return g3_model_refuse(836)'),
+ ('resident[word]=resident[word]|bit','resident[word]=resident[word]&bit'),
+ ('let width=(side+block-1)/block','let width=(side+block)/block'),
+ ('let n=g3_model_min(a: room/unit','let n=g3_model_min(a: room/(unit+1)'),
+ ('rect[3]=bx*block','rect[3]=bx'),
+ ('rect[4]=by*block','rect[4]=by'),
+ ('a: side-bx*block, b: n*block','a: side-bx*block, b: block'),
+ ('a: side-by*block, b: block','a: side-by*block, b: 1'),
+ ('state[17]+=as_u64(n*unit)','state[17]+=as_u64(n)'),
+ ('if state[22]==2: state[28]=1','if state[22]==2: state[28]=0'),
+ ('first: span[1]+at*unit','first: span[1]+at'),
+ ('if not geometry: return g3_model_refuse(832)','if geometry: return g3_model_refuse(832)'),
+ ('rect[0]=40+as_u32(q.completed)*36','rect[0]=40+as_u32(q.completed)*35'),
+ ('rect[0]=indices+as_u32(q.completed)','rect[0]=as_u32(q.completed)'),
+ ('if (unwritten&bit)==0: continue','if (unwritten&bit)==0 or i==1: continue'),
+ ('state[17]+as_u64(n)>state[16]','state[17]+as_u64(n)>=state[16]'),
+ ('op: 6, first: i, count: unwritten-bit','op: 6, first: i, count: 0'),
+ ('state[21]=1','state[21]=0'),
+ ('if culling and state[22]!=4: publish=1','if culling: publish=1'),
+]

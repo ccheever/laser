@@ -15,10 +15,11 @@ def install(src):
     path=src/'models.rs'
     s=path.read_text()
     path.write_text(s[:s.index('fn pool(')]+(here/'assets.rs').read_text()+'\n'+s[s.index('macro_rules! assets'):])
-    path=src/'model_arrival.rs'
     s=path.read_text()
-    assert s.count('[0, 0, bs, bs], block)')==1
-    path.write_text(s.replace('[0, 0, bs, bs], block)','[0, 0, bs, bs], &block)'))
+    s=s.replace('pub(super) struct State {','pub(super) struct State {\n    plan: Vec<u32>,')
+    s=s.replace('catalogue: s.catalogue.clone(),','catalogue: s.catalogue.clone(), plan: s.plan.clone(),')
+    path.write_text(s)
+    (src/'model_arrival.rs').write_text((here/'arrival.rs').read_text())
     return ['model_look.rs','models.rs','model_arrival.rs']
 
 def scenes(run,work,game):

@@ -1,17 +1,20 @@
 #![allow(dead_code)]
 use exact_game_3d::{
-    AlphaMode, Environment, Fill, GrowTrack, Material, MaterialId, ShapeId, Solid, Sun,
-    SurfaceEffect,
+    AlphaMode, Environment, Fill, GrowTrack, MaterialId, ShapeId, Solid, Sun, SurfaceEffect,
+    SurfacePattern,
 };
 use exact_game_asset::Model;
+include!("material.rs");
 mod producer {
     #[path = "../encode.rs"]
     pub mod encode_mod;
 }
 mod assets;
 mod look;
+mod transport;
 fn main() {
     assets::harvest();
+    transport::harvest();
     let mut rows = Vec::new();
     let edge = [
         0.0,

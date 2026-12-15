@@ -126,6 +126,7 @@ impl ModelAssets {
                 resident: [[0; 4]; 6],
                 work: Default::default(),
                 registered: false,
+                plan,
             })),
             (),
         ))
