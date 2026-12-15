@@ -126,3 +126,32 @@ indexed mutation witnesses, giving 9 failures out of 10 in batch 10.
 After correcting the indices, batch 40 had 9 failures out of 10. A
 column mutation hit count() instead of lookup. It now targets the column
 scope lookup expression. These runs do not establish rung 2.
+
+## JSONL and example
+
+The new admission path uses base snapshot 002 JSON with its text and
+number modules joined. The runner omits import directives in its scratch
+unit only. K validates Unicode, trims, normalizes duplicate and ordered
+keys, produces a tagged value tree, guards the op and forbidden sinks,
+checks field and collection limits, converts cells and encodes init.
+The adapter copies that tree into the existing public-facing Rust types.
+The compiler's semantic work after admission, graph and patch validation
+and most diagnostic wording remain Rust. The admission vectors project
+later semantic errors to admission success, without counting the
+remaining operation as covered. 73 lines include standalone fixture
+inputs from four test files. Seven cell cases compare decoded init values.
+
+The example's original private query, percent decoding, host and static
+file functions or expressions are extracted verbatim for the oracle.
+23 comparisons cover order, duplicates, lossy UTF-8, host brackets and
+route aliases. K owns these decisions and returns ordered spans. Rust
+retains file access, sockets, HTTP dispatch, threads and demo state.
+The first build failed with LSR0002 because move is reserved. Renamed
+the local to shifted. A harness build also reported E0505 for moving a
+borrowed result. The harness now reads the frame through as_ref().
+
+The corrected TeX and formula witnesses and new mutations all failed,
+71 total. 411 server vectors passed on Wasm and the three native/Pilot
+arms with five extra dependency tests. Both Lean targets approved 2511
+with 1668 residual sites. 40 tests passed in the partially replaced
+server. No end-to-end browser or device run is inferred.

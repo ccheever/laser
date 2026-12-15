@@ -13,6 +13,16 @@ def replace(m,a,b):
     raw=ref(m)
     code=raw[:raw.index(a)]+(base/(m+".rs")).read_text()+raw[raw.index(b,raw.index(a)):]
     (src/(m+".rs")).write_text(code)
+example=Path("sdui/server/examples/sdui_demo_server.rs")
+raw=(lane/"rust"/example).read_text()
+raw=raw[:raw.index("fn parse_query(")]+(base/"example.rs").read_text()+raw[raw.index("fn read_request("):]
+raw=raw[:raw.index("fn request_host_name(headers: &BTreeMap",raw.index("fn write_response("))]+raw[raw.index("fn handle_app_client("):]
+raw=raw[:raw.index("let rel = match path")]+"""
+    let mut buf=vec![0;path.len()+32];
+    let n=host_ffi::ss_site_file(path.as_bytes(),&mut buf).unwrap();
+    let rel=std::str::from_utf8(&buf[..n as usize]).unwrap();
+    """+raw[raw.index("if let Some(bytes) = ctx.site_files"):]
+(copy/example).write_text(raw)
 raw=ref("expr_parser")
 (src/"expr_parser.rs").write_text(raw.split("#[derive(Clone, Debug, PartialEq)]")[0].replace("MAX_EXPR_DEPTH,","")+(base/"expr_parser.rs").read_text())
 raw=ref("diagram")
@@ -20,6 +30,8 @@ raw=ref("diagram")
 replace("sdk","fn parse_authority_host","/// Typed Rust builder")
 replace("diagnostics","/// Return true if","/// Headless verification report")
 shutil.copyfile(base/"math.rs",src/"math.rs")
+from lines import lines
+(src/"jsonl.rs").write_text(lines(ref("jsonl"))+(base/"jsonl.rs").read_text())
 from push import push
 (src/"push.rs").write_text(push(ref("push")))
 (src/"template.rs").write_text(ref("template").split("    /// Encode a length-prefixed")[0]+"}\n"+(base/"template.rs").read_text())

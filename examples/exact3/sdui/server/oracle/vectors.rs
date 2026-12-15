@@ -80,6 +80,8 @@ include!("diagnostics.rs");
 include!("math.rs");
 include!("state.rs");
 include!("formula.rs");
+include!("lines.rs");
+include!("example.rs");
 fn main() {
     urls();
     diagrams();
@@ -87,4 +89,6 @@ fn main() {
     math();
     state_cases();
     formula_cases();
+    lines();
+    example::cases();
 }
