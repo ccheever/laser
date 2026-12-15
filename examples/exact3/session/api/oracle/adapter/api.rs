@@ -121,12 +121,15 @@ pub fn receive<T: DeserializeOwned>(from: &mut impl BufRead) -> io::Result<Optio
             _ => return Err(io::Error::other("session input capacity")),
         }
     }
-    match k::sa_receive(&line).unwrap() {
+    let status = k::sa_receive(&line).unwrap();
+    match status {
         0 => Ok(None),
-        // Foreign visitors may skip arbitrary-depth unknown fields.
-        // Preserve their error kind, location and text on the original input.
-        -2 => Ok(Some(serde_json::from_slice(&line)?)),
-        1 => match wire::<T>(&line) {
+        // A typed struct can discard unknown fields deeper than a Value.
+        // Try its K schema before delegating foreign visitors and errors.
+        -2 | 1 => match wire::<T>(&line) {
+            Err(e) if status == -2 && e.kind() == io::ErrorKind::InvalidData => {
+                Ok(Some(serde_json::from_slice(&line)?))
+            }
             Ok(bytes) => Ok(Some(serde_json::from_slice(&bytes)?)),
             Err(e) if e.kind() == io::ErrorKind::InvalidData => {
                 let _ = serde_json::from_slice::<T>(&line)?;

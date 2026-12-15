@@ -90,3 +90,13 @@ the [eight-file sweep](oracle/kmutate.tsv) and
 serde derives, Unicode tables or platform transcendental functions.
 The [report](REPORT.md) separates ordinary test results from the
 ignored upstream failure.
+
+## Second audit — wide share carry
+
+The release oracle now multiplies 3 by a weight with high limb
+`0x5555555555555555` and low limb `0xffffffffffffffff`, then divides by 1.
+The high product is exactly `u64::MAX`. Adding the low product's carry
+of two must wrap. Rust and K both return −3. The previous 210 share
+vectors accepted checked addition at math.lsrk line 124. This vector
+rejects it. The mutation suite also checks the multiplication on that
+line using the existing maximum-weight case. Production K is unchanged.

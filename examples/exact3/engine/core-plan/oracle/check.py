@@ -39,7 +39,7 @@ def run(rung, *args, cwd=WORK, refusal=False, counts=None):
     if counts:
         entry.update(counts)
     output = proc.stdout
-    m = re.search(r'(\d+)/(\d+) sites Lean-certified|LEAN (\d+)/(\d+)', output)
+    m = re.search(r'(\d+)/(\d+) (?:sites Lean-certified|CheckIr sites approved by Lean)|LEAN (\d+)/(\d+)', output)
     if m:
         good, total = [int(x) for x in m.groups() if x]
         entry.update(lean_approved=good, lean_residual=total-good)
@@ -160,6 +160,8 @@ def main():
     (WORK / 'session.lsrk').write_text(implementation() + Path('session/owner.lsrk').read_text())
     run(1,LASER,'build','session.lsrk','--release','--lean','--owner','CpSession',
         '--symbol-prefix','cps_','--emit-abi','session_abi','--static-lib','session_abi/libsession.a')
+    import regions
+    regions.build(WORK, run, LASER)
     if int(os.environ.get("CARGO_BUILD_JOBS", "4")) > 2:
         seeds()
         integrated(WORK, RUST, TARGET, evidence["rungs"]["3"])

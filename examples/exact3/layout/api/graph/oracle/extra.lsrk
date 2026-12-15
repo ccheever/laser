@@ -38,7 +38,7 @@ fn la_graph_test_child(words: Slice[u8]) -> bool:
 	if not la_graph_item_drain(words:, edit fifo: fifo.as_mut_slice()): return false
 	let content=la_fragment_arena_insert(edit slots: slots.as_mut_slice(), edit rows: rows.as_mut_slice(), fragment: f, children: ids.as_slice().take(0), reserved: true)
 	if content!=words.read_u32_le(204): return false
-	var table: FixedArray[u64, 10]=fixed_new()
+	var table: FixedArray[u64, 15]=fixed_new()
 	var value=LaColumnRecord(node:, content:, column_width: 10, block_size: 39, columns: LaSpan(start: 0, count: 1))
 	ids[0]=content
 	ids[1]=content

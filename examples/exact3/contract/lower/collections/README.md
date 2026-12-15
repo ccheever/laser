@@ -65,7 +65,7 @@ LASER_LEAN_CHECK and K_PIN from the compiler environment. Set RUST_TREE
 to the pinned Exact3 checkout or supply EXACT3_BASE. If the reference
 has no Git metadata, supply EXACT3_PIN. CARGO_TARGET_DIR and LASER_CACHE_DIR
 can point at writable scratch directories. Use RUSTUP_TOOLCHAIN=1.100.1.
-The check uses offline locked Cargo, rustc, Python 3.10+ and Node. It builds
+The check uses offline locked Cargo, rustc, Python 3.9+ and Node. It builds
 the unmodified reference, compares vectors, verifies and builds K, runs
 three-arm parity and seeded mutations, runs the Wasm tests and builds
 a scratch Exact3 tree against the generated static ABI. The original

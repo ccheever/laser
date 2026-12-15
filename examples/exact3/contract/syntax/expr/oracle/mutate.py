@@ -5,6 +5,10 @@ from pathlib import Path
 import os, subprocess
 source=Path('tests.lsrk').read_text()
 faults=[
+    ('ast_152','ternary completion','edit f:, next: CS_EX_DONE)','edit f:, next: CS_EX_INFIX)'),
+    ('ast_158','percent column adjacency','if at.line!=t.span.line or at.end_col!=t.span.col: return false','if at.line!=t.span.line: return false'),
+    ('ast_155','fragment holes','if kind>=2 and kind<=4:', 'if kind>=1 and kind<=4:'),
+    ('ast_171','retired arm edit','edit buf:, value: b"case _")','edit buf:, value: b"case x")'),
     ('look_0','arrow lookahead','if mode==0: return cs_p_arrow_ahead(p:, tokens:, text:)','if mode==0: return false'),
     ('ast_3','boolean literal','word: b"true"): flag=1','word: b"true"): flag=0'),
     ('ast_111','numeric carrier','word: b"number"): carrier=1','word: b"number"): carrier=0'),

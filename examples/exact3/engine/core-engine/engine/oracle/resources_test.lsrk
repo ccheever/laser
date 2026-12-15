@@ -1,0 +1,76 @@
+fn ce_saved_profile(profile, index: u32) -> u32:
+	if profile==17 and index==0: return 1
+	if profile==17 or profile==18: return 5
+	if profile==19:
+		if index==0: return 13
+		return 1
+	return profile
+
+fn ce_resource_case(profile, flags, image, store, order: u32) -> bool:
+	facets fuel
+	let data=(flags&1)!=0
+	let scoped=(flags&2)!=0
+	let key=(flags&4)!=0
+	let opened=(flags&8)!=0
+	var count: u32=0
+	var row: u32=0
+	var fetch=false
+	var each: u32=0
+	var trace: u32=0
+	var scan: u64=0
+	for i in 0..<8:
+		scan=ce_kept_scan(prior:scan,opened:,data:,scoped:,key:,image:image!=0,count:,keep:(row&1)!=0,transient:(row&2)!=0,fetch:,each:)
+		if scan<2: break
+		if scan==2:
+			trace=trace*10+1
+			count=1
+			if profile==16: count=0
+			if profile>=17: count=2
+		else if scan>=4 and scan<8:
+			let index=as_u32((scan-4)>>1)
+			if index>=count: return false
+			if (scan&1)==0:
+				row=ce_saved_profile(profile:,index:)
+				trace=trace*10+2+index
+				each=0
+				if (row&8)!=0: each=4294967295
+			else:
+				trace=trace*10+4+index
+				fetch=(row&4)!=0
+		else: return false
+	if scan>1: return false
+	var action: u32=0
+	var success=false
+	for i in 0..<5:
+		action=ce_open_kept(previous:action,opened:,data:,declared:scan==1,scoped:,key:,image:image!=0,success:)
+		if action==1: return opened and trace==order and store==0
+		if action==2 or action==5:
+			trace=trace*10+8
+			success=true
+		else if action==3:
+			trace=trace*10+6
+			success=image!=1
+		else if action==4:
+			trace=trace*10+7
+			success=image!=3
+		else if action==6: return trace==order and store==image
+		else if action==7: return trace==order and store==4
+		else if action==8: return trace==order and store==0
+		else: return false
+	return false
+
+@export_abi
+fn test_ce_live_resources() -> bool:
+	facets fuel
+	let rows=RESOURCE_VECTORS
+	for i in 0..<960:
+		let at=8*i
+		if not ce_resource_case(profile:as_u32(rows[at]),flags:as_u32(rows[at+1]),image:as_u32(rows[at+2]),store:as_u32(rows[at+3]),order:rows.read_u32_le(at+4)): return false
+	return true
+
+@export_abi
+fn test_ce_resource_cursor() -> bool:
+	if ce_kept_scan(prior:1,opened:false,data:true,scoped:false,key:false,image:true,count:1,keep:true,transient:false,fetch:false,each:0)!=3: return false
+	if ce_kept_scan(prior:6,opened:false,data:true,scoped:false,key:false,image:true,count:1,keep:true,transient:false,fetch:false,each:0)!=3: return false
+	if ce_kept_scan(prior:8589934592,opened:false,data:true,scoped:false,key:false,image:true,count:4294967295,keep:true,transient:false,fetch:false,each:0)!=8589934593: return false
+	return ce_kept_scan(prior:8589934593,opened:false,data:true,scoped:false,key:false,image:true,count:4294967295,keep:true,transient:false,fetch:false,each:0)==0

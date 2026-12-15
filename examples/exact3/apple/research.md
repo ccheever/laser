@@ -122,3 +122,36 @@ order checks protect configuration and release where suppressing a call
 can leave output unchanged. Bypass probes compare callbacks into K as
 well as answers. Process exit counts as a rejected bypass only after
 the real adapter succeeds on the same inputs.
+
+## Repository checks
+
+The combined check initially exhausted the shared runner's 60-second
+budget during the reference scan. Its output ended with
+`LLP references and metadata: spawnSync python3 ETIMEDOUT` and
+`Gate exceeded its 60-second budget.` Running the four commands
+individually passed all seven budget categories, all 22 cap regression
+tests, issue formatting, and 1,707 references across 271 LLP documents
+with no unchecked reference or error.
+
+A second combined run also timed out during the reference scan. The
+individual checks above ran without a time limit or source changes.
+
+## Final lead result
+
+The three Lean builds approved 92 of 164 registry and reader sites,
+1,012 of 1,630 admission sites and 32 of 52 owner sites. The 710 remaining
+sites retain runtime checks. Test counts in [evidence.json](evidence.json)
+are 311 general tests and 11 admission tests on all three arms, 308 Wasm
+tests and 298 assertions in the persistent native owner driver. The
+ordinary check rejects 13 individual source changes and the six extra
+admission challenges. Of 21 adapter bypasses, 17 changed public vectors,
+two broke the reader's pointer assertions and two changed the call trace.
+
+The full command exits 1. Both unmodified and adapted suites reported 73
+Apple passes and two failures, with all 28 dependent tests and one dependent
+doctest passing. In apple/tests/source_contract.rs, the Swift ceiling test
+reports `Swift has 23066 lines, ceiling 23000`. The ownership test reports
+`apple/native-views/ModuleCarrier.swift contains process state: static var`.
+Neither diagnostic originates in the K overlay. No ignored tests or test
+edits were used. The macOS Swift reader and the three roles cases ran.
+This result supports rung 2 for the lead boundary and no rung 3 claim.

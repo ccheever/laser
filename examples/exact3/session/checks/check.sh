@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
 set -eu
 cd "$(dirname "$0")"
-exec python3 oracle/run.py "$@"
+source ./environment.sh
+python3 oracle/run.py "$@"

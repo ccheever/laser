@@ -109,6 +109,45 @@ fn compare(bytes: &[u8], arithmetic: bool, case: usize) -> bool {
     assert_eq!(emitted, output, "emit {case} {bytes:?}");
     true
 }
+// A second independent stream keeps plan generation reproducible.
+fn text_stream(seed: u32, count: usize) -> usize {
+    let mut rng = seed;
+    let mut checked = 0;
+    for case in 0..count {
+        let mut input = String::new();
+        let mut rust = exact_core::layout_seam::Collapsed::default();
+        let mut state = [0u64; 3];
+        let parts = 1 + draw(&mut rng) % 5;
+        for _ in 0..parts {
+            let at = input.len();
+            for _ in 0..draw(&mut rng) % 12 {
+                let c = match draw(&mut rng) % 12 {
+                    0 => ' ',
+                    1 => '\r',
+                    2 => '\n',
+                    3 => '\t',
+                    4 => '\0',
+                    5 => '\u{b}',
+                    6 => '\u{a0}',
+                    7 => '\u{3000}',
+                    8 => '\u{10ffff}',
+                    _ => char::from_u32((draw(&mut rng) % 0x110000) as u32).unwrap_or('\u{fffd}'),
+                };
+                input.push(c);
+            }
+            rust.push(&input[at..]);
+            assert_eq!(
+                k::core_collapse(input[at..].as_bytes(), &mut state).unwrap(),
+                0,
+                "collapse {case} {input:?}"
+            );
+            let n = k::core_collapsed_length(state[0], state[1]).unwrap();
+            assert_eq!(rust.length() as u64, n, "length {case} {input:?} {state:?}");
+        }
+        checked += 1;
+    }
+    checked
+}
 fn main() {
     let seed = 0x9b761845u32;
     let mut rng = seed;
@@ -175,5 +214,6 @@ fn main() {
             accepted[j] += compare(&bytes, j == 1, i) as usize;
         }
     }
-    println!("{{\"inputs_per_table\":{count},\"accepted\":{accepted:?},\"seed\":{seed}}}");
+    let text = text_stream(seed ^ 0xc7d2ab1e, count);
+    println!("{{\"inputs_per_table\":{count},\"streams\":{text},\"accepted\":{accepted:?},\"seed\":{seed}}}");
 }

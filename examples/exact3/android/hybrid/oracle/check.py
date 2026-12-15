@@ -8,6 +8,7 @@ import re
 import shutil
 import subprocess
 import sys
+import combined
 import integration
 import sweep
 import mutations
@@ -119,23 +120,9 @@ def modules():
     scene = ROOT / "vendor/scene/bytes.lsrk"
     with (WORK / "hints.lsrk").open("a") as sink:
         sink.write(scene.read_text())
-    imports = []
-    code = []
-    for path in sorted((ROOT / "lead").glob("*.lsrk")):
-        for line in path.read_text().splitlines():
-            if line.startswith("from "):
-                if not any(f'"{p.name}"' in line for p in (ROOT / "lead").glob("*.lsrk")):
-                    imports.append(line)
-            else:
-                code.append(line)
-    code.append(scene.read_text())
-    grouped = {}
-    for line in imports:
-        module, names = line.split(" import ")
-        grouped.setdefault(module, []).extend(names.split(", "))
-    imports = [module + " import " + ", ".join(names) for module, names in grouped.items()]
-    (WORK / "hybrid.lsrk").write_text("\n".join(imports + code) + "\n")
     (WORK / "abi").mkdir(exist_ok=True)
+    if "KMUTATE_ROOT" not in os.environ and sys.argv[1:2] != ["replay"]:
+        return combined.joined(WORK, combined.groups())
 
 
 def build():
@@ -203,7 +190,7 @@ def replay(vectors):
 
 def main():
     mode = sys.argv[1] if len(sys.argv) > 1 else "check"
-    modules()
+    release = modules()
     if mode == "bench":
         build()
         print(compare(workspace(), mode))
@@ -234,6 +221,7 @@ def main():
     LOG.append(" ".join(stock))
     evidence["reference"] = integration.suite(tree, stock, dict(os.environ, RUSTFLAGS=FLAGS,
         RUST_TEST_THREADS="2"), WORK / "reference.log")
+    evidence["release_inputs"] = release
     evidence["rung1"] = build()
     vectors = path.read_text()
     evidence["differential"] = replay(vectors)

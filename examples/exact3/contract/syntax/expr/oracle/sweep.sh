@@ -12,6 +12,6 @@ CMD
 failed=0
 for file in ${EX_FILES:-$(cat "$g/sources.txt")}; do
     echo "$file"
-    kmutate "$g/$file" --root "$g" --run 'bash "$EX_ORACLE/run.sh"' --max "${EX_MAX:-1}" --seed 1196 --out "$EX_ORACLE/$file.tsv" || failed=1
+    kmutate "$g/$file" --root "$g" --run 'bash "$EX_ORACLE/run.sh"' --max "${EX_MAX:-2}" --seed 20261215 --out "$EX_ORACLE/$file.tsv" || failed=1
 done
 exit "$failed"

@@ -1,0 +1,108 @@
+// The base object index keeps the last decoded occurrence of each key.
+// All offsets below are into the original manifest, including escaped keys.
+// The sentinel for a missing value is s.len. A JSON null is present.
+fn mac_matches(s: Slice[u8], offset: u32, word: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if offset>=s.len or s[offset]!=34: return false
+	var at=offset+1
+	for i in 0..<word.len:
+		let v=base_unit(s:,at:)
+		if as_u32(v)!=1+as_u32(word[i]): return false
+		at=as_u32(v>>32)
+	return at<s.len and s[at]==34
+
+fn mac_value(s: Slice[u8], key: u32) -> u32:
+	facets no_gc, fuel
+	var at=key+1
+	while at<s.len:
+		let unit=base_unit(s:,at:)
+		if unit==0: return s.len
+		at=as_u32(unit>>32)
+		if as_u32(unit)==0:
+			let colon=base_space(s:,start:at)
+			return base_space(s:,start:colon+1)
+	return s.len
+
+fn mac_get(s: Slice[u8], tape: Slice[u32], obj: u32, key: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if obj>=s.len or s[obj]!=123: return s.len
+	var at=tape[obj]
+	while at<s.len and s[at]==34:
+		if mac_matches(s:,offset:at,word:key): return mac_value(s:,key:at)
+		at=tape[at]
+	return s.len
+
+fn mac_app_field(s: Slice[u8], tape: Slice[u32], root, app: u32, key: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let nested=mac_get(s:,tape:,obj:app,key:)
+	if nested!=s.len: return nested
+	return mac_get(s:,tape:,obj:root,key:)
+
+fn mac_client_mode(s: Slice[u8], at: u32) -> u32:
+	facets no_gc, fuel
+	if mac_matches(s:,offset:at,word:b"navigate-new"): return 1
+	if mac_matches(s:,offset:at,word:b"auto"): return 2
+	if mac_matches(s:,offset:at,word:b"navigate-existing"): return 2
+	if mac_matches(s:,offset:at,word:b"focus-existing"): return 2
+	return 0
+
+fn mac_documents_mode(s: Slice[u8], offset: u32) -> bool:
+	facets no_gc, fuel
+	if offset>=s.len: return false
+	if s[offset]!=91: return mac_client_mode(s:,at:offset)==1
+	var st: FixedArray[u32,135]=fixed_new()
+	while true:
+		let event=base_pull(s:s.tail(offset), edit state:st.as_mut_slice())
+		if event==0 or event>=16 or st[1]==0: return false
+		if event==6 and st[1]==1:
+			let decision=mac_client_mode(s:,at:offset+st[3])
+			if decision!=0: return decision==1
+	return false
+
+// Slots 0..19 map metadata, handlers, launch, platform and window options.
+// Slot 20 is the worlds flag and 21 the launch-handler decision. Readers
+// must not observe slots before a successful parse.
+@export_abi
+pub fn mac_manifest(s: Slice[u8], edit tape: Slice[u32], edit slots: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if tape.len<s.len or slots.len<22: return 1
+	if not base_index(s:,edit tape:): return 2
+	let root=base_space(s:,start:0)
+	let app=mac_get(s:,tape:,obj:root,key:b"app")
+	let host=mac_get(s:,tape:,obj:root,key:b"host")
+	let mac=mac_get(s:,tape:,obj:host,key:b"macos")
+	let win=mac_get(s:,tape:,obj:mac,key:b"window")
+	slots[0]=mac_app_field(s:,tape:,root:,app:,key:b"name")
+	slots[1]=mac_app_field(s:,tape:,root:,app:,key:b"id")
+	slots[2]=mac_app_field(s:,tape:,root:,app:,key:b"version")
+	slots[3]=mac_app_field(s:,tape:,root:,app:,key:b"buildNumber")
+	slots[4]=mac_get(s:,tape:,obj:root,key:b"protocol_handlers")
+	slots[5]=mac_get(s:,tape:,obj:root,key:b"start_url")
+	slots[6]=mac_get(s:,tape:,obj:root,key:b"launch")
+	slots[7]=mac_get(s:,tape:,obj:mac,key:b"minimumOS")
+	slots[8]=mac_get(s:,tape:,obj:mac,key:b"activationPolicy")
+	slots[9]=mac_get(s:,tape:,obj:mac,key:b"workerEngine")
+	slots[10]=mac_get(s:,tape:,obj:mac,key:b"store")
+	slots[11]=mac_get(s:,tape:,obj:mac,key:b"storeSources")
+	slots[12]=mac_get(s:,tape:,obj:mac,key:b"workspace")
+	slots[13]=mac_get(s:,tape:,obj:win,key:b"width")
+	slots[14]=mac_get(s:,tape:,obj:win,key:b"height")
+	slots[15]=mac_get(s:,tape:,obj:win,key:b"minWidth")
+	slots[16]=mac_get(s:,tape:,obj:win,key:b"minHeight")
+	slots[17]=mac_get(s:,tape:,obj:win,key:b"keepRunning")
+	slots[18]=mac_get(s:,tape:,obj:root,key:b"worlds")
+	slots[19]=mac_get(s:,tape:,obj:root,key:b"launch_handler")
+	slots[20]=0
+	let worlds=slots[18]
+	if worlds<s.len and s[worlds]==123:
+		var at=tape[worlds]
+		while at<s.len and s[at]==34:
+			let pos=mac_value(s:,key:at)
+			if pos<s.len and s[pos]==34:
+				slots[20]=1
+				break
+			at=tape[at]
+	let mode=mac_get(s:,tape:,obj:slots[19],key:b"client_mode")
+	slots[21]=0
+	if mac_documents_mode(s:,offset:mode): slots[21]=1
+	return 0

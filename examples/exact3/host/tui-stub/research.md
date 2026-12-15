@@ -213,3 +213,16 @@ call gate because returning the stock value can still give matching
 answers. The stock reference has no dependent Cargo package. The mixed
 adapter is unsuitable for a claim of full body replacement. The lead
 claims differential evidence only for the rows in coverage.csv.
+
+## Joining owners on compiler update 3
+
+The first inventory check printed `AssertionError: surface` between
+claiming the group and publishing its directory. Publishing the interface
+and coverage fixed it. All 20 frozen declarations passed by value through
+two consumers on native O3, native ASan/UBSan, Pilot and Wasm. Each test
+initializes and checks every field. The archive now imports the sibling
+declarations directly. The root ABI module and vendored private helpers
+still need a join. An experiment concatenating a consumer after a helper
+printed `K line 230: imports require a native K project or a script entry`.
+Place imports before any body. The separate joined library and all
+previous replay and integration checks passed with the imported records.

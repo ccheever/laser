@@ -21,3 +21,4 @@ if ch==92 and i<s.len	if ch==93 and i<s.len
 ids[j]=before	ids[j]=i
 if t[p+10]==0: chosen=p	if t[p+10]!=0: chosen=p
 if bits==9223372036854775808	if bits==9223372036854775809
+if ses_unmet(t:, p:): return 4294967296	if not ses_unmet(t:, p:): return 4294967296

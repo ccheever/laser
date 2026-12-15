@@ -17,3 +17,14 @@ and fixture set unchanged.
 
 See [AUDIT-RESPONSE.md](AUDIT-RESPONSE.md) for the scratch adapter
 differential and the cases that exercise both display cache modes.
+
+The integration at 2cd2451f3 passed all nine joined checks on macOS
+with `CCC_OVERRIDE_OPTIONS=x-fuse-ld=lld ./check.sh joined` in a fresh
+archive. The common schema projection resolved the previous SC_NONE and
+sc_flag collision. No edits to the standalone providers are needed.
+
+The observer and adapter now have separate fresh Cargo targets. The
+adapter ran 457 passing plan tests and reproduced the stock census
+failure. The dependent passed 177 including the compile-fail doc test,
+with two ignored. Neither doc-test command reported E0463 here.
+The sample still rejects the blocks.lsrk line 47 mutation.

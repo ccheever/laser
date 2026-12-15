@@ -1007,3 +1007,53 @@ The 256 results compare the effect trace, journal payload, forgotten
 index, clock callback and return value. The K replay checks action order.
 The adapter supplies typed Rust loans. The real arm and journal use the
 state group's implementations in the aggregate overlay.
+
+## Short-circuit binding reads
+
+[observed] The packed ce_stack_bindings client above still copied
+every descriptor before the first K test. The live client now lends
+one descriptor in response to ce_stack_query. The cursor holds the
+absolute ordinal plus four as a u64 so the protocol fits even the last
+binding in a u32-length table. The packed client uses the same predicate.
+
+The trace wraps the real plan in a reader recording each binding lookup.
+Both methods receive that reader in the probe. For 85 declarations from
+the opacity fixtures, the original and the adapter read the same 111
+binding IDs in order, skipping 156 further lookups. The list view
+sentinel made no binding reads. The old temporary descriptor buffer
+is gone. Rust retains the live plan and supplies the requested rows.
+
+## Development colour lookup
+
+[observed] The previous bridge built two words per node and three
+per binding before it could report a single colour. The live bridge
+now lends only the requested node range, binding and string. Packed
+callers use the same ce_colour_step controller. Its four-word cursor
+keeps the node, local binding offset, requested ID and style. String
+replies precede publication, and a skipped colour immediately resumes
+the binding walk. Both Rust configurations still produce 199 matching
+rows. The targeted stale-cursor change resets the offset when yielding
+the string request, the same state transition as the old packed loop.
+
+## Resource eligibility before opening
+
+[observed] The old bridge evaluated has_kept_declared eagerly even
+when session, data and image state ruled out a saved-image boot.
+The pinned ordinary method checks for an empty image before touching
+the plan. The account method checks the key and can still create an
+empty account store. The new ce_kept_scan tests the same gates through
+ce_open_kept, then requests one resource at a time. The unmodified
+cd_kept_declared from vendor/engine/core-data/kept.lsrk checks the
+other flags before requesting a fetch. The second call uses the actual
+fetch presence bit. The adapter only looks up the named source when
+requested and stops at the first qualifying row. The dependency
+remains responsible for image decoding and conformance.
+
+The oracle compiles the original open methods and both core-data
+eligibility functions against a counted resource table. The image
+fixture supplies empty bytes, failed decoding, successful hydration
+and a seeded boot failure followed by a cold retry. The probe checks
+the returned URL or complete refusal, the stored image and the exact
+order of count, row, fetch, decode and boot calls. All 960 combinations
+matched. The two resource tests plus the shared Unicode test passed on
+all three arms and Wasm, and eight targeted changes failed value tests.
