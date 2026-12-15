@@ -7,12 +7,18 @@ resources enabled. Compare median elapsed nanoseconds with an extra Rust
 control per pair. Include owned input creation, output allocation and
 release on both sides. Require exact bytes first. The benchmark compiles
 the unmodified Rust wire and replace_once bodies with preselected plan
-facts and rustc -O, alongside the release K library. See baseline.json.
+facts and rustc -O, alongside the release K library. See oracle/baseline-first.json.
 K takes about 16.6 ms versus 0.87 ms for Rust on the first run. The
 combined process high water mark is 12,260 KiB on Linux. It includes
 startup costs and cannot attribute allocations by implementation.
 K validates UTF-8 before scanning every byte for the hook and has a
 separate output reservation. These costs warrant profiling. Keep Rust.
+
+The final archive, including the landed lower definitions, measured
+15.091 ms in K and 0.792 ms in Rust per 500 rewrites by median, a factor
+of 19.0. The Rust control was 0.796 ms. Combined peak RSS was 12,132 KiB.
+baseline.json contains all seven raw triples. The shared machine and
+isolated helper make the comparison unsuitable as a whole-page estimate.
 
 The expressions group borrows base snapshot 006 validation unchanged.
 Until the events group has a compatible K hook, web_expressions_hook
@@ -144,3 +150,18 @@ mechanism matrix to relink after the lower merge. No whole-crate pass
 is claimed. The lead's stock failure logs contain all 18 failing test
 names from the completed library, dependent and first two web batches.
 Matching names alone cannot establish equivalent behavior.
+
+## Final verification
+
+The linked run after lower landed used the new native archive and the
+original Rust tests. The separately traced adapter observed 47,289
+entries from 14 named tests. The count includes retries with larger
+destination buffers. The release facts, lower and expressions join
+builds on native64 and wasm32. Its 393,331-byte wasm module passes the
+same 2,282 calls as the standalone 154,751-byte module. The difference
+includes other groups' exports and their full dependency closure.
+
+The repository gate exceeded the time limit twice. The second run's
+four separate commands passed all seven budget categories, 22 budget
+tests, issue format and 1,978 references with zero unchecked. See
+oracle/check-parts.txt and the timeout transcripts under oracle/failures.

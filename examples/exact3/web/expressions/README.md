@@ -96,6 +96,6 @@ against the pinned Cargo test dependencies without waiting for an active
 Cargo invocation. The checked-in evidence combines those separate runs.
 The full clean command uses Cargo directly.
 
-The scaffold contains 132 Rust adapter lines and 1,523 harness lines
+The scaffold contains 132 Rust adapter lines and 1,533 harness lines
 including check.sh, Python, Rust, Node and K replay source. Counts exclude
 test data, generated bindings, evidence and diagnostics.

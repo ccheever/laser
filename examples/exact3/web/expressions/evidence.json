@@ -76,11 +76,17 @@
     ],
     "native64": {
       "approved": 2808,
-      "residual": 1459
+      "residual": 1459,
+      "release_build": true
     },
     "wasm32": {
       "approved": 2808,
-      "residual": 1459
+      "residual": 1459,
+      "release_build": true
+    },
+    "wasm_replay": {
+      "calls": 2282,
+      "bytes": 393331
     }
   },
   "focused": {
@@ -147,7 +153,11 @@
       "python3 -B ../oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/reference/Cargo.toml -p exact-web-routes-check",
       "python3 -B ../oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/reference/Cargo.toml -p exact-static-web --test control_slice --test delivery --test dialog_commands --test draft",
       "python3 -B ../oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/reference/Cargo.toml -p exact-static-web --test feed --test form --test headings --test list_decl",
-      "python3 -B ../oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/reference/Cargo.toml -p exact-static-web --test llp1184_web_p1 --test mechanism_matrix --test mode_pins --test no_evaluation"
+      "python3 -B ../oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/reference/Cargo.toml -p exact-static-web --test llp1184_web_p1 --test mechanism_matrix --test mode_pins --test no_evaluation",
+      "rustc --edition=2021 -O --crate-type=rlib --crate-name expr_k -L native=$TMPDIR -l static=expressions oracle/adapter/lib.rs -o $TMPDIR/libexpr_k.rlib",
+      "python3 -B ../oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/reference/Cargo.toml -p exact-static-web --lib -- --include-ignored expr_tests:: dataset::tests:: number_rows::tests::",
+      "python3 -B ../oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/reference/Cargo.toml -p exact-static-web --lib",
+      "python3 -B ../oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/reference/Cargo.toml -p exact-web-routes-check"
     ],
     "expressions": {
       "passed": 21,
@@ -194,6 +204,26 @@
         "test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.76s"
       ]
     },
+    "relinked_expressions": {
+      "passed": 21,
+      "failed": 0,
+      "ignored": 0,
+      "exit": 0
+    },
+    "relinked_library": {
+      "passed": 451,
+      "failed": 4,
+      "ignored": 117,
+      "exit": 101,
+      "output": "oracle/failures/relinked_library.txt"
+    },
+    "relinked_dependent": {
+      "passed": 85,
+      "failed": 6,
+      "ignored": 21,
+      "exit": 101,
+      "output": "oracle/failures/relinked_dependent.txt"
+    },
     "note": "Partial forwarding. Original crate run interrupted for disk usage. Earlier batches precede the lower merge. Relinked results use the updated archive.",
     "routes_initial": {
       "passed": 83,
@@ -218,6 +248,16 @@
         "missing": []
       },
       "dependent": {
+        "control": "stock-exact-web-routes-check.txt",
+        "observed": 6,
+        "missing": []
+      },
+      "relinked_library": {
+        "control": "stock-exact-static-web.txt",
+        "observed": 4,
+        "missing": []
+      },
+      "relinked_dependent": {
         "control": "stock-exact-web-routes-check.txt",
         "observed": 6,
         "missing": []
