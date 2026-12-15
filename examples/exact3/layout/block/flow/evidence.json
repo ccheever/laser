@@ -48,24 +48,24 @@
     "laser build $TMPDIR/negative.lsrk --target=wasm32 --release --lean -o $TMPDIR/negative.wasm --json",
     "node flow/oracle/test.mjs $TMPDIR/negative.wasm $TMPDIR/flow.bin",
     "laser build $TMPDIR/combined.lsrk --release --lean --owner LbBands --emit-abi $TMPDIR/combined --static-lib $TMPDIR/libcombined.a --json",
-    "rustc --edition=2021 -O --crate-type rlib --crate-name lb_native $TMPDIR/combined/combined.rs -L native=$TMPDIR -l static=combined --out-dir $TMPDIR/owner/a0dfe471aa9c4153",
+    "rustc --edition=2021 -O --crate-type rlib --crate-name lb_native $TMPDIR/combined/combined.rs -L native=$TMPDIR -l static=combined --out-dir $TMPDIR/owner/e1c8edc5277b3d2f",
     "python3 oracle/workspace.py parity",
-    "(cd \"$TMPDIR/parity\" && RUSTFLAGS=\"--extern lb_native=$TMPDIR/owner/a0dfe471aa9c4153/liblb_native.rlib -L dependency=$TMPDIR/owner/a0dfe471aa9c4153\" RUSTDOCFLAGS=\"--extern lb_native=$TMPDIR/owner/a0dfe471aa9c4153/liblb_native.rlib -L dependency=$TMPDIR/owner/a0dfe471aa9c4153\" cargo test --offline --locked --target-dir $TMPDIR/target-parity -p exact-layout-block --no-fail-fast -- --nocapture --test-threads=1)",
-    "(cd \"$TMPDIR/parity\" && RUSTFLAGS=\"--extern lb_native=$TMPDIR/owner/a0dfe471aa9c4153/liblb_native.rlib -L dependency=$TMPDIR/owner/a0dfe471aa9c4153\" RUSTDOCFLAGS=\"--extern lb_native=$TMPDIR/owner/a0dfe471aa9c4153/liblb_native.rlib -L dependency=$TMPDIR/owner/a0dfe471aa9c4153\" cargo test --offline --locked --target-dir $TMPDIR/target-parity -p exact-layout-parity --no-fail-fast -- --nocapture --test-threads=1)",
-    "(cd \"$TMPDIR/parity\" && RUSTFLAGS=\"--extern lb_native=$TMPDIR/owner/a0dfe471aa9c4153/liblb_native.rlib -L dependency=$TMPDIR/owner/a0dfe471aa9c4153\" RUSTDOCFLAGS=\"--extern lb_native=$TMPDIR/owner/a0dfe471aa9c4153/liblb_native.rlib -L dependency=$TMPDIR/owner/a0dfe471aa9c4153\" cargo test --offline --locked --target-dir $TMPDIR/target-parity -p exact-layout-block --no-fail-fast --test features block_justify:: -- --nocapture --test-threads=1)",
-    "(cd \"$TMPDIR/parity\" && RUSTFLAGS=\"--extern lb_native=$TMPDIR/owner/a0dfe471aa9c4153/liblb_native.rlib -L dependency=$TMPDIR/owner/a0dfe471aa9c4153\" RUSTDOCFLAGS=\"--extern lb_native=$TMPDIR/owner/a0dfe471aa9c4153/liblb_native.rlib -L dependency=$TMPDIR/owner/a0dfe471aa9c4153\" cargo test --offline --locked --target-dir $TMPDIR/target-parity -p exact-layout-block --no-fail-fast --test measured_leaves -- --nocapture --test-threads=1)",
+    "(cd \"$TMPDIR/parity\" && RUSTFLAGS=\"--extern lb_native=$TMPDIR/owner/e1c8edc5277b3d2f/liblb_native.rlib -L dependency=$TMPDIR/owner/e1c8edc5277b3d2f\" RUSTDOCFLAGS=\"--extern lb_native=$TMPDIR/owner/e1c8edc5277b3d2f/liblb_native.rlib -L dependency=$TMPDIR/owner/e1c8edc5277b3d2f\" cargo test --offline --locked --target-dir $TMPDIR/target-parity -p exact-layout-block --no-fail-fast -- --nocapture --test-threads=1)",
+    "(cd \"$TMPDIR/parity\" && RUSTFLAGS=\"--extern lb_native=$TMPDIR/owner/e1c8edc5277b3d2f/liblb_native.rlib -L dependency=$TMPDIR/owner/e1c8edc5277b3d2f\" RUSTDOCFLAGS=\"--extern lb_native=$TMPDIR/owner/e1c8edc5277b3d2f/liblb_native.rlib -L dependency=$TMPDIR/owner/e1c8edc5277b3d2f\" cargo test --offline --locked --target-dir $TMPDIR/target-parity -p exact-layout-parity --no-fail-fast -- --nocapture --test-threads=1)",
+    "(cd \"$TMPDIR/parity\" && RUSTFLAGS=\"--extern lb_native=$TMPDIR/owner/e1c8edc5277b3d2f/liblb_native.rlib -L dependency=$TMPDIR/owner/e1c8edc5277b3d2f\" RUSTDOCFLAGS=\"--extern lb_native=$TMPDIR/owner/e1c8edc5277b3d2f/liblb_native.rlib -L dependency=$TMPDIR/owner/e1c8edc5277b3d2f\" cargo test --offline --locked --target-dir $TMPDIR/target-parity -p exact-layout-block --no-fail-fast --test features block_justify:: -- --nocapture --test-threads=1)",
+    "(cd \"$TMPDIR/parity\" && RUSTFLAGS=\"--extern lb_native=$TMPDIR/owner/e1c8edc5277b3d2f/liblb_native.rlib -L dependency=$TMPDIR/owner/e1c8edc5277b3d2f\" RUSTDOCFLAGS=\"--extern lb_native=$TMPDIR/owner/e1c8edc5277b3d2f/liblb_native.rlib -L dependency=$TMPDIR/owner/e1c8edc5277b3d2f\" cargo test --offline --locked --target-dir $TMPDIR/target-parity -p exact-layout-block --no-fail-fast --test measured_leaves -- --nocapture --test-threads=1)",
     "python3 oracle/workspace.py reference",
     "(cd \"$TMPDIR/reference\" && cargo test --offline --locked --target-dir $TMPDIR/target-reference -p exact-layout-block --no-fail-fast --lib flow::flow_faults -- --nocapture --test-threads=1)",
     "python3 oracle/workspace.py parity",
-    "(cd \"$TMPDIR/parity\" && RUSTFLAGS=\"--extern lb_native=$TMPDIR/owner/a0dfe471aa9c4153/liblb_native.rlib -L dependency=$TMPDIR/owner/a0dfe471aa9c4153\" RUSTDOCFLAGS=\"--extern lb_native=$TMPDIR/owner/a0dfe471aa9c4153/liblb_native.rlib -L dependency=$TMPDIR/owner/a0dfe471aa9c4153\" cargo test --offline --locked --target-dir $TMPDIR/target-parity -p exact-layout-block --no-fail-fast --lib flow::flow_faults -- --nocapture --test-threads=1)"
+    "(cd \"$TMPDIR/parity\" && RUSTFLAGS=\"--extern lb_native=$TMPDIR/owner/e1c8edc5277b3d2f/liblb_native.rlib -L dependency=$TMPDIR/owner/e1c8edc5277b3d2f\" RUSTDOCFLAGS=\"--extern lb_native=$TMPDIR/owner/e1c8edc5277b3d2f/liblb_native.rlib -L dependency=$TMPDIR/owner/e1c8edc5277b3d2f\" cargo test --offline --locked --target-dir $TMPDIR/target-parity -p exact-layout-block --no-fail-fast --lib flow::flow_faults -- --nocapture --test-threads=1)"
   ],
   "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "macOS-27.0.1-arm64-arm-64bit",
   "rung1": {
     "lean": {
-      "approved": 9936,
-      "total": 17097
+      "approved": 10471,
+      "total": 17887
     },
     "production": {
       "bands": [
@@ -92,6 +92,13 @@
         "geometry/intrinsics.lsrk",
         "geometry/empty.lsrk"
       ],
+      "lines": [
+        "lines/placement.lsrk",
+        "lines/columns.lsrk",
+        "lines/pending.lsrk",
+        "lines/output.lsrk",
+        "lines/wire.lsrk"
+      ],
       "position": [
         "position/positioned.lsrk",
         "position/position.lsrk",
@@ -104,7 +111,7 @@
         "shaping/index.lsrk"
       ]
     },
-    "sha256": "bebb3b6a1e0253fc53245786d9064aca0472f635a778eabd038a53ea484d1965"
+    "sha256": "20250edd62660d9979e8cea63a02fcbb7e1191dbd9610e191f2fa94eb47456f2"
   },
   "rung2": {
     "by_case": {

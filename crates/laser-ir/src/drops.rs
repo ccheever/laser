@@ -580,6 +580,7 @@ fn stmt_span(s: &IrStmt) -> Span {
         | IrStmt::SliceTail { span, .. }
         | IrStmt::SliceTake { span, .. }
         | IrStmt::FixedAsSlice { span, .. }
+        | IrStmt::ArenaAsSlice { span, .. }
         | IrStmt::SliceReadLe { span, .. }
         | IrStmt::V128LoadU { span, .. }
         | IrStmt::V128Or { span, .. }

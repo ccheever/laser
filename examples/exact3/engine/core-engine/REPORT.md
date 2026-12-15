@@ -485,3 +485,63 @@ library tests with four ignored and 159 other engine tests with two
 ignored. Both contract compilations reported E0063. The group exited 1
 and the root continued to native. Unexpected exceptions in the root
 runner now retain the error text in evidence.json before rethrowing.
+
+The earlier index with `while lo!=hi` also had 38 refusals, one
+600-second timeout and one equivalent survivor out of 40. Changing
+`!=` to `==` caused the timeout. The new bounded loop is being
+checked separately.
+
+The binding cursor matched all 85 declarations and list-view sentinels.
+It performed the same 111 binding reads as stock, avoiding 156 lookups
+previously used to prepare the descriptor array. The expanded stacking
+suite passed 73 tests on the three native arms.
+
+## Engine at 2fec2439f
+
+The independent engine check exited zero with 237 approvals and
+189 residuals on each target. All 29 tests passed on three arms and
+Wasm. All 118 targeted mutations failed value tests. The oracle
+matched 519 public observations, including 212 read traces, and
+the four focused probes matched 256 journal, 338 clock, 640 post
+and 634 measurement observations. The current engine/evidence.json
+comes from this run. The K source, test driver, fixtures and probe
+adapters matched the run copy byte for byte.
+
+The colour cursor matched all 199 palette observations and 256
+ancestor traces. All 33 tests passed on three arms and Wasm and
+all 27 targeted mutations were rejected. The paint build reported
+680 approvals and 401 residuals for both targets. See
+oracle/colour-cursor-comparison.json.
+
+The completed binding run passed 73 tests on every native arm and
+Wasm. All 47 targeted faults were refused. The million expressions
+again gave 400,268 dynamic bodies, 199,799 string literals and
+399,933 other literals. See oracle/binding-cursor-comparison.json.
+
+The 8e7a0926d native group run passed 33 specification and 123 native
+tests on three arms and Wasm and 12 integration cases with fields.
+The adapter passed 81 unit, 41 worker and 14 native view tests.
+The contract compilation still failed E0063. The regenerated diagnostic
+passed 279 tests and failed the three previously listed mirror cases.
+The unmodified reference under the same flags also failed those
+three cases, passing 12. The group exited 1. This run predates
+the latest native group revision.
+
+## Saved-image eligibility
+
+The new resource probe matched 960 traces from the original open
+methods. Both targets built with 241 approvals and 193 residuals.
+Three focused tests passed on every arm and Wasm, including one
+imported test. All eight targeted mutations were rejected. See
+engine/oracle/resources-comparison.json. The dependency is an
+unchanged copy of core-data/kept.lsrk. The aggregate and engine joins
+select its eligibility predicate. The fresh full run includes this
+change. The prior independent engine evidence precedes it.
+
+## Bounded index audit
+
+The bounded implementation completed all 40 sampled changes without a
+timeout. kmutate exited 1 after rejecting 39. The sole survivor at line
+38 is the same equivalent capacity comparison. Its tie and adjacent
+values are tested. The equivalence audit exited zero and the result
+is recorded in oracle/index-audit.json with the implementation hash.

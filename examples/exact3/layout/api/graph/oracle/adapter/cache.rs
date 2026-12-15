@@ -2,17 +2,15 @@ pub struct NodeCache {
     pub(crate) observed: Option<Box<crate::incremental::ObservedNode>>,
     arena: FragmentArena,
     node: NodeKey,
-    data: Box<[u64; 132]>,
+    data: Option<Box<[u64; 132]>>,
 }
 impl NodeCache {
     pub fn new(arena: &FragmentArena, node: NodeKey) -> Self {
-        let mut data = Box::new([0; 132]);
-        assert!(k::la_graph_new_cache(&mut *data, key(node)).unwrap());
         Self {
             observed: None,
             arena: arena.clone(),
             node,
-            data,
+            data: None,
         }
     }
     fn observe(&self, node: NodeKey, op: u32) -> bool {
@@ -28,11 +26,16 @@ impl NodeCache {
             );
         }
         g.reserve(12);
+        let data = self.data.get_or_insert_with(|| {
+            let mut words = Box::new([0; 132]);
+            assert!(k::la_graph_new_cache(&mut *words, key(self.node)).unwrap());
+            words
+        });
         let accepted = k::la_graph_cache(
             &mut g.slots,
             &g.rows,
             &mut g.fifo,
-            &mut *self.data,
+            data.as_mut(),
             src,
             &mut [0; 2],
         )
@@ -56,16 +59,10 @@ impl NodeCache {
     }
     fn read(&self, src: &[u64]) -> Option<[u64; 2]> {
         let mut dst = [0; 2];
-        k::la_graph_cache(
-            &mut [],
-            &[],
-            &mut [],
-            &mut *self.data.clone(),
-            src,
-            &mut dst,
-        )
-        .unwrap()
-        .then_some(dst)
+        let data = self.data.as_deref().unwrap_or(&[0; 132]);
+        k::la_graph_cache_read(data, src, &mut dst)
+            .unwrap()
+            .then_some(dst)
     }
     pub(crate) fn evict_older_epochs(&mut self, epoch: Epoch) {
         self.update(&[4, epoch.0]);
@@ -147,6 +144,8 @@ impl Drop for NodeCache {
         if let Some(obs) = &mut self.observed {
             obs.release_all(&self.arena);
         }
-        self.update(&[3, 0]);
+        if self.data.is_some() {
+            self.update(&[3, 0]);
+        }
     }
 }

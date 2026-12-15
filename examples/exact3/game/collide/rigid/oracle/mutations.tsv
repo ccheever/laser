@@ -49,3 +49,4 @@ hi=rg_high(a: hi,b: v)	hi=rg_high(a: hi,b: hi)
 b[8]=rg_low(a: b[8],b: now)	b[8]=rg_low(a: b[8],b: b[8])
 b[9]=rg_high(a: b[9],b: now)	b[9]=rg_high(a: b[9],b: b[9])
 as_i64(a.e)+as_i64(rg_width(a))	as_i64(a.e+rg_width(a))
+if s[at]==43: first=1	if s[at]==43: first=0

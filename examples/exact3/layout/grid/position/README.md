@@ -18,3 +18,21 @@ values only. Its two logical axes live until the child reply. Borrowed
 style, calculation and out-of-flow records remain in the layout API.
 An error while constructing a draft discards its values before the
 caller can publish a child.
+
+Run `./check.sh` here for the Lean release library, Rust harness,
+three execution arms, Wasm vector replay and fixed mutations.
+`./check.sh compare` checks the adapter alone. The fixture records
+constraint spaces, static entries, intrinsic decisions and final
+offsets for each original and forwarded child. Each K draft holds
+48 signed words in one frame slot. The layout API resolves lengths,
+applies the ratio transfer, clamps stretch and handles the static
+offsets that K selects. K chooses the logical and physical axes and
+issues each request. The typed adapter retains the inherited entry
+and containing block.
+
+The section benchmark uses 128 layouts of 16 positioned children per
+sample. Run `./check.sh bench` here and `./check.sh joined-bench` in
+the parent for the paired comparison. See [results](../research.md).
+The direct and forwarded fixture covers the spaces and offsets. The
+preferred-ratio transfer branch has additional K checks with either
+opposite inset missing, both missing and both specified.

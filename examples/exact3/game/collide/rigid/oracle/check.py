@@ -30,7 +30,10 @@ def run(*args,cwd=s,negative=False):
 pin='K_PIN' if os.environ.get('K_PIN') else 'LASER_PIN'
 e['compiler']=run('printenv',pin).strip()
 assert re.fullmatch('[0-9a-f]{40}',e['compiler'])
-body='\n'.join(Path(p).read_text() for p in Path('modules').read_text().split())
+from snapshots import verify_base
+modules=Path('modules').read_text().split()
+e['base']=verify_base(modules)
+body='\n'.join(Path(p).read_text() for p in modules)
 e['source_sha256']=hashlib.sha256(body.encode()).hexdigest()
 src=s/'rigid.lsrk'
 src.write_text(body)
