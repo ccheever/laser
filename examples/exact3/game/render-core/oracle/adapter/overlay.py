@@ -99,6 +99,12 @@ def integrate(run, work, rust, target, laser):
     results=re.findall(r'test result: ok. (\d+) passed; 0 failed; (\d+) ignored',log)
     assert results and 'lit_scheduled::frame_lit_scheduled_merges_depth_and_exposes_target_views ... ok' in log
     assert 'Doc-tests' in log and 'exact_game_2d' in log
+    # A missing device can make the pixel check return early. Require a
+    # real readback when claiming replay of this file on the native host.
+    baseline=run('cargo','test','--offline','--locked','-p','exact-game-render-core',
+                 '--test','suite','post_baseline::','--','--show-output','--test-threads=1',
+                 cwd=overlay/'game',label='baseline.log')
+    assert 'test result: ok. 3 passed' in baseline and 'ADAPTER:' in baseline and 'NOT RUN:' not in baseline
     # Exercise the real multi-pass builder and Pass::step. Most 2D scenes
     # have no post pipeline. No other post tests are claimed here.
     extra=run('cargo','test','--offline','--locked','-p','exact-game-post','--test','suite',
@@ -121,6 +127,6 @@ def integrate(run, work, rust, target, laser):
     assert sum(row['passed'] for row in by_package.values())==sum(int(x) for x,y in results)
     assert all(row['passed']>0 for row in by_package.values())
     return dict(files=['schedule.rs','depth_fit.rs'],dependent='exact-game-2d',
-                lit_scheduled=seen,exact_game_post_selected=1,packages=by_package,
+                lit_scheduled=seen,post_baseline_readback=3,exact_game_post_selected=1,packages=by_package,
                 passed=sum(int(x) for x,y in results),ignored=sum(int(y) for x,y in results),
                 programs=len(results),archive_sha256=digest)

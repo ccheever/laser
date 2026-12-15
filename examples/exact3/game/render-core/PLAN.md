@@ -132,7 +132,7 @@ memory, failure and ownership evidence.
 [GROUPS.tsv](GROUPS.tsv) gives the same partition with full paths for
 dispatch. The needs column names in-crate integration dependencies.
 A ready group can start on the schema and its own oracle immediately.
-The 777-line schedule slice is complete and stays together. Storage is reserved for the lead. Open designates a
+The 850-line schedule slice is complete and stays together. Storage is reserved for the lead. Open designates a
 coordinator seat, with assignments tracked by the coordinator. External
 providers appear in the wave table above.
 
@@ -141,7 +141,7 @@ suffix. Counts include the terminal empty line as in the brief.
 
 | Writer | src/ | tests/ | Files | Lines |
 |---|---|---|---:|---:|
-| schedule | schedule, depth_fit | lit_scheduled | 3 | 777 |
+| schedule | schedule, depth_fit | lit_scheduled, post_baseline | 4 | 850 |
 | values | view, looks, faults, refusal | rig, rig_fixes, refusal_wire, fallback_contract | 8 | 2082 |
 | keys | keys, keyed, baked, shader, snippet | key_refusals, keys, support/selections, baked_warnings, track_text | 10 | 2413 |
 | storage | mirror, order, poses | consumer_laws, pose_ends, pose_runs, pose_partial, unit/span_bounds, unit/payload_runs | 9 | 3305 |
@@ -152,6 +152,6 @@ suffix. Counts include the terminal empty line as in the brief.
 | device | gpu, gpu/emit, gpu/named, gpu/pipelines, gpu/msaa, zero_base, buffers | common/device, frame_buffers, gpu, lazy_pipelines, schedule2, zero_base | 13 | 5399 |
 | arrival | arrival | shelf_model/constructors, shelf_model/mod, shelf_model/pictures, shelf_model/reference, shelf_ready, shelf_waits | 7 | 2509 |
 | sync | renderer, renderer/pose_map, renderer/sync, renderer/world | marked2, pose_filter, pose_remove_order, notification_cost, restarts, lifetime_and_unwind, render_lens, told_pose | 12 | 3877 |
-| passes | batch, phases, pixel, post, lit | passes, passes/attachments, post_baseline, round3, unit/blended_depth | 10 | 4801 |
+| passes | batch, phases, pixel, post, lit | passes, passes/attachments, round3, unit/blended_depth | 9 | 4728 |
 | frame | lib, frame, frame/plan, frame/report, report | common/mod, common/motion, common/yard, suite, suite/registered, arena, defects, hostless, mesh, round2_mesh, measure, steady_alloc, steady_alloc_all | 18 | 5670 |
 | Total | 53 sources | 75 tests and fixtures | 128 | 41416 |
