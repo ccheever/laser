@@ -407,3 +407,18 @@ and 12 private tests passed 44/44 on all arms. The first fixed-page
 version certified 804/1,341 sites. Adding the full output loan and
 private test raised this to 812/1,352. The release owner built.
 Mounted replay of this slice remains separate.
+
+## Inherited change time
+
+The mounted two-plan probe matched all 1,108 Rust operations, including
+316 name lookups, five active timers on the first plan and six on the
+second. The next stock trace opens and closes one numeric-keyed timer
+six times. A 0 ms change timer uses the inherited arrival time, even
+for negative zero, a later time or infinity. The armed view excludes
+infinity. Clearing the time reverts to the session clock.
+
+The first verification reported LSR0106 because the op 34 call still
+had three arguments after adding the numeric-key flag. The corrected
+dispatcher passed 45/45, then 46/46 with a private test of the read
+path, malformed flags, key bits, unmounted writes and odd inputs.
+Lean certified 843/1,387 sites. The release owner built.

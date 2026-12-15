@@ -135,9 +135,9 @@ It exposes the subset used by this workspace's tests. The stock crate
 continues to supply the remaining plan and session behavior.
 
 Scaffolding counts exclude TSV vectors and generated bindings. The
-root oracle has 2,312 lines and the index Rust adapter has 357. The
-session oracle has 1,993 lines and its adapter has 384 lines of Rust
-and 192 lines of Python. Shell launchers are separate. These counts
+root oracle has 2,314 lines and the index Rust adapter has 357. The
+session oracle has 2,092 lines and its adapter has 399 lines of Rust
+and 212 lines of Python. Shell launchers are separate. These counts
 earn no source coverage.
 
 ## Public interface by defining file
@@ -879,7 +879,7 @@ earn no source coverage.
 | `Session::dispatch_control_event` | `cp_session_dispatch_control_event` | session |
 | `Session::dispatch_reorder_drop` | `cp_session_dispatch_reorder_drop` | session |
 | `Session::now` | `CpSession.send` 1 | session |
-| `Session::set_change_key` | `cp_session_set_change_key` | session |
+| `Session::set_change_key` | `CpSession.send` 36 | session |
 | `Session::reschedule_live_due` | `cp_session_reschedule_live_due` | session |
 | `Session::advance` | `CpSession.send` 2 | session |
 | `Session::set_route` | `cp_session_set_route` | session |

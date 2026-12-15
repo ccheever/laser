@@ -530,3 +530,59 @@ fn timer_views() {
         }
     }
 }
+
+fn inherited_timers() {
+    let source = r#"component App:
+  state enabled = false
+  state seen = 0
+  action follow:
+    seen = seen + 1
+  task follow when enabled key=0:
+    change(follow)
+  view:
+    text `${seen}`
+"#;
+    let p = Plan::decode(&contract::compile(source).unwrap().encode()).unwrap();
+    let trace = "change_key";
+    let mut s = launch(trace, &p, 414.5, true).unwrap();
+    let row = &p.timers[0];
+    assert!(row.change && row.gated && row.keyed && row.interval_ms == 0);
+    let flags = (u64::from(row.once) << 1) | 4 | 8 | 16;
+    for key in [
+        Some(19.25),
+        Some(-0.),
+        None,
+        Some(580.),
+        Some(f64::INFINITY),
+        None,
+    ] {
+        s.set_change_key(key);
+        record(
+            trace,
+            36,
+            "",
+            &[],
+            &[u64::from(key.is_some()), key.unwrap_or_default().to_bits()],
+            0,
+            &[],
+        );
+        for on in [true, false] {
+            s.write_slots(vec![(SlotsId(0), Value::Bool(on))], Vec::new())
+                .unwrap();
+            let timers = s.armed_timers();
+            let mut answer = vec![timers.len() as u64];
+            for (i, deadline) in timers {
+                answer.extend([i as u64, deadline.to_bits()]);
+            }
+            record(
+                trace,
+                38,
+                "",
+                &[flags | u64::from(on) << 8, 0],
+                &[],
+                0,
+                &answer,
+            );
+        }
+    }
+}

@@ -209,8 +209,8 @@ whole table per lookup.
 Op 34 previews the initial deadlines of unkeyed timers at launch.
 Each argument packs interval_ms in the high word. The low bits are
 frame, once, change and gated in clocks order, with the supplied gate
-answer in bit 8. The caller must supply the actual gate answer. Keyed
-timers require further evaluation. The standalone build reads the
+answer in bit 8. The caller must supply the actual gate answer. Op 38 extends this format to
+numeric keys. The standalone build reads the
 clocks provider from ../clocks/timers.lsrk and the combined graph
 supplies that provider once.
 
@@ -226,3 +226,16 @@ and an output buffer of one plus twice the timer count, skipping zero.
 The result then fits in one call. Rust retains the live slots, borrowed
 code and keys. The adapter initializes each slot through cp_clocks_init
 before the Rust gate step, which still processes key and gate effects.
+
+Op 36 stores the optional change time on a mounted session. Word 0
+is presence (0 or 1) and word 1 holds the raw f64 bits. Op 37 reads
+the same pair. Ignore the second word if absent. The native adapter
+uses this store during data delivery and timer turns, including when
+restoring the previous key.
+
+Op 38 alternates op 34 descriptors with numeric key bits. Bit 4 of
+the descriptor marks a keyed timer. When an enabled zero-delay change
+timer opens, it inherits the change time if present. Otherwise it uses
+the session clock. The timer key and inherited time are distinct.
+The key must be finite when evaluated. An infinite inherited time
+makes the deadline ineligible for the armed view.

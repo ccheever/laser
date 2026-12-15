@@ -132,6 +132,7 @@ fn main() {
     direct_turns();
     named_root_turns();
     timer_views();
+    inherited_timers();
     arithmetic_turns();
     division_turns();
     sample_turns();

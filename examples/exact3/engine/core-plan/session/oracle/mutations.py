@@ -147,3 +147,12 @@ EDITS.update({
     "timer_gate": ("let gate=(raw&256)!=0", "let gate=false"),
     "timer_flags": ("let flags=raw&255", "let flags=0"),
 })
+
+EDITS.update({
+    "change_present": ("s.has_change=msg[0]!=0", "s.has_change=true"),
+    "change_bits": ("s.change=msg[1]", "s.change=0"),
+    "change_read": ("msg[1]=s.change", "msg[1]=s.clock"),
+    "change_inherit": ("inherited: s.has_change", "inherited: false"),
+    "change_key": ("bits=facts[at+1]", "bits=0"),
+    "change_malformed": ("if facts.len%2!=0:", "if facts.len%2>1:"),
+})

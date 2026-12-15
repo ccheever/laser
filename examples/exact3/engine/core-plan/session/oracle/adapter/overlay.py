@@ -190,3 +190,23 @@ def install(root):
         });""")
     replace(hooks, "        state\n            .timers\n            .iter()", "\n    }",
             "        port::armed(&state.timers)")
+    replace(state, "    change_key: Option<f64>,", "\n", "")
+    handle = "state.session_port.as_ref().unwrap()"
+    replace(state, "            state.change_key = key;", "\n",
+            f"            {handle}.set_change(key);")
+    timers = directory / "timers.rs"
+    replace(timers, "                    state.change_key.unwrap_or(now_ms)", "\n",
+            f"                    {handle}.change().unwrap_or(now_ms)")
+    replace(timers, "            state.change_key,", "\n",
+            f"            {handle}.change(),")
+    replace(timers, "        state.change_key = Some(nominal);", "\n",
+            f"        {handle}.set_change(Some(nominal));")
+    replace(timers, "        state.change_key = old_change_key;", "\n",
+            f"        {handle}.set_change(old_change_key);")
+    data = directory / "data.rs"
+    replace(data, "                    let old_key = state.change_key;", "\n",
+            f"                    let old_key = {handle}.change();")
+    replace(data, "                    state.change_key = Some(at);", "\n",
+            f"                    {handle}.set_change(Some(at));")
+    replace(data, "                    state.change_key = old_key;", "\n",
+            f"                    {handle}.set_change(old_key);")

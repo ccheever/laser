@@ -106,7 +106,9 @@ def adapted_session(work, dest, env, records):
         raise RuntimeError(f"unexpected K name lookups {len(names)}, first calls {names[:16]}")
     timers = re.findall(r"^K timers (\d+) armed (\d+)$", (work / "adapted-session.log").read_text(), re.M)
     item["timer_views"] = [[int(n), int(active)] for n, active in timers]
-    if item["timer_views"] != [[6, 5], [6, 6]]:
+    inherited = [[1, int(line.split("\t")[-1].split(",")[0])] for line in expected.splitlines()
+                 if line.startswith("change_key\t38\t")]
+    if len(inherited) != 12 or item["timer_views"] != [[6, 5], [6, 6]] + inherited:
         raise RuntimeError(f"unexpected K timer snapshots {item['timer_views']}")
     item.update(operations=len(actual.splitlines()), same_vectors_as_stock=actual == expected,
                 sha256=hashlib.sha256(actual.encode()).hexdigest(), exit=int(actual != expected))

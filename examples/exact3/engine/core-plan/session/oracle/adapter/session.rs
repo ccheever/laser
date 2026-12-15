@@ -382,3 +382,18 @@ pub(super) fn armed(timers: &[super::timers::TimerSlot]) -> Vec<(usize, f64)> {
         .map(|pair| (pair[0] as usize, f64::from_bits(pair[1])))
         .collect()
 }
+
+impl Port {
+    pub(super) fn set_change(&self, key: Option<f64>) {
+        let mut msg = [0; 10];
+        msg[0] = u64::from(key.is_some());
+        msg[1] = key.unwrap_or_default().to_bits();
+        assert_eq!(self.call(36, &mut msg), 0);
+    }
+
+    pub(super) fn change(&self) -> Option<f64> {
+        let mut msg = [0; 10];
+        assert_eq!(self.call(37, &mut msg), 0);
+        (msg[0] != 0).then(|| f64::from_bits(msg[1]))
+    }
+}

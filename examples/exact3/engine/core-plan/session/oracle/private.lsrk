@@ -365,3 +365,36 @@ pub fn test_cp_armed_view() -> bool:
 	if wide[0]!=7 or wide[13]!=6 or wide[14]!=6: return false
 	rows[0]=2
 	return cp_session_armed(mounted: true, rows: rows.as_slice(), edit msg: msg.as_mut_slice())==8
+
+pub fn test_cp_change_key() -> bool:
+	facets no_gc, fuel
+	var s=cp_session_empty()
+	s.ready=true
+	var rows: Arena[u64]=arena_new(0)
+	var drained: Arena[u64]=arena_new(0)
+	var roots: Arena[CpSessionNumber]=arena_new(0)
+	var anchors: Arena[CpSessionAnchor]=arena_new(0)
+	var args: FixedArray[u64,2]=fixed_new()
+	var msg: FixedArray[u64,10]=fixed_new()
+	msg[0]=1
+	msg[1]=0x8000000000000000
+	if cp_session_send(edit s:, edit anchors:, edit rows:, edit drained:, edit roots:, op: 36, key: b"", args: args.as_slice(), edit msg: msg.as_mut_slice())!=0: return false
+	if s.has_change: return false
+	s.mounted=true
+	if cp_session_send(edit s:, edit anchors:, edit rows:, edit drained:, edit roots:, op: 36, key: b"", args: args.as_slice(), edit msg: msg.as_mut_slice())!=0: return false
+	msg[0]=2
+	if cp_session_send(edit s:, edit anchors:, edit rows:, edit drained:, edit roots:, op: 36, key: b"", args: args.as_slice(), edit msg: msg.as_mut_slice())!=8: return false
+	msg[0]=0
+	msg[1]=0
+	if cp_session_send(edit s:, edit anchors:, edit rows:, edit drained:, edit roots:, op: 37, key: b"", args: args.as_slice(), edit msg: msg.as_mut_slice())!=0: return false
+	if msg[0]!=1 or msg[1]!=0x8000000000000000: return false
+	msg[0]=0
+	if cp_session_send(edit s:, edit anchors:, edit rows:, edit drained:, edit roots:, op: 36, key: b"", args: args.as_slice(), edit msg: msg.as_mut_slice())!=0: return false
+	msg[0]=1
+	if cp_session_send(edit s:, edit anchors:, edit rows:, edit drained:, edit roots:, op: 37, key: b"", args: args.as_slice(), edit msg: msg.as_mut_slice())!=0: return false
+	if msg[0]!=0: return false
+	args[0]=286
+	args[1]=0x7ff0000000000000
+	if cp_session_initial_timers(s:, facts: args.as_slice().take(1), numeric: true, edit msg: msg.as_mut_slice())!=8: return false
+	if cp_session_initial_timers(s:, facts: args.as_slice(), numeric: true, edit msg: msg.as_mut_slice())!=8: return false
+	return cp_session_initial_timers(s:, facts: args.as_slice(), numeric: false, edit msg: msg.as_mut_slice())==8
