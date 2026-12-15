@@ -127,6 +127,18 @@ source-range and account failures before any product selection.
 
 ## catalogue
 
+Import AtSnapshot from types.lsrk and AtWatchedInput plus the
+at_snapshot_* calls from shared/snapshot_rows.lsrk. In catalogue_inputs.rs
+(1,487 lines) use at_snapshot_new for Snapshot::default and
+at_snapshot_listing for the resolver listing. Replace contains_key
+with at_snapshot_find before the observation. Use at_snapshot_watch
+only on success, including a known absence. In catalogue.rs (1,439
+lines) keep the same snapshot in ReadFiles. Use at_snapshot_present
+to filter tracked files. For first_changed, give at_snapshot_first_change
+valid table indices in Rust Path order and interned state IDs, preserving
+the package order when checking a subset. Metadata acquisition, path
+ordering and state interning still need their provider code.
+
 Import AtRequest and AtCompletion from types.lsrk and AtRecipeRead,
 at_recipe_read_begin and at_recipe_read_complete from shared/recipe_read.lsrk.
 Replace the captured read in Catalogue::load_with and load_recipes
@@ -232,6 +244,18 @@ lifetime. An isolated test with recorded provider answers covers the
 consumer only. No shared record changed.
 
 ## catalogue_inputs
+
+Import AtSnapshot from types.lsrk and AtWatchedInput plus the
+at_snapshot_* calls from shared/snapshot_rows.lsrk. In catalogue_inputs.rs
+(1,487 lines) use at_snapshot_new for Snapshot::default and
+at_snapshot_listing for the resolver listing. Replace contains_key
+with at_snapshot_find before the observation. Use at_snapshot_watch
+only on success, including a known absence. In catalogue.rs (1,439
+lines) keep the same snapshot in ReadFiles. Use at_snapshot_present
+to filter tracked files. For first_changed, give at_snapshot_first_change
+valid table indices in Rust Path order and interned state IDs, preserving
+the package order when checking a subset. Metadata acquisition, path
+ordering and state interning still need their provider code.
 
 Import AtRequest and AtCompletion from types.lsrk and AtRecipeRead,
 at_recipe_read_begin and at_recipe_read_complete from shared/recipe_read.lsrk.

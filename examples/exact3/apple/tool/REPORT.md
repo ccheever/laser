@@ -883,3 +883,11 @@ errors and absent tracked inputs. The sweep rejected 92 of 93 changes.
 The remaining change admits an invalid policy excluded by construction.
 The 332-source release builds each recorded 13,374 approvals and 7,540
 residuals. The five Wasm calls passed. See joined-recipe-read.json.
+
+## Snapshot observations
+
+The 333-source release builds passed with 13,378 approvals and 7,542
+residuals per target. Two cross-file tests passed per target and five
+joined Wasm calls passed. The sweep rejected 33 of 34 changes. The other
+relaxes the slot precondition. The two 2,926-line consumers still require
+path and metadata integration. See joined-catalogue-snapshot.json.

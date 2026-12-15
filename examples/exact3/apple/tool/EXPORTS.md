@@ -81,3 +81,14 @@ A false return rejects the completion without editing the request. Outcome
 0 is pending, 1 publishes the byte loan, 2 records tracked-source absence,
 and 3 propagates failure. The private policy dispatch selects a named K
 predicate for required or optional reads.
+
+## File observations
+
+Use `shared/snapshot_rows.lsrk` and the frozen AtSnapshot. AtWatchedInput
+contains path and immutable state IDs. at_snapshot_new creates the descriptor,
+and at_snapshot_listing attaches a listing. at_snapshot_find returns the
+slot for an interned path or 4294967295. at_snapshot_watch keeps the first
+observation even when the state ID is 4294967295, meaning absent.
+at_snapshot_present filters valid slots. at_snapshot_first_change takes
+valid observation slots in caller order and equal-length current state IDs.
+It compares interned IDs and returns the first changed path or 4294967295.
