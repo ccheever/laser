@@ -81,7 +81,7 @@ step to a log there. Failures retain that directory.
 ## Running session interface
 
 See [session/README.md](session/README.md) for the CpSession protocol,
-numeric root action subset and staged turn operations. Run
+numeric and Boolean root actions and staged turn operations. Run
 `session/check.sh` for fresh Rust session vectors, three-arm replay,
 the native owner, the wasm32 scalar projection and manual mutations.
 Use `session/check.sh bench` for the paired modal workload. The
@@ -172,9 +172,9 @@ It exposes the subset used by this workspace's tests. The stock crate
 continues to supply the remaining plan and session behavior.
 
 Scaffolding counts exclude TSV vectors and generated bindings. The
-root oracle has 3,774 lines and the index Rust adapter has 598. The
-session oracle has 5,975 lines and its adapter has 1,298 lines of Rust
-and 727 lines of Python. The unchanged regions fixture adds 134 lines
+root oracle has 3,799 lines and the index Rust adapter has 598. The
+session oracle has 6,270 lines and its adapter has 1,331 lines of Rust
+and 772 lines of Python. The unchanged regions fixture adds 134 lines
 of Rust and 10 lines of Python. Shell launchers are separate. These counts
 earn no source coverage.
 
@@ -926,7 +926,7 @@ earn no source coverage.
 
 | Rust item | K destination | Writer |
 |---|---|---|
-| `Session::action` | `CpSession.send` 24 for supported numeric bodies | session |
+| `Session::action` | `CpSession.send` 24 for numeric bodies, cp_session_scalars for numeric and Boolean actions | session |
 
 ### `src/state/boot.rs`
 

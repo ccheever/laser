@@ -10,7 +10,7 @@ and mutable arena loans still require a join. See BLOCKERS.md.
 ## Coverage
 
 All 115 paths remain in their original groups. The lead owns index
-and session, 1,650 and 2,020 production K lines respectively. All twenty
+and session, 1,650 and 2,087 production K lines respectively. All twenty
 other groups can start from the published interfaces and linked slices.
 Nine collaborator directories have landed through 74a884c05. The
 lead answered their notes without changing the shared layout. All
@@ -34,7 +34,7 @@ read-only tree. Native handles now support those same loans. Test-only accountin
 refusal charges and allocation refusal parity remain open.
 The session owner stores clocks, attachments, modal order, command
 and journal queues, host frames and dense or sparse root tables. K can stage direct
-writes, evaluate numeric actions and check one candidate derive.
+writes, evaluate numeric and Boolean actions and check one candidate derive.
 K serializes the canonical clock and slot prefix, router and visit map, resource and mutation cells, modal names, timer deadlines and the scene in preorder.
 A commit selects the first occurrence of each UTF-8 journal line.
 The full evaluator, arbitrary values, hooks, admission, mounted graph, resource and
@@ -48,22 +48,22 @@ layout turns still use Rust. See the two group READMEs.
 | Index scalars | 1/1 and Node | 54 Rust vectors |
 | Index owner | 34/34 native and wasm32 | 2,171 operations in 29 traces plus five private tests |
 | Native index surface | 187 membership operations, 505 measurement and geometry calls, 12 preview edits, two refused replacements and nine error displays matched | Original indexed, splice, resize and anchor observations |
-| Session owner | 233/233 native and wasm32 | 3,450 operations in 190 traces plus 43 private tests |
-| Session portable subset | Node passed | 224 launch and modal cases |
-| Native session adapter | 3,301/3,301 stock operations matched | Mounted plan, batch commands, timers, geometry, names, write sites and numeric actions |
-| Joined graph | 10/10 | Eleven groups through op 79 on base 006 with the upstream static site archive |
+| Session owner | 238/238 native and wasm32 | 3,738 operations in 193 traces plus 45 private tests |
+| Session portable subset | Node passed | 225 launch and modal cases |
+| Native session adapter | 3,738/3,738 stock operations matched | Mounted plan, batch commands, timers, geometry, names, write sites and scalar actions |
+| Joined graph | 10/10 | Eleven groups through op 82 on base 006 with the upstream static site archive |
 | Repository gate | Passed | 22/22 budget tests, issue checks and 1,978 references in 299 LLP documents |
 
-Lean certified 615/1,229 sites on the index trace, 2,193/3,222 on the
-session trace and 5,786/11,405 on the joined helpers. Focused replay evidence is separate from the
+Lean certified 615/1,229 sites on the index trace, 2,249/3,298 on the
+session trace and 5,800/11,434 on the joined helpers. Focused replay evidence is separate from the
 older full evidence. Seven targeted mutations for replacement and
 splice work and four more for the end buffers and resize failed as expected. All ten preview mutations and eight measurement and splice mutations were detected. All eleven
 targeted end, rollback and visit mutations were detected. All five error formatting mutations, seven resource visibility changes, six page failure changes and two journal rollback changes were caught. The earlier 1,059-call command slice
-caught all 87 seeded mutations. All nine site and role mutations and eight write-site mutations were caught. All eight payload mutations were caught on 9d7587d8. All 53 canonical encoding mutations were detected. All nine component mutations, nine observer mutations, eight argument mutations, six guard mutations and 12 walk mutations were caught. All five preorder mutations were caught. The 3,301-call mounted harness observed 221 parameter checks, 18
+caught all 87 seeded mutations. All nine site and role mutations and eight write-site mutations were caught. All eight payload mutations were caught on 9d7587d8. All 53 canonical encoding mutations were detected. All nine component mutations, nine observer mutations, eight argument mutations, six guard mutations and 12 walk mutations were caught. All five preorder mutations were caught. The 3,738-call mounted harness observed 227 parameter checks, 18
 numeric actions and 31 stores, six nonempty journal batches, 21 journal
 views, 50 geometry
 calls, 589 name lookups including 273 resource, page and mutation queries,
-56 resource visibility decisions, 100 failure target selections, 23 failure observer events, 101 walk steps, 20 component chains, four component arguments, 14 guard entries, 98 write-position reads, 14 timer snapshots, 45 completions,
+56 resource visibility decisions, 100 failure target selections, 23 failure observer events, 101 walk steps, 20 component chains, four component arguments, 14 guard entries, 116 write-position reads, 14 timer snapshots, 45 completions,
 111 canonical prefixes, 101 each of the router, graph cell and modal/timer sections,
 25 scene visits, 38 canvas and design steps, 26 surface requests, 60 window pages, 24 terminal rows, 194 site lookups, 10 role queries, 20 handler queries, 105 payload decisions,
 six dialog queries, six router checks, ten predicate drains and seven
@@ -333,3 +333,14 @@ The joined build passed all ten stages on base 006. K decides
 whether to spend on a refused turn, when to run a derive and how
 to stage the provider's guard verdict. The data book and predicates
 remain outside this slice. The mounted check is pending.
+
+The mounted adapter through op 82 matched 3,738 operations and passed
+routes 5/5, state 2/2, regions 34/34 and seven targeted tests, including
+the two ticket tests and 10,000 rows. Four cost phases passed, one
+ignored, retaining 153,880 and 81,681,964 bytes. The harness observed
+391 callback checks, ten demand batches and 20 mixed actions with
+36 stores. All 16 targeted mutations were detected. Both targets
+passed 238/238. The first fixture triggered analyze-read-after-assign,
+the K buffer name out triggered LSR0002 and the inline replay copy
+failed Lean cutpoint checking. See session/research.md and BLOCKERS.md
+for the fixes. The 16:54 UTC merge remained at 74a884c05.

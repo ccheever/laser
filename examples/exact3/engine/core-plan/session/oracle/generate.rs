@@ -154,6 +154,8 @@ fn main() {
             invalid += 1;
         }
     }
+    let (callbacks, combined) = demand_batches(&mut Seed(0xda7a55c014f1));
+    println!("{callbacks} {combined}");
     let (batches, routed) = fold_cases(&mut Seed(0xda7a55c014f0));
     println!("{batches} {routed}");
     println!("{} {} {} {inspected}", candidates[0], candidates[1], candidates[2]);
@@ -341,4 +343,48 @@ fn fold_cases(rng: &mut Seed) -> (usize, usize) {
         batches += 1;
     }
     (batches, routed)
+}
+
+include!("access.rs");
+
+fn demand_batches(rng: &mut Seed) -> (usize,usize) {
+    use exact_core_eval::Demand::{self, *};
+    use std::collections::BTreeMap;
+    let table = [Observe, More, Retry, MoreOrRetry, Refresh];
+    let mut keys = Vec::new();
+    let mut tags = Vec::new();
+    let mut count = 0;
+    let mut merged = 0;
+    for i in 0..1_000_000 {
+        let n = i % 16;
+        let mut wanted = BTreeMap::<u32,Demand>::new();
+        keys.clear();
+        tags.clear();
+        for _ in 0..n {
+            let resource = match rng.next() % 9 { 8 => u32::MAX, x => x as u32 };
+            let tag = rng.next() as usize % 5;
+            keys.push(resource);
+            tags.push(tag as u8);
+            let d = table[tag];
+            wanted.entry(resource).and_modify(|v| *v = v.merge(d)).or_insert(d);
+        }
+        let mut order = [0;16];
+        let mut answers = [0;16];
+        let size = ffi::cp_session_demands(&keys, &tags, &mut order, &mut answers).unwrap();
+        assert_eq!(size as usize, wanted.len(), "length at case {i}");
+        merged += n - wanted.len();
+        for ((key, demand), answer) in wanted.into_iter().zip(answers) {
+            assert_eq!(key, (answer>>32) as u32, "key at case {i}");
+            assert_eq!(demand, table[answer as u32 as usize], "value at case {i}");
+        }
+        let declared = keys.iter().copied().map(u64::from).collect::<Vec<_>>();
+        let kind = (rng.next()%4) as u32;
+        let flags = rng.next() % 32;
+        let expected = access::run(kind as u64, flags, &declared);
+        let got = ffi::cp_session_access(kind, flags&1!=0, flags&2!=0, flags&4!=0, flags&8!=0,
+                                         flags&16!=0, 2, &declared).unwrap();
+        assert_eq!(u64::from(got), expected, "callback {i}");
+        count+=1;
+    }
+    (count,merged)
 }

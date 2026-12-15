@@ -93,9 +93,9 @@ fn cp_session_derive_turn(edit roots: Arena[CpSessionNumber], code: Slice[u8], a
 	if msg[4]==0 or msg[4]>=as_u64(code.len) or msg[5]>0xffffffff: return 8
 	let split=as_u32(msg[4])
 	var unused: FixedArray[u64,1]=fixed_new()
-	let staged=cp_session_execute(edit roots:, code: code.take(split), args:, edit msg:, mode: CP_ACTION_STAGE, edit intents: unused.as_mut_slice())
+	let staged=cp_session_execute(edit roots:, code: code.take(split), tags: b"", args:, edit msg:, mode: CP_ACTION_STAGE, edit intents: unused.as_mut_slice())
 	if staged!=0: return staged
-	let derived=cp_session_execute(edit roots:, code: code.tail(split), args:, edit msg:, mode: CP_ACTION_DERIVE, edit intents: unused.as_mut_slice())
+	let derived=cp_session_execute(edit roots:, code: code.tail(split), tags: b"", args:, edit msg:, mode: CP_ACTION_DERIVE, edit intents: unused.as_mut_slice())
 	if derived!=0: return derived
 	return cp_session_publish(edit roots:, report: false, edit msg:)
 

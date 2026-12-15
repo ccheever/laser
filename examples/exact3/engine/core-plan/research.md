@@ -1173,3 +1173,12 @@ Five disposition mutations and eight scheduling mutations were
 detected. The joined graph passed ten steps with 5,786 of 11,405
 sites certified. The original session overlay through op 76 remains
 the last mounted result while the new adapter runs.
+
+## Callback admission, demand merging and mixed stores
+
+The mounted run through op 82 matched all 3,738 operations. The
+session results include a million generated demand batches, six
+three-write scalar actions and the previous ticket and guard changes.
+The joined build passed all ten stages with 5,800 of 11,434 sites
+certified. The projected scope and result containers still cross
+the adapter. The Rust evaluator handles unsupported bodies.

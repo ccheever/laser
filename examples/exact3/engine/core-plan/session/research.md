@@ -911,3 +911,26 @@ and guards, with a small receiver recording stage order. It covers
 and 64 guard decisions. A separate mounted fixture exercises a
 guard on a derived Boolean and a derive reading the router itself.
 The Rust fixture checked active route names across four actions.
+
+## Action callbacks and Boolean slots
+
+The trace takes the callback guards from the pinned Image methods.
+The adapter supplies the scope facts and loans the declared slots.
+All 256 combinations of callback, flags and declaration and 25
+pairs of demand tags matched. With seed da7a55c014f1, one million
+callback checks and one million demand batches also matched. These
+merged 2,795,084 duplicate requests. Six actions wrote three scalar
+values each while leaving a string slot untouched. The oracle checks
+both the resulting values and the original instruction positions.
+The first fixture read a slot after assigning it, triggering
+analyze-read-after-assign. Putting the numeric assignment first made
+the original program legal. K rejected the name out with LSR0002.
+I renamed that buffer answers. See BLOCKERS.md for the replay loop.
+
+All 238 cases passed on native and wasm32. The mounted adapter
+matched 3,738 operations with SHA-256
+710357003f8a2089e1dbdcd85a787754ae44121a34f0e1122f970cebb2080c65.
+It observed 368 store, two send, 11 command and ten demand checks,
+ten demand batches, 20 mixed actions with 36 stores, 258 folds,
+13 router positions, 27 ticket results, five dependency checks and
+four guard decisions. All 16 new mutations were detected.

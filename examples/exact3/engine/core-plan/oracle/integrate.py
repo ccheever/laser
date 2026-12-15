@@ -244,6 +244,26 @@ def adapted_session(work, dest, env, records):
     if not authored or not any(batches[i:i+len(authored)] == authored for i in range(len(batches))):
         raise RuntimeError(f"did not see the original write batches {authored}")
     item.update(folded_batches=len(batches), folded_routers=routers)
+    scalar_writes = [(row[4].split(",")[0], list(map(int,row[6].split(",")[1:]))) for row in
+                     (line.split("\t") for line in expected.splitlines()) if row[1]=="82"]
+    scalars = [(id,json.loads(rows)) for id,rows in re.findall(r"^K scalar (\d+) stores (\[[0-9, ]*\])$", log, re.M)]
+    if not scalar_writes or not any(scalars[i:i+len(scalar_writes)] == scalar_writes for i in range(len(scalars))):
+        raise RuntimeError(f"typed store tags, payloads or sites differ from stock {scalars}")
+    item.update(scalar_actions=len(scalars), scalar_stores=sum(len(v)//3 for _,v in scalars))
+    accesses = re.findall(r"^K access ([0-3]) (\d+)$", log, re.M)
+    if {kind for kind, code in accesses if code=="0"} != set("0123"):
+        raise RuntimeError(f"missing write, send, command or demand {Counter(accesses)}")
+    demands = re.findall(r"^K demands (\[[0-9, ]+\]) (\[[0-9, ]+\]) (\[[0-9, ]+\])$", log, re.M)
+    if not demands:
+        raise RuntimeError("no demand batches in mounted calls")
+    for keys, tags, merged in demands:
+        by_key = {}
+        for resource, tag in zip(json.loads(keys), json.loads(tags), strict=True):
+            prev = by_key.get(resource, 0)
+            by_key[resource] = 4 if max(tag,prev) == 4 else (tag | prev)
+        if json.loads(merged) != [(key<<32)|by_key[key] for key in sorted(by_key)]:
+            raise RuntimeError(f"resource demand order differs for {keys} {tags}")
+    item.update(callbacks=dict(Counter(kind for kind,_ in accesses)), demand_batches=len(demands))
     guards = {tuple(r[4].split(",")): r[6] for r in
               (line.split("\t") for line in expected.splitlines()) if r[1] == "79"}
     observed = re.findall(r"^K guard (\d) (\d) (\d) (\d) (\d) (\d+)$", log, re.M)
@@ -344,8 +364,13 @@ def adapted_session(work, dest, env, records):
             requested.append((args, str(int(int(values.split(",")[1]) != 2**64 - 1))))
         if op == "40":
             requested.append((args, values.split(",")[0]))
+        if op == "82":
+            words = values.split(",")
+            if len(words) != 1+3*int(words[0]):
+                raise RuntimeError("incomplete scalar store sequence")
+            requested.extend((str(int(slot)&0xffffffff), "1") for slot in words[1::3])
     item["write_site_reads"] = len(sites)
-    if len(requested) != 98 or sites != requested:
+    if len(requested) != 116 or sites != requested:
         raise RuntimeError(f"unexpected K write-site reads {len(sites)}, first calls {sites[:8]}")
     log = (work / "adapted-session.log").read_text()
     views = re.findall(r"^K journal view (\d+) words (\d+)$", log, re.M)

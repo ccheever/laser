@@ -139,7 +139,7 @@ def install(root):
     # Leave hooks and actions outside the numeric subset on their own
     # evaluation path. Both successful paths lend intents to settlement.
     replace(directory / "actions.rs", "                res\n            } else {", "                eval(state.run,", """                res
-            } else if port::number_action(plan, state, id, params, &mut scope.writes) {
+            } else if port::scalar_action(plan, state, id, params, &mut scope.writes) {
                 Ok(())
             } else {
 """)
@@ -211,6 +211,7 @@ def install(root):
     install_fold(state, directory / "settlement.rs")
     install_spend(directory / "settlement.rs")
     install_guard(directory / "settlement.rs")
+    install_intents(state, directory / "actions.rs")
     replace(hooks, "    fn component_use_chain(", "slot: SlotId) -> Vec<u32>",
             "    pub fn component_use_chain(&self, ")
     replace(hooks, "        let digits = |text: &str|", "\n    }",
@@ -725,3 +726,47 @@ def install_guard(path):
                             did_reset = true;
                             settled_view.clear();
                         }""")
+
+
+def install_intents(state, actions):
+    replace(state, "    allowed: Option<(&'a Plan, exact_plan::WritesRange)>,", "    sends:", """    allowed: Option<(&'a Plan, exact_plan::WritesRange)>,
+    declared: Vec<u64>,
+    writes: Vec<(SlotsId, Value)>,
+    demands: Vec<(usize, Demand)>,
+""")
+    replace(state, "            allowed: None,", "            sends:", """            allowed: None,
+            declared: Vec::new(),
+            writes: Vec::new(),
+            demands: Vec::new(),
+""")
+    replace(actions, "            scope.allowed = Some((plan, row.writes));", "\n",
+            """            scope.allowed = Some((plan, row.writes));
+            scope.declared = row.writes.iter().map(|id| plan.write(id).slot.0.into()).collect();""")
+    replace(actions, "                demands: scope.demands,", "\n", "                demands: port::demands(scope.demands),")
+    replace(state, "        if !DATA\n            || self.state.data.is_none()\n            || !self.allowed", "        self.sends.push(",
+            """        let slot = self.allowed.map_or(0, |(plan, _)| plan.mutations[index].slot.0);
+        if port::access(1, self.allowed.is_some(), DATA, self.state.data.is_some(), false, false,
+                        slot, &self.declared) != 0 {
+            return Err(Trap::Malformed { pc });
+        }
+""")
+    replace(state, "        let Some((plan, _)) = self.allowed else {", "        self.commands.push(",
+            """        if port::access(2, self.allowed.is_some(), DATA, false, false, false, 0, &[]) != 0 {
+            return Err(Trap::Malformed { pc });
+        }
+        let plan = self.allowed.unwrap().0;
+""")
+    replace(state, "        if !DATA || self.allowed.is_none() {", "        Ok(())", """        if port::access(3, self.allowed.is_some(), DATA, false, false, false, 0, &[]) != 0 {
+            return Err(Trap::Malformed { pc });
+        }
+        self.demands.push((index, demand));
+""")
+    replace(state, "        if !self\n            .allowed", "        #[cfg(not(exact_core_no_std))]", """        let root = self.state.graph.slots.get(slot.0 as usize).is_some_and(|s| s.cell.is_some());
+        let local = !root && self.context.owner_slot(slot.0).is_some();
+        match port::access(0, self.allowed.is_some(), DATA, false, root, local, slot.0, &self.declared) {
+            0 => (),
+            13 => return Err(Trap::WriteNotDeclared { pc, slot: slot.0 }),
+            19 => return Err(Trap::BadScope { pc, depth: 0 }),
+            code => panic!("write admission status {code}"),
+        }
+""")

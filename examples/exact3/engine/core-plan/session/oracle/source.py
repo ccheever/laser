@@ -17,7 +17,7 @@ def evaluator():
         "bounds": "ce_container ce_add ce_size ce_add_value",
         "wire": "CE_WIDTH CE_ARITY ce_roster ce_jump_op ce_instruction ce_failure ce_lower",
         "handles": "ce_alias",
-        "lib": "CE_WORDS ce_frame ce_init",
+        "lib": "CE_WORDS ce_frame ce_init ce_merge",
         "expressions": "ce_rem ce_push ce_push_bool ce_push_number ce_dup ce_collection_size "
                        "ce_collect ce_nth ce_compare ce_wire ce_branch ce_expression",
         "callback": "ce_begin ce_callback",

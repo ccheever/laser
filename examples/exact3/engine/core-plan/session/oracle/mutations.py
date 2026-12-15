@@ -473,3 +473,25 @@ EDITS.update({
     "gate_new_clear": ("if slot and holding: writes+=4", "if slot or holding: writes+=4"),
     "gate_new_admit": ("if not admitted: return 1", "if not admitted: return 8"),
 })
+
+EDITS.update({
+    "intent_new_linked": ("if not linked: return 8", "if linked: return 8"),
+    "intent_new_allowed": ("if not allowed or kind>3", "if kind>3"),
+    "intent_new_declared": ("if slots[i]==id: return true", "if slots[i]!=id: return true"),
+    "intent_new_book": ("if not book or not cp_session_declares", "if not cp_session_declares"),
+    "intent_new_scope": ("if not root and not local: return 19", "if not root or not local: return 19"),
+    "intent_new_command": ("if kind==2: return 0\n\tif not linked", "if kind==2: return 8\n\tif not linked"),
+    "intent_new_merge": ("tag=ce_merge(a: tag, b:", "tag=ce_merge(a: 0, b:"),
+    "intent_new_tag": ("if tags[i]>4: return 0xffffffff", "if tags[i]>5: return 0xffffffff"),
+    "intent_new_group": ("resources[order[at]]==resource:", "resources[order[at]]!=resource:"),
+    "intent_new_capacity": ("or output.len<resources.len", "or output.len==0"),
+})
+
+EDITS.update({
+    "scalar_new_destination": ("tag>1 or heap[at]!=tag", "tag>1"),
+    "scalar_new_source": ("if op==6: tag=tags[as_u32(arg)]", "if op==6: tag=0"),
+    "scalar_new_param": ("else: tag=tags[roots.len+as_u32(arg)]", "else: tag=0"),
+    "scalar_new_out": ("(as_u64(tag)<<32)|arg", "arg"),
+    "scalar_new_bool": ("mem: mem.as_mut_slice(), value: value!=0", "mem: mem.as_mut_slice(), value: value==0"),
+    "scalar_new_invalid": ("if value>1: return 8\n\t\t\t\terr=ce_push_bool", "if value>2: return 8\n\t\t\t\terr=ce_push_bool"),
+})

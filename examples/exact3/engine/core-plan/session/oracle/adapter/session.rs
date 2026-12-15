@@ -83,9 +83,9 @@ impl Port {
 }
 
 // The graph remains the owner of publication. Offer the K writer a
-// synchronous snapshot only when every slot and parameter is numeric.
+// synchronous snapshot of root and parameter scalars. Other entries carry tag 2.
 #[cfg(not(exact_core_no_std))]
-pub(super) fn number_action(
+pub(super) fn scalar_action(
     plan: &super::Plan,
     state: &super::State,
     id: super::ActionsId,
@@ -94,6 +94,14 @@ pub(super) fn number_action(
 ) -> bool {
     use super::{SlotsId, Value};
     let action = &plan.actions[id.0 as usize];
+    fn project(value: &Value) -> (u8,u64) {
+        match value {
+            Value::Number(n) => (0,n.to_bits()),
+            Value::Bool(v) => (1,u64::from(*v)),
+            _ => (2,0),
+        }
+    }
+    let mut tags = [0u8;768];
     let mut initial = [0u64; 256];
     let mut args = [0u64; 512];
     let n = plan.slots.len();
@@ -102,28 +110,15 @@ pub(super) fn number_action(
     }
     for (i, bits) in initial[..n].iter_mut().enumerate() {
         let slot = &state.graph.slots[i];
-        if slot.cell.is_none() {
-            return false;
-        }
-        let Some(value) = slot.value.as_number() else {
-            return false;
-        };
-        *bits = value.to_bits();
+        (tags[i], *bits) = if slot.cell.is_none() { (2,0) } else { project(&slot.value) };
     }
     for (slot, value) in &state.pending_direct_slots {
-        let Some(bits) = initial[..n].get_mut(slot.0 as usize) else {
-            return false;
-        };
-        let Some(value) = value.as_number() else {
-            return false;
-        };
-        *bits = value.to_bits();
+        let i = slot.0 as usize;
+        if i >= n || state.graph.slots[i].cell.is_none() { return false; }
+        (tags[i], initial[i]) = project(value);
     }
     for (i, value) in params.iter().enumerate() {
-        let Some(value) = value.as_number() else {
-            return false;
-        };
-        args[i] = value.to_bits();
+        (tags[n+i], args[i]) = project(value);
     }
     let mut used = params.len();
     for i in action.writes.iter() {
@@ -137,25 +132,35 @@ pub(super) fn number_action(
         params.len() as u64,
     ];
     let mut stores = [0u64; 768];
-    let status = native::ffi::cp_session_intents(
-        plan.code(action.body),
-        &initial[..n],
-        &args[..used],
-        &mut msg,
-        &mut stores,
-    )
-    .unwrap();
+    let tags = &tags[..n+params.len()];
+    let mixed = tags.iter().any(|&tag| tag != 0);
+    let status = if mixed {
+        native::ffi::cp_session_scalars(plan.code(action.body), tags, &initial[..n],
+                                       &args[..used], &mut msg, &mut stores)
+    } else {
+        native::ffi::cp_session_intents(plan.code(action.body), &initial[..n],
+                                       &args[..used], &mut msg, &mut stores)
+    }.unwrap();
     if status != 0 {
         return false;
     }
     let port = state.session_port.as_ref().unwrap();
     for row in stores[..msg[0] as usize * 3].chunks_exact(3) {
         let slot = SlotsId(row[0] as u32);
-        writes.push((slot, Value::Number(f64::from_bits(row[1]))));
+        let value = match row[0] >> 32 {
+            0 => Value::Number(f64::from_bits(row[1])),
+            1 => Value::Bool(row[1] != 0),
+            t => panic!("scalar tag {t}"),
+        };
+        writes.push((slot, value));
         port.store_pc(slot, id.0, row[2] as u32);
     }
     if std::env::var_os("CP_TRACE_NUMBERS").is_some() {
-        std::eprintln!("K action {} stores {}", id.0, msg[0]);
+        if mixed {
+            std::eprintln!("K scalar {} stores {:?}", id.0, &stores[..msg[0] as usize * 3]);
+        } else {
+            std::eprintln!("K action {} stores {}", id.0, msg[0]);
+        }
     }
     true
 }
@@ -1228,4 +1233,32 @@ pub(super) fn fold(
         (*id, core::mem::take(value))
     }).collect();
     (slots, (status >> 32).checked_sub(1).map(|pos| pos as usize))
+}
+
+pub(super) fn access(kind: u32, allowed: bool, linked: bool, book: bool, root: bool, local: bool,
+                     slot: u32, fields: &[u64]) -> u32 {
+    let code = native::ffi::cp_session_access(kind, allowed, linked, book, root, local,
+                                              u64::from(slot), fields).unwrap();
+    if std::env::var_os("CP_TRACE_NUMBERS").is_some() {
+        std::eprintln!("K access {kind} {code}");
+    }
+    code
+}
+
+pub(super) fn demands(rows: Vec<(usize, super::Demand)>) -> super::BTreeMap<usize, super::Demand> {
+    use super::Demand::*;
+    if rows.is_empty() { return Default::default(); }
+    let table = [Observe, More, Retry, MoreOrRetry, Refresh];
+    let (keys, tags): (Vec<_>, Vec<_>) = rows.iter().map(|(id, demand)| {
+        (u32::try_from(*id).unwrap(), table.iter().position(|v| v == demand).unwrap() as u8)
+    }).unzip();
+    let mut order = vec![0; keys.len()];
+    let mut out = vec![0; keys.len()];
+    let n = native::ffi::cp_session_demands(&keys, &tags, &mut order, &mut out).unwrap() as usize;
+    assert!(n <= keys.len());
+    out.truncate(n);
+    if std::env::var_os("CP_TRACE_NUMBERS").is_some() {
+        std::eprintln!("K demands {keys:?} {tags:?} {out:?}");
+    }
+    out.into_iter().map(|row| ((row >> 32) as usize, table[row as u32 as usize])).collect()
 }

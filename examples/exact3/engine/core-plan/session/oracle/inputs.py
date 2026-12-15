@@ -140,6 +140,68 @@ mod guard_test {
     }
 }
 """)
+    # Reuse the four validation prefixes verbatim. A tiny receiver
+    # supplies the declared writes, root cells and component owner.
+    image = (Path(os.environ["RUST_TREE"]) / "engine/core-plan/src/state.rs").read_text().split("impl<const DATA: bool> Scope for Image", 1)[1]
+    def prefix(name, end):
+        body = image.split(f"    fn {name}(", 1)[1].split("Result<(), Trap> {", 1)[1]
+        return body[:body.index(end)]
+    (work / "access.rs").write_text("""
+mod access {
+    use exact_plan::SlotsId;
+    use exact_core_eval::Trap;
+    struct Row {slot: SlotsId}
+    struct Plan {mutations: [Row;1], writes: Vec<Row>}
+    impl Plan { fn write(&self, id:usize)->&Row { &self.writes[id] } }
+    #[derive(Copy,Clone)]
+    struct Range(usize);
+    impl Range { fn iter(self)->std::ops::Range<usize> {0..self.0} }
+    struct Graph { slots: Vec<Cell> }
+    struct Cell { cell: Option<()> }
+    struct State { graph:Graph, data:Option<()> }
+    struct Context(bool);
+    impl Context { fn owner_slot(&self, _:u32)->Option<()> {self.0.then_some(())} }
+    struct Image<'a> { allowed:Option<(&'a Plan,Range)>, state:State, context:Context }
+    impl Image<'_> {
+        fn check<const DATA:bool>(&self, kind: u64) -> Result<(),Trap> {
+            let pc = 7;
+            let index = 0;
+            let slot = SlotsId(2);
+            match kind {
+                0 => {
+""" + prefix("store", "        #[cfg(") + """
+                }
+                1 => {
+""" + prefix("send", "        self.sends.push") + """
+                }
+                2 => {
+""" + prefix("command", "        self.commands.push") + """
+                    let _ = plan;
+                }
+                _ => {
+""" + prefix("demand", "        self.demands") + """
+                }
+            }
+            Ok(())
+        }
+    }
+    pub fn run(kind: u64, bits: u64, writes: &[u64]) -> u64 {
+        let p = Plan { mutations:[Row{slot:SlotsId(2)}],
+            writes:writes.iter().map(|&id|Row{slot:SlotsId(id as u32)}).collect() };
+        let image = Image { allowed: (bits&1!=0).then_some((&p,Range(writes.len()))),
+            state:State{graph:Graph{slots:(0..3).map(|_| Cell{cell:(bits&8!=0).then_some(())}).collect()},
+                data:(bits&4!=0).then_some(())}, context:Context(bits&16!=0) };
+        let answer = if bits&2!=0 {image.check::<true>(kind)} else {image.check::<false>(kind)};
+        match answer {
+            Ok(()) => 0,
+            Err(Trap::WriteNotDeclared{slot:2, pc:7}) => 13,
+            Err(Trap::BadScope{depth:0, pc:7}) => 19,
+            Err(Trap::Malformed{pc:7}) => 8,
+            Err(e) => panic!("unexpected scope trap {e:?}"),
+        }
+    }
+}
+""")
     pinned = (Path(os.environ["RUST_TREE"]) / "engine/core-plan/src/state/hooks.rs").read_text()
     start = pinned.index("        if self.depth == 64", pinned.index("    fn derive(&mut self,"))
     end = pinned.index("        let Ok(steps)", start)
@@ -155,7 +217,7 @@ impl Budget<'_> {
     }
 }
 """)
-    for name in ["harvest.rs", "queues.rs", "turns.rs", "live.rs", "site.rs", "canonical.rs", "components.rs", "visits.rs", "order.rs", "parameters.rs", "pages.rs", "gates.rs"]:
+    for name in ["harvest.rs", "queues.rs", "turns.rs", "live.rs", "site.rs", "canonical.rs", "components.rs", "visits.rs", "order.rs", "parameters.rs", "pages.rs", "gates.rs", "intents.rs"]:
         shutil.copy(Path(__file__).with_name(name), work)
     shutil.copy(Path(__file__).with_name("adapter") / "params.rs", work)
     shutil.copy(Path(__file__).with_name("adapter") / "window.rs", work)

@@ -624,3 +624,23 @@ K chooses refusal or staged writes. Router replacement precedes
 any write to the hold slot. A reset redirect also clears the
 settled resources. The adapter passes the selected writes to
 the candidate graph. Guard evaluation belongs to the data group.
+
+## Action callbacks and mixed scalar stores
+
+Op 80 checks the evaluator's store, send, command and demand calls.
+The host supplies the state of the data link, book and owner scope,
+plus the slots in the action's write range. A missing declaration
+takes precedence over bad scope. Op 81 sorts the recorded demand
+rows by resource and uses the evaluator's ce_merge to combine each
+run. The Rust graph still expects a BTreeMap. It receives one row
+per resource from K.
+
+Op 82 executes actions against typed scalar loans. The byte tags
+are 0 for number, 1 for Boolean and 2 for an unsupported value.
+The root tags precede the parameter tags. An unused non-scalar
+slot can remain in the snapshot. If execution reaches an unsupported
+operation or runs out of space the host discards every provisional
+write and evaluates the body in Rust. On success each triple contains
+a slot id with the tag in the high word, a value and a write position.
+The mounted adapter has room for 256 roots, 512 parameters and
+declarations combined, and 256 stores. The graph settles the batch.
