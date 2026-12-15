@@ -61,6 +61,11 @@ allocator and revision of the live dependency pages still belong to the
 host. A retained read loan and a scope checkpoint covering those pages
 are needed for the complete path.
 
+For present_machine.rs the shared rules handle Compared interruptions
+and Allocated equality. Each allocation now keeps its own shared life,
+retains the published clone and checks the serial stream and live claims
+on every retry. These tests run inside one K game invocation.
+
 ## Session loans
 
 The immutable u64 token specialization now calls Reads and Looks.
