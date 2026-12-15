@@ -42,6 +42,12 @@ fn main(){
     assert_eq!(cl_sharing_route(&[1,4],1,3).unwrap(),4);
     assert_eq!(cl_sharing_owner(1,0,2,2,true,false).unwrap(),3);
     assert_eq!(cl_sharing_receipt(&mut [0;2],&mut [0;5],&mut [0;4],&mut [0;1],0,0,3,4,0).unwrap(),3);
+    let mut header=[0;14];
+    header[13]=1;
+    assert_eq!(cl_components_vertices(&header,&[1],&mut [0;2],&mut [0;4],&mut [0;1],&mut [0;2]).unwrap(),2);
+    let mut type_ids=[0;3];
+    assert_eq!(cl_components_type_ids(&[3,4,3],&[1,2,3],&mut type_ids).unwrap(),0);
+    assert_eq!(type_ids,[0,1,0]);
     let vertices=[1,1,3,1];
     assert_eq!(cl_components_counts(&vertices,&[1],&mut d).unwrap(),0);
     assert_eq!(d[1],1);

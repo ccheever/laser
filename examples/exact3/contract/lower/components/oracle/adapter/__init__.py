@@ -27,7 +27,7 @@ def install(lower):
     p=lower/'components_frames.rs'
     code=replace(p.read_text(),'pub(crate) fn reachable_component_use_counts','/// Link each selectively','')
     code=replace(code,'pub(crate) fn prune_nested_dag','/// Resolve an action',(here/'graph.rs').read_text())
-    code=replace(code,'fn checked_instances(', '/// Whether `value` on a', (here/'project.rs').read_text())
+    code=replace(code,'fn checked_instances(', '/// Whether `value` on a', (here/'type_rows.rs').read_text()+(here/'project.rs').read_text())
     code=replace(code,'pub(crate) fn framed_candidate(', 'fn stmts_pure_local', (here/'frames.rs').read_text())
     code=replace(code,'pub(crate) fn has_children_slot(', '/// Filter', (here/'targets.rs').read_text())
     code=replace(code,'pub(crate) fn split_action_arg(', '/// Collect identifiers', (here/'split.rs').read_text())
@@ -36,7 +36,7 @@ def install(lower):
     code=code[:code.index('/// Whether `value` on a')]+(here/'style.rs').read_text()
     p.write_text(code+'\n'+(here.parent/'view.rs').read_text())
     (lower/'components_frames').mkdir(exist_ok=True)
-    shutil.copy(here.parent/'graph.rs',lower/'components_frames/graph.rs')
+    shutil.copy(here/'graph_input.rs',lower/'components_frames/graph.rs')
 
     p=lower/'sharing.rs'
     code=replace(p.read_text(),'    by_inst_span:', '    pub root_scope:', '''

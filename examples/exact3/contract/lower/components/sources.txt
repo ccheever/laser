@@ -13,3 +13,5 @@ policy.lsrk
 catalog.lsrk
 directory.lsrk
 preparation.lsrk
+registry.lsrk
+vertices.lsrk

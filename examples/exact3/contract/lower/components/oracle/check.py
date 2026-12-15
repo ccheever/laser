@@ -103,7 +103,7 @@ def tests(raw):
     if 'instances' in checks: text+='\n'+(root/'project.lsrk').read_text()
     if 'reads' in checks: text+='\n'+(root/'sharing.lsrk').read_text()
     if 'name' in checks and 'admit' in checks:
-        for name in ('catalog','directory','preparation','registry'):
+        for name in ('catalog','directory','preparation','registry','vertices'):
             text+='\n'+(root/(name+'.lsrk')).read_text()
     for tag,lines in checks.items():
         for i in range(0,len(lines),8):
@@ -174,5 +174,16 @@ def main(mode):
         joined_sha256=digest(source.encode()),vectors_sha256=digest(raw),
         rung1=dict(commands=['laser '+' '.join(native),'laser '+' '.join(wasm)+' --wasm-export laser_test_cl_components_*'],native=proof,wasm=wp),
         rung2=dict(commands=[' '.join(cargo)+' --lib components_oracle','laser test suite.lsrk','node oracle/wasm.js '+str(n),'laser test mutant.lsrk'],passed=n,wasm=n,cases=counts,mutations_refused=len(mutations),refused=mutations))
+    from ledger import rows
+    # Snapshot pins describe recorded mutation runs independently of the
+    # compiler executing the current replay.
+    broad={}
+    for file in (group/'sources.txt').read_text().split():
+        table=root/'mutations'/Path(file).with_suffix('.tsv')
+        results=collections.Counter(r['result'] for r in rows(table))
+        broad[file]=dict(pin='335a4d4504eec71fe52b2eec6c4cfcbad0c7b039',
+            source_sha256=digest((group/file).read_bytes()),table_sha256=digest(table.read_bytes()),
+            tried=sum(results.values()),refused=results['refused'],equivalent=results['SURVIVED'])
+    ev['rung2']['sweeps']=broad
     (group/'evidence.json').write_text(json.dumps(ev,indent=2)+'\n')
 if __name__=='__main__': main(sys.argv[1] if len(sys.argv)>1 else 'full')

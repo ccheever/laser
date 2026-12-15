@@ -231,3 +231,40 @@ and syntax still supply structural comparisons and frame cuts. Type
 indices refer to completed results in publication order. Re-entry,
 failure and hits use the original cl_sharing_body transaction. The
 test-only global bucket and wrong sibling seeds remain active.
+
+## Update 6, components_frames.rs
+
+Occurrence rows now carry component names and optional source spans to
+the catalog. E0308 exposed an Option<Span> in the instance projection
+during the initial build. Empty keys distinguish absent spans from the
+sixteen bytes of four zero coordinates. CtTy cannot use operator Eq
+and its child range IDs are not structural identities across tables.
+The projection walks all thirteen Ty variants with ordered text IDs,
+carrier tags, child counts and list bounds. K compares these runs and
+publishes first representatives. Empty action signatures compare equal.
+A minimal probe first used a hyphenated module name and returned
+"invalid native K module name". The valid type_equality.lsrk probe
+records LSR0105. K computes graph flags, use ordinals and undeclared
+targets directly from the walk and eleven host counts. The old Rust
+graph constructor remains exclusively in the reference harvest.
+
+The reference stage used to borrow the tree projection from the adapter.
+It now takes its original body from oracle/style_tree.rs to preserve
+the old ordering and vectors when the adapter switches to K name IDs.
+The new graph sweep tests maximum ordinal arithmetic through a helper
+without allocating four billion event cells. Check the actual zipped
+type prefix length in the adapter, including checked tables with
+unused trailing types.
+
+### Joined build
+
+On origin/port/exact3 at 549c1a092f, oracle/groups.py::assemble
+reported ValueError on groups/vendor/color/common.lsrk and
+warnings_content/vendor/color/common.lsrk. The files differ in the
+COLOR_RIGHT_TIE handling. This group has no authority to align the
+vendor snapshots. An initial scratch archive made from the nested
+directory omitted oracle/join.py and failed with ModuleNotFoundError.
+Using git archive from the repository root at b6a8643bd7 with only
+the current component sources overlaid produced 305 input files.
+The release Lean build approved 16,439 of 26,258 sites. This compatibility
+result is specific to that parent revision.

@@ -3,6 +3,8 @@ import re
 
 # Function, old source, replacement, test, optional replay helper.
 seeds=[
+    ('vertices','flags=flags|8','flags=flags|4','vertex_inputs',''),
+    ('type_ids','ids[i]=j','ids[i]=i','type_runs',''),
     ('sharing_alias','if not equal','if equal','registry_routes',''),
     ('sharing_registry','if owners[p]!=2','if owners[p]==2','registry_routes',''),
     ('sharing_route','return routes[mid*2+1]','return routes[mid*2]','registry_routes',''),

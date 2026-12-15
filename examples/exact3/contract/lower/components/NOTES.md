@@ -34,3 +34,19 @@ A mapping handle is absent during in_declaration. Its payload must stay
 in the same entry generation as the builder. The syntax producer still
 needs to expose the body_instances of each successful selective pass
 and the ordered diagnostics of a failed one. See repro/components.lsrk.
+
+The sharing registry needs the current checked scope and syntax reader
+for each CsThunk.expr, with a Plan frame cut and an expression compiler
+for that owner. Frame checks need a checked CsComponent view walk with
+inline::attribute_values and class and font queries. The frame adapter
+loans type constructors and ordered children. Reuse that projection
+until the checked type service offers structural identity. These three
+requests affect 1,455, 806 and 772 lines respectively, each counted once.
+
+### Parent join on 549c1a092f
+
+oracle/groups.py::assemble rejects groups/vendor/color/common.lsrk
+against warnings_content/vendor/color/common.lsrk. The former has a
+COLOR_RIGHT_TIE branch for NaN inputs at line 97 absent in the latter.
+Please align those vendor snapshots in the owning groups before the
+next aggregate run. The components group imports neither copy.

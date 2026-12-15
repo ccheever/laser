@@ -29,6 +29,7 @@ cl_components_select
 cl_components_style_reads
 cl_components_targets
 cl_components_use
+cl_components_vertices
 cl_components_view_reads
 cl_sharing
 cl_sharing_key

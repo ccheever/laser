@@ -276,10 +276,176 @@ fn main() {
             _ => b"",
         };
         bytes.extend(suffix);
-        if std::panic::catch_unwind(|| case(i, random, tag, &bytes)).is_err() {
+        if std::panic::catch_unwind(|| {
+            case(i, random, tag, &bytes);
+            rows(i, random);
+        })
+        .is_err()
+        {
             panic!("seed {SEED} index {i} word {random} tag {tag:?} input {bytes:?}");
         }
         total += 1;
     }
     println!("{total}");
+}
+
+// Exercise the non-byte row producers independently of the overlay.
+// The input word and case number reproduce the whole projection.
+fn rows(i: u32, r: u32) {
+    let ids = [r % 5, i % 5, (r >> 8) % 5, r % 5, (i >> 3) % 5, 0, 4];
+    let split = (r % 8) as usize;
+    let mut starts = [NONE; 6];
+    let mut order = [NONE; 7];
+    assert_eq!(
+        cl_components_groups(&ids, &mut starts, &mut order).unwrap(),
+        0
+    );
+    let mut expected: Vec<_> = (0..7u32).collect();
+    expected.sort_by_key(|&j| ids[j as usize]);
+    assert_eq!(order.as_slice(), expected);
+    let mut body = [NONE; 5];
+    assert_eq!(
+        cl_components_mark(&ids, split as u32, &mut body).unwrap(),
+        0
+    );
+    for id in 0..5 {
+        assert_eq!(body[id], ids[split..].contains(&(id as u32)) as u32);
+        assert_eq!(
+            starts[id],
+            ids.iter().filter(|&&k| k < id as u32).count() as u32
+        );
+    }
+    for first in [false, true] {
+        let mut index = [NONE; 5];
+        assert_eq!(
+            cl_components_link(&ids, split as u32, first, &mut index, &mut order).unwrap(),
+            0
+        );
+        for (&key, &actual) in ids[split..].iter().zip(&order) {
+            let hit = if first {
+                ids[..split].iter().position(|&x| x == key)
+            } else {
+                ids[..split].iter().rposition(|&x| x == key)
+            };
+            assert_eq!(actual, hit.map_or(0, |x| x as u32 + 1));
+        }
+    }
+    let triples: Vec<_> = ids
+        .iter()
+        .enumerate()
+        .map(|(j, &k)| [k, j as u32, r])
+        .collect();
+    let mut sorted = triples.clone();
+    sorted[..split].sort_by_key(|x| x[0]);
+    sorted[split..].sort_by_key(|x| x[0]);
+    let mut result = [0; 21];
+    assert_eq!(
+        cl_components_ordered(
+            &[0, split as u32, 1, 7],
+            &triples.concat(),
+            &mut order,
+            &mut result
+        )
+        .unwrap(),
+        0
+    );
+    assert_eq!(result.as_slice(), sorted.concat());
+
+    let owners: Vec<_> = ids
+        .iter()
+        .enumerate()
+        .map(|(j, &k)| [(r >> j) % 3, k, (r >> (j + 1)) & 255])
+        .collect();
+    let arms: BTreeSet<_> = owners.iter().filter(|a| a[0] == 2).map(|a| a[1]).collect();
+    let mut registry = [0; 8];
+    let count = cl_sharing_registry(
+        &owners.concat(),
+        &triples.concat(),
+        &mut order,
+        &mut registry,
+    )
+    .unwrap();
+    assert_eq!(registry[0], r);
+    assert_eq!(
+        &registry[1..count as usize],
+        arms.iter().copied().collect::<Vec<_>>()
+    );
+    let routes: Vec<_> = arms.iter().flat_map(|&tag| [tag, i]).collect();
+    assert_eq!(
+        cl_sharing_route(&routes, ids[1], r).unwrap(),
+        if arms.contains(&ids[1]) { i } else { r }
+    );
+    assert_eq!(
+        cl_sharing_alias(&owners.concat(), 0, 3, true).unwrap(),
+        owners[0] == owners[3]
+    );
+
+    let runs = [
+        &ids[..split],
+        &ids[split..],
+        &ids[..split],
+        &ids[..1],
+        &ids[3..4],
+    ];
+    let mut size = 0;
+    let ends = runs.map(|run| {
+        size += run.len() as u32;
+        size
+    });
+    assert_eq!(
+        cl_components_type_ids(&runs.concat(), &ends, &mut order).unwrap(),
+        0
+    );
+    for (run, &actual) in runs.iter().zip(&order) {
+        assert_eq!(actual, runs.iter().position(|x| x == run).unwrap() as u32);
+    }
+
+    let mut headers = [0; 42];
+    let mut index = BTreeMap::new();
+    let mut origins = vec![0, 1, 2];
+    for j in 0..3 {
+        index.insert(ids[j], j as u32);
+        headers[14 * j] = ids[j];
+        headers[14 * j + 1] = (r >> j) & 1;
+        headers[14 * j + 2 + j] = i % 3;
+        headers[14 * j + 13] = [1, 3, 7][j];
+    }
+    let mut edges = vec![];
+    let mut vertices = vec![];
+    let mut events = ids;
+    let mut begin = 0;
+    for j in 0..3 {
+        let end = headers[14 * j + 13] as usize;
+        let mut flags = 1 + 2 * headers[14 * j + 1] + 4 * u32::from(i % 3 != 0);
+        for t in begin..end {
+            if r & (1 << t) != 0 {
+                events[t] = NONE;
+                flags |= 8;
+                continue;
+            }
+            edges.push(*index.entry(events[t]).or_insert_with(|| {
+                origins.push(3 + t as u32);
+                origins.len() as u32 - 1
+            }));
+        }
+        vertices.extend([flags, edges.len() as u32]);
+        begin = end;
+    }
+    for _ in 3..origins.len() {
+        vertices.extend([0, edges.len() as u32]);
+    }
+    let mut dest = [NONE; 20];
+    let mut names = [NONE; 10];
+    let n = cl_components_vertices(
+        &headers,
+        &events,
+        &mut [0; 5],
+        &mut dest,
+        &mut order,
+        &mut names,
+    )
+    .unwrap() as usize;
+    assert_eq!(&names[..n], origins);
+    assert_eq!(&dest[..2 * n], vertices);
+    assert_eq!(&order[..edges.len()], edges);
 }

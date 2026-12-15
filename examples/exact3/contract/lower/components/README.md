@@ -191,9 +191,9 @@ replacing any. Use a separate CARGO_TARGET_DIR for concurrent runs.
 | Area | Implemented in K | Still supplied by the Rust overlay |
 |---|---|---|
 | Admission | Reachability, pruning, specialization, ancestor context, literal policy, span refusal, convergence, depth, read masks | Checked tree and style facts, expansion, template and retained-site maps |
-| Frame helpers | Closed view rules, prop and style reads, type reindexing, family requests and projection refusal | Traversal of syntax and statements, checked type equality, effect facts, class expansion, font usage and generation storage |
-| Component emission | Capture kinds, body jobs, binding order, slot rows, errors | Live name tables, argument and code providers, builder, sites and declaration restoration |
-| Shared expressions | Bucket construction, lookup order, cache and depth state, scope comparison, node and region jobs, fold and key choices | Syntax and scope equality services, active arm and route tables, code and type handles, Plan, SVG child selection and branch hoisting |
+| Frame helpers | Graph construction, closed view rules, prop and style reads, type equality and reindexing, family requests and projection refusal | Traversal of syntax and statements, type constructors, effect facts, class expansion, font usage and generation storage |
+| Component emission | Definition rows and ranges, captures, action write sets, body jobs, binding order, slot rows, errors | Live name tables, argument and code providers, builder, sites and declaration restoration |
+| Shared expressions | Bucket construction, lookup order, cache and depth state, scope comparison, node and region jobs, fold and key choices | Syntax and scope equality services, live scope values, code and type handles, Plan, SVG child selection and branch hoisting |
 
 The interface names for mapping and SVG describe entry integration.
 There is no K implementation of the live declaration swap or graphics
@@ -201,11 +201,17 @@ hoist here. The K graph evaluator comes from styles. All allocations
 used to stage Rust references, results and instrumentation are excluded
 from production counts.
 
-The 1,097 production lines are listed in sources.txt. Scaffolding is
-2,185 lines of Rust, Python, K and JS under oracle outside adapter,
-1,101 lines in oracle/adapter and 36 lines in check.sh. The first
-count includes projection code reused at integration. Measurements,
-TSV data and imported sibling projections are excluded.
+## Frame projections
+
+cl_components_vertices consumes component name keys, keep flags,
+eleven counts and a stream of uses and children. K selects the last
+declared ordinal on a duplicate and makes one vertex per missing
+target. It returns spelling origins for the caller's borrowed names.
+cl_components_type_ids groups full preorder type runs, including
+nominal names, action signatures, nested lists and ordered enums.
+The byte catalog groups identifiers from props, styles and effects.
+Component instance spans use an empty key for absence and four
+little-endian coordinates for a present source location.
 
 ## Shared thunk registry
 
@@ -218,3 +224,30 @@ cl_sharing_receipt applies cl_sharing_body and binds a cache hit to a
 checked type from the append-only result loan. The adapter no longer
 keeps an optional type per thunk. SVG consumers still require a Rust
 set and Scope and Ty payloads are borrowed from their live producers.
+
+## Differential and bypass checks
+
+The generator in oracle/generated.rs uses seed cb391deb. Each case
+exercises all nine byte inputs, counted spellings, invalid UTF-8 and
+member parameter formatting, plus native typed publication, owner
+tables and graph and type projections. ContextKey and the checked
+projection key come directly from the pinned Rust files. Ordered Rust
+collections and independent byte encodings supply the other low-level
+expectations. The separate vector harvest runs the source algorithms.
+No entry point here takes a floating-point parameter.
+
+The driver checks a trace for each Cargo package and isolates the
+operand-width run. It then runs the generated Rust wrappers, disabling
+one entry per process and requiring an assertion failure and a missing
+trace. A separate K suite replaces one decision per operation. The
+publication case checks its validation helper on K and the actual
+typed array writes through the native ABI. No static test count is
+substituted for the count observed from the run.
+
+## Source accounting
+
+sources.txt lists 17 production fragments with 1,563 lines. The
+independent oracle files contain 3,123 lines of Rust, Python, JS
+and K. The adapter adds 2,071 lines of Rust and Python. The driver
+has 36 shell lines. Raw tables, traces, diagnostic reproductions and
+sibling projections are excluded from the production count.
