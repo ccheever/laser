@@ -3,9 +3,9 @@ here="$LANE_ROOT/laser/examples/exact3/trust"
 cd "$here"
 shared=../data/crypto/oracle
 source "$shared/env.sh"
-cat lib.lsrk origin.lsrk ../data/crypto/sha512.lsrk field.lsrk ed25519.lsrk tests.lsrk rfc.lsrk >"$s/trust.lsrk"
+cat lib.lsrk origin.lsrk ../data/crypto/sha512.lsrk field.lsrk ed25519.lsrk parse.lsrk serialize.lsrk tests.lsrk rfc.lsrk >"$s/trust.lsrk"
 bash "$shared/join.sh" "$s/trust"
-cp oracle/check.rs "$s/tcheck.rs"
+cat oracle/check.rs oracle/parse.rs > "$s/tcheck.rs"
 cd "$s"
 "$LASER" test trust.lsr
 "$LASER" verify trust.lsr --lean >trust.verify
