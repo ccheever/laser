@@ -216,3 +216,12 @@ The release library builds. Lean reported
 `[LEAN_CUTPOINT_FAIL] cl_native_typed_prop_schema (line 19645:3 (1868353..1868364)) [loop_cutpoint]: `while` loop invariant `top <= 16` not inductive across back-edge/continue`.
 This leaves runtime checks in place. Please check the stack growth
 guard and invariant in native_typed.lsrk when rerunning on 2f0700f0.
+
+### All groups using shared records
+
+On 2f0700f0 all 143 records can be arguments and results on native
+and Wasm. The aggregate imports seven active records from the frozen
+sibling. The same 7,706 sites passed Lean as in the standalone join.
+Use join.import_records on the complete body and stage types.lsrk
+alongside it. Existing standalone consumers still work. Keep all
+layout and field names unchanged.

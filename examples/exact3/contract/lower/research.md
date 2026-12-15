@@ -401,3 +401,27 @@ with sc_find over the unchanged schema ROM. cl_styles_font_role and
 cl_styles_same_role stand in for kernel/style text_style until its
 K implementation lands. The [style notes](styles/research.md) detail
 matching, diagnostics and the 60-test replay.
+
+## Compiler 2f0700f0 and merge 9a723f226
+
+The three-module check in oracle/records.py imports each declaration,
+constructs a local value, checks every field, checks a record returned
+by a second module and passes the local record to a reader in that
+module. All 143 tests passed across the three engines and on Wasm.
+The compiler now permits these argument and result types. The earlier
+standalone restriction is resolved.
+
+The initial 149-file join built with 7,706 of 13,357 sites approved.
+Removing the inlined declarations and importing just the seven records
+in use gave exactly the same Lean counts. The production library and
+foundation builds now use that layout. Keep the helper bodies joined
+for their private cross-file references. Older consumers of library()
+and assemble() still receive complete standalone text. The foundational
+111 tests plus three Wasm ABI probes were repeated using the committed
+reference vectors. The full Rust recapture runs separately.
+
+The coverage projection uses the stronger claims in each group's
+evidence. Term reaches its pass through the CLI. Assets uses the core
+evaluator. The params adapter reaches only three operations in that
+evaluator and records broader CLI failures in its study. The combined
+library alone does not establish that the group overlays run together.

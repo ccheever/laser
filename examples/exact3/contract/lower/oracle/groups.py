@@ -1,8 +1,8 @@
 """Discover group checks and join production files in the published order."""
 from pathlib import Path
 import csv,hashlib,json,os,re,shutil
-from join import joined, parts,src,syntax_parts
-from records import probe
+from join import import_records,joined,parts,src,syntax_parts
+from records import portable,probe
 
 def entries(root, name):
     manifest=root/name
@@ -130,8 +130,10 @@ def check(run,work,laser):
     output=run(laser,'test','records.lsrk',log='records').stdout
     assert f'{records}/{records} passed' in output
     print(output.strip(),flush=True)
+    print(portable(run,work,laser,records).strip(),flush=True)
     if assemble()!=(source,paths):
         raise SystemExit('joined sources changed during checks')
+    source=import_records(source)
     (work/'combined.lsrk').write_text(source)
     verify=run(laser,'verify','combined.lsrk','--lean',log='combined_verify')
     approved,sites=map(int,re.search(r'(\d+)/(\d+) sites Lean-certified',verify.stdout).groups())
@@ -139,7 +141,11 @@ def check(run,work,laser):
         '--emit-abi','combined_abi',log='combined_build')
     print('Combined library',len(paths),'files, Lean',approved,'/',sites,flush=True)
     report=dict(groups=results,paths=paths,records=records,fields=fields,
-                commands=['laser test records.lsrk','laser verify combined.lsrk --lean',
+                types_sha256=hashlib.sha256((work/'types.lsrk').read_bytes()).hexdigest(),
+                commands=['laser build records.lsrk --release --lean --static-lib librecords.a',
+                          'laser test records.lsrk',
+                          'laser build records.lsrk --target=wasm32 --release --lean --wasm-export laser_test_cl_import_* (per record)',
+                          'node oracle/records.js '+str(records), 'laser verify combined.lsrk --lean',
                           'laser build combined.lsrk --release --lean --static-lib libcombined.a --emit-abi combined_abi'],
                 source_sha256=hashlib.sha256(source.encode()).hexdigest(),
                 approved=approved,residual=sites-approved,failures=failures)
