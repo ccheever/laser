@@ -1,0 +1,4 @@
+file	line	class	was	became	result	seconds	source
+dex.lsrk	24	1	!=	==	refused	10	while stop<s.len and s[stop]!=0:
+dex.lsrk	54	1	and	or	refused	11	else if cp>=56320 and cp<=57343: return 22
+dex.lsrk	85	1	and	or	refused	11	if not latest and not dex.eq_at(4,b"035") and not dex.eq_at(4,b"037") and not dex.eq_at(4,b"038") and not dex.eq_at(4,b"039") and not dex.eq_at(4,b"040"): return 2

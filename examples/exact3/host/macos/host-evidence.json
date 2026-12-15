@@ -2,7 +2,7 @@
   "command": "./check.sh host",
   "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "ir_hash": "01f604cf54779346d991e3b2faeac90ee5f17c94112638a09d8f0bbe2502243b",
+  "ir_hash": "8176a658217c89633d21d2536155c2eed9b53daf1614ad265d85c1f9a393c0cb",
   "launch": 18,
   "invalid_path_protocol": 1,
   "stream": 118,

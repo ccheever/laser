@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+manifest.lsrk	2	1	<=	<	refused	2	return value.len<=s.len and s.eq_at(0,value)
+manifest.lsrk	5	1	and	or	refused	2	if stop<s.len and stop>pos and s[stop-1]==13: return stop-1
+manifest.lsrk	13	1	!=	==	refused	2	if base_validate(tree)!=as_u64(tree.len) or base_validate(name)!=as_u64(name.len): return -3
+manifest.lsrk	13	1	or	and	refused	2	if base_validate(tree)!=as_u64(tree.len) or base_validate(name)!=as_u64(name.len): return -3
+manifest.lsrk	13	1	!=	==	refused	2	if base_validate(tree)!=as_u64(tree.len) or base_validate(name)!=as_u64(name.len): return -3
+manifest.lsrk	23	1	pos<tree.len	false	refused	2	while pos<tree.len:
+manifest.lsrk	28	1	and	or	refused	3	if reading and first<=line.len and line.len-first>=5:
+manifest.lsrk	28	1	reading and first<=line.len and line.len-first>=5	true	refused	2	if reading and first<=line.len and line.len-first>=5:
+manifest.lsrk	28	1	>=	>	refused	2	if reading and first<=line.len and line.len-first>=5:
+manifest.lsrk	31	1	<	<=	refused	0	for j in 0..<depth:
+manifest.lsrk	32	1	!=	==	refused	2	if line[j]!=32:
+manifest.lsrk	33	1	false	true	refused	2	field=false
+manifest.lsrk	35	1	field	false	refused	2	if field:
+manifest.lsrk	35	1	field	true	refused	2	if field:
+manifest.lsrk	39	1	pair.len>name.len and pair.eq_at(0,name) and pair[name.len]==61	true	refused	2	if pair.len>name.len and pair.eq_at(0,name) and pair[name.len]==61:
+manifest.lsrk	39	1	and	or	refused	2	if pair.len>name.len and pair.eq_at(0,name) and pair[name.len]==61:
+manifest.lsrk	40	1	n==spans.len	true	refused	3	if n==spans.len: return -2
+manifest.lsrk	40	1	n==spans.len	false	refused	2	if n==spans.len: return -2
+manifest.lsrk	44	1	not	(removed)	refused	2	if not field:
+manifest.lsrk	44	1	not field	true	refused	2	if not field:
+manifest.lsrk	51	1	not found	false	refused	2	if not found: return -1
+manifest.lsrk	51	1	not	(removed)	refused	2	if not found: return -1
+manifest.lsrk	57	1	<	<=	refused	2	if rest.len<2 or rest[0]!=39: return 2
+manifest.lsrk	57	1	!=	==	refused	2	if rest.len<2 or rest[0]!=39: return 2
+manifest.lsrk	57	1	rest.len<2 or rest[0]!=39	true	refused	2	if rest.len<2 or rest[0]!=39: return 2
+manifest.lsrk	60	1	or	and	refused	2	if end<0 or not at_eq(a: body.take(as_u32(end)),b: value): return 2
+manifest.lsrk	60	1	<	<=	refused	2	if end<0 or not at_eq(a: body.take(as_u32(end)),b: value): return 2
+manifest.lsrk	71	1	v==0	true	refused	2	if v==0: break
+manifest.lsrk	77	1	!=	==	refused	2	if base_validate(badge)!=as_u64(badge.len) or base_validate(package)!=as_u64(package.len) or base_validate(activity)!=as_u64(activity.len): return 6
+manifest.lsrk	77	1	or	and	refused	2	if base_validate(badge)!=as_u64(badge.len) or base_validate(package)!=as_u64(package.len) or base_validate(activity)!=as_u64(activity.len): return 6
+manifest.lsrk	77	1	!=	==	refused	2	if base_validate(badge)!=as_u64(badge.len) or base_validate(package)!=as_u64(package.len) or base_validate(activity)!=as_u64(activity.len): return 6
+manifest.lsrk	85	1	pos<badge.len	false	refused	2	while pos<badge.len:
+manifest.lsrk	94	1	<	<=	refused	0	for j in 0..<4:
+manifest.lsrk	96	1	debug	false	refused	2	if debug: return 5
+manifest.lsrk	104	1	and	or	refused	2	if pos>0 and report[pos-1]!=10: continue
+manifest.lsrk	104	1	pos>0 and report[pos-1]!=10	true	refused	2	if pos>0 and report[pos-1]!=10: continue
+manifest.lsrk	104	1	>	>=	refused	2	if pos>0 and report[pos-1]!=10: continue
+manifest.lsrk	115	1	written<0	true	refused	2	if written<0: return 6
+manifest.lsrk	118	1	suffix<0	true	refused	2	if suffix<0: return 6
+manifest.lsrk	122	1	stop<size	false	refused	2	if stop<size: return stop+1

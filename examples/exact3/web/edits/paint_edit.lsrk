@@ -1,0 +1,194 @@
+from "types.lsrk" import WebPaintUpdate
+
+@export_abi
+pub fn web_paint_eligible(kind, id: u32, written: bool) -> bool:
+  if not written or kind!=1: return false
+  // Background, opacity, border sides, shadow, foreground, accent.
+  return id==47 or id==48 or (id>=53 and id<=57) or id==75 or id==145
+
+// State 0 absent, 1 unique, 2 ambiguous. Returning the original state
+// preserves its payload. An ambiguity is absorbing even on a later match.
+@export_abi
+pub fn web_paint_record(state: u32, prior, css: Slice[u8], old, parts: Slice[u32], omitted: bool) -> u32:
+  facets no_gc, fuel
+  if not web_edits_utf(css) or not web_edits_utf(prior) or parts.len%3!=0 or state>2: return 3
+  if state==0:
+    if parts.len==0 and not omitted: return 0
+    return 1
+  if state==2 or old.len!=parts.len or not web_edits_eq(a: prior, b: css): return 2
+  for i in 0..<parts.len:
+    if parts[i]!=old[i]: return 2
+  return 1
+
+// Replace(None) has no publication handle. Other handles belong to
+// the design job that supplied the draft.
+fn web_edits_update(plan, delta, publication: u32, insertions: bool) -> WebPaintUpdate:
+  if plan==0: return WebPaintUpdate(tag: 0, plan: 0, delta: 0, publication: 0)
+  if delta==0: return WebPaintUpdate(tag: 0, plan:, delta: 0, publication:)
+  if insertions: return WebPaintUpdate(tag: 2, plan: 0, delta: 0, publication: 0)
+  return WebPaintUpdate(tag: 1, plan:, delta:, publication: 0)
+
+@export_abi
+pub fn web_paint_finish(draft, delta, insertions: bool) -> u32:
+  var plan: u32=0
+  var patch: u32=0
+  if draft: plan=1
+  if delta: patch=1
+  let update=web_edits_update(plan:, delta: patch, publication: 1, insertions:)
+  if update.tag==0 and update.publication==0: return 3
+  return update.tag
+
+@export_abi
+pub fn web_paint_apply(tag: u32, current, replacement: bool) -> u32:
+  if tag==0:
+    if replacement: return 1
+    return 0
+  if tag==1:
+    if not current: return 5
+    return 2
+  if tag==2 and current: return 3
+  return 4
+
+// Input rows are ordered by site. Repeated uses at a site count once.
+@export_abi
+pub fn web_edits_readers(rows: Slice[u32], bindings: u32, edit edges: Slice[u32]) -> i64:
+  facets no_gc, fuel
+  if rows.len%5!=0: return -3
+  var last: Arena[u64]=arena_new(0)
+  for i in 0..<bindings:
+    if not last.push(0): return -1
+  var n: u32=0
+  let count=rows.len/5
+  for j in 0..<count:
+    let i=j*5
+    let b=rows[i+1]
+    if b>=bindings: return -3
+    if not web_paint_eligible(kind: rows[i+2], id: rows[i+3], written: rows[i+4]!=0): continue
+    let mark=as_u64(rows[i])+1
+    if last.at(b)==mark: continue
+    if edges.len-n<2: return -1
+    edges[n]=b
+    edges[n+1]=rows[i]
+    last[b]=mark
+    n+=2
+  return as_i64(n)
+
+@export_abi
+pub fn web_paint_delta(retired: bool, previous, environment, sheet, pointer: Slice[u8], author, token, omitted: bool) -> u32:
+  if retired: return 1
+  if not web_edits_eq(a: previous, b: environment) or not web_edits_eq(a: sheet, b: pointer): return 2
+  if author: return 4
+  if token and omitted: return 3
+  return 0
+
+// Consume ordered reader edges into a sorted, unique site prefix.
+// Every changed binding must have had a reader, even for shared code.
+@export_abi
+pub fn web_edits_affected(changes: Slice[u32], edges: Slice[u32], edit sites: Slice[u32]) -> i64:
+  facets no_gc, fuel
+  if edges.len%2!=0: return -3
+  var seen: Arena[u8]=arena_new(0)
+  for i in 0..<changes.len:
+    if not seen.push(0): return -1
+  var n: u32=0
+  let count=edges.len/2
+  for i in 0..<count:
+    let b=edges[i*2]
+    let site=edges[i*2+1]
+    if b>=changes.len: return -3
+    if changes[b]==0: continue
+    seen[b]=1
+    if n>0 and sites[n-1]==site: continue
+    if n==sites.len: return -1
+    sites[n]=site
+    n+=1
+  for i in 0..<changes.len:
+    if changes[i]!=0 and seen.at(i)==0: return -5
+  return as_i64(n)
+
+// Declaration flags encode present, themed, root height and paired.
+// Each row carries binding, start, end and two (start, length, flags)
+// triples into the mode owner's byte store. Flags zero for both and a
+// clear change bit means copy the retained declaration.
+@export_abi
+pub fn web_edits_render(css, declarations: Slice[u8], rows: Slice[u32], token: bool, edit dst: Slice[u8], edit parts: Slice[u32]) -> i64:
+  facets no_gc, fuel
+  if not web_edits_utf(css) or not web_edits_utf(declarations): return -2
+  if rows.len%10!=0: return -3
+  let count=rows.len/10
+  if parts.len/3<count: return -1
+  var end: u32=0
+  var p: i64=0
+  for i in 0..<count:
+    let k=i*10
+    let lo=rows[k+1]
+    let hi=rows[k+2]
+    if lo<end or hi<lo or hi>css.len: return -3
+    let gap=css.tail(end)
+    p=web_edits_put(edit dst:, at: p, s: gap.take(lo-end))
+    if p<0: return p
+    parts[i*3]=rows[k]
+    parts[i*3+1]=as_u32(p)
+    if rows[k+3]!=0:
+      let a=rows[k+4]
+      let b=rows[k+7]
+      let n=rows[k+8]
+      let before=rows[k+6]
+      let after=rows[k+9]
+      if a>declarations.len or rows[k+5]>declarations.len-a or b>declarations.len or n>declarations.len-b: return -3
+      var expected: u32=1
+      if token: expected=3
+      if (before&7)!=expected or rows[k+5]!=hi-lo: return -6
+      let prev=declarations.tail(a)
+      if not web_edits_at(data: css, start: lo, word: prev.take(hi-lo)): return -6
+      if (after&7)!=expected: return -7
+      if (before&8)!=(after&8): return -8
+      let next=declarations.tail(b)
+      p=web_edits_put(edit dst:, at: p, s: next.take(n))
+    else:
+      let old=css.tail(lo)
+      p=web_edits_put(edit dst:, at: p, s: old.take(hi-lo))
+    if p<0: return p
+    parts[i*3+2]=as_u32(p)
+    end=hi
+  return web_edits_put(edit dst:, at: p, s: css.tail(end))
+
+@export_abi
+pub fn web_edits_changed(css, next: Slice[u8]) -> bool:
+  return not web_edits_eq(a: css, b: next)
+
+// Sparse, site-ordered pairs. Zero is an ambiguous record. A positive
+// handle addresses one immutable CSS and range payload in this generation.
+// A lookup returns the word offset, or the complemented insertion point.
+@export_abi
+pub fn web_edits_find(rows: Slice[u32], site: u32) -> i64:
+  facets no_gc, fuel
+  var lo: u32=0
+  var hi=rows.len/2
+  while lo<hi:
+    let mid=lo+(hi-lo)/2
+    if rows[mid*2]<site: lo=mid+1
+    else: hi=mid
+  let k=2*lo
+  if k<rows.len and rows[k]==site: return as_i64(k)
+  return -1-as_i64(k)
+
+// Reserve a spare pair for a possible insertion. Replacement can be
+// performed in-place. The caller releases any displaced payload.
+@export_abi
+pub fn web_edits_store(edit rows: Slice[u32], used, site, handle: u32) -> i64:
+  facets no_gc, fuel
+  if used>rows.len or used%2!=0: return -3
+  let at=web_edits_find(rows: rows.take(used), site:)
+  if at>=0:
+    rows[as_u32(at)+1]=handle
+    return as_i64(used)
+  if rows.len-used<2: return -1
+  let k=as_u32(-1-at)
+  var end=used
+  while end>k:
+    end-=1
+    rows[end+2]=rows[end]
+  rows[k]=site
+  rows[k+1]=handle
+  return as_i64(used+2)

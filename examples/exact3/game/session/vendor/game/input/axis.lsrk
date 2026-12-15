@@ -127,7 +127,7 @@ fn gi_wheel(edit h: Slice[u32],p,base,bits: u32,at: u64) -> unit:
 	if r==GI_NONE: return
 	let _=gi_visit(edit h:)
 	let target=h[gi_slot(h:,r:)+2]
-	if h[target+3]!=0: return
+	if (h[target+3]&0x7fffffff)!=0: return
 	let _=gi_event(edit h:,r:,kind: 1,x: 0,y: 0,at:,device: GI_NONE)
 	let _=gi_event(edit h:,r:,kind: 2,x: 0,y: 0,at:,device: GI_NONE)
 

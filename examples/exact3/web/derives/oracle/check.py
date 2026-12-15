@@ -1,0 +1,124 @@
+"""Compare Rust bodies in the pinned source with the portable web writers."""
+from pathlib import Path
+import hashlib
+import json
+import os
+import platform
+import re
+import shutil
+import subprocess
+import sys
+
+env = os.environ
+mode = sys.argv[1]
+w = Path(env['TMPDIR'])
+root = Path(env['RUST_TREE'])
+laser = env['LASER']
+k = w/'webderives.lsrk'
+abi = w/'webderives.rs'
+data = dict(compiler_pin=env['K_PIN'], rust_pin=env['EXACT3_PIN'], host=platform.platform())
+stage = data['rung1'] = dict(commands=[])
+
+
+def run(*args, refuse=False, **kwargs):
+    cmd = list(map(str, args))
+    label = ' '.join(cmd).replace(str(w), '$TMPDIR').replace(laser, '$LASER').replace(str(root), '$RUST_TREE')
+    stage['commands'].append(label)
+    print(label, flush=True)
+    p = subprocess.run(cmd, text=True, capture_output=True, **kwargs)
+    if bool(p.returncode) != refuse:
+        raise RuntimeError(p.stdout[-3000:] + p.stderr[-3000:])
+    return p.stdout
+
+
+def build():
+    shutil.copyfile('../types.lsrk', w/'types.lsrk')
+    k.write_text('\n'.join(f.read_text() for f in sorted(Path('.').glob('*.lsrk'))))
+    stage['sha256'] = hashlib.sha256(k.read_bytes()).hexdigest()
+    for target, flags in [('native', ['--emit-abi', w, '--static-lib', w/'libwebderives.a']),
+                          ('wasm32', ['--target=wasm32', '-o', w/'webderives.wasm'])]:
+        log = run(laser, 'build', k, '--release', '--lean', *flags)
+        a, n = map(int, re.search(r'LEAN (\d+)/(\d+)', log).groups())
+        stage[target] = dict(approved=a, residual=n-a)
+
+
+def harvest():
+    # Keep private functions and their JS bytes verbatim. No Rust source
+    # is read by the production build or the K replay.
+    src = root/'web/src'
+    events = (src/'events.rs').read_text().split('pub(crate) fn replace_once(', 1)[1]
+    replace = 'pub(crate) fn replace_once(' + events.split('\n}', 1)[0] + '\n}'
+    derive = (src/'derive.rs').read_text()
+    body = derive[derive.index('pub(crate) const RUNTIME'):derive.index('fn field_view')]
+    shutil.copyfile(src/'derive.js', w/'derive.js')
+    code = 'mod active { pub mod events {\n'+replace+'\n}}\nmod derive {\n'+body+'\n}\n'
+    (w/'oracle.rs').write_text(code + Path('oracle/harvest.rs').read_text())
+    run('rustc', '--edition=2021', '-O', w/'oracle.rs', '-L', w, '-lstatic=webderives',
+        '-o', w/'oracle', env=dict(env, ABI=str(abi)))
+    if mode == 'bench':
+        print(run(w/'oracle', 'bench'))
+        return
+    result = run(w/'oracle')
+    path = Path('oracle/vectors.tsv')
+    if mode == 'harvest':
+        path.write_text(result)
+    assert path.read_text() == result, 'Rust vectors changed'
+
+
+def literal(s):
+    return 'b'+json.dumps(bytes.fromhex(s).decode())
+
+
+def cases():
+    for i, line in enumerate(Path('oracle/vectors.tsv').read_text().splitlines()):
+        op, *args, result = line.split('\t')
+        n = len(result)//2
+        a, b = args
+        yield f"""pub fn test_web_derives_{i}() -> bool:
+	facets fuel
+	var buf: FixedArray[u8, {n}]=fixed_new()
+	if web_derive_emit(scoped: {a}, journal: {b}, edit dst: buf.as_mut_slice().take_mut({n-1}))!=-1: return false
+	if web_derive_emit(scoped: {a}, journal: {b}, edit dst: buf.as_mut_slice())!={n}: return false
+	return buf.as_slice().eq_at(0, {literal(result)})
+"""
+    yield """pub fn test_web_derives_invalid() -> bool:
+	var buf: FixedArray[u8, 1]=fixed_new()
+	return web_derive_emit(scoped: 2, journal: 0, edit dst: buf.as_mut_slice())==-3 and web_derive_emit(scoped: 0, journal: 2, edit dst: buf.as_mut_slice())==-3
+"""
+
+
+def replay():
+    tests = list(cases())
+    source = k.read_text()
+    path = w/'replay.lsrk'
+    path.write_text(source+'\n'+'\n'.join(tests))
+    r = json.loads(run(laser, 'test', path, '--json'))
+    print(r, flush=True)
+    assert r['ok'] and r['passed'] == len(tests)
+    assert r['arms'] == ['native-o3', 'native-asan-ubsan', 'pilot']
+    stage.update(passed=r['passed'], arms=r['arms'], refused=[])
+    for old, new in [('if scoped==1:', 'if scoped==0:'), ('if journal==1:', 'if journal==0:')]:
+        assert source.count(old) == 1
+        path.write_text(source.replace(old, new)+'\n'+'\n'.join(tests))
+        result = json.loads(run(laser, 'test', path, '--json', refuse=True))
+        assert result['failed'] > 0
+        stage['refused'].append(old)
+
+
+def main():
+    global stage
+    assert mode in ('k', 'harvest', 'check', 'bench')
+    build()
+    stage = data['rung2'] = dict(commands=[])
+    if mode != 'k':
+        data['rustc'] = run('rustc', '--version').strip()
+        assert data['rustc'].split()[1] == env['RUSTUP_TOOLCHAIN']
+        harvest()
+    if mode == 'bench':
+        return
+    replay()
+    if mode != 'k':
+        Path('evidence.json').write_text(json.dumps(data, indent=2)+'\n')
+
+
+main()

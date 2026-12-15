@@ -1,0 +1,137 @@
+fn vfy_step_case(input: Slice[u8],quote,ok: bool,expected: Slice[u8]) -> bool:
+  var buf: FixedArray[u8,512]=fixed_new()
+  let n=expected.len
+  let result=vfy_step(input:,quote:,edit dst: buf.as_mut_slice().take_mut(n))
+  if ok and result!=as_i64(n): return false
+  if not ok and result!=0-as_i64(n): return false
+  if not buf.as_slice().eq_at(0,expected): return false
+  return vfy_step(input:,quote:,edit dst: buf.as_mut_slice().take_mut(n-1))== -1
+
+fn vfy_dir_case(seconds: u64,nanos,attempt: u32,want: Slice[u8]) -> bool:
+  var buf: FixedArray[u8,96]=fixed_new()
+  let n=vfy_directory(pid: 23,seconds:,nanos:,attempt:,edit dst: buf.as_mut_slice())
+  return n==as_u64(want.len) and buf.as_slice().eq_at(0,want)
+
+@export_abi
+pub fn test_vfy_replay_dir() -> bool:
+  if not vfy_dir_case(seconds: 0,nanos: 0,attempt: 0,want: b"exact-verify-23-0-0"): return false
+  if not vfy_dir_case(seconds: 0,nanos: 1,attempt: 999,want: b"exact-verify-23-1-999"): return false
+  if not vfy_dir_case(seconds: 1,nanos: 0,attempt: 1,want: b"exact-verify-23-1000000000-1"): return false
+  if not vfy_dir_case(seconds: 12,nanos: 100,attempt: 2,want: b"exact-verify-23-12000000100-2"): return false
+  if not vfy_dir_case(seconds: 1,nanos: 999999999,attempt: 9,want: b"exact-verify-23-1999999999-9"): return false
+  if not vfy_dir_case(seconds: 1,nanos: 1000000000,attempt: 0,want: b""): return false
+  return vfy_dir_case(seconds: 1,nanos: 0,attempt: 1000,want: b"")
+
+@export_abi
+pub fn test_vfy_replay_record() -> bool:
+  if vfy_record_input(input: b"deliver") or vfy_record_input(input: b"delivery"): return false
+  if not vfy_record_input(input: b"delive"): return false
+  if vfy_viewport(field: 0)!=390.0 or vfy_viewport(field: 1)!=844.0 or vfy_viewport(field: 2)!=17.0: return false
+  var buf: FixedArray[u8,12]=fixed_new()
+  if vfy_step(input: b"open \xff",quote: false,edit dst: buf.as_mut_slice())!= -2: return false
+  return vfy_step(input: b"open ",quote: false,edit dst: buf.as_mut_slice().take_mut(2))== -1
+
+@export_abi
+pub fn test_vfy_replay_policy() -> bool:
+  if vfy_replay(step: 0,ok: false,flag: false,count: 1)!=4: return false
+  if vfy_replay(step: 0,ok: true,flag: false,count: 1)!=4: return false
+  if vfy_replay(step: 0,ok: false,flag: true,count: 1)!=3: return false
+  if vfy_replay(step: 0,ok: true,flag: true,count: 1)!=1: return false
+  if vfy_replay(step: 1,ok: false,flag: false,count: 1)!=6: return false
+  if vfy_replay(step: 1,ok: true,flag: false,count: 1)!=6: return false
+  if vfy_replay(step: 1,ok: false,flag: true,count: 1)!=5: return false
+  if vfy_replay(step: 1,ok: true,flag: true,count: 1)!=5: return false
+  if vfy_replay(step: 2,ok: false,flag: false,count: 1)!=7: return false
+  if vfy_replay(step: 2,ok: true,flag: false,count: 1)!=8: return false
+  if vfy_replay(step: 2,ok: false,flag: true,count: 1)!=7: return false
+  if vfy_replay(step: 2,ok: true,flag: true,count: 1)!=8: return false
+  if vfy_replay(step: 3,ok: false,flag: false,count: 1)!=10: return false
+  if vfy_replay(step: 3,ok: true,flag: false,count: 1)!=10: return false
+  if vfy_replay(step: 3,ok: false,flag: true,count: 1)!=10: return false
+  if vfy_replay(step: 3,ok: true,flag: true,count: 1)!=9: return false
+  if vfy_replay(step: 4,ok: false,flag: false,count: 1)!=12: return false
+  if vfy_replay(step: 4,ok: true,flag: false,count: 1)!=11: return false
+  if vfy_replay(step: 4,ok: false,flag: true,count: 1)!=12: return false
+  if vfy_replay(step: 4,ok: true,flag: true,count: 1)!=11: return false
+  if vfy_replay(step: 5,ok: false,flag: false,count: 998)!=14: return false
+  if vfy_replay(step: 5,ok: true,flag: false,count: 998)!=13: return false
+  if vfy_replay(step: 5,ok: false,flag: true,count: 998)!=16: return false
+  if vfy_replay(step: 5,ok: true,flag: true,count: 998)!=13: return false
+  if vfy_replay(step: 6,ok: false,flag: false,count: 1)!=19: return false
+  if vfy_replay(step: 6,ok: true,flag: false,count: 1)!=18: return false
+  if vfy_replay(step: 6,ok: false,flag: true,count: 1)!=17: return false
+  if vfy_replay(step: 6,ok: true,flag: true,count: 1)!=17: return false
+  if vfy_replay(step: 7,ok: false,flag: false,count: 1)!=21: return false
+  if vfy_replay(step: 7,ok: true,flag: false,count: 1)!=20: return false
+  if vfy_replay(step: 7,ok: false,flag: true,count: 1)!=21: return false
+  if vfy_replay(step: 7,ok: true,flag: true,count: 1)!=21: return false
+  if vfy_replay(step: 8,ok: false,flag: false,count: 1)!=22: return false
+  if vfy_replay(step: 8,ok: true,flag: false,count: 1)!=23: return false
+  if vfy_replay(step: 8,ok: false,flag: true,count: 1)!=22: return false
+  if vfy_replay(step: 8,ok: true,flag: true,count: 1)!=23: return false
+  if vfy_replay(step: 9,ok: false,flag: false,count: 1)!=24: return false
+  if vfy_replay(step: 9,ok: true,flag: false,count: 1)!=25: return false
+  if vfy_replay(step: 9,ok: false,flag: true,count: 1)!=24: return false
+  if vfy_replay(step: 9,ok: true,flag: true,count: 1)!=25: return false
+  if vfy_replay(step: 10,ok: false,flag: false,count: 1)!=0: return false
+  if vfy_replay(step: 10,ok: true,flag: false,count: 1)!=0: return false
+  if vfy_replay(step: 10,ok: false,flag: true,count: 1)!=0: return false
+  if vfy_replay(step: 10,ok: true,flag: true,count: 1)!=0: return false
+  if vfy_replay(step: 11,ok: false,flag: false,count: 1)!=29: return false
+  if vfy_replay(step: 11,ok: true,flag: false,count: 1)!=28: return false
+  if vfy_replay(step: 11,ok: false,flag: true,count: 1)!=29: return false
+  if vfy_replay(step: 11,ok: true,flag: true,count: 1)!=28: return false
+  if vfy_replay(step: 12,ok: false,flag: false,count: 1)!=31: return false
+  if vfy_replay(step: 12,ok: true,flag: false,count: 1)!=30: return false
+  if vfy_replay(step: 12,ok: false,flag: true,count: 1)!=31: return false
+  if vfy_replay(step: 12,ok: true,flag: true,count: 1)!=30: return false
+  if vfy_replay(step: 0,ok: false,flag: true,count: 0)!=2: return false
+  return vfy_replay(step: 5,ok: false,flag: true,count: 999)==15
+
+@export_abi
+pub fn test_vfy_drive_true() -> bool:
+  var job: FixedArray[u64,2]=fixed_new()
+  if vfy_drive(step: 0,length: 0,panics: true,edit job: job.as_mut_slice())!=0: return false
+  if vfy_drive(step: 0,length: 1,panics: false,edit job: job.as_mut_slice().take_mut(1))!=0: return false
+  if vfy_drive(step: 0,length: 0,panics: false,edit job: job.as_mut_slice())!=3: return false
+  if vfy_drive(step: 0,length: 2,panics: true,edit job: job.as_mut_slice())!=1: return false
+  if vfy_drive(step: 1,length: 2,panics: true,edit job: job.as_mut_slice())!=2: return false
+  if vfy_drive(step: 2,length: 2,panics: true,edit job: job.as_mut_slice())!=3: return false
+  if vfy_drive(step: 3,length: 2,panics: true,edit job: job.as_mut_slice())!=4: return false
+  if vfy_drive(step: 4,length: 2,panics: true,edit job: job.as_mut_slice())!=5: return false
+  if vfy_drive(step: 5,length: 2,panics: true,edit job: job.as_mut_slice())!=6: return false
+  if vfy_drive(step: 6,length: 2,panics: true,edit job: job.as_mut_slice())!=7: return false
+  if vfy_drive(step: 7,length: 2,panics: true,edit job: job.as_mut_slice())!=9: return false
+  if vfy_drive(step: 9,length: 2,panics: true,edit job: job.as_mut_slice())!=0: return false
+  return job[0]==1 and job[1]==job[0]
+
+@export_abi
+pub fn test_vfy_drive_false() -> bool:
+  var job: FixedArray[u64,2]=fixed_new()
+  if vfy_drive(step: 0,length: 0,panics: true,edit job: job.as_mut_slice())!=0: return false
+  if vfy_drive(step: 0,length: 1,panics: false,edit job: job.as_mut_slice().take_mut(1))!=0: return false
+  if vfy_drive(step: 0,length: 0,panics: false,edit job: job.as_mut_slice())!=3: return false
+  if vfy_drive(step: 0,length: 2,panics: false,edit job: job.as_mut_slice())!=1: return false
+  if vfy_drive(step: 1,length: 2,panics: false,edit job: job.as_mut_slice())!=2: return false
+  if vfy_drive(step: 2,length: 2,panics: false,edit job: job.as_mut_slice())!=1: return false
+  if vfy_drive(step: 1,length: 2,panics: false,edit job: job.as_mut_slice())!=2: return false
+  if vfy_drive(step: 2,length: 2,panics: false,edit job: job.as_mut_slice())!=3: return false
+  if vfy_drive(step: 3,length: 2,panics: false,edit job: job.as_mut_slice())!=4: return false
+  if vfy_drive(step: 4,length: 2,panics: false,edit job: job.as_mut_slice())!=5: return false
+  if vfy_drive(step: 5,length: 2,panics: false,edit job: job.as_mut_slice())!=8: return false
+  if vfy_drive(step: 8,length: 2,panics: false,edit job: job.as_mut_slice())!=9: return false
+  if vfy_drive(step: 9,length: 2,panics: false,edit job: job.as_mut_slice())!=0: return false
+  return job[0]==2 and job[1]==job[0]
+
+@export_abi
+pub fn test_vfy_replay_messages() -> bool:
+  var bytes: FixedArray[u8,128]=fixed_new()
+  if vfy_replay_error(kind: 2,a: b"x",b: b"y",edit dst: bytes.as_mut_slice())!=33 or not bytes.as_slice().eq_at(0,b"attempt to subtract with overflow"): return false
+  if vfy_replay_error(kind: 7,a: b"x",b: b"y",edit dst: bytes.as_mut_slice())!=47 or not bytes.as_slice().eq_at(0,b"a session already answered at a fresh directory"): return false
+  if vfy_replay_error(kind: 14,a: b"x",b: b"y",edit dst: bytes.as_mut_slice())!=38 or not bytes.as_slice().eq_at(0,b"no directory for a replay's session: x"): return false
+  if vfy_replay_error(kind: 15,a: b"x",b: b"y",edit dst: bytes.as_mut_slice())!=40 or not bytes.as_slice().eq_at(0,b"no free directory for a replay's session"): return false
+  if vfy_replay_error(kind: 19,a: b"x",b: b"y",edit dst: bytes.as_mut_slice())!=20 or not bytes.as_slice().eq_at(0,b"an open after launch"): return false
+  if vfy_replay_error(kind: 22,a: b"x",b: b"y",edit dst: bytes.as_mut_slice())!=33 or not bytes.as_slice().eq_at(0,b"the session published no revision"): return false
+  if vfy_replay_error(kind: 24,a: b"x",b: b"y",edit dst: bytes.as_mut_slice())!=51 or not bytes.as_slice().eq_at(0,b"the session answered its record with something else"): return false
+  if vfy_replay_error(kind: 29,a: b"x",b: b"y",edit dst: bytes.as_mut_slice())!=30 or not bytes.as_slice().eq_at(0,b"`x` did not end the session: y"): return false
+  return vfy_replay_error(kind: 0,a: b"",b: b"",edit dst: bytes.as_mut_slice())==0

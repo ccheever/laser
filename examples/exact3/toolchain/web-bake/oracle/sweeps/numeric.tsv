@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+numeric.lsrk	23	1	<	<=	refused	5	if code==73: return wb_bit(a<b)
+numeric.lsrk	42	1	==	!=	refused	4	if b>=sign: y=wb_unsigned(x: 0-%b, narrow: bits==32)
+numeric.lsrk	44	1	>=	>	refused	5	if a>=sign: return 0-%(x%y)
+numeric.lsrk	44	1	a>=sign	false	refused	5	if a>=sign: return 0-%(x%y)
+numeric.lsrk	65	1	i==stack.len	false	refused	6	if i==stack.len:
+numeric.lsrk	74	1	op==103	true	refused	7	if op==103: return as_u64(clz32(as_u32(a)))
+numeric.lsrk	75	1	==	!=	refused	4	if op==104: return as_u64(ctz32(as_u32(a)))
+numeric.lsrk	117	1	==	!=	refused	5	if code==109 and a==(as_u64(1)<<(bits-1)) and b==wb_unsigned(x: 0xffffffffffffffff, narrow: bits==32): return false

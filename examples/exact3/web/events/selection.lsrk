@@ -1,0 +1,225 @@
+from "types.lsrk" import WebHandlerSite
+@export_abi
+pub fn web_commands_tag(name: Slice[u8]) -> u32:
+	facets fuel
+	if base_validate(name)!=as_u64(name.len): return 0xffffffff
+	if name.len==7 and name.eq_at(0,b"setMode"): return 1
+	if name.len==9 and name.eq_at(0,b"setScheme"): return 2
+	if name.len==10 and name.eq_at(0,b"openWindow"): return 3
+	if name.len==11 and name.eq_at(0,b"postMessage"): return 4
+	if name.len==15 and name.eq_at(0,b"sendGameMessage"): return 5
+	if name.len==9 and name.eq_at(0,b"showModal"): return 6
+	if name.len==5 and name.eq_at(0,b"close"): return 7
+	if name.len==5 and name.eq_at(0,b"focus"): return 8
+	if name.len==10 and name.eq_at(0,b"selectText"): return 9
+	if name.len==14 and name.eq_at(0,b"scrollIntoView"): return 10
+	if name.len==4 and name.eq_at(0,b"blur"): return 11
+	if name.len==15 and name.eq_at(0,b"setRootFontSize"): return 12
+	if name.len==14 and name.eq_at(0,b"preventDefault"): return 13
+	if name.len==15 and name.eq_at(0,b"stopPropagation"): return 14
+	if name.len==8 and name.eq_at(0,b"copyText"): return 15
+	return 0
+
+@export_abi
+pub fn web_commands_dialog(tag: u32) -> bool:
+	return tag==6 or tag==7
+
+@export_abi
+pub fn web_commands_activation(tag: u32) -> bool:
+	return not (tag==1 or tag==2 or tag==12 or tag==6 or tag==7 or tag==11 or tag==10)
+
+@export_abi
+pub fn web_commands_browser(bits: u32) -> bool:
+	return (bits&1)!=0
+
+@export_abi
+pub fn web_commands_enabled(bits: u32) -> bool:
+	return (bits&2049)!=0
+
+@export_abi
+pub fn web_commands_select(tag, worlds, module_cmd: u32) -> u32:
+	if tag==1: return 8192
+	if tag==2: return 2048
+	if tag==3: return 16384
+	if tag==4 and worlds!=0: return 65536
+	if tag==5: return 131072
+	if module_cmd!=0: return 1025
+	if tag==6: return 3
+	if tag==7: return 7
+	if tag==8: return 17
+	if tag==9: return 49
+	if tag==10: return 81
+	if tag==11: return 257
+	if tag==12: return 4097
+	if tag==13 or tag==14: return 513
+	if tag==16: return 145
+	return 1
+
+@export_abi
+pub fn web_commands_defer(close, shows, stores: u32) -> u32:
+	if close!=0 or (shows!=0 and stores!=0): return 8
+	return 0
+
+@export_abi
+pub fn web_commands_handles_key(kind, record_arg, event_cmd: u32) -> bool:
+	return web_events_keyboard(kind) and (record_arg!=0 or event_cmd!=0)
+
+@export_abi
+pub fn web_commands_popovers(fragment: u32, props: Slice[u32]) -> bool:
+	facets fuel
+	if fragment!=0: return true
+	for i in 0..<props.len:
+		if props[i]==45: return true
+	return false
+
+@export_abi
+pub fn web_commands_reaches(value, name: Slice[u8]) -> bool:
+	return value.len==name.len and value.eq_at(0,name)
+
+@export_abi
+pub fn web_commands_handler(bits, kind, node, body: u32, captured: u8) -> u32:
+	let site=WebHandlerSite(event: kind, node:, body:, captures_row: captured)
+	if not web_commands_browser(bits): return 0
+	if site.captures_row!=0: return 2
+	return 1
+
+@export_abi
+pub fn web_commands_prove(bits, handlers, repeated, dialog: u32) -> bool:
+	return (bits&2)!=0 and handlers!=0 and repeated!=0 and dialog!=0
+
+@export_abi
+pub fn web_commands_share(bits, authored: u32) -> bool:
+	return (bits&2)!=0 and authored!=0
+
+// Return an operation ID. Codes 20..29 name refusals. 30 requests
+// a module lookup. 31 forwards a resolved module call.
+@export_abi
+pub fn web_commands_lower(tag, argc, event, worlds, module_result: u32) -> u32:
+	if tag==2:
+		if argc!=1: return 20
+		return tag
+	if tag==1:
+		if argc!=2: return 21
+		return tag
+	if tag==3:
+		if argc!=1 and argc!=2: return 22
+		return tag
+	if tag==5: return tag
+	if tag==4 and worlds!=0:
+		if argc!=2: return 23
+		return tag
+	if module_result==0: return 30
+	if module_result==1: return 31
+	if tag==15: return 24
+	if (tag==13 or tag==14) and argc==0:
+		if web_events_keyboard(event) or event==9: return tag
+		if tag==13 and (event==48 or event==38): return tag
+	if tag==10 and argc==4: return tag
+	if tag==8 or tag==9:
+		if argc!=1: return 25
+		return tag
+	if tag==12 and argc==1: return tag
+	if tag==11:
+		if argc>1: return 26
+		return tag
+	if not web_commands_dialog(tag): return 27
+	if argc!=1: return 28
+	return tag
+
+@export_abi
+pub fn web_commands_removes(writes, reads: Slice[u32]) -> bool:
+	facets fuel
+	for i in 0..<writes.len:
+		for j in 0..<reads.len:
+			if writes[i]==reads[j]: return true
+	return false
+
+@export_abi
+pub fn web_commands_target(arg: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var next: FixedArray[u32, 1]=fixed_new()
+	var i: u32=0
+	while i<arg.len and web_events_space(arg[i]): i+=1
+	let n=base_unquote(s: arg, start: i, edit next: next.as_mut_slice(), edit dst:)
+	if n<0: return n
+	i=next[0]
+	while i<arg.len and web_events_space(arg[i]): i+=1
+	if i!=arg.len: return -2
+	return n
+
+fn web_events_space(c: u8) -> bool:
+	return c==32 or c==10 or c==13 or c==9
+
+@export_abi
+pub fn web_commands_call(op, argc, scoped, ordered: u32, name, a, b, c, d: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if base_validate(name)!=as_u64(name.len) or base_validate(a)!=as_u64(a.len) or base_validate(b)!=as_u64(b.len) or base_validate(c)!=as_u64(c.len) or base_validate(d)!=as_u64(d.len): return -2
+	var pos: i64=0
+	if op==2:
+		let _=web_events_put(edit dst:, edit pos:, s: b"chooseScheme(")
+		let _=web_events_put(edit dst:, edit pos:, s: a)
+		let _=web_events_put(edit dst:, edit pos:, s: b");")
+	else if op==3:
+		let _=web_events_put(edit dst:, edit pos:, s: b"routeOpenWindow(")
+		let _=web_events_put(edit dst:, edit pos:, s: a)
+		if argc==2:
+			let _=web_events_put(edit dst:, edit pos:, s: b",")
+			let _=web_events_put(edit dst:, edit pos:, s: b)
+		let _=web_events_put(edit dst:, edit pos:, s: b");")
+	else if op==4:
+		let _=web_events_put(edit dst:, edit pos:, s: b"browserCommands.push([worldPost,")
+		let _=web_events_put(edit dst:, edit pos:, s: a)
+		let _=web_events_put(edit dst:, edit pos:, s: b",")
+		let _=web_events_put(edit dst:, edit pos:, s: b)
+		let _=web_events_put(edit dst:, edit pos:, s: b"]);")
+	else if op==31:
+		let _=web_events_put(edit dst:, edit pos:, s: b"browserCommands.push([moduleCommand,[")
+		let _=web_events_put(edit dst:, edit pos:, s: a)
+		let _=web_events_put(edit dst:, edit pos:, s: b"]]);")
+	else if op==13 or op==14:
+		let _=web_events_put(edit dst:, edit pos:, s: b"browserCommands.push([()=>e.")
+		let _=web_events_put(edit dst:, edit pos:, s: name)
+		let _=web_events_put(edit dst:, edit pos:, s: b"()]);")
+	else if op==10:
+		let _=web_events_put(edit dst:, edit pos:, s: b"browserCommands.push([revealById,[")
+		let _=web_events_put(edit dst:, edit pos:, s: a)
+		let _=web_events_put(edit dst:, edit pos:, s: b",")
+		let _=web_events_put(edit dst:, edit pos:, s: b)
+		let _=web_events_put(edit dst:, edit pos:, s: b",")
+		let _=web_events_put(edit dst:, edit pos:, s: c)
+		let _=web_events_put(edit dst:, edit pos:, s: b",")
+		let _=web_events_put(edit dst:, edit pos:, s: d)
+		let _=web_events_put(edit dst:, edit pos:, s: b"],k]);")
+	else if op==8 or op==9:
+		let _=web_events_put(edit dst:, edit pos:, s: b"browserCommands.push([")
+		let _=web_events_put(edit dst:, edit pos:, s: name)
+		let _=web_events_put(edit dst:, edit pos:, s: b"ById,")
+		let _=web_events_put(edit dst:, edit pos:, s: a)
+		let _=web_events_put(edit dst:, edit pos:, s: b",k]);")
+	else if op==12:
+		let _=web_events_put(edit dst:, edit pos:, s: b"browserCommands.push([setRootFontSize,")
+		let _=web_events_put(edit dst:, edit pos:, s: a)
+		let _=web_events_put(edit dst:, edit pos:, s: b"]);")
+	else if op==11:
+		let _=web_events_put(edit dst:, edit pos:, s: b"browserCommands.push([blurActive")
+		if argc!=0:
+			let _=web_events_put(edit dst:, edit pos:, s: b",")
+			let _=web_events_put(edit dst:, edit pos:, s: a)
+		let _=web_events_put(edit dst:, edit pos:, s: b"]);")
+	else if op==6 or op==7:
+		if scoped==0 and ordered==0:
+			let _=web_events_put(edit dst:, edit pos:, s: b"dialogCommands.push(")
+			let _=web_events_put(edit dst:, edit pos:, s: a)
+			let _=web_events_put(edit dst:, edit pos:, s: b");")
+		else:
+			if op==7:
+				let _=web_events_put(edit dst:, edit pos:, s: b"browserCommands.push([closeBrowserDialog,")
+			else:
+				let _=web_events_put(edit dst:, edit pos:, s: b"browserCommands.push([openBrowserDialog,")
+			let _=web_events_put(edit dst:, edit pos:, s: a)
+			if scoped!=0:
+				let _=web_events_put(edit dst:, edit pos:, s: b",true")
+			let _=web_events_put(edit dst:, edit pos:, s: b"]);")
+	else:
+		return -3
+	return pos

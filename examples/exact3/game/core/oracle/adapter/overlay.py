@@ -58,6 +58,11 @@ for method in ['roll', 'roll_n', 'roll_at', 'roll_n_at']:
          f'{str(explicit).lower()}, {str(numbered).lower()}, {fault}, purpose)' + s[end:])
 p.write_text(s)
 if joined:
+    start = s.index('        crate::pose::bind_fallback(&mut store);')
+    end = s.index('            outbox: RefCell::default()', start)
+    s = s[:start] + (here / 'construct.rs').read_text() + s[end:]
+    assert s.count('            posed: Revision(0),') == 1
+    s = s.replace('            posed: Revision(0),', '            posed: Revision(plan.posed),')
     for method, body in {
         'tick': 'Tick(crate::gc::gc_world_tick(self.tick).unwrap().value)',
         'hz': 'crate::gc::gc_world_hz(self.schema.registration.hz).unwrap()',
@@ -66,6 +71,17 @@ if joined:
         pos = s.index('{', s.index('    pub fn ' + method + '(&self)')) + 1
         end = s.index('\n    }', pos)
         s = s[:pos] + '\n        ' + body + s[end:]
+    # Resolve typed holds in Store. Only a missing row asks K to write
+    # a reason. Keep the release Wasm refusal channel of the original.
+    start = s.index('    /// As [`World::get`], failing')
+    s = s[:start] + (here/'missing.rs').read_text() + '\n' + s[start:]
+    for need, get in [('require', 'get'), ('require_mut', 'get_mut')]:
+        old = f'        self.store.{need}(entity)'
+        assert s.count(old) == 1
+        s = s.replace(old, f'''        #[cfg(all(target_arch = "wasm32", not(debug_assertions)))]
+        {{ self.store.{need}(entity) }}
+        #[cfg(not(all(target_arch = "wasm32", not(debug_assertions))))]
+        {{ self.store.{get}(entity).unwrap_or_else(|| self.missing_component::<C>(entity)) }}''')
     start = s.index('    fn leaving(&self, what: &str)')
     end = s.index('    /// Appends a message', start)
     s = s[:start] + (here / 'emission.rs').read_text() + '\n' + s[end:]

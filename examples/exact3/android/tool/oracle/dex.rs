@@ -5,6 +5,13 @@ fn dex_case(data: &[u8], save: bool) {
     let actual = adapted::collect_dex_classes(data, &mut adapted_classes);
     assert_eq!(result, actual, "DEX {data:?}");
     assert_eq!(classes, adapted_classes, "DEX {data:?}");
+    for class in ["Lcom/exact/hello/MainActivity;", "Lbad;"] {
+        assert_eq!(
+            game_ref::defines_checked(data, class),
+            adapted::defines_checked(data, class),
+            "{class} {data:?}"
+        );
+    }
     if !save {
         return;
     }
@@ -137,11 +144,15 @@ fn dex_inputs() {
     }
     let mut seed = 0x523c1u64;
     let mut changed = dex.clone();
+    let mut total = 0;
     for _ in 0..1000000 {
         seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
         let i = (seed >> 32) as usize % dex.len();
         changed[i] = (seed >> 13) as u8;
         dex_case(&changed, false);
         changed[i] = dex[i];
+        total += 1;
     }
+    eprintln!("COUNT dex {total}");
+    eprintln!("COUNT defines_checked {total}");
 }

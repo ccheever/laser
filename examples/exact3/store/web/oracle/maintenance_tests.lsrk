@@ -1,0 +1,57 @@
+fn sw_test_mt_ask(rewrite, merge, ahead: u32, want: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var files_out: FixedArray[u32,4]=fixed_new()
+	let n=sw_mt_ask(edit files_out: files_out.as_mut_slice(), rewrite:, merge:, ahead:)
+	if n*4!=want.len: return false
+	for i in 0..<n:
+		if files_out[i]!=want.read_u32_le(i*4): return false
+	return true
+
+fn sw_test_mt_prune(count, retired, cursor, mask, fault: u32, failed: bool, probes, after: Slice[u8], next: u32) -> bool:
+	facets no_gc, fuel
+	var files: FixedArray[u32,12]=fixed_new()
+	var s: FixedArray[u32,11]=fixed_new()
+	s[0]=cursor
+	for i in 0..<count:
+		files[i]=20+i
+	var absent=false
+	var error=false
+	var calls: u32=0
+	for j in 0..<9:
+		let index=sw_mt_probe(edit s: s.as_mut_slice(), count:, retired:, absent:)
+		if index==SW_NONE: break
+		if calls+4>probes.len or probes.read_u32_le(calls)!=files[index]: return false
+		calls+=4
+		if files[index]==fault:
+			error=true
+			break
+		absent=(mask&(1<<index))==0
+	if error!=failed or calls!=probes.len: return false
+	var n=count
+	if not error: n=sw_mt_remove(edit s: s.as_mut_slice(), edit files: files.as_mut_slice().take_mut(count))
+	if after.len!=n*4 or s[0]!=next: return false
+	for i in 0..<n:
+		if files[i]!=after.read_u32_le(4*i): return false
+	return true
+
+fn sw_test_mt_step(force, work, retired, rewrite, merging, written, owed, dirty: bool, ahead, asked, fresh: u32, short: bool, action: u32) -> bool:
+	facets no_gc, fuel
+	var s: FixedArray[u32,2]=fixed_new()
+	var held=merging
+	var flush=false
+	var merge=false
+	var calls: u32=0
+	for i in 0..<8:
+		let op=sw_mt_action(edit s: s.as_mut_slice(), force:, work:, retired:, rewrite:, merging: held, written:, owed:, block: false, flush:, merge:, ahead:)
+		if op==4:
+			if (s[1]!=0)!=(force or owed): return false
+			flush=dirty
+		else if op==5:
+			calls+=1
+			flush=(fresh&1)!=0
+			merge=(fresh&2)!=0
+		else if op==7:
+			held=false
+		else if op!=8 or short:
+			return op==action and calls==asked
+	return false

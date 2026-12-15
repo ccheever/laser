@@ -1,0 +1,31 @@
+visit 10000 0 K 564377750 ns
+visit 10000 0 Rust 126620542 ns
+visit 10000 1 Rust 54357375 ns
+visit 10000 1 K 95328625 ns
+visit 10000 2 K 143598791 ns
+visit 10000 2 Rust 96649500 ns
+visit 10000 3 Rust 207316042 ns
+visit 10000 3 K 126480166 ns
+visit 10000 4 K 275884500 ns
+visit 10000 4 Rust 390705375 ns
+visit 10000 5 Rust 197034125 ns
+visit 10000 5 K 18892625 ns
+
+        4.21 real         0.12 user         0.01 sys
+             2031616  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+                 284  page reclaims
+                  15  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   0  messages sent
+                   0  messages received
+                   0  signals received
+                   0  voluntary context switches
+                 130  involuntary context switches
+           500151767  instructions retired
+           172820569  cycles elapsed
+             1245544  peak memory footprint

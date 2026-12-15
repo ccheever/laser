@@ -1,0 +1,67 @@
+// 0 rejects, 1 publishes, 2 asks for a minimum, 3 probes the
+// cache, 4 solves, 5 drops, 6 replaces and drops, 7 moves a
+// clean child and 9 advances locally. A miss never loans an id.
+fn fx_p_finish(d: Slice[u32], edit q: Slice[u32]) -> void:
+	let phase=q[2]
+	for slot in 0..<33:
+		if q[fx_p_slot(slot)]!=0:
+			if slot!=0: q[1]=q[11]+slot-1
+			else if d[1]==0: q[1]=d[26]
+			let _=fx_p_drop(slot:, phase:, edit q:)
+			return
+	q[0]=0
+	if phase!=13: return
+	if q[12]<d[0] and q[9]!=0: q[10]=fx_p_add(x: q[10], y: q[5])
+	q[573]=q[4]*4+4
+	q[574]=d[20]
+	q[575]=d[21]
+	q[0]=1
+
+fn fx_p_advance(d,rows: Slice[u32], edit q: Slice[u32]) -> bool:
+	facets fuel
+	let phase=q[2]
+	if phase==0:
+		for i in 0..<4: q[7+i]=d[4+i]
+		if d[1]==1: return fx_p_column_start(d:, rows:, edit q:)
+		return fx_p_row_start(d:, rows:, edit q:)
+	if phase==2: return fx_p_column_next(d:, rows:, edit q:)
+	if phase==3: return fx_p_column_place(d:, rows:, edit q:)
+	if phase==4:
+		if not fx_p_row_bounds(d:, rows:, edit q:): return false
+		let _=fx_p_row_ask(c: d.tail(fx_p_row(d[26])), fit: false, edit q:)
+	else if phase==5: return fx_p_row_measure(d:, edit q:)
+	else if phase==6: return fx_p_natural(d:, rows:, edit q:)
+	else if phase==7:
+		let h=q[fx_p_slot(q[15])+2]
+		q[38]=fx_p_max_height(a: q[38], b: fx_p_cross(mt: q[34], h:, mb: q[35]))
+		q[2]=6
+	else if phase==8: let _=fx_p_refit(d:, edit q:)
+	else if phase==9: let _=fx_p_row_ask(c: d.tail(fx_p_row(d[26])), fit: true, edit q:)
+	else if phase==10: return fx_p_row_place(d:, edit q:)
+	else if phase==11: return fx_p_sibling(d:, rows:, edit q:)
+	else if phase==12:
+		let j=q[1]
+		let _=fx_p_sibling_space(c: d.tail(fx_p_row(j)), natural: false, edit q:)
+	else: return false
+	return true
+
+@export_abi
+fn fx_p_step(d,v: Slice[u32], edit q: Slice[u32]) -> void:
+	facets no_gc, fuel
+	requires d.len>=32 and v.len>=16 and q.len>=576
+	let cmd=q[0]
+	q[0]=9
+	if cmd==2:
+		if v[0]==0 or as_i32(v[1])>as_i32(q[42]): q[2]=14
+	else if cmd==3 or cmd==4:
+		if v[0]!=1:
+			if cmd==3:
+				q[0]=4
+				return
+			q[2]=14
+		else:
+			let k=fx_p_slot(q[15])
+			for i in 0..<16: q[k+i]=v[i]
+	if q[2]<13:
+		if not fx_p_advance(d:, rows: d.tail(fx_p_row(d[0])), edit q:): q[2]=14
+	if q[2]>=13: let _=fx_p_finish(d:, edit q:)

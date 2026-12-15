@@ -41,3 +41,9 @@ mod resource_text;
 fn resource_refusals() {
     assert_eq!(resource_text::observe(), include_str!("reasons.txt"));
 }
+
+mod missing;
+#[test]
+fn required_components() {
+    assert_eq!(missing::observe(), include_str!("missing.txt"));
+}

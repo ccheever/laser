@@ -1,0 +1,73 @@
+// All emitted hooks extend their anchor. A mandatory hook must occur
+// exactly once, an optional hook rewrites only the first occurrence.
+fn web_data_hook(edit dst: Slice[u8], size: i64, anchor, replacement: Slice[u8], required: i64, every: bool) -> i64:
+	facets no_gc, fuel
+	if size<0: return size
+	var n=as_u32(size)
+	var start: u32=0
+	while start<=n:
+		let hit=base_find(s: dst.take(n), needle: anchor, start:)
+		if hit<0:
+			if required!=0: return -3
+			break
+		let at=as_u32(hit)
+		let end=at+anchor.len
+		if required!=0 and base_find(s: dst.take(n), needle: anchor, start: end)>=0: return -3
+		let extra=replacement.len-anchor.len
+		if extra>dst.len-n: return -1
+		var p=n
+		while p>end:
+			p-=1
+			dst[p+extra]=dst[p]
+		start=web_data_copy(edit dst:, at:, src: replacement)
+		n+=extra
+		if not every: break
+	return as_i64(n)
+
+fn web_data_start(src: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if base_validate(src)!=as_u64(src.len): return -2
+	if dst.len<src.len: return -1
+	return as_i64(web_data_copy(edit dst:, at: 0, src:))
+
+@export_abi
+pub fn web_data_wire_route_gates(head: Slice[u8], repeat: bool, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	let n=web_data_start(src: head, edit dst:)
+	if n<0 or base_find(s: head, needle: b"function routeGates(", start: 0)<0: return n
+	let loop_head=b"for(const [index,row]of resources.entries()){"
+	if repeat:
+		let m=web_data_hook(edit dst:, size: n, anchor: b"function routeGates(){", replacement: b"function routeGates(){$appPending=[];", required: 0, every: false)
+		return web_data_hook(edit dst:, size: m, anchor: loop_head, replacement: b"for(const [index,row]of resources.entries()){if(row.appEsm){if(appEsmSync(false,index))changed=true;forced.delete(index);continue;}", required: 0, every: false)
+	let m=web_data_hook(edit dst:, size: n, anchor: loop_head, replacement: b"for(const [index,row]of resources.entries()){if(row.appEsm)continue;", required: 0, every: false)
+	return web_data_hook(edit dst:, size: m, anchor: b"forced.clear();", replacement: b"appEsmSync();forced.clear();", required: 0, every: false)
+
+// detail names the failed anchor for events::replace_once diagnostics.
+@export_abi
+pub fn web_data_wire(runtime: Slice[u8], enabled, delivery, keyed, pages, repeat: bool, edit dst: Slice[u8], edit detail: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	if detail.len==0: return -1
+	var n=web_data_start(src: runtime, edit dst:)
+	if n<0 or not enabled or not delivery: return n
+	if keyed:
+		detail[0]=1
+		n=web_data_hook(edit dst:, size: n, anchor: b"function gates(){", replacement: b"function gates(){$appPending=[];", required: 1, every: false)
+		if n<0: return n
+		if pages:
+			detail[0]=2
+			n=web_data_hook(edit dst:, size: n, anchor: b"resources.forEach((f,family)=>{", replacement: b"resources.forEach((f,family)=>{if(f.appEsm){if(appEsmSync(false,family))changed=true;forced.delete(family);return;}", required: 1, every: false)
+		else:
+			n=web_data_hook(edit dst:, size: n, anchor: b"forced.clear();", replacement: b"if(appEsmSync(false))changed=true;forced.clear();", required: 0, every: false)
+		if n<0: return n
+		if base_find(s: runtime, needle: b"r.entries||r.platform", start: 0)>=0:
+			detail[0]=3
+			n=web_data_hook(edit dst:, size: n, anchor: b"r.entries||r.platform", replacement: b"r.entries||r.platform||r.appEsm", required: 1, every: false)
+	else if repeat:
+		detail[0]=4
+		n=web_data_hook(edit dst:, size: n, anchor: b"do{changed=false;for(const [index,r]of resources.entries()){", replacement: b"$appPending=[];do{changed=false;for(const [index,r]of resources.entries()){if(r.appEsm){if(appEsmSync(false,index))changed=true;forced.delete(index);continue;}", required: 1, every: false)
+	else:
+		n=web_data_hook(edit dst:, size: n, anchor: b"forced.clear();}", replacement: b"appEsmSync();forced.clear();}", required: 0, every: false)
+	if n<0: return n
+	detail[0]=5
+	n=web_data_hook(edit dst:, size: n, anchor: b"function release(){", replacement: b"function release(){appEsmRelease();", required: 1, every: false)
+	return web_data_hook(edit dst:, size: n, anchor: b"putBack(saved);", replacement: b"$appPending=[];putBack(saved);", required: 0, every: true)

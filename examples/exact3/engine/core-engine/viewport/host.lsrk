@@ -1,0 +1,112 @@
+// The host owns the actual platform and generic vector storage. Return
+// requests, so callback failures do not silently publish an edited scale.
+@export_abi
+pub fn ce_set_text_scale(current,next:u32,opened:bool) -> u32:
+	if not core_env_finite(next) or f32_from_bits(next)<=0.0: return 16
+	if ce_viewport_equal(a:current,b:next): return 2
+	if opened: return CE_VIEWPORT_STAGE
+	return 0
+
+@export_abi
+pub fn ce_viewport_remeasure(success:bool,previous,next:u32,edit scale:Slice[u32]) -> u32:
+	if scale.len<1: return CE_VIEWPORT_SHORT
+	if not success:
+		scale[0]=previous
+		return 15
+	scale[0]=next
+	return 0
+
+@export_abi
+pub fn ce_viewport_layout_pass(opened:bool,epoch:u64) -> u64:
+	if opened: return epoch
+	return 0
+
+@export_abi
+pub fn ce_set_layout_env_revision(opened,tier2:bool) -> u32:
+	if not opened: return 0
+	if tier2: return 3
+	return 1
+
+// Requests for the session's counters. Bits 0..2 are the core, layout
+// and demand counters, bit 3 selects the table work reader.
+@export_abi
+pub fn ce_table_work(opened:bool) -> u32:
+	if opened: return 8
+	return 0
+
+@export_abi
+pub fn ce_work(opened:bool) -> u32:
+	if opened: return 7
+	return 0
+
+// Hook tags use declaration order. Both grants are exclusive and
+// replaced together. An invalid pair leaves the old installation intact.
+sum CeViewportHookKind:
+	Factory
+	Attach
+
+record CeViewportHook:
+	kind:CeViewportHookKind
+	driver:u32
+	handle:u32
+
+fn ce_viewport_dispatch(h:CeViewportHook) -> u32:
+	match h.kind:
+		CeViewportHookKind.Factory: return 1
+		CeViewportHookKind.Attach: return 2
+
+fn ce_viewport_install(tag,driver,handle:u32,edit host:Slice[u32]) -> bool:
+	if host.len<3 or driver==0 or handle==0: return false
+	host[0]=tag
+	host[1]=driver
+	host[2]=handle
+	return true
+
+@export_abi
+pub fn ce_set_tier2_layout_factory(driver,handle:u32,edit host:Slice[u32]) -> bool:
+	return ce_viewport_install(tag:0,driver:,handle:,edit host:)
+
+@export_abi
+pub fn ce_set_tier2_shaper_attach(driver,handle:u32,edit host:Slice[u32]) -> bool:
+	return ce_viewport_install(tag:1,driver:,handle:,edit host:)
+
+@export_abi
+pub fn ce_tier2_host_handle(host:Slice[u32]) -> u32:
+	if ce_viewport_apply(host)==0: return 0
+	return host[2]
+
+@export_abi
+pub fn ce_viewport_apply(host:Slice[u32]) -> u32:
+	if host.len<3 or host[1]==0 or host[2]==0 or host[0]>1: return 0
+	var kind=CeViewportHookKind.Factory
+	if host[0]==1: kind=CeViewportHookKind.Attach
+	return ce_viewport_dispatch(CeViewportHook(kind:,driver:host[1],handle:host[2]))
+
+@export_abi
+pub fn ce_release_room(length,capacity:u64) -> u32:
+	var kept=length
+	if kept<4: kept=4
+	if kept<=4611686018427387903 and capacity>kept*4: return 4
+	return 0
+
+// Grants 1 and 2 poll the first or second queue. Grant 3 retains both
+// until the first is empty. A completed queue is polled again next turn.
+@export_abi
+pub fn ce_viewport_after(first,second:bool) -> u32:
+	if first:
+		if second: return 3
+		return 1
+	if second: return 2
+	return 0
+
+@export_abi
+pub fn ce_viewport_poll(first_done:bool) -> u32:
+	if first_done: return 2
+	return 0
+
+// The core owns refusal keys. Validate their identity before issuing
+// the Table diagnostic with the matching static fix.
+@export_abi
+pub fn ce_layout_refusal(key:u32,name:Slice[u8]) -> u32:
+	if key>=14 or core_refusal_named(name)!=key: return CE_VIEWPORT_SHORT
+	return core_refusal_fix(key)

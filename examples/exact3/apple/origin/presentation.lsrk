@@ -106,3 +106,31 @@ pub fn ao_images(count: u64, records, arena: bool, length: u64) -> u32:
 	if count==0: return 0
 	if not records or (not arena and length!=0): return 2
 	return 1
+
+// Operation ordinals are clock_to, interval, input, scroll, run, lend,
+// resize, acknowledge, refuse, images. Only the named families accept
+// an idle engine, a queued post or a dropped revision.
+@export_abi
+pub fn ao_accept(operation, verdict: u32) -> bool:
+	if operation==0 or operation>10: return false
+	var family: u32=0
+	if operation==1: family=2
+	if operation>=2 and operation<=4: family=1
+	if operation==5 or operation==10: family=3
+	return ao_verdict(family:, value: verdict)
+
+// Host effects for optional entries. 1 samples a required clock, 2
+// borrows an optional callback or destination, 3 borrows a dialog list,
+// 4 publishes an opened session, 5 re-lends a running clock.
+// Results 0 no effect, 1 invoke, 2 empty list, 3 missing clock,
+// 4 calibrate, 5 preserve calibration.
+@export_abi
+pub fn ao_view(operation: u32, present, nonempty: bool) -> u32:
+	if operation==1 and not present: return 3
+	if operation==3 and (not present or not nonempty): return 2
+	if not present: return 0
+	if operation==4:
+		if nonempty: return 4
+		return 5
+	if operation==5 and not nonempty: return 0
+	return 1

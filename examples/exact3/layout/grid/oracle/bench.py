@@ -30,11 +30,14 @@ def measure(run,exe,mode):
     Path('oracle/'+mode+'.csv').write_text(data)
     Path('oracle/'+mode+'.json').write_text(json.dumps(summary,indent=2)+'\n')
 
-def joined_benchmark(run,root,rust,abi,work):
-    """Both solver builds use a single layout API with the same two field readers."""
+def joined_benchmark(run,root,rust,abi,work,mode):
+    """Both solver builds use a single layout API with the same read-only field accessors."""
     import os
     from integration import overlay
     dst=overlay(rust,abi,work)
+    if mode=='profile':
+        from calls import add_counters,profile
+        names=add_counters(dst/'layout/grid/bindings')
     log=run('cargo','build','--offline','--locked','--release','--target-dir',work/'joined-release',
             '-p','exact-layout-grid','-p','exact-layout-block','--message-format=json',cwd=dst)
     libs={}
@@ -57,6 +60,19 @@ def joined_benchmark(run,root,rust,abi,work):
     fixture=(rust/'layout/grid/tests/grid_solver.rs').read_text().split('fn run_frame(')[0]
     (work/'fixture.rs').write_text(fixture)
     os.environ['GEOMETRY_WORK']=str(work)
+    if mode=='profile':
+        return profile(run,root,rust,work,flags,libs,names)
+    if mode=='matrix':
+        exe=work/'matrix'
+        run('rustc',root/'oracle/matrix.rs',*flags,'-o',exe,cwd=rust)
+        accepted,refused,polls=map(int,run(exe).split())
+        assert accepted+refused==512*3 and min(accepted,refused)>0 and polls>accepted+refused
+        result=dict(accepted=accepted,refused=refused,polls=polls,seeds=512,budgets=[1,17,4294967295],
+                    compiler=os.environ['K_PIN'],rust=os.environ['EXACT3_PIN'])
+        print(result,flush=True)
+        (root/'oracle/matrix.json').write_text(json.dumps(result,indent=2)+'\n')
+        return
+    assert mode=='joined-bench'
     exe=work/'timing'
     run('rustc',root/'geometry/oracle/bench.rs',*flags,'-o',exe,cwd=rust)
     measure(run,exe,'joined-solve')
@@ -88,3 +104,9 @@ def joined_benchmark(run,root,rust,abi,work):
     exe=work/'position_timing'
     run('rustc',root/'position/oracle/bench.rs',*flags,'-o',exe,cwd=rust)
     measure(run,exe,'joined-position')
+
+    os.chdir(root/'simple')
+    exe=work/'simple_timing'
+    run('rustc',root/'simple/oracle/bench.rs',*flags,'--extern=exact_layout_block='+str(libs['exact_layout_block']),'-o',exe,cwd=rust)
+    for mode in ('joined-fixed','joined-flex'):
+        measure(run,exe,mode)
