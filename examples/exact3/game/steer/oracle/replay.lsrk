@@ -138,3 +138,9 @@ pub fn test_st_requests() -> bool:
 	if r.code!=1 or r.index!=1: return false
 	let end=st_waypoint(points: pts.as_slice(),p: 0,r: 0,stop: 99,n: 2,cur: r.index,stuck: false)
 	return end.code==0 and end.stop==99
+
+fn st_tick_case(prev: u64,bytes: Slice[u8],want: u64) -> bool:
+	var row: FixedArray[u32,7]=fixed_new()
+	for i in 0..<7: row[i]=bytes.read_u32_le(i*4)
+	let demo=st_demo()
+	return demo.ticks==600 and demo.seed==0x57ee0600 and st_digest_tick(previous: prev,words: row.as_slice())==want

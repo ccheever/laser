@@ -23,3 +23,7 @@ record StWaypoint:
 	code: u32
 	index: u64
 	stop: u32
+
+record StDemo:
+	seed: u64
+	ticks: u32

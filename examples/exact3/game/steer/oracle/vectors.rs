@@ -2,6 +2,7 @@ use exact_game_math::floor;
 include!(concat!(env!("S"),"/wrap.rs"));
 use exact_game_steer::*;
 fn main(){
+    tick_cases();
     receipt::cases();
     for (slot,arity,code) in include!(concat!(env!("S"),"/diagnostics.rs")) {
         println!("st_diagnostic(slot: {slot},arity: {arity})=={code}");
@@ -179,5 +180,18 @@ mod receipt {
         sample(r,&zero_argument_bytes(&encode(r)));
         sample(all.iter().find(|r|r.code=="E0340").unwrap(),&[]);
         if let Some(r)=all.iter().find(|r|r.code=="E0353"){sample(r,&encode(all.last().unwrap()))}
+    }
+}
+
+fn tick_cases(){
+    use exact_game_core::data::Hasher;
+    let row=[1u32,0x80000000,3,0x7fa00001,0x3f800000,0,9];
+    for prev in [0u64,u64::MAX,42] {
+        let mut h=Hasher::new();
+        h.raw(&prev.to_le_bytes());
+        let bytes:Vec<_>=row.into_iter().flat_map(u32::to_le_bytes).collect();
+        h.raw(&bytes);
+        let lit=bytes.iter().map(|x|format!("\\x{x:02x}")).collect::<String>();
+        println!("st_tick_case(prev: {prev},bytes: b\"{lit}\",want: {})",h.finish());
     }
 }

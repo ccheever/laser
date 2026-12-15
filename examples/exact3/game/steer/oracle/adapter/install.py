@@ -160,3 +160,20 @@ combine(from,steers.iter().copied().map(|s|(s,thresh)),lim,true)''')
 for sig in ['fn check_cand(','fn seek_impl(','fn wander_impl(']:
     t=t.replace(item(t,sig),'')
 p.write_text(t+Path('oracle/adapter/arguments.rs').read_text())
+# Keep tests/common/script.rs untouched. Only the example's private copy
+# lends game inputs to K for the hash and uses the requested simulation.
+examples=game/'steer/examples'
+fixture=(game/'steer/tests/common/script.rs').read_text()
+fixture=fixture.replace('use exact_game_core::data::Hasher;','type Hasher=Vec<u32>;')
+fixture=body(fixture,'fn hash_steer(','''let (v,q)=(s.velocity,s.facing);
+h.extend([v.x,v.y,v.z,q.x,q.y,q.z,q.w].map(f32::to_bits));''')
+fixture=fixture.replace('h.raw(&prev.to_le_bytes());','').replace('h.finish()','port_ffi::st_digest_tick(prev,&h).unwrap()')
+fixture=body(fixture,'pub fn digest_600(','''let demo=port_ffi::st_demo().unwrap();
+let mut sim=Sim::new::<SteerDemo>((),demo.seed,Identity::default()).unwrap();
+sim.step(demo.ticks);
+let digest=sim.world().resource::<SteerDigest>().0;
+digest''')
+(examples/'support').mkdir(exist_ok=True)
+(examples/'support/script.rs').write_text(fixture)
+for file in ['steer_digest.rs','steer_digest_wasm.rs']:
+    (examples/file).write_text((root/'game/steer/examples'/file).read_text().replace('../tests/common/script.rs','support/script.rs'))

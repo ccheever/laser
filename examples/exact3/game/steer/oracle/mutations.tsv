@@ -27,3 +27,5 @@ return 343	return 344
 if completed<2	if completed<1
 index: cur+1	index: cur
 if n==0: return 352	if n==0: return 0
+word: previous,rounds: 1	word: previous,rounds: 2
+ticks: 600	ticks: 599
