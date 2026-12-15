@@ -1,0 +1,5 @@
+file	line	class	was	became	result	seconds	source
+staging.lsrk	16	1	and	or	refused	13	if phase==3 and j[7]==0: next=5
+staging.lsrk	24	1	and	or	refused	11	if phase==9 and c[4]==0: next=0
+staging.lsrk	35	1	next==5	false	SURVIVED	11	if next==5: op=6
+staging.lsrk	36	1	next==6 or next==7	false	SURVIVED	13	if next==6 or next==7: op=13

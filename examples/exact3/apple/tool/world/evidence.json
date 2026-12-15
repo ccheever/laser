@@ -7,19 +7,13 @@
   "rung1": [
     {
       "command": "laser build world.lsrk --release --lean --static-lib libworld.a --emit-abi abi",
-      "approved": 1312,
-      "residual": 813
+      "approved": 2158,
+      "residual": 1239
     },
     {
       "command": "laser build portable.lsrk --release --lean --target=wasm32 --wasm-ld-arg=-zstack-size=2097152 -o world.wasm",
-      "approved": 1589,
-      "residual": 813
-    },
-    {
-      "command": "laser build world.lsrk --release --lean --static-lib libworld.a --emit-abi abi",
-      "approved": 2158,
-      "residual": 1239,
-      "scope": "expanded job graph"
+      "approved": 2723,
+      "residual": 1241
     }
   ],
   "rung2": {
@@ -31,8 +25,9 @@
       "node oracle/wasm.js world.wasm",
       "laser test test.lsrk for each mutant"
     ],
-    "vectors": 151,
-    "passed_per_arm": 151,
+    "vectors": 265,
+    "private_cases": 3,
+    "passed_per_arm": 268,
     "arms": [
       "optimized",
       "sanitized",
@@ -41,12 +36,12 @@
     ],
     "mutations": [
       [
-        ">=13",
-        ">13"
+        ">=13 and bytes",
+        ">13 and bytes"
       ],
       [
-        "return ok",
-        "return false"
+        "return ok\n",
+        "return false\n"
       ],
       [
         "b\"aarch64-apple-darwin\"): return 3",
@@ -77,15 +72,70 @@
         "var baked=false"
       ],
       [
+        "if failed: at_world_put",
+        "if false: at_world_put"
+      ],
+      [
         "c==12 or c==13",
         "c==11 or c==13"
       ],
       [
         "s: b\".assets\"",
         "s: b\".shaders\""
+      ],
+      [
+        "if e[i+4]==6: stop",
+        "if e[i+4]!=6: stop"
+      ],
+      [
+        "if r==1:\n\t\t\tat_world_put",
+        "if r==2:\n\t\t\tat_world_put"
+      ],
+      [
+        "if snapshot: flags+=2",
+        "if snapshot: flags+=1"
+      ],
+      [
+        "if not captured: at_world_put",
+        "if captured: at_world_put"
+      ],
+      [
+        "b\"WorldView.self\"",
+        "b\"UIView.self\""
+      ],
+      [
+        "b\"::apple_world\"",
+        "b\"::world\""
+      ],
+      [
+        "if ch==45: ch=95",
+        "if ch==45: ch=45"
+      ],
+      [
+        "b\"-force_load\"",
+        "b\"-wrong_load\""
+      ],
+      [
+        "b\"iphonesimulator\"",
+        "b\"iphoneos\""
+      ],
+      [
+        "b\"default-features = false",
+        "b\"default-features = true"
+      ],
+      [
+        "if e[path]==14:",
+        "if e[path]!=14:"
+      ],
+      [
+        "if phase==4:",
+        "if phase==40:"
+      ],
+      [
+        "if path.len<4",
+        "if path.len<5"
       ]
-    ],
-    "scope": "audit checkpoint"
+    ]
   },
   "rung3": {
     "claimed": false

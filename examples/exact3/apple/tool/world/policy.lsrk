@@ -90,3 +90,40 @@ pub fn at_world_renderer(s, package, path: Slice[u8], example, assets, failed: b
 		if n>d.len: return -as_i64(n)
 		n+=base_toml_diagnostic(s:, events: e, full: true, edit dst: d.tail_mut(n))
 	return at_world_done(n:, limit: d.len, bad: true)
+
+// Read before checking the example. On invalid TOML or I/O failure
+// there must be no second filesystem request.
+@export_abi
+pub fn at_world_metadata(edit j: Slice[u64],c: Slice[u64],s,package,path: Slice[u8],assets: bool,edit e: Slice[u32],edit t: Slice[u8],edit d: Slice[u8]) -> i64:
+	facets fuel
+	if not at_world_identity(j:,c:): return -4294967296
+	if j[5]!=0:
+		j[4]=2
+		j[3]=0
+		j[11]=0
+		return 0
+	if j[2]==0:
+		var n: u32=0
+		at_world_put(edit d:,edit n:,s: b"Cargo.toml")
+		if n>d.len: return -as_i64(n)
+		var flags: u64=0
+		if assets: flags=1
+		at_world_request(edit j:,op: 8,handle: 1,flags:)
+		j[15]=as_u64(n)
+		return as_i64(n)
+	if j[2]==1 and j[16]==0 and c[5]==0:
+		let size=base_toml(s:,edit events: e,edit text: t)
+		if size>0:
+			var n: u32=0
+			at_world_put(edit d:,edit n:,s: b"examples/bake_shaders.rs")
+			if n>d.len: return -as_i64(n)
+			at_world_request(edit j:,op: 4,handle: 2,flags: 0)
+			j[15]=as_u64(n)
+			return as_i64(n)
+	let r=at_world_renderer(s:,package:,path:,example: j[2]==2 and c[4]!=0,assets: j[16]!=0,failed: j[2]==1 and c[5]!=0,edit e:,edit t:,edit d:)
+	if r<0: return r
+	j[3]=0
+	j[11]=0
+	if r>=AT_WORLD_ERROR: j[4]=1
+	else: j[8]=1
+	return r

@@ -1,7 +1,10 @@
 ## For the lead
 
-The world group needs base_float from number.lsrk and base_quote from
-json.lsrk with their transitive helpers. Please keep the complete snapshot
-006 modules in the combined build in place of the selected declarations
-in the root join. The TOML provider uses its newer 16-word reader and
-diagnostic and render functions under vendor/toml. No layout change.
+The world order uses vendor/base/006 like diagnostics. Content deduplication
+keeps base_float and base_quote available in both builds. The TOML provider's
+16-word reader, position, diagnostic and render modules are under vendor/toml.
+No shared record change is needed.
+
+The current compiler prints "N/M CheckIr sites approved by Lean". In
+oracle/combined.py please accept that spelling as well as "LEAN N/M" when
+reading a successful build.

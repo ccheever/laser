@@ -32,6 +32,9 @@ def replay(rows):
         for k,v in zip(params,args):
             arg=str(v).lower() if isinstance(v,int) else lit(v)
             call.append(k+': '+arg)
+        if op=='assembled':
+            body+=f'\tvar t: FixedArray[u8,{len(args[0])+64*len(args[1])}]=fixed_new()\n'
+            call.append('edit t: t.as_mut_slice()')
         if 'edit e' in params:
             size=len(args[0].encode()) if isinstance(args[0],str) else len(args[0])
             body+=f'\tvar e: FixedArray[u32,{16*(2+size)}]=fixed_new()\n\tvar t: FixedArray[u8,{max(1,size)}]=fixed_new()\n'
@@ -83,12 +86,16 @@ def rust():
     (work/'reference.rs').write_bytes(Path('oracle/reference.rs').read_bytes())
     (work/'harvest.rs').write_bytes(Path('oracle/harvest.rs').read_bytes())
     env['CARGO_MANIFEST_DIR']=str(root/'apple/tool')
+    (work/'generated.rs').write_bytes(Path('oracle/generated.rs').read_bytes())
     (work/'bench.rs').write_bytes(Path('oracle/bench.rs').read_bytes())
     cmd=['rustc','-L','native=.', '-l','static=world','--edition=2021','-O','--test','reference.rs']
     for lib in libs.values(): cmd+=["-L","dependency="+str(lib.parent)]
     for name in ['toml','serde_json','tempfile']:
         cmd+=['-L','dependency='+str(libs[name].parent),'--extern',name+'='+str(libs[name])]
     run(cmd)
+    if mode==['generated']:
+        print(run(['./reference','generated::','--nocapture','--test-threads=1']))
+        sys.exit()
     if mode==['adapter']:
         import shutil
         for file in ['world_audit.rs','bridge.rs','world_target.rs']:
@@ -111,7 +118,15 @@ def rust():
         print(json.dumps(result))
         Path('bench.json').write_text(json.dumps(result,indent=2)+'\n')
         sys.exit()
-    out=run(['./reference','harvest','--nocapture','--test-threads=1'])
+    import shutil
+    fake=work/'recorders'
+    fake.mkdir(exist_ok=True)
+    run(['rustc','--edition=2021','-O',Path('oracle/tools.rs').resolve(),'-o',fake/'cargo'])
+    shutil.copyfile(fake/'cargo',fake/'xcrun')
+    (fake/'xcrun').chmod(0o755)
+    fixture=dict(env,PATH=str(fake))
+    for key in ('CARGO_ENCODED_RUSTFLAGS','RUSTFLAGS'): fixture.pop(key,None)
+    out=run(['./reference','harvest','--nocapture','--test-threads=1'],environment=fixture)
     print(out[out.rindex('test result:'):])
     rows=[x.split('VECTOR',1)[1] for x in out.splitlines() if 'VECTOR' in x]
     return '\n'.join(sorted(rows))+'\n',[' '.join(args),'rustc --edition=2021 -O --test reference.rs (Cargo dependencies)','./reference']
