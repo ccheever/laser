@@ -33,3 +33,4 @@ packet	max_name	s.len>4096	s.len>=4096
 packet	max_meta	size>4096	size>=4096
 packet	max_depth	peak>32	peak>=32
 packet	max_value	v.len>4096	v.len>=4096
+loans	storage_width	size<=4294967295	size<4294967295

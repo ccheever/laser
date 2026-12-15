@@ -291,3 +291,13 @@ pub fn test_forma_edit_shared_role_key() -> bool:
 	var err: FixedArray[u8,128]=fixed_new()
 	let names=b"\x05\x00\x00\x00label"
 	return forma_edit_lookup(names:, roles:, name: b"-exact-label", edit err: err.as_mut_slice())==0
+
+@export_abi
+pub fn test_forma_edit_size() -> bool:
+	var err: FixedArray[u8,128]=fixed_new()
+	if forma_edit_size(size: 4294967295, edit err: err.as_mut_slice())!=0: return false
+	let n=forma_edit_size(size: 4294967296, edit err: err.as_mut_slice())
+	if n!=57 or err.as_slice().read_u32_le(0)!=57 or err.as_slice().read_u32_le(4)!=106: return false
+	if err.as_slice().read_u32_le(8)!=1 or err.as_slice().read_u32_le(12)!=1: return false
+	if not err.as_slice().eq_at(16,b"the edit exceeds the 32-bit storage limit"): return false
+	return forma_edit_size(size: 4294967296, edit err: err.as_mut_slice().take_mut(n-1))==FORMA_SHORT

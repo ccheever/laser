@@ -83,3 +83,11 @@ pub fn forma_edit_publish(count: u32, edit order: Slice[u32]) -> bool:
 	for i in 0..<count:
 		order[i]=count-1-i
 	return true
+
+// Logical sizes reach this check before an ABI slice is constructed.
+// Report the overflow as a normal refusal without allocating that slice.
+@export_abi
+pub fn forma_edit_size(size: u64, edit err: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if size<=4294967295: return 0
+	return forma_edit_fail(edit err:, message: b"the edit exceeds the 32-bit storage limit")

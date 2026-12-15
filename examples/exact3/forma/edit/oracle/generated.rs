@@ -283,6 +283,19 @@ fn main() {
             ][r as usize % 8]
         };
         let tag = if i % 2 == 0 { "zoom" } else { "ink" };
+        // Sizes on each side of 2^32: Rust's u32 conversion decides the
+        // expected answer, K's refusal is the forma-edit diagnostic.
+        let size = (1usize << 32) - 2 + (r % 4) as usize;
+        same!(
+            "fits",
+            u32::try_from(size)
+                .map(|_| ())
+                .map_err(|_| vec![("forma-edit", 1, 1, "the edit exceeds the 32-bit storage limit".to_string())]),
+            candidate::fits(&[100, size]).map_err(|e| e
+                .into_iter()
+                .map(|d| (d.id, d.line, d.col, d.message))
+                .collect::<Vec<_>>())
+        );
         same!(
             "role_key",
             edit::role_key(&roles, q),

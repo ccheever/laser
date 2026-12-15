@@ -3,9 +3,15 @@
 fn put(b: &mut Vec<u8>, n: u32) {
     b.extend(n.to_le_bytes())
 }
+// Every offset, length and count below is at most the packet's length.
+// The adapter refuses a packet over 2^32 bytes through K before any K
+// call, so a saturated word here never reaches K.
+fn len32(n: usize) -> u32 {
+    u32::try_from(n).unwrap_or(u32::MAX)
+}
 fn string(b: &mut Vec<u8>, s: &str) -> u32 {
-    let id = b.len().try_into().unwrap();
-    put(b, s.len().try_into().unwrap());
+    let id = len32(b.len());
+    put(b, len32(s.len()));
     b.extend(s.as_bytes());
     id
 }
@@ -13,8 +19,8 @@ fn optional(b: &mut Vec<u8>, s: &Option<String>) -> u32 {
     s.as_deref().map_or(u32::MAX, |s| string(b, s))
 }
 fn sequence(b: &mut Vec<u8>, ids: &[u32]) -> u32 {
-    let id = b.len().try_into().unwrap();
-    put(b, ids.len().try_into().unwrap());
+    let id = len32(b.len());
+    put(b, len32(ids.len()));
     for &n in ids {
         put(b, n)
     }
@@ -30,7 +36,7 @@ fn pairs(b: &mut Vec<u8>, items: &[(String, String)]) -> u32 {
         .map(|(a, c)| {
             let left = string(b, a);
             let right = string(b, c);
-            let id = b.len().try_into().unwrap();
+            let id = len32(b.len());
             put(b, left);
             put(b, right);
             id
@@ -41,7 +47,7 @@ fn pairs(b: &mut Vec<u8>, items: &[(String, String)]) -> u32 {
 fn packet(ops: &[Op]) -> Vec<u8> {
     let mut bytes = vec![0; 8 + 68 * ops.len()];
     let b = &mut bytes;
-    b[..4].copy_from_slice(&u32::try_from(ops.len()).unwrap().to_le_bytes());
+    b[..4].copy_from_slice(&len32(ops.len()).to_le_bytes());
     for (i, op) in ops.iter().enumerate() {
         let mut r = [0u32; 17];
         for j in [4, 5, 6, 9, 10] {
@@ -63,6 +69,8 @@ fn packet(ops: &[Op]) -> Vec<u8> {
                 r[1] = string(b, name);
                 r[2] = pairs(b, when);
                 r[3] = string(b, value);
+                // Rust places a when line at at.min(len), so any position
+                // past u32 lands where no position lands: at the end.
                 r[4] = at.and_then(|x| x.try_into().ok()).unwrap_or(u32::MAX);
                 r[5] = optional(b, comment)
             }
@@ -92,7 +100,7 @@ fn packet(ops: &[Op]) -> Vec<u8> {
                         let a = pairs(b, w);
                         let x = string(b, v);
                         let y = optional(b, c);
-                        let id = b.len().try_into().unwrap();
+                        let id = len32(b.len());
                         put(b, a);
                         put(b, x);
                         put(b, y);

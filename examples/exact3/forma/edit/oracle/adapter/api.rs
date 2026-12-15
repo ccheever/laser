@@ -44,6 +44,34 @@ fn diagnostics(mut s: &[u8]) -> Vec<Diagnostic> {
     }
     errors
 }
+// Every slice reaches K with a 32-bit length. K decides whether each
+// size fits and its refusal replaces a narrowed length or a trap.
+pub(crate) fn fits(sizes: &[usize]) -> Result<(), Vec<Diagnostic>> {
+    let mut err = vec![0; 128];
+    for &size in sizes {
+        let wide = u64::try_from(size).unwrap_or(u64::MAX);
+        let n = k::forma_edit_size(wide, &mut err).unwrap();
+        if n != 0 {
+            return Err(diagnostics(&err[..n as usize]));
+        }
+    }
+    Ok(())
+}
+// Rust answers these calls for any size. K refuses past 2^32 bytes.
+fn must_fit(sizes: &[usize]) {
+    if let Err(e) = fits(sizes) {
+        panic!("{}", e[0].message)
+    }
+}
+// A K count already passed the size check.
+fn word(n: usize) -> u32 {
+    must_fit(&[n]);
+    u32::try_from(n).unwrap()
+}
+// Packed K answers carry a status above bit 32 and a length below it.
+fn low(x: u64) -> usize {
+    (x & 0xffff_ffff) as usize
+}
 fn restore(s: &[u8]) -> Op {
     let mut r = Reader(s);
     let line = r.word();
@@ -61,6 +89,7 @@ fn restore(s: &[u8]) -> Op {
 
 pub(crate) fn role_key(roles: &[(String, bool)], name: &str) -> Option<String> {
     let data = role_bytes(roles.iter().map(|(s, b)| (s.as_str(), *b)));
+    must_fit(&[data.len(), name.len()]);
     roles
         .get(k::forma_edit_role(&data, name.as_bytes()).unwrap() as usize)
         .map(|r| r.0.clone())
@@ -75,15 +104,17 @@ pub(crate) fn token_index(
     for t in &design.tokens {
         string(&mut names, &t.name.value);
     }
+    fits(&[data.len(), names.len(), name.len() + 128])?;
     let mut err = vec![0; name.len() + 128];
     let x = k::forma_edit_lookup(&names, &data, name.as_bytes(), &mut err).unwrap();
     if x >> 32 == 0 {
         Ok(x as usize)
     } else {
-        Err(diagnostics(&err[..x as u32 as usize]))
+        Err(diagnostics(&err[..low(x)]))
     }
 }
 pub(crate) fn meta_word(key: &str, value: &str) -> String {
+    must_fit(&[key.len() + 2 * value.len() + 4]);
     let mut buf = vec![0; key.len() + 2 * value.len() + 4];
     let n = k::forma_edit_meta(key.as_bytes(), value.as_bytes(), &mut buf).unwrap();
     buf.truncate(n as usize);
@@ -92,6 +123,7 @@ pub(crate) fn meta_word(key: &str, value: &str) -> String {
 pub(crate) fn valid(op: &Op) -> Result<(), Vec<Diagnostic>> {
     let p = packet(std::slice::from_ref(op));
     let n = p.len() + 256;
+    fits(&[n])?;
     let mut err = vec![0; n];
     let e = k::forma_edit_valid(&p, 0, &mut vec![0; n], &mut vec![0; n], &mut err).unwrap();
     if e == 0 {
@@ -117,6 +149,7 @@ impl Declaration {
     /// Convert the selected declaration to an operation.
     pub fn set(&self, value: &str) -> Result<Op, Vec<Diagnostic>> {
         let name = self.name.value.clone();
+        fits(&[name.len() + 256, value.len()])?;
         let mut err = vec![0; name.len() + 256];
         match k::forma_edit_declare(
             name.as_bytes(),
@@ -154,7 +187,9 @@ impl EditNames {
     /// Parse and index the design.
     pub fn parse(text: &str, vocab: &Vocab) -> Result<Self, Vec<Diagnostic>> {
         let s = text.as_bytes();
+        fits(&[s.len()])?;
         let count = k::forma_lines(s, &mut []).unwrap() as usize;
+        fits(&[s.len() + 40 * count + 256, 8 * count, 2 * count + 1])?;
         let mut t = vec![0; s.len() + 40 * count + 256];
         loop {
             let code = k::forma_parse(
@@ -166,10 +201,11 @@ impl EditNames {
             )
             .unwrap();
             if code >> 32 == 2 {
+                fits(&[2 * t.len()])?;
                 t.resize(2 * t.len(), 0);
                 continue;
             }
-            t.truncate(code as u32 as usize);
+            t.truncate(low(code));
             if code >> 32 == 1 {
                 return Err(diagnostics(&t));
             }
@@ -203,6 +239,7 @@ impl EditNames {
     }
     /// Resolve one qualified or bare name.
     pub fn resolve(&self, name: &str) -> Result<&Declaration, Vec<Diagnostic>> {
+        fits(&[self.t.len() + self.rows.len() * 6 + name.len() + 256])?;
         let mut err = vec![0; self.t.len() + self.rows.len() * 6 + name.len() + 256];
         let x = k::forma_edit_resolve(
             &self.t,
@@ -216,7 +253,7 @@ impl EditNames {
         if x >> 32 == 0 {
             Ok(&self.names[x as usize])
         } else {
-            Err(diagnostics(&err[..x as u32 as usize]))
+            Err(diagnostics(&err[..low(x)]))
         }
     }
 }
@@ -232,17 +269,17 @@ fn projection(
     let d = crate::params::defaults(crate::params::laid(&crate::parse(src)?, params));
     let f = crate::check_design(d, vocab)?;
     let mut loan = Parts::default();
-    loan.tag(f.tokens.len() as u32);
+    loan.tag(word(f.tokens.len()));
     for t in f.tokens {
-        loan.tag(t.values.len() as u32);
+        loan.tag(word(t.values.len()));
         for v in t.values {
             let r = Parts::loan(&Some(v));
-            loan.tag(r.shape.len() as u32);
+            loan.tag(word(r.shape.len()));
             loan.shape.extend(r.shape);
             loan.numbers.extend(r.numbers)
         }
     }
-    loan.tag(f.icons.len() as u32);
+    loan.tag(word(f.icons.len()));
     for icon in f.icons {
         loan.opt(&icon.sf);
         loan.opt(&icon.material);
@@ -269,8 +306,12 @@ fn drive(
     let mut grow = 1usize;
     loop {
         let s = text.as_bytes();
+        fits(&[s.len(), p.len()])?;
         let rows = k::forma_lines(s, &mut []).unwrap() as usize;
-        let n = (s.len() + p.len() + 256) * grow;
+        let n = (s.len() + p.len() + 256)
+            .checked_mul(grow)
+            .unwrap_or(usize::MAX);
+        fits(&[n + 4 * s.len(), n + 40 * rows, 6 * rows])?;
         let mut scan = vec![0; 6 * rows];
         let mut words = vec![0; n];
         let mut tape = vec![0; n + 40 * rows];
@@ -296,7 +337,7 @@ fn drive(
             0 => {}
             1 => return Err(diagnostics(&err[..res[3] as usize])),
             2 => {
-                grow = grow.checked_mul(2).unwrap();
+                grow = grow.saturating_mul(2);
                 continue;
             }
             6 => return Ok(None),
@@ -330,10 +371,10 @@ fn drive(
             loans.push(Some(restore(&inv[..res[4] as usize])));
         }
         text = next;
-        start = res[0] as u32;
+        start = u32::try_from(res[0]).unwrap();
         if res[1] == 0 || mode >= 4 {
             let mut order = vec![0; loans.len()];
-            assert!(k::forma_edit_publish(loans.len().try_into().unwrap(), &mut order).unwrap());
+            assert!(k::forma_edit_publish(word(loans.len()), &mut order).unwrap());
             let inverse = order
                 .into_iter()
                 .map(|id| loans[id as usize].take().unwrap())
