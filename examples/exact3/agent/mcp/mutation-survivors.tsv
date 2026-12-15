@@ -1,7 +1,7 @@
 file	line	was	became	reason
 describe.lsrk	31	<	<=	Registration rejects duplicate parameter names. Each key is visited once per pass and differs from every earlier best, so equality cannot occur.
 wire.lsrk	56	or	and	Offset zero has width zero in mcp_end. Comparing it with any present token still returns false since even an empty JSON string has two bytes. Both absent offsets still take the guard.
-wire.lsrk	178	<	<=	base_quote returns negative on failure and at least two on success for the enclosing quotes. Zero is unreachable.
+wire.lsrk	176	<	<=	base_quote returns negative on failure and at least two on success for the enclosing quotes. Zero is unreachable.
 limits.lsrk	26	1	0	The bound applies to u64. The only newly accepted input is zero, which the success return casts to zero, the same refusal sentinel.
 dev_preflight.lsrk	59	>=	>	The host emits complete JSON strings. Starting just inside the opening quote, base_unit consumes one complete character per step. The closing quote stops the scan before the end of the packet.
 dev_preflight.lsrk	164	false	true	This call always requests a hole. mcp_diag returns after the hole's line field before it consults the summary flag.

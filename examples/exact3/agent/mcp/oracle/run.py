@@ -110,6 +110,10 @@ def harvest():
     errors=run(2,work/'errors',cwd=empty)
     assert errors==Path('oracle/errors.jsonl').read_text()
     (work/'errors.jsonl').write_text(errors)
+    compile_rs(root/'oracle/refusals.rs','--extern','exact_agent_mcp='+libs['exact_agent_mcp'],'-o',work/'refusals')
+    refusals=run(2,work/'refusals',cwd=empty)
+    assert refusals==Path('oracle/refusals.jsonl').read_text()
+    e['refusal_cases']=len(refusals.splitlines())
     compile_rs(root/'oracle/harvest.rs','--crate-type=rlib','--extern','stock='+libs['exact_agent_mcp'],'-o',work/'libharvest.rlib')
     os.environ['CARGO_MANIFEST_DIR']=str(rust/'agent/mcp')
     binary='CARGO_BIN_EXE_exact-agent-mcp'

@@ -50,7 +50,7 @@ def main():
         w=Path(tmp)
         (w/'fault.lsrk').write_text(src)
         (w/'checks.h').write_text('static int private_checks(void) { bool ok;\n'+
-            ''.join(f'if(laser_{name}(&ok)||!ok) return 1;\n' for name in tests)+'return 0;}\n')
+            ''.join(f'if(laser_{name}(&ok)||!ok) {{printf("FAIL {name}\\n");return 1;}}\n' for name in tests)+'return 0;}\n')
         subprocess.run([os.environ['LASER'],'build','fault.lsrk','--dev','--lean',
                         '--emit-abi','abi','--static-lib','libfault.a'],cwd=w,check=True,stdout=subprocess.DEVNULL)
         subprocess.run(['clang','-std=c11','-ffp-contract=off','-Iabi','-I.',driver,'libfault.a','-lm','-o','replay'],cwd=w,check=True)
