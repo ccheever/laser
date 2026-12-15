@@ -298,9 +298,9 @@ pub(crate) fn root_value(style: &StyleProps) -> bool {
     })
 }
 
-fn style_error(id: StyleId, kind: u32, text: &str) -> String {
+fn style_error(id: StyleId, kind: u32, handle: u32, text: &str) -> String {
     web_string(96, |dst| {
-        k::web_styles_error(id as u32, kind, text.as_bytes(), dst).unwrap()
+        k::web_styles_error(id as u32, kind, handle, text.as_bytes(), dst).unwrap()
     })
 }
 fn color_tag(color: exact_kernel_style::ColorValue) -> u8 {

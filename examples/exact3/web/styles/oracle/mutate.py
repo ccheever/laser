@@ -35,7 +35,8 @@ if edit=='projection.lsrk':
     parts.extend([definition(types,'WebLayoutDefaults'),closure('motion_equal_ascii num_float num_unsigned'),
         source('registry.lsrk'),source('layout.lsrk'),source('styles.lsrk'),source(edit),projections()])
 if edit=='validation.lsrk':
-    parts.extend([source('registry.lsrk'),source(edit),P('oracle/validation.lsrk').read_text()])
+    parts.extend([closure('num_unsigned'),definition(source('projection.lsrk'),'web_styles_unsigned'),
+        source('registry.lsrk'),source(edit),P('oracle/validation.lsrk').read_text()])
 path=root/'joined.lsrk'
 path.write_text('\n'.join(parts))
 binary=root/'mutated.wasm'
