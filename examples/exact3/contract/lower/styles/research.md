@@ -1460,3 +1460,21 @@ one. It matched one million cases per entry and caught 29 individual
 skipped bindings. The 49 registry, 730 declaration, 144 store and 128
 paint inputs passed in 141 native and 141 Wasm tests with the private
 probes. See sizes335 for the library and portable check counts.
+
+At 10bc96d5b7 the two JSON renderers run their input parser in
+measurement mode before writing the final bytes. A finite number
+therefore formats twice. An unchanged UTF-8 byte counts directly.
+The base encoder supplies the escaped length of each special byte.
+Rust lends an exact output buffer and verifies the returned count.
+This removes the growth loops and the need to repeat a whole table
+on a short buffer. It makes no claim of faster execution.
+
+The replay checks 385 atom JSON inputs, 198 decoration JSON inputs,
+six binding sequences and 49 registry fixtures, including all shorter
+output slices. The 226 native and 226 Wasm tests passed. All 36 seeded
+changes were detected, including one that needed the second input
+window. The generator with seed 0x11212031 compared lengths and bytes
+against serde_json and rejected invalid UTF-8. All 31 individual
+bypasses were detected. A separate kmutate run with one sample per
+file and seed 1254 detected the changes in atom_registry, atom_json
+and decor_json. See measure335 in evidence.json.
