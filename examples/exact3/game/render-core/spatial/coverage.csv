@@ -1,8 +1,8 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-game/render-core/src/spatial.rs,543,src,untouched,0,,Pending differential
-game/render-core/src/spatial/cell.rs,208,src,untouched,0,,Pending differential
-game/render-core/src/spatial/geometry.rs,178,src,untouched,0,,Pending differential
-game/render-core/src/spatial/store.rs,147,src,untouched,0,,Pending differential
+game/render-core/src/spatial.rs,543,src,partial,2,spatial/store.lsrk spatial/planes.lsrk,"K owns rebind and pending transitions, band keys, visibility and span edges. Rust holds observer rows, seek, hooks, owner validation and queues"
+game/render-core/src/spatial/cell.rs,208,src,complete,2,spatial/cell.lsrk,"K computes key, radial work, membership, settle and placement. Adapter supplies pair and 21 result words"
+game/render-core/src/spatial/geometry.rs,178,src,complete,2,spatial/geometry.lsrk spatial/planes.lsrk,"Morton, union, sweep, plane extraction and conservative rejection in K. Six plane records are 54 u64 words"
+game/render-core/src/spatial/store.rs,147,src,partial,2,spatial/store.lsrk,"K handles arriving membership and rekey word. Rust traverses Store, retains rows, invalidates and refits chunks"
 game/render-core/tests/spatial_bound.rs,81,test,untouched,0,,Pending differential
 game/render-core/tests/spatial_transition.rs,207,test,untouched,0,,Pending differential
 game/render-core/tests/unit/cull_edits.rs,290,test,untouched,0,,Pending differential

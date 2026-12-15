@@ -94,7 +94,7 @@ def join(groups):
             code = index_data()+code
         if unit=='storage/endpoints.lsrk':
             from providers import pose_math
-            code = pose_math()+code
+            code = pose_math((root/'spatial/sources.order').exists())+code
         for name in re.findall(r'^(?:pub )?(?:fn|record|sum|const|owner) +(\w+)',code,re.M):
             if name in symbols:
                 raise ValueError(f'{unit} duplicates {name} from {symbols[name]}')

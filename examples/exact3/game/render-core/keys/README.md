@@ -33,6 +33,6 @@ and `./check.sh bench` for alternating optimized assembly timings.
   The probe in oracle/baked.py builds that profile without the prelude
   and assembly module.
 
-The harness has 138 Rust oracle lines, 135 generated-input harness lines, 42 Rust benchmark lines, 197 K
+The harness has 138 Rust oracle lines, 135 generated-input harness lines, 44 Rust benchmark lines, 197 K
 replay lines, 106 Rust adapter lines and 94 Python setup and probe lines.
 The top-level group runner and integration driver are shared.

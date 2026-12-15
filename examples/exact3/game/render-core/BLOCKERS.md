@@ -411,3 +411,26 @@ parent triggers LSR1003. See [the proposal](tail-length.rfc.md).
   the product to lanes first passed. The sibling blend function and
   the Wasm bundle replay showed the same symptom. The desired form
   is the direct bounded product after the widened capacity check.
+
+## Spatial observer and store
+
+The native and Wasm builds accept RcBox3. The remaining boundary is
+the live order observer. Reproduce by reading the entry.key owner in
+src/order.rs and running the unchanged tests/unit/cull_edits.rs
+mixed_chunks_emit_forward_with_linear_span_copies and
+narrow_batches_seek_the_first_overlapping_band. Both construct the
+Rust ChunkBox and Band layouts directly. The latter switches seek
+strategy to catch a scan of every prefix. Serializing an entire chunk
+for each query loses that bound. The current adapter calls K for each
+visited band, its box and its run transition. The Rust observer still
+owns the binary seek, entries, callbacks and publishing the spans.
+Store::sync_spatial also passes mutable chunks, order and the observer
+into List::rekey. The same &[Entry] ownership reproducer above applies.
+Until the order observer can lend a stable K directory across these
+callbacks, spatial.rs and spatial/store.rs stay partial.
+
+The spatial replay also tried to pass dst.as_mut_slice().take(20) to
+an edit Slice[u32] argument. The compiler reports LSR0105, expected
+MutSlice[u32], found Slice[u32]. Separate arrays of length 20 and 21
+test both sides. I would like a checked mutable prefix with the same
+exclusive loan.

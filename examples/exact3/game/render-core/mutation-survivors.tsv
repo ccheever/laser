@@ -72,3 +72,6 @@ keys/shader.lsrk	22	timed	true	SURVIVED	Without a time field the prefix and rema
 keys/shader.lsrk	24	>=	>	SURVIVED	The checked prelude is constant. The first match starts at byte 336 of 4720, with 4384 bytes remaining. Neither the guard nor the stopping point changes.
 keys/shader.lsrk	24	-	+	SURVIVED	The checked prelude is constant. The first match starts at byte 336 of 4720, with 4384 bytes remaining. Neither the guard nor the stopping point changes.
 keys/tokens.lsrk	21	<	<=	SURVIVED	At EOF base_scalar returns the invalid-scalar sentinel. That path and falling out of the comment scan both return token zero without advancing.
+spatial/planes.lsrk	53	>=	>	SURVIVED	Only zero coefficients select a different corner. Multiplying by either finite coordinate gives zero. The sign of zero cannot affect the strict rejection test.
+spatial/planes.lsrk	56	>	>=	SURVIVED	The replacement chooses the other equal absolute magnitude. Both magnitudes are nonnegative with a cleared sign bit.
+spatial/cell.lsrk	94	false	true	SURVIVED	rc_place_cell already proved at least 21 output words. Writing six words starting at 4 cannot fail.

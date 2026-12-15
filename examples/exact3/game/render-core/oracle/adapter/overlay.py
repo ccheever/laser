@@ -95,7 +95,7 @@ def prepare(run, work, rust, target, laser):
         order.write_text(module['order_module'](order.read_text()))
         poses=overlay/'game/render-core/src/poses.rs'
         poses.write_text(module['poses_module'](poses.read_text()))
-        for group in ('values','keys'):
+        for group in ('values','keys','spatial'):
             script=here.parents[1]/group/'oracle/prepare.py'
             if script.is_file():
                 runpy.run_path(str(script))['install'](overlay/'game/render-core/src')
@@ -186,6 +186,18 @@ def integrate(run, work, rust, target, laser):
         import runpy
         baked=runpy.run_path(str(here.parents[1]/'keys/oracle/baked.py'))
         groups['keys']['baked_probe']=baked['check'](run,work,overlay,laser,log)
+    if (here.parents[1]/'spatial/oracle/prepare.py').exists():
+        files+=['spatial.rs','spatial/cell.rs','spatial/geometry.rs','spatial/store.rs']
+        groups['spatial']={}
+        for key in ['spatial::geometry::tests','spatial::edit_tests','records::spatial_store::work_tests',
+                    'spatial_bound','spatial_transition']:
+            cases=re.findall(r'test '+key+r'::([\w:]+) \.\.\. ok',log)
+            assert cases,key
+            groups['spatial'][key]=cases
+            if key.startswith('spatial_'):
+                pixels=run('cargo','test','--offline','--locked','-p','exact-game-render-core','--test','suite',
+                           key+'::','--','--show-output','--test-threads=1',cwd=overlay/'game',label=key+'.log')
+                readback(key,pixels,len(cases))
     return dict(files=files,group_cases=groups,dependent='exact-game-2d',
                 lit_scheduled=seen,post_baseline_readback=base_count,pose_ends_readback=end_count,skipped_readbacks=skipped,order_queries=spans,storage_cases=storage_cases,exact_game_post_selected=1,packages=by_package,
                 passed=sum(int(x) for x,y in results),ignored=sum(int(y) for x,y in results),

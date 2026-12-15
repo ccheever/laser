@@ -459,3 +459,10 @@ See the [keys study](keys/research.md) for the decoder corpus and the
 three-arm timing. A faster precomputed assembly path than the shipping
 builder still trails allocation-matched Rust. The provider implementations
 of SHA-256 and FNV-1a are used unchanged.
+
+## Spatial geometry and cells
+
+[Spatial results](spatial/research.md) include both Rust baselines,
+the halo needed for clip cancellation, cost of retaining a cell and
+a proposed fixed-extent borrow experiment. The observer and backing
+store remain on the Rust side of the seam.
