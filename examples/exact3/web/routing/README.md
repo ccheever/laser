@@ -52,8 +52,9 @@ No external handles survive a call. Shipping Rust stays in place.
 
 ## Linked providers
 
-The full comparison links the history group’s stores_live proof for router writes. Other sibling calls use Rust. A second [joined
-probe](providers.json) replaces the scroll session with the landed
+The full comparison links the history group’s stores_live proof for router
+writes. Other sibling calls use Rust. A second [joined
+probe](providers.json) builds the scroll session with the
 history writer, applies the retention transform, emits the URL codec
 and uses the expressions group’s stateless script wrapper. The joined
 probe reuses provider sources and their packet projections in the
@@ -67,8 +68,8 @@ Source the lane environment. RUST_TREE may point to another clean copy at
 the same pin. Keep CARGO_TARGET_DIR and LASER_CACHE_DIR in scratch. Run
 `./check.sh` here to build, harvest and compare both Rust oracles, replay
 the vectors, seed faults, link the scratch tree, run the two package suites
-and compare publication with the stock crate. Then run the joined
-joined provider probe. The command records
+and compare publication with the stock crate. The same command runs
+the joined provider probe. It records
 `evidence.json` and `providers.json` and exits nonzero on integration failure. The debug Cargo
 profile, explicit ignored publication walk and fresh workspace copy are
 expensive. Do not share the same scratch target across concurrent runs.
@@ -115,7 +116,6 @@ per thread and entry. The shorter writer keys count finished writes.
 The checks overlap. They cannot be added as distinct test cases.
 
 See [provider reproducers](repro/README.md) and [handoff](NOTES.md).
-
 
 [Library reach](oracle/library.tsv) groups completed bindings by the
 original test thread. A dash identifies the active tests with no recorded
