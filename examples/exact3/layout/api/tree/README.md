@@ -52,7 +52,7 @@ The adapters copy a scratch workspace, replace the selected bodies and
 leave the test cases intact.
 
 The adapter directory contains 848 lines of scaffolding, including its
-K wire codecs. The other oracle files contain 1,424 lines of harness
+K wire codecs. The other oracle files contain 1,495 lines of harness
 and test code, excluding vectors, pin and samples. Neither figure counts
 towards Rust lines ported.
 
