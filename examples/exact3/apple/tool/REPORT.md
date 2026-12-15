@@ -31,6 +31,8 @@ targeted selection replays and joined library checks below. The full
 selection sweep is running. The previous full selection and integration
 results refer to 2f0700f0. The old 59-source sweep was stopped when
 the compiler changed. No mixed run contributes to these totals.
+The first new full run stopped at the generated helper with E0425
+and E0422 for KindRefusal. The helper now includes the harvested type.
 
 * All 97 shared declarations and their 646 fields passed across modules
   on three native arms and Wasm. The 61-file joined archive had 2,052

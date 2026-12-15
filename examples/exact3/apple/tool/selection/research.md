@@ -378,3 +378,10 @@ Only the two unrelated tag and property values listed in the ledger
 remained. All 69 bypasses were rejected. All 1,628 portable and native
 cases passed. The complete mixed-plan retest retained just the four
 unused capacities discussed above.
+
+The first full update 4 check stopped at the generated comparison
+with E0425 and E0422, "cannot find type KindRefusal in this scope"
+and "cannot find struct, variant or union type KindRefusal in this
+scope". The harvested comparison and adapter probe already included
+at_kind_type.in. The generated comparison now imports the same
+verbatim declaration before the private function excerpts.
