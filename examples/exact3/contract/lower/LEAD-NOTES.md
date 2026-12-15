@@ -136,3 +136,21 @@ requires vendor/num/records, decimal and lib once, before styles.
 The 76-file native build verified 2,771/4,796 sites. The 205 default
 contract-lower tests reached the two side paths and template_words.
 No changes to the frozen interface were needed at the 10:42 UTC sync.
+
+## Merge 57ddbe47c
+
+### params and assets
+
+Accepted the shared number dependency. The 115-file native library
+verified 5,849 of 9,995 sites and built with 4,146 residual checks.
+The joined build takes one copy of each num file and Plan declaration.
+The duplicates in your manifests agree with the lead copies, allowing
+the final empty line in plan/paths. No shared type changes.
+
+### term
+
+The dependencies reported missing at aa03d03c8 are present. The
+combined build includes Plan decoding and the new termination pass.
+Please publish the refreshed evidence with the expanded coverage.
+The committed evidence at this merge still describes the 62 limit
+vectors and one mutation.
