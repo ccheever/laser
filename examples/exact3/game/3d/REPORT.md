@@ -8,11 +8,20 @@ Animation was reserved at 09:01 and sockets at 09:59.
 
 | Highest rung reached | Files | Rust lines | Scope |
 |---|---:|---:|---|
-| Awaiting evidence | 53 | 14,898 | 13 sources, 36 tests and four examples |
+| Awaiting evidence | 49 | 13,609 | 10 sources, 35 tests and four examples |
 | 1 only | 3 | 182 | Animated browser export, palette stages and the timing test |
-| 2 only | 4 | 559 | Animated drawing and model sync, cluster slack and the model setup example |
+| 2 only | 8 | 1,848 | Animated drawing and model sync, cluster slack, the model setup example and four partial socket files |
 | 3, integrated | 82 | 21,734 | 26 sources (8,105), 54 test files (13,575) and two examples (54). Includes three partial animation rows. |
 | 4 | 0 | 0 | Reserved for the coordinator |
+
+## First socket comparison
+
+The standalone socket check passed both replay batches on all three
+arms and caught all 15 directed edits. Both targets had 158 approvals
+and 55 residual checks. The original attachment builder produced 32
+looks and draw words. The private encoder supplied 65 complete rows.
+The test also checks short destinations, malformed matrices, resets and
+the untouched suffix. No socket file has a joined claim yet.
 
 ## Joined run through animation sampling
 

@@ -1,0 +1,50 @@
+@export_abi
+pub fn test_g3_joint_looks() -> bool:
+	facets fuel
+	for i in 0..<32:
+		let v=G3_JOINT_ATTACH.tail(i*32)
+		var host=i+2
+		if (i&2)!=0: host=0
+		if (i&1)!=0: host=host+13
+		var size: u32=5
+		if (i&8)!=0: size=6
+		var row=g3_at_joint_new(index: host, generation: 0, first: 7, count: size)
+		if row.overlay!=0 or row.view!=0 or row.offset_pose!=0: return false
+		row=g3_at_joint_offset(joint: row, pose: i+1)
+		if (i&4)!=0: row=g3_at_joint_in_view(joint: row, view: 0)
+		if row.host!=((as_u64(v.read_u32_le(0))<<32)|as_u64(v.read_u32_le(4))): return false
+		if row.name_first!=7 or row.name_count!=v.read_u32_le(8): return false
+		if as_u32(row.overlay)!=v.read_u32_le(12) or row.view!=v.read_u32_le(16): return false
+		if row.offset_pose!=i+1: return false
+		if f32_to_bits(f64_to_f32(u32_to_f64(row.offset_pose))-17.0)!=v.read_u32_le(20): return false
+		if g3_socket_words(word: v.read_u32_le(24), attached: (i&1)!=0)!=v.read_u32_le(28): return false
+	let f=g3_at_joint_new(index: 0xffffffff, generation: 0x87654321, first: 8, count: 0)
+	let scoped=g3_at_joint_in_view(joint: f, view: 0xffffffff)
+	if scoped.host!=0xffffffff87654321 or scoped.view!=0xffffffff or scoped.overlay!=1: return false
+	return true
+
+@export_abi
+pub fn test_g3_socket_rows() -> bool:
+	facets fuel
+	var words: FixedArray[u32,12]=fixed_new()
+	var dst: FixedArray[u8,68]=fixed_new()
+	for i in 0..<65:
+		let v=G3_JOINT_PACKED.tail(i*116)
+		for j in 0..<12: words[j]=v.read_u32_le(4+j*4)
+		for j in 0..<68: dst[j]=219
+		let n=v.read_u32_le(0)*12
+		if g3_socket_encode(words: words.as_slice().take(n), reset: false, edit dst: dst.as_mut_slice())!=64: return false
+		for j in 0..<64:
+			if dst[j]!=v[52+j]: return false
+		for j in 64..<68:
+			if dst[j]!=219: return false
+	var edge: FixedArray[u8,64]=fixed_new()
+	var short: FixedArray[u8,63]=fixed_new()
+	short[0]=12
+	edge[63]=91
+	if g3_socket_encode(words: words.as_slice(), reset: true, edit dst: short.as_mut_slice())!=0 or short[0]!=12: return false
+	if g3_socket_encode(words: words.as_slice().take(11), reset: false, edit dst: edge.as_mut_slice())!=0 or edge[63]!=91: return false
+	if g3_socket_encode(words: words.as_slice(), reset: true, edit dst: edge.as_mut_slice())!=64: return false
+	for i in 0..<64:
+		if edge[i]!=0: return false
+	return true
