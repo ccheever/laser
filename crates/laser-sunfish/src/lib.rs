@@ -331,15 +331,13 @@ impl SunfishCache {
                 for &pid in &f.params {
                     let l = &f.locals[pid.0 as usize];
                     let pass = c_param_passing(l.ty, l.mode, &module.records).tag();
-                    let _ = write!(s, "{:?}:{}:{:?}@{pass},", l.mode, l.name, l.ty);
+                    let _ = write!(s, "{:?}:{}:", l.mode, l.name);
+                    ir_hash::public_type(module, l.ty, &mut s);
+                    let _ = write!(s, "@{pass},");
                 }
-                let _ = write!(
-                    s,
-                    ")->{:?}|facets={:?}|cert={:?}|req=[",
-                    f.ret_ty,
-                    f.facets,
-                    f.certify,
-                );
+                s.push_str(")->");
+                ir_hash::public_type(module, f.ret_ty, &mut s);
+                let _ = write!(s, "|facets={:?}|cert={:?}|req=[", f.facets, f.certify);
                 for req in &f.requires {
                     hash_pure_canonical(req, &mut s);
                     s.push(';');
@@ -572,6 +570,7 @@ impl SunfishCache {
         if let Some(d) = laser_verify::audit_spec_vacuity(module).first() {
             return Err(format!("{} {}", d.code, d.message));
         }
+        module.validate_record_slots()?;
         let spec_hash = blake3_hex(&Self::compute_lsri_bytes(module));
         let hash = Self::compute_normalized_ir_hash(module, &[]);
         let (witness, sites) = laser_verify::build_module_lsrw(module, &hash, &spec_hash);
@@ -590,6 +589,7 @@ impl SunfishCache {
         deps: &[(String, String)],
         k: bool,
     ) -> Result<(String, LeanInput, Option<WitnessDiagTable>), String> {
+        module.validate_record_slots()?;
         let (lsri_hash, _) =
             self.put_blob(CachePartition::Core, &Self::compute_lsri_bytes(module))?;
         let hash = Self::compute_normalized_ir_hash(module, deps);
@@ -865,6 +865,7 @@ impl SunfishCache {
         policy: BuildPolicy,
         symbol_prefix: &str,
     ) -> Result<BuildArtifact, String> {
+        module.validate_record_slots()?;
         let lsri_bytes = Self::compute_lsri_bytes(module);
         let (lsri_hash, _) = self.put_blob(CachePartition::Core, &lsri_bytes)?;
         let pre_ir_hash = Self::compute_normalized_ir_hash(module, dep_lsri_hashes);

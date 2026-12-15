@@ -78,6 +78,7 @@ fn elaborate_inner(
     elab.seed_imports(imports);
     let mut module = elab.elaborate_file(&parsed.ast);
     let used = std::mem::take(&mut elab.used_imports);
+    crate::k_program::check_record_imports(&mut module, imports);
     check_tier0(&mut module);
     crate::drops::insert_explicit_drops(&mut module);
     crate::field_reads::lower(&mut module);
@@ -148,11 +149,18 @@ impl<'a> Elaborator<'a> {
     fn seed_imports(&mut self, imports: &[(ModuleInterface, Vec<String>, Span)]) {
         // A type ID only names a slot in its defining module. Allocate all
         // imported slots before interpreting any payload or signature.
+        let mut schemas = BTreeMap::new();
         let mut next_record = 0u32;
         let mut next_sum = 0u32;
         for (iface, syms, _) in imports {
             for sym in syms {
-                if iface.records.contains_key(sym) {
+                if let Some(rec) = iface.records.get(sym) {
+                    if iface.native_slots.is_some()
+                        && rec.defining_mod == iface.name
+                        && rec.name == *sym
+                    {
+                        schemas.insert(sym, rec);
+                    }
                     self.record_by_name
                         .insert(sym.clone(), RecordId(next_record));
                     next_record += 1;
@@ -185,23 +193,32 @@ impl<'a> Elaborator<'a> {
                     | Ty::RootSlot(r)
                     | Ty::Ptr32(r) => {
                         let name = iface.record_names.get(r.0 as usize);
-                        let mapped =
-                            name.and_then(|n| self.record_by_name.get(n))
-                                .map(|&id| match ty {
-                                    Ty::Arena(_) => Ty::Arena(id),
-                                    Ty::Pool(_) => Ty::Pool(id),
-                                    Ty::RowEdit(_) => Ty::RowEdit(id),
-                                    Ty::SlabView(_) => Ty::SlabView(id),
-                                    Ty::View { mutable, .. } => Ty::View {
-                                        target: id,
-                                        mutable,
-                                    },
-                                    Ty::Handle(_) => Ty::Handle(id),
-                                    Ty::ArenaHandle(_) => Ty::ArenaHandle(id),
-                                    Ty::RootSlot(_) => Ty::RootSlot(id),
-                                    Ty::Ptr32(_) => Ty::Ptr32(id),
-                                    _ => Ty::Record(id),
-                                });
+                        // @ref LLP 0040.001.000#calls-with-an-explicit-shared-declaration
+                        // A provider's numeric slot has no meaning here. Require
+                        // the exact type from a direct import in either order.
+                        let mapped = name
+                            .filter(|n| match &iface.native_slots {
+                                Some(slots) => slots.get(&r).zip(schemas.get(n)).is_some_and(
+                                    |(expected, actual)| expected.same_declaration(actual),
+                                ),
+                                None => true,
+                            })
+                            .and_then(|n| self.record_by_name.get(n))
+                            .map(|&id| match ty {
+                                Ty::Arena(_) => Ty::Arena(id),
+                                Ty::Pool(_) => Ty::Pool(id),
+                                Ty::RowEdit(_) => Ty::RowEdit(id),
+                                Ty::SlabView(_) => Ty::SlabView(id),
+                                Ty::View { mutable, .. } => Ty::View {
+                                    target: id,
+                                    mutable,
+                                },
+                                Ty::Handle(_) => Ty::Handle(id),
+                                Ty::ArenaHandle(_) => Ty::ArenaHandle(id),
+                                Ty::RootSlot(_) => Ty::RootSlot(id),
+                                Ty::Ptr32(_) => Ty::Ptr32(id),
+                                _ => Ty::Record(id),
+                            });
                         (name, mapped)
                     }
                     _ => return ty,
@@ -219,10 +236,13 @@ impl<'a> Elaborator<'a> {
                             name.map_or("?", String::as_str),
                             iface.name
                         ),
-                        hint: Some(
-                            "Explicitly import the payload types along with the function or aggregate."
-                                .into(),
-                        ),
+                        hint: Some(match (ty, &iface.native_slots) {
+                            (Ty::Record(id), Some(slots)) if slots.contains_key(&id) => {
+                                let r = &slots[&id];
+                                format!("Import {} directly from {}.lsrk in both modules.", r.name, r.defining_mod)
+                            }
+                            _ => "Explicitly import the payload types along with the function or aggregate.".into(),
+                        }),
                     });
                     Ty::Hole
                 }
@@ -249,6 +269,10 @@ impl<'a> Elaborator<'a> {
                         .map(|(name, ty)| FieldLayout::pending(name, remap(*ty)))
                         .collect();
                     self.records.push(RecordDef {
+                        defining_mod: iface
+                            .native_slots
+                            .as_ref()
+                            .map(|_| rec.defining_mod.clone()),
                         ownership: OwnershipKind::Copy,
                         id,
                         name: rec.name.clone(),
@@ -368,6 +392,7 @@ impl<'a> Elaborator<'a> {
                     let export_abi = r.attrs.iter().any(|a| a.name == "export_abi")
                         || r.kind == RecordKind::Slab;
                     self.records.push(RecordDef {
+                        defining_mod: None,
                         ownership: OwnershipKind::Copy,
                         id,
                         name: r.name.clone(),

@@ -7,6 +7,45 @@ use laser_ir::*;
 
 use crate::{ExecOutcome, Flow, PilotState, PilotTrap, Val, ViewAliasMap};
 
+// @ref LLP 0040.001.000#calls-with-an-explicit-shared-declaration
+// K imports carry flat integer records. Their fields already have the
+// right values, but their tags are local to the module that made them.
+fn cross_record(
+    value: &mut Val,
+    from: &IrModule,
+    from_ty: Ty,
+    to: &IrModule,
+    to_ty: Ty,
+) -> Result<(), PilotTrap> {
+    if !from.closed_calls || !to.closed_calls {
+        return Ok(());
+    }
+    let invalid = || PilotTrap::Unsupported("inconsistent imported record".into());
+    match (value, from_ty, to_ty) {
+        (Val::Record(tag, fields), Ty::Record(a), Ty::Record(b)) if *tag == a => {
+            let x = RecordDef::resolved(&from.records, a).ok_or_else(invalid)?;
+            let y = RecordDef::resolved(&to.records, b).ok_or_else(invalid)?;
+            if x.origin(&from.name) != y.origin(&to.name)
+                || x.name != y.name
+                || x.size != y.size
+                || x.align != y.align
+                || fields.len() != x.fields.len()
+                || x.fields.len() != y.fields.len()
+                || x.fields
+                    .iter()
+                    .zip(&y.fields)
+                    .any(|(u, v)| u.name != v.name || u.ty != v.ty || u.offset != v.offset)
+            {
+                return Err(invalid());
+            }
+            *tag = b;
+        }
+        (_, Ty::Record(_), _) | (_, _, Ty::Record(_)) => return Err(invalid()),
+        _ => {}
+    }
+    Ok(())
+}
+
 /// Evaluate a pure typed `IrStmt::BuiltinCall` on already-evaluated operand values.
 pub(crate) fn eval_pure_builtin(name: &str, vals: &[Val]) -> Option<Val> {
     match (name, vals) {
@@ -245,12 +284,33 @@ impl<'a> PilotState<'a> {
                         imp.module
                     ))
                 })?;
+            if target_fn.params.len() != args.len() || imp.params.len() != args.len() {
+                return Err(PilotTrap::Unsupported(format!(
+                    "inconsistent arity for {target_name}"
+                )));
+            }
             let mut cvals = Vec::with_capacity(args.len());
-            for (_, a) in args {
-                cvals.push(self.eval_pure(a, f, env, None)?);
+            for (i, (_, a)) in args.iter().enumerate() {
+                let mut v = self.eval_pure(a, f, env, None)?;
+                let parameter = &target_fn.locals[target_fn.params[i].0 as usize];
+                cross_record(
+                    &mut v,
+                    self.module,
+                    imp.params[i].2,
+                    target_mod,
+                    parameter.ty,
+                )?;
+                cvals.push(v);
             }
             match self.eval_fn_in_module(target_mod, target_fn.id, &mut cvals) {
-                ExecOutcome::Return(rv) => {
+                ExecOutcome::Return(mut rv) => {
+                    cross_record(
+                        &mut rv,
+                        target_mod,
+                        target_fn.ret_ty,
+                        self.module,
+                        imp.ret_ty,
+                    )?;
                     for (i, (m, a)) in args.iter().enumerate() {
                         if matches!(
                             m,
