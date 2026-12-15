@@ -33,11 +33,18 @@ def mutate(src, tests, laser, s, rows):
         case=s/("mutation-%d" % index)
         case.mkdir(exist_ok=True)
         name,old,new=line.split('\t')
-        changed=next(k for k,v in declarations_by_name.items() if old in v)
+        # A vendor update can introduce the same text in an unrelated
+        # declaration. Require a unique target and edit only its body.
+        target=name.partition(' @')[2]
+        matches=[k for k,v in declarations_by_name.items() if old in v and (not target or k==target)]
+        assert len(matches)==1, (name,matches)
+        changed=matches[0]
+        assert changed.startswith(('gt_', 'GT_')) and declarations_by_name[changed].count(old)==1, name
         needed=set().union(*(p for p in paths if changed in p))
         assert changed in needed, name
-        body=''.join(v for k,v in declarations_by_name.items() if k in needed)
-        (case/'fault.lsrk').write_text(body.replace(old,new,1))
+        body=''.join(v.replace(old,new,1) if k==changed else v
+                     for k,v in declarations_by_name.items() if k in needed)
+        (case/'fault.lsrk').write_text(body)
         p=subprocess.run([laser,'test','fault.lsrk'],cwd=case,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
         if p.returncode and 'FAIL' in p.stdout and 'test_' in p.stdout:
             print('refused',name,flush=True)
