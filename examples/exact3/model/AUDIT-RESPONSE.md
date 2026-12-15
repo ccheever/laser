@@ -1,5 +1,7 @@
 # Response to the model audit
 
+## First round
+
 The audit correctly refuted the previous six-file completion claim.
 The working baseline after merging the coordinator branch was 4c2a6677.
 The audit regressions came first in 24313e60. The old Wasm object
@@ -8,7 +10,7 @@ and 44 on both session wrap cases. The old native adapter returned
 Accepted for Timer to Durable and for both Timer and Subscription
 crossings where the reference returned UnknownCapability.
 
-## Changes and checks
+### Changes and checks
 
 | Finding | Change | Evidence |
 |---|---|---|
@@ -22,7 +24,7 @@ crossings where the reference returned UnknownCapability.
 | F8 reproducibility | check.sh locates its own directory and uses the supplied trees, tools, target and cache. It hashes 27 reference inputs against the pinned manifest and records compiler and checker digests. The model object supplies the production entry points. The separate bridge exposes only model_encode. Only an explicitly selected Rust test fault dispatches to model_fault_session. | The standalone native and Wasm builds used a git archive with no Rust source supplied. The full run used the relocated archive, a fresh target and cache, and no lane variables. Both pins, tool hashes, Lean results, commands and counts are in evidence.json. The compiler revision comes from the pin file. The binary has no revision query. |
 | F9 identity exhaustion | Plain restore uses the session's own saved durable state. K uses release wrapping for the namespace and ticket increments. Validation of external images still rejects a maximum session and zero next counters. | oracle/harvest.py adds the three top-of-range schedules. oracle/codec.rs checks the external counter boundary independently. Callers must still reserve distinct namespaces. |
 
-## Mutation witnesses
+### Mutation witnesses
 
 | Edits | Inputs that distinguish them |
 |---|---|
@@ -39,3 +41,84 @@ for text output. Those layouts cross a trusted test boundary. They do
 not carry the live engine between calls. Neither the typed marshaller
 nor the Rust explorer is counted as library K. Only the coordinator can
 award independent review credit.
+
+## Round 2
+
+The second review accepted all nine statuses and rungs. The two notes
+in coverage.csv now state that the second app has rung 2 evidence only,
+the adapter cannot bind a Rust App, and Serialize and Deserialize are
+absent for all six types in the integrated crate. Concrete JSON is tested
+at rung 2. The following findings supersede the first round's counts and
+toolchain instructions.
+
+### N1. Skipped extensions
+
+Commit d22b3978b added the regressions before the fix. The old Wasm
+module returned 48 on each of the 20 accepted examples. The report
+printed four complete inputs and the beginning and expected hash of
+a fifth. The test completes the fifth with the matching InstanceKey.
+The other 15 are reconstructed examples of the described class. The
+original byte strings were unavailable in this lane.
+
+K now reads four hex digits for each skipped Unicode escape, including
+in keys of ignored objects. Known fields and outer field names still
+decode and validate Unicode scalar values. The reference in oracle/json.rs
+compares output bytes or the owner hash, including 4794007116732076714
+for the nested ignored extension. Invalid hex, incomplete escapes,
+unescaped controls and isolated surrogates in decoded fields remain
+refusals.
+
+### N2. Toolchain
+
+The old slice failed with E0463 for serde. Both Cargo builds now emit
+JSON. The helper oracle/link.py reads the library and dependency paths
+from those builds for slice, native, Echo and the integrated probe.
+No release-directory convention or linker shim is required. The check
+records both Rust tool versions, the declared K pin and both binary
+digests before and after the run.
+
+### N3. Accepted mutations
+
+| Edit | New comparison |
+|---|---|
+| M1b | A RetiredReply capability goes to Counter after retirement, inactivation or pausing of owner 3. Wasm checks OwnerGone, OwnerInactive and OwnerPaused and unchanged observations. The two native runs compare records too. |
+| M3 | The ignored number 1E5 in a Source must parse. |
+| M4 | Overlap starts at the maximum next operation. The reference completes setup. The mutant must report a batch trap on that specific input. |
+| M5 | The Source sequence contains tab, space, CR and LF. |
+
+The runner builds all four and the prior 33. A compiler failure fails
+the run. M4 alone has the explicit trap expectation. Every other edit
+must fail an assertion. M1a and M2 were already refused by the review.
+
+### N4. Identity exhaustion
+
+Before correction, the maximum namespace caused an unwrap panic in
+the adapter. Two additional Overlap vectors returned successful but
+misordered observations. On consumption the adapter now reads K's
+typed saved rows, leaving the checked external parser intact. Live
+capabilities and requests use sorted insertion with replacement on an
+equal key. Issuance still appends to the outbox. The held-work scan
+tests earlier retained sends before releasing a new operation.
+
+The identical Rust probe in oracle/cap.rs compares 52 lines, including
+the 156-byte maximum-namespace result, all ten fixtures with either next
+counter at the last two u64 values, and eleven direct deliveries. The
+wrap schedules also compare complete observations, traces and images
+on the K test arms and Wasm. This evidence covers consumption and map
+order. The adapter still marshals RestoreFrom through the checked text
+interface, including its restrictions on exhausted inputs.
+
+### N5. Scope and mutation sampling
+
+The adapter retains its 8,388,608-word retry limit and linear copy per
+call. The Wasm carrier checks now include all three owner verdicts in
+addition to the original Timer-to-Durable crossing.
+
+I ran kmutate on every one of the 19 implementation files. The JSON
+reader used 40 samples. Each other file used eight. The first corpus
+was 57bd32d18. Engine, recovery and session used bfc24a051 after the
+range fixes. Unchanged copies passed. Of 184 seeded edits, 145 were
+refused, 39 survived and none timed out. Each survivor has a new
+witness in [mutation-survivors.tsv](mutation-survivors.tsv). None was
+waived as equivalent. This sample is separate from the fixed mutations
+in check.sh and does not establish exhaustive fault coverage.
