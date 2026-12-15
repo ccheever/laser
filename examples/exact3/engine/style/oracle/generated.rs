@@ -10,11 +10,69 @@ mod linked {
     include!(concat!(env!("K_ABI"), "/adapter.inc"));
 }
 
+// Generate raw JSON to retain duplicate keys and distinct numeric spellings.
+fn mixed(seed: u32) -> (String, String) {
+    let atoms = [
+        "null",
+        "false",
+        "true",
+        "-1",
+        "4294967296",
+        "-0",
+        "0e0",
+        "18446744073709551616",
+        "1.0",
+        "-1e-7",
+        "[]",
+        "{}",
+        r#""\b""#,
+        r#""\u0301""#,
+        r#""\u001f\n""#,
+        r#""雪""#,
+    ];
+    let x = atoms[((seed >> 8) & 15) as usize];
+    let y = atoms[((seed >> 16) & 15) as usize];
+    let range = r#"["f",0,1,1,1,1,2]"#;
+    let mut applying = range.to_string();
+    let chain = match (seed >> 24) % 12 {
+        0 => format!(r#"{{"token":{x},"declaration":{y}}}"#),
+        1 => format!(r#"{{"zzz_{seed}":1,"aaa":2,"alias":{x}}}"#),
+        2 => format!(r#"{{"dial":{y},"token":{x},"token":"t"}}"#),
+        3 => format!(r#"{{"refused":"{seed}"}}"#),
+        4 => format!(r#"["t",{range},{x},{y}]"#),
+        5 => format!(r#"{{"alias":{{"file":{x},"col":{y}}},"z":1}}"#),
+        6 => format!(r#"{{"z":1,"b":{x},"a_{seed}":0}}"#),
+        7 => format!(r#"{{"applying":[],"kind":{x}}}"#),
+        n => {
+            if n == 8 {
+                applying = format!(r#"{{"file":"a","start":{x},"end":{y},"col":{seed}}}"#);
+            }
+            if n == 9 {
+                applying = format!(r#"["f",{x},{y},1,1,1,2]"#);
+            }
+            if n == 10 {
+                applying = format!(r#"{{"end_col":{x},"start":{y},"file":0}}"#);
+            }
+            format!(
+                r#"{{"token":"{seed}","applying":{applying},"declaration":{range},"alias":{range},"dial":"d","kind":"color","value":"inherit"}}"#
+            )
+        }
+    };
+    let program = match (seed >> 12) % 5 {
+        0 => format!("[{},{}]", seed & 255, 256u64 + u64::from(seed)),
+        1 => format!("[0,{x}]"),
+        2 => format!(r#""{seed}""#),
+        3 => "null".into(),
+        _ => format!("[255,1,{y}]"),
+    };
+    (chain, program)
+}
+
 fn main() {
     let (mut bytes, plan, _) = encoded(1, 0);
     let start = 40 + u32::from_le_bytes(bytes[36..40].try_into().unwrap()) as usize;
     let mut seed = 0x52ae83c6u32;
-    let mut counts = [0usize; 3];
+    let mut counts = [0usize; 5];
     for i in 0..1_100_000u32 {
         seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
         let name = StyleId::ALL[(seed >> 16) as usize % StyleId::ALL.len()].name();
@@ -36,7 +94,8 @@ fn main() {
         let nested = "[".repeat((seed % 5) as usize)
             + &winner.to_string()
             + &"]".repeat((seed % 5) as usize);
-        let mut body=format!(r#"{{"rows":{{"{key}":{nested}}},"omitted":{{"{key}":{{"refused":"a\n{key}"}}}},"tokens":{{"0":{{"candidates":[],"tuples":[[{{"winner":{winner},"links":[]}}]]}}}}}}"#).into_bytes();
+        let (chain, program) = mixed(seed);
+        let mut body=format!(r#"{{"rows":{{"{key}":{nested}}},"program":{program},"omitted":{{"4294967296":{{"refused":false}},"4294967296":{chain},"{key}":{{"refused":"a\n{key}"}}}},"tokens":{{"0":{{"candidates":[],"tuples":[[{{"winner":{winner},"links":[]}}]]}}}}}}"#).into_bytes();
         bytes.truncate(start);
         match i % 128 {
             0 => body.clear(),
@@ -69,6 +128,22 @@ fn main() {
                 );
                 let mut rv = 0;
                 let mut kv = 0;
+                assert_eq!(
+                    r.omitted_counted(4294967296, &mut rv),
+                    l.omitted_counted(4294967296, &mut kv),
+                    "input {}",
+                    String::from_utf8_lossy(&body)
+                );
+                assert_eq!(rv, kv, "input {}", String::from_utf8_lossy(&body));
+                counts[3] += 1;
+                let original = r.selection_program().err().expect("malformed program");
+                assert_eq!(
+                    Some(original),
+                    l.selection_program().err(),
+                    "input {}",
+                    String::from_utf8_lossy(&body)
+                );
+                counts[4] += 1;
                 let r = r.omitted_counted(key, &mut rv).unwrap_err();
                 let l = l.omitted_counted(key, &mut kv).unwrap_err();
                 assert_eq!((r, rv), (l, kv), "input {bytes:?}");
@@ -80,6 +155,6 @@ fn main() {
     }
     println!(
         "{}",
-        json!({"property":counts[0],"install":counts[1],"row_token_and_omitted":counts[2]})
+        json!({"property":counts[0],"install":counts[1],"row_token_and_omitted":counts[2],"mixed_chains":counts[3],"program_errors":counts[4]})
     );
 }

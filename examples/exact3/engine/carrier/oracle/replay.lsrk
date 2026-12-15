@@ -399,10 +399,10 @@ pub fn test_ec_cargo_reader() -> bool:
 	if not ec_cargo_test(s:, mode: 0, expected: b"pkg", error: 0): return false
 	if not ec_cargo_test(s:, mode: 1, expected: b"folder#1\x00b\x00t\x00p\x00", error: 0): return false
 	if not ec_cargo_test(s:, mode: 2, expected: b"", error: 0): return false
-	if not ec_cargo_test(s: b"[patch.crates-io]\nx={path='p'}\n", mode: 2, expected: b"[patch.crates-io]\nx={path=\"/t/p\"}\n", error: 0): return false
-	if not ec_cargo_test(s: b"patch.crates-io.x.path='p'", mode: 2, expected: b"[patch.crates-io]\nx={path=\"/t/p\"}\n", error: 0): return false
-	if not ec_cargo_test(s: b"[patch.crates-io.x]\nversion='1'\npath='p'\noptional=true", mode: 2, expected: b"[patch.crates-io]\nx={path=\"/t/p\",version=\"1\",optional=true}\n", error: 0): return false
-	if not ec_cargo_test(s: b"[patch.crates-io]\ny={git='u',rev='r'}", mode: 2, expected: b"[patch.crates-io]\ny={git=\"u\",rev=\"r\"}\n", error: 0): return false
+	if not ec_cargo_test(s: b"[patch.crates-io]\nx={path='p'}\n", mode: 2, expected: b"[patch.crates-io.x]\npath = \"/t/p\"\n", error: 0): return false
+	if not ec_cargo_test(s: b"patch.crates-io.x.path='p'", mode: 2, expected: b"[patch.crates-io.x]\npath = \"/t/p\"\n", error: 0): return false
+	if not ec_cargo_test(s: b"[patch.crates-io.x]\nversion='1'\npath='p'\noptional=true", mode: 2, expected: b"[patch.crates-io.x]\noptional = true\npath = \"/t/p\"\nversion = \"1\"\n", error: 0): return false
+	if not ec_cargo_test(s: b"[patch.crates-io]\ny={git='u',rev='r'}", mode: 2, expected: b"[patch.crates-io.y]\ngit = \"u\"\nrev = \"r\"\n", error: 0): return false
 	if not ec_cargo_test(s: b"patch.crates-io.x.path=0", mode: 2, expected: b"", error: STYLE_BAD-1): return false
 	if not ec_cargo_test(s: b"patch.crates-io=1", mode: 2, expected: b"", error: STYLE_BAD-2): return false
 	if not ec_cargo_test(s: b"name='x'", mode: 0, expected: b"", error: 0): return false
@@ -562,7 +562,7 @@ pub fn test_ec_cargo_tables() -> bool:
 	if not ec_cargo_test(s: b"crates-io={x={path='stray'}}", mode: 2, expected: b"", error: 0): return false
 	let p=b"patch={crates-io={x={path='a'}}}"
 	if not ec_cargo_test(s: p, mode: 1, expected: b"a\x00", error: 0): return false
-	return ec_cargo_test(s: p, mode: 2, expected: b"[patch.crates-io]\nx={path=\"/t/a\"}\n", error: 0)
+	return ec_cargo_test(s: p, mode: 2, expected: b"[patch.crates-io.x]\npath = \"/t/a\"\n", error: 0)
 
 pub fn test_ec_target_inline() -> bool:
 	return ec_cargo_test(s: b"target = { \"cfg(unix)\" = { dependencies = { a = { path = \"p\" } } } }", mode: 1, expected: b"p\x00", error: 0)
@@ -610,3 +610,42 @@ pub fn test_ec_room_index() -> bool:
 	if ec_index(names:, ends: ends.as_slice(), edit slots: slots.as_mut_slice())!=2: return false
 	if ec_roster(names:, ends: ends.as_slice(), slots: slots.as_slice(), surface: b"a")!=0: return false
 	return ec_roster(names:, ends: ends.as_slice(), slots: slots.as_slice(), surface: b"e")==1
+
+pub fn test_ec_patch_order() -> bool:
+	if not ec_cargo_test(s: b"[patch.crates-io]\nz={path='x'}\na={path='y'}", mode: 2, expected: b"[patch.crates-io.a]\npath = \"/t/y\"\n\n[patch.crates-io.z]\npath = \"/t/x\"\n", error: 0): return false
+	if not ec_cargo_test(s: b"[patch.crates-io]\na='v'", mode: 2, expected: b"[patch.crates-io]\na = \"v\"\n", error: 0): return false
+	return ec_cargo_test(s: b"[patch.crates-io]", mode: 2, expected: b"[patch.crates-io]\n", error: 0)
+
+pub fn test_ec_credit_and_rebuild() -> bool:
+	if ec_queue(slots: 2, stopped: false, retire: false, op: 3)!=3: return false
+	if ec_worker(event: 3, stopped: false, error: false)!=5: return false
+	var ids: FixedArray[u64, 8]=fixed_new()
+	if ec_recorder(edit ids: ids.as_mut_slice(), key: 1, retire: false)!=0x100000000: return false
+	if ec_recorder(edit ids: ids.as_mut_slice(), key: 1, retire: true)!=0x200000000: return false
+	if ids[2]!=1: return false
+	if ec_recorder(edit ids: ids.as_mut_slice(), key: 2, retire: false)!=0x100000000: return false
+	return ids[2]==0
+
+pub fn test_ec_manifest_scan_failures() -> bool:
+	var span: FixedArray[u32, 2]=fixed_new()
+	if ec_quoted(s: b"\"a\\\"b\"", start: 0)!=6: return false
+	if ec_is(s: b"", lo: 0, hi: 0, word: b""): return false
+	if ec_section(line: b"[package", start: 0, edit name: span.as_mut_slice())!=99: return false
+	if ec_section(line: b"[patch!crates-io]", start: 0, edit name: span.as_mut_slice())!=99: return false
+	if ec_attr(s: b"\" path=1", at: 0, key: b"path")!=0: return false
+	if ec_attr(s: b"path = 1 ' path=2", at: 9, key: b"path")!=0: return false
+	if ec_attr(s: b"path: 3", at: 0, key: b"path")!=0: return false
+	var d: FixedArray[u8, 32]=fixed_new()
+	var x: FixedArray[u8, 32]=fixed_new()
+	let patch=b"[patch.crates-io]\n[patch.crates-io]\n"
+	return ec_manifest(s: patch, root: b"", mode: 2, edit dst: d.as_mut_slice().take_mut(1), edit scratch: x.as_mut_slice())==STYLE_BAD-3
+
+pub fn test_ec_patch_scratch() -> bool:
+	var e: FixedArray[u32, 130]=fixed_new()
+	var text: FixedArray[u8, 64]=fixed_new()
+	var d: FixedArray[u8, 64]=fixed_new()
+	var x: FixedArray[u8, 64]=fixed_new()
+	let s=b"[patch.crates-io]\nx={path='p'}"
+	let expected=b"[patch.crates-io.x]\npath = \"p\"\n"
+	let n=ec_cargo(s:, root: b"", mode: 2, edit events: e.as_mut_slice(), edit text: text.as_mut_slice(), edit dst: d.as_mut_slice(), edit scratch: x.as_mut_slice().take_mut(expected.len))
+	return n==expected.len and base_compare(a: d.as_slice().take(n), b: expected)==0

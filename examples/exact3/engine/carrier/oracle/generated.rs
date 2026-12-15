@@ -10,7 +10,7 @@ use linked::ffi;
 
 fn wire(line: &str, reply: bool) {
     let mut b = [0; 512];
-    let mut t = [0; 512];
+    let mut t = [0; 1024];
     let mut text = [0; 256];
     let mut bytes = [0; 256];
     let mut meta = [0; 3];
@@ -107,6 +107,14 @@ fn main() {
         let mut call = format!(r#"{{"key":{key},"args":[{a}],"source":"{name}"}}"#);
         let mut answer = format!(r#"{{"key":{key},"reply":{{"Called":{{"Ok":[{a}]}}}}}}"#);
         match i % 13 {
+            6 => {
+                let depth = 126 + (seed % 4) as usize;
+                let extra = format!(",\"extra\":{}0{}}}", "[".repeat(depth), "]".repeat(depth));
+                call.pop();
+                answer.pop();
+                call += &extra;
+                answer += &extra;
+            }
             0 => call = format!(r#"[{key},"{name}",[{a}]]"#),
             1 => answer = format!(r#"[{key},{{"Called":{{"Ok":[{a}]}}}}]"#),
             2 => {

@@ -414,3 +414,11 @@ fn retained_handles_and_surface_index() {
         assert_eq!(h.step(i, false), i as usize + 2500);
     }
 }
+
+#[test]
+fn abi_error_through_drawing() {
+    assert_eq!(
+        abi_error(21u64 << 32),
+        DrawFailure::Unavailable("logic ABI version differs".to_string())
+    );
+}

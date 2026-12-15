@@ -11,7 +11,7 @@ pub(super) struct Tape {
     records: Vec<u32>,
     index: Vec<u64>,
     count: u32,
-    rows: Vec<OnceLock<Json>>,
+    rows: Vec<OnceLock<Option<Json>>>,
 }
 impl std::ops::Deref for SelectionTable {
     type Target = contract::DevelopmentTable;
@@ -20,19 +20,19 @@ impl std::ops::Deref for SelectionTable {
     }
 }
 fn omitted_error(buf: &[u8], t: &[u32], r: u64) -> String {
-    let mut bytes = vec![0; buf.len() + 256];
+    let mut bytes = vec![0; buf.len() * 4 + 256];
     let n = ffi::es_omitted_error(buf, t, r, &mut bytes).unwrap();
     assert_ne!(n, u32::MAX);
     bytes.truncate(n as usize);
     String::from_utf8(bytes).unwrap()
 }
 impl Tape {
-    fn json(&self, at: u32) -> Json {
+    fn json(&self, at: u32) -> Option<Json> {
         if at == 0 {
-            return Json::Null;
+            return Some(Json::Null);
         }
         let p = at as usize;
-        serde_json::from_slice(&self.buf[self.t[p] as usize..self.t[p + 1] as usize]).unwrap()
+        serde_json::from_slice(&self.buf[self.t[p] as usize..self.t[p + 1] as usize]).ok()
     }
     pub(super) fn string(&self, a: u32) -> String {
         let mut dst = vec![0; (self.t[a as usize + 1] - self.t[a as usize]) as usize];
@@ -56,7 +56,7 @@ impl Tape {
         let mut cells = vec![0; self.t.len() / 4];
         let n = ffi::es_ranges(&self.buf, &self.t, a, &mut cells).unwrap();
         if n == u32::MAX {
-            let mut message = vec![0; self.buf.len() + 256];
+            let mut message = vec![0; self.buf.len() * 4 + 256];
             let len = ffi::es_ranges_error(&self.buf, &self.t, a, &mut message).unwrap();
             assert_ne!(len, u32::MAX);
             message.truncate(len as usize);
@@ -110,19 +110,44 @@ impl SelectionTable {
     pub fn selection(&self, key: u64) -> Option<&Json> {
         let t = &self.2;
         let a = ffi::es_lookup(&t.buf, &t.t, key, false).unwrap();
-        (a != 0).then(|| t.rows[a as usize / 4].get_or_init(|| t.json(a)))
+        if a == 0 {
+            return None;
+        }
+        t.rows[a as usize / 4].get_or_init(|| t.json(a)).as_ref()
     }
     pub fn token_selection(&self, token: usize, tuple: usize, dark: bool) -> Option<Json> {
         let t = &self.2;
         let mut ids = [0; 3];
-        ffi::es_token(&t.buf,&t.t,u64::try_from(token).ok()?,u64::try_from(tuple).ok()?,dark,&mut ids).unwrap().then(||serde_json::json!({"candidates":t.json(ids[0]),"winner":t.json(ids[1]),"links":t.json(ids[2])}))
+        if !ffi::es_token(
+            &t.buf,
+            &t.t,
+            u64::try_from(token).ok()?,
+            u64::try_from(tuple).ok()?,
+            dark,
+            &mut ids,
+        )
+        .unwrap()
+        {
+            return None;
+        }
+        Some(
+            serde_json::json!({"candidates":t.json(ids[0])?,"winner":t.json(ids[1])?,"links":t.json(ids[2])?}),
+        )
     }
     pub fn selection_program(&self) -> Result<Option<Plan>, String> {
         let t = &self.2;
         let mut dst = vec![0; t.t.len() / 4];
         match ffi::es_program(&t.buf, &t.t, &mut dst).unwrap() {
             u32::MAX => Ok(None),
-            4294967294 => Err(diagnostic(15, 0, "", &[])),
+            4294967294 => {
+                let mut message = vec![0; extent(t.buf.len(), 4, 256)?];
+                let n = ffi::es_program_error(&t.buf, &t.t, &mut message).unwrap();
+                if n == u32::MAX {
+                    return Err(diagnostic(14, 0, "", &[]));
+                }
+                message.truncate(n as usize);
+                Err(String::from_utf8(message).unwrap())
+            }
             n => Plan::decode(&dst[..n as usize])
                 .map(Some)
                 .map_err(|e| e.to_string()),
@@ -210,4 +235,14 @@ impl SelectionTable {
             })
             .collect())
     }
+}
+
+#[test]
+fn range_failure_through_table() {
+    let t = Tape::parse(br#"{"rows":{"1":[{"file":123,"col":true}]}}"#).unwrap();
+    let a = ffi::es_lookup(&t.buf, &t.t, 1, false).unwrap();
+    assert_eq!(
+        t.ranges(a).unwrap_err(),
+        "invalid type: boolean `true`, expected u32"
+    );
 }

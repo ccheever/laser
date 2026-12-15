@@ -17,7 +17,7 @@ if mode not in ([], ['build'], ['bench'], ['record'], ['generate'], ['integrate'
 target = Path(env['CARGO_TARGET_DIR']).resolve()
 work = target / ('port_' + name)
 work.mkdir(parents=True, exist_ok=True)
-env.update(TMPDIR=str(work), K_ABI=str(work), CARGO_NET_OFFLINE='true',
+env.update(CARGO_PROFILE_RELEASE_LTO='false', TMPDIR=str(work), K_ABI=str(work), CARGO_NET_OFFLINE='true',
            CARGO_TARGET_DIR=str(target/name))
 laser = env['LASER']
 oracle = root / 'oracle'
@@ -192,22 +192,38 @@ def observe_bindings():
     static OBSERVED: std::sync::Once = std::sync::Once::new();
     OBSERVED.call_once(|| {
         if let Some(dir) = std::env::var_os("K_RUN_CALLS") {
-            std::fs::write(std::path::PathBuf::from(dir).join("FUNCTION"), b"").unwrap();
+            let exe=std::env::current_exe().unwrap();
+            let bin=exe.file_name().unwrap().to_str().unwrap();
+            let file=std::path::PathBuf::from(dir).join(format!("FUNCTION@{}",bin));
+            std::fs::write(file,exe.as_os_str().as_encoded_bytes()).unwrap();
         }
     });""".replace('FUNCTION',m[1])
-    marked,n=re.subn(r'^pub fn ((?:es_|ec_|labi_)\w+)\([^\n]*\n(?:    [^\n]*\n)*?    LaserError::from_status\(st\)\?;',mark,code,flags=re.M)
+    marked,n=re.subn(r'^pub fn ((?:es_|ec_|labi_|base_)\w+)\([^\n]*\n(?:    [^\n]*\n)*?    LaserError::from_status\(st\)\?;',mark,code,flags=re.M)
     assert n>0
     bindings.write_text(marked)
 
 def negative_controls(calls):
-    # Use the Cargo-built executable. A compile error cannot satisfy the control.
-    exe=Path(env["CARGO_TARGET_DIR"])/'debug/examples'/('k_'+name+'_vectors')
+    # Re-run the binary that actually completed this wrapper. A successful
+    # compile, a missing executable or an unrelated failure is not a witness.
     refused=[]
-    for entry in calls:
-        result=subprocess.run([exe],cwd=tree,env=dict(env,PORT_SKIP_BINDING=entry),
-                              capture_output=True,text=True,timeout=90)
-        assert result.returncode and 'skipped K entry '+entry in result.stderr, entry
-        refused.append(entry)
+    for entry in sorted(set().union(*calls.values())):
+        for label in ('linked_vectors','selection','draw_adapter','drawing','suite','cold'):
+            if entry not in calls.get(label,()): continue
+            for marker in sorted((tree.parent/label).glob(entry+'@*')):
+                exe=Path(os.fsdecode(marker.read_bytes()))
+                cmd=[exe]
+                if label not in ('linked_vectors','selection'):
+                    cmd.extend(['--nocapture','--test-threads=1'])
+                    if label=='cold': cmd.append('--ignored')
+                    if label=='draw_adapter': cmd.append('drawing::')
+                print('Omit',entry,'in',label,exe.name,flush=True)
+                result=subprocess.run(cmd,cwd=crate,env=dict(env,PORT_SKIP_BINDING=entry),
+                                      capture_output=True,timeout=300)
+                if result.returncode and ('skipped K entry '+entry).encode() in result.stderr:
+                    refused.append(entry)
+                    break
+            if entry in refused: break
+        assert entry in refused, (entry, result.returncode, result.stderr[-600:])
     return refused
 
 def integrate():
@@ -220,7 +236,7 @@ def integrate():
         env['K_RUN_CALLS']=str(directory)
     def collect(label):
         directory=Path(env.pop('K_RUN_CALLS'))
-        calls[label]=sorted(p.name for p in directory.iterdir())
+        calls[label]=sorted({p.name.split('@')[0] for p in directory.iterdir()})
     observe_bindings()
     shutil.copy(adapter/'link.rs',crate/'build.rs')
     try:
@@ -243,6 +259,7 @@ def integrate():
         test('suite',[pkg,dep])
         if name=='carrier':
             test('cold',[pkg],['--test','built','--','--ignored','--test-threads=1'])
+            test('draw_adapter',[pkg],['--config',"build.rustflags=['--cfg','exact_canvas_draw']",'--lib','drawing::'])
             test('drawing',[pkg],['--config',"build.rustflags=['--cfg','exact_canvas_draw']",'--test','drawing'])
         observe('linked_vectors')
         linked=example('vectors')
@@ -250,11 +267,12 @@ def integrate():
         (work/'linked_vectors.lsrk').write_text(linked)
         assert linked==(oracle/'vectors.lsrk').read_text(), 'adapter vector mismatch'
         suites['linked_vectors']=dict(command='cargo run --offline --locked -p '+pkg+' --example k_'+name+'_vectors', matched=linked.count('fn test_'))
-        required=set("""ec_answer ec_answer_line ec_args ec_artifact ec_ask_line ec_cache ec_cargo ec_command ec_config ec_draw ec_draw_message ec_env ec_failure ec_file ec_frame ec_frame_path ec_hash ec_hear ec_io_error ec_listing ec_main ec_module ec_path ec_post ec_process ec_queue ec_recorder ec_roster ec_runner ec_serve ec_source ec_stream ec_surface ec_unpack ec_walk ec_worker labi_decode labi_encode""".split())
+        required=set("""base_extent base_hex labi_message ec_index ec_room ec_stderr ec_answer ec_answer_line ec_args ec_artifact ec_ask_line ec_cache ec_cargo ec_command ec_config ec_draw ec_draw_message ec_env ec_failure ec_file ec_frame ec_frame_path ec_hash ec_hear ec_io_error ec_listing ec_main ec_module ec_path ec_post ec_process ec_queue ec_recorder ec_roster ec_runner ec_serve ec_source ec_stream ec_surface ec_unpack ec_walk ec_worker labi_decode labi_encode""".split())
         missing=required.difference(*(set(names) for names in calls.values()))
         assert not missing, sorted(missing)
         assert calls['linked_vectors']
-        skipped=negative_controls(calls['linked_vectors'])
+        skipped=negative_controls(calls)
+        assert required.issubset(skipped)
         e['rungs'][3]=dict(suites=suites,completed_native_calls=calls,
                            skipped_entries_refused=skipped,
                            scope='Only paths exercised through K. See coverage.csv.')

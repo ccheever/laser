@@ -26,7 +26,7 @@ fn ec_dep_section(e: Slice[u32], text: Slice[u8], section,pos: u32, edit dst: Sl
 @export_abi
 fn ec_cargo(s,root: Slice[u8], mode: u32, edit events: Slice[u32], edit text: Slice[u8], edit dst: Slice[u8], edit scratch: Slice[u8]) -> u32:
 	facets fuel
-	let count=base_toml(s:, edit events:, edit text:)
+	let count=base_toml_sorted(s:, edit events:, edit text:)
 	if count<0: return STYLE_BAD
 	let e=events.take(as_u32(count))
 	if mode==0:
