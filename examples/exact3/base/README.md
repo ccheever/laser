@@ -12,7 +12,7 @@ and measurements. There are no assigned Exact3 source files.
 | text | slice cmp, windows, split, ASCII case, str::from_utf8, chars, Unicode case | compare, find, split, ascii, validate, scalar, case. Caller owns offsets, buffers and cursor | 2 tests, oracle/text.rs and text.csv |
 | number | u64/i64/f32/f64 FromStr, Display | integer, digits, float, display. K owns scratch, caller keeps bits | 24,000 traces, oracle/number.rs |
 | order | sort_by_key, partition_point | sort32, sort64, sort_signed, lower32, lower64, lower_signed. K writes stable permutation, keys stay put | 3,000 sorts and 9,000 searches |
-| table | HashMap get, insert, remove | map64, map_bytes. K owns probing and mutation in zeroed caller slots, byte keys reference an immutable blob | planned |
+| table | HashMap get, insert, remove | map64, map_bytes. K owns probing and mutation in zeroed caller slots, byte keys reference an immutable blob | 20,000 commands, oracle/table.rs |
 | vector | Vec push, extend, pop, truncate | bytes, records. K owns Arena growth and drop during a command batch, caller keeps snapshot | planned |
 | codec | LowerHex, from_str_radix, base64 STANDARD | hex, unhex, encode64, decode64. K checks capacity and syntax | planned |
 | json | serde_json::from_slice and to_vec | json, quote. K owns nesting, validation, string decoding and serialization | planned |
@@ -64,3 +64,13 @@ with key >= the query, or keys.len. Supply the matching permutation.
 A short or encountered invalid index returns -1. The signed variants
 take u64 storage holding i64 bits and compare as i64 with an i64 query.
 See the signed slice reproducer in the lane BLOCKERS.md.
+
+## Table
+
+Supply two zeroed u64 words per slot. Keep each map's slots private,
+and keep the same immutable data blob for all calls on a byte map.
+Keys may share content at different offsets. Op 0 queries, 1 upserts
+a u32 value, 2 removes. High result word 0 means absent, 1 found
+(low word holds previous value), 2 inserted, 3 full, 4 bad arguments.
+A refusal changes nothing. Reuse deleted slots or release the whole
+allocation. Hashing is deterministic and intended for trusted workloads.

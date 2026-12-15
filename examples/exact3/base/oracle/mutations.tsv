@@ -13,3 +13,6 @@ order	if not base_less32(keys:, a: v	if base_less32(keys:, a: v
 order	if not base_less64(keys:, a: v	if base_less64(keys:, a: v
 order	if not base_less_signed(keys:, a: v	if base_less_signed(keys:, a: v
 order	keys[p[mid]]<key	keys[p[mid]]<=key
+table	if op==2: slots[pos+1]=0x200000000	if op==2: slots[pos+1]=meta
+table	if spare==slots.len: return 0x300000000	if spare==slots.len: return 0
+table	if not bytes or	if bytes or

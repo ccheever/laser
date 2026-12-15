@@ -39,6 +39,7 @@ notes for per-call comparisons. Each CSV preserves the pair and control.
 | [compare256](oracle/text.csv) | 2 | 7 | 55/85, 55/85 | 3588096 | +1717.5% [+1670.9, +1824.3] | -4.0% |
 | [float64](oracle/number.csv) | 1 | 4 | 161/299, 161/299 | 2998272 | +309.9% [+302.2, +311.4] | +3.2% |
 | [perm256](oracle/order.csv) | 3 | 4 | 87/141, 87/141 | 3522560 | +223.3% [+111.5, +325.4] | -1.0% |
+| [lookup43](oracle/table.csv) | 1 | 3 | 16/31, 16/31 | 2736128 | -30.0% [-54.9, -29.3] | -0.4% |
 
 ### Text
 
@@ -55,3 +56,7 @@ both case maps. This does not exhaust contextual sequences. No syntax change.
 ### order
 
 [observed] perm256 uses 2,048 bytes of keys, 1,024 output bytes per arm. K heapsorts indices with no additional array. Rust uses sort_by_key. Repeating the sift logic for three key types avoids extra conversions or scratch. The compiler emits LaserSliceU8 for an i64 array view and Clang refuses it. The lane reproducer shows the error. Fix lowering without changing syntax.
+
+### table
+
+[observed] lookup43 replays 43 keys in 64 slots (1,024 K bytes). Rust reserves at least 64 entries with its default randomized hasher and bucket rounding. K uses a different hash and fixed storage. The lookup advantage cannot establish parity. Deleted slots must preserve a probe chain through a failed insert. No syntax change.
