@@ -28,3 +28,12 @@ pub fn test_pt_diagnostic_end() -> bool:
 	if not pt_space_byte(32) or not pt_space_byte(9) or not pt_space_byte(13): return false
 	if not pt_error_line(b" ") or not pt_error_line(b"path ") or not pt_error_line(b"path="): return false
 	return pt_error_line(b"x")
+
+pub fn test_pt_unknown_row() -> bool:
+	facets no_gc, fuel
+	var p=pt_state()
+	var w=pt_writer()
+	var dst: FixedArray[u8,512]=fixed_new()
+	p.at=5
+	let ok=pt_syntax(s: b"xpath=wrong\n", p:, edit w:, edit dst: dst.as_mut_slice())
+	return not ok and pt_at(s: dst.as_slice(), i: 0, v: b"pieces.toml#piece[unknown]")

@@ -5,3 +5,4 @@ revision.lsrk	143	true	false	pt_balance callers consume only the counter and wri
 revision.lsrk	172	<	<=	The unterminated final query has already been emitted. The local cursor is discarded for all representable framed query buffers below u32::MAX.
 parse.lsrk	36	>	>=	The comparison runs only when the two bytes are unequal, so equality cannot change its result.
 pool.lsrk	106	>	>=	At exact capacity the second disjunct already refuses the allocation because zero words remain.
+api.lsrk	136	false	true	All branches set good unconditionally before any read of its initial value.
