@@ -55,3 +55,7 @@ a14_lookup	if rows[p]==ev[r] and rows[p+1]==ev[r+1]:	if rows[p+1]==ev[r+1]:
 a18_arity	if take>OP_MAX_KEY_ARITY:	if take>=OP_MAX_KEY_ARITY:
 a19_bytes	bits: top.bits>>32	bits: top.bits&4294967295
 a20_drift	if ev[10]!=0:\n\t\tev[4]=0	if ev[10]!=0 and ev[10]!=3:\n\t\tev[4]=0
+diff_request	result[1]=field	result[1]=0
+diff_value	result[5]=ev[proposal+3]	result[5]=0
+checked_copy	owned[i]=data[i]	owned[i]=0
+probe_limit	progress[1]!=0 and progress[0]<progress[2]	progress[0]<progress[2]

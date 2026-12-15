@@ -2,6 +2,9 @@
 import json
 import os
 import subprocess
+import sys
+sys.dont_write_bytecode = True
+from native import replay
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -23,10 +26,21 @@ def reject(row):
         failed = json.loads(result.stdout)['failed']
     except (ValueError, KeyError):
         failed = 0
-    print(name, failed, result.stderr[:150], flush=True)
-    return result.returncode != 0 and failed > 0
+    if failed:
+        assert result.returncode != 0
+    else:
+        # A compiler failure cannot earn a rejection.
+        result.check_returncode()
+        assert json.loads(result.stdout)['ok']
+    full = []
+    if not failed or name in ('a09_group', 'a11_text'):
+        full = replay(name, base.replace(before, after, 1))
+        assert full, f"{name} survived full native replay"
+    print(name, failed, *full, flush=True)
+    return failed > 0 or bool(full)
 
 
+assert not replay('original', base), "unmodified native stream failed"
 with ThreadPoolExecutor(max_workers=int(os.environ.get("OP_JOBS", "2"))) as pool:
     results = list(pool.map(reject, Path("oracle/mutations.tsv").read_text().splitlines()))
 assert all(results), "a mutant survived or did not reach assertions"

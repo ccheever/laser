@@ -73,6 +73,7 @@ fn observed_slots_and_collections() {
         let mut ev = Evaluation::new();
         let d = compare::preview(&form, &[], &Store, None, &mut ev).unwrap();
         if d.verdict == Verdict::Changed {
+            compare::audit_diffs(&form, &ev, &Store);
             assert_eq!((d.changed_rows, d.changed_fields), (2, 2));
         } else {
             assert!(matches!(d.verdict, Verdict::Stored { slot: 1, .. }));
