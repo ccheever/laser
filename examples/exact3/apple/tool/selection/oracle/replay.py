@@ -3,6 +3,7 @@ import json
 import os
 from pathlib import Path
 import link_tests
+import registry_tests
 import re
 import subprocess
 import tempfile
@@ -98,6 +99,9 @@ fn at_test_words(raw: Slice[u8], edit words: Slice[u32]) -> bool:
 	return true
 """]
     for i, row in enumerate(data):
+        if "registry_case" in row:
+            parts.append(registry_tests.test_lines(i, row, byte_literal))
+            continue
         if "link_case" in row or "opener" in row:
             parts.append(link_tests.test_lines(i, row, byte_literal))
             continue

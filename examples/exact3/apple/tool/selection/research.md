@@ -185,3 +185,24 @@ comparison rejected all five. Both index multipliers on the slot line
 were tested. The unchanged build returned zero. Both mutations of the
 opcode advance, including the interrupted change, returned one promptly.
 The full automatic sweep runs independently in the combined checker.
+
+## Registry output
+
+The instrumented archive handled 119 calls from the registry oracle.
+Both original test bodies ran with no assertion changes. Their six
+calls also supply inputs to the three-arm and Wasm replay. The broader
+matrix includes every individual row, four product kinds, all account
+choices, decimal width boundaries, repeated lists, embedded NUL, unknown
+UTF-8 names and multiple invalid names. The adapter probe saw 238
+successful K returns including sizing and rejected each of 38 bypasses.
+A separate generated comparison agreed on 703,496 successful C and
+Swift pairs and 296,504 rejections. The first private draft used
+elif and failed with "use an explicit return, binding or assignment".
+The split uses nested if and else blocks.
+
+The first registry sweep rejected 235 of 242 mutations. Five preserve
+the exact result on all inputs and are listed in mutation-survivors.tsv.
+Two writes one byte beyond the header length were hidden by a later
+store. K now writes the first payload fragment before the length, and
+the length conversion uses a wide unsigned shift. The ordinary archive
+passed and both overlong writes failed the same byte comparison.

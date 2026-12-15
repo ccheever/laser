@@ -30,6 +30,8 @@ is in selection/README.md. The result follows AtRequiredLinks exactly.
 An origin passes its extra declaration code ranges after the plan units.
 Pass the result to at_selection_required_rows for catalogue ordinals.
 Use at_selection_opener for the wall and elapsed clock choice.
+The at_selection_emit_registry frame contains the two strings or the
+first unknown-name diagnostic. Its layout is in selection/README.md.
 
 ## canvas
 

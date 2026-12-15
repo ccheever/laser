@@ -42,3 +42,21 @@ def scene_inputs(app, examples):
     inputs = tests[start:end] + tests[seek:seek_end] + "\n" + tests[a:b]
     (examples / "at_link_plans.in").write_text("{\n"+inputs+
         '    [reply_plan, list_plan(""), list_plan(ROW_SEEK)]\n}\n')
+    a = selection.index("#[derive(Clone, Copy, Debug, PartialEq, Eq)]\npub(crate) enum OriginCollection")
+    b = selection.index("\n}", a)+2
+    start = selection.index("    pub(crate) fn constructor(",b)
+    end = selection.index("\n    }",start)+6
+    first = selection.index("#[derive(Clone, Copy)]\nenum Registry")
+    last = selection.index("\n}",first)+2
+    kinds = selection[a:b]+"\nimpl OriginCollection {\n"+selection[start:end]+"\n}\n"+selection[first:last]
+    (examples / "at_registry_types.in").write_text(kinds+"\n")
+    import re
+    registry = (app / "src/registry_selection_tests.rs").read_text()
+    samples = []
+    for group, access in re.findall(r"emit\(\s*&\[([^\]]*)\],\s*(true|false|accessible),?\s*\)", registry):
+        flags = ["false","true"] if access=="accessible" else [access]
+        for flag in flags:
+            samples.append(f'    registry_record(&[{group}], {flag}, 0, 0, false, false);')
+    if len(samples)!=6:
+        raise ValueError(f"expected all six calls from the two registry tests, got {samples}")
+    (examples / "at_registry_cases.in").write_text("{\n"+"\n".join(samples)+"\n}\n")

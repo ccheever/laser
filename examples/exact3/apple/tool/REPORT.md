@@ -8,9 +8,9 @@ exactly once across 34 groups in prerequisite order.
 
 | Highest rung | Lead files | Lead Rust lines |
 | --- | ---: | ---: |
-| 0 | 11 | 3,815 |
+| 0 | 10 | 3,773 |
 | 1 | 0 | 0 |
-| 2 | 6 | 1,960 |
+| 2 | 7 | 2,002 |
 | 3 | 0 | 0 |
 | 4 | 0 | 0 |
 
@@ -19,22 +19,23 @@ gesture_hooks.rs and selection/fields.rs. Selection.rs and selection/canvas.rs
 are partial at rung 2. Counting the full file length does not imply all its code has
 moved. The lead has 17 paths and 5,775 lines across two tables. The
 other 257 paths and 111,891 lines are assigned to 32 open groups, 12
-ready to start. The crate-wide totals are 268 paths at rung 0 and six
-at rung 2. All six cases of image_hit_selection_tests.rs are replayed.
+ready to start. The crate-wide totals are 267 paths at rung 0 and seven
+at rung 2. All six cases of image_hit_selection_tests.rs and both
+cases of registry_selection_tests.rs are replayed.
 
 ## Checks
 
 * All 97 shared declarations and their 646 fields passed across modules
-  on three native arms and Wasm. The 40-file joined archive had 1,507
-  approved and 382 residual Lean sites. In the prior 39-file overlay, 125
+  on three native arms and Wasm. The 41-file joined archive had 1,569
+  approved and 398 residual Lean sites. In that overlay, 125
   Apple tool tests passed with 6 ignored and 13 macOS library tests
   passed with 1 ignored. The filters cover selection and Swift hooks.
-* Selection passed 358 differential vectors and four private rejections
-  on each native arm and Wasm. Lean approved 340 with 249 residual in the
-  library and 18,402 with 1,947 residual in the Wasm tests. Individual
+* Selection passed 489 differential vectors and four private rejections
+  on each native arm and Wasm. Lean approved 402 with 265 residual in the
+  library and 20,801 with 2,144 residual in the Wasm tests. Individual
   sweeps rejected 753 of 757 seeded faults across ten files. The four
   equivalent changes affect unused capacity or decimal formatting
-  options, as recorded in selection/mutation-survivors.tsv. All 35 adapter
+  options, as recorded in selection/mutation-survivors.tsv. All 38 adapter
   bypasses were rejected. The generated comparison passed one million
   typed plans. The combined refresh is still in progress. The corrected
   generator also checked one million symbol lists and one million
@@ -45,6 +46,11 @@ at rung 2. All six cases of image_hit_selection_tests.rs are replayed.
   changes. A sixth mutation originally stalled and was stopped. It failed
   by value on rerun. These targeted checks extend the last recorded
   combined run. The expanded sweep is still pending.
+* K emitted 703,496 C header and Swift string pairs and 296,504 errors
+  matching Rust. Of 242 registry mutations, 235 failed at first. Two
+  further writes failed on retest after moving the length store. Five
+  changes are equivalent. All 493 native and Wasm replays passed again.
+  The full joined and generated comparisons preceded that store change.
 * The 240 oracle vectors passed all three native arms and Wasm. A further
   127 plan cases passed on all native arms with both borrowed and
   materialized storage. One million generated individual events and one

@@ -190,3 +190,34 @@ pub(crate) fn opener(entries: ClockEntries) -> &'static str {
                  "exact_origin_view_open_monotonic", "exact_origin_view_open"];
     names[crate::at_bridge::at_selection_opener(entries.wall, entries.elapsed).expect("K opener") as usize]
 }
+
+fn emit_registry(
+    selected: &[&str],
+    accessible: bool,
+    registry: Registry,
+    borders: bool,
+) -> crate::Result<(String, String)> {
+    let (kind,clock,account) = match registry {
+        Registry::Ordinary => (0,0,false),
+        Registry::Origin { collection, clock, account } => (1 + collection as u32, clock, account),
+    };
+    let mut keys = Vec::new();
+    let ends = selected.iter().map(|name| {
+        keys.extend_from_slice(name.as_bytes());
+        u32::try_from(keys.len()).unwrap()
+    }).collect::<Vec<_>>();
+    let mut dst = Vec::new();
+    loop {
+        let n = crate::at_bridge::at_selection_emit_registry(&ends,&keys,accessible,kind,clock,
+            account,borders,&mut dst).expect("K registry");
+        if n < 0 {
+            dst.resize((-n).try_into().unwrap(), 0);
+            continue;
+        }
+        let header = u32::from_le_bytes(dst[..4].try_into().unwrap()) as usize;
+        let payload = std::str::from_utf8(&dst[4..n as usize]).unwrap();
+        if header == 0 { return Err(payload.to_owned().into()); }
+        let (header, swift) = payload.split_at(header);
+        return Ok((header.to_owned(),swift.to_owned()));
+    }
+}

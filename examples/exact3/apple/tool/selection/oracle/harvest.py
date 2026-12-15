@@ -29,6 +29,11 @@ def harvest(work, root):
         start = selection.index(name)
         end = selection.index("\n}", start) + 2
         excerpts.append(selection[start:end])
+    for name in ["pub(crate) fn link_border_grid(", "fn emit_registry("]:
+        start = selection.index(name)
+        end = selection.index("\n}", start) + 2
+        excerpts.append(selection[start:end])
+    shutil.copyfile("oracle/registry.rs", examples / "at_registry.in")
     canvas = (app / "src/selection/canvas.rs").read_text()
     for name in ["pub(crate) fn app_drawers_requested(", "fn check_canvas_colour("]:
         start = canvas.index(name)

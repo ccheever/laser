@@ -132,3 +132,23 @@ IDs follow apple/link_table.rs in declaration order. The requests
 and lists entries each have a second optional row. Use the returned
 ordinals to intern names. at_selection_opener returns 0 for clocked,
 1 for wall, 2 for monotonic and 3 for the ordinary view opener.
+
+## C and Swift registry output
+
+The caller lends UTF-8 link names concatenated in input order, with
+one u32 exclusive end per name. The product kind is 0 for ordinary,
+1 for flat, 2 for projected and 3 for notebook. The remaining inputs
+are the clock byte and the accessibility, account and border flags.
+at_selection_emit_registry returns the negated required size without
+writing if the loan is short. Retry with that many bytes. The first
+four little-endian bytes give the header size. Read the header and
+then the Swift string. A zero header size instead denotes a UTF-8
+diagnostic occupying the entire payload.
+
+The emitter preserves duplicates. Lists and list_seek follow the other
+entries, with both partitions stable. K selects origin prefixes,
+creation calls, accessibility publication, the router extension and
+the complete error for the first unknown key. The caller retains the
+input projection and releases the temporary frame after copying or
+transferring the strings. Plan decoding and the origin envelope stay
+with their providers.

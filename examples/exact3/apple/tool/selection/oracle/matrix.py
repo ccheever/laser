@@ -3,6 +3,7 @@ import csv
 import os
 from pathlib import Path
 import link_tests
+import registry_tests
 import subprocess
 import sys
 import tempfile
@@ -38,6 +39,9 @@ def checker():
     # opcode. Loss of opcode advancement then produces a wrong result
     # before a zero-width instruction can stall the defective reader.
     for r in sorted(rows(), key=lambda row: row.get("link_case") != "code-4"):
+        if "registry_case" in r:
+            lines.extend(registry_tests.comparison(r))
+            continue
         if "link_case" in r or "opener" in r:
             lines.extend(link_tests.comparison(r))
             continue
