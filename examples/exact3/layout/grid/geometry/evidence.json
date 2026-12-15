@@ -15,7 +15,7 @@
     "printenv EXACT3_PIN",
     "cargo build --offline --locked --release -p exact-layout-grid --message-format=json",
     "rustc --edition=2021 -O -Cpanic=abort --crate-type=rlib --crate-name=gd_native $WORK/abi/entry.rs -Lnative=$WORK/abi -lstatic=geo -o $WORK/libgd_native.rlib",
-    "rustc $WORK/src/lib.rs --edition=2021 -O -Cpanic=abort -Clto=thin -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/exact-layout/117d58a1bd606e96/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-layout-unit/8115c832df757362/out -Ldependency=$CARGO_TARGET_DIR/release/build/foldhash/e6c3994fefb0873d/out -Ldependency=$CARGO_TARGET_DIR/release/build/hashbrown/f1900028538c59f7/out --extern=exact_layout=$CARGO_TARGET_DIR/release/build/exact-layout/117d58a1bd606e96/out/libexact_layout-117d58a1bd606e96.rlib --extern=exact_layout_grid=$CARGO_TARGET_DIR/release/libexact_layout_grid.rlib --extern=gd_native=$WORK/libgd_native.rlib -Ldependency=$WORK -o $WORK/forwarded",
+    "rustc $WORK/src/lib.rs --edition=2021 -O -Cpanic=abort -Clto=thin -Ldependency=$WORK/projected-target/release -Ldependency=$WORK/projected-target/release/build/exact-layout/117d58a1bd606e96/out -Ldependency=$WORK/projected-target/release/build/exact-layout-unit/8115c832df757362/out -Ldependency=$WORK/projected-target/release/build/foldhash/e6c3994fefb0873d/out -Ldependency=$WORK/projected-target/release/build/hashbrown/f1900028538c59f7/out --extern=exact_layout=$WORK/projected-target/release/build/exact-layout/117d58a1bd606e96/out/libexact_layout-117d58a1bd606e96.rlib --extern=exact_layout_grid=$WORK/projected-target/release/libexact_layout_grid.rlib --extern=gd_native=$WORK/libgd_native.rlib -Ldependency=$WORK -o $WORK/forwarded",
     "$WORK/forwarded",
     "$LASER test $WORK/cases.lsrk --json",
     "$LASER build $WORK/geo.lsrk --target=wasm32 --release --lean -o $WORK/geo.wasm",
@@ -87,7 +87,7 @@
       "native-asan-ubsan",
       "pilot"
     ],
-    "tests": 22,
+    "tests": 23,
     "wasm": 10372,
     "rejected": [
       "as_self\tvalue==LA_ALIGN_ITEMS_FLEX_START\tvalue==LA_ALIGN_ITEMS_FLEX_END",
