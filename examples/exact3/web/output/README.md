@@ -18,7 +18,7 @@ Only the caller may publish a successful prefix.
 | measure_brotli_parallel, brotli_bytes | web_measure_brotli_parallel, web_brotli_bytes | K chooses unique work, order, worker cap and codec settings. K claims and retires worker jobs and expands results with web_output_step and web_output_collect. Rust supplies threads, a lock and the brotlic stream |
 | agent_manifest::SIDECAR_PATH | WEB_OUTPUT_SIDECAR | Immutable path |
 | build_with_agent_manifest, build_recorded_with_agent_manifest | web_build_with_agent_manifest, web_build_recorded_with_agent_manifest | K chooses options. Rust initializes census, borrows recording and invokes build_for |
-| agent_manifest::attach | web_output_agent_attach | Check files then assets before transferring public JSON |
+| agent_manifest::attach | web_output_agent_attach, web_output_agent_packet | K checks files then assets and returns the sidecar or the full refusal with repair |
 | delivery::prepare_for_build, prepare | web_delivery_prepare_for_build, web_delivery_prepare | K frames the configuration digest and skips fragments. Rust performs reads, typed decode and URL validation |
 | DeliveryBootstrap canonical JSON | web_output_config | Borrow six strings, ordered grant and capability rows, numeric fields and presence flags. K writes escaped UTF-8 |
 | delivery::attach_prepared | web_delivery_attach_prepared | K merges keys, replaces both reserved entries and writes HTML via web_output_delivery_order and web_output_delivery_entry. Rust converts the ordered rows to the caller’s map |

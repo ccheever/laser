@@ -80,19 +80,13 @@ pub(crate) fn prepare(app_dir:&Path)->Result<Option<Vec<u8>>,Box<Diagnostic>> {
     if flags.len()!=5{return usage(String::from_utf8(flags).unwrap())}
     let mut census=census::Census::default();
     census.agent_manifest=flags[0]!=0;
-    assert_eq!(&flags[1..4],&[0,0,0]);
+    let cold=match flags[1] {0=>ColdEntries::Automatic,_=>unreachable!()};
+    let transport=match flags[2] {0=>drawing::Transport::Worker,_=>unreachable!()};
+    let measure=match flags[3] {0=>crate::Measure::ExactBrotli,_=>unreachable!()};
     let recording=recording.filter(|_|flags[4]!=0);
 ''')
-    s=s[:s.index('    let target_folded')]+'''    let (names,ends)=output::pack(files.keys().chain(assets.keys()).map(String::as_str));
-    let result=output::bytes(|dst|web_output_k::web_output_agent_attach(&names,&ends,dst));
-    if result!=SIDECAR_PATH.as_bytes(){
-        return Err(refusal(INPUT,String::from_utf8(result).unwrap(),
-        "Rename the colliding route or asset, or build without the agent manifest sidecar").into());
-    }
-    files.insert(String::from_utf8(result).unwrap(),bytes);
-    Ok(())
-}
-'''
+    replace('        ColdEntries::Automatic,','        &mut census,','        cold,transport,measure,\n')
+    s=s[:s.index('    let manifest = contract')]+read('agent.rs')
     (src/'agent_manifest.rs').write_text(s)
 if __name__=='__main__':
     work=P(os.environ['TMPDIR'])

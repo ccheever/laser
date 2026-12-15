@@ -141,3 +141,17 @@ so the implementation takes 11 or 13 bytes from one literal. A conditional
 expression for a borrowed constant slice would express the same choice.
 The result replay initially used a literal as a method receiver. LSR0107
 rejected that call target. The generator emits each exact literal now.
+
+### web/src/agent_manifest.rs, 78 lines
+
+The missing capability is a callable K build_for with the publication
+owner's live Plan, Recording and Census. The existing host constructs a
+Rust census, stages the K Contract projection and calls the Rust build.
+The new K packet owns error precedence, overlap checks, repair text,
+sidecar key and accepted bytes. A public function parameter probe gives
+
+    [LSR0105] Error line 3:1 (142..200): function parameters require a private function. Export a wrapper with a concrete target
+
+See repro/build-for.lsrk. Static selection works for known private K
+targets. It cannot import the live Rust build. The lead's publication and
+census groups own this integration.

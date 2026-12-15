@@ -256,3 +256,19 @@ pub fn test_web_output_delivery_actions() -> bool:
 	if web_output_delivery_error(read: true, help: false, detail: b"e", edit dst: dst.as_mut_slice())<0: return false
 	if not dst.as_slice().eq_at(0,b"Cannot read delivery.json: e"): return false
 	return web_output_delivery_error(read: false, help: true, detail: b"\xff", edit dst: dst.as_mut_slice())==-2
+
+pub fn test_web_output_agent_packet() -> bool:
+	var dst: FixedArray[u8,256]=fixed_new()
+	var meta: FixedArray[u32,2]=fixed_new()
+	var ends: FixedArray[u32,1]=fixed_new()
+	ends[0]=28
+	let name=b".well-known/exact-agent.json"
+	if web_output_agent_packet(names: name, ends: ends.as_slice(), failed: false, payload: b"{}", edit meta: meta.as_mut_slice(), edit dst: dst.as_mut_slice())<=28: return false
+	if meta[0]!=2 or not dst.as_slice().eq_at(meta[1],b"Rename the colliding route or asset, or build without the agent manifest sidecar"): return false
+	if web_output_agent_packet(names: name, ends: ends.as_slice(), failed: true, payload: b"reason", edit meta: meta.as_mut_slice(), edit dst: dst.as_mut_slice())<0: return false
+	if meta[0]!=1 or not dst.as_slice().eq_at(0,b"Cannot build agent manifest: reason"): return false
+	if web_output_agent_packet(names: b"", ends: ends.as_slice(), failed: false, payload: b"{}", edit meta: meta.as_mut_slice(), edit dst: dst.as_mut_slice())!=-3: return false
+	if web_output_agent_packet(names: b"", ends: ends.as_slice().take(0), failed: false, payload: b"\xff", edit meta: meta.as_mut_slice(), edit dst: dst.as_mut_slice())!=-2: return false
+	if web_output_agent_packet(names: b"", ends: ends.as_slice().take(0), failed: false, payload: b"{}", edit meta: meta.as_mut_slice(), edit dst: dst.as_mut_slice().tail_mut(227))!=-1 or meta[0]!=1: return false
+	if web_output_agent_packet(names: b"", ends: ends.as_slice().take(0), failed: false, payload: b"{}", edit meta: meta.as_mut_slice(), edit dst: dst.as_mut_slice())!=30: return false
+	return meta[0]==0 and meta[1]==28 and dst.as_slice().eq_at(0,name) and dst.as_slice().eq_at(28,b"{}")

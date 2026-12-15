@@ -38,5 +38,6 @@ fn main() {
     assert_eq!(web_output_delivery_order(b"", &[], &mut [0;2]).unwrap(),2);
     assert_eq!(web_output_delivery_entry(0,b"",b"",b"{}",&mut [0],&mut key,&mut dst).unwrap(),2);
     assert_eq!(web_output_delivery_error(false,false,b"x",&mut dst).unwrap(),24);
+    assert_eq!(web_output_agent_packet(b"a",&[1],false,b"{}",&mut [0;2],&mut dst).unwrap(),30);
     assert_eq!(web_output_write(1,b"",false,false,false,&[],&mut [0;8]).unwrap(),3);
 }

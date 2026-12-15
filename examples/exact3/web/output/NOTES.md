@@ -57,3 +57,9 @@ and merges delivery.js and delivery.json. Its tags 0 and 1 select
 the configuration and script. Other tags are input row indexes plus
 two. Pass the selected source loan to web_output_delivery_entry. The
 key length is explicit, including for names with a trailing zero byte.
+
+web_output_agent_packet handles both the rejected Contract plan and
+the projected public manifest. Metadata is status and split byte offset.
+Status 0 returns key then bytes. Status 1 reports projection failure
+before collisions. Status 2 reports a collision. Both errors return
+message then repair. The host must discard a negative writer result.
