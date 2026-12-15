@@ -11,6 +11,10 @@ def inputs():
 
 def one():
     source,tests=inputs()
+    if len(sys.argv)>2 and sys.argv[2]=="value":
+        from typed import typed_tests
+        from check import lit
+        tests+=typed_tests(list(map(json.loads,Path("oracle/vectors.jsonl").read_text().splitlines())),lit)
     for path in Path("vendor/base").glob("*.lsrk"): shutil.copyfile(path,path.name)
     Path("fault.lsrk").write_text(source+tests)
     sp.run([os.environ["LASER"],"build","fault.lsrk","--target=wasm32","--lean","--release","-o","test.wasm"],check=True)
@@ -20,7 +24,7 @@ def audit(work,run,names):
     results={}
     for name in names:
         path=work/(name+".tsv")
-        cmd="if [ -f \"$LANE_ROOT/lane-env.sh\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B oracle/mutate.py one"
+        cmd="if [ -f \"$LANE_ROOT/lane-env.sh\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B oracle/mutate.py one"+(" value" if name=="value" else "")
         log,row=run(["kmutate",name+".lsrk","--root",".","--max","4","--seed","41","--run",cmd,"--out",path],name+"_km",Path.cwd(),None)
         print(name,log[-480:],flush=True)
         stats=re.search(r"(\d+) seeded, (\d+) refused, (\d+) timed out, (\d+) SURVIVED",log)
@@ -67,3 +71,35 @@ def explicit(work,run):
         if not failed: raise RuntimeError(log[-900:])
         row.update(mutation=name,refused_by=failed[1])
     print("Explicit seeds refused",len(changes),flush=True)
+
+def fingerprint(name):
+    import hashlib, inspect
+    from check import case,lit,test_source
+    h=hashlib.sha256()
+    for path in [name+".lsrk","oracle/vectors.jsonl","oracle/private.lsrk","oracle/wasm.js"]:
+        h.update(Path(path).read_bytes())
+    for fn in [case,lit,test_source]:
+        h.update(inspect.getsource(fn).encode())
+    if name=="value":
+        for path in ["oracle/typed.py","oracle/value_checks.lsrk"]:
+            h.update(Path(path).read_bytes())
+    return h.hexdigest()
+
+def retained_audit(work,run,evidence,names):
+    path=Path("oracle/mutations.json")
+    previous=json.loads(path.read_text())
+    results={}
+    for name in names:
+        key=fingerprint(name)
+        row=previous.get(name,{})
+        if row.get("sha256")==key and row.get("compiler_pin") and row["seeded"]==row["refused"] and not row["timeout"] and not row["survived"] and row["exit"]==0:
+            evidence["checks"].append(dict(row,retained=True))
+            print("Retained",name,row["refused"],row["compiler_pin"],flush=True)
+        else:
+            row=audit(work,run,[name])[name]
+            row.update(sha256=key,compiler_pin=evidence["compiler_pin"])
+            if not row["exit"] and not row["timeout"] and not row["survived"]:
+                previous[name]=row
+                path.write_text(json.dumps(previous,indent=2,sort_keys=True)+"\n")
+        results[name]=row
+    return results

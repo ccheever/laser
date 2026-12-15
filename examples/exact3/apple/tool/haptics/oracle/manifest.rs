@@ -1,3 +1,4 @@
+include!(concat!(env!("AH_WORK"), "/value.rs"));
 // Runs only in the reference checkout alongside the original read body.
 #[test]
 fn haptic_vectors_generated_manifest() {
@@ -42,6 +43,13 @@ fn haptic_vectors_generated_manifest() {
                 result
             }
         };
+        let (mut cells, mut text) = (Vec::new(), Vec::new());
+        value_fields(&value, &mut cells, &mut text);
+        dst.fill(255);
+        let n = k::at_haptics_for_value(&cells, &text, &[], &mut dst).unwrap();
+        assert_eq!(n, expected.len() as i64, "{bytes}");
+        assert_eq!(&dst[..n as usize], &expected, "{bytes}");
+        dst.fill(255);
         let n = k::at_haptics_for_manifest(bytes.as_bytes(), &[], &mut dst).unwrap();
         assert_eq!(n, expected.len() as i64, "{bytes}");
         assert_eq!(&dst[..n as usize], &expected, "{bytes}");

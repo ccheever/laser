@@ -1,5 +1,8 @@
 use serde_json::Value;
-use std::{collections::BTreeMap, fs, path::Path};
+#[cfg(test)]
+use std::collections::BTreeMap;
+use std::{fs, path::Path};
+include!(concat!(env!("AH_WORK"), "/value.rs"));
 
 pub(super) mod k {
     include!(concat!(env!("AH_WORK"), "/abi/haptic.rs"));
@@ -34,11 +37,46 @@ fn text(bytes: &[u8]) -> &str {
     std::str::from_utf8(bytes).unwrap()
 }
 
+// Keep the frame owned by the job. The unchanged tests use only len()
+// and indexing. Both borrow this exact frame and never copy a map.
+#[derive(Debug)]
+struct Cues(Vec<u8>);
+
+#[cfg(test)]
+impl Cues {
+    fn len(&self) -> usize {
+        self.0[1] as usize
+    }
+}
+
+#[cfg(test)]
+#[derive(Debug)]
+#[repr(transparent)]
+struct CuePath(str);
+
+#[cfg(test)]
+impl PartialEq<&str> for CuePath {
+    fn eq(&self, other: &&str) -> bool {
+        &self.0 == *other
+    }
+}
+
+#[cfg(test)]
+impl std::ops::Index<&str> for Cues {
+    type Output = CuePath;
+    fn index(&self, name: &str) -> &CuePath {
+        let span = k::at_haptics_cue(&self.0, name.as_bytes()).unwrap();
+        assert_ne!(span, 0);
+        let path = text(&self.0[(span >> 32) as usize..][..span as u32 as usize]);
+        // SAFETY: CuePath is transparent over str, with the same metadata
+        // and no additional invariant. The result borrows the original frame.
+        unsafe { &*(path as *const str as *const CuePath) }
+    }
+}
+
 #[derive(Debug)]
 pub(crate) struct Patterns {
-    selection: Vec<u8>,
-    #[cfg(test)]
-    cues: BTreeMap<String, String>,
+    cues: Cues,
     #[cfg(test)]
     audio: bool,
 }
@@ -62,34 +100,18 @@ pub(super) fn action_prefix(
 }
 impl Patterns {
     fn from_bytes(selection: Vec<u8>) -> Self {
-        // Only the original unit tests inspect the private fields.
-        #[cfg(test)]
-        let cues = {
-            let mut tail = &selection[2..];
-            (0..selection[1])
-                .map(|_| {
-                    let id = tail[0] as usize;
-                    tail = &tail[1..];
-                    (
-                        exact_plan::HAPTIC_KINDS[id].to_owned(),
-                        text(take(&mut tail)).to_owned(),
-                    )
-                })
-                .collect()
-        };
         Self {
             #[cfg(test)]
-            cues,
-            #[cfg(test)]
             audio: selection[0] != 0,
-            selection,
+            cues: Cues(selection),
         }
     }
     fn read(app: &Path, manifest: &Value) -> Result<Self, String> {
-        let document = serde_json::to_vec(manifest).unwrap();
+        let (mut cells, mut bytes) = (Vec::new(), Vec::new());
+        value_fields(manifest, &mut cells, &mut bytes);
         let mut log = Vec::new();
         loop {
-            let reply = frame(|dst| k::at_haptics_for_manifest(&document, &log, dst));
+            let reply = frame(|dst| k::at_haptics_for_value(&cells, &bytes, &log, dst));
             match reply[0] {
                 0 | 1 => return Ok(Self::from_bytes(reply)),
                 2 => return Err(text(&reply[1..]).to_owned()),
@@ -118,8 +140,8 @@ impl Patterns {
         let (mut answered, mut active) = (0, false);
         let mut dst = [0; 160];
         loop {
-            let n = k::at_haptics_admit(patterns.selection[1] as u32, answered, active, &mut dst)
-                .unwrap();
+            let n =
+                k::at_haptics_admit(patterns.cues.0[1] as u32, answered, active, &mut dst).unwrap();
             active = match n {
                 0 => return Ok(patterns),
                 1 => exact_core_plan::haptic_commands_required(plan),
@@ -141,9 +163,9 @@ impl Patterns {
         loop {
             let mut job = [0; 6];
             let msg = error.as_deref().unwrap_or_default().as_bytes();
-            let mut dst = vec![0; msg.len() + self.selection.len() + 64];
+            let mut dst = vec![0; msg.len() + self.cues.0.len() + 64];
             let n = k::at_haptics_stage(
-                &self.selection,
+                &self.cues.0,
                 cursor,
                 exists,
                 error.is_some(),
@@ -153,7 +175,7 @@ impl Patterns {
             )
             .unwrap();
             assert!(n >= 0);
-            let span = |i: usize| &self.selection[job[i] as usize..][..job[i + 1] as usize];
+            let span = |i: usize| &self.cues.0[job[i] as usize..][..job[i + 1] as usize];
             let result = match job[0] {
                 0 => return Ok(()),
                 1 => fs::remove_dir_all(&dir).map_err(|e| e.to_string()),
@@ -178,7 +200,7 @@ impl Patterns {
     ) {
         let data = frame(|dst| {
             k::at_haptics_link(
-                &self.selection,
+                &self.cues.0,
                 actions.unwrap_or_default().as_bytes(),
                 actions.is_some(),
                 native_cues,

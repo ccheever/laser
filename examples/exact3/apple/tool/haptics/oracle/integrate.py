@@ -11,6 +11,7 @@ def stamp():
 
 def install(work,tree,root):
     os.environ["AH_WORK"]=str(work)
+    shutil.copyfile("oracle/adapter/value.rs",work/"value.rs")
     tool=tree/"apple/tool"
     shutil.copyfile("oracle/adapter/build.rs",tool/"build.rs")
     adapter=Path("vendor/stamp/fs_confined.rs").read_text()
@@ -92,7 +93,20 @@ def bypass(work,tree,root,run):
         "link":("()","haptics","seeded_haptic_links_follow_actions_gestures_and_patterns"),
         "link_press":("false","haptics","press_feedback_sources_follow_the_controls_that_can_play_them"),
     }
+    calls={"validate":"at_ahap_validate","read":"at_haptics_for_value","for_plan":"at_haptics_admit",
+           "stage":"at_haptics_stage","action_prefix":"at_haptics_prefix",
+           "link":"at_haptics_link","link_press":"at_haptics_press"}
     try:
+        # Observe the generated binding after the actual foreign call succeeds.
+        # A Rust implementation returning identical bytes cannot emit this trace.
+        bindings=(work/"abi/haptic.rs").read_text()
+        for entry in [*calls.values(),"at_haptics_cue"]:
+            pos=bindings.index("LaserError::from_status(st)?;",bindings.index("let st = unsafe { laser_"+entry+"("))
+            pos=bindings.index("\n",pos)
+            bindings=bindings[:pos]+f'\n    eprintln!("K_RETURN {entry}");'+bindings[pos:]
+        (work/"observed.rs").write_text(bindings)
+        hp=tree/"apple/tool/src/build/haptics.rs"
+        hp.write_text(hp.read_text().replace("/abi/haptic.rs","/observed.rs"))
         for name,(value,module,_) in cases.items():
             path=tree/f"apple/tool/src/build/{module}.rs"
             src=path.read_text()
@@ -103,8 +117,14 @@ def bypass(work,tree,root,run):
         exe,=[r["executable"] for r in (json.loads(line) for line in log.splitlines() if line.startswith("{"))
               if r.get("executable") and r["target"]["name"]=="exact_apple_tool"]
         for name,(_,module,test) in cases.items():
-            os.environ["AH_SKIP"]=name
             target=f"build::{module}::tests::{test}"
+            os.environ.pop("AH_SKIP",None)
+            observed,live=run([exe,"--exact",target,"--nocapture"],"observe_"+name,tree/"apple/tool")
+            seen=re.findall(r"K_RETURN (at_\w+)",observed)
+            assert "1 passed; 0 failed" in observed and calls[name] in seen,(name,seen)
+            if name=="stage": assert "at_haptics_cue" in seen
+            live.update(observed=sorted(set(seen)),passed=1)
+            os.environ["AH_SKIP"]=name
             log,row=run([exe,"--exact",target],"skip_"+name,tree/"apple/tool",False)
             row["skipped_entry"]=name
             assert target+" ... FAILED" in log and "0 passed; 1 failed" in log,log[-1500:]

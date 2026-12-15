@@ -32,12 +32,16 @@ pub fn at_haptics_for_manifest(manifest, log: Slice[u8], edit dst: Slice[u8]) ->
 	facets no_gc, fuel
 	var t: Arena[AtHapticToken]=arena_new(0)
 	var text: Arena[u8]=arena_new(0)
-	var bindings: Arena[u8]=arena_new(0)
 	if not text.fill(manifest.len,0): return 0
 	var offset: u32=0
 	if at_haptics_parse(src: manifest, edit text: text.as_mut_slice(), edit t:, edit offset:)!=0: return 0
-	let apple=at_haptics_lookup(t:, text: text.as_slice(), obj: 1, key: b"apple")
-	let obj=at_haptics_lookup(t:, text: text.as_slice(), obj: apple, key: b"haptics")
+	return at_haptics_resolve(t:, text: text.as_slice(), log:, edit dst:)
+
+fn at_haptics_resolve(t: Arena[AtHapticToken], text, log: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var bindings: Arena[u8]=arena_new(0)
+	let apple=at_haptics_lookup(t:, text:, obj: 1, key: b"apple")
+	let obj=at_haptics_lookup(t:, text:, obj: apple, key: b"haptics")
 	let mapping=obj==0 or t.at(obj).tag==3
-	if mapping and not at_haptics_pairs(t:, text: text.as_slice(), obj:, edit bindings:): return 0
+	if mapping and not at_haptics_pairs(t:, text:, obj:, edit bindings:): return 0
 	return at_haptics_select(mapping:, bindings: bindings.as_slice(), log:, edit dst:)

@@ -29,7 +29,7 @@ def run(cmd, name, cwd=work, expected=True):
     row=dict(command=" ".join(map(str,cmd)).replace(laser,"laser").replace(str(work),"$WORK").replace(str(Path.cwd()),".").replace(env["CARGO_TARGET_DIR"],"$TARGET"),
              exit=proc.returncode)
     row["step"]=name
-    row["rung"]=1 if name=="lean" else 3 if name in ("stock","scoped","playback","dependent","dependent_all","library","probe_build","probes","bypass_build") or name.startswith("skip_") else 2
+    row["rung"]=1 if name=="lean" else 3 if name in ("stock","scoped","playback","dependent","dependent_all","library","probe_build","probes","bypass_build") or name.startswith(("skip_","observe_")) else 2
     evidence["checks"].append(row)
     if expected is not None and (proc.returncode==0)!=expected:
         row["output"]=proc.stdout[-2200:].replace(str(work),"$WORK").replace(str(Path.cwd()),".").replace(env["CARGO_TARGET_DIR"],"$TARGET")
@@ -55,13 +55,14 @@ def workspace():
 
 cargo=["cargo","test","--offline","--locked","-p","exact-apple-tool","--lib","--"]
 def harvest():
+    shutil.copyfile("oracle/adapter/value.rs",work/"value.rs")
     workspace()
     log,row=run(cargo+["haptic_vectors","build::ahap::tests::","--nocapture","--test-threads=1"],"harvest",tree)
     vectors=[json.loads(x.split("VECTOR ",1)[1]) for x in log.split("\n") if "VECTOR " in x]
     assert vectors
     row["vectors"]=len(vectors)
     yes,no=map(int,re.search(r"MANIFEST (\d+) (\d+)",log).groups())
-    row.update(manifest_inputs=yes+no,manifest_ok=yes,manifest_refused=no)
+    row.update(manifest_inputs=yes+no,typed_inputs=yes+no,manifest_ok=yes,manifest_refused=no)
     assert yes+no>=1000000
     print("Rust vectors",len(vectors),"manifests",yes+no,flush=True)
     actual="".join(json.dumps(v,ensure_ascii=True)+"\n" for v in vectors)
@@ -129,7 +130,8 @@ def test_source(vectors):
     tests="".join(f"\npub fn test_{v[0]}_{i}() -> bool:\n\tfacets no_gc, fuel\n\t{case(v)}\n" for i,v in enumerate(vectors))
     return tests+"\n"+Path("oracle/private.lsrk").read_text()
 def replay(source,vectors):
-    tests=test_source(vectors)
+    from typed import typed_tests
+    tests=test_source(vectors)+typed_tests(vectors,lit)
     total=tests.count("pub fn test_")
     (work/"replay.lsrk").write_text(source+tests)
     log,row=run([laser,"test","replay.lsrk"],"replay")
@@ -159,10 +161,10 @@ def main():
     stock(tree,root,run)
     passed=suites(work,tree,root,run)
     bypass(work,tree,root,run)
-    from mutate import audit,explicit
+    from mutate import retained_audit,explicit
     explicit(work,run)
     os.environ["TMPDIR"]=str(work)
-    audits=audit(work,run,[Path(p).stem for p in Path("order").read_text().splitlines() if not p.startswith("vendor/")])
+    audits=retained_audit(work,run,evidence,[Path(p).stem for p in Path("order").read_text().splitlines() if not p.startswith("vendor/")])
     if not passed or any(r["seeded"]!=r["refused"] for r in audits.values()): raise SystemExit(1)
 if __name__=="__main__":
     try: main()
