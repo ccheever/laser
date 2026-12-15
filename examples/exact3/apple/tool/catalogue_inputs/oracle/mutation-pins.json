@@ -68,5 +68,10 @@
     "pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
     "sha256": "918d257f13283c08b2d7a042dd3364491fedbd958448afa7f4e3bb5a9046d54d",
     "rows": "c6bee8ab4718365e08ef5fb2dcfc84a45da5b92533be3117f8b5a9f89eeb022b"
+  },
+  "command": {
+    "pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "sha256": "dccac3a4b2b7364e0c143c204248b292d83c6d0819ca995c254d0c634407c6eb",
+    "rows": "3f30a96c64c454a064155da3b5f84eb0c5202a19a353bbd2189151b846be8787"
   }
 }

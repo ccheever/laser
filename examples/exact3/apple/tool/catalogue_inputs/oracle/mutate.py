@@ -5,6 +5,9 @@ from pathlib import Path
 import replay
 
 def body(name):
+    if name=='command':
+        s='\n'.join(Path(f).read_text() for f in ('recipe.lsrk','output.lsrk','command.lsrk','oracle/command.lsrk'))
+        return join.join(s.replace(', base_validate, base_find',''))
     if name=='publish':
         return '\n'.join(Path(f).read_text() for f in ('jobs.lsrk','publish.lsrk','oracle/publish.lsrk'))
     if name=='graph':
