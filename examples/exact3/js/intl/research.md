@@ -68,3 +68,18 @@ caught a mutation targeting the wrong occurrence of the root key. The
 runner now requires unique mutation sites. Each repeated output check
 uses a scoped view to release the shared loan before the next query.
 Malformed cyclic parents terminate with a bounded search.
+
+## Formatting from real data
+
+oracle/pack builds the unchanged packer offline in its own small
+workspace. A pruned 118,981-byte blob supplies the same payloads for
+both arms. The Rust oracle uses the public IntlCatalogue API, then
+projects the corresponding inputs from the provider to keep Pilot
+vectors small. K parses ICU decimal symbols and digits, sign patterns,
+plural relations and list patterns, including anchored sparse DFA
+conditions for Spanish. The 31 groups exercise Indian grouping, Arabic
+digits, percent sign order, cardinal and ordinal selection including
+non-finites, and list inputs from zero to four items. Twelve mutations
+failed. These checks isolate rendering from provider selection and
+cache ownership. The K readers implement the pinned binary formats
+locally. No external Rust formatter is linked into the adapter.

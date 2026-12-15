@@ -234,5 +234,103 @@
       "tests::seeded_invalid_collator_blob_is_refused",
       "tests::seeded_invalid_postcard_blob_is_refused"
     ]
+  },
+  "pack": [
+    "cargo run --offline --locked --release --manifest-path $WORK/data/Cargo.toml --example render"
+  ],
+  "asset_sha256": "6f87c08933c988892faf14c620b1bc93bd15fa7b6481f470b6df3f8b13bed9fb",
+  "format": {
+    "source_sha256": "044c62a7d12811406ea3af1e60468a9d99664a0f0b9b2a819462a158acf579d9",
+    "rung1": [
+      "$LASER verify $WORK/format.lsrk --lean --target=native64 --json",
+      "$LASER build $WORK/format.lsrk --lean --release --target=native64 --emit-abi $WORK --static-lib $WORK/libformat_k.a"
+    ],
+    "native64": {
+      "approved": 529,
+      "residual": 473
+    },
+    "rung2": [
+      "$LASER test $WORK/format_test.lsrk --json",
+      "$LASER test $WORK/format_bad.lsrk --json",
+      "$LASER test $WORK/format_bad.lsrk --json",
+      "$LASER test $WORK/format_bad.lsrk --json",
+      "$LASER test $WORK/format_bad.lsrk --json",
+      "$LASER test $WORK/format_bad.lsrk --json",
+      "$LASER test $WORK/format_bad.lsrk --json",
+      "$LASER test $WORK/format_bad.lsrk --json",
+      "$LASER test $WORK/format_bad.lsrk --json",
+      "$LASER test $WORK/format_bad.lsrk --json",
+      "$LASER test $WORK/format_bad.lsrk --json",
+      "$LASER test $WORK/format_bad.lsrk --json",
+      "$LASER test $WORK/format_bad.lsrk --json"
+    ],
+    "tests": 31,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "vectors_sha256": "0deede1e337ff3213bb11f999dc13cd88af4070e28203cebe82c9df44abd2f88",
+    "assertions": 115,
+    "rejected": [
+      [
+        "if modulo>0: value",
+        "if modulo>1000: value"
+      ],
+      [
+        "if n<0: return 5",
+        "if n<0: return 1"
+      ],
+      [
+        "if r==1 and selected==5",
+        "if r==0 and selected==5"
+      ],
+      [
+        "if n==2: join=pair",
+        "if n==1: join=pair"
+      ],
+      [
+        "if matches:",
+        "if not matches:"
+      ],
+      [
+        "if j+1==n:",
+        "if j==n:"
+      ],
+      [
+        "let grouped=grouping",
+        "let grouped=false"
+      ],
+      [
+        "secondary==0: secondary",
+        "secondary!=0: secondary"
+      ],
+      [
+        "let j=as_u32(value[i]-48)*2",
+        "let j=as_u32(value[i]-48)*0"
+      ],
+      [
+        "scale: style*2",
+        "scale: style*1"
+      ],
+      [
+        "if style==0: return intl_token",
+        "if style==1: return intl_token"
+      ],
+      [
+        "minus=(code&1)!=0",
+        "minus=(code&1)==0"
+      ]
+    ],
+    "wasm_commands": [
+      "$LASER verify $WORK/format_test.lsrk --lean --target=wasm32 --json",
+      "$LASER build $WORK/format_test.lsrk --lean --release --target=wasm32 -o $WORK/format.wasm",
+      "node oracle/wasm.js $WORK/format.wasm"
+    ],
+    "wasm32": {
+      "approved": 699,
+      "residual": 473,
+      "passed": 31
+    }
   }
 }

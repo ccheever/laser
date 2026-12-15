@@ -25,3 +25,15 @@ blob	if priority==1 and tag.lang	if priority==4 and tag.lang
 blob	tag.lang=intl_part(src:, at: p, n: 3)	tag.lang=INTL_UND
 blob	let n=t.regions	let n: u32=0
 blob	chain.variant=tag.variant	chain.variant=0
+format	if modulo>0: value	if modulo>1000: value
+format	if n<0: return 5	if n<0: return 1
+format	if r==1 and selected==5	if r==0 and selected==5
+format	if n==2: join=pair	if n==1: join=pair
+format	if matches:	if not matches:
+format	if j+1==n:	if j==n:
+format	let grouped=grouping	let grouped=false
+format	secondary==0: secondary	secondary!=0: secondary
+format	let j=as_u32(value[i]-48)*2	let j=as_u32(value[i]-48)*0
+format	scale: style*2	scale: style*1
+format	if style==0: return intl_token	if style==1: return intl_token
+format	minus=(code&1)!=0	minus=(code&1)==0

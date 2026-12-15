@@ -89,6 +89,32 @@ def replay(name, code, vectors):
     row['wasm32']['passed'] = n
     print(len(row['rejected']),'mutants rejected, Wasm passed',n,flush=True)
 
+def pack():
+    global log
+    log=evidence['pack']=[]
+    data=work/'data'
+    stage(data)
+    if (data/'intl-pack').exists():
+        shutil.rmtree(data/'intl-pack')
+    shutil.copytree(lane/'rust/js/intl-pack',data/'intl-pack')
+    for item in ['Cargo.toml','Cargo.lock']:
+        shutil.copy('oracle/pack/'+item,data)
+    folder=data/'intl-pack/examples'
+    folder.mkdir()
+    shutil.copy('oracle/pack/render.rs',folder)
+    vectors=run('cargo','run',*cargo,'--manifest-path',data/'Cargo.toml','--example','render',cwd=data)
+    Path('oracle/pack/vectors.txt').write_text(vectors)
+    evidence['asset_sha256']=hashlib.sha256((data/'pruned.bin').read_bytes()).hexdigest()
+    replay('format',joined('vendor/base/text vendor/base/number blob fallback load catalogue plural list number'),vectors)
+
+def joined(names):
+    return ''.join(Path(name+'.lsrk').read_text() for name in names.split())
+
+if sys.argv[1:]==['format']:
+    pack()
+    (work/'format.json').write_text(json.dumps(evidence,indent=2)+'\n')
+    sys.exit()
+
 stage(ref)
 examples = ref/'intl/examples'
 examples.mkdir()
@@ -110,6 +136,7 @@ Path('oracle/vectors.txt').write_text(vectors)
 vectors,blobs=vectors.split('// blob\n')
 replay('blob',Path('vendor/base/text.lsrk').read_text()+Path('blob.lsrk').read_text()+Path('fallback.lsrk').read_text()+Path('load.lsrk').read_text(),blobs)
 replay('catalogue',Path('vendor/base/number.lsrk').read_text()+Path('catalogue.lsrk').read_text(),vectors)
+pack()
 log=evidence['rung3']=[]
 integrated=work/'integrated'
 stage(integrated)
