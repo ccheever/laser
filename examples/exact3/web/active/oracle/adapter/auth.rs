@@ -87,8 +87,6 @@ pub(crate) fn refusal(
     census: &crate::census::Census,
     live: bool,
 ) -> Option<&'static str> {
-    use std::sync::OnceLock;
-    static TEXT: [OnceLock<String>; 256] = [const { OnceLock::new() }; 256];
     let keeps: Vec<_> = plan.resources.iter().map(|r| r.keep as u8).collect();
     let msg = k::text(|d| {
         k::web_active_auth_refusal(
@@ -105,10 +103,9 @@ pub(crate) fn refusal(
     if msg.is_empty() {
         return None;
     }
-    // The four immutable diagnostics have distinct lengths. Never alias strings.
-    let s = TEXT[msg.len()].get_or_init(|| msg.clone());
-    assert_eq!(s, &msg);
-    Some(s)
+    // This API borrows static strings. The binding maps K's exact
+    // diagnostic bytes to the corresponding static literal.
+    Some(k::static_diagnostic(&msg))
 }
 pub(crate) fn factory(plan: &Plan, f: &FetchesRow, request: String) -> String {
     let name = plan.str(plan.sources[f.source.0 as usize].name);
