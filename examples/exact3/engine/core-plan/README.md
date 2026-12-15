@@ -35,7 +35,15 @@ and integration also set RUST_TREE to the pinned Exact3 workspace.
 Run `./check.sh` for evidence or `./check.sh bench` for paired samples.
 Oracle scaffolding and adapter are excluded from coverage.
 
-The default check first verifies fresh Rust answers byte for byte,
+Use `./check.sh joined` for the shared record experiment and the
+combined library alone. The default `./check.sh` runs the lead index,
+then landed group checks in manifest order on scratch copies, then the
+combined library even when an earlier suite fails. See combined-evidence.json
+for the individual exits, and joined-evidence.json after a joined-only run.
+For binary installs outside the coordinated environment set LASER_COMMIT
+and EXACT3_PIN to the full revisions.
+
+The index check first verifies fresh Rust answers byte for byte,
 replays them with K and builds the persistent library. It tests mutated
 source copies and runs stock and adapted tests in separate trees. The default returns nonzero on any
 failure, including the stock census discrepancy documented in research.

@@ -169,3 +169,12 @@ Thus native scalar API tests can use sibling imports without joining
 the declarations. A shared record in a function signature, a mutable
 arena argument, --owner and wasm32 still force a join. Only the
 ordinary test and library paths accept the multi-file graph.
+
+## Joining landed groups
+
+A first runner attempt stopped with `TypeError: execute() got multiple values for argument 'records'`.
+Renaming the local log parameter retained the count in evidence. The
+first independent build of the landing at e1c90be60 verified the index
+helper body (284 certified, 374 residual), built the library and owner
+and tested the two consumers. Including the test entry changes the
+record probe's certified total from 180 to 181.
