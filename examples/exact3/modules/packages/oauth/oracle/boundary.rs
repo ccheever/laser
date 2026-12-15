@@ -38,7 +38,7 @@ fn reducer_epoch_overflow() {
             target: Target::Ios,
             provider: "default".into(),
             grants: BTreeSet::new(),
-            binding: Binding::Real,
+            binding: exact_module_door::Binding::Real,
         };
         let input = ReducerInput::Call {
             request_id: 2,
