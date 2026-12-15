@@ -167,3 +167,23 @@ pub fn test_ss_lineguard_0() -> bool:
 	if ss_line_span(s: b"x\r\ny",start: 0)!=sw_span(p: 1,n: 3): return false
 	if ss_line_span(s: b"x\r\ny",start: 3)!=sw_span(p: 4,n: 4): return false
 	return ss_line_span(s: b"x\r\ny",start: 4)==0
+
+fn ss_line_limit(line: Slice[u8],tag,cap: u32) -> bool:
+	var counts: FixedArray[u32,7]=fixed_new()
+	var links: FixedArray[u32,64]=fixed_new()
+	var json: FixedArray[u8,256]=fixed_new()
+	var pool: FixedArray[u8,256]=fixed_new()
+	var tape: FixedArray[u64,48]=fixed_new()
+	counts[tag]=cap-1
+	let ok=ss_jsonl_line(s: line,done: false,counts: counts.as_slice(),edit links: links.as_mut_slice(),edit json: json.as_mut_slice(),edit pool: pool.as_mut_slice(),edit t: tape.as_mut_slice())
+	if ok!=(as_u64(tag)<<32): return false
+	counts[tag]=cap
+	return ss_jsonl_line(s: line,done: false,counts: counts.as_slice(),edit links: links.as_mut_slice(),edit json: json.as_mut_slice(),edit pool: pool.as_mut_slice(),edit t: tape.as_mut_slice())==7
+
+pub fn test_ss_lineguard_1() -> bool:
+	if not ss_line_limit(line: b"{\"op\":\"cell\"}",tag: 1,cap: 32): return false
+	if not ss_line_limit(line: b"{\"op\":\"table\"}",tag: 2,cap: 4): return false
+	if not ss_line_limit(line: b"{\"op\":\"row\"}",tag: 3,cap: 256): return false
+	if not ss_line_limit(line: b"{\"op\":\"calc\"}",tag: 4,cap: 64): return false
+	if not ss_line_limit(line: b"{\"op\":\"series\"}",tag: 5,cap: 4): return false
+	return ss_line_limit(line: b"{\"op\":\"node\"}",tag: 6,cap: 512)
