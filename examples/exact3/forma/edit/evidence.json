@@ -10,15 +10,15 @@
   "crate_rung3": false,
   "failures": [],
   "rung1": {
-    "sha256": "d32d2af345881019938f2cd948209bd8a7959ebf221abbb187d911a7130a1cfb",
+    "sha256": "eadb81a34e2a5af980a01b701ef420222be964a121824663e857420dc2dc1a22",
     "commands": [
       "$LASER verify $CARGO_TARGET_DIR/forma-group-edit/forma.lsrk --target=native64 --lean --json",
       "$LASER build $CARGO_TARGET_DIR/forma-group-edit/forma.lsrk --release --lean --emit-abi $CARGO_TARGET_DIR/forma-group-edit/abi --static-lib $CARGO_TARGET_DIR/forma-group-edit/abi/libforma.a --json"
     ],
     "native64": {
-      "approved": 1123,
-      "residual": 1158,
-      "functions": 182
+      "approved": 4618,
+      "residual": 4291,
+      "functions": 704
     }
   },
   "rung2": {
@@ -40,7 +40,7 @@
       "native-asan-ubsan",
       "pilot"
     ],
-    "passed": 17,
+    "passed": 21,
     "refused": [
       "role_prefix",
       "unique_axis",
@@ -67,8 +67,20 @@
       "inverse_only",
       "loan_tag",
       "inverse_order",
-      "condition_reuse"
+      "condition_reuse",
+      "private_refusal",
+      "block_gaps",
+      "shared_role"
     ],
+    "fuel_exhausted": 0,
+    "mutation_source_sha256": "fac90c8eec08bfaf85689360cfd92f17c9237f4e744a5833fb83143bfddd7419",
+    "recorded_independent_audit": {
+      "command": "./check.sh audit",
+      "seeded": 80,
+      "refused": 79,
+      "equivalent": 1,
+      "table_sha256": "c340ee6c9c5ea807cc0609ff42f0b5d6f1308a4ef53e2e63cc6cc27ea3f788af"
+    },
     "mutation_batches": [
       [
         "role_prefix",
@@ -102,7 +114,10 @@
       ],
       [
         "inverse_order",
-        "condition_reuse"
+        "condition_reuse",
+        "private_refusal",
+        "block_gaps",
+        "shared_role"
       ]
     ]
   },
@@ -114,12 +129,12 @@
       "node $FORMA_ROOT/oracle/wasm.mjs $CARGO_TARGET_DIR/forma-group-edit/replay.wasm"
     ],
     "wasm32": {
-      "approved": 1123,
-      "residual": 1158,
-      "functions": 182
+      "approved": 4618,
+      "residual": 4291,
+      "functions": 704
     },
-    "forma_bytes": 161711,
-    "replay_bytes": 327749,
+    "forma_bytes": 500455,
+    "replay_bytes": 668291,
     "tests": [
       "laser_test_forma_edit_capacity",
       "laser_test_forma_edit_loans",
@@ -127,6 +142,10 @@
       "laser_test_forma_edit_row_loans",
       "laser_test_forma_edit_empty_job",
       "laser_test_forma_edit_condition_slot",
+      "laser_test_forma_edit_block_gaps",
+      "laser_test_forma_edit_staged_conditions",
+      "laser_test_forma_edit_private_refusal",
+      "laser_test_forma_edit_shared_role_key",
       "laser_test_forma_edit_0",
       "laser_test_forma_edit_1",
       "laser_test_forma_edit_2",
@@ -163,6 +182,13 @@
         }
       }
     },
+    "adapters": [
+      "core",
+      "values",
+      "color",
+      "check",
+      "edit"
+    ],
     "bypassed": [
       "selectors.rs",
       "lex.rs",
@@ -170,6 +196,24 @@
       "syntax.rs",
       "component.rs",
       "fmt.rs",
+      "css.rs",
+      "motion.rs",
+      "residual.rs",
+      "typeface.rs",
+      "shadow.rs",
+      "measure.rs",
+      "icon.rs",
+      "params.rs",
+      "fold.rs",
+      "color_fn.rs",
+      "bound.rs",
+      "checked.rs",
+      "trace.rs",
+      "check.rs",
+      "check/scope.rs",
+      "check/inherit.rs",
+      "check/fold_tokens.rs",
+      "check/pairs.rs",
       "edit.rs",
       "edit/batch.rs",
       "edit/declarations.rs",

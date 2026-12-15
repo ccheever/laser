@@ -90,3 +90,25 @@ K was faster in four pairs and slower in one. The wide spread of the
 control on the shared host limits inference. These are whole-process
 RSS measurements. The benchmark excludes building the packets and
 editing or checking a document. It establishes no end-to-end speedup.
+
+## Final combined gate
+
+[The joined run](evidence.json) assembled core, values, color, check
+and edit. Both native64 and wasm32 verified 704 functions, with 4,618
+approved sites and 4,291 residual runtime checks on each target.
+All 21 tests passed on optimized native, ASan plus UBSan, Pilot and
+Node Wasm. Pilot exhausted no fuel. The focused mutation replay
+rejected all 29 [named faults](oracle/mutations.tsv) on each of the
+three compiler arms. A separate [kmutate run](oracle/mutation-audit.tsv)
+selected eight faults per production module with seed 1. It rejected
+79 of 80. The [remaining change](mutation-survivors.tsv) visits an
+empty final word, writes zero bytes and exits. No trial timed out.
+
+The locked Rust runs matched with 28 source files bypassed, including
+the four assigned here. Stock and integrated each passed 279 Forma
+tests, 205 contract-lower tests and three normally ignored operand
+tests run explicitly. Both runs reproduced the same captured transcript.
+The group reached rung 3 on 2,200 source and 2,110 test lines. The
+public folding pipeline remains with the sibling group. The crate-wide
+flag in the group evidence stays false until the lead settles the
+other groups.
