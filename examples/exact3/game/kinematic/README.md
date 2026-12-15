@@ -64,7 +64,7 @@ Set `LASER`, `LASER_LEAN_CHECK`, `LASER_CACHE_DIR` and `CARGO_TARGET_DIR` to the
 - `./check.sh replay` replays the committed vectors and private checks in all three native arms. The per-file sample uses `kmutate FILE.lsrk --root . --max 40 --seed 1 --run "unset SDKROOT && ./check.sh mutant"` on each top-level implementation file. The mutant command joins the copied modules, runs every committed vector and private case, and fails on the first mismatch. See `oracle/kmutate.tsv` and `mutation-survivors.tsv`.
 - `./check.sh bench` checks paired checksums and writes timing and process memory samples to `$CARGO_TARGET_DIR/exact3/kinematic/bench.txt`.
 
-The oracle contains 1,159 source lines and the adapter contains 1,021 more, counting Python, Rust, JavaScript and K under `oracle/`. These counts exclude fixtures, logs, generated bindings and vendor snapshots. None of this scaffolding contributes to the port.
+The oracle contains 1,346 source lines and the adapter contains 1,117 more, counting Python, Rust, JavaScript and K under `oracle/`. These counts exclude fixtures, logs, generated bindings and vendor snapshots. None of this scaffolding contributes to the port.
 
 The overlay checks the original tests byte for byte and records successful K calls by test thread and function. The test rows describe native execution. A trace shows which cases reached K and which functions ran across each suite. It cannot establish that every assertion depends on K. See `research.md` for the scope of the standalone comparisons and the mixed services.
 
@@ -72,11 +72,13 @@ The replay compares arithmetic NaNs by class. Every other numeric result is chec
 
 ## Recorded scope
 
-Verified with Laser `2f0700f0c59dbe568fb89bcc0548a577065dcede`, `rustc 1.100.1 (20ddd0171 2026-11-25)` and Exact3 `fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f` on macOS-27.2.1-arm64-arm-64bit. The native harness requires 2,858 distinct test and entry pairs from `oracle/adapter/calls.json`. The result controls in `evidence.json` must pass with the normal K binding and fail with a corrupted return value. See [the audit response](AUDIT-RESPONSE.md) for the probes and remaining limits.
+K constructs the stable order of hit indices. The host supplies distance or depth bits, entity, optional part and the original sequence. The generated comparison checks a million permutations against Hit::order and the Rust penetration comparator. It also checks one million cases each for constructor fields, representable steps, slope tests, movement thresholds and rounding. Of 111 local exports, 85 were observed directly in the original crate tests. Supplemental cases and examples exercise all remaining exports. The traces are recorded separately.
+
+Verified with Laser `9d7587d8ff26367b49c573e7b913cfbdd79e2d64`, `rustc 1.100.1 (20ddd0171 2026-11-25)` and Exact3 `fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f` on macOS-27.2.1-arm64-arm-64bit. The native harness requires 2,858 distinct test and entry pairs from `oracle/adapter/calls.json`. The result controls in `evidence.json` must pass with the normal K binding and fail with a corrupted return value. See [the audit response](AUDIT-RESPONSE.md) for the probes and remaining limits.
 
 The following files have partial coverage.
 
 - `examples/kinematic_bench.rs` — K builds the tile world, drives the three workloads and selects the median. Rust calls Instant, formats the labels and timing, and prints the results.
-- `src/character.rs` — K makes movement, slide, step, carry and refusal decisions. Rust derives all Data methods for Character and owns World change-mark collection, collision callbacks and shared_sort_by_with on sweep and penetration hits.
+- `src/character.rs` — K makes movement, slide, step, carry and refusal decisions and stably orders sweep and penetration hits. Rust derives Data for Character, gathers World change marks, invokes collision callbacks and moves opaque hits in the returned order.
 - `src/lib.rs` — K controls seeds, revision and restore flags, registration requests and Body/Riding encoding. Rust derives Body/Riding decode, skip, shape and about via component_schema, enforces the const bound and owns Core migration and handles.
 - `src/touching.rs` — K orders pairs, checks map order, emits pair bytes and selects deltas and publication requests. Rust derives Data for Pair and Touching, reads the Pairs count, calls Pair::decode, writes the length, describes shape, collects Core change marks and owns PagedMap storage.
