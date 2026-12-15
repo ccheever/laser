@@ -134,15 +134,50 @@
         "store/collection/tests/model/window_schedules.rs:641:5:"
       ]
     },
-    "native-marks": {
+    "more": {
       "command": "cargo test --offline --locked --release --no-fail-fast -p exact-store-file-host --features profile-reads --test native_collection --test collection -- mark_maintenance:: sync_parts:: sync_reading:: --ignored --test-threads=1",
       "workspace": "adapter",
       "passed": [
+        "sync_parts::an_aged_store_at_512_000_rows_past_a_slot_of_eight_files_rests_within_its_bound",
+        "sync_parts::an_aged_store_at_512_000_rows_rests_within_its_bound",
+        "sync_parts::an_aged_store_at_64_000_rows_rests_within_its_bound",
+        "sync_parts::first_syncs_at_512_000_rows",
+        "sync_parts::format1_first_syncs",
+        "sync_parts::page_replace_readings",
+        "sync_parts::page_replaces_at_512_000_rows",
+        "sync_parts::page_replaces_at_64_000_rows",
+        "sync_parts::parts_first_sync_reading",
+        "sync_parts::parts_first_sync_reading_once",
         "mark_maintenance::hole_mark_after_page"
       ],
       "failed": [],
-      "split": "Native marks completed after a SIGTERM to the prior collection binary. Other release cases still running."
+      "split": "Stopped collection after ten completed successes for the duplicate parts_first_sync_readings. Native marks finished under Cargo. Remaining cases use the same binary with filters."
+    },
+    "hour-series": {
+      "command": "$COLLECTION_TEST --ignored --test-threads=1 sync_parts::parts_first_sync_readings sync_reading::first_sync_hourly",
+      "workspace": "adapter",
+      "passed": [
+        "sync_parts::parts_first_sync_readings",
+        "sync_reading::first_sync_hourly"
+      ],
+      "failed": []
+    },
+    "extra-parts": {
+      "command": "$COLLECTION_TEST --ignored --test-threads=1 sync_parts::seeded_ sync_reading::counted_ sync_reading::native_",
+      "workspace": "adapter",
+      "passed": [
+        "sync_parts::seeded_cleaning_of_the_densest_file_is_refused",
+        "sync_parts::seeded_no_gap_cut_fails_the_consecutive_pages",
+        "sync_parts::seeded_store_past_a_slot_of_eight_files_without_cleaning_is_refused_at_rest",
+        "sync_parts::seeded_store_without_cleaning_is_refused_at_rest",
+        "sync_reading::counted_native_first_sync",
+        "sync_reading::counted_native_first_sync_refuses_a_slice_in_commit",
+        "sync_reading::native_first_sync_replay_edge",
+        "sync_reading::native_first_sync_replay_edge_refuses_a_slice_in_commit"
+      ],
+      "failed": []
     }
   },
-  "matching_anchor_failures": true
+  "matching_anchor_failures": true,
+  "pending": "sync_reading::first_sync_readings"
 }

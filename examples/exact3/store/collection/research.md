@@ -652,3 +652,14 @@ file-host probe test helpers still have no shared replacement.
 The supplemental ignored release tests and the isolated hourly seeds
 were launched with the earlier collection API and base 005. Their
 evidence is distinct from the enabled gate and mutation rerun at 006.
+
+The 006 merge passed the complete enabled gate at 2f0700f0. Lean
+approved 3,449 of 6,497 sites on each main target, leaving 3,048
+runtime checks. The earlier counts for the owners and freestanding
+buffer library are unchanged. Every differential vector and mutation
+result matched the previous gate, as did all 668 enabled Rust cases.
+A fresh audit rejected all 58 sampled changes. Repeating the isolated
+hourly schedules at 006 yielded the same hourly.json byte for byte.
+The 005 release sync_parts suite ran all 15 ignored cases, including
+the 512,000-row first-sync, replacement, ageing and scattered runs.
+The file-host hourly sync and both native replay-edge cases passed.

@@ -37,8 +37,8 @@ store/collection/tests/file_host/sync_clock.rs,226,test,replayed,3,engine.lsrk p
 store/collection/tests/file_host/sync_data.rs,165,test,replayed,3,engine.lsrk pages.lsrk point_apply.lsrk window.lsrk,Fixture exercised by first_sync_controls. No standalone tests
 store/collection/tests/file_host/sync_interrupt.rs,286,test,replayed,3,engine.lsrk pages.lsrk point_apply.lsrk window.lsrk,Passed 3 named tests through K
 store/collection/tests/file_host/sync_meter.rs,206,test,replayed,3,engine.lsrk pages.lsrk point_apply.lsrk window.lsrk,Fixture exercised by profile-reads sync and work cases. No standalone tests
-store/collection/tests/file_host/sync_parts.rs,1035,test,untouched,0,,7 enabled declarations passed. Waiting on 15 supplemental cases
-store/collection/tests/file_host/sync_reading.rs,779,test,untouched,0,,1 enabled declarations passed. Waiting on 6 supplemental cases
+store/collection/tests/file_host/sync_parts.rs,1035,test,replayed,3,engine.lsrk pages.lsrk point_apply.lsrk window.lsrk,Passed 7 named tests through K and ran 15 ignored cases in release
+store/collection/tests/file_host/sync_reading.rs,779,test,untouched,0,,1 enabled declarations passed. Waiting on 1 supplemental cases
 store/collection/tests/file_host/sync_reopen.rs,349,test,replayed,3,engine.lsrk pages.lsrk point_apply.lsrk window.lsrk,Fixture exercised by first_sync_controls and interrupted sync. No standalone tests
 store/collection/tests/file_host/sync_run.rs,897,test,replayed,3,engine.lsrk pages.lsrk point_apply.lsrk window.lsrk,Passed 1 named tests through K
 store/collection/tests/file_host/sync_store.rs,137,test,replayed,3,engine.lsrk pages.lsrk point_apply.lsrk window.lsrk,Fixture exercised by first_sync_controls. No standalone tests
