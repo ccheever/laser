@@ -11,12 +11,31 @@ mod native {
 
 #[cfg(test)]
 pub(crate) mod work {
-    std::thread_local!(static READS: std::cell::Cell<u64> = const { std::cell::Cell::new(0) });
+    use super::native::host::Session;
+    use core::cell::RefCell;
+
+    std::thread_local! {
+        static OBSERVER: RefCell<Session> = {
+            let mut session = Session::new(1).unwrap();
+            session.create(0).unwrap();
+            RefCell::new(session)
+        };
+    }
+
+    fn observe(n: u64) -> u64 {
+        OBSERVER.with(|owner| {
+            let mut msg = super::word(n);
+            let result = owner.borrow_mut().send(0, 52, &[], &[], &mut msg).unwrap();
+            assert_eq!(result, 0);
+            msg[0]
+        })
+    }
+
     pub(crate) fn count(n: u64) {
-        READS.with(|v| v.set(v.get() + n));
+        observe(n);
     }
     pub(crate) fn entries() -> u64 {
-        READS.with(|v| v.get())
+        observe(0)
     }
 }
 
@@ -290,16 +309,6 @@ impl SizeIndex {
     pub fn position(&self, key: &str) -> Option<usize> {
         position(self.send(11, key.as_bytes(), &[], word(0)).unwrap()[0])
     }
-    fn read_key(&self, i: usize) -> Rc<str> {
-        let mut data = vec![0; self.call(12, number(i))[5] as usize];
-        assert!(
-            self.owner
-                .borrow_mut()
-                .read_key(0, i as u32, &mut data)
-                .unwrap()
-        );
-        Rc::from(std::str::from_utf8(&data).unwrap())
-    }
     fn key_snapshot(&self) -> &Rc<[Rc<str>]> {
         self.keys.get_or_init(|| {
             let size = self.call(36, 0);
@@ -534,24 +543,41 @@ impl SizeIndex {
 
     #[cfg(test)]
     pub(crate) fn fingerprint(&self) -> String {
-        // Lossless test projection of the order, map, generations and both trees.
-        let mut state = self.call(14, 0);
-        state[9] = 0;
-        let rows: Vec<_> = (0..self.len())
-            .map(|i| {
-                let k = self.read_key(i);
-                let p = self.position(&k);
-                let row = self.call(12, number(i));
-                (k, p, [row[1], row[3], row[4]])
-            })
-            .collect();
-        let tree: Vec<_> = (0..2 * state[7])
-            .map(|i| {
-                let node = self.call(35, i);
-                (node[0], node[1])
-            })
-            .collect();
-        format!("{rows:?} {state:?} {tree:?}")
+        #[derive(Debug)]
+        #[allow(dead_code)]
+        struct RowHeight {
+            height: f64,
+            generation: u64,
+            measured_epoch: Option<u64>,
+        }
+
+        struct Ordered<'a>(&'a [Rc<str>], &'a [u64]);
+        impl core::fmt::Debug for Ordered<'_> {
+            fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+                f.debug_map().entries(self.1.iter().map(|&i| (&self.0[i as usize], i))).finish()
+            }
+        }
+
+        let keys = self.key_snapshot();
+        let mut owner = self.owner.borrow_mut();
+        let required = owner.fingerprint(0, &mut []).unwrap();
+        let mut words = vec![0; usize::try_from(required).unwrap()];
+        assert_eq!(owner.fingerprint(0, &mut words).unwrap(), required);
+        work::count(*words.last().unwrap());
+        let n = words[0] as usize;
+        assert_eq!(n, keys.len());
+        let positions = Ordered(keys, &words[3..3 + n]);
+        let rows: Vec<_> = words[3 + n..3 + 4 * n].chunks_exact(3)
+            .map(|w| RowHeight {
+                height: f64::from_bits(w[0]),
+                generation: w[1],
+                measured_epoch: (w[2] != 0).then_some(w[2]),
+            }).collect();
+        let tree = &words[3 + 4 * n..words.len() - 1];
+        let (bits, measured) = tree.split_at(tree.len() / 2);
+        let sums: Vec<_> = bits.iter().copied().map(f64::from_bits).collect();
+        format!("{keys:?} {positions:?} {rows:?} {} {} Entries({sums:?}) Entries({measured:?})",
+                words[1], words[2])
     }
 }
 

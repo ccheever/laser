@@ -47,6 +47,9 @@ pub fn harvest() {
             });
             inspect("origin", &bytes);
             inspect("origin", &bytes[..bytes.len() - 1]);
+            let mut longer = bytes;
+            longer.push(0);
+            inspect("origin", &longer);
         }
     }
     for n in 0..=28 {
@@ -72,6 +75,8 @@ pub fn harvest() {
             inspect("paged", &bad);
         }
     }
+    paged.push(0);
+    inspect("paged", &paged);
     for (l, r, center) in [
         (0, 0, 0),
         (1, 1, BYTE_CAP - 4),

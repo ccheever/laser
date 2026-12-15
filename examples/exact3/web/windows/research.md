@@ -129,3 +129,23 @@ file passed bash -n and a fresh check.sh k run including 240 test cases.
 The whole-package Cargo command was restarted in batches when linking
 the entire inventory at once would have exceeded free space. Cargo
 metadata enumerates 86 integration targets, plus library and docs.
+
+## Shared facts and repeat cases
+
+[observed] At the 74a884c05 integration revision, facts supplies the
+plan reader and sorted child tables. Window admission now consumes these
+in K. A breadth-first queue enumerates descendants with their lexical
+depth, including baked choices. The result is used by two independent
+reductions over the same nodes. Both reduce boolean flags and neither
+publishes a first-error position. Their result is order independent.
+The adapter keeps the queue output alive for those two uses. It still
+builds raw plan rows on the Rust side and owns the cache lifetime.
+The exact two-instruction test for static dimensions, flags, margins
+and drag names uses the same plan decoder as the neutral pass.
+
+[observed] The parser rejected a grouped edit annotation on two output
+parameters and a writable slice shortened with take. Repeating edit and
+using a one-element destination allowed both refusal tests to run.
+See oracle/failures/index-short.txt. A previous linked run in isolated
+scratch continues to be evidence only for the adapter at that revision.
+A focused run exercises the newer joins separately.

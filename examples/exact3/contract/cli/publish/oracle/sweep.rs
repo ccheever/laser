@@ -20,7 +20,8 @@ fn main(){
     let mut seed=0x3f17a29du32;
     let mut bad=0usize;
     let mut good=0usize;
-    let mut counts=[0;4];
+    let mut counts=[0;6];
+    let mut text=[0;4096];
     let mut key_successes=0;
     let mut tape=[0;4096];
     let mut buf=[0;4096];
@@ -61,6 +62,40 @@ fn main(){
         let got=if n==0 {&b"{}"[..]}else{&dst[..n as usize]};
         assert_eq!(got,want,"keys {i} {s:?}");
         counts[1]+=1;
+        for mode in [false,true] {
+            let n=k::cli_surface_read(mode,1,&s,&mut tape,&mut buf,&mut dst,&mut text).unwrap();
+            if mode {
+                if n==-3 {assert!(keys.is_empty(),"keys {i} {s:?}");}
+                else {
+                    assert!(n>=0,"keys {i} {s:?} {n}");
+                    let mut pos=0;
+                    for (a,b) in &keys {
+                        row(&tape,&text,&mut pos,1,a);
+                        for (x,values) in b {
+                            row(&tape,&text,&mut pos,2,x);
+                            for v in values {row(&tape,&text,&mut pos,3,v);}
+                        }
+                    }
+                    assert_eq!(pos,n as usize,"keys {i} {s:?}");
+                }
+            } else if let Some(expected)=arguments(&s) {
+                let map=serde_json::from_slice::<BTreeMap<String,Vec<String>>>(&expected).unwrap();
+                let mut pos=0;
+                for (a,values) in map {
+                    row(&tape,&text,&mut pos,1,&a);
+                    for v in values {row(&tape,&text,&mut pos,3,&v);}
+                }
+                assert_eq!(n,pos as i64,"args {i} {s:?}");
+            } else {
+                let error=match serde_json::from_slice::<Value>(&s) {
+                    Ok(_)=>"expected surface names mapped to argument declarations with a `name` string".to_owned(),
+                    Err(e)=>e.to_string(),
+                };
+                assert_eq!(n,-2,"args {i} {s:?}");
+                assert_eq!(std::str::from_utf8(&text[..tape[0] as usize]).unwrap(),error,"diagnostic {i} {s:?}");
+            }
+            counts[4+mode as usize]+=1;
+        }
         let mut slot=format!(".exact-publication-{seed:x}").into_bytes();
         slot.push(tag);
         let rest=&slot[b".exact-publication-".len()..];
@@ -79,4 +114,12 @@ fn main(){
         counts[3]+=1;
     }
     println!("sweep {:?} valid {good} refused {bad} key_maps {key_successes} invalid_utf8 {invalid}",counts);
+}
+
+fn row(rows:&[u32],strings:&[u8],at:&mut usize,tag:u32,expected:&str){
+    let r=&rows[*at..*at+3];
+    let start=r[1] as usize;
+    assert_eq!(r[0],tag);
+    assert_eq!(&strings[start..start+r[2] as usize],expected.as_bytes());
+    *at+=3;
 }

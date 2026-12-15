@@ -634,3 +634,57 @@ from the unchanged layout/unit snapshot. The compiler repro is in
 on LLVM 22 also needs the replacement. Use oracle/run.py's source
 from the API root. The unit owner should publish the equivalent fix
 so all consumers can take an unchanged snapshot again.
+
+## Update 4 at 0b618a2e6
+
+### Graph, lists and txn
+
+The root compiler pin now matches 9d7587d8 and the integrated crates.
+Use the same production order and record layouts. The root check
+exports BASE_SNAPSHOTS to detached copies when the checkout supplies
+the published snapshots. Preserve the existing requests to text and
+tree for their own snapshot 006 refreshes.
+
+Use the 132-word cache, grow and reindex the flags and column
+directories, and recycle an item handle only after the final queued
+release. Never recycle fragment IDs through the item directory.
+Keep the strict writer assertions separate from the release adapter
+and apply the wide replacement's hold events before a bounds panic.
+The formatter's new width reservation is accepted.
+
+Keep the transaction's 16-word journal rows and previous index root.
+A private draft must acquire holds before publishing its undo cursor.
+Keep key projections sorted and the two-word dirty and root entries
+intact. The live solver, leaf clone and rollback loans still need the
+same job provider. No shared type changes requested or needed.
+
+## Compiler change during the Update 4 gate
+
+### Lists, graph, lengths and txn
+
+The environment switched to 91ed8193 at 17:17:51 UTC. The parent
+stopped at its pin check. Refresh group-owned pins and evidence on
+that compiler. In particular lists/oracle/compiler-pin still names
+9d7587d8. The earlier parent check set CARGO_PROFILE_RELEASE_LTO
+globally and broke the paid_by_use release link assertion. Fixed at
+b51646cf9 by limiting it to rlibs for bare rustc. Stock layout and
+the observed build both passed 112 tests after that change.
+
+### Tree and lists
+
+The new parent uses the live pin 91ed8193. At 0b618a2e6
+tree/oracle/compiler-pin still names 2f0700f0 and
+lists/oracle/compiler-pin names 9d7587d8. The assertions at
+tree/oracle/run_tree.py:139 and lists/oracle/gate.py:241 will compare
+them with the new toolchain. Please refresh both from K_PIN after
+rechecking in the owning lanes. Keep the pin and Rust comparisons.
+
+### Lengths
+
+During the rollout at 17:17:51 UTC the check failed on Wasm mutation
+27 with "changed.base_cbrt (function 235), declared on K line 3614:
+Lean cutpoint check failed. Function not proved." The parent build
+and a separate copy of the four math files also failed in base_cbrt.
+At 17:20 UTC the identical math source passed both Lean checks.
+Keep the vendored sources unchanged. The parent is rerunning the
+gate with the new pin.

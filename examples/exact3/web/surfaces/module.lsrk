@@ -1,0 +1,60 @@
+from "text.lsrk" import base_validate, base_scalar, base_whitespace
+
+fn web_surfaces_word(b: u8) -> bool:
+	return web_surfaces_alnum(b) or b==95 or b==36
+
+fn web_surfaces_regex(prev: u8) -> bool:
+	return prev==40 or prev==44 or prev==61 or prev==58 or prev==63 or prev==33 or prev==38 or prev==124 or prev==59 or prev==123
+
+fn web_surfaces_trim(s: Slice[u8]) -> u64:
+	facets fuel
+	var start=s.len
+	var stop=s.len
+	var i: u32=0
+	while i<s.len:
+		let scalar=base_scalar(s:, at: i)
+		let next=as_u32(scalar>>32)
+		if not base_whitespace(as_u32(scalar)):
+			if start==s.len: start=i
+			stop=next
+		i=next
+	return (as_u64(start)<<32)|as_u64(stop-start)
+
+// Delimiters, whitespace and identifier joins are ASCII. Once validated,
+// the bytes of all other scalars pass through without reinterpretation.
+@export_abi
+pub fn web_emit_module_js(source: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if base_validate(source)!=as_u64(source.len): return -2
+	var at: u32=0
+	var pos: u32=0
+	var prev: u8=0
+	while pos<source.len:
+		let start=pos
+		while pos<source.len and source[pos]!=10: pos+=1
+		let line=source.tail(start).take(pos-start)
+		if pos<source.len: pos+=1
+		let trimmed=web_surfaces_trim(line)
+		let s=line.tail(as_u32(trimmed>>32)).take(as_u32(trimmed))
+		if s.len==0 or (s.len>=2 and s.eq_at(0,b"//")): continue
+		var quote: u8=0
+		var escaped=false
+		for i in 0..<s.len:
+			let b=s[i]
+			if quote!=0:
+				if escaped: escaped=false
+				else if b==92: escaped=true
+				else if b==quote: quote=0
+			else if b==34 or b==39 or b==96 or (b==47 and (at==0 or web_surfaces_regex(prev))):
+				quote=b
+			else if b==32:
+				if not web_surfaces_word(prev) or i+1>=s.len or not web_surfaces_word(s[i+1]): continue
+			if at==dst.len: return -1
+			dst[at]=b
+			at+=1
+			prev=b
+		if at==dst.len: return -1
+		dst[at]=10
+		at+=1
+		prev=10
+	return as_i64(at)

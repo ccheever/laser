@@ -47,7 +47,7 @@ impl Counts {
         let at = count32(self.pool.len()).expect("key pool exceeds K capacity");
         extent(key.len(), 1, at).expect("key pool exceeds K capacity");
         self.pool.extend_from_slice(key.as_bytes());
-        let size = regions_k::ffi::cr_numbered(&self.pool, at, kept, &mut self.table, out).unwrap();
+        let size = regions_k::ffi::cr_numbered(&self.pool, at, kept, cfg!(debug_assertions), &mut self.table, out).unwrap();
         if size == -4 { panic!("attempt to add with overflow") }
         usize::try_from(size).expect("invalid numbered key projection")
     }
