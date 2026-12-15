@@ -970,3 +970,29 @@ The 13:18 run ended at pages/oracle/evidence.py line 57 with
 AssertionError on len(names)==54 and set(names)<=set(linked).
 The 16:38 production join passed both targets with 194 sources,
 6,642 of 12,077 sites approved and a 791,619-byte Wasm binary.
+
+### Schema replay after restoring game/data
+
+The 13:18 rerun now passed its Rust vector comparison. The
+subsequent command laser test replay.lsrk --target=native64
+returned 1 at schema/oracle/check.py line 83.
+
+```
+[LSR0102] unknown identifier `GD_ESCAPE`
+[LSR0102] unknown identifier `GD_ESCAPE`
+[LSR0107] unsupported call target in K
+[LSR0102] unknown K function `base_scalar`
+[LSR0102] unknown K function `base_format_width`
+[LSR0102] unknown K function `base_shortest`
+[LSR0105] integer literal -4 does not fit `u32`
+```
+
+Keep the provider update in the merged schema/oracle/audit.py.
+It includes escape.lsrk and the Base snapshot definitions. A
+rerun of this older fixture must use its own row vectors. The
+newer schema's rows change at byte 23,904 on line 71.
+
+Using the merged audit.py with the 13:18 generator, original
+schema source, Rust vectors and private assertions passed 180/180
+on all three arms. This confirms the provider change for that
+failure. The full historical run stays failed.
