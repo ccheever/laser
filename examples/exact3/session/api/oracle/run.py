@@ -87,6 +87,7 @@ def generated():
     stats={key:int(value) for key,value in re.findall(r"(\w+)=(\d+)",result)}
     print("Generated",stats,flush=True)
     assert stats["cases"]>=1_000_000 and min(stats.values())>0
+    assert stats["preserved"]==stats["cases"]
     section["generated"]=stats
     section["generator_sha256"]=sha(Path("oracle/generated.rs").read_text())
 
@@ -107,6 +108,10 @@ def probe(installed):
     entries=entry_checks(exe,installed,work,run,section)
     # No per-call disk instrumentation in the generated comparison.
     os.environ.pop("SESSION_HITS",None)
+    sweep=int(run(exe,"number_sweep"))
+    assert sweep>=1_000_000
+    section["number_sweep"]=dict(sent=sweep,received=sweep)
+    entries["number_sweep"]=section["number_sweep"]
     refusals=int(run(exe,"delivery_errors"))
     assert refusals>=1_000_000
     section["delivery_errors"]=refusals

@@ -9,7 +9,7 @@ def wire_observer(name):
     """Instrument the generated binding after the native call succeeds."""
     if name not in ("sa_encode", "sa_send"):
         return ""
-    # Only the isolated writer probes set these variables. Capture the
+    # Only the isolated reader and writer probes set these variables. Capture the
     # actual bytes being returned to the adapter, including any challenge.
     return '''
     if st == 0 && out_ret > 0 {
@@ -46,6 +46,28 @@ def wire_checks(exe, label, work, expected, section):
         verified.append(change)
     section.setdefault("wire_bytes_verified", {})[label] = verified
     print("Verified wire bytes", label, verified, flush=True)
+
+
+def receive_checks(exe, label, work, expected, section):
+    # The probes print the public typed result, including one prefix
+    # for the deep unknown-field case. Only the successful K return
+    # changes. The input supplied by the Rust reader stays untouched.
+    baseline = expected.encode().removeprefix(b"unknown ").removesuffix(b"\n")
+    assert b"1" in baseline
+    verified = []
+    for change in ("original", "sa_encode"):
+        path = work/"calls"/(label+"-read-"+change)
+        path.mkdir()
+        env = dict(os.environ, SESSION_WIRE=str(path), SESSION_CHANGE=change)
+        result = subprocess.check_output([exe, label], env=env, timeout=60)
+        payload = (path/"sa_encode").read_bytes()
+        (path/"reader").write_bytes(result)
+        wanted = baseline if change == "original" else baseline.replace(b"1", b"7", 1)
+        assert payload == wanted, ("unexpected K record", label, change, payload, wanted)
+        assert result == expected.encode().replace(baseline, wanted), ("K record discarded", label, change)
+        verified.append(change)
+    section.setdefault("read_values_verified", {})[label] = verified
+    print("Verified received record", label, verified, flush=True)
 
 
 def observe(abi, crate, work):
@@ -139,6 +161,8 @@ def entry_checks(exe, installed, work, run, section):
         os.environ.pop("SESSION_HITS", None)
         if label.startswith("send"):
             wire_checks(exe, label, work, results[label], section)
+        if label.startswith("receive"):
+            receive_checks(exe, label, work, results[label], section)
         rejected = []
         for name in required:
             marker = work/"calls"/"skipped"

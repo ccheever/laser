@@ -163,10 +163,53 @@ fn large_maps() -> usize {
     largest
 }
 
+// The reader hands the typed visitor the original numeric lexemes.
+// Compare all other bytes exactly and require each number to be present
+// verbatim in the input before comparing the visitor's serialized result.
+fn check_value(input: &[u8], actual: &[u8], expected: &[u8], case: usize) {
+    if actual == expected {
+        return;
+    }
+    let mut normalized = Vec::new();
+    let mut i = 0;
+    while i < actual.len() {
+        let start = i;
+        match actual[i] {
+            b'"' => {
+                i += 1;
+                while actual[i] != b'"' {
+                    if actual[i] == b'\\' {
+                        i += 1;
+                    }
+                    i += 1;
+                }
+                i += 1;
+            }
+            b'-' | b'0'..=b'9' => {
+                while i < actual.len() && b"-+0123456789.eE".contains(&actual[i]) {
+                    i += 1;
+                }
+                let raw = &actual[start..i];
+                assert!(
+                    input.windows(raw.len()).any(|w| w == raw),
+                    "case {case} {input:?} {raw:?}"
+                );
+                let value: Value = from_slice(raw).unwrap();
+                normalized.extend(to_vec(&value).unwrap());
+                continue;
+            }
+            _ => i += 1,
+        }
+        normalized.extend_from_slice(&actual[start..i]);
+    }
+    assert_eq!(normalized, expected, "case {case} {input:?} {actual:?}");
+}
+
 fn main() {
     let large_keys = large_maps();
     let (mut typed_ok, mut escaped) = (0, 0);
     let mut seed = 0x5eed123456789abcu64;
+    let mut preserved = 0;
     let (mut count, mut accepted, mut parsed) = (0, 0, 0);
     let mut tape = [0; 4096];
     let mut dst = [0; 4096];
@@ -216,7 +259,7 @@ fn main() {
             accepted += 1;
             let bytes = to_vec(&value).unwrap();
             assert!(len >= 0, "case {i} {s:?} {len}");
-            assert_eq!(&dst[..len as usize], bytes, "case {i} {s:?}");
+            check_value(line, &dst[..len as usize], &bytes, i);
         } else {
             assert_eq!(len, -2, "case {i} {s:?}");
         }
@@ -297,10 +340,20 @@ fn main() {
         match expected {
             Ok(bytes) => {
                 assert!(n >= 0, "case {i} {v:?}");
-                assert_eq!(&dst[..n as usize], bytes, "case {i} {v:?}");
+                check_value(&v, &dst[..n as usize], &bytes, i);
             }
             Err(_) => assert_eq!(n, -2, "case {i} {v:?}"),
         }
+        // The entire expected record is known without parsing the
+        // number. Match its full spelling, including exponent and sign.
+        let token = format!("-{}.{:010}E{:+}", seed, i, (seed % 601) as i32 - 320);
+        let source = format!(r#"{{"result":[{{"x":{token}}}],"text":"n","findings":[]}}"#);
+        let raw = source.as_bytes();
+        let kind = if i % 2 == 0 { 41 } else { 41 | (1 << 31) };
+        let n = k::sa_encode(kind, raw, &mut tape, &mut nodes, &mut text, &mut dst).unwrap();
+        assert_eq!(n, raw.len() as i64, "case {i} {source}");
+        assert_eq!(&dst[..n as usize], raw, "case {i} {source}");
+        preserved += 1;
         let (kind, src) = positional(seed);
         let expected = match kind {
             10 => typed::<Request>(&src),
@@ -337,7 +390,7 @@ fn main() {
         count += 1;
     }
     println!(
-        "cases={count} accepted={accepted} parsed={parsed} typed_ok={typed_ok} typed_invalid={} escaped={escaped} large_keys={large_keys}",
+        "cases={count} accepted={accepted} parsed={parsed} typed_ok={typed_ok} typed_invalid={} escaped={escaped} large_keys={large_keys} preserved={preserved}",
         count - typed_ok
     );
 }
