@@ -285,3 +285,13 @@ size, and on a retired buffer it sums the second. The K owner issues the
 extra request before advancing to the next object. A view has no native
 size reads. The 40 snapshots and the private misuse test passed all
 three builds with these changing observations.
+
+## Rehearsing a new group
+
+In an isolated Git archive a temporary provider returned GmSpan to a
+link module between reports and native. An inferred local still needed
+an explicit type import. The first build reported LSR0203 for missing
+GmSpan. Adding the sibling import to the caller joined the temporary
+provider. Listing another module without reaching it from the entry
+then failed with `Unreachable production modules: ignored_landing`.
+These synthetic files are excluded from coverage and evidence.
