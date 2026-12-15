@@ -263,7 +263,7 @@ fn test_vector_private_arc_limits() -> bool:
 	a[5]=33554432.0
 	// Scaled semicircle outside the coordinate limit, with far=false.
 	if svg_arc(edit stage:,first: 0,x1: SVG_ZERO,y1: SVG_ZERO,args: a)!=2: return false
-	if stage[0]!=3 or stage[6]==0: return false
+	if stage[0]!=3 or (stage[6]&0x7fffffff)!=0x4b800000: return false
 	a[0]=10.0
 	a[1]=10.0
 	a[3]=SVG_ONE
@@ -425,6 +425,8 @@ fn test_vector_private_geometry_capacity() -> bool:
 	g[0]=2
 	g[3]=0x3f800000
 	g[4]=0x40000000
+	if vector_estimate_path_length(g.as_slice().take(4))!=SVG_ZERO: return false
+	if vector_estimate_path_length(g.as_slice().take(5))<=SVG_ZERO: return false
 	if vector_geometry_segments(g: g.as_slice(),edit dst: dst.as_mut_slice())!=0: return false
 	if vector_geometry_segments(g: g.as_slice().take(5),edit dst: dst.as_mut_slice().take_mut(32))!=0: return false
 	if vector_geometry_segments(g: g.as_slice().take(5),edit dst: dst.as_mut_slice().take_mut(33))!=33: return false
