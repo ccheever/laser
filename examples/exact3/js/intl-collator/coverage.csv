@@ -1,2 +1,2 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-js/intl-collator/src/lib.rs,124,src,complete,3,blob.lsrk types.lsrk key.lsrk trie.lsrk context.lsrk numeric.lsrk elements.lsrk cache.lsrk errors.lsrk,K owns provider requests plus FIFO caching and comparison. Includes inline test and dependent pack tests
+js/intl-collator/src/lib.rs,124,src,partial,3,blob.lsrk types.lsrk key.lsrk trie.lsrk context.lsrk numeric.lsrk elements.lsrk cache.lsrk errors.lsrk,Audit F1 and F5. Wrong ordering in zh and fr-CA. Scratch limits under review
