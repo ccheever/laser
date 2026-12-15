@@ -80,6 +80,23 @@ pub fn test_actor_grow_fit() -> bool:
 	m[0]=24
 	return actor_grow(edit m: m.as_mut_slice()) and m[0]==40 and m[2]==16
 
+pub fn test_actor_predicate_guards() -> bool:
+	facets no_gc, fuel
+	let data: Slice[u8]=b"\x01\x00\x00\x00a\x00\x00\x00\x00"
+	if actor_lookup(data:, fields: b"\x01\x00\x00\x00b", offset: 0)!=data.len: return false
+	if actor_lookup(data:, fields: b"\x06\x00\x00\x00a\x00\x00\x00\x00x", offset: 0)!=data.len: return false
+	var buf: FixedArray[u8, 3]=fixed_new()
+	if actor_text(edit dst: buf.as_mut_slice(), start: 0, text: b"abc")!=3: return false
+	if actor_text(edit dst: buf.as_mut_slice(), start: 3, text: b"")!=3: return false
+	if actor_text(edit dst: buf.as_mut_slice(), start: 4, text: b"")!=4294967295: return false
+	if actor_text(edit dst: buf.as_mut_slice(), start: 2, text: b"xy")!=4294967295: return false
+	var dst: FixedArray[u8, 128]=fixed_new()
+	if actor_reason(edit dst: dst.as_mut_slice(), name: b"\xff", request: b"", lhs: b"", reply: b"", rhs: b"")!=4294967295: return false
+	if actor_reason(edit dst: dst.as_mut_slice(), name: b"", request: b"\xff", lhs: b"", reply: b"", rhs: b"")!=4294967295: return false
+	if actor_reason(edit dst: dst.as_mut_slice(), name: b"", request: b"", lhs: b"\xff", reply: b"", rhs: b"")!=4294967295: return false
+	if actor_reason(edit dst: dst.as_mut_slice(), name: b"", request: b"", lhs: b"", reply: b"\xff", rhs: b"")!=4294967295: return false
+	return actor_reason(edit dst: dst.as_mut_slice(), name: b"", request: b"", lhs: b"", reply: b"", rhs: b"\xff")==4294967295
+
 pub fn test_actor_trace_0() -> bool:
 	facets no_gc, fuel
 	var m: FixedArray[u64, 1024]=fixed_new()
