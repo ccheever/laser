@@ -21,7 +21,7 @@ shared = Path(env.get("WEB_TYPES", "../types.lsrk"))
 rust = Path(env.get("RUST_TREE", ".")).resolve()
 mode = sys.argv[1] if len(sys.argv)>1 else "check"
 
-if mode not in ("check","full","differential","replay","js-replay","joined","mutant","mutate","bench","repro"):
+if mode not in ("check","full","differential","replay","js-replay","joined","mutant","mutate","bench","repro","diagnostic"):
     sys.exit(f"unknown chunks check: {mode}")
 if mode=="check":
     with Path("coverage.csv").open() as stream:
@@ -109,12 +109,20 @@ def save(evidence):
 
 def main(d):
     src = source(d)
-    if mode=="repro":
+    if mode in ("repro","diagnostic"):
+        from replay import literal
         program=Path("repro/reference.rs").read_text()
-        print(run(link.compile_rs(d,rust,link.libraries(rust),"reference",program)),flush=True)
-        file=d/"escaped.lsrk"
-        file.write_text(src+Path("repro/escaped.lsrk").read_text().expandtabs(2))
-        return test(file)
+        expected=run(link.compile_rs(d,rust,link.libraries(rust),"reference",program),mode)
+        print(expected,flush=True)
+        name="escaped" if mode=="repro" else "diagnostic"
+        fixture=Path(f"repro/{name}.lsrk").read_text()
+        if mode=="diagnostic":
+            fixture+="pub fn test_web_chunks_parser_diagnostic() -> bool:\n"
+            fixture+=f"\treturn web_chunks_diagnostic_equal({literal(expected.encode())})\n"
+        file=d/(name+".lsrk")
+        file.write_text(src+fixture.expandtabs(2))
+        print(test(file))
+        return
     if mode=="mutate":
         campaign=mutations.campaign(work)
         print(json.dumps(campaign,indent=2))
