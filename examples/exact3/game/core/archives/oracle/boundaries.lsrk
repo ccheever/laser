@@ -642,3 +642,43 @@ pub fn test_gc_archives_count_rows() -> bool:
 	let many=b"\x09\x00\x00\x00\x01\x00\x00\x00\x05\x00\x00\x00"
 	c=gc_archives_count_span(d: c, raw: many, column: true)
 	return c.spans==5 and c.rows==17
+
+// parse_delta_attempt (autosave.rs) accepts exactly sixteen digits 0-9 and
+// a-f after "<prefix>-d-". Each boundary character sits in the last digit.
+fn gc_ar_last_digit(c: u8) -> GcArchivesAttempt:
+	var name: FixedArray[u8, 20]=fixed_new()
+	let n=gd_copy(edit dst: name.as_mut_slice(), at: 0, src: b"c-d-000000000000000")
+	name[n]=c
+	return gc_archives_attempt(prefix: b"c", name: name.as_slice())
+
+pub fn test_gc_archives_name_digits() -> bool:
+	let zero=gc_ar_last_digit(c: 48)
+	let nine=gc_ar_last_digit(c: 57)
+	let a=gc_ar_last_digit(c: 97)
+	let f=gc_ar_last_digit(c: 102)
+	if zero.found!=1 or zero.value!=0 or nine.found!=1 or nine.value!=9: return false
+	if a.found!=1 or a.value!=10 or f.found!=1 or f.value!=15: return false
+	let outside=b"/:`gAF@ "
+	for i in 0..<outside.len:
+		if gc_ar_last_digit(c: outside[i]).found!=0: return false
+	let max=gc_archives_attempt(prefix: b"c", name: b"c-d-ffffffffffffffff")
+	let mixed=gc_archives_attempt(prefix: b"c", name: b"c-d-0123456789abcdef")
+	if max.found!=1 or max.value!=18446744073709551615: return false
+	if mixed.found!=1 or mixed.value!=81985529216486895: return false
+	let short=gc_archives_attempt(prefix: b"c", name: b"c-d-123")
+	let other=gc_archives_attempt(prefix: b"c", name: b"x-d-0000000000000001")
+	let sep=gc_archives_attempt(prefix: b"c", name: b"c-r-0000000000000001")
+	let long=gc_archives_attempt(prefix: b"c", name: b"c-d-00000000000000001")
+	return short.found==0 and other.found==0 and sep.found==0 and long.found==0
+
+// Generation saturates at u64::MAX (autosave.rs commit, saturating_add).
+pub fn test_gc_archives_generation_cap() -> bool:
+	var root: FixedArray[u8, 64]=fixed_new()
+	let g=gd_put(edit dst: root.as_mut_slice(), at: 16, kind: 4, bits: 18446744073709551615)
+	let a=gd_put(edit dst: root.as_mut_slice(), at: g, kind: 4, bits: 18446744073709551615)
+	let r=gd_len(edit dst: root.as_mut_slice(), at: 56, size: 64)
+	var t=gc_autosave_tracker_open(t: gc_autosave_tracker_new(), slot: 1, root: root.as_slice(), tick_at: 40)
+	t=gc_archives_observe(t:, key: 18446744073709551615)
+	let d=gc_autosave_tracker_capture_delta(t:, revision: 1, page_rows: 64)
+	let s=gc_archives_begin(t:, d:)
+	return s.generation==18446744073709551615 and s.attempt==18446744073709551615

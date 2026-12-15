@@ -48,7 +48,7 @@ corpus={}
 for line in Path('corpus.log').read_text().splitlines():
     m=re.match(r'(GC_AR_CORPUS_\w+): (\d+) cases, (\d+) (?:assembled|compacted), (\d+) answers',line)
     if m: corpus[m[1]]=dict(cases=int(m[2]),accepted=int(m[3]),answers=int(m[4]))
-assert len(corpus)==11 and all(0<c['accepted']<c['cases'] for c in corpus.values())
+assert len(corpus)==12 and all(c['accepted']<c['cases'] for c in corpus.values()) and sum(c['accepted'] for c in corpus.values())>0
 assert Path('corpus_run.log').read_text().strip()=='0'
 def refusals(path):
     lines=Path(path).read_text().splitlines()

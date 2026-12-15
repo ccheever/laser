@@ -319,6 +319,9 @@ pub fn gc_archives_corpus_sp() -> u32:
 pub fn gc_archives_corpus_sd() -> u32:
 	return gc_ar_corpus_saves(save: GC_AR_CORPUS_SD_SAVE, table: GC_AR_CORPUS_SD_TABLE, cases: GC_AR_CORPUS_SD_CASES)
 
+pub fn gc_archives_corpus_sx() -> u32:
+	return gc_ar_corpus_saves(save: GC_AR_CORPUS_SX_SAVE, table: GC_AR_CORPUS_SX_TABLE, cases: GC_AR_CORPUS_SX_CASES)
+
 // Zero when every corpus agrees with Rust, else base*1000000 plus the first differing case.
 pub fn gc_archives_corpus_run() -> u32:
 	var k=gc_archives_corpus_r64()
@@ -343,4 +346,6 @@ pub fn gc_archives_corpus_run() -> u32:
 	if k!=GD_NONE: return 10000000+k
 	k=gc_archives_corpus_sd()
 	if k!=GD_NONE: return 11000000+k
+	k=gc_archives_corpus_sx()
+	if k!=GD_NONE: return 12000000+k
 	return 0

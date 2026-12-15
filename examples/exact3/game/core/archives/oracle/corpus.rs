@@ -393,7 +393,7 @@ fn shape(w: &mut Writer, x: u32, tag: u8) {
     w.u8(if x % 5 == 0 { tag } else { (x % 11) as u8 });
 }
 /// The structured save of oracle/generated.rs before its damage step.
-fn written(x: u32, tag: u8) -> Vec<u8> {
+fn written(x: u32, tag: u8, sections: [&[u8]; 2]) -> Vec<u8> {
     let mut w = Writer::new();
     w.raw(b"EXACT3GS");
     w.u32(5);
@@ -425,8 +425,8 @@ fn written(x: u32, tag: u8) -> Vec<u8> {
     }
     w.bytes(b"alloc");
     w.bytes(&[tag; 128][..(x % 129) as usize]);
-    w.bytes(b"");
-    w.bytes(b"");
+    w.bytes(sections[0]);
+    w.bytes(sections[1]);
     w.bytes(&x.to_le_bytes());
     w.bytes(b"");
     w.bytes(b"\0\n");
@@ -492,7 +492,7 @@ fn main() {
     // Structured saves: supplied content args with a non-ASCII capability,
     // plain args, and a duplicate capability name.
     let pick = |want: &dyn Fn(u32, &Result<Vec<u8>, LoadError>) -> bool| {
-        (1..).find(|&x| want(x, &compact_save(&written(x, 7)))).unwrap()
+        (1..).find(|&x| want(x, &compact_save(&written(x, 7, [b"", b""])))).unwrap()
     };
     let sc = pick(&|x, r| x % 3 == 0 && x % 8 == 3 && x % 5 != 0 && r.is_ok());
     let sp = pick(&|x, r| x % 3 != 0 && x % 8 == 2 && x % 5 == 0 && r.is_ok());
@@ -505,8 +505,12 @@ fn main() {
         ("GC_AR_CORPUS_SD", sd),
     ] {
         eprintln!("{name} x={x}");
-        total += save_base(name, &written(x, 7), &mut out);
+        total += save_base(name, &written(x, 7, [b"", b""]), &mut out);
     }
+    // Both content resources hold bytes: the first one is reported.
+    let both = written(sc, 7, [b"bad", b"worse"]);
+    assert!(matches!(compact_save(&both), Err(LoadError::ContentSection { id: 5 })));
+    total += save_base("GC_AR_CORPUS_SX", &both, &mut out);
     eprintln!("corpus {total}");
     print!("{out}");
 }
