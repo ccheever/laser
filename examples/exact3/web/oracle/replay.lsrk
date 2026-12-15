@@ -1,0 +1,16 @@
+fn web_test_shadow(css, expected: Slice[u8]) -> bool:
+	facets fuel
+	var buf: FixedArray[u8, 1024]=fixed_new()
+	let n=expected.len
+	let size=web_shadow_css(css:, edit dst: buf.as_mut_slice().take_mut(n))
+	if size!=as_i64(n): return false
+	if not buf.as_slice().eq_at(0, expected): return false
+	let short=web_shadow_css(css:, edit dst: buf.as_mut_slice().take_mut(n-1))
+	return short== -1
+
+pub fn test_web_bad_css() -> bool:
+	facets fuel
+	var buf: FixedArray[u8, 32]=fixed_new()
+	let invalid=web_shadow_css(css: b"\xff", edit dst: buf.as_mut_slice())
+	let empty=web_shadow_css(css: b"", edit dst: buf.as_mut_slice().take_mut(0))
+	return invalid== -2 and empty== -1

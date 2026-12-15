@@ -1,0 +1,52 @@
+from "text.lsrk" import base_validate
+
+// A failed write leaves a private prefix. Publish only a nonnegative result.
+fn web_embed_put(edit dst: Slice[u8], pos: u32, text: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if text.len>dst.len-pos: return -1
+	for i in 0..<text.len:
+		dst[pos+i]=text[i]
+	return as_i64(pos+text.len)
+
+// Match the Rust replacement order, including a colon supplied by an earlier
+// replacement. Leave the colon for the next iteration so :root can consume it.
+fn web_embed_rules(css, scope: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	let media=b"@media (min-width"
+	let container=b"@container (min-width"
+	var pos: u32=0
+	var i: u32=0
+	while i<css.len:
+		let rest=css.tail(i)
+		var step: u32=0
+		if rest.len>=9 and rest.eq_at(0, b"html,body"): step=9
+		if rest.len>=5 and rest.eq_at(0, b":root"): step=5
+		if step!=0:
+			let end=web_embed_put(edit dst:, pos:, text: scope)
+			if end<0: return -1
+			pos=as_u32(end)
+			i+=step
+			continue
+		if rest.len>media.len and rest.eq_at(0, media):
+			let suffix=rest.tail(media.len)
+			if suffix[0]==58 or (suffix.len>=9 and suffix.eq_at(0, b"html,body")):
+				let end=web_embed_put(edit dst:, pos:, text: container)
+				if end<0: return -1
+				pos=as_u32(end)
+				i+=media.len
+				continue
+		if pos>=dst.len: return -1
+		dst[pos]=css[i]
+		pos+=1
+		i+=1
+	return as_i64(pos)
+
+@export_abi
+pub fn web_shadow_css(css: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if base_validate(css)!=as_u64(css.len): return -2
+	let header=web_embed_put(edit dst:, pos: 0, text: b":host{display:block}")
+	if header<0: return -1
+	let body=web_embed_rules(css:, scope: b":host", edit dst: dst.tail_mut(as_u32(header)))
+	if body<0: return -1
+	return header+body
