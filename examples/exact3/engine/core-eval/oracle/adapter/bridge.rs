@@ -578,6 +578,10 @@ fn execute(
                 reply.clear();
                 continue;
             }
+            167 => {
+                let raw = read(off - 1);
+                resolve(scope.routes().unwrap(), raw.as_str().unwrap())
+            }
             161 => {
                 let s = &steps[state[7] as usize - 1];
                 (s.run)(

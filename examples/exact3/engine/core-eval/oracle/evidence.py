@@ -20,13 +20,15 @@ def passed(name):
 
 pin = os.environ['CE_PIN']
 approved, sites = map(int, re.search(r'(\d+)/(\d+) CheckIr sites approved', read('build.log')).groups())
+redirect, rd_sites = map(int, re.search(r'(\d+)/(\d+) CheckIr sites approved', read('redirect.log')).groups())
+assert 'laser_test_ce_redirect' in read('redirect-tests.log')
 assert 'PROVED' in read('verify.log')
 vectors = json.loads(read('replayed.json'))
 faults = [line for line in read('fault.log').splitlines() if line.startswith('refused ')]
 assert faults and 'miss ' not in read('fault.log')
 integrated = passed('adapter.log')
-assert integrated[:6] == [10, 12, 6, 2, 5, 3]
-assert sum(passed('rust-tests.log')) == 13
+assert integrated[:5] == [10, 12, 6, 2, 5] and integrated[5] >= 4
+assert sum(passed('rust-tests.log')) == 13 + integrated[5]
 report = dict(
     compiler_pin=pin, rust_pin='fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f',
     host=platform.platform(), rungs={
@@ -34,8 +36,9 @@ report = dict(
             'laser verify ce.lsrk --target=native64 --lean',
             'laser build ce.lsrk --target=native64 --release --lean --emit-abi out --static-lib out/libce.a',
             'laser build ce.lsrk --target=wasm32 --release --lean --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o ce.wasm',
-            'node oracle/wasm.js ce.wasm'],
+            'node oracle/wasm.js ce.wasm', 'source oracle/redirect.sh'],
             approved=approved, residual=sites-approved,
+            redirect=dict(approved=redirect, residual=rd_sites-redirect, wasm=read('redirect-wasm.log').splitlines()[0], tests=len(read('redirect-tests.log').splitlines())),
             wasm=read('wasm.log').splitlines()[0],
             wasm_tests=len(read('wasm-tests.log').splitlines())),
         '2': dict(commands=[

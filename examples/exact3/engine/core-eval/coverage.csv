@@ -1,7 +1,7 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 engine/core-eval/src/bounds.rs,77,src,complete,3,bounds.lsrk,Counts expanded occurrences. Borrowed storage expands shared input before checking.
 engine/core-eval/src/callback.rs,150,src,complete,3,callback.lsrk,Frame and predicate progression. Incremental size checked before restarting.
-engine/core-eval/src/calls.rs,548,src,partial,2,calls.lsrk trig.lsrk wire.lsrk routes.lsrk,K roster including trig and navigation. Private typed redirect and rooted scope metadata unavailable. Valid calls compared in differential suite.
+engine/core-eval/src/calls.rs,548,src,complete,3,calls.lsrk trig.lsrk wire.lsrk routes.lsrk redirect.lsrk,K roster with clock and geometry requests. Typed redirects operate on the borrowed scope projection.
 engine/core-eval/src/expressions.rs,351,src,complete,3,expressions.lsrk lib.lsrk,All operators. Checked lexical cut.
 engine/core-eval/src/format/locale.rs,480,src,complete,3,locale.lsrk format.lsrk,CLDR templates grouping plurals and wall time.
 engine/core-eval/src/format/mod.rs,702,src,complete,3,format.lsrk numbers.lsrk locale.lsrk,Date and digits with built-in English table and plan selection.

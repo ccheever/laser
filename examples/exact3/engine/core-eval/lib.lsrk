@@ -17,7 +17,7 @@ fn ce_table(op: u32) -> u32:
 	return CE_BAD
 
 fn ce_frame(n, limit, depth: u32) -> CeFrame:
-	return CeFrame(cut: 0, skip_mark: false, pc: 0, op: 0, next: 0, end: n, sp: 0, base: 0, lp: limit, cp: limit*2, fuel: 0, depth:, detail: 0, limit:)
+	return CeFrame(cut: 0, skip_mark: false, resolved: false, pc: 0, op: 0, next: 0, end: n, sp: 0, base: 0, lp: limit, cp: limit*2, fuel: 0, depth:, detail: 0, limit:)
 
 fn ce_init(edit h: Slice[u8], edit w: CeWriter, edit mem: Slice[u32], edit f: CeFrame, locals: Slice[u8]) -> u32:
 	if not ce_put(edit dst: h, edit w:, s: b"\x04\x01\x01\x01\x00\x03"): return w.err
@@ -134,7 +134,12 @@ pub fn ce_drive(steps: Slice[u64], plan, reply: Slice[u8], edit state: Slice[u64
 		f.next=as_u32(state[7])
 		w.pos=as_u32(state[8])
 		let request=as_u32(state[16])
-		f.skip_mark=request==164
+		f.skip_mark=request==164 or request==167
+		if request==167:
+			if f.next==0 or f.sp<=f.base or reply.len==0 or reply[0]!=2: return 1
+			f.resolved=true
+			f.next-=1
+			f.sp-=1
 		if request==163 and reply.len==0: return 1
 		if request==162:
 			if not ce_valid_value(reply) or reply[0]!=14: return 1

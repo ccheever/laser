@@ -6,3 +6,4 @@ head -3 "$S/build.log"
 wasm_stack=(--wasm-ld-arg -z --wasm-ld-arg stack-size=1048576)
 "$LASER" build "$S/ce.lsrk" --target=wasm32 --release --lean "${wasm_stack[@]}" -o "$S/ce.wasm" | tee "$S/wasm.log"
 node oracle/wasm.js "$S/ce.wasm" | tee "$S/wasm-tests.log"
+source oracle/redirect.sh

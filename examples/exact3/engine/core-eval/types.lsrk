@@ -49,6 +49,7 @@ record CeSize:
 record CeFrame:
 	cut: u32
 	skip_mark: bool
+	resolved: bool
 	pc: u32
 	op: u32
 	next: u32
