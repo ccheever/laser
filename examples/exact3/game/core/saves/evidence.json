@@ -2,17 +2,17 @@
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
   "platform": [
     "Linux",
     "x86_64"
   ],
-  "laser_sha256": "8cd2ab3cc29b2f92a451ce10646678d9d86bda20b761eb9f36d6448e878ed4aa",
+  "laser_sha256": "3e9bb2f90da658b4b05873084183f03fc5a8df51c62a91e55829ec83c96195a9",
   "lean_sha256": "c52a0e6653b9522effddb5976a53fd4ef0169dc253524d4fca76f24b6ba811ea",
   "sha256": {
     "saves.lsrk": "27b0abc2758f0e600380c6cd2051f89a8bbcdbad45df42b901bf0a84e310dedc",
     "libsaves.a": "0cc717c5a1e9890769df2fca18ba16f49ea18cf55e4d2a857cdf2647e6dbe1dd",
-    "abi/saves.rs": "8ab31531eeae4b1a2e05c06f25ad3a12e0274497abcc8e14d891238d20e1ec07",
+    "abi/saves.rs": "26e6f44290f45983bc4dbe285541dba68508e16050dda15a2f800ee7816fa57c",
     "routes.tsv": "8681a5442c9c8dbb17be7cb7bcc7bf556f8d50d279f546475c42e77b2b0aeb72",
     "saves.wasm": "ef37377eb9d28d407c69cbd701a222c7afb82ee82554df9b5c16ba386615d16b",
     "vectors.lsrk": "13dcc4ae8e91c515250c97da8906a09d026f7d889a5d13e1644c1432b8b15c53"
