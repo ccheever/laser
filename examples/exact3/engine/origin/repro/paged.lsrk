@@ -1,5 +1,5 @@
 // Append to core-fetch's joined K. A Link cursor stores the normalized
 // request URL as its first seen token.
 @export_abi
-pub fn eo_first_url(input: Slice[u8], edit dst: Slice[u8]) -> u32:
-	return fetch_normalize(s: input, edit dst:)
+pub fn eo_first_url(input: Slice[u8], edit clean: Slice[u8], edit normalized: Slice[u8], edit dst: Slice[u8]) -> u32:
+	return fetch_normalize(s: input, edit clean:, edit normalized:, edit dst:)

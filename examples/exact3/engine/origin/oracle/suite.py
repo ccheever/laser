@@ -64,15 +64,21 @@ def fixtures(run):
         results[name]=run(*args,cwd=observe.stage,overrides={'EO_TRACE':str(work/'observations'),'EO_OUT':str(work)})
     return results
 
-def endpoints(run,name):
+def endpoints(run,name,native=False):
     work=Path(os.environ['TMPDIR'])
+    overrides={'CARGO_TARGET_DIR':str(work/'integration'),'EO_OUT':str(work),
+               'EO_TRACE':str(work/'supplement-trace')}
+    args=[]
+    if native:
+        name+='-native'
+        args=['--exact','origin_native']
+        overrides.update(CARGO_TARGET_DIR=str(work/'native'),
+                         RUSTFLAGS='--cfg exact_native --cfg exact_typography --cfg exact_canvas_images')
     extra=observe.crate/'tests/eo_endpoints.rs'
     extra.write_text(Path('oracle/adapter/endpoints.rs').read_text())
     try:
         log=run('cargo','test','--offline','--locked','-p','exact-engine-origin','--all-features',
-                '--test','eo_endpoints','--','--test-threads=1','--show-output',cwd=observe.stage,
-                overrides={'CARGO_TARGET_DIR':str(work/'integration'),'EO_OUT':str(work),
-                           'EO_TRACE':str(work/'supplement-trace')})
+                '--test','eo_endpoints','--','--test-threads=1','--show-output',*args,cwd=observe.stage,overrides=overrides)
     finally:
         extra.unlink()
     (work/(name+'-endpoints.log')).write_text(log)

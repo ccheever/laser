@@ -124,11 +124,11 @@ fn main() {
         let fits=log.len()>=at+4+bytes.len();
         same!(k::eo_store_cursor(&mut log,at as u32,&bytes).unwrap(),fits);
         let mut expected=vec![0;log.len()];
-        if fits {expected[at..at+4].copy_from_slice(&(bytes.len() as u32).to_le_bytes());expected[at+4..at+4+bytes.len()].copy_from_slice(&bytes)}
+        if fits {expected[at..at+4].copy_from_slice(&(u32::try_from(bytes.len()).unwrap()).to_le_bytes());expected[at+4..at+4+bytes.len()].copy_from_slice(&bytes)}
         same!(&log,&expected);
         let mut record=Vec::new();
         for _ in 0..r%4 {record.extend(1u32.to_le_bytes());record.push(i as u8)}
-        record.extend((bytes.len() as u32).to_le_bytes()); record.extend(&bytes);
+        record.extend((u32::try_from(bytes.len()).unwrap()).to_le_bytes()); record.extend(&bytes);
         match (r>>8)%5 {
             0=>record.truncate((r as usize)%record.len()),
             1=>*record.last_mut().unwrap()^=1,
@@ -166,7 +166,7 @@ fn main() {
         let spec=&plans[(r as usize)%plans.len()];
         let name=format!("{}-{i}",["","\r\n","例","👩‍💻","\0","key","{[<>]}","\u{1f}"][i as usize%8]);
         let mut s=spec.metadata.clone();
-        s.extend((name.len() as u32).to_le_bytes());s.extend(name.as_bytes());s.extend(&spec.tail);
+        s.extend((u32::try_from(name.len()).unwrap()).to_le_bytes());s.extend(name.as_bytes());s.extend(&spec.tail);
         let shape=digest_id(std::iter::once(name.as_str()).chain(spec.parts.iter().map(String::as_str))).unwrap();
         same!(k::eo_shape_id(&s).unwrap(),shape);
         same!(k::eo_layout(&s).unwrap(),spec.want.len() as u64);
@@ -174,7 +174,7 @@ fn main() {
         let app=std::str::from_utf8(&bytes);
         let mut want=spec.want.clone();
         let mut got=vec![0;want.len()];
-        let n=if let Ok(a)=app {want[0]=collection_id(a,&name).unwrap();want[1]=shape;want.len() as u32}
+        let n=if let Ok(a)=app {want[0]=collection_id(a,&name).unwrap();want[1]=shape;u32::try_from(want.len()).unwrap()}
               else {invalid+=1;want.fill(0);0};
         same!(k::eo_descriptor(&s,&bytes,&mut got).unwrap(),n);
         same!(&got,&want);

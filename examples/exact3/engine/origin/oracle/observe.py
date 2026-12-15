@@ -163,7 +163,7 @@ fn original_row((shape,fields,served_order):(u32,&[RowField],bool),row:&Row)->Re
             tokens.sort();
             let mut packed=Vec::new();
             for token in tokens {
-                packed.extend((token.len() as u32).to_le_bytes());
+                packed.extend((u32::try_from(token.len()).unwrap()).to_le_bytes());
                 packed.extend(token.as_bytes());
             }
             probe::emit(format!("cursor {repeated} x{} x{}",probe::hex(&packed),probe::hex(next.token.as_bytes())));

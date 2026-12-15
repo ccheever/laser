@@ -18,7 +18,9 @@ def install():
     shutil.copyfile('oracle/adapter/build.rs',crate/'build.rs')
     replace('lib','mod catalog;','extern crate eo_k as k;\nmod wire;\nmod catalog;')
     replace('lib','pub const fn field_number','pub fn field_number')
-    body('lib','pub fn field_number','    k::eo_field_number(place).unwrap()')
+    body('lib','pub fn field_number','''    let number=k::eo_field_number(place).unwrap();
+    if cfg!(debug_assertions) && number==0 {panic!("attempt to add with overflow")}
+    number''')
     body('lib','fn set_places(',Path('oracle/adapter/sets.rs').read_text())
     a=(src/'lib.rs').read_text()
     replace('lib',a[a.index('                let reply_landed'):a.index('                let due =\n                    hook.state')],'''                let flags=k::eo_turn(matches!(turn.cause,Cause::Deliver(_)),
@@ -74,7 +76,7 @@ def install():
     let mut names=Vec::new();
     for r in &p.resources {
         let name=p.str(r.source).as_bytes();
-        names.extend((name.len() as u32).to_le_bytes());
+        names.extend(u32::try_from(name.len()).expect("resource name length").to_le_bytes());
         names.extend(name);
     }
     match k::eo_resources(&names).unwrap(){0=>false,1=>true,_=>unreachable!()}''')

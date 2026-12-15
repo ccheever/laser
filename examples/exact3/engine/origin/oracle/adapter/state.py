@@ -72,7 +72,7 @@ def source(body):
 }
 pub(super) type DecodeMapped =''')
     replace('served','let is_key = slot.is_some_and(|slot| slot == self.key || Some(slot) == self.second_key);',
-            'let is_key=k::eo_key_error(why.field.unwrap_or(0),self.key as u32,self.second_key.map_or(u32::MAX,|n|n as u32)).unwrap();')
+            'let is_key=k::eo_key_error(why.field.unwrap_or(0),self.key.try_into().unwrap(),self.second_key.map_or(u32::MAX,|n|n.try_into().unwrap())).unwrap();')
     replace('served','let value = match self.decode_mapped {\n            Some(decode) => {','''let route=k::eo_decode(0,self.decode_mapped.is_some(),false,false,false,false).unwrap();
         let value = match route {
             1 => {
@@ -149,7 +149,7 @@ def page():
     let url=next.unwrap().url;
     let state=page.ledger.get();
     page.load_id=Some(state[8]);
-    page.page=state[0] as u32;
+    page.page=state[0].try_into().expect("page number");
 ''')
 
     replace('paged','    page.counts.requests += 1;\n    page.counts.minted();','')
@@ -227,7 +227,7 @@ pub(crate) struct Arguments { pairs:Vec<u32>, steps:Vec<Vec<Step>> }
         let mut args=Arguments{pairs:vec![0;2*sites.len()],steps:Vec::new()};
         for site in sites {
             let code=site.argument;
-            match k::eo_prepare(&mut args.pairs,args.steps.len() as u32,code.offset,code.len).unwrap(){
+            match k::eo_prepare(&mut args.pairs,args.steps.len().try_into().expect("argument count"),code.offset,code.len).unwrap(){
                 1=>continue,
                 2=>args.steps.push(exact_core_eval::lower(plan.code(code))?),
                 _=>unreachable!("one loan per site"),
@@ -253,7 +253,7 @@ pub(crate) struct Arguments { pairs:Vec<u32>, steps:Vec<Vec<Step>> }
         let mut before=0;
         let mut result=None;
         loop {
-            prev=k::eo_development(1,prev,self.engine.posted_len() as u32,true).unwrap();
+            prev=k::eo_development(1,prev,u32::from(self.engine.posted_len()!=0),true).unwrap();
             match prev {
                 1=>{let _=self.run();},
                 2=>{before=self.engine.next_turn_index(); result=Some(self.engine.type_from_host(test_id,input.take().unwrap()));},
@@ -359,7 +359,7 @@ def rows(body):
     body('lib','pub(crate) fn row_value(',Path('oracle/adapter/rows.rs').read_text())
     body('lib','fn measure(&self, request:',Path('oracle/adapter/measure.rs').read_text())
     span('lib','    let list = match plan','            let name = plan.types', '''    let mut bytes=[0;6];
-    let list=TypesId(k::eo_window(&wire::elems(plan),declaration.shape.0,plan.slots.len() as u32,&mut bytes).unwrap());
+    let list=TypesId(k::eo_window(&wire::elems(plan),declaration.shape.0,plan.slots.len().try_into().expect("slot count"),&mut bytes).unwrap());
     if list.0 as usize==plan.types.len() {
 ''')
     span('lib','            TypesId(plan.types.len() as u32 - 1)','    let region = declaration.region','    }\n')

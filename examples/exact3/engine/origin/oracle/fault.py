@@ -5,7 +5,7 @@ import replay
 def program(module):
     files=['types','lib']
     if module=='styled':files.append('opening')
-    if module=='catalog': files=['vendor/store/collection-api/lib','vendor/store/collection-api/digest']+files
+    if module=='catalog': files=['vendor/store/collection-api/vendor/base/text','vendor/store/collection-api/lib','vendor/store/collection-api/digest']+files
     if module!='lib':files.append(module)
     if module in ('lib','clock'):files.append('links')
     src='\n'.join(Path(f+'.lsrk').read_text() for f in files)
@@ -23,4 +23,4 @@ if __name__=="__main__":
     with tempfile.TemporaryDirectory() as d:
         f=Path(d)/'mutation.lsrk'
         f.write_text(src+tests)
-        sys.exit(subprocess.call([os.environ['LASER'],'test',str(f)],env=dict(os.environ,CCC_OVERRIDE_OPTIONS='x-fuse-ld=lld')))
+        sys.exit(subprocess.call([os.environ['LASER'],'test',str(f)],env=dict(os.environ,CCC_OVERRIDE_OPTIONS='x-fuse-ld=lld') if sys.platform=='darwin' else os.environ))

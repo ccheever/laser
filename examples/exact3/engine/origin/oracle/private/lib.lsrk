@@ -51,3 +51,13 @@ pub fn test_eo_write_codes() -> bool:
 	if eo_write(tag: 3, places: p.as_slice(), edit fields: tiny.as_mut_slice())!=0: return false
 	if eo_write(tag: 3, places: p.as_slice(), edit fields: f.as_mut_slice())!=515: return false
 	return f[0]==1 and f[1]==0xffffffff
+
+@export_abi
+pub fn test_eo_number_overflow() -> bool:
+	if eo_field_number(0xfffffffe)!=0xffffffff or eo_field_number(0xffffffff)!=0: return false
+	var places: FixedArray[u32, 3]=fixed_new()
+	var fields: FixedArray[u32, 3]=fixed_new()
+	places[1]=0xffffffff
+	places[2]=0xfffffffe
+	if eo_write(tag: 3, places: places.as_slice(), edit fields: fields.as_mut_slice())!=0x80000203: return false
+	return fields[0]==1 and fields[1]==0 and fields[2]==0xffffffff
