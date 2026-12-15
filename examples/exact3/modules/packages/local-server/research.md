@@ -155,3 +155,11 @@ The driver also retains the host's locks and storage for error values.
 No shared record was duplicated to join these programs. The unmodified
 schema snapshot includes a trailing blank line in fields.lsrk. This is
 the one warning from git diff --check against the coordinator branch.
+
+The native Lean run on base 006 approved 395 sites and kept 320
+run-time checks. The generated library source and compiler binary
+digests match evidence.json. The post-merge npm run check exceeded
+its 60-second budget. Running its components separately passed the
+seven budget categories, 22 cap tests, issue format and all 1,673
+references in 271 LLP documents. No whole-server timing or independent
+review was performed.

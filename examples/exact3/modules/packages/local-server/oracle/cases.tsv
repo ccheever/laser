@@ -32,7 +32,7 @@ exact-pkg-local-server	host_tests::an_oauth_path_or_redirect_uri_is_refused_befo
 exact-pkg-local-server	host_tests::destroy_drops_queued_calls_without_running_them	ls_admit ls_destroy ls_native ls_operation ls_resume ls_schema ls_schema_size ls_session ls_table
 exact-pkg-local-server	host_tests::seeded_early_close_reply_leaves_the_listener_queue_runnable	ls_admit ls_execute ls_operation ls_resume ls_schema ls_schema_size ls_table
 exact-pkg-local-server	host_tests::seeded_listener_kept_before_the_reply_is_refused	ls_admit ls_bind ls_execute ls_family ls_host ls_native ls_operation ls_origin ls_resume ls_schema ls_schema_size ls_session ls_table
-exact-pkg-local-server	host_tests::seeded_refused_oauth_server_left_running_is_refused	ls_bind ls_capacity ls_family ls_host ls_limits ls_outcome ls_pair ls_poll ls_preflight ls_read ls_reply ls_signal ls_stop ls_worker
+exact-pkg-local-server	host_tests::seeded_refused_oauth_server_left_running_is_refused	ls_bind ls_capacity ls_family ls_host ls_limits ls_outcome ls_pair ls_poll ls_preflight ls_read ls_reply ls_signal ls_stop ls_worker ls_write
 exact-pkg-local-server	host_tests::seeded_waking_only_on_accepted_replies_strands_the_close	ls_admit ls_operation ls_resume ls_schema ls_schema_size ls_table
 exact-pkg-local-server	idle_shutdown_returns_with_no_descriptor_left	ls_bind ls_family ls_host ls_pair ls_poll ls_preflight ls_signal ls_stop ls_worker
 exact-pkg-local-server	seeded_connecting_wake_hangs_with_no_descriptor_left	-
