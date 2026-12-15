@@ -244,6 +244,9 @@ def combined(evidence, check_groups=True, checkpoint=None):
     probe=json.loads(subprocess.check_output(["node","oracle/product.mjs",module],text=True))
     print("joined wasm32 products",probe["products"],"imports",probe["imports"],flush=True)
     result["commands"].append("node oracle/product.mjs combined.wasm")
+    result["accepted_roots"]=json.loads(subprocess.check_output(["node","oracle/accepted.mjs",module],text=True))
+    result["commands"].append("node oracle/accepted.mjs combined.wasm")
+    print("joined wasm32 accepted roots",result["accepted_roots"],flush=True)
     result["unit_product"]="core/product.lsrk"
     result["wasm"]={**probe,"bytes":module.stat().st_size,
                     "clang_flags":["-mbulk-memory"] if os.environ.get("LA_WASM_CLANG") else []}
