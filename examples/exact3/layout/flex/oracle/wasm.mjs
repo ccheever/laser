@@ -25,6 +25,47 @@ for (const arg of process.argv.slice(2)) {
         words[1] = 3
         assert.equal(instance.exports.laser_fx_sides_contract(start, start+8), 4, 'four-word precondition')
     }
+    if (kind === 'patch' && instance.exports.laser_fx_p_rule) {
+        const e = instance.exports
+        const d = new Uint32Array(memory.buffer,start,512)
+        for (const [fn,n,k] of [['p_rule',36,8],['p_min',14,5],['p_head',138,21]]) {
+            for (const [a,b] of [[n-1,k],[n,k-1],[n,k]]) {
+                d.fill(0)
+                d.set([start+32,a,start+1024,b])
+                const args = fn==='p_rule' ? [255,start] : fn==='p_head' ? [start,0] : [start]
+                assert.equal(e['laser_fx_'+fn](...args,start+8),a===n && b===k ? 0 : 4,fn+' capacity')
+                if (fn==='p_rule' && a===n && b===k) assert.ok(d.subarray(256,264).every(x=>x===0))
+            }
+        }
+        const line = new Uint32Array(memory.buffer,start,900)
+        for (const [a,b,c] of [[31,16,576],[172,15,576],[172,16,575],[172,16,576],[32,16,576]]) {
+            line.fill(0)
+            line.set([start+32,a,start+768,b,start+1024,c])
+            line[8]=1
+            line[38]=1
+            if (a===32) {
+                // An invalid gap must decline before reading any child.
+                line[8]=0
+                line[9]=1
+                line[30]=1
+                line[31]=0x7fc00000
+            }
+            line[832]=0xabcdef01
+            assert.equal(e.laser_fx_p_step(start,start+8,start+16),a>=32 && b===16 && c===576 ? 0 : 4,'patch capacity')
+            assert.equal(line[256],0,'decline invalid child or gap')
+            assert.equal(line[832],0xabcdef01,'patch storage boundary')
+        }
+        for (const [a,b,c] of [[102,21,6],[103,20,6],[103,21,5],[103,21,6]]) {
+            d.fill(0)
+            d.set([start+32,a,start+768,b,start+1024,c])
+            assert.equal(e.laser_fx_p_width(start,start+8,start+16),a===103 && b===21 && c===6 ? 0 : 4,'min width capacity')
+        }
+        for (const n of [8,9]) {
+            d.fill(0)
+            d.set([start+32,n])
+            assert.equal(e.laser_fx_p_clean(start,start+1024),n===9 ? 0 : 4,'dirty row')
+        }
+    }
     if (kind === 'support' && instance.exports.laser_fx_compact) {
         const e = instance.exports
         const d = new Uint32Array(memory.buffer,start,512)

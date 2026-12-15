@@ -7,7 +7,8 @@ The [core table](coverage.csv) and the per-group tables named by
 the [fast-path mapping](fast/README.md) and [timings](fast/research.md),
 the [intrinsic frame](measure/README.md) and [study](measure/research.md),
 the [layout group](layout/README.md) and [study](layout/research.md),
-and [inline support](support/README.md) with its [costs](support/research.md).
+[inline support](support/README.md) with its [costs](support/research.md),
+and [incremental patches](patch/README.md) with their [costs](patch/research.md).
 The table below specifies
 the target API, including unfinished calls. Paths are relative to layout/flex.
 
@@ -116,9 +117,10 @@ of these lines count as ported code.
 
 | Directory | Harness and replay | Adapter |
 | --- | ---: | ---: |
-| oracle | 3,884 | 748 |
+| oracle | 3,941 | 754 |
 | item/oracle | 970 | 406 |
 | fast/oracle | 644 | 263 |
 | measure/oracle | 720 | 142 |
 | layout/oracle | 3,745 | 1,778 |
 | support/oracle | 1,822 | 844 |
+| patch/oracle | 1,667 | 731 |
