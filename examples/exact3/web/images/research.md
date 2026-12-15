@@ -118,3 +118,40 @@ The K plan adapter resolved the earlier link failure with an independent
 build-script path. The final focused run recorded 394 calls from nine of
 11 unit cases and 408 from all five root cases. The root publication
 assertions ran on native only, so that replayed row stays at rung 1.
+
+## Small compiler reproducer
+
+The Lean gate refused two nested-loop shapes. Both were rewritten in K.
+There is no active compiler exception. The original source is the duplicate
+check in web/src/assets.rs collect. Save the following independently
+reproduced reduction as cutpoint.lsrk. The loop bound can even stay zero.
+
+~~~text
+@export_abi
+pub fn web_assets_collect(text: Slice[u8], ends: Slice[u32], edit names: Slice[u32]) -> i64:
+	var count: u32=0
+	for i in 0..<ends.len:
+		let end=ends[i]
+		let name=text.take(end)
+		if name.len==0: continue
+		var seen=false
+		for j in 0..<count:
+			if names[j]==end: seen=true
+		if seen: continue
+	return as_i64(count)
+~~~
+
+Run the compiler in scratch.
+
+~~~bash
+"$LASER" build cutpoint.lsrk --release --lean --static-lib libcutpoint.a
+~~~
+
+The compiler returned the following diagnostic.
+
+~~~text
+Lean certify gate failed on `cutpoint` (3 residual site(s)): cutpoint.web_assets_collect (function 0), declared on K line 2: Lean cutpoint check failed. Function not proved. See loops on K lines 4, 9.
+~~~
+
+I extracted web_images_seen so the collector still owns the scan and
+the diagnostic disappears without changing the order of the sources.
