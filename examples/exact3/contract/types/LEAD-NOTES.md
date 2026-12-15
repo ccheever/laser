@@ -235,3 +235,10 @@ six belong to patterns. No group is blocked. The no-Rust build
 verified both targets. The prior seven-group root run stopped during
 the tool transition. Keep the six-group root artifact as historical
 until the larger replay completes.
+
+## 09:35 Pacific
+
+Committed the calls gate as 40f8ad4b7. Local origin remained at
+0b618a2e6. Started the eight-group root check from a clean archive
+of the commit, with the original shared base. Claimed patterns,
+whose checks and calls dependencies are done.

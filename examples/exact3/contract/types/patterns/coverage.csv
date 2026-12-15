@@ -1,0 +1,7 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+contract/types/src/each.rs,114,src,untouched,0,,Original Rust body remains.
+contract/types/src/injects.rs,665,src,untouched,0,,Original Rust body remains.
+contract/types/src/match_arms.rs,858,src,untouched,0,,Original Rust body remains.
+contract/types/src/owned.rs,40,src,untouched,0,,Original Rust body remains.
+contract/types/src/persist.rs,131,src,untouched,0,,Original Rust body remains.
+contract/types/src/properties.rs,264,src,untouched,0,,Original Rust body remains.
