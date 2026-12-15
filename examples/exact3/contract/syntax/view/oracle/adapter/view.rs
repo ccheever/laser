@@ -6,10 +6,10 @@ impl Parser<'_> {
         self.loan_view(17)
     }
     fn loan_view(&mut self, op: u32) -> R<Vec<Node>> {
-        let mut l = Loan::new(self);
+        let mut l = Loan::new(self)?;
         let mut nodes = vec![];
         loop {
-            let (s, k) = l.step(self, op);
+            let (s, k) = l.step(self, op)?;
             match s {
                 0 => return Ok(nodes),
                 114 => self.node(&mut nodes)?,
@@ -26,11 +26,11 @@ impl Parser<'_> {
     }
     #[inline(never)]
     pub(super) fn node_use(&mut self, word: String, span: Span, out: &mut Vec<Node>) -> R<()> {
-        let mut l = Loan::new(self);
+        let mut l = Loan::new(self)?;
         let mut args = vec![];
         let mut children = vec![];
         loop {
-            let (s, k) = l.step(self, 18);
+            let (s, k) = l.step(self, 18)?;
             match s {
                 0 => {
                     self.put_extent(span, k);
@@ -50,12 +50,12 @@ impl Parser<'_> {
     }
     #[inline(never)]
     pub(super) fn node_element(&mut self, word: String, span: Span, out: &mut Vec<Node>) -> R<()> {
-        let mut l = Loan::new(self);
+        let mut l = Loan::new(self)?;
         let mut positional = vec![];
         let mut attrs = vec![];
         let mut children = vec![];
         loop {
-            let (s, k) = l.step(self, 19);
+            let (s, k) = l.step(self, 19)?;
             match s {
                 0 => {
                     return self.finalize_element(
@@ -85,10 +85,10 @@ impl Parser<'_> {
         }
     }
     pub(super) fn case_end(&mut self, var: Option<&str>, what: &str) -> R<()> {
-        let mut l = Loan::new(self);
+        let mut l = Loan::new(self)?;
         l.context = what.into();
         l.key(var.unwrap_or_default());
-        let (s, k) = l.step(self, 21);
+        let (s, k) = l.step(self, 21)?;
         if s != 0 {
             return Err(l.error(self, s, k, &[], None));
         }
@@ -96,21 +96,21 @@ impl Parser<'_> {
     }
     #[inline(never)]
     pub(super) fn node_if(&mut self, span: Span, out: &mut Vec<Node>) -> R<()> {
-        let mut l = Loan::new(self);
+        let mut l = Loan::new(self)?;
         let initial = self.view_depth;
-        l.f[7] = initial as u32;
+        l.f[7] = view_index(initial);
         let mut conds = vec![];
         let mut arms = vec![];
         let mut otherwise = vec![];
         let count = loop {
-            let (s, k) = l.step(self, 22);
+            let (s, k) = l.step(self, 22)?;
             self.view_depth = initial + l.f[8] as usize;
             let response = (|| -> R<()> {
                 match s {
                     101 => conds.push(self.expr()?),
                     110 => {
                         let body = self.view_block()?;
-                        l.f[5] = body.len() as u32;
+                        l.f[5] = view_index(body.len());
                         if l.f[0] == 3 {
                             otherwise = body
                         } else {
@@ -156,13 +156,13 @@ impl Parser<'_> {
     }
     #[inline(never)]
     pub(super) fn node_for(&mut self, span: Span, out: &mut Vec<Node>) -> R<()> {
-        let mut l = Loan::new(self);
+        let mut l = Loan::new(self)?;
         let mut list = None;
         let mut key = None;
         let mut body = vec![];
         let mut empty = vec![];
         let wrap = loop {
-            let (s, k) = l.step(self, 23);
+            let (s, k) = l.step(self, 23)?;
             if l.f[10] != NONE && l.f[12] != NONE {
                 self.names
                     .names
@@ -201,13 +201,13 @@ impl Parser<'_> {
     }
     #[inline(never)]
     pub(super) fn node_match(&mut self, span: Span, out: &mut Vec<Node>) -> R<()> {
-        let mut l = Loan::new(self);
+        let mut l = Loan::new(self)?;
         let mut subject = None;
         let mut some = vec![];
         let mut none = vec![];
         let mut arms = vec![];
         let variant = loop {
-            let (s, k) = l.step(self, 24);
+            let (s, k) = l.step(self, 24)?;
             match (s, k) {
                 (101, _) => {
                     subject = Some(self.expr()?);
@@ -220,7 +220,7 @@ impl Parser<'_> {
                     let mut child = |p: &mut Self| {
                         let at = l.span(p, k);
                         let pattern = p.parse_match_pattern(at)?;
-                        let (s, k) = l.step(p, 24);
+                        let (s, k) = l.step(p, 24)?;
                         if s != 110 {
                             return Err(l.error(p, s, k, &[], None));
                         }
@@ -265,12 +265,24 @@ impl Parser<'_> {
 }
 pub(super) fn heading_tag(word: String, span: Span, attrs: &mut Vec<Attr>) -> R<String> {
     let mut keys = vec![];
+    #[cfg(cs_view_audit)]
+    if skip_view(20) {
+        return Ok(word);
+    }
     let mut names = vec![];
+    let size = capacity(
+        1,
+        0,
+        attrs.len(),
+        attrs.iter().map(|a| a.name.len()).sum(),
+        word.len(),
+        span,
+    )?;
     for a in attrs.iter() {
         names.extend(a.name.as_bytes());
-        keys.push(names.len() as u32);
+        keys.push(view_index(names.len()));
     }
-    let mut dst = vec![0; 512 + names.len()];
+    let mut dst = vec![0; size];
     let mut f = [0; 32];
     let mut ts = [0; 11];
     ts[0] = 9;
@@ -289,6 +301,11 @@ pub(super) fn heading_tag(word: String, span: Span, attrs: &mut Vec<Attr>) -> R<
         &mut [],
     )
     .unwrap();
+    #[cfg(cs_view_audit)]
+    hit_view(20);
+    if r.status != 0 && r.status < 100 {
+        return Err(refused(r.status, span));
+    }
     if let Some(t) = trace {
         t.finish(r.status, r.value, &f, &[], &dst, &[])
     }

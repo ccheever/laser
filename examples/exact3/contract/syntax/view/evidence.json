@@ -13,8 +13,8 @@
         "laser build joined.lsrk --release --lean --target=native64 --emit-abi abi --static-lib libview.a",
         "laser build joined.lsrk --release --lean --target=wasm32 --wasm-export laser_cs_view_end --wasm-export laser_cs_view_step --wasm-export laser_cs_view_probe"
       ],
-      "approved": 3138,
-      "residual": 1979,
+      "approved": 3351,
+      "residual": 2011,
       "builds": 2
     },
     "2": {
@@ -240,7 +240,7 @@
     }
   },
   "sha256": {
-    "joined.lsrk": "cec62856cbff3bcd56aa6caea40b9e7ee0d048507f0ab8ea9c390abf7c3a7430",
+    "joined.lsrk": "1c6d49d3056949d41ba49d3b8381aec16af7fd156a7cd1bf70833913a8b14a76",
     "extents.txt": "550b040c5d1a8ac9cce9b5c02637e599a4ba1991bb064d8cae1fad5b898cb242",
     "inputs.bin": "47548298b30fb502723735617ab944d7d2cbccfcaadfa4e2ec9e6f9f1821d8c7",
     "stock.out": "ddf41ecf925e3bd446046a4581eca2567012f11a5486299ae33f2d40693cb9f0",
