@@ -65,17 +65,15 @@ for index, (name, lines) in enumerate(sites.items()):
     match = re.search(rf"^    let st = unsafe \{{ laser_{name}\(.*$", binding, re.M)
     assert match, name
     binding = binding[:match.start()] + f"""
-    if crate::kv::bypass({index}) {{ return Ok(out_ret); }}
+    let caller = std::panic::Location::caller();
+    let bit = if caller.file().ends_with("/{path}") {{
+        match caller.line() {{ {' '.join(arms)} _ => 0u64 }}
+    }} else {{ 0u64 }};
+    if crate::kv::bypass((1u64 << {index}) | (bit << {len(sites)})) {{ return Ok(out_ret); }}
 {match[0]}
-    if st == 0 && crate::kv::recording() {{
-        let caller = std::panic::Location::caller();
-        if caller.file().ends_with("/{path}") {{
-            let bit = match caller.line() {{ {' '.join(arms)} _ => 0 }};
-            crate::kv::observed({index}, bit);
-        }}
-    }}
+    if st == 0 && crate::kv::recording() {{ crate::kv::observed({index}, bit); }}
 """ + binding[match.end():]
-assert 0 < len(sites) <= len(labels) < 64
+assert 0 < len(sites) <= len(labels) and len(sites) + len(labels) <= 63
 Path("tracked.rs").write_text(binding)
 Path("entry-names").write_text("\n".join(sites)+"\n")
 Path("call-sites").write_text("\n".join(labels)+"\n")

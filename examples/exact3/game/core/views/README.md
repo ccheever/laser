@@ -24,6 +24,7 @@ counted by the parent index.
 | function `Sim::present_all` | `gc_sim_present_all` | views | src/sim/presentation.rs#71 |
 | function `Sim::view` | `gc_sim_view` | views | src/sim/presentation.rs#114 |
 | function `Sim::prepare_view` | `gc_sim_prepare_view` | views | src/sim/presentation.rs#121 |
+| function `Sim::presented` (debug) | `gc_sim_presented` | views | src/sim/presentation.rs#154 |
 | function `Sim::looks` | `gc_sim_looks` | views | src/sim/presentation.rs#148 |
 | struct `Size` (width, height) · impl Clone, Copy, Debug, Default, PartialEq, StructuralPartialEq, TrivialClone | `GcSize` | views | src/view.rs#17 |
 | struct `Rect` (x, y, width, height) · impl Clone, Copy, Debug, Default, PartialEq, StructuralPartialEq, TrivialClone | `GcRect` | views | src/view.rs#24 |
@@ -197,6 +198,8 @@ entry and its number of call sites per file. The baseline uses Rust
 caller locations to require a successful native return from every
 site. It checks both safe extents and all three visit calls separately.
 The skip processes disable recording and suppress one entry apiece.
+Five more skips cover each repeated site on its own, leaving the other
+calls to that same binding active.
 A skip must fail a behavioral assertion or produce an unexpected panic.
 See the [audit response](AUDIT-RESPONSE.md) for the observed results. No instrumentation
 is enabled during the unmodified suites. A separate driver then runs

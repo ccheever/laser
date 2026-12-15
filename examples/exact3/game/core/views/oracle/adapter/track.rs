@@ -6,8 +6,9 @@ static SEEN: AtomicU64 = AtomicU64::new(0);
 pub fn start(mask: u64) {
     WATCH.store(mask | (1 << 63), Relaxed);
 }
-pub fn bypass(index: u32) -> bool {
-    WATCH.load(Relaxed) & (1 << index) != 0
+// Low bits select a whole entry. Higher bits select one source location.
+pub fn bypass(bits: u64) -> bool {
+    WATCH.load(Relaxed) & bits != 0
 }
 static SITES: AtomicU64 = AtomicU64::new(0);
 pub fn recording() -> bool {
