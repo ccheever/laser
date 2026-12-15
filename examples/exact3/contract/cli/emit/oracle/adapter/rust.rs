@@ -1,39 +1,46 @@
 use exact_plan::Plan;
 use std::{collections::BTreeSet, path::Path};
-mod view;
+mod errors;
+pub(crate) mod view;
 
 /// Compile for a Rust provider, retaining the generated call records.
 pub fn compile_path_for_rust(
     path: &Path,
 ) -> Result<(Plan, BTreeSet<String>), Vec<crate::CompileError>> {
-    let mut step = 0;
+    let mut calls = Calls::new(0);
     let mut source = None;
     let mut root = None;
     let mut parsed = None;
     let mut records = None;
     let mut plan = None;
+    let mut names = Vec::new();
+    let mut error = None;
     loop {
-        step = cli_k::cli_compile_path_for_rust(step, true).unwrap();
-        match step {
-            1 => source = Some(crate::read_source(path)?),
-            2 => root = Some(crate::app_root(path)?),
-            3 => {
-                parsed = Some(crate::sources::load(
-                    path,
-                    source.as_ref().unwrap(),
-                    root.as_ref().unwrap(),
-                )?)
+        let request = calls.next();
+        let mut size = 0;
+        match request[3] {
+            21 => match crate::read_source(path) {
+                Ok(v) => source = Some(v),
+                Err(e) => error = Some(vec![e]),
+            },
+            22 => match crate::app_root(path) {
+                Ok(v) => root = Some(v),
+                Err(e) => error = Some(e),
+            },
+            23 => {
+                match crate::sources::load(path, source.as_ref().unwrap(), root.as_ref().unwrap()) {
+                    Ok(v) => {
+                        size = v.0.modules.len();
+                        parsed = Some(v);
+                    }
+                    Err(e) => error = Some(e),
+                }
             }
-            4 => {
-                let names: Vec<String> = parsed
-                    .as_ref()
-                    .unwrap()
-                    .0
-                    .modules
-                    .iter()
-                    .flat_map(crate::modules::records)
-                    .map(|s| s.name)
-                    .collect();
+            24 => {
+                let module = &parsed.as_ref().unwrap().0.modules[request[4] as usize];
+                names.extend(crate::modules::records(module).into_iter().map(|s| s.name));
+            }
+            30 => {
                 let mut pool = Vec::new();
                 let mut ends = vec![0u32];
                 for name in &names {
@@ -49,25 +56,66 @@ pub fn compile_path_for_rust(
                         .collect(),
                 );
             }
-            5 => {
+            25 => {
                 let (file, sources) = parsed.take().unwrap();
-                plan = Some(
-                    crate::compile_loaded(
-                        path,
-                        root.as_ref().unwrap(),
-                        file,
-                        sources,
-                        contract_lower::CaptureSites::None,
-                        false,
-                        contract_lower::Profile::Web,
-                        None,
-                    )?
-                    .0,
-                );
+                assert_eq!(request[5], 1);
+                match crate::compile_loaded(
+                    path,
+                    root.as_ref().unwrap(),
+                    file,
+                    sources,
+                    contract_lower::CaptureSites::None,
+                    false,
+                    contract_lower::Profile::Web,
+                    None,
+                ) {
+                    Ok(v) => plan = Some(v.0),
+                    Err(e) => error = Some(e),
+                }
             }
             0 => return Ok((plan.unwrap(), records.unwrap())),
+            10 => return Err(error.unwrap()),
             _ => unreachable!(),
         }
+        calls.complete(request, error.is_none(), size);
+    }
+}
+
+// Histories are private to one synchronous invocation. No cross-call lease.
+pub(crate) struct Calls {
+    kind: u32,
+    history: Vec<u64>,
+}
+
+impl Calls {
+    pub(crate) fn new(kind: u32) -> Self {
+        Self {
+            kind,
+            history: Vec::new(),
+        }
+    }
+    pub(crate) fn next(&self) -> [u64; 9] {
+        let mut req = [0; 9];
+        let status = cli_k::cli_emit_resume(self.kind, 1, 1, &self.history, &mut req).unwrap();
+        match status {
+            0 | 10 => req[3] = status.into(),
+            2 => (),
+            _ => panic!("bad request history {status}"),
+        }
+        req
+    }
+    pub(crate) fn complete(&mut self, req: [u64; 9], ok: bool, size: usize) {
+        self.history.extend([
+            req[0],
+            req[1],
+            req[2],
+            u64::from(!ok),
+            0,
+            0,
+            size as u64,
+            0,
+            0,
+        ]);
     }
 }
 
@@ -93,18 +141,21 @@ pub(crate) fn emit(
     extra: &[String],
     exports: Option<&[String]>,
 ) -> Result<String, String> {
-    let bytes = if mode < 16 && mode & 6 == 4 {
-        // The writer diagnoses the incompatible flags before it borrows a plan.
-        Vec::new()
-    } else if mode == 16 {
-        view::view(plan, extra, exports)
-    } else {
-        match plan.redecode() {
-            Ok(_) => view::view(plan, extra, exports),
-            Err(e) => {
-                mode = 21;
-                format!("{e:?}").into_bytes()
+    let mut validation = None;
+    let mut completed = 0;
+    let bytes = loop {
+        match cli_k::cli_emit_plan_step(mode, completed).unwrap() {
+            0 => break view::view(plan, extra, exports),
+            1 => {
+                validation = plan.redecode().err();
+                completed = if validation.is_some() { 2 } else { 1 };
             }
+            2 => break Vec::new(),
+            3 => {
+                mode = 21;
+                break errors::project(&validation.unwrap());
+            }
+            _ => unreachable!(),
         }
     };
     let p = &bytes;

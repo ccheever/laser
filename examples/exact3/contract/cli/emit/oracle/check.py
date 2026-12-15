@@ -7,7 +7,7 @@ work = Path(os.environ['CARGO_TARGET_DIR']).resolve().parent / 'emit'
 work.mkdir(exist_ok=True)
 laser = os.environ['LASER']
 from join import assemble
-from vectors import tests, read, invalid
+from vectors import diagnostics, tests, read, invalid
 from native import compare
 from integration import stock, suites, counts, diff
 from capture import harvest
@@ -66,6 +66,9 @@ def build():
 def replay(code):
     data=gzip.decompress(Path('oracle/vectors.jsonl.gz').read_bytes())
     cases=read(data)
+    report['harvested']=len(cases)
+    cases.extend(diagnostics())
+    (work/'combined.jsonl').write_text(''.join(json.dumps(c,ensure_ascii=False)+'\n' for c in cases))
     (work/'pinned.jsonl').write_bytes(data)
     report['vectors']=len(cases)
     report['refusals']=sum(1-ok for _,_,_,ok,_ in cases)
@@ -93,7 +96,7 @@ pub fn test_cli_emit_field_{i}() -> bool:
     shutil.copyfile('oracle/run.rs',work/'run.rs')
     run(2,['rustc','--edition=2024','-Awarnings','run.rs','-L','.','-lstatic=emit','-o','runner'])
     report['native_calls']=compare(work,cases)
-    s=run(2,['node',root/'oracle/wasm.js','emit.wasm','pinned.jsonl'])
+    s=run(2,['node',root/'oracle/wasm.js','emit.wasm','combined.jsonl'])
     report['wasm_cases']=int(s.split()[-1])
     assert report['wasm_cases']==len(cases)
     s=run_sweep(work,rust)
@@ -145,6 +148,10 @@ def main(mode):
         return
     replay(code)
     if mode=='replay': return
+    rustc(root/'oracle/errors.rs','errors')
+    answers=run(2,['./errors'])
+    assert answers==Path('oracle/errors.tsv').read_text()
+    report['rungs']['2'][-1]['diagnostics']=len(answers.splitlines())
     rustc(root/'oracle/fields.rs','fields')
     fields=run(2,['./fields'])
     assert fields==Path('oracle/fields.tsv').read_text()
@@ -154,9 +161,9 @@ def main(mode):
     path=harvest(work,tree)
     report['rungs']['2'].append(dict(command='cargo test --offline --locked -p contract --test emit_capture -- --test-threads=1',exit=0))
     assert path.read_bytes()==(work/'pinned.jsonl').read_bytes()
-    report['rungs']['2'][-1]['matched']=report['vectors']
+    report['rungs']['2'][-1]['matched']=report['harvested']
     tests_dir=tree/'contract/cli/tests'
-    for tmp in ('emit_capture.rs','it/capture_typescript.rs','it/capture_rust_shapes.rs','emit_view/view.rs'):
+    for tmp in ('emit_capture.rs','it/capture_typescript.rs','it/capture_rust_shapes.rs','emit_view/view.rs','emit_view/errors.rs'):
         (tests_dir/tmp).unlink()
     if mode=='check':
         report['integration']={}

@@ -140,3 +140,17 @@ bytes are available. The immediate optimization candidates are caching
 normalized names and using the validated producer view in place of a
 second packed copy. This requires a separate integrated comparison.
 No language change is proposed.
+
+## Steer follow-up on Rust output
+
+[observed] The joined sources contain no unchecked invariant, duplicate
+definition, signed 64-bit slice, oversized stack local or floating-point
+literal arithmetic from this group. The dynamic needle tests compare
+equal and unequal strings of the same length. The compiler rejected a
+duplicate helper name when adding the request loop. The new cursor now
+validates completion order and generation, handles module count zero
+and requests each declaration separately. K asks the plan dependency
+for validation and formats all 35 error variants and eight nested code
+errors from tagged fields. The updated replay passed 154 tests across
+all three arms and 103 native and Wasm answers. Recheck the integrated
+boundary and time it after joining the editor client.
