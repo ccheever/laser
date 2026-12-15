@@ -163,3 +163,32 @@ pub fn ao_batch(edit requests: Slice[u32]) -> u32:
 	requests[8]=AO_RETIRE_EXCHANGES
 	requests[9]=AO_FOLLOW
 	return 10
+
+// A worker returns either prepared input (1) or a reload snapshot (2).
+// Start failures stop the turn. A failed reload falls through to the
+// ordinary door pump. Successive completions advance one effect at a time.
+@export_abi
+pub fn ao_resume(previous: u32,ok,store,door: bool) -> u32:
+	if previous==1 or previous==4:
+		if not ok: return 6
+		if previous==1: return 4
+		return 5
+	if previous==2:
+		if ok and store and door: return 7
+		if door: return 3
+		return 0
+	if previous==7: return 8
+	if previous==8: return 9
+	return 0
+
+// Compare the host's opaque tickets only for the active cancellation
+// predicate. The current row may be removed, so advance only on a miss.
+@export_abi
+pub fn ao_scan(frame,rows: Slice[u64],cursor: u32,reason: u32,current: u64,ticket,attempt,same: bool) -> u32:
+	if as_u64(cursor)>=frame[AO_LIVE]: return 0
+	if ao_cancel(reason:,gen: rows[cursor*2+1],current:,ticket:,attempt:,same:): return 2
+	return 1
+
+@export_abi
+pub fn ao_tell_carrier(gated,sent: bool) -> bool:
+	return not gated or sent

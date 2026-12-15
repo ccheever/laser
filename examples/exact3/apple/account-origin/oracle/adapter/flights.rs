@@ -28,26 +28,36 @@ fn retire(&mut self, id: u64, cancel: bool) -> Option<Flight> {
 
 fn cancel(&mut self, reason: u32, current: u64, tickets: &[Ticket], open: Option<&SignInTicket>) {
     let mut i = 0;
-    while i < self.in_flight.len() {
-        let flight = &self.in_flight[i];
-        let ticket = flight.ticket.is_some_and(|t| tickets.contains(&t));
-        let same = flight.attempt.as_ref() == open;
-        if !crate::k::ao_cancel(
+    loop {
+        let flight = self.in_flight.get(i);
+        let ticket = flight
+            .and_then(|f| f.ticket)
+            .is_some_and(|t| tickets.contains(&t));
+        let attempt = flight.and_then(|f| f.attempt.as_ref());
+        match crate::k::ao_scan(
+            &self.frame,
+            &self.rows,
+            i as u32,
             reason,
-            self.rows[i * 2 + 1],
             current,
             ticket,
-            flight.attempt.is_some(),
-            same,
+            attempt.is_some(),
+            attempt == open,
         )
         .unwrap()
         {
-            i += 1;
-            continue;
+            0 => break,
+            1 => {
+                i += 1;
+                continue;
+            }
+            2 => {}
+            _ => unreachable!(),
         }
         let id = self.rows[i * 2];
         let flight = self.retire(id, true).unwrap();
-        if flight.gate.is_none_or(|gate| gate.cancel()) {
+        let sent = flight.gate.as_ref().map(|gate| gate.cancel());
+        if crate::k::ao_tell_carrier(sent.is_some(), sent.unwrap_or_default()).unwrap() {
             self.carrier.cancel(id);
         }
     }

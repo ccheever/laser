@@ -36,12 +36,12 @@ def swift(work,cargo):
 
 def verify_entries(work):
     observed={p.name.rsplit('--',1)[1] for p in (work/'trace').iterdir()}
-    required=set('''aa_answer ao_batch ao_cancel ao_decode ao_encode ao_engine ao_follow ao_gate
+    required=set('''aa_answer ao_batch ao_scan ao_tell_carrier ao_resume ao_trying ao_lookup ao_explain ao_opening ao_land ao_decode ao_encode ao_engine ao_follow ao_gate
         ao_grants ao_inbox ao_install ao_issue ao_launch ao_lease ao_loaded ao_next ao_open ao_pump
         ao_read ao_record ao_retire ao_scope ao_settled ao_slot ao_start ao_timeout ao_token
         ao_token_result ao_unlock ao_validate ao_verdict ao_verdict_stale ao_wait ao_write'''.split())
     import sys
-    if sys.platform=='darwin': required.update(['ao_response','ao_sheet'])
+    if sys.platform=='darwin': required.update(['ao_response','ao_sheet','ao_lossy','ao_header_error'])
     assert not required-observed,required-observed
     return sorted(observed)
 

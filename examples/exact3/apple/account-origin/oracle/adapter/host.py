@@ -18,13 +18,7 @@ def adapt(host,part):
     host=part(host,'        let (Some(_), Some(store), Some(auth))', '        let (inner, auth)', '''        if !k::ao_unlock(&mut self.frame,self.door.is_some(),self.store.is_some() && self.auth.is_some()).unwrap(){return;}
         let store=self.shared().unwrap();
         let auth=self.auth.as_ref().unwrap();''')
-    host=host.replace('if let Some(landed) = self.starting.as_ref().and_then(|(start, _)| start.take()) {','''let ready=self.starting.as_ref().and_then(|(start, _)| start.take());
-        if k::ao_pump(ready.is_some(),false,self.door.is_some()).unwrap()==1 {
-            let landed=ready.unwrap();''')
-    host=host.replace('if let Some(read) = self.unlocking.as_ref().and_then(Start::take) {','''let unlocked=self.unlocking.as_ref().and_then(Start::take);
-        if k::ao_pump(false,unlocked.is_some(),self.door.is_some()).unwrap()==2 {
-            let read=unlocked.unwrap();''')
-    host=host.replace('        self.pump_door()','        k::ao_pump(false,false,self.door.is_some()).unwrap()==3 && self.pump_door()')
+    host=part(host,'    pub fn pump(', '    fn pump_door(', (here/'resume.rs').read_text())
     host=part(host,'    fn pump_door(', '    fn follow_engine(', (here/'pump.rs').read_text())
     flights=(here/'flights.rs').read_text()
     host=part(host,'    fn follow_engine(', '    pub fn cancelled(',flights)

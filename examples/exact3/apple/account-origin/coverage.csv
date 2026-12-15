@@ -2,7 +2,7 @@ rust_path,rust_lines,kind,status,rung,k_paths,notes
 apple/account-origin/src/carrier.rs,306,src,partial,2,carrier.lsrk,Header codec and gate and tagged completion queue. Rust payloads channels and debug.
 apple/account-origin/src/ffi.rs,336,src,partial,2,ffi.lsrk,Responses and lossy text and preparation requests. Rust holds Apple callbacks and pointers.
 apple/account-origin/src/ffi_tests.rs,126,test,partial,0,,Redirect reaches K. Wake tests exercise Arc ownership.
-apple/account-origin/src/host.rs,638,src,partial,2,wait.lsrk host.lsrk,Wait and activation replayed. K frame and retirement with Rust door dispatch and typed ticket storage.
+apple/account-origin/src/host.rs,638,src,partial,2,wait.lsrk host.lsrk,Wait and activation replayed. K frame and pump continuations and cancellation scan. Rust door operations and opaque tickets.
 apple/account-origin/src/launch.rs,234,src,partial,2,launch.lsrk,Record including refusal text and launch requests. Rust plan decode and platform objects.
 apple/account-origin/src/lib.rs,27,src,adapter,0,,Rust platform reexports. K entries assembled in oracle/join.py.
 apple/account-origin/src/startup.rs,352,src,partial,2,startup.lsrk,Slot and thread scope and cache lookup/compaction and lease policy. Rust workers and opaque results.
