@@ -18,6 +18,7 @@ def replace(text, signature, body):
 
 
 def install_styles(lower, tag_data):
+    shutil.copyfile(here/'class_defaults.rs',lower/'lower_class_k.rs')
     shutil.copyfile(here/'helpers.rs',lower/'lower_style_k.rs')
     shutil.copyfile(here/'computed.rs',lower/'lower_computed_k.rs')
     shutil.copyfile(here/'fold_graph.rs',lower/'lower_fold_graph.rs')
@@ -26,6 +27,7 @@ def install_styles(lower, tag_data):
         file.write('\nmod lower_choice_k;\n')
         file.write('\nmod lower_computed_k;\n')
         file.write('\nmod lower_fold_graph;\n')
+        file.write('\nmod lower_class_k;\n')
         file.write('\nmod lower_style_k;\n')
     for module in ('atoms','decorations','class','atoms/style','shorthands','states','keyframes','type_tokens'):
         path = lower/(module+'.rs')
@@ -38,6 +40,21 @@ def install_styles(lower, tag_data):
     cl_ffi::cl_styles_scheme(text.as_bytes()).unwrap()''')
         if module=='class':
             text = replace(text,'fn default_axes(','    crate::lower_style_k::axes(attrs)')
+            text = replace(text,'fn absent(','    crate::lower_class_k::absent(a, unwritten, span)')
+            text = replace(text,'fn by_row(','''    let peers = crate::lower_class_k::pool(both);
+    let mut output = Vec::new();
+    for a in style {
+        let rows = crate::lower_class_k::ids(a);
+        let mixed = absent(a, unwritten, a.span).is_none();
+        let split = cl_ffi::cl_styles_class_split(a.name.as_bytes(), &rows, &peers, mixed).unwrap();
+        crate::tags::record("class_split");
+        match split {
+            0 => output.push(a.clone()),
+            1 => output.extend(longhands(a).unwrap_or_else(|| vec![a.clone()])),
+            _ => panic!("invalid class row projection"),
+        }
+    }
+    output''')
         if module in ('atoms/style','shorthands'):
             flag = 'true' if module=='atoms/style' else 'false'
             text = replace(text,'fn words(',f'    crate::lower_style_k::words(text, {flag})')

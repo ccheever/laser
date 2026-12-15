@@ -377,3 +377,27 @@ indicates how to consume them.
 
 All ones rejects a malformed projection or short loan. The adapter
 passes only requests of kind 3 to the kernel.
+
+### Missing class values and overlapping names
+
+For cl_styles_class_absent, supply the attribute name, its ordered
+style IDs and the IDs of unwritten defaults in source order. Keep
+each default expression available by index. Start with reply 0 and
+lend two words for the row cursor and the first default index.
+The high word gives the following operations.
+
+| Code | Caller action |
+|---|---|
+| 0 | Report mixed defaults. |
+| 1 | Synthesize None at the caller's span. |
+| 2 | Clone the expression indexed by the low word. |
+| 3 | Compare the low word's expression with state[1]. Return reply 1 for equal, 2 for unequal. |
+
+Keep both ID sequences and state unchanged until completion.
+An all-ones value is an invalid loan or reply.
+
+cl_styles_class_split takes that name and ID slice, a mixed flag
+from the previous result and the peer pool for both arms. Prefix
+each name and each array of row bytes independently with a u32
+little-endian length. Result 1 requests longhands. Result 0 keeps
+the attribute. CL_NONE rejects malformed input.

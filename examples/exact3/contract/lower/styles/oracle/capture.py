@@ -27,6 +27,10 @@ def prepare(work):
               ('pub(crate) fn text_box_trim_refusal(', '/// A trim Exact'),
               ('fn is_symmetric_logical(', '/// Project an authored style')]
     (work/'shorthands.rs').write_text(''.join(section('shorthands',*pair) for pair in pieces))
+    (work/'class_body.rs').write_text(section('class','fn absent(', '/// `a` as one attribute per row'))
+    (work/'class_input.rs').write_text((here/'adapter/class_defaults.rs').read_text().split('pub(crate) fn absent(')[0])
+    (work/'anatomy.rs').write_text(section('anatomy','pub(crate) fn rows_of(', '/// Each refusal of'))
+    shutil.copyfile(here/'class_cases.rs',work/'class_cases.rs')
     (work/'axes.rs').write_text(section('class','fn default_axes(', 'pub(crate) fn scroll_sheet'))
     parts = [('const RUNNER_ROWS:', "/// A node's attributes with its state parts folded."),
              ('fn admitted(', "/// `row`'s value split into its longhands"),

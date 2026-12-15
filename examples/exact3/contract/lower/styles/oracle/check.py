@@ -91,6 +91,8 @@ def tests(raw):
             test=f'cl_styles_scheme({lit(key)})=={str(code=="1").lower()}'
         elif tag in ('atom','short'):
             test=f'cl_styles_test_words(atom: {str(tag=="atom").lower()}, text: {lit(key)}, count: {code}, expected: {lit(expected)})'
+        elif tag=='class_defaults':
+            test=f'cl_styles_test_defaults(name: {lit(key)}, input: {lit(data)}, want: {code}, split: {lit(expected)})'
         elif tag=='axes':
             test=f'cl_styles_default_axes({lit(data)})=={code}'
         else:
@@ -116,6 +118,7 @@ def replay(cases):
     result+=(oracle/'fold_tests.lsrk').read_text()
     result+=(oracle/'box_tests.lsrk').read_text()
     result+=(oracle/'column_tests.lsrk').read_text()
+    result+=(oracle/'class_tests.lsrk').read_text()
     for tag,group in cases.items():
         for i in range(0,len(group),16):
             result+=f'\npub fn test_cl_styles_{tag}_{i}() -> bool:\n  facets no_gc, fuel\n'

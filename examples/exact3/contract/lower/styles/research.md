@@ -485,3 +485,22 @@ The kernel's generated StyleProps::set_dynamic is a producer dependency
 pending a usable K dynamic assignment interface. The release archive
 verified 3,130 of 5,070 sites. The focused run passed 46 three-arm tests,
 including private protocol checks. The eight new edits are pending.
+
+## Class defaults and row overlap
+
+The fixture executes the original absent and by_row functions on
+1,636 inputs. The former sees real expressions with separate source
+locations. The latter gets an empty expansion result so the fixture
+can observe whether it called longhands. Peers include repeated names,
+different states, shorthand and longhand overlaps and non-style
+properties. The default table includes partial coverage, equal values,
+different spans and duplicate writes in opposite orders.
+
+The release archive verified 3,161 of 5,117 sites. All 131 focused
+three-arm tests passed. A prior atom mutation pattern matched two
+functions after this change. Including cl_tags_named in both strings
+preserves the original edit and makes it unique. The 286 patterns
+now have one match each. The new class faults still need replay.
+The adapter forwards Expr equality to the caller. It still obtains
+the projected IDs from anatomy and the expanded attributes from
+the existing longhands service.

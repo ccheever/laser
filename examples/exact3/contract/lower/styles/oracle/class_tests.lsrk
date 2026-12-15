@@ -1,0 +1,38 @@
+fn cl_styles_test_defaults(name, input: Slice[u8], want: u64, split: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  let size=as_u32(input[0])
+  let rows=input.tail(1).take(size)
+  let n=as_u32(input[size+1])
+  let defaults=input.tail(size+2).take(n)
+  let values=input.tail(size+2+n).take(n)
+  let peers=input.tail(size+2+n*2)
+  var state: FixedArray[u32,2]=fixed_new()
+  var reply: u32=0
+  for i in 0..<size+1:
+    let code=cl_styles_class_absent(name:, rows:, defaults:, reply:, edit state: state.as_mut_slice())
+    let op=code>>32
+    let index=as_u32(code)
+    if op==3:
+      if index>=n or state[1]>=n: return false
+      reply=2
+      if values[index]==values[state[1]]: reply=1
+    else:
+      var result=op
+      if op==2:
+        if index>=n: return false
+        result=2+as_u64(values[index])
+      if result!=want: return false
+      return cl_styles_class_split(name:, rows:, peers:, mixed: op==0)==as_u32(split[0])
+  return false
+
+pub fn test_cl_styles_class_defaults_bounds() -> bool:
+  facets no_gc, fuel
+  var state: FixedArray[u32,2]=fixed_new()
+  if cl_styles_class_absent(name: b"color", rows: b"", defaults: b"", reply: 0, edit state: state.as_mut_slice().take_mut(1))!=CL_TAGS_BAD: return false
+  if cl_styles_class_absent(name: b"x", rows: b"a", defaults: b"a", reply: 1, edit state: state.as_mut_slice())!=CL_TAGS_BAD: return false
+  if cl_styles_class_absent(name: b"x", rows: b"a", defaults: b"aba", reply: 0, edit state: state.as_mut_slice())!=cl_tags_failure(p: 2, size: 2): return false
+  if cl_styles_class_split(name: b"\xff", rows: b"", peers: b"", mixed: true)!=CL_NONE: return false
+  let peers=b"\x01\x00\x00\x00y\x01\x00\x00\x00a"
+  for i in 1..<peers.len:
+    if cl_styles_class_split(name: b"x", rows: b"a", peers: peers.take(i), mixed: true)!=CL_NONE: return false
+  return cl_styles_class_split(name: b"x", rows: b"a", peers:, mixed: false)==1

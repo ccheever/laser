@@ -1,5 +1,5 @@
 seeds = [
-    ('atoms','if first==CL_NONE:\n      if', 'if first!=CL_NONE:\n      if'), # first row order
+    ('atoms','if first==CL_NONE:\n      if cl_tags_named', 'if first!=CL_NONE:\n      if cl_tags_named'), # first row order
     ('atoms','markdown=true','markdown=false'),
     ('atoms','name: b"atomFaces"','name: b"atomFace"'),
     ('decorations','name: b"decorations", last: false','name: b"decorations", last: true'),
@@ -324,4 +324,16 @@ seeds += [
     ('vertical','part: b"baseline\\x00")','part: b"middle\\x00")'),
     ('vertical','an image in text takes','an image in text needs'),
     ('vertical','a length such as `-0.2em`','a length such as `0.2em`'),
+]
+seeds += [
+    ('class_defaults','if defaults[j]==row: return j','if defaults[j]!=row: return j'),
+    ('class_defaults','cs_state_of(name)!=CS_NONE or rows.len==0','cs_state_of(name)==CS_NONE or rows.len==0'),
+    ('class_defaults','if reply==2: return 0\n  let first=state','if reply==1: return 0\n  let first=state'),
+    ('class_defaults','if j!=CL_NONE: return 0\n    else:', 'if j==CL_NONE: return 0\n    else:'),
+    ('class_defaults','if j==CL_NONE: return 0\n      state[0]=i','if j!=CL_NONE: return 0\n      state[0]=i'),
+    ('class_defaults','if cl_same(a: name, b: other): continue','if not cl_same(a: name, b: other): continue'),
+    ('class_defaults','if not cl_same(a: side, b: layer): continue','if cl_same(a: side, b: layer): continue'),
+    ('class_defaults','if mixed or shared: return 1','if mixed and shared: return 1'),
+    ('class_defaults','if a[i]==b[j]: return true','if a[i]!=b[j]: return true'),
+    ('class_defaults','if n>peers.len-p: return CL_NONE','if n>=peers.len-p: return CL_NONE'),
 ]

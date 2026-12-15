@@ -28,3 +28,4 @@ named.lsrk
 stacks.lsrk
 type_bindings.lsrk
 vertical.lsrk
+class_defaults.lsrk

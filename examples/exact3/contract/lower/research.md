@@ -545,3 +545,8 @@ The styles bridge requests BaselineShift admission from the generated
 kernel StyleProps::set_dynamic. This external dynamic assignment is
 still Rust. The K side owns vertical-align parsing, both diagnostics
 and expression choices. See styles/research.md.
+
+The 191-input vertical alignment build approved 10,335 of 17,524
+sites. The class defaults probe extends the K side to comparing
+unwritten rows and deciding when two arms need longhand projection.
+The [style notes](styles/research.md) describe the remaining services.

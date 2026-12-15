@@ -27,6 +27,11 @@ mod tags {
 }
 include!("shorthands.rs");
 include!("axes.rs");
+mod anatomy {
+    use super::*;
+    include!("anatomy.rs");
+}
+mod class_cases;
 
 fn hex(s: &[u8]) -> String {
     s.iter().map(|b| format!("{b:02x}")).collect()
@@ -90,6 +95,7 @@ mod face_cases;
 mod tokens;
 use tokens::theme;
 fn main() {
+    class_cases::run();
     side_cases::run();
     tokens::run();
     face_cases::run();
