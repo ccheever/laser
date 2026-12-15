@@ -13,12 +13,5 @@ fn main() {
         checksum += black_box(r).code.unwrap().len();
     }
     let elapsed = start.elapsed().as_nanos();
-    // wait4 would include the launcher's pre-exec maximum.
-    let status = std::fs::read_to_string("/proc/self/status").unwrap_or_default();
-    let peak = status
-        .lines()
-        .find(|l| l.starts_with("VmHWM:"))
-        .and_then(|l| l.split_whitespace().nth(1))
-        .unwrap_or("0");
-    println!("{elapsed} {checksum} {peak}");
+    println!("{elapsed} {checksum}");
 }

@@ -231,8 +231,17 @@ if sys.argv[1:]==['bench']:
     finally:
         restore()
     def measure(side):
-        elapsed,checksum,peak=map(int,run(work/side).split())
-        return dict(ns=elapsed,checksum=checksum,peak_kib=peak or None)
+        # Use the executable on PATH. Darwin reports bytes, GNU time KiB.
+        darwin = sys.platform=='darwin'
+        args=['time'] + (['-l'] if darwin else ['-f','%M']) + [str(work/side)]
+        proc=subprocess.run(args,cwd=work,env=dict(env,LC_ALL='C'),text=True,
+                            capture_output=True,check=True)
+        elapsed,checksum=map(int,proc.stdout.split())
+        if darwin:
+            peak=int(re.search(r'(\d+)\s+maximum resident set size',proc.stderr)[1])//1024
+        else:
+            peak=int(proc.stderr.strip().splitlines()[-1])
+        return dict(ns=elapsed,checksum=checksum,peak_kib=peak)
     samples=[]
     for i in range(8):
         row={s:measure(s) for s in (['rust','native'] if i%2 else ['native','rust'])}
@@ -241,7 +250,8 @@ if sys.argv[1:]==['bench']:
             samples.append(row)
             print(name,row,flush=True)
     save_result('baseline.json', dict(host=platform.platform(),rustc=evidence['rustc'],
-                                      laser=evidence['laser'],samples=samples))
+                                      laser=evidence['laser'],samples=samples,
+                                      rss='time -l' if sys.platform=='darwin' else 'time -f %M'))
     sys.exit()
 vectors=run('cargo','run','--quiet','--offline','--locked','-p',package,'--example','harvest',cwd=mirror)
 path=root/'oracle/vectors.txt'
