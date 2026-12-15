@@ -227,6 +227,22 @@ fn lower_adapter_class_probe() {
 #[test]
 fn lower_adapter_limits_probe() {
     use crate::keyframes::Limit;
+    let mut defs =
+        contract_syntax::parse("fn paint() -> string = \"blue\"\nfn other() -> string = \"red\"\n")
+            .unwrap()
+            .fns;
+    defs[1].name = defs[0].name.clone();
+    let call = |name: &str| {
+        let expr = contract_syntax::Expr::Call(
+            name.into(),
+            Vec::new(),
+            contract_syntax::Span::point(2, 1),
+        );
+        crate::keyframes::constant(&expr, &defs)
+    };
+    assert_eq!(call("paint").as_deref(), Some("blue"));
+    assert_eq!(call("Paint"), None);
+    assert_eq!(call("other"), None);
     for (limit, label) in [
         (Limit::Visits, "visits"),
         (Limit::Depth, "depth"),

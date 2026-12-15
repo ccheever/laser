@@ -1074,3 +1074,14 @@ in Wasm. There are 35,579 Rust results. The portable build approved
 font binding plan against the separate K clear-keyword entry. It also
 checks scroll coverage, mixed padding declarations and each budget
 diagnostic after the original suites.
+
+## Palette function names
+
+The direct constant entry used Rust's first exact match over the
+borrowed function declarations. It now packs the declaration names
+lazily in order and uses the existing cl_styles_class_find entry to
+obtain the first index. Names are counted UTF-8 bytes for both uses.
+The graph serializer still interns repeated graph references, including
+cycles. The other three fold modes accept the caller's lookup service
+as their Rust signatures require. The new probe duplicates a declaration
+name with a different value and checks missing and case-distinct names.

@@ -101,5 +101,5 @@ assert checks["style_values"] and {"style_values","component","component_error",
 checks["class"]=suite("class",["contract-lower","--lib","lower_adapter_class_probe"])
 assert checks["class"] and {"class_select","class_split","class_projection","class_pairs","class_merge","class_cover"} <= set(checks["class"]["tag_traces"])
 checks["limits"]=suite("limits",["contract-lower","--lib","lower_adapter_limits_probe"])
-assert checks["limits"] and "fold_diagnostic" in checks["limits"]["tag_traces"]
+assert checks["limits"] and {"fold","fold_find","fold_diagnostic"} <= set(checks["limits"]["tag_traces"])
 (work/"integration.json").write_text(json.dumps(checks))

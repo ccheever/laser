@@ -12,14 +12,17 @@ selection arms, omitted spans, calls and budgets.
 | style_values | cl_style_values selects rows and per-row expressions. K owns split and error order. The job owns the returned expression generation. |
 | PRESS_OPACITY_TO | CL_PRESS_OPACITY_TO is an immutable UTF-8 name. |
 | shorthands::rows, component, longhands, literals, sides, computed_list | cl_styles_rows, cl_styles_component, cl_styles_longhands, cl_styles_literals, cl_styles_sides and cl_styles_computed_list. Share the tag descriptor payloads. The job lends source expressions and side buffers. |
-| class::rows, rows_mapped, scroll_sheet, declare_styles | cl_styles_class_rows, cl_styles_rows_mapped, cl_styles_scroll_sheet and cl_declare_styles. K owns class lookup, overlap, defaults and survival. |
-| states::admitted, literal_rows, refusal, checked_as, row_name, choose, press_row, Fold | cl_styles_admitted, cl_styles_literal_rows, cl_styles_refusal, cl_styles_checked_as, cl_styles_row_name, cl_styles_choose, cl_styles_press_row and ClFold. The pass publishes runner and host rows separately. |
-| decorations::check_field, declare_decorations | cl_styles_decorations_check_field and cl_styles_paint. K selects the diagnostic and ordered paint descriptors. |
-| type_tokens::tokens_named, theme_stacks | cl_styles_tokens_named and cl_styles_theme_stacks. The job owns family stacks and tuple bindings. |
-| keyframes::constant, constant_template, computed_string, condition, tokens, Limit | cl_styles_constant, cl_styles_constant_template, cl_styles_computed_string, cl_styles_condition, cl_styles_tokens and ClLimit. K owns visits, depth, text storage and first exhausted budget. |
+| shorthands::bind_shorthand | cl_styles_bind_shorthand emits validation and publication commands. The caller supplies typing and Plan services. |
+| class::rows, rows_mapped, scroll_sheet, declare_styles | cl_styles_class_index and cl_styles_class_publish plan declarations. cl_styles_class_select, cl_styles_class_single, cl_styles_class_cover, cl_styles_class_pairs and cl_styles_class_merge select and pair rows. The caller stores syntax and choices. |
+| states::admitted, literal_rows, refusal, checked_as, row_name | cl_styles_admitted, cl_styles_literal_rows, cl_styles_refusal, cl_styles_checked_as and cl_styles_row_name select valid targets, diagnostic text and names. |
+| states::choose, press_row, fold_states | cl_styles_state_choose, cl_styles_state_press and cl_styles_state_place plan branches and press rows. cl_styles_state_route, cl_styles_state_conditions, cl_styles_state_order, cl_styles_state_under, cl_styles_state_write and cl_styles_state_source control the fold. Rust supplies type and selection services. |
+| decorations::check_field, declare_decorations | cl_styles_decorations_check_field, cl_styles_paint, cl_styles_decor_table, cl_styles_decor_insert, cl_styles_decor_select, cl_styles_decor_json and cl_styles_decor_bind drive the table, serialization and publication. Rust supplies expression and style validation. |
+| type_tokens::tokens_named, theme_stacks, type_font, family_token | cl_styles_tokens_named, cl_styles_theme_stacks and cl_styles_type_bindings select and bind rows. The caller supplies measured theme values and stores stack IDs. |
+| keyframes::constant, constant_template, computed_string, condition, tokens, Limit | cl_styles_class_find selects the first exact declaration for constant. cl_styles_fold modes 0 through 3 evaluate projected expressions. cl_styles_tokens substitutes theme values and cl_styles_fold_diagnostic renders the first budget error. The caller supplies function references and buffers. |
 | atoms::check_field, scheme, declare_atoms, AtomStyle | cl_styles_atoms_check_field, cl_styles_scheme, cl_styles_atom_form, cl_styles_atom_style and cl_styles_atom_store. K checks forms and constructs ordered paint and measured fields. K maintains the atom index. Rust projects declarations and checks color values. |
 
-These are target interfaces. See coverage.csv for current scope.
+See [coverage](coverage.csv) for the tested scope of each file and
+[sources](sources.txt) for the order of the K declarations.
 
 ## First slice
 
@@ -40,14 +43,14 @@ for the row span or 2 for the expression span. The low word counts
 the diagnostic ID, NUL and message. cl_styles_active_target returns a
 style ID or CL_NONE. cl_styles_row_name returns zero for an unmapped
 ID. cl_styles_checked_as publishes the UTF-8 key used during checking.
-The state projection includes runner, host and active admission. It
-leaves the fold, provenance and press scaling to the next slice.
+See [state parts](#state-parts) for the fold, provenance and press
+scaling protocols that follow admission.
 
 The root overlay installs the [helper adapter](oracle/adapter/).
-It replaces the 19 selected runtime calls in the literal and token modules
-and states, and projects the press constant from the K declaration.
-The adapter preserves Rust expression identity and spans. Only the
-helpers cross this boundary. The rest of each module still runs Rust.
+It rewrites a scratch copy of all eight modules before running the
+stock suites. It preserves Rust expression identity and spans. The
+press constant comes from the K declaration. The extra probes run
+only after the two stock suites and their ignored cases.
 The independent source audit is `styles/oracle/mutate.sh`, with the
 same pinned inputs as check.sh. It exercises the relevant Rust
 families and boundary cases in Wasm in each mutated copy.
