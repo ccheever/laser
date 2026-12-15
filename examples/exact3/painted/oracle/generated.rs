@@ -39,7 +39,7 @@ mod projection {
             };
             if i % 5 != 0 {
                 tables.sides.texts.insert(
-                    id,
+                    id.into(),
                     (
                         Text {
                             node: id,
