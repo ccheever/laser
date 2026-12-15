@@ -5,6 +5,7 @@ here=Path(__file__).resolve().parent
 tree=Path(os.environ['RUST_TREE']).resolve()
 work=Path.cwd()
 dst=work/'integrated'
+if dst.exists(): shutil.rmtree(dst)
 shutil.copytree(tree,dst,dirs_exist_ok=True,symlinks=True,ignore=shutil.ignore_patterns('.git','target'))
 lower=dst/'contract/lower'
 ffi=lower/'cl_ffi'
@@ -30,7 +31,7 @@ pos=s.index('dependencies = [',s.index('name = "contract-lower"'))+len('dependen
 lock.write_text(s[:pos]+'\n "cl-ffi",'+s[pos:]+'\n[[package]]\nname = "cl-ffi"\nversion = "0.1.0"\n')
 src=lower/'src'
 with (src/'lib.rs').open('a') as f:
-    f.write('\nmod projection;\n')
+    f.write('\nmod projection;\n#[path="tree.rs"] mod tx_tree;\n')
 for path in here.glob('*.rs'):
     target=src/path.name
     if target.exists():

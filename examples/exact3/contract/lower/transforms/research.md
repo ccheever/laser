@@ -25,3 +25,21 @@ of the largest case. The production API takes the actual slice length.
 Both variance directions, Unicode trimming, unknown types, records,
 lists, recursive shapes and the depth cutoff were replayed on three
 builds. Only declaration and shape projections cross the public ABI.
+
+The schema, declaration and event probes now cover 199 vectors. A first
+integration with typed bindings and module admission passed 205 default
+lowering cases and skipped the three ignored by Cargo. The new native
+adapter also projects maps and code builder operations. The checker
+recreates a private reference tree each time. Updating an existing copy
+with copytree failed on existing symlinks.
+
+The shared CsNode projection uses preorder ordinals and a synthetic
+list frame. This preserves arm order and empty branches without K
+recursion. K allocates expression steps and edits, then the adapter
+materializes the syntax objects for Rust callers. Its calls to the
+external syntax producer resolve derives and substitute bindings.
+Chrome reads Overflow and routes projections supplied by those modules.
+Static name, display and template payload construction still has work
+at the adapter boundary. The standalone joined build verified the two
+tree walkers with 1,663 approvals and 1,333 retained checks before the
+final message writer. Baselines still cover only tag admission.

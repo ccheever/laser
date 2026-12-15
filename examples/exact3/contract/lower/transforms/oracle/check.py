@@ -21,6 +21,7 @@ def run(cmd, name, cwd=work, fail=False):
 
 def harvest():
     ref = work / 'reference'
+    if ref.exists(): shutil.rmtree(ref)
     shutil.copytree(tree, ref, dirs_exist_ok=True, symlinks=True, ignore=shutil.ignore_patterns('.git','target'))
     src = ref / 'contract/lower/src'
     with (src/'lib.rs').open('a') as f:
