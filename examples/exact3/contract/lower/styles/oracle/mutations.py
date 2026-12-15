@@ -1134,3 +1134,19 @@ seeds += [
     ('decor_registry','as_u64(n)+as_u64(end-offset)+as_u64(tail)','as_u64(n)+as_u64(tail)'),
     ('decor_registry','as_u64(n)+as_u64(end-offset)+as_u64(tail)','as_u64(n)+as_u64(end-offset)'),
 ]
+
+seeds += [
+    ('paint_batch','state[0]=state[4]\n      state[1]=0','state[0]=0\n      state[1]=0'),
+    ('paint_batch','return cl_tags_failure(p: 4, size: state[2])','return cl_tags_failure(p: 3, size: state[2])'),
+    ('paint_batch','if reply!=state[5] or state[1]!=0:', 'if reply==state[5] or state[1]!=0:'),
+    ('paint_batch','if state[3]>=count or state[0]<=state[4]:','if state[3]>0 or state[0]<=state[4]:'),
+    ('paint_batch','state[4]=state[0]\n      state[3]+=1','state[4]=0\n      state[3]+=1'),
+    ('paint_batch','state[4]=state[0]\n      state[3]+=1','state[4]=state[0]\n      state[3]+=2'),
+    ('paint_batch','if state[3]!=count or state[0]!=state[4]:','if state[3]==count or state[0]!=state[4]:'),
+    ('paint_batch','state[2]+=1\n      state[0]=0','state[2]+=1\n      state[0]=1'),
+    ('paint_batch','state[0]=0\n      state[3]=0\n      state[4]=0','state[0]=0\n      state[3]=1\n      state[4]=0'),
+    ('paint_batch','return cl_tags_failure(p: 3, size: state[2])','return cl_tags_failure(p: 3, size: 0)'),
+    ('paint_batch','if state[3]<counts[state[2]]:', 'if state[3]<=counts[state[2]]:'),
+    ('paint_batch','return cl_tags_failure(p: 1, size: state[3])','return cl_tags_failure(p: 1, size: 0)'),
+    ('paint_batch','return cl_tags_failure(p: 2, size: state[4])','return cl_tags_failure(p: 2, size: state[3])'),
+]

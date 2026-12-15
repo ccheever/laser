@@ -23,9 +23,8 @@ fn decision(code: u64, dst: &[u8], span: Span) -> Result<(u32, u32), LowerError>
     Ok((response, code as u32))
 }
 
-pub fn expand(style: &str, attr: &Attr, rows: &mut Vec<u8>) -> Result<(StyleId, Expr, Ty), LowerError> {
+pub fn expand(style: &str, attr: &Attr, state: &mut [u32], rows: &mut Vec<u8>) -> Result<(StyleId, Expr, Ty), LowerError> {
     let mut value = attr.value.clone();
-    let mut state = [u32::try_from(rows.len()).unwrap(), 0];
     let mut dst = vec![0; style.len() + attr.name.len() + 256];
     loop {
         let (kind, text, bits) = match &value {
@@ -40,7 +39,7 @@ pub fn expand(style: &str, attr: &Attr, rows: &mut Vec<u8>) -> Result<(StyleId, 
             text.as_bytes(),
             kind,
             bits,
-            &mut state,
+            state,
             rows,
             &mut dst,
         ).unwrap();
@@ -55,7 +54,6 @@ pub fn expand(style: &str, attr: &Attr, rows: &mut Vec<u8>) -> Result<(StyleId, 
             }
             _ => panic!("unexpected decoration response"),
         };
-        rows.truncate(state[0] as usize);
         return Ok((StyleId::ALL[row as usize], value, ty));
     }
 }

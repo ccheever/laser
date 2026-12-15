@@ -85,21 +85,9 @@ def install_styles(lower, tag_data):
             flag = 'true' if module=='atoms' else 'false'
             text = replace(text,'fn check_field(',f'    crate::lower_style_k::field(tag, attrs, {flag})')
         if module=='decorations':
-            start=text.index('                if !PAINT.contains')
-            end=text.index('                    let component = Attr',start)
-            text=text[:start]+"""                {
-                    let (id,value,ty)=crate::lower_paint_k::expand(&declaration.name,attr,&mut rows)?;
-"""+text[end:]
             text=text.replace('use serde_json::{json, Map, Value};','').replace('use exact_kernel_style::PropId;','')
-            start=text.index('                    let literal = match value')
-            end=text.index('\n                }',start)
-            text=text[:start]+text[end+1:]
-            start=text.index('            if self\n                .decorations')
-            end=text.index('\n        }\n        Ok(())',start)
-            text=text[:start]+"""            let phase=self.decorations.insert(&declaration.name, &rows);
-            crate::lower_paint_k::publish(&declaration.name,phase,declaration.span)?;"""+text[end:]
-            start=text.index('    pub(super) fn bind_decorations(')
-            text=text[:start]+(here/'decor_bind.rs').read_text()+"}\n"
+            start=text.index('    pub(super) fn declare_decorations(')
+            text=text[:start]+(here/'paint_batch.rs').read_text()+(here/'decor_bind.rs').read_text()+"}\n"
         if module=='atoms':
             start=text.index('/// A URL scheme with its colon')
             end=text.index('    /// `atoms=',start)

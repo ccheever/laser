@@ -16,7 +16,7 @@ families = {
     'decor_json': ['decor_json'],
     'decor_bind': ['decor_bind'],
     'decor_table': ['decor_table'],
-    'paint': ['paint'],
+    'paint': ['paint','paint_batch'],
     'fields': ['atoms', 'decorations', 'scheme'],
     'words': ['atom', 'short'],
     'class': ['axes'],

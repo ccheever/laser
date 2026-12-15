@@ -774,7 +774,44 @@ fn compare_paint(rng: &mut Rng, text: &str) {
     assert_eq!(&dst[..expected.len()], expected);
 }
 
+fn compare_paint_batch(rng: &mut Rng) {
+    let count = rng.next() % 6;
+    let counts: Vec<u32> = (0..count).map(|_| (rng.next() % 6) as u32).collect();
+    let mut state = [0; 6];
+    let mut reply = 0;
+    for (decl, &size) in counts.iter().enumerate() {
+        let mut bytes = 0;
+        for ordinal in 0..=size {
+            let code = k::cl_styles_paint_batch(&counts, reply, &mut state).unwrap();
+            assert_eq!(state[2], decl as u32);
+            assert_eq!(state[3], ordinal);
+            assert_eq!(state[0], bytes);
+            assert_eq!(state[4], bytes);
+            if ordinal < size {
+                assert_eq!(code, (1 << 32) | u64::from(ordinal));
+                state[0] += 6 + (rng.next() as u32 % 17);
+                reply = 1;
+            } else {
+                assert_eq!(code, (2 << 32) | u64::from(bytes));
+                reply = 2;
+            }
+            if rng.next() % 10 == 0 {
+                let refused = k::cl_styles_paint_batch(&counts, 3, &mut state).unwrap();
+                assert_eq!(refused, (4 << 32) | decl as u64);
+                assert_eq!(state[0], bytes);
+                assert_eq!(k::cl_styles_paint_batch(&counts, reply, &mut state).unwrap(), u64::MAX);
+                return;
+            }
+            bytes = state[0];
+        }
+    }
+    let code = k::cl_styles_paint_batch(&counts, reply, &mut state).unwrap();
+    assert_eq!(code, (3 << 32) | count as u64);
+    assert_eq!(state[0], 0);
+}
+
 fn main() {
+    let mut batch_rng = Rng(0x1121_2036);
     let mut row_rng = Rng(0x1121_2035);
     let mut decl_rng = Rng(0x1121_2034);
     let mut paint_rng = Rng(0x1121_2033);
@@ -928,6 +965,7 @@ fn main() {
         packed_atoms::compare(&mut pack_rng, &value);
         packed_atoms::paint(&mut paint_rng, &value);
         declarations::compare(&mut decl_rng, &value);
+        compare_paint_batch(&mut batch_rng);
         compare_paint(&mut row_rng, &value);
         let mut bad = value.into_bytes();
         bad.push(i as u8);

@@ -526,3 +526,52 @@ pub fn test_cl_styles_store_poison() -> bool:
   if cl_class_insert(used: 6, slot: 3, action: 2, begin: 0xfffffffb, end: CL_NONE, edit index: index.as_mut_slice())!=CL_NONE: return false
   if index[0]!=1 or index[1]!=0xfffffffb or index[2]!=0: return false
   return index[3]==0 and index[4]==1 and index[5]==0 and index[7]==0
+
+fn cl_styles_test_paint_batch(input: Slice[u8], stop: u32, expected: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var counts: FixedArray[u32,3]=fixed_new()
+  var state: FixedArray[u32,6]=fixed_new()
+  var rows: FixedArray[u8,30]=fixed_new()
+  var message: FixedArray[u8,256]=fixed_new()
+  if input.len>3 or expected.len%3!=0: return false
+  for i in 0..<input.len: counts[i]=as_u32(input[i])
+  var calls: u32=0
+  var reply: u32=0
+  var at: u32=0
+  while at<expected.len:
+    let request=cl_styles_paint_batch(counts: counts.as_slice().take(input.len), reply:, edit state: state.as_mut_slice())
+    let op=as_u32(request>>32)
+    let ordinal=as_u32(request)
+    if op!=as_u32(expected[at]) or state[2]!=as_u32(expected[at+1]): return false
+    if op==1:
+      if ordinal!=as_u32(expected[at+2]): return false
+      let code=cl_styles_paint_append(style: b"s", name: b"color", text: b"", kind: 2, bits: 0x4008000000000000, edit state: state.as_mut_slice().take_mut(2), edit rows: rows.as_mut_slice(), edit message: message.as_mut_slice())
+      if (code>>32)!=2: return false
+      calls+=1
+      reply=1
+      if calls==stop: reply=3
+    else:
+      if op!=2 or ordinal!=10*as_u32(expected[at+2]): return false
+      reply=2
+      if stop==255 and state[2]+1==input.len: reply=3
+    at+=3
+  let done=cl_styles_paint_batch(counts: counts.as_slice().take(input.len), reply:, edit state: state.as_mut_slice())
+  if stop==0: return done==cl_tags_failure(p: 3, size: input.len) and state[0]==0
+  if expected.len<3 or state[0]!=state[4] or state[1]!=0: return false
+  return done==cl_tags_failure(p: 4, size: as_u32(expected[expected.len-2]))
+
+pub fn test_cl_styles_paint_batch_limits() -> bool:
+  facets no_gc, fuel
+  var counts: FixedArray[u32,1]=fixed_new()
+  var state: FixedArray[u32,6]=fixed_new()
+  counts[0]=1
+  if cl_styles_paint_batch(counts: counts.as_slice(), reply: 0, edit state: state.as_mut_slice().take_mut(5))!=CL_TAGS_BAD: return false
+  if cl_styles_paint_batch(counts: counts.as_slice(), reply: 0, edit state: state.as_mut_slice())!=cl_tags_failure(p: 1, size: 0): return false
+  for i in 0..<3:
+    if cl_styles_paint_batch(counts: counts.as_slice(), reply: i, edit state: state.as_mut_slice())!=CL_TAGS_BAD: return false
+  state[1]=3
+  state[0]=10
+  if cl_styles_paint_batch(counts: counts.as_slice(), reply: 1, edit state: state.as_mut_slice())!=CL_TAGS_BAD: return false
+  if cl_styles_paint_batch(counts: counts.as_slice(), reply: 3, edit state: state.as_mut_slice())!=cl_tags_failure(p: 4, size: 0): return false
+  if state[0]!=0 or state[1]!=0: return false
+  return cl_styles_paint_batch(counts: counts.as_slice(), reply: 3, edit state: state.as_mut_slice())==CL_TAGS_BAD

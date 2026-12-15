@@ -165,6 +165,8 @@ def tests(raw):
             test=f'cl_styles_test_decor_bind(tag: {lit(key)}, input: {lit(data)}, status: {code}, expected: {lit(expected)})'
         elif tag=='decor_table':
             test=f'cl_styles_test_decor_table(names: {lit(key)}, input: {lit(data)}, count: {code}, expected: {lit(expected)})'
+        elif tag=='paint_batch':
+            test=f'cl_styles_test_paint_batch(input: {lit(data)}, stop: {code}, expected: {lit(expected)})'
         elif tag=='paint':
             test=f'cl_styles_test_paint(style: {lit(key)}, name: {lit(data)}, kind: {int(expected[:2],16)}, want: {code}, expected: {lit(expected[2:])})'
         elif tag=='class_cover':
