@@ -68,6 +68,12 @@ def install(src):
         k::cd_same_type(&types,&fields,a.0,b.0).unwrap()''')
     body("lib.rs","finite","k::cd_finite(&value.to_bytes()).unwrap()")
     body("host_facts.rs","is_host_resource","crate::k::cd_host_is_host_resource(source.as_bytes()).unwrap()")
+    body("kept.rs","request_key_scoped","cd_request(plan,i,args,account_key)")
+    with (src/"kept.rs").open("a") as f:
+        f.write(Path("oracle/adapter/request.rs").read_text())
+    body("kept.rs","kept_declared", """let Some(row)=plan.resources.get(i) else{return false};
+        crate::k::cd_kept_declared(row.keep,row.transient,plan.fetch_named(plan.str(row.source)).is_some(),row.each.len).unwrap()""")
+    replace("kept.rs",'value.contains("{secret:")','crate::k::cd_fetch_uses_secret(value.as_bytes()).unwrap()')
     body("kept.rs","valid_validator",'''let range=crate::k::cd_valid_validator(raw.as_bytes()).unwrap();
         (range!=0).then(||raw[(range>>32) as usize..range as u32 as usize].to_owned())''')
     for f,bit in [("says_no_store",1),("says_vary_star",2),("forbids_keep",3)]:
