@@ -99,33 +99,59 @@ def geometry_checks(group, run):
     return result['tests'], len(seeds)
 
 
+def placement_reports(group, run):
+    # Keep the supplier's Linux captures and the lead's macOS captures separate.
+    if run['fixtures']['host'].startswith('macOS-'):
+        folder = Path('oracle/placement-macos')
+        return folder/'evidence.json', folder/'retirement.json', folder/'stress.json'
+    return group/'evidence.json', group/'oracle/stock/retirement.json', group/'oracle/stress.json'
+
+
 def placement_checks(group, run):
     oracle = group/'oracle'
     stock = oracle/'stock'
     fixtures, retired = run['fixtures'], run['retirement']
-    integrated = json.loads((stock/'retirement.json').read_text())
-    for key in ('rust','compiler','rustc'):
-        assert fixtures[key] == retired[key] == integrated[key] == run[key]
-    source = json.loads((group/'evidence.json').read_text())
+    evidence, retirement, stress = placement_reports(group, run)
+    source = json.loads(evidence.read_text())
+    integrated = json.loads(retirement.read_text())
+    stressed = json.loads(stress.read_text())
+    assert source['wasm_linker']['source']
+    assert stressed['rung1'] == run['rung1']
+    assert stressed['stress'] == dict(completed=3637, refused=459, steps=478914)
+    for result in (source, fixtures, retired, integrated, stressed):
+        assert result['host'] == fixtures['host']
+        for key in ('rust', 'compiler', 'rustc'):
+            assert result[key] == run[key]
     assert source['vectors_sha256'] == hashlib.sha256((oracle/'vectors.txt').read_bytes()).hexdigest()
     raw = gzip.decompress((stock/'vectors.txt.gz').read_bytes())
     assert hashlib.sha256(raw).hexdigest() == fixtures['sha256']
     assert len(raw.splitlines()) == fixtures['harvest']['unique']
-    assert fixtures['repeat_boundaries'] == len((stock/'boundaries.txt').read_text().splitlines())
+    assert fixtures['repeat_boundaries'] == len((stock/'boundaries.txt').read_text().splitlines()) == 14
+    assert fixtures['extent_boundaries'] == len((stock/'extent_boundaries.txt').read_text().splitlines()) == 5
+    controls = fixtures['audit_controls']
+    assert set(controls) == {'A7', 'A9', 'A10', 'A12-edge'}
+    assert all(c['failed'] > 0 and c['domain'] for c in controls.values())
     extra = fixtures['stock']
     assert extra['ok'] and not extra['failed'] and set(extra['arms']) == set(run['rung2']['arms'])
     assert fixtures['wasm'] == extra['passed'] + run['rung2']['tests']
     assert run['adapter']['cases'] == 59
     assert len(set(run['adapter']['skipped_calls_refused'])) == 24
+    assert run['adapter']['retirement_skips_refused'] == ['retire', 'release']
     assert integrated['rung3'] == run['rung3']
     assert retired['owner_sha256'] == integrated['owner_sha256'] == hashlib.sha256((group/'owner.lsrk').read_bytes()).hexdigest()
     assert retired['prefixes'] == integrated['prefixes'] == [
         'dense=false, prefixes=225, mismatches=0, max=90',
         'dense=true, prefixes=215, mismatches=0, max=90']
+    added = retired['additional_prefixes']
+    assert added == integrated['additional_prefixes'] and len(added) == len(set(added)) == 16
+    schedules = retired['prefixes'] + added
+    assert all(', mismatches=0,' in row for row in schedules)
+    stops = sum(int(row.split('prefixes=')[1].split(',')[0]) for row in schedules)
+    assert stops == retired['total_prefixes'] == integrated['total_prefixes'] == 2924
     seeds = (stock/'mutations.tsv').read_text().splitlines()
     assert retired['rejected'] == seeds and len(seeds) == 5
     assert all(row.endswith('\trefused') for row in seeds)
-    return extra['passed'], len(seeds)
+    return extra['passed'], len(seeds) + len(controls)
 
 
 def placement_snapshot(result):
@@ -180,8 +206,18 @@ def validate(rust, names, base):
         for key in ('rust', 'compiler', 'rustc'):
             assert run[key] == data[key], (group, key, run[key], data[key])
         if group.name == 'place':
-            recorded = groups.summary(group,group/'evidence.json',False)
+            current = placement_reports(group, run)[0]
+            recorded = groups.summary(group, current, False)
             assert placement_snapshot(run) == placement_snapshot(recorded)
+            # Check both hosts, counting the cases just once.
+            for path in (group/'evidence.json', Path('oracle/placement-macos/evidence.json')):
+                if path == current:
+                    continue
+                other = groups.summary(group, path, False)
+                placement_checks(group, other)
+                for key in ('rust', 'rustc', 'compiler', 'rung1', 'rung2', 'owner_cycles', 'wasm'):
+                    assert other[key] == run[key], (path, key)
+                assert other['retirement']['additional_prefixes'] == run['retirement']['additional_prefixes']
         elif group.name in ('geometry','lanes','support','lane_updates','patch','position','simple','frame'):
             assert run == groups.summary(group,group/'evidence.json',False)
         if group.name=='frame':
@@ -275,8 +311,6 @@ def validate(rust, names, base):
             machine=base+''.join(f.read_text() for f in files[2:])
             machine=machine.replace('@export_abi\n','').replace('pub fn ','fn ')
             assert digest(machine+(group/'owner.lsrk').read_text())==run['rung1']['cells']['source_sha256']
-            stress=json.loads((group/'oracle/stress.json').read_text())
-            assert stress['rung1']==run['rung1']
     integration = data['rung3']
     coverage = groups.coverage_rows()
     complete = {r['rust_path'] for r in coverage if r['kind']=='src' and r['rung']=='3'}

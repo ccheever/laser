@@ -100,9 +100,13 @@ the bounded stack from the visit prefix on each new child. See
 [geometry evidence](geometry/evidence.json). Add `bench` for alignment
 and a solve with only this group changed.
 
-Placement compares release queues on 225 sparse and 215 dense
-prefixes. The K session reports five batch sizes once and transfers
-the unpublished values to the host arena. See the
+Placement compares release queues at 2,924 stops across 18 schedules.
+The original 225 sparse and 215 dense stops are included. The remaining
+schedules cover both axes, masks, refusals and batches beyond 64 items.
+The [Linux results](place/evidence.json) and
+[macOS results](oracle/placement-macos/evidence.json) keep separate
+host commands and test counts. The K session reports five batch sizes
+once and transfers the unpublished values to the host arena. See the
 [placement audit](place/oracle/stock/README.md) for the checked guards,
 original stock fixtures and tests that skip individual calls.
 
@@ -122,10 +126,10 @@ The shell launchers add 170 lines. No scaffolding counts as ported code.
 
 | Directory | Rust harness | Python | K harness | JS | Rust adapters |
 |---|---|---|---|---|---|
-| oracle | 1008 | 1755 | 207 | 41 | 217 |
+| oracle | 1008 | 1789 | 207 | 41 | 217 |
 | geometry/oracle | 1806 | 572 | 783 | 71 | 1295 |
 | tracks/oracle | 1330 | 679 | 543 | 15 | 455 |
-| place/oracle | 1949 | 669 | 308 | 59 | 472 |
+| place/oracle | 2066 | 801 | 394 | 59 | 472 |
 | sizing/oracle | 773 | 456 | 305 | 18 | 319 |
 | lanes/oracle | 323 | 230 | 143 | 15 | 846 |
 | support/oracle | 603 | 201 | 198 | 16 | 319 |
