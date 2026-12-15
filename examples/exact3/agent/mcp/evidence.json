@@ -1,0 +1,95 @@
+{
+  "compiler": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": "Linux-7.0.0-44-generic-x86_64-with-glibc2.43",
+  "rungs": {
+    "1": [
+      {
+        "command": "laser verify mcp.lsrk --lean --json",
+        "exit": 0,
+        "counts": []
+      },
+      {
+        "command": "laser build mcp.lsrk --release --lean --emit-abi abi --static-lib libmcp.a",
+        "exit": 0,
+        "counts": []
+      }
+    ],
+    "2": [
+      {
+        "command": "cargo build --offline --locked --lib -p exact-agent-mcp --message-format=json",
+        "exit": 0,
+        "counts": []
+      },
+      {
+        "command": "rustc --edition=2021 ./oracle/ref.rs -L dependency=$WORK/deps --extern exact_agent_mcp=$CARGO_TARGET_DIR/debug/libexact_agent_mcp.rlib --extern serde_json=$CARGO_TARGET_DIR/debug/build/serde_json/7f6bb391de2152a5/out/libserde_json-7f6bb391de2152a5.rlib -o $WORK/ref",
+        "exit": 0,
+        "counts": []
+      },
+      {
+        "command": "./ref",
+        "exit": 0,
+        "counts": []
+      },
+      {
+        "command": "laser test cases.lsrk",
+        "exit": 0,
+        "counts": [
+          "3-arm parity test cases.lsrk: 1/1 passed (Native -O3 == ASan/UBSan == Pilot)"
+        ]
+      },
+      {
+        "command": "laser build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+        "exit": 0,
+        "counts": []
+      },
+      {
+        "command": "node ./oracle/wasm.js",
+        "exit": 0,
+        "counts": [
+          "matched 1 Wasm tests"
+        ]
+      },
+      {
+        "command": "laser test mut.lsrk",
+        "exit": 1,
+        "expected": "test failure",
+        "counts": [
+          "3-arm parity test mut.lsrk: 0/1 passed (Native -O3 == ASan/UBSan == Pilot)"
+        ]
+      },
+      {
+        "command": "laser test mut.lsrk",
+        "exit": 1,
+        "expected": "test failure",
+        "counts": [
+          "3-arm parity test mut.lsrk: 0/1 passed (Native -O3 == ASan/UBSan == Pilot)"
+        ]
+      },
+      {
+        "command": "laser test mut.lsrk",
+        "exit": 1,
+        "expected": "test failure",
+        "counts": [
+          "3-arm parity test mut.lsrk: 0/1 passed (Native -O3 == ASan/UBSan == Pilot)"
+        ]
+      },
+      {
+        "command": "laser test mut.lsrk",
+        "exit": 1,
+        "expected": "test failure",
+        "counts": [
+          "3-arm parity test mut.lsrk: 0/1 passed (Native -O3 == ASan/UBSan == Pilot)"
+        ]
+      }
+    ],
+    "3": []
+  },
+  "lean": {
+    "approved": 0,
+    "residual": 0,
+    "functions": 1
+  },
+  "vectors": 94,
+  "mutations": 4
+}

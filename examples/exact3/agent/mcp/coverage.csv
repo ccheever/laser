@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 agent/mcp/src/bin/exact_agent_mcp.rs,123,src,untouched,0,,
-agent/mcp/src/dev_preflight.rs,651,src,untouched,0,,
+agent/mcp/src/dev_preflight.rs,651,src,partial,2,limits.lsrk,Numeric list and response bounds
 agent/mcp/src/invoke.rs,530,src,untouched,0,,
 agent/mcp/src/lib.rs,973,src,untouched,0,,
 agent/mcp/src/query.rs,434,src,untouched,0,,
