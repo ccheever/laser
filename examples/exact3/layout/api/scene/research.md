@@ -158,3 +158,44 @@ exact-layout tests and all 67 exact-layout-flex tests, including the
 normally ignored cases. See [evidence.json](evidence.json) for the source
 hashes and commands. The supplemental fault study and constructor timing
 above predate the final compiler update.
+
+## Independent caller and refusal cases
+
+The audit compiles a release caller beside the crate-private APIs, once
+against the stock sources and once against the Cargo overlay. The first
+trial used the wrong edition and rustc reported
+`expected identifier, found reserved keyword gen`. The workspace declares
+edition 2021. Using it and selecting the inherent cancel method explicitly
+allowed the same source to run on both sides.
+
+This exposed a transfer error. After a successful poll and keep, stock
+Rust takes the tail. K retained the count and returned the same operation
+again. The adapted caller failed `job.kept().ops.is_empty()`. The second
+take now has zero operations. A separate K test verifies the count, tail,
+completion flag and result length on both takes.
+
+The caller supplies invalid and released IDs, an absent patch table and
+then a live patch, a stale receipt containing an invalid edit, three edits
+of absent keys, unsupported spaces with an invalid base and invalid
+publication rows. A malformed root takes precedence over child errors.
+Children are checked from last to first. The stock and adapted processes
+exit through identical panic hooks. The comparison normalizes whitespace
+and requires a successful K call on the rejection path. Twenty panic
+payloads match. Correctly rejected spaces and stale receipts return their
+ordinary Rust errors in both programs.
+
+The monitored bindings cover 28 scene exports, with four commands on the
+job entry, for 31 early returns tested. In the probe, 22 caused a caller
+failure and three changed output. Six skips were detected only by the
+missing dispatch. They involve drops, trait cancel, stale shaping, an
+empty directory and retirement. The trace establishes that those calls
+ran. The separate K state tests exercise their effects. The monitor
+cannot by itself establish equality on other arguments.
+
+There is no parser or serde conversion in the seven assigned files. The
+line codec serializes supplied float bits, so payloads are byte data.
+It computes no floating-point arithmetic result. Oversized counts in
+packed input are checked against the remaining words before conversion.
+The public Rust sizes and ordinals on the wire remain u64. The ABI still
+limits individual loans to u32 elements. These tests use small buffers
+with impossible counts and do not allocate multi-gigabyte inputs.
