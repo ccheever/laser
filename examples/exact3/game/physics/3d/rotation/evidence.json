@@ -17,14 +17,6 @@
       "exit": 0
     },
     {
-      "command": "rustc -vV",
-      "exit": 0
-    },
-    {
-      "command": "rustc --print sysroot",
-      "exit": 0
-    },
-    {
       "command": "cargo build --offline --locked --release --message-format=json -p exact-game-physics-3d -p exact-game-math -p exact-game-physics-core",
       "exit": 0
     },
