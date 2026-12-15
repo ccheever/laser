@@ -78,8 +78,10 @@ function. These paths retain serde and Plan logic, so the surface row
 has been lowered to partial. Normal declarations and Plan checks still
 run in K. The test checks both sides of the actual 32-bit boundary by
 length and uses a reduced transport limit to compare valid declarations,
-invalid schemas, malformed JSON and both map types. It does not allocate
-a four-GiB fixture.
+invalid schemas, malformed JSON and both map types. A separate [64-bit Unix test](oracle/adapter/wide.rs) maps exactly
+4,294,967,296 zero bytes read-only. Only the first page needs to be
+touched. It observes OverflowTrap directly from the generated binding
+and checks the adapter's diagnostic and empty keys map against Rust.
 
 ## Additional implementation work
 

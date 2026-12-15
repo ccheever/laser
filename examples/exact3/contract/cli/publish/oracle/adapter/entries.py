@@ -1,6 +1,6 @@
 from .trace import start as begin_trace,finish,all_entries
 """Run independent observations before injecting one early return per entry."""
-import os,re,subprocess,shlex,tempfile
+import os,re,subprocess,sys,tempfile
 def entries(root,work,tree,run,results,adapted):
     src=tree/'contract/cli/src'
     files={name:src/(name+'.rs') for name in ('lib','publication','surface','reach')}
@@ -36,6 +36,22 @@ def entries(root,work,tree,run,results,adapted):
         binary=tree/re.search(r'Running unittests src/lib.rs \((.*?)\)',output)[1]
         bounds=run(2,'loan_limits',[binary,'--exact','surface::publish_transport_boundaries'],tree/'contract/cli')
         assert 'test surface::publish_transport_boundaries ... ok' in bounds
+        if sys.maxsize>2**32:
+            # The library forbids unsafe code. Put the virtual mapping only
+            # in a standalone test crate and borrow its actual decoder.
+            example=tree/'contract/cli/examples/publish_wide.rs'
+            decoder=original['surface']
+            helpers=decoder[decoder.index('type Args ='):decoder.index('fn read(')]
+            body=decoder[decoder.index('fn decode('):decoder.index('pub(super) fn arguments(')]
+            try:
+                example.write_text((root/'oracle/adapter/wide.rs').read_text()+helpers+body)
+                run(2,'wide_build',['cargo','rustc','--locked','--offline','-p','contract','--example','publish_wide','--',
+                    '--extern','cli_k='+str(work/'libcli_k.rlib'),'-L','native='+str(work),'-l','static=publisher'],tree)
+                result=run(2,'wide_mapping',[tree/'target/debug/examples/publish_wide'])
+                assert 'checked 4294967296 bytes' in result
+                results['rungs']['2'][-1]['output']=result.strip()
+            finally:
+                example.unlink(missing_ok=True)
         trace=begin_trace(work)
         os.environ['RUST_ANSWER']='1'
         try:

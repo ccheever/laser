@@ -83,8 +83,8 @@ data. No scaffolding contributes to the port totals.
 | Python harness outside the adapter | 490 |
 | JavaScript Wasm runner and shell entry | 21 |
 | Private K protocol tests | 458 |
-| Rust adapter including constant writer, Plan transport and skip probe | 1171 |
-| Python adapter assembly and suite runner | 329 |
+| Rust adapter including constant writer, Plan transport and skip probe | 1214 |
+| Python adapter assembly and suite runner | 345 |
 | Additional host fragment assembled from publication.rs, including replacements | 277 |
 
 The scratch installer also borrows shape for oversized Plans and the

@@ -9,7 +9,7 @@ whole files. No new compiler defect is alleged.
 | --- | --- | --- | --- |
 | src/publication.rs | A typed journal reader that preserves serde's exact diagnostic and stream position | read_journal, lines 271–312, 42/573 (7.3%). The derive at 174–185 still supplies diagnostics. | [publication](repro/publication.lsrk) |
 | src/reach.rs | The declared-manifest callback chain over the original compiler context | Auth and native hatch requests at 34–41 and 54–60, 15/245 (6.1%). The caller cannot finish a declared manifest without them. | [reach](repro/reach.lsrk) |
-| src/surface.rs | Streaming declarations and Plan tables wider than a u32 loan | arguments and keys at lines 9–55 and shape at 97–129 have a Rust compatibility path. All 182 lines are below rung 3. | [surface](repro/surface.lsrk) |
+| src/surface.rs | Streaming declarations and Plan tables wider than a u32 loan | arguments and keys at lines 9–55 and shape at 98–129 have a Rust compatibility path. All 182 lines are below rung 3. | [surface](repro/surface.lsrk) |
 | tests/it/launch_identity.rs | A K driver that produces lowering warnings through cli_compile_warned | Both tests, 146/146 (100%) | [launch](repro/launch_identity.lsrk) |
 | tests/it/plan_surface.rs | A K compiler driver with terminal and GUI entry points | Both tests, 104/104 (100%) | [terminal](repro/plan_surface.lsrk) |
 
@@ -88,3 +88,20 @@ provide them. No stubs are linked into the publisher.
   Rust from this exceptional path needs a streaming decoder with wide
   byte positions and segmented strings or a wider host transport.
   The small-limit and boundary checks are in oracle/adapter/boundaries.rs.
+
+
+## Wide declarations
+
+The [minimal entry](repro/wide.lsrk) returns a u64 length. Building
+with `laser build wide.lsrk --release --lean --emit-abi wide-abi --static-lib libwide.a`
+still generates the following input conversion.
+
+```rust
+let _len_input = u32::try_from(input.len()).map_err(|_| LaserError::OverflowTrap)?;
+```
+
+The 64-bit Unix mapping test reaches this error at exactly 2^32 bytes.
+The Rust argument and key readers accept a slice at that length. Their
+ordinary results for a leading zero byte are a parse error and an empty
+map. The compatibility reader now returns both results. A segmented
+input with wide offsets would let the K parser cover this case itself.
