@@ -15,3 +15,54 @@ pub fn sc_history_name(tag: u32, edit dst: Slice[u8]) -> u32:
 	if tag==1: return gd_copy(edit dst:,at: 0,src: b"loaded")
 	if tag==2: return gd_copy(edit dst:,at: 0,src: b"restarted")
 	return SC_NONE
+
+// Pins are tick, cursor pairs. State is phase, next input, pin index.
+// Returning a request suspends execution. Only a successful completion
+// resumes the state. On host refusal drop the state and unpublished hashes.
+@export_abi
+pub fn sc_drive(edit state: Slice[u32], pins, inputs: Slice[u64], tick: u64, paused, loaded: bool) -> u32:
+	if state.len!=3 or pins.len%2!=0: return 15
+	let n=pins.len/2
+	let phase=state[0]
+	if phase==0:
+		if n==0 or pins[0]<tick: return 10
+		for j in 1..<n:
+			if pins[j*2-2]>=pins[j*2]: return 10
+		for j in 1..<inputs.len:
+			if inputs[j-1]>inputs[j]: return 11
+		state[1]=0
+		state[2]=0
+		state[0]=1
+		if loaded: return 1
+	let index=state[2]
+	if index==n: return 0
+	if index>n or phase>4: return 15
+	let goal=pins[2*index]
+	let cursor=pins[2*index+1]
+	if phase==2 and tick<=goal and paused: return 14
+	if phase==3:
+		state[1]=state[1]+1
+	if phase!=4:
+		let next=state[1]
+		if cursor<as_u64(next) or cursor>as_u64(inputs.len): return 12
+		if as_u64(next)<cursor:
+			if inputs[next]<tick: return 13
+			if inputs[next]==tick:
+				state[0]=3
+				return 2
+		if tick<goal:
+			state[0]=2
+			return 3
+		if as_u64(next)!=cursor: return 16
+		if loaded:
+			state[0]=4
+			return 1
+	state[0]=1
+	state[2]=index+1
+	return 4
+
+@export_abi
+pub fn sc_histories(history: u32) -> u32:
+	if history==2: return 2
+	if history<=1: return 1
+	return 0

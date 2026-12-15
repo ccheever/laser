@@ -33,3 +33,16 @@ identical bytes, verdicts and counts, including preflight details, UTF-8
 punctuation and the failed line appearing first. None of this proves the
 simulation that produced those fields. The observer changes call sites
 only when harvesting. Integration uses the untouched tests.
+
+## Drive continuation and CLI
+
+The resumable K owner validates pin ordering before enqueue ordering,
+then requests a load, an input, one step, or a pin. The first pin only
+admits its recorded input prefix. Compare 30 stock drives including the
+two interface prefixes, history load and restart counts, invalid cursors
+and skipped input. Eight CLI cases exercise the run alias, canonical words,
+write and usage errors. The combined overlay passed 68 scenario and 19
+playtest checks including input_click_owner_and_drive_parity. Generated
+bindings live in a separate rlib so forbid(unsafe_code) remains intact.
+The K continuation issues requests to a Rust Sim. The schema, load callback,
+actual ticks, decoding, raw storage and Rust error text remain outside K.

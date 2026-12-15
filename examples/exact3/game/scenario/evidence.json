@@ -66,29 +66,66 @@
     {
       "command": "$LASER test $S/mutant.lsrk",
       "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "rustc --edition=2021 --crate-type=rlib --crate-name=scenario_k $S/abi/sc.rs -L $S -lstatic=sc -o $S/libscenario_k.rlib",
+      "status": 0
+    },
+    {
+      "command": "cargo test --offline --locked -p exact-game-scenario",
+      "status": 0
+    },
+    {
+      "command": "cargo test --offline --locked -p exact-game-playtest",
+      "status": 0
     }
   ],
   "rungs": {
     "1": {
       "native64": {
-        "approved": 159,
-        "residual": 69
+        "approved": 190,
+        "residual": 82
       },
       "wasm32": {
-        "approved": 159,
-        "residual": 69
+        "approved": 190,
+        "residual": 82
       }
     },
     "2": {
-      "vectors": 134,
+      "vectors": 172,
       "mutations": [
         "history\tword,b: b\"loaded\"\tword,b: b\"load\"",
         "report\tfirst==SC_NONE\tfirst!=SC_NONE",
         "report\tfailed==0 and refused==0\tfailed!=0 and refused==0",
-        "report\tcounts[status]+1\tcounts[status]+2"
+        "report\tcounts[status]+1\tcounts[status]+2",
+        "drive\tif history==2: return 2\tif history==2: return 1",
+        "drive\tif inputs[next]<tick: return 13\tif inputs[next]<tick: return 12",
+        "drive\tif loaded: return 1\tif not loaded: return 1",
+        "command\tb\"write\"\tb\"wrote\"",
+        "command\tn: emitted)\tn: world)"
       ],
-      "tests_per_arm": 5,
-      "wasm": "5 wasm tests passed"
+      "tests_per_arm": 7,
+      "wasm": "7 wasm tests passed"
     }
   },
   "passed": true,
@@ -96,9 +133,18 @@
     "tests": 67,
     "reports": 93
   },
-  "vectors_sha256": "d4822f1fa765b0db158d95585480b9b0feb6ded428603b8a427631d2a3f83c48",
+  "vectors_sha256": "c0feb77818d3eb285fd32c21df0779d14ebc86159a219687278684407d8d71fd",
   "vectors": {
+    "drive": 30,
+    "command": 8,
     "history": 41,
     "report": 93
+  },
+  "integration": {
+    "passed": {
+      "scenario": 68,
+      "playtest": 19
+    },
+    "scope": "Selected bodies only. Not whole-crate rung 3."
   }
 }

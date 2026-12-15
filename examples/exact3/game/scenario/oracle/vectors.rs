@@ -1,3 +1,4 @@
+mod drives;
 use exact_game_scenario::*;
 use std::fmt::Write;
 fn vector(group: &str, data: &[u8]) {
@@ -10,6 +11,7 @@ fn history(name: &str) {
     vector("history", &[tag.to_le_bytes().as_slice(), name.as_bytes()].concat());
 }
 fn main() {
+    drives::vectors();
     // tests/wasm_drive.rs, the_three_histories_give_one_drives_pins
     for h in History::ALL { history(h.name()); }
     for word in ["run", "", " loaded", "Loaded", "restarted\0", "🔥"] { history(word); }

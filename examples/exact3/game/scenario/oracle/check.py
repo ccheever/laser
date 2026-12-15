@@ -109,6 +109,8 @@ def main():
                         tests_per_arm=count,wasm=wasm.strip())
     print(wasm.strip(),len(killed),'mutations refused',flush=True)
     assert (port/'compiler-pin').read_text().strip()==ev['laser']
+    from adapter.overlay import integrated
+    integrated(s,r,run,ev)
     ev['passed']=True
 try:
     main()
