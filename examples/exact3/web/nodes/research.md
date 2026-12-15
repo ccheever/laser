@@ -161,3 +161,31 @@ times of 218,209,333 ns Rust and 155,540,500 ns K. Peak ru_maxrss was
 2,244,608 bytes and 1,998,848 bytes respectively. The identical checksum
 in all ten runs and the timing variation between sessions are recorded
 here to distinguish correctness from performance.
+
+The first 335a4d45 replay passed 34 of 35. The site-index test
+reported "test_web_nodes_site_index 0 6" on both native arms and
+"Ok(6)" on Pilot. I had asserted an open collision at site zero.
+The only constant declaration in that fixture belongs to site one.
+The resolver returns that site in the low word on an open collision,
+as exercised independently by the direct resolver test. Corrected
+the new caller assertion to require both status 9 and site 1.
+
+## Scratch adapter
+
+The test-only Rust build finished in 282m 57s. I stopped the obsolete
+adapter controller and its Cargo process during dependency compilation.
+They used an earlier ABI, and no tests had run. The current run uses
+335a4d45 and the current scratch control, property and resolver bridges.
+While Cargo was rebuilding dependencies I tried to type-check against
+the first build's individual rlibs. rustc reported E0463 for
+exact_core_engine, contract, contract_lower and exact_plan_kernel_helpers.
+The first attempt also reported E0432 and E0433 for contract_lower.
+These manual metadata commands cannot substitute for the Cargo suite.
+
+The expression owner supplies finite alternatives and unselected proofs.
+The adapter calls K to build site and declaration spans and resolve
+visibility. It asks the same K reader for matching sites for diagnostics.
+The source map and Rust diagnostics still classify shared source origins.
+The controls adapter supplies handler masks, membership and lowering
+information. K computes the page and site flags. The caller continues
+to own the plan's OnceCell and to pair external effects with sites.

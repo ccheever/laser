@@ -474,7 +474,7 @@ pub fn test_web_nodes_site_index() -> u32:
 	if web_nodes_declarations(count: 3, facts: facts.as_slice(), text: b"id", edit decls: decls.as_mut_slice())!=12: return 3
 	if decls[7]!=1 or decls[9]!=0: return 4
 	if web_nodes_reference(source: 2, id: 235, literal: true, binding: true, constant: false, name: b"id", sites: sites.as_slice(), arms: paths.as_slice(), decls: decls.as_slice(), text: b"id", nearest: 0, stack: false, visit: false)!=1: return 5
-	if web_nodes_reference(source: 2, id: 69, literal: false, binding: true, constant: true, name: b"id", sites: sites.as_slice(), arms: paths.as_slice(), decls: decls.as_slice(), text: b"id", nearest: 2, stack: false, visit: false)!=(as_u64(9)<<32): return 6
+	if web_nodes_reference(source: 2, id: 69, literal: false, binding: true, constant: true, name: b"id", sites: sites.as_slice(), arms: paths.as_slice(), decls: decls.as_slice(), text: b"id", nearest: 2, stack: false, visit: false)!=((as_u64(9)<<32)|as_u64(1)): return 6
 	if web_nodes_reference(source: 2, id: 69, literal: false, binding: false, constant: false, name: b"id", sites: sites.as_slice(), arms: paths.as_slice(), decls: decls.as_slice(), text: b"id", nearest: 2, stack: false, visit: false)!=(as_u64(15)<<32): return 7
 	nodes[2]=3
 	if web_nodes_scope(parent: 3, arm: 0, nodes: nodes.as_slice(), arm_count: 1)!=1: return 8

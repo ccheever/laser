@@ -129,3 +129,42 @@ pub(crate) fn symbol(plan:&exact_plan::Plan,source:&str)->Result<(String,String)
     };
     Ok((art(0)?,art(1)?))
 }
+
+fn prop_flags(plan:&Plan,inputs:bool)->u32 {
+    let mut rows=Vec::new();
+    for b in plan.view_bindings().filter(|b|b.kind==exact_plan::BindingKind::Prop){
+        let reads=inputs && matches!(PropId::from_wire(b.id),Some(PropId::Editable|PropId::RetainFocus))
+            && crate::active::reads_state(plan,b.expr);
+        let depends=inputs && dataset(&b) && crate::active::depends(plan,b.expr);
+        rows.extend([u32::from(b.id),u32::from(reads)+2*u32::from(depends)]);
+    }
+    let flags=crate::webnodes_k::ffi::web_nodes_live(&rows,false,false,false,false).unwrap();
+    assert_ne!(flags,u32::MAX);
+    flags
+}
+pub(crate) fn offsets(plan:&Plan)->bool {prop_flags(plan,false)&1!=0}
+pub(crate) fn live(plan:&Plan)->bool {prop_flags(plan,true)&2!=0}
+
+pub(crate) fn data_name(word:&str)->Result<String,String>{
+    let mut buf=vec![0;5+word.len()];
+    let n=crate::webnodes_k::ffi::web_nodes_data_name(word.as_bytes(),&mut buf).unwrap();
+    if n==-3 {
+        return Err(if contract_lower::dataset::is_word(word){
+            format!("data-{word} is reserved by the web host; choose another data word")
+        }else{format!("data-{word} needs lowercase words separated by hyphens")});
+    }
+    assert_eq!(n as usize,buf.len());
+    Ok(String::from_utf8(buf).unwrap())
+}
+pub(crate) fn record_hero_preload(plan:&Plan,site:usize,tag:&str,node:&exact_core_engine::SsrNode<'_>,
+    preloads:&mut Vec<String>) {
+    let priority=node.props.str(PropId::Fetchpriority).unwrap_or_default();
+    let raw=node.props.str(PropId::ImageSource).unwrap_or_default();
+    let resolved=crate::assets::url_for(plan,raw);
+    let mut store=String::new();
+    let ends=preloads.iter().map(|s|{store.push_str(s);u32::try_from(store.len()).unwrap()}).collect::<Vec<_>>();
+    let value=crate::nodes_adapter::bytes(resolved.len(),|out|crate::webnodes_k::ffi::web_nodes_preload(
+        tag.as_bytes(),priority.as_bytes(),raw.as_bytes(),resolved.as_bytes(),store.as_bytes(),
+        literal(plan,site,PropId::ImageSource).is_some(),&ends,out));
+    if !value.is_empty(){preloads.push(value)}
+}

@@ -64,12 +64,14 @@ the actual crate tables and attribute printer. Use ./check.sh linked
 for the scratch adapter and dependent. Use ./check.sh full for both
 and the full web suite. The adapter uses a separate rlib with the compiler-generated bindings.
 It forwards table lookup, style filtering, headings, element selection,
-binding lookup, symbol lookup, inline runs, activation,
+binding lookup, symbol lookup, inline runs, control and page flags,
+input and option attributes, live flags, data names, preloads, activation,
 scalar attribute, URL, link, ID edge, concatenation, parent-arm,
-component-copy, keyed-template and scoped instance operations. Its
+component-copy, keyed-template, scope visibility, declaration matching
+and scoped instance operations. Its
 Rust caller still owns the plan, extraction of lowering and binding
 facts, caching and publication. Dataset paint checks, site dispatch,
-complete refusal context, plan element construction, visibility lookup
+complete refusal context, plan element construction, dialog commands
 and portions of live expression selection remain in Rust integration.
 K has separate public operations over borrowed facts for those paths.
 The isolated checks cannot establish equality of whole builds.
@@ -86,7 +88,7 @@ detail and output only when the operation succeeds, except for a stated
 error field. Slices are call-local. The dialog map owner keeps only the
 copy identifiers returned by web_nodes_copies, indexed by plan site.
 
-The oracle code outside the adapter has 1,139 lines including the K
-replay checks. Adapter sources have 503 lines including 91 lines of
+The oracle code outside the adapter has 1,164 lines including the K
+replay checks. Adapter sources have 764 lines including 107 lines of
 Python for scratch assembly and test execution. The two vector files
 hold 1,175 rows. None of these counts toward production coverage.

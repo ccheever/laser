@@ -20,7 +20,12 @@ def setup():
     shutil.copytree(target,root,symlinks=True,ignore=shutil.ignore_patterns('.git','target'))
     subprocess.run(['rustc','--crate-name','webnodes_k','--edition=2021','--crate-type=rlib','-O',
         work/'webnodes.rs','-L','native='+str(work),'-lstatic=nodes','-o',work/'libwebnodes_k.rlib'],check=True)
+    patch()
+
+def patch():
     build=root/'web/build.rs'
+    for name in ('build.rs','src/lib.rs','src/props.rs','src/nodes.rs','src/idref.rs'):
+        shutil.copy2(target/'web'/name,root/'web'/name)
     source=build.read_text()
     assert 'fn main() {' in source
     build.write_text(source.replace('fn main() {','''fn main() {
@@ -33,10 +38,15 @@ def setup():
     text=nodes.read_text()
     text=text[:text.index('/// Specialise the live DOM')]+read('runtime')+text[text.index('/// Element selection is fixed'):]
     text=text[:text.index('fn hook(text:')]+text[text.index('pub(crate) fn extra_attributes'):]
-    nodes.write_text(text[:text.index('pub(crate) fn heading_tag')]+read('nodes')+text[text.index("fn changing_inputs("):])
+    text=text[:text.index('pub(crate) fn heading_tag')]+read('nodes')+text[text.index('fn changing_control_membership('):]
+    text=text[:text.index('pub(crate) fn needs_control(')]+read('controls')+text[text.index('// Extract immutable plan'):]
+    nodes.write_text(text[:text.rindex('pub(crate) fn extra_attributes')])
     props=src/'props.rs'
     text=props.read_text()
-    for start,end in [('#[rustfmt::skip]','pub(crate) fn editor_scope'),
+    for start,end in [('pub(crate) fn offsets(', 'pub(crate) fn accepts('),
+                      ('pub(crate) fn data_name(', 'pub(crate) fn omitted('),
+                      ('pub(crate) fn record_hero_preload(', 'fn alert_targets('),
+                      ('#[rustfmt::skip]','pub(crate) fn editor_scope'),
                       ('pub(crate) fn omitted','// Compare with the last request'),
                       ('pub(crate) fn editor_scope','pub(crate) const ACTIVE_SITE_WORD'),
                       ('/// Sources from app data','/// Maps internal'),
@@ -54,6 +64,9 @@ def setup():
     text=text[:text.index('    for key_value in')]+read('keyed')+text[text.index('fn possible_id'):]
     text=text[:text.index('pub(crate) fn instance_id')]+read('idref')+text[text.index('fn route_owner'):]
     text=text[:text.index('    pub(crate) fn concat(left: Option')]+text[text.index('    fn could_be'):]
+    text=text[:text.index('fn possible_id(')]+read('resolver')+text[text.index('/// A constant expansion'):]
+    text=text[:text.index('fn unique_constant(plan: &Plan')]+text[text.index('fn parent(plan: &Plan'):]
+    text=text[:text.index('fn route_owner(')]+text[text.index('fn id_binding('):]
     start=text.index('name.starts_with(prefix) && name.ends_with(suffix)')
     ids.write_text(text[:start]+'''crate::webnodes_k::ffi::web_nodes_edges(
         name.as_bytes(),prefix.as_bytes(),suffix.as_bytes(),false).unwrap()'''+text[text.index(',',start):])
@@ -87,5 +100,8 @@ def suites():
     return any('error' in s for s in result.values())
 
 if __name__=='__main__':
-    setup()
+    if 'refresh' in sys.argv:
+        patch()
+    else:
+        setup()
     if 'prepare' not in sys.argv: sys.exit(suites())
