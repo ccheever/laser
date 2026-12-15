@@ -94,11 +94,30 @@ undo history. The answers:
   each call the hash takes the returned position, the dirty flag, the
   register and every line. `vim_script` in `oracle/test.lsrk` drives
   `vim_edit` with the arguments each adapter method passes.
+- 14 directed scripts follow the seeded ones. They:
+  - undo and redo joins, splits and pastes of a lone LF, also after a
+    public line edit;
+  - undo past a shortened or multibyte line, where Rust panics;
+  - undo and redo records of different sizes;
+  - yank across lines.
+- Each yank now hashes the message `yank_range` returns.
 - `walks`, `scripted`, `cursors` and `ex_ops` in `ref.rs` compare reducer
   states, frames and ex parses.
-- K tests: `test_buffer_guards`, `test_intent_codes`, `test_reducer_steps`,
-  `test_intent_positions`, `test_fault_text`, `test_frame_bounds` and
-  `test_frame_exact_loan`.
+- K tests:
+  - `test_buffer_guards`, `test_intent_codes`, `test_reducer_steps`,
+    `test_intent_positions`, `test_fault_text`, `test_frame_bounds` and
+    `test_frame_exact_loan`;
+  - `test_edit_loans` lends the document, history and scratch loans one
+    byte short and then exact, for each guard of an edit, undo and redo.
+    It also checks that a new edit drops the undone history bytes;
+  - `test_scratch_loans` covers deletes and yanks. It also checks that
+    operations outside 1 to 12 are refused.
+- `vim_historycase` cycles three letters. With two, the 257-edit history
+  repeated with period two, and an offset error of two bytes went
+  unseen.
+- `vim_commit` and `vim_history` write `m[13]` to `m[15]`, which no code
+  reads. The writes are left in place so the committed sample still
+  matches the source line for line. A survivor row records them.
 - `mutation-survivors.tsv` gives the reason for each equivalent change.
 
 `python3 oracle/recheck.py oracle/kmutate/*.tsv` reapplies every survivor
