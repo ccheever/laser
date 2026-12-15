@@ -1,0 +1,21 @@
+file	line	class	was	became	result	seconds	source
+lib.lsrk	22	1	end==0	true	refused	2	if end==0: return data.len
+lib.lsrk	31	1	or	and	refused	2	let apple=provider==0 and (target<=2 or target==4)
+lib.lsrk	31	1	==	!=	refused	3	let apple=provider==0 and (target<=2 or target==4)
+lib.lsrk	51	1	==	!=	refused	4	if which==1: return si_put(edit dst:, at: 0, v: b"google.iosClientId")
+native.lsrk	10	1	<	<=	refused	3	if at<users.len: return 1
+native.lsrk	17	1	n>dst.len or dst.len-n<4	false	refused	3	if n>dst.len or dst.len-n<4: return 4294967295
+native.lsrk	53	1	code==21	true	refused	3	if code==21: return si_put(edit dst:, at: 0, v: b"nonce")
+native.lsrk	73	1	op==4	true	refused	2	if op==4: state[0]=1
+reducer.lsrk	13	1	not	(removed)	refused	3	if not si_valid(payload) or base_validate(target)!=as_u64(target.len): return 4294967294
+reducer.lsrk	18	1	base_compare(a: name, b: b"signInWithApple")==0	false	refused	2	if base_compare(a: name, b: b"signInWithApple")==0:
+reducer.lsrk	19	1	false	true	refused	2	n=si_reply(edit dst:, at: n, id:, err: false)
+reducer.lsrk	26	1	base_compare(a: name, b: b"signInWithGoogle")==0	true	refused	3	if base_compare(a: name, b: b"signInWithGoogle")==0:
+schema.lsrk	8	1	not ms_put(edit dst:, edit n:, v: si_declaration)	true	refused	3	if not ms_put(edit dst:, edit n:, v: si_declaration): return -1
+schema.lsrk	8	1	not ms_put(edit dst:, edit n:, v: si_declaration)	false	refused	3	if not ms_put(edit dst:, edit n:, v: si_declaration): return -1
+schema.lsrk	8	1	not	(removed)	refused	4	if not ms_put(edit dst:, edit n:, v: si_declaration): return -1
+schema.lsrk	8	2	-	+	refused	1	if not ms_put(edit dst:, edit n:, v: si_declaration): return -1
+wire.lsrk	18	1	==	!=	refused	3	else if c==91 or c==123: depth+=1
+wire.lsrk	22	1	==	!=	refused	3	if depth==0: return i+1
+wire.lsrk	50	1	false	true	SURVIVED	3	return as_u32(base_padded(x:, hex: false, upper: false, width: 0, at:, edit dst:))
+wire.lsrk	77	1	event>=16	true	refused	3	if event>=16: return false

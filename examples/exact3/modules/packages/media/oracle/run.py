@@ -3,7 +3,11 @@ import hashlib, json, os, platform, re, shlex, shutil, subprocess, sys
 from pathlib import Path
 
 root=Path.cwd()
-name=root.name
+combined=sys.argv[1:]==['combined']
+if sys.argv[1:] not in ([],['bench'],['mutate'],['combined']):
+    sys.exit('usage: ./check.sh [bench|mutate|combined]')
+if combined: root=root.parent/'media'
+name='combined' if combined else root.name
 pkg='exact-pkg-'+name
 target=Path(os.environ['CARGO_TARGET_DIR']).resolve()
 work=target / ('audit_'+name)
@@ -70,7 +74,8 @@ evidence=dict(host=platform.platform(),rust_pin=rust_pin,
     compiler_pin=pin,compiler_pin_command=provenance,
     compiler_sha256=hashlib.sha256(Path(laser).read_bytes()).hexdigest())
 bench=sys.argv[1:]==['bench']
-if not bench: Path('evidence.json').unlink(missing_ok=True)
+report=root/'oracle/combined.json' if combined else root/'evidence.json'
+if not bench: report.unlink(missing_ok=True)
 
 def run(*args,cwd=work,refuse=False):
     cmd=shlex.join(map(str,args)).replace(laser,'$LASER').replace(str(work),'$WORK')
@@ -86,7 +91,17 @@ def cargo(action,*args):
     return run('cargo',action,'--offline','--locked','-p',pkg,*args,cwd=tree)
 
 stage=evidence['rung1']=dict(commands=[])
-body='\n'.join(Path(f+'.lsrk').read_text() for f in Path('order').read_text().split())
+# Combine packages with just one copy of every shared definition.
+packages=['device','media','photos','sign-in'] if combined else [name]
+sources={}
+for package in packages:
+    directory=root.parent/package
+    for unit in (directory/'order').read_text().split():
+        key=unit if unit.startswith('vendor/') else package+'/'+unit
+        data=(directory/(unit+'.lsrk')).read_text()
+        if key in sources: assert sources[key]==data,key
+        sources[key]=data
+body='\n'.join(sources.values())
 body=re.sub('^from .*','',body,flags=re.M).expandtabs(2)
 stage['source_sha256']=hashlib.sha256(body.encode()).hexdigest()
 stage['rustc']=run('rustc','--version').strip()
@@ -103,6 +118,28 @@ lock=(target/'package_oracle.lock').open('w')
 fcntl.flock(lock,fcntl.LOCK_EX)
 if tree.exists(): shutil.rmtree(tree)
 shutil.copytree(rust,tree,symlinks=True,ignore=lambda p,n: ['.git','target'] if Path(p)==rust else [])
+def substitute(directory, crate):
+    for f in ('lib.rs','native.rs'):
+        shutil.copyfile(directory/'oracle/adapter'/f,crate/'src'/f)
+    shutil.copyfile(work/'corepkg.rs',crate/'src/kernel.rs')
+    (crate/'build.rs').write_text('fn main(){ println!("cargo:rustc-link-search=native='+str(work)+'"); println!("cargo:rustc-link-lib=static=corepkg"); }')
+
+if combined:
+    stage=evidence['integration']=evidence.pop('rung2')
+    selected=[]
+    for package in packages:
+        local=Path('modules/packages')/package
+        substitute(root.parent/package,tree/local)
+        assert (tree/local/'src/tests.rs').read_bytes()==(rust/local/'src/tests.rs').read_bytes()
+        selected.extend(['-p','exact-pkg-'+package])
+    log=run('cargo','test','--offline','--locked',*selected,'-p','exact-module-registry',cwd=tree)
+    stage['passed']=sorted(re.findall(r'^test (.+?) \.\.\. ok$',log,re.M))
+    stage['ignored']=sorted(re.findall(r'^test (.+?) \.\.\. ignored',log,re.M))
+    assert stage['passed']
+    print(len(stage['passed']),'passed,',len(stage['ignored']),'ignored in one workspace')
+    report.write_text(json.dumps(evidence,indent=2)+'\n')
+    sys.exit()
+
 crate=tree/'modules/packages'/name
 for f in ('lib.rs','native.rs'): (crate/'src'/f).touch()
 examples=crate/'examples'
@@ -158,10 +195,7 @@ for line in Path('oracle/mutations').read_text().splitlines():
 print(name,len(tests),'tests,',len(stage['refused']),'mutations refused',flush=True)
 stage=evidence['rung3']=dict(commands=[])
 for f in ('common.rs','vectors.rs'): (examples/f).unlink()
-for f in ('lib.rs','native.rs'):
-    shutil.copyfile('oracle/adapter/'+f,crate/'src'/f)
-shutil.copyfile(work/'corepkg.rs',crate/'src/kernel.rs')
-(crate/'build.rs').write_text('fn main(){ println!("cargo:rustc-link-search=native='+str(work)+'"); println!("cargo:rustc-link-lib=static=corepkg"); }')
+substitute(root,crate)
 for key,package in [('package',pkg),('dependent','exact-module-registry')]:
     log=run('cargo','test','--offline','--locked','-p',package,cwd=tree)
     if key=='package':
