@@ -101,7 +101,10 @@ if mode=='bench':
     shutil.copy('oracle/adapter/bridge.rs',work)
     run('rustc','--edition=2021','-O',work/'bench.rs','-L',work,'-lstatic=shapes','-o',work/'bench',env=dict(os.environ,BINDINGS=str(work/'shapes.rs')))
     from bench import benchmark
-    benchmark(work/'bench',dict(compiler_pin=log['compiler'],rust_pin=log['exact3'],rustc=log['rustc']))
+    pins=dict(compiler_pin=log['compiler'],rust_pin=log['exact3'],rustc=log['rustc'])
+    benchmark(work/'bench',pins)
+    from portbench import measure
+    measure(work,run,pins)
     sys.exit()
 if mode in ('generate','check'):
     build()

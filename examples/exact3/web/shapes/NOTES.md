@@ -5,9 +5,9 @@ base 006 text, number and fields modules. Only web_shapes_emit crosses
 the ABI. It dispatches to web_shapes_read, web_component_factories_emit,
 web_markup_row and the other writers described in [README](README.md).
 The host retains no K pointer. K Markdown builds separately with its
-published Piece adapter. The lead's assembler joins chunks, bindings
-and shapes in that order. The linked adapter uses web_bindings_style
-for the numeric style bit. The joined test feeds K declarations into
+published Piece adapter. The lead's assembler joins chunks, bindings,
+sanitize and shapes. The sanitizer supplies ct_admit_url_scheme. The linked adapter uses web_bindings_style
+for the numeric style bit. The URL parser still resolves relative references. The joined test feeds K declarations into
 web_check_chunk_ratchets. The binding-group reader does not currently
 export runtime_id or fixed_value. Leaf update indices and full expression
 scopes are also missing from the respective published owners.
@@ -25,7 +25,7 @@ immutable inputs from the current plan or census generation.
   per-node property and child ranges, ordered field instructions,
   resource answers, activation handles and writes. Keep the original
   diagnostic range and the first rejection on a failed bake.
-* Factories need the emitted-definition set and scope operations for
+* Factories send requests for the emitted-definition set and scope operations for
   declaration, action, slot and key expressions. Commit accepted bodies
   in order and exactly once. Web shapes borrows data for one call.
 * The HTML data sink in shapes.rs must still invoke the shared script

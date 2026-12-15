@@ -6,3 +6,6 @@ being changed. Bash then continued reading at the old byte offset.
 
 Initial authored probe failed to compile with E0277, unsigned masks compared with signed zero at web/src/markup-row.rs lines 831 and 905 of the staged oracle. Changed the test literals to 0u32 and reran.
 The first incremental edge refresh read a stale overlay before schedule.rs was staged. A fresh process regenerated all edge inputs.
+The initial kept fixture selected the earlier impl method named selected and did not include REGION or kept. rustc E0425. Use the module-level definition.
+The initial port benchmark failed with rustc E0382 on its non-Copy frame stand-in. Match the copy behavior of the actual borrowed frame.
+The first repro draft named a variable out, a reserved word. LSR0002. Renamed it buf.
