@@ -1,0 +1,126 @@
+{
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "host": "macOS-27.0.1-arm64-arm-64bit",
+  "crate": "exact-painted",
+  "sha256": "fbbef05de9fc73901f3f943aadd6abcbf3fed30fe08b8c1c24752aed5fd209dc",
+  "rung1": {
+    "commands": [
+      "$LASER verify $LANE_ROOT/scratch/painted/painted.lsrk --lean --target=native64 --json",
+      "$LASER verify $LANE_ROOT/scratch/painted/painted.lsrk --lean --target=wasm32 --json",
+      "$LASER build $LANE_ROOT/scratch/painted/painted.lsrk --lean --release --emit-abi $LANE_ROOT/scratch/painted --static-lib $LANE_ROOT/scratch/painted/libpainted.a"
+    ],
+    "native64": {
+      "approved": 153,
+      "residual": 124
+    },
+    "wasm32": {
+      "approved": 153,
+      "residual": 124
+    }
+  },
+  "rung2": {
+    "commands": [
+      "cargo test --offline --locked -p exact-painted --tests --no-fail-fast -- --test-threads=1",
+      "cargo run --offline --locked -q --release -p exact-painted --example lane_painted",
+      "$LASER test $LANE_ROOT/scratch/painted/suite.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/painted/mut.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/painted/mut.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/painted/mut.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/painted/mut.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/painted/mut.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/painted/mut.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/painted/mut.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/painted/mut.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/painted/mut.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/painted/mut.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/painted/mut.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/painted/mut.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/painted/mut.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/painted/mut.lsrk --json"
+    ],
+    "vectors": 102,
+    "vectors_sha256": "ec5a55b0b1ac69965c3d70755b3c85323007c30807ee644bd15d50b70491c398",
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "rejected": [
+      [
+        "role==3 and length==0",
+        "role==4 and length==0"
+      ],
+      [
+        "if (flags&64)!=0: level",
+        "if (flags&32)!=0: level"
+      ],
+      [
+        "if seen:",
+        "if not seen:"
+      ],
+      [
+        "r.x=r.x+other.x",
+        "r.x=r.x-other.x"
+      ],
+      [
+        "if endx<x: endx=x",
+        "if endx<x: endx=endx"
+      ],
+      [
+        "if (bits&32)!=0: size",
+        "if (bits&32)==0: size"
+      ],
+      [
+        "if covered:",
+        "if not covered:"
+      ],
+      [
+        "if control!=0:",
+        "if control==0:"
+      ],
+      [
+        "r.w<=zero",
+        "r.w<zero"
+      ],
+      [
+        "if full and colour.len!=0:",
+        "if full and colour.len==1:"
+      ],
+      [
+        "if revision==0:",
+        "if revision==7:"
+      ],
+      [
+        "tags[i]==0",
+        "tags[i]==1"
+      ],
+      [
+        "b\"  level=\"",
+        "b\" level=\""
+      ],
+      [
+        "b\" paint=\"",
+        "b\" painted=\""
+      ]
+    ]
+  },
+  "harvest_calls": 121,
+  "wasm": {
+    "commands": [
+      "$LASER build $LANE_ROOT/scratch/painted/suite.lsrk --target=wasm32 --release --lean -o $LANE_ROOT/scratch/painted/suite.wasm",
+      "node oracle/wasm.js $LANE_ROOT/scratch/painted/suite.wasm"
+    ],
+    "passed": 102
+  },
+  "integration": {
+    "commands": [
+      "cargo test --offline --locked -p exact-painted --no-fail-fast"
+    ],
+    "passed": 53,
+    "failed": 1,
+    "ignored": 1,
+    "dependent": "None at this pin",
+    "failure": "---- display_lists_draw_exact2s_pixels stdout ----\nawaited round-clip@1x: 160 pixels differ; a clip has no radii, and a rounded scroller clips its content at its rounded padding edge\nawaited round-clip@2x: 572 pixels differ; a clip has no radii, and a rounded scroller clips its content at its rounded padding edge\nawaited dashed@1x: 240 pixels differ; paint has no border style, so a dashed border is drawn solid\nawaited dashed@2x: 928 pixels differ; paint has no border style, so a dashed border is drawn solid\n\nthread 'display_lists_draw_exact2s_pixels' (1344200) panicked at painted/tests/pixels.rs:280:5:\nhidden@1x holds; remove its AWAITED entry\nhidden@2x holds; remove its AWAITED entry\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    display_lists_draw_exact2s_pixels\n\ntest result: FAILED. 3 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s\n\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n"
+  }
+}
