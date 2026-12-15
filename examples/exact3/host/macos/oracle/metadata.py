@@ -210,6 +210,9 @@ use crate::adapter::worker_font_weights;
     let result=if action==1 {
 """)
 
+    replace(src/'select.rs','fn plan_uses_segments(', '/// Select the single staticlib',
+            open('oracle/adapter/features.rs').read())
+
 def publication(p,replace):
     replace(p,'pub(super) fn directory_bytes(', '#[cfg(target_os = "macos")]',
             open('oracle/adapter/tree.rs').read()+'\n')

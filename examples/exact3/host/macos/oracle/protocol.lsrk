@@ -592,3 +592,31 @@ pub fn test_mac_admit_sequence() -> bool:
 	if mac_admit(previous:10,failed:false,origin:false,links:true,any_refusal:true)!=12: return false
 	if mac_clipboard(required:false,origin:true)!=0 or mac_clipboard(required:true,origin:true)!=1: return false
 	return mac_clipboard(required:true,origin:false)==2
+
+pub fn test_mac_features_links() -> bool:
+	facets fuel
+	let href=mac_window_link(bits:0,field:1,literal:true,value:b"/x")
+	if href!=1 or mac_window_link(bits:href,field:1,literal:true,value:b"//x")!=0: return false
+	let shortcut=mac_window_link(bits:href,field:3,literal:true,value:b"Cmd+,")
+	if mac_window_link(bits:shortcut,field:0,literal:false,value:b"")!=1: return false
+	let denied=mac_window_link(bits:shortcut,field:2,literal:true,value:b"_self")
+	if mac_window_link(bits:denied,field:0,literal:false,value:b"")!=0: return false
+	if mac_window_link(bits:href,field:2,literal:true,value:b"_BLANK")!=7: return false
+	if mac_window_link(bits:href,field:2,literal:true,value:b"window-1")!=3: return false
+	if mac_window_link(bits:href,field:2,literal:true,value:b"_exact_file")!=7: return false
+	if mac_window_link(bits:href,field:2,literal:false,value:b"")!=7: return false
+	return mac_window_link(bits:7,field:0,literal:false,value:b"")==1
+
+pub fn test_mac_features_roles() -> bool:
+	facets fuel
+	if mac_menu_placement(value:b"a menu(b c) d",token:b"b",literal:true): return false
+	if not mac_menu_placement(value:b"a menu(b c) d",token:b"d",literal:true): return false
+	if not mac_menu_placement(value:b"a menu(b c",token:b"a",literal:true): return false
+	if not mac_menu_placement(value:b"",token:b"x",literal:false): return false
+	if not mac_editor_excluded(field:1,value:b"textarea") or not mac_editor_excluded(field:2,value:b"password"): return false
+	if mac_editor_excluded(field:1,value:b"password") or not mac_editor_excluded(field:3,value:b""): return false
+	let role=mac_segment_role(bits:0,field:1,literal:true,value:b"tablist",group:b"tablist",item:b"tab")
+	if role!=3: return false
+	let bits=mac_segment_role(bits:role,field:2,literal:false,value:b"",group:b"",item:b"")
+	if mac_segment_role(bits:,field:0,literal:false,value:b"",group:b"",item:b"")!=2: return false
+	return mac_segment_role(bits:role,field:0,literal:false,value:b"",group:b"",item:b"")==1

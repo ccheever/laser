@@ -71,6 +71,9 @@ def oracle():
         helpers+=build_source[start:build_source.index('\n}',start)+2]+'\n'
     start=resources.index('fn folded(')
     helpers+=resources[start:resources.index('\n}',resources.index('fn reserve('))+2]
+    selection=(rust/'host/macos/src/select.rs').read_text()
+    menu=selection.split('fn plan_uses_menu_placement(',1)[1]
+    helpers+='\nfn menu(value:&str,token:&str)->bool{\n'+menu[menu.index('        let (before, after)'):menu.index('\n    })\n}')]+ '\n}\n'
     (work/'stock_helpers.rs').write_text(helpers)
     reader=(rust/'host/macos/src/reader.rs').read_text()
     body=reader[reader.index('        if let Some((header, _)) = src.split_once'):reader.index('        let file = root')]
