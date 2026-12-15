@@ -23,6 +23,7 @@ mutations=[
 ('schema','schema','n: 6, at: p','n: 5, at: p'),
 ('registration','registration','resource[2]=1','resource[2]=0'),
 ('errors','errors','if code==837: return ga_copy','if code==840: return ga_copy'),
+('prior','row','above.len!=pitch','above.len<pitch'),
 ('bundle','bundle','if b.len<8: return 820','if b.len<8: return 821'),
 ('credit','delivery_2','let cost=as_u64(pitch)*as_u64(owners)','let cost=as_u64(pitch)*(as_u64(owners)+1)'),
 ('admission','delivery_1','return 835','return 836'),

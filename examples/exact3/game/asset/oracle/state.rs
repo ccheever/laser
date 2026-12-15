@@ -486,3 +486,19 @@ fn encodings(){
         send("bad_mips",&[&[code(Mips::read(&bad))][..],&bad].concat());
     }
 }
+
+fn row_edges(){
+    let wire=hostile::paletted();
+    let view=record::picture(&wire).unwrap();
+    let pitch=view.width as usize*4;
+    for y in [0,1,view.height-1,view.height,u32::MAX]{
+        for prior in [None,Some(pitch-1),Some(pitch),Some(pitch+1)]{
+            for len in [pitch-1,pitch,pitch+1]{
+                let mut row=vec![0x5a;len];
+                let above=prior.map(|n|vec![1;n]);
+                let status=code(view.row_into(y,above.as_deref(),&mut row));
+                send("row",&[&[status][..],&y.to_le_bytes(),&(prior.unwrap_or_default() as u32).to_le_bytes(),&(len as u32).to_le_bytes(),&row,&wire].concat());
+            }
+        }
+    }
+}

@@ -186,3 +186,30 @@ pub fn write_sound(rate: u32, channels: u8, samples: &[i16]) -> Vec<u8> {
 pub fn write_packed_sound(rate: u32, channels: u8, samples: &[i16]) -> Vec<u8> {
     pcm(rate, channels, samples, 1)
 }
+
+// The signature requires a permanent string. K supplies the bytes at
+// each call. The same immutable text slot can then serve every borrower.
+impl Refused {
+    fn message(self, fix: bool) -> &'static str {
+        use std::sync::OnceLock;
+        static TEXT: [OnceLock<[u8; 96]>; 40] = [const { OnceLock::new() }; 40];
+        let mut text = [0; 96];
+        let code = 820 + self as u32;
+        let len = if fix {
+            k::ga_fix(code, &mut text)
+        } else {
+            k::ga_code(code, &mut text)
+        }
+        .unwrap();
+        let slot = &TEXT[self as usize * 2 + usize::from(fix)];
+        let stored = slot.get_or_init(|| text);
+        assert_eq!(stored, &text);
+        std::str::from_utf8(&stored[..len as usize]).unwrap()
+    }
+    pub fn code(self) -> &'static str {
+        self.message(false)
+    }
+    pub fn fix(self) -> &'static str {
+        self.message(true)
+    }
+}

@@ -11,7 +11,7 @@ game/asset/src/facts.rs,126,src,partial,3,facts.lsrk,K owns order and query and 
 game/asset/src/lib.rs,215,src,partial,2,lib.lsrk facts.lsrk,Runtime words integrated. Rust const declarations and trait registration remain
 game/asset/src/model.rs,349,src,complete,3,model.lsrk,K owns geometry layout and material defaults and validation
 game/asset/src/model_picture.rs,211,src,complete,3,model_picture.lsrk,K owns all layout and mask operations. Rust shim calls these at runtime
-game/asset/src/record.rs,775,src,partial,3,record.lsrk catalogue.lsrk,K codecs and refusal text. Rust const code and fix still in adapter
+game/asset/src/record.rs,775,src,complete,3,record.lsrk catalogue.lsrk,K codecs and refusal bytes. Adapter interns static text returned by K
 game/asset/src/skeleton.rs,89,src,complete,3,skeleton.lsrk,K owns matrix arithmetic and publication checks
 game/asset/tests/animation.rs,117,test,replayed,3,oracle/adapter,Unmodified Rust test or shared fixture replayed on native K
 game/asset/tests/animation_arrival.rs,269,test,replayed,3,oracle/adapter,Unmodified Rust test or shared fixture replayed on native K

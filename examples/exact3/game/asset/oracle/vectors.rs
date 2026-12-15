@@ -18,6 +18,7 @@ fn main() {
     examples();
     projections();
     encodings();
+    row_edges();
     model_cases();
     // compressed_model_picture.rs, all classes and all mips.
     let mut seed = 92421u32;
