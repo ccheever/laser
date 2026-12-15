@@ -45,3 +45,11 @@ pub fn cli_string_literal(s: Slice[u8], edit dst: Slice[u8]) -> i64:
 	if n==dst.len: return -1
 	dst[n]=34
 	return as_i64(n)+1
+
+// A short dynamic window is a mismatch. Check before subtraction and
+// compare all bytes, including embedded NUL and UTF-8 continuation bytes.
+fn cli_fe_window(s: Slice[u8], offset: u32, needle: Slice[u8]) -> bool:
+	if offset>s.len or needle.len>s.len-offset: return false
+	for i in 0..<needle.len:
+		if s[offset+i]!=needle[i]: return false
+	return true

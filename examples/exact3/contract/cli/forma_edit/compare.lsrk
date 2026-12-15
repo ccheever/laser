@@ -12,7 +12,7 @@ fn cli_fe_literal_equal(s: Slice[u8], rows: Slice[u32], a,b: u32) -> bool:
 // Keep the first occurrence of each key, in before-then-after order.
 fn cli_fe_equal_field(s: Slice[u8], rows: Slice[u32], a,b: u32) -> bool:
 	let n=rows[a+1]
-	return n==rows[b+1] and s.eq_at(rows[a],s.tail(rows[b]).take(n))
+	return n==rows[b+1] and cli_fe_window(s:, offset: rows[a], needle: s.tail(rows[b]).take(n))
 
 fn cli_fe_same_block(s: Slice[u8], rows: Slice[u32], a,b: u32) -> bool:
 	return cli_fe_equal_field(s:, rows:, a:, b:) and cli_fe_equal_field(s:, rows:, a: a+2, b: b+2)

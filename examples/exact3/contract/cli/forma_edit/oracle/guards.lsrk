@@ -53,3 +53,12 @@ pub fn test_cli_fe_invalid_source_list() -> bool:
 	if cli_edit_files(s: b"\x03\x00\x00\x00\x00", path: b"x.contract", edit dst: dst.as_mut_slice())!=-2: return false
 	if cli_edit_files(s: b"\x02\x01\x00\x00\x00", path: b"x.contract", edit dst: dst.as_mut_slice())!=-2: return false
 	return cli_edit_files(s: b"\x02\x00\x00\x00\x00", path: b"\xfe", edit dst: dst.as_mut_slice())==-2
+
+pub fn test_cli_fe_dynamic_window() -> bool:
+	let bytes=b"Ab\x00\xc3\xa9"
+	let word=bytes.tail(1)
+	if not cli_fe_window(s: bytes, offset: 1, needle: word): return false
+	if cli_fe_window(s: b"Ab\x00\xc3\xa8", offset: 1, needle: word): return false
+	if cli_fe_window(s: bytes, offset: 2, needle: word): return false
+	if cli_fe_window(s: bytes, offset: 0xffffffff, needle: b""): return false
+	return cli_fe_window(s: bytes, offset: bytes.len, needle: b"")
