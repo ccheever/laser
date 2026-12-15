@@ -1633,3 +1633,16 @@ early returns, linked all 13 groups and ran the same original release
 programs and producer clients. The 13:29 repository check passed in
 19.89 seconds with 22 of 22 self-tests and 2,169 references across
 328 LLP documents, with no errors or unchecked references.
+
+At 13:36 the standalone atlas check passed twelve batches and refused
+106 edits. The unmodified Wasm replay exited 0. Independently changing
+the second disjunction at fit.lsrk line 124 exited 1 with
+`AssertionError [ERR_ASSERTION]: laser_test_g3_atlas_incomplete_rows`.
+This accounts for the last of the 26 targeted positions. The later
+aggregate includes the extra batch.
+
+The ledger audit checked the disjoint groups against the entire Rust
+tree, per-file lengths and every K path. It found 77 implementation
+files plus types.lsrk, with 9,603 lines total. No shared declaration
+is duplicated. All 336 vendor checksums matched. The full development
+run and aggregate release run have the same archive digest.

@@ -16,6 +16,21 @@ adds [nine rows](visibility/coverage.csv) and [models](models/README.md) adds
 [Producer](producer/README.md) has [20 paths](producer/coverage.csv). Every path has one writer.
 The original Rust crate is the reference and remains shipping code.
 
+## Results and limits
+
+[The report](REPORT.md) and [combined evidence](evidence.json) cover
+all thirteen groups. Of 142 Rust paths, 140 have integrated evidence,
+including all 41 source files and eight examples. The implementation
+has 9,603 K lines across 77 implementation files and the shared
+schema. The 336 vendor files, generated bindings and scaffolding have
+separate counts.
+
+Of 93 Rust test paths, 90 are replayed and one has partial coverage.
+The unmodified paused-owner assertion fails on both trees. The two
+registration files are blocked by the installed Bun version. See
+[the diagnostics](BLOCKERS.md) and [the unfiltered development run](oracle/development.json).
+No compiler or shipping Rust changes are required to inspect the port.
+
 ## Current scope
 
 Values and sun cover six Rust sources (1,355 lines) and seven unchanged

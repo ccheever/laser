@@ -19,6 +19,33 @@ a short buffer and an exact fit for each encoder. All 91 records can
 be edited by a sibling with a separate destination slice. Private
 provider declarations and the tests that reach them still share a unit.
 
+## What the integrated evidence establishes
+
+The combined release run covers the original 3D and sky programs
+and separately checks the terrain and foliage receivers. The device,
+renderer, game simulation and typed handles still belong to their
+providers. The adapter lends their inputs and executes the operations
+selected by K. The check compares all 16 shader expansions at six
+capacities apiece. The 438 native early-return probes check that
+independent clients can detect a bypassed export. They do not prove
+every path through each export.
+
+The unfiltered development run on the same archive passed 354 tests,
+ignored 44 and failed only the registration program. The installed
+Bun predates the workspace requirement. The separately selected
+paused-owner case reaches K but also fails when run against the
+original Rust implementation, before the second draw. These two
+checks prevent a clean all-tests result. The original assertions and
+the runtime version check are intact.
+
+One limitation of the native palette timing case is that repeated
+composition can reproduce its warm-up matrices exactly even if the
+repeat is skipped. The Wasm oracle now poisons the two output rows
+in a separate test copy and requires both to be recomputed. Another
+case rescales one inverse bind, so choosing the world matrix when
+the checksum asks for the palette is observable. The ordinary
+entry runs against the unmodified crowd matrices separately.
+
 ## Value ownership and dependencies
 
 Each operation here is value-oriented. K owns defaults, field selection,
