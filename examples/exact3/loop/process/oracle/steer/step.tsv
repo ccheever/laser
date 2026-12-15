@@ -1,0 +1,11 @@
+file	line	class	was	became	result	seconds	source
+step.lsrk	6	1	state[18]!=0	false	SURVIVED	15	if state[18]!=0: return 0
+step.lsrk	6	1	!=	==	refused	14	if state[18]!=0: return 0
+step.lsrk	13	1	==	!=	refused	11	if operation==1 or operation==2:
+step.lsrk	14	1	>	>=	refused	11	if input.len!=16 or input.read_u64_le(0)>1 or input.read_u64_le(8)>1:
+step.lsrk	21	1	input.len!=16 or input.read_u64_le(8)>=1000000000	false	SURVIVED	13	if input.len!=16 or input.read_u64_le(8)>=1000000000: return lo_process_reap_error(edit s: state, code: 60)
+step.lsrk	21	1	>=	>	SURVIVED	12	if input.len!=16 or input.read_u64_le(8)>=1000000000: return lo_process_reap_error(edit s: state, code: 60)
+step.lsrk	33	1	!=	==	refused	11	if state[18]!=as_u64(operation) or action>2: return 0
+step.lsrk	35	1	==	!=	refused	10	if state[16]==1:
+step.lsrk	40	1	==	!=	refused	12	if action==2: state[17]=1
+step.lsrk	51	1	operation==3	false	refused	12	if operation==3: return lo_process_reap(edit s: state, edit b: bytes, r: reply)
