@@ -8,9 +8,9 @@ exactly once across 34 groups in prerequisite order.
 
 | Highest rung | Lead files | Lead Rust lines |
 | --- | ---: | ---: |
-| 0 | 6 | 3,530 |
+| 0 | 5 | 2,752 |
 | 1 | 0 | 0 |
-| 2 | 11 | 2,245 |
+| 2 | 12 | 3,023 |
 | 3 | 0 | 0 |
 | 4 | 0 | 0 |
 
@@ -22,10 +22,10 @@ other 257 paths and 111,891 lines are assigned to 32 open groups, 13
 marked ready. Diagnostics and symbols have implementations. The
 catalogue_inputs interface has landed without a production source yet.
 
-At 0b618a2e6, 254 files and 112,866 lines remain at rung 0. The seven
+At 0b618a2e6, 253 files and 112,088 lines remain at rung 0. The seven
 replayed lib_tests.rs cases account for one file and 256 lines at
-rung 1. The 19 paths at rung 2 cover 4,544 lines, including eight
-complete files, nine replayed test files and two partial files.
+rung 1. The 20 paths at rung 2 cover 5,322 lines, including eight
+complete files, ten replayed test files and two partial files.
 Rungs 3 and 4 remain empty. All six cases of image_hit_selection_tests.rs and both
 cases of registry_selection_tests.rs are replayed. Both account tests
 and the six border inputs ran through K in the joined archive. All six
@@ -340,3 +340,9 @@ the complete sweep in selection/evidence.json.
 The conflict sweep rejected all 95 changes. The foreground blur sweep
 rejected 77 of 83. After correcting a too-small scratch loan, a separate
 retry rejected five more. The sixth preserves the one-row capacity.
+
+The unmodified tier2_selection_tests.rs passed all 21 active cases and
+the explicitly enabled app build. The first standalone command missed
+gesture.h and abi/apple_tool.rs because I pointed AT_WORK at the parent
+of joined. Pointing the build at joined passed both binary assertions
+on the 3,921,312-byte Hello executable. No simulator ran. See tier2.json.

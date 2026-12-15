@@ -723,3 +723,12 @@ outstanding handles once. The binary has no public API.
 | `NativeCause { Event }` | `AtNativeCause` | publication |
 | `NativeInput { Native, Submit }` | `AtNativeInput` | publication |
 | `AppCallRecord { ticket, target, source, settled }` | `AtAppCallRecord` | publication |
+
+### Tier-2 app build
+
+On the Xcode host, after the joined check, source oracle/environment.sh
+in the lane environment with the same AT_WORK and run
+`python3 -B oracle/tier2.py`. It uses the previous joined archive,
+compares the test file with the Rust original and runs the one ignored
+app build under AT_WORK/tier-products. It inspects the resulting binary
+without booting a simulator. The recorded result is in tier2.json.
