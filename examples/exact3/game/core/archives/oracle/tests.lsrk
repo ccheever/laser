@@ -13,6 +13,10 @@ pub fn test_gc_archives_assembly() -> bool:
 	var tape: FixedArray[u8, 2048]=fixed_new()
 	let all=refs.as_slice()
 	let range=all.take(index[5])
+	ends[0]=GC_AR_TEST_DELTA.len+1
+	let outside=gc_archives_expand(src: GC_AR_TEST_ROOT, refs: range, live: live.as_slice(), ends: ends.as_slice(), blobs: GC_AR_TEST_DELTA, edit tape: tape.as_mut_slice())
+	if outside.at!=6: return false
+	ends[0]=GC_AR_TEST_DELTA.len
 	let expanded=gc_archives_expand(src: GC_AR_TEST_ROOT, refs: range, live: live.as_slice(), ends: ends.as_slice(), blobs: GC_AR_TEST_DELTA, edit tape: tape.as_mut_slice())
 	if expanded.status!=0: return false
 	var tags: FixedArray[u32, 16]=fixed_new()
@@ -25,6 +29,8 @@ pub fn test_gc_archives_assembly() -> bool:
 
 pub fn test_gc_archives_runs() -> bool:
 	var raw: FixedArray[u8, 32]=fixed_new()
+	let missing=gc_archives_merge(tape: b"\x05\x00\x00\x00\x00\x00\x00\x00", begin: 0, count: 1, edit dst: raw.as_mut_slice(), marker: 0)
+	if missing.error!=1: return false
 	let bad=gc_archives_merge(tape: b"\x14\x00\x00\x00\x02\x00\x00\x00\xfb\xff\xff\xff\x04\x00\x00\x00\xff\xff\xff\xff\x0a\x00\x00\x00", begin: 0, count: 1, edit dst: raw.as_mut_slice(), marker: 0)
 	if bad.error!=3: return false
 	let ok=gc_archives_merge(tape: b"\x14\x00\x00\x00\x02\x00\x00\x00\x01\x00\x00\x00\xfe\xff\xff\xff\xff\xff\xff\xff\x00\x00\x00\x00", begin: 0, count: 1, edit dst: raw.as_mut_slice(), marker: 0)
@@ -41,6 +47,10 @@ pub fn test_gc_archives_compact() -> bool:
 	return got.eq_at(0, GC_AR_TEST_COMPACT)
 
 pub fn test_gc_archives_worker() -> bool:
+	var header: FixedArray[u64, 13]=fixed_new()
+	var short: FixedArray[u64, 12]=fixed_new()
+	if gc_background_saver_spawn(edit q: header.as_mut_slice())!=0 or header[3]!=13: return false
+	if gc_background_saver_spawn(edit q: short.as_mut_slice())!=13: return false
 	var storage: FixedArray[u64, 25]=fixed_new()
 	let q=storage.as_mut_slice()
 	if gc_background_saver_spawn(edit q:)!=0: return false
@@ -237,6 +247,10 @@ pub fn test_gc_archives_rewrite() -> bool:
 	var raw: FixedArray[u8, 300]=fixed_new()
 	var dst: FixedArray[u8, 300]=fixed_new()
 	let start=gc_archives_delta(edit dst: dst.as_mut_slice(), attempt: 2)
+	live[0]=99
+	let skip=gc_archives_compact(edit root: root.as_mut_slice(), refs: refs.as_slice(), live: live.as_slice(), chosen: chosen.as_slice(), ends: ends.as_slice(), blobs: GC_AR_TEST_DELTA, edit raw: raw.as_mut_slice(), edit delta: dst.as_mut_slice(), start:, attempt: 2)
+	if skip.status!=0 or skip.count!=0 or skip.end!=start or root[127]!=1: return false
+	live[0]=1
 	let r=gc_archives_compact(edit root: root.as_mut_slice(), refs: refs.as_slice(), live: live.as_slice(), chosen: chosen.as_slice(), ends: ends.as_slice(), blobs: GC_AR_TEST_DELTA, edit raw: raw.as_mut_slice(), edit delta: dst.as_mut_slice(), start:, attempt: 2)
 	if r.status!=0 or r.count!=1 or r.end!=289: return false
 	let got=dst.as_slice()
@@ -376,3 +390,97 @@ pub fn test_gc_archives_splice() -> bool:
 	if delete!=32 or dst[8]!=9: return false
 	let overlap=gc_archives_splice(edit dst: dst.as_mut_slice(), start: 0, used: delete, first: 127, rows: 1, attempt: 12, offset: 1, end: 6, hash: 10)
 	return overlap==32 and dst[8]==12 and gc_archives_end(first: 4294967294, count: 2)==4294967295
+
+// A different key with the same length must not replace the tail. Compare
+// a full column id and shape, including one changed byte and a short input.
+pub fn test_gc_archives_windows() -> bool:
+	var q: FixedArray[u64, 21]=fixed_new()
+	let init=gc_background_saver_spawn(edit q: q.as_mut_slice())
+	let first=gc_background_saver_submit_keep(edit q: q.as_mut_slice(), name: b"aa", prior: b"", tick: 2)
+	let other=gc_background_saver_submit_keep(edit q: q.as_mut_slice(), name: b"ab", prior: b"aa", tick: 3)
+	if first==other or other==0: return false
+	let root=GC_AR_TEST_ROOT
+	let t=gc_autosave_tracker_new()
+	let s=gc_autosave_tracker_open(t:, slot: 0, root:, tick_at: 83)
+	var index: FixedArray[u32, 20]=fixed_new()
+	index[0]=83
+	index[1]=1
+	index[16]=32
+	index[17]=41
+	let hash=root.read_u64_le(107)
+	let tail=root.tail(32)
+	if not gc_autosave_tracker_adopt_loaded_sim(t: s, root:, index: index.as_slice(), logic: 415, content: 1, hz: 60, rows: 64, tick: 0, seed: 73, hash:, columns: tail.take(9)): return false
+	if gc_autosave_tracker_adopt_loaded_sim(t: s, root:, index: index.as_slice(), logic: 415, content: 1, hz: 60, rows: 64, tick: 0, seed: 73, hash:, columns: tail.take(8)): return false
+	return not gc_autosave_tracker_adopt_loaded_sim(t: s, root:, index: index.as_slice(), logic: 415, content: 1, hz: 60, rows: 64, tick: 0, seed: 73, hash:, columns: b"\x9f\x01\x00\x00\x00\x00\x00\x00\x00")
+
+pub fn test_gc_archives_freeze() -> bool:
+	let a=gc_archives_freezing(explicit: false, count: 8)
+	if a.request!=1 or a.limit!=0: return false
+	var dst: FixedArray[u8, 3]=fixed_new()
+	let full=gc_archives_pin(s: a, bytes: b"four", edit dst: dst.as_mut_slice())
+	let retry=gc_archives_pinned(full)
+	if full.error!=GC_AR_FULL or retry.request!=1 or retry.limit!=0: return false
+	let b=gc_archives_pin(s: retry, bytes: b"abc", edit dst: dst.as_mut_slice())
+	if b.index!=0 or b.limit!=1 or dst[2]!=99: return false
+	let c=gc_archives_pin(s: b, bytes: b"", edit dst: dst.as_mut_slice())
+	let frozen=gc_archives_pinned(c)
+	if frozen.request!=3 or frozen.limit!=2 or c.index!=1: return false
+	let supplied=gc_archives_freezing(explicit: true, count: 5)
+	let ready=gc_archives_pinned(supplied)
+	if supplied.request!=2 or ready.request!=3 or ready.limit!=5: return false
+	let s=gc_sim_freeze(bytes: GC_AR_TEST_SAVE, tick: 9, bundles: 2)
+	let id=gc_frozen_snapshot_identity(s)
+	if id.logic!=11 or id.content!=22 or gc_frozen_snapshot_tick(s)!=9 or gc_frozen_snapshot_uncompressed_bytes(s)!=GC_AR_TEST_SAVE.len: return false
+	let init=gc_archives_opening(s:, custom: false)
+	let one=gc_archives_opened(s: init, success: true)
+	let two=gc_archives_opened(s: one, success: true)
+	let load=gc_archives_opened(s: two, success: true)
+	let done=gc_archives_opened(s: load, success: false)
+	if init.request!=5 or one.request!=6 or one.index!=0 or two.request!=6 or two.index!=1: return false
+	if load.request!=8 or done.request!=0 or done.error!=1: return false
+	let empty=gc_sim_freeze_with_content(bytes: GC_AR_TEST_SAVE, tick: 5, bundles: 0)
+	let simple=gc_archives_opening(s: empty, custom: false)
+	let custom=gc_archives_opening(s: empty, custom: true)
+	let with_bundles=gc_archives_opened(s: custom, success: true)
+	return simple.request==4 and custom.request==7 and with_bundles.request==8
+
+pub fn test_gc_archives_effects() -> bool:
+	let bad=gc_archives_effect(request: 1, error: 9, detail: 55, present: false)
+	let packed=gc_archives_effect(request: 1, error: 0, detail: 0, present: true)
+	if bad.error!=2 or bad.detail!=0 or bad.request!=0 or packed.request!=2: return false
+	let get=gc_archives_effect(request: 3, error: 0, detail: 0, present: false)
+	let refused=gc_archives_effect(request: 3, error: 3, detail: 42, present: false)
+	if get.request!=5 or refused.request!=0 or refused.error!=3 or refused.detail!=42: return false
+	let aborted=gc_archives_effect(request: 5, error: 4, detail: 0, present: true)
+	let put=gc_archives_effect(request: 5, error: 0, detail: 0, present: true)
+	let removed=gc_archives_effect(request: 5, error: 0, detail: 0, present: false)
+	if aborted.request!=0 or aborted.error!=4 or put.request!=2 or removed.request!=4: return false
+	let end_put=gc_archives_effect(request: 2, error: 0, detail: 0, present: true)
+	let end_drop=gc_archives_effect(request: 4, error: 0, detail: 0, present: false)
+	return end_put.request==0 and end_drop.request==0
+
+pub fn test_gc_archives_name_room() -> bool:
+	var dst: FixedArray[u8, 7]=fixed_new()
+	let ok=gc_archives_name(prefix: b"xyz", slot: 1, attempt: 9, edit dst: dst.as_mut_slice())
+	var short: FixedArray[u8, 6]=fixed_new()
+	let full=gc_archives_name(prefix: b"xyz", slot: 0, attempt: 9, edit dst: short.as_mut_slice())
+	let bytes=dst.as_slice()
+	return ok==7 and full==0 and bytes.eq_at(0, b"xyz-r-b")
+
+pub fn test_gc_archives_error_text() -> bool:
+	var dst: FixedArray[u8, 96]=fixed_new()
+	let store=GcAutosaveError(status: 1, detail: 0)
+	let decode=GcAutosaveError(status: 2, detail: 0)
+	let n=gc_autosave_error_message(err: store, detail: b"bad", edit dst: dst.as_mut_slice())
+	if n!=24 or dst[0]!=100 or dst[21]!=98: return false
+	let m=gc_autosave_error_message(err: decode, detail: b"short", edit dst: dst.as_mut_slice())
+	let bytes=dst.as_slice()
+	return m==28 and bytes.eq_at(0, b"autosave decode error: short")
+
+pub fn test_gc_archives_duplicate() -> bool:
+	var nodes: FixedArray[u64, 8]=fixed_new()
+	var tags: FixedArray[u32, 2]=fixed_new()
+	var r=gd_reader()
+	let dup=b"\x00\x00\x00\x00\x02\x00\x00\x00abcdefgh\x0112345678abcdefgh\x0187654321"
+	if gc_archives_save_entries(edit r:, src: dup, edit nodes: nodes.as_mut_slice(), edit tags: tags.as_mut_slice()): return false
+	return r.code==11 and r.ty==dup.read_u64_le(8)

@@ -55,7 +55,7 @@ skips=[
     'autosave_delta_captured_revision','autosave_delta_spans_encoded',
     'autosave_delta_rows_encoded','autosave_tracker_is_uncertain',
     'autosave_tracker_reclaim_owed','frozen_snapshot_open',
-    'background_saver_spawn','background_saver_submit_keep',
+    'archives_effect','archives_opening','archives_opened','archives_freezing','archives_pinned','background_saver_spawn','background_saver_submit_keep',
     'background_saver_submit_put_raw','background_saver_submit_update',
     'background_saver_submit_drop','background_saver_poll_status','background_saver_flush',
 ]
