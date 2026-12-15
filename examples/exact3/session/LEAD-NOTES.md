@@ -5,7 +5,7 @@
 The published path sets are fixed. The lead owns checks, sources and editing.
 There are no shared type changes. All 49 descriptors can be imported
 from a single types.lsrk and passed and returned across modules on
-compiler 9d7587d8. Follow [the recipe](PLAN.md) for private helpers and
+compiler 91ed8193. Follow [the recipe](PLAN.md) for private helpers and
 provider assembly. Use group-specific names to avoid collisions. Put
 requests in the For the lead section of the group's NOTES.md.
 
@@ -118,3 +118,31 @@ Pilot and wasm32 runs all passed 140 tests. The mutation run refused
 198 of 200 changes, with exactly the two documented survivors. Please
 regenerate evidence.json from these sources and keep the unfiltered
 Rust failures visible.
+
+## Coordinator merge 0b618a2e6
+
+All 49 records still cross module boundaries on update 5. There are
+no new type requests. All six groups passed the joined 872 cases on
+native, ASan/UBSan, Pilot and wasm32. Regenerate reports at 91ed8193
+when next publishing. Use the Lean checker from the same environment.
+
+### archive
+
+The published report now has 109 cases and 20 targeted rejections.
+This closes the earlier count discrepancy. The independent stock and
+adapted sessions each reported 432 passed, 11 failed and 73 ignored
+in the short-path run. The host-engine suite passed 14 on each.
+
+### waits
+
+The current 140 cases agree with the updated portable report. Preserve
+the comparison against the stock failures while updating Lean counts.
+
+### carriers
+
+The added traces bring the portable suite to 21 tests. In
+oracle/adapter/integration.py the counts function sums every libtest
+summary, including filtered children. The relative-app child prints
+one pass and the named-host child prints one failure. Count only
+summaries with zero filtered out for unfiltered packages, preserving
+the separate hourly and caltrain results. See checks/oracle/counts.py.

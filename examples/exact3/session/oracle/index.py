@@ -70,11 +70,18 @@ def read_group(name,row,group,evidence=None):
         stats.update(lean={key:data["rung1"][key] for key in ("native64","wasm32")},
                      passed=data["rung2"]["passed"],seeds_rejected=len(data["rung2"]["rejected"]),
                      wasm=data["rung2"]["wasm"],generated=data["rung2"]["generated"])
+        if "integrated" in data:
+            stats["integrated"]=data["integrated"]
+            stats["rung3"]={pkg:{key:value for key,value in data["rung3"][pkg].items()
+                if key in ("exit","matches","only_with_k","only_in_stock")}
+                for pkg in ("public","exact-session","exact-engine-js-carrier","caltrain","hourly")}
     if name=="archive":
         assert data["compiler_pin"]==os.environ["K_PIN"] and data["rust_pin"]==os.environ["EXACT3_PIN"]
         stats.update(lean={key:data["rung1"][key] for key in ("approved","residual")},
                      passed=data["rung2"]["tests"],seeds_rejected=len(data["rung2"]["rejected"]),
                      wasm=data["wasm32"]["passed"],generated=data["rung2"]["generated"])
+        if "pool_stress" in data["rung3"]:
+            stats["pool_stress"]=data["rung3"]["pool_stress"]
         stats["rung3"]={pkg:{key:data["rung3"][pkg][key] for key in
             ("passed","failed","ignored","only_with_k","only_in_stock")}
             for pkg in ("exact-session","exact-session-host-engine")}
@@ -115,6 +122,7 @@ def prepare(name,library):
 def group_env(name):
     env=os.environ.copy()
     env.pop("SES_JOINED",None)
+    env["SES_INDEX_PIN"]=env["K_PIN"]
     if name not in ("checks","sources","editing"):
         # These writers use the parent of the group target as the
         # socket directory. Keep it as short as the lead Cargo target.
@@ -129,7 +137,9 @@ def execute(name,group,library,build):
     implementations=build["groups"]
     prev=path.stat().st_mtime_ns if path.exists() else None
     env=group_env(name)
-    if name in ("archive","waits"):
+    if name=="carriers":
+        env.update(CARGO_PROFILE_DEV_DEBUG="0",CARGO_PROFILE_TEST_DEBUG="0")
+    if name in ("archive","waits","carriers"):
         # Share an unmodified stock control with the same browser
         # dependency as the lead. Only the scratch tree gets a link.
         browser=runpy.run_path("checks/oracle/adapter/browser.py")

@@ -16,7 +16,7 @@ and tagged alternatives. Private state and checked constructors stay
 with their writer. Names begin Ses, ses_, SES_ and test_ses_. Include a
 group prefix on private helpers. For native and wasm32 put one identical
 copy of types.lsrk beside the consumers in scratch and use e.g.
-`from "types.lsrk" import SesAsked`. With compiler update 4, every one
+`from "types.lsrk" import SesAsked`. With compiler update 5, every one
 of the 49 published records can travel by value across native and
 wasm32 module calls. The generated Rust interface borrows 27 of the
 arguments and takes 22 by value. Follow the generated signature for
