@@ -9,9 +9,10 @@ import re
 group = Path(__file__).resolve().parents[1]
 def pin(name,key):
     root=os.environ.get("KPORT")
-    if root and (Path(root)/name).exists():
-        return (Path(root)/name).read_text().strip()
-    return os.environ[key]
+    start = Path(name).read_text().strip()
+    end = (Path(root)/name).read_text().strip() if root and (Path(root)/name).exists() else os.environ[key]
+    assert start==end, f"{name} changed from {start} to {end} during the check"
+    return start
 
 def read(name,pattern):
     log=Path(name).read_text()

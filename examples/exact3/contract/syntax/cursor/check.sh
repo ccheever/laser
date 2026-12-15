@@ -8,6 +8,13 @@ mkdir -p "$TMPDIR"
 here=$(mktemp -d "$TMPDIR/cursor.XXXXXXXX")
 echo "$here"
 cd "$here"
+if [[ -n ${KPORT:-} && -f $KPORT/compiler-pin ]]; then
+    cp "$KPORT/compiler-pin" compiler-pin
+    cp "$KPORT/exact3-pin" exact3-pin
+else
+    printf '%s\n' "${K_PIN:?}" >compiler-pin
+    printf '%s\n' "${EXACT3_PIN:?}" >exact3-pin
+fi
 python3 "$src/oracle/join.py" "$here" lex cursor
 cp joined.lsrk syntax.lsrk
 source "$group_src/oracle/prepare.sh"
