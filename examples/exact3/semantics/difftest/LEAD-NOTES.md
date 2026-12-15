@@ -97,6 +97,7 @@ Import `shared/strings.lsrk` for `script.rs`, `settle.rs`. Use push and next for
 * For `script.rs`, `settle.rs`, replace `script::Item` with `DtItem` via `shared/cases.lsrk`. Use `dt_script_item_` with add, find, set. Preserve Event, Expect, Observe, Settle and Until, including the literal and full wait bound.
 * For `script.rs`, `settle.rs`, replace `script::Expect` with `DtExpect` via `shared/cases.lsrk`. Use `dt_expect_row_` with add, find, set. Select State, Text or Tree with the operator and ordered value list.
 * For `settle.rs`, replace `settle::MutationClock` with `DtMutationClock` via `shared/walk_rows.lsrk`. Use `dt_clock_row_` with add, find, set. Resume the device clock at the last request count using the full counter width.
+* For `launch.rs`, replace `launch::Cache` with `DtLaunchEntry` via `shared/oracles.lsrk`. Use `dt_launch_entry_` with put, find. Cache both launch handles and error strings by ranked epoch and zone.
 
 ### properties
 

@@ -132,3 +132,4 @@ beside each source shows exact call labels and imports.
 | `Oracle.signatures` | [oracles](shared/oracles.lsrk) | `DtSignature` | `dt_oracle_signature_` | add, find, set | Resolve an ordered source signature to parameter and result types by name. |
 | `gate::record` | [outcomes_gate](shared/outcomes_gate.lsrk) | `DtGateRecord` | `dt_gate_record_` | add, find, set | Associate input digest, version, program order and case list. Use the existing gate functions for framing. |
 | `walk::visits` | [walk_rows](shared/walk_rows.lsrk) | `DtVisitCount` | `dt_walk_visits_` | put, find | Retain ranked test-ID visit counts with replacement at capacity. |
+| `launch::Cache` | [oracles](shared/oracles.lsrk) | `DtLaunchEntry` | `dt_launch_entry_` | put, find | Cache both launch handles and error strings by ranked epoch and zone. |

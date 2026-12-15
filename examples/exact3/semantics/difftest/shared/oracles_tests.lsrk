@@ -1,5 +1,5 @@
 from "shared.lsrk" import DtOracle, DtCase, DtCall
-from "oracles.lsrk" import dt_oracle_row_add, dt_oracle_row_find, dt_oracle_row_set, dt_oracle_row_bind, DtStoredFact, dt_stored_fact_add, dt_stored_fact_find, dt_stored_fact_set, DtTranscriptEntry, dt_transcript_add, dt_transcript_find, dt_transcript_set, dt_oracle_call_add, dt_oracle_call_find, dt_oracle_call_set, DtHostFact, dt_host_fact_add, dt_host_fact_find, dt_host_fact_set, DtSignature, dt_oracle_signature_add, dt_oracle_signature_find, dt_oracle_signature_set
+from "oracles.lsrk" import dt_oracle_row_add, dt_oracle_row_find, dt_oracle_row_set, dt_oracle_row_bind, DtStoredFact, dt_stored_fact_add, dt_stored_fact_find, dt_stored_fact_set, DtTranscriptEntry, dt_transcript_add, dt_transcript_find, dt_transcript_set, dt_oracle_call_add, dt_oracle_call_find, dt_oracle_call_set, DtHostFact, dt_host_fact_add, dt_host_fact_find, dt_host_fact_set, DtSignature, dt_oracle_signature_add, dt_oracle_signature_find, dt_oracle_signature_set, DtLaunchEntry, dt_launch_entry_put, dt_launch_entry_find
 
 pub fn test_dt_oracle_row_rows() -> u32:
 	facets no_gc, fuel
@@ -136,4 +136,26 @@ pub fn test_dt_oracle_signature_rows() -> u32:
 	if dt_oracle_signature_find(rows:, name: item.name, start: 0)!=0: return 10
 	if rows.at(1).result_ty!=item.result_ty: return 11
 
+	return 0
+
+pub fn test_dt_launch_entry_rows() -> u32:
+	facets no_gc, fuel
+	var rows: Arena[DtLaunchEntry]=arena_new(0)
+	var item=DtLaunchEntry(epoch: 5, zone: 6, failed: 1, result: 8)
+	if dt_launch_entry_find(rows:, epoch: item.epoch, zone: item.zone, start: 0)!=0xffffffff: return 1
+	if dt_launch_entry_put(edit rows:, value: item, limit: 0)!=0xffffffff: return 2
+	if dt_launch_entry_put(edit rows:, value: item, limit: 2)!=0: return 3
+	var other=item
+	other.epoch=2
+	if dt_launch_entry_put(edit rows:, value: other, limit: 2)!=0: return 4
+	if dt_launch_entry_find(rows:, epoch: item.epoch, zone: item.zone, start: 0)!=1: return 5
+	if dt_launch_entry_find(rows:, epoch: other.epoch, zone: other.zone, start: 0)!=0: return 6
+	item.result=71
+	if dt_launch_entry_put(edit rows:, value: item, limit: 2)!=1 or rows.len!=2: return 7
+	if rows.at(1).result!=item.result: return 8
+
+	other=item
+	other.zone=0
+	if dt_launch_entry_put(edit rows:, value: other, limit: 9)!=1: return 20
+	if dt_launch_entry_find(rows:, epoch: other.epoch, zone: other.zone, start: 0)!=1: return 25
 	return 0

@@ -154,3 +154,39 @@ pub fn dt_oracle_signature_set(edit rows: Arena[DtSignature], id: u32, value: Dt
 	requires id<rows.len
 	rows[id]=value
 	return true
+
+// launch::Cache. Cache both launch handles and error strings by ranked epoch and zone.
+pub record DtLaunchEntry:
+	epoch: u32
+	zone: u32
+	failed: u8
+	result: u32
+
+pub fn dt_launch_entry_find(rows: Arena[DtLaunchEntry], epoch: u32, zone: u32, start: u32) -> u32:
+	requires start<=rows.len
+	for i in start..<rows.len:
+		let row=rows.at(i)
+		if row.epoch==epoch and row.zone==zone: return i
+	return 0xffffffff
+
+pub fn dt_launch_entry_put(edit rows: Arena[DtLaunchEntry], value: DtLaunchEntry, limit: u32) -> u32:
+	facets no_gc, fuel
+	requires rows.len<=limit
+	if value.failed>1: return 0xffffffff
+	var at=rows.len
+	for i in 0..<rows.len:
+		let row=rows.at(i)
+		if row.epoch==value.epoch and row.zone==value.zone:
+			rows[i]=value
+			return i
+		if (row.epoch>value.epoch) or (row.epoch==value.epoch and row.zone>value.zone):
+			at=i
+			break
+	let count=rows.len
+	if count==limit: return 0xffffffff
+	if not rows.push(value): return 0xffffffff
+	for j in 0..<count-at:
+		let prev=rows.at(count-j-1)
+		rows[count-j]=prev
+	rows[at]=value
+	return at
