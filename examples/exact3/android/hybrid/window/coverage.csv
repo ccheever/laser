@@ -1,0 +1,4 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+android/hybrid/src/window.rs,914,src,untouched,0,,Pending group check.
+android/hybrid/src/window_url_tests.rs,126,test,untouched,0,,Pending group check.
+android/hybrid/tests/defect_spurious_history_entries.rs,882,test,untouched,0,,Pending group check.
