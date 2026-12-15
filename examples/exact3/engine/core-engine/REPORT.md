@@ -25,7 +25,35 @@ The root coverage.csv contains the four paint paths. Partial counts
 include lines still implemented in Rust. Thirteen group directories
 remain absent.
 
-## Latest integration at aa1a78cb3
+## Lead comparisons and integration before the 006 refresh
+
+The 101-input check at 32be431bd exited zero in differential mode.
+The combined builds had 8,828 approvals and 7,723 residuals per target.
+The seven lead suites passed 205 tests on each arm and Wasm, with
+108 targeted changes rejected. This run used the isolated stock Cargo
+target and completed the generated catalogue, expression, URL and
+byte-admission comparisons. See oracle/differential-32be431bd.json.
+
+The 100-input adapter at 0ff3ea538 matched 403 observations and passed
+41 worker tests plus 89 library tests with four ignored. The stock and
+adapted contract builds both exited 101 on the missing clipboard field.
+Regenerating that fixture in scratch allowed 326 passes with six ignored.
+The retry exited 1. See oracle/integration-0ff3ea538.json.
+
+The native group's adapter passed 81 unit, 41 worker and 14 native
+view tests. Its regenerated-fixture run passed 279 with two ignored.
+The same three mirror tests as in stock failed. The group exited 1.
+
+## Lead comparisons after the 006 refresh
+
+All 640 event-posting observations matched the pinned method in four
+configurations. Each arm and Wasm passed 24 tests and rejected seven
+targeted faults. The subsequent clock suffix comparison matched 338
+traces, passed 25 tests per arm and Wasm and rejected four clock
+changes. Each measurement used synthetic peers. The suites overlap.
+See engine/oracle/post-comparison.json and clock-comparison.json.
+
+## Group integration at aa1a78cb3
 
 The only incoming change affected fields reporting and its mutation
 results. No layout or ledger changed. The 98-input build before the new
