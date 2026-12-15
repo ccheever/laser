@@ -2,7 +2,7 @@
 
 Experimental port of exact-js-ibex. The reply string encoder is in K.
 The other twelve source files still need Rust. [Coverage](coverage.csv)
-identifies the portions tested through K. The table below is the original
+identifies the portions tested through K. The [audit response](AUDIT-RESPONSE.md) covers F1–F6. The table below is the original
 interface plan. The working entry points follow the table.
 Run `./check.sh` with the environment described below. The [dependency probes](repro/README.md) identify the missing operations and verify the corrected origin normalization case.
 
@@ -65,31 +65,38 @@ a trusted caller and validated plan tables.
 | Rust work | K entries and state | Still in Rust |
 |---|---|---|
 | wire/strings.rs | measure, reservation, string. Choose exact or conservative capacity, check limits, decode scalars, replace unpaired surrogates and commit the UTF-8 frame. | The caller in wire.rs lends a Vec tail and truncates unused capacity. |
-| wire.rs | list, typed, args, reserve, element_width, room, collection, charge, index. Fixed traversal stacks, error precedence, growth and charge policy. | Lend plan rows, allocate storage, perform guest conversions and consume VM charges. |
-| actor.rs | open_actor, schedule, cancel, advance, shutdown, can_turn, actor_result, origin, insert_origin, grant. Six-word clock, slot triples and length-prefixed grant keys. | Labels, backing buffers and engine lifetime. The vendored grants implementation normalizes host labels. |
-| capsec.rs | admit, apply, turn_reset, release, epoch, live, commit. Five counters per account and epoch-aware release. | Grant store, account lookup, lock, lease lifetime and VM bindings. |
-| capsec_carriers.rs | http_step, follow, receive, redirect, sensitive, ipv4, ipv6. Four-word response cursor orders read, debit, reservation and publication. | Backend handles, URL joins, grants, transport, Vec and session. |
-| host.rs | seed, fill, draw, refilled, view, prelude, algorithm, digest, entropy, console and vendored crypto_format_uuid. K evolves stream words and checks log capacity. | OS entropy, synchronization, VM callbacks and heap loans. |
-| lib.rs | cache, promise, ibc_end, turn_fuel, frames, exc, message. Check section extent, compute limits, choose fault precedence and escape diagnostics. | Instruction verification, exception facts, realm, GC, evaluation and execution. |
-| carrier.rs and runtime.rs | app_source, invoke, worker, signature, row, answer. K sequences validation, retirement, execution, worker requests and signature traversal. | Plans, shapes, dispatcher, worker thread and engine. |
-| carrier/local.rs | local_allowed, local_op, local_ticket, local_reply, local_wait. K manages pending IDs, slot reuse and reply frames. | JSON conversion, backing storage, result shapes and VM roots. |
-| turn_host.rs | binding, callback, install, pump, pending. Two words order drain, inspection, charge, resolution and call. | Callback loan, guest primitives and fault values. |
-| web_events.rs | poll, stored, listener, propagate, abort. Poll cadence, snapshot limit, removal and fault policy. | GC-traced slots, properties, events and callbacks. |
-| intl.rs | style, option, currency, fraction, digits, truth. Interpret formatter options, defaults and numeric bounds. | Guest coercion, catalogue and caches. |
+| wire.rs | list, typed, args, count_ok, number_ok, reserve, element_width, room, collection, charge, index. Fixed traversal stacks, error precedence, growth and charge policy. | Lend plan rows, allocate storage, perform guest conversions and consume VM charges. |
+| actor.rs | open_actor, schedule, cancel, advance, delivery, shutdown, can_turn, actor_result, origin, insert_origin, grant. Six-word clock, slot triples, due label actions and length-prefixed grant keys. | Labels, backing buffers and engine lifetime. The vendored grants implementation normalizes host labels. |
+| capsec.rs | admit, apply, turn_reset, drop_lease, epoch, live, commit. Five in-place counters per account and epoch-aware release. | Grant store, account lookup, lock, lease lifetime and VM bindings. |
+| capsec_carriers.rs | http_step, follow, receive, redirect, location, sensitive, ipv4, ipv6. Four-word response cursor orders read, debit, reservation and publication. | Backend handles, URL joins, grants, transport, Vec and session. |
+| host.rs | seed, fill, draw, refilled, view, prelude, algorithm, digest, entropy, console, line and vendored crypto_format_uuid. K evolves stream words and checks log capacity before writing log bytes. | OS entropy, synchronization, VM callbacks and heap loans. |
+| lib.rs | cache, promise, ibc_end, trailing, turn_fuel, frames, exc, message. Check section extent, compute limits, choose fault precedence and escape diagnostics. | Instruction verification, exception facts, realm, GC, evaluation and execution. |
+| carrier.rs and runtime.rs | app_source, invoke, worker, signature, row, param, answer, name_find, name_add. K maintains the sorted source index and sequences validation, retirement, execution, worker requests and signature traversal. | Plans, shapes, dispatcher, worker thread and engine. |
+| carrier/local.rs | local_allowed, local_op, local_ticket, local_reply, local_wait, name_find, name_add. K manages allowed keys, pending IDs, slot reuse and reply frames. | JSON conversion, backing storage, result shapes and VM roots. |
+| turn_host.rs | binding, arguments, callback, install, pump, pending. Two words order drain, inspection, charge, resolution and call. | Callback loan, guest primitives and fault values. |
+| web_events.rs | poll, stored, listener, visit, propagate, abort. Poll cadence, snapshot limit, removal and fault policy. | GC-traced slots, properties, events and callbacks. |
+| intl.rs | locale, style, option, currency, fraction, digits, truth. Interpret formatter options, defaults and numeric bounds. | Guest coercion, catalogue and caches. |
+
+The source and local-operation indexes use IbxName records. K writes
+the sorted descriptors, appends key bytes and returns stable indices
+for opaque Rust shapes. A duplicate replaces the value in its old
+slot. Rust allocates the three buffers and lends initialized rows to K
+for each operation. The index cannot represent a key pool larger than
+u32 or more than u32::MAX rows. This restriction, live VM operations
+and the remaining Rust shape graph keep both rows partial.
 
 ## Reproduction
 
 Run in this directory. Set LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR,
 CARGO_TARGET_DIR, K_PIN, EXACT3_PIN and RUSTUP_TOOLCHAIN. Set RUST_TREE
 to the Exact3 checkout for harvest,
-integration and benchmarking. In the lane shell use
-`export RUST_TREE="$LANE_ROOT/rust"` after sourcing lane-env.sh.
+integration and benchmarking. The build-only mode needs no Exact3 source.
 Output goes under CARGO_TARGET_DIR/ibx-check. Use the pinned compiler,
-Node, Cargo with the locked offline dependencies and LLVM ar.
+Node, wasm-ld, a native linker compatible with the SDK, Cargo with the locked offline dependencies and LLVM ar.
 The offline test uses Cargo directly. No Cargo deps directory is assumed.
 The recorded run used the following environment.
 
-* K_PIN `91ed8193ec878057442a32463ff2c33e4a7b57be`
+* K_PIN `335a4d4504eec71fe52b2eec6c4cfcbad0c7b039`
 * EXACT3_PIN `fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f`
 * `rustc 1.100.1 (20ddd0171 2026-11-25)`
 
@@ -101,7 +108,7 @@ The recorded run used the following environment.
   comparisons. Each mutant must produce an actual failed test. The
   script restores the stock sources in scratch before applying the
   adapters, then runs the original Ibex and Android session suites.
-  Three supplemental comparisons exercise the remaining calls.
+  Supplemental checks exercise the remaining calls and challenge writer publication.
   A successful run writes `$CARGO_TARGET_DIR/ibx-check/evidence.json`.
   The [committed evidence](evidence.json) is a copy of a successful run.
 * `./check.sh replay` checks stored vectors and writes replay.json in the output directory.
@@ -109,7 +116,9 @@ The recorded run used the following environment.
   and runs library tests. It leaves the full evidence alone.
 * `./check.sh bench` builds the optimized mixed-text comparison and
   writes `$CARGO_TARGET_DIR/ibx-check/paired.txt`. See the
-  [recorded timings](oracle/paired.txt).
+  [recorded timings](oracle/paired.txt). Next run
+  `python3 oracle/bench_names.py` for the [name index](oracle/paired-names.txt).
+  Use `python3 oracle/ratios.py` to summarize the committed pairs.
 
 All check modes leave tracked files unchanged. Rust writes fresh answers
 under the output directory. The check compares them byte for byte with
@@ -153,18 +162,25 @@ missing K calls. It resets its markers before integration. Each mark
 follows the native return and status check. The [manifest](oracle/calls.tsv)
 lists the required symbols for each source. Only the adapted suites and
 their supplemental comparisons can satisfy it. The latter compare the
-Intl and carrier vectors and a local-call trace against Rust. This covers
+Intl, runtime and carrier vectors and a local-call trace against Rust. This covers
 reply, cancellation, unknown ID, repeat completion and the two
 checked counter overflows. The check removes one symbol at a time from
 the observed set to confirm that each missing call causes rejection.
 It also verifies the file inventory, newline counts and the original
 Rust test bytes against the pin. The writer calls ibx_measure internally
-and the generated tests exercise it directly.
+and the generated tests exercise it directly. The supplemental
+[writer probe](oracle/publication.rs) tests both bindings after a
+successful native return and checks their effects on the caller.
+It also rejects a control that invokes both bindings and publishes
+the Rust result. It checks that a trap surfaces with its original
+kind and that the caller keeps the old prefix.
 
 [Generated inputs](oracle/generated.rs) exercise typed and untyped frames,
 Latin-1, UTF-16, URL keys with grant decisions, section extents after
 Rust header validation, sensitive header names, app source selection,
-runtime signatures and [local operations](oracle/generated_local.rs).
+runtime signatures, [local operations](oracle/generated_local.rs),
+[Location fields and sorted name lookups](oracle/generated_names.rs).
+The UTF-16 run also compares complete eight-unit blocks around U+0080.
 Each has at least one million comparisons. Two
 more sweeps compare diagnostics on every Unicode scalar. Check bytes,
 public error text, reservation and guard bytes where applicable. NaN
@@ -173,34 +189,52 @@ signed zeros. These paths return bytes, integer decisions or statuses.
 No platform transcendental functions or serde derives supply a K answer.
 The Wasm tests link a 1 MiB stack. A separate Wasm measurement expands
 Latin-1 to exactly 64 MiB and then tries one extra output byte.
+The list reader receives an actual string one byte below, at and
+one byte over the same cap. A separate Wasm fixture checks name
+insertion in initialized storage including the bytes on refusal.
 
 ## Mutation checks
 
-Run from this directory after setting the environment above. The
-default sample uses 40 faults per implementation file. A surviving
-fault gives a nonzero exit status. Retain each report for inspection.
+Run from this directory in the same environment. The full check uses
+separately named copies of the module and tests for each directed edit.
+Only unchanged dependency definitions are shared. It requires a common
+failed test on all three Laser arms for each edit.
+
+For the wider sample, the following commands run the audit examples,
+seed 40 faults per implementation file and replay earlier survivors.
 
 ```sh
-for file in *.lsrk; do
-    kmutate "$file" --root "$PWD" --jobs 2 --run "python3 oracle/mutate.py ${file%.lsrk}" \
-        --out "$CARGO_TARGET_DIR/${file%.lsrk}.tsv"
-done
+python3 oracle/audit_faults.py
+python3 oracle/sample.py "$CARGO_TARGET_DIR/ibx-sample" *.lsrk
 python3 oracle/recheck.py
 ```
 
-The [original samples](oracle/kmutate.tsv) precede the tests written
-for their survivors. Columns are one-based character positions, counting
-a tab as one character. The [recheck results](oracle/rechecked.tsv) name the failing tests.
-The recheck applies each previously surviving
-edit to a fresh in-memory source and requires a named Wasm test failure,
-except for [equivalent edits](mutation-survivors.tsv). It builds and runs
-the unmodified module first. The default seed and source remain fixed.
-The directed mutations in the full run are separate. The standalone
-[probes](repro/README.md) cover the outstanding dependency boundaries.
+The sample driver gives kmutate the implementation file, the fixed
+prefix and the vector tests in a private root. It checks the exact
+joined text against the ordinary replay before running the copies.
+The driver retains reports with survivors for inspection. To sample
+using the entire crate root, run the following for a chosen file.
 
-Scaffolding totals are 2,183 lines of Rust oracle, 119 of benchmarking,
-1,325 of Rust adapter templates, 1,007 of Python including adapter assembly,
-616 of K replay support, 33 of JavaScript, 12 of shell and 112
-mutation manifest rows. Additional mutations are in oracle/run.py.
-Generated replay text adds 2,872 lines. The separate dependency probes
-add 83 K, 41 Python and 10 Rust lines. These counts exclude ported source.
+```sh
+file=capsec_carriers.lsrk
+kmutate "$file" --root "$PWD" --jobs 2 --run "python3 oracle/mutate.py ${file%.lsrk}" \
+    --out "$CARGO_TARGET_DIR/${file%.lsrk}.tsv"
+```
+
+The [first sample](oracle/kmutate.tsv) and [audit sample](oracle/audit-sample.tsv)
+record the results before adding tests for their survivors. Columns
+are one-based character offsets, counting tabs as one character.
+Each [first recheck](oracle/rechecked.tsv) and [audit recheck](oracle/audit-rechecked.tsv)
+names a failing test. The recheck first runs the unchanged module, then
+requires a named Wasm failure for each distinct surviving edit except
+the [documented equivalents](mutation-survivors.tsv). These samples
+are separate from the always-on directed tests and the
+[dependency witnesses](repro/README.md).
+
+Scaffolding includes 2,483 lines of Rust oracle code, 266 of benchmarking,
+1,430 of Rust adapter templates, 1,336 of Python including adapter assembly,
+828 of K replay support, 89 of JavaScript, 12 of shell and 122 mutation
+manifest rows. More directed changes are in oracle/run.py. Generated
+case files add 2,886 lines. Separate dependency probes add 83 K,
+41 Python and 10 Rust lines. The implementation has 1,438 K lines
+before dependencies.
