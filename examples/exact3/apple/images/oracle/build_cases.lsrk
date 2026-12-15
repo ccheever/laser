@@ -12,3 +12,23 @@ pub fn test_aim_limits() -> bool:
 	if aim_lines(src: b"//!",edit buf:): return false
 	if aim_result(4294967295)!=4294967295: return false
 	return aim_result(4294967296)==AIM_LIMIT and aim_result(4294967297)==AIM_LIMIT
+
+pub fn test_aim_needle_mismatch() -> bool:
+	let decl=b"pub unsafe extern \"C\" fn "
+	let anchor=b"#[no_mangle]\n"
+	let name=b"exact_image"
+	if b"pub unsafe extern \"D\" fn ".eq_at(0,decl): return false
+	if b"#[no_manglf]\n".eq_at(0,anchor): return false
+	if b"exact_images".eq_at(0,name): return b"exact_imahe".eq_at(0,name)==false
+	return false
+
+pub fn test_aim_pack_boundary() -> bool:
+	var exact: Arena[u8]=arena_new(2)
+	if not aim_lines(src: b"x",edit buf: exact): return false
+	if exact.len!=2 or exact[0]!=120 or exact[1]!=10: return false
+	if exact.push(0): return false
+	var tiny: Arena[u8]=arena_new(1)
+	if aim_lines(src: b"x",edit buf: tiny): return false
+	var buf: FixedArray[u8,3]=fixed_new()
+	let n=aim_emit(edit dst: buf.as_mut_slice(),pos: 1,bytes: b"abc")
+	return n==4 and buf[0]==0 and buf[1]==97 and buf[2]==98

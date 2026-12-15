@@ -15,7 +15,7 @@ def verify(folder=Path('oracle')):
         if src.name=='types.lsrk': continue
         lines=src.read_text().splitlines()
         rows=records(folder/(src.name+'.tsv'))
-        assert len(rows)==(17 if src.name=='owner.lsrk' else 40),src
+        assert len(rows)=={'owner.lsrk':17,'build.lsrk':50}.get(src.name,40),src
         for row in rows:
             assert row['file']==src.name and row['source'].strip()==lines[int(row['line'])-1].strip(),row
             if row['result']=='SURVIVED':

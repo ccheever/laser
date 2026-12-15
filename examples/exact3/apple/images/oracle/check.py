@@ -41,7 +41,8 @@ def seed(before,after):
 
 def replay():
     lines=Path('oracle/exports.tsv').read_text().splitlines()
-    tests=build.cases()+runtime.cases()+[Path('oracle/private.lsrk').read_text()]
+    tests=build.cases()
+    if mode!='generation': tests+=runtime.cases()+[Path('oracle/private.lsrk').read_text()]
     for i,line in enumerate(lines):
         src,err,dst=line.split('\t')
         n=len(dst)//2
@@ -58,6 +59,12 @@ def replay():
 ''')
     program=work/'cases.lsrk'
     program.write_text(source+'\n'.join(tests))
+    if mode=='generation':
+        wasm=work/'generation.wasm'
+        run(laser,'build',program,'--lean','--target=wasm32','-o',wasm)
+        count=int(run('node','oracle/wasm.js',wasm))
+        assert count==len(re.findall(r"^(?:pub )?fn test_",program.read_text(),re.M))
+        return
     log=run(laser,'test',program,'--pilot-fuel','200000000')
     print(log[-500:])
     passed,total=map(int,re.search(r'(\d+)/(\d+) passed',log).groups())
@@ -70,7 +77,9 @@ def replay():
     return dict(three_arm=passed,wasm=count)
 
 source='\n'.join(Path(n).read_text() for n in Path('order').read_text().splitlines())+'\n'
-if mode=='replay':
+if mode=='generation':
+    source='\n'.join(Path(n).read_text() for n in ['vendor/base/text.lsrk','types.lsrk','export.lsrk','build.lsrk'])+'\n'
+if mode in ('replay','generation'):
     replay()
     sys.exit()
 store=work/'store.lsrk'

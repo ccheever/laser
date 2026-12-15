@@ -8,6 +8,8 @@ if [ "$#" -eq 0 ]; then
 fi
 for file in "$@"; do
   export AIM_MODE=replay
+  limit=40
+  if [ "$file" = build.lsrk ]; then export AIM_MODE=generation; limit=10000; fi
   if [ "$file" = owner.lsrk ]; then export AIM_MODE=owner; fi
   status=0
   case "$file" in
@@ -16,7 +18,7 @@ for file in "$@"; do
     *) exit 2 ;;
   esac
   rm -f "$TMPDIR/$file.tsv"
-  kmutate "$file" --root . --max 40 --jobs 1 --timeout 45 --out "$TMPDIR/$file.tsv" --run 'if [ -n "${LANE_ROOT:-}" ]; then . "$LANE_ROOT/lane-env.sh"; fi; ./check.sh "$AIM_MODE"' || status=$?
+  kmutate "$file" --root . --max "$limit" --jobs 1 --timeout 45 --out "$TMPDIR/$file.tsv" --run 'if [ -n "${LANE_ROOT:-}" ]; then . "$LANE_ROOT/lane-env.sh"; fi; ./check.sh "$AIM_MODE"' || status=$?
   if [ "$status" != 0 ]; then
     [ "$file" = storage.lsrk ] && [ "$status" = 1 ] || exit "$status"
   fi
