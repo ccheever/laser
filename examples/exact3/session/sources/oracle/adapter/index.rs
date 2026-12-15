@@ -59,7 +59,14 @@ impl Index {
         std::str::from_utf8(&self.bytes[off..off + self.rows[row + 1] as usize]).unwrap()
     }
     fn revision(&self, name: &str) -> Option<&str> {
-        let off = self.rows[self.lookup(name)? + 6] as usize;
+        let at = k::ses_sources_file(&self.rows, &self.bytes, name.as_bytes()).unwrap();
+        if at < 0 {
+            return Some("builtin");
+        }
+        if at == 0 {
+            return None;
+        }
+        let off = self.rows[at as usize + 6] as usize;
         Some(std::str::from_utf8(&self.bytes[off..off + 16]).unwrap())
     }
     fn contracts(&self) -> impl Iterator<Item = (&str, &Path, Option<&str>)> {
@@ -209,5 +216,48 @@ impl Sources {
                 _ => unreachable!(),
             }
         }
+    }
+}
+
+impl Sources {
+    pub fn mounted_identity(&self, found: &Found) -> Result<Identity, String> {
+        let node = &found.node;
+        let instance = found.site.instance.as_ref();
+        let file = instance.and_then(|i| i.file.as_deref());
+        let mut dst = [0; 96];
+        let n = k::ses_sources_mounted(
+            &self.index.rows,
+            &self.index.bytes,
+            found.file.as_bytes(),
+            node.keys.is_some(),
+            node.use_id.is_some(),
+            node.use_id.unwrap_or_default(),
+            instance.is_some(),
+            instance.map_or(0, |i| i.use_id),
+            file.is_some(),
+            file.unwrap_or_default().as_bytes(),
+            &mut dst,
+        )
+        .unwrap();
+        if n != 0 {
+            return Err(String::from_utf8(dst[..usize::try_from(n).unwrap()].to_owned()).unwrap());
+        }
+        let mut id = self
+            .identity(
+                found.place(),
+                node.keys.clone().unwrap(),
+                node.test_id.as_deref(),
+            )
+            .unwrap();
+        if let Some(call) = instance {
+            let place = Place {
+                file: file.unwrap().into(),
+                start: call.source.start,
+                end: call.source.end,
+            };
+            id.use_id = Some(call.use_id);
+            id.call = Some(self.caller(place).unwrap());
+        }
+        Ok(id)
     }
 }

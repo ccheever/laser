@@ -19,12 +19,12 @@
       "$LASER build $BUILD/sources.lsrk --lean --release --target=wasm32 -o $BUILD/sources.wasm"
     ],
     "native64": {
-      "approved": 182,
-      "residual": 156
+      "approved": 195,
+      "residual": 157
     },
     "wasm32": {
-      "approved": 182,
-      "residual": 156
+      "approved": 195,
+      "residual": 157
     }
   },
   "rung2": {
@@ -71,11 +71,19 @@
       "$LASER test $BUILD/mutant_33.lsrk --json",
       "$LASER test $BUILD/mutant_34.lsrk --json",
       "$LASER test $BUILD/mutant_35.lsrk --json",
-      "$LASER test $BUILD/mutant_36.lsrk --json"
+      "$LASER test $BUILD/mutant_36.lsrk --json",
+      "$LASER test $BUILD/mutant_37.lsrk --json",
+      "$LASER test $BUILD/mutant_38.lsrk --json",
+      "$LASER test $BUILD/mutant_39.lsrk --json",
+      "$LASER test $BUILD/mutant_40.lsrk --json",
+      "$LASER test $BUILD/mutant_41.lsrk --json",
+      "$LASER test $BUILD/mutant_42.lsrk --json",
+      "$LASER test $BUILD/mutant_43.lsrk --json",
+      "$LASER test $BUILD/mutant_44.lsrk --json"
     ],
     "invalid_utf8": 499968,
     "iterations": 1000000,
-    "named_manifests": 490947,
+    "named_manifests": 484911,
     "stale": 521721,
     "adapter_skips_rejected": [
       "ses_shift_range",
@@ -92,21 +100,23 @@
       "ses_sources_resolve",
       "ses_provenance_request",
       "ses_provenance_callers",
+      "ses_sources_file",
+      "ses_sources_mounted",
       "ses_sources_unique",
       "ses_sources_anchor",
       "ses_sources_manifest",
       "ses_sources_parent",
       "ses_sources_name"
     ],
-    "passed": 199,
+    "passed": 250,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "wasm": 199,
-    "vectors": 195,
-    "sha256": "0f331285dc31ce1603638d855b926d76c5a3d0babfd4c23dea0306422d0cf9ab",
+    "wasm": 250,
+    "vectors": 245,
+    "sha256": "588cf9cddcaf77313707bedaaec3f789fa75d3e519dbb51882e31f6bd5cab548",
     "rejected": [
       "if first>=limit:\tif first>limit:",
       "if last>=limit:\tif last>limit:",
@@ -144,7 +154,15 @@
       "if event>=16: return -1\tif event>=16: break",
       "if not in_package and contains_app: return 0\tif in_package and contains_app: return 0",
       "if relative[i]==92:\tif relative[i]==47:",
-      "if dst.len<text.len: return -2\tif dst.len<=text.len: return -2"
+      "if dst.len<text.len: return -2\tif dst.len<=text.len: return -2",
+      "if event>=16: return -1\tif event>16: return -1",
+      "var pending=false\tvar pending=true",
+      "if not keys:\tif keys:",
+      "if name.len>=6 and name.eq_at\tif name.len>=6 and not name.eq_at",
+      "if n==0 and (has_use!=instance\tif n==0 and (has_use==instance",
+      "has_use and use_id!=site_id\thas_use and use_id==site_id",
+      "if not has_file:\tif has_file:",
+      "if t.len<2 or dst.len<16\tif t.len<2 and dst.len<16"
     ]
   }
 }

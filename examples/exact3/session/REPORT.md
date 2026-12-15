@@ -15,15 +15,16 @@ have separate writer assignments.
 
 The rows are in checks/coverage.csv and sources/coverage.csv. GROUPS.tsv is the
 writer inventory. The root check audits the partition and calls the
-group checks in dependency order. Its summary is evidence.json. The commands, pins, counts,
-cases and failure output are in checks/evidence.json.
+group checks in dependency order. Its summary is evidence.json. The
+commands, pins, counts and failure output are in checks/evidence.json
+and sources/evidence.json.
 
 ## Results
 
 * The inventory check accounted for each Rust file exactly once.
   Compiler 9d7587d8 passed the 49 cross-file record calls on all
   three native test arms, wasm32 and through generated Rust bindings.
-  The joined library had 429 Lean approvals and 408 residual sites
+  The joined library had 442 Lean approvals and 409 residual sites
   per target.
 * For checks, native64 and wasm32 each had 247 Lean approvals and 252 residual sites.
   All 283 tests passed on native O3, ASan/UBSan, Pilot and wasm32 via Node.
@@ -36,14 +37,16 @@ cases and failure output are in checks/evidence.json.
 * The 11 paired samples for owned failure messages gave a median
   paired overhead of 58.1% for K. Each process peaked at 1.5 MiB RSS.
   See checks/bench.json for raw samples.
-* The source suite regenerated 195 stock vectors and ran 199 cases
-  per arm, including wasm32. Lean approved 182 sites and retained
-  156 residual checks per target. The check rejected 37 seeded
-  faults and 19 dropped adapter calls. One million generated edits
+* The source suite regenerated 245 stock vectors and ran 250 cases
+  per arm, including wasm32. Lean approved 195 sites and retained
+  157 residual checks per target. The check rejected 45 seeded
+  faults and 21 dropped adapter calls. One million generated edits
   matched Rust, including 521,721 stale results. All 499,968 invalid
   UTF-8 suffixes were refused. A million manifest inputs agreed,
-  including 490,947 with names.
-* The range workload gave medians of 43.11 ms for Rust and 92.23 ms
+  including 484,911 with names. The separate source mutation sample caught
+  37 of 38 changes. The remaining case is documented in
+  sources/mutation-survivors.tsv.
+* The range workload gave medians of 40.03 ms for Rust and 87.70 ms
   for K. Each peaked at 1.5 MiB. See sources/bench.json.
 * The last repository gate passed 22 cap tests, issue formatting
   and 1,840 references with zero errors or unchecked items.

@@ -13,7 +13,7 @@ Only the [coverage table](coverage.csv) records credit.
 | Sources::name_at, text, file_revision, root, app_design, local_imports, contracts | ses_sources_find, ses_sources_entry, ses_sources_contract | Snapshot owns an ordered index and validated text spans. |
 | Sources::accept, revision, contract_revision, publication_contract_revision | ses_sources_accept, ses_sources_revision | Writer publishes new graph digests only after a successful update. Compiler owns its publication label. |
 | Sources::check_files_except, verify, public_error | ses_sources_check, ses_sources_verify | K chooses files, checks bytes and writes diagnostics. |
-| Sources::identity, mounted_identity, caller, resolve, test_ids | ses_sources_resolve, ses_sources_anchor, ses_sources_unique | Selection owns its caller evidence. Syntax provider owns parsed extents. |
+| Sources::identity, mounted_identity, caller, resolve, test_ids | ses_sources_resolve, ses_sources_anchor, ses_sources_unique, ses_sources_mounted, ses_sources_file | Selection owns its caller evidence. Syntax provider owns parsed extents. |
 | Provenance and DevelopmentLocations | ses_provenance_request, ses_provenance_callers | The engine owns its scene and development data. Readers receive projections without mutating a turn. |
 
 ## Build and evidence
@@ -50,5 +50,31 @@ file and revision, the next two are the byte range, and the last marks
 publication. A stale place stops the pass and retains earlier changes.
 A caller slice is invalidated on movement. The contract parser still
 provides use and attribute spans. K checks the occurrence count and
-the saved offset, refuses duplicate anchors, and selects byte ranges
+the saved offset, refuses duplicate anchors and selects byte ranges
 from the declared line and column. The engine retains the scene.
+
+
+The mounted-identity check takes presence flags separately from use
+ordinals. Zero is a valid ordinal. It checks row keys first, then
+the declaration, agreement of the two use slots, the caller file
+and finally the caller source. A successful response permits the
+Rust projection to assemble the typed identity. The builtin file
+slot is -1, a missing source is zero and live graph slots are positive.
+
+## Calls for other groups
+
+Use the public declarations in shift.lsrk, graph.lsrk, readers.lsrk,
+anchors.lsrk and names.lsrk. Keep the loans alive through a synchronous
+call. Retain the publication revision across a host request. A second
+edit requires a new lookup before applying its result.
+
+| Entry | Result and action |
+|---|---|
+| ses_sources_read | Zero skips the row. One takes an overlay. Two requests host bytes. |
+| ses_sources_accept | A positive result is the new row offset. Grow on -1 and reject invalid name bytes on -2. An invalid file body still has a revision. |
+| ses_sources_find, ses_sources_entry | The lookup returns zero for no row. Entry returns byte count, -1 for a short output or -2 for missing or non-text content. |
+| ses_sources_revision | Pass a 16-byte output. Select the contract-only or complete graph with the only flag. |
+| ses_sources_contract | Begin at zero and pass each returned row back as cursor until the result is zero. |
+| ses_sources_check | Pass completed=false first. Read only on -1. Return the bytes or the I/O message with completed=true. Zero succeeds, a positive length selects the diagnostic, -2 signals an inconsistent row and -3 a short output. |
+| ses_sources_resolve | Codes 1 and 5 request a unique use or literal lookup. Resume with 1 for no match or 2 for a unique match. Codes 2, 3 and 7 refuse a changed use, an absent use identity or a stale declaration. Codes 4 and 6 keep or replace the declaration. |
+| ses_shift_apply | Zero commits the entire edit. A positive one-based row is stale. Commit only the earlier flagged rows. A malformed loan returns -1 before movement. |

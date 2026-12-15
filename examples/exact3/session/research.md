@@ -174,8 +174,8 @@ now reject all three. No session code executes in the two style tests.
 
 The [range benchmark](sources/bench.json) exercises 100,000 lookups
 across 32 lines of UTF-8 with CRLF, consecutive newlines and non-ASCII
-text. Eleven triples gave median Rust, K and control times of 43.11,
-92.23 and 43.63 ms. Peak RSS was 1.5 MiB on either side. K checks the
+text. Eleven triples gave median Rust, K and control times of 40.03,
+87.70 and 43.98 ms. Peak RSS was 1.5 MiB on either side. K checks the
 UTF-8 loan on every call. Rust already holds a validated string.
 
 The source adapter is compiled next to stock Rust in a disposable
@@ -188,3 +188,23 @@ one child process. The parent requires the trace of the omitted call
 and a failed assertion or panic. A normal run brackets those children.
 A two-wrapper app is necessary for the engine to return the enclosing
 use records that test this bridge.
+
+
+## Mounted sources and file checks
+
+The reference generates 48 combinations of row keys, ordinary,
+missing and builtin declarations, instance presence and use IDs
+(including zero). The K replay checks the refusal bytes in order.
+The adapter differential compares each full successful Identity
+as well. The original Rust module is also included unchanged in
+the example so its private advance_graph, contract_revision and
+read_contracts methods serve as controls for the same graph labels,
+changes and overlays.
+
+A fresh mutation sample exposed a missing unfinished array, a
+top-level string and an index containing the count without the byte
+cursor. Those cases are now in the suite. A nonterminal pull event
+must advance the cursor. The only reachable completion with no
+advance has already returned. The [ledger](sources/mutation-survivors.tsv)
+explains why relaxing that defensive comparison cannot change a
+result using the current shared reader.

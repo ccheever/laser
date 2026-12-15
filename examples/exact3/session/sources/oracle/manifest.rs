@@ -9,6 +9,8 @@ pub fn expected(text: &[u8]) -> Option<String> {
 pub fn cases() -> Vec<&'static [u8]> {
     vec![
         b"",
+        b"[",
+        br#""standalone""#,
         b"{}",
         br#"{"name":"@app/core"}"#,
         br#"{"name":""}"#,

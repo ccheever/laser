@@ -35,3 +35,11 @@ if event>=16: return -1	if event>=16: break
 if not in_package and contains_app: return 0	if in_package and contains_app: return 0
 if relative[i]==92:	if relative[i]==47:
 if dst.len<text.len: return -2	if dst.len<=text.len: return -2
+if event>=16: return -1	if event>16: return -1
+var pending=false	var pending=true
+if not keys:	if keys:
+if name.len>=6 and name.eq_at	if name.len>=6 and not name.eq_at
+if n==0 and (has_use!=instance	if n==0 and (has_use==instance
+has_use and use_id!=site_id	has_use and use_id==site_id
+if not has_file:	if has_file:
+if t.len<2 or dst.len<16	if t.len<2 and dst.len<16

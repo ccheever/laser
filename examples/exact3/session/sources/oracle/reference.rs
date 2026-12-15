@@ -136,6 +136,10 @@ fn graphs() {
             snapshot.revision()
         ])
     );
+    for found in fixture::mounted() {
+        let result = snapshot.mounted_identity(&found);
+        println!("{}", json!(["identity", fixture, found, result.err()]));
+    }
     for text in [fixture.as_bytes(), b"changed", b"\xff", b""] {
         std::fs::write(&entry, text).unwrap();
         for edited in [None, Some("app.contract"), Some("other")] {

@@ -95,6 +95,6 @@ excluded.
 |---|---:|---:|---:|---:|---:|---:|
 | lead | 308 | 0 | 0 | 426 | 0 | 0 |
 | checks | 680 | 932 | 472 | 490 | 197 | 15 |
-| sources | 413 | 710 | 416 | 367 | 209 | 0 |
+| sources | 441 | 773 | 466 | 378 | 222 | 0 |
 
 See [research](research.md) for the ownership limits and failed tests.

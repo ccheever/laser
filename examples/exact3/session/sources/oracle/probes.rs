@@ -22,6 +22,11 @@ fn verify(dir: &Path, engine: &CoreEngine) {
     assert_eq!(r.name_at(&path), k.name_at(&path));
     assert_eq!(r.revision(), k.revision());
     assert_eq!(r.verify("x", file), k.verify("x", file));
+    for found in crate::fixture::mounted() {
+        let original = r.mounted_identity(&found);
+        let selected = k.mounted_identity(&found);
+        assert!(original == selected, "mounted {found:?}");
+    }
     let place = Place {
         file: file.into(),
         start: 35,

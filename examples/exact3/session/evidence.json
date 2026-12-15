@@ -17,10 +17,9 @@
       "state": "lead",
       "files": 5,
       "lines": 1127,
-      "exit": 0,
       "evidence": {
         "path": "sources/evidence.json",
-        "sha256": "de79ba70a2c8bc277de4ec5e480e2c0178f9f2a3abea883ac2799164879c8666",
+        "sha256": "ab7376546766fceb29e979cda8e60b28e60aafa7b16877b5a60474bde049e29e",
         "command": "./sources/check.sh",
         "rungs": {
           "2": 3,
@@ -43,18 +42,18 @@
             "$LASER build $BUILD/sources.lsrk --lean --release --target=wasm32 -o $BUILD/sources.wasm"
           ],
           "native64": {
-            "approved": 182,
-            "residual": 156
+            "approved": 195,
+            "residual": 157
           },
           "wasm32": {
-            "approved": 182,
-            "residual": 156
+            "approved": 195,
+            "residual": 157
           }
         },
         "rung2": {
           "invalid_utf8": 499968,
           "iterations": 1000000,
-          "named_manifests": 490947,
+          "named_manifests": 484911,
           "stale": 521721,
           "adapter_skips_rejected": [
             "ses_shift_range",
@@ -71,23 +70,25 @@
             "ses_sources_resolve",
             "ses_provenance_request",
             "ses_provenance_callers",
+            "ses_sources_file",
+            "ses_sources_mounted",
             "ses_sources_unique",
             "ses_sources_anchor",
             "ses_sources_manifest",
             "ses_sources_parent",
             "ses_sources_name"
           ],
-          "passed": 199,
+          "passed": 250,
           "arms": [
             "native-o3",
             "native-asan-ubsan",
             "pilot"
           ],
-          "wasm": 199,
-          "vectors": 195,
-          "sha256": "0f331285dc31ce1603638d855b926d76c5a3d0babfd4c23dea0306422d0cf9ab"
+          "wasm": 250,
+          "vectors": 245,
+          "sha256": "588cf9cddcaf77313707bedaaec3f789fa75d3e519dbb51882e31f6bd5cab548"
         },
-        "seeds_rejected": 37
+        "seeds_rejected": 45
       }
     },
     "waits": {
@@ -239,18 +240,18 @@
       "rust_abi": 49,
       "borrowed": 27
     },
-    "sha256": "5d33a852c338cd8dc7f3e0cf269d51da3de05bdc4d3fc6ddbbded4c8d737a7d0",
+    "sha256": "b9307cd1bc4ecfe314a752a17b606013d5f6362565cb725091759e67cca6d605",
     "native64": {
-      "approved": 429,
-      "residual": 408
+      "approved": 442,
+      "residual": 409
     },
     "wasm32": {
-      "approved": 429,
-      "residual": 408
+      "approved": 442,
+      "residual": 409
     },
     "artifacts": {
-      "libsession.a": 262496,
-      "session.wasm": 212636
+      "libsession.a": 264610,
+      "session.wasm": 214113
     }
   },
   "lead": {

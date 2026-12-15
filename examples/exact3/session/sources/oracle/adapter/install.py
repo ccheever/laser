@@ -44,6 +44,8 @@ def authored(src):
     src=src.replace("self.files.get(file).map(|file| file.revision.as_str())","self.index.revision(file)")
     src=src.replace("Self::graph_revision(&self.files, ","self.index.digest(")
     src=cut(src,"    /// Check the held inputs.","    pub(crate) fn file_revision(")
+    src=cut(src,'        if file.starts_with("exact:")','        self.index.revision(file)')
+    src=cut(src,"    pub fn mounted_identity(","    pub(crate) fn caller(")
     src=cut(src,"    fn unique_slice(","    pub(crate) fn slice(")
     src=cut(src,"    pub fn resolve(","fn is_contract(","}\n\n")
     src=cut(src,"fn source_name(","/// A checked single literal")

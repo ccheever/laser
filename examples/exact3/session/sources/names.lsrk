@@ -1,6 +1,3 @@
-
-
-
 // The compiler searches package manifests by their innermost parent.
 // Use the last top-level "name", after consuming all JSON including
 // the suffix. -1 absent or invalid, -2 grow scratch to input length.
@@ -14,9 +11,13 @@ pub fn ses_sources_manifest(text: Slice[u8], edit dst: Slice[u8]) -> i64:
 	var pending=false
 	var slot=SES_SRC_NIL
 	while true:
+		let previous=st[0]
 		let event=base_pull(s: text,edit state: st.as_mut_slice())
 		if event>=16: return -1
 		if event==0: break
+		// Incomplete arrays are terminal errors. An event claiming
+		// success without consuming input violates the provider contract.
+		if st[0]<=previous: return -3
 		if pending:
 			pending=false
 			slot=SES_SRC_NIL

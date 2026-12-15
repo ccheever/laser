@@ -47,7 +47,16 @@ def replay():
     for i,raw in enumerate(Path("oracle/vectors.jsonl").read_text().splitlines()):
         row=json.loads(raw)
         kind=row[0]
-        if kind=="manifest":
+        if kind=="identity":
+            _,text,found,err=row
+            node=found["node"]
+            item=found["site"].get("instance",{})
+            b=lambda x:str(x is not None).lower()
+            code=(f'return ses_mounted_case(text: {lit(text)},file: {lit(found["file"])},'
+                  f'keys: {b(node.get("keys"))},has_use: {b(node.get("use_id"))},use_id: {node.get("use_id",0)},'
+                  f'instance: {b(item.get("use_id"))},site_id: {item.get("use_id",0)},has_file: {b(item.get("file"))},'
+                  f'caller: {lit(item.get("file",""))},expected: {lit(err or "")})')
+        elif kind=="manifest":
             _,text,expected=row
             code=(f'var dst: FixedArray[u8, {max(1,len(text))}]=fixed_new()\n'
                   f'\tlet n=ses_sources_manifest(text: {lit(bytes(text))},edit dst: dst.as_mut_slice())\n')
