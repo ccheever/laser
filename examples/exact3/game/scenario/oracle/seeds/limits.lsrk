@@ -145,3 +145,45 @@ pub fn test_sc_extra_observe() -> bool:
 	if result[0]!=0x3f800000 or result[1]!=0x3f800000 or result[11]!=1: return false
 	let bad=b"\x02\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00"
 	return sc_matches(data: bad,name: b"",source: false,index: 0,generation: 0)==SC_NONE
+
+@export_abi
+pub fn test_sc_seed_drive_columns() -> bool:
+	var state: FixedArray[u32,3]=fixed_new()
+	var ticks: FixedArray[u64,1]=fixed_new()
+	let pins=ticks.as_slice()
+	let empty=pins.take(0)
+	if sc_drive_rows(edit state: state.as_mut_slice(),pins:,cursors: empty,packed: false,inputs: empty,tick: 0,paused: false,loaded: false)!=15: return false
+	state[0]=5
+	if sc_drive_rows(edit state: state.as_mut_slice(),pins:,cursors: pins,packed: false,inputs: empty,tick: 0,paused: false,loaded: false)!=15: return false
+	state[0]=1
+	state[2]=2
+	return sc_drive_rows(edit state: state.as_mut_slice(),pins:,cursors: pins,packed: false,inputs: empty,tick: 0,paused: false,loaded: false)==15
+
+@export_abi
+pub fn test_sc_seed_drive_windows() -> bool:
+	var wide: FixedArray[u64,5]=fixed_new()
+	var values: FixedArray[u64,4]=fixed_new()
+	var header: FixedArray[u8,28]=fixed_new()
+	let src=header.as_slice()
+	if sc_decode_window(edit state: wide.as_mut_slice(),edit values: values.as_mut_slice(),src: src.take(3),size: 4,end: 0,ok: true)!=SC_NONE: return false
+	if sc_decode_window(edit state: wide.as_mut_slice(),edit values: values.as_mut_slice(),src: src.take(4),size: 32,end: 0,ok: true)!=6: return false
+	if sc_decode_window(edit state: wide.as_mut_slice(),edit values: values.as_mut_slice(),src: src.take(27),size: 31,end: 0,ok: true)!=2: return false
+	if sc_decode_window(edit state: wide.as_mut_slice(),edit values: values.as_mut_slice(),src:,size: 32,end: 0,ok: true)!=6: return false
+	if wide[1]!=32 or wide[0]!=7: return false
+	var small: FixedArray[u32,5]=fixed_new()
+	small[1]=29
+	return sc_decode(edit state: small.as_mut_slice(),edit values: values.as_mut_slice(),src:,end: 0,ok: true)==SC_NONE
+
+@export_abi
+pub fn test_sc_seed_drive_packets() -> bool:
+	var st: FixedArray[u64,3]=fixed_new()
+	var sizes: FixedArray[u64,3]=fixed_new()
+	var data: FixedArray[u64,6]=fixed_new()
+	var dst: FixedArray[u8,28]=fixed_new()
+	var short: FixedArray[u8,27]=fixed_new()
+	let counts=sizes.as_slice()
+	let values=data.as_slice()
+	if sc_emit(edit st: st.as_mut_slice(),counts:,values:,edit dst: short.as_mut_slice())!=SC_NONE: return false
+	if sc_emit(edit st: st.as_mut_slice(),counts:,values:,edit dst: dst.as_mut_slice())!=1: return false
+	st[0]=4
+	return sc_emit(edit st: st.as_mut_slice(),counts:,values:,edit dst: dst.as_mut_slice())==SC_NONE
