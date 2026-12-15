@@ -789,3 +789,21 @@ each in pages and llp1248_wave1. The design-write check recorded
 ReplyRefused, unrepresented tables and missing format-7 constructs.
 One run agreeing on the set of failing test names says nothing about
 the equality of all failure details. No failing assertion was changed.
+
+## Mutation records across compiler updates
+
+The full 335a4d45 run used fresh mutation samples. The later guidance
+for update 6 permits a completed sample to follow an unchanged K
+implementation across compiler changes. The driver now stores the
+input and output digests and the sample's actual compiler pin beside
+the scratch table. A clean scratch directory still runs kmutate.
+The K import graph is walked from both the mutated module and its
+generated replay, including private helpers and upstream modules.
+Changing a module, generated replay, imported text module, Rust vector
+transcript or command invalidated reuse in five separate probes.
+An incomplete or timed-out table cannot seed a cache entry.
+
+The 335a4d45 renderer benchmark took 4.387 ms for Rust and 21.613 ms
+for K, median of nine paired batches. The allocation counts remained
+28,000 and 2,000 with 9,998,000 and 426,000 requested bytes respectively.
+The host also lends K a 1,024-byte stack array.

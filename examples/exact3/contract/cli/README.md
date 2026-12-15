@@ -94,6 +94,16 @@ after a failed integration. Logs stay under
 a sibling `contract-fixtures` directory. It overwrites its own scratch
 copy and leaves the reference tree intact.
 
+A clean scratch directory runs every mutation. Following the compiler
+update 6 guidance, later checks may reuse a complete kmutate table
+from the same scratch directory. The cache key covers the actual K
+source, generated replay, imported modules, vector transcripts, command
+and kmutate executable. The check verifies the raw table and log hashes,
+compares each surviving edit with the current ledger and records the
+original compiler pin in audit_pin. Set CLI_FRESH_MUTATIONS=1 for a
+fresh sweep. Builds, generated inputs, bypass probes and integration
+always run on the active compiler.
+
 For a native K-only build, stage shared.lsrk, render/*.lsrk and
 vendor/base/{fields,number,text}.lsrk as siblings. Run
 `"$LASER" build diff.lsrk --release --lean --static-lib libdiff.a`
@@ -104,7 +114,7 @@ The table counts harness source lines separately from ported code.
 
 | Directory | Oracle | Adapter |
 |---|---:|---:|
-| Root and render | 1,615 | 231 |
+| Root and render | 1,681 | 231 |
 | Paths | 4,379 | 1,691 |
 | Agent | 2,160 | 792 |
 | Grants | 2,246 | 522 |

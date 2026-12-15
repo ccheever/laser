@@ -282,16 +282,8 @@ def audit():
         known = {tuple(row[:4]) for row in list(csv.reader(stream, delimiter='\t'))[1:] if row[4]}
     seen = set()
     for module in ('cap', 'excerpt', 'diff'):
-        path = work / (module+'-audit.tsv')
-        path.unlink(missing_ok=True)
-        command = ('if [ -n "${LANE_ROOT:-}" ]; then . "$LANE_ROOT/lane-env.sh"; fi; '
-                   'exec "$LASER" test '+module+'_test.lsrk')
-        run(2, 'audit_'+module, ['kmutate', module+'.lsrk', '--root', '.', '--jobs', '2',
-            '--max', '40', '--seed', '1', '--timeout', '180', '--out', path, '--run', command],
-            cwd=root, audit=True)
-        entry = evidence['rungs']['2'][-1]
-        if not path.is_file():
-            raise RuntimeError('missing audit output for '+module+': '+clean((work/('audit_'+module+'.log')).read_text(errors='replace')[-1000:]))
+        import samples
+        path, _, entry = samples.sample(module,root,oracle,run,evidence,clean,audit=True)
         with path.open() as stream:
             rows = list(csv.DictReader(stream, delimiter='\t'))
         entry['seeded'] = len(rows)
@@ -299,8 +291,10 @@ def audit():
         entry['timeouts'] = [r for r in rows if r['result']=='timeout']
         entry['survivors'] = [r for r in rows if r['result']=='SURVIVED']
         seen.update((r['file'],r['line'],r['was'],r['became']) for r in entry['survivors'])
-        if len(rows) != 40 or entry['refused_count']+len(entry['timeouts'])+len(entry['survivors']) != 40:
+        if len(rows) != 40 or entry['refused_count']+len(entry['survivors']) != 40:
             failures.append('incomplete mutation audit for '+module)
+        elif {r for r in seen if r[0]==module+'.lsrk'} == {r for r in known if r[0]==module+'.lsrk'}:
+            samples.retain(path,entry,evidence)
         print(module, entry['refused_count'], 'refused,', len(entry['timeouts']), 'timeout,',
               len(entry['survivors']), 'survived')
     for fault in sorted(seen-known):
