@@ -158,7 +158,10 @@ def suite(focus=None):
         body+="\treturn true\n"
     return body
 
-edits={"prop":("prop>65535 or written>1 or flags>8191","prop>65535 and written>1 or flags>8191"),
+edits={"closed_choice":("if choices: return 1","if false: return 1"),
+       "header":("if handles.len<5: return 2","if handles.len<=5: return 2"),
+       "regional_ordinal":("registry.len==0 or ordinal>65535 or kind>2","registry.len==0 and ordinal>65535 or kind>2"),
+       "prop":("prop>65535 or written>1 or flags>8191","prop>65535 and written>1 or flags>8191"),
        "flags":("prop>65535 or written>1 or flags>8191","prop>65535 or written>1 and flags>8191"),
        "form_clear":("string: raw==2","string: raw!=2"),
        "themed_clear":("if themed==2:","if true:"),

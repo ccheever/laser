@@ -401,3 +401,27 @@ pub fn test_cp_paint_palette_words() -> bool:
 	if not cp_paint_payload(kind: 3, payload: b""): return false
 	if not cp_paint_payload(kind: 3, payload: b"123456789012123456789012123456789012123456789012"): return false
 	return not cp_paint_payload(kind: 3, payload: b"12345678901")
+
+@export_abi
+pub fn test_cp_paint_choice_guards() -> bool:
+	if cp_paint_bind_dynamic(choices: true, guarded: true, paint: false)!=1: return false
+	if cp_paint_bind_dynamic(choices: false, guarded: false, paint: true)!=2: return false
+	if cp_paint_bind_dynamic(choices: false, guarded: true, paint: true)!=0: return false
+	var handles: FixedArray[u32,5]=fixed_new()
+	if cp_paint_lifetime(edit handles: handles.as_mut_slice(), generation: 1, action: 0)!=0: return false
+	var short: FixedArray[u32,4]=fixed_new()
+	if cp_paint_lifetime(edit handles: short.as_mut_slice(), generation: 1, action: 0)!=2: return false
+	var registry: FixedArray[u32,6]=fixed_new()
+	registry[0]=1
+	registry[2]=65536
+	var keys: FixedArray[u32,8]=fixed_new()
+	keys[0]=1
+	keys[1]=1
+	keys[2]=2
+	keys[3]=8
+	registry[4]=42
+	var answer: FixedArray[u32,1]=fixed_new()
+	var store: FixedArray[u32,1]=fixed_new()
+	if cp_paint_regional_choice(registry: registry.as_slice(), keys: keys.as_slice(), node: 0, ordinal: 65536, kind: 2, lo: 8, hi: 0, parsed: registry.as_slice().tail(6), edit store: store.as_mut_slice(), edit answer: answer.as_mut_slice())!=1: return false
+	registry[2]=65535
+	return cp_paint_regional_choice(registry: registry.as_slice(), keys: keys.as_slice(), node: 0, ordinal: 65535, kind: 2, lo: 8, hi: 0, parsed: registry.as_slice().tail(6), edit store: store.as_mut_slice(), edit answer: answer.as_mut_slice())==0
