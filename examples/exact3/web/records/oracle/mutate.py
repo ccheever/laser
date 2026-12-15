@@ -22,7 +22,7 @@ groups={
     'diagnostic':'diagnostic usage compiler bad_index bounds',
     'paths':'key limits',
     'names':'path consult bad_index',
-    'build_record':'sidecar receipt missing refusal bounds',
+    'build_record':'sidecar receipt missing refusal bounds fields',
     'stage':'inputs stage',
     'inputs':'inputs bad_inputs',
     'reader':'receipt why reader_guards',

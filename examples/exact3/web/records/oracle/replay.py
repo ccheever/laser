@@ -13,7 +13,7 @@ def literal(data):
     return 'b"'+''.join(chr(x) if 32<=x<127 and x not in (34,92) else '\\x%02x'%x for x in data)+'"'
 
 def tests(rows):
-    parts = [typed_receipt(rows),Path('oracle/replay.lsrk').read_text(),stage_bounds(),selection_bounds(),record_bounds()]
+    parts = [limited_reader(),typed_receipt(rows),invalid_fields(rows),Path('oracle/replay.lsrk').read_text(),stage_bounds(),selection_bounds(),record_bounds()]
     for i, (tag,*args) in enumerate(rows):
         lines = ['@export_abi', f'pub fn test_web_records_{tag}_{i}() -> bool:', '\tfacets no_gc, fuel']
         def check(condition):
@@ -238,4 +238,49 @@ def typed_receipt(rows):
             f'\tif web_records_build_fields(s: data,edit cells: c.as_mut_slice().take_mut({len(cells)-1}),edit pool: b.as_mut_slice())!=-1: return false',
             f'\treturn web_records_build_fields(s: data,edit cells: c.as_mut_slice(),edit pool: b.as_mut_slice().take_mut({len(pool)-1}))==-1'])
         parts.append('\n'.join(lines))
+    return '\n'.join(parts)
+
+def limited_reader():
+    # Exercise allocation refusal without starving the host. This second
+    # copy is generated from the source under test, including any mutation.
+    source=Path('provenance.lsrk').read_text()
+    i=source.index('pub fn web_why(')
+    body=source[i:].split('\n\n',1)[0].replace('pub fn web_why(', 'fn web_records_limited_why(')
+    assert 'arena_new(0)' in body
+    return body.replace('arena_new(0)','arena_new(1)')
+
+def invalid_fields(rows):
+    # Reuse malformed documents from the original reader. Vary one
+    # desktop field at a time so an earlier failure cannot mask it.
+    import copy
+    documents=[]
+    for tag,*args in rows:
+        if tag=='receipt' and args[0] and isinstance(args[1],str) and (
+            'truncated' in args[1] or 'publication step' in args[1]):
+            documents.append((args[0],False))
+    original=next(d for tag,d,*rest in rows if tag=='receipt' and d and
+                  isinstance(d['build'].get('publication'),dict) and
+                  d['build']['publication'].get('reinstalled'))
+    for field,items in [
+        ('selection',[(None,False),({'key':1},False),([],False)]),
+        ('cache_key',[(0,False)]),
+        ('executable_bytes',[(None,False)]),
+        ('bundle_bytes',[(-1,False)]),
+        ('open_reused',[(None,True),(True,True),(0,False)]),
+        ('reinstalled',[(None,False),('n',False),(False,True)]),
+        ('live_plan_revision',[(None,True),(False,False)]),
+        ('plan_replaced_in_place',[(None,True),({'file':'x'},True),({},False)])]:
+        for value,valid in items:
+            item=copy.deepcopy(original)
+            item['build']['publication'][field]=value
+            documents.append((item,valid))
+    parts=[]
+    for i,(doc,valid) in enumerate(documents):
+        guard='>0' if valid else '==-3'
+        parts.append(f'''@export_abi
+pub fn test_web_records_fields_invalid_{i}() -> bool:
+	facets no_gc, fuel
+	var cells: FixedArray[u64,128]=fixed_new()
+	var pool: FixedArray[u8,512]=fixed_new()
+	return web_records_build_fields(s: {literal(compact(doc))},edit cells: cells.as_mut_slice(),edit pool: pool.as_mut_slice()){guard}''')
     return '\n'.join(parts)
