@@ -2,6 +2,7 @@ from pathlib import Path
 import re,os,sys,hashlib,platform,subprocess,json,shlex,shutil
 root=Path.cwd()
 from join import join
+from decisions import private
 d=Path(os.environ["TMPDIR"])
 laser=os.environ["LASER"]
 mode = sys.argv[1:] or ["full"]
@@ -76,9 +77,10 @@ run(2,'node',root/'oracle/wasm.js')
 two['wasm']=len(cases)
 def literal(v):
     return 'b"'+''.join('\\x%02x'%b for b in bytes.fromhex(v))+'"'
+extra_tests=private()
 with (d/'tests.lsrk').open('w') as f:
     f.write(src)
-    f.write(Path('oracle/refusal.lsrk').read_text())
+    f.write(extra_tests)
     two['operations']={op: sum(o==op for o,_,_ in cases) for op in sorted(set(o for o,_,_ in cases), key=int)}
     for i,(op,x,y) in enumerate(cases):
         f.write(f"""
@@ -96,7 +98,8 @@ pub fn test_ca_{i}() -> bool:
 tt=d/'tests.lsrk'
 tt.write_text(tt.read_text().expandtabs(2))
 msg=run(2,laser,'test','tests.lsrk','--target=native64',log='test.log')
-two['private_tests']=Path('oracle/refusal.lsrk').read_text().count('pub fn test_')
+two['private_tests']=extra_tests.count('pub fn test_')
+two['decision_tests']=len(Path('oracle/decisions.jsonl').read_text().splitlines())
 two['vendor_tests']=src.count('pub fn test_')
 assert f'{len(cases)+two["private_tests"]+two["vendor_tests"]}/{len(cases)+two["private_tests"]+two["vendor_tests"]} passed' in msg
 two['three_arm']=len(cases)

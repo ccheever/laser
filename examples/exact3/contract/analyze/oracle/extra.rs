@@ -66,3 +66,35 @@ pub fn malformed() {
     if let Node::Use{name,..}=&mut f.components[0].view[0]{*name="Missing".into()}
     panics(&contract_types::Checked{file:&f,types,expanded});
 }
+
+pub fn boundaries() {
+    use contract_syntax::*;
+    for arg in ["n", "sum", "1 - n", "1 % n", "true", "false", "n == 1", "flag && flag", "flag || flag", "!flag", "\"Hi\"", "n, 1 - n", "n, sum, flag", "1 + n", "n + n + 1", "\"a\" + \"b\""] {
+        checked(&format!("component App\n  state n = 1\n  state flag = true\n  derive sum = n + 1\n  action go\n    n = 2\n  view\n    button \"go\" press=go({arg})\n"))
+    }
+    let src = "component App\n  mutation saved as shape string\n  state n = 1\n  action go\n    n = 2\n  action param(x: number)\n    n = x\n  action submit\n    send saved = keep(n)\n  view\n    text n\n";
+    for mode in 0..3 {
+        for target in ["go", "param", "missing", "submit"] {
+            let mut f = parse(src).unwrap();
+            let c = &mut f.components[0];
+            let at = c.span;
+            let gate = Some(Expr::Bool(true, at));
+            match mode {
+                0 => c.tasks.push(Task{name:"start".into(),kind:TaskKind::After,gate,key:None,timer:(Expr::Number(42.0,at),target.into(),at),options:vec![],span:at}),
+                1 => c.sequences.push(Sequence{name:"finish".into(),gate,key:None,tracks:Expr::List(vec![],at),options:vec![],ended:Some((target.into(),at)),span:at}),
+                _ => {
+                    c.mutations[0].mode = MutationMode::Queue;
+                    c.mutations[0].then = Some((target.into(),at));
+                }
+            }
+            let e=expand(&f).unwrap();
+            super::footprints::table(&f,&e);
+            let original=parse(src).unwrap();
+            let types=contract_types::check(&original,|_|false).unwrap().types;
+            let ck=contract_types::Checked{file:&f,types,expanded:e};
+            let d=Doc::checked(&ck);
+            emit(7,&d,ca::check_all(&ck).err().unwrap_or_default());
+            emit(8,&d,ca::check(&ck).err().into_iter().collect());
+        }
+    }
+}

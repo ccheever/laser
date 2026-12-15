@@ -44,6 +44,7 @@ fn main() {
         return bench::bench();
     }
     extra::cases();
+    extra::boundaries();
     extra::malformed();
     footprints::cases();
     {
@@ -296,12 +297,12 @@ fn main() {
     for src in [
         "component App\n  view\n    text \"none\"\n",
         "component App\n  view\n    button \"go\" aria-keyshortcuts=\"Meta+j Alt+Tab Control+Escape Control+Alt+Delete Meta++\" action=\"fire\"\n",
-        "component App\n  view\n    button \"go\" aria-keyshortcuts=\"Meta+Escape Meta+Shift+Escape Alt+F4 Alt+Space Control+j Control+j Shift+* Meta+j\"\n",
+        "component App\n  view\n    button \"go\" aria-keyshortcuts=\"Meta+Escape Meta+Shift+Escape Alt+F4 Alt+Space Control+j Control+j Shift+* Meta+j Control+8\"\n",
         "component App\n  view\n    Widget(keys=\"Meta+J\")\ncomponent Widget\n  props\n    keys: string\n  view\n    button \"go\" aria-keyshortcuts=keys\n",
     ]{
         use std::collections::BTreeMap;
         let f=contract_syntax::parse(src).unwrap();
-        let m=BTreeMap::from([("Game".into(),BTreeMap::from([("KeyJ".into(),vec!["fire".into(),"move".into()]),("NumpadAdd".into(),vec!["add".into()]),("Digit8".into(),vec!["go".into()])]))]);
+        let m=BTreeMap::from([("Game".into(),BTreeMap::from([("KeyJ".into(),vec!["fire".into(),"move".into()]),("NumpadAdd".into(),vec!["add".into()]),("Digit8".into(),vec!["go".into()]),("Numpad8".into(),vec!["eight".into()])]))]);
         println!("14:{}:{:02x}",hex(&Doc::file(&f).data),ca::declares_shortcuts(&f) as u8);
         emit(15,&Doc::file(&f),ca::check_windows_shortcuts(&f));
         emit(16,&Doc::world(&f,&m),ca::check_shortcut_keys(&f,&m))

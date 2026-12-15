@@ -147,7 +147,7 @@ fn ca_advice(x: Slice[u8], c,i,a,sig,r: u32, edit d: Slice[u8], pos: u32) -> u32
 				if ca_len(x:, i: ty)!=0:
 					p=ca_name(edit d:, p:, x:, i: ty)
 				else:
-					p=ca_arg_type(x:, c:, arg:, edit d:, pos: p)
+					p=ca_arg_type(x:, c:, arg: ca_sum_term(x:, root: arg), edit d:, pos: p)
 				arg=ca_next(x:, i: arg)
 				index+=1
 			if append:
@@ -167,3 +167,12 @@ fn ca_advice(x: Slice[u8], c,i,a,sig,r: u32, edit d: Slice[u8], pos: u32) -> u32
 			p=ca_text(edit d:, p:, s: b"`")
 	p=ca_byte(edit d:, p:, v: 0)
 	return p
+
+// For a checked addition the operand type distinguishes numeric sums
+// from string concatenation. Walk the left spine without recursion.
+fn ca_sum_term(x: Slice[u8], root: u32) -> u32:
+	facets no_gc, fuel
+	var arg=root
+	while ca_tag(x:, i: arg)==CA_ADD:
+		arg=ca_child(x:, i: arg)
+	return arg
