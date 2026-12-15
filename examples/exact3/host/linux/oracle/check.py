@@ -76,6 +76,10 @@ def replay(data):
             expr=f"lx_progress(w: {a[0]},value: {a[1]})=={a[2]}"
         elif kind=="atlas":
             expr=f"lx_test_atlas(src: {literal(a[0])},expected: {literal(a[1])})"
+        elif kind=="painted":
+            # Whole frames need the Rust host; the integration stage
+            # compares these rows with the K-backed tree.
+            continue
         elif kind=="session":
             body=["  var state: FixedArray[u64,13]=fixed_new()",
                   "  var receipt: FixedArray[u64,1]=fixed_new()"]
@@ -138,9 +142,21 @@ def replay(data):
     return "".join(Path("oracle/"+n+".lsrk").read_text() for n in ("private","pixel_tests","state_tests"))+"".join(
         f"\npub fn test_lx_{i}() -> bool:\n{c}\n" for i,c in enumerate(cases))
 
+def rust_literals():
+    # Rust constants with no public observer, compared with K's bytes.
+    src=(tree/"host/linux/src/answer.rs").read_text()
+    text=re.search(r'let message = "([^"\\]+)"\.to_string\(\);',src)[1].encode()
+    return f"""
+pub fn test_lx_abandoned_text() -> bool:
+  var msg: FixedArray[u8,{len(text)+8}]=fixed_new()
+  let n=lx_abandoned(edit dst: msg.as_mut_slice())
+  return n=={len(text)} and msg.as_slice().eq_at(0,{literal("x"+text.hex())})
+"""
+
 def check(code, data, reject=False):
     path = d/("probe.lsrk" if "probe" in sys.argv else "cases.lsrk")
-    path.write_text(code+replay(data))
+    extra = rust_literals() if tree else ""
+    path.write_text(code+replay(data)+extra)
     r = json.loads(run(laser,"test",path,"--json",reject=reject))
     assert r["failed"] > 0 if reject else r["ok"] and r["passed"] > 0
     return r
@@ -205,6 +221,14 @@ values = {
 # call tells nothing about whether the adapter uses K's answer.
 SCRATCH = {"work", "stack"}
 
+# A count whose low bit only grows the table needs a change that drops a byte.
+CHANGED = {"lx_word_count": "out_ret - 1"}
+# Bindings whose Rust original is a constant no public API shows: the
+# private replay compares K's bytes with the Rust literal instead.
+CONSTANT = {"lx_abandoned": "the message of a dropped Answer is a Rust string literal; "
+            "the plan sees only that the call failed (test_lx_abandoned_text compares K's "
+            "bytes with the literal read from the Rust tree)"}
+
 def outputs(sig):
     return [n for n,_ in re.findall(r"(\w+): &mut \[(\w+)\]",sig) if n not in SCRATCH]
 
@@ -216,6 +240,7 @@ def vary_result(match):
     sig = text.split("{",1)[0]
     ret = re.search(r"-> Result<(\w+),",sig)[1]
     if name in values: changed = values[name][0]
+    elif name in CHANGED: changed = CHANGED[name]
     elif ret == "bool": changed = "!out_ret"
     elif ret in ("f32","f64"): changed = "out_ret + 1.0"
     else: changed = "out_ret ^ 1"
@@ -251,8 +276,8 @@ def require_results(harvest, tests, entries, bindings):
     # Every other visited binding: its output slices when it writes any,
     # otherwise its return value. The harvest must change, or a stock
     # test that compares against Rust's answer must fail.
-    for name in sorted(set(entries)-set(values)):
-        alter=name+":out" if outputs(sigs[name]) else name
+    for name in sorted(set(entries)-set(values)-set(CONSTANT)):
+        alter=name+":out" if outputs(sigs[name]) and name not in CHANGED else name
         r=altered(harvest[0],alter)
         if r.returncode=="timeout" or r.stdout.splitlines()!=rows:
             witnesses[name]=("harvest",alter)
@@ -263,8 +288,9 @@ def require_results(harvest, tests, entries, bindings):
             if code:
                 witnesses[name]=(Path(cmd[0]).name,alter,"hang" if code=="timeout" else "fail")
                 break
-    missing=sorted(set(entries)|set(values))
+    missing=sorted((set(entries)|set(values))-set(CONSTANT))
     missing=[n for n in missing if n not in witnesses]
+    witnesses.update({n:("constant",why) for n,why in CONSTANT.items()})
     print("Changed results witnessed",len(witnesses),"discarded",missing,flush=True)
     assert not missing,("adapter discarded K result",missing)
     return witnesses
