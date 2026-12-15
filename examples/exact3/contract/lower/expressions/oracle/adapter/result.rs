@@ -16,4 +16,3 @@
         _=>panic!("invalid call result")
     })
 }
-

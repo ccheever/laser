@@ -39,4 +39,3 @@ fn expression_kind(t:&Ty)->u32{
     u32::from(*t==Ty::Number) | (u32::from(t.is_string())<<1) |
         match t {Ty::Id(_,IdCarrier::Number)=>4,Ty::Id(_,IdCarrier::String)=>8,_=>0}
 }
-

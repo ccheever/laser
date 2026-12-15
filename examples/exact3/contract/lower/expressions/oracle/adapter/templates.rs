@@ -37,4 +37,3 @@
     }
     Ok(Ty::String)
 }
-
