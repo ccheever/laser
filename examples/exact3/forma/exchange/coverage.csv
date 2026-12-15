@@ -1,7 +1,7 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-forma/src/import/engine.rs,589,src,untouched,0,,exchange
-forma/src/import/kinds.rs,402,src,untouched,0,,exchange
+forma/src/import/engine.rs,589,src,partial,1,selectors.lsrk winners.lsrk aliases.lsrk cycles.lsrk assemble.lsrk,Selectors replayed. Winner and alias differential in progress.
+forma/src/import/kinds.rs,402,src,partial,1,bare.lsrk,Variable rewriting and single value probes. Joint probes pending.
 forma/src/import/landing.rs,647,src,untouched,0,,exchange
-forma/src/import/mod.rs,898,src,untouched,0,,exchange
+forma/src/import/mod.rs,898,src,partial,1,comments.lsrk blocks.lsrk spelling.lsrk literal.lsrk json.lsrk index.lsrk reconcile.lsrk,CSS and JSON readers. Bounds and color probes. Reconciliation replayed. Role analysis pending.
 forma/src/import/reach.rs,157,src,untouched,0,,exchange
 forma/tests/it/import_kinds.rs,834,test,untouched,0,,exchange

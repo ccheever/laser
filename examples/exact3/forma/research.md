@@ -668,3 +668,34 @@ The ordinary group runner checks the saved sample against each
 source line and all equivalence explanations, and records its
 digest in the evidence. The full replay still reruns the targeted
 changes on the three builds.
+
+## Exchange reader checkpoint
+
+CSS comments leave spaces. The reader stores the original line at
+every replacement boundary. A linked opening stack in the mark
+index pairs braces in one pass. Unclosed braces remain distinct
+from literal unmarked bytes. Each block keeps its declarations until
+the next nested rule or closing boundary. Copy cost is charged at
+publication. Refusals link to their source offsets so a late refusal
+about an earlier enclosing rule retains source order.
+
+The shared base 006 JSON, pull and radix files are copied unchanged.
+The selector now excludes the base_digits already present in core.
+The K reader follows the shared object index, preserves number bits
+and emits a tape of decoded entries and subtree end offsets. The
+Rust API materializes caller-owned Values from that tape. The Rust
+adapter does no source parsing. A typed tree loan goes in breadth
+first and K selects strings in depth-first order. The first two
+million-case runs compared original CSS declarations and reports
+and JSON values and error wording independently.
+
+The selector expander carries one sorted, deduplicated level at a
+time. K chooses the first name for each declaration, indexes sparse
+theme sides and sorts the winners by target then variable. One memo
+per variable is sufficient because that traversal finishes a target
+before advancing. The explicit path holds 257 declarations including
+the final literal. A longer walk saves only the start as refused.
+The engine then finds cyclic components with an iterative Tarjan walk.
+Failures spread backwards in waves. For competing failures on one
+wave K retains the earliest target. Rust services requests for source
+names and literals, then decodes the outputs.
