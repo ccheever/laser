@@ -1,6 +1,7 @@
 """Generate Rust vectors, replay each exact answer in K and link a scratch overlay."""
 import hashlib, json, os, platform, re, shlex, shutil, subprocess, sys
 from pathlib import Path
+from selection import select
 
 root = Path.cwd()
 lane = Path(os.environ['LANE_ROOT'])
@@ -14,7 +15,7 @@ tools = scratch / 'bin'
 tools.mkdir(exist_ok=True)
 if not (tools / 'ar').exists():
     (tools / 'ar').symlink_to(shutil.which('llvm-ar'))
-os.environ['PATH'] = f'{tools}:/opt/homebrew/opt/llvm@22/bin:' + os.environ['PATH']
+os.environ['PATH'] = f'{tools}:' + os.environ['PATH']
 if not work.exists():
     shutil.copytree(lane/'rust', work, symlinks=True)
 crate = work / 'modules/schema'
@@ -54,7 +55,9 @@ def fixtures():
     def function(name):
         start = code.index('fn '+name+'(')
         return code[start:code.index('\n}',start)+2]+'\n'
-    return ''.join(function(n) for n in ('all_targets','sample_media_schema','two_slice_schema'))
+    android=(orig/'android.rs').read_text()
+    a=android[android.index("    const BASE:"):android.index("    #[test]")]
+    return a+''.join(function(n) for n in ('all_targets','sample_media_schema','two_slice_schema'))
 
 
 def literal(data):
@@ -68,7 +71,7 @@ def replay(i,v):
     return f'''@export_abi
 pub fn test_ms_{name}_{i}() -> bool:
   facets no_gc, fuel
-  var buf: FixedArray[u8, {max(1,len(b))}]=fixed_new()
+  var buf: FixedArray[u8, {max(1,len(b),len(src)*2 if name=="target_schema_digest" else 0)}]=fixed_new()
   let result=ms_{name}(s: {literal(src)}, edit dst: buf.as_mut_slice())
   if result!={n}: return false
   return buf.as_slice().eq_at(0, {literal(b)})
@@ -76,7 +79,7 @@ pub fn test_ms_{name}_{i}() -> bool:
 
 
 def join(paths):
-    return '\n'.join(Path(p).read_text().expandtabs(2) for p in paths)
+    return "\n".join(re.sub(r"(?m)^from .* import .*", "", Path(p).read_text()).expandtabs(2) for p in paths)
 
 
 paths=Path('oracle/order').read_text().splitlines()
@@ -100,6 +103,8 @@ def proof(target):
 
 if not bench:
     (examples/'fixtures.inc').write_text(fixtures())
+    shutil.copyfile('oracle/adapter/wire.rs',examples/'wire.inc')
+    shutil.copyfile('oracle/adapter/rows.rs',examples/'rows.inc')
     shutil.copyfile('oracle/vectors.rs',examples/'vectors.rs')
     raw=cargo('run','-q','-p','exact-module-schema','--example','vectors')
     Path('oracle/vectors.jsonl').write_text(raw)
@@ -114,9 +119,10 @@ if not bench:
     print('Three arms',len(tests),flush=True)
     for line in Path('oracle/mutations').read_text().splitlines():
         job,old,new=line.split('\t')
-        assert old in body,old
+        part=select(body,job)
+        assert old in part,old
         m=d/'mutant.lsrk'
-        m.write_text(body.replace(old,new,1)+'\n'+'\n'.join(t for t,v in zip(tests,vectors) if v[0]==job))
+        m.write_text(part.replace(old,new,1)+'\n'+'\n'.join(t for t,v in zip(tests,vectors) if v[0]==job))
         stage['refused'][line]=run(laser,'test',m,'--json',mutation=True)
     print('Mutations refused',len(stage['refused']),flush=True)
     stage=report['rung1']=dict(commands=[])
@@ -146,3 +152,32 @@ if bench:
                 pairs=pairs,medians={a:[statistics.median(p[a][i] for p in pairs) for i in range(2)] for a in arms})
     print(json.dumps(result,indent=2))
     Path('oracle/baseline.json').write_text(json.dumps(result,indent=2)+'\n')
+
+if not bench:
+    from adapter.overlay import install
+    stage=report['integration']=dict(commands=[],scope='partial overlay, unreplaced Rust bodies remain')
+    run('rustc','--edition=2021','--crate-name','schema_k','--crate-type=rlib',d/'schema.rs',
+        '-Lnative='+str(d),'-lstatic=schema','-o',d/'libschema_k.rlib',cwd=work)
+    try:
+        install(src,orig,root/'oracle/adapter')
+        for p in orig.rglob('*.rs'):
+            if '#[cfg(test)]' in p.read_text() or p.name=='tests.rs':
+                a=p.read_text().split('#[cfg(test)]')[-1]
+                b=(src/p.relative_to(orig)).read_text().split('#[cfg(test)]')[-1]
+                if p.name in ['lib.rs','local.rs']: continue
+                assert a==b,p
+        (crate/'build.rs').write_text('fn main(){println!("cargo:rustc-link-search=native='+str(d)+'");}\n')
+        os.environ['RUSTFLAGS']='-Ldependency='+str(d)+' --extern schema_k='+str(d/'libschema_k.rlib')
+        for pkg in ['exact-module-schema','exact-module-receipts']:
+            output=cargo('test','--lib','-p',pkg)
+            names=re.findall(r'test (\S+) \.\.\. ok',output)
+            assert len(names)==int(re.search(r'test result: ok. (\d+) passed',output)[1])>0
+            stage[pkg]=names
+            print(pkg,len(names),flush=True)
+        evidence.write_text(json.dumps(report,indent=2)+'\n')
+    finally:
+        shutil.copytree(orig,src,dirs_exist_ok=True)
+        (crate/'build.rs').unlink(missing_ok=True)
+        (src/'k.rs').unlink(missing_ok=True)
+        (src/'k/wire.rs').unlink(missing_ok=True)
+        (src/'k/rows.rs').unlink(missing_ok=True)

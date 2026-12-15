@@ -1,0 +1,110 @@
+{
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "rungs": {
+    "1": [
+      {
+        "command": "$LASER verify pattern.lsrk --lean --json",
+        "cwd": "$WORK",
+        "exit": 0,
+        "sites": 5,
+        "approved": 5,
+        "residual": 0
+      },
+      {
+        "command": "$LASER verify dash.lsrk --lean --json",
+        "cwd": "$WORK",
+        "exit": 0,
+        "sites": 238,
+        "approved": 181,
+        "residual": 57
+      },
+      {
+        "command": "$LASER build dash.lsrk --lean --release --emit-abi abi --static-lib libdash.a",
+        "cwd": "$WORK",
+        "exit": 0
+      }
+    ],
+    "2": [
+      {
+        "command": "cargo build --release --offline --locked -p exact-canvas-painter-dash",
+        "cwd": "$RUST_TREE",
+        "exit": 0
+      },
+      {
+        "command": "rustc --edition=2024 $CRATE/oracle/accept.rs -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/exact-canvas/da4ba6b44f7d6669/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-canvas-painter/a90cb5b314c4b9cb/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-canvas-painter-dash/814a4dfba1011a2d/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-color/45004764b7aa6d54/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-gpu-device/320fd8afb2926de4/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-gpu-painter/0e5288785a36af8b/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-motion/e65148f3247e63c0/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-num/993a75cf3d76d363/out -Ldependency=$CARGO_TARGET_DIR/release/build/libm/e36caa39e88558e4/out -Cpanic=abort --extern exact_canvas_painter_dash=$CARGO_TARGET_DIR/release/libexact_canvas_painter_dash.rlib -o accept",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "./accept",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test accept.lsrk --json",
+        "cwd": "$WORK",
+        "exit": 0,
+        "passed": 1,
+        "failed": 0,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ]
+      },
+      {
+        "command": "$LASER test bad0.lsrk --json",
+        "cwd": "$WORK",
+        "exit": 1,
+        "passed": 0,
+        "failed": 1,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ]
+      },
+      {
+        "command": "$LASER test bad1.lsrk --json",
+        "cwd": "$WORK",
+        "exit": 1,
+        "passed": 0,
+        "failed": 1,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ]
+      },
+      {
+        "command": "$LASER test bad2.lsrk --json",
+        "cwd": "$WORK",
+        "exit": 1,
+        "passed": 0,
+        "failed": 1,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ]
+      },
+      {
+        "command": "$LASER test bad3.lsrk --json",
+        "cwd": "$WORK",
+        "exit": 1,
+        "passed": 0,
+        "failed": 1,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ]
+      }
+    ],
+    "3": []
+  },
+  "ok": true,
+  "accept_vectors": 174
+}

@@ -1,0 +1,17 @@
+fn game_space_offsets_case(narrow: bool) -> bool:
+	facets no_gc
+	var ends: FixedArray[u64, 4]=fixed_new()
+	ends[0]=0xffffffff
+	ends[1]=1
+	ends[3]=2
+	let ok=game_space_starts(edit ends: ends.as_mut_slice(), narrow:)
+	if narrow: return not ok
+	return ok and ends[0]==0 and ends[1]==0xffffffff and ends[2]==0x100000000 and ends[3]==0x100000000
+
+pub fn test_space_orders_past_u32_pairs() -> bool:
+	facets no_gc
+	return game_space_offsets_case(narrow: false)
+
+pub fn test_space_refuses_narrow_sum() -> bool:
+	facets no_gc
+	return game_space_offsets_case(narrow: true)

@@ -44,3 +44,19 @@ pub fn efs_single(s: Slice[u8],rights,need: u32) -> u32:
 	if need==1 and (rights&1)==0: return 1
 	if need==2 and (rights&2)==0: return 10
 	return 0
+
+// The cfg fallback has a single error for the public entry points,
+// even for a missing grant, and a distinct Unsupported I/O detail for
+// the two internal document requests. Extension is an identity there.
+pub fn efs_platform(unix,windows,document: bool,edit detail: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if unix: return 1
+	if windows: return 2
+	var n: u32=0
+	if document:
+		n=gr_put(edit dst: detail,p: 0,s: b"document filesystem unsupported")
+	else:
+		n=gr_put(edit dst: detail,p: 0,s: b"app filesystem requires native directory capabilities")
+	if n==gr_NONE: return 12
+	if document: return 5
+	return 7

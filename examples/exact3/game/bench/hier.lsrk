@@ -1,0 +1,20 @@
+@export_abi
+pub fn gb_hier_law(entities: u32, trees, leaves: bool) -> u64:
+	if not trees: return 0
+	let movers=as_u64(entities)/100
+	if leaves: return movers
+	return movers*10
+
+// Parent is an ordinal in the ten-node grove. A sentinel denotes no edge.
+@export_abi
+pub fn gb_parent(index: u32, trees: bool) -> u32:
+	let offset=index%10
+	if not trees or offset==0: return 4294967295
+	let root=index-offset
+	if (offset-1)%3==0: return root
+	return root+1+((offset-1)/3)*3
+
+@export_abi
+pub fn gb_mover(index: u32, leaves: bool) -> bool:
+	if leaves: return index%100==9
+	return index%100==0

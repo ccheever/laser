@@ -1,0 +1,198 @@
+fn dg_arg(edit w: DgWriter, edit dst: Slice[u8], b: Slice[u8], a: u64) -> bool:
+	facets no_gc, fuel
+	let size=dg_len(a)
+	var plain=size!=0
+	let allowed=b"-_./:=@%+,"
+	for i in 0..<size:
+		let x=b[as_u32(a)+i]
+		if x>=48 and x<=57 or x>=65 and x<=90 or x>=97 and x<=122: continue
+		var ok=false
+		for j in 0..<allowed.len:
+			if x==allowed[j]: ok=true
+		if not ok: plain=false
+	if plain: return dg_write(edit w:, edit dst:, b:, a:)
+	let ok431=dg_put(edit w:, edit dst:, v: b"'")
+	for i in 0..<size:
+		let x=b[as_u32(a)+i]
+		if x==39:
+			let ok523=dg_put(edit w:, edit dst:, v: b"'\x5c''")
+		else:
+			let ok576=dg_byte(edit w:, edit dst:, x:)
+	let ok611=dg_put(edit w:, edit dst:, v: b"'")
+	return not w.full
+
+fn dg_argv(t: Slice[u64], b: Slice[u8], n: u32, edit w: DgWriter, edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var arg=dg_first(t:, n:)
+	while arg!=0:
+		let ok825=dg_arg(edit w:, edit dst:, b:, a: t[arg+2])
+		arg=dg_next(t:, n: arg)
+		if arg!=0:
+			let ok910=dg_put(edit w:, edit dst:, v: b" ")
+	return not w.full
+
+fn dg_describe(edit w: DgWriter, edit dst: Slice[u8], level: u32) -> bool:
+	facets no_gc, fuel
+	if level==1:
+		let ok1078=dg_put(edit w:, edit dst:, v: b"machine-applicable")
+	else if level==2:
+		let ok1152=dg_put(edit w:, edit dst:, v: b"possibly wrong: read it first")
+	else:
+		let ok1225=dg_put(edit w:, edit dst:, v: b"a step to complete")
+	return not w.full
+
+fn dg_pad(edit w: DgWriter, edit dst: Slice[u8], depth: u32) -> bool:
+	facets no_gc, fuel
+	for i in 0..<depth:
+		let ok1411=dg_put(edit w:, edit dst:, v: b"  ")
+	return not w.full
+
+fn dg_label(edit w: DgWriter, edit dst: Slice[u8], depth: u32, label: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let ok1580=dg_pad(edit w:, edit dst:, depth:)
+	let ok1616=dg_put(edit w:, edit dst:, v: b"  ")
+	let ok1654=dg_put(edit w:, edit dst:, v: label)
+	var i=label.len
+	while i<10:
+		let ok1722=dg_put(edit w:, edit dst:, v: b" ")
+		i+=1
+	return not w.full
+
+fn dg_property(t: Slice[u64], b: Slice[u8], n: u32, key: Slice[u8], edit w: DgWriter, edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return dg_write(edit w:, edit dst:, b:, a: dg_val(t:, b:, n:, key:))
+
+fn dg_num(t: Slice[u64], b: Slice[u8], n: u32, key: Slice[u8], edit w: DgWriter, edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return dg_number(edit w:, edit dst:, high: 0, low: dg_val(t:, b:, n:, key:))
+
+fn dg_location(t: Slice[u64], b: Slice[u8], n: u32, edit w: DgWriter, edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let ok2324=dg_property(t:, b:, n:, key: b"file", edit w:, edit dst:)
+	let ok2383=dg_put(edit w:, edit dst:, v: b":")
+	let ok2420=dg_num(t:, b:, n:, key: b"line", edit w:, edit dst:)
+	let ok2474=dg_put(edit w:, edit dst:, v: b":")
+	return dg_num(t:, b:, n:, key: b"column", edit w:, edit dst:)
+
+fn dg_offsets(t: Slice[u64], b: Slice[u8], n: u32, edit w: DgWriter, edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let ok2694=dg_num(t:, b:, n:, key: b"start", edit w:, edit dst:)
+	let ok2749=dg_put(edit w:, edit dst:, v: b"..")
+	return dg_num(t:, b:, n:, key: b"end", edit w:, edit dst:)
+
+fn dg_list(t: Slice[u64], b: Slice[u8], n: u32, key: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	return dg_first(t:, n: dg_get(t:, b:, n:, key:))
+
+fn dg_optional(t: Slice[u64], b: Slice[u8], n, depth: u32, key: Slice[u8], edit w: DgWriter, edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let j=dg_get(t:, b:, n:, key:)
+	if t[j]==1:
+		let ok3179=dg_label(edit w:, edit dst:, depth:, label: key)
+		let ok3230=dg_write(edit w:, edit dst:, b:, a: t[j+2])
+		let ok3276=dg_put(edit w:, edit dst:, v: b"\n")
+	return not w.full
+
+fn dg_render_fix(t: Slice[u64], b: Slice[u8], n, depth: u32, edit w: DgWriter, edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let action=dg_get(t:, b:, n:, key: b"action")
+	let args=dg_get(t:, b:, n: action, key: b"argv")
+	let ok3561=dg_label(edit w:, edit dst:, depth:, label: b"fix")
+	let ok3614=dg_property(t:, b:, n:, key: b"title", edit w:, edit dst:)
+	if args!=0:
+		let ok3687=dg_put(edit w:, edit dst:, v: b": ")
+		let ok3726=dg_argv(t:, b:, n: args, edit w:, edit dst:)
+	let ok3773=dg_put(edit w:, edit dst:, v: b" [")
+	let app=dg_val(t:, b:, n:, key: b"applicability")
+	let ok3862=dg_describe(edit w:, edit dst:, level: dg_level(b:, a: app))
+	let ok3924=dg_put(edit w:, edit dst:, v: b"]\n")
+	var f=dg_list(t:, b:, n: action, key: b"files")
+	while f!=0:
+		let ok4025=dg_label(edit w:, edit dst:, depth:, label: b"")
+		let ok4076=dg_put(edit w:, edit dst:, v: b"  edit ")
+		let ok4120=dg_property(t:, b:, n: f, key: b"file", edit w:, edit dst:)
+		let ok4182=dg_put(edit w:, edit dst:, v: b" at ")
+		let ok4223=dg_property(t:, b:, n: f, key: b"revision", edit w:, edit dst:)
+		let ok4289=dg_put(edit w:, edit dst:, v: b"\n")
+		var r=dg_list(t:, b:, n: f, key: b"replacements")
+		while r!=0:
+			let ok4394=dg_label(edit w:, edit dst:, depth:, label: b"")
+			let ok4446=dg_put(edit w:, edit dst:, v: b"    ")
+			let ok4488=dg_offsets(t:, b:, n: r, edit w:, edit dst:)
+			let ok4536=dg_put(edit w:, edit dst:, v: b" -> ")
+			let ok4578=dg_quote(edit w:, edit dst:, b:, a: dg_val(t:, b:, n: r, key: b"text"))
+			let ok4653=dg_put(edit w:, edit dst:, v: b"\n")
+			r=dg_next(t:, n: r)
+		f=dg_next(t:, n: f)
+	return not w.full
+
+fn dg_render_one(t: Slice[u64], b: Slice[u8], list, n, depth: u32, edit w: DgWriter, edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let id=dg_val(t:, b:, n:, key: b"id")
+	let entry=dg_find(t:, b:, list:, id:)
+	let ok4971=dg_pad(edit w:, edit dst:, depth:)
+	let ok5007=dg_property(t:, b:, n:, key: b"severity", edit w:, edit dst:)
+	let ok5070=dg_put(edit w:, edit dst:, v: b"[")
+	let ok5107=dg_write(edit w:, edit dst:, b:, a: id)
+	let ok5148=dg_put(edit w:, edit dst:, v: b"] ")
+	let ok5186=dg_property(t:, b:, n:, key: b"class", edit w:, edit dst:)
+	let ok5246=dg_put(edit w:, edit dst:, v: b": ")
+	if entry!=0:
+		let ok5298=dg_write(edit w:, edit dst:, b:, a: t[entry+10])
+	let ok5349=dg_put(edit w:, edit dst:, v: b"\n")
+	let ok5387=dg_pad(edit w:, edit dst:, depth:)
+	let ok5423=dg_put(edit w:, edit dst:, v: b"  ")
+	let ok5461=dg_property(t:, b:, n:, key: b"message", edit w:, edit dst:)
+	let ok5523=dg_put(edit w:, edit dst:, v: b"\n")
+	let range=dg_get(t:, b:, n:, key: b"range")
+	if t[range]==4:
+		let ok5623=dg_label(edit w:, edit dst:, depth:, label: b"at")
+		let ok5676=dg_location(t:, b:, n: range, edit w:, edit dst:)
+		let ok5728=dg_put(edit w:, edit dst:, v: b" (bytes ")
+		let ok5773=dg_offsets(t:, b:, n: range, edit w:, edit dst:)
+		let ok5824=dg_put(edit w:, edit dst:, v: b")\n")
+	let ok5864=dg_optional(t:, b:, n:, depth:, key: b"expected", edit w:, edit dst:)
+	let ok5935=dg_optional(t:, b:, n:, depth:, key: b"actual", edit w:, edit dst:)
+	let ok6004=dg_optional(t:, b:, n:, depth:, key: b"lost", edit w:, edit dst:)
+	let host=dg_get(t:, b:, n:, key: b"host_fact")
+	if t[host]==4:
+		let ok6135=dg_label(edit w:, edit dst:, depth:, label: b"host")
+		let ok6190=dg_property(t:, b:, n: host, key: b"host", edit w:, edit dst:)
+		let ok6255=dg_put(edit w:, edit dst:, v: b": ")
+		let ok6294=dg_property(t:, b:, n: host, key: b"fact", edit w:, edit dst:)
+		let ok6359=dg_put(edit w:, edit dst:, v: b"\n")
+	var related=dg_list(t:, b:, n:, key: b"related")
+	while related!=0:
+		let ok6467=dg_label(edit w:, edit dst:, depth:, label: b"related")
+		let ok6525=dg_location(t:, b:, n: dg_get(t:, b:, n: related, key: b"range"), edit w:, edit dst:)
+		let ok6613=dg_put(edit w:, edit dst:, v: b": ")
+		let ok6652=dg_property(t:, b:, n: related, key: b"note", edit w:, edit dst:)
+		let ok6720=dg_put(edit w:, edit dst:, v: b"\n")
+		related=dg_next(t:, n: related)
+	var fix=dg_list(t:, b:, n:, key: b"fixes")
+	while fix!=0:
+		let ok6852=dg_render_fix(t:, b:, n: fix, depth:, edit w:, edit dst:)
+		fix=dg_next(t:, n: fix)
+	let ok6938=dg_label(edit w:, edit dst:, depth:, label: b"doc")
+	let ok6991=dg_property(t:, b:, n:, key: b"doc", edit w:, edit dst:)
+	let ok7049=dg_put(edit w:, edit dst:, v: b"\n")
+	return not w.full
+
+fn dg_render(t: Slice[u64], b: Slice[u8], list, root: u32, edit w: DgWriter, edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var n=root
+	var depth: u32=0
+	while not w.full:
+		let ok7283=dg_render_one(t:, b:, list:, n:, depth:, edit w:, edit dst:)
+		let child=dg_list(t:, b:, n:, key: b"consequences")
+		if child!=0:
+			n=child
+			depth+=1
+			continue
+		while n!=root and t[n+5]==0:
+			let array=as_u32(t[n+6])
+			n=as_u32(t[array+6])
+			depth=depth-1
+		if n==root: return not w.full
+		n=dg_next(t:, n:)
+	return false

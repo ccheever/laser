@@ -1,0 +1,50 @@
+// exact-engine-wire DecodeBudget::track. Remaining credits are debited
+// only after a charge succeeds. The frame reader shares them across calls.
+
+pub fn sw_budget(sandbox: bool) -> SwBudget:
+	var id: u32=2
+	if sandbox: id=1
+	let b=wire_limits(id)
+	return SwBudget(bytes: b.bytes, text: b.text, alloc: b.alloc, items: as_u32(b.items), strings: b.alloc)
+
+pub fn sw_magic(sandbox: bool) -> u32:
+	if sandbox: return 0x44573358
+	return 0x53523358
+
+pub fn sw_max_depth(sandbox: bool) -> u32:
+	if sandbox: return 16
+	return 32
+
+fn sw_frame_limit(sandbox: bool) -> u32:
+	if sandbox: return 131072
+	return 1048576
+
+// mode 0 decodes, 1 checks before encoding, 2 writes unchecked fixtures.
+// Invalid syntax precedes parent errors, stateless restrictions and references.
+
+fn sw_wire(mode: u32, sandbox: bool, end: u32, q: SwBudget) -> SwWire:
+	return SwWire(mode:, sandbox:, p: 0, end:, i: 0, err: 0, bad: 0, stateless: 0, alloc: q.alloc, strings: q.strings, text: q.text, items: q.items, cells: 0, calcs: 0, series: 0, tables: 0, columns: 0, scans: 0, style: 0)
+
+fn sw_reject(edit w: SwWire, e: u32) -> u32:
+	if w.err==0: w.err=e
+	return w.err
+
+fn sw_bad(edit w: SwWire, e: u32) -> u32:
+	if w.bad==0: w.bad=e
+	return w.bad
+
+fn sw_items(edit w: SwWire, n: u32) -> u32:
+	if w.mode!=0 or w.err!=0: return w.err
+	let r=wire_check(field: 4, value: as_u64(n), remaining: as_u64(w.end-w.p), limit: as_u64(w.items))
+	if r.code!=0: return sw_reject(edit w:, e: 5)
+	w.items-=n
+	return 0
+
+fn sw_charge(edit w: SwWire, size: u32, text: bool) -> u32:
+	let n=as_u64(size)
+	if text and (n>w.text or n>w.strings): return sw_reject(edit w:, e: 5)
+	let r=wire_check(field: 3, value: n, remaining: as_u64(w.end-w.p), limit: w.alloc)
+	if r.code!=0: return sw_reject(edit w:, e: 5)
+	w.alloc-=n
+	if text: w.strings-=n
+	return 0
