@@ -12,13 +12,14 @@ local_require_origin payload payload_step storage_step
 apart_step place_step resolve_step entered_step resolve_reason
 marker_slots marker_bound marker_encode marker_decode cache_digest
 transport_name transport_step transport_route transport_policy transport_ca transport_timeout transport_url http_step http_attempt roots_step roots_text bundle_step bundle_reason pem_certificates pem_error http_error http_validate_origin_url
+archive_digest archive_entry archive_hex archive_safe archive_executable archive_compress parts_for parts_directory
 trust_publish_threshold trust_publish_verify_origin trust_publish_checkpoint_error trust_publish_parse_checkpoint trust_publish_format_checkpoint
 http_reason release_pin release_time release_observe release_signed_message release_is_valid_semver_label release_signature_hex release_decode release_read_step release_read_reason release_verify_head release_parse_record release_stage release_archives_step
 """.split()}
 
 def instrument(bindings,src):
     required=set()
-    for module in ['payload','local','cache','xtc_storage','installer','xtc_resolver','fetch','http','release','xtc_transport','trust_publish','xtc_signing']:
+    for module in ['payload','local','cache','xtc_storage','installer','xtc_resolver','fetch','http','release','xtc_transport','trust_publish','xtc_signing','lib','parts','xtc_archive']:
         required.update(re.findall(r'\bxtc::(xtc_\w+)\(', (src/(module+'.rs')).read_text()))
     # Cargo can reuse a test executable from a different overlay with
     # the same workspace-relative paths. Bind every call to this graph.
@@ -43,6 +44,12 @@ fn xtc_call_log(name:&str) {
         let record=format!("{name}\\n");
         let tagged=format!("XTC_FINGERPRINT {record}");
         out.write_all(tagged.as_bytes()).unwrap();
+        if name=="xtc_archive_compress" {
+            if let Some(file)=std::env::var_os("XTC_COMPRESS_CALLS") {
+                let mut sink=std::fs::OpenOptions::new().append(true).open(file).unwrap();
+                writeln!(sink,"{}",std::thread::current().name().unwrap_or("unnamed")).unwrap();
+            }
+        }
         if std::thread::current().name()==Some("fetch::tests::requests_use_the_published_object_names") {
             if let Some(file)=std::env::var_os("XTC_FETCH_SYMBOLS") {
                 let mut sink=std::fs::OpenOptions::new().append(true).open(file).unwrap();

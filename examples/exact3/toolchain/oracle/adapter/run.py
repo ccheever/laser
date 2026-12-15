@@ -33,6 +33,9 @@ install_transport(base,replace)
 sys.path.insert(0,str(here.parent.parent/'signing/oracle'))
 from signing_overlay import install_signing
 install_signing(base,replace)
+sys.path.insert(0,str(here.parent.parent/'archive/oracle'))
+from archive_overlay import install_archive
+install_archive(base,replace)
 from audit import instrument,audit
 required,fingerprint=instrument(work/'xtc.rs',base/'src')
 from skip import probe
@@ -63,6 +66,9 @@ for crate in ['exact-toolchain',dependent]:
     if crate=='exact-cli':
         env['TMPDIR']=str(Path(env['XTC_SESSION_TMP']).resolve())
         Path(env['TMPDIR']).mkdir(parents=True,exist_ok=True)
+    compression=work/(crate+'.compression.calls')
+    compression.write_text('')
+    env['XTC_COMPRESS_CALLS']=str(compression)
     cmd=['cargo','test','--offline','--locked','--no-fail-fast','-p',crate]+extra
     log=work/(crate+'.log')
     with log.open('w') as stream:
@@ -82,6 +88,11 @@ for crate in ['exact-toolchain',dependent]:
     if crate=='exact-toolchain':
         from collections import Counter
         summary['binding_controls']=controls
+        case='payload_tests::seeded_archive_limit_covers_tar_and_gzip_bytes'
+        n=compression.read_text().splitlines().count(case)
+        summary['archive_limit_calls']=n
+        if n!=7 or len(summary['payload_cases'])<8:status=1
+        if n:summary['payload_cases']=sorted(set(summary['payload_cases'])|{case})
         trace=Counter(fetch.read_text().splitlines())
         summary['fetch_test']=dict(sorted(trace.items()))
         if (trace['xtc_http_attempt']!=35 or trace['xtc_transport_route']!=10 or trace['xtc_transport_ca']!=5
@@ -97,6 +108,6 @@ for crate in ['exact-toolchain',dependent]:
         status=1
     if crate==dependent and not summary['symbols']:
         status=1
-    if result.returncode or not tests or (crate=='exact-toolchain' and (not hits or not store_hits or len(summary['payload_cases'])<8)):
+    if result.returncode or not tests or (crate=='exact-toolchain' and (not hits or not store_hits or len(summary['payload_cases'])<9)):
         status=1
 sys.exit(status)

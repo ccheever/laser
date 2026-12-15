@@ -157,3 +157,9 @@ base and trust files. This keeps one native export per name and gives
 the private trust queue access to the original parser and writers.
 The Ed25519 verifier remains a sibling module. The signing and joined
 evidence pin both modules by digest.
+
+Archive lists parts before layout and size. The pure membership
+predicate in archive/parts.lsrk is also included in transport's
+isolated build. The joined build reads that source once. It has no
+dependency on the archive installer or on transport, so the delivery
+and installation calls still run in GROUPS.tsv order.

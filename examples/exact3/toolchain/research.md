@@ -798,3 +798,40 @@ It caught all 71 single omissions and a complete bypass. The new
 adapter additionally tags completed calls with a digest of the native
 archive and overlay sources and rejects a stale log. The independent
 test of the tag rejected missing, wrong and unknown entries.
+
+## Archive policy and part selection
+
+Archive was open at 74a884c05. It tied with client and origin at
+two direct dependents. I took it in bb7a9e77e before implementation.
+The membership predicate is now shared with transport. All 178 edits
+from the isolated transport gate still have a unique site, including
+the five membership decisions. The earlier stand-in is gone.
+
+The fixed archive transcript has 389 comparisons. They cover seven
+uses, 50 cache directory observations, 108 component entries, 32
+relative names, 54 hex cases, 72 mode selections, 13 digests and 53
+archive limits. All passed across three K builds and Wasm, along
+with a private test. The limits included 24 successes, 16 failures
+before gzip and 13 after it. The adapter kept the original gzip
+algorithm. The K replay verified its position and both byte lengths.
+Compression, decompression, tar and the full manifest path remain
+open. The file mode fixture originally left a file without write
+permission between two invocations. The oracle now opens a new
+scratch file and unlinks it immediately, keeping the handle alive.
+
+The four generators matched a million inputs each for safe names,
+lowercase hex, mode selection and SHA-256. All 44 targeted edits and
+18 sampled edits failed. Lean approved 1,631 sites and retained 751.
+The full static build approved 4,578 and retained 2,254. A separate
+toolchain run passed 96 tests with 70,448 K calls. The eight new
+bindings all ran, including 79 archive size decisions and 27 ordered
+part selections. The audit detected all 79 individual omissions, a
+complete bypass and a stale artifact. It reached 76 of 79 entries.
+It still missed xtc_admit_step, xtc_release_read_reason and
+xtc_roots_text and returned a failure.
+
+All nine payload tests ran through K. The original archive-limit
+test alone recorded seven calls with its own thread name. Its first
+accepted tar and two tiny inputs each reached both size checks. The
+oversized tar stopped immediately. The aggregate audit still requires
+the earlier eight cases and now requires this exact trace count too.

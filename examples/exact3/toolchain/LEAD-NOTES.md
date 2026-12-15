@@ -95,3 +95,11 @@ has no additional group directory or shared-type request. I took
 archive in bb7a9e77e. It ties with client and origin at two direct
 dependents and owns the part-selection table transport needs. The
 published paths and shared declarations remain unchanged.
+
+### Part selection
+
+The archive implementation replaces the temporary parts_for table.
+Transport retains the required core and unfiltered case and calls
+xtc_parts_wants for each other selection. The archive installer uses
+that same predicate to form an ordered list of component IDs. Nothing
+in the published role or record layouts changed.

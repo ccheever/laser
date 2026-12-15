@@ -47,7 +47,12 @@ def assemble(root, work, selected=None):
     policy = [(root/'vendor/api'/(f+'.lsrk')).read_text() for f in api]
     policy.append((root/'payload/policy.lsrk').read_text())
     (work/'policy.lsrk').write_text('\n'.join(policy))
-    for group,files in plan(root,selected).items():
+    graph=plan(root,selected)
+    if 'transport' in graph and 'archive' not in graph:
+        # The isolated transport check uses the same membership table
+        # as the joined library without adding the full installer.
+        graph['transport'].insert(0,root/'archive/parts.lsrk')
+    for group,files in graph.items():
         for f in files:
             if group=='signing' and f.name=='role_support.lsrk':
                 role=['base/digest','trust/lib','trust/origin','crypto/sha256','trust/parse','trust/serialize','trust/threshold']
