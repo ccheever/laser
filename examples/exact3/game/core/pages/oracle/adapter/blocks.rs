@@ -8,7 +8,7 @@ type Cells<T> = Rc<Vec<Option<T>>>;
 pub(super) struct Blocks<T: Data + Copy> {
     words: Rc<RefCell<Vec<u64>>>,
     root: u64,
-    bindings: Rc<Vec<Cells<T>>>,
+    bindings: crate::page_loans::Loans<Cells<T>>,
     width: u32,
     work: Work,
     state: GcPagesControl,
@@ -65,11 +65,12 @@ impl<T: Data + Copy> Blocks<T> {
         reserve(&mut words, 5);
         let root = gc_pages_blocks_new(&mut words, size).unwrap();
         assert_ne!(root, 0);
-        let page = Rc::new(vec![None; width as usize]);
+        let mut bindings = crate::page_loans::Loans::default();
+        *bindings.at(0) = Some(Rc::new(vec![None; width as usize]));
         Self {
             words: Rc::new(RefCell::new(words)),
             root,
-            bindings: Rc::new(vec![page]),
+            bindings,
             width,
             work: Work::default(),
             state: gc_pages_control(false).unwrap(),
@@ -98,7 +99,7 @@ impl<T: Data + Copy> Blocks<T> {
             Count::MarkPagesProbed,
             gc_paged_map_depth(&p, self.root).unwrap() as u64,
         );
-        self.bindings[r.block as usize][r.row as usize].as_ref()
+        self.bindings.get(r.block).unwrap()[r.row as usize].as_ref()
     }
     fn prepare(&mut self, i: u32, op: u32) -> GcPagesBlock {
         let mut p = self.words.borrow_mut();
@@ -109,16 +110,16 @@ impl<T: Data + Copy> Blocks<T> {
             }
             reserve(&mut p, r.need);
         };
-        let pages = Rc::make_mut(&mut self.bindings);
         match r.action {
             1 => (),
             2 => {
-                assert_eq!(pages.len(), r.block as usize);
-                pages.push(Rc::new(vec![None; r.width as usize]));
+                let cell = self.bindings.at(r.block);
+                assert!(cell.is_none());
+                *cell = Some(Rc::new(vec![None; r.width as usize]));
                 self.work.add(Count::PagesAllocated, 1);
             }
             3 => {
-                let page = &mut pages[r.block as usize];
+                let page = self.bindings.at(r.block).as_mut().unwrap();
                 *page = Rc::new((**page).clone());
                 self.work.add(Count::PagesAllocated, 1);
                 self.work.add(Count::PagesCopied, 1);
@@ -134,8 +135,8 @@ impl<T: Data + Copy> Blocks<T> {
         r
     }
     fn span(&mut self, r: GcPagesBlock) -> &mut [Option<T>] {
-        let pages = Rc::get_mut(&mut self.bindings).unwrap();
-        let slice = Rc::get_mut(&mut pages[r.block as usize]).unwrap();
+        let page = self.bindings.at(r.block).as_mut().unwrap();
+        let slice = Rc::get_mut(page).unwrap();
         &mut slice[r.row as usize..][..r.count as usize]
     }
     pub fn get_mut(&mut self, i: u32) -> Option<&mut T> {
@@ -165,7 +166,7 @@ impl<T: Data + Copy> Blocks<T> {
         let r = self.prepare(tail, 2);
         let end = self.span(r)[0].take().unwrap();
         if r.trim != 0 {
-            Rc::get_mut(&mut self.bindings).unwrap().pop().unwrap();
+            self.bindings.at(r.block).take().unwrap();
         }
         if plan.kind == 1 {
             return Some((end, None));
@@ -202,7 +203,7 @@ impl<T: Data + Copy> Blocks<T> {
             }
             assert_eq!(r.kind, 1);
             let mut sum = 0;
-            for row in self.bindings[r.key as usize][..r.slot as usize]
+            for row in self.bindings.get(r.key.try_into().unwrap()).unwrap()[..r.slot as usize]
                 .iter()
                 .flatten()
             {
@@ -234,7 +235,7 @@ impl<T: Data + Copy> Blocks<T> {
                 return;
             }
             assert!(matches!(r.kind, 1 | 2));
-            let id = r.key as usize;
+            let id: u32 = r.key.try_into().unwrap();
             for j in 0..r.slot {
                 self.work.add(Count::RowMarksProbed, 1);
                 left.clear();
@@ -248,7 +249,7 @@ impl<T: Data + Copy> Blocks<T> {
                     .and_then(|p| p[j as usize])
                     .encode(&mut right);
                 if gc_pages_changed(self.state, left.as_bytes(), right.as_bytes()).unwrap() {
-                    visit((id as u32) * self.width + j)
+                    visit(id * self.width + j)
                 }
             }
             if r.kind == 2 {
