@@ -10,10 +10,16 @@ with open(src/'chain.bin','rb') as f, open(s/'chain.lsrk','w') as k:
   b=f.read(n)
   a=struct.unpack('<%dQ'%m,f.read(8*m))
   if tag==0:sel=b;continue
-  if tag==2:continue
   i+=1
   k.write(f'\npub fn test_sr_native_{i}() -> bool:\n\tfacets no_gc, fuel\n')
-  if tag==1:
+  if tag==2:
+   k.write(f"""	var dst: FixedArray[u8, 64]=fixed_new()
+	var sizes: FixedArray[u32, 2]=fixed_new()
+	sizes[0]=1
+	sizes[1]={len(b)}
+	return sr_native(partition_lo: 7,partition_hi: 0,selector: {literal(sel)},input: {literal(b)},names: b"0",sizes: sizes.as_slice(),mode: 0,edit dst: dst.as_mut_slice())=={a[0]}
+""")
+  elif tag==1:
    k.write(f'\tvar dst: FixedArray[u64, 16]=fixed_new()\n\tlet ok=sr_native_head(selector: {literal(sel)},slots: {literal(b)},edit dst: dst.as_mut_slice())\n')
    for j,v in enumerate(a):k.write(f'\tif dst[{j}]!={v}: return false\n')
    k.write('\treturn '+('ok' if m else 'not ok')+'\n')

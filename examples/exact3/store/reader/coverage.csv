@@ -5,10 +5,10 @@ store/reader/src/compare_tests/host_tests.rs,250,test,untouched,0,,Awaiting vect
 store/reader/src/compare_tests/pool_tests.rs,371,test,untouched,0,,Awaiting vector replay
 store/reader/src/compare_tests/scenarios_tests.rs,314,test,untouched,0,,Awaiting vector replay
 store/reader/src/compare_tests/upgrade_tests.rs,95,test,untouched,0,,Awaiting vector replay
-store/reader/src/lib.rs,993,src,partial,1,types.lsrk core.lsrk log.lsrk run.lsrk manifest.lsrk,Numbered read integrated. Named directory and test variants pending
+store/reader/src/lib.rs,993,src,partial,1,types.lsrk core.lsrk log.lsrk run.lsrk manifest.lsrk directory.lsrk,Numbered and named directory public path. Private seeded variants remain Rust
 store/reader/src/list_cases_tests.rs,839,test,untouched,0,,Awaiting vector replay
-store/reader/src/native.rs,1479,src,partial,1,types.lsrk selector.lsrk heads.lsrk frames.lsrk walk.lsrk parts.lsrk,Heads frames tables and extents. Full image path pending
-store/reader/src/native_chain_tests.rs,275,test,partial,1,heads.lsrk frames.lsrk walk.lsrk,43 head log and view vectors. Read path pending
+store/reader/src/native.rs,1479,src,partial,1,types.lsrk selector.lsrk heads.lsrk frames.lsrk walk.lsrk parts.lsrk native.lsrk,Public decode and moving retry protocol. Full native fixture coverage pending
+store/reader/src/native_chain_tests.rs,275,test,replayed,1,heads.lsrk frames.lsrk walk.lsrk native.lsrk,48 head log view and read vectors
 store/reader/src/native_part_tests.rs,117,test,replayed,1,parts.lsrk,14 generator inputs and overlap mutation
 store/reader/src/tests.rs,426,test,untouched,0,,Awaiting vector replay
 store/reader/src/writer_tests.rs,423,test,untouched,0,,Awaiting vector replay
