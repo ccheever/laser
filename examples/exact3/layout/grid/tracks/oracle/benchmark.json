@@ -1,0 +1,182 @@
+{
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "workload": "fr_carry_64",
+  "calls": 524288,
+  "preflight": 8256,
+  "carry_bytes": [
+    4,
+    4
+  ],
+  "summary": {
+    "k_percent": [
+      157.2,
+      206.49,
+      235.97
+    ],
+    "control_percent": [
+      -0.98,
+      4.03,
+      19.04
+    ],
+    "rust_median_ns": 4577512,
+    "rust_median_peak_kib": 2244,
+    "k_median_ns": 15176452,
+    "k_median_peak_kib": 2244
+  },
+  "samples": [
+    {
+      "order": [
+        "rust",
+        "k",
+        "control"
+      ],
+      "checksum": 17565583568676679734,
+      "rust_ns": 6009011,
+      "rust_peak_kib": 2244,
+      "k_ns": 16077914,
+      "k_peak_kib": 2244,
+      "control_ns": 5249750,
+      "control_peak_kib": 2248
+    },
+    {
+      "order": [
+        "k",
+        "control",
+        "rust"
+      ],
+      "checksum": 17565583568676679734,
+      "k_ns": 15176452,
+      "k_peak_kib": 2240,
+      "control_ns": 6606497,
+      "control_peak_kib": 2248,
+      "rust_ns": 6546688,
+      "rust_peak_kib": 2248
+    },
+    {
+      "order": [
+        "rust",
+        "k",
+        "control"
+      ],
+      "checksum": 17565583568676679734,
+      "rust_ns": 5764803,
+      "rust_peak_kib": 2248,
+      "k_ns": 16003794,
+      "k_peak_kib": 2248,
+      "control_ns": 5997073,
+      "control_peak_kib": 2248
+    },
+    {
+      "order": [
+        "k",
+        "control",
+        "rust"
+      ],
+      "checksum": 17565583568676679734,
+      "k_ns": 13734617,
+      "k_peak_kib": 2244,
+      "control_ns": 4872484,
+      "control_peak_kib": 2244,
+      "rust_ns": 4438903,
+      "rust_peak_kib": 2244
+    },
+    {
+      "order": [
+        "rust",
+        "k",
+        "control"
+      ],
+      "checksum": 17565583568676679734,
+      "rust_ns": 5942360,
+      "rust_peak_kib": 2244,
+      "k_ns": 15283843,
+      "k_peak_kib": 2244,
+      "control_ns": 5940246,
+      "control_peak_kib": 2236
+    },
+    {
+      "order": [
+        "k",
+        "control",
+        "rust"
+      ],
+      "checksum": 17565583568676679734,
+      "k_ns": 15732877,
+      "k_peak_kib": 2248,
+      "control_ns": 4323149,
+      "control_peak_kib": 2224,
+      "rust_ns": 4365733,
+      "rust_peak_kib": 2244
+    },
+    {
+      "order": [
+        "rust",
+        "k",
+        "control"
+      ],
+      "checksum": 17565583568676679734,
+      "rust_ns": 4310020,
+      "rust_peak_kib": 2240,
+      "k_ns": 15437754,
+      "k_peak_kib": 2200,
+      "control_ns": 6532656,
+      "control_peak_kib": 2248
+    },
+    {
+      "order": [
+        "k",
+        "control",
+        "rust"
+      ],
+      "checksum": 17565583568676679734,
+      "k_ns": 13907707,
+      "k_peak_kib": 2240,
+      "control_ns": 4832404,
+      "control_peak_kib": 2236,
+      "rust_ns": 4479094,
+      "rust_peak_kib": 2244
+    },
+    {
+      "order": [
+        "rust",
+        "k",
+        "control"
+      ],
+      "checksum": 17565583568676679734,
+      "rust_ns": 4455358,
+      "rust_peak_kib": 2244,
+      "k_ns": 14968550,
+      "k_peak_kib": 2248,
+      "control_ns": 6067738,
+      "control_peak_kib": 2248
+    },
+    {
+      "order": [
+        "k",
+        "control",
+        "rust"
+      ],
+      "checksum": 17565583568676679734,
+      "k_ns": 14338173,
+      "k_peak_kib": 2244,
+      "control_ns": 5529791,
+      "control_peak_kib": 2244,
+      "rust_ns": 6463963,
+      "rust_peak_kib": 2248
+    },
+    {
+      "order": [
+        "rust",
+        "k",
+        "control"
+      ],
+      "checksum": 17565583568676679734,
+      "rust_ns": 4577512,
+      "rust_peak_kib": 2248,
+      "k_ns": 14029730,
+      "k_peak_kib": 2244,
+      "control_ns": 5448859,
+      "control_peak_kib": 2248
+    }
+  ]
+}

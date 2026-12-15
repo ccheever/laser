@@ -20,7 +20,7 @@ contract/cli/src/declaration/implementation.rs,259,src,untouched,0,,packages
 contract/cli/src/declaration/json.rs,87,src,untouched,0,,packages
 contract/cli/src/declaration/permissions.rs,74,src,untouched,0,,packages
 contract/cli/src/declaration/schema.rs,83,src,untouched,0,,packages
-contract/cli/src/diff.rs,161,src,untouched,0,,render
+contract/cli/src/diff.rs,161,src,complete,2,render/diff.lsrk,K indexes lines and three-line anchors. Retry word and UTF-8 output loans.
 contract/cli/src/edits.rs,1494,src,untouched,0,,edits
 contract/cli/src/edits/slate_legacy.rs,191,src,untouched,0,,edits
 contract/cli/src/excerpt.rs,136,src,complete,2,render/excerpt.lsrk render/cap.lsrk,Unix path components. K selects indexes and requests overlay and read effects.
@@ -199,7 +199,7 @@ contract/cli/tests/it/document.rs,480,test,untouched,0,,control_cases
 contract/cli/tests/it/first.rs,70,test,untouched,0,,list_cases
 contract/cli/tests/it/fixed_beside.rs,101,test,untouched,0,,layout_cases
 contract/cli/tests/it/flex_on_block.rs,269,test,untouched,0,,layout_cases
-contract/cli/tests/it/fmt.rs,447,test,untouched,0,,render
+contract/cli/tests/it/fmt.rs,447,test,untouched,0,,render. Two diff fixtures captured. Requires edits and command for full printer and flag replay.
 contract/cli/tests/it/fns.rs,257,test,untouched,0,,runtime_cases
 contract/cli/tests/it/fonts.rs,173,test,untouched,0,,media_cases
 contract/cli/tests/it/forma_base_expression.rs,509,test,untouched,0,,forma_view
@@ -337,7 +337,7 @@ contract/cli/tests/it/trim.rs,57,test,untouched,0,,control_cases
 contract/cli/tests/it/typescript.rs,416,test,untouched,0,,emit
 contract/cli/tests/it/typescript_refusals.rs,191,test,untouched,0,,emit
 contract/cli/tests/it/typography.rs,423,test,untouched,0,,media_cases
-contract/cli/tests/it/unsaved.rs,215,test,untouched,0,,render
+contract/cli/tests/it/unsaved.rs,215,test,untouched,0,,render. Both refusal traces captured. Requires session and driver and command for full stdin replay.
 contract/cli/tests/it/unused_components.rs,32,test,untouched,0,,component_cases
 contract/cli/tests/it/use.rs,527,test,untouched,0,,imports
 contract/cli/tests/it/visible_fields.rs,631,test,untouched,0,,symbols

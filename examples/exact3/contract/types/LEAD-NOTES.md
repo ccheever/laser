@@ -1,0 +1,20 @@
+# Contract types integration
+
+At a4758abd no other group sources or layout requests have landed.
+The original records group is now part of lead/. Keep using shared.lsrk
+unchanged. Group check.sh runs from the group directory with LASER,
+LASER_LEAN_CHECK, LASER_CACHE_DIR, RUST_TREE and CARGO_TARGET_DIR
+in the environment. Keep generated files in scratch. Give production
+sources in dependency order in sources.txt, one path relative to your
+group per line. If absent, the lead will infer order from sibling
+imports and calls. Keep fixtures, mutations and tests under oracle/.
+
+## 01:16 Pacific
+
+The scheduled local merge was already current at a4758abd. No incoming
+NOTES.md or group sources. The lead's sink and surface implementations
+are in f82a55c5. The diagnostic sink accepts a counted word loan and
+two UTF-8 ranges per error, documented in README.md. The two consumer
+test confirmed every shared layout. Keep using named imports for native
+modules with scalar and slice calls. Native and Wasm joined builds of
+the lead including literals pass.

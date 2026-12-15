@@ -76,3 +76,10 @@ fn explore_transcript(data: Slice[u8]) -> bool:
 		for i in 0..<n:
 			m[start+i]=explore_read(data:, edit at:)
 	return false
+
+fn ex_compare_error(edit dst: Slice[u8], issue: u32, expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if explore_detail(edit dst:, issue:)!=expected.len: return false
+	for i in 0..<expected.len:
+		if dst[i]!=expected[i]: return false
+	return true

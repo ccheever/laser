@@ -212,13 +212,13 @@ fn sc_font_css(pairs: Slice[u32], axes: bool, edit dst: Slice[u8]) -> u32:
 		let value=pairs[2*i+1]
 		if axes or value!=1:
 			pos=sc_byte(edit dst:,pos:,c:32)
-			if pos==SC_NONE: return pos
+			if pos>=SC_SHORT: return pos
 			var len: i64=0
 			if axes:
 				let bits=f64_to_bits(f32_to_f64(f32_from_bits(value)))
 				len=base_display(bits:,single:false,json:false,edit dst:dst.tail_mut(pos))
 			else:
 				len=base_digits(bits:as_u64(value),signed:false,edit dst:dst.tail_mut(pos))
-			if len<0: return SC_NONE
+			if len<0: return SC_SHORT
 			pos+=as_u32(len)
 	return pos

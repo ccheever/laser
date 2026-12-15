@@ -6,10 +6,10 @@ import re
 import shutil
 import sys
 
-root = Path(os.environ["LANE_ROOT"])
-rust = root / "rust"
+root = Path(os.environ["COLOR_BUILD"])
+rust = Path(os.environ["RUST_TREE"])
 adapter = sys.argv[1:] == ["integrated"]
-dst = root / "scratch" / ("integrated" if adapter else "reference")
+dst = root / ("integrated" if adapter else "reference")
 members = ["color", "num"] + (["motion"] if adapter else [])
 dst.mkdir(exist_ok=True)
 for crate in members:
@@ -40,12 +40,9 @@ if adapter:
             values = re.findall(r"^    (\w+),$", decl, re.M)
             table = ", ".join(f"{name}::{v}" for v in values)
             surface.append(f"const {name.upper()}: [{name};{len(values)}] = [{table}];")
-            if name == "MixSpace":
-                tags = ", ".join(f"Space::{v} as u32" for v in values)
-                surface.append(f"const TAGS: [u32;{len(values)}] = [{tags}];")
     (src/"surface.rs").write_text("\n".join(surface)+"\n")
     for path in ["mix.rs","named.rs"]:
         (src/path).unlink()
     shutil.copy("oracle/adapter/lib.rs",src/"lib.rs")
-    shutil.copy(root/"scratch/native/color.rs",src/"color.rs")
+    shutil.copy(root/"native/color.rs",src/"color.rs")
 (dst / "Cargo.lock").write_text("[[package]]".join([lock[0], *keep]).rstrip() + "\n")

@@ -1,4 +1,3 @@
-source "$LANE_ROOT/lane-env.sh"
 set -euo pipefail
 here=$PWD
 source oracle/workspace.sh hourly

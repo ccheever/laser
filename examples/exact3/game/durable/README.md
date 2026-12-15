@@ -1,8 +1,8 @@
 # Whole-blob fault store in K
 
 A Store trait object becomes a direct call to the chosen K store functions.
-The implementation here is the hostless fault model. K allocates and
-reclaims packed sorted rows in a caller's exclusive byte loan. K owns
+The implementation here is the hostless fault model. The native K owner allocates
+packed sorted rows. The portable code also accepts an exclusive byte loan. K owns
 stop scheduling, commit, reads and recovery. Hosts implementing real
 persistence still own their devices.
 
@@ -34,28 +34,47 @@ exact-game-hosted, including its mounted restoration test. The scratch
 workspace excludes unrelated dev dependencies and the Greybox optional
 native-window binary. The hosted sources and tests remain unchanged.
 
+## Using the K interface
+
+Join **types.lsrk**, **bytes.lsrk**, **name.lsrk**, **store.lsrk**,
+**refusal.lsrk** and **storage.lsrk**. This Store is the game blob
+interface. It has no dependency on the byte-store contract in
+**../../store/api/store.lsrk**. gd_plan checks the native reservation
+before narrowing. One store has at most 4,294,967,295 packed bytes
+including six bytes per row plus name and data. A conservative native
+reservation can refuse earlier. A short portable loan returns Quota,
+preserves the previous normal image and consumes a call index. Native
+reservation failure precedes that call. Debug fault seeds remain
+available to K in release. The Rust release oracle omits them.
+
+The native implementation also builds **store/api/native/backing.lsrk**
+from the Exact3 examples root with --owner SaBacking. K owns the arenas,
+growth and cleanup. The C shim allocates the generated owner slot and
+reborrows its arena buffers because the compiler cannot turn an Arena
+into a Slice. This relies on the pinned compiler's generated field order.
+Rust marshals inputs and copies public results. Wasm uses disjoint loans.
+
 ## Reproduce
 
-Run from the lane root in Bash on the pinned macOS host.
+Run `./check.sh` here or invoke it by path. Set LASER, LASER_LEAN_CHECK,
+LASER_CACHE_DIR, CARGO_TARGET_DIR and RUST_TREE. Use the compiler and
+Exact3 pins in [evidence.json](evidence.json). K_PIN and EXACT3_PIN
+override the recorded pin labels when supplied. Use Bash, Python 3.9+,
+Node, Clang, ar, lld and an offline Cargo cache. A Linux host without
+wasm-ld records the skipped link and replay explicitly. Set SDKROOT on
+macOS if the default SDK is incompatible with lld.
 
-```bash
-source "$PWD/lane-env.sh"
-cd "$LANE_ROOT/laser/examples/exact3/game/durable"
-./check.sh
-./check.sh bench
-```
+`./check.sh k` tests and builds the committed K with no Rust tree.
+The full check also reharvests Rust, compares both frozen vectors and
+their K encoding, rejects mutations, compares native and Wasm outputs
+and runs Cargo integration. Results go to
+`$CARGO_TARGET_DIR/exact3-gd/evidence.json`. The checked-in copy
+records the last measured run. `./check.sh bench` adds three alternating
+pairs after a warmup. A trap invalidates unpublished work. Keep all
+editable storage disjoint.
 
-The check builds isolated scratch copies using Cargo offline and locked,
-checks the Rust vectors against the compressed input and output in
-`oracle/`, embeds them in a generated K test, runs mutations, verifies
-and builds both targets, compares the full native and Wasm traces and
-runs the adapter tests. See [evidence.json](evidence.json) for counts.
-The bench command reuses the release build. Run the check first after
-any source or pin change. A trap discards unpublished work with unknown
-charge. All editable storage loans must be disjoint.
-
-The differential harness here has 256 source lines plus 360
-shared lines in store/api/oracle. The adapter has 310 local
-lines plus 10 shared lines. Counts exclude the entry script,
-mutation data, vectors, generated bindings and original Rust declarations
-and tests copied at build time. No scaffolding counts as a port.
+The differential harness has 256 local lines and 394 shared lines
+in store/api/oracle. The adapter has 327 local lines and 150
+shared lines. Counts exclude the entry script, mutation data, generated
+vectors and bindings, and original Rust declarations and tests copied
+during the run. None count as ported source.

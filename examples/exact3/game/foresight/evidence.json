@@ -4,23 +4,23 @@
   "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
   "commands": [
     {
+      "command": "$LASER verify $S/port.lsrk --lean --target=native64 --json",
+      "exit": 0
+    },
+    {
+      "command": "$LASER verify $S/port.lsrk --lean --target=wasm32 --json",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build $S/port.lsrk --release --lean --target=native64 --emit-abi $S/abi",
+      "exit": 0
+    },
+    {
+      "command": "clang -O3 -std=c11 -ffp-contract=off -c $S/abi/port.c -o $S/port.o",
+      "exit": 0
+    },
+    {
       "command": "cargo build --offline --locked --release -p exact-game-foresight -p exact-game-core -p exact-game-math -p exact-game-data",
-      "exit": 0
-    },
-    {
-      "command": "/Users/ccheever/k-port/tools/laser/target/release/laser verify /Users/ccheever/k-port/lanes/game-collide-steer/scratch/foresight/port.lsrk --lean --target=native64 --json",
-      "exit": 0
-    },
-    {
-      "command": "/Users/ccheever/k-port/tools/laser/target/release/laser verify /Users/ccheever/k-port/lanes/game-collide-steer/scratch/foresight/port.lsrk --lean --target=wasm32 --json",
-      "exit": 0
-    },
-    {
-      "command": "/Users/ccheever/k-port/tools/laser/target/release/laser build /Users/ccheever/k-port/lanes/game-collide-steer/scratch/foresight/port.lsrk --release --lean --target=native64 --emit-abi /Users/ccheever/k-port/lanes/game-collide-steer/scratch/foresight/abi",
-      "exit": 0
-    },
-    {
-      "command": "clang -O3 -std=c11 -ffp-contract=off -c /Users/ccheever/k-port/lanes/game-collide-steer/scratch/foresight/abi/port.c -o /Users/ccheever/k-port/lanes/game-collide-steer/scratch/foresight/port.o",
       "exit": 0
     },
     {
@@ -28,19 +28,19 @@
       "exit": 0
     },
     {
-      "command": "rustc --edition=2021 -Copt-level=3 -Coverflow-checks=yes /Users/ccheever/k-port/lanes/game-collide-steer/laser/examples/exact3/game/foresight/oracle/vectors.rs -L dependency=/Users/ccheever/k-port/lanes/game-collide-steer/scratch/target/release/deps -o /Users/ccheever/k-port/lanes/game-collide-steer/scratch/foresight/vectors -L dependency=/Users/ccheever/k-port/lanes/game-collide-steer/scratch/target/release/build/libm/ab0e9ab7e86efd08/out -L dependency=/Users/ccheever/k-port/lanes/game-collide-steer/scratch/target/release/build/libm/1cd494e18e871a5c/out -L dependency=/Users/ccheever/k-port/lanes/game-collide-steer/scratch/target/release/build/libm/5f366310a1b03a0b/out -L dependency=/Users/ccheever/k-port/lanes/game-collide-steer/scratch/target/release/build/exact-game-core/a9c61a2cabb931f9/out -L dependency=/Users/ccheever/k-port/lanes/game-collide-steer/scratch/target/release/build/unicode-ident/eac5082ca85cf63a/out -L dependency=/Users/ccheever/k-port/lanes/game-collide-steer/scratch/target/release/build/exact-game-spatial/bbcd1b0691988dca/out -L dependency=/Users/ccheever/k-port/lanes/game-collide-steer/scratch/target/release/build/quote/77982e4f52efaa00/out -L dependency=/Users/ccheever/k-port/lanes/game-collide-steer/scratch/target/release/build/quote/2b60b84eead63e0e/out -L dependency=/Users/ccheever/k-port/lanes/game-collide-steer/scratch/target/release/build/quote/1b6a69ad02386021/out -L dependency=/Users/ccheever/k-port/lanes/game-collide-steer/scratch/target/release/build/exact-game-durable/60cd2b66c2482376/out -L dependency=/Users/ccheever/k-port/lanes/game-collide-steer/scratch/target/release/build/exact-game-math/9311b495a087c338/out -L dependency=/Users/ccheever/k-port/lanes/game-collide-steer/scratch/target/release/build/exact-game-foresight/0d2eeadabc866721/out -L dependency=/Users/ccheever/k-port/lanes/game-collide-steer/scratch/target/release/build/proc-macro2/eb8c2313f7dd91cc/out -L dependency=/Users/ccheever/k-port/lanes/game-collide-steer/scratch/target/release/build/proc-macro2/c887f48275524516/out -L dependency=/Users/ccheever/k-port/lanes/game-collide-steer/scratch/target/release/build/proc-macro2/fb30319a9321fd25/out -L dependency=/Users/ccheever/k-port/lanes/game-collide-steer/scratch/target/release/build/exact-game-collide/7d33beea306d388f/out -L dependency=/Users/ccheever/k-port/lanes/game-collide-steer/scratch/target/release/build/exact-game-steer/328d4e9623ee5804/out -L dependency=/Users/ccheever/k-port/lanes/game-collide-steer/scratch/target/release/build/syn/ff4818cc1a0f3e56/out -L dependency=/Users/ccheever/k-port/lanes/game-collide-steer/scratch/target/release/build/exact-game-store/ed826e671b5ea418/out -L dependency=/Users/ccheever/k-port/lanes/game-collide-steer/scratch/target/release/build/exact-game-derive/282599441a28eeb3/out -L dependency=/Users/ccheever/k-port/lanes/game-collide-steer/scratch/target/release/build/exact-game-data/7ff239ea2c6dc76b/out --extern exact_game_foresight=/Users/ccheever/k-port/lanes/game-collide-steer/scratch/target/release/libexact_game_foresight.rlib --extern exact_game_core=/Users/ccheever/k-port/lanes/game-collide-steer/scratch/target/release/libexact_game_core.rlib --extern exact_game_math=/Users/ccheever/k-port/lanes/game-collide-steer/scratch/target/release/libexact_game_math.rlib --extern exact_game_data=/Users/ccheever/k-port/lanes/game-collide-steer/scratch/target/release/libexact_game_data.rlib",
+      "command": "rustc --edition=2021 -Copt-level=3 -Coverflow-checks=yes $PWD/oracle/vectors.rs -L dependency=$CARGO_TARGET_DIR/release/deps -o $S/vectors -L dependency=$CARGO_TARGET_DIR/release/build/libm/ab0e9ab7e86efd08/out -L dependency=$CARGO_TARGET_DIR/release/build/libm/1cd494e18e871a5c/out -L dependency=$CARGO_TARGET_DIR/release/build/libm/5f366310a1b03a0b/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-core/a9c61a2cabb931f9/out -L dependency=$CARGO_TARGET_DIR/release/build/unicode-ident/eac5082ca85cf63a/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-spatial/bbcd1b0691988dca/out -L dependency=$CARGO_TARGET_DIR/release/build/quote/77982e4f52efaa00/out -L dependency=$CARGO_TARGET_DIR/release/build/quote/2b60b84eead63e0e/out -L dependency=$CARGO_TARGET_DIR/release/build/quote/1b6a69ad02386021/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-durable/60cd2b66c2482376/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-math/9311b495a087c338/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-foresight/0d2eeadabc866721/out -L dependency=$CARGO_TARGET_DIR/release/build/proc-macro2/eb8c2313f7dd91cc/out -L dependency=$CARGO_TARGET_DIR/release/build/proc-macro2/c887f48275524516/out -L dependency=$CARGO_TARGET_DIR/release/build/proc-macro2/fb30319a9321fd25/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-collide/7d33beea306d388f/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-steer/328d4e9623ee5804/out -L dependency=$CARGO_TARGET_DIR/release/build/syn/ff4818cc1a0f3e56/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-store/ed826e671b5ea418/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-derive/282599441a28eeb3/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-data/7ff239ea2c6dc76b/out --extern exact_game_foresight=$CARGO_TARGET_DIR/release/libexact_game_foresight.rlib --extern exact_game_core=$CARGO_TARGET_DIR/release/libexact_game_core.rlib --extern exact_game_math=$CARGO_TARGET_DIR/release/libexact_game_math.rlib --extern exact_game_data=$CARGO_TARGET_DIR/release/libexact_game_data.rlib --extern exact_game_spatial=$CARGO_TARGET_DIR/release/libexact_game_spatial.rlib",
       "exit": 0
     },
     {
-      "command": "/Users/ccheever/k-port/lanes/game-collide-steer/scratch/foresight/vectors",
+      "command": "$S/vectors",
       "exit": 0
     },
     {
-      "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test /Users/ccheever/k-port/lanes/game-collide-steer/scratch/foresight/suite.lsrk --target=native64 --json",
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
       "exit": 0
     },
     {
-      "command": "/Users/ccheever/k-port/tools/laser/target/release/laser build /Users/ccheever/k-port/lanes/game-collide-steer/scratch/foresight/suite.lsrk --release --lean --target=wasm32 -o /Users/ccheever/k-port/lanes/game-collide-steer/scratch/foresight/suite.wasm",
+      "command": "$LASER build $S/suite.lsrk --release --lean --target=wasm32 -o $S/suite.wasm",
       "exit": 0
     },
     {
@@ -48,67 +48,107 @@
       "exit": 0
     },
     {
-      "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test /Users/ccheever/k-port/lanes/game-collide-steer/scratch/foresight/suite.lsrk --target=native64 --json",
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
       "exit": 1
     },
     {
-      "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test /Users/ccheever/k-port/lanes/game-collide-steer/scratch/foresight/suite.lsrk --target=native64 --json",
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
       "exit": 1
     },
     {
-      "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test /Users/ccheever/k-port/lanes/game-collide-steer/scratch/foresight/suite.lsrk --target=native64 --json",
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
       "exit": 1
     },
     {
-      "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test /Users/ccheever/k-port/lanes/game-collide-steer/scratch/foresight/suite.lsrk --target=native64 --json",
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
       "exit": 1
     },
     {
-      "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test /Users/ccheever/k-port/lanes/game-collide-steer/scratch/foresight/suite.lsrk --target=native64 --json",
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
       "exit": 1
     },
     {
-      "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test /Users/ccheever/k-port/lanes/game-collide-steer/scratch/foresight/suite.lsrk --target=native64 --json",
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
       "exit": 1
     },
     {
-      "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test /Users/ccheever/k-port/lanes/game-collide-steer/scratch/foresight/suite.lsrk --target=native64 --json",
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
       "exit": 1
     },
     {
-      "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test /Users/ccheever/k-port/lanes/game-collide-steer/scratch/foresight/suite.lsrk --target=native64 --json",
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
       "exit": 1
     },
     {
-      "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test /Users/ccheever/k-port/lanes/game-collide-steer/scratch/foresight/suite.lsrk --target=native64 --json",
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
       "exit": 1
     },
     {
-      "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test /Users/ccheever/k-port/lanes/game-collide-steer/scratch/foresight/suite.lsrk --target=native64 --json",
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
       "exit": 1
     },
     {
-      "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test /Users/ccheever/k-port/lanes/game-collide-steer/scratch/foresight/suite.lsrk --target=native64 --json",
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
       "exit": 1
     },
     {
-      "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test /Users/ccheever/k-port/lanes/game-collide-steer/scratch/foresight/suite.lsrk --target=native64 --json",
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
       "exit": 1
     },
     {
-      "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test /Users/ccheever/k-port/lanes/game-collide-steer/scratch/foresight/suite.lsrk --target=native64 --json",
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
       "exit": 1
     },
     {
-      "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test /Users/ccheever/k-port/lanes/game-collide-steer/scratch/foresight/suite.lsrk --target=native64 --json",
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
       "exit": 1
     },
     {
-      "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test /Users/ccheever/k-port/lanes/game-collide-steer/scratch/foresight/suite.lsrk --target=native64 --json",
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
       "exit": 1
     },
     {
-      "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test /Users/ccheever/k-port/lanes/game-collide-steer/scratch/foresight/suite.lsrk --target=native64 --json",
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
       "exit": 1
     },
     {
@@ -116,20 +156,21 @@
       "exit": 0
     }
   ],
-  "source_sha256": "0d5fe4dd83a64af1bcaf5517d0e618ef13aab7b9ae065e6f16c3948504a6c878",
+  "checked_names": 55,
+  "source_sha256": "c70ff180cb8448e0de7fa980f4c2a612e4074cf5b95fb29fade745fba60e0c69",
   "native64": {
-    "lean_approved_sites": 131,
-    "lean_total_sites": 207,
-    "residual": 76
+    "lean_approved_sites": 228,
+    "lean_total_sites": 360,
+    "residual": 132
   },
   "wasm32": {
-    "lean_approved_sites": 131,
-    "lean_total_sites": 207,
-    "residual": 76
+    "lean_approved_sites": 228,
+    "lean_total_sites": 360,
+    "residual": 132
   },
-  "vectors": 77,
-  "three_arm_passed": 77,
-  "wasm_passed": 77,
+  "vectors": 84,
+  "three_arm_passed": 86,
+  "wasm_passed": 84,
   "mutations": [
     [
       "state[0]=frames",
@@ -154,7 +195,7 @@
     [
       "0xedb88320",
       "0xedb88321",
-      8
+      11
     ],
     [
       "b+a",
@@ -179,12 +220,12 @@
     [
       "ticks[n]<=target",
       "ticks[n]<target",
-      8
+      9
     ],
     [
       "tag==expected",
       "tag!=expected",
-      2
+      3
     ],
     [
       "if limit<candidates",
@@ -210,6 +251,56 @@
       "found=i",
       "found=0",
       3
+    ],
+    [
+      "if v!=1: return fs_result",
+      "if v==1: return fs_result",
+      4
+    ],
+    [
+      "if offsets[order[i]]>step",
+      "if offsets[order[i]]>=step",
+      4
+    ],
+    [
+      "return base_sort32(keys: offsets,edit p: order)",
+      "return true",
+      4
+    ],
+    [
+      "dst[i]=src[start+i]",
+      "dst[i]=src[start]",
+      1
+    ],
+    [
+      "r.size>as_u64(dst.len)",
+      "r.size>=as_u64(dst.len)",
+      1
+    ],
+    [
+      "if request==3: return 4",
+      "if request==3: return 5",
+      1
+    ],
+    [
+      "request==4 and not ok",
+      "request==4 and ok",
+      1
+    ],
+    [
+      "request==2 and not ok",
+      "request==2 and ok",
+      1
+    ],
+    [
+      "state[0]=6",
+      "state[0]=4",
+      1
+    ],
+    [
+      "if ok: state[3]+=1",
+      "if not ok: state[3]+=1",
+      6
     ]
   ],
   "integration": {

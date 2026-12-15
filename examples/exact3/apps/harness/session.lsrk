@@ -1,0 +1,366 @@
+const HA_HELP: Slice[u8]=b"**Commands**\n\n- `/help` \xe2\x80\x94 show commands\n- `/model` \xe2\x80\x94 switch model (`Ctrl+O`)\n- `/key` \xe2\x80\x94 configure provider API key (mode `0600`)\n- `/clear` \xe2\x80\x94 start a fresh transcript\n- `/stress N` \xe2\x80\x94 emit `N` settled entries into scrollback\n- `/diff` \xe2\x80\x94 coloured diff preview\n- `/ascii` \xe2\x80\x94 ASCII art banner\n- `/unicode` \xe2\x80\x94 wide & emoji glyphs\n- `/image` \xe2\x80\x94 render inline PNG\n- `/quit` \xe2\x80\x94 exit"
+const HA_ASCII: Slice[u8]=b" _____                 _   _____\n| ____|_  ____ _  ___| |_|___ /\n|  _| \\ \\/ / _` |/ __| __| |_ \\\n| |___ >  < (_| | (__| |_ ___) |\n|_____/_/\\_\\__,_|\\___|\\__|____/"
+const HA_INLINE: u32=32
+// Session header slots 0..4 are used bytes, entry count, next ID, retired,
+// epoch. 5..9 are model, pending tool ID, approval ID, turn model and
+// always. 10..13 are input/output tokens, wake flag and availability.
+// 14..19 hold last printed ID, toast bytes, pending I/O, image serial,
+// queue bytes and reserved. 20..21 hold the last accepted sequence.
+// Each six-word entry owns ID, kind, model, status, payload offset and size.
+fn ha_model(edit b: Slice[u8], edit w: HaWriter, id: u32) -> bool:
+	if id==1:
+		let _=ha_raw(edit b:, edit w:, s: b"mock")
+	if id==2:
+		let _=ha_raw(edit b:, edit w:, s: b"mock-fast")
+	if id==3:
+		let _=ha_raw(edit b:, edit w:, s: b"anthropic/default")
+	if id==4:
+		let _=ha_raw(edit b:, edit w:, s: b"openai/default")
+	return true
+
+fn ha_label(edit b: Slice[u8], edit w: HaWriter, id: u32) -> bool:
+	if id==1:
+		let _=ha_raw(edit b:, edit w:, s: b"Mock Agent (offline)")
+	if id==2:
+		let _=ha_raw(edit b:, edit w:, s: b"Mock Fast (offline)")
+	if id==3:
+		let _=ha_raw(edit b:, edit w:, s: b"Anthropic Default")
+	if id==4:
+		let _=ha_raw(edit b:, edit w:, s: b"OpenAI Default")
+	return true
+
+fn ha_available(mask,id: u32) -> bool:
+	if id<=2: return true
+	if id==3: return (mask&3)!=0
+	return (mask&5)!=0
+
+fn ha_change(edit m: Slice[u32], edit b: Slice[u8], s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var w=HaWriter(pos: 0,failed: false)
+	for i in 1..<5:
+		var temp: FixedArray[u8,32]=fixed_new()
+		var t=HaWriter(pos: 0,failed: false)
+		let _=ha_model(edit b: temp.as_mut_slice(), edit w: t, id: i)
+		if ha_eq(s: temp.as_slice().take(t.pos), t: s) and ha_available(mask: m[13], id: i):
+			m[5]=i
+			let _=ha_raw(edit b:, edit w:, s: b"Switched model to ")
+			let _=ha_label(edit b:, edit w:, id: i)
+			m[15]=w.pos
+			return not w.failed
+	let _=ha_raw(edit b:, edit w:, s: b"Model `")
+	let _=ha_raw(edit b:, edit w:, s:)
+	let _=ha_raw(edit b:, edit w:, s: b"` is unavailable")
+	m[15]=w.pos
+	return not w.failed
+
+fn ha_row(edit m: Slice[u32], kind,model,len: u32) -> u32:
+	let p=24+6*m[1]
+	if p>m.len or m.len-p<6: return 0
+	m[2]=m[2]+1
+	m[p]=m[2]
+	m[p+1]=kind
+	m[p+2]=model
+	m[p+3]=0
+	m[p+4]=m[0]
+	m[p+5]=len
+	m[0]=m[0]+len
+	m[1]=m[1]+1
+	return p
+
+fn ha_push(edit m: Slice[u32], edit b: Slice[u8], kind,model: u32,s: Slice[u8]) -> bool:
+	var w=HaWriter(pos: m[0],failed: false)
+	let _=ha_raw(edit b:, edit w:, s:)
+	if w.failed: return false
+	return ha_row(edit m:, kind:, model:, len: s.len)!=0
+
+fn ha_banner(edit m: Slice[u32], edit b: Slice[u8], cwd: Slice[u8]) -> bool:
+	var w=HaWriter(pos: m[0],failed: false)
+	let _=ha_raw(edit b:, edit w:, s: b"**Exact Harness** \xc2\xb7 `")
+	let _=ha_model(edit b:, edit w:, id: m[5])
+	let _=ha_raw(edit b:, edit w:, s: b"` \xc2\xb7 `")
+	let _=ha_raw(edit b:, edit w:, s: cwd)
+	let _=ha_raw(edit b:, edit w:, s: b"`")
+	if w.failed: return false
+	return ha_row(edit m:, kind: 1, model: 0, len: w.pos-m[0])!=0
+
+@export_abi
+pub fn ha_init(edit m: Slice[u32], edit b: Slice[u8], cwd: Slice[u8], mask: u32) -> bool:
+	facets no_gc, fuel
+	if m.len<30 or base_validate(cwd)!=as_u64(cwd.len): return false
+	for i in 0..<24:
+		m[i]=0
+	m[4]=1
+	m[5]=1
+	m[13]=mask
+	return ha_banner(edit m:, edit b:, cwd:)
+
+fn ha_retire(edit m: Slice[u32], edit b: Slice[u8], printed: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if printed.len==0: return true
+	var id: u32=0
+	for i in 0..<printed.len:
+		let c=printed[i]
+		if c<48 or c>57 or (i==0 and c==48) or id>429496729:
+			m[14]=0
+			return true
+		if id==429496729 and c>53: return true
+		id=id*10+(as_u32(c)-48)
+	if id==m[14]: return true
+	m[14]=id
+	let n=m[1]
+	for i in 0..<n:
+		let p=24+6*i
+		if m[p]==m[6]: return true
+		if m[p]!=id: continue
+		let bytes=m[p+4]+m[p+5]
+		let total=m[0]
+		for j in bytes..<total:
+			b[j-bytes]=b[j]
+		let cut=i+1
+		for j in cut..<n:
+			let dst=24+6*(j-cut)
+			for k in 0..<6:
+				m[dst+k]=m[24+6*j+k]
+			m[dst+4]=m[dst+4]-bytes
+		m[0]=total-bytes
+		m[1]=n-cut
+		m[3]=m[3]+cut
+		return true
+	return true
+
+fn ha_contains(s,needle: Slice[u8]) -> bool:
+	if needle.len>s.len: return false
+	let n=s.len-needle.len+1
+	for i in 0..<n:
+		var ok=true
+		for j in 0..<needle.len:
+			var c=s[i+j]
+			if c>=65 and c<=90: c=c+32
+			if c!=needle[j]:
+				ok=false
+				break
+		if ok: return true
+	return false
+
+fn ha_finish(edit m: Slice[u32], edit b: Slice[u8], approved: bool) -> bool:
+	let n=m[1]
+	for i in 0..<n:
+		let p=24+6*i
+		if m[p]!=m[6]: continue
+		var w=HaWriter(pos: m[0],failed: false)
+		if approved:
+			m[p+3]=1
+			let _=ha_raw(edit b:, edit w:, s: b"Completed")
+		else:
+			m[p+3]=2
+			let _=ha_raw(edit b:, edit w:, s: b"Skipped")
+		let _=ha_raw(edit b:, edit w:, s: b" `Bash(")
+		let len=m[p+5]
+		let start=m[p+4]
+		for j in 0..<len:
+			let c=b[start+j]
+			let _=ha_tag(edit b:, edit w:, v: c)
+		let _=ha_raw(edit b:, edit w:, s: b")` on **")
+		let _=ha_model(edit b:, edit w:, id: m[8])
+		let _=ha_raw(edit b:, edit w:, s: b"**.")
+		if w.failed: return false
+		let size=w.pos-m[0]
+		m[11]=m[11]+size*2
+		m[6]=0
+		m[7]=0
+		let model=m[8]
+		return ha_row(edit m:, kind: 4, model:, len: size)!=0
+	return false
+
+fn ha_start(edit m: Slice[u32],edit b: Slice[u8], s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let model=m[5]
+	m[10]=m[10]+2*s.len
+	if not ha_push(edit m:, edit b:, kind: 2, model: 0, s:): return false
+	if ha_contains(s:, needle: b"run ") or ha_contains(s:, needle: b"bash") or ha_contains(s:, needle: b"approve"):
+		if ha_starts(s:, a: 0, z: s.len, t: b"run "):
+			let a=ha_left(s:, start: 4, end: s.len)
+			if not ha_push(edit m:, edit b:, kind: 3, model:, s: s.tail(a)): return false
+		else:
+			if not ha_push(edit m:, edit b:, kind: 3, model:, s: b"echo verified"): return false
+		m[6]=m[2]
+		m[8]=model
+		if m[9]!=0: return ha_finish(edit m:, edit b:, approved: true)
+		m[2]=m[2]+1
+		m[7]=m[2]
+		return true
+	var w=HaWriter(pos: m[0],failed: false)
+	let _=ha_raw(edit b:, edit w:, s: b"Answered `")
+	let _=ha_raw(edit b:, edit w:, s:)
+	let _=ha_raw(edit b:, edit w:, s: b"` on **")
+	let _=ha_model(edit b:, edit w:, id: model)
+	let _=ha_raw(edit b:, edit w:, s: b"**.\n\n```rust\nfn main() {\n    println!(\"ok\");\n}\n```")
+	if w.failed: return false
+	let len=w.pos-m[0]
+	m[11]=m[11]+2*len
+	return ha_row(edit m:, kind: 4, model:, len:)!=0
+
+fn ha_stress(s: Slice[u8]) -> u32:
+	if s.len==0: return 40
+	var n: u64=0
+	for i in 0..<s.len:
+		if i==0 and s[i]==43 and s.len>1: continue
+		if s[i]<48 or s[i]>57: return 40
+		let digit=as_u64(s[i])-48
+		if n>(0xffffffffffffffff-digit)/10: return 40
+		n=n*10+digit
+	if n>2000: return 2000
+	return as_u32(n)
+
+fn ha_notice(edit m: Slice[u32],edit b: Slice[u8],cmd,arg: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if ha_eq(s: cmd, t: b"stress"):
+		let n=ha_stress(s: arg)
+		for j in 0..<n:
+			let i=j+1
+			var w=HaWriter(pos: m[0],failed: false)
+			let _=ha_raw(edit b:, edit w:, s: b"stress line ")
+			if i<1000:
+				let _=ha_tag(edit b:, edit w:, v: 48)
+			if i<100:
+				let _=ha_tag(edit b:, edit w:, v: 48)
+			if i<10:
+				let _=ha_tag(edit b:, edit w:, v: 48)
+			let _=ha_dec(edit b:, edit w:, n: i)
+			let _=ha_raw(edit b:, edit w:, s: b" \xe2\x80\x94 settled entry for scrollback retirement")
+			if w.failed or ha_row(edit m:, kind: 5, model: 0, len: w.pos-m[0])==0: return false
+		return true
+	if ha_eq(s: cmd, t: b"diff"): return ha_push(edit m:, edit b:, kind: 7, model: 0, s: b"")
+	if ha_eq(s: cmd, t: b"ascii"): return ha_push(edit m:, edit b:, kind: 8, model: 0, s: HA_ASCII)
+	if ha_eq(s: cmd, t: b"unicode"): return ha_push(edit m:, edit b:, kind: 5, model: 0, s: b"Wide CJK: \xe6\x9d\xb1\xe4\xba\xac\xe3\x83\xbb\xe4\xba\xac\xe9\x83\xbd \xc2\xb7 Combining: e\xcc\x81 \xc2\xb7 Emoji: \xf0\x9f\x9a\x80\xe2\x9c\xa8\xf0\x9f\xa7\xaa")
+	if ha_eq(s: cmd, t: b"help"): return ha_push(edit m:, edit b:, kind: 6, model: 0, s: HA_HELP)
+	if ha_eq(s: cmd, t: b"image"):
+		m[17]=m[17]+1
+		m[16]=1
+		return true
+	var w=HaWriter(pos: m[0],failed: false)
+	let _=ha_raw(edit b:, edit w:, s: b"Unknown command /")
+	let _=ha_raw(edit b:, edit w:, s: cmd)
+	let _=ha_raw(edit b:, edit w:, s: b" \xe2\x80\x94 try /help")
+	if w.failed: return false
+	return ha_row(edit m:, kind: 9, model: 0, len: w.pos-m[0])!=0
+
+fn ha_toast(edit m: Slice[u32], edit b: Slice[u8],s: Slice[u8]) -> bool:
+	var w=HaWriter(pos: 0,failed: false)
+	let _=ha_raw(edit b:, edit w:, s:)
+	m[15]=w.pos
+	return not w.failed
+
+fn ha_submit(edit m: Slice[u32],edit b: Slice[u8],edit queue: Slice[u8],edit toast: Slice[u8], cwd,s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if s.len==0: return true
+	if s[0]!=47:
+		if m[6]==0: return ha_start(edit m:, edit b:, s:)
+		var stage=HaWriter(pos: m[18],failed: false)
+		let _=ha_str(edit b: queue, edit w: stage, s:)
+		if stage.failed: return false
+		m[18]=stage.pos
+		return true
+	var i: u32=1
+	while i<s.len:
+		let next=base_scalar(s:,at: i)
+		if base_whitespace(x: as_u32(next)): break
+		i=as_u32(next>>32)
+	let cmd=s.tail(1).take(i-1)
+	let begin=ha_left(s:, start: i, end: s.len)
+	let arg=s.tail(begin)
+	if ha_eq(s: cmd, t: b"clear"):
+		if m[6]!=0: return ha_toast(edit m:, edit b: toast, s: b"Can't clear while a turn runs \xe2\x80\x94 Esc to interrupt")
+		m[0]=0
+		m[1]=0
+		m[4]=m[4]+1
+		m[14]=0
+		return ha_banner(edit m:, edit b:, cwd:)
+	if ha_eq(s: cmd, t: b"model") and arg.len!=0: return ha_change(edit m:, edit b: toast, s: arg)
+	return ha_notice(edit m:, edit b:, cmd:, arg:)
+
+fn ha_approve(edit m: Slice[u32],edit b: Slice[u8],edit queue: Slice[u8],id,choice: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if m[6]==0: return true
+	var expected: FixedArray[u8,32]=fixed_new()
+	var pos=HaWriter(pos: 0,failed: false)
+	let _=ha_raw(edit b: expected.as_mut_slice(), edit w: pos, s: b"appr-")
+	let _=ha_dec(edit b: expected.as_mut_slice(), edit w: pos, n: m[7])
+	if not ha_eq(s: id, t: expected.as_slice().take(pos.pos)): return true
+	if ha_eq(s: choice, t: b"always"): m[9]=1
+	let approved=m[9]!=0 or ha_eq(s: choice, t: b"yes")
+	if not ha_finish(edit m:, edit b:, approved:): return false
+	if m[18]>0:
+		let len=queue.read_u32_le(1)
+		if not ha_start(edit m:, edit b:, s: queue.tail(5).take(len)): return false
+		let used=m[18]
+		let cut=len+5
+		for i in cut..<used:
+			queue[i-cut]=queue[i]
+		m[18]=used-cut
+	return true
+
+@export_abi
+pub fn ha_session(edit m: Slice[u32],edit b: Slice[u8],edit queue: Slice[u8],edit toast: Slice[u8],cwd,printed: Slice[u8],seq: i64,kind,s,arg: Slice[u8],notice: bool) -> bool:
+	facets no_gc, fuel
+	if base_validate(s)!=as_u64(s.len) or base_validate(arg)!=as_u64(arg.len): return false
+	if notice:
+		m[12]=1
+		return ha_push(edit m:, edit b:, kind: 6, model: 0, s:)
+	let _=ha_retire(edit m:, edit b:, printed:)
+	let last=as_i64((as_u64(m[20])<<32)|as_u64(m[21]))
+	if seq<=last: return true
+	m[20]=as_u32(as_u64(seq)>>32)
+	m[21]=as_u32(seq)
+	m[15]=0
+	if ha_eq(s: kind, t: b"submit"): return ha_submit(edit m:, edit b:, edit queue:, edit toast:, cwd:, s:)
+	if ha_eq(s: kind, t: b"approve"): return ha_approve(edit m:, edit b:, edit queue:, id: s, choice: arg)
+	if ha_eq(s: kind, t: b"setModel"): return ha_change(edit m:, edit b: toast, s:)
+	if ha_eq(s: kind, t: b"interrupt"):
+		if m[6]!=0 and not ha_finish(edit m:, edit b:, approved: false): return false
+		m[18]=0
+		return ha_toast(edit m:, edit b: toast, s: b"Interrupted")
+	if ha_eq(s: kind, t: b"setKey"):
+		let provider=ha_provider(s:)
+		if provider!=0:
+			m[16]=provider+1
+			return true
+		var msg=HaWriter(pos: 0,failed: false)
+		let _=ha_raw(edit b: toast, edit w: msg, s: b"Unknown provider `")
+		let _=ha_raw(edit b: toast, edit w: msg, s:)
+		let _=ha_tag(edit b: toast, edit w: msg, v: 96)
+		m[15]=msg.pos
+		return not msg.failed
+	return true
+
+@export_abi
+pub fn ha_complete(edit m: Slice[u32],edit log: Slice[u8],edit b: Slice[u8],mask: u32,failed,cleared: bool,s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let request=m[16]
+	if request==0: return false
+	m[16]=0
+	if request==1:
+		if not failed: return ha_push(edit m:, edit b: log, kind: 10, model: 0, s:)
+		var e=HaWriter(pos: m[0],failed: false)
+		let _=ha_raw(edit b: log, edit w: e, s: b"image error: ")
+		let _=ha_raw(edit b: log, edit w: e, s:)
+		if e.failed: return false
+		return ha_row(edit m:, kind: 9, model: 0, len: e.pos-m[0])!=0
+	if failed: return ha_toast(edit m:, edit b:, s:)
+	m[13]=mask
+	var w=HaWriter(pos: 0,failed: false)
+	if cleared:
+		let _=ha_raw(edit b:, edit w:, s: b"Cleared ")
+		let _=ha_raw(edit b:, edit w:, s:)
+	else:
+		let _=ha_raw(edit b:, edit w:, s: b"Saved ")
+		let _=ha_raw(edit b:, edit w:, s:)
+		let _=ha_raw(edit b:, edit w:, s: b" (mode 0600)")
+	m[15]=w.pos
+	return not w.failed
+
+@export_abi
+pub fn ha_poll(edit m: Slice[u32]) -> bool:
+	let wake=m[12]
+	m[12]=0
+	return wake!=0

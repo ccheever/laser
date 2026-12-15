@@ -28,35 +28,46 @@ pub fn capsule_input(event: &InputEvent) -> Result<(), Fragment> {
 fn reason(code: u32, name: &'static str) -> Fragment {
     let mut buf = [0; 128];
     let len = k::gc_development_reason(code, DELIVERY, &mut buf).unwrap() as usize;
-    Fragment::new(String::from_utf8(buf[..len].to_vec()).unwrap(), name, vec![])
+    Fragment::new(
+        String::from_utf8(buf[..len].to_vec()).unwrap(),
+        name,
+        vec![],
+    )
 }
-pub(crate) fn delivery() -> Fragment { reason(760, "E0760") }
-pub(crate) fn recording() -> Fragment { reason(761, "E0761") }
+pub(crate) fn delivery() -> Fragment {
+    reason(760, "E0760")
+}
+pub(crate) fn recording() -> Fragment {
+    reason(761, "E0761")
+}
 
 #[exact_game_derive::development_only]
 pub use data::DevelopmentCommands;
 
 #[exact_game_derive::development_only]
 pub fn topic<T: DevelopmentCommands>() -> String {
-    let mut bytes = vec![0; PREFIX.len()+T::NAME.len()];
-    let n=k::gc_development_topic(T::NAME.as_bytes(), &mut bytes).unwrap();
-    assert_eq!(n as usize,bytes.len());
+    let mut bytes = vec![0; PREFIX.len() + T::NAME.len()];
+    let n = k::gc_development_topic(T::NAME.as_bytes(), &mut bytes).unwrap();
+    assert_eq!(n as usize, bytes.len());
     String::from_utf8(bytes).unwrap()
 }
 
 #[exact_game_derive::development_only]
 pub fn event<T: DevelopmentCommands>(at: crate::Tick, command: T) -> InputEvent {
-    let payload=data::encode(&command);
-    let mut buf=vec![0; 31+T::NAME.len()+payload.len()];
-    let n=k::gc_development_event(at.0,T::NAME.as_bytes(),&payload,&mut buf).unwrap();
+    let payload = data::encode(&command);
+    let mut buf = vec![0; 31 + T::NAME.len() + payload.len()];
+    let n = k::gc_development_event(at.0, T::NAME.as_bytes(), &payload, &mut buf).unwrap();
     data::decode(&buf[..n as usize]).unwrap()
 }
 
 #[exact_game_derive::development_only]
 impl crate::Input {
-    pub fn development<'a,T:DevelopmentCommands+'a>(&'a self)->impl Iterator<Item=Result<T,data::DecodeError>>+'a {
-        self.messages().iter()
-            .filter(|m| k::gc_input_development(m.topic.as_bytes(),T::NAME.as_bytes()).unwrap())
+    pub fn development<'a, T: DevelopmentCommands + 'a>(
+        &'a self,
+    ) -> impl Iterator<Item = Result<T, data::DecodeError>> + 'a {
+        self.messages()
+            .iter()
+            .filter(|m| k::gc_input_development(m.topic.as_bytes(), T::NAME.as_bytes()).unwrap())
             .map(crate::Inbound::value::<T>)
     }
 }

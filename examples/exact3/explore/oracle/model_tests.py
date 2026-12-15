@@ -1,7 +1,7 @@
 """exact-model directly includes explore/src/search.rs in its test build."""
 from pathlib import Path
 import json,os,subprocess as sp,sys
-work=Path(os.environ['LANE_ROOT'])/'scratch/explore'
+from portable import work
 target=work/'workspace'
 def run(*cmd):
     return sp.run(cmd,cwd=target,text=True,capture_output=True)

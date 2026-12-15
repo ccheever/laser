@@ -1,7 +1,7 @@
 include!(concat!(env!("K_ABI"), "/stdlib.rs"));
 include!(concat!(
-    env!("LANE_ROOT"),
-    "/laser/examples/exact3/engine/wire/oracle/measure.rs"
+    env!("EXACT3_DIR"),
+    "/engine/wire/oracle/measure.rs"
 ));
 use exact_stdlib::{number::*, text::*, time::*};
 fn parse(s: &str) -> Option<u64> {

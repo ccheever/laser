@@ -1,7 +1,10 @@
 #!/usr/bin/env bash
-source /home/ccheever/k-port/lanes/plan-lead/lane-env.sh
-set -euo pipefail
-export TMPDIR="$LANE_ROOT/scratch" PYTHONDONTWRITEBYTECODE=1
-cd "$LANE_ROOT/rust"
-export PLAN_RUSTC="$(rustup which rustc)"
-exec python3 "$LANE_ROOT/laser/examples/exact3/plan/oracle/check.py" "$@"
+export PLAN_SRC="$(cd "$(dirname "$0")" && pwd)"
+if [[ "$#" == 1 && "$1" == build ]]; then
+    set -euo pipefail
+    export PYTHONDONTWRITEBYTECODE=1 TMPDIR="$(dirname "$CARGO_TARGET_DIR")"
+    mkdir -p "$TMPDIR" "$LASER_CACHE_DIR"
+    exec python3 "$PLAN_SRC/oracle/build.py"
+fi
+source "$PLAN_SRC/oracle/setup.sh"
+exec python3 "$PLAN_SRC/oracle/check.py" "$@"

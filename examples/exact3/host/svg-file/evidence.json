@@ -4,11 +4,15 @@
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "commands": [
     [
+      "laser build $TMPDIR/svg.lsrk --release --lean --emit-abi $TMPDIR --static-lib $TMPDIR/libsvg.a --json",
+      0
+    ],
+    [
       "cargo test --offline --locked -p exact-svg-file --test harvest -- --nocapture --test-threads=1",
       0
     ],
     [
-      "laser build $TMPDIR/svg.lsrk --release --lean --emit-abi $TMPDIR --static-lib $TMPDIR/libsvg.a --json",
+      "cargo test --offline --locked -p exact-svg-file --test documents -- --nocapture --test-threads=1",
       0
     ],
     [
@@ -24,104 +28,59 @@
       0
     ],
     [
-      "laser test $TMPDIR/cases.lsrk --json",
+      "laser test $TMPDIR/mutants.lsrk",
       1
     ],
     [
-      "laser test $TMPDIR/cases.lsrk --json",
-      1
+      "cargo test --offline --locked -p exact-svg-file --test documents -- --nocapture --test-threads=1",
+      0
     ],
     [
-      "laser test $TMPDIR/cases.lsrk --json",
-      1
+      "cmp $TMPDIR/stock $TMPDIR/adapter",
+      0
     ],
     [
-      "laser test $TMPDIR/cases.lsrk --json",
-      1
+      "cargo test --offline --locked -p exact-svg-file",
+      0
     ],
     [
-      "laser test $TMPDIR/cases.lsrk --json",
-      1
-    ],
-    [
-      "laser test $TMPDIR/cases.lsrk --json",
-      1
-    ],
-    [
-      "laser test $TMPDIR/cases.lsrk --json",
-      1
-    ],
-    [
-      "laser test $TMPDIR/cases.lsrk --json",
-      1
-    ],
-    [
-      "laser test $TMPDIR/cases.lsrk --json",
-      1
-    ],
-    [
-      "laser test $TMPDIR/cases.lsrk --json",
-      1
-    ],
-    [
-      "laser test $TMPDIR/cases.lsrk --json",
-      1
-    ],
-    [
-      "laser test $TMPDIR/cases.lsrk --json",
-      1
-    ],
-    [
-      "laser test $TMPDIR/cases.lsrk --json",
-      1
-    ],
-    [
-      "laser test $TMPDIR/cases.lsrk --json",
-      1
-    ],
-    [
-      "cargo test --offline --locked -p exact-svg-file -p contract-lower",
+      "cargo test --offline --locked -p contract-lower",
       0
     ]
   ],
+  "rung1": {
+    "approved": 1420,
+    "residual": 926
+  },
   "vectors": {
     "VECTOR": 53,
     "XML": 53,
     "SIZE": 32,
-    "CSS": 24
-  },
-  "rung1": {
-    "approved": 733,
-    "residual": 492
+    "CSS": 24,
+    "FONT": 36,
+    "VALUE": 37,
+    "TREE": 64,
+    "WORK": 22
   },
   "rung2": {
     "ok": true,
-    "passed": 163,
+    "passed": 328,
     "failed": 0,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "elapsed_ms": 6125.823
+    "elapsed_ms": 15592.042
   },
-  "wasm": 163,
-  "mutations": 14,
-  "integration": [
-    109,
-    18,
-    6,
-    13,
-    3,
-    1,
-    0,
-    12,
-    1,
-    6,
-    32,
-    4,
-    30,
-    0,
-    0
-  ]
+  "wasm": 328,
+  "mutations": 68,
+  "documents": {
+    "compared": 88,
+    "bytes": 72845161
+  },
+  "rung3": {
+    "exact-svg-file": 30,
+    "contract-lower": 205
+  }
 }

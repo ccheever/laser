@@ -1,10 +1,10 @@
 use super::{k, CoreFault, Scalar, WireKind};
 use alloc::{string::String, vec::Vec};
-use core::iter::Peekable;
 use CoreFault::{BudgetExceeded, DepthBudgetExceeded, MalformedRecord as Bad};
 
 pub struct Tokens<I: Iterator<Item = u8>> {
-    input: Peekable<I>,
+    input: I,
+    cursor: [u64; 2],
     limit: u64,
     #[cfg(debug_assertions)]
     pub bytes: u64,
@@ -34,7 +34,8 @@ pub fn names_blob(names: &[&str]) -> (Vec<u8>, Vec<u32>) {
 impl<I: Iterator<Item = u8>> Tokens<I> {
     pub fn new(input: I, limit: usize) -> Self {
         Self {
-            input: input.peekable(),
+            input,
+            cursor: [0; 2],
             limit: limit as u64,
             #[cfg(debug_assertions)]
             bytes: 0,
@@ -45,16 +46,24 @@ impl<I: Iterator<Item = u8>> Tokens<I> {
         }
     }
     pub fn peek(&mut self) -> Option<u8> {
-        self.input.peek().copied()
+        u8::try_from(self.look()).ok()
     }
     fn look(&mut self) -> u32 {
-        self.peek().map_or(256, u32::from)
+        match k::http_cursor(0, 0, &mut self.cursor).unwrap() {
+            257 => k::http_cursor(
+                1,
+                self.input.next().map_or(256, u32::from),
+                &mut self.cursor,
+            )
+            .unwrap(),
+            c => c,
+        }
     }
     fn consume(&mut self) {
-        self.input.next();
+        k::http_cursor(2, 0, &mut self.cursor).unwrap();
         #[cfg(debug_assertions)]
         {
-            self.bytes += 1;
+            self.bytes = self.cursor[1];
         }
     }
     fn simple(&mut self, op: u32, wanted: u8) -> Result<bool, CoreFault> {
@@ -86,10 +95,19 @@ impl<I: Iterator<Item = u8>> Tokens<I> {
         self.simple(4, b).map(drop)
     }
     pub fn literal(&mut self, tail: &[u8]) -> Result<(), CoreFault> {
-        for &b in tail {
-            self.simple(5, b)?;
+        let mut at = [0];
+        let mut c = 257;
+        loop {
+            let step = k::http_word(tail, c, &mut at).unwrap();
+            if step & 8 != 0 {
+                self.consume();
+            }
+            match step & 7 {
+                0 => c = self.look(),
+                1 => return Ok(()),
+                _ => return Err(Bad),
+            }
         }
-        Ok(())
     }
     fn word(&mut self, code: u32) -> Result<(), CoreFault> {
         let mut buf = [0; 5];
@@ -102,7 +120,7 @@ impl<I: Iterator<Item = u8>> Tokens<I> {
     ) -> Result<(), CoreFault> {
         let (mut state, mut raw, mut chunk) = ([0; 5], [0; 12], [0; 64]);
         loop {
-            let c = if state[0] != 0 && state[0] >= self.limit {
+            let c = if !k::http_string_poll(state[0], self.limit).unwrap() {
                 256
             } else {
                 self.look()
@@ -121,48 +139,79 @@ impl<I: Iterator<Item = u8>> Tokens<I> {
             }
         }
     }
-    fn bounded(&mut self, max: usize, name: bool) -> Result<Option<String>, CoreFault> {
-        let mut out = Some(String::new());
-        let result = self.string(|s| {
-            if let Some(v) = &mut out {
-                if !k::http_room(v.len() as u64, s.len() as u64, max as u64).unwrap() {
-                    if !name {
-                        return Err(Bad);
-                    }
-                    out = None;
-                } else {
-                    v.try_reserve(s.len())?;
-                    v.push_str(s)
+    fn bounded(
+        &mut self,
+        max: usize,
+        name: bool,
+        short: &mut [u8; 32],
+        heap: &mut Vec<u8>,
+    ) -> Result<Option<usize>, CoreFault> {
+        let inline = k::http_inline(name, max as u64).unwrap();
+        let mut state = [0; 2];
+        let result = self.string(|s| loop {
+            let buf = if inline {
+                &mut short[..]
+            } else {
+                &mut heap[..]
+            };
+            match k::http_append(s.as_bytes(), max as u64, name, buf, &mut state).unwrap() {
+                6 => {
+                    heap.try_reserve(s.len())?;
+                    heap.resize(heap.capacity(), 0);
                 }
+                0 | 1 => return Ok(()),
+                code => return Err(fault(code)),
             }
-            Ok(())
         });
         #[cfg(test)]
         {
-            self.peak_token_capacity = self
-                .peak_token_capacity
-                .max(out.as_ref().map_or(0, String::capacity));
+            self.peak_token_capacity =
+                k::http_peak(self.peak_token_capacity as u64, heap.capacity() as u64).unwrap()
+                    as usize;
         }
         result?;
-        Ok(out)
+        if state[1] != 0 {
+            return Ok(None);
+        }
+        Ok(Some(state[0] as usize))
     }
     pub fn name(&mut self, names: &[&str], max: usize) -> Result<Option<usize>, CoreFault> {
-        let Some(s) = self.bounded(max, true)? else {
+        let mut short = [0; 32];
+        let mut heap = Vec::new();
+        let Some(n) = self.bounded(max, true, &mut short, &mut heap)? else {
             return Ok(None);
         };
+        let s = if k::http_inline(true, max as u64).unwrap() {
+            &short[..n]
+        } else {
+            &heap[..n]
+        };
         let (b, e) = names_blob(names);
-        Ok((k::http_name(&b, &e, s.as_bytes()).unwrap() as usize).checked_sub(1))
+        Ok((k::http_name(&b, &e, s).unwrap() as usize).checked_sub(1))
     }
     pub fn string_bounded(&mut self, max: usize) -> Result<String, CoreFault> {
-        self.bounded(max, false)?.ok_or(Bad)
+        let mut heap = Vec::new();
+        let n = self
+            .bounded(max, false, &mut [0; 32], &mut heap)?
+            .ok_or(Bad)?;
+        heap.truncate(n);
+        String::from_utf8(heap).map_err(|_| Bad)
     }
     fn number(&mut self, kind: u32) -> Result<u64, CoreFault> {
         #[cfg(test)]
         let mut seed = Vec::<u8>::new();
         #[cfg(test)]
-        if self.seed_input_sized_token {
-            seed.try_reserve_exact(self.input.size_hint().1.unwrap())?;
-            self.peak_token_capacity = self.peak_token_capacity.max(seed.capacity());
+        {
+            let size = k::http_seed(
+                self.seed_input_sized_token,
+                self.input.size_hint().1.unwrap_or_default() as u64,
+                &self.cursor,
+            )
+            .unwrap();
+            seed.try_reserve_exact(size as usize)?;
+            self.peak_token_capacity =
+                k::http_peak(self.peak_token_capacity as u64, seed.capacity() as u64).unwrap()
+                    as usize;
         }
         let mut st = [0; 10];
         loop {
@@ -178,12 +227,11 @@ impl<I: Iterator<Item = u8>> Tokens<I> {
         }
     }
     pub fn value(&mut self, kind: WireKind, max: u32) -> Result<Scalar, CoreFault> {
-        let mut phase = 0;
+        let mut array = [0; 2];
         let mut bytes = Vec::new();
         loop {
             self.space();
-            let code =
-                k::http_value(kind as u32, self.look(), phase, bytes.len() as u32, max).unwrap();
+            let code = k::http_value(kind as u32, self.look(), max, &mut array).unwrap();
             match code {
                 10 => return self.string_bounded(max as usize).map(Scalar::Utf8),
                 11 => {
@@ -204,16 +252,21 @@ impl<I: Iterator<Item = u8>> Tokens<I> {
                 }
                 15 => {
                     let n = self.number(4)?;
-                    bytes.try_reserve(1)?;
-                    bytes.push(n as u8);
-                    phase = 2
+                    loop {
+                        match k::http_byte(n, &mut array, &mut bytes).unwrap() {
+                            6 => {
+                                bytes.try_reserve(1)?;
+                                bytes.resize(bytes.capacity(), 0);
+                            }
+                            1 => break,
+                            code => return Err(fault(code)),
+                        }
+                    }
                 }
-                16 | 18 => {
-                    self.consume();
-                    phase = if code == 16 { 1 } else { 3 }
-                }
+                16 | 18 => self.consume(),
                 17 => {
                     self.consume();
+                    bytes.truncate(array[1] as usize);
                     return Ok(Scalar::Bytes(bytes));
                 }
                 _ => return Err(fault(code)),
@@ -223,11 +276,10 @@ impl<I: Iterator<Item = u8>> Tokens<I> {
     pub fn skip(&mut self, depth: u8) -> Result<(), CoreFault> {
         let mut stack = [0; 66];
         loop {
-            if stack[1] == 4 && stack[0] == 0 {
-                return Ok(());
-            }
-            if !(stack[1] == 0 && depth as u32 + stack[0] >= 64) {
-                self.space();
+            match k::http_skip_gate(depth.into(), &stack).unwrap() {
+                0 => self.space(),
+                1 => return Ok(()),
+                code => return Err(fault(code)),
             }
             let code = k::http_skip(self.look(), depth.into(), &mut stack).unwrap();
             match code {

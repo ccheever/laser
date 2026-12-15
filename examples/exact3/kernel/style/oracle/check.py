@@ -1,13 +1,18 @@
 """Rebuild immutable Rust answers, then run K, mutation and overlay checks."""
 from pathlib import Path
+from layouts import consumers
+from schema import provider as schema_provider, prepare_generator, generator_vectors
+from groups import prepare, declared
 from integrate import benchmark, overlay, suites
 import csv, hashlib, json, os, platform, re, shlex, shutil, subprocess, sys
 
 rust = Path(os.environ["RUST_TREE"]) if "RUST_TREE" in os.environ else None
 target = Path(os.environ["CARGO_TARGET_DIR"])
 work = target / "ks-build"
-laser = os.environ["LASER"]
+laser = shutil.which(os.environ["LASER"])
+assert laser, "LASER must be an executable"
 abi = work / "abi"
+base_text = "vendor/base/snapshot/003/text"
 oracle = Path("oracle")
 arms = ["native-o3", "native-asan-ubsan", "pilot"]
 report = dict(rust_pin="fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
@@ -53,15 +58,21 @@ def cargo(folder, action, *args, env=None):
 
 def harvest():
     w = workspace("stock")
+    prepare_generator(w)
     examples = w/"kernel/style/examples"
     examples.mkdir(exist_ok=True)
     shutil.copy(oracle/"harvest.rs", examples)
     # Private helper in the same source, outside the public Rust surface.
     style = (w/"kernel/style/src/style.rs").read_text()
-    (examples/"pixel.inc").write_text(re.search(
+    (examples/"pixel.inc").write_text("use exact_num::css_f64 as parse_css_number;\n"+re.search(
         r"(?ms)^pub\(crate\) fn parse_pixel_length.*?^}",style)[0]+"\n")
     data = cargo("stock","run","-p","exact-kernel-style","--example","harvest")
+    stage["vector_sha256"] = hashlib.sha256(data.encode()).hexdigest()
     assert data and data == (oracle/"vectors.txt").read_text(), "Rust vector drift"
+    generated = cargo("stock","run","-p","exact-kernel-style","--example","generator")
+    assert generated and generated==(oracle/"schema_vectors.txt").read_text(), "Rust schema drift"
+    stage["schema_vector_sha256"] = hashlib.sha256(generated.encode()).hexdigest()
+    data+=generated
     groups = {}
     for row in data.splitlines():
         group, raw = row.split()
@@ -69,14 +80,26 @@ def harvest():
     stage["vectors"] = {key:len(rows) for key,rows in groups.items()}
     tests = {}
     for key, rows in groups.items():
+        if key in ("validate","rowcode","codec","defaults"):
+            tests[key] = generator_vectors(key,rows)
+            continue
         payload = "".join("\\x%02x"%b for b in b"".join(rows))
         tests[key] = f'const KS_{key.upper()}: Slice[u8]=b"{payload}"\n'+(oracle/(key+".lsrk")).read_text()
     return tests
 
 
 def source(files):
-    return "\n".join(re.sub('^from .* import .*$', '', Path(f+".lsrk").read_text(), flags=re.M)
-                     for f in files)+"\n"
+    parts = []
+    for f in files:
+        text = Path(f+".lsrk").read_text()
+        if f==base_text:
+            # Link only the required unmodified definitions. Full native
+            # import builds also compile the unrelated Unicode casing tables.
+            text = "\n".join(re.search(
+                r"(?m)^@export_abi\npub fn "+name+r"\(.*\n(?:\t.*\n)+",text)[0]
+                for name in ("base_compare","base_scalar","base_validate","base_whitespace"))
+        parts.append(re.sub('^from .* import .*$', '', text, flags=re.M))
+    return "\n".join(parts)+"\n"
 
 
 def verify(path, arch):
@@ -97,62 +120,103 @@ def replay(body, cases):
     assert result["ok"] and result["arms"]==arms and result["passed"]>=len(cases)
     stage.update(arms=arms,passed=result["passed"],refused=[])
     for group,name,before,after in csv.reader(open(oracle/"mutations.tsv"),delimiter="\t"):
-        unit = {"tactic":"position_try","attempts":"position_try","ratio":"ratio",
-                "basis":"style_viewport","length":"style_viewport","diagnostic":"lib"}[group]
+        unit = {"tactic":"position_try","attempts":"position_try","pretty":"position_try","ratio":"ratio",
+                "basis":"style_viewport","length":"style_viewport","diagnostic":"lib","validate":"build_validate","rowcode":"build_codec","codec":"build_codec","defaults":"build_defaults","debug":"debug"}[group]
         original = source([unit])
         assert original.count(before)==1 and before!=after, (name,before)
         mutant = work/(group+"_"+name+".lsrk")
         changed = original.replace(before,after)
         if unit=="lib":
-            test_body = source(["types","vendor/num/utf8"])+changed
+            test_body = source([base_text,"types","vendor/num/utf8"])+changed
         elif unit=="position_try":
-            test_body = source(["types","words"])+changed
+            test_body = source([base_text,"types","words"])+changed
         else:
             test_body = body.replace(original,changed)
             assert test_body!=body
-        mutant.write_text(test_body+cases[group])
+        mutant.write_text(test_body+cases["defaults" if group=="debug" else group])
         result = json.loads(run(laser,"test",mutant,"--json",rejected=True))
         assert result["failed"]>0 and result["arms"]==arms and not result["ok"]
         stage["refused"].append(group+"/"+name)
     print(stage["vectors"],len(stage["refused"]),"mutations refused",flush=True)
 
 
-def diagnostic_replay(env):
+def adapter_replay(env):
     # Reuse the oracle to compare the adapter directly, outside the test suites.
-    # The pixel include is the unchanged oracle helper in both executables.
+    # Exercise the exact same pixel forwarder that the patched module uses.
     examples = work/"integrated/kernel/style/examples"
     examples.mkdir(exist_ok=True)
-    for name in ["harvest.rs","pixel.inc"]:
-        shutil.copy(work/"stock/kernel/style/examples"/name,examples)
+    shutil.copy(oracle/"harvest.rs",examples)
+    shutil.copy(oracle/"adapter/pixel.rs",examples/"pixel.inc")
     text = cargo("integrated","run","-p","exact-kernel-style","--example","harvest",env=env)
     assert text==(oracle/"vectors.txt").read_text(), "Rust overlay vector drift"
-    return dict(stderr_outputs=report["setup"]["vectors"]["diagnostic"],broken_stream=1)
+    generated = cargo("integrated","run","-p","exact-kernel-style","--example","generator",env=env)
+    assert generated==(oracle/"schema_vectors.txt").read_text(), "adapter generator drift"
+    def generated_source(folder):
+        log = cargo(folder,"build","-p","exact-kernel-style","--message-format=json",
+                    env=env if folder=="integrated" else None)
+        events = [json.loads(line) for line in log.splitlines()]
+        artifacts = [Path(item["out_dir"])/"schema.rs" for item in events
+                     if item["reason"]=="build-script-executed" and "exact-kernel-style" in item["package_id"]]
+        assert len(artifacts)==1, artifacts
+        return artifacts[0].read_bytes()
+    code = generated_source("stock")
+    assert code==generated_source("integrated") and b"fn validate_domain(" in code
+    return dict(generated_bytes=len(code),schema_sha256=hashlib.sha256(code).hexdigest(),
+                generator_cases=len(generated.splitlines()),stderr_outputs=report["setup"]["vectors"]["diagnostic"],
+                broken_stream=int(os.name=="posix"), lines=len(text.splitlines()),
+                private_pixel_adapter=report["setup"]["vectors"]["length"])
 
 
 def check():
     global stage
-    for d in (abi,work/"stock",work/"integrated"):
+    for d in (abi,work/"stock",work/"integrated",work/"native"):
         if d.exists(): shutil.rmtree(d)
     abi.mkdir(parents=True)
+    writers = report["groups"] = {}
+    landed = prepare(work, writers, not (standalone or bench))
+    errors = [name for name,item in writers.items() if item["check"]=="failed"]
     numeric = ["vendor/num/"+f for f in ["records","decimal","writer","lib","digits","text","utf8"]]
-    body = source(numeric+["types","words","position_try","ratio","style_viewport","lib"])
+    body = source([base_text]+numeric+["types","words","position_try","ratio","style_viewport"])
+    body += schema_provider()+source(["build_validate","build_codec","debug_data","debug","build_defaults"]+landed+["lib"])
     stage = report["rung1"]
     src = work/"style.lsrk"
-    names = re.findall(r"(?m)^(?:pub )?(?:fn|const|record|sum|owner) (\w+)",body)
-    assert len(set(names))==len(names), "duplicate K declaration"
+    declared(body)
     src.write_text(body)
     stage["compiler_sha256"]=hashlib.sha256(Path(laser).read_bytes()).hexdigest()
     stage["sha256"] = hashlib.sha256(body.encode()).hexdigest()
     verify(src,"native64")
-    graph = json.loads(run(laser,"check","position_try.lsrk","--json"))
-    assert graph["ok"] and graph["modules"]==3
     native = work/"native"
     native.mkdir(exist_ok=True)
-    result = json.loads(run(laser,"build","position_try.lsrk","--lean","--release",
+    for name in ("types","words","position_try"):
+        shutil.copy(name+".lsrk",native)
+    shutil.copy(base_text+".lsrk",native/"base_text.lsrk")
+    graph = json.loads(run(laser,"check",native/"position_try.lsrk","--json"))
+    assert graph["ok"] and graph["modules"]==4
+    result = json.loads(run(laser,"build",native/"position_try.lsrk","--lean","--release",
                             "--emit-abi",native,"--static-lib",native/"libfallback.a","--json"))
     assert result["ok"] and result["verification_mode"]=="lean4"
     stage["native_imports"] = dict(modules=result["modules"],approved=result["lean_approved"],
                                    residual=result["lean_total"]-result["lean_approved"])
+    layout = work/"layout"
+    count, fields = consumers(layout)
+    probe = layout/"layout.lsrk"
+    built = json.loads(run(laser,"build",probe,"--release","--lean","--static-lib",layout/"liblayout.a",
+                           "--emit-abi",layout,"--json"))
+    assert built["ok"] and built["modules"]==3 and built["verification_mode"]=="lean4"
+    details = stage["layouts"] = dict(records=count,fields=fields,approved=built["lean_approved"],
+                                      residual=built["lean_total"]-built["lean_approved"])
+    if not standalone and not bench:
+        tested = json.loads(run(laser,"test",probe,"--json"))
+        assert tested["passed"]==1 and tested["arms"]==arms
+        provider = layout/"probe.lsrk"
+        original = provider.read_text()
+        try:
+            provider.write_text(original.replace("v.first==1 and v.count==2","v.first==1 and v.count==3",1))
+            refused = json.loads(run(laser,"test",probe,"--json",rejected=True))
+            assert refused["failed"]==1 and refused["arms"]==arms
+        finally:
+            provider.write_text(original)
+        details.update(passed=1,refused=1)
     run(laser,"build",src,"--release","--lean","--emit-abi",abi,
         "--static-lib",abi/"libstyle.a","--json")
     if standalone:
@@ -176,19 +240,23 @@ def check():
         stage["tests"]=json.loads(run("node",oracle/"wasm.mjs",work/"replay.wasm"))
         assert len(stage["tests"])==report["rung2"]["passed"]
     stage = report["rung3"]
-    overlay(workspace("integrated"),not bench)
+    integrated = workspace("integrated")
+    prepare_generator(integrated)
+    overlay(integrated,not bench)
     if bench:
         benchmark(work,cargo,env,report)
     else:
-        stage["files"] = ["src/position_try.rs","src/ratio.rs","src/style/viewport.rs","src/style.rs (parse_pixel_length)"]
+        stage["files"] = ["build/validate.rs","build/codec.rs","build/rare.rs (at and copy)","build/cold.rs (copy and inherited colors)","src/position_try.rs","src/ratio.rs","src/style/viewport.rs","src/style.rs (parse_pixel_length)"]
         stage["stock"]=suites(cargo,"stock",None,{})
         stage["parse_calls"]={}
         stage["overlay"]=suites(cargo,"integrated",env,stage["parse_calls"])
-        assert stage["stock"]==stage["overlay"]
+        assert stage["stock"]==stage["overlay"]=={"exact-kernel-style":153,"exact-svg-file":30}
         assert all(stage["parse_calls"]["exact-kernel-style"].values())
         assert sum(stage["parse_calls"]["exact-svg-file"].values())>0
-        stage["diagnostic_replay"] = diagnostic_replay(env)
+        stage["adapter_replay"] = adapter_replay(env)
         print("overlay",stage["overlay"])
+        if errors:
+            raise RuntimeError("group checks failed: "+", ".join(errors))
 
 
 if __name__=="__main__":
@@ -198,4 +266,6 @@ if __name__=="__main__":
         report["failures"].append(repr(e))
         raise
     finally:
-        if not standalone: Path("baseline.json" if bench else "evidence.json").write_text(json.dumps(report,indent=2)+"\n")
+        if not standalone:
+            path = Path("baseline.json" if bench else "evidence.json")
+            path.write_text(json.dumps(report,indent=2)+"\n")

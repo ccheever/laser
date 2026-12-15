@@ -1,0 +1,60 @@
+fn plan_values_read_hold(edit slots: Arena[PlanValuesSlot], edit cells: Arena[PlanValue], edit r: PlanReader, data: Slice[u8], items: bool) -> u64:
+	facets no_gc, fuel
+	let n=plan_reader_u32(edit r:, data:)
+	let tail=data.tail(r.pos)
+	let input=tail.take(n)
+	r.pos+=n
+	var view: FixedArray[u8,32]=fixed_new()
+	let key=plan_values_publish(edit slots:, edit cells:, items:, input:, edit projection: view.as_mut_slice())
+	if key==PLAN_VALUES_REFUSED: return key
+	var len=n
+	if items:
+		len=plan_reader_u32(edit r:, data:)
+	else:
+		for i in 0..<n:
+			if input[i]!=view[i]: return PLAN_VALUES_REFUSED
+	if plan_values_held(edit slots:, cells:, items:, key:, action: 3)!=as_u64(len): return PLAN_VALUES_REFUSED
+	return key
+
+fn plan_values_holds(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var r=plan_reader_new()
+	var slots: Arena[PlanValuesSlot]=arena_new(0)
+	var cells: Arena[PlanValue]=arena_new(0)
+	while r.pos<data.len:
+		let size=plan_reader_u32(edit r:, data:)
+		let end=r.pos+size
+		let items=plan_reader_u8(edit r:, data:)!=0
+		let a=plan_values_read_hold(edit slots:, edit cells:, edit r:, data:, items:)
+		let b=plan_values_read_hold(edit slots:, edit cells:, edit r:, data:, items:)
+		if a==PLAN_VALUES_REFUSED or b==PLAN_VALUES_REFUSED: return false
+		if plan_values_ptr(items:, left: a, right: b)!=(plan_reader_u8(edit r:, data:)!=0): return false
+		let cmp=plan_values_compare(slots:, cells:, items:, left: a, right: b)
+		if cmp+1!=as_i32(plan_reader_u8(edit r:, data:)): return false
+		if plan_values_held(edit slots:, cells:, items:, key: a, action: 0)!=1: return false
+		if plan_values_held(edit slots:, cells:, items:, key: a, action: 2)!=plan_reader_u64(edit r:, data:): return false
+		let address=plan_values_address(items:, key: a)
+		if (address==plan_values_address(items:, key: a))!=(plan_reader_u8(edit r:, data:)!=0): return false
+		if plan_values_held(edit slots:, cells:, items:, key: a, action: 1)!=1: return false
+		if plan_values_held(edit slots:, cells:, items:, key: a, action: 2)!=plan_reader_u64(edit r:, data:): return false
+		if plan_values_held(edit slots:, cells:, items:, key: a, action: 1)!=1: return false
+		if plan_values_held(edit slots:, cells:, items:, key: b, action: 1)!=1: return false
+		if a!=0 and plan_values_held(edit slots:, cells:, items:, key: a, action: 0)!=0: return false
+		if r.pos!=end or not plan_values_clean(slots): return false
+	return not plan_sticky_failed(r)
+
+pub fn test_plan_holds_refuse() -> bool:
+	facets no_gc, fuel
+	var slots: Arena[PlanValuesSlot]=arena_new(0)
+	var cells: Arena[PlanValue]=arena_new(0)
+	var buf: FixedArray[u8,1]=fixed_new()
+	buf[0]=29
+	if plan_values_publish(edit slots:, edit cells:, items: false, input: b"ab", edit projection: buf.as_mut_slice())!=PLAN_VALUES_REFUSED: return false
+	if plan_values_publish(edit slots:, edit cells:, items: false, input: b"\xff", edit projection: buf.as_mut_slice())!=PLAN_VALUES_REFUSED: return false
+	if plan_values_publish(edit slots:, edit cells:, items: true, input: b"\x04\x00\x00\x00", edit projection: buf.as_mut_slice())!=PLAN_VALUES_REFUSED: return false
+	if plan_values_window(published: 2, available: 1)!=PLAN_NONE: return false
+	if plan_values_window(published: 1, available: 1)!=1: return false
+	if plan_values_held(edit slots:, cells:, items: false, key: 0, action: 4)!=0: return false
+	if plan_values_compare(slots:, cells:, items: false, left: 0, right: 123)!=2: return false
+	if plan_values_compare_bytes(a: b"aa", b: b"ab")>=0: return false
+	return buf[0]==29 and plan_values_clean(slots)

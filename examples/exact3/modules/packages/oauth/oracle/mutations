@@ -1,0 +1,30 @@
+verifier.len<43|verifier.len<=43
+verifier.len>128|verifier.len>=128
+if c==61: continue|if c==61: return -2
+if bits>0:|if bits>2:
+return diff==0|return diff!=0
+if n==0: return -1|if n==0: return -2
+lan or local|lan and local
+if oa_reserved(key):|if not oa_reserved(key):
+if endpoint[i]==35:|if endpoint[i]==36:
+if not known: return 1|if not known: return 3
+if required and (not supplied|if not required and (not supplied
+if a<=0: return -3|if a<0: return -3
+if not oa_audience|if oa_audience
+if has_nonce and|if not has_nonce and
+return now>exp+leeway|return now>=exp+leeway
+now/1000+3600|now/1000+3601
+if not refresh: return oa_text|if refresh: return oa_text
+if state[2]!=login: return 2|if state[2]==login: return 2
+flight[0]!=session|flight[0]==session
+if flight[1]<generation:|if flight[1]<=generation:
+state[0]!=flight[4]|state[0]==flight[4]
+if authority!=1: return 4|if authority!=1: return 5
+if completed==4 and|if completed==3 and
+state[2]=state[2]+%1|state[2]=state[2]+%2
+current>observed|current>=observed
+state[6]>=generation|state[6]>generation
+if configured and refresh: return 1|if configured and refresh: return 2
+if flag and state[2]==0|if flag and state[2]!=0
+if present: p=oa_put|if not present: p=oa_put
+if op==1 and cmp==0: inserted=true|if op==1 and cmp!=0: inserted=true

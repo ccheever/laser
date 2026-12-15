@@ -104,3 +104,61 @@ charge	charge_all	n+=sw_slot_charge(b: b.tail(i*4096)	n+=sw_slot_charge(b: b.tai
 readwork	read_work	totals[form]+=bytes	totals[form]+=bytes+1
 corrupt	bad_table	tables[at]=tables[at]^1	tables[at]=tables[at]^2
 finish	finish_sum	return ~raw	return raw
+room	room_floor	if full<4096: full=4096	if full<4096: full=2048
+room	room_own	if as_u64(size)>=full/8	if as_u64(size)>=full/2
+room	room_keep	size<=available	size>available
+puts	put_bytes	return 6+as_u64(key)+as_u64(value)	return 5+as_u64(key)+as_u64(value)
+puts	put_key	counts[key]+=1	counts[key]+=2
+puts	max_key	return length-1	return length
+split	seek	cmp<0 or (cmp==0 and after)	cmp>0 or (cmp==0 and after)
+split	match_key	return sa_compare(a: key, b: found)==0	return sa_compare(a: key, b: found)!=0
+split	split_leaf	handles[4*dst+i]=handles[4*src+i]	handles[4*dst+i]=handles[4*src]
+split	insert_at	handles[4*index+i]=row[i]	handles[4*index+i]=row[0]
+split	front	if ends[1]==leaves[2*ends[0]+1]	if ends[1]>leaves[2*ends[0]+1]
+split	back	ends[3]=leaves[2*ends[2]+1]	ends[3]=1
+order	apply_key	let at=sa_copy(edit dst:, pos: 0, src: key)	let at=sa_copy(edit dst:, pos: 0, src: key.take(0))
+order	handle_offset	row[1]=pos	row[1]=0
+order	gather_prefix	prefix=prefix<<8	prefix=prefix<<7
+order	run_order	if cmp>=0:	if cmp>0:
+order	newer	if cmp==0 and not stale: continue	if cmp==0 and stale: continue
+order	tie_key	return sa_compare(a:, b:)	return sa_compare(a: b, b: a)
+order	put_histogram	counts[key]+=1	counts[key]+=0
+order	ordered_charge	bytes+=sw_rows_charge(key: row[2], value: row[3])	bytes+=sw_rows_charge(key: row[2], value: 0)
+limits_default	part_cap	limits[0]=262144	limits[0]=262145
+limits_default	part_floor	limits[1]=54272	limits[1]=54271
+family	family_edge	sa_compare(a: start, b: key)<=0	sa_compare(a: start, b: key)<0
+plan	component_touch	s[2]==2 and cmp==0	s[2]==0 and cmp==0
+plan	component_high	if s[2]==1: endpoint=0	if s[2]==0: endpoint=0
+plan	gap_split	if cmp<0: s[16]=1	if cmp>0: s[16]=1
+plan	family_split	if s[13]!=reply: return sw_plan_close_log	if s[13]==reply: return sw_plan_close_log
+plan	fixed_part	meta[1]==meta[2*i+2]	meta[1]!=meta[2*i+2]
+plan	remain	if s[27]==13 and reply!=0	if s[27]==13 and reply==0
+plan	move	if s[9]==1 and s[12]==1:	if s[9]==1 and s[12]==3:
+cut	cut_cap	units[pos]+bytes<=s[0]	units[pos]+bytes<s[0]
+cut	cut_charge	units[pos]+=bytes	units[pos]+=bytes+1
+cut	cut_family	units[pos+1]==family and s[14]==0	units[pos+1]!=family and s[14]==0
+cut	cut_gap	if state[6]==6: state[14]=0	if state[6]==0: state[14]=0
+cut	cut_small	units[6*i]<floor	units[6*i]<floor/2
+cut	cut_smaller	units[at+6]<units[at-6]	units[at+6]>units[at-6]
+cut	cut_cross	let cross=kept or s[6]==8	let cross=kept or s[6]==0
+cut	cut_wait	if not done: return SW_NONE	if done: return SW_NONE
+cut	cut_split	s[10]=units[0]/2	s[10]=units[0]/3
+cut	cut_rows	src[2*used-1]+=src[2*i+1]	src[2*used-1]+=0
+cut	cut_move	if units[3]!=0: return 1	if units[3]!=0: return 2
+cut	cut_kept	kept[count]=family	kept[count]=family+1
+table	page_fanout	let pages=1+(bytes-1)/4032	let pages=1+(bytes-1)/8192
+table	page_width	return 80+as_u64(first)	return 160+as_u64(first)
+table	page_key	dst[pos+1]=as_u8(key.len>>8)	dst[pos+1]=as_u8(key.len)
+table	page_identity	f[5]=sw_u64_at(b: page, pos: p+4)	f[5]=sw_u64_at(b: page, pos: p)
+table	page_seal	let end=sw_seal(edit dst:, end: 4092, enclosing: false)	let end=sw_seal(edit dst:, end: 4092, enclosing: true)
+table	page_level	dst[0]=as_u8(h[0])	dst[0]=0
+table	page_sum	p=sw_put64(edit dst:, pos: p, n: f[i])	p=sw_put64(edit dst:, pos: p, n: f[7])
+pagerefusal	invalid_level	page[0]>32	page[0]>33
+pagerefusal	torn	sum==expected and page.read_u32_le(4092)==sum	sum==expected or page.read_u32_le(4092)==sum
+level	child_level	or level==expected	or level!=expected
+search	exclusive	cmp==0 and inclusive	cmp==0 and not inclusive
+search	reverse	if reverse: return n-below	if reverse: return below
+covers	at_edge	sa_compare(a: key, b: last)<=0	sa_compare(a: key, b: last)<0
+stretch	across	let across=sums[5]+other[4]	let across=sums[5]+other[5]
+stretch	leading	if sums[1]==sums[2]: sums[4]=across	if sums[1]!=sums[2]: sums[4]=across
+stretch	trailing	if other[1]==other[2]: sums[5]=across	if other[1]!=other[2]: sums[5]=across

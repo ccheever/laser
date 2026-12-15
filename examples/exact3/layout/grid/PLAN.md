@@ -11,7 +11,11 @@ it when linking. Exercise both refusal and successful handoffs.
 full Rust path. Needs lists production dependencies. The lead's test
 also consumes the repeat count from place. Each directory keeps its
 own check.sh, oracle, evidence and coverage for the assigned rows.
-The lead runs the names group from the crate root.
+The lead runs the names group from the crate root. Its production work
+is done. The repeat-count assertion in repeated_lines.rs uses the
+place implementation in the root overlay. The first published file assignments are fixed.
+The lead owns geometry and the handoff for place. Tracks and sizing have
+active writers. A new writer needs a state change before starting work.
 
 ## Frozen values and linking
 
@@ -19,18 +23,23 @@ The lead runs the names group from the crate root.
 `2418181e227169eeb6c65b91754d896c1c0091a614f39d72a6ab599c8c29a25c`.
 It has no functions. Use direct sibling imports of its public records for
 native modules, e.g. `from "shared.lsrk" import GdLine, GdPair`.
-Stage files as siblings in scratch. No transitive re-export or second declaration.
+Stage files as siblings in scratch. This is the preferred path for a
+native consumer with a scalar boundary. The combined check constructs all
+30 records from the imported file and reads all 198 fields on all three
+arms. See names/edge.lsrk for a production example. No transitive re-export or second declaration.
 Imported records contain only fixed integers. Cross-file calls accept scalars and
 slices. For record calls, edited state, sums, nested types, owner builds and
 single-file Wasm, join once in this order, omitting imports resolved by the join.
 
 1. `vendor/layout/api/shared.lsrk` unchanged (La types), layout/unit and API
    implementation files needed by the group, each once. This snapshot
-   includes vendor/layout/unit/lib.lsrk and vendor/layout/api/core/
-   types, ratio, host and budget. Follow the API plan for later groups.
+   includes vendor/layout/unit/{types,lib,distribution}.lsrk and
+   vendor/layout/api/core/{types,ratio,host,budget}.lsrk, followed by
+   vendor/layout/api/lengths/percentage.lsrk. Follow the API plan for later groups.
    Do not duplicate them in group sources.
 2. Required base snapshot files once, then grid `shared.lsrk`.
 3. Production groups in table order, then the adapter entry points or tests.
+   List production files in each group’s SOURCES in dependency order.
    Keep standalone owner declarations out of ordinary test joins. Their methods
    should call the same K functions the replay exercises.
 
@@ -59,10 +68,10 @@ Use LaRefusal for solver errors. The table names the exchange values.
 
 | Writer | Files | Needs | K interface to other groups |
 |---|---|---|---|
-| names (lead) | named_lines, tests/grid_solver/repeated_lines.rs | place for the test's repeat count | GdNames owns UTF-8 names, occurrences and extracted sizes. gd_valid_name, split, from_areas, merge, resolve calls return GdLine or GdPair. |
-| geometry | style, geometry | API core and lengths | gd_as_self, gd_resolve_alignment and gd_item_alignment return alignment tags or GdAlignment. gd_box_geometry_new and gd_item_geometry_new build GdBoxGeometry and GdItemGeometry. Supply physical/logical conversion, union, edges, ratio, baseline, natural sizing, stretch and keyword helpers. |
+| names | named_lines, tests/grid_solver/repeated_lines.rs | place for the test's repeat count | GdNames owns UTF-8 names, occurrences and extracted sizes. gd_valid_name, split, from_areas, merge, resolve calls return GdLine or GdPair. |
+| geometry (lead) | style, geometry | API core and lengths | gd_as_self, gd_resolve_alignment and gd_item_alignment return alignment tags or GdAlignment. gd_box_geometry_new and gd_item_geometry_new build GdBoxGeometry and GdItemGeometry. Supply physical/logical conversion, union, edges, ratio, baseline, natural sizing, stretch and keyword helpers. |
 | tracks | tracks | API lengths and unit | gd_counting_breadth, gd_unit, gd_share, gd_add_fr_weight, gd_fr_remainder_expand, GdBreadth and GdTrack constructors, GdContribution, intrinsic stage methods, GdPlannedTracks and GdSpread step over track arenas. |
-| place | repeat, placement | geometry, tracks | GD_MAX_GRID_TRACKS=4096. gd_auto_repeat_count, GdRepeatPlan step/count/fit_range/track returning GdTrackIndex. GdPlacement new/step/retire, gd_item_range, positioned_lines. Publish bounds, GdItem order, OOF keys and coverage. |
+| place (lead) | repeat, placement | geometry, tracks | GD_MAX_GRID_TRACKS=4096. gd_auto_repeat_count, GdRepeatPlan step/count/fit_range/track returning GdTrackIndex. GdPlacement new/step/retire, gd_item_range, positioned_lines. Publish bounds, GdItem order, OOF keys and coverage. |
 | sizing | sizing, tests/grid_solver/fractional_tracks.rs | tracks, place, geometry | GdAxisSizing new/step returns GdProgress, contribution_need (None, MinOnly, Full), contribution, area returning GdArea, track_span, positioned_edge, definite-pass checks and gd_finalize_simple_tracks. |
 | position | position | geometry | GdPositioned new, needs_intrinsic, shrink, static_entry returning LaOutOfFlow, offset returning LaLayoutPoint. |
 | lanes | lanes, tests/grid_lanes.rs | geometry, tracks, place | GdLanesFrame new/step/can_bookmark. Supply gd_pick_lane returning GdLanePick, tolerance, span, cursor, bitset, extent, geometry, child_solver and definite tracks helpers to lane_updates. Test incremental paths when linked. |

@@ -1,0 +1,48 @@
+fn ms_escape(c: u32) -> bool:
+	facets no_gc, fuel
+	if c<128: return c<32 or c==127
+	var lo: u32=0
+	var hi=MS_ESCAPE.len/4
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		if MS_ESCAPE.read_u32_le(mid*4)<=c:
+			lo=mid+1
+		else:
+			hi=mid
+	return lo%2==1
+
+fn ms_debug(edit dst: Slice[u8], edit n: u32, v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if not ms_put(edit dst:, edit n:, v: b"\x22"): return false
+	var p: u32=0
+	while p<v.len:
+		let code=base_scalar(s: v, at: p)
+		let c=as_u32(code)
+		let end=as_u32(code>>32)
+		if c==MS_NONE: return false
+		if c==34 or c==92 or c==0 or c==10 or c==13 or c==9:
+			if dst.len-n<2: return false
+			dst[n]=92
+			var letter=c
+			if c==0: letter=48
+			if c==10: letter=110
+			if c==13: letter=114
+			if c==9: letter=116
+			dst[n+1]=as_u8(letter)
+			n+=2
+		else if ms_escape(c):
+			if not ms_put(edit dst:, edit n:, v: b"\x5cu{"): return false
+			var shift: u32=20
+			while shift>0 and (c>>shift)==0:
+				shift=shift-4
+			for i in 0..<6:
+				if n==dst.len: return false
+				dst[n]=BASE_HEX[(c>>shift)&15]
+				n+=1
+				if shift==0: break
+				shift=shift-4
+			if not ms_put(edit dst:, edit n:, v: b"}"): return false
+		else:
+			if not ms_put(edit dst:, edit n:, v: v.tail(p).take(end-p)): return false
+		p=end
+	return ms_put(edit dst:, edit n:, v: b"\x22")

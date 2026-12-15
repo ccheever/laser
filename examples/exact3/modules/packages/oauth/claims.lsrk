@@ -1,0 +1,101 @@
+// Decode exactly the middle segment. Empty segments and extra dots
+// are rejected before inspecting the payload.
+@export_abi
+pub fn oa_payload(token: Slice[u8], edit dst: Slice[u8]) -> i64:
+  facets fuel
+  let a=base_find(s: token, needle: b".", start: 0)
+  if a<=0: return -3
+  let b=base_find(s: token, needle: b".", start: as_u32(a)+1)
+  if b<=a+1 or as_u32(b)+1>=token.len: return -3
+  if base_find(s: token, needle: b".", start: as_u32(b)+1)>=0: return -3
+  return oa_base64url_decode(s: token.tail(as_u32(a)+1).take(as_u32(b-a-1)), edit dst:)
+
+// Compare decoded Unicode scalars without allocating unescaped strings.
+fn oa_string(s: Slice[u8], at: u32, want: Slice[u8]) -> bool:
+  facets fuel
+  if at>=s.len or s[at]!=34: return false
+  var p=at+1
+  var q: u32=0
+  while p<s.len:
+    let unit_value=base_unit(s:, at: p)
+    if unit_value==0: return false
+    if as_u32(unit_value)==0: return q==want.len
+    if q>=want.len: return false
+    let scalar=base_scalar(s: want, at: q)
+    if as_u32(unit_value)-1!=as_u32(scalar): return false
+    q=as_u32(scalar>>32)
+    p=as_u32(unit_value>>32)
+  return false
+
+// Called after base_accept. Stop at a top-level separator, ignoring
+// commas and brackets inside strings or nested data.
+fn oa_value_end(s: Slice[u8], at: u32) -> u32:
+  facets fuel
+  var p=at
+  var depth: u32=0
+  var quoted=false
+  while p<s.len:
+    let c=s[p]
+    if quoted:
+      if c==92: p=p+1
+      if c==34: quoted=false
+    else:
+      if depth==0 and (c==44 or c==93 or c==125 or c==58 or c<=32): break
+      if c==91 or c==123: depth=depth+1
+      if c==93 or c==125: depth=depth-1
+      if c==34: quoted=true
+    p=p+1
+  return p
+
+fn oa_claim(s, key: Slice[u8]) -> u32:
+  facets fuel
+  var i=base_space(s:, start: 0)
+  if i>=s.len or s[i]!=123: return s.len
+  i=base_space(s:, start: i+1)
+  var found=s.len
+  while i<s.len and s[i]!=125:
+    let pos=base_space(s:, start: oa_value_end(s:, at: i))
+    let value=base_space(s:, start: pos+1)
+    if oa_string(s:, at: i, want: key): found=value
+    i=base_space(s:, start: oa_value_end(s:, at: value))
+    if i<s.len and s[i]==44: i=base_space(s:, start: i+1)
+  return found
+
+fn oa_audience(s, client: Slice[u8]) -> bool:
+  facets fuel
+  var i=oa_claim(s:, key: b"aud")
+  if i>=s.len: return false
+  if s[i]!=91: return oa_string(s:, at: i, want: client)
+  i=base_space(s:, start: i+1)
+  while i<s.len and s[i]!=93:
+    if oa_string(s:, at: i, want: client): return true
+    i=base_space(s:, start: oa_value_end(s:, at: i))
+    if i<s.len and s[i]==44: i=base_space(s:, start: i+1)
+  return false
+
+@export_abi
+pub fn oa_expired(exp, now, leeway: i64) -> bool:
+  let high: i64=9223372036854775807
+  let low: i64=-9223372036854775807-1
+  if leeway>0 and exp>high-leeway: return false
+  if leeway<0 and exp<low-leeway: return now>low
+  return now>exp+leeway
+
+// 0 valid, 1 syntax, 2 issuer, 3 audience, 4 nonce, 5 exp type, 6 expired.
+@export_abi
+pub fn oa_claims(s, issuer, client, nonce: Slice[u8], has_nonce: bool, now, leeway: i64) -> u32:
+  facets fuel
+  if base_validate(issuer)!=as_u64(issuer.len) or base_validate(client)!=as_u64(client.len) or base_validate(nonce)!=as_u64(nonce.len): return 1
+  if not base_accept(s): return 1
+  if not oa_string(s:, at: oa_claim(s:, key: b"iss"), want: issuer): return 2
+  if not oa_audience(s:, client:): return 3
+  if has_nonce and not oa_string(s:, at: oa_claim(s:, key: b"nonce"), want: nonce): return 4
+  let at=oa_claim(s:, key: b"exp")
+  if at>=s.len: return 5
+  let end=oa_value_end(s:, at:)
+  let number=s.tail(at).take(end-at)
+  if number.len==2 and number.eq_at(0, b"-0"): return 5
+  var value: FixedArray[u64, 1]=fixed_new()
+  if base_integer(s: number, is_signed: true, edit dst: value.as_mut_slice())!=0: return 5
+  if oa_expired(exp: as_i64(value[0]), now:, leeway:): return 6
+  return 0

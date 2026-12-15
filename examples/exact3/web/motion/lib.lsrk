@@ -6,7 +6,23 @@ fn wm_call(edit s: Slice[u64], a: Slice[u64], text: Slice[u8], edit b: Slice[u64
 	let op=as_u32(a[0])
 	var required=WM_HEADER
 	if s.len>=WM_HEADER and op!=0: required+=as_u32(s[0])*WM_ROW
+	var memory=required
+	if op!=0 and s.len>=required:
+		memory+=as_u32(s[58])*WM_PROGRAM
+		if op==30 or op==31:
+			var need=1
+			if op==31:
+				for i in 0..<text.len:
+					if text[i]==59 and need<256: need+=1
+			memory+=need*WM_PROGRAM
+			let n=wm_find(s:,id: a[1])
+			if n==required or s[n]!=a[1]: memory+=WM_ROW
 	var space=256
+	// A batch of timer firings can publish three event rows per program.
+	if op==31: space=257
+	if s.len>=required and (op==5 or (op>=33 and op<=37)):
+		let batch=1+as_u32(s[58])*36
+		if batch>space: space=batch
 	if op==18 and s.len>=required:
 		let n=as_u32(s[0])
 		for i in 0..<n:
@@ -14,8 +30,8 @@ fn wm_call(edit s: Slice[u64], a: Slice[u64], text: Slice[u8], edit b: Slice[u64
 				let q=wm_slot(node: WM_HEADER+i*WM_ROW,p:)
 				if s[q+11]!=0 and not wm_cached(s:,q:): space+=15375
 				else if s[q+25]!=0: space+=3
-	if s.len<required or b.len<space:
-		b[0]=as_u64(required)
+	if s.len<memory or b.len<space:
+		b[0]=as_u64(memory)
 		b[1]=as_u64(space)
 		return 0
 	b[0]=1
@@ -37,7 +53,7 @@ fn wm_call(edit s: Slice[u64], a: Slice[u64], text: Slice[u8], edit b: Slice[u64
 		node=0
 		if op==1 or op==2 or op==3 or op==6 or op==30 or op==31:
 			if not wm_insert(edit s:,node: index,id:):
-				b[0]=as_u64(required+WM_ROW)
+				b[0]=as_u64(memory+WM_ROW)
 				b[1]=as_u64(space)
 				return 0
 			node=index
@@ -48,7 +64,6 @@ fn wm_call(edit s: Slice[u64], a: Slice[u64], text: Slice[u8], edit b: Slice[u64
 		if node!=0:
 			let q=wm_slot(node:,p: 4)
 			b[0]=s[q]
-			let mode=s[q+31]
 			for i in 0..<WM_SLOT:
 				if i<31 or i>35: s[q+i]=0
 	else if op==5:

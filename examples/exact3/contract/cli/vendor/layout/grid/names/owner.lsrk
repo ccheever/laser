@@ -27,7 +27,7 @@ owner GdNames:
 		facets no_gc, fuel
 		if state!=0: return 0
 		state=2
-		tracks=gd_split(edit keys:, edit buckets:, edit entries:, edit lines:, edit sizes:, s:, repeated:, repetitions:)
+		tracks=gd_split(edit keys:, edit buckets:, edit entries:, edit lines:, edit sizes:, s:, repeated:, repetitions:, key_limit: 2147483647)
 		if tracks==0: return 0
 		state=1
 		return sizes.len
@@ -52,9 +52,10 @@ owner GdNames:
 		if words>2147483647: return 0
 		return (as_u64(keys.len)<<32)|words
 
-	fn snapshot(edit dst: Slice[u8], edit meta: Slice[u32]) -> bool:
+	fn snapshot(debug: bool, edit dst: Slice[u8], edit meta: Slice[u32]) -> bool:
 		facets no_gc, fuel
 		if state==2: return false
+		if debug: return gd_debug(keys:, entries:, lines:, tracks:, edit dst:, edit meta:)
 		return gd_export(keys:, entries:, lines:, tracks:, edit dst:, edit meta:)
 
 	fn merge(src: Slice[u8], meta: Slice[u32]) -> bool:

@@ -1,5 +1,4 @@
-#!/bin/bash
-source /Users/ccheever/k-port/lanes/kernel-schema/lane-env.sh
+#!/usr/bin/env bash
 set -eu
 cd "$(dirname "$0")/.."
 source env.sh
@@ -7,7 +6,8 @@ bash oracle/record.sh
 cmp oracle/vectors.tsv "$S/vectors.tsv"
 source env.sh
 python3 build/generate.py
-python3 join.py
+cmp rom.lsrk "$S/rom.lsrk"
+python3 join.py --replay
 "$LASER" test "$S/schema.lsrk" --target=native64
 for target in native64 wasm32; do
   "$LASER" verify "$S/schema.lsrk" --target="$target" --lean --json > "$S/$target.json"

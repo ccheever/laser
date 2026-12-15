@@ -3,6 +3,9 @@ const api = new WebAssembly.Instance(new WebAssembly.Module(fs.readFileSync('sce
 const ptr = api.__heap_base.value
 if (ptr < 1048576) throw Error("missing Wasm stack reservation")
 api.memory.grow(1)
+for (const group of process.argv.slice(2)) {
+    if (!api["laser_test_scene_vector_"+group]) throw Error("missing Wasm replay for "+group)
+}
 let count = 0
 for (const name of Object.keys(api).filter(n => n.startsWith('laser_test_scene_'))) {
     const data = new Uint8Array(api.memory.buffer)

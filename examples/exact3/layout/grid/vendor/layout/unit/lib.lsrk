@@ -23,10 +23,6 @@ const LU_FACTOR_CLAMPED: u32=4
 const LU_INVALID_BUFFER: u32=5
 const LU_INVALID_MODE: u32=6
 
-record LuResult:
-	raw: i32
-	diagnostic: u32
-
 @export_abi
 fn lu_fits(used, offer: f64) -> bool:
 	facets no_gc
@@ -111,10 +107,6 @@ fn lu_resolve(basis: i32, fraction: f32, mode: u32) -> LuResult:
 
 // The two words hold a magnitude, except when taking the difference
 // of two unbounded snapped edges. Signed differences use two's complement.
-record LuWide:
-	hi: u64
-	lo: u64
-
 const LU_MASK32: u64=0xffffffff
 const LU_SIGN: u64=0x8000000000000000
 
@@ -227,11 +219,6 @@ fn lu_mul_div(raw: i32, num,den: i64, mode: u32) -> LuResult:
 	if as_i64(result)!=value: return LuResult(raw: result, diagnostic: LU_SATURATED)
 	return LuResult(raw: result, diagnostic: 0)
 
-record LuSpan:
-	origin: i64
-	extent: i64
-	valid: u32
-
 // A signed i64 position plus an i32 extent always has a magnitude
 // below 2^64. Its low word alone cannot tell whether it crossed zero.
 fn lu_snap_wide(raw: i64, delta: i32, num: u64, d: LuWide) -> LuWide:
@@ -255,35 +242,6 @@ fn lu_snap(raw: i64, delta: i32, num,den: i64) -> LuSpan:
 	if delta==0: return LuSpan(origin:, extent: 0, valid: 1)
 	let last=lu_snap_wide(raw:, delta:, num: as_u64(num), d:)
 	return LuSpan(origin:, extent: lu_device(a: lu_minus(a: last, b: first)), valid: 1)
-
-record LuSize:
-	width: i32
-	height: i32
-
-record LuPoint:
-	x: i32
-	y: i32
-
-record LuRect:
-	x: i32
-	y: i32
-	width: i32
-	height: i32
-
-record LuSides:
-	top: i32
-	right: i32
-	bottom: i32
-	left: i32
-
-sum LuAvailability:
-	Definite
-	MinContent
-	MaxContent
-
-record LuAvailable:
-	kind: LuAvailability
-	raw: i32
 
 fn lu_definite(raw: i32) -> LuAvailable:
 	return LuAvailable(kind: LuAvailability.Definite, raw:)
@@ -336,11 +294,6 @@ fn lu_snap_edge(raw,num,den: i64) -> LuSpan:
 // Only immutable UTF-8 literals enter the table. Copy a complete row
 // before exposing either field, with source immediately after site.
 const LU_CONVERSION_COUNT: u32=11
-record LuConversionSite:
-	site: u32
-	source: u32
-	rounding: u32
-
 fn lu_site(site,source: Slice[u8], rounding: u32, edit dst: Slice[u8]) -> LuConversionSite:
 	facets no_gc, fuel
 	if site.len>dst.len or source.len>dst.len-%site.len:

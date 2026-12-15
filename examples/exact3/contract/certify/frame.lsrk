@@ -1,0 +1,139 @@
+// Local projection of contract-analyze's footprint and read-set queries.
+// Keep lexical binders on expression edges. Derives reopen in root scope.
+fn cc_reads(edit h: Slice[u32],comp,expr: u32) -> u32:
+	facets no_gc, fuel
+	var stack=cc_triple(edit h:, a: expr, b: 0, c: 0)
+	var seen: u32=0
+	var reads: u32=0
+	while stack!=0 and h[2]==0:
+		let e=h[stack]
+		let binders=h[stack+1]
+		stack=h[stack+2]
+		let name=h[e+1]
+		if h[e]==8 and cc_find(h:, rows: binders, name:)==0:
+			if cc_lookup(h:, rows: h[comp], name:)!=0 or cc_lookup(h:, rows: h[comp+4], name:)!=0:
+				reads=cc_pair(edit h:, a: cc_pair(edit h:, a: name, b: 0), b: reads)
+			else if cc_find(h:, rows: seen, name:)==0:
+				seen=cc_pair(edit h:, a: cc_pair(edit h:, a: name, b: 0), b: seen)
+				let d=cc_lookup(h:, rows: h[comp+2], name:)
+				if d!=0: stack=cc_triple(edit h:, a: h[d+1], b: 0, c: stack)
+		else:
+			let xs=h[e+3]
+			let limit20=h[xs]
+			for i in 0..<limit20:
+				let names=cc_item(h:, a: h[e+4], i:)
+				var bound=binders
+				let limit23=h[names]
+				for j in 0..<limit23:
+					bound=cc_pair(edit h:, a: cc_pair(edit h:, a: cc_item(h:, a: names, i: j), b: 0), b: bound)
+				stack=cc_triple(edit h:, a: cc_item(h:, a: xs, i:), b: bound, c: stack)
+	return reads
+
+fn cc_jobs(edit h: Slice[u32],body,chain,active,tail: u32) -> u32:
+	facets no_gc, fuel
+	var stack=tail
+	var i=h[body]
+	while i!=0 and h[2]==0:
+		let job=cc_triple(edit h:, a: h[body+i], b: chain, c: active)
+		stack=cc_pair(edit h:, a: job, b: stack)
+		i-=1
+	return stack
+
+fn cc_path(edit h: Slice[u32],chain,name: u32) -> u32:
+	facets no_gc, fuel
+	return cc_cat(edit h:, a: cc_wrap(edit h:, left: b"", a: chain, right: b" -> "), b: name)
+
+fn cc_enter(edit h: Slice[u32],comp,name,chain,active,tail: u32) -> u32:
+	facets no_gc, fuel
+	let action=cc_lookup(h:, rows: h[comp+1], name:)
+	if action==0: return tail
+	if cc_find(h:, rows: active, name:)!=0:
+		let prefix=cc_wrap(edit h:, left: b"call/send cycle through `", a: name, right: b"` via ")
+		h[3]=cc_cat(edit h:, a: prefix, b: chain)
+		return 0
+	let stack=cc_pair(edit h:, a: cc_pair(edit h:, a: name, b: 0), b: active)
+	return cc_jobs(edit h:, body: h[action+2], chain:, active: stack, tail:)
+
+fn cc_clock(edit h: Slice[u32],comp: u32) -> u32:
+	facets no_gc, fuel
+	var stack: u32=0
+	for pass in 0..<3:
+		var rows=h[comp+4]
+		if pass==1: rows=h[comp+8]
+		if pass==2: rows=h[comp+5]
+		var i=h[rows]
+		while i!=0 and h[2]==0:
+			let row=h[rows+i]
+			let target=h[row+1]
+			if target!=0:
+				var prefix=cc_wrap(edit h:, left: b"clock -> mutation ", a: h[row], right: b" then")
+				if pass==1: prefix=cc_wrap(edit h:, left: b"clock -> sequence ", a: h[row], right: b" ended")
+				if pass==2: prefix=cc_wrap(edit h:, left: b"clock -> task ", a: h[row], right: b"")
+				stack=cc_enter(edit h:, comp:, name: target, chain: cc_path(edit h:, chain: prefix, name: target), active: 0, tail: stack)
+			if pass==0 and h[row+2]!=0:
+				let drain=cc_pair(edit h:, a: 12, b: h[row])
+				stack=cc_pair(edit h:, a: cc_triple(edit h:, a: drain, b: 0, c: 0), b: stack)
+			i-=1
+	return stack
+
+fn cc_only(edit h: Slice[u32],edit check: Slice[u32],edit tmp: Slice[u8],edit errors: Slice[u8],comp,kind,action,allowed,name: u32) -> u32:
+	facets no_gc, fuel
+	var stack: u32=0
+	if kind==1:
+		if cc_lookup(h:, rows: h[comp+1], name: action)==0: return cc_named(edit h:, left: b"unknown action `", a: action, right: b"` in frame check")
+		stack=cc_enter(edit h:, comp:, name: action, chain: action, active: 0, tail: 0)
+	else if kind==2: stack=cc_clock(edit h:, comp:)
+	else: return cc_error(edit h:, t: b"`only writes` requires `after <action>` or `after clock`")
+	var writes: u32=0
+	var visited: u32=0
+	while stack!=0 and h[2]==0 and h[3]==0:
+		let job=h[stack]
+		stack=h[stack+1]
+		let s=h[job]
+		let chain=h[job+1]
+		let active=h[job+2]
+		let k=h[s]
+		let key=h[s+1]
+		if k!=12: visited+=1
+		if k==2 or k==5 or k==12:
+			if cc_find(h:, rows: writes, name: key)==0:
+				var path: u32=0
+				if k==2: path=cc_path(edit h:, chain:, name: cc_wrap(edit h:, left: b"write ", a: key, right: b""))
+				if k==5: path=cc_path(edit h:, chain:, name: cc_wrap(edit h:, left: b"send ", a: key, right: b""))
+				if k==12: path=cc_wrap(edit h:, left: b"clock -> queue drain ", a: key, right: b"")
+				writes=cc_ordered(edit h:, rows: writes, item: cc_pair(edit h:, a: key, b: path))
+			if k==5:
+				let m=cc_lookup(h:, rows: h[comp+4], name: key)
+				if m!=0 and h[m+1]!=0:
+					let target=h[m+1]
+					let path=cc_path(edit h:, chain:, name: cc_wrap(edit h:, left: b"then ", a: target, right: b""))
+					stack=cc_enter(edit h:, comp:, name: target, chain: path, active:, tail: stack)
+		if k==4 or k==7:
+			let path=cc_path(edit h:, chain:, name: key)
+			if k==7 and h[h[s+3]]!=0: stack=cc_jobs(edit h:, body: h[s+3], chain: path, active:, tail: stack)
+			else: stack=cc_enter(edit h:, comp:, name: key, chain: path, active:, tail: stack)
+		if k==3:
+			stack=cc_jobs(edit h:, body: h[s+4], chain:, active:, tail: stack)
+			stack=cc_jobs(edit h:, body: h[s+3], chain:, active:, tail: stack)
+		if k==8 or k==9:
+			let arms=h[s+3]
+			var j=h[arms]
+			while j!=0 and h[2]==0:
+				stack=cc_jobs(edit h:, body: h[arms+j], chain:, active:, tail: stack)
+				j-=1
+	if h[3]!=0 or h[2]!=0: return 0
+	var slots: u32=0
+	while writes!=0 and h[2]==0:
+		let row=h[writes]
+		if not cc_member(h:, rows: allowed, name: h[row]):
+			let prefix=cc_wrap(edit h:, left: b"static footprint writes `", a: h[row], right: b"` outside allowlist via ")
+			h[3]=cc_cat(edit h:, a: prefix, b: h[row+1])
+			return 0
+		slots=cc_pair(edit h:, a: h[row], b: slots)
+		writes=h[writes+1]
+	h[4]+=visited
+	let st=cc_alloc(edit h:, n: 8)
+	if h[2]!=0: return 0
+	let ob=cc_wrap(edit h:, left: b"frame ", a: name, right: b"")
+	let data=cc_pair(edit h:, a: cc_push_all(edit h:, xs: allowed, tail: 0), b: cc_reverse(edit h:, x: slots))
+	return cc_check(edit h:, edit check:, edit tmp:, edit errors:, st:, ob:, kind: 3, a: data)

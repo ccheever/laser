@@ -1,11 +1,18 @@
 from pathlib import Path
 import shutil,re,os
+def copy_workspace(rust,w,run):
+    # The output directory may itself sit inside the reference checkout.
+    if w.exists(): return
+    if os.uname().sysname=='Darwin' and rust not in w.parents and not (rust/'target').exists():
+        run('cp','-cR',rust,w)
+    else:
+        shutil.copytree(rust,w,symlinks=True,ignore=shutil.ignore_patterns('target','.git'))
 def link(d,run):
     run('clang','-O3','-std=c11','-ffp-contract=off','-fstack-usage','-c',d/'port.c','-o',d/'port.o')
     run('llvm-ar','rcsD',d/'libport.a',d/'port.o')
 def integrate(d,rust,rel,pkg,dependent,run):
     w=d/'workspace'
-    if not w.exists(): run('cp','-cR',rust,w)
+    copy_workspace(rust,w,run)
     root=w/rel
     src=root/'src'
     for f in Path('oracle/adapter').glob('*.rs'):
@@ -25,3 +32,27 @@ def integrate(d,rust,rel,pkg,dependent,run):
         results[name]['errors']=[s for s in log.splitlines() if s.startswith('error') or 'panicked at' in s or s.strip().startswith(('left:','right:'))]
         print(name,results[name],flush=True)
     return results
+
+def cost_inputs(d,rust,rel,pkg,run):
+    # Separate auxiliary targets only. No changes to the gated test, and
+    # no installed companion left in either overlay on the next run.
+    stock=d/'stock'
+    copy_workspace(rust,stock,run)
+    src=(rust/rel/'tests/cost_controls.rs').read_text()
+    harness=src+'\n'+Path('oracle/cost_inputs.rs').read_text()
+    answers=[]
+    for root in (stock,d/'workspace'):
+        companion=root/rel/'tests/k_cost_inputs.rs'
+        companion.write_text(harness)
+        try:
+            log=run('cargo','test','--offline','--locked','-p',pkg,'--test','k_cost_inputs',
+                    '--','--exact','replay_http_inputs','--nocapture',cwd=root)
+            rows=re.findall(r'INPUT [^\n]+',log)
+            assert len(rows)==58,len(rows)
+            answers.append(rows)
+            (d/(root.name+'-inputs.txt')).write_text('\n'.join(rows)+'\n')
+        finally:
+            companion.unlink()
+    assert answers[0]==answers[1], 'cost input counter divergence'
+    Path('oracle/cost_vectors.txt').write_text('\n'.join(answers[0])+'\n')
+    return len(answers[0])

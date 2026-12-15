@@ -1,15 +1,15 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 modules/schema/src/android.rs,161,src,complete,2,android.lsrk wire.lsrk,All manifest paths and errors. Reversed base range returns malformed status for adapter panic
-modules/schema/src/closure.rs,820,src,partial,2,containment.lsrk preflight.lsrk,OTA containment and offline preflight. Closure solving remains Rust
-modules/schema/src/codegen.rs,1096,src,partial,2,codegen.lsrk type_name.lsrk reach.lsrk,Pascal slug and Swift type spelling and transitive reachability. Other generators remain Rust
+modules/schema/src/closure.rs,820,src,complete,2,closure.lsrk closure_json.lsrk containment.lsrk preflight.lsrk,Resolution and both hashes plus comparisons and checks. Adapter decodes the final K JSON
+modules/schema/src/codegen.rs,1096,src,complete,2,codegen.lsrk generated.lsrk names.lsrk native.lsrk type_name.lsrk reach.lsrk,All file writers and declaration checks. K owns names order content and collisions
 modules/schema/src/digest.rs,185,src,complete,2,digest.lsrk projection.lsrk reach.lsrk json.lsrk fields.lsrk,Typed loans. K owns both projections and SHA-256 hex
-modules/schema/src/export.rs,341,src,partial,2,export.lsrk type_name.lsrk,Short name and type string. Declaration JSON remains Rust
+modules/schema/src/export.rs,341,src,complete,2,export.lsrk declaration.lsrk pretty.lsrk type_name.lsrk,Contract JSON including sorted packaging inputs and target requirements
 modules/schema/src/lib.rs,1258,src,partial,2,lib.lsrk rows.lsrk validate.lsrk issues.lsrk resources.lsrk,Schema validation and resource order plus target and declaration lookups. Rust still constructs from TOML
-modules/schema/src/local.rs,514,src,partial,2,local.lsrk debug.lsrk,Slug and Kotlin package and view tag. Workspace and discovery remain Rust
-modules/schema/src/local/apple.rs,74,src,untouched,0,,Rust reference
-modules/schema/src/local/parse.rs,361,src,untouched,0,,Rust reference
-modules/schema/src/local/release.rs,295,src,partial,2,release.lsrk containment.lsrk,Release comparison only. Construction and file access remain Rust
+modules/schema/src/local.rs,514,src,partial,2,local.lsrk debug.lsrk permissions.lsrk manifest.lsrk imports.lsrk filesystem.lsrk discovery.lsrk sources.lsrk declaration.lsrk,Workspace imports and provider discovery and declarations. Host still combines consulted paths. Malformed manifest errors still differ
+modules/schema/src/local/apple.rs,74,src,partial,2,apple.lsrk manifest.lsrk,Access checks and Mac route fallback. Host reads app.json. Malformed JSON errors lack serde positions
+modules/schema/src/local/parse.rs,361,src,partial,2,parse.lsrk parse_type.lsrk construct.lsrk interface.lsrk,K module reader with local Contract subset. Full syntax diagnostics and grammar not yet available
+modules/schema/src/local/release.rs,295,src,partial,2,release.lsrk containment.lsrk manifest.lsrk,Release comparison and protocol routes. Malformed JSON errors lack serde positions. Construction and file access remain Rust
 modules/schema/src/local/tests.rs,416,test,untouched,0,,Rust reference
 modules/schema/src/predicates.rs,200,src,partial,2,predicates.lsrk format.lsrk,All queries and validation and evaluation. Protocol TOML remains Rust
 modules/schema/src/support.rs,164,src,complete,2,support.lsrk,Generation with stable order and target projections plus lookup and option evaluation
-modules/schema/src/tests.rs,1105,test,untouched,0,,Rust reference
+modules/schema/src/tests.rs,1105,test,replayed,2,oracle/vectors.rs oracle/run.py,All 18 cases via test fixtures and original calls plus the unmodified integration suite

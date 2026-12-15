@@ -31,13 +31,12 @@ fn page_bridge() {
     def between(a,b):
         return original[original.index(a):original.index(b)]
     # Preserve inline test modules byte for byte. Retain the ABI types,
-    # constructors and borrowed projections for Rust clients.
+    # and the public pattern macro. Every production impl is replaced.
     (src/'tx.rs').write_text(Path(__file__).with_name('transport.rs').read_text().replace('use exact_plan::','use crate::'))
     path.write_text(
         original[:original.index('/// The derived text')].replace('FieldsRange, ', '').replace('TypeKind, ', '')
-        +'#[path="tx.rs"] mod tx;\n'
-        +between('impl From<&str> for Value','    /// Check a value against').replace(
-            'text_hash(s.as_str()) | 1', 'k::plan_values_inline_abi(s.as_str().as_bytes(), &mut [0;14]).unwrap()')+'}\n'
+        +'#[path="tx.rs"] pub(crate) mod tx;\n'
+        +Path(__file__).with_name('variants.rs').read_text()
         +Path(__file__).with_name('value.rs').read_text()
         +between('#[cfg(test)]\nmod debug_tests', '/// Format a finite number')
         +original[original.index('#[test]\nfn a_value_is_sixteen_bytes'):])
@@ -70,16 +69,7 @@ fn shape_bridge() {
 """)
 
     shared=src/'shared.rs'
-    s=shared.read_text()
-    s=s.replace('self.as_slice() == other.as_slice()', 'Value::List(self.clone()) == Value::List(other.clone())')
-    s=s.replace('fmt::Debug::fmt(self.as_slice(), f)', 'crate::value::shared_debug(&Value::List(self.clone()),false,f)')
-    for name in ['self.as_str()', 'self.0.as_str()']:
-        s=s.replace(f'fmt::Debug::fmt({name}, f)', f'crate::value::shared_debug(&Value::str({name}),true,f)')
-    a=s.index('        if b.len() > Self::CAP')
-    b=s.index('        Some(InlineStr {',a)
-    s=s[:a]+"""        let mut bytes = [0u8; Self::CAP];
-        if plan_values_k::plan_values_inline_abi(b, &mut bytes).unwrap()==0 {return None;}
-"""+s[b:]
+    s=Path(__file__).with_name("shared.rs").read_text()+"\n"+shared.read_text()[shared.read_text().index('#[cfg(test)]'):]
     shared.write_text(s)
     for marker in ['debug_tests', 'decode_tests', 'text_tests']:
         start=original.index('#[cfg(test)]\nmod '+marker)
@@ -95,6 +85,48 @@ fn shared_bridge(){
     let x=Items::from([Value::Unit]);
     let y=Items::from([Value::Unit]);
     assert_eq!(x,y);
+    assert!(!Items::ptr_eq(&x,&y));
+    assert_eq!(Items::strong_count(&x),1);
+    let z=x.clone();
+    assert_eq!(Items::strong_count(&x),2);
+    assert_eq!(x.addr(),z.addr());
+    drop(z);
+    assert_eq!(Items::strong_count(&x),1);
+    let mut source=vec![Value::Number(2.),Value::Unit,Value::NONE];
+    let drain=Items::from(source.drain(1..));
+    assert_eq!(drain.as_slice(),&[Value::Unit,Value::NONE]);
+    assert_eq!(Items::from(&drain[..]),drain);
+    assert_eq!(Items::default().len(),0);
+    let a=Str::from("abc");
+    let b=Str::from("abd");
+    assert!(a<b);
+    assert_eq!(a,*"abc");
+    assert_eq!(a.as_ref(),"abc");
+    assert_eq!(format!("{a}"),"abc");
+    let shared=a.clone();
+    std::thread::spawn(move||{
+        assert_eq!(Str::strong_count(&shared),2);
+        assert_eq!(shared.as_str(),"abc");
+        assert_eq!(Str::strong_count(&shared.clone()),3);
+    }).join().unwrap();
+    assert_eq!(Str::strong_count(&a),1);
+    assert!(Str::ptr_eq(&Str::default(),&Str::from("")));
+    assert_eq!(Str::strong_count(&Str::default()),usize::MAX);
+    let mut map=std::collections::HashMap::new();
+    map.insert(a,1);
+    assert_eq!(map.get("abc"),Some(&1));
+    let long=Value::str("a shared string");
+    let held=long.to_shared_str().unwrap();
+    assert_eq!(long.str_identity(),Some(held.addr() as u64));
+    assert_eq!(long.str_strong_count(),Some(2));
+    assert_eq!(Value::default(),Value::Unit);
+    assert_eq!(Value::Bool(false).as_bool(),Some(false));
+    assert_eq!(Value::Unit.as_bool(),None);
+    assert_eq!(Value::Unit.as_number(),None);
+    assert_eq!(Value::Unit.to_shared_str(),None);
+    assert_eq!(Value::Number(-0.).as_number().unwrap().to_bits(),(-0f64).to_bits());
+    let v=Value::some(Value::list(vec![long]));
+    assert_eq!(Value::from_bytes(&v.to_bytes()).unwrap(),v);
     assert_eq!(format!("{x:?}"),"[Unit]");
     assert_eq!(format!("{:?}",Str::from("abc")),r#""abc""#);
     assert!(format!("{:?}",Page::default()).starts_with("Page { hidden: false,"));

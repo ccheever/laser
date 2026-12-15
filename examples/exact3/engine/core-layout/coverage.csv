@@ -1,0 +1,51 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+engine/core-layout/src/convert.rs,389,src,untouched,0,,Rust owns all behavior
+engine/core-layout/src/flush.rs,249,src,untouched,0,,Rust owns all behavior
+engine/core-layout/src/inline.rs,1017,src,partial,2,inline.lsrk,Font index. Rust owns shaping and paragraphs.
+engine/core-layout/src/inline_tests.rs,1498,test,untouched,0,,Rust oracle
+engine/core-layout/src/leaf.rs,1479,src,partial,2,leaf.lsrk,Leaf eligibility and natural height. Rust measures.
+engine/core-layout/src/leaf/reservation.rs,52,src,untouched,0,,Rust owns all behavior
+engine/core-layout/src/leaf/select.rs,72,src,untouched,0,,Rust owns all behavior
+engine/core-layout/src/lib.rs,1446,src,untouched,0,,Rust owns all behavior
+engine/core-layout/src/math.rs,869,src,partial,2,math.lsrk,eval_font_ops with explicit stack. Rust owns general calc evaluation and binding.
+engine/core-layout/src/modal.rs,433,src,partial,2,modal.lsrk,Scroll bounds. Rust owns viewport and geometry receipts.
+engine/core-layout/src/observations.rs,599,src,untouched,0,,Rust owns all behavior
+engine/core-layout/src/state.rs,202,src,untouched,0,,Rust owns all behavior
+engine/core-layout/src/table.rs,1314,src,partial,2,table.lsrk,Sparse group spans and line placement. Rust owns DOM and solver.
+engine/core-layout/src/templates.rs,100,src,partial,2,templates.lsrk types.lsrk,Breadth and repeat resolution. Rust owns installation and map.
+engine/core-layout/src/terminal.rs,278,src,partial,2,terminal.lsrk,Style snapping and kind mapping. Rust owns wrapping and dispatch.
+engine/core-layout/src/text_edit.rs,310,src,partial,2,text_edit.lsrk,"Long comparison and copy, UTF-8 histogram and compaction. Rust owns allocation, guards, short edits and retirement."
+engine/core-layout/src/text_edit/tests.rs,486,test,untouched,0,,Rust oracle
+engine/core-layout/src/undo.rs,86,src,untouched,0,,Rust owns all behavior
+engine/core-layout/src/unmount.rs,160,src,untouched,0,,Rust owns all behavior
+engine/core-layout/tests/bounded_runs.rs,604,test,untouched,0,,Rust oracle
+engine/core-layout/tests/bounded_runs/held.rs,181,test,untouched,0,,Rust oracle
+engine/core-layout/tests/bounded_runs/product.rs,609,test,untouched,0,,Rust oracle
+engine/core-layout/tests/delegated_seam.rs,284,test,untouched,0,,Rust oracle
+engine/core-layout/tests/fit.rs,106,test,untouched,0,,Rust oracle
+engine/core-layout/tests/fresh.rs,261,test,untouched,0,,Rust oracle
+engine/core-layout/tests/generated/mod.rs,1235,test,untouched,0,,Rust oracle
+engine/core-layout/tests/generated/revalidate.rs,15,test,untouched,0,,Rust oracle
+engine/core-layout/tests/growth.rs,912,test,untouched,0,,Rust oracle
+engine/core-layout/tests/growth/defects.rs,504,test,untouched,0,,Rust oracle
+engine/core-layout/tests/growth/driver.rs,373,test,untouched,0,,Rust oracle
+engine/core-layout/tests/growth/envelopes.rs,97,test,untouched,0,,Rust oracle
+engine/core-layout/tests/growth/fallback.rs,61,test,untouched,0,,Rust oracle
+engine/core-layout/tests/growth/scripts.rs,1121,test,untouched,0,,Rust oracle
+engine/core-layout/tests/growth/sites.rs,828,test,untouched,0,,Rust oracle
+engine/core-layout/tests/growth/table.rs,1006,test,untouched,0,,Rust oracle
+engine/core-layout/tests/growth/worlds.rs,608,test,untouched,0,,Rust oracle
+engine/core-layout/tests/incremental_boundary.rs,796,test,untouched,0,,Rust oracle
+engine/core-layout/tests/laws.rs,588,test,untouched,0,,Rust oracle
+engine/core-layout/tests/reviewed.rs,1143,test,untouched,0,,Rust oracle
+engine/core-layout/tests/rollback.rs,798,test,untouched,0,,Rust oracle
+engine/core-layout/tests/rollback/columns.rs,509,test,untouched,0,,Rust oracle
+engine/core-layout/tests/rollback/columns/lists.rs,178,test,untouched,0,,Rust oracle
+engine/core-layout/tests/table_sparse_grid.rs,222,test,untouched,0,,Rust oracle
+engine/core-layout/tests/turns.rs,639,test,untouched,0,,Rust oracle
+engine/core-layout/tests/turns/census.rs,340,test,untouched,0,,Rust oracle
+engine/core-layout/tests/turns/drops.rs,856,test,untouched,0,,Rust oracle
+engine/core-layout/tests/turns/lists.rs,373,test,untouched,0,,Rust oracle
+engine/core-layout/tests/turns/page.rs,278,test,untouched,0,,Rust oracle
+engine/core-layout/tests/turns/shapes.rs,300,test,untouched,0,,Rust oracle
+engine/core-layout/tests/turns/stage.rs,189,test,untouched,0,,Rust oracle

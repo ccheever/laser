@@ -1,0 +1,11 @@
+// The point constructor dominates the stock call count. Keep both input
+// coordinates and both Rust output coordinates in dense 16-byte rows.
+fn lb_point_cases(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var at: u32=0
+	while at<data.len:
+		let p=lb_point(x: as_i32(data.read_u32_le(at)),y: as_i32(data.read_u32_le(at+4)))
+		if as_u32(p.x)!=data.read_u32_le(at+8): return false
+		if as_u32(p.y)!=data.read_u32_le(at+12): return false
+		at+=16
+	return true

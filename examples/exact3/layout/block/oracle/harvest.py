@@ -1,5 +1,6 @@
 """Run the embedded Rust fixture with a recording receiver and stock assertions."""
 import os
+import json
 from pathlib import Path
 import subprocess
 
@@ -12,7 +13,7 @@ fixture = fixture.replace("#[test]\n    fn ", "pub fn ")
 (tmp / "bands_fixture.rs").write_text(fixture)
 r = tmp / "target-reference/release"
 subprocess.run(["rustc", "--edition=2021", "-O", "-C", "panic=abort", "-C", "lto=thin",
-                "-C", "codegen-units=1", "-L", f"dependency={r}/deps",
+                "-C", "codegen-units=1", *["-Ldependency="+p for p in json.loads((tmp/"deps.json").read_text())],
                 "--extern", f"exact_layout={r}/libexact_layout.rlib",
                 "--extern", f"exact_layout_block={r}/libexact_layout_block.rlib",
                 "oracle/harvest.rs", "-o", tmp / "harvest"], check=True)

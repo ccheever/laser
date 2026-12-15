@@ -1,6 +1,8 @@
+include!("receipts.rs");
 use exact_game_core::math as exact_game_math;
 use exact_game_clips::*;
 fn main() {
+    receipts(); mixed_clocks(); examples();
     let mut bytes = Vec::new();
     let mut n = 0;
     let mut x = 0xbad5eed_u32;
@@ -278,4 +280,83 @@ fn validation(){
         }
     }
     emit("bounds",&bounds,bounds.len()/92);
+}
+
+fn mixed_clocks(){
+    let id=SpaceId::of("gait");
+    let line=Space::line("gait",&[(0.,ClipId::of("walk")),(1.,ClipId::of("run"))]);
+    let mut data=vec![];
+    for (x,y) in [(3,11),(65535,65534)]{
+        let lib=Library::new(vec![Clip::build("walk",x).finish().unwrap(),Clip::build("run",y).finish().unwrap()],vec![line.clone()]).unwrap();
+        for mode in [Mode::Once,Mode::Loop,Mode::PingPong] {
+            for (rate,start) in [(ONE,0u64),(-ONE,1<<32),(0,13),(i32::MAX,1<<31),(i32::MIN,91)]{
+                let mut b=Blending::new(id,[0.,0.]);
+                b.set_rate(rate);b.seek(start);b.set_mode(mode);
+                for i in 0..8 {
+                    b.param=[ [0.5,0.1234567,0.75,0.375,0.875,0.2,0.9,0.33333334][i],0.];
+                    let w=lib.weights(id,b.param).unwrap();
+                    let begin=b.fraction();
+                    let frame=FrameClips::read(&lib,Playback::Blending(&b));
+                    let captured:Vec<_>=frame.at(0.25_f32).map(|e|e.position).collect();
+                    b.step(&lib,&mut vec![]);
+                    let mut entries=b.sample(&lib,0.).entries_fixed().map(|(_,pos,_)|pos).collect::<Vec<_>>();
+                    assert_eq!(entries.len(),2);
+                    for v in [i as u32,x,y,mode as u32,rate as u32,w.weights[0].to_bits(),w.weights[1].to_bits()]{
+                        data.extend(v.to_le_bytes());
+                    }
+                    for v in [begin,b.fraction(),entries.remove(0),entries.remove(0),captured[0],captured[1]]{data.extend(v.to_le_bytes());}
+                }
+            }
+        }
+    }
+    emit("mixed",&data,data.len()/76);
+}
+
+include!(env!("EXAMPLE_SOURCE"));
+fn examples(){
+    use exact_game_core::Component;
+    let mut components=vec![];
+    for id in [Playing::ID,Fading::ID,Blending::ID,Library::ID]{
+        components.extend(id.to_le_bytes());
+    }
+    emit("components",&components,4);
+    let words=sampled::stream();
+    let full=table::digest();
+    let mut file=std::fs::File::create(std::env::var_os("FULL_STREAM").unwrap()).unwrap();
+    use std::io::Write;
+    file.write_all(&full.to_le_bytes()).unwrap();
+    file.write_all(&words).unwrap();
+    // Preserve chunks from all parts of the input for Pilot and mutants.
+    let mut sample=Vec::new();
+    for window in words.chunks(128*1024){sample.extend_from_slice(&window[..16.min(window.len())]);}
+    let words=sample;
+    let mut hasher=exact_game_core::data::Hasher::new();
+    for word in words.chunks_exact(8){hasher.u64(u64::from_le_bytes(word.try_into().unwrap()));}
+    let digest=hasher.finish();
+    let mut d=digest.to_le_bytes().to_vec();
+    d.extend(format!("{digest:#018x}\n").as_bytes());d.extend(&words);
+    emit("digest",&d,words.len()/8);
+    let mut loops=vec![];
+    for (frames,people,blended) in [(0,1,1),(2,0,0),(12,1,1),(3,3,0),(2,4,1)]{
+        let mut log=vec![];
+        let digest=observed::trace(&mut log,frames,people,blended);
+        assert_eq!(digest,run::run(frames,people,blended));
+        for v in [frames,people,blended]{loops.extend(v.to_le_bytes());}
+        loops.extend(digest.to_le_bytes());loops.extend(log);
+    }
+    emit("indexed",&loops,5);
+    let input=fixture::small_record();
+    let mut data=vec![];
+    for n in [0,1,31,32,33,63,64,65,100]{
+        let start=input.len()-n;
+        let mut text=String::new();
+        for row in input[start..].chunks(32){
+            for b in row {text.push_str(&format!("{b:02x}"));}
+            text.push('\n');
+        }
+        data.extend((n as u32).to_le_bytes());
+        data.extend((text.len() as u32).to_le_bytes());
+        data.extend(&input[start..]);data.extend(text.as_bytes());
+    }
+    emit("hex",&data,9);
 }

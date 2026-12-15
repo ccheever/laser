@@ -1,0 +1,82 @@
+fn wv_valid(s: Slice[u8]) -> bool:
+	facets fuel
+	return base_validate(s)==as_u64(s.len)
+
+fn wv_same(a,b: Slice[u8]) -> bool:
+	facets fuel
+	return base_compare(a:,b:)==0
+
+fn wv_alnum(b: u8) -> bool:
+	return (b>=48 and b<=57) or (b>=65 and b<=90) or (b>=97 and b<=122)
+
+fn wv_ci(a,b: Slice[u8]) -> bool:
+	facets fuel
+	if a.len!=b.len: return false
+	for i in 0..<a.len:
+		if wv_fold(a[i])!=wv_fold(b[i]): return false
+	return true
+
+fn wv_contains(s,needle: Slice[u8]) -> bool:
+	facets fuel
+	for i in 0..<s.len:
+		if wv_fold(s[i])==needle[0] and wv_prefix(s: s.tail(i),prefix: needle): return true
+	return false
+
+fn wv_space(s: Slice[u8], p: u32) -> u32:
+	facets fuel
+	if s[p]<128:
+		if s[p]==32 or (s[p]>=9 and s[p]<=13): return 1
+		return 0
+	let r=base_scalar(s:,at: p)
+	if base_whitespace(as_u32(r)): return as_u32(r>>32)-p
+	return 0
+
+fn wv_skip(s: Slice[u8], pos: u32) -> u32:
+	facets fuel
+	var p=pos
+	while p<s.len:
+		let n=wv_space(s:,p:)
+		if n==0: break
+		p+=n
+	return p
+
+fn wv_trim_end(s: Slice[u8], start: u32) -> u32:
+	facets fuel
+	var p=s.len
+	while p>start:
+		var i=p-1
+		while i>start and (s[i]&192)==128:
+			i=i-1
+		if wv_space(s:,p: i)==0: break
+		p=i
+	return p
+
+fn wv_forbidden(s: Slice[u8]) -> bool:
+	facets fuel
+	for i in 0..<s.len:
+		if s[i]<=32 or s[i]==127 or s[i]==92: return true
+	return false
+
+// A packed text sequence uses the schema lane's little-endian frames.
+fn wv_member(rows, value: Slice[u8]) -> bool:
+	facets fuel
+	var p: u32=0
+	while p<rows.len:
+		let e=ms_text(s: rows,p:)
+		if e==0: return false
+		if wv_same(a: rows.tail(p+4).take(e-p-4),b: value): return true
+		p=e
+	return false
+
+fn wv_put32(edit dst: Slice[u8], at, word: u32) -> bool:
+	facets fuel
+	if at>dst.len or dst.len-at<4: return false
+	for i in 0..<4:
+		dst[at+i]=as_u8(word>>(8*i))
+	return true
+
+fn wv_frame(edit dst: Slice[u8], edit n: u32, v: Slice[u8]) -> bool:
+	facets fuel
+	if not wv_put32(edit dst:,at: n,word: v.len): return false
+	n+=4
+	return ms_put(edit dst:,edit n:,v:)

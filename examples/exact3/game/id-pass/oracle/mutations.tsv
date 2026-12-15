@@ -4,3 +4,18 @@ base<ranges.at	base<=ranges.at
 bins.at(at+1)+1	bins.at(at+1)+2
 z>=depth.at(at)	z<=depth.at(at)
 <mask.cutoff	>mask.cutoff
+dst[at+4]=24	dst[at+4]=23
+dst[40]=11	dst[40]=3
+dst[93]=1	dst[93]=0
+s.offset=15	s.offset=16
+if stride<row	if stride<=row
+key.len!=bytes.len	key.len==bytes.len
+next>=ranges.at	next>ranges.at
+if opaque: row[1]=1	if opaque: row[1]=0
+if id==0: return 0x100000000	if id==1: return 0x100000000
+if pixel!=0	if pixel==0
+raw>idp_max_object_id	raw>=idp_max_object_id
+e.b=e.a>>24	e.b=e.a>>23
+first=previous.slot+1	first=previous.slot
+if not accepted: return t	if accepted: return t
+if r.total==0: r.tag=1	if r.total!=0: r.tag=1

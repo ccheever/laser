@@ -1,0 +1,124 @@
+// Fixed-input stand-in for the absent Contract driver. The source has
+// no parameters. Its lowered pools and logical table rows are ROM.
+// Serialize Format 7 at each request, in directory order.
+fn ec_word(edit d: Slice[u8], p: u32, x: u64, width: u32) -> u32:
+	facets fuel
+	if p>d.len or d.len-p<width: return EC_SHORT
+	for i in 0..<width: d[p+i]=as_u8(x>>(i*8))
+	return p+width
+
+fn ec_blob(edit d: Slice[u8], p: u32, s: Slice[u8]) -> u32:
+	facets fuel
+	let start=ec_word(edit d:, p:, x: as_u64(s.len), width: 4)
+	return ec_put(edit dst: d, pos: start, s:)
+
+// A table has one width digit per field, with ranges split into two
+// u32s. A space ends a field, and a slash ends a row.
+fn ec_table(edit d: Slice[u8], p, header, id: u32, widths, fields: Slice[u8]) -> u32:
+	facets fuel
+	var pos=p
+	var index: u32=0
+	var value: u64=0
+	var count: u64=0
+	for i in 0..<fields.len:
+		let b=fields[i]
+		if b==32 or b==47:
+			pos=ec_word(edit d:, p: pos, x: value, width: as_u32(widths[index])-48)
+			if pos==EC_SHORT: return EC_SHORT
+			value=0
+			index+=1
+			if b==47:
+				if index!=widths.len: return EC_SHORT
+				count+=1
+				index=0
+		else:
+			value=value*%10+as_u64(b-48)
+	let _=ec_word(edit d:, p: header, x: (as_u64(id)<<24)|count, width: 4)
+	return pos
+
+@export_abi
+pub fn ec_rows_plan(edit d: Slice[u8]) -> u32:
+	facets fuel
+	if d.len<1581: return EC_SHORT
+	var p=ec_put(edit dst: d, pos: 0, s: b"EXPL")
+	p=ec_word(edit d:, p:, x: 7, width: 4)
+	p=ec_word(edit d:, p:, x: 0x9b9df4f7f2bff7fe, width: 8)
+	p=ec_word(edit d:, p:, x: 0x53d84c4c883593c1, width: 8)
+	p=ec_blob(edit d:, p:, s: b"")
+	p=ec_word(edit d:, p:, x: 0x90, width: 1)
+	p=ec_blob(edit d:, p:, s: b"gui")
+	p=ec_word(edit d:, p:, x: 0xf2240208da440d18, width: 8)
+	p=ec_word(edit d:, p:, x: 7, width: 1)
+	p=ec_word(edit d:, p:, x: 28, width: 4)
+	p=ec_blob(edit d:, p:, s: b"number")
+	p=ec_blob(edit d:, p:, s: b"string")
+	p=ec_blob(edit d:, p:, s: b"id")
+	p=ec_blob(edit d:, p:, s: b"title")
+	p=ec_blob(edit d:, p:, s: b"Row")
+	p=ec_blob(edit d:, p:, s: b"count#1")
+	p=ec_blob(edit d:, p:, s: b"list")
+	p=ec_blob(edit d:, p:, s: b"rows")
+	p=ec_blob(edit d:, p:, s: b"refreshRows")
+	p=ec_blob(edit d:, p:, s: b"PATCH")
+	p=ec_blob(edit d:, p:, s: b"https://cost.example/refresh")
+	p=ec_blob(edit d:, p:, s: b"https://cost.example")
+	p=ec_blob(edit d:, p:, s: b"")
+	p=ec_blob(edit d:, p:, s: b"GET")
+	p=ec_blob(edit d:, p:, s: b"https://cost.example/notes")
+	p=ec_blob(edit d:, p:, s: b"option")
+	p=ec_blob(edit d:, p:, s: b"refreshed")
+	p=ec_blob(edit d:, p:, s: b"refresh")
+	p=ec_blob(edit d:, p:, s: b"@capture:1:0")
+	p=ec_blob(edit d:, p:, s: b"increment#1")
+	p=ec_blob(edit d:, p:, s: b"flex")
+	p=ec_blob(edit d:, p:, s: b"column")
+	p=ec_blob(edit d:, p:, s: b"auto")
+	p=ec_blob(edit d:, p:, s: b"border-box")
+	p=ec_blob(edit d:, p:, s: b"button")
+	p=ec_blob(edit d:, p:, s: b"row-")
+	p=ec_blob(edit d:, p:, s: b" ")
+	p=ec_blob(edit d:, p:, s: b"Refresh")
+	p=ec_blob(edit d:, p:, s: b"\x04\x28\x03\x28\x29\x00\x00\x00\x00\x08\x00\x00\x00\x00\x00\x28\x06\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\xf0\x3f\x0f\x22\x00\x00\x00\x00\x28\x02\x14\x00\x00\x00\x28\x02\x15\x00\x00\x00\x28\x08\x00\x00\x00\x00\x28\x0a\x00\x00\x0c\x00\x00\x28\x02\x16\x00\x00\x00\x28\x02\x17\x00\x00\x00\x28\x02\x18\x00\x00\x00\x28\x0a\x00\x00\x28\x02\x19\x00\x00\x00\x0a\x00\x00\x0c\x00\x00\x21\x04\x1c\x28\x0a\x00\x00\x0c\x01\x00\x02\x1a\x00\x00\x00\x1c\x06\x00\x00\x00\x00\x21\x04\x1c\x28\x02\x11\x00\x00\x00\x28\x02\x1b\x00\x00\x00\x28\x00\x00\x00\x00\x00\x00\x00\x00\x00\x28")
+	p=ec_blob(edit d:, p:, s: b"\x06\x00\x00\x00\x00")
+	p=ec_word(edit d:, p:, x: 19, width: 1)
+	let directory=p
+	p+=76
+	// types
+	p=ec_table(edit d:, p:, header: directory+0, id: 0, widths: b"14444", fields: b"0 4294967295 0 0 0/2 4294967295 0 0 1/6 4294967295 0 2 4/5 2 0 0 6/4 2 0 0 15/")
+	// fields
+	p=ec_table(edit d:, p:, header: directory+4, id: 1, widths: b"44", fields: b"2 0/3 1/")
+	// stacks
+	p=ec_table(edit d:, p:, header: directory+8, id: 4, widths: b"44", fields: b"0 1/1 1/2 1/3 1/4 1/5 1/6 1/7 1/")
+	// stack_members
+	p=ec_table(edit d:, p:, header: directory+12, id: 5, widths: b"14", fields: b"1 4294967295/2 4294967295/3 4294967295/4 4294967295/5 4294967295/6 4294967295/7 4294967295/8 4294967295/")
+	// slots
+	p=ec_table(edit d:, p:, header: directory+16, id: 6, widths: b"4444411", fields: b"5 0 132 10 0 0 0/16 4 2 2 4294967295 0 0/")
+	// resources
+	p=ec_table(edit d:, p:, header: directory+20, id: 8, widths: b"44442444441444441144", fields: b"6 7 0 0 0 3 0 0 0 0 0 4294967295 0 5 0 0 0 0 0 0/")
+	// mutations
+	p=ec_table(edit d:, p:, header: directory+24, id: 9, widths: b"4444441", fields: b"16 1 2 0 1 4294967295 0/")
+	// mutation_refreshes
+	p=ec_table(edit d:, p:, header: directory+28, id: 10, widths: b"4", fields: b"0/")
+	// args
+	p=ec_table(edit d:, p:, header: directory+32, id: 11, widths: b"44", fields: b"80 4/")
+	// sources
+	p=ec_table(edit d:, p:, header: directory+36, id: 12, widths: b"4444", fields: b"8 0 0 2/7 0 0 3/")
+	// fetches
+	p=ec_table(edit d:, p:, header: directory+40, id: 15, widths: b"44444444444", fields: b"0 9 10 11 0 0 0 0 12 12 12/1 13 14 11 0 0 0 0 12 12 12/")
+	// actions
+	p=ec_table(edit d:, p:, header: directory+44, id: 19, widths: b"4444444", fields: b"17 0 0 0 1 4 12/19 0 1 1 1 16 21/")
+	// params
+	p=ec_table(edit d:, p:, header: directory+48, id: 20, widths: b"44", fields: b"18 2/")
+	// writes
+	p=ec_table(edit d:, p:, header: directory+52, id: 21, widths: b"4", fields: b"1/0/")
+	// regions
+	p=ec_table(edit d:, p:, header: directory+56, id: 24, widths: b"1444444444", fields: b"2 0 4294967295 0 49 6 55 7 0 1/")
+	// arms
+	p=ec_table(edit d:, p:, header: directory+60, id: 25, widths: b"4", fields: b"0/")
+	// nodes
+	p=ec_table(edit d:, p:, header: directory+64, id: 28, widths: b"144444444", fields: b"0 4294967295 4294967295 0 0 2 0 0 4294967295/8 4294967295 0 0 2 6 0 1 4294967295/1 1 0 0 8 1 1 0 4294967295/8 0 4294967295 1 9 6 1 1 4294967295/1 3 4294967295 0 15 1 2 0 4294967295/")
+	// bindings
+	p=ec_table(edit d:, p:, header: directory+68, id: 30, widths: b"12441", fields: b"1 31 37 6 0/1 14 43 6 0/1 146 62 6 0/1 31 37 6 0/1 32 68 6 0/0 21 74 6 0/0 15 74 6 0/0 11 84 15 1/0 0 99 21 1/1 146 62 6 0/1 31 37 6 0/1 32 68 6 0/0 21 74 6 0/0 15 74 6 0/0 11 120 6 1/0 0 126 6 1/")
+	// handlers
+	p=ec_table(edit d:, p:, header: directory+72, id: 32, widths: b"1444", fields: b"0 1 0 1/0 0 1 0/")
+	return p

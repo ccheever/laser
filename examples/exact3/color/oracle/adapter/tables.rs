@@ -1,23 +1,7 @@
-// Freeze K outputs for Rust signatures requiring constants or static lifetimes.
+// Generate only constants present as constants in the original crate.
 #[path = "color.rs"]
 mod k;
 fn main() {
-    for (name, count, get) in [
-        (
-            "NAMES",
-            18,
-            k::color_name as fn(u32, &mut [u8]) -> Result<u32, k::LaserError>,
-        ),
-        ("REASONS", 8, k::color_reason),
-    ] {
-        println!("const {name}: [&str;{count}] = [");
-        for i in 0..count {
-            let mut b = [0; 256];
-            let n = get(i, &mut b).unwrap() as usize;
-            println!("{:?},", std::str::from_utf8(&b[..n]).unwrap());
-        }
-        println!("];");
-    }
     println!("pub const PROFILES: [(&str,&str,usize);12] = [");
     for i in 0..12 {
         let (mut a, mut b) = ([0; 64], [0; 64]);
@@ -33,21 +17,8 @@ fn main() {
     }
     println!("];");
     let how = k::color_oklab().unwrap();
-    println!("impl Interpolation {{ pub const OKLAB: Self = Self {{space: decode({}), hue: HUEMETHOD[{}]}}; }}",how.space,how.hue);
-    let new = k::color_new(
-        0,
-        &k::ColorTriple {
-            x: 0.,
-            y: 0.,
-            z: 0.,
-        },
-        1.,
-    )
-    .unwrap();
-    println!(
-        "const MASK: [bool;4] = {:?};",
-        [1, 2, 4, 8].map(|b| new.missing & b != 0)
-    );
+    let index = k::color_mix_index(how.space).unwrap();
+    println!("impl Interpolation {{ pub const OKLAB: Self = Self {{space: MIXSPACE[{index}], hue: HUEMETHOD[{}]}}; }}",how.hue);
     println!("#[cfg(test)] type M3 = [[f64;3];3];");
     for (name, space) in [
         ("P3_TO_XYZ", 2),
