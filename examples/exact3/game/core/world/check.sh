@@ -74,3 +74,4 @@ bash "$GC_ROOT/oracle/adapter/test.sh" "$out"
 bash "$here/oracle/resources/adapter.sh" "$out"
 cmp compiler-pin <(pin)
 python3 "$here/oracle/evidence.py"
+python3 "$here/oracle/claims.py"

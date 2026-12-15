@@ -27,7 +27,7 @@ for a whole subtree. K scans free slots in index order and permanently
 retires the terminal generation.
 
 Run ./check.sh with the same environment as the [crate check](../README.md#reproduction).
-Its 5,830 lines of oracle code include the Rust observers, K replay driver,
+Its 5,875 lines of oracle code include the Rust observers, K replay driver,
 mutation runner and evidence writer. The two unchanged game/data files
 under oracle/vendor are test dependencies from c1d03708. The retained
 vectors and test dependencies are excluded from that count. Only the registered
@@ -366,3 +366,9 @@ loaded map, the removal count, and the final bytes and digest. The
 original test still compares the whole simulation hash in Rust. This
 replay covers the EntityMap part of cow_paging_020.rs. The larger
 u64 map, predicate and unwind cases remain outside this World replay.
+
+[The claim writer](oracle/claims.py) runs after the full adapter
+suites and the receipt writer. It updates the World rows from the
+actual file lists under rungs 2 and 3. The aggregate reader then
+compares those lists to the group CSV. Focused runs leave both
+published files alone.

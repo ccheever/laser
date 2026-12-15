@@ -1,0 +1,45 @@
+"""Publish the scope of a completed World run alongside its receipt."""
+from pathlib import Path
+import csv
+import json
+
+root = Path(__file__).resolve().parents[1]
+proof = json.loads((root/'evidence.json').read_text())['rungs']
+with (root/'coverage.csv').open() as stream:
+    rows = list(csv.DictReader(stream))
+assert len(rows) == 14 and {r['rust_path'] for r in rows} == set(proof['2']['files'])
+assert proof['3']['public_replays'] == dict(resources=6, capabilities=4)
+changes = {
+    'src/world.rs': ('capabilities.lsrk liveness.lsrk',
+        'Clock, hook dispatch and ordered capability searches use K at runtime. Empty and Transform bundles, leaf removal, breaks and Value lending have narrower replays. Rust keeps generic storage and callbacks.'),
+    'src/resources.rs': ('access.lsrk hash_plan.lsrk directory.lsrk restore.lsrk writes.lsrk',
+        'K owns listed lookup, bindings, guard admission, write stamps, digest dispatch, capture seals and restore decisions. Rust retains typed cells, encoding, page callbacks and allocation.'),
+    'src/staged.rs': ('columns.lsrk',
+        'K selects registered columns in the running adapter. Transform transactions cover reservation, validation, abort and ordered commit. Rust still decodes arbitrary saved rows.'),
+    'src/scratch.rs': ('proof.lsrk',
+        'Runtime slot metadata, epochs, loans, retry, proof scheduling and comparison. Rust executes callbacks, history operations and hashing.'),
+    'tests/staged.rs': ('oracle/columns/replay.lsrk',
+        'Four transactions including the panic plus real column selections. Sim hash comparisons remain in Rust.'),
+    'tests/boundary.rs': ('oracle/capabilities/replay.lsrk',
+        'The three hook tests run with K scheduling and ordered capability search. Rust owns typed effects and panic unwind.'),
+    'tests/miri.rs': ('owned.lsrk oracle/owned/replay.lsrk oracle/maps/replay.lsrk',
+        'Anchor conflicts, owning row copies and releases, small PagedMap splits and fork retirement. Checkpoint paths remain in Rust. Ordinary rustc only.'),
+    'tests/cow_paging_020.rs': ('liveness.lsrk oracle/entities/replay.lsrk',
+        'Hot copy attribution, reset and restoration. EntityMap round trip and generation pruning. The full copy audit and Sim hash remain in Rust.'),
+}
+for name in ('scratch', 'scratch_boundaries'):
+    changes[f'tests/{name}.rs'] = ('oracle/proof/replay.lsrk',
+        'Epochs, callback loans, unwind retry and proof history operations. Rust runs the histories and typed game. The upstream scratch ignore remains.')
+for row in rows:
+    path = row['rust_path']
+    row['rung'] = '3' if path in proof['3']['files'] else '2'
+    name = path.removeprefix('game/core/')
+    if name in changes:
+        extra, row['notes'] = changes[name]
+        paths = list(dict.fromkeys((row['k_paths']+' '+extra).split()))
+        assert all((root/p).is_file() for p in paths), paths
+        row['k_paths'] = ' '.join(paths)
+with (root/'coverage.csv').open('w', newline='') as stream:
+    writer = csv.DictWriter(stream, fieldnames=rows[0].keys(), lineterminator='\n')
+    writer.writeheader()
+    writer.writerows(rows)
