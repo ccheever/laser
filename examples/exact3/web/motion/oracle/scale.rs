@@ -26,9 +26,23 @@ fn main() {
     }
     m.lower(0.1, &mut out).unwrap();
     let elapsed = start.elapsed().as_nanos();
-    eprintln!("{insert} {elapsed}");
+    #[cfg(target_os = "linux")]
+    let rss = std::fs::read_to_string("/proc/self/status")
+        .unwrap()
+        .lines()
+        .find(|line| line.starts_with("VmHWM:"))
+        .unwrap()
+        .split_whitespace()
+        .nth(1)
+        .unwrap()
+        .parse::<u64>()
+        .unwrap()
+        * 1024;
+    #[cfg(not(target_os = "linux"))]
+    let rss = 0;
+    eprintln!("{insert} {elapsed} {rss}");
     // Exercise every lookup after the timed part, including reuse of
-    // removed keys. Keep a linear curve active across row relocation.
+    // removed keys. Recheck linear stops after page and row relocation.
     let mut log = io::BufWriter::new(io::stdout().lock());
     for x in out {
         log.write_all(&x.to_bits().to_le_bytes()).unwrap();
@@ -52,5 +66,53 @@ fn main() {
         }
         assert!(!m.is_visible(id));
         log.write_all(&[m.is_visible(id) as u8]).unwrap();
+    }
+
+    for &id in ids
+        .iter()
+        .filter(|&&id| id % 17 == 0 && id % 3 != 0)
+        .take(16)
+    {
+        m.observe(id, values(id + 10), None, 0.2).unwrap();
+    }
+    let mut batch = Vec::new();
+    m.lower(0.7, &mut batch).unwrap();
+    assert!(batch.is_empty());
+    for &id in ids
+        .iter()
+        .filter(|&&id| id % 17 == 0 && id % 3 != 0)
+        .take(16)
+    {
+        let (_, v) = m
+            .begin(
+                id,
+                exact_motion::Property::Translate,
+                exact_motion::Value::ZERO,
+                0.7,
+            )
+            .unwrap()
+            .unwrap();
+        log.write_all(&v.x.to_bits().to_le_bytes()).unwrap();
+    }
+    // A chain with every possible split bit, including both ends.
+    let mut tree = Motion::new();
+    for id in std::iter::once(0)
+        .chain((0..64).map(|i| 1u64 << i))
+        .chain([u64::MAX])
+    {
+        assert!(tree.transitions(id, "opacity -exact-spring(180, 12, 1)"));
+        tree.observe(id, values(0), None, 0.).unwrap();
+    }
+    for i in (0..64).rev().step_by(2) {
+        tree.remove(1u64 << i);
+    }
+    for i in (0..64).step_by(2) {
+        tree.observe(1u64 << i, [0., 0., 0., 0., 1., 0., 0.], None, 0.)
+            .unwrap();
+    }
+    tree.lower(0., &mut batch).unwrap();
+    assert!(!batch.is_empty());
+    for x in batch {
+        log.write_all(&x.to_bits().to_le_bytes()).unwrap();
     }
 }

@@ -1,7 +1,6 @@
 """One child per measurement. Compare all output after the timed interval."""
 import json
 import os
-from pathlib import Path
 import subprocess
 import sys
 
@@ -20,9 +19,9 @@ def scale(run,work,env,libs,sizes):
             child.returncode=os.waitstatus_to_exitcode(status)
         log=(work/'time.txt').read_text()
         assert child.returncode==0,log
-        insert,total=map(int,log.split())
+        insert,total,rss=map(int,log.split())
         return dict(insert_ns=insert,through_lower_ns=total,
-                    peak_rss_bytes=usage.ru_maxrss*(1 if sys.platform=='darwin' else 1024))
+                    peak_rss_bytes=rss or usage.ru_maxrss*(1 if sys.platform=='darwin' else 1024))
     for name,lib in [('rust',ref),('k',adapter)]:
         run(*flags,'oracle/scale.rs',*libs,'--extern','web='+str(lib),'-Lnative='+str(work),
             '-lstatic=wm','-o',work/('nodes-'+name))

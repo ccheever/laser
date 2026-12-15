@@ -13,6 +13,7 @@ from pathlib import Path
 from host import test_environment
 from numerics import numerics, platform_trace
 from bench import benchmark
+from scale import scale
 from integration import run_tests, trace, abi_test, test_count, bypass
 from join import source
 from mutate import mutants
@@ -152,6 +153,8 @@ def replay(body):
     stage['stock_tests']=test_count(log)
     libs=stock()
     stage['math']=numerics(run,cargo,work,rust,env)
+    stage['node_counts']=[r['nodes'] for r in scale(run,work,env,libs,[1000,4000,16000])]
+    stage['commands'].append('Compare $TMPDIR/nodes-rust N and $TMPDIR/nodes-k N via oracle/scale.py for each node count')
     tests=Path('oracle/results.lsrk').read_text()+harvest('node',libs)+harvest('codec',libs)
     platform_rows,original,more,_=run_tests(run,cargo,rust,work,env,'platform')
     rows,stock_tests,extra,_=run_tests(run,cargo,rust,work,env,True)
@@ -225,7 +228,9 @@ def main():
     native=(laser,'build',src,'--release','--lean','--emit-abi',work,'--static-lib',work/'libwm.a')
     if sys.argv[1:]==['bench']:
         run(*native)
-        benchmark(run,work,env,stock())
+        libs=stock()
+        benchmark(run,work,env,libs)
+        scale(run,work,env,libs,[1000,4000,16000])
         return
     assert not sys.argv[1:] or k_only
     wasm.parent.mkdir(parents=True,exist_ok=True)
