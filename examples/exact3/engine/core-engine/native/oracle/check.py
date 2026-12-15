@@ -108,6 +108,7 @@ def verify_reference():
 def faults():
     import csv
     names = [x for x in P('modules').read_text().split() if '/' not in x]
+    names.sort(key=lambda x:x not in ('entries','presentation','field','retained'))
     subprocess.run(['bash','oracle/mutations.sh',*names],check=True)
     table=[]
     for name in names:

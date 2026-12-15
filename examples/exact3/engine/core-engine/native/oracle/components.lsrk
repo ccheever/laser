@@ -6,6 +6,11 @@ fn test_ce_native_entry_replace() -> bool:
 	r[32]=7
 	r[35]=7
 	a[0]=7
+	if ce_native_dialog_apply(edit r:r.as_mut_slice(),slot:32,entry:a.as_slice().take(31)): return false
+	if ce_native_dialog_remove(edit r:r.as_mut_slice(),slot:0,node:0): return false
+	if ce_native_dialog_remove(edit r:r.as_mut_slice(),slot:32,node:9): return false
+	if ce_native_dialog_remove(edit r:r.as_mut_slice(),slot:31,node:0): return false
+	if ce_native_dialog_remove(edit r:r.as_mut_slice().take_mut(63),slot:32,node:7): return false
 	a[28]=2
 	a[29]=12
 	a[30]=12
