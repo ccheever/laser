@@ -122,6 +122,9 @@ def main():
         return
     stock=run(2,'cargo','test','--offline','--locked','-p','exact-logic-abi',cwd=tree)
     assert '31 passed; 0 failed' in stock
+    if not mode:
+        from routes import audit
+        audit(oracle,abi,tree,work,run,report)
     header=simple()
     harness(oracle,abi)
     env['LABI_LOG']=str(work/'vectors.txt')
