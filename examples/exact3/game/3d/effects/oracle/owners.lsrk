@@ -75,11 +75,45 @@ pub fn test_g3_glow_text() -> bool:
 	facets fuel
 	var buf: FixedArray[u8, 4429]=fixed_new()
 	let src=b"let x=1; var c = m[1].rgb + local;"
+	let delta=g3_glow_capacity(0)
+	if g3_glow_capacity(0xffffffff-delta)!=0: return false
+	if g3_glow_capacity(0xfffffffe-delta)!=0xfffffffe: return false
 	if g3_glow_capacity(0xffffffff)!=0 or g3_glow_capacity(src.len)!=4429: return false
 	if g3_glow_text(src: b"", edit dst: buf.as_mut_slice())!=0: return false
 	if g3_glow_text(src: b"var c = m[1].rgbvar c = m[1].rgb", edit dst: buf.as_mut_slice())!=0: return false
+	buf[0]=255
 	if g3_glow_text(src:, edit dst: buf.as_mut_slice().take_mut(4428))!=0: return false
+	if buf[0]!=255: return false
 	if g3_glow_text(src:, edit dst: buf.as_mut_slice())!=G3_GLOW_TEXT.len: return false
 	for i in 0..<4429:
 		if buf[i]!=G3_GLOW_TEXT[i]: return false
 	return true
+
+@export_abi
+pub fn test_g3_glow_stale_span() -> bool:
+	facets fuel
+	var b: FixedArray[u32, 32]=fixed_new()
+	var p: FixedArray[u8, 4]=fixed_new()
+	var raw: FixedArray[u32, 11]=fixed_new()
+	p[0]=97
+	b[0]=1
+	b[1]=1
+	b[2]=0
+	b[3]=1
+	b[4]=2
+	if g3_glow_find(bank: b.as_slice().take(16), pool: p.as_slice(), key: b"a")!=0xffffffff: return false
+	if g3_glow_find(bank: b.as_slice(), pool: p.as_slice().take(0), key: b"a")!=0xffffffff: return false
+	if g3_glow_set(pos: 0, field: 2, present: false, key: b"a", raw: raw.as_slice(), edit bank: b.as_mut_slice().take_mut(16), edit pool: p.as_mut_slice()).op!=0: return false
+	if g3_glow_set(pos: 0, field: 2, present: false, key: b"a", raw: raw.as_slice(), edit bank: b.as_mut_slice(), edit pool: p.as_mut_slice().take_mut(0)).op!=0: return false
+	b[3]=2
+	if g3_glow_find(bank: b.as_slice(), pool: p.as_slice(), key: b"a")!=0xffffffff: return false
+	if g3_glow_set(pos: 0x80000000, field: 2, present: true, key: b"a", raw: raw.as_slice(), edit bank: b.as_mut_slice(), edit pool: p.as_mut_slice()).op!=0: return false
+	b[3]=1
+	b[1]=0
+	if g3_glow_set(pos: 0x80000000, field: 2, present: true, key: b"a", raw: raw.as_slice(), edit bank: b.as_mut_slice(), edit pool: p.as_mut_slice()).op!=0: return false
+	b[2]=1
+	if g3_glow_find(bank: b.as_slice(), pool: p.as_slice(), key: b"a")!=0xffffffff: return false
+	b[3]=0
+	b[1]=1
+	if g3_glow_find(bank: b.as_slice(), pool: p.as_slice(), key: b"")!=0x80000000: return false
+	return b[4]==2 and p[0]==97

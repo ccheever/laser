@@ -84,3 +84,18 @@ payload and sort key. Forgetting a view repeats until K returns zero.
 The world and view zero have distinct scope bits. K also chooses the
 pipeline flags and batch key ranges, projects corners using the render
 core provider and writes the placement tint and depth.
+
+## Integration
+
+The disposable overlay removes the Rust implementations of all three
+modules. It retains the host enum spellings, typed loans, callback
+signatures, shader macro and the original private test module. The
+particle component table and the three static registrar labels come
+from K. Every runtime list lookup checks its IDs against the linked
+library. Validation calls K in pass one for every supplied emitter.
+Pass two sends scoped changes to K. Payload handles follow the returned
+slot instructions. Renderer placement consumes the provided projection,
+viewport, pose and payload directly. The original tests are unchanged.
+The integration trace counts successful wrapper returns per test thread.
+The cone, ring and torus case is a geometry test in this group's file.
+It cannot earn replay credit from unrelated shader or emitter calls.

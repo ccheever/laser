@@ -319,3 +319,14 @@ the empty stream, exhausted CPU state and a native-only device command.
 The first independent glow sweeps missed one phase edit, seven table
 edits and five shader edits. These totals are independent of the
 directed suite. Boundary probes and a second sweep are in progress.
+
+The standalone renderer probe passed 12 development cases with the
+particle implementation removed. Eleven test threads recorded native K
+returns. These included four independent particle validation callers
+in the wave suite, one exercising removal, placement, draws and time.
+The cone, ring and torus case still invokes the unported geometry group.
+The new native probe rejected all 162 injected early returns. The
+independent surface sweep rejected 39 of 40 changes. Its equality edit
+writes the positive-one bits already present in the payload. The effects
+survivor ledger also records three checks implied by the exact glow
+reservation and the equality branch in the sorted owner lookup.

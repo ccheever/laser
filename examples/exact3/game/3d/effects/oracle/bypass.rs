@@ -1,5 +1,6 @@
 fn check_glow() {
     check_surface();
+    check_particles();
     let mut tracks = [0; 22];
     tracks[11] = 0.75f32.to_bits();
     let glow = k::g3_glow_new(1).unwrap();
@@ -68,5 +69,69 @@ fn check_surface() {
     assert_ne!(
         k::g3_effects_text(0, 0, 0, false, b"s", b"", b"", &mut names).unwrap(),
         0
+    );
+}
+
+fn check_particles() {
+    let mut name = [0; 64];
+    assert_eq!(k::g3_particles_list(1).unwrap(), d::fnv1a(b"Emitter3D"));
+    assert_eq!(k::g3_particles_name(1, &mut name).unwrap(), 9);
+    assert_eq!(k::g3_particle_shape(2).unwrap().tag, 2);
+    assert_eq!(k::g3_particle_blend(1).unwrap().tag, 1);
+    let v = k::g3_particle_spawn(2, 1f32.to_bits(), 0, 0).unwrap();
+    assert_eq!(v.tag, 2);
+    assert_eq!(k::g3_emitter_count(5001).unwrap(), 4096);
+    let e = k::g3_emitter_burst(4, 19, 11).unwrap();
+    assert_eq!(e.seed, 11);
+    assert_eq!(k::g3_emitter_stream(8, 3).unwrap().looping, 1);
+    let e = k::g3_emitter_edit(&e, 0, &[0, 1f32.to_bits()]).unwrap();
+    assert_eq!(e.life_max, 1f32.to_bits());
+    assert_eq!(k::g3_emitter_check(&e, v, 0, 0, 0).unwrap().completed, 81);
+    let mut dst = [0; 40];
+    assert!(k::g3_emitter_encode(&e, v, 0, 0, 0, &mut dst).unwrap());
+    assert_eq!(dst[31], 11);
+    assert_eq!(k::g3_particles_3d_new(4, 1).unwrap().session, 4);
+    assert_eq!(k::g3_particles_3d_space(0, 0, 1).unwrap().first, 12);
+    assert_eq!(k::g3_particles_3d_symbol(0, &mut name).unwrap(), 11);
+    assert_eq!(k::g3_particles_3d_register(4).unwrap().count, 160);
+    assert_eq!(k::g3_particles_3d_key(77).unwrap(), 77);
+    let mut bank = [0; 12];
+    let mut pool = [0; 1];
+    assert_eq!(
+        k::g3_particles_3d_sync(1, 9, b"x", true, &e, v, 0, 0, 0, &mut bank, &mut pool, &mut dst)
+            .unwrap()
+            .op,
+        3
+    );
+    assert_eq!(k::g3_particles_3d_until(9, &bank).unwrap().completed, 81);
+    assert_eq!(
+        k::g3_particles_3d_draw(true, true, true, 0, &bank)
+            .unwrap()
+            .count,
+        6
+    );
+    assert_eq!(
+        k::g3_particles_3d_forget(9, &mut bank, &mut pool).unwrap(),
+        1
+    );
+    let mut placed = [0; 6];
+    let mut view = [0; 20];
+    for i in 0..4 {
+        view[i * 5] = 1f32.to_bits();
+    }
+    view[18] = 100;
+    view[19] = 80;
+    let data: Vec<_> = dst.into_iter().flat_map(u32::to_le_bytes).collect();
+    assert_eq!(
+        k::g3_particles_3d_report(&view, &[0; 3], &data, &mut placed).unwrap(),
+        0
+    );
+    assert_eq!(
+        placed,
+        [0, 0, 100f32.to_bits(), 80f32.to_bits(), 0, u32::MAX]
+    );
+    assert_eq!(
+        k::g3_particles_3d_report(&[], &[], &[], &mut placed).unwrap(),
+        1
     );
 }

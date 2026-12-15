@@ -1,7 +1,7 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 game/3d/src/effects.rs,496,src,partial,2,effects.lsrk deadlines.lsrk surface_shader.lsrk,Atmosphere and growth values plus view records and shader edits. Awaiting renderer gate.
 game/3d/src/glow.rs,254,src,complete,3,glow.lsrk glows.lsrk glow_shader.lsrk,K owns track sampling and owner lifetimes and shader edits. Renderer executes requested operations.
-game/3d/src/particles.rs,549,src,partial,2,emitter.lsrk particles.lsrk placement.lsrk,Builders validation payloads scoped owner rows and placement. Rust renderer integration pending.
-game/3d/tests/effects_and_particles.rs,625,test,untouched,0,,Interface published
+game/3d/src/particles.rs,549,src,partial,2,emitter.lsrk particles.lsrk placement.lsrk,Builders validation payloads scoped owner rows and placement. Real renderer probe passed. Joined gate pending.
+game/3d/tests/effects_and_particles.rs,625,test,partial,0,particles.lsrk effects.lsrk,Three render cases reached K. The cone ring and torus case still uses the geometry owner.
 game/3d/tests/glow.rs,385,test,replayed,3,glow.lsrk glows.lsrk glow_shader.lsrk,All nine development cases entered K with the Rust glow implementation removed.
-game/3d/tests/wave0_effects_and_particles.rs,708,test,untouched,0,,Interface published
+game/3d/tests/wave0_effects_and_particles.rs,708,test,partial,0,emitter.lsrk particles.lsrk effects.lsrk,All five cases reached K in a development probe. Joined gate pending.

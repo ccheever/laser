@@ -29,7 +29,8 @@ use exact_game_render_core::{Changes,Registrar};
     for name in ('glow','key','glows'): code+=(here/(name+'.rs')).read_text()
     file.write_text(code)
     install_surface(src,registry,entries)
-    return ['glow.rs','effects.rs']
+    install_particles(src,registry,entries)
+    return ['glow.rs','effects.rs','particles.rs']
 
 def scenes(run,work,game):
     trace=work/'glow-entries.tsv'
@@ -86,4 +87,28 @@ def surface_scenes(run,work,game):
         entries[test].add(entry)
     assert any('g3_effects_forget' in es for es in entries.values())
     assert any('g3_effects_text' in es for es in entries.values())
+    # The geometry-only case belongs to a different producer. Keep its
+    # empty trace visible until shape construction enters joined K.
+    wave=[es for t,es in entries.items() if t.startswith('wave0_')]
+    assert len(wave)==5 and all(wave),entries
+    assert sum('g3_emitter_check' in es for es in wave)==4
+    assert any({'g3_particles_3d_sync','g3_particles_3d_until','g3_particles_3d_forget',
+                'g3_particles_3d_report','g3_particles_3d_draw'}<=es for es in wave)
+    assert any('g3_emitter_stream' in es and 'g3_particles_3d_sync' in es
+               for t,es in entries.items() if t.startswith('effects_and_particles::'))
     return {t:sorted(entries[t]) for t in sorted(entries)}
+
+def install_particles(src,registry,entries):
+    file=src/'particles.rs'
+    stock=file.read_text()
+    imports=stock[stock.index('use exact_game_core::math'):stock.index('const PAYLOAD:')].replace('components, ','')
+    decl=stock[stock.index('#[cfg(not(exact_baked_shaders))]'):stock.index('impl Emitter3D {')]
+    decl=decl.replace('Debug, Default, PartialEq','Debug, PartialEq').replace('    #[default]\n','')
+    rows=[('look',key,name) for kind,key,name in entries if kind=='particle']
+    listing=registry(rows).replace('mod bridge; mod values_data;','')
+    listing=listing.replace('g3_native::g3_list(', 'g3_native::g3_particles_list(')
+    listing+='pub use self::list as particles_list;\n'
+    symbols=[name for kind,_,name in entries if kind=='particle_symbol']
+    assert len(symbols)==3
+    listing+='const PARTICLE_SYMBOLS:[&str;3]=['+','.join('"'+s+'"' for s in symbols)+'];\n'
+    file.write_text(imports+decl+listing+(here/'key.rs').read_text()+(here/'particles.rs').read_text())
