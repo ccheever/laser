@@ -18,6 +18,11 @@ fn wm_call(edit s: Slice[u64], a: Slice[u64], text: Slice[u8], edit b: Slice[u64
 			let n=wm_find(s:,id: a[1])
 			if n==required or s[n]!=a[1]: memory+=WM_ROW
 	var space=256
+	// A batch of timer firings can publish three event rows per program.
+	if op==31: space=257
+	if s.len>=required and (op==5 or (op>=33 and op<=37)):
+		let batch=1+as_u32(s[58])*36
+		if batch>space: space=batch
 	if op==18 and s.len>=required:
 		let n=as_u32(s[0])
 		for i in 0..<n:

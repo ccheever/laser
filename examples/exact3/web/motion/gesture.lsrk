@@ -326,6 +326,7 @@ fn wm_pointer(edit s: Slice[u64],a: Slice[u64],edit b: Slice[u64]) -> u32:
 	b[0]=2
 	if not motion_finite(now) or now<wm_f(s:,i: 57) or phase>4: return 1
 	if not motion_finite(x) or not motion_finite(y): return 1
+	if not (f64_from_bits(a[6])>=0.0 and f64_from_bits(a[7])>=0.0): return 1
 	s[57]=a[2]
 	b[0]=1
 	let triggered=wm_timers(edit s:,now:,edit b:)
@@ -440,13 +441,21 @@ fn wm_gesture(edit s: Slice[u64],node: u32,a: Slice[u64],text: Slice[u8],edit b:
 				let g=wm_program(s:,i:)
 				if s[g+63]!=s[node]: continue
 				if s[g]==0: continue
-				if s[g+62]==1 or s[g+62]==3: continue
-				if s[g+48]==1 and s[g+1]==1: bits=bits&16
-				else if s[g+1]==1: bits=bits&19
-				else if s[g+1]==5: bits=bits&31
-				else if s[g+1]==7: bits=bits&16
-				else if s[g+1]==2: bits=bits&28
-				else: bits=0
+				let scroll=s[g+62]
+				let kind=s[g+1]
+				if kind==5 and s[g+42]>=2:
+					bits=bits&31
+					continue
+				if scroll==1 or scroll==3: continue
+				if kind==5 or kind==6:
+					if scroll==2 or (scroll==0 and kind==6): bits=0
+				else if kind==3 or kind==4: bits=0
+				else if scroll==2 or (scroll==0 and s[g+48]==1 and kind==1):
+					if kind==7 and s[g+42]==0: bits=0
+					else: bits=bits&16
+				else if kind==1 or (kind==7 and s[g+42]==2): bits=bits&19
+				else if kind==2 or (kind==7 and s[g+42]==1): bits=bits&28
+				else: bits=bits&16
 		b[1]=bits
 		return 2
 	if op==33 or op==34: return wm_pointer(edit s:,a:,edit b:)

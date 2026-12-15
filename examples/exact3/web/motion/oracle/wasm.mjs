@@ -1,3 +1,6 @@
+import {record} from "./pack.mjs"
+import {writeFileSync} from "node:fs"
+const rows=[]
 import {readFileSync} from "node:fs"
 import assert from "node:assert/strict"
 
@@ -30,6 +33,7 @@ function apply(w,op,a){
 }
 function call(op,...a){
   const exp=apply(ref,op,a),result=apply(k,op,a)
+  rows.push(record(op,a,exp))
   seen.add(op)
   calls++
   if(Array.isArray(exp)){
@@ -163,6 +167,34 @@ for(const [node,clause] of [
   }
   call("m_gp_cancel_node",node);events()
 }
+// A refused sample must leave the clock and the pending input intact.
+for(const [x,y,t,l,r] of [[NaN,0,9,0,0],[1,Infinity,9,0,0],[1,2,NaN,0,0],[1,2,9,-1,0],[1,2,9,1,NaN]]){
+  call("m_gp_pointer",27,0,x,y,t,l,r,0)
+  events()
+}
+call("m_gp_advance",5)
+for(const clause of ["tap","tap(taps=2)","long-press","pan","pan(x)","pan(y)","pan(x, scroll=block)",
+    "pan(y, scroll=yield)","tap(scroll=block)","tap(taps=2, scroll=yield)","height-drag",
+    "tap(taps=2); bad","Tap","tap(taps=5)","tap; pan(y); sequence(0, 3)","pan(x); pan(y)"]){
+  dsl(23,clause)
+  call("m_gp_touch_action",23)
+  call("m_gp_cancel_node",23)
+}
+call("m_gp_advance",Infinity)
+call("m_gp_advance",5)
+call("m_in_f64",1,2)
+call("m_gp_register_detents",23,0,3,.2)
+call("m_gp_register_detents",23,0,2,NaN)
+call("m_gp_register_swipe",23,0,NaN,.2,0,0)
+call("m_gp_register_photo_transform",23,0,0,2,1)
+call("m_gp_cancel_node",23)
+// Oversized transition text traps in the Rust ABI. Discard both instances.
+for(const path of process.argv.slice(2,4)){
+  const fresh=await open(path)
+  fresh.m_in(5)
+  fresh.m_in(1)
+  assert.throws(()=>fresh.m_transitions(23,2),WebAssembly.RuntimeError)
+}
 const names=Object.keys(ref).filter(x=>x.startsWith('m_'))
 assert.deepEqual(names.sort(),[...seen].sort())
 console.log(JSON.stringify({exports:names.length,calls,words}))
@@ -189,3 +221,4 @@ for(const [i,line] of readFileSync("oracle/trace.txt","utf8").trimEnd().split("\
   assert.equal(U[8],+m,'length at row '+i)
   for(let j=0;j<+m;j++)assert.equal(B[j],values[+n+j],'row '+i+' word '+j)
 }
+if(process.argv[4])writeFileSync(process.argv[4],rows.map(r=>JSON.stringify(r)).join("\n")+"\n")
