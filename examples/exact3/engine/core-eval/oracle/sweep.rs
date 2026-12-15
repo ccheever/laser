@@ -76,7 +76,7 @@ fn unicode() {
         count += 1;
     }
     context[0] = 21;
-    context[1] = u32::MAX;
+    context[1] = u64::from(u32::MAX);
     let n = k::ce_chain(&context, b"d", b"", true, &mut dst).unwrap();
     assert!(std::str::from_utf8(&dst[..n as usize])
         .unwrap()

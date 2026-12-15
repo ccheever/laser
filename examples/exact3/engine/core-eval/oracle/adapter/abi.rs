@@ -558,9 +558,18 @@ fn audit_recursive_validation() {
         };
         let mut wrong = Value::Number(1.);
         for depth in 0..=130 {
-            assert!(matches!(ce::check_value(&p, ty, &wrong, false), Err(ce::ValueError::Type)),
-                "recursive mismatch {list} {depth}");
-            wrong = if list { Value::list(vec![wrong]) } else { Value::some(wrong) };
+            assert!(
+                matches!(
+                    ce::check_value(&p, ty, &wrong, false),
+                    Err(ce::ValueError::Type)
+                ),
+                "recursive mismatch {list} {depth}"
+            );
+            wrong = if list {
+                Value::list(vec![wrong])
+            } else {
+                Value::some(wrong)
+            };
             assert!(ce::check_value(&p, ty, &v, false).is_ok(), "{list} {depth}");
             v = if list {
                 Value::list(vec![v])
@@ -838,10 +847,44 @@ fn audit_string_limit() {
 #[test]
 fn audit_date_month_ends() {
     for (month, last) in [(4, 30), (6, 30), (9, 30), (11, 30), (12, 31)] {
-        for d in [last, last+1] {
+        for d in [last, last + 1] {
             let iso = format!("2023-{month:02}-{d:02}");
             let args = [Value::str(&iso), Value::Number(0.), Value::str("iso")];
-            assert_eq!(ce::format::format_date(&args), Some(Value::str(if d==last {&iso} else {""})));
+            assert_eq!(
+                ce::format::format_date(&args),
+                Some(Value::str(if d == last { &iso } else { "" }))
+            );
         }
     }
+}
+
+#[test]
+fn audit_wide_operands() {
+    let p = Plan::default();
+    let mut host = Host(Value::Unit);
+    for operand in [1u64 << 32, (1u64 << 32) + 1, u64::MAX] {
+        let pc = operand as usize;
+        for run in [ce::op::list, ce::op::native_props] {
+            let step = Step { run, pc, operand };
+            assert_eq!(
+                ce::run(&[step], &p, &mut host),
+                Err(Trap::StackUnderflow { pc })
+            );
+        }
+        let mut jump = ce::lower(&[29, 5, 0, 0, 0, 40]).unwrap();
+        jump[0].operand = operand;
+        assert_eq!(ce::run(&jump, &p, &mut host), Err(Trap::NoResult));
+        let mut call = ce::lower(&[33, 45, 40]).unwrap();
+        call[0].operand = operand;
+        assert_eq!(
+            ce::run(&call, &p, &mut host),
+            Err(Trap::Arity { pc: 0, expected: 1 })
+        );
+    }
+    let mut locals = ce::lower(&[38, 0, 0, 40]).unwrap();
+    locals[0].operand = 0x1_0001_0000;
+    assert_eq!(
+        ce::run_with_locals(&locals, &p, &mut host, &[Value::Unit]),
+        Ok(Value::Unit)
+    );
 }

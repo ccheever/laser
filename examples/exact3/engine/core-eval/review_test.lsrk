@@ -41,3 +41,73 @@ pub fn test_ce_quadratic_storage() -> bool:
 	var dst: FixedArray[u8, 1]=fixed_new()
 	if ce_replace_all(s: b"ab", t: b"", repl: b"$'", limit: 3, edit dst: dst.as_mut_slice())!=CE_SPACE: return false
 	return ce_replace_all(s: b"ab", t: b"", repl: b"$'", limit: 2, edit dst: dst.as_mut_slice())==CE_LONG
+
+pub fn test_ce_wide_diagnostics() -> bool:
+	var e: FixedArray[u64, 12]=fixed_new()
+	var dst: FixedArray[u8, 192]=fixed_new()
+	e[0]=17
+	e[1]=4294967296
+	e[3]=0xffffffffffffffff
+	let plain=b"Arity { pc: 4294967296, expected: 18446744073709551615 }"
+	if ce_chain(e: e.as_slice().take(4), names: b"", text: b"", request: false, edit dst: dst.as_mut_slice())!=plain.len: return false
+	if not ce_match(s: dst.as_slice(), t: plain, i: 0): return false
+	if not ce_at(edit err: e.as_mut_slice(), reader: 3, id: 4294967296) or e[5]!=4294967296: return false
+	if not ce_asking(edit err: e.as_mut_slice(), question: 2, arg: 4294967297) or e[7]!=4294967297: return false
+	e[6]=0
+	e[7]=1
+	e[8]=6
+	e[9]=4294967297
+	let msg=b"Trap(Arity { pc: 4294967296, expected: 18446744073709551615 }) in resource \x22r\x22 argument 4294967298"
+	if ce_chain(e: e.as_slice(), names: b"r", text: b"", request: true, edit dst: dst.as_mut_slice())!=msg.len: return false
+	if not ce_match(s: dst.as_slice(), t: msg, i: 0): return false
+	if ce_argument_overflow(e: e.as_slice(), request: true): return false
+	e[9]=0xffffffffffffffff
+	if not ce_argument_overflow(e: e.as_slice(), request: true): return false
+	e[0]=25
+	return ce_argument_overflow(e: e.as_slice(), request: false)
+
+pub fn test_ce_wide_steps() -> bool:
+	var steps: FixedArray[u64, 3]=fixed_new()
+	var markers: FixedArray[u32, 1]=fixed_new()
+	var state: FixedArray[u64, 22]=fixed_new()
+	var mem: FixedArray[u32, 16]=fixed_new()
+	var h: FixedArray[u8, 32]=fixed_new()
+	var tmp: FixedArray[u8, 4]=fixed_new()
+	var aux: FixedArray[u32, 1]=fixed_new()
+	var txt: FixedArray[u8, 1]=fixed_new()
+	var schema: FixedArray[u8, 1]=fixed_new()
+	var plan: FixedArray[u8, 24]=fixed_new()
+	var positions: FixedArray[u64, 1]=fixed_new()
+	steps[0]=15
+	positions[0]=4294967296
+	if ce_mark_host(edit steps: steps.as_mut_slice(), positions: positions.as_slice(), wire: b"\x04\x25", markers: markers.as_slice())!=0: return false
+	if steps[0]!=65551: return false
+	steps[0]=15
+	steps[2]=positions[0]
+	state[1]=1
+	let code=ce_drive(steps: steps.as_slice(), plan: plan.as_slice(), reply: b"", edit state: state.as_mut_slice(), edit mem: mem.as_mut_slice(), edit h: h.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit aux: aux.as_mut_slice(), edit text: txt.as_mut_slice(), edit schema: schema.as_mut_slice())
+	if code!=2 or state[10]!=4294967296: return false
+	state[0]=1
+	state[16]=161
+	if not ce_delegate(edit state: state.as_mut_slice(), token: 15, pc: 0xffffffffffffffff, operand: 0): return false
+	if state[21]!=0xffffffffffffffff: return false
+	return ce_marker_overflow(0xffffffffffffffff) and not ce_marker_overflow(0xfffffffffffffffe)
+
+pub fn test_ce_wide_destinations() -> bool:
+	var f=ce_frame(n: 1, limit: 2, depth: 0)
+	var mem: FixedArray[u32, 19]=fixed_new()
+	var steps: FixedArray[u64, 2]=fixed_new()
+	steps[0]=0x0000002a00000000
+	f.cp=19
+	f.next=1
+	mem[4]=1
+	mem[18]=1
+	if ce_callback_end(mem: mem.as_slice(), cp: f.cp)!=4294967297: return false
+	if ce_branch(edit f:, mem: mem.as_slice(), steps: steps.as_slice(), target: 4294967298)!=9: return false
+	if f.detail!=43 or f.next!=1: return false
+	if ce_branch(edit f:, mem: mem.as_slice(), steps: steps.as_slice(), target: 4294967296)!=0: return false
+	if f.next!=CE_BAD: return false
+	var h: FixedArray[u8, 8]=fixed_new()
+	var w=ce_writer(8)
+	f.op=14
+	return ce_expression(edit f:, edit mem: mem.as_mut_slice(), edit h: h.as_mut_slice(), edit w:, steps: steps.as_slice(), arg: 4294967296)==2
