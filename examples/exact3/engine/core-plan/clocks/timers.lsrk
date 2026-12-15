@@ -1,0 +1,8 @@
+// Convert the upper half with a sticky low bit for nearest-even rounding.
+fn cp_clocks_count(k: u64) -> f64:
+	if k<0x8000000000000000: return i64_to_f64(as_i64(k))
+	return i64_to_f64(as_i64((k>>1)|(k&1)))*2.0
+
+@export_abi
+pub fn cp_clocks_virtual_frame(base: f64, k: u64) -> f64:
+	return base+cp_clocks_count(k)*1000.0/60.0
