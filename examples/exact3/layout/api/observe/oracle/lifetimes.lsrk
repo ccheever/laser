@@ -250,3 +250,60 @@ pub fn test_la_obs_owned_debug() -> bool:
 	if not la_obs_check_debug(tag: 5, a: 0, b: 0, want: b""): return false
 	if not la_obs_check_debug(tag: 0, a: 4294967296, b: 0, want: b""): return false
 	return la_obs_check_debug(tag: 1, a: 0, b: 4294967296, want: b"")
+
+// Auditor's exact node keys and answers, including uninterrupted controls.
+fn la_obs_restart_ask(edit row, edit ops: Slice[u64], run, kind, space, flags, answer: u64) -> bool:
+	facets fuel
+	var e: FixedArray[u64, 28]=fixed_new()
+	e[1]=kind
+	e[2]=space
+	e[8]=flags
+	e[9]=answer
+	e[10]=5
+	e[11]=1
+	e[12]=9
+	e[14]=3
+	e[15]=run
+	e[19]=as_u64(LA_DISPLAY_BLOCK)
+	e[25]=ops[1]
+	if kind==2: e[27]=1
+	return la_layout_job_record_observation_inner(edit row:, e: e.as_slice(), edit ops:)
+
+pub fn test_la_obs_accepted_again() -> bool:
+	facets fuel
+	for i in 0..<2:
+		var r: FixedArray[u64, 74]=fixed_new()
+		var o: FixedArray[u64, 19]=fixed_new()
+		if not la_obs_restart_ask(edit row: r.as_mut_slice(), edit ops: o.as_mut_slice(), run: 4, kind: 0, space: 1, flags: 0, answer: 10): return false
+		if not la_obs_restart_ask(edit row: r.as_mut_slice(), edit ops: o.as_mut_slice(), run: 4, kind: 0, space: 2, flags: 0, answer: 10+as_u64(i)): return false
+		if not la_obs_restart_ask(edit row: r.as_mut_slice(), edit ops: o.as_mut_slice(), run: 5, kind: 0, space: 1, flags: 0, answer: 10): return false
+		if r[13]!=LA_OBS_SOME+10 or r[3]!=4+as_u64(i) or r[7]!=as_u64(1-i) or r[10]!=as_u64(2-i): return false
+	return true
+
+pub fn test_la_obs_pending_standing() -> bool:
+	facets fuel
+	for i in 0..<3:
+		var r: FixedArray[u64, 74]=fixed_new()
+		var o: FixedArray[u64, 19]=fixed_new()
+		for k in 1..<3:
+			if not la_obs_restart_ask(edit row: r.as_mut_slice(), edit ops: o.as_mut_slice(), run: 4, kind: 1, space: as_u64(k), flags: 0, answer: 19+as_u64(k)): return false
+		if not la_obs_restart_ask(edit row: r.as_mut_slice(), edit ops: o.as_mut_slice(), run: 7, kind: 1, space: 1, flags: 0, answer: 20): return false
+		if r[5]!=3 or r[6]!=7 or r[7]!=1: return false
+		for k in 0..<i:
+			if not la_obs_restart_ask(edit row: r.as_mut_slice(), edit ops: o.as_mut_slice(), run: 0, kind: 1, space: 3+as_u64(k), flags: 0, answer: 22+as_u64(k)): return false
+		if r[11]!=as_u64(i): return false
+		if not la_obs_restart_ask(edit row: r.as_mut_slice(), edit ops: o.as_mut_slice(), run: 7, kind: 1, space: 1, flags: 0, answer: 20): return false
+		if i==0:
+			if r[11]!=0: return false
+		else if r[11]!=1 or r[10]!=2 or r[16]!=3 or r[26]!=1: return false
+	return true
+
+pub fn test_la_obs_input_flags() -> bool:
+	facets fuel
+	var r: FixedArray[u64, 74]=fixed_new()
+	var o: FixedArray[u64, 19]=fixed_new()
+	for i in 0..<8:
+		let flags=as_u64(i/2)
+		if not la_obs_restart_ask(edit row: r.as_mut_slice(), edit ops: o.as_mut_slice(), run: 4, kind: 2, space: 0, flags:, answer: 30064771080): return false
+		if r[10]!=flags+1 or r[22+10*(i/2)]!=flags: return false
+	return true
