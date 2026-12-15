@@ -2,15 +2,15 @@
 
 The lead owns values, sun, clusters, effects, geometry, visibility, models, animation, sockets, maps, sky, atlas and producer. The 13 groups cover
 142 files and 37,373 physical Rust lines, with one writer per path.
-Values, sun, clusters, effects, geometry, visibility, models, animation, sockets, maps and sky have
+Values, sun, clusters, effects, geometry, visibility, models, animation, sockets, maps, sky and atlas have
 evidence on every row. Atlas was reserved at 11:32. Producer was reserved at 11:51. No open groups remain.
 Animation was reserved at 09:01, sockets at 09:59, maps at 10:31 and sky at 11:02.
 
 | Highest rung reached | Files | Rust lines | Scope |
 |---|---:|---:|---|
-| Awaiting evidence | 22 | 6,946 | 5 sources (2,386), 16 test files (4,525), 1 example (35) |
+| Awaiting evidence | 20 | 5,120 | 4 sources (1,718), 15 test files (3,367), 1 example (35) |
 | 1 only | 0 | 0 | No rows only at this rung |
-| 2 only | 7 | 2,001 | 3 sources (815), 3 test files (1,178), 1 example (8) |
+| 2 only | 9 | 3,827 | 4 sources (1,483), 4 test files (2,336), 1 example (8) |
 | 3, integrated | 113 | 28,426 | 33 sources (10,199), 74 test files (18,085), 6 examples (142). Includes the partial animation_states test file. |
 | 4 | 0 | 0 | Reserved for the coordinator |
 
@@ -1268,3 +1268,13 @@ fields and wrote them to a second slice across a module boundary.
 All 91 passed on native optimized, native sanitizers, Pilot and
 Wasm. Both real encoders passed on all four as sibling imports.
 The source and test assignments remain unchanged.
+
+The 335a4d45 atlas gate passed nine batches and rejected 105 directed
+changes. Both targets recorded 386 Lean approvals and 309 residual
+checks. The first gate missed the inverted initialised flag, reported
+as test_g3_refuse_48. A second sync with no edits at the same tick
+now distinguishes the retained endpoints. The previous native build
+on 91ed8193 rejected all 386 early returns. With the corrected adapter,
+three unchanged local shadow cases passed including both negative
+shader seeds and the six-face illumination scene. The aggregate rerun
+will check that adapter again on the new compiler.

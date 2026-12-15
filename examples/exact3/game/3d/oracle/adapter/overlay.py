@@ -187,6 +187,8 @@ path = "lib.rs"
     lamp_list=registry([('look',key,name) for kind,key,name in entries if kind=='lamp'])
     admission(src,lamp_list.replace('mod bridge; mod values_data;','').replace('g3_native::g3_list(', 'g3_native::g3_lamp_list('))
     local.append('lamps.rs')
+    from atlas.oracle.adapter.overlay import install as atlas_install
+    local.extend(atlas_install(src,registry,entries))
     from sky.oracle.adapter.overlay import install as sky_install
     local.extend(sky_install(src,registry,entries,work))
     from effects.oracle.adapter.overlay import install as effects_install
@@ -252,6 +254,8 @@ def integrate(run,work,tree):
     socket_entries=socket_scenes(run,work,game)
     from sockets.oracle.adapter.overlay import extras as socket_extras
     socket_extra=socket_extras(run,work,game)
+    from atlas.oracle.adapter.overlay import scenes as atlas_scenes
+    atlas_entries=atlas_scenes(run,work,game)
     from sky.oracle.adapter.overlay import scenes as sky_scenes
     sky_entries=sky_scenes(run,work,game)
     from maps.oracle.adapter.overlay import scenes as maps_scenes, extras as maps_extras
@@ -311,7 +315,7 @@ def integrate(run,work,tree):
     cluster_tests["recordings"]=recordings(run,work,game)
     cluster_tests['example']=page(run,work,game)
     return dict(profile='release',packages=counts,receiver_dependents=dependents,shader_check=shader_check,
-                illuminance_tests=light_tests,clusters=cluster_tests,glow_entries=glow_entries,surface_entries=surface_entries,geometry_entries=geometry_entries,visibility_entries=visibility_entries,models_entries=models_entries,models_extra=model_extra,animation_entries=animation_entries,animation_extra=animation_extra,socket_entries=socket_entries,socket_extra=socket_extra,maps_entries=maps_entries,maps_extra=maps_extra,sky_entries=sky_entries,sun_tests=len(sun_tests),sun_entries=entries,
+                illuminance_tests=light_tests,clusters=cluster_tests,glow_entries=glow_entries,surface_entries=surface_entries,geometry_entries=geometry_entries,visibility_entries=visibility_entries,models_entries=models_entries,models_extra=model_extra,animation_entries=animation_entries,animation_extra=animation_extra,socket_entries=socket_entries,socket_extra=socket_extra,maps_entries=maps_entries,maps_extra=maps_extra,sky_entries=sky_entries,atlas_entries=atlas_entries,sun_tests=len(sun_tests),sun_entries=entries,
                 sun_development={key:debug_sun.count(key) for key in sorted(set(debug_sun))},
                 wire_cases=(game/'wire.bin').stat().st_size//192,
                 passed=sum(int(a) for a,b in results), ignored=sum(int(b) for a,b in results),

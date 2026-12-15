@@ -39,8 +39,8 @@ dirty rows, light transforms, shader assembly and three-frame export.
 Maps selects model geometry, pipeline registration, texture arrays,
 winding and owner ranges, then projects a box or delegates to motion.
 Lighting owns diffuse patch admission, cloud movement, EIBL parsing
-and all five presets. The atlas and producer groups cover the other
-22 files. The original renderer, device and scene owners run in the
+and all five presets. K ranks local lights and writes per-view shadow tiles.
+The producer group covers the remaining 20 files. The original renderer, device and scene owners run in the
 mixed integration workspace.
 
 The directional shadow port fits up to three cascades, emits depth and
@@ -148,6 +148,7 @@ the installed SDK 26 unless the caller already supplied SDKROOT.
 | `./models/check.sh` | Check model effects, catalogue admission, texture pools, uploads, rigid sync and browser encoding |
 | `./animation/check.sh` | Replay clock intervals, slot revisions, weights, palette ranges and crowd work |
 | `./sockets/check.sh` | Compare host admission, paired poses, joint transforms, placement and vertex expansion |
+| `./atlas/check.sh` | Check local light selection, tile matrices, receiver text and per-view uploads |
 | `./sky/check.sh` | Check diffuse bounce, cloud motion, EIBL files, presets and shader assembly |
 | `./maps/check.sh` | Compare material shaders, registration, draw commands and projected bounds |
 | `./geometry/check.sh bench` | Time and measure memory for 96 boulders at three subdivision levels |
@@ -165,7 +166,7 @@ FFI dependency and a lock entry to a disposable copy. The release run
 includes all tests for 3D, sky, terrain and foliage
 with two test threads. The additional development run selects the five
 sun modules, the cluster cases, glow, surfaces, particles, geometry,
-visibility, model assets, animation, sockets, material maps and sky lighting. It
+visibility, model assets, animation, sockets, material maps, sky lighting and local shadows. It
 feeds observed light rows,
 cameras and exact GPU submissions into a second process that runs the
 unchanged private Rust grid and compares every write. The combined evidence
@@ -198,9 +199,10 @@ Animation currently adds 846.
 Sockets currently adds 398.
 Maps currently adds 385.
 Sky currently adds 525.
-The root, sun, cluster, effects, geometry, visibility, models, animation, sockets, maps and sky oracles outside the adapters contain 7,955
-Rust, 2,865 Python, 4,966 K and 14 JavaScript lines. The adapters contain
-6,085 Rust and 1,409 Python lines including templates and observers.
-The eleven shell drivers have 87 lines. Scaffolding,
+Atlas currently adds 389.
+The root, sun, cluster, effects, geometry, visibility, models, animation, sockets, maps, sky and atlas oracles outside the adapters contain 8,101
+Rust, 3,025 Python, 5,199 K and 14 JavaScript lines. The adapters contain
+6,268 Rust and 1,447 Python lines including templates and observers.
+The twelve shell drivers have 94 lines. Scaffolding,
 generated bindings, data and unchanged provider copies are excluded
 from ported totals.
