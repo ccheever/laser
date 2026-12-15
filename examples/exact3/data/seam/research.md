@@ -724,3 +724,26 @@ arena probe and the complete hosted Wasm run both succeeded. Remaining
 interop issues involve borrowed results tied to mutable storage, weak
 ownership, retained callable values and open trait dispatch. See the
 probe notes and coverage table for ordinary implementation work as well.
+
+### Repeated scale measurements
+
+I ran the two executables from the clean check seven more times with
+the argument `scale`, alternating which executable ran first. The table
+shows median elapsed milliseconds. Raw nanoseconds for every trial are
+in [the scale samples](oracle/scaling-91ed8193.tsv). Stock uses the Rust
+release profile. The overlay uses a debug Rust caller and the release
+K archive. These wall times include scheduling delays and are unsuitable
+for a claim about which implementation is faster.
+
+| Call | Size | Stock ms | Overlay ms |
+|---|---:|---:|---:|
+| Duplicate keys | 500 | 0.082 | 0.060 |
+| Duplicate keys | 2,000 | 0.245 | 0.172 |
+| Duplicate keys | 5,000 | 0.633 | 0.491 |
+| Session parse | 500 | 0.087 | 0.158 |
+| Session parse | 2,000 | 0.304 | 0.616 |
+| Session parse | 5,000 | 0.762 | 2.135 |
+| Grant validation | 2,500 | 1.472 | 0.923 |
+| Grant validation | 5,000 | 2.786 | 1.825 |
+| Grant validation | 10,000 | 4.666 | 4.087 |
+| Grant validation | 20,000 | 19.730 | 12.072 |

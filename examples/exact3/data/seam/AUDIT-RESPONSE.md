@@ -61,6 +61,9 @@ and session parsing for 500, 2,000 and 5,000 added keys. It validates
 a bad final line. See `rung3.scale_ns` in the evidence. The key columns
 are duplicate detection and session parsing. The line column is validation.
 The assertions concern answers. Timings are samples on a shared machine.
+Seven further alternating runs gave median overlay times of 0.491 ms
+for 5,000 keys and 12.072 ms for 20,000 lines. The raw samples and
+both sets of medians are linked in [research.md](research.md).
 
 ## F6 (earlier 7) — bypasses
 

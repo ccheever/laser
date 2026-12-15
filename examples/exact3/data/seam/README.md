@@ -23,7 +23,9 @@ additional tests in the temporary overlay.
 See [the audit response](AUDIT-RESPONSE.md) for the failures reproduced,
 the new tests and what the trace can establish. A partial row's highest
 rung applies only to the operations attributed to K. The original crate
-and its dependents remain necessary.
+and its dependents remain necessary. Of the 28 files, 15 source files
+are complete at rung 3, nine are partial at rung 3 and one is partial
+at rung 2. All three test files are replayed at rung 3.
 
 ### Reproduction
 
