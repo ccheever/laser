@@ -10,6 +10,7 @@ def selected(source, names):
 
 # Reachable plan decoder declarations, kept in provider order.
 CODEC = {
+    "account/classify.lsrk": "PLAN_ACCOUNT_FAILED PLAN_ACCOUNT_OP_SEND plan_account_span plan_account_same plan_account_lower plan_account_named plan_account_contains plan_account_unit plan_account_resource plan_account_any_string plan_account_send plan_account_sends plan_account_call plan_account_credentials plan_account_credentialed plan_needs_account_classification",
     "writer.lsrk": "plan_writer_rollback plan_writer_fits plan_writer_bytes_within plan_writer_bytes plan_writer_word_within plan_writer_word plan_writer_into_vec",
     "debug.lsrk": "plan_strings_escape",
     "pool.lsrk": "plan_strings_new plan_text_byte plan_strings_decode plan_strings_escape_code plan_strings_quote plan_strings_undo",

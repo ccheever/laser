@@ -99,9 +99,9 @@ clock selection, link decisions and complete C and Swift registration.
 For typed calls the caller retains its plan and resolves static names by ID.
 
 The controls and shared harness has 216 Rust lines, 69 Rust adapter
-lines and 1,438 Python, shell and JavaScript lines including adapter
-tools. The selection harness has 3,347 Rust lines, 1,585 Rust adapter
-lines and 3,201 Python lines including adapter tools. Counts cover both
+lines and 1,439 Python, shell and JavaScript lines including adapter
+tools. The selection harness has 3,364 Rust lines, 1,585 Rust adapter
+lines and 3,209 Python lines including adapter tools. Counts cover both
 oracle directories and exclude generated bindings, evidence and vectors.
 The vendored core-plan table adapter adds 216 upstream Rust lines.
 Generated ABI bindings and compiled products stay in scratch. See

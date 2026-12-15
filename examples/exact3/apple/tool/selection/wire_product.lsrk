@@ -34,11 +34,12 @@ fn at_wire_origin_product(data: Slice[u8], sites: Arena[PlanWriteSite], kind: u3
 	let e=plan_decode_admitted(data:, admitted: plan_schema_base_mask(), mode: PLAN_CODEC_GUI, entry: b"", lent: true, edit view:, edit spans:, edit tables:, edit cells:, edit scratch:)
 	if e.tag==PLAN_CAPACITY and e.x>as_u64(scratch.len): return at_origin_need(which: 1, size: e.x, edit result:)
 	if e.tag!=0: return PLAN_INVALID
-	let pairs=at_wire_codes(tables:, cells:, data:, start: 0, write: false, edit work: scratch)
-	let space=at_wire_wake_words(tables:, spans:, pairs:)+as_u64(sites.len)*2
+	var codes: Arena[PlanCode]=arena_new(0)
+	let rows=PlanRange(start: 0, len: sites.len)
+	if not plan_units_each_unit(tables:, cells:, data:, sites:, rows:, edit dst: codes): return PLAN_INVALID
+	let space=at_wire_wake_words(tables:, spans:, pairs: as_u64(codes.len)*2)
 	if space>as_u64(scratch.len): return at_origin_need(which: 1, size: space, edit result:)
-	let first=at_wire_wake(tables:, cells:, spans:, data:, edit p: scratch)
-	let end=at_wire_site_codes(sites:, start: first, edit work: scratch)
+	let end=at_wire_wake(tables:, cells:, spans:, data:, codes:, extra: sites.len*2, edit p: scratch)
 	let pool=data.tail(view.code.offset).take(view.code.len)
 	let clock=at_wire_clocks(tables:, cells:, spans:, data:, pool:, p: scratch.take(end))
 	var flags: FixedArray[u64, 11]=fixed_new()

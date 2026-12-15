@@ -67,6 +67,14 @@ def scene_inputs(app, examples):
             samples.append(f'    registry_record(&[{group}], {flag}, 0, 0, false, false);')
     if len(samples)!=6:
         raise ValueError(f"expected all six calls from the two registry tests, got {samples}")
+    # Even on macOS, harvest the two inputs of the Linux-only linker
+    # probe verbatim. Its symbol and execution assertions still need Linux.
+    start=tests.index("fn list_seek_registry_archive_keeps_seek_code_outside_the_window_row(")
+    end=tests.index("\n}",start)
+    loop=next(line for line in tests[start:end].splitlines() if "for (selected, rows) in" in line)
+    assert "let (header, _) = emit(rows, false).unwrap();" in tests[start:end]
+    samples.extend([loop.replace("(selected, rows)","(_, rows)"),
+                    "        registry_record(rows, false, 0, 0, false, false);","    }"])
     (examples / "at_registry_cases.in").write_text("{\n"+"\n".join(samples)+"\n}\n")
     account=(app/"src/selection_account_tests.rs").read_text()
     credential=next(row for row in account.splitlines() if row.startswith("const CREDENTIALED:"))

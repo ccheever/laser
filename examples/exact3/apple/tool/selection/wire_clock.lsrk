@@ -16,7 +16,7 @@ fn at_wire_wake_words(tables: Arena[PlanTable], spans: Arena[PlanText], pairs: u
 	n+=as_u64(tables.at(PLAN_TABLE_FETCHES).rows)
 	return n
 
-fn at_wire_wake(tables: Arena[PlanTable], cells: Arena[u64], spans: Arena[PlanText], data: Slice[u8], edit p: Slice[u32]) -> u32:
+fn at_wire_wake(tables: Arena[PlanTable], cells: Arena[u64], spans: Arena[PlanText], data: Slice[u8], codes: Arena[PlanCode], extra: u32, edit p: Slice[u32]) -> u32:
 	facets no_gc, fuel
 	p[36]=tables.at(PLAN_TABLE_VIEWS).rows
 	p[37]=tables.at(PLAN_TABLE_HATCHES).rows
@@ -100,9 +100,9 @@ fn at_wire_wake(tables: Arena[PlanTable], cells: Arena[u64], spans: Arena[PlanTe
 		at+=1
 	p[23]=at
 	p[26]=at
-	let end=at_wire_codes(tables:, cells:, data:, start: at, write: true, edit work: p)
-	p[27]=as_u32(end)
-	return as_u32(end)
+	let end=at_wire_unit_pairs(codes:, start: at, edit work: p)
+	p[27]=end-extra
+	return end
 
 fn at_wire_elapsed(units: Slice[u32], pool: Slice[u8]) -> bool:
 	facets no_gc, fuel

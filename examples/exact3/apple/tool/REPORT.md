@@ -256,13 +256,13 @@ The enlarged native C comparison exceeded the Mac stack and exited
 default stack size. The full replays then passed on native and Wasm.
 
 * All 97 shared declarations and their 646 fields passed across modules
-  on three native arms and Wasm. The 235-file joined archive had 8,208
-  approved and 4,948 residual Lean sites. In that overlay, 125
+  on three native arms and Wasm. The 237-file joined archive had 8,242
+  approved and 4,957 residual Lean sites. In that overlay, 125
   Apple tool tests passed with 6 ignored and 13 macOS library tests
   passed with 1 ignored. The filters cover selection and Swift hooks.
-* Selection passed 4,409 differential vectors and five private checks
-  on each native arm and Wasm. Lean approved 6119 with 3951 residual in the
-  library and 79,874 with 21,066 residual in the Wasm tests. All 106 adapter
+* Selection passed 4,415 differential vectors and five private checks
+  on each native arm and Wasm. Lean approved 6147 with 3956 residual in the
+  library and 79,999 with 21,151 residual in the Wasm tests. All 106 adapter
   bypasses were rejected. Four role queries agreed on a million generated
   expressions. The 378 style cases each exercise eleven queries. The standalone
   style sweep rejected all 271 changes. The grid sweep rejected 45 of 48
@@ -498,3 +498,12 @@ svg.rs alongside the new converter fixed the omission. The pre-merge
 archive approved 8,208 of 13,156 Lean sites, rejected all 106 adapter
 bypasses and passed the five Rust filters. The diagnostics merge at
 7ed7c602a is a separate combined run.
+
+At 7ed7c602a the ordinary and collection wire readers now use the
+plan provider's code units and account classification. See targeted_pro
+in selection/evidence.json. The 4,415 Rust vectors include 56 typed
+link cases and the two Linux-only registry inputs. All 4,420 checks per
+target passed. The 237-source joined archive approved 8,242 of 13,199
+sites and passed 125, 13, 13, one and six tests across the five filters.
+The selection probe refused 106 bypasses. Both executable hashes were
+stable. The Linux archive assertions remain untested.

@@ -965,7 +965,7 @@ Plan::needs_account_classification at 513a16a27. The local stand-in
 uses the plan provider's account-name predicate and instruction reader.
 It checks resource presence, host account sources, executable sends
 when mutations exist, and the names and values of actual fetch headers.
-Remove these helpers when the upstream classifier lands.
+This was superseded at 7ed7c602a as described below.
 
 The first contract-level cookie fixture failed in the contract compiler
 with “cOOkIe is a header the browser sets itself and drops from a
@@ -1145,3 +1145,22 @@ publishes a partial record. The probe builds the same Rust RequiredLinks
 from the eleven ABI words for the typed and explicit callback cases.
 The first build omitted svg.rs from the adapter list and received
 E0425 for svg_roots. Restoring the module fixed the five Rust filters.
+
+## Decoded account and code-unit providers at 7ed7c602a
+
+Both provider sources and the three updated core-plan bytecode files
+compare byte for byte with the upstream tree. The plan walk supplies
+ordinary ranges, followed by collection arguments. The wake view uses
+the argument count to delimit the ordinary prefix. The link scanner
+sees the whole sequence. The decoded account classification calls the
+plan provider directly, while typed header matching uses its
+case-insensitive name and substring helpers. The wire-origin account
+envelope still needs a separate decoder.
+
+Four additional typed projections exercise persisted settings,
+format and keyframes, Canvas and component definitions, and a surface
+source. They bring the comparison to 56 plans. The two list registry
+requests in the Linux-only link test now run through the native and
+Wasm replays on this host. The Linux binary and symbol assertions were
+not executed. The 41 active macOS cases in selection_tests.rs all
+passed. Its three macOS archive tests remain separate.

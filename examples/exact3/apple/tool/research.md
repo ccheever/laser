@@ -395,12 +395,12 @@ and rejects changes to either executable between startup and exit.
 
 ### Ordinary plan links on 91ed8193
 
-The local helpers in selection/wire_links.lsrk provide the missing
-account classification from plan/src/collection/account.rs and the
-schema-order each_code walk from plan/build.rs. They reuse the original
-plan reader, typed rows, account names, code iterator and selection
-scanner. See selection/research.md for their replacement boundary and
-the header fixture that the contract compiler refused.
+Merge 7ed7c602a supplied the code-unit walk and account classifier.
+The full decoded readers now use plan/account/units.lsrk and
+plan/account/classify.lsrk. The local copies of the walk and classifier
+were removed. Typed loans carry indexed columns, so they still use
+the typed K scan. The separate account envelope decoder below is still
+local. The earlier cookie fixture is documented in selection/research.md.
 
 ### Group target paths
 

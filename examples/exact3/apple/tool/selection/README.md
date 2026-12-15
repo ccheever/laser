@@ -611,3 +611,9 @@ only if a request link is required. On success the eleven result words
 match at_selection_scan_required_links. A loan shorter than eleven
 returns 2 without writing. This entry never asks the caller for an
 account decision.
+
+The decoded entry points take their code ranges and account result
+from the plan provider. plan_units_each_unit publishes PlanCode rows in
+schema order followed by collection arguments. K copies only the
+offset and length of each range into the existing scan buffers. The
+ordinary prefix alone feeds the wake and account checks.
