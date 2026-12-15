@@ -4,34 +4,79 @@ fn call(v: &[u32], text: &str) -> [u32; 16] {
     assert!(n > 0);
     dst
 }
-fn wide(d: &[u32]) -> u64 {
-    u64::from(d[0]) | (u64::from(d[1]) << 32)
-}
 fn font_cmd(index: u32, italic: bool) -> [u32; 16] {
     call(&[1, index, italic as u32], "")
 }
+use core::cell::{OnceCell, RefCell};
+use text_k::owned::host::Session;
+
+struct ParagraphBytes {
+    store: RefCell<Session>,
+    // Only Deref/AsRef need a borrow that outlives the K call.
+    view: OnceCell<String>,
+}
+impl ParagraphBytes {
+    fn new() -> Self {
+        let mut store = Session::new(1).unwrap();
+        store.create(0).unwrap();
+        Self {
+            store: RefCell::new(store),
+            view: OnceCell::new(),
+        }
+    }
+
+    fn text(&self) -> &str {
+        self.view.get_or_init(|| {
+            let mut store = self.store.borrow_mut();
+            let n = store.copy(0, 0, &mut []).unwrap();
+            let mut data = vec![0; n as usize];
+            for (i, dst) in data.chunks_mut(LOAN).enumerate() {
+                assert_eq!(
+                    store.copy(0, (i * LOAN).try_into().unwrap(), dst).unwrap(),
+                    n
+                );
+            }
+            String::from_utf8(data).unwrap()
+        })
+    }
+}
+
+const LOAN: usize = 1 << 20;
 fn reserve_paragraph(n: usize, default: bool) -> ShapeParagraph {
     let count = text_k::la_text_defaults(9, n.try_into().unwrap(), default.into()).unwrap();
     let capacity = count.checked_sub(1).expect("paragraph exceeds K capacity");
-    ShapeParagraph(alloc::rc::Rc::new(ParagraphBytes {
-        text: String::with_capacity(capacity.try_into().unwrap()),
-        hash: 0,
-    }))
+    let bytes = ParagraphBytes::new();
+    if capacity != 0 {
+        bytes
+            .view
+            .set(String::with_capacity(capacity.try_into().unwrap()))
+            .unwrap();
+    }
+    ShapeParagraph(alloc::rc::Rc::new(bytes))
 }
-fn paragraph(text: &str, owned: bool) -> ShapeParagraph {
+
+fn paragraph(text: &str) -> ShapeParagraph {
     index(text.len());
-    let mut store = vec![0; text.len()];
-    let mut dst = [0; 3];
-    assert!(text_k::la_text_from(text.as_bytes(), &mut store, owned, &mut dst).unwrap());
-    store.truncate(dst[2] as usize);
-    ShapeParagraph(alloc::rc::Rc::new(ParagraphBytes {
-        text: String::from_utf8(store).unwrap(),
-        hash: wide(&dst),
-    }))
+    let mut bytes = ParagraphBytes::new();
+    let mut src = text.as_bytes();
+    loop {
+        let n = bytes
+            .store
+            .get_mut()
+            .load(0, &src[..src.len().min(LOAN + 1)], LOAN as _)
+            .unwrap() as usize;
+        assert!(n > 0 || src.is_empty());
+        src = &src[n..];
+        if src.is_empty() {
+            break;
+        }
+    }
+    ShapeParagraph(alloc::rc::Rc::new(bytes))
 }
 fn paragraph_view(p: &ShapeParagraph, op: u32) -> &str {
-    let n = text_k::la_text_defaults(op, index(p.0.text.len()).into(), 0).unwrap();
-    &p.0.text[..usize::try_from(n).unwrap()]
+    let text = p.0.text();
+    let n = text_k::la_text_defaults(op, index(text.len()).into(), 0).unwrap();
+    &text[..usize::try_from(n).unwrap()]
 }
 fn fits(r: &ShapeRequest<'_>) -> bool {
     [
@@ -151,13 +196,17 @@ fn compare(a: &ShapeInput, b: &ShapeInput, op: u32) -> core::cmp::Ordering {
     }
     v.extend(metadata(&x, a.metric_revision));
     v.extend(metadata(&y, b.metric_revision));
-    let mut text = a.paragraph.as_str().to_owned();
-    v.push(index(text.len()));
-    text.push_str(&b.paragraph);
-    for hash in [a.paragraph.hash(), b.paragraph.hash()] {
-        v.extend([hash as u32, (hash >> 32) as u32]);
-    }
-    (call(&v, &text)[0] as i32).cmp(&0)
+    text_k::la_text_pair(
+        op,
+        &v[1..],
+        a.paragraph.as_bytes(),
+        b.paragraph.as_bytes(),
+        a.paragraph.hash(),
+        b.paragraph.hash(),
+        false,
+    )
+    .unwrap()
+    .cmp(&0)
 }
 const WINDOW: usize = 16384;
 
@@ -259,18 +308,18 @@ fn metrics_for(em: f32) -> FontMetrics {
 }
 
 fn append(p: &mut ShapeParagraph, ch: char) {
-    // K emits just the suffix and updates the rolling hash. Only a
-    // shared Rust view needs a copy of the preceding bytes.
-    let mut store = [0; 4];
-    let shared = alloc::rc::Rc::strong_count(&p.0) > 1;
-    let mut dst = [0; 5];
-    assert!(text_k::la_text_append(&mut store, 0, p.hash(), shared, ch.into(), &mut dst).unwrap());
-    if dst[4] == 0 {
-        p.0 = alloc::rc::Rc::new((*p.0).clone());
+    if text_k::la_text_defaults(16, alloc::rc::Rc::strong_count(&p.0) as u64, 0).unwrap() != 0 {
+        *p = paragraph(p.as_str());
     }
     let bytes = alloc::rc::Rc::get_mut(&mut p.0).unwrap();
-    bytes
-        .text
-        .push_str(core::str::from_utf8(&store[..dst[1] as usize]).unwrap());
-    bytes.hash = wide(&dst[2..]);
+    let mut suffix = [0; 4];
+    let n = bytes
+        .store
+        .get_mut()
+        .append(0, ch.into(), &mut suffix)
+        .unwrap();
+    assert_ne!(n, 0);
+    if let Some(view) = bytes.view.get_mut() {
+        view.push_str(core::str::from_utf8(&suffix[..n as usize]).unwrap());
+    }
 }

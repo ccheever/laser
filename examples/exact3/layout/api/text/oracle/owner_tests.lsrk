@@ -1,0 +1,49 @@
+pub fn test_la_text_owned_paragraph() -> bool:
+	var a: LaTextStorage=LaTextStorage()
+	var b: LaTextStorage=LaTextStorage()
+	var dst: FixedArray[u8, 4]=fixed_new()
+	let first=a.load(text: b"abc\xc3\xa9", limit: 4)
+	if first!=3: return false
+	let bad=a.load(text: b"\xff", limit: 4)
+	if bad!=0: return false
+	let n=a.append(scalar: 233, edit dst: dst.as_mut_slice())
+	if n!=2 or dst[0]!=195 or dst[1]!=169: return false
+	let h=a.hash()
+	let other=b.hash()
+	if h!=la_text_digest(b"abc\xc3\xa9").hash or other!=0: return false
+	let len=a.copy(start: 1, edit dst: dst.as_mut_slice())
+	if len!=5 or dst[0]!=98 or dst[1]!=99 or dst[2]!=195 or dst[3]!=169: return false
+	let miss=a.copy(start: 2, edit dst: dst.as_mut_slice())
+	let past=a.copy(start: 6, edit dst: dst.as_mut_slice())
+	if miss!=0 or past!=0: return false
+	var short: FixedArray[u8, 1]=fixed_new()
+	let small=a.append(scalar: 233, edit dst: short.as_mut_slice())
+	let same=a.hash()
+	return small==0 and same==h
+
+pub fn test_la_text_owned_table() -> bool:
+	facets fuel
+	if la_text_room(offset: 0xfffffff0, count: 15)!=0xffffffff: return false
+	if la_text_room(offset: 0xfffffff0, count: 16)!=0: return false
+	var table: LaTextStorage=LaTextStorage()
+	var data: FixedArray[u32, 19]=fixed_new()
+	var s: FixedArray[u32, 22]=fixed_new()
+	let absent=table.records(id: 0)
+	if absent!=0: return false
+	let invalid=table.offer(data: data.as_slice(), count: 2, hash: 0, supplied: false, edit s: s.as_mut_slice())
+	if invalid: return false
+	for i in 0..<6:
+		data[0]=i
+		let added=table.offer(data: data.as_slice(), count: 1, hash: 0, supplied: false, edit s: s.as_mut_slice())
+		if not added or s[0]!=1+i*26: return false
+		s[19]=1
+		let status=table.poll(edit s: s.as_mut_slice(), arena: 11)
+		if status!=1 or s[21]!=i or s[19]!=0: return false
+		let slot=table.records(id: i)
+		if i==0 and slot!=1: return false
+		if i!=0 and slot!=2+3*(i-1): return false
+	for i in 0..<6:
+		let freed=table.line_op(op: 3, id: i, edit s: s.as_mut_slice())
+		let slot=table.records(id: i)
+		if slot!=0 or freed!=0: return false
+	return true

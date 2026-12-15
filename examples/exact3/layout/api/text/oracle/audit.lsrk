@@ -417,3 +417,15 @@ pub fn test_la_text_window_end() -> bool:
 	let r=LaRange(start: 0, end: 4)
 	let got=la_text_window(text: b"abcd", r:, limit: 4, rtl: false)
 	return got.start==0 and got.end==4
+
+pub fn test_la_text_independent_loans() -> bool:
+	var args: FixedArray[u32, 24]=fixed_new()
+	let v=args.as_slice()
+	if la_text_pair(op: 11, v:, left: b"a", right: b"aa", x: 0, y: 0, same: false)!=0: return false
+	if la_text_pair(op: 16, v:, left: b"a", right: b"a", x: 0, y: 1, same: false)!=0: return false
+	if la_text_pair(op: 16, v:, left: b"a", right: b"a", x: 0, y: 0, same: false)!=1: return false
+	if la_text_pair(op: 16, v:, left: b"", right: b"\x00", x: 0, y: 0, same: false)!=0: return false
+	if la_text_pair(op: 9, v:, left: b"", right: b"\x00", x: 0, y: 0, same: false)!=-1: return false
+	if la_text_pair(op: 17, v:, left: b"\x00", right: b"", x: 0, y: 0, same: false)!=1: return false
+	if la_text_defaults(op: 16, a: 1, b: 0)!=0: return false
+	return la_text_defaults(op: 16, a: 2, b: 0)==1

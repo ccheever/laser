@@ -31,6 +31,7 @@ def install_lines(src):
 def install_shape(src):
     path=src/"shaper.rs"
     text=path.read_text().replace("pub const fn","pub fn")
+    text=text[:text.index("#[derive(Clone)]\nstruct ParagraphBytes")] + text[text.index("impl ShapeParagraph {"):]
     def patch(name,body,owner=""):
         nonlocal text
         text=method(text,name,body=body,start=text.index(owner) if owner else 0)
@@ -51,21 +52,18 @@ def install_shape(src):
     patch("fallback_window", """let d=call(&[15,index(target.start),index(target.end)],text);
         assert_eq!(d[0],3,"invalid fallback window");
         self.fallback(&text[d[1] as usize..d[2] as usize],style,lang)""")
-    patch("hash","text_k::la_text_defaults(14,0,self.0.hash).unwrap()")
-    text=text.replace("h.write_u64(self.0.hash)","h.write_u64(text_k::la_text_defaults(5,self.0.hash,0).unwrap())")
+    patch("hash","text_k::la_text_defaults(14,0,self.0.store.borrow_mut().hash(0).unwrap()).unwrap()")
+    text=text.replace("h.write_u64(self.0.hash)","h.write_u64(text_k::la_text_defaults(5,self.hash(),0).unwrap())")
     patch("with_capacity","reserve_paragraph(capacity,false)")
     patch("default","reserve_paragraph(0,true)","impl Default for ShapeParagraph")
     for op,name in enumerate(["as_str","as_ref","deref"],11):
         patch(name,f"paragraph_view(self,{op})")
     patch("ptr_eq","text_k::la_text_defaults(10,alloc::rc::Rc::as_ptr(&self.0) as usize as u64,alloc::rc::Rc::as_ptr(&other.0) as usize as u64).unwrap()!=0")
     patch("push","append(self,ch)")
-    patch("from","paragraph(text,false)")
-    patch("from","paragraph(&text,true)","impl From<String>")
-    patch("eq", """let mut bytes=self.as_str().to_owned();bytes.push_str(other);
-        let a=self.hash();let b=other.hash();
-        call(&[16,index(self.len()),a as _,(a>>32) as _,b as _,(b>>32) as _,u32::from(!self.ptr_eq(other))],&bytes)[0]!=0""")
-    patch("eq", """let mut bytes=self.as_str().to_owned();bytes.push_str(other);
-        call(&[11,index(self.len()),0,0],&bytes)[0]!=0""","impl PartialEq<&str>")
+    patch("from","paragraph(text)")
+    patch("from","paragraph(&text)","impl From<String>")
+    patch("eq","text_k::la_text_pair(16,&[],self.as_bytes(),other.as_bytes(),self.hash(),other.hash(),self.ptr_eq(other)).unwrap()!=0")
+    patch("eq","text_k::la_text_pair(11,&[],self.as_bytes(),other.as_bytes(),0,0,false).unwrap()!=0","impl PartialEq<&str>")
     patch("fmt","debug_paragraph(self,f)")
     patch("cmp","compare(self,other,9)")
     patch("partial_cmp","Some(compare(self,other,17))")
