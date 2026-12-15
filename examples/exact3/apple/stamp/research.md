@@ -39,3 +39,5 @@ Remaining blockers are plan and manifest production, Rust serde and external val
 ## Baseline
 
 The named workload is repeated manifest-impact lookup over every pinned key, a seeded edit of each, unknown spellings and the refusal fixtures. Both paths use optimized code and the same process harness. Each arm makes 645,000 calls per sample. A checksum is compared before accepting a pair. Seven raw pairs and whole-process peak RSS are in baseline.json. The shared host and the cost of crossing the ABI make this a baseline for this one lookup workload. It is not a bundle stamping benchmark.
+
+The last run measured medians of 80.49 ms in Rust and 36.18 ms in K. All fourteen processes reported 16,676 KiB peak RSS and a checksum of 1,100,000. The timer covers the lookup loop. Shared-machine samples varied substantially. The process includes both linked implementations.
