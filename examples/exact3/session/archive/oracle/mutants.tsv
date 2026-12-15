@@ -29,3 +29,5 @@ if as_u64(index)==s[SES_AR_ACTIVE] and s[SES_AR_TAG]!=3:	if true:
 req[4]>1 or req[5]>0xffffffff	req[4]>1 and req[5]>0xffffffff
 not ses_archive_live(s) or dst.len<15	not ses_archive_live(s) and dst.len<15
 words>0xffffffff or bytes>0xffffffff	words>0xffffffff and bytes>0xffffffff
+if pos>=words.len or words[pos]>1: return -2	if pos>words.len or words[pos]>1: return -2
+if pos>=words.len or words[pos]>0xffffffff: return -2	if false: return -2

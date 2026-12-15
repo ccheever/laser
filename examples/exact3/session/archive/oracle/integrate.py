@@ -124,6 +124,8 @@ def skip_controls(ws,work,report):
     exe=Path(re.search(r"Running unittests src/lib.rs \(([^)]+)\)",output)[1])
     if not exe.is_absolute(): exe=ws/exe
     required=set(re.findall(r"k::(ses_archive_\w+)\(",Path("oracle/adapter/store.rs").read_text()))
+    contract=set(Path("oracle/bindings.txt").read_text().split())
+    assert contract and contract==required,contract.symmetric_difference(required)
     assert required==set(report["exact-session"]["bindings"]),required.symmetric_difference(report["exact-session"]["bindings"])
     rejected={}
     for name in sorted(required):

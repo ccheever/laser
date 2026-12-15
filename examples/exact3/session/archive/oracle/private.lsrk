@@ -305,3 +305,17 @@ pub fn test_ses_archive_wire_needles() -> bool:
 	if ses_archive_name(s: b"\"tucket\"", start: 0, t: 40, edit after: end, edit stack: key.as_mut_slice())!=254: return false
 	if ses_archive_name(s: b"\"owner\"", start: 0, t: 40, edit after: end, edit stack: key.as_mut_slice().take_mut(4))!=253: return false
 	return ses_archive_name(s: b"\"owner\"", start: 0, t: 40, edit after: end, edit stack: key.as_mut_slice().take_mut(5))==3
+
+pub fn test_ses_archive_wire_missing_counts() -> bool:
+	var w: FixedArray[u64,12]=fixed_new()
+	var dst: FixedArray[u8,256]=fixed_new()
+	// The capability ends immediately before the optional Requested.
+	if ses_archive_write(words: w.as_slice().take(5), text: b"", tomb: false, edit dst: dst.as_mut_slice())!=-2: return false
+	if ses_archive_write(words: w.as_slice().take(7), text: b"", tomb: false, edit dst: dst.as_mut_slice())<=0: return false
+	w[5]=1
+	// Studio Declare needs a list count after its discriminant.
+	if ses_archive_write(words: w.as_slice().take(11), text: b"", tomb: false, edit dst: dst.as_mut_slice())!=-2: return false
+	w[11]=0xffffffff
+	if ses_archive_write(words: w.as_slice(), text: b"", tomb: false, edit dst: dst.as_mut_slice().take_mut(145))!=-1: return false
+	w[11]+=1
+	return ses_archive_write(words: w.as_slice(), text: b"", tomb: false, edit dst: dst.as_mut_slice().take_mut(145))==-2
