@@ -52,7 +52,7 @@ pub fn term_vt_store(line: Slice[u8],missed: u32,edit data: Slice[u8],edit ends:
 		data[at]=91
 		at=term_decimal(edit dst: data,at: at+1,x: as_u64(missed))
 		if at>=data.len: return bad
-		at=term_append(edit dst: data,at:,s: b" rows scrolled past unread]")
+		at=term_copy(edit dst: data,p: at,s: b" rows scrolled past unread]")
 	else:
 		let size=term_vt_trim(line)
 		if size>=data.len-at: return bad

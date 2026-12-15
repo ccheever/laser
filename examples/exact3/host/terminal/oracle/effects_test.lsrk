@@ -349,6 +349,8 @@ pub fn test_term_scrolled() -> bool:
 	if term_vt_store(line:,missed: 0,edit data: data.as_mut_slice().take_mut(2),edit ends: ends.as_mut_slice().take_mut(1))!=2: return false
 	let msg=b"[10 rows scrolled past unread]\x0a"
 	let n=msg.len+2
+	if term_vt_store(line:,missed: 10,edit data: data.as_mut_slice().take_mut(6),edit ends: ends.as_mut_slice())!=0xffffffff: return false
+	if term_vt_store(line:,missed: 10,edit data: data.as_mut_slice().take_mut(4),edit ends: ends.as_mut_slice())!=0xffffffff: return false
 	if term_vt_store(line:,missed: 10,edit data: data.as_mut_slice().take_mut(n-1),edit ends: ends.as_mut_slice())!=0xffffffff: return false
 	if ends[1]!=0: return false
 	if term_vt_store(line:,missed: 10,edit data: data.as_mut_slice().take_mut(n),edit ends: ends.as_mut_slice())!=n: return false
