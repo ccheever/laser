@@ -32,3 +32,39 @@ pub fn validation(p:&Plan)->Vec<u8>{
     v
 }
 pub const BAD:[(&str,&str);5]=[("header","locale"),("locales","name"),("header","format"),("locales","format"),("locales","texts")];
+
+use exact_plan::i18n::{CompiledMessage, MatchKey};
+use std::collections::{BTreeMap,BTreeSet};
+
+pub fn compiled(c:&CompiledMessage)->Vec<u8>{
+    let mut v=Vec::new();
+    match c{
+        CompiledMessage::Simple(s)=>{v.push(1);string(&mut v,s)}
+        CompiledMessage::Match{selector,numeric_plural,variants}=>{
+            v.push(2);string(&mut v,selector);v.push(*numeric_plural as u8);
+            word(&mut v,variants.len());
+            for arm in variants{
+                match &arm.key{
+                    MatchKey::Exact(k)=>{v.push(0);string(&mut v,k)},
+                    MatchKey::Plural(c)=>v.extend([1,*c as u8]),
+                    MatchKey::Wildcard=>v.push(2),
+                }
+                string(&mut v,&arm.pattern)
+            }
+        }
+    }
+    v
+}
+pub fn names<'a>(v:&mut Vec<u8>,s:impl ExactSizeIterator<Item=&'a String>){
+    word(v,s.len());
+    for k in s{string(v,k)}
+}
+pub fn audit(base:&str,tables:&BTreeMap<String,BTreeMap<String,String>>,refs:&BTreeSet<String>,labels:&BTreeSet<String>)->Vec<u8>{
+    let mut x=input(base);
+    word(&mut x,tables.len());
+    for (tag,rows) in tables{
+        string(&mut x,tag);string(&mut x,"");word(&mut x,rows.len());
+        for (k,v) in rows{string(&mut x,k);string(&mut x,v)}
+    }
+    names(&mut x,refs.iter());names(&mut x,labels.iter());x
+}

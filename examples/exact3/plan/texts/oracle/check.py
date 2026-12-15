@@ -90,7 +90,7 @@ def build(name,source):
 def main():
     run(2,'cargo','build','--release','--offline','--locked','-p','exact-plan',cwd=rust)
     source=(src/'hour.lsrk').read_text()
-    parts='../types ../entry ../reader ../writer vendor/base/002/text hour common strings locales api'.split()
+    parts='../types ../entry ../reader ../writer vendor/base/002/text vendor/base/002/number hour common strings locales plural message audit api'.split()
     if len(sys.argv)==1:
         source='\n'.join((src/(s+'.lsrk')).read_text() for s in parts)
     build('texts',source)
@@ -113,7 +113,7 @@ def main():
         assert tests.count(old)==1,(label,tests.count(old))
         path.write_text(tests.replace(old,new))
         run(2,laser,'test',path,negative=True)
-    report['files']={'plan/src/strings.rs':2}
+    report['files']={'plan/src/strings.rs':2,'plan/src/i18n.rs':2}
     report['ok']=True
 
 try:

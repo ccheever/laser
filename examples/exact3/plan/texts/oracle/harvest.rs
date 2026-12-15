@@ -1,3 +1,4 @@
+mod i18n;
 use exact_plan::strings::*;
 use std::io::{self,Write};
 
@@ -12,6 +13,7 @@ fn vector(op:u8, input:&[u8], expected:&[u8]) {
 
 fn main(){
     strings();
+    i18n::harvest();
     for s in ["","ca-gregory-hc-h23","hc-h11-hc-h12","HC-H12","hc-h24","u-Hc-h23-n","hc","hc-h123"] {
         let c = hour_cycle(s).map_or(0,|s|s[1..].parse::<u8>().unwrap());
         vector(1,s.as_bytes(),&[c]);

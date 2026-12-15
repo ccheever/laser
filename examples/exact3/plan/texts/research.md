@@ -35,3 +35,19 @@ interpolation or whole-plan performance. Retain shipping Rust.
 [inferred] Prefer the library comparison while eq_at is investigated.
 Binding a scalar loop limit and splitting expression parsing made the
 proof obligations tractable without changing the message grammar.
+
+## Message compilation and auditing
+
+[observed] The next run matched 699 vectors in total with 20 rejected
+mutations. Tests compare the ordered compiled representation independently
+of evaluation, including literal versus numeric equality and invalid keys.
+An audit keeps base sets by offset and length and reuses the entry search.
+It emits the fields of PlanCatalogIssue directly into a private writer.
+The compiler stores borrowed pattern spans instead of cloned strings
+and exports complete variants at the boundary. Repeated key lookup is
+linear in prior arms and sorting distinct names can take quadratic work.
+The adapter also moves bytes for each host call. These costs remain open.
+
+[inferred] Keep the base integer parser and a single scanner. The plain
+integer record import cannot pass PlanCompiledMessage or its arena. No
+new language proposal beyond the existing record-import work is needed.

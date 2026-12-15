@@ -35,3 +35,33 @@ expression parsing also cleared a cutpoint rejection in plan_texts_piece.
 An arena created inside the replay loop gave LSR1005 "cannot consume
 outer moved value inside a while loop". I wanted a fresh job each time.
 Creating it before the loop and clearing between calls worked.
+
+## Surface record const boundary
+
+plan/src/surface_arguments.rs defines generic const fn record_len and
+record. The unchanged tests use them to size and initialize static
+arrays. Even a scalar K variant fails constant evaluation.
+
+```
+pub fn plan_record_len(n: u32) -> u32:
+	return n+34
+
+const PLAN_TEXTS_LEN: u32=plan_record_len(4)
+```
+
+`[LSR0114] Error line 4:1 (53..97): invalid constant PLAN_TEXTS_LEN. expression does not match the declared constant type`
+
+Rust also rejects the generated runtime ABI before any link.
+
+```
+const LEN: u32 = match k::plan_texts_call(18, b"dice", &mut []) {
+    Ok(n) => n, Err(_) => 0,
+};
+error[E0015]: cannot call non-const function `k::ffi::plan_texts_call` in constants
+```
+
+A general constant evaluator shared with the destination language
+would need to handle arbitrary field names, lengths and const arrays.
+No host-side list of precomputed test outputs can demonstrate that.
+Keep the original Rust const constructors for the adapter only. Test
+both K operations against Rust separately. Cap this file at partial.
