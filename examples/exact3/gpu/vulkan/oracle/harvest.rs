@@ -38,5 +38,46 @@ fn gv_harvest() {
             }
         }
     }
+    conversions(&mut out);
     out.flush().unwrap();
+}
+
+fn conversions(out: &mut impl Write) {
+    macro_rules! values {
+        ($id:literal, $name:ident, $ty:ident, $($member:ident),+) => {{
+            write!(out, "enum {}", $id).unwrap();
+            for v in [$($ty::$member),+] {
+                write!(out, " {}", convert::$name(v).as_raw()).unwrap();
+            }
+            writeln!(out).unwrap();
+        }};
+    }
+    write!(out, "enum 0").unwrap();
+    for f in formats() { write!(out, " {}", convert::format(f).as_raw()).unwrap(); }
+    writeln!(out).unwrap();
+    values!(1, samples, SampleCount, One, Two, Four);
+    values!(2, vertex, VertexFormat, Float32, Float32x2, Float32x3, Float32x4, Uint32, Unorm8x4);
+    values!(3, step, VertexStep, Vertex, Instance);
+    values!(4, topology, Topology, PointList, LineList, LineStrip, TriangleList, TriangleStrip);
+    values!(5, cull, Cull, None, Front, Back);
+    values!(6, front, FrontFace, Ccw, Cw);
+    values!(7, index, IndexFormat, Uint16, Uint32);
+    values!(8, compare, Compare, Never, Less, Equal, LessEqual, Greater, NotEqual, GreaterEqual, Always);
+    values!(9, factor, BlendFactor, Zero, One, Src, OneMinusSrc, SrcAlpha, OneMinusSrcAlpha,
+            Dst, OneMinusDst, DstAlpha, OneMinusDstAlpha, Constant, OneMinusConstant);
+    values!(10, operation, BlendOp, Add, Subtract, ReverseSubtract, Min, Max);
+    values!(11, address, AddressMode, ClampToEdge, Repeat, MirrorRepeat);
+    values!(12, filter, Filter, Nearest, Linear);
+    values!(13, mipmap, Filter, Nearest, Linear);
+    values!(14, stages, Stages, Vertex, Fragment, VertexFragment, Compute);
+    values!(15, binding, BindingKind, Uniform, StorageRead, Texture, Sampler, DepthTexture,
+            ComparisonSampler, TextureArray, StorageReadWrite, StorageTextureWriteRgba16Float,
+            StorageTextureWriteR32Float, StorageTextureWriteRgba8Unorm, TextureUnfilterable, TextureUint);
+    values!(16, store, Store, Store, Discard);
+    write!(out, "buffer").unwrap();
+    for usage in 0..128 {
+        let d=BufferDesc { size: 7, usage: BufferUsage(usage) };
+        write!(out, " {}", convert::buffer_usage(&d).as_raw()).unwrap();
+    }
+    writeln!(out).unwrap();
 }

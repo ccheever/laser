@@ -35,7 +35,30 @@ def replay():
     count=0
     for line in Path("oracle/vectors").read_text().splitlines():
         op,*data=line.split()
-        if op=="texture":
+        if op=="enum":
+            kind,*values=map(int,data)
+            tags=[1,2,4] if kind==1 else range(len(values))
+            body=[f"pub fn test_gv_enum_{kind}() -> bool:"]
+            for v,w in zip(tags,values,strict=True):
+                body.append(f"\tif gv_convert(kind: {kind}, value: {v})!={w}: return false")
+            for bad in ([0,3,5] if kind==1 else [len(values)]):
+                body.append(f"\tif gv_convert(kind: {kind}, value: {bad})!=4294967295: return false")
+            body.append("\treturn true\n")
+            tests.append("\n".join(body))
+            count+=len(values)
+        elif op=="buffer":
+            values=list(map(int,data))
+            assert len(values)==128
+            b="".join(f"\\x{x:02x}" for x in b"".join(v.to_bytes(4,"little") for v in values))
+            tests.append(f"""pub fn test_gv_buffer() -> bool:
+	facets fuel
+	let wanted=b"{b}"
+	for i in 0..<128:
+		if gv_buffer_usage(i)!=wanted.read_u32_le(i*4): return false
+	return true
+""")
+            count+=len(values)
+        elif op=="texture":
             fmt,samples,present,*values=map(int,data)
             assert len(values)==64
             b="".join(f"\\x{x:02x}" for x in values)
@@ -49,6 +72,9 @@ def replay():
             count+=len(values)
         else:
             raise ValueError(op)
+    tests.append("""pub fn test_gv_bad_conversion() -> bool:
+	return gv_convert(kind: 17, value: 0)==4294967295 and gv_convert(kind: 0, value: 4294967295)==4294967295
+""")
     assert count
     (S/"replay.lsrk").write_text((S/"gv.lsrk").read_text()+"\n".join(tests))
     report=json.loads(run([laser,"test",S/"replay.lsrk","--json"],"test.log"))
@@ -63,11 +89,16 @@ def build():
     print(r.splitlines()[0],file=sys.stderr)
     elided,emitted=map(int,re.search(r'elided=(\d+), emitted=(\d+)',r).groups())
     assert "Lean" in r
-    return dict(approved=elided,residual=emitted)
+    proof=re.search(r"(\d+)/(\d+) CheckIr sites approved by Lean",r)
+    approved,total=map(int,proof.groups()) if proof else (0,0)
+    assert proof or "Lean CheckIr (no sites)" in r
+    return dict(approved=approved,total=total,unapproved=total-approved,checks_elided=elided,residual=emitted)
 
 def mutations():
     refused={}
-    for name,old,new in [("drop presentation copy","flags=flags|5","flags=flags|4")]:
+    for name,old,new in [("drop presentation copy","flags=flags|5","flags=flags|4"),
+                         ("buffer indirect","flags=flags|256","flags=flags|128"),
+                         ("format table",r'\x25\x2b',r'\x26\x2b')]:
         src=(S/"replay.lsrk").read_text()
         assert src.count(old)==1
         (S/"fault.lsrk").write_text(src.replace(old,new))
@@ -81,6 +112,7 @@ if mode in ("record","check"):
     n=harvest()
     if mode=="record":
         shutil.copyfile(S/"vectors","oracle/vectors")
+        sys.exit(0)
     assert (S/"vectors").read_bytes()==Path("oracle/vectors").read_bytes(), "Rust vectors changed"
 lean=build()
 if mode=="bench":

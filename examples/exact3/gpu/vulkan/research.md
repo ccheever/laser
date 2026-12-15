@@ -30,3 +30,12 @@ failure and SDK 26.5 workaround are recorded in the lane blocker report.
 No local Exact3 replacement was needed. The two vendored K snapshots are
 unchanged. The oracle calls ash for the Rust representation of Vulkan
 constants. K uses fixed-width wire values and selects the masks itself.
+
+## Conversions
+
+A second replay adds 90 declared enum inputs and 128 buffer masks. The
+generated Rust enum representation for sample counts has ordinals 0, 1, 2
+but the wire tags are 1, 2, 4. The harness sends those tags explicitly.
+K rejects extra discriminants with UINT32_MAX. Texture and buffer usage
+always include transfer destination except for transient attachments.
+A damaged format table and an incorrect indirect flag both failed.
