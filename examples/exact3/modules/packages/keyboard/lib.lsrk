@@ -4,3 +4,43 @@ pub fn kb_reduce(kind: u32, name: Slice[u8]) -> u32:
 	if kind==1 and name.len==7 and name.eq_at(0,b"dismiss"): return 1
 	if kind==2 and name.len==16 and name.eq_at(0,b"keyboard-metrics"): return 2
 	return 0
+
+// dead, headless, pending, due, visible, height, duration, curve,
+// focused string handle, accessory count, dismissals. A pending item
+// arms exactly one deadline even when the clock saturates.
+@export_abi
+pub fn kb_session(edit s: Slice[u64], op: u32, now: u64, visible: bool, height, duration, curve, focus: u32) -> bool:
+	facets no_gc, fuel
+	if op==0:
+		for i in 0..<s.len: s[i]=0
+		s[1]=now
+		return true
+	if op==5: return s[0]!=0
+	if op==4:
+		for i in 0..<10: s[i]=0
+		s[0]=1
+		return true
+	if s[0]!=0: return false
+	if op==2:
+		if s[2]==0: return false
+		s[2]=0
+		s[3]=0
+		return true
+	if op==3:
+		s[9]=as_u64(height)
+		return true
+	if s[1]!=0 and s[2]==0:
+		s[3]=18446744073709551615
+		if now<=18446744073709551599: s[3]=now+16
+	s[2]=1
+	if op==6:
+		s[10]=s[10]+1
+		for i in 4..<9: s[i]=0
+		return true
+	s[4]=0
+	if visible: s[4]=1
+	s[5]=as_u64(height)
+	s[6]=as_u64(duration)
+	s[7]=as_u64(curve)
+	s[8]=as_u64(focus)
+	return true

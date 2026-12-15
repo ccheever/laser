@@ -14,15 +14,15 @@ package = 'exact-pkg-' + name
 commands = []
 def run(*args, cwd=work, reject=False):
     args = list(map(str,args))
-    res = subprocess.run(args,cwd=cwd,text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
+    res = subprocess.run(args,cwd=cwd,text=True,stdout=subprocess.PIPE,stderr=subprocess.PIPE)
     log = res.stdout
     pretty = ' '.join(args).replace(laser,'laser').replace(str(root),'.').replace(str(work),'$WORK').replace(str(tree),'$RUST_TREE')
     if args[0]=='rustc': pretty = 'rustc oracle/main.rs with Cargo artifacts'
     commands.append(pretty)
     if (res.returncode != 0) != reject:
-        print(pretty,log[-4000:])
+        print(pretty,log[-1800:],res.stderr[-3500:])
         sys.exit('unexpected command status')
-    return log
+    return log + res.stderr if reject or args[0]==laser else log
 
 if not shutil.which("wasm-ld"):
     ld = next(Path(run("rustc","--print","sysroot").strip()).glob("lib/rustlib/*/bin/gcc-ld/wasm-ld"))

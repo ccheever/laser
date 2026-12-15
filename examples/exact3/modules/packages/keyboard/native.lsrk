@@ -1,0 +1,73 @@
+fn kb_number(edit dst: Slice[u8], start, n: u32) -> u32:
+	facets no_gc, fuel
+	var scale: u32=1
+	while n/scale>=10:
+		scale=scale*10
+	var pos=start
+	while scale!=0:
+		dst[pos]=as_u8(48+((n/scale)%10))
+		pos+=1
+		scale=scale/10
+	return pos
+
+// Canonical serde_json object order. The curve and focus stay private.
+@export_abi
+pub fn kb_metrics(visible: bool, height, duration: u32, edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if dst.len<80: return 0
+	var pos=kb_copy(src: b"{\"durationMs\":", edit dst:)
+	pos=kb_number(edit dst:,start: pos,n: duration)
+	pos+=kb_copy(src: b",\"heightPx\":",edit dst: dst.tail_mut(pos))
+	pos=kb_number(edit dst:,start: pos,n: height)
+	pos+=kb_copy(src: b",\"visible\":",edit dst: dst.tail_mut(pos))
+	if visible: return pos+kb_copy(src: b"true}",edit dst: dst.tail_mut(pos))
+	return pos+kb_copy(src: b"false}",edit dst: dst.tail_mut(pos))
+
+// The edge owns observations. Host words store high water time and the
+// length of the published history, which survives destruction.
+@export_abi
+pub fn kb_native(edit host: Slice[u64], event: u32, now: u64, flag: bool) -> u64:
+	if event==0:
+		host[0]=0
+		host[1]=0
+	if event==1 and now>host[0]: host[0]=now
+	if event==2:
+		if not flag: return 0
+		host[1]=host[1]+1
+		return host[1]
+	if event==3:
+		if flag: return 2
+		return 1
+	if event==4:
+		if flag: return 3
+		if now!=0: return 4
+		return 5
+	if event==5: return 6
+	return host[0]
+
+// Insert once or consume by id. The leading cell is a length. Refusal
+// at capacity leaves all slots intact. Return a one-based payload slot.
+@export_abi
+pub fn kb_queue(edit ids: Slice[u64], id: u64, insert: bool) -> u32:
+	facets no_gc, fuel
+	if ids.len==0 or ids[0]>=as_u64(ids.len): return 0
+	let n=as_u32(ids[0])
+	let end=n+1
+	for i in 1..<end:
+		if ids[i]==id:
+			if not insert:
+				ids[i]=ids[n]
+				ids[0]=as_u64(n-1)
+			return i
+	if not insert or end>=ids.len: return 0
+	ids[end]=id
+	ids[0]=as_u64(end)
+	return end
+
+@export_abi
+pub fn kb_scenario(step: u32) -> u32:
+	if step==0: return 1
+	if step==1: return 2
+	if step==2 or step==4: return 3
+	if step==3: return 4
+	return 5
