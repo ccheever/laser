@@ -85,6 +85,9 @@ pub fn test_la_txn_table() -> bool:
 pub fn test_la_txn_product_guard() -> bool:
 	facets fuel
 	var dst: FixedArray[u32, 2]=fixed_new()
+	var rows: FixedArray[u64, 26]=fixed_new()
+	var b=la_budget_new(1)
+	if la_txn_first_receipt(rows: rows.as_slice(), root: 1, edit budget: b) or b.spent!=0: return false
 	return la_txn_seeded_leaf_storage(argc: 9, edit extra: dst.as_mut_slice())==0
 
 pub fn test_la_txn_wide_parent() -> bool:
