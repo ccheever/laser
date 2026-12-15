@@ -177,3 +177,19 @@ by default. The release run includes all three delivery tests. The
 input module has three additional inline tests. Since the delivery,
 contact and dependent runs overlap normal configurations, their counts
 are reported separately.
+
+## Compiler update 378c10b8
+
+The events join passed the new unresolved-call check. A declaration
+scan found no duplicate names, eq_at calls, floating-point arithmetic,
+signed 64-bit slices or arenas in this implementation. The largest
+events local in the portable build is a table of 256 u32 indices.
+The large test arrays are confined to the native parity harness.
+The standalone Wasm replay lends its large buffers from JavaScript.
+
+The contact mutation probe selects the transitive closure of the K
+entry points used by the committed contact vectors in a fresh core
+copy. It also checks every available capacity through an exact fit,
+the inactive slot configuration and malformed inputs. All 40 faults
+in the default sample were refused. The full harness regenerates
+the selected Rust vectors and checks their contents before replay.
