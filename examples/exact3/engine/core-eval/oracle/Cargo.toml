@@ -18,3 +18,6 @@ path="../../rust/engine/core-eval/tests/format_locales.rs"
 [[test]]
 name="record"
 path="../../rust/engine/core-eval/tests/record.rs"
+[[bin]]
+name="harvest"
+path="harvest.rs"

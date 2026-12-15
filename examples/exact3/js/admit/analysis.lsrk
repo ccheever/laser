@@ -14,7 +14,7 @@ fn ja_matching(t: Slice[u32], start: u32) -> u32:
   var depth: u32=1
   var i=start+1
   while true:
-    let k=ja_kind(t:,i:)
+    let k=t[i*JA_STRIDE]
     if k==JA_EOF: return JA_BAD
     if k==open: depth+=1
     if (open==91 and k==93) or (open==40 and (k==41 or k==JA_CTRL)):
@@ -37,7 +37,7 @@ fn ja_eval(t: Slice[u32], start, close: u32) -> u32:
   var i=start+1
   var mode: u32=0
   while i<=close:
-    let k=ja_kind(t:,i:)
+    let k=t[i*JA_STRIDE]
     if mode==0:
       if depth==32: return JA_DEEP
       if k==JA_STR: mode=1
@@ -64,13 +64,6 @@ fn ja_eval(t: Slice[u32], start, close: u32) -> u32:
       else if k!=JA_STR: return JA_DYNAMIC
     i+=1
   return JA_DYNAMIC
-
-record JaKey:
-  state: u32
-  close: u32
-  lo: u32
-  hi: u32
-  word: u32
 
 fn ja_missing() -> JaKey:
   facets no_gc

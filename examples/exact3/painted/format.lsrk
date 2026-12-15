@@ -1,0 +1,58 @@
+// A field is a length-prefixed UTF-8 Debug atom supplied by its type.
+// Line kinds are accessible, drawing, covered and owned. All layout is K.
+fn painted_sep(kind, index: u32, edit dst: Slice[u8], edit w: PaintedWriter) -> bool:
+	facets no_gc, fuel
+	if kind==2: return painted_bytes(edit dst:, edit w:, s: b"covered=")
+	if kind==3: return painted_bytes(edit dst:, edit w:, s: b"owned=")
+	if index==0: return true
+	if kind==0:
+		if index==4: return painted_bytes(edit dst:, edit w:, s: b" input=")
+		if index==5: return painted_bytes(edit dst:, edit w:, s: b" reachable=")
+	else:
+		if index==2: return painted_bytes(edit dst:, edit w:, s: b" paint=")
+		if index==3: return painted_bytes(edit dst:, edit w:, s: b" text=")
+		if index==4: return painted_bytes(edit dst:, edit w:, s: b" font=")
+		if index==5: return painted_bytes(edit dst:, edit w:, s: b" colour=")
+		if index==6: return painted_bytes(edit dst:, edit w:, s: b" role=")
+		if index==7: return painted_bytes(edit dst:, edit w:, s: b" clip=")
+	return painted_bytes(edit dst:, edit w:, s: b" ")
+
+fn painted_indent(depth: u32, edit dst: Slice[u8], edit w: PaintedWriter) -> bool:
+	facets no_gc, fuel
+	for j in 0..<depth:
+		if not painted_bytes(edit dst:, edit w:, s: b"  "): return false
+	return true
+
+pub fn painted_line(kind, depth: u32, platform: bool, fields: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if kind>3: return -2
+	var w=PaintedWriter(pos: 0, full: false)
+	var pos: u32=0
+	var count: u32=1
+	if kind==0: count=7
+	if kind==1: count=8
+	if not painted_indent(depth:, edit dst:, edit w:): return -1
+	for j in 0..<count:
+		if fields.len-pos<4: return -2
+		let n=fields.read_u32_le(pos)
+		pos+=4
+		if n>fields.len-pos: return -2
+		let rest=fields.tail(pos)
+		let word=rest.take(n)
+		if base_validate(word)!=as_u64(n): return -2
+		if kind==0 and j==6:
+			if n==0: break
+			let nl=painted_bytes(edit dst:, edit w:, s: b"\n")
+			if not painted_indent(depth:, edit dst:, edit w:): return -1
+			let label=painted_bytes(edit dst:, edit w:, s: b"  level=")
+		else:
+			if not painted_sep(kind:, index: j, edit dst:, edit w:): return -1
+		if not painted_bytes(edit dst:, edit w:, s: word): return -1
+		pos+=n
+	if fields.len!=pos: return -2
+	if kind==0 and platform:
+		let newline=painted_bytes(edit dst:, edit w:, s: b"\n")
+		if not painted_indent(depth:, edit dst:, edit w:): return -1
+		let name=painted_bytes(edit dst:, edit w:, s: b"  name=platform")
+	if not painted_bytes(edit dst:, edit w:, s: b"\n") or w.full: return -1
+	return as_i64(w.pos)

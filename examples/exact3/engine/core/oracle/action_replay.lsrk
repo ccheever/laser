@@ -1,0 +1,63 @@
+fn core_replay_numbers(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let n=data.len/16
+	for i in 0..<n:
+		if core_held_bits(data.read_u64_le(16*i))!=data.read_u64_le(16*i+8): return false
+	return n==4107
+
+fn test_core_held_vectors() -> bool:
+	facets no_gc, fuel
+	return core_replay_numbers(CORE_VEC_HELD)
+
+fn core_action_equal(names: Arena[u8], span: CoreSpan, bytes: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let n=span.count
+	if bytes.len!=n: return false
+	for i in 0..<n:
+		if names.at(span.offset+i)!=bytes[i]: return false
+	return true
+
+fn core_replay_actions(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var p: u32=0
+	var names: Arena[u8]=arena_new(0)
+	for i in 0..<240:
+		let tag=as_u32(data[p])
+		let err=core_action_error(tag)
+		let arg=data[p+1]!=0
+		let expected=as_u32(data[p+2])
+		p+=3
+		let a=data.tail(p+1).take(as_u32(data[p]))
+		p+=1+a.len
+		let n=data.tail(p+1).take(as_u32(data[p]))
+		p+=1+n.len
+		let action=data.tail(p+1).take(as_u32(data[p]))
+		p+=1+action.len
+		let name=data.tail(p+1).take(as_u32(data[p]))
+		p+=1+name.len
+		let mark=names.len
+		var fault=core_action_boundary(edit names:, err:, argument: arg, action: a, name: n)
+		if core_action_tag(fault.kind)!=expected or names.len-mark!=action.len+name.len: return false
+		if not core_action_equal(names:, span: fault.action, bytes: action): return false
+		if not core_action_equal(names:, span: fault.name, bytes: name): return false
+		var buffer: FixedArray[u8,256]=fixed_new()
+		let packed=core_action_export(error: tag, argument: arg, action: a, name: n, edit dst: buffer.as_mut_slice())
+		if as_u32(packed)!=expected or as_u32(packed>>32)!=action.len: return false
+		let total=action.len+name.len
+		for j in 0..<total:
+			if buffer[j]!=names.at(mark+j): return false
+	return p==data.len
+
+fn test_core_action_vectors() -> bool:
+	facets no_gc, fuel
+	return core_replay_actions(CORE_VEC_ACTION)
+
+fn test_core_action_rejected_names() -> bool:
+	facets no_gc, fuel
+	var names: Arena[u8]=arena_new(0)
+	let a=core_action_argument(edit names:, err: CoreValueError.Type, action: b"id", name: b"arg")
+	let b=core_action_write(edit names:, err: CoreValueError.Type, name: b"\xc0\x80")
+	if core_action_tag(b.kind)!=3 or names.len!=5: return false
+	if not core_action_equal(names:, span: a.name, bytes: b"arg"): return false
+	var short: FixedArray[u8,1]=fixed_new()
+	return core_action_export(error: 0, argument: true, action: b"x", name: b"y", edit dst: short.as_mut_slice())==3 and short[0]==0

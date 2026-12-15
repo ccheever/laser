@@ -1,0 +1,2 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+studio/api/src/lib.rs,231,src,partial,2,board.lsrk,Declared bounds only

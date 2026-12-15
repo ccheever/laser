@@ -1,0 +1,56 @@
+{
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "host": "macOS-27.0.1-arm64-arm-64bit",
+  "crate": "exact-painted",
+  "sha256": "1c200cb59d01ada8ce094cbbbc2c39430752b46239ddbfbe745d2f065d86f733",
+  "rung1": {
+    "commands": [
+      "$LASER verify $LANE_ROOT/scratch/painted/painted.lsrk --lean --target=native64 --json",
+      "$LASER verify $LANE_ROOT/scratch/painted/painted.lsrk --lean --target=wasm32 --json",
+      "$LASER build $LANE_ROOT/scratch/painted/painted.lsrk --lean --release --emit-abi $LANE_ROOT/scratch/painted --static-lib $LANE_ROOT/scratch/painted/libpainted.a"
+    ],
+    "native64": {
+      "approved": 133,
+      "residual": 103
+    },
+    "wasm32": {
+      "approved": 133,
+      "residual": 103
+    }
+  },
+  "bench": {
+    "commands": [
+      "cargo rustc --offline --locked --release -p exact-painted --example lane_bench -- -Lnative=$LANE_ROOT/scratch/painted -lstatic=painted",
+      "/usr/bin/time -l $LANE_ROOT/scratch/target/release/examples/lane_bench rust",
+      "/usr/bin/time -l $LANE_ROOT/scratch/target/release/examples/lane_bench k",
+      "/usr/bin/time -l $LANE_ROOT/scratch/target/release/examples/lane_bench paired"
+    ],
+    "rust": {
+      "max_rss_bytes": 2031616,
+      "samples": [
+        "822166"
+      ]
+    },
+    "k": {
+      "max_rss_bytes": 2048000,
+      "samples": [
+        "1761125"
+      ]
+    },
+    "paired": {
+      "max_rss_bytes": 2048000,
+      "samples": [
+        "1039334 1872750",
+        "829791 1905250",
+        "830791 1906167",
+        "816500 1927833",
+        "827042 2013084",
+        "836583 1958125",
+        "837666 1881333",
+        "959334 1751458",
+        "958625 1751917"
+      ]
+    }
+  }
+}

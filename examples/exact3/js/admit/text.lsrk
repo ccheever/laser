@@ -115,12 +115,6 @@ fn ja_hex(s: Slice[u8], a, b: u32) -> u32:
     i+=1
   return cp
 
-record JaCursor:
-  pos: u32
-  line: u32
-  used: u32
-  count: u32
-
 fn ja_unicode(s: Slice[u8], edit cur: JaCursor) -> u32:
   facets no_gc, fuel
   let a=cur.pos+2

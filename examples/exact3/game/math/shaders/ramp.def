@@ -1,0 +1,2 @@
+fn ramp_height (rise : f32, x : f32) -> f32
+{ if x <= 0.0f32 { return 0.0f32; } return rise * min(x, 1.0f32); }

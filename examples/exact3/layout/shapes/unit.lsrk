@@ -1,6 +1,0 @@
-// Local exact-layout-unit subset. Coordinates stay raw until projection.
-const SH_SCALE: f64=64.0
-
-fn sh_raw(v: i32) -> f64:
-	facets no_gc
-	return i32_to_f64(v)

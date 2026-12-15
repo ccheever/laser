@@ -1,0 +1,42 @@
+// The high-bit sentinel is below negative infinity in signed key order.
+@export_abi
+pub fn gs_rounded(bits: u32) -> u32:
+	facets no_gc
+	certify no_alloc, no_trap
+	let magnitude=bits&0x7fffffff
+	if magnitude>0x7f800000: return 0x80000000
+	let key=magnitude&0xffffff00
+	if (bits>>31)!=0: return 0-%key
+	return key
+
+@export_abi
+pub fn gs_finite(values: Slice[f32]) -> bool:
+	for i in 0..<values.len:
+		if (f32_to_bits(values[i])&0x7fffffff)>=0x7f800000: return false
+	return true
+
+// The point is validated once, even for an empty walk. Inputs have equal
+// dimension by construction. Accumulate in axis order and round only the key.
+@export_abi
+pub fn gs_distance(point, position: Slice[f32]) -> u32:
+	if point.len!=position.len: return 0x80000000
+	var gap: f32=0.0
+	for i in 0..<point.len:
+		let delta=position[i]-point[i]
+		gap=gap+delta*delta
+	return gs_rounded(f32_to_bits(gap))
+
+// order is 0 for less, 1 for equal, 2 for greater. The caller owns the
+// opaque key and item. Only K decides which to retain and which tie to log.
+@export_abi
+pub fn gs_best(winner, other, candidate: u64, order: u32, greatest, by_walk: bool) -> GsBest:
+	if order==1:
+		var larger=candidate
+		if winner>larger: larger=winner
+		var tied=other
+		if larger<tied: tied=larger
+		if by_walk or winner<candidate: return GsBest(winner:, other: tied, take: 0)
+		return GsBest(winner: candidate, other: tied, take: 1)
+	if (order==0 and not greatest) or (order==2 and greatest):
+		return GsBest(winner: candidate, other: 18446744073709551615, take: 1)
+	return GsBest(winner:, other:, take: 0)

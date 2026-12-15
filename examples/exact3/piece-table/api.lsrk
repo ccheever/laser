@@ -77,6 +77,12 @@ fn pt_syntax(s: Slice[u8], p: PtState, edit w: PtWriter, edit dst: Slice[u8]) ->
 		step3+=1
 	if p.err==3:
 		let ok2268=pt_put(edit w:, edit dst:, v: b"\nduplicate key")
+	else if p.err==5:
+		let leading=pt_put(edit w:, edit dst:, v: b"\nunexpected leading zero, expected nothing")
+	else if p.err==6:
+		let prefix=pt_put(edit w:, edit dst:, v: b"\ninvalid type: integer \x60")
+		let integer=pt_write(edit w:, edit dst:, b: s, a: pt_span(lo: stop, hi: stop+marks))
+		let suffix=pt_put(edit w:, edit dst:, v: b"\x60 as i128, expected any valid TOML value")
 	else if p.err==4:
 		let ok2339=pt_put(edit w:, edit dst:, v: b"\nu64 value was too large")
 	else:
@@ -122,12 +128,14 @@ fn pt_ceilings(t: Slice[u64], b: Slice[u8], root: u32, checked: bool, edit w: Pt
 @export_abi
 pub fn pt_run(op: u32, before, after, message, retired, files: Slice[u8], edit t: Slice[u64], edit b: Slice[u8], edit dst: Slice[u8]) -> u64:
 	facets no_gc, fuel
-	if not pt_init(edit t:) or op>3: return ~0
+	if not pt_init(edit t:) or op>4: return ~0
 	var p=pt_state()
 	var w=pt_writer()
 	var good=false
 	if op==0:
 		good=pt_ceiling(edit p:, edit t:, edit b:, s: after, edit w:, edit dst:)
+	else if op==4:
+		good=pt_revision(edit p:, edit t:, edit b:, before:, after:, message:, retired:, files:, edit w:, edit dst:)
 	else:
 		let new=pt_validate(edit p:, edit t:, edit b:, s: after, edit w:, edit dst:)
 		good=new!=0

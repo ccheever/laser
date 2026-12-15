@@ -1,0 +1,25 @@
+fn core_table_import(data: Slice[u64]) -> CoreTableCounters:
+	facets no_gc
+	return CoreTableCounters(// DECODE)
+
+fn core_table_store(edit dst: Slice[u64], c: CoreTableCounters) -> bool:
+	facets no_gc
+	if dst.len!=21: return false
+	// ENCODE
+	return true
+
+@export_abi
+pub fn core_table_publish(edit state: Slice[u64], next: Slice[u64]) -> bool:
+	facets no_gc
+	if state.len!=21 or next.len!=21: return false
+	var work=CoreTableWork(counts: core_table_import(state))
+	let applied=core_table_work_count(edit work:, next: core_table_import(next))
+	return core_table_store(edit dst: state, c: core_table_work_read(work))
+
+@export_abi
+pub fn core_table_read(debug: bool, state: Slice[u64], edit dst: Slice[u64]) -> bool:
+	facets no_gc
+	if not debug: return core_table_store(edit dst:, c: core_table_work_read_release())
+	if state.len!=21: return false
+	let work=CoreTableWork(counts: core_table_import(state))
+	return core_table_store(edit dst:, c: core_table_work_read(work))

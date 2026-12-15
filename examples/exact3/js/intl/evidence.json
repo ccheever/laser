@@ -1,0 +1,88 @@
+{
+  "host": "Linux-7.0.0-44-generic-x86_64-with-glibc2.43",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "entry": "./check.sh",
+  "setup": [
+    "cargo run --offline --locked --release --manifest-path $WORK/ref/Cargo.toml --example vectors"
+  ],
+  "catalogue": {
+    "source_sha256": "00e14e0bfff245544729c1d1f219f92cc8c5c14b4203d1e4809af129e86bb5ef",
+    "rung1": [
+      "$LASER verify $WORK/catalogue.lsrk --lean --target=native64 --json",
+      "$LASER build $WORK/catalogue.lsrk --lean --release --target=native64 --emit-abi $WORK --static-lib $WORK/libintl_k.a"
+    ],
+    "native64": {
+      "approved": 168,
+      "residual": 159
+    },
+    "rung2": [
+      "$LASER test $WORK/catalogue_test.lsrk --json",
+      "$LASER test $WORK/catalogue_bad.lsrk --json",
+      "$LASER test $WORK/catalogue_bad.lsrk --json",
+      "$LASER test $WORK/catalogue_bad.lsrk --json",
+      "$LASER test $WORK/catalogue_bad.lsrk --json",
+      "$LASER test $WORK/catalogue_bad.lsrk --json",
+      "$LASER test $WORK/catalogue_bad.lsrk --json",
+      "$LASER test $WORK/catalogue_bad.lsrk --json",
+      "$LASER test $WORK/catalogue_bad.lsrk --json",
+      "$LASER test $WORK/catalogue_bad.lsrk --json"
+    ],
+    "tests": 29,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "vectors_sha256": "b2b0cb74ccf6d31efe911420e50d36b724d41895fed65a154ba4c365ea82e8b4",
+    "assertions": 55,
+    "rejected": [
+      [
+        "limit=3",
+        "limit=4"
+      ],
+      [
+        "limit=0",
+        "limit=1"
+      ],
+      [
+        "notation==0",
+        "notation<=1"
+      ],
+      [
+        "if a!=b or code_a.len",
+        "if false or code_a.len"
+      ],
+      [
+        "if code_a[i]!=code_b[i]",
+        "if code_a[i]==code_b[i]"
+      ],
+      [
+        "if digits[end]>=5",
+        "if digits[end]>5"
+      ],
+      [
+        "319-k)-scale",
+        "319-k)-0"
+      ],
+      [
+        "end=padded",
+        "end=end"
+      ],
+      [
+        "if exp==2047: return -2",
+        "if exp==2047: return -1"
+      ]
+    ],
+    "wasm_commands": [
+      "$LASER verify $WORK/catalogue_test.lsrk --lean --target=wasm32 --json",
+      "$LASER build $WORK/catalogue_test.lsrk --lean --release --target=wasm32 -o $WORK/catalogue.wasm",
+      "node oracle/wasm.js $WORK/catalogue.wasm"
+    ],
+    "wasm32": {
+      "approved": 253,
+      "residual": 159,
+      "passed": 29
+    }
+  }
+}

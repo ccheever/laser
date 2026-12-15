@@ -48,3 +48,9 @@ pub fn test_sf_inventory_and_text() -> bool:
 	let good=sf_reply(status: 5, length: 0, reason: b"\xf0\x90\x80\x80")
 	let bad=sf_reply(status: 5, length: 0, reason: b"\xed\xa0\x80")
 	return good.status==5 and bad.status==6
+
+pub fn test_sf_equal_reason() -> bool:
+	facets no_gc, fuel
+	if sf_equal(a: 4, b: 5, x: b"same", y: b"same"): return false
+	if sf_equal(a: 4, b: 4, x: b"X", y: b"Y"): return false
+	return sf_equal(a: 4, b: 4, x: b"\xc3\xa9", y: b"\xc3\xa9")

@@ -1,0 +1,244 @@
+fn op_reset(edit ev: Slice[u64]) -> unit:
+	facets no_gc, fuel
+	for i in 0..<16:
+		ev[i]=0
+	ev[0]=7
+
+fn op_group(data: Slice[u8], edit ev: Slice[u64], slot: u32) -> u32:
+	facets no_gc, fuel
+	let n=as_u32(ev[4])
+	let r=32+12*slot
+	for i in 0..<n:
+		let other=as_u32(ev[128+i])
+		if other==slot: return i
+		let x=32+12*other
+		if ev[r]==ev[x] and ev[r+1]==ev[x+1]:
+			if op_same_key(data:, a: ev, x: r+4, b: ev, y: x+4, n: as_u32(ev[r+1])): return i
+	ev[128+n]=as_u64(slot)
+	ev[4]+=1
+	return n
+
+// Preserve first mention order even when the first assignment is a no-op.
+fn op_propose(edit ev: Slice[u64], group, field: u32, v: OpValue, changed: bool) -> unit:
+	facets no_gc, fuel
+	let n=as_u32(ev[5])
+	var index=n
+	for i in 0..<n:
+		let p=136+4*i
+		if (ev[p]&255)==as_u64(group) and ev[p+1]==as_u64(field):
+			index=i
+			break
+	if index==n: ev[5]+=1
+	let dest=136+4*index
+	ev[dest]=as_u64(group)
+	if changed: ev[dest]+=256
+	ev[dest+1]=as_u64(field)
+	let saved=op_store(edit words: ev, p: dest+2, v:)
+
+// Compact the live groups and proposals after successful execution only.
+fn op_publish(edit ev: Slice[u64]) -> u64:
+	facets no_gc, fuel
+	let groups=as_u32(ev[4])
+	let n=as_u32(ev[5])
+	var live: u32=0
+	for g in 0..<groups:
+		var any=false
+		for i in 0..<n:
+			let p=136+4*i
+			if ev[p]==256+as_u64(g):
+				ev[p]=512+as_u64(live)
+				any=true
+		if any:
+			ev[128+live]=ev[128+g]
+			live+=1
+	var fields: u32=0
+	for i in 0..<n:
+		let src=136+4*i
+		if ev[src]>=512:
+			let dst=136+4*fields
+			ev[dst]=ev[src]-512
+			for j in 1..<4:
+				ev[dst+j]=ev[src+j]
+			fields+=1
+	ev[4]=as_u64(live)
+	ev[5]=as_u64(fields)
+	ev[12]=ev[4]
+	ev[13]=ev[5]
+	if fields==0: return 1
+	return 0
+
+fn op_compare(data: Slice[u8], a, b: OpValue, relation: u8) -> bool:
+	facets no_gc, fuel
+	if relation<=1: return op_equal(data:, a:, b:)==(relation==0)
+	let x=as_i64(a.bits)
+	let y=as_i64(b.bits)
+	if relation==2: return x<y
+	if relation==3: return x<=y
+	if relation==4: return x>y
+	return x>=y
+
+fn op_bool(flag: bool) -> OpValue:
+	if flag: return OpValue(ty: 3, bits: 1)
+	return OpValue(ty: 3, bits: 0)
+
+// Only op_decode supplies offsets. The fault test corrupts one checked
+// parameter reference to exercise the defensive interpreter path.
+fn op_run(data: Slice[u8], cache: Slice[u32], args, rows: Slice[u64], edit ev: Slice[u64], observe, requests: bool, edit s: Slice[u32]) -> u64:
+	facets no_gc, fuel
+	let params=as_u32(data[12])
+	if args.len!=2*params: return 4
+	for i in 0..<params:
+		if args[2*i]!=as_u64(data[13+i]): return 4
+	var stack: FixedArray[u64,24]=fixed_new()
+	var sp: u32=0
+	var reply: u32=0
+	let count=cache[0]
+	for i in 0..<count:
+		ev[6]+=1
+		let p=cache[i+1]
+		let tag=as_u32(data[p])
+		var v=OpValue(ty: 0, bits: 0)
+		if tag==OP_TAG_PARAM:
+			let a=as_u32(data[p+1])
+			if a>=params: return 6
+			v=op_value(words: args, p: a*2)
+		if tag==OP_TAG_TEXT:
+			let n=op_u16(data:, p: p+1)
+			v=OpValue(ty: 1, bits: (as_u64(n)<<32)|as_u64(p+3))
+		if tag==OP_TAG_INT: v=OpValue(ty: 2, bits: data.read_u64_le(p+1))
+		if tag==OP_TAG_BOOL: v=op_bool(flag: data[p+1]!=0)
+		if tag==OP_TAG_FIELD or tag==OP_TAG_SET:
+			var slot=as_u32(data[p+1])
+			var collection: u32=0
+			var group: u32=0
+			var n: u32=1
+			var event: u32=2
+			if tag==OP_TAG_SET:
+				slot=as_u32(data[p+3])
+				collection=op_u16(data:, p: p+1)
+				n=as_u32(data[p+4])
+				event=3
+				if sp!=n: return 6
+			if as_u64(slot)>=ev[3]: return 6
+			if tag==OP_TAG_SET:
+				if ev[32+12*slot]!=as_u64(collection): return 6
+				group=op_group(data:, edit ev:, slot:)
+			for j in 0..<n:
+				var field=data.read_u32_le(p+2)
+				var want=as_u64(data[p+6])
+				if tag==OP_TAG_SET:
+					field=op_field(data:, p:, i: j)
+					v=op_value(words: stack.as_slice(), p: 2*j)
+					want=v.ty
+				ev[8]+=1
+				var old=OpValue(ty: 0, bits: 0)
+				if requests:
+					if reply==rows.len:
+						ev[15]=23
+						ev[16]=as_u64(slot)
+						ev[17]=as_u64(field)
+						return 7
+					old=op_value(words: rows, p: reply)
+					if old.ty!=0 and not op_valid(data:, v: old):
+						ev[15]=20
+						return 7
+					reply+=2
+				else:
+					old=op_stored(rows:, row: as_u32(ev[392+slot]), field:)
+				if observe: let read=op_observe(edit s:, data:, event:, collection:, slot:, field:, old:, want:)
+				if old.ty!=want:
+					ev[1]=as_u64(slot)
+					ev[2]=as_u64(field)
+					return 5
+				if tag==OP_TAG_SET:
+					let proposed=op_propose(edit ev:, group:, field:, v:, changed: not op_equal(data:, a: old, b: v))
+				else:
+					v=old
+			if tag==OP_TAG_SET:
+				sp=0
+				continue
+		if tag==OP_TAG_KEY:
+			let slot=as_u32(data[p+4])
+			if as_u64(slot)!=ev[3] or sp!=as_u32(data[p+3]): return 6
+			let r=32+12*slot
+			ev[r]=as_u64(op_u16(data:, p: p+1))
+			ev[r+1]=as_u64(sp)
+			let words=2*sp
+			for j in 0..<words:
+				ev[r+4+j]=stack[j]
+			sp=0
+			ev[7]+=1
+			if requests:
+				if reply==rows.len:
+					ev[15]=22
+					ev[16]=as_u64(slot)
+					return 7
+				ev[r+2]=rows[reply]
+				ev[r+3]=rows[reply+1]
+				reply+=2
+			else:
+				let row=op_key(data:, rows:, ev:, r:)
+				ev[392+slot]=as_u64(row)
+				ev[r+2]=1
+				ev[r+3]=0
+				if row<rows.len:
+					ev[r+2]=rows[row+2]
+					ev[r+3]=rows[row+3]
+			if ev[r+2]==3:
+				ev[9]=ev[r+3]
+				return 7
+			ev[3]+=1
+			if observe:
+				let event=op_byte(edit s:, v: 1)
+				let key=op_hash_key(edit s:, data:, ev:, r:)
+				let presence=op_byte(edit s:, v: as_u32(ev[r+2]))
+			if ev[r+2]==0: return 3
+			if ev[r+2]==1:
+				ev[1]=as_u64(data[p+5])
+				return 2
+			continue
+		if tag==OP_TAG_REQUIRE or tag==OP_TAG_NOT or tag==OP_TAG_BYTES:
+			if sp==0: return 6
+			sp-=1
+			let top=op_value(words: stack.as_slice(), p: 2*sp)
+			if tag==OP_TAG_BYTES:
+				if top.ty!=1: return 6
+				v=OpValue(ty: 2, bits: top.bits>>32)
+			else:
+				if top.ty!=3: return 6
+				if tag==OP_TAG_REQUIRE:
+					if sp!=0: return 6
+					if top.bits==0:
+						ev[1]=as_u64(data[p+1])
+						return 2
+					continue
+				v=op_bool(flag: top.bits==0)
+		if tag>=OP_TAG_COMPARE and tag<=OP_TAG_OR:
+			if sp<2: return 6
+			sp-=2
+			let a=op_value(words: stack.as_slice(), p: 2*sp)
+			let b=op_value(words: stack.as_slice(), p: 2*sp+2)
+			if a.ty!=b.ty: return 6
+			if tag==OP_TAG_COMPARE:
+				if data[p+1]>1 and a.ty!=2: return 6
+				v=op_bool(flag: op_compare(data:, a:, b:, relation: data[p+1]))
+			else:
+				if a.ty!=3: return 6
+				if tag==OP_TAG_AND: v=op_bool(flag: a.bits!=0 and b.bits!=0)
+				if tag==OP_TAG_OR: v=op_bool(flag: a.bits!=0 or b.bits!=0)
+		if sp>=OP_MAX_STACK or v.ty==0: return 6
+		let pushed=op_store(edit words: stack.as_mut_slice(), p: sp*2, v:)
+		sp+=1
+	if sp!=0: return 6
+	return op_publish(edit ev:)
+
+fn op_evaluate(data: Slice[u8], cache: Slice[u32], args, rows: Slice[u64], edit ev: Slice[u64], observe, requests: bool, edit s: Slice[u32]) -> u64:
+	facets no_gc, fuel
+	certify no_alloc
+	let verdict=op_run(data:, cache:, args:, rows:, edit ev:, observe:, requests:, edit s:)
+	ev[0]=verdict
+	if verdict>=2:
+		ev[4]=0
+		ev[5]=0
+	if verdict==7: ev[3]=0
+	return verdict

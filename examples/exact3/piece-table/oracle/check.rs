@@ -3,8 +3,12 @@ mod k {
 }
 use exact_piece_table as reference;
 fn main() {
+    if std::env::args().nth(1).as_deref() == Some("bench") {
+        return bench();
+    }
     scan();
     tables();
+    revisions();
     let mut x = 4921u32;
     for i in 0..1000 {
         x = x.wrapping_mul(1664525).wrapping_add(1013904223);
@@ -21,52 +25,241 @@ fn main() {
     println!("1000 classifications matched");
 }
 
-fn scan(){
-    let mut x=914u32;
-    let mut src=String::new();
-    let tokens=["r##\"","*/","/*","//","'a'","'\\u{ab}'","'é'","r#r","cr\"","\"##","\n","\r\n","\t","😀","\\\"","'\\x44'","\x0b","\x0c"," "];
+fn scan() {
+    let mut x = 914u32;
+    let mut src = String::new();
+    let tokens = [
+        "r##\"",
+        "*/",
+        "/*",
+        "//",
+        "'a'",
+        "'\\u{ab}'",
+        "'é'",
+        "r#r",
+        "cr\"",
+        "\"##",
+        "\n",
+        "\r\n",
+        "\t",
+        "😀",
+        "\\\"",
+        "'\\x44'",
+        "\x0b",
+        "\x0c",
+        " ",
+    ];
     for i in 0..2500 {
-        if i%90==0 {src.clear();}
-        x=x.wrapping_mul(1664525).wrapping_add(1013904223);
-        src.push_str(tokens[x as usize%tokens.len()]);
-        for f in ["a.rs","a.ts"] {
-            assert_eq!(k::pt_lines(f.as_bytes(),src.as_bytes()).unwrap(),reference::source_lines(f,&src) as u64,"{src:?}");
+        if i % 90 == 0 {
+            src.clear();
+        }
+        x = x.wrapping_mul(1664525).wrapping_add(1013904223);
+        src.push_str(tokens[x as usize % tokens.len()]);
+        for f in ["a.rs", "a.ts"] {
+            assert_eq!(
+                k::pt_lines(f.as_bytes(), src.as_bytes()).unwrap(),
+                reference::source_lines(f, &src) as u64,
+                "{src:?}"
+            );
         }
     }
     println!("5000 source counts matched");
 }
-fn run(op:u32,old:&str,new:&str,msg:&str,ret:&str,files:&str)->Result<String,String>{
- let n=old.len()+new.len()+files.len()+ret.len()+64;
- let mut t=vec![42;n*12];
- let mut b=vec![0;n];
- let mut dst=vec![0;4096+n*2];
- let status=k::pt_run(op,old.as_bytes(),new.as_bytes(),msg.as_bytes(),ret.as_bytes(),files.as_bytes(),&mut t,&mut b,&mut dst).unwrap();
- assert_ne!(status,u64::MAX,"{op} {n}");
- dst.truncate(status as u32 as usize);
- let s=String::from_utf8(dst).unwrap();
- if status>>32==0 {Ok(s)} else {Err(s)}
+fn run(op: u32, old: &str, new: &str, msg: &str, ret: &str, files: &str) -> Result<String, String> {
+    let n = old.len() + new.len() + files.len() + ret.len() + 64;
+    let mut t = vec![42; n * 12];
+    let mut b = vec![0; n];
+    let mut dst = vec![0; 4096 + n * 2];
+    let status = k::pt_run(
+        op,
+        old.as_bytes(),
+        new.as_bytes(),
+        msg.as_bytes(),
+        ret.as_bytes(),
+        files.as_bytes(),
+        &mut t,
+        &mut b,
+        &mut dst,
+    )
+    .unwrap();
+    assert_ne!(status, u64::MAX, "{op} {n}");
+    dst.truncate(status as u32 as usize);
+    let s = String::from_utf8(dst).unwrap();
+    if status >> 32 == 0 {
+        Ok(s)
+    } else {
+        Err(s)
+    }
 }
-fn tables(){
- let full=std::fs::read_to_string(format!("{}/rust/pieces.toml",env!("LANE_ROOT"))).unwrap();
- let check=|s:&str|{
-    let expected=reference::ceilings(s).map(|map| map.into_iter().map(|(k,v)|format!("{k}\0{v}\0")).collect::<String>());
-    assert_eq!(run(2,"",s,"","",""),expected,"{}",s.chars().take(120).collect::<String>());
- };
- check(&full);
- for s in ["","piece=1","piece=[{}]","[[piece]]\nceiling=10\nceiling=12\npath='leaf'\n","[[piece]]\npath='leaf'\nceiling=10\nceiling=12\n","[[piece]]\npath='a'\n[[piece]]\npath='a'","piece=[{path=\"\\u00e9\",ceiling=0x10}]"] {check(s);}
- for shape in ["grow=''","grow=[1]","grow=[[1]]","grow=[[1,'',3]]","grow=[[1,'\u{3000}']]","grow=[['1','reason']]","grow=[[1,'x'],[1,'x']]","grow=[[-11,'too low']]","grow=[[9223372036854775807,'a'],[9223372036854775807,'b']]","grow=[[9223372036854775807,'a'],[9223372036854775807,'b'],[-10,'c']]","grow=[[-9223372036854775808,'a'],[9223372036854775807,'b']]"]{
-  check(&format!("[[piece]]\npath='leaf'\nceiling=10\n{shape}\n"));
- }
- for (input,want) in [("",""),("ceiling=1","1"),("ceiling=5\ngrow=[[-2,'a']]","3")] {
-   assert_eq!(run(0,"",input,"","",""),Ok(want.into()));
- }
- let mut x=124375u32;
- for _ in 0..400{
-    x=x.wrapping_mul(1664525).wrapping_add(1013904223);
-    let a=format!("[[piece]]\npath='x'\nceiling={}\ngrow=[[2,'a']]\n",x%12);
-    let b=format!("[[piece]]\npath='x'\nceiling={}\ngrow={}\n",x%12+x%3,["[]","[[2,'a']]","[[2,'b']]","[[-1,'b'],[2,'a']]","[[2,'a'],[-11,'low']]"][(x%5) as usize]);
-    check(&b);
-    assert_eq!(run(3,&a,&b,"","",""),reference::transition(&a,&b).map(|_|String::new()));
- }
- println!("419 ceiling maps or exact errors, 3 single rows and 400 transitions matched");
+fn tables() {
+    let full = std::fs::read_to_string(format!("{}/rust/pieces.toml", env!("LANE_ROOT"))).unwrap();
+    let check = |s: &str| {
+        let expected = reference::ceilings(s).map(|map| {
+            map.into_iter()
+                .map(|(k, v)| format!("{k}\0{v}\0"))
+                .collect::<String>()
+        });
+        assert_eq!(
+            run(2, "", s, "", "", ""),
+            expected,
+            "{}",
+            s.chars().take(120).collect::<String>()
+        );
+    };
+    check(&full);
+    for s in [
+        "",
+        "piece=1",
+        "piece=[{}]",
+        "[[piece]]\nceiling=10\nceiling=12\npath='leaf'\n",
+        "[[piece]]\npath='leaf'\nceiling=10\nceiling=12\n",
+        "[[piece]]\npath='a'\n[[piece]]\npath='a'",
+        "piece=[{path=\"\\u00e9\",ceiling=0x10}]",
+    ] {
+        check(s);
+    }
+    for shape in [
+        "grow=''",
+        "grow=[1]",
+        "grow=[[1]]",
+        "grow=[[1,'',3]]",
+        "grow=[[1,'\u{3000}']]",
+        "grow=[['1','reason']]",
+        "grow=[[1,'x'],[1,'x']]",
+        "grow=[[-11,'too low']]",
+        "grow=[[9223372036854775807,'a'],[9223372036854775807,'b']]",
+        "grow=[[9223372036854775807,'a'],[9223372036854775807,'b'],[-10,'c']]",
+        "grow=[[-9223372036854775808,'a'],[9223372036854775807,'b']]",
+    ] {
+        check(&format!("[[piece]]\npath='leaf'\nceiling=10\n{shape}\n"));
+    }
+    for (input, want) in [
+        ("", ""),
+        ("ceiling=1", "1"),
+        ("ceiling=5\ngrow=[[-2,'a']]", "3"),
+    ] {
+        assert_eq!(run(0, "", input, "", "", ""), Ok(want.into()));
+    }
+    let mut x = 124375u32;
+    for _ in 0..400 {
+        x = x.wrapping_mul(1664525).wrapping_add(1013904223);
+        let a = format!("[[piece]]\npath='x'\nceiling={}\ngrow=[[2,'a']]\n", x % 12);
+        let b = format!(
+            "[[piece]]\npath='x'\nceiling={}\ngrow={}\n",
+            x % 12 + x % 3,
+            [
+                "[]",
+                "[[2,'a']]",
+                "[[2,'b']]",
+                "[[-1,'b'],[2,'a']]",
+                "[[2,'a'],[-11,'low']]"
+            ][(x % 5) as usize]
+        );
+        check(&b);
+        assert_eq!(
+            run(3, &a, &b, "", "", ""),
+            reference::transition(&a, &b).map(|_| String::new())
+        );
+    }
+    println!("419 ceiling maps or exact errors, 3 single rows and 400 transitions matched");
+}
+fn revisions() {
+    let paths = ["a", "a/b", "a/b/c", "a/d", "b", "ax"];
+    let files = ["a", "a/b", "a/b/c/foo", "a/bb", "ax", "a/d/k", "b/f", "y"];
+    let mut x = 123u32;
+    let mut make = || {
+        let mut rows = String::new();
+        for path in paths {
+            x = x.wrapping_mul(1664525).wrapping_add(1013904223);
+            if x % 5 == 0 {
+                continue;
+            }
+            rows += &format!("[[piece]]\npath='{path}'\n");
+            if x % 7 == 0 {
+                continue;
+            }
+            rows += &format!("ceiling={}\n", x % 257);
+            rows += match x % 6 {
+                0 => "grow=[]\n",
+                1 => "grow=[[3,'a']]\n",
+                2 => "grow=[[4,'b']]\n",
+                _ => "",
+            };
+        }
+        rows
+    };
+    let compare = |a: &str, z: &str, msg: &str, ret: &str| {
+        let retired = ret.split_terminator('\0').collect();
+        let rev = reference::revision_transition_retiring(a, z, msg, &retired).unwrap();
+        let mut expected = String::new();
+        for failure in &rev.failures {
+            expected += failure;
+            expected.push('\0');
+        }
+        expected.push('\x01');
+        for (path, limit) in &rev.checked_ceilings {
+            expected += &format!("{path}\0{limit}\0");
+        }
+        expected.push('\x01');
+        for file in files {
+            expected += rev.source_owner(file).unwrap_or("\x01");
+            expected.push('\0');
+        }
+        assert_eq!(
+            run(4, a, z, msg, ret, &files.join("\0")).unwrap(),
+            expected,
+            "{a} -> {z}"
+        );
+    };
+    for i in 0..600 {
+        compare(
+            &make(),
+            &make(),
+            [
+                "",
+                "Ceiling-Reason: \u{2000}",
+                "abc\nCeiling-Reason: ok\n",
+                " Ceiling-Reason:x",
+            ][i % 4],
+            if i % 3 == 0 { "a/b\0ax" } else { "" },
+        );
+    }
+    let huge = paths
+        .iter()
+        .map(|path| format!("[[piece]]\npath='{path}'\nceiling=9223372036854775807\n"))
+        .collect::<String>();
+    let small = "[[piece]]\npath='a'\nceiling=10\n";
+    compare(&huge, small, "", "");
+    compare(small, &huge, "", "");
+    println!("602 revisions matched failures, checked limits and 4816 owners");
+}
+fn bench() {
+    let src = include_str!(concat!(
+        env!("LANE_ROOT"),
+        "/rust/piece-table/src/source.rs"
+    ));
+    let work = |k_first: bool| {
+        let start = std::time::Instant::now();
+        let mut sum = 0;
+        for _ in 0..2000 {
+            let input = std::hint::black_box(src);
+            sum += if k_first {
+                k::pt_lines(b"source.rs", input.as_bytes()).unwrap()
+            } else {
+                reference::source_lines("source.rs", input) as u64
+            };
+        }
+        (sum, start.elapsed().as_nanos())
+    };
+    println!("source.rs 2000 counts, Rust_ns K_ns lines");
+    for i in 0..3 {
+        let (r, k) = if i % 2 == 0 {
+            (work(false), work(true))
+        } else {
+            let k = work(true);
+            (work(false), k)
+        };
+        assert_eq!(r.0, k.0);
+        println!("{} {} {}", r.1, k.1, r.0);
+    }
 }

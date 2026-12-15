@@ -1,0 +1,144 @@
+use exact_governs::cite::scan;
+use serde_json::json;
+use std::hint::black_box;
+
+fn spans(text: &str) -> Vec<u32> {
+    scan(text)
+        .iter()
+        .flat_map(|c| {
+            [
+                c.start as u32,
+                c.end as u32,
+                (c.end + c.section.as_ref().map_or(0, |s| s.len() + 1)) as u32,
+            ]
+        })
+        .collect()
+}
+
+fn inputs() -> Vec<String> {
+    let source = include_str!(concat!(env!("LANE_ROOT"), "/rust/cli/governs/src/cite.rs"));
+    let mut cases: Vec<String> = source
+        .split("#[cfg(test)]")
+        .last()
+        .unwrap()
+        .lines()
+        .filter_map(|line| line.split('"').nth(1))
+        .filter(|s| s.contains("LLP "))
+        .map(String::from)
+        .collect();
+    assert_eq!(cases.len(), 8);
+    cases.extend(
+        [
+            "",
+            "LLP ",
+            "_LLP 0000",
+            "éLLP 9999 or 1122.1234",
+            "LLP 0000 step 2.0",
+            "LLP 0111 AB2a",
+            "LLP 0010 §3...",
+            "LLP 1999.111.222 or 0909 AA12",
+        ]
+        .map(String::from),
+    );
+    let mut seed = 0x5eed_u32;
+    for _ in 0..32 {
+        seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
+        cases.push(format!(
+            "LLP {:04}.{:03} {}",
+            seed % 10000,
+            (seed >> 10) % 1000,
+            ["A2", "step 42.", "§7a", "and 1111", "X", "EE3", "or 6666", "ZZZ0"]
+                [(seed >> 29) as usize]
+        ));
+    }
+    cases
+}
+
+#[cfg(bench)]
+include!(concat!(env!("LANE_ROOT"), "/scratch/abi/gv.rs"));
+
+fn main() {
+    #[cfg(not(bench))]
+    records();
+    #[cfg(bench)]
+    {
+        let data = inputs().join("\n").repeat(8);
+        let expected = spans(&data);
+        let use_k = std::env::args().nth(1).unwrap() == "K";
+        let start = std::time::Instant::now();
+        for _ in 0..1000 {
+            let got = if use_k {
+                let mut dst = vec![0; data.len()];
+                let n = gv_scan(black_box(data.as_bytes()), &mut dst).unwrap();
+                dst.truncate(n as usize);
+                dst
+            } else {
+                spans(black_box(&data))
+            };
+            assert_eq!(got, expected);
+        }
+        println!("{}", start.elapsed().as_nanos());
+    }
+    #[cfg(not(bench))]
+    for text in inputs() {
+        println!("{}", json!(["scan", text, spans(&text)]));
+    }
+}
+
+#[cfg(not(bench))]
+fn records() {
+    use exact_governs::record::{Pattern, Record};
+    let mut cases: Vec<Vec<(String, String)>> = vec![];
+    include!(concat!(env!("LANE_ROOT"), "/scratch/record_inputs.rs"));
+    cases.push(vec![]);
+    let repeated = (
+        "llp/1177-a.rfc.md".to_string(),
+        "# LLP 1177: Abc\n**Type:** RFC\n**Status:** Draft\n".to_string(),
+    );
+    cases.push(vec![repeated.clone(), repeated]);
+    cases.push(vec![(
+        "llp/0000-a.rfc.md".into(),
+        "# LLP 0000: Á\r\n**Governs:** `a/`, `a/`\r\n**Governs:** bad\n## Properties\n".into(),
+    )]);
+    for files in cases {
+        let rec = Record::parse(&files);
+        let docs:Vec<_>=rec.documents.iter().map(|d| {
+            let pats:Vec<_>=d.governs.iter().map(|p|json!({"text":p.text,"line":p.line})).collect();
+            let props:Vec<_>=d.properties.iter().map(|p|json!({"id":p.id,"statement":p.statement,"check":p.check,"status":p.status,"line":p.line})).collect();
+            json!({"file":d.file,"number":d.number,"title":d.title,"stated":d.stated,"stub":d.stub,"governs":pats,"properties":props,"supersedes":d.supersedes,"superseded_by":d.superseded_by})
+        }).collect();
+        let problems: Vec<_> = rec
+            .problems
+            .iter()
+            .map(|p| json!({"range":p.range,"message":p.message}))
+            .collect();
+        println!(
+            "{}",
+            json!([1,files,{"documents":docs,"problems":problems}])
+        );
+    }
+    for text in ["vendor/taffy/", "Cargo.toml"] {
+        let p = Pattern {
+            text: text.into(),
+            line: 1,
+        };
+        for path in [
+            "vendor/taffy",
+            "vendor/taffy/src/lib.rs",
+            "vendor/taffyx",
+            "vendor",
+            "",
+            "Cargo.toml",
+            "Cargo.toml/x",
+        ] {
+            println!(
+                "{}",
+                json!([
+                    "pattern",
+                    [text, path],
+                    [p.is_dir(), p.contains(path), p.within(path)]
+                ])
+            );
+        }
+    }
+}

@@ -1,0 +1,111 @@
+{
+  "compiler": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+  "passed": true,
+  "rungs": {
+    "1": {
+      "audit": {
+        "approved": 455,
+        "residual": 255
+      },
+      "commands": [
+        "python3 build/generate.py",
+        "python3 join.py",
+        "laser verify schema.lsrk --target=native64 --lean",
+        "laser build schema.lsrk --release --target=native64 --lean",
+        "laser verify schema.lsrk --target=wasm32 --lean",
+        "laser build schema.lsrk --release --target=wasm32 --lean"
+      ],
+      "native64": {
+        "approved": 1794,
+        "residual": 571
+      },
+      "reader": {
+        "approved": 328,
+        "residual": 223
+      },
+      "wasm32": {
+        "approved": 1794,
+        "residual": 571
+      },
+      "wasm_run": 87
+    },
+    "2": {
+      "commands": [
+        "bash oracle/record.sh",
+        "cmp oracle/vectors.tsv $S/vectors.tsv",
+        "laser test schema.lsrk --target=native64",
+        "oracle/main.rs via oracle/run.sh",
+        "python3 oracle/mutate.py"
+      ],
+      "extra_native": [
+        "alert 4096",
+        "controls 2964, ignore 6912, policy 14, gradient 4096, paint 64 sequences / 2016 children",
+        "detent words 28, order / validation / rotation 5000 each",
+        "vocabulary 1117 rows in 91 families, 326 props, 256 styles, 300 mask pairs/ops"
+      ],
+      "refused": {
+        "bars": 1,
+        "confirmation": 2,
+        "control": 1,
+        "detents": 1,
+        "enums": 1,
+        "font_features": 2,
+        "font_variations": 1,
+        "gradient": 1,
+        "keywords": 1,
+        "metrics": 2,
+        "node": 1,
+        "paint_order": 1,
+        "rotation": 1,
+        "safe_area": 1,
+        "scroll_edge": 1,
+        "symbols": 2,
+        "text": 1,
+        "trees": 1
+      },
+      "tests": {
+        "audit": 6,
+        "reader": 5,
+        "schema": 90
+      },
+      "vector_count": 598,
+      "vectors": {
+        "bars": 16,
+        "confirmation": 33,
+        "control": 20,
+        "detents": 23,
+        "enums": 91,
+        "font_features": 58,
+        "font_variations": 21,
+        "gradient": 20,
+        "keywords": 38,
+        "metrics": 31,
+        "node": 38,
+        "paint_order": 20,
+        "rotation": 23,
+        "safe_area": 46,
+        "scroll_edge": 19,
+        "symbols": 45,
+        "text": 32,
+        "trees": 24
+      }
+    },
+    "3": {
+      "commands": [
+        "python3 oracle/adapter/run.py"
+      ],
+      "counts": {
+        "exact-scene-images": {
+          "ignored": 1,
+          "passed": 37
+        },
+        "exact-schema": {
+          "ignored": 0,
+          "passed": 12
+        }
+      }
+    }
+  }
+}

@@ -1,19 +1,19 @@
-rust_path,rust_lines,status,k_paths,evidence,notes
-game/host/src/anchors.rs,161,complete,anchors.lsrk,tests/anchors.lsrk and oracle/geometry.rs,K allocated row storage
-game/host/src/audio.rs,78,untouched,,,
-game/host/src/lib.rs,226,untouched,,,
-game/host/src/placement.rs,16,complete,placement.lsrk,oracle/check.rs,exact clamp
-game/host/src/queue.rs,269,untouched,,,
-game/host/src/record.rs,72,untouched,,,
-game/host/src/scale.rs,220,complete,scale.lsrk,tests/render_scale.lsrk and oracle/geometry.rs,split open protocol
-game/host/src/text.rs,18,untouched,,,
-game/host/src/view.rs,27,complete,view.lsrk,oracle/geometry.rs,zero dimensions signal refusal
-game/host/tests/drive.rs,1011,untouched,,,
-game/host/tests/interim/mod.rs,597,untouched,,,
-game/host/tests/interim/picture.rs,183,untouched,,,
-game/host/tests/laws/mod.rs,448,untouched,,,
-game/host/tests/mutations/mod.rs,309,untouched,,,
-game/host/tests/placement.rs,60,complete,tests/placement.lsrk,laser test,310 intervals and endpoints
-game/host/tests/render_scale.rs,52,complete,tests/render_scale.lsrk,laser test,both cases
-game/host/tests/review/mod.rs,1070,untouched,,,
-game/host/tests/stamps/mod.rs,154,untouched,,,
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+game/host/src/anchors.rs,161,src,complete,3,anchors.lsrk,K writes bounded rows in caller storage
+game/host/src/audio.rs,78,src,untouched,0,,platform interface retained by host under PORTING.md
+game/host/src/lib.rs,226,src,partial,3,types.lsrk interface.lsrk bytes.lsrk placement.lsrk,world dispatch and host types remain
+game/host/src/placement.rs,16,src,complete,3,placement.lsrk,exact clamp
+game/host/src/queue.rs,269,src,complete,3,queue.lsrk,device payload by value or opaque u64 identity
+game/host/src/record.rs,72,src,complete,3,record.lsrk,split writer and exact field identity
+game/host/src/scale.rs,220,src,complete,3,scale.lsrk,split open protocol
+game/host/src/text.rs,18,src,untouched,0,,platform interface retained by host under PORTING.md
+game/host/src/view.rs,27,src,complete,3,view.lsrk,zero dimensions signal refusal
+game/host/tests/drive.rs,1011,test,replayed,3,oracle/replay.lsrk oracle/player.lsrk oracle/ledger.lsrk,fixture stays Rust and calls captured by oracle/harvest.py
+game/host/tests/interim/mod.rs,597,test,replayed,3,oracle/replay.lsrk oracle/player.lsrk oracle/ledger.lsrk,fixture stays Rust and calls captured by oracle/harvest.py
+game/host/tests/interim/picture.rs,183,test,replayed,3,oracle/replay.lsrk oracle/player.lsrk oracle/ledger.lsrk,fixture stays Rust and calls captured by oracle/harvest.py
+game/host/tests/laws/mod.rs,448,test,replayed,3,oracle/replay.lsrk oracle/player.lsrk oracle/ledger.lsrk,fixture stays Rust and calls captured by oracle/harvest.py
+game/host/tests/mutations/mod.rs,309,test,complete,3,tests/mutations.lsrk tests/record.lsrk oracle/mutate.py,source mutations outside the library
+game/host/tests/placement.rs,60,test,complete,3,tests/placement.lsrk,310 intervals and endpoints
+game/host/tests/render_scale.rs,52,test,complete,3,tests/render_scale.lsrk,both cases
+game/host/tests/review/mod.rs,1070,test,replayed,3,oracle/replay.lsrk oracle/player.lsrk oracle/ledger.lsrk,fixture stays Rust and calls captured by oracle/harvest.py
+game/host/tests/stamps/mod.rs,154,test,replayed,3,oracle/replay.lsrk oracle/player.lsrk oracle/ledger.lsrk,fixture stays Rust and calls captured by oracle/harvest.py

@@ -1,0 +1,39 @@
+// One run holds a Rust input and answer followed, for consecutive affine
+// rows only, by the per-word deltas. Both sides advance independently.
+fn la_replay(data: Slice[u8], count: u32) -> u32:
+	facets no_gc, fuel
+	var offset: u32=0
+	var seen: u32=0
+	while offset<data.len:
+		let header=data.read_u32_le(offset)
+		offset+=4
+		let inputs=header&255
+		let outputs=(header>>8)&255
+		let repeats=header>>16
+		if inputs>64 or outputs>64 or repeats==0: return seen+1
+		var src: FixedArray[u32, 64]=fixed_new()
+		var dst: FixedArray[u32, 64]=fixed_new()
+		var expected: FixedArray[u32, 64]=fixed_new()
+		for j in 0..<inputs:
+			src[j]=data.read_u32_le(offset)
+			offset+=4
+		for j in 0..<outputs:
+			expected[j]=data.read_u32_le(offset)
+			offset+=4
+		for k in 0..<repeats:
+			if k!=0:
+				var pos=offset
+				for j in 0..<inputs:
+					src[j]=src[j]+%data.read_u32_le(pos)
+					pos+=4
+				for j in 0..<outputs:
+					expected[j]=expected[j]+%data.read_u32_le(pos)
+					pos+=4
+				if k+1==repeats: offset=pos
+			let n=la_probe(src: src.as_slice(), edit dst: dst.as_mut_slice())
+			seen+=1
+			if n!=outputs: return seen
+			for i in 0..<n:
+				if dst[i]!=expected[i]: return seen
+	if seen!=count: return seen+1
+	return 0

@@ -1,0 +1,58 @@
+fn sv_fact(edit d: Slice[u8], edit w: sv_Writer, i: u32) -> bool:
+	facets no_gc, fuel
+	if i==0: return sv_put(edit d:, edit w:, t: b"no-runtime-error")
+	if i==1: return sv_put(edit d:, edit w:, t: b"termination")
+	if i==2: return sv_put(edit d:, edit w:, t: b"urls")
+	if i==3: return sv_put(edit d:, edit w:, t: b"reachability")
+	if i==4: return sv_put(edit d:, edit w:, t: b"controls")
+	if i==5: return sv_put(edit d:, edit w:, t: b"requests")
+	if i==6: return sv_put(edit d:, edit w:, t: b"single-results")
+	return false
+
+fn sv_fact_id(s: Slice[u32], a: u32) -> u32:
+	facets no_gc, fuel
+	if sv_eq(s:, a: a, t: b"no-runtime-error"): return 0
+	if sv_eq(s:, a: a, t: b"termination"): return 1
+	if sv_eq(s:, a: a, t: b"urls"): return 2
+	if sv_eq(s:, a: a, t: b"reachability"): return 3
+	if sv_eq(s:, a: a, t: b"controls"): return 4
+	if sv_eq(s:, a: a, t: b"requests"): return 5
+	if sv_eq(s:, a: a, t: b"single-results"): return 6
+	return 7
+
+fn sv_scope(edit d: Slice[u8], edit w: sv_Writer, i: u32) -> bool:
+	facets no_gc, fuel
+	if i==0: return sv_put(edit d:, edit w:, t: b"hostless")
+	if i==1: return sv_put(edit d:, edit w:, t: b"web")
+	if i==2: return sv_put(edit d:, edit w:, t: b"ios")
+	if i==3: return sv_put(edit d:, edit w:, t: b"android")
+	if i==4: return sv_put(edit d:, edit w:, t: b"desktop")
+	if i==5: return sv_put(edit d:, edit w:, t: b"game")
+	return false
+
+fn sv_scope_id(s: Slice[u32], a: u32) -> u32:
+	facets no_gc, fuel
+	if sv_eq(s:, a: a, t: b"hostless"): return 0
+	if sv_eq(s:, a: a, t: b"web"): return 1
+	if sv_eq(s:, a: a, t: b"ios"): return 2
+	if sv_eq(s:, a: a, t: b"android"): return 3
+	if sv_eq(s:, a: a, t: b"desktop"): return 4
+	if sv_eq(s:, a: a, t: b"game"): return 5
+	return 6
+
+fn sv_validator(edit d: Slice[u8], edit w: sv_Writer, i: u32) -> bool:
+	facets no_gc, fuel
+	if i==0: return sv_put(edit d:, edit w:, t: b"contract-termination")
+	if i==1: return sv_put(edit d:, edit w:, t: b"contract-effect-footprint-frame")
+	if i==2: return sv_put(edit d:, edit w:, t: b"contract-certify-validator")
+	if i==3: return sv_put(edit d:, edit w:, t: b"contract-validate-vm-lowering")
+	return false
+
+fn sv_validator_id(s: Slice[u32], a: u32) -> u32:
+	facets no_gc, fuel
+	if sv_eq(s:, a: a, t: b"contract-termination"): return 0
+	if sv_eq(s:, a: a, t: b"contract-effect-footprint-frame"): return 1
+	if sv_eq(s:, a: a, t: b"contract-certify-validator"): return 2
+	if sv_eq(s:, a: a, t: b"contract-validate-vm-lowering"): return 3
+	return 4
+
