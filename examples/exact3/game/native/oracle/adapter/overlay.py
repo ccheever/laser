@@ -159,14 +159,7 @@ def install(src):
     body('durable.rs','        exact_game_durable::valid_name(name)?;', '\n    }','''        Self::blob(&self.dir,&self.lock,false,false,2,name,&[],||unreachable!(),||{})''')
     body('durable.rs','        exact_game_durable::valid_name(name)?;', '\n    }','''        let (skip,fail)=self.faults();
         Self::blob(&self.dir,&self.lock,skip,fail,3,name,&[],||unreachable!(),||self.writer.record(Step::DirectoryFlush)).map(|_|())''')
-    body('durable.rs','        names.sort_unstable();','\n    }','''        let mut slots=vec![0;names.len()*65];
-        for (slot,name) in slots.chunks_exact_mut(65).zip(&names){
-            slot[0]=name.len()as u8;
-            slot[1..1+name.len()].copy_from_slice(name.as_bytes());
-        }
-        let mut order=vec![0;names.len()];
-        assert!(gn::gn_store_order(&slots,&mut order).unwrap());
-        Ok(order.into_iter().map(|i|std::mem::take(&mut names[i as usize])).collect())''')
+    body('durable.rs','        let mut names = vec![];', '\n    }',P('oracle/adapter/list.rs').read_text())
     body('durable.rs','fn create_durable(', 'fn refused(','''fn gn_failure(status:u32,size:usize)->Refusal{
     match status {101=>Refusal::Unavailable,102=>Refusal::Quota{size},103=>Refusal::Fault,104=>Refusal::Name,_=>unreachable!()}
 }

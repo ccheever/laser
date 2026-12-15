@@ -153,7 +153,7 @@ def replay(line):
         names='z Z a _ a.a a2 a- Aa b 0 9 aa'.split()
         packed=b''.join(bytes([len(n)])+n.encode().ljust(64,b'\0') for n in names)
         yield 'var dst: FixedArray[u32, 12]=fixed_new()'
-        yield f'if not gn_store_order(names: {literal(packed.hex())},edit order: dst.as_mut_slice()): return false'
+        yield f'if not gn_order_case(names: {literal(packed.hex())},edit order: dst.as_mut_slice()): return false'
         yield 'return '+' and '.join(f'dst[{i}]=={x}' for i,x in enumerate(row))
     elif op=='atlas':
         yield 'var buf: FixedArray[u8, 128]=fixed_new()'
