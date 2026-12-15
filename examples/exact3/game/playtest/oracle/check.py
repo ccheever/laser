@@ -274,7 +274,19 @@ def main():
     raw=rust()
     if bench:
         print(raw,end='')
-        Path('oracle/bench.csv').write_text(raw)
+        (work/'bench.csv').write_text(raw)
+        memory=['arm,checksum,peak_rss_kib']
+        for arm in ['rust','k']:
+            with (work/(arm+'.checksum')).open('wb') as out:
+                pid=os.posix_spawn(str(work/'stock'),[str(work/'stock'),arm],os.environ,
+                                   file_actions=[(os.POSIX_SPAWN_DUP2,out.fileno(),1)])
+                _,status,usage=os.wait4(pid,0)
+                assert status==0
+            checksum=(work/(arm+'.checksum')).read_text().strip()
+            rss=usage.ru_maxrss//1024 if sys.platform=='darwin' else usage.ru_maxrss
+            memory.append(f'{arm},{checksum},{rss}')
+        print('\n'.join(memory))
+        (work/'memory.csv').write_text('\n'.join(memory)+'\n')
         return
     (work/'vectors.txt').write_text(raw)
     assert raw==Path('oracle/vectors.txt').read_text(), 'Rust vector drift'
@@ -313,7 +325,7 @@ def audit(body):
     assert run('node','oracle/wasm.mjs',wasm).startswith(f'{total} ')
     result=run('python3','-B','oracle/audit.py')
     print(result.splitlines()[-1],flush=True)
-    table=Path('oracle/independent.tsv').read_bytes()
+    table=(work/'independent.tsv').read_bytes()
     report['independent']=dict(guard=total,guard_wasm=total,seed=1,per_file=4,
         refused=table.count(b'\trefused\t'),sha256=hashlib.sha256(table).hexdigest())
 
@@ -344,4 +356,4 @@ if __name__ == "__main__":
             for index,entry in enumerate(report['commands']):
                 entry['rung']=1 if index<4 else 3 if '/overlay' in entry['cwd'] or entry['cmd'].startswith(('diff ', 'rustc --crate-type=rlib')) else 2
             report['counts']={i:sum(c['rung']==i for c in report['commands']) for i in [1,2,3]}
-            Path('evidence.json').write_text(json.dumps(report,indent=2)+'\n')
+            (work/'evidence.json').write_text(json.dumps(report,indent=2)+'\n')
