@@ -38,7 +38,7 @@ def stock():
 
 from test import joined,test
 from native import cargo
-import hashlib,re
+import hashlib,re,audit,mutations
 
 from results import summary as native_summary,extra_suites,outcome
 
@@ -46,17 +46,21 @@ def build():
     shutil.copyfile("../types.lsrk",d/"types.lsrk")
     src=d/"gestures.lsrk"
     src.write_text(joined())
+    report["base"]=audit.snapshots()
+    report["audit"]=dict(gesture=audit.inspect(src.read_text()))
     v=json.loads(run(laser,"verify",src,"--lean","--json"))
     assert v["ok"] and v["lean_certify_ok"] and v["verification_mode"]=="lean4"
     report["rung1"]=dict(approved=v["lean_approved_sites"],residual=v["lean_total_sites"]-v["lean_approved_sites"],sha256=hashlib.sha256(src.read_bytes()).hexdigest())
     run(laser,"build",src,"--release","--lean","--emit-abi",d,"--static-lib",d/"libgestures.a","--json")
     run(sys.executable,"-B","oracle/motion.py",*sys.argv[1:])
+    report["audit"]["motion"]=audit.inspect((d/"motion/motion.lsrk").read_text())
     if env.get("APPLE_LIBRARIES"):
         Path(env["APPLE_LIBRARIES"]).write_text(str(d/"libgestures.a")+"\n"+str(d/"motion/abi/libmotion.a")+"\n")
 
 def replay():
     rows=stock()
     src=test(d/"traces.lsrk")
+    report["audit"]["tests"]=audit.inspect(src.read_text())
     info=report["rung2"]=dict(vectors=len(rows.splitlines()),seed="0x69a41b2d")
     info["native"]=json.loads(run(laser,"test",src,"--json"))
     assert info["native"]["ok"] and info["native"]["arms"]==["native-o3","native-asan-ubsan","pilot"]
@@ -66,6 +70,16 @@ def replay():
     assert info["wasm32"]["passed"]==info["native"]["passed"]
     from compare import compare
     info["adapted_rows"]=compare(run)
+
+def negative():
+    import entries
+    report.setdefault("rung2",{})["skip_adapter"]=entries.audit(run)
+
+def generated_cases():
+    import generated
+    compare=generated.compare_bytes(run)
+    assert compare["byte_values"]==256 and min(compare["registration"],compare["snapshot_split"])>=1000000
+    report.setdefault("rung2",{})["generated"]=compare
 
 def integrated():
     import dependent,suite
@@ -100,10 +114,10 @@ def integrated():
 def mutate():
     run(sys.executable,'-B','oracle/mutations.py')
     faults=report.setdefault("rung2",{})["mutations"]={}
-    for name in ["bridge","queues","snapshot","reorder"]:
+    for name in mutations.names:
         rows=(d/(name+".tsv")).read_text().splitlines()
         faults[name]=rows
-    assert all(len(rows)==4 and all(row.split("\t")[5]=="refused" for row in rows[1:]) for rows in faults.values())
+    assert all(len(rows)==mutations.limit+1 and all(row.split("\t")[5]=="refused" for row in rows[1:]) for rows in faults.values())
 
 def main():
     assert sys.argv[1:] in ([],["build"],["bench"],["record"],["differential"])
@@ -118,7 +132,7 @@ def main():
         print(run_output)
         return
     failures=[]
-    for action in (replay,mutate,integrated):
+    for action in (replay,negative,generated_cases,integrated,mutate):
         try: action()
         except Exception as error:
             failures.append(action.__name__+" "+str(error).replace(str(d),"$TMPDIR").replace(str(root),".").replace(str(rust),"$RUST_TREE"))

@@ -202,15 +202,13 @@ pub unsafe extern "C" fn exact_gesture_reorder_autoscroll(
     if node.is_null() || axis.is_null() || v.is_null() {
         return false;
     }
-    let Some(h) = session(p).and_then(|a| a.runtime.reorder().autoscroll_hint()) else {
-        return false;
-    };
+    let hint = session(p).and_then(|a| a.runtime.reorder().autoscroll_hint());
     let mut dst = [0; 3];
     if !apple_gesture_reorder_autoscroll(
-        true,
-        h.list_node,
-        h.axis.into(),
-        h.velocity_dp_s,
+        hint.is_some(),
+        hint.as_ref().map_or(0, |h| h.list_node),
+        hint.as_ref().map_or(0, |h| h.axis.into()),
+        hint.as_ref().map_or(0., |h| h.velocity_dp_s),
         &mut dst,
     )
     .unwrap()
@@ -270,9 +268,7 @@ pub unsafe extern "C" fn exact_gesture_reorder_sibling_offsets(
     let r = a.runtime.reorder();
     if let Some(f) = emit {
         for id in r.active_sibling_nodes() {
-            Loan(&mut a.request).call(314, id, 1, || {
-                f(ctx, id, r.sibling_offset(id, &a.engine))
-            });
+            Loan(&mut a.request).call(314, id, 1, || f(ctx, id, r.sibling_offset(id, &a.engine)));
         }
     }
     apple_gesture_reorder_sibling_offsets(r.is_active(), a.engine.settle_time().is_some()).unwrap()
