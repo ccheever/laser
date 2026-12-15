@@ -75,6 +75,10 @@ pub(crate) fn harvest<const SELECT: u32>(p: &Plan, links: Links, host: Admission
         }
         push(&mut results, 6, id.0, &implied);
     }
+    if let Some(regions) = links.regions {
+        let words = cells::program_words(p, column, regions);
+        push(&mut results, 10, regions.kept.is_some() as u32, &words);
+    }
     for contextual in [false, true] {
         let mut regions = vec![0];
         for (r, id) in window_regions(p, contextual) {
@@ -107,3 +111,7 @@ pub(crate) fn harvest<const SELECT: u32>(p: &Plan, links: Links, host: Admission
     )
     .unwrap();
 }
+
+#[cfg(test)]
+#[path = "boundaries.rs"]
+mod boundaries;

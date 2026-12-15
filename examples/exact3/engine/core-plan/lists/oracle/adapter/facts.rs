@@ -18,7 +18,7 @@ fn size(x: usize) -> u32 {
 }
 
 impl Facts {
-    fn value(
+    pub(super) fn value(
         &mut self,
         p: &Plan,
         v: Option<&Value>,

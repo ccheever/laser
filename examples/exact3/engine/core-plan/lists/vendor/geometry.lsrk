@@ -1,30 +1,3 @@
-fn num_is_css_number(word: Slice[u8]) -> bool:
-	facets no_gc
-	certify no_alloc
-	var dot=false
-	var exponent=false
-	var digit=false
-	var sign=true
-	for i in 0..<word.len:
-		let c=as_u32(word[i])
-		if c>=48 and c<=57:
-			digit=true
-		else if sign and (c==43 or c==45):
-			sign=false
-			continue
-		else if c==46 and not dot and not exponent:
-			dot=true
-			digit=false
-		else if (c==69 or c==101) and not exponent and digit:
-			exponent=true
-			digit=false
-			sign=true
-			continue
-		else:
-			return false
-		sign=false
-	return digit
-
 fn num_roundtrip_basis_points(bits: u32) -> NumPoints:
 	let percent=f32_from_bits(bits)
 	let scaled=f32_to_f64(percent)*100.0

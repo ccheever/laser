@@ -13,7 +13,7 @@ the list. No operation yields or spends a session credit.
 | uses_window, enabled, fallback_eager | cp_uses_window, cp_lists_enabled, cp_lists_fallback | K scans borrowed binding facts in declaration order |
 | Options, Options::read, estimate, initial, margin, follow_end | CpOptions, cp_options | K stages all four values and the referenced margin before publication |
 | Margin, Default, parse, resolve | CpMargin, cp_margin_default, cp_margin_parse, cp_margin_resolve | K owns both binary64 values and unit tags by value |
-| every_value | cp_lists_every_value | K tests the literal or closed alternatives against the selected predicate |
+| every_value | cp_lists_every_value, cp_lists_predicate | K tests the literal or closed alternatives against the selected predicate |
 | window_regions, window_arms | cp_lists_window_regions, cp_lists_window_arms | K builds ordered region pairs, arm owners and filled definition set |
 | inspect | cp_lists_inspect | K owns row and box checks and emits ordered reasons paired with admission sites |
 | repair, repair_for | cp_lists_repair, cp_lists_repair_for | K owns the advice table and append order |
@@ -24,9 +24,69 @@ the list. No operation yields or spends a session credit.
 
 The adapter translates typed handles, borrows plan, bytecode, theme, style
 and region provider facts, and passes operations to the original authored
-renderers. Session owns the mounted graph. This table describes the target
-interface. See coverage.csv for what runs today.
+renderers. Session owns the mounted graph. The provider contracts are inputs to this group.
+See coverage.csv for the evidence level of each file.
 
 Run `RUST_TREE=... ./check.sh` in the pinned environment. The benchmark
 `./check.sh bench` measures alternating optimized parse and resolve calls
 on the same margin corpus with a checksum, raw elapsed time and peak RSS.
+
+## Calls and data
+
+The production fragments in join.txt take the frozen schema once.
+For a standalone build, `python3 -B oracle/source.py` prints the joined
+library, including the selected vendored definitions. It takes no input
+from Rust. Use the pinned LASER and LASER_LEAN_CHECK, CARGO_TARGET_DIR,
+LASER_CACHE_DIR and RUST_TREE in the environment. The full check also
+uses kmutate on PATH, rustc 1.100.1, Cargo with the locked offline
+registry, Python and Node. `./check.sh portable` runs through the wasm32
+replay. Only the full invocation writes evidence.json. It exits nonzero
+on any Cargo suite failure, including failures also seen in stock Rust.
+
+The checked cp_lists_query entry takes borrowed u32 tables, string
+bytes, an operation, an id, an argument and scratch output. A return
+of zero rejects the request or unpublished work. 0xffffffff asks for
+a larger output buffer. Other values count published words. Queries
+do not retain pointers. Numbers are raw IEEE bits in low word first
+order. Optional indices use 0xffffffff.
+
+| Op | Input | Reply |
+|---|---|---|
+| 1 | Whole plan | Uses window flag |
+| 2, 3, 4 | Declaration | Enabled, fallback or row padding flag |
+| 5 | Declaration | Reason or zero followed by options and margin |
+| 6 | Declaration, starting order | Count and property, operand tag, value, order records |
+| 7 | Contextual flag | Count and region, declaration pairs |
+| 8 | Contextual flag | Counted arm owners then counted sorted filled definitions |
+| 9 | Declaration | Count and reason, site kind, site index records |
+| 10 | Kept flag | Zero or a tagged cell program with inset and declaration masks |
+
+The first 18 words carry seven table counts, two theme facts, terminal
+and inset settings, selection and property masks, image and kept flags,
+contextual mode and two host flags. Node records use ten words, binding
+records twelve, regions five, component use and slot pairs two and
+component fills three. Remaining spans address handler ids, five-word
+values and opcode, guard pairs. See oracle/adapter/facts.rs for the
+producer and query.lsrk for validation. A caller with only a node-local
+query can lend the declaration and its layout parent, translating ids
+back to the plan after the call. List admission uses the whole plan.
+
+Rust still owns the test plan, backing buffers, erased authored
+program, callback handles and destinations. The adapters project
+facts from the existing bytecode, theme, style, site and region
+providers. K owns all list decisions, its local arm arena, program
+contents, dispatch actions and output order. The bridge translates
+field tags to host types and forwards requests to actual renderers.
+Private Rust modules are replaced only in a scratch copy. The separate
+observer leaves their bodies in place. The original source tree and
+test files stay unchanged.
+
+## Scaffolding
+
+The handwritten Rust adapter is 643 lines across lists, facts, cells
+and margin, including 242 lines of provider projection shared with
+the observer. The oracle has 634 additional Rust lines, 29 Rust lines
+in adapter/audit.rs for skipped-call controls, 479 Python lines,
+175 K test lines, 14 JavaScript lines and four check.sh lines.
+Generated bindings, test literals and vectors are excluded from these
+counts. None of the scaffolding earns coverage.

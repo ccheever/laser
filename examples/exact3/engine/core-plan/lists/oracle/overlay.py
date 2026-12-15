@@ -2,6 +2,8 @@ from pathlib import Path
 import shutil,os,subprocess
 cmd='cargo test --locked --offline --no-fail-fast -p exact-core-plan -p exact-core-cost -- --test-threads=2'.split()
 def execute(mode,rust,work):
+    for ext in ('.tsv','.exit'):
+        (work/(mode+ext)).unlink(missing_ok=True)
     dest=work/'overlay'
     if not dest.exists():
         shutil.copytree(rust,dest,symlinks=True,ignore=shutil.ignore_patterns('target','.git','node_modules'))
@@ -13,6 +15,8 @@ def execute(mode,rust,work):
              CARGO_TARGET_DIR=str(work/(mode+'-target')),CP_LIST_ABI=str(work/'abi'))
     if mode=='probe':
         shutil.copyfile('oracle/adapter/facts.rs',src/'lists/facts.rs')
+        shutil.copyfile('oracle/boundaries.rs',src/'lists/boundaries.rs')
+        with (src/'lists/cells.rs').open('a') as f:f.write(Path('oracle/program.rs').read_text())
         shutil.copyfile('oracle/probe.rs',src/'lists/probe.rs')
         with (src/'lists.rs').open('a') as f:f.write('\nmod facts;\npub(crate) mod probe;\n')
         with (src/'lists/margin.rs').open('a') as f:f.write(Path('oracle/words.rs').read_text())

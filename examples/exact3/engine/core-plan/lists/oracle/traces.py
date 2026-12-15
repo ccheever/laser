@@ -1,5 +1,5 @@
 from pathlib import Path
-import struct,zlib,hashlib
+import struct,zlib
 from replay import literal
 def traces(directory):
     return sorted(set(p.read_bytes() for p in directory.iterdir()),key=lambda x:(len(x),x))

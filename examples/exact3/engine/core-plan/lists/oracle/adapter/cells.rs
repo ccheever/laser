@@ -6,10 +6,10 @@ use exact_core::scene_delta::Field;
 use exact_core::style_ir::{StyleOperand, StylePropId as P, StyleRule, StyleValue};
 use exact_core_eval::Trap;
 pub(crate) fn pads_rows(p: &Plan, parent: NodesId) -> bool {
-    basic(p).query(4, parent.0, 0)[0] != 0
+    Facts::local(p, parent, None).query(4, 0, 0)[0] != 0
 }
 pub(crate) fn rules(p: &Plan, id: NodesId, column: StyleColumn, out: &mut Vec<StyleRule>) {
-    let a = Facts::new::<0>(p, None, Some(column), false).query(6, id.0, out.len() as u32);
+    let a = Facts::local(p, id, Some(column)).query(6, 0, out.len() as u32);
     for item in a[1..].chunks_exact(4) {
         let value = match item[1] {
             1 => StyleValue::Factor(item[2]),

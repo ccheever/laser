@@ -13,7 +13,8 @@ pub fn test_cp_lists_margin_guards() -> u32:
 	var m:FixedArray[u64,4]=fixed_new()
 	var v:FixedArray[u64,2]=fixed_new()
 	if cp_margin_parse(text:b"0%",edit dst:m.as_mut_slice().take_mut(3))!=2: return 1
-	cp_lists_store(m:cp_margin_default(),edit dst:m.as_mut_slice())
+	if cp_lists_default(edit dst:m.as_mut_slice().take_mut(3))!=2: return 9
+	if cp_lists_default(edit dst:m.as_mut_slice())!=0: return 10
 	if m[0]!=f64_to_bits(100.0) or m[0]!=m[1] or m[2]!=1 or m[3]!=1: return 2
 	if cp_margin_resolve(m:m.as_slice().take(3),port:0,edit dst:v.as_mut_slice())!=1: return 3
 	if cp_margin_resolve(m:m.as_slice(),port:0,edit dst:v.as_mut_slice().take_mut(1))!=2: return 4

@@ -16,6 +16,75 @@ pub(crate) mod index {
 }
 
 impl Facts {
+    // A single declaration, optionally with its layout parent. Translate
+    // declaration and binding indices back to the caller's table on output.
+    fn local(p: &Plan, id: NodesId, column: Option<crate::StyleColumn>) -> Self {
+        let n = p.node(id);
+        let parent = column.and_then(|_| exact_core_regions::template::layout_parent(p, &n));
+        let mut f = Self {
+            d: vec![0; 18],
+            text: vec![],
+        };
+        f.d[0] = 1 + parent.is_some() as u32;
+        f.d[9] = (column == Some(crate::StyleColumn::Terminal)) as u32;
+        f.d[10] = column
+            .and_then(crate::vocab::list_row_inset)
+            .map_or(facts::NONE, f32::to_bits);
+        let mut bindings = vec![];
+        let mut events = vec![];
+        for (i, node) in std::iter::once(n)
+            .chain(parent.map(|x| p.node(x)))
+            .enumerate()
+        {
+            let layout = if i == 0 && parent.is_some() {
+                1
+            } else {
+                facts::NONE
+            };
+            f.d.extend([
+                node.node_type as u32,
+                facts::NONE,
+                facts::NONE,
+                layout,
+                facts::NONE,
+                bindings.len() as u32,
+                node.bindings.len,
+                events.len() as u32,
+                node.handlers.len,
+                crate::sites::button(p, &node) as u32,
+            ]);
+            bindings.extend(node.bindings.iter());
+            events.extend(node.handlers.iter().map(|e| p.handler(e).event as u32));
+        }
+        f.d[1] = bindings.len() as u32;
+        let start = f.d.len();
+        let event_start = start + 12 * bindings.len();
+        f.d.resize(event_start, 0);
+        for i in 0..f.d[0] as usize {
+            f.d[25 + 10 * i] += event_start as u32;
+        }
+        f.d.extend(events);
+        for (i, index) in bindings.into_iter().enumerate() {
+            let b = p.binding(index);
+            let v = f.value(p, crate::literal_value(p, &b).as_ref(), &b, None);
+            let at = start + 12 * i;
+            f.d[at..at + 12].copy_from_slice(&[
+                key(&b),
+                b.written as u32,
+                v,
+                0,
+                facts::NONE,
+                0,
+                facts::NONE,
+                facts::NONE,
+                facts::NONE,
+                v,
+                0,
+                0,
+            ]);
+        }
+        f
+    }
     fn query(&self, op: u32, id: u32, arg: u32) -> Vec<u32> {
         let mut dst = vec![0; self.d.len() + 32 + self.d[3] as usize + self.d[6] as usize];
         loop {
@@ -41,10 +110,10 @@ pub fn uses_window(p: &Plan) -> bool {
     basic(p).query(1, 0, 0)[0] != 0
 }
 pub(crate) fn enabled(p: &Plan, id: NodesId) -> bool {
-    basic(p).query(2, id.0, 0)[0] != 0
+    Facts::local(p, id, None).query(2, 0, 0)[0] != 0
 }
 pub(crate) fn fallback_eager(p: &Plan, id: NodesId) -> bool {
-    basic(p).query(3, id.0, 0)[0] != 0
+    Facts::local(p, id, None).query(3, 0, 0)[0] != 0
 }
 pub(crate) fn owned_option(b: &BindingsRow) -> bool {
     k::cp_lists_owned_option(key(b)).unwrap()
@@ -117,17 +186,24 @@ pub(super) fn inspect<const SELECT: u32>(
     host: crate::AdmissionHost,
     count: &mut impl FnMut(String, AdmissionSite),
 ) {
-    let facts = Facts::new::<SELECT>(
-        p,
-        Some((links, host)),
-        None,
-        p.node(id).node_type == crate::vocab::NodeType::List as u8,
-    );
-    let a = facts.query(9, id.0, 0);
+    let n = p.node(id);
+    let (a, node_base, binding_base) = if n.node_type == crate::vocab::NodeType::List as u8 {
+        (
+            Facts::new::<SELECT>(p, Some((links, host)), None, true).query(9, id.0, 0),
+            0,
+            0,
+        )
+    } else {
+        (
+            Facts::local(p, id, None).query(9, 0, 0),
+            id.0,
+            n.bindings.start,
+        )
+    };
     for item in a[1..].chunks_exact(3) {
         let site = match item[1] {
-            0 => AdmissionSite::Node(NodesId(item[2])),
-            1 => AdmissionSite::Binding(exact_plan::BindingsId(item[2])),
+            0 => AdmissionSite::Node(NodesId(node_base + item[2])),
+            1 => AdmissionSite::Binding(exact_plan::BindingsId(binding_base + item[2])),
             _ => unreachable!(),
         };
         count(KEYS[item[0] as usize].into(), site);

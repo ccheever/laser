@@ -85,3 +85,38 @@ pub fn test_cp_lists_query_guards() -> u32:
 	d[0]=4294967295
 	if cp_lists_valid(d:d.as_slice(),s:b"x"): return 17
 	return 0
+
+@export_abi
+pub fn test_cp_lists_empty_length() -> u32:
+	var value:FixedArray[u32,5]=fixed_new()
+	value[0]=2
+	if cp_lists_height_value(d:value.as_slice(),s:b"",v:0,parent:CP_LISTS_VIEW): return 1
+	return 0
+
+@export_abi
+pub fn test_cp_lists_tables() -> u32:
+	var d:FixedArray[u32,37]=fixed_new()
+	d[1]=1
+	d[20]=30
+	d[27]=30
+	d[28]=35
+	d[29]=1
+	if not cp_lists_valid(d:d.as_slice(),s:b""): return 1
+	d[35]=256
+	if cp_lists_valid(d:d.as_slice(),s:b""): return 2
+	d[35]=6
+	d[36]=32
+	if cp_lists_valid(d:d.as_slice(),s:b""): return 3
+	d[1]=0
+	d[3]=1
+	d[5]=1
+	d[6]=1
+	d[18]=0
+	d[19]=0
+	d[20]=0
+	if not cp_lists_valid(d:d.as_slice(),s:b""): return 4
+	for i in 18..<21:
+		d[i]=1
+		if cp_lists_valid(d:d.as_slice(),s:b""): return 5
+		d[i]=0
+	return 0
