@@ -1,4 +1,8 @@
-from "text.lsrk" import base_validate
+from "script.lsrk" import web_resource_quote
+from "number.lsrk" import base_display
+from "ascii.lsrk" import base_ascii_eq
+from "json.lsrk" import base_quote
+from "text.lsrk" import base_validate, base_compare
 from "types.lsrk" import WebSpan
 
 fn web_sources_put(edit dst: Slice[u8], n: i64, s: Slice[u8]) -> i64:
@@ -25,8 +29,15 @@ fn web_sources_number(edit dst: Slice[u8], n: i64, x: u32) -> i64:
 fn web_sources_valid(s: Slice[u8]) -> bool:
 	return base_validate(s)==as_u64(s.len)
 
+fn web_sources_at(s: Slice[u8], offset: u32, word: Slice[u8]) -> bool:
+	facets fuel
+	if offset>s.len or word.len>s.len-offset: return false
+	for j in 0..<word.len:
+		if s[offset+j]!=word[j]: return false
+	return true
+
 fn web_sources_same(s, word: Slice[u8]) -> bool:
-	return s.len==word.len and s.eq_at(0,word)
+	return s.len==word.len and web_sources_at(s:, offset: 0, word:)
 
 // At most two nonoverlapping occurrences matter. Match Rust str::matches.
 fn web_sources_once(s, hook: Slice[u8]) -> i64:
@@ -36,7 +47,7 @@ fn web_sources_once(s, hook: Slice[u8]) -> i64:
 	var i: u32=0
 	let last=s.len-hook.len
 	while i<=last:
-		if s[i]==hook[0] and s.eq_at(i,hook):
+		if s[i]==hook[0] and web_sources_at(s:, offset: i, word: hook):
 			if found>=0: return -1
 			found=as_i64(i)
 			i+=hook.len
@@ -77,3 +88,39 @@ fn web_sources_section(edit dst: Slice[u8], n: i64, start, end, body: Slice[u8],
 	if b<0: return err-1
 	if a>=b: return err-2
 	return web_sources_splice(edit dst:, n: as_u32(n), span: WebSpan(start: as_u32(a), count: as_u32(b-a)), body:)
+
+// Keep UTF-8 sequences and HTML comment ends in a single quoted chunk.
+// Six output bytes suffice for each input byte, plus the two quotes.
+fn web_sources_quote(edit dst: Slice[u8], n: i64, s: Slice[u8]) -> i64:
+	facets fuel
+	if n<0: return n
+	if not web_sources_valid(s): return -2
+	var scratch: FixedArray[u8,1024]=fixed_new()
+	var buf: FixedArray[u8,1024]=fixed_new()
+	var end=web_sources_put(edit dst:, n:, s: b"\"")
+	var first: u32=0
+	while first<s.len:
+		if end<0: return end
+		var last=s.len
+		if s.len-first>160:
+			last=first+160
+			while last>first and (s[last]&192)==128:
+				last-=1
+			if s.eq_at(last-2,b"-->"):
+				last-=2
+			else if s.len-last>=2 and s.eq_at(last-1,b"-->"):
+				last-=1
+		let size=web_resource_quote(s: s.take(last).tail(first), edit scratch: scratch.as_mut_slice(), edit dst: buf.as_mut_slice())
+		if size<0: return size
+		end=web_sources_put(edit dst:, n: end, s: buf.as_slice().take(as_u32(size)-1).tail(1))
+		first=last
+	return web_sources_put(edit dst:, n: end, s: b"\"")
+
+pub fn web_sources_selected(pointer, value: Slice[u8], edit dst: Slice[u8]) -> i64:
+	if not web_sources_valid(value): return -2
+	if pointer.len==0: return web_sources_put(edit dst:, n: 0, s: value)
+	var n=web_sources_put(edit dst:, n: 0, s: b"$pointer(")
+	n=web_sources_put(edit dst:, n:, s: value)
+	n=web_sources_put(edit dst:, n:, s: b",")
+	n=web_sources_quote(edit dst:, n:, s: pointer)
+	return web_sources_put(edit dst:, n:, s: b")")
