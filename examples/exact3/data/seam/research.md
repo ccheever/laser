@@ -377,3 +377,11 @@ provides the synchronization and passes opaque Arc identities to K for
 comparison. Additional traces retain the old loan through a second
 retirement, clone both before and after retirement and drop in varying
 orders. Empty text remains distinct from an active generation.
+
+The first integrated retirement build failed the Rust missing_docs
+lint. Restoring module, type and method docs kept the lint intact.
+The overlay then passed 94 checks and matched 1,468 records with 139
+substitutions. All 40 seeded retirement faults were refused after tests
+for undersized and exactly full metadata, invalid high water marks,
+a full data slab with an empty message and an unknown operation on a
+retired instance. K lifetime checks use one-based slots.
