@@ -487,6 +487,25 @@ impl Trace {
         ]);
         self.record(41, key, &[], &[], Ok(out));
     }
+    fn fingerprint(&self) {
+        let idx = &self.idx;
+        let before = work::entries();
+        let text = idx.fingerprint();
+        let charge = work::entries() - before;
+        let mut data = vec![idx.len() as u64, idx.next_generation, idx.epoch];
+        let sorted: std::collections::BTreeMap<_,_> = idx.positions.iter()
+            .map(|(key, pos)| (key, pos.wrapping_sub(idx.ends.origin) as u64)).collect();
+        data.extend(sorted.into_values());
+        for i in 0..idx.len() {
+            let row = idx.row(i);
+            data.extend([bits(row.height), row.generation, row.measured_epoch.unwrap_or(0)]);
+        }
+        data.extend(idx.tree.sums.iter().map(|&v| bits(v)));
+        data.extend(idx.tree.measured.iter().copied());
+        data.push(charge);
+        self.record(53, text, &[], &[], Ok(data));
+    }
+
     fn inspect(&mut self) {
         let mut keys = String::new();
         let mut ends = vec![];
@@ -534,7 +553,32 @@ fn edge_trace(height: f64, names: &[&str], method: &str) {
     t.step(11, names[1], &[]);
 }
 
+include!("observer.rs");
+
 pub fn traces() {
+    let mut snapshot = Trace::new("fingerprints", 3.25);
+    snapshot.fingerprint();
+    snapshot.replace(&["aa", "", "a", "雪", "a\0", "a\n", "𐀀"], None);
+    snapshot.fingerprint();
+    snapshot.measure(2, 0.);
+    snapshot.measure(3, 5.75);
+    snapshot.do_op(21, &[]);
+    snapshot.fingerprint();
+    snapshot.step(6, "first", &[]);
+    snapshot.step(5, "tail", &[]);
+    snapshot.fingerprint();
+    snapshot.do_op(1, &[]);
+    snapshot.do_op(8, &[]);
+    snapshot.fingerprint();
+    snapshot.replace(&["a", "aa", "new", "tail"], None);
+    snapshot.fingerprint();
+    snapshot.do_op(3, &[]);
+    snapshot.fingerprint();
+
+    let observer = Trace { label: "observer".into(), idx: SizeIndex::new(1.).unwrap() };
+    for (delta, total) in observe_indices() {
+        observer.record(52, "", &[], &[delta], Ok(vec![total]));
+    }
     let mut mapped = Trace::new("indexed", 2.25);
     mapped.indexed(&["雪", "", "ab", "d"], &[1, 3, 0, 2]);
     mapped.measure(0, 3.75);

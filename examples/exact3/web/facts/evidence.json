@@ -10,14 +10,14 @@
       "$LASER verify $TMPDIR/webfacts.lsrk --lean --target=wasm32 --json",
       "$LASER build $TMPDIR/webfacts.lsrk --release --lean --target=wasm32 -o $TMPDIR/webfacts.wasm"
     ],
-    "sha256": "3252ba688dba647a68b61991d6abc1a35872ede08f3e5c66606b168b61ab5dd1",
+    "sha256": "6a37201d645b0f45c666d8cfa0dcaf1148d0b96ace633b6bc041f0ce46bd9a9a",
     "native64": {
-      "approved": 1569,
-      "residual": 757
+      "approved": 1883,
+      "residual": 967
     },
     "wasm32": {
-      "approved": 1569,
-      "residual": 757
+      "approved": 1883,
+      "residual": 967
     }
   },
   "rung2": {
@@ -35,7 +35,14 @@
       "$TMPDIR/compare 100 branch",
       "$LASER test $TMPDIR/testfacts.lsrk --json",
       "$LASER build $TMPDIR/testfacts.lsrk --release --lean --target=wasm32 -o $TMPDIR/replay.wasm",
-      "node oracle/wasm.mjs $TMPDIR/replay.wasm 122",
+      "node oracle/wasm.mjs $TMPDIR/replay.wasm 171",
+      "$LASER test $TMPDIR/seeded.lsrk --json",
+      "$LASER test $TMPDIR/seeded.lsrk --json",
+      "$LASER test $TMPDIR/seeded.lsrk --json",
+      "$LASER test $TMPDIR/seeded.lsrk --json",
+      "$LASER test $TMPDIR/seeded.lsrk --json",
+      "$LASER test $TMPDIR/seeded.lsrk --json",
+      "$LASER test $TMPDIR/seeded.lsrk --json",
       "$LASER test $TMPDIR/seeded.lsrk --json",
       "$LASER test $TMPDIR/seeded.lsrk --json",
       "$LASER test $TMPDIR/seeded.lsrk --json",
@@ -65,8 +72,8 @@
       "compared": 1035294,
       "short": 64706
     },
-    "vectors": 111,
-    "sha256": "4daee745b4e276153210d3f684e8000c9da83797cb404b9c93fb57df21073ad4",
+    "vectors": 158,
+    "sha256": "a2c63f219888c4ea9d67598ec01bbb8f43eede3d4c93f57350b2031de8149324",
     "generated": {
       "seed": "7acc98b144ca29d1",
       "marked": 1064250,
@@ -78,13 +85,13 @@
       "guard",
       "branch"
     ],
-    "passed": 122,
+    "passed": 171,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "wasm_calls": 122,
+    "wasm_calls": 171,
     "refused": [
       "arm polarity",
       "guard spelling",
@@ -108,7 +115,14 @@
       "visit exclusion",
       "script escape",
       "optional write",
-      "finite helper"
+      "finite helper",
+      "hint threshold",
+      "hint list kind",
+      "hint clip",
+      "hint projection",
+      "hint key order",
+      "hint route arm",
+      "hint written"
     ]
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)"

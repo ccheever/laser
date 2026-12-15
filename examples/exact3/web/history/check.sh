@@ -4,6 +4,7 @@ set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")"
 : "${LASER:?}" "${LASER_LEAN_CHECK:?}" "${LASER_CACHE_DIR:?}" "${CARGO_TARGET_DIR:?}"
 export TMPDIR="$CARGO_TARGET_DIR/history" CARGO_NET_OFFLINE=true CARGO_PROFILE_TEST_DEBUG=0 CARGO_PROFILE_DEV_DEBUG=0
+if [[ "${1:-}" == differential ]]; then export TMPDIR="$TMPDIR/differential"; fi
 mkdir -p "$TMPDIR" "$LASER_CACHE_DIR"
 if [[ -z "${RUST_TREE:-}" && -n "${LANE_ROOT:-}" ]]; then export RUST_TREE="$LANE_ROOT/rust"; fi
 if [[ "${1:-}" == stock ]]; then exec python3 -B oracle/stock.py; fi

@@ -100,3 +100,28 @@ Rust executable twice per pair gave a median absolute gap of 39.991 ms
 in [noise.csv](oracle/noise.csv). These are shared-host samples. They
 suggest a slowdown but do not separate the projection, copy, allocation
 and K execution costs or establish a portable memory advantage.
+
+## Second audit response on Laser 9d7587d8
+
+[observed] The audit of f871cbfb9 found DagArena answers that differed
+from Rust for IDs no node had yet (10 reproductions), 64-bit IDs
+truncated to 32 bits, string and record IDs read without a pool check
+(73,104 of 1,000,000 generated plans where Rust panicked and K answered),
+two unrefused mutations, stale vendored base and a check that passed with
+K skipped. AUDIT-RESPONSE.md maps each finding to its change and check.
+
+The arena now carries IDs as word pairs and resolves a child only where
+Rust reads it, so a forward reference stays a reference until Rust would
+index its tables, and then K raises Rust's panic text. Plan names, types,
+write sets and code ranges are resolved in K in the order PlanIdx reads
+them. The generated differential compiles components with the real
+compiler and corrupts their plans; its last run compared 1,000,064 plans,
+386,318 of them Rust panics, with no difference. The vendored syntax
+text and type display were one revision behind their owner, which had
+moved to base radix; the check now compares every vendored file with its
+owner and every base file with the newest snapshot.
+
+Costs [inferred, not measured on this pin]: two words per ID in every
+operand and result row, and a lookup per child where the earlier port
+dereferenced eagerly. The release baseline below predates these changes
+and was not rerun.

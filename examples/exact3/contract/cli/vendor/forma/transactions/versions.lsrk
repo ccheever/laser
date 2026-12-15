@@ -1,0 +1,107 @@
+// A packet contains old, new and current design headers at 0, 48,
+// and 96. All offsets share a single byte origin. Index values are
+// first-occurrence row handles. Zero is absent, including for slots
+// in the current snapshot of a removed declaration.
+fn forma_hfield(mode: u32) -> u32:
+	if mode==3: return 4
+	if mode==2: return 8
+	if mode==0: return 12
+	if mode==1: return 20
+	if mode==6: return 16
+	return 24
+
+fn forma_hindex_short(table: Slice[u32],count: u32) -> bool:
+	return count>table.len/3
+
+fn forma_hindex(s: Slice[u8],field: u32,edit table: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let n=forma_count(s:,field:)
+	let count=2*n+1
+	if forma_hindex_short(table:,count:): return FORMA_SHORT
+	for i in 0..<count:
+		table[3*i+2]=0
+	for j in 0..<n:
+		let row=forma_entry(s:,field:,i: j)
+		let slot=forma_bucket(data: s,key: s.tail(s.read_u32_le(row)+4).take(forma_count(s:,field: row)),table:,start: 0,count:)
+		if table[slot+2]!=0: return row
+		let stored=forma_bucket_set(edit table:,p: slot,off: s.read_u32_le(row)+4,size: forma_count(s:,field: row),value: row)
+	return 0
+
+// The uniqueness pass has already excluded a repeated axis in either
+// condition. Equal cardinality and matching assignments suffice.
+fn forma_hconds(s: Slice[u8],a,b: u32,edit work: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if a==b: return true
+	let n=forma_count(s:,field: a)
+	if n!=forma_count(s:,field: b): return false
+	if forma_hindex(s:,field: a,edit table: work)!=0: return false
+	for i in 0..<n:
+		let pair=forma_entry(s:,field: b,i:)
+		let slot=forma_bucket(data: s,key: s.tail(s.read_u32_le(pair)+4).take(forma_count(s:,field: pair)),table: work,start: 0,count: 2*n+1)
+		let x=work[slot+2]
+		if x==0 or not forma_equal(a: s.tail(s.read_u32_le(x+4)+4).take(forma_count(s:,field: x+4)),b: s.tail(s.read_u32_le(pair+4)+4).take(forma_count(s:,field: pair+4))): return false
+	return true
+
+fn forma_hwhen(s: Slice[u8],token,conds,limit: u32,edit work: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	for j in 0..<limit:
+		let w=forma_entry(s:,field: token+28,i: j)
+		if forma_hconds(s:,a: w+20,b: conds,edit work:): return w
+	return 0
+
+fn forma_hbranch(s: Slice[u8],token,conds: u32,edit work: Slice[u32]) -> u32:
+	if token==0: return 0
+	if conds==0: return token+12
+	return forma_hwhen(s:,token:,conds:,limit: forma_count(s:,field: token+28),edit work:)
+
+fn forma_hduplicate_when(s: Slice[u8],field,pass: u32,edit work: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let n=forma_count(s:,field:)
+	for i in 0..<n:
+		let token=forma_entry(s:,field:,i:)
+		for j in 0..<forma_count(s:,field: token+28):
+			let w=forma_entry(s:,field: token+28,i: j)
+			if pass==0:
+				let repeated=forma_hindex(s:,field: w+20,edit table: work)
+				if repeated==FORMA_SHORT: return repeated
+				if repeated!=0: return token
+			else if forma_hwhen(s:,token:,conds: w+20,limit: j,edit work:)!=0: return token
+	return 0
+
+fn forma_hambiguous(s: Slice[u8],base,row,kind: u32,edit dst: Slice[u8]) -> u32:
+	var p=forma_write(edit dst:,pos: 0,v: 0)
+	if base==0: p=forma_add(edit dst:,pos: p,s: b"the version before ")
+	else if base==48: p=forma_add(edit dst:,pos: p,s: b"the version after ")
+	else: p=forma_add(edit dst:,pos: p,s: b"the file now ")
+	if kind==5:
+		p=forma_add(edit dst:,pos: p,s: b"names an axis twice in one `when` of `")
+		p=forma_add(edit dst:,pos: p,s: s.tail(s.read_u32_le(row)+4).take(forma_count(s:,field: row)))
+		return forma_add(edit dst:,pos: p,s: b"`")
+	if kind>5: p=forma_add(edit dst:,pos: p,s: b"gives the ")
+	else: p=forma_add(edit dst:,pos: p,s: b"declares the ")
+	if kind==0: p=forma_add(edit dst:,pos: p,s: b"axis")
+	else if kind==1: p=forma_add(edit dst:,pos: p,s: b"dial")
+	else if kind==2 or kind==6: p=forma_add(edit dst:,pos: p,s: b"token")
+	else if kind==3 or kind==7: p=forma_add(edit dst:,pos: p,s: b"param")
+	else: p=forma_add(edit dst:,pos: p,s: b"icon")
+	p=forma_add(edit dst:,pos: p,s: b" `")
+	p=forma_add(edit dst:,pos: p,s: s.tail(s.read_u32_le(row)+4).take(forma_count(s:,field: row)))
+	if kind>5: return forma_add(edit dst:,pos: p,s: b"` one `when` twice")
+	return forma_add(edit dst:,pos: p,s: b"` twice")
+
+fn forma_hvalidate(s: Slice[u8],base: u32,edit work: Slice[u32],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let fields=b"\x04\x08\x0c\x14\x10"
+	for i in 0..<5:
+		let row=forma_hindex(s:,field: base+as_u32(fields[i]),edit table: work)
+		if row==FORMA_SHORT: return row
+		if row!=0: return forma_hambiguous(s:,base:,row:,kind: i,edit dst:)
+	for pass in 0..<2:
+		for i in 0..<2:
+			let row=forma_hduplicate_when(s:,field: base+12+8*i,pass:,edit work:)
+			if row==FORMA_SHORT: return row
+			if row!=0:
+				var kind: u32=5
+				if pass==1: kind=6+i
+				return forma_hambiguous(s:,base:,row:,kind:,edit dst:)
+	return 0
