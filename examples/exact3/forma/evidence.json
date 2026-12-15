@@ -3,42 +3,60 @@
   "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
   "host": "macOS-27.0.1-arm64-arm-64bit",
   "crate_rung3": false,
-  "failures": [],
+  "failures": [
+    "cd $LANE_ROOT/scratch/forma/integrated && CARGO_PROFILE_RELEASE_LTO=off RUSTFLAGS='--extern laser_forma=$LANE_ROOT/scratch/forma/abi/liblaser_forma.rlib' RUSTDOCFLAGS='--extern laser_forma=$LANE_ROOT/scratch/forma/abi/liblaser_forma.rlib' cargo test --offline --locked --release --no-fail-fast -p exact-forma -- --test-threads=4 exited 101\n\n   Compiling serde_core v1.0.230\n   Compiling zmij v1.0.23\n   Compiling serde_json v1.0.157\n   Compiling proc-macro2 v1.0.107\n   Compiling quote v1.0.47\n   Compiling unicode-ident v1.0.27\n   Compiling version_check v0.9.5\n   Compiling generic-array v0.14.7\n   Compiling memchr v2.8.4\n   Compiling itoa v1.0.19\n   Compiling typenum v1.20.1\n   Compiling syn v3.0.10\n   Compiling serde v1.0.230\n   Compiling libc v0.2.191\n   Compiling crypto-common v0.1.7\n   Compiling block-buffer v0.10.4\n   Compiling digest v0.10.7\n   Compiling cfg-if v1.0.5\n   Compiling exact-num v0.1.0 (/Users/ccheever/k-port/lanes/forma-lead/scratch/forma/integrated/num)\n   Compiling libm v0.2.16\n   Compiling serde_derive v1.0.230\n   Compiling cpufeatures v0.2.17\n   Compiling sha2 v0.10.9\n   Compiling exact-color v0.1.0 (/Users/ccheever/k-port/lanes/forma-lead/scratch/forma/integrated/color)\n   Compiling exact-svg-parse v0.1.0 (/Users/ccheever/k-port/lanes/forma-lead/scratch/forma/integrated/svg-parse)\n   Compiling percent-encoding v2.3.2\n   Compiling dtoa v1.0.11\n   Compiling dtoa-short v0.3.5\n   Compiling form_urlencoded v1.2.3\n   Compiling exact-motion v0.1.0 (/Users/ccheever/k-port/lanes/forma-lead/scratch/forma/integrated/motion)\n   Compiling triomphe v0.1.17\n   Compiling exact-plan v0.1.0 (/Users/ccheever/k-port/lanes/forma-lead/scratch/forma/integrated/plan)\n   Compiling exact-schema v0.1.0 (/Users/ccheever/k-port/lanes/forma-lead/scratch/forma/integrated/kernel/schema)\n   Compiling exact-kernel-style v0.1.0 (/Users/ccheever/k-port/lanes/forma-lead/scratch/forma/integrated/kernel/style)\n   Compiling arcstr v1.2.0\n   Compiling smallvec v1.16.6\n   Compiling cssparser v0.37.0\n   Compiling smol_str v0.3.7\n   Compiling exact-forma v0.1.0 (/Users/ccheever/k-port/lanes/forma-lead/scratch/forma/integrated/forma)\nerror[E0463]: can't find crate for `exact_forma`\n --> forma/tests/inherited.rs:1:5\n  |\n1 | use exact_forma::{check, Vocab};\n  |     ^^^^^^^^^^^ can't find crate\n\nerror[E0463]: can't find crate for `exact_forma`\n --> forma/tests/file.rs:2:5\n  |\n2 | use exact_forma::{set_token_file, undo, write_file, Vocab};\n  |     ^^^^^^^^^^^ can't find crate\n\nFor more information about this error, try `rustc --explain E0463`.\nerror: could not compile `exact-forma` (test \"file\") due to 1 previous error\nwarning: build failed, waiting for other jobs to finish...\nerror: could not compile `exact-forma` (test \"inherited\") due to 1 previous error\nerror[E0463]: can't find crate for `exact_forma`\n --> forma/tests/it/common.rs:3:5\n  |\n3 | use exact_forma::{Role, Vocab};\n  |     ^^^^^^^^^^^ can't find crate\n\nerror: could not compile `exact-forma` (test \"it\") due to 1 previous error\n"
+  ],
   "rung1": {
-    "sha256": "d53c3d3b0e85edf8843147b86bb6a0f71bdbce8bd85b10433028f354efe03124",
+    "sha256": "9e0fd96c51f42613cb5a12bf4f9e6afd480a3c8478716245c3e9b72ac6767005",
     "commands": [
       "$LASER verify $LANE_ROOT/scratch/forma/forma.lsrk --target=native64 --lean --json",
       "$LASER build $LANE_ROOT/scratch/forma/forma.lsrk --release --lean --emit-abi $LANE_ROOT/scratch/forma/abi --static-lib $LANE_ROOT/scratch/forma/abi/libforma.a --json"
     ],
     "native64": {
-      "approved": 8,
-      "residual": 0,
-      "functions": 4
+      "approved": 13,
+      "residual": 4,
+      "functions": 6
     }
   },
   "rung2": {
     "commands": [
       "cd $LANE_ROOT/scratch/forma/stock && CARGO_PROFILE_RELEASE_LTO=off cargo run --offline --locked --release -p exact-forma --example name",
+      "cd $LANE_ROOT/scratch/forma/stock && CARGO_PROFILE_RELEASE_LTO=off cargo run --offline --locked --release -p exact-forma --example selectors",
       "$LASER test $LANE_ROOT/scratch/forma/replay.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/forma/initial_digit.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/forma/empty_segment.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/forma/dotted.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/forma/hyphens.lsrk --json"
+      "$LASER test $LANE_ROOT/scratch/forma/hyphens.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/forma/selector_limit.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/forma/selector_start.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/forma/selector_empty.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/forma/selector_step.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/forma/selector_reset.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/forma/selector_capacity.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/forma/selector_state.lsrk --json"
     ],
     "vectors": {
-      "names": 716
+      "names": 716,
+      "selectors": 81
     },
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "passed": 1,
+    "passed": 3,
     "refused": [
       "initial_digit",
       "empty_segment",
       "dotted",
-      "hyphens"
+      "hyphens",
+      "selector_limit",
+      "selector_start",
+      "selector_empty",
+      "selector_step",
+      "selector_reset",
+      "selector_capacity",
+      "selector_state"
     ]
   },
   "wasm32": {
@@ -49,17 +67,40 @@
       "node $LANE_ROOT/laser/examples/exact3/forma/oracle/wasm.mjs $LANE_ROOT/scratch/forma/replay.wasm"
     ],
     "wasm32": {
-      "approved": 8,
-      "residual": 0,
-      "functions": 4
+      "approved": 13,
+      "residual": 4,
+      "functions": 6
     },
-    "forma_bytes": 1480,
-    "replay_bytes": 14277,
+    "forma_bytes": 2107,
+    "replay_bytes": 18804,
     "tests": [
-      "laser_test_forma_names"
+      "laser_test_forma_names",
+      "laser_test_forma_subsets",
+      "laser_test_forma_subset_retry"
     ]
   },
   "rung3": {
-    "suites": {}
+    "suites": {
+      "stock": {
+        "exact-forma": {
+          "passed": 279,
+          "ignored": 0
+        },
+        "contract-lower": {
+          "passed": 205,
+          "ignored": 3
+        }
+      }
+    },
+    "commands": [
+      "cd $LANE_ROOT/scratch/forma/integrated && rustc --edition=2021 -O --crate-name laser_forma --crate-type rlib $LANE_ROOT/scratch/forma/abi/forma.rs -Lnative=$LANE_ROOT/scratch/forma/abi -lstatic=forma -o $LANE_ROOT/scratch/forma/abi/liblaser_forma.rlib",
+      "cd $LANE_ROOT/scratch/forma/stock && CARGO_PROFILE_RELEASE_LTO=off cargo test --offline --locked --release --no-fail-fast -p exact-forma -- --test-threads=4",
+      "cd $LANE_ROOT/scratch/forma/stock && CARGO_PROFILE_RELEASE_LTO=off cargo test --offline --locked --release --no-fail-fast -p contract-lower -- --test-threads=4",
+      "cd $LANE_ROOT/scratch/forma/integrated && CARGO_PROFILE_RELEASE_LTO=off RUSTFLAGS='--extern laser_forma=$LANE_ROOT/scratch/forma/abi/liblaser_forma.rlib' RUSTDOCFLAGS='--extern laser_forma=$LANE_ROOT/scratch/forma/abi/liblaser_forma.rlib' cargo test --offline --locked --release --no-fail-fast -p exact-forma -- --test-threads=4"
+    ],
+    "bypassed": [
+      "selectors.rs",
+      "lex.rs::is_name"
+    ]
   }
 }
