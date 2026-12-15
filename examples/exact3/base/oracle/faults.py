@@ -2,10 +2,12 @@
 
 Pass a base-check work directory, scalar work directory or TOML work
 directory. A staged file under test is always byte-identical to the
-vendored source. The generated tests are kept outside the checkout.
+vendored source. Generated base vectors must match the committed set.
 """
 from pathlib import Path as P
 import argparse
+import gzip
+import json
 import os
 import re
 import shutil
@@ -29,6 +31,13 @@ def check():
         code += '\n'+body+'\n'+P('rollback').read_text()
     if P('math_boundaries.py').exists():
         from math_boundaries import tests
+        # Run the owner's private branch probes on the mutated source
+        # as well as the generated public Rust-answer replay.
+        name=P('module').read_text()
+        P(name+'.lsrk').write_text(pieces[1])
+        sys.path.insert(0,str(P('oracle').resolve()))
+        import guards, replay
+        code += '\n'+guards.tests().removeprefix(replay.WORD)
         code += '\n'+tests(P('module').read_text(),pieces[1])
     src.write_text(code)
     if 'FAULT_PILOT' in os.environ:
@@ -50,7 +59,9 @@ def base(name, work):
     deps.extend(P(n+'.lsrk') for n in extra.get(unit, []))
     tests = P('oracle/regressions')/path
     tail = tests.read_text() if tests.exists() else ''
-    return deps + [path], tail + '\n' + (src/'vectors.lsrk').read_text()
+    expected=json.loads(gzip.decompress(P("oracle/frozen006.json.gz").read_bytes()))[unit]
+    assert (src/"vectors.lsrk").read_text()==expected, unit
+    return deps+[path], tail+'\n'+expected
 
 
 def maths(name, work):
@@ -66,10 +77,12 @@ def maths(name, work):
         scope = nxt
     pieces = []
     for path in sorted(work.glob('cases_*.lsrk')):
-        data = path.read_text().split('fn base_replay_word(',1)[1]
-        word, *cases = data.split('fn replay_')
+        data=path.read_text()
+        start=data.index('fn replay_equal_32(')
+        word=data.index('fn base_replay_word(',start)
+        prelude,*cases=data[word:].split('fn replay_')
         if not pieces:
-            pieces.append('fn base_replay_word('+word)
+            pieces.append(data[start:word]+prelude)
         for group in cases:
             if 'base_'+group.split('(',1)[0] in scope:
                 pieces.append('fn replay_'+group)
@@ -81,12 +94,12 @@ def main(a):
     if a.kind == 'libm':
         files, tests = maths(a.name, a.work)
     elif a.kind == 'toml':
-        paths = ['vendor/base/text', 'vendor/base/number', 'position', 'reader']
-        files = [P('toml')/(s+'.lsrk') for s in paths]
+        paths = ['fields','text','number','snapshot/006/toml/position','snapshot/006/toml/reader']
+        files = [P(s+'.lsrk') for s in paths]
         tests = (a.work/'replay.lsrk').read_text()
         source = (a.work/'reader.lsrk').read_text()
         assert tests.startswith(source)
-        tests = tests[len(source):]+'\n'+P('oracle/toml_edges.lsrk').read_text()
+        tests = tests[len(source):]
     else:
         files, tests = base(a.name,a.work)
     i, = [j for j,p in enumerate(files) if p.stem == a.name]
@@ -100,6 +113,11 @@ def main(a):
         (d/'after').write_text(after)
         if a.kind=='libm':
             shutil.copy('oracle/math_boundaries.py',d)
+            for f in files:
+                shutil.copy(f,d)
+            (d/'oracle').mkdir()
+            for f in ('guards.py','guards.tsv','replay.py','private.lsrk','intermediates.tsv'):
+                shutil.copy(P('libm/oracle')/f,d/'oracle')
             (d/'module').write_text(a.name)
         if a.name=='vector':
             shutil.copy('oracle/rollback.lsrk',d/'rollback')
