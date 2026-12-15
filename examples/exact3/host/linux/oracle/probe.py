@@ -6,6 +6,7 @@ import re
 import sys
 
 groups={
+    'typing':('edit','edits device stroke tab'),
     'pointer':('hit','contact release pointer_edges'),
     'frame':('draw inner ppm colour snap contains','frame_bounds'),
     'font':('glyph scale width wrap','font_bounds'),

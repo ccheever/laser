@@ -259,3 +259,54 @@ fn lx_test_edit(before,name,after: Slice[u8]) -> bool:
   let n=lx_edit(text: before,name:,edit dst: bytes.as_mut_slice())
   if n==0xffffffff: return lx_eq(s: before,word: after)
   return n==after.len and bytes.as_slice().eq_at(0,after)
+
+pub fn test_lx_device() -> bool:
+  var s: FixedArray[u64,13]=fixed_new()
+  var codes: FixedArray[u32,3]=fixed_new()
+  codes[0]=42
+  codes[1]=54
+  codes[2]=30
+  if not lx_device(edit state: s.as_mut_slice(),pad: true): return false
+  if not lx_reset_keys(edit state: s.as_mut_slice(),codes: codes.as_slice()): return false
+  if lx_key_event(edit state: s.as_mut_slice(),code: 42,down: false,repeated: false)!=2: return false
+  if not lx_pad(s.as_slice()): return false
+  if not lx_device(edit state: s.as_mut_slice(),pad: false) or lx_pad(s.as_slice()): return false
+  if lx_key_event(edit state: s.as_mut_slice(),code: 30,down: true,repeated: true)!=258: return false
+  if lx_key_event(edit state: s.as_mut_slice(),code: 160,down: true,repeated: false)!=2: return false
+  if lx_key_event(edit state: s.as_mut_slice(),code: 54,down: false,repeated: false)!=0: return false
+  return lx_edit_room(1)==5 and lx_button_action(matched: true,enabled: true,repeated: true)==1 and lx_button_action(matched: false,enabled: true,repeated: false)==0 and lx_button_action(matched: true,enabled: true,repeated: false)==2 and lx_button_action(matched: true,enabled: false,repeated: false)==1
+
+fn lx_test_op(name: Slice[u8],mask: u32) -> u32:
+  return lx_stroke(name:,mask:,repeated: false,heard: false,modal: false,field: false,focused: true)
+
+pub fn test_lx_stroke() -> bool:
+  if lx_shortcut(name: b"X",mask: 4,field: true) or not lx_shortcut(name: b"X",mask: 0,field: false): return false
+  if not lx_shortcut(name: b"Escape",mask: 0,field: true) or not lx_shortcut(name: b"X",mask: 8,field: true): return false
+  if lx_test_op(name: b"Tab",mask: 1)!=2 or lx_test_op(name: b"Tab",mask: 4)!=1: return false
+  if lx_test_op(name: b"BrowserBack",mask: 0)!=3 or lx_test_op(name: b"ArrowLeft",mask: 4)!=3 or lx_test_op(name: b"ArrowLeft",mask: 6)!=1: return false
+  if lx_test_op(name: b"Enter",mask: 0)!=5 or lx_test_op(name: b" ",mask: 0)!=5 or lx_test_op(name: b" ",mask: 2)!=1: return false
+  if lx_test_op(name: b"Shift",mask: 0)!=0 or lx_test_op(name: b"Control",mask: 0)!=0 or lx_test_op(name: b"Alt",mask: 0)!=0 or lx_test_op(name: b"Meta",mask: 0)!=0: return false
+  if lx_test_op(name: b"ArrowDown",mask: 0)!=6 or lx_test_op(name: b"ArrowUp",mask: 0)!=7 or lx_test_op(name: b"PageDown",mask: 0)!=8 or lx_test_op(name: b"PageUp",mask: 0)!=9 or lx_test_op(name: b"End",mask: 0)!=10 or lx_test_op(name: b"Home",mask: 0)!=11: return false
+  if lx_test_op(name: b"End",mask: 1)!=1 or lx_test_op(name: b"Escape",mask: 0)!=1 or lx_test_op(name: b"X",mask: 0)!=1: return false
+  if lx_stroke(name: b"Enter",mask: 0,repeated: true,heard: false,modal: false,field: false,focused: true)!=1: return false
+  if lx_stroke(name: b"Enter",mask: 0,repeated: false,heard: false,modal: false,field: false,focused: false)!=1: return false
+  if lx_stroke(name: b"Enter",mask: 0,repeated: false,heard: false,modal: false,field: true,focused: true)!=4: return false
+  if lx_stroke(name: b"X",mask: 0,repeated: false,heard: true,modal: false,field: false,focused: false)!=0: return false
+  if lx_stroke(name: b"Escape",mask: 0,repeated: false,heard: false,modal: true,field: true,focused: true)!=3: return false
+  if lx_stroke(name: b"Escape",mask: 0,repeated: true,heard: false,modal: true,field: true,focused: true)!=1: return false
+  return lx_page(op: 6,port: 60.0)==18.0 and lx_page(op: 7,port: 60.0)== -18.0 and lx_page(op: 8,port: 60.0)==42.0 and lx_page(op: 9,port: 60.0)== -42.0 and lx_page(op: 8,port: 12.0)==18.0 and f32_to_bits(lx_page(op: 10,port: 12.0))==0x7f800000 and f32_to_bits(lx_page(op: 11,port: 12.0))==0xff800000
+
+pub fn test_lx_tab() -> bool:
+  facets fuel
+  var order: FixedArray[u32,3]=fixed_new()
+  var stops: FixedArray[u32,2]=fixed_new()
+  order[0]=2
+  order[1]=1
+  stops[1]=2
+  if lx_tab(order: order.as_slice(),stops: stops.as_slice(),focus: 0,back: false)!=4294967298: return false
+  if lx_tab(order: order.as_slice(),stops: stops.as_slice(),focus: 0,back: true)!=4294967296: return false
+  if lx_tab(order: order.as_slice(),stops: stops.as_slice(),focus: 4294967297,back: true)!=4294967298: return false
+  if lx_tab(order: order.as_slice(),stops: stops.as_slice(),focus: 4294967297,back: false)!=4294967296: return false
+  if lx_tab(order: order.as_slice(),stops: stops.as_slice(),focus: 4294967296,back: false)!=4294967298: return false
+  if lx_tab(order: order.as_slice(),stops: stops.as_slice(),focus: 4294967298,back: true)!=4294967296: return false
+  return lx_tab(order: order.as_slice(),stops: stops.as_slice().take(0),focus: 4294967296,back: true)==0

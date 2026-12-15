@@ -127,7 +127,7 @@ def install(root, d):
         let answer=Answer::to(id,self.mailbox.clone());
 ''')
     section("host.rs","        let field = self.focus.filter", "        paint_with(",'''        let focus=self.focus();
-        let indicators=crate::k::lx_indicators(&self.session,focus.is_some_and(|f|self.editable(f)),self.keys==Keys::Keyboard).unwrap();
+        let indicators=crate::k::lx_indicators(&self.session,focus.is_some_and(|f|self.editable(f)),!crate::k::lx_pad(&self.session).unwrap()).unwrap();
 ''')
     patch("host.rs",[
         ("self.focus.filter(|_| self.ring).or(field)", "focus.filter(|_|indicators&1!=0)"),
