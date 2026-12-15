@@ -493,3 +493,32 @@ All 53 skip controls failed at their expected assertions. The 36 assigned
 test files compared byte for byte with the original files in the integrated
 workspace. The adapter build reports unused Rust constants and an unused
 mutable binding where K took over the corresponding decisions.
+
+## Shared resource directory and memory walk
+
+The live and staged tables use linear probing, full pair equality and tombstones.
+K selects growth before a loan reaches three quarters occupancy. It repacks
+without doubling when removals have left enough space. The retained native
+objects move at K-selected positions. The slot order can differ from Rust's
+HashMap iteration. The exposed memory projection is additive and compares
+all eight totals. No public operation promises that private order.
+
+The unmodified Metal Map alias and FxHasher supply old values, lengths and
+initial probe positions in shared/map.tsv. A separate integrated differential
+test forces rebuild and reuse over 4,096 operations. The memory oracle has
+40 complete report transcripts. The shared tests further split bucket and
+flight receipts into individual items, empty inner collections and repeated
+SDK reads. Rust performs no subtotal or size arithmetic on the live path.
+These replays run on optimized native, ASan/UBSan, Pilot and wasm32.
+
+At compiler 335a4d45 the first combined check passed 24 modules, 132
+archive exports, 54 shared tests on native and wasm32, 247 Metal tests
+and 60 painter tests. All 62 bypass controls failed as required, including
+the isolated final-result substitution. The first broad sweep left 13
+directory and eight accounting faults. Initial hash slots, wraparound,
+adjacent live slots, malformed loans and invalid sources raised the
+standalone suite to 56. The repeat refused 116/116 directory and 127/130
+accounting mutations. The three equivalents in mutation-survivors.tsv
+change no reachable total or request. Run shared/check.sh or set FOCUS
+to directory or accounting and run shared/check.sh replay in the mutation
+copy. The two selectors leave other implementations unchanged.

@@ -5,6 +5,9 @@ from overlay_tools import binding, replace, section, controls
 def overlay(tree):
     root=tree/"metal/src"
     p=root/"resources.rs"
+    section(p,"pub(super) type Map =", "pub(super) struct Resources", Path("shared/adapter/directory.rs").read_text())
+    replace(p,"use std::collections::HashMap;","")
+    replace(p,"{BuildHasherDefault, Hasher}","Hasher")
     section(p,"    fn finish_pipelines(", "fn sampler(",Path("resources/oracle/adapter/batch.rs").read_text())
     section(p,"        for &b in bytes {","    fn finish(&self)", """        for part in bytes.chunks(u32::MAX as usize) {
             self.0=gm_resources::gm_resources_bytes(self.0,part).unwrap();
@@ -15,6 +18,7 @@ def overlay(tree):
     }""")
     p.write_text(p.read_text()+binding("resources"))
     p=root/"indirect.rs"
+    replace(p,"    free: Vec<Obj<dyn MTLBuffer>>,","    pub(super) free: Vec<Obj<dyn MTLBuffer>>,")
     def read(name):
         return Path(f"resources/oracle/adapter/{name}.rs").read_text()
     section(p,"    pub fn acquire(", "    pub fn clear(",read("pool"))
@@ -48,7 +52,26 @@ fn gm_compare_map_hash(){
             for anchor in ["        for part in bytes.chunks", "        self.0=gm_resources::gm_resources_word"]])
     finally:
         p.write_text(saved)
-    return hashes+controls(tree,cargo,run,"pipeline",[
+    try:
+        p.write_text(saved+Path("shared/adapter/control.rs").read_text())
+        name="gm_compare_directory"
+        assert name+" ... ok" in run(cargo(tree,"--lib",name),"directory-baseline.log")
+        directory=controls(tree,cargo,run,"directory",[
+            ("resources.rs",anchor,early,"lib",name) for anchor,early in [
+              ("        directory::gm_directory_find(","        return self.keys.len();"),
+              ("        directory::gm_directory_edit(","        return 0;"),
+              ("        directory::gm_directory_empty(","        return true;"),
+              ("        directory::gm_directory_clear(","        return;"),
+              ("            let slot = directory::gm_directory_next(","            return;"),
+              ("        let requested = directory::gm_directory_capacity(","        return None;")]])
+    finally:
+        p.write_text(saved)
+    memory=controls(tree,cargo,run,"accounting",[
+        ("memory.rs",anchor,"        return MetalMemory::default();","indexed_indirect",
+         "steady_indexed_indirect_frames_make_zero_allocations") for anchor in
+         ["        let mut request = k::gm_account_open", "            request = k::gm_account_reply",
+          "        let [device, textures, buffers, belt_idle, in_flight, retired, snapshots, zeros]"]])
+    return hashes+directory+memory+controls(tree,cargo,run,"pipeline",[
         ("resources.rs","        let mut op=gm_resources::gm_resources_batch",
          '        return Err(Refusal{command_index:0,reason:"skip pipeline".into()});',"registration","archive_does_not_publish_a_pipeline_from_an_aborted_batch")])+controls(tree,cargo,run,"resources",[
         ("indirect.rs",anchor,early,"indexed_indirect",test) for anchor,early,test in [

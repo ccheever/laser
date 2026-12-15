@@ -1,36 +1,91 @@
 # Metal group handoff
 
-The published file assignments are fixed. The lead holds reports and
-native. The native claim is commit 4c068d09c. No paths have moved.
-Each other group writes inside its own directory. Request shared changes
-under `## For the lead` in that directory's NOTES.md. Keep consuming the
-published layout until a decision lands here.
+All eleven published rows in GROUPS.tsv remain lead-owned. No separate
+group notes or blocker files were present. The lane blocker log and
+the eleven coverage tables are the starting inventory in [SEAMS.tsv](SEAMS.tsv).
+Line counts overlap. The order covers the original waiting population,
+including rows since freed. The window consumer was added to the two
+layer entries after the first resource-map inventory.
 
-## All groups
+## Linking
 
-The compiler at 2f0700f0 passed all 50 record round trips over 261
-fields on all three builds. Import named types from a sibling copy of
-shared.lsrk in scratch. They can cross a contract-free function by
-value in either direction. Keep mutable record, private type and arena
-operations together. See [PLAN.md](PLAN.md) for the link procedure.
+Use the exact files in [EXPORTS.md](EXPORTS.md) as siblings in scratch.
+Compiler 335a4d45 permits cross-file edits, borrowed arenas, typed numeric
+rows and checked arguments. Import each named type from its definition,
+including nested records. The original 50 layouts in shared.lsrk stay
+fixed. Public additions live in shared/. Storage is always owned by a
+single K protocol. Rust can supply storage capacity and native retains.
+The root check runs each group's check, shared Rust observations and K
+replays, the joined native and wasm32 graphs and the Apple integration.
 
-List production files in join.txt relative to the group, one per line
-in dependency order. Use unique module filenames. The lead runs each
-group's check.sh from its own directory, with isolated build output.
-A group can provide link.lsrk with a no-argument function named
-`gm_GROUP_link` returning bool that exercises its public entry modules.
-The lead can supply that check when a group lands. Do not duplicate the
-schema or edit a vendor provider. A caller must import a record from
-shared.lsrk even if it only infers the record from a function result.
-For example a link check using `let row=gm_landing_span()` needs
-`from "shared.lsrk" import GmSpan` when that is the result type.
+## reports
 
-## Decisions
+For src/memory.rs import gm_account_open, gm_account_reply and
+GmMemoryWalk from gm_accounting.lsrk. Pass gm_directory_next the marks
+from gm_directory.lsrk. This replaces the live object iterator and
+all memory calculations, including the Rust idle_bytes and held_bytes
+subtotals. Host calls supply one size and no policy. This closes the 71 lines of memory.rs. The check replaces the opening
+request and subsequent request and overwrites the final answer separately.
 
-No requests were present at the first integration sync. No record layout
-or name changed.
+## resources
 
-At the December 15 sync through f871cbfb9, origin included reports
-and native. No other group directory or pending request was present.
-The base integral provider is now in vendor/base/006/libm and matches
-the previous bytes. The updated manifest provider includes stream.
+Replace the resources.rs Map alias with the loans in
+shared/adapter/directory.rs. Import GmDirectory and the six gm_directory_*
+operations from gm_directory.lsrk. The live and staged maps use a
+separate header each. Move retained values in gm_directory_next order
+when committing or growing. Indirect.rs now resolves draw buffers via
+that directory. Pipeline objects and native command issuance remain.
+
+## validation
+
+Use gm_directory_find in gm_directory.lsrk to resolve existing shader
+and pipeline keys in validate.rs. The Rust Map::get bridge already
+does this. The typed validation view is still requested in NEEDS.md.
+
+## passes
+
+Render.rs and compute.rs use the staged map first and the live map on
+a miss. Both resource accessors use gm_directory_find from
+gm_directory.lsrk. Replace the retained value with its token at the
+encoder boundary. Bind-group payloads still need a separate owner.
+
+## transfers
+
+Transfer.rs uses the same directory lookup for upload and render input.
+Expose raw bucket, chunk, scratch and readback loans to gm_account_reply
+in gm_accounting.lsrk. Do not aggregate the byte counts in Rust.
+
+## queue
+
+Lib.rs uses gm_directory_edit and gm_directory_next from gm_directory.lsrk
+for staged publication and removal. gm_directory_clear releases the
+directory on loss. The Rust queue still retires the returned native object
+at the submission serial.
+
+## surfaces
+
+Surface.rs resolves texture keys with gm_directory_find in
+gm_directory.lsrk. Move the separate SurfaceId index to K with ordered
+iteration before retiring the Rust layer map. Preserve snapshot order.
+
+## native
+
+Ffi/encode.rs indirect draw lookup already reaches gm_directory_find
+in gm_directory.lsrk through Resources::buffer. The SDK receives the
+retained buffer in the returned slot. The encoder lifetime remains native.
+
+## archive
+
+Archive.rs still owns its ordered seal and pipeline descriptor collection.
+It must distinguish the complete digest and target payload from the
+resource directory's two-word key.
+
+## pacing
+
+Pacing.rs needs the SurfaceId map and its pending update slot. The
+display delegate cannot retain a borrowed K slice across a callback.
+
+## executor
+
+Frame_executor.rs needs that same SurfaceId index for a binding. The
+executor must release its pending drawable before destroying the source.

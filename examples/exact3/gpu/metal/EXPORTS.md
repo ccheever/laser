@@ -1,0 +1,44 @@
+# Metal shared K interfaces
+
+Import from a sibling copy of the named source, just as oracle/join.py
+does. Layouts are frozen. A changed layout gets a new name. Only the
+K functions below mutate the supplied storage. Returns and buffer loans
+are synchronous. No retained Objective-C pointer is part of a K record.
+
+## Resource directory
+
+[gm_directory.lsrk](shared/gm_directory.lsrk) imports gm_resources_word
+from [gm_resources.lsrk](resources/gm_resources.lsrk). GmDirectory holds
+live and filled counts as u32. Start from zero with no slots. Lend equal
+length arrays of u64 keys and u32 marks. A resource key is its kind in
+the upper word and index in the lower word. Each occupied slot names
+one retained host handle in a parallel array.
+
+| Operation | Contract |
+|---|---|
+| gm_directory_capacity | Before insertion, return zero to keep the table or a fresh loan length. Reinsert live slots into zeroed columns and a new empty header. |
+| gm_directory_edit | Insert or replace when erase is false. Remove when true. Return the slot to exchange with the host. The column length means missing or full. |
+| gm_directory_find | Return the matching live slot, or the column length on a miss. |
+| gm_directory_next | Return the first occupied slot at or beyond start, or the length at exhaustion. |
+| gm_directory_empty | Test logical emptiness even with erased slots. |
+| gm_directory_clear | Reset both counts. Discard both column loans together before reuse. |
+
+The u32 column length is an ABI limit. A slot is stable until removal,
+clear or rebuild. Erased slots are never reported during iteration.
+The host can release or move a retain only at a slot K returned.
+
+## Memory observations
+
+[gm_accounting.lsrk](shared/gm_accounting.lsrk) imports the directory and
+[the report accumulator](reports/memory.lsrk). GmMemoryWalk holds source
+and slot as u32, then flight and item as u64. gm_account_open initializes
+a walk over the immutable mark loan. gm_account_reply takes one raw
+observation and an eight-word result loan initially filled with zeros.
+The operation and cursor fields select the next request. Only terminal
+code 8 publishes. Code 9 rejects an invalid source.
+
+The live object uses the indicated slot. Bucket, flight and snapshot
+probes report presence separately from a zero byte count. Inner sources
+12 through 15 observe one belt chunk, flight chunk, indirect scratch
+buffer or readback respectively. For a retired texture or buffer supply
+the second SDK observation when K requests 11 or 10. A view owns no bytes.

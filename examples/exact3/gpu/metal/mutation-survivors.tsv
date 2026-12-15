@@ -19,3 +19,6 @@ reports/probe.lsrk	9	3	4	The only newly accepted integer is 3 and both outcomes 
 reports/sampling.lsrk	9	<	<=	At 2048 the assignment writes exactly the cap already in the variable.
 reports/sampling.lsrk	9	2048	2049	The sole additional integer is 2048 and the initial cap is already 2048.
 reports/sampling.lsrk	12	6	7	Six doublings of 64 reach 4096, the maximum request. A seventh iteration always breaks without a write.
+shared/gm_accounting.lsrk	37	13	12	The same predicate already accepts source 12 explicitly.
+shared/gm_accounting.lsrk	40	2	3	Both present sources add bytes to belt_idle. This path discards the accumulator's source code and advances its own nested cursor.
+shared/gm_accounting.lsrk	41	3	2	Both present sources add bytes to belt_idle. This path discards the accumulator's source code and advances its own nested cursor.

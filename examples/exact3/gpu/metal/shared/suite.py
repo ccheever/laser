@@ -1,0 +1,121 @@
+"""Generate K replay modules from committed observations in a scratch directory."""
+import json
+from pathlib import Path
+import os
+import shutil
+import struct
+import subprocess
+import sys
+
+
+def pack(data):
+    return 'b"'+''.join(f'\\x{x:02x}' for x in data)+'"'
+
+
+def memory(row):
+    # The original memory oracle supplies independent bucket/flight totals.
+    # Split the exact sums into individual SDK observations to exercise
+    # empty and non-empty inner collections without supplying a subtotal.
+    v=list(map(int,row.split()))
+    n=sum(v[i]==1 and v[i+1]==1 for i in range(8,len(v),4))
+    b=bytearray(struct.pack('<8QI',*v[:8],n))
+    def event(s, present=0, kind=0, value=0, outer=0, inner=0):
+        b.extend(struct.pack('<IQII',s+(kind<<8)+(present<<16),value,outer,inner))
+    slot,flight,retired=1,0,0
+    for i in range(8,len(v),4):
+        s,p,k,x=v[i:i+4]
+        if s==1:
+            if p:
+                event(1,p,k,x,slot)
+                slot+=2
+        elif s==2:
+            event(2,1)
+            event(12)
+            event(2,1)
+            event(12,1,0,17)
+            event(12,1,0,x-17,inner=1)
+            event(12,inner=2)
+            event(2)
+        elif s==3:
+            event(3,1,0,x)
+            event(3,inner=1)
+        elif s==4:
+            event(4,p,outer=flight)
+            if p:
+                for t in range(13,16):
+                    a=x//3 if t<15 else x-2*(x//3)
+                    event(t,1,0,a,flight)
+                    event(t,outer=flight,inner=1)
+                flight+=1
+        elif s in (5,10,11):
+            event(s,p,k,x,inner=retired)
+            if s!=5 or k>=2: retired+=1
+        else:
+            event(s,p,k,x)
+    return pack(b)
+
+
+def generate(work, focus=''):
+    for p in [*Path('shared').glob('gm_*.lsrk'), Path('resources/gm_resources.lsrk'),Path('reports/memory.lsrk')]:
+        shutil.copyfile(p,work/p.name)
+    parts=[]
+    counts={}
+    if focus in ('','directory'):
+        parts.append(Path('shared/directory_tests.lsrk').read_text())
+        traces=Path('shared/map.tsv').read_text().strip().split('\n\n')
+        for i,trace in enumerate(traces):
+            values=[int(k) for k in trace.split()]
+            data=pack(struct.pack(f'<{len(values)}I',*values))
+            parts.append(f'pub fn test_shared_map_{i}() -> bool:\n\tfacets fuel\n\treturn gm_directory_trace({data})')
+        counts['map_operations']=sum(len(t.splitlines()) for t in traces)
+    if focus in ('','accounting'):
+        parts.append(Path('shared/accounting_tests.lsrk').read_text())
+        rows=Path('oracle/memory.tsv').read_text().splitlines()
+        for i,row in enumerate(rows):
+            parts.append(f'pub fn test_shared_memory_{i}() -> bool:\n\tfacets fuel\n\treturn gm_account_trace({memory(row)})')
+        counts['memory_snapshots']=len(rows)
+    lines='\n'.join(parts).splitlines()
+    body=[line for line in lines if not line.startswith('from ')]
+    imports=[line for line in lines if line.startswith('from ')]
+    (work/'seams.lsrk').write_text('\n'.join(imports+body)+'\n')
+    return counts
+
+
+def harvest(work,run,record=False):
+    stock=Path(os.environ['RUST_TREE'],'gpu/metal/src/resources.rs').read_text()
+    prefix=stock[stock.index('use std::collections::HashMap;'):stock.index('pub(super) struct Resources')]
+    reference='type Object=u32;\n'+prefix.replace('pub(super) ','')+Path('shared/reference.rs').read_text()
+    (work/'map.rs').write_text(reference)
+    run(['rustc','--edition=2024','-O',work/'map.rs','-o',work/'map'],'map-build.log')
+    data=run([work/'map'],'map-reference.log').strip()+'\n'
+    saved=Path('shared/map.tsv')
+    if record: saved.write_text(data)
+    assert saved.read_text()==data, 'Metal map observations changed'
+
+
+def verify(work,run):
+    harvest(work,run)
+    counts=generate(work)
+    laser=os.environ['LASER']
+    tests=json.loads(run([laser,'test',work/'seams.lsrk','--json'],'seams-test.log'))
+    assert tests['ok'] and set(tests['arms'])=={'pilot','native-o3','native-asan-ubsan'}
+    run([laser,'build',work/'seams.lsrk','--target=wasm32','--release','--lean','-o',work/'seams.wasm'],'seams-wasm-build.log')
+    ran=int(run(['node','shared/portable.mjs',work/'seams.wasm'],'seams-wasm.log'))
+    assert ran==tests['passed'] and ran>0
+    return dict(**counts,passed=tests['passed'],arms=tests['arms'],wasm32=ran)
+
+
+if __name__=='__main__':
+    work=Path(os.environ['CARGO_TARGET_DIR']).resolve()/'shared-metal'
+    work.mkdir(exist_ok=True,parents=True)
+    def run(args,log):
+        return subprocess.check_output(args,text=True)
+    if sys.argv[1:] == ['record']:
+        harvest(work,run,True)
+    if sys.argv[1:] == ['replay']:
+        generate(work,os.getenv('FOCUS',''))
+        print(run([os.environ['LASER'],'test',work/'seams.lsrk','--json'],''))
+        run([os.environ['LASER'],'build',work/'seams.lsrk','--target=wasm32','--release','--lean','-o',work/'seams.wasm'],'')
+        print(run(['node','shared/portable.mjs',work/'seams.wasm'],''))
+    else:
+        print(verify(work,run))

@@ -66,6 +66,8 @@
       "executor"
     ],
     "modules": [
+      "gm_accounting",
+      "gm_directory",
       "ticks",
       "duration",
       "feedback",
@@ -89,9 +91,9 @@
       "gm_queue",
       "gm_executor"
     ],
-    "exports": 123,
-    "approved": 335,
-    "residual": 369,
+    "exports": 132,
+    "approved": 349,
+    "residual": 380,
     "schema": {
       "records": 50,
       "fields": 261,
@@ -104,11 +106,22 @@
       ]
     },
     "wasm32": {
-      "approved": 335,
-      "residual": 369,
-      "size": 31827,
+      "approved": 349,
+      "residual": 380,
+      "size": 34407,
       "joined": true,
       "thread_products": 17
+    },
+    "shared": {
+      "map_operations": 1152,
+      "memory_snapshots": 40,
+      "passed": 54,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "wasm32": 54
     },
     "tests": 1,
     "arms": [
@@ -151,13 +164,13 @@
         "passed": 83,
         "failed": 0
       },
-      "evidence_sha256": "e6cf0757282c81a9eb1f0a1343d8f31b58cfbb5d56b020849ab0e6eb9c6f734d"
+      "evidence_sha256": "a3e28566d4a60d5d9588a6f75285dbd7f2b3e9ca17a8bb07474fc3f0fd4822db"
     },
     "validation": {
       "exit": 0,
       "rung1": {
-        "approved": 8,
-        "residual": 23
+        "approved": 10,
+        "residual": 21
       },
       "rung2": {
         "vectors": {
@@ -183,7 +196,7 @@
         "passed": 24,
         "failed": 0
       },
-      "evidence_sha256": "5d16c75d77ed73b6629d02293d5f8aeded0a0a88028084e4876d3f671cf4614c"
+      "evidence_sha256": "b20345d81a3a4af00f0b979bdeaea4b77bc7259a9cd0cce7d908df08b32add02"
     },
     "native": {
       "exit": 0,
@@ -273,7 +286,7 @@
           "pilot"
         ]
       },
-      "evidence_sha256": "ad116db78d2a780db18fba30ab5a22aa1d912d3f53d334649dc68bc991c2db9a"
+      "evidence_sha256": "6776dbddbe5639c17aa8d48b5db85cf277c21c82fa2646a8baea341cab6b32ec"
     },
     "pacing": {
       "exit": 0,
@@ -303,7 +316,7 @@
         "passed": 19,
         "failed": 0
       },
-      "evidence_sha256": "bb9302f755628cacac3427b048ab4ef849e3de6d9aa6f4a9a943f400cd5d7970"
+      "evidence_sha256": "a58c04e286ad6588d56039204bb75475ec48df30790a71618e71353a83eb7159"
     },
     "surfaces": {
       "exit": 0,
@@ -333,13 +346,13 @@
         "passed": 27,
         "failed": 0
       },
-      "evidence_sha256": "3c6f5ca615bcae89dfbf2d0a9a38a2771442dc139bc8f7e297f5891ff4b0e518"
+      "evidence_sha256": "b1f5dd4d1562c8cad5425a09cfaebb3cc9a10b9c1a8b503ac4b16048cf9193d6"
     },
     "resources": {
       "exit": 0,
       "rung1": {
-        "approved": 19,
-        "residual": 21
+        "approved": 20,
+        "residual": 20
       },
       "rung2": {
         "vectors": {
@@ -370,13 +383,13 @@
         "passed": 40,
         "failed": 0
       },
-      "evidence_sha256": "dad81d6c5af85792d96aede3e09c6a3ae9f158802b44775c310b2dd1a28825d3"
+      "evidence_sha256": "47fe8fe27d614090adf96fd7cf103da18fe2107fd5570444ca0fb047f5bca850"
     },
     "passes": {
       "exit": 0,
       "rung1": {
-        "approved": 4,
-        "residual": 32
+        "approved": 6,
+        "residual": 30
       },
       "rung2": {
         "vectors": {
@@ -402,7 +415,7 @@
         "passed": 7,
         "failed": 0
       },
-      "evidence_sha256": "3e03bea9c789aeddeaefbfcdbafb742cf71a4093e55670baf4f492f972587995"
+      "evidence_sha256": "4b01b8a80f67725fb9277bc29cd6834ac04d778136dc63c912d09558361ffeb6"
     },
     "transfers": {
       "exit": 0,
@@ -432,7 +445,7 @@
         "passed": 25,
         "failed": 0
       },
-      "evidence_sha256": "e57e3a89b1f37d23af01e74919c1c6f29b05f2c6ed1114c24f8317f8366540f6"
+      "evidence_sha256": "1ec8ca99f62fd7d001aea3338abdb6fe572e10bce4c925ef5c3de7d0337e1705"
     },
     "queue": {
       "exit": 0,
@@ -463,13 +476,13 @@
         "passed": 45,
         "failed": 0
       },
-      "evidence_sha256": "d438b2c4176aa0958af49a0ebc573be54997f4040b4cdfeb621807026f35661b"
+      "evidence_sha256": "6cbae5b4a0776b9ae5b38e0830392d87f0f52ee5a37012c5cd4468d56636c951"
     },
     "executor": {
       "exit": 0,
       "rung1": {
-        "approved": 12,
-        "residual": 21
+        "approved": 13,
+        "residual": 20
       },
       "rung2": {
         "vectors": {
@@ -497,11 +510,11 @@
         "passed": 45,
         "failed": 0
       },
-      "evidence_sha256": "5f322ce3a0ce0ed7a8d6f46c9d17f33534ec9ba36e5a9288fba766d944f054f5"
+      "evidence_sha256": "08135aade222e193750ce5ddb4f47e2336f66563aea3db183f9f8de2f4096441"
     }
   },
   "vendor_blobs": 45,
-  "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": [
@@ -591,6 +604,26 @@
     },
     {
       "command": "$LASER build $GM_WORK/graph/metal_joined.lsrk --target=wasm32 --release --lean -o $GM_WORK/metal_joined.wasm",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2024 -O $GM_WORK/graph/map.rs -o $GM_WORK/graph/map",
+      "exit": 0
+    },
+    {
+      "command": "$GM_WORK/graph/map",
+      "exit": 0
+    },
+    {
+      "command": "$LASER test $GM_WORK/graph/seams.lsrk --json",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build $GM_WORK/graph/seams.lsrk --target=wasm32 --release --lean -o $GM_WORK/graph/seams.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node shared/portable.mjs $GM_WORK/graph/seams.wasm",
       "exit": 0
     },
     {
@@ -834,6 +867,46 @@
       "exit": 101
     },
     {
+      "command": "cargo test --offline --locked --manifest-path $GM_WORK/integrated/Cargo.toml -p exact-gpu-metal --lib gm_compare_directory",
+      "exit": 0
+    },
+    {
+      "command": "cargo test --offline --locked --manifest-path $GM_WORK/integrated/Cargo.toml -p exact-gpu-metal --lib gm_compare_directory",
+      "exit": 101
+    },
+    {
+      "command": "cargo test --offline --locked --manifest-path $GM_WORK/integrated/Cargo.toml -p exact-gpu-metal --lib gm_compare_directory",
+      "exit": 101
+    },
+    {
+      "command": "cargo test --offline --locked --manifest-path $GM_WORK/integrated/Cargo.toml -p exact-gpu-metal --lib gm_compare_directory",
+      "exit": 101
+    },
+    {
+      "command": "cargo test --offline --locked --manifest-path $GM_WORK/integrated/Cargo.toml -p exact-gpu-metal --lib gm_compare_directory",
+      "exit": 101
+    },
+    {
+      "command": "cargo test --offline --locked --manifest-path $GM_WORK/integrated/Cargo.toml -p exact-gpu-metal --lib gm_compare_directory",
+      "exit": 101
+    },
+    {
+      "command": "cargo test --offline --locked --manifest-path $GM_WORK/integrated/Cargo.toml -p exact-gpu-metal --lib gm_compare_directory",
+      "exit": 101
+    },
+    {
+      "command": "cargo test --offline --locked --manifest-path $GM_WORK/integrated/Cargo.toml -p exact-gpu-metal --test indexed_indirect steady_indexed_indirect_frames_make_zero_allocations",
+      "exit": 101
+    },
+    {
+      "command": "cargo test --offline --locked --manifest-path $GM_WORK/integrated/Cargo.toml -p exact-gpu-metal --test indexed_indirect steady_indexed_indirect_frames_make_zero_allocations",
+      "exit": 101
+    },
+    {
+      "command": "cargo test --offline --locked --manifest-path $GM_WORK/integrated/Cargo.toml -p exact-gpu-metal --test indexed_indirect steady_indexed_indirect_frames_make_zero_allocations",
+      "exit": 101
+    },
+    {
       "command": "cargo test --offline --locked --manifest-path $GM_WORK/integrated/Cargo.toml -p exact-gpu-metal --test registration archive_does_not_publish_a_pipeline_from_an_aborted_batch",
       "exit": 101
     },
@@ -1037,6 +1110,15 @@
       "surfaces: layer_presents_on_the_frame_command_buffer",
       "hash: gm_compare_map_hash",
       "hash: gm_compare_map_hash",
+      "directory: gm_compare_directory",
+      "directory: gm_compare_directory",
+      "directory: gm_compare_directory",
+      "directory: gm_compare_directory",
+      "directory: gm_compare_directory",
+      "directory: gm_compare_directory",
+      "accounting: steady_indexed_indirect_frames_make_zero_allocations",
+      "accounting: steady_indexed_indirect_frames_make_zero_allocations",
+      "accounting: steady_indexed_indirect_frames_make_zero_allocations",
       "pipeline: archive_does_not_publish_a_pipeline_from_an_aborted_batch",
       "resources: steady_indexed_indirect_frames_make_zero_allocations",
       "resources: parity_sub_slice_oob_indexed_indirect_bounds_match_wgpu",

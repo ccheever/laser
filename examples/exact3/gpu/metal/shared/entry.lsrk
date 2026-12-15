@@ -1,0 +1,12 @@
+from "gm_directory.lsrk" import GmDirectory, gm_directory_edit, gm_directory_find
+from "gm_accounting.lsrk" import GmMemoryWalk, gm_account_open
+
+pub fn gm_shared_link() -> bool:
+	facets fuel
+	var head=GmDirectory(live: 0,filled: 0)
+	var walk=GmMemoryWalk(source: 0,slot: 0,flight: 0,item: 0)
+	var keys: FixedArray[u64,8]=fixed_new()
+	var marks: FixedArray[u32,8]=fixed_new()
+	let at=gm_directory_edit(edit head:, edit keys: keys.as_mut_slice(),edit marks: marks.as_mut_slice(),key: 37,erase: false)
+	if gm_directory_find(keys: keys.as_slice(),marks: marks.as_slice(),key: 37)!=at: return false
+	return gm_account_open(edit walk:,marks: marks.as_slice())==1 and walk.slot==at

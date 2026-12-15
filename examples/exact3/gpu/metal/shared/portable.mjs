@@ -1,0 +1,62 @@
+import { readFileSync } from 'node:fs'
+import assert from 'node:assert/strict'
+
+const { instance } = await WebAssembly.instantiate(readFileSync(process.argv[2]))
+const api = instance.exports
+const out = api.__heap_base.value
+if (out >= api.memory.buffer.byteLength) api.memory.grow(1)
+const memory = new Uint8Array(api.memory.buffer)
+const tests = Object.keys(api).filter(name => name.startsWith('laser_test_shared_'))
+assert.ok(tests.length)
+for (const name of tests) {
+  memory[out] = 2
+  assert.equal(api[name](out), 0, name)
+  assert.equal(memory[out], 1, name)
+}
+console.log(tests.length)
+
+// Exercise failed requires before any edit, even on an otherwise valid loan.
+const p = (out + 7) & ~7
+if (api.memory.buffer.byteLength < p + 160) api.memory.grow(1)
+const view = new DataView(api.memory.buffer)
+const word = (offset, value) => view.setUint32(p + offset, value, true)
+const fails = run => {
+  const before = new Uint8Array(api.memory.buffer, p, 152).slice()
+  assert.equal(run(), 4)
+  assert.deepEqual(new Uint8Array(api.memory.buffer, p, 152), before)
+}
+if (api.laser_gm_directory_edit) {
+  word(0, 2)
+  word(4, 1)
+  fails(() => api.laser_gm_directory_capacity(p, 8, p + 152))
+  word(0, 0)
+  word(4, 9)
+  fails(() => api.laser_gm_directory_capacity(p, 8, p + 152))
+  word(8, p + 40)
+  word(12, 8)
+  word(16, p + 104)
+  word(20, 8)
+  const edit = () => api.laser_gm_directory_edit(p, p + 8, p + 16, 7n, 0, p + 152)
+  fails(edit)
+  word(0, 1)
+  word(4, 0)
+  fails(edit)
+  word(0, 0)
+  word(20, 7)
+  fails(edit)
+  fails(() => api.laser_gm_directory_find(p + 8, p + 16, 7n, p + 152))
+  fails(() => api.laser_gm_directory_next(p + 16, 8, p + 152))
+}
+if (api.laser_gm_account_reply) {
+  word(0, 2)
+  word(4, 0)
+  word(24, p + 40)
+  word(28, 7)
+  word(32, p + 104)
+  word(36, 8)
+  const reply = () => api.laser_gm_account_reply(p, p + 24, p + 32, 1, 0, 1n, p + 152)
+  fails(reply)
+  word(28, 8)
+  word(4, 9)
+  fails(reply)
+}

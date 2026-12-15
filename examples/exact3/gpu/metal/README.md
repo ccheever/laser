@@ -7,7 +7,9 @@ APIs. A name is planned until its file has evidence in the owning group's
 coverage table. The [reports table](coverage.csv) is at the crate root. Each other group
 has a separate table. The native adapter loads a single K library, while
 Rust still owns much of the device graph and the Apple object lifetimes.
-These are the operations that currently run in K.
+[SEAMS.tsv](SEAMS.tsv) ranks dependencies by waiting lines. See
+[EXPORTS.md](EXPORTS.md) for shared operations, [NEEDS.md](NEEDS.md)
+for external owners and [LEAD-NOTES.md](LEAD-NOTES.md) for group handoffs.
 
 | Group and coverage | Implemented work | Remaining owner |
 |---|---|---|
@@ -17,7 +19,7 @@ These are the operations that currently run in K.
 | [native](native/coverage.csv) | [Encoder, diagnostics, buffer, presentation and session decisions](native/README.md) | Apple objects, blocks, selectors and SDK build |
 | [pacing](pacing/coverage.csv) | Update slot, generations, idle and rate policy | Rust lock, run loop, delegate and teardown |
 | [surfaces](surfaces/coverage.csv) | Session priority, claims, visibility, retry and presentation checks | Host window, layer and drawable lifetime |
-| [resources](resources/coverage.csv) | Key mixing, pipeline issue and drain, indirect pool and reservations | Rust maps, descriptors, staging, buffers and clamp encoder |
+| [resources](resources/coverage.csv) | Live and staged directories, pipeline issue and drain, indirect pool and reservations | Rust payloads, descriptors, staging, buffers and clamp encoder |
 | [passes](passes/coverage.csv) | Render and compute caches, dirty masks and thread admission | Rust bindings, sizes and encoder dispatch |
 | [transfers](transfers/coverage.csv) | Staging cursor, quota and padded texture runs | Rust chunk maps, discard tracking, readbacks and blits |
 | [queue](queue/coverage.csv) | Preflight scan, serial admission and poll deadline | Rust frame and resource views, reap, submission and recovery |
@@ -44,7 +46,7 @@ its underlying native token until release.
 | attach_surface, detach_surface | gm_device_attach_surface, gm_device_detach_surface | Device owns table membership and deferred layer releases. |
 | adapter_identity, current_allocated_size, texture_storage_mode_is_memoryless, host_time_ns | gm_device_ prefix | Device reads registry identity, byte count, generation-checked texture mode and monotonic clock. |
 | lose_device, recover_device, is_lost | gm_device_ prefix | Device drains old receipts and resources before opening the next generation. |
-| MetalMemory, MetalDevice::memory | GmMemory, gm_memory | Device returns a copy of device, textures, buffers, belt_idle, in_flight, retired, snapshots and zeros. |
+| MetalMemory, MetalDevice::memory | GmMemory, gm_account_open, gm_account_reply, gm_memory | Device returns a copy of device, textures, buffers, belt_idle, in_flight, retired, snapshots and zeros. |
 | MetalCounters (all 18 macro fields), MetalFrameRecord (calls, encoders_before_first_drawable), counters, frame_record, reset_counters | GmCounters, GmFrameRecord, gm_device_ prefix | Device owns totals and last submission delta. Reset clears both. |
 | hold_completion_at, fail_nth_allocation, fail_next_command_buffer, fail_next_background_command_buffer, seed_bypass_indirect_clamp, failed_buffer_released | gm_device_ prefix | Development-only device state and weak staging probe. |
 | HostLayer, new, set_pixel_size, release | GmLayer, gm_host_ prefix | Main thread configures the host retain. Failed release returns it intact. |
@@ -80,15 +82,17 @@ retains a slice. See [research.md](research.md) for limitations and measurements
 |---|---|---|
 | feedback and duration | Five receipt slots in 38 words, keys, cancellation, callback order, nanosecond rounding, expiry, eviction and publication | Lock, weak callback, monotonic clock and typed reply conversion |
 | sampling and ticks | Buffer sizes, first-fit reuse, three free slots, page growth, sample pairs, calibration and ordered replies | Retained SDK objects, page loans, GPU effects and publication into the Rust reply queue |
-| memory | Request order, iterator termination, object classification and eight totals | Borrowed table iterators, native byte counts, transfer and indirect pool subtotals |
+| memory and shared/gm_accounting | Live and nested allocation visits, classification, iteration and eight totals | Native sizes and borrowed collections |
 | probe and counter | First matching counter set, allocation error message, query bounds, empty range handling, payload validation and decoding | SDK capability, enumeration, name equality, descriptor and attachment calls, clock, native error description and resolved bytes |
 
-Memory starts at request 1. Requests 1, 4, 5 and 6 take the next live
+Memory starts at request 1 or request 0 for an empty directory. Requests 1, 4, 5 and 6 take the next live
 object, flight, retired object and layer respectively. A missing element
-ends that iterator. Requests 0, 2, 3 and 7 read device bytes, belt bytes,
-indirect bytes and zero-buffer bytes. Result 8 publishes the report and
+ends that iterator. Requests 0, 2, 3 and 7 read device bytes, borrow one
+belt bucket, read an indirect buffer or read zero-buffer bytes. Request 12
+walks idle chunks. Requests 13 through 15 walk a flight's chunks, scratch
+and readbacks one allocation at a time. Result 8 publishes the report and
 9 rejects the completion. Requests 10 and 11 read the same retired
-buffer or texture a second time. The Rust pair projection takes the
+buffer or texture a second time. The K projection takes the
 first texture size and the second buffer size. Probe requests 0 through 3 read support, fetch
 the list, advance and compare a name. Results 4 and 5 select or refuse.
 A timestamp attachment returns a pair of 16-bit indices, u32 MAX for an
