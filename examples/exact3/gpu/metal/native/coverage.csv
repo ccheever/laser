@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 gpu/metal/build.rs,116,build,untouched,0,,Native SDK build and availability shim.
-gpu/metal/src/ffi.rs,623,src,partial,2,native_encoding.lsrk,Encoder end and cleanup transitions. Failure classification and platform calls remain native.
+gpu/metal/src/ffi.rs,623,src,partial,3,native_encoding.lsrk,Encoder end and cleanup transitions. Failure classification and platform calls remain native.
 gpu/metal/src/ffi/compute.rs,179,src,partial,3,native_limits.lsrk,Readback and inline limits and scratch allocation. SDK dispatch and binding remain native.
 gpu/metal/src/ffi/encode.rs,377,src,partial,3,native_limits.lsrk,K owns row ranges and transfer limits. SDK descriptors and drawing remain native.
 gpu/metal/src/ffi/host_tests.rs,209,test,untouched,0,,Original test or host double.

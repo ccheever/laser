@@ -18,7 +18,8 @@
       "sampling",
       "counter",
       "probe",
-      "native_limits"
+      "native_limits",
+      "native_encoding"
     ],
     "approved": 84,
     "residual": 123,
@@ -43,7 +44,7 @@
   "group_checks": {
     "native": {
       "exit": 0,
-      "evidence_sha256": "ae6d0eb71ce5c13b5e79d54cbdc67362e4a96362dd0d64eed505f3dc97ef0e4d"
+      "evidence_sha256": "490eef3741bab089c34d5d656185667074cf60040cc1bfd3cfe8f0fa36603cab"
     }
   },
   "vendor_blobs": 41,
@@ -228,7 +229,7 @@
       "exit": 101
     },
     {
-      "command": "cargo test --offline --locked --manifest-path $GM_WORK/integrated/Cargo.toml -p exact-gpu-metal --no-fail-fast --test parity --test indexed_indirect -- texture_upload_spans_two_staging_runs_with_padding steady_indexed_indirect_frames_make_zero_allocations",
+      "command": "cargo test --offline --locked --manifest-path $GM_WORK/integrated/Cargo.toml -p exact-gpu-metal --no-fail-fast --lib --test parity --test indexed_indirect -- seeded_two_close_failures_end_the_session_without_repeated_retains texture_upload_spans_two_staging_runs_with_padding steady_indexed_indirect_frames_make_zero_allocations",
       "exit": 101
     },
     {
@@ -330,6 +331,7 @@
       "seeded_metal_timestamp_queries_emit_some_nanos_and_survive_recovery",
       "indexed_indirect_with_timestamps_keeps_pass_time_and_skips_clamp_encoder",
       "probe: indexed_indirect_with_timestamps_keeps_pass_time_and_skips_clamp_encoder",
+      "seeded_two_close_failures_end_the_session_without_repeated_retains",
       "texture_upload_spans_two_staging_runs_with_padding",
       "steady_indexed_indirect_frames_make_zero_allocations"
     ]
