@@ -6,7 +6,12 @@
   "commands": [
     {
       "rung": 2,
-      "command": "cargo test --locked --offline -p exact-origin-start --test harvest",
+      "command": "cargo test --locked --offline -p exact-origin-start --test harvest -- --exact harvest",
+      "exit": 0
+    },
+    {
+      "rung": 2,
+      "command": "cargo test --locked --offline -p exact-origin-start --test reasons -- --exact harvest_reasons",
       "exit": 0
     },
     {
@@ -30,7 +35,7 @@
       "exit": 0
     }
   ],
-  "parity": 47,
-  "approved": 94,
-  "residual": 62
+  "parity": 125,
+  "approved": 121,
+  "residual": 65
 }

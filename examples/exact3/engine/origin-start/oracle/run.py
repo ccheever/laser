@@ -1,3 +1,4 @@
+import replay
 import os, sys, subprocess, json, platform, re, shutil
 from pathlib import Path
 S = Path(os.environ["S"])
@@ -25,10 +26,17 @@ def mirror():
     for p in (r/"engine/origin-start/src").glob("*.rs"):
         shutil.copyfile(p,crate/"src"/p.name)
     shutil.copyfile(O/"harvest.rs",crate/"tests/harvest.rs")
-    os.environ["OST_ROWS"] = str(S/"actual.tsv")
-    run(2,["cargo","test","--locked","--offline","-p","exact-origin-start","--test","harvest"],tree)
-    if mode=="harvest": shutil.copyfile(S/"actual.tsv",O/"vectors.tsv")
-    assert (S/"actual.tsv").read_bytes()==(O/"vectors.tsv").read_bytes()
+    data=crate/"tests/data"
+    data.mkdir(exist_ok=True)
+    (data/"cases.rs").write_text((crate/"tests/start/refusals.rs").read_text()+
+        "\npub fn inputs() -> Vec<(Why, Retry, String)> { cases() }\n")
+    shutil.copyfile(O/"adapter/tags.rs",data/"tags.rs")
+    shutil.copyfile(O/"reasons.rs",crate/"tests/reasons.rs")
+    for test,key,vectors in [("harvest","OST_ROWS","vectors.tsv"),("reasons","OST_REASONS","reasons.tsv")]:
+        os.environ[key]=str(S/vectors)
+        run(2,["cargo","test","--locked","--offline","-p","exact-origin-start","--test",test,"--","--exact","harvest" if test=="harvest" else "harvest_reasons"],tree)
+        if mode=="harvest": shutil.copyfile(S/vectors,O/vectors)
+        assert (S/vectors).read_bytes()==(O/vectors).read_bytes()
 
 def lit(h):
     return 'b"'+''.join(f'\\x{x:02x}' for x in bytes.fromhex(h))+'"'
@@ -49,14 +57,17 @@ def tests():
     return code+'''pub fn test_ost_short() -> bool:
 	var d: FixedArray[u8, 80]=fixed_new()
 	let n=ost_path(base: b"/", key: b"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", edit dst: d.as_mut_slice())
-	return n==2 and d[0]==0
+	if n!=2 or d[0]!=0: return false
+	var short: FixedArray[u8, 82]=fixed_new()
+	let m=ost_path(base: b"/x", key: b"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", edit dst: short.as_mut_slice())
+	return m==2 and short[0]==0
 '''
 
-source='\n'.join(Path(p).read_text() for p in ['vendor/store/api/store.lsrk','path.lsrk'])
+source='\n'.join(Path(p).read_text() for p in ['vendor/store/api/store.lsrk','path.lsrk','refused.lsrk'])
 test=S/"replay.lsrk"
 if mode!="k":
     mirror()
-test.write_text(source+'\n'+tests())
+test.write_text(source+'\n'+tests()+replay.reasons())
 log=run(2,[L,"test",test])
 print(log[-400:])
 count=int(re.search(r'(\d+)/\d+ passed',log)[1])
