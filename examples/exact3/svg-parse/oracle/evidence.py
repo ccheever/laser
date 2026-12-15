@@ -86,9 +86,22 @@ inputs = Path("oracle/arcs.txt").read_text().splitlines()
 assert len(inputs) == len(reference) == len(linux) == 3
 assert all(line.startswith(text+" [") for line,text in zip(reference,inputs))
 
+adapter_log = (d / "integration.log").read_text()
+assert "14641 caller-built bounds and 1936 viewport mappings matched" in adapter_log
+count_cases, coordinate_cases = map(int,re.search(
+    r"1000000 adapted arcs: (\d+) count, (\d+) coordinate differences", adapter_log).groups())
+adapter_status = int((d / "adapter-check.status").read_text())
+assert adapter_status == int(count_cases + coordinate_cases > 0)
+
 evidence = {
     "crate": "exact-svg-parse",
-    "passed": arc_status == 0,
+    "passed": arc_status == adapter_status == 0,
+    "adapter_differential": {
+        "command": "$D/adapter_check", "exit": adapter_status,
+        "bounds_passed": 14641, "viewport_passed": 1936,
+        "arcs": 1000000, "segment_count_differences": count_cases,
+        "coordinate_only_differences": coordinate_cases,
+    },
     "arc_differential": {
         "command": "$D/arcs", "exit": arc_status, "inputs": len(inputs),
         "segment_count_differences": counts, "coordinate_only_differences": coordinates,
@@ -140,3 +153,5 @@ evidence = {
 }
 Path("evidence.json").write_text(json.dumps(evidence, indent=2)+"\n")
 print("Integrated tests", integrated, "Audit arc failures", len(failures))
+if adapter_status:
+    raise SystemExit(f"Adapted arc differences: {count_cases + coordinate_cases}/1000000")
