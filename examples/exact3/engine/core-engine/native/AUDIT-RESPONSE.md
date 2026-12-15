@@ -54,8 +54,8 @@ The reference keeps its original publisher bodies.
 
 ### Finding 6. Colour scopes
 
-The generated comparison uses the pin's admission scene table in the
-scratch build. It takes the original and adapter record_colour_scope
+The generated comparison uses the pin's admission scene table and
+enables its two additional fields in the scratch scene visitor. It takes the original and adapter record_colour_scope
 functions without the outer build gate. It compares the actual scope
 maps for absent paint, inherited and unknown schemes, light and dark
 schemes, automatic colours and independent light/dark pairs for accent
@@ -97,7 +97,9 @@ nine matching modules and three older ones. [NOTES.md](NOTES.md)
 requests a coordinated refresh of navigation, packet and payload.
 These other directories are outside the assigned write scope. The
 removed-child reference, K test and adapter regression exercise the
-current producer.
+current producer. At 0b618a2e6 host/linux includes the fix. Only the
+export of ce_native_collapse differs there. The two other consumers
+still need all three files.
 
 ## Round 1 at 57ddbe47c
 
