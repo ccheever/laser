@@ -89,3 +89,21 @@ in writer.lsrk. We separately replaced each of the three writer operands.
 All 31 independent Wasm mutations and five native and Pilot mutations
 failed at named tests. The original 28 mutations together failed 161
 tests. The native harness also rejected all 33 default-return ABI stubs.
+
+## Rerun
+
+A clean local checkout at dc109ac12 regenerated 233 vector groups
+and passed 306 tests on native O3, native ASan/UBSan, Pilot and Wasm.
+The installed adapter reproduced 158 vector results and 11 staging
+outcomes. All nine original provenance cases reached K. Each of the
+three Rust substitutions passed its value assertions and was rejected
+by the trace check. All 2,800 grid cases and six million generated
+comparisons matched the pin. The latter comprise one million calls
+each for keys, provenance, receipts, compiler refusals, plain refusals
+and usage. A separate build without Rust tree variables reproduced
+the native IR hash.
+
+The diagnostic row returns to complete at rung 2. The two other
+production rows remain partial. The [visitor reproductions](repro/result.json)
+still fail on positional receipts and null provenance. The provenance
+test file is replayed, and the three support files remain untouched.

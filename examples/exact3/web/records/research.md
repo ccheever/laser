@@ -132,10 +132,12 @@ invalid UTF-8, unavailable buffers and all four directory words.
 
 Native generated inputs use seed 0x5eed. The independent example borrows
 the pinned Rust declarations and post-read code in scratch. One million
-lossy keys, one million provenance queries, one million receipt queries
-and one million compiler refusals matched. Compiler cases compare the
-actual Diagnostic against the original body on present, missing and
-invalid files. Receipt successes also compare the typed K field tape. The generator varies raw bytes, lengths,
+cases matched on each of six paths, covering lossy keys, provenance
+queries, receipt queries, compiler refusals, plain refusals and usage
+envelopes. Compiler cases compare the actual Diagnostic against the
+original body on present, missing and invalid files. A separate grid
+covers 20 file choices, five app roots, four passes and seven spans,
+including a 100,000-line file and the largest u32 column. Receipt successes also compare the typed K field tape. The generator varies raw bytes, lengths,
 nested objects, key names, controls, Unicode, escaped characters, versions,
 numeric values, truncation, binary versus text tags and single-byte
 corruptions. A trial erroneously passed Some(app) to K and None to Rust,
