@@ -19,7 +19,7 @@ def integrate(run,work,rust,oracle,env):
         tests=original[original.index('#[cfg(test)]'):]
         body=(adapter/path.name).read_text()
         if name=="strings":
-            body=body.replace("// MAX_STRING",maximum)
+            body=body.replace("// MAX_STRING","/// Maximum expression byte length.\n"+maximum)
         if name=='i18n':
             # Reuse only type declarations, never the original method bodies.
             decls=''.join(original[original.index(a):original.index(b)] for a,b in [
