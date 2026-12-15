@@ -1,0 +1,89 @@
+// The driver supplies the requested completed expansion. Both projections
+// use the same term language. Components retain uses and assign region IDs.
+@export_abi
+pub fn cli_emit_checked(p, name: Slice[u8], edit dst: Slice[u8], edit fault: Slice[u32]) -> i64:
+	return cli_proof_write(p:, name:, components: false, edit dst:, edit fault:)
+
+@export_abi
+pub fn cli_lean_components(p, name: Slice[u8], edit dst: Slice[u8], edit fault: Slice[u32]) -> i64:
+	return cli_proof_write(p:, name:, components: true, edit dst:, edit fault:)
+
+// Synchronous requests to the compiler driver. The sequence indexes a
+// completed prefix. On failure, stop without asking for later documents.
+// 21 read, 22 admit, 23 admit path, 24 parse, 25 resolve clocks,
+// 26 params, 27 vars, 28 canonical parent, 29 merge, 30 tables,
+// 31 check, 32 collection, 33 typed expansion, 34 row deletes,
+// 35 expanded, 36 plain, 37 components, 38 shared.
+fn cli_proof_step(seq: u32, actions: Slice[u8]) -> u32:
+	if seq>=actions.len: return 0
+	return as_u32(actions[seq])
+
+@export_abi
+pub fn cli_lean(seq: u32) -> u32:
+	return cli_proof_step(seq:, actions: b"\x16\x18\x19\x1a\x1f\x20\x21\x22\x23")
+
+@export_abi
+pub fn cli_lean_plain(seq: u32) -> u32:
+	return cli_proof_step(seq:, actions: b"\x16\x18\x19\x1a\x1f\x24")
+
+@export_abi
+pub fn cli_lean_path(seq: u32) -> u32:
+	return cli_proof_step(seq:, actions: b"\x15\x17\x1c\x1d\x1c\x1e\x1f\x20\x21\x22\x23")
+
+@export_abi
+pub fn cli_lean_path_plain(seq: u32) -> u32:
+	return cli_proof_step(seq:, actions: b"\x15\x17\x1c\x1d\x1c\x1e\x1f\x24")
+
+@export_abi
+pub fn cli_lean_components_path(seq: u32) -> u32:
+	return cli_proof_step(seq:, actions: b"\x15\x17\x1c\x1d\x1c\x1e\x1f\x25")
+
+fn cli_proof_operation(mode, seq: u32) -> u32:
+	if mode==0: return cli_lean(seq)
+	if mode==1: return cli_lean_plain(seq)
+	if mode==2: return cli_proof_step(seq:, actions: b"\x16\x18\x1a\x1f\x25")
+	if mode==3: return cli_proof_step(seq:, actions: b"\x18\x19\x1a\x1b\x1f\x26")
+	if mode==4: return cli_lean_path(seq)
+	if mode==5: return cli_lean_path_plain(seq)
+	if mode==6: return cli_lean_components_path(seq)
+	if mode==7: return cli_proof_step(seq:, actions: b"\x1c\x1d\x19\x1a\x1b\x1c\x1e\x1f\x26")
+	if mode==8: return cli_proof_step(seq:, actions: b"\x20\x21\x22\x23")
+	return 0xffffffff
+
+@export_abi
+pub fn cli_proof_request(mode, session, generation: u32, history: Slice[u64], edit request: Slice[u64]) -> u32:
+	if mode>8 or history.len%9!=0 or request.len<9: return 3
+	let seq=history.len/9
+	var op=cli_proof_operation(mode:, seq: 0)
+	for i in 0..<seq:
+		let at=9*i
+		if op==0 or history[at]!=as_u64(session) or history[at+1]!=as_u64(generation) or history[at+2]!=as_u64(i): return 3
+		if history[at+3]!=0:
+			if i+1!=seq: return 3
+			op=0
+		else: op=cli_proof_operation(mode:, seq: i+1)
+	request[0]=as_u64(session)
+	request[1]=as_u64(generation)
+	request[2]=as_u64(seq)
+	request[3]=as_u64(op)
+	for j in 4..<9:
+		request[j]=0
+	return 0
+
+@export_abi
+pub fn cli_proof_diagnostic(code: i64, detail: Slice[u8], edit dst: Slice[u8]) -> i64:
+	if base_validate(detail)!=as_u64(detail.len): return -2
+	if code==-10: return cli_proof_put(pos: 0, text: b"cannot resolve record shape for `with { \xe2\x80\xa6 }` in Lean emission", edit dst:)
+	if code==-11: return cli_proof_put(pos: 0, text: b"a placeholder is filled by name", edit dst:)
+	if code==-12: return cli_proof_put(pos: 0, text: b"vNext expression is not emitted to Lean", edit dst:)
+	if code==-13: return cli_proof_put(pos: 0, text: b"resource pagination is outside the model", edit dst:)
+	if code==-14: return cli_proof_put(pos: 0, text: b"multi-arm `match` statement is not emitted to Lean", edit dst:)
+	if code==-15: return cli_proof_put(pos: 0, text: b"a handler names an action", edit dst:)
+	if code==-16: return cli_proof_put(pos: 0, text: b"vNext node is not emitted to Lean", edit dst:)
+	if code==-17 or code==-18:
+		var pos=cli_proof_put(pos: 0, text: b"`", edit dst:)
+		if code==-18: pos=cli_proof_put(pos:, text: b"children", edit dst:)
+		else: pos=cli_proof_put(pos:, text: detail, edit dst:)
+		return cli_proof_put(pos:, text: b"` was not expanded", edit dst:)
+	if code==-19: return cli_proof_put(pos: 0, text: b"empty string match arm", edit dst:)
+	return -2

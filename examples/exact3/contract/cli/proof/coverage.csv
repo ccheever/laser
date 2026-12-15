@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-contract/cli/src/lean.rs,1313,src,partial,1,literal.lsrk types.lsrk jobs.lsrk expressions.lsrk walk.lsrk,Literal and type emission plus expression walk. Program and enums pending.
-contract/cli/src/lean/components.rs,277,src,untouched,0,,proof
-contract/cli/src/lean/sharing.rs,33,src,partial,1,sharing.lsrk,Checked thunk framing. Source pipeline pending.
-contract/cli/tests/it/shared_derives.rs,327,test,untouched,0,,Requires compilation and runner
+contract/cli/src/lean.rs,1313,src,partial,1,literal.lsrk types.lsrk jobs.lsrk expressions.lsrk walk.lsrk declarations.lsrk enums.lsrk shapes.lsrk program.lsrk entry.lsrk,Checked emission and request sequencing. Rust supplies checked facts and performs callbacks.
+contract/cli/src/lean/components.rs,277,src,partial,1,components.lsrk program.lsrk entry.lsrk,Component traversal and preorder tags. Rust supplies projection and checked prop facts.
+contract/cli/src/lean/sharing.rs,33,src,partial,1,sharing.lsrk entry.lsrk,Ordered names and expression framing. Rust supplies expanded sharing rows.
+contract/cli/tests/it/shared_derives.rs,327,test,untouched,0,,Twelve source inputs exercised by emitter. Compilation and runner assertions require other lanes.

@@ -20,3 +20,64 @@ pub fn test_cli_proof_invalid() -> bool:
 	if cli_ty(root: 0, types: rows.as_slice().take(3), names: names.as_slice(), text: b"", edit dst: dst.as_mut_slice())!=-2: return false
 	if cli_ty(root: 0, types: rows.as_slice(), names: names.as_slice().take(1), text: b"", edit dst: dst.as_mut_slice())!=-2: return false
 	return cli_ty(root: 1, types: rows.as_slice(), names: names.as_slice(), text: b"", edit dst: dst.as_mut_slice())==-2
+
+fn cli_proof_trace(mode: u32, expected: Slice[u8]) -> bool:
+	var h: FixedArray[u64,108]=fixed_new()
+	var req: FixedArray[u64,9]=fixed_new()
+	let n=expected.len+1
+	for i in 0..<n:
+		let a=i*9
+		if cli_proof_request(mode:, session: 8, generation: 3, history: h.as_slice().take(a), edit request: req.as_mut_slice())!=0: return false
+		if req[0]!=8 or req[1]!=3 or req[2]!=as_u64(i): return false
+		if i==expected.len: return req[3]==0
+		if req[3]!=as_u64(expected[i]): return false
+		h[a]=8
+		h[a+1]=3
+		h[a+2]=as_u64(i)
+		h[a+3]=1
+		if cli_proof_request(mode:, session: 8, generation: 3, history: h.as_slice().take(a+9), edit request: req.as_mut_slice())!=0 or req[3]!=0: return false
+		h[a+3]=0
+	return false
+
+pub fn test_cli_proof_protocol() -> bool:
+	if not cli_proof_trace(mode: 0, expected: b"\x16\x18\x19\x1a\x1f\x20\x21\x22\x23"): return false
+	if not cli_proof_trace(mode: 1, expected: b"\x16\x18\x19\x1a\x1f\x24"): return false
+	if not cli_proof_trace(mode: 2, expected: b"\x16\x18\x1a\x1f\x25"): return false
+	if not cli_proof_trace(mode: 3, expected: b"\x18\x19\x1a\x1b\x1f\x26"): return false
+	if not cli_proof_trace(mode: 4, expected: b"\x15\x17\x1c\x1d\x1c\x1e\x1f\x20\x21\x22\x23"): return false
+	if not cli_proof_trace(mode: 5, expected: b"\x15\x17\x1c\x1d\x1c\x1e\x1f\x24"): return false
+	if not cli_proof_trace(mode: 6, expected: b"\x15\x17\x1c\x1d\x1c\x1e\x1f\x25"): return false
+	if not cli_proof_trace(mode: 7, expected: b"\x1c\x1d\x19\x1a\x1b\x1c\x1e\x1f\x26"): return false
+	return cli_proof_trace(mode: 8, expected: b"\x20\x21\x22\x23")
+
+pub fn test_cli_proof_history() -> bool:
+	var h: FixedArray[u64,18]=fixed_new()
+	var req: FixedArray[u64,9]=fixed_new()
+	for i in 0..<3:
+		h[i]=1
+		if cli_proof_request(mode: 1, session: 0, generation: 0, history: h.as_slice().take(9), edit request: req.as_mut_slice())!=3: return false
+		h[i]=0
+	h[3]=1
+	if cli_proof_request(mode: 1, session: 0, generation: 0, history: h.as_slice(), edit request: req.as_mut_slice())!=3: return false
+	if cli_proof_request(mode: 1, session: 0, generation: 0, history: h.as_slice().take(8), edit request: req.as_mut_slice())!=3: return false
+	if cli_proof_request(mode: 1, session: 0, generation: 0, history: h.as_slice().take(0), edit request: req.as_mut_slice().take_mut(8))!=3: return false
+	return cli_proof_request(mode: 9, session: 0, generation: 0, history: h.as_slice().take(0), edit request: req.as_mut_slice())==3
+
+pub fn test_cli_proof_bad_packet() -> bool:
+	var dst: FixedArray[u8,128]=fixed_new()
+	var fault: FixedArray[u32,1]=fixed_new()
+	if cli_shared_expressions(p: b"abc", edit dst: dst.as_mut_slice(), edit fault: fault.as_mut_slice())!=-2: return false
+	if cli_emit_checked(p: b"\xff\xff\xff\xff", name: b"app", edit dst: dst.as_mut_slice(), edit fault: fault.as_mut_slice())!=-2: return false
+	if cli_lean_components(p: b"\x04\x00\x00\x00\x64\xff\xff\xff\xff", name: b"app", edit dst: dst.as_mut_slice(), edit fault: fault.as_mut_slice())!=-2: return false
+	if cli_shared_expressions(p: b"abcd", edit dst: dst.as_mut_slice(), edit fault: fault.as_mut_slice().take_mut(0))!=-2: return false
+	if cli_proof_diagnostic(code: -17, detail: b"Use", edit dst: dst.as_mut_slice())!=22: return false
+	return dst.as_slice().eq_at(0,b"`Use` was not expanded")
+
+pub fn test_cli_proof_trailing_words() -> bool:
+	var rows: FixedArray[u32,5]=fixed_new()
+	var names: FixedArray[u32,3]=fixed_new()
+	var dst: FixedArray[u8,16]=fixed_new()
+	rows[0]=3
+	if cli_ty(root: 0, types: rows.as_slice(), names: names.as_slice().take(2), text: b"", edit dst: dst.as_mut_slice())!=-2: return false
+	if cli_ty(root: 0, types: rows.as_slice().take(4), names: names.as_slice(), text: b"", edit dst: dst.as_mut_slice())!=-2: return false
+	return cli_ty(root: 0, types: rows.as_slice().take(4), names: names.as_slice().take(2), text: b"", edit dst: dst.as_mut_slice())==7

@@ -8,6 +8,7 @@ record CliProof:
 	format_used: bool
 	root: u32
 	current: u32
+	depth: u32
 
 fn cli_proof_tag(p: Slice[u8], id: u32) -> u32:
 	if id==0 or id>p.len or p.len-id<5: return 255
@@ -66,7 +67,9 @@ fn cli_proof_fmt(p: Slice[u8], id: u32, f: Slice[u8], edit q: Arena[u64], edit w
 	var at: u32=0
 	while at<f.len:
 		let c=f[at]
+		if c==64: cli_proof_job(op: 0, x: 36, edit q:, edit w:)
 		at+=1
+		if c==64: continue
 		if c==36 or c==37 or c==63:
 			let digit=as_u32(f[at])
 			at+=1

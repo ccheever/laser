@@ -14,7 +14,8 @@ def libraries(tree, work):
             if f.endswith(('.rlib','.dylib','.so')):
                 deps.add(str(Path(f).parent))
                 name=item['target']['name']
-                if name in ('contract','contract_types','contract_syntax','contract_lower','exact_plan'):
+                if name=="serde_json" and "raw_value" not in item["features"]: continue
+                if name in ('contract','contract_types','contract_syntax','contract_lower','exact_plan','serde_json'):
                     args.extend(['--extern',name+'='+f])
     for path in sorted(deps):
         args.extend(['-L','dependency='+path])

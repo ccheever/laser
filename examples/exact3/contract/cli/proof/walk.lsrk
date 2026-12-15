@@ -15,6 +15,9 @@ fn cli_proof_walk(p: Slice[u8], start: u32, edit w: CliProof, edit dst: Slice[u8
 			dst[as_u32(pos)]=as_u8(id)
 			pos+=1
 			continue
+		if op==4:
+			w.depth-=1
+			continue
 		let t=cli_proof_tag(p:, id: id)
 		if t==255: return -2
 		if t==0:
@@ -28,10 +31,19 @@ fn cli_proof_walk(p: Slice[u8], start: u32, edit w: CliProof, edit dst: Slice[u8
 		if op==2: return -2
 		let begin=q.len
 		w.current=id
-		if t==1: cli_proof_list(p:, id:, sep: b", ", edit q:, edit w:)
+		if op==3: cli_proof_zero(p:, id:, edit q:, edit w:)
+		else if t==27: cli_proof_variant(p:, id:, edit q:, edit w:)
+		else if t==28: cli_proof_enum_match(p:, id:, edit q:, edit w:)
+		else if t==1: cli_proof_list(p:, id:, sep: b", ", edit q:, edit w:)
 		else if t==2: cli_proof_type(p:, id:, edit q:, edit w:)
 		else if t==3: cli_proof_fmt(p:, id: id, f: b"($0, $1)", edit q:, edit w:)
 		else if t>=10 and t<=32: cli_proof_expr(p:, id:, t:, edit q:, edit w:)
+		else if t>=40 and t<=49: cli_proof_stmt(p:, id:, t:, edit q:, edit w:)
+		else if t>=50 and t<=56: cli_proof_node(p:, id:, t:, edit q:, edit w:)
+		else if t==60: cli_proof_component(p:, id:, edit q:, edit w:)
+		else if t==74: cli_proof_route(p:, id:, edit q:, edit w:)
+		else if t==100: cli_proof_body(p:, id:, edit q:, edit w:)
+		else if t>=61 and t<=76: cli_proof_decl(p:, id:, t:, edit q:, edit w:)
 		else: return -2
 		if w.error!=0:
 			fault[0]=w.current
@@ -46,4 +58,4 @@ fn cli_proof_walk(p: Slice[u8], start: u32, edit w: CliProof, edit dst: Slice[u8
 	return pos
 
 fn cli_proof_new(root: u32, components: bool) -> CliProof:
-	return CliProof(error: 0, region: 0, components:, format_used: false, root:, current: root)
+	return CliProof(error: 0, region: 0, components:, format_used: false, root:, current: root, depth: 0)
