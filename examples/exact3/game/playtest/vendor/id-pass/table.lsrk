@@ -37,13 +37,40 @@ pub fn idp_register(edit ranges: Slice[u32], names, producer: Slice[u8]) -> u32:
 		return next
 	return 0
 
-// Record slots contain id, opacity, canonical owner offset and size.
+// Sparse 24-bit radix index. Each zero-filled page has 256 words.
+// Branches store page offsets, leaves store slot+1. Only the root is
+// at offset zero, so an absent branch or leaf needs no extra bitmap.
 @export_abi
-pub fn idp_get(rows: Slice[u32], id: u32) -> u32:
-	let n=rows.len/4
-	for i in 0..<n:
-		if rows.at(i*4)==id: return i
-	return 4294967295
+pub fn idp_index_credit(index: Slice[u32], id: u32) -> u32:
+	if index.len==0: return 768
+	let middle=index.at(id>>16)
+	if middle==0: return index.len+512
+	if index.at(middle+((id>>8)&255))==0: return index.len+256
+	return index.len
+
+@export_abi
+pub fn idp_index(edit index: Slice[u32], previous, id, slot: u32) -> u32:
+	var free=previous
+	if free==0: free=256
+	let high=id>>16
+	if index.at(high)==0:
+		index[high]=free
+		free+=256
+	let mid=index.at(high)+((id>>8)&255)
+	if index.at(mid)==0:
+		index[mid]=free
+		free+=256
+	index[index.at(mid)+(id&255)]=slot+1
+	return free
+
+@export_abi
+pub fn idp_get(index: Slice[u32], id: u32) -> u32:
+	if id>idp_max_object_id or index.len==0: return 4294967295
+	let middle=index.at(id>>16)
+	if middle==0: return 4294967295
+	let leaf=index.at(middle+((id>>8)&255))
+	if leaf==0: return 4294967295
+	return index.at(leaf+(id&255))-%1
 
 fn idp_compare(rows: Slice[u32], keys: Slice[u8], a, b: u32) -> i32:
 	let x=rows.at(a*4+2)

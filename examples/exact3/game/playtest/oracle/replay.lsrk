@@ -519,12 +519,14 @@ fn pt_check_pixel(v: Slice[u8]) -> bool:
 	var rows: FixedArray[u32,4]=fixed_new()
 	rows[0]=1
 	rows[1]=1
+	var index: FixedArray[u32,768]=fixed_new()
+	let _=idp_index(edit index: index.as_mut_slice(),previous: 0,id: 1,slot: 0)
 	for i in 0..<289:
 		let x=i%17
 		let y=i/17
 		var value: u64=255
 		if pt_pick(x:,y:,w: 16,h: 16):
-			value=idp_pick(rgba: rgba.as_slice(),rows: rows.as_slice(),width: 16,height: 16,x:,y:)
+			value=idp_pick(rgba: rgba.as_slice(),rows: rows.as_slice(),index: index.as_slice(),width: 16,height: 16,x:,y:)
 		if value!=as_u64(v[168+i]): return false
 	return true
 
@@ -1155,6 +1157,8 @@ fn pt_check_projection(v: Slice[u8]) -> bool:
 	var rows: FixedArray[u32,4]=fixed_new()
 	rows[0]=1
 	rows[1]=1
+	var index: FixedArray[u32,768]=fixed_new()
+	let _=idp_index(edit index: index.as_mut_slice(),previous: 0,id: 1,slot: 0)
 	for i in 0..<64:
-		if idp_pick(rgba: rgba.as_slice(),rows: rows.as_slice(),width: 8,height: 8,x: i%8,y: i/8)!=as_u64(v[124+i]): return false
+		if idp_pick(rgba: rgba.as_slice(),rows: rows.as_slice(),index: index.as_slice(),width: 8,height: 8,x: i%8,y: i/8)!=as_u64(v[124+i]): return false
 	return true

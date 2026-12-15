@@ -99,10 +99,10 @@ pub fn idp_scene_wire(c: IdpScene, s: IdpFrame, ops, shader, payload: Slice[u8],
 // Select registered target meshes in draw order. Slots refer to the
 // caller's immutable scene. No borrowed entity survives the call.
 @export_abi
-pub fn idp_target(ids, rows: Slice[u32], keys: Slice[u8], kind, a, b: u32, key: Slice[u8], edit slots: Slice[u32]) -> u32:
+pub fn idp_target(ids, rows, index: Slice[u32], keys: Slice[u8], kind, a, b: u32, key: Slice[u8], edit slots: Slice[u32]) -> u32:
 	var n: u32=0
 	for i in 0..<ids.len:
-		let slot=idp_get(rows:, id: ids.at(i))
+		let slot=idp_get(index:, id: ids.at(i))
 		if slot==4294967295: continue
 		if idp_owner_at(rows:, keys:, i: slot, kind:, a:, b:, key:):
 			slots[n]=i

@@ -38,7 +38,7 @@ fn gc_frames_record(edit p: GcPresent, edit next: Slice[u64], scope: u64, tag: u
 	facets fuel
 	if p.status!=0: return false
 	let n=p.entries
-	if n>next.len/4: return gc_frames_refuse(edit p:, code: 3)
+	if tag==GC_READ_NONE or tag>GC_FRAMES_DEADLINE or n>next.len/4: return gc_frames_refuse(edit p:, code: 3)
 	for i in 0..<n:
 		let at=i*4
 		if next[at]!=scope or next[at+1]!=as_u64(tag): continue
@@ -67,6 +67,7 @@ fn gc_frames_active(active: Slice[u64], count: u32, scope: u64) -> bool:
 fn gc_frames_sleepers(edit p: GcPresent, s: GcFramesScopes, old, active: Slice[u64], edit next: Slice[u64]) -> bool:
 	facets fuel
 	if p.status!=0: return false
+	if not gc_frames_bank(old:, count: s.entries) or p.active>active.len or p.entries>next.len/4: return gc_frames_refuse(edit p:, code: 3)
 	if p.fixed and p.turn!=s.turns: return gc_frames_refuse(edit p:, code: 750)
 	if not p.fixed: return true
 	let n=s.entries

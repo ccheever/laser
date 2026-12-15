@@ -34,10 +34,12 @@
         if !pt::pt_pick(x,y,w,h).unwrap(){
             return Err(PlaytestError::InputRefused(format!("pixel ({x}, {y}) outside id buffer {w}x{h}")));
         }
-        let id=pt::idp_pick(&rgba,&[],w,h,x,y).unwrap() as u32;
+        let id=pt::idp_pick(&rgba,&[],&[],w,h,x,y).unwrap() as u32;
         let hit=table.get(id);
         let rows=hit.map(|r|[r.id,r.opaque as u32,0,0]);
-        let result=pt::idp_pick(&rgba,rows.as_ref().map_or(&[][..],|r|r.as_slice()),w,h,x,y).unwrap();
+        let mut index=[0;768];
+        if hit.is_some(){pt::idp_index(&mut index,0,id,0).unwrap();}
+        let result=pt::idp_pick(&rgba,rows.as_ref().map_or(&[][..],|r|r.as_slice()),&index,w,h,x,y).unwrap();
         let err=match result>>32{
             7=>Some(UnregisteredId(id)),
             8=>Some(TranslucentAttributed{id}),

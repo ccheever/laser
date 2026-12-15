@@ -4,7 +4,7 @@ import re
 
 external = set("""
 base_encode64 gr_search gr_search_at gr_answer gr_refusal
-idp_size idp_validate idp_pick idp_rasterize_geometry_id
+idp_index idp_size idp_validate idp_pick idp_rasterize_geometry_id
 """.split())
 
 def joined(extra=()):

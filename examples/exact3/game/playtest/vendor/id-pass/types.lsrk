@@ -10,6 +10,7 @@ record IdpRegion:
 	h: u32
 
 record IdpScreen:
+	valid: bool
 	x: f32
 	y: f32
 	z: f32

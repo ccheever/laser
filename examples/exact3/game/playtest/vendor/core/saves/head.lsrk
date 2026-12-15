@@ -27,3 +27,8 @@ pub fn gc_saves_head(src: Slice[u8]) -> GcSavesHead:
 	h.code=3
 	h.at=src.len
 	return h
+
+// Validate host counts before they enter the wire or a slice descriptor.
+@export_abi
+pub fn gc_saves_fits(n: u64) -> bool:
+	return n<=4294967295
