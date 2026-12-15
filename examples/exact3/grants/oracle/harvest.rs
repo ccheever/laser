@@ -1,0 +1,218 @@
+// Installed only in the scratch collector. Public answers come from the
+// separate, unmodified dependency. Translate only types from the test copy.
+use exact_grants as r;
+use serde_json::{json,Value};
+use std::io::Write;
+use crate::{Grant,GrantSet,FetchTarget,Operation,policy::*};
+
+fn emit(tag:&str,a:&[u8],b:&[u8],num:u32,expected:&[u8]){
+    let thread=std::thread::current();
+    let row=json!([thread.name().unwrap_or("seed"),tag,a,b,num,expected]);
+    let mut file=std::fs::OpenOptions::new().create(true).append(true)
+        .open(std::env::var("GR_VECTORS").unwrap()).unwrap();
+    writeln!(file,"{row}").unwrap();
+}
+fn yes(tag:&str,a:&str,b:&str,num:u32,v:bool){emit(tag,a.as_bytes(),b.as_bytes(),num,&[v as u8]);}
+fn msg(tag:&str,a:&str,b:&str,num:u32,v:Result<String,String>){
+    let mut bytes=vec![v.is_ok() as u8];
+    bytes.extend(v.unwrap_or_else(|e|e).as_bytes());
+    emit(tag,a.as_bytes(),b.as_bytes(),num,&bytes);
+}
+pub fn service(s:&str){yes("service",s,"",0,r::is_service_type(s));}
+pub fn name(s:&str){yes("name",s,"",0,r::valid_name(s));}
+pub fn host(s:&str,dev:bool){
+    yes("local",s,"",dev as u32,r::is_local_network(s,dev));
+    yes("metadata",s,"",0,r::is_cloud_metadata(s));
+}
+pub fn digest(s:&[u8]){emit("sha",s,&[],0,r::sha256::hex_digest(&r::sha256::sha256(s)).as_bytes());}
+pub fn component(s:&str){msg("component",s,"",0,r::WindowsPath::validate_component(s).map(|_|String::new()).map_err(|e|e.to_string()));}
+pub fn windows(s:&str,n:bool){msg("windows",s,"",n as u32,r::WindowsPath::parse(s,n).map(|p|p.spelling()).map_err(|e|e.to_string()));}
+pub fn path(s:&str){msg("path",s,"",0,r::PathPrefix::new(s).map(|p|p.to_string()).ok_or_else(String::new));}
+fn raw(p:&crate::PathPrefix)->String{
+    let s=p.to_string();
+    if s.starts_with('"'){serde_json::from_str(&s).unwrap()} else {s}
+}
+pub fn cover(p:&crate::PathPrefix,s:&str){let a=raw(p);yes("cover",&a,s,0,r::PathPrefix::new(&a).unwrap().covers(s));}
+pub fn mapping(s:&str,real:&str){
+    let spec=format!("fs.write {}",serde_json::to_string(s).unwrap());
+    let mapped=r::GrantSet::parse(&spec).unwrap().map_fs(|_|real.into());
+    msg("map",&spec,real,0,Ok(labels(&mapped)));
+}
+pub fn origin(s:&str){msg("origin",s,"",0,r::origin_of(s).map(|o|format!("{}://{}:{}",o.scheme,o.host,o.port)));}
+pub fn spawn(s:&str){msg("spawn",s,"",0,r::process::SpawnTarget::parse(s).map(|_|String::new()));}
+pub fn admit(t:&crate::process::SpawnTarget,p:&str){
+    let s=match t{crate::process::SpawnTarget::Name(n)=>format!("path:{n}"),crate::process::SpawnTarget::Path(p)=>raw(p)};
+    yes("admit",&s,p,0,r::process::SpawnTarget::parse(&s).unwrap().admits(p));
+}
+pub fn line(s:&str){yes("line",s,"",0,r::process::is_process_line(s));}
+pub fn validate(s:&str){msg("validate",s,"",0,r::process::validate(s).map(|_|String::new()));}
+pub fn process(s:&str,p:&str){
+    use r::process::*;
+    yes("spawns",s,p,0,spawns(s));
+    for (mode,items) in [(0,admitting(s,p).into_iter().collect()),(2,login_variables(s)),(3,held_secrets(s))] {
+        for i in 0..=items.len(){
+            msg("process",s,p,(i as u32)*8+mode,items.get(i).map(|s|s.to_string()).ok_or_else(String::new));
+        }
+    }
+    msg("twice",s,p,0,named_twice(s).ok_or_else(String::new));
+}
+pub fn presence_line(s:&str){msg("presence_line",s,"",0,r::line_presence(s).map(|(name,p)|format!("{name} {}",p.line_words())).ok_or_else(String::new));}
+pub fn presence(words:&[&str]){
+    msg("presence",&words.join(" "),"",0,r::presence_words(words).map(|p|p.map(|v|v.line_words()).unwrap_or_default()));
+}
+fn labels(g:&r::GrantSet)->String{g.iter().map(r::policy::canonical_grant_label).collect::<Vec<_>>().join("\n")}
+pub fn parse(s:&str){msg("parse",s,"",0,r::GrantSet::parse(s).map(|g|labels(&g)));}
+fn o(x:&crate::Origin)->r::Origin{r::Origin::new(&x.scheme,&x.host,x.port)}
+fn target(t:&FetchTarget)->r::FetchTarget{match t{
+    FetchTarget::Origin(x)=>r::FetchTarget::Origin(o(x)),
+    FetchTarget::Subdomains(x)=>r::FetchTarget::Subdomains(o(x)),
+    FetchTarget::Scheme(s)=>r::FetchTarget::Scheme(s.clone()),
+    FetchTarget::LocalNetwork{loopback}=>r::FetchTarget::LocalNetwork{loopback:*loopback}
+}}
+fn grant(g:&Grant)->r::Grant{
+    use r::Grant as G;
+    match g{
+        Grant::Fetch(x)=>G::Fetch(o(x)),Grant::FetchScheme(x)=>G::FetchScheme(x.clone()),
+        Grant::FetchSubdomains(x)=>G::FetchSubdomains(o(x)),
+        Grant::WebSocket(x)=>G::WebSocket(o(x)),Grant::WebSocketScheme(x)=>G::WebSocketScheme(x.clone()),
+        Grant::WebSocketSubdomains(x)=>G::WebSocketSubdomains(o(x)),
+        Grant::FetchLocalNetwork{loopback}=>G::FetchLocalNetwork{loopback:*loopback},
+        Grant::WebSocketLocalNetwork{loopback}=>G::WebSocketLocalNetwork{loopback:*loopback},
+        Grant::FetchMethods{target:t,methods}=>G::FetchMethods{target:target(t),methods:methods.iter().map(|m|r::HttpMethod::parse(m.as_str()).unwrap()).collect()},
+        Grant::FsRead(p)=>G::FsRead(r::PathPrefix::new(&raw(p)).unwrap()),Grant::FsWrite(p)=>G::FsWrite(r::PathPrefix::new(&raw(p)).unwrap()),
+        Grant::SqliteOpen(p)=>G::SqliteOpen(r::PathPrefix::new(&raw(p)).unwrap()),
+        Grant::EnvRead(x)=>G::EnvRead(x.clone()),Grant::SecretKeep(x)=>G::SecretKeep(x.clone()),Grant::StorageKv(x)=>G::StorageKv(x.clone()),
+        Grant::NativeModule{module,ops}=>G::NativeModule{module:module.clone(),ops:ops.clone()},
+    }
+}
+fn set(g:&GrantSet)->r::GrantSet{g.iter().fold(r::GrantSet::none(),|s,g|s.with(grant(g)))}
+pub fn under(host:&str,suffix:&str){
+    yes("under",host,suffix,0,r::subsumes::origin_covered_by_subdomains(&r::Origin::new("https",host,443),&r::Origin::new("https",suffix,443)));
+}
+pub fn sub(w:&GrantSet,n:&GrantSet){let (w,n)=(set(w),set(n));yes("sub",&labels(&w),&labels(&n),0,w.subsumes(&n));}
+pub fn single(w:&Grant,n:&Grant){let (w,n)=(grant(w),grant(n));yes("single",&r::policy::canonical_grant_label(&w),&r::policy::canonical_grant_label(&n),0,r::subsumes::grant_subsumes(&w,&n));}
+pub fn one(w:&GrantSet,n:&Grant){let (w,n)=(set(w),grant(n));yes("sub",&labels(&w),&r::policy::canonical_grant_label(&n),0,r::subsumes::set_subsumes_grant(&w,&n));}
+pub fn permit(s:&GrantSet,op:&Operation){
+    use r::Operation as O;
+    let (f,a,b,op)=match op{
+        Operation::Fetch{origin:x}=>(1,format!("{}://{}:{}",x.scheme,x.host,x.port),String::new(),O::Fetch{origin:o(x)}),
+        Operation::FetchMethod{origin:x,method:m}=>(1,format!("{}://{}:{}",x.scheme,x.host,x.port),m.as_str().into(),O::FetchMethod{origin:o(x),method:r::HttpMethod::parse(m.as_str()).unwrap()}),
+        Operation::WebSocket{origin:x}=>(2,format!("{}://{}:{}",x.scheme,x.host,x.port),String::new(),O::WebSocket{origin:o(x)}),
+        Operation::FsRead{path:x}=>(3,x.clone(),String::new(),O::FsRead{path:x.clone()}),
+        Operation::FsWrite{path:x}=>(4,x.clone(),String::new(),O::FsWrite{path:x.clone()}),
+        Operation::EnvRead{name:x}=>(5,x.clone(),String::new(),O::EnvRead{name:x.clone()}),
+        Operation::SqliteOpen{path:x}=>(6,x.clone(),String::new(),O::SqliteOpen{path:x.clone()}),
+        Operation::SecretKeep{name:x}=>(7,x.clone(),String::new(),O::SecretKeep{name:x.clone()}),
+        Operation::StorageKv{scope:x}=>(8,x.clone(),String::new(),O::StorageKv{scope:x.clone()}),
+        Operation::NativeModule{module:x,op:y}=>(9,x.clone(),y.clone(),O::NativeModule{module:x.clone(),op:y.clone()}),
+    };
+    let set=set(s);
+    yes("permit",&labels(&set),&format!("{a}\0{b}"),f,set.permits(&op));
+}
+use r::policy as rp;
+use std::cell::RefCell;
+use std::collections::BTreeMap;
+thread_local! {
+    static POLICIES:RefCell<BTreeMap<String,String>>=RefCell::new(BTreeMap::new());
+    static RESOLVED:RefCell<BTreeMap<String,(String,rp::ResolvedPolicy)>>=RefCell::new(BTreeMap::new());
+}
+pub fn policy(s:&str){
+    let p=rp::AppGrantPolicy::parse_json(s);
+    if let Ok(v)=&p {POLICIES.with(|m|m.borrow_mut().insert(format!("{v:?}"),s.into()));}
+    msg("policy",s,"",0,p.map(|v|labels(&v.app)));
+}
+fn digest_key(p:&ResolvedPolicy)->String{
+    r::sha256::hex_digest(&ApprovedDeployRecord::from_artifacts(b"",p).resolved_policy_digest)
+}
+fn known(p:&ResolvedPolicy)->(String,rp::ResolvedPolicy){
+    RESOLVED.with(|m|m.borrow()[&digest_key(p)].clone())
+}
+pub fn graph(p:&AppGrantPolicy,g:&ModuleGraphInput){
+    let src=POLICIES.with(|m|m.borrow().get(&format!("{p:?}")).cloned());
+    let mut policy=src.as_deref().map(|s|rp::AppGrantPolicy::parse_json(s).unwrap()).unwrap_or_else(rp::AppGrantPolicy::empty);
+    if src.is_none(){assert!(p.limits.contains_key("unrecognized"));policy.limits.insert("unrecognized".into(),Default::default());}
+    let src=src.unwrap_or_else(||"manual:unrecognized".into());
+    let graph=rp::ModuleGraphInput{packages:g.packages.clone(),edges:g.edges.clone()};
+    let input=json!([graph.packages,graph.edges]).to_string();
+    let res=policy.resolve(&graph);
+    let answer=res.map(|v|{
+        let record=rp::ApprovedDeployRecord::from_artifacts(b"",&v);
+        let key=r::sha256::hex_digest(&record.resolved_policy_digest);
+        let answer=format!("{}\n{}\n{}",r::sha256::hex_digest(&record.compile_policy_digest),key,json!(v.allowed_imports()));
+        RESOLVED.with(|m|m.borrow_mut().insert(key,(format!("{src}\0{input}"),v)));
+        answer
+    }).map_err(|e|e.join("\n"));
+    msg("resolve",&src,&input,0,answer);
+}
+pub fn diff(a:&ResolvedPolicy,b:&ResolvedPolicy){
+    let (x,p)=known(a);let (y,q)=known(b);
+    let d=rp::diff_resolved(&p,&q);
+    let mut answer=vec![];
+    for (i,group) in [&d.added,&d.widened,&d.content_changed,&d.narrowed,&d.removed].iter().enumerate(){
+        for row in group.iter(){answer.push(format!("{i}\t{}\t{}",row.scope,row.detail));}
+    }
+    msg("diff",&x,&y,d.requires_human_approval() as u32,Ok(answer.join("\n")));
+}
+fn budget(s:&CarrierBudgetSpec)->rp::CarrierBudgetSpec{
+    rp::CarrierBudgetSpec{max_calls:s.max_calls,max_request_bytes:s.max_request_bytes,max_response_bytes:s.max_response_bytes,max_bytes_out:s.max_bytes_out,max_concurrent:s.max_concurrent}
+}
+pub fn ota(c:&StoreCeiling,p:&ResolvedPolicy){
+    let (x,v)=known(p);
+    let store=rp::StoreCeiling{app:set(&c.app),runner_entitlements:c.runner_entitlements.iter().map(|e|rp::RunnerEntitlement{cap:e.cap.clone(),target:e.target.clone()}).collect(),limits:c.limits.iter().map(|(k,b)|(k.clone(),budget(b))).collect()};
+    let ent=c.runner_entitlements.iter().map(|e|format!("{} {}",e.cap,e.target)).collect::<Vec<_>>().join("\n");
+    let limits=c.limits.iter().map(|(k,b)|json!([k,b.max_calls,b.max_request_bytes,b.max_response_bytes,b.max_bytes_out,b.max_concurrent])).collect::<Vec<_>>();
+    let input=format!("{}\0{}\0{}",labels(&store.app),ent,json!(limits));
+    msg("ota",&x,&input,0,rp::validate_ota_ceiling(&store,&v).map(|_|String::new()).map_err(|e|e.join("\n")));
+}
+pub fn load(r:&ApprovedDeployRecord,s:&[u8],p:&ResolvedPolicy){
+    let (x,v)=known(p);
+    let record=rp::ApprovedDeployRecord{ibc_sha256:r.ibc_sha256,compile_policy_digest:r.compile_policy_digest,resolved_policy_digest:r.resolved_policy_digest};
+    let mut data=Vec::new();
+    data.extend(r.ibc_sha256);data.extend(r.compile_policy_digest);data.extend(r.resolved_policy_digest);data.extend(s);
+    let result=record.verify_module_load(s,&v);
+    let mut answer=vec![result.is_ok() as u8];answer.extend(result.err().unwrap_or_default().as_bytes());
+    emit("load",x.as_bytes(),&data,0,&answer);
+}
+pub fn binding(p:&ResolvedPolicy,principal:&str,cap:&str){
+    let (x,v)=known(p);
+    yes("binding",&x,&format!("{principal}\0{cap}"),0,v.allows_capability_binding(principal,cap));
+}
+#[test]
+fn fixtures_and_seed(){
+    let fixture:Value=serde_json::from_str(include_str!(concat!(env!("LANE_ROOT"),"/rust/grants/tests/fixtures/grants.json"))).unwrap();
+    for entry in fixture.as_array().unwrap(){
+        let spec=entry["spec"].as_str().unwrap();
+        parse(spec);
+        let result=r::GrantSet::parse(spec);
+        if result.is_ok()!=entry["ok"].as_bool().unwrap(){println!("fixture differs: {spec:?}");}
+        for (field,f) in [("fetch",1),("websocket",2),("fs",3),("nativeFs",3)]{
+            for query in entry[field].as_array().into_iter().flatten(){
+                let (id,target)=if f<3 {(f,query[0].as_str().unwrap())}else{(if query[0]=="fs.read"{3}else{4},query[1].as_str().unwrap())};
+                let op=match id{
+                    1=>r::Operation::Fetch{origin:r::origin_of(target).unwrap()},
+                    2=>r::Operation::WebSocket{origin:r::origin_of(target).unwrap()},
+                    3=>r::Operation::FsRead{path:target.into()},
+                    _=>r::Operation::FsWrite{path:target.into()}
+                };
+                let got=result.as_ref().is_ok_and(|g|g.permits(&op));
+                yes("fixture",spec,target,id,got);
+            }
+        }
+    }
+    for s in ["https://[2001:0db8:0:0:0:0:0:1]","http://[::ffff:1.2.3.4]","https://münchen.de","http://127.1"] {origin(s);}
+    let mut seed=3650401u32;
+    for i in 0..64 {
+        seed=seed.wrapping_mul(1664525).wrapping_add(1013904223);
+        let addr=std::net::Ipv4Addr::from(seed);
+        host(&format!("[::ffff:{addr}]"),i%2==0);
+        service(&format!("_k{seed}._udp"));
+        path(&format!("app:/doc/{seed}"));
+        windows(&format!("D:/doc/{seed}/../x"),true);
+        name(&"a".repeat(i+2));
+        parse(&format!("env.read V{seed}\nfs.read /d/{i}\nnet.fetch https://x{i}.test"));
+        if i<12 {digest(&vec![seed as u8;[0,1,55,56,63,64,65,119,120,127,128,129][i]]);}
+        let spec=format!("env.read login:X{i}\nsecret.hold k{seed}\nsecret.keep k{seed}");
+        process(&spec,"");presence(&["user-presence",if i%2==0{"optional"}else{"bad"}]);
+        policy(&format!(r#"{{"version":1,"limits":{{"net.fetch":{{"maxCalls":{seed}}}}}}}"#));
+    }
+}
