@@ -190,3 +190,16 @@ check both sides of the foreign-slot and row limits and exercise
 invalid dispatch and replay inputs. Seed 491 added checks for initial
 presentation and staged versus direct editing. See AUDIT-RESPONSE.md
 and oracle/review491.tsv for the individual outcomes.
+
+## Third audit and compiler update 5
+
+The launch and replay example now prints the disposition returned by
+send_journaled, the token result, the diagnostic ID and whether the copy
+was made in the bad manifest case. A separate observer in the scratch
+adapter counts presence of the effect of se_checkpoint, se_directory
+and se_token. A flipped decision can affect the requests even when
+the reply is identical. No observation runs in the paired build.
+The standalone run detected all 34 modified returns and all 34 early
+exits. It matched one million generated inputs. All 53 directed
+changes produced a test failure on compiler 91ed8193. The same engine
+implementation gained one approval relative to compiler 9d7587d8.

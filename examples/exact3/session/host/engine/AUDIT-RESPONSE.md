@@ -55,6 +55,16 @@ See oracle/initial593.tsv for the superseded sample and
 oracle/review593.tsv for the final samples. A kmutate refusal may
 include a compiler failure. Each directed fault must fail a test.
 
+### Current verification
+
+The clean run with compiler 91ed8193 passed 187 cases per native
+build, Pilot and wasm32. All 53 directed changes failed tests.
+The installed host passed all 14 original and 36 conformance tests.
+The 34 early returns and 34 changed successful returns were all
+detected. The isolated probe caught 23 changes and the engine tests
+caught 11. The three host effect comparisons showed an extra client
+checkpoint read and the loss of directory and token source reads.
+
 ## Round 2 history
 
 The round 2 verdict was **verified with gaps**. The host source

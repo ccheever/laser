@@ -5,8 +5,8 @@
     "rustc --version",
     "printenv K_PIN"
   ],
-  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
-  "compiler_sha256": "f6fc6201a7929e4bb081d61aedc31f8ed9d14e48a2cbc25bdbbf844c15048cb4",
+  "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "compiler_sha256": "8cd2ab3cc29b2f92a451ce10646678d9d86bda20b761eb9f36d6448e878ed4aa",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "package": "exact-session-host-engine",
   "base_snapshot": "006",
@@ -16,8 +16,8 @@
       "$LASER verify $CARGO_TARGET_DIR/exact-session-host-engine/port.lsrk --lean --json",
       "$LASER build $CARGO_TARGET_DIR/exact-session-host-engine/port.lsrk --release --lean --emit-abi $CARGO_TARGET_DIR/exact-session-host-engine/abi --static-lib $CARGO_TARGET_DIR/exact-session-host-engine/abi/libport.a"
     ],
-    "approved": 1050,
-    "residual": 584
+    "approved": 1051,
+    "residual": 583
   },
   "rung2": {
     "commands": [
@@ -79,15 +79,17 @@
       "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_47.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_48.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_49.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_50.lsrk --json"
+      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_50.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_51.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_52.lsrk --json"
     ],
     "observed": 92,
     "oracle_cases": 14,
     "corpus_sha256": "ce02420df7c6168ce9f8eb5a6f00a0cb1cd9b33aedbf6a9d9e5ec40fa3d2707e",
-    "vectors_sha256": "8ccf92ab84a3c4fa5d6289f0ec4452b9f249eed7545e5a5e2842da4d1c0ea833",
-    "vectors": 185,
-    "private_tests": 33,
-    "tests": 185,
+    "vectors_sha256": "a5b155d1f9b1ab47bd4574352815f71f64316678419b3b54888ab23798fe7e97",
+    "vectors": 187,
+    "private_tests": 35,
+    "tests": 187,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -212,7 +214,7 @@
       [
         "base_compare(a: held.take(16), b: wanted)==0",
         "base_compare(a: held.take(16), b: wanted)!=0",
-        16
+        17
       ],
       [
         "the replayed reply answered",
@@ -332,7 +334,7 @@
       [
         "expected!=99 and expected!=actual",
         "expected!=actual",
-        2
+        3
       ],
       [
         "rows[2]>=4294967294",
@@ -348,10 +350,20 @@
         "if rows[pos]>26 or rows[pos+1]>99",
         "if rows[pos]>27 or rows[pos+1]>99",
         1
+      ],
+      [
+        "if item>=rows[0]: return SE_NONE",
+        "if item>rows[0]: return SE_NONE",
+        1
+      ],
+      [
+        "if not host_revision(design: b\"\", source:, edit dst: held): return false",
+        "if not host_revision(design: b\"\", source:, edit dst: held): return true",
+        1
       ]
     ],
-    "probe_lines": 5,
-    "probe_sha256": "927b88131df97bfdeaa3ef9a33b5ff4ad642d8342154af12f672cb3cb5dd818f",
+    "probe_lines": 9,
+    "probe_sha256": "515aec37637111e63905330b925de84c21b95ea66828c53786cf5b723d1cf91a",
     "generated": {
       "cases": 1000000,
       "designs": 489393,
@@ -376,8 +388,8 @@
       "passed": 36,
       "ignored": 0
     },
-    "probe_lines": 5,
-    "probe_sha256": "927b88131df97bfdeaa3ef9a33b5ff4ad642d8342154af12f672cb3cb5dd818f",
+    "probe_lines": 9,
+    "probe_sha256": "515aec37637111e63905330b925de84c21b95ea66828c53786cf5b723d1cf91a",
     "runtime_calls": {
       "probe": [
         "se_about",
@@ -401,7 +413,8 @@
         "se_slice",
         "se_stage_record",
         "se_start",
-        "se_style"
+        "se_style",
+        "se_token"
       ],
       "exact-session-host-engine": [
         "se_about",
@@ -497,7 +510,57 @@
       "se_stage_record": "probe",
       "se_start": "probe",
       "se_style": "probe",
-      "se_token": "exact-session-host-conformance",
+      "se_token": "probe",
+      "se_walk": "exact-session-host-engine"
+    },
+    "changed_effects": {
+      "se_checkpoint": [
+        false,
+        true
+      ],
+      "se_directory": [
+        true,
+        false
+      ],
+      "se_token": [
+        true,
+        false
+      ]
+    },
+    "return_change_rejected": {
+      "se_about": "probe",
+      "se_act": "probe",
+      "se_append": "exact-session-host-engine",
+      "se_capacity": "exact-session-host-engine",
+      "se_capture": "probe",
+      "se_capture_need": "probe",
+      "se_checkpoint": "probe",
+      "se_clear": "exact-session-host-engine",
+      "se_copy": "probe",
+      "se_design": "probe",
+      "se_digest": "probe",
+      "se_directory": "probe",
+      "se_disposition": "probe",
+      "se_drain": "exact-session-host-engine",
+      "se_error": "probe",
+      "se_find": "exact-session-host-engine",
+      "se_finish": "probe",
+      "se_live": "exact-session-host-engine",
+      "se_needs": "exact-session-host-engine",
+      "se_note": "probe",
+      "se_preimage": "probe",
+      "se_present": "exact-session-host-engine",
+      "se_probe": "probe",
+      "se_read": "probe",
+      "se_read_error": "probe",
+      "se_reopen": "probe",
+      "se_row": "exact-session-host-engine",
+      "se_slice": "probe",
+      "se_spawn": "exact-session-host-engine",
+      "se_stage_record": "probe",
+      "se_start": "probe",
+      "se_style": "probe",
+      "se_token": "probe",
       "se_walk": "exact-session-host-engine"
     }
   },
@@ -506,6 +569,6 @@
       "$LASER build $CARGO_TARGET_DIR/exact-session-host-engine/test.lsrk --target=wasm32 --lean --release -o $CARGO_TARGET_DIR/exact-session-host-engine/port.wasm",
       "node oracle/wasm.js $CARGO_TARGET_DIR/exact-session-host-engine/port.wasm"
     ],
-    "passed": 185
+    "passed": 187
   }
 }
