@@ -202,6 +202,18 @@ def release_sweep(run,rust,work,abi,target):
             *["-Ldependency="+str(d) for d in sorted({p.parent for p in libs})],
             "--extern=exact_layout="+str(layout),"--extern=gd_sizing="+str(lib),"-o",work/("sweep_"+mode),cwd=rust)
         report=json.loads(run(work/("sweep_"+mode)))
+        # R9: the same sweep linked to a K owner whose answers were changed
+        # must stop at a case of each entry point.
+        altered=work/"altered"/"abi"
+        assert (altered/"libgd.a").exists()
+        lib=work/f"libaltered_{mode}.rlib"
+        run("rustc","--edition=2021","--crate-type=rlib","--crate-name","gd_sizing",*flags,altered/"sizing.rs",
+            "-Lnative="+str(altered),"-lstatic=gd","-o",lib)
+        run("rustc","--edition=2021",driver,*flags,
+            *["-Ldependency="+str(d) for d in sorted({p.parent for p in libs})],
+            "--extern=exact_layout="+str(layout),"--extern=gd_sizing="+str(lib),"-o",work/("sweep_altered_"+mode),cwd=rust)
+        assert "finalize case " in run(work/("sweep_altered_"+mode),reject=True)
+        assert "axis case " in run(work/("sweep_altered_"+mode),"axes",reject=True)
         assert report["cases"]>=1_000_000 and report["axes"]>=1_000_000
         assert min(report[k] for k in ("max_weights","min_weights","frozen","axis_collects","axes_done","axes_with_saturated_factors"))>0
         reports[mode]=report

@@ -92,3 +92,13 @@ checked_search	negation overflow	weight.hi==LU_SIGN and weight.lo==0	weight.hi==
 checked_search	freeze subtraction guard	f.checked and not definite and ((old.hi	f.checked or not definite and ((old.hi
 checked_search	weight addition mode	f.checked and not definite and ((before.hi	f.checked or not definite and ((before.hi
 checked_search	weight addition overflow	f.checked and not definite and ((before.hi	f.checked and not definite or ((before.hi
+fit_bounds	fit range first line	line>=a.fit_start and	line>a.fit_start and
+fit_bounds	fit range end line	line<a.fit_end:	line<=a.fit_end:
+indefinite_free	free space only with a basis	\t\tif s.definite:\n\t\t\tlet free=	\t\tif true:\n\t\t\tlet free=
+release_default	kernel starts unchecked	simple: false, checked: false, overflow: false	simple: false, checked: true, overflow: false
+beyond_stages	beyond cap at max-auto	if p.stage==2 or p.stage>=4: entry.beyond	if p.stage!=2 or p.stage>=4: entry.beyond
+distribute_room	skip entries without room	if entry.room==0 or (w.lo==0 and w.hi==0): return true	if false: return true
+distribute_room	zero share stays clean	\tif inc==0: return true	\tif false: return true
+distribute_room	zero share result	\tif inc==0: return true	\tif inc==0: return false
+last_target	stop after last target class	if p.targets==3: return true	if false: return true
+empty_span	refuse empty span	span.end>=slots.len or span.start>=span.end: return false	span.end>=slots.len or span.start>span.end: return false

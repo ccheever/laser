@@ -8,6 +8,12 @@ use style::ContentAlign;
 use tracks::{Breadth, Contribution, Track, ONE_FR};
 use GridTrackSize as G;
 
+// The panic hook is silenced for expected panics, so a difference exits here.
+fn fail(message: String) -> ! {
+    eprintln!("{message}");
+    std::process::exit(1)
+}
+
 struct Rng(u64);
 impl Rng {
     fn next(&mut self) -> u64 {
@@ -217,10 +223,10 @@ fn simple_sweep(seed: u64, count: usize) -> Totals {
         let r: SimpleResult = simple_case!(sizing, &input, gap, basis, lo, hi, align);
         let k: SimpleResult = simple_case!(candidate, &input, gap, basis, lo, hi, align);
         if r != k {
-            panic!(
+            fail(format!(
                 "finalize case {id}, {input:?}, gap {gap}, basis {basis:?}, limits {lo} {hi}, align {}\nRust {r:?}\nK    {k:?}",
                 align as u32
-            );
+            ));
         }
         match k {
             Some((_, rows)) => {
@@ -421,7 +427,13 @@ macro_rules! axis_case {
                             collects += 1;
                             tally[0] += 1;
                             let start = (x % n as u64) as usize;
-                            let span = start..start + 1 + (y % (n - start) as u64) as usize;
+                            // Rarely an empty or reversed span, or one past the last line.
+                            let span = match y % 64 {
+                                0 => start..start,
+                                1 => start..n + 1,
+                                2 => start + 1..start,
+                                _ => start..start + 1 + (y % (n - start) as u64) as usize,
+                            };
                             let probe = catch_unwind(AssertUnwindSafe(|| {
                                 (s.contribution_need(&span) as i64, s.intrinsic_or_flexible(&span))
                             }));
@@ -431,7 +443,11 @@ macro_rules! axis_case {
                                 break;
                             };
                             out.extend([span.start as i64, span.end as i64, need, intrinsic as i64]);
-                            if need != 0 || force {
+                            // The grid sends a contribution only for a placed span
+                            // (start < end) whose need is not None. `force` also sends
+                            // one when the need is None. K refuses empty and reversed
+                            // spans by contract; the owner tests check that refusal.
+                            if (need != 0 || force) && span.start < span.end {
                                 if catch_unwind(AssertUnwindSafe(|| s.contribution(span, c))).is_err() {
                                     out.push(-5);
                                     tally[2] += 1;
@@ -493,11 +509,11 @@ fn axis_sweep(seed: u64, count: usize) -> ([usize; 4], usize) {
         axis_case!(sizing, &a, &mut r, &mut tally);
         axis_case!(candidate, &a, &mut k, &mut other);
         if r != k {
-            panic!(
+            fail(format!(
                 "axis case {id}: first {} count {} columns {:?} implicit {:?} gap {} basis {:?} limits {:?} min {} align {} ratio {} fit {:?} coverage {:?} items {}\nRust {r:?}\nK    {k:?}",
                 a.first, a.count, a.columns, a.implicit, a.gap, a.basis, a.limits, a.min, a.align as u32,
                 a.ratio, a.fit, a.coverage, a.items
-            );
+            ));
         }
         saturated += usize::from(a.columns.iter().chain(&a.implicit).any(|c| {
             let big = |g: &G| matches!(g, G::Fr(f) if *f >= 1048576.);
@@ -511,7 +527,9 @@ fn axis_sweep(seed: u64, count: usize) -> ([usize; 4], usize) {
 pub fn run() {
     std::panic::set_hook(Box::new(|_| {}));
     let seed = 0x6a09e667f3bcc909;
-    let n = simple_sweep(seed, 1_000_000);
+    // `axes` skips the finalizer sweep, so a changed K answer reaches the axes.
+    let axes_only = std::env::args().nth(1).as_deref() == Some("axes");
+    let n = simple_sweep(seed, if axes_only { 0 } else { 1_000_000 });
     let axes = 1_000_000;
     let ([collects, done, axis_panics, refused], saturated) = axis_sweep(seed ^ 0xbb67ae8584caa73b, axes);
     println!(

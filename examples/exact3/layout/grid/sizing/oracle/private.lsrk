@@ -547,3 +547,126 @@ pub fn test_gd_sz_summary_product() -> bool:
 	if q.n!=2: return false
 	if gd_sz_summarize(edit s:, edit tracks:): return false
 	return s.overflow
+
+// A fit range collapses uncovered lines fit_start..<fit_end only.
+// Lines 11 and 12 collapse; 10 and 13 sit just outside the range.
+pub fn test_gd_sz_fit_bounds() -> bool:
+	facets no_gc, fuel
+	var tracks: Arena[GdTrack]=arena_new(0)
+	var slots: Arena[GdSzSlot]=arena_new(0)
+	var s=gd_axis_sizing_new(first: 10, count: 5, gap: 0, definite: true, basis: 50, lower: 0, upper: LU_MAX, min_content: false, align: 0)
+	var a=s.axis
+	a.has_fit=1
+	a.fit_start=11
+	a.fit_end=13
+	s.axis=a
+	for i in 0..<5:
+		var t=gd_track_collapsed()
+		t.collapsed=0
+		t.min_tag=GD_AUTO
+		t.max_tag=GD_AUTO
+		let input=GdSzInput(track: t, cyclic: false, delta: 0, refused: false, refusal: 0)
+		let p=gd_sz_initialize(edit s:, edit tracks:, edit slots:, input:)
+		if p.tag!=1: return false
+	for i in 0..<5:
+		let u=tracks[i]
+		if (u.collapsed!=0)!=(i==1 or i==2): return false
+	return s.active==3
+
+// Only a definite basis leaves free space for maximizing. Negative gaps
+// make the indefinite total negative; that must not become free space.
+fn gd_sz_free_after(definite: bool) -> i64:
+	facets no_gc, fuel
+	var tracks: Arena[GdTrack]=arena_new(0)
+	var s=gd_axis_sizing_new(first: 0, count: 2, gap: -10, definite:, basis: 0, lower: 0, upper: LU_MAX, min_content: true, align: 0)
+	var t=gd_track_collapsed()
+	t.collapsed=0
+	if not tracks.push(t): return -1
+	var u=gd_track_collapsed()
+	u.collapsed=0
+	if not tracks.push(u): return -1
+	s.active=2
+	s.phase=GD_SZ_SUMMARIZE
+	for j in 0..<3:
+		if not gd_sz_summarize(edit s:, edit tracks:): return -1
+	if s.phase!=GD_SZ_MAXIMIZE: return -1
+	return s.free
+
+pub fn test_gd_sz_indefinite_free() -> bool:
+	facets no_gc, fuel
+	return gd_sz_free_after(definite: false)==0 and gd_sz_free_after(definite: true)==10
+
+// Kernel states start in release arithmetic; the owner sets checked mode.
+pub fn test_gd_sz_release_default() -> bool:
+	facets no_gc, fuel
+	let s=gd_axis_sizing_new(first: 0, count: 1, gap: 0, definite: true, basis: 1, lower: 0, upper: LU_MAX, min_content: false, align: 0)
+	return not s.checked and not s.overflow
+
+// Beyond-limit caps apply at max-auto and at the limit stages only.
+pub fn test_gd_sz_beyond_stages() -> bool:
+	facets no_gc, fuel
+	var dirty: Arena[u32]=arena_new(0)
+	for stage in 0..<6:
+		var t=gd_track_collapsed()
+		t.collapsed=0
+		t.has_limit=0
+		t.max_tag=GD_FIT
+		t.max_raw=50
+		var p=gd_sz_spread_new(span: GdRange(start: 0, end: 2), stage:, target: 200, gap: 0, flexible: false, group: 1)
+		var entry=gd_sz_blank()
+		if not gd_sz_scan(edit p:, edit entry:, t:, edit dirty:): return false
+		var expected=LU_MAX
+		if stage==2 or stage>=4: expected=50
+		if entry.beyond!=expected: return false
+	return true
+
+// An entry without room takes no share and does not move the prefix.
+// One unit of space over two weights gives a zero share: still clean.
+pub fn test_gd_sz_distribute_room() -> bool:
+	facets no_gc, fuel
+	var dirty: Arena[u32]=arena_new(0)
+	var p=gd_sz_spread_new(span: GdRange(start: 0, end: 2), stage: 0, target: 200, gap: 0, flexible: false, group: 1)
+	p.space=20
+	p.weight=lu_wide(2)
+	var entry=gd_sz_blank()
+	entry.weight=lu_wide(1)
+	if not gd_sz_distribute(edit p:, edit entry:, edit dirty:): return false
+	if p.prefix.lo!=0 or p.distributed!=0 or p.next_weight.lo!=0 or entry.dirty: return false
+	entry.room=30
+	if not gd_sz_distribute(edit p:, edit entry:, edit dirty:): return false
+	if p.prefix.lo!=1 or p.distributed!=10 or entry.increase!=10 or not entry.dirty or dirty.len!=1: return false
+	var q=gd_sz_spread_new(span: GdRange(start: 0, end: 2), stage: 0, target: 200, gap: 0, flexible: false, group: 1)
+	q.space=1
+	q.weight=lu_wide(2)
+	var clean=gd_sz_blank()
+	clean.weight=lu_wide(1)
+	clean.room=5
+	if not gd_sz_distribute(edit p: q, edit entry: clean, edit dirty:): return false
+	return clean.increase==0 and not clean.dirty and dirty.len==1 and q.next_weight.lo==1
+
+// After the last target class a round without weight ends the spread.
+pub fn test_gd_sz_last_target() -> bool:
+	facets no_gc, fuel
+	for targets in 2..<4:
+		var p=gd_sz_spread_new(span: GdRange(start: 0, end: 2), stage: 0, target: 200, gap: 0, flexible: false, group: 1)
+		p.space=5
+		p.affected=1
+		p.phase=1
+		p.targets=targets
+		let done=gd_sz_round(edit p:)
+		if done!=(targets==3) or p.targets!=3: return false
+	return true
+
+// The kernel refuses an empty span; a one-track span is accepted.
+pub fn test_gd_sz_empty_span() -> bool:
+	facets no_gc, fuel
+	var slots: Arena[GdSzSlot]=arena_new(0)
+	var items: Arena[GdSzNode]=arena_new(0)
+	var baselines: Arena[GdSzNode]=arena_new(0)
+	var flexes: Arena[GdSzFlexItem]=arena_new(0)
+	for i in 0..<3:
+		if not slots.push(gd_sz_slot(intrinsic: i, full: i, flex: 0, unfixed: i, fixed: 0)): return false
+	var s=gd_axis_sizing_new(first: 0, count: 2, gap: 0, definite: true, basis: 50, lower: 0, upper: LU_MAX, min_content: false, align: 0)
+	let c=gd_contribution_default()
+	if gd_axis_sizing_contribution(edit s:, edit slots:, edit items:, edit baselines:, edit flexes:, span: GdRange(start: 1, end: 1), contribution: c): return false
+	return gd_axis_sizing_contribution(edit s:, edit slots:, edit items:, edit baselines:, edit flexes:, span: GdRange(start: 1, end: 2), contribution: c)
