@@ -11,8 +11,8 @@ work.mkdir(parents=True,exist_ok=True)
 env["TMPDIR"]=str(work)
 laser=env["LASER"]
 mode=sys.argv[1:]
-def run(*args,log="check",cwd=work,fail=False):
-    p=subprocess.run(args,cwd=cwd,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
+def run(*args,log="check",cwd=work,fail=False,stdin=None):
+    p=subprocess.run(args,cwd=cwd,input=(work/stdin).read_text() if stdin else None,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
     (work/(log+".log")).write_text(p.stdout)
     if bool(p.returncode)!=fail:
         print(p.stdout[-3000:])
@@ -42,7 +42,17 @@ def replay(raw):
             args=[lit(a[0]),*a[1:]]
             labels="s m a b c d"
         else:
-            raise ValueError(line)
+            labels,binary={
+                "wav":("s frames rate channels why digest",[0,4]),
+                "path":("s outside path why portable",[0,3]),
+                "raster":("s yes",[0]),"hint":("name id",[0]),
+                "value":("prop allowed raw expr why",range(5)),
+                "tag":("tag name why",range(3)),
+                "color":("s raw want",range(3)),
+                "colorerr":("attr missing why",[0,2]),
+            }[tag]
+            if tag=="wav": a[-1]=lit(a[-1].encode().hex())
+            args=[lit(x) if i in binary else x for i,x in enumerate(a)]
         call=', '.join(f'{k}: {v}' for k,v in zip(labels.split(),args,strict=True))
         cases[tag].append('  if not cl_assets_'+tag+'('+call+'): return false\n')
     body=(oracle/"replay.lsrk").read_text()
@@ -52,8 +62,8 @@ def replay(raw):
             body+=''.join(group[i:i+8])+'  return true\n'
     return body,{k:len(v) for k,v in cases.items()}
 
-def join():
-    return '\n'.join((src/(p+'.lsrk')).read_text() for p in ['font_axes'])
+from join import join
+from harvest import harvest
 
 def main():
     source=join()
@@ -67,6 +77,7 @@ def main():
     if mode!=['bench']:
         run('rustc','--edition=2024','-O','axes.rs',log='compile')
         raw=run('./axes',log='vectors')
+        raw+=harvest(lower,work,oracle,target,run,tree)
         if mode==['harvest']:
             rawfile.write_text(raw)
             return
@@ -93,7 +104,9 @@ def main():
         *[a for x in names for a in ('--wasm-export','laser_'+x)],log='wasm')
     print(run('node',oracle/'wasm.js',str(count),log='node'),flush=True)
     mutations=[('low>high','low>=high'),('if pairs.len<4','if pairs.len<3'),
-               ('size<=s.len-start','size<s.len-start')]
+               ('size<=s.len-start','size<s.len-start'),
+               ('b"loading"','b"loadinG"'),('b"saturation"','b"Saturation"'),
+               ('b"GIF89a"','b"GIF89b"'),('rate>96000','rate>=96000')]
     for i,(before,after) in enumerate(mutations):
         assert source.count(before)==1,before
         (work/'mut.lsrk').write_text(source.replace(before,after)+tests)
