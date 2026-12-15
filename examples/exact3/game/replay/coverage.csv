@@ -3,7 +3,7 @@ game/replay/examples/replay_wasm.rs,96,example,partial,2,wasm.lsrk,Case and limi
 game/replay/src/capsule.rs,339,src,partial,2,capsule.lsrk,Digest and record chain. Interval and range checks. Rust owns records
 game/replay/src/cause.rs,186,src,partial,2,cause.lsrk,K maps load and call and integer and UTF8 causes. Rust still carries nested fragments
 game/replay/src/codec.rs,390,src,partial,2,codec.lsrk,Part grammar and envelope. Rust materializes fields and saves
-game/replay/src/events.rs,463,src,partial,2,events.lsrk,Canonical event walk and category. Metadata and text pending
+game/replay/src/events.rs,463,src,partial,2,events.lsrk,Shared core wire walk and replay category. Metadata and text pending
 game/replay/src/history.rs,372,src,partial,2,history.lsrk,K spill charges and sink read. Rust owns archive and Sim
 game/replay/src/keeper.rs,61,src,complete,2,types.lsrk keeper.lsrk,K owns pins and storage requests. Host lends words and opaque objects
 game/replay/src/lib.rs,88,src,untouched,0,,Root reexports and fault-enabled Rust facade still required

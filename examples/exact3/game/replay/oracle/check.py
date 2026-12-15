@@ -97,9 +97,15 @@ def reachable(source, root):
         todo.extend(n for n in re.findall(r'\b(\w+)\(',funcs[name]) if n in funcs)
     return '\n'.join(decls+[v for k,v in funcs.items() if k in live])
 
+def joined():
+    # The frozen base files keep their original import for native builds.
+    # Both targets use one join because readers cross record boundaries.
+    src='\n'.join(Path(f).read_text() for f in Path('modules').read_text().split())
+    return re.sub(r'(?m)^from "fields.lsrk" import base_Decimal, base_Width$', '', src).replace('pub record ', 'record ')
+
 def main():
     controls()
-    body='\n'.join(Path(f).read_text() for f in Path('modules').read_text().split())
+    body=joined()
     evidence['source_sha256']=hashlib.sha256(body.encode()).hexdigest()
     src=s/'gr.lsrk'
     evidence['audit']={'production':scan(body)}
