@@ -42,7 +42,7 @@
  ["s: b\" core=sha256:\"","s: b\" core=\""],
  ["s: b\" release(s) for \"","s: b\" releases for \""],
  ["job.len!=5","job.len==5"],
- ["job[0]=1","job[0]=2"],
+ ["job[0]=1\n\t\tjob[1]=1","job[0]=2\n\t\tjob[1]=1"],
  ["job[1]=1","job[1]=2"],
  ["job[3]=time","job[3]=0"],
  ["action!=1","action==1"],
