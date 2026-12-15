@@ -397,7 +397,40 @@ without changing the status convention, return initialization or
 ownership checks. The previous module call study in LLP 0044.004
 did not justify a general switch to link time optimization.
 
-#
+## Break in a match arm
+
+[observed] At d310760, the following test passes in Pilot and
+fails in both native test arms. The C emitter uses a switch for
+a match and emits the same break statement for an exit from a
+source loop and for the end of a case. In C both breaks exit
+the switch. The Pilot propagates the loop exit through the match.
+An integer switch has the same emitter pattern.
+
+```k
+sum Step:
+  Stop
+  Go
+
+pub fn test_stop() -> bool:
+  var count:u32=0
+  for i in 0..<4:
+    count+=1
+    let x=Step.Stop
+    match x:
+      Step.Stop: break
+      Step.Go: continue
+    count+=10
+  return count==1
+```
+
+[inferred] Preserve the source loop destination across intervening
+switches. Generate one label after the loop only if a source
+break needs to cross a C switch. Nested loops must restore their
+parent's destination and switch context. Keep explicit cleanup
+before the exit, normal case endings, continue, and the current
+refusal of exits outside a loop. This correction applies to
+existing programs independently of the payload trial.
+
 [observed] The [loop regression](../crates/laser-cli/tests/outcomes/loops.rs)
 now passes in Pilot, optimized and instrumented native builds
 and Wasm. It includes a counted loop inside an outer match in
