@@ -235,13 +235,17 @@ def build_join(run,work,laser,source,paths):
              '--wasm-export','laser_cl_styles_fold_next','--wasm-export','laser_cl_styles_fold',
              log='combined_wasm').stdout
     wa,wt=map(int,re.search(r'LEAN (\d+)/(\d+)',wasm).groups())
+    smoke=run('node',src/'oracle/combined.js',log='combined_node').stdout.strip()
+    print(smoke,flush=True)
     print('Combined library',len(paths),'files, Lean',approved,'/',sites,flush=True)
     return dict(paths=paths,records=records,fields=fields,shared=services,
-                wasm_approved=wa,wasm_residual=wt-wa,
+                wasm_approved=wa,wasm_residual=wt-wa,wasm_probe=smoke,
                 types_sha256=hashlib.sha256((work/'types.lsrk').read_bytes()).hexdigest(),
                 commands=['laser build combined.lsrk --release --lean --target=wasm32 --wasm-export laser_cl_styles_fold_next --wasm-export laser_cl_styles_fold',
+                          'node oracle/combined.js',
                           'laser build records.lsrk --release --lean --static-lib librecords.a',
                           'laser test records.lsrk',
+                          'node oracle/combined.js',
                           'laser build records.lsrk --target=wasm32 --release --lean --wasm-export laser_test_cl_import_* (per record)',
                           'node oracle/records.js '+str(records), 'laser verify combined.lsrk --lean',
                           'laser build combined.lsrk --release --lean --static-lib libcombined.a --emit-abi combined_abi'],
