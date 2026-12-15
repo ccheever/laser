@@ -22,6 +22,12 @@ def cases(source):
     indexes={t['name']:i for i,t in enumerate(tables)}
     custom=edit(['enums','_my_enum'],['alpha','beta'])
     custom['tables'][-1]['fields'].append(dict(name='extra',codec='enum:_my_enum'))
+    for flag in ('component_extension','component_frames_extension','omit_empty_tail'):
+        yield 'table_type_'+flag,edit(['tables',0,flag],1)
+    for literal in ['bad','"x"','0']:
+        choice=edit(['stdlib',0,'params'],['"x"'])
+        choice['stdlib'][0]['optional']=[literal]
+        yield 'default_literal_'+literal,choice
     yield 'private_enum',custom
     for label,choice in [('equal_range','0..=0'),('ascending_range','0..=1'),('param_descending','1..=0')]:
         s=edit(['stdlib',0,'params'],[choice,'number'])

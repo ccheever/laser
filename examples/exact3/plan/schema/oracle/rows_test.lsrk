@@ -1,3 +1,28 @@
+pub fn test_plan_schema_descriptor_equality() -> bool:
+	facets no_gc, fuel
+	var cells: Arena[u64]=arena_new(0)
+	let data=b"abc"
+	let layout=b"11"
+	var one=plan_rows_new(layout)
+	if not plan_rows_lent(edit t: one, data:, span: PlanBytes(offset: 0, len: 2), layout:): return false
+	if not plan_rows_equal(a: one, b: one, cells:, data:, layout:): return false
+	var ragged=one
+	ragged.source=PlanBytes(offset: 0, len: 3)
+	if plan_rows_fits(t: ragged, cells:, data:, layout:): return false
+	if plan_rows_equal(a: ragged, b: one, cells:, data:, layout:): return false
+	if plan_rows_equal(a: one, b: ragged, cells:, data:, layout:): return false
+	var empty=one
+	empty.rows=0
+	if plan_rows_fits(t: empty, cells:, data:, layout:): return false
+	empty.source=PlanBytes(offset: 0, len: 0)
+	if not plan_rows_fits(t: empty, cells:, data:, layout:): return false
+	if plan_rows_equal(a: empty, b: one, cells:, data:, layout:): return false
+	var row: FixedArray[u64,2]=fixed_new()
+	if plan_rows_append(edit t: empty, edit cells:, data:, layout:, row: row.as_slice(), limit: 0): return false
+	if plan_rows_append(edit t: empty, edit cells:, data:, layout:, row: row.as_slice(), limit: 1): return false
+	if not plan_rows_append(edit t: empty, edit cells:, data:, layout:, row: row.as_slice(), limit: 2): return false
+	return cells.len==2 and not empty.lent and empty.rows==1
+
 pub fn test_plan_schema_ragged() -> bool:
 	facets no_gc, fuel
 	let data=b"1234567123456712345671234567abcde"

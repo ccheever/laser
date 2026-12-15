@@ -80,11 +80,12 @@ def harvest(bench=False):
         flags.extend(['--extern',name+'='+str(libs[name])])
     if bench:
         (work/'format.json').symlink_to(rust/'plan/tables/format.json')
+        (work/'bridge.rs').symlink_to(src/'oracle/adapter/digest.rs')
         (work/'bench.rs').symlink_to(src/'oracle/bench.rs')
         env['SCHEMA_BINDINGS'] = str(work/'schemaabi/schema.rs')
         run(0,run(0,'rustup','which','rustc',cwd=rust).strip(),'--edition=2021','bench.rs',
             '-Copt-level=3','-Clto=thin','-Ccodegen-units=1',*flags,'-L.','-lstatic=schema')
-        print('rust_ns,k_ns,rust_control_ns')
+        print('rust_ns,k_ns,rust_control_ns,value_ns')
         print(run(0,'./bench'))
         (work/'heap.rs').symlink_to(src/'oracle/heap.rs')
         run(0,run(0,'rustup','which','rustc',cwd=rust).strip(),'--edition=2021','bench.rs',
@@ -165,6 +166,8 @@ def mutation_record():
                 required.remove('schema/oracle/digest_test.lsrk')
             if name not in ('wire.lsrk','rows.lsrk'):
                 required.remove('schema/oracle/rows_test.lsrk')
+            if name!='validate.lsrk':
+                required.remove('schema/oracle/validate.py')
             if all(info['inputs'].get(p)==inputs[p] for p in required):
                 results[name]=record
                 sources[name]=index
@@ -211,9 +214,14 @@ def main():
     shared=src.parent.parent/'base'/'snapshot'/snapshot
     if shared.parent.exists():
         assert shared==max(d for d in shared.parent.iterdir() if d.is_dir() and d.name.isdigit())
-        for p in (src/'vendor/base').glob('*.lsrk'):
-            assert p.read_bytes()==(shared/p.name).read_bytes(),p
-            print(p.name,"matches base snapshot",snapshot)
+    expected=json.loads((src/'oracle/base.json').read_text())[snapshot]
+    files={p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in (src/'vendor/base').glob('*.lsrk')}
+    assert files==expected,'schema base files differ from snapshot'
+    for name in sorted(files):
+        if shared.exists():
+            assert (src/'vendor/base'/name).read_bytes()==(shared/name).read_bytes(),name
+        print(name,'matches base snapshot',snapshot)
+    report['base_sha256']=files
     code = join('vendor/base/fields','vendor/base/text','vendor/base/number','vendor/base/radix','vendor/base/pull','vendor/base/ignore','vendor/base/json','vendor/base/digest','cursor','hash','json','digest','value')
     if sys.argv[1:]==['bench']:
         build('schema',code)
