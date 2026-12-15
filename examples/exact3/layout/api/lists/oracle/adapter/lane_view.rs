@@ -26,7 +26,7 @@ impl LaneItemList {
                 &mut a,
                 &mut self.state,
                 op,
-                index.try_into().unwrap(),
+                index as u64,
                 item.start_lane.into(),
                 item.span.into(),
                 item.stack_start,
@@ -42,7 +42,7 @@ impl LaneItemList {
     }
     pub fn with_capacity(cap: usize) -> Self {
         let mut list = Self::default();
-        list.call(0, cap.min(4096), Default::default());
+        list.call(0, cap, Default::default());
         list
     }
     pub fn len(&self) -> usize {
@@ -170,7 +170,7 @@ fn wire(v: &LanesRecord) -> Vec<u64> {
     let mut checks = vec![];
     for c in &v.checkpoints {
         let run = span(&mut a, c.running_pos.iter().map(|&x| x as u64));
-        checks.extend([word_count(c.item_idx), c.cursor.into(), run, c.has_item]);
+        checks.extend([c.item_idx as u64, c.cursor.into(), run, c.has_item]);
     }
     a[30] = word_count(a.len()) | (word_count(v.checkpoints.len()) << 32);
     a.extend(checks);
@@ -189,6 +189,7 @@ pub(crate) trait LanesTable {
 #[derive(Default)]
 struct Table {
     a: Vec<u64>,
+    identities: alloc::collections::BTreeMap<u32, Rc<LanesRecord>>,
 }
 fn positions(row: &[u64], bits: u64) -> &[u64] {
     let start = bits as u32 as usize;
@@ -278,7 +279,7 @@ impl LanesTable for Table {
                 outer_stack: v[3] as i32,
             });
         }
-        Some(Rc::new(LanesRecord {
+        let decoded = LanesRecord {
             fragment: FragmentId(d[0] as u32),
             space: SpaceId(d[1] as u32),
             run_serial: d[2],
@@ -307,12 +308,29 @@ impl LanesTable for Table {
             tail_has_item: d[26],
             tail_running_pos: signed(d[31]),
             items,
-        }))
+        };
+        // Rust exposes identity through Rc::ptr_eq. No identity is
+        // eligible until K has checked the complete decoded snapshot.
+        let original = &self.identities[&slot];
+        if la_lists_reuse_identity(&wire(original), &wire(&decoded)).unwrap() {
+            Some(original.clone())
+        } else {
+            Some(Rc::new(decoded))
+        }
     }
     fn put(&mut self, node: NodeKey, value: Option<Rc<LanesRecord>>) {
         let row = value.as_deref().map(wire).unwrap_or_default();
-        while la_lists_table(&mut self.a, key(node), &row, 1).unwrap() == u32::MAX {
+        let old = la_lists_table(&mut self.a, key(node), &[], 0).unwrap();
+        let new = loop {
+            let slot = la_lists_table(&mut self.a, key(node), &row, 1).unwrap();
+            if slot != u32::MAX {
+                break slot;
+            }
             grow(&mut self.a);
+        };
+        self.identities.remove(&old);
+        if let Some(v) = value {
+            self.identities.insert(new, v);
         }
     }
     fn containers(&self) -> Vec<NodeKey> {
@@ -327,10 +345,16 @@ impl LanesTable for Table {
             .collect()
     }
     fn evict(&mut self, keys: &[u64]) {
+        for &k in keys {
+            let slot = la_lists_table(&mut self.a, k, &[], 0).unwrap();
+            self.identities.remove(&slot);
+        }
         la_lists_table(&mut self.a, 0, keys, 3).unwrap();
     }
     fn pop_one(&mut self) -> bool {
-        la_lists_table(&mut self.a, 0, &[], 2).unwrap() != 0
+        let slot = la_lists_table(&mut self.a, 0, &[], 2).unwrap();
+        self.identities.remove(&slot);
+        slot != 0
     }
 }
 impl FragmentArena {

@@ -165,9 +165,12 @@ def main(e):
         args=['--emit-abi',OUT,'--static-lib',OUT/'liblists.a'] if target=='native64' else ['-o',OUT/'lists.wasm']
         core.build(path,target,args)
     if mode=='build': return
-    if mode=='adapter': return adapt(ws,command,core)
+    if mode=='adapter':
+        harvest()
+        generate()
+        return adapt(ws,command,core)
     if mode=='bench': return bench(command,core,OUT,RUST)
-    trace=harvest() if mode=='check' else {}
+    trace=harvest()
     data=generate()
     replay=OUT/'replay.lsrk'
     replay.write_text(src+tests(data))
@@ -196,15 +199,19 @@ def main(e):
             assert raw==Path('oracle',name+'.bin').read_bytes(),name
         count=len(raw)//width if width else child_tests(OUT)[1]
         r['traces'][name]=dict(count=count,sha256=hashlib.sha256(raw).hexdigest())
+    audit=(OUT/'audit').read_bytes()
+    assert audit==lzma.decompress(Path('oracle/audit.xz').read_bytes())
     if mode=='quick': return
     assert trace['child_values']==r['traces']['groups']['count']
     assert r['wasm_normalization']==r['traces']['cases']['count']
     r['rejected']=mutate.reject(LASER,OUT,replay.read_text())
     r['mutations_rejected']=len(r['rejected'])
-    e['rung3']={'suites':adapt(ws,command,core),'scope':'space.rs, lanes.rs, child_list.rs',
-        'commands':['rustc --edition=2024 --crate-type=rlib --crate-name=lists_k -Copt-level=3 lists.rs -Lnative=. -lstatic=lists',
+    suites,skipped=adapt(ws,command,core)
+    audit_result=dict(sha256=hashlib.sha256(audit).hexdigest(),bytes=len(audit))
+    e['rung3']={'suites':suites,'skip_faults':skipped,'audit':audit_result,'scope':'space.rs, lanes.rs, child_list.rs',
+        'commands':['rustc --edition=2024 --crate-type=rlib --crate-name=lists_k -Copt-level=3 instrumented.rs -Lnative=. -lstatic=lists',
                     'cargo tree --offline --locked -p exact-layout-grid',
-                    'relink oracle/make.rs against adapted exact-layout and compare all seven output streams']}
+                    'relink oracle/make.rs --cfg lists_adapter against adapted exact-layout, compare eight streams, rerun with LISTS_SKIP for each binding']}
     assert e['rung3']['suites'][0]['passed']==trace['passed']
     assert all(x['ignored']==x['failed']==0 for x in e['rung3']['suites'])
     assert compiler_commit()==e['compiler_pin']

@@ -262,3 +262,53 @@ pub fn test_la_lists_lane_debug() -> bool:
 	if n!=100 or not d.as_slice().eq_at(0, b"LaneItemList { chunks: [[LaneItemRecord { start_lane: 1, span: 2, stack_start: -3, outer_stack: 4 }]"): return false
 	let end=la_lane_item_list_debug_fmt(a: a.as_slice(), list:, index: 1, pretty: false, edit dst: d.as_mut_slice())
 	return end==11 and d.as_slice().eq_at(0, b"], len: 1 }")
+
+pub fn test_la_lists_lane_short_header() -> bool:
+	facets fuel
+	var mem: FixedArray[u64, 3]=fixed_new()
+	var row: FixedArray[u64, 170]=fixed_new()
+	let node=LaNodeKey(index: 9, generation: 5)
+	if la_fragment_arena_set_lanes_record(edit a: mem.as_mut_slice().take_mut(2), node:, row: row.as_slice())!=LA_LISTS_NONE: return false
+	if la_fragment_arena_set_lanes_record(edit a: mem.as_mut_slice().take_mut(2), node:, row: row.as_slice().take(0))!=0: return false
+	if la_fragment_arena_lanes_record(a: mem.as_slice().take(2), node:)!=0: return false
+	if la_fragment_arena_set_lanes_record(edit a: mem.as_mut_slice(), node:, row: row.as_slice())!=LA_LISTS_NONE: return false
+	row[30]=(as_u64(1)<<32)|as_u64(167)
+	if la_lanes_valid(row.as_slice()): return false
+	row[30]=(as_u64(1)<<32)|as_u64(166)
+	if not la_lanes_valid(row.as_slice()): return false
+	row[30]=0
+	row[32]=(as_u64(135)<<32)|as_u64(35)
+	row[33]=135
+	if la_lanes_valid(row.as_slice()): return false
+	row[33]=134
+	if not la_lanes_valid(row.as_slice()): return false
+	row[34]=1
+	row[169]=1
+	return not la_lanes_valid(row.as_slice())
+
+pub fn test_la_lists_lane_same_length() -> bool:
+	facets fuel
+	var a: FixedArray[u64, 150]=fixed_new()
+	var list=la_lane_item_list_with_capacity(edit a: a.as_mut_slice(), cap: 1)
+	let empty=LaLaneItemList(directory: 0, count: 0)
+	let item=LaLaneItemRecord(start_lane: 1, span: 2, stack_start: -3, outer_stack: 4)
+	if not la_lane_item_list_push(edit a: a.as_mut_slice(), edit list:, item:): return false
+	if la_lane_item_list_partial_eq(a: a.as_slice(), left: empty, b: a.as_slice(), right: list): return false
+	let other=la_lane_item_list_clone(edit a: a.as_mut_slice(), list:)
+	if not la_lane_item_list_truncate(edit a: a.as_mut_slice(), edit list:, count: 1): return false
+	return a[other.directory+1]==a[list.directory+1]
+
+pub fn test_la_lists_lane_pretty() -> bool:
+	facets fuel
+	var a: FixedArray[u64, 300]=fixed_new()
+	var d: FixedArray[u8, 320]=fixed_new()
+	var list=la_lane_item_list_with_capacity(edit a: a.as_mut_slice(), cap: 65)
+	let item=LaLaneItemRecord(start_lane: 1, span: 2, stack_start: -3, outer_stack: 4)
+	for i in 0..<65:
+		if not la_lane_item_list_push(edit a: a.as_mut_slice(), edit list:, item:): return false
+	let mid=la_lane_item_list_debug_fmt(a: a.as_slice(), list:, index: 1, pretty: false, edit dst: d.as_mut_slice())
+	if not d.as_slice().eq_at(0, b", LaneItemRecord") or d[mid-1]!=125: return false
+	let n=la_lane_item_list_debug_fmt(a: a.as_slice(), list:, index: 63, pretty: true, edit dst: d.as_mut_slice())
+	if n<11 or not d.as_slice().eq_at(n-11, b"\x0a        ],"): return false
+	let end=la_lane_item_list_debug_fmt(a: a.as_slice(), list:, index: 65, pretty: true, edit dst: d.as_mut_slice())
+	return end>5 and d.as_slice().eq_at(0, b"\x0a    ],\x0a    len: 65,\x0a}")

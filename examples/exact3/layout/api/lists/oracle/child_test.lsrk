@@ -407,3 +407,61 @@ pub fn test_la_lists_child_inline_cursor() -> bool:
 		if i<4 and not la_child_list_from_iterator_from_iter(edit a: a.as_mut_slice(), edit list:, item:): return false
 	let _=la_child_forget(edit a: a.as_mut_slice(), edit list:)
 	return a[0]==2
+
+pub fn test_la_lists_child_short_loans() -> bool:
+	facets fuel
+	var a: FixedArray[u64, 300]=fixed_new()
+	var events: FixedArray[u64, 12]=fixed_new()
+	var list=LaChildList(directory: 0, count: 0xffffffff)
+	let item=la_child_empty()
+	if la_child_list_push(edit a: a.as_mut_slice(), edit list:, arena: 1, item:, edit events: events.as_mut_slice()).status!=4: return false
+	list.count=0
+	if la_child_list_push_retained(edit a: a.as_mut_slice().take_mut(16), edit list:, arena: 1, item:, edit events: events.as_mut_slice().take_mut(0)).status!=1: return false
+	if list.directory!=0 or a[0]!=0: return false
+	if la_child_list_push_retained(edit a: a.as_mut_slice().take_mut(17), edit list:, arena: 1, item:, edit events: events.as_mut_slice().take_mut(0)).status!=0: return false
+	let small=la_child_list_clone_prefix(edit a: a.as_mut_slice(), list:, count: 1, arena: 2, edit events: events.as_mut_slice().take_mut(0))
+	if small.status!=1 or small.list.directory!=0 or a[0]!=17: return false
+	var changed=item
+	changed.offset=LaLayoutPoint(x: 9, y: 0)
+	let same=la_child_list_replace(edit a: a.as_mut_slice(), list:, arena: 1, index: 0, item: changed, edit events: events.as_mut_slice())
+	if same.status!=0 or same.events!=0: return false
+	if la_child_list_shift_y_from(edit a: a.as_mut_slice(), list:, arena: 2, start: 0, dy: 0, edit events: events.as_mut_slice()).status!=0: return false
+	if la_child_list_shift_y_from(edit a: a.as_mut_slice(), list:, arena: 2, start: 1, dy: 1, edit events: events.as_mut_slice()).status!=0: return false
+	return list.count==1
+
+pub fn test_la_lists_child_short_prefix() -> bool:
+	facets fuel
+	var a: FixedArray[u64, 300]=fixed_new()
+	var events: FixedArray[u64, 12]=fixed_new()
+	var list=la_child_list_default()
+	let item=la_child_empty()
+	for i in 0..<5:
+		if la_child_list_push(edit a: a.as_mut_slice(), edit list:, arena: 1, item:, edit events: events.as_mut_slice()).status!=0: return false
+	let short=la_child_list_clone_prefix(edit a: a.as_mut_slice().take_mut(171), list:, count: 5, arena: 1, edit events: events.as_mut_slice())
+	if short.status!=1 or short.list.directory!=0 or a[0]!=87: return false
+	let reader=la_child_list_clone(edit a: a.as_mut_slice(), list:)
+	let refused=la_child_list_shift_y_from(edit a: a.as_mut_slice(), list:, arena: 1, start: 0, dy: 1, edit events: events.as_mut_slice().take_mut(5))
+	if refused.status!=1 or not la_child_list_chunk_ptr_eq(a: a.as_slice(), left: reader, right: list, chunk: 0): return false
+	let ok=la_child_list_shift_y_from(edit a: a.as_mut_slice(), list:, arena: 1, start: 0, dy: 1, edit events: events.as_mut_slice().take_mut(6))
+	return ok.status==0 and ok.events==6
+
+pub fn test_la_lists_child_capacity() -> bool:
+	facets fuel
+	var a: FixedArray[u64, 670]=fixed_new()
+	var d: FixedArray[u64, 103]=fixed_new()
+	var list=la_child_list_default()
+	let item=la_child_empty()
+	for i in 0..<256:
+		if not la_child_list_from_iterator_from_iter(edit a: a.as_mut_slice(), edit list:, item:): return false
+		if i==0:
+			if la_child_list_hash(a: a.as_slice(), list:, edit dst: d.as_mut_slice().take_mut(2))!=0: return false
+			if la_child_list_hash(a: a.as_slice(), list:, edit dst: d.as_mut_slice().take_mut(5))!=5: return false
+		if i==32:
+			if la_child_list_hash(a: a.as_slice(), list:, edit dst: d.as_mut_slice().take_mut(102))!=0: return false
+			if la_child_list_hash(a: a.as_slice(), list:, edit dst: d.as_mut_slice())!=103: return false
+	if la_child_list_from_iterator_from_iter(edit a: a.as_mut_slice().take_mut(669), edit list:, item:): return false
+	if a[0]!=577 or list.count!=256: return false
+	if not la_child_list_from_iterator_from_iter(edit a: a.as_mut_slice(), edit list:, item:): return false
+	if list.count!=257 or not la_child_list_get(a: a.as_slice(), list:, index: 256).ok: return false
+	let _=la_child_forget(edit a: a.as_mut_slice(), edit list:)
+	return a[0]==2

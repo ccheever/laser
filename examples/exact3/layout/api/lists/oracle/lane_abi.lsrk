@@ -1,10 +1,15 @@
 // Fixed-width calls for the Rust adapter. State is (directory,count).
 @export_abi
-pub fn la_lists_lane(edit a: Slice[u64], edit state: Slice[u64], op, index, lane, span: u32, start, extent: i32) -> u32:
+pub fn la_lists_lane(edit a: Slice[u64], edit state: Slice[u64], op: u32, input: u64, lane, span: u32, start, extent: i32) -> u32:
 	facets fuel
 	var list=LaLaneItemList(directory: as_u32(state[0]), count: as_u32(state[1]))
 	let item=LaLaneItemRecord(start_lane: lane, span:, stack_start: start, outer_stack: extent)
-	if op==0: list=la_lane_item_list_with_capacity(edit a:, cap: index)
+	let index=as_u32(input)
+	if op==0:
+		// Reserve lazily for large hints, including usize values above u32.
+		var cap: u32=4096
+		if input<4096: cap=index
+		list=la_lane_item_list_with_capacity(edit a:, cap:)
 	if op==1: list=la_lane_item_list_clone(edit a:, list:)
 	if list.directory==LA_LISTS_NONE: return 0
 	if op==2:
@@ -127,7 +132,10 @@ pub fn la_lists_snapshot(a: Slice[u64], key: u64, edit dst: Slice[u64]) -> u32:
 pub fn la_lists_checkpoint(a: Slice[u64], slot, i: u32, edit dst: Slice[u64]) -> bool:
 	if i>=la_lanes_record(a:, slot:).checkpoints.count: return false
 	let c=la_lane_checkpoint(a:, slot:, index: i)
-	dst[0]=as_u64(c.item_idx)
+	let span=la_lanes_record(a:, slot:).checkpoints
+	// The shared item index is u32. Preserve higher usize bits for
+	// callers that store an arbitrary checkpoint on a 64-bit host.
+	dst[0]=(a[slot+4+span.start+4*i]&0xffffffff00000000)|as_u64(c.item_idx)
 	dst[1]=as_u64(c.cursor)
 	dst[2]=la_lists_span_word(c.running_pos)
 	dst[3]=c.has_item
@@ -142,3 +150,21 @@ pub fn la_lists_saved_item(a: Slice[u64], slot, i: u32, edit dst: Slice[u64]) ->
 	dst[2]=as_u64(as_u32(r.value.stack_start))
 	dst[3]=as_u64(as_u32(r.value.outer_stack))
 	return true
+
+// The caller may retain the Rc it passed to set_lanes_record. Reuse
+// its identity only after comparing every field of the decoded result.
+// The two item heaps can differ in capacity, directory slots and holes.
+@export_abi
+pub fn la_lists_reuse_identity(original, decoded: Slice[u64]) -> bool:
+	facets fuel
+	if not la_lanes_valid(original) or not la_lanes_valid(decoded): return false
+	let old=la_lanes_span(original[32])
+	let new=la_lanes_span(decoded[32])
+	if old.start!=new.start or old.start<35: return false
+	for i in 0..<32:
+		if original[i]!=decoded[i]: return false
+	for i in 35..<old.start:
+		if original[i]!=decoded[i]: return false
+	let left=LaLaneItemList(directory: as_u32(original[33]), count: as_u32(original[34]))
+	let right=LaLaneItemList(directory: as_u32(decoded[33]), count: as_u32(decoded[34]))
+	return la_lane_item_list_partial_eq(a: original.tail(old.start).take(old.count), left:, b: decoded.tail(new.start).take(new.count), right:)
