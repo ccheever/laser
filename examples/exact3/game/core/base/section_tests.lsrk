@@ -30,6 +30,8 @@ pub fn test_gc_short_encoder_retry() -> bool:
 
 pub fn test_gc_loan_admission() -> bool:
 	facets no_gc
+	if not gc_lz_candidate(4294967295): return false
+	if gc_lz_candidate(4294967296): return false
 	var src: FixedArray[u8, 512]=fixed_new()
 	if gc_section_capacity(src: src.as_slice(), decode: false)!=448: return false
 	if gc_section_capacity(src: b"\x00\x00\x00\x10", decode: true)!=268435456: return false

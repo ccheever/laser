@@ -14,19 +14,21 @@ fn game_space_row(id, generation, mask: u32, box: SpaceBox3, index: SpaceIndex) 
 	facets no_gc
 	let span=game_space_cells(low: game_space_point64(v: box.lo), high: game_space_point64(v: box.hi), size: index.size, short: false, coarse: as_u64(index.coarse))
 	let live=game_space_finite(p: box.lo) and game_space_finite(p: box.hi) and game_space_meet(lo: box.lo, hi: box.hi, other_lo: box.lo, other_hi: box.hi)
-	return SpaceRow(id:, generation:, mask:, box:, span:, first: 0, live:)
+	return SpaceRow(slot: 0, chain: 0, id:, generation:, mask:, box:, span:, first: 0, live:)
 
-fn game_space_bounds(rows: Arena[SpaceRow], id, generation: u32) -> u32:
-	facets no_gc
-	if id>=rows.len: return 0
-	let row=rows.at(id)
+fn game_space_lookup(rows: Arena[SpaceRow], directory: Arena[u32], id: u32) -> u32:
+	facets no_gc, fuel
+	var at=directory.at(id%directory.len)
+	while at!=0:
+		let row=rows.at(at-1)
+		if row.id==id: return at
+		at=row.chain
+	return 0
+
+fn game_space_bounds(rows: Arena[SpaceRow], directory: Arena[u32], id, generation: u32) -> u32:
+	facets no_gc, fuel
+	let at=game_space_lookup(rows:, directory:, id:)
+	if at==0: return 0
+	let row=rows.at(at-1)
 	if not row.live or generation!=row.generation: return 0
-	return row.first
-
-fn game_space_read_point(data: Slice[u8], at: u32) -> SpacePoint3:
-	facets no_gc
-	return SpacePoint3(x: f32_from_bits(data.read_u32_le(at)), y: f32_from_bits(data.read_u32_le(at+4)), z: f32_from_bits(data.read_u32_le(at+8)))
-
-fn game_space_equal_point(a, b: SpacePoint3) -> bool:
-	facets no_gc
-	return f32_to_bits(a.x)==f32_to_bits(b.x) and f32_to_bits(a.y)==f32_to_bits(b.y) and f32_to_bits(a.z)==f32_to_bits(b.z)
+	return at

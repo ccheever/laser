@@ -4,7 +4,7 @@ game/core/examples/physics_baseline.rs,19,example,untouched,0,,history
 game/core/src/around.rs,25,src,untouched,0,,views
 game/core/src/authoring.rs,660,src,untouched,0,,content
 game/core/src/authoring/command_value.rs,149,src,untouched,0,,content
-game/core/src/chance.rs,52,src,complete,0,types.lsrk base/chance.lsrk,"base. All RollKey specializations, custom words, mix id, UTF-8 admission and ordered fold in K."
+game/core/src/chance.rs,52,src,complete,3,types.lsrk base/chance.lsrk,"base. All RollKey specializations, custom words, mix id, UTF-8 admission and ordered fold in K."
 game/core/src/checkpoints.rs,293,src,untouched,0,,history
 game/core/src/content.rs,671,src,untouched,0,,content
 game/core/src/deadlines.rs,368,src,untouched,0,,motion
@@ -49,7 +49,7 @@ game/core/src/save/autosave.rs,863,src,untouched,0,,archives
 game/core/src/save/autosave/assemble.rs,241,src,untouched,0,,archives
 game/core/src/save/autosave/format.rs,498,src,untouched,0,,archives
 game/core/src/save/frozen.rs,411,src,untouched,0,,archives
-game/core/src/save/lz.rs,217,src,complete,0,base/lz.lsrk base/lz_decode.lsrk base/sections.lsrk,"base. K selects capacity, encodes, decodes, validates and publishes ranges in a loan. The adapter supplies the Rust Vec backing."
+game/core/src/save/lz.rs,217,src,complete,3,base/lz.lsrk base/lz_decode.lsrk base/sections.lsrk,"base. K selects capacity, encodes, decodes, validates and publishes ranges in a loan. The adapter supplies the Rust Vec backing."
 game/core/src/save/migration.rs,915,src,untouched,0,,saves
 game/core/src/scratch.rs,173,src,untouched,0,,world
 game/core/src/sim.rs,869,src,untouched,0,,history
@@ -78,7 +78,7 @@ game/core/src/view.rs,1218,src,untouched,0,,views
 game/core/src/warn.rs,144,src,untouched,0,,tools
 game/core/src/watch.rs,262,src,untouched,0,,tools
 game/core/src/why.rs,117,src,untouched,0,,tools
-game/core/src/world.rs,388,src,partial,0,base/world_chance.lsrk,"world. Four roll methods in K. Rust still owns World storage, updates, resources, capabilities and store fault flags."
+game/core/src/world.rs,388,src,partial,3,base/world_chance.lsrk,"world. Four roll methods in K. Rust still owns World storage, updates, resources, capabilities and store fault flags."
 game/core/tests/autosave_019.rs,657,test,untouched,0,,archives
 game/core/tests/before.rs,141,test,untouched,0,,reads
 game/core/tests/boundary.rs,173,test,untouched,0,,world
@@ -148,7 +148,7 @@ game/core/tests/rig.rs,9,test,untouched,0,,views
 game/core/tests/rig/rig.rs,170,test,untouched,0,,views
 game/core/tests/rig/rig_fixes.rs,466,test,untouched,0,,views
 game/core/tests/rig_fixes.rs,9,test,untouched,0,,views
-game/core/tests/roll_at.rs,72,test,complete,0,base/roll_at.lsrk,"base. Both Garden laws, including the world-tick fault, with K-owned draw arenas and a direct tick driver."
+game/core/tests/roll_at.rs,72,test,complete,3,base/roll_at.lsrk,"base. Both Garden laws, including the world-tick fault, with K-owned draw arenas and a direct tick driver."
 game/core/tests/sampling.rs,701,test,untouched,0,,motion
 game/core/tests/save/resource_work.rs,191,test,untouched,0,,saves
 game/core/tests/save_evolution_017.rs,650,test,untouched,0,,saves

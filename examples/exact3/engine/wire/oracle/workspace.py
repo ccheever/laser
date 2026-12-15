@@ -11,10 +11,10 @@ if name=='stdlib':dirs+=['num']
 if len(sys.argv)>2:
     dirs+=dict(wire=['model','data/actor-api'],
         stdlib=['contract/types','contract/syntax','motion','color','plan','route','location'],
-        op=['cli/governs','piece-table'],style=[])[name]
+        op=['cli/governs','piece-table'],style=['session/host','diag','engine/api','model','location','scene','kernel/schema','num'])[name]
 for folder in dirs:
     shutil.copytree(root/folder,folder,dirs_exist_ok=True)
-    if folder=='route':
+    if folder in ('route','engine/api','scene'):
         # Its own dev dependencies would bring the entire compiler into the test.
         p=Path(folder)/'Cargo.toml'
         p.write_text(p.read_text().split('[dev-dependencies]')[0])

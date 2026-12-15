@@ -1,7 +1,7 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-store/web/src/format.rs,285,src,partial,2,A/crc.lsrk,CRC update only. Rust retains other codecs and observation.
+store/web/src/format.rs,285,src,partial,2,A/crc.lsrk A/format.lsrk,"CRC32C scalar and wide tables, entry bytes, headers, alignment and file status. Rust retains generic word, allocation and observation."
 store/web/src/format/native.rs,141,src,untouched,0,,group A
-store/web/src/lib.rs,1297,src,untouched,0,,group H
+store/web/src/lib.rs,1297,src,partial,2,A/header.lsrk,Directory options admission only. Rust owns store and directory.
 store/web/src/log.rs,590,src,untouched,0,,group C
 store/web/src/maintenance.rs,1258,src,untouched,0,,group G
 store/web/src/manifest.rs,213,src,untouched,0,,group C
@@ -9,7 +9,7 @@ store/web/src/native/crc_tests.rs,112,test,untouched,0,,group A
 store/web/src/native/group.rs,901,src,untouched,0,,group F
 store/web/src/native/group_tests.rs,436,test,untouched,0,,group F
 store/web/src/native/heads_tests.rs,82,test,untouched,0,,group A
-store/web/src/native/mod.rs,810,src,partial,2,A/crc.lsrk,CRC update only. Rust retains other codecs and observation.
+store/web/src/native/mod.rs,810,src,partial,2,A/crc.lsrk A/header.lsrk A/manifest.lsrk,"IEEE CRC, versions, selectors, run headers, options, engine manifest projection. Rust owns slots, head view and metering."
 store/web/src/native/parts/cut.rs,335,src,untouched,0,,group E
 store/web/src/native/parts/mod.rs,118,src,untouched,0,,group E
 store/web/src/native/parts/plan.rs,252,src,untouched,0,,group E

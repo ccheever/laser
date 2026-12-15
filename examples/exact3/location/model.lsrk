@@ -314,12 +314,3 @@ fn loc_check_row(edit a: Slice[u32], row: u32) -> u32:
     parent=loc_parent(a: a, row: ancestor)
   return row
 
-fn loc_check_table(edit a: Slice[u32]) -> u32:
-  facets no_gc, fuel
-  var e=loc_head(a: a, xs: a[5])
-  while e!=0:
-    if loc_check_row(edit a: a, row: loc_val(a: a, e: e))==0: return 0
-    e=loc_next(a: a, e: e)
-  if a[9]!=0 and loc_check_patterns(edit a: a, rows: a[5], static_check: true)==0: return 0
-  return loc_check_patterns(edit a: a, rows: a[5], static_check: false)
-

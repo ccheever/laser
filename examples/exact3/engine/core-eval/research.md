@@ -72,3 +72,20 @@ Skipping that shift for zero yielded 14,252 matching native answers.
 The formatter-only replay passed 134 tests including the 13,376 fixture
 rows and original day-key cases. Compiler table-generation assertions
 remain Rust dependency tests. K consumes the records as data.
+
+The first English compact mutation changed the condition from shown
+less than m+1 to shown less than m. All 13 tests passed because the
+English table never moves exactly one digit. Retained a fault moving
+every scaled magnitude one extra place. The initial joined Lean failure
+reported “function 88 failed Lean cutpoint check” and the range
+reproducer is in BLOCKERS.md. Compiler update 1 permits integer record
+declarations in sibling modules. This crate passes records across
+helper calls and still needs the fixed join.
+
+The wire replay passed twelve tests with 201 executions, 199 linked
+sources or link failures and 66 expanded size boundaries. The program
+uses the plan format's opcodes with packed u64 operands. A K frame
+partitions stack, local and callback words and yields scope requests.
+Predicate calls are observed across two runs. A rejected attempt loses
+unpublished storage. The frame needs more memory than Rust for large
+temporary values because the backing buffer keeps all intermediates.

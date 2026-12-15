@@ -1,7 +1,7 @@
 #!/bin/bash
 set -eu
 source /Users/ccheever/k-port/lanes/store-operation/lane-env.sh
-cd "$LANE_ROOT/laser/examples/exact3/store/operation"
+cd "$(dirname "$0")/.."
 export S="$LANE_ROOT/scratch" R="$LANE_ROOT/rust/store/operation" TMPDIR="$LANE_ROOT/scratch"
 mkdir -p "$S/cases" "$S/vectors"
 find "$S/cases" "$S/vectors" -type f -delete

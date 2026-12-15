@@ -7,6 +7,7 @@ from three import vectors
 s=Path(os.environ['S'])
 source=(s/'location.lsrk').read_text()
 changes=[
+ ('owners',43,'if loc_get(a: a, p: ticket, i: 1)!=0:', 'if false:'),
  ('identity',31,'if policy==2:','if policy==3:'),
  ('hex',5,'return n+55','return n+87'),
  ('fragment',2,'if mode==2: return c==96','if mode==2: return true'),

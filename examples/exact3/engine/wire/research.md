@@ -64,3 +64,10 @@ Rust/K nanoseconds on the same workload.
     1330208 1726250
     977625 1526958
     974208 1524333
+
+The final pass vendors base/text.lsrk unchanged at ede7efbc and drops
+the private scalar decoder. The original benchmark predates that change
+and exercises budget checks only. Runtime Lean now approves 373/457
+on each target. All 19 tests pass including two from base. Native flat
+record imports at dc92ac9b still exclude nested records, functions
+passing records and Wasm, so the generator and runtime keep their joins.

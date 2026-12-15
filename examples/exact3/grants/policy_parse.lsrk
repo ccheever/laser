@@ -1,3 +1,11 @@
+fn gr_budgeted(f: u32) -> bool:
+	facets no_gc
+	return f==1 or f==3 or f==4 or f==5 or f==9
+
+fn gr_budget_error(fam: Slice[u8],edit dst: Slice[u8],p: u32) -> u32:
+	facets no_gc, fuel
+	return gr_format(edit dst:,p:,fmt: b"no budgeted carrier for $",a: fam,b: b"")
+
 fn gr_limit(j: Slice[u32],d: Slice[u8],i,k: u32) -> u32:
 	facets no_gc, fuel
 	if k==0: return gr_field(j:,d:,i: i,key: b"maxCalls")
@@ -38,7 +46,9 @@ fn gr_limits(j: Slice[u32],d: Slice[u8],i: u32,edit dst: Slice[u8],p: u32) -> u3
 			field=j[field+3]
 		if (f==3 or f==5) and (gr_field(j:,d:,i: spec,key: b"maxBytesOut")!=0 or gr_field(j:,d:,i: spec,key: b"maxRequestBytes")!=0): return gr_format(edit dst:,p: n,fmt: b": $ has no outbound body to meter",a: fam,b: b"")
 		if f==4 and gr_field(j:,d:,i: spec,key: b"maxResponseBytes")!=0: return gr_put(edit dst:,p: n,s: b": fs.write has no response body to meter")
-		if f!=1 and f!=3 and f!=4 and f!=5 and f!=9: return gr_format(edit dst:,p: n,fmt: b": no budgeted carrier for $",a: fam,b: b"")
+		if not gr_budgeted(f):
+			n=gr_put(edit dst:,p: n,s: b": ")
+			return gr_budget_error(fam:,edit dst:,p: n)
 		spec=j[spec+3]
 	return 0
 

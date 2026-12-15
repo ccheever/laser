@@ -28,7 +28,7 @@ rows=list(csv.DictReader(open('coverage.csv')))
 assert len(rows)==13 and sum(int(row['rust_lines']) for row in rows)==2632
 for row in rows:
     src=Path(os.environ['LANE_ROOT'])/'rust'/row['rust_path']
-    assert len(src.read_text().splitlines())==int(row['rust_lines'])
+    assert len(src.read_bytes().split(b'\n'))==int(row['rust_lines'])
     assert all(Path(path).exists() for path in row['k_paths'].split())
     assert 0<=int(row['rung'])<=3
 data={

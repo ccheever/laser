@@ -8,12 +8,12 @@ Warm both, alternate the order for 15 pairs, repeat Rust as a noise
 control and report median elapsed times and paired changes. Measure the
 optimized shipping Rust function and release K including generated ABI.
 Both receive valid strings without copying. Count heap allocations by
-source and the K no_alloc certificate. This is a leaf baseline only.
+source and the K no_alloc certificate. This is a leaf baseline only. Ran check.sh bench once on dc92ac9b.
 
 [Raw samples](oracle/entry_baseline.csv) on Linux x86-64, release K,
 rustc 1.100.1 -O3 with panic abort, one codegen unit. Median Rust
-1,729,263 ns, K 996,375 ns. Paired change −42.0% (sample quartiles
-−46.1% to −39.1%), control +0.2%. No heap allocation in either predicate,
+1,735,423 ns, K 941,402 ns. Median paired change −46.0% (inclusive
+quartiles −46.4% to −45.8%), control −0.3%. No heap allocation in either predicate,
 borrowed input and scalar locals only. No stack high-water measurement.
 The harness link excludes cross-language LTO. Branch mix, ABI overhead,
 machine load and caller inlining limit generalization. This gives no
@@ -79,3 +79,60 @@ test inspects the preceding field, retries, then checks a short export
 and a successful export with a sentinel. Arena has no slice loan on
 this pin. Extraction copies to a measured destination. Wasm compilation
 of an allocating entry fails on the missing LaserArena runtime.
+
+## Strings
+
+336 vectors include all four pool cases, both lending modes, every
+truncation of the mixed-width fixture, nonempty enforcement, Unicode
+escapes, pushes, clones and edits. The harness compiles the original
+pool.rs by path with test visibility and links the release Reader and
+Writer. Checking snapshots after each edit catches shifts in ID order.
+K uses the same offset into a static input or a single owned copy.
+It gives every store a session key in place of a pointer. It invalidates
+the key on pooled edits. Keys do not model allocator address reuse.
+There is no stable key guarantee between different sessions. Five
+three-arm tests pass, 14 mutations fail, Lean approved 172/259 sites.
+Capacity tests inspect unpublished state after refusal and retry.
+Staging a replacement copies all owned text and raises peak storage.
+No attempt to tune it.
+
+The local UTF-8 helper substitutes for simdutf8. debug.lsrk freezes
+the Unicode escape boundaries of the pinned standard library. The gate
+regenerates and compares that property over all Unicode scalars. K
+decodes, quotes and formats each scalar. No numbered base snapshot
+has supplied these helpers. This group needs no exact-num operations.
+
+Compiler dc92ac9b adds imports of public flat integer records. A shared
+PlanText has a bool and PlanReader has a nested error. The owner API
+also passes record arguments. Testing an import of PlanText returned
+`public record fields require a fixed-width integer`. No source join
+could be removed. The compiler changed during a check. Discarded that
+run and added an end-of-run pin check. The new clean run still reports
+`use of undeclared identifier 'LaserArena'` for Wasm owned storage.
+
+## Integration and limits
+
+The release plan suite passed 164 tests with three ignored in both
+the stock and adapted workspaces. The exact-js-value suite passed 32.
+Its type DAG builds a plan and its JSON comparisons call Value::to_bytes.
+Neither suite calls the manifest identifier directly. Added the three
+unchanged Contract watch tests as a targeted supplement. Those passed
+under the test profile with default features disabled. The other 106
+Contract library tests are outside that filter. A full integration run
+does not by itself establish vector replay of any separate plan test file.
+
+The adapter sends only copied messages between K sessions. The generated
+binding supplies no arena loan. To return Rust borrows the adapter keeps
+a published byte copy until an exclusive edit. This can copy the entire
+owned store after each push followed by a lookup. It has no role in
+decoding, assigning IDs, validating text, or checking equality. Static
+loans retain the original input. The mutable session and output cache
+also limit thread sharing. Reader::string validates to learn the result
+size and reads again to export it. Rust validates returned bytes when
+constructing its safe string types. Generated bindings are separate
+from the crate's forbid(unsafe_code) boundary.
+
+The owner's native build rejects the standalone --target=native64 flag
+with `--target requires standalone check, verify, build or native test`.
+Using the default native target works. The standalone release builds
+and three-arm tests continue to give explicit targets.

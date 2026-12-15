@@ -1,0 +1,270 @@
+// One origin owns its two ordered indexes. Rows are immutable after commit.
+// The secondary index maps a primary key to the encoded position.
+fn ca_origin() -> CaOrigin:
+	return CaOrigin(app: 0, name: 0, c: 0, projected: false, stored: false, seq: 0, last: false, epoch: 0, counter: 0, blocked: 307, uncertain: 0, work: 0)
+
+fn ca_admit(edit h: Slice[u64], edit o: CaOrigin, d: u32, app, name: Slice[u8], projected: bool) -> u32:
+	let id=ca_collection_id(app:, name:)
+	if id>4294967295: return 303
+	let c=ca_named(h:, list: as_u32(h[d+1]), id: as_u32(id))
+	if c==0: return 303
+	if ca_owner(h:, d:, id: as_u32(id))!=0:
+		if projected: return 305
+		return 301
+	if ca_schema(edit h:, d:, local: false)==0:
+		let code=h[1]
+		h[1]=0
+		if code==102: return 302
+		if code!=112: return 303
+	if not ca_check_origin_order(h:, c:): return 303
+	if ca_key_ascending(h:, c:)==projected: return 305
+	let a=ca_bytes(edit h:, s: app)
+	let b=ca_bytes(edit h:, s: name)
+	if b==0: return CA_FULL
+	o=ca_origin()
+	o.app=a
+	o.name=b
+	o.c=c
+	o.projected=projected
+	o.stored=true
+	return 0
+
+fn ca_recovered(o: CaOrigin) -> u32:
+	if not o.stored or (o.seq==0)==o.last: return 308
+	return 0
+
+fn ca_open(h: Slice[u64], edit o: CaOrigin, app, name: u32) -> u32:
+	if ca_cmp(h:, a: app, b: o.app)!=0 or ca_cmp(h:, a: name, b: o.name)!=0: return 304
+	if ca_recovered(o:)!=0: return 308
+	o.blocked=0
+	return 0
+
+fn ca_head(o: CaOrigin) -> u32:
+	if o.blocked!=0: return o.blocked
+	return ca_recovered(o:)
+
+fn ca_clone_row(edit h: Slice[u64], row: u32) -> u32:
+	let copy=ca_copy(edit h:, p: row, n: 3)
+	if copy==0: return 0
+	let fields=as_u32(h[row+2])
+	let values=ca_copy(edit h:, p: fields, n: as_u32(h[fields])+1)
+	h[copy+2]=as_u64(values)
+	if values==0: return 0
+	return copy
+
+fn ca_row_bytes(h: Slice[u64], row: u32) -> u64:
+	let fields=as_u32(h[row+2])
+	let n=as_u32(h[fields])
+	var size: u64=16
+	for i in 0..<n:
+		let v=as_u32(h[fields+1+i])
+		size=size+1+ca_width(h:, v:)
+		if h[v]>=5: size=size+2
+	return size
+
+fn ca_primary_point(edit h: Slice[u64], o: CaOrigin, key: u32) -> u32:
+	if o.projected: return ca_key(edit h:, c: o.c, key:)
+	let pos=ca_pair(edit h:, a: as_u64(key), b: as_u64(key))
+	if pos==0: return 0
+	return ca_position_key(edit h:, c: o.c, pos:)
+
+fn ca_stage_find(h: Slice[u64], stage, key: u32) -> u32:
+	let n=as_u32(h[stage])
+	for j in 0..<n:
+		let p=stage+1+j*3
+		if ca_cmp(h:, a: as_u32(h[p]), b: key)==0: return p
+	return 0
+
+fn ca_retained(h: Slice[u64], o: CaOrigin, rows, positions: CaMap, stage, key: u32) -> u32:
+	let prior=ca_stage_find(h:, stage:, key:)
+	if prior!=0: return as_u32(h[prior+2])
+	var at=key
+	if o.projected:
+		let loc=ca_find(h:, m: positions, key:)
+		if loc==0: return 0
+		at=as_u32(h[loc+1])
+	let p=ca_find(h:, m: rows, key: at)
+	if p==0: return 0
+	return as_u32(h[p+1])
+
+fn ca_changes(edit h: Slice[u64], s: Slice[u8], edit r: CaReader) -> u32:
+	let n=ca_get_length(edit h:, s:, edit r:)
+	let fields=ca_vec(edit h:, n:)
+	if fields==0: return 0
+	for j in 0..<n:
+		let id=ca_get_int(edit h:, s:, edit r:, width: 4)
+		let v=ca_read_value(edit h:, s:, edit r:)
+		let field=ca_pair(edit h:, a: id, b: v)
+		if field==0: return 0
+		h[fields+1+j]=as_u64(field)
+	return fields
+
+fn ca_stage_point(edit h: Slice[u64], o: CaOrigin, rows, positions: CaMap, stage: u32, s: Slice[u8], edit r: CaReader) -> u32:
+	let tag=ca_get_tag(edit h:, s:, edit r:, last: 3)
+	var key: u32=0
+	var row: u32=0
+	if tag<2:
+		row=as_u32(ca_read_row(edit h:, s:, edit r:))
+	else:
+		let primary=as_u32(ca_read_key(edit h:, s:, edit r:))
+		if primary==0: return as_u32(h[1])
+		var changes: u32=0
+		if tag==2:
+			changes=ca_changes(edit h:, s:, edit r:)
+			if changes==0: return as_u32(h[1])
+			let bad=ca_check_set(h:, c: o.c, changes:)
+			if bad!=0: return bad
+		key=ca_primary_point(edit h:, o:, key: primary)
+		if key==0: return as_u32(h[1])
+		if tag==2:
+			let prior=ca_retained(h:, o:, rows:, positions:, stage:, key:)
+			if prior==0: return 312
+			row=ca_clone_row(edit h:, row: as_u32(h[prior+1]))
+			if row==0: return as_u32(h[1])
+			let bad=ca_merge(edit h:, c: o.c, row:, changes:)
+			if bad!=0: return bad
+	if h[1]!=0: return as_u32(h[1])
+	var at: u32=0
+	var presented: u32=0
+	if row!=0:
+		let pos=ca_position(edit h:, c: o.c, row:)
+		if pos==0: return as_u32(h[1])
+		at=ca_position_key(edit h:, c: o.c, pos:)
+		if at==0: return as_u32(h[1])
+		key=at
+		if o.projected: key=ca_key(edit h:, c: o.c, key: as_u32(h[pos+1]))
+		if key==0: return as_u32(h[1])
+		if ca_row_bytes(h:, row:)>CA_MAX_BATCH: return CA_LENGTH
+		let identity=ca_pair(edit h:, a: h[o.c], b: h[pos+1])
+		let located=ca_pair(edit h:, a: as_u64(identity), b: as_u64(pos))
+		presented=ca_pair(edit h:, a: as_u64(located), b: as_u64(row))
+		if presented==0: return CA_FULL
+		if tag==0 and ca_retained(h:, o:, rows:, positions:, stage:, key:)!=0: return 311
+	var p=ca_stage_find(h:, stage:, key:)
+	if p==0:
+		p=stage+1+3*as_u32(h[stage])
+		h[p]=as_u64(key)
+		h[stage]=h[stage]+1
+	h[p+1]=as_u64(at)
+	h[p+2]=as_u64(presented)
+	return 0
+
+fn ca_publish(edit h: Slice[u64], edit rows: CaMap, edit positions: CaMap, stage: u32, projected: bool) -> bool:
+	let n=as_u32(h[stage])
+	var a=rows
+	var b=positions
+	if not ca_reserve_map(edit h:, edit m: a, extra: n): return false
+	if projected and not ca_reserve_map(edit h:, edit m: b, extra: n): return false
+	for i in 0..<n:
+		let p=stage+1+i*3
+		let key=as_u32(h[p])
+		let at=as_u32(h[p+1])
+		let row=as_u32(h[p+2])
+		if projected:
+			let prior=ca_remove(edit h:, edit m: b, key:)
+			if prior!=0:
+				let old=ca_remove(edit h:, edit m: a, key: prior)
+			if row!=0:
+				let previous=ca_insert(edit h:, edit m: b, key:, value: at)
+		if row!=0:
+			let previous=ca_insert(edit h:, edit m: a, key: at, value: row)
+		else:
+			if not projected:
+				let old=ca_remove(edit h:, edit m: a, key:)
+	rows=a
+	positions=b
+	return true
+
+// Full request header followed by tagged point payloads. Reply echoes
+// the request operation and carries the current head or h[2..3] details.
+fn ca_advance(edit h: Slice[u64], edit o: CaOrigin, edit rows: CaMap, edit positions: CaMap, s: Slice[u8]) -> u32:
+	o.work=1
+	let status=ca_head(o:)
+	if status!=0: return status
+	var r=CaReader(pos: 0, end: s.len)
+	let id=ca_get_int(edit h:, s:, edit r:, width: 4)
+	if id!=h[o.c]: return 307
+	let epoch=ca_get_int(edit h:, s:, edit r:, width: 8)
+	let counter=ca_get_int(edit h:, s:, edit r:, width: 8)
+	let seq=ca_get_int(edit h:, s:, edit r:, width: 8)
+	let last=ca_get_tag(edit h:, s:, edit r:, last: 1)!=0
+	var matches=seq==o.seq and last==o.last
+	if last:
+		let a=ca_get_int(edit h:, s:, edit r:, width: 8)
+		let b=ca_get_int(edit h:, s:, edit r:, width: 8)
+		matches=matches and a==o.epoch and b==o.counter
+	let n=as_u32(ca_get_int(edit h:, s:, edit r:, width: 4))
+	if h[1]!=0: return as_u32(h[1])
+	if not matches or (last and epoch==o.epoch and counter==o.counter) or seq==18446744073709551615:
+		o.blocked=308
+		return 308
+	if n==0 or n>8:
+		h[2]=as_u64(n)
+		return 310
+	let stage=ca_alloc(edit h:, n: 1+3*n)
+	if stage==0: return CA_FULL
+	h[stage]=0
+	for i in 0..<n:
+		o.work=o.work+4
+		let code=ca_stage_point(edit h:, o:, rows:, positions:, stage:, s:, edit r:)
+		if code!=0:
+			h[2]=as_u64(i)
+			h[3]=as_u64(code)
+			if code>=CA_FULL: return code
+			return 313
+	if r.pos!=s.len: return CA_TRAILING
+	let uncertain=o.uncertain
+	if uncertain!=2:
+		if not ca_publish(edit h:, edit rows:, edit positions:, stage:, projected: o.projected): return CA_FULL
+		o.work=o.work+1+as_u32(h[stage])
+		o.seq=seq+1
+		o.last=true
+		o.epoch=epoch
+		o.counter=counter
+	o.uncertain=0
+	if uncertain!=0:
+		o.blocked=309
+		return 316
+	return 0
+
+fn ca_edit(edit h: Slice[u64], edit o: CaOrigin, edit rows: CaMap, edit positions: CaMap, s: Slice[u8]) -> u32:
+	let mark=h[0]
+	let seq=o.seq
+	h[1]=0
+	let result=ca_advance(edit h:, edit o:, edit rows:, edit positions:, s:)
+	if seq==o.seq: h[0]=mark
+	h[1]=0
+	return result
+
+fn ca_window(edit h: Slice[u64], edit o: CaOrigin, rows: CaMap, cut: u32, reverse: bool, limit: u32) -> u32:
+	o.work=0
+	let status=ca_head(o:)
+	if status!=0: return ca_fail(edit h:, code: status)
+	let prefix=ca_vec(edit h:, n: 0)
+	if prefix==0: return 0
+	let at=ca_cut_key(edit h:, c: o.c, prefix:, cut:)
+	if at==0:
+		if h[1]!=as_u64(CA_FULL):
+			h[2]=h[1]
+			h[1]=314
+		return 0
+	var range=ca_range(h:, m: rows, lo: at, low_mode: as_u32(not reverse), hi: at, high_mode: as_u32(reverse)*2)
+	var n=limit
+	if n>rows.count: n=rows.count
+	let run=ca_vec(edit h:, n:)
+	if run==0: return 0
+	var count: u32=0
+	for i in 0..<n:
+		let p=ca_next(h:, m: rows, edit iter: range, reverse:)
+		if p==0: break
+		h[run+1+i]=h[p+1]
+		count+=1
+	if reverse:
+		let half=count/2
+		for i in 0..<half:
+			let tmp=h[run+1+i]
+			h[run+1+i]=h[run+count-i]
+			h[run+count-i]=tmp
+	h[run]=as_u64(count)
+	o.work=count
+	return run

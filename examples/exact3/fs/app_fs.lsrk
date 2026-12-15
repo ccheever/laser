@@ -36,3 +36,11 @@ pub fn efs_extend(leaf,suffix: Slice[u8],edit dst: Slice[u8]) -> u32:
 	if n>=dst.len: return gr_NONE
 	dst[n]=46
 	return gr_put(edit dst:,p: n+1,s: suffix)
+
+pub fn efs_single(s: Slice[u8],rights,need: u32) -> u32:
+	facets no_gc, fuel
+	if need==4 and (rights&4)==0: return 11
+	if efs_app_root(s:,win: false)==0: return 6
+	if need==1 and (rights&1)==0: return 1
+	if need==2 and (rights&2)==0: return 10
+	return 0

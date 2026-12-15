@@ -23,7 +23,10 @@ def prepare(rust, work, run):
             if child.name == "Cargo.toml" or (child / "Cargo.toml").exists():
                 continue
             target = dst / child.name
-            if child.name == "src" and path.name in ("builtins-parity","documents-parity","subtle-crypto"):
+            if child.name == "declarations":
+                if target.is_symlink(): target.unlink()
+                shutil.copytree(child, target, dirs_exist_ok=True)
+            elif child.name == "src" and path.name in ("builtins-parity","documents-parity","subtle-crypto"):
                 shutil.copytree(child, target, dirs_exist_ok=True)
             elif not target.exists():
                 target.symlink_to(child)
