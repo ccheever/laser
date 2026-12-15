@@ -1,0 +1,155 @@
+fn cl_g_same_name(x: Slice[u8], a,b: u32) -> bool:
+  return cl_g_is(x:, p: a, s: x.tail(b+9).take(cl_g_body(x:, p: b)-b-9))
+
+fn cl_g_same_literals(x: Slice[u8], a,b: u32) -> bool:
+  var i=cl_g_body(x:, p: a)
+  var j=cl_g_body(x:, p: b)
+  while i<cl_g_end(x:, p: a):
+    if j==cl_g_end(x:, p: b) or not cl_g_same_name(x:, a: i, b: j): return false
+    let left=cl_g_first(x:, p: i)
+    let right=cl_g_first(x:, p: j)
+    let k=cl_g_kind(x:, p: left)
+    if k!=12 and k!=14 and k!=15 and k!=16: return false
+    if cl_g_kind(x:, p: right)!=k or not cl_g_same_name(x:, a: left, b: right): return false
+    i=cl_g_end(x:, p: i)
+    j=cl_g_end(x:, p: j)
+  return j==cl_g_end(x:, p: b)
+
+fn cl_g_owns(x: Slice[u8], arms,node: u32) -> bool:
+  if arms==CL_NONE: return false
+  var i=cl_g_body(x:, p: arms)
+  while i<cl_g_end(x:, p: arms):
+    if cl_g_kind(x:, p: i)<=1 and cl_g_same_name(x:, a: node, b: i): return true
+    i=cl_g_end(x:, p: i)
+  return false
+
+// A prefix sequence of occurrence handles. A binary expression consumes
+// two subexpressions. A leaf borrows its sole word and the first leaf
+// supplies the attributes and span for the folded label.
+fn cl_g_fold(x: Slice[u8], chain, arms: u32, emit: bool, edit dst: Slice[u8]) -> u32:
+  let kind=cl_g_kind(x:, p: chain)
+  if kind!=2 and kind!=3: return 0
+  var pos:u32=0
+  var i=chain
+  let end=cl_g_end(x:, p: chain)
+  var first=CL_NONE
+  while i<end:
+    let k=cl_g_kind(x:, p: i)
+    if k==0:
+      i=cl_g_body(x:, p: i)
+      continue
+    var keep=true
+    var next=cl_g_end(x:, p: i)
+    if k==1:
+      if not cl_g_tag(x:, p: i, s: b"text"): return 0
+      if cl_g_only(x:, p: cl_g_at(x:, p: i, index: 1))==CL_NONE: return 0
+      if cl_g_first(x:, p: cl_g_at(x:, p: i, index: 2))!=CL_NONE: return 0
+      let attrs=cl_g_first(x:, p: i)
+      if first==CL_NONE:
+        first=attrs
+      else:
+        if not cl_g_same_literals(x:, a: first, b: attrs): return 0
+    else:
+      if k!=2 and k!=3: return 0
+      if cl_g_owns(x:, arms:, node: i): return 0
+      let yes=cl_g_at(x:, p: i, index: cl_g_yes(k==2))
+      let no=cl_g_end(x:, p: yes)
+      let condition=cl_g_kind(x:, p: cl_g_first(x:, p: i))
+      let skip_yes=k==2 and condition==14 and cl_g_first(x:, p: yes)==CL_NONE
+      let skip_no=k==2 and condition==15 and cl_g_first(x:, p: no)==CL_NONE
+      if not skip_yes and cl_g_only(x:, p: yes)==CL_NONE: return 0
+      if not skip_no and cl_g_only(x:, p: no)==CL_NONE: return 0
+      keep=not skip_yes and not skip_no
+      next=yes
+    if keep:
+      if emit:
+        pos=cl_g_put(edit dst:, pos:, v: i)
+      else:
+        pos=1
+    i=next
+  return pos
+
+pub fn cl_grouped_text_label(x: Slice[u8], children: u32) -> bool:
+  let one=cl_g_only(x:, p: children)
+  if cl_g_tag(x:, p: one, s: b"text"): return true
+  var unused:FixedArray[u8,1]=fixed_new()
+  return cl_g_fold(x:, chain: one, arms: CL_NONE, emit: false, edit dst: unused.as_mut_slice())!=0
+
+pub fn cl_grouped_fold_label(x: Slice[u8], label, arms: u32, edit dst: Slice[u8]) -> u32:
+  if not cl_g_tag(x:, p: label, s: b"header") and not cl_g_tag(x:, p: label, s: b"footer"): return 0
+  let chain=cl_g_only(x:, p: cl_g_at(x:, p: label, index: 2))
+  return cl_g_fold(x:, chain:, arms:, emit: true, edit dst:)
+
+pub fn cl_grouped_folds(x: Slice[u8], label, arms: u32) -> bool:
+  if not cl_g_tag(x:, p: label, s: b"header") and not cl_g_tag(x:, p: label, s: b"footer"): return false
+  var unused:FixedArray[u8,1]=fixed_new()
+  let chain=cl_g_only(x:, p: cl_g_at(x:, p: label, index: 2))
+  return cl_g_fold(x:, chain:, arms:, emit: false, edit dst: unused.as_mut_slice())!=0
+
+fn cl_g_texts_chosen(x: Slice[u8], chain: u32) -> u32:
+  if cl_g_kind(x:, p: chain)!=2: return 0
+  var i=chain
+  var n:u32=0
+  while i<cl_g_end(x:, p: chain):
+    let k=cl_g_kind(x:, p: i)
+    if k==2:
+      i=cl_g_at(x:, p: i, index: 1)
+      continue
+    if k==0:
+      i=cl_g_only(x:, p: i)
+      if i==CL_NONE: return 0
+      continue
+    if not cl_g_tag(x:, p: i, s: b"text"): return 0
+    n+=1
+    i=cl_g_end(x:, p: i)
+  return n
+
+pub fn cl_grouped_label(x: Slice[u8], edit dst: Slice[u8]) -> u32:
+  let tag=x.tail(9).take(cl_g_body(x:, p: 0)-9)
+  let chain=cl_g_only(x:, p: 0)
+  let count=cl_g_texts_chosen(x:, chain:)
+  if count!=0:
+    var pos=cl_put(edit dst:, pos: 0, part: b"write this `")
+    pos=cl_put(edit dst:, pos:, part: tag)
+    pos=cl_put(edit dst:, pos:, part: b"`'s ")
+    pos=cl_decimal(edit dst:, pos:, value: count)
+    pos=cl_put(edit dst:, pos:, part: b" texts as one `text` whose words the same conditions choose, in order: `text (first ? \x22A\x22 : second ? \x22B\x22 : \x22C\x22)` for `if first` / `else if second` / `else`. UIKit draws a section's `")
+    pos=cl_put(edit dst:, pos:, part: tag)
+    return cl_put(edit dst:, pos:, part: b"` as one string")
+  if cl_g_kind(x:, p: chain)==2 and cl_g_first(x:, p: cl_g_at(x:, p: chain, index: 2))==CL_NONE:
+    var pos=cl_put(edit dst:, pos: 0, part: b"a `")
+    pos=cl_put(edit dst:, pos:, part: tag)
+    pos=cl_put(edit dst:, pos:, part: b"` shown only while a condition holds is two `section`s under that `if`, the same rows in each and the `")
+    pos=cl_put(edit dst:, pos:, part: tag)
+    pos=cl_put(edit dst:, pos:, part: b"` in one: UIKit draws a section's `")
+    pos=cl_put(edit dst:, pos:, part: tag)
+    return cl_put(edit dst:, pos:, part: b"` as one string, and a section with one is spaced differently")
+  var pos=cl_put(edit dst:, pos: 0, part: b"a section's `")
+  pos=cl_put(edit dst:, pos:, part: tag)
+  pos=cl_put(edit dst:, pos:, part: b"` holds one `text`, the words UIKit draws there")
+  if chain==CL_NONE: pos=cl_put(edit dst:, pos:, part: b": join its texts into one, or move the others into the section's rows")
+  return pos
+
+pub fn cl_grouped_stray_message(x: Slice[u8], edit dst: Slice[u8]) -> u32:
+  let tag=x.tail(9).take(cl_g_body(x:, p: 0)-9)
+  let f=cl_g_first(x:, p: 0)
+  var pos=cl_put(edit dst:, pos: 0, part: b"move `")
+  pos=cl_put(edit dst:, pos:, part: tag)
+  pos=cl_put(edit dst:, pos:, part: b"` to the section's ")
+  if cl_same(a: tag, b: b"header"):
+    pos=cl_put(edit dst:, pos:, part: b"first")
+  else:
+    pos=cl_put(edit dst:, pos:, part: b"last")
+  if f==CL_NONE: return cl_put(edit dst:, pos:, part: b" line: a section's `header` comes first and its `footer` last")
+  let flow=x.tail(f+9).take(cl_g_body(x:, p: f)-f-9)
+  pos=cl_put(edit dst:, pos:, part: b" line, outside `")
+  pos=cl_put(edit dst:, pos:, part: flow)
+  if cl_same(a: flow, b: b"for"):
+    pos=cl_put(edit dst:, pos:, part: b"`: a section has one `")
+    pos=cl_put(edit dst:, pos:, part: tag)
+    return cl_put(edit dst:, pos:, part: b"`")
+  pos=cl_put(edit dst:, pos:, part: b"`: a ")
+  pos=cl_put(edit dst:, pos:, part: tag)
+  pos=cl_put(edit dst:, pos:, part: b" that changes is `text (cond ? \x22A\x22 : \x22B\x22)` in it, and one that comes and goes means two `section`s under `")
+  pos=cl_put(edit dst:, pos:, part: flow)
+  return cl_put(edit dst:, pos:, part: b"`")

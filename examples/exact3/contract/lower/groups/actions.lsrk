@@ -1,0 +1,91 @@
+const CL_GROUPED_ACTION_MARK: Slice[u8]=b"ua:grouped-action"
+
+pub fn cl_grouped_mark(button, acting: bool, edit dst: Slice[u8]) -> u32:
+  if not button: return 0
+  if acting: return cl_put(edit dst:, pos: 0, part: b"ua:grouped-action\x00b1\x00")
+  return cl_put(edit dst:, pos: 0, part: b"ua:grouped-action\x00b0\x00")
+
+pub fn cl_grouped_said(x: Slice[u8], attrs: u32) -> u32:
+  let mark=cl_g_find(x:, attrs:, key: CL_GROUPED_ACTION_MARK, last: false)
+  let k=cl_g_kind(x:, p: cl_g_first(x:, p: mark))
+  if k==14 or k==15: return k-13
+  return 0
+
+fn cl_g_accessory(x: Slice[u8], node: u32) -> u32:
+  let symbol=cl_g_symbol(x:, node:)
+  if symbol==CL_NONE: return CL_NONE
+  return cl_grouped_accessory(x.tail(symbol+9).take(cl_g_body(x:, p: symbol)-symbol-9))
+
+fn cl_g_last_shown(x: Slice[u8], children: u32, single: bool) -> u32:
+  var j=cl_g_body(x:, p: children)
+  var held=CL_NONE
+  while j<cl_g_end(x:, p: children):
+    if not cl_grouped_hidden(x:, node: j):
+      if single and held!=CL_NONE: return CL_NONE-1
+      held=j
+    j=cl_g_end(x:, p: j)
+  return held
+
+// Each nonempty branch must expose one allowed symbol. For disclosure
+// even an inner conditional must have a nonempty arm.
+fn cl_g_leading(x: Slice[u8], node: u32, disclosure: bool) -> bool:
+  var j=node
+  let end=cl_g_end(x:, p: node)
+  while j<end:
+    let k=cl_g_kind(x:, p: j)
+    if k==2:
+      let left=cl_g_at(x:, p: j, index: 1)
+      let right=cl_g_end(x:, p: left)
+      let a=cl_g_last_shown(x:, children: left, single: true)
+      let b=cl_g_last_shown(x:, children: right, single: true)
+      if a==CL_NONE-1 or b==CL_NONE-1: return false
+      if disclosure and a==CL_NONE and b==CL_NONE: return false
+      j=left
+    else:
+      if k==0:
+        j=cl_g_body(x:, p: j)
+      else:
+        if not cl_grouped_hidden(x:, node: j) and cl_g_accessory(x:, node: j)!=cl_g_yes(disclosure): return false
+        j=cl_g_end(x:, p: j)
+  return true
+
+pub fn cl_grouped_action_cell(x: Slice[u8], children: u32) -> bool:
+  var first=CL_NONE
+  var second=CL_NONE
+  var i=cl_g_body(x:, p: children)
+  while i<cl_g_end(x:, p: children):
+    if not cl_grouped_hidden(x:, node: i):
+      if second!=CL_NONE: return false
+      second=first
+      first=i
+    i=cl_g_end(x:, p: i)
+  if not cl_g_tag(x:, p: first, s: b"text"): return false
+  return second==CL_NONE or cl_g_leading(x:, node: second, disclosure: false)
+
+// Output one length-prefixed sheet for every element in preorder.
+pub fn cl_grouped_disclosure(x: Slice[u8], node: u32, edit dst: Slice[u8]) -> u32:
+  var i=node
+  var pos:u32=0
+  while i<cl_g_end(x:, p: node):
+    let k=cl_g_kind(x:, p: i)
+    if k==1:
+      let children=cl_g_at(x:, p: i, index: 2)
+      pos=cl_g_put(edit dst:, pos:, v: i)
+      let mark=pos
+      pos=cl_g_put(edit dst:, pos:, v: 0)
+      if cl_g_accessory(x:, node: i)==1 and not cl_g_has(x:, attrs: cl_g_first(x:, p: i), key: b"ua:color"):
+        pos=cl_put(edit dst:, pos:, part: b"ua:color\x00s-exact-tertiary-label\x00")
+      else:
+        if cl_g_tag(x:, p: i, s: b"link"):
+          let last=cl_g_last_shown(x:, children:, single: false)
+          if last!=CL_NONE and cl_g_leading(x:, node: last, disclosure: true):
+            pos=cl_put(edit dst:, pos:, part: b"ua:color\x00s-exact-label\x00")
+      if pos==CL_NONE: return CL_NONE
+      let _=cl_g_put(edit dst:, pos: mark, v: pos-mark-4)
+      i=children
+    else:
+      if k==8 or k==9 or k==10:
+        i=cl_g_end(x:, p: i)
+      else:
+        i=cl_g_body(x:, p: i)
+  return pos

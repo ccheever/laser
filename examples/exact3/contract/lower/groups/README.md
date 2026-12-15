@@ -1,8 +1,9 @@
 # Grouped lists and cells
 
-This group follows [the lowering plan](../PLAN.md). All functions in the
-table have the cl_ prefix. The table fixes the target interface. See
-coverage.csv for the implemented subset and evidence.
+This group follows [the lowering plan](../PLAN.md). Function names in the table omit
+the cl_ prefix. Shared record names describe the logical values.
+The wire carries their fields as tags, indices or borrowed rows. The mappings below cover this group. See
+coverage.csv for the per-file rungs and evidence.json for the checks.
 
 | Rust path and item | K name | Ownership |
 |---|---|---|
@@ -13,8 +14,8 @@ coverage.csv for the implemented subset and evidence.
 | grouped::STYLES, MARK, style | CL_GROUPED_STYLES, CL_GROUPED_MARK, grouped_check | K selects the style or first refusal with source occurrence. |
 | grouped::row_separator, button_context, unsheet, split | grouped_row_separator, grouped_button_context, grouped_unsheet, grouped_split | K partitions in input order, discards control marks and removes prefixes. |
 | grouped::covers_viewport, list_rows, grouped_choice, side_rows, Lowerer::class_with_sides | grouped_covers_viewport, grouped_list_rows, grouped_choice, grouped_side_rows, grouped_class_with_sides | K owns defaults, branch selection and shorthand expansion. Tags and styles own row and expression services. |
-| grouped::ClassRows { rows, without_inherited, cx }, expand, own | ClClassRows, grouped_expand, grouped_own | Class and context producers lend ordered responses. K selects the effective rows. |
-| grouped::sections, accessory, row | grouped_sections, grouped_accessory, grouped_row | K validates section order and lays out cards and rows. |
+| grouped::ClassRows { rows, without_inherited, cx }, expand, own | ClClassRows projections for grouped_section and grouped_column | The external class and inheritance callbacks supply ordered rows. The bridge maps their Rust Option and Cow results to borrowed lists. K selects section rows, padding and layout refusals. |
+| grouped::sections, symbol, accessory, row | grouped_sections, grouped_symbol, grouped_accessory, grouped_row | K validates section order, resolves icons and lays out cards and rows. |
 | grouped::actions::ACTION_MARK, mark, said, action_cell, disclosure | CL_GROUPED_ACTION_MARK, grouped_mark, grouped_said, grouped_action_cell, grouped_disclosure | K chooses action, disclosure and link ink. |
 | grouped::cell::lines, text_stack, standard, text_lines, one_line, stacks, column, over, Stray, stray_label | grouped_cell, grouped_text_stack, grouped_standard, grouped_text_lines, grouped_one_line, grouped_stacks, grouped_column, grouped_over, ClStray, grouped_stray_label | K owns traversal frames, label selection and column decisions. |
 | grouped::inputs::Field, column_row, input_type, switch, field_kind, field_beside_label, text_field, hidden | ClField, grouped_column_row, grouped_input_type, grouped_switch, grouped_field_kind, grouped_field_beside_label, grouped_text_field, grouped_hidden | K chooses field and visibility, case folds ASCII. |
@@ -32,5 +33,82 @@ reserves destination capacity and publishes only a successful prefix.
 Temporary K storage expires at return. A trap abandons unpublished work.
 The oracle and runtime adapter count as scaffolding.
 
-Run ./check.sh with RUST_TREE, CARGO_TARGET_DIR, LASER, LASER_CACHE_DIR,
-LASER_LEAN_CHECK and K_PIN set. Use ./check.sh bench for paired samples.
+## Boundary and joining
+
+Use sources.txt in the parent join. The group shares the frozen types
+and calls the tags, styles and assets implementations. All 41 copied
+dependencies under vendor are byte-identical to the parent snapshots.
+The integration-facing entry cl_groups_query takes an operation number,
+one borrowed occurrence tree and a private byte destination. The separate
+cl_grouped_accessory export accepts just a symbol. The op numbers in
+dispatch.lsrk are local to this adapter.
+
+Each occurrence has an exclusive end, the start of its children, a tag
+and UTF-8 bytes. Both offsets are absolute little-endian u32. Child lists
+have their own occurrences. A caller must supply the operation's checked
+syntax shape. K checks byte boundaries and UTF-8. It skips subtrees by
+end and preserves source order by visiting the body. K owns work stacks,
+choice tables, lookups, text and edit decisions. Publication uses the
+returned prefix. CL_NONE on a byte-producing operation discards the
+candidate and requests more space. Scalar operations can use CL_NONE
+for absence. A trap aborts the call.
+
+Rust keeps the surrounding AST, executable class providers, expression
+handles, source spans, materialization of Rust enum values and the
+unported caller's swipe routing. The row and section adapters decode
+edits in order and request the named providers. They keep no cache of
+Rust answers. Callback errors end the walk at the failing call.
+
+## Reproduction
+
+Set LASER, LASER_LEAN_CHECK, K_PIN, EXACT3_PIN, RUSTUP_TOOLCHAIN
+and RUST_TREE as specified by PORTING.md. Supply CARGO_TARGET_DIR and
+LASER_CACHE_DIR to reuse build outputs. The defaults use a temporary
+directory when the caller supplies only the shared environment.
+Run ./check.sh. The report is CARGO_TARGET_DIR/lower_groups/evidence.json.
+The group check preserves existing checkout files. The lead stages a
+private copy without evidence.json and receives a new file there too.
+
+The driver stages a private lower crate and lockfile. Cargo uses the
+pinned Rust checkout with --locked --offline. The reference harvest
+instruments method boundaries. The integrated build replaces production
+bodies and omits the extra fixture modules. The generated bindings record
+successful calls. The check requires hits in both unmodified suites
+and every dispatch operation across those suites and the fixtures.
+Operation zero in binding_traces denotes the separate accessory export.
+
+* oracle/cases.tsv holds direct projections with Rust answers. The last
+  field is a dash for an empty output. oracle/vectors.txt holds the
+  independent accessory answers.
+* oracle/plans.tsv holds K edit programs from the comparison fixtures.
+  These are regression snapshots. The independent oracle compares
+  ordered hashes of the complete materialized syntax or diagnostic
+  against Rust before accepting those programs.
+* oracle/generated.rs uses the pinned crate directly. It compares
+  generated accessory names, nested wire inputs, symbol aliases, both
+  transition projections and animation refusals with K. A separate
+  recursive reader validates byte boundaries and UTF-8. The syntax
+  producer remains responsible for the shape of each typed operation.
+  These comparisons have no floating-point result. The adapter passes
+  bit payloads unchanged. No comparison relies on a NaN payload.
+* Unset RUST_TREE and run ./check.sh k for a K-only build, Lean,
+  three-arm replay and Wasm. ./check.sh bench measures paired accessory
+  calls and combined process peak RSS.
+* ./check.sh refresh produces candidate cases.tsv and plans.tsv in the
+  build directory. ./check.sh harvest produces candidate vectors.txt.
+  Compare candidate files before replacing any saved answers.
+* ./check.sh mutate runs the seeded kmutate sample. Specific filenames
+  can follow mutate. ./check.sh regressions retests the original misses.
+  ./check.sh bypass skips each generated binding and then checks the
+  corpus comparator with a missing reply for every operation.
+  ./check.sh live replays the extra fixtures with the built library.
+  Run the Cargo phases serially within a target.
+* The default check validates the saved mutation sample against source,
+  reruns both regression mutations and seeds 86 fresh result faults.
+  ./check.sh all additionally repeats the per-file sample in scratch.
+
+The 2,204 top-level K lines exclude vendor and scaffolding. The adapter
+directory holds 1,179 lines including its installer and comparison cases.
+Other oracle sources total 1,646 lines, excluding stored vectors.
+Generated bindings and the borrowed parent adapter fragments are build
+inputs outside these counts.

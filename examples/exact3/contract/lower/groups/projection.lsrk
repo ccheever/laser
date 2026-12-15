@@ -1,0 +1,94 @@
+// Each occurrence stores absolute end, first child, kind and UTF-8 text.
+// Descend by body, skip a subtree by end. End is exclusive even for leaves.
+fn cl_g_word(x: Slice[u8], p: u32) -> u32:
+  return as_u32(x[p])|(as_u32(x[p+1])<<8)|(as_u32(x[p+2])<<16)|(as_u32(x[p+3])<<24)
+
+fn cl_g_end(x: Slice[u8], p: u32) -> u32:
+  return cl_g_word(x:, p:)
+
+fn cl_g_body(x: Slice[u8], p: u32) -> u32:
+  return cl_g_word(x:, p: p+4)
+
+fn cl_g_kind(x: Slice[u8], p: u32) -> u32:
+  if p==CL_NONE: return CL_NONE
+  return as_u32(x[p+8])
+
+fn cl_g_valid(x: Slice[u8]) -> bool:
+  if x.len<9 or cl_g_end(x:, p: 0)!=x.len: return false
+  var i:u32=0
+  while i<x.len:
+    if x.len-i<9: return false
+    let end=cl_g_end(x:, p: i)
+    let first=cl_g_body(x:, p: i)
+    if end>x.len or first>end or first<i+9: return false
+    if not cl_text(x.tail(i+9).take(first-i-9)): return false
+    var j=first
+    while j<end:
+      if end-j<9: return false
+      let next=cl_g_end(x:, p: j)
+      if next>end or next<j+9: return false
+      j=next
+    i=first
+  return true
+
+fn cl_g_is(x: Slice[u8], p: u32, s: Slice[u8]) -> bool:
+  if p==CL_NONE: return false
+  let a=p+9
+  return cl_g_body(x:, p:)-a==s.len and x.eq_at(a,s)
+
+fn cl_g_prefix(x: Slice[u8], p: u32, s: Slice[u8]) -> bool:
+  if p==CL_NONE: return false
+  let a=p+9
+  return cl_g_body(x:, p:)-a>=s.len and x.eq_at(a,s)
+
+fn cl_g_at(x: Slice[u8], p, index: u32) -> u32:
+  if p==CL_NONE: return CL_NONE
+  var j=cl_g_body(x:, p:)
+  let end=cl_g_end(x:, p:)
+  for i in 0..<index:
+    if j==end: return CL_NONE
+    j=cl_g_end(x:, p: j)
+  if j==end: return CL_NONE
+  return j
+
+fn cl_g_first(x: Slice[u8], p: u32) -> u32:
+  return cl_g_at(x:, p:, index: 0)
+
+fn cl_g_only(x: Slice[u8], p: u32) -> u32:
+  let a=cl_g_first(x:, p:)
+  if a!=CL_NONE and cl_g_end(x:, p: a)==cl_g_end(x:, p:): return a
+  return CL_NONE
+
+fn cl_g_find(x: Slice[u8], attrs: u32, key: Slice[u8], last: bool) -> u32:
+  if attrs==CL_NONE: return CL_NONE
+  var result=CL_NONE
+  var j=cl_g_body(x:, p: attrs)
+  let end=cl_g_end(x:, p: attrs)
+  while j<end:
+    if cl_g_is(x:, p: j, s: key):
+      result=j
+      if not last: break
+    j=cl_g_end(x:, p: j)
+  return result
+
+fn cl_g_has(x: Slice[u8], attrs: u32, key: Slice[u8]) -> bool:
+  return cl_g_find(x:, attrs:, key:, last: false)!=CL_NONE
+
+fn cl_g_value(x: Slice[u8], attrs: u32, key: Slice[u8]) -> u32:
+  return cl_g_first(x:, p: cl_g_find(x:, attrs:, key:, last: true))
+
+fn cl_g_str(x: Slice[u8], p: u32, s: Slice[u8]) -> bool:
+  return cl_g_kind(x:, p:)==12 and cl_g_is(x:, p:, s:)
+
+fn cl_g_tag(x: Slice[u8], p: u32, s: Slice[u8]) -> bool:
+  return cl_g_kind(x:, p:)==1 and cl_g_is(x:, p:, s:)
+
+fn cl_g_put(edit dst: Slice[u8], pos, v: u32) -> u32:
+  if pos>dst.len or dst.len-pos<4: return CL_NONE
+  for i in 0..<4:
+    dst[pos+i]=as_u8((v>>(8*i))&255)
+  return pos+4
+
+fn cl_g_yes(b: bool) -> u32:
+  if b: return 1
+  return 0
