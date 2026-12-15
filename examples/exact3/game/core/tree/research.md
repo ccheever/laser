@@ -244,3 +244,92 @@ tests with none ignored. The separate hierarchy suite passed 88 of
 internal tests passed and the ordered comparison of sorted case names
 matched all 90 reference entries. Camera exercises reparenting in
 tests/bounds.rs. The byte comparison between the two builds passed.
+
+## Compiler update 3
+
+The merged base at 9a723f226 has the compiler at 2f0700f0. The join
+scan found no duplicate definitions or missing project calls. The
+Tree implementation uses no eq_at, Slice[i64] or arena_new. Its two
+decimal f32 literals are assignments of the matrix discriminator.
+The largest Tree local is the 256-byte diagnostic buffer. The shared
+World digest has a separate 14,640-word local. It fits the Wasm frame
+check and is outside the tree call graph. Production and test joins
+pass the compiler's missing-name check. The dependency table for the
+math callbacks selects only reachable names.
+
+Update 3 supports imported record arguments and results. The shared
+pose and frame types still require nested floating-point fields.
+The core build contract also requires the group manifest join.
+No duplication of frozen declarations was introduced.
+
+### Reader progress
+
+The [generator](oracle/generate.rs) takes the original Links declaration
+and relation body from the reference. The reference derives its own Data
+implementation. The candidate is the same relation adapter installed in
+the overlay. It calls K to parse runs, flags and entity words. No Rust
+derive supplies answers for the candidate decoder. The comparison also
+checks reader position on errors and the original work counter.
+
+The first malformed single-row input produced the following discrepancy.
+
+```
+trial 0 entry 0 tags [0, 1, 2, 3, 4]
+expected Err(Invalid { at: 14, what: "a bool" }) at 15 work 0
+got Err(Invalid { at: 14, what: "a bool" }) at 12 work 0
+```
+
+The adapter now consumes the K progress before returning an error.
+K reads the two u32s of a handle separately, clears presence on
+replacement of a duplicate field, and preserves the offset of a
+partially read run header. The generator permutes tags, adds unknown
+or repeated tags, removes required fields, cuts runs and row payloads,
+varies presence bytes across all 256 values and uses high-index runs.
+The upstream store still enforces legal ordering and nonoverflowing
+live ranges before relation decoding. The generator keeps allocation
+counts small and uses a separate loan test for the u32 limit.
+
+| Input family | Accepted | Refused |
+|---|---:|---:|
+| Single-row decode | 590,363 | 409,637 |
+| Relation | 413,166 | 586,834 |
+
+### Driver coverage
+
+The generic caller now resumes K operations for word selection,
+placement, presence lookup, propagation, break publication, frame
+folding, scratch growth, changed subtrees and all three rebuilds.
+The typed effects still need the store, including the column revision
+iterator and the presentation queue. These remain external owners.
+The Rust fixture runner never changes a test file.
+
+The first instrumented build reported `error[E0425]: cannot find
+function tree_skip in this scope` and the same for tree_hit. The
+generated functions are in the ffi module. The scratch instrumentation
+now calls the helpers in its parent. The first wide suite reached 44
+entries. The probe additionally exercises current poses and marked
+presence. Its first scratch version assumed detaching a child alone
+would yield a removal and failed on the reference.
+
+```
+assertion failed: changes.iter().any(|(_, present)| !*present)
+```
+
+Transform fallback keeps the pose present. The probe retains that
+detachment and also removes a Transform and despawns a different leaf.
+It compares the entire ordered output and keeps both assertions.
+
+### Mutation sample
+
+The second sweep took eight edits per implementation on compiler
+2f0700f0. It refused 62 and accepted ten, with no timeouts. Two were
+the same equivalent edits as before. Eight new regressions test the
+high run endpoint, two distinct roots, excess sort space, an exhausted
+union input, unchanged membership, both missing-matrix branches and the
+last exact doubling. The ordinary replay now exercises 102 distinct
+seeded changes, including 35 non-equivalent survivors across both
+samples. There were 150 named test failures across 526 variants.
+All 61 original tests passed in all three arms. Both targets passed
+verification and release builds with 1,604 approved and 1,182 residual
+sites. The combined 140-source join had 4,893 approved and 4,107 residual
+sites per target.
