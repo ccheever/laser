@@ -98,7 +98,7 @@
       "exit": 0
     },
     {
-      "command": "rustc --edition=2024 --crate-type=rlib --crate-name gv_bridge $S/bridge.rs -L native=$S -l static=gv -l static=gvslots -o $S/libgv_bridge-33e5f0d296e3c959.rlib",
+      "command": "rustc --edition=2024 --crate-type=rlib --crate-name gv_bridge $S/bridge.rs -L native=$S -l static=gv -l static=gvslots -o $S/libgv_bridge-8855843ea2d891f5.rlib",
       "exit": 0
     },
     {
@@ -171,6 +171,62 @@
     },
     {
       "command": "cargo test --offline --locked -p exact-gpu-vulkan --manifest-path $S/overlay/gpu/Cargo.toml --test gv_core --features surface-tests",
+      "exit": 0
+    },
+    {
+      "command": "cargo test --offline --locked -p exact-gpu-vulkan --manifest-path $S/overlay/gpu/Cargo.toml --test gv_core --features surface-tests --no-run --message-format=json",
+      "exit": 0
+    },
+    {
+      "command": "GV_BYPASS=gv_buffer_usage $S/overlay-target/debug/build/exact-gpu-vulkan/02553e4e04420069/out/gv_core-02553e4e04420069 --test-threads=1",
+      "exit": 0
+    },
+    {
+      "command": "GV_BYPASS=gv_clamp_anisotropy $S/overlay-target/debug/build/exact-gpu-vulkan/02553e4e04420069/out/gv_core-02553e4e04420069 --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_BYPASS=gv_convert $S/overlay-target/debug/build/exact-gpu-vulkan/02553e4e04420069/out/gv_core-02553e4e04420069 --test-threads=1",
+      "exit": 0
+    },
+    {
+      "command": "GV_BYPASS=gv_grant $S/overlay-target/debug/build/exact-gpu-vulkan/02553e4e04420069/out/gv_core-02553e4e04420069 --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_BYPASS=gv_profile_names $S/overlay-target/debug/build/exact-gpu-vulkan/02553e4e04420069/out/gv_core-02553e4e04420069 --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_BYPASS=gv_profile_refusal $S/overlay-target/debug/build/exact-gpu-vulkan/02553e4e04420069/out/gv_core-02553e4e04420069 --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_BYPASS=gv_profile_select $S/overlay-target/debug/build/exact-gpu-vulkan/02553e4e04420069/out/gv_core-02553e4e04420069 --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_BYPASS=gv_supported_capabilities $S/overlay-target/debug/build/exact-gpu-vulkan/02553e4e04420069/out/gv_core-02553e4e04420069 --test-threads=1",
+      "exit": 0
+    },
+    {
+      "command": "GV_BYPASS=gv_texture_usage $S/overlay-target/debug/build/exact-gpu-vulkan/02553e4e04420069/out/gv_core-02553e4e04420069 --test-threads=1",
+      "exit": 0
+    },
+    {
+      "command": "GV_BYPASS=gv_timing_step $S/overlay-target/debug/build/exact-gpu-vulkan/02553e4e04420069/out/gv_core-02553e4e04420069 --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_BYPASS=slots_find $S/overlay-target/debug/build/exact-gpu-vulkan/02553e4e04420069/out/gv_core-02553e4e04420069 --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_BYPASS=slots_set $S/overlay-target/debug/build/exact-gpu-vulkan/02553e4e04420069/out/gv_core-02553e4e04420069 --test-threads=1",
+      "exit": 0
+    },
+    {
+      "command": "GV_BYPASS=slots_word $S/overlay-target/debug/build/exact-gpu-vulkan/02553e4e04420069/out/gv_core-02553e4e04420069 --test-threads=1",
       "exit": 0
     },
     {
@@ -396,6 +452,21 @@
         "timing::tests::seeded_zero_actual_present_time_is_a_shown_time",
         "timing::tests::the_eleventh_picture_evicts_the_oldest"
       ]
+    },
+    "early_returns_refused": {
+      "gv_buffer_usage": "differing vectors",
+      "gv_clamp_anisotropy": "failed assertion",
+      "gv_convert": "differing vectors",
+      "gv_grant": "failed assertion",
+      "gv_profile_names": "failed assertion",
+      "gv_profile_refusal": "failed assertion",
+      "gv_profile_select": "failed assertion",
+      "gv_supported_capabilities": "differing vectors",
+      "gv_texture_usage": "differing vectors",
+      "gv_timing_step": "failed assertion",
+      "slots_find": "failed assertion",
+      "slots_set": "differing vectors",
+      "slots_word": "differing vectors"
     },
     "adapters": [
       "convert.rs",
