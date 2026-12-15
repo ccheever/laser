@@ -12,8 +12,12 @@ fn packet(table:&Value,mode:u32,flavor:u32)->(Vec<u32>,Vec<u32>) {
     let names=GROUPS.iter().flat_map(|key|table[key].as_array().unwrap()).map(|r|&r["name"]).collect::<Vec<_>>();
     let mut args=vec![mode,flavor];
     let mut expected=vec![];
-    for key in VERSIONS {args.push(table[key].as_u64().unwrap() as u32)}
-    for key in &VERSIONS[..5] {expected.push(output[key].as_u64().unwrap() as u32)}
+    let version=|v:&Value| {
+        let n=v.as_u64().unwrap_or_default();
+        [u32::from(!v.is_null()),n as u32,(n>>32) as u32]
+    };
+    for key in VERSIONS {args.extend(version(&table[key]))}
+    for key in &VERSIONS[..5] {expected.extend(version(&output[key]))}
     let mut index=0;
     for (group,key) in GROUPS.iter().enumerate() {
         let rows=table[key].as_array().unwrap();
@@ -58,11 +62,17 @@ fn main(){
     let mut table:Value=serde_json::from_slice(&std::fs::read(concat!(env!("RUST_TREE"),"/scene/tables/scene.json")).unwrap()).unwrap();
     let mut file=File::create("catalogue.bin").unwrap();
     let mut seed=764u32;
-    for round in 0..3 {
+    for round in 0..4 {
+        if round==3 {
+            table["version"]=Value::Null;
+            table["native_version"]=Value::Null;
+            table["vector_version"]=Value::from(u64::MAX);
+            table["admission_vector_version"]=Value::from(1u64<<40);
+        }
         if round!=0 {
             for group in GROUPS {
                 let rows=table[group].as_array_mut().unwrap();
-                if round==2 {rows.clear();continue;}
+                if round>=2 {rows.clear();continue;}
                 seed=seed.wrapping_mul(1664525).wrapping_add(1013904223);
                 let rotate=seed as usize%rows.len();
                 rows.rotate_left(rotate);

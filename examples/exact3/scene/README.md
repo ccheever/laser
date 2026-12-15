@@ -149,3 +149,12 @@ return value is the number of visits read or u64::MAX on a short loan or
 order overflow. The caller passes the resulting immutable slots with
 the same visits to scene_present. Its low word is order and its high
 word is the presented route. Missing selections preserve both words.
+
+The vector catalogue is a projection over the caller's immutable schema.
+Its input carries mode, flavor, nine version triples (presence, low, high),
+then the five counted row groups described in vector_build.lsrk. The
+result replaces the first five triples and supplies a counted sequence of
+(row slot, field suffix) pairs for each group. Unmentioned fields and
+groups still resolve against the input. The image feature override is
+u32::MAX. An ordinary positive suffix appends the row's typography fields.
+Retain the schema with this index, including any nested values.
