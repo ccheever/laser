@@ -1,0 +1,231 @@
+use exact_kernel_style::{
+    style::{metrics::Column, relative::Unit, scale, theme::typeface::TypeParts},
+    DecodeError, MetricValue, StyleId, StyleValue, StyleValueError, ViewportUnit,
+};
+use laser_style as k;
+pub const COLS: [Column; 6] = [
+    Column::Web,
+    Column::Ios,
+    Column::Mac,
+    Column::Neutral,
+    Column::Material,
+    Column::Terminal,
+];
+
+pub fn output(mut f: impl FnMut(&mut [u8]) -> u64) -> String {
+    let mut b = vec![0; 64];
+    loop {
+        let n = f(&mut b) as usize;
+        if n <= b.len() {
+            b.truncate(n);
+            return String::from_utf8(b).unwrap();
+        }
+        b.resize(n, 0);
+    }
+}
+pub fn components(unit: &Unit) -> (u32, u32) {
+    match unit {
+        Unit::Rem => (0, 0),
+        Unit::Em => (1, 0),
+        Unit::TextStyle(i) => (2, *i as u32),
+        Unit::Hairline => (3, 0),
+        Unit::Ramp(i) => (4, *i as u32),
+        Unit::TextStyleAtMost(i) => (5, *i as u32),
+        Unit::Viewport(i) => (6, *i as u32),
+        Unit::FontMath(_) => (7, 0),
+    }
+}
+pub fn unit(tag: u32, index: u32) -> Unit {
+    match tag {
+        0 => Unit::Rem,
+        1 => Unit::Em,
+        2 => Unit::TextStyle(index as u8),
+        3 => Unit::Hairline,
+        4 => Unit::Ramp(index as u8),
+        5 => Unit::TextStyleAtMost(index as u8),
+        6 => Unit::Viewport(ViewportUnit::ALL[index as usize]),
+        _ => unreachable!(),
+    }
+}
+pub fn parse(s: &str, mode: u32) -> Option<(Unit, f32)> {
+    let v = k::ks_len_parse(mode, s.as_bytes()).unwrap();
+    (v != u64::MAX).then(|| {
+        (
+            unit(v as u32 & 255, (v as u32) >> 8),
+            f32::from_bits((v >> 32) as u32),
+        )
+    })
+}
+pub fn bad(style: StyleId, code: u32) -> StyleValueError {
+    let expected = match code {
+        2 => "a length: a text style is a `font-size`",
+        3 => "a size of text: `-exact-hairline` is a width",
+        4 => "px: relative units are not built on this row",
+        5 => "no length: relative units are lengths",
+        6 => "a nonnegative length",
+        _ => unreachable!(),
+    };
+    StyleValueError::WrongKind { style, expected }
+}
+pub fn relative(id: StyleId, s: &str) -> Result<Option<(Unit, f32)>, StyleValueError> {
+    let Some((unit, n)) = parse(s, 0) else {
+        return Ok(None);
+    };
+    match k::ks_len_accept(id.bit(), components(&unit).0, n).unwrap() {
+        0 => Ok(None),
+        1 => Ok(Some((unit, n))),
+        code => Err(bad(id, code)),
+    }
+}
+pub fn plain(
+    id: StyleId,
+    s: &str,
+    zero: bool,
+) -> Result<Option<StyleValue<'static>>, StyleValueError> {
+    let z = k::ks_len_plain(id.bit(), s.as_bytes(), zero).unwrap();
+    match (z >> 32) as u32 {
+        0 => Ok(None),
+        1 => Ok(Some(StyleValue::Number(f32::from_bits(z as u32) as f64))),
+        code => Err(bad(id, code)),
+    }
+}
+pub fn written(id: StyleId, m: MetricValue) -> Option<StyleValue<'static>> {
+    let (tag, value, s) = match m {
+        MetricValue::Number(v) => (0, v, ""),
+        MetricValue::Text(t) => (1, 0., t),
+        MetricValue::Em(v) => (2, v, ""),
+        MetricValue::Rem(v) => (3, v, ""),
+    };
+    let mut out = [0.];
+    match k::ks_len_written(id.bit(), tag, value, s.as_bytes(), &mut out).unwrap() {
+        0 => None,
+        1 => Some(StyleValue::Number(out[0])),
+        2 => Some(StyleValue::Text(s.into())),
+        3 => Some(StyleValue::Auto),
+        4 => Some(StyleValue::Percent(out[0])),
+        _ => unreachable!(),
+    }
+}
+pub fn parts(s: &str) -> Option<TypeParts<'_>> {
+    let mut d = [0; 10];
+    if !k::ks_len_parts(s.as_bytes(), &mut d).unwrap() {
+        return None;
+    }
+    let get = |i: usize| (d[i] != u32::MAX).then(|| &s[d[i] as usize..d[i + 1] as usize]);
+    Some(TypeParts {
+        style: get(0),
+        weight: get(2),
+        size: get(4)?,
+        leading: get(6),
+        family: get(8),
+    })
+}
+pub fn members(mut s: &str) -> Vec<(bool, String)> {
+    let mut result = Vec::new();
+    loop {
+        let mut d = [0; 3];
+        let kind = k::ks_len_member(s.as_bytes(), &mut d).unwrap();
+        let name = &s[d[1] as usize..d[2] as usize];
+        let value = match kind {
+            0 => name.to_owned(),
+            1 => key(false, false, name),
+            2 => "system-ui".into(),
+            _ => unreachable!(),
+        };
+        result.push((kind == 0, value));
+        if d[0] as usize == s.len() {
+            return result;
+        }
+        s = &s[d[0] as usize + 1..];
+    }
+}
+pub fn key(family: bool, comma: bool, s: &str) -> String {
+    output(|dst| k::ks_len_key(s.as_bytes(), family, comma, dst).unwrap())
+}
+pub fn names(mut s: &str) -> Vec<&'static str> {
+    let mut result = vec![];
+    let mut seen = 0;
+    loop {
+        let mut span = [0; 2];
+        let id = k::ks_len_scan(s.as_bytes(), 0, seen, &mut span).unwrap();
+        if id == u32::MAX {
+            return result;
+        }
+        assert!(span[0] < span[1], "empty K scale request");
+        result.push(scale::SCALE[id as usize].name);
+        seen |= 1 << id;
+        s = &s[span[1] as usize..];
+    }
+}
+pub fn rewrite(
+    mut s: &str,
+    math: bool,
+    mut lookup: impl FnMut(&str) -> Option<String>,
+) -> Option<String> {
+    if math && !k::ks_len_item(s.as_bytes(), true).unwrap() {
+        return None;
+    }
+    let mut result = String::new();
+    let mut any = false;
+    loop {
+        let mut d = [0; 2];
+        if k::ks_len_scan(s.as_bytes(), math as u32, 0, &mut d).unwrap() == u32::MAX {
+            break;
+        }
+        assert!(d[0] < d[1], "empty K rewrite request");
+        result.push_str(&s[..d[0] as usize]);
+        let name = &s[d[0] as usize..d[1] as usize];
+        if let Some(value) = lookup(name) {
+            any = true;
+            result.push_str(&output(|b| {
+                k::ks_len_insert(value.as_bytes(), math, b).unwrap()
+            }));
+        } else if math {
+            result.push_str(name)
+        } else {
+            return None;
+        }
+        s = &s[d[1] as usize..];
+    }
+    result.push_str(s);
+    (!math || any).then_some(result)
+}
+pub fn fold(mut s: &str, mut lookup: impl FnMut(&str) -> Option<String>) -> Option<String> {
+    let mut result = String::new();
+    loop {
+        let mut d = [0; 2];
+        if k::ks_len_scan(s.as_bytes(), 2, 0, &mut d).unwrap() == u32::MAX {
+            break;
+        }
+        assert!(d[0] < d[1], "empty K rewrite request");
+        result.push_str(&s[..d[0] as usize]);
+        let item = &s[d[0] as usize..d[1] as usize];
+        let expr = rewrite(item, false, &mut lookup)?;
+        let n = scale::fold(&format!("calc({expr})"))?;
+        result.push_str(&output(|b| k::ks_len_css(3, n as f64, b).unwrap()));
+        s = &s[d[1] as usize..];
+    }
+    result.push_str(s);
+    Some(result)
+}
+pub fn prefix(row: u32, tag: u32, id: u32, n: f32) -> Vec<u8> {
+    let mut data = [0; 10];
+    let end = k::ks_len_encode(row, tag, id, n.to_bits(), &mut data).unwrap();
+    assert_ne!(end, 0);
+    data[..end as usize].to_vec()
+}
+pub fn read(s: &[u8], mask: &[u64], header: bool, prev: u32) -> (u32, [u32; 6]) {
+    let mut data = [0; 6];
+    let status = k::ks_len_read(s, mask, header, prev, &mut data).unwrap();
+    (status, data)
+}
+pub fn failure(needed: u32, available: usize) -> DecodeError {
+    if needed == 0 {
+        DecodeError::InvalidRelativeLength
+    } else {
+        DecodeError::Truncated {
+            needed: needed as usize,
+            available,
+        }
+    }
+}

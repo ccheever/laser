@@ -8,7 +8,11 @@ mkdir -p "$CARGO_TARGET_DIR"
 export CARGO_TARGET_DIR="$(cd "$CARGO_TARGET_DIR" && pwd -P)"
 export LASER_CACHE_DIR="${LASER_CACHE_DIR:-$CARGO_TARGET_DIR/laser-cache}"
 export TMPDIR="$CARGO_TARGET_DIR/filesystem-work" PYTHONDONTWRITEBYTECODE=1
-mkdir -p "$TMPDIR"
+export FS_BUILD_DIR="$TMPDIR"
+# contract's gallery test constructs a path outside any target or
+# node_modules component. Keep its temporary data apart from Cargo.
+mkdir -p "$TMPDIR" "$LASER_CACHE_DIR/filesystem-fixtures"
+export FS_FIXTURES="$(cd "$LASER_CACHE_DIR/filesystem-fixtures" && pwd -P)"
 export CARGO_PROFILE_TEST_DEBUG=0 CARGO_PROFILE_RELEASE_LTO=false
 unset FS_TRACE
 if [ "$#" = 1 ] && [ "$1" = bench ]; then

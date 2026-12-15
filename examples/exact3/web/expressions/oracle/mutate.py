@@ -5,15 +5,23 @@ from join import join
 
 copy=Path.cwd()
 root=Path(os.environ['EXPR_ROOT'])
-os.chdir(root)
+# Resolve shared web dependencies relative to the checkout.
 file=os.environ['EXPR_FILE']
+os.chdir(root)
 full=join(copy)
 changed=(copy/file).read_text()
-if file=='dataset_map.lsrk':
+if file=='paint.lsrk':
+    from combined import assemble
+    assemble(copy)
+    joined=(copy/'webjoined.lsrk').read_text()
+    original=Path(file).read_text().expandtabs(2)
+    assert original in joined
+    code=joined.replace(original,changed.expandtabs(2))
+elif file in ['frames.lsrk','dataset_map.lsrk']:
     original=Path(file).read_text().split('\n',1)[1]
     assert original in full
     code=full.replace(original,changed.split('\n',1)[1])
-elif file in ['expr.lsrk','dataset_turn.lsrk','scope.lsrk','page.lsrk','arguments.lsrk','group.lsrk']:
+elif file in ['walk.lsrk','finish.lsrk','entry.lsrk','expr.lsrk','dataset_turn.lsrk','scope.lsrk','page.lsrk','arguments.lsrk','group.lsrk']:
     original=Path(file).read_text()
     assert original in full
     code=full.replace(original,changed)
@@ -31,7 +39,9 @@ else:
     if file=='dataset.lsrk':
         deps+=['base_escape','BASE_JSON_HEX']
     if file=='dataset_format.lsrk':
-        code=full[:full.index('const PLAN_NONE')]+decl('base_scalar')+'\n'+decl('base_validate')+'\n'+code
+        numbers=full[:full.index('const PLAN_NONE')]
+        # The standalone number formatter never imports the frame descriptor table.
+        code=re.sub(r'^from .*','',numbers,flags=re.M)+decl('base_scalar')+'\n'+decl('base_validate')+'\n'+code
     else:
         code='from "types.lsrk" import WebSpan\n'+'\n'.join([decl(n) for n in deps]+[code])
 if "base_unit(" not in code: code=code.replace('from "radix.lsrk" import base_hex4_strict',"")
@@ -41,4 +51,4 @@ path=copy/'mutant.lsrk'
 path.write_text(code)
 wasm=copy/'case.wasm'
 subprocess.run([os.environ['LASER'],'build',path,'--release','--lean','--target=wasm32','-o',wasm],check=True)
-subprocess.run(['node','oracle/wasm.mjs',wasm,'partial'],check=True,timeout=12)
+subprocess.run([os.environ.get('EXPR_NODE','node'),'oracle/wasm.mjs',wasm,'partial'],check=True,timeout=12)
