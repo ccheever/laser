@@ -10,6 +10,8 @@ for name in sys.argv[2:]:
     base=Path(os.environ["TMPDIR"])/"fault_checks/shared"/name
     folder=base/"root"
     folder.mkdir(parents=True,exist_ok=True)
+    shutil.copyfile(here/"shared.lsrk",folder/"shared.lsrk")
+    shutil.copyfile(here/"paint/ends.lsrk",folder/"ends.lsrk")
     for source in (here/"shared").glob("*.lsrk"):
         shutil.copyfile(source,folder/source.name)
     command='"$LASER" test '+name+'_test.lsrk --target=native64 --json'

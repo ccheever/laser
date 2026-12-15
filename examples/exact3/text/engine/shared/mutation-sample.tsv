@@ -52,3 +52,8 @@ shared/placements.lsrk	20	1	!=	==	refused	3
 shared/placements.lsrk	26	1	false	true	refused	4
 shared/placements.lsrk	26	1	span.sealed!=0	true	refused	4
 shared/placements.lsrk	32	1	span.first>rows.len or span.count>rows.len-span.first	true	refused	3
+shared/item_rows.lsrk	4	1	>	>=	refused	6
+shared/item_rows.lsrk	8	1	or	and	refused	3
+shared/item_rows.lsrk	12	1	>	>=	refused	4
+shared/item_rows.lsrk	13	1	==	!=	refused	4
+shared/item_rows.lsrk	19	1	index>=as_u64(rows.len)	true	refused	5

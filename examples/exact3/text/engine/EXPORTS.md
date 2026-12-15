@@ -119,3 +119,11 @@ Replace Work polling with te_schedule, te_charge_poll and te_resume_poll. Drive 
 `te_placements_open`, `te_place`, `te_placements_seal`, `te_placement`
 
 Use te_placements_open at the beginning of a line, te_place for glyph, atomic, inline and text-range IDs (tags 0 through 3), then te_placements_seal before publishing the contiguous span. te_placement resolves local indices. Glyphs and keys stay in their source arenas.
+
+## Items / ItemKind / AtomicCell
+
+[shared/item_rows.lsrk](shared/item_rows.lsrk)
+
+`te_atomic_add`, `te_item_add`, `te_item_atomic`
+
+Use te_atomic_add to allocate a TeAtomicCell before te_item_add. The item arena uses the frozen TeItem fields and ItemKind tags. te_item_atomic resolves tag 4, refusing stale indices. Keep box payloads in the caller's box table.

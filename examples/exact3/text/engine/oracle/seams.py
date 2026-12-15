@@ -47,6 +47,8 @@ def check(run):
     for p in files():
         shutil.copyfile(p,directory/p.name)
         digests[p.name]=hashlib.sha256(p.read_bytes()).hexdigest()
+    # Typed arena rows use the same frozen schema as the joined graph.
+    shutil.copyfile(here/"shared.lsrk",directory/"shared.lsrk")
     shutil.copyfile(here/"paint/ends.lsrk",directory/"ends.lsrk")
     for target in ("native64","wasm32"):
         run(os.environ["LASER"],"check","siblings/ends.lsrk","--target="+target)
