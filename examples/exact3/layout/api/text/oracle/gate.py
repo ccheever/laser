@@ -84,8 +84,14 @@ def test(source):
     result=json.loads(run(LASER,"test",path,"--json"))
     assert result["ok"] and result["passed"]==source.count("pub fn test_")
     assert set(result["arms"])=={"native-o3","native-asan-ubsan","pilot"}
-    print(result)
-    return {k:result[k] for k in ("passed","failed","arms")}
+    assert result["test_report_version"]==2 and result["entry_errors"]==0
+    entry,=result["entries"]
+    assert entry["path"]==str(path) and entry["status"]=="complete"
+    assert result["passed"]==len(entry["tests"])
+    assert all(t["status"]=="passed" for t in entry["tests"])
+    summary={k:result[k] for k in ("passed","failed","arms")}
+    print(summary)
+    return summary
 
 def traced_binding():
     # Instrument the actual generated wrapper after a successful C ABI
