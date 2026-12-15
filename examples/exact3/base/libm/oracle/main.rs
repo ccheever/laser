@@ -47,6 +47,21 @@ fn cases(single: bool, mut visit: impl FnMut(Words)) {
         }
     }
     for i in 0..64 { visit(sample(&mut seed,single,i)); }
+    if single {
+        visit([1266679807,1300234242,1115553792]);
+    } else {
+        for v in [-0.0000000000000002220446049250313_f64,-0.992] {visit([v.to_bits();3]);}
+        visit([(-(1.0-f64::EPSILON)).to_bits(),f64::MIN.to_bits(),f64::MIN.to_bits()]);
+        visit([1.1102230246251565e-16_f64.to_bits(),(-9.812526705433188e-305_f64).to_bits(),1.0894e-320_f64.to_bits()]);
+        visit([16,16,0x10000000000000]);
+        visit([16,16,0x8010000000000000]);
+    }
+    for x in [1,sign|1] {for y in [1,sign|1] {visit([x,y,0]);}}
+    for x in [0,sign,inf,sign|inf,inf+1,inf+(1<<(p-1))+7] {
+        for y in [0,sign,inf,sign|inf,inf+2,inf+(1<<(p-1))+8] {
+            for z in [0,inf,sign|inf,inf+3,inf+(1<<(p-1))+9] {visit([x,y,z]);}
+        }
+    }
     visit([0,0,0]);
     visit([inf,inf+1,inf]);
     visit([inf+1,inf+42,0]);

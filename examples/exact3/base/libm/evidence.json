@@ -3,7 +3,7 @@
   "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
   "libm": "0.2.16",
   "host": "macOS-27.0.1-arm64-arm-64bit",
-  "sha256": "63691a48312fcbceb0a1ae6806dd17b277bbd654747b9f106cc3b588c9cc0037",
+  "sha256": "2bcf4bcf8c01835d36beb624128111209ad2fb5042ef0981749d3cd587a6992f",
   "rung1": {
     "commands": [
       "$LASER verify $WORK/scalar.lsrk --target=native64 --lean --json",
@@ -15,12 +15,12 @@
       "cargo rustc --manifest-path oracle/Cargo.toml --release --offline --locked -- -L$WORK -lstatic=scalar"
     ],
     "native64": {
-      "approved": 2,
-      "residual": 0
+      "approved": 26,
+      "residual": 2
     },
     "wasm32": {
-      "approved": 2,
-      "residual": 0
+      "approved": 26,
+      "residual": 2
     }
   },
   "rung2": {
@@ -29,12 +29,96 @@
       "$LASER test $WORK/cases.lsrk",
       "$LASER build $WORK/cases.lsrk --target=wasm32 --release --lean -o $WORK/cases.wasm",
       "node oracle/wasm.js $WORK/cases.wasm",
+      "$LASER test $WORK/cases.lsrk",
+      "$CARGO_TARGET_DIR/release/scalar-oracle vectors hypotf",
+      "$LASER test $WORK/cases.lsrk",
+      "$LASER build $WORK/cases.lsrk --target=wasm32 --release --lean -o $WORK/cases.wasm",
+      "node oracle/wasm.js $WORK/cases.wasm",
+      "$LASER test $WORK/cases.lsrk",
+      "$CARGO_TARGET_DIR/release/scalar-oracle vectors sqrt",
+      "$LASER test $WORK/cases.lsrk",
+      "$LASER build $WORK/cases.lsrk --target=wasm32 --release --lean -o $WORK/cases.wasm",
+      "node oracle/wasm.js $WORK/cases.wasm",
+      "$LASER test $WORK/cases.lsrk",
+      "$CARGO_TARGET_DIR/release/scalar-oracle vectors sqrtf",
+      "$LASER test $WORK/cases.lsrk",
+      "$LASER build $WORK/cases.lsrk --target=wasm32 --release --lean -o $WORK/cases.wasm",
+      "node oracle/wasm.js $WORK/cases.wasm",
+      "$LASER test $WORK/cases.lsrk",
+      "$CARGO_TARGET_DIR/release/scalar-oracle vectors cbrt",
+      "$LASER test $WORK/cases.lsrk",
+      "$LASER build $WORK/cases.lsrk --target=wasm32 --release --lean -o $WORK/cases.wasm",
+      "node oracle/wasm.js $WORK/cases.wasm",
+      "$LASER test $WORK/cases.lsrk",
+      "$CARGO_TARGET_DIR/release/scalar-oracle vectors cbrtf",
+      "$LASER test $WORK/cases.lsrk",
+      "$LASER build $WORK/cases.lsrk --target=wasm32 --release --lean -o $WORK/cases.wasm",
+      "node oracle/wasm.js $WORK/cases.wasm",
+      "$LASER test $WORK/cases.lsrk",
+      "$CARGO_TARGET_DIR/release/scalar-oracle vectors fma",
+      "$LASER test $WORK/cases.lsrk",
+      "$LASER build $WORK/cases.lsrk --target=wasm32 --release --lean -o $WORK/cases.wasm",
+      "node oracle/wasm.js $WORK/cases.wasm",
+      "$LASER test $WORK/cases.lsrk",
+      "$CARGO_TARGET_DIR/release/scalar-oracle vectors fmaf",
+      "$LASER test $WORK/cases.lsrk",
+      "$LASER build $WORK/cases.lsrk --target=wasm32 --release --lean -o $WORK/cases.wasm",
+      "node oracle/wasm.js $WORK/cases.wasm",
       "$LASER test $WORK/cases.lsrk"
     ],
     "hypot": {
-      "vectors": 330,
-      "tests": 14,
+      "vectors": 374,
+      "tests": 16,
       "mutation": "((ly+lx)+hy)+hx -> hy+hx",
+      "refused": true,
+      "wasm": true
+    },
+    "hypotf": {
+      "vectors": 336,
+      "tests": 14,
+      "mutation": "scale*f32_sqrt -> small*f32_sqrt",
+      "refused": true,
+      "wasm": true
+    },
+    "sqrt": {
+      "vectors": 316,
+      "tests": 14,
+      "mutation": "f64_sqrt(f64_from_bits(x)) -> f64_from_bits(x)",
+      "refused": true,
+      "wasm": true
+    },
+    "sqrtf": {
+      "vectors": 276,
+      "tests": 12,
+      "mutation": "f32_sqrt(f32_from_bits(x)) -> f32_from_bits(x)",
+      "refused": true,
+      "wasm": true
+    },
+    "cbrt": {
+      "vectors": 316,
+      "tests": 14,
+      "mutation": "y1=y-dy -> y1=y+dy",
+      "refused": true,
+      "wasm": true
+    },
+    "cbrtf": {
+      "vectors": 276,
+      "tests": 12,
+      "mutation": "709958130 -> 719958130",
+      "refused": true,
+      "wasm": true
+    },
+    "fma": {
+      "vectors": 519,
+      "tests": 22,
+      "mutation": "p: 52,bias: 1023,mask: -> p: 52,bias: 1022,mask:",
+      "refused": true,
+      "wasm": true
+    },
+    "fmaf": {
+      "vectors": 484,
+      "tests": 21,
+      "mutation": "p: 23,bias: 127,mask: -> p: 23,bias: 126,mask:",
       "refused": true,
       "wasm": true
     }

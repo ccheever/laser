@@ -1,1 +1,8 @@
 hypot|((ly+lx)+hy)+hx|hy+hx
+hypotf|scale*f32_sqrt|small*f32_sqrt
+sqrt|f64_sqrt(f64_from_bits(x))|f64_from_bits(x)
+sqrtf|f32_sqrt(f32_from_bits(x))|f32_from_bits(x)
+cbrt|y1=y-dy|y1=y+dy
+cbrtf|709958130|719958130
+fma|p: 52,bias: 1023,mask:|p: 52,bias: 1022,mask:
+fmaf|p: 23,bias: 127,mask:|p: 23,bias: 126,mask:

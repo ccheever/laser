@@ -84,7 +84,11 @@ def vectors(i):
     data=run(binary,'vectors',name)
     (work/(name+'.txt')).write_text(data)
     tests=[]
-    for j,line in enumerate(data.splitlines()):
+    unique={}
+    for line in data.splitlines():
+        key=tuple(line.split()[:len(labels)])
+        unique[key]=line
+    for j,line in enumerate(unique.values()):
         args=list(map(int,line.split()))
         mask=(1<<w)-1
         terms=[]
@@ -95,7 +99,7 @@ def vectors(i):
             terms.append(l+': '+val)
         if j%24==0:tests.append(f'pub fn test_base_{name}_{j}() -> bool:\n')
         tests[-1]+=f'\tif base_{name}({", ".join(terms)})!={hex(args[-1])}: return false\n'
-    return ''.join(t+'\treturn true\n' for t in tests),len(data.splitlines())
+    return ''.join(t+'\treturn true\n' for t in tests),len(unique)
 
 def replay(i):
     name=names[i]

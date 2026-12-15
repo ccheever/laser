@@ -24,3 +24,13 @@ is allocated before the timer. Raw first run follows.
 
 K was slower in every pair. Keep Rust in production. Toolchain, ABI
 and shared-machine noise remain part of this comparison.
+
+## First eight functions
+
+26/28 sites approved, two checked at runtime. The generic FMA code in
+libm uses a double-width product, exponent alignment and sticky bits.
+K uses two u64 words for both widths, explicit nearest-even packing and
+ARM NaN selection. The default Rust oracle uses hardware FMADD. sqrt
+uses K's corresponding scalar instruction. The native hypot comparison
+used 2,080,768 bytes peak RSS including the generator and both routines
+for 200 million pairs (zero differences). This excludes compiler memory.
