@@ -106,5 +106,5 @@ def install(source, save, substitute, digest):
             3 => self.refresh_leaf(id, key.unwrap()),
             _ => unreachable!(),
         }"""))
-    save("leaf/select.rs", source("leaf/select.rs").replace("default.max(widest.saturating_add(40 * 64))",
-         "cl_abi::cl_select_width(default, widest).unwrap()"))
+    from pathlib import Path
+    save("leaf/select.rs", Path(__file__).with_name("select.rs").read_text())

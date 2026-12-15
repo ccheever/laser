@@ -14,7 +14,7 @@ modules = {
     (4, 5, 6, 7): ["leaf", "terminal", "inline", "modal"],
     (8,): ["math"],
     (9, 10): ["vendor/base/003/text", "text_edit", "oracle/text_replay"],
-    tuple(range(11, 20)): ["vendor/layout/api/shared", "vendor/layout/api/core/budget",
+    (*range(11, 20),21): ["vendor/base/003/text","oracle/select_replay","vendor/layout/api/shared", "vendor/layout/api/core/budget",
         "lib", "undo", "unmount", "state", "convert", "leaf/reservation", "leaf/select",
         "observations", "flush", "oracle/turn_replay"],
 }

@@ -74,9 +74,6 @@ fn cl_turn_cases(op: u32, src: Slice[u32], edit dst: Slice[u32]) -> u32:
 	if op==18:
 		dst[0]=cl_reserve_action(kind: src[0], select_enabled: false, content_sized: false, equal: src[1]!=0, caption: src[2]!=0, has_key: src[3]!=0, tier2: false)
 		return 0
-	if op==19:
-		dst[0]=as_u32(cl_select_width(minimum: as_i32(src[0]), widest: as_i32(src[1])))
-		return 0
 	return 99
 
 pub fn test_cl_turn_guards() -> bool:

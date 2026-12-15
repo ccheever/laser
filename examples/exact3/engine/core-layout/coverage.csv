@@ -5,7 +5,7 @@ engine/core-layout/src/inline.rs,1017,src,partial,2,inline.lsrk,Font index. Rust
 engine/core-layout/src/inline_tests.rs,1498,test,untouched,0,,Rust oracle
 engine/core-layout/src/leaf.rs,1479,src,partial,2,leaf.lsrk,Leaf eligibility and natural height. Rust measures.
 engine/core-layout/src/leaf/reservation.rs,52,src,partial,2,leaf/reservation.lsrk,"Eligibility and action. Rust owns text, map, undo and measurement."
-engine/core-layout/src/leaf/select.rs,72,src,partial,2,leaf/select.lsrk,Reserved width. Rust owns option text measurement and cache.
+engine/core-layout/src/leaf/select.rs,72,src,complete,2,leaf/select.lsrk,Caption and value selection plus refresh and intrinsic cache protocol. Host supplies measured widths and applies requests.
 engine/core-layout/src/lib.rs,1446,src,partial,2,lib.lsrk,"Commit and rollback drain budget. Rust retains job, transaction and payloads."
 engine/core-layout/src/math.rs,869,src,partial,2,math.lsrk,eval_font_ops with explicit stack. Rust owns general calc evaluation and binding.
 engine/core-layout/src/modal.rs,433,src,partial,2,modal.lsrk,Scroll bounds. Rust owns viewport and geometry receipts.

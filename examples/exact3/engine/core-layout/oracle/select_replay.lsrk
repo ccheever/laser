@@ -1,0 +1,69 @@
+fn cl_select_case(src: Slice[u32], edit dst: Slice[u32]) -> u32:
+	facets fuel
+	var data: FixedArray[u8, 256]=fixed_new()
+	var text: FixedArray[u8, 256]=fixed_new()
+	let start=5+src[4]*3
+	let n=src.len-start
+	for i in 0..<n: data[i]=as_u8(src[start+i])
+	let total=cl_option_labels(kind: src[0], native: src[1]!=0, live: src[2]!=0, current: data.as_slice().take(src[3]), rows: src.tail(5).take(start-5), bytes: data.as_slice().take(n).tail(src[3]), edit labels: text.as_mut_slice())
+	if total==4294967296:
+		dst[0]=0
+		return 0
+	if total!=as_u64(dst.len-1): return 1
+	dst[0]=1
+	let len=as_u32(total)
+	for j in 0..<len: dst[j+1]=as_u32(text[j])
+	return 0
+
+pub fn test_cl_select_guards() -> bool:
+	facets fuel
+	var cache: FixedArray[u32, 2]=fixed_new()
+	if cl_select_refresh(stage: 0, has_parent: false)!=1: return false
+	if cl_select_refresh(stage: 1, has_parent: false)!=2: return false
+	if cl_select_refresh(stage: 2, has_parent: true)!=3: return false
+	if cl_select_refresh(stage: 2, has_parent: false)!=0: return false
+	if cl_select_refresh(stage: 3, has_parent: true)!=0: return false
+	if cl_select_measure(kind: 1, minimum: 0, reply: 0, widest: 0, edit cache: cache.as_mut_slice())!=0: return false
+	if cl_select_measure(kind: 29, minimum: 0, reply: 1, widest: 0, edit cache: cache.as_mut_slice())!=0: return false
+	if cl_select_measure(kind: 29, minimum: 0, reply: 3, widest: 0, edit cache: cache.as_mut_slice())!=4: return false
+	if cl_select_measure(kind: 29, minimum: 0, reply: 4, widest: 0, edit cache: cache.as_mut_slice())!=4: return false
+	if cl_select_measure(kind: 29, minimum: 0, reply: 2, widest: 0, edit cache: cache.as_mut_slice().take_mut(1))!=4: return false
+	if cache[0]!=0 or cache[1]!=0: return false
+	cache[0]=1
+	if cl_select_measure(kind: 29, minimum: 0, reply: 3, widest: 1, edit cache: cache.as_mut_slice())!=2: return false
+	if cl_select_size(4294967295)!=4294967295 or cl_select_size(4294967296)!=4294967297: return false
+	var rows: FixedArray[u32, 3]=fixed_new()
+	var buf: FixedArray[u8, 3]=fixed_new()
+	rows[0]=1
+	rows[1]=1
+	buf[2]=42
+	if cl_option_labels(kind: 29, native: true, live: true, current: b"a", rows: rows.as_slice(), bytes: b"a", edit labels: buf.as_mut_slice())!=2: return false
+	if buf[2]!=42: return false
+	buf[0]=91
+	rows[0]=1
+	rows[1]=1
+	if cl_option_labels(kind: 29, native: true, live: true, current: b"z", rows: rows.as_slice(), bytes: b"a", edit labels: buf.as_mut_slice().take_mut(2))!=3: return false
+	if buf[0]!=91: return false
+	if cl_option_labels(kind: 29, native: true, live: true, current: b"z", rows: rows.as_slice(), bytes: b"a", edit labels: buf.as_mut_slice())!=3: return false
+	if buf[0]!=97 or buf[1]!=10 or buf[2]!=122: return false
+	if cl_option_labels(kind: 29, native: true, live: true, current: b"", rows: rows.as_slice(), bytes: b"\xff", edit labels: buf.as_mut_slice())!=4294967297: return false
+	if cl_option_labels(kind: 29, native: true, live: true, current: b"\xff", rows: rows.as_slice(), bytes: b"a", edit labels: buf.as_mut_slice())!=4294967297: return false
+	if cl_option_labels(kind: 29, native: true, live: true, current: b"", rows: rows.as_slice(), bytes: b"", edit labels: buf.as_mut_slice())!=4294967297: return false
+	if cl_option_labels(kind: 29, native: true, live: true, current: b"", rows: rows.as_slice().take(2), bytes: b"a", edit labels: buf.as_mut_slice())!=4294967297: return false
+	if cl_option_labels(kind: 29, native: true, live: true, current: b"", rows: rows.as_slice(), bytes: b"aa", edit labels: buf.as_mut_slice())!=4294967297: return false
+	rows[2]=1
+	if cl_option_labels(kind: 29, native: true, live: true, current: b"", rows: rows.as_slice(), bytes: b"a", edit labels: buf.as_mut_slice())!=4294967297: return false
+	if cl_option_labels(kind: 29, native: true, live: true, current: b"", rows: rows.as_slice(), bytes: b"a\xff", edit labels: buf.as_mut_slice())!=4294967297: return false
+	rows[0]=2
+	if cl_option_labels(kind: 29, native: true, live: true, current: b"", rows: rows.as_slice(), bytes: b"ab", edit labels: buf.as_mut_slice())!=4294967297: return false
+	rows[0]=0
+	return cl_option_labels(kind: 29, native: true, live: true, current: b"", rows: rows.as_slice(), bytes: b"ab", edit labels: buf.as_mut_slice())==4294967297
+
+fn cl_measure_case(src: Slice[u32], edit dst: Slice[u32]) -> u32:
+	facets fuel
+	var cache: FixedArray[u32, 2]=fixed_new()
+	if cl_select_measure(kind: 29, minimum: as_i32(src[0]), reply: 0, widest: 0, edit cache: cache.as_mut_slice())!=1: return 1
+	if cl_select_measure(kind: 29, minimum: as_i32(src[0]), reply: 2, widest: as_i32(src[1]), edit cache: cache.as_mut_slice())!=3: return 1
+	if cl_select_measure(kind: 29, minimum: 0, reply: 0, widest: 0, edit cache: cache.as_mut_slice())!=2: return 1
+	dst[0]=cache[1]
+	return 0

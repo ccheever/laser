@@ -22,7 +22,7 @@ def sweep(run=True):
     actual = set()
     for file in files:
         path = out/(file[:-5].replace("/", "_")+".tsv")
-        limit = 40 if file in ("lib.lsrk","templates.lsrk") else 12
+        limit = 40 if file in ("lib.lsrk","templates.lsrk","leaf/select.lsrk") else 12
         commands.append(f"MAX_FAULTS={limit} ./oracle/audit.sh {file}")
         if run:
             path.unlink(missing_ok=True)

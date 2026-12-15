@@ -82,6 +82,10 @@ for name in ["engine/core-layout","engine/core-plan","engine/core-http","engine/
 shutil.copyfile(work/"abi/libcl_abi.rlib",work/"linked/libcl_abi.rlib")
 os.environ["RUSTC_WORKSPACE_WRAPPER"]=str(adapter/"rustc")
 results={}
+cmd=["cargo","rustc","--offline","--locked","-p","exact-core-layout","--lib","--","--cfg","exact_select_control"]
+with (work/"select-feature.log").open("w") as log:
+    feature=subprocess.run(cmd,cwd=tree,stdout=log,stderr=subprocess.STDOUT)
+results["select_build"]=dict(command=" ".join(cmd),exit=feature.returncode)
 for package in ["exact-core-layout","exact-core-http","exact-core-plan","exact-core-cost"]:
     if package=="exact-core-cost":
         os.environ["RUSTDOCFLAGS"]="-Ldependency="+str(work/"linked")

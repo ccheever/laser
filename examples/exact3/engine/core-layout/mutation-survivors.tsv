@@ -1,7 +1,4 @@
 file	line	was	became	reason
-leaf/select.lsrk	3	>	>=	At 2147481087 adding 2560 gives exactly i32::MAX. Both paths return the same maximum.
-leaf/select.lsrk	3	2147481087	2147481086	At 2147481087 adding 2560 gives exactly i32::MAX. Both paths return the same maximum.
-leaf/select.lsrk	5	>	>=	At equality the minimum and required width are the same.
 lib.lsrk	9	>	>=	Assigning remaining to need when equal preserves the quota.
 modal.lsrk	9	>	>=	Clamping an exact i32 maximum leaves it unchanged.
 modal.lsrk	10	<	<=	Clamping an exact i32 minimum leaves it unchanged.

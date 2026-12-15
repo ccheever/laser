@@ -168,3 +168,23 @@ directory position | return 2+lo*2 | return 2+lo
 directory output | let required=3+len/5*7 | let required=4+len/5*7
 directory bounds | if start<1+2*plan[0] | if start<=1+2*plan[0]
 directory end | end>plan.len: return 1 | end>=plan.len: return 1
+# 21
+select availability | kind!=29 or not native or not live | kind!=29 or not native
+select role | kind!=29 or not native or not live | not native or not live
+select mode | kind!=29 or not native or not live | kind!=29 or not live
+select matched | if len==current.len and bytes.eq_at(value, current) | if len==current.len
+select alternative | if title==0: size=reserved | if title==0: size=0
+select value | if reserved>0: | if reserved==0:
+select newline | labels[written+size]=10 | labels[written+size]=32
+select label | labels[written+j]=bytes[p+j] | labels[written+j]=65
+select append | labels[written+j]=current[j] | labels[written+j]=66
+select bytes | if p!=bytes.len | if p==bytes.len
+select loans | if used>as_u64(labels.len) | if used>=as_u64(labels.len)
+select stale | if present==0: | if present==1:
+select refresh | if stage==0: return 1 | if stage==0: return 0
+select parent | if stage==2 and has_parent | if stage==2 and not has_parent
+# 19
+select hit | if cache[0]!=0: return 2 | if cache[0]!=0: return 0
+select fault | if reply==3: return 4 | if reply==3: return 0
+select miss | if reply==0: return 1 | if reply==0: return 2
+select cache | cache[0]=1 | cache[0]=0

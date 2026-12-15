@@ -78,3 +78,28 @@ fn turns() {
         }
     }
 }
+
+fn select_options() {
+    use exact_core::layout_seam::LayoutKind;
+    for items in [
+        vec![],
+        vec![(true, "A", "B"), (true, "", "C"), (false, "", ""), (true, "D", "")],
+        vec![(true,"",""),(true,"日","本"),(true,"日","本")],
+        vec![(true,"AB\nCD","xy"),(false,"",""),(true,"🦊","")],
+    ] {
+        for current in ["","A","B","C","D","xy","xx","日","本","🦊"] {
+            for (kind,native,live) in [(LayoutKind::Select,true,true),(LayoutKind::Text,true,true),
+                (LayoutKind::Select,false,true),(LayoutKind::Select,true,false)] {
+                let mut s = vec![kind as u32,native as u32,live as u32,current.len() as u32,items.len() as u32];
+                for &(present,t,r) in &items {
+                    s.extend([present as u32,t.len() as u32,r.len() as u32]);
+                }
+                s.extend(current.bytes().map(u32::from));
+                for &(_,t,r) in &items {
+                    s.extend(t.bytes().chain(r.bytes()).map(u32::from));
+                }
+                emit(21,&s,&exact_core_layout::option_case(kind,native,live,current,&items));
+            }
+        }
+    }
+}
