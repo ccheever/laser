@@ -50,7 +50,7 @@ receipt::Semantics	payload	semantics/difftest/src/receipt.rs,semantics/difftest/
 Inputs.authored	map	semantics/difftest/src/verify.rs,semantics/difftest/src/walk.rs	1193	published
 walk::Walk	payload	semantics/difftest/src/verify.rs,semantics/difftest/src/walk.rs	1193	published
 property::slots	map	semantics/difftest/src/property.rs,semantics/difftest/src/suggest.rs	1186	published
-gen::Root	object	semantics/difftest/src/gen/mod.rs,semantics/difftest/src/gen/root.rs,semantics/difftest/src/gen/view.rs	1122	open
+gen::Root	object	semantics/difftest/src/gen/mod.rs,semantics/difftest/src/gen/root.rs,semantics/difftest/src/gen/view.rs	1122	published
 gen::Targets	object	semantics/difftest/src/gen/mod.rs,semantics/difftest/src/gen/root.rs,semantics/difftest/src/gen/view.rs	1122	open
 BTreeSet<Predicate>	storage	semantics/difftest/src/finding.rs,semantics/difftest/src/verify.rs	1116	open
 finding::Predicate	payload	semantics/difftest/src/finding.rs,semantics/difftest/src/verify.rs	1116	open

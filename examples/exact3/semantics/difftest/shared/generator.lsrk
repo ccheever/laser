@@ -222,3 +222,32 @@ pub fn dt_gen_action_set(edit rows: Arena[DtGenAction], id: u32, value: DtGenAct
 	requires id<rows.len
 	rows[id]=value
 	return true
+
+// gen::Root. Keep each scope distinct when composing state, resource and view declarations.
+pub record DtGenRoot:
+	decls: u32
+	states: u32
+	untyped: u32
+	resources: u32
+	env: u32
+	states_env: u32
+
+pub fn dt_gen_root_find(rows: Arena[DtGenRoot], decls: u32, start: u32) -> u32:
+	requires start<=rows.len
+	for i in start..<rows.len:
+		let row=rows.at(i)
+		if row.decls==decls: return i
+	return 0xffffffff
+
+pub fn dt_gen_root_add(edit rows: Arena[DtGenRoot], value: DtGenRoot, limit: u32) -> u32:
+	facets no_gc, fuel
+	requires rows.len<=limit
+	let id=rows.len
+	if id==limit: return 0xffffffff
+	if not rows.push(value): return 0xffffffff
+	return id
+
+pub fn dt_gen_root_set(edit rows: Arena[DtGenRoot], id: u32, value: DtGenRoot) -> bool:
+	requires id<rows.len
+	rows[id]=value
+	return true

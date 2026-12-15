@@ -52,6 +52,7 @@ Import `shared/strings.lsrk` for `gen/action.rs`, `gen/expr.rs`, `gen/mod.rs`, `
 * For `gen/expr.rs`, `gen/mod.rs`, `gen/root.rs`, `gen/view.rs`, replace `gen::FnSig` with `DtGenFn` via `shared/generator.lsrk`. Use `dt_gen_fn_` with add, find, set. Resolve function parameter type lists and result types by interned name.
 * For `gen/expr.rs`, `gen/mod.rs`, `gen/ty.rs`, replace `gen::Shape` with `DtGenShape` via `shared/generator.lsrk`. Use `dt_gen_shape_` with add, find, set. Resolve the ordered field list of a declared shape.
 * For `gen/action.rs`, `gen/mod.rs`, `gen/root.rs`, `gen/view.rs`, replace `gen::ActionSig` with `DtGenAction` via `shared/generator.lsrk`. Use `dt_gen_action_` with add, find, set. Resolve names to ordered typed argument lists.
+* For `gen/mod.rs`, `gen/root.rs`, `gen/view.rs`, replace `gen::Root` with `DtGenRoot` via `shared/generator.lsrk`. Use `dt_gen_root_` with add, find, set. Keep each scope distinct when composing state, resource and view declarations.
 
 ### driver
 
