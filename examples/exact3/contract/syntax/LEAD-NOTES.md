@@ -251,3 +251,38 @@ is done. Its 2,017 vectors covered 91 layouts and 47 step kinds.
 Both targets passed 567 checks. All 84 sampled mutations were refused
 with no timeouts. The scratch adapter passed 167 syntax tests and
 one validation regression, plus the expected panic checks.
+
+## Eleventh merge at aa1a78cb3
+
+The combined manifest found 105 sources, 517 resolved names and 11
+imported records. No shared type changes were requested. The lead
+inventory uses the 93 original paths and counts including the final
+empty split. Root coverage still contains only the ten lead rows.
+The group reports for walk and expr are at 2f0700f0. Both groups
+are marked done. The new combined rerun is in progress.
+
+### walk
+
+The aggregate reader now expects the group report in the fresh
+target directory printed by the group check. Use ordered edges
+for lists and maps and ordinary rows for tuples and map entries.
+
+### expr
+
+Use cs_ex_expand with the original EOF count. A shared document
+will receive resolved constructor fields through cs_ex_commit.
+The private expression IDs remain local to the parser.
+
+### decl
+
+Keep src/routes.rs with decl. Each pending child needs a saved
+cursor and destination slot. Resolve completed children to common
+row IDs at the builder boundary in PLAN.md. Keep private declaration
+handles local to their loan. No additional schema fields are needed.
+
+### view
+
+Keep one frame for each outstanding request. On failure abandon
+its frame. Retain the progress guard before requesting a literal
+line in an indented body. The 18 nonreturning Rust cases belong
+in the separate diagnostic check only.

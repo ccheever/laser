@@ -819,7 +819,12 @@ The [tree](tree/README.md), [members](members/README.md) and
 [walk](walk/README.md) implementations join before cursor. The first
 includes checked row construction, control queries, spelling and state
 attributes. The second contributes member payloads and queries. The
-third currently checks empty bindings. The root check reconciles each owner's rows with GROUPS.tsv.
+third handles bindings, traversal in both directions and staged
+location edits. After cursor, [expressions](expr/README.md) supply
+pattern parsing, expression rows and child requests. The
+[declaration](decl/README.md) and [view](view/README.md) parsers
+keep separate construction frames. Only document row IDs are shared.
+The root check reconciles each owner's rows with GROUPS.tsv.
 One writer owns each of the 93 paths. A missing group table contributes
 only untouched entries. Coverage in the printed scratch directory uses
 the original lead line counts, including the final empty split. A

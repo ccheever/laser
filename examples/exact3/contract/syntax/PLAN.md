@@ -423,3 +423,26 @@ Join suite entry and full app, semantics and repository round trips. Check lexer
 - `tests/llp1248_slate.rs`
 - `tests/llp1254_ergonomics.rs`
 - `tests/llp1259_ergonomics.rs`
+
+## Landed parser interfaces at aa1a78cb3
+
+Follow the production manifests for lex, tree, members, walk, cursor,
+expr, decl and view, with cursor/assembly.lsrk last. The normalized
+inventory covers 93 paths. Walk and expr have delivered all their
+assigned rows with current-pin evidence. Their adapters run separately.
+
+Keep the original token count after cs_ex_expand, even with fragment
+streams past EOF. Use cs_p_expr with the same CsParser and CsEx when
+appending to a live builder. Reserve cs_ex_parse for a new generation.
+cs_ex_next uses 32 words plus one word per token for each pending
+production. Resolve child handles before cs_ex_commit.
+
+A declaration request at status 402 holds its own construction loan.
+Cache each child reply as operation, start token, end token and handle,
+then any projection. Pass that immutable prefix when replaying the
+parent. Resolve the private list and row links before publication.
+For cs_view_step keep a separate 32-word frame for each nested request,
+initialize word 10 to CS_NONE and resume at the child's first unread
+token. Drop failed frames. Keep the closing brace progress guard
+when requesting indented literal lines. Refer to the three group
+READMEs for the complete layouts and operation numbers.
