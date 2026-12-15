@@ -15,7 +15,7 @@ game/2d/src/layers.rs,729,src,partial,3,layers.lsrk,"K sizes, shader hook, sampl
 game/2d/src/lib.rs,747,src,partial,3,lib.lsrk,"K fault, cutout, closed kind order, slot choice and draw requests. Host retains registration and producer lifetime"
 game/2d/src/numbers.rs,156,src,complete,3,numbers.lsrk,"K number builders, registration plan, validation, formatting, digit placement and removal requests. Host executes records"
 game/2d/src/particle_report.rs,158,src,partial,3,particle_report.lsrk,"K clock, frame style, rotated corners and projected bounds. Rust retains generation lookup and FX reading"
-game/2d/src/particles.rs,672,src,partial,3,particles.lsrk,"Install, generation, admission, payload, deadline and writes. Rust retains scope and history"
+game/2d/src/particles.rs,672,src,partial,3,particles.lsrk,"K install, generation, admission, payload, deadline and writes. History transitions and arrival pending integration. Host retains scopes and FX rings"
 game/2d/src/pictures.rs,419,src,partial,3,pictures.lsrk,"Shelf plan, picture set validation and packing, region dispatch and payload, pending cursor. Rust keeps catalogue and custom set identities"
 game/2d/src/pixel.rs,180,src,complete,3,pixel.lsrk,"K grid and layer rules, camera bytes, registration requests, projection and reporting. Host performs renderer calls"
 game/2d/src/refusal.rs,77,src,complete,2,refusal.lsrk,"K typed signatures, codes, seeded delivery, message templates, integer and shortest f32 rendering. Host raises"
@@ -24,7 +24,7 @@ game/2d/src/shader.rs,428,src,complete,3,shader.lsrk,"K Parts flags, WGSL, sizin
 game/2d/src/shapes.rs,280,src,complete,3,shapes.lsrk,"Tagged builders, geometry, admission order, shape and rim actions. Host supplies typed look and Records calls"
 game/2d/src/sort.rs,55,src,complete,3,sort.lsrk,Y and explicit order plus ranges and refusal
 game/2d/src/sync.rs,460,src,partial,3,sync.lsrk,"K order, reuse, digest and ordered cache actions. Host retains opaque tokens and record publication"
-game/2d/src/text.rs,768,src,partial,3,text.lsrk,"K inline, validation, packing and layout. Indexed parts, record math and builders awaiting integration. Rust keeps set objects and const constructors"
+game/2d/src/text.rs,768,src,partial,3,text.lsrk,"K inline, validation, packing, layout, indexed parts, records and setters. Rust retains const constructors and custom set handles"
 game/2d/tests/common/mod.rs,198,test,untouched,0,,Shared fixture code. No standalone test cases or independent replay claim
 game/2d/tests/fields/mod.rs,349,test,replayed,3,shapes.lsrk,All 3 cases through g2_geometry in mixed integration. See oracle/visits.tsv
 game/2d/tests/final_fixes.rs,326,test,replayed,3,encode.lsrk,All 6 cases through g2_encode_payload in mixed integration. See oracle/visits.tsv

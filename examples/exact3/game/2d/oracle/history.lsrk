@@ -1,0 +1,47 @@
+@export_abi
+pub fn test_g2_particle_arrival() -> bool:
+	for m in 0..<32:
+		let f=(m&1)!=0
+		let r=(m&2)!=0
+		let a=(m&4)!=0
+		let s=(m&8)!=0
+		let t=(m&16)!=0
+		if g2_arrival_query(files: f, pending: r, asleep: a)!=(m%8==3): return false
+		let plan=g2_arrival_plan(query: f, ready: r, arrival: a, asleep_ready: s, asleep_wait: t)
+		if ((plan&1)!=0)!=(f and r and (a or not s)): return false
+		if ((plan&2)!=0)!=(f and not r and not t): return false
+		if ((plan&4)!=0)==a: return false
+	return true
+
+@export_abi
+pub fn test_g2_particle_history() -> bool:
+	for m in 0..<64:
+		let same=(m&1)!=0
+		let h=(m&2)!=0
+		let r=(m&4)!=0
+		let reset=(m&8)!=0
+		let prev=(m&16)!=0
+		let diff=m>=32
+		var next: u32=0x80000000
+		if diff: next=0x3f000000
+		let plan=g2_history(same:, history: h, ring: r, restart: reset, previous: prev, old: 0, next:)
+		if ((plan&1)!=0)==same: return false
+		if ((plan&2)!=0)!=(same and not h and diff): return false
+		if ((plan&4)!=0)!=(same and h and r and reset): return false
+		if ((plan&8)!=0)!=(same and h and not r and diff): return false
+		let sample=same and h and (r or diff)
+		if ((plan&16)!=0)!=(sample and prev and not reset): return false
+		if ((plan&32)!=0)!=sample: return false
+	return true
+
+@export_abi
+pub fn test_g2_particle_words() -> bool:
+	var w: FixedArray[u32, 3]=fixed_new()
+	if g2_particle_row(layer: 0, base: 0, effect: 0, additive: true, by_y: false, edit words: w.as_mut_slice().take_mut(2)): return false
+	if g2_particle_row(layer: 32768, base: 0, effect: 1, additive: true, by_y: false, edit words: w.as_mut_slice()): return false
+	if g2_particle_row(layer: 0xffff7fff, base: 0, effect: 1, additive: true, by_y: false, edit words: w.as_mut_slice()): return false
+	if g2_particle_row(layer: 0, base: 0xfffffffc, effect: 1, additive: true, by_y: false, edit words: w.as_mut_slice()): return false
+	if not g2_particle_row(layer: 32767, base: 0xfffffffb, effect: 1, additive: false, by_y: true, edit words: w.as_mut_slice()): return false
+	if w[0]!=0xffffffff or w[1]!=0x7fff005e or w[2]!=1: return false
+	if not g2_particle_row(layer: 0xffff8000, base: 4, effect: 3, additive: true, by_y: false, edit words: w.as_mut_slice()): return false
+	return w[0]==16 and w[1]==0x8000002e and w[2]==2
