@@ -6,7 +6,7 @@ fn low(a:u64,b:u64)->u64 {
     (e.index as u64)<<32|e.generation as u64
 }
 fn main(){
-    fixtures::run();script_digest();placement();bench();raw_args();capability();
+    fixtures::run();script_digest();placement();bench();raw_args();capability();platforms::inspect();
     let mut seed=17u64;
     for (a,b) in [(0,1<<32),(2<<32,0),(1,0),(7,7),(u64::MAX,1<<32)]
         .into_iter().chain((0..16).map(|_|{seed=seed.wrapping_mul(6364136223846793005).wrapping_add(1);(seed,seed.rotate_left(43))})) {
@@ -19,7 +19,7 @@ mod fixtures {
     use exact_game_collide::{self as collide,Collider,Shape,Contact,Phase};
     use exact_game_physics_kinematic::{self as kinematic,Character,Limits,touching,walk};
     use exact_game_spatial::Grid;
-    fn registration<L:Limits>()->Registration{kinematic::register::<L>(collide::register::<Two>(Registration::new()))}
+    pub(super) fn registration<L:Limits>()->Registration{kinematic::register::<L>(collide::register::<Two>(Registration::new()))}
     include!(concat!(env!("S"),"/fixture.rs"));
     fn refusals() {
         use std::panic::{catch_unwind,AssertUnwindSafe};
@@ -149,5 +149,29 @@ fn capability(){
         tape.extend(data::encode(&Riding{ground:key,local:math::Vec3::new(-0.0,0.25,12.0)}));
         let bytes=tape.iter().map(|b|format!("\\x{b:02x}")).collect::<String>();
         println!("kin_component_case(on: {on}, ground: {ground}, expected: b\"{bytes}\")");
+    }
+}
+
+mod platforms {
+    use super::fixtures::registration;
+    use exact_game_core::{*,math::{Pose,Vec3}};
+    use exact_game_collide::{Collider,Shape};
+    use exact_game_physics_kinematic::{walk,Character,Limits,Riding,touching};
+    include!(concat!(env!("S"),"/riding.rs"));
+    pub fn inspect(){
+        for tiny in [false,true]{
+            let mut sim=Sim::new::<Platform>(tiny,1,Identity::default()).unwrap();
+            sim.edit(|w|{
+                ride(w,Vec3::ZERO);
+                let point=x(w,ON);
+                let local=w.require::<Riding>(ON).local;
+                let at=w.require::<Transform>(PLATFORM).0;
+                let by=Vec3::new(1.0,0.5,0.0);
+                let moved=ride(w,by).0;
+                let raw=[point.y,at.translation.y,at.scale.x,local.y,moved.x,moved.y]
+                    .into_iter().flat_map(f32::to_le_bytes).map(|b|format!("\\x{b:02x}")).collect::<String>();
+                println!("kin_ride_vector(b\"{raw}\")");
+            });
+        }
     }
 }

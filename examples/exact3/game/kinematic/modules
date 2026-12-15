@@ -24,3 +24,4 @@ vendor/num/decimal.lsrk
 vendor/num/digits.lsrk
 vendor/num/writer.lsrk
 vendor/num/text.lsrk
+mover.lsrk

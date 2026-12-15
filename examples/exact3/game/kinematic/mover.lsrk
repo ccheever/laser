@@ -1,0 +1,236 @@
+// All world objects stay in the current loan. Branches return requests
+// and entity indices, never pointers to a hit or a component.
+record KinMover:
+	half: f32
+	radius: f32
+	least: f32
+	cosine: f32
+	plane: GMV3
+
+record KinProbe:
+	action: u32
+	origin: GMV3
+	direction: GMV3
+	distance: f32
+
+record KinRide:
+	action: u32
+	local: GMV3
+	moved: GMV3
+
+record KinLeave:
+	action: u32
+	iteration: u32
+	position: GMV3
+	least: f32
+	first: u64
+	named: u32
+
+record KinBounds:
+	lo: GMV3
+	hi: GMV3
+
+@export_abi
+pub fn kin_mover(c: KinCharacter, fixed: bool) -> KinMover:
+	let half: f32=kin_half
+	let eighth: f32=kin_eighth
+	var radius=c.radius
+	if not fixed: radius+=c.skin
+	return KinMover(half: c.height*half-c.radius, radius:, least: c.skin*eighth, cosine: gm_cos(c.slope), plane: gm_v3_unit(c.plane))
+
+@export_abi
+pub fn kin_support(point, normal: GMV3, cosine, skin: f32, loose, sourced: bool) -> KinProbe:
+	let zero: f32=kin_zero
+	var r=KinProbe(action: 0, origin: point, direction: gm_v3_neg(gm_v3_y()), distance: skin+skin)
+	if kin_walkable(y: normal.y, cosine:, loose:):
+		r.action=1
+		return r
+	let side=gm_v3_unit(kin_level(normal))
+	if normal.y<=zero or gm_v3_eq(a: side, b: gm_v3_zero()): return r
+	let horizontal=gm_v3_sub(a: point, b: gm_v3_scale(a: side, k: skin))
+	r.origin=gm_v3_add(a: horizontal, b: GMV3(x: zero, y: skin, z: zero))
+	r.action=2
+	if sourced: r.action=3
+	return r
+
+@export_abi
+pub fn kin_top(distance, normal, cosine: f32, loose: bool) -> bool:
+	let zero: f32=kin_zero
+	return distance>zero and kin_walkable(y: normal, cosine:, loose:)
+
+@export_abi
+pub fn kin_probe_down(skin: f32) -> GMV3:
+	let factor: f32= -8.0
+	return gm_v3_scale(a: gm_v3_y(), k: factor*skin)
+
+@export_abi
+pub fn kin_body_query(known, gone, unseen, unread: bool) -> u32:
+	if known and (unseen or not gone): return 1
+	if unread: return 2
+	return 3
+
+@export_abi
+pub fn kin_extent(radius, height: f32) -> GMV3:
+	let half: f32=kin_half
+	return GMV3(x: radius, y: height*half, z: radius)
+
+@export_abi
+pub fn kin_body_write(collider, same, clear, keep: bool) -> u32:
+	if collider: return 0
+	if not same: return 3
+	if not clear and not keep: return 2
+	return 0
+
+@export_abi
+pub fn kin_blocks(on, touches: u32, any: bool) -> bool:
+	return any or (on&touches)!=0
+
+@export_abi
+pub fn kin_bounds(reach, height, skin: f32, p, motion: GMV3) -> KinBounds:
+	let d=gm_v3_splat(kin_grow(reach:, height:, skin:, p:, motion:))
+	let q=gm_v3_add(a: p, b: motion)
+	let lo=GMV3(x: -kin_max(a: -p.x, b: -q.x), y: -kin_max(a: -p.y, b: -q.y), z: -kin_max(a: -p.z, b: -q.z))
+	let hi=GMV3(x: kin_max(a: p.x, b: q.x), y: kin_max(a: p.y, b: q.y), z: kin_max(a: p.z, b: q.z))
+	return KinBounds(lo: gm_v3_sub(a: lo, b: d), hi: gm_v3_add(a: hi, b: d))
+
+@export_abi
+pub fn kin_ride_motion(at: GMPose, local, start, plane: GMV3, free, twice: bool) -> KinProbe:
+	var by=gm_v3_sub(a: gm_transform(p: at, point: local), b: start)
+	if not free: by=kin_flat(v: by, plane:)
+	var n: u32=1
+	if twice: n=2
+	if gm_v3_eq(a: by, b: gm_v3_zero()): n=0
+	return KinProbe(action: n, origin: gm_v3_add(a: start, b: by), direction: by, distance: kin_zero)
+
+@export_abi
+pub fn kin_keep(at: GMPose, start, carried, end, old: GMV3, grounded, had, same, whole, blocked, product, rewrite: bool) -> KinRide:
+	let zero: f32=kin_zero
+	var r=KinRide(action: 0, local: old, moved: gm_v3_sub(a: end, b: start))
+	if grounded and (whole or blocked) and same and gm_v3_eq(a: end, b: carried):
+		if rewrite: r.action=1
+		return r
+	if grounded and not (product and at.s.x*at.s.y*at.s.z==zero):
+		r.local=kin_anchor(end:, translation: at.t, scale: at.s, rotation: at.q)
+		if gm_finite3(r.local):
+			if rewrite or not same or not gm_v3_eq(a: r.local, b: old): r.action=1
+			return r
+	if had or rewrite: r.action=2
+	return r
+
+@export_abi
+pub fn kin_moved(from, to: GMV3, force: bool) -> bool:
+	return force or not gm_v3_eq(a: from, b: to)
+
+@export_abi
+pub fn kin_reverse(q, start: GMV3, tries: u32, clear: bool) -> KinProbe:
+	var r=KinProbe(action: 0, origin: q, direction: start, distance: kin_zero)
+	if clear: return r
+	let next=GMV3(x: kin_toward(x: q.x, to: start.x), y: kin_toward(x: q.y, to: start.y), z: kin_toward(x: q.z, to: start.z))
+	if tries>=4 or gm_v3_eq(a: next, b: q):
+		r.origin=start
+		return r
+	r.action=1
+	r.origin=next
+	return r
+
+// 1 query inflated capsule, 2 query bare capsule, 3 push, 4 ease,
+// 5 refuse naming the first blocker, 0 report the resolved position.
+@export_abi
+pub fn kin_leave_new(start: GMV3, bare: bool) -> KinLeave:
+	var action: u32=1
+	if bare: action=2
+	return KinLeave(action:, iteration: 0, position: start, least: f32_from_bits(0x7f800000), first: 0, named: 0)
+
+@export_abi
+pub fn kin_leave(prev: KinLeave, skin, depth: f32, answer: GMV3, found: bool, entity: u64) -> KinLeave:
+	var r=prev
+	r.action=0
+	if prev.action==3:
+		r.position=gm_v3_add(a: r.position, b: answer)
+		r.iteration+=1
+		r.action=1
+		return r
+	if prev.action==2:
+		if found:
+			r.position=gm_v3_add(a: r.position, b: gm_v3_scale(a: answer, k: depth+skin))
+			r.iteration+=1
+			if r.iteration<4: r.action=2
+		return r
+	let op=kin_out(depth:, skin:, least: prev.least, i: prev.iteration)
+	if not found or op==0:
+		if kin_ease(p: r.position, skin:, within: depth, pushed: r.named!=0): r.action=4
+		return r
+	if r.named==0:
+		r.first=entity
+		r.named=1
+	r.least=depth-skin
+	r.action=3
+	if op==2: r.action=5
+	return r
+
+@export_abi
+pub fn kin_eased(p, push: GMV3, distance: f32, found: bool) -> GMV3:
+	let zero: f32=kin_zero
+	let length=gm_v3_length(push)
+	var travel=length
+	if found and distance<travel: travel=distance
+	if travel<=zero: return p
+	return gm_v3_add(a: p, b: gm_v3_scale(a: push, k: travel/length))
+
+@export_abi
+pub fn kin_direction(motion: GMV3) -> KinProbe:
+	let zero: f32=kin_zero
+	let one: f32=kin_one
+	let distance=gm_v3_length(motion)
+	var direction=gm_v3_zero()
+	if distance>zero: direction=gm_v3_scale(a: motion, k: one/distance)
+	return KinProbe(action: 0, origin: gm_v3_zero(), direction:, distance:)
+
+@export_abi
+pub fn kin_extended(dir: GMV3, length, skin: f32) -> GMV3:
+	let factor: f32=16.0
+	return gm_v3_scale(a: dir, k: length+factor*skin)
+
+@export_abi
+pub fn kin_retract(dir, normal: GMV3, distance, length, skin: f32) -> f32:
+	let zero: f32=kin_zero
+	let cos= -gm_v3_dot(a: dir, b: normal)
+	if cos<=zero: return zero
+	let travel=distance-skin/cos
+	if travel<=zero: return zero
+	if travel>=length: return length
+	return travel
+
+@export_abi
+pub fn kin_past(me, ground, hit: u64, met: bool) -> bool:
+	return hit!=me and (met or hit!=ground)
+
+@export_abi
+pub fn kin_deeper(depth, other: f32, entity, second: u64) -> i32:
+	if depth>other: return -1
+	if depth<other: return 1
+	if entity<second: return -1
+	if entity>second: return 1
+	return 0
+
+@export_abi
+pub fn kin_penetrates(depth: f32) -> bool:
+	let zero: f32=kin_zero
+	return depth>zero
+
+@export_abi
+pub fn kin_clear(depth: f32) -> bool:
+	let zero: f32=kin_zero
+	return depth<=zero
+
+@export_abi
+pub fn kin_body_refresh(known: bool, since, revision: u64) -> bool:
+	return not known or since!=revision
+
+@export_abi
+pub fn kin_body_gone(body, collider: bool) -> bool:
+	return body and not collider
+
+@export_abi
+pub fn kin_stage_cast(stage: u32, ignored: bool) -> bool:
+	return stage!=1 or not ignored

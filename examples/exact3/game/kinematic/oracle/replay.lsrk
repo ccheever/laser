@@ -134,3 +134,17 @@ fn kin_component_case(on, ground: u32, expected: Slice[u8]) -> bool:
 	for i in 0..<n:
 		if dst.at(i)!=expected.at(i): return false
 	return true
+
+fn kin_ride_vector(data: Slice[u8]) -> bool:
+	let zero: f32=kin_zero
+	let one: f32=kin_one
+	let half: f32=kin_half
+	let pos=GMV3(x: zero, y: kin_value(data:, i: 0), z: zero)
+	let at=GMV3(x: zero, y: kin_value(data:, i: 1), z: zero)
+	let scale=gm_v3_splat(kin_value(data:, i: 2))
+	let ground=GMPose(t: at, q: gm_identity(), s: scale)
+	let anchor=kin_keep(at: ground, start: pos, carried: pos, end: pos, old: gm_v3_zero(), grounded: true, had: false, same: false, whole: true, blocked: false, product: false, rewrite: false)
+	if anchor.action!=1 or f32_to_bits(anchor.local.y)!=data.read_u32_le(12): return false
+	let next=GMPose(t: GMV3(x: one, y: at.y+half, z: zero), q: gm_identity(), s: scale)
+	let by=kin_ride_motion(at: next, local: anchor.local, start: pos, plane: gm_v3_zero(), free: false, twice: false)
+	return by.action==1 and f32_to_bits(by.direction.x)==data.read_u32_le(16) and f32_to_bits(by.direction.y)==data.read_u32_le(20)

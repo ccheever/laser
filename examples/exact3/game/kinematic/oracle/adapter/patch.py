@@ -241,3 +241,4 @@ for name in ['body','riding']:
     lib=lib.replace(', Data)]\n    #[data(name = "exact.kinematic.'+name+'")]',')]')
 lib+='\n'+Path('oracle/adapter/components.rs').read_text()
 (target/'src/lib.rs').write_text(lib)
+exec(Path('oracle/adapter/mover.py').read_text())

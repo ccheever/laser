@@ -153,34 +153,38 @@
       "exit": 1
     },
     {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
       "command": "python3 oracle/adapter/run.py",
       "exit": 0
     }
   ],
   "audit": {
-    "declarations": 376,
+    "declarations": 407,
     "unresolved": [],
     "duplicates": [],
     "largest_fixed_locals_bytes": 1920,
     "wasm_stack_bytes": 1048576
   },
-  "source_sha256": "a782e543fedefb7b00feb8eb1f83832571b81cfaf11123d88606619bb77cb298",
+  "source_sha256": "3e5a8a58cc71c05a633c4ea02d05af2870f9b42c3ab4beef176c44fdc0ce2a2d",
   "native64": {
-    "lean_approved_sites": 917,
-    "lean_total_sites": 1357,
+    "lean_approved_sites": 978,
+    "lean_total_sites": 1420,
     "lean_certify_ok": true,
-    "residual": 440
+    "residual": 442
   },
   "wasm32": {
-    "lean_approved_sites": 917,
-    "lean_total_sites": 1357,
+    "lean_approved_sites": 978,
+    "lean_total_sites": 1420,
     "lean_certify_ok": true,
-    "residual": 440
+    "residual": 442
   },
   "reference_passed": 116,
-  "vectors": 83,
+  "vectors": 85,
   "replay_audit": {
-    "declarations": 473,
+    "declarations": 507,
     "unresolved": [],
     "duplicates": [],
     "largest_fixed_locals_bytes": 1920,
@@ -191,8 +195,8 @@
     "native-asan-ubsan",
     "pilot"
   ],
-  "three_arm_passed": 83,
-  "wasm_passed": 83,
+  "three_arm_passed": 85,
+  "wasm_passed": 85,
   "mutations": [
     [
       "a<b",
@@ -318,37 +322,56 @@
       "dst[i+4]=as_u8(index>>shift)",
       "dst[i+4]=as_u8(generation>>shift)",
       3
+    ],
+    [
+      "r.local=kin_anchor(end:",
+      "r.local=kin_anchor(end: gm_v3_zero()",
+      2
     ]
   ],
   "integration": {
     "physics-kinematic": {
       "k_bodies": [
-        "kin_anchor",
         "kin_blocking",
+        "kin_blocks",
+        "kin_body_gone",
         "kin_body_placement",
+        "kin_body_query",
+        "kin_body_refresh",
+        "kin_body_write",
+        "kin_bounds",
         "kin_bump",
         "kin_carry",
         "kin_character_in_plane",
         "kin_character_new",
         "kin_checkpoint",
         "kin_checkpoint_cost",
+        "kin_clear",
         "kin_commit_direct",
+        "kin_components",
         "kin_create",
-        "kin_ease",
-        "kin_far",
-        "kin_flat",
+        "kin_deeper",
+        "kin_direction",
+        "kin_eased",
+        "kin_extended",
+        "kin_extent",
         "kin_ground",
-        "kin_grow",
         "kin_has",
         "kin_inject",
-        "kin_level",
+        "kin_keep",
+        "kin_leave",
+        "kin_leave_new",
         "kin_limit",
         "kin_load",
+        "kin_moved",
+        "kin_mover",
         "kin_name",
-        "kin_out",
         "kin_pair_of",
         "kin_pairing",
+        "kin_past",
+        "kin_penetrates",
         "kin_phase",
+        "kin_probe_down",
         "kin_publish",
         "kin_push",
         "kin_rank",
@@ -357,17 +380,22 @@
         "kin_refresh",
         "kin_refusal",
         "kin_reset_work",
+        "kin_retract",
+        "kin_reverse",
         "kin_rewind",
+        "kin_ride_motion",
         "kin_round_push",
         "kin_seen",
         "kin_sensing",
         "kin_sentence",
         "kin_slide",
         "kin_slide_new",
+        "kin_stage_cast",
         "kin_step",
         "kin_step_new",
+        "kin_support",
         "kin_tested",
-        "kin_toward",
+        "kin_top",
         "kin_walk",
         "kin_walk_each",
         "kin_walk_new",
