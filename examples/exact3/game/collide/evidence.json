@@ -208,12 +208,24 @@
       "exit": 1
     },
     {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
       "command": "python3 oracle/adapter/run.py",
       "exit": 0
     }
   ],
   "checked_names": 249,
-  "source_sha256": "77fef0523e144de03ba209c30676e52a126ef5b934562ba55fd70dc85cc1e757",
+  "source_sha256": "87396bb664a72858001c4c8b3619b69f624bf17d879874777bac2d0cd4e2ae07",
   "native64": {
     "lean_approved_sites": 1019,
     "lean_total_sites": 1405,
@@ -224,9 +236,9 @@
     "lean_total_sites": 1405,
     "residual": 386
   },
-  "vectors": 265,
-  "three_arm_passed": 269,
-  "wasm_passed": 265,
+  "vectors": 275,
+  "three_arm_passed": 279,
+  "wasm_passed": 275,
   "mutations": [
     [
       "x^0x80000000",
@@ -426,6 +438,21 @@
     [
       "co_at(v: lo,i:)-pad",
       "co_at(v: lo,i:)+pad",
+      1
+    ],
+    [
+      "if a!=a or b>a: return b",
+      "if b>a: return b",
+      3
+    ],
+    [
+      "if a!=a or b<a: return b",
+      "if b<a: return b",
+      2
+    ],
+    [
+      "if m!=m or m==0.0",
+      "if m==0.0",
       1
     ]
   ],
