@@ -11,3 +11,28 @@ system archiver rejected rcsD ("ar: illegal option -- D"). The harness
 links the emitted C object directly. Explicit Wasm export of an unprefixed
 test failed ("symbol exported via --export not found: test_gd_hex16").
 ABI exports use the laser_ prefix.
+
+[observed] Text and streaming hash. Adapted examples/game/digest.lsrk
+and its partition and overflow tests. Nine three-arm tests also ran
+on Wasm. Eighteen oracle tests include all 13 text cases, 300 other-key
+SipHash comparisons and intermediate states. Production Lean approved
+76/91 on each target. Names and length prefixes are runtime values.
+Joined K source avoids a foreign call between rounds. Stack arrays
+and caller-provided bounded destinations avoid retaining loans.
+
+[observed] Reader, writer and lists. Twelve tests passed on each target,
+20 differential tests passed including 100,000 random and edge float pairs,
+integer payloads, UTF-8 and list truncations. Lean approved 114/143. The
+first Wasm suite failed certification (290/341, gd_compare_list cutpoint).
+Binding x.tag before using it as a loop endpoint fixed it, with the same
+assertions. Reader position survives refusal. Length and count errors
+distinguish the reason even for the same prefix. Caller releases the buffer.
+
+[observed] Fixed storage and refusal. 16 three-arm and Wasm tests, 22
+oracle tests, 177/222 sites on each target. Ten thousand seeded triples
+per float width check clamps, including invalid bounds as codes. Eight
+delivery payloads matched Refusal::write. Generation and reference counts
+live in K slots. Clients must release them explicitly. Marker and listing
+checks use K metadata instead of expanding a Rust macro. The compiler
+accepted an unknown panic_any in a probe, producing zero. No code relies
+on that behavior. See the lane BLOCKERS.md for reproducers.
