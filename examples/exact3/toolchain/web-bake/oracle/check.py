@@ -176,6 +176,37 @@ def probe():
         evidence['commands'].append(dict(rung=3,command='SKIP='+function+' ./skip',exit=p.returncode))
     evidence['bypasses_refused']=list(hooks)
 
+def guest_probe():
+    # Build an isolated cdylib from the selected fixture and K object.
+    # Interpose only on the five actual externs. A skipped call leaves
+    # its result slot untouched and returns the normal ABI status.
+    guest=Path(Path('guest-path').read_text())
+    cache=work/'adapter-cache/exact-web-bake'/guest.stem
+    src=next(p.parent for p in cache.glob('*/module.rs') if
+             p.read_bytes()==Path('guest.rs').read_bytes() and
+             (p.parent/'guest.o').read_bytes()==Path('guest.o').read_bytes())
+    import shutil
+    with tempfile.TemporaryDirectory(dir=work) as d:
+        folder=Path(d)
+        for file in ['Cargo.toml','Cargo.lock','selected.rs']:
+            shutil.copy(src/file,folder/file)
+        s=Path('guest.rs').read_text()
+        s+='\nstatic mut SKIP: u32=0;\n#[unsafe(no_mangle)] pub extern "C" fn test_skip(i:u32){unsafe{SKIP=i;}}\n'
+        externs=re.findall(r'fn (laser_wb_\w+)\((.*?)\) -> u32;',s)
+        assert len(externs)==5
+        for i,(name,args) in enumerate(externs,1):
+            call=', '.join(x.split(':')[0].strip() for x in args.split(','))
+            s=s.replace('fn '+name+'(', '#[link_name="'+name+'"] fn ffi_'+name+'(')
+            s+=f'unsafe fn {name}({args})->u32{{unsafe{{if SKIP=={i}{{0}}else{{ffi_{name}({call})}}}}}}\n'
+        (folder/'module.rs').write_text(s)
+        output=work/'probe-cache'
+        run(3,'cargo','build','--offline','--locked','--release','--target','wasm32-unknown-unknown',
+            '--manifest-path',folder/'Cargo.toml',extra=dict(CARGO_TARGET_DIR=str(output),
+            CARGO_ENCODED_RUSTFLAGS='-C\x1flink-arg=--max-memory=67108864\x1f-C\x1flink-arg='+str(work/'guest.o')))
+        evidence['guest_bypasses_refused']=json.loads(run(3,'node',oracle/'guest_probe.js',
+            next((work/'reference-cache/wasm32-unknown-unknown/release').glob('*.wasm')),
+            output/'wasm32-unknown-unknown/release'/guest.name))
+
 def integrated():
     for name in ['unit','refusals','cargo_reuse']:
         log=run(3,'./'+name,'--nocapture')
@@ -187,6 +218,12 @@ def integrated():
     evidence['tests']['publisher']=int(re.search(r'test result: ok. (\d+) passed',log).group(1))
     expected=re.findall(r'^fn .*rust_app_data.*\(', (rust/'web/src/app_data_publication_tests.rs').read_text(),re.M)
     assert expected and evidence['tests']['publisher']==len(expected)
+if mode==['guest']:
+    adapter()
+    compile_rs('cli_oracle',oracle/'cli.rs','sha2 tempfile contract')
+    vectors('publication')
+    guest_probe()
+    sys.exit()
 if mode==['integrate']:
     adapter()
     integrated()
@@ -207,7 +244,7 @@ compile_rs('debug_table',root/'../../plan/oracle/debug_table.rs','',['-O'])
 assert run(2,'./debug_table',quiet=True)==(root/'vendor/plan/debug.lsrk').read_text()
 compile_rs('generate',oracle/'generate.rs','exact_web_bake exact_plan serde_json',['-O','-L.','-lstatic=wb'])
 compile_rs('selection_inputs',oracle/'selection_inputs.rs','exact_web_bake exact_plan quote serde serde_json syn sha2',['-O','-L.','-lstatic=wb'])
-evidence['generated']=dict.fromkeys(['value','memory','package','metadata','export','project','refusal','guest'])
+evidence['generated']=dict.fromkeys(['value','memory','package','sources','metadata','export','project','refusal','guest'])
 totals=json.loads(run(2,'./generate'))+json.loads(run(2,'./selection_inputs'))
 for i,key in enumerate(evidence['generated']):
     evidence['generated'][key]=dict(ok=totals[2*i],err=totals[2*i+1])
@@ -218,13 +255,14 @@ tests=join(sections['work'])+join(['oracle/work'])+vectors('counts')
 evidence["tests"]["wasm"]=int(run(2,"node",oracle/"wasm.js",oracle/"counts.lsrk"))
 replay('work',tests,[('bank[op]+=1','bank[op]+=2'),('WB_VALUE: u64=16777216','WB_VALUE: u64=16777215')])
 fmt=join(sections['refusal']+['oracle/format'])+vectors('errors','refusal')
-replay('refusal',fmt,[('if present:', 'if not present:'),('fields[2]=1','fields[2]=0'),('fields[1]=1','fields[1]=0')])
+replay('refusal',fmt,[('if base_validate(s)!=as_u64(s.len): return 0xffffffff','if false: return 0xffffffff'),('if present:', 'if not present:'),('fields[2]=1','fields[2]=0'),('fields[1]=1','fields[1]=0')])
 vm=join(sections['interp']+['oracle/evaluate','oracle/limits'])+vectors('modules','vm')
 replay('vm',vm,[('high>WB_TABLE-elements','high>=WB_TABLE-elements'),('if tag==8:', 'if tag==15:'),('return 18','return 0'),('if code==106:', 'if code==107:')])
 adapter()
 compile_rs('json_inputs',oracle/'json_inputs.rs','serde_json')
 compile_rs('cli_oracle',oracle/'cli.rs','sha2 tempfile contract')
-cli=join(sections['cli']+['oracle/cli_cases'])+vectors('publication')+vectors('diagnostics')
+cli=join(sections['cli']+['oracle/guest_cases','oracle/cli_cases'])+vectors('publication')+vectors('diagnostics')
+guest_probe()
 replay('cli',cli,[('if code==19: return wb_put','if code==29: return wb_put'),('if step==2 and not trace','if step==2 and trace'),('if mode==0: return 1','if mode==0: return 2'),('if len>input.len-15','if len>=input.len-15'),('if fallback!=1','if fallback==1'),('if step==6 and packed','if step==5 and packed')])
 integrated()
 (root/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')

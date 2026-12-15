@@ -159,3 +159,38 @@ pub fn test_wb_rust_escapes() -> bool:
 	if wb_pattern_text(s: b"\\u{D800}", edit dst: bytes.as_mut_slice())!=WB_BAD: return false
 	if wb_pattern_text(s: b"\\x80", edit dst: bytes.as_mut_slice())!=WB_BAD: return false
 	return wb_pattern_text(s: b"\\u{_1}", edit dst: bytes.as_mut_slice())==WB_BAD
+
+pub fn test_wb_sources() -> bool:
+	facets fuel
+	var ids: FixedArray[u32,6]=fixed_new()
+	var offsets: FixedArray[u32,7]=fixed_new()
+	offsets[1]=1
+	offsets[2]=3
+	offsets[3]=4
+	offsets[4]=4
+	offsets[5]=5
+	offsets[6]=6
+	let n=wb_sources(text: b"za\x00baa", ends: offsets.as_slice(), edit ids: ids.as_mut_slice())
+	if n!=5 or ids[0]!=3 or (ids[1]!=4 and ids[1]!=5) or ids[2]!=1 or ids[3]!=2 or ids[4]!=0: return false
+	if wb_sources(text: b"za\x00baa", ends: offsets.as_slice(), edit ids: ids.as_mut_slice().take_mut(5))!=WB_BAD: return false
+	offsets[4]=2
+	if wb_sources(text: b"za\x00baa", ends: offsets.as_slice(), edit ids: ids.as_mut_slice())!=WB_BAD: return false
+	return wb_sources(text: b"", ends: offsets.as_slice().take(1), edit ids: ids.as_mut_slice())==0
+
+pub fn test_wb_prepare() -> bool:
+	if wb_prepare(step: 0, argc: 0, package: 0, failed: false, entry_error: b"", source: false)!=10: return false
+	if wb_prepare(step: 0, argc: 1, package: 0, failed: false, entry_error: b"", source: false)!=1: return false
+	if wb_prepare(step: 1, argc: 1, package: 0, failed: false, entry_error: b"", source: false)!=3: return false
+	if wb_prepare(step: 1, argc: 2, package: 0, failed: false, entry_error: b"", source: false)!=10: return false
+	if wb_prepare(step: 1, argc: 3, package: 0, failed: false, entry_error: b"", source: false)!=2: return false
+	if wb_prepare(step: 2, argc: 3, package: 0, failed: false, entry_error: b"", source: false)!=8: return false
+	if wb_prepare(step: 3, argc: 1, package: WB_BAD, failed: false, entry_error: b"", source: false)!=11: return false
+	if wb_prepare(step: 3, argc: 1, package: 0, failed: false, entry_error: b"", source: false)!=8: return false
+	for i in 3..<8:
+		if wb_prepare(step: i, argc: 1, package: 1, failed: false, entry_error: b"", source: false)!=i+1: return false
+		if wb_prepare(step: i, argc: 1, package: 1, failed: true, entry_error: b"", source: false)!=9: return false
+	for j in 0..<2:
+		let k=4+j*2
+		if wb_prepare(step: k, argc: 1, package: 1, failed: false, entry_error: b"web.rust-bake-plan", source: false)!=k+2: return false
+		if wb_prepare(step: k, argc: 1, package: 1, failed: false, entry_error: b"web.rust-bake-plan", source: true)!=9: return false
+	return true
