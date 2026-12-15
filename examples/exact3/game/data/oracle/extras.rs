@@ -205,6 +205,37 @@ pub fn diagnostics() {
         }
         emit("spans", w);
     }
+    // A failed field followed by one that fails differently: the first
+    // refusal must stand. Truncated count, bad presence byte, unknown
+    // variant.
+    let one = Shape::Enum(exact_game_data::Enum {
+        id: 43,
+        name: "",
+        variants: vec![Variant {
+            tag: 1,
+            name: "",
+            fields: vec![],
+            retired: Retired::default(),
+            planned: Planned(true),
+        }],
+    });
+    for (first, data) in [
+        (Shape::Seq(Box::new(Shape::U8), Cap::NONE), &[5u8][..]),
+        (Shape::Option(Box::new(Shape::U8)), &[2, 5][..]),
+        (one, &[9, 0, 0, 0, 5][..]),
+    ] {
+        let s = rec(&[(1, first), (2, Shape::Bool)]);
+        let Shape::Record(r) = &s else { unreachable!() };
+        let mut w = Writer::new();
+        w.bytes(&shape_bytes(&s));
+        w.bytes(data);
+        let fields = LoadReport::field_bytes(r, data);
+        outcome(&mut w, fields.as_ref().err().cloned(), 0);
+        for f in fields.unwrap_or_default() {
+            w.bytes(&f);
+        }
+        emit("spans", w);
+    }
 }
 
 fn conversion(
@@ -231,6 +262,15 @@ fn conversion(
         for step in *path {
             w.u32(*step);
         }
+    }
+    // Retired tags of the current shape, keyed by current node as the
+    // overlay passes them.
+    let mut pairs = Vec::new();
+    retired_pairs(b, &mut pairs, &mut 0);
+    w.u32(pairs.len() as u32);
+    for (node, tag) in pairs {
+        w.u64(node);
+        w.u32(tag);
     }
     let mut r = Reader::new(src);
     r.set_fault(fault);
@@ -294,6 +334,71 @@ pub fn conversions() {
             conversion(&z, &z, &count.to_le_bytes(), &[], 0, cap, good);
         }
     }
+    // Retired saved fields are skipped by their saved shape, in order and
+    // reordered; a dropped field that is not retired is refused; a tag
+    // retired on another declaration of the same id does not count.
+    let retire = |s: &Shape, tags: &[u32]| {
+        let mut s = s.clone();
+        if let Record(r) = &mut s {
+            r.retired = Retired(tags.to_vec());
+        }
+        s
+    };
+    let kept = rec(&[(7, U16), (3, Bool)]);
+    for tags in [&[4u32][..], &[], &[5]] {
+        conversion(&a, &retire(&kept, tags), &[3, 5, 6, 1], &[], 0, u32::MAX, good);
+        conversion(&a, &retire(&kept, tags), &[3, 5, 6, 1], &[(&[3], 9)], 0, u32::MAX, good);
+    }
+    // Classification refuses a dropped field before any field is read,
+    // so truncated input after it still reports the dropped tag.
+    conversion(&a, &retire(&kept, &[]), &[3, 5], &[], 0, u32::MAX, good);
+    let turned = rec(&[(3, Bool), (7, U16)]);
+    conversion(&a, &retire(&turned, &[4]), &[3, 5, 6, 1], &[(&[7], 5)], 0, u32::MAX, good);
+    let nested = rec(&[(1, a.clone()), (2, retire(&kept, &[4]))]);
+    let other = rec(&[(1, retire(&kept, &[4])), (2, a.clone())]);
+    let now = rec(&[(1, kept.clone()), (2, retire(&kept, &[4]))]);
+    for old in [&nested, &other] {
+        conversion(old, &now, &[3, 5, 6, 1, 4, 0, 1], &[], 0, u32::MAX, good);
+    }
+    // Enums: a known variant, an unknown one, and a variant whose current
+    // declaration reorders its payload.
+    let en = |fields: &[(u32, Shape)]| {
+        Enum(exact_game_data::Enum {
+            id: 41,
+            name: "",
+            variants: vec![
+                Variant { tag: 1, name: "", fields: vec![], retired: Retired::default(), planned: Planned(true) },
+                Variant {
+                    tag: 2,
+                    name: "",
+                    fields: fields
+                        .iter()
+                        .map(|(tag, s)| Field { tag: *tag, name: "", shape: s.clone(), default: None })
+                        .collect(),
+                    retired: Retired::default(),
+                    planned: Planned(true),
+                },
+            ],
+        })
+    };
+    let e1 = en(&[(4, U8), (6, U16)]);
+    let e2 = en(&[(6, U16), (4, U8)]);
+    for src in [&[1u8, 0, 0, 0][..], &[2, 0, 0, 0, 9, 1, 2], &[9, 0, 0, 0], &[2, 0, 0]] {
+        conversion(&e1, &e1, src, &[], 0, u32::MAX, good);
+        conversion(&e1, &e2, src, &[], 0, u32::MAX, good);
+        conversion(&e1, &e1, src, &[(&[2, 6], 3)], 1, u32::MAX, good);
+    }
+    // Holes under zero-width items take the counted fast path.
+    let z = Seq(Box::new(rec(&[])), Cap::NONE);
+    for mode in [0, 1, 2] {
+        conversion(&z, &z, &[5, 0, 0, 0], &[(&[3], 7)], mode, u32::MAX, good);
+        conversion(&z, &z, &[5, 0, 0, 0], &[(&[1], 6), (&[4], 7)], mode, u32::MAX, good);
+        conversion(&z, &z, &[2, 0, 0, 0], &[(&[3], 7)], mode, u32::MAX, good);
+    }
+    // More holes than a sequence holds: a hole at a place the value lacks.
+    let s = Seq(Box::new(U8), Cap::NONE);
+    conversion(&s, &s, &[1, 0, 0, 0, 9], &[(&[0], 1), (&[1], 2)], 0, u32::MAX, good);
+    conversion(&s, &s, &[2, 0, 0, 0, 9, 8], &[(&[0], 1), (&[1], 2)], 0, u32::MAX, good);
 }
 
 fn describe(s: &Shape, w: &mut Writer, name: &str) {
@@ -388,6 +493,14 @@ pub fn views() {
     ] {
         view(&cur, &a, b)
     }
+    // A failed leaf followed by a field that fails differently: the
+    // first refusal and its position must stand.
+    for (first, a) in [
+        (Shape::Str(Cap::NONE), &[1u8, 0, 0, 0, 255, 5][..]),
+        (Shape::U32, &[5][..]),
+    ] {
+        view(&rec(&[(1, first), (2, Shape::Bool)]), a, &[0, 0, 0, 0, 0]);
+    }
     let en = Shape::Enum(Enum {
         id: 5,
         name: "",
@@ -422,6 +535,48 @@ pub fn views() {
         view(&en, &[2, 0, 0, 0, 3, 5], &b)
     }
     view(&Shape::Array(Box::new(rec(&[])), 100), &[], &[]);
+    // Caller-supplied paths may step past a leaf or into repeated items.
+    let named = |fields: &[(u32, &'static str, Shape)]| {
+        let mut s = rec(&fields.iter().map(|(t, _, s)| (*t, s.clone())).collect::<Vec<_>>());
+        if let Shape::Record(r) = &mut s {
+            for (f, (_, n, _)) in r.fields.iter_mut().zip(fields) {
+                f.name = n;
+            }
+        }
+        s
+    };
+    let inner = named(&[(5, "b", Shape::Bool)]);
+    let tree = named(&[
+        (1, "a", Shape::U8),
+        (2, "c", inner.clone()),
+        (3, "s", Shape::Seq(Box::new(inner.clone()), Cap::NONE)),
+        (4, "o", Shape::Option(Box::new(Shape::Array(Box::new(inner), 2)))),
+        (6, "", Shape::Str(Cap::NONE)),
+    ]);
+    for path in [
+        &[][..],
+        &[1],
+        &[1, 5],
+        &[1, 5, 5],
+        &[2, 5],
+        &[2, 5, 5],
+        &[3, 0, 5],
+        &[3, 5],
+        &[4, 1, 5],
+        &[6, 5],
+        &[6],
+        &[9, 5],
+    ] {
+        let mut w = Writer::new();
+        w.bytes(&shape_bytes(&tree));
+        w.section(|w| describe(&tree, w, ""));
+        w.len(path.len());
+        for t in path {
+            w.u32(*t);
+        }
+        w.str(&tree.path_names(path));
+        emit("pathname", w);
+    }
 }
 
 pub fn migrations() {

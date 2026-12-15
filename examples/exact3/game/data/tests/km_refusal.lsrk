@@ -1,0 +1,47 @@
+// Refusal writer, clamp and sink guards a kmutate fault survived.
+@export_abi
+pub fn test_gd_km_raised_size() -> bool:
+	var big: FixedArray[u8, 2048]=fixed_new()
+	if gd_raised(edit dst: big.as_mut_slice(), size: 1024)!=1024: return false
+	if gd_raised(edit dst: big.as_mut_slice(), size: 1025)!=5 or big.at(4)!=50: return false
+	var small: FixedArray[u8, 10]=fixed_new()
+	if gd_raised(edit dst: small.as_mut_slice(), size: 10)!=10: return false
+	if gd_raised(edit dst: small.as_mut_slice(), size: 11)!=5 or small.at(0)!=69: return false
+	var dst: FixedArray[u8, 64]=fixed_new()
+	let unknown=gd_raise(edit dst: dst.as_mut_slice(), id: 99, a: 0, b: 0, text: b"")
+	if unknown!=5 or dst.at(0)!=69 or dst.at(4)!=50: return false
+	let known=gd_raise(edit dst: dst.as_mut_slice(), id: 10, a: 0, b: 0, text: b"")
+	return known==16 and dst.at(6)==2
+
+@export_abi
+pub fn test_gd_km_clamp_above() -> bool:
+	let high=gd_clamp32(x: 0x40a00000, lo: 0x3f800000, hi: 0x40000000)
+	if high.bits!=0x40000000 or high.code!=0: return false
+	let low=gd_clamp32(x: 0x3f000000, lo: 0x3f800000, hi: 0x40000000)
+	if low.bits!=0x3f800000: return false
+	let inside=gd_clamp64(x: 0x3ff8000000000000, lo: 0x3ff0000000000000, hi: 0x4000000000000000)
+	return inside.bits==0x3ff8000000000000 and inside.code==0
+
+@export_abi
+pub fn test_gd_km_chunk_kinds() -> bool:
+	var word: FixedArray[u8, 8]=fixed_new()
+	if gd_chunk(kind: 8, part: 0, bits: 0, data: b"", edit word: word.as_mut_slice()).code!=2: return false
+	if gd_chunk(kind: 3, part: 0, bits: 0, data: b"\xff", edit word: word.as_mut_slice()).code!=2: return false
+	if gd_chunk(kind: 6, part: 0, bits: 0, data: b"\xff", edit word: word.as_mut_slice()).code!=0: return false
+	let seven=gd_chunk(kind: 7, part: 0, bits: 0, data: b"", edit word: word.as_mut_slice())
+	return seven.code==0 and seven.tag==2 and seven.written==1 and word.at(0)==7
+
+@export_abi
+pub fn test_gd_km_last_events() -> bool:
+	var slot: FixedArray[u8, 1024]=fixed_new()
+	var start=gd_reader()
+	if gd_last(state: start, event: 1, data: b"", edit slot: slot.as_mut_slice()).code!=8: return false
+	if gd_last(state: start, event: 0, data: b"", edit slot: slot.as_mut_slice()).tag!=1: return false
+	var held=gd_reader()
+	held.tag=2
+	if gd_last(state: held, event: 0, data: b"", edit slot: slot.as_mut_slice()).code!=8: return false
+	held.pos=1024
+	let full=gd_last(state: held, event: 3, data: b"", edit slot: slot.as_mut_slice())
+	if full.tag!=2 or full.pos!=1024 or full.code!=0: return false
+	let over=gd_last(state: held, event: 3, data: b"x", edit slot: slot.as_mut_slice())
+	return over.tag==3 and over.pos==5 and over.written==5

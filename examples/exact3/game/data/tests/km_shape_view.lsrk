@@ -1,0 +1,116 @@
+// Schema codec, traversal, path naming and conversion guards a kmutate
+// fault survived. Expected values follow Rust's Shape methods.
+@export_abi
+pub fn test_gd_km_sat_mul_edge() -> bool:
+	if gd_sat_mul(a: 4294967295, b: 4294967296)!=18446744069414584320: return false
+	if gd_sat_mul(a: 4294967296, b: 4294967296)!=GD_MAX: return false
+	return gd_sat_mul(a: 3, b: 5)==15
+
+@export_abi
+pub fn test_gd_km_schema_truncated_tag() -> bool:
+	var nodes: FixedArray[u64, 64]=fixed_new()
+	let cut=gd_shape_decode(src: b"\x0f\x01\x00\x00\x00\x00\x00\x00\x00\x02\x00\x00\x00\x00\x00\x00\x00\x01\x05\x00", edit nodes: nodes.as_mut_slice())
+	if cut.code!=1 or cut.at!=20: return false
+	let many=gd_shape_decode(src: b"\x0f\x01\x00\x00\x00\x00\x00\x00\x00\x09\x00\x00\x00\x00", edit nodes: nodes.as_mut_slice())
+	return many.code==2 and many.why==3 and many.at==9
+
+@export_abi
+pub fn test_gd_km_enum_encode() -> bool:
+	var nodes: FixedArray[u64, 64]=fixed_new()
+	let shape=b"\x10\x29\x00\x00\x00\x00\x00\x00\x00\x02\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x02\x00\x00\x00\x01\x00\x00\x00\x04\x00\x00\x00\x01"
+	if gd_shape_decode(src: shape, edit nodes: nodes.as_mut_slice()).code!=0: return false
+	var dst: FixedArray[u8, 64]=fixed_new()
+	let n=gd_shape_encode(nodes: nodes.as_slice(), root: 0, edit dst: dst.as_mut_slice())
+	return n==shape.len and gd_match(src: dst.as_slice(), pat: shape, at: 0)
+
+@export_abi
+pub fn test_gd_km_skip_unknown_variant() -> bool:
+	var nodes: FixedArray[u64, 64]=fixed_new()
+	let shape=b"\x0f\x01\x00\x00\x00\x00\x00\x00\x00\x02\x00\x00\x00\x01\x00\x00\x00\x10\x29\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x02\x00\x00\x00\x01"
+	if gd_shape_decode(src: shape, edit nodes: nodes.as_mut_slice()).code!=0: return false
+	if gd_measure(edit nodes: nodes.as_mut_slice())==0: return false
+	var stack: FixedArray[u32, 12]=fixed_new()
+	let bad=gd_skip_value(nodes: nodes.as_slice(), src: b"\x09\x00\x00\x00\x05", fault: 0, edit stack: stack.as_mut_slice())
+	if bad.code!=5 or bad.ty!=41 or bad.tag!=9 or bad.pos!=4: return false
+	let ok=gd_skip_value(nodes: nodes.as_slice(), src: b"\x01\x00\x00\x00\x05", fault: 0, edit stack: stack.as_mut_slice())
+	return ok.code==0 and ok.pos==5
+
+@export_abi
+pub fn test_gd_km_path_through_seq() -> bool:
+	var nodes: FixedArray[u64, 32]=fixed_new()
+	if gd_shape_decode(src: b"\x0c\x0f\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x05\x00\x00\x00\x01", edit nodes: nodes.as_mut_slice()).code!=0: return false
+	var path: FixedArray[u32, 2]=fixed_new()
+	path[0]=1
+	path[1]=5
+	var dst: FixedArray[u8, 16]=fixed_new()
+	let n=gd_path_names(nodes: nodes.as_slice(), names: b"\x00\x00\x00\x00\x00\x00\x00\x00\x02\x00\x00\x00hp", path: path.as_slice(), edit dst: dst.as_mut_slice())
+	return n==4 and gd_match(src: dst.as_slice(), pat: b"1.hp", at: 0)
+
+@export_abi
+pub fn test_gd_km_quoted_error_kept() -> bool:
+	var nodes: FixedArray[u64, 32]=fixed_new()
+	if gd_shape_decode(src: b"\x0f\x00\x00\x00\x00\x00\x00\x00\x00\x02\x00\x00\x00\x01\x00\x00\x00\x0b\x02\x00\x00\x00\x01", edit nodes: nodes.as_mut_slice()).code!=0: return false
+	if gd_measure(edit nodes: nodes.as_mut_slice())==0: return false
+	var a=gd_reader()
+	var b=gd_reader()
+	var left: FixedArray[u8, 64]=fixed_new()
+	var right: FixedArray[u8, 8]=fixed_new()
+	var path: FixedArray[u32, 8]=fixed_new()
+	let depth=gd_view(nodes: nodes.as_slice(), names: b"", x: b"\x01\x00\x00\x00\xff", y: b"", edit a:, edit b:, edit left: left.as_mut_slice(), edit right: right.as_mut_slice(), edit path: path.as_mut_slice(), diff: false)
+	return a.code==2 and a.why==4 and a.at==0
+
+// A saved record that repeats a tag is not in order, as Rust's
+// kept_in_order sees two fields aimed at one current field.
+@export_abi
+pub fn test_gd_km_order_repeated_tag() -> bool:
+	var old: FixedArray[u64, 24]=fixed_new()
+	var now: FixedArray[u64, 32]=fixed_new()
+	if gd_shape_decode(src: b"\x0f\x01\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x07\x00\x00\x00\x01", edit nodes: now.as_mut_slice()).code!=0: return false
+	old[0]=15
+	old[1]=1
+	old[2]=2
+	old[4]=24
+	old[6]=as_u64(GD_NONE)
+	old[8]=1
+	old[11]=7
+	old[12]=16
+	old[16]=1
+	old[19]=7
+	old[20]=24
+	var r=gd_reader()
+	if gd_order(edit r:, old: old.as_slice(), now: now.as_slice(), retired: old.as_slice().take(0), p: 0, q: 0): return false
+	old[19]=8
+	if gd_order(edit r:, old: old.as_slice(), now: now.as_slice(), retired: old.as_slice().take(0), p: 0, q: 0) or r.code!=3: return false
+	return true
+
+// A variant node is not a value: a caller table with one as a sequence
+// item is refused as not a shape, before any byte is converted.
+@export_abi
+pub fn test_gd_km_convert_bare_variant() -> bool:
+	var nodes: FixedArray[u64, 16]=fixed_new()
+	nodes[0]=12
+	nodes[4]=16
+	nodes[6]=as_u64(GD_NONE)
+	nodes[7]=as_u64(GD_NONE)
+	nodes[8]=17
+	nodes[12]=16
+	nodes[14]=0
+	var dst: FixedArray[u8, 16]=fixed_new()
+	var placed: FixedArray[u32, 8]=fixed_new()
+	var work: FixedArray[u32, 16]=fixed_new()
+	var steps: FixedArray[u32, 1]=fixed_new()
+	let r=gd_convert(old: nodes.as_slice(), now: nodes.as_slice(), retired: nodes.as_slice().take(0), src: b"\x01\x00\x00\x00", defaults: b"", holes: steps.as_slice().take(0), steps: steps.as_slice(), edit dst: dst.as_mut_slice(), edit placed: placed.as_mut_slice(), edit work: work.as_mut_slice(), mode: 0, fault: 0)
+	return r.code==2 and r.why==6 and r.at==4
+
+// A read that fails is reported before the decoder asks for node
+// workspace: a short count with no node room, then a missing field
+// kind with room for the record alone.
+@export_abi
+pub fn test_gd_km_schema_read_before_room() -> bool:
+	var nodes: FixedArray[u64, 8]=fixed_new()
+	let count=gd_shape_decode(src: b"\x0f\x01\x00\x00\x00\x00\x00\x00\x00\x01", edit nodes: nodes.as_mut_slice().take_mut(0))
+	if count.code!=1 or count.at!=10: return false
+	let wide=gd_shape_decode(src: b"\x0f\x01\x00\x00\x00\x00\x00\x00\x00\x09\x00\x00\x00", edit nodes: nodes.as_mut_slice().take_mut(0))
+	if wide.code!=2 or wide.why!=3: return false
+	let kind=gd_shape_decode(src: b"\x0f\x01\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x07\x00\x00\x00", edit nodes: nodes.as_mut_slice())
+	return kind.code==1 and kind.at==17
