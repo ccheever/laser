@@ -60,9 +60,10 @@ fn fs_operate(edit io: FsIo, log: Slice[u64], edit b: Slice[u8], edit js: Arena[
 
 // The host keeps this record opaque. Publish a new session only after
 // acquiring the lock AND constructing the entire first reply.
-pub fn fs_step(edit session: FsSession, line: Slice[u8], log: Slice[u64], edit b: Slice[u8], pid: u32, reads, eof: bool) -> FsIo:
+pub fn fs_step(edit session: FsSession, line: Slice[u8], log: Slice[u64], edit b: Slice[u8], pid: u32, reads, eof, mac: bool) -> FsIo:
 	facets no_gc, fuel
 	var io=fs_init(pid)
+	io.mac=mac
 	let active=session.base!=0
 	var lock=fs_unheld()
 	if active:
@@ -87,7 +88,7 @@ pub fn fs_step(edit session: FsSession, line: Slice[u8], log: Slice[u64], edit b
 		if reads and not get: io.err=10049
 		let path=fs_field(edit io:, b:, js:, obj: input, key: b"root", missing: 10048)
 		let create=acquire or fs_eq(b:, p: op, s: b"put") or fs_eq(b:, p: op, s: b"retain")
-		root=fs_root(edit io:, log:, edit b:, path:, create:, mac: false)
+		root=fs_root(edit io:, log:, edit b:, path:, create:)
 		let optional=js.at(fs_get(b:, js:, obj: input, key: b"optionalRoot"))
 		if io.err!=0 and optional.tag==5 and not reads: missing=true
 	var value: u32=0
