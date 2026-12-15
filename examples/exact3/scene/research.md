@@ -74,3 +74,12 @@ corresponds to one distinct text fixture. The result excludes full
 table packing, live snapshot installation and arbitrary projection
 callbacks. Lean approved 347 of 499 joined sites. The trace uses fixed
 state and six result words per operation.
+
+## Oracle transition
+
+The merge to ede7efbc kept the initial compiler pin. The new Rust
+recorder runs before any K build. It extracts the reorder fixture and
+both native tab cases from the test sources, links the stock crate and
+writes little-endian inputs and answers in scratch. The larger native
+comparison remains supplementary. Until the new check script runs,
+the ledger conservatively records no earned rungs.
