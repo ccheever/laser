@@ -7,9 +7,10 @@ from collections import Counter
 from pathlib import Path
 
 rust = Path(os.environ['RUST_TREE'])
-proof = Path('evidence.json')
+results=Path(os.environ['SESSION_RESULTS'])
+proof = results/'evidence.json'
 evidence = json.loads(proof.read_text())
-guards = json.loads(Path('oracle/guards.json').read_text())
+guards = json.loads((results/'guards.json').read_text())
 sources = Path('join').read_text().split()
 from sources import joined
 code = joined(sources)
@@ -26,8 +27,9 @@ files = {str(f.relative_to(rust)) for f in (rust/'game/session').rglob('*.rs')}
 assert files == paths and len(paths) == len(rows) == 51, files ^ paths
 for row in rows:
     file = rust / row['rust_path']
-    assert len(file.read_text().splitlines()) == int(row['rust_lines']), file
+    assert file.read_bytes().count(b'\n') == int(row['rust_lines']), file
     assert row['notes'], file
+    assert (row['kind']=='test') == (row['status'] in ['replayed','untouched']), row
     if row['status'] == 'untouched':
         assert row['rung'] == '0'
     else:
@@ -96,3 +98,4 @@ print('Verified',len(samples),'implementation samples and',len(seen),'explained 
 proof.write_text(json.dumps(evidence, indent=2)+'\n')
 print('Verified', len(rows), 'file rows and', len(guards['mutations']) +
       len(evidence['rung2']['witnesses']), 'distinctly labelled mutation runs')
+print('Evidence in',proof)

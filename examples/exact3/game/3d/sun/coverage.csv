@@ -1,0 +1,8 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+game/3d/src/cascade.rs,412,src,partial,2,cascade.lsrk,Camera fits and splits. Shader and declaration not yet verified
+game/3d/src/shadow_quality.rs,161,src,partial,2,shadow_quality.lsrk cascade.lsrk,Constants guard and room invariant. Shader edits pending
+game/3d/tests/cascades.rs,149,test,untouched,0,,Awaiting the sun adapter
+game/3d/tests/cover.rs,68,test,untouched,0,,Awaiting the sun adapter
+game/3d/tests/seams.rs,126,test,untouched,0,,Awaiting the sun adapter
+game/3d/tests/shadow.rs,555,test,untouched,0,,Awaiting the sun adapter
+game/3d/tests/shadow_quality.rs,672,test,untouched,0,,Awaiting the sun adapter

@@ -1,0 +1,121 @@
+const RC_SPILL: u32=0x80000000
+
+fn rc_xyz(x,y,z: u32) -> GMV3:
+	return GMV3(x: f32_from_bits(x),y: f32_from_bits(y),z: f32_from_bits(z))
+
+fn rc_low(b: RcBox3) -> GMV3:
+	return rc_xyz(x: b.lo_x,y: b.lo_y,z: b.lo_z)
+
+fn rc_high(b: RcBox3) -> GMV3:
+	return rc_xyz(x: b.hi_x,y: b.hi_y,z: b.hi_z)
+
+fn rc_box(lo,hi: GMV3) -> RcBox3:
+	return RcBox3(lo_x: f32_to_bits(lo.x),lo_y: f32_to_bits(lo.y),lo_z: f32_to_bits(lo.z),hi_x: f32_to_bits(hi.x),hi_y: f32_to_bits(hi.y),hi_z: f32_to_bits(hi.z))
+
+fn rc_peak(a: GMV3) -> f32:
+	return gm_max(a: gm_max(a: gm_abs(a.x),b: gm_abs(a.y)),b: gm_abs(a.z))
+
+fn rc_vmin(a,b: GMV3) -> GMV3:
+	return GMV3(x: gm_min(a: a.x,b: b.x),y: gm_min(a: a.y,b: b.y),z: gm_min(a: a.z,b: b.z))
+
+fn rc_vmax(a,b: GMV3) -> GMV3:
+	return GMV3(x: gm_max(a: a.x,b: b.x),y: gm_max(a: a.y,b: b.y),z: gm_max(a: a.z,b: b.z))
+
+fn rc_magnitude(a: GMV3) -> GMV3:
+	return GMV3(x: gm_abs(a.x),y: gm_abs(a.y),z: gm_abs(a.z))
+
+fn rc_vec_add(a,b: GMV3) -> GMV3:
+	return gm_v3_add(a:,b:)
+
+fn rc_vsub(a,b: GMV3) -> GMV3:
+	return gm_v3_sub(a:,b:)
+
+fn rc_splat(x: f32) -> GMV3:
+	return GMV3(x:,y: x,z: x)
+
+fn rc_half(a: GMV3) -> GMV3:
+	return gm_v3_scale(a:,k: 0.5)
+
+fn rc_middle(a,b: GMV3) -> GMV3:
+	return rc_vec_add(a: rc_half(a),b: rc_half(b))
+
+@export_abi
+pub fn rc_box_union(a,b: RcBox3) -> RcBox3:
+	return rc_box(lo: rc_vmin(a: rc_low(a),b: rc_low(b)),hi: rc_vmax(a: rc_high(a),b: rc_high(b)))
+
+@export_abi
+pub fn rc_box_valid(b: RcBox3) -> bool:
+	let a=rc_low(b)
+	let z=rc_high(b)
+	return gm_finite3(a) and gm_finite3(z) and a.x<=z.x and a.y<=z.y and a.z<=z.z
+
+fn rc_grid(p: GMV3, cell: f32) -> GMV3:
+	return GMV3(x: gm_floor(p.x/cell),y: gm_floor(p.y/cell),z: gm_floor(p.z/cell))
+
+fn rc_spread(v: u32) -> u32:
+	var a=(v|(v<<16))&0x030000ff
+	a=(a|(a<<8))&0x0300f00f
+	a=(a|(a<<4))&0x030c30c3
+	return (a|(a<<2))&0x09249249
+
+fn rc_morton_key(p: GMV3, radius,cell: f32) -> u32:
+	let v=rc_grid(p:,cell:)
+	if radius>cell*0.5: return RC_SPILL
+	if not (v.x>=-1024.0 and v.x<1024.0 and v.z>=-1024.0 and v.z<1024.0 and v.y>=-256.0 and v.y<256.0): return RC_SPILL
+	let x=as_u32(f64_to_i32_sat(f32_to_f64(v.x))+1024)
+	let y=as_u32(f64_to_i32_sat(f32_to_f64(v.y))+256)
+	let z=as_u32(f64_to_i32_sat(f32_to_f64(v.z))+1024)
+	let low=rc_spread(x&511)|(rc_spread(z&511)<<1)|(rc_spread(y)<<2)
+	return low|((x&512)<<18)|((z&512)<<19)|((x&1024)<<19)|((z&1024)<<20)
+
+@export_abi
+pub fn rc_morton(x,y,z,radius,cell: u32) -> u32:
+	return rc_morton_key(p: rc_xyz(x:,y:,z:),radius: f32_from_bits(radius),cell: f32_from_bits(cell))
+
+fn rc_reflected(v: GMV3) -> bool:
+	return ((v.x<0.0)!=(v.y<0.0))!=(v.z<0.0)
+
+fn rc_pose_finite(p: GMPose) -> bool:
+	return gm_finite3(p.t) and gm_finite3(p.s) and gm_finite(gm_q_dot(a: p.q,b: p.q))
+
+fn rc_vec_eq(a,b: GMV3) -> bool:
+	return a.x==b.x and a.y==b.y and a.z==b.z
+
+fn rc_still(a,b: GMPose) -> bool:
+	return rc_vec_eq(a: a.t,b: b.t) and rc_vec_eq(a: a.s,b: b.s) and a.q.x==b.q.x and a.q.y==b.q.y and a.q.z==b.q.z and a.q.w==b.q.w
+
+fn rc_invalid_box() -> RcBox3:
+	return RcBox3(lo_x: 0x7f800000,lo_y: 0,lo_z: 0,hi_x: 0,hi_y: 0,hi_z: 0)
+
+fn rc_sweep(b: RcBox3, a,z: GMPose) -> RcBox3:
+	if not rc_box_valid(b) or not rc_pose_finite(a) or not rc_pose_finite(z): return rc_invalid_box()
+	let c=rc_middle(a: rc_low(b),b: rc_high(b))
+	let h=rc_vsub(a: rc_half(rc_high(b)),b: rc_half(rc_low(b)))
+	let q=gm_q_normalize(z.q)
+	let v=gm_v3_mul(a: z.s,b: c)
+	var centre=rc_vec_add(a: z.t,b: gm_q_rotate(q:,v:))
+	var ext=h
+	let scale=gm_max(a: rc_peak(a.s),b: rc_peak(z.s))
+	if rc_still(a:,b: z):
+		let r=gm_v3_mul(a: z.s,b: h)
+		let x=rc_magnitude(gm_q_rotate(q:,v: gm_v3_mul(a: r,b: GMV3(x: 1.0,y: 0.0,z: 0.0))))
+		let y=rc_magnitude(gm_q_rotate(q:,v: gm_v3_mul(a: r,b: GMV3(x: 0.0,y: 1.0,z: 0.0))))
+		let w=rc_magnitude(gm_q_rotate(q:,v: gm_v3_mul(a: r,b: GMV3(x: 0.0,y: 0.0,z: 1.0))))
+		ext=rc_vec_add(a: rc_vec_add(a: x,b: y),b: w)
+	else:
+		if rc_reflected(a.s)!=rc_reflected(z.s): return rc_invalid_box()
+		let u=gm_v3_mul(a: a.s,b: c)
+		let mid=rc_middle(a: u,b: v)
+		let e=gm_q_rotate(q: gm_q_normalize(a.q),v: mid)
+		let f=gm_q_rotate(q:,v: mid)
+		let movement=gm_v3_length(rc_vsub(a: z.t,b: a.t))+gm_v3_length(rc_vsub(a: f,b: e))+gm_v3_length(rc_vsub(a: v,b: u))
+		ext=rc_splat(movement*0.5+scale*gm_v3_length(h))
+		centre=rc_vec_add(a: rc_vec_add(a: rc_middle(a: a.t,b: z.t),b: rc_half(e)),b: rc_half(f))
+	let m=gm_max(a: gm_max(a: rc_peak(a.t),b: rc_peak(z.t)),b: gm_max(a: rc_peak(centre),b: rc_peak(c)*scale))
+	ext=rc_vec_add(a: gm_v3_scale(a: ext,k: 1.0001),b: rc_splat(0.0001+m*0.000002))
+	return rc_box(lo: rc_vsub(a: centre,b: ext),hi: rc_vec_add(a: centre,b: ext))
+
+@export_abi
+pub fn rc_world_box(b: RcBox3, pair: Slice[u32]) -> RcBox3:
+	if pair.len<20: return rc_invalid_box()
+	return rc_sweep(b:,a: rc_pose_value(src: pair),z: rc_pose_value(src: pair.tail(10)))

@@ -1,17 +1,22 @@
 {
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
-  "compiler_sha256": "61abc2236d7afa30b876c3920b2e191949c3a4b4f26ab65957f31af5d7dfd143",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "tools": [
+    "rustc --version",
+    "cat $KPORT/compiler-pin"
+  ],
+  "compiler_pin": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "compiler_sha256": "d8c911b22d5a7ea2a6d8d7197db041f5b35aeaa6051439f45d4c5231b563f1f4",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "package": "exact-session-host-engine",
-  "source_sha256": "ff3ac17d9aef7e4169c99524adc61bcabca84a0468877871888fb908c9655fde",
+  "source_sha256": "8ea3917278be8d685134c5b2ce34f9dcc3b6be126360ff029ff97482d723fe0c",
   "rung1": {
     "commands": [
       "$LASER verify $CARGO_TARGET_DIR/exact-session-host-engine/port.lsrk --lean --json",
       "$LASER build $CARGO_TARGET_DIR/exact-session-host-engine/port.lsrk --release --lean --emit-abi $CARGO_TARGET_DIR/exact-session-host-engine/abi --static-lib $CARGO_TARGET_DIR/exact-session-host-engine/abi/libport.a"
     ],
-    "approved": 284,
-    "residual": 136
+    "approved": 1024,
+    "residual": 555
   },
   "rung2": {
     "commands": [
@@ -49,14 +54,19 @@
       "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant.lsrk --json"
     ],
     "observed": 92,
     "oracle_cases": 14,
-    "vectors_sha256": "89cf3d82afa9a3e074d6c150a36c6c61a77351e413ced7c32cf325d91988f128",
-    "vectors": 161,
-    "private_tests": 9,
-    "tests": 161,
+    "corpus_sha256": "ce02420df7c6168ce9f8eb5a6f00a0cb1cd9b33aedbf6a9d9e5ec40fa3d2707e",
+    "vectors_sha256": "d9959e4979143274ed191718e59f44a9426ce6c3c47e413effe64bda89838ec8",
+    "vectors": 168,
+    "private_tests": 16,
+    "tests": 168,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -64,8 +74,8 @@
     ],
     "rejected": [
       [
-        "moved and ea_delivered",
-        "true and ea_delivered",
+        "moved and host_admits",
+        "true and host_admits",
         3
       ],
       [
@@ -131,7 +141,7 @@
       [
         "if exact: return 0",
         "if exact: return 1",
-        1
+        2
       ],
       [
         "not fresh: return 12",
@@ -166,7 +176,7 @@
       [
         "rows[0]+=1",
         "rows[0]+=0",
-        1
+        2
       ],
       [
         "return current*2",
@@ -217,15 +227,28 @@
         "if previous==count: return SE_INVALID",
         "if previous==count: return 0",
         1
+      ],
+      [
+        "name.len>6 and name.eq_at",
+        "name.len>=6 and name.eq_at",
+        1
+      ],
+      [
+        "if done: return 4",
+        "if done: return 3",
+        1
+      ],
+      [
+        "return not missing and original",
+        "return not missing or original",
+        1
+      ],
+      [
+        "step: 4, revision: 0, ok: true",
+        "step: 3, revision: 0, ok: true",
+        1
       ]
     ]
-  },
-  "wasm32": {
-    "commands": [
-      "$LASER build $CARGO_TARGET_DIR/exact-session-host-engine/test.lsrk --target=wasm32 --lean --release -o $CARGO_TARGET_DIR/exact-session-host-engine/port.wasm",
-      "node oracle/wasm.js $CARGO_TARGET_DIR/exact-session-host-engine/port.wasm"
-    ],
-    "passed": 161
   },
   "rung3": {
     "commands": [
@@ -241,5 +264,12 @@
       "passed": 36,
       "ignored": 0
     }
+  },
+  "wasm32": {
+    "commands": [
+      "$LASER build $CARGO_TARGET_DIR/exact-session-host-engine/test.lsrk --target=wasm32 --lean --release -o $CARGO_TARGET_DIR/exact-session-host-engine/port.wasm",
+      "node oracle/wasm.js $CARGO_TARGET_DIR/exact-session-host-engine/port.wasm"
+    ],
+    "passed": 168
   }
 }

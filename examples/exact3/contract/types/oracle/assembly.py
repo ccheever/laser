@@ -1,5 +1,6 @@
 """Combine the groups in launcher order without modifying a group's tree."""
 import csv
+import json
 from pathlib import Path
 import pieces
 import re
@@ -25,14 +26,15 @@ def groups():
         assert len(set(owned))==len(owned) and not seen.intersection(owned),name
         assert 800<=sum(files[p] for p in owned)<=6000,name
         table=Path("coverage.csv") if name=="lead" else Path(name,"coverage.csv")
+        if r["state"]=="done": assert table.is_file(),table
         if table.is_file():
             ledger=list(csv.DictReader(table.open()))
             claims=[entry["rust_path"] for entry in ledger]
             assert len(claims)==len(set(claims)) and set(claims)<=set(owned),name
-            if name=="lead": assert set(claims)==set(owned)
+            if r["state"]=="done": assert set(claims)==set(owned),name
             assert all(int(e["rust_lines"])==files[e["rust_path"]] for e in ledger),name
         seen.update(owned)
-    assert seen==set(files) and len(files)==67
+    assert seen and seen==set(files)
     return names
 
 def production(name):
@@ -95,7 +97,8 @@ def join(ctx):
     step["inputs"]={str(p):ctx.sha(p) for p in files+pieces.inputs()}
     step["landed"]=[n for n in names if production(n)]
     (ctx.work/"ct.lsrk").write_text(code)
-    for target,args,output in [("native",[],["--static-lib","libjoined.a"]),
+    (ctx.work/"combined").mkdir()
+    for target,args,output in [("native",[],["--static-lib","libjoined.a","--emit-abi","combined"]),
                                ("wasm32",["--target=wasm32"],["-o","ct.wasm"])]:
         step[target]=ctx.verify("ct.lsrk",*args)
         ctx.run(ctx.laser,"build","ct.lsrk","--lean","--release",*args,*output)
@@ -106,6 +109,13 @@ def group_checks(ctx):
     stage=ctx.step("group_checks")
     # Checks can regenerate their own evidence. Run them in a scratch
     # copy so the original remains under the group writer's control.
+    inventory={p["rust_path"]:(int(p["rust_lines"]),p["kind"])
+               for p in csv.DictReader(open("inventory.tsv"),delimiter="\t")}
+    observed={str(p.relative_to(ctx.rust)):p.read_bytes().count(b"\n")+1
+              for p in (ctx.rust/"contract/types").rglob("*.rs")}
+    assert observed=={p:n for p,(n,_) in inventory.items()},set(observed)^set(inventory)
+    stage["files"]=len(observed)
+    stage["lines"]=sum(observed.values())
     named=[g for g in groups() if g!="lead" and (Path(g)/"check.sh").is_file()]
     if not named: return
     mirror=ctx.work/"group_checks/examples/exact3/contract/types"
@@ -113,7 +123,16 @@ def group_checks(ctx):
     for g in named:
         print("Running group",g,flush=True)
         shell='if [[ -n ${LANE_ROOT:-} ]]; then source "$LANE_ROOT/lane-env.sh" || exit 1; fi; source ./check.sh'
+        (mirror/g/"evidence.json").unlink(missing_ok=True)
         output=ctx.run("bash","-c",shell,"./check.sh",cwd=mirror/g)
         (ctx.work/(g+".log")).write_text(output)
-        stage[g]={"passed":True,"script":ctx.sha(Path(g)/"check.sh")}
+        evidence=mirror/g/"evidence.json"
+        # Require the check to produce its own current evidence. The
+        # checkout may contain results for an earlier compiler pin.
+        data=json.loads(evidence.read_text())
+        for key in ("rust_pin","compiler_pin","compiler_sha256"):
+            assert data[key]==ctx.report[key],(g,key,data[key],ctx.report[key])
+        stage[g]={"passed":True,"script":ctx.sha(Path(g)/"check.sh"),
+                  "coverage":ctx.sha(Path(g)/"coverage.csv"),
+                  "evidence":ctx.sha(evidence)}
         print("Passed",g,output.splitlines()[-1][:140] if output else "")

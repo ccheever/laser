@@ -1,9 +1,3 @@
-vendor/num/records.lsrk
-vendor/num/decimal.lsrk
-vendor/num/writer.lsrk
-vendor/num/lib.lsrk
-vendor/num/digits.lsrk
-vendor/num/text.lsrk
 params.lsrk
 resolve.lsrk
 text.lsrk
@@ -17,3 +11,6 @@ tokens.lsrk
 index.lsrk
 entries.lsrk
 columns.lsrk
+shown.lsrk
+owners.lsrk
+refusal.lsrk

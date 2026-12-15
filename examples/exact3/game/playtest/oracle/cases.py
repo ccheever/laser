@@ -50,7 +50,7 @@ fn oracle_trace(key:&str, data:&impl std::fmt::Debug){
 }
 """)
 
-def compare(run, work, game, copy, env):
+def compare(run, work, game, copy, env, cases):
     # This additional pass is independent of the preceding, uninstrumented
     # Cargo runs. Restore the exact integrated source tree afterwards.
     src=copy/'playtest/src'
@@ -78,5 +78,5 @@ def compare(run, work, game, copy, env):
             raise AssertionError((path.name,i,raw[max(0,i-60):i+120],observed[max(0,i-60):i+120]))
         result[path.name]=dict(calls=raw.count(b'.result '),bytes=len(raw),
                                sha256=hashlib.sha256(raw).hexdigest())
-    assert len(result)==19,len(result)
+    assert set(result)=={case.replace('::','-') for case in cases},result.keys()
     return result

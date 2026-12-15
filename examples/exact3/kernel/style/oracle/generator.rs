@@ -553,6 +553,58 @@ fn input_cases() {
     });
     let trial = |schema: &Value| raw_case(&serde_json::to_vec(schema).unwrap());
     trial(&blank);
+    let basis = blank.to_string();
+    for depth in [62, 63, 64, 65, 126, 127, 128, 129] {
+        let nested = format!("{}0{}", "[".repeat(depth), "]".repeat(depth));
+        raw_case(format!("{{\"extra\":{nested},{}", &basis[1..]).as_bytes());
+    }
+    let deep = format!("{}0{}", "[".repeat(65), "]".repeat(65));
+    for (key, value) in [
+        ("nodeTypes", r#"[{"name":"a","id":1,"extra":DEEP}]"#),
+        ("opcodes", r#"[{"name":"b","id":1,"extra":DEEP}]"#),
+        ("props", r#"[{"name":"a","id":1,"kind":"x","more":DEEP}]"#),
+        (
+            "enums",
+            r#"{"z":{"values":[],"default":"","unknown":DEEP}}"#,
+        ),
+        (
+            "styles",
+            r#"[{"field":"a","bit":0,"codec":"dimension","default":"auto","extra":DEEP}]"#,
+        ),
+        (
+            "styles",
+            r#"[{"field":"a","bit":0,"codec":"f32","default":0,"hosts":[{"host":"x","fidelity":"y","why":"z","extra":DEEP}]}]"#,
+        ),
+        ("roles", r#"[{"unknown":DEEP}]"#),
+    ] {
+        let mut schema = blank.clone();
+        schema[key] = serde_json::Value::String("ENTRY".into());
+        let text = schema
+            .to_string()
+            .replace("\"ENTRY\"", &value.replace("DEEP", &deep));
+        raw_case(text.as_bytes());
+    }
+    for bad in ["]", " ", ",]", "null]"] {
+        let k = format!("{{\"extra\":{deep}{bad},{}", &basis[1..]);
+        raw_case(k.as_bytes());
+    }
+    for depth in [60, 61, 62, 63, 64, 124, 125, 127] {
+        let v = format!("{}0{}", "[".repeat(depth), "]".repeat(depth));
+        let value = format!("[[{v}]]");
+        raw_case(
+            basis
+                .replace("\"scale\":[]", &format!("\"scale\":{value}"))
+                .as_bytes(),
+        );
+    }
+    for leaf in ["1e999", "\"\\ud800\"", "true", "null"] {
+        let v = format!("{}{leaf}{}", "[".repeat(66), "]".repeat(66));
+        raw_case(
+            basis
+                .replace("\"scale\":[]", &format!("\"scale\":[[{v}]]"))
+                .as_bytes(),
+        );
+    }
     let mut limit = blank.clone();
     limit["schemaVersion"] = json!(4294967295u32);
     trial(&limit);

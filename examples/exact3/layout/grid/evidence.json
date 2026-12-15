@@ -1,16 +1,18 @@
 {
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "commands": [
     "$LASER build $WORK/names.lsrk --owner GdNames --lean --release --emit-abi $WORK/abi --static-lib $WORK/abi/libgd.a --json",
     "$LASER test $WORK/records.lsrk --json",
+    "$LASER build $WORK/records.lsrk --target=wasm32 --lean --release -o $WORK/records.wasm",
+    "node oracle/imports.js $WORK/records.wasm",
     "$LASER build $WORK/joined.lsrk --lean --release --static-lib $WORK/libjoined.a --json",
     "$LASER build $WORK/tracks.lsrk --release --lean --emit-abi $WORK/abi --static-lib $WORK/abi/libtracks.a --json",
     "$LASER build $WORK/session.lsrk --owner GdTrackSession --release --lean --emit-abi $WORK/abi --static-lib $WORK/abi/libsession.a --json",
     "$LASER build $WORK/sizing.lsrk --owner GdSizing --release --lean --emit-abi $WORK/abi --static-lib $WORK/abi/libsizing.a --json",
     "rustc --version",
-    "printenv GRID_COMPILER_COMMIT",
+    "printenv K_PIN",
     "printenv EXACT3_PIN",
     "cargo build --offline --locked --release -p exact-layout-grid --message-format=json",
     "python3 oracle/provider_check.py tracks replay",
@@ -48,7 +50,8 @@
     "$LASER test $WORK/mutant.lsrk --json",
     "$LASER test $WORK/mutant.lsrk --json",
     "cargo test --offline --locked --target-dir $WORK/integrated -p exact-layout-grid -- --include-ignored",
-    "cargo test --offline --locked --target-dir $WORK/integrated -p exact-layout-block"
+    "cargo test --offline --locked --target-dir $WORK/integrated -p exact-layout-block",
+    "cargo test --offline --locked --target-dir $WORK/integrated -p exact-layout-grid --lib harvest_support -- --nocapture --test-threads=1"
   ],
   "rung3": {
     "bypassed": [
@@ -57,7 +60,8 @@
       "layout/grid/src/repeat.rs",
       "layout/grid/src/placement.rs",
       "layout/grid/src/tracks.rs",
-      "layout/grid/src/sizing.rs"
+      "layout/grid/src/sizing.rs",
+      "layout/grid/src/simple_inline/support.rs"
     ],
     "partial": {
       "layout/grid/src/geometry.rs": [
@@ -89,13 +93,14 @@
       "passed": 192,
       "failed": 0,
       "ignored": 21
-    }
+    },
+    "support_adapter_rows": 2396
   },
   "rung1": {
     "approved": 256,
     "residual": 171,
     "owner": "GdNames",
-    "source_sha256": "a0f6c47067d903a49dcdfca5b1caf83d137c1a58602b7247934efefb145a90cc"
+    "source_sha256": "da4470d21da34877f1efdeda0e08c11d986438232cfaf119a6e45caf21715fd6"
   },
   "schema": {
     "records": 30,
@@ -105,6 +110,7 @@
       "native-asan-ubsan",
       "pilot"
     ],
+    "wasm": 30,
     "sha256": "2418181e227169eeb6c65b91754d896c1c0091a614f39d72a6ab599c8c29a25c"
   },
   "joined": {
@@ -132,34 +138,40 @@
       "sizing/spread.lsrk",
       "sizing/axis.lsrk",
       "sizing/groups.lsrk",
-      "sizing/step.lsrk"
+      "sizing/step.lsrk",
+      "support/columns.lsrk",
+      "support/boxes.lsrk",
+      "support/leaf.lsrk",
+      "support/intrinsic.lsrk",
+      "support/pool.lsrk",
+      "support/guards.lsrk"
     ],
-    "approved": 1674,
-    "residual": 700,
-    "sha256": "db500d17e540d69e264c4631e818bd06027ebd2e4d8cf9ce220fe55765f623a8"
+    "approved": 1964,
+    "residual": 805,
+    "sha256": "5c97333ff6540ad9ef63999e442a811896b24da76d4a05b6e8105097b54ef504"
   },
   "providers": {
     "tracks": {
-      "approved": 701,
-      "residual": 202,
-      "sha256": "124b7b5edf5615e82e7e4c591ba91dc236474ce3d7b5d84ac20635afd338e06b"
+      "approved": 676,
+      "residual": 177,
+      "sha256": "ef46f788a98063749ab83d12716e8436337b68d9db5611e7f9088f06aa395296"
     },
     "session": {
-      "approved": 711,
-      "residual": 226,
-      "sha256": "75e58d3b8182a6044666cf80a7e8d887085aea65947a6c00a6a9a4770c5cb281"
+      "approved": 688,
+      "residual": 202,
+      "sha256": "6a78d9ae5ccb82fd6579a42e1ee5b205ab1821445e5c2dbb2820fd5f9785570e"
     },
     "sizing": {
-      "approved": 376,
-      "residual": 149,
-      "sha256": "8a8c9b47e6e2a9eb5d974fc048eee954403ba97ff4050c9bd8b3db5ef21b851b"
+      "approved": 377,
+      "residual": 152,
+      "sha256": "61dd04674861f4d2f1db95252d13c0b637aaa19caa9ce4483aa1729b0f9893ee"
     }
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "group_evidence": {
     "geometry": {
       "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-      "compiler": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+      "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
       "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
       "rung1": {
         "approved": 930,
@@ -231,20 +243,20 @@
     },
     "tracks": {
       "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-      "compiler": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+      "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
       "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
       "rung1": {
-        "approved": 443,
-        "residual": 115,
-        "sha256": "677012ac33edf4971df6cbe91c647d9e04bc56a7d968bf383742212fe41bda3d",
+        "approved": 576,
+        "residual": 155,
+        "sha256": "52a8bccc6e741064443a3b89d06706656018d719278b4e7ced1b2b0ced919854",
         "owner": {
-          "approved": 453,
-          "residual": 139,
-          "sha256": "b3a835c6679b3acbfe257afe530dd035b7dddaeb2a5f35e3e0b8ce28419dacf8"
+          "approved": 588,
+          "residual": 180,
+          "sha256": "859c6343ee825fd23ff3fab5d67c10ffff92c7261b8dbf7eca333e0eb7c6ad88"
         }
       },
       "rung2": {
-        "tests": 225,
+        "tests": 230,
         "arms": [
           "native-o3",
           "native-asan-ubsan",
@@ -326,7 +338,14 @@
           "track.implicit",
           "track.first",
           "track.clamp",
-          "track.counter"
+          "track.counter",
+          "plan.rollback",
+          "plan.allocate",
+          "track.pattern",
+          "track.slot",
+          "share.overflow",
+          "share.divisor",
+          "share.minimum"
         ],
         "sha256": "51560488eae3bc2c540b86d032a5f57a52de29c32e43178c917ac35db0fdf982"
       },
@@ -348,10 +367,10 @@
       "wasm": {
         "arena_error": [
           "wasm32 clang failed (exit status: 1):",
-          "<stdin>:3335:116: error: unknown type name 'LaserArena'"
+          "<stdin>:3424:116: error: unknown type name 'LaserArena'"
         ],
-        "fixed_storage_tests": 225,
-        "bytes": 440837
+        "fixed_storage_tests": 229,
+        "bytes": 459013
       },
       "harvest": {
         "distinct": 7315,
@@ -359,7 +378,7 @@
         "stock": 65,
         "supplemental": 3
       },
-      "abi_guards": 3,
+      "abi_guards": 6,
       "owner_traces": 124,
       "additional_ignored_block": {
         "passed_each": 1,
@@ -373,7 +392,7 @@
     },
     "place": {
       "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-      "compiler": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+      "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
       "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
       "rung1": {
         "approved": 16,
@@ -602,12 +621,12 @@
     },
     "sizing": {
       "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-      "compiler": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+      "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
       "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
       "rung1": {
-        "approved": 376,
-        "residual": 149,
-        "source_sha256": "bb809e6fd5c0e4b10eb059a559d70a8355ba48f4b3d36e9a1b8982d8207fed0d",
+        "approved": 377,
+        "residual": 152,
+        "source_sha256": "4ebebf8123a6f716fc7827e619673fd36fd9b83a22795b0468dfbc0660c5f60d",
         "owner": "GdSizing",
         "layout_join": {
           "approved": 621,
@@ -615,7 +634,7 @@
         }
       },
       "rung2": {
-        "tests": 76,
+        "tests": 81,
         "arms": [
           "native-o3",
           "native-asan-ubsan",
@@ -820,6 +839,42 @@
           {
             "mutation": "prefix refusal",
             "refused_by": "capacity"
+          },
+          {
+            "mutation": "flex allocation forwarding",
+            "refused_by": "dispatch"
+          },
+          {
+            "mutation": "candidate overwrite",
+            "refused_by": "reuse"
+          },
+          {
+            "mutation": "zero freeze pass",
+            "refused_by": "reuse"
+          },
+          {
+            "mutation": "zero spread",
+            "refused_by": "empty_target"
+          },
+          {
+            "mutation": "empty extra plan",
+            "refused_by": "dispatch"
+          },
+          {
+            "mutation": "unconditional plan",
+            "refused_by": "dispatch"
+          },
+          {
+            "mutation": "step allocation forwarding",
+            "refused_by": "dispatch"
+          },
+          {
+            "mutation": "beyond fit cap",
+            "refused_by": "fit_cap"
+          },
+          {
+            "mutation": "prepare status",
+            "refused_by": "fit_cap"
           }
         ]
       },
@@ -836,13 +891,15 @@
           "passed": 192,
           "failed": 0,
           "ignored": 21
-        }
+        },
+        "adapter_traces": 64
       },
+      "owner_traces": 64,
       "owner_cycles": 96,
       "targets": {
         "arena_error": [
           "wasm32 clang failed (exit status: 1):",
-          "<stdin>:2081:50: error: unknown type name 'LaserArena'"
+          "<stdin>:2094:50: error: unknown type name 'LaserArena'"
         ],
         "bounded_axes": 64,
         "rows_per_array": 32
@@ -855,21 +912,102 @@
       },
       "command": "cd sizing && bash ./check.sh",
       "staged": true
+    },
+    "support": {
+      "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+      "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+      "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+      "rung1": {
+        "approved": 1123,
+        "residual": 341,
+        "source_sha256": "61fa84855d9c539dd1236ce9c0a7877bfc9606cccdc53552a2482b762275da56",
+        "holds": {
+          "approved": 6,
+          "residual": 12,
+          "source_sha256": "ab7398689c1108a460fbac1d8663500eb7d984698a21256523657ddf4789faa3"
+        }
+      },
+      "rung2": {
+        "vectors": 2487,
+        "tests": 111,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "wasm": 2452,
+        "rejected": [
+          "1\trow.first==1\trow.first==2",
+          "1\trow.last==1\trow.last==2",
+          "1\tcount<1 or start+count>as_i64(ncols)\tcount<1 or start+count>=as_i64(ncols)",
+          "1\tspan>as_i64(ncols)\tspan>=as_i64(ncols)",
+          "1\tcol.last-col.first\tcol.last-col.first+1",
+          "1\tif col.first<1:\tif col.first<0:",
+          "2\t(a|b|c|d)&0x7fffffff\t(a|b|c)&0x7fffffff",
+          "3\tif not preferred.ok: return 0\tif not preferred.ok: return 1",
+          "3\tx.size=gd_cold_clamp(s: x, raw: t)\tx.size=0",
+          "3\tiy=y.edges\tiy=0",
+          "3\ty.definite=x.definite\ty.definite=false",
+          "3\ts.definite=(flags&8)!=0\ts.definite=true",
+          "3\tif v[p+3]>1: return s\tif v[p+3]>2: return s",
+          "3\t(v[1]&1)!=0: return 0\t(v[1]&1)>1: return 0",
+          "4\t(opt&56)==16\t(opt&56)==0",
+          "4\tif w!=maximum:\tif w==maximum:",
+          "4\tif h!=natural:\tif h==natural:",
+          "4\tif y.definite: dst[2]\tif not y.definite: dst[2]",
+          "4\tv[at+5]\tv[at+3]",
+          "4\tlet fitted=gd_clamp_unit(value: offer, low:, high:)\tlet fitted=low",
+          "4\tif (opt&65)!=0:\tif (opt&1)!=0:",
+          "4\tif v[12]==0: return 0\tif v[12]!=0: return 0",
+          "5\tif action==0 and mode==2:\tif action==0 and mode==1:",
+          "5\tif exact and (flags&66)!=0:\tif exact and (flags&64)!=0:",
+          "5\tif (flags&6)==6 or\tif (flags&6)==2 or",
+          "5\tif (flags&65536)!=0:\tif (flags&65536)==0:",
+          "5\tif row and (flags&14336)!=0:\tif row and (flags&14336)==0:",
+          "5\tif (flags&17408)!=0:\tif (flags&17408)==0:",
+          "5\tif (flags&512)!=0:\tif (flags&512)==0:",
+          "5\tif (flags&185)!=0:\tif (flags&185)==0:",
+          "5\tif (flags&32768)!=0:\tif (flags&32768)==0:",
+          "5\tif v[26]>1:\tif v[26]>2:",
+          "5\tsum: s[p+7]==1\tsum: s[p+7]!=0",
+          "5\tif s[p+9]!=0:\tif s[p+9]==0:",
+          "5\tif v[31]!=LA_OVERFLOW_VISIBLE\tif v[31]==LA_OVERFLOW_VISIBLE",
+          "5\tif signed_value: return as_i64(a)+as_i64(b)\tif signed_value: return as_i64(a)",
+          "5\tif s[p+3]<s[p+2]:\tif s[p+3]+1<s[p+2]:",
+          "5\tdepth>GD_MAX_MIN_PROBE_DEPTH\tdepth>=GD_MAX_MIN_PROBE_DEPTH",
+          "6\tdata[0]!=0 or data[1]!=0\tdata[0]!=0 and data[1]!=0",
+          "6\tif data[i]!=0: return 0\tif data[i]>1: return 0",
+          "6\tif keep>64: keep=64\tif keep>64: keep=63",
+          "6\tstate[8]=1\tstate[8]=0",
+          "7\tif op==2: ids[index]=0\tif op==2: ids[index]=old",
+          "7\ts.next_id=i+1\ts.next_id=i",
+          "7\tif refs.has_root!=0: return GD_BAD_HOLD\tif refs.has_root==0: return GD_BAD_HOLD",
+          "7\trefs.count=refs.count-1\trefs.count=refs.count+1",
+          "7\tif s.draining or index>=s.pre.count:\tif s.draining or index+1>=s.pre.count:",
+          "7\ts.first_held=s.first_held+1\ts.first_held=s.first_held+0"
+        ],
+        "vector_sha256": "dbe488e6829caf983ddbe698d18b6622ab099fbfa5eb9dd92d8dccf11726a2b1"
+      },
+      "rung3": "See ../evidence.json for the combined overlay",
+      "owner_cycles": 35,
+      "command": "cd support && bash ./check.sh",
+      "staged": false
     }
   },
   "groups": {
     "geometry": 0,
     "tracks": 0,
     "place": 0,
-    "sizing": 0
+    "sizing": 0,
+    "support": 0
   },
   "provider_checks": {
     "tracks": {
-      "replay": 229,
+      "replay": 233,
       "owner": 124
     },
     "sizing": {
-      "replay": 91,
+      "replay": 96,
       "owner": 96
     }
   },
@@ -877,7 +1015,7 @@
     "wasm_identifiers": 127,
     "wasm_table_error": [
       "wasm32 clang failed (exit status: 1):",
-      "<stdin>:1708:30: error: unknown type name 'LaserArena'"
+      "<stdin>:1721:30: error: unknown type name 'LaserArena'"
     ],
     "arena_limit_passed": 1,
     "arena_limit_arms": [
@@ -916,35 +1054,6 @@
       "repeat_names_reject\tif copies==0: return 0\tif copies==0: copies=1",
       "merge\tif count>2147483647: return 2147483647\tif count>2147483647: return 0",
       "seed_0\tif name.kind==3 and name.value>0\tif name.kind==3 and name.value>=4294967295"
-    ]
-  },
-  "verification_runs": {
-    "combined": "737ee4492",
-    "follow_up": "872e61905",
-    "refreshed": [
-      "geometry",
-      "provider_checks",
-      "rung3"
-    ],
-    "commands": [
-      "$LASER build $WORK/names.lsrk --owner GdNames --lean --release --emit-abi $WORK/abi --static-lib $WORK/abi/libgd.a --json",
-      "$LASER test $WORK/records.lsrk --json",
-      "$LASER build $WORK/joined.lsrk --lean --release --static-lib $WORK/libjoined.a --json",
-      "$LASER build $WORK/tracks.lsrk --release --lean --emit-abi $WORK/abi --static-lib $WORK/abi/libtracks.a --json",
-      "$LASER build $WORK/session.lsrk --owner GdTrackSession --release --lean --emit-abi $WORK/abi --static-lib $WORK/abi/libsession.a --json",
-      "$LASER build $WORK/sizing.lsrk --owner GdSizing --release --lean --emit-abi $WORK/abi --static-lib $WORK/abi/libsizing.a --json",
-      "rustc --version",
-      "printenv GRID_COMPILER_COMMIT",
-      "printenv EXACT3_PIN",
-      "cargo build --offline --locked --release -p exact-layout-grid --message-format=json",
-      "bash geometry/check.sh build",
-      "bash place/check.sh build",
-      "python3 oracle/provider_check.py tracks replay",
-      "python3 oracle/provider_check.py tracks owner",
-      "python3 oracle/provider_check.py sizing replay",
-      "python3 oracle/provider_check.py sizing owner",
-      "cargo test --offline --locked --target-dir $WORK/integrated -p exact-layout-grid -- --include-ignored",
-      "cargo test --offline --locked --target-dir $WORK/integrated -p exact-layout-block"
     ]
   }
 }

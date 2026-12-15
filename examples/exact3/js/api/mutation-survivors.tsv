@@ -1,0 +1,3 @@
+file	line	was	became	reason
+plan.lsrk	31	tag>=5	true	plan_items_as_slice returns an empty range for all scalar tags. Neither the tag>=6 branch nor the nonempty span branch runs for these additional calls.
+plan.lsrk	50	not plan_value_release(edit slots:, cells:, v: root)	false	The freshly decoded list root has one live hold and no aliases or intervening writes. Release succeeds. Both local arenas end here in either case and no handle escapes.

@@ -675,3 +675,92 @@ fn reply_boundaries() {
         let _ = metadata_reply(&b.into_vec());
     }
 }
+
+#[test]
+fn text_before_truncation_or_publication() {
+    // Invalid text has priority over the truncated suffix.
+    for wire in [
+        &b"\x0b\x00\x00\x01\x00\x00\x00\xff"[..],
+        &b"\x01\x01\x00\x00\x00\xff"[..],
+        &b"\x08\x01\x00\x00\x00\xff"[..],
+    ] {
+        assert_eq!(
+            read_outcome(&mut Reader::new(wire)).unwrap_err(),
+            "logic ABI: BadUtf8"
+        );
+    }
+
+    let mut store = Store::new("secret.keep a", []);
+    let mut w = header(2);
+    w.u8(1);
+    w.u32(0);
+    w.u32(1);
+    w.u32(1);
+    w.string("a");
+    w.u8(1);
+    bytes(&mut w, &[0xff]);
+    assert!(matches!(call_reply(&w.into_vec(),&mut store),
+        Err(DataError::Unavailable(message)) if message=="logic ABI: BadUtf8"));
+    assert_eq!(store.reads(), 0);
+
+    let mut s = Session::new(Echo);
+    let mut recorders = draw::Recorders::default();
+    let mut bad = header(5);
+    bad.u8(0);
+    bad.u64(77);
+    bad.u32(7);
+    bad.u64(2);
+    bytes(&mut bad, &[0xff]);
+    assert_eq!(
+        s.draw(&mut recorders, &bad.into_vec()).unwrap_err(),
+        "logic ABI: BadUtf8"
+    );
+    assert!(s.output().is_empty());
+    let mut bad = header(5);
+    bad.u32(0);
+    bad.u8(1);
+    bad.u8(1);
+    bytes(&mut bad, &[0xff]);
+    assert_eq!(
+        draw::read_draw_reply(&bad.into_vec()).err().unwrap(),
+        "logic ABI: BadUtf8"
+    );
+}
+
+#[test]
+fn empty_deep_values_and_truncated_streams() {
+    // At depth 64 an empty collection has no depth-65 child.
+    for tag in [6, 7] {
+        let mut wire = vec![0];
+        wire.extend([5; 64]);
+        wire.extend([tag, 0, 0, 0, 0]);
+        assert!(read_result(&mut Reader::new(&wire)).is_ok());
+    }
+    for tag in [7, 8, 16, 17] {
+        let mut wire = Writer::default();
+        wire.u8(tag);
+        bytes(&mut wire, &[255]);
+        assert_eq!(
+            read_result(&mut Reader::new(&wire.into_vec())).unwrap_err(),
+            "logic ABI: BadUtf8"
+        );
+    }
+    let mut bad = header(0);
+    bytes(&mut bad, &[0xff]);
+    assert_eq!(
+        metadata_reply(&bad.into_vec()).unwrap_err(),
+        "logic ABI: BadUtf8"
+    );
+
+    let mut wire = Writer::default();
+    wire.u8(9);
+    wire.u32(1);
+    wire.u8(0);
+    wire.string("");
+    wire.string("GET");
+    wire.string("ws:");
+    wire.u32(0);
+    wire.u32(0);
+    // Missing protocol count after a valid body.
+    assert!(read_result(&mut Reader::new(&wire.into_vec())).is_err());
+}

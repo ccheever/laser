@@ -1,0 +1,214 @@
+// A branch owns up to 32 children. Each leaf has one (block, used)
+// pair. The game lends aligned arrays of opaque Copy values for these
+// block numbers. No typed address crosses a call. Actions 1 writable,
+// 2 new binding, 3 detached binding, 4 reserve and retry, 0 refused.
+record GcPagesBlock:
+	action: u32
+	block: u32
+	row: u32
+	width: u32
+	count: u32
+	trim: u32
+	need: u32
+	spine: u32
+
+@export_abi
+pub fn gc_pages_block_width(size: u64) -> u32:
+	if size>128: return 64
+	return 512
+
+@export_abi
+pub fn gc_pages_blocks_new(edit p: Slice[u64], size: u64) -> u64:
+	let h=gc_paged_map_new(edit p:)
+	if h!=0:
+		let a=as_u32(h)
+		p[a+6]=as_u64(gc_pages_block_width(size))
+		let node=as_u32(p[a+3])
+		p[node+2]=1
+		p[node+6]=0
+		p[node+7]=0
+	return h
+
+@export_abi
+pub fn gc_pages_block_at(p: Slice[u64], h: u64, slot: u32) -> GcPagesBlock:
+	let a=gc_pages_root(p:, h:)
+	var r=GcPagesBlock(action: 0, block: 0, row: 0, width: 0, count: 0, trim: 0, need: 0, spine: 0)
+	if a==0 or as_u64(slot)>=p[a+2]: return r
+	r.width=as_u32(p[a+6])
+	if r.width!=64 and r.width!=512: return r
+	r.block=slot/r.width
+	r.row=slot%r.width
+	r.count=as_u32(p[a+2])-slot
+	if r.count>r.width-r.row: r.count=r.width-r.row
+	r.action=1
+	return r
+
+// op 0 write, 1 append at len, 2 take the tail. The path is private
+// before returning a writable cell. Reserve for a split and both paths
+// before touching the first edge. The last empty leaf stays allocated.
+@export_abi
+pub fn gc_pages_block_write(edit p: Slice[u64], h: u64, slot, op: u32) -> GcPagesBlock:
+	facets fuel
+	var r=GcPagesBlock(action: 0, block: 0, row: 0, width: 0, count: 0, trim: 0, need: 0, spine: 0)
+	let a=gc_pages_root(p:, h:)
+	if a==0 or op>2: return r
+	r.width=as_u32(p[a+6])
+	if r.width!=64 and r.width!=512: return r
+	let n=as_u32(p[a+2])
+	if op==1:
+		if slot!=n or n==4294967295: return r
+	else:
+		if slot>=n: return r
+		if op==2 and slot!=n-1: return r
+	let root=as_u32(p[a+3])
+	let height=as_u32(p[root+1])
+	let pages=2*height+3
+	let room=gc_pages_room(p)
+	if room<pages:
+		r.action=4
+		r.need=pages-room
+		return r
+	r.block=slot/r.width
+	r.row=slot%r.width
+	r.action=1
+	if op==1 and r.row==0 and slot!=0: r.action=2
+	var node=root
+	let shift: u32=height*5
+	if as_u64(r.block)==(as_u64(1)<<shift):
+		let up=gc_pages_alloc(edit p:, height: height+1)
+		p[up+2]=1
+		p[up+6]=0
+		p[up+7]=as_u64(node)
+		node=up
+	else:
+		if height!=0 and p[root]!=1: r.spine=as_u32(p[root+2])
+		node=gc_pages_own(edit p:, node: root)
+	p[a+3]=as_u64(node)
+	var path: FixedArray[u32, 7]=fixed_new()
+	var d: u32=0
+	while p[node+1]!=0:
+		r.spine=r.spine+1
+		path[d]=node
+		d=d+1
+		let level=as_u32(p[node+1])-1
+		let at=gc_pages_digit(slot: r.block, height: level)
+		let edge=node+7+2*at
+		var child: u32=0
+		if as_u64(at)==p[node+2]:
+			child=gc_pages_alloc(edit p:, height: level)
+			p[edge-1]=as_u64(r.block)
+			p[node+2]=p[node+2]+1
+		else:
+			let old=as_u32(p[edge])
+			if level!=0 and p[old]!=1: r.spine=r.spine+as_u32(p[old+2])
+			child=gc_pages_own(edit p:, node: old)
+			if level==0 and child!=old: r.action=3
+		p[edge]=as_u64(child)
+		node=child
+	if d==0 and node!=root: r.action=3
+	p[node+2]=1
+	p[node+6]=as_u64(r.block)
+	if op==1:
+		p[a+2]=as_u64(n+1)
+		p[node+7]=as_u64(r.row+1)
+	r.count=as_u32(p[node+7])-r.row
+	if op==2:
+		p[a+2]=as_u64(slot)
+		p[node+7]=as_u64(r.row)
+		if r.row==0 and slot!=0:
+			r.trim=1
+			while d>0:
+				let _=gc_pages_free(edit p:, a: node)
+				d=d-1
+				node=path[d]
+				p[node+2]=p[node+2]-1
+				if p[node+2]!=0: break
+			let top=as_u32(p[a+3])
+			if p[top+2]==1:
+				p[a+3]=p[top+7]
+				let _=gc_pages_free(edit p:, a: top)
+	return r
+
+// After taking a tail, a moved cell must overwrite its old key's
+// slot before the directory can redirect the moved key.
+@export_abi
+pub fn gc_pages_move_tail(slot, tail: u32) -> bool:
+	return slot!=tail
+
+// Suspend the paired walk only on unshared leaves. The two roots may
+// be independent loans or two versions in the same pool. A shallower
+// tree occupies the leftmost path of the taller one.
+@export_abi
+pub fn gc_pages_blocks_next(left, right: Slice[u64], now, was: u64, shared: bool, edit path: Slice[u32]) -> GcPagesRead:
+	facets fuel
+	var r=GcPagesRead(key: 0, slot: 0, kind: 3, visits: 0)
+	if path.len<23: return r
+	if path[0]==0:
+		let a=gc_pages_root(p: left, h: now)
+		let b=gc_pages_root(p: right, h: was)
+		if a==0 or b==0 or left[a+6]!=right[b+6]: return r
+		let x=as_u32(left[a+3])
+		let y=as_u32(right[b+3])
+		path[0]=1
+		path[1]=as_u32(left[x+1])
+		if right[y+1]>left[x+1]: path[1]=as_u32(right[y+1])
+		path[2]=x
+		path[3]=y
+		path[4]=0
+	r.kind=0
+	while path[0]!=0:
+		let top=3*path[0]-1
+		let x=path[top]
+		let y=path[top+1]
+		let at=path[top+2]
+		if at==0: r.visits=r.visits+1
+		if at==32 or (shared and x==y):
+			path[0]=path[0]-1
+			continue
+		let height=path[1]+1-path[0]
+		if height==0:
+			path[0]=path[0]-1
+			if x!=0:
+				r.key=left[x+6]
+				r.slot=as_u32(left[x+7])
+			if y!=0 and right[y+7]>as_u64(r.slot):
+				r.key=right[y+6]
+				r.slot=as_u32(right[y+7])
+			if path[0]!=0: r.kind=1
+			else: r.kind=2
+			return r
+		path[top+2]=at+1
+		let u=gc_pages_child(p: left, node: x, height:, pos: at)
+		let v=gc_pages_child(p: right, node: y, height:, pos: at)
+		if u!=0 or v!=0:
+			path[top+3]=u
+			path[top+4]=v
+			path[top+5]=0
+			path[0]=path[0]+1
+	return r
+
+@export_abi
+pub fn gc_pages_block_sum(sum: u64, bytes: Slice[u8]) -> u64:
+	facets fuel
+	return sum+%gc_pages_entry_digest(bytes)
+
+
+// Same-page relocation reuses the tail loan. A different page needs
+// its own path copy. Present the tail position even on a direct pop.
+@export_abi
+pub fn gc_pages_swap_plan(p: Slice[u64], h: u64, slot: u32) -> GcPagesRead:
+	let dst=gc_pages_block_at(p:, h:, slot:)
+	if dst.action==0: return GcPagesRead(key: 0, slot: 0, kind: 0, visits: 0)
+	let tail=as_u32(p[as_u32(h)+2])-1
+	var kind: u32=1
+	if gc_pages_move_tail(slot:, tail:):
+		kind=2
+		if dst.block!=tail/dst.width: kind=3
+	return GcPagesRead(key: as_u64(dst.row), slot: tail, kind:, visits: 0)
+
+@export_abi
+pub fn gc_pages_blocks_drop(edit p: Slice[u64], h: u64) -> u64:
+	if p.len<4: return 4294967296
+	let free=p[2]
+	if not gc_pages_release(edit p:, h:): return 4294967296
+	return p[2]-free-1

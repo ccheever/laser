@@ -9,11 +9,11 @@ import sys
 import replay
 
 cases = {
-    "interim": ([198], ["cancel", "capacity", "interim_loans"]),
-    "walk": ([198], ["walk", "apply", "walk_loans", "compact"]),
-    "canonical": ([46, 108, 227], ["collision", "tree_loans"]),
-    "canonical_bytes": ([46, 96, 108, 109, 110, 200, 201, 202, 205, 226, 227, 234], ["capacity"]),
-    "receipt": ([109, 110, 111, 113, 197], ["patches", "capacity", "priority", "refusal", "cursor", "last_visit"]),
+    "interim": ([198], ["cancel", "capacity", "interim_loans", "order"]),
+    "walk": ([198], ["walk", "apply", "walk_loans", "hold_limits", "compact"]),
+    "canonical": ([46, 108, 227], ["collision", "tree_loans", "ref_sizes"]),
+    "canonical_bytes": ([46, 96, 108, 109, 110, 200, 201, 202, 205, 226, 227, 234], ["capacity","sizes"]),
+    "receipt": ([109, 110, 111, 113, 197], ["patches", "capacity", "priority", "refusal", "cursor", "last_visit", "pending_slot", "skip_end", "direct_limit"]),
 }
 stem = sys.argv[1]
 ids, private = cases[stem]
@@ -21,6 +21,7 @@ vectors = json.loads(lzma.decompress(Path("oracle/vectors.xz").read_bytes()))
 source = Path(os.environ["SCENE_PREFIX"]).read_text()
 source += "\n".join(Path(f).read_text() for f in Path("SOURCES").read_text().split())
 source += Path("oracle/replay.lsrk").read_text() + Path("oracle/private.lsrk").read_text()
+source += Path("oracle/fault.lsrk").read_text()
 source += replay.tests([vectors[i] for i in ids])[0]
 source += replay.root_tests(Path("oracle/roots.txt").read_text().splitlines())
 # Compile the transitive callees of these tests only.

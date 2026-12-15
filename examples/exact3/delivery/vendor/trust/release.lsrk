@@ -1,6 +1,6 @@
 // Nothing here mutates a pin until BOTH envelopes and the cross-binding
 // have passed. On error the caller may still publish a chain prefix.
-fn trust_release(data,stamp,targets,answers: Slice[u8],root: Slice[u64],keys: Slice[u8],edit r: FixedArray[u64,24],edit epoch: FixedArray[u8,1088],edit dst: Slice[u8]) -> u32:
+fn trust_release(data,stamp,targets,answers: Slice[u8],root: Slice[u64],keys: Slice[u8],edit r: FixedArray[u64,56],edit epoch: FixedArray[u8,64],edit dst: Slice[u8]) -> u32:
   facets no_gc, fuel
   let now=data.read_u64_le(104)
   var floor=r[9]
@@ -19,10 +19,10 @@ fn trust_release(data,stamp,targets,answers: Slice[u8],root: Slice[u64],keys: Sl
     if trust_future(issued: ts[8],now:): return trust_fail(edit r:,code: 47,role: 3,a: ts[8],b: now,c: 0)
     let span=ts[9]-ts[8]
     if span>root[11]: return trust_fail(edit r:,code: 60,role: 3,a: span,b: root[11],c: 0)
-    let signed=trust_threshold(role: 3,group: 2,m: root,keys:,env: tb.as_slice(),msg: stamp.take(as_u32(ts[1])),count: as_u32(ts[2]),answers:,edit r:,edit dst:)
+    let signed=trust_threshold(role: 3,group: 2,m: root,keys:,data:,env: tb.as_slice(),msg: stamp.take(as_u32(ts[1])),count: as_u32(ts[2]),answers:,edit r:,edit dst:)
     if signed!=0: return signed
     if now>=ts[9]: return trust_fail(edit r:,code: 55,role: 0,a: ts[9],b: now,c: 0)
-    reset=r[7]>0 and key_count>0 and r[11]>0 and r[11]<=32 and not trust_overlap(epoch: epoch.as_slice(),size: r[11],keys:,count: key_count)
+    reset=r[7]>0 and key_count>0 and r[11]>0 and r[11]!=TRUST_UNKNOWN and not trust_overlap(data:,r:,root:)
     if not reset and ts[7]<r[7]: return trust_fail(edit r:,code: 56,role: 0,a: ts[7],b: r[7],c: 0)
     let _=trust_sha256_bytes(data: stamp,edit dst: ts_hash.as_mut_slice())
     if not reset and ts[7]==r[7] and r[10]!=0 and not trust_equal(a: ts_hash.as_slice(),x: 0,b: epoch.as_slice(),y: 0,n: 32):
@@ -35,7 +35,7 @@ fn trust_release(data,stamp,targets,answers: Slice[u8],root: Slice[u64],keys: Sl
   let identity=trust_identity(data:,s: targets,m: tg.as_slice(),edit r:,edit dst:)
   if identity!=0: return identity
   if trust_future(issued: tg[8],now:): return trust_fail(edit r:,code: 47,role: 2,a: tg[8],b: now,c: 0)
-  let checked=trust_threshold(role: 2,group: 1,m: root,keys:,env: gb.as_slice(),msg: targets.take(as_u32(tg[1])),count: as_u32(tg[2]),answers:,edit r:,edit dst:)
+  let checked=trust_threshold(role: 2,group: 1,m: root,keys:,data:,env: gb.as_slice(),msg: targets.take(as_u32(tg[1])),count: as_u32(tg[2]),answers:,edit r:,edit dst:)
   if checked!=0: return checked
   let duration=tg[9]-tg[8]
   var max_span=root[12]
@@ -56,10 +56,8 @@ fn trust_release(data,stamp,targets,answers: Slice[u8],root: Slice[u64],keys: Sl
   if automated:
     if reset or r[7]==0:
       r[11]=0
-      for i in 64..<1088:
-        epoch[i]=0
-    let size=r[11]
-    r[11]=trust_union(edit epoch:,size:,keys:,count: key_count)
+    let merged=trust_union(data:,root:,edit r:)
+    r[11]=merged
     r[7]=ts[7]
     r[10]=1
     for i in 0..<32:

@@ -87,6 +87,71 @@ fn encode(step: Step<'_>, v: &mut Vec<u8>) {
 }
 
 fn main() {
+    use exact_store_api::{Refusal::*, StoreKind};
+    let reason = "snapshot ☃";
+    for (tag, detail, recorded, why, error) in [
+        (1, 1025, 0, "", KeyOutOfBounds { bytes: 1025 }),
+        (2, 0, 0, "", ReservedKey),
+        (3, 0, 0, "", BatchOutOfBounds),
+        (
+            4,
+            42,
+            u64::MAX,
+            "",
+            Superseded {
+                requested: 42,
+                recorded: u64::MAX,
+            },
+        ),
+        (5, 0, 0, "", Busy),
+        (6, 0, 0, "", Full),
+        (7, 0, 0, reason, HostFailure(reason.into())),
+        (8, 0, 0, reason, AccessDenied(reason.into())),
+        (9, 0, 0, "", NotAByteStore),
+        (10, 9, 0, "", UnsupportedFormat { version: 9 }),
+        (
+            11,
+            0,
+            0,
+            "",
+            DifferentStoreKind {
+                found: StoreKind::NumberedFiles,
+            },
+        ),
+        (
+            11,
+            1,
+            0,
+            "",
+            DifferentStoreKind {
+                found: StoreKind::NativeFileDirectory,
+            },
+        ),
+        (
+            11,
+            2,
+            0,
+            "",
+            DifferentStoreKind {
+                found: StoreKind::Sqlite,
+            },
+        ),
+        (12, 0, 0, "", DifferentPartition),
+        (13, 0, 0, reason, CannotRecover(reason.into())),
+    ] {
+        let hex = |text: &str| {
+            text.as_bytes()
+                .iter()
+                .map(|b| format!("{b:02x}"))
+                .collect::<String>()
+        };
+        println!(
+            "refusal {tag} {detail} {recorded} x{} {}",
+            hex(why),
+            hex(&error.to_string())
+        );
+    }
+
     exact_store_conformance::drive(
         &exact_store_memory::Directories::default(),
         std::path::Path::new("reference"),

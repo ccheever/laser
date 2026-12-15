@@ -1,0 +1,17 @@
+// The host publishes this byte with release ordering. Wake uses an acquire
+// sample taken immediately before invoking the retained callback.
+@export_abi
+pub fn ce_window_waker_new() -> u8:
+	return 0
+
+@export_abi
+pub fn ce_window_waker_close() -> u8:
+	return 1
+
+@export_abi
+pub fn ce_window_waker_is_closed(closed: u8) -> bool:
+	return closed!=0
+
+@export_abi
+pub fn ce_window_waker_wake(closed: u8) -> bool:
+	return not ce_window_waker_is_closed(closed)

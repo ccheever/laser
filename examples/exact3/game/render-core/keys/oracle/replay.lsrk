@@ -1,0 +1,197 @@
+fn rc_case_shader(v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,5000]=fixed_new()
+	let timed=v.read_u32_le(0)!=0
+	let n=v.read_u32_le(8)
+	let src=v.tail(12).take(n)
+	let k=v.read_u32_le(12+n)
+	let expected=v.tail(16+n).take(k)
+	if k>5000 or k==0: return false
+	if rc_assemble(text: src,timed:,edit dst: dst.as_mut_slice().take_mut(k-1))!=as_u64(k): return false
+	if dst[0]!=0: return false
+	if rc_assemble(text: src,timed:,edit dst: dst.as_mut_slice().take_mut(k))!=as_u64(k): return false
+	if not dst.as_slice().eq_at(0,expected): return false
+	if rc_shader_origin(held: expected,source: expected,suffix: src)!=as_i64(v.read_u32_le(4)): return false
+	if rc_shader_origin(held: src,source: expected,suffix: src)!=-1: return false
+	return rc_shader_origin(held: src,source: src,suffix: expected)==-2
+
+fn rc_case_lineno(v: Slice[u8]) -> bool:
+	return rc_shader_line(as_u64(v.read_u32_le(0)))==as_u64(v.read_u32_le(4))
+
+fn rc_case_hash(v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let h=v.read_u64_le(0)
+	let n=v.read_u32_le(8)
+	let src=v.tail(12).take(n)
+	let key=v.tail(16+n).take(32)
+	var dst: FixedArray[u8,32]=fixed_new()
+	if rc_text_digest(src)!=h: return false
+	if rc_text_key(text: src,edit dst: dst.as_mut_slice().take_mut(31)): return false
+	if not rc_text_key(text: src,edit dst: dst.as_mut_slice()): return false
+	if not dst.as_slice().eq_at(0,key): return false
+	if rc_key_check(present: true,baked: false,dev: true,native: true,digest: h,key:,text: src)!=0: return false
+	if rc_key_check(present: false,baked: true,dev: true,native: true,digest: h,key:,text: src)!=1: return false
+	dst[0]=dst[0]^1
+	if rc_key_check(present: true,baked: true,dev: true,native: true,digest: h^1,key: dst.as_slice(),text: src)!=0: return false
+	if rc_key_check(present: true,baked: false,dev: true,native: true,digest: h^1,key: dst.as_slice(),text: src)!=2: return false
+	if rc_key_check(present: true,baked: false,dev: false,native: true,digest: h^1,key: dst.as_slice(),text: src)!=3: return false
+	return rc_key_check(present: true,baked: false,dev: false,native: false,digest: h^1,key: dst.as_slice(),text: src)==0
+
+fn rc_case_bundle(v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let s=v.tail(8).take(v.read_u32_le(4))
+	let end=rc_bundle_end(s)
+	if end!=v.read_u32_le(0): return false
+	if end==0: return true
+	var pos: u32=12
+	let count=s.read_u32_le(8)
+	for i in 0..<count:
+		let pair=rc_bundle_row(s:,pos:)
+		if as_u32(pair)!=pos+8+s.read_u32_le(pos): return false
+		if as_u32(pair>>32)!=as_u32(pair)+4*s.read_u32_le(as_u32(pair)-4): return false
+		pos=as_u32(pair>>32)+40
+	return end==pos and rc_bundle_row(s:,pos: end)==0
+
+fn rc_case_encode(v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let digest=v.read_u64_le(0)
+	let a=v.read_u32_le(8)
+	let name=v.tail(12).take(a)
+	let b=v.read_u32_le(12+a)
+	let key=v.tail(20+a+b).take(32)
+	let k=v.read_u32_le(52+a+b)
+	let expected=v.tail(56+a+b).take(k)
+	var words: FixedArray[u32,8]=fixed_new()
+	var head: FixedArray[u8,12]=fixed_new()
+	var dst: FixedArray[u8,128]=fixed_new()
+	if k<60 or k>140 or b>32: return false
+	let count=b>>2
+	for i in 0..<8:
+		if i>=count: break
+		words[i]=v.read_u32_le(16+a+4*i)
+	let data=words.as_slice().take(count)
+	if rc_bundle_begin(count: 1,edit dst: head.as_mut_slice().take_mut(11))!=0: return false
+	if rc_bundle_begin(count: 1,edit dst: head.as_mut_slice())!=12: return false
+	if not expected.eq_at(0,head.as_slice()): return false
+	if rc_bundle_append(name:,words: data,key:,digest:,edit dst: dst.as_mut_slice().take_mut(k-13))!=0: return false
+	if rc_bundle_append(name:,words: data,key: key.take(31),digest:,edit dst: dst.as_mut_slice())!=0: return false
+	if rc_bundle_append(name: b"\xff",words: data,key:,digest:,edit dst: dst.as_mut_slice())!=0: return false
+	if rc_bundle_append(name:,words: data,key:,digest:,edit dst: dst.as_mut_slice().take_mut(k-12))!=k-12: return false
+	return expected.eq_at(12,dst.as_slice().take(k-12))
+
+fn rc_case_packed(v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var a: FixedArray[u32,8]=fixed_new()
+	var b: FixedArray[u32,8]=fixed_new()
+	var result: FixedArray[u32,8]=fixed_new()
+	var dst: FixedArray[u8,100]=fixed_new()
+	let steps=b"\x00\x01"
+	for i in 0..<8:
+		a[i]=v.read_u32_le(4+4*i)
+		b[i]=v.read_u32_le(36+4*i)
+	if rc_snippet_pack(slots: 3,steps:,before: a.as_slice(),now: b.as_slice(),edit dst: dst.as_mut_slice())!=0: return false
+	if not v.eq_at(104,dst.as_slice()): return false
+	if not rc_snippet_blend(slots: 3,phase: v.read_u32_le(0),steps:,src: dst.as_slice(),edit dst: result.as_mut_slice()): return false
+	for i in 0..<8:
+		if result[i]!=v.read_u32_le(68+4*i): return false
+	return true
+
+fn rc_case_scope(v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let unscoped=v.read_u32_le(0)!=0
+	let code=v.read_u32_le(4)
+	let size=v.read_u32_le(8)
+	let s=v.tail(12).take(size)
+	let n=v.read_u32_le(12+size)
+	let expected=v.tail(16+size).take(n)
+	var tokens: FixedArray[u64,128]=fixed_new()
+	var flags: FixedArray[u8,128]=fixed_new()
+	var dst: FixedArray[u8,256]=fixed_new()
+	var pos: u32=0
+	var count: u32=0
+	while pos<s.len:
+		let pair=rc_next_token(src: s,pos:)
+		if pair==0: break
+		if count>=128 or as_u32(pair)<=pos: return false
+		tokens[count]=pair
+		count+=1
+		pos=as_u32(pair)
+	let t=tokens.as_slice().take(count)
+	let k=rc_scope(s:,ns: b"ns",t:,unscoped:,edit flags: flags.as_mut_slice().take_mut(count),edit dst: dst.as_mut_slice())
+	if code==1: return k==0xfffffffffffffffe
+	if code==2: return (k>>63)==1 and as_u32(k)<count
+	if k!=as_u64(n) or not dst.as_slice().eq_at(0,expected): return false
+	return rc_scope(s:,ns: b"ns",t:,unscoped:,edit flags: flags.as_mut_slice().take_mut(count),edit dst: dst.as_mut_slice().take_mut(0))==k
+
+pub fn test_rc_key_install() -> bool:
+	facets no_gc, fuel
+	if not rc_key_commit(renderer: 5,slots: 7,prepared: 5,count: 7): return false
+	if rc_key_commit(renderer: 4,slots: 7,prepared: 5,count: 7): return false
+	if rc_key_commit(renderer: 5,slots: 8,prepared: 5,count: 7): return false
+	if rc_record_selections(1) or not rc_record_selections(0): return false
+	if rc_prepare_keys(true) or not rc_prepare_keys(false): return false
+	if rc_key_registration(record: false,pixel: true,declared: true)!=1: return false
+	if rc_key_registration(record: true,pixel: true,declared: false)!=2: return false
+	if rc_key_registration(record: true,pixel: false,declared: false)!=3: return false
+	if rc_key_registration(record: true,pixel: false,declared: true)!=0: return false
+	var a: FixedArray[u32,1]=fixed_new()
+	var b: FixedArray[u32,3]=fixed_new()
+	a[0]=4
+	b[2]=55
+	if rc_selected_words(src: a.as_slice(),timed: true,edit dst: b.as_mut_slice().take_mut(2))!=3 or b[0]!=0: return false
+	if rc_selected_words(src: a.as_slice(),timed: false,edit dst: b.as_mut_slice())!=1 or b[0]!=4 or b[1]!=0: return false
+	if rc_selected_words(src: a.as_slice(),timed: true,edit dst: b.as_mut_slice())!=3: return false
+	return b[0]==4 and b[1]==0xffffffff and b[2]==0
+
+pub fn test_rc_snippet_bounds() -> bool:
+	facets no_gc, fuel
+	var lanes: FixedArray[u32,132]=fixed_new()
+	var bytes: FixedArray[u8,1028]=fixed_new()
+	let fields=b"123456789012345678901234567890123"
+	let a=lanes.as_slice()
+	if rc_snippet_pack(slots: 33,steps: fields,before: a,now: a,edit dst: bytes.as_mut_slice())!=3: return false
+	if rc_snippet_pack(slots: 31,steps: fields.take(32),before: a.take(128),now: a.take(128),edit dst: bytes.as_mut_slice())!=2: return false
+	if rc_snippet_pack(slots: 32,steps: fields.take(32),before: a.take(128),now: a.take(128),edit dst: bytes.as_mut_slice().take_mut(1027))!=4: return false
+	if rc_snippet_pack(slots: 32,steps: fields.take(32),before: a.take(128),now: a.take(128),edit dst: bytes.as_mut_slice())!=0: return false
+	if bytes[1027]!=255: return false
+	if rc_snippet_pack(slots: 1,steps: fields.take(1),before: a.take(3),now: a.take(4),edit dst: bytes.as_mut_slice())!=1: return false
+	if rc_snippet_pack(slots: 1,steps: fields.take(1),before: a.take(4),now: a.take(3),edit dst: bytes.as_mut_slice())!=1: return false
+	var b: FixedArray[u32,4]=fixed_new()
+	if rc_snippet_blend(slots: 1,phase: 0,steps: b"x",src: bytes.as_slice().take(31),edit dst: b.as_mut_slice()): return false
+	if rc_snippet_blend(slots: 1,phase: 0,steps: b"x",src: bytes.as_slice().take(32),edit dst: b.as_mut_slice().take_mut(3)): return false
+	if not rc_snippet_blend(slots: 1,phase: 0,steps: b"x",src: bytes.as_slice().take(32),edit dst: b.as_mut_slice()): return false
+	return rc_snippet_blend(slots: 1,phase: 0,steps: b"",src: b"",edit dst: b.as_mut_slice())
+
+fn rc_case_token(v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let pos=v.read_u32_le(0)
+	let a=v.read_u32_le(4)
+	let b=v.read_u32_le(8)
+	let s=v.tail(16).take(v.read_u32_le(12))
+	let token=rc_next_token(src: s,pos:)
+	return as_u32(token>>32)==a and as_u32(token)==b
+
+pub fn test_rc_text_limits() -> bool:
+	facets no_gc, fuel
+	if rc_shader_origin(held: b"text",source: b"text",suffix: b"text")!=0: return false
+	if rc_shader_origin(held: b"text",source: b"text",suffix: b"no")!=-2: return false
+	var flags: FixedArray[u8,2]=fixed_new()
+	var dst: FixedArray[u8,8]=fixed_new()
+	var t: FixedArray[u64,2]=fixed_new()
+	let s=b"xx"
+	t[0]=2
+	if not rc_token_is(s:,t: t.as_slice(),at: 0,word: s): return false
+	t[0]=3
+	if rc_token_is(s:,t: t.as_slice(),at: 0,word: b"xxx"): return false
+	if rc_scope(s:,ns: b"",t: t.as_slice(),unscoped: false,edit flags: flags.as_mut_slice(),edit dst: dst.as_mut_slice())!=0xffffffffffffffff: return false
+	t[0]=0
+	if not rc_token_is(s:,t: t.as_slice(),at: 0,word: b""): return false
+	if rc_scope(s:,ns: b"",t: t.as_slice().take(1),unscoped: false,edit flags: flags.as_mut_slice(),edit dst: dst.as_mut_slice())!=0xffffffffffffffff: return false
+	t[0]=2
+	t[1]=1
+	if rc_scope(s:,ns: b"",t: t.as_slice(),unscoped: false,edit flags: flags.as_mut_slice(),edit dst: dst.as_mut_slice())!=0xffffffffffffffff: return false
+	if rc_scope(s:,ns: b"",t: t.as_slice(),unscoped: false,edit flags: flags.as_mut_slice().take_mut(1),edit dst: dst.as_mut_slice())!=0xffffffffffffffff: return false
+	if rc_next_token(src: b"\xff",pos: 0)!=0: return false
+	if rc_next_token(src: b"# a\xff",pos: 2)!=0: return false
+	if rc_next_token(src: b"#\n!//\xff",pos: 3)!=0: return false
+	return rc_next_token(src: b"x",pos: 1)==0

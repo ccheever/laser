@@ -1,0 +1,40 @@
+get panic unknown fragment
+with panic unknown fragment
+retain panic unknown fragment
+release panic unknown fragment
+space panic unknown space
+lines panic unknown lines
+exclude panic unknown exclusions
+empty-slot ok None
+set ok ()
+same ok Some(true)
+stale ok None
+set panic attempt to shift left with overflow
+same panic attempt to shift left with overflow
+stale ok None
+set panic attempt to shift left with overflow
+same panic attempt to shift left with overflow
+stale ok None
+set panic attempt to multiply with overflow
+same panic attempt to multiply with overflow
+stale ok None
+set panic attempt to multiply with overflow
+same panic attempt to multiply with overflow
+stale ok None
+cache-absent panic unknown fragment
+cache-foreign panic assertion `left == right` failed\n  left: NodeKey { index: 1, generation: 1 }\n right: NodeKey { index: 0, generation: 0 }
+previous ok Some((FragmentId(0), Epoch(0)))
+previous ok None
+previous ok None
+previous ok None
+previous ok None
+scroll panic assertion failed: min <= max
+live ok 0
+scroll panic assertion failed: min <= max
+live ok 0
+scroll ok None
+live ok 1
+scroll ok Some(0)
+live ok 1
+scroll ok Some(1)
+live ok 1

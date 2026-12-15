@@ -46,6 +46,10 @@ fn sc_strings(p: u32,n: u32) -> bool:
 		if not sc_string(sc_child(p:,i:)): return false
 	return true
 
+fn sc_role_flags(p: u32) -> bool:
+	if not sc_truth(sc_field(p:,key:b"orientation")) or not sc_truth(sc_field(p:,key:b"wraps")) or not sc_truth(sc_field(p:,key:b"press")) or not sc_truth(sc_field(p:,key:b"ends")): return false
+	return true
+
 fn sc_valid_roles() -> bool:
 	let rows=sc_group(b"roles")
 	let n=sc_len(rows)
@@ -60,7 +64,7 @@ fn sc_valid_roles() -> bool:
 		let tab=sc_field(p:,key:b"tabEntry")
 		if sc_len(p)!=18+sc_flag(on:tab!=0,mask:2): return false
 		if not sc_optional(tab) and sc_choice(p:tab,list:b"aria-checked aria-selected")==SC_NONE: return false
-		if not sc_truth(sc_field(p:,key:b"orientation")) or not sc_truth(sc_field(p:,key:b"wraps")) or not sc_truth(sc_field(p:,key:b"press")) or not sc_truth(sc_field(p:,key:b"ends")): return false
+		if not sc_role_flags(p): return false
 		let roles=sc_field(p:,key:b"memberRoles")
 		let tags=sc_field(p:,key:b"memberTags")
 		if not sc_strings(p:roles,n:SC_NONE) or not sc_strings(p:tags,n:SC_NONE) or sc_len(roles)+sc_len(tags)==0: return false
@@ -142,14 +146,18 @@ fn sc_valid_enums() -> bool:
 			if sc_same(a:v,b:d) or sc_index(rows:values,key:v,col:SC_NONE)==SC_NONE: return false
 	return true
 
+fn sc_enum_default(e,d: u32) -> bool:
+	if e==0: return false
+	if not sc_optional(d) and (not sc_string(d) or sc_index(rows:sc_field(p:e,key:b"values"),key:d,col:SC_NONE)==SC_NONE): return false
+	return true
+
 fn sc_valid_style(p: u32) -> bool:
 	let codec=sc_codec(p)
 	if codec==SC_NONE or not sc_hosts(sc_field(p:,key:b"hosts")): return false
 	let d=sc_field(p:,key:b"default")
 	if codec==42:
 		let e=sc_style_enum(p:,keywords:false)
-		if e==0: return false
-		if not sc_optional(d) and (not sc_string(d) or sc_index(rows:sc_field(p:e,key:b"values"),key:d,col:SC_NONE)==SC_NONE): return false
+		if not sc_enum_default(e:,d:): return false
 	if (codec==11 or codec==12) and not sc_optional(d): return false
 	if not sc_optional(sc_field(p:,key:b"keywords")):
 		if codec!=3 or not sc_number(d) or sc_num(d)!=0.0: return false
@@ -186,7 +194,9 @@ fn sc_valid_ids(rows,mode: u32) -> bool:
 	return true
 
 fn sc_path(p: u32,glyph: bool) -> bool:
-	let s=SC_ROM.tail(p+5).take(sc_len(p))
+	return sc_path_bytes(s:SC_ROM.tail(p+5).take(sc_len(p)),glyph:)
+
+fn sc_path_bytes(s: Slice[u8],glyph: bool) -> bool:
 	var command: u8=0
 	var digits=false
 	var drawn=false
@@ -242,13 +252,17 @@ fn sc_valid_symbols() -> bool:
 		if not sc_truth(sc_child(p:row,i:3)) or not sc_path(p:sc_child(p:row,i:2),glyph:true): return false
 	return true
 
+fn sc_material_key(rows,row,name,i: u32) -> bool:
+	if not sc_strings(p:row,n:7) or not sc_key_ok(p:name,digits:false,first:false) or sc_index(rows:,key:name,col:0)!=i: return false
+	return true
+
 fn sc_materials_ok() -> bool:
 	let rows=sc_group(b"materials")
 	let n=sc_len(rows)
 	for i in 0..<n:
 		let row=sc_child(p:rows,i:)
 		let name=sc_child(p:row,i:0)
-		if not sc_strings(p:row,n:7) or not sc_key_ok(p:name,digits:false,first:false) or sc_index(rows:,key:name,col:0)!=i: return false
+		if not sc_material_key(rows:,row:,name:,i:): return false
 		for j in 1..<3:
 			let p=sc_child(p:row,i:j)
 			let s=SC_ROM.tail(p+5).take(sc_len(p))
