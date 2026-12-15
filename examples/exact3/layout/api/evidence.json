@@ -1,6 +1,6 @@
 {
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "passed": false,
   "groups_checked": false,
   "replay": true,
@@ -160,14 +160,14 @@
     ],
     "targets": {
       "native64": {
-        "approved": 7745,
+        "approved": 7759,
         "total": 13698,
-        "residual": 5953
+        "residual": 5939
       },
       "wasm32": {
-        "approved": 7745,
+        "approved": 7759,
         "total": 13698,
-        "residual": 5953
+        "residual": 5939
       }
     },
     "base": {
@@ -531,7 +531,7 @@
       "node oracle/product.mjs combined.wasm",
       "node oracle/accepted.mjs combined.wasm typed.bin",
       "python3 -B oracle/seams.py",
-      "laser test peers.lsrk --target=native64 --json"
+      "laser test peers.lsrk --target=native64 --native-timeout-ms 3600000 --json"
     ],
     "accepted_roots": {
       "calls": 29,
@@ -654,14 +654,14 @@
         "pilot"
       ],
       "native64": {
-        "approved": 2603,
+        "approved": 2606,
         "total": 3994,
-        "residual": 1391
+        "residual": 1388
       },
       "wasm32": {
-        "approved": 2603,
+        "approved": 2606,
         "total": 3994,
-        "residual": 1391
+        "residual": 1388
       },
       "stock_pages": 822,
       "stock_entries": 532,
@@ -693,7 +693,7 @@
       "products": 66112,
       "imports": 0,
       "exports": 300,
-      "bytes": 372935,
+      "bytes": 372859,
       "clang_flags": [
         "-mbulk-memory"
       ]
@@ -713,7 +713,7 @@
     }
   },
   "joined_passed": true,
-  "source_revision": "141a3c19cff0d86f69c811dc305f43f9e5f6519b",
+  "source_revision": "e95c480ded713d08459bfd23d33485ee088a939f",
   "host": {
     "platform": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
     "machine": "x86_64",
