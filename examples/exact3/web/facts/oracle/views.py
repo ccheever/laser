@@ -4,7 +4,7 @@ def boolean(v):
 
 
 def views(row, array, literal):
-    want = row['want']
+    want = row.get('want')
     tag = row['op']
     if tag == 'timers':
         ids = row['ids'] or []
@@ -14,6 +14,8 @@ def views(row, array, literal):
         for i,k in enumerate(want):
             yield f'if web_timers_row({args}, index: {i})!={k}: return false'
         yield f'return web_timers_row({args}, index: {len(want)})==-1'
+    elif tag in ('runtime','list','visit','helpers'):
+        yield from lists(row,array,literal)
     elif tag == 'style':
         yield f"return web_facts_local_style_turn(choice: {boolean(row['choice'])}, length: {boolean(row['length'])})=={boolean(want)}"
     elif tag == 'constants':
@@ -50,3 +52,42 @@ def views(row, array, literal):
         yield 'return true'
     else:
         raise ValueError(tag)
+
+
+def lists(row, array, literal):
+    for field in ('types','fields'):
+        yield from array(field,row[field])
+    args = 'types: types.as_slice(), fields: fields.as_slice()'
+    if row['op'] in ('visit','helpers'):
+        yield from array('slots',row['slots'])
+        data = row['want'].encode()
+        yield f'var dst: FixedArray[u8,{max(1,len(data))}]=fixed_new()'
+        if row['op']=='visit':
+            yield 'var demand: FixedArray[u8,1]=fixed_new()'
+            yield from array('excluded',row['excluded'])
+            yield f"if web_list_visit({args}, slots: slots.as_slice(), excluded: excluded.as_slice().take({len(row['excluded'])}), text: {literal(row['text'])}, edit demand: demand.as_mut_slice(), edit dst: dst.as_mut_slice())!={len(data)}: return false"
+            yield f"if demand[0]!={int(row['demand'])}: return false"
+        else:
+            yield f"if web_list_route_helpers({args}, slots: slots.as_slice(), asked: {boolean(row['asked'])}, finite: {literal(row['finite'].encode())}, edit dst: dst.as_mut_slice())!={len(data)}: return false"
+        if data:
+            yield f'if not dst.as_slice().eq_at(0, {literal(data)}): return false'
+    elif row['op']=='runtime':
+        yield from array('slots',row['slots'])
+        for i,(carrier,asked,dev,want) in enumerate(row['checks']):
+            data = want.encode()
+            yield f'var dst{i}: FixedArray[u8,{max(1,len(data))}]=fixed_new()'
+            yield f"if web_list_runtime({args}, slots: slots.as_slice(), asked: {boolean(asked)}, development: {boolean(dev)}, extended: {boolean(row['extended'])}, carrier: {carrier}, edit dst: dst{i}.as_mut_slice())!={len(data)}: return false"
+            if data:
+                yield f'if not dst{i}.as_slice().eq_at(0, {literal(data)}): return false'
+    else:
+        ty = row['id']
+        yield f"if web_list_contains({args}, ty: {ty})!={boolean(row['contains'])}: return false"
+        yield 'var demand: FixedArray[u8,1]=fixed_new()'
+        for mode,want,asked in row['cases']:
+            data = want.encode()
+            yield f'var dst{mode}: FixedArray[u8,{max(1,len(data))}]=fixed_new()'
+            yield 'demand[0]=0'
+            yield f"if web_list_maximum(mode: {mode}, ty: {ty}, {args}, text: {literal(row['data'])}, value: {literal(row['value'].encode())}, path: {literal(row['path'].encode())}, edit demand: demand.as_mut_slice(), edit dst: dst{mode}.as_mut_slice())!={len(data)}: return false"
+            yield f'if demand[0]!={int(asked)}: return false'
+            yield f'if not dst{mode}.as_slice().eq_at(0, {literal(data)}): return false'
+    yield 'return true'

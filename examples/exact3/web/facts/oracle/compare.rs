@@ -5,6 +5,9 @@ mod reference;
 use exact_plan::{asm::Asm, builder::PlanBuilder, RegionKind, TypeKind, Value};
 
 fn main() {
+    if std::env::args().nth(1).as_deref() == Some("bench") {
+        return bench();
+    }
     let count = std::env::args().nth(1).unwrap().parse::<usize>().unwrap();
     let skip = std::env::args().nth(2).unwrap_or_default();
     let mut b = PlanBuilder::new(0, 0);
@@ -121,4 +124,56 @@ fn main() {
         }
     }
     println!("{yes} {no}");
+}
+
+fn bench() {
+    use std::{hint::black_box, time::Instant};
+    let language = std::env::args().nth(2).unwrap();
+    let rounds = std::env::args().nth(3).unwrap().parse::<usize>().unwrap();
+    let mut b = PlanBuilder::new(0, 0);
+    let flag = b.primitive(TypeKind::Bool);
+    let mut subjects = vec![];
+    let mut defs = vec![];
+    let mut bytes = vec![];
+    for i in 0..96 {
+        let v = i % 3 == 0;
+        let name = if i % 7 == 0 {
+            "user"
+        } else if v {
+            "#app-data-guard-true"
+        } else {
+            "#app-data-guard-false"
+        };
+        let body = b.constant(&Value::Bool(v));
+        let id = b.derive(name, flag, body);
+        let mut a = Asm::new();
+        a.load_derive(id);
+        if i % 5 == 1 {
+            a.bool(true);
+        }
+        subjects.push(b.code(a));
+        defs.extend([bytes.len() as u32, name.len() as u32]);
+        bytes.extend(name.as_bytes());
+        defs.extend([bytes.len() as u32, body.len]);
+        bytes.extend_from_slice(b.plan().code(body));
+    }
+    let p = b.plan();
+    let mut checksum = 1u64;
+    let start = Instant::now();
+    for _ in 0..rounds {
+        for &code in &subjects {
+            let ans = if language == "rust" {
+                reference::branch(black_box(p), black_box(code)).map_or(-1, |i| i as i64)
+            } else {
+                k::web_baked_branch(black_box(p.code(code)), black_box(&bytes), black_box(&defs))
+                    .unwrap()
+            };
+            checksum = checksum.wrapping_mul(31).wrapping_add((ans + 1) as u64);
+        }
+    }
+    println!(
+        "{} {checksum} {} 0 0",
+        start.elapsed().as_nanos(),
+        rounds * subjects.len()
+    );
 }

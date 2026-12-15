@@ -103,13 +103,27 @@ def attempt(name, action):
         report['failures'].append(f'{name}: exit {code}')
 
 
-attempt('inventory', inventory)
-attempt('interfaces', lambda: subprocess.call([sys.executable, '-B', 'oracle/interfaces.py']))
-if sys.argv[1] == 'check':
-    for name in landed:
-        attempt(name, lambda: check_group(name))
-attempt('joined', lambda: build(landed, work, report['joined']))
-print('failures', report['failures'], flush=True)
-out = 'combined.json' if sys.argv[1] == 'check' else work/'joined.json'
-Path(out).write_text(json.dumps(report, indent=2)+'\n')
-sys.exit(bool(report['failures']))
+def main():
+    task, *chosen = sys.argv[1:]
+    if task == 'groups' and (not chosen or set(chosen)-set(landed)):
+        raise SystemExit(f'Choose one or more landed groups from {landed}')
+    attempt('inventory', inventory)
+    if task != 'groups':
+        attempt('interfaces', lambda: subprocess.call([sys.executable, '-B', 'oracle/interfaces.py']))
+    if task in ('check','groups'):
+        for name in landed:
+            if task == 'check' or name in chosen:
+                attempt(name, lambda: check_group(name))
+    if task != 'groups':
+        attempt('joined', lambda: build(landed, work, report['joined']))
+    print('failures', report['failures'], flush=True)
+    if task == 'groups':
+        out = work/('checks-'+'-'.join(chosen)+'.json')
+    else:
+        out = Path('combined.json') if task == 'check' else work/'joined.json'
+    out.write_text(json.dumps(report, indent=2)+'\n')
+    sys.exit(bool(report['failures']))
+
+
+if __name__ == '__main__':
+    main()

@@ -50,7 +50,7 @@ def mark(row):
 
 def replay(root):
     lines = []
-    for i, text in enumerate((root/'oracle/vectors.jsonl').read_text().splitlines()):
+    for i, text in enumerate((root/'oracle/vectors.jsonl').read_text().rstrip('\n').split('\n')):
         row = json.loads(text)
         op = row['op']
         lines.append(f'pub fn test_web_facts_{op}_{i}() -> bool:')
@@ -66,7 +66,16 @@ def module(root, mutated=None):
         base = mutated if mutated and '/' not in name else root
         return (base/name).read_text()
     lines = '\n'.join(map(source, files)).splitlines()
-    return '\n'.join(sorted(lines,key=lambda line: not line.startswith('from ')))+'\n'
+    imports = []
+    bodies = []
+    local = {Path(path).name for path in files} - {'types.lsrk'}
+    for line in lines:
+        if line.startswith('from '):
+            if line.split('"')[1] not in local and line not in imports:
+                imports.append(line)
+        else:
+            bodies.append(line)
+    return '\n'.join(imports+bodies)+'\n'
 
 
 if __name__ == '__main__':

@@ -49,7 +49,8 @@ def build():
         if path.read_bytes() != upstream.read_bytes():
             raise ValueError(f'{path} differs from {upstream}')
     shutil.copyfile('../types.lsrk',work/'types.lsrk')
-    shutil.copyfile('vendor/base/006/digest.lsrk',work/'digest.lsrk')
+    for name in ('digest','fields','number','radix'):
+        shutil.copyfile('vendor/base/006/'+name+'.lsrk',work/(name+'.lsrk'))
     src = work/'webfacts.lsrk'
     src.write_text(module(Path('.')))
     stage['sha256'] = hashlib.sha256(src.read_bytes()).hexdigest()
@@ -69,15 +70,24 @@ def compare():
     version = run('rustc','--version').strip()
     assert version.split()[1] == re.search(r'channel = "(.*?)"', (root/'rust-toolchain.toml').read_text())[1]
     evidence['rustc'] = version
-    result = run(compile_oracle(work,run))
+    original = compile_oracle(work,run)
+    result = run(original)
     if result != Path('oracle/vectors.jsonl').read_text():
         raise ValueError('Rust oracle differs from the committed vectors')
-    stage['vectors'] = len(result.splitlines())
+    passed,short = map(int,run(original,'1100000').split())
+    assert passed>=1000000 and short>0 and passed+short==1100000
+    stage['list_writer'] = dict(seed='9caad5d7134213',compared=passed,short=short)
+    stage['vectors'] = result.count('\n')
     stage['sha256'] = hashlib.sha256(result.encode()).hexdigest()
     shutil.copyfile(root/'web/src/baked_arms.rs',work/'reference.rs')
     shutil.copyfile('oracle/compare.rs',work/'compare.rs')
     run('rustc','--edition=2021','-Cpanic=abort','-O',work/'compare.rs','@'+str(work/'deps.args'),
         '-L',work,'-lstatic=webfacts','-o',work/'compare',env=dict(env,BINDINGS=str(work/'webfacts.rs')))
+    if mode == ['bench']:
+        sys.path.append(str(Path('../oracle').resolve()))
+        from bench import benchmark
+        benchmark(work/'compare',evidence,'96 mixed guard subjects over one reserved-derive table')
+        return
     yes,no = map(int,run(work/'compare','2100000').split())
     assert yes+no==2100000 and min(yes,no)>=1000000
     stage['generated'] = dict(seed='7acc98b144ca29d1',marked=yes,unmarked=no,branch_variants=yes)
@@ -116,7 +126,14 @@ def tests(src):
         ('route map','if id==region: return','if id!=region: return'),
         ('map hash','v: as_u64(size)','v: as_u64(id)'),
         ('component exclusion','kind!=1 or component[i]==0','kind!=1 or component[i]!=0'),
-        ('child identity','rows[used+3]=i','rows[used+3]=kind')]
+        ('child identity','rows[used+3]=i','rows[used+3]=kind'),
+        ('runtime carrier','carrier==1 and not extended','carrier==2 and not extended'),
+        ('nested check','forEach(item=>','forEach(it=>'),
+        ('path separator','path.push(46)','path.push(44)'),
+        ('visit exclusion','excluded[j]==i','excluded[j]!=i'),
+        ('script escape','tmp.at(i+2)-112','tmp.at(i+2)-111'),
+        ('optional write','(v=>v==null?v:', '(v=>v!=null?v:'),
+        ('finite helper','dst[i]=finite[i]','dst[i]=0')]
     path = work/'seeded.lsrk'
     stage['refused'] = []
     for label, good, bad in faults:
@@ -129,12 +146,13 @@ def tests(src):
 
 def main():
     global stage
-    if mode not in (['check'],['k']):
-        raise SystemExit('usage: ./check.sh [k]')
+    if mode not in (['check'],['k'],['bench']):
+        raise SystemExit('usage: ./check.sh [k|bench]')
     src = build()
     stage = evidence['rung2'] = {'commands': []}
-    if mode == ['check']:
+    if mode != ['k']:
         compare()
+        if mode == ['bench']: return
     tests(src)
     print('passed',stage['passed'],'wasm',stage['wasm_calls'],'faults',len(stage['refused']))
 

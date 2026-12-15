@@ -30,7 +30,7 @@ publication tests as replayed.
 Run `./check.sh` with the environment in the parent README for Rust
 differential checks, Lean, K replay, Wasm and seeded faults. `./check.sh k`
 uses committed vectors without the Rust checkout. The harness has
-902 lines of code plus 85 JSON lines and no integration adapter.
+1,370 lines of code plus 111 JSON lines and no integration adapter.
 
 Supply a single byte store and word arrays. A byte span is an offset and
 length. Derives use two spans for name and body. Resources use one span
@@ -71,3 +71,29 @@ and frees the backing slices. A negative count never publishes a prefix.
 web_constants_hash takes strictly increasing (derive ID, offset, length)
 triples and an immutable UTF-8 byte store. It returns 32 when the digest
 is available and 0 on invalid input or insufficient space.
+
+## Checked list values
+
+A type row has five words. The first is a scalar (0), list (1), option
+(2) or record (3). Next come the element ID or 0xffffffff, the first
+field index, field count and maximum (zero for none). Each field has a
+type ID, name offset and byte length. All names are UTF-8. These are
+immutable projections of the exact-plan rows.
+
+web_list_maximum takes a type ID, tables and a value and path. Mode
+0 emits an unnamed limit, 1 a named limit, 2 a typed write, 3 an admission
+and 4 the reason for an unsupported carrier. For mode 4 pass the reason
+as the value. web_list_visit takes slot triples like the field triples
+and a list of positions to skip. The demand byte is sticky across calls.
+Publish only the returned byte count. Negative results discard the
+output and do not set demand.
+
+web_list_runtime takes slot type IDs, demand, development, the resource
+owner's extended decision and a carrier ID (transaction 0, resource 1,
+route 2, scalar region 3). web_list_route_helpers prepends the expression
+owner's finite helper bytes. web_list_contains reports whether a type
+needs any check, including checks inside nested fields or elements.
+
+Run `./check.sh bench` to time mixed public-guard and ordinary derive
+reads on the same deterministic plan. The checked-in harness supplies
+the same input table to each implementation before timing starts.

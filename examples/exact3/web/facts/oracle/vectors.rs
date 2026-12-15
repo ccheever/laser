@@ -130,6 +130,7 @@ fn markers(case: u32) {
 }
 
 pub fn run() {
+    lists();
     plan_cases();
     guard_cases();
     for i in 0..8 {
@@ -312,6 +313,136 @@ fn plan_cases() {
             println!(
                 "{}",
                 json!({"op":"route","region":region,"active":active,"pairs":entries,"want":want})
+            );
+        }
+    }
+}
+fn lists() {
+    use crate::list_maximum as limits;
+    use crate::list_maximum::Carrier;
+    use std::num::NonZeroU32;
+    for variant in 0..3 {
+        let mut b = PlanBuilder::new(0, 0);
+        let flag = b.primitive(TypeKind::Bool);
+        let text = b.primitive(TypeKind::String);
+        let flat = b.list(text);
+        let max = b.list_with_maximum(flag, NonZeroU32::new(4294967295));
+        let opt = b.option(max);
+        let rec = b.record("Box", &[("plain", text), ("x", max), ("opt", opt)]);
+        let wrapper = b.list(rec);
+        let many = b.list_with_maximum(wrapper, NonZeroU32::new(7));
+        let deep = b.option(many);
+        let initial = b.constant(&Value::Bool(true));
+        b.slot("simple", if variant == 0 { text } else { rec }, initial);
+        b.slot("choice", if variant == 0 { flat } else { many }, initial);
+        if variant == 2 {
+            b.resource("query", "source", &[], flag, None);
+        }
+        let p = crate::plan::Plan::new(b.plan());
+        let mut types = vec![];
+        let mut fields = vec![];
+        let mut data = vec![];
+        for (i, t) in p.types.iter().enumerate() {
+            let tag = match t.kind {
+                TypeKind::List => 1,
+                TypeKind::Option => 2,
+                TypeKind::Record => 3,
+                _ => 0,
+            };
+            types.extend([
+                tag,
+                t.elem.map_or(u32::MAX, |id| id.0),
+                t.fields.start,
+                t.fields.len,
+                p.list_maximum(exact_plan::TypesId(i as u32))
+                    .map_or(0, NonZeroU32::get),
+            ]);
+        }
+        for f in p.fields.iter() {
+            fields.push(f.ty.0);
+            push(&mut data, &mut fields, p.str(f.name).as_bytes());
+        }
+        let slots = p.slots.iter().map(|s| s.ty.0).collect::<Vec<_>>();
+        let mut checks = vec![];
+        for asked in [false, true] {
+            p.facts.list_maximum.set(asked);
+            for dev in [false, true] {
+                for (id, carrier) in [
+                    Carrier::Transaction,
+                    Carrier::Resource,
+                    Carrier::Route,
+                    Carrier::ScalarRegion,
+                ]
+                .into_iter()
+                .enumerate()
+                {
+                    let result = limits::runtime(&p, dev, carrier);
+                    checks.push(json!([id, asked, dev, result]));
+                }
+            }
+        }
+        println!(
+            "{}",
+            json!({"op":"runtime","types":types,"fields":fields,"slots":slots,
+            "extended":crate::resource::sources::extended(&p),"checks":checks})
+        );
+        let mut visit_data = data.clone();
+        let mut visit = Vec::new();
+        let ids = [1, 0, 1];
+        for id in ids {
+            let slot = &p.slots[id as usize];
+            visit.push(slot.ty.0);
+            push(&mut visit_data, &mut visit, p.str(slot.name).as_bytes());
+        }
+        for excluded in [vec![], vec![0], vec![0, 2]] {
+            p.facts.list_maximum.set(false);
+            let want = limits::visit(&p, &ids, &excluded);
+            println!(
+                "{}",
+                json!({"op":"visit","types":types,"fields":fields,"slots":visit,
+                "excluded":excluded,"text":visit_data,"want":want,"demand":p.facts.list_maximum.get()})
+            );
+        }
+        for asked in [false, true] {
+            p.facts.list_maximum.set(asked);
+            p.facts.expr_finite.set(variant != 0);
+            let mut script = String::new();
+            limits::route_helpers(&p, &mut script);
+            println!(
+                "{}",
+                json!({"op":"helpers","types":types,"fields":fields,"slots":slots,
+                "asked":asked,"finite":crate::expr::finite_helper(&p),"want":script})
+            );
+        }
+        if variant != 0 {
+            continue;
+        }
+        for (i, id) in [text, flat, max, opt, rec, wrapper, many, deep]
+            .into_iter()
+            .enumerate()
+        {
+            let value = "rows[1]";
+            let path = if i == 2 {
+                "a\"</script>-->\n\u{2028}\u{2029}\t\\β"
+            } else {
+                "state"
+            };
+            let mut cases = Vec::new();
+            for mode in 0..5 {
+                p.facts.list_maximum.set(false);
+                let result = match mode {
+                    0 => limits::limit(&p, id, value, None),
+                    1 => limits::limit(&p, id, value, Some(path)),
+                    2 => limits::write(&p, id, value.into(), path),
+                    3 => limits::admit(&p, id, value.into(), path),
+                    _ => limits::without_carrier(&p, id, path, value),
+                };
+                cases.push(json!([mode, result, p.facts.list_maximum.get()]));
+            }
+            println!(
+                "{}",
+                json!({"op":"list","types":types,"fields":fields,"data":data,"id":id.0,
+                "value":value,"path":path,"contains":limits::contains(&p,id),"cases":cases})
             );
         }
     }

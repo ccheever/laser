@@ -144,5 +144,26 @@ def build(groups, work, log):
         a, t = map(int, re.search(r'(?:LEAN |^  )(\d+)/(\d+)(?: CheckIr sites approved by Lean|\)|,)', out,re.M).groups())
         log[target] = dict(approved=a, residual=t-a)
         print(target, log[target], flush=True)
+    log['public_functions'] = exports(groups, dest)
     log['embed'] = json.loads(subprocess.check_output(['node', 'oracle/wasm.mjs', dest/'webjoined.wasm']))
     print('joined', log['sources'], log['embed'], flush=True)
+
+
+def exports(groups, dest):
+    """Check that the complete web API, including record users, survived."""
+    native = subprocess.check_output(['nm', '-g', dest/'libwebjoined.a'], text=True)
+    symbols = set(re.findall(r'\bT _?(laser_web_\w+)', native))
+    script = """
+        const binary = require('fs').readFileSync(process.argv[1])
+        const names = WebAssembly.Module.exports(new WebAssembly.Module(binary))
+        console.log(JSON.stringify(names.filter(x=>x.kind=='function').map(x=>x.name)))
+    """
+    wasm = set(json.loads(subprocess.check_output(['node','-e',script,dest/'webjoined.wasm'])))
+    counts = {}
+    for group in groups:
+        body = '\n'.join(p.read_text() for p in sources(group) if 'vendor' not in p.parts)
+        names = set('laser_'+n for n in re.findall(r'(?m)^pub fn (web_\w+)',body))
+        if names-symbols or names-wasm:
+            raise ValueError(f'{group}: missing native {sorted(names-symbols)}, wasm {sorted(names-wasm)}')
+        counts[group] = len(names)
+    return counts

@@ -2,7 +2,7 @@ rust_path,rust_lines,kind,status,rung,k_paths,notes
 web/src/plan.rs,703,src,partial,2,plan.lsrk ../types.lsrk baked_arms.lsrk vendor/base/006/digest.lsrk vendor/base/006/text.lsrk vendor/plan/writer.lsrk,K owns child indexing and queries. View and timer projections plus constant hashes are covered. Engine boot and full cache and selection state remain
 web/src/snapshot.rs,173,src,untouched,0,,
 web/src/baked_arms.rs,84,src,partial,2,baked_arms.lsrk vendor/base/006/text.lsrk vendor/plan/types.lsrk vendor/plan/entry.lsrk vendor/plan/reader.lsrk vendor/plan/writer.lsrk vendor/plan/code/layout.lsrk vendor/plan/code/decode.lsrk vendor/plan/values/slots.lsrk vendor/plan/values/scalar.lsrk vendor/plan/values/shared.lsrk vendor/plan/values/text.lsrk vendor/plan/values/value.lsrk,K computes both arm choices and marker edits. Application to the persistent builder is outstanding
-web/src/list_maximum.rs,196,src,untouched,0,,
+web/src/list_maximum.rs,196,src,partial,2,list_maximum.lsrk vendor/base/006/json.lsrk vendor/base/006/pull.lsrk vendor/plan/writer.lsrk ../types.lsrk,K owns the reachability fixed point and all five writers. The inline-script escape is a local stand-in for the sanitize owner
 web/src/list_hint.rs,421,src,untouched,0,,
 web/src/address_check.rs,174,src,untouched,0,,
 web/src/address_payloads.rs,265,src,untouched,0,,
