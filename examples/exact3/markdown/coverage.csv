@@ -1,19 +1,19 @@
-rust_path,rust_lines,status,k_paths,evidence,notes
-markdown/src/atoms.rs,557,untouched,,,Rust only
-markdown/src/atoms_tests.rs,354,untouched,,,Rust only
-markdown/src/block.rs,428,complete,block.lsrk;segment.lsrk,oracle/check.py,Marker and grouping differential
-markdown/src/edit.rs,869,untouched,,,Rust only
-markdown/src/inline.rs,1172,partial,dest.lsrk;inline.lsrk;url.lsrk;unicode.lsrk,oracle/check.py,Non-atom reader differential
-markdown/src/lib.rs,89,partial,base.lsrk,oracle/check.py,Missing public entries
-markdown/src/offsets.rs,58,complete,offsets.lsrk;base.lsrk,reader_test.lsrk,UTF16 differential and refusal
-markdown/src/pieces.rs,498,untouched,,,Rust only
-markdown/src/reply.rs,124,untouched,,,Rust only
-markdown/src/segment.rs,547,partial,segment.lsrk;video.lsrk;style.lsrk,oracle/check.py,Atom labels pending
-markdown/src/selection.rs,159,untouched,,,Rust only
-markdown/src/style.rs,519,partial,style.lsrk,oracle/check.py,Atom recognition pending
-markdown/src/wire.rs,194,partial,wire.lsrk;style.lsrk,oracle/check.py,Edits and selection pending
-markdown/tests/autolinks/mod.rs,1026,partial,inline.lsrk;url.lsrk,oracle/check.py,Native captured outputs only
-markdown/tests/code_spans/mod.rs,124,partial,inline.lsrk,oracle/check.py,Reading only
-markdown/tests/commands/mod.rs,333,untouched,,,Rust only
-markdown/tests/markdown.rs,1493,partial,video_test.lsrk,oracle/video.sh,video assertion only
-markdown/tests/titles/mod.rs,72,partial,inline.lsrk;dest.lsrk,oracle/check.py,Native captured outputs only
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+markdown/src/atoms.rs,557,src,untouched,0,,Rust only
+markdown/src/atoms_tests.rs,354,test,untouched,0,,Rust only
+markdown/src/block.rs,428,src,complete,1,block.lsrk;segment.lsrk,Marker and grouping differential
+markdown/src/edit.rs,869,src,untouched,0,,Rust only
+markdown/src/inline.rs,1172,src,partial,1,dest.lsrk;inline.lsrk;url.lsrk;unicode.lsrk,Non-atom reader differential
+markdown/src/lib.rs,89,src,partial,1,base.lsrk,Missing public entries
+markdown/src/offsets.rs,58,src,complete,1,offsets.lsrk;base.lsrk,UTF16 differential and refusal
+markdown/src/pieces.rs,498,src,untouched,0,,Rust only
+markdown/src/reply.rs,124,src,untouched,0,,Rust only
+markdown/src/segment.rs,547,src,partial,1,segment.lsrk;video.lsrk;style.lsrk,Atom labels pending
+markdown/src/selection.rs,159,src,untouched,0,,Rust only
+markdown/src/style.rs,519,src,partial,1,style.lsrk,Atom recognition pending
+markdown/src/wire.rs,194,src,partial,1,wire.lsrk;style.lsrk,Edits and selection pending
+markdown/tests/autolinks/mod.rs,1026,test,partial,0,inline.lsrk;url.lsrk,Native captured outputs only
+markdown/tests/code_spans/mod.rs,124,test,partial,0,inline.lsrk,Reading only
+markdown/tests/commands/mod.rs,333,test,untouched,0,,Rust only
+markdown/tests/markdown.rs,1493,test,partial,0,video_test.lsrk,video assertion only
+markdown/tests/titles/mod.rs,72,test,partial,0,inline.lsrk;dest.lsrk,Native captured outputs only

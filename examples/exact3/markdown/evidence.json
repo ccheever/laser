@@ -1,0 +1,78 @@
+{
+  "compiler": "af0e038d40604495d1dd9d5f1d0fccee0baa4487",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": "macOS-27.0.1-arm64-arm-64bit",
+  "rungs": {
+    "1": [
+      {
+        "command": "/Users/ccheever/k-port/tools/laser/target/release/laser verify /Users/ccheever/k-port/lanes/markdown/scratch/md.lsrk --lean",
+        "exit": 0,
+        "counts": []
+      },
+      {
+        "command": "/Users/ccheever/k-port/tools/laser/target/release/laser build /Users/ccheever/k-port/lanes/markdown/scratch/md.lsrk --target=native64 --release --lean --emit-abi /Users/ccheever/k-port/lanes/markdown/scratch/k",
+        "exit": 0,
+        "counts": [
+          "  814/2087 CheckIr sites approved by Lean, 1273 residual, output writes completed"
+        ]
+      }
+    ],
+    "2": [
+      {
+        "command": "bash oracle/ref.sh",
+        "exit": 0,
+        "counts": [
+          "test reply::tests::same_vectors_as_the_browser ... ok",
+          "test result: ok. 20 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+          "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 68 filtered out; finished in 0.00s",
+          "test indexed_unmatched_code_runs_preserve_later_partial_runs_and_links ... ok",
+          "test inline_delimiters_keep_matched_pairs_separate_from_literal_runs ... ok",
+          "test malformed_angle_figures_and_other_refused_shapes_stay_text ... ok",
+          "test unmatched_destinations_keep_text_and_balanced_escaped_links_work ... ok",
+          "test result: ok. 68 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.28s",
+          "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.19s"
+        ]
+      },
+      {
+        "command": "bash oracle/capture.sh",
+        "exit": 0,
+        "counts": [
+          "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 88 filtered out; finished in 0.00s",
+          "test indexed_unmatched_code_runs_preserve_later_partial_runs_and_links ... ok",
+          "test inline_delimiters_keep_matched_pairs_separate_from_literal_runs ... ok",
+          "test malformed_angle_figures_and_other_refused_shapes_stay_text ... ok",
+          "test reply_tests::same_vectors_as_the_browser ... ok",
+          "test unmatched_destinations_keep_text_and_balanced_escaped_links_work ... ok",
+          "test result: ok. 89 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.67s"
+        ]
+      },
+      {
+        "command": "clang -O3 -ffp-contract=off -dynamiclib /Users/ccheever/k-port/lanes/markdown/scratch/k/md.c -o /Users/ccheever/k-port/lanes/markdown/scratch/lib.dylib",
+        "exit": 0,
+        "counts": []
+      },
+      {
+        "command": "python3 oracle/check.py 1 2 3 4 5 6",
+        "exit": 0,
+        "counts": [
+          "matched 11084 Counter({2: 6279, 1: 1989, 5: 1418, 3: 1385, 4: 12, 6: 1}) failed 0 Counter()"
+        ]
+      },
+      {
+        "command": "python3 oracle/vectors.py 1 2 3 4 5 6",
+        "exit": 0,
+        "counts": [
+          "69 vectors 60 in 2 Pilot batches"
+        ]
+      },
+      {
+        "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test /Users/ccheever/k-port/lanes/markdown/scratch/test.lsrk",
+        "exit": 0,
+        "counts": [
+          "3-arm parity test /Users/ccheever/k-port/lanes/markdown/scratch/test.lsrk: 4/4 passed (Native -O3 == ASan/UBSan == Pilot) in 11977.10 ms"
+        ]
+      }
+    ],
+    "3": []
+  }
+}
