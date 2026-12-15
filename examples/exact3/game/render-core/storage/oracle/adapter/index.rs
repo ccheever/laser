@@ -27,10 +27,6 @@ impl<T> Index<T> {
         let (_, offset) = self.locate(key, false)?;
         self.values[offset].as_mut()
     }
-    fn first_key_value(&self) -> Option<(u32, &T)> {
-        let (key, offset) = self.locate(0, true)?;
-        Some((key, self.values[offset].as_ref().unwrap()))
-    }
     fn set(&mut self, key: u32, value: T) {
         let grant = k::rc_index_need(&self.tree).unwrap();
         assert_ne!(grant, u64::MAX);

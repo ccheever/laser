@@ -12,7 +12,7 @@ def order_module(original):
 
 def poses_module(original):
     adapter=Path(__file__).resolve().parent/'adapter'
-    original=original.replace('pages: KeyMap<u32, ', 'pages: Index<').replace('held: KeyMap<u32, ', 'held: Index<')
+    original=original.replace('held: KeyMap<u32, ', 'held: Index<')
     original=original.replace('slots: OrderedMap<(Scope, Owner), (u32, u32)>','slots: Owners')
     original=original.replace('{KeyMap, KeySet, OrderedMap, PackKey}', 'PackKey')
     original+=(adapter/'index.rs').read_text()+(adapter/'owners.rs').read_text()
@@ -30,7 +30,5 @@ def poses_module(original):
     original=(original[:original.index('/// Single slots until')]+
               (adapter/'runs.rs').read_text()+original[original.index('/// One slot range, with its pending'):])
     return (original[:original.index('fn update_page(')]+
-            original[original.index('/// Sparse slot membership'):original.index('    fn contains(')]+
-            original[original.index('    #[inline]\n    fn count_op'):original.index('    fn update_run(')]+
-            original[original.index('    fn drop_entities('):]+
+            original[original.index('impl Default for Range {'):]+
             (adapter/'pages.rs').read_text())
