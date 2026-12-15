@@ -199,6 +199,10 @@ pub fn test_st_near_boundary() -> bool:
 pub fn test_st_invalid_digits() -> bool:
 	facets no_gc, fuel
 	var limbs: FixedArray[u32,4]=fixed_new()
+	if st_digits(s: b"Z", radix: 36, edit limbs: limbs.as_mut_slice())!=1 or limbs[0]!=35: return false
+	if st_digits(s: b"Z", radix: 35, edit limbs: limbs.as_mut_slice())!=0: return false
+	if st_listed_path(b"a:")!=2: return false
+	if st_listed_path(b"::")!=2: return false
 	if st_digits(s: b"0", radix: 1, edit limbs: limbs.as_mut_slice())!=0: return false
 	if st_digits(s: b"0", radix: 37, edit limbs: limbs.as_mut_slice())!=0: return false
 	return st_digits(s: b"1", radix: 2, edit limbs: limbs.as_mut_slice().take_mut(3))==0
@@ -533,6 +537,7 @@ pub fn test_st_command_states() -> u32:
 	ends[0]=1
 	ends[1]=2
 	ends[2]=8
+	if st_args(pool: b"ab", ends: ends.as_slice().take(2), resident: true, edit slots: slots.as_mut_slice().take_mut(6))!=2: return 7
 	if st_args(pool: b"ab", ends: ends.as_slice().take(2), resident: true, edit slots: slots.as_mut_slice())!=0: return 1
 	if st_args(pool: b"ab--bake", ends: ends.as_slice(), resident: true, edit slots: slots.as_mut_slice())!=2: return 2
 	if st_args(pool: b"a", ends: ends.as_slice().take(1), resident: false, edit slots: slots.as_mut_slice())!=2: return 3
