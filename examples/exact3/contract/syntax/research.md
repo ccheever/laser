@@ -320,3 +320,13 @@ against the starting pin reported 'differ: byte 1, line 1'. Discard
 the mixed cycle for evidence. The opt-in shard cache uses the starting
 pin and program bytes, so it cannot substitute a prior-pin pass for a
 fresh result. The cursor check now also snapshots and compares pins.
+
+[observed] At e1c90be60 the coordinator documented update 2, 378c10b8.
+The pin file and the compiler's LSR0102 rejection of cs_absent confirm
+the update. The lane environment K_PIN still named dc92ac9b. Use
+the coordinator pin files in preference to that fallback. No entry
+for this crate was present in SILENT-FINDINGS.md. The previous lexical
+sweep was terminated with status 143 after the pin mismatch. A
+scratch launcher then passed its cycle number through to check.sh
+and got 'usage: ./check.sh [bench]' and exit 2. Clear the launcher's
+positional arguments before running the full checks.

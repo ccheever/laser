@@ -8,6 +8,7 @@ mkdir -p "$TMPDIR"
 here=$(mktemp -d "$TMPDIR/cursor.XXXXXXXX")
 echo "$here"
 cd "$here"
+rustc --version >rustc
 if [[ -n ${KPORT:-} && -f $KPORT/compiler-pin ]]; then
     cp "$KPORT/compiler-pin" compiler-pin
     cp "$KPORT/exact3-pin" exact3-pin

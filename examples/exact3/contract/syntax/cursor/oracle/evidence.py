@@ -45,7 +45,7 @@ wasm,nodes=read("wasm.log",r"(\d+) Wasm trees, (\d+) nodes matched")
 assert wasm==vectors
 result={
  "scope":"cursor. cst_build.rs uses K at run time. Other parser files retain Rust bodies.",
- "host":platform.platform(),"compiler_pin":pin("compiler-pin","K_PIN"),"exact3_pin":pin("exact3-pin","EXACT3_PIN"),
+ "host":platform.platform(),"rustc":Path("rustc").read_text().strip(),"compiler_pin":pin("compiler-pin","K_PIN"),"exact3_pin":pin("exact3-pin","EXACT3_PIN"),
  "module_sha256":sha256(Path("syntax.lsrk").read_bytes()).hexdigest(),
  "vectors_sha256":{file:sha256(Path(file).read_bytes()).hexdigest() for file in ("trees.bin","digits.bin","methods.bin","hints.bin","blocks.bin","errors.bin","uses.bin","names.bin")},
  "rungs":{
