@@ -107,6 +107,7 @@ def integrate():
         data=log.read_text()
         totals=re.findall(r'^test result: \w+\. (\d+) passed; (\d+) failed; (\d+) ignored',data,re.M)
         results[label]=dict(exit=p.returncode,counts=[sum(map(int,x)) for x in zip(*totals)],command=command)
+        results[label]['compiler_pin']=os.environ['K_PIN']
         if label in ('focused','fixtures'):
             names=set(re.findall(r'^test (.+?) \.\.\. (?:ok|FAILED)$',data,re.M))
             called=set(trace.read_text().splitlines())
@@ -114,7 +115,7 @@ def integrate():
             results[label]['unobserved']=sorted(names - called)
         if p.returncode:
             print(data[-2400:],flush=True)
-            results[label]['tail']=data[-3000:].replace(str(work),'$TMPDIR').replace(str(rust),'$RUST_TREE')
+            results[label]['tail']=data[-3000:].replace(str(work),'$TMPDIR').replace(str(rust),'$RUST_TREE').replace(os.environ['CARGO_TARGET_DIR'],'$CARGO_TARGET_DIR').replace(os.path.expanduser('~'),'$HOME')
         P('integration.json').write_text(json.dumps(results,indent=2)+'\n')
         return 'could not compile' not in data
     package='exact-static-web'

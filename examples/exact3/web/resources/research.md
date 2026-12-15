@@ -183,3 +183,23 @@ directly. The GraphQL integer test runs the engine. The session-origin
 test expects compilation to fail before projection. The resource group
 has no K replacement for these inputs. Counting the containing file
 as a successful replay would hide these gaps.
+
+## All assigned fixture targets
+
+The four integration binaries ran with ignored tests enabled and
+reported 33 passes, four failures and no ignored cases. The adapter
+observed 28 of 37 test threads. Bar was 3/3. Reuse passed five of
+five, including both publication fixtures. The other three test engine
+ticket lifetimes directly. Source state passed 17 of 17 with 15 threads
+observed. The two unobserved cases match the item tests above.
+
+Feed passed eight of twelve. The three default failures are described
+in the controls above. The original fixture run took 1.621862917 s
+in the schedule test, also above its limit. The fourth failure is the
+ignored hourly product. The harness compiled 90 distinct source texts,
+then compared 42,034 schedules across 329 batches. It reported 4,608
+checkpoints and 40,738 failures, all with the same missing structuredClone
+error in Bun 1.3.12. That count excludes the separately seeded one-row
+test. Only the seeded error was independently reproduced with the
+original library. An HTML match on one fixture does not establish
+equivalence across this product.
