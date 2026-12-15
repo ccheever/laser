@@ -1,0 +1,144 @@
+"""One reproducible core gate. A failed stage leaves incomplete evidence."""
+import csv
+import hashlib
+import json
+import lzma
+import os
+from pathlib import Path
+import platform
+
+from adapter.integrate import integrated
+from mutate import mutations, reader
+from replay import WIDTH, tests
+from run import API, LASER, OUT, SOURCES, build, generate, join, run, verify
+from workspace import RUST, harvest, suite
+
+PIN = (Path(os.environ["KPORT"]) / "compiler-pin" if "KPORT" in os.environ
+       else API / "oracle/compiler-pin")
+CLAIMS = {
+    "types": [2,3,4,5,8,9,10,11,13], "ratio":[7],
+    "host":[1,12], "job":[6], "leaf":[1,16,17]
+}
+
+
+def digest(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+def scope():
+    with open("coverage.csv") as f:
+        rows=list(csv.DictReader(f))
+    files={row["rust_path"] for row in rows}
+    assert len(rows)==len(files)==61
+    assert files=={str(p.relative_to(RUST)) for p in (RUST/"layout/api").rglob("*.rs")}
+    h=hashlib.sha256()
+    for row in rows:
+        path=row["rust_path"]
+        data=(RUST/path).read_bytes()
+        assert int(row["rust_lines"])==len(data.split(b"\n")),path
+        h.update(path.encode()+b"\0"+data)
+        for k in row["k_paths"].split():
+            assert Path(k).is_file(),k
+        if row["rung"]!="0":
+            assert path in {f"layout/api/src/{m}.rs" for m in CLAIMS} and int(row["rung"])<=3
+    return h.hexdigest()
+
+
+def main(e):
+    from groups import combined
+    from imports import probe
+    combined(e)
+    e["imports"]=probe()
+    if "RUST_TREE" not in os.environ:
+        raise RuntimeError("set RUST_TREE for the differential and integrated tests")
+    e["rust_files_sha256"]=scope()
+    e["joined_sources"]=SOURCES
+    e["joined_sha256"]=digest(join().encode())
+    e["host"]={"platform":platform.platform(),"machine":platform.machine(),
+               "rustc":run("rustc","--version",cwd=RUST,capture=True).strip(),
+               "node":run("node","--version",capture=True).strip(),
+               "jobs":int(os.environ["CARGO_BUILD_JOBS"])}
+    stock=suite(RUST,"exact-layout","--","--include-ignored")
+    trace=harvest()
+    assert trace["passed"]==stock["passed"] and trace["ignored"]==stock["ignored"]==0
+    wire=generate()
+    data=wire.read_bytes()
+    assert data==lzma.decompress(Path("oracle/vectors.xz").read_bytes()),"Rust vectors changed"
+    source,counts=tests(wire,WIDTH)
+    total=sum(counts.values())
+    assert len(data)==516*total
+    e["rung2"]={
+        "commands":[
+            "cargo build --release --offline --locked -p exact-layout --message-format=json",
+            "rustc --edition=2024 -Copt-level=3 -Cpanic=abort -Ccodegen-units=1 --extern exact_layout=<rlib> oracle/check.rs -o make",
+            "LA_QUERIES=lookups.txt ./make cases.bin inputs.txt",
+            "laser test replay.lsrk --target=native64 --json",
+            "oracle/mutate.py rebuilds each vector seed with laser build --target=native64 --release --lean --static-lib liblayout.a, then ./read cases.bin",
+            "laser test mutant/layout.lsrk --target=native64 --json for private seeds",
+            "rustc --edition=2024 -Copt-level=3 -Lnative=. -lstatic=layout oracle/read.rs -o read",
+            "./read cases.bin", "node oracle/check.mjs layout.wasm cases.bin"],
+        "stock":stock,"observed":trace,"vectors":total,"vectors_by_tag":counts,
+        "vectors_sha256":digest(data),
+        "lookup_trace":"Scratch cargo build plus rustc --cfg observed captures resolver queries. Stock lib supplies public results.",
+    }
+    test=OUT/"replay.lsrk"
+    test.write_text(join(["oracle/probe.lsrk","core/tests.lsrk","oracle/replay.lsrk"])+"\n"+source)
+    report=json.loads(run(LASER,"test",test,"--target=native64","--json",capture=True))
+    assert report["ok"] and not report["failed"] and set(report["arms"])=={"native-o3","native-asan-ubsan","pilot"}
+    print(report)
+    e["rung2"]["laser_test"]={k:report[k] for k in ("arms","passed","failed")}
+    e["rung2"]["laser_test"]["vector_batches"]=source.count("fn test_la_vectors_")
+    e["rung2"]["laser_test"]["private_tests"]=Path("core/tests.lsrk").read_text().count("fn test_")
+    assert report["passed"]==source.count("fn test_la_vectors_")+e["rung2"]["laser_test"]["private_tests"]
+
+    core=OUT/"core.lsrk"
+    probe=OUT/"layout.lsrk"
+    core.write_text(join())
+    probe.write_text(join(["oracle/probe.lsrk"]))
+    os.environ["LA_BINDING"]=str(OUT/"layout.rs")
+    e["rung1"]={"commands":[
+        "laser verify {core,layout}.lsrk --target={native64,wasm32} --lean --json",
+        "laser build layout.lsrk --target=native64 --release --lean --emit-abi . --static-lib liblayout.a --json",
+        "laser build layout.lsrk --target=wasm32 --release --lean -o layout.wasm --json",
+        "repeat both release builds with --force-all-checks"]}
+    e["rung2"]["cross_target"]={}
+    for target in ["native64","wasm32"]:
+        e["rung1"][target]={p.stem:verify(p,target) for p in (core,probe)}
+        for force in [True,False]:
+            extra=["--force-all-checks"] if force else []
+            if target=="native64":
+                build(probe,target,["--emit-abi",OUT,"--static-lib",OUT/"liblayout.a",*extra])
+                reader(OUT)
+                run(OUT/"read",wire)
+            else:
+                build(probe,target,["-o",OUT/"layout.wasm",*extra])
+                run("node","oracle/check.mjs",OUT/"layout.wasm",wire)
+            e["rung2"]["cross_target"][target+("_forced" if force else "_release")]=total
+    killed=mutations(wire)
+    e["rung2"].update(mutations_rejected=len(killed),mutations=killed)
+    runs=integrated()
+    assert runs[0]["passed"]==stock["passed"] and not any(r["ignored"] for r in runs)
+    e["rung3"]={
+        "commands":[
+            "rustc --edition=2024 --crate-type=rlib --crate-name=layout_k -Copt-level=3 layout.rs -Lnative=. -lstatic=layout -o liblayout_k.rlib",
+            "clang --target=wasm32-unknown-unknown -ffreestanding -DLASER_FREESTANDING -ffp-contract=off -std=c11 -O3 -c layout.c -o wasm/layout.o",
+            "llvm-ar rcs wasm/liblayout.a wasm/layout.o",
+            "repeat binding build for --target wasm32-unknown-unknown with the wasm archive",
+            "oracle/adapter/integrate.py sets per-target Cargo rustflags to --extern=layout_k=<rlib>",
+            "relink oracle/check.rs against the adapter and compare adapted.bin to cases.bin"],
+        "public_generator_matched":True,
+        "suites":runs,"scope":"Core method bodies bypassed. All other owners stay Rust.",
+        "row_vector_tags":{f"layout/api/src/{m}.rs":tags for m,tags in CLAIMS.items()}
+    }
+    assert PIN.read_text().strip()==e["compiler_pin"],"compiler changed during gate"
+    e["passed"]=True
+
+
+if __name__=="__main__":
+    evidence={"exact3_pin":"fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+              "compiler_pin":PIN.read_text().strip(),"passed":False}
+    try:
+        main(evidence)
+    finally:
+        Path("evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")
+    print("layout/api core passed")

@@ -1,18 +1,6 @@
 // A slot is six words: ordered key, value, left, right, height, parent.
 // Links are word offsets. A released slot links to the next free slot.
 // Every operation borrows the same backing store until the tree is reset.
-record GDTree:
-	root: u32
-	free: u32
-	used: u32
-	len: u32
-	limit: u32
-	comparisons: u64
-	moves: u64
-	visited: u64
-	code: u32
-	old: u64
-	found: bool
 
 @export_abi
 pub fn gd_tree(limit: u32) -> GDTree:

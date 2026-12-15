@@ -1,6 +1,6 @@
 fn svg_skip_sep(s: Slice[u8],i: u32) -> u32:
-	let p=svg_skip(s:,lo: i,hi: s.len)
-	if p<s.len and s[p]==44: return svg_skip(s:,lo: p+1,hi: s.len)
+	let p=color_skip(s:,lo: i,hi: s.len)
+	if p<s.len and s[p]==44: return color_skip(s:,lo: p+1,hi: s.len)
 	return p
 
 fn svg_sign(s: Slice[u8],i: u32) -> u32:
@@ -37,7 +37,8 @@ fn svg_lex(s: Slice[u8],edit i: u32,flag: bool) -> SvgNumber:
 @export_abi
 fn svg_parse_points(s: Slice[u8],edit points: Slice[u32]) -> u32:
 	facets fuel
-	if not svg_utf8(s): return SVG_BAD
+	certify no_alloc
+	if not num_utf8(s): return SVG_BAD
 	var i: u32=0
 	var n: u32=0
 	while i<s.len:
@@ -59,16 +60,6 @@ fn svg_arity(v: u32) -> u32:
 	if v==65: return 7
 	if v==90: return 0
 	return SVG_BAD
-
-record SvgCursor:
-	x: f32
-	y: f32
-	sx: f32
-	sy: f32
-	px: f32
-	py: f32
-	ctrl: u32
-	open: bool
 
 fn svg_absolute(edit a: FixedArray[f32,7],v,n: u32,x,y: f32) -> bool:
 	if v==65:
@@ -138,19 +129,14 @@ fn svg_draw(edit c: SvgCursor,v,n: u32,a: FixedArray[f32,7],edit stage: FixedArr
 	let wrote=svg_store(edit rows: stage.as_mut_slice(),i: first*7,v: seg)
 	return first+1
 
-record SvgPath:
-	segments: u32
-	commands: u32
-	whole: bool
-	full: bool
-
 // A completed command may have zero segments (duplicate close or
 // coincident arc). Its end still appears in the marker stream.
 @export_abi
 fn svg_parse_d(s: Slice[u8],edit rows: Slice[u32],edit cmds: Slice[u32]) -> SvgPath:
 	facets fuel
+	certify no_alloc
 	var result=SvgPath(segments: 0,commands: 0,whole: false,full: false)
-	if not svg_utf8(s): return result
+	if not num_utf8(s): return result
 	var c=SvgCursor(x: 0.0,y: 0.0,sx: 0.0,sy: 0.0,px: 0.0,py: 0.0,ctrl: 0,open: false)
 	var previous: u32=0
 	var i: u32=0
@@ -170,7 +156,7 @@ fn svg_parse_d(s: Slice[u8],edit rows: Slice[u32],edit cmds: Slice[u32]) -> SvgP
 				result.whole=t.hi>0 and s[t.hi-1]!=44
 				break
 			let b=s[i]
-			if not svg_digit(as_u32(b)) and b!=43 and b!=45 and b!=46: break
+			if not color_digit(as_u32(b)) and b!=43 and b!=45 and b!=46: break
 			cmd=previous
 			if cmd==77 or cmd==109: cmd-=1
 			if cmd==90 or cmd==122: break

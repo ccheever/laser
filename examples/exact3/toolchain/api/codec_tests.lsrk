@@ -13,3 +13,25 @@ pub fn test_tc_codec() -> bool:
 	if tc_parse(t: b"[1,]", edit s: s.as_mut_slice())!=0: return false
 	if tc_parse(t: b"\"\\udc00\"", edit s: s.as_mut_slice())!=0: return false
 	return tc_parse(t: b"\"\xc0\x80\"", edit s: s.as_mut_slice())==0
+
+fn tc_observation(request, expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var cells: FixedArray[u32, 512]=fixed_new()
+	var dst: FixedArray[u8, 160]=fixed_new()
+	var scratch: FixedArray[u8, 1]=fixed_new()
+	let n=tc_run(t: request, edit s: cells.as_mut_slice(), edit tmp: scratch.as_mut_slice(), edit d: dst.as_mut_slice())
+	if n!=as_u64(expected.len)+1: return false
+	for i in 0..<expected.len:
+		if dst.at(i)!=expected.at(i): return false
+	return true
+
+pub fn test_tc_sdk_requests() -> bool:
+	facets no_gc, fuel
+	if not tc_observation(request: b"{\"op\":\"root\"}", expected: b"?ANDROID_HOME"): return false
+	if not tc_observation(request: b"{\"op\":\"root\",\"ANDROID_HOME\":null}", expected: b"?ANDROID_SDK_ROOT"): return false
+	if not tc_observation(request: b"{\"op\":\"jar\",\"allow\":true}", expected: b"?platforms/android-36/android.jar"): return false
+	if not tc_observation(request: b"{\"op\":\"jar\",\"allow\":true,\"exact\":false}", expected: b"?platforms"): return false
+	if not tc_observation(request: b"{\"op\":\"jar\",\"allow\":true,\"value\":[[\"android-37\",null]]}", expected: b"?platforms/android-37/android.jar"): return false
+	// Dropping the outstanding request is cancellation. A fresh call starts
+	// without an inherited candidate, including on an unreadable directory.
+	return tc_observation(request: b"{\"op\":\"jar\",\"allow\":true,\"value\":[]}", expected: b"Android SDK platform 36 is missing; run sdkmanager 'platforms;android-36'")

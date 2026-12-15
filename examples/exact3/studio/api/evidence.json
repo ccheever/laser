@@ -1,0 +1,102 @@
+{
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "host": "Linux-7.0.0-44-generic-x86_64-with-glibc2.43",
+  "package": "exact-studio-api",
+  "source_sha256": "1d7c685b2cb05e3ed5f2819e5c1804c2e92ba884a58f7706bba4a73e7e530843",
+  "rung2": {
+    "commands": [
+      "cargo build --manifest-path $LANE_ROOT/scratch/studio/studio/api/Cargo.toml --offline --locked -p exact-session-api --example vectors_studio",
+      "$LANE_ROOT/scratch/target/debug/examples/vectors_studio",
+      "$LASER test $LANE_ROOT/scratch/studio-checks/test.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/studio-checks/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/studio-checks/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/studio-checks/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/studio-checks/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/studio-checks/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/studio-checks/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/studio-checks/mutant.lsrk --json"
+    ],
+    "vectors_sha256": "9b9d17cfe1030ada8662cb8667b410e35c71b2c5b4441915076e51f8c318670b",
+    "vectors": 53,
+    "tests": 53,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "rejected": [
+      [
+        "st_live: u64=4",
+        "st_live: u64=3",
+        1
+      ],
+      [
+        "name: b\"no-host\"",
+        "name: b\"no_host\"",
+        2
+      ],
+      [
+        "num[0]>65535",
+        "num[0]>65534",
+        1
+      ],
+      [
+        "if found!=0: return 1",
+        "if found!=0: return found",
+        1
+      ],
+      [
+        "name: b\"replayed\"",
+        "name: b\"replay\"",
+        1
+      ],
+      [
+        "name: b\"deselect\"",
+        "name: b\"unselect\"",
+        1
+      ],
+      [
+        "field==0: return -2",
+        "field!=0: return -2",
+        6
+      ]
+    ]
+  },
+  "rung1": {
+    "commands": [
+      "$LASER verify $LANE_ROOT/scratch/studio-checks/studio.lsrk --target=native64 --lean --json",
+      "$LASER build $LANE_ROOT/scratch/studio-checks/studio.lsrk --target=native64 --release --lean --emit-abi $LANE_ROOT/scratch/studio-checks/abi --static-lib $LANE_ROOT/scratch/studio-checks/abi/libport.a"
+    ],
+    "approved": 526,
+    "residual": 359
+  },
+  "wasm32": {
+    "commands": [
+      "$LASER build $LANE_ROOT/scratch/studio-checks/test.lsrk --target=wasm32 --lean --release -o $LANE_ROOT/scratch/studio-checks/port.wasm",
+      "node oracle/wasm.js $LANE_ROOT/scratch/studio-checks/port.wasm"
+    ],
+    "passed": 53
+  },
+  "rung3": {
+    "commands": [
+      "rustc --edition=2021 oracle/adapter/bounds.rs -L $LANE_ROOT/scratch/studio-checks/abi -lstatic=port -o $LANE_ROOT/scratch/studio-checks/bounds",
+      "$LANE_ROOT/scratch/studio-checks/bounds",
+      "cargo test --manifest-path $LANE_ROOT/scratch/studio/studio/api/Cargo.toml --offline --locked -p exact-studio-api --no-fail-fast -- --test-threads=1",
+      "cargo test --manifest-path $LANE_ROOT/scratch/studio/studio/api/Cargo.toml --offline --locked -p exact-session-api --no-fail-fast -- --test-threads=1",
+      "cargo run --manifest-path $LANE_ROOT/scratch/studio/studio/api/Cargo.toml --offline --locked -p exact-session-api --example studio_client",
+      "cargo build --manifest-path $LANE_ROOT/scratch/studio/studio/api/Cargo.toml --offline --locked -p exact-session-api --example vectors_studio",
+      "$LANE_ROOT/scratch/target/debug/examples/vectors_studio"
+    ],
+    "exact-studio-api": {
+      "passed": 0,
+      "ignored": 0
+    },
+    "exact-session-api": {
+      "passed": 1,
+      "ignored": 0
+    },
+    "dependent_roundtrips": 3,
+    "identical_vectors": 53
+  }
+}

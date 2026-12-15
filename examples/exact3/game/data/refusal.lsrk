@@ -1,9 +1,4 @@
 // The writer commits whole chunks. Nested bodies have no leading zero.
-record GDFragment:
-	code: u32
-	text: u32
-	first: u32
-	count: u32
 
 fn gd_refusal(edit dst: Slice[u8], pos: u32, code: Slice[u8], nested: bool) -> u32:
 	if not gd_utf8(code): return GD_NONE
@@ -54,9 +49,6 @@ fn gd_less(x, y, sign: u64) -> bool:
 	if (x&sign)!=0: return x>y
 	return x<y
 
-record GDClamp:
-	bits: u64
-	code: u32
 
 fn gd_clamp(x, lo, hi, sign, inf: u64, code: u32) -> GDClamp:
 	if (lo&(~sign))>inf or (hi&(~sign))>inf or gd_less(x: hi, y: lo, sign:):

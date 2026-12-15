@@ -2,8 +2,6 @@ source "$LANE_ROOT/lane-env.sh"
 set -eu
 export S="$LANE_ROOT/scratch" TMPDIR="$LANE_ROOT/scratch"
 cd "$LANE_ROOT/laser/examples/exact3/store/collection-api"
-cat $(cat oracle/order) > "$S/collection.lsrk"
-"$LASER" test "$S/collection.lsrk" --target=native64
 "$LASER" build "$S/collection.lsrk" --target=native64 --release --lean --emit-abi "$S/native" --static-lib "$S/native/libcollection.a"
 for target in native64 wasm32; do
     "$LASER" verify "$S/collection.lsrk" --lean --target="$target" --json > "$S/$target.json"

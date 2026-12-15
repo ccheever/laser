@@ -1,0 +1,150 @@
+{
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "laser": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+  "commands": [
+    {
+      "command": "$LASER verify $S/sc.lsrk --lean --target=native64 --json",
+      "status": 0
+    },
+    {
+      "command": "$LASER verify $S/sc.lsrk --lean --target=wasm32 --json",
+      "status": 0
+    },
+    {
+      "command": "$LASER build $S/sc.lsrk --lean --release --emit-abi $S/abi",
+      "status": 0
+    },
+    {
+      "command": "clang -std=c11 -O3 -ffp-contract=off -c $S/abi/sc.c -o $S/sc.o",
+      "status": 0
+    },
+    {
+      "command": "ar rcs $S/libsc.a $S/sc.o",
+      "status": 0
+    },
+    {
+      "command": "cargo build --offline --locked --release -p exact-game-scenario -p exact-game-core -p exact-game-data -p exact-game-render-core -p exact-game-replay -p exact-game-input",
+      "status": 0
+    },
+    {
+      "command": "rustc --edition=2021 -O -Coverflow-checks=yes -L dependency=$TARGET/release/deps -L dependency=$TARGET/release/build/exact-game-core/a9c61a2cabb931f9/out -L dependency=$TARGET/release/build/exact-game-data/7ff239ea2c6dc76b/out -L dependency=$TARGET/release/build/exact-game-derive/282599441a28eeb3/out -L dependency=$TARGET/release/build/exact-game-durable/60cd2b66c2482376/out -L dependency=$TARGET/release/build/exact-game-input/9923b50afe26e730/out -L dependency=$TARGET/release/build/exact-game-math/9311b495a087c338/out -L dependency=$TARGET/release/build/exact-game-render-core/4456963ea5ba492f/out -L dependency=$TARGET/release/build/exact-game-replay/75b427ff260feff7/out -L dependency=$TARGET/release/build/exact-game-scenario/9aecf9dc0376d292/out -L dependency=$TARGET/release/build/exact-game-store/ed826e671b5ea418/out -L dependency=$TARGET/release/build/exact-gpu-device/352c53ace2a277e0/out -L dependency=$TARGET/release/build/exact-gpu-manifest/e27219cdde79167a/out -L dependency=$TARGET/release/build/libm/1cd494e18e871a5c/out -L dependency=$TARGET/release/build/libm/5f366310a1b03a0b/out -L dependency=$TARGET/release/build/libm/ab0e9ab7e86efd08/out -L dependency=$TARGET/release/build/proc-macro2/c887f48275524516/out -L dependency=$TARGET/release/build/proc-macro2/eb8c2313f7dd91cc/out -L dependency=$TARGET/release/build/proc-macro2/fb30319a9321fd25/out -L dependency=$TARGET/release/build/quote/1b6a69ad02386021/out -L dependency=$TARGET/release/build/quote/2b60b84eead63e0e/out -L dependency=$TARGET/release/build/quote/77982e4f52efaa00/out -L dependency=$TARGET/release/build/syn/ff4818cc1a0f3e56/out -L dependency=$TARGET/release/build/unicode-ident/eac5082ca85cf63a/out --extern exact_game_scenario=$TARGET/release/libexact_game_scenario.rlib --extern exact_game_core=$TARGET/release/libexact_game_core.rlib --extern exact_game_data=$TARGET/release/libexact_game_data.rlib --extern exact_game_render_core=$TARGET/release/libexact_game_render_core.rlib --extern exact_game_replay=$TARGET/release/libexact_game_replay.rlib --extern exact_game_input=$TARGET/release/libexact_game_input.rlib /Users/ccheever/k-port/lanes/game-scenario/laser/examples/exact3/game/scenario/oracle/vectors.rs -o $S/stock",
+      "status": 0
+    },
+    {
+      "command": "$S/stock",
+      "status": 0
+    },
+    {
+      "command": "cargo test --offline --locked -p exact-game-scenario --tests -- --nocapture --test-threads=1",
+      "status": 0
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk",
+      "status": 0
+    },
+    {
+      "command": "$LASER build $S/suite.lsrk --target=wasm32 --lean --release -o $S/suite.wasm",
+      "status": 0
+    },
+    {
+      "command": "node oracle/wasm.mjs $S/suite.wasm",
+      "status": 0
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "rustc --edition=2021 --crate-type=rlib --crate-name=scenario_k $S/abi/sc.rs -L $S -lstatic=sc -o $S/libscenario_k.rlib",
+      "status": 0
+    },
+    {
+      "command": "cargo test --offline --locked -p exact-game-scenario",
+      "status": 0
+    },
+    {
+      "command": "cargo test --offline --locked -p exact-game-playtest",
+      "status": 0
+    }
+  ],
+  "rungs": {
+    "1": {
+      "native64": {
+        "approved": 190,
+        "residual": 82
+      },
+      "wasm32": {
+        "approved": 190,
+        "residual": 82
+      }
+    },
+    "2": {
+      "vectors": 172,
+      "mutations": [
+        "history\tword,b: b\"loaded\"\tword,b: b\"load\"",
+        "report\tfirst==SC_NONE\tfirst!=SC_NONE",
+        "report\tfailed==0 and refused==0\tfailed!=0 and refused==0",
+        "report\tcounts[status]+1\tcounts[status]+2",
+        "drive\tif history==2: return 2\tif history==2: return 1",
+        "drive\tif inputs[next]<tick: return 13\tif inputs[next]<tick: return 12",
+        "drive\tif loaded: return 1\tif not loaded: return 1",
+        "command\tb\"write\"\tb\"wrote\"",
+        "command\tn: emitted)\tn: world)"
+      ],
+      "tests_per_arm": 7,
+      "wasm": "7 wasm tests passed"
+    }
+  },
+  "passed": true,
+  "harvest": {
+    "tests": 67,
+    "reports": 93
+  },
+  "vectors_sha256": "c0feb77818d3eb285fd32c21df0779d14ebc86159a219687278684407d8d71fd",
+  "vectors": {
+    "drive": 30,
+    "command": 8,
+    "history": 41,
+    "report": 93
+  },
+  "integration": {
+    "passed": {
+      "scenario": 68,
+      "playtest": 19
+    },
+    "scope": "Selected bodies only. Not whole-crate rung 3."
+  }
+}

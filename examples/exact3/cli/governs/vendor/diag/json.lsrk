@@ -1,0 +1,232 @@
+// Schema codes 1..5 match scalar/array/object/null node kinds.
+// 10..18 identify record types, 20..29 their ordered child lists.
+fn dg_class(b: Slice[u8], a: u64) -> u32:
+	facets no_gc, fuel
+	if dg_eq(b:, a:, v: b"finding"): return 1
+	if dg_eq(b:, a:, v: b"usage"): return 2
+	if dg_eq(b:, a:, v: b"environment"): return 3
+	if dg_eq(b:, a:, v: b"internal"): return 4
+	return 0
+
+fn dg_severity(b: Slice[u8], a: u64) -> u32:
+	facets no_gc, fuel
+	if dg_eq(b:, a:, v: b"error"): return 1
+	if dg_eq(b:, a:, v: b"warning"): return 2
+	return 0
+
+fn dg_level(b: Slice[u8], a: u64) -> u32:
+	facets no_gc, fuel
+	if dg_eq(b:, a:, v: b"machine-applicable"): return 1
+	if dg_eq(b:, a:, v: b"possibly-wrong"): return 2
+	if dg_eq(b:, a:, v: b"none"): return 3
+	return 0
+
+fn dg_val(t: Slice[u64], b: Slice[u8], n: u32, key: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	let j=dg_get(t:, b:, n:, key:)
+	return t[j+2]
+
+fn dg_append(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], n: u32, key: Slice[u8], kind, val: u64) -> u32:
+	facets no_gc, fuel
+	let a=dg_copy(edit p:, edit b:, v: key)
+	if p.err!=0: return 0
+	return dg_add(edit p:, edit t:, parent: n, key: a, kind:, val:)
+
+fn dg_set(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], n: u32, key: Slice[u8], kind, val: u64) -> u32:
+	facets no_gc, fuel
+	let node=dg_get(t:, b:, n:, key:)
+	if node==0: return dg_append(edit p:, edit t:, edit b:, n:, key:, kind:, val:)
+	t[node]=kind
+	t[node+2]=val
+	t[node+3]=0
+	t[node+4]=0
+	return node
+
+// Move each expected field to the tail in declaration order. A surplus
+// field or a second occurrence of a key refuses the entire document.
+fn dg_field(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], n: u32, key: Slice[u8], code: u64, optional: bool) -> bool:
+	facets no_gc, fuel
+	var link=n+3
+	while t[link]!=0:
+		let child=as_u32(t[link])
+		if dg_eq(b:, a: t[child+1], v: key): break
+		link=child+5
+	var j=as_u32(t[link])
+	if j==0:
+		if not optional: return false
+		j=dg_append(edit p:, edit t:, edit b:, n:, key:, kind: 5, val: 0)
+		if j==0: return false
+	else if t[j+5]!=0:
+		t[link]=t[j+5]
+		let last=as_u32(t[n+4])
+		t[last+5]=as_u64(j)
+		t[n+4]=as_u64(j)
+		t[j+5]=0
+	if t[j+7]!=0: return false
+	t[j+7]=code
+	if optional and t[j]==5: t[j+7]=5
+	return true
+
+fn dg_check_node(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], n: u32) -> bool:
+	facets no_gc, fuel
+	let code=t[n+7]
+	let kind=t[n]
+	let v=t[n+2]
+	if code==0: return false
+	if code<=5: return code==kind
+	if code==6: return kind==1 and dg_class(b:, a: v)!=0
+	if code==7: return kind==1 and dg_severity(b:, a: v)!=0
+	if code==8: return kind==1 and dg_level(b:, a: v)!=0
+	if code>=20:
+		if kind!=3: return false
+		var child=dg_first(t:, n:)
+		while child!=0:
+			t[child+7]=code-10
+			if code==29: t[child+7]=1
+			child=dg_next(t:, n: child)
+		return true
+	if kind!=4: return false
+	if code==10:
+		if not dg_field(edit p:, edit t:, edit b:, n:, key: b"id", code: 1, optional: false): return false
+		if not dg_field(edit p:, edit t:, edit b:, n:, key: b"class", code: 6, optional: false): return false
+		if not dg_field(edit p:, edit t:, edit b:, n:, key: b"severity", code: 7, optional: false): return false
+		if not dg_field(edit p:, edit t:, edit b:, n:, key: b"message", code: 1, optional: false): return false
+		if not dg_field(edit p:, edit t:, edit b:, n:, key: b"range", code: 11, optional: true): return false
+		if not dg_field(edit p:, edit t:, edit b:, n:, key: b"lost", code: 1, optional: true): return false
+		if not dg_field(edit p:, edit t:, edit b:, n:, key: b"expected", code: 1, optional: true): return false
+		if not dg_field(edit p:, edit t:, edit b:, n:, key: b"actual", code: 1, optional: true): return false
+		if not dg_field(edit p:, edit t:, edit b:, n:, key: b"related", code: 22, optional: false): return false
+		if not dg_field(edit p:, edit t:, edit b:, n:, key: b"host_fact", code: 13, optional: true): return false
+		if not dg_field(edit p:, edit t:, edit b:, n:, key: b"fixes", code: 24, optional: false): return false
+		if not dg_field(edit p:, edit t:, edit b:, n:, key: b"doc", code: 1, optional: false): return false
+		if not dg_field(edit p:, edit t:, edit b:, n:, key: b"consequences", code: 20, optional: false): return false
+		return true
+	if code==11:
+		if not dg_field(edit p:, edit t:, edit b:, n:, key: b"file", code: 1, optional: false): return false
+		if not dg_field(edit p:, edit t:, edit b:, n:, key: b"start", code: 2, optional: false): return false
+		if not dg_field(edit p:, edit t:, edit b:, n:, key: b"end", code: 2, optional: false): return false
+		if not dg_field(edit p:, edit t:, edit b:, n:, key: b"line", code: 2, optional: false): return false
+		if not dg_field(edit p:, edit t:, edit b:, n:, key: b"column", code: 2, optional: false): return false
+		return true
+	if code==12:
+		if not dg_field(edit p:, edit t:, edit b:, n:, key: b"range", code: 11, optional: false): return false
+		if not dg_field(edit p:, edit t:, edit b:, n:, key: b"note", code: 1, optional: false): return false
+		return true
+	if code==13:
+		if not dg_field(edit p:, edit t:, edit b:, n:, key: b"host", code: 1, optional: false): return false
+		if not dg_field(edit p:, edit t:, edit b:, n:, key: b"fact", code: 1, optional: false): return false
+		return true
+	if code==14:
+		if not dg_field(edit p:, edit t:, edit b:, n:, key: b"title", code: 1, optional: false): return false
+		if not dg_field(edit p:, edit t:, edit b:, n:, key: b"applicability", code: 8, optional: false): return false
+		if not dg_field(edit p:, edit t:, edit b:, n:, key: b"action", code: 15, optional: false): return false
+		return true
+	if code==15:
+		if not dg_field(edit p:, edit t:, edit b:, n:, key: b"kind", code: 1, optional: false): return false
+		let tag=dg_val(t:, b:, n:, key: b"kind")
+		if dg_eq(b:, a: tag, v: b"command"): return dg_field(edit p:, edit t:, edit b:, n:, key: b"argv", code: 29, optional: false)
+		if dg_eq(b:, a: tag, v: b"edit"): return dg_field(edit p:, edit t:, edit b:, n:, key: b"files", code: 26, optional: false)
+		return false
+	if code==16:
+		if not dg_field(edit p:, edit t:, edit b:, n:, key: b"file", code: 1, optional: false): return false
+		if not dg_field(edit p:, edit t:, edit b:, n:, key: b"revision", code: 1, optional: false): return false
+		if not dg_field(edit p:, edit t:, edit b:, n:, key: b"replacements", code: 27, optional: false): return false
+		return true
+	if code==17:
+		if not dg_field(edit p:, edit t:, edit b:, n:, key: b"start", code: 2, optional: false): return false
+		if not dg_field(edit p:, edit t:, edit b:, n:, key: b"end", code: 2, optional: false): return false
+		if not dg_field(edit p:, edit t:, edit b:, n:, key: b"text", code: 1, optional: false): return false
+		return true
+	return false
+
+fn dg_parse(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], s: Slice[u8], code: u64) -> u32:
+	facets no_gc, fuel
+	if not dg_utf(s): return 0
+	p.i=0
+	let root=p.free
+	if not dg_value(edit p:, edit t:, edit b:, s:, parent: 0, key: 0, json: true): return 0
+	if dg_space(edit p:, s:, json: true, lines: true): return 0
+	t[root+7]=code
+	var n=root
+	while n<p.free:
+		if not dg_check_node(edit p:, edit t:, edit b:, n:): return 0
+		n+=16
+	return root
+
+fn dg_quote(edit w: DgWriter, edit dst: Slice[u8], b: Slice[u8], a: u64) -> bool:
+	facets no_gc, fuel
+	let ok7287=dg_put(edit w:, edit dst:, v: b"\"")
+	let size=dg_len(a)
+	let hex=b"0123456789abcdef"
+	for i in 0..<size:
+		let x=b[as_u32(a)+i]
+		if x==34 or x==92:
+			let ok7438=dg_put(edit w:, edit dst:, v: b"\\")
+			let ok7478=dg_byte(edit w:, edit dst:, x:)
+		else if x==8:
+			let ok7529=dg_put(edit w:, edit dst:, v: b"\\b")
+		else if x==9:
+			let ok7586=dg_put(edit w:, edit dst:, v: b"\\t")
+		else if x==10:
+			let ok7644=dg_put(edit w:, edit dst:, v: b"\\n")
+		else if x==12:
+			let ok7702=dg_put(edit w:, edit dst:, v: b"\\f")
+		else if x==13:
+			let ok7760=dg_put(edit w:, edit dst:, v: b"\\r")
+		else if x<32:
+			let ok7817=dg_put(edit w:, edit dst:, v: b"\\u00")
+			let ok7860=dg_byte(edit w:, edit dst:, x: hex[as_u32(x)>>4])
+			let ok7913=dg_byte(edit w:, edit dst:, x: hex[as_u32(x)&15])
+		else:
+			let ok7974=dg_byte(edit w:, edit dst:, x:)
+	let ok8009=dg_put(edit w:, edit dst:, v: b"\"")
+	return not w.full
+
+fn dg_json(t: Slice[u64], b: Slice[u8], root: u32, edit w: DgWriter, edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var n=root
+	while not w.full:
+		if n!=root:
+			let par=as_u32(t[n+6])
+			if t[par]==4:
+				let ok8274=dg_quote(edit w:, edit dst:, b:, a: t[n+1])
+				let ok8322=dg_put(edit w:, edit dst:, v: b":")
+		let kind=t[n]
+		if kind==1:
+			let ok8392=dg_quote(edit w:, edit dst:, b:, a: t[n+2])
+		else if kind==2:
+			let ok8458=dg_number(edit w:, edit dst:, high: 0, low: t[n+2])
+		else if kind==5:
+			let ok8532=dg_put(edit w:, edit dst:, v: b"null")
+		else:
+			if kind==4:
+				let ok8597=dg_put(edit w:, edit dst:, v: b"{")
+			else:
+				let ok8646=dg_put(edit w:, edit dst:, v: b"[")
+			if t[n+3]!=0:
+				n=dg_first(t:, n:)
+				continue
+		while true:
+			if t[n]==4:
+				let ok8768=dg_put(edit w:, edit dst:, v: b"}")
+			if t[n]==3:
+				let ok8823=dg_put(edit w:, edit dst:, v: b"]")
+			if n==root: return not w.full
+			if t[n+5]!=0:
+				let ok8913=dg_put(edit w:, edit dst:, v: b",")
+				n=dg_next(t:, n:)
+				break
+			n=as_u32(t[n+6])
+	return false
+
+@export_abi
+pub fn dg_codec(s: Slice[u8], edit t: Slice[u64], edit b: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if not dg_init(edit t:): return ~0
+	var p=dg_state()
+	var w=dg_writer()
+	let n=dg_parse(edit p:, edit t:, edit b:, s:, code: 10)
+	if p.err==1: return ~0
+	if n==0: return 0
+	if not dg_json(t:, b:, root: n, edit w:, edit dst:): return ~0
+	return w.pos

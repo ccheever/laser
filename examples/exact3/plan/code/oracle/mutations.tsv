@@ -1,0 +1,25 @@
+roster	f==22	f==23
+roster	f==21	f==22
+roster	f==24	f==23
+roster	15678	15676
+steps	ins.arg2=bits	ins.arg2=0
+steps	ins.number=bits	ins.number=0
+steps	dst[0]=as_u64(r.pos)	dst[0]=as_u64(pos)
+checks	if last!=40:	if last!=41:
+checks	jump.target<=jump.pc	jump.target>jump.pc
+checks	inside and branch.target>body.target	inside and branch.target>=body.target
+checks	body.pc<branch.target	body.pc>branch.target
+checks	==2047:	==2046:
+checks	index>=lengths[name]	index>lengths[name]
+checks	index>=PLAN_CODE_LAYOUT.read_u16_le	index<PLAN_CODE_LAYOUT.read_u16_le
+checks	requires_page and (not admitted	false and (not admitted
+checks	tag: PLAN_CODE_UNKNOWN_OPCODE	tag: PLAN_CODE_TRUNCATED
+checks	tag: PLAN_CODE_EMPTY	tag: PLAN_CODE_TRUNCATED
+generate	dst[at+1]=as_u8(id)	dst[at+1]=0
+generate	limit=data.read_u16_le	limit=1+data.read_u16_le
+emit	v: arg.bits, width:	v: 0, width:
+capacity	kind!=arg.kind	kind==arg.kind
+capacity	if width<8 and	if width<1 and
+labels	patch.at+j	patch.at+0
+labels	op: 30, label:	op: 31, label:
+labels	if state.finished or base	if false or base

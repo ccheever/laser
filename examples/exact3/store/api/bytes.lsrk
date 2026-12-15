@@ -36,13 +36,6 @@ fn sa_compare(a, b: Slice[u8]) -> i32:
 
 // Only the store constructs rows. A row carries its successor offset,
 // so an empty value is distinguishable from absence.
-record SaRow:
-	start: u32
-	key: u32
-	value: u32
-	next: u32
-	deleted: bool
-
 fn sa_entry(data: Slice[u8], pos: u32) -> SaRow:
 	let value=pos+6+data.read_u16_le(pos)
 	let n=data.read_u32_le(pos+2)

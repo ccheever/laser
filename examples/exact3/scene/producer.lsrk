@@ -1,16 +1,6 @@
 // Canonical nonzero table identities. 0 means no slot. The producer
 // owns every transition, including replacement before take and drain
 // after acknowledgement. Sequence numbers can skip cancelled offers.
-record SceneProducer:
-	session: u64
-	generation: u32
-	revision: u64
-	base: u64
-	held: u64
-	offered: u64
-	taken: bool
-	pending: u64
-
 fn scene_producer_new(session: u64, generation: u32) -> SceneProducer:
 	requires session!=0 and generation!=0
 	return SceneProducer(session:, generation:, revision: 0, base: 0, held: 0, offered: 0, taken: false, pending: 0)

@@ -15,3 +15,8 @@ rounds. The adapter substitutes only read in a disposable build. The
 unmodified reader tests and web dependent passed with this substitution.
 Private seeded readers and native entry points still use Rust in that run.
 This is evidence for read only. A 4 MiB CRC exceeds Pilot's fixed fuel.
+
+The replay generates K literals in bounded groups of distinct input and
+answer pairs. The 5,000,000 fuel cap blocks very large records. The native
+harness replays every occurrence regardless of size. The per-case capacity
+check and canary catch writes outside the returned result.

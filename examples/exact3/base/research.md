@@ -26,9 +26,9 @@ roughly 17 times as long. Lean approved 8 of 10 sites on each target.
 The strict prefix mutation failed. Apple's ar rejected rcsD with
 `illegal option -- D`. The runner selects llvm-ar locally.
 
-## Results
+## Historical baselines before the replay revision
 
-[observed] Columns list three-arm tests repeated on Wasm, rejected
+[observed] Columns list three-arm tests repeated on Wasm except for vector, rejected
 mutants, approved/total sites for native and Wasm, combined process
 peak RSS in bytes and time changes. Remaining sites retain checks.
 RSS includes both arms and oracle fixtures, so use the working storage
@@ -79,5 +79,121 @@ base. The coverage header has zero data rows. Module evidence uses the
 rung 2 protocol. The Rust oracle emits literal expected answers as K
 test functions before the builds. Earlier direct regressions live outside
 the vendorable sources. The large native comparisons supplement replay.
-The timing table above predates this change. Future timing is limited
-to check.sh bench on compare256.
+The timing table above predates this change. The [single run](oracle/bench.csv) of check.sh bench compared
+50,000 borrowed 256-byte inputs per sample. Median paired K/Rust
+time ratio was 18.45. Last-byte mismatch forces inspection of the
+equal prefix. The generated call boundary and Rust's optimized byte
+comparison are both included. No replacement is warranted.
+
+### JSON
+
+[observed] The default serde_json 1.0.157 reader stops adding digits
+at u64 overflow and scales with rounded powers of ten. Direct use of
+a correctly rounded decimal parser for the entire token would implement
+a different rule. The K read pass validates the whole input and indexes
+decoded keys using one u32 per input byte. A second pass visits surviving
+members in lexical order. Sorted insertion can be quadratic. Both passes
+use a bounded 127-word stack and reuse number and text. Tests check
+acceptance, compact bytes, short outputs, escapes, malformed UTF-8,
+duplicate keys and nesting. Finite tests cannot prove all-input agreement.
+The [earlier JSON samples](oracle/json.csv) include parsing,
+sorting and writing a nested duplicate-key object. The combined process
+peaked at 3,375,104 resident bytes. The C backend rejected a public bool parameter named signed on import.
+The numeric interface now uses is_signed. No compiler edit was made.
+
+### Digest
+
+[observed] The pinned std directory contains SHA-256 in Beam and no
+SHA-512. To support direct K imports, digest.lsrk takes the std
+compression and initialization through the K adaptation in
+../diag/sha.lsrk at ede7efbc. The SHA-512 constants and compression
+come from ../data/crypto/sha512.lsrk at the same merge, specialized
+to one contiguous message and 64 output bytes. Both use fixed local
+arrays and explicit wrapping adds. No allocation or Rust runtime path.
+
+## Final module evidence
+
+[observed] On af0e038d the full [check](check.sh) rebuilt in fresh scratch
+directories and recorded [evidence](evidence.json). Each replay case is
+a group of Rust answers. Counts include the direct regressions retained
+from before the rules changed. The consumer test calls all 30 exports
+through real sibling imports. JSON also passed its direct regression with
+imports before the standalone build joined the sources.
+
+| Module | Rust vectors | Total three-arm | Mutants rejected | Wasm tests | Lean approved | Residual |
+|---|---:|---:|---:|---:|---:|---:|
+| Text | 9 | 11 | 7 | 11 | 183 | 30 |
+| Vector | 3 | 4 | 6 | blocked | 221 | 14 |
+| Number | 11 | 12 | 5 | 12 | 343 | 138 |
+| Order | 3 | 6 | 5 | 6 | 152 | 54 |
+| Table | 2 | 3 | 4 | 3 | 40 | 15 |
+| Codec | 5 | 6 | 5 | 6 | 132 | 41 |
+| JSON | 10 | 11 | 5 | 11 | 403 | 290 |
+| Digest | 8 | 9 | 4 | 9 | 169 | 15 |
+| Total | 51 | 62 | 41 | 58 | 1,643 | 597 |
+
+[observed] Each target has the same Lean totals. These are sums over
+verification units including tests and repeated dependencies. Residual
+checks stay in place. Wasm verification succeeded for vector before
+Clang failed with `use of undeclared identifier 'LaserArena'`. The
+Wasm runtime excludes the type. No heap-backed vector can execute
+there under the current pin. The lane root BLOCKERS.md has the entire
+diagnostic and reproducer. The signed-slice and C-keyword failures
+have working K alternatives documented above. Explicit-target builds
+still need a standalone file.
+
+[inferred] Keep Rust in place. Further work on a portable allocator,
+C emission and target selection belongs to the compiler team. The library
+can retain the existing language. No new language change or independent
+review is claimed. Recheck the tables against the chosen Rust toolchain
+when changing pins. These samples leave platform costs, actual allocation
+failure, extreme slice sizes and all-input JSON equivalence open.
+
+## Snapshot 003 at dc92ac9b
+
+[observed] The leading families in DUPLICATES.md include specialized
+subroutines. Whole-slice hex and decimal APIs force a second buffer in
+offset-based emitters. Radix checks room before any writes and uses a
+20-byte local array. A width is a minimum, so an oversized integer
+survives intact. Exhaustive quad decoding and randomized offset writes
+agree with Rust. The new import facility shares four record layouts
+across base. Constructors and record arguments remain local. Explicit
+target checks still join the declarations once in scratch after running
+a real import test.
+
+[observed] Scalar output reuses the case writer after rejecting non-scalars
+and invalid offsets. The offset guard matters because the internal writer
+subtracts from capacity. char::is_whitespace includes vertical tab and
+excludes BOM. Keep JSON and language-specific whitespace sets separate.
+The Rust oracle walks the whole Unicode range, including surrogate gaps.
+
+[observed] String token extraction now imports radix and scalar output.
+A whole JSON reader validates UTF-8 up front. A token reader has to reject
+a malformed scalar before adding one to the packed code, since carry
+could turn an error into a closing quote. The suffix remains unexamined.
+The stream oracle checks byte offsets and mutated input. Destination
+scratch can contain a prefix on refusal. Keep it private until success.
+
+[observed] The cursor reserves once before a byte copy or a little-endian
+word. This differs from writers that expose the prefix of a failed word.
+The state is two caller words because record arguments across modules
+still require a slice interface. The claim helper reads a shared BaseCursor
+locally. Sticky errors, exact fits and overflows are exercised separately.
+No internal buffer allocation is required.
+
+[observed] Streaming FNV-1a needs one u64 across calls. Keep little-endian
+serialization and length prefixes in each format. A whole-word xor is
+a distinct hash. The oracle splits streams at arbitrary byte boundaries
+and compares the final value against fnv with a non-default seed.
+
+[observed] The store/web lookup tables trade 2 KiB of constants for
+eight bit steps per byte in store/reader. Both polynomials accept a
+finalized prefix. CRC-32C and IEEE agree with their separate Rust crates
+under split updates. The test stream covering every byte also covers
+every table index via seeded native cases.
+
+[observed] Dense membership uses one u64 per 64 possible items. It avoids
+the full map for bounded domains. Out-of-range operations return 2 before
+mutation. The BTreeSet oracle checks prior membership and population
+after each operation. Retain bounds, reserved bits and diagnostics in
+callers. No integrated speed or allocation advantage is established.

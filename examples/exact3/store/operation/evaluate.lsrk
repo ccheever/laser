@@ -83,7 +83,7 @@ fn op_bool(flag: bool) -> OpValue:
 
 // Only op_decode supplies offsets. The fault test corrupts one checked
 // parameter reference to exercise the defensive interpreter path.
-fn op_run(data: Slice[u8], cache: Slice[u32], args, rows: Slice[u64], edit ev: Slice[u64], observe: bool, edit s: Slice[u32]) -> u64:
+fn op_run(data: Slice[u8], cache: Slice[u32], args, rows: Slice[u64], edit ev: Slice[u64], observe, requests: bool, edit s: Slice[u32]) -> u64:
 	facets no_gc, fuel
 	let params=as_u32(data[12])
 	if args.len!=2*params: return 4
@@ -91,6 +91,7 @@ fn op_run(data: Slice[u8], cache: Slice[u32], args, rows: Slice[u64], edit ev: S
 		if args[2*i]!=as_u64(data[13+i]): return 4
 	var stack: FixedArray[u64,24]=fixed_new()
 	var sp: u32=0
+	var reply: u32=0
 	let count=cache[0]
 	for i in 0..<count:
 		ev[6]+=1
@@ -130,7 +131,20 @@ fn op_run(data: Slice[u8], cache: Slice[u32], args, rows: Slice[u64], edit ev: S
 					v=op_value(words: stack.as_slice(), p: 2*j)
 					want=v.ty
 				ev[8]+=1
-				let old=op_stored(rows:, row: as_u32(ev[392+slot]), field:)
+				var old=OpValue(ty: 0, bits: 0)
+				if requests:
+					if reply==rows.len:
+						ev[15]=23
+						ev[16]=as_u64(slot)
+						ev[17]=as_u64(field)
+						return 7
+					old=op_value(words: rows, p: reply)
+					if old.ty!=0 and not op_valid(data:, v: old):
+						ev[15]=20
+						return 7
+					reply+=2
+				else:
+					old=op_stored(rows:, row: as_u32(ev[392+slot]), field:)
 				if observe: let read=op_observe(edit s:, data:, event:, collection:, slot:, field:, old:, want:)
 				if old.ty!=want:
 					ev[1]=as_u64(slot)
@@ -154,13 +168,22 @@ fn op_run(data: Slice[u8], cache: Slice[u32], args, rows: Slice[u64], edit ev: S
 				ev[r+4+j]=stack[j]
 			sp=0
 			ev[7]+=1
-			let row=op_key(data:, rows:, ev:, r:)
-			ev[392+slot]=as_u64(row)
-			ev[r+2]=1
-			ev[r+3]=0
-			if row<rows.len:
-				ev[r+2]=rows[row+2]
-				ev[r+3]=rows[row+3]
+			if requests:
+				if reply==rows.len:
+					ev[15]=22
+					ev[16]=as_u64(slot)
+					return 7
+				ev[r+2]=rows[reply]
+				ev[r+3]=rows[reply+1]
+				reply+=2
+			else:
+				let row=op_key(data:, rows:, ev:, r:)
+				ev[392+slot]=as_u64(row)
+				ev[r+2]=1
+				ev[r+3]=0
+				if row<rows.len:
+					ev[r+2]=rows[row+2]
+					ev[r+3]=rows[row+3]
 			if ev[r+2]==3:
 				ev[9]=ev[r+3]
 				return 7
@@ -209,10 +232,10 @@ fn op_run(data: Slice[u8], cache: Slice[u32], args, rows: Slice[u64], edit ev: S
 	if sp!=0: return 6
 	return op_publish(edit ev:)
 
-fn op_evaluate(data: Slice[u8], cache: Slice[u32], args, rows: Slice[u64], edit ev: Slice[u64], observe: bool, edit s: Slice[u32]) -> u64:
+fn op_evaluate(data: Slice[u8], cache: Slice[u32], args, rows: Slice[u64], edit ev: Slice[u64], observe, requests: bool, edit s: Slice[u32]) -> u64:
 	facets no_gc, fuel
 	certify no_alloc
-	let verdict=op_run(data:, cache:, args:, rows:, edit ev:, observe:, edit s:)
+	let verdict=op_run(data:, cache:, args:, rows:, edit ev:, observe:, requests:, edit s:)
 	ev[0]=verdict
 	if verdict>=2:
 		ev[4]=0

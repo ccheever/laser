@@ -1,0 +1,88 @@
+// Tables are plan projections. Each pair in uses is (definition, owner arm),
+// frames is (use, fill arm), slots is (definition, arm). The first frame
+// wins even when it has no fill. Zero in the result means no captured frame,
+// one means captured without a fill, and fill + 2 names a retained outlet.
+const CR_NONE: u32=4294967295
+
+// Reachability through fills depends on which definitions already render
+// their outlet. Flood up the arm graph, with one visit per arm. Cycles
+// without a concrete path to an outlet cannot bootstrap each other.
+fn cr_reaches(start, target: u32, parents, uses: Slice[u32], edit rows, edit work: Slice[u32], defs: u32) -> bool:
+	facets fuel
+	if start>=parents.len: return false
+	for i in 0..<parents.len:
+		work[defs+i]=0
+	let base=defs+parents.len
+	work[base]=start
+	work[defs+start]=1
+	var count: u32=1
+	while count>0:
+		count-=1
+		let arm=work[base+count]
+		if arm==target: return true
+		let parent=parents[arm]
+		if parent!=CR_NONE:
+			if parent<parents.len and work[defs+parent]==0:
+				work[defs+parent]=1
+				work[base+count]=parent
+				count+=1
+			continue
+		for j in 0..<rows.len:
+			if rows[j]!=arm+2 or work[uses[j*2]]==0: continue
+			let next=uses[j*2+1]
+			if next<parents.len and work[defs+next]==0:
+				work[defs+next]=1
+				work[base+count]=next
+				count+=1
+	return false
+
+@export_abi
+pub fn cr_component_scopes(defs, parents, uses, frames, captured, slots: Slice[u32], edit rows, edit work: Slice[u32]) -> bool:
+	facets fuel
+	let frame_count=frames.len/2
+	let slot_count=slots.len/2
+	if uses.len%2!=0 or frames.len%2!=0 or slots.len%2!=0: return false
+	if rows.len!=uses.len/2 or work.len<defs.len: return false
+	if parents.len>(work.len-defs.len)/2: return false
+	for i in 0..<rows.len:
+		if uses[2*i]>=defs.len: return false
+	for i in 0..<frame_count:
+		let arm=frames[2*i+1]
+		if frames[2*i]>=rows.len or (arm!=CR_NONE and arm>=parents.len): return false
+	for i in 0..<captured.len:
+		if captured[i]>=defs.len: return false
+	for i in 0..<slot_count:
+		if slots[2*i]>=defs.len: return false
+	for i in 0..<defs.len:
+		work[i]=0
+	for i in 0..<rows.len:
+		rows[i]=0
+	for i in 0..<frame_count:
+		let at=frames[i*2]
+		if rows[at]!=0: continue
+		let arm=frames[i*2+1]
+		rows[at]=1
+		if arm!=CR_NONE: rows[at]=arm+2
+	var changed=true
+	while changed:
+		changed=false
+		for i in 0..<slot_count:
+			let id=slots[2*i]
+			if work[id]!=0: continue
+			if cr_reaches(start: slots[2*i+1], target: defs[id], parents:, uses:, edit rows:, edit work:, defs: defs.len):
+				work[id]=1
+				changed=true
+	for i in 0..<rows.len:
+		if rows[i]>1 and work[uses[i*2]]==0: rows[i]=1
+	for i in 0..<captured.len:
+		work[captured[i]]=2
+	for i in 0..<rows.len:
+		if rows[i]==0 and work[uses[i*2]]==2: rows[i]=1
+	return true
+
+@export_abi
+pub fn cr_component_fills(rows: Slice[u32], start: u32) -> u64:
+	if start>=rows.len: return 0
+	for i in start..<rows.len:
+		if rows[i]>1: return (as_u64(i)<<32)|as_u64(rows[i])
+	return 0

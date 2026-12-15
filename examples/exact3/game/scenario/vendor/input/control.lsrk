@@ -1,0 +1,131 @@
+// Declaration order from game/input/src/control.rs. Physical channels precede grouped sources.
+const GI_BUTTON: u32=113
+const GI_POINTER: u32=130
+const GI_AXIS: u32=135
+const GI_WHEEL: u32=141
+const GI_MOTION: u32=145
+const GI_TRAVEL: u32=146
+const GI_STICK: u32=147
+const GI_SPACE: u32=111
+const GI_COUNT: u32=150
+const GI_NONE: u32=4294967295
+const GI_ALL: Slice[u8]=b"KeyA KeyB KeyC KeyD KeyE KeyF KeyG KeyH KeyI KeyJ KeyK KeyL KeyM KeyN KeyO KeyP KeyQ KeyR KeyS KeyT KeyU KeyV KeyW KeyX KeyY KeyZ Digit0 Digit1 Digit2 Digit3 Digit4 Digit5 Digit6 Digit7 Digit8 Digit9 Numpad0 Numpad1 Numpad2 Numpad3 Numpad4 Numpad5 Numpad6 Numpad7 Numpad8 Numpad9 F1 F2 F3 F4 F5 F6 F7 F8 F9 F10 F11 F12 F13 F14 F15 F16 F17 F18 F19 F20 F21 F22 F23 F24 AltLeft AltRight ArrowDown ArrowLeft ArrowRight ArrowUp Backquote Backslash Backspace BracketLeft BracketRight CapsLock Comma ControlLeft ControlRight Delete End Enter Equal Escape Home Insert IntlBackslash MetaLeft MetaRight Minus NumpadAdd NumpadDecimal NumpadDivide NumpadEnter NumpadEqual NumpadMultiply NumpadSubtract PageDown PageUp Period Quote Semicolon ShiftLeft ShiftRight Slash Space Tab GamepadSouth GamepadEast GamepadWest GamepadNorth GamepadL1 GamepadR1 GamepadL2 GamepadR2 GamepadSelect GamepadStart GamepadL3 GamepadR3 GamepadUp GamepadDown GamepadLeft GamepadRight GamepadHome MouseLeft MouseRight MouseMiddle MouseBack MouseForward GamepadLeftStick GamepadRightStick GamepadTriggers GamepadLeftX GamepadLeftY GamepadRightX GamepadRightY GamepadLeftTrigger GamepadRightTrigger WheelUp WheelDown WheelLeft WheelRight PointerMotion WheelTravel"
+const GI_NAMES: Slice[u8]=b"KeyAKeyBKeyCKeyDKeyEKeyFKeyGKeyHKeyIKeyJKeyKKeyLKeyMKeyNKeyOKeyPKeyQKeyRKeySKeyTKeyUKeyVKeyWKeyXKeyYKeyZDigit0Digit1Digit2Digit3Digit4Digit5Digit6Digit7Digit8Digit9Numpad0Numpad1Numpad2Numpad3Numpad4Numpad5Numpad6Numpad7Numpad8Numpad9F1F2F3F4F5F6F7F8F9F10F11F12F13F14F15F16F17F18F19F20F21F22F23F24AltLeftAltRightArrowDownArrowLeftArrowRightArrowUpBackquoteBackslashBackspaceBracketLeftBracketRightCapsLockCommaControlLeftControlRightDeleteEndEnterEqualEscapeHomeInsertIntlBackslashMetaLeftMetaRightMinusNumpadAddNumpadDecimalNumpadDivideNumpadEnterNumpadEqualNumpadMultiplyNumpadSubtractPageDownPageUpPeriodQuoteSemicolonShiftLeftShiftRightSlashSpaceTabGamepadSouthGamepadEastGamepadWestGamepadNorthGamepadL1GamepadR1GamepadL2GamepadR2GamepadSelectGamepadStartGamepadL3GamepadR3GamepadUpGamepadDownGamepadLeftGamepadRightGamepadHomeMouseLeftMouseRightMouseMiddleMouseBackMouseForwardGamepadLeftXGamepadLeftYGamepadRightXGamepadRightYGamepadLeftTriggerGamepadRightTriggerWheelUpWheelDownWheelLeftWheelRightPointerMotionWheelTravelGamepadLeftStickGamepadRightStickGamepadTriggers"
+const GI_ORDER: Slice[u8]=b"\x53\x54\x55\x56\x57\x58\x59\x5a\x5b\x5c\x5d\x5e\x5f\x60\x61\x62\x63\x64\x65\x66\x67\x68\x69\x6a\x6b\x6c\x10\x11\x12\x13\x14\x15\x16\x17\x18\x19\x75\x76\x77\x78\x79\x7a\x7b\x7c\x7d\x7e\x1e\x29\x2f\x30\x31\x32\x33\x34\x35\x1f\x20\x21\x22\x23\x24\x25\x26\x27\x28\x2a\x2b\x2c\x2d\x2e\x00\x01\x02\x03\x04\x05\x06\x07\x08\x09\x0a\x0b\x0c\x0d\x0e\x0f\x1a\x1b\x1c\x1d\x50\x51\x52\x6d\x6e\x6f\x7f\x80\x81\x82\x83\x84\x85\x86\x87\x88\x8a\x8b\x8c\x8d\x8e\x8f\x90\x4b\x37\x4f\x41\x39\x42\x3a\x43\x4a\x4c\x3b\x44\x4e\x36\x3c\x45\x38\x72\x74\x73\x70\x71\x3f\x40\x48\x49\x3e\x47\x95\x91\x92\x93\x89\x94\x3d\x46\x4d"
+const GI_LEX: Slice[u8]=b"\x46\x47\x48\x49\x4a\x4b\x4c\x4d\x4e\x4f\x50\x51\x52\x53\x54\x55\x1a\x1b\x1c\x1d\x1e\x1f\x20\x21\x22\x23\x56\x57\x58\x59\x2e\x37\x38\x39\x3a\x3b\x3c\x3d\x3e\x3f\x40\x2f\x41\x42\x43\x44\x45\x30\x31\x32\x33\x34\x35\x36\x7e\x72\x81\x75\x77\x7b\x7f\x93\x8b\x87\x88\x74\x76\x78\x7c\x80\x94\x8c\x89\x8a\x79\x71\x7a\x95\x7d\x73\x5a\x5b\x5c\x00\x01\x02\x03\x04\x05\x06\x07\x08\x09\x0a\x0b\x0c\x0d\x0e\x0f\x10\x11\x12\x13\x14\x15\x16\x17\x18\x19\x5d\x5e\x5f\x85\x86\x82\x84\x83\x24\x25\x26\x27\x28\x29\x2a\x2b\x2c\x2d\x60\x61\x62\x63\x64\x65\x66\x67\x68\x69\x91\x6a\x6b\x6c\x6d\x6e\x6f\x70\x8e\x8f\x90\x92\x8d"
+const GI_LOW: Slice[u8]=b"\x00\x04\x08\x0c\x10\x14\x18\x1c\x20\x24\x28\x2c\x30\x34\x38\x3c\x40\x44\x48\x4c\x50\x54\x58\x5c\x60\x64\x68\x6e\x74\x7a\x80\x86\x8c\x92\x98\x9e\xa4\xab\xb2\xb9\xc0\xc7\xce\xd5\xdc\xe3\xea\xec\xee\xf0\xf2\xf4\xf6\xf8\xfa\xfc\xff\x02\x05\x08\x0b\x0e\x11\x14\x17\x1a\x1d\x20\x23\x26\x29\x30\x38\x41\x4a\x54\x5b\x64\x6d\x76\x81\x8d\x95\x9a\xa5\xb1\xb7\xba\xbf\xc4\xca\xce\xd4\xe1\xe9\xf2\xf7\x00\x0d\x19\x24\x2f\x3d\x4b\x53\x59\x5f\x64\x6d\x76\x80\x85\x8a\x8d\x99\xa4\xaf\xbb\xc4\xcd\xd6\xdf\xec\xf8\x01\x0a\x13\x1e\x29\x35\x40\x49\x53\x5e\x67\x73\x7f\x8b\x98\xa5\xb7\xca\xd1\xda\xe3\xed\xfa\x05\x15\x26\x35"
+const GI_HIGH: Slice[u8]=b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x02\x02\x02\x02\x02\x02\x02\x02\x02\x02\x02\x02\x02\x02\x02\x02\x02\x02\x02\x02\x02\x02\x02\x02\x02\x02\x02\x03\x03\x03\x03\x03\x03\x03\x03\x03\x03\x03\x03\x03\x03\x03\x03\x03\x03\x03\x03\x03\x03\x03\x04\x04\x04\x04"
+
+fn gi_name(c: u32) -> u32:
+	return as_u32(GI_LOW[c])+(as_u32(GI_HIGH[c])<<8)
+
+@export_abi
+pub fn gi_parse_control(s: Slice[u8]) -> u32:
+	var lo: u32=0
+	var hi=GI_COUNT
+	for i in 0..<8:
+		if lo>=hi: break
+		let mid=(lo+hi)/2
+		let c=as_u32(GI_LEX[mid])
+		let start=gi_name(c)
+		let cmp=base_compare(a: s, b: GI_NAMES.tail(start).take(gi_name(c+1)-start))
+		if cmp==0: return c
+		if cmp<0:
+			hi=mid
+		else:
+			lo=mid+1
+	return GI_NONE
+
+fn gi_digital(c: u32) -> bool:
+	return c<GI_AXIS or (c>=GI_WHEEL and c<GI_MOTION)
+
+@export_abi
+pub fn gi_kind(c: u32) -> u32:
+	if c<GI_BUTTON: return 0
+	if c<GI_POINTER or (c>=GI_AXIS and c<GI_WHEEL) or c>=GI_STICK: return 1
+	return 2
+
+fn gi_channel(c: u32) -> u32:
+	if c==119 or c==120: return c+20
+	return c
+
+// Class ordinals and the Data u32 tag are the same. AxisSource puts
+// paired sticks and triggers before scalar axes.
+@export_abi
+pub fn gi_member(group, ordinal: u32) -> u32:
+	if group==0 and ordinal<17: return GI_BUTTON+ordinal
+	if group==1 and ordinal<5: return GI_POINTER+ordinal
+	if group==2 and ordinal<6: return GI_AXIS+ordinal
+	if group==3 and ordinal<3: return GI_STICK+ordinal
+	if group==3 and ordinal<9: return GI_AXIS+(ordinal-3)
+	if group==4 and ordinal<4: return GI_WHEEL+ordinal
+	if group==5 and ordinal<2: return GI_MOTION+ordinal
+	return GI_NONE
+
+@export_abi
+pub fn gi_ordinal(group,c: u32) -> u32:
+	for i in 0..<17:
+		if c!=GI_NONE and gi_member(group:, ordinal: i)==c: return i
+	return GI_NONE
+
+fn gi_wasd(i: u32) -> u32:
+	if i==0: return 22
+	if i==1: return 18
+	if i==2: return 0
+	return 3
+
+fn gi_utf8(s: Slice[u8]) -> bool:
+	return base_validate(s)==as_u64(s.len)
+
+fn gi_lower(b: u8) -> u8:
+	if b>=65 and b<=90: return b+32
+	return b
+
+fn gi_case(a,b: Slice[u8]) -> bool:
+	if a.len!=b.len: return false
+	for i in 0..<a.len:
+		if gi_lower(a[i])!=gi_lower(b[i]): return false
+	return true
+
+fn gi_distance(s,t: Slice[u8]) -> u32:
+	if s.len>=3 and gi_case(a: s.take(3), b: b"key") and gi_case(a: s.tail(3), b: t): return 0
+	if t.len>=5 and base_compare(a: t.take(5),b: b"Arrow")==0 and gi_case(a: t.tail(5), b: s): return 0
+	var row: FixedArray[u32, 32]=fixed_new()
+	for j in 0..<t.len:
+		row[j+1]=j+1
+	for i in 0..<s.len:
+		var diag=i
+		row[0]=i+1
+		for j in 0..<t.len:
+			let top=row[j+1]
+			var best=diag
+			if s[i]!=t[j]: best+=1
+			if row[j]<best: best=row[j]+1
+			if top<best: best=top+1
+			row[j+1]=best
+			diag=top
+	return row[t.len]
+
+// Insert in lexical order. A tie always keeps the earlier name.
+fn gi_nearest(s: Slice[u8]) -> u32:
+	if s.len==0 or s.len>128: return GI_NONE
+	var scores: FixedArray[u32, 3]=fixed_new()
+	var names: FixedArray[u32, 3]=fixed_new()
+	for i in 0..<3:
+		scores[i]=GI_NONE
+	for j in 0..<GI_COUNT:
+		var c=as_u32(GI_LEX[j])
+		let start=gi_name(c)
+		var score=gi_distance(s:, t: GI_NAMES.tail(start).take(gi_name(c+1)-start))
+		// Rank in the low byte preserves ties during displacement.
+		score=score*256+j
+		for i in 0..<3:
+			if score<scores[i]:
+				let old=scores[i]
+				let prior=names[i]
+				names[i]=c
+				scores[i]=score
+				score=old
+				c=prior
+	return names[0]|(names[1]<<8)|(names[2]<<16)
+

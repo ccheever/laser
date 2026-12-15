@@ -28,3 +28,4 @@ if [[ -n "$official" ]]; then
 else
     echo "Official UCD unavailable (EXACT_UCD_DIR unset)"
 fi
+python3 "$src/variants.py"
