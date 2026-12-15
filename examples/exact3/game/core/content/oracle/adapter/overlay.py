@@ -56,6 +56,8 @@ def sub(file,a,b,expected=1):
 sub('look_rows.rs',", Option<Fragment>);",");")
 sub('look_rows.rs','#[derive(Clone, Data)]\nstruct ', 'struct ',2)
 sub('look_rows.rs','    #[data(owned)]\n','',3)
+sub('look_rows.rs','self, fnv1a, refusal::Fragment','self, refusal::Fragment')
+sub('look_rows.rs','mod tests {','mod tests {\n    use crate::data::fnv1a;')
 sub('look_rows.rs','let id = fnv1a(T::NAME.as_bytes());','let id = k::gd_fnv1a(T::NAME.as_bytes()).unwrap();')
 sub('content.rs','Hasher, OrderedMap','OrderedMap')
 sub('content.rs','Rc<RefCell<OrderedMap<u64, Rc<[u8]>>>>','Rc<RefCell<Source>>')
@@ -112,7 +114,7 @@ sub('authoring.rs','!self.tools.iter().any(|t| t.role == Role::Commands)',
 sub('authoring.rs','let at = 2 * (c.class != Class::Saved) as usize + (c.writer == By::Engine) as usize;',
     'let at=crate::content_k::gc_content_sort((c.class!=Class::Saved) as u32,c.writer==By::Engine,false).unwrap() as usize;')
 replace('authoring.rs','            let found = self.nodes.iter().position','\n        }',"""
-            let mut p=projection::Projection::default();
+            let mut p=super::projection::Projection::default();
             p.project_nodes(self.nodes.iter().chain([&node]));
             let mut ends=vec![0;self.nodes.len()];
             let mut raw=vec![0;8*(p.nodes.len()+p.members.len()+p.names.len())+p.text.len()];
@@ -237,10 +239,19 @@ for name in (group/'join').read_text().splitlines():
 def observe(match):
     if match[2] not in functions:
         return match[1]
-    return match[1]+'\n    super::observe_content_call("'+match[2]+'");'
+    skip='\n    if super::skip_content_call("'+match[2]+'") { return Ok(Default::default()); }'
+    return match[1]+skip+'\n    super::observe_content_call("'+match[2]+'");'
 bindings=re.sub(r'^(pub fn (gc_\w+)\(.*\{)$', observe, abi.read_text(), flags=re.M)
 assert 'observe_content_call("gc_content_hash")' in bindings
 (src.parent/"traced.rs").write_text(bindings+r'''
+fn skip_content_call(name: &'static str) -> bool {
+    static SKIP: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    let skip=SKIP.get_or_init(||std::env::var("GC_CONTENT_SKIP").unwrap_or_default());
+    if skip!="*" && skip!=name {return false;}
+    static MARK:std::sync::Once=std::sync::Once::new();
+    MARK.call_once(||eprintln!("skipped {name}"));
+    true
+}
 fn observe_content_call(name: &'static str) {
     use std::io::Write;
     thread_local! { static SEEN: std::cell::Cell<bool> = const {std::cell::Cell::new(false)}; }

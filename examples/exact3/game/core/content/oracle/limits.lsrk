@@ -182,3 +182,15 @@ pub fn test_gc_content_private_setup() -> bool:
 		if not gc_content_charge(edit work:, stage: i, size: as_u64(i)): return false
 	if gc_content_charge(edit work:, stage: 5, size: 5): return false
 	return work.makers==1 and work.resolutions==1 and work.decoded==2 and work.hashed==3 and work.encoded==4
+
+pub fn test_gc_content_private_capacity() -> bool:
+	var rows: FixedArray[u64, 6]=fixed_new()
+	var storage: FixedArray[u8, 1]=fixed_new()
+	let invalid=gc_content_add_seeded(edit rows: rows.as_mut_slice(), edit storage: storage.as_mut_slice(), count: 0, used: 2, digest: 1, bytes: b"")
+	if invalid.code!=8: return false
+	let full=gc_content_add_seeded(edit rows: rows.as_mut_slice(), edit storage: storage.as_mut_slice(), count: 0, used: 0, digest: 1, bytes: b"k")
+	if full.code!=0 or full.used!=1 or full.count!=1: return false
+	let same=gc_content_add_seeded(edit rows: rows.as_mut_slice(), edit storage: storage.as_mut_slice(), count: 1, used: 1, digest: 1, bytes: b"k")
+	if same.code!=0: return false
+	let extra=gc_content_add_seeded(edit rows: rows.as_mut_slice(), edit storage: storage.as_mut_slice(), count: 1, used: 1, digest: 2, bytes: b"")
+	return extra.code==8 and rows[0]==1 and storage[0]==107

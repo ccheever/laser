@@ -86,7 +86,7 @@ pub(crate) fn read<T: LookRow>(
         _ => None,
     };
     if k::gc_content_read_complete(read.code, value.is_some()).unwrap() != 0 {
-        return crate::present::scopes::missing(T::NAME, key.into());
+        crate::present::scopes::missing(T::NAME, key.into());
     }
     value.unwrap()
 }

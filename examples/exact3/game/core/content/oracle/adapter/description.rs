@@ -47,6 +47,8 @@ impl Projection {
             p.tools
                 .extend([f.role as u64, f.node as u64, string(t, &f.path)]);
         }
+        p.project_nodes(d.nodes.iter());
+        let t = &mut p.text;
         for a in &d.assets {
             p.assets.extend([
                 string(t, &a.name),
@@ -58,7 +60,6 @@ impl Projection {
                 a.line as u64,
             ]);
         }
-        p.project_nodes(d.nodes.iter());
         p
     }
     pub fn project_nodes<'a>(&mut self, nodes: impl Iterator<Item = &'a Node>) {
