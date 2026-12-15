@@ -69,3 +69,23 @@ valid and invalid numeric text with rpx, Rpx, reM, rem, EM and
 px. The fixed replay adds two rpx spellings and three nearby
 rem forms. The first run on 91ed8193 was stopped during the
 stock harvest to include this change and start again.
+
+[observed] The exploratory kmutate runs overlapped a compiler
+update. They cover 240 changes, 40 in each implementation
+file. Of these 228 failed initially, two timed out and ten
+survived. See [the counts](oracle/sweeps.tsv) and the
+[equivalent guard](mutation-survivors.tsv). On 91ed8193 all
+nine remaining changes failed with new tests. The typeface
+retest tried both possible conjunctions on the corrected
+line. The private size test covers the exact prefix
+-apple-system- and the byte before it. The private shadow
+test distinguishes a plain black shadow from one requesting
+a base length. It also tests the last allowed depth and the
+first refused depth. The positive focused control passed
+150 tests on all four builds before the shadow test and 151
+on the three native test arms after it. The combined root
+check includes the extra shadow test.
+
+[observed] Two attempts at npm run check reached the 60-second
+limit at the last command. Both reported 22/22 cap tests,
+Issue format passed, then spawnSync python3 ETIMEDOUT.

@@ -380,3 +380,14 @@ fn test_ks_len_size_bounds() -> bool:
 	if ks_len_size(b"1qem") or ks_len_size(b"rem"): return false
 	if ks_len_size(b"1rpx") or ks_len_size(b"1rrEm"): return false
 	return ks_len_size(b".2REM") and ks_len_size(b"1px")
+
+// Shadow substitution is a private callback request. A CSS word
+// alone is insufficient and an exhausted lookup has no requests.
+@export_abi
+fn test_ks_len_shadow_requests() -> bool:
+	let raw=b"0 1px 2px black"
+	let named=b"0 space.md 2px black"
+	if ks_len_action(kind: 3,depth: 0,name: b"shadow",alias: raw)!=0: return false
+	if ks_len_action(kind: 4,depth: 7,name: b"shadow",alias: raw)!=0: return false
+	if ks_len_action(kind: 3,depth: 7,name: b"shadow",alias: named)!=4: return false
+	return ks_len_action(kind: 4,depth: 8,name: b"shadow",alias: named)==0
