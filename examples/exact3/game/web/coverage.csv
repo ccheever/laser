@@ -9,7 +9,7 @@ game/web/src/lib.rs,700,src,partial,3,stamp.lsrk session.lsrk bytes.lsrk,Stamp q
 game/web/src/panic.rs,114,src,complete,3,panic.lsrk,K requests atomic claim hook lock downcast formatting or raised reads and owns receipt and overflow. Host performs effects
 game/web/src/reload.rs,187,src,complete,3,reload.lsrk session.lsrk,K selects effects and failures for adoption fork save and reconcile. Host lends staged bytes and typed Session
 game/web/src/schema.rs,151,src,partial,3,schema.lsrk names.lsrk diagnostics.lsrk,Validation table slots payloads and diagnostics in K. Typed builder and assembly in Rust
-game/web/src/schema/names.rs,100,src,partial,3,names.lsrk diagnostics.lsrk,Scoped paths index and collision policy in K. Registration walk shape storage and equality in Rust
+game/web/src/schema/names.rs,100,src,complete,3,names.lsrk diagnostics.lsrk,K orders registration and child visits and owns scoped keys sorted handles collision actions and diagnostics. Host lends Shape and its dependency equality
 game/web/src/schema/page.rs,104,src,partial,3,schema.lsrk names.lsrk,Shape tokens export lines and compact inclusion in K. Rust reflection traversal Debug labels and joins
 game/web/tests/capabilities.rs,129,test,replayed,3,session.lsrk,Default and overridden renderer creation. GPU capability forwarding remains a dependency
 game/web/tests/deferred/mod.rs,216,test,replayed,3,bridge.lsrk,Unchanged internal tests including storage and stale payload seeds

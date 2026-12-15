@@ -387,3 +387,38 @@ pub fn test_reload_loans() -> bool:
 	if gw_reload_room(request: 9, a: 2, b: 3)!=190 or gw_reload_room(request: 16, a: 10, b: 3)!=13: return false
 	if gw_reload_room(request: 19, a: GW_BAD, b: 5)!=4294967305 or gw_reload_room(request: 23, a: 2, b: 3)!=128: return false
 	return gw_reload_room(request: 0, a: 0, b: 0)==0
+
+pub fn test_tree() -> bool:
+	facets fuel
+	var b: FixedArray[u8, 10]=fixed_new()
+	if gw_column_width()!=64: return false
+	if gw_root(edit dst: b.as_mut_slice(), i: 0)!=9 or not b.as_slice().eq_at(0,b"arguments"): return false
+	if gw_root(edit dst: b.as_mut_slice(), i: 1)!=5 or not b.as_slice().eq_at(0,b"input"): return false
+	let kinds: Slice[u8]=b"\x00\x01\x02\x03\x04\x05\x06\x07\x08\x09\x0a\x0b\x0c\x0d\x0e\x0f\x10\x11\x12"
+	for i in 0..<kinds.len:
+		if gw_visit(kind: i, count: 2, cursor: 0)!=1: return false
+		if i<12:
+			if gw_visit(kind: i, count: 2, cursor: 1)!=0: return false
+		else:
+			var end: u32=2
+			if i==15 or i==16 or i==18:
+				end=3
+				if gw_visit(kind: i, count: 2, cursor: 2)!=4294967298: return false
+				if gw_visit(kind: i, count: 0, cursor: 1)!=as_u64(i)+32: return false
+			if gw_visit(kind: i, count: 2, cursor: 1)!=2: return false
+			if gw_visit(kind: i, count: 2, cursor: end)!=as_u64(i)+32: return false
+			if gw_visit(kind: i, count: 2, cursor: end+1)!=0: return false
+	if gw_declare(kind: 15, name: b"PagedMap", inside: false)!=3: return false
+	if gw_declare(kind: 15, name: b"Entry", inside: true)!=2: return false
+	if gw_declare(kind: 15, name: b"Entry", inside: false)!=1: return false
+	if gw_declare(kind: 16, name: b"PagedMap", inside: true)!=1: return false
+	if gw_declare(kind: 17, name: b"Entry", inside: true)!=0: return false
+	if gw_declare(kind: 18, name: b"X", inside: true)!=4: return false
+	let ops: Slice[u8]=b"\x01\x02\x02\x03\x03\x04\x04\x00"
+	for j in 0..<ops.len:
+		let next=gw_registry(extra: false, cursor: j, cols: 2, looks: 2, resources: 2, roots: 0)
+		if as_u32(next)!=as_u32(ops[j]): return false
+		if j>0 and j<7 and as_u32(next>>32)!=(j-1)%2: return false
+	if gw_registry(extra: false, cursor: 1, cols: 0, looks: 0, resources: 0, roots: 2)!=0: return false
+	if gw_registry(extra: true, cursor: 1, cols: 0, looks: 0, resources: 0, roots: 2)!=4294967301: return false
+	return gw_registry(extra: true, cursor: 2, cols: 0, looks: 0, resources: 0, roots: 2)==0

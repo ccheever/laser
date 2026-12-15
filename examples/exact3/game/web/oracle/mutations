@@ -111,3 +111,8 @@ reload reload_steps|return 14|return 15
 reload_room reload_loans|160|161
 restart reload_loans|!=0|==0
 reload_code reload_loans|E0198|E0197
+visit tree|kind<12|kind<11
+declare tree|return 4|return 3
+registry tree|cursor>=roots|cursor>roots
+root tree|i==0|i==1
+column_width tree|64|65
