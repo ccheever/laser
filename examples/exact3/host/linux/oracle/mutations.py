@@ -3,6 +3,8 @@ import re
 
 # Select one existing oracle result (or private transition check) per fault.
 seeds = [
+    ("scroller","while j>=6:","while j>6:","test_lx_pointer_overflow"),
+    ("pointer","if state[5]==0: return 2","if false: return 2","test_lx_touch_empty"),
     ('bdf_bits bdf_scan compile_font test_font', 'if bits>0x0fffffff: return 65537', 'if false: return 65537', 'font x464f4e545f415343454e5420310a4249544d41500a3166666666666666660a '),
     ('bdf_bits bdf_scan compile_font test_font', 'if x>2147483631: return 65541', 'if false: return 65541', 'font x464f4e545f415343454e5420310a42425820312031203231343734383336333220300a4249544d41500a38300a '),
     ('bdf_scan compile_font test_font', '    while i<line.len and lx_space(line[i]):\n      i+=1\n    let begin=i', '    while false:\n      i+=1\n    let begin=i', 'font x2020464f4e545f415343454e5420320a09464f4e545f44455343454e5420310a20454e434f44494e472036350a20445749445448203320300a2042425820322032203020300a204249544d41500a2043300a2034300a20454e44434841520a '),

@@ -769,7 +769,27 @@ pub fn test_lx_pointer_overflow() -> bool:
   if lx_scroller(x:,y: 0.5,ports: p.as_slice(),fallback: true)!=4294967300: return false
   if lx_scroller(x:,y: 0.5,ports: p.as_slice(),fallback: false)!=0: return false
   p[9]=128
-  return lx_scroller(x:,y: 0.5,ports: p.as_slice(),fallback: false)==8589934592
+  if lx_scroller(x:,y: 0.5,ports: p.as_slice(),fallback: false)!=8589934592: return false
+  // The overflowing port first in the list is checked as well.
+  var q: FixedArray[i32,6]=fixed_new()
+  q[0]=4
+  q[1]=2147483520
+  q[3]=128
+  q[4]=1
+  if lx_scroller(x:,y: 0.5,ports: q.as_slice(),fallback: true)!=8589934592: return false
+  q[3]=127
+  return lx_scroller(x:,y: 0.5,ports: q.as_slice(),fallback: true)==4294967300
+
+pub fn test_lx_touch_empty() -> bool:
+  // A tap on no control aims at nothing and activates nothing, even when
+  // node 0 exists: action 2 with an empty target, not action 4.
+  var state: FixedArray[u64,10]=fixed_new()
+  var reply: FixedArray[u64,2]=fixed_new()
+  if not lx_contact_boot(edit state: state.as_mut_slice()): return false
+  if lx_pointer(edit state: state.as_mut_slice(),event: 3,id: 1,x: 1.0,y: 1.0,hit: 0,edit reply: reply.as_mut_slice())!=0: return false
+  if lx_pointer(edit state: state.as_mut_slice(),event: 5,id: 1,x: 0.0,y: 0.0,hit: 0,edit reply: reply.as_mut_slice())!=2 or reply[0]!=0: return false
+  if lx_pointer(edit state: state.as_mut_slice(),event: 3,id: 1,x: 1.0,y: 1.0,hit: 4294967296,edit reply: reply.as_mut_slice())!=0: return false
+  return lx_pointer(edit state: state.as_mut_slice(),event: 5,id: 1,x: 0.0,y: 0.0,hit: 0,edit reply: reply.as_mut_slice())==4 and reply[0]==4294967296
 
 pub fn test_lx_scaled_limit() -> bool:
   // A scaled frame is one portable loan: n*k*k pixels up to u32::MAX.
