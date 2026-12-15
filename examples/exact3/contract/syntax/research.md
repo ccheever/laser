@@ -403,3 +403,12 @@ The first compilation of the scratch argument projection failed with
 “error: missing documentation for a function” at arg_position and
 after_else_capture. Documented both projections. The rerun captured
 58 argument lists and nine else continuations.
+
+[observed] The argument replay added 58 call lists and nine else
+continuations. The 40 tests passed across all three builds. K compares
+the unmodified parser's error locations, key spellings, numeric bits,
+expression occurrences and extents, end position and depth. Child
+expressions are restricted to numeric tokens in these vectors. The
+test supplies one occurrence per number and stages row IDs in its own
+store. Production tree allocation and arrow parsing await other groups.
+The 21-source join certified 1,078 of 1,994 sites with 916 residual.

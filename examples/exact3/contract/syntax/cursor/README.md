@@ -105,3 +105,23 @@ the deferred method, property, error ordering and normalization passes.
 A first refused component suppresses the partial root. Capacity failure
 cancels this attempt. The caller must retain neither a root nor an event
 prefix on exhaustion.
+
+## Arguments
+
+Loan two zeroed words for count and depth and one output ID per
+argument. Call cs_p_call_next after the opening parenthesis and again
+after each comma, passing the deepest child so far. CS_P_ARGS_DONE
+consumes the closing parenthesis and sets p.last. CS_P_ARG_COLON
+leaves the cursor on the colon. On success the returned length covers
+the key bytes before the equals sign, with dots and without spaces.
+Zero requests an unnamed child. Only an unnamed argument can start
+an arrow. A short name loan leaves the cursor at its original token.
+
+After a named child, pass the text, child and first-token span IDs to
+cs_p_named_arg with a loan of three cells. The returned variant belongs
+to CsExpr. Register the new occurrence with the expression group over
+the whole argument and store its row with the tree builder. Send that
+row ID, or the unnamed child directly, to cs_p_call_resume. A zero
+status requests the next argument. Forward any failure and discard
+the unpublished list. The replay uses numeric children and local IDs
+to check this interface independently of the expression grammar.

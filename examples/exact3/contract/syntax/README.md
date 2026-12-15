@@ -12,7 +12,9 @@ strings, rounds decimal literals, recovers from malformed lines and
 decides which rows to publish. It owns span operations, typed event
 selection, host command vocabulary and type display on borrowed rows.
 K also owns lossless tree construction from grammar events, raw delimiter
-grouping, child order and node addresses. The [cursor notes](cursor/README.md)
+grouping, child order and node addresses. The parser cursor handles
+top-level dispatch, recovery, disabled declarations, timelines,
+ungrouped imports, call delimiters and argument names. The [cursor notes](cursor/README.md)
 describe the representation. Grammar event production and most parsing,
 expansion, rewriting and source formatting still use Rust.
 Shipping Rust is unchanged. The ownership table describes the finished
@@ -759,7 +761,7 @@ again in Node. Only a successful run writes [evidence.json](evidence.json).
 
 Scaffolding measured with wc -l comprises 1,845 lines in check.sh and
 the top level of oracle/, plus 265 lines in oracle/adapter/. The cursor
-check and oracle add 2,123 lines, including its adapter. The compiler
+check and oracle add 2,426 lines, including its adapter. The compiler
 emits bindings in scratch. None of these lines count as ported.
 
 Leave CS_SHARD_CACHE unset for a clean audit. During overlapping merge

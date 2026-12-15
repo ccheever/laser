@@ -67,6 +67,12 @@ seeds=[
     ('legacy_shape','shape Name','shape Identifier','declarations'),
     ('import_message','only a \\x60.contract','only the \\x60.contract','declarations'),
     ('route_duplicate','start==p.pos and has_routes','start!=p.pos and has_routes','cursor_decl_capacity'),
+    ('arg_depth','if p.last>frame[1]:','if p.last<frame[1]:','args'),
+    ('arg_key','for i in 0..<words:\n    if i!=0:', 'for i in 0..<words:\n    if i!=1:', 'args'),
+    ('arg_value','cells[1]=as_u64(value)', 'cells[1]=as_u64(span)', 'args'),
+    ('arg_colon','named arguments use','named arguments prefer','args'),
+    ('arg_comma','items[frame[0]]=arg','items[frame[0]]=0','args'),
+    ('after_else','fn cs_p_after_else(edit p: CsParser, tokens: Slice[u32]) -> CsResult:\n  return cs_p_newline(edit p:, tokens:)', 'fn cs_p_after_else(edit p: CsParser, tokens: Slice[u32]) -> CsResult:\n  return CsResult(status: CS_OK, value: p.pos)', 'after_else'),
 ]
 for name,old,new,test in seeds:
     assert tests.count(old)==1,old
