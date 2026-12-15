@@ -18,8 +18,18 @@ See coverage.csv for implementation status. A trap discards unpublished work.
 tr_mesh and tr_encode fill caller loans. tr_shader joins the dependency
 fragments with K's committed shader bytes. The adapter executes registration
 requests, maps external IDs and retains the renderer's resource handles.
-The component list macro is Rust type registration. An unavailable WGPU
-adapter causes check.sh to exit nonzero after recording evidence.
+The component list macro is Rust type registration.
+
+## Rendering tests
+
+The checks run unmodified Cargo tests against WGPU. On Linux they respect
+an installed Vulkan loader or a caller's ICD settings. If neither exists,
+the harness looks in the Playwright browser cache for an existing Chromium
+SwiftShader distribution. Set `SWIFTSHADER_DIR` to select a directory with
+`vk_swiftshader_icd.json`, `libvk_swiftshader.so` and `libvulkan.so.1`.
+No download is performed. The evidence records the three file hashes when
+software Vulkan is selected. Driver settings apply only to the test process
+and its children. The native K and Wasm replays require no graphics device.
 
 ## Reproduction
 
