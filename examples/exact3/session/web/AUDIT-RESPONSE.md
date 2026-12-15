@@ -74,6 +74,18 @@ supplies the external replay closure, checked plans, message codecs,
 OS handles and publication. The two production rows stay partial.
 See [coverage](coverage.csv) and [the study](research.md).
 
+### Clean-clone result at compiler 335a4d45
+
+All 392 reference vectors matched, including 294 native trace rows.
+All 33 tests passed on the four targets. All 76 named faults were
+rejected, including the 26 from this review. Fresh sampling rejected
+394 of 400 changes with zero timeouts. Six are equivalent, as explained
+in [the survivor table](mutation-survivors.tsv). The first review's two
+equivalent changes were tested separately. All 30 individual build
+field probes and both fallback controls passed. Six linked Rust tests
+passed and three failed when K was bypassed. The full browser and Studio
+suites remain unrun.
+
 ## First review at compiler 91ed8193
 
 The reviewer found two gaps in the evidence and an omission in the

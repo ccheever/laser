@@ -416,3 +416,40 @@ before/after source range calculation and combined publication buffers
 still require individual u32-sized loans. The reviewer checked 64 MiB
 on Linux. The lane has no evidence for larger-than-u32 source buffers
 or publication loans. This limit also applies to the typed integration.
+
+### Clean-clone measurement
+
+A fresh local clone of 1ef0d6c66 included the integration branch through
+b6a8643bd. The run used macOS arm64, K 335a4d45 and rustc 1.100.1.
+I removed the lane variable for both the full check and benchmark. The
+Cargo dependency cache was warm. The clone had fresh session-web outputs.
+The separate K-only run used disposable caches and no available Rust tree.
+The tested implementation and harness bytes match the handoff checkout.
+
+* The joined program had 220 declarations, zero duplicates, four dynamic
+  comparison needles, no f32, one signed wide slice and a maximum of
+  608 bytes of local primitive arrays per function. Lean approved 1,077
+  sites and left 767 runtime checks. The library and benchmark share the
+  same source hash and Lean counts.
+* All 392 Rust vectors matched, including 294 native trace rows. Each
+  of the sixteen comparison targets ran one million generated inputs.
+  Manifests also ran a separate million structural cases. The counts
+  include 402,088 invalid replies and 254,465 refused splices. Related
+  targets share inputs.
+* All twelve individual adapter probes changed the trace. Changing the
+  receipt affected 18 rows, replacing the live applied revision affected
+  45 and bypassing the restored value affected 14. The 17 key and 13
+  status changes were visible in their individual records. All three
+  Rust substitutes were detected.
+* All 33 tests passed on native O3, ASan/UBSan, Pilot and Wasm. All 76
+  named faults failed, including all 26 follow-up mutations. Two prior
+  reviewer equivalents passed. The ten fresh samples rejected 394 of 400
+  faults with zero timeouts. Six sample equivalents have explanations
+  in mutation-survivors.tsv. Six linked original tests passed and three
+  failed under deliberate bypass. The compiled inventory remains 68 web
+  unit, 3 conformance, 10 CLI and 9 Studio board tests.
+* The receipt medians over eleven pairs of 100,000 owned results were
+  3,967,250 ns for Rust and 3,323,834 ns for K. Capacities were 64, 64,
+  69 and 69 bytes for each arm, plus the 96-byte K staging array. The
+  raw samples in bench.json show substantial variation on this shared
+  host. They measure neither browser throughput nor peak resident memory.
