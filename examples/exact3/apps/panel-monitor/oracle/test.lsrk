@@ -224,3 +224,32 @@ pub fn test_panel_request_edges() -> bool:
 	if panel_reply(keyboard: false, status: b"x 20", body: b"", edit dst: b.as_mut_slice())!=-5: return false
 	if panel_reply(keyboard: false, status: b"x 200", body: b"", edit dst: b.as_mut_slice())!=0: return false
 	return panel_reply(keyboard: false, status: b"x 200x", body: b"", edit dst: b.as_mut_slice())==-5
+
+pub fn test_meminfo_first_match() -> bool:
+	let bare=b"MemTotal: 2048 kB\x0aMemAvailable:\x0aMemAvailable: 1024 kB\x0a"
+	let short_key=b"MemAvailable\x0aMemAvailable: 1024 kB\x0a"
+	let long_key=b"MemAvailable: \x0aMemAvailable: 1024 kB\x0a"
+	if panel_memory(s: short_key, total: false)!=1024.0: return false
+	if panel_memory(s: bare, total: false)!=0.0: return false
+	if panel_memory(s: long_key, total: false)!=0.0: return false
+	if panel_memory(s: b"MemTotal:\x0aMemTotal: 2048", total: true)!=0.0: return false
+	return panel_memory(s: b"MemTotal\x0aMemTotal: 2048", total: true)==2048.0
+
+pub fn test_cpu_line_start() -> bool:
+	if panel_cores(b"processor\x0amodel name\x09: processor\x0a")!=1.0: return false
+	if panel_cores(b"processor\x0a processor\x0a")!=1.0: return false
+	if panel_cores(b"processor\x0a\x09processor\x0a")!=1.0: return false
+	if panel_cores(b"processor\x0aprocesso")!=1.0: return false
+	if panel_cores(b"processor\x0aprocessor")!=2.0: return false
+	return panel_cores(b"processor\x0aprocessorX") == 2.0
+
+pub fn test_panel_sign_and_separators() -> bool:
+	if f64_to_bits(panel_clamp(f64_from_bits(0x8000000000000000)))!=0x8000000000000000: return false
+	if f64_to_bits(panel_clamp(-1.0))!=0: return false
+	if panel_token(s: b"\x0c1\x0c2", skip: false).n!=1: return false
+	if panel_token(s: b"\x0b1\x0b2", skip: false).n!=4: return false
+	var b: FixedArray[u8, 96]=fixed_new()
+	let n=panel_message(code: 4, request: b"", detail: b" \x09\x0a", edit dst: b.as_mut_slice())
+	if base_compare(a: b.as_slice().take(n), b: b"the system interface answered the keyboard with \x60\x60")!=0: return false
+	let m=panel_message(code: 4, request: b"", detail: b" x \x0a", edit dst: b.as_mut_slice())
+	return base_compare(a: b.as_slice().take(m), b: b"the system interface answered the keyboard with \x60 x\x60")==0

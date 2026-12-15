@@ -90,7 +90,10 @@ fn equal(a: &Value, b: &Value) -> bool {
         _ => a == b,
     }
 }
+use std::sync::atomic::{AtomicUsize, Ordering::Relaxed};
+static K_CALLS: AtomicUsize = AtomicUsize::new(0);
 fn main() {
+    let substitute = std::env::args().nth(1).as_deref() == Some("--substitute-rust");
     let mut seed = 0x50414e45u32;
     let mut next = || {
         seed ^= seed << 13;
@@ -207,12 +210,28 @@ fn main() {
         ];
         let mut number = || numbers[next() % numbers.len()];
         let load = number();
-        let mem = format!("MemTotal:\t{} kB\nMemAvailable: {}\r\n", number(), number());
+        let (total, available) = (number(), number());
+        let bare = match i % 5 {
+            0 => "MemAvailable:\n",
+            1 => "MemAvailable\n",
+            2 => "MemTotal:\r\n",
+            3 => " MemAvailable: 0\n",
+            _ => "",
+        };
+        let mem = format!("{bare}MemTotal:\t{total} kB\nMemAvailable: {available}\r\n");
         let up = number();
         let heat = number();
         fixture::FILES.with(|f| {
             f.replace([
-                "processor\n".repeat(next() % 5),
+                "processor\n".repeat(next() % 5)
+                    + [
+                        "",
+                        "model name\t: processor\n",
+                        " processor",
+                        "processorX",
+                        "xprocessor",
+                        "processor",
+                    ][i % 6],
                 format!(" {load}\t"),
                 mem,
                 up.to_string(),
@@ -221,6 +240,7 @@ fn main() {
             ])
         });
         let left = stats(&mut a, "stats").unwrap();
+        let before = K_CALLS.load(Relaxed);
         let right = stats(&mut b, "stats").unwrap();
         assert!(
             equal(&left, &right),
@@ -228,9 +248,22 @@ fn main() {
             fixture::FILES.with(|f| f.borrow().clone())
         );
         assert_eq!(
-            stats(&mut a, name),
-            stats(&mut b, name),
-            "case {i}: {name:?}"
+            K_CALLS.load(Relaxed),
+            before + 1,
+            "missing K call: panel_call stats case {i}"
+        );
+        let expected = stats(&mut a, name);
+        let before = K_CALLS.load(Relaxed);
+        let actual = if substitute && name != "stats" {
+            stats(&mut a, name)
+        } else {
+            stats(&mut b, name)
+        };
+        assert_eq!(expected, actual, "case {i}: {name:?}");
+        assert_eq!(
+            K_CALLS.load(Relaxed),
+            before + 1,
+            "missing K call: panel_call case {i} {name:?}"
         );
         let source = if i % 503 == 0 {
             "memory-history"
