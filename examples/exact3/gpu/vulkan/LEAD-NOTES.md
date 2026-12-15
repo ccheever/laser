@@ -106,17 +106,23 @@ Import [shared/native_result.lsrk](shared/native_result.lsrk) for `src/encode.rs
 
 Import [shared/objects.lsrk](shared/objects.lsrk) for `src/encode.rs`, `src/render.rs`. Replace the live and staged Objects map keyed by resource namespace and ID. Publish only the matching generation. Use `GvObjectEntry`, `gv_objects_find`, `gv_objects_store`, `gv_objects_publish`.
 
+Import [shared/surface.lsrk](shared/surface.lsrk) for `src/encode.rs`. Replace the per-view Surface table and keep a retired chain until its release is acknowledged. Use `GvSurfaceEntry`, `gv_surface_find`, `gv_surface_store`, `gv_surface_install`.
+
 ### windows
 
 Import [shared/native_result.lsrk](shared/native_result.lsrk) for `src/ffi/present_draw.rs`, `src/ffi/swapchain.rs`, `src/ffi/swapchain/chain.rs`, `src/ffi/swapchain/surface.rs`. A pending call retains its injection site and the entire error union. Use `GvNativeOutcome`, `gv_native_error`, `gv_native_lost`, `gv_submit_error`, `gv_native_outcome`, `gv_native_find`, `gv_native_store`.
 
 Import [shared/context.lsrk](shared/context.lsrk) for `src/ffi/present_draw.rs`, `src/ffi/swapchain.rs`, `src/ffi/swapchain/surface.rs`. Replace the Context loss cell and retain the device while an idle wait is pending. Use `GvContextLease`, `gv_context_find`, `gv_context_store`, `gv_context_observe`, `gv_context_can_release`.
 
+Import [shared/surface.lsrk](shared/surface.lsrk) for `src/ffi/swapchain.rs`, `src/ffi/swapchain/surface.rs`. Replace the per-view Surface table and keep a retired chain until its release is acknowledged. Use `GvSurfaceEntry`, `gv_surface_find`, `gv_surface_store`, `gv_surface_install`.
+
 ### present
 
 Import [shared/native_result.lsrk](shared/native_result.lsrk) for `src/present.rs`. A pending call retains its injection site and the entire error union. Use `GvNativeOutcome`, `gv_native_error`, `gv_native_lost`, `gv_submit_error`, `gv_native_outcome`, `gv_native_find`, `gv_native_store`.
 
 Import [shared/context.lsrk](shared/context.lsrk) for `src/present.rs`. Replace the Context loss cell and retain the device while an idle wait is pending. Use `GvContextLease`, `gv_context_find`, `gv_context_store`, `gv_context_observe`, `gv_context_can_release`.
+
+Import [shared/surface.lsrk](shared/surface.lsrk) for `src/present.rs`. Replace the per-view Surface table and keep a retired chain until its release is acknowledged. Use `GvSurfaceEntry`, `gv_surface_find`, `gv_surface_store`, `gv_surface_install`.
 
 ### queue
 
@@ -126,8 +132,12 @@ Import [shared/context.lsrk](shared/context.lsrk) for `src/lib.rs`. Replace the 
 
 Import [shared/objects.lsrk](shared/objects.lsrk) for `src/lib.rs`. Replace the live and staged Objects map keyed by resource namespace and ID. Publish only the matching generation. Use `GvObjectEntry`, `gv_objects_find`, `gv_objects_store`, `gv_objects_publish`.
 
+Import [shared/surface.lsrk](shared/surface.lsrk) for `src/generation.rs`, `src/host.rs`, `src/lib.rs`. Replace the per-view Surface table and keep a retired chain until its release is acknowledged. Use `GvSurfaceEntry`, `gv_surface_find`, `gv_surface_store`, `gv_surface_install`.
+
 ### admission
 
 Import [shared/context.lsrk](shared/context.lsrk) for `src/preflight.rs`, `src/preflight/limits.rs`. Replace the Context loss cell and retain the device while an idle wait is pending. Use `GvContextLease`, `gv_context_find`, `gv_context_store`, `gv_context_observe`, `gv_context_can_release`.
 
 Import [shared/objects.lsrk](shared/objects.lsrk) for `src/preflight.rs`, `src/preflight/pipelines.rs`. Replace the live and staged Objects map keyed by resource namespace and ID. Publish only the matching generation. Use `GvObjectEntry`, `gv_objects_find`, `gv_objects_store`, `gv_objects_publish`.
+
+Import [shared/surface.lsrk](shared/surface.lsrk) for `src/preflight.rs`. Replace the per-view Surface table and keep a retired chain until its release is acknowledged. Use `GvSurfaceEntry`, `gv_surface_find`, `gv_surface_store`, `gv_surface_install`.

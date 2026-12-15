@@ -30,3 +30,9 @@ Replace the Context loss cell and retain the device while an idle wait is pendin
 Replace the live and staged Objects map keyed by resource namespace and ID. Publish only the matching generation.
 
 `GvObjectEntry`, `gv_objects_find`, `gv_objects_store`, `gv_objects_publish`
+
+## [surface](shared/surface.lsrk)
+
+Replace the per-view Surface table and keep a retired chain until its release is acknowledged.
+
+`GvSurfaceEntry`, `gv_surface_find`, `gv_surface_store`, `gv_surface_install`
