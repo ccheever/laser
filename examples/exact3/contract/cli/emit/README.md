@@ -105,10 +105,11 @@ uses the original test files and replaces writer bodies only in scratch.
 A second build after each suite compares private and public results,
 observes completed calls through the generated bindings and rejects
 matching stock text supplied with the call skipped. The seeded audit
-samples two changes in each executable implementation file. The benchmark
-uses the adapter's emit function and separately times prevalidated
+samples ten changes per executable file with seed 7 and runs the same
+K tests in a fresh Wasm instance per mutant. See [audit response](AUDIT-RESPONSE.md).
+The benchmark uses the adapter's emit function and separately times prevalidated
 writers. See [research](research.md) for comparison limits.
 
-The check uses 2,007 lines of harness under oracle, 824 in oracle/adapter
-and nine in check.sh. These counts include test code and exclude data,
+The check uses 2,365 lines of harness under oracle, 833 in oracle/adapter
+and six in check.sh. These counts include test code and exclude data,
 generated bindings, vendored files and shared tools.

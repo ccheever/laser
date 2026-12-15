@@ -15,7 +15,10 @@ pub fn view<'a>(
         .chain(extra.iter().map(String::as_str))
         .chain(exports.iter().flat_map(|x| x.iter().map(String::as_str)))
     {
-        tables[0].extend([data.len() as u32, s.len() as u32]);
+        tables[0].extend([
+            u32::try_from(data.len()).unwrap(),
+            u32::try_from(s.len()).unwrap(),
+        ]);
         data.extend(s.as_bytes());
     }
     for t in &p.types {
@@ -57,14 +60,17 @@ pub fn view<'a>(
     }
     for a in &p.actions {
         let body = resolve(p.code(a.body));
-        tables[9].extend([data.len() as u32, body.len() as u32]);
+        tables[9].extend([
+            u32::try_from(data.len()).unwrap(),
+            u32::try_from(body.len()).unwrap(),
+        ]);
         data.extend(body);
     }
     for i in 0..extra.len() {
-        tables[10].push((p.strings.len() + i) as u32);
+        tables[10].push(u32::try_from(p.strings.len() + i).unwrap());
     }
     for i in 0..exports.unwrap_or_default().len() {
-        tables[11].push((p.strings.len() + extra.len() + i) as u32);
+        tables[11].push(u32::try_from(p.strings.len() + extra.len() + i).unwrap());
     }
     pack(&tables, &data, exports.is_some())
 }
@@ -82,6 +88,7 @@ pub fn pack(tables: &[Vec<u32>; 12], data: &[u8], present: bool) -> Vec<u8> {
         words.extend(table);
     }
     words[24] = u32::try_from(words.len() * 4).unwrap();
+    u32::try_from(words.len() * 4 + data.len()).expect("packed Plan exceeds K slice width");
     let mut buf: Vec<u8> = words.into_iter().flat_map(u32::to_le_bytes).collect();
     buf.extend(data);
     buf

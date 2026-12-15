@@ -92,14 +92,18 @@ fn cli_emit_whole(p: Slice[u8], edit w: CliEmitWriter, m: CliEmitModule, id: u32
 fn cli_emit_dictionary(p: Slice[u8], edit w: CliEmitWriter, extension, shape, id: u32) -> bool:
 	facets fuel
 	let moduleCount=p.read_u32_le(44)
+	var keys: Arena[CliEmitKey]=arena_new(0)
+	if cli_emit_index(p:, edit keys:, id: shape, item: 0, field: false)==-3:
+		w.status=-3
+		return false
 	for i in 0..<moduleCount:
 		let m=cli_emit_module(p:, i: i)
 		if cli_emit_compare(p:, a: extension, b: m.extension)!=0: continue
 		let r=cli_emit_source(p:, i: m.source)
 		for j in 0..<r.size:
 			let t=cli_emit_type(p:, i: cli_emit_param(p:, i: r.start+j))
-			let order=cli_emit_order(p:, a: shape, b: t.name, field: false)
-			if order==2:
+			let order=cli_emit_index(p:, edit keys:, id: t.name, item: 1, field: false)
+			if order==-3:
 				w.status=-3
 				return false
 			if order==0:

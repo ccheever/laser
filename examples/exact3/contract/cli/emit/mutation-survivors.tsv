@@ -1,2 +1,4 @@
 file	line	was	became	reason
-reach.lsrk	14	true	true	Identity mutation. The lexical block condition is unchanged.
+view.lsrk	33	+	-	The trace shows at+0 changed to at-0 for the name word. Both give at. The field stride test checks the separate type offset at+4.
+typescript.lsrk	84	<	<=	An extra comparison at exactly one end sees base_scalar's 0xffffffff sentinel against a valid scalar. They differ, so the loop breaks at the same position. When both strings end the unchanged bound stops it.
+tools.lsrk	49	>=	>	base_json returns a negative code or a nonempty serialized JSON value. Even an empty string needs two quotes. Zero is unreachable.

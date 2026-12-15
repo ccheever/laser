@@ -1,0 +1,87 @@
+// A trie keyed by printed bytes. Each sibling list is sorted and has at
+// most 256 entries. Prefixes precede their descendants in BTreeMap order.
+// Zero means no child/sibling. Node zero is the root. A terminal stores
+// the first row seen so collisions still follow input discovery order.
+record CliEmitKey:
+	letter: u32
+	child: u32
+	next: u32
+	item: u32
+
+fn cli_emit_child(edit keys: Arena[CliEmitKey], parent, letter: u32) -> u32:
+	facets fuel
+	var prev=parent
+	var at=keys.at(parent).child
+	while at!=0:
+		let node=keys.at(at)
+		if node.letter==letter: return at
+		if node.letter>letter: break
+		prev=at
+		at=node.next
+	let added=keys.len
+	if not keys.push(CliEmitKey(letter:, child: 0, next: at, item: CLI_EMIT_NONE)): return 0
+	var link=keys.at(prev)
+	if prev==parent:
+		link.child=added
+	else:
+		link.next=added
+	keys[prev]=link
+	return added
+
+// -1 inserted, -3 could not grow, otherwise the original row ID.
+fn cli_emit_intern(edit keys: Arena[CliEmitKey], key: Slice[u8], item: u32) -> i64:
+	facets fuel
+	if keys.len==0:
+		if not keys.push(CliEmitKey(letter: 0, child: 0, next: 0, item: CLI_EMIT_NONE)): return -3
+	var at: u32=0
+	for i in 0..<key.len:
+		at=cli_emit_child(edit keys:, parent: at, letter: as_u32(key[i]))
+		if at==0: return -3
+	var node=keys.at(at)
+	if node.item!=CLI_EMIT_NONE: return as_i64(node.item)
+	node.item=item
+	keys[at]=node
+	return -1
+
+// Saturate at the slice limit so the last retry is still representable.
+fn cli_emit_grow(size: u32) -> u32:
+	if size>2147483647: return CLI_EMIT_NONE
+	return size*2
+
+fn cli_emit_index(p: Slice[u8], edit keys: Arena[CliEmitKey], id, item: u32, field: bool) -> i64:
+	facets fuel
+	let span=cli_emit_str(p:, i: id)
+	let s=p.tail(p.read_u32_le(96)+span.offset).take(span.size)
+	var small: FixedArray[u8,128]=fixed_new()
+	let n=cli_emit_ident(s:, field:, edit dst: small.as_mut_slice())
+	if n>=0: return cli_emit_intern(edit keys:, key: small.as_slice().take(as_u32(n)), item:)
+	// Grow on actual demand. Avoid reserving twice the combined length
+	// of two inputs, which used to reject even short normalized keys.
+	var scratch: Arena[u8]=arena_new(0)
+	var cap: u32=128
+	while cap<CLI_EMIT_NONE:
+		let start=scratch.len
+		cap=cli_emit_grow(size: cap)
+		for i in start..<cap:
+			if not scratch.push(0): return -3
+		let size=cli_emit_ident(s:, field:, edit dst: scratch.as_mut_slice())
+		if size>=0: return cli_emit_intern(edit keys:, key: scratch.as_slice().take(as_u32(size)), item:)
+	return -3
+
+fn cli_emit_sorted(keys: Arena[CliEmitKey], edit named: Arena[u32]) -> bool:
+	facets fuel
+	if keys.len==0: return true
+	var pending: Arena[u32]=arena_new(0)
+	var at=keys.at(0).child
+	while at!=0:
+		let node=keys.at(at)
+		if node.item!=CLI_EMIT_NONE and not named.push(node.item): return false
+		if node.child!=0:
+			if node.next!=0 and not pending.push(node.next): return false
+			at=node.child
+		else:
+			at=node.next
+			if at==0 and pending.len>0:
+				at=pending.at(pending.len-1)
+				let _=pending.pop()
+	return true

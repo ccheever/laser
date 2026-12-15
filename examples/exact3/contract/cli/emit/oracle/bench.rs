@@ -20,7 +20,11 @@ fn elapsed(mut f: impl FnMut()) -> u128 {
     }
     start.elapsed().as_nanos() / 100
 }
+include!("scale.rs");
 fn main() {
+    if std::env::args().nth(1).as_deref() == Some("scale") {
+        return scale();
+    }
     let tests = include_str!(concat!(
         env!("RUST_TREE"),
         "/contract/cli/tests/it/rust_shapes.rs"

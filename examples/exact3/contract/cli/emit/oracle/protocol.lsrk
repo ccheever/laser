@@ -99,6 +99,8 @@ pub fn test_cli_emit_empty_record() -> bool:
 
 pub fn test_cli_emit_token_role() -> bool:
 	facets fuel
+	if not cli_emit_token_match(s: b"-exact-", line: b"", role: true): return false
+	if cli_emit_token_match(s: b"-exact", line: b"", role: true): return false
 	if cli_emit_token_match(s: b"Paper", line: b"paper", role: false): return false
 	if not cli_emit_token_match(s: b"Paper", line: b"paper", role: true): return false
 	if not cli_emit_token_match(s: b"-exact-Paper", line: b"paper", role: true): return false
@@ -116,7 +118,8 @@ pub fn test_cli_emit_cycle() -> bool:
 	if cli_emit_inline(p: p.as_slice(), edit w:, edit dst: dst.as_mut_slice(), edit noted:, id: 0, body: false): return false
 	if w.status!=-2: return false
 	w.status=0
-	if cli_emit_reach(p: p.as_slice(), edit w:, edit dst: dst.as_mut_slice(), edit named: noted, root: 0): return false
+	var keys: Arena[CliEmitKey]=arena_new(0)
+	if cli_emit_reach(p: p.as_slice(), edit w:, edit dst: dst.as_mut_slice(), edit keys:, root: 0): return false
 	return w.status==-2 and noted.len==0
 
 pub fn test_cli_emit_short_tape() -> bool:
@@ -236,6 +239,8 @@ pub fn test_cli_emit_export_loan() -> bool:
 	ends[1]=1
 	ends[2]=1
 	ends[3]=2
+	if cli_emit_records(pool: b"AA", offsets: ends.as_slice(), edit ids: ids.as_mut_slice())!=2: return false
+	if ids[0]!=1 or ids[1]!=0: return false
 	if cli_emit_exports(pool: b"AA", offsets: ends.as_slice(), edit ids: ids.as_mut_slice())!=3: return false
 	if ids[0]!=0 or ids[1]!=1 or ids[2]!=2: return false
 	if cli_emit_exports(pool: b"AA", offsets: ends.as_slice(), edit ids: ids.as_mut_slice().take_mut(2))!=-1: return false
@@ -259,6 +264,8 @@ pub fn test_cli_emit_editor_tags() -> bool:
 	if cli_emit_valid(p.as_slice()): return false
 	if cli_emit_editor(p: p.as_slice(), body: false, edit found: ids.as_mut_slice(), edit dst: dst.as_mut_slice())!=-5: return false
 	p[112]=8
+	if cli_emit_editor(p: p.as_slice(), body: true, edit found: ids.as_mut_slice().take_mut(0), edit dst: dst.as_mut_slice())!=-1: return false
+	if cli_emit_editor(p: p.as_slice(), body: true, edit found: ids.as_mut_slice().take_mut(1), edit dst: dst.as_mut_slice())!=-4: return false
 	if cli_emit_editor(p: p.as_slice(), body: false, edit found: ids.as_mut_slice(), edit dst: dst.as_mut_slice())!=-4: return false
 	p[112]=6
 	if cli_emit_editor(p: p.as_slice(), body: false, edit found: ids.as_mut_slice(), edit dst: dst.as_mut_slice())!=1: return false
@@ -293,3 +300,313 @@ pub fn test_cli_emit_prior_names_on_missing_field() -> bool:
 	p[112]=8
 	if cli_emit_editor(p: p.as_slice(), body: true, edit found: ids.as_mut_slice(), edit dst: dst.as_mut_slice())!=-4: return false
 	return ids[0]==0
+
+// The first operand spans eight bytes. A four-byte skip reaches the
+// invalid opcode in its high word and loses the following Send.
+pub fn test_cli_emit_send_widths() -> bool:
+	facets fuel
+	var p: FixedArray[u8,113]=fixed_new()
+	p[0]=104
+	p[4]=1
+	p[96]=112
+	p[108]=1
+	p[112]=122
+	var code: FixedArray[u8,20]=fixed_new()
+	code[5]=255
+	code[9]=41
+	var ids: Arena[u32]=arena_new(0)
+	for n in 0..<20:
+		if not cli_emit_sends(p: p.as_slice(), edit ids:, code: code.as_slice().take(n)): return false
+		if ids.len!=0: return false
+	if not cli_emit_sends(p: p.as_slice(), edit ids:, code: code.as_slice()): return false
+	if ids.len!=1 or ids.at(0)!=0: return false
+	code[14]=1
+	if cli_emit_sends(p: p.as_slice(), edit ids:, code: code.as_slice()): return false
+	var full: Arena[u32]=arena_new(1)
+	return not cli_emit_add(p: p.as_slice(), edit ids: full, id: 0, filter: false)
+
+pub fn test_cli_emit_key_index() -> bool:
+	facets fuel
+	var keys: Arena[CliEmitKey]=arena_new(0)
+	if cli_emit_intern(edit keys:, key: b"b", item: 3)!=-1: return false
+	if cli_emit_intern(edit keys:, key: b"aa", item: 1)!=-1: return false
+	if cli_emit_intern(edit keys:, key: b"a", item: 0)!=-1: return false
+	if cli_emit_intern(edit keys:, key: b"ab", item: 2)!=-1: return false
+	if cli_emit_intern(edit keys:, key: b"b", item: 4)!=3: return false
+	var named: Arena[u32]=arena_new(16)
+	if not cli_emit_sorted(keys:, edit named:): return false
+	if named.len!=4: return false
+	for i in 0..<4:
+		if named.at(i)!=i: return false
+	if cli_emit_sorted(keys:, edit named:): return false
+	var noRoot: Arena[CliEmitKey]=arena_new(1)
+	if cli_emit_intern(edit keys: noRoot, key: b"", item: 1)!=-3: return false
+	var rootOnly: Arena[CliEmitKey]=arena_new(16)
+	return cli_emit_intern(edit keys: rootOnly, key: b"a", item: 1)==-3
+
+pub fn test_cli_emit_reach_past_end() -> bool:
+	facets fuel
+	var p: FixedArray[u8,40]=fixed_new()
+	p[8]=20
+	p[12]=1
+	var keys: Arena[CliEmitKey]=arena_new(0)
+	var dst: FixedArray[u8,24]=fixed_new()
+	var w=CliEmitWriter(pos: 1, status: 0)
+	if not cli_emit_reach(p: p.as_slice(), edit w:, edit dst: dst.as_mut_slice(), edit keys:, root: 0): return false
+	if cli_emit_reach(p: p.as_slice(), edit w:, edit dst: dst.as_mut_slice(), edit keys:, root: 1): return false
+	return w.status==1 and dst.as_slice().eq_at(1,b"a type out of range")
+
+pub fn test_cli_emit_debug_controls() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,64]=fixed_new()
+	var w=CliEmitWriter(pos: 0, status: 0)
+	if not cli_emit_debug(edit w:, edit dst: dst.as_mut_slice(), s: b"x'\t\r\x02\x7f\xe2\x80\x8b"): return false
+	let want=b"\"x'\\t\\r\\u{2}\\u{7f}\\u{200b}\""
+	if w.pos!=want.len or not dst.as_slice().eq_at(0,want): return false
+	w.pos=0
+	if cli_emit_quote(edit w:, edit dst: dst.as_mut_slice().take_mut(1), s: b"x", lines: true): return false
+	if w.status!=-1: return false
+	if cli_emit_quote(edit w:, edit dst: dst.as_mut_slice(), s: b"ok", lines: false): return false
+	if w.status!=-1 or w.pos!=0: return false
+	w.status=0
+	if cli_emit_quote(edit w:, edit dst: dst.as_mut_slice().take_mut(7), s: b"\xe2\x80\xa8", lines: true): return false
+	if w.status!=-1: return false
+	w.status=0
+	w.pos=0
+	if not cli_emit_quote(edit w:, edit dst: dst.as_mut_slice().take_mut(8), s: b"\xe2\x80\xa9", lines: true): return false
+	return w.pos==8 and dst.as_slice().eq_at(0,b"\"\\u2029\"")
+
+// Lexicographic order includes the final quote of a prefix. A space
+// sorts before that quote, a backslash after it, and UTF-8 after both.
+pub fn test_cli_emit_quoted_prefix() -> bool:
+	facets fuel
+	var p: FixedArray[u8,152]=fixed_new()
+	p[0]=104
+	p[4]=4
+	p[96]=144
+	p[108]=1
+	p[116]=2
+	p[120]=2
+	p[124]=2
+	p[128]=4
+	p[132]=3
+	p[144]=120
+	p[145]=32
+	p[146]=120
+	p[147]=34
+	p[148]=120
+	p[149]=195
+	p[150]=169
+	if cli_emit_quoted_order(p: p.as_slice(), a: 0, b: 0)!=0: return false
+	if cli_emit_quoted_order(p: p.as_slice(), a: 1, b: 0)>=0: return false
+	if cli_emit_quoted_order(p: p.as_slice(), a: 0, b: 2)>=0: return false
+	if cli_emit_quoted_order(p: p.as_slice(), a: 3, b: 2)<=0: return false
+	var ids: Arena[u32]=arena_new(0)
+	for i in 0..<4:
+		if not cli_emit_add(p: p.as_slice(), edit ids:, id: 3-i, filter: false): return false
+	if not cli_emit_add(p: p.as_slice(), edit ids:, id: 1, filter: false): return false
+	return ids.len==4 and ids.at(0)==1 and ids.at(1)==0 and ids.at(2)==2 and ids.at(3)==3
+
+pub fn test_cli_emit_long_identifier() -> bool:
+	facets fuel
+	var p: FixedArray[u8,241]=fixed_new()
+	p[0]=104
+	p[4]=1
+	p[96]=112
+	p[108]=129
+	for i in 112..<241: p[i]=65
+	var keys: Arena[CliEmitKey]=arena_new(0)
+	if cli_emit_index(p: p.as_slice(), edit keys:, id: 0, item: 7, field: true)!=-1: return false
+	if keys.len!=258: return false
+	if cli_emit_index(p: p.as_slice(), edit keys:, id: 0, item: 5, field: true)!=7: return false
+	p[108]=128
+	return cli_emit_index(p: p.as_slice(), edit keys:, id: 0, item: 0, field: false)==-1
+
+pub fn test_cli_emit_grow() -> bool:
+	if cli_emit_grow(size: 0)!=0: return false
+	if cli_emit_grow(size: 128)!=256: return false
+	if cli_emit_grow(size: 2147483647)!=4294967294: return false
+	if cli_emit_grow(size: 2147483648)!=CLI_EMIT_NONE: return false
+	return cli_emit_grow(size: CLI_EMIT_NONE)==CLI_EMIT_NONE
+
+pub fn test_cli_emit_word_boundaries() -> bool:
+	facets fuel
+	if cli_emit_word(s: b"", words: CLI_EMIT_WORDS): return false
+	if cli_emit_word(s: b"asyn", words: CLI_EMIT_WORDS): return false
+	if not cli_emit_word(s: b"as", words: CLI_EMIT_WORDS): return false
+	if not cli_emit_word(s: b"union", words: CLI_EMIT_WORDS): return false
+	return not cli_emit_word(s: b"unions", words: CLI_EMIT_WORDS)
+
+pub fn test_cli_emit_field_stride() -> bool:
+	var p: FixedArray[u8,40]=fixed_new()
+	p[16]=24
+	p[24]=10
+	p[28]=11
+	p[32]=12
+	p[36]=13
+	let a=cli_emit_field(p: p.as_slice(), i: 0)
+	let b=cli_emit_field(p: p.as_slice(), i: 1)
+	return a.name==10 and a.ty==11 and b.name==12 and b.ty==13
+
+// Three string spans, including an empty one at EOF. Source x is a
+// fetch and y is an application name. Resources refer to strings.
+pub fn test_cli_emit_fetch_and_end() -> bool:
+	facets fuel
+	var p: FixedArray[u8,174]=fixed_new()
+	p[0]=104
+	p[4]=3
+	p[8]=128
+	p[12]=1
+	p[16]=148
+	p[24]=148
+	p[28]=1
+	p[32]=164
+	p[40]=164
+	p[48]=164
+	p[52]=1
+	p[56]=168
+	p[60]=1
+	for i in 8..<13: p[i*8]=172
+	p[108]=1
+	p[112]=1
+	p[116]=1
+	p[120]=2
+	p[168]=1
+	p[172]=120
+	p[173]=121
+	if not cli_emit_valid(p.as_slice()): return false
+	var ids: Arena[u32]=arena_new(0)
+	if not cli_emit_add(p: p.as_slice(), edit ids:, id: 0, filter: true): return false
+	if ids.len!=0: return false
+	if cli_emit_app(p: p.as_slice(), id: 0, ts: true): return false
+	if not cli_emit_app(p: p.as_slice(), id: 1, ts: false): return false
+	p[164]=1
+	if cli_emit_valid(p.as_slice()): return false
+	p[164]=0
+	p[168]=3
+	if cli_emit_valid(p.as_slice()): return false
+	p[168]=2
+	p[120]=3
+	if cli_emit_valid(p.as_slice()): return false
+	p[120]=2
+	p[124]=1
+	return not cli_emit_valid(p.as_slice())
+
+pub fn test_cli_emit_text_status() -> bool:
+	facets fuel
+	var p: FixedArray[u8,113]=fixed_new()
+	p[0]=104
+	p[4]=1
+	p[96]=112
+	p[108]=1
+	p[112]=97
+	var dst: FixedArray[u8,8]=fixed_new()
+	var w=CliEmitWriter(pos: 0, status: 0)
+	if not cli_emit_quote(edit w:, edit dst: dst.as_mut_slice(), s: b"a", lines: false): return false
+	if w.pos!=3 or not dst.as_slice().eq_at(0,b"\"a\""): return false
+	w.status=-2
+	if cli_emit_text(p: p.as_slice(), edit w:, edit dst: dst.as_mut_slice(), id: 0, style: 1): return false
+	return w.status==-2 and w.pos==3
+
+// f returns B. A is only discovered by opening B, yet its type ID
+// precedes B's. A single pass in type order would omit A's line.
+pub fn test_cli_emit_summary_discovery() -> bool:
+	facets fuel
+	var p: FixedArray[u8,204]=fixed_new()
+	p[0]=104
+	p[4]=4
+	p[8]=136
+	p[12]=2
+	p[16]=176
+	p[20]=1
+	p[24]=184
+	p[28]=1
+	for i in 4..<13: p[i*8]=200
+	p[108]=1
+	p[112]=1
+	p[116]=1
+	p[120]=2
+	p[124]=1
+	p[128]=3
+	p[132]=1
+	p[136]=6
+	p[156]=6
+	p[168]=1
+	p[172]=1
+	p[176]=2
+	p[184]=3
+	p[196]=1
+	p[200]=65
+	p[201]=66
+	p[202]=99
+	p[203]=102
+	if not cli_emit_valid(p.as_slice()): return false
+	var dst: FixedArray[u8,512]=fixed_new()
+	var w=CliEmitWriter(pos: 0, status: 0)
+	if not cli_emit_summary(p: p.as_slice(), edit w:, edit dst: dst.as_mut_slice()): return false
+	let lines=b"//   A = {}\n//   B = { c: A }\n"
+	return w.pos>=lines.len and dst.as_slice().eq_at(w.pos-lines.len,lines)
+
+pub fn test_cli_emit_type_refusal() -> bool:
+	facets fuel
+	var p: FixedArray[u8,40]=fixed_new()
+	p[8]=20
+	p[12]=1
+	p[20]=5
+	for i in 24..<28: p[i]=255
+	var dst: FixedArray[u8,64]=fixed_new()
+	var w=CliEmitWriter(pos: 1, status: 0)
+	if cli_emit_types(p: p.as_slice(), edit w:, edit dst: dst.as_mut_slice()): return false
+	return w.status==1 and dst.as_slice().eq_at(1,b"type 0 has no element")
+
+pub fn test_cli_emit_token_categories() -> bool:
+	facets fuel
+	var p: FixedArray[u8,205]=fixed_new()
+	p[0]=104
+	p[4]=2
+	for i in 1..<9: p[i*8]=120
+	p[68]=7
+	for i in 9..<13: p[i*8]=204
+	p[108]=1
+	for i in 0..<7:
+		p[124+i*12]=1
+		p[128+i*12]=as_u8(i)
+	p[204]=120
+	if not cli_emit_valid(p.as_slice()): return false
+	var dst: FixedArray[u8,32000]=fixed_new()
+	var tape: FixedArray[u32,1]=fixed_new()
+	var w=CliEmitWriter(pos: 1, status: 0)
+	if not cli_emit_ts(p: p.as_slice(), edit w:, edit dst: dst.as_mut_slice(), edit tape: tape.as_mut_slice()): return false
+	var count: u32=0
+	var cut: u32=0
+	for i in 1..<w.pos:
+		if dst[i]!=101: continue
+		if dst.as_slice().eq_at(i,b"export type NumberToken = \"x\";"): count+=1
+		if dst.as_slice().eq_at(i,b"export type TypeToken = \"x\";"): cut=i
+	if count!=1 or cut==0: return false
+	w.pos=1
+	if cli_emit_ts(p: p.as_slice(), edit w:, edit dst: dst.as_mut_slice().take_mut(cut), edit tape: tape.as_mut_slice()): return false
+	return w.status==-1
+
+pub fn test_cli_emit_pattern_bounds() -> bool:
+	facets fuel
+	var p: FixedArray[u8,8]=fixed_new()
+	var dst: FixedArray[u8,24]=fixed_new()
+	var w=CliEmitWriter(pos: 0, status: 0)
+	for i in 0..<4:
+		p[0]=as_u8(i)
+		w.pos=0
+		let a=cli_emit_pattern(p: p.as_slice(), edit w:, edit dst: dst.as_mut_slice(), fmt: b"\x03")
+		if i>1 and a!=-2: return false
+		if i<=1 and a!=8: return false
+		w.pos=0
+		let b=cli_emit_pattern(p: p.as_slice(), edit w:, edit dst: dst.as_mut_slice(), fmt: b"\x04")
+		if i>2 and b!=-2: return false
+		if i<=2 and b!=8: return false
+	if cli_emit_pattern(p: p.as_slice().take(7), edit w:, edit dst: dst.as_mut_slice(), fmt: b"\x01")!=-2: return false
+	if cli_emit_pattern(p: p.as_slice().take(3), edit w:, edit dst: dst.as_mut_slice(), fmt: b"\x02")!=-2: return false
+	p[0]=5
+	if cli_emit_pattern(p: p.as_slice(), edit w:, edit dst: dst.as_mut_slice(), fmt: b"\x02")!=-2: return false
+	p[0]=4
+	p[7]=255
+	return cli_emit_pattern(p: p.as_slice(), edit w:, edit dst: dst.as_mut_slice(), fmt: b"\x02")==-2
