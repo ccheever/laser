@@ -218,7 +218,14 @@ if 'isolated' not in sys.argv:
         log,code=test(package,game,directory,target)
         observed[package]=(log,code,directory)
     ok=record(proof,game.parent,work,target,observed)
+    # The fixture programs can still refer to the private Cargo tree.
+    # Replay their child cases while the tree is present. Do not read
+    # old integration evidence after an earlier compiler or Cargo error.
+    if not proof['rung3']['packages']['exact-game-native']['exit']:
+        subprocess.run([sys.executable,'-B','oracle/children.py'],check=True)
     if env.get('GN_STAGE'): stage.rename(work/'overlay')
-    if not ok: sys.exit(1)
-
-P('evidence.json').write_text(json.dumps(proof,indent=2)+'\n')
+    if not ok:
+        subprocess.run([sys.executable,'-B','oracle/audit.py'],check=True)
+        sys.exit(1)
+else:
+    P('evidence.json').write_text(json.dumps(proof,indent=2)+'\n')
