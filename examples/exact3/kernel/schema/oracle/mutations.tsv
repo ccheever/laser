@@ -20,3 +20,11 @@ keywords	if id==0: return 0	if id==0: return 1
 scroll_edge	(soft<<2)|(hard<<8)	(soft<<3)|(hard<<8)
 text	return top+shift	return top-shift
 trees	let level=facts>>18	let level=facts>>19
+schema	return SC_DIGEST	return SC_DIGEST^1
+scale	return 2+sc_flag(on:sc_field(p:,key:b"guideline")	return 1+sc_flag(on:sc_field(p:,key:b"guideline")
+roles	key:b"wraps"),mask:16	key:b"wraps"),mask:128
+hosts	list:b"exact best-effort none"	list:b"none best-effort exact"
+colors	if s.len==7: rgba=rgba*256+255	if s.len==7: rgba=rgba*256+254
+codec	s.eq_at(0,b"enum:"): return 42	s.eq_at(0,b"enum:"): return 41
+names	ends[id]=used	ends[id]=0
+facts	f=f|(as_u32(level)<<18)	f=f|(as_u32(level)<<17)

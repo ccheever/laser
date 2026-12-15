@@ -60,7 +60,7 @@ fn symbols(){
     }
 }
 fn main(){
-    fonts();symbols();more();trees();
+    fonts();symbols();more();trees();tables();
     for (t,a,c) in [(1,1,1),(2,2,1),(0,1,1),(1,1,0),(1,1,2),(1,3,1),(1,0,1),(1,u32::MAX as usize,1)] {
         row("confirmation",format!("sc_is_alert(texts:{t},actions:{a},cancels:{c})=={}",r::confirmation::is_alert(t,a,c)));
     }
@@ -183,4 +183,51 @@ fn trees(){
         }
         row("trees",format!("sc_replay_header(f:{},ends:{},platform:{platform},filtered:{filtered},flags:{flags},answer:{})",words(&t.0),words(&t.1),words(&d)));
     }}}
+}
+fn tables(){
+    use r::*;
+    row("schema",format!("sc_version()=={} and sc_digest()=={}",SCHEMA_VERSION,SCHEMA_DIGEST));
+    for (i,m) in SCALE.iter().enumerate(){
+        for (j,c) in [m.ios,m.macos,m.neutral,m.material,m.terminal].into_iter().enumerate(){
+            use ScaleSource::*;
+            let tag=match c.source{Metric(_)=>0,Stretch{..}=>1,Measured(_)=>2,Guideline(_)=>3,Full=>4,Terminal=>5};
+            let value=match c.value{ScaleValue::Px(n)|ScaleValue::Cells(n)=>n,ScaleValue::Full=>0.};
+            row("scale",format!("sc_replay_scale(id:{i},col:{j},tag:{tag},bits:{})",value.to_bits()));
+        }
+    }
+    for (i,c) in ROLE_KEYS.iter().enumerate(){
+        let flags=c.axis as u32|((c.descendants as u32)<<2)|((c.orientation as u32)<<3)|((c.wraps as u32)<<4)|((c.press as u32)<<5)|((c.ends as u32)<<6)|(c.tab_entry.map_or(0,|p|p as u32)<<8);
+        row("roles",format!("sc_role_keys({i})=={flags}"));
+    }
+    for (i,c) in CONTROLS.iter().enumerate(){
+        for (j,(f,_)) in c.hosts.iter().enumerate(){
+            row("hosts",format!("sc_fidelity(id:{i},host:{j})=={}",*f as u32));
+        }
+    }
+    for (i,c) in COLOR_ROLES.iter().enumerate(){
+        row("colors",format!("sc_rgba(material:false,id:{i},col:0)=={}",c.light));
+    }
+    for v in [StyleId::Width,StyleId::FontStyle,StyleId::FontFeatureSettings,StyleId::Height,StyleId::BackgroundColor]{
+        row("codec",format!("(sc_style({})&255)=={}",v.bit(),v.codec() as u32));
+    }
+    for v in NodeType::ALL {
+        row("names",format!("sc_replay_name(id:{},s:{})",v as u32,lit(v.name())));
+    }
+    for d in Direction::ALL {for a in TextAlign::ALL{
+        row("enums",format!("sc_physical(align:{},dir:{})=={}",a as u32,d as u32,a.physical(d) as u32));
+    }}
+    for w in WhiteSpace::ALL {row("enums",format!("sc_preserves({})=={}",w as u32,w.preserves()));}
+    for t in ScrollSnapType::ALL {
+        let (x,y)=t.axes();
+        row("enums",format!("sc_axes({})=={} and sc_mandatory({})=={}",t as u32,x as u32+2*y as u32,t as u32,t.mandatory()));
+    }
+    for (i,p) in TextStyle::ROWS.iter().enumerate(){row("text",format!("SC_ROWS[{i}]=={}",p.bit()));}
+    for (s,t) in [("a b C","c"),("alternate\tICON","icon"),("A  B",""),("  ","a"),("a\u{b}b","a")]{
+        row("bars",format!("sc_rel_has(rel:{},token:{})=={}",lit(s),lit(t),bars::rel_has(s,t)));
+    }
+    for v in NodeType::ALL {
+        use bars::fact::*;
+        let attrs=BarAttrs{node_type:Some(v),role:Some("heading"),heading_level:Some(6),control_type:Some("search"),semantic_tag:Some("header"),id:Some("a"),back:Some("a"),press:true,..Default::default()};
+        row("facts",format!("sc_facts(node:{},present:263,level:6,role:b\"heading\",kind:b\"search\",tag:b\"header\",id:b\"a\",bar:b\"\",back:b\"a\")=={}",v as u32,from_attrs(attrs)));
+    }
 }
