@@ -215,3 +215,31 @@ pub fn test_gc_content_private_setup_limit() -> bool:
 	rows[4]=GC_CONTENT_LIMIT+1
 	let over=gc_content_initialise(edit session:, edit table: table.as_mut_slice(), plan: plan.as_slice(), rows: rows.as_slice(), storage: b"", args_type: 0, arg_count: 0, source: true, duplicate: false, starts: starts.as_slice(), restored: starts.as_slice().take(0), edit computed: computed.as_mut_slice(), edit temporary: temp.as_mut_slice(), edit seen: seen.as_mut_slice())
 	return over.code==121 and session.work.resolutions==0 and seen[0]==0
+
+pub fn test_gc_content_private_writer_edges() -> bool:
+	var w=GcContentWriter(pos: 0, code: 0, names: true)
+	var dst: FixedArray[u8, 4]=fixed_new()
+	var names: FixedArray[u64, 1]=fixed_new()
+	if not gc_content_strings(edit w:, edit dst: dst.as_mut_slice(), text: b"", names: names.as_slice(), span: 1): return false
+	if not gc_content_word(edit w:, edit dst: dst.as_mut_slice(), x: 0, n: 0): return false
+	if gc_content_word(edit w:, edit dst: dst.as_mut_slice(), x: 0, n: 1) or w.code!=8: return false
+	w.code=0
+	if gc_content_strings(edit w:, edit dst: dst.as_mut_slice(), text: b"", names: names.as_slice(), span: 4294967297) or w.code!=1: return false
+	let positive=b"\x07\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x00"
+	let negative=b"\x07\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x80"
+	if gc_content_node_equal(a: positive.take(17), b: positive.take(17)): return false
+	return gc_content_node_equal(a: positive, b: negative)
+
+pub fn test_gc_content_private_member_order() -> bool:
+	var nodes: FixedArray[u64, 12]=fixed_new()
+	var members: FixedArray[u64, 2]=fixed_new()
+	var defaults: FixedArray[u64, 2]=fixed_new()
+	var trace: FixedArray[u32, 6]=fixed_new()
+	var stack: FixedArray[u32, 12]=fixed_new()
+	nodes[6]=5
+	nodes[8]=1
+	let exact=gc_authoring_description_check_command_extents(nodes: nodes.as_slice(), members: members.as_slice(), defaults: defaults.as_slice(), data: b"", root: 1, edit trace: trace.as_mut_slice(), edit stack: stack.as_mut_slice())
+	if exact.code!=3: return false
+	nodes[8]=2
+	let over=gc_authoring_description_check_command_extents(nodes: nodes.as_slice(), members: members.as_slice(), defaults: defaults.as_slice(), data: b"", root: 1, edit trace: trace.as_mut_slice(), edit stack: stack.as_mut_slice())
+	return over.code==1

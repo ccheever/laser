@@ -156,3 +156,9 @@ faults.extend([
     (['gc_content_charge'],'work.encoded+size','work.encoded+1',434),
 ])
 faults.append(([init],'if source and session.supplied:', 'if false:',436))
+faults.extend([
+    (['gc_content_word'],'at>dst.len','at>=dst.len',437),
+    (['gc_content_strings'],'first>names.len or count','first>names.len and count',437),
+    (['gc_content_node_equal'],'if step!=0:', 'if false:',437),
+    ([extents],'a>members.len/2 or b>', 'a>members.len/2 and b>',438),
+])
