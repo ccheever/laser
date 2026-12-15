@@ -12,7 +12,7 @@ def build(work):
             # single ABI for the base symbols in the main archive.
             paths=[Path(source)/'writer.lsrk']+sorted(p for p in Path(source).glob('*.lsrk') if p.name!='writer.lsrk')
             paths+=[Path('../timers/writer.lsrk'),Path('../timers/wall_time.lsrk')]
-            parts.append('from "types.lsrk" import WebSpan\nfrom "text.lsrk" import base_validate, base_find, base_compare\nfrom "number.lsrk" import base_digits')
+            parts.append('from "types.lsrk" import WebSpan\nfrom "text.lsrk" import base_validate, base_find, base_compare, base_scalar, base_whitespace\nfrom "number.lsrk" import base_digits, base_display')
             for path in paths:
                 parts.extend(l for l in path.read_text().splitlines() if not l.startswith('from '))
             files=[]
@@ -31,6 +31,9 @@ def build(work):
                 snap=sorted(Path('../../base/snapshot').glob('[0-9]*'))[-1]
                 assert s==(snap/base).read_text(),f
                 print(name,base,snap.name)
+                if base.name=='number.lsrk':
+                    from stage import number
+                    s=number(s)
                 # The viewport library already exports base. Keep the
                 # transitive copy private when linking the three archives.
                 s=s.replace('@export_abi\n','').replace('pub fn base_', 'fn base_')

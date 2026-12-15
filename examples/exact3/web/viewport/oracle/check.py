@@ -76,6 +76,8 @@ def main():
         shutil.copy(path,work)
     for path in list(Path('vendor/contract').glob('*.lsrk'))+[Path('../sanitize/sanitize.lsrk'),Path('../types.lsrk')]:
         shutil.copy(path,work)
+    from stage import stage as stage_number
+    stage['number']=stage_number(work)
     src=work/'viewport.lsrk'
     paths=Path('order').read_text().splitlines()
     assert sorted(paths)==sorted(p.name for p in Path('.').glob('*.lsrk'))

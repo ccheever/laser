@@ -23,6 +23,8 @@ def main(files):
         for p in Path('order').read_text().splitlines(): shutil.copy(p,src)
         for p in [*Path('vendor/base').glob('*.lsrk'),*Path('vendor/contract').glob('*.lsrk'),Path('../types.lsrk'),Path('../sanitize/sanitize.lsrk')]:
             shutil.copy(p,d)
+        from stage import stage
+        stage(d)
         (d/'private.txt').write_text('\n'.join(Path('oracle/'+p+'.lsrk').read_text() for p in ('private','limits')))
         cmd='if [ -n "$LANE_ROOT" ]; then . "$LANE_ROOT/lane-env.sh"; fi; python3 -B "$VP_ROOT/oracle/audit.py" trial'
         args=['kmutate',src/f,'--root',src,'--run',cmd,'--out',d/'faults.tsv']

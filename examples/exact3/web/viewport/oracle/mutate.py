@@ -21,6 +21,8 @@ def sweep(work):
     for p in Path('order').read_text().splitlines(): shutil.copy(p,seed)
     for p in [*Path('vendor/base').glob('*.lsrk'),*Path('vendor/contract').glob('*.lsrk'),Path('../types.lsrk'),Path('../sanitize/sanitize.lsrk')]:
         shutil.copy(p,here)
+    from stage import stage
+    stage(here)
     env=dict(os.environ,VP_ROOT=str(Path.cwd()),VP_MUT=str(here),TMPDIR=str(here))
     cmd='if [ -n "$LANE_ROOT" ]; then . "$LANE_ROOT/lane-env.sh"; fi; python3 -B "$VP_ROOT/oracle/mutate.py" trial'
     results=[]
