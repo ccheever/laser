@@ -50,7 +50,8 @@ directories. Run `VFY_BENCH=1 VFY_HOURLY=1 ./check.sh` to collect differential,
 timing, integration and ignored test evidence together. The command
 returns a failure if any suite fails. Without these options it runs
 the regular differential and integration suites. Use `./check.sh bench` for the paired samples alone. The K replay alone uses
-`python3 oracle/check.py replay` with a writable TMPDIR. The native oracle
+`./check.sh replay`. It needs the K tools and writable scratch space.
+The Rust tree and pin variables can be unset for this mode. The native oracle
 uses Cargo artifact messages to link the unmodified library. Point
 VFY_ORACLE_TARGET_DIR at separate scratch storage to isolate the stock
 artifacts. The integration copy refreshes the timestamp of the carrier
@@ -62,7 +63,7 @@ The 25 JSONL files contain 619 records. The replay generator expands
 each inventory row into the original lookup, a lookup with an unknown
 name and one with an unknown path. The two projection implementations
 share the same Rust answers, as do the two scanners. The check records
-group counts separately from test functions and generated inputs.
+875 grouped cases separately from test functions and generated inputs.
 
 Each full or differential run needs kmutate, Node and a Wasm linker.
 The runner stages each implementation with its joined K dependencies
@@ -101,7 +102,7 @@ The ordinary packed index still uses u32 row links. Other single-loan
 APIs retain the ABI bound. See [audit response](AUDIT-RESPONSE.md)
 for the limits of the size tests. The host retains physical allocations and
 translates typed Rust results. The adapter has no serde derives. The
-oracle contains 4474 Rust lines, 1299 Python and JavaScript lines and
+oracle contains 4477 Rust lines, 1299 Python and JavaScript lines and
 3487 K test lines. The adapter contains 8683 Rust lines before generated bindings and constants.
 None counts toward coverage.
 
@@ -280,7 +281,7 @@ and runs the generated source. The API checks that the resulting replay
 can be attached to the counterexample. The failure_replay group includes
 five injected failures from the verifier's shared-view fixture. The
 private oracle exposes the reference's candidate slice for comparison.
-The nine-module integration record is in oracle/replay-integration.json.
+The current full integration record is in [evidence.json](evidence.json).
 Use VFY_BENCH=1 with the full check to collect timings from the same build.
 
 ## Authored schedules

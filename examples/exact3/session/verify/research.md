@@ -406,32 +406,52 @@ measurements. The control repeats Rust after the pair.
 
 | Workload | Median | Interval | Control |
 |---|---:|---:|---:|
-| Canonical projection | +50.8% | +36.1% to +61.5% | -2.2% |
-| Index with projection | +40.3% | +40.1% to +40.9% | -0.0% |
-| Source scan | +204.1% | +200.4% to +204.6% | -0.2% |
-| Written values | +135.8% | +117.6% to +408.4% | -0.3% |
-| Joined paths | +108.4% | +101.1% to +180.1% | -2.1% |
-| Receipt and findings | +4.6% | -42.6% to +34.0% | -0.8% |
-| Parameter discovery | -27.3% | -28.3% to -24.9% | -1.2% |
-| Timer formatting | +177.8% | +137.8% to +303.0% | -0.9% |
-| Root substitution | -58.9% | -68.7% to -54.6% | -6.8% |
-| Hello verification | +34.1% | -44.0% to +99.4% | +33.2% |
-| Routed verification | -3.4% | -18.7% to +15.3% | -3.1% |
+| Canonical projection | +44.0% | +34.9% to +57.4% | -0.2% |
+| Index with projection | +32.4% | +25.4% to +44.8% | +0.2% |
+| Source scan | +187.4% | +174.4% to +229.8% | -0.2% |
+| Orbit canonicalization | +49.9% | +24.1% to +71.7% | +0.0% |
+| Clean pointer | +34.1% | +24.1% to +59.8% | -0.3% |
+| Occluded pointer | +20.2% | +19.0% to +20.6% | +0.0% |
+| Tail target | -3.8% | -8.4% to -3.3% | -0.6% |
+| Head target | -5.6% | -9.9% to +12.1% | -1.2% |
+| Restored panic | -0.4% | -5.4% to +3.6% | +0.3% |
+| Ordinary event | -0.4% | -7.6% to +3.3% | -1.1% |
+| Journal | -16.7% | -44.2% to -7.1% | -4.1% |
+| World | +73.9% | +58.6% to +89.6% | +1.9% |
+| Key | +3.0% | -13.0% to +4.2% | -0.4% |
+| Call failures | -5.9% | -15.2% to +4.3% | -5.1% |
+| Root substitution | -56.4% | -58.7% to -51.7% | -4.7% |
+| Timer formatting | +175.0% | +150.4% to +198.3% | +0.1% |
+| Parameter discovery | -33.0% | -39.1% to -27.2% | +2.6% |
+| Resident receipt | +24.7% | +16.1% to +46.8% | -4.8% |
+| Joined paths | +83.5% | +81.7% to +87.7% | -1.7% |
+| Written values | +102.7% | +93.4% to +127.0% | -0.2% |
+| Results | +0.9% | -2.9% to +10.1% | -0.7% |
+| Call ordering | +0.8% | -13.9% to +11.5% | +3.7% |
+| Authored HTTP body | +52.0% | +45.1% to +56.6% | +2.2% |
+| Failure replay | -31.8% | -36.0% to -25.7% | -0.5% |
+| Request checks | -3.1% | -13.6% to +4.3% | -3.1% |
+| Session steps | -5.2% | -37.1% to +38.6% | -23.9% |
+| Hello verification | -22.1% | -33.7% to +7.5% | -7.7% |
+| Routed verification | -27.1% | -38.4% to +13.4% | +8.3% |
 
-The latest run used compiler 91ed8193. Each of the 28
-workloads has 21 pairs and a repeat Rust measurement. Separate
-processes ran both apps once apiece. Peak resident size was 45,416,448
-bytes in the stock process and 45,121,536 in the adapted one. These
-high-water marks include shared dependencies and the executable.
-A single RSS pair cannot establish a memory advantage.
+The update 6 run used compiler 335a4d45. Each of 28 workloads has
+21 pairs and a repeat Rust measurement. The intervals use the sixth
+and sixteenth ordered percentage changes. Separate processes ran
+both apps once apiece. Peak resident size was 45,514,752 bytes for
+stock Rust and 45,219,840 for the adapted build. These high-water
+marks include shared dependencies and the executable. One RSS pair
+cannot establish a memory advantage.
 
-Neither integrated interval excludes a regression. The Hello control
-alone moved by a third of the baseline. The earlier run had medians of
-+21.9% and +1.4% on these same workloads. The change in sign on routed
-verification does not establish a speedup. The new samples still show
-clear regressions in property parsing, path joining, timer formatting,
-canonical projection and scanning. Retain shipping Rust. Both runs
-shared the machine with other builds.
+The Hello and routed medians favored K. Both intervals include a
+regression and the repeat controls moved in opposite directions.
+Neither workload establishes parity. Source scanning, canonical
+projection, world, property parsing, timer formatting and path
+joining all took longer with K. The scanner now also widens the
+small-source result offsets for the common interface. The inline
+index size was 168 bytes against 40 bytes for stock Rust. The K
+index buffers used 9,728 bytes, plus retained payload capacity of
+32,768 bytes. Keep Rust in production.
 
 The largest avoidable output reservations observed in these sections
 were 512 bytes for a 16-byte Rust clock string capacity, and 1,068 bytes
@@ -556,21 +576,11 @@ reported 166 passes and one failure. All seven regular failure names
 match the unmodified controls, and the additional release failure
 matches its stock control. The check exits unsuccessfully.
 
-The optimized, forced-check sanitizer, Pilot and Wasm runs each passed
-847 tests. Lean approved 2,642 of 3,699 sites on both targets and emitted
-941 checks. The harness refused all 109 entry bypasses and a forced
-digest mutation. The archived sweeps cover 1,084 refused changes in
-27 implementation files. The compiler update reran the test arms and
-verified those sample records against the source. It did not resample
-the mutations. The samples provide limited evidence on untested paths.
-
-The ledger covers all 39 files and 12,614 physical Rust lines. Rung 2
-has 21 implementation rows and 14 replayed test rows, totaling 10,158
-lines. Four test files covering 2,456 lines remain at rung 0. A file
-with an interrupted input sequence receives no replay credit. In
-exact_state.rs the scanner input after the inventory failure runs in
-the differential corpus, including the unlisted synthetic static. The
-Notes verdict in verify.rs fails after the case's only verification
-input. No row reaches rung 3 or independent review. The integration
-failures, unresolved ownership review, duplicate-root panic and timing
-results each weigh against adoption. Keep Rust in production.
+The optimized, forced-check sanitizer, Pilot and Wasm runs each
+passed 1,010 tests. Lean approved 3,000 of 4,262 sites on both
+targets and emitted 1,084 checks. The harness refused all 115 entry
+bypasses, a forced digest, reversed scroll subtraction and a
+discarded-result adapter. Across 29 files the fresh sweep refused
+1,164 changes. The compiler refused 21 and test execution refused
+1,143. None timed out or survived. See the [audit response](AUDIT-RESPONSE.md)
+for case selection, remaining ABI limits and the host control.
