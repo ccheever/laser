@@ -46,6 +46,10 @@ def faults(program, tail, work, run, laser):
         ('if hatch==end and kind>0', 'if hatch!=end and kind>0'),
         ('if present and hatch<end', 'if not present and hatch<end'),
     ]
+    pairs += [
+        ('if baked: mask=1','if not baked: mask=1'),
+        ('dead_length: dead[i]==1','dead_length: dead[i]==0'),
+    ]
     src = work/'seeded.lsrk'
     wasm = work/'seeded.wasm'
     count = str(tail.count('pub fn test_web_'))
