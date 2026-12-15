@@ -69,3 +69,23 @@ For an inline list, la_released_take_last_chunk returns zero and leaves
 the count unchanged. Rust Released::is_empty still tests the count.
 The graph consumes inline edges directly. Free a copied cursor with
 la_child_forget or pass it to la_released_take_directory.
+
+## Compiler update 4
+
+The lists gate checks its own compiler pin and the toolchain environment.
+In integration 49a000de2 the API root still recorded 2f0700f0. Please
+update the shared oracle pin to 9d7587d8 when checking the aggregate.
+No change to the source order or public record layout is needed.
+
+For strict writer checks use the existing push, hold and shift wrappers.
+The release adapter calls la_child_append, la_child_prepare and
+la_child_shift with strict false, as Rust omits writer debug assertions.
+la_child_replace_at takes a wide index. Status 7 identifies an inline
+bounds panic, 8 a chunk offset panic and 9 a missing chunk. Apply the
+reported hold events before unwinding. An index below four on a nonempty
+inline list can write a spare slot without increasing its count.
+
+The formatter entry points with the _flags suffix accept the raw numeric
+flags, alignment, width and fill described above la_lane_pad. Reserve
+320 + 16 × width bytes for each step. The compact and pretty helpers
+still work with 320 bytes.

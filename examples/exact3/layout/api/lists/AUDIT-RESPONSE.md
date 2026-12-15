@@ -1,5 +1,102 @@
 # Lists audit response
 
+## macOS audit at 3b547634
+
+I lowered all three claims in 202ba08b3. Before editing the K paths I
+linked [the edge cases](oracle/flags.rs) against both the pinned Rust
+crate and the old adapter. The previous adapter printed decimal fields
+on E15, panicked on E27a–f, and returned different panic text on E27g–h.
+The committed [reference output](oracle/flags.txt) is the Rust result.
+
+### F-A · Formatter flags
+
+The adapter passes width, alignment, UTF-8 fill and the low formatter
+bits to K. The pinned Rust toolchain exposes the two hex flags via the
+deprecated Formatter::flags method. K emits signs, decimal digits, signed
+32-bit hex, uppercase and lowercase letters, alternate prefixes, padding,
+field names and delimiters. Width expands the output loan per step.
+The Rust sink only accepts the resulting bytes.
+
+The gate checks E15 on both list types with lower and upper hex, width
+five, explicit plus, pretty zero-padded hex, centered Unicode fill,
+left-aligned uppercase hex and width 85. The private K tests check the
+numeric helper, the pretty field lines and output bounds. Two focused
+digit mutations must fail, including the audit's m10 change.
+
+### F-B and minor panic texts · Release edits
+
+The K append and prepare helpers take the caller's debug-assertion mode.
+E27a–d exercise a clone, a Vec, a collected 40-item list and a second
+arena. The debug publication tests still require both misuse panics.
+E27e–f exercise physical spare slots in the four-item inline buffer.
+K clears those slots on allocation, copies them on clone and accounts
+for their fragment IDs on replacement. The logical length stays fixed.
+
+K probes equality before holding the list. It selects the physical
+buffer or chunk and reports the appropriate bounds failure after the
+hold. Rust applies the events and raises the corresponding panic.
+E27g–h, an empty list, usize::MAX, a missing chunk, a wrapped single
+chunk index and a partial lane chunk all compare with the original
+panic payload or return value under release optimization with unwinding.
+The main release replay keeps the reference workspace's abort profile.
+
+### F-C · Mixed-size churn
+
+The [seeded generator](oracle/churn.rs) builds break tokens of zero
+through eleven bytes and exclusion spaces of zero through three
+rectangles. It releases a random live reference on roughly half the
+nonempty offers. The old adapter took 64.67 seconds at 400,000 per
+kind in this workload. Only 0.19 seconds went to break tokens.
+The previous seven-pair benchmark measured normalization alone.
+
+K now separates released payloads by capacity. It pushes and pops
+directly from the matching stack and reserves the address-ordered
+free list for directory growth. The final removal resets the frontier
+and the size heads while preserving the next ID. The K tests check
+mixed-size reuse, pressure, collision chains, growth and teardown.
+The gate compares individual reference IDs, missing values and release
+outcomes through one million inputs per kind. It also compares live
+reference counts and a digest including sampled lookups. See
+[research.md](research.md) for the cost and memory tradeoffs.
+
+### F-D · Published IndexMut
+
+The new private K test writes, gives, tries to mutate, and verifies
+the stored point is unchanged. The m5 deletion is a mandatory focused
+mutation. The old adapter's run helper already converted status 6 into
+a panic. The caller now also requires a positive acknowledgement before
+lending the mutable projection and again at writeback. The adapted
+unwind probe verifies that a published list refuses the loan. This is
+a K-only handoff invariant tested separately from the Rust differential.
+
+### G1 · Reproduction and mutation checks
+
+The lists gate records the compiler pin, host, effective source digest
+after the lead's unit substitution, symbols, target verification counts
+and actual test results. It checks the shared table against the latest
+published snapshot. The table matches 003 through 006. The lead-only
+scratch copy checks the same published hashes. There is no private
+base copy in this group.
+
+The [sampling log](oracle/kmutate.tsv) records 55 edits per production
+file, seed 23, with 214 refused and six equivalent. The
+[explanations](mutation-survivors.tsv) also preserve earlier equivalent
+cases. New checks cover slot zero, oversized offsets, both maximum
+lane fields, header size limits, pretty field layout, allocation and
+clone refusal, mismatched lengths, exact event capacity, the four-item
+boundary and the precedence of a failed hold. A focused run caught
+a missed child-length edit after spare slots became writable. The
+regression test now reads the logical end and a written spare slot.
+
+The adapter gate separately refuses all 27 individually skipped K
+bindings and compares eight streams against Rust. Plain Rust data
+types and typed projections supply the interface. No serde, file
+format parser, socket or other external service is involved. Tokens
+are opaque bytes. The two timing programs and oracle I/O are scaffolding.
+Only the coordinator can award rung 4.
+
+## Previous Linux audit
+
 The Linux audit at `57ddbe47c` refuted the earlier completion claim.
 Commit `6c1fe05a0` marked all three rows partial during repair.
 The audit inputs are in [oracle/audit.rs](oracle/audit.rs) and the
