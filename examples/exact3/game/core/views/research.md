@@ -489,3 +489,24 @@ Rust cases with the R4 NaN rule described above.
 pairs of two million pixel conversions. Both median peak process
 RSS readings were 12,288 KiB. All checksums agreed. The range was
 6.341–18.425 ms for Rust and 11.164–35.651 ms for K.
+
+## Integrated check on 3214567e
+
+The full check ran from a clean Git export of 6702669187 with a fresh
+Cargo target and BUN, LANE and LANE_ROOT unset. Source hashes matched
+before and after. The pinned compiler and Lean checker were unchanged.
+After test-only changes at ddb76cd0dd, both owner graphs ran again
+from a fresh export. Regenerating the receipt with those graph outputs
+and the unchanged outputs of the full run changed only the two proof
+test counts, from three to eight. No integrated source or provider
+changed between the runs.
+
+Core passed 887 cases across ten suites with 19 ignored. Camera
+passed 147 across fourteen suites with none ignored. All 15 render
+traces reached K. Three depended only on Tree. The projected workspace
+warns about unused dependencies and Scopes::since. Both sides of the
+generated game produced identical traces for 1,024 frames. All 34
+native sites returned. The gate rejected 31 entry skips, five single
+site skips, four corrupted results and two substitutions of Rust for
+the safe extent expression. The 166-row Core ledger accepted the
+individual receipt with --groups --newlines. npm run check passed.

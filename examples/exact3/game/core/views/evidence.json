@@ -1,21 +1,21 @@
 {
-  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-  "binary_sha256": "3e9bb2f90da658b4b05873084183f03fc5a8df51c62a91e55829ec83c96195a9",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "binary_sha256": "186e554daaeb9cffe1b709dc592352acc1be75ccd4596d87d33afccf681a7d35",
   "lean_sha256": "c52a0e6653b9522effddb5976a53fd4ef0169dc253524d4fca76f24b6ba811ea",
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "archive_sha256": "61752a89ffe310557967e1c5ff61e2aa67bce9240a5b1044bb7ab27295044fee",
-  "joined_sha256": "8164b9f46a3eecd3a583375e4b09c28093361b5b33b555cc9a76f212e9c69590",
+  "archive_sha256": "7efe6f7f83bebdcd971cd899f22b70f886d88994a81b360101b4564bbcda9ab0",
+  "joined_sha256": "3f8dd1ccab577ec14e1792d7020f3705bc642f7ceb8e4a680e97271f8fa1aaa1",
   "rung1": {
     "command": "laser verify views.lsrk --lean --target=TARGET --json + laser build views.lsrk --lean --release --target=TARGET",
     "native64": {
-      "approved": 464,
-      "residual": 334
+      "approved": 475,
+      "residual": 337
     },
     "wasm32": {
-      "approved": 464,
-      "residual": 334
+      "approved": 475,
+      "residual": 337
     }
   },
   "rung2": {
@@ -71,6 +71,22 @@
     }
   },
   "rung3": {
+    "owners": {
+      "layer": {
+        "native_sanitized_pilot": 4,
+        "wasm32": 4,
+        "archive_sha256": "31bcea94a64761adfd813f53655d4a85c5967e4694996bf0eedebadfbc3d98d2",
+        "source_sha256": "4a64c2257fe87e2dc08f31e7bb856d4b437c39448ffefbe74943f87f5d4d465a"
+      },
+      "snapshot": {
+        "native_sanitized_pilot": 8,
+        "wasm32": 8,
+        "archive_sha256": "71b6d0421119e3d87850afa403551898bb3378e3d53cd98e9205bf1cb95507db",
+        "source_sha256": "2c5a717a724677f41bbc55c929b3f943ff33d8caa705fd51c87970fe77c3843b"
+      }
+    },
+    "generated_frames": 1024,
+    "frames_sha256": "0c4c829a4505447d9f63087e76a13985db07073d3dc59c972b0ee1730d895192",
     "core": {
       "command": "cargo test --offline --locked -p exact-game-core",
       "suites": 10,
@@ -98,10 +114,10 @@
       "view_resize": 2
     },
     "command": "laser build combined.lsrk --lean --release --target=native64 --emit-abi combined --static-lib libcombined.a",
-    "archive_sha256": "1f8881e61d9006d0cf81de71f023b60c2c5362e3e672895c04130f125eec8374",
-    "joined_sha256": "7ac27c034230eb40d2269498a6ae2d9605cce7c7161e4ac19802029b548bac93",
-    "approved": 2429,
-    "residual": 1877,
+    "archive_sha256": "58356813b45d0733c594f22900819401d6bfea7173dd1697cc7f8cbffecda770",
+    "joined_sha256": "48f75e421570f244f47eabd3eacaaeee8dd56034397a2c10ed221ef296b7f5a7",
+    "approved": 2500,
+    "residual": 1948,
     "bypasses_refused": [
       "gc_sim_advance_around",
       "gc_views_present_next",
@@ -129,46 +145,60 @@
       "gc_views_live_transfer",
       "gc_views_visit_next",
       "gc_tree_tick",
-      "gc_tree_report"
+      "gc_tree_report",
+      "layer_put",
+      "layer_finish",
+      "snapshot_acquire",
+      "snapshot_retire"
     ],
     "observed_sites": [
       "around.rs:29 gc_sim_advance_around",
       "sim/presentation.rs:55 gc_views_present_next",
-      "sim/presentation.rs:162 gc_sim_presented",
-      "view.rs:809 gc_views_page_find",
-      "view.rs:498 gc_views_page_store",
-      "view.rs:603 gc_views_attachment",
-      "view.rs:898 gc_views_live_finish",
-      "view.rs:626 gc_views_extent",
+      "sim/presentation.rs:163 gc_sim_presented",
+      "view.rs:806 gc_views_page_find",
+      "view.rs:499 gc_views_page_store",
+      "view.rs:604 gc_views_attachment",
+      "view.rs:895 gc_views_live_finish",
       "view.rs:627 gc_views_extent",
+      "view.rs:628 gc_views_extent",
       "sim/presentation.rs:19 gc_views_advice",
-      "view.rs:449 gc_views_identity_slot",
-      "view.rs:852 gc_views_live_install",
+      "view.rs:450 gc_views_identity_slot",
+      "view.rs:849 gc_views_live_install",
       "view.rs:105 gc_views_lens",
-      "sim/presentation.rs:88 gc_views_look_name",
-      "view.rs:839 gc_views_ordinal",
-      "view.rs:462 gc_views_pixels",
-      "view.rs:702 gc_views_live_show",
-      "view.rs:650 gc_views_live_project",
+      "sim/presentation.rs:89 gc_views_look_name",
+      "view.rs:836 gc_views_ordinal",
+      "view.rs:463 gc_views_pixels",
+      "view.rs:703 gc_views_live_show",
+      "view.rs:651 gc_views_live_project",
       "around.rs:55 gc_views_readers",
-      "view.rs:734 gc_views_recover",
+      "view.rs:735 gc_views_recover",
       "view.rs:332 gc_views_live_forget",
-      "view.rs:550 gc_views_live_restore",
+      "view.rs:551 gc_views_live_restore",
       "view.rs:363 gc_views_same_save",
-      "view.rs:429 gc_views_scene",
+      "view.rs:430 gc_views_scene",
       "view.rs:348 gc_views_live_transfer",
-      "sim/presentation.rs:112 gc_views_visit_next",
-      "sim/presentation.rs:126 gc_views_visit_next",
-      "sim/presentation.rs:134 gc_views_visit_next",
+      "sim/presentation.rs:113 gc_views_visit_next",
+      "sim/presentation.rs:127 gc_views_visit_next",
+      "sim/presentation.rs:135 gc_views_visit_next",
       "hier.rs:639 gc_tree_tick",
-      "hier.rs:703 gc_tree_report"
+      "hier.rs:703 gc_tree_report",
+      "looks.rs:1243 layer_put",
+      "looks.rs:1277 layer_finish",
+      "looks.rs:1308 snapshot_acquire",
+      "looks.rs:1328 snapshot_retire"
     ],
     "individual_site_bypasses_refused": [
-      "view.rs:626 gc_views_extent",
       "view.rs:627 gc_views_extent",
-      "sim/presentation.rs:112 gc_views_visit_next",
-      "sim/presentation.rs:126 gc_views_visit_next",
-      "sim/presentation.rs:134 gc_views_visit_next"
+      "view.rs:628 gc_views_extent",
+      "sim/presentation.rs:113 gc_views_visit_next",
+      "sim/presentation.rs:127 gc_views_visit_next",
+      "sim/presentation.rs:135 gc_views_visit_next"
+    ],
+    "replacements_refused": [
+      "layer_put",
+      "layer_finish",
+      "snapshot_acquire",
+      "snapshot_retire"
     ],
     "render_calls": {
       "a_reader_called_after_each_present_sees_a_break_once_at_the_tick_it_happened": [
@@ -213,7 +243,9 @@
         "gc_views_live_forget",
         "gc_views_visit_next",
         "gc_tree_tick",
-        "gc_tree_report"
+        "gc_tree_report",
+        "layer_put",
+        "layer_finish"
       ],
       "seeded_a_camera_that_keeps_no_value_before_is_refused": [
         "gc_views_attachment",
@@ -224,7 +256,8 @@
         "gc_views_live_forget",
         "gc_views_visit_next",
         "gc_tree_tick",
-        "gc_tree_report"
+        "gc_tree_report",
+        "layer_finish"
       ],
       "a_scope_over_a_derived_component_reruns_when_that_alone_changed_at_two_sizes": [
         "gc_views_present_next",
@@ -246,7 +279,8 @@
         "gc_views_live_forget",
         "gc_views_visit_next",
         "gc_tree_tick",
-        "gc_tree_report"
+        "gc_tree_report",
+        "layer_finish"
       ],
       "a_view_keeps_the_id_its_host_gave_it": [
         "gc_views_attachment",
@@ -258,7 +292,8 @@
         "gc_views_live_forget",
         "gc_views_visit_next",
         "gc_tree_tick",
-        "gc_tree_report"
+        "gc_tree_report",
+        "layer_finish"
       ],
       "a_view_states_its_size_in_pixels_rounded_to_the_nearest": [
         "gc_views_pixels"
