@@ -11,8 +11,8 @@ game = root / 'game'
 laser = os.environ["LASER"]
 bench = sys.argv[1:] == ['bench']
 pin = Path(os.environ.get("KPORT", ".")) / 'compiler-pin'
-report = dict(exact3=os.environ.get("EXACT3_PIN","fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f"),
-              compiler=pin.read_text().strip() if pin.exists() else os.environ.get("LASER_PIN"),
+report = dict(exact3=os.environ["EXACT3_PIN"],
+              compiler=os.environ.get("K_PIN") or os.environ.get("LASER_PIN"),
               binary_sha256=hashlib.sha256(Path(laser).read_bytes()).hexdigest(),
               host=platform.platform(), commands=[], rungs={}, passed=False)
 print(work, flush=True)
@@ -27,6 +27,8 @@ def run(*args, cwd=here, negative=False, env=None):
     cmd=list(map(str,args))
     p=subprocess.run(cmd,cwd=cwd,env=env,text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
     entry=dict(cmd=clean(' '.join(cmd)),cwd=clean(str(cwd)),status=p.returncode)
+    if env and 'PT_SKIP' in env:
+        entry['skip']=env['PT_SKIP']
     report['commands'].append(entry)
     if (p.returncode!=0)!=negative:
         entry['output']=clean(p.stdout[-4000:])
@@ -34,17 +36,35 @@ def run(*args, cwd=here, negative=False, env=None):
         raise RuntimeError(entry['cmd'])
     return p.stdout
 
-def rust():
+def rust_args():
     crates=['playtest','core','data','id_pass','replay']
-    run('cargo','build','--offline','--locked','--release',
+    data=run('cargo','build','--offline','--locked','--release','--message-format=json',
         *sum((['-p','exact-game-'+c.replace('_','-')] for c in crates),[]), '-p', 'libm', cwd=game)
-    d=target/'release'
-    args=['rustc','--edition=2021','-O','-Coverflow-checks=yes','-L',f'dependency={d}/deps']
-    # Cargo's build-dir layout depends on the toolchain.
-    for out in sorted(d.glob('build/*/*/out')):
-        args+=['-L',f'dependency={out}']
-    for c in crates:
-        args+=['--extern',f'exact_game_{c}={d}/libexact_game_{c}.rlib']
+    paths=set()
+    libs={}
+    for event in artifacts(data):
+        for name in event['filenames']:
+            f=Path(name)
+            if f.suffix in ('.rlib','.dylib','.so'):
+                paths.add(f.parent)
+            if f.suffix=='.rlib':
+                libs[event['target']['name']]=f
+    args=['rustc','--edition=2021','-O','-Coverflow-checks=yes']
+    for path in sorted(paths):
+        args+=['-L',f'dependency={path}']
+    for name in ['exact_game_'+c for c in crates]+['libm']:
+        args+=['--extern',f'{name}={libs[name]}']
+    return args
+
+def artifacts(data):
+    for line in data.splitlines():
+        if line.startswith('{'):
+            event=json.loads(line)
+            if event.get('reason')=='compiler-artifact':
+                yield event
+
+def rust():
+    args=rust_args()
     os.environ['PLAYTEST']=str(game/'playtest')
     src=game/"playtest/src"
     search=(game/"replay/src/search.rs").read_text()
@@ -74,13 +94,31 @@ def rust():
     snap=(src/"session_tests.rs").read_text().split("fn seeded_looks_actionability")[1].split("{",1)[1].split("let mut s = new_session()")[0]
     (work/"snapshot.rs").write_text("{"+snap+"snap}")
     (work/"actionability.rs").write_text((src/"actionability.rs").read_text().split("\n",1)[1])
-    args+=["--cfg","stock","--extern",f"libm={d}/liblibm.rlib"]
+    args+=["--cfg","stock"]
     os.environ['CARGO_PKG_NAME']='exact-game-playtest'
     if bench:
         args+=['-L',work,'-lstatic=pt']
         shutil.copy('oracle/bench.rs',work)
     run(*args,work/'bench.rs' if bench else here/'oracle/stock.rs','-o',work/'stock',cwd=game)
     return run(work/'stock')
+
+def generated():
+    from adapter.overlay import overlay
+    src=work/'native-src'
+    shutil.copytree(game/'playtest/src',src)
+    overlay(src)
+    args=rust_args()
+    run('rustc','--crate-type=rlib','--edition=2021','--crate-name=pt','-O',
+        work/'abi/pt.rs','-L',f'native={work}','-lstatic=pt','-o',work/'libfastpt.rlib',cwd=game)
+    args+=['-L',f'dependency={work}','--extern',f'pt={work}/libfastpt.rlib']
+    run(*args,'--crate-type=rlib','--crate-name=ported',src/'lib.rs','-o',work/'libported.rlib',cwd=game)
+    args+=['--extern',f'ported={work}/libported.rlib']
+    run(*args,here/'oracle/generated.rs','-o',work/'generated',cwd=game)
+    data=run(work/'generated')
+    print(data,flush=True)
+    stats=json.loads(data)
+    assert min(stats['calls'].values())>=1000000
+    report['generated']=stats
 
 def tests(raw):
     groups=collections.defaultdict(list)
@@ -126,9 +164,9 @@ def integrated():
     # to the name of the unmodified Rust test that made each call.
     binding=work/'abi/pt.rs'
     code=re.sub(r'(?m)^pub fn ((?:base|pt|idp|gr|gd)_\w+)\(.*?\{\s*$',
-                lambda m:m[0]+'\n    crate::trace("'+m[1]+'");',binding.read_text())
+                lambda m:m[0]+'\n    if crate::trace("'+m[1]+'") { return Err(LaserError::Fail(u32::MAX)); }',binding.read_text())
     binding.write_text(code+"""
-fn trace(name:&'static str) {
+fn trace(name:&'static str) -> bool {
     use std::io::Write;
     thread_local! {
         static SEEN:std::cell::RefCell<std::collections::BTreeSet<&'static str>>=Default::default();
@@ -139,6 +177,7 @@ fn trace(name:&'static str) {
         let entry=format!("{} {}\\n",std::thread::current().name().unwrap_or("?"),name);
         f.write_all(entry.as_bytes()).unwrap();
     }
+    std::env::var("PT_SKIP").as_deref()==Ok(name)
 }
 """)
     run('rustc','--crate-type=rlib','--edition=2021','--crate-name=pt','-O',
@@ -146,6 +185,8 @@ fn trace(name:&'static str) {
     flags=f'-Ldependency={work} --extern pt={work}/libpt.rlib'
     env=dict(os.environ,CARGO_TARGET_DIR=str(work/'target'),RUSTFLAGS=flags,RUSTDOCFLAGS=flags)
     counts={}
+    rejected={}
+    env.pop("PT_SKIP",None)
     for crate in ['exact-game-playtest','exact-game-drift']:
         env["PT_TRACE"]=str(work/(crate+'.calls'))
         result=run('cargo','test','--offline','--locked','-p',crate,cwd=copy,env=env)
@@ -163,10 +204,27 @@ fn trace(name:&'static str) {
             assert not cases-set(reached),cases-set(reached)
         else:
             assert cases.intersection(reached)
+        # Reuse the same harness executable for every injected early return.
+        built=run('cargo','test','--offline','--locked','--no-run','--message-format=json',
+                  '-p',crate,cwd=copy,env=env)
+        executables={}
+        for event in artifacts(built):
+            binary=event.get('executable')
+            if binary and event['profile']['test']:
+                for line in run(binary,'--list',cwd=copy,env=env).splitlines():
+                    if line.endswith(': test'):
+                        executables[line[:-6]]=binary
+        for case in sorted(cases):
+            for fn in sorted(set(reached[case])-rejected.keys()):
+                failure=run(executables[case],'--exact',case,cwd=copy/'playtest' if crate.endswith('playtest') else copy/'fixtures/drift',
+                            env=dict(env,PT_SKIP=fn,PT_TRACE=str(work/'skip.calls')),negative=True)
+                assert 'test result: FAILED' in failure and 'Fail(4294967295)' in failure,(fn,failure[-1000:])
+                rejected[fn]=case
         report['rungs'].setdefault(3,{})[crate]=dict(passed=counts[crate],
             runtime={c:sorted(set(reached[c])) for c in sorted(cases)})
+    report['skip_rejected']=rejected
     from cases import compare
-    traces=compare(run,work,game,copy,env)
+    traces=compare(run,work,game,copy,env,report["rungs"][3]["exact-game-playtest"]["runtime"])
     report["traces"]=traces
     print("traced calls",sum(r["calls"] for r in traces.values()),flush=True)
 
@@ -195,7 +253,7 @@ def focus(src, family):
 def main():
     assert report["compiler"], 'set LASER_PIN to the compiler commit'
     report["rustc"]=run("rustc","--version",cwd=game).strip()
-    assert report["rustc"].startswith("rustc 1.100.1 ")
+    assert report["rustc"].split()[1]==os.environ["RUSTUP_TOOLCHAIN"]
     body=joined()
     src=work/'pt.lsrk'
     src.write_text(body)
@@ -231,6 +289,7 @@ def main():
     print(wasm,flush=True)
     total=suite.read_text().count('pub fn test_')
     assert f'{total}/{total} passed' in result and wasm.startswith(str(total)+' ')
+    generated()
     # The Rust build gets its configured two jobs. Each K loop is serial.
     with ThreadPoolExecutor(max_workers=2) as pool:
         comparison=pool.submit(integrated)

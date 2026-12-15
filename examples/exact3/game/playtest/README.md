@@ -6,8 +6,7 @@ for file status and [research.md](research.md) for limitations. The
 ordered join in `modules` includes every local definition and the
 vendored definitions it uses, selected by `oracle/library.py`. K builds
 without Rust source.
-The matching compiler is `2f0700f0c59dbe568fb89bcc0548a577065dcede`.
-Use Rust 1.100.1 for the oracle. The lane uses unchanged files from
+The check records `K_PIN` and `rustc --version` in `evidence.json`. The lane uses unchanged files from
 base snapshot 005 and the game dependencies at coordinator 9a723f226.
 Remaining Rust dependencies prevent a standalone replacement of
 `PlaytestSession<G, A>`. Shipping Rust is unchanged.
@@ -73,10 +72,10 @@ parsing and decoding entries. Each session has a single publisher.
 
 ## Reproduction
 
-Run `./check.sh` with `LASER`, `LASER_LEAN_CHECK`, `LASER_CACHE_DIR`,
-`CARGO_TARGET_DIR` and `RUST_TREE` set to the pinned tools, scratch
-directories and Exact3 root. Without a coordinator pin file, set
-`LASER_PIN` to the commit of the compiler you are running. The check
+Source the coordinator environment and run `./check.sh`. The reference
+defaults to `EXACT3_BASE`. To use a disposable checkout, set `RUST_TREE`.
+Absent build and cache directories default to temporary storage. Cargo
+reports the library paths in compiler-artifact messages. The check
 uses Cargo offline with the game lockfile, Node for Wasm, and the
 coordinator's `kmutate` on PATH for the per-file audit. The run writes
 `evidence.json`. It links the original crate for golden values, checks
@@ -86,7 +85,13 @@ each mutation. The fresh scratch overlay checks the unmodified
 playtest and Drift fixtures with diff. Drift uses playtest through
 a dev-dependency. A separate pair of scratch builds records per-case
 arguments and results. The traces remain in the printed work directory.
-Evidence stores the byte count and hash per case.
+Evidence stores the byte count and hash per case. The check forces an
+early error at each K entry reached by the original cases and reruns
+a calling case to require its failure. The generated differential uses
+the same Rust game fixture on both sides. It records counts and refusals
+per entry. It reports the seed, iteration and input on the first failure.
+For floating results the oracle compares NaNs by class and every other
+value by bits, including the sign of zero.
 
 The per-file audit samples four independent mutations per local module
 with seed 1. Run just the sampling with `./check.sh audit`. The probe
