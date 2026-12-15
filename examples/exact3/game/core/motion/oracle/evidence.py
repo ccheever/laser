@@ -7,6 +7,8 @@ from pathlib import Path
 import platform
 import re
 import subprocess
+import sys
+from vectors import frames
 
 here = Path(os.environ["here"])
 pin = os.environ["compiler_pin"]
@@ -50,6 +52,8 @@ def version(binary):
 
 library = b''.join((here / p).read_bytes() for p in (here / "join").read_text().splitlines())
 assert Path('motion.lsrk').read_bytes() == library
+assert frames() == (here / "oracle/frames.csv").read_text()
+assert Path("ranges.txt").read_bytes() == (here / "oracle/ranges.txt").read_bytes()
 assert Path('generated.wgsl').read_bytes() == Path('sampling.wgsl').read_bytes()
 counts = json.loads(Path("counts.json").read_text())
 counts["phase"], counts["boundaries"] = map(int, re.search(
@@ -67,13 +71,6 @@ for group in ("replay", "phases", "bells", "edges"):
     arms.update(tests(group))
 assert arms["bells.lsrk"] == len(list(Path().glob("bell_*.bin"))) == 9
 assert len(arms) == 6 and sampling >= 22 and keeper >= 33
-core = Path("exact-game-core.log").read_text()
-assert 'test every_test_file_is_registered ... ok' in core
-cases = {}
-for test in ("sampling", "track_deadline", "deadlines", "track_phase"):
-    cases[test] = len(re.findall(r"^test "+test+r"::.* \.\.\. ok$", core, re.M))
-    original = Path(os.environ["RUST_TREE"]) / "game/core/tests" / (test+".rs")
-    assert cases[test] == original.read_text().count("#[test]"), test
 with (here/'coverage.csv').open() as stream:
     rows = list(csv.DictReader(stream))
 assert len(rows) == 6 and sum(int(row["rust_lines"]) for row in rows) == 2064
@@ -86,7 +83,7 @@ evidence = {
     "compiler_pin": pin, "exact3_pin": reference, "library_sha256": digest("motion.lsrk"),
     "host": {"platform": platform.platform(), "rust": version("rustc"),
              "clang": version("clang"), "node": version("node"),
-             "bun": Path("bun-version").read_text().strip()},
+             "bun": None},
     "rungs": {
         "1": {
             "commands": [
@@ -114,15 +111,24 @@ evidence = {
                          binary_keys=binary, binary_edits=edits),
             "rejected_mutations": dict(sampling=sampling, deadlines=keeper),
         },
-        "3": {
-            "commands": ["bash oracle/adapter/test.sh",
-                         "cargo test --offline --locked -p exact-game-core",
-                         "cargo test --offline --locked -p exact-game-clips"],
-            "core": rust("exact-game-core"), "dependent": "exact-game-clips",
-            "dependent_tests": rust("exact-game-clips"), "assigned_tests": cases,
-            "scope": [row["rust_path"] for row in rows],
-        },
     },
 }
+if "--differential" not in sys.argv:
+    evidence["host"]["bun"] = Path("bun-version").read_text().strip()
+    core = Path("exact-game-core.log").read_text()
+    assert 'test every_test_file_is_registered ... ok' in core
+    cases = {}
+    for test in ("sampling", "track_deadline", "deadlines", "track_phase"):
+        cases[test] = len(re.findall(r"^test "+test+r"::.* \.\.\. ok$", core, re.M))
+        original = Path(os.environ["RUST_TREE"]) / "game/core/tests" / (test+".rs")
+        assert cases[test] == original.read_text().count("#[test]"), test
+    evidence["rungs"]["3"] = {
+        "commands": ["bash oracle/adapter/test.sh",
+                     "cargo test --offline --locked -p exact-game-core",
+                     "cargo test --offline --locked -p exact-game-clips"],
+        "core": rust("exact-game-core"), "dependent": "exact-game-clips",
+        "dependent_tests": rust("exact-game-clips"), "assigned_tests": cases,
+        "scope": [row["rust_path"] for row in rows],
+    }
 (here/"evidence.json").write_text(json.dumps(evidence, indent=2)+"\n")
 print("Recorded", sum(arms.values()), "three-arm tests and", sampling+keeper, "refused mutations")

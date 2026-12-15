@@ -71,3 +71,14 @@ read that source. The integrated library resolves the sampling module to
 ABI calls and takes its text constant from the K expander. The rest of
 core and the dependent are ordinary Rust. Test-only projections of Looks
 do not count as a port of that group.
+
+## Scaffolding
+
+The differential harness, benchmark, generators, receipts and K tests
+directly under oracle/ contain 1,568 source lines. The forwarding adapter
+under oracle/adapter/ contains 298 lines. The check driver adds 45 lines.
+These counts exclude generated build output, pinned data and production K.
+The [frame vectors](oracle/frames.csv) include a digest of every staged and
+running row. [Phase ranges](oracle/ranges.txt) list duration, curve tag and
+the four Rust answer words at the end, start, prior phase and Step boundary.
+For unqueried positions the record uses zero padding.

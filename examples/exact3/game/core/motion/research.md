@@ -89,3 +89,17 @@ short circuits. Wasm compared 6,411 binary key outputs across 4,096 edits
 with a separate lexicographic reference. The two 800-row traces took about
 471 seconds in the initial isolated three-arm test. The pilot copies even
 read-only slice arguments. That test time does not measure native frame cost.
+
+[observed] The [joined repeat](oracle/joined.csv) had medians of
+9.06 ms Rust and 13.98 ms K. The median of paired K/Rust ratios was
+1.64. Peak process RSS was 9,984 KiB for both. The machine was shared and
+the caller may inline the Rust operation. The result includes generated
+K ABI guards. It is insufficient to separate instruction costs from call
+overhead or to assess integrated simulation speed. No optimizer or
+compiler change is proposed.
+
+[observed] The 28-source combined core at this checkpoint built on native
+and Wasm with 940 of 1,779 Lean sites approved. The motion-only count is
+221 of 490 on each target. The remaining operations retain checks.
+Approval does not prove arithmetic equivalence, tree ordering, or atomic
+publication. The vectors and mutations exercise those separately.
