@@ -1,0 +1,40 @@
+{
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rung1": {
+    "commands": [
+      "rustc --version",
+      "rustc --edition=2021 -O oracle/harvest.rs -o $TMPDIR/harvest",
+      "$TMPDIR/harvest",
+      "$LASER verify $TMPDIR/projection.lsrk --target=native64 --lean --json",
+      "$LASER verify $TMPDIR/projection.lsrk --target=wasm32 --lean --json",
+      "$LASER build $TMPDIR/projection.lsrk --release --lean --emit-abi $TMPDIR --static-lib $TMPDIR/libprojection.a",
+      "$LASER build $TMPDIR/projection.lsrk --release --lean --target=wasm32 -o $TMPDIR/projection.wasm"
+    ],
+    "base": "006",
+    "vectors": 92,
+    "sha256": "523bf3dfb74c528f90c2155f70c7d6f338a5607eccd04af8eaae096ebbeaa65d",
+    "native64": {
+      "approved": 20,
+      "residual": 6
+    },
+    "wasm32": {
+      "approved": 20,
+      "residual": 6
+    }
+  },
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "rung2": {
+    "commands": [
+      "$LASER test $TMPDIR/replay.lsrk --json"
+    ],
+    "passed": 13,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ]
+  },
+  "ok": true
+}

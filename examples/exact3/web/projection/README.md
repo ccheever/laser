@@ -30,3 +30,7 @@ Run `RUST_TREE=/path/to/exact3 ./check.sh` with the pinned environment.
 The named benchmark is HTML escaping of mixed title and attribute text.
 Compare matched optimized calls on the same inputs, alternating order.
 Keep raw timings and workspace sizes. No shipping decision follows.
+
+Initial scaffolding has 47 lines of Rust oracle, 118 lines of Python
+driver, five lines of K boundary tests and no adapter. The private
+function differential is a subset of the crate.

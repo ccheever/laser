@@ -1,0 +1,61 @@
+from "text.lsrk" import base_validate
+
+const WEB_PROJECTION_RESET: Slice[u8]=b"background:none;border:0;padding:0;font:inherit;color:inherit;"
+
+fn web_projection_put(edit dst: Slice[u8], edit pos: u32, data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if data.len>dst.len-pos: return false
+	for i in 0..<data.len:
+		dst[pos+i]=data[i]
+	pos+=data.len
+	return true
+
+pub fn web_projection_reset(edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var pos: u32=0
+	if not web_projection_put(edit dst:, edit pos:, data: WEB_PROJECTION_RESET): return -1
+	return as_i64(pos)
+
+fn web_projection_quote(edit dst: Slice[u8], edit pos: u32, text: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	for i in 0..<text.len:
+		let ch=text[i]
+		if ch==38:
+			if not web_projection_put(edit dst:, edit pos:, data: b"&amp;"): return false
+		else if ch==60:
+			if not web_projection_put(edit dst:, edit pos:, data: b"&lt;"): return false
+		else if ch==62:
+			if not web_projection_put(edit dst:, edit pos:, data: b"&gt;"): return false
+		else if ch==34:
+			if not web_projection_put(edit dst:, edit pos:, data: b"&quot;"): return false
+		else if ch==39:
+			if not web_projection_put(edit dst:, edit pos:, data: b"&#39;"): return false
+		else:
+			if pos==dst.len: return false
+			dst[pos]=ch
+			pos+=1
+	return true
+
+pub fn web_projection_escape(edit dst: Slice[u8], text: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if base_validate(text)!=as_u64(text.len): return -2
+	var pos: u32=0
+	if not web_projection_quote(edit dst:, edit pos:, text:): return -1
+	return as_i64(pos)
+
+// A local target has at least one byte. Zero therefore means no link.
+fn web_projection_local(href: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if href.len==0 or href[0]!=47: return 0
+	if href.len>1 and href[1]==47: return 0
+	for i in 0..<href.len:
+		if href[i]==35: return i
+	return href.len
+
+pub fn web_projection_record_region_link(edit dst: Slice[u8], href: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if base_validate(href)!=as_u64(href.len): return -2
+	let count=web_projection_local(href)
+	var pos: u32=0
+	if not web_projection_put(edit dst:, edit pos:, data: href.take(count)): return -1
+	return as_i64(pos)

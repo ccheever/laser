@@ -1,0 +1,5 @@
+pub fn test_web_projection_invalid() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8, 16]=fixed_new()
+	if web_projection_escape(edit dst: buf.as_mut_slice(), text: b"\xff")!=-2: return false
+	return web_projection_record_region_link(edit dst: buf.as_mut_slice(), href: b"/#\xc1") == -2

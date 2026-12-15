@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-web/src/projection.rs,1495,src,untouched,0,,Pending
+web/src/projection.rs,1495,src,partial,1,bytes.lsrk vendor/base/006/text.lsrk,K escapes and selects local targets and reset bytes. Rust retains the page and settlement
 web/tests/browser_fixture.rs,880,test,untouched,0,,Pending
 web/tests/root-full.rs,267,test,untouched,0,,Pending
 web/tests/root-journey/mod.rs,141,test,untouched,0,,Pending

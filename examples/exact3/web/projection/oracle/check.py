@@ -1,0 +1,118 @@
+import hashlib, json, os, platform, re, shlex, shutil, subprocess, sys
+from pathlib import Path
+
+env = os.environ
+work = Path(env["TMPDIR"])
+laser = env["LASER"]
+mode = (sys.argv[1:] or ["check"])[0]
+report = dict(host=platform.platform(), compiler_pin=env["K_PIN"], rust_pin=env["EXACT3_PIN"])
+stage = report["rung1"] = {"commands":[]}
+
+def run(*args, reject=False):
+    command = shlex.join(list(map(str, args)))
+    for name in ("LASER","TMPDIR","RUST_TREE","CARGO_TARGET_DIR"):
+        if env.get(name):
+            command = command.replace(env[name], "$"+name)
+    stage["commands"].append(command)
+    print(command, flush=True)
+    r = subprocess.run(args, capture_output=True, text=True)
+    if bool(r.returncode) != reject:
+        raise RuntimeError((r.stdout+r.stderr)[-2400:])
+    return r.stdout
+
+def reference():
+    rust = Path(env["RUST_TREE"])
+    report["rustc"] = run("rustc","--version").strip()
+    assert report["rustc"].split()[1] in (rust/"rust-toolchain.toml").read_text()
+    body = (rust/"web/src/projection.rs").read_text()
+    parts = [re.search(r"(?ms)^pub\(crate\) fn "+name+r"\(.*?^\}",body)[0]
+             for name in ("escape","record_region_link")]
+    parts.append(re.search(r"(?m)^pub\(crate\) const RESET: .*",body)[0])
+    env["REFERENCE"] = str(work/"reference.rs")
+    Path(env["REFERENCE"]).write_text("\n".join(parts)+"\n")
+    run("rustc","--edition=2021","-O","oracle/harvest.rs","-o",work/"harvest")
+    actual = run(work/"harvest")
+    vectors = Path("oracle/vectors.tsv")
+    if mode=="harvest":
+        vectors.write_text(actual)
+    assert actual==vectors.read_text(), "Rust projection vectors changed"
+    stage.update(vectors=len(actual.splitlines()),sha256=hashlib.sha256(actual.encode()).hexdigest())
+
+def literal(s):
+    return 'b"'+''.join('\\x'+s[i:i+2] for i in range(0,len(s),2))+'"'
+
+def replay():
+    checks = []
+    for line in Path("oracle/vectors.tsv").read_text().splitlines():
+        source, raw, escaped, href = line.split("\t")
+        if source=="reset":
+            calls = [("reset","",escaped)]
+        else:
+            calls = [("escape",", text: "+literal(raw),escaped),
+                     ("record_region_link",", href: "+literal(raw),href)]
+        for name, args, val in calls:
+            n = len(val)//2
+            call = "web_projection_"+name+"(edit dst: buf.as_mut_slice().take_mut({})"+args+")"
+            batch = []
+            batch.append(f"if {call.format(n)}!={n}: return false")
+            if n:
+                batch.append(f"if not buf.as_slice().eq_at(0,{literal(val)}): return false")
+                batch.append(f"if {call.format(n-1)}!=-1: return false")
+            checks.append("\n\t".join(batch))
+    tests = []
+    for i in range(0,len(checks),16):
+        tests.append(f"pub fn test_web_projection_{i}() -> bool:\n\tfacets no_gc, fuel\n\tvar buf: FixedArray[u8, 512]=fixed_new()")
+        tests.extend("\t"+x for x in checks[i:i+16])
+        tests.append("\treturn true\n")
+    return "\n".join(tests)
+
+def prepare():
+    version = max(p.name for p in Path("../../base/snapshot").iterdir() if p.is_dir() and p.name.isdigit())
+    base = Path("vendor/base",version,"text.lsrk")
+    assert base.read_bytes()==Path("../../base/snapshot",version,"text.lsrk").read_bytes()
+    stage["base"]=version
+    shutil.copy(base,work/"text.lsrk")
+    shutil.copy("../types.lsrk",work/"types.lsrk")
+    src = work/"projection.lsrk"
+    src.write_text("\n".join(p.read_text() for p in sorted(Path(".").glob("*.lsrk"))))
+    return src
+
+def test(src, reject=False):
+    result = json.loads(run(laser,"test",src,"--json",reject=reject))
+    if reject:
+        assert not result["ok"] and result["failed"]>0
+    else:
+        assert result["ok"] and result["passed"]==src.read_text().count("pub fn test_")>0
+        assert result["arms"]==["native-o3","native-asan-ubsan","pilot"]
+        stage.update(passed=result["passed"],arms=result["arms"])
+        print(result,flush=True)
+
+def check():
+    global stage
+    src = prepare()
+    if mode not in ("replay","k"):
+        reference()
+    combined = work/"replay.lsrk"
+    fixtures = replay()+"\n"+"\n".join(p.read_text() for p in sorted(Path("oracle").glob("*.lsrk")))
+    combined.write_text(src.read_text()+"\n"+fixtures)
+    if mode in ("harvest","replay"):
+        test(combined)
+        return
+    for target in ("native64","wasm32"):
+        r = json.loads(run(laser,"verify",src,"--target="+target,"--lean","--json"))
+        a = r["lean_approved_sites"]
+        stage[target]=dict(approved=a,residual=r["lean_total_sites"]-a)
+    run(laser,"build",src,"--release","--lean","--emit-abi",work,"--static-lib",work/"libprojection.a")
+    run(laser,"build",src,"--release","--lean","--target=wasm32","-o",work/"projection.wasm")
+    stage = report["rung2"] = {"commands":[]}
+    test(combined)
+
+try:
+    check()
+    report["ok"]=True
+except Exception as exc:
+    report.update(ok=False,error=str(exc))
+    raise
+finally:
+    if mode=="check":
+        Path("evidence.json").write_text(json.dumps(report,indent=2)+"\n")
