@@ -145,6 +145,25 @@ fn tables() -> Vec<(u32, Vec<u8>)> {
     edge.resize(22 + 65535, 0);
     edge.extend(words(&[1, 1, 97]));
     l.push((2, edge));
+    // M4. Bit 15 in either ValueRecord requires another two bytes.
+    // Try the short pair and complete zero and nonzero records.
+    for (vf1, vf2) in [(0,0), (0x4000,0), (0x8000,0), (0,0x8000), (0x8000,0x8000)] {
+        for suffix in [&[][..], &[0][..], &[1][..], &[0,1][..]] {
+            let mut sub=vec![1,12,vf1,vf2,1,18,1,1,45,1,41];
+            sub.extend_from_slice(suffix);
+            l.push((2,layout(2,&sub)));
+        }
+    }
+    // M5. The null class-zero offset is allowed. Pointing it at an
+    // empty but present rule set makes the lookup opaque.
+    for (tag,context) in [(2,7),(4,5)] {
+        for present in [false,true] {
+            let offset=if present {24} else {0};
+            l.push((tag,layout(context,&[2,10,16,1,offset,1,1,45,1,45,1,1,0])));
+            let offset=if present {28} else {0};
+            l.push((tag,layout(context+1,&[2,14,20,20,20,1,offset,1,1,45,1,45,1,1,0])));
+        }
+    }
     l
 }
 
@@ -277,6 +296,23 @@ fn main() {
         for cp in [0, 31, 32, 33, 34, 35, 63, 64, 125, 126, 127, 65536, 65791] {
             cmap(d, cp, Some(&mut cv));
             cases += 1;
+        }
+    }
+    // M2. A matching format-12 group returning zero stops the search.
+    // The second Unicode subtable supplies 24 only when the first misses.
+    for (start,gid) in [(95,0u32),(95,1),(94,u32::MAX),(94,65534),(94,65535),(96,0)] {
+        let d=words(&[0,2,0,0,0,20,3,10,0,48,
+            12,0,0,28,0,0,0,1,0,start,0,96,(gid>>16) as u16,gid as u16,
+            12,0,0,28,0,0,0,1,0,95,0,95,0,24]);
+        cmap(&d,95,Some(&mut cv));
+        cases+=1;
+    }
+    // M9. DEL has a glyph but cannot set bit 63 of the second ASCII word.
+    for (start,end) in [(31,126),(31,127),(126,127),(127,127)] {
+        let d=words(&[0,1,0,0,0,12,4,24,0,2,0,0,0,end,0,start,1,0]);
+        for cp in [31,32,126,127] {
+            cmap(&d,cp,Some(&mut cv));
+            cases+=1;
         }
     }
     fs::write("cmap.bin", cv).unwrap();

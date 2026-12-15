@@ -11,6 +11,12 @@ source = Path(sys.argv[1]).read_text()
 functions = {m[1]:m[0] for m in re.finditer(
     r'^(?:pub )?fn (\w+)\([^\n]*\n(?:\t[^\n]*\n)+', source, re.M)}
 seeds = [
+    # Independent audit M2, M4, M5 and M9. Run each in isolation on the
+    # Rust-recorded tables, including successful and refused neighbors.
+    ('cmap','ct_fmt12 ct_lookup ct_gid ct_ascii ct_compare_map test_ct_cmap','gid>65535 or gid==0','gid>65535'),
+    ('tables','ct_value_size ct_sub ct_layout ct_analyze ct_compare_tables test_ct_tables','0..<16:', '0..<15:'),
+    ('tables','ct_rules ct_sub ct_layout ct_analyze ct_compare_tables test_ct_tables','i==0 and fmt==2','i==0 and fmt==3'),
+    ('cmap','ct_fmt4 ct_lookup ct_gid ct_ascii ct_compare_map test_ct_cmap','high=126','high=127'),
     ('word_cache','ct_emit test_ct_packet_retry','i%5==4','i%5==3'),
     ('certify','ct_face_step test_ct_face_transaction','0x16d6f7278','0x16d6f7279'),
     ('certify','ct_bound_step test_ct_bound_steps','n>flags.len','n>=flags.len'),
