@@ -141,7 +141,7 @@ def component_tests(code):
     shutil.copy(src/'oracle/chain.rs',work)
     compile_rust('chain','-L'+str(work),'-lstatic=sem')
     run(2,'./chain')
-    result['native_chain']=20000
+    result['native_chain']=int((work/'chain.count').read_text())
 
 def integrated():
     from adapter.overlay import prepare
@@ -160,7 +160,7 @@ def integrated():
                 assert counts==reference[crate],(crate,counts,reference[crate])
             result['rungs']['3'][-1].update(passed=passed,ignored=ignored)
 
-    (work/'probes.rs').write_text((src/'oracle/adapter/probes.rs').read_text() + (src/'oracle/errors.rs').read_text())
+    (work/'probes.rs').write_text((src/'oracle/adapter/probes.rs').read_text() + (src/'oracle/errors.rs').read_text() + (work/'sample.rs').read_text())
     compile_rust('probes')
     expected=run(2,'./probes')
     (tree/'plan/examples').mkdir(exist_ok=True)
@@ -168,7 +168,7 @@ def integrated():
     actual=run(3,'cargo','run','--offline','--locked','--quiet','-p','exact-plan','--example','probes',cwd=tree)
     assert actual.endswith(expected)
     stock=work/'stock'
-    shutil.copytree(rust,stock,symlinks=True)
+    shutil.copytree(rust,stock,symlinks=True,ignore=shutil.ignore_patterns('.git','target'))
     answers_by_driver={}
     for path in (stock,tree):
         (path/'plan/examples').mkdir(exist_ok=True)
@@ -284,7 +284,8 @@ def full():
     assert len(names)==len(set(names))
     missing=set(re.findall(r'\b((?:base|plan)_\w+)\(',code)).difference(names)
     assert not missing,missing
-    build('sem',code)
+    from link import codec
+    build('sem',codec(code,sys.argv[1:]!=['build']))
     run(1,'python3',src.parent/'oracle/records.py',work/'sem.lsrk')
     run(1,laser,'build','imported.lsrk','--release','--lean','--static-lib','libimported.a')
     if sys.argv[1:]==['build']: return
@@ -361,7 +362,7 @@ def main():
     with (src/'coverage.csv').open() as file:
         coverage=list(csv.DictReader(file))
     result['files']={row['rust_path']:int(row['rung']) for row in coverage}
-    assert len(coverage)==2 and result['files']=={'plan/src/components.rs':3,'plan/src/lib.rs':3}
+    assert len(coverage)==len(result['files']) and result['files']=={'plan/src/components.rs':3,'plan/src/lib.rs':3}
     for row in coverage:
         assert int(row['rust_lines'])==(rust/row['rust_path']).read_bytes().count(b'\n')
     result['coverage']=coverage

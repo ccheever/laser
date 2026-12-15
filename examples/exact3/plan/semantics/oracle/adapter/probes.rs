@@ -1,11 +1,65 @@
 // Extra differential calls on both Rust and the scratch adapter.
 use exact_plan::{asm::Asm, builder::PlanBuilder, *};
+fn round_trips() {
+    for surface in ["", "gui", "terminal", "other"] {
+        let mut p = sample();
+        p.app_id = "app-🪴".into();
+        p.surface = surface.into();
+        p.strings.push("β");
+        let expected = p.encode();
+        let plan = p.redecode().unwrap();
+        assert_eq!(plan, p);
+        assert!(!plan.nodes.is_lent() && !plan.bindings.is_lent());
+        assert!(matches!(plan.data, std::borrow::Cow::Owned(_)));
+        assert!(matches!(plan.code, std::borrow::Cow::Owned(_)));
+        p.strings.set(0, "replaced");
+        p.code.to_mut().clear();
+        p.data.to_mut().clear();
+        drop(p);
+        assert_eq!(plan.encode(), expected);
+        assert_eq!(plan.redecode().unwrap(), plan);
+        println!("owned {surface} {}", expected.len());
+    }
+    for field in 0..4 {
+        let reference = sample();
+        let mut p = reference.clone();
+        match field {
+            0 => p.router = Some(SlotsId(u32::MAX)),
+            1 => p.locale = Some(SlotsId(u32::MAX)),
+            2 => p.format = Some(SlotsId(u32::MAX)),
+            _ => p.snapshot_refresh = Some(SourcesId(u32::MAX)),
+        }
+        assert!(p.with_design(&reference).is_none());
+        assert!(p.with_design(&p).is_some());
+        println!("present max {:?}", p.redecode().unwrap_err());
+        p.app_id = "abc".into();
+        p.router = Some(SlotsId(0));
+        p.surface = "terminal".into();
+        p.snapshot_entry = "key".into();
+        println!("precedence {:?}", p.redecode().unwrap_err());
+    }
+    for change in [
+        (|p: &mut Plan| p.snapshot_entry = "entry".into()) as fn(&mut Plan),
+        |p| p.slots[0].ty = TypesId(u32::MAX),
+        |p| p.router = Some(SlotsId(123456)),
+        |p| p.snapshot_refresh = Some(SourcesId(123456)),
+        |p| p.timers[0].interval_ms = 0,
+        |p| p.derives[0].body.offset = u32::MAX,
+        |p| p.code.to_mut()[p.derives[0].body.offset as usize] = 255,
+        |p| p.code.to_mut()[p.derives[0].body.offset as usize + 1] = 254,
+    ] {
+        let mut p = sample();
+        change(&mut p);
+        println!("reject {:?}", p.redecode().err());
+    }
+}
 fn main() {
-    let mut wide = PlanBuilder::new(0,0).finish().unwrap();
+    round_trips();
+    let mut wide = PlanBuilder::new(0, 0).finish().unwrap();
     let stack = wide.stacks[0].clone();
-    for count in [65_535,65_536,65_537] {
-        wide.stacks.resize(count,stack.clone());
-        println!("stacks {count} {:?}",wide.validate_semantics());
+    for count in [65_535, 65_536, 65_537] {
+        wide.stacks.resize(count, stack.clone());
+        println!("stacks {count} {:?}", wide.validate_semantics());
     }
     for e in error_cases() {
         println!("{e} | {e:?}");

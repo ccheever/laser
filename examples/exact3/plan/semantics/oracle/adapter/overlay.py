@@ -11,7 +11,7 @@ def replace(s,name,body):
 
 def prepare(work,rust):
     tree=work/'overlay'
-    shutil.copytree(rust,tree,symlinks=True)
+    shutil.copytree(rust,tree,symlinks=True,ignore=shutil.ignore_patterns('.git','target'))
     plan=tree/'plan'
     ffi=tree/'plan-semantics-k'
     ffi.mkdir()
@@ -27,6 +27,8 @@ def prepare(work,rust):
     path.write_text(lock[:at]+'\n "plan-semantics-k",'+lock[at:]+'\n[[package]]\nname = "plan-semantics-k"\nversion = "0.0.1"\n')
     shutil.copy(work/'projection.rs',plan/'src')
     (plan/'src/components.rs').write_text('#![allow(missing_docs)]\n'+(here/'components.rs').read_text())
+    from .publish import install
+    install(plan/'src',work,rust)
     path=plan/'src/lib.rs'
     s=replace(path.read_text(),'is_portable_asset_path','plan_semantics_k::ffi::plan_is_portable_asset_path(source.as_bytes()).unwrap()')
     shutil.copy(here/'validation.rs',plan/'src')
@@ -48,9 +50,9 @@ def prepare(work,rust):
     }.items():
         s=replace(s,name,body)
     shutil.copy(here/'edits.rs',plan/'src')
-    s=s.replace('mod validation;', 'mod validation;\nmod edits;')
+    s=s.replace('mod validation;', 'mod validation;\nmod edits;\nmod codec_k;')
     for name,body in {
-        'redecode':'let image=self.encode(); if plan_semantics_k::ffi::plan_semantics_terminal(self.surface.as_bytes()).unwrap(){Plan::decode_terminal(&image)}else{Plan::decode(&image)}',
+        'redecode':'codec_k::redecode(self)',
         'with_design':'edits::design(self,next)',
         'without_compiled_values':'let mut candidate=self.clone(); edits::data(&mut candidate,&[],true); candidate',
         'clear_account_initials':'edits::data(self,sources,false)',

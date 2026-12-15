@@ -9,7 +9,7 @@ def check(tree, work, run):
     binding=tree/'plan-semantics-k/lib.rs'
     original=binding.read_text()
     # Instrument only the public K bindings used by these two Rust files.
-    modules=['lib','components','validation','diagnostics','edits']
+    modules=['lib','components','validation','diagnostics','edits','codec_k']
     calls='\n'.join((tree/'plan/src'/(m+'.rs')).read_text() for m in modules)
     names=set(re.findall(r'(?:ffi|k)::(plan_\w+)',calls))
     edited=original
