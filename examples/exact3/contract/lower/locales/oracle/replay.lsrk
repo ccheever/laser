@@ -146,6 +146,7 @@ pub fn test_cl_locales_format_limits() -> bool:
         left=left-bit
     if left==0: break
   if left!=0: return false
+  if not cl_locales_test_format_edges(): return false
   var dst: FixedArray[u8,32]=fixed_new()
   if cl_formats_record(tag: b"\xff", edit dst: dst.as_mut_slice())!=CL_NONE: return false
   if cl_formats_record(tag: b"fr", edit dst: dst.as_mut_slice())!=CL_NONE: return false
@@ -268,3 +269,19 @@ pub fn test_cl_locales_media_edges() -> bool:
   if cl_media_metadata(record_type: b"MediaMetadata", ty: b"", call: b"\xff", args: b"", edit rows: rows.as_mut_slice(), edit dst: dst.as_mut_slice())!=CL_LOCALES_BAD: return false
   if cl_media_metadata(record_type: b"MediaMetadata", ty: b"", call: b"", args: b"", edit rows: rows.as_mut_slice().take_mut(7), edit dst: dst.as_mut_slice())!=CL_LOCALES_FULL: return false
   return cl_media_metadata(record_type: b"MediaMetadata", ty: b"", call: b"MediaMetadata", args: b"x", edit rows: rows.as_mut_slice(), edit dst: dst.as_mut_slice())==CL_LOCALES_BAD
+
+fn cl_locales_test_format_edges() -> bool:
+  facets no_gc, fuel
+  var full: FixedArray[u8,4096]=fixed_new()
+  if cl_locales_cmp(tag: b"acf\x00", slot: 0)!=1: return false
+  if cl_formats_record(tag: b"\xff", edit dst: full.as_mut_slice())!=CL_NONE: return false
+  let en=cl_locales_lookup(b"en")
+  let decimal=CL_LOCALES_POOL.read_u32_le(en+4)
+  let item=CL_LOCALES_POOL.read_u32_le(decimal+4)
+  if cl_locales_join(item:, at: 0, edit dst: full.as_mut_slice().take_mut(1))!=1: return false
+  if full[0]!=46: return false
+  var ends: FixedArray[u32,1]=fixed_new()
+  var result: FixedArray[u32,1]=fixed_new()
+  ends[0]=0
+  if cl_formats_records(tags: b"", ends: ends.as_slice(), edit dst: full.as_mut_slice(), edit offsets: result.as_mut_slice())!=0: return false
+  return true

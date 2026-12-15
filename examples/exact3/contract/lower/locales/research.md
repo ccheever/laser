@@ -161,3 +161,24 @@ rows can still cause the same capacity refusal after the early kind
 check is removed. Passing a well-formed string row in place of a key
 on each side independently now refuses that mutation. The full 142
 batches passed on all three arms and Wasm again after that addition.
+
+The formats sweep reported `34 refused, 6 SURVIVED`. I added a key
+with an extra NUL after the first listed key, an exact-fit copy of one
+field item, invalid UTF-8 with enough space for fallback and a batch
+with an empty tag. Four of the six changes were then refused. The
+remaining two are equivalent under the pinned data invariants recorded
+in mutation-survivors.tsv. Putting all the new checks before the
+separator loop initially gave `Lean cutpoint check failed. Function
+not proved. See the loop on K line 237.` The additional checks now
+live in a separate helper. All 142 batches passed again on native,
+ASan/UBSan, Pilot and Wasm.
+
+The development sweep sampled 40 mutations in each of the eight
+implementation files. This is separate from the 20 deliberate source
+edits in check.sh. The sweep spanned two compiler pins. I reran
+survivors against the extended fixtures and retained the three
+equivalent mutations with explanations. The latest full integration
+run uses the pin in evidence.json. The two additions to existing
+misuse tests for strings and formats were independently replayed
+while the integration suites were running. No production code,
+adapter or committed vector changed during that check.
