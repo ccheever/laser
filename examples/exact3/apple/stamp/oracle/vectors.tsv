@@ -1,8 +1,26 @@
+classify	ast_reason_match(tag: 1,scope: 2,part: 0,key: b"plan9",value: b"",expected: b"unknown_manifest_key")
+classify	ast_reason_match(tag: 1,scope: 2,part: 1,key: b"plan9",value: b"",expected: b"unclassified key `host.plan9` fails closed")
+classify	ast_reason_match(tag: 1,scope: 2,part: 2,key: b"plan9",value: b"",expected: b"/host/plan9")
 classify	ast_classify(dev: true, reasons: 1)==false
+classify	ast_reason_match(tag: 4,scope: 0,part: 0,key: b"ios",value: b"A",expected: b"ota_store_requires_native_binary")
+classify	ast_reason_match(tag: 4,scope: 0,part: 1,key: b"ios",value: b"A",expected: b"deploy.store.ios = \x22A\x22 links the OTA store (LLP 1172.014 E1)")
+classify	ast_reason_match(tag: 4,scope: 0,part: 2,key: b"ios",value: b"A",expected: b"/deploy/store/ios")
 classify	ast_classify(dev: true, reasons: 1)==false
+classify	ast_reason_match(tag: 6,scope: 0,part: 0,key: b"link",value: b"",expected: b"sqlite_unlinked")
+classify	ast_reason_match(tag: 6,scope: 0,part: 1,key: b"link",value: b"",expected: b"`link` requests `sqlite`, excluded from prebuilt hosts (rules/DEFERRED.md)")
+classify	ast_reason_match(tag: 6,scope: 0,part: 2,key: b"link",value: b"",expected: b"/link")
 classify	ast_classify(dev: true, reasons: 1)==false
+classify	ast_reason_match(tag: 2,scope: 3,part: 0,key: b"infoPlist",value: b"",expected: b"raw_plist_or_entitlements_refused")
+classify	ast_reason_match(tag: 2,scope: 3,part: 1,key: b"infoPlist",value: b"",expected: b"raw `host.ios.infoPlist` dictionaries are refused")
+classify	ast_reason_match(tag: 2,scope: 3,part: 2,key: b"infoPlist",value: b"",expected: b"/host/ios/infoPlist")
 classify	ast_classify(dev: true, reasons: 1)==false
+classify	ast_reason_match(tag: 2,scope: 3,part: 0,key: b"entitlements",value: b"",expected: b"raw_plist_or_entitlements_refused")
+classify	ast_reason_match(tag: 2,scope: 3,part: 1,key: b"entitlements",value: b"",expected: b"raw `host.ios.entitlements` dictionaries are refused")
+classify	ast_reason_match(tag: 2,scope: 3,part: 2,key: b"entitlements",value: b"",expected: b"/host/ios/entitlements")
 classify	ast_classify(dev: true, reasons: 1)==false
+classify	ast_reason_match(tag: 5,scope: 0,part: 0,key: b"typescript",value: b"",expected: b"ibex_runtime_unlinked")
+classify	ast_reason_match(tag: 5,scope: 0,part: 1,key: b"typescript",value: b"",expected: b"`typescript` requires runtime/ibex3 in host surface_set (LLP 1208)")
+classify	ast_reason_match(tag: 5,scope: 0,part: 2,key: b"typescript",value: b"",expected: b"/typescript")
 classify	ast_classify(dev: true, reasons: 1)==false
 gesture	ast_bridge(nodes: b"\x00\x00", events: b"", bindings: b"\x01\x1f\x00\x01\x0e\x00\x00\xdb\x00\x00\x00\x00")==false
 gesture	ast_bridge(nodes: b"\x01\x00", events: b"", bindings: b"\x01\x1f\x00\x01\x0e\x00\x00\xdb\x00\x00\x00\x00")==true
@@ -109,7 +127,13 @@ classify	ast_classify(dev: true, reasons: 0)==true
 classify	ast_classify(dev: true, reasons: 0)==true
 classify	ast_classify(dev: true, reasons: 0)==true
 classify	ast_classify(dev: true, reasons: 0)==true
+classify	ast_reason_match(tag: 3,scope: 0,part: 0,key: b"apple",value: b"",expected: b"manifest_native_binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 1,key: b"apple",value: b"",expected: b"`apple` requires a native iOS binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 2,key: b"apple",value: b"",expected: b"/apple")
 classify	ast_classify(dev: true, reasons: 2)==false
+classify	ast_reason_match(tag: 3,scope: 0,part: 0,key: b"apple",value: b"",expected: b"manifest_native_binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 1,key: b"apple",value: b"",expected: b"`apple` requires a native iOS binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 2,key: b"apple",value: b"",expected: b"/apple")
 classify	ast_classify(dev: true, reasons: 2)==false
 classify	ast_classify(dev: true, reasons: 1)==false
 classify	ast_classify(dev: true, reasons: 0)==true
@@ -123,17 +147,95 @@ classify	ast_classify(dev: true, reasons: 0)==true
 classify	ast_classify(dev: true, reasons: 0)==true
 classify	ast_classify(dev: true, reasons: 1)==false
 classify	ast_classify(dev: true, reasons: 0)==true
+classify	ast_reason_match(tag: 3,scope: 0,part: 0,key: b"data",value: b"",expected: b"manifest_native_binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 1,key: b"data",value: b"",expected: b"`data` requires a native iOS binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 2,key: b"data",value: b"",expected: b"/data")
+classify	ast_reason_match(tag: 4,scope: 0,part: 0,key: b"ios",value: b"A",expected: b"ota_store_requires_native_binary")
+classify	ast_reason_match(tag: 4,scope: 0,part: 1,key: b"ios",value: b"A",expected: b"deploy.store.ios = \x22A\x22 links the OTA store (LLP 1172.014 E1)")
+classify	ast_reason_match(tag: 4,scope: 0,part: 2,key: b"ios",value: b"A",expected: b"/deploy/store/ios")
+classify	ast_reason_match(tag: 3,scope: 0,part: 0,key: b"live_activities",value: b"",expected: b"manifest_native_binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 1,key: b"live_activities",value: b"",expected: b"`live_activities` requires a native iOS binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 2,key: b"live_activities",value: b"",expected: b"/live_activities")
+classify	ast_reason_match(tag: 3,scope: 0,part: 0,key: b"rust",value: b"",expected: b"manifest_native_binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 1,key: b"rust",value: b"",expected: b"`rust` requires a native iOS binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 2,key: b"rust",value: b"",expected: b"/rust")
+classify	ast_reason_match(tag: 3,scope: 0,part: 0,key: b"watch",value: b"",expected: b"manifest_native_binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 1,key: b"watch",value: b"",expected: b"`watch` requires a native iOS binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 2,key: b"watch",value: b"",expected: b"/watch")
+classify	ast_reason_match(tag: 3,scope: 0,part: 0,key: b"widgets",value: b"",expected: b"manifest_native_binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 1,key: b"widgets",value: b"",expected: b"`widgets` requires a native iOS binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 2,key: b"widgets",value: b"",expected: b"/widgets")
 classify	ast_classify(dev: true, reasons: 9)==false
+classify	ast_reason_match(tag: 3,scope: 0,part: 0,key: b"data",value: b"",expected: b"manifest_native_binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 1,key: b"data",value: b"",expected: b"`data` requires a native iOS binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 2,key: b"data",value: b"",expected: b"/data")
+classify	ast_reason_match(tag: 4,scope: 0,part: 0,key: b"ios",value: b"A",expected: b"ota_store_requires_native_binary")
+classify	ast_reason_match(tag: 4,scope: 0,part: 1,key: b"ios",value: b"A",expected: b"deploy.store.ios = \x22A\x22 links the OTA store (LLP 1172.014 E1)")
+classify	ast_reason_match(tag: 4,scope: 0,part: 2,key: b"ios",value: b"A",expected: b"/deploy/store/ios")
+classify	ast_reason_match(tag: 3,scope: 0,part: 0,key: b"live_activities",value: b"",expected: b"manifest_native_binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 1,key: b"live_activities",value: b"",expected: b"`live_activities` requires a native iOS binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 2,key: b"live_activities",value: b"",expected: b"/live_activities")
+classify	ast_reason_match(tag: 3,scope: 0,part: 0,key: b"rust",value: b"",expected: b"manifest_native_binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 1,key: b"rust",value: b"",expected: b"`rust` requires a native iOS binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 2,key: b"rust",value: b"",expected: b"/rust")
+classify	ast_reason_match(tag: 3,scope: 0,part: 0,key: b"watch",value: b"",expected: b"manifest_native_binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 1,key: b"watch",value: b"",expected: b"`watch` requires a native iOS binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 2,key: b"watch",value: b"",expected: b"/watch")
+classify	ast_reason_match(tag: 3,scope: 0,part: 0,key: b"widgets",value: b"",expected: b"manifest_native_binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 1,key: b"widgets",value: b"",expected: b"`widgets` requires a native iOS binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 2,key: b"widgets",value: b"",expected: b"/widgets")
 classify	ast_classify(dev: true, reasons: 8)==false
+classify	ast_reason_match(tag: 3,scope: 0,part: 0,key: b"worlds",value: b"",expected: b"manifest_native_binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 1,key: b"worlds",value: b"",expected: b"`worlds` requires a native iOS binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 2,key: b"worlds",value: b"",expected: b"/worlds")
 classify	ast_classify(dev: true, reasons: 2)==false
+classify	ast_reason_match(tag: 3,scope: 0,part: 0,key: b"worlds",value: b"",expected: b"manifest_native_binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 1,key: b"worlds",value: b"",expected: b"`worlds` requires a native iOS binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 2,key: b"worlds",value: b"",expected: b"/worlds")
 classify	ast_classify(dev: true, reasons: 2)==false
+classify	ast_reason_match(tag: 3,scope: 0,part: 0,key: b"data",value: b"",expected: b"manifest_native_binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 1,key: b"data",value: b"",expected: b"`data` requires a native iOS binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 2,key: b"data",value: b"",expected: b"/data")
+classify	ast_reason_match(tag: 3,scope: 0,part: 0,key: b"hatches",value: b"",expected: b"manifest_native_binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 1,key: b"hatches",value: b"",expected: b"`hatches` requires a native iOS binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 2,key: b"hatches",value: b"",expected: b"/hatches")
+classify	ast_reason_match(tag: 3,scope: 0,part: 0,key: b"rust",value: b"",expected: b"manifest_native_binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 1,key: b"rust",value: b"",expected: b"`rust` requires a native iOS binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 2,key: b"rust",value: b"",expected: b"/rust")
 classify	ast_classify(dev: true, reasons: 15)==false
+classify	ast_reason_match(tag: 3,scope: 0,part: 0,key: b"data",value: b"",expected: b"manifest_native_binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 1,key: b"data",value: b"",expected: b"`data` requires a native iOS binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 2,key: b"data",value: b"",expected: b"/data")
+classify	ast_reason_match(tag: 3,scope: 0,part: 0,key: b"hatches",value: b"",expected: b"manifest_native_binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 1,key: b"hatches",value: b"",expected: b"`hatches` requires a native iOS binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 2,key: b"hatches",value: b"",expected: b"/hatches")
+classify	ast_reason_match(tag: 3,scope: 0,part: 0,key: b"rust",value: b"",expected: b"manifest_native_binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 1,key: b"rust",value: b"",expected: b"`rust` requires a native iOS binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 2,key: b"rust",value: b"",expected: b"/rust")
 classify	ast_classify(dev: true, reasons: 13)==false
 classify	ast_classify(dev: true, reasons: 4)==false
 classify	ast_classify(dev: true, reasons: 2)==false
 classify	ast_classify(dev: true, reasons: 1)==false
 classify	ast_classify(dev: true, reasons: 0)==true
+classify	ast_reason_match(tag: 3,scope: 0,part: 0,key: b"apple",value: b"",expected: b"manifest_native_binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 1,key: b"apple",value: b"",expected: b"`apple` requires a native iOS binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 2,key: b"apple",value: b"",expected: b"/apple")
+classify	ast_reason_match(tag: 3,scope: 0,part: 0,key: b"grants",value: b"",expected: b"manifest_native_binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 1,key: b"grants",value: b"",expected: b"`grants` requires a native iOS binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 2,key: b"grants",value: b"",expected: b"/grants")
+classify	ast_reason_match(tag: 3,scope: 0,part: 0,key: b"packages",value: b"",expected: b"manifest_native_binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 1,key: b"packages",value: b"",expected: b"`packages` requires a native iOS binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 2,key: b"packages",value: b"",expected: b"/packages")
 classify	ast_classify(dev: true, reasons: 13)==false
+classify	ast_reason_match(tag: 3,scope: 0,part: 0,key: b"apple",value: b"",expected: b"manifest_native_binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 1,key: b"apple",value: b"",expected: b"`apple` requires a native iOS binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 2,key: b"apple",value: b"",expected: b"/apple")
+classify	ast_reason_match(tag: 3,scope: 0,part: 0,key: b"grants",value: b"",expected: b"manifest_native_binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 1,key: b"grants",value: b"",expected: b"`grants` requires a native iOS binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 2,key: b"grants",value: b"",expected: b"/grants")
+classify	ast_reason_match(tag: 3,scope: 0,part: 0,key: b"packages",value: b"",expected: b"manifest_native_binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 1,key: b"packages",value: b"",expected: b"`packages` requires a native iOS binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 2,key: b"packages",value: b"",expected: b"/packages")
 classify	ast_classify(dev: true, reasons: 10)==false
 classify	ast_classify(dev: true, reasons: 0)==true
 classify	ast_classify(dev: true, reasons: 0)==true
@@ -141,23 +243,53 @@ classify	ast_classify(dev: true, reasons: 1)==false
 classify	ast_classify(dev: true, reasons: 0)==true
 classify	ast_classify(dev: true, reasons: 1)==false
 classify	ast_classify(dev: true, reasons: 1)==false
+classify	ast_reason_match(tag: 3,scope: 0,part: 0,key: b"auth",value: b"",expected: b"manifest_native_binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 1,key: b"auth",value: b"",expected: b"`auth` requires a native iOS binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 2,key: b"auth",value: b"",expected: b"/auth")
 classify	ast_classify(dev: true, reasons: 2)==false
+classify	ast_reason_match(tag: 3,scope: 0,part: 0,key: b"auth",value: b"",expected: b"manifest_native_binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 1,key: b"auth",value: b"",expected: b"`auth` requires a native iOS binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 2,key: b"auth",value: b"",expected: b"/auth")
 classify	ast_classify(dev: true, reasons: 2)==false
 classify	ast_classify(dev: true, reasons: 0)==true
 classify	ast_classify(dev: true, reasons: 0)==true
+classify	ast_reason_match(tag: 3,scope: 0,part: 0,key: b"apple",value: b"",expected: b"manifest_native_binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 1,key: b"apple",value: b"",expected: b"`apple` requires a native iOS binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 2,key: b"apple",value: b"",expected: b"/apple")
+classify	ast_reason_match(tag: 3,scope: 0,part: 0,key: b"worlds",value: b"",expected: b"manifest_native_binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 1,key: b"worlds",value: b"",expected: b"`worlds` requires a native iOS binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 2,key: b"worlds",value: b"",expected: b"/worlds")
 classify	ast_classify(dev: true, reasons: 4)==false
+classify	ast_reason_match(tag: 3,scope: 0,part: 0,key: b"apple",value: b"",expected: b"manifest_native_binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 1,key: b"apple",value: b"",expected: b"`apple` requires a native iOS binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 2,key: b"apple",value: b"",expected: b"/apple")
+classify	ast_reason_match(tag: 3,scope: 0,part: 0,key: b"worlds",value: b"",expected: b"manifest_native_binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 1,key: b"worlds",value: b"",expected: b"`worlds` requires a native iOS binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 2,key: b"worlds",value: b"",expected: b"/worlds")
 classify	ast_classify(dev: true, reasons: 3)==false
 classify	ast_classify(dev: true, reasons: 0)==true
 classify	ast_classify(dev: true, reasons: 0)==true
 classify	ast_classify(dev: true, reasons: 2)==false
 classify	ast_classify(dev: true, reasons: 2)==false
+classify	ast_reason_match(tag: 3,scope: 0,part: 0,key: b"packages",value: b"",expected: b"manifest_native_binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 1,key: b"packages",value: b"",expected: b"`packages` requires a native iOS binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 2,key: b"packages",value: b"",expected: b"/packages")
 classify	ast_classify(dev: true, reasons: 15)==false
+classify	ast_reason_match(tag: 3,scope: 0,part: 0,key: b"packages",value: b"",expected: b"manifest_native_binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 1,key: b"packages",value: b"",expected: b"`packages` requires a native iOS binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 2,key: b"packages",value: b"",expected: b"/packages")
 classify	ast_classify(dev: true, reasons: 12)==false
 classify	ast_classify(dev: true, reasons: 0)==true
 classify	ast_classify(dev: true, reasons: 0)==true
 classify	ast_classify(dev: true, reasons: 2)==false
 classify	ast_classify(dev: true, reasons: 2)==false
+classify	ast_reason_match(tag: 3,scope: 0,part: 0,key: b"worlds",value: b"",expected: b"manifest_native_binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 1,key: b"worlds",value: b"",expected: b"`worlds` requires a native iOS binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 2,key: b"worlds",value: b"",expected: b"/worlds")
 classify	ast_classify(dev: true, reasons: 2)==false
+classify	ast_reason_match(tag: 3,scope: 0,part: 0,key: b"worlds",value: b"",expected: b"manifest_native_binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 1,key: b"worlds",value: b"",expected: b"`worlds` requires a native iOS binary")
+classify	ast_reason_match(tag: 3,scope: 0,part: 2,key: b"worlds",value: b"",expected: b"/worlds")
 classify	ast_classify(dev: true, reasons: 2)==false
 classify	ast_classify(dev: true, reasons: 1)==false
 classify	ast_classify(dev: true, reasons: 0)==true

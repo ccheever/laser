@@ -641,3 +641,17 @@ pub fn test_ast_stamp_assets() -> bool:
 	if ast_resource(path: b"x",executable: b"x",edit dst: d.as_mut_slice())!=0: return false
 	if ast_resource(path: b"y",executable: b"x",edit dst: d.as_mut_slice())!=10: return false
 	return d.as_slice().eq_at(0,b"resource:y")
+
+fn ast_reason_match(tag,scope,part: u32,key,value,expected: Slice[u8]) -> bool:
+	facets fuel
+	var d: FixedArray[u8,512]=fixed_new()
+	let n=ast_reason(tag:,scope:,part:,key:,value:,edit dst: d.as_mut_slice())
+	return n==as_i64(expected.len) and ast_eq(a: d.as_slice().take(expected.len),b: expected)
+
+@export_abi
+pub fn test_ast_classify_trim() -> bool:
+	if ast_trim(text: false,selectable: false,container: false,ancestors: b""): return false
+	if ast_trim(text: true,selectable: true,container: false,ancestors: b""): return false
+	if ast_trim(text: true,selectable: false,container: true,ancestors: b""): return false
+	if ast_trim(text: true,selectable: false,container: false,ancestors: b"\x00\x01"): return false
+	return ast_trim(text: true,selectable: false,container: false,ancestors: b"\x00")

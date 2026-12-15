@@ -28,6 +28,46 @@ pub fn classify(req: &ClassifyRequest<'_>) -> Result<PlanClassification, StampEr
             .replace(&*req.app_dir.to_string_lossy(), "$APP"),
     );
     if let Ok(c) = &answer {
+        for reason in &c.native_reasons {
+            if reason.path.as_deref() != Some("app.json") {
+                continue;
+            }
+            let Some(pointer) = reason.key.as_deref() else {
+                continue;
+            };
+            let tag = match reason.kind.as_str() {
+                "unknown_manifest_key" => 1,
+                "raw_plist_or_entitlements_refused" => 2,
+                "manifest_native_binary" if pointer == "/link" => 7,
+                "manifest_native_binary" => 3,
+                "ota_store_requires_native_binary" => 4,
+                "ibex_runtime_unlinked" => 5,
+                "sqlite_unlinked" => 6,
+                _ => continue,
+            };
+            let obj: serde_json::Value = serde_json::from_str(&input.2).unwrap();
+            let scope = if pointer.starts_with("/host/ios/") {
+                3
+            } else if pointer.starts_with("/host/") {
+                2
+            } else if pointer.starts_with("/app/") {
+                1
+            } else {
+                0
+            };
+            let key = pointer.rsplit('/').next().unwrap();
+            let value = match tag {
+                4 => obj.pointer(pointer).unwrap().as_str().unwrap().to_owned(),
+                7 => obj.pointer(pointer).unwrap().to_string(),
+                _ => String::new(),
+            };
+            for (part, text) in [reason.kind.as_str(), &reason.detail, pointer]
+                .into_iter()
+                .enumerate()
+            {
+                vector("classify",format!("ast_reason_match(tag: {tag},scope: {scope},part: {part},key: {},value: {},expected: {})",lit(key),lit(&value),lit(text)));
+            }
+        }
         vector(
             "classify",
             format!(

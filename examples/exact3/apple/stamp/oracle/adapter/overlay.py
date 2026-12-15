@@ -144,6 +144,7 @@ def classify(s):
     s=s.replace('flavor == Flavor::Development && reasons.is_empty()', 'crate::ast::ast_classify(flavor==Flavor::Development,reasons.len().try_into().unwrap()).unwrap()')
     s=cut(s,'fn classify_manifest(', 'fn classify_plan(')
     s=cut(s,'fn vector_descendants(', 'pub fn has_heading(')
+    s=cut(s,'fn trim_label(', 'pub fn uikit_node_style(')
     s=s.replace('b.kind == BindingKind::Prop && u32::from(b.id) == exact_scene::UIKIT_HEADING_PROPERTY','crate::ast::ast_heading(b.kind as u32, b.id.into()).unwrap()')
     s=cut(s,'    let carried = carried', '    (name, carried)', '''    let carried=crate::ast::ast_carried(id,glyph_conflict,
         trim_label(plan,site),carried,crate::gesture::presentation_style(plan,binding,gesture),
