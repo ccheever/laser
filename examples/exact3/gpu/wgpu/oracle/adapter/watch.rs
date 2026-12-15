@@ -35,3 +35,18 @@ fn bypass(op: &str) -> bool {
     }
     false
 }
+
+// Only alter a successful K answer once, after the fallible ABI call.
+// The driver must finish normally and expose the changed decision.
+fn change_answer(op: &str) -> bool {
+    use std::sync::{OnceLock, atomic::{AtomicBool, Ordering}};
+    static WANTED: OnceLock<String> = OnceLock::new();
+    static CHANGED: AtomicBool = AtomicBool::new(false);
+    if WANTED.get_or_init(|| std::env::var("WG_CHANGE_ANSWER").unwrap_or_default()) == op
+        && !CHANGED.swap(true, Ordering::Relaxed)
+    {
+        eprintln!("WG_CHANGED {op}");
+        return true;
+    }
+    false
+}

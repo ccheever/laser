@@ -14,6 +14,7 @@ def run(*cmd, cwd=root, expect=0):
     msg = result.stdout
     command = ' '.join(map(str,cmd)).replace(str(scratch),'$S').replace(laser,'$LASER')
     command=command.replace(str(env.get('CARGO_TARGET_DIR')),'$CARGO_TARGET_DIR')
+    if 'WG_CHANGE_ANSWER' in env: command='WG_CHANGE_ANSWER='+env['WG_CHANGE_ANSWER']+' '+command
     if 'WG_BYPASS' in env: command='WG_BYPASS='+env['WG_BYPASS']+' '+command
     log.append(dict(command=command, status=result.returncode))
     (scratch/f'run{len(log)}.log').write_text(msg)
@@ -195,11 +196,16 @@ diff.update(product_observations=product_count,distinct_products=len(products),d
 save()
 fresh()
 link(src,scratch)
+shutil.copy('oracle/dictionary.rs',src)
+with (src/'convert.rs').open('a') as f: f.write(Path('oracle/random_conversion.rs').read_text())
 with (src/'execute.rs').open('a') as f: f.write('\n'+Path('oracle/random.rs').read_text())
 with (src/'window.rs').open('a') as f: f.write('\n'+Path('oracle/random_window.rs').read_text())
 random=run(*cargo,'--release','--lib','seeded_comparisons','--','--nocapture',cwd=gpu)
 trials,valid,quoted,formatted=map(int,re.search(r'RANDOM (\d+) (\d+) (\d+) (\d+)',random).groups())
 assert trials>=1_000_000
+masks,requests,refusals=map(int,re.search(r'CONVERSIONS (\d+) (\d+) (\d+)',random).groups())
+assert masks>=1_000_000 and requests>=1_000_000 and 0<refusals<requests
+diff.update(texture_masks=masks,buffer_masks=masks,feature_requests=requests,feature_refusals=refusals)
 diff.update(batch_model=trials,query_model=trials,directory_find=trials,directory_edit=trials,window_setup=trials,acquire_errors=trials,native_diagnostics=trials,nonempty_diagnostics=formatted,error_spans=trials,timestamp_pairs=trials,unpad=trials,copy=trials,native_positions=trials,accepted_positions=valid,native_durations=trials,unicode_quotes=quoted)
 save()
 controls={
@@ -237,6 +243,18 @@ fresh()
 from device import joint, install_device
 data['rung1']['joint_native']=lean(joint(impl,scratch,run,laser))
 data['rung1']['joint_wasm']=lean(run(laser,'build',scratch/'joint/wgpu.lsrk','--release','--lean','--target=wasm32','-o',scratch/'joint/device.wasm'))
+from decisions import probe as probe_answers
+
+def mixed():
+    fresh()
+    link(src,scratch/'joint')
+    install(src)
+    install_device(gpu,scratch)
+    watch(gpu)
+
+reference=probe_answers(gpu,run,cargo,False)
+mixed()
+diff['portable_decisions']=probe_answers(gpu,run,cargo,False,reference)
 def portable_result(reason):
     data['not_run']={label:reason for label in [
         'device_vectors','stock','observed','adapter','live_decisions','bake',
@@ -250,6 +268,7 @@ def portable_result(reason):
 
 save()
 if mode=='portable': portable_result('portable mode')
+fresh()
 prepare_harvest()
 probe=run(*cargo,'--lib','harvest::adapter_probe','--','--exact','--nocapture',cwd=gpu)
 unavailable=re.search(r'ADAPTER unavailable (no adapter;[^\n]+)',probe)
@@ -258,6 +277,7 @@ assert 'ADAPTER ready' in probe
 raw,device=harvest('device_vectors')
 assert portable+device==vectors.read_text().splitlines()
 diff['fresh_device_vectors']=len(device)
+live_reference=probe_answers(gpu,run,cargo,True)
 fresh()
 stock=suite('stock',cargo+all_targets)
 from gates import followthrough, bypasses, pool_spike
@@ -272,13 +292,10 @@ if additional:
     passed=replay_all(lines)
     diff.update(total_replayed=len(lines),three_arm_tests=passed,wasm_tests=passed)
 save()
-fresh()
-link(src,scratch/'joint')
-install(src)
-install_device(gpu,scratch)
+mixed()
+suites['live_decisions']=probe_answers(gpu,run,cargo,True,live_reference)
 from retained import retained
 data['retained_source']=retained(tree/'gpu/wgpu/src',src)
-watch(gpu)
 for p in [*src.parent.glob('tests/**/*.rs'),src/'checks.rs',src/'surfaces_tests.rs',
           *src.parent.glob('examples/*.rs'),*gpu.glob('bake/**/*.rs')]:
     assert p.read_bytes()==(tree/'gpu'/p.relative_to(gpu)).read_bytes()
