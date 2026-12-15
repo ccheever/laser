@@ -133,6 +133,22 @@ pub fn cases() {
         assert!(original.contains(from));
         docs.push(original.replacen(from, to, 1));
     }
+    // A missing row or row part whose fields sit at the root instead, with one
+    // extra root key so the event count stays at 52 nodes.
+    docs.push(format!("x = 1\n{}", original.replacen("[hello.measured]", "[measured]", 1).replacen("[hello.ceiling]", "[ceiling]", 1)));
+    let head = original.find("[hello.measured]\n").unwrap();
+    let body = head + "[hello.measured]\n".len();
+    let stop = body + original[body..].find("\n\n").unwrap() + 2;
+    docs.push(format!("{}x = 1\n{}{}", &original[body..stop - 1], &original[..head], &original[stop..]));
+    // Complete tables followed by a late failure: the event count is right
+    // but the reader stops before linking siblings.
+    for tail in ["= 1\n", "[hello.measured]\n", "[hello]\n", "x = \"\\q\"\n", "x = 1\nx = 2\n", "x\n", "[[hello]]\n"] {
+        docs.push(format!("{original}\n{tail}"));
+    }
+    // Negative values whose high word is exactly 0x80000000.
+    for value in ["-9223372036854775808", "-9223372032559808513"] {
+        docs.push(set(original, "hello", "measured", "apk", value));
+    }
     let mut accepted = 0;
     for input in docs {
         let (mut actual, mut limits) = ([0; 21], [0; 21]);

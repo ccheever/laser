@@ -273,6 +273,60 @@ pub fn tables() {
             archives.push(resize_entry(&base, name, size as u32));
         }
     }
+    // The base rebuilt, then with its last central record replaced by one of
+    // exactly 46 bytes (an empty name) or 47 bytes.
+    let (good_lib, grey) = (fixture_elf(16384), bundle(b"grey box"));
+    let mut full: Vec<(&str, &[u8], u16)> = vec![
+        ("AndroidManifest.xml", b"manifest", 0),
+        ("resources.arsc", b"resource table", 0),
+        ("classes.dex", &fixture, 0),
+        (LIBRARY, &good_lib, 0),
+        (DRIFT, &drift, 0),
+        (GREYBOX, &grey, 0),
+    ];
+    archives.push(zip(&full, true, None));
+    full[5] = ("", b"x", 0);
+    archives.push(zip(&full, true, None));
+    full[5] = ("a", b"x", 0);
+    archives.push(zip(&full, true, None));
+    // Flag and version bits next to the data-descriptor bit, set in both headers.
+    let local = u32::from_le_bytes(base[cd + 42..cd + 46].try_into().unwrap()) as usize;
+    for (central, local_at, v) in [(cd + 7, local + 5, 8u8), (cd + 8, local + 6, 2), (cd + 8, local + 6, 4), (cd + 9, local + 7, 8)] {
+        let mut d = base.clone();
+        d[central] = v;
+        d[local_at] = v;
+        archives.push(d.clone());
+        d[local_at] = 0;
+        archives.push(d);
+    }
+    // Bytes between the last central record and the footer, counted in the
+    // directory size.
+    let footer = base.len() - 22;
+    assert_eq!(&base[footer..footer + 4], b"PK\x05\x06");
+    for extra in [1usize, 4, 46] {
+        let mut d = base[..footer].to_vec();
+        d.extend(std::iter::repeat(0).take(extra));
+        d.extend_from_slice(&base[footer..]);
+        let at = d.len() - 22 + 12;
+        let size = u32::from_le_bytes(d[at..at + 4].try_into().unwrap()) + extra as u32;
+        d[at..at + 4].copy_from_slice(&size.to_le_bytes());
+        archives.push(d);
+    }
+    // Entries grown by exactly the ZIP overhead, so the parts sum to the
+    // file length (or one byte more).
+    let overhead = measure(&base).unwrap().0.zip_overhead;
+    let (end, start, count) = directory(&base).unwrap();
+    let mut index = start;
+    for _ in 0..count {
+        let n = u16::from_le_bytes([base[index + 28], base[index + 29]]) as usize;
+        let name = std::str::from_utf8(&base[index + 46..index + 46 + n]).unwrap().to_string();
+        let old = u32::from_le_bytes(base[index + 20..index + 24].try_into().unwrap()) as u64;
+        for grow in [overhead, overhead + 1] {
+            archives.push(resize_entry(&base, &name, (old + grow) as u32));
+        }
+        index += 46 + n;
+    }
+    assert!(index <= end);
     game_list_table(&archives);
 
     // The central directory and footer, flipped twelve ways.

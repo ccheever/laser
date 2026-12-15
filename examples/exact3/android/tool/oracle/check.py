@@ -87,15 +87,22 @@ def wiring(root,trace):
     log=(work/'adapter.log').read_text()
     base,results=failures(log)
     refused=[]
+    poisoned=[]
     for name in sorted(named&called):
-        proc=subprocess.run(['cargo','test','--offline','--locked','--no-fail-fast','-p','exact-android-tool','--','--test-threads=1'],
-            cwd=root,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,env=dict(env,AT_SKIP=name))
-        failed,count=failures(proc.stdout)
-        if 'skipped '+name+'\n' in proc.stdout and (failed-base or count<results):
-            refused.append(name)
-        else: print('adapter entry not load-bearing',name,sorted(failed),count,flush=True)
+        for extra in ({},{'AT_POISON':'1'}):
+            skipped=work/'skipped.txt'
+            skipped.unlink(missing_ok=True)
+            proc=subprocess.run(['cargo','test','--offline','--locked','--no-fail-fast','-p','exact-android-tool','--','--test-threads=1'],
+                cwd=root,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,env=dict(env,AT_SKIP=name,AT_SKIPPED=str(skipped),**extra))
+            failed,count=failures(proc.stdout)
+            marked=skipped.exists() and name in skipped.read_text().split()
+            if marked and (failed-base or count<results):
+                refused.append(name)
+                if extra: poisoned.append(name)
+                break
+            print('adapter entry not load-bearing',name,extra,sorted(failed),count,flush=True)
     assert refused==sorted(named&called),sorted(set(named&called)-set(refused))
-    return dict(named=len(named),called=sorted(named&called),refused_when_skipped=len(refused),unreached=unreached)
+    return dict(named=len(named),called=sorted(named&called),refused_when_skipped=len(refused),refused_only_when_poisoned=poisoned,unreached=unreached)
 if mode=="local":
     r=test(joined(),work/"suite.lsrk")
     print({k:v for k,v in r.items() if not isinstance(v,(list,dict))})

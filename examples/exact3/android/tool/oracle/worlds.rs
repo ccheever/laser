@@ -81,6 +81,10 @@ fn app_cases() {
         r#"{"worlds":{"world":"exact-game-a","other":{"q":1}}}"#,
         r#"{"worlds":{"world":"exact-game-a"}}"#,
         r#"{"worlds":{"world":"exact-game-a"},"worlds":{"world":{"x":{}}}}"#,
+        // A nested object closes before the next worlds key.
+        r#"{"worlds":{"world":{"a":1},"other":"x"}}"#,
+        r#"{"worlds":{"x":{},"world":"exact-game-a"}}"#,
+        r#"{"worlds":{"x":[{}],"world":"exact-game-a"}}"#,
     ] {
         app_case(s, true);
     }

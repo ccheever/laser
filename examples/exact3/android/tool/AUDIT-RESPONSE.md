@@ -98,7 +98,22 @@ things:
 2. For each entry the tests reach, the unmodified Rust suite fails when that
    entry alone is skipped.
 
-**Check.** The full `check.sh`, and `check.sh wiring` on its own. A Rust
+**Check.** The full `check.sh`, and `check.sh wiring` on its own. On the
+current tree the unmodified suite reaches every named K entry except eleven,
+listed in `oracle/rung3-unreached.tsv` with what does reach each one:
+
+- Activity compilation (`at_java_file`, `at_class_name`, `at_class_step`,
+  `at_class_text`, `at_strings_xml`): ignored tests that need javac, d8 and
+  aapt2.
+- APK inspection (`at_verify_text`, `at_scheme`): ignored tests that need
+  zipalign and apksigner.
+- `at_asset`: the game APK build.
+- `at_footer` and `at_measure_parts`: APKs of 4 GiB or more.
+- `at_bound`: native view staging with a byte bound.
+
+Each is still covered by its harness edge in `oracle/adapter-calls.tsv`.
+`check.sh sdk` runs the SDK-only tests in the staged crate and records which
+of these entries they reach (`oracle/sdk.json`). A Rust
 `launchable` as in the auditor's fault leaves `at_launch` uncalled. Edge
 `launchable/at_launch` is then never switched and fails the harness control,
 and `at_launch` drops out of the rung-3 trace.
@@ -129,17 +144,34 @@ file.
 
 Survivors were then sorted into three kinds:
 
-- **Missing vectors**, now added:
-  - DEX tables (`oracle/dex.rs` `dex_tables`, `oracle/dex_table.lsrk`). These
-    check the error arguments Rust prints, not only the status. They cover
-    every fixture byte flipped twelve ways, a descriptor grammar (ULEB
-    lengths, MUTF-8 and surrogate edges, refused characters) and multi-class
-    files (duplicates, bad indices, hash probes that wrap).
-  - Export-list sort tables (`oracle/texts.rs` `sort_tables`).
-  - Needle first-byte snippets.
-  - Activity, Gradle and fixture ABI edges (`oracle/activity.lsrk`,
-    `oracle/gradle.lsrk`, `oracle/fixture_capacity.lsrk`,
-    `test_dex_abi_edges`).
+- **Missing vectors**, now added. Each table record holds Rust's full
+  answer, including the numbers and names its error text shows, not only a
+  status:
+  - DEX (`oracle/dex.rs` `dex_tables`, `oracle/dex_table.lsrk`): every
+    fixture byte flipped twelve ways, a descriptor grammar (ULEB lengths,
+    MUTF-8 and surrogate edges, refused characters), 041 containers, header
+    lengths around 112, empty tables, and multi-class files (duplicates, bad
+    indices, hash probes that wrap with exactly 2n+1 slots).
+  - Game archives (`oracle/game_cases.rs` `tables`,
+    `oracle/game_table.lsrk`). Crafted archives cover every status, with the
+    entry name, the DEX sub-status and arguments, the ELF status or the
+    missing part. The central directory and footer are flipped twelve ways.
+    Shader bundles are tested at every prefix, with every byte flipped and
+    with each length field set around its limit.
+  - Hybrid checks (`oracle/texts.rs` `hybrid_tables`,
+    `oracle/hybrid_table.lsrk`): package, DEX entry and media names with
+    snippets inserted at every offset. Vector-record files are sized as the
+    adapter sizes them, with colliding sites, aliases, duplicates, counts
+    past the data and every truncation; Rust's site and alias are compared.
+    More argument lists, with the unknown flag's position.
+  - Signer listings, export-list sort tables, needle first bytes, world keys
+    at the six-byte key buffer, nested worlds values, ledger values whose
+    words cross 2^31, renamed ledger tables, resource names and JDK release
+    lines.
+  - K API refusals that the adapter never triggers, because it always lends
+    large enough buffers (`oracle/abi_edges.lsrk`, `test_dex_abi_edges`,
+    `test_game_abi_edges`, `test_hybrid_abi_edges`, `test_world_abi_edges`,
+    and the activity, Gradle and fixture edge tests).
 - **Equivalent programs**, listed in `mutation-survivors.tsv`, each with the
   reason. Typical cases: a capacity larger than any write, a refusal that an
   earlier guard makes unreachable, a loop bound whose extra pass is a no-op,

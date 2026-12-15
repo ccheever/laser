@@ -416,11 +416,27 @@ fn main() {
         game_case(&shader[..i], true);
     }
     for s in [
-        b"EXASBND1\x01abcd",
+        &b"EXASBND1\x01abcd"[..],
         b"EXASBND1\x00abcd",
         b"EXASBND1\x01abcx",
+        b"EXASBND1\x01abc",
     ] {
         game_case(s, true);
+    }
+    // One key row whose word block is longer than the rest of the bundle.
+    for words in [26u32, 27, 100] {
+        let mut b = b"EXGSKEY1".to_vec();
+        for v in [1u32, 0, words] {
+            b.extend(v.to_le_bytes());
+        }
+        b.extend([0u8; 40]);
+        b.extend(std::iter::repeat(0x11).take(words as usize * 4));
+        b.extend(b"EXVKMNF1");
+        b.extend(1u64.to_le_bytes());
+        b.push(b'a');
+        b.extend(1u64.to_le_bytes());
+        b.push(0);
+        game_case(&b, true);
     }
     let line="V3.0 Signer: certificate SHA-256 digest: ab12\nV3.0 Signer: certificate SHA-1 digest: cd\n";
     for s in [
