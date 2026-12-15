@@ -1,7 +1,8 @@
 seam	kind	rows waiting	lines waiting	state
-Folding	object	contract/lower/src/motion.rs,contract/lower/src/params.rs,contract/lower/src/var_tokens.rs	2562	published
-Design	object	contract/lower/src/motion.rs,contract/lower/src/params.rs,contract/lower/src/var_tokens.rs	2562	published
+Design	object	contract/lower/src/anatomy.rs,contract/lower/src/components.rs,contract/lower/src/motion.rs,contract/lower/src/params.rs,contract/lower/src/theme.rs,contract/lower/src/theme/bind.rs,contract/lower/src/theme/packages.rs,contract/lower/src/theme/retained.rs,contract/lower/src/theme/rows.rs,contract/lower/src/theme/scan.rs,contract/lower/src/var_tokens.rs	9572	published
+Folding	object	contract/lower/src/anatomy/slot.rs,contract/lower/src/components.rs,contract/lower/src/motion.rs,contract/lower/src/params.rs,contract/lower/src/theme.rs,contract/lower/src/theme/bind.rs,contract/lower/src/theme/packages.rs,contract/lower/src/theme/rows.rs,contract/lower/src/theme/scheme.rs,contract/lower/src/var_tokens.rs	8160	published
 theme proposal sources	storage	forma/src/import/astryx.rs,forma/src/import/shadcn.rs,forma/src/import/tailwind.rs	2542	published
+Design package and override materialization	callback	contract/lower/src/params.rs,contract/lower/src/theme/bind.rs,contract/lower/src/theme/packages.rs	1994	open
 CSS sheet and first theme block	object	forma/src/import/shadcn.rs,forma/src/import/tailwind.rs	1967	open
 shadcn literal fallback	callback	forma/src/import/shadcn.rs	863	open
 shadcn draft replies	payload	forma/src/import/shadcn.rs	863	open
