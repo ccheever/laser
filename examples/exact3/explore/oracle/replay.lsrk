@@ -296,3 +296,73 @@ pub fn test_law_turn() -> bool:
 	m[250]=1
 	m[251]=4
 	return ex_turn(m: m.as_slice(), before: 0, resp: 123, cmd: 290, app: 0, edit s: s.as_mut_slice())==1942
+
+pub fn test_press_comparison() -> bool:
+	facets no_gc, fuel
+	var m: FixedArray[u64, 192]=fixed_new()
+	m[15]=128
+	m[131]=1
+	if ex_press_next(edit m: m.as_mut_slice(), stage: 27)!=3 or m[12]!=2: return false
+	if ex_press_next(edit m: m.as_mut_slice(), stage: 36)!=3 or m[13]!=50: return false
+	m[15]=128
+	m[27]=160
+	m[141]=14
+	m[173]=14
+	return ex_press_next(edit m: m.as_mut_slice(), stage: 39)==10 and m[25]==1
+
+pub fn test_trace_refusals() -> bool:
+	facets no_gc, fuel
+	var m: FixedArray[u64, 192]=fixed_new()
+	var s: FixedArray[u64, 96]=fixed_new()
+	m[0]=162
+	m[15]=128
+	if ex_trace_next(edit m: m.as_mut_slice(), stage: 41, edit s: s.as_mut_slice())!=97: return false
+	m[0]=130
+	if ex_trace_next(edit m: m.as_mut_slice(), stage: 41, edit s: s.as_mut_slice())!=10 or m[8]!=1265: return false
+	m[0]=130
+	m[33]=160
+	m[160]=88
+	if ex_trace_next(edit m: m.as_mut_slice(), stage: 44, edit s: s.as_mut_slice())!=10 or m[8]!=1246: return false
+	m[138]=16
+	m[144]=1
+	m[145]=12
+	m[154]=1
+	m[155]=8
+	if ex_trace_next(edit m: m.as_mut_slice(), stage: 42, edit s: s.as_mut_slice())!=10 or m[8]!=2145: return false
+	s[34]=40
+	s[47]=56
+	s[62]=80
+	s[81]=8
+	return ex_issued(s: s.as_slice(), turn: 0, ticket: 8)
+
+pub fn test_replay_durable() -> bool:
+	facets no_gc, fuel
+	var m: FixedArray[u64, 640]=fixed_new()
+	var s: FixedArray[u64, 256]=fixed_new()
+	let init=ex_pair(edit m: m.as_mut_slice())
+	m[123]=160
+	m[127]=159
+	m[274]=21
+	m[290]=14
+	m[262]=14
+	m[60]=3
+	m[188]=3
+	m[63]=1
+	m[65]=2
+	m[191]=1
+	m[193]=2
+	let copied=ex_copy(edit m: m.as_mut_slice(), dst: 320, src: 0, n: 300)
+	m[10]=610
+	m[15]=443
+	m[18]=320
+	m[37]=1
+	for i in 5..<10:
+		m[2]=as_u64(i)
+		m[8]=0
+		m[16]=0
+		if ex_replay_next(edit m: m.as_mut_slice(), stage: 14, edit s: s.as_mut_slice())!=10: return false
+		if i==5 or i==7:
+			if m[8]!=0 or m[16]!=1: return false
+		else:
+			if m[8]!=1048 or m[16]!=0: return false
+	return true
