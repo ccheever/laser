@@ -149,6 +149,7 @@ def joined(landed):
         from session.oracle.source import region_declarations, data_declarations
         fragments.extend(region_declarations())
         fragments.extend(data_declarations())
+        fragments.append(provider("base/order", "base_less32 base_sift32 base_sort32"))
     if "clocks" in landed:
         for rel in ("base/libm/integral", "base/libm/remainder",
                     "num/records", "num/writer", "num/date"):

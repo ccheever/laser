@@ -10,7 +10,7 @@ and mutable arena loans still require a join. See BLOCKERS.md.
 ## Coverage
 
 All 115 paths remain in their original groups. The lead owns index
-and session, 1,650 and 1,967 production K lines respectively. All twenty
+and session, 1,650 and 1,983 production K lines respectively. All twenty
 other groups can start from the published interfaces and linked slices.
 Nine collaborator directories have landed through 74a884c05. The
 lead answered their notes without changing the shared layout. All
@@ -48,18 +48,18 @@ layout turns still use Rust. See the two group READMEs.
 | Index scalars | 1/1 and Node | 54 Rust vectors |
 | Index owner | 34/34 native and wasm32 | 2,171 operations in 29 traces plus five private tests |
 | Native index surface | 187 membership operations, 505 measurement and geometry calls, 12 preview edits, two refused replacements and nine error displays matched | Original indexed, splice, resize and anchor observations |
-| Session owner | 225/225 native and wasm32 | 3,270 operations in 185 traces plus 40 private tests |
-| Session portable subset | Node passed | 222 launch and modal cases |
-| Native session adapter | 3,270/3,270 stock operations matched | Mounted plan, batch commands, timers, geometry, names, write sites and numeric actions |
-| Joined graph | 10/10 | Eleven groups through op 74 on base 006 with the upstream static site archive |
-| Repository gate | Passed | 22/22 budget tests, issue checks and 1,841 references in 299 LLP documents |
+| Session owner | 227/227 native and wasm32 | 3,301 operations in 186 traces plus 41 private tests |
+| Session portable subset | Node passed | 223 launch and modal cases |
+| Native session adapter | 3,301/3,301 stock operations matched | Mounted plan, batch commands, timers, geometry, names, write sites and numeric actions |
+| Joined graph | 10/10 | Eleven groups through op 76 on base 006 with the upstream static site archive |
+| Repository gate | Passed | 22/22 budget tests, issue checks and 1,978 references in 299 LLP documents |
 
-Lean certified 615/1,229 sites on the index trace, 2,127/3,133 on the
-session trace and 5,754/11,341 on the joined helpers. Focused replay evidence is separate from the
+Lean certified 615/1,229 sites on the index trace, 2,167/3,195 on the
+session trace and 5,784/11,403 on the joined helpers. Focused replay evidence is separate from the
 older full evidence. Seven targeted mutations for replacement and
 splice work and four more for the end buffers and resize failed as expected. All ten preview mutations and eight measurement and splice mutations were detected. All eleven
 targeted end, rollback and visit mutations were detected. All five error formatting mutations, seven resource visibility changes, six page failure changes and two journal rollback changes were caught. The earlier 1,059-call command slice
-caught all 87 seeded mutations. All nine site and role mutations and eight write-site mutations were caught. All eight payload mutations were caught on 9d7587d8. All 53 canonical encoding mutations were detected. All nine component mutations, nine observer mutations, eight argument mutations, six guard mutations and 12 walk mutations were caught. All five preorder mutations were caught. The 3,270-call mounted harness observed 221 parameter checks, 18
+caught all 87 seeded mutations. All nine site and role mutations and eight write-site mutations were caught. All eight payload mutations were caught on 9d7587d8. All 53 canonical encoding mutations were detected. All nine component mutations, nine observer mutations, eight argument mutations, six guard mutations and 12 walk mutations were caught. All five preorder mutations were caught. The 3,301-call mounted harness observed 221 parameter checks, 18
 numeric actions and 31 stores, six nonempty journal batches, 21 journal
 views, 50 geometry
 calls, 589 name lookups including 273 resource, page and mutation queries,
@@ -311,3 +311,18 @@ passed and one was ignored. The retained readings were 153,318
 and 81,681,964 bytes. The bytecode stage also started its parallel
 workers while I was running focused checks. I paused the overlap
 and serialized the subsequent stages within the shared allowance.
+
+The op 76 adapter matched 3,301 operations and checked 248 orders
+and 12 router positions. Both targets passed 227/227. The separate
+native comparison matched all 1,000,004 ordered batches and detected
+all five targeted mutations. The expanded lists graph joined in ten
+stages. The new repository gate passed, including 22/22 tests and
+1,978 references in 299 LLP documents.
+The mounted checks passed routes 5/5, state 2/2, regions 34/34
+and five targeted cases. The cost phases passed four and ignored
+one, retaining 153,880 and 81,681,964 bytes. The new ticket
+probe initially collided with the fold build in the shared Cargo
+target and returned E0460 for exact_core and contract_syntax.
+Serializing the Rust harvest fixed the probe. It passed 229/229
+native cases. The next guard probe passed 233/233 native cases.
+These are pending integration.

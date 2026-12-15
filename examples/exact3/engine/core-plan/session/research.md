@@ -885,3 +885,17 @@ An earlier write to another slot stayed invisible on all four
 refusals. The unchanged capability misuse, nonfinite division and
 10,000-row list matching tests each passed. The mounted adapter
 retains Rust storage for the actual values and the capability book.
+
+## Repeated writes and router admission
+
+The mounted comparison matched 3,301 operations, SHA-256
+f3e46ee43d155bfb95fa35f24f7f4d2b660c1910ce49613508e124b2747f85e0.
+It observed 476 candidate writes and checked all 248 batches,
+including 12 with a router write. The original slot reads in six
+explicit batches confirmed the winning values, including an empty
+batch. A second comparison used BTreeMap with seed da7a55c014f0.
+All 1,000,004 orders matched, with 625,410 router hits. The largest
+batch contained 10,000 submissions. Both targets passed 227 cases.
+All five mutations were detected, including narrowing the accepted
+router range by one. Rust still moves the winning Value loans and
+stages them through the graph and component contexts.

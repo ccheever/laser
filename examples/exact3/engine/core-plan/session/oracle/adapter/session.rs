@@ -1209,3 +1209,23 @@ impl TypeCheck {
         })
     }
 }
+
+pub(super) fn fold(
+    mut writes: Vec<(super::SlotsId, super::Value)>,
+    router: Option<super::SlotsId>,
+) -> (Vec<(super::SlotsId, super::Value)>, Option<usize>) {
+    let ids = writes.iter().map(|(slot, _)| slot.0).collect::<Vec<_>>();
+    let mut order = vec![0; writes.len()];
+    let key = router.map_or(0, |id| id.0 as u64 + 1);
+    let status = native::ffi::cp_session_fold(&ids, key, &mut order).unwrap();
+    assert_ne!(status, u64::MAX);
+    order.truncate(status as u32 as usize);
+    if std::env::var_os("CP_TRACE_NUMBERS").is_some() {
+        std::eprintln!("K fold {key} {ids:?} {status} {order:?}");
+    }
+    let slots = order.into_iter().map(|i| {
+        let (id, value) = &mut writes[i as usize];
+        (*id, core::mem::take(value))
+    }).collect();
+    (slots, (status >> 32).checked_sub(1).map(|pos| pos as usize))
+}

@@ -67,8 +67,11 @@ def main():
     (WORK / "session.lsrk").write_text(source + Path("owner.lsrk").read_text())
     run(1, LASER, "build", "session.lsrk", "--release", "--lean", "--owner", "CpSession",
         "--emit-abi", "abi", "--static-lib", "abi/libsession.a")
-    (writes, derives, replies, inspected, refresh, keep, reads, ignored, selected, skipped,
+    (batches, routed, writes, derives, replies, inspected, refresh, keep, reads, ignored, selected, skipped,
      literals, expressions, total, valid, mismatch, nonfinite, invalid) = generated(run, RUST, WORK)
+    if batches != 1_000_004 or not 0 < routed < batches:
+        raise ValueError("incomplete fold comparison")
+    evidence["rungs"]["2"][-1].update(batches=batches, routed=routed, fold_seed="da7a55c014f0")
     if min(writes, derives, replies) < 1_000_000 or inspected == 0:
         raise ValueError("incomplete settlement comparison")
     evidence["rungs"]["2"][-1].update(writes=writes, derives=derives, replies=replies, inspected=inspected)

@@ -141,3 +141,39 @@ fn candidate_turns() {
     s.settle_work(call.capability, Some(Value::Number(9.))).unwrap();
     assert_eq!(s.resource_value(0), Some(&Value::Number(9.)));
 }
+
+fn fold_cases() {
+    let source = r#"component App:
+  state first = 5
+  state second = 1
+  state third = 0
+  view:
+    text first.toString()
+"#;
+    let p = contract::compile(source).unwrap();
+    let trace = "fold_turns";
+    let mut s = launch(trace, &p, 0., true).unwrap();
+    let id = exact_plan::SlotsId;
+    for batch in [&[2,0,1,2,0,1,0,2][..], &[0,0,0], &[2,1], &[0], &[], &[2,1,2,1]] {
+        if let Some(rev) = s.take_revision() { s.acknowledge(rev.epoch).unwrap(); }
+        let mut map = std::collections::BTreeMap::new();
+        let mut writes = Vec::new();
+        for (i, &slot) in batch.iter().enumerate() {
+            map.insert(slot, i);
+            writes.push((id(slot), Value::Number(12. + i as f64)));
+        }
+        let loan = batch.iter().map(|&x| x as u64).collect::<Vec<_>>();
+        s.write_slots(writes, vec![]).unwrap();
+        let mut result = vec![map.len() as u64];
+        for (&slot, &i) in &map {
+            assert_eq!(s.slot(id(slot)), Some(&Value::Number(12. + i as f64)));
+            result.push(i as u64);
+        }
+        record(trace, 76, "", &loan, &[0], 0, &result);
+        for router in [0, 1, 2, 3] {
+            let at = map.keys().position(|&i| i == router).map_or(0, |i| i as u64 + 1);
+            result[0] = (at << 32) | map.len() as u64;
+            record(trace, 76, "", &loan, &[router as u64 + 1], 0, &result);
+        }
+    }
+}

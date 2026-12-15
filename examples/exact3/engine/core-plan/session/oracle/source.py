@@ -113,6 +113,8 @@ def implementation():
     chunks = [(root / "../types.lsrk").read_text(), base[base.index("pub fn base_scalar("):base.index("// Case data")]]
     chunks.append(base.split("@export_abi")[1])
     chunks.append(evaluator())
+    order = (root / "../vendor/base/order.lsrk").read_text()
+    chunks.append(order[:order.index("@export_abi\npub fn base_lower32")])
     chunks.extend(runner_declarations())
     chunks.extend(code for _, code in data_declarations())
     chunks.append((root / "../bytecode/scan.lsrk").read_text())

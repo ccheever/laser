@@ -588,3 +588,20 @@ checks, including a rejected item. A length refusal inspects no rows.
 A valid list returns its length in constant time after the evaluator
 has checked its contents. A failed list walks only as far as the
 first refused child to recover the original diagnostic counter.
+
+## Last write per slot
+
+The adapter validates every submitted value in order, even a value
+overwritten later in the batch. It then lends the slot ids to
+cp_session_fold. K orders indices by slot id and submission position
+with base_sort32, keeps the final position per slot and returns those
+indices in ascending slot order. No value moves until this succeeds.
+The router input is zero for absent or the slot id plus one. The
+result's high word gives its one-based position among survivors or
+zero for no router write. Its low word is the number of survivors.
+The all-ones result indicates a short buffer or bad router input.
+
+Replay op 76 uses a small message for inspection. The mounted ABI
+takes two slices sized by the original batch. The adapter passes the
+selected value directly to router admission and reset detection.
+A redirect already supplies the single candidate router value.

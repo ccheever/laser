@@ -1151,3 +1151,14 @@ joined on the pre-lists snapshot in all ten stages with 5,248
 certified sites of 10,371. joined-evidence.json instead records
 the later lists graph through op 74. Recheck both together at
 the next stage.
+
+## Last-write selection with the expanded lists graph
+
+The joint graph through op 76 passed ten stages including the
+forced link and certified 5,784 of 11,403 sites. The parent uses
+the published 006 index sort alongside the evaluator and clock
+providers. The ABI returns indices, leaving Rust ownership of Value
+objects unchanged. The session comparison checked 248 mounted
+batches and another 1,000,004 generated inputs. All five targeted
+mutants differed from Rust. The repository gate passed 22/22 test
+cases and checked 1,978 references in 299 LLP documents.

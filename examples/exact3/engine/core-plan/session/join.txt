@@ -15,6 +15,7 @@ timer_views.lsrk
 journal.lsrk
 frames.lsrk
 settlement.lsrk
+fold.lsrk
 parameters.lsrk
 actions.lsrk
 turns.lsrk

@@ -226,6 +226,24 @@ def adapted_session(work, dest, env, records):
     for row in resources:
         if row[1] == "54":
             wanted.extend([("0", row[6])] * 2)
+    import json
+    batches = []
+    routers = 0
+    for key, raw, status, chosen in re.findall(r"^K fold (\d+) (\[[0-9, ]*\]) (\d+) (\[[0-9, ]*\])$", log, re.M):
+        ids = json.loads(raw)
+        last = {slot: i for i, slot in enumerate(ids)}
+        keys = sorted(last)
+        position = keys.index(int(key)-1) + 1 if int(key)-1 in last else 0
+        order = [last[i] for i in keys]
+        if json.loads(chosen) != order or int(status) != (position << 32) + len(keys):
+            raise RuntimeError(f"fold order or router mismatch for {raw} key {key}")
+        batches.append((int(key), ids, [int(status)] + order))
+        routers += position != 0
+    authored = [(0, [] if r[3] == "-" else list(map(int, r[3].split(","))), list(map(int, r[6].split(","))))
+                for r in (line.split("\t") for line in expected.splitlines()) if r[1] == "76" and r[4] == "0"]
+    if not authored or not any(batches[i:i+len(authored)] == authored for i in range(len(batches))):
+        raise RuntimeError(f"did not see the original write batches {authored}")
+    item.update(folded_batches=len(batches), folded_routers=routers)
     candidates = re.findall(r"^K candidate ([123]) (\d+) (\d+)$", log, re.M)
     verdicts = {kind: [int(status) for k, _, status in candidates if k == kind] for kind in "123"}
     if not {0, 1, 2}.issubset(verdicts["1"]) or not {0, 2}.issubset(verdicts["2"]) or not {0, 4}.issubset(verdicts["3"]):

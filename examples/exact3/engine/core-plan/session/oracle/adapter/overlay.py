@@ -208,6 +208,7 @@ def install(root):
     install_canvas(hooks)
     install_window(directory)
     install_value_checks(directory / "settlement.rs")
+    install_fold(state, directory / "settlement.rs")
     replace(hooks, "    fn component_use_chain(", "slot: SlotId) -> Vec<u32>",
             "    pub fn component_use_chain(&self, ")
     replace(hooks, "        let digits = |text: &str|", "\n    }",
@@ -628,3 +629,24 @@ def install_value_checks(path):
             raise ValueError(before)
         source = source.replace(before, after)
     path.write_text(source)
+
+
+def install_fold(state, settle):
+    replace(state, "fn admits(state: &State, plan: &Plan, writes:", "        return true;", """fn admits(state: &State, plan: &Plan, router_value: Option<&Value>) -> bool {
+    let Some(value) = router_value else {
+""")
+    replace(settle, "            let mut final_writes = BTreeMap::new();", "                return Err(refuse(ActionError::RouterRefused", """            let mut locals = LocalWrites::new();
+            for (id, value) in &writes {
+                let row = self.plan.slot(*id);
+                let name = self.plan.str(row.name);
+                checker.write(&self.plan, row.ty, value)
+                    .map_err(|e| refuse(ActionError::write(e, name), CoreFault::TypeMismatch))?;
+            }
+            let (final_writes, pos) = port::fold(writes, self.plan.router);
+            let router_value = pos.map(|i| &final_writes[i].1);
+            if !admits(state, &self.plan, router_value) {
+""")
+    replace(settle, "                        let next_val = final_writes.get(&slot)?;", "\n",
+            "                        let next_val = router_value?;")
+    replace(settle, "                                let mut check = BTreeMap::new();", "                                    return Err(refuse(",
+            "                                if !admits(state, &self.plan, Some(&router)) {\n")

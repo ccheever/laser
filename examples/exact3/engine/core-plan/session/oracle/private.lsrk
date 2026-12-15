@@ -1015,3 +1015,15 @@ pub fn test_cp_candidate_errors() -> bool:
 		if cp_session_verdict(use_case: i, status: 3)!=0: return false
 		if cp_session_verdict(use_case: i, status: CE_WORDS)!=CE_WORDS: return false
 	return true
+
+pub fn test_cp_fold_order() -> bool:
+	facets no_gc, fuel
+	var ids: FixedArray[u32,3]=fixed_new()
+	ids[0]=0xffffffff
+	ids[1]=0
+	ids[2]=0xffffffff
+	var order: FixedArray[u32,3]=fixed_new()
+	if cp_session_fold(ids: ids.as_slice(), router: 0x100000000, edit order: order.as_mut_slice().take_mut(2))!=0xffffffffffffffff: return false
+	if cp_session_fold(ids: ids.as_slice(), router: 0x100000001, edit order: order.as_mut_slice())!=0xffffffffffffffff: return false
+	if cp_session_fold(ids: ids.as_slice(), router: 0x100000000, edit order: order.as_mut_slice())!=0x200000002: return false
+	return order[0]==1 and order[1]==2

@@ -154,6 +154,8 @@ fn main() {
             invalid += 1;
         }
     }
+    let (batches, routed) = fold_cases(&mut Seed(0xda7a55c014f0));
+    println!("{batches} {routed}");
     println!("{} {} {} {inspected}", candidates[0], candidates[1], candidates[2]);
     let (selected, skipped, literals, expressions) = canvas_cases(&mut rng);
     let (reads, ignored) = window_cases(&mut rng);
@@ -311,4 +313,32 @@ fn terminal_cases(rng: &mut Seed) -> (usize, usize) {
         if want { refresh += 1; } else { ignored += 1; }
     }
     (refresh, ignored)
+}
+
+fn fold_cases(rng: &mut Seed) -> (usize, usize) {
+    use std::collections::BTreeMap;
+    let mut routed = 0;
+    let mut batches = 0;
+    for n in (0..1_000_000).map(|i| i % 16).chain([49, 256, 4097, 10000]) {
+        let ids = (0..n).map(|_| {
+            let v = rng.next();
+            match v & 3 {
+                0 => u32::MAX,
+                1 => v as u32,
+                _ => (v >> 2) as u32 % 8,
+            }
+        }).collect::<Vec<_>>();
+        let key = if n == 0 || rng.next() & 1 == 0 { rng.next() % 9 }
+            else { ids[rng.next() as usize % n] as u64 + 1 };
+        let mut last = BTreeMap::new();
+        for (i, &id) in ids.iter().enumerate() { last.insert(id, i as u32); }
+        let pos = last.keys().position(|&id| id as u64 + 1 == key).map_or(0, |p| p as u64 + 1);
+        let mut order = vec![u32::MAX; n];
+        let got = ffi::cp_session_fold(&ids, key, &mut order).unwrap();
+        assert_eq!(got, (pos << 32) | last.len() as u64, "batch {batches}");
+        assert!(last.values().eq(order[..last.len()].iter()), "batch {batches}");
+        routed += (pos != 0) as usize;
+        batches += 1;
+    }
+    (batches, routed)
 }

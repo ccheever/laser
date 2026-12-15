@@ -446,3 +446,11 @@ EDITS.update({
     "refuse_new_valid": ("if status==0: return n\n\tvar pos", "if status==0: return 0\n\tvar pos"),
     "refuse_new_clear": ("stack[0]=visited", "stack[0]=0"),
 })
+
+EDITS.update({
+    "fold_new_last": ("ids[order[i+1]]==id: continue", "ids[order[i+1]]!=id: continue"),
+    "fold_new_id": ("order[kept]=at", "order[kept]=i"),
+    "fold_new_route": ("if as_u64(id)+1==router:", "if as_u64(id)==router:"),
+    "fold_new_high": ("route=as_u64(kept)", "route=as_u64(kept-1)"),
+    "fold_new_limit": ("router>0x100000000 or not base_sort32", "router>=0x100000000 or not base_sort32"),
+})
