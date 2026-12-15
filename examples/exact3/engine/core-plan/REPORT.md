@@ -59,7 +59,7 @@ and clock faults ran before both compiler changes.
 | Joined graph | 27/27 | Eleven groups through op 128 on base 007 with the upstream static site archive |
 | Repository gate | Passed | 22/22 budget tests, issue checks and 2,233 references in 328 LLP documents |
 
-Lean certified 672/1,344 sites on the index trace, 6,939/9,487 on the
+Lean certified 672/1,344 sites on the index trace, 6,956/9,504 on the
 session trace through RunLink and 9,146/15,849 on the joined helpers. Focused replay evidence is separate from the
 older full evidence. Seven targeted mutations for replacement and
 splice work and four more for the end buffers and resize failed as expected. All ten preview mutations and eight measurement and splice mutations were detected. All eleven
@@ -1132,7 +1132,7 @@ and the same candidate bytes. Cost passed 25, ignored six and held
 
 The repository check on this dispatch passed 22/22, issue format
 and 2,233 references in 328 LLP files across 54,213 files. The
-full standalone regeneration after adding the boundary probes
-is still running. The joined result above includes the contract
-checks. The combined run remains pinned to the earlier admission
-snapshot.
+standalone regeneration with all boundary probes passed 398/398
+for each target and all 292 portable cases. Its wasm32 build has
+6,956 approved sites and 2,548 residual sites. The combined run
+remains pinned to the earlier admission snapshot.
