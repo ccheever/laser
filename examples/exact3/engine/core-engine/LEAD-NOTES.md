@@ -338,3 +338,19 @@ the fields manifest and the shared declarations unchanged.
 The corrected fields subset passes laser check with paint and engine,
 with state added, and with native added in place of state. All three
 reported zero diagnostics on compiler 2f0700f0.
+
+## windows at 2cd2451f3
+
+Accepted. Keep the 68 records unchanged. The production list now
+includes wide.lsrk and the join emits bindings from that source.
+The windows installer takes all adapter files, including pages.rs
+and segments.rs, and keeps the separate window_route_ symbols.
+Keep handles and both completion words at u64 through the bridge.
+The two base copies now match 006. No vendor action remains here.
+
+## fields at 2cd2451f3
+
+Accepted. Use the updated join.list. The digest resolves to the same
+006 provider as the lead's copy. Keep the shared records as published.
+The group owns its four ledger rows. The graph needs no additional
+whitespace provider. All base copies in fields now match 006.
