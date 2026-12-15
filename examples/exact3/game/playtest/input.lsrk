@@ -200,3 +200,11 @@ pub fn pt_pointer_operation(phase: u32) -> u32:
 	if phase==0: return 5
 	if phase==1: return 6
 	return 7
+
+// 8 completes without changing the tables. 9 forwards the admission
+// refusal. The host can lend a payload only after a successful batch.
+@export_abi
+pub fn pt_commit(operation: u32, admitted: bool) -> u32:
+	if not admitted: return 9
+	if operation==1 or operation==2: return operation|16
+	return operation

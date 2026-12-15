@@ -68,11 +68,12 @@ fn scheduled(
             kind,
         });
     }
-    self.admit_events(events)?;
-    match d[1] {
+    let result = self.admit_events(events);
+    match pt::pt_commit(d[1] as u32, result.is_ok()).unwrap() {
+        9 => return result,
         8 => (),
-        1 | 2 => self.commit_input(d[1] as u32, player, id, names[0].as_bytes()),
-        _ => self.commit_input(d[1] as u32, player, id, &[]),
+        op if op & 16 != 0 => self.commit_input(op & 15, player, id, names[0].as_bytes()),
+        op => self.commit_input(op, player, id, &[]),
     }
     Ok(())
 }

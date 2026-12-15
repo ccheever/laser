@@ -6,7 +6,7 @@ game/playtest/src/json/encode.rs,296,src,complete,3,encode.lsrk render.lsrk vend
 game/playtest/src/json/parse.rs,513,src,complete,3,parse.lsrk fields.lsrk diagnostic.lsrk request.lsrk,Grammar tape and typed readers plus defaults and diagnostics. Host binds Rust StopOn
 game/playtest/src/lib.rs,33,src,untouched,0,,Interface only
 game/playtest/src/session.rs,469,src,partial,3,session.lsrk observe.lsrk directory.lsrk,Clock admission provider state and checkpoint directory. Rust retains generic Sim and Rc payloads plus Data drive codec
-game/playtest/src/session/input.rs,676,src,partial,3,gestures.lsrk input.lsrk,Lease and pointer tables plus drag and conversion. K schedules action and cancel batches. Host binds game events
+game/playtest/src/session/input.rs,676,src,partial,3,gestures.lsrk input.lsrk,Lease and pointer tables plus owner lookup drag and admission. Rust supplies Sim and G::Args Data encoding
 game/playtest/src/session/observe.rs,234,src,complete,3,observe.lsrk session.lsrk,Stop evaluation ring and baseline bytes plus ordered projections. Host supplies typed channels
 game/playtest/src/session_tests.rs,555,test,replayed,3,oracle/adapter,Unmodified cases run against the mixed session with runtime K calls
 game/playtest/src/stdio.rs,535,src,partial,3,stdio.lsrk interop.lsrk vendor/base/codec.lsrk vendor/id-pass vendor/replay/search.lsrk vendor/core/saves/head.lsrk,Save identity and search ID raster and pick plus framing replay and reload decisions. Rust invokes dependencies and formats details

@@ -172,3 +172,4 @@ gesture	if not ok: return 10	if not ok: return 9
 gesture	if commit==0: return 8	if commit==1: return 8
 mask	if audio: available=pt_union(a: available,b: 32)	if audio: available=pt_union(a: available,b: 16)
 clock	if op==1: return state|2	if op==1: return 2
+schedule	if not admitted: return 9	if admitted: return 9

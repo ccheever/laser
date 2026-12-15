@@ -238,11 +238,11 @@ def overlay(src):
     code=splice(code,'        let mut events = Vec::with_capacity(pointers.len()', '        Ok(ResetInputOutcome', '''        let retired_gesture=self.active_gesture(player).map(str::to_owned);
         self.scheduled(3,player,None,&actions,&pointers,[0.;2],0,None)?;''')
     code=code.replace('        let at = self.sim.tick();\n        let pointers:', '        let pointers:')
-    code=splice(code,'        let Some(info) = crate::actionability::resolve_owner_actionability', '    /// Enqueues a deterministic linear', '''        let point=crate::gestures::target(&snap,target)?;
-        self.longpress_leased(player,view,point,hold_ticks,true,snap.view_size_px,snap.view_scale,gid.as_deref())?;
-        Ok(point)
-    }''')
-    code=code.replace('if hold_ticks == 0 || hold_ticks > self.max_step_budget {','if !pt::pt_budget(hold_ticks,self.max_step_budget).unwrap() {')
+    begin=code.index('        let gid',code.index('    pub fn click_owner_leased('))
+    end=code.index('    /// Enqueues a deterministic linear',begin)
+    code=code[:begin]+"""        self.timed(6,player,view,[0.;2],[0.;2],hold_ticks,0,true,[0;2],0.,gesture_id,Some(target),2)
+    }
+"""+code[end:]
     code=splice(code,'    pub fn set_args(', '\n}',(here/'schedule.rs').read_text()+'''
     pub fn set_args(&mut self,args:&G::Args)->Result<(),PlaytestError>{
         self.scheduled(7,Player(0),None,&[],&[],[0.;2],0,Some(data::encode(args)))

@@ -767,3 +767,16 @@ pub fn test_pt_clock_provider() -> bool:
 	if pt_sync(state: clean,op: 2)!=0: return false
 	let changed=pt_sync(state: clean,op: 1)
 	return pt_sync(state: changed,op: 2)==2 and pt_sync(state: changed,op: 0)==initial
+
+@export_abi
+pub fn test_pt_schedule_admission() -> bool:
+	var dst: FixedArray[u8,48]=fixed_new()
+	if pt_input(s: b"",op: 8,player: 0,id: b"",data: b"",edit dst: dst.as_mut_slice())!=-2: return false
+	if pt_input(s: b"",op: 5,player: 0,id: b"",data: b"",edit dst: dst.as_mut_slice())!=-2: return false
+	for op in 0..<9:
+		if pt_commit(operation: op,admitted: false)!=9: return false
+		var result=op
+		if op==1: result=17
+		if op==2: result=18
+		if pt_commit(operation: op,admitted: true)!=result: return false
+	return true
