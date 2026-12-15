@@ -17,7 +17,8 @@ def private_names():
         intrinsic intrinsic_escalate commit_snapshot rollback_snapshot
         batch_capacity install_mixed compact_journal work_identity work_bookmark
         work_no_keep work_child work_refusal overlay_swap overlay_limits wide_range index_retry
-        cold_drain cold_serial cold_retry reserved_batch invalid_batch tree_restore tree_discard commit_root multiple_roots
+        cold_drain cold_serial cold_retry reserved_batch invalid_batch tree_restore tree_discard
+        tree_undo_edits tree_keep_edits commit_root multiple_roots
         rollback_root cancel_root shape_reply shape_queue shape_epoch shape_retirement shape_late
         """.split()
     assert len(set(names))==len(names)==source.count("fn test_")
@@ -66,6 +67,16 @@ SEEDS=[
     ("absent rectangle","if o.has_static_rect:\n\t\tlet r=o.static_rect","if true:\n\t\tlet r=o.static_rect"),
     ("absent container","if o.has_containing_block:\n\t\tlet c=o.containing_block","if true:\n\t\tlet c=o.containing_block"),
     ("projection rows","if slots.len<4 or rows.len/LA_GRAPH_WORDS<slots[3]: return 0","if false: return 0"),
+    ("edit parent generation","la_tree_pack(a.node)!=la_tree_pack(parent.node)","false"),
+    ("edit reservations","t.undo>=owners.len or owners[t.undo]!=0 or la_ancestor_undo_pending","t.undo>=owners.len or la_ancestor_undo_pending"),
+    ("edit returned node","a.node=result.node","a.node=a.node"),
+    ("edit owner sequence","a.entry=entry","a.entry=0"),
+    ("edit token depth","a.depth=LA_SESSION_NO_LEAF_SLOT","a.depth=0"),
+    ("edit transfer","if status==0: log[at]=0","if status!=0: log[at]=0"),
+    ("edit direction","(t.ending and t.end.commit!=commit): return LA_SESSION_TREE_BAD\n\tlet at=a.entry*16\n\tlet tag=log[at]","false: return LA_SESSION_TREE_BAD\n\tlet at=a.entry*16\n\tlet tag=log[at]"),
+    ("edit detached walk","if not complete or la_ancestor_undo_pending(walk)","if la_ancestor_undo_pending(walk)"),
+    ("edit commit","if action==LA_TXN_DISCARD:\n\t\tlog[at]=0","if action==LA_TXN_DISCARD:\n\t\tlog[at]=1"),
+    ("edit second step","complete: log[at]==0","complete: false"),
     ("tree session","job.session!=a.session or job.generation!=a.generation: return false","job.generation!=a.generation: return false"),
     ("tree generation","job.session!=a.session or job.generation!=a.generation: return false","job.session!=a.session: return false"),
     ("tree handle","job.serial!=a.job or job.tree!=a.tree","job.serial!=a.job"),

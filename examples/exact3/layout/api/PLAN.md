@@ -173,8 +173,9 @@ private implementation and test types inside their own group. All exchange
 records and sums are in shared.lsrk. Start with this file once, followed by
 vendor/layout/unit/lib.lsrk and vendor/base/table.lsrk once each and the group sources in the order above.
 Read these sources through oracle/run.py's source function. The lead
-uses core/product.lsrk for lu_product until the unit snapshot supports
-the LLVM 22 Wasm backend. Keep the published file byte-for-byte intact.
+keeps core/product.lsrk for lu_product in this unit snapshot. Update 5
+also links the raw snapshot under LLVM 22. Review the substitution at
+the next unit refresh. Keep the published file byte-for-byte intact.
 A group must never modify or duplicate another group's sources. The lead runs
 the combined check. Use the same seven columns as the root CSV. The
 coordinator takes the strongest claim for each path from all CSVs.

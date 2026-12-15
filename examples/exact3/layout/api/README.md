@@ -262,6 +262,30 @@ owner word per journal entry. Retain the returned token with the job.
    loan before retrying. Continue the transaction scheduler for
    earlier entries, dirty keys, observations and final retirement.
 
+## Insertion and reparenting
+
+The same job can insert a child or change a node's parent while a
+field token is outstanding. Give each edit its own token. Use the same
+nonrecycled sequence and owner directory for every kind of edit.
+
+1. For la_session_tree_insert bind the parent key, or an empty key for
+   a root. Pass the original parent option and the new style. Success
+   replaces the key in this token with the inserted node and generation.
+   For la_session_tree_move bind the child and pass the new parent and
+   ordinal. The transaction records the former ordinal and epochs.
+2. Lend the actual tree slots, child vectors, heap, undo rows, dirty
+   set and crossed keys. Provide one owner word per undo row. A false
+   result publishes no token. Check capacity and tree identity before
+   retrying. Keep both the job and its frame slot alive.
+3. At commit or rollback process the top token with
+   la_session_tree_finish_edit. Retire cache and leaf state before
+   undoing insertion. Return 0 needs more budget, 2 keeps the token
+   live, and 1 releases the token. Reject LA_SESSION_TREE_BAD. Commit
+   keeps the topology. A rollback across parents first detaches the
+   child, finishes that ancestor walk, and then restores the original
+   ordinal. The last walk for an undone insert can outlive the slot.
+   The owner sequence protects the journal until that walk finishes.
+
 The Rust provider still owns simultaneous access to the live stores
 and the actual opaque leaf object. These tests exercise isolated K
 transfers. They add no coverage credit for the provider.
@@ -1489,8 +1513,8 @@ each row and the complete batch. See [research](research.md).
 |---|---:|
 | check.sh, oracle/wasm-cc.sh | 38 |
 | oracle/*.rs excluding bench.rs | 1266 |
-| oracle/*.py excluding bench.py | 1648 |
-| oracle/*.lsrk and oracle/*.mjs excluding bench files | 2094 |
+| oracle/*.py excluding bench.py | 1659 |
+| oracle/*.lsrk and oracle/*.mjs excluding bench files | 2186 |
 | oracle/adapter sources | 1305 |
 | oracle/bench.rs, bench.py, bench.lsrk and bench.mjs | 218 |
 | oracle/storage sources | 1650 |

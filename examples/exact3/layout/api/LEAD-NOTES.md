@@ -731,3 +731,24 @@ installer adds list_wire and copies the new child_list and lane_view
 but omits debug_sink from lists/oracle/adapter/private.rs. Install
 that helper in the disposable lib.rs and rerun all four packages.
 Leave the stock tree and test selection intact.
+
+## Transactions, jobs, tree and leaf at 91ed8193
+
+journal.lsrk now lends the live slot rows, child vectors and heap
+to the txn insert, reparent and undo services through
+la_session_tree_insert, la_session_tree_move and
+la_session_tree_finish_edit. Use the existing job identity, frame slot,
+owner sequence, 16-word entries and t.walk. Retain the same token
+across a detach and the following attach. A final ancestor walk may
+outlive the inserted node. Before undoing insertion, evict its cache
+and any measured leaf in the provider. The README gives the exact
+return protocol. No change to shared.lsrk.
+
+These functions are exercised on K-owned test trees. The live Rust
+provider and removal payloads remain outstanding. Keep the partial
+rollback claim until the real job routes its tree through the loan.
+
+### Scene and views
+
+Both groups passed on the 70f5a41fb archive. The scene adapter passed
+112 layout and 67 flex tests. Views passed 115 layout and 68 flex tests.
