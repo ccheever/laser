@@ -321,3 +321,10 @@ ses_door_request calls the named test-delivery operation once, writing
 a ticket and reply reference. ses_door_complete returns the selected
 rule for admission, its negation for refusal or zero for an invalid
 completion.
+
+## Fault hits
+
+Import SesHit from `types.lsrk` and ses_hit_append and ses_hit_next
+from `shared/hits.lsrk`. The admitted event number must equal the
+next one-based slot. Each reader has its own zero-based observed
+count. The output remains unchanged at the end of the hit list.

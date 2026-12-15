@@ -591,3 +591,11 @@ ses_door_request and ses_door_complete from shared/door.lsrk.
 Keep the table lock. Send the two request words to state.test_delivery
 for both calls and fetches. Invoke ses_fault_finish exactly once on a
 nonzero completion. Spend credit only when the rule is positive.
+
+## checks
+
+For Hit in test_faults.rs use SesHit from types.lsrk and
+ses_hit_append and ses_hit_next from shared/hits.lsrk. Append only
+on the positive event from ses_fault_finish. Keep work and reply
+references together for the test driver. Read new hits with the
+driver's observed count before handing off the whole arena.
