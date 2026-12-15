@@ -42,3 +42,18 @@ pub fn cr_branch(matching: bool, tag: u32, present: bool) -> u32:
 	if not matching and tag!=0: return 2
 	if present: return 0
 	return 1
+
+// The pending operation is the continuation. The instance service never
+// runs before the prefix charge succeeds. Only linked appends may retain
+// this frame in a kept child. Neither a trap nor a completed append can
+// issue a second enter. A fresh arm starts at zero.
+@export_abi
+pub fn cr_arm_effect(pending: u32, scoped, keeping, succeeded: bool) -> u32:
+	if not succeeded: return 5
+	if pending==0: return 1
+	if pending==1 and scoped: return 2
+	if pending==1 or pending==2:
+		if keeping: return 4
+		return 3
+	if pending==3 or pending==4: return 0
+	return 5

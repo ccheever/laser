@@ -453,3 +453,16 @@ pub fn test_cr_mut_mounted() -> bool:
 	rows[0]=91
 	if cr_sites_mount(edit rows: rows.as_mut_slice(), count: 0, slot: 2, gen: 1, node: 8, control: 0, text: b"\xc0\xaf")!=CR_NONE: return false
 	return rows[0]==91 and rows[1]==0
+
+pub fn test_cr_arm_effects() -> bool:
+	if cr_arm_effect(pending: 0, scoped: true, keeping: true, succeeded: true)!=1: return false
+	if cr_arm_effect(pending: 1, scoped: true, keeping: true, succeeded: true)!=2: return false
+	if cr_arm_effect(pending: 2, scoped: true, keeping: true, succeeded: true)!=4: return false
+	if cr_arm_effect(pending: 2, scoped: true, keeping: false, succeeded: true)!=3: return false
+	if cr_arm_effect(pending: 1, scoped: false, keeping: true, succeeded: true)!=4: return false
+	if cr_arm_effect(pending: 1, scoped: false, keeping: false, succeeded: true)!=3: return false
+	if cr_arm_effect(pending: 3, scoped: false, keeping: false, succeeded: true)!=0: return false
+	if cr_arm_effect(pending: 4, scoped: true, keeping: true, succeeded: true)!=0: return false
+	for i in 1..<5:
+		if cr_arm_effect(pending: i, scoped: true, keeping: true, succeeded: false)!=5: return false
+	return cr_arm_effect(pending: 6, scoped: false, keeping: true, succeeded: true)==5

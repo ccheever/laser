@@ -132,8 +132,9 @@ def apply(src):
     from adapter.walk import install
     install(gated,True)
     template.write_text(template.read_text()+"\n"+snippet("child"))
-    replace(gated,"                            for (slot, body) in initializers", "                            Ok(init.initializing)",
-        "                            let bodies=initializers;\n"+snippet("init").replace("FRAME","&mut init").replace("INIT","init.initializing"))
+    gated.write_text(gated.read_text().replace("        frame: Enclosing,", "        mut frame: Enclosing,"))
+    replace(gated,"        self.outer(prefix.len()", "    /// The children of `group`",
+        snippet("arm").replace("INITIALIZE",snippet("init").replace("FRAME","&mut init").replace("INIT","init.initializing")))
     replace(gated,"        match self.initializing.get(&id.0) {","    fn derive(", """
         let value=self.initializing.get(&id.0);
         match regions_k::ffi::cr_slot(value.is_some(),false,false).unwrap(){
