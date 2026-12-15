@@ -1,0 +1,416 @@
+{
+  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "groups": {
+    "frames": [
+      "vendor/base/fields.lsrk",
+      "vendor/base/cursor.lsrk",
+      "vendor/base/number.lsrk",
+      "shared.lsrk",
+      "shared/properties.lsrk",
+      "frames/geometry.lsrk",
+      "vendor/base/text.lsrk",
+      "vendor/base/radix.lsrk",
+      "vendor/base/pull.lsrk",
+      "frames/ranges.lsrk",
+      "frames/box_page.lsrk",
+      "frames/scroll_hosts.lsrk"
+    ],
+    "styles": [
+      "styles/names.lsrk",
+      "styles/property.lsrk",
+      "styles/document.lsrk",
+      "styles/reduce.lsrk"
+    ],
+    "generator": [
+      "generator/arena.lsrk",
+      "generator/labels.lsrk",
+      "generator/columns.lsrk",
+      "generator/style_families.lsrk",
+      "generator/legacy.lsrk",
+      "generator/scenarios.lsrk",
+      "generator/generate.lsrk",
+      "generator/probe.lsrk",
+      "generator/vendor/base/table.lsrk",
+      "generator/variety.lsrk"
+    ],
+    "engine": [
+      "engine/engine.lsrk",
+      "engine/lines.lsrk",
+      "engine/project.lsrk",
+      "engine/vendor/base/order.lsrk",
+      "engine/legacy.lsrk",
+      "engine/vendor/base/libm/integral.lsrk",
+      "engine/metrics.lsrk"
+    ],
+    "captures": [
+      "captures/vendor/base/digest.lsrk",
+      "captures/vendor/base/json.lsrk",
+      "captures/captures.lsrk",
+      "captures/parse.lsrk",
+      "captures/browser.lsrk",
+      "captures/store.lsrk"
+    ],
+    "computed": [
+      "computed/names.lsrk",
+      "computed/computed.lsrk",
+      "computed/observe.lsrk"
+    ],
+    "ledger": [
+      "ledger/shape.lsrk",
+      "ledger/main.lsrk",
+      "ledger/ledger.lsrk",
+      "ledger/floor.lsrk",
+      "ledger/representatives.lsrk",
+      "ledger/reduce.lsrk"
+    ],
+    "controls": [
+      "controls/client.lsrk",
+      "controls/effect_controls.lsrk",
+      "controls/flex_keywords.lsrk",
+      "controls/read.lsrk",
+      "controls/families.lsrk",
+      "controls/mod.lsrk",
+      "controls/tests.lsrk"
+    ],
+    "inline": [
+      "inline/tags.lsrk",
+      "inline/tape.lsrk",
+      "inline/inline.lsrk",
+      "inline/justify_spaces.lsrk",
+      "inline/leading.lsrk",
+      "inline/bidi_wrap.lsrk",
+      "inline/bidi_pieces.lsrk",
+      "inline/trailing_space.lsrk",
+      "inline/vertical_align.lsrk",
+      "inline/wrapping.lsrk",
+      "inline/repairs.lsrk",
+      "inline/paragraph_edges.lsrk",
+      "inline/cases.lsrk",
+      "inline/compare.lsrk",
+      "inline/jobs.lsrk",
+      "inline/seeds.lsrk",
+      "inline/tree.lsrk"
+    ],
+    "blocks": [
+      "blocks/aligned_collapse.lsrk",
+      "blocks/block_justify.lsrk",
+      "blocks/button_box.lsrk",
+      "blocks/clamp.lsrk",
+      "blocks/clearance_nested.lsrk",
+      "blocks/floats.lsrk",
+      "blocks/margins.lsrk",
+      "blocks/rtl_overflow.lsrk",
+      "blocks/rtl_placement.lsrk",
+      "blocks/style_support.lsrk",
+      "blocks/viewport_direction.lsrk",
+      "blocks/writing_mode.lsrk",
+      "blocks/calculated_width.lsrk"
+    ],
+    "columns": [
+      "columns/column_context.lsrk",
+      "columns/column_intrinsic.lsrk",
+      "columns/column_nested.lsrk",
+      "columns/column_overflow.lsrk",
+      "columns/column_row_height.lsrk",
+      "columns/column_short.lsrk",
+      "columns/columns.lsrk",
+      "columns/fragment_baseline.lsrk"
+    ],
+    "grid": [
+      "grid/grid_block_constraint.lsrk",
+      "grid/grid_fractions.lsrk",
+      "grid/grid_positioned_padded.lsrk",
+      "grid/grid_ratio_heights.lsrk",
+      "grid/grid_span_limits.lsrk",
+      "grid/grid_static_rtl.lsrk",
+      "grid/grid_stretch.lsrk",
+      "grid/grid_track_minimum.lsrk"
+    ],
+    "flex": [
+      "flex/flex_baseline.lsrk",
+      "flex/flex_column_ratio.lsrk",
+      "flex/flex_contribution.lsrk",
+      "flex/flex_items.lsrk",
+      "flex/flex_static_root.lsrk",
+      "flex/overflow_projection.lsrk",
+      "flex/scroll_alignment.lsrk",
+      "flex/scroll_flex.lsrk",
+      "flex/scroll_measure.lsrk",
+      "flex/translate_overflow.lsrk",
+      "flex/drawn.lsrk",
+      "flex/drawn_flex.lsrk"
+    ],
+    "position": [
+      "position/place_space.lsrk",
+      "position/static_alignment.lsrk",
+      "position/static_position.lsrk"
+    ],
+    "replaced": [
+      "replaced/cyclic_leaf.lsrk",
+      "replaced/cyclic_minimum.lsrk",
+      "replaced/cyclic_preferred.lsrk",
+      "replaced/positioned_ratio.lsrk",
+      "replaced/ratio_controls.lsrk",
+      "replaced/ratio_minimum.lsrk",
+      "replaced/replaced.lsrk",
+      "replaced/svg_default.lsrk"
+    ],
+    "equivalence": [
+      "equivalence/every_solver.lsrk",
+      "equivalence/equivalent.lsrk"
+    ]
+  },
+  "checks": {},
+  "mode": [
+    "joined"
+  ],
+  "base": {
+    "captures/vendor/base/cursor.lsrk": [
+      "003",
+      "004",
+      "005",
+      "006"
+    ],
+    "captures/vendor/base/digest.lsrk": [
+      "006"
+    ],
+    "captures/vendor/base/fields.lsrk": [
+      "003",
+      "004",
+      "005",
+      "006"
+    ],
+    "captures/vendor/base/json.lsrk": [
+      "006"
+    ],
+    "captures/vendor/base/number.lsrk": [
+      "006"
+    ],
+    "captures/vendor/base/pull.lsrk": [
+      "006"
+    ],
+    "captures/vendor/base/radix.lsrk": [
+      "006"
+    ],
+    "captures/vendor/base/text.lsrk": [
+      "005",
+      "006"
+    ],
+    "computed/vendor/base/cursor.lsrk": [
+      "003",
+      "004",
+      "005",
+      "006"
+    ],
+    "computed/vendor/base/fields.lsrk": [
+      "003",
+      "004",
+      "005",
+      "006"
+    ],
+    "computed/vendor/base/number.lsrk": [
+      "006"
+    ],
+    "computed/vendor/base/text.lsrk": [
+      "005",
+      "006"
+    ],
+    "engine/vendor/base/libm/integral.lsrk": [
+      "005",
+      "006"
+    ],
+    "engine/vendor/base/order.lsrk": [
+      "002",
+      "003",
+      "004",
+      "005",
+      "006"
+    ],
+    "engine/vendor/base/table.lsrk": [
+      "003",
+      "004",
+      "005",
+      "006"
+    ],
+    "engine/vendor/base/text.lsrk": [
+      "005",
+      "006"
+    ],
+    "generator/vendor/base/table.lsrk": [
+      "003",
+      "004",
+      "005",
+      "006"
+    ],
+    "inline/vendor/base/digest.lsrk": [
+      "006"
+    ],
+    "vendor/base/cursor.lsrk": [
+      "003",
+      "004",
+      "005",
+      "006"
+    ],
+    "vendor/base/fields.lsrk": [
+      "003",
+      "004",
+      "005",
+      "006"
+    ],
+    "vendor/base/number.lsrk": [
+      "006"
+    ],
+    "vendor/base/pull.lsrk": [
+      "006"
+    ],
+    "vendor/base/radix.lsrk": [
+      "006"
+    ],
+    "vendor/base/text.lsrk": [
+      "005",
+      "006"
+    ]
+  },
+  "seams": {
+    "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+    "compiler_sha256": "b60f32518b880c0c35fc139b16fff07f96496210f53885143ad7d2071732113f",
+    "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+    "sources": {
+      "shared.lsrk": "521883a6f41d0345923c7ec92a3c4afc6b7290177a695ca776bee4e518e7f3f6",
+      "shared/properties.lsrk": "279c6f6b6774cac0b80f8582c759b4c3c43db1405e449cb79fbbd67a4c5297ad"
+    },
+    "commands": [
+      "laser test $TMPDIR/replay.lsrk --json",
+      "laser build $TMPDIR/consumer.lsrk --release --lean --static-lib $TMPDIR/libconsumer.a --json",
+      "laser build $TMPDIR/consumer.lsrk --release --lean --target=wasm32 -o $TMPDIR/consumer.wasm --json",
+      "node oracle/wasm.js $TMPDIR/consumer.wasm"
+    ],
+    "replay": {
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "passed": 3,
+      "failed": 0
+    },
+    "native": {
+      "approved": 50,
+      "total": 72,
+      "residual": 22
+    },
+    "wasm32": {
+      "approved": 50,
+      "total": 72,
+      "residual": 22
+    },
+    "wasm_tests": 3
+  },
+  "sha256": "6cd1fd7b712ceb282e56f75fb95fa4ca4656d859841bc998437a4e57f97cea39",
+  "shared": {
+    "records": [
+      "LcSpan",
+      "LcProgress",
+      "LcCorpus",
+      "LcGenerator",
+      "LcNode",
+      "LcProperty",
+      "LcValue",
+      "LcFrame",
+      "LcDifference",
+      "LcComparison",
+      "LcPublication",
+      "LcParagraph",
+      "LcSegment",
+      "LcSourceControl",
+      "LcSeeds",
+      "LcReading",
+      "LcCapture",
+      "LcOutcome",
+      "LcReduced",
+      "LcWitness",
+      "LcRequest",
+      "LcCompletion",
+      "LcControl",
+      "LcBox",
+      "LcExtra",
+      "LcPart",
+      "LcCase",
+      "LcTurn"
+    ],
+    "fields": 159,
+    "native": {
+      "approved": 0,
+      "total": 0,
+      "residual": 0
+    },
+    "wasm32": {
+      "approved": 0,
+      "total": 0,
+      "residual": 0
+    },
+    "shared_sha256": "521883a6f41d0345923c7ec92a3c4afc6b7290177a695ca776bee4e518e7f3f6"
+  },
+  "native": {
+    "approved": 8400,
+    "total": 11100,
+    "residual": 2700
+  },
+  "wasm32": {
+    "approved": 8400,
+    "total": 11100,
+    "residual": 2700
+  },
+  "commands": [
+    "laser build $TMPDIR/schema/schema.lsrk --release --lean --static-lib $TMPDIR/schema/libschema.a --json",
+    "laser build $TMPDIR/schema/schema.lsrk --release --lean --target=wasm32 -o $TMPDIR/schema/schema.wasm --json",
+    "clang $TMPDIR/schema/main.c $TMPDIR/schema/libschema.a -o $TMPDIR/schema/probe",
+    "$TMPDIR/schema/probe",
+    "node -e const a=new WebAssembly.Instance(new WebAssembly.Module(require('fs').readFileSync(process.argv[1]))).exports;\nconst p=a.memory.grow(1)*65536; const d=new DataView(a.memory.buffer); d.setUint32(p,1,true);\nif(a.laser_lc_probe(p)||d.getUint32(p,true))throw Error(\"record mismatch\") $TMPDIR/schema/schema.wasm",
+    "laser build $TMPDIR/combined/joined.lsrk --release --lean --static-lib $TMPDIR/combined/libjoined.a --emit-abi $TMPDIR/combined --json",
+    "laser build $TMPDIR/combined/joined.lsrk --release --lean --target=wasm32 -o $TMPDIR/combined/joined.wasm --json"
+  ],
+  "failures": [],
+  "coverage": {
+    "scope": 102,
+    "claimed": 102,
+    "rungs": {
+      "0": {
+        "files": 1,
+        "lines": 12
+      },
+      "1": {
+        "files": 0,
+        "lines": 0
+      },
+      "2": {
+        "files": 101,
+        "lines": 29930
+      },
+      "3": {
+        "files": 0,
+        "lines": 0
+      },
+      "4": {
+        "files": 0,
+        "lines": 0
+      }
+    },
+    "status": {
+      "complete": {
+        "files": 17,
+        "lines": 3838
+      },
+      "partial": {
+        "files": 83,
+        "lines": 25804
+      },
+      "replayed": {
+        "files": 2,
+        "lines": 300
+      }
+    }
+  }
+}

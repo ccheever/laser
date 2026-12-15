@@ -1,0 +1,2 @@
+module	seam	use
+properties	Property including Template payloads	Replace Node::set and kind lookup with sorted insert, replacement and checked payload publication.

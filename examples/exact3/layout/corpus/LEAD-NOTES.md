@@ -101,3 +101,45 @@ fixtures. The extra solver-removal runs are described in flex/research.md.
 The 07:52 repository rerun passed in 15.65 seconds. The caps suite
 passed 22 tests, issue formatting passed and ref-check verified 1,889
 references in 39,700 files with no errors or unchecked references.
+
+## Shared operations on Update 6
+
+Stage the named files as siblings with shared.lsrk. Import each type from its defining file and each operation from the file listed below. Each list names the Rust modules that can use this interface. Remaining host and provider dependencies are in NEEDS.md. A publication alone earns no coverage.
+
+### blocks
+
+* Import `shared/properties.lsrk` for Property including Template payloads. Replace Node::set and kind lookup with sorted insert, replacement and checked payload publication. Use `lc_prop_value`, `lc_prop_span`, `lc_prop_find`, `lc_prop_set`, `lc_prop_emit` in `aligned_collapse.rs`, `block_justify.rs`, `button_box.rs`, `calculated_width.rs`, `clamp.rs`, `clearance_nested.rs`, `floats.rs`, `margins.rs`, `rtl_overflow.rs`, `rtl_placement.rs`, `style_support.rs`.
+
+### columns
+
+* Import `shared/properties.lsrk` for Property including Template payloads. Replace Node::set and kind lookup with sorted insert, replacement and checked payload publication. Use `lc_prop_value`, `lc_prop_span`, `lc_prop_find`, `lc_prop_set`, `lc_prop_emit` in `column_context.rs`, `column_intrinsic.rs`, `column_nested.rs`, `column_overflow.rs`, `column_row_height.rs`, `fragment_baseline.rs`.
+
+### computed
+
+* Import `shared/properties.lsrk` for Property including Template payloads. Replace Node::set and kind lookup with sorted insert, replacement and checked payload publication. Use `lc_prop_value`, `lc_prop_span`, `lc_prop_find`, `lc_prop_set`, `lc_prop_emit` in `computed.rs`, `observe.rs`.
+
+### controls
+
+* Import `shared/properties.lsrk` for Property including Template payloads. Replace Node::set and kind lookup with sorted insert, replacement and checked payload publication. Use `lc_prop_value`, `lc_prop_span`, `lc_prop_find`, `lc_prop_set`, `lc_prop_emit` in `families.rs`, `flex_keywords.rs`, `mod.rs`.
+
+### equivalence
+
+* Import `shared/properties.lsrk` for Property including Template payloads. Replace Node::set and kind lookup with sorted insert, replacement and checked payload publication. Use `lc_prop_value`, `lc_prop_span`, `lc_prop_find`, `lc_prop_set`, `lc_prop_emit` in `equivalent.rs`, `every_solver.rs`.
+
+### flex
+
+* Import `shared/properties.lsrk` for Property including Template payloads. Replace Node::set and kind lookup with sorted insert, replacement and checked payload publication. Use `lc_prop_value`, `lc_prop_span`, `lc_prop_find`, `lc_prop_set`, `lc_prop_emit` in `flex_baseline.rs`, `flex_column_ratio.rs`, `flex_contribution.rs`, `flex_items.rs`, `flex_static_root.rs`, `scroll_alignment.rs`, `scroll_flex.rs`.
+
+The scroll_flex adapter now converts the name and tree returned by lc_flex_gutter. The original function and the independent omission trials are in the native matrix check.
+
+### grid
+
+* Import `shared/properties.lsrk` for Property including Template payloads. Replace Node::set and kind lookup with sorted insert, replacement and checked payload publication. Use `lc_prop_value`, `lc_prop_span`, `lc_prop_find`, `lc_prop_set`, `lc_prop_emit` in `grid_fractions.rs`, `grid_positioned_padded.rs`, `grid_ratio_heights.rs`, `grid_static_rtl.rs`, `grid_track_minimum.rs`.
+
+### position
+
+* Import `shared/properties.lsrk` for Property including Template payloads. Replace Node::set and kind lookup with sorted insert, replacement and checked payload publication. Use `lc_prop_value`, `lc_prop_span`, `lc_prop_find`, `lc_prop_set`, `lc_prop_emit` in `place_space.rs`, `static_alignment.rs`.
+
+### styles
+
+* Import `shared/properties.lsrk` for Property including Template payloads. Replace Node::set and kind lookup with sorted insert, replacement and checked payload publication. Use `lc_prop_value`, `lc_prop_span`, `lc_prop_find`, `lc_prop_set`, `lc_prop_emit` in `document.rs`, `property.rs`.
