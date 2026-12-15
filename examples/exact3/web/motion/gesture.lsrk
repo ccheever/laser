@@ -359,6 +359,10 @@ fn wm_gesture(edit s: Slice[u64],node: u32,a: Slice[u64],text: Slice[u8],edit b:
 			let next=motion_gesture_arena_next_deadline(s.tail(arena))
 			if next!=MOTION_ARENA_NO_TIME: b[1]=next
 		return 2
+	return wm_detach(edit s:,node:,arena:,a:,edit b:)
+
+fn wm_detach(edit s: Slice[u64],node,arena: u32,a: Slice[u64],edit b: Slice[u64]) -> u32:
+	let op=a[0]
 	var pos=1
 	let count=as_u32(s[0])
 	for j in 0..<count:

@@ -25,7 +25,7 @@ pub fn test_wm_capacity() -> u32:
 	if short_edge!=0xfffffffe or b[0]!=10 or s[58]!=0: return 5
 	let exact_edge=wm_call(edit s: s.as_mut_slice(),a: a.as_slice(),text: b"tap;pan",edit b: b.as_mut_slice(),edit edges: edges.as_mut_slice().take_mut(10))
 	if exact_edge!=0 or b[1]!=257 or s[58]!=0: return 6
-	// A fifth index would read the following row. A missing node
+	// Index five would read the following row. A missing node
 	// would read the header as if it were the node.
 	a[0]=22
 	a[3]=5
@@ -125,4 +125,10 @@ pub fn test_wm_registration() -> u32:
 	if typed!=2 or b[0]!=1 or s[58]!=1: return 4
 	let g=wm_program(s: s.as_slice(),i: 0)
 	if s[g+165]!=f64_to_bits(1.0) or s[g+169]!=f64_to_bits(1.0): return 5
+	// Long press has spec tag 1 but costs one slot. Only the typed
+	// transform with program tag 1 consumes three recognizers.
+	s[59]=255
+	a[0]=31
+	let press=wm_call(edit s: s.as_mut_slice(),a: a.as_slice(),text: b"long-press(duration=0.35)",edit b: b.as_mut_slice(),edit edges: edges.as_mut_slice())
+	if press!=2 or b[0]!=1 or s[59]!=256: return 6
 	return 0
