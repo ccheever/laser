@@ -1,6 +1,10 @@
 use std::{hint::black_box, time::Instant};
 #[path = "adapter/view.rs"]
 mod view;
+mod project {
+    use super::k as cli_k;
+    include!("adapter/project.rs");
+}
 mod k {
     include!(env!("EMIT_BINDINGS"));
 }
@@ -25,7 +29,7 @@ fn main() {
         .unwrap();
     let p = contract::compile(src).unwrap();
     let names = Default::default();
-    let ts = std::env::args().nth(1).as_deref()==Some("typescript");
+    let ts = std::env::args().nth(1).as_deref() == Some("typescript");
     let module = std::env::args().nth(1).as_deref() == Some("module");
     let p = if module {
         let plan = contract::compile(
@@ -63,17 +67,21 @@ component App
         p
     };
     let oracle = |p| {
-        if ts {contract::typescript(p)} else if module {
+        if ts {
+            contract::typescript(p)
+        } else if module {
             contract::module_rust(p)
         } else {
             contract::rust(p, &names)
         }
     };
     let expected = oracle(&p).unwrap();
-    let rows = view::view(&p, &[], None);
+    let rows = project::project(&p, &[], None);
     let render = |b: &[u8]| {
         let mut dst = vec![0; expected.len() + 1];
-        let n = if ts { k::cli_typescript(b,&mut vec![0;b.len()],&mut dst) } else if module {
+        let n = if ts {
+            k::cli_typescript(b, &mut vec![0; b.len()], &mut dst)
+        } else if module {
             k::cli_module_rust(b, &mut dst)
         } else {
             k::cli_rust(b, &mut dst)
@@ -94,7 +102,7 @@ component App
         if !module {
             black_box(&p).redecode().unwrap();
         }
-        assert_eq!(render(&view::view(&p, &[], None)), expected);
+        assert_eq!(render(&project::project(&p, &[], None)), expected);
     };
     stock();
     section();

@@ -154,3 +154,16 @@ for validation and formats all 35 error variants and eight nested code
 errors from tagged fields. The updated replay passed 154 tests across
 all three arms and 103 native and Wasm answers. Recheck the integrated
 boundary and time it after joining the editor client.
+
+## Editor and design follow-up
+
+[observed] Indexed type rows support both a Plan table and the symbols
+client. K asks the latter for one missing node. Seven node variants,
+a pending lookup and a missing answer replace the generic writer. An
+attempt with a pending lookup discards its temporary output and work list.
+K publishes only new shape IDs, in first-use order, once the text fits.
+Replaying the stack per lookup trades copying for a simple loan lifetime.
+The adapter's checked-ID and path leases stay in Rust. The K design
+cursor consumes read and parse completions. The unchanged plan/code
+alias resolver now supplies the action view. The 158 tests passed on
+the three builds. A separate adapter comparison follows.

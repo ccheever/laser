@@ -18,7 +18,7 @@ fn capture(
         mode = 21;
         errors::project(&p.redecode().unwrap_err())
     } else {
-        view::view(p, extra, exports)
+        view::view(p, extra, exports, |body|p.read_code(body).0)
     };
     let mut f = std::fs::OpenOptions::new()
         .create(true)

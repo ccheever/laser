@@ -1,6 +1,7 @@
 use exact_plan::Plan;
 use std::{collections::BTreeSet, path::Path};
 mod errors;
+mod project;
 pub(crate) mod view;
 
 /// Compile for a Rust provider, retaining the generated call records.
@@ -145,7 +146,7 @@ pub(crate) fn emit(
     let mut completed = 0;
     let bytes = loop {
         match cli_k::cli_emit_plan_step(mode, completed).unwrap() {
-            0 => break view::view(plan, extra, exports),
+            0 => break project::project(plan, extra, exports),
             1 => {
                 validation = plan.redecode().err();
                 completed = if validation.is_some() { 2 } else { 1 };
