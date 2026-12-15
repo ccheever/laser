@@ -28,7 +28,7 @@ the beginning. Publication alone commits files and census changes.
 | direct_name_guard, route_name_guard | regions_direct, regions_name_guard | borrowed bytecode and transitive walk |
 | route_candidates, unmatched_name_guard, template_selection, selection | regions_candidates, regions_unmatched, regions_selection | regions filters and merges ordered arm rows |
 | loader::LOADER, PRESS_LOADER, CONTINUATION, GUARD | REGIONS_LOADER, REGIONS_PRESS_LOADER, REGIONS_CONTINUATION, REGIONS_GUARD | immutable module text |
-| quote_rows, continuation_declaration, loader_from, loader, loader_template | regions_rows, regions_declaration, regions_loader_from, regions_loader, regions_loader_template | regions selects template and substitutes only original slots |
+| quote_rows, continuation_declaration, loader_from, loader, loader_template | regions_quote_rows, regions_declaration, regions_loader_from, regions_loader, regions_alternatives | regions selects template and substitutes only original slots |
 | drafts::split_drafts | region_draft, regions_split | regions owns per-document choice, shell rewrites and staged modules |
 | cold::digest, sri, verified, VERIFY, PRESS, REFUSED | regions_digest, regions_sri, regions_verified, REGIONS_VERIFY, REGIONS_PRESS, REGIONS_REFUSED | path slice and boot constants |
 | module, Map, new, attach | regions_module, regions_map, WebSpan | regions emits URL module, markup and digest positions |
@@ -38,9 +38,64 @@ the beginning. Publication alone commits files and census changes.
 | scalar::script | regions_scalar | regions owns local read/write sets, render and click script |
 | route_test, data_split, press, local_delivery | sibling interfaces | split, routing and chunks retain their respective services |
 
-The five Rust test files stay unchanged. Use ./check.sh with RUST_TREE set
-to the pinned source and the lane tools loaded. ./check.sh replay needs no
-Rust source. ./check.sh bench prints raw pairs.
+## Actual boundary
 
-First slice scaffolding comprises 37 Rust oracle lines, 32 Rust benchmark
-lines and 130 Python and JS driver lines. No adapter at this checkpoint.
+Use [coverage.csv](coverage.csv) for the implemented extent of each row.
+Only production files at the top level enter the combined web build.
+[NOTES.md](NOTES.md) lists the dependency imports. Concatenate the
+production bodies in lexical order. Staging copies shared types without
+modification. K owns temporary buffers, the ordering of edits, route
+sample selection, ancestor walks, guard decisions, timer closure, scalar
+admission and emission, script selection and substitution, JSON output,
+hashing and import map and boot splices. The region group does not hold
+pointers between calls.
+
+The scratch Rust workspace still compiles the contract and plan, supplies
+the active code walk, performs VM settlement, expression lowering, query
+rewrites, control and route helper generation, omitted-identifier checks,
+policy recording and publication. It owns the file map and plan caches.
+Individual Rust bodies and sections are replaced under
+[oracle/integrate.py](oracle/integrate.py). This is a partial build.
+No file is eligible to replace its shipping counterpart on this evidence.
+
+The synchronous writer convention returns a nonnegative prefix length.
+Discard scratch on -1 (capacity), -2 (bad text) and -3 (invalid input
+or refused operation). A caller may retry capacity failures in a larger
+buffer. Predicate APIs return a Boolean, bit set or index as documented
+at their definitions. The template diagnostic writer accepts detail
+numbers 1 through 5 in data, source, kernel, redirects and hints order.
+The general alternative pass retains Rust's selection order. The compact
+boot path selects only the two embedded templates.
+
+The JSON writer takes a string store and triples in preorder. The first
+word tags null, false, true, string, unsigned integer, signed integer,
+binary64, array or object in that order starting at zero. The last words
+are a string span, low and high bits of a number or child count and zero.
+Object counts refer to pairs. The owner supplies keys in map order.
+Rows contain exactly three root values. The writer checks nesting,
+formats numbers, quotes text and escapes inline script delimiters.
+
+## Reproduction
+
+Source the lane environment. Set RUST_TREE to the pinned Exact3 checkout.
+Run from this directory. All compiled output belongs to scratch.
+
+| Command | Scope |
+|---|---|
+| `./check.sh` | Reharvest stock observations, compare committed inputs, verify builds and replay, then run the partial adapter, ignored fixtures, crate and dependents. Any failed suite makes the command fail. |
+| `./check.sh verify` | Use committed private observations. Recreate loader vectors from Rust, build native and wasm32, run the generator, replay and seeded faults. Writes evidence.json. |
+| `./check.sh replay` | Run the three laser test arms without a Rust tree. |
+| `./check.sh harvest` | Intentionally regenerate both vector sets from the pinned Rust tree. |
+| `./oracle/mutate.sh` | Sample two source mutations per implementation file with seed 41. |
+| `./check.sh bench` | Compare loader-five and save paired raw samples to baseline.csv. |
+
+The five Rust test files remain unchanged. A replayed test row records
+that its publication or library inputs reached the partial adapter.
+Browser outcomes remain at rung zero when the driver failed. Rung two
+on a partial source applies to the named differentials only.
+
+Scaffolding counts exclude K production and generated bindings. There
+are 247 Rust oracle and generator lines, 32 Rust benchmark lines, 303
+Rust adapter lines, 611 Python lines including the adapter installer,
+23 shell and JavaScript lines in oracle and 274 K test lines. Data files
+are counted separately. See [research.md](research.md) for limitations.

@@ -2,7 +2,7 @@ from "chunk_policy.lsrk" import web_inline_digest, web_digest
 from "types.lsrk" import WebSpan
 from "json.lsrk" import base_quote
 from "sanitize.lsrk" import web_escape_inline_script
-from "number.lsrk" import base_digits
+from "number.lsrk" import base_digits, base_display
 from "text.lsrk" import base_validate, base_find
 
 fn web_regions_valid(s: Slice[u8]) -> bool:

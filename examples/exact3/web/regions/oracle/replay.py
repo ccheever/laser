@@ -1,4 +1,4 @@
-import json
+import json,struct
 from pathlib import Path
 
 def b(s):
@@ -15,6 +15,35 @@ def strings(name,call,want):
 	return n=={len(want.encode())} and dst.as_slice().eq_at(0,{b(want)})
 '''
 
+def flatten_values(rows):
+    store=bytearray()
+    ops=[]
+    def visit(v):
+        if v is None:
+            ops.extend([0,0,0])
+        elif isinstance(v,bool):
+            ops.extend([1+int(v),0,0])
+        elif isinstance(v,str):
+            raw=v.encode()
+            ops.extend([3,len(store),len(raw)])
+            store.extend(raw)
+        elif isinstance(v,list):
+            ops.extend([7,len(v),0])
+            for element in v: visit(element)
+        elif isinstance(v,dict):
+            ops.extend([8,len(v),0])
+            for key,item in v.items():
+                visit(key)
+                visit(item)
+        else:
+            tag=6 if isinstance(v,float) else 4 if v>=0 else 5
+            bits=struct.unpack("<Q",struct.pack("<d",v))[0] if tag==6 else v%(1<<64)
+            ops.extend([tag,bits&0xffffffff,bits>>32])
+    for row in rows:
+        assert len(row)==3
+        for v in row: visit(v)
+    return store.decode(),ops
+
 def replay(rows):
     for i,row in enumerate(rows):
         kind,*args=row
@@ -28,6 +57,18 @@ def replay(rows):
                 data=b("const rows=['π'];" if press else "const full=[];")
                 call=f'web_regions_loader(kernel: {kernel}, manifest: {data}, hints: b"hint();", capture: b"capture();", press: {boolean(press)}, flags: {flags}, DST, edit detail: info.as_mut_slice())'
             yield strings(name,call,want)
+        elif kind=="custom":
+            template,flags,want=args
+            yield strings(name,f'web_regions_alternatives(template: {b(template)}, flags: {flags}, DST)',want)
+        elif kind=="diagnostic":
+            code,want=args
+            yield strings(name,f'web_regions_loader_error(detail: {code}, DST)',want)
+        elif kind=="values":
+            values,want=args
+            store,ops=flatten_values(values)
+            desc="ops.as_slice()" if ops else "ops.as_slice().take(0)"
+            call=f'web_regions_quote_rows(store: {b(store)}, values: {desc}, DST)'
+            yield strings(name,call,want).replace('\tvar dst:',array("ops",ops or [0])+'\tvar dst:')
         elif kind=="chunk":
             value,want=args
             yield strings(name,f'web_regions_chunk(source: {b(value)}, DST)',want)

@@ -1,0 +1,151 @@
+// Preorder values from the plan owner. A scalar has a tag and two
+// payload words. Containers carry their size, maps in sorted key order.
+// Implicit outer rows always have three values.
+record WebRegionsLevel:
+	left: u32
+	object: bool
+
+fn web_regions_atom(store: Slice[u8], tag, lo, hi: u32, edit dst: Slice[u8], edit pos: u32) -> i64:
+	facets fuel
+	if tag<3:
+		let words=b"nullfalsetrue"
+		var offset: u32=0
+		var count: u32=4
+		if tag==1:
+			offset=4
+			count=5
+		if tag==2: offset=9
+		if not web_regions_put(edit dst:, edit pos:, s: words.tail(offset).take(count)): return -1
+		return 0
+	if tag==3:
+		if not web_regions_range(store:, span: WebSpan(start: lo, count: hi)): return -3
+		let text=store.tail(lo).take(hi)
+		if not web_regions_valid(text): return -2
+		if not web_regions_quote(edit dst:, edit pos:, text:): return -1
+		return 0
+	let bits=as_u64(lo)|(as_u64(hi)<<32)
+	var n: i64=0
+	if tag==6:
+		if (hi&2146435072)==2146435072: return -3
+		n=base_display(bits:, single: false, json: true, edit dst: dst.tail_mut(pos))
+	else:
+		n=base_digits(bits:, is_signed: tag==5, edit dst: dst.tail_mut(pos))
+	if n<0: return -1
+	pos+=as_u32(n)
+	return 0
+
+@export_abi
+pub fn web_regions_quote_rows(store: Slice[u8], values: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if values.len%3!=0: return -3
+	var pos: u32=0
+	var levels: Arena[WebRegionsLevel]=arena_new(0)
+	var depth: u32=0
+	var cells: u32=0
+	if not web_regions_put(edit dst:, edit pos:, s: b"["): return -1
+	for i in 0..<values.len/3:
+		let tag=values[i*3]
+		let lo=values[i*3+1]
+		let hi=values[i*3+2]
+		if tag>8: return -3
+		if depth==0:
+			if cells>0 and not web_regions_put(edit dst:, edit pos:, s: b","): return -1
+			if cells%3==0 and not web_regions_put(edit dst:, edit pos:, s: b"["): return -1
+			cells+=1
+		else:
+			let level=levels.at(depth-1)
+			if level.object and level.left%2==0 and tag!=3: return -3
+			levels[depth-1]=WebRegionsLevel(left: level.left-1, object: level.object)
+		if tag<7:
+			let rc=web_regions_atom(store:, tag:, lo:, hi:, edit dst:, edit pos:)
+			if rc<0: return rc
+		else:
+			if lo>values.len/3: return -3
+			var size=lo
+			if tag==8:
+				if not web_regions_put(edit dst:, edit pos:, s: b"{"): return -1
+				size=size*2
+			else:
+				if not web_regions_put(edit dst:, edit pos:, s: b"["): return -1
+			let level=WebRegionsLevel(left: size, object: tag==8)
+			if depth==levels.len:
+				if not levels.push(level): return -1
+			else:
+				levels[depth]=level
+			depth+=1
+			if size>0: continue
+		while depth!=0:
+			let level=levels.at(depth-1)
+			if level.left!=0:
+				if level.object and level.left%2==1:
+					if not web_regions_put(edit dst:, edit pos:, s: b":"): return -1
+				else:
+					if not web_regions_put(edit dst:, edit pos:, s: b","): return -1
+				break
+			if level.object:
+				if not web_regions_put(edit dst:, edit pos:, s: b"}"): return -1
+			else:
+				if not web_regions_put(edit dst:, edit pos:, s: b"]"): return -1
+			depth-=1
+		if depth==0 and cells%3==0 and not web_regions_put(edit dst:, edit pos:, s: b"]"): return -1
+	if depth!=0 or cells%3!=0: return -3
+	if not web_regions_put(edit dst:, edit pos:, s: b"]"): return -1
+	return as_i64(pos)
+
+@export_abi
+pub fn web_regions_loader_error(detail: u32, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if detail==0 or detail>5: return -3
+	var pos: u32=0
+	if not web_regions_put(edit dst:, edit pos:, s: b"Region loader needs one /*region."): return -1
+	if detail==1 and not web_regions_put(edit dst:, edit pos:, s: b"data"): return -1
+	if detail==2 and not web_regions_put(edit dst:, edit pos:, s: b"source"): return -1
+	if detail==3 and not web_regions_put(edit dst:, edit pos:, s: b"kernel"): return -1
+	if detail==4 and not web_regions_put(edit dst:, edit pos:, s: b"redirects"): return -1
+	if detail==5 and not web_regions_put(edit dst:, edit pos:, s: b"hints"): return -1
+	if not web_regions_put(edit dst:, edit pos:, s: b"*/ slot in order"): return -1
+	return as_i64(pos)
+
+// Ordered passes also accept templates supplied by callers. A previous
+// pass may expose a later slot, so the order is significant.
+fn web_regions_choice(s, start, end: Slice[u8], selected: bool, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var pos: u32=0
+	var at: u32=0
+	let other=b"/*}else{*/"
+	while at<s.len:
+		let begin=base_find(s:, needle: start, start: at)
+		if begin<0: break
+		if not web_regions_put(edit dst:, edit pos:, s: s.tail(at).take(as_u32(begin)-at)): return -1
+		let yes=as_u32(begin)+start.len
+		let split=base_find(s:, needle: other, start: yes)
+		if split<0: return -3
+		let no=as_u32(split)+other.len
+		let close=base_find(s:, needle: end, start: no)
+		if close<0: return -3
+		if selected:
+			if not web_regions_put(edit dst:, edit pos:, s: s.tail(yes).take(as_u32(split)-yes)): return -1
+		else:
+			if not web_regions_put(edit dst:, edit pos:, s: s.tail(no).take(as_u32(close)-no)): return -1
+		at=as_u32(close)+end.len
+	if not web_regions_put(edit dst:, edit pos:, s: s.tail(at)): return -1
+	return as_i64(pos)
+
+@export_abi
+pub fn web_regions_alternatives(template: Slice[u8], flags: u32, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if flags>31: return -3
+	if not web_regions_valid(template): return -2
+	var a: Arena[u8]=arena_new(0)
+	var b: Arena[u8]=arena_new(0)
+	for i in 0..<template.len:
+		if not a.push(0) or not b.push(0): return -1
+	var n=web_regions_choice(s: template, start: b"/*integrity{*/", end: b"/*}integrity*/", selected: (flags&16)!=0, edit dst: a.as_mut_slice())
+	if n<0: return n
+	n=web_regions_choice(s: a.as_slice().take(as_u32(n)), start: b"/*fallback{*/", end: b"/*}fallback*/", selected: (flags&1)!=0, edit dst: b.as_mut_slice())
+	if n<0: return n
+	n=web_regions_choice(s: b.as_slice().take(as_u32(n)), start: b"/*aliases{*/", end: b"/*}aliases*/", selected: (flags&2)!=0, edit dst: a.as_mut_slice())
+	if n<0: return n
+	n=web_regions_choice(s: a.as_slice().take(as_u32(n)), start: b"/*single{*/", end: b"/*}single*/", selected: (flags&4)!=0, edit dst: b.as_mut_slice())
+	if n<0: return n
+	return web_regions_choice(s: b.as_slice().take(as_u32(n)), start: b"/*redirect{*/", end: b"/*}redirect*/", selected: (flags&8)!=0, edit dst:)

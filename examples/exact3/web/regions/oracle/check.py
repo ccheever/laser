@@ -3,6 +3,10 @@ import json, os, platform, re, shutil, subprocess as sp, sys, tempfile
 
 env=os.environ
 mode=sys.argv[1] if len(sys.argv)>1 else "check"
+if mode not in {"check","harvest","verify","replay","bench"}:
+    raise SystemExit("usage: ./check.sh [check|harvest|verify|replay|bench]")
+if mode!="replay" and not env.get("RUST_TREE"):
+    raise SystemExit("Set RUST_TREE to the pinned Exact3 workspace")
 laser=env["LASER"]
 root=Path(env.get("RUST_TREE",".")).resolve()
 web=root/"web/src"
@@ -135,6 +139,7 @@ def main(d):
     result.update(command="rustc -O oracle.rs && oracle + laser test replay.lsrk --json + node oracle/wasm.mjs tests.wasm",vectors=len(vectors.read_text().splitlines()))
     ev["rung2"]=result
     if mode=="check":
+        Path("evidence.json").write_text(json.dumps(ev,indent=2)+"\n")
         ev["rung3"]=integrate.integrated(d)
     print(json.dumps(ev,indent=2))
     Path("evidence.json").write_text(json.dumps(ev,indent=2)+"\n")

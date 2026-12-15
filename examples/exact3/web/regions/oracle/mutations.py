@@ -5,6 +5,9 @@ from pathlib import Path
 # Use small witnesses for turnaround. The normal replay checks every
 # witness before any mutant runs, including on wasm32.
 faults=[
+    ("if selected:\n\t\t\tif not web_regions_put(edit dst:, edit pos:, s: s.tail(yes)", "if not selected:\n\t\t\tif not web_regions_put(edit dst:, edit pos:, s: s.tail(yes)", "custom"),
+    ("if detail==5 and", "if detail==6 and", "diagnostic"),
+    ("if cells%3==0 and", "if cells%3!=0 and", "values"),
     ("if not prop or not href:","if not prop and not href:","scalar_decisions"),
     ("if not dynamic:\n\t\tif visits.len","if dynamic:\n\t\tif visits.len","stack_bounds"),
     ("if digest.len<44:", "if digest.len<=44:", "map"),
@@ -13,7 +16,7 @@ faults=[
     ("if not web_regions_put(edit dst:, edit pos:, s: href):","if true:","scalar_href"),
     ("i<as_i64(at)","i<=as_i64(at)","loader_0"),
     ("needle.len)>=0","needle.len)>99999","loader_"),
-    ("if mask!=0:","if mask==0:","boot0"),
+    ("if mask!=0:","if mask==0:","boot"),
     ("if close.len>script.len or","if close.len>script.len and","bad_continuation"),
     ('if not web_regions_put(edit dst:, edit pos:, s: b";"): return -1\n\tif not web_regions_put(edit dst:, edit pos:, s: b"export default function',
      'if web_regions_put(edit dst:, edit pos:, s: b";"): return -1\n\tif not web_regions_put(edit dst:, edit pos:, s: b"export default function',"continuation"),
@@ -29,7 +32,7 @@ faults=[
     ("regionRows=[","regionRowz=[","rows"),
     ("s$n=v;break;","s$n=v;break","scalar"),
     ("if not changed: break","if changed: break","timer_closure"),
-    ("navigation.addEventListener('navigate',regionDoor)","navigation.addEventListener('navigate',wrongDoor)","boot0")
+    ("navigation.addEventListener('navigate',regionDoor)","navigation.addEventListener('navigate',wrongDoor)","boot")
 ]
 
 def check(src,d,cases):
@@ -37,6 +40,7 @@ def check(src,d,cases):
     for idx,(anchor,change,group) in enumerate(faults):
         assert src.count(anchor)==1,anchor
         chosen=[case for case in cases if ('test_web_regions_'+group) in case]
+        if group=="boot": chosen=chosen[:1]
         assert chosen,group
         f=d/"mutant.lsrk"
         f.write_text(src.replace(anchor,change)+"\n"+"\n".join(chosen))

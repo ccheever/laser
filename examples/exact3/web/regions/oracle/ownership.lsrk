@@ -253,3 +253,22 @@ pub fn test_web_regions_stack_bounds() -> bool:
 	let size=web_regions_attach_stack(store: b"", rows: rows.as_slice(), index: 0, visits: b"[]", dynamic: false, literal: true, edit dst: dst.as_mut_slice())
 	let text=b"regionState.stack=[];regionState.stack.at(-1)[2]=coldAddress.url;"
 	return size==as_i64(text.len) and dst.as_slice().eq_at(0,text)
+
+pub fn test_web_regions_bad_values() -> bool:
+	var dst: FixedArray[u8,100]=fixed_new()
+	var ops: FixedArray[u32,9]=fixed_new()
+	if web_regions_loader_error(detail: 6, edit dst: dst.as_mut_slice())!=-3: return false
+	if web_regions_alternatives(template: b"/*aliases{*/", flags: 0, edit dst: dst.as_mut_slice())!=-3: return false
+	if web_regions_alternatives(template: b"/*fallback{*//*}else{*/", flags: 0, edit dst: dst.as_mut_slice())!=-3: return false
+	if web_regions_quote_rows(store: b"", values: ops.as_slice().take(6), edit dst: dst.as_mut_slice())!=-3: return false
+	ops[0]=8
+	ops[1]=1
+	if web_regions_quote_rows(store: b"", values: ops.as_slice(), edit dst: dst.as_mut_slice())!=-3: return false
+	ops[0]=6
+	ops[2]=2146435072
+	if web_regions_quote_rows(store: b"", values: ops.as_slice(), edit dst: dst.as_mut_slice())!=-3: return false
+	ops[0]=3
+	ops[1]=0
+	ops[2]=1
+	if web_regions_quote_rows(store: b"\x80", values: ops.as_slice(), edit dst: dst.as_mut_slice())!=-2: return false
+	return web_regions_quote_rows(store: b"a", values: ops.as_slice(), edit dst: dst.as_mut_slice().take_mut(5))==-1

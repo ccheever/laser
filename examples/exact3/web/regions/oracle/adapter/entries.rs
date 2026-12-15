@@ -3,13 +3,12 @@ let mut detail=[0];
 write_k(|dst|regions_k::web_regions_loader_from(source.as_bytes(),kernel.as_bytes(),data.as_bytes(),
     hints.as_bytes(),source_row.unwrap_or_default().as_bytes(),source_row.is_some(),redirects,dst,&mut detail))
     .map_err(|err| match detail[0] {
-        n @ 1..=5 => format!("Region loader needs one /*region.{}*/ slot in order",["","data","source","kernel","redirects","hints"][n as usize]),
+        n @ 1..=5 => write_k(|dst|regions_k::web_regions_loader_error(n,dst)).unwrap(),
         _=>err
     })
 // regions/loader.rs loader_template
-assert!(template==LOADER || template==PRESS_LOADER);
 let flags=fallback as u32 | (aliases as u32)<<1 | (single as u32)<<2 | (redirects as u32)<<3 | (integrity as u32)<<4;
-write_k(|dst|regions_k::web_regions_loader_template(template==PRESS_LOADER,flags,false,dst)).unwrap()
+write_k(|dst|regions_k::web_regions_alternatives(template.as_bytes(),flags,dst)).unwrap()
 // regions/loader.rs continuation_declaration
 write_k(|dst|regions_k::web_regions_declaration(kernel.as_bytes(),dst)).unwrap()
 // regions/loader.rs loader

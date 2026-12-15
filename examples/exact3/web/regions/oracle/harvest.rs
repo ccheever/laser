@@ -3,6 +3,27 @@
 fn web_regions_harvest() {
     use serde_json::json;
     let mut cases = vec![];
+    let custom="/*fallback{*/α/*integrity{*/Y/*}else{*/N/*}integrity*//*}else{*/β/*}fallback*//*single{*/s/*}else{*/d/*}single*//*redirect{*/r/*}else{*/x/*}redirect*//*aliases{*/a/*}else{*/m/*}aliases*/";
+    for flags in 0u32..32 {
+        let has=|bit:u32| flags&bit!=0;
+        cases.push(json!(["custom",custom,flags,loader_template(custom,has(1),has(2),has(4),has(8),has(16))]));
+    }
+    let tests=vec![
+        vec![],
+        vec![[json!("</script>-->"),json!("a\nπ\u{2028}"),json!(false)]],
+        vec![[json!(null),json!(true),json!(false)],[json!(u64::MAX),json!(i64::MIN),json!(1.25)]],
+        vec![[json!({"a":[[],{},{"b":"π"}],"c":1}),json!([3,-4,1.5e-8]),json!({"":"<"})]],
+    ];
+    for values in tests {
+        cases.push(json!(["values",values,quote_rows(&values)]));
+    }
+    let slots=["data","source","kernel","redirects","hints"];
+    let mut text=String::new();
+    for (i,key) in slots.iter().enumerate() {
+        let error=loader_from(&text,"","","",Some(""),true).unwrap_err();
+        cases.push(json!(["diagnostic",i+1,error]));
+        text.push_str(&format!("/*region.{key}*/"));
+    }
     for press in [false,true] {
         for flags in 0u32..64 {
             let has=|bit:u32| flags&bit!=0;

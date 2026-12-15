@@ -5,13 +5,13 @@
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "rung1": {
     "command": "laser build regions.lsrk --release --lean --static-lib libregions.a --emit-abi abi + --target=wasm32",
-    "approved": 1479,
-    "residual": 698,
-    "wasm_bytes": 246891
+    "approved": 1859,
+    "residual": 834,
+    "wasm_bytes": 269612
   },
   "rung2": {
     "ok": true,
-    "passed": 631,
+    "passed": 655,
     "failed": 0,
     "pilot_fuel": 5000000,
     "fuel_exhausted": 0,
@@ -21,8 +21,8 @@
       "pilot"
     ],
     "failures": [],
-    "elapsed_ms": 40925.427,
-    "wasm_passed": 631,
+    "elapsed_ms": 31591.917,
+    "wasm_passed": 655,
     "generated_per_entry": 1000000,
     "generated_entries": [
       "sri",
@@ -31,6 +31,26 @@
       "loader_from"
     ],
     "refused": [
+      {
+        "site": "if not prop or not href:",
+        "mutation": "if not prop and not href:",
+        "witness": "test_web_regions_scalar_decisions"
+      },
+      {
+        "site": "if not dynamic:",
+        "mutation": "if dynamic:",
+        "witness": "test_web_regions_stack_bounds"
+      },
+      {
+        "site": "if digest.len<44:",
+        "mutation": "if digest.len<=44:",
+        "witness": "test_web_regions_map358"
+      },
+      {
+        "site": "pos+=43",
+        "mutation": "pos+=42",
+        "witness": "test_web_regions_chunk357"
+      },
       {
         "site": "ops[p+3]!=33 or ops[p+4]!=16 or ops[p+6]!=12",
         "mutation": "ops[p+3]!=33 and ops[p+4]!=16 or ops[p+6]!=12",
@@ -64,7 +84,7 @@
       {
         "site": "if not web_regions_put(edit dst:, edit pos:, s: b\";\"): return -1",
         "mutation": "if web_regions_put(edit dst:, edit pos:, s: b\";\"): return -1",
-        "witness": "test_web_regions_continuation357"
+        "witness": "test_web_regions_continuation372"
       },
       {
         "site": "if not web_regions_valid(paths):",
@@ -99,7 +119,7 @@
       {
         "site": "ops[12]!=21",
         "mutation": "ops[12]==21",
-        "witness": "test_web_regions_direct402"
+        "witness": "test_web_regions_direct419"
       },
       {
         "site": "if c==95: c=47",
@@ -109,17 +129,17 @@
       {
         "site": "if kind==0 or (template",
         "mutation": "if kind==1 or (template",
-        "witness": "test_web_regions_reject_incomplete_rows"
+        "witness": "test_web_regions_selection"
       },
       {
         "site": "regionRows=[",
         "mutation": "regionRowz=[",
-        "witness": "test_web_regions_rows371"
+        "witness": "test_web_regions_rows388"
       },
       {
         "site": "s$n=v;break;",
         "mutation": "s$n=v;break",
-        "witness": "test_web_regions_scalar410"
+        "witness": "test_web_regions_scalar427"
       },
       {
         "site": "if not changed: break",
@@ -132,7 +152,7 @@
         "witness": "test_web_regions_boot0"
       }
     ],
-    "rust_oracle_rows": 521,
+    "rust_oracle_rows": 562,
     "rust_harvest": "cargo test --offline --locked --no-fail-fast -p exact-static-web --lib web_regions_harvest",
     "command": "rustc -O oracle.rs && oracle + laser test replay.lsrk --json + node oracle/wasm.mjs tests.wasm",
     "vectors": 104

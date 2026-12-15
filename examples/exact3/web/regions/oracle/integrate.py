@@ -22,6 +22,8 @@ def suite(label,opts,**extra):
     nums=re.findall(r"test result: \w+\. (\d+) passed; (\d+) failed; (\d+) ignored",data)
     result=dict(command=" ".join(cmd),code=r.returncode,suites=len(nums),
                 **{k:sum(int(x[i]) for x in nums) for i,k in enumerate(("passed","failed","ignored"))})
+    if result["failed"]:
+        result["failed_tests"]=re.findall(r"^test (\S+) \.\.\. FAILED$",data,re.M)
     print(label,result,flush=True)
     if r.returncode: print(data[-1800:])
     return result
@@ -58,6 +60,7 @@ def install(d):
         i=s.index("{",m.end())
         j=s.index("\n}",i)
         path.write_text(s[:i+1]+"\n"+body+s[j:])
+    patch("regions/loader.rs","    crate::sanitize::escape_inline_script", "\n}",(adapter/"values.rs").read_text())
     with (tree/"web/src/regions.rs").open("a") as f:
         f.write("\n"+(adapter/"bridge.rs").read_text())
     patch("regions/name_guards.rs","    let mut candidates =","    Some(candidates)",'''
@@ -139,6 +142,42 @@ def integrated(d,quick=False):
     if quick:
         return suite("scoped",["-p","exact-static-web","--lib","regions::"],**args)
     results={"scoped":suite("scoped",["-p","exact-static-web","--lib","regions::"],**args)}
-    for name in ["exact-web-routes-check","exact-static-web"]:
+    results["adapter_observations"]=compare_adapter(args)
+    results.update(browser_inputs(args))
+    for name in ["exact-web-routes-check","exact-static-web","exact-session-web"]:
         results[name]=suite(name,["-p",name],**args)
     return results
+
+def browser_inputs(args):
+    # Explicitly exercise both ignored entry points in addition to the
+    # default suite. Never convert a failed browser launch to a pass.
+    package=["-p","exact-static-web"]
+    out=work/"loading-site"
+    build=json.dumps([str(tree/"web/tests/route-loading"),str(out),False,True])
+    evidence=work/"publications.json"
+    return {
+        "typed":suite("typed",[*package,"--lib","regions::tests::typed_navigate","--","--ignored"],**args),
+        "loading":suite("loading",[*package,"--test","cold-entries","route_loading_publication","--","--ignored"],
+                        EXACT_ROUTE_LOADING_BUILD=build,**args),
+        "cold":suite("cold",[*package,"--test","cold-entries"],EXACT_COLD_ENTRY_EVIDENCE=str(evidence),**args)
+    }
+
+def compare_adapter(args):
+    """Replay the same private observations via the Rust-facing ABI."""
+    module=tree/"web/src/regions.rs"
+    before=module.read_text()
+    output=work/"adapter-answers.json"
+    try:
+        module.write_text(before+"\n"+Path("oracle/harvest.rs").read_text())
+        result=suite("adapter-answers",["-p","exact-static-web","--lib","web_regions_harvest"],
+                     REGION_OUTPUT=str(output),**args)
+    finally:
+        module.write_text(before)
+    if not result["code"] and result["passed"]==1:
+        expected=json.loads(Path("oracle/regions.json").read_text())
+        actual=json.loads(output.read_text())
+        result["observations"]=len(actual)
+        result["differences"]=[i for i,(x,y) in enumerate(zip(expected,actual)) if x!=y]
+        if len(expected)!=len(actual) or result["differences"]:
+            result["code"]=1
+    return result
