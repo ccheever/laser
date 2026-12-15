@@ -1706,3 +1706,15 @@ by one spare byte, the initial flag of the empty page or an
 explicit guard duplicated by the checked arena push. The test
 that fills 256 rows and refuses a further append also refused
 a 2,047-byte arena.
+
+[observed] In the [Update 6 roll run](oracle/base/bench-335a4d45.csv)
+at 8400fc740e all 48 launches agreed on 3377166750727705179.
+The optimized native build approved 171/245 sites with 74
+residual. Across 15 measured rounds after warmup, a million
+indexed rolls took a median 23.467 ms in Rust, 14.336 ms in K
+and 23.392 ms in repeated Rust. All three peak RSS medians
+were 2,304 KiB. K's paired changes had a median of −38.64%
+with the middle half from −45.19% to −27.07%. Repeated Rust
+had a median of +7.99% with the middle half from −10.05% to
++44.13%. These timings cover the roll loop. The noisy repeat
+limits comparisons across compiler revisions.

@@ -1515,3 +1515,30 @@ session and Wasm replay both consume the shared GcEntity fields.
 The observer compares all 1,032 returned handles across six
 drains, including one stopped after the first row. No change
 to Tree is required.
+
+## 20:13 UTC combined results
+
+### Schema
+
+The 14:18 snapshot reached Schema under the next compiler.
+The parent inherited 91ed8193 while the shared pin had advanced
+to 335a4d45. The check correctly refused that pairing.
+
+```text
+File "schema/oracle/check.py", line 36, in <module>
+    assert evidence['compiler']==pin('compiler-pin')
+AssertionError
+```
+
+Keep the assertion. Regenerate on a matching pair. The old
+Delivery check had already finished with a 91ed8193 label.
+Its parent predates compiler-pair verification and this run
+cannot refresh the ledger.
+
+### All groups
+
+The 19:58 integrated run on 335a4d45 at 8400fc740e passed
+887 Core tests with 19 ignored and 16 Drift tests. It rejected
+62 lead adapter omissions and 69 Delivery skips. That result
+predates the native page owner in 1654fdb3cb. The new World
+check is running at that revision.

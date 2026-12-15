@@ -1010,7 +1010,7 @@ code are scaffolding, excluded from Rust coverage. Of the latter, 866
 lines bridge Rust calls, 108 exercise the adapter and 616 prepare
 and run the overlay and bypass checks.
 Another 394 lines in oracle/ build and diagnose the join, probe imports,
-verify the tools and count scaffolding. The 173 lines in oracle/ledger.py
+verify the tools and count scaffolding. The 175 lines in oracle/ledger.py
 validate group coverage against receipts and print a new aggregate CSV.
 The combined check emits coverage.csv in its output directory. The
 root coverage.csv contains the 12 untouched Tools and Integration
@@ -1022,7 +1022,8 @@ awaiting a matching aggregate receipt and prints its compiler pin to
 standard error. Exact3 must match throughout. During the rollout,
 this individual summary accepts
 the last combined pin, Update 2 (378c10b8), Update 3 (2f0700f0),
-Update 4 (9d7587d8) and the current pin. Before the root check writes a new receipt,
+Update 4 (9d7587d8), Update 5 (91ed8193), Update 6 (335a4d45)
+and the active pin. Before the root check writes a new receipt,
 [the collector](oracle/base/receipts.py) requires a receipt for each
 executed group with the same compiler and Exact3 revision. The
 root check verifies the active compiler and checker before each
