@@ -157,3 +157,15 @@ the question handle or shape span, or a full LaChildResult.
 `la_solver_return` checks the open ticket, operation, result and debit.
 Zero refuses without editing, one completes and two requests the cold
 operation after an inline decline. Continue with the remaining budget.
+
+## shared/styles.lsrk
+
+`LaStyleHold` owns the three immutable blocks referenced by one tree
+row. It contains the tree key, box and text style IDs, the byte block,
+length, version, text class and a retirement flag. A zero box ID
+indicates an empty hold. Use `la_style_empty` then `la_style_capture`
+to retain all three from a live node. `la_style_exchange` swaps them
+together with the live row, moving the displaced references to the
+hold. Use `la_style_retire` until it returns zero, sending each
+nonzero result once to the tree heap's drop operation. A partially
+retired hold can only be drained. Keep a single owner of each hold.

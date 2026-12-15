@@ -60,3 +60,13 @@ if (!process.argv[3] || process.argv[3] === 'solvers') {
     assert.equal(new Uint32Array(memory.buffer, p, 1)[0], mode === 2 ? 1 : 0)
   }
 }
+if (!process.argv[3] || process.argv[3] === 'styles') {
+  for (const op of [0, 1]) {
+    for (const n of [24, 23]) {
+      new Uint8Array(memory.buffer, p, 224).fill(0)
+      new Uint32Array(memory.buffer, p, 3).set([p + 16, n, 0])
+      assert.equal(instance.exports.laser_la_style_guard(p, op, p + 8), n === 24 ? 0 : 4)
+      assert.equal(new Uint32Array(memory.buffer, p, 3)[2], 0)
+    }
+  }
+}

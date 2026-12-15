@@ -29,3 +29,6 @@ shared/bookmarks.lsrk	17	<	<=	At equal first endpoints the extra assignment writ
 shared/bookmarks.lsrk	18	>	>=	At equal end endpoints the extra assignment writes the same u64 back to the same field.
 shared/bookmarks.lsrk	69	>	>=	At leaf equal to the slice length the next disjunct rejects the zero remaining words before a read. Both comparisons refuse with cursor unchanged.
 shared/patches.lsrk	55	>	>=	The private attach helper gets a successful push length, a nonzero free link or a checked nonzero saved head. Zero never reaches the precondition.
+shared/styles.lsrk	38	>=	>	Box offset equal to heap length reaches la_style_block, which rejects id>=h.len before any read.
+shared/styles.lsrk	38	>=	>	Text style at heap length cannot be null in a valid box heap. la_style_block rejects id>=h.len.
+shared/styles.lsrk	38	>=	>	Bytes at heap length violate the empty-text invariant or fail la_style_block for a nonempty string.

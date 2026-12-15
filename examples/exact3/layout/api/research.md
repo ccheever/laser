@@ -1773,3 +1773,21 @@ copy of the affected helper and its witness. The gate checks the
 exact failed test set, successful execution on both native arms and
 false in Pilot without fuel exhaustion. It rejects a compilation
 failure, trap or missing witness.
+
+## Style and text holds, 335a4d45
+
+The shared snapshot uses the tree group's heap and row offsets. It
+keeps one reference each to the box, optional text style and optional
+text bytes. It retains all three only after validating their capacities
+and reference counts. Rollback swaps the original version and class
+along with the three references. A partially retired snapshot cannot
+be restored. The producer test uses tree/storage.lsrk, tree/heap.lsrk
+and the actual text classifier and reader. It checks signed order,
+fractional flex growth, a high language ID, bytes and free list head.
+
+All 32 cases, 822 page operations and 23 tree changes passed on both
+targets. Lean approved 1,830/2,935 sites. The ten rejected substitutions
+include a default box in place of the restored style. The first sweep
+missed an unconditional retain of a null text block. A new plain-style
+case catches that. The final sweep refused 37/40. The remaining three
+compare an offset to the heap size before a second bounds check.

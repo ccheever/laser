@@ -1261,3 +1261,28 @@ through each provider invocation and use the same la_solver_return
 status as jobs. A stale call cannot transfer its answer. The current
 held root and observation marks belong to the transaction until
 the accepted terminal result is installed or unwound.
+
+## BoxStyle, TextStyle and StoredText ownership
+
+### tree
+
+For src/style.rs and src/style/undo.rs use shared/styles.lsrk with
+the tree's heap and the LaTreeSlot from shared/tree.lsrk. In the K
+session use la_tree_share_style to freeze the box and dependencies.
+Keep la_simple_tree_set_text_style and la_simple_tree_set_text for
+packing, versioning and classification. Replace the three Rc clones
+at snapshot capture with la_style_capture against that same heap.
+On rollback use la_style_exchange, then restore the other saved
+fields and propagate the ancestor deltas before publishing. Release
+each ID from la_style_retire with la_tree_drop. The executable example
+is oracle/storage/style_tests.lsrk. These holds do not cover the
+separate leaf payload, child edges or anonymous style computation.
+
+### txn
+
+For src/incremental.rs keep LaStyleHold in the journal entry for
+a captured node. Bind it to the original tree, turn and generation.
+Use the same exchange and drop sequence as tree. Reserve journal
+space before capture. Drop on commit or rollback in the correct
+tree heap even if the node no longer exists. Never copy a hold into
+two independently retired entries.

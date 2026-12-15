@@ -8,8 +8,8 @@ LeafMemo page values	payload	layout/api/src/incremental.rs,layout/api/src/increm
 ActiveFrame and StepContext	object	layout/api/src/incremental/revalidate.rs,layout/api/src/job.rs,layout/api/src/job/cold.rs,layout/api/tests/frame_stack.rs,layout/api/tests/jobs.rs	3872	published
 SolverFrame::step and cold inline dispatch	callback	layout/api/src/incremental/revalidate.rs,layout/api/src/job.rs,layout/api/src/job/cold.rs,layout/api/tests/frame_stack.rs,layout/api/tests/jobs.rs	3872	published
 Work child answers and resumable frames	payload	layout/api/src/incremental/revalidate.rs,layout/api/src/job.rs,layout/api/src/job/cold.rs,layout/api/tests/frame_stack.rs,layout/api/tests/jobs.rs	3872	published
-Rc<BoxStyle>	payload	layout/api/src/incremental.rs,layout/api/src/style.rs,layout/api/src/style/undo.rs	3654	open
-Rc<TextStyle> and StoredText	payload	layout/api/src/incremental.rs,layout/api/src/style.rs,layout/api/src/style/undo.rs	3654	open
+Rc<BoxStyle>	payload	layout/api/src/incremental.rs,layout/api/src/style.rs,layout/api/src/style/undo.rs	3654	published
+Rc<TextStyle> and StoredText	payload	layout/api/src/incremental.rs,layout/api/src/style.rs,layout/api/src/style/undo.rs	3654	published
 SolverRegistry factories	callback	layout/api/src/job.rs,layout/api/src/job/cold.rs,layout/api/tests/frame_stack.rs,layout/api/tests/jobs.rs	3423	open
 ReceiptDiffJob and held roots	object	layout/api/src/incremental/revalidate.rs,layout/api/src/job.rs,layout/api/tests/frame_stack.rs,layout/api/tests/jobs.rs	2941	open
 LeafTable save and restore	callback	layout/api/src/incremental.rs,layout/api/src/incremental/rollback.rs,layout/api/src/style/undo.rs	2847	open
