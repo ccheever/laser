@@ -938,3 +938,14 @@ pub fn test_pt_flick_edges() -> bool:
 	if pt_millis(ms: 1000.0,hz: 9223372036854775808.0)!=9223372036854775808: return false
 	if pt_millis(ms: 1000.0,hz: 18446744073709551616.0)!=18446744073709551615: return false
 	return pt_millis(ms: 1.0,hz: 1.0)==1 and pt_millis(ms: 1.0,hz: 1000.0)==1
+
+@export_abi
+pub fn test_pt_parse_line_limit() -> bool:
+	var bytes: FixedArray[u8,65537]=fixed_new()
+	var small: FixedArray[u8,2]=fixed_new()
+	var t: FixedArray[u64,5]=fixed_new()
+	if pt_parse(s: bytes.as_slice().take(65536),edit tape: t.as_mut_slice(),edit text: small.as_mut_slice())!=24: return false
+	if pt_parse(s: bytes.as_slice(),edit tape: t.as_mut_slice(),edit text: small.as_mut_slice())!=23: return false
+	if pt_parse(s: b"12",edit tape: t.as_mut_slice().tail_mut(1),edit text: small.as_mut_slice())!=24: return false
+	if pt_parse(s: b"12",edit tape: t.as_mut_slice(),edit text: small.as_mut_slice().tail_mut(1))!=24: return false
+	return pt_parse(s: b"12",edit tape: t.as_mut_slice(),edit text: small.as_mut_slice())==0
