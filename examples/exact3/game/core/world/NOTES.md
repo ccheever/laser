@@ -266,3 +266,15 @@ K must choose the correct source, distinguish the two kinds of hits,
 and decide whether to publish and how many bytes to charge. The
 Counter replay independently compares the byte hash itself. The full
 adapter forwards actual encoded bytes to the K digest.
+
+## Resource checkpoints
+
+[observed] The registered Map and Values seed matched its original
+144 hash calls after adding a separate restore test. The new test
+calls restore or opens a checkpoint 24 times, including two empty
+slots, unchanged values, and a mix of marked and unmarked resources.
+The observer records resource identity only within a single call.
+The old and captured references both stay live while it assigns
+integer tokens. No address enters the trace. Each record has all slot
+marks and digest options before and after restore, followed by the
+ordered references held for later release. No new coverage yet.
