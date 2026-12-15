@@ -194,3 +194,50 @@ pub fn test_space_link_removal() -> u32:
 	let done=game_space_take(edit index:, rows:, edit cells:, edit links:, row: last)
 	if index.held!=0: return 8
 	return 0
+
+// Public status precedence is observable even when several fields are bad.
+pub fn test_space_query_refusals() -> u32:
+	facets no_gc
+	var raw: FixedArray[u8, 52]=fixed_new()
+	let z=game_space_zero()
+	let bad=SpacePoint3(x: f32_from_bits(0x7fc00001), y: 0.0, z: 0.0)
+	var r=game_space_request(data: raw.as_slice(), at: 0)
+	r.kind=11
+	r.a=bad
+	r.b=bad
+	r.maximum=-1.0
+	if game_space_validate(q: r)!=2: return 1
+	r.kind=6
+	if game_space_validate(q: r)!=3: return 2
+	r.a=z
+	if game_space_validate(q: r)!=4: return 3
+	r.b=z
+	if game_space_validate(q: r)!=6: return 4
+	r.kind=1
+	r.a=SpacePoint3(x: 1.0, y: 0.0, z: 0.0)
+	if game_space_validate(q: r)!=5: return 5
+	r.a=z
+	if game_space_validate(q: r)!=7: return 6
+	r.maximum=f64_from_bits(0x7ff8000000000000)
+	if game_space_validate(q: r)!=7: return 7
+	r.maximum=0.0
+	if game_space_validate(q: r)!=0: return 8
+	return 0
+
+pub fn test_space_batch_refusals() -> u32:
+	facets no_gc
+	var dst: FixedArray[u32, 1]=fixed_new()
+	var commands: FixedArray[u8, 104]=fixed_new()
+	dst[0]=41
+	let a=game_space_batch(data: b"x", requests: b"x", size: 0.0, coarse: 0, edit dst: dst.as_mut_slice())
+	if a.error!=1 or a.done!=0 or a.written!=0: return 1
+	let b=game_space_batch(data: b"x", requests: b"", size: 1.0, coarse: 1, edit dst: dst.as_mut_slice())
+	if b.error!=2 or dst[0]!=41: return 2
+	let c=game_space_batch(data: b"", requests: commands.as_slice().take(51), size: 1.0, coarse: 1, edit dst: dst.as_mut_slice())
+	if c.error!=2 or dst[0]!=41: return 3
+	let d=game_space_batch(data: b"", requests: commands.as_slice(), size: 1.0, coarse: 1, edit dst: dst.as_mut_slice())
+	if d.error!=10 or d.done!=1 or d.written!=1 or d.remaining!=0 or dst[0]!=0: return 4
+	commands[52]=11
+	let e=game_space_batch(data: b"", requests: commands.as_slice(), size: 1.0, coarse: 1, edit dst: dst.as_mut_slice())
+	if e.error!=2 or e.done!=1 or e.written!=1: return 5
+	return 0
