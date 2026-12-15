@@ -53,3 +53,5 @@ start=ends[j-1]	start=0
 b: n)<0.0	b: n)<=0.0
 if deep<=tol and	if deep<tol and
 or dst.len!=8: return 319	: return 319
+base: 0,mask: CO_TIES	base: 0,mask: CO_TIES^3
+for i in 1..<n:	for i in 2..<n:
