@@ -596,3 +596,27 @@ K returns. The test game selects Next and Source across Calculated.
 The result fault changes those two IDs to an empty sequence. This
 selection previously ran only in the private tests. Open game types
 and actual initializer execution are still Rust responsibilities.
+
+### Clean checkout results
+
+The whole check ran from a source export of 018eb99c2 with KPORT
+and LANE_ROOT unset. The export included the shared core, data and
+base snapshot trees. I compared the runner and K sources with the
+final tree, rerendered the replay, checked the five artifact hashes
+and both binary hashes, and verified the test totals against the logs.
+The [evidence](evidence.json) records 170 Rust vectors, 29 private
+tests and a separate Camp replay. All passed on the three native
+modes and Wasm. All 160 main edits and eight Camp edits failed the
+mutated tests as expected. All seven million generated comparisons
+agreed. The stock harvest passed 20 tests with one ignored.
+
+The original core tests passed 887 cases with 19 ignored and Drift
+passed 16. The unmodified content initializer test for eightfold
+sizes called gc_registration_supplied_ids. Skips and altered returns
+were detected across all 19 bindings. The alternate data and
+derive_names runs passed six cases and one case respectively, with
+eight accepted and eight refused calls. Their Rust-only controls
+passed with zero calls. The forced warning failed at declarations.rs
+line 348 with left "core/src/warn.rs" and right "core/tests/declarations.rs".
+The ordinary run retains its upstream ignore. The ledger passed for
+166 paths, with each of the six assigned paths counted exactly once.
