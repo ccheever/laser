@@ -10,5 +10,4 @@ panic.lsrk	23	>	>=	The entered branch has a nonempty validated UTF-8 chunk. Its 
 panic.lsrk	27	>	>=	The stored prefix comes from valid UTF-8 writes. Byte zero cannot be a continuation byte. Even if the scan reached zero it would stop there.
 reload.lsrk	87	0..<src.len	1..<src.len	Reviewer M03. Each accepted line needs a digit and a tab. For n bytes, n iterations can be needed only for single-byte lines, none of which adds a triple. Fewer iterations produce the same count and writes.
 reload.lsrk	106	i==src.len	false	At EOF the bounded outer loop terminates or sees i>=src.len before another read. The triples loan needs src.len+3 slots representable by u32.
-session.lsrk	11	>=	>	At equality the current length fits u32. Subtracting it from the request returns the same zero as the early return.
-session.lsrk	82	>	>=	Both signed zeros convert to integer zero after scaling. All other inputs including NaN take the same branch.
+session.lsrk	84	ns>=18446744073709551616.0	false	For ns at or above 2^64 including positive infinity the following branch subtracts 2^63 and saturates to i64::MAX. Adding 2^63 yields u64::MAX again. Smaller values never take the removed branch.
