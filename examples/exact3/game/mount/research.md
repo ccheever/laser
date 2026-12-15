@@ -20,3 +20,22 @@ These vectors do not measure OS timer accuracy or scheduling fairness.
 The host and device K sources are unmodified vendor snapshots. The external
 World, Recorder and FrameExecutor used by the integration tests remain
 real trait implementations supplied by the caller.
+
+## Ledger and first baseline
+
+The law driver reuses the Rust private ledger unchanged. Its test caller
+records the actual per-seed streams, including command-only frames and
+duplicate receipts. A rolling u64 comparison covers ordered picture times,
+grades, input readings, outcome counts and retained count. A collision is
+possible. The partial admission row instead compares each result directly.
+One FIFO replaces separate deques. Settlement compacts later stamps, making
+its worst-case move 703 words. The frame loan includes a second 704-word
+buffer for synchronous output. No timestamp payload is allocated per frame.
+
+[Raw pairs](oracle/baseline.txt) are the first forecast_due run. Alternate
+which implementation runs first and compare elapsed time for the same
+200,000 already-due deadlines with the update enabled, checking every tag.
+Neither loop allocates per wait. The size readout contrasts a full Rust host
+with K timing words alone, excluding the native callback and public storage
+both need. The timing includes different callback and ABI costs and heavy
+shared-host noise. It does not establish parity.

@@ -2,14 +2,14 @@ rust_path,rust_lines,kind,status,rung,k_paths,notes
 game/mount/src/channel.rs,509,src,untouched,0,,Pending
 game/mount/src/forecast.rs,184,src,partial,1,forecast.lsrk,Clock arithmetic and wait policy only
 game/mount/src/host.rs,55,src,untouched,0,,Pending
-game/mount/src/ledger.rs,319,src,untouched,0,,Pending
+game/mount/src/ledger.rs,319,src,partial,1,ledger.lsrk,Admission and presentation FIFO verified. Batch integration pending.
 game/mount/src/lib.rs,751,src,untouched,0,,Pending
 game/mount/src/lifecycle.rs,280,src,untouched,0,,Pending
 game/mount/src/record.rs,48,src,untouched,0,,Pending
 game/mount/src/windows.rs,215,src,untouched,0,,Pending
 game/mount/tests/drive.rs,263,test,untouched,0,,Pending
 game/mount/tests/forecast.rs,94,test,untouched,0,,Pending
-game/mount/tests/ledger/mod.rs,143,test,untouched,0,,Pending
+game/mount/tests/ledger/mod.rs,143,test,replayed,1,oracle/ledger.lsrk,Generated histories and partial admission
 game/mount/tests/mutations.rs,42,test,untouched,0,,Pending
 game/mount/tests/panic_teardown.rs,103,test,untouched,0,,Pending
 game/mount/tests/scheduling/confirmation.rs,1380,test,untouched,0,,Pending

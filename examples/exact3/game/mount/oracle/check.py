@@ -1,3 +1,4 @@
+from harvest import ledger,ledger_cases
 import os, sys, subprocess as sp, platform, json, re
 from pathlib import Path
 root=Path.cwd()
@@ -22,6 +23,14 @@ def oracle():
     for name,f in libs.items(): flags.extend(["--extern",name+"="+f,"-L","dependency="+str(Path(f).parent)])
     run("rustc","--edition=2021","-O",root/"oracle/forecast.rs",*flags)
     actual=run("./forecast")
+    rows=ledger(root,tmp,tree,run,flags)
+    (tmp/"ledger.txt").write_text(rows)
+    assert rows==(root/"oracle/ledger.txt").read_text()
+    if mode=="bench":
+        (tmp/"bench.rs").write_text((root/"oracle/bench.rs").read_text())
+        run("rustc","--edition=2021","-O","bench.rs","-L.","-lstatic=mount",*flags)
+        print(run("./bench"))
+        sys.exit()
     assert actual==(root/"oracle/forecast.txt").read_text()
 def forecast():
     for i,line in enumerate((root/"oracle/forecast.txt").read_text().splitlines()):
@@ -38,9 +47,12 @@ def forecast():
         yield f"\tif v{n}!={r} or gm_wall(epoch: {s}, now: {n})!={z}: return false\n"
         if r=="4": yield f"\tif buf[0]!={x} or buf[1]!={y}: return false\n"
         yield "\treturn true\n"
-if mode!="k": oracle()
-api=Path("forecast.lsrk").read_text()
-(tmp/"suite.lsrk").write_text(api+"".join(forecast()))
+api="".join(Path(f+".lsrk").read_text() for f in ["forecast","ledger"])
+(tmp/"api.lsrk").write_text(api)
+if mode!="k":
+    print(run(laser,"build","api.lsrk","--release","--lean","--emit-abi","abi","--static-lib","libmount.a")[:400])
+    oracle()
+(tmp/"suite.lsrk").write_text(api+"".join(forecast())+"".join(ledger_cases(root/"oracle")))
 v=json.loads(run(laser,"verify","suite.lsrk","--lean","--json"))
 assert v["ok"] and v["lean_certify_ok"]
 log=run(laser,"test","suite.lsrk")
