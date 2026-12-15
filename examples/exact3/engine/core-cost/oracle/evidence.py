@@ -29,6 +29,8 @@ for mode in ('reference','adapter'):
         failed|=code!=0
         detail=matches(label+'.log',r'^(LAW |CORE a note|test notes_memory_by_phase .*PHASE |PHASE |7 laws|assertion |  left:| right:|test .*FAILED|    \w+$|test result:|error:)')
         log[mode][test]=dict(exit=code,counts=suite(label+'.log'),output=detail)
+counted=matches('reference.counted.log','^COUNTED ')
+assert counted and counted==matches('adapter.counted.log','^COUNTED ')
 table=matches('reference.table.log','^(TABLE |LAW )')
 assert table==matches('adapter.table.log','^(TABLE |LAW )')
 vectors=Path('oracle/vectors.txt').read_text().splitlines()
@@ -45,7 +47,7 @@ data=dict(rust_pin=os.environ["EXACT3_PIN"],compiler=os.environ["K_PIN"],host=pl
                      kmutate=faults,grid_mutant=matches('fault','FAIL test_cc_grid')[0].strip(),
                      tests=matches('test','3-arm parity')[0].split(': ')[-1],wasm=lines('wasm-tests')[-1]),
           rung3=dict(commands=["cargo test --offline --locked --no-fail-fast -p exact-core-cost --tests -- --test-threads=1","bash oracle/observe.sh adapter","bash oracle/extra.sh {reference,adapter}","bash oracle/heap.sh","bash oracle/examples.sh {reference,adapter}","python3 oracle/bypass.py"],
-                     runs=log,cell_probes=lines('reference.cc_cells'),matched_table_lines=len(table),negative_control=lines('control'),dependents=0,
+                     runs=log,cell_probes=lines('reference.cc_cells'),matched_counted_lines=len(counted),matched_table_lines=len(table),negative_control=lines('control'),dependents=0,
                      status="blocked: no dependent, partial Rust bodies and macOS-only cases"))
 Path("evidence.json").write_text(json.dumps(data,indent=2)+"\n")
 if failed: sys.exit("Opt-in Rust tests failed. See evidence.json for both outcomes.")

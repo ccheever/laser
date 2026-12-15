@@ -78,6 +78,6 @@ revision objects, typed samples, error formatting and the generic
 product factories. Retained Rust bodies are explicit gaps. Generated
 bindings and source from pinned dependencies are excluded from port
 counts. The 13 implementation files contain 894 lines of K. Scaffolding
-is 1,164 lines under oracle/adapter, 1,264 in the other oracle scripts,
+is 1,164 lines under oracle/adapter, 1,268 in the other oracle scripts,
 helpers and test code, and 43 in check.sh. Data files, Cargo.lock and
 vendor files are excluded from these totals.

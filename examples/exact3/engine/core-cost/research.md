@@ -154,3 +154,24 @@ This does not reproduce the timed hold, the macOS launch, linker or
 peak policy, or the deciding and law readings. Test files with such
 gaps remain partial or untouched. There is no dependent manifest for
 rung 3. No shipping implementation was changed.
+
+## Audit procedure
+
+The main Cargo run uses unchanged test files and default case selection
+under debug assertions. Separate invocations include the ignored counted
+and table cases and the release-only heap test. For counted cases
+--show-output retains the individual work arrays even on success.
+The native reference and adapter must produce identical COUNTED, TABLE
+and LAW records. The test process exit codes are recorded separately.
+A match to a failing oracle is still a failure. The supplementary Linux
+comparison probe drops only the platform guard in its own copy.
+
+The scripts trim workspace membership in scratch and use the pinned lock
+subset from engine/cost. The wrapper strips debug information for the
+package under test to keep the duplicate builds within the local disk.
+Generated and pinned Rust bodies left in the staged crate are excluded
+from implementation counts. In particular these builds do not supply a
+release-size comparison of linked products. The source ledger counts
+files at their highest evidenced rung, even for partial rows. Seven
+files have differential evidence and two of those have complete K
+ownership. The rest of the crate cannot be substituted today.
