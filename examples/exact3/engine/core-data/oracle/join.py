@@ -26,3 +26,8 @@ def unit(spec):
 
 def join(paths):
     return ''.join(unit(path)+'\n' for path in paths)
+
+def owner_source():
+    decoder='vendor/engine/core-eval/strings.lsrk#'
+    return join([decoder+name for name in ('CE_BAD','ce_width','ce_scalar','ce_valid')]+
+                ['types.lsrk','due.lsrk','tickets.lsrk','charges.lsrk','owner.lsrk'])

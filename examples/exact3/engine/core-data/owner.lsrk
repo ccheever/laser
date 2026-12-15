@@ -98,6 +98,7 @@ owner CdBook:
 
 	// Lowering visits resources in index order. Rows are immutable after link.
 	fn link_terminal(id: u64) -> bool:
+		if terminal_rows.len>=2147483647: return false
 		if terminal_rows.len>0 and terminal_rows.at(terminal_rows.len-1)>=id: return false
 		return terminal_rows.push(id)
 
@@ -136,7 +137,9 @@ owner CdBook:
 	// 0 unchanged, 1 installed, 2 refused. Reserve before overwriting any byte.
 	fn replace_terminal(mode, images, printed: Slice[u8], colors: u32, log, seq: u64) -> u32:
 		let size=as_u64(mode.len)+as_u64(images.len)+as_u64(printed.len)
-		if size>4294967295 or colors>255: return 2
+		// The generated host binding lends at most i32::MAX bytes per call.
+		if size>2147483647 or colors>255: return 2
+		if not ce_valid(mode) or not ce_valid(images) or not ce_valid(printed): return 2
 		let n=as_u32(size)
 		let start=mode.len+images.len
 		if terminal_ready and terminal_colors==colors and terminal_log==log and terminal_seq==seq:

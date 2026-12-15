@@ -16,7 +16,7 @@ fn cd_generated_terminal_times() {
         mode: "fullscreen".into(), images: "blocks".into(), printed: format!("row-{:02}", i/2),
         colors: 24, log: u64::MAX - i/2, seq: i/2,
     }).collect();
-    let measure = |mut replace: &mut dyn FnMut(Sample) -> Option<Sample>| {
+    let measure = |replace: &mut dyn FnMut(Sample) -> Option<Sample>| {
         let mut checksum = 0u64;
         let now = Instant::now();
         for i in 0..20_000 {
@@ -28,7 +28,18 @@ fn cd_generated_terminal_times() {
         (now.elapsed().as_nanos(), checksum)
     };
     for round in 0..=16 {
-        let mut data: Data<true, true, true, true> = Data::default();
+        // Release builds have no test-only Data::default constructor.
+        let mut data = Data::<true,true,true,true> {
+            resources: vec![], viewport: None, terminal_surface: None, host_facts: None,
+            polls: None, local_slots: 0, failure_readers: vec![], mutation_by_slot: BTreeMap::new(),
+            next: 1, member_rows: 0, derive_cells: Default::default(), issued: vec![],
+            http: vec![], cancelled: vec![], retired: Readers::default(), live: HashMap::new(),
+            pending_failures: vec![], events: Events::default(), mutations: vec![],
+            due: Default::default(), sent: 0, refresh_writers: vec![],
+            #[cfg(debug_assertions)]
+            refresh_reads: Default::default(),
+            fetch_by_source: BTreeMap::new(), fetch_link: None, account: None,
+        };
         data.terminal_surface = Some(Box::new(Samples {
             rows: vec![], sample: inputs[31].clone(), project,
         }));

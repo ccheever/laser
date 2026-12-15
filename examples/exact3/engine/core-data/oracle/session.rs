@@ -28,6 +28,10 @@ fn main() {
     assert_eq!(s.replace_terminal(0,b"a",b"bcd",text,255,hi,u64::MAX),Ok(0));
     assert_eq!(s.replace_terminal(0,b"ab",b"cd",text,255,hi,u64::MAX),Ok(1));
     assert_eq!(s.replace_terminal(0,b"",b"",b"",256,0,0),Ok(2));
+    for (a,b,c) in [(&[0xc0,0x80][..],&[][..],&[][..]),
+                    (&[],&[0xed,0xa0,0x80],&[]), (&[],&[],&[0xf0])] {
+        assert_eq!(s.replace_terminal(0,a,b,c,0,0,0),Ok(2));
+    }
     assert_eq!(s.sample_len(0),Ok(6));
     assert_eq!(s.read_terminal(1,&mut bytes,&mut words), Ok(false));
     assert_eq!(s.read_terminal(0,&mut bytes[..5],&mut words), Ok(false));

@@ -2,7 +2,7 @@ from adapter.install import integrated
 from adapter.checks import original_checks
 from harvest import harvest
 from focus import focused
-from join import join
+from join import join, owner_source
 from native import native_env, complete
 import csv, hashlib, json, os, platform, re, shlex, shutil, subprocess, sys
 from pathlib import Path
@@ -51,7 +51,7 @@ def build():
     approved=proof["lean_approved_sites"]
     run(laser,"build",src,"--release","--lean","--static-lib",lib,"--emit-abi",abi)
     owner=scratch/"owner.lsrk"
-    owner.write_text(Path("types.lsrk").read_text()+Path("due.lsrk").read_text()+Path("tickets.lsrk").read_text()+Path("charges.lsrk").read_text()+Path("owner.lsrk").read_text())
+    owner.write_text(owner_source())
     audit(owner.read_text())
     own=json.loads(run(laser,"verify",owner,"--lean","--json"))
     assert own["ok"] and own["lean_certify_ok"]
