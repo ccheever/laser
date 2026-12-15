@@ -102,3 +102,36 @@ pub fn dt_clock_row_set(edit rows: Arena[DtMutationClock], id: u32, value: DtMut
 	requires id<rows.len
 	rows[id]=value
 	return true
+
+// walk::visits. Retain ranked test-ID visit counts with replacement at capacity.
+pub record DtVisitCount:
+	id: u32
+	count: u64
+
+pub fn dt_walk_visits_find(rows: Arena[DtVisitCount], id: u32, start: u32) -> u32:
+	requires start<=rows.len
+	for i in start..<rows.len:
+		let row=rows.at(i)
+		if row.id==id: return i
+	return 0xffffffff
+
+pub fn dt_walk_visits_put(edit rows: Arena[DtVisitCount], value: DtVisitCount, limit: u32) -> u32:
+	facets no_gc, fuel
+	requires rows.len<=limit
+	var at=rows.len
+	for i in 0..<rows.len:
+		let row=rows.at(i)
+		if row.id==value.id:
+			rows[i]=value
+			return i
+		if (row.id>value.id):
+			at=i
+			break
+	let count=rows.len
+	if count==limit: return 0xffffffff
+	if not rows.push(value): return 0xffffffff
+	for j in 0..<count-at:
+		let prev=rows.at(count-j-1)
+		rows[count-j]=prev
+	rows[at]=value
+	return at

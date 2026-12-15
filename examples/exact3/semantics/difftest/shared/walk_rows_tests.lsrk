@@ -1,4 +1,4 @@
-from "walk_rows.lsrk" import DtWalkInputs, dt_walk_inputs_add, dt_walk_inputs_find, dt_walk_inputs_set, DtAuthoredInput, dt_authored_input_put, dt_authored_input_find, dt_walk_row_add, dt_walk_row_find, dt_walk_row_set, DtMutationClock, dt_clock_row_add, dt_clock_row_find, dt_clock_row_set
+from "walk_rows.lsrk" import DtWalkInputs, dt_walk_inputs_add, dt_walk_inputs_find, dt_walk_inputs_set, DtAuthoredInput, dt_authored_input_put, dt_authored_input_find, dt_walk_row_add, dt_walk_row_find, dt_walk_row_set, DtMutationClock, dt_clock_row_add, dt_clock_row_find, dt_clock_row_set, DtVisitCount, dt_walk_visits_put, dt_walk_visits_find
 from "shared.lsrk" import DtWalk
 
 pub fn test_dt_walk_inputs_rows() -> u32:
@@ -76,5 +76,23 @@ pub fn test_dt_clock_row_rows() -> u32:
 	if dt_clock_row_find(rows:, cursor: item.cursor, start: 1)!=1: return 9
 	if dt_clock_row_find(rows:, cursor: item.cursor, start: 0)!=0: return 10
 	if rows.at(1).cursor!=item.cursor: return 11
+
+	return 0
+
+pub fn test_dt_walk_visits_rows() -> u32:
+	facets no_gc, fuel
+	var rows: Arena[DtVisitCount]=arena_new(0)
+	var item=DtVisitCount(id: 5, count: 6)
+	if dt_walk_visits_find(rows:, id: item.id, start: 0)!=0xffffffff: return 1
+	if dt_walk_visits_put(edit rows:, value: item, limit: 0)!=0xffffffff: return 2
+	if dt_walk_visits_put(edit rows:, value: item, limit: 2)!=0: return 3
+	var other=item
+	other.id=2
+	if dt_walk_visits_put(edit rows:, value: other, limit: 2)!=0: return 4
+	if dt_walk_visits_find(rows:, id: item.id, start: 0)!=1: return 5
+	if dt_walk_visits_find(rows:, id: other.id, start: 0)!=0: return 6
+	item.count=71
+	if dt_walk_visits_put(edit rows:, value: item, limit: 2)!=1 or rows.len!=2: return 7
+	if rows.at(1).count!=item.count: return 8
 
 	return 0

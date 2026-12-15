@@ -213,6 +213,7 @@ Import `shared/strings.lsrk` for `walk.rs`, `receipt.rs`, `verify.rs`. Use push 
 * For `verify.rs`, replace `verify::Found` with `DtFound` via `shared/receipts.lsrk`. Use `dt_found_row_` with add, find, set. Attach observations and predicate to the located script, preserving store-only findings.
 * For `verify.rs`, replace `verify::Located` with `DtLocated` via `shared/receipts.lsrk`. Use `dt_located_row_` with add, find, set. Retain path and span pairs for each delivered step.
 * For `walk.rs`, replace `settle::MutationClock` with `DtMutationClock` via `shared/walk_rows.lsrk`. Use `dt_clock_row_` with add, find, set. Resume the device clock at the last request count using the full counter width.
+* For `walk.rs`, replace `walk::visits` with `DtVisitCount` via `shared/walk_rows.lsrk`. Use `dt_walk_visits_` with put, find. Retain ranked test-ID visit counts with replacement at capacity.
 
 ### commands
 
