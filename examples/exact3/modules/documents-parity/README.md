@@ -16,7 +16,15 @@ The store's private index starts with next number, count and append cursor. Init
 
 Identity refusal takes priority over number exhaustion. K status 5 restores the checked Rust overflow panic before insertion. The streaming caller can supply one byte at a time. A zero-length read does not advance the cursor.
 
-For manifest open, lend at least one byte of text scratch per input byte. The scanner first uses this loan as a stack, then releases it for entry decoding. The separate policy helper uses a 127-frame local stack. Rust retains generic Serde derives for FileProtectionClass, FileStoragePolicy, KeptDocumentIdentity and KeptDocumentEntry. The vendored text is from base snapshot 001. Fields and number come from snapshot 005. Only the scratch join removes the import of the already joined fields file.
+For manifest open, lend at least one byte of text scratch per input byte. The scanner first uses this loan as a stack, then releases it for entry decoding. The separate policy helper uses a 127-frame local stack. Rust retains generic Serde derives for FileProtectionClass, FileStoragePolicy, KeptDocumentIdentity and KeptDocumentEntry. The adapter grows the open and save loans on demand. After hashing the input, K uses heapsort for unordered rows and retains the last entry for each number. Only the scratch join removes the import of the already joined fields file.
+
+## Audit checks
+
+Keep the repository's examples/exact3/base/snapshot directory available. Every mode reports matching snapshots for each vendored base file and requires the newest one. This revision uses 006.
+
+The full run compares SAF validation, multipart construction and reads, policy JSON and manifest open against the original Rust crate. The generator in oracle/differential.rs takes seed 7315309 and runs one million cases per listed operation. On a mismatch the assertion reports the case and input. Manifest errors include the message and position. The policy helper compares a tag or refusal. Its standalone parser uses a fixed stack. The public generic traits remain Rust.
+
+The unmodified crate tests and registry tests run with the K adapter. A separate test build records successful calls in the generated bindings. Each test in oracle/adapter/calls.rs has to fail for a missing call on the original Rust implementation and pass with K. The evidence records both lists.
 
 ## Reproduction
 
@@ -47,4 +55,4 @@ done
 
 ## Scaffolding
 
-The Rust vector and comparison harnesses use 487 lines, the benchmark 11, the adapter 375 and its supplemental tests 65. The three Python drivers use 291 lines, the Node runner 11 and the supplemental K tests 190. Generated ABI bindings stay in the build directory.
+The Rust vector and comparison harnesses use 771 lines, the benchmark 11, the adapter 398 and its supplemental tests 148. The three Python drivers use 366 lines, the Node runner 11 and the supplemental K tests 279. Generated ABI bindings stay in the build directory.

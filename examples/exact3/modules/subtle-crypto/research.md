@@ -35,3 +35,9 @@
 [observed] K now authenticates GCM windows with a running GHASH and byte count and computes PBKDF2 at aligned offsets. The host holds output until completion. Tests compare split calls and probe the 4 GiB carry and final legal counters. The AES probes use OpenSSL ECB on explicit counter blocks. The PBKDF2 probes use the Rust HMAC of salt followed by the big-endian block number for one iteration. This verifies offset behavior without allocating an entire large output.
 
 [observed] The final clean archive on compiler update 3 passed 125 reference and 29 supplemental cases on both native builds, Pilot and Wasm. It refused 33 fixed edits, passed six original unit tests and ten registry tests, plus four supplemental runtime tests. The 10,000-seal release benchmark medians were 1.882 ms in Rust and 12.373 ms in K with peak process RSS medians of 2,064,384 and 2,048,000 bytes. This shared-machine result gives no assurance about timing leakage.
+
+## Rounds 2 and 3
+
+[observed] The HMAC implementation and the Ed25519 implementation have separate SHA-512 finalization paths. A message at the HMAC boundary did not test the vendor hash. A 32-byte prefix and 80-byte message now reach that line in the vendor code. For PSS, an arbitrary damaged signature usually fails several checks. A masked padding bit flip in an otherwise valid block isolates the zero-padding test.
+
+[observed] The generated comparisons use a fixed seed to vary payloads, key and signature lengths, algorithm selections, tag bytes and DER fields. The reported counts include malformed input refusals. A valid signature verification costs much more than rejecting an invalid length. The SEC1 transcript and valid-answer vectors remain separate checks. Of 397 seeded edits, ten initially survived. Four had equivalent control flow and the other six are now refused by tests for the vendored Unicode routines.

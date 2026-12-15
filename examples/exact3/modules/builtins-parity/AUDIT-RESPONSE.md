@@ -13,3 +13,11 @@ The source row is partial at rung 3. Rust still derives Serialize and Deserializ
 ## B4 — boundary tests
 
 The Rust oracle includes seven and eight PNG signature bytes and a granted scheme ending in digit 9. The K test `test_bi_backend_capacity` checks the exact output loan and its short neighbor. All three reported edits are mandatory refusals in `oracle/mutations`. The full check rejects 19 edits. The default kmutate sample over both local implementations refused 77 of 80. The three equivalent changes in the codec are explained in `mutation-survivors.tsv`.
+
+## B-R2-1 and B-R2-2
+
+The reference vector comparison alone could pass when dispatch used Rust throughout. The full check now installs the same eight operation tests on the original crate and on the scratch adapter. Each original body must fail with a missing-call assertion. Each adapter operation must reach its named successful ABI return. Setup calls are excluded from the watched interval. The instrumented copy runs separately from the unchanged crate and registry tests.
+
+The old release operation scanned every outstanding token. K now uses open addressing, backward shift deletion and a load threshold of one half. K rehashes into a new loan on growth. The K tests cover wraparound, deletion, repeated release, growth and a denied short loan. The seeded Rust comparison acquires 50,000 tokens and releases them in FIFO order before mixing new, stale and random tokens.
+
+The generator also found that Rust ignores an unpaired surrogate in a skipped JSON value. The scanner now checks escape syntax there and requires paired surrogates for decoded strings. Both inputs are in the committed vectors. Generic SharePayload Serde traits and the WakeLockBackend visitor and diagnostics remain Rust. The source row stays partial.

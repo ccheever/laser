@@ -17,3 +17,14 @@ The source row is partial. Rust retains the public Serde derives for FileProtect
 ## D4 — runtime lookup
 
 The public get method calls `doc_get` directly and uses its returned span to decode the row. It returns None on the zero sentinel. The debug integration suite also checks the span against `doc_at`. The unchanged Rust store tests exercise this path through the linked K library.
+
+## D-R2-1 through D-R2-4
+
+The public store probe in oracle/store.rs first ran against the unmodified crate and the previous adapter. The previous adapter accepted both bad identity maps, refused compact stores and panicked while saving the 44th entry. The full check compares each transcript with the committed Rust result and with the other implementation.
+
+- D-R2-1. K requires the selected variant to be the first and only member. Both the extra key and the earlier ill-typed WindowsNtfs variant are refused with Rust's diagnostic. The fixed K tests include a one-member identity with whitespace around the colon.
+- D-R2-2. The Rust adapter grows the unpublished index and blob on the K short-storage status, then repeats open. The probe compares positional stores with 9, 10, 20 and 40 rows. K hashes incoming order before sorting unsorted entries by number and original offset. Duplicate numbers retain the last row.
+- D-R2-3. Save retries with a larger loan before any slicing on DOC_BAD. After 43 empty names the 3,888-byte name succeeds. The probe compares the returned URL length, file size, SHA-256 of the bytes, and the reopened count and name.
+- D-R2-4. The committed high-surrogate vector exercises the inclusive endpoint U+DBFF. The check changes the exclusive bound from 56320 to 56319. Additional vectors exercise invalid escapes, low surrogates, a control byte and an invalid second escape following a high surrogate.
+
+The source remains partial for the four public Serde derives and unverified diagnostics outside the compared grammar. Rust performs filesystem and reader calls. K decides the operation sequence, entry layout, lookup, serialization and checksum. The generated comparison uses Rust's public file open on every input and gives the same bytes to the adapter's in-memory open path. The public probe separately covers actual I/O on both sides.

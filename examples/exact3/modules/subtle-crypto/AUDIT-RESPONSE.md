@@ -15,3 +15,13 @@ The Rust oracle covers SHA-384 and SHA-512 HMAC messages of 112, 113 and 240 byt
 A single portable K slice cannot hold 2^32 bytes. The adapter now lends successive aligned windows for large GCM and PBKDF2 results. K carries the GHASH accumulator, authenticated byte count, CTR position and PBKDF2 block index. The host keeps the whole output private until success. An invalid final tag discards all earlier plaintext.
 
 The split-loan Rust comparison covers seal and open. The native supplemental test tampers with an earlier chunk and compares a multi-window derivation with one continuous derivation. Private counter tests use independent AES block answers from OpenSSL and Rust HMAC answers at offsets immediately before and at 2^32 and at the last legal block. Refusals cover misalignment, empty intermediate chunks and exhausted counters. No multi-gigabyte allocation was attempted. Other individual input slices, including AAD and passwords, must fit u32. This experimental code remains variable-time and unsuitable for production secrets.
+
+## C-R2-1a, C-R2-1b and C-R2-2
+
+The HMAC vectors alone exercised the segmented SHA-512 implementation. The new Ed25519 signing vector includes an 80-byte message following the 32-byte prefix. This takes the vendored hash to the 112-byte padding boundary. The check changes its padding offset from 144 to 143 in the declarations reachable from that signing test.
+
+The PSS test starts with a valid masked encoding. Flipping one bit immediately before the delimiter changes a zero padding byte while leaving the delimiter, salt and hash intact. Removing the padding byte check now lets that invalid encoding through and fails the test.
+
+The native check also substitutes the complete Rust implementation and requires a missing-call failure from each operation test, including encryption. The same tests then require successful calls to the named K bindings in the scratch adapter. The ordinary crate, registry and SEC1 comparisons run separately without instrumentation.
+
+Arithmetic and cryptographic decoding run in K. The host supplies entropy and memory. The implementation is variable-time, gives no secret-erasure guarantee and requires single input loans other than the windowed GCM message to fit u32. It is unsuitable for production keys.
