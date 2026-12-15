@@ -47,6 +47,14 @@ def program(name):
     return ''.join(body for n,body in sections.items() if n in chosen)
 
 if __name__=='__main__':
+    # A mutant can delete the zero-progress decoder guard. Pilot has
+    # fuel, but neither native test process has a fuel counter. Bound
+    # each process by CPU time, so a busy machine can still make progress.
+    if os.getenv('KMUTATE_ROOT'):
+        import resource
+        soft,hard=resource.getrlimit(resource.RLIMIT_CPU)
+        bound=min([60]+[n for n in (soft,hard) if n!=resource.RLIM_INFINITY])
+        resource.setrlimit(resource.RLIMIT_CPU,(bound,hard))
     src=Path(os.environ['TMPDIR'])/'focused.lsrk'
     src.write_text(program(sys.argv[1]))
     p=subprocess.run([os.environ['LASER'],'test',src,'--json'],cwd=src.parent,stdout=subprocess.PIPE)

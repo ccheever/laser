@@ -9,13 +9,15 @@ from join import root
 def key(row):
     return tuple(row[k] for k in ('file','line','was','became'))
 
-def sample(work):
+def sample(work, only=None):
     env=dict(os.environ,WEB_TYPES=str(root.parent/'types.lsrk'))
     report={}
     with (root/'mutation-survivors.tsv').open() as f:
         reasons={key(r):r['reason'] for r in csv.DictReader(f,delimiter='\t')}
     for path in sorted(root.glob('*.lsrk'),key=lambda p: (p.stem=='bytes',p.name)):
         name=path.stem
+        if only is not None and name not in only:
+            continue
         env["WEB_EDITS_DIGESTS"]=json.dumps(digests(path))
         n=40
         run='./check.sh shifts' if name=='paint_ranges' else './check.sh focus '+name
@@ -24,6 +26,8 @@ def sample(work):
                  '--jobs','2','--run',run,'--out',output.name]
         output.unlink(missing_ok=True)
         proc=subprocess.run([*command[:-1],str(output)],cwd=root,env=env)
+        if not output.is_file():
+            raise RuntimeError('kmutate produced no table for '+path.name+' (exit '+str(proc.returncode)+')')
         with output.open() as f:
             rows=list(csv.DictReader(f,delimiter='\t'))
         assert len(rows)==n and all(r['file']==path.name for r in rows)

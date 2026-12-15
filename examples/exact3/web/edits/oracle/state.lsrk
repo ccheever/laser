@@ -233,6 +233,17 @@ pub fn test_web_edits_private_proof() -> bool:
   q[33]=3
   if not web_edits_tokens(p: p.as_slice(), a: data, q: q.as_slice(), b: data, edit mask: mask.as_mut_slice()): return false
   if mask[0]!=1: return false
+  // A genuine token change must fail if either count or axis differs.
+  for i in 0..<4:
+    if i==0: q[4]=2
+    if i==1: q[5]=2
+    if i==2: p[6]=1
+    if i==3: q[6]=1
+    if web_edits_tokens(p: p.as_slice(), a: data, q: q.as_slice(), b: data, edit mask: mask.as_mut_slice()): return false
+    q[4]=1
+    q[5]=1
+    p[6]=0
+    q[6]=0
   p[34]=1
   p[35]=75
   p[36]=1
@@ -241,6 +252,9 @@ pub fn test_web_edits_private_proof() -> bool:
   p[39]=1
   if web_edits_reader(p: p.as_slice(), a: data, i: 34, mask: mask.as_slice())!=0: return false
   p[41]=WEB_EDITS_NONE
+  p[39]=0
+  if web_edits_reader(p: p.as_slice(), a: data, i: 34, mask: mask.as_slice())!=0: return false
+  p[39]=1
   return web_edits_reader(p: p.as_slice(), a: data, i: 34, mask: mask.as_slice())==2
 
 pub fn test_web_edits_dynamic_needle() -> bool:

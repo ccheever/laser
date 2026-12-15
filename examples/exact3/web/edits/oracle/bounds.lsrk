@@ -60,6 +60,8 @@ pub fn test_web_edits_mask_bounds() -> bool:
   let marks=m.as_slice().take(0)
   if web_edits_normalize(p: p.as_slice(), q: q.as_slice(), mask: marks, insert: true, same: false, edit ops: ops.as_mut_slice().take_mut(3))!=-1: return false
   if web_edits_normalize(p: p.as_slice(), q: q.as_slice(), mask: marks, insert: true, same: false, edit ops: ops.as_mut_slice().take_mut(6))!=-1: return false
+  q[2]=1
+  if web_edits_normalize(p: p.as_slice(), q: q.as_slice(), mask: marks, insert: false, same: true, edit ops: ops.as_mut_slice())!=-3: return false
   p[18]=1
   p[19]=192
   p[8]=18
