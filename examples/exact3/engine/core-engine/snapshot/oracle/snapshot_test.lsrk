@@ -103,6 +103,12 @@ pub fn test_ce_snapshot_lexical_path() -> bool:
 	if ce_dev_style_snapshot_view_site_path(frames: frames.as_slice(), keys: keys.as_slice(), leaf: 3, edit path: path.as_mut_slice())!=2: return false
 	if path[0]!=1 or path[1]!=3 or path[2]!=1 or path[3]!=0 or path[4]!=9 or path[5]!=14: return false
 	if ce_dev_style_snapshot_view_site_path(frames: frames.as_slice(), keys: keys.as_slice().take(2), leaf: 3, edit path: path.as_mut_slice())!= -2: return false
+	// Reject a forward link to a real, terminating frame before trying
+	// a cycle. A missing parent-order check must fail without hanging.
+	frames[8]=3
+	frames[15]=0
+	if ce_dev_style_snapshot_view_site_path(frames: frames.as_slice(), keys: keys.as_slice(), leaf: 2, edit path: path.as_mut_slice())!= -2: return false
+	frames[8]=1
 	frames[15]=3
 	return ce_dev_style_snapshot_view_site_path(frames: frames.as_slice(), keys: keys.as_slice(), leaf: 3, edit path: path.as_mut_slice())== -2
 
