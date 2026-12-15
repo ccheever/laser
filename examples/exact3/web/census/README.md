@@ -34,3 +34,8 @@ Run `RUST_TREE=/path/to/exact3 ./check.sh` in the configured port environment.
 The first benchmark is one_handler on a repeated stream of counts including
 0, 1, 2 and u32::MAX. Compare optimized calls with the same returned error
 bytes, alternating order and reporting raw elapsed times and peak RSS.
+
+The first slice implements one_handler. The isolated Rust comparison
+runs its unchanged method with the edited handler counts from census_tests,
+boundary cases and a fixed seed. Linking the crate is still pending.
+The Rust harness and benchmark total 50 lines. There is no adapter yet.

@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "${BASH_SOURCE[0]}")"
+: "${LASER:?}" "${LASER_LEAN_CHECK:?}" "${LASER_CACHE_DIR:?}" "${CARGO_TARGET_DIR:?}"
+export TMPDIR="$CARGO_TARGET_DIR/census/tmp"
+mkdir -p "$TMPDIR" "$LASER_CACHE_DIR"
+export CARGO_PROFILE_TEST_DEBUG=0 CARGO_NET_OFFLINE=true RUST_TEST_THREADS=2
+if ! command -v wasm-ld >/dev/null; then
+    host=$(rustc -vV | sed -n "s/^host: //p")
+    linker="$(rustc --print sysroot)/lib/rustlib/$host/bin/rust-lld"
+    for name in wasm-ld wasm-ld-$(clang -dumpversion | cut -d. -f1); do
+        ln -sf "$linker" "$TMPDIR/$name"
+    done
+    export PATH="$TMPDIR:$PATH"
+fi
+python3 -B oracle/check.py "$@"
