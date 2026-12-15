@@ -567,8 +567,8 @@ by the private reference method. Adding the import fixed Rust E0433.
 
 The reference runs rows_mapped from class.rs verbatim. It observes
 style lookup order and errors through the supplied function, uses no
-covering or choice service, and pairs empty style arms. Panicking
-service fixtures ensure those tests never reach a hidden fallback.
+covering or choice service, and pairs empty style arms. Empty arms in those
+cases isolate lookup from projection and choice creation.
 Direct style rows include duplicate colours and inherited attributes
 that the node overrides. The 484 inputs cover duplicate class names,
 missing styles, invalid expression arms, Unicode names, empty names,
@@ -585,3 +585,22 @@ the projection checkpoint. The first 48 inputs of each family caught
 22. Two edits first failed with inputs 48 through 239. Four needed
 later windows. The replay in evidence.json records the actual test
 names, with local numbers starting at zero for this batch.
+
+## Pairing projected class rows
+
+K walks the first arm and then the second, skipping names written by
+the node or already emitted. When a list side default was applied,
+the leading row can be the first authored row on the right, while the
+last row supplies the value and the last authored row supplies the
+choice origin. Outside that mode every row can supply the origin.
+The search takes quadratic time, with five staging words per input row.
+
+In 448 additional cases, rows_mapped ran with prearranged projected
+arms, distinct identifier occurrences and an empty unwritten table.
+The covering fixture supplies the requested side rows unchanged. The
+choice service records the supplied source spans. The harness checks
+ordered source, value and choice indices for repeated names, absent
+arms, overrides, and written and unwritten occurrences. The 60 focused
+three-arm tests passed. Lean approved 3,274 of 5,268 sites. The adapter
+still combines expressions, handles missing styleable properties and
+asks the selection producer to build its choice tree.

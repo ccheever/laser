@@ -162,3 +162,27 @@ pub fn test_cl_styles_class_select_bounds() -> bool:
   if cl_styles_class_select(kinds: single, left: b"A", right: b"", reply: 3, edit dst: dst.as_mut_slice())!=CL_TAGS_BAD: return false
   if cl_styles_class_select(kinds: single, left: b"ABC", right: b"", reply: 2, edit dst: dst.as_mut_slice())!=CL_TAGS_BAD: return false
   return cl_styles_class_select(kinds: single, left: b"AB", right: b"", reply: 2, edit dst: dst.as_mut_slice())==cl_tags_failure(p: 3, size: 2)
+
+fn cl_styles_test_pairs(input: Slice[u8], split: u32, expected: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  let own=input.tail(2).take(as_u32(input[1]))
+  let arms=input.tail(2+own.len)
+  var picks: FixedArray[u32,64]=fixed_new()
+  let n=cl_styles_class_pairs(own:, arms:, split:, grouped: input[0]==1, edit picks: picks.as_mut_slice())
+  if n!=expected.len: return false
+  for i in 0..<n:
+    if expected[i]==255:
+      if picks[i]!=CL_NONE: return false
+    else if picks[i]!=as_u32(expected[i]):
+      return false
+  return true
+
+pub fn test_cl_styles_class_pair_bounds() -> bool:
+  facets no_gc, fuel
+  let arms=b"\x01\x02\x00\x00\x00xy"
+  var picks: FixedArray[u32,5]=fixed_new()
+  for i in 1..<arms.len:
+    if cl_styles_class_pairs(own: b"", arms: arms.take(i), split: 0, grouped: true, edit picks: picks.as_mut_slice())!=CL_NONE: return false
+  if cl_styles_class_pairs(own: b"", arms:, split: 2, grouped: true, edit picks: picks.as_mut_slice())!=CL_NONE: return false
+  if cl_styles_class_pairs(own: b"", arms:, split: 1, grouped: true, edit picks: picks.as_mut_slice().take_mut(4))!=CL_NONE: return false
+  return cl_styles_class_pairs(own: b"", arms:, split: 1, grouped: true, edit picks: picks.as_mut_slice())==5

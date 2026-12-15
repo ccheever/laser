@@ -379,3 +379,19 @@ seeds += [
     ('class_select','part: b"` in this file"','part: b"` in this module"'),
     ('class_select','part: b"/")\n  n=cl_put(edit dst:, pos: n, part: right)','part: b"+")\n  n=cl_put(edit dst:, pos: n, part: right)'),
 ]
+seeds += [
+    ('class_pairs','if j<index: return 0','if j<=index: return 0'),
+    ('class_pairs','if j<split:\n        first=j','if j<=split:\n        first=j'),
+    ('class_pairs','if not grouped or authored: origin_a=j','if not grouped and authored: origin_a=j'),
+    ('class_pairs','if not grouped or authored: origin_b=j','if grouped or authored: origin_b=j'),
+    ('class_pairs','and origin_b==CL_NONE: lead=j','and origin_b!=CL_NONE: lead=j'),
+    ('class_pairs','if grouped and not written and authored','if grouped and written and authored'),
+    ('class_pairs','let authored=arms[p]==1','let authored=arms[p]==0'),
+    ('class_pairs','picks[1]=first','picks[1]=second'),
+    ('class_pairs','picks[2]=second','picks[2]=first'),
+    ('class_pairs','picks[3]=origin_a','picks[3]=first'),
+    ('class_pairs','picks[4]=origin_b','picks[4]=second'),
+    ('class_pairs','if held==0:\n      let count=cl_class_pair','if held!=0:\n      let count=cl_class_pair'),
+    ('class_pairs','if picks.len<5: return CL_NONE','if picks.len<=5: return CL_NONE'),
+    ('class_pairs','if split>index: return CL_NONE','if split>=index: return CL_NONE'),
+]

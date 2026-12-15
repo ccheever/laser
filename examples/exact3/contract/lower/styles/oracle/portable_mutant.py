@@ -14,6 +14,7 @@ families = {
     'class': ['axes'],
     'absolute': ['absolute'],
     'class_select': ['class_select'],
+    'class_pairs': ['class_pairs'],
     'class_project': ['class_project'],
     'class_defaults': ['class_defaults'],
     'shorthands': ['rows', 'long', 'trim'],

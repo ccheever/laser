@@ -41,6 +41,8 @@ def prepare(work):
     shutil.copyfile(here/'projection_cases.rs',work/'projection_cases.rs')
     (work/'class_mapped.rs').write_text(section('class',"pub(crate) fn rows_mapped<", "/// What `a`'s rows are"))
     (work/'select_input.rs').write_text((here/'adapter/class_select.rs').read_text().split('pub fn find(')[0])
+    (work/'pair_input.rs').write_text((here/'adapter/class_pairs.rs').read_text().split('pub fn pairs(')[0])
+    shutil.copyfile(here/'pair_cases.rs',work/'pair_cases.rs')
     shutil.copyfile(here/'select_cases.rs',work/'select_cases.rs')
     (work/'class_body.rs').write_text(section('class','fn absent(', '/// `a` as one attribute per row'))
     (work/'class_input.rs').write_text((here/'adapter/class_defaults.rs').read_text().split('pub(crate) fn absent(')[0])

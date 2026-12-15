@@ -2787,5 +2787,22 @@
     "vectors": {
       "class_select": 484
     }
+  },
+  "pairs": {
+    "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+    "compiler_sha256": "3e03256ac2f69c817556f71294c0e8d42bf2496925555f6ff98c8bc654693062",
+    "commands": [
+      "laser verify styles.lsrk --lean",
+      "laser build styles.lsrk --release --lean --static-lib libstyles.a --emit-abi abi",
+      "laser test new.lsrk (oracle/check.py replay with the listed vector families and all private probes)"
+    ],
+    "source_sha256": "105a16084731890d956944e0f5e1f10ee3ca50e509b0a55bdc4d70352dc969ec",
+    "vectors_sha256": "1361fd41923f85b8a30f04cc1a5356dba6c981757219a9cf1227493315b72f39",
+    "approved": 3274,
+    "residual": 1994,
+    "tests": 60,
+    "vectors": {
+      "class_pairs": 448
+    }
   }
 }

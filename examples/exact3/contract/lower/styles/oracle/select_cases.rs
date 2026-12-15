@@ -7,8 +7,13 @@ mod wire {
 }
 struct Lowerer<'a>(&'a ());
 impl Lowerer<'_> {
-    fn class_with_sides(&self, _: &[Attr], _: &[Attr], _: Span) -> Result<Vec<Attr>, LowerError> {
-        unreachable!("no covering service in selection cases")
+    fn class_with_sides(
+        &self,
+        _: &[Attr],
+        rows: &[Attr],
+        _: Span,
+    ) -> Result<Vec<Attr>, LowerError> {
+        Ok(rows.to_vec())
     }
 }
 pub mod grouped {
@@ -19,25 +24,29 @@ pub mod grouped {
 }
 pub mod selection {
     use super::*;
-    pub struct Choice;
+    pub struct Choice(pub u8, pub u8);
     impl Choice {
-        pub fn row(_: &Expr, _: Span) -> Self {
-            unreachable!()
+        pub fn row(_: &Expr, span: Span) -> Self {
+            Self((span.line - 120) as u8, 255)
         }
         pub fn unwritten(_: Span) -> Self {
-            unreachable!()
+            Self(255, 255)
         }
         pub fn choose(
             _: Expr,
-            _: Self,
-            _: Self,
+            a: Self,
+            b: Self,
             _: Option<Span>,
             _: Option<Span>,
         ) -> Result<Self, LowerError> {
-            unreachable!()
+            Ok(Self(a.0, b.0))
         }
     }
 }
+mod pair_wire {
+    include!("pair_input.rs");
+}
+include!("pair_cases.rs");
 use contract_syntax::state::state_of;
 include!("class_body.rs");
 fn longhands(_: &Attr) -> Option<Vec<Attr>> {

@@ -478,3 +478,19 @@ the final response. The high word describes the next action.
 Codes 5 through 7 write a diagnostic ID, NUL and the message. The low
 word is the number of bytes written. All ones refuses invalid input,
 an impossible reply or an insufficient buffer.
+
+### Pairing class arms
+
+Call cl_styles_class_pairs on the projected rows from by_row. Supply
+own in the same format as class_find. For every row of the first arm
+and then the second, pack one written byte (0 or 1), a u32 little-endian
+length and the UTF-8 name. Pass the first arm's count as split. Set
+grouped when the list or scroll side defaults were applied. Reserve
+five u32 words per input row for picks.
+
+The return value counts words. Discard picks on CL_NONE. Every five
+words describe one output in order. All indices are zero-based across
+the concatenated arms. The first selects the source row. The next two
+select the left and right values. CL_NONE requests absent on that side.
+The last two select the left and right choice origins, with CL_NONE
+requesting an unwritten choice at the source span.

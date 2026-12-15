@@ -555,3 +555,15 @@ The 192-input release verified 10,366 of 17,571 sites on 006.
 The lower adapter passed 205 default cases and reached both class
 operations. The lower trace must now contain both markers. The
 corresponding 006 tag group passed its full standalone driver.
+
+## Positioning and conditional classes on base 006
+
+The f871cbfb9 aggregate built 193 inputs. Lean approved 10,562 of
+17,844 sites. The adapter passed 208 lower and 179 origin cases,
+including five normally ignored cases, plus the separate spelling
+probe. The subsequent 195-input build passed 205 default lower tests
+and its trace now includes class_absolute, class_find and class_select.
+Require those calls in the stock lower suite. A direct longhand
+projection is still covered by differential cases only. See the
+[style study](styles/research.md) for what the projection retains
+in Rust and which checkpoints have complete mutation runs.

@@ -18,6 +18,7 @@ def replace(text, signature, body):
 
 
 def install_styles(lower, tag_data):
+    shutil.copyfile(here/'class_pairs.rs',lower/'lower_pairs_k.rs')
     shutil.copyfile(here/'class_select.rs',lower/'lower_select_k.rs')
     shutil.copyfile(here/'absolute.rs',lower/'lower_absolute_k.rs')
     shutil.copyfile(here/'class_projection.rs',lower/'lower_projection_k.rs')
@@ -30,6 +31,7 @@ def install_styles(lower, tag_data):
         file.write('\nmod lower_choice_k;\n')
         file.write('\nmod lower_computed_k;\n')
         file.write('\nmod lower_fold_graph;\n')
+        file.write('\nmod lower_pairs_k;\n')
         file.write('\nmod lower_select_k;\n')
         file.write('\nmod lower_absolute_k;\n')
         file.write('\nmod lower_projection_k;\n')
@@ -60,6 +62,28 @@ def install_styles(lower, tag_data):
     let Expr::Ternary(cond,yes,no,span)=&c.value else { unreachable!() };
     let (Expr::Ident(a,_),Expr::Ident(b,_))=(&**yes,&**no) else { unreachable!() };
 ''' + text[sides:finish] + '    Ok(Some((label, rows)))' + text[end:]
+            start=text.index('            for s in sa.iter().chain(&sb)',sides)
+            end=text.index('                // @ref',start)
+            text=text[:start]+'''            let sources: Vec<_> = sa.iter().chain(&sb).collect();
+            let picks=crate::lower_pairs_k::pairs(&keys,&sa,&sb,grouped);
+            for item in picks.chunks_exact(5) {
+                let s=sources[item[0] as usize];
+                let side=|id:u32| if id==u32::MAX {
+                    absent(s, unwritten, *span).unwrap_or(Expr::None(*span))
+                } else {
+                    sources[id as usize].value.clone()
+                };
+                let (va,vb)=(side(item[1]),side(item[2]));
+''' + text[end:]
+            start=text.index('                    let choice = |side:',start)
+            end=text.index('                    choices.insert(',start)
+            text=text[:start]+'''                    let choice=|id:u32,value:&Expr| if id==u32::MAX {
+                        crate::selection::Choice::unwritten(s.span)
+                    } else {
+                        crate::selection::Choice::row(value,sources[id as usize].span)
+                    };
+''' + text[end:]
+            text=text.replace('choice(&sa, &va)','choice(item[3], &va)').replace('choice(&sb, &vb)','choice(item[4], &vb)')
             start=text.index('fn may_hold_absolute(')
             opening=text.index('{',start)+1
             end=text.index('\n    }',opening)
