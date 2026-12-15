@@ -67,6 +67,16 @@ fn vector_replay_refusal(s,want: Slice[u8]) -> bool:
 	if as_u32(r)!=32 or (r>>32)!=as_u64(want.len): return false
 	return base_compare(a: dst.as_slice().take(want.len),b: want)==0
 
+fn vector_replay_segment_count(s,want: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var w=vector_Writer(pos: 0,size: 0,err: 0)
+	var dst: FixedArray[u8,256]=fixed_new()
+	let _=vector_path_count(count: s.read_u32_le(0),edit dst: dst.as_mut_slice(),edit w:)
+	var n=as_u32(w.size)
+	if w.err!=0:
+		n=vector_encode_error(result: (w.size<<32)|as_u64(w.err),edit dst: dst.as_mut_slice())
+	return n==want.len and base_compare(a: dst.as_slice().take(n),b: want)==0
+
 fn vector_replay_overflow(s,want: Slice[u8]) -> bool:
 	facets no_gc, fuel
 	var words: FixedArray[u32,512]=fixed_new()
@@ -443,3 +453,19 @@ fn test_vector_private_geometry_capacity() -> bool:
 	g[6]=0x3f000000
 	if vector_geometry_segments(g: g.as_slice(),edit dst: dst.as_mut_slice().take_mut(44))!=0: return false
 	return vector_geometry_segments(g: g.as_slice(),edit dst: dst.as_mut_slice())==45
+
+fn vector_replay_region(s,want: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,4096]=fixed_new()
+	let kind=as_u32(s[0])
+	let has_key=s[1]!=0
+	let n=s.read_u32_le(2)
+	let key=s.tail(6).take(n)
+	let detail=s.tail(6+n)
+	let first=vector_region_reason(kind:,has_key:,key:,ready: false,detail: b"",edit dst: dst.as_mut_slice())
+	if (first==0xffffffff)!=(s[2+4+n]!=0): return false
+	let arg=detail.tail(1)
+	if want.len>0:
+		if vector_region_reason(kind:,has_key:,key:,ready: true,detail: arg,edit dst: dst.as_mut_slice().take_mut(want.len-1))!=0: return false
+	let result=vector_region_reason(kind:,has_key:,key:,ready: true,detail: arg,edit dst: dst.as_mut_slice().take_mut(want.len))
+	return result==want.len+1 and base_compare(a: dst.as_slice().take(want.len),b: want)==0

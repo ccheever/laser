@@ -196,15 +196,65 @@ fn la_lanes_valid(row: Slice[u64]) -> bool:
 fn la_lanes_key(node: LaNodeKey) -> u64:
 	return (as_u64(node.generation)<<32)|as_u64(node.index)
 
+// Word 2 points to the index [capacity, size, first, buckets...]. A slot
+// holds the next hash link, key, refs and packed previous/next iteration
+// links. Iteration stays proportional to live entries after removals.
+fn la_lanes_bucket(table, cap: u32, key: u64) -> u32:
+	return table+3+(as_u32(la_lists_finish(key))&(cap-1))
+
 fn la_lanes_link(a: Slice[u64], node: LaNodeKey) -> u32:
 	facets fuel
+	let table=as_u32(a[2])
+	if table==0: return 2
 	let key=la_lanes_key(node)
-	var link: u32=2
+	var link=la_lanes_bucket(table:, cap: as_u32(a[table]), key:)
 	while a[link]!=0:
 		let p=as_u32(a[link])
 		if a[p+1]==key: break
 		link=p
 	return link
+
+fn la_lanes_first(a: Slice[u64]) -> u32:
+	if a.len<3 or a[2]==0: return 0
+	return as_u32(a[as_u32(a[2])+2])
+
+fn la_lanes_reserve(edit a: Slice[u64]) -> bool:
+	facets fuel
+	let old=as_u32(a[2])
+	var cap: u32=4
+	var count: u64=0
+	if old!=0:
+		count=a[old+1]
+		if count<a[old]: return true
+		cap=as_u32(count)*2
+	let t=la_lists_alloc(edit a:, base: 3, words: cap+3)
+	if t==0: return false
+	a[t]=as_u64(cap)
+	a[t+1]=count
+	var p=la_lanes_first(a:)
+	a[t+2]=as_u64(p)
+	for i in 0..<cap: a[t+3+i]=0
+	while p!=0:
+		let head=la_lanes_bucket(table: t, cap:, key: a[p+1])
+		a[p]=a[head]
+		a[head]=as_u64(p)
+		p=as_u32(a[p+3])
+	a[2]=as_u64(t)
+	if old!=0:
+		let _=la_lists_free(edit a:, slot: old)
+	return true
+
+fn la_lanes_remove(edit a: Slice[u64], link, p: u32) -> void:
+	facets fuel
+	let t=as_u32(a[2])
+	a[link]=a[p]
+	let prev=as_u32(a[p+3]>>32)
+	let next=as_u32(a[p+3])
+	if prev==0: a[t+2]=as_u64(next)
+	else: a[prev+3]=(a[prev+3]&0xffffffff00000000)|as_u64(next)
+	if next!=0: a[next+3]=(as_u64(prev)<<32)|(a[next+3]&0xffffffff)
+	a[t+1]=a[t+1]-1
+	let _=la_lanes_release(edit a:, slot: p)
 
 fn la_fragment_arena_lanes_record(a: Slice[u64], node: LaNodeKey) -> u32:
 	facets fuel
@@ -231,22 +281,36 @@ fn la_fragment_arena_set_lanes_record(edit a: Slice[u64], node: LaNodeKey, row: 
 		return LA_LISTS_NONE
 	let link=la_lanes_link(a:, node:)
 	let old=as_u32(a[link])
-	var next: u64=0
-	if old!=0: next=a[old]
-	var p: u32=0
-	if row.len!=0:
-		if not la_lanes_valid(row): return LA_LISTS_NONE
-		p=la_lists_alloc(edit a:, base: 3, words: row.len+4)
-		if p==0: return LA_LISTS_NONE
-		a[p]=next
-		a[p+1]=la_lanes_key(node)
-		a[p+2]=1
-		a[p+3]=as_u64(row.len)
-		for i in 0..<row.len: a[p+4+i]=row[i]
-		next=as_u64(p)
-	a[link]=next
+	if row.len==0:
+		if old!=0:
+			let _=la_lanes_remove(edit a:, link:, p: old)
+			let table=as_u32(a[2])
+			if a[table+1]==0:
+				a[2]=0
+				let _=la_lists_free(edit a:, slot: table)
+		return 0
+	if not la_lanes_valid(row): return LA_LISTS_NONE
+	let p=la_lists_alloc(edit a:, base: 3, words: row.len+4)
+	if p==0: return LA_LISTS_NONE
 	if old!=0:
-		let _=la_lanes_release(edit a:, slot: old)
+		let _=la_lanes_remove(edit a:, link:, p: old)
+	else:
+		if not la_lanes_reserve(edit a:):
+			let _=la_lists_free(edit a:, slot: p)
+			return LA_LISTS_NONE
+	let t=as_u32(a[2])
+	let key=la_lanes_key(node)
+	let head=la_lanes_bucket(table: t, cap: as_u32(a[t]), key:)
+	let first=as_u32(a[t+2])
+	a[p]=a[head]
+	a[p+1]=key
+	a[p+2]=1
+	a[p+3]=as_u64(first)
+	if first!=0: a[first+3]=(as_u64(p)<<32)|(a[first+3]&0xffffffff)
+	for i in 0..<row.len: a[p+4+i]=row[i]
+	a[head]=as_u64(p)
+	a[t+1]=a[t+1]+1
+	a[t+2]=as_u64(p)
 	return p
 
 fn la_lanes_container(a: Slice[u64], slot: u32) -> LaNodeKey:
@@ -254,10 +318,15 @@ fn la_lanes_container(a: Slice[u64], slot: u32) -> LaNodeKey:
 
 fn la_lanes_pop_one(edit a: Slice[u64]) -> bool:
 	facets fuel
-	if a.len<3 or a[2]==0: return false
-	let p=as_u32(a[2])
-	a[2]=a[p]
-	let _=la_lanes_release(edit a:, slot: p)
+	let p=la_lanes_first(a:)
+	if p==0: return false
+	let node=la_lanes_container(a:, slot: p)
+	let link=la_lanes_link(a:, node:)
+	let _=la_lanes_remove(edit a:, link:, p:)
+	let table=as_u32(a[2])
+	if a[table+1]==0:
+		a[2]=0
+		let _=la_lists_free(edit a:, slot: table)
 	return true
 
 fn la_fragment_arena_evict_lanes_records(edit a: Slice[u64], gone: Slice[u64]) -> void:
@@ -283,3 +352,69 @@ fn la_lane_item_list_partial_eq(a: Slice[u64], left: LaLaneItemList, b: Slice[u6
 		if x.value.start_lane!=y.value.start_lane or x.value.span!=y.value.span: return false
 		if x.value.stack_start!=y.value.stack_start or x.value.outer_stack!=y.value.outer_stack: return false
 	return true
+
+// One formatting step emits the header (first step), a single item or
+// the footer. The sink needs at most 320 bytes regardless of list size.
+fn la_lane_text(edit dst: Slice[u8], at: u32, text: Slice[u8]) -> u32:
+	facets fuel
+	for i in 0..<text.len: dst[at+i]=text[i]
+	return at+text.len
+
+fn la_lane_number(edit dst: Slice[u8], at: u32, value: i64) -> u32:
+	facets fuel
+	var p=at
+	var n=as_u32(value)
+	if value<0:
+		dst[p]=45
+		p=p+1
+		n=as_u32(0-value)
+	var end=p+1
+	var x=n
+	while x>=10:
+		end=end+1
+		x=x/10
+	var j=end
+	while j>p:
+		j=j-1
+		dst[j]=as_u8(48+n%10)
+		n=n/10
+	return end
+
+fn la_lane_item_list_debug_fmt(a: Slice[u64], list: LaLaneItemList, index: u32, pretty: bool, edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if dst.len<320 or index>list.count: return 0
+	var at: u32=0
+	if index==0:
+		at=la_lane_text(edit dst:, at:, text: b"LaneItemList {")
+		if pretty: at=la_lane_text(edit dst:, at:, text: b"\x0a    chunks: [")
+		else: at=la_lane_text(edit dst:, at:, text: b" chunks: [")
+	if index==list.count:
+		if pretty and index!=0: at=la_lane_text(edit dst:, at:, text: b"\x0a    ")
+		if pretty: at=la_lane_text(edit dst:, at:, text: b"],\x0a    len: ")
+		else: at=la_lane_text(edit dst:, at:, text: b"], len: ")
+		at=la_lane_number(edit dst:, at:, value: as_i64(index))
+		if pretty: return la_lane_text(edit dst:, at:, text: b",\x0a}")
+		return la_lane_text(edit dst:, at:, text: b" }")
+	if index!=0 and not pretty: at=la_lane_text(edit dst:, at:, text: b", ")
+	if index%64==0:
+		if pretty: at=la_lane_text(edit dst:, at:, text: b"\x0a        ")
+		at=la_lane_text(edit dst:, at:, text: b"[")
+	let item=la_lane_item_list_get(a:, list:, index:).value
+	if pretty: at=la_lane_text(edit dst:, at:, text: b"\x0a            LaneItemRecord {\x0a                start_lane: ")
+	else: at=la_lane_text(edit dst:, at:, text: b"LaneItemRecord { start_lane: ")
+	at=la_lane_number(edit dst:, at:, value: as_i64(item.start_lane))
+	if pretty: at=la_lane_text(edit dst:, at:, text: b",\x0a                span: ")
+	else: at=la_lane_text(edit dst:, at:, text: b", span: ")
+	at=la_lane_number(edit dst:, at:, value: as_i64(item.span))
+	if pretty: at=la_lane_text(edit dst:, at:, text: b",\x0a                stack_start: ")
+	else: at=la_lane_text(edit dst:, at:, text: b", stack_start: ")
+	at=la_lane_number(edit dst:, at:, value: as_i64(item.stack_start))
+	if pretty: at=la_lane_text(edit dst:, at:, text: b",\x0a                outer_stack: ")
+	else: at=la_lane_text(edit dst:, at:, text: b", outer_stack: ")
+	at=la_lane_number(edit dst:, at:, value: as_i64(item.outer_stack))
+	if pretty: at=la_lane_text(edit dst:, at:, text: b",\x0a            },")
+	else: at=la_lane_text(edit dst:, at:, text: b" }")
+	if index%64==63 or index+1==list.count:
+		if pretty: return la_lane_text(edit dst:, at:, text: b"\x0a        ],")
+		return la_lane_text(edit dst:, at:, text: b"]")
+	return at

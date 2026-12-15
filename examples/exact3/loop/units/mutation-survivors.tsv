@@ -38,3 +38,19 @@ wide.lsrk	5	4	5	The extra low bit is zero on the preceding blocking row. Its gat
 wide.lsrk	22	1	2	Moving n private slots by one still fits in the zeroed 2n-word region for n positive. Empty inputs access no slots.
 wide.lsrk	22	6	7	The last n zeroed words serve exactly as well as the first n. Both loops use the same base.
 wide.lsrk	26	3	2	The gate tags are absent 0 false 1 true 2. Mask 2 maps false to absent and only 2 still passes.
+files.lsrk	19	<	<=	A dot at the start of the basename leaves an empty stem. Every accepted suffix is nonempty.
+command_lines.lsrk	18	0	1	The Cargo profile message uses only status 2. That branch does not inspect the kind.
+margin.lsrk	12	20	21	An unsigned u64 has at most twenty decimal digits. The additional byte is outside the emitted prefix.
+margin.lsrk	66	20	21	An unsigned u64 has at most twenty decimal digits. The additional byte is outside the emitted prefix.
+margin.lsrk	67	20	21	An unsigned u64 has at most twenty decimal digits. The additional byte is outside the emitted prefix.
+scope.lsrk	28	<	<=	Before the first separator end is the argument count. After it end is the index of a previous argument. Neither equals the current index.
+review.lsrk	4	4	5	The extra byte is inside a nonempty message. The payload copy immediately overwrites it before the caller can observe it.
+review.lsrk	17	20	21	An unsigned u64 needs at most twenty digits. Only the decimal prefix is copied.
+review.lsrk	18	0	1	Only a measured value above the ceiling uses the digit count. That branch assigns the actual count first.
+covered.lsrk	87	>	>=	The boundary size is rejected by either this guard or the following capacity check. The required path includes at least one more byte and both yield error 2.
+covered.lsrk	87	0xffffffff	0xfffffffe	The boundary size is rejected by either this guard or the following capacity check. The required path includes at least one more byte and both yield error 2.
+covered.lsrk	87	0xffffffff	0x100000000	The boundary size is rejected by either this guard or the following capacity check. The required path includes at least one more byte and both yield error 2.
+membership.lsrk	44	not selected	true	Scanning the remaining members cannot clear a successful match or issue an additional host request.
+membership.lsrk	77	>	>=	The only extra write is at index one for a root of /. The first byte of the nonempty relative manifest immediately overwrites it.
+membership.lsrk	77	root.len>1	true	The only extra write is at index one for a root of /. The first byte of the nonempty relative manifest immediately overwrites it.
+membership.lsrk	77	1	0	The only extra write is at index one for a root of /. The first byte of the nonempty relative manifest immediately overwrites it.

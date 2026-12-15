@@ -4,6 +4,18 @@ import os, re, subprocess
 d=Path(os.environ['S'])
 src=(d/'suite.lsrk').read_text()
 mutations=[
+('R01','bundles','if ga_contains(mask:, enc: tag): return 831','if false: return 831'),
+('R03','bundles','if b[p+28]==6 and as_u32(b[p+33])!=enc: return 824','if false: return 824'),
+('R04','models','if srgb!=(j==0 or j==3): return 836','if srgb!=(j==0): return 836'),
+('R05','models',' or as_u32(cat[first+33])!=info[2]: return 836',': return 836'),
+('R06','models','if cat[56+prev*64]==5 or prev<idx: break','if cat[56+prev*64]==5: break'),
+('R07','probe','if mask>7 or (mask&held)!=held:','if (mask&held)!=held:'),
+('R13','owner','if start>end or end>state[1]: return 827','if end>state[1]: return 827'),
+('R15','bundles','if nr>(b.len-p)/12: return 820','if nr>(b.len-p)/13: return 820'),
+('P01','probe','if rows[(base+half)*6]<=id: base=base+half','if rows[(base+half)*6]<id: base=base+half'),
+('P02','probe','		if row[0]<=id: range[0]=range[2]','		if row[0]<id: range[0]=range[2]'),
+('RF1','wide','as_u64(height)>0x3fffffffffffffff','as_u64(height)>=0x3fffffffffffffff'),
+('RF1_row','wide','if ga_pixel_overflow(width: info[0], height: rows): return 841','if ga_pixel_overflow(width: info[0], height: rows): return 827'),
 ('N03','manual','border*2>as_u64(w)','border*2>=as_u64(w)'),
 ('N04','wire_160','a>256','a>257'),
 ('N05','wire_160','n>65535','n>65536'),

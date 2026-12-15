@@ -19,6 +19,9 @@ use std::time::Instant;
 mod stock_discover;
 #[allow(dead_code, unused_imports)]
 mod stock_tree;
+// K's JSON replies, numbers read exactly (oracle/adapter/kjson.rs).
+mod kjson;
+use kjson::kjson;
 
 #[link(name = "all", kind = "static")]
 unsafe extern "C" {}
@@ -111,12 +114,7 @@ impl KBuf {
             let req = (code >> 32) as u32;
             let data = &self.output[..len];
             if req == 0 {
-                return serde_json::from_slice(data).unwrap_or_else(|e| {
-                    panic!(
-                        "bad K JSON on cmd {command}: {e} for {:?}",
-                        String::from_utf8_lossy(data)
-                    )
-                });
+                return kjson(data);
             }
             let name = std::str::from_utf8(data).unwrap();
             let (next_rc, next_bytes) = on_io(req, name);
@@ -936,8 +934,16 @@ fn gen_toml_val(rng: &mut Rng, depth: usize) -> String {
         4 => concat!("'", "''multi\nlit''", "'").into(),
         5 => "true".into(),
         6 => "false".into(),
-        7 => (*rng.pick(&["0", "42", "-7", "+5", "1_000", "0x1f", "0o77", "0b1010"])).into(),
-        8 => (*rng.pick(&["3.14", "-0.5", "1e10", "1.5e-2", "inf", "nan"])).into(),
+        7 => (*rng.pick(&[
+            "0", "42", "-7", "+5", "1_000", "0x1f", "0o77", "0b1010",
+            // Each side of i64, u64, i128 and u128, where toml's visitors differ.
+            "9223372036854775807", "9223372036854775808", "-9223372036854775808", "-9223372036854775809",
+            "18446744073709551615", "18446744073709551616", "0xffff_ffff_ffff_ffff", "+18446744073709551615",
+            "170141183460469231731687303715884105727", "170141183460469231731687303715884105728",
+            "-170141183460469231731687303715884105728", "-170141183460469231731687303715884105729",
+            "340282366920938463463374607431768211455", "340282366920938463463374607431768211456",
+        ])).into(),
+        8 => (*rng.pick(&["3.14", "-0.5", "1e10", "1.5e-2", "inf", "nan", "-inf", "1e300", "1e400", "-1e400", "5e-324", "2e-400", "-0.0", "1.7976931348623157e308", "1.7976931348623159e308"])).into(),
         9 => (*rng.pick(&["\"src/\"", "\"src/lib.rs\"", "\"\"", "2026-12-15"])).into(),
         10 => {
             let n = rng.usize(4);

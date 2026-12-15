@@ -19,16 +19,16 @@ def ops():
 
 GEOM="lib destination types turn path builders stroke raster clip blur gpu_blur positions".split()
 FAMILIES={
-    "path":{0,1,15,23,24}, "stroke":{2,20}, "raster":{3,18,26}, "clip":{4,5,11,12,21},
+    "path":{0,1,15,23,24,28}, "stroke":{2,20,27}, "raster":{3,18,26}, "clip":{4,5,11,12,21},
     "blur":{6,7,19,25}, "gpu_blur":{8,9,10,22}, "builders":{13,14}, "turn":{14},
-    "positions":{16,17}, "types":{0,1,2,3,7,9,14,16,17}
+    "positions":{16,17}, "types":{0,1,2,3,7,9,14,16,17,27,28}
 }
 ENGINE={
     "shaders":"shader layout entry","resources":"pipeline offset passes","encode":"capacity fits instance steps",
     "color":"ink diminish","gpu":"session steps","bindings":"create descriptor destroy","passes":"passes",
     "list":"style diminish list admit route run","atlas":"bank pad",
 }
-DRIVER={"driver":"turn dim setup finish queue room upload shade merge advance command bytes",
+DRIVER={"driver":"work turn dim setup finish queue room upload shade merge advance command bytes",
         "producer":"work pair placed room","uploads":"pending"}
 
 def geometry(modes, selected=None):
@@ -46,7 +46,9 @@ def geometry(modes, selected=None):
         branch=[b for b in arms if b and (mode in map(int,re.findall(r"mode==(\d+)",b.split(':')[0])) or (mode<2 and b.startswith("\tif mode<2:")))]
         assert len(branch)==1
         body+=f"\nfn gp_replay_{mode}("+header+branch[0]+"\tif remaining[0]!=left:"+check
-    for line,t in zip(rows,replay.generate("\n".join(rows)),strict=True):
+    tests=list(replay.generate("\n".join(rows)))
+    assert len(rows)==len(tests)
+    for line,t in zip(rows,tests):
         body+=t.replace("gp_replay(",f"gp_replay_{line.split()[0]}(")
     return body
 

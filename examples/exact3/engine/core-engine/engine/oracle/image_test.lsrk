@@ -1,0 +1,37 @@
+
+@export_abi
+fn test_ce_image_limits() -> bool:
+	facets fuel
+	if ce_image_room(7)!=CD_NONE or ce_image_room(8)!=0: return false
+	if ce_image_room(45)!=0 or ce_image_room(46)!=9: return false
+	if ce_image_room(524288)!=124164 or ce_image_room(524289)!=CD_NONE: return false
+	if ce_image_room(4294967304)!=CD_NONE: return false
+	if ce_image_validator(s:b"",pos:CD_NONE)!=0: return false
+	if ce_image_header(flags:5,text:b"Bearer {secret:token}")!=13: return false
+	if ce_image_header(flags:13,text:b"fr")!=13: return false
+	return ce_image_header(flags:5,text:b"secret:") == 5
+
+@export_abi
+fn test_ce_image_rows() -> bool:
+	facets fuel
+	let wire=KEPT_WIRE
+	let spans=KEPT_SPANS
+	let names=b"\x01\x00\x00\x00a\x02\x00\x00\x00bc"
+	var types: FixedArray[u32,6]=fixed_new()
+	types[2]=CD_NONE
+	var fields: FixedArray[u32,1]=fixed_new()
+	var resources: FixedArray[u32,8]=fixed_new()
+	resources[2]=5
+	resources[4]=5
+	resources[6]=5
+	var rows: FixedArray[u32,36]=fixed_new()
+	let room=ce_image_room(as_u64(wire.len))
+	if room<18 or room>36: return false
+	let short=ce_image_decode(s:wire,account:b"",scoped:false,types:types.as_slice(),fields:fields.as_slice().take(0),resources:resources.as_slice(),names:,edit rows:rows.as_mut_slice().take_mut(room-1))
+	if short!=CD_NONE or rows[0]!=0: return false
+	let count=ce_image_decode(s:wire,account:b"",scoped:false,types:types.as_slice(),fields:fields.as_slice().take(0),resources:resources.as_slice(),names:,edit rows:rows.as_mut_slice().take_mut(room))
+	if count!=2: return false
+	for i in 0..<18:
+		if rows[i]!=spans.read_u32_le(i*4): return false
+	resources[6]=13
+	return ce_image_decode(s:wire,account:b"",scoped:false,types:types.as_slice(),fields:fields.as_slice().take(0),resources:resources.as_slice(),names:,edit rows:rows.as_mut_slice())==CD_NONE

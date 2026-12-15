@@ -41,7 +41,8 @@ fn ch_page(edit h: Slice[u64], source, c, page: u32) -> u32:
 		if not ca_starts(h:, v: as_u32(h[pos]), prefix: as_u32(h[span])): return ca_fail(edit h:, code: CA_PAGE)
 		let k=ca_position_key(edit h:, c:, pos:)
 		if k==0: return 0
-		if ca_cmp(h:, a: as_u32(h[bounds]), b: k)>0 or ca_cmp(h:, a: k, b: as_u32(h[bounds+1]))>=0: return ca_fail(edit h:, code: CA_PAGE)
+		if ca_cmp(h:, a: as_u32(h[bounds]), b: k)>0: return ca_fail(edit h:, code: CA_PAGE)
+		if ca_cmp(h:, a: k, b: as_u32(h[bounds+1]))>=0: return ca_fail(edit h:, code: CA_PAGE)
 		let id=ca_key(edit h:, c:, key: as_u32(h[pos+1]))
 		if id==0: return 0
 		h[seen+1+i]=as_u64(id)

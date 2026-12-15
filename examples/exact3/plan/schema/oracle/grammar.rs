@@ -1,8 +1,11 @@
 // Seeded comparisons against the pinned digest module and build functions.
 // Reference declarations and the literal Rust row module come from the pin.
 extern crate alloc;
+#[path = "adapter/digest.rs"]
+mod bridge;
 mod digest;
 include!("reference.rs");
+include!("projection.rs");
 use schema_rows::schema as k;
 use serde_json::Value;
 use std::panic::catch_unwind;
@@ -77,7 +80,7 @@ fn document(i: usize, r: usize) -> Vec<u8> {
     data
 }
 
-fn compare_json(data: &[u8], counts: &mut [usize; 14]) {
+fn compare_json(data: &[u8], counts: &mut [usize; 20]) {
     let n = data.len() * 3 + 128;
     let mut ends = vec![0; n];
     let mut clean = vec![0; n];
@@ -122,6 +125,22 @@ fn compare_json(data: &[u8], counts: &mut [usize; 14]) {
             "Value {mode} {encoded:?}"
         );
         counts[8 + mode as usize * 2 + usize::from(value_want.is_none())] += 1;
+        // The table API accepts any Value, including an explicit null.
+        let table = &value["tables"][0];
+        let ops = &value["opcodes"];
+        let expected = if mode == 2 {
+            catch_unwind(|| digest::table_digest(table, ops)).ok()
+        } else {
+            value_want
+        };
+        let observed = catch_unwind(|| match mode {
+            0 => bridge::digest(value.clone()),
+            1 => bridge::core_abi_digest(value.clone()),
+            _ => bridge::table_digest(table, ops),
+        })
+        .ok();
+        assert_eq!(observed, expected, "cells {mode} {encoded:?}");
+        counts[14 + mode as usize * 2 + usize::from(expected.is_none())] += 1;
         let mut answer = [123];
         let status =
             k::plan_schema_digest(data, mode, 0, &mut ends, &mut clean, &mut tmp, &mut answer)
@@ -207,15 +226,18 @@ fn compare_build(i: usize, r: usize, counts: &mut [usize; 6]) {
     if i % 19 == 3 {
         raw.insert(r % raw.len(), (i / 19) as u8);
     }
-    let ok = serde_json::from_slice::<Value>(&raw)
+    let expected = serde_json::from_slice::<Value>(&raw)
         .ok()
         .and_then(|v| serde_json::from_value::<Schema>(v).ok())
-        .is_some_and(|schema| catch_unwind(|| validate(&schema)).is_ok());
+        .filter(|schema| catch_unwind(|| validate(schema)).is_ok());
+    let ok = expected.is_some();
+    let mut ends = [0; 1024];
+    let mut text = [0; 1024];
     let result = k::plan_schema_generate(
         &raw,
         0,
-        &mut [0; 1024],
-        &mut [0; 1024],
+        &mut ends,
+        &mut text,
         &mut [0; 1024],
         &mut [0; 8192],
     )
@@ -224,6 +246,18 @@ fn compare_build(i: usize, r: usize, counts: &mut [usize; 6]) {
         result != -1 && (result > 0) == ok,
         "schema {raw:?}, Rust {ok}, K {result}"
     );
+    if let Some(expected) = expected {
+        assert_eq!(
+            Token {
+                text: &text,
+                ends: &ends,
+                start: 0
+            }
+            .project(),
+            expected,
+            "projection {raw:?}"
+        );
+    }
     counts[2 + usize::from(!ok)] += 1;
 }
 
@@ -240,6 +274,12 @@ impl rows::Row for Sample {
         ])
     }
 }
+impl schema_rows::Row for Sample {
+    const LAYOUT: &'static [u8] = b"1248";
+    fn project(cells: &[u64]) -> Self {
+        Self(cells.try_into().unwrap())
+    }
+}
 fn compare_rows(bytes: &'static [u8], r: usize, counts: &mut [usize; 4]) {
     let layout = b"1248";
     let mut rows = rows::Rows::<Sample>::lent(bytes);
@@ -253,8 +293,10 @@ fn compare_rows(bytes: &'static [u8], r: usize, counts: &mut [usize; 4]) {
     let ok = k::plan_schema_wire_row(bytes, layout, i as u32, &mut cells).unwrap();
     assert_eq!(ok.then_some(Sample(cells)), expected, "row {i} {bytes:?}");
     counts[usize::from(!ok)] += 1;
-    // Materialization only accepts complete frames. Test insufficient
+    // Ignore any incomplete final row as Rust does. Test insufficient
     // destination credit as well as reading back every published cell.
+    let mut bridge = schema_rows::Rows::<Sample>::lent(bytes);
+    assert_eq!(bridge.to_mut(), rows.to_mut(), "loan {bytes:?}");
     let mut dst = [0; 16];
     let credit = if r % 7 == 0 { 3 } else { 16 };
     let n = k::plan_schema_rows_unpack(bytes, layout, &mut dst[..credit]).unwrap();
@@ -270,13 +312,51 @@ fn compare_rows(bytes: &'static [u8], r: usize, counts: &mut [usize; 4]) {
     }
 }
 
+fn projection_cases() -> usize {
+    let cases = std::fs::read("validate.bin").unwrap();
+    let mut input = &cases[..];
+    let mut projected = 0;
+    while !input.is_empty() {
+        let n = u32::from_le_bytes(input[..4].try_into().unwrap()) as usize;
+        let raw = &input[5..5 + n];
+        if input[4] != 0 {
+            let mut ends = vec![0; n];
+            let mut text = vec![0; n];
+            let size = k::plan_schema_generate(
+                raw,
+                1,
+                &mut ends,
+                &mut text,
+                &mut vec![0; n + 64],
+                &mut vec![0; 2_000_000],
+            )
+            .unwrap();
+            assert!(size > 0, "projection size {size}");
+            let reference: Schema =
+                serde_json::from_value(serde_json::from_slice(raw).unwrap()).unwrap();
+            assert_eq!(
+                Token {
+                    text: &text,
+                    ends: &ends,
+                    start: 0
+                }
+                .project(),
+                reference
+            );
+            projected += 1;
+        }
+        input = &input[5 + n..];
+    }
+    projected
+}
+
 fn main() {
     // Expected Rust panic paths are counted as refusals. Restore the
     // normal hook on failure to print the very first differing input.
     let old = std::panic::take_hook();
     std::panic::set_hook(Box::new(|_| {}));
     let mut seed = 0x5c48_2026_1215_u64;
-    let mut json_counts = [0; 14];
+    let mut json_counts = [0; 20];
     let mut build_counts = [0; 6];
     let mut row_counts = [0; 4];
     static POOL: std::sync::OnceLock<Vec<u8>> = std::sync::OnceLock::new();
@@ -286,7 +366,7 @@ fn main() {
         if let Err(e) = catch_unwind(std::panic::AssertUnwindSafe(|| {
             compare_json(&document(i, r), &mut json_counts);
             compare_build(i, r, &mut build_counts);
-            compare_rows(&pool[i..i + 15 * (r % 5)], r, &mut row_counts);
+            compare_rows(&pool[i..i + r % 61], r, &mut row_counts);
         })) {
             std::panic::set_hook(old);
             eprintln!(
@@ -299,6 +379,6 @@ fn main() {
     std::panic::set_hook(old);
     println!(
         "{}",
-        serde_json::json!({"json":json_counts,"build":build_counts,"rows":row_counts})
+        serde_json::json!({"json":json_counts,"build":build_counts,"rows":row_counts,"projected":projection_cases()})
     );
 }

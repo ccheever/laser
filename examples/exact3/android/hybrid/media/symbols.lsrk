@@ -1,0 +1,85 @@
+from "text.lsrk" import base_compare, base_validate
+
+const AH_VECTOR_PREFIX: Slice[u8]=b"exact-vec:"
+
+// Round in binary32 first. Fixed decimal precision then rounds the
+// exact widened value, including halfway ties. Integral values use
+// Rust's saturating i32 conversion.
+fn ah_symbol_num(v: f32,edit dst: Slice[u8],p: u32) -> u32:
+	facets fuel
+	let scale: f32=1000.0
+	let small: f32=0.0001
+	var x=f32_from_bits(base_roundf(f32_to_bits(v*scale)))/scale
+	if x==SVG_ZERO: return sc_byte(edit dst:,pos:p,c:48)
+	let near=f32_from_bits(base_roundf(f32_to_bits(x)))
+	var frac: u32=3
+	if x-near<small and near-x<small:
+		if near>=2147483648.0: return sc_copy(edit dst:,pos:p,s:b"2147483647")
+		if near<=-2147483648.0: return sc_copy(edit dst:,pos:p,s:b"-2147483648")
+		x=near
+		frac=0
+	var tmp: FixedArray[u8,48]=fixed_new()
+	let n=num_float(edit dst:tmp.as_mut_slice(),pos:0,bits:f64_to_bits(f32_to_f64(x)),mode:3,frac:)
+	var end=as_u32(n)
+	if frac!=0:
+		while end>0 and tmp[end-1]==48: end-=1
+		if end>0 and tmp[end-1]==46: end-=1
+	return sc_copy(edit dst:,pos:p,s:tmp.as_slice().take(end))
+
+fn ah_symbol_path(s: Slice[u8],edit rows: Slice[u32],edit cmds: Slice[u32],edit dst: Slice[u8],start: u32) -> u32:
+	facets fuel
+	var p=start
+	var a: u32=0
+	while a<s.len:
+		let b=svg_find(s:,start:a,c:59)
+		let t=svg_trim(s:,lo:a,hi:b)
+		a=b
+		if a<s.len: a+=1
+		if t.lo==t.hi: continue
+		let path=svg_parse_d(s:s.tail(t.lo).take(t.hi-t.lo),edit rows:,edit cmds:)
+		if path.full: return SC_SHORT
+		if not path.whole: return 0
+		for i in 0..<path.segments:
+			let at=i*7
+			let kind=rows[at]
+			if kind==4:
+				p=sc_copy(edit dst:,pos:p,s:b"Z;")
+				continue
+			var c: u8=77
+			var off: u32=5
+			if kind==2: c=76
+			if kind==3:
+				c=67
+				off=1
+			p=sc_byte(edit dst:,pos:p,c:)
+			for j in off..<7:
+				if j!=off: p=sc_byte(edit dst:,pos:p,c:44)
+				p=ah_symbol_num(v:f32_from_bits(rows[at+j]),edit dst:,p:)
+			p=sc_byte(edit dst:,pos:p,c:59)
+	if p==start: return 0
+	return p
+
+@export_abi
+pub fn ah_symbols_encode_symbol(s: Slice[u8],edit view: Slice[u8],edit d: Slice[u8],edit rows: Slice[u32],edit cmds: Slice[u32],edit dst: Slice[u8]) -> u32:
+	facets fuel
+	let flags=sc_symbol(s:,platform:2,op:3,edit dst:view)
+	if flags==SC_NONE or (flags&1)==0: return 0
+	let n=sc_symbol(s:,platform:2,op:2,edit dst:view)
+	let m=sc_symbol(s:,platform:2,op:1,edit dst:d)
+	if n==SC_NONE or m==SC_NONE: return 0
+	if n==SC_SHORT or m==SC_SHORT: return SC_SHORT
+	let box=svg_parse_view_box(view.take(n))
+	if not box.ok or box.width<=SVG_ZERO or box.height<=SVG_ZERO: return 0
+	var p=sc_copy(edit dst:,pos:0,s:AH_VECTOR_PREFIX)
+	p=ah_symbol_num(v:box.x,edit dst:,p:)
+	p=sc_byte(edit dst:,pos:p,c:44)
+	p=ah_symbol_num(v:box.y,edit dst:,p:)
+	p=sc_byte(edit dst:,pos:p,c:44)
+	p=ah_symbol_num(v:box.width,edit dst:,p:)
+	p=sc_byte(edit dst:,pos:p,c:44)
+	p=ah_symbol_num(v:box.height,edit dst:,p:)
+	p=sc_byte(edit dst:,pos:p,c:44)
+	p=sc_byte(edit dst:,pos:p,c:as_u8(48+(flags>>1)))
+	p=sc_byte(edit dst:,pos:p,c:58)
+	if p==SC_SHORT: return p
+	return ah_symbol_path(s:d.take(m),edit rows:,edit cmds:,edit dst:,start:p)
