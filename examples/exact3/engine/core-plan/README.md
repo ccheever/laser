@@ -71,7 +71,9 @@ work. For binary installs outside the coordinated environment set LASER_COMMIT
 and EXACT3_PIN to the full revisions.
 
 The index check first verifies fresh Rust answers byte for byte,
-replays them with K and builds the persistent library. It tests mutated
+replays them with K and builds the persistent library. A million
+seeded calls compare the native index with Rust after each edit,
+including the full fingerprint, logical work and every refusal. It tests mutated
 source copies and runs stock and adapted tests in separate trees. The default returns nonzero on any
 failure, including the stock census discrepancy documented in research.
 Use `./check.sh differential` for rungs 1 and 2 only. The last run writes
@@ -174,7 +176,7 @@ It exposes the subset used by this workspace's tests. The stock crate
 continues to supply the remaining plan and session behavior.
 
 Scaffolding counts exclude TSV vectors and generated bindings. The
-root oracle has 4,171 lines and the index Rust adapter has 624. The
+root oracle has 4,347 lines and the index Rust adapter has 624. The
 session oracle has 8,394 lines and its adapter has 1,754 lines of Rust
 and 1,149 lines of Python. The unchanged regions fixture adds 134 lines
 of Rust and 10 lines of Python. The unchanged route table adapter adds

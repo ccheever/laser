@@ -1416,3 +1416,25 @@ An exhausted four-row replacement charges 16 entries, including
 the retarget from position 1 to 2. Indexed replacement charges
 six. The armed splice charges 26. The accepted reorder needs no
 new generation. All four targeted mutations were detected.
+
+## Mixed index operations
+
+The generated test uses independent Rust and K indices. The seed
+4914d6d3cc1ef891 selects 10,000 batches of 100 mixed operations.
+It checks the response and charge, then the membership, total and
+complete fingerprint after every call. The keys include equal
+FNV hashes, nul, newline, different UTF-8 widths and empty strings.
+The first run compared fingerprints periodically and on refusals.
+Checking each one localized a mismatch to batch 49, step 73.
+Resize kept a row whose old height was smaller than the gap.
+The requested negative zero survived as the clamp operand. K now
+uses the same normalized gap for kept rows and the stored estimate.
+
+The next difference was in batch 768, step 83. A same-capacity
+splice overflowed and the old order survived. Rust refilled the
+previous heights at the centre of the tree. K had restored the old
+head, preserving the total but changing future sum grouping. K now
+reuses the provisional nodes, resets the buckets and reconstructs
+the surviving leaves at their new offsets. The rejected keys are
+discarded. An armed operation retains the original tree until
+rollback or disarm. Both fixes have small native and wasm32 cases.

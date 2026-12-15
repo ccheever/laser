@@ -556,6 +556,29 @@ fn edge_trace(height: f64, names: &[&str], method: &str) {
 include!("observer.rs");
 
 pub fn traces() {
+    // A kept row shorter than the previous gap clamps at the new
+    // canonical zero even when the caller supplied a negative zero.
+    let mut t = Trace::new("zero_gap", 1.);
+    t.replace(&["one"], None);
+    t.do_op(26, &[bits(2.), bits(10.)]);
+    t.do_op(26, &[bits(3.), bits(-0.), 0]);
+    t.inspect();
+    // The failed fill uses the same eight leaves as the uncentred
+    // order after a push. Refill moves the old head from two to one.
+    let mut t = Trace::new("refill", 1.);
+    t.replace(&["a", "b", "c", "d"], None);
+    t.do_op(26, &[bits(f64::MAX), bits(0.), 0, 1, 2, 3]);
+    t.step(5, "tail", &[]);
+    assert_eq!(t.idx.tree.head, 2);
+    t.do_op(1, &[]);
+    t.splice(5, 5, &[("overflow", None)]);
+    assert_eq!(t.idx.tree.head, 1);
+    t.inspect();
+    t.do_op(3, &[]);
+    assert_eq!(t.idx.tree.head, 2);
+    t.inspect();
+    t.splice(5, 5, &[("overflow", None)]);
+    t.inspect();
     // Reach the last two generations without 2^64 public operations.
     // The setup frame is consumed by the private replay only.
     for (name, initial) in [("exhausted", u64::MAX), ("last_generation", u64::MAX - 1)] {

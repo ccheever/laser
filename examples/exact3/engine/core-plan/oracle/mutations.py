@@ -108,7 +108,7 @@ EDITS.update({
 EDITS.update({
     "splice_reject_prefix": ("s.entries=next.entries+as_u64(start)", "s.entries=next.entries"),
     "splice_reject_order": ("s.entries=next.entries-as_u64(kept_total)", "s.entries=next.entries"),
-    "splice_reject_undo": ("s.entries+=as_u64(s.length)+4*as_u64(s.base-1)", "s.entries+=as_u64(s.length)"),
+    "splice_reject_undo": ("s.entries+=as_u64(count_old)\n\t\t\tlet _=cp_index_rebuild(edit s:, edit nodes:)", "s.entries+=as_u64(count_old)"),
 })
 
 EDITS.update({
@@ -213,4 +213,11 @@ EDITS.update({
     "exhaust_keys": ("s.entries=next.entries+as_u64(n)", "s.entries=next.entries"),
     "exhaust_tail": ("if not exhausted and old>=s.front", "if old>=s.front"),
     "exhaust_splice": ("s.entries=as_u64(start)+next.entries", "s.entries=next.entries"),
+})
+
+EDITS.update({
+    "refill_gap": ("let normalized=f64_from_bits(next.gap)", "let normalized=gap"),
+    "refill_origin": ("s.head=(s.base-s.length)/2", "s.head=s.head"),
+    "refill_reads": ("s.entries+=as_u64(count_old)", "s.entries+=as_u64(count_old)+1"),
+    "refill_measure": ("let leaf=nodes.at(old+i)", "var leaf=nodes.at(old+i)\n\t\t\t\tleaf.measured=123"),
 })

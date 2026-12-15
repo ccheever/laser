@@ -144,6 +144,14 @@ def index(data):
     evidence["rungs"]["2"][-1]["previews"]=int(previews)
     methods,=re.findall(r"^(\d+) measurement and geometry operations matched$",output,re.M)
     evidence["rungs"]["2"][-1]["methods"]=int(methods)
+    run(2,'env',f'OUT_DIR={WORK}/abi','rustc','--cfg','test','--edition=2024',
+        '-Adead_code','-Copt-level=2',ROOT/'oracle/sequences.rs','-Lnative=abi','-lstatic=cpindex','-o','sequences')
+    output=run(2,'./sequences')
+    samples,=re.findall(r'^(\d+) index calls (\d+) refusals (\d+) rollback requests$',output,re.M)
+    calls,refusals,rollbacks=map(int,samples)
+    if calls < 1_000_000 or min(refusals,rollbacks)==0:
+        raise ValueError("missing index sequence results")
+    evidence["rungs"]["2"][-1].update(calls=calls,refusals=refusals,rollbacks=rollbacks,seed="4914d6d3cc1ef891")
     return base, tests
 
 

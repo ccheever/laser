@@ -10,7 +10,7 @@ and mutable arena loans still require a join. See BLOCKERS.md.
 ## Coverage
 
 All 115 paths remain in their original groups. The lead owns index
-and session, 1,751 and 2,539 production K lines respectively. All twenty
+and session, 1,770 and 2,539 production K lines respectively. All twenty
 other groups can start from the published interfaces and linked slices.
 Nine collaborator directories have landed through 513a16a27. The
 lead answered their notes without changing the shared layout. All
@@ -48,16 +48,16 @@ comparison and clock faults ran before the pin change.
 |---|---|---|
 | Lists group evidence | 823/823 on native and wasm32 | 16,190 replies over 815 plans, 173/176 mutations caught and three reported equivalent |
 | Index scalars | 1/1 and Node | 54 Rust vectors |
-| Index owner | 38/38 native and wasm32 | 2,368 operations in 33 traces plus five private tests |
+| Index owner | 40/40 native and wasm32 | 2,490 operations in 35 traces plus five private tests |
 | Native index surface | seven fingerprints, 18 thread samples, 187 membership operations, 505 measurement and geometry calls, 12 preview edits, two refused replacements and nine error displays matched | Original indexed, splice, resize and anchor observations |
 | Session owner | 307/307 native and wasm32 | 7,613 operations in 249 traces, 57 private tests and one provider test |
 | Session portable subset | Node passed | 229 launch and modal cases |
 | Native session adapter | 7,613/7,613 stock operations matched | Mounted plan, batch commands, timers, geometry, names, write sites and scalar actions |
-| Joined graph | 10/10 | Eleven groups through op 99 on base 006 with the upstream static site archive |
+| Joined graph | 10/10 | Eleven groups through op 102 on base 006 with the upstream static site archive |
 | Repository gate | Passed | 22/22 budget tests, issue checks and 2,089 references in 310 LLP documents |
 
-Lean certified 665/1,330 sites on the index trace, 4,668/7,503 on the
-session trace and 7,508/14,688 on the joined helpers. Focused replay evidence is separate from the
+Lean certified 672/1,344 sites on the index trace, 4,668/7,503 on the
+session trace and 7,509/14,689 on the joined helpers. Focused replay evidence is separate from the
 older full evidence. Seven targeted mutations for replacement and
 splice work and four more for the end buffers and resize failed as expected. All ten preview mutations and eight measurement and splice mutations were detected. All eleven
 targeted end, rollback and visit mutations were detected. All five error formatting mutations, seven resource visibility changes, six page failure changes and two journal rollback changes were caught. The earlier 1,059-call command slice
@@ -643,3 +643,21 @@ execution matched all 7,613 operations. It consulted K 271 times
 before settlement and 269 times each for saved styles and effects.
 The unchanged component tests passed 2/2 and the million-row test
 passed 1/1 with end edits still at 47,140 and 67,392 bytes.
+
+The op 102 join passed 10/10 with 7,509 of 14,689 sites certified
+on the index before the generation edits. The new mixed index test
+reported "assertion left == right failed" on a fingerprint. Checking
+every fingerprint localized the first difference from batch 49,
+step 79 to step 73. A negative zero gap was kept in the row after
+resize. After that fix the second failure was batch 768, step 83.
+A refused splice restored the old tree head while Rust refilled the
+previous leaves at the centre of the tree. K now reuses the candidate
+nodes for that refill and preserves the exact rollback preimage.
+
+The scratch vector append check initially raised AssertionError
+because it still excluded the preceding two trace names. Excluding
+only zero_gap and refill verified that all earlier answers stayed
+unchanged. The retry passed 40/40 native and wasm32 and matched
+all one million calls, including 156,977 refusals and 45,786 rollback
+requests. The existing splice_reject_undo mutation now removes the
+actual refill instead of the deleted estimate of its work.
