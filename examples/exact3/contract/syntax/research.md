@@ -476,3 +476,29 @@ property diagnostics, stable file sorting and the lexer merge to K.
 The Rust parser still produces the individual refusal records and the
 migration group supplies the retirement predicate. Keep the affected
 files at rung 1 pending a complete run.
+
+[observed] The sixth merge joined 36 sources on native64 and Wasm,
+certifying 1,568 of 2,734 sites. The tree manifest omitted controls.lsrk,
+which its coverage row names and tests call. The join now appends such
+group production files with a warning. Tree harvest first reused the
+lexer's instrumented Cargo executable from a sibling workspace. Cargo
+finished its test build in 0.29s with no compilation. The first 20 bytes
+of inputs were five little-endian integers followed by a test name,
+the exact lexer capture layout. Sorting the binary stream as lines
+produced “stream did not contain valid UTF-8” in tree/oracle/vectors.rs
+at 38:51. Isolate the Cargo target for each group in the root check.
+
+[observed] The 24-source cursor integration in scratch passed 167 syntax
+cases and the dependent validation test with the K property, binder
+and error operations installed. All 48 three-arm checks passed after
+adding grouped use and 66 file-close vectors. These vectors feed
+pending errors into the original parser before EOF and compare accepted
+IDs. The Wasm module matched the same 66 streams, 65 lexical merge
+streams, 117 CSTs and 378 nodes.
+
+[observed] With the missing control source included in the join,
+both target builds passed with 1,651 of 2,834 sites approved and
+1,183 residual. The 37 sources include the first tree, members and
+walk implementations. Members passed nine parity checks. Walk passed
+one check with 39 observations. The aggregate limits new source rows
+to the verified build while the tree integration reruns.

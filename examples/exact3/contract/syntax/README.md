@@ -14,7 +14,8 @@ selection, host command vocabulary and type display on borrowed rows.
 K also owns lossless tree construction from grammar events, raw delimiter
 grouping, child order and node addresses. The parser cursor handles
 top-level dispatch, recovery, disabled declarations, timelines,
-ungrouped imports, call delimiters and argument names. The [cursor notes](cursor/README.md)
+ungrouped imports, call delimiters, argument names, pending method
+resolution and stable file diagnostic ordering. The [cursor notes](cursor/README.md)
 describe the representation. Grammar event production and most parsing,
 expansion, rewriting and source formatting still use Rust.
 The shared base helpers in vendor/base come from snapshot 004. The
@@ -762,7 +763,7 @@ case reached K for lexical work. Read their other assertions as checks
 of the mixed pipeline. The final Wasm run checks the lexer vectors
 again in Node. Only a successful run writes [evidence.json](evidence.json).
 
-Scaffolding measured with wc -l comprises 1,856 lines in check.sh and
+Scaffolding measured with wc -l comprises 1,878 lines in check.sh and
 the top level of oracle/, plus 265 lines in oracle/adapter/. The cursor
 check and oracle add 2,980 lines, including its adapter. The compiler
 emits bindings in scratch. None of these lines count as ported.
@@ -803,3 +804,21 @@ kmutate cursor/blocks.lsrk --root . --seed 1 --max 5 --jobs 1 \
 
 The full lex corpus remains in the normal check. This audit uses the
 focused cases to keep repeated mutations practical.
+
+## Joined group checks
+
+The [tree](tree/README.md), [members](members/README.md) and
+[walk](walk/README.md) implementations join before cursor. The first
+includes checked row construction, control queries, spelling and state
+attributes. The second contributes member payloads and queries. The
+third currently checks empty bindings. The root ledger uses full Rust
+paths and the original lead inventory's line counts. Group rows enter
+at the verified rung for this join. See each group's own evidence for
+its separate runs.
+
+Group scripts inherit distinct Cargo target directories below
+CARGO_TARGET_DIR/contract-syntax/groups. Keep them separate because
+the same package and test names capture different input formats.
+The join warns when a group's ledger mentions an implementation
+missing from its manifest and appends that file in ledger order.
+Only direct production files in that group's own directory qualify.

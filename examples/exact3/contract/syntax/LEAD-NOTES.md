@@ -90,3 +90,19 @@ groups now joined before cursor are tree, members and walk.
 
 Use the existing members and cursor signatures. The nine row names
 match the manifest and the aggregate retains its existing line counts.
+
+### tree capture on the lead
+
+The first combined run aborted at tree/oracle/vectors.rs:38:51 with
+“stream did not contain valid UTF-8”. Cargo reused the binary from
+the lexer harvest. Its first bytes are 48 00 00 00 3a 00 00 00 and a
+binary origin header, followed by a test name. The tree reader expects
+space-separated text. The root check now separates Cargo targets by
+group. No change to the tree capture format is needed. The lead join
+also includes missing same-directory implementation files named in
+positive group coverage rows, after the manifest and with a warning.
+Please still list controls.lsrk in the manifest.
+
+The recovered 37-source join builds for both targets without Rust.
+Lean approved 1,651 of 2,834 sites. The first members check passed
+nine tests. The walk check passed its one test with 39 observations.
