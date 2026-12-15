@@ -32,3 +32,6 @@ def extract(tree,work):
     structs=re.sub(r'(?m)^\s*#\[(?:derive|serde)[^\n]*\n','\n',structs)
     methods=release[release.index('    fn archives('):release.index('\n}',release.index('    fn archives('))]
     (work/'archive_reference.rs').write_text(structs+'impl CommitRecord {\n'+methods+'\n}\n')
+    route=fetch[fetch.index('    #[cfg(any(unix, test))]'):fetch.index('\n}',fetch.index('    #[cfg(any(unix, test))]'))]
+    policy=fetch[fetch.index('struct TransportPolicy'):fetch.index("\nimpl<'a> Origin")]
+    (work/'route_reference.rs').write_text(policy+"impl<'a> Origin<'a> {\n"+route+"\n}\n")

@@ -555,3 +555,24 @@ checks each requested index before responding and counts all checks
 before publication. All six sampled changes to archives.lsrk failed
 on the rerun. The 389 fixed comparisons and 95 targeted edits passed
 their gates. Lean approved 2,291 sites and retained 1,198.
+
+## Origin routing
+
+The Rust fixture methods supplied 36 local and remote requests and
+12 development CA lookups. The adapters check lookup order as well
+as the result. A present empty setting suppresses the compatibility
+fallback. For archive downloads K chooses either the exact recorded
+size or the 512 MiB ceiling. The result distinguishes a failure to
+obtain bytes from a mismatched length. All 437 fixed cases replayed
+on native optimized, sanitizer, Pilot and Wasm. A sampled edit dropped
+the request ticket check. Each case now injects a stale completion
+before the real one. The replay rejected all six sampled routing
+changes on the rerun.
+
+With the original unpacker, the linked tests made 17 archive steps,
+3,885 staging calls, 234 route calls and 60,429 K calls in total.
+They passed all 96 cases and reached 53 of 55 entries. The audit gaps
+are still xtc_admit_step and xtc_release_read_reason. The loopback
+test alone made 92 calls, including 10 to choose and finish its five
+requests and five CA decisions. The compiled negative controls detected
+all 55 single omissions and one complete omission.

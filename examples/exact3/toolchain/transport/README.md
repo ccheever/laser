@@ -29,7 +29,7 @@ not accept a partial body.
 
 ## Evidence boundary
 
-389 fixed comparisons and a private protocol suite run in the native
+437 fixed comparisons and a private protocol suite run in the native
 optimized, native sanitizer, Pilot and Wasm builds. The generated check
 runs a million cases each for labels, URLs, timeout settings, two
 release hex decoders, commit names, HTTP response headers, release heads and commit records. The
@@ -148,3 +148,24 @@ refusal fields. Replay also validates every requested pin index.
 Unpacking in the integrated workspace is still the Rust archive
 group's responsibility. The small local usage table in archives.lsrk
 is temporary until that group publishes its parts_for interface.
+
+## Origin and object routing
+
+The driver asks K whether to open a located origin or a local
+directory. Storage owns the spelling and local-origin policy. The
+OS supplies the path as UTF-8 when possible. K selects the exact
+development CA bundle variable first, then the curl compatibility
+variable. An empty value still wins. A disabled policy reads neither.
+
+xtc_transport_route takes the object ordinal from the wire table, a
+remote flag, an optional size and an initially zero seven-word job.
+Requests 1 through 4 select local head, optional confined metadata,
+record and blob reads. Requests 5 and 6 call required and optional
+downloads. Words 3 through 6 select byte limit, missing and bounds
+diagnostics and exact-size checking. Reply with the ticket, status
+and returned length. Status 0 means bytes, 1 a retained failure and
+2 a confirmed optional miss. Tag 2 on completion refuses an archive
+of the wrong recorded length. The host supplies the OS handle and
+service callbacks. The fixed comparisons extract the Rust origin
+methods and record the effect name, path, limit, error codes and
+final outcome. CA probes record the order of environment accesses.

@@ -37,13 +37,22 @@ def install_transport(base,replace):
     }.items():s=replace(s,name,'    '+body)
     (src/'release.rs').write_text(s)
     s=(src/'fetch.rs').read_text()
-    s=replace(s,'optional_trust','        self.optional_metadata(crate::xtc_transport::name(3,relative)?,limit,"trust")')
-    s=replace(s,'optional_catalog_page','        self.optional_metadata(crate::xtc_transport::name(4,sha256)?,limit,"catalog")')
-    s=s.replace('let object = format!("commits/{name}");','let object=crate::xtc_transport::name(5,name)?;')
-    a=s.index('        if !hex(hash, 64)')
-    b=s.index('        match self {',a)
-    s=s[:a]+'        let name=crate::xtc_transport::name(6,hash)?;\n'+s[b:]
-    s=s.replace('Self::Url(url) => url.get(\n                HEAD_FILE,','Self::Url(url) => url.get(\n                &crate::xtc_transport::name(0,"")?,')
+    s=replace(s,'current',"""        let flags=crate::xtc_transport::policy(cfg!(debug_assertions),false);
+        Self{allow_loopback_http:flags&1!=0,allow_dev_ca_bundle:flags&2!=0}""")
+    s=replace(s,'dev_ca_bundle','        crate::xtc_transport::dev_bundle(self.allow_dev_ca_bundle,|key|std::env::var_os(key))')
+    s=s.replace('if let Some(url) = path.to_str().filter(|url| local::located(url)) {',"""
+        let spelling=path.to_str();
+        let flags=crate::xtc_transport::policy(cfg!(debug_assertions),spelling.is_some_and(local::located));
+        if flags&4!=0 {
+            let url=spelling.unwrap();""")
+    s=replace(s,'head','        self.xtc_object(0,"",None).map(Option::unwrap)')
+    s=replace(s,'optional_trust','        self.xtc_object(3,relative,Some(limit))')
+    s=replace(s,'optional_catalog_page','        self.xtc_object(4,sha256,Some(limit))')
+    s=replace(s,'record','        self.xtc_object(5,name,None).map(Option::unwrap)')
+    s=replace(s,'archive','        self.xtc_object(6,hash,size).map(Option::unwrap)')
+    a=s.index('    fn optional_metadata(')
+    b=s.index('    #[cfg(any(unix, test))]',a)
+    s=s[:a]+Path(__file__).with_name('route.rs').read_text()+s[b:]
     s=s.replace("base: base.trim_end_matches('/'),",'base,')
     a=s.index('        let millis = match timeout')
     b=s.index('        Ok(Self(Instant',a)

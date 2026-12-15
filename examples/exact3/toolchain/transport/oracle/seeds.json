@@ -93,5 +93,17 @@
  ["if usage==3: return component==10","if usage==3: return component==11"],
  ["if usage==4: return component==1","if usage==4: return component==2"],
  ["if usage==5: return component==6","if usage==5: return component==7"],
- ["if usage==6: return component==7","if usage==6: return component==8"]
+ ["if usage==6: return component==7","if usage==6: return component==8"],
+ ["job[3]=512\n","job[3]=513\n"],
+ ["job[3]=536870912","job[3]=536870911"],
+ ["job[3]=65536","job[3]=65535"],
+ ["if kind==3 or kind==4:","if kind==0 or kind==4:"],
+ ["if op==2: op=6","if op==1: op=6"],
+ ["job[5]=4\n\t\t\t\tjob[6]=1","job[5]=5\n\t\t\t\tjob[6]=1"],
+ ["if op==5 and job[6]!=0","if op==5 and job[6]==0"],
+ ["reply[2]!=job[3]: return xtc_http_done(edit job:,tag: 2)","reply[2]==job[3]: return xtc_http_done(edit job:,tag: 2)"],
+ ["if not enabled: return 0","if enabled: return 0"],
+ ["if present: return 3","if not present: return 3"],
+ ["if debug: bits=3","if debug: bits=1"],
+ ["if located: bits=bits|4","if not located: bits=bits|4"]
 ]

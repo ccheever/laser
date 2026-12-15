@@ -601,3 +601,75 @@ pub(crate) fn archives<F>(
         op = xtc::xtc_release_archives_step(1, mode, n, expected, actual, &mut j, &reply).unwrap();
     }
 }
+
+pub(crate) fn policy(debug: bool, located: bool) -> u32 {
+    xtc::xtc_transport_policy(debug, located).unwrap()
+}
+pub(crate) fn dev_bundle(
+    enabled: bool,
+    mut read: impl FnMut(&str) -> Option<std::ffi::OsString>,
+) -> Option<std::path::PathBuf> {
+    let mut probe = 0;
+    let mut value = None;
+    loop {
+        probe = xtc::xtc_transport_ca(probe, enabled, value.is_some()).unwrap();
+        value = match probe {
+            0 => return None,
+            1 => read("EXACT_TOOLCHAIN_CA_BUNDLE"),
+            2 => read("CURL_CA_BUNDLE"),
+            3 => return value.map(std::path::PathBuf::from),
+            _ => unreachable!(),
+        }
+    }
+}
+pub(crate) fn route(
+    kind: u32,
+    value: &str,
+    remote: bool,
+    amount: Option<u64>,
+    run: impl FnOnce(u32, &str, u64, &'static str, &'static str, bool) -> Result<Option<Vec<u8>>>,
+) -> Result<Option<Vec<u8>>> {
+    let object = name(kind, value)?;
+    let mut job = [0; 7];
+    let step = |action, job: &mut [u64], reply: &[u64]| {
+        xtc::xtc_transport_route(
+            action,
+            kind,
+            remote,
+            amount.is_some(),
+            amount.unwrap_or_default(),
+            job,
+            reply,
+        )
+        .unwrap()
+    };
+    let op = step(0, &mut job, &[]);
+    let missing = [
+        "",
+        "toolchain.offline",
+        "toolchain.trust-unavailable",
+        "toolchain.record-invalid",
+        "toolchain.archive-unavailable",
+    ][job[4] as usize];
+    let bounds = [
+        "",
+        "toolchain.head-invalid",
+        "toolchain.trust-invalid",
+        "toolchain.record-invalid",
+        "toolchain.archive-size",
+        "toolchain.archive-truncated",
+    ][job[5] as usize];
+    let result = run(op, &object, job[3], missing, bounds, job[6] != 0);
+    let (status, n) = match &result {
+        Err(_) => (1, 0),
+        Ok(None) => (2, 0),
+        Ok(Some(bytes)) => (0, bytes.len() as u64),
+    };
+    let reply = [job[1], status, n];
+    assert_eq!(step(1, &mut job, &reply), 0);
+    match job[2] {
+        0 | 1 => result,
+        2 => Err(Refusal::new(bounds, reason(18, 0, ""))),
+        _ => unreachable!(),
+    }
+}

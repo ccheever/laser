@@ -4,6 +4,25 @@ def lit(value):
 def flag(x):return str(x).lower()
 def check_case(row):
     kind,*args=row
+    if kind=='ca':
+        enable,a,b,probes,value=args
+        return f'return xtc_ca_trial(enable: {flag(enable)},primary: {flag(a!=None)},fallback: {flag(b!=None)},probes: {probes},chosen: {0 if value==None else probes})'
+    if kind=='route':
+        k,remote,amount,status,op,limit,missing,bounds,exact,tag=args
+        body=f'''var j: FixedArray[u64, 7]=fixed_new()
+	var r: FixedArray[u64, 3]=fixed_new()
+	let request=xtc_transport_route(action: 0,kind: {k},remote: {flag(remote)},exact: {flag(amount!=None)},amount: {amount or 0},edit job: j.as_mut_slice(),reply: r.as_slice())
+	if request!={op} or j[1]!=1: return false
+	'''
+        for i,n in enumerate((limit,missing,bounds,exact),3):
+            if n!=None:body+=f'if j[{i}]!={int(n)}: return false\n\t'
+        return body+f'''let stale=xtc_transport_route(action: 1,kind: {k},remote: {flag(remote)},exact: {flag(amount!=None)},amount: {amount or 0},edit job: j.as_mut_slice(),reply: r.as_slice())
+	if stale!=255 or j[0]!={op}: return false
+	r[0]=j[1]
+	r[1]={status}
+	r[2]={3 if status==0 else 0}
+	let last=xtc_transport_route(action: 1,kind: {k},remote: {flag(remote)},exact: {flag(amount!=None)},amount: {amount or 0},edit job: j.as_mut_slice(),reply: r.as_slice())
+	return last==0 and j[2]=={tag}'''
     if kind=='archives':
         usage,parts,at,fault,events,tag,text=args
         return f'return xtc_archives_trial(usage: {usage},parts: {parts},at: {at},fault: {fault},tape: {lit(events)},tag: {tag},text: {lit(text)})'

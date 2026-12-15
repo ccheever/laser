@@ -68,6 +68,8 @@ fn xtc_http_fault(kind: u64) -> bool:
 pub fn test_xtc_transport_private() -> bool:
 	facets no_gc, fuel
 	if not xtc_deadline_private() or not xtc_stage_guards(): return false
+	if xtc_transport_policy(debug: true,located: true)!=7 or xtc_transport_policy(debug: false,located: true)!=4: return false
+	if xtc_transport_policy(debug: true,located: false)!=3 or xtc_transport_policy(debug: false,located: false)!=0: return false
 	for op in 1..<5:
 		if not xtc_stage_private(fault: op,cancel: false): return false
 		if not xtc_stage_private(fault: op,cancel: true): return false
@@ -407,4 +409,18 @@ fn xtc_archives_trial(usage, parts: u32, at, fault: u64, tape: Slice[u8], tag: u
 			if p>=tape.len or as_u64(tape[p])!=as_u64(op)*16+i: return false
 			p+=1
 			if (op==2 and code==1) or (op==3 and code==2) or (op==6 and code==9): r[1]=1
+	return false
+
+fn xtc_ca_trial(enable, primary, fallback: bool, probes, chosen: u32) -> bool:
+	facets no_gc, fuel
+	var query: u32=0
+	var found=false
+	for i in 0..<3:
+		let op=xtc_transport_ca(probe: query,enabled: enable,present: found)
+		if op==0: return probes==i and chosen==0
+		if op==3: return probes==i and chosen==query
+		if op!=i+1: return false
+		query=op
+		found=primary
+		if op==2: found=fallback
 	return false
