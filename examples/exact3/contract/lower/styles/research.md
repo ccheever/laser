@@ -1226,3 +1226,11 @@ The same isolated sample for class_store refused 28 of 40 faults.
 Cases with a bare header, a single empty name in exact-size storage,
 truncated slots, a bad length, invalid handle or bit, and mismatched
 omission counts now exercise the registry at its boundaries.
+
+Repeating those same 40 fold_link edits with the 12-test harness at
+ff5dd7ae1 refused 38 with no timeouts. The two remaining changes
+make the graph-length comparison inclusive for the incoming and
+cached calls. Equality already leaves zero bytes for a four-byte
+read. See mutation-survivors.tsv for both checks at their current
+locations in cl_graph_link. The later split into tags 6 and 7 keeps
+these comparisons unchanged.
