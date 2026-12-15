@@ -183,6 +183,9 @@ def main():
                 failures.append(f"{group} did not regenerate evidence.json")
                 continue
             evidence = json.loads(path.read_text())
+            for name, pin in (("compiler", "K_PIN"), ("exact3", "EXACT3_PIN")):
+                if evidence.get(name) != os.environ[pin]:
+                    failures.append(f"{group} has stale {name} evidence")
             report["evidence"] = f"{group}/evidence.json"
             if "oracle/group.py" in (cwd/"check.sh").read_text():
                 with (ROOT / "GROUPS.tsv").open() as manifest:
