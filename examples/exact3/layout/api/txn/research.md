@@ -52,3 +52,25 @@ charge is recorded in roots.txt but not inferred from this projection.
 admission projections. The same tests pass with both services routed
 through K. The solver registry, writes, steps and Rust Send + Sync check
 remain in the host. The style projection alone cannot establish jobs parity.
+
+[observed] The paired products agree on stdout for five invocations,
+including argc 8 and 9. Native dead stripping left 0, 2 and 2 symbols
+matching the leaf family in no_leaf, seeded and with_leaf. The product
+uses a one-frame K driver while waiting on jobs. Its fixed-size loans
+cover exactly this workload. A second join changed the leaf service to
+require an undo loan. The old call gave `la_leaf_table_edit mutates
+result. Use edit result: at the call`. Passing undo and the new links
+argument fixed the service boundary.
+
+[observed] The first 79 transaction cases passed in three arms and
+Wasm. That run picked up a newer adapter after compiling its library
+and failed with `error[E0425]: cannot find function la_txn_wide_credit
+in crate txn_k` for both suites. Rebuild the library before retesting.
+The credit decision now follows child restoration, matching Rust's
+order even when the current record cannot start a wide reorder.
+
+[observed] A clean rebuild of the two sides passed 83 transaction tests
+in optimized, sanitizer, Pilot and Wasm builds, 130 in the separate style
+replay, 115 upstream exact-layout tests and 65 dependent grid tests.
+Including ignored cases matters for the release symbol check. These runs
+substitute only the operations named in the adapter.

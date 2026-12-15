@@ -1,3 +1,4 @@
+import re
 import shutil, hashlib, json, os, platform, subprocess, sys
 from pathlib import Path
 
@@ -57,10 +58,23 @@ def test(code,stem):
     print(result)
     return result
 
-paths=[API/f for f in SOURCES]+[API/g/f for g in ("lengths","tree") for f in (API/g/"SOURCES").read_text().split()]+list(map(Path,Path("SOURCES").read_text().split()))
+paths=[API/f for f in SOURCES]
+for g in ("lengths","text","lists","tree","graph","scene","views","leaf"):
+    for f in (API/g/"SOURCES").read_text().split():
+        path=API/g/f
+        if path.name=="text.lsrk" and "vendor" in path.parts and any(p.read_bytes()==path.read_bytes() for p in paths if p.name=="text.lsrk"): continue
+        paths.append(path)
+paths.extend(map(Path,Path("SOURCES").read_text().split()))
 src=work/"txn.lsrk"
 import style
 code=joined(paths)+"\n"+style.probes()
+import products
+from root_cases import root_cases
+replay=code+"\n"+Path("oracle/tree.lsrk").read_text()+"\n"+Path("oracle/replay.lsrk").read_text()+"\n"+turns()+root_cases()+products.replay()+"\n"+Path("oracle/policy.lsrk").read_text()+"\n"+Path("oracle/retirement.lsrk").read_text()
+if mode=="audit":
+    (work/"audit.lsrk").write_text(replay)
+    run(sys.executable,"-B","oracle/mutate.py",*sys.argv[2:],cwd=here)
+    sys.exit()
 src.write_text(code)
 names([src])
 e={"host":platform.platform(),"source_sha256":hashlib.sha256(code.encode()).hexdigest()}
@@ -73,7 +87,14 @@ build(src,"native64",["--static-lib",work/"libtxn.a","--emit-abi",work])
 build(src,"wasm32",["-o",work/"txn.wasm"])
 if mode=="build": sys.exit()
 pins=Path(os.environ.get("KPORT",API/"oracle"))
-e.update(exact3=(pins/"exact3-pin").read_text().strip(),laser=(pins/"compiler-pin").read_text().strip(),
+def pin(name,root):
+    path=pins/(name+"-pin")
+    if path.exists(): return path.read_text().strip()
+    return run("git","rev-parse","HEAD",cwd=root,capture=True).strip()
+def digest(tool):
+    return hashlib.sha256(Path(shutil.which(tool) or tool).read_bytes()).hexdigest()
+e.update(exact3=pin("exact3",RUST),laser=pin("compiler",API),laser_sha256=digest(LASER),
+         lean_sha256=digest(os.environ["LASER_LEAN_CHECK"]),
          rustc=run("rustc","--version",cwd=RUST,capture=True).strip())
 flags=rust(env={**os.environ,"CARGO_PROFILE_RELEASE_LTO":"off"})
 if mode=="bench":
@@ -83,14 +104,22 @@ if mode=="bench":
     print(data,end="")
     (work/"bench.csv").write_text(data)
     sys.exit()
-from root_cases import root_cases
+e["products"]=products.check()
 vectors=check_text("turns")+check_text("roots")
-replay=code+"\n"+Path("oracle/tree.lsrk").read_text()+"\n"+Path("oracle/replay.lsrk").read_text()+"\n"+turns()+root_cases()
 result=test(replay,"replay")
 e["rung2"]={"commands":["cargo build --offline --locked --release -p exact-layout (LTO off)",
     "rustc --edition=2024 -Copt-level=3 -Cpanic=abort -Ccodegen-units=1 --extern exact_layout=... oracle/turns.rs -o turns",
     "turns and roots compared with oracle/{turns,roots}.txt","laser test styles.lsrk --json","laser test replay.lsrk --json","laser test seed.lsrk --json"],
     "vectors":vectors,"tests":result}
+cases=re.findall(r"^pub fn (test_la_\w+)\(",replay,re.M)
+driver="\n@export_abi\npub fn la_txn_replay(which: u32) -> bool:\n\tfacets fuel\n"
+for i,fn in enumerate(cases): driver+=f"\tif which=={i}: return {fn}()\n"
+wasm=work/"wasm.lsrk"
+wasm.write_text(replay+driver+"\treturn false\n")
+build(wasm,"wasm32",["-o",work/"test.wasm","--wasm-ld-arg","-z","--wasm-ld-arg","stack-size=1048576"])
+run("node",here/"oracle/wasm.mjs",work/"test.wasm",str(len(cases)))
+e["rung2"]["wasm_cases"]=len(cases)
+e["rung2"]["commands"]+=["laser build wasm.lsrk --target=wasm32 --release --lean -o test.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576","node oracle/wasm.mjs test.wasm <case-count>"]
 mut=work/"seed.lsrk"
 mut.write_text(replay.replace("cursor.records=32","cursor.records=31",1))
 p=subprocess.run([LASER,"test",mut,"--json"],text=True,capture_output=True)

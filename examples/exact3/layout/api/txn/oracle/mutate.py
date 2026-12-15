@@ -1,25 +1,69 @@
-"""Seed changes to one implementation at a time against the committed cases."""
-import os, subprocess, sys, tempfile
+"""Audit individual production files with kmutate and the committed K replay."""
+import csv, os, re, signal, subprocess, sys, tempfile
 from pathlib import Path
 here=Path.cwd()
 out=Path(os.environ["CARGO_TARGET_DIR"]).resolve()/"txn"
+
+def focus(replay,file):
+    # Keep declarations verbatim. Select the test roots for the affected
+    # behavior, plus one committed turn and one ordered-root vector.
+    pattern=r"(?m)^(?:@export_abi\n)?(?:pub )?(?:fn|const|record|sum) (\w+)"
+    matches=list(re.finditer(pattern,replay))
+    decl={m[1]:replay[m.start():(matches[i+1].start() if i+1<len(matches) else len(replay))]
+          for i,m in enumerate(matches)}
+    assert len(decl)==len(matches)
+    def selected(name):
+        if not name.startswith("test_la_txn_"): return False
+        if "_product_" in name: return file=="products.lsrk"
+        if "_retirement" in name: return file=="retirement.lsrk"
+        if "_turn_" in name: return name.endswith("_8") or file=="rollback.lsrk"
+        if "_roots_" in name: return name.endswith("_4") or file=="revalidate.lsrk"
+        if name in ("test_la_txn_move","test_la_txn_reuse","test_la_txn_commit"):
+            return file in ("rollback.lsrk","incremental.lsrk","fields.lsrk","restore.lsrk")
+        return True
+    queue=[k for k in decl if selected(k)]
+    seen=set(queue)
+    while queue:
+        for word in re.findall(r"\w+",decl[queue.pop()]):
+            if word in decl and word not in seen:
+                seen.add(word)
+                queue.append(word)
+    return "\n".join(v for k,v in decl.items() if k in seen)
+
 if os.environ.get("KMUTATE_ROOT"):
-    # Each KMUTATE_ROOT has its own copy of the production manifest.
     with tempfile.TemporaryDirectory(dir=out) as d:
         test=Path(d)/"fault.lsrk"
         original=Path(os.environ["TXN_ORIGINAL"])
-        replay=(out/"mutate_replay.lsrk").read_text()
-        for path in map(Path,Path("SOURCES").read_text().split()):
-            before=(original/path).read_text()
-            assert replay.count(before)==1,path
-            replay=replay.replace(before,path.read_text())
-        test.write_text(replay)
-        sys.exit(subprocess.run([os.environ["LASER"],"test",test,"--json"]).returncode)
+        path=Path(os.environ["TXN_FILE"])
+        replay=(out/"audit.lsrk").read_text()
+        before=(original/path).read_text()
+        assert replay.count(before)==1,path
+        test.write_text(focus(replay.replace(before,path.read_text()),str(path)))
+        p=subprocess.Popen([os.environ["LASER"],"test",test,"--json"],start_new_session=True)
+        try: sys.exit(p.wait(timeout=45))
+        except subprocess.TimeoutExpired:
+            os.killpg(p.pid,signal.SIGKILL)
+            p.wait()
+            print("mutated test did not terminate",file=sys.stderr)
+            sys.exit(124)
 
 os.environ["TXN_ORIGINAL"]=str(here)
 os.environ["TMPDIR"]=str(out)
 if sys.platform=="darwin":os.environ["CCC_OVERRIDE_OPTIONS"]="x-fuse-ld=lld"
 cmd='if [ -n "$LANE_ROOT" ]; then . "$LANE_ROOT/lane-env.sh"; fi; python3 -B oracle/mutate.py'
+exceptions=list(csv.DictReader(Path("mutation-survivors.tsv").open(),delimiter="\t"))
+def accepted(row):
+    if row["result"]=="refused": return True
+    return row["result"]=="SURVIVED" and any(all(row[k]==entry[k] for k in ["file","line","was","became"]) for entry in exceptions)
+ok=True
 for file in sys.argv[1:] or Path("SOURCES").read_text().split():
-    subprocess.run(["kmutate",file,"--root",".","--seed","1","--max","6",
-        "--out",out/(file+".tsv"),"--run",cmd],check=True)
+    os.environ["TXN_FILE"]=file
+    path=out/(file+".tsv")
+    path.unlink(missing_ok=True)
+    process=subprocess.run(["kmutate",file,"--root",".","--seed","1","--max","6",
+        "--out",path,"--run",cmd])
+    if process.returncode not in (0,1): process.check_returncode()
+    if not path.exists(): raise RuntimeError("Unchanged replay failed for "+file)
+    rows=list(csv.DictReader(path.open(),delimiter="\t"))
+    ok=ok and len(rows)==6 and all(accepted(row) for row in rows)
+sys.exit(0 if ok else 1)

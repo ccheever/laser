@@ -1,10 +1,10 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-layout/api/examples/common/mod.rs,43,example,untouched,0,,txn group. Rust owns the file.
-layout/api/examples/no_leaf.rs,8,example,untouched,0,,txn group. Rust owns the file.
-layout/api/examples/seeded_leaf_storage.rs,22,example,untouched,0,,txn group. Rust owns the file.
-layout/api/examples/with_leaf.rs,18,example,untouched,0,,txn group. Rust owns the file.
+layout/api/examples/common/mod.rs,43,example,partial,1,products.lsrk,Single Block registry and graph driver. Waiting for general jobs dispatcher.
+layout/api/examples/no_leaf.rs,8,example,partial,1,products.lsrk,K tree and fixed run. Local driver in place of jobs.
+layout/api/examples/seeded_leaf_storage.rs,22,example,partial,1,products.lsrk,Optional source and argc boundary. Local driver in place of jobs.
+layout/api/examples/with_leaf.rs,18,example,partial,1,products.lsrk,Tree plus source table and measured root. Local driver in place of jobs.
 layout/api/src/incremental.rs,1224,src,partial,1,incremental.lsrk fields.lsrk,Tree journal and local edits. Job holds not joined.
 layout/api/src/incremental/revalidate.rs,448,src,partial,2,revalidate.lsrk,Heap and root policy. Jobs and scene requests are external.
 layout/api/src/incremental/rollback.rs,622,src,partial,2,rollback.lsrk restore.lsrk,End scheduling and tree payloads. Job effects external.
-layout/api/tests/paid_by_use.rs,74,test,untouched,0,,txn group. Rust owns the file.
-layout/api/tests/style_forms.rs,354,test,partial,1,oracle/style.py,Seven cases and 208 length and admission calls. Job orchestration remains Rust.
+layout/api/tests/paid_by_use.rs,74,test,replayed,1,products.lsrk oracle/products.py,Three K binaries with analogous K symbol checks. Cargo assertions still use Rust products.
+layout/api/tests/style_forms.rs,354,test,replayed,1,oracle/style.py,All seven cases through lengths and admission. Jobs still Rust.
