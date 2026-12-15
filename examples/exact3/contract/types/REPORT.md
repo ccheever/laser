@@ -1804,3 +1804,29 @@ calls and both substituted types changed the result. The Cargo
 suites passed 78 types, two analyzer and 205 lower cases, with
 the same three lower ignores. The replay ledger includes 29
 scope and three page cases.
+
+## Checked declarations and end-to-end measurements
+
+The [joined run](oracle/signatures-joined.json) at `128b5efba4`
+passed on `3214567e`. All 33 shared tests passed on each target
+and 50,570 vector results and 337 surface answers matched in
+Wasm. The generated comparisons covered a million inputs per
+entry for URLs, literals, surface arguments, frames and diagnostics.
+The checker matched two accepted and 16 refused refinement programs.
+All 49 skipped calls and both wrong type projections were caught.
+All 78 types, two analyzer and 205 active lower tests passed, including
+29 scope and three page cases. Three lower tests stayed ignored.
+
+The updated [paired lead run](oracle/bench-lead-update7.txt)
+showed a slowdown on every primary workload. The median changes
+were +71.29% for a prepared frame query, +184.95% for diagnostics
+and +82.26% for the 32-action checker with ten lead replacements.
+Requested bytes on that checker rose from 166,300 to 250,456.
+See [research.md](research.md) for the ten confidence intervals,
+allocation counts, measurement boundaries and reasons to keep Rust.
+
+The offline repository gate at `f36d82c248` passed all seven budget
+categories, then printed `caps tests: spawnSync node ETIMEDOUT`,
+`issues: spawnSync node ETIMEDOUT` and `LLP references and metadata:
+spawnSync python3 ETIMEDOUT`. The final output was `Gate exceeded
+its 60-second budget.` and `4 check(s) failed in 60.10s.`

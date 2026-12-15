@@ -573,3 +573,15 @@ The [joined sink result](oracle/sink-joined.json) includes the new
 ordered error and hole directories. All 49 individual skips and
 two wrong type projections affected the end answer. This closes
 `sink.rs` (59 lines) while the separate driver remains open.
+
+### Published interfaces on compiler update 7
+
+[EXPORTS.md](EXPORTS.md) lists the five downstream requests and
+their vendor files. Their published names stayed fixed. The joined
+[signature run](oracle/signatures-joined.json) includes the full
+catalog, source and declaration maps, syntax file lease and both
+original and expanded occurrence IDs. All five modules compile
+together in [test_handoff.lsrk](shared/test_handoff.lsrk).
+These are producer results. Lower and CLI still own conversion of
+their waiting rows. The [driver](driver/coverage.csv) remains
+partial pending the inputs in [NEEDS.md](NEEDS.md).

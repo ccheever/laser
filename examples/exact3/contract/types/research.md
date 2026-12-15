@@ -1310,3 +1310,48 @@ all four sites. This addresses short-lived scratch space. The
 unbounded published directory in the caller's loan. The existing
 layout remains stable. A fixed-size scratch result does not establish
 throughput or allocation parity for the full checker.
+
+## Update 7 paired measurements
+
+`./check.sh bench` on `3214567e` produced these
+[raw samples](oracle/bench-lead-update7.txt). The compiler binary
+hash matched before and after. Rust 1.100.1 at the pinned Exact3
+revision provided the stock implementation, also used as the
+optimized reference. A second stock arm measures run-order noise.
+The third arm includes the K adapter. Each row uses 21 paired
+observations after warm-up, with rotating order. The reported
+change is the median within-pair ratio minus one. Intervals use
+10,000 bootstrap resamples of the paired ratios and seed 243.
+The two time columns give separate medians in ns per named call
+or batch. Allocation counts and requested bytes come from separate
+traced runs. They do not measure retained or peak memory.
+
+| Workload | Rust ns | K ns | Paired change | 95% interval | Rust allocations / bytes | K allocations / bytes |
+|---|---:|---:|---:|---:|---:|---:|
+| URL admission | 26.82 | 128.67 | +380.73% | +372.17% to +388.04% | 6 / 55 per eight | 24 / 411 per eight |
+| Frame lookup | 11.23 | 19.07 | +71.29% | +69.01% to +88.66% | 0 / 0 | 0 / 0 |
+| 24 diagnostics | 2,013.67 | 6,004.88 | +184.95% | +183.00% to +205.72% | 78 / 7,798 | 219 / 14,988 |
+| Eight literals | 939.62 | 1,461.75 | +56.32% | +52.35% to +71.85% | 30 / 1,044 | 8 / 2,501 |
+| Eight shadows | 1,140.95 | 5,564.78 | +383.32% | +375.07% to +391.77% | 27 / 2,587 | 103 / 10,001 |
+| Eight strings | 1,005.20 | 5,307.30 | +424.09% | +413.25% to +442.67% | 16 / 2,932 | 94 / 8,300 |
+| Five placeholders | 1,558.27 | 6,770.51 | +323.66% | +315.83% to +330.75% | 61 / 2,703 | 151 / 27,400 |
+| 32-action checker, ten lead replacements | 46,359.38 | 84,589.19 | +82.26% | +81.30% to +83.79% | 1,732 / 166,300 | 3,356 / 250,456 |
+| Wide construction | 61,236.97 | 87,169.28 | +42.64% | +41.47% to +44.43% | 1,505 / 118,052 | 1,685 / 160,754 |
+| 129 field probes | 6,697.91 | 6,328.12 | +7.12% | +4.45% to +18.73% | 0 / 0 | 0 / 0 |
+
+Frame setup used 65 allocations and 4,412 bytes for Rust and 139
+allocations and 5,708 bytes for K. The lookup benchmark probes
+the prepared index. It excludes type materialization on a miss or
+publication. The 24-diagnostic case includes surface updates and
+reads. Measure hole lookup and replacement separately before
+attributing this result to either store.
+
+The duplicate Rust changes ranged from −1.33% to +0.14%. Shared
+machine load displaced several individual samples. For field probes,
+dividing the independent medians would even reverse the paired
+conclusion. The paired result still favors Rust. None of the ten
+workloads establishes parity. Keep shipping Rust. In a separate
+optimization pass, profile copies of the encoded type forest,
+allocation of short result buffers and first publication of borrowed
+views. Repeat the same workloads and the integrated checker after
+any change. Retain the mutated binding and cloned-frame checks.
