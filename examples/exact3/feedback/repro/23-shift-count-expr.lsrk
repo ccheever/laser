@@ -1,0 +1,2 @@
+fn shift_count(n,j: u32) -> u64:
+	return as_u64(n)>>(56-8*j)

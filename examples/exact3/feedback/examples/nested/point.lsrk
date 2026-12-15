@@ -1,0 +1,3 @@
+pub record gp_P:
+	x: f32
+	y: f32

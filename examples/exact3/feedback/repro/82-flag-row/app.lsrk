@@ -1,0 +1,5 @@
+from "types.lsrk" import gp_Contour
+from "ops.lsrk" import copy
+@export_abi
+pub fn transfer(src: Slice[gp_Contour], edit dst: Slice[gp_Contour]) -> bool:
+	return copy(src:, edit dst:)

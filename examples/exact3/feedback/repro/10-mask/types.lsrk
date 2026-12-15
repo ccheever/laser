@@ -1,0 +1,3 @@
+pub record GsSpan:
+	first: u32
+	count: u32

@@ -1,0 +1,29 @@
+fn double(x: u32) -> u32:
+	return x*2
+fn square(x: u32) -> u32:
+	return x*x
+fn apply(x: u32, op: fn(u32) -> u32) -> u32:
+	return op(x)
+
+sum Rule:
+	Double
+	Square
+record Job:
+	arg: u32
+	rule: Rule
+fn run(job: Job) -> u32:
+	let rule=job.rule
+	match rule:
+		Rule.Double: return apply(job.arg, double)
+		Rule.Square: return apply(job.arg, square)
+
+pub fn test_choice() -> bool:
+	let a=Job(arg: 3, rule: Rule.Double)
+	let b=Job(arg: 3, rule: Rule.Square)
+	return apply(3, double)==6 and run(a)==6 and run(b)==9
+
+@export_abi
+pub fn select_rule(index: u32, x: u32) -> u32:
+	if index==0: return run(Job(arg: x, rule: Rule.Double))
+	if index==1: return run(Job(arg: x, rule: Rule.Square))
+	return 0

@@ -1,0 +1,23 @@
+pub record Row:
+	key: u32
+	value: u32
+pub record Slot:
+	used: bool
+	row: Row
+
+// Stop at a match or an empty slot. Return slots.len after a full miss.
+pub fn probe(slots: Arena[Slot], key: u32) -> u32:
+	if slots.len==0: return 0
+	var p=key%slots.len
+	for i in 0..<slots.len:
+		let s=slots.at(p)
+		if not s.used or s.row.key==key: return p
+		p+=1
+		if p==slots.len: p=0
+	return slots.len
+
+pub fn put(edit slots: Arena[Slot], row: Row) -> bool:
+	let p=probe(slots:, key: row.key)
+	if p==slots.len: return false
+	slots[p]=Slot(used: true, row:)
+	return true
