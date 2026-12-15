@@ -53,5 +53,19 @@ fn main(){
         check(3,15,0,&dom_source,&text,dom(dom_source.clone(),&text));
         cases+=1;
     }
+    // The status and exact output remain observable at publication sizes.
+    let input="A".repeat(16*1024*1024);
+    let expected=topology::Field::named(fields[0]).unwrap().valid(&input);
+    buf.resize(expected.len()+1,0);
+    buf[expected.len()]=0xa5;
+    for cap in [expected.len()-1,expected.len()] {
+        let n=k::web_viewport_emit(9,0,0,input.as_bytes(),&[],&[],&mut tags,&mut buf[..cap]).unwrap();
+        assert_eq!(buf[expected.len()],0xa5);
+        if cap<expected.len(){assert_eq!(n,-1);}
+        else {
+            assert_eq!((n,tags[0]),(expected.len() as i64,0));
+            assert!(buf[..cap]==*expected.as_bytes());
+        }
+    }
     println!("{cases} {refused}");
 }
