@@ -115,9 +115,20 @@ excluded.
 
 | Directory | K | Rust oracle | Rust adapter | Python including installer | K replay | Node |
 |---|---:|---:|---:|---:|---:|---:|
-| lead | 308 | 0 | 0 | 806 | 0 | 0 |
+| lead | 308 | 0 | 0 | 841 | 0 | 0 |
 | checks | 680 | 932 | 472 | 537 | 197 | 15 |
 | sources | 441 | 773 | 466 | 390 | 222 | 0 |
 | editing | 259 | 435 | 290 | 301 | 186 | 0 |
 
 See [research](research.md) for the ownership limits and failed tests.
+
+## Carrier reporting
+
+The lead reads the full Cargo logs from the carrier scratch directory
+and separates filtered children in `oracle/runs/carrier_totals.json`.
+To repeat that calculation while the build remains, run
+`python3 oracle/children.py totals`. For the two extra harness controls
+use `python3 oracle/children.py stock` or `python3 oracle/children.py rung3`
+after the corresponding session package has run and before the next
+overlay replaces its CLI. These repeat the complete notebook and
+session unit targets with the thread limit on the parent harness alone.

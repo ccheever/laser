@@ -156,6 +156,9 @@ def execute(name,group,library,build):
     status=subprocess.call([str((group/"check.sh").resolve())],env=env)
     if path.stat().st_mtime_ns==prev:
         raise RuntimeError("no new group evidence")
+    if name=="carriers":
+        from children import summaries
+        summaries(Path(env["CARGO_TARGET_DIR"]),path)
     return status
 
 

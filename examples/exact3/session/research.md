@@ -309,3 +309,30 @@ from less-than to less-than-or-equal led to a non-advancing loop. The
 optimized and sanitizer workers for that one mutant were stopped by
 PID. The tool counted it among 11 refusals. Only ten of those eleven
 finished without intervention.
+
+## Carrier controls
+
+In the first run at 513a16a27 the carrier writer's stock and linked
+public observations matched. Both complete session runs had 427 passes,
+16 failures and 73 ignored. The writer's report includes four passing
+child summaries and one failing child. Both JS carrier runs had
+14 passes and 40 failures, plus a filtered child failure. The default
+Exact tools location lacked esbuild. The native esbuild 0.28.2 and
+TypeScript 7.0.2 packages were already in the local Bun cache. The lead
+links those tools in scratch for a full rerun. See [the initial
+output](oracle/runs/carriers_without_ts.json).
+
+The carrier check passes a test thread count through the environment.
+Libtest then prefixes a child's first message with its test name. This
+caused the three close and two notebook failures in addition to the 11
+session failures. Using the same binaries and setting the concurrency
+flag on the parent alone restored all five cases. On both paths, the
+two whole targets had 270 unit passes, three unit failures, 17 ignored
+unit tests, six notebook passes and one ignored notebook test. These
+are supplementary counts. The unmodified group check remains red.
+See [stock](oracle/runs/stock_children.json) and
+[linked](oracle/runs/rung3_children.json).
+
+The repeated and unsolicited answer test from the earlier isolated pipe
+timeout passed in both full session runs. The group still reports two
+partial files at rung 1. The lead leaves that claim with its writer.

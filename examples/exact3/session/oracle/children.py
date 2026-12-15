@@ -1,4 +1,5 @@
 """Recheck both entire carrier targets whose child output relies on line starts."""
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -42,5 +43,36 @@ def rerun(phase):
     return any(t["exit"] or not t["passed"] for t in result["targets"].values())
 
 
+def summaries(target,evidence):
+    """Keep package counts from complete libtest targets, including successes."""
+    report=json.loads(evidence.read_text())
+    if "integrated" not in report:
+        return
+    result=dict(source_sha256=hashlib.sha256(evidence.read_bytes()).hexdigest(),
+                compiler_pin=report["compiler_pin"],rust_pin=report["rust_pin"])
+    for phase in ("stock","rung3"):
+        result[phase]={}
+        for name in ("exact-session","exact-engine-js-carrier"):
+            raw=report[phase][name]
+            log=target/"carriers/adapter"/(phase+"_"+name+".log")
+            counts=totals(log.read_text(errors="replace"))
+            counts["exit"]=raw["exit"]
+            counts["command"]=raw["command"]
+            # The carrier writer may already exclude filtered children.
+            for key in ("passed","failed","ignored"):
+                value=counts[key]
+                if key in raw:
+                    assert raw[key] in (value,value+counts.get("nested",{}).get(key,0)),(phase,name,key)
+            result[phase][name]=counts
+    out=Path("oracle/runs/carrier_totals.json")
+    out.parent.mkdir(parents=True,exist_ok=True)
+    out.write_text(json.dumps(result,indent=2)+"
+")
+
+
 if __name__=="__main__":
-    raise SystemExit(int(rerun(sys.argv[1])))
+    if sys.argv[1]=="totals":
+        summaries(Path(os.environ["CARGO_TARGET_DIR"]).resolve()/"ses_carriers",
+                  Path("oracle/runs/carriers.json"))
+    else:
+        raise SystemExit(int(rerun(sys.argv[1])))
