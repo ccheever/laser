@@ -1,0 +1,53 @@
+LaneItemList { chunks: [[LaneItemRecord { start_lane: ff, span: 10, stack_start: fffffffd, outer_stack: 2a }]], len: 1 }
+LaneItemList { chunks: [[LaneItemRecord { start_lane: FF, span: 10, stack_start: FFFFFFFD, outer_stack: 2A }]], len: 1 }
+LaneItemList { chunks: [[LaneItemRecord { start_lane:   255, span:    16, stack_start:    -3, outer_stack:    42 }]], len:     1 }
+LaneItemList { chunks: [[LaneItemRecord { start_lane: +255, span: +16, stack_start: -3, outer_stack: +42 }]], len: +1 }
+LaneItemList {
+    chunks: [
+        [
+            LaneItemRecord {
+                start_lane: 0x000000ff,
+                span: 0x00000010,
+                stack_start: 0xfffffffd,
+                outer_stack: 0x0000002a,
+            },
+        ],
+    ],
+    len: 0x00000001,
+}
+LaneItemList { chunks: [[LaneItemRecord { start_lane: 🦀🦀🦀+255🦀🦀🦀🦀, span: 🦀🦀🦀🦀+16🦀🦀🦀🦀, stack_start: 🦀🦀🦀🦀-3🦀🦀🦀🦀🦀, outer_stack: 🦀🦀🦀🦀+42🦀🦀🦀🦀 }]], len: 🦀🦀🦀🦀+1🦀🦀🦀🦀🦀 }
+LaneItemList { chunks: [[LaneItemRecord { start_lane: FF*****, span: 10*****, stack_start: FFFFFFFD, outer_stack: 2A***** }]], len: 1****** }
+LaneItemList { chunks: [[LaneItemRecord { start_lane:                                                                                   255, span:                                                                                    16, stack_start:                                                                                    -3, outer_stack:                                                                                    42 }]], len:                                                                                     1 }
+[PlacedChild { offset: LayoutPoint { x: LayoutUnit(fffffff0), y: LayoutUnit(ff) }, fragment: FragmentId(1a2b) }]
+[PlacedChild { offset: LayoutPoint { x: LayoutUnit(FFFFFFF0), y: LayoutUnit(FF) }, fragment: FragmentId(1A2B) }]
+[PlacedChild { offset: LayoutPoint { x: LayoutUnit(  -16), y: LayoutUnit(  255) }, fragment: FragmentId( 6699) }]
+[PlacedChild { offset: LayoutPoint { x: LayoutUnit(-16), y: LayoutUnit(+255) }, fragment: FragmentId(+6699) }]
+[
+    PlacedChild {
+        offset: LayoutPoint {
+            x: LayoutUnit(
+                0xfffffff0,
+            ),
+            y: LayoutUnit(
+                0x000000ff,
+            ),
+        },
+        fragment: FragmentId(
+            0x00001a2b,
+        ),
+    },
+]
+[PlacedChild { offset: LayoutPoint { x: LayoutUnit(🦀🦀🦀🦀-16🦀🦀🦀🦀), y: LayoutUnit(🦀🦀🦀+255🦀🦀🦀🦀) }, fragment: FragmentId(🦀🦀🦀+6699🦀🦀🦀) }]
+[PlacedChild { offset: LayoutPoint { x: LayoutUnit(FFFFFFF0), y: LayoutUnit(FF*****) }, fragment: FragmentId(1A2B***) }]
+[PlacedChild { offset: LayoutPoint { x: LayoutUnit(                                                                                  -16), y: LayoutUnit(                                                                                  255) }, fragment: FragmentId(                                                                                 6699) }]
+E27a len 3
+E27b len 3
+E27c len 41
+E27d len 2
+E27e len 1
+E27f len 2
+E27g panic index out of bounds: the len is 4 but the index is 4
+E27h panic index out of bounds: the len is 1 but the index is 8
+missing panic a child's chunk
+wide panic index out of bounds: the len is 4 but the index is 18446744073709551615
+lane panic index out of bounds: the len is 1 but the index is 5

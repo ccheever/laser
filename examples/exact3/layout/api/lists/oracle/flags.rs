@@ -1,0 +1,90 @@
+use exact_layout::*;
+use std::fmt::Write;
+use std::panic::{AssertUnwindSafe, catch_unwind};
+
+fn record(out: &mut String, name: &str, call: impl FnOnce() -> usize) {
+    match catch_unwind(AssertUnwindSafe(call)) {
+        Ok(n) => writeln!(out, "{name} len {n}"),
+        Err(e) => {
+            let msg = e
+                .downcast_ref::<String>()
+                .map(String::as_str)
+                .or_else(|| e.downcast_ref::<&str>().copied())
+                .unwrap();
+            writeln!(out, "{name} panic {msg}")
+        }
+    }
+    .unwrap();
+}
+
+pub fn cases() -> String {
+    let mut out = String::new();
+    let item = LaneItemRecord {
+        start_lane: 255,
+        span: 16,
+        stack_start: -3,
+        outer_stack: 42,
+    };
+    let mut lanes = LaneItemList::default();
+    lanes.push(item);
+    let v = PlacedChild {
+        offset: LayoutPoint {
+            x: LayoutUnit::from_raw(-16),
+            y: LayoutUnit::from_raw(255),
+        },
+        fragment: FragmentId(6699),
+    };
+    let children = ChildList::from(vec![v]);
+    for x in [&lanes as &dyn std::fmt::Debug, &children] {
+        writeln!(
+            out,
+            "{x:x?}\n{x:X?}\n{x:5?}\n{x:+?}\n{x:#010x?}\n{x:🦀^+11?}\n{x:*<7X?}\n{x:>85?}"
+        )
+        .unwrap();
+    }
+    let hook = std::panic::take_hook();
+    std::panic::set_hook(Box::new(|_| {}));
+    let a = FragmentArena::default();
+    let b = FragmentArena::default();
+    let v = PlacedChild { fragment: a.insert(Fragment::default()), ..v };
+    assert_eq!(v.fragment, b.insert(Fragment::default()));
+    let children = ChildList::from(vec![v]);
+    let mut held = ChildList::default();
+    held.push(&a, v);
+    held.push(&a, v);
+    for (name, mut list) in [
+        ("E27a", held.clone()),
+        ("E27b", vec![v; 2].into()),
+        ("E27c", (0..40).map(|_| v).collect()),
+    ] {
+        record(&mut out, name, || {
+            list.push(&a, v);
+            list.len()
+        });
+    }
+    record(&mut out, "E27d", || {
+        let mut list = ChildList::default();
+        list.push(&a, v);
+        list.push(&b, v);
+        list.len()
+    });
+    for (name, mut list, i) in [
+        ("E27e", children, 1),
+        ("E27f", held, 3),
+        ("E27g", vec![v; 2].into(), 4),
+        ("E27h", vec![v; 33].into(), 40),
+        ("missing", ChildList::default(), 0),
+        ("wide", vec![v].into(), usize::MAX),
+    ] {
+        record(&mut out, name, || {
+            list.replace(&a, i, v);
+            list.len()
+        });
+    }
+    record(&mut out, "lane", || {
+        lanes.set(5, item);
+        lanes.len()
+    });
+    std::panic::set_hook(hook);
+    out
+}
