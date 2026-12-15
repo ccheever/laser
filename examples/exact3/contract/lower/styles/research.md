@@ -942,3 +942,6 @@ There are 537 comparisons against press_row including negative zero,
 numeric overflow, NaN, infinities, opaque expressions and mixed case.
 The combined focused run passed 133 native tests. The adapter still
 lends expression handles and provides the shorthand services.
+All seven source visibility faults failed named tests. The first
+window caught five. The second caught missing-source fallback and
+the difference between an empty and an absent scope.

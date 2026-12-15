@@ -4458,7 +4458,42 @@
     "full_vectors": 25556,
     "wasm_tests": 1665,
     "wasm_approved": 30418,
-    "wasm_residual": 2900
+    "wasm_residual": 2900,
+    "mutation_replay": {
+      "command": "oracle/faults.py exercise with mutations.py seeds[545:552], numbered locally from 0, laser test mutant.lsrk",
+      "mutations_refused": 7,
+      "first_seed": 545,
+      "mutation_witnesses": [
+        {
+          "test": "test_cl_styles_seed0_atom_scope_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed1_atom_scope_16",
+          "first_input": 48
+        },
+        {
+          "test": "test_cl_styles_seed2_scope_bad",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed3_atom_scope_48",
+          "first_input": 48
+        },
+        {
+          "test": "test_cl_styles_seed4_scope_bad",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed5_atom_scope_16",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed6_atom_scope_16",
+          "first_input": 0
+        }
+      ]
+    }
   },
   "dr": {
     "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
