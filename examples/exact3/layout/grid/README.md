@@ -52,6 +52,12 @@ revisions in [evidence.json](evidence.json). The Rust tree selects its
 own toolchain. The checks need Python 3, Node, Clang, ar, nm and an
 offline Cargo cache.
 
+The [base check](oracle/base_snapshot.py) verifies all three files in
+`vendor/base/006` against the published SHA-256 values. In a full checkout
+it also compares the bytes with the newest numbered base snapshot. A
+grid-only archive can use the recorded hashes without the rest of the
+tree. The names unit uses the same UTF-8 and integer functions in both.
+
 | Command | Work |
 |---|---|
 | `./check.sh build` | Build the native library with Lean, round-trip the shared records on native and Wasm and build the joined archive with vendored layout API and units. No Rust checkout required. |
@@ -116,7 +122,7 @@ The shell launchers add 170 lines. No scaffolding counts as ported code.
 
 | Directory | Rust harness | Python | K harness | JS | Rust adapters |
 |---|---|---|---|---|---|
-| oracle | 1008 | 1698 | 207 | 41 | 217 |
+| oracle | 1008 | 1736 | 207 | 41 | 217 |
 | geometry/oracle | 1806 | 572 | 783 | 71 | 1295 |
 | tracks/oracle | 1330 | 679 | 543 | 15 | 455 |
 | place/oracle | 1949 | 669 | 308 | 59 | 472 |
