@@ -884,3 +884,18 @@ input hash and separately reports the new full hash on such a hit.
 Legacy entries can only acquire this key by matching their complete
 historical input and output hashes. For the prior agent join this used
 the pre-refresh vendored scans reconstructed from 31c92dfab7.
+
+### Grant scanner storage on 549c1a092f
+
+The new seam_grants_link validates one specification without allocating
+a GrantSet or using its rows argument. The initial refreshed check
+replayed 34 of 35 kept cases. Its zero-row test expected a capacity
+failure. The scanner now uses the caller's u32 loan for the actual
+seven-word scan state, initialized in K on every call. The upstream
+validator receives a zero-length rows loan. The adapter now lends
+seven stack words instead of allocating 1,024 + 16 * source length
+words. Replays poison the state before reuse and cover both zero and
+six words. All 35 passed on -O3, sanitizers and Pilot. The first run
+stopped before the Cargo comparison. I stopped its agent driver after
+it saved the values sample, to avoid unrelated resampling after the
+provider refresh. The next run uses verified prior agent samples.

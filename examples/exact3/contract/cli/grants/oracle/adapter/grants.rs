@@ -231,7 +231,7 @@ pub fn kept_names(root: &Path) -> Vec<String> {
         ts,
         &mut spec,
         &mut names,
-        &mut vec![0; n],
+        &mut [0; 7],
         &mut vec![0; n],
         &mut vec![0; n],
         &mut vec![0; n],
