@@ -117,6 +117,6 @@ errors. The public parse diagnostic still lacks Rust's source excerpt.
 607 residual and 844 on wasm32 with
 607 residual. The generated comparisons in the README use
 the same static library as the overlay. Baseline median paired time was
-361,250 ns in Rust and 2,798,583 ns in K. The separate single-sided
-processes peaked at 1,982,464 and 1,982,464 bytes of RSS
+486,125 ns in Rust and 2,670,292 ns in K. The separate single-sided
+processes peaked at 1,966,080 and 1,982,464 bytes of RSS
 respectively. These microbenchmarks use prepacked inputs on a shared host.

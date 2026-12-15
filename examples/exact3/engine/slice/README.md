@@ -94,8 +94,10 @@ Compiler 91ed8193ec878057442a32463ff2c33e4a7b57be
 and rustc 1.100.1 (20ddd0171 2026-11-25) ran on macOS-27.0.1-arm64-arm-64bit.
 The Rust reference was fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f.
 The check replayed 286 Rust vectors and
-5 private cases through all three test arms
+18 private cases through all three test arms
 and Wasm. All 38 hand-selected faults were refused.
+The separate kmutate runs refused 142 of 200 changes initially.
+Follow-up tests caught 55 more. The remaining 3 are equivalent.
 The negative controls detected 4 adapter bypasses.
 
 | Generated comparison | Inputs |
