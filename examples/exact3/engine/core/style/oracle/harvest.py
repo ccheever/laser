@@ -9,3 +9,9 @@ native_cases.append("record_budget")
 focus_keys["wire"]=["rules","malformed","programs"]
 focus_keys["encode"]=["rules","record_budget"]
 focus_keys["program"]=["record_budget"]
+native_cases.extend(["ordered","sort_budget"])
+focus_keys["sort"]=["ordered","sort_budget"]
+focus_keys["program"]+=["ordered","sort_budget"]
+native_cases.append("abi")
+focus_keys["bridge"]=["abi"]
+required+=["core_style_translate","core_style_binary"]

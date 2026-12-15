@@ -1,0 +1,99 @@
+// Stable merge by a packed rank. The source ordinal addresses the
+// caller's immutable declaration. Subscriptions sort on code alone
+// because emission already traverses rules in ordinal order.
+record CoreStyleIndex:
+	key: u64
+	ordinal: u32
+
+fn core_style_sort(edit entries: Arena[CoreStyleIndex]) -> bool:
+	facets no_gc, fuel
+	let n=entries.len
+	if n<=1: return true
+	if n>0x7fffffff: return false
+	for i in 0..<n:
+		let e=entries.at(i)
+		if not entries.push(e):
+			while entries.len>n:
+				entries.pop()
+			return false
+	var width: u32=1
+	var src: u32=0
+	while width<n:
+		let dst=n-src
+		var first: u32=0
+		while first<n:
+			var mid=first+width
+			if mid>n: mid=n
+			var end=mid+width
+			if end>n: end=n
+			var a=first
+			var b=mid
+			for i in first..<end:
+				if b==end or (a<mid and entries.at(src+a).key<=entries.at(src+b).key):
+					entries[dst+i]=entries.at(src+a)
+					a+=1
+				else:
+					entries[dst+i]=entries.at(src+b)
+					b+=1
+			first=end
+		src=dst
+		width=width*2
+	if src!=0:
+		for i in 0..<n:
+			entries[i]=entries.at(src+i)
+	while entries.len>n:
+		entries.pop()
+	return true
+
+fn core_style_compile_rows(input: Arena[CoreStyleRule], edit rules: Arena[CoreStyleRule], edit subs: Arena[CoreStyleSubscription]) -> bool:
+	facets no_gc, fuel
+	var order: Arena[CoreStyleIndex]=arena_new(0)
+	var inverse: Arena[CoreStyleIndex]=arena_new(0)
+	let n=input.len
+	for i in 0..<n:
+		if not order.push(CoreStyleIndex(key: core_sir_rank(input.at(i)), ordinal: i)): return false
+	if not core_style_sort(edit entries: order): return false
+	for i in 0..<n:
+		let r=input.at(order.at(i).ordinal)
+		if not rules.push(r): return false
+		for bit in 0..<4:
+			if (r.flags&(1<<bit))==0: continue
+			let code=core_sir_code(attribute: r.attribute, bit:)
+			if not inverse.push(CoreStyleIndex(key: as_u64(code), ordinal: i)): return false
+	if not core_style_sort(edit entries: inverse): return false
+	let count=inverse.len
+	for i in 0..<count:
+		let e=inverse.at(i)
+		if not subs.push(CoreStyleSubscription(code: as_u32(e.key), rule: e.ordinal)): return false
+	return true
+
+fn core_style_compile(input: Arena[CoreStyleRule], edit rules: Arena[CoreStyleRule], edit subs: Arena[CoreStyleSubscription], edit ir: CoreStyleIr) -> u32:
+	facets no_gc, fuel
+	let n=input.len
+	for i in 0..<n:
+		if not core_sir_rule_valid(input.at(i)): return CORE_MALFORMED_STYLE
+	let mark=core_style_program(rules:, subs:)
+	if not core_style_compile_rows(input:, edit rules:, edit subs:):
+		let undo=core_style_truncate(mark:, edit rules:, edit subs:)
+		return CORE_ALLOCATION_REFUSED
+	ir=core_style_finish(mark:, rules:, subs:)
+	return CORE_OK
+
+fn core_style_partition(ir: CoreStyleIr, subs: Arena[CoreStyleSubscription], code: u32, upper: bool) -> u32:
+	facets no_gc, fuel
+	var low=ir.subscriptions.offset
+	var high=low+ir.subscriptions.count
+	while low<high:
+		let mid=low+(high-low)/2
+		let k=subs.at(mid).code
+		if k<code or (upper and k==code):
+			low=mid+1
+		else:
+			high=mid
+	return low
+
+fn core_style_subscribers(ir: CoreStyleIr, subs: Arena[CoreStyleSubscription], code: u32) -> CoreSpan:
+	facets no_gc, fuel
+	let offset=core_style_partition(ir:, subs:, code:, upper: false)
+	let end=core_style_partition(ir:, subs:, code:, upper: true)
+	return CoreSpan(offset:, count: end-offset)

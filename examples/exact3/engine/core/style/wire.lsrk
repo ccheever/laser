@@ -146,15 +146,18 @@ pub fn core_sir_read_rule(s: Slice[u8], edit dst: Slice[u32]) -> u32:
 	var r=core_sir_blank()
 	let n=core_sir_read(s:, edit result: r)
 	if n==0: return 0
-	dst[0]=r.specificity
-	dst[1]=r.order
-	dst[2]=r.property
-	dst[3]=r.flags
-	dst[4]=r.attribute
-	dst[5]=r.form
-	dst[6]=r.token
-	dst[7]=r.value.tag
-	dst[8]=r.value.a
-	dst[9]=r.value.b
-	dst[10]=r.value.c
+	let put=core_sir_unpack(r:, edit dst:, at: 0)
 	return n
+
+fn core_sir_unpack(r: CoreStyleRule, edit dst: Slice[u32], at: u32) -> unit:
+	dst[at+0]=r.specificity
+	dst[at+1]=r.order
+	dst[at+2]=r.property
+	dst[at+3]=r.flags
+	dst[at+4]=r.attribute
+	dst[at+5]=r.form
+	dst[at+6]=r.token
+	dst[at+7]=r.value.tag
+	dst[at+8]=r.value.a
+	dst[at+9]=r.value.b
+	dst[at+10]=r.value.c

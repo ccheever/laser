@@ -10,21 +10,29 @@ matrix	return k<=1000	return k<1000
 matrix	if tag==32: return 0xbf800000	if tag==32: return 0
 units	share/10000	share/9999
 units	n=0-n	n=1-n
-units	n>2147483647	n>4294967295
+units	n>2147483647	n>4611686018427387904
 units	tag!=9 and tag!=2	tag!=9
 malformed	s.read_u32_le(0)!=CORE_SIR_MAGIC	false
 rules	if flags>15: return 0	if flags>14: return 0
 malformed	if body[0]!=1: return core_style_none()	if false: return core_style_none()
 malformed	if n-pos!=core_sir_width(tag): return 0	if n-pos==core_sir_width(tag): return 0
 malformed	not core_sir_indexed(s: index, code:, ordinal: i)	false
-malformed	as_u64(s.len)>max_bytes	as_u64(s.len)>=max_bytes
+malformed	if as_u64(s.len)>max_bytes:	if false:
 malformed	as_u64(count)>max_rules	as_u64(count)>=max_rules
 programs	core_sir_rank(rule)<previous	core_sir_rank(rule)<=previous
 programs	previous>=sub	previous<=sub
 rules	if n==10: at=core_sir_pack	if false: at=core_sir_pack
 rules	word: r.specificity	word: r.property
-rules	if form==10:	if form==11:
+rules	if tag==10 or tag==11:	if tag==11:
 rules	word: r.attribute	word: r.order
 record_budget	while rules.len>mark.rules.offset:	while rules.len>mark.rules.offset+1:
 record_budget	if size>as_u64(dst.len):	if size>=as_u64(dst.len):
 record_budget	rules.len-mark.rules.offset	rules.len-mark.rules.offset+1
+ordered	entries.at(src+a).key<=entries.at(src+b).key	entries.at(src+a).key<entries.at(src+b).key
+ordered	upper and k==code	upper and k!=code
+ordered	key: as_u64(code), ordinal: i	key: as_u64(code), ordinal: i+1
+sort_budget	if token>=32768:	if token>32768:
+sort_budget	if not entries.push(e):	if false:
+sort_budget	while subs.len>mark.subscriptions.offset:	while subs.len>mark.subscriptions.offset+1:
+abi	dst[n*11+2*i+1]=e.rule	dst[n*11+2*i+1]=e.code
+abi	if body.len<n: return 0	if body.len<=n: return 0

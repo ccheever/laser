@@ -68,6 +68,7 @@ pub fn collect() {
         fallback: None,
     };
     rows.push(null);
+    ordered(&rows);
     for slice in [&rows[0..0], &rows[..1], &rows[..64], &rows[..65], &rows[..]] {
         let raw = encoded(slice);
         for n in [slice.len(), 64] {
@@ -145,4 +146,17 @@ pub fn collect() {
     }
     append(&mut bad, b"fake", 0, 1);
     std::fs::write("malformed.bin", bad).unwrap();
+}
+
+fn ordered(rows: &[StyleRule]) {
+    let raw = encoded(rows);
+    let mut data = vec![];
+    data.extend((rows.len() as u32).to_le_bytes());
+    for r in rows {
+        let rec = encoded(&[*r]);
+        let n = 2 + u16::from_le_bytes(rec[12..14].try_into().unwrap()) as usize;
+        data.extend(&rec[12..12 + n]);
+    }
+    data.extend(raw);
+    std::fs::write("ordered.bin", data).unwrap();
 }
