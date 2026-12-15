@@ -127,7 +127,7 @@ def build(raw):
 
 def sources():
     shutil.copyfile("types.lsrk", work/"types.lsrk")
-    providers = ["vendor/web/types.lsrk", "vendor/api/api.lsrk"]
+    providers = ["vendor/web/types.lsrk", "vendor/api/store.lsrk"]
     files = ["core/"+f for f in Path("core/join.txt").read_text().splitlines()]
     raw = 'from "types.lsrk" import FhService, FhCharge, FhRequest, FhBounds, FhCount, FhNames, FhFault, FhIo\n'
     for f in providers:

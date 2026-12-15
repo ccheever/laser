@@ -100,7 +100,7 @@ def join(order, names):
     info["sources"] = list(map(str,files))
     blocks = []
     # Core borrows just the constants unless another provider needs a whole module.
-    for f in ["vendor/web/types.lsrk","vendor/api/api.lsrk"]:
+    for f in ["vendor/web/types.lsrk","vendor/api/store.lsrk"]:
         if Path(f) not in files:
             blocks.extend(line for line in Path(f).read_text().splitlines() if line.startswith("const "))
     offsets = {}
