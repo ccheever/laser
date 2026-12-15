@@ -172,3 +172,15 @@ def add_verdicts(dest):
         s=s.replace(old,new)
     bridge.write_text(s+'\ninclude!("verdict.rs");\n')
     shutil.copyfile(here/'verdict.rs',folder/'verdict.rs')
+
+def add_owner(dest):
+    # Switch the exact same scratch publication driver to the native
+    # K owner. Leave the portable archive linked for other decisions.
+    folder=dest/'web/src'
+    p=folder/'bridge.rs'
+    src=(here/'bridge.rs').read_text()
+    start=src.index('#[derive(Clone, Default)]')
+    end=src.index('fn transition(')
+    p.write_text(src[:start]+'include!("storage.rs");\n\n'+src[end:])
+    shutil.copyfile(here/'storage.rs',folder/'storage.rs')
+    (folder/'lib.rs').touch()

@@ -1,0 +1,113 @@
+// A retained script table in a K owner. Input bytes are borrowed only
+// during one method. A comparison table keeps names and verdicts only.
+fn web_design_log_find(data: Arena[u8], rows: Arena[WebDesignRoute], key: Slice[u8]) -> u32:
+	facets fuel
+	for i in 0..<rows.len:
+		let r=rows.at(i)
+		if r.file==key.len:
+			var equal=true
+			for j in 0..<key.len:
+				if data.at(r.start+j)!=key[j]:
+					equal=false
+					break
+			if equal: return i
+	return rows.len
+
+fn web_design_log_row(fields: Slice[u32]) -> WebDesignRoute:
+	return WebDesignRoute(start: 0, file: fields[0], a: fields[1], b: fields[2], c: fields[3], d: fields[4], e: fields[5], policy: as_u8(fields[6]), same: 0)
+
+owner WebDesignLog:
+	data: Arena[u8]=arena_new(0)
+	rows: Arena[WebDesignRoute]=arena_new(0)
+	bytes: u64=0
+	mode: u32=0
+
+	fn count() -> u32:
+		return rows.len
+
+	fn work() -> u64:
+		return bytes
+
+	fn store(text: Slice[u8], fields: Slice[u32]) -> u32:
+		facets fuel
+		if mode==2 or fields.len!=7: return 2
+		if fields[6]>2: return 2
+		var item=web_design_log_row(fields)
+		let added=web_design_parts(item)
+		if added+as_u64(item.file)!=as_u64(text.len): return 2
+		if not web_design_valid_route(text:, r: item): return 2
+		let slot=web_design_log_find(data:, rows:, key: text.take(item.file))
+		if text.len>0xffffffff-data.len: return 1
+		item.start=data.len
+		for j in 0..<text.len:
+			if not data.push(text[j]): return 1
+		if slot<rows.len:
+			bytes-=web_design_parts(rows.at(slot))
+			rows[slot]=item
+		else:
+			if not rows.push(item): return 1
+		bytes+=added
+		mode=1
+		return 0
+
+	fn compare(text: Slice[u8], fields: Slice[u32]) -> i64:
+		facets fuel
+		if mode==2 or fields.len!=7: return -1
+		if fields[6]>2: return -1
+		let item=web_design_log_row(fields)
+		let cost=web_design_parts(item)
+		if cost+as_u64(item.file)!=as_u64(text.len): return -1
+		if not web_design_valid_route(text:, r: item): return -1
+		let slot=web_design_log_find(data:, rows:, key: text.take(item.file))
+		let no=as_i64(cost)*2
+		if slot==rows.len: return no
+		let old=rows.at(slot)
+		if old.policy!=item.policy or old.a!=item.a or old.b!=item.b: return no
+		if old.c!=item.c or old.d!=item.d or old.e!=item.e: return no
+		for i in item.file..<text.len:
+			if data.at(old.start+i)!=text[i]: return no
+		return no+1
+
+	fn mark(key: Slice[u8], same: u8, cost: u64) -> u32:
+		facets fuel
+		if mode==1 or same>1: return 2
+		if base_validate(key)!=as_u64(key.len): return 2
+		if cost>0xffffffffffffffff-bytes: return 1
+		let slot=web_design_log_find(data:, rows:, key:)
+		if slot==rows.len:
+			if key.len>0xffffffff-data.len: return 1
+			let item=WebDesignRoute(start: data.len, file: key.len, a: 0, b: 0, c: 0, d: 0, e: 0, policy: 0, same:)
+			for i in 0..<key.len:
+				if not data.push(key[i]): return 1
+			if not rows.push(item): return 1
+		else:
+			var row=rows.at(slot)
+			row.same=same
+			rows[slot]=row
+		bytes+=cost
+		mode=2
+		return 0
+
+	fn agrees(related: bool, expected: u32) -> bool:
+		facets fuel
+		if not related or mode==1 or expected!=rows.len: return false
+		for i in 0..<rows.len:
+			if rows.at(i).same==0: return false
+		return true
+
+	fn copy_row(slot: u32, edit text: Slice[u8], edit fields: Slice[u32]) -> i64:
+		facets fuel
+		if slot>=rows.len or fields.len<8: return -1
+		let r=rows.at(slot)
+		let n=r.file+as_u32(web_design_parts(r))
+		if text.len<n: return -2-as_i64(n)
+		fields[0]=r.file
+		fields[1]=r.a
+		fields[2]=r.b
+		fields[3]=r.c
+		fields[4]=r.d
+		fields[5]=r.e
+		fields[6]=as_u32(r.policy)
+		fields[7]=as_u32(r.same)
+		for i in 0..<n: text[i]=data.at(r.start+i)
+		return as_i64(n)

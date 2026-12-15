@@ -45,6 +45,8 @@ def build():
 def local():
     subprocess.run(['python3','-B','../../base/refresh.py','vendor/base'],cwd=root,check=True)
     result=build()
+    from storage import build as native_owner
+    result['owner']=native_owner()
     if mode=='build': return
     from harvest import harvest
     counts={}

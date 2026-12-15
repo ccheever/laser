@@ -52,6 +52,11 @@ mod stock {
         (old.work(), next.work(), old.matches(&next))
     }
 }
+mod owned {
+    use std::sync::Arc;
+    include!("storage.rs");
+    exercise!();
+}
 mod linked {
     use design as k;
     use std::sync::Arc;
@@ -83,6 +88,7 @@ fn main() {
         0 => stock::batch(black_box(&text), &spans, 16),
         1 => batch(black_box(&text), &spans, 16),
         2 | 4 => stock::stream(black_box(&keys), &part),
+        5 => owned::stream(black_box(&keys), &part),
         3 => linked::stream(black_box(&keys), &part),
         _ => unreachable!(),
     };
@@ -93,13 +99,13 @@ fn main() {
         }
         return;
     }
-    for k in 0..5 {
+    for k in 0..6 {
         assert_eq!(run(k), run(2));
     }
     for i in 0..13 {
-        let mut times = [0; 5];
-        for j in 0..5 {
-            let k = if i % 2 == 0 { j } else { 4 - j };
+        let mut times = [0; 6];
+        for j in 0..6 {
+            let k = if i % 2 == 0 { j } else { 5 - j };
             let start = Instant::now();
             for _ in 0..200 {
                 black_box(run(k));

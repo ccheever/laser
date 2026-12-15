@@ -1,3 +1,4 @@
+include!("check_owned.rs");
 use design as k;
 include!("verdict.rs");
 fn stream_sweep() {
@@ -117,6 +118,7 @@ fn stream_sweep() {
             (0, expected),
             "rows={rows:?} split={count} compare={compare} related={related}"
         );
+        live::check(&rows[..count], &rows[count..], compare, related, expected);
         completed += 1;
     }
     println!("{completed}");

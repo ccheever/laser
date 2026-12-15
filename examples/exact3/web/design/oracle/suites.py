@@ -3,7 +3,7 @@ import json, os, re, sys
 from integrate import dest, execute, routes, stage_tree, targeted, tree
 from capture import capture
 from stage import root, work
-from adapter.install import install, add_sources, add_verdicts
+from adapter.install import install, add_sources, add_verdicts, add_owner
 from forma import adapt
 from join_edits import edits
 
@@ -26,7 +26,18 @@ def scoped():
     result=execute('linked-forma',True,extra=targeted)
     execute('extended-unit',True,extra=['--lib','tokens::'])
     save('capture-linked',capture('capture-linked',True))
+    owned()
     return result
+
+def owned():
+    import storage
+    storage.build()
+    add_owner(dest)
+    os.environ['DESIGN_FORMA']='1'
+    os.environ['DESIGN_LOG']=str(work/'libdesign_storage.rlib')
+    execute('linked-owner',True,extra=targeted)
+    execute('owner-unit',True,extra=['--lib','tokens::'])
+    save('capture-owner',capture('capture-owner',True))
 
 def negative():
     f=dest/'web/src/tokens.rs'
@@ -44,6 +55,7 @@ def negative():
 
 def stock():
     os.environ.pop('DESIGN_FORMA',None)
+    os.environ.pop('DESIGN_LOG',None)
     # A previous supplemental run may have staged a real Forma directory.
     # Restore the pinned source in scratch before Cargo resolves it again.
     stage_tree()
@@ -76,10 +88,10 @@ def diagnostics(run):
 
 def compare():
     result={name:read(name) for name in ['reference','linked','dependent','linked-web',
-            'linked-forma','extended-unit','capture-linked','capture-stock','stock-dependent','bypass']}
+            'linked-forma','extended-unit','linked-owner','owner-unit','capture-owner','capture-linked','capture-stock','stock-dependent','bypass']}
     if result['linked-web']['failed']:
         result['control-web']=read('control-web')
-    for a,b in [('linked','reference'),('linked-forma','reference'),('dependent','stock-dependent'),('linked-web','control-web')]:
+    for a,b in [('linked','reference'),('linked-forma','reference'),('linked-owner','reference'),('dependent','stock-dependent'),('linked-web','control-web')]:
         if b not in result: continue
         first,second=result[a],result[b]
         first['only_linked']=sorted(set(first['failures'])-set(second['failures']))
@@ -92,6 +104,8 @@ def compare():
     assert pinned==(work/'capture-stock.tsv').read_bytes()
     assert pinned==(work/'capture-linked.tsv').read_bytes()
     assert (work/'capture-stock.jsonl').read_bytes()==(work/'capture-linked.jsonl').read_bytes()
+    assert pinned==(work/'capture-owner.tsv').read_bytes()
+    assert (work/'capture-stock.jsonl').read_bytes()==(work/'capture-owner.jsonl').read_bytes()
     result['public_calls']=dict(rows=len(pinned.splitlines())-1,vectors='oracle/calls.tsv',exact=True)
     return result
 
@@ -109,4 +123,4 @@ def run():
 
 if __name__=='__main__':
     for step in sys.argv[1:]:
-        {'scoped':scoped,'negative':negative,'stock':stock,'compare':compare}[step]()
+        {'owned':owned,'scoped':scoped,'negative':negative,'stock':stock,'compare':compare}[step]()

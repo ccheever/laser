@@ -96,7 +96,7 @@ the private loan convention. Tests in oracle/boundaries.lsrk, guards.py
 and session.lsrk now supply malformed views and missing handle cases.
 The sample remains a small fraction of all possible mutations.
 
-[observed] In the five-column [repeat](baseline.json) the adapter returning
+[observed] In the five-column [repeat](oracle/retained-before-update.json) the adapter returning
 a String took 48.45% less time than the shipping formatter at the paired
 median (bootstrap 95% interval −54.77% to −40.17%). K using borrowed
 storage took 65.76% more time than Rust using borrowed storage (+29.76%
@@ -142,7 +142,7 @@ It is a private section measurement, not page-build throughput.
 rows. For 16 routes that is 16 full baseline replays before the two
 work queries. K took 9.55 times the packed Rust time and 143.88 times the
 shipping stream time at paired medians. The latter's bootstrap 95%
-interval was 105.86 to 220.84 times. The [repeat](routes.json) uses
+interval was 105.86 to 220.84 times. The [repeat](oracle/lookup-before-update.json) uses
 lookup.lsrk on the pinned log. It checks the candidate, all extents and
 policy tags, and compares only rows with the requested key. It retains
 the last matching row. A loan of the installed log must come from the
@@ -227,3 +227,38 @@ but full publication calls are native only and the bridge retains Rust
 behavior. Both test files have been replayed on the live K link. Neither
 receives integrated credit. The planned handoff is blocked on ownership
 of the whole graph and unchanged test failures. Keep shipping Rust.
+
+## Shared storage update
+
+[observed] Compiler 335a4d45 replaced 91ed8193 during the first handoff.
+The earlier measurements above use 91ed8193. Rebuilding the original
+lookup path on the new pin gave a streaming ratio of 23.20
+([measurements](oracle/lookup-only.json)). The [new retained sample](baseline.json)
+put the borrowed K writer 77.51% above the borrowed Rust time
+(+66.69% to +80.30%) and the allocating adapter 51.66% below the shipping
+time (−76.89% to −51.23%). The Rust control changed −0.08%
+(−7.43% to +5.59%). Peak RSS for the combined process was 2,621,440 bytes.
+
+[observed] The native owner backend still needs executable declarations
+in one module. The storage harness selects the original route row, byte
+counter and validation code from scripts.lsrk and the unchanged bodies
+of base_scalar and base_validate from base 006. Their exports become
+private in the second archive. The production module still uses ordinary
+imports. The Rust host keeps generated sessions and has no unsafe code
+for storage. A single K arena holds installed text and another holds
+typed rows. A verdict owner only stores the name and verdict. The native
+oracle also tests clones and copy-on-write after forming a comparison.
+The generated test checks all one million sequences against both owner
+and portable K results. It also verifies the old view survives a write
+to the fork.
+
+[observed] In the [six-column repeat](routes.json) a K owner took
+18.69 times the shipping Rust time at the paired median (14.11 to
+24.21). The portable streaming adapter took 28.85 times the shipping
+time (23.62 to 40.19). The packed comparison was 10.91 (9.62 to 12.09).
+The Rust control moved +3.42% (−3.87% to +108.08%). The owner,
+streaming adapter and shipping Rust reached process peaks of 2,768,896,
+2,998,272 and 2,801,664 bytes respectively. Neither the process peaks
+nor the timing differences establish a win. The workload installs each
+key once. It cannot establish acceptable retention when replacing keys
+frequently. The native owner retires unreachable bytes with the arena.

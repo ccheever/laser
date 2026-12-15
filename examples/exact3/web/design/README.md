@@ -10,7 +10,7 @@ all outstanding candidates even when their source text still matches.
 | Rust | K | Ownership |
 |---|---|---|
 | retained | web_design_retained | Design writes the region function into caller storage |
-| EditScripts, Store, Compare, Default, route | WebEditScripts, web_design_route | Installed shape owns five parts and optional tab policy per file. Comparison holds a baseline identity, last verdict per file and cumulative byte count |
+| EditScripts, Store, Compare, Default, route | WebEditScripts, web_design_route, WebDesignLog | Installed shape owns five parts and optional tab policy per file. Comparison holds a baseline identity, last verdict per file and cumulative byte count |
 | Design, read, read_fragment, read_session | WebDesign, web_design_read | Session pins launch and current source, imports and selected design. Fragment and selection are session options |
 | launch_copy, accepted_copy, replacement | web_design_copy, web_design_replacement | Fresh session owns new revision and pins the selected immutable inputs and cache |
 | publish | web_design_publish | Publication supplies build results. Design promotes the successful launch and isolates accepted paint |
@@ -41,6 +41,15 @@ A rejected transition leaves the accepted state intact. The relative-slot
 ABI in session.lsrk is the native bridge for an existing Rust owner. Only
 slots selected by a successful call may move into the accepted generation.
 
+In the native owner variant, WebDesignLog owns the live row arena
+and its bytes across calls. A comparison store holds file names and
+verdicts. It charges all candidate bytes, including repeated keys, and
+never retains a candidate script. Replacing an installed key leaves the
+old bytes in the arena until the store drops. The adapter lends a packed
+route, keeps the generated session alive and forks on the first write
+to a shared baseline. A copied verdict table inherits its prior charge
+once. The portable variant borrows pinned buffers from its caller.
+
 Rust still holds Arc references, input files, payload tables, canonical
 path identities, the dependency call
 sequence, timing, and public error formatting. It also serializes sibling
@@ -66,18 +75,20 @@ CARGO_TARGET_DIR and LASER_CACHE_DIR. Run one command at a time.
 | ./check.sh | Run local checks, linked and reference Cargo suites, bypass control and mutations. Write evidence.json and exit nonzero on any unexpected failure, including a failure shared by both Cargo configurations. |
 
 The broad link replaces the design decisions and uses the edits group's
-K range writer. The supplemental link adds K source projection, direct script lookup and verdict storage,
-the full paint adapter and the Forma edit job. The production code and the test
-fixtures stay separate. Both configurations use scratch copies of web.
+K range writer. The supplemental link adds K source projection, direct
+script lookup, verdict storage, the full paint adapter and the Forma
+edit job. A further native variant uses a generated K owner session
+for installed scripts and verdicts. The production code and the test
+fixtures stay separate. Every configuration uses a scratch copy of web.
 The supplemental run also stages a private copy of forma. The reference
 and every original Rust test file stay untouched.
 
 
 ## Evidence boundaries
 
-There are 585 lines of production K here, excluding vendor copies.
-The adapter has 347 lines of Rust and 185 of Python. The rest of the
-oracle has 799 lines of Rust, 708 of Python, 200 of K test fixtures,
+There are 698 lines of production K here, excluding vendor copies.
+The adapter has 484 lines of Rust and 199 of Python. The rest of the
+oracle has 837 lines of Rust, 751 of Python, 276 of K test fixtures,
 14 of JavaScript and a seven-line shell driver. Sibling scaffolding
 includes edits' 56-line range adapter in the broad build. The extended
 build uses its full 1,067 lines of Rust and Forma's 438 adapter lines.
