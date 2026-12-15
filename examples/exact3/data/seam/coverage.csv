@@ -12,7 +12,7 @@ data/seam/src/lib.rs,128,src,partial,2,lib.lsrk vendor/plan/values/format.lsrk,H
 data/seam/src/listen.rs,308,src,partial,3,listen.lsrk,Paths limits and admission with host resolution. Connection reader callback outstanding
 data/seam/src/local_network.rs,241,src,complete,3,local_network.lsrk vendor/grants/local.lsrk,K orders fact and callback requests and owns state policy. Host performs Once and atomic primitives
 data/seam/src/presence.rs,48,src,complete,3,presence.lsrk vendor/grants/presence.lsrk,Occupancy codec and locked predicate. Policy aliases use grants
-data/seam/src/process.rs,176,src,partial,3,process.lsrk,Kind/program summaries integrated. Clock trait and request assembly still Rust
+data/seam/src/process.rs,176,src,complete,3,process.lsrk encoding.lsrk request.lsrk,K constructor tape and flags plus operation size and spellings classification and JSON summary. WorkClock uses a request and completion keyed by host clock.
 data/seam/src/request.rs,1440,src,partial,3,request.lsrk,Class flags limits reply transitions and summaries integrated. Rust retains payloads callback objects and construction
 data/seam/src/request_http.rs,117,src,complete,3,request_http.lsrk request.lsrk,K publishes preload bytes prefetch flags all names and refusal text. Rust binds static strings and the enclosing Request
 data/seam/src/request_preload.rs,210,src,partial,3,request_preload.lsrk,K orders validation marker and secret reads. Rust carries LaunchContext comparison callback and fill assembly
@@ -20,7 +20,7 @@ data/seam/src/request_reply_tests.rs,83,test,replayed,3,request.lsrk oracle/test
 data/seam/src/request_socket.rs,106,src,complete,3,request_socket.lsrk request_socket_native.lsrk vendor/plan/pool.lsrk,K validates publishes the ordered names and writes errors. Iterator input and Rust ownership bridged by conversion. Diagnostic writer native only
 data/seam/src/request_tests.rs,223,test,replayed,3,request.lsrk request_http.lsrk grants.lsrk oracle/tests.lsrk,All eight cases. HTTP field differences and body-written replay plus integrated tests. Rust retains derived equality
 data/seam/src/retirement.rs,46,src,complete,3,retirement.lsrk,K manages each generation table counts failure bytes and retirement. Host supplies lock storage and Arc identity tokens for opaque handles
-data/seam/src/secrets.rs,44,src,partial,1,secrets.lsrk,Serialized lease actions. Broker and futures remain host interfaces
+data/seam/src/secrets.rs,44,src,complete,3,secrets.lsrk,K orders wait take cancel grant and lease actions by ticket. Both trait defaults replaced. Host supplies provider implementations and wake handles.
 data/seam/src/source.rs,1151,src,partial,3,source.lsrk,Target text native handler and sync dispatch integrated. Traits slots and concurrent wakeups remain Rust
 data/seam/src/store.rs,1252,src,partial,3,store.lsrk,Access and write decisions integrated. Indexed rollback differential. Rust owns retained maps other queues and full checkpoint
 data/seam/src/store/presence.rs,424,src,partial,3,store/presence.lsrk,Settlement adoption presence and write checks integrated. Rust owns snapshot and read latch
