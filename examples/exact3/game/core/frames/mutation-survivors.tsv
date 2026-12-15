@@ -18,3 +18,4 @@ declarations.lsrk	61	bucket==slots.len	false	No full table is reachable. The ind
 copies.lsrk	84	>	>=	Assigning the identical tick again at equality leaves the maximum unchanged and has no other effect.
 copies.lsrk	99	candidate.serial!=0	true	A zero-serial failed candidate is empty or owns one unshared fill. The extra clear is a no-op on empty. Otherwise it consumes that one claim and the following clear sees a stale token and returns before any effect. Both return codes are discarded on rollback.
 staging.lsrk	50	false	true	The Word comparison ignores the armed latch. Only Touchy can consume that flag and the private rule is discarded after the call.
+batch.lsrk	47	3	4	Only a complete preparation reaches publication. Every item has a unique busy slot with its original key and birth, a nonzero epoch and an owned reservation. No edits intervene, so the shared publish preconditions cannot fail.

@@ -11,7 +11,7 @@ from extra import literals
 
 here=Path(__file__).resolve().parent
 home=here.parent
-subjects=['staging','copies','cleanup','machine','readers','instances','declarations']
+subjects=['batch','staging','copies','cleanup','machine','readers','instances','declarations']
 
 
 def tool_hashes():
@@ -28,7 +28,7 @@ def fixture(name, game):
     src=(here/(name+'.rs')).read_text()
     if name=='fixes':
         return (game/'core/tests/present_fixes.rs').read_text()+'\n'+src
-    if name=='staging':
+    if name in ('batch','staging'):
         field=(game/'core/tests/present_cost.rs').read_text()
         start=field.index('use exact_game_core::*;')
         return src.replace('// FIELD',field[start:field.index('#[cfg(debug_assertions)]',start)])
@@ -139,7 +139,15 @@ def copy_cases(lines):
 def replay(name):
     lines=(here/(name+'.txt')).read_text().splitlines()
     tests=[(here/(name+'.lsrk')).read_text()]
-    if name=='staging':
+    if name=='batch':
+        calls=[]
+        for start in range(0,len(lines),5):
+            data=[json.loads(line) for line in lines[start:start+5]]
+            n=data[0][0]
+            assert len(data)==5 and all(len(item)==4+2*n and item[0]==n for item in data)
+            trace=literals([v for item in data for v in item[1:]])
+            calls.append(f'gc_frames_batch_trace(n: {n}, expected: {trace})')
+    elif name=='staging':
         tests.append((here/'fixes.lsrk').read_text())
         calls=[]
         for start in range(0,len(lines),9):
@@ -179,7 +187,7 @@ def replay(name):
 
 
 def providers(name):
-    if name not in {'staging','copies'}: return []
+    if name not in {'batch','staging','copies'}: return []
     core=Path(os.environ.get('FRAMES_CORE',home.parent))
     return [core/'shared'/(part+'.lsrk') for part in ('look_buffer','boxes','equality','declaration')]
 

@@ -1,3 +1,4 @@
+import shutil
 """Rebuild, compare with stock, replay committed inputs and check the adapter."""
 import hashlib
 import extra
@@ -270,6 +271,7 @@ if mode=='inputs':
     print('Recorded compiler, library, main, extra and adapter inputs match.')
     sys.exit()
 if mode=='warm' or (mode=='mutation' and env.get('FRAMES_SUBJECT')=='warm'):
+    owned.link("staging")
     check_cases(warm.body(home,Path(env.get('FRAMES_CORE',home.parent))))
     sys.exit()
 if mode=='folds':
@@ -308,8 +310,13 @@ more=check_cases(extra_body())
 os.chdir(output/'warm')
 instances=warm.harvest(Path(env['RUST_TREE'])/'game',commands['2'])
 (output/'instances.txt').write_text(instances)
-run(2,'rustc','--edition=2021','-O','-Coverflow-checks=yes',f'-Lnative={output}',
-    '-lstatic=frames',oracle/'warm.rs','-o','native')
+owned.link('staging')
+Path('whole.lsrk').write_text(warm.body(home,home.parent))
+run(2,laser,'build','whole.lsrk','--target=native64','--release','--lean','--emit-abi','warm_abi','--static-lib','libwhole.a')
+shutil.copyfile(oracle/'warm.rs','warm.rs')
+shutil.copyfile(oracle/'warm.txt','warm.txt')
+run(2,'rustc','--edition=2021','-O','-Coverflow-checks=yes','-Lnative=.',
+    '-lstatic=whole','warm.rs','-o','native')
 assert run(2,'./native')==(oracle/'warm.txt').read_text()
 retained=check_cases(warm.body(home,home.parent))
 os.chdir(output)

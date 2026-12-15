@@ -48,6 +48,12 @@ to a counted lookup. Shared declarations reject the second owner. They
 carry no registration name or call-site diagnostic, and the proof path
 still needs the live World and its charged row and page observations.
 
+For publish.rs gc_decl_prepare, gc_decl_publish and gc_decl_clear now
+cover unique closed-game batches, including rollback of the last failed
+candidate. The sorted word path transfers only new claims. Still needed
+are a shared owner-key directory for variable-length instance keys,
+PreparedMap settlement and the linked projection and deadline hooks.
+
 ## Session loans
 
 The immutable u64 token specialization now calls Reads and Looks.
