@@ -12,7 +12,7 @@ fn frame_lens(l: Lens) -> ! {
 pub fn raise(status: u32, s: &Words, a: &Args) -> ! {
     let mut fields = [0; 7];
     assert_eq!(
-        ffi::cam_refusal(status, s[0], a, s, &mut fields).unwrap(),
+        ffi::cam_refusal(status, s[0], a[49], a, s, &mut fields).unwrap(),
         0
     );
     let [code, tag, x, y, z, w, _] = fields;

@@ -24,7 +24,7 @@ python3 oracle/record.py "$w"
 cmp "$w/rect.tsv" oracle/rect.tsv
 cmp "$w/rigs.tsv" oracle/rigs.tsv
 cmp "$w/digest.tsv" oracle/digest.tsv
-cat "$w/camera.lsrk" oracle/rect.lsrk oracle/rigs.lsrk > "$w/tests.lsrk"
+cat "$w/camera.lsrk" oracle/rect.lsrk oracle/rigs.lsrk oracle/private.lsrk > "$w/tests.lsrk"
 python3 oracle/replay.py >> "$w/tests.lsrk"
 "$LASER" test "$w/tests.lsrk" | tee "$w/tests.log"
 clang -O3 -ffp-contract=off -I"$w/abi" oracle/digest.c "$w/libcamera.a" -lm -o "$w/digest"

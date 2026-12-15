@@ -1,4 +1,5 @@
 #![allow(dead_code, unused_imports)]
+mod edges;
 mod pack;
 use exact_game_camera::*;
 use exact_game_core::math::*;
@@ -59,6 +60,9 @@ fn answer(op: u32, a: &[u32], s: Shot) {
     row(op, a, 0, 183, &shot(s))
 }
 fn main() {
+    edges::cases();
+    edges::cold();
+    println!();
     let mut sim = Sim::new::<Stage>(StageArgs { scripted: true }, 7, Identity::default()).unwrap();
     let hero = hero_of(&sim.world());
     let l = Lens::orthographic(20.);
@@ -237,7 +241,14 @@ fn still(i: u32) -> Shot {
     p.translation.x = 5. * (i as f32);
     p.rotation = Quat::from_axis_angle(Vec3::Y, (i as f32) * 4.);
     Shot::new(
-        Camera::new(p, Lens::orthographic(10. + (i as f32))),
+        Camera::new(
+            p,
+            if i == 2 {
+                Lens::perspective(1., 0.1)
+            } else {
+                Lens::orthographic(10. + (i as f32))
+            },
+        ),
         false,
         false,
     )

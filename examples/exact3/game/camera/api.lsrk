@@ -19,7 +19,9 @@ pub fn cam_call(state: Slice[u32], edit dst: Slice[u32], op: u32, a, points: Sli
 	if state.len<CAM_WORDS or dst.len<CAM_WORDS or a.len<50: return 255
 	var s=cam_load(state)
 	let status=cam_run(edit s:, op:, a:, points:)
-	if status>=100: return status
+	if status>=100:
+		let _=cam_refusal(status:, kind: state[0], op:, a:, state:, edit fields: dst)
+		return status
 	if status<10 or status==19 or op>=5: s.phase=0
 	let _=cam_save(edit w: dst, s:)
 	return status

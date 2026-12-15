@@ -1,0 +1,44 @@
+// Probe private state that a Shot does not expose.
+@export_abi
+pub fn cam_private() -> u32:
+	facets fuel
+	var words: FixedArray[u32, 200]=fixed_new()
+	words[198]=1
+	let load=cam_load(words.as_slice())
+	if not load.reply.cut or load.reply.moving: return 1
+	let _=cam_save(edit w: words.as_mut_slice(), s: load)
+	if words[198]!=1 or words[199]!=0: return 2
+	var t=cam_script_at(0)
+	t.size=GcSize(width: 2.0, height: 2.0)
+	t.safe=GcRect(x: 0.0, y: 0.0, width: 2.0, height: 2.0)
+	let b=cam_box(t:, m: 0.0)
+	var pts: FixedArray[u32, 6]=fixed_new()
+	pts[0]=f32_to_bits(f64_to_f32(-1.0))
+	pts[3]=f32_to_bits(f64_to_f32(1.0))
+	var s=cam_script_rig(kind: 3, ortho: true, hl: 0.0)
+	s.lo=1.0
+	let fit=cam_fit(s:, t:, box: b, points: pts.as_slice())
+	if not fit.fits or fit.height!=f32_from_bits(0x40000347): return 3
+	var l=s.lens
+	l.size=2.0
+	let c=cam_shot(p: gm_v3_zero(), q: gm_identity(), l:)
+	let edge=b.x0-0.0001
+	pts[0]=f32_to_bits(edge)
+	if cam_outside(c:, t:, b:, points: pts.as_slice())!=0: return 4
+	pts[0]=f32_to_bits(edge)+1
+	if cam_outside(c:, t:, b:, points: pts.as_slice())!=1: return 5
+	l.mode=1
+	l.near=0.1
+	let perspective=cam_shot(p: gm_v3_zero(), q: gm_identity(), l:)
+	if cam_outside(c: perspective, t:, b:, points: pts.as_slice())!=2: return 6
+	s.zone=gm_v2_one()
+	if cam_dead(s:, c: perspective, p: gm_v3_zero(), t:): return 7
+	if cam_next(x: 0.0, up: true)!=f32_from_bits(1): return 8
+	if cam_next(x: 0.0, up: false)!=f32_from_bits(0x80000001): return 9
+	if cam_wrap(f32_from_bits(0xc0490fdb))!=f32_from_bits(0x40490fdb): return 10
+	if cam_weight(curve: 4, elapsed: 16777216, duration: 16777217)!=0.0: return 11
+	if cam_weight(curve: 4, elapsed: 16777217, duration: 16777217)!=1.0: return 12
+	return 0
+
+pub fn test_cam_private() -> u32:
+	return cam_private()

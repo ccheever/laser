@@ -12,7 +12,7 @@ for name in ['exact_game_core','exact_game_camera']:
 os.environ['VIEWS']=str(w/'views.rs')
 import shutil
 os.environ['CARGO_PKG_NAME']='exact-game-camera'
-for src in ['pack.rs','rigs.rs','rect.rs']:
+for src in ['pack.rs','rigs.rs','rect.rs','edges.rs']:
     shutil.copy('oracle/'+src,w)
 shutil.copy(root/'camera/tests/common/script.rs',w)
 for name in ['rect','rigs']:

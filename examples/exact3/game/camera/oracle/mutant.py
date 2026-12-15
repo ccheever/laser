@@ -17,6 +17,11 @@ def rows(name):
     for line in Path('oracle/'+name+'.tsv').read_text().splitlines():
         if line.strip(): yield list(map(int,line.split()))
 status=Word()
+assert not k.laser_cam_private(c.byref(status)) and status.value==0,status.value
+for line in Path("oracle/digest.tsv").read_text().splitlines():
+    n,expected=line.split()
+    digest=c.c_uint64()
+    assert not k.laser_cam_digest(Word(int(n)),c.byref(digest)) and digest.value==int(expected,16),n
 for row in rows('rect'):
     a=(Word*6)(*row[:6])
     assert not k.laser_cam_rect(Slice(a),c.byref(status))
@@ -30,7 +35,7 @@ for op,n,code,at,size,*data in rows('rigs'):
     assert not k.laser_cam_call(Slice(state),Slice(dst),Word(op),Slice(args),Slice(p),c.byref(status))
     assert status.value==code,(op,code,status.value)
     if code<100: state=dst
-    assert state[at:at+size]==data[n:]
+    assert dst[at:at+size]==data[n:]
 for group,expected in json.loads((w/'traces.json').read_text()).items():
     with tempfile.TemporaryDirectory() as folder:
         os.environ['TRACE']=folder

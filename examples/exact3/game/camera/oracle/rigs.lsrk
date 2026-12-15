@@ -30,6 +30,6 @@ fn cam_replay(data: Slice[u8]) -> u32:
 		if status<100:
 			for k in 0..<200: state[k]=dst[k]
 		for k in 0..<size:
-			if state[offset+k]!=data.read_u32_le(i): return n
+			if dst[offset+k]!=data.read_u32_le(i): return n
 			i=i+4
 	return 0

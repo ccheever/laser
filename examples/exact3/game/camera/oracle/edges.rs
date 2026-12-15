@@ -1,0 +1,344 @@
+use super::*;
+
+fn rejected<T>(
+    op: u32,
+    a: &[u32],
+    status: u32,
+    fields: &[u32],
+    message: &str,
+    call: impl FnOnce() -> T,
+) {
+    let e = std::panic::catch_unwind(std::panic::AssertUnwindSafe(call))
+        .err()
+        .expect("expected refusal");
+    let text = e
+        .downcast_ref::<String>()
+        .map(String::as_str)
+        .or_else(|| e.downcast_ref::<&str>().copied())
+        .unwrap();
+    assert!(text.contains(message), "{text}");
+    row(op, a, status, 0, fields);
+}
+
+pub fn cases() {
+    let old = std::panic::take_hook();
+    std::panic::set_hook(Box::new(|_| {}));
+    let mut sim = Sim::new::<Stage>(StageArgs { scripted: false }, 7, Identity::default()).unwrap();
+    let hero = hero_of(&sim.world());
+    let l = Lens::orthographic(10.);
+    let perspective = Lens::perspective(1., 0.1);
+    let b = f32::to_bits;
+    let nan = f32::NAN;
+    println!();
+    new(1, l);
+    let follow = || Follow::new(hero, l);
+    rejected(6, &[0; 6], 364, &[364], "direction must", || {
+        look_rotation(Vec3::ZERO, Vec3::ZERO)
+    });
+    rejected(
+        6,
+        &[v(Vec3::Y), v(Vec3::Y)].concat(),
+        365,
+        &[365],
+        "parallel",
+        || look_rotation(Vec3::Y, Vec3::Y),
+    );
+    rejected(6, &[b(nan)], 105, &[360, 105], "look_rotation", || {
+        look_rotation(Vec3::new(nan, 0., 0.), Vec3::Y)
+    });
+    rejected(
+        7,
+        &[0, 0, 0, b(nan)],
+        107,
+        &[360, 107],
+        "bounds must be finite",
+        || Bounds::new(Vec2::ZERO, Vec2::new(0., nan)),
+    );
+    rejected(7, &[b(1.)], 366, &[366], "invalid bounds", || {
+        Bounds::new(Vec2::new(1., 0.), Vec2::ZERO)
+    });
+    rejected(10, &[b(nan)], 108, &[360, 108], "follow offset", || {
+        follow().offset(Vec3::new(nan, 0., 0.))
+    });
+    rejected(12, &[0; 4], 363, &[363, 106], "non-zero", || {
+        follow().rotation(Quat {
+            x: 0.,
+            y: 0.,
+            z: 0.,
+            w: 0.,
+        })
+    });
+    rejected(12, &[b(nan)], 106, &[360, 106], "follow rotation", || {
+        follow().rotation(Quat {
+            x: nan,
+            ..Quat::IDENTITY
+        })
+    });
+    rejected(13, &[b(1.0f32.next_up())], 368, &[368], "dead zone", || {
+        follow().dead_zone(Vec2::new(1.0f32.next_up(), 0.))
+    });
+    rejected(14, &[b(-1.)], 109, &[361, 109], "follow half", || {
+        follow().half_life(-1.)
+    });
+    rejected(15, &[0, b(nan)], 110, &[361, 110], "look_ahead", || {
+        follow().look_ahead(0., nan)
+    });
+    set(13, &[b(1.), b(1.)]);
+    set(15, &[0, 0]);
+    new(1, perspective);
+    rejected(16, &[0; 4], 369, &[369], "orthographic", || {
+        Follow::new(hero, perspective).bounds(Bounds::new(Vec2::ZERO, Vec2::ZERO))
+    });
+    new(1, l);
+    let tilt = Quat::from_axis_angle(Vec3::X, 0.5);
+    set(12, &q(tilt));
+    rejected(16, &[0; 4], 367, &[367], "XY plane", || {
+        follow()
+            .rotation(tilt)
+            .bounds(Bounds::new(Vec2::ZERO, Vec2::ZERO))
+    });
+    new(2, l);
+    let orbit = || Orbit::new::<Aim>(hero, l, |a| (a.yaw, a.pitch));
+    rejected(10, &[b(nan)], 108, &[360, 208], "pivot_offset", || {
+        orbit().pivot_offset(Vec3::new(nan, 0., 0.))
+    });
+    rejected(14, &[b(-1.)], 109, &[361, 209], "aim_half_life", || {
+        orbit().aim_half_life(-1.)
+    });
+    rejected(17, &[0], 111, &[362, 111, 0], "orbit distance", || {
+        orbit().distance(0.)
+    });
+    rejected(18, &[0, b(nan)], 112, &[360, 112], "pitch_limits", || {
+        orbit().pitch_limits(0., nan)
+    });
+    let pole = std::f32::consts::FRAC_PI_2;
+    for (lo, hi) in [(-pole, 0.), (0., pole), (1., 0.)] {
+        rejected(18, &[b(lo), b(hi)], 375, &[375], "pitch limits", || {
+            orbit().pitch_limits(lo, hi)
+        });
+    }
+    set(18, &[0, 0]);
+    rejected(
+        20,
+        &[b(-1.), 0],
+        113,
+        &[361, 113],
+        "distance half-life",
+        || orbit().distance_half_lives(-1., 0.),
+    );
+    rejected(20, &[b(1.), 0], 376, &[376], "recover", || {
+        orbit().distance_half_lives(1., 0.)
+    });
+    set(20, &[0, 0]);
+    let frame = || Frame::new::<Focus>(l);
+    new(3, l);
+    rejected(14, &[b(nan)], 109, &[361, 309], "frame half", || {
+        frame().half_life(nan)
+    });
+    rejected(21, &[b(0.5)], 372, &[372], "margin", || frame().margin(0.5));
+    rejected(22, &[0, b(1.)], 114, &[362, 114, 0], "frame min", || {
+        frame().limits(0., 1.)
+    });
+    rejected(
+        22,
+        &[b(1.), b(-1.)],
+        115,
+        &[362, 115, b(-1.)],
+        "frame max",
+        || frame().limits(1., -1.),
+    );
+    rejected(22, &[b(2.), b(1.)], 373, &[373], "frame limits", || {
+        frame().limits(2., 1.)
+    });
+    set(21, &[b(0.5f32.next_down())]);
+    set(22, &[b(1.), b(1.)]);
+    set(5, &[4]);
+    let shake = || Shake::new::<Trauma>(Still(0), hero, |t| t.0, 0);
+    rejected(24, &[b(-1.)], 116, &[361, 116], "translation", || {
+        shake().max_translation(Vec3::new(-1., 0., 0.))
+    });
+    rejected(25, &[b(-1.)], 116, &[361, 216], "rotation", || {
+        shake().max_rotation(Vec3::new(-1., 0., 0.))
+    });
+    rejected(26, &[0], 117, &[362, 117, 0], "frequency must be >", || {
+        shake().frequency(0.)
+    });
+    let high = 65536.0f32.next_up();
+    rejected(26, &[b(high)], 377, &[377], "frequency must be <=", || {
+        shake().frequency(high)
+    });
+    set(26, &[b(65536.)]);
+    set(26, &[1]);
+    rejected(5, &[6], 370, &[370], "at least one", || {
+        Director::new(vec![], mode_of)
+    });
+    let at = view(0);
+    let a = args(at);
+    set(5, &[6, 1]);
+    row(1, &a, 15, 0, &[]);
+    rejected(
+        1,
+        &[&a[..], &[1]].concat(),
+        371,
+        &[371, 371, 1, 0, 1],
+        "out of range",
+        || Director::new(vec![Box::new(Still(0))], |_| 1).step(&sim.world(), &at),
+    );
+    std::panic::set_hook(old);
+    println!();
+    for h in [64f32, 64f32.next_up()] {
+        let mut r = follow().half_life(h);
+        new(1, l);
+        set(14, &[b(h)]);
+        for x in [0., 100.] {
+            let p = Vec3::new(x, 0., 0.);
+            sim.edit(|w| w.require_mut::<Transform>(hero).0.translation = p);
+            row(1, &a, 10, 0, &[]);
+            answer(1, &[&a[..], &v(p)].concat(), r.step(&sim.world(), &at));
+        }
+    }
+    let mut r = orbit().aim_half_life(2.);
+    new(2, l);
+    set(14, &[b(2.)]);
+    for yaw in [0., -std::f32::consts::PI] {
+        sim.edit(|w| w.require_mut::<Aim>(hero).yaw = yaw);
+        row(1, &a, 10, 0, &[]);
+        row(
+            1,
+            &[&a[..], &v(Vec3::new(100., 0., 0.))].concat(),
+            11,
+            0,
+            &[],
+        );
+        answer(
+            1,
+            &[&a[..], &[b(yaw), 0]].concat(),
+            r.step(&sim.world(), &at),
+        );
+    }
+    let mut mix = Blend::of(Still(0));
+    set(5, &[5]);
+    mix.blend_to(Still(2), 2, Curve::Linear);
+    row(27, &[2, 0], 25, 0, &[]);
+    row(1, &a, 16, 3, &[0]);
+    row(1, &[&a[..], &shot(still(2))].concat(), 16, 3, &[1]);
+    answer(
+        1,
+        &[&a[..], &shot(still(0))].concat(),
+        mix.step(&sim.world(), &at),
+    );
+    let w = sim.world();
+    let p = w
+        .admit_world_pose(hero, &w.get::<WorldPose>(hero).unwrap())
+        .translation;
+    let mut fr = frame();
+    new(3, l);
+    row(2, &a, 13, 0, &[]);
+    let mut pts = a.clone();
+    pts.resize(50, 0);
+    pts.extend(v(p));
+    let c = fr.reframe(&w, &at).unwrap();
+    row(2, &pts, 0, 183, &shot(Shot::new(c, false, false))[..15]);
+    answer(1, &pts, fr.step(&w, &at));
+}
+
+pub fn cold() {
+    println!();
+    let mut sim = Sim::new::<Stage>(StageArgs { scripted: false }, 7, Identity::default()).unwrap();
+    let hero = hero_of(&sim.world());
+    let l = Lens::perspective(1., 0.1);
+    let at = view(9);
+    let mut a = args(at);
+    let p = Vec3::new(1., 2., 3.);
+    sim.edit(|w| {
+        w.require_mut::<Transform>(hero).0.translation = p;
+        w.require_mut::<Aim>(hero).yaw = 0.75;
+    });
+    let w = sim.world();
+    let orbit = || Orbit::new::<Aim>(hero, l, |a| (a.yaw, a.pitch));
+    let rig = orbit().clearance(|_: &Read, _, _| 0.4);
+    let aim = [0.75f32.to_bits(), 0];
+    new(2, l);
+    set(19, &[]);
+    for i in 0..3 {
+        if i == 2 {
+            a[13] = 0
+        }
+        row(2, &a, 10, 0, &[]);
+        row(2, &[&a[..], &v(p)].concat(), 11, 0, &[]);
+        let mut done = [&a[..], &aim].concat();
+        if i != 1 {
+            row(2, &done, 12, 0, &[]);
+            done[16] = 0.4f32.to_bits();
+        }
+        let c = rig.reframe(&w, &at).unwrap();
+        row(2, &done, 0, 183, &shot(Shot::new(c, false, false))[..15]);
+    }
+    let old = std::panic::take_hook();
+    std::panic::set_hook(Box::new(|_| {}));
+    new(2, l);
+    set(19, &[]);
+    row(1, &a, 10, 0, &[]);
+    row(1, &[&a[..], &v(p)].concat(), 11, 0, &[]);
+    row(1, &[&a[..], &aim].concat(), 12, 0, &[]);
+    rejected(
+        1,
+        &[&a[..], &[f32::NAN.to_bits()]].concat(),
+        121,
+        &[360, 121],
+        "Clearance::clear",
+        || orbit().clearance(|_: &Read, _, _| f32::NAN).step(&w, &at),
+    );
+    new(2, l);
+    row(1, &a, 10, 0, &[]);
+    row(1, &[&a[..], &v(p)].concat(), 11, 0, &[]);
+    rejected(
+        1,
+        &[&a[..], &[f32::INFINITY.to_bits()]].concat(),
+        120,
+        &[360, 120],
+        "aim angles",
+        || Orbit::new::<Aim>(hero, l, |_| (f32::INFINITY, 0.)).step(&w, &at),
+    );
+    std::panic::set_hook(old);
+    let mut frame = Frame::new::<Transform>(l);
+    new(3, l);
+    let mut query = args(at);
+    row(2, &query, 13, 0, &[]);
+    query.resize(50, 0);
+    query.extend(v(p));
+    row(2, &query, 0, 101, &[1]);
+    let c = frame.reframe(&w, &at).unwrap();
+    row(2, &query, 0, 183, &shot(Shot::new(c, false, false))[..15]);
+    answer(1, &query, frame.step(&w, &at));
+    let mut follow = Follow::new(hero, l);
+    new(1, l);
+    row(1, &a, 10, 0, &[]);
+    answer(1, &[&a[..], &v(p)].concat(), follow.step(&w, &at));
+    sim.edit(|w| {
+        w.despawn(hero);
+    });
+    let w = sim.world();
+    let mut absent = args(at);
+    absent[15] = 0;
+    new(1, l);
+    row(2, &absent, 10, 0, &[]);
+    let cold = Follow::new(hero, l);
+    let c = cold.reframe(&w, &at).unwrap();
+    row(
+        2,
+        &[&absent[..], &v(p)].concat(),
+        0,
+        183,
+        &shot(Shot::new(c, false, false))[..15],
+    );
+    let mut empty = Frame::new::<Focus>(l);
+    new(3, l);
+    empty.cut();
+    set(4, &[]);
+    let a = args(at);
+    row(1, &a, 13, 0, &[]);
+    for _ in 0..2 {
+        answer(1, &a, empty.step(&w, &at))
+    }
+}
