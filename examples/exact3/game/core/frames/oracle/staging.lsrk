@@ -1,6 +1,7 @@
 from "look_buffer.lsrk" import GcLookPool, GcLookBuffer, gc_buffer_new, gc_buffer_find
-from "boxes.lsrk" import GcLookBox, GcLookLife, gc_box_life
-from "declaration.lsrk" import GcDeclaration, GcLookSlot, GcResolved, gc_decl_new, gc_decl_publish, gc_decl_clear
+from "boxes.lsrk" import GcLookBox, GcLookLife, gc_box_life, gc_box_empty, gc_box_clear
+from "equality.lsrk" import GcLookRule, gc_look_rule
+from "declaration.lsrk" import GcDeclaration, GcLookSlot, GcResolved, GcDeclProbe, gc_decl_new, gc_decl_probe, gc_decl_prepare, gc_decl_publish, gc_decl_clear
 from "staging.lsrk" import GcFramesProbes, gc_frames_record, gc_frames_append, gc_frames_stage_word
 
 fn gc_frames_field_trace(n: u32, expected: Slice[u8]) -> bool:

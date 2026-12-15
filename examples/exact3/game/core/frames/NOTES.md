@@ -43,6 +43,11 @@ registered conversions for opaque Look values and an owner that can keep
 these imported arenas across calls to an arbitrary game closure. The
 current K graph keeps the store across frames inside one invocation.
 
+For present_fixes.rs a mismatched physical slot or birth now falls back
+to a counted lookup. Shared declarations reject the second owner. They
+carry no registration name or call-site diagnostic, and the proof path
+still needs the live World and its charged row and page observations.
+
 ## Session loans
 
 The immutable u64 token specialization now calls Reads and Looks.

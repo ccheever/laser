@@ -26,6 +26,8 @@ def tool_hashes():
 def fixture(name, game):
     rust=game/'core/src/tests'
     src=(here/(name+'.rs')).read_text()
+    if name=='fixes':
+        return (game/'core/tests/present_fixes.rs').read_text()+'\n'+src
     if name=='staging':
         field=(game/'core/tests/present_cost.rs').read_text()
         start=field.index('use exact_game_core::*;')
@@ -138,6 +140,7 @@ def replay(name):
     lines=(here/(name+'.txt')).read_text().splitlines()
     tests=[(here/(name+'.lsrk')).read_text()]
     if name=='staging':
+        tests.append((here/'fixes.lsrk').read_text())
         calls=[]
         for start in range(0,len(lines),9):
             data=[list(map(int,line.split())) for line in lines[start:start+9]]
@@ -145,6 +148,9 @@ def replay(name):
             assert len(data)==9 and all(item[0]==n for item in data)
             trace=literals([v for item in data for v in item[1:]])
             calls.append(f'gc_frames_field_trace(n: {n}, expected: {trace})')
+        for line in (here/'fixes.txt').read_text().splitlines():
+            instance,full,seed,remove,answer=line.split()
+            calls.append(f'gc_frames_competition(instance: {instance}, full: {full}, seed: {seed}, remove: {remove}, refused: {answer})')
     elif name=='copies':
         calls=copy_cases(list(map(json.loads,lines)))
     elif name=='declarations':

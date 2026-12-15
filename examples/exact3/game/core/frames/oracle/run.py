@@ -80,12 +80,12 @@ def harvest():
     built=run(2,'cargo','build','--offline','--locked','--release','-p','exact-game-core','--message-format=json',cwd=game)
     core_lib,paths=artifacts(built,'exact-game-core')
     store_lib,_=artifacts(built,'exact-game-store')
-    for subject in owned.subjects:
+    for subject in [*owned.subjects,'fixes']:
         if subject=='instances': continue
         src=subject+'.rs'
         Path(src).write_text(owned.fixture(subject,game))
         env['CARGO_PKG_NAME']='exact-game-core'
-        if subject in ('readers','declarations'):
+        if subject in ('readers','declarations','fixes'):
             dev=run(2,'cargo','build','--offline','--locked','-p','exact-game-core','--message-format=json',cwd=game)
             dev_lib,dev_paths=artifacts(dev,'exact-game-core')
             cfg=['--cfg','test'] if subject=='declarations' else []
@@ -334,6 +334,7 @@ with sp.Popen(['python3','-B',oracle/'mutate.py']) as faults:
         raise sp.CalledProcessError(faults.returncode, faults.args)
 finish(result,output,integrated)
 r=result['rungs']['2']
+r['vectors']['fixes']=len(Path('fixes.txt').read_text().splitlines())
 for name,entry in closed.items():
     r[name]=dict(tests=entry['tests'],sha256=entry['sha256'])
     r[name]['sample']=owned.sample(name,entry['witnesses'])
