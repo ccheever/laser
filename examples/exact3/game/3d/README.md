@@ -9,7 +9,8 @@ with [22 rows](clusters/coverage.csv). The lead also owns [effects](effects/READ
 with [six rows](effects/coverage.csv), and [geometry](geometry/README.md)
 with [seven rows](geometry/coverage.csv). [Visibility](visibility/README.md)
 adds [nine rows](visibility/coverage.csv) and [models](models/README.md) adds
-[sixteen rows](models/coverage.csv). Every path has one writer.
+[sixteen rows](models/coverage.csv). The [animation group](animation/README.md) owns another
+[sixteen rows](animation/coverage.csv). Every path has one writer.
 The original Rust crate is the reference and remains shipping code.
 
 ## Current scope

@@ -1,0 +1,17 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+game/3d/examples/animated_wasm.rs,27,example,untouched,0,,Interface published
+game/3d/src/animate.rs,736,src,untouched,0,,Interface published
+game/3d/src/animate_clock.rs,180,src,untouched,0,,Interface published
+game/3d/src/animate_draw.rs,151,src,untouched,0,,Interface published
+game/3d/src/animate_upload.rs,115,src,untouched,0,,Interface published
+game/3d/src/model_animated.rs,182,src,untouched,0,,Interface published
+game/3d/src/palette_bytes.rs,10,src,untouched,0,,Interface published
+game/3d/tests/animated.rs,274,test,untouched,0,,Interface published
+game/3d/tests/animation_blends.rs,204,test,untouched,0,,Interface published
+game/3d/tests/animation_pixels.rs,236,test,untouched,0,,Interface published
+game/3d/tests/animation_scene/mod.rs,346,test,untouched,0,,Interface published
+game/3d/tests/animation_scene/reference.rs,363,test,untouched,0,,Interface published
+game/3d/tests/animation_states.rs,533,test,untouched,0,,Interface published
+game/3d/tests/animation_ticks.rs,464,test,untouched,0,,Interface published
+game/3d/tests/palette_timing.rs,46,test,untouched,0,,Interface published
+game/3d/tests/palette_work/mod.rs,109,test,untouched,0,,Interface published

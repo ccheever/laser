@@ -1,9 +1,9 @@
 # Game 3D lead results
 
-The lead owns values, sun, clusters, effects, geometry, visibility and models. The 13 groups cover
+The lead owns values, sun, clusters, effects, geometry, visibility, models and animation. The 13 groups cover
 142 files and 37,373 physical Rust lines, with one writer per path.
 Values, sun, clusters, effects, geometry and visibility have evidence on
-every row. Six open groups have no landed work here. The models group has
+every row. Five open groups have no landed work here. Animation was reserved at 09:01. The models group has
 joined evidence through arrival and development evidence for rigid sync.
 
 | Highest rung reached | Files | Rust lines | Scope |
