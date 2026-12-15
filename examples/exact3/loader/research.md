@@ -63,15 +63,22 @@ from the independent edits applied by check.sh.
 The Rust oracle links the pinned exact-loader using offline locked Cargo
 with rustc 1.100.1. The check compares the Rust reference with the
 committed per-case trace digests before writing the new evidence.
-The full archive check used 17425c2a8. After adding focused cases for
-route fallback, resource errors and manifest limits, the expanded
-boundary suite ran separately from an archive of b1c7f69ff. The two
-exports have identical production K, adapter and integration code.
-For the portability check each prior git archive ran outside the
-repository with LANE and LANE_ROOT unset. The K-only invocation also
-removed RUST_TREE. Both use environment-supplied tools, a separate
-build directory and byte comparisons with the original archive. Linux
-x86-64 was available here. The Darwin arm64 branch was not executed.
+The native64 and wasm32 builds ran from a clean Git export at
+0c0c5e24b without RUST_TREE, KPORT or the lane variables. Its files
+were unchanged after the check. The joined K sources matched the
+full run byte for byte. The expanded boundary suites ran from
+e1ca36a5e with the same variables removed. Linux x86-64 was
+available here. Darwin arm64 remains untested.
+
+The generator with seed 1315051169700319489 ran one million cases
+per entry. K and the pinned Rust agreed on URL admission, relative
+resolution, HTTP directives and validators, and EXLS encoding and
+decoding, including public errors. Successful results respectively
+numbered 145,777, 611,979, 1,000,000, 742,539 and 164,179. The
+Debug check covered 1,112,064 Unicode scalars and all generated
+header lists. Cargo artifacts come from machine-readable build
+messages. K_PIN supplies the compiler identity. The check also
+records the selected binary hash and the Rust version.
 
 The standalone generators read the NIST digest case, EXLS URL lists,
 the unconditional GET contract, the crate's Stub and cases.toml.
@@ -93,15 +100,16 @@ rows extend the original unconditional fixture.
 | Fault tables | 9 |
 | History and plan projection | 2 |
 | Private loan, dispatch, token, diagnostic and history checks | 6 |
+| Audit witnesses and Debug boundaries | 6 |
 | Launch rows | 10 |
 | Loader route boundaries | 3 |
 | Vendored location policy and route geometry | 2 |
 
-All 280 pass optimized native, forced ASan/UBSan, Pilot and wasm32 in
-Node. 269 are Rust-derived comparisons, nine are private checks and two
+All 286 pass optimized native, forced ASan/UBSan, Pilot and wasm32 in
+Node. 269 are Rust-derived comparisons, 15 are private checks and two
 are upstream. The production builds and test builds use Lean. The
-loader has 982 approved and 893 residual sites per target. The launch
-join has 3,893 approved and 789 residual sites per target. The
+loader has 1,018 approved and 910 residual sites per target. The launch
+join has 3,894 approved and 788 residual sites per target. The
 residual counts in evidence.json are retained runtime checks. They do
 not represent a proof of all application invariants.
 
@@ -113,13 +121,14 @@ URL offsets, plan termination, escaping and guard purity. Rejection
 requires a nonzero failure count from the three-arm runner. A compile
 failure is insufficient.
 
-The separate kmutate sweep on compiler 378c10b8 used one trial
+The separate kmutate sweep on compiler 2f0700f0 used one trial
 copy per change. Each invocation joined the live K declarations reached
 from a focused suite, built wasm32 with Lean and compared the test
-exports with fixed vectors. It covered all 14 local implementation files
+exports with fixed vectors. It covered all 15 local implementation files
 including launch, top, plan and EXLS. The records in types.lsrk gave
-zero possible mutations. The final sweep seeded 483 changes, rejected
-476 and timed out on none. The seven survivors are recorded in
+zero possible mutations. The sample seeded 835 changes. Including
+focused reruns after new tests, 821 were refused and none timed out.
+The 14 equivalent survivors are recorded in
 mutation-survivors.tsv, with counts by file in mutation-results.tsv.
 The extra launch cases exercise ancestor guards, parameter lookup,
 unselected branches, nonfinite numbers, JSON quoting and malformed
@@ -130,14 +139,14 @@ mixed history positions, stale revalidation, undersized output loans
 and corrupted bookkeeping. The EXLS harness expands a fixture marker
 into 65,537 bytes of static data so the size checks can run above and
 at the wire cap without exhausting the wasm stack.
-The focused run makes 270 test invocations,
-including repeated checks. These are supplementary to the 280 tests
-above. The sweep samples up to 40 faults per file and does not measure
+The focused run makes 290 test invocations,
+including repeated checks. These are supplementary to the 286 tests
+above. The sweep samples up to 64 faults per file and does not measure
 vendored providers or the Rust plan implementation.
 
 The much larger integration corpus runs separately. The observer pass
-in oracle/harvest.py changes only copied test call sites and adds a
-recording module. It runs the linked stock implementation and the
+in oracle/harvest.py instruments copied tests and wraps the
+integrated adapter's K calls with a per-thread entry check. It runs the linked stock implementation and the
 adapter over the same inputs. Its logs contain 19,751 observations in
 89 case files. They include start and abort order, URL and header data,
 time, ticket, refusal, completion, settlement, delivery and pruning.
@@ -174,11 +183,11 @@ test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 34 filtered out
 
 The observed run inserts an atomic first-entry marker in each local K
 function in the generated C. The check compares the emitted function
-names with declarations in the 14 local files and requires an entry
+names with declarations in the 15 local files and requires an entry
 for each function. The unmodified suites link the original libraries
 after the observer is removed. A separate public-API example compares
 29 diagnostics including malformed binary fields, simultaneous errors,
-empty prefixes and zero counts. K-only tests cover internal loan
+empty prefixes and zero counts, plus six pairs of flag queries. K-only tests cover internal loan
 refusals and lengths above 32 bits without allocating 4 GiB.
 
 The per-case trace corpus is native integration evidence. It does not
@@ -277,9 +286,9 @@ The workload is 4,096 calls per sample to the eight-byte SHA-256 prefix
 of a 1,024-byte input. Rust is optimized with thin LTO. K uses the
 release binding and clang -O3 with FP contraction disabled. The order
 alternates. All twelve pairs have equal checksums. After two warm-up
-pairs the medians are 54.59 ms in Rust and 64.59 ms in K. The median
-paired K/Rust ratio is 1.177. Independent single-arm processes reported
-peak RSS of 1,920 KiB and 2,048 KiB respectively via getrusage.
+pairs the medians are 60.55 ms in Rust and 81.18 ms in K. The median
+paired K/Rust ratio is 1.274. Independent single-arm processes reported
+peak RSS of 2,048 KiB in each process via getrusage.
 On Darwin the probe converts bytes to KiB.
 The two peaks are repeated in oracle/bench.csv for convenience. They
 include process overhead. Clang reports 56 bytes of static stack in
