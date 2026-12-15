@@ -49,6 +49,7 @@ fn result(w: &[u32], status: u32) -> Result<(), HubError> {
     let x = w[10] as usize + 2;
     match status {
         0 => Ok(()),
+        3 => panic!("attempt to add with overflow"),
         400 | 401 => {
             let f = errors::fragment(w, 0);
             #[cfg(any(exact_delivery_refusals, exact_input_delivery_refusals))]

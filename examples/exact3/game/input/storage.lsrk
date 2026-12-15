@@ -5,6 +5,7 @@
 const GI_HEADER: u32=288
 const GI_FULL: u32=1
 const GI_INVALID: u32=2
+const GI_OVERFLOW: u32=3
 const GI_ROW: u32=10
 const GI_FAULT: u32=12
 const GI_VISITS: u32=13

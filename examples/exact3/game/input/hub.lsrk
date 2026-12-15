@@ -11,9 +11,14 @@ fn gi_motion(bits: u32) -> f32:
 // for a retained unknown key and a possible diagnostic copy of a name.
 @export_abi
 pub fn gi_raw(edit h: Slice[u32],id,at: u64,tag,a,b: u32,s: Slice[u8],ptr: Slice[u32]) -> u32:
-	let status=gi_order(edit h:,at:,code: 400)
-	if status!=0: return status
 	let x=gi_conn(h:,id:)
+	// A relative event may refuse even at the largest possible tick.
+	// Delay all writes, including clearing the prior refusal, until the
+	// pulse has been checked. Stale calls retain their normal priority.
+	let relative=(tag==5 or tag==7) and x!=GI_NONE and h[x+2]==2 and h[x+3]<256
+	if not relative or at<gi_load(h:,at: GI_CLOCK):
+		let status=gi_order(edit h:,at:,code: 400)
+		if status!=0: return status
 	if x==GI_NONE: return 0
 	if tag>7 or not gi_utf8(s): return GI_INVALID
 	if tag==4 and (ptr.len!=13 or ptr[1]>3 or ptr[6]>1): return GI_INVALID
@@ -22,21 +27,21 @@ pub fn gi_raw(edit h: Slice[u32],id,at: u64,tag,a,b: u32,s: Slice[u8],ptr: Slice
 	let kind=h[x+2]
 	let need=as_u64(s.len)+as_u64(gi_len(h:,section: 1))*4+as_u64(h[x+10])+48
 	if need>as_u64(gi_space(h)): return GI_FULL
+	if relative:
+		if tag==5:
+			let v=gi_Vector(x: gi_motion(a),y: -gi_motion(b))
+			return gi_relative(edit h:,p:,c: GI_MOTION,v:,at:)
+		let travel=gi_Vector(x: f32_from_bits(a),y: -f32_from_bits(b))
+		return gi_relative(edit h:,p:,c: GI_TRAVEL,v: travel,at:)
 	let _=gi_store(edit h:,at: GI_CLOCK,v: at)
 	if tag>=4:
 		if kind!=2 or p>=256: return 0
 		h[32+p]=3
 		if tag==4:
 			let _=gi_contact(edit h:,id:,at:,p:,ptr:)
-		if tag==5:
-			let v=gi_Vector(x: gi_motion(a),y: -gi_motion(b))
-			let _=gi_relative(edit h:,p:,c: GI_MOTION,v:,at:)
 		if tag==6:
 			let _=gi_wheel(edit h:,p:,base: GI_WHEEL+2,bits: a,at:)
 			let _=gi_wheel(edit h:,p:,base: GI_WHEEL,bits: b,at:)
-		if tag==7:
-			let v=gi_Vector(x: f32_from_bits(a),y: -f32_from_bits(b))
-			let _=gi_relative(edit h:,p:,c: GI_TRAVEL,v:,at:)
 		return 0
 	var c=GI_NONE
 	var down=b!=0
