@@ -5,7 +5,7 @@ name=sys.argv[1]
 paths=['vendor/base/text','bytes','config','validate']
 cases=[]
 if name in ["manifest","options"]: paths.extend(["vendor/base/fields","vendor/base/number","vendor/base/radix","vendor/base/pull","vendor/base/json"])
-if name=='providers': paths.extend(['vendor/base/fields','vendor/base/number','vendor/base/radix','vendor/base/pull','vendor/base/json','plist'])
+if name=='providers': paths.extend(['vendor/base/fields','vendor/base/number','vendor/base/radix','vendor/base/pull','vendor/base/json','plist','manifest'])
 if name in ['plist','validate']:
     paths.extend(['vendor/base/fields','vendor/base/number','vendor/base/radix','vendor/base/pull','vendor/base/json','plist'])
     for case in metadata_cases():

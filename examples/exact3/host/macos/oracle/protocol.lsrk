@@ -544,3 +544,14 @@ pub fn test_mac_build_cache_sequence() -> bool:
 	if mac_cache_part(tag:4,data:b"",edit state:st.as_mut_slice(),edit dst:dst.as_mut_slice())!=2: return false
 	if mac_sha256(data:b"1\x00pixelstest\x00a.swift\x00",edit dst:reference.as_mut_slice())!=64: return false
 	return base_compare(a:dst.as_slice(),b:reference.as_slice())==0
+
+pub fn test_mac_providers_rust_package() -> bool:
+	facets fuel
+	var tape: FixedArray[u32,96]=fixed_new()
+	var dst: FixedArray[u8,32]=fixed_new()
+	let s=b"{\"rust\":{\"module\":{\"package\":0,\"pack\\u0061ge\":\"one\\ntwo\"}}}"
+	if mac_rust_package(s:,edit tape:tape.as_mut_slice(),edit dst:dst.as_mut_slice())!=7: return false
+	if not dst.as_slice().eq_at(0,b"one\ntwo"): return false
+	if mac_rust_package(s:b"{}",edit tape:tape.as_mut_slice(),edit dst:dst.as_mut_slice())!= -1: return false
+	if mac_rust_package(s:b"{",edit tape:tape.as_mut_slice(),edit dst:dst.as_mut_slice())!= -2: return false
+	return mac_rust_package(s:,edit tape:tape.as_mut_slice(),edit dst:dst.as_mut_slice().take_mut(3))== -3

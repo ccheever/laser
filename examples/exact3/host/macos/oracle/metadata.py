@@ -63,6 +63,18 @@ def metadata(src, replace):
     if job==0 {return Ok(None);}
     if job==2 {
 ''')
+    replace(p,'            let manifest: serde_json::Value =','                return Err(format!("The Mac host',
+        """            let mut tape=vec![0;manifest.len()];
+            let mut bytes=vec![0;manifest.len()];
+            let n=crate::adapter::k::mac_rust_package(&manifest,&mut tape,&mut bytes).unwrap();
+            if n== -2 {
+                return Err(serde_json::from_slice::<serde_json::Value>(&manifest).err().map_or_else(
+                    ||"K rejected valid JSON".into(),|e|e.to_string()));
+            }
+            assert_ne!(n,-3);
+            if n>=0 {
+                let package=std::str::from_utf8(&bytes[..n as usize]).unwrap();
+""")
     p=src/'build.rs'
     replace(p, '    let val: serde_json::Value = serde_json::from_str(&text)', '\n}',
             '''    crate::adapter::index(&text).map(|slots|slots[20]!=0)

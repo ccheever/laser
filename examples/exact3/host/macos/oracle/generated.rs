@@ -62,6 +62,14 @@ pub(super) fn compare(){
         let worlds=serde_json::from_str::<serde_json::Value>(&s).map(|v|v.get("worlds")
             .and_then(|w|w.as_object()).is_some_and(|obj|obj.values().any(|v|v.is_string()))).map_err(|e|e.to_string());
         assert_eq!(worlds,index(&s).map(|p|p[20]!=0),"{i} {s:?}");
+        let module=format!(r#"{{"rust":{{"module":{{"package":{q},"package":{}}}}}}}"#,vals[(r>>11)%vals.len()]);
+        let expected=serde_json::from_str::<serde_json::Value>(&module)
+            .map(|v|v.pointer("/rust/module/package").and_then(|v|v.as_str()).map(str::to_owned)).map_err(|_|());
+        let mut dst=vec![0;module.len()];
+        let actual=match k::mac_rust_package(module.as_bytes(),&mut vec![0;module.len()],&mut dst).unwrap(){
+            -2=>Err(()),-1=>Ok(None),n=>Ok(Some(std::str::from_utf8(&dst[..n as usize]).unwrap().to_owned()))
+        };
+        assert_eq!(expected,actual,"{i} {module:?}");
         let mut names=vec![name.clone()];
         if r&1!=0 {names.push(if r&2!=0{name.clone()}else{"a".into()})}
         let bytes=pack(&names);
