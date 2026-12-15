@@ -104,7 +104,7 @@ unchanged diag files in parse/vendor/diag supply the range implementation.
   [joined.json](joined.json), [manual and integration evidence](evidence.json),
   [parser evidence](parse/evidence.json), [catalog evidence](catalog/evidence.json)
   [fix evidence](fix/evidence.json), [admission evidence](admission/evidence.json)
-  and the [verification comparison](release/verify-comparison.json).
+  and [release evidence](release/evidence.json).
 * Run `./check.sh bench` for matched samples. [Research](research.md)
   explains the controls and performance regression against tuned Rust.
 * Use `kmutate manual/help.lsrk --root . --run './check.sh core' --max 200`.
