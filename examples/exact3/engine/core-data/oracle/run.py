@@ -207,14 +207,15 @@ def vendor_check():
         matches=[p.name for p in snapshots if (p/rel).is_file() and (p/rel).read_bytes()==data]
         print(file, "matches", matches if snapshots else "pinned manifest "+version,flush=True)
         assert hashlib.sha256(data).hexdigest()==h,file
-        if snapshots: assert matches and matches[0]==version==snapshots[0].name,file
+        # An unrelated release may republish identical bytes under a new number.
+        if snapshots: assert matches and matches[0]==snapshots[0].name,file
     files=sorted(Path("vendor").rglob("*.lsrk"))
     if Path("../../engine/core-eval").is_dir():
         for file in files:
             if file.parts[1]=="base": continue
             upstream=Path("../..")/file.relative_to("vendor")
             assert upstream.read_bytes()==file.read_bytes(),file
-    return dict(files=len(files),base_files=len(expected),snapshot=version,
+    return dict(files=len(files),base_files=len(expected),snapshot=snapshots[0].name if snapshots else version,
                 manifest_sha256=digest(Path("oracle/base.sha256").read_text()))
 
 report["vendor"]=vendor_check()

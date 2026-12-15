@@ -7,9 +7,9 @@ def unit(spec):
     source=Path(path).read_text()
     # The shared digest uses two-space indentation. A joined source
     # requires one style throughout. Keep the snapshot bytes intact.
-    if path=="vendor/base/006/digest.lsrk":
+    if path=="vendor/base/007/digest.lsrk":
         source=re.sub(r"(?m)^(?:  )+",lambda m:"\t"*(len(m[0])//2),source)
-    if path=="vendor/base/006/number.lsrk":
+    if path=="vendor/base/007/number.lsrk":
         # fields.lsrk precedes this file in the joined source.
         line,source=source.split("\n",1)
         assert line=='from "fields.lsrk" import base_Decimal, base_Width'
