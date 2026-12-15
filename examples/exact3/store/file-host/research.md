@@ -227,3 +227,9 @@ The median Rust and K samples were 1,828,500 and 2,614,792 ns, with
 2,277,376 and 2,260,992 bytes peak RSS respectively. The paired median
 difference was +43.88%. Both timing arms had visible scheduling outliers.
 The raw observations are in benchmark.json. This is a noisy baseline.
+
+The combined runner was exercised on a scratch copy with two disposable
+consumers of the shared schema. An injected `identity/check.sh exited 9`
+was preserved while the later consumer still ran. No group files were
+written through to the source checkout. This was a runner test only.
+The scratch lines.json maps joined compiler diagnostics back to paths.
