@@ -186,3 +186,18 @@ is not replayed. Rust's ambiguity message is cut at a character
 boundary, but token names are ASCII identifiers, so no reachable
 message has a multibyte character at the cut and K's backoff loop is
 never taken on a Rust input.
+
+## Final gate (compiler 91ed8193, after merging port/exact3)
+
+[The joined run](evidence.json) assembled core, values, color, check,
+folding and edit: 770 functions verified with Lean on native64 and on
+wasm32, 5,075 approved sites and 4,654 residual checks on each. The
+replay of 301 edit packets, 3,540 guard rows and 87 native digests ran
+as 178 tests on optimized native, ASan plus UBSan, Pilot and Node Wasm,
+all passing with no fuel exhausted; 36 named faults were refused on
+each arm. Stock and integrated Rust (30 files bypassed) passed 279
+exact-forma and 205 contract-lower tests plus 3 full-width operand
+tests. The probe refused all 18 bypasses and matched one million
+generated inputs per entry (two million for each batch entry). The
+same check passed from `git archive HEAD` under `env -i` with only
+`$KPORT/env.sh`, and wrote identical evidence. Not run: Linux x86-64.
