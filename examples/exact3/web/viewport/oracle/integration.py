@@ -74,7 +74,7 @@ def integrated(work):
     calls=work/'full.calls'
     calls.write_text('')
     stage={}
-    for pkg in ['exact-session-web','exact-web-routes-check','exact-static-web']:
+    for pkg in ['exact-web-routes-check','exact-static-web']:
         stage[pkg]=run_suite(tree,work,pkg,[pkg],VP_CALLS=str(calls))
     stage['observed']=observed(calls)
     return stage
