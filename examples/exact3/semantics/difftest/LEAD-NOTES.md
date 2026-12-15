@@ -77,6 +77,7 @@ Import `shared/strings.lsrk` for `observe.rs`, `oracle.rs`. Use push and next fo
 * For `observe.rs`, replace `observe::HeldInput` with `DtHeldInput` via `shared/runner.lsrk`. Use `dt_held_input_` with add, find, set. Retain the target generation, optional value, clock bits and remaining fire budget across calls.
 * For `observe.rs`, replace `observe::ObserveError` with `DtObserveError` via `shared/runner.lsrk`. Use `dt_observe_error_` with add, find, set. Keep the 16 observation error variants and their original payload order.
 * For `observe.rs`, replace `observe::Stepped` with `DtStepped` via `shared/runner.lsrk`. Use `dt_stepped_row_` with add, find, set. Retain receipt count, optional error and pending-apply flag.
+* For `oracle.rs`, replace `Oracle.facts` with `DtHostFact` via `shared/oracles.lsrk`. Use `dt_host_fact_` with add, find, set. Keep ordered source names and typed boot answers separate from stored values.
 
 ### scripts
 
@@ -121,6 +122,7 @@ Import `shared/strings.lsrk` for `leanrun.rs`, `arith.rs`, `types.rs`. Use push 
 * For `leanrun.rs`, replace `Oracle.transcript` with `DtTranscriptEntry` via `shared/oracles.lsrk`. Use `dt_transcript_` with add, find, set. Append calls without coalescing repeated source names. Find subsequent calls by offset.
 * For `leanrun.rs`, replace `oracle::Call` with `DtCall` via `shared/oracles.lsrk`. Use `dt_oracle_call_` with add, find, set. Point to the ordered typed argument list and a single typed answer.
 * For `leanrun.rs`, replace `leanrun::memo` with `DtMemo` via `shared/jobs.lsrk`. Use `dt_memo_` with start, finish. Reuse cache hits, request the module only on miss or bypass, and write successful misses exactly once.
+* For `leanrun.rs`, replace `Oracle.facts` with `DtHostFact` via `shared/oracles.lsrk`. Use `dt_host_fact_` with add, find, set. Keep ordered source names and typed boot answers separate from stored values.
 
 ### compare
 
