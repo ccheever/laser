@@ -842,3 +842,12 @@ destination, root arrays, preservation of typed fields and container
 selection. Five previously accepted mutations fail. The remaining
 four concern guards after whole-document validation. See
 mutation-survivors.tsv.
+
+[observed] The retained-value sweep initially refused 23 faults,
+timed out twice and accepted 15 changes. Removing the sticky error
+exit causes the two timeouts. Direct probes of the value reader
+check destination length, the input extent, parent depth, scale row
+types, overflow and unchanged scalar contents. These catch twelve
+changes. The other three have explanations in mutation-survivors.tsv.
+The new direct reader probe was added after the first joined run
+harvested its cases. Count it only on subsequent joined runs.

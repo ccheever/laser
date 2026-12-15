@@ -27,3 +27,4 @@ transfer.lsrk	40	39	1	0	0	0
 types.lsrk	0	0	0	0	0	0
 words.lsrk	40	32	3	5	4	1
 build_skip.lsrk	40	31	0	9	5	4
+build_value.lsrk	40	23	2	15	12	3

@@ -11,3 +11,6 @@ build_skip.lsrk	51	p==s.len becomes false	The first base_ignore validated the co
 build_skip.lsrk	69	colon==s.len becomes false	base_ignore already checked a colon after every key and the walk is on that same unmodified input.
 build_skip.lsrk	71	false becomes true	There is a token after every colon because the full document passed base_ignore. The early return is unreachable.
 build_skip.lsrk	79	limit<0 becomes false	A subtree of a valid JSON value must itself pass base_ignore with the same stack and a smaller or equal maximum depth.
+build_value.lsrk	7	end<=first becomes end<first	At equality the empty slice yields an EOF tag from base_pull. Both paths reject it without writing.
+build_value.lsrk	16	tag>=16 becomes tag>16	Tag 16 is EOF inside a list. The walker only receives a complete value from the successful iterative base_ignore.
+build_value.lsrk	29	final false becomes true	The while true loop has only direct returns. No break or fallthrough reaches this line.
