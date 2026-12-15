@@ -45,6 +45,14 @@ directory for comparison. `./check.sh mutate` and `./check.sh integrate`
 exercise the two remaining gates separately. Integration installs into
 a scratch copy. Leave the original Exact3 checkout unchanged.
 
+There are two tab-separated corpora. Each line carries the operation,
+little endian input words, string pool, expected output words and output
+bytes. All four slices use hexadecimal. Empty fields denote empty slices.
+`oracle/stock.tsv` covers the crate's own tests and
+`oracle/vectors.tsv` supplies positive diagnostics, boundaries, individual
+operations and generated cases. The suites overlap on six records. The
+standalone `./check.sh stock` runs the stock corpus through K and Wasm.
+
 The native export, argument order, row layout, refusal codes and loan
 lifetime are described in [NOTES.md](NOTES.md). See [research.md](research.md)
 for what the tests measure. The ABI is a projection of producer-owned
@@ -57,6 +65,6 @@ time to verify that all eleven results depend on real K calls.
 
 The test and adapter sources are scaffolding. The 647 lines in
 `oracle/adapter/` include the borrowed tree projection, installation
-and forwarding. The other harness sources including check.sh take 795
+and forwarding. The other harness sources including check.sh take 870
 lines. Neither count includes generated bindings, vector data, the
 implementation, or copied K dependencies.

@@ -56,10 +56,10 @@ the explicit overflow checks. The production export did not change.
 The first mutation pass caught 7 of 13. The survivors concerned invalid
 dispatch, nested status and tap targets, ignored state initializers,
 opted-out headers, inert buttons and the last sibling mark. Added cases
-exercise these boundaries. The final native probe compares 465 vectors
+exercise these boundaries. The focused native probe compares 465 vectors
 across all eleven operations and includes positive output for all
 fifteen warning IDs. The stock suite remains the broader integration
-check. This is a finite differential test, not a proof of equivalence.
+check. This finite differential test cannot prove equivalence.
 
 ## Two search tabs
 
@@ -100,3 +100,23 @@ other interface operations require the additional replay for coverage.
 The dependent test build uses a scratch Cargo profile override for a
 subset of its third-party dependencies to avoid optimizing test-only
 parser libraries. The workspace tests and K build keep their own profiles.
+
+
+## Capturing the stock tests
+
+A second Rust harness exercises the unit suite and each integration
+test file with the original warning bodies. It uses the dependencies
+from Cargo's test build, including exact-plan's account-work feature.
+An observation point beside the warning scheduler projects the checked
+root for each of the six whole-root operations and asks the original
+visitors for their answers. The measured adapter trace confirms the
+sequence of operation kinds the suites exercised. The scratch workspace
+also needs the sibling tests and corpus fixtures. Without them compilation
+reported missing account_work.rs and motion-feel.contract.
+
+The original 205 tests produced 1,116 visitor inputs across 186 checked
+roots. Deduplication leaves 1,091 records, six also present in the 465
+focused vectors. All the stock records expect no navigation warning.
+The extra fixtures are essential for testing message bytes and ordering.
+The rest of the private API is exercised by the supplementary Rust
+adapter replay. No crate test was rewritten.

@@ -16,8 +16,9 @@ def run(tag,*cmd,cwd=work):
     Path(tag+'.log').write_text(p.stdout)
     if p.returncode:sys.exit(p.stdout[:1300]+p.stdout[-1300:])
     return p.stdout
-def dependencies():
-    cargo=run('cargo','cargo','build','--offline','--locked','--message-format=json','-p','contract-lower',cwd=tree)
+def dependencies(test=False):
+    action=['test','--no-run'] if test else ['build']
+    cargo=run('test-deps' if test else 'cargo','cargo',*action,'--offline','--locked','--message-format=json','-p','contract-lower',cwd=tree)
     deps={}
     for line in cargo.splitlines():
         if not line.startswith('{'):continue
@@ -84,41 +85,65 @@ if mode=='bench':
 if mode=='mutate':
     import mutate
     mutate.mutations(work)
-    mutate.diagnostic_faults(work,laser,(src/'vectors.tsv').read_text(),source);sys.exit()
+    mutate.diagnostic_faults(work,laser,(src/'vectors.tsv').read_text()+(src/'stock.tsv').read_text(),source);sys.exit()
 if mode=='build':
     print(run('native',*build));sys.exit()
-if mode not in ('replay','k','wasm','probe'):
+if mode not in ('','record','replay','k','stock','probe'):
+    sys.exit('expected build, record, replay, k, stock, probe, mutate, integrate, bench or no argument')
+if mode in ('','record'):
+    import capture
     raw=harvest()
+    collected,tests_in_rust,calls=capture.capture(work,tree,dependencies(test=True),run)
     if mode=='record':
-        Path('vectors.tsv').write_text(raw);sys.exit()
+        Path('vectors.tsv').write_text(raw)
+        Path('stock.tsv').write_text(collected)
+        sys.exit()
     assert raw==(src/'vectors.tsv').read_text(),'Rust answers changed'
-else:raw=(src/'vectors.tsv').read_text()
+    assert collected==(src/'stock.tsv').read_text(),'Rust test inputs or answers changed'
+else:
+    raw=(src/'vectors.tsv').read_text()
+    collected=(src/'stock.tsv').read_text()
 if mode=='probe':
     import mutate
-    mutate.probe(work,laser,raw,source)
+    mutate.probe(work,laser,raw+collected,source)
     sys.exit()
-tests=suite(raw)
-Path('suite.lsrk').write_text(source+tests)
-log=run('parity',laser,'test','suite.lsrk','--pilot-fuel','200000000')
-print(log[-240:],flush=True)
-passed,total=map(int,re.search(r'(\d+)/(\d+) passed',log).groups())
-assert passed==total and total>=tests.count('pub fn test_cl_wn_')>0
+def replay(name,corpus):
+    tests=suite(corpus)
+    path=Path(name+'.lsrk')
+    path.write_text(source+tests)
+    log=run(name+'-parity',laser,'test',path,'--pilot-fuel','200000000')
+    print(log[-240:],flush=True)
+    passed,total=map(int,re.search(r'(\d+)/(\d+) passed',log).groups())
+    assert passed==total and total>=tests.count('pub fn test_cl_wn_')>0
+    if mode=='replay':return
+    names=re.findall(r'pub fn (test_cl_wn_\w+)',tests)
+    path.write_text(source+tests.replace('pub fn test_', '@export_abi\npub fn test_'))
+    run(name+'-wasm',laser,'build',path,'--release','--lean','--target=wasm32',*[f for n in names for f in ['--wasm-export','laser_'+n]])
+    run(name+'-node','node',src/'wasm.js',str(len(names)),name+'.wasm')
+    return dict(vectors=len(corpus.splitlines()),passed=passed,wasm=len(names))
+if mode=='stock':
+    stock=replay('stock',collected)
+    Path('stock.json').write_text(json.dumps(dict(stock=stock,commands=commands,stock_sha256=hashlib.sha256(collected.encode()).hexdigest()),indent=2))
+    print(stock)
+    sys.exit()
+first=replay('suite',raw)
+stock=replay('stock',collected)
 if mode=='replay':sys.exit()
 native=run('native',*build)
 approved,sites=map(int,re.search(r'LEAN (\d+)/(\d+)',native).groups())
-names=re.findall(r'pub fn (test_cl_wn_\w+)',tests)
-Path('suite.lsrk').write_text(source+tests.replace('pub fn test_', '@export_abi\npub fn test_'))
-run('wasm',laser,'build','suite.lsrk','--release','--lean','--target=wasm32',*[f for n in names for f in ['--wasm-export','laser_'+n]])
-run('node','node',src/'wasm.js',str(len(names)))
+assert env['K_PIN'][:12] in Path('abi/nav.rs').read_text().splitlines()[0]
 report=dict(host=platform.platform(),rustc=run('rust','rustc','--version').strip(),laser=env['K_PIN'],exact3=env['EXACT3_PIN'],
  compiler_sha256=hashlib.sha256(Path(laser).read_bytes()).hexdigest(),joined_sha256=hashlib.sha256(source.encode()).hexdigest(),
- vectors_sha256=hashlib.sha256(raw.encode()).hexdigest(),commands=commands,rung1=dict(approved=approved,residual=sites-approved),replay=dict(vectors=len(raw.splitlines()),passed=passed,wasm=len(names)))
+ vectors_sha256=hashlib.sha256(raw.encode()).hexdigest(),commands=commands,rung1=dict(approved=approved,residual=sites-approved),replay=first,stock=stock,stock_sha256=hashlib.sha256(collected.encode()).hexdigest())
 print(report)
 if mode=='k':Path('k.json').write_text(json.dumps(report,indent=2)+'\n')
 if not mode:
     import mutate
     report['rung2']=mutate.mutations(work)
-    report['diagnostic_faults']=mutate.diagnostic_faults(work,laser,raw,source)
+    report['diagnostic_faults']=mutate.diagnostic_faults(work,laser,raw+collected,source)
     report['rung3']=integration()['results']
+    assert report['rung3']['contract-lower']['tests']==tests_in_rust
+    assert report['rung3']['contract-lower']['calls']==calls
+    assert report['rung3']['contract-lower']['ops']==[3,6,7,8,9,10]
     report['commands'].extend(['kmutate FILE.lsrk --root . --max 1 --seed 1 --timeout 1800 --run "python3 -B oracle/check.py probe"','WN_BYPASS=OP contract_lower --exact warnings::wn_vector_replay --nocapture'])
     (root/'evidence.json').write_text(json.dumps(report,indent=2)+'\n')
