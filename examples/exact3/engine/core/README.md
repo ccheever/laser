@@ -48,6 +48,8 @@ the importable subset, group manifests and integration procedure.
   true for quarantine and false for immediate reuse. The head and row
   preimages belong to that turn. Rewind to the saved length on refusal,
   discard the log on commit and advance acknowledgement independently.
+  The bounded variants count slot preimages and report remaining
+  records. See [the protocol notes](LEAD-NOTES.md#protocol).
   Column payloads are u64 words or indices into typed pools. Directory
   lookups return stable indices for the life of each page. K updates
   rows through exclusive edits. Rust still provides generic typed
@@ -104,9 +106,9 @@ runner also checks five additional dependents and compares failing
 cases to stock Rust. LLVM profile counts from generated C distinguish
 calls from mere linkage. The shipping reference is never edited. Generated joins, Rust
 bindings, profiles, native objects and replay bytes live in scratch.
-`oracle/` and `check.sh` contain 2,130 lines of harness and measurement
+`oracle/` and `check.sh` contain 2,142 lines of harness and measurement
 code outside `oracle/adapter/`, which has 681 lines of adapter scaffolding.
-The storage check and its oracle contribute another 1,543 lines.
+The storage check and its oracle contribute another 1,636 lines.
 These counts exclude generated code. All scaffolding is excluded from ported source.
 
 ## Interface contract

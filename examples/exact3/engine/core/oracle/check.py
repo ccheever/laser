@@ -161,7 +161,8 @@ def combined():
 
 def builds():
     native=production()+["oracle/base_tests",
-            "oracle/window_trace","oracle/native","lead/types_tests","lead/slot_tests","lead/window2d_tests"]
+            "oracle/window_trace","oracle/native","lead/types_tests","lead/slot_tests"]
+    native.insert(native.index("lead/window_storage")+1, "lead/window2d_tests")
     portable=["types","lead/table_work","lead/action_bits","lead/window2d","oracle/window_trace","oracle/wasm"]
     for target,unit,files in [("native64","engine",native),("wasm32","portable",portable)]:
         source=join(files)

@@ -10,8 +10,8 @@ def lead(name):
         files=["vendor/base/text","lead/action_bits","lead/action","oracle/action_replay"]
         keys=["held","action"]
     elif name in ("window2d","window_storage"):
-        files=["lead/window2d","lead/window_storage","oracle/window_trace","oracle/native",
-               "oracle/window_replay","lead/window2d_tests"]
+        files=["lead/window2d","lead/window_storage","lead/window2d_tests","oracle/window_trace","oracle/native",
+               "oracle/window_replay"]
         keys=["bounds","traces_0","exhaustion"]
     elif name in ("column","types"):
         files=["lead/column","oracle/column_replay","lead/types_tests"]

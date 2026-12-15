@@ -388,3 +388,36 @@ The focused replay passed eight tests on all three builds. The 39
 images have 3,328 rows. The tests still exercise a dedicated K undo
 log. They do not establish that a whole K session restores independent
 state in the right order across a failed turn.
+
+The second index run rejected 38 of 40 sampled changes after testing
+a failed single-key removal. The two remaining edits have no observable
+effect. The action survey now inspects the unused fault payload and
+arity fields for every input and rejected 40 of 40. The additional
+wire tests admit a full 65,535-field descriptor and reject widened
+ordinals and invalid arena spans. A focused three-arm check passed
+all five wire tests, four table tests and five pool tests. One ordered
+map mutant recycled retained descendants and timed out after 60 seconds.
+The cost replay now checks the count of exclusively held nodes before
+dropping the second tree. A timeout earns no rejection credit.
+
+The native owner build needs a literal viewport. Sharing the free
+constructor passed ordinary tests but the exported owner build refused
+it. The native test join now appends a private inspection method to
+the window owner before the next file. The production join omits it.
+The exported bridge built and the initial twelve window tests passed
+on all three arms with that arrangement.
+
+The full owner probe also checks both reverse-delta bounds, the
+coordinates of arrivals and departures, and a failed clone when the
+destination already has one word. The next window pass added exact
+staging capacity and a retry after a failed sparse map reservation.
+All fourteen focused tests passed per build. Four axis comparisons
+survive at equality because the two formulas coincide there.
+
+A slot undo step now consumes a bounded suffix and reports records
+completed and still pending. Both an exhausted budget and a savepoint
+can stop the operation. The session replay pauses after one record
+of each cancelled allocation and resumes before comparing the public
+debug image. All nine focused tests passed per build. The private step
+test also stops after removing the page and before restoring the
+heads, a state the enclosing session must keep unpublished.
