@@ -11,7 +11,7 @@ game/physics/sources/src/selection.rs,379,src,untouched,0,,pending
 game/physics/sources/src/slots.rs,292,src,untouched,0,,pending
 game/physics/sources/src/slots_tests.rs,102,test,untouched,0,,pending
 game/physics/sources/src/tier.rs,101,src,untouched,0,,pending
-game/physics/sources/src/windows.rs,143,src,untouched,0,,pending
+game/physics/sources/src/windows.rs,143,src,complete,2,windows.lsrk types.lsrk,ordered motion windows and planar projection
 game/physics/sources/tests/terrain/continuation.rs,236,test,untouched,0,,pending
 game/physics/sources/tests/terrain/corners.rs,121,test,untouched,0,,pending
 game/physics/sources/tests/terrain/depth.rs,127,test,untouched,0,,pending
