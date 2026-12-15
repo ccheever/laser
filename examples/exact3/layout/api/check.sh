@@ -15,7 +15,6 @@ export CARGO_BUILD_JOBS="${CARGO_BUILD_JOBS:-2}"
 export LASER_CACHE_DIR="${LASER_CACHE_DIR:-$CARGO_TARGET_DIR/laser-cache}"
 export TMPDIR="$CARGO_TARGET_DIR/layout-api"
 export CARGO_NET_OFFLINE=true PYTHONNOUSERSITE=1
-export CARGO_PROFILE_RELEASE_LTO=false
 if [[ -z ${BASE_SNAPSHOTS:-} && -d ../../base/snapshot ]]; then
     export BASE_SNAPSHOTS="$(cd ../../base/snapshot && pwd)"
 fi
