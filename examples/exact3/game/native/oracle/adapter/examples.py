@@ -26,15 +26,16 @@ fn sheet(red:bool)->Vec<u8>{page(true,red)}
     edit(scene,'cell * 4','pose & 255')
     edit(scene,'(tick % 3) as f32','(pose >> 8) as f32')
     preview='atlas/preview.rs'
-    edit(preview,'''        if self.extent != pixels {
-            if self.extent != [0, 0] {''','''        let mut index=[self.target.index];
-        let plan=gn::gn_preview(self.extent[0],self.extent[1],pixels[0],pixels[1],
-            exact_game_render_core::HANDLE_BASE,&mut index).unwrap();
+    body(preview,'    extent: [u32; 2],','\n}', '    state: gn::GnPreview,')
+    body(preview,'            extent: [0, 0],','        })','            state: Default::default(),')
+    body(preview,'        self.red = !self.red;', '\n    }','''        let red=gn::gn_edit_preview(&mut self.state).unwrap();
+        replace_sheet(&mut self.renderer, red);''')
+    body(preview,'        if self.extent != pixels {','                let old = self.destination();','''        let plan=gn::gn_resize_preview(&mut self.state,pixels[0],pixels[1],exact_game_render_core::HANDLE_BASE).unwrap();
         if plan!=0 {
             if plan>=2 {''')
-    edit(preview,'''self.target.index += 1;
-                if self.target.index >= exact_game_render_core::HANDLE_BASE {''','''self.target.index=index[0];
+    body(preview,'                self.target.index += 1;', '                    return Err("view target handles exhausted', '''                self.target.index=self.state.index;
                 if plan==3 {''')
+    edit(preview,'            self.extent = pixels;','')
     window='atlas/window.rs'
     body(window,'        let timeout = if visible','        let first = match','''        let timeout=match gn::gn_editor_timeout(visible,check.is_some(),size.pixels[0],size.pixels[1]).unwrap(){
             0=>clock.until_next(),1=>Duration::from_secs(1),_=>Duration::MAX,
