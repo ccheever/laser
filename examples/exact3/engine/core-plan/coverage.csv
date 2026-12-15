@@ -30,7 +30,7 @@ engine/core-plan/src/regions.rs,242,src,partial,2,links/regions.lsrk,K owns memb
 engine/core-plan/src/rows.rs,130,src,untouched,0,,
 engine/core-plan/src/shadows.rs,44,src,untouched,0,,paint
 engine/core-plan/src/sites.rs,812,src,partial,1,sites/clock.lsrk,clock_minutes only
-engine/core-plan/src/state.rs,1458,src,partial,2,session/clock.lsrk;session/state.lsrk;session/queues.lsrk;session/journal.lsrk;session/frames.lsrk;session/dispatch.lsrk;session/owner.lsrk,"Clock, attachments, close, geometry lookup, per-commit line deduplication, queue order and named/arity drains in K. Graph and arbitrary Value payloads remain Rust."
+engine/core-plan/src/state.rs,1458,src,partial,2,session/clock.lsrk;session/state.lsrk;session/queues.lsrk;session/commands.lsrk;session/journal.lsrk;session/frames.lsrk;session/dispatch.lsrk;session/owner.lsrk,"Clock, attachments, close, geometry lookup, per-commit line deduplication, queue order and stable named, arity and predicate drains in K. Graph and arbitrary Value payloads remain Rust."
 engine/core-plan/src/state/actions.rs,118,src,partial,2,session/actions.lsrk;session/settlement.lsrk;session/dispatch.lsrk;session/owner.lsrk,"Id, arity, numeric arguments and numeric roots with arithmetic, branches, locals and ordered intents. Mixed values, calls and hooks remain Rust."
 engine/core-plan/src/state/append.rs,128,src,untouched,0,,rows
 engine/core-plan/src/state/boot.rs,169,src,partial,2,session/clock.lsrk;session/dispatch.lsrk;session/owner.lsrk,Launch clock and column check. Admission and linked boot remain Rust.

@@ -92,11 +92,11 @@ Run `./check.sh bench` here for paired open and close measurements.
 
 ## Shared storage
 
-The session owns one word arena with geometry first, the journal next, open modals
-next and queued commands last. Three exclusive ends live in
+The session packs geometry, journal lines, open modals and queued
+commands into one word arena, in that order. Three exclusive ends live in
 CpSessionMeta. Insertion reserves all words before moving a suffix.
 Only inserts before a later partition move that partition. A modal
-close changes only the second boundary. Drain compacts the command
+close changes only the third boundary. Drain compacts the command
 suffix and the caller can still read the previous result on refusal.
 The result arena, attachments and root slot arena are independent.
 
@@ -151,3 +151,20 @@ The geometry table precedes the journal in the shared arena. A prefix
 of offsets supports binary search. The owner validates every key and
 reserves any growth before moving the queue suffix. A lookup borrows
 the table for the duration of a call. No view of packed storage escapes.
+
+## Host command predicates
+
+Pass one boolean decision word for each pending command to op 29,
+in queue order. The caller evaluates its predicate exactly once per
+name and arity. K builds two sequences of row indices, reserves the
+new drain result, then compacts the retained rows in place. Op 29
+returns the number removed in word 0. Read either sequence with ops
+13 and 14. A missing, extra or non-boolean answer returns 8. A failed
+allocation returns 6. Neither refusal changes the previous result.
+
+For mounted commands whose arguments are still owned by Rust, call
+cp_session_command_order with the same decision words and an output
+loan of u32 ids. On success the low result word gives the number
+selected and the high word is zero. Copy the selected prefix and then
+the retained suffix from the original command table. Both preserve
+source order. Ignore the output when the high word reports an error.

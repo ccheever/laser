@@ -89,6 +89,10 @@ def adapted_session(work, dest, env, records):
     item.update(geometry_calls=len(lookups), geometry_misses=lookups.count(("0", "1")))
     if not expected_flags or lookups != [("0", missing) for missing in expected_flags]:
         raise RuntimeError("geometry calls or availability differ from Rust")
+    drains = re.findall(r"^K drain (\d+) selected (\d+)$", (work / "adapted-session.log").read_text(), re.M)
+    item["command_drains"] = [[int(before), int(after)] for before, after in drains]
+    if item["command_drains"] != [[7, 0], [7, 3], [4, 1], [3, 3], [0, 0], [8, 2], [6, 0], [6, 2], [4, 1]]:
+        raise RuntimeError(f"unexpected K command drains {item['command_drains']}")
     item.update(operations=len(actual.splitlines()), same_vectors_as_stock=actual == expected,
                 sha256=hashlib.sha256(actual.encode()).hexdigest(), exit=int(actual != expected))
     if actual != expected:

@@ -75,9 +75,11 @@ readback across multiple calls. For a dense numeric snapshot the
 adapter asks K for ordered action stores and their program counters.
 It handles up to 256 root slots and 512 parameter and declared-write
 words. Hooks, unsupported actions, mixed values and graph settlement
-still use Rust. The reharvest counts K evaluations and stores. The adapter also
-selects journal lines at mount and settlement through cp_session_once. K stores host
-geometry and answers frame and measure during action evaluation.
+still use Rust. The reharvest counts K evaluations and stores. The adapter
+selects journal lines at mount, settlement and list feedback through
+cp_session_once. K stores host geometry and answers frame and measure
+during action evaluation. For overload drains it orders the commands
+using the answers from the host callback.
 
 ## Running index interface
 
@@ -130,9 +132,9 @@ It exposes the subset used by this workspace's tests. The stock crate
 continues to supply the remaining plan and session behavior.
 
 Scaffolding counts exclude TSV vectors and generated bindings. The
-root oracle has 2,150 lines and the index Rust adapter has 357. The
-session oracle has 1,599 lines and its adapter has 261 lines of Rust
-and 142 lines of Python. Shell launchers are separate. These counts
+root oracle has 2,154 lines and the index Rust adapter has 357. The
+session oracle has 1,702 lines and its adapter has 292 lines of Rust
+and 148 lines of Python. Shell launchers are separate. These counts
 earn no source coverage.
 
 ## Public interface by defining file
@@ -849,8 +851,8 @@ earn no source coverage.
 | `Session::open_modals` | `CpSession.send` 8 | session |
 | `Session::commands` | `CpSession.send` 13 | session |
 | `Session::drain_commands` | `CpSession.send` 12 mode 0, then 14 | session |
-| `Session::drain_matching_commands` | `CpSession.send` 12 mode 1, then 14 for a single name | session |
-| `Session::drain_command_overloads` | `CpSession.send` 12 mode 2, then 14 for one name and arity | session |
+| `Session::drain_matching_commands` | `CpSession.send` 29 with predicate answers, then 14 | session |
+| `Session::drain_command_overloads` | `CpSession.send` 29 with predicate answers, then 14 | session |
 | `Session::restore_commands` | `CpSession.send` 11 per command in reverse order | session |
 | `Session::drain_named_commands` | `CpSession.send` 12 mode 1, then 14 | session |
 | `Session::set_validate_dialog_commands` | `cp_session_set_validate_dialog_commands` | session |

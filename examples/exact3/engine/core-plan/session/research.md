@@ -302,3 +302,36 @@ without reading or changing the arena. The other removed the u32
 capacity guard. A private test now exercises its calculation directly
 at the maximum and one word beyond it, both with and without a suffix.
 This avoids allocating a 32 GiB fixture.
+
+## Caller-supplied command predicates
+
+The callback is an arbitrary FnMut. The oracle compares every name
+and arity with the original queue, including two identical overloads
+and one UTF-8 id spanning two words. One pass depends on invocation
+order. Other passes select none, a single overload, every remaining
+row and an empty queue. The original methods supply both sequences
+and all payloads after each call. The replay compares an unrelated
+journal and modal as well. A private test rejects a missing answer
+and a non-boolean answer, exhausts the drain buffer halfway through
+a batch, verifies both old lengths and retries successfully.
+
+The 28 public traces contain 1,059 operations. They and nine private
+tests passed 37/37 on all arms. Lean certified 668 of 1,173 sites.
+The release owner built. The callback projection for mounted commands
+uses the same K partition routine as op 29. Rust calls the closure
+and moves the opaque payloads according to K's result. The standalone
+owner retains rows in K. The callback path uses one position and one
+partition index per row plus both drain buffers until publication.
+The earlier timing samples do not measure this path.
+
+The first overlay build reported E0425 at state/list/feedback.rs:762.
+That caller also deduplicates a journal. The disposable adapter now
+forwards its batch before reserving publication space, propagating
+the same allocation failure as settlement. Cargo renders the build
+diagnostics on stderr alongside the JSON artifact stream.
+
+The additional sampled fault rows preserve two different revisions.
+Journal refused 4/4. The first queue run refused 3/4. The offset
+test brought that to 4/4 in the following run. State, owner and
+dispatch each refused 4/4. The first geometry run refused 2/4.
+The capacity test and equivalent zero-width growth are described above.

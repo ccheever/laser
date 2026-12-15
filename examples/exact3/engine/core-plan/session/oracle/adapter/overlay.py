@@ -140,3 +140,9 @@ def install(root):
     replace(hooks, "            state.geometry_frames = frames;", "\n",
             "            state.session_port.as_ref().unwrap().set_frames(frames);")
     replace(hooks, "pub(super) fn eval_geometry(", "/// Seed options", "")
+    replace(state, "        let mut matched = Vec::new();\n        let mut kept = Vec::with_capacity(state.commands.len());",
+            "\n    }", "        port::drain(&mut state.commands, pred)")
+    replace(state, "        mut pred: impl FnMut(&str, usize)", "\n",
+            "        pred: impl FnMut(&str, usize) -> bool,")
+    replace(directory / "list/feedback.rs", "                    let journal = once(journal);", "\n",
+            "                    let journal = super::super::port::journal(journal)?;")

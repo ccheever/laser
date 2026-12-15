@@ -259,3 +259,34 @@ impl Port {
         }
     }
 }
+
+// Host callbacks can depend on earlier calls. Invoke each exactly once
+// and transfer its answer. K returns the stable order and split point.
+type Command = (String, Vec<super::Value>);
+
+pub(super) fn drain(
+    commands: &mut Vec<Command>,
+    mut pred: impl FnMut(&str, usize) -> bool,
+) -> Vec<Command> {
+    let mut source = core::mem::take(commands);
+    let answers = source
+        .iter()
+        .map(|(key, args)| pred(key, args.len()) as u64)
+        .collect::<Vec<_>>();
+    let mut ids = vec![0; answers.len()];
+    let answer = native::ffi::cp_session_command_order(&answers, &mut ids).unwrap();
+    assert_eq!(answer >> 32, 0);
+    #[cfg(not(exact_core_no_std))]
+    if std::env::var_os("CP_TRACE_NUMBERS").is_some() {
+        std::eprintln!("K drain {} selected {answer}", answers.len());
+    }
+    let mut project = |indices: &[u32]| {
+        indices
+            .iter()
+            .map(|&i| core::mem::take(&mut source[i as usize]))
+            .collect::<Vec<_>>()
+    };
+    let (selected, kept) = ids.split_at(answer as usize);
+    *commands = project(kept);
+    project(selected)
+}

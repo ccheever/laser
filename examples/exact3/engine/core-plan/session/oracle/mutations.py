@@ -19,7 +19,7 @@ EDITS.update({
     "journal": ("args:, at: s.journal_end", "args:, at: 0"),
     "geometry": ("if msg[0]!=0 or msg[1]!=0", "if msg[0]!=0 and msg[1]!=0"),
     "drop_prior": ("while drained.len>result:", "while drained.len>result+1:"),
-    "retry": ("while drained.len>mark:", "while drained.len>0:"),
+    "retry": ("while drained.len>mark: drained.pop()\n\t\t\t\t\treturn 6", "while drained.len>0: drained.pop()\n\t\t\t\t\treturn 6"),
     "refusal": ("while rows.len>size:", "while rows.len>0:"),
     "mount_gate": ("if s.mounted:\n\t\t\tif not cp_session_insert", "if not s.mounted:\n\t\t\tif not cp_session_insert"),
     "offset": ("pos+start+i", "pos+i"),
@@ -52,7 +52,7 @@ EDITS.update({
 
 
 EDITS.update({
-    "drain_boundary": ("edit drained:, first: s.modal_end", "edit drained:, first: 0"),
+    "drain_boundary": ("edit drained:, first: s.modal_end, key:", "edit drained:, first: 0, key:"),
     "modal_boundary": ("s.modal_end=rows.len-commands", "s.modal_end=rows.len"),
     "journal_boundary": ("s.modal_end+=width", "s.modal_end+=0"),
 })
@@ -108,3 +108,14 @@ EDITS.update({
 EDITS["queue_offset_limit"] = ("if offset<as_u64(width):", "if true:")
 EDITS["frames_limit"] = ("return size<=0xffffffff-as_u64(suffix)", "return true")
 EDITS["frames_exact"] = ("return size<=0xffffffff-as_u64(suffix)", "return size<0xffffffff-as_u64(suffix)")
+
+EDITS.update({
+    "callback_short": ("if ids.len<answers.len:", "if ids.len<=answers.len:"),
+    "callback_answer": ("if answers[i]>1:", "if answers[i]>2:"),
+    "callback_count": ("if positions.len!=answers.len:", "if false:"),
+    "callback_selected": ("if answers[i]==1:", "if answers[i]==0:"),
+    "callback_order": ("positions.at(taken.at(j))", "positions.at(j)"),
+    "callback_kept": ("positions.at(kept.at(j))", "positions.at(j)"),
+    "callback_rollback": ("while drained.len>mark: drained.pop()\n\t\t\t\treturn 6", "while drained.len>0: drained.pop()\n\t\t\t\treturn 6"),
+    "callback_indices": ("ids[n+j]=id", "ids[n+j]=j"),
+})
