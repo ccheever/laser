@@ -25,6 +25,16 @@ pthread_main_np. [linux.c](oracle/linux.c) compares thread and process
 IDs for both builds. Linux's stock random-key test fixture bypasses the
 Apple secure-source status, which the controls report separately.
 
+The first cold run on macOS arm64 took 15 min 2 s with two build jobs.
+It passed 126 original unit runs per implementation across the five
+selections. This was timed before the final reply perturbations and
+presentation diagnostics landed. The later full check exercised those
+changes. A repeat of the dedicated stage with those changes and cached
+dependencies passed in 3 min 31 s. Its five counts, 61 answer checks and
+219 adapter observations agreed with the full gate. The full gate took
+11 min 40 s with dependencies cached in its own target directory. These
+are local observations on a busy machine. No Linux timing is inferred.
+
 ## F2. Generate the mutation table during the check
 
 The default gate and `./check.sh mutate` call [mutate.sh](oracle/mutate.sh).
@@ -41,7 +51,10 @@ each sampled source line and refuses timeouts, unknown outcomes and any
 surviving change without a matching line, edit and reason. Only a successful
 run replaces [the table](mutation-sweep.tsv). The full run also executes
 the separate named faults on the three Laser test arms. An edited historical
-row cannot make a new run pass.
+row cannot make a new run pass. This run refused 401 of 403 samples.
+The two [equivalent changes](mutation-survivors.tsv) flip the signedness
+of a zero-extended 32-bit quantity. They leave the sign bit clear for
+every input. All 55 named faults were rejected.
 
 ## F3. Check that the installed adapter consumes K answers
 
@@ -53,6 +66,13 @@ and then either emit different observations or reject the changed answer
 inside the consumer. A missing marker, an unchanged success, an unrelated
 exit or a timeout fails the gate. An isolated panic hook identifies consumer
 rejection before any panic can unwind through an extern C entry.
+
+The final matrix exercised 61 bindings. In 22 children an answer
+changed. In 39 the consumer rejected the altered response. Initially
+the deadline probe never called ao_accept. The control stopped on the
+missing marker. It now uses the timed-press test, which rejects a false
+acceptance result. The separate dialog probe covers all five typed
+actions even though that timer fixture emits no dialog commands.
 
 The check compares these witnesses against the union of bindings actually
 observed across original tests and probes. For instance a changed timer

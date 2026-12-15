@@ -69,6 +69,14 @@ On Linux the host supplies pthread_main_np to the original startup probe
 using the initial thread ID. The Rust and K-backed tests use the same
 host operation. The Linux fixture supplies its own random key source.
 
+The initial timing from an empty Cargo target directory was 15 min 2 s
+on macOS arm64 with two build jobs. That run included all five stock
+and adapted selections. It preceded the final per-binding perturbations.
+It gives a local baseline for the dependency build. The reviewer reported
+over 25 min in Cargo alone on a heavily loaded Linux host. A repeat
+with cached dependencies and all final answer controls took 3 min 31 s
+on the Mac. The full check took 11 min 40 s with cached dependencies.
+
 The stage prints all five stock and adapter counts and writes
 `apple_origin/integrated-tests.json` and `apple_origin/cases.tsv` under
 CARGO_TARGET_DIR. It runs the answer perturbations and the adapter probes
