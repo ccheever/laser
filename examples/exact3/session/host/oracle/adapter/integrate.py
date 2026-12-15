@@ -35,14 +35,16 @@ def build(s):
             0=>None,1=>Some(Self{file:file.into(),range:Some(range)}),_=>panic!("bad text")
         }""")
     s=replace(s,"without_timings(","""
-        let bytes=wire::pack(self);
-        let mut dst=vec![0;bytes.len()+256];
-        loop {
-            let n=crate::k::host_build_json(&bytes,true,&mut dst).unwrap();
-            if n==-1{dst.resize(dst.len()*2,0);continue}
-            assert!(n>=0);
-            return serde_json::from_slice(&dst[..n as usize]).unwrap()
-        }""")
+        let mut result=self.clone();
+        #[cfg(not(target_os="ios"))] {
+            let mut tags=self.steps.iter().map(|s|s.elapsed_ms.is_some() as u8).collect::<Vec<_>>();
+            let mut values=self.steps.iter().map(|s|s.elapsed_ms.unwrap_or_default()).collect::<Vec<_>>();
+            assert!(crate::k::host_build_times(false,true,&mut tags,&mut values).unwrap());
+            for ((s,t),v) in result.steps.iter_mut().zip(tags).zip(values) {
+                s.elapsed_ms=(t!=0).then_some(v);
+            }
+        }
+        result""")
     s=replace(s,"elapsed_ms(","""
         #[cfg(target_os="ios")]
         let value: Option<u64>=None;

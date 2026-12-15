@@ -631,6 +631,15 @@ pub fn builds(mut record: BuildRecord) {
             } else {
                 record.clone()
             };
+            let mut body=String::from("var tags: FixedArray[u8, 16]=fixed_new()\nvar times: FixedArray[u64, 16]=fixed_new()\n");
+            for (j,step) in record.steps.iter().enumerate(){
+                body+=&format!("tags[{j}]={}\ntimes[{j}]={}\n",step.elapsed_ms.is_some()as u8,step.elapsed_ms.unwrap_or(0));
+            }
+            body+=&format!("if not host_build_times(ios: false, clear: {clear}, edit present: tags.as_mut_slice(), edit values: times.as_mut_slice()): return false\n");
+            for (j,step) in want.steps.iter().enumerate(){
+                body+=&format!("if tags[{j}]!={} or times[{j}]!={}: return false\n",step.elapsed_ms.is_some()as u8,step.elapsed_ms.unwrap_or(0));
+            }
+            case(&format!("times_{i}_{clear}"),&(body+"return true"));
             let json = serde_json::to_string(&want).unwrap();
             case(
                 &format!("build_wire_{i}_{clear}"),
