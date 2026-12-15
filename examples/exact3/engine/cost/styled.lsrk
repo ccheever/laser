@@ -1,0 +1,34 @@
+// Plain and styled measurements have the same zero-tie policy. For
+// plain text the only change on a second-operand tie is -0 to +0.
+@export_abi
+pub fn ec_plain(text: Slice[u8], size, width: f32, prefer_width: bool, edit dst: Slice[u32]) -> bool:
+	facets fuel
+	if not ec_font(text:, size:, width:, offer: 0, edit dst:): return false
+	if prefer_width and f32_to_bits(width)==0 and dst[0]==0x80000000: dst[0]=0
+	return true
+
+// Each run is [size bits, byte length, bytes]. No temporary string,
+// even across empty runs. A scalar cannot cross a run boundary.
+@export_abi
+pub fn ec_styled(runs: Slice[u8], width: f32, offer: u32, prefer_width: bool, edit dst: Slice[u32]) -> bool:
+	facets fuel
+	if dst.len<3 or offer>2 or runs.len<8: return false
+	let size=f32_from_bits(runs.read_u32_le(0))
+	var pos: u32=0
+	var bytes: u32=0
+	var count: u32=0
+	while pos<runs.len:
+		if runs.len-pos<8: return false
+		let len=runs.read_u32_le(pos+4)
+		pos+=8
+		if len>runs.len-pos: return false
+		let text=runs.tail(pos).take(len)
+		var at: u32=0
+		while at<len:
+			let step=base_scalar(s: text, at:)
+			if as_u32(step)==0xffffffff: return false
+			at=as_u32(step>>32)
+			count+=1
+		pos+=len
+		bytes+=len
+	return ec_metrics(count:, bytes:, size:, width:, offer:, prefer_width:, edit dst:)

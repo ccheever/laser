@@ -1,5 +1,6 @@
 """Assemble evidence only after running both bindings and the dependent."""
 from collections import Counter
+from compare import compare
 from hashlib import sha256
 from pathlib import Path
 import json, os, platform, re, subprocess
@@ -43,17 +44,26 @@ for f in ['vectors','host']:
     entries = Path('oracle',f+'.jsonl').read_text().splitlines()
     vectors.update(json.loads(line)[0] for line in entries)
     for name in (['reference','adapter'] if f=='vectors' else ['host']):
-        assert entries==read(name+'.jsonl').splitlines()
+        if f=='vectors':
+            compare(s/(name+'.jsonl'))
+        else:
+            assert entries==read(name+'.jsonl').splitlines()
 runs = {k:suite(k) for k in ['reference','adapter','reference-ignored','adapter-ignored','dependent']}
 sources = {str(p.relative_to(root)):digest(p) for p in sorted((root/'engine/cost').rglob('*')) if p.is_file()}
+challenge=json.loads(read('challenge.json'))
+challenge['matched_panics']=[l for l in read('challenge.log').splitlines() if l.startswith('panic ')]
+base=Path('vendor/base')
 evidence = dict(
-    rust_pin=os.environ.get('EXACT3_PIN','fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f'),
+    base_snapshot=(base/'SNAPSHOT').read_text().strip(),
+    base_sha256={p.name:digest(p) for p in sorted(base.glob('*.lsrk'))},
+    rust_pin=os.environ['EXACT3_PIN'],
     compiler_pin=os.environ['EC_COMPILER_PIN'],
     compiler_binary_sha256=digest(Path(os.environ['LASER'])),
+    lean_checker_sha256=digest(Path(os.environ['LASER_LEAN_CHECK'])),
     source_audit=read('audit.log').strip(), host=platform.platform(), rustc=subprocess.check_output(['rustc','--version'],text=True).strip(),
     rust_sources_sha256=sources, joined_k_sha256=digest(s/'cost.lsrk'),
     rungs={
-        1:dict(commands=['laser build cost.lsrk --lean --release --emit-abi abi',
+        1:dict(commands=['python3 ../../base/refresh.py vendor/base','laser build cost.lsrk --lean --release --emit-abi abi',
                          'laser verify cost.lsrk --lean',
                          'laser build cost.lsrk --target=wasm32 --lean --release -o cost.wasm'],
                native=build,wasm=wasm,wasm_bytes=(s/'cost.wasm').stat().st_size),
@@ -63,9 +73,15 @@ evidence = dict(
                          'python3 oracle/mutate.py', './oracle/km.sh *.lsrk', 'python3 oracle/workspace.py',
                          runs['reference']['command'], 'python3 oracle/observe.py reference',
                          'source oracle/adapter/stage.sh',runs['adapter']['command'],
-                         'python3 oracle/observe.py adapter','cmp oracle/vectors.jsonl reference.jsonl',
-                         'cmp oracle/vectors.jsonl adapter.jsonl','cmp oracle/host.jsonl host.jsonl'],
-               vectors=vectors, native_adapter_records=len(read('adapter.jsonl').splitlines()),
+                         'python3 oracle/observe.py adapter','python3 oracle/compare.py reference',
+                         'python3 oracle/compare.py adapter','cmp oracle/host.jsonl host.jsonl',
+                         'python3 oracle/challenge.py'],
+               adapter_challenge=challenge,
+               vector_sha256={key:digest(Path('oracle',key+'.jsonl')) for key in ('vectors','host')},
+               vectors=vectors,
+               not_run=[] if platform.system()=='Darwin' else ['native measured drives require macOS process counters'],
+               native_reference_records=len(read('reference.jsonl').splitlines()),
+               native_adapter_records=len(read('adapter.jsonl').splitlines()),
                deterministic_host_records=len(read('host.jsonl').splitlines()),
                replay_scope='K request and result fields, private state and refusals. Full engine traces compared via native ABI only.',
                native_O3=tests,ASan_UBSan=tests,Pilot=tests,wasm=tests,

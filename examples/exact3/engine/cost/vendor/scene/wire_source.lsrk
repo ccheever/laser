@@ -35,7 +35,7 @@ fn scene_exgl_spec(spec: Slice[u32]) -> bool:
 	facets no_gc, fuel
 	if not scene_magic(spec) or spec.len<19 or spec[4]!=spec[17]: return false
 	let n=spec[18]
-	if spec[10]<spec[9] or n!=spec[10]-spec[9]+1 or n>spec.len-19: return false
+	if n==0 or n>spec.len-19 or spec[10]<spec[9] or n-1!=spec[10]-spec[9]: return false
 	for j in 0..<n:
 		if spec[19+j]!=spec[9]+j: return false
 	var i=19+n

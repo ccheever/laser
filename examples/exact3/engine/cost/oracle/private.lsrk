@@ -296,8 +296,10 @@ pub fn test_ec_text_boundaries() -> bool:
 	if ec_put(edit dst: d.as_mut_slice(), pos: 2, s: b"")!=2: return false
 	if ec_uint(edit dst: d.as_mut_slice(), pos: 1, x: 10)!=EC_SHORT: return false
 	if ec_real(edit dst: d.as_mut_slice(), pos: 2, x: 1.0)!=EC_SHORT: return false
+	if ec_real(edit dst: d.as_mut_slice(), pos: 1, x: 10.0)!=EC_SHORT: return false
+	if ec_real(edit dst: d.as_mut_slice(), pos: 0, x: 10.0)!=2: return false
 	if not ec_font(text: b"", size: 10.0, width: f32_from_bits(0x80000000), offer: 0, edit dst: m.as_mut_slice()): return false
-	if m[0]!=0: return false
+	if m[0]!=0x80000000: return false
 	return ec_bodies(n: 1000000000, mode: 0, edit dst: d.as_mut_slice())==EC_SHORT
 
 pub fn test_ec_cells() -> bool:
@@ -378,3 +380,27 @@ pub fn test_ec_argument_fields() -> bool:
 	if ec_argument(op: 101, edit dst: d.as_mut_slice())!=7 or not d.as_slice().eq_at(0,b"Note 1x"): return false
 	if ec_argument(op: 111, edit dst: d.as_mut_slice())!=1 or d[0]!=47: return false
 	return ec_work(count: 1, method: b"GET", url: b"/notes", expected: b"GET", suffix: b"/notes")
+
+pub fn test_ec_styled_runs() -> bool:
+	facets fuel
+	var d: FixedArray[u32, 3]=fixed_new()
+	let neg=f32_from_bits(0x80000000)
+	if not ec_plain(text: b"", size: 353.125, width: neg, prefer_width: true, edit dst: d.as_mut_slice()) or d[0]!=0x80000000: return false
+	if not ec_plain(text: b"", size: -1.0, width: 0.0, prefer_width: true, edit dst: d.as_mut_slice()) or d[0]!=0: return false
+	if not ec_plain(text: b"", size: -1.0, width: 0.0, prefer_width: false, edit dst: d.as_mut_slice()) or d[0]!=0x80000000: return false
+	if not ec_plain(text: b"a", size: -1.0, width: 0.0, prefer_width: true, edit dst: d.as_mut_slice()) or d[0]!=0xbf000000: return false
+	if not ec_plain(text: b"", size: -1.0, width: 2.0, prefer_width: true, edit dst: d.as_mut_slice()) or d[0]!=0x80000000: return false
+	if ec_plain(text: b"\xff", size: 1.0, width: 1.0, prefer_width: false, edit dst: d.as_mut_slice()): return false
+	let minus=b"\x00\x00\x80\xbf\x00\x00\x00\x00"
+	if not ec_styled(runs: minus, width: 2.0, offer: 1, prefer_width: true, edit dst: d.as_mut_slice()) or d[0]!=0: return false
+	if not ec_styled(runs: minus, width: 2.0, offer: 1, prefer_width: false, edit dst: d.as_mut_slice()) or d[0]!=0x80000000: return false
+	let runs=b"\x00\x00\x20\x41\x01\x00\x00\x00x\x00\x00\x80\xbf\x02\x00\x00\x00\xc3\xa9"
+	if not ec_styled(runs:, width: 2.0, offer: 2, prefer_width: false, edit dst: d.as_mut_slice()) or d[0]!=0x41200000 or d[1]!=0x41200000: return false
+	if not ec_styled(runs:, width: 2.0, offer: 1, prefer_width: false, edit dst: d.as_mut_slice()) or d[1]!=0x41f00000: return false
+	if not ec_styled(runs:, width: 2.0, offer: 0, prefer_width: false, edit dst: d.as_mut_slice()) or d[1]!=0x42480000: return false
+	if ec_styled(runs:, width: 2.0, offer: 3, prefer_width: false, edit dst: d.as_mut_slice()): return false
+	if ec_styled(runs:, width: 2.0, offer: 1, prefer_width: false, edit dst: d.as_mut_slice().take_mut(2)): return false
+	if ec_styled(runs: runs.take(7), width: 2.0, offer: 1, prefer_width: false, edit dst: d.as_mut_slice()): return false
+	if ec_styled(runs: runs.take(16), width: 2.0, offer: 1, prefer_width: false, edit dst: d.as_mut_slice()): return false
+	if ec_styled(runs: runs.take(18), width: 2.0, offer: 1, prefer_width: false, edit dst: d.as_mut_slice()): return false
+	return not ec_styled(runs: b"xxxx\x01\x00\x00\x00\xc3", width: 2.0, offer: 1, prefer_width: false, edit dst: d.as_mut_slice())

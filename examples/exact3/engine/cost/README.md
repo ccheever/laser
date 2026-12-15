@@ -9,7 +9,7 @@ file. [Evidence](evidence.json) includes the failure output on both paths.
 
 | Rust item | K counterpart | Owner and lifetime |
 |---|---|---|
-| Font, Platform::measure, StyledPlatform::measure | ec_font | Stateless. Borrow UTF-8 runs synchronously and publish three f32 results. The first run supplies size. |
+| Font, Platform::measure, StyledPlatform::measure | ec_plain, ec_font, ec_styled, ec_metrics | Stateless. Borrow UTF-8 runs synchronously and publish three f32 results. The first run supplies size. |
 | counter::Cost, instructions, ns, Default, Clone | EcCost | Two u64 values copied by value. |
 | counter::marked, measured, reexported Cost | ec_bracket, ec_measure, ec_counter, ec_marked | K checks readings and bills one closure. The host supplies process readings, clock and closure. |
 | BLOCKED | EC_BLOCKED | Immutable phase text. |
@@ -21,7 +21,7 @@ file. [Evidence](evidence.json) includes the failure output on both paths.
 | same | ec_frame, ec_same | K checks frame counts and URLs and terminates on the first mismatch. Scene supplies each opaque table equality. K compares length-prefixed final texts and URL. |
 | ceiling, law, RATIO_NOISE, calibration | ec_ceiling, ec_law, EC_NOISE, ec_calibration, ec_error | K returns an ordered refusal or success. |
 | rows_plan, rows_run | ec_rows_plan, ec_rows_run | Fixed Rows contract fixture and drive. K selects refresh body and checks text and publication witnesses. |
-| rows::positioned_press_laws (test) | ec_trial, ec_position, ec_press_ops, ec_cell, ec_minimum, ec_ratio, ec_row_name, ec_press_key, ec_press_label, ec_press_bound | K selects position, best readings and comparisons. |
+| rows::positioned_press_laws (test) | ec_trial, ec_position, ec_press_ops, ec_cell, ec_minimum, ec_ratio, ec_row_name, ec_press_key, ec_press_label, ec_press_bound, ec_same | K selects position, best readings and comparisons. |
 | resident::WIRED, Resident, GlobalAlloc::{alloc,dealloc,realloc}, asked, waiting | ec_access, ec_lock, ec_page, ec_resident, ec_class, ec_wire, ec_realloc, ec_move, ec_asked, ec_waiting | One pool per resident. K manages classes, slab cursors, free heads and high water mark. K specifies locking and retry. Host provides atomic operations, raw memory access, allocation, wiring and copying. Freed pooled pages stay resident. |
 
 ## Boundaries
@@ -44,14 +44,18 @@ to this one input. See [research](research.md) for the open gaps.
 
 ## Reproduction
 
-Set LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR, CARGO_TARGET_DIR and
-RUST_TREE to the pinned tools, scratch directories and Exact3 tree.
-Use Laser 378c10b8, Rust 1.100.1, Python 3, kmutate, Node, Clang, ar and a macOS host exposing
-process counters. The lane environment supplies the paths. The compiler pin
-file takes precedence over K_PIN. Outside a lane, set K_PIN to the
-commit of the compiler being executed and EXACT3_PIN to the Rust pin.
+The last run used Laser 91ed8193, the matching Lean checker and Rust
+1.100.1. The tool environment supplies LASER, LASER_LEAN_CHECK, K_PIN,
+EXACT3_PIN and RUSTUP_TOOLCHAIN. The check uses Python 3, kmutate,
+Node, Clang, ar and Cargo from PATH.
+Set RUST_TREE to the pinned tree. It defaults to EXACT3_BASE. Use
+CARGO_TARGET_DIR and LASER_CACHE_DIR for build output outside this
+crate. If unset, the check creates temporary storage. Run from a Laser
+checkout with the shared base snapshots present. EC_BASE can select
+that checkout's examples/exact3/base when testing a copy.
+
 Run `./check.sh` in this directory. The script joins the K library
-before consulting the Rust tree. For an independent build use
+before consulting any Rust source. For an independent build use
 
 ~~~sh
 grep -hv '^from ' $(cat modules) > "$CARGO_TARGET_DIR/cost.lsrk"
@@ -65,22 +69,35 @@ bindings are under CARGO_TARGET_DIR/ec-audit. Expect nonzero status at
 this pin. A failed ordinary suite stays failed even if both sides match.
 The ignored negative commands also return errors by design.
 
-The check includes 92 targeted three-arm mutations and a kmutate pass
+The deterministic counter harness selects a mock process record on
+both macOS and Linux. Live native drives require macOS process counters.
+The observer still checks the plan and the portable vectors elsewhere.
+Skipped runs are recorded separately. The K replays use all committed
+traces on every host. Font metrics compare NaNs by class and all other
+results by bits, including signed zeros. The portable tests exercise
+both target conventions for a zero tie.
+
+The check includes 105 targeted three-arm mutations and a kmutate pass
 over every local module. To repeat the latter independently, run
 `./oracle/km.sh *.lsrk`. The harness joins the mutated copy and selects
 all tests that depend on the module. Only the exact equivalences in
 [the survivor ledger](mutation-survivors.tsv) are accepted. Detailed
 logs are in CARGO_TARGET_DIR/ec-faults.
 
+The final challenge example tests early returns at adapter entries,
+compares a seeded million inputs for each text and byte group and
+checks process failures. See [the audit response](AUDIT-RESPONSE.md)
+for the exact cases and remaining limitations.
+
 Run `./check.sh bench` independently for the nine paired medians in
 [the baseline](oracle/bench.csv). See research.md for the memory count.
 
 ## Scaffolding
 
-The 948 local K lines exclude vendor and oracle. The oracle has 1,398
-lines outside adapter, including 452 lines of Rust, 380 private K test
-lines and 566 lines of generators, checks and benchmark support.
-The adapter adds 794 Rust lines and 33 staging lines. The top-level
-check script has 73 lines. All counts exclude generated bindings, the
+The 990 local K lines exclude vendor and oracle. The oracle has 2,105
+lines outside adapter, including 984 lines of Rust, 406 private K test
+lines and 715 lines of generators, checks and benchmark support.
+The adapter adds 805 Rust lines and 33 staging lines. The top-level
+check script has 81 lines. All counts exclude generated bindings, the
 lock, captured data and copied Rust sources. None of this scaffolding
 counts toward coverage.
