@@ -39,6 +39,11 @@ files are vendored unchanged for gd_utf8 and gd_fnv1a.
 The integration adapter links the joined production library. It delegates
 the methods above, Tick construction, tick frequency, fixed-step duration
 and length-prefixed ordinary resource hashing to the generated ABI.
+It also delegates scratch storage sizing, epochs, loan conflicts, clear
+and retry policy, and proof comparison to [World](world/scratch.lsrk).
+The Rust scratch bridge translates opaque TypeId values into stable
+tokens, retains typed boxes and invokes game callbacks. The three
+simulation histories and unwind mechanism stay in Rust.
 Rust supplies a Vec backing for ABI output, wraps errors, provides the
 raw clock and fault flag and still owns general storage, resource
 serialization, content and paged-resource dispatch. The K resource owner
@@ -883,11 +888,11 @@ rolls independently. The following steps cover the finished base slice.
    copy and run core and Drift tests. The adapter checks Rust test source
    identity. Finally run the Wasm library on every vector.
 
-The 1,179 lines of oracle/base code and 160 lines of oracle/adapter
-code are scaffolding, excluded from Rust coverage. Of the latter, 88
-lines are Rust forwarding code and 72 prepare and run the overlay.
+The 1,179 lines of oracle/base code and 303 lines of oracle/adapter
+code are scaffolding, excluded from Rust coverage. Of the latter, 214
+lines are Rust forwarding code and 89 prepare and run the overlay.
 Another 154 lines in oracle/build.sh, oracle/imports.py and oracle/join.py
-probe record support and assemble the crate. The 102 lines in oracle/ledger.py
+probe record support and assemble the crate. The 104 lines in oracle/ledger.py
 validate group coverage against the receipts after a combined run
 and print a new aggregate CSV for review. During a run, pass --groups
 to report individual receipts. The command identifies each group

@@ -5,6 +5,9 @@ import subprocess
 import sys
 
 edits = {
+    'table_size': ('return gc_scratch_at(types)', 'return types'),
+    'table_limit': ('if types>(4294967295-4)/6:', 'if types>=(4294967295-4)/6:'),
+    'table_overflow': ('if types>(4294967295-4)/6: return 0', 'if types>(4294967295-4)/6: return 4'),
     'epoch': ('slots[0]+=1', 'slots[0]+=2'),
     'exhaustion': ('if slots[0]==GC_SCRATCH_MAX:', 'if slots[0]!=GC_SCRATCH_MAX:'),
     'busy': ('status: 1, slot:)', 'status: 2, slot:)'),

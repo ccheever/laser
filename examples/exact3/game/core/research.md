@@ -344,3 +344,13 @@ K owns ordering and the temporary banks in a caller loan. The count
 observer and its limits are in [the World notes](world/NOTES.md).
 The 35 traces matched 244 tick folds and all 18 mutations failed tests.
 This provides no general order script or sort work accounting.
+
+[observed] The first scratch bridge preserved the original trait,
+typed Rust payloads, histories, formatted diagnostics and refusal text.
+Nine tests selected by the scratch filter passed with one ignored.
+The follow-up exports the required metadata size from K. The full
+group check now links the base and World library and runs both original
+Rust packages. Keep the preceding receipt until those runs pass. Each
+ticket, epoch, first-use decision, retry and mismatch key is selected
+by K. The callback and ownership of the arbitrary typed S stay in Rust.
+The extra host token table and metadata loan have no measured cost yet.

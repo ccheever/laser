@@ -59,6 +59,17 @@ if joined:
     s = s.replace(old, 'let digest = crate::gc::gc_resource_digest(scratch.as_bytes()).unwrap();')
     s = s.replace('hash.finish()', 'digest').replace('use crate::data::{Hasher, Writer};', 'use crate::data::Writer;')
     p.write_text(s)
+    # Preserve the trait, histories, diagnostic formatting and panic text.
+    # K decides admission, epochs, cleanup, comparison and diagnostic keys.
+    p = src / 'scratch.rs'
+    s = p.read_text()
+    start = s.index('struct Slot {')
+    end = s.index('#[cfg(debug_assertions)]\nmod proof {')
+    s = s[:start] + (here / 'scratch.rs').read_text() + '\n' + s[end:]
+    start = s.index('                if kept != loaded || kept != opened {')
+    end = s.index('\n            }\n            Ok(())', start)
+    s = s[:start] + (here / 'proof.rs').read_text().rstrip() + s[end:]
+    p.write_text(s)
 for file in (root / 'game').rglob('*.rs'):
     if 'tests' in file.parts or file.name.endswith('_tests.rs'):
         assert file.read_bytes() == (reference / file.relative_to(root)).read_bytes()

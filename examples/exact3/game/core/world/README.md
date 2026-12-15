@@ -27,7 +27,7 @@ for a whole subtree. K scans free slots in index order and permanently
 retires the terminal generation.
 
 Run ./check.sh with the same environment as the [crate check](../README.md#reproduction).
-Its 2,677 lines of oracle code include the Rust observers, K replay driver,
+Its 3,037 lines of oracle code include the Rust observers, K replay driver,
 mutation runner and evidence writer. The two unchanged game/data files
 under oracle/vendor are test dependencies from c1d03708. The retained
 vectors and test dependencies are excluded from that count. No Rust
@@ -172,3 +172,18 @@ For a permuted walk the K merge passes compare seeded page and row keys
 with the vendored game/store comparator. The Summing test uses singleton
 loans in this order. The store's unstable sort comparison count remains
 outside this implementation.
+
+## Runtime scratch bridge
+
+The World check joins the base and World libraries and reuses the
+[lead adapter](../oracle/adapter/test.sh) with --joined. The same
+bridge serves the full combined build. Allocate gc_scratch_words(n)
+words for n types. A zero result refuses the allocation. Keep all
+metadata private to the World. The adapter interns Rust type identities
+and borrows the associated Box only after K grants its ticket. The
+loan's Drop forwards its success flag on normal exit and unwind.
+Rust issues the game's clear and callback calls, charges the shared
+work counter when K requests a clear, and renders names for the keys
+K reports. The proof still creates and steps three Sim histories in
+Rust. K compares their hashes and selects all used keys in slot order.
+The standalone Delivery check links its own base without these calls.

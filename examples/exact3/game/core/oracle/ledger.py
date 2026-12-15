@@ -57,8 +57,10 @@ for plan in read(g / 'GROUPS.tsv', '\t'):
         raise ValueError(f'{group} has no matching combined receipt')
     proof = json.loads(raw)
     if group == 'world':
-        level_two = {r['rust_path'] for r in claims if r['rung'] == '2'}
-        assert level_two == set(proof['rungs']['2']['files']), group
+        for level in (2, 3):
+            claimed = {r['rust_path'] for r in claims if int(r['rung']) >= level}
+            covered = proof['rungs'].get(str(level), {}).get('files', [])
+            assert claimed == set(covered), (group, level, claimed ^ set(covered))
     compiler = proof.get('compiler_pin', proof.get('compiler'))
     assert compiler in allowed, (group, compiler)
     assert proof.get('exact3_pin', proof.get('exact3')) == checks['exact3_pin'], group

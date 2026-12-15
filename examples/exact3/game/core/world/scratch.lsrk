@@ -16,7 +16,16 @@ record GcScratchMismatch:
 
 const GC_SCRATCH_MAX: u64=18446744073709551615
 
-fn gc_scratch_init(edit slots: Slice[u64]) -> bool:
+// The host lends exactly this many words for the registered types.
+// Zero means the type table would exceed a portable slice.
+@export_abi
+pub fn gc_scratch_words(types: u32) -> u32:
+	facets no_gc
+	if types>(4294967295-4)/6: return 0
+	return gc_scratch_at(types)
+
+@export_abi
+pub fn gc_scratch_init(edit slots: Slice[u64]) -> bool:
 	facets no_gc
 	if slots.len<4: return false
 	for i in 0..<4:
@@ -27,7 +36,8 @@ fn gc_scratch_at(slot: u32) -> u32:
 	facets no_gc
 	return 4+slot*6
 
-fn gc_scratch_begin(edit slots: Slice[u64]) -> bool:
+@export_abi
+pub fn gc_scratch_begin(edit slots: Slice[u64]) -> bool:
 	facets no_gc
 	if slots[0]==GC_SCRATCH_MAX: return false
 	let n=as_u32(slots[1])
@@ -42,7 +52,8 @@ fn gc_scratch_refuse(status, slot: u32) -> GcScratch:
 
 // Occupied slots refuse recursive use before touching clear charges.
 // An interrupted clear or callback leaves last successful epoch invalid.
-fn gc_world_with_scratch(edit slots: Slice[u64], key: u64, repeated, fresh: bool) -> GcScratch:
+@export_abi
+pub fn gc_world_with_scratch(edit slots: Slice[u64], key: u64, repeated, fresh: bool) -> GcScratch:
 	facets no_gc
 	let n=as_u32(slots[1])
 	var slot=n
@@ -101,7 +112,8 @@ fn gc_scratch_push(edit slots: Slice[u64], edit data: Slice[u64], loan: GcScratc
 	if used>=slots[at+4]: slots[at+4]=used+1
 	return true
 
-fn gc_scratch_return(edit slots: Slice[u64], slot: u32, ticket: u64, success: bool) -> bool:
+@export_abi
+pub fn gc_scratch_return(edit slots: Slice[u64], slot: u32, ticket: u64, success: bool) -> bool:
 	facets no_gc
 	if not gc_scratch_live(slots:, slot:, ticket:): return false
 	let at=gc_scratch_at(slot)
@@ -113,7 +125,8 @@ fn gc_scratch_return(edit slots: Slice[u64], slot: u32, ticket: u64, success: bo
 
 // Given hashes from the live, save/load and checkpoint histories, emit
 // the complete list of types used this epoch, in allocation order.
-fn gc_sim_prove_scratch(slots: Slice[u64], tick, kept, loaded, opened: u64, edit keys: Slice[u64]) -> GcScratchMismatch:
+@export_abi
+pub fn gc_sim_prove_scratch(slots: Slice[u64], tick, kept, loaded, opened: u64, edit keys: Slice[u64]) -> GcScratchMismatch:
 	facets no_gc
 	let failed=kept!=loaded or kept!=opened
 	var count: u32=0

@@ -236,3 +236,10 @@ changes on 378c10b8 passed 48 three-arm tests, 4,940 observations per
 arm and 170 rejected edits. Native64 and Wasm approved 537/986 sites
 with 449 residual. This receipt predates the dense order and runtime
 scratch integration.
+
+[observed] An initial native bridge with the production World and base
+sources passed nine unmodified scratch tests with one upstream ignore.
+The bridge calls K on begin, admission, return and proof comparison.
+The follow-up moves metadata sizing into K too. Anonymous compiler
+type ids remain in the host. A per-World token table preserves exact
+Rust TypeId equality. The generic payload is still a Rust box.
