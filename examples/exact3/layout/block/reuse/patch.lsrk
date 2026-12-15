@@ -7,7 +7,7 @@ fn lb_try_patch_prev_block(r: Slice[u32],edit d: Slice[u32]) -> void:
 	var dirty=r[1]!=0
 	var first=r[2]
 	var last=r[3]
-	if r[5]!=0 or r[6]!=r[8] or r[7]!=r[9] or r[12]==0:
+	if r[5]!=0 or r[6]!=r[8] or r[7]!=r[9] or r[10]!=r[12] or r[11]!=r[13]:
 		if not dirty: first=i
 		dirty=true
 		last=i
@@ -17,3 +17,18 @@ fn lb_try_patch_prev_block(r: Slice[u32],edit d: Slice[u32]) -> void:
 	d[2]=first
 	d[3]=last
 	d[4]=i+1
+
+fn lb_ru_patch_ok(r: Slice[u32]) -> bool:
+	if r[1]!=r[3] or r[2]!=r[4] or r[5]!=r[6]: return false
+	let style=as_u64(r[7])|(as_u64(r[8])<<32)
+	let fragment=as_u64(r[9])|(as_u64(r[10])<<32)
+	if style>fragment or r[11]==0 or r[12]==0 or r[13]!=r[14]: return false
+	if r[15]!=LA_HEIGHT_PROOF_MEASURED or r[16]==0 or r[17]!=0 or r[18]!=0 or r[19]!=0: return false
+	return r[20]==r[13] and r[21]==r[22]
+
+fn lb_ru_patch_action(r: Slice[u32],edit d: Slice[u32]) -> void:
+	d[0]=lb_ru_bit(v: r[1]!=0 and r[2]>=16)
+	d[1]=lb_ru_bit(v: r[3]==0 or r[4]!=0)
+	d[2]=lb_ru_bit(v: r[5]!=0 and r[6]==0)
+	if r[7]<=r[8]: d[3]=1
+	else if r[7]<r[2]: d[3]=2
