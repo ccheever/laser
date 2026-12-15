@@ -5,7 +5,6 @@ exchange/aliases.lsrk	90	<	<=	For the first comparison a 522-word memo has zero 
 exchange/assemble.lsrk	107	p==FORMA_SHORT	false	After a short fate write every remaining write at that cursor returns FORMA_SHORT. The call returns the final cursor and no later write changes a byte.
 exchange/cycles.lsrk	95	start==end	false	After exhaustion the wave bounds are equal. Both ranges stay empty, the queue is untouched and the bounded loop returns the same length.
 exchange/proposals.lsrk	16	p==FORMA_SHORT	false	Each later request either skips its row or feeds the short cursor into forma_write and forma_hadd_token. Both preserve it without writing bytes. No later step resets the cursor.
-exchange/layout.lsrk	35	have==0	true	For an existing axis each previous proposal of that name also resolved to its first design index, so the extra search can only assign the same index.
 exchange/winners.lsrk	66	<	<=	Equal side ids already returned zero at the top of the comparison. The remaining ids are distinct.
 exchange/reads.lsrk	122	<	<=	At the end of a value the extra iteration gets zero from forma_lword and breaks before changing any state.
 exchange/reach.lsrk	103	tab[10]!=0	true	With the mode word zero, forma_xdef returns the design lookup immediately. These extra root lookups have no writes and the caller discards their ids.

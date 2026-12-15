@@ -95,3 +95,15 @@ This avoids copying unrelated crate fixtures on every invocation.
 The full set of test calls runs on the control and each change up to
 the first disagreement. A module transformed during assembly uses
 the original join on each copy.
+
+The CSS generator uses Rust strings, including escaped delimiters,
+line breaks in comments, Unicode whitespace and a zero byte. It
+compares the stripped bytes and the full declaration, context and
+refusal sequence. Cases around the size and depth thresholds recur
+throughout the run. The JSON generator compares the tree in traversal
+order, including duplicate keys, decoded strings, number bits and
+parse errors. The input types of both readers are Rust strings, so
+ill-formed UTF-8 is outside these entry points. Escaped lone UTF-16
+surrogates are inputs to the JSON reader. Its two diagnostic modes
+differ by the public prefix. The fixed vectors also cover oversized
+strings and keys, including which error wins.
