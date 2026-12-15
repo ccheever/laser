@@ -116,3 +116,30 @@ archive and overlay in scratch. The reference tree and its expected
 ledger remain untouched. The Rust first-party tests and exact-core-cost
 exercise the real runtime but the partial rows still have the Rust
 orchestration described in README.md.
+
+## Results at 2f0700f0
+
+Lean certified 501 of 872 sites. The remaining 371 retain checks.
+Native import and the linked provider probe passed one case each.
+The optimized, forced-check and Pilot replays agreed on all 54 tests.
+The Wasm module executed the same 54 tests under Node. All 28 named
+faults were refused. The last kmutate samples refused 40 field faults
+and ten in each of the other five fragments. These samples cover
+90 changes, far fewer than all possible edits. The earlier equivalent
+motion survivor remains documented for the original sample.
+
+Additional samples motivated regression tests for payload comparisons,
+choice variants, stale dynamic choices, missing gradients, starting a
+second generation while the first is active, regional dispatch, the
+placeholder tag and role slots. The invalid translate warning now has an
+exact-fit and a short-buffer test. BLOCKERS.md contains a reduced
+reproduction of the nested loop certification failure on the latest pin.
+
+Both exact-core-plan runs passed 457 cases and failed only
+app_and_declared_fixture_plans. Their candidates are byte-identical.
+The SHA-256 is
+`7158f7fd9ec1f0291dd2eee8151f9d7bc5ff4577443726eaf55cad303ecdc904`.
+The original expected ledger has 81 apps and 101 plans. Both runs
+report 83 and 103. The additional plans are frame and
+web-fixture/routes/appearance. The runtime binary has linked symbols
+for field lookup, paint operations, scalar clears and both list writers.

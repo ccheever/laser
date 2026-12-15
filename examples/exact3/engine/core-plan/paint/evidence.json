@@ -61,29 +61,29 @@
         "command": "$LASER test replay.lsrk",
         "exit": 0,
         "vectors": 645,
-        "passed": 52,
-        "tests": 52
+        "passed": 54,
+        "tests": 54
       },
       {
-        "command": "node $PAINT/oracle/wasm.js replay.wasm test_cp_paint_lists test_cp_paint_geometry test_cp_paint_presence test_cp_paint_projection test_cp_paint_baked test_cp_paint_baked_admission test_cp_paint_baked_fallback test_cp_paint_bind test_cp_paint_intern test_cp_paint_rows test_cp_paint_inline test_cp_paint_retire test_cp_paint_malformed test_cp_paint_registration test_cp_paint_links test_cp_paint_window test_cp_paint_publication test_cp_paint_0 test_cp_paint_20 test_cp_paint_40 test_cp_paint_60 test_cp_paint_80 test_cp_paint_100 test_cp_paint_120 test_cp_paint_140 test_cp_paint_160 test_cp_paint_180 test_cp_paint_200 test_cp_paint_220 test_cp_paint_240 test_cp_paint_260 test_cp_paint_280 test_cp_paint_300 test_cp_paint_320 test_cp_paint_340 test_cp_paint_360 test_cp_paint_380 test_cp_paint_400 test_cp_paint_420 test_cp_paint_440 test_cp_paint_460 test_cp_paint_480 test_cp_paint_500 test_cp_paint_520 test_cp_paint_540 test_cp_paint_560 test_cp_paint_580 test_cp_paint_600 test_cp_paint_620 test_cp_paint_640 test_cp_paint_660 test_cp_paint_680",
+        "command": "node $PAINT/oracle/wasm.js replay.wasm test_cp_paint_lists test_cp_paint_geometry test_cp_paint_presence test_cp_paint_projection test_cp_paint_role_slots test_cp_paint_baked test_cp_paint_baked_admission test_cp_paint_baked_fallback test_cp_paint_bind test_cp_paint_intern test_cp_paint_rows test_cp_paint_inline test_cp_paint_retire test_cp_paint_malformed test_cp_paint_registration test_cp_paint_links test_cp_paint_window test_cp_paint_publication test_cp_paint_gradient test_cp_paint_0 test_cp_paint_20 test_cp_paint_40 test_cp_paint_60 test_cp_paint_80 test_cp_paint_100 test_cp_paint_120 test_cp_paint_140 test_cp_paint_160 test_cp_paint_180 test_cp_paint_200 test_cp_paint_220 test_cp_paint_240 test_cp_paint_260 test_cp_paint_280 test_cp_paint_300 test_cp_paint_320 test_cp_paint_340 test_cp_paint_360 test_cp_paint_380 test_cp_paint_400 test_cp_paint_420 test_cp_paint_440 test_cp_paint_460 test_cp_paint_480 test_cp_paint_500 test_cp_paint_520 test_cp_paint_540 test_cp_paint_560 test_cp_paint_580 test_cp_paint_600 test_cp_paint_620 test_cp_paint_640 test_cp_paint_660 test_cp_paint_680",
         "exit": 0,
-        "count": 52,
-        "passed": 52
+        "count": 54,
+        "passed": 54
       },
       {
         "command": "$LASER test fault.lsrk",
         "exit": 1,
         "seed": "warning",
-        "passed": 10,
-        "tests": 11,
+        "passed": 11,
+        "tests": 12,
         "refused": true
       },
       {
         "command": "$LASER test fault.lsrk",
         "exit": 1,
         "seed": "slot_epoch",
-        "passed": 10,
-        "tests": 11,
+        "passed": 11,
+        "tests": 12,
         "refused": true
       },
       {
@@ -98,8 +98,8 @@
         "command": "$LASER test fault.lsrk",
         "exit": 1,
         "seed": "registration",
-        "passed": 10,
-        "tests": 11,
+        "passed": 11,
+        "tests": 12,
         "refused": true
       },
       {
@@ -114,48 +114,48 @@
         "command": "$LASER test fault.lsrk",
         "exit": 1,
         "seed": "inline_percent",
-        "passed": 10,
-        "tests": 11,
+        "passed": 11,
+        "tests": 12,
         "refused": true
       },
       {
         "command": "$LASER test fault.lsrk",
         "exit": 1,
         "seed": "different_payload",
-        "passed": 10,
-        "tests": 11,
+        "passed": 11,
+        "tests": 12,
         "refused": true
       },
       {
         "command": "$LASER test fault.lsrk",
         "exit": 1,
         "seed": "retire",
-        "passed": 10,
-        "tests": 11,
+        "passed": 11,
+        "tests": 12,
         "refused": true
       },
       {
         "command": "$LASER test fault.lsrk",
         "exit": 1,
         "seed": "skip_clear",
-        "passed": 9,
-        "tests": 11,
+        "passed": 10,
+        "tests": 12,
         "refused": true
       },
       {
         "command": "$LASER test fault.lsrk",
         "exit": 1,
         "seed": "alias_order",
-        "passed": 10,
-        "tests": 11,
+        "passed": 11,
+        "tests": 12,
         "refused": true
       },
       {
         "command": "$LASER test fault.lsrk",
         "exit": 1,
         "seed": "dynamic_key",
-        "passed": 10,
-        "tests": 11,
+        "passed": 11,
+        "tests": 12,
         "refused": true
       },
       {

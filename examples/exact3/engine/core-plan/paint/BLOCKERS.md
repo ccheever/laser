@@ -14,24 +14,36 @@ The original loop remains in scratch under cp_paint_fpvodisu/paint.lsrk.
 Split the linear search and single-source projection from the outer loop.
 I would prefer the diagnostic to name the branch or back edge.
 
-The nested reader in paint.rs uses one search per Source. This is the
-loop shape from the failing K reader, with the non-search arms omitted.
+The smaller reproduction below still fails on 2f0700f0. It isolates
+the shape of the property walk in paint.rs. Save it as failure.lsrk.
+The command `laser check failure.lsrk` passes with zero diagnostics.
+The command `laser verify failure.lsrk --lean` fails.
 
-    for i in 0..<count:
-        let at=4+(first+i)*6
-        let ordinal=rows[at+1]
-        var words: u32=0
-        for j in 0..<props:
-            let p=4*j
-            if properties[p]!=ordinal: continue
-            words=properties[p+1]
-            break
-        if words==0: continue
-        if words>2: return 1
+```
+@export_abi
+pub fn cp_reader_paint(store, properties: Slice[u32], count, kind, words, x: u32) -> u32:
+	facets no_gc, fuel
+	let props=properties.len/4
+	for i in 0..<count:
+		if kind!=0:
+			for j in 0..<props:
+				let p=4*j
+			if words==0: continue
+			if kind==3:
+				if store.tail(x).len==0: return 1
+				continue
+	return 0
+```
 
-I wanted to keep the property walk next to the source dispatch. No Rust
-fallback was necessary. I have not established that the reduced loop
-alone fails on the new pin.
+```
+  failure.cp_reader_paint (function 0), declared on K line 2: Lean cutpoint check failed. Function not proved. See loops on K lines 5, 7.
+  LEAN CERTIFY_FAILED (28.08 ms, 0/3 sites Lean-certified, fail-closed mask applied)
+```
+
+The loop checks the size of a tail after a nested search. I wanted
+to keep the search next to its dispatch. Extracting the lookup and
+single-source projection into K functions sufficed. No Rust fallback
+was necessary.
 
 ### Borrowed output prefixes
 
