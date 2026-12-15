@@ -66,3 +66,16 @@ duplicate names. K uses three words per action for seen state and the
 suspended caller. The syntax projection flattens nested bodies in source
 order. First run of the fixture failed with E0451 on private surfaces.
 Constructing ComponentTypes through Default then setting derives works.
+
+## Request construction
+
+Request rows borrow UTF-8 ranges and keep the first secret. Template
+failure precedes a header newline. The ordered error stream can carry
+both a fragment failure and an invalid origin. Local Plan projections
+implement field pointers and form query decoding including malformed
+UTF-8 replacement. Neither API was in the available Plan snapshot.
+The first replay of the extended corpus failed test_cl_sources_230 on
+all arms. The wrong unmatched-brace message was selected for a closing
+brace. The Rust vector identified the differing bytes. The first page
+fault campaign found a surviving invalid-stage/short-buffer guard, so
+the K tests now exercise both conditions. No oracle answer was changed.

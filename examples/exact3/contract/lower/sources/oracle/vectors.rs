@@ -10,8 +10,10 @@ use pack::Pack;
 include!("fetch.rs");
 include!("fetch_private.rs");
 include!("fixtures.rs");
+mod requests;
 fn main() {
     fixtures();
+    requests::vectors();
     tool_cases();
     surface::vectors();
     roots();

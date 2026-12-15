@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-contract/lower/src/fetches.rs,689,src,partial,2,fetches.lsrk,Pointer plus grants and template and send projections. Request assembly pending
+contract/lower/src/fetches.rs,689,src,partial,2,fetches.lsrk request.lsrk request_messages.lsrk,Request body and ordered diagnostics in K. Declaration linking pending
 contract/lower/src/module_sources.rs,163,src,untouched,0,,sources
 contract/lower/src/pages.rs,39,src,partial,1,pages.lsrk,Private projection verified. Integration in progress
 contract/lower/src/resource_args.rs,397,src,untouched,0,,sources

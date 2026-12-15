@@ -108,3 +108,12 @@ impl Pack {
         [x as u32,y as u32,z as u32,end as u32]
     }
 }
+impl Pack {
+    pub fn params(&mut self,decl:&SourceDecl,params:&[contract_types::Ty]){
+        for (p,t) in decl.params.iter().zip(params) {
+            let r=self.text(&p.name);
+            let d=self.text(&t.to_string());
+            self.rows.extend(r);self.rows.push(ty(t));self.rows.extend(d);
+        }
+    }
+}

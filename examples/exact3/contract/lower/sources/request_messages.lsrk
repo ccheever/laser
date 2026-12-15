@@ -1,0 +1,212 @@
+
+// Render only a descriptor from cl_sources_check, with the same borrowed
+// generation. Error IDs are stable enum ordinals at the caller boundary.
+@export_abi
+pub fn cl_sources_request_message(data: Slice[u8], lines, params: Slice[u32], name, origin: Slice[u8], issue: Slice[u32], edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if issue.len<4 or not cl_text(name) or not cl_sources_lines(data:, lines:): return CL_NONE
+  if not cl_sources_pairs(data:, rows: params, width: 5, offset: 0) or not cl_sources_pairs(data:, rows: params, width: 5, offset: 3): return CL_NONE
+  let code=issue[0]
+  let line=issue[1]
+  var p: u32=0
+  if line!=CL_NONE:
+    if line>=lines.len/16: return CL_NONE
+    p=line*16
+  if (code==27 or code==38) and issue[3]>origin.len: return CL_NONE
+  if code>=3 and code<=6 and not cl_sources_valid(data:, start: issue[2], size: issue[3]): return CL_NONE
+  var n: u32=0
+  if code==1:
+    n=cl_put(edit dst:, pos: n, part: b"a `{` opens an expression that never closes")
+    return n
+  if code==2:
+    n=cl_put(edit dst:, pos: n, part: b"a `}` closes no expression")
+    return n
+  if code==3:
+    n=cl_put(edit dst:, pos: n, part: b"`{")
+    n=cl_put(edit dst:, pos: n, part: data.tail(issue[2]).take(issue[3]))
+    n=cl_put(edit dst:, pos: n, part: b"}`: a kept secret goes in a header, never the URL, which the journal names")
+    return n
+  if code==4:
+    n=cl_put(edit dst:, pos: n, part: b"`{")
+    n=cl_put(edit dst:, pos: n, part: data.tail(issue[2]).take(issue[3]))
+    n=cl_put(edit dst:, pos: n, part: b"}`: a secret's name is 1 to 64 of `a-z 0-9 . _ -`")
+    return n
+  if code==5:
+    n=cl_put(edit dst:, pos: n, part: b"`{")
+    n=cl_put(edit dst:, pos: n, part: data.tail(issue[2]).take(issue[3]))
+    n=cl_put(edit dst:, pos: n, part: b"}` is a `")
+    let j=cl_sources_find(data:, rows: params, width: 5, name: data.tail(issue[2]).take(issue[3]))
+    if j==CL_NONE: return CL_NONE
+    n=cl_put(edit dst:, pos: n, part: data.tail(params[j*5+3]).take(params[j*5+4]))
+    n=cl_put(edit dst:, pos: n, part: b"`; a parameter written into a URL or a header is a `string`, `number` or `bool` (a record goes in `body json`)")
+    return n
+  if code==6:
+    n=cl_put(edit dst:, pos: n, part: b"`{")
+    n=cl_put(edit dst:, pos: n, part: data.tail(issue[2]).take(issue[3]))
+    n=cl_put(edit dst:, pos: n, part: b"}` names no parameter of `")
+    n=cl_put(edit dst:, pos: n, part: name)
+    n=cl_put(edit dst:, pos: n, part: b"` (")
+    if params.len==0: n=cl_put(edit dst:, pos: n, part: b"it has none")
+    let count=params.len/5
+    for j in 0..<count:
+      if j!=0: n=cl_put(edit dst:, pos: n, part: b", ")
+      n=cl_put(edit dst:, pos: n, part: b"`")
+      n=cl_put(edit dst:, pos: n, part: data.tail(params[j*5]).take(params[j*5+1]))
+      n=cl_put(edit dst:, pos: n, part: b"`")
+    n=cl_put(edit dst:, pos: n, part: b")")
+    return n
+  if code==7:
+    if line==CL_NONE: return CL_NONE
+    n=cl_put(edit dst:, pos: n, part: b"`")
+    n=cl_put(edit dst:, pos: n, part: data.tail(lines[p+0]).take(lines[p+1]))
+    n=cl_put(edit dst:, pos: n, part: b"` is written twice in `source ")
+    n=cl_put(edit dst:, pos: n, part: name)
+    n=cl_put(edit dst:, pos: n, part: b"` (first on line ")
+    n=cl_decimal(edit dst:, pos: n, value: issue[2])
+    n=cl_put(edit dst:, pos: n, part: b")")
+    return n
+  if code==8:
+    n=cl_put(edit dst:, pos: n, part: b"Use `origin serving` with a root-relative URL, or write an absolute URL without an origin line.")
+    return n
+  if code==9:
+    n=cl_put(edit dst:, pos: n, part: b"the URL has no fragment (`#\xe2\x80\xa6`): a fragment never reaches the server")
+    return n
+  if code==10:
+    n=cl_put(edit dst:, pos: n, part: b"`url` takes the URL in quotes: `url \x22https://api.example.com/items/{id}\x22`")
+    return n
+  if code==11:
+    n=cl_put(edit dst:, pos: n, part: b"`method` is one of `\x22GET\x22`, `\x22POST\x22`, `\x22PUT\x22`, `\x22PATCH\x22`, `\x22DELETE\x22`, in capitals")
+    return n
+  if code==12:
+    if line==CL_NONE: return CL_NONE
+    n=cl_put(edit dst:, pos: n, part: b"`")
+    n=cl_put(edit dst:, pos: n, part: data.tail(lines[p+5]).take(lines[p+6]))
+    n=cl_put(edit dst:, pos: n, part: b"` is not a header name")
+    return n
+  if code==13:
+    if line==CL_NONE: return CL_NONE
+    n=cl_put(edit dst:, pos: n, part: b"`")
+    n=cl_put(edit dst:, pos: n, part: data.tail(lines[p+5]).take(lines[p+6]))
+    n=cl_put(edit dst:, pos: n, part: b"` is a header the browser sets itself and drops from a request; leave it to the host")
+    return n
+  if code==14:
+    if line==CL_NONE: return CL_NONE
+    n=cl_put(edit dst:, pos: n, part: b"the header `")
+    n=cl_put(edit dst:, pos: n, part: data.tail(lines[p+5]).take(lines[p+6]))
+    n=cl_put(edit dst:, pos: n, part: b"` is written twice")
+    return n
+  if code==15:
+    n=cl_put(edit dst:, pos: n, part: b"`source ")
+    n=cl_put(edit dst:, pos: n, part: name)
+    n=cl_put(edit dst:, pos: n, part: b"` expects one JSON response. This Accept header requests an event stream. Use a JSON endpoint for this source.")
+    return n
+  if code==16:
+    if line==CL_NONE: return CL_NONE
+    n=cl_put(edit dst:, pos: n, part: b"the header `")
+    n=cl_put(edit dst:, pos: n, part: data.tail(lines[p+5]).take(lines[p+6]))
+    n=cl_put(edit dst:, pos: n, part: b"`'s value has a line break")
+    return n
+  if code==17:
+    n=cl_put(edit dst:, pos: n, part: b"`header` takes a name and a value, each in quotes: `header \x22Authorization\x22 \x22Bearer {secret:api.token}\x22`")
+    return n
+  if code==18:
+    n=cl_put(edit dst:, pos: n, part: b"`body json` sends the parameters as one JSON object; it is the only body a declared source sends")
+    return n
+  if code==19:
+    n=cl_put(edit dst:, pos: n, part: b"`graphql` takes the operation in quotes: `graphql \x22query($id: ID!) { node(id: $id) { id } }\x22`")
+    return n
+  if code==20:
+    n=cl_put(edit dst:, pos: n, part: b"`pointer` takes a JSON Pointer in quotes (RFC 6901): `\x22/data/items\x22`, `\x22\x22` for the whole reply; `~` is written `~0` and `/` in a key `~1`")
+    return n
+  if code==21:
+    if line==CL_NONE: return CL_NONE
+    n=cl_put(edit dst:, pos: n, part: b"remove `")
+    n=cl_put(edit dst:, pos: n, part: data.tail(lines[p+0]).take(lines[p+1]))
+    n=cl_put(edit dst:, pos: n, part: b"`: request the next page after the current page is accepted")
+    return n
+  if code==22:
+    if line==CL_NONE: return CL_NONE
+    n=cl_put(edit dst:, pos: n, part: b"`")
+    n=cl_put(edit dst:, pos: n, part: data.tail(lines[p+0]).take(lines[p+1]))
+    n=cl_put(edit dst:, pos: n, part: b"` is no line of a `source`: it takes `url`, `origin serving`, `method`, `header`, `body json`, `graphql` and `pointer`")
+    return n
+  if code==23:
+    n=cl_put(edit dst:, pos: n, part: b"`source ")
+    n=cl_put(edit dst:, pos: n, part: name)
+    n=cl_put(edit dst:, pos: n, part: b"` needs a `url` line")
+    return n
+  if code==24:
+    n=cl_put(edit dst:, pos: n, part: b"`source ")
+    n=cl_put(edit dst:, pos: n, part: name)
+    n=cl_put(edit dst:, pos: n, part: b"` is a GraphQL operation, a `POST` of its document and variables: it takes no `method` or `body`")
+    return n
+  if code==25:
+    n=cl_put(edit dst:, pos: n, part: b"`source ")
+    n=cl_put(edit dst:, pos: n, part: name)
+    n=cl_put(edit dst:, pos: n, part: b"` sends a body, which a `GET` cannot: name its `method`")
+    return n
+  if code==26:
+    n=cl_put(edit dst:, pos: n, part: b"`source ")
+    n=cl_put(edit dst:, pos: n, part: name)
+    n=cl_put(edit dst:, pos: n, part: b"` sends a body: name its `method` (`\x22POST\x22`, `\x22PUT\x22`, `\x22PATCH\x22`)")
+    return n
+  if code==27:
+    n=cl_put(edit dst:, pos: n, part: b"`source ")
+    n=cl_put(edit dst:, pos: n, part: name)
+    n=cl_put(edit dst:, pos: n, part: b" as remote X3RS` requires an `https://` origin (or literal loopback in dev/test), got `")
+    n=cl_put(edit dst:, pos: n, part: origin.take(issue[3]))
+    n=cl_put(edit dst:, pos: n, part: b"`")
+    return n
+  if code==28:
+    n=cl_put(edit dst:, pos: n, part: b"`source ")
+    n=cl_put(edit dst:, pos: n, part: name)
+    n=cl_put(edit dst:, pos: n, part: b" as remote X3RS` streams binary X3RS frames and takes no `graphql` or `pointer` line")
+    return n
+  if code==29:
+    n=cl_put(edit dst:, pos: n, part: b"declare `next` before setting `max-pages`")
+    return n
+  if code==30:
+    n=cl_put(edit dst:, pos: n, part: b"use `GET` without `body json` or `graphql` for `next`")
+    return n
+  if code==31:
+    n=cl_put(edit dst:, pos: n, part: b"write `max-pages` with an unquoted integer from 1 to 1000")
+    return n
+  if code==32:
+    n=cl_put(edit dst:, pos: n, part: b"give `next from` a nonempty RFC 6901 JSON Pointer with at most 127 tokens")
+    return n
+  if code==33:
+    n=cl_put(edit dst:, pos: n, part: b"give the items and cursor disjoint JSON Pointers")
+    return n
+  if code==34:
+    n=cl_put(edit dst:, pos: n, part: b"use a query parameter name of 1 to 256 bytes without whitespace, control characters, or `?&=#`")
+    return n
+  if code==35:
+    if line==CL_NONE: return CL_NONE
+    n=cl_put(edit dst:, pos: n, part: b"remove the `")
+    n=cl_put(edit dst:, pos: n, part: data.tail(lines[p+14]).take(lines[p+15]))
+    n=cl_put(edit dst:, pos: n, part: b"` parameter from `url` or choose a different name for `next`")
+    return n
+  if code==36:
+    n=cl_put(edit dst:, pos: n, part: b"use `next from \x22/cursor\x22 query \x22cursor\x22` or `next link`")
+    return n
+  if code==37:
+    n=cl_put(edit dst:, pos: n, part: b"write `next from \x22/cursor\x22 query \x22cursor\x22` or `next link`")
+    return n
+  if code==38:
+    n=cl_put(edit dst:, pos: n, part: origin.take(issue[3]))
+    return n
+  return CL_NONE
+
+@export_abi
+pub fn cl_sources_request_id(code: u32, edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if code==21: return cl_put(edit dst:, pos: 0, part: b"lower-collection-next-parallel")
+  if code==27: return cl_put(edit dst:, pos: 0, part: b"source-remote-https")
+  if code==29 or code==31: return cl_put(edit dst:, pos: 0, part: b"lower-collection-max-pages")
+  if code==30: return cl_put(edit dst:, pos: 0, part: b"lower-collection-next-method")
+  if code==32: return cl_put(edit dst:, pos: 0, part: b"lower-collection-next-pointer")
+  if code==33: return cl_put(edit dst:, pos: 0, part: b"lower-collection-next-overlap")
+  if code==34 or code==35: return cl_put(edit dst:, pos: 0, part: b"lower-collection-next-query")
+  if code==36: return cl_put(edit dst:, pos: 0, part: b"lower-collection-next-offset")
+  if code==37: return cl_put(edit dst:, pos: 0, part: b"lower-collection-next")
+  return cl_put(edit dst:, pos: 0, part: b"source-line")

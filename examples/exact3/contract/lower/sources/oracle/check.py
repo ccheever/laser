@@ -113,6 +113,26 @@ shutil.copyfile(oracle/'fixtures.rs',work/'fixtures.rs')
 surface=(tree/'contract/lower/src/surface_signatures.rs').read_text()
 (work/'surface.rs').write_text(surface[:surface.index('impl Lowerer')]+(oracle/'surfaces.rs').read_text())
 shutil.copyfile(oracle/'tool_cases.rs',work/'tool_cases.rs')
+fetch=(tree/'contract/lower/src/fetches.rs').read_text()
+served=(tree/'contract/lower/tests/served_lowering.rs').read_text()
+lines=['']
+for start,stop in [('fn paging_refusals_name_the_fix','let duplicate ='),('fn paging_forms_format_and_lower','for order in')]:
+    block=served[served.index(start):]
+    for v in re.findall(r'"(?:[^"\\]|\\.)*"',block[:block.index(stop)]):
+        if v.startswith('"  '):
+            line=json.loads(v)
+            if 'forms_format' in start:
+                line='  pointer "/items"\n'+line
+            lines.append(line)
+for value in ['text/event-stream',' Text/Event-Stream; charset=utf-8 ','application/json','application/json, text/event-stream','text/event-streaming']:
+    assert '"'+value+'"' in served
+    lines.append(f'  header "aCcEpT" "{value}"\n')
+for items,cursor in [('', '/next'),('/a','/a'),('/a','/a/b'),('/a/b','/a')]:
+    lines.append(f'  pointer "{items}"\n  next from "{cursor}" query "cursor"\n')
+lines+=['  method "POST"\n  body '+v+'\n' for v in ['json','"json"']]
+lines+=['  method "GET"\n  body json\n','  body json\n','  pointer "/a~"\n','  method "GET"\n  graphql "{ items }"\n','  graphql "{ query }"\n','  pointer "/a"\n  pointer "/b"\n  pointer "/c"\n','  next "/next"\n']
+helpers="fn served_lines() -> Vec<&'static str>{vec!["+','.join(map(json.dumps,lines))+"]}\n"
+(work/'requests.rs').write_text(fetch[:fetch.index('type Signatures')]+fetch[fetch.index('fn pointer_ok'):fetch.index('#[cfg(test)]')]+helpers+(oracle/'requests.rs').read_text())
 driver('vectors',*deps)
 raw=run('./vectors',log='vectors')
 if sys.argv[1:]==['harvest']:
