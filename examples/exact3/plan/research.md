@@ -174,3 +174,11 @@ group gate approved 968/1332 sites. The first mutation driver stopped
 at `AssertionError: ('omit', 2)` because two predicates shared a suffix.
 Anchoring the edit to the start of the intended guard isolated it and
 all ten mutations now fail their designated tests.
+
+The integrated check links plan_env_build into the real build script
+in a scratch copy. The adapter only reads and writes files and retries
+after the K size query. All three K outputs match Cargo's stock files
+(485, 663 and 5,870 bytes respectively). The same unchanged suites
+passed with both build modules bypassed and the K runtime adapter in
+place. The combined scanner rejects repeated definitions and unresolved
+plan_ or base_ calls before passing the sources to the compiler.
