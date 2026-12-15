@@ -65,6 +65,12 @@ pub fn vectors() {
         check(&build(&sig, id, 1, 256, draw, ""), 1);
     }
     for section in [
+        r#"(global i64 (i64.mul (i64.add (i64.const -1) (i64.const 2)) (i64.const 128)))"#,
+        r#"(global v128 (v128.const i32x4 0 1 2 3)) (global f64 (f64.const -1.5)) (global f32 (f32.const 0))"#,
+        r#"(global funcref (ref.null func)) (global externref (ref.null extern))"#,
+        r#"(type $fn (func)) (func (param (ref null $fn)) (result (ref null $fn)) local.get 0)"#,
+        r#"(global $g i64 (i64.const -4)) (global i64 (global.get $g))"#,
+        r#"(func $f) (global funcref (ref.func $f))"#,
         r#"(data (i32.const 256) "\ff\80\40\ff")"#,
         r#"(global $base i32 (i32.const -1))
         (data (i32.add (i32.mul (i32.sub (global.get $base) (i32.const -129)) (i32.const 2)) (i32.const 0)) "\ff\80\40\ff") (data (i32.const 120) "earlier") (data "passive")"#,

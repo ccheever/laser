@@ -51,6 +51,14 @@ fn web_draw_block(s: Slice[u8],edit c: WebDrawCursor) -> WebSpan:
 	c.pos=at+n
 	return WebSpan(start: at,count: n)
 
+// Typed references encode a heap type after ref / ref null. The index
+// is irrelevant to the drawer ABI, but the next type follows its s33.
+fn web_draw_valtype(s: Slice[u8],edit c: WebDrawCursor) -> u32:
+	let ty=web_draw_byte(s:,edit c:)
+	if ty==99 or ty==100:
+		let _=web_draw_leb(s:,edit c:,signed: true)
+	return ty
+
 fn web_draw_types(s: Slice[u8],edit types: Arena[u32]) -> bool:
 	var c=WebDrawCursor(pos: 0,bad: 0)
 	let n=web_draw_index(s:,edit c:)
@@ -59,11 +67,13 @@ fn web_draw_types(s: Slice[u8],edit types: Arena[u32]) -> bool:
 		let params=web_draw_index(s:,edit c:)
 		var arity=params
 		for j in 0..<params:
-			if web_draw_byte(s:,edit c:)!=127: arity=WEB_DRAW_NONE
+			if web_draw_valtype(s:,edit c:)!=127: arity=WEB_DRAW_NONE
 			if c.bad!=0: return false
-		let results=web_draw_block(s:,edit c:)
-		if c.bad!=0: return false
-		if results.count!=1 or s[results.start]!=127: arity=WEB_DRAW_NONE
+		let results=web_draw_index(s:,edit c:)
+		if results!=1: arity=WEB_DRAW_NONE
+		for j in 0..<results:
+			if web_draw_valtype(s:,edit c:)!=127: arity=WEB_DRAW_NONE
+			if c.bad!=0: return false
 		if not types.push(arity): return false
 	return c.bad==0 and c.pos==s.len
 
@@ -111,7 +121,7 @@ fn web_draw_code(s: Slice[u8],edit abi: WebDrawAbi) -> bool:
 		let groups=web_draw_index(s: code,edit c: pc)
 		for j in 0..<groups:
 			let _=web_draw_index(s: code,edit c: pc)
-			let _=web_draw_byte(s: code,edit c: pc)
+			let _=web_draw_valtype(s: code,edit c: pc)
 			if pc.bad!=0: return false
 		if web_draw_byte(s: code,edit c: pc)==65:
 			let id=web_draw_leb(s: code,edit c: pc,signed: true)
@@ -157,29 +167,50 @@ fn web_draw_init(s: Slice[u8],edit c: WebDrawCursor,globals: Arena[u64]) -> u64:
 			return WEB_DRAW_UNKNOWN
 	return WEB_DRAW_UNKNOWN
 
-fn web_draw_globals(s: Slice[u8],edit globals: Arena[u64]) -> bool:
+// These globals do not carry a heap address. Consume complete constant
+// expressions so later global indices and data offsets retain their meaning.
+fn web_draw_skip_init(s: Slice[u8],base: u32,edit buf: Arena[u8],edit c: WebDrawCursor) -> bool:
+	while c.bad==0:
+		let op=web_draw_byte(s:,edit c:)
+		if op==11: return true
+		if op>=124 and op<=126: continue
+		if op==66:
+			for j in 0..<10:
+				if web_draw_byte(s:,edit c:)<128: break
+			continue
+		if op==35 or op==208 or op==210:
+			let _=web_draw_leb(s:,edit c:,signed: true)
+			continue
+		var size: u32=0
+		if op==67: size=4
+		if op==68: size=8
+		if op==253:
+			if not web_draw_put(edit buf:,s: b"cannot read drawer module: unexpected SIMD opcode: 0xfd (at offset 0x"): return false
+			let digits=b"0123456789abcdef"
+			let offset=base+c.pos-1
+			var shift: u32=28
+			while shift!=0 and (offset>>shift)==0: shift=shift-4
+			while true:
+				if not buf.push(digits[(offset>>shift)&15]): return false
+				if shift==0: break
+				shift=shift-4
+			return buf.push(41)
+		if size==0 or size>s.len-c.pos: return false
+		c.pos=c.pos+size
+	return false
+
+fn web_draw_globals(s: Slice[u8],base: u32,edit buf: Arena[u8],edit globals: Arena[u64]) -> bool:
 	var c=WebDrawCursor(pos: 0,bad: 0)
 	let n=web_draw_index(s:,edit c:)
 	for i in 0..<n:
-		let ty=web_draw_byte(s:,edit c:)
+		let ty=web_draw_valtype(s:,edit c:)
 		let flags=web_draw_byte(s:,edit c:)
 		var v: u64=WEB_DRAW_UNKNOWN
 		if ty==127:
 			v=web_draw_init(s:,edit c:,globals:)
 			if flags!=0: v=WEB_DRAW_UNKNOWN
-		else:
-			let op=web_draw_byte(s:,edit c:)
-			if op==66:
-				for j in 0..<10:
-					if web_draw_byte(s:,edit c:)<128: break
-			else if op==67 or op==68:
-				var skip: u32=4
-				if op==68: skip=8
-				if skip>s.len-c.pos: return false
-				c.pos=c.pos+skip
-			else:
-				return false
-			if web_draw_byte(s:,edit c:)!=11: return false
+		else if not web_draw_skip_init(s:,base:,edit buf:,edit c:): return false
+		if buf.len!=0: return true
 		if c.bad!=0 or not globals.push(v): return false
 	return c.bad==0 and c.pos==s.len
 
