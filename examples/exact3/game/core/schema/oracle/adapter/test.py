@@ -1,6 +1,6 @@
 import os, subprocess, re, sys, json
 from pathlib import Path
-from calls import instrument, require, negative, registry, engine, rows
+from calls import instrument, require, negative, skip_entries, registry, engine, rows
 
 work = Path.cwd()
 pin=json.loads((Path(os.environ["RUST_TREE"])/"package.json").read_text())["packageManager"].split("@")[-1]
@@ -11,6 +11,7 @@ subprocess.run([sys.executable, Path(__file__).with_name('overlay.py')],check=Tr
 os.environ.update(RUST_TEST_THREADS="4",SCHEMA_ABI=instrument(),CARGO_TARGET_DIR=str(work/'target'),
     CARGO_BUILD_BUILD_DIR=str(work/'build'), CARGO_PROFILE_DEV_DEBUG='0', RUSTFLAGS='-Lnative='+str(work))
 os.environ.pop("SCHEMA_TEST_SKIP_ROWS",None)
+os.environ.pop("SCHEMA_SKIP_CALL",None)
 counts = {}
 observed = {}
 controls = {}
@@ -34,6 +35,7 @@ for skip in [False, True]:
         controls["rows_only"]=negative(probe.stderr,{"gc_registration_read_rows"})
     else:
         observed["limits"]=require(probe.stderr,rows|derived)
+        controls["limits"]=skip_entries(probe.stderr,rows|derived,command,work/'integrated/game')
 controls["stock_rust"]=negative(stock, rows|registry|engine)
 print("Integrated limits and Rust fallback controls passed", flush=True)
 for crate in ['exact-game-core','exact-game-drift']:
@@ -47,6 +49,7 @@ for crate in ['exact-game-core','exact-game-drift']:
         sys.exit(1)
     required = (registry | (engine-derived)) if crate=="exact-game-core" else {"gc_schema_new"}
     observed[crate] = require(text,required)
+    controls[crate]=skip_entries(text,required,None,work/"integrated/game"/crate.removeprefix("exact-game-"))
     matches = re.findall(r'test result: ok\. (\d+) passed; 0 failed; (\d+) ignored;',text)
     assert matches
     counts[crate] = dict(passed=sum(int(p) for p,_ in matches),ignored=sum(int(i) for _,i in matches))
