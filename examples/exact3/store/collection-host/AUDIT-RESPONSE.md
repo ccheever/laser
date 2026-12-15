@@ -86,6 +86,22 @@ consecutive inputs across both roots. Caller-owned storage and the
 synchronous browser import and export boundary remain external.
 The worker stays partial.
 
+### Clean verification after the second review
+
+At 121c399d4 a clean archive passed ./check.sh in 17 minutes
+17 seconds on 9d7587d8 and Rust 1.100.1. All 65 three-build tests
+passed, all 108 seeded mutations failed, and K matched 14 million
+native inputs and two million Wasm submissions. The check rejected
+21 adapter bypasses, detected all ten changed K results and verified
+23 paths through the generated bindings. It also rejected ten
+named faults with the original Rust diagnostics. The earlier Wasm
+test loop proof failure and its resolution are in research.md.
+
+A separate build from that archive with RUST_TREE unset produced
+four native libraries and four freestanding Wasm modules. All
+implementation joins were byte-identical to the previous standalone
+build at 9b4c84852. The test generator changed after that build.
+
 ## First review of aa1a78cb3
 
 The independent review of aa1a78cb3 found three behavior differences,

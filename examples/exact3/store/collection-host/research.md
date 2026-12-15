@@ -8,31 +8,34 @@ match the pinned files on that basis.
 
 | Unit | Three-build checks | Rejected mutations | Lean approved | Residual |
 |---|---:|---:|---:|---:|
-| Build admission | 3 | 2 | 958 | 975 |
-| Native queue including price | 23 | 21 | 73 | 30 |
+| Build admission | 3 | 2 | 966 | 984 |
+| Native queue including price | 27 | 23 | 73 | 30 |
 | Wasm queue storage | 1 | 7 | 118 | 78 |
 | Price in isolation | 1 | 7 | 6 | 4 |
-| Source and view | 13 | 30 | 1,072 | 1,162 |
-| Worker controls | 12 | 25 | 277 | 113 |
-| Canonical root | 2 | 5 | 1,359 | 1,278 |
-| Projected root | 2 | 1 | 1,360 | 1,278 |
+| Source and view | 14 | 35 | 1,080 | 1,172 |
+| Worker controls | 15 | 28 | 294 | 115 |
+| Canonical root | 2 | 5 | 1,384 | 1,290 |
+| Projected root | 2 | 1 | 1,385 | 1,290 |
 
-The combined run passed all 57 checks and rejected 98 mutations.
-The final run used compiler 2f0700f0 and Rust 1.100.1. A clean
-archive of the crate and published snapshots at 251086960 with
-fresh build and compiler cache directories passed in 17 minutes.
-It includes 14 million native generated reads and commands, plus
-two million Wasm worker submissions. All eight direct-read vectors
-and twelve page vectors agree with freshly generated Rust answers.
-The units overlap. A residual site retains its runtime check. The
-three builds are optimized native, forced ASan/UBSan and Pilot.
-The 29 price inputs, 19 queue traces, 42 packet observations and
-64 worker observations are committed in oracle/. Node ran the 25
-source, view and worker checks as freestanding Wasm. Ten original
-queue tests also passed via the native K owner. Stock Rust passed
-16 cases and one separately invoked descriptor test. Both Rust seed
-tests directly compile Rust edits. The K mutations are independent.
-The workspace has no dependent for a rung 3 run.
+The combined run passed all 65 checks and rejected 108 mutations.
+The final run used compiler 9d7587d8 and Rust 1.100.1. A clean
+archive of the crate and published snapshots at 121c399d4 with
+fresh build and compiler cache directories passed in 17 minutes
+17 seconds. Evidence records 205 commands plus 46 for the named
+faults. The comparison covered 14 million native generated reads and
+commands, plus two million Wasm worker submissions. All eight
+direct-read vectors and 15 page vectors agree with freshly generated
+Rust answers. The units overlap. A residual site retains its runtime
+check. The three builds are optimized native, forced ASan/UBSan and
+Pilot.
+
+The 29 price inputs, 23 queue traces, 45 packet observations, 64
+worker observations and 18 input reuse cases are committed in oracle/.
+Node ran the 29 source, view and worker checks as freestanding Wasm.
+Ten original queue tests also passed via the native K owner. Stock
+Rust passed 16 cases and one separately invoked descriptor test.
+Both Rust seed tests directly compile Rust edits. The K mutations
+are independent. The workspace has no dependent for a rung 3 run.
 
 ## Native replay of the named faults
 
