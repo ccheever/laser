@@ -1,4 +1,13 @@
 fn requests() {
+    for (i, n) in [0, 1, 55, 56, 63, 64, 65, 128].into_iter().enumerate() {
+        let js: Vec<u8> = (0..n).map(|v| (v * 173) as u8).collect();
+        let expected = format!("sha256-{}", sha256_b64(&js));
+        test(
+            "integrity",
+            i,
+            format!("ss_check_integrity(js: {},expected: {})", bytes(&js), bytes(expected.as_bytes())),
+        );
+    }
     for (i, s) in [
         "",
         "GET",

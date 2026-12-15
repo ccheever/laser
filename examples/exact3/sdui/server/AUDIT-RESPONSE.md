@@ -35,7 +35,8 @@ that “captio” suggests “caption” for emphasis and has no such suggestion
 for padding. The fault is also in the regular suite. oracle/kmutate.tsv
 records the per-file sample. oracle/kmutate-review.tsv and
 mutation-survivors.tsv preserve the earlier trials and their equivalence
-arguments, including one for the former linear channel directory.
+arguments, including ones for the former linear channel directory and the old
+fixed-length digest guard.
 
 ## F2 in both reviews
 

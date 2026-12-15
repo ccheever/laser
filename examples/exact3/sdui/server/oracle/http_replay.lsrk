@@ -240,3 +240,8 @@ fn ss_check_site(rel,mime,source,host: Slice[u8],port: u32,expected: Slice[u8]) 
 	if k>256 or not ss_http_eq(a: b.as_slice().take(k),b: expected): return false
 	if k==0: return true
 	return ss_rewrite(source:,host:,port:,policy: port==0,edit dst: b.as_mut_slice().take_mut(k-1))==4294967295
+
+fn ss_check_integrity(js,expected: Slice[u8]) -> bool:
+	var b: FixedArray[u8,51]=fixed_new()
+	if ss_site_integrity(js:,edit dst: b.as_mut_slice().take_mut(50))!=0: return false
+	return ss_site_integrity(js:,edit dst: b.as_mut_slice())==51 and ss_http_eq(a: b.as_slice(),b: expected)

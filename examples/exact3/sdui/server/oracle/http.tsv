@@ -72,3 +72,5 @@ request	n>=5 and rel	n>=7 and rel	static_5
 request	r|4294967296	r|0	static_1
 messages	b" visibility expression failed: "	b" expression failed: "	message_0
 hub	dir[row+4-side]=dir[link]	dir[row+4-side]=0	directory_3
+request	dst.len<51	dst.len<=51	integrity_0
+request	b"sha256-"	b"sha257-"	integrity_1

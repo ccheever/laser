@@ -173,10 +173,13 @@ fn stage_site(
             8 => std::fs::read(app_dir.join("web/demo.css")).map(|data| css = data),
             9 => std::fs::read(app_dir.join("web/demo-client.mjs")).map(|data| js = data),
             10 => {
-                let integrity = format!("sha256-{}", sha256_b64(&js));
+                let mut digest = [0; 51];
+                let n = route::ss_site_integrity(&js, &mut digest).unwrap() as usize;
+                assert_eq!(n, digest.len());
+                let integrity = std::str::from_utf8(&digest).unwrap();
                 files.insert("demo.css".into(), std::mem::take(&mut css));
                 files.insert("demo-client.mjs".into(), std::mem::take(&mut js));
-                policy_table(&mut files, &integrity, &mut policies)
+                policy_table(&mut files, integrity, &mut policies)
             }
             11 => return (built.unwrap(), files, policies),
             _ => unreachable!(),

@@ -255,7 +255,8 @@ oracle reads pinned inputs and builds the test programs separately.
 * K parses request lines, normalizes headers and computes route and
   response decisions. ss_boot and ss_listener_step select listener
   operations. ss_stage issues build and file requests. ss_site_policies
-  selects assets for injection and response headers. Rust implements the
+  selects assets for injection and response headers. ss_site_integrity
+  computes the client script SHA-256 and base64 in K. Rust implements the
   static web build, directory traversal and I/O, and still assembles the
   application context and several response bodies.
 * The adapter retains Rust public types, executes Rust closures,
@@ -350,16 +351,16 @@ every possible mutation will be rejected.
 
 | Source | Lines |
 |---|---:|
-| K implementation | 6,225 |
-| Vendored K, including unused modules | 37,745 |
-| Rust oracle and timing | 3,321 |
-| K replay helpers | 862 |
+| K implementation | 6,233 |
+| Vendored K, including unused modules | 38,120 |
+| Rust oracle and timing | 3,330 |
+| K replay helpers | 867 |
 | K private regression tests | 232 |
-| Python runner | 492 |
+| Python runner | 504 |
 | JavaScript runner | 11 |
 | Shell entry | 20 |
-| Rust adapter | 3,267 |
-| Python adapter | 235 |
+| Rust adapter | 3,270 |
+| Python adapter | 236 |
 
 Only the first row counts toward the port. These counts exclude generated
 bindings, captured vectors, tables and the scratch copy of the reference.
