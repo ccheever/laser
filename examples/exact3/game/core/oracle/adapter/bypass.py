@@ -59,6 +59,8 @@ shutil.copy(world/'emission/observe.rs', 'emission.rs')
 shutil.copy(world/'emission/observed.txt', 'emissions.txt')
 shutil.copy(world/'resource_text/observe.rs', 'resource_text.rs')
 shutil.copy(world/'resource_text/observed.txt', 'reasons.txt')
+shutil.copy(world/'diagnostics/recursive.rs', 'recursive.rs')
+shutil.copy(world/'diagnostics/busy.txt', 'busy.txt')
 shutil.copy(here/'bypass.rs', 'bypass.rs')
 required = {'exact_game_' + crate for crate in ('data', 'derive', 'math', 'store', 'durable')}
 libs = {}

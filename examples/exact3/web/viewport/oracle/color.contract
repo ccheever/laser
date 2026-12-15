@@ -1,0 +1,5 @@
+type Window = { prefersColorScheme: string }
+component App:
+  resource viewport = exactViewport() as shape Window
+  view:
+    text `${viewport.prefersColorScheme}`

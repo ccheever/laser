@@ -1,0 +1,46 @@
+// Each resolved operation has five byte ranges (file, token, asked name,
+// existing spelling, full name), has-line, library flag and operation tag.
+// 0 set, 1 unset a condition, 2 remove the whole line. The two output
+// indices per operation point at the chosen and replaced name ranges.
+fn cli_fe_hash_range(s: Slice[u8], rows: Slice[u32], p,h: u32) -> u32:
+	var hash=h
+	for i in 0..<rows[p+1]:
+		hash=(hash^as_u32(s[rows[p]+i])) *% 16777619
+	return hash
+
+@export_abi
+pub fn cli_param_names(s: Slice[u8], rows: Slice[u32], edit choices: Slice[u32]) -> i64:
+	facets fuel
+	if rows.len%13!=0: return -2
+	let n=rows.len/13
+	if choices.len<2*n: return -1
+	var table: Arena[u32]=arena_new(0)
+	let cap=2*n+1
+	for j in 0..<cap:
+		if not table.push(CLI_FE_NONE): return -3
+	for i in 0..<n:
+		let p=13*i
+		for j in 0..<5:
+			let at=rows[p+2*j]
+			let size=rows[p+2*j+1]
+			if at>s.len or size>s.len-at: return -2
+			if base_validate(s.tail(at).take(size))!=as_u64(size): return -2
+		if rows[p+10]>1 or rows[p+11]>1 or rows[p+12]>2: return -2
+		let h=cli_fe_hash_range(s:, rows:, p:, h: 2166136261)
+		var slot=cli_fe_hash_range(s:, rows:, p: p+2, h:)%cap
+		var name=p+4
+		if rows[p+10]==1: name=p+6
+		while table.at(slot)!=CLI_FE_NONE:
+			let prior=table.at(slot)
+			let q=prior*13
+			if cli_fe_equal_field(s:, rows:, a: p, b: q) and cli_fe_equal_field(s:, rows:, a: p+2, b: q+2):
+				name=choices[prior*2]
+				break
+			slot=(slot+1)%cap
+		choices[2*i+1]=CLI_FE_NONE
+		if rows[p+11]==1 and rows[p+12]!=2 and not cli_fe_equal_field(s:, rows:, a: name, b: p+8):
+			choices[2*i+1]=name
+			name=p+8
+		table[slot]=i
+		choices[2*i]=name
+	return as_i64(2*n)

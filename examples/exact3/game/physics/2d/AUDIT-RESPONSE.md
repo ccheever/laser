@@ -32,7 +32,7 @@ compares the optimized native interface with the pinned Rust methods
 over 26,364 normal solves, 4,394 captures and 20,592 row updates. It
 produced 4,036 differences before the fixes and zero afterward. This
 matrix is a supplement to the fixed cases. It does not run on wasm.
-Only two NaN results compare equal by class. A NaN versus a number fails.
+NaNs compare equal regardless of payload. A NaN versus a number fails.
 
 ## 3. Accepted mutations
 
@@ -56,6 +56,11 @@ one-axis solution must win on that tie. Two mid-step refresh cases
 check that the initial touching bit survives even when a fresh start
 would choose the opposite value. The respective mutations now cause
 one and two mismatches. All ten edits are permanent seeds.
+
+The repeated scalar sample refused all 40 edits. Across 19 files,
+107 of 108 sampled changes were refused. The remaining comparison
+in CCD search is equivalent even for opposite zero signs. See the
+[operand and output argument](mutation-survivors.tsv).
 
 ## 4. Evidence loss
 
@@ -85,6 +90,12 @@ separate. The [case log](oracle/calls.jsonl) gives the successful K
 operations per test and the evidence separates direct calls from
 operations reached only inside K.
 
+The trace observed successful K returns in 249 of 279 cases. The 65
+directly observed entries and the nine reached only inside K cover
+all 74 exports. The nested calls were apply, query_point, record_contact,
+refresh, response, solve, speed, warm and wide_bytes. The two failing
+cases were the saved-world fixture and the ignored clamp control.
+
 ## Scope
 
 The adapter still stores the row and body arrays, gathers and scatters
@@ -93,3 +104,14 @@ refresh helper. K owns the scalar transitions. The coverage row remains
 partial. The engine lacks K owners for the full live world, retained
 buffers and contact-world queries. A trace hit establishes execution
 only. No file receives rung 3 credit.
+
+## Reproduction result
+
+The final differential on 9d7587d8 passed 2,269 Rust cases, 51,350
+additional native cases, four buffer checks, 74 skipped-entry controls
+and 117 seeded faults. The published evidence includes the failures.
+The report exits 1. Both stock and adapted tests fail the saved-world
+reserved flag assertion. Both also fail the ignored expected panic and
+the chain-end and warm-start controls. Six unconfigured sweep tests
+require SWEEP_CASES. All 66 configured runs pass. The 20 Wharf tests
+pass. All 16 paired groups agree on case results and assertion details.

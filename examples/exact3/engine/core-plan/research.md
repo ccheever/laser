@@ -1182,3 +1182,68 @@ three-write scalar actions and the previous ticket and guard changes.
 The joined build passed all ten stages with 5,800 of 11,434 sites
 certified. The projected scope and result containers still cross
 the adapter. The Rust evaluator handles unsupported bodies.
+
+## Work observed across multiple indices
+
+The test adapter now keeps only a thread-local native handle. Op 52
+adds the charge in K to a dedicated owner's entries field. The first
+two pushes need no reads. The prepend, search and prefix then cost
+24, three and one entries. A charge of 4,294,967,295 and a second
+search leave 4,294,967,330 entries. A second thread starts at zero
+and repeats the same nine observations without changing the first.
+All 18 matched. All four targeted mutations were detected, including
+a changed guard that charged a live index. The index trace passed
+35/35 natively and under wasm32, and the eleven-group build passed
+all ten stages with 5,802 of 11,437 sites certified.
+
+## Matching the original test fingerprint
+
+The earlier adapter compared a lossless diagnostic tuple but changed
+the text and work. K now walks the actual position table, orders it
+by UTF-8 key using a heap and copies every visible row and tree cell.
+The adapter supplies Debug spelling. All seven original strings and
+work readings match exactly, including embedded zero and newline,
+equal prefixes, non-ASCII text, stale measurements, both growth
+buffers, armed replacement and rollback. K compares all words and
+checks the required size without changing a short buffer.
+
+Native and wasm32 passed 36/36 across 2,198 operations. All ten
+targeted changes failed replay. The full graph passed ten steps,
+with 5,825 of 11,527 sites certified. The fingerprint decoder first
+failed Lean checking. Moving message comparisons to a helper restored
+verification. The session mutation runner now allows 120 CPU seconds
+because building the unchanged 238-case suite takes about 21 wall
+seconds on this machine.
+
+## Peak temporary disk use
+
+The combined run on base 006 had retained about 4.7 GB from index
+and 6.1 GB from catalogue by the time bytecode used another 6.4 GB.
+These targets are private to each group and cannot be shared with
+later calls. The runner now removes disposable Cargo debug and release
+profiles after collecting each completed group's evidence. It leaves
+the full profiles after an early failure with no integration results.
+The logs, overlays, vector files, evidence and Laser cache survive.
+A scratch test checked both profiles, a nested build, a sibling group,
+a symlink, an unmarked directory, a log and a wrong target path.
+
+## Graph reads and derive aliases
+
+The mounted run now includes both index diagnostics and the K data
+source decisions for evaluator Image callbacks. All 3,866 operations
+matched. The mounted calls observed the common graph path. A separate
+fixture covers the other owner, change and alias combinations.
+The session replay passed 240 cases per target, with 11 targeted
+and eight sampled mutations detected. All ten joined stages passed
+with 5,826 of 11,528 sites certified.
+
+## Bytecode in the combined 006 run
+
+The bytecode stage on the original pin passed 463 cases over 3,358
+vectors and 467 expanded cases on native and wasm32. It detected
+141 mutations. Stock and adapter each passed 457 plan tests and 25
+cost tests with six ignored. Both failed only app_and_declared_fixture_plans
+and produced the same census hash as the index and catalogue runs.
+The stage exited 1 with “Integration did not pass. See rung 3.”
+The compiler changed during clocks. The combined run cannot serve
+as a single-pin result beyond the completed bytecode stage.

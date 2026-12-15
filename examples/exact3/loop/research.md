@@ -405,3 +405,66 @@ malformed UTF-8 conversion, shell arguments, capture results and
 I/O messages. These probes exclude the full group adapters. The
 group's own Darwin run still reports a wide ps assertion in both
 the stock and adapted suites. Keep that evidence separate from Linux.
+
+## Linux joined run at a6d45619e
+
+The full check passed with the process services, unit commands and
+margins. The capture matched 248 input files at that revision. All
+89 records and 503 fields passed, as did the three include traversals
+and the 278 process policy and 17 process text calls in Wasm. Linux
+passed 13 process originals in each of stock and adapted form, 38
+replay batches per mode and the 14 mutation controls.
+
+Scheduling passed 78 batches per mode with 774 distinct observations
+and 1,956 Wasm calls. Units passed 1,293 batches per mode. The joined
+native overlay passed 16 original cases and two contracts. It recorded
+507 scheduler selections and 45 dependency lookups. Both bypasses
+failed their intended cases. These counts overlap the standalone
+checks. The later game step, ordered refusal and route changes have
+separate unit evidence.
+
+## Linux joined run at 5fe8d5e08
+
+All 266 source and test inputs matched the staged revision. Game step
+and ordered refusal replay passed through both the separate group and
+the combined Wasm module. The latter compared another 237 steps and
+222 lists. The native and Wasm builds each reported 1,655 approvals
+and 1,426 residual sites. Scheduling passed 78 batches per mode with
+778 distinct inputs and 1,956 Wasm calls. Units passed 1,332 batches
+per mode. The joined adapter passed 16 original cases and two contracts,
+including 506 scheduler calls and 45 dependency lookups. Both bypasses
+failed the intended tests. This run predates the 17:11 UTC integration
+of the larger process buffers and the new typed piece-table source.
+
+## Process growth and the typed reader
+
+The 17:11 UTC merge of 0b618a2e6 added the typed piece-table source
+and updated api, parse and tests. The lead copied all twelve top-level
+K files unchanged and checked their set against the original. The
+piece-table TOML reader matches the vendored base 006 copy.
+
+The joined build probe on the sources of 9f6d1a963 passed all five
+include traversals, including 1,100 aliases that force growth. Native
+and Wasm each reported 1,827 approvals and 1,632 residual sites. Wasm
+also matched 71 covered paths, 300 chains and 425 workspace inputs.
+This probe builds the common graph without running the group suites.
+The unit group independently exercised its own overlays. Its evidence
+and mutation history are in units/research.md.
+
+## Change to compiler 91ed8193
+
+The running check at f9f156fc9 straddled the compiler update. Its
+Linux process step reported 13 originals passing in both stock and
+adapter, 49 replay batches per mode, 17 mutation refusals and 22
+bypass refusals. Discard its build totals for pin-specific evidence.
+
+Two new unit checks and the previous unit source all failed during
+the transition with the following leading diagnostic.
+
+```
+Lean certify gate failed on `number` (237 residual site(s)): base_scale10 (function 2) failed Lean cutpoint check
+```
+
+On the new compiler and checker a clean cache built the extended unit
+graph unchanged in both native and Wasm form. The new whole check uses
+the updated pin. No vendored code has changed for this issue.

@@ -12,7 +12,7 @@ def run(rung,cmd,expect=False,cwd=work,env=None):
     print(name)
     if args[:2]==[laser,'test'] and not os.getenv('SDKROOT'):
         # ld64.lld cannot read arm64e.x1 stubs in the macOS 27 SDK.
-        compatible=sorted(Path('/Library/Developer/CommandLineTools/SDKs').glob('MacOSX26*.sdk'))
+        compatible=compatible_sdks()
         if compatible:
             env=dict(os.environ,SDKROOT=str(compatible[0]))
             ev['laser_test_sdk']=compatible[0].name
@@ -31,14 +31,15 @@ def run(rung,cmd,expect=False,cwd=work,env=None):
         print(entry['output'])
         raise SystemExit(1)
     return t
-def lit(h):
-    return 'b"'+''.join('\\x'+h[i:i+2] for i in range(0,len(h),2))+'"'
+from replay import lit, quotes
 def main():
     snap=sorted(Path('../../../base/snapshot').iterdir())[-1]
     for file in Path('vendor/base').glob('*.lsrk'):
         assert file.read_bytes()==(snap/file.name).read_bytes()
         print(file.name,snap.name)
         shutil.copy(file,work)
+    import vendor
+    vendor.stage_syntax(work)
     ev['base']=snap.name
     original=(rust/'contract/cli/src/forma_contract.rs').read_text()
     body=original[original.index('pub(crate) fn string_literal'):].split('\n}')[0]+'\n}\n'
@@ -50,30 +51,21 @@ def main():
     vectors=here/'vectors.tsv'
     if '--record' in sys.argv: vectors.write_text(data)
     assert vectors.read_text()==data
-    tests=''
-    for i,line in enumerate(data.splitlines()):
-        s,v=line.split('\t')
-        size=len(v)//2
-        tests+=f'''pub fn test_cli_fe_quote_{i}() -> bool:
-	var dst: FixedArray[u8, {size}]=fixed_new()
-	if cli_string_literal(s: {lit(s)}, edit dst: dst.as_mut_slice())!={size}: return false
-	if not dst.as_slice().eq_at(0, {lit(v)}): return false
-	for j in 0..<{size}:
-		if cli_string_literal(s: {lit(s)}, edit dst: dst.as_mut_slice().take_mut(j))!=-1: return false
-	return true
-'''
+    tests=quotes(data)
     ev['literal_vectors']=len(data.splitlines())
-    tests+='''pub fn test_cli_fe_encoding() -> bool:
-	var dst: FixedArray[u8, 9]=fixed_new()
-	return cli_string_literal(s: b"\\xff", edit dst: dst.as_mut_slice())==-2
-'''
-    import collect, suites
+    import collect, suites, runtime
     complete=not any(option in sys.argv for option in ['--group','--reuse','bench'])
     if complete:
+        import audit
+        if '--record' not in sys.argv:
+            with (work/'audit-all.log').open('w') as log:
+                checker=subprocess.Popen([sys.executable,'-Bu',str(here/'audit.py')],stdout=log,stderr=subprocess.STDOUT)
         reference=suites.stock()
         ev['rungs']['3'].append(dict(label='stock',**reference))
         if reference['exit']: ev['failed_steps'].append('stock package and dependent')
     if '--reuse' not in sys.argv and 'bench' not in sys.argv:
+        stage()
+        stock_answers=runtime.probe(False)
         ev['captured_cases']=collect.collect()
         ev['capture_command']=shlex.join(collect.suite)
     if 'bench' in sys.argv:
@@ -102,12 +94,21 @@ def main():
     run(2,['rustc','--edition=2024','-Awarnings','-O','small.rs','-L','native=.','-l','static=forma_edit'])
     answers,count=run(2,['./small','sweep']).rsplit('sweep ',1)
     ev['generated_cases']=int(count)
-    import op_sweep
-    run(2,op_sweep.make())
+    import op_sweep, artifacts, wire_sweep
+    records=artifacts.build()
+    ev['artifacts_command']=shlex.join(artifacts.command)
+    run(2,op_sweep.make(records))
     op_result=run(2,['./op_sweep'])
     counts=re.fullmatch(r'(\d+) accepted, (\d+) refused\s*',op_result)
     assert counts and int(counts[1])+int(counts[2])==1_000_000
     ev['operation_sweep']=dict(accepted=int(counts[1]),refused=int(counts[2]),seed='684cdcf7')
+    run(2,wire_sweep.make(records))
+    wire=json.loads(run(2,['./wire_sweep']))
+    assert wire['iterations']==1_000_000
+    names=['line_of','split','pairs','seen_files','optional','required']
+    wire['accepted']=dict(zip(names,wire['accepted'],strict=True))
+    assert all(0<n<wire['iterations'] for n in wire['accepted'].values())
+    ev['wire_sweep']=dict(wire,seed='1ee7bc31',also=['files_json','invalid node','truncated node'])
     vectors=here/'small.tsv'
     if '--record' in sys.argv: vectors.write_text(answers)
     assert vectors.read_text()==answers
@@ -154,6 +155,12 @@ def main():
     assert vectors.read_text()==selection
     tests+=collect.selection_tests(selection.splitlines(),lit)
     ev['selection_vectors']=len(selection.splitlines())
+    comments=(work/'comments.jsonl').read_text()
+    vectors=here/'comments.jsonl'
+    if '--record' in sys.argv: vectors.write_text(comments)
+    assert vectors.read_text()==comments
+    tests+=collect.comment_tests(comments.splitlines(),lit)
+    ev['comment_vectors']=len(comments.splitlines())
     tests+=(here/'guards.lsrk').read_text()
     ev['state_vectors']=len(state_data.splitlines())
     (work/'replay.lsrk').write_text(source+'\n'+tests)
@@ -164,6 +171,7 @@ def main():
     if '--reuse' not in sys.argv:
         import install
         install.install()
+        ev["adapter_controls"]=runtime.compare(stock_answers)
         env=dict(os.environ,CARGO_TARGET_DIR=str(tree/'target'),TMPDIR=str(work.parent.parent/'forma-fixtures'),FE_LIB=str(work))
         result=run(3,collect.suite,cwd=tree,env=env)
         passed=re.findall(r'^test (forma_\w+::\w+) \.\.\. ok$',result,re.M)
@@ -176,6 +184,13 @@ def main():
                 ev['rungs']['3'].append(dict(label=key,**results[key]))
                 if results[key]['exit']: ev['failed_steps'].append(key)
             ev['comparison']={k:v for k,v in results.items() if k not in ['stock','forma','adapted']}
+            if '--record' in sys.argv: audit.audit()
+            else:
+                status=checker.wait()
+                if status:ev['failed_steps'].append('audit exit '+str(status))
+            ev['sampled_mutations']=audit.report()
+            m=ev['sampled_mutations']
+            if m['refused']!=m['mutations']:ev['failed_steps'].append('sampled mutations')
             if ev['failed_steps']:raise SystemExit(1)
 try:
     main()
@@ -183,4 +198,6 @@ except BaseException as error:
     if not ev['failed_steps']: ev['failed_steps'].append(repr(error))
     raise
 finally:
-    if 'bench' not in sys.argv and '--reuse' not in sys.argv: Path('evidence.json').write_text(json.dumps(ev,indent=2)+'\n')
+    if 'bench' not in sys.argv:
+        path=work/'reuse.json' if '--reuse' in sys.argv else Path('evidence.json')
+        path.write_text(json.dumps(ev,indent=2)+'\n')

@@ -66,6 +66,12 @@ and the Wasm test passed. Stock and native traces were identical.
 The owner also built with RUST_TREE unset. Neither run changed a file
 in the archive.
 
+I repeated the [sweep](mutation-results.tsv) on all 16 implementation
+files with the new cases. Across 608 changes, 603 commands exited
+nonzero, including compile failures. None timed out. The same five
+edits survived and I repeated each against the final vectors. The
+[replay rows](oracle/retrials.tsv) are unchanged.
+
 ## Earlier review
 
 The review of 57ddbe47c found two wrong answers and a missing test.
