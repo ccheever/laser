@@ -933,3 +933,26 @@ this step. The paused-owner failure is unchanged.
 The first placement sweep caught 26 of 40 edits. The shader sweep caught
 34 of 40. Added malformed spans, short outputs and incomplete shader
 inputs to exercise the surviving guards. Repeat sweeps are in progress.
+
+## Native socket bridge and refreshed baselines
+
+At 10:12 all 32 original socket tests passed in a scratch overlay,
+including the ignored work and pixel cases. All 32 reached the K draw
+word update. Of those, 31 constructed an attachment, 27 set an offset,
+22 encoded a row and two set the view. All 309 early returns in that
+library failed their independent native probes. The joined check will
+rerun the suite before any rung 3 upgrade.
+
+The repository check at 10:08 passed in 14.17 seconds, including 22
+cap checks, issue formatting and 2,089 references in 47,048 files
+across 310 LLP documents. The 91ed8193 benchmarks below are 11 paired
+runs each on the shared machine. Times are medians in nanoseconds.
+Percent changes are medians of paired changes. Raw samples, typed
+Rust timings and separate process RSS are in each oracle/bench.json.
+
+| Input | Rust | K | Paired change | Rust peak bytes | K peak bytes |
+|---|---:|---:|---:|---:|---:|
+| Lit shader preservation | 3,096,875 | 14,569,416 | +385.14% | 2,113,536 | 2,113,536 |
+| Three shifted cascades | 1,095,958 | 1,790,292 | +61.83% | 2,097,152 | 2,097,152 |
+| 144,384 illuminance samples | 1,169,500 | 1,991,959 | +68.78% | 2,113,536 | 2,113,536 |
+| 96 boulders | 2,662,875 | 1,783,375 | −32.85% | 2,637,824 | 2,211,840 |
