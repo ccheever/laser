@@ -375,3 +375,12 @@ pub fn test_cli_publish_plan_extent() -> bool:
 	s[88]=96
 	s[0]=1
 	return cli_surface_plan(s: s.as_slice(),edit detail: tmp.as_mut_slice(),edit dst: dst.as_mut_slice())==-2
+
+pub fn test_cli_publish_json_error_limits() -> bool:
+	var d: FixedArray[u8, 96]=fixed_new()
+	if cli_pub_get(s: b"{",obj: 0,key: b"k")!=1: return false
+	if cli_publish_parse_error(s: b"",code: 15,cursor: 0,edit dst: d.as_mut_slice())!=-2: return false
+	if cli_publish_parse_error(s: b"",code: 36,cursor: 0,edit dst: d.as_mut_slice())!=-2: return false
+	if cli_publish_parse_error(s: b"",code: 16,cursor: 1,edit dst: d.as_mut_slice())!=-2: return false
+	if cli_publish_parse_error(s: b"x",code: 35,cursor: 1,edit dst: d.as_mut_slice())<=0: return false
+	return d.as_slice().eq_at(0,b"recursion limit exceeded at line 1 column 1")
