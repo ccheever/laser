@@ -1258,3 +1258,8 @@ and 499,968 ill-formed UTF-8 inputs passed. All twelve selected
 early returns produced the required panic. Reapplying the bypass
 instrumentation in a separate directory reproduced both the Rust
 driver and the instrumented binding source byte for byte.
+
+The complete computed graph suite passed 2,331 cases on all three
+native test arms and 2,331 in Wasm against 35,705 Rust answers.
+The portable build approved 42,120 of 45,895 sites, retaining 3,775
+checks. These counts precede the border slot change.

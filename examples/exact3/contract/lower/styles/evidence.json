@@ -6075,7 +6075,10 @@
       "cargo build --offline --locked --release -p contract-lower -p contract-syntax -p exact-kernel-style -p exact-forma -p exact-num -p exact-plan -p serde_json",
       "python3 -B styles/oracle/capture.py (scratch) and cmp answers.tsv styles/oracle/vectors.tsv",
       "laser build styles.lsrk --release --lean --static-lib libstyles.a --emit-abi abi",
-      "oracle/bypass.py instrument, rustc -O styles/oracle/generate.rs, ./generate and ./generate NAME for each bypass"
+      "oracle/bypass.py instrument, rustc -O styles/oracle/generate.rs, ./generate and ./generate NAME for each bypass",
+      "laser test suite.lsrk",
+      "laser build portable.lsrk --target=wasm32 --release --lean -o suite.wasm --wasm-export laser_test_* (each test)",
+      "node oracle/wasm.js 2331"
     ],
     "source_sha256": "0a0a2a8595e7ee040253e07ddb939ebff22d5f9fbf3a5c865cb9094ec9cedc10",
     "vectors_sha256": "86989f4b0cf7fb27a8b92fa412fd70c956463403c0a3986102fd4aaf27540e57",
@@ -6105,6 +6108,11 @@
       "cl_styles_type_longhands",
       "cl_styles_words"
     ],
-    "indices_seed": "0x11212026"
+    "indices_seed": "0x11212026",
+    "full_tests": 2331,
+    "full_vectors": 35705,
+    "wasm_tests": 2331,
+    "wasm_approved": 42120,
+    "wasm_residual": 3775
   }
 }
