@@ -533,3 +533,12 @@ The two one-sided rows gave opposite label orders. Replacing with an
 equal value still called the typed comparator, which returned None.
 The adapter matched the public trace byte for byte. Two three-arm
 tests passed, Wasm matched and all ten targeted edits failed.
+
+[observed] The first miri.rs test supplied twelve frames of 150
+bodies each. The replay matched the raw position and velocity
+words for every row, including the late fork after the parent and
+checkpoint dropped. Both three-arm tests passed and Wasm matched.
+Each of 14 targeted changes built and produced a mismatch, including
+a truncated copy, stale checkpoint, wrong selection and missed
+last edit. Rust still checks the full simulation hashes. This
+ordinary rustc test does not establish Miri soundness.

@@ -605,3 +605,23 @@ replay approved 21/23 sites on Wasm. The full isolated World build
 approved 703/1,270 and emitted 87,413 bytes of Wasm. The integrated
 subset passed 19 tests with one upstream ignore and the added
 comparison test. The complete World and group suites are pending.
+
+[observed] The 144-source build on 2f0700f0 approved 4,881 of 8,979
+sites on both targets and emitted 575,127 Wasm bytes. At 11:58 UTC
+origin/port/exact3 still pointed to 9a723f226. The isolated base
+replay matched 209,624 distinct roll inputs in 17 batches, 9,815
+block inputs in 26 batches and 18,545 addresses in three batches.
+
+[observed] The setup for the first miri.rs test supplies one frame
+to the [Drift replay](world/oracle/drift). The single parent, its
+checkpoint and both forks fit in twelve pages. Their three-entry
+directories take 48 bytes and the body words take 12,288 bytes.
+The wide page holds the live prefix in a separate 2,400 bytes. A
+short pool leaves the page shared and refuses the write. The
+recorder adds eleven more frames of expected results. Each has
+150 bodies. Both the schedule and the exhaustion test passed the
+three native arms. Wasm approved 197 of 300 sites and matched the
+trace. The test uses [game/math turn](world/oracle/vendor/turn.lsrk)
+from 2ecdccd96 unchanged, with the three required records from its
+types file and [the upstream license](world/oracle/vendor/libm-LICENSE.txt).
+The recorder still uses Rust setup, hashes, save bytes and load.
