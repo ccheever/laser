@@ -11,7 +11,9 @@ def collect(root,work):
     hashes={}
     for src in sorted(root.glob('*.lsrk')):
         hashes[src.name]=hashlib.sha256(src.read_bytes()).hexdigest()
-        for row in read_tsv(work/(src.stem+'.tsv')):
+        batch=read_tsv(work/(src.stem+'.tsv'))
+        assert batch and all(r['file']==src.name for r in batch)
+        for row in batch:
             del row['seconds']
             rows.append(row)
     with (root/'oracle/kmutate.tsv').open('w') as f:
@@ -36,7 +38,7 @@ def inspect(root):
                 assert lines[int(row['line'])-1].strip()==row['source'].strip(),row
                 counts[src.name]+=1
         assert counts[src.name]
-    return dict(command='./oracle/mutate.sh carrier ffi host launch startup view wait',seed=417,
+    return dict(command='./oracle/mutate.sh '+' '.join(Path(f).stem for f in sorted(counts)),seed=417,
                 sample_cap=40,counts=counts,refused=len(rows)-len(survivors),equivalent=len(survivors))
 
 if __name__=='__main__':

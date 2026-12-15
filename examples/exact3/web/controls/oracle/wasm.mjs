@@ -104,6 +104,17 @@ for (const line of records('cold.tsv')) {
     const [name,...args]=line.split(' ');
     const expected=args.pop()==='true';
     assert.equal(run(name,...args.map(Number)),expected?1n:0n,line);
+    if (name==='unmatched') {
+        reset();
+        const [kind,v,arm]=args.map(Number);
+        const nodes=slice([0,1]),arms=slice([0,0,kind,0,arm,17]);
+        const cursor=slice([1,0,0,0,0]);
+        const request=run('guard',nodes,arms,5,cursor);
+        assert.equal(request,kind?17n:0n,line);
+        const tag=run('value',...[[4,0],[1,0],[1,1],[3,0],[5,4]][v]);
+        assert.equal(Number(tag),v);
+        if (request) assert.equal(run('guard',nodes,arms,v,cursor),expected?-1n:0n,line);
+    }
 }
 const tests=Object.keys(k).filter(n=>n.startsWith('laser_test_web_'));
 for(const name of tests) {

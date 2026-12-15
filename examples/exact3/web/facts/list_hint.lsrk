@@ -1,0 +1,691 @@
+from "json.lsrk" import base_quote
+from "text.lsrk" import base_scalar, base_whitespace, base_compare
+from "ascii.lsrk" import base_ascii_eq
+
+// Release hints for long page-scrolled lists (web/src/list_hint.rs).
+// Region rows: kind (0 when, 1 match, 2 each), parent, arm, first arm,
+// arm count, baked ordinal, subject span, constant tag (0 none, 1 false,
+// 2 true, 3 list, 4 other), list length, indexed route-name guard,
+// location span. Node rows: parent, arm, node type, first binding,
+// binding count, location span. Binding rows: kind (0 prop, 1 style), id,
+// written, expression span, printed length span. Spans are an offset and
+// a length; PLAN_NONE as the offset means absent. Code spans index `code`,
+// the others index `text`.
+const WEB_HINT_REGION: u32=13
+const WEB_HINT_NODE: u32=7
+const WEB_HINT_BINDING: u32=7
+const WEB_HINT_DERIVE: u32=3
+const WEB_HINT_LONG: u32=200
+const WEB_HINT_STEPS: u64=65536
+const WEB_HINT_SPARSE: u32=0xffffffff
+const WEB_HINT_OVERFLOW_X: u32=33
+const WEB_HINT_OVERFLOW_Y: u32=34
+const WEB_HINT_CONTENT_VISIBILITY: u32=252
+const WEB_HINT_HEIGHT: u32=1
+const WEB_HINT_MIN_HEIGHT: u32=3
+const WEB_HINT_SCROLL_VIEW: u32=3
+const WEB_HINT_LIST: u32=4
+const WEB_HINT_PREFIX: Slice[u8]=b"rows declare "
+const WEB_HINT_MIDDLE: Slice[u8]=b"; content-visibility=\"auto\" with contain-intrinsic-height=\"auto "
+const WEB_HINT_SUFFIX: Slice[u8]=b"\" lets a browser skip rows off screen (web only; a skipped row is clipped to its box)"
+
+record WebHintFrame:
+	off: u32
+	len: u32
+	pos: u32
+
+record WebHintFound:
+	key: u32
+	region: u32
+	row: u32
+
+record WebHintEntry:
+	key_off: u32
+	key_len: u32
+	rows_off: u32
+	rows_len: u32
+
+fn web_hint_span(store: u32, off, len: u32, optional: bool) -> bool:
+	facets no_gc
+	if off==PLAN_NONE: return optional
+	return off<=store and len<=store-off
+
+// Every span and every row reference is checked once, before any walk.
+fn web_hint_valid(regions, arms, nodes, bindings, strs, types, fields, derives, resources: Slice[u32], code, text: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if regions.len%WEB_HINT_REGION!=0 or nodes.len%WEB_HINT_NODE!=0: return false
+	if bindings.len%WEB_HINT_BINDING!=0 or derives.len%WEB_HINT_DERIVE!=0: return false
+	if strs.len%2!=0 or types.len%5!=0 or fields.len%3!=0: return false
+	let regions_n=regions.len/WEB_HINT_REGION
+	let nodes_n=nodes.len/WEB_HINT_NODE
+	let bindings_n=bindings.len/WEB_HINT_BINDING
+	let arms_n=arms.len
+	for i in 0..<arms_n:
+		if arms[i]>=regions_n: return false
+	for i in 0..<regions_n:
+		let at=i*WEB_HINT_REGION
+		if regions[at]>2: return false
+		if regions[at+1]!=PLAN_NONE and regions[at+1]>=nodes_n: return false
+		if regions[at+2]!=PLAN_NONE and regions[at+2]>=arms_n: return false
+		if regions[at+3]>arms_n or regions[at+4]>arms_n-regions[at+3]: return false
+		if not web_hint_span(store: code.len, off: regions[at+6], len: regions[at+7], optional: false): return false
+		if regions[at+8]>4: return false
+		if not web_hint_span(store: text.len, off: regions[at+11], len: regions[at+12], optional: true): return false
+	for i in 0..<nodes_n:
+		let at=i*WEB_HINT_NODE
+		if nodes[at]!=PLAN_NONE and nodes[at]>=nodes_n: return false
+		if nodes[at+1]!=PLAN_NONE and nodes[at+1]>=arms_n: return false
+		if nodes[at+3]>bindings_n or nodes[at+4]>bindings_n-nodes[at+3]: return false
+		if not web_hint_span(store: text.len, off: nodes[at+5], len: nodes[at+6], optional: true): return false
+	for i in 0..<bindings_n:
+		let at=i*WEB_HINT_BINDING
+		if bindings[at]>1 or bindings[at+2]>1: return false
+		if not web_hint_span(store: code.len, off: bindings[at+3], len: bindings[at+4], optional: false): return false
+		if not web_hint_span(store: text.len, off: bindings[at+5], len: bindings[at+6], optional: true): return false
+	let derives_n=derives.len/WEB_HINT_DERIVE
+	for i in 0..<derives_n:
+		let at=i*WEB_HINT_DERIVE
+		if not web_hint_span(store: code.len, off: derives[at+1], len: derives[at+2], optional: false): return false
+	let strs_n=strs.len/2
+	for i in 0..<strs_n:
+		if not web_hint_span(store: text.len, off: strs[2*i], len: strs[2*i+1], optional: false): return false
+	let fields_n=fields.len/3
+	let types_n=types.len/5
+	for i in 0..<types_n:
+		if types[i*5+2]>fields_n or types[i*5+3]>fields_n-types[i*5+2]: return false
+	return true
+
+// 0 instruction, 1 end, 2 decode error. The reader stays failed after 2.
+fn web_hint_step(edit r: PlanReader, data: Slice[u8], edit ins: PlanInstruction) -> u32:
+	facets no_gc, fuel
+	let next=plan_bytecode_instructions(edit r:, data:)
+	if plan_sticky_failed(r): return 2
+	if next.op==255: return 1
+	ins=next
+	return 0
+
+fn web_hint_none() -> PlanInstruction:
+	facets no_gc
+	return PlanInstruction(pc: 0, op: 255, arg0: 0, arg1: 0, arg2: 0, number: 0)
+
+// collect::<Result<Vec<_>,_>>() refuses the whole body on any error.
+fn web_hint_decodes(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var r=plan_reader_new()
+	var ins=web_hint_none()
+	var credit=data.len+1
+	while credit>0:
+		credit-=1
+		let s=web_hint_step(edit r:, data:, edit ins:)
+		if s==1: return true
+		if s==2: return false
+	return false
+
+// range(<literal>) of a finite integral count. The float tests use the
+// IEEE fields so that no rounding takes part. -1 is None.
+fn web_hint_range_count(data: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var r=plan_reader_new()
+	var a=web_hint_none()
+	var b=web_hint_none()
+	var c=web_hint_none()
+	var d=web_hint_none()
+	if web_hint_step(edit r:, data:, edit ins: a)!=0: return -1
+	if web_hint_step(edit r:, data:, edit ins: b)!=0: return -1
+	if web_hint_step(edit r:, data:, edit ins: c)!=0: return -1
+	if a.op!=0 or b.op!=33 or b.arg0!=57 or c.op!=40: return -1
+	if web_hint_step(edit r:, data:, edit ins: d)!=1: return -1
+	let n=a.number
+	let exp=(n>>52)&0x7ff
+	let mant=n&0xfffffffffffff
+	if exp==0x7ff: return -1
+	if exp==0:
+		if mant!=0: return -1
+		return 0
+	if exp<1023: return -1
+	let e=exp-1023
+	if e<52 and (mant&((as_u64(1)<<(52-e))-1))!=0: return -1
+	if (n>>63)!=0: return 0
+	if e>=52: return -1
+	let value=(mant|(as_u64(1)<<52))>>(52-e)
+	if value>WEB_HINT_STEPS: return -1
+	return as_i64(value)
+
+// A jump-free body whose last two instructions build a list and return it.
+fn web_hint_list_count(data: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var r=plan_reader_new()
+	var ins=web_hint_none()
+	var count: u32=0
+	var jumps=false
+	var last: u8=255
+	var before: u8=255
+	var arg: u64=0
+	var before_arg: u64=0
+	var credit=data.len+1
+	while credit>0:
+		credit-=1
+		let s=web_hint_step(edit r:, data:, edit ins:)
+		if s==2: return -1
+		if s==1: break
+		count+=1
+		if ins.op==29 or ins.op==30: jumps=true
+		before=last
+		before_arg=arg
+		last=ins.op
+		arg=ins.arg0
+	if count<2 or last!=40 or jumps: return -1
+	if before!=14: return -1
+	return as_i64(before_arg)
+
+fn web_hint_long_type(regions, arms, nodes, bindings, strs, types, fields, derives, resources: Slice[u32], code, text: Slice[u8], ty: u32) -> bool:
+	facets no_gc
+	if ty>=types.len/5: return false
+	let at=ty*5
+	return types[at]==1 and (types[at+4]==0 or types[at+4]>=WEB_HINT_LONG)
+
+// The field a `Field` operand selects, or PLAN_NONE when there is none.
+fn web_hint_field(regions, arms, nodes, bindings, strs, types, fields, derives, resources: Slice[u32], code, text: Slice[u8], ty: u32, position: u64) -> u32:
+	facets no_gc
+	if ty>=types.len/5: return PLAN_NONE
+	let at=ty*5
+	if position>=as_u64(types[at+3]): return PLAN_NONE
+	return fields[(types[at+2]+as_u32(position))*3]
+
+// Consume the Field instructions after a load. Returns the final type
+// in the low word and 1<<32 when at least one field was consumed.
+fn web_hint_project(regions, arms, nodes, bindings, strs, types, fields, derives, resources: Slice[u32], code, text: Slice[u8], data: Slice[u8], edit r: PlanReader, start: u32) -> u64:
+	facets no_gc, fuel
+	var ty=start
+	var projected: u64=0
+	var credit=data.len+1
+	while credit>0:
+		credit-=1
+		let saved=r.pos
+		var ins=web_hint_none()
+		if web_hint_step(edit r:, data:, edit ins:)!=0 or ins.op!=12:
+			r.pos=saved
+			r.sticky=false
+			break
+		projected=as_u64(1)<<32
+		let next=web_hint_field(regions:, arms:, nodes:, bindings:, strs:, types:, fields:, derives:, resources:, code:, text:, ty:, position: ins.arg0)
+		if next==PLAN_NONE: break
+		ty=next
+	return projected|as_u64(ty)
+
+fn web_hint_body(regions, arms, nodes, bindings, strs, types, fields, derives, resources: Slice[u32], code, text: Slice[u8], derive: u32) -> WebHintFrame:
+	facets no_gc
+	let at=derive*WEB_HINT_DERIVE
+	return WebHintFrame(off: derives[at+1], len: derives[at+2], pos: 0)
+
+// Whether any LoadResource is reachable through derive reads. Each frame
+// is one recursive call of the Rust function; visited is shared.
+fn web_hint_reads_resource(regions, arms, nodes, bindings, strs, types, fields, derives, resources: Slice[u32], code, text: Slice[u8], root: WebHintFrame) -> i64:
+	facets no_gc, fuel
+	let derives_n=derives.len/WEB_HINT_DERIVE
+	var visited: Arena[u8]=arena_new(0)
+	for i in 0..<derives_n:
+		if not visited.push(0): return -1
+	var stack: Arena[WebHintFrame]=arena_new(0)
+	if web_hint_decodes(data: code.tail(root.off).take(root.len)):
+		if not stack.push(root): return -1
+	var credit=code.len*2+derives_n+2
+	while stack.len>0:
+		if credit==0: return -1
+		credit-=1
+		let top=stack.len-1
+		let frame=stack.at(top)
+		let data=code.tail(frame.off).take(frame.len)
+		var r=plan_reader_new()
+		r.pos=frame.pos
+		var ins=web_hint_none()
+		if web_hint_step(edit r:, data:, edit ins:)!=0:
+			let popped=stack.pop()
+			continue
+		stack[top]=WebHintFrame(off: frame.off, len: frame.len, pos: r.pos)
+		if ins.op==8: return 1
+		if ins.op==7:
+			let id=as_u32(ins.arg0&0xffffffff)
+			if id<derives_n and visited.at(id)==0:
+				visited[id]=1
+				let body=web_hint_body(regions:, arms:, nodes:, bindings:, strs:, types:, fields:, derives:, resources:, code:, text:, derive: id)
+				if web_hint_decodes(data: code.tail(body.off).take(body.len)):
+					if not stack.push(body): return -1
+	return 0
+
+fn web_hint_resource_long(regions, arms, nodes, bindings, strs, types, fields, derives, resources: Slice[u32], code, text: Slice[u8], region: u32) -> i64:
+	facets no_gc, fuel
+	let derives_n=derives.len/WEB_HINT_DERIVE
+	let resources_n=resources.len
+	var visited: Arena[u8]=arena_new(0)
+	for i in 0..<derives_n:
+		if not visited.push(0): return -1
+	var stack: Arena[WebHintFrame]=arena_new(0)
+	let at=region*WEB_HINT_REGION
+	let root=WebHintFrame(off: regions[at+6], len: regions[at+7], pos: 0)
+	if web_hint_decodes(data: code.tail(root.off).take(root.len)):
+		if not stack.push(root): return -1
+	var credit=code.len*2+derives_n+2
+	while stack.len>0:
+		if credit==0: return -1
+		credit-=1
+		let top=stack.len-1
+		let frame=stack.at(top)
+		let data=code.tail(frame.off).take(frame.len)
+		var r=plan_reader_new()
+		r.pos=frame.pos
+		var ins=web_hint_none()
+		if web_hint_step(edit r:, data:, edit ins:)!=0:
+			let popped=stack.pop()
+			continue
+		if ins.op==8 and ins.arg0<as_u64(resources_n):
+			let got=web_hint_project(regions:, arms:, nodes:, bindings:, strs:, types:, fields:, derives:, resources:, code:, text:, data:, edit r:, start: resources[as_u32(ins.arg0)])
+			stack[top]=WebHintFrame(off: frame.off, len: frame.len, pos: r.pos)
+			if web_hint_long_type(regions:, arms:, nodes:, bindings:, strs:, types:, fields:, derives:, resources:, code:, text:, ty: as_u32(got&0xffffffff)): return 1
+		else if ins.op==7 and (ins.arg0&0xffffffff)<as_u64(derives_n):
+			let id=as_u32(ins.arg0&0xffffffff)
+			let got=web_hint_project(regions:, arms:, nodes:, bindings:, strs:, types:, fields:, derives:, resources:, code:, text:, data:, edit r:, start: derives[id*WEB_HINT_DERIVE])
+			stack[top]=WebHintFrame(off: frame.off, len: frame.len, pos: r.pos)
+			if web_hint_long_type(regions:, arms:, nodes:, bindings:, strs:, types:, fields:, derives:, resources:, code:, text:, ty: as_u32(got&0xffffffff)) and visited.at(id)==0:
+				visited[id]=1
+				let body=web_hint_body(regions:, arms:, nodes:, bindings:, strs:, types:, fields:, derives:, resources:, code:, text:, derive: id)
+				if (got>>32)!=0:
+					let found=web_hint_reads_resource(regions:, arms:, nodes:, bindings:, strs:, types:, fields:, derives:, resources:, code:, text:, root: body)
+					if found!=0: return found
+				else if web_hint_decodes(data: code.tail(body.off).take(body.len)):
+					if not stack.push(body): return -1
+		else:
+			stack[top]=WebHintFrame(off: frame.off, len: frame.len, pos: r.pos)
+	return 0
+
+// 1 long, 0 not long, -1 refusal.
+fn web_hint_may_be_long(regions, arms, nodes, bindings, strs, types, fields, derives, resources: Slice[u32], code, text: Slice[u8], region: u32) -> i64:
+	facets no_gc, fuel
+	let at=region*WEB_HINT_REGION
+	if regions[at+8]==3:
+		if regions[at+9]>=WEB_HINT_LONG: return 1
+		return 0
+	let data=code.tail(regions[at+6]).take(regions[at+7])
+	let range=web_hint_range_count(data:)
+	if range>=0:
+		if range>=as_i64(WEB_HINT_LONG): return 1
+		return 0
+	let list=web_hint_list_count(data:)
+	if list>=0:
+		if list>=as_i64(WEB_HINT_LONG): return 1
+		return 0
+	return web_hint_resource_long(regions:, arms:, nodes:, bindings:, strs:, types:, fields:, derives:, resources:, code:, text:, region:)
+
+fn web_hint_pair(pairs: Slice[u32], key: u32) -> u32:
+	facets no_gc, fuel
+	let n=pairs.len/2
+	for i in 0..<n:
+		if pairs[2*i]==key: return pairs[2*i+1]
+	return PLAN_NONE
+
+// Plan::route_arm on a selection holding these route arms.
+fn web_hint_route_arm(regions, arms, nodes, bindings, strs, types, fields, derives, resources: Slice[u32], code, text: Slice[u8], pairs: Slice[u32], region: u32) -> u32:
+	facets no_gc, fuel
+	let chosen=web_hint_pair(pairs:, key: region)
+	if chosen!=PLAN_NONE: return chosen
+	let indexed=regions[region*WEB_HINT_REGION+10]!=0
+	if indexed and web_hint_pair(pairs:, key: WEB_HINT_SPARSE)!=PLAN_NONE and region!=WEB_HINT_SPARSE: return 1
+	return PLAN_NONE
+
+fn web_hint_reachable(regions, arms, nodes, bindings, strs, types, fields, derives, resources: Slice[u32], code, text: Slice[u8], pairs: Slice[u32], region: u32) -> bool:
+	facets no_gc, fuel
+	let at=region*WEB_HINT_REGION
+	var parent=regions[at+1]
+	var arm=regions[at+2]
+	var credit=regions.len+nodes.len+1
+	while credit>0:
+		credit-=1
+		if arm!=PLAN_NONE:
+			let id=arms[arm]
+			let e=id*WEB_HINT_REGION
+			if regions[e]==0:
+				let first=regions[e+3]
+				var index=PLAN_NONE
+				if arm>=first and arm-first<regions[e+4]: index=arm-first
+				let chosen=web_hint_route_arm(regions:, arms:, nodes:, bindings:, strs:, types:, fields:, derives:, resources:, code:, text:, pairs:, region: id)
+				if chosen!=PLAN_NONE:
+					if index!=chosen: return false
+				else if regions[e+8]==1 or regions[e+8]==2:
+					var want: u32=1
+					if regions[e+8]==2: want=0
+					if index!=want: return false
+			parent=regions[e+1]
+			arm=regions[e+2]
+		else if parent!=PLAN_NONE:
+			let n=parent*WEB_HINT_NODE
+			parent=nodes[n]
+			arm=nodes[n+1]
+		else:
+			return true
+	return false
+
+fn web_hint_binding(regions, arms, nodes, bindings, strs, types, fields, derives, resources: Slice[u32], code, text: Slice[u8], node, kind, id: u32) -> u32:
+	facets no_gc, fuel
+	let n=node*WEB_HINT_NODE
+	let first=nodes[n+3]
+	let count=nodes[n+4]
+	for i in 0..<count:
+		let b=(first+i)*WEB_HINT_BINDING
+		if bindings[b]==kind and bindings[b+1]==id: return first+i
+	return PLAN_NONE
+
+// Rust str::trim then to_ascii_lowercase, compared with the two values
+// that keep content unscrolled.
+fn web_hint_unscrolled(s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var start=s.len
+	var stop: u32=0
+	var at: u32=0
+	while at<s.len:
+		let x=base_scalar(s:, at:)
+		let scalar=as_u32(x&0xffffffff)
+		if scalar==0xffffffff: return false
+		let next=as_u32(x>>32)
+		if next<=at: return false
+		if not base_whitespace(scalar):
+			if start==s.len: start=at
+			stop=next
+		at=next
+	if start>=stop: return false
+	let word=s.tail(start).take(stop-start)
+	return base_ascii_eq(a: word, b: b"visible") or base_ascii_eq(a: word, b: b"clip")
+
+// 0 no binding, 1 scrolls, 2 visible or clip, 3 refusal.
+fn web_hint_overflow(regions, arms, nodes, bindings, strs, types, fields, derives, resources: Slice[u32], code, text: Slice[u8], node, id: u32) -> u32:
+	facets no_gc, fuel
+	let b=web_hint_binding(regions:, arms:, nodes:, bindings:, strs:, types:, fields:, derives:, resources:, code:, text:, node:, kind: 1, id:)
+	if b==PLAN_NONE: return 0
+	let at=b*WEB_HINT_BINDING
+	let data=code.tail(bindings[at+3]).take(bindings[at+4])
+	var r=plan_reader_new()
+	var first=web_hint_none()
+	var second=web_hint_none()
+	var third=web_hint_none()
+	if web_hint_step(edit r:, data:, edit ins: first)!=0: return 1
+	if web_hint_step(edit r:, data:, edit ins: second)!=0 or second.op!=40: return 1
+	if web_hint_step(edit r:, data:, edit ins: third)!=1: return 1
+	if first.op!=2: return 1
+	if first.arg0>=as_u64(strs.len/2): return 3
+	let s=as_u32(first.arg0)
+	if web_hint_unscrolled(s: text.tail(strs[2*s]).take(strs[2*s+1])): return 2
+	return 1
+
+// 1 scroll container, 0 not, -1 refusal.
+fn web_hint_scroller(regions, arms, nodes, bindings, strs, types, fields, derives, resources: Slice[u32], code, text: Slice[u8], node: u32) -> i64:
+	facets no_gc, fuel
+	let ox=web_hint_overflow(regions:, arms:, nodes:, bindings:, strs:, types:, fields:, derives:, resources:, code:, text:, node:, id: WEB_HINT_OVERFLOW_X)
+	let oy=web_hint_overflow(regions:, arms:, nodes:, bindings:, strs:, types:, fields:, derives:, resources:, code:, text:, node:, id: WEB_HINT_OVERFLOW_Y)
+	if ox==3 or oy==3: return -1
+	if ox==1 or oy==1: return 1
+	let kind=nodes[node*WEB_HINT_NODE+2]
+	if (kind==WEB_HINT_SCROLL_VIEW or kind==WEB_HINT_LIST) and oy==0: return 1
+	return 0
+
+fn web_hint_scroll_ancestor(regions, arms, nodes, bindings, strs, types, fields, derives, resources: Slice[u32], code, text: Slice[u8], region: u32) -> i64:
+	facets no_gc, fuel
+	let at=region*WEB_HINT_REGION
+	var parent=regions[at+1]
+	var arm=regions[at+2]
+	var credit=regions.len+nodes.len+1
+	while credit>0:
+		credit-=1
+		while parent==PLAN_NONE:
+			if arm==PLAN_NONE: return 0
+			if credit==0: return -1
+			credit-=1
+			let e=arms[arm]*WEB_HINT_REGION
+			parent=regions[e+1]
+			arm=regions[e+2]
+		let found=web_hint_scroller(regions:, arms:, nodes:, bindings:, strs:, types:, fields:, derives:, resources:, code:, text:, node: parent)
+		if found!=0: return found
+		let n=parent*WEB_HINT_NODE
+		parent=nodes[n]
+		arm=nodes[n+1]
+	return -1
+
+fn web_hint_baked(regions, arms, nodes, bindings, strs, types, fields, derives, resources: Slice[u32], code, text: Slice[u8], arm: u32) -> bool:
+	facets no_gc
+	let e=arms[arm]*WEB_HINT_REGION
+	let ordinal=regions[e+5]
+	if PLAN_NONE==ordinal: return true
+	let first=regions[e+3]
+	return ordinal<regions[e+4] and arm>=first and arm-first==ordinal
+
+// The only node at the top of the only arm, or PLAN_NONE.
+fn web_hint_single_row(regions, arms, nodes, bindings, strs, types, fields, derives, resources: Slice[u32], code, text: Slice[u8], region: u32) -> u32:
+	facets no_gc, fuel
+	let at=region*WEB_HINT_REGION
+	if regions[at+4]!=1: return PLAN_NONE
+	let arm=regions[at+3]
+	if not web_hint_baked(regions:, arms:, nodes:, bindings:, strs:, types:, fields:, derives:, resources:, code:, text:, arm:): return PLAN_NONE
+	var row=PLAN_NONE
+	let nodes_n=nodes.len/WEB_HINT_NODE
+	for i in 0..<nodes_n:
+		let n=i*WEB_HINT_NODE
+		if nodes[n]==PLAN_NONE and nodes[n+1]==arm:
+			if row!=PLAN_NONE: return PLAN_NONE
+			row=i
+	return row
+
+// The first declared Height, then MinHeight, that the styles owner
+// printed as a pixel length. Returns the binding or PLAN_NONE.
+fn web_hint_row_length(regions, arms, nodes, bindings, strs, types, fields, derives, resources: Slice[u32], code, text: Slice[u8], row: u32) -> u32:
+	facets no_gc, fuel
+	for k in 0..<2:
+		var id=WEB_HINT_HEIGHT
+		if k==1: id=WEB_HINT_MIN_HEIGHT
+		let b=web_hint_binding(regions:, arms:, nodes:, bindings:, strs:, types:, fields:, derives:, resources:, code:, text:, node: row, kind: 1, id:)
+		if b==PLAN_NONE: continue
+		let at=b*WEB_HINT_BINDING
+		if bindings[at+2]==0: continue
+		if bindings[at+5]!=PLAN_NONE: return b
+	return PLAN_NONE
+
+fn web_hint_bytes(edit dst: Arena[u8], b: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	for i in 0..<b.len:
+		if not dst.push(b[i]): return false
+	return true
+
+fn web_hint_decimal(edit dst: Arena[u8], x: u32) -> bool:
+	facets no_gc, fuel
+	var digits: FixedArray[u8,10]=fixed_new()
+	var n=x
+	var first: u32=10
+	while first>0:
+		first-=1
+		digits[first]=as_u8(48+n%10)
+		n=n/10
+		if n==0: break
+	return web_hint_bytes(edit dst:, b: digits.as_slice().tail(first))
+
+// Append `file#location` to the key store.
+fn web_hint_key(regions, arms, nodes, bindings, strs, types, fields, derives, resources: Slice[u32], code, text: Slice[u8], file: Slice[u8], region, row: u32, edit keys: Arena[u8]) -> bool:
+	facets no_gc, fuel
+	if not web_hint_bytes(edit dst: keys, b: file) or not keys.push(35): return false
+	let at=region*WEB_HINT_REGION
+	if regions[at+11]!=PLAN_NONE:
+		return web_hint_bytes(edit dst: keys, b: text.tail(regions[at+11]).take(regions[at+12]))
+	let n=row*WEB_HINT_NODE
+	if nodes[n+5]!=PLAN_NONE:
+		return web_hint_bytes(edit dst: keys, b: text.tail(nodes[n+5]).take(nodes[n+6]))
+	if not web_hint_bytes(edit dst: keys, b: b"region:"): return false
+	return web_hint_decimal(edit dst: keys, x: region)
+
+// Hints found for one route selection: (route, region, length binding).
+fn web_hint_route(regions, arms, nodes, bindings, strs, types, fields, derives, resources: Slice[u32], code, text: Slice[u8], pairs: Slice[u32], route: u32, edit found: Arena[WebHintFound]) -> bool:
+	facets no_gc, fuel
+	let regions_n=regions.len/WEB_HINT_REGION
+	for i in 0..<regions_n:
+		if regions[i*WEB_HINT_REGION]!=2: continue
+		if not web_hint_reachable(regions:, arms:, nodes:, bindings:, strs:, types:, fields:, derives:, resources:, code:, text:, pairs:, region: i): continue
+		let long=web_hint_may_be_long(regions:, arms:, nodes:, bindings:, strs:, types:, fields:, derives:, resources:, code:, text:, region: i)
+		if long<0: return false
+		if long==0: continue
+		let scroll=web_hint_scroll_ancestor(regions:, arms:, nodes:, bindings:, strs:, types:, fields:, derives:, resources:, code:, text:, region: i)
+		if scroll<0: return false
+		if scroll==1: continue
+		let row=web_hint_single_row(regions:, arms:, nodes:, bindings:, strs:, types:, fields:, derives:, resources:, code:, text:, region: i)
+		if row==PLAN_NONE: continue
+		if web_hint_binding(regions:, arms:, nodes:, bindings:, strs:, types:, fields:, derives:, resources:, code:, text:, node: row, kind: 1, id: WEB_HINT_CONTENT_VISIBILITY)!=PLAN_NONE: continue
+		let length=web_hint_row_length(regions:, arms:, nodes:, bindings:, strs:, types:, fields:, derives:, resources:, code:, text:, row:)
+		if length==PLAN_NONE: continue
+		if not found.push(WebHintFound(key: route, region: i, row: length)): return false
+	return true
+
+fn web_hint_same(a, b: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if a.len!=b.len: return false
+	for i in 0..<a.len:
+		if a[i]!=b[i]: return false
+	return true
+
+// Byte order of two keys held in the key store, as Rust compares Strings.
+fn web_hint_order(keys: Arena[u8], a: WebHintEntry, b: WebHintEntry) -> i32:
+	facets no_gc, fuel
+	let n=a.key_len
+	for i in 0..<n:
+		if i>=b.key_len: return 1
+		let x=keys.at(a.key_off+i)
+		let y=keys.at(b.key_off+i)
+		if x<y: return -1
+		if x>y: return 1
+	if a.key_len<b.key_len: return -1
+	return 0
+
+// Insert into the key-ordered table. An equal key keeps its place and
+// takes the new value, as BTreeMap::insert does.
+fn web_hint_insert(keys: Arena[u8], edit table: Arena[WebHintEntry], e: WebHintEntry) -> bool:
+	facets no_gc, fuel
+	var lo: u32=0
+	var hi=table.len
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		let c=web_hint_order(keys:, a: table.at(mid), b: e)
+		if c==0:
+			table[mid]=e
+			return true
+		if c<0:
+			lo=mid+1
+		else:
+			hi=mid
+	if not table.push(e): return false
+	var i=table.len-1
+	while i>lo:
+		table[i]=table.at(i-1)
+		i-=1
+	table[lo]=e
+	return true
+
+fn web_hint_quoted(edit dst: Arena[u8], s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if s.len>(PLAN_NONE-2)/6: return false
+	var tmp: Arena[u8]=arena_new(0)
+	let size=s.len*6+2
+	for i in 0..<size:
+		if not tmp.push(0): return false
+	let n=base_quote(s:, edit dst: tmp.as_mut_slice())
+	if n<0: return false
+	return web_hint_bytes(edit dst:, b: tmp.as_slice().take(as_u32(n)))
+
+fn web_hint_cached(routes: Slice[u32], starts: Arena[u32], pairs: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let route=starts.len
+	for j in 0..<route:
+		let s=starts.at(j)
+		if s>routes.len-3: return PLAN_NONE
+		let n=routes[s+2]
+		if n>(routes.len-s-3)/2: return PLAN_NONE
+		if web_hint_same(a: routes.tail(s+3).take(n*2), b: pairs): return j
+	return PLAN_NONE
+
+// Visit every route, reusing the regions found for an equal selection,
+// and fill the key-ordered table.
+fn web_hint_collect(regions, arms, nodes, bindings, strs, types, fields, derives, resources: Slice[u32], code, text: Slice[u8], routes: Slice[u32], edit keys: Arena[u8], edit table: Arena[WebHintEntry]) -> bool:
+	facets no_gc, fuel
+	var found: Arena[WebHintFound]=arena_new(0)
+	var starts: Arena[u32]=arena_new(0)
+	var at: u32=0
+	var route: u32=0
+	let total=routes.len
+	var credit=total
+	while at<total:
+		if credit==0: return false
+		credit-=1
+		if total-at<3: return false
+		let file_off=routes[at]
+		let file_len=routes[at+1]
+		let count=routes[at+2]
+		if not web_hint_span(store: text.len, off: file_off, len: file_len, optional: false): return false
+		if count>(total-at-3)/2: return false
+		let pairs=routes.tail(at+3).take(count*2)
+		// The cache holds each distinct selection's regions once.
+		let cached=web_hint_cached(routes:, starts:, pairs:)
+		if not starts.push(at): return false
+		var owner=route
+		if cached==PLAN_NONE:
+			if not web_hint_route(regions:, arms:, nodes:, bindings:, strs:, types:, fields:, derives:, resources:, code:, text:, pairs:, route:, edit found:): return false
+		else:
+			owner=cached
+		let file=text.tail(file_off).take(file_len)
+		let seen=found.len
+		for k in 0..<seen:
+			let f=found.at(k)
+			if f.key!=owner: continue
+			let start=keys.len
+			let length=f.row*WEB_HINT_BINDING
+			let row=web_hint_single_row(regions:, arms:, nodes:, bindings:, strs:, types:, fields:, derives:, resources:, code:, text:, region: f.region)
+			if not web_hint_key(regions:, arms:, nodes:, bindings:, strs:, types:, fields:, derives:, resources:, code:, text:, file:, region: f.region, row:, edit keys:): return false
+			let e=WebHintEntry(key_off: start, key_len: keys.len-start, rows_off: bindings[length+5], rows_len: bindings[length+6])
+			if not web_hint_insert(keys:, edit table:, e:): return false
+		at+=3+count*2
+		route+=1
+	return true
+
+fn web_hint_entry(edit json: Arena[u8], key, rows: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	// serde_json::Value maps are key-ordered: "hint" precedes "rows".
+	if not web_hint_quoted(edit dst: json, s: key): return false
+	if not web_hint_bytes(edit dst: json, b: b":{\"hint\":"): return false
+	var hint: Arena[u8]=arena_new(0)
+	if not web_hint_bytes(edit dst: hint, b: WEB_HINT_PREFIX): return false
+	if not web_hint_bytes(edit dst: hint, b: rows): return false
+	if not web_hint_bytes(edit dst: hint, b: WEB_HINT_MIDDLE): return false
+	if not web_hint_bytes(edit dst: hint, b: rows): return false
+	if not web_hint_bytes(edit dst: hint, b: WEB_HINT_SUFFIX): return false
+	if not web_hint_quoted(edit dst: json, s: hint.as_slice()): return false
+	if not web_hint_bytes(edit dst: json, b: b",\"rows\":"): return false
+	if not web_hint_quoted(edit dst: json, s: rows): return false
+	return json.push(125)
+
+// Routes are (file span, pair count, pairs...) with pairs of region and
+// arm index in ascending region order, the publication's route arms.
+// Writes the `long_list_hints` JSON object, or nothing when no row is
+// hinted. Returns the byte count, or -1 for bad input or a short output.
+@export_abi
+pub fn web_list_hints(regions, arms, nodes, bindings, strs, types, fields, derives, resources, routes: Slice[u32], code, text: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if not web_hint_valid(regions:, arms:, nodes:, bindings:, strs:, types:, fields:, derives:, resources:, code:, text:): return -1
+	var keys: Arena[u8]=arena_new(0)
+	var table: Arena[WebHintEntry]=arena_new(0)
+	if not web_hint_collect(regions:, arms:, nodes:, bindings:, strs:, types:, fields:, derives:, resources:, code:, text:, routes:, edit keys:, edit table:): return -1
+	let n=table.len
+	if n==0: return 0
+	let store=keys.as_slice()
+	var json: Arena[u8]=arena_new(0)
+	if not json.push(123): return -1
+	for i in 0..<n:
+		let e=table.at(i)
+		if i>0 and not json.push(44): return -1
+		if not web_hint_entry(edit json:, key: store.tail(e.key_off).take(e.key_len), rows: text.tail(e.rows_off).take(e.rows_len)): return -1
+	if not json.push(125): return -1
+	let size=json.len
+	if size>dst.len: return -1
+	for i in 0..<size:
+		dst[i]=json.at(i)
+	return as_i64(size)

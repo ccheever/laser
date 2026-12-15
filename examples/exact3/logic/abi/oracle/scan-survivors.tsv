@@ -1,0 +1,150 @@
+file	line	was	became	now	source
+decode.lsrk	5	not labi_fits(b.len)	false	refused	if not labi_fits(b.len): return labi_fail(edit r:, code: 20)
+decode.lsrk	5	20	21	refused	if not labi_fits(b.len): return labi_fail(edit r:, code: 20)
+decode.lsrk	5	20	19	refused	if not labi_fits(b.len): return labi_fail(edit r:, code: 20)
+decode.lsrk	10	r.error!=0	false	equivalent	if r.error!=0: return false
+decode.lsrk	25	3	2	refused	if fields[3]!=0 or b[as_u32(fields[4])]!=3: return labi_fail(edit r:, code: 54)
+dispatch.lsrk	4	12	13	refused	if tag>12: return labi_fail(edit r:, code: 41)
+dispatch.lsrk	9	1	2	refused	if not labi_many(edit r:,b:,edit fields:,kind: 1): return false
+dispatch.lsrk	18	0	1	equivalent	var data: u64=0
+dispatch.lsrk	22	true	false	refused	let protocol=labi_read_span(edit r:, b:, text: true)
+dispatch.lsrk	55	false	true	refused	if r.error!=0: return false
+dispatch.lsrk	55	r.error!=0	false	equivalent	if r.error!=0: return false
+dispatch.lsrk	71	r.error!=0	false	equivalent	if r.error!=0: return false
+dispatch.lsrk	109	r.error==0	true	equivalent	if r.error==0: fields[3]=op+3
+dispatch.lsrk	126	0	1	refused	if keys.len==0 or keys[0]>=as_u64(keys.len): return false
+dispatch.lsrk	130	>	>=	refused	if as_u32(span)>names.len or labi_len(span)>names.len-as_u32(span): return false
+dispatch.lsrk	136	>=	>	equivalent	if keys.len==0 or keys[0]>=as_u64(keys.len): return LABI_ABSENT
+dispatch.lsrk	138	<	<=	equivalent	while i<keys.len:
+dispatch.lsrk	141	2	1	refused	i+=2
+dispatch.lsrk	172	r.error!=0	false	equivalent	if r.error!=0: return false
+dispatch.lsrk	172	false	true	refused	if r.error!=0: return false
+dispatch.lsrk	182	0	1	equivalent	var payload: u64=0
+dispatch.lsrk	183	op==1	true	refused	if op==1: payload=labi_read_span(edit r:, b:, text: false)
+dispatch.lsrk	184	true	false	refused	else: payload=labi_read_span(edit r:, b:, text: true)
+dispatch.lsrk	187	true	false	refused	var overload=labi_read_span(edit r:, b:, text: true)
+dispatch.lsrk	199	false	true	refused	let value=labi_value(edit r:, b:, list: false)
+dispatch.lsrk	203	true	false	refused	let why=labi_read_span(edit r:, b:, text: true)
+encode.lsrk	14	11	10	refused	let _=labi_field(edit w:, edit dst:, f:, b:, kind: 11)
+encode.lsrk	29	11	10	refused	let _=labi_field(edit w:, edit dst:, f:, b:, kind: 11)
+encode.lsrk	30	11	10	refused	let _=labi_field(edit w:, edit dst:, f:, b:, kind: 11)
+encode.lsrk	31	binary==0	false	refused	if binary==0:
+encode.lsrk	32	11	10	refused	let _=labi_field(edit w:, edit dst:, f:, b:, kind: 11)
+encode.lsrk	36	11	10	refused	let _=labi_field(edit w:, edit dst:, f:, b:, kind: 11)
+encode.lsrk	43	11	10	refused	let _=labi_field(edit w:, edit dst:, f:, b:, kind: 11)
+encode.lsrk	49	11	10	refused	let _=labi_field(edit w:, edit dst:, f:, b:, kind: 11)
+encode.lsrk	55	4294967295	4294967296	refused	if index>4294967295:
+encode.lsrk	71	w.error!=0	false	equivalent	if w.error!=0: return false
+encode.lsrk	73	2	3	refused	if buffered>(f.len-base)/2:
+encode.lsrk	81	w.error!=0	false	equivalent	if w.error!=0: return false
+encode.lsrk	87	+	-	refused	let slot=base+j*2
+encode.lsrk	87	2	1	refused	let slot=base+j*2
+encode.lsrk	87	2	3	refused	let slot=base+j*2
+encode.lsrk	108	w.error!=0	false	equivalent	if w.error!=0: return false
+encode.lsrk	108	false	true	refused	if w.error!=0: return false
+encode.lsrk	109	11	10	refused	let _=labi_field(edit w:, edit dst:, f:, b:, kind: 11)
+encode.lsrk	116	0	1	refused	let _=labi_send(edit w:, edit dst:, b:, s: value, kind: 0)
+encode.lsrk	119	w.error!=0	false	equivalent	if w.error!=0: return false
+encode.lsrk	121	>	>=	refused	if ops>(f.len-base)/4:
+encode.lsrk	121	ops>(f.len-base)/4	false	refused	if ops>(f.len-base)/4:
+encode.lsrk	121	-	+	refused	if ops>(f.len-base)/4:
+encode.lsrk	121	4	3	refused	if ops>(f.len-base)/4:
+encode.lsrk	126	1	2	refused	let op=f[base+i*4+1]
+encode.lsrk	152	1	0	refused	let _=labi_send(edit w:, edit dst:, b:, s: locked, kind: 1)
+encode.lsrk	158	11	10	refused	let _=labi_field(edit w:, edit dst:, f:, b:, kind: 11)
+encode.lsrk	165	false	true	refused	if w.error!=0: return false
+encode.lsrk	165	w.error!=0	false	equivalent	if w.error!=0: return false
+encode.lsrk	167	11	10	refused	let _=labi_field(edit w:, edit dst:, f:, b:, kind: 11)
+encode.lsrk	168	11	10	refused	let _=labi_field(edit w:, edit dst:, f:, b:, kind: 11)
+encode.lsrk	185	11	10	refused	let _=labi_field(edit w:, edit dst:, f:, b:, kind: 11)
+encode.lsrk	223	1	0	refused	let _=labi_send(edit w:, edit dst:, b:, s: message, kind: 1)
+encode.lsrk	228	10	11	refused	if mode==12: return labi_field(edit w:,edit dst:,f:,b:,kind: 10)
+encode.lsrk	229	1	2	refused	if mode==13: return labi_sequence(edit w:,edit dst:,f:,b:,kind: 1)
+encode.lsrk	229	1	0	refused	if mode==13: return labi_sequence(edit w:,edit dst:,f:,b:,kind: 1)
+encode.lsrk	237	mode==11	false	refused	if mode==11: op=labi_next(edit w:, f:)
+encode.lsrk	237	11	12	refused	if mode==11: op=labi_next(edit w:, f:)
+encode.lsrk	244	11	10	refused	let _=labi_field(edit w:, edit dst:, f:, b:, kind: 11)
+encode.lsrk	246	f.len!=0	false	refused	if f.len!=0: return labi_answer(edit w:,edit dst:,f:,b:)
+encode.lsrk	257	11	10	refused	let _=labi_field(edit w:, edit dst:, f:, b:, kind: 11)
+encode.lsrk	278	0	1	refused	var w=LabiWriter(pos: 0,index: 0,error: 0)
+owner.lsrk	11	33554432	33554433	equivalent	return labi_publish(edit output:,limit: 33554432,data:)
+read.lsrk	9	false	true	equivalent	if r.error!=0: return false
+read.lsrk	13	true	false	equivalent	return true
+read.lsrk	52	65	66	equivalent	var pending: FixedArray[u32, 65]=fixed_new()
+read.lsrk	53	0	1	equivalent	var depth: u32=0
+read.lsrk	57	depth==0	true	refused	if depth==0: break
+read.lsrk	62	r.error!=0	false	equivalent	if r.error!=0: break
+read.lsrk	70	7	8	refused	if tag>=5 and tag<=7:
+read.lsrk	79	7	8	refused	if tag>7:
+read.lsrk	90	r.error!=0	false	equivalent	if r.error!=0: return false
+read.lsrk	90	false	true	refused	if r.error!=0: return false
+read.lsrk	99	true	false	refused	let name=labi_read_span(edit r:, b:, text: true)
+read.lsrk	102	true	false	refused	let text=labi_read_span(edit r:, b:, text: true)
+read.lsrk	112	true	false	refused	var scope=labi_read_span(edit r:, b:, text: true)
+read.lsrk	131	9	8	equivalent	if tag>=9: stream=1
+read.lsrk	137	true	false	refused	let method=labi_read_span(edit r:, b:, text: true)
+read.lsrk	141	1	2	refused	if not labi_many(edit r:, b:, edit fields:, kind: 1): return false
+read.lsrk	142	false	true	refused	let body=labi_read_span(edit r:, b:, text: false)
+read.lsrk	149	false	true	refused	if r.error!=0: return false
+read.lsrk	149	r.error!=0	false	equivalent	if r.error!=0: return false
+read.lsrk	150	true	false	refused	let name=labi_read_span(edit r:, b:, text: true)
+read.lsrk	152	r.error!=0	false	refused	if r.error!=0: return false
+read.lsrk	160	+	-	refused	if labi_equal(a: b,s: name,b:,t: fields[first+j]):
+read.lsrk	165	true	false	refused	let origin=labi_read_span(edit r:, b:, text: true)
+read.lsrk	168	r.error!=0	false	equivalent	if r.error!=0: return false
+read.lsrk	210	11	12	equivalent	if tag==1 or tag==6 or (tag>=9 and tag<=11):
+read.lsrk	217	2	1	equivalent	if tag>=2 and tag<=4:
+read.lsrk	218	true	false	refused	let why=labi_read_span(edit r:, b:, text: true)
+read.lsrk	222	false	true	refused	let payload=labi_read_span(edit r:, b:, text: false)
+read.lsrk	228	16	15	equivalent	if tag>=16:
+read.lsrk	229	true	false	refused	let path=labi_read_span(edit r:, b:, text: true)
+session.lsrk	12	mark!=0	true	equivalent	if mark!=0:
+snapshot.lsrk	31	w.error!=0 or not labi_valid(b:,s: name)	false	refused	if w.error!=0 or not labi_valid(b:,s: name):
+snapshot.lsrk	31	or	and	refused	if w.error!=0 or not labi_valid(b:,s: name):
+snapshot.lsrk	32	57	58	refused	w.error=57
+snapshot.lsrk	32	57	56	refused	w.error=57
+snapshot.lsrk	33	false	true	refused	return false
+snapshot.lsrk	35	1	0	equivalent	let _=labi_send(edit w:, edit dst:, b:, s: name, kind: 1)
+snapshot.lsrk	39	4	3	refused	let _=labi_word(edit dst:,pos: mark,bits: as_u64(visible),width: 4)
+write.lsrk	5	w.error!=0	false	refused	if w.error!=0: return 0
+write.lsrk	5	0	1	refused	if w.error!=0: return 0
+write.lsrk	8	0	1	refused	return 0
+write.lsrk	25	false	true	refused	if w.error!=0: return false
+write.lsrk	25	w.error!=0	false	refused	if w.error!=0: return false
+write.lsrk	48	false	true	refused	if w.error!=0: return false
+write.lsrk	48	w.error!=0	false	refused	if w.error!=0: return false
+write.lsrk	53	false	true	equivalent	return false
+write.lsrk	61	<=	<	refused	if w.pos<=dst.len:
+write.lsrk	69	10	9	equivalent	if kind>=10: return labi_send(edit w:,edit dst:,b:,s: v,kind: kind-10)
+write.lsrk	74	1	0	equivalent	var kind: u32=1
+write.lsrk	140	code==81	true	refused	if code==81: return labi_text(edit w:,edit dst:,text: b"a Rust module's socket operation is text, binary or a close",raw:)
+write.lsrk	141	false	true	equivalent	return false
+write.lsrk	146	0	1	refused	var w=LabiWriter(pos: 0,index: 0,error: 0)
+write.lsrk	157	1	0	refused	let _=labi_send(edit w:, edit dst:, b:, s: s, kind: 1)
+write.lsrk	166	w.error!=0	false	equivalent	if w.error!=0: return false
+write.lsrk	173	11	10	refused	let _=labi_field(edit w:, edit dst:, f:, b:, kind: 11)
+write.lsrk	175	11	10	refused	let _=labi_field(edit w:, edit dst:, f:, b:, kind: 11)
+write.lsrk	212	or	and	refused	if w.index>=f.len or not labi_valid(b:,s: url) or not labi_valid(b:,s: method):
+write.lsrk	221	or	and	refused	if prefetch and (not ordered or other or stream or socket or listen or process or poll or upload or labi_special(b:,url:) or from_file or to_file): why=60
+write.lsrk	221	or	and	refused	if prefetch and (not ordered or other or stream or socket or listen or process or poll or upload or labi_special(b:,url:) or from_file or to_file): why=60
+write.lsrk	221	or	and	refused	if prefetch and (not ordered or other or stream or socket or listen or process or poll or upload or labi_special(b:,url:) or from_file or to_file): why=60
+write.lsrk	228	or	and	refused	why=labi_poll(b:,other:,stream:,url:,method:,body: labi_len(body)!=0 or from_file or to_file,cursor:,origin:)
+write.lsrk	228	or	and	refused	why=labi_poll(b:,other:,stream:,url:,method:,body: labi_len(body)!=0 or from_file or to_file,cursor:,origin:)
+write.lsrk	250	0	1	refused	let _=labi_send(edit w:, edit dst:, b:, s: storage, kind: 0)
+write.lsrk	255	1	0	refused	let _=labi_send(edit w:, edit dst:, b:, s: name, kind: 1)
+write.lsrk	258	1	0	refused	let _=labi_send(edit w:, edit dst:, b:, s: name, kind: 1)
+write.lsrk	261	not labi_valid(b:,s: media)	false	refused	if not labi_valid(b:,s: media):
+write.lsrk	262	57	58	refused	w.error=57
+write.lsrk	262	57	56	refused	w.error=57
+write.lsrk	263	false	true	refused	return false
+write.lsrk	269	1	0	refused	let _=labi_send(edit w:, edit dst:, b:, s: name, kind: 1)
+write.lsrk	270	1	0	refused	let _=labi_send(edit w:, edit dst:, b:, s: payload, kind: 1)
+write.lsrk	272	1	0	refused	let _=labi_send(edit w:, edit dst:, b:, s: media, kind: 1)
+write.lsrk	282	1	0	equivalent	let _=labi_send(edit w:, edit dst:, b:, s: preload, kind: 1)
+write.lsrk	285	1	0	refused	let _=labi_send(edit w:, edit dst:, b:, s: cache, kind: 1)
+write.lsrk	297	1	0	refused	let _=labi_send(edit w:, edit dst:, b:, s: method, kind: 1)
+write.lsrk	298	1	0	refused	let _=labi_send(edit w:, edit dst:, b:, s: url, kind: 1)
+write.lsrk	300	0	1	refused	let _=labi_send(edit w:, edit dst:, b:, s: body, kind: 0)
+write.lsrk	304	1	0	equivalent	let _=labi_send(edit w:, edit dst:, b:, s: cursor, kind: 1)
+write.lsrk	305	1	0	equivalent	let _=labi_send(edit w:, edit dst:, b:, s: origin, kind: 1)
+write.lsrk	320	11	10	refused	let _=labi_field(edit w:, edit dst:, f:, b:, kind: 11)

@@ -47,14 +47,9 @@ fn crypto_compress(edit h: FixedArray[u64,8], edit w: FixedArray[u64,80]) -> uni
   h[6]=h[6]+%g
   h[7]=h[7]+%z
 
-// A separate prefix permits Ed25519 to hash R || A || M without
-// allocating a combined message. Two u32 lengths fit a u64 bit count.
-fn crypto_sha512(prefix, data: Slice[u8], short: bool, edit dst: Slice[u8]) -> u32:
-  facets no_gc, fuel
-  var h: FixedArray[u64,8]=fixed_new()
-  var size: u32=64
+fn crypto_sha512_start(short: bool,edit h: FixedArray[u64,8]) -> unit:
+  facets no_gc
   if short:
-    size=48
     h[0]=0xcbbb9d5dc1059ed8
     h[1]=0x629a292a367cd507
     h[2]=0x9159015a3070dd17
@@ -72,10 +67,19 @@ fn crypto_sha512(prefix, data: Slice[u8], short: bool, edit dst: Slice[u8]) -> u
     h[5]=0x9b05688c2b3e6c1f
     h[6]=0x1f83d9abfb41bd6b
     h[7]=0x5be0cd19137e2179
-  if dst.len<size: return 0
+
+// Hashes prefix || data as the bytes after `before` earlier ones. A part that
+// is not the last holds whole 128-byte blocks; the last is padded and closed
+// with the whole length. A separate prefix permits Ed25519 to hash
+// R || A || M without allocating a combined message.
+fn crypto_sha512_part(edit h: FixedArray[u64,8],prefix,data: Slice[u8],before: u64,last: bool) -> unit:
+  facets no_gc, fuel
   let lead=as_u64(prefix.len)
-  let total=lead+as_u64(data.len)
-  let blocks=as_u32((total+144)>>7)
+  let len=lead+as_u64(data.len)
+  let total=before+len
+  var pad: u64=0
+  if last: pad=144
+  let blocks=as_u32((len+pad)>>7)
   var w: FixedArray[u64,80]=fixed_new()
   var pos: u64=0
   for block in 0..<blocks:
@@ -85,15 +89,26 @@ fn crypto_sha512(prefix, data: Slice[u8], short: bool, edit dst: Slice[u8]) -> u
         var byte: u8=0
         if pos<lead:
           byte=prefix[as_u32(pos)]
-        else if pos<total:
+        else if pos<len:
           byte=data[as_u32(pos-lead)]
-        else if pos==total:
+        else if pos==len:
           byte=128
         word=(word<<8)|as_u64(byte)
         pos+=1
       w[i]=word
-    if block+1==blocks: w[15]=total<<3
+    if last and block+1==blocks:
+      w[14]=total>>61
+      w[15]=total<<3
     let _=crypto_compress(edit h:, edit w:)
+
+fn crypto_sha512(prefix, data: Slice[u8], short: bool, edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  var h: FixedArray[u64,8]=fixed_new()
+  var size: u32=64
+  if short: size=48
+  if dst.len<size: return 0
+  let _=crypto_sha512_start(short:,edit h:)
+  let _=crypto_sha512_part(edit h:,prefix:,data:,before: 0,last: true)
   for i in 0..<size:
     dst[i]=as_u8(h[i>>3]>>((as_u32(7)-(i&7))*8))
   return size

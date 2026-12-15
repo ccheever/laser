@@ -588,6 +588,16 @@ theorem strideHyps_sound {o o' : Oracle} {ρ : Env} {hyps : List LinIneq}
           simp [hypsHold, LinIneq.holds, evalTerms, envUpdate, hw, hneq, Int.neg_mul, heq]
           omega
         · contradiction
+      · simp only [evalExpr, show (d == 0) = false from by simp; omega, Bool.false_eq_true,
+          ScalarTy.isSigned, Bool.false_and, ↓reduceIte] at hEval
+        split at hEval
+        · simp only [EvalRes.ok.injEq] at hEval
+          have heq := hEval.1
+          rw [Int.tmod_eq_emod_of_nonneg hx] at heq
+          have bound := Int.emod_lt_of_pos (ρ src) (by omega : 0 < d)
+          simp [hypsHold, LinIneq.holds, evalTerms, envUpdate, hw]
+          omega
+        · contradiction
       · exact hypsHold_nil _
     · exact hypsHold_nil _
   · exact hypsHold_nil _

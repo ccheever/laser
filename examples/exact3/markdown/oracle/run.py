@@ -123,6 +123,7 @@ adapter=run(3,'bash','oracle/adapter/run.sh',expect=[
     '^matched exact-markdown runtime request','^matched llp-terminal runtime request',
     '^test llp_reader_.*ok','test apply_order .*ok','test preserve_edited_records .*ok',
     'test admission::abi_boundaries .*ok','test small_loan .*ok','test large_structured .*ok','test large_plain .*ok','test large_json .*ok',
+    'test audit_paragraph .*ok','test window_boundaries .*ok','test bounded_stream .*ok',
     'test wide_limits .*ok','^matched validation and both case mappings on','matched large 8506923','matched large 9000000','^matched emphasis 99996',
     '^refused .* adapter bypasses','^matched 1000000 generated inputs per typed entry'])
 # Unit module paths and doctest line numbers change when bodies move.

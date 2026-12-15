@@ -1,0 +1,43 @@
+"""Run the default kmutate sample on a fresh copy of a joined viewport."""
+import csv,json,os,shutil,subprocess,sys
+from pathlib import Path
+from collections import Counter
+
+def trial():
+    d=Path(os.environ['VP_AUDIT'])
+    root=Path(os.environ['VP_ROOT'])
+    private=(d/'private.txt').read_text().replace('pub fn test_', '@export_abi\npub fn test_')
+    src=d/'trial.lsrk'
+    src.write_text('\n'.join(Path(p).read_text() for p in (d/'order').read_text().splitlines())+'\n'+private)
+    subprocess.run([os.environ['LASER'],'build',src,'--target=wasm32','--release','--lean','-o',d/'trial.wasm'],check=True)
+    subprocess.run(['node','oracle/wasm.mjs',d/'trial.wasm',str(private.count('@export_abi'))],cwd=root,check=True)
+
+def main(files):
+    work=Path(os.environ['TMPDIR'])/'audit'
+    results=[]
+    for f in files:
+        d=work/f
+        src=d/'src'
+        src.mkdir(parents=True,exist_ok=True)
+        shutil.copy('order',d)
+        for p in Path('order').read_text().splitlines(): shutil.copy(p,src)
+        for p in [*Path('vendor/base').glob('*.lsrk'),*Path('vendor/contract').glob('*.lsrk'),Path('../types.lsrk'),Path('../sanitize/sanitize.lsrk')]:
+            shutil.copy(p,d)
+        (d/'private.txt').write_text('\n'.join(Path('oracle/'+p+'.lsrk').read_text() for p in ('private','limits')))
+        cmd='if [ -n "$LANE_ROOT" ]; then . "$LANE_ROOT/lane-env.sh"; fi; python3 -B "$VP_ROOT/oracle/audit.py" trial'
+        args=['kmutate',src/f,'--root',src,'--run',cmd,'--out',d/'faults.tsv']
+        env=dict(os.environ,VP_ROOT=str(Path.cwd()),VP_AUDIT=str(d),TMPDIR=str(d))
+        with (d/'log').open('w') as log:
+            p=subprocess.run(args,env=env,stdout=log,stderr=subprocess.STDOUT)
+        print((d/'log').read_text()[-1000:],flush=True)
+        assert p.returncode in (0,1) and 'unchanged copy passed' in (d/'log').read_text()
+        with (d/'faults.tsv').open() as fp:
+            rows=list(csv.DictReader(fp,delimiter='\t'))
+        assert rows
+        results.extend(rows)
+    print(Counter(row['result'] for row in results))
+    return any(r['result']!='refused' for r in results)
+
+if __name__=='__main__':
+    if sys.argv[1:]==['trial']: trial()
+    else: sys.exit(main(sys.argv[1:] or Path('order').read_text().splitlines()))

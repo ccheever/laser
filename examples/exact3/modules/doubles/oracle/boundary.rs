@@ -1,0 +1,88 @@
+// Additional adapter probes. The source test module supplies sample_schema.
+#[test]
+fn duplicate_and_protocol_boundaries() {
+    assert_eq!(
+        bounded_reorder_schedules(&[7], 1),
+        vec![vec![7], vec![7, 7]]
+    );
+    let model = BTreeMap::from([("p".into(), ("v".into(), Binding::Double))]);
+    let report = ProtocolCoverage::evaluate(&BTreeSet::from(["p".into()]), &model);
+    assert!(report.coverage_complete);
+    assert_eq!(
+        report.receipt_lines(),
+        vec!["verified assuming protocol p@v (double)"]
+    );
+}
+
+#[test]
+fn gap_and_callback_deadline() {
+    struct Callback;
+    impl L1Reducer for Callback {
+        fn initial_state(&self) -> ReducerState {
+            DemoReducer.initial_state()
+        }
+        fn step(
+            &self,
+            s: &ReducerState,
+            i: &ReducerInput,
+            _: &StepEnv,
+        ) -> (ReducerState, Vec<ReducerEffect>) {
+            let fx = match i {
+                ReducerInput::Call { request_id, .. } => vec![ReducerEffect::InvokeCallback {
+                    request_id: *request_id,
+                    callback_name: "cb".into(),
+                    args: Default::default(),
+                }],
+                _ => vec![],
+            };
+            (s.clone(), fx)
+        }
+    }
+    let mut door = ModuleDoor::new(
+        1,
+        1,
+        Target::Ios,
+        vec![sample_schema()],
+        SessionGrants::default(),
+        false,
+    )
+    .unwrap();
+    door.bind_package(
+        "@exact/demo",
+        "default",
+        Binding::Double,
+        BTreeSet::from(["core".into()]),
+        true,
+        PermissionState::Granted,
+    )
+    .unwrap();
+    let mut coords = HostCoordinatorRegistry::default();
+    let mut h = L1SessionHost::new("@exact/demo", "default", Binding::Double, Callback);
+    assert!(h.snapshot(&door).pending_requests.is_empty());
+    h.apply_input(
+        &mut door,
+        &mut coords,
+        ReducerInput::Gap {
+            stream_name: "ticks".into(),
+            dropped_count: 2,
+            first_lost_seq: 3,
+            last_lost_seq: 4,
+        },
+    )
+    .unwrap();
+    assert_eq!(h.pending_gaps["ticks"], 2);
+    let (ctx, _) = h
+        .call(
+            &mut door,
+            &mut coords,
+            "inspect",
+            Default::default(),
+            1,
+            CallOrigin::App,
+            false,
+            true,
+            None,
+        )
+        .unwrap();
+    assert_eq!(h.pending_callbacks[&ctx.request_id].deadline_ms, 50);
+}

@@ -9,6 +9,6 @@ export TMPDIR="$CARGO_TARGET_DIR/symbols/mutations"
 mkdir -p "$TMPDIR"
 result=0
 for file in "$@"; do
-    kmutate "$file.lsrk" --root . --max "${SAMPLES:-12}" --out "$TMPDIR/$file.tsv" --run 'SYMBOL_WORK="$KMUTATE_ROOT/work" bash check.sh mutant' || result=1
+    kmutate "$file.lsrk" --root . --jobs "${SYMBOL_MUTATION_JOBS:-1}" --max "${SAMPLES:-12}" --out "$TMPDIR/$file.tsv" --run 'SYMBOL_WORK="$KMUTATE_ROOT/work" bash check.sh mutant' || result=1
 done
 exit "$result"
