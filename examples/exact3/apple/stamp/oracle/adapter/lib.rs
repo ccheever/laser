@@ -20,7 +20,7 @@ pub fn clipboard_writer(p: &exact_plan::Plan, value: &serde_json::Value) -> Resu
         }
         false
     });
-    let bytes = serde_json::to_vec(value).unwrap();
+    let bytes = crate::wire::value_bytes(value);
     match ast::ast_clipboard(required, &counts, &bytes).unwrap() {
         0 => Ok(false),
         1 => Ok(true),

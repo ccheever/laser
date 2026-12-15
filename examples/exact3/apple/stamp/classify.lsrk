@@ -27,13 +27,7 @@ pub fn ast_key(scope: u32, key, value: Slice[u8], ibex, rust_off, deploy: bool) 
 	if ast_eq(a: key,b: b"worlds") and ast_eq(a: value,b: b"{}"): return 0
 	if ast_eq(a: key,b: b"link"):
 		if ast_eq(a: value,b: b"[]"): return 0
-		if value.len>0 and value[0]==91:
-			var cursor: FixedArray[u32,135]=fixed_new()
-			while true:
-				let tag=base_pull(s: value,edit state: cursor.as_mut_slice())
-				if tag==0 or tag>=16: break
-				if tag==6 and cursor[1]==1 and cursor[4]-cursor[3]==8:
-					if value.eq_at(cursor[3],b"\"sqlite\""): return 6
+		if value.len>0 and value[0]==91 and ast_value_has(s: value,manifest: false): return 6
 		return 7
 	if ast_eq(a: value,b: b"[]"):
 		if ast_eq(a: key,b: b"modules") or ast_eq(a: key,b: b"launch") or ast_eq(a: key,b: b"widgets") or ast_eq(a: key,b: b"live_activities"): return 0
