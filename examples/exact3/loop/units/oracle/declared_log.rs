@@ -51,4 +51,8 @@ fn lo_declared_cases() {
     }
     catalog.units[0].paths = vec![String::new()];
     let _ = catalog.undeclared("unlisted", &|_| false);
+    // Without an owner no package matches, not even an empty name.
+    let mut catalog = budget::lo_empty();
+    catalog.units.push(Unit { package: Some(String::new()), ..Default::default() });
+    let _ = catalog.undeclared("z", &|_| false);
 }

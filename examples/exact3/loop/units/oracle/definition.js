@@ -21,7 +21,7 @@ function check([id,info,readings,keys,[np,ne],text,expected,error]) {
   const flags=input(info,true), prices=input(readings,true), words=input(keys.slice(0,6),true)
   const paths=input(keys.slice(6,6+np),true)
   const exclusive=input(keys.slice(6+np,6+np+ne),true), requires=input(keys.slice(6+np+ne),true)
-  const bytes=input(tb), ident=input(ib), ends=input(Buffer.alloc(np*4+4,33))
+  const bytes=input(tb), ident=input(ib), ends=input(Buffer.alloc(np*4+4,33)), bad=input([0xff])
   const span=cursor, dst=cursor+8
   function key(i) {
     const word=BigInt(keys[i+6])
@@ -33,6 +33,13 @@ function check([id,info,readings,keys,[np,ne],text,expected,error]) {
     assert.equal(api.laser_lo_units_definition(flags,prices,words,paths,exclusive,requires,bytes,ends,ptr),0)
     return b.readBigUInt64LE(ptr)
   }
+  // Short info or words are refused before any check.
+  b.writeUInt32LE(info.length-1,flags+4)
+  assert.equal(call(np),0xffffffffffffffffn)
+  b.writeUInt32LE(info.length,flags+4)
+  b.writeUInt32LE(5,words+4)
+  assert.equal(call(np),0xffffffffffffffffn)
+  b.writeUInt32LE(6,words+4)
   if(np) {
     assert.equal(call(np-1),0xffffffffffffffffn)
     assert(b.subarray(ends+8,ends+8+np*4+4).every(x=>x===33))
@@ -68,12 +75,32 @@ function check([id,info,readings,keys,[np,ne],text,expected,error]) {
     message(answer.length)
     assert.deepEqual(b.subarray(dst+8,dst+8+answer.length),answer)
     assert.equal(b[dst+8+answer.length],33)
+    // Codes outside 1..22 have no message. A path that is not UTF-8 has no
+    // Rust spelling and is refused.
+    for(const other of [0,23]) {
+      b.writeUInt32LE(answer.length,dst+4)
+      assert.equal(api.laser_lo_units_definition_message(other,ident,span,dst,ptr),0)
+      assert.equal(b.readBigUInt64LE(ptr),0n)
+    }
+    if(kind===2) {
+      b.writeUInt32LE(b.readUInt32LE(bad),span)
+      b.writeUInt32LE(1,span+4)
+      b.writeUInt32LE(dst+8,dst)
+      b.writeUInt32LE(answer.length+64,dst+4)
+      assert.equal(api.laser_lo_units_definition_message(2,ident,span,dst,ptr),0)
+      assert.equal(b.readBigUInt64LE(ptr),0xffffffffffffffffn)
+    }
   }
 }
 let count=0
 for(const file of process.argv.slice(3)) {
   for(const line of fs.readFileSync(file,'utf8').split('\n').filter(Boolean)) {
-    check(JSON.parse(line,(k,v,ctx)=>typeof v==='number'&&!Number.isSafeInteger(v) ? BigInt(ctx.source) : v))
+    const row=JSON.parse(line,(k,v,ctx)=>typeof v==='number'&&!Number.isSafeInteger(v) ? BigInt(ctx.source) : v)
+    check(row)
+    // The same row with every text span moved three bytes later.
+    const [id,info,readings,keys,counts,text,expected,error]=row
+    const moved=keys.map(k=>BigInt(k)===0xffffffffffffffffn ? BigInt(k) : BigInt(k)+(3n<<32n))
+    check([id,info,readings,moved,counts,'xyz'+text,expected,error])
     count++
   }
 }

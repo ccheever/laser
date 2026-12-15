@@ -33,6 +33,14 @@ function check([[mask,sim,web,price],values,error]) {
   message(error.length)
   assert.equal(b.toString('utf8',p+8,p+8+error.length),error)
   assert.equal(b[p+8+error.length],33)
+  // Codes outside 1..3 have no message.
+  for(const other of [0,4]) {
+    b.fill(33,p+8,p+80)
+    b.writeUInt32LE(error.length,p+4)
+    assert.equal(api.laser_lo_units_limit_message(other,p,ptr),0)
+    assert.equal(b.readUInt32LE(ptr),0)
+    assert(b.subarray(p+8,p+80).every(x=>x===33))
+  }
 }
 let count=0
 for(const file of process.argv.slice(3)) {

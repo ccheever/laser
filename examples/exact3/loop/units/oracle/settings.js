@@ -54,6 +54,21 @@ function check([ids,checks,rows,tools,builds,resources,names,text,expected,error
   message(answer.length)
   assert.deepEqual(b.subarray(out+8,out+8+answer.length),answer)
   assert.equal(b[out+8+answer.length],33)
+  // Codes outside 1..7 have no message and leave the buffer alone.
+  for(const other of [0,8]) {
+    b.fill(33,out+8,out+9+answer.length)
+    b.writeUInt32LE(answer.length,out+4)
+    assert.equal(api.laser_lo_units_settings_message(other,id,out,ptr),0)
+    assert.equal(b.readBigUInt64LE(ptr),0n)
+    assert(b.subarray(out+8,out+9+answer.length).every(x=>x===33))
+  }
+  // A quoted command that is not UTF-8 has no Rust spelling.
+  if(code===1) {
+    const bad=input([0xff])
+    b.writeUInt32LE(answer.length+64,out+4)
+    assert.equal(api.laser_lo_units_settings_message(code,bad,out,ptr),0)
+    assert.equal(b.readBigUInt64LE(ptr),0xffffffffffffffffn)
+  }
 }
 let count=0
 for(const file of process.argv.slice(3)) {

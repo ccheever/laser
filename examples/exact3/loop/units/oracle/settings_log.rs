@@ -33,4 +33,15 @@ fn lo_settings_cases() {
         let result = lo_settings_reference(&mut units, &settings);
         lo_settings_log(&data, &result);
     }
+    // A blank reason after a valid one.
+    let mut units: Vec<Unit> = ["a", "b"]
+        .into_iter()
+        .map(|c| Unit { id: format!("r{c}"), check: c.into(), ..Default::default() })
+        .collect();
+    let mut settings = Settings::default();
+    settings.hourly_builds.insert("a".into(), "ok".into());
+    settings.hourly_builds.insert("b".into(), "\t".into());
+    let data = lo_settings_data(&units, &settings);
+    let result = lo_settings_reference(&mut units, &settings);
+    lo_settings_log(&data, &result);
 }

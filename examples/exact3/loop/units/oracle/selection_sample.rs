@@ -57,6 +57,10 @@ fn lo_selection_sample(seed: &mut u64, index: usize) -> LoSelectionFixture {
         }
         paths.insert(path);
     }
+    // Timing data is matched exactly, so a dotted spelling is a source path.
+    if index % 16 == 9 {
+        paths.insert("./loop/tables/recorded.jsonl".to_owned());
+    }
     for _ in 0..n {
         let gate = match next() % 3 {
             0 => None,
