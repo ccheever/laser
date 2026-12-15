@@ -64,12 +64,17 @@ The seed-1 reruns across the six implementation files refused 64 of
 the mounted projection once. Removing its redundant second role test
 reduced its candidate count from eleven to five, all five refused.
 
+The first extended catalogue sample still used the older private test
+copy. It missed two native-role comparisons. The added image, desktop
+and admission boundaries caught both edits. The complete rerun left
+only the same equivalent child search.
+
 ## Integration evidence
 
 The default gestures build produced 246 matching stock and adapted
 observations and seven passing tests on each side. The replay compiled
 242 functions on native O3, ASan/UBSan, Pilot and Wasm. All thirteen
-focused faults were rejected. Suppressing each of eleven active K
+focused faults were rejected. Suppressing each of twelve active K
 entry points separately changed a public vector in every case. The
 native and admission profile is an additional run, with the same eleven
 tests passed by stock and adapted implementations. These test sets overlap.

@@ -5,62 +5,62 @@
   "commands": [
     {
       "command": "$LASER build shot.lsrk --release --lean --static-lib ./libshot.a --emit-abi ./abi --symbol-prefix appleshot_ --json",
-      "seconds": 0.364,
+      "seconds": 0.358,
       "exit": 0
     },
     {
       "command": "cargo test --offline --locked -p exact-apple-session --features gestures --lib snapshot_tests",
-      "seconds": 7.075,
+      "seconds": 7.879,
       "exit": 0
     },
     {
       "command": "cargo build --offline --locked -p exact-apple-session --features gestures --example shot_vectors",
-      "seconds": 5.526,
+      "seconds": 4.828,
       "exit": 0
     },
     {
       "command": "$CARGO_TARGET_DIR/debug/examples/shot_vectors",
-      "seconds": 0.272,
+      "seconds": 1.508,
       "exit": 0
     },
     {
       "command": "cargo clean --offline --locked -p exact-apple-session",
-      "seconds": 0.563,
+      "seconds": 0.353,
       "exit": 0
     },
     {
       "command": "cargo test --offline --locked -p exact-apple-session --features gestures --lib snapshot_tests",
-      "seconds": 8.319,
+      "seconds": 8.523,
       "exit": 0
     },
     {
       "command": "cargo build --offline --locked -p exact-apple-session --features gestures --example shot_vectors",
-      "seconds": 5.832,
+      "seconds": 5.178,
       "exit": 0
     },
     {
       "command": "$CARGO_TARGET_DIR/debug/examples/shot_vectors",
-      "seconds": 0.224,
+      "seconds": 0.854,
       "exit": 0
     },
     {
       "command": "$LASER test exercise.lsrk --json",
-      "seconds": 10.429,
+      "seconds": 7.995,
       "exit": 0
     },
     {
       "command": "$LASER build exercise.lsrk --target=wasm32 --release --lean -o exercise.wasm",
-      "seconds": 3.037,
+      "seconds": 2.902,
       "exit": 0
     },
     {
       "command": "node $APPLE/oracle/wasm.js exercise.wasm",
-      "seconds": 0.119,
+      "seconds": 0.188,
       "exit": 0
     },
     {
       "command": "$LASER test faults.lsrk --json",
-      "seconds": 27.454,
+      "seconds": 27.498,
       "exit": 1
     }
   ],
@@ -68,10 +68,10 @@
   "build": {
     "opt": "-O3",
     "verification_mode": "lean4",
-    "lean_approved": 317
+    "lean_approved": 320
   },
   "lean": {
-    "approved": 317,
+    "approved": 320,
     "residual": 461
   },
   "stock": 7,
@@ -85,6 +85,7 @@
     "apple_snapshot_mask": 138,
     "apple_snapshot_modal": 36,
     "apple_snapshot_observe": 12,
+    "apple_snapshot_ordinal": 3,
     "apple_snapshot_parent": 138,
     "apple_snapshot_place": 138,
     "apple_snapshot_presentation": 38,
@@ -98,6 +99,7 @@
     "apple_snapshot_mask": "vectors",
     "apple_snapshot_modal": "vectors",
     "apple_snapshot_observe": "vectors",
+    "apple_snapshot_ordinal": "vectors",
     "apple_snapshot_parent": "vectors",
     "apple_snapshot_place": "vectors",
     "apple_snapshot_presentation": "vectors",
@@ -115,7 +117,7 @@
       "pilot"
     ],
     "failures": [],
-    "elapsed_ms": 10413.374
+    "elapsed_ms": 7983.68
   },
   "wasm": 242,
   "faults": {

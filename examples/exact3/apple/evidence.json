@@ -269,7 +269,7 @@
       "pilot"
     ],
     "failures": [],
-    "elapsed_ms": 4807.135
+    "elapsed_ms": 3453.013
   },
   "portable_wasm": 311,
   "admission_tests": {
@@ -284,7 +284,7 @@
       "pilot"
     ],
     "failures": [],
-    "elapsed_ms": 9807.242
+    "elapsed_ms": 8114.12
   },
   "admission_wasm": 11,
   "seeds": [
