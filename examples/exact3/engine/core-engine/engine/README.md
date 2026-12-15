@@ -266,3 +266,14 @@ the event secure. Action 3 asks for development details. Finish with
 fence. ce_back_read requests the top visit after the dialog probe.
 Skip the read for a blocked dialog, an unlinked router or a fence
 without a visit. ce_back_dropped decides whether to dispatch.
+
+## Data admission
+
+Start ce_usage at zero. The data link is required for either inquiry.
+For the viewport request set viewport true. For reply authority pass
+false. Return 0 for no or 1 for yes. Requests 2 and 3 read whether
+the resource and fetch tables contain rows. On 4 read the key from
+ce_usage_key into a 32-byte loan and supply membership in the counts
+map. On 5 supply the u64 view count. On 6+i supply the UTF-8 package
+of view i. The u64 maximum signals invalid storage, count or cursor.
+Release the count and package loans when the inquiry completes.

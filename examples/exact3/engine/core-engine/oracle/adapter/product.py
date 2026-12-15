@@ -20,6 +20,7 @@ fn ce_plan_tabs(plan: &exact_plan::Plan) -> u32 {
                   '        let sample = sample(host.viewport)',
                   Path('oracle/adapter/selection.rs').read_text())
     text += '\n' + Path('oracle/adapter/detail.rs').read_text()
+    text += '\n' + Path('oracle/adapter/usage.rs').read_text()
     text = splice(text, '        let sample = sample(host.viewport)', '        Self::build_shell(', '''
         let v = host.viewport;
         match ce_bindings::ce_product(v.width.to_bits(), v.height.to_bits(), v.font.to_bits()).unwrap() {
@@ -32,10 +33,11 @@ fn ce_plan_tabs(plan: &exact_plan::Plan) -> u32 {
 ''')
     text = replace(text, '(DATA && used.contains_key("resource.exactViewport"))',
                    '''(ce_bindings::ce_product_loans(DATA, EDITS, ROUTES, cfg!(exact_native),
-                    false, false, DATA && used.contains_key("resource.exactViewport"), false).unwrap() & 4 != 0)''')
+                    false, false, ce_usage(DATA, None, used), false).unwrap() & 4 != 0)''')
     text = replace(text, 'if links.routes.is_some() && plan.router.is_some() {', '''let loans = ce_bindings::ce_product_loans(DATA, EDITS, ROUTES, cfg!(exact_native),
             links.routes.is_some(), plan.router.is_some(), false, false).unwrap();
         if loans & 1 != 0 {''')
+    text = replace(text, 'exact_core_route::canonical_url(plan, None)', 'ce_route::canonical_url(plan, None)')
     text = replace(text, 'let scene = match EDITS || ROUTES {', 'let scene = match loans & 2 != 0 {')
     text = splice(text, '        let choices = SELECT & links.property_mask;', '        let sites = publication::Sites::new(', '''
         let mut tabs = None;
@@ -50,7 +52,7 @@ fn ce_plan_tabs(plan: &exact_plan::Plan) -> u32 {
         }
         let window = make_window(used);
         let retain = ce_bindings::ce_product_loans(DATA, EDITS, ROUTES, cfg!(exact_native),
-            false, false, false, DATA && exact_core_plan::uses_data(plan, used)).unwrap();
+            false, false, false, ce_usage(DATA, Some(plan), used)).unwrap();
         let reply_epoch = (retain & 8 != 0).then_some(epoch.clone());
 ''')
     return text

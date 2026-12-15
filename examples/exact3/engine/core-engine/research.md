@@ -1133,3 +1133,24 @@ checks all 4,096 target and drop observations drawn from the native
 development build with fences. Test doubles implement the called
 effects. The probe checks the scheduler, leaving the semantics of
 the effects with their respective groups.
+
+## Constructor dependencies at 3b5476346
+
+The product constructor now uses the same vendored core-route resolver
+as launch. Admission mode 2 validates the table without selecting a
+path. Eight changes of the routed saved-image plan include an absent
+router, duplicate names and patterns, a non-path pattern, a tab,
+two notfound markers and an empty table. Four calls refused. The
+reference, the thin adapter and K agree on the success bytes or on
+the reason, detail and fix. See oracle/admission-comparison.json.
+
+The core-plan group table still assigns admission_support.rs to
+admission. That group has yet to publish cp_uses_data. The temporary
+ce_usage implementation in engine/resources.lsrk mirrors needs_data
+and uses_data. Replace the data inquiry with the upstream operation
+once available. The viewport inquiry belongs to core-engine. The
+probe compiles the stock predicate against logged table loans. It
+varies the product link, count keys, resource and fetch presence,
+package prefix and position of the first matching view. K requests
+exactly the same reads in all 1,600 cases. The bridge still lends
+the admitted plan and performs the requested count and string reads.

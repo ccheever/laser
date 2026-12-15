@@ -17,6 +17,7 @@ import resources
 import selection
 import query
 import dispatch
+import usage
 from sides import literal
 from stack import boolean, driver
 
@@ -115,7 +116,7 @@ fn test_ce_life_read_effects() -> bool:
 		if not ce_check_reads(flags:data.read_u32_le(at),count:data.read_u64_le(at+4),expected:data.read_u32_le(at+12),order:data.read_u64_le(at+16)): return false
 	return true
 """
-    return tests + measure.tests() + post.tests() + clock.tests() + turn.tests() + resources.tests() + selection.tests() + query.tests() + dispatch.tests()
+    return tests + measure.tests() + post.tests() + clock.tests() + turn.tests() + resources.tests() + selection.tests() + query.tests() + dispatch.tests() + usage.tests()
 
 
 def mutations():
@@ -130,7 +131,7 @@ def mutations():
         ('suspended arm', 'if op==10: return 7 // no arm', 'if op==10: return 3 // no arm'),
         ('suspended reply', 'return 8 // session check', 'return 4 // session check'),
         ('hold completions', 'if op==13: return 9 // hold', 'if op==13: return 10 // hold'),
-    ] + dispatch.mutations() + query.mutations() + selection.mutations() + resources.mutations() + turn.mutations() + [
+    ] + usage.mutations() + dispatch.mutations() + query.mutations() + selection.mutations() + resources.mutations() + turn.mutations() + [
         ('session tag', 'if tag==3: return 9', 'if true: return 9'),
         ('reserve sentinel', 'if start>=SC_NONE-size:', 'if start>SC_NONE-size:'),
         ('double or copy', 'capacity<2147483647 and capacity*2>=end', 'capacity<2147483647 or capacity*2>=end'),
@@ -263,6 +264,8 @@ def main():
         return
     c.source_check()
     assert harvest() == text
+    uses = (base / 'usage.jsonl').read_text()
+    assert usage.capture(c) == uses
     queued = (base / 'dispatch.json').read_text()
     assert dispatch.capture(c) == queued
     answers = (base / 'query.jsonl').read_text()
@@ -279,6 +282,7 @@ def main():
     assert post.capture(c) == events
     assert measure.capture(c) == (base / 'measure.jsonl').read_text()
     c.build('lifecycle', source)
+    assert usage.capture(c, adapted=True) == uses
     assert dispatch.capture(c, adapted=True) == queued
     assert query.capture(c, adapted=True) == answers
     assert selection.capture(c, adapted=True) == chosen
@@ -289,10 +293,27 @@ def main():
     assert measure.capture(c, adapted=True) == (base / 'measure.jsonl').read_text()
     entry = c.replay('lifecycle', source, tests, mutations())
     counts = [json.loads(row)[0] for row in text.splitlines()]
-    entry.update(dispatches=sum(record["rows"] for record in json.loads(queued)["digests"]), queries=len(answers.splitlines()), lifecycle_requests=counts.count("request"), selection_traces=len(chosen.splitlines()), resource_traces=len(saved.splitlines()), journal_traces=len(journals.splitlines()), clock_traces=len(turns.splitlines()), post_requests=len(events.splitlines()), measurements=len((base / 'measure.jsonl').read_text().splitlines()),
-                 read_traces=counts.count('reads'), wakes=counts.count("wake"), products=counts.count("product"), tabs=counts.count("tabs"), samples=counts.count("admit"), operations=counts.count("life"), queue=counts.count("queue"),
-                 revisions=counts.count("revision"), opens=counts.count("open"), kept=counts.count("kept"), selections=counts.count("selection"), retirement='observed public trace and private order tests')
-    entry['commands'] += ['rustc engine/oracle/dispatch.rs with stock run then K in eight configurations',
+    entry.update(
+        public_observations=len(counts),
+        usage_traces=len(uses.splitlines()),
+        dispatches=sum(record["rows"] for record in json.loads(queued)["digests"]),
+        queries=len(answers.splitlines()),
+        lifecycle_requests=counts.count("request"),
+        selection_traces=len(chosen.splitlines()),
+        resource_traces=len(saved.splitlines()),
+        journal_traces=len(journals.splitlines()),
+        clock_traces=len(turns.splitlines()),
+        post_requests=len(events.splitlines()),
+        measurements=len((base / 'measure.jsonl').read_text().splitlines()),
+        read_traces=counts.count('reads'), wakes=counts.count("wake"),
+        products=counts.count("product"), tabs=counts.count("tabs"),
+        samples=counts.count("admit"), operations=counts.count("life"),
+        queue=counts.count("queue"), revisions=counts.count("revision"),
+        opens=counts.count("open"), kept=counts.count("kept"),
+        selections=counts.count("selection"),
+        retirement='observed public trace and private order tests')
+    entry['commands'] += ['rustc engine/oracle/usage.rs with stock predicates then K',
+                          'rustc engine/oracle/dispatch.rs with stock run then K in eight configurations',
                           'rustc engine/oracle/query.rs with stock sync then K in four products',
                           'rustc engine/oracle/selection.rs with stock product and projection then adapter',
                           'rustc engine/oracle/resources.rs with stock open methods and resource predicate then adapter',

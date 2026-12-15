@@ -8,7 +8,7 @@ Merge 95645d51d brought state, windows, fields, native and snapshot.
 Merge d45a2a5d3 updated all five groups.
 The requests in NOTES.md need no changes to the shared declarations. Neither lead group is marked done.
 
-## Coverage by highest rung at 2cd2451f3
+## Coverage by highest rung at 3b5476346
 
 | Rung | Files | Rust lines | Scope |
 | --- | ---: | ---: | --- |
@@ -632,3 +632,24 @@ comparisons. The engine reported 253 approvals and 196 residuals per
 target. Two focused tests passed on every arm and Wasm. All seven
 targeted changes failed value tests. See
 engine/oracle/dispatch-comparison.json.
+
+## Constructor and data admission
+
+The merge at 3b5476346 brought the compiler sources and additional
+windows audit probes. Group interfaces, manifests, K and ledgers are
+unchanged. The joined graph including synchronous and event lookup
+decisions verified and built on 9d7587d8 with 9,125 approvals and
+7,968 residuals per target. The sync engine run passed 36 tests on
+all arms and Wasm and rejected all 150 changes.
+
+The route comparison with eight table cases passed 33 tests on each
+native arm and Wasm and rejected three changes. It compared one
+million URLs and one million byte admissions again. The K-backed
+constructor validator matched every new table case including four
+refusals. See oracle/admission-comparison.json.
+
+The usage fixture initially failed LSR1002 and LSR1013 on rebinding
+a returned view. The scalar result rewrite is in BLOCKERS.md.
+Three focused tests passed on three arms and Wasm, and all seven
+usage mutations failed value tests. Both builds reported 257 approvals
+and 200 residuals. See engine/oracle/usage-comparison.json.
