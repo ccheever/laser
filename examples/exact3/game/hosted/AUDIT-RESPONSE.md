@@ -74,7 +74,55 @@ O(n log n) key comparisons and constant auxiliary sorting space.
 keys, duplicates and both orders of a formed/formless collision. The
 native check builds 1,000 and 5,000 descending declarations and verifies
 every lookup and id. It records timing samples in `grammar.log.stderr`.
-Elapsed time on a shared machine is diagnostic only.
+After one warmup the median of 12 measurements was 0.258 ms at 1,000
+and 1.492 ms at 5,000. Increasing the field count fivefold increased
+median construction time by a factor of 5.78. Timings include construction of the key buffer, K calls and
+the in-place sort. Elapsed time on a shared machine is diagnostic only.
+
+## Mutation results
+
+The required survey used seed 731 and 40 mutations per implementation
+file. Tests refused 278 of 280 changes. The two equivalent comparisons
+concerned an empty remainder at a section boundary and the nonzero
+length of a successfully printed number. All 40 publication mutations
+were refused. The independent M02, M10 and M12 changes are also
+permanent directed faults in the full check.
+
+### Additional mutation sample
+
+Alongside the sample in `check.sh`, the following command ran once per
+implementation file in a copy of the same source. The command inside
+each copy joins its own K and replays the committed vectors. The
+original tree only identifies which declarations changed for test
+selection.
+
+```sh
+for file in *.lsrk; do
+    HW_SOURCE="$PWD" kmutate "$file" --root . --run "./oracle/fault.sh $file" \
+        --max 20 --jobs 1 --seed 61215 --timeout 100
+done
+```
+
+The final repeat rejected 137 of 140 samples. Three equivalent changes
+were elapsed time at equal timestamps, saturating addition at exact
+capacity and the sign check on a successful end offset. All three are
+listed in [the exceptions](mutation-survivors.tsv). None timed out.
+Earlier samples led to explicit tests for presentation flags, retry and
+withdrawal, key charging, destination capacity, object opening and empty
+names. Both binary searches now have a bound of 32 probes, enough to
+halve any u32 range. The directed tests also perturb both stop conditions.
+
+## Verified archive
+
+The standalone and full runs used a fresh Git archive of
+`a17df541fcb60c6eec3f0688fe033ba43f4b2f80`. Both Rust tree variables
+were unset in the standalone run. All 75 files retained identical
+SHA-256 digests and modification times. Only documentation and the
+recorded evidence changed afterward. The macOS arm64 run passed 253
+three-arm tests, 239 compact rows, 47 distinct original hosted tests
+and 19 dependent tests. All 52 individually skipped native bindings
+failed their selected tests. All 40 directed faults failed a named
+test, including M02, M10 and M12. Linux x86-64 was unavailable here.
 
 ## Reproduction
 

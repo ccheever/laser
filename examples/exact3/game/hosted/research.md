@@ -178,7 +178,9 @@ reach that change. If no test reaches it, the full suite runs. Additional
 fixed mutations must produce an actual three-arm test failure. The
 [evidence](evidence.json) separates the randomized sample and the
 directed faults. An additional development sweep using seed 61215
-tested 20 mutations per file. The two searches now use bounded loops
+tested 20 mutations per file. The main run rejected 278 of 280 changes
+and the extra run rejected 137 of 140. Every survivor was equivalent.
+The samples can overlap. The two searches now use bounded loops
 so a changed termination comparison produces a failing case. New cases
 check the presentation flag independently of thermal pressure and
 exercise every buffer length through a complete one-key record. A
@@ -194,8 +196,17 @@ extra trailing byte masked the corrupted tag. The new tests use a valid
 trailing data. Further cases cover short scatter windows, nested nonfinite
 numbers, escaped key charges, retention, a reused world and a half-tick
 clock phase. The [exceptions](mutation-survivors.tsv) give an invariant
-for each equivalent change, including a historical scan-end comparison.
+for each equivalent change, including the strictly positive end of a parsed member value.
 The check rejects unlisted survivors and timeouts.
+
+## Reverse-order declaration timing
+
+The native generator appends descending field names and orders the table
+once. Each run reports raw nanoseconds in the scratch file
+`grammar.log.stderr`. After one warmup, medians across 12 rounds were
+0.258 ms at 1,000 fields and 1.492 ms at 5,000 fields. The 5.78 ratio
+describes this run. The complexity bound follows from the heap traversal
+and the single merge pass. Lookups are verified after timing.
 
 ## Timing and memory
 
