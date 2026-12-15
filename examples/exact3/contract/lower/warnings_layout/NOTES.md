@@ -7,7 +7,7 @@ the manifest and the lead's frozen types via `join.import_records`.
 Keep `sources.txt` in order. The num modules, contract syntax declarations
 and lexer text coincide with the existing vendors. Deduplicate as in
 `oracle/groups.py`. The additional syntax spelling module follows them.
-The lane compiler is `9d7587d8ff26367b49c573e7b913cfbdd79e2d64`.
+The compiler pin and binary hash for the run are in evidence.json.
 
 The diagnostics group schedules visits, applies suppression and merges
 the returned warnings. Use `cl_warnings_layout` on a borrowed projection

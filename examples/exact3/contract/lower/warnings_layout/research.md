@@ -96,6 +96,7 @@ release static library. The adapter cost includes environment checks,
 allocation, producer projection, copying and publication. This measures
 one hosted path. It cannot isolate compiler or visitor time.
 
+The timing baseline predates the adapter size checks added for audit.
 The first [raw run](oracle/bench-first.tsv) reported a uniform 44,372 KiB
 peak inherited from the Python driver. The [repeat](oracle/bench.tsv)
 uses GNU time to measure the same compiled test binary and adds a
@@ -153,7 +154,7 @@ branch or arbitrary producer tree is covered.
 
 The original 205 active lower tests passed with 47,210 calls into K.
 Cargo ignored three full-width operand tests by default. The five
-constructed families passed through the same Rust surface with 1,246
+constructed families passed through the same Rust surface with 1,259
 calls covering every operation and no answers missing from the
 reference table. The two counts add up to the live capture count.
 The generated ABI also passed a direct replay of all distinct inputs.
@@ -172,7 +173,7 @@ lowering groups. See [the evidence](evidence.json) and [lead notes](NOTES.md).
 
 I separately ran the generated integration workspace's original
 `operand_limits` test binary with `--ignored` and one test thread. All
-three full-width tests passed in 162.86 s and the trace recorded four
+three full-width tests passed in 173.26 s and the trace recorded four
 additional horizontal-flex calls. These cases are separate from the
 default Cargo and harvest counts.
 
@@ -206,3 +207,13 @@ assigned visitors. The adapter checks the combined row and text byte
 count before building the projection and reserves the top two reply
 lengths for invalid input and retry. Overflow tests use arithmetic on
 the limiting values without an allocation of that size.
+
+On Linux x86-64 I ran the full check in a fresh extraction of
+`git archive HEAD` at dc0bd8ce8. A manifest of content hashes, symlink
+targets and modes for all 41,670 archived files compared equal after
+the full check and another `./check.sh k` with `RUST_TREE` unset.
+The check takes both pins from the environment, records the compiler
+binary hash and queries rustc. Each of the five shared base modules
+matched snapshot 006. The lead's 225-input join separately built with
+12,455 of 20,431 Lean sites approved. No macOS host was available for
+a second execution.
