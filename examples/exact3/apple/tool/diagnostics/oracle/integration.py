@@ -44,6 +44,12 @@ def publish(result,baseline=False):
     result["panics"]=[line[:1200] for name,line in re.findall(
         r"thread '([^']+)' [^\n]*panicked at [^\n]+:\n([^\n]+)",log) if name in failures]
     result["errors"]=re.findall(r"^Error: (.{1,1200})",log,re.M)
+    # Keep diagnostics reproducible without embedding checkout paths.
+    for key in ("errors","panics"):
+        result[key]=[line.replace(str(overlay.tree)+"/","") for line in result[key]]
+    if "summary" in result:
+        summary=re.search(r"^error: \d+ targets failed:.*",log,re.M|re.S)
+        result["summary"]=summary[0] if summary else "\n".join(result["failures"])
     path=Path("baseline.json" if baseline else "integration.json")
     path.write_text(json.dumps(result,indent=2)+"\n")
     if result["status"] or not targets or not all(targets.values()) or result["failed"]:
