@@ -103,3 +103,20 @@ the K invalid-input sentinel and leave the destination untouched.
 The negative control now runs every FX test, including ignored tests
 and doctests. A compilation failure, a missing verdict or a passing
 emitter history test fails the control.
+
+## File mutation results
+
+All 14 implementation files passed their unchanged controls. types.lsrk
+contained no eligible sites. The other 13 each received 40 seed-1 edits.
+Of the first 499 refusals, two were timeouts inside the test command.
+The mutant at admission.lsrk line 46 never fills the first pivot slot
+and the mutant at owner.lsrk line 18 never finishes emptying the arena.
+The outer kmutate process reported no timeouts.
+
+All 21 initial survivors were reconstructed and retested. The new
+private-state probes caught seven more admission edits and five shader
+edits. The final accounting is 509 non-timeout refusals, two hangs
+and nine edits with identical outputs. mutation-survivors.tsv records
+each identical result by file, line and column, including the reverse
+shortcut whose removal can cost more comparisons. The reports in
+oracle/sweeps and oracle/rechecked.tsv preserve the two stages.
