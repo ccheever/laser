@@ -99,7 +99,7 @@
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "lead": {
     "path": "checks/evidence.json",
-    "sha256": "3ccad70a199c54e4f408e5c533fae63c5704cd213fff2ab2196ab570b12b0364",
+    "sha256": "e731ced6d7c9bb054d4532604f150c407dd1b6f394587b290abce4939c9c2c61",
     "command": "./checks/check.sh",
     "rung1": {
       "commands": [
@@ -150,8 +150,8 @@
         "ses_body_storage",
         "ses_float_key"
       ],
-      "wasm": 281,
-      "passed": 281,
+      "wasm": 283,
+      "passed": 283,
       "arms": [
         "native-o3",
         "native-asan-ubsan",

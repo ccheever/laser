@@ -19,17 +19,21 @@ cases and failure output are in checks/evidence.json.
 
 ## Results
 
+* The inventory check accounted for each Rust file exactly once.
+  All 49 shared declarations passed laser check for native64 and wasm32.
 * Native64 and wasm32 each had 247 Lean approvals and 252 residual sites.
-  All 281 tests passed on native O3, ASan/UBSan, Pilot and wasm32 via Node.
-  There were 273 regenerated Rust vectors and eight private checks.
+  All 283 tests passed on native O3, ASan/UBSan, Pilot and wasm32 via Node.
+  There were 273 regenerated Rust vectors and ten private checks.
 * All three request entry points matched one million generated inputs
   apiece. All 1,112,064 Unicode scalar values matched in both positions.
 * All 24 targeted K mutations and 18 skipped adapter calls were detected.
-  The separate kmutate sample refused 18 of 20. Both equivalent
-  survivors are accounted for in checks/mutation-survivors.tsv.
+  The separate kmutate sample refused 19 of 20. The equivalent
+  survivor is accounted for in checks/mutation-survivors.tsv.
 * The 11 paired samples for owned failure messages gave a median
   paired overhead of 54.1% for K. Each process peaked at 1.5 MiB RSS.
   See checks/bench.json for raw samples.
+* The repository gate passed all seven budget categories, 22 cap tests,
+  issue format and 1,709 references with zero errors or unchecked items.
 
 ## Open integration gate
 
