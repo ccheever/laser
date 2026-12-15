@@ -58,3 +58,4 @@ surface.lsrk
 configure.lsrk
 terminal.lsrk
 dimensions.lsrk
+vendor/engine/core-layout/math.lsrk

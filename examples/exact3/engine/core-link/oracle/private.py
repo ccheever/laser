@@ -24,6 +24,9 @@ pub(crate) fn probe_blur(v:&[Option<f32>])->Option<f32> {
 ''',
         'lib':'''
 pub use grid::configured;
+pub fn resolve_font(id:u32)->Option<exact_core::layout_seam::FontCalculation>{
+    style::math::resolve_font(id,[321.5,753.25],17.25,19.)
+}
 pub fn intern_dimension(d:exact_kernel_style::Dimension)->u32{style::probe_intern(d)}
 pub fn terminal_parts(p:&Plan)->Result<(String,bool),String>{emit_for(p,true,false,false,None,false,false)}
 pub fn box_supports(id:u16)->bool{style::probe_box(id)}

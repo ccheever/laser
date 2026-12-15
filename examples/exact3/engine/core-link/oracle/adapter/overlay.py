@@ -125,6 +125,11 @@ def prepare(root,rust,work):
     math=(base/'math.rs').read_text()
     for name,arg in [('reads_env','ops'),('format_op','op')]:
         math=body(math,name,f'crate::bridge::{name}({arg})')
+    shared=root/'vendor/engine/core-layout/oracle/adapter'
+    with (src/'bridge.rs').open('a') as f:
+        f.write('pub use font_math::eval_font_ops; mod font_math { use super::MathOp; use ::cl_abi::ffi as cl_abi; use exact_core::layout_seam::FontCalculation;\n')
+        f.write((shared/'font.rs').read_text()+(shared/'eval.rs').read_text()+'}\n')
+    math=math.replace('exact_core_layout::math::eval_font_ops(', 'crate::bridge::eval_font_ops(')
     start=math.index('        if usize::from(fixed)')
     math=math[:start]+'        crate::bridge::combine(self as u32,ops,fixed)'+math[math.index('\n    }',start):]
     math=math[:math.index('pub(super) fn intern(')]+math[math.index('pub(crate) fn resolve_font('):]
