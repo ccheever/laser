@@ -531,3 +531,24 @@ carrier. Its six failing targets all produced the same messages and
 suite counts on the pin. Neither run reported a dependency collision
 in those targets. To reproduce, start with an empty target directory
 and keep each Cargo cache in its original workspace.
+
+## Unfiltered iOS dependent
+
+The simulator standard library was available to rustc 1.100.1 on
+this run. With the short scratch path the unfiltered library passed
+44, failed one and ignored 38. I reran the failing resident test alone
+after restoring production sources, removing the generated build
+script and comparing the test to the pin. Both runs exited 101 at
+session/ios/src/resident_tests.rs line 723. Removing just the temporary
+directory and process ID left identical forma-unreadable messages.
+The test removes the captured design and expects the text “captured
+compiler input design/ink.forma:” and recovery advice. Both versions
+return the scratch path and OS error 2. See ios-library.json for the
+commands, outcomes and normalized diagnostics. The full macOS dependent
+passed. None of the seven failing Apple tests or this iOS assertion
+is in the six assigned files.
+
+The final survey refused all 180 sampled changes. The 29 targeted
+API faults and eight codec faults failed named assertions. The 893
+diagnostic tests passed on the three native arms and Wasm. All 12
+million generated comparisons matched. No source row is partial.
