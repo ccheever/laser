@@ -186,7 +186,6 @@ fn ratios() {
 use exact_kernel_style::ratio::AspectRatio;
 
 mod pixel {
-    use exact_num::css_f64 as parse_css_number;
     include!("pixel.inc");
 }
 

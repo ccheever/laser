@@ -195,7 +195,7 @@
       "stderr_outputs": 5,
       "broken_stream": 1,
       "lines": 1324,
-      "private_pixel_oracle": "reference include, not a direct adapter call"
+      "private_pixel_adapter": 197
     }
   },
   "wasm32": {

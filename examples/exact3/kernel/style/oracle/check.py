@@ -59,7 +59,7 @@ def harvest():
     shutil.copy(oracle/"harvest.rs", examples)
     # Private helper in the same source, outside the public Rust surface.
     style = (w/"kernel/style/src/style.rs").read_text()
-    (examples/"pixel.inc").write_text(re.search(
+    (examples/"pixel.inc").write_text("use exact_num::css_f64 as parse_css_number;\n"+re.search(
         r"(?ms)^pub\(crate\) fn parse_pixel_length.*?^}",style)[0]+"\n")
     data = cargo("stock","run","-p","exact-kernel-style","--example","harvest")
     stage["vector_sha256"] = hashlib.sha256(data.encode()).hexdigest()
@@ -121,16 +121,16 @@ def replay(body, cases):
 
 def adapter_replay(env):
     # Reuse the oracle to compare the adapter directly, outside the test suites.
-    # The pixel include is the unchanged oracle helper in both executables.
+    # Exercise the exact same pixel forwarder that the patched module uses.
     examples = work/"integrated/kernel/style/examples"
     examples.mkdir(exist_ok=True)
-    for name in ["harvest.rs","pixel.inc"]:
-        shutil.copy(work/"stock/kernel/style/examples"/name,examples)
+    shutil.copy(oracle/"harvest.rs",examples)
+    shutil.copy(oracle/"adapter/pixel.rs",examples/"pixel.inc")
     text = cargo("integrated","run","-p","exact-kernel-style","--example","harvest",env=env)
     assert text==(oracle/"vectors.txt").read_text(), "Rust overlay vector drift"
     return dict(stderr_outputs=report["setup"]["vectors"]["diagnostic"],
                 broken_stream=int(os.name=="posix"), lines=len(text.splitlines()),
-                private_pixel_oracle="reference include, not a direct adapter call")
+                private_pixel_adapter=report["setup"]["vectors"]["length"])
 
 
 def check():
@@ -188,7 +188,7 @@ def check():
         stage["stock"]=suites(cargo,"stock",None,{})
         stage["parse_calls"]={}
         stage["overlay"]=suites(cargo,"integrated",env,stage["parse_calls"])
-        assert stage["stock"]==stage["overlay"]
+        assert stage["stock"]==stage["overlay"]=={"exact-kernel-style":153,"exact-svg-file":30}
         assert all(stage["parse_calls"]["exact-kernel-style"].values())
         assert sum(stage["parse_calls"]["exact-svg-file"].values())>0
         stage["adapter_replay"] = adapter_replay(env)

@@ -155,7 +155,7 @@ completions, including a split scalar. Synthetic failure, cancellation
 and interruption tests exercise request order. The latter traces do
 not prove that the OS will interrupt writes at those exact offsets.
 
-[observed] In the final diagnostic replay the integrated example
+[observed] In the first diagnostic replay the integrated example
 matched the Rust corpus, including the five stderr captures, and
 survived the closed stream. All 1,314 inputs matched across the
 three arms. Nine replay tests passed again in Wasm. All 40 seeded
@@ -173,10 +173,12 @@ the empty form. The adapter forwards its formatting flag and retries
 with the K-reported length. There are ten paired Debug vectors. Short
 buffers, malformed attempts, invalid ratio flags and invalid viewport
 ordinals also have direct K probes. The Rust test file inputs for
-group 01 are in oracle/harvest.rs and oracle/vectors.txt. The private
-pixel helper in the second harness run still comes from the original
-include. Its integrated runtime evidence comes from the unmodified
-tests calling the patched style module.
+group 01 are in oracle/harvest.rs and oracle/vectors.txt. At b35eb3e2
+the separate adapter comparison still included the Rust pixel helper
+in both processes. The unmodified tests already called K at runtime.
+The new adapter comparison uses the same pixel forwarder as the
+integrated module. Only the reference executable includes the
+original helper. Both suites must also reach their pinned test counts.
 
 [observed] PLAN.md assigns all 80 files exactly once. The 91 files
 in vendor/ match the providers byte for byte at the second merge.
@@ -187,3 +189,15 @@ grammar and recursion suite depend on them. The integrated library
 therefore retains Rust outside the measured calls. No separate test
 file is marked replayed. The other groups' coverage must come from
 their own checks and from another combined run after assembly.
+
+## Repeat baseline
+
+[observed] The [repeat](baseline.json) used the same 7,000 warmup
+and 140,000 timed calls per process with the final K formatting code.
+All 27 processes agreed on the seven results and the checksum. Median
+durations were 17.203 ms for stock, 11.415 ms for the K overlay and
+16.314 ms for repeat stock. Median peak RSS was 2,342,912, 2,277,376
+and 2,342,912 bytes in that order. The paired median change in time
+was −34.13%. The range was −47.76% to +33.37%. K took longer in
+one pair. The amount of variation between stock runs and the lack of
+a whole-crate workload limit what can be inferred from this result.

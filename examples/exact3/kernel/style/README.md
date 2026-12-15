@@ -459,6 +459,6 @@ each file). For a partial file the count is its full Rust size. Only
 the behavior in its notes is claimed. No full-file credit follows
 from passing a suite while another body remains in Rust.
 
-The harness has 371 Rust lines and the adapters have 275. The benchmark
+The harness has 370 Rust lines and the adapters have 275. The benchmark
 has 37 more. All scaffolding is excluded from coverage. See
 [evidence](evidence.json) and [research](research.md).
