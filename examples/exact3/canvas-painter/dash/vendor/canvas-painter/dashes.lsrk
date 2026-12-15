@@ -102,3 +102,12 @@ fn cp_outlines(edit h: Slice[u64],verbs: Arena[gp_Verb],matrix,shadow: canvas_Ma
 		if result!=0: return result
 		h[87]=h[85]
 	return 0
+
+// Public Centreline::again bridge. Each length describes one borrowed run.
+@export_abi
+pub fn cp_duplicate(left: u64,runs: Slice[u32],dots: u32) -> u64:
+	facets no_gc, fuel
+	var points=as_u64(dots)
+	for i in 0..<runs.len:
+		points=points+as_u64(runs[i])
+	return cp_again(left:,points:)

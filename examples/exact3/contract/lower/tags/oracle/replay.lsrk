@@ -1,0 +1,113 @@
+fn cl_tags_test_desc(family: u32, name, expected: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var ordinal=CL_NONE
+  if family==0: ordinal=cl_tags_tag(name)
+  if family==1: ordinal=cl_tags_attr(name)
+  if family==2: ordinal=cl_tags_renamed(name)
+  if family==3: ordinal=cl_tags_html_tag(name)
+  if ordinal==CL_NONE: return expected.len==0
+  var dst: FixedArray[u8,512]=fixed_new()
+  let n=cl_tags_entry(ordinal:, edit dst: dst.as_mut_slice())
+  let bytes=dst.as_slice()
+  return n==expected.len and cl_same(a: bytes.take(n), b: expected)
+
+fn cl_tags_test_head(index: u32, expected: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,64]=fixed_new()
+  let n=cl_tags_head_field(index:, edit dst: dst.as_mut_slice())
+  let bytes=dst.as_slice()
+  return n==expected.len and cl_same(a: bytes.take(n), b: expected)
+
+fn cl_tags_test_valued(name: Slice[u8], kind: u32, text, expected, rows: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var nodes: FixedArray[u32,9]=fixed_new()
+  var count: u32=3
+  var data: FixedArray[u8,256]=fixed_new()
+  var size=cl_put(edit dst: data.as_mut_slice(), pos: 0, part: text)
+  if kind==4 or kind==5:
+    count=9
+    nodes[0]=4
+    nodes[3]=1
+    nodes[5]=text.len
+    nodes[6]=2
+    if kind==4:
+      nodes[6]=1
+      nodes[7]=size
+      size=cl_put(edit dst: data.as_mut_slice(), pos: size, part: b"none")
+      nodes[8]=size
+  else:
+    nodes[0]=kind
+    nodes[2]=text.len
+  let src=data.as_slice()
+  let raw=nodes.as_slice()
+  let expr=raw.take(count)
+  let ordinal=cl_tags_attr_valued(name:, text: src.take(size), nodes: expr)
+  var dst: FixedArray[u8,256]=fixed_new()
+  if ordinal==CL_NONE:
+    if expected.len!=0: return false
+  else:
+    let n=cl_tags_entry(ordinal:, edit dst: dst.as_mut_slice())
+    let bytes=dst.as_slice()
+    if n!=expected.len or not cl_same(a: bytes.take(n), b: expected): return false
+  let n=cl_tags_rows(name:, text: src.take(size), nodes: expr, edit dst: dst.as_mut_slice())
+  let bytes=dst.as_slice()
+  return n==rows.len and cl_same(a: bytes.take(n), b: rows)
+
+pub fn test_cl_tags_boundaries() -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,1]=fixed_new()
+  if cl_tags_head_field(index: 7, edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_tags_head_field(index: 0, edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_tags_entry(ordinal: 0, edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_tags_entry(ordinal: 846, edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_tags_entry(ordinal: 65536+292, edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_tags_prop_ty(332)!=CL_NONE: return false
+  if cl_tags_attr(b"\xff")!=CL_NONE: return false
+  if cl_tags_tag(b"\xff")!=CL_NONE: return false
+  if cl_tags_html_tag(b"\xff")!=CL_NONE: return false
+  if cl_tags_renamed(b"\xff")!=CL_NONE: return false
+  var nodes: FixedArray[u32,6]=fixed_new()
+  if cl_tags_rows(name: b"width", text: b"", nodes: nodes.as_slice(), edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_tags_rows(name: b"width", text: b"", nodes: nodes.as_slice().take(2), edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  nodes[0]=4
+  if cl_tags_rows(name: b"width", text: b"", nodes: nodes.as_slice(), edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  nodes[0]=5
+  nodes[3]=1
+  nodes[5]=1
+  if cl_tags_rows(name: b"width", text: b"\x80", nodes: nodes.as_slice(), edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_tags_rows(name: b"flex", text: b"x", nodes: nodes.as_slice(), edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  return cl_tags_rows(name: b"width", text: b"", nodes: nodes.as_slice(), edit dst: dst.as_mut_slice())==CL_NONE
+
+fn cl_tags_test_spell(mode: u32, name, expected: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var buf: FixedArray[u8,66]=fixed_new()
+  var n=CL_NONE
+  if mode==0:
+    n=cl_spelling_similar_tag(name:, edit dst: buf.as_mut_slice())
+  else:
+    n=cl_spelling_similar_attr(name:, style_only: mode==2, edit dst: buf.as_mut_slice())
+  let bytes=buf.as_slice()
+  return n==expected.len and cl_same(a: bytes.take(n), b: expected)
+
+fn cl_tags_test_role(text, expected: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var buf: FixedArray[u8,256]=fixed_new()
+  var node: FixedArray[u32,3]=fixed_new()
+  node[0]=1
+  node[2]=text.len
+  let code=cl_roles_check(text:, nodes: node.as_slice(), edit dst: buf.as_mut_slice())
+  let bytes=buf.as_slice()
+  return code==as_u64(expected.len) and cl_same(a: bytes.take(expected.len), b: expected)
+
+pub fn test_cl_tags_refusal() -> bool:
+  facets no_gc, fuel
+  var buf: FixedArray[u8,1]=fixed_new()
+  if cl_spelling_similar_tag(name: b"buton", edit dst: buf.as_mut_slice())!=CL_NONE: return false
+  if cl_spelling_similar_attr(name: b"\xff", style_only: false, edit dst: buf.as_mut_slice())!=CL_NONE: return false
+  if cl_spelling_similar_tag(name: b"\xff", edit dst: buf.as_mut_slice())!=CL_NONE: return false
+  var nodes: FixedArray[u32,3]=fixed_new()
+  nodes[0]=1
+  nodes[2]=3
+  if cl_roles_check(text: b"foo", nodes: nodes.as_slice(), edit dst: buf.as_mut_slice())!=0xffffffffffffffff: return false
+  if cl_roles_check(text: b"fo", nodes: nodes.as_slice(), edit dst: buf.as_mut_slice())!=0xffffffffffffffff: return false
+  return cl_tags_requires_authored_value(b"outline") and not cl_tags_requires_authored_value(b"width")

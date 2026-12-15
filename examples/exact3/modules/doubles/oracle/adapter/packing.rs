@@ -83,3 +83,50 @@ pub fn event(ev: &exact_module_door::DoorTraceEvent) -> (u32, Vec<u8>) {
     }
     (tag, data)
 }
+
+// Each group consists of rows starting with '+' followed by a terminator.
+// Iteration is the public type's BTree order. Keep numbers as decimal
+// scalars and strings unquoted, including map keys and callback names.
+pub fn snapshot(v: &super::DoorSnapshot) -> Vec<u8> {
+    use exact_module_door::Binding;
+    let mut b = Vec::new();
+    put(&mut b, &v.package_id);
+    put(&mut b, &v.provider);
+    put(
+        &mut b,
+        match v.binding {
+            Binding::Double => "1",
+            Binding::Fixture => "2",
+            Binding::Real => "3",
+        },
+    );
+    put(&mut b, &v.session_state.to_string());
+    put(&mut b, &v.durable_state.to_string());
+    for id in &v.pending_requests {
+        put(&mut b, "+");
+        put(&mut b, &id.to_string());
+    }
+    put(&mut b, "");
+    for (id, t) in &v.pending_wakes {
+        put(&mut b, "+");
+        put(&mut b, &id.to_string());
+        put(&mut b, &t.to_string());
+    }
+    put(&mut b, "");
+    for map in [&v.stream_positions, &v.pending_gaps] {
+        for (name, count) in map {
+            put(&mut b, "+");
+            put(&mut b, name);
+            put(&mut b, &count.to_string());
+        }
+        put(&mut b, "");
+    }
+    for (id, cb, t) in &v.active_callbacks {
+        put(&mut b, "+");
+        put(&mut b, &id.to_string());
+        put(&mut b, cb);
+        put(&mut b, &t.to_string());
+    }
+    put(&mut b, "");
+    b
+}

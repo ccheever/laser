@@ -2,10 +2,11 @@
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "laser": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
   "host": "macOS-27.2.1-arm64-arm-64bit",
-  "k_sha256": "c5d87eef3777f753784d5709e96ac140a1de9a4e7b9799508d0d3a6ee1fae7d9",
+  "k_sha256": "877cf2783652b6f3cf9e62a457accb6ae3514ad3c4adf7ade8dafd081f708d11",
   "rungs": {
     "1": {
       "commands": [
+        "rustc --version",
         "laser verify cl.lsrk --target=native64 --lean",
         "laser verify cl.lsrk --target=wasm32 --lean",
         "laser build cl.lsrk --target=native64 --release --lean --emit-abi abi --static-lib abi/libcl.a",
@@ -13,46 +14,48 @@
       ],
       "lean": {
         "native64": {
-          "approved": 32,
-          "residual": 16
+          "approved": 219,
+          "residual": 176
         },
         "wasm32": {
-          "approved": 32,
-          "residual": 16
+          "approved": 219,
+          "residual": 176
         }
       }
     },
     "2": {
-      "commands": [
-        "cargo rustc --offline --locked --release -p exact-core-layout --bin record -- --extern cl_abi=$work/abi/libcl_abi.rlib",
-        "$CARGO_TARGET_DIR/release/record",
-        "laser test replay.lsrk --target=native64 --json",
-        "laser build replay.lsrk --target=wasm32 --release --lean -o replay.wasm",
-        "node ./oracle/wasm.cjs replay.wasm",
-        "laser test bad.lsrk --target=native64 --json",
-        "laser test bad.lsrk --target=native64 --json",
-        "laser test bad.lsrk --target=native64 --json",
-        "laser test bad.lsrk --target=native64 --json",
-        "laser test bad.lsrk --target=native64 --json",
-        "laser test bad.lsrk --target=native64 --json",
-        "laser test bad.lsrk --target=native64 --json",
-        "laser test bad.lsrk --target=native64 --json",
-        "laser test bad.lsrk --target=native64 --json",
-        "laser test bad.lsrk --target=native64 --json",
-        "laser test bad.lsrk --target=native64 --json",
-        "laser test bad.lsrk --target=native64 --json",
-        "laser test bad.lsrk --target=native64 --json",
-        "laser test bad.lsrk --target=native64 --json",
-        "laser test bad.lsrk --target=native64 --json",
-        "laser test bad.lsrk --target=native64 --json",
-        "laser test bad.lsrk --target=native64 --json"
-      ],
+      "commands": {
+        "cargo rustc --offline --locked --release -p exact-core-layout --bin record -- --extern cl_abi=$work/abi/libcl_abi.rlib": 1,
+        "$CARGO_TARGET_DIR/release/record": 1,
+        "laser test replay.lsrk --target=native64 --json": 1,
+        "laser build replay.lsrk --target=wasm32 --release --lean -o replay.wasm": 1,
+        "node ./oracle/wasm.cjs replay.wasm": 1,
+        "laser test bad.lsrk --target=native64 --json": 144
+      },
       "vectors": {
-        "1": 34
+        "1": 34,
+        "2": 19,
+        "3": 7,
+        "4": 35,
+        "5": 24,
+        "6": 10,
+        "7": 30,
+        "8": 75,
+        "9": 10,
+        "10": 5,
+        "11": 18,
+        "12": 8,
+        "13": 4,
+        "14": 1,
+        "15": 72,
+        "16": 6,
+        "17": 16,
+        "18": 20,
+        "19": 8
       },
       "tests": {
         "ok": true,
-        "passed": 35,
+        "passed": 410,
         "failed": 0,
         "arms": [
           "native-o3",
@@ -60,30 +63,288 @@
           "pilot"
         ]
       },
-      "wasm": 35,
-      "mutants_failed_cases": {
-        "rem": 13,
-        "fit": 6,
-        "percent": 6,
-        "fraction": 7,
-        "minmax": 33,
-        "first repeat": 32,
-        "position": 19,
-        "fixed order": 33,
-        "repeat order": 32,
-        "short record": 1,
-        "short header": 1,
-        "short output": 1,
-        "bad form": 1,
-        "low tag": 1,
-        "high tag": 1,
-        "size": 1,
-        "missing max": 1
-      }
+      "wasm": 410,
+      "replay_sha256": "420cbee335f9e82c07f7a0ab6d889166b027fab7dee84b91c44a72e406c0c645",
+      "kmutate": {
+        "commands": [
+          "MAX_FAULTS=12 ./oracle/audit.sh convert.lsrk",
+          "MAX_FAULTS=12 ./oracle/audit.sh flush.lsrk",
+          "MAX_FAULTS=12 ./oracle/audit.sh inline.lsrk",
+          "MAX_FAULTS=12 ./oracle/audit.sh leaf.lsrk",
+          "MAX_FAULTS=40 ./oracle/audit.sh lib.lsrk",
+          "MAX_FAULTS=12 ./oracle/audit.sh math.lsrk",
+          "MAX_FAULTS=12 ./oracle/audit.sh modal.lsrk",
+          "MAX_FAULTS=12 ./oracle/audit.sh observations.lsrk",
+          "MAX_FAULTS=12 ./oracle/audit.sh state.lsrk",
+          "MAX_FAULTS=12 ./oracle/audit.sh table.lsrk",
+          "MAX_FAULTS=12 ./oracle/audit.sh templates.lsrk",
+          "MAX_FAULTS=12 ./oracle/audit.sh terminal.lsrk",
+          "MAX_FAULTS=12 ./oracle/audit.sh text_edit.lsrk",
+          "MAX_FAULTS=12 ./oracle/audit.sh undo.lsrk",
+          "MAX_FAULTS=12 ./oracle/audit.sh unmount.lsrk",
+          "MAX_FAULTS=12 ./oracle/audit.sh leaf/reservation.lsrk",
+          "MAX_FAULTS=12 ./oracle/audit.sh leaf/select.lsrk"
+        ],
+        "counts": {
+          "convert.lsrk": {
+            "refused": 12
+          },
+          "flush.lsrk": {
+            "refused": 12
+          },
+          "inline.lsrk": {
+            "refused": 12
+          },
+          "leaf.lsrk": {
+            "refused": 12
+          },
+          "lib.lsrk": {
+            "refused": 30,
+            "SURVIVED": 1
+          },
+          "math.lsrk": {
+            "refused": 12
+          },
+          "modal.lsrk": {
+            "refused": 10,
+            "SURVIVED": 2
+          },
+          "observations.lsrk": {
+            "refused": 9,
+            "SURVIVED": 3
+          },
+          "state.lsrk": {
+            "refused": 11,
+            "SURVIVED": 1
+          },
+          "table.lsrk": {
+            "SURVIVED": 5,
+            "refused": 7
+          },
+          "templates.lsrk": {
+            "refused": 12
+          },
+          "terminal.lsrk": {
+            "refused": 12
+          },
+          "text_edit.lsrk": {
+            "refused": 11,
+            "SURVIVED": 1
+          },
+          "undo.lsrk": {
+            "refused": 12
+          },
+          "unmount.lsrk": {
+            "refused": 9,
+            "SURVIVED": 2
+          },
+          "leaf/reservation.lsrk": {
+            "refused": 12
+          },
+          "leaf/select.lsrk": {
+            "refused": 9,
+            "SURVIVED": 3
+          }
+        },
+        "equivalent": 18
+      },
+      "rejected_mutations": [
+        "rem",
+        "fit",
+        "percent",
+        "fraction",
+        "minmax",
+        "first repeat",
+        "position",
+        "fixed order",
+        "repeat order",
+        "short record",
+        "short header",
+        "short output",
+        "bad form",
+        "low tag",
+        "high tag",
+        "size",
+        "missing max",
+        "overflow",
+        "skip",
+        "expiry",
+        "whole group",
+        "height",
+        "downward",
+        "width cap",
+        "group shape",
+        "group output",
+        "link capacity",
+        "row bound",
+        "row order",
+        "line",
+        "hide",
+        "end line",
+        "start cap",
+        "span cap",
+        "placement capacity",
+        "controls",
+        "measured",
+        "natural height",
+        "custom",
+        "generic",
+        "custom font",
+        "italic stack",
+        "italic generic",
+        "scroll saturation",
+        "scroll negative",
+        "padding order",
+        "scroll shape",
+        "scroll destination",
+        "point ties",
+        "zero sign",
+        "nonfinite",
+        "length ties",
+        "length clamp",
+        "side",
+        "box",
+        "uniform",
+        "paint",
+        "clear border",
+        "border code",
+        "style shape",
+        "font root",
+        "font parent percent",
+        "font calc",
+        "font maximum",
+        "font nan",
+        "font negative",
+        "font viewport",
+        "font axis",
+        "font auto",
+        "font inset",
+        "font region",
+        "font local",
+        "font env plus",
+        "font sum",
+        "font times",
+        "font invert",
+        "font negate",
+        "font min max",
+        "font floor",
+        "font ceiling",
+        "font empty",
+        "font range",
+        "font output",
+        "font stack",
+        "compare width",
+        "different",
+        "equal",
+        "comparison position",
+        "comparison shape",
+        "character boundary",
+        "utf8",
+        "summary size",
+        "copy capacity",
+        "copy bytes",
+        "line end",
+        "sorted counts",
+        "count",
+        "line length",
+        "line scalar",
+        "word gaps",
+        "spaces",
+        "last line",
+        "compaction",
+        "drain credit",
+        "drain partial",
+        "drain spent",
+        "drain count",
+        "drain output",
+        "wait for solver",
+        "promotion batch",
+        "space",
+        "viewport",
+        "both options",
+        "root output",
+        "chunk growth",
+        "chunk recovery",
+        "chunk length",
+        "chunk underflow",
+        "chunk bounds",
+        "cursor saturation",
+        "cursor operation",
+        "absolute native",
+        "block text",
+        "editor size",
+        "intrinsic ratio",
+        "auto scroll",
+        "overflow x",
+        "overflow y",
+        "withdrawal",
+        "low clamp",
+        "high clamp",
+        "invalid frame",
+        "shift",
+        "keyboard gap",
+        "keyboard clamp",
+        "unmeasured",
+        "unchanged",
+        "no key",
+        "select dirt",
+        "editor reservation",
+        "refresh",
+        "select padding",
+        "select minimum",
+        "select saturation"
+      ]
     },
     "3": {
-      "commands": [],
-      "passed": 0
+      "command": "python3 oracle/integrate.py",
+      "packages": {
+        "exact-core-layout": {
+          "command": "cargo test --offline --locked --no-fail-fast -p exact-core-layout",
+          "exit": 101,
+          "passed": 146,
+          "failed": 3,
+          "ignored": 34,
+          "failures": [
+            "table::every_site_names_a_call",
+            "a_long_ascii_run_keeps_one_grapheme_table",
+            "census::every_public_call_has_a_place"
+          ],
+          "targets": 13
+        },
+        "exact-core-http": {
+          "command": "cargo test --offline --locked --no-fail-fast -p exact-core-http",
+          "exit": 101,
+          "passed": 6,
+          "failed": 1,
+          "ignored": 0,
+          "failures": [
+            "extra_linear_row_work"
+          ],
+          "targets": 4
+        },
+        "exact-core-plan": {
+          "command": "cargo test --offline --locked --no-fail-fast -p exact-core-plan",
+          "exit": 101,
+          "passed": 457,
+          "failed": 1,
+          "ignored": 0,
+          "failures": [
+            "app_and_declared_fixture_plans"
+          ],
+          "targets": 14
+        },
+        "exact-core-cost": {
+          "command": "cargo test --offline --locked --no-fail-fast -p exact-core-cost",
+          "exit": 0,
+          "passed": 35,
+          "failed": 0,
+          "ignored": 17,
+          "failures": [],
+          "targets": 14
+        }
+      },
+      "complete": false
     }
-  }
+  },
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)"
 }

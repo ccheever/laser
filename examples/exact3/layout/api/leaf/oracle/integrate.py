@@ -1,4 +1,5 @@
 import os
+import shutil
 from pathlib import Path
 from workspace import mirror, method, suite, RUST, OUT as ROOT
 from run import run
@@ -26,8 +27,13 @@ def prepare():
     header=method(header,"valid",body="metric_call(3,*self,known)[0]!=0")
     header+=text[text.index("type Source"):text.index("#[derive(Default)]\nstruct MeasuredLeaves")]
     path.write_text(header+"\n".join((HERE/p).read_text() for p in ["codec.rs","adapter/table.rs","adapter/bridge.rs"]))
-    run("clang","-c","-std=c11","-O3","-ffp-contract=off","-ffunction-sections",OUT/"leaf.c","-o",OUT/"sections.o")
-    run("llvm-ar","rcs",OUT/"libsections.a",OUT/"sections.o")
+    clang = os.environ.get("CLANG", "clang")
+    ar = os.environ.get("LLVM_AR") or shutil.which("llvm-ar") or "ar"
+    host = next(line.split()[1] for line in run("rustc", "-vV", cwd=RUST, capture=True).splitlines()
+                if line.startswith("host:"))
+    host_flags = "CARGO_TARGET_" + host.upper().replace("-", "_") + "_RUSTFLAGS"
+    run(clang,"-c","-std=c11","-O3","-ffp-contract=off","-ffunction-sections",OUT/"leaf.c","-o",OUT/"sections.o")
+    run(ar,"rcs",OUT/"libsections.a",OUT/"sections.o")
     lib=OUT/"libleaf_k.rlib"
     run("rustc","--edition=2024","--crate-type=rlib","--crate-name=leaf_k","-Copt-level=3",
         OUT/"leaf.rs",f"-Lnative={OUT}","-lstatic=sections","-o",lib,cwd=RUST)
@@ -35,13 +41,13 @@ def prepare():
     wasm=OUT/"wasm"
     wasm.mkdir(exist_ok=True)
     target="wasm32-unknown-unknown"
-    run("clang","--target="+target,"-ffreestanding","-DLASER_FREESTANDING","-ffunction-sections",
+    run(clang,"--target="+target,"-ffreestanding","-DLASER_FREESTANDING","-ffunction-sections",
         "-ffp-contract=off","-std=c11","-O3","-c",OUT/"leaf.c","-o",wasm/"sections.o")
-    run("llvm-ar","rcs",wasm/"libsections.a",wasm/"sections.o")
+    run(ar,"rcs",wasm/"libsections.a",wasm/"sections.o")
     wlib=wasm/"libleaf_k.rlib"
     run("rustc","--edition=2024","--crate-type=rlib","--crate-name=leaf_k","-Copt-level=3",
         "--target",target,OUT/"leaf.rs",f"-Lnative={wasm}","-lstatic=sections","-o",wlib,cwd=RUST)
-    return work,{"CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_RUSTFLAGS":flags,"RUSTDOCFLAGS":flags,
+    return work,{host_flags:flags,"RUSTDOCFLAGS":flags,
                  "CARGO_TARGET_WASM32_UNKNOWN_UNKNOWN_RUSTFLAGS":f"-Ldependency={wasm} --extern=leaf_k={wlib}"}
 
 def integrated():

@@ -1,0 +1,98 @@
+// Private helpers use the original source staged by check.py.
+#![allow(dead_code)]
+mod error;
+use error::{err, LowerError};
+mod intersect;
+use contract_syntax::{Expr, Span};
+
+fn lit(b: impl AsRef<[u8]>) -> String {
+    let mut s = String::from("b\"");
+    for &c in b.as_ref() {
+        if (32..127).contains(&c) && ![34,92].contains(&c) {
+            s.push(c as char);
+        } else {
+            s.push_str(&format!("\\x{c:02x}"));
+        }
+    }
+    s + "\""
+}
+fn main() {
+    times();
+    assert!(!contract_lower::formats::FIELDS.is_empty());
+    let mut seed = 0x4598_23a1u32;
+    let mut css: Vec<String> = ["", " ", "0", "09", "1a", "1A", "1E2", "+", "-", "-0", "+.0", "0.", ".", "..0", ".5", "1.25", "e1", "1e", "1e+", "1e-", "e+3", "+2e3", "1e-2", "1e+1", "1ee2", "1e2e3", "3e.0", "+-0", "0e+0", "1e9.", "1e9x", "/", ":", "1/2", "1:2", "0.0.0", "1e309", "１", "1\0"].map(str::to_string).to_vec();
+    for n in 0..50 {
+        css.push((0..1+n%9).map(|_| {
+            seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
+            b"123.0+e-09"[(seed as usize>>16)%10] as char
+        }).collect());
+    }
+    for s in css {
+        println!("css\tcl_intersect_css_number({})=={}",lit(&s),intersect::css_number(&s));
+    }
+    let at = Span::point(2, 1);
+    let span = Span::point(3, 5);
+    for s in ["!", "", " ", "px", "%", "0", "0p", "2PX", "  20px\t-0.8%  ", "1px 2px 3px", "1PX 2% 3px 4px", "1px 2px 3px 4px 5px", "-.5E+3Px", "1px\r\n\x0c2%", "1px\x0b2%", "1px\u{a0}2%", "1pt", "1px%", "1.0E308px", "-1e309%", "1e-9999px", "1.7976931348623157e308px", "1.7976931348623159e308px", "1em", "1.2.3%", "0%\0", "1px x"] {
+        let literal=s!="!";
+        let expr=if literal {Expr::Str(s.into(),at)} else {Expr::None(at)};
+        let (status, data, id, msg) = match intersect::margin(&expr,span) {
+            Ok(Expr::Str(t,site)) => {assert_eq!(site,at); (0,t,"",String::new())},
+            Err(e) => {assert_eq!(e.span,span); (1,String::new(),e.id,e.message)},
+            _ => unreachable!(),
+        };
+        println!("margin\tcl_locales_test_margin(literal: {literal}, s: {}, status: {status}, expected: {}, id: {}, msg: {})",lit(s),lit(data),lit(id),lit(msg));
+    }
+}
+
+mod live_time;
+mod values;
+mod projection;
+use contract_syntax::Attr;
+fn attrs(items:&[(&str,&str)]) -> Vec<Attr> {
+    items.iter().enumerate().map(|(i,&(name,s))|{
+        let span=Span::point((i+1) as u32,1);
+        let at=Span::point((i+1) as u32,2);
+        let value=match s {
+            "?"=>Expr::None(at),
+            "true"|"false"=>Expr::Bool(s=="true",at),
+            _ if s.starts_with('#')=>Expr::Number(s[1..].parse().unwrap(),at),
+            _=>Expr::Str(s.into(),at)
+        };
+        Attr{name:name.into(),value,span,written:true}
+    }).collect()
+}
+fn diag(r:Result<(),LowerError>)->String{
+    let (mut data,mut site)=(vec![],0);
+    if let Err(e)=r{
+        data.extend(e.id.as_bytes());
+        data.push(0);
+        data.extend(e.message.as_bytes());
+        site=e.span.line;
+        if e.span.col==2 { site|=0x80000000; }
+    }
+    format!("site: {site}, expected: {}",lit(data))
+}
+fn times(){
+    let test=include_str!("attr_cuts.rs").split_once("fn time_names_a_link_from_datetime").unwrap().1;
+    let format=test.split_once("time datetime=0 format=\\\"").unwrap().1.split_once("\\\"").unwrap().0;
+    let check=|tag:&str,items:&[(&str,&str)]|{
+        let a=attrs(items);
+        println!("time\tcl_locales_test_time(tag: {}, attrs: {}, {})",lit(tag),lit(projection::pack(&a)),diag(live_time::check(tag,&a,Span::point(0,1))));
+    };
+    check("time",&[("datetime","#0"),("format",format)]);
+    for f in exact_kernel_style::time::FORMATS.iter().copied().chain(["?","","Date-full","clock","relative\0timer"]) {
+        check("time",&[("datetime","?"),("format",f)]);
+    }
+    for tag in ["div","progress","time"] {
+        check(tag,&[]);
+        for key in ["datetime","format","start","end","value","max","other"] {
+            check(tag,&[("id","tag"),(key,"x")]);
+        }
+    }
+    for (a,b) in [("#1","#2"),("#2","#2"),("#3","#2"),("#-3","#-2"),("#NaN","#0"),("#0","#NaN"),("?","#0"),("#1","?")] {
+        check("progress",&[("start",a),("end",b)]);
+    }
+    for key in ["value","max"] {check("progress",&[(key,"?"),("end","#2"),("start","#1")]);}
+    check("progress",&[("start","#1"),("end","#2"),("start","#4"),("end","#0")]);
+    check("time",&[("format","bad"),("datetime","bad")]);
+}

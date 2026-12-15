@@ -80,7 +80,7 @@ fn route(r: &[u64], l: usize, paths: &[String], points: &[String], kind: u32) ->
     let d = if l == 3 { r[49] as usize } else { l };
     text(128 + points[1].len() + paths[1].len(), |b| {
         kcuts::sf_route(
-            d as u32,
+            u32::try_from(d).unwrap(),
             r[1],
             r[19 + d],
             kind,
@@ -96,7 +96,7 @@ fn remember(storage: &mut Vec<u8>, img: &Image) -> bool {
     let mut v = Vec::new();
     for (id, b) in img {
         v.extend(id.to_le_bytes());
-        v.extend((b.len() as u32).to_le_bytes());
+        v.extend((u32::try_from(b.len()).unwrap()).to_le_bytes());
         v.extend_from_slice(b);
     }
     let used = storage.len();
@@ -243,7 +243,7 @@ fn drive<S: Subject>(
             }
             12 => {
                 let d = if l == 3 { r[49] as usize } else { l };
-                points[l] = route(&r, l, &paths, &points, r[22 + d] as u32);
+                points[l] = route(&r, l, &paths, &points, u32::try_from(r[22 + d]).unwrap());
                 if l == 0 && r[52] != 0 {
                     seen[0].clear();
                 }
@@ -301,7 +301,7 @@ fn drive<S: Subject>(
             16 => {
                 let mut keys = Vec::new();
                 for (k, _) in &rows {
-                    keys.extend((k.len() as u32).to_le_bytes());
+                    keys.extend((u32::try_from(k.len()).unwrap()).to_le_bytes());
                     keys.extend_from_slice(k);
                 }
                 let key = kcuts::sf_probe_key(&keys).unwrap().to_le_bytes().to_vec();
@@ -395,13 +395,13 @@ fn drive<S: Subject>(
     let point = match r[53] {
         0 => points[0].clone(),
         1 => "setup".into(),
-        k => route(&r, 0, &paths, &points, k as u32 + 5),
+        k => route(&r, 0, &paths, &points, u32::try_from(k).unwrap() + 5),
     };
     let choices = if r[53] != 0 {
         "-".to_owned()
     } else {
         if r[47] == 1 {
-            points[3] = route(&r, 3, &paths, &points, r[22 + r[49] as usize] as u32);
+            points[3] = route(&r, 3, &paths, &points, u32::try_from(r[22 + r[49] as usize]).unwrap());
         }
         text(paths[0].len() + points[l].len() + paths[l].len() + 2, |b| {
             kcuts::sf_choices(

@@ -42,15 +42,5 @@ fn main() {
     };
     run();
     let ns = run();
-    let status = std::fs::read_to_string("/proc/self/status").unwrap();
-    println!(
-        "{ns},{}",
-        status
-            .lines()
-            .find(|line| line.starts_with("VmHWM"))
-            .unwrap()
-            .split_whitespace()
-            .nth(1)
-            .unwrap()
-    );
+    println!("{ns}");
 }

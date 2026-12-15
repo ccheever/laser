@@ -100,8 +100,12 @@ impl WakeLockSession {
     }
     pub fn acquire(&mut self) -> Option<u64> {
         let mut t = k::bi_wake(&mut self.0, 3, 0).unwrap();
+        if t == 0 && k::bi_exhausted(&self.0).unwrap() {
+            panic!("attempt to add with overflow");
+        }
         if t == 0 && k::bi_grow(&self.0).unwrap() {
-            self.0.resize(self.0.len() * 2, 0);
+            let size = u32::try_from(self.0.len() * 2).expect("wake storage exceeds K capacity");
+            self.0.resize(size as usize, 0);
             t = k::bi_wake(&mut self.0, 3, 0).unwrap();
         }
         std::num::NonZeroU64::new(t).map(|x| x.get())

@@ -1,6 +1,6 @@
 import os,re
 from pathlib import Path
-root=Path(os.environ["LANE_ROOT"])/"rust/engine/wire"
+root=Path(os.environ["RUST_TREE"])/"engine/wire"
 # Preserve all fixture expressions and assertions. Intercept calls at the boundary.
 actor=(root/"tests/actor_v2.rs").read_text()
 actor=actor[actor.index('#[test]'):].replace('#[test]','')

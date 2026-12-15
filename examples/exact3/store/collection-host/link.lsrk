@@ -1,0 +1,25 @@
+// The linked entry points choose the projection once for the module.
+// A caller cannot opt into projected operations on a canonical session.
+pub fn ch_reserve(op: u8, prefix, base, length: u64, edit dst: Slice[u8]) -> u32:
+	let projected=ch_selected()
+	let size=ch_input(projected:, op:, length:)
+	if size==0 or dst.len<size: return 0
+	return ch_header(projected:, op:, prefix:, base:, edit dst:)
+
+pub fn ch_send(edit q: Slice[u64], edit nodes: Slice[u32], edit words: Slice[u64], ticket: u32, data: Slice[u8]) -> u32:
+	return ch_submit(projected: ch_selected(), edit q:, edit nodes:, edit words:, ticket:, data:)
+
+// Decode the outstanding request and route it to one engine operation.
+// The port and the catalog are loans, so envelope decoding cannot retain
+// addresses into the request or the engine's workspace.
+pub fn ch_route(effect: u32, port: Slice[u64], data: Slice[u8], edit h: Slice[u64]) -> u32:
+	let kind=ch_kind(projected: ch_selected(), data:)
+	if kind==7: return 62
+	if effect==21 and kind==2: return 29
+	if effect==22 or effect==23:
+		if kind!=1: return 62
+		return ch_source(op: CH_APPLY_BATCH, data: data.tail(1), text: false, light: effect==23, edit h:)
+	if effect!=20 or kind!=0: return 62
+	let op=as_u32(data[0])
+	if op>=CH_OPEN_VIEW: return ch_view(port:, op:, data: data.tail(1), edit h:)
+	return ch_source(op:, data: data.tail(1), text: false, light: false, edit h:)

@@ -1,64 +1,204 @@
 # Engine cost study
 
-## Upper median
+## Result
 
-The first slice consumes a u64 vector and heap-selects its upper middle
-element, including even lengths. The maximum remaining heap element is
-the answer after removing floor((n-1)/2) maxima. The input loan doubles
-as the heap. Rust uses sort_unstable. Both consume one disposable Vec.
-The benchmark measures nine samples per call over 10,000 iterations,
-alternating order for nine measured pairs after a warmup. A second Rust
-run tracks noise. Include clone, result check and release costs, exclude
-building and process launch. Report the median of paired ratios and their
-range. This baseline cannot justify replacing shipping Rust.
+With Laser 378c10b8 and Rust 1.100.1 the counter and resident files
+are complete at rung 2 (240 Rust lines). The drive and Rows modules
+are partial there (560 lines). Missing Scene and Contract operations
+are identified below. All five test files stay at rung 0. Each has a
+path that fails before the virtualized case reaches an engine.
+The dependent passed 35 tests with 17 ignored and zero failures.
+Rung 3 also requires the unmodified crate suite to pass.
+See [evidence](evidence.json) for commands, source digests, counts
+and panic excerpts.
 
-## Environment
+The reference at fa6a2bcc and the native adapter each report 13 passed,
+four failed and eight ignored in release. All 88 native records match. The
+failures start at wide_tests.rs line 144.
+The test expects a line ending in column before the nested loop.
+In fixtures/rows.contract a colon ends that line. A second literal in
+row_refusal_plan omits the colon after height=32. Neither source nor
+test was edited. Six ignored cases hit the same first assertion when
+selected separately. The seeded quadratic command deliberately trips a
+law. Positioned press also exceeded 1.25 on the unmodified engine.
+The reference failed at 1.279261 for the middle row. The adapter
+failed at 1.278151 for the first. Instruction ratios vary with the
+machine and instrument. Neither clears the law.
 
-The full workspace requires an offline checkout of ibex3 even though
-neither tested package uses it. The isolated Cargo.lock was pruned from
-the pinned lock with offline cargo metadata. The two manifests now find
-their path dependencies in the supplied tree. The original crate bodies,
-fixtures and tests remain in the oracle. Native tests use the installed
-26 SDK if present because lld 21 rejects the 27 SDK text stubs.
+## Evidence and omissions
 
-The first 12 Rust cases agree on the three native test paths and Wasm.
-Stopping the heap removal one step early fails eight. Lean approved
-13 of 25 sites. The first vector executable linked the debug rlib
-directly while the example build was pending. A dependent test build
-needed two additional fixture links for core-link and tools.
+The Rust example uses the pinned crate and the real CoreEngine.
+The workspace extracts 17 calls from the seeded acceptance test.
+The window fixture supplies the first sample sequence. Additional
+vectors include boundary values and an LCG seeded with 0xc05e5eed.
+There are 88 records. The observer keeps exact errors, phase labels,
+ordered requests, bodies, tagged revision keys, bytes, publications,
+probe counts, text and URL witnesses, and journal names. All seven Notes
+turns run with and without the blocked probe. All four Rows turns run
+with ten items. The adapter must match the full observation stream.
+Actual instruction counts and elapsed time cannot be replayed.
+The phase traces keep their order. A separate deterministic host
+substitutes process readings and a clock around the Rust counter body.
+Ten pool traces start with the five layouts from the resident test.
 
-## Host effects
+The portable checks replay the requests and K-owned projections of the
+99 records. They also compare five full JSON summaries and five reply
+payloads, check twelve phase labels and run 24 private tests. All
+145 pass on optimized native, ASan/UBSan, Pilot and Wasm. Wasm probes
+entry refusals for an empty median, short pool and bad ratio index.
+Only the native adapter drives the real engine. The frame projection in
+the observer includes texts and URLs. Equality on arbitrary scene tables
+remains in Rust. The observer cannot cover the missing fixture paths,
+all side types, clock rollback in the kernel, physical page aging,
+failed mlock or arbitrary concurrent allocator histories.
 
-The resident protocol keeps 47 u64 words in a loan behind the host lock.
-K decides class, alignment, refill, link changes, reuse, copy length, wiring
-and witness reset. The host operates on raw addresses only in response.
-A null slab result leaves both cursors alone. The original allocation test
-passes against the K adapter in isolation. Real page aging and failed
-mlock cannot be controlled here. The process counter still requires the
-macOS call, clock and a Rust closure. Two synthetic tests cover refusal
-and the state that cannot be inspected through those APIs. The joined
-median, counter and allocator library has 53 approved and 20 residual sites.
+## Audit and mutations
 
-## Drives and fixture
+The joined replay has 328 distinct declarations. The largest sum of
+fixed numeric arrays in any one function is 1,940 bytes. This is a
+source count and excludes call depth and compiler temporaries. The
+compiler resolved all function calls. The audit found no variable
+eq_at needle, duplicate declaration, Slice[i64], arena use or direct
+arithmetic on f32 literals in this implementation. No finding in
+SILENT-FINDINGS named engine/cost. The check enforces the name,
+needle, slice, arena and local array guards before replay.
 
-The API model supplies verdict numbers. Scene's existing standalone
-snapshot accepts only Node and Text, so the adapter borrows real engine
-revisions and the engine's own Rust Snapshot for all other side tables.
-K builds the distinct set of keys from tagged descriptors. A single K
-schedule drives setup, phase delimiters, requests, blocked takes and the
-final read. The engine retains its generic capabilities in the host.
-K builds the list JSON including the all-changed variant. Base snapshot
-002 supplies decimal conversion and UTF-8 scalar decoding. The fixed
-Contract CLI compile entry is untouched in the shared port. fixture.lsrk
-specializes that input to lowered pools and logical rows, including
-the fixture bytecode and schema identities from the pin. K emits each
-Format 7 field and directory at runtime. This stand-in cannot compile
-another contract. The output matches all 1,581 bytes from core-cost.
-A generic Contract driver should replace it. No code generator or
-Rust tree participates in building this K library.
+All 92 targeted mutations failed an executed three-arm check. Separately
+kmutate runs each local module in a copy, rebuilds the join, regenerates
+tests from the committed records and runs every transitively affected
+replay on Wasm. The text module also has a three-arm fuel check on a
+short destination and a million requested rows. Deferring refusal
+until after all rows would produce the same code but spend the credit.
+Nine modules had 40 mutations each. The types file had no sites.
+Of 360 seeded changes, 348 were refused. The remaining 12 have
+[case-specific explanations](mutation-survivors.tsv), including ties,
+a zero offset and a private write overwritten before publication.
+The check requires an exact match with the ledger and no timeouts.
+It samples faults and cannot establish exhaustive parity.
 
-The first debug integration ran 12 passing cases, 3 failing fixture
-assertions and 10 ignored. A missed test helper (press) was restored
-as two requests before the test ran. The release reference already fails
-the same three assertions and seeded_blocking_acceptance. See REPORT.md
-in the lane root for the full gate result.
+The first three-arm trace had three mismatches. The observer conflated
+row-1 and refresh. Separate opcodes fixed the observation. Two initial
+mutations survived because two different key sets had equal sizes and
+two positions tied. Collision and distinct-cost cases expose them.
+An invalid class index also appeared to terminate correctly when the
+following cursor was zero. A nonzero slab cursor distinguishes it.
+Additional cases cover truncated plans, short output, exact table
+capacities, invalid phase and trial indices, lock contention, callback
+reentry and frame mismatch.
+The final library has 865 Lean approvals and 489 residual sites on
+native and Wasm. These counts include the joined vendor code. They do
+not prove the host adapter, termination, timing or emitted instructions.
+
+## Ownership
+
+K owns the in-place selection heap, phase aggregation, JSON writer,
+font arithmetic, names, errors, acceptance laws and calibration.
+The host materializes the Rust Sample, borrows the caller's arrays,
+concatenates styled runs and supplies the first style. K interprets
+width offers and counts scalars or bytes as the original does.
+The adapter converts K output to the required serde_json Value.
+The manifest lists toml. No source in this crate calls it.
+
+K emits the request order for setup, actions, publication and cleanup.
+A blocked publication probes once before acknowledgement. The frame is
+taken afterward. Per-drive state still includes an opaque Engine,
+a Snapshot, a generic capability, host vectors and measured closures.
+The host decodes instructions, marshals events and HTTP responses,
+checks returned Rust variants and appends ordered values. K chooses
+methods and replies, checks the phase cursor and compares frame counts,
+URLs and table equality responses. K now issues the four positioned
+measurement operations and selects the 42 trials, positions, identifiers,
+cell publication, minima, labels and ratios. The host lends each
+callback and its result.
+The adapter overhead enters instruction brackets, so agreement of
+decisions cannot establish agreement of performance.
+
+The resident state uses 47 u64 words, including 44 free heads, two
+cursors and a high-water mark. K chooses size class, alignment, refill,
+reuse, copy length, release sequence and wiring. Null slab and move
+responses preserve old state. The host owns the global instance, spin
+lock, WIRED atomic, raw link loads and stores, copies, system allocator
+and mlock. The pool retains each slab for the process lifetime.
+Over-aligned requests bypass the lock. An invalid class leaves a
+waiting cursor unpublished and the adapter panics after unlocking.
+The reference indexes beyond its array under the lock. The allocator
+aborts on an invalid class. No successful allocation is claimed there.
+
+The first adapter on this compiler failed an extra ordinary law at
+tests.rs:566. Three isolated adapter runs reproduced the failure and
+three reference runs passed. Asking K after every successful lock
+operation added enough instructions to change the decoder measurement.
+ec_access now requests acquire, loan and release together. A failed
+compare-exchange still asks ec_lock for spin and retry. The original
+decoder assertion passed on rebuild, in three further isolated runs
+and in the final release suite. No thresholds changed.
+
+The counter owns a four-word state borrowed across requests. It checks
+two process records around a single timed closure. K publishes the
+deltas, wrapping on release underflow and refusing it in checked mode.
+A failed read closes the bracket, even if the callback already ran.
+The host reads the process and clock and retains the opaque result.
+
+## Shared dependencies and build
+
+The e1c90be60 merge supplied snapshot 004. The unchanged base files under
+vendor provide UTF-8, integer and float output, JSON quoting and map64.
+The new map replaced local probing. A scratch bucket now takes two u64
+words. Median needs only the input vector, so the stable permutation
+sort that needs a second vector would change its storage contract.
+Local helpers write into bounded slices, pack fixed-width fields,
+convert unsigned charges to f64 and compute the font's positive ceil.
+The unchanged Engine API model supplies verdict tags. The vendored
+Scene snapshot covers Node, Text and Refresh. Rust still applies
+revisions for the full catalogue, projects tagged rows for K and
+compares concrete Tables. The missing snapshot operations affect ten
+of 404 lines in lib.rs. The 55 vendored K files match their owners.
+
+Contract CLI has a shared schema and rendering functions. Its lib.rs
+driver is untouched. The stand-in in fixture.lsrk specializes the one
+src/rows.contract input. Its lowered pools, bytecode, schema identifiers
+and logical table rows come from the pin. K serializes the Format 7
+directory and fields on each request. All 1,581 bytes agree. It cannot
+compile a different source. This affects lines 2–6 of 156 in rows.rs.
+Replace it when the CLI driver lands.
+No build step generates K from Rust.
+
+In the dc92ac9b trial the native compiler accepted a separate record
+declaration. The Wasm build rejected that graph with “--target requires
+a standalone K or Beam source file”. One ordered join keeps the same
+K on all paths.
+The host accepts only scalar and slice loans. Callback and pointer
+types were rejected, so explicit effect codes cross the ABI. All C
+builds disable FP contraction. The native test linker required the 26
+SDK because lld 21 rejected the macOS 27 arm64e.x1 stubs.
+
+The root workspace required an unrelated ibex3 Git checkout in offline
+mode. The two-package workspace uses the pin's profiles and a lock
+pruned offline. It resolves dependencies back to the supplied tree.
+The adapter overlay copies original test files and the inline Rust
+tests, retains public declarations and the test engine constructor,
+and replaces all four source modules in scratch. The dependent also
+includes resident.rs by path. A relink initially reused an older Cargo
+search path and missed three newly added row symbols. The build script
+now tracks the library directory and archive. Cargo still treated
+the previous build script itself as fresh. I retired the generated
+script and the four scratch build directories that referred to it.
+The observer checks the exact archive directory Cargo reports for the
+adapter. It also refuses a reference linked against the K archive.
+
+## Upper median baseline
+
+The workload alternates Rust and K order on identical nine-element
+vectors for ten rounds, dropping the warmup. Each arm copies the
+input, selects the upper median, accumulates a checksum and releases
+the buffer 10,000 times. A second Rust arm tracks variation. The K
+heap removes the largest elements until the middle one is the root.
+Rust uses sort_unstable. Both use one disposable Vec with 72 payload
+bytes per call. K allocates no extra heap. This is a storage count,
+excluding stack, allocator metadata, shared input and process RSS.
+
+The [nine pairs](oracle/bench.csv) have median times of 184,583 ns
+for Rust and 395,750 ns for K. The Rust control took 179,584 ns.
+The median paired K/Rust ratio was 2.205, ranging from 1.599 to 3.155.
+All checksums matched. These shared-machine observations cover only
+median selection and include ABI overhead.

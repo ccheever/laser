@@ -1,0 +1,67 @@
+fn gd_test_delta(edit w: Slice[u32], tag: u32) -> u32:
+	facets no_gc, fuel
+	if not gd_init(edit w: w, generation: 1, caps: 0): return 0
+	if gd_prepare(edit w: w, native: false, runs: true, web: false)!=0: return 0
+	let h=gd_handle(edit w: w, index: 33, generation: 1)
+	let c=gd_alloc(edit w: w, n: 16)
+	w[c]=tag
+	w[c+1]=h
+	w[c+2]=c+3
+	w[c+3]=c+8
+	w[c+4]=1
+	w[c+5]=4
+	w[c+6]=1
+	w[c+8]=8
+	w[c+9]=4
+	if gd_add(edit w: w, c: c, aux: 1)!=0: return 0
+	w[45]=2
+	return c
+
+pub fn test_gd_descriptor_equality() -> bool:
+	facets no_gc, fuel
+	var a: FixedArray[u32, 640]=fixed_new()
+	var b: FixedArray[u32, 640]=fixed_new()
+	var x: FixedArray[u8, 96]=fixed_new()
+	var y: FixedArray[u8, 96]=fixed_new()
+	var short: FixedArray[u8, 1]=fixed_new()
+	for tag in 0..<2:
+		let left=gd_test_delta(edit w: a.as_mut_slice(), tag: tag)
+		let right=gd_test_delta(edit w: b.as_mut_slice(), tag: tag)
+		if left==0 or right==0: return false
+		let e=gd_entry(w: b.as_slice(), kind: tag, key: 33)
+		if gd_changes_equal(edit a: a.as_mut_slice(), edit b: b.as_mut_slice(), edit x: short.as_mut_slice(), edit y: y.as_mut_slice(), debug: false)!=2: return false
+		for i in 0..<6:
+			if i==1: b[right+8]=9
+			if i==2:
+				b[right+8]=8
+				b[e+3]=2
+			if i==3: b[e+2]=0
+			if i==4: b[e+1]=34
+			if i==5: b[b[14]+1]=0
+			let same=gd_changes_equal(edit a: a.as_mut_slice(), edit b: b.as_mut_slice(), edit x: x.as_mut_slice(), edit y: y.as_mut_slice(), debug: true)
+			if i==0 or (tag==0 and i==2):
+				if same!=1: return false
+			else if same!=0: return false
+	return true
+
+pub fn test_gd_view_helpers() -> bool:
+	facets no_gc, fuel
+	var w: FixedArray[u32, 160]=fixed_new()
+	w[0]=128
+	let s=gd_stencil(edit w: w.as_mut_slice())
+	if s!=128 or w[s]!=132 or w[s+1]!=136 or w[s+4]!=gd_Compare_Always or w[s+8]!=gd_Compare_Always: return false
+	w[0]=159
+	if gd_stencil(edit w: w.as_mut_slice())!=0 or gd_handle(edit w: w.as_mut_slice(), index: 0, generation: 1)!=0: return false
+	if gd_arena(length: 4294967295, offset: 4294967295, count: 1, web: true)!=1: return false
+	if gd_arena(length: 4294967295, offset: 4294967295, count: 1, web: false)!=2: return false
+	if gd_arena(length: 4294967295, offset: 4294967294, count: 1, web: true)!=0: return false
+	if gd_may_submit(bits: 0) or not gd_may_submit(bits: 1) or gd_may_submit(bits: 3): return false
+	w[64]=65
+	w[65]=3
+	w[66]=69
+	w[67]=71
+	w[68]=73
+	if gd_picture_index(w: w.as_slice(), frame: 64)!=0: return false
+	w[69]=25
+	w[71]=25
+	return gd_picture_index(w: w.as_slice(), frame: 64)==2

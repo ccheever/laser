@@ -12,14 +12,20 @@ byte loop catches it. The original run printed 5/5 passed on the mutant.
 
 The baseline workload encodes a 4096-byte repeating ramp 5000 times per
 sample including result allocation. The two arms alternate order for ten
-pairs. Compare elapsed ns per pair. See oracle/bench.csv. Both allocate
-5464 result bytes per iteration. Rust directly fills the String. The K
-binding receives a zeroed loan. Neither needs another heap buffer. No
-process peak or adoption claim. The machine is shared.
+pairs. The initial paired run is in commit f06fc1e0. See oracle/bench.csv
+for the rerun after widening the library. Median elapsed time per 5,000
+encodes was 114.03 ms in optimized Rust and 112.56 ms in K. Both allocate
+5,464 result bytes per iteration. Rust directly fills the String. The K
+binding receives a zeroed loan. Fresh child processes reported 2,540 KiB
+Rust and 2,416 KiB K peak resident memory through Linux VmHWM. Both
+checksums were 350000. RSS includes runtime pages. Contention during the
+rerun was high and timing ranges overlap substantially. These samples do
+not measure session memory or support an adoption decision.
 
-The core types, game/data modules and available replay kernels are
-vendored unchanged. Their presence does not provide generic Game, Sim,
-checkpoint, Recorder or Replay implementations. No ID-pass K is present.
+The initial coordinator checkpoint contained core types, game/data and
+partial replay kernels. The later ID pass and search update is detailed
+below. No snapshot here implements the whole open set of Game callbacks,
+core Sim, generic argument codec, Recorder and Replay.
 
 ## Owner actionability
 
@@ -183,3 +189,58 @@ producer record by ID. The 16 by 16 interop scene compares all pixels
 plus right and bottom refusals. The K ABI bounds each RGBA surface at
 u32::MAX bytes. Larger surfaces are refused before allocation. The
 focused comparison and both integrated suites passed.
+
+## Replay search
+
+The merged gr_search and gr_answer now control bisection and folding.
+The host performs requests through the pinned Replay implementation of
+Probe. pt_frames consumes canonical event fields with gr_merge_frames.
+A Rust E0308 in the initial adapter required borrowing GrSearch in the
+generated ABI. The fixed adapter passed both test suites. The 12
+search vectors replay real recorded chains at interval one. Thirteen
+more compare first changed frame ordinals and event indices. Non-unit
+intervals, internal load failures and malformed capsule bodies
+remain weaker evidence. Rust still owns core saves, capsule materialization,
+recorder queueing and playback, plus Debug formatting of event payloads.
+
+The first 794-vector run passed all 52 native/sanitizer/Pilot tests
+but stopped with "error: wasm32 Lean certify gate failed (1594/3014
+sites Lean-certified)". The two diagnostics were pt_check_directory
+and test_pt_directory_0. Separating the save and open loops made the
+focused Wasm verification pass.
+
+## Command protocol and traced cases
+
+The request planner uses two word arrays in a single loan for scalar
+or paired inputs and records a presence set and first failure. Fixed
+templates also handle replay results, optional pixel data, batch parts
+and all immediate command bodies. The adapter dispatches concrete
+methods and runs batch children on the host. Syntax messages and
+predicate errors now use K templates. The 25 diagnostic and 70
+name, request, rejection and reply samples compare with Rust.
+A separate scratch trace ran after uninstrumented integration. It
+compared call arguments and results at 16 API boundaries in each
+original case, including admission batches and JSONL commands. The
+first run matched 1,048 calls across 19 tests. The byte comparison
+uses full Rust Debug values and is sensitive to toolchain changes.
+
+## Observation storage
+
+pt_retain writes tick-stamped event and baseline payloads. Changes now
+include an offset into the previous immutable baseline, so the adapter
+does not rebuild a Rust map or perform key lookup on retained data.
+K determines the channels, provider sync requests, event slots and
+projections. The host retains typed callback results until returned
+or copied and performs the calls. All 1,048 traced calls still match.
+Parser grammar, readers, field selection, explicit errors and numeric
+defaults now operate on K storage. The adapter binds requested views
+and constructs the Rust public types.
+
+## Host protocol checks
+
+Additional comparisons cover the line cap, both configurable limits,
+drive pin publication, paused export refusal and nested batch mutation
+flags. Private checks exercise request order where a completed Rust
+result alone cannot distinguish capture, send, rollback, extension
+and prefix branching. Simplified the adapter splices with a byte
+comparison of the assembled sources before formatting Rust helpers.

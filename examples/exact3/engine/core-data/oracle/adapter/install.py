@@ -25,6 +25,17 @@ def install(src):
             end+=1
         p.write_text(s[:start+1]+'\n'+code+'\n'+s[end-1:])
     replace("lib.rs","extern crate alloc;","extern crate alloc;\nextern crate cd_bridge as k;")
+    with (src/"lib.rs").open("a") as f:
+        f.write(Path("oracle/adapter/shapes.rs").read_text())
+    p=src/"terminal_surface.rs"
+    s=p.read_text()
+    p.write_text(s[:s.index("impl Default")]+s[s.index("pub type Project"):s.index("pub fn project")]+Path("oracle/adapter/terminal.rs").read_text())
+    p=src/"viewport.rs"
+    s=p.read_text()
+    p.write_text(s[:s.index("impl Sample")]+s[s.index("pub type Project"):s.index("fn project_segment")]+Path("oracle/adapter/viewport.rs").read_text())
+    p=src/"terminal_reload.rs"
+    s=p.read_text()
+    p.write_text(s[:s.index("/// Extract settled")]+Path("oracle/adapter/reload.rs").read_text())
     body("lib.rs","new",'''let mut dst=vec![0;20+code.len()+message.len()+2*reason.len()];
         let n=k::cd_failure_new(code.as_bytes(),message.as_bytes(),reason.as_bytes(),&mut dst).unwrap();
         Self(Cause::Report(Value::from_bytes(&dst[..n as usize]).expect("K report")))''')
@@ -36,8 +47,9 @@ def install(src):
     replace("pages.rs","let more = state.continuation().is_some();","let flags=crate::k::cd_page_flags(state.continuation().is_some(),count.try_into().unwrap(),self.max.try_into().unwrap()).unwrap();")
     replace("pages.rs","has_more: more && count < self.max","has_more: flags==1")
     replace("pages.rs","capped: more && count == self.max","capped: flags==2")
+    shutil.copyfile("oracle/adapter/sweeps.rs",src/"members/sweeps.rs")
     shutil.copyfile("oracle/adapter/due.rs",src/"mutations/due.rs")
-    body("polls.rs","beat_after",'''f64::from_bits(crate::k::cd_beat_after(nominal.to_bits(),period.to_bits(),cutoff.to_bits()).unwrap())''')
+    section("polls.rs","fn find_number","#[cfg(test)]",Path("oracle/adapter/polls.rs").read_text()+"\n")
     replace("mutations.rs","!parallel || seq >= self.concluded","crate::k::cd_conclude(parallel,seq,self.concluded).unwrap()")
     replace("mutations.rs",'''*count = count
                     .checked_add_signed(delta)
@@ -56,6 +68,12 @@ def install(src):
         k::cd_same_type(&types,&fields,a.0,b.0).unwrap()''')
     body("lib.rs","finite","k::cd_finite(&value.to_bytes()).unwrap()")
     body("host_facts.rs","is_host_resource","crate::k::cd_host_is_host_resource(source.as_bytes()).unwrap()")
+    body("kept.rs","request_key_scoped","cd_request(plan,i,args,account_key)")
+    with (src/"kept.rs").open("a") as f:
+        f.write(Path("oracle/adapter/request.rs").read_text())
+    body("kept.rs","kept_declared", """let Some(row)=plan.resources.get(i) else{return false};
+        crate::k::cd_kept_declared(row.keep,row.transient,plan.fetch_named(plan.str(row.source)).is_some(),row.each.len).unwrap()""")
+    replace("kept.rs",'value.contains("{secret:")','crate::k::cd_fetch_uses_secret(value.as_bytes()).unwrap()')
     body("kept.rs","valid_validator",'''let range=crate::k::cd_valid_validator(raw.as_bytes()).unwrap();
         (range!=0).then(||raw[(range>>32) as usize..range as u32 as usize].to_owned())''')
     for f,bit in [("says_no_store",1),("says_vary_star",2),("forbids_keep",3)]:
@@ -90,6 +108,10 @@ def install(src):
             if !crate::k::cd_derive(&rows,&code,i.try_into().unwrap(),&pages,&resources,&types,&fields,&mut v).unwrap() || v[0] as usize!=resource {continue;}
             let flat=PageProjection{resource,field:v[1] as usize,item:exact_plan::TypesId(v[2]),pc:v[3] as usize};
             ''')
+    section(module,"let Value::List(pages) = pages else {","\n    }\n}", """let raw=pages.to_bytes();
+        let mut dst=vec![0;raw.len()];
+        let n=crate::k::cd_collect_projection(&raw,self.flat.field.try_into().unwrap(),&mut dst).unwrap();
+        Value::from_bytes(&dst[..n as usize]).expect("valid checked projection")""")
     section(module,"let prefix = self.costs.as_ref().filter", "Ok(Costs {",'''let counts:Vec<u32>=if let Value::Record(fields)=page {
             fields.iter().map(|v|match v {Value::List(xs)=>xs.len().try_into().unwrap(),_=>u32::MAX}).collect()
         } else {Vec::new()};
@@ -111,7 +133,12 @@ def install(src):
     let field=(packed as u32!=u32::MAX).then_some(packed as u32 as usize);
     ''')
 def integrated(run,work,crate,reference,scratch):
-    os.environ["CD_OWNER"]=str(scratch/"ownerabi/owner.rs")
+    owner=(scratch/"ownerabi/owner.rs").read_text()
+    traced=re.sub(r'(pub fn r#(\w+)\([^\n]+\{)',r'\1 eprintln!("CD_ENTER owner_\2");',owner)
+    assert traced!=owner
+    (scratch/"ownertrace.rs").write_text(traced)
+    os.environ["CD_OWNER"]=str(scratch/"ownertrace.rs")
+    os.environ["CD_LIBDIR"]=str(scratch)
     # Trace binding entry in a temporary build product. Test files stay untouched.
     generated=Path(os.environ["CD_ABI"]).read_text()
     trace=re.sub(r'(pub fn (cd_\w+)\([^\n]+\{)',r'\1 eprintln!("CD_ENTER \2");',generated)
@@ -130,13 +157,39 @@ def integrated(run,work,crate,reference,scratch):
         install(src)
         for f in (reference/"src").rglob("tests.rs"):
             assert f.read_bytes()==(src/f.relative_to(reference/"src")).read_bytes()
-        (crate/"build.rs").write_text('fn main(){println!("cargo:rustc-link-search=all={}/scratch",env!("LANE_ROOT"));}\n')
+        (crate/"build.rs").write_text('fn main(){println!("cargo:rustc-link-search=all={}",env!("CD_LIBDIR"));}\n')
         for package in ("exact-core-data","exact-core-fetch"):
             log=run("cargo","test","--offline","--locked","-p",package,"--","--show-output",cwd=work)
             (scratch/(package+".log")).write_text(log)
             counts[package]=sum(map(int,re.findall(r'test result: ok. (\d+) passed',log)))
-            calls[package]=sorted(set(re.findall(r"CD_ENTER (cd_\w+)",log)))
+            calls[package]=sorted(set(re.findall(r"CD_ENTER (\w+)",log)))
             assert counts[package]>0 and calls[package], (package,log[-300:])
+        # Replay public Rust inputs through the K-backed version. Keep the
+        # diagnostic trace separate from generated vectors.
+        probe=crate/"examples/core_vectors.rs"
+        shutil.copyfile("oracle/vectors.rs",probe)
+        try:
+            log=run("cargo","run","--quiet","--offline","--locked","-p","exact-core-data","--example","core_vectors",cwd=work)
+            calls["public_examples"]=sorted(set(re.findall(r"CD_ENTER (\w+)",log)))
+            assert {"cd_terminal_default","cd_terminal_dispatch","cd_viewport_dispatch","cd_viewport_resize","cd_viewport_from_points","cd_viewport_with_host_body"}<=set(calls["public_examples"])
+            actual=re.sub(r'CD_ENTER \w+\n','',log)
+            actual=actual[actual.index("pub fn test_cd_clock_0"):]
+            expected=Path("oracle/vectors.lsrk").read_text()+Path("oracle/schemas.lsrk").read_text()
+            if actual!=expected:
+                (scratch/"adapter-vectors.txt").write_text(actual)
+                raise ValueError("public example mismatch")
+        finally:
+            probe.unlink()
+        # Compare internal probes separately. They do not count toward either suite.
+        for file,probe in [("mutations/due.rs","due"),("members/sweeps.rs","order"),("lib.rs","reload"),("polls.rs","modules")]:
+            with (src/file).open("a") as f:
+                f.write(Path("oracle/"+probe+".rs").read_text())
+        log=run("cargo","test","--offline","--locked","-p","exact-core-data","--lib","cd_trace_","--","--nocapture","--test-threads=1",cwd=work)
+        probes=re.findall(r'CDV ([^\n]+)',log)
+        expected=[l for l in Path("oracle/state.txt").read_text().splitlines() if l.split()[0] in ("due","order","reload","schema","poll","nopoll")]
+        assert sorted(probes)==sorted(expected) and expected,(probes,expected)
+        calls["additional_probes"]=sorted(set(re.findall(r"CD_ENTER (\w+)",log)))
+        assert {"cd_poll_event","cd_poll_next","cd_poll_find","cd_extract_settled_resources","cd_reload_snapshot","cd_reload_flags","cd_drain_live_tickets","cd_set_initial_terminal_surface","cd_queued_work_count","cd_viewport_from_env","cd_order","owner_open","owner_first_kind","owner_first_at","owner_set"}<=set(calls["additional_probes"]),calls
     finally:
         (crate/"build.rs").unlink(missing_ok=True)
         shutil.copytree(reference/"src",src,dirs_exist_ok=True)

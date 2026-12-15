@@ -1,0 +1,64 @@
+pub fn test_gd_notice_edges() -> bool:
+	facets no_gc, fuel
+	var state: FixedArray[u64, 3]=fixed_new()
+	state[0]=42
+	if gd_notice(edit state: state.as_mut_slice(), op: 0, interrupt: false, observed: 0)!=42: return false
+	if gd_notice(edit state: state.as_mut_slice(), op: 1, interrupt: false, observed: 42)!=0: return false
+	if gd_notice(edit state: state.as_mut_slice(), op: 5, interrupt: false, observed: 0)!=0: return false
+	return state[0]==43 and state[1]==0 and state[2]==0
+
+pub fn test_gd_reflection() -> bool:
+	facets no_gc, fuel
+	var v: FixedArray[u32, 96]=fixed_new()
+	let shader=gd_ShaderReflection(key: 0, entries: 32)
+	let entry=gd_ShaderEntryReflection(name: 36, stage: 1, bindings: 42, vertex_inputs: 44)
+	let binding=gd_ShaderBindingReflection(group: 1, binding: 2, visibility: 1, kind: 0, min_binding_size: 4294967296)
+	v[shader.key+31]=90
+	v[shader.entries]=1
+	v[shader.entries+1]=entry.name
+	v[entry.name]=2
+	v[entry.name+1]=118
+	v[entry.name+2]=115
+	v[entry.bindings]=1
+	v[entry.bindings+1]=binding.binding
+	v[entry.vertex_inputs]=0
+	let at=v[shader.entries+1]
+	if v[shader.key+31]!=90 or v[at]!=2 or v[at+1]!=118 or v[at+2]!=115: return false
+	if entry.stage!=binding.visibility or v[entry.bindings+1]!=2 or v[entry.vertex_inputs]!=0: return false
+	return binding.group==1 and binding.kind==0 and binding.min_binding_size==4294967296
+
+pub fn test_gd_change_counts() -> bool:
+	facets no_gc, fuel
+	var a: FixedArray[u32, 640]=fixed_new()
+	var b: FixedArray[u32, 640]=fixed_new()
+	var x: FixedArray[u8, 8]=fixed_new()
+	var y: FixedArray[u8, 8]=fixed_new()
+	if not gd_init(edit w: a.as_mut_slice(), generation: 1, caps: 0): return false
+	if not gd_init(edit w: b.as_mut_slice(), generation: 1, caps: 0): return false
+	for i in 0..<4:
+		if i==1:
+			if gd_prepare(edit w: a.as_mut_slice(), native: false, runs: true, web: false)!=0: return false
+			if gd_prepare(edit w: b.as_mut_slice(), native: false, runs: false, web: false)!=0: return false
+			a[45]=2
+			b[45]=2
+			a[17]=1
+		if i==3: a[50]=2
+		let result=gd_changes_equal(edit a: a.as_mut_slice(), edit b: b.as_mut_slice(), edit x: x.as_mut_slice(), edit y: y.as_mut_slice(), debug: i==1)
+		if i==0 and result!=3: return false
+		if (i==1 or i==3) and result!=0: return false
+		if i==2 and result!=1: return false
+	return true
+
+pub fn test_gd_table_loans() -> bool:
+	facets no_gc, fuel
+	if gd_has(bits: 1, cap: 32) or not gd_has(bits: 2147483648, cap: 31): return false
+	if gd_kind(tag: 31)!=9 or gd_kind(tag: 32)!=10: return false
+	var w: FixedArray[u32, 452]=fixed_new()
+	if not gd_init(edit w: w.as_mut_slice(), generation: 1, caps: 0): return false
+	if gd_prepare(edit w: w.as_mut_slice(), native: false, runs: true, web: false)!=0: return false
+	let end=w[0]
+	if gd_map(edit w: w.as_mut_slice(), buckets: 1)!=0 or w[0]!=end: return false
+	if gd_adapter(edit w: w.as_mut_slice(), backend: 1, vendor: 2, device: 3): return false
+	if gd_surface(edit w: w.as_mut_slice(), id: 1, attach: true): return false
+	if gd_surface(edit w: w.as_mut_slice(), id: 1, attach: false): return false
+	return gd_cancel(edit w: w.as_mut_slice())

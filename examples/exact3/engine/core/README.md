@@ -15,15 +15,23 @@ Run `./check.sh build` from this directory for the native production
 join without a Rust tree. Set `LASER`, `LASER_LEAN_CHECK`,
 `CARGO_TARGET_DIR` and `LASER_CACHE_DIR` in the environment first.
 Set `RUST_TREE` to the unmodified Exact3 checkout for `./check.sh`.
-The gate creates scratch directories under the Cargo target, builds
+The gate snapshots the crate under the Cargo target, builds
 the original crate offline and locked, and generates vectors. It checks
 imports, runs each landed group's check in a scratch copy, builds the
 joined crate and runs replay, mutations, native and Wasm bindings,
-the adapter suites and stock Rust controls. It writes [evidence.json](evidence.json)
-after each phase. Any failing suite makes the overall command nonzero,
+the adapter suites and stock Rust controls. It saves intermediate reports in the printed scratch
+directory and replaces [evidence.json](evidence.json) after all phases. Any failing suite makes the overall command nonzero,
 including a failing stock control. See [research.md](research.md) for
 the observed failures. Run `./check.sh bench` separately to print one
 sticky-window workload, its paired samples and a heap probe.
+
+Run `./check.sh mutate` with `kmutate` on PATH for the additional
+fault survey of the 14 implementation files in the lead and storage
+assignments. To rerun one file use `./check.sh mutate lead/slot.lsrk`.
+The driver prints its output directory first. It generates Rust vectors
+once and runs a matching subset of the replay tests on each changed
+copy. Scores count the default sample of up to 40 faults per file.
+The full gate retains its named mutations and longer traces.
 
 [GROUPS.tsv](GROUPS.tsv) assigns the 94 paths to 15 groups and gives
 the integration order. The lead owns the common definitions, group A
@@ -58,7 +66,10 @@ the importable subset, group manifests and integration procedure.
   Delta words are available until the next successful step. A standalone
   K caller can use the same state and arena functions to copy a batch
   or clone the live map. The binding converts copied pairs to the Rust
-  vectors. Native storage grows on demand. The Wasm runner supplies
+  vectors. Near ID exhaustion the owner can retain a partial rectangle
+  as sorted coordinate and id pairs. A failed version increment leaves
+  the new visible ranges and realized cells. Native storage grows on
+  demand within u32 word counts. The Wasm runner supplies
   bounded buffers to the same viewport algorithm. Native byte and slot
   arenas require runtime support absent on this Wasm target.
 
@@ -73,6 +84,11 @@ the importable subset, group manifests and integration procedure.
 
 The harness harvests both window tests directly, including every explicit
 cell lookup and refused range, and retains their earlier K translations.
+A private oracle additionally compiles the original window module in a
+test scope, seeding exhausted counters for 72 steps across eight traces.
+The debug and release traces agree for 654 allocator operations.
+At 39 checkpoints the K replay compares all six heads and all 3,328
+rows against the public debug slot image, including unoccupied rows.
 Only the relevant column and lifetime subsequences from slot_identity
 are exercised. That multi-topic test file stays with the session group.
 No crate-wide test harvesting or integrated slot replacement is claimed.
@@ -80,16 +96,18 @@ A `replayed` row requires every input in the file.
 
 The adapter builds a separate no_std binding library. On a scratch copy,
 it retains the original public declarations and replaces window, table
-work and VM action implementations. It compares the test and dependent trees before running
-Cargo. The required suites are exact-core and exact-sdui-host. The
+work, VM action, BinaryCodec and RecordView implementations. It compares
+the test and dependent trees before running Cargo. Binary records use
+the K codec. KeyedIndex and ByteTable still use Rust in the adapter,
+so the codec.rs row keeps its file-wide differential rung. The required suites are exact-core and exact-sdui-host. The
 runner also checks five additional dependents and compares failing
 cases to stock Rust. LLVM profile counts from generated C distinguish
 calls from mere linkage. The shipping reference is never edited. Generated joins, Rust
 bindings, profiles, native objects and replay bytes live in scratch.
-`oracle/` and `check.sh` contain 1,651 lines of harness and measurement
-code outside `oracle/adapter/`, which has 362 lines of adapter scaffolding.
-The storage check and its oracle contribute another 1,305 lines.
-These counts exclude generated code. Neither is counted as ported source.
+`oracle/` and `check.sh` contain 2,130 lines of harness and measurement
+code outside `oracle/adapter/`, which has 681 lines of adapter scaffolding.
+The storage check and its oracle contribute another 1,543 lines.
+These counts exclude generated code. All scaffolding is excluded from ported source.
 
 ## Interface contract
 

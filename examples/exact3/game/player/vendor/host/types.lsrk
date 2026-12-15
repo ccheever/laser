@@ -78,24 +78,3 @@ record GhMessage:
 record GhCounts:
 	admitted: u32
 	clamped: u32
-
-record GhFrameClock:
-	began: u64
-	target: u64
-	period: u64
-
-// next = frame, sleep or rest. Only sleep carries a deadline.
-// The executor resolves the opaque picture key at the device boundary.
-record GhFrameAnswer:
-	next: u32
-	deadline: u64
-	inputs: GhCounts
-	occupancy: GhOccupancy
-	has_picture: bool
-	picture: u64
-	max_hz: u32
-
-// Sequence zero means unchanged. The caller supplies the refusal list.
-record GhRecordAnswer:
-	sequence: u64
-	refused: u32

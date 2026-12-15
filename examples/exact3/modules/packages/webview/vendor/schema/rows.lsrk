@@ -1,0 +1,119 @@
+// Row tags: null, UTF-8, unsigned, boolean, signed, float bits, list, product.
+// Child offsets are private to a validated loan. MS_NONE never names a row.
+const MS_NONE: u32=4294967295
+
+fn ms_next(s: Slice[u8], p: u32) -> u32:
+	return p+4+s.read_u32_le(p)
+
+fn ms_rows(s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if s.len<5 or ms_end(s:, p: 0)!=s.len: return false
+	var p: u32=0
+	while p<s.len:
+		let e=ms_end(s:, p:)
+		if e==0 or e-p<5: return false
+		let tag=s[p+4]
+		if tag>127: return false
+		if tag>=6 and tag<100:
+			var q=p+5
+			while q<e:
+				let stop=ms_end(s:, p: q)
+				if stop==0 or stop>e or stop-q<5: return false
+				q=stop
+			p+=5
+			continue
+		if tag==1:
+			let str=s.tail(p+5).take(e-p-5)
+			if base_validate(str)!=as_u64(str.len): return false
+		else if tag==0:
+			if e-p!=5: return false
+		else if tag==3:
+			if e-p!=6 or s[p+5]>1: return false
+		else:
+			if e-p!=13: return false
+		p=e
+	return true
+
+fn ms_at(s: Slice[u8], p, i: u32) -> u32:
+	facets no_gc, fuel
+	if p==MS_NONE: return MS_NONE
+	let end=ms_next(s:, p:)
+	var q=p+5
+	for j in 0..<i:
+		if q>=end: return MS_NONE
+		q=ms_next(s:, p: q)
+	if q>=end: return MS_NONE
+	return q
+
+fn ms_num(s: Slice[u8], p: u32) -> u64:
+	return s.read_u64_le(p+5)
+
+fn ms_ord(s: Slice[u8], p: u32) -> u32:
+	return as_u32(ms_num(s:, p:))
+
+fn ms_variant(s: Slice[u8], p: u32) -> u32:
+	return ms_ord(s:, p: p+5)
+
+fn ms_is(s: Slice[u8], p: u32, text: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if p==MS_NONE or s[p+4]!=1 or s.read_u32_le(p)-1!=text.len: return false
+	return base_compare(a: s.tail(p+5).take(text.len), b: text)==0
+
+fn ms_equal(s: Slice[u8], a, b: u32) -> bool:
+	facets no_gc, fuel
+	if a==MS_NONE or b==MS_NONE: return false
+	if a==b: return true
+	if s.read_u32_le(a)!=s.read_u32_le(b): return false
+	return ms_cmp(s:, a:, b:)==0
+
+fn ms_find(s: Slice[u8], list, key, field: u32) -> u32:
+	facets no_gc, fuel
+	var p=list+5
+	let e=ms_next(s:, p: list)
+	while p<e:
+		var k=p
+		if field!=MS_NONE: k=ms_at(s:, p:, i: field)
+		if ms_equal(s:, a: k, b: key): return p
+		p=ms_next(s:, p:)
+	return MS_NONE
+
+fn ms_index(s: Slice[u8], list, item: u32) -> u32:
+	facets no_gc, fuel
+	var p=list+5
+	let e=ms_next(s:, p: list)
+	var i: u32=0
+	while p<e:
+		if p==item: return i
+		p=ms_next(s:, p:)
+		i+=1
+	return MS_NONE
+
+fn ms_write(edit dst: Slice[u8], edit n: u32, s: Slice[u8], p: u32) -> bool:
+	facets no_gc, fuel
+	if p==MS_NONE or s[p+4]!=1: return false
+	return ms_put(edit dst:, edit n:, v: s.tail(p+5).take(s.read_u32_le(p)-1))
+
+fn ms_dec(edit dst: Slice[u8], edit n: u32, value: u64) -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,20]=fixed_new()
+	var p: u32=20
+	var x=value
+	while p>0:
+		p=p-1
+		buf[p]=as_u8(48+(x%10))
+		x=x/10
+		if x==0: break
+	return ms_put(edit dst:, edit n:, v: buf.as_slice().tail(p))
+
+fn ms_result(edit dst: Slice[u8], value: u32) -> i64:
+	facets no_gc, fuel
+	if value==MS_NONE: return -3
+	var n: u32=0
+	if not ms_dec(edit dst:, edit n:, value: as_u64(value)): return -1
+	return as_i64(n)
+
+fn ms_bool(edit dst: Slice[u8], value: bool) -> i64:
+	if dst.len==0: return -1
+	dst[0]=48
+	if value: dst[0]=49
+	return 1

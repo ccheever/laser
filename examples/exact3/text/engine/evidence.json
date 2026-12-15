@@ -1,8 +1,61 @@
 {
   "ok": true,
-  "scope": "core implementation only",
+  "scope": "core, group checks and joined build",
+  "combined": {
+    "checks": {
+      "flow": "passed"
+    },
+    "joined": {
+      "paths": [
+        "flow/whitespace.lsrk"
+      ],
+      "symbols": 959,
+      "sha256": "d423c73c20f23d6e4f9d24b2d64c2771403d47c1c32a0cd39562c5018c76f2aa",
+      "approved": 368,
+      "residual": 213
+    },
+    "schema": {
+      "records": 78,
+      "fields": 380,
+      "sha256": "2629930db772add5220f78b6e9ef71854e52c7aff0ce3e4db29a33b898ee92db",
+      "probes": {
+        "argument": "argument.lsrk:   [LSR0203] Error line 2:1 (30..66): public symbol provider.read_row cannot be imported into K because argument 1 is neither a scalar nor a slice",
+        "change": "change.lsrk:   [LSR0203] Error line 2:1 (30..68): public symbol provider.change_row cannot be imported into K because argument 1 is neither a scalar nor a slice",
+        "result": "result.lsrk:   [LSR0203] Error line 1:1 (0..36): public symbol provider.make_row cannot be imported into K because its result is not scalar",
+        "layout": "layout.lsrk: K line 1: nested.lsrk: K line 4: public record fields require a fixed-width integer",
+        "metric": "metric.lsrk: K line 1: float.lsrk: K line 2: public record fields require a fixed-width integer",
+        "boolean": "boolean.lsrk: K line 1: flag.lsrk: K line 2: public record fields require a fixed-width integer",
+        "sum_use": "sum_use.lsrk:   [LSR0203] Error line 1:1 (0..35): module `choice` does not export public symbol `ResultTag`",
+        "owned": "experimental native options require a standalone native K module with --emit-abi",
+        "native64": "--target requires a standalone K or Beam source file",
+        "wasm32": "--target requires a standalone K or Beam source file"
+      }
+    },
+    "commands": [
+      "rustc --version",
+      "(cd $TMPDIR/group_checks/flow/examples/exact3/text/engine/flow && bash ./check.sh)",
+      "$LASER verify joined.lsrk --target=native64 --lean --json",
+      "$LASER build joined.lsrk --target=native64 --lean --release --emit-abi joined",
+      "clang -std=c11 -O3 -ffp-contract=off -c joined/joined.c -o joined.o",
+      "(cd $TMPDIR/schema_test && $LASER build consumer.lsrk --release --lean --emit-abi api)",
+      "(cd $TMPDIR/schema_test && clang -O3 -std=c11 -ffp-contract=off probe.c api/consumer.c api/shared.c -o probe)",
+      "(cd $TMPDIR/schema_test && ./probe)",
+      "(cd $TMPDIR/schema_test && $LASER test native.lsrk)",
+      "(cd $TMPDIR/schema_test && $LASER check argument.lsrk)",
+      "(cd $TMPDIR/schema_test && $LASER check change.lsrk)",
+      "(cd $TMPDIR/schema_test && $LASER check result.lsrk)",
+      "(cd $TMPDIR/schema_test && $LASER check layout.lsrk)",
+      "(cd $TMPDIR/schema_test && $LASER check metric.lsrk)",
+      "(cd $TMPDIR/schema_test && $LASER check boolean.lsrk)",
+      "(cd $TMPDIR/schema_test && $LASER check sum_use.lsrk)",
+      "(cd $TMPDIR/schema_test && $LASER build owned.lsrk --owner Example --lean --release --emit-abi own)",
+      "(cd $TMPDIR/schema_test && $LASER build native.lsrk --lean --target=native64 --emit-abi module)",
+      "(cd $TMPDIR/schema_test && $LASER build native.lsrk --lean --target=wasm32 -o module.wasm)"
+    ]
+  },
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "crate": "exact-text",
-  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "compiler_pin": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "compiler_probes": {
@@ -10,22 +63,21 @@
       "$LASER test tiny.lsrk --target=native64"
     ],
     "tiny_arena": {
-      "ok": false,
+      "ok": true,
       "output": [
-        "FAIL test_te_tiny: pilot=Ok(1) arm1=`test_te_tiny 0 0` arm2=`test_te_tiny 0 0`",
-        "3-arm parity test tiny.lsrk: 0/1 passed (Native -O3 == ASan/UBSan == Pilot) in 579.27 ms"
+        "3-arm parity test tiny.lsrk: 1/1 passed (Native -O3 == ASan/UBSan == Pilot) in 714.90 ms"
       ]
     }
   },
   "rungs": {
     "1": {
       "native64": {
-        "approved": 249,
-        "residual": 171
+        "approved": 268,
+        "residual": 176
       },
       "wasm32": {
-        "approved": 249,
-        "residual": 171
+        "approved": 268,
+        "residual": 176
       },
       "wasm_tests": {
         "replay": 4,
@@ -206,7 +258,7 @@
         "page_copy": 1,
         "page_discard": 1,
         "page_rollback": 1,
-        "page_reserve": 2,
+        "page_reserve": 1,
         "page_replace": 1,
         "batch": 1,
         "gather_one": 1,
@@ -313,6 +365,7 @@
         "linebreak (excluding css)",
         "Work::due",
         "Work::due_chunk",
+        "whitespace mode policies, phase_two and collapse_normal",
         "page accounting and addressing",
         "table chunk sizes and charges",
         "inline or queued page retirement"

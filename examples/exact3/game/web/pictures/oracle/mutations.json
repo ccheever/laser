@@ -1,1 +1,78 @@
-[["if not ok","if ok"],["return 8","return 0"],["return 6","return 7"],["return 7","return 0"],["return 9","return 0"],["return 10","return 11"],["return 11","return 10"],["return op","return 0"],["j*8","j*7"],["*%8","*%7"],["if rebuild","if unchecked"],["if unchecked","if rebuild"],["if ready","if not ready"],["return id","return id+%1"],["wp_live() -> bool:\n\treturn false","wp_live() -> bool:\n\treturn true"],["wp_size(wanted.len)>","wp_size(wanted.len)<"]]
+[
+  [
+    "if not ok",
+    "if ok"
+  ],
+  [
+    "return 8",
+    "return 0"
+  ],
+  [
+    "return 6",
+    "return 7"
+  ],
+  [
+    "return 7",
+    "return 0"
+  ],
+  [
+    "return 9",
+    "return 0"
+  ],
+  [
+    "return 10",
+    "return 11"
+  ],
+  [
+    "return 11",
+    "return 10"
+  ],
+  [
+    "return op",
+    "return 0"
+  ],
+  [
+    "j*8",
+    "j*7"
+  ],
+  [
+    "*%8",
+    "*%7"
+  ],
+  [
+    "if rebuild",
+    "if unchecked"
+  ],
+  [
+    "if unchecked",
+    "if rebuild"
+  ],
+  [
+    "if ready",
+    "if not ready"
+  ],
+  [
+    "return id",
+    "return id+%1"
+  ],
+  [
+    "wp_live() -> bool:\n\treturn false",
+    "wp_live() -> bool:\n\treturn true"
+  ],
+  [
+    "wp_size(wanted.len)>",
+    "wp_size(wanted.len)<"
+  ],
+  [
+    "cmd==10",
+    "cmd==12"
+  ],
+  [
+    "cmd==11",
+    "cmd==13"
+  ],
+  [
+    "if op==1",
+    "if op==2"
+  ]
+]
