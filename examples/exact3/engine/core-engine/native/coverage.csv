@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-engine/core-engine/src/native.rs,1439,src,untouched,0,,Interface mapped
+engine/core-engine/src/native.rs,1439,src,partial,1,spec.lsrk,Chrome spec only
 engine/core-engine/src/native_dialog_tests.rs,74,test,untouched,0,,Rust oracle
 engine/core-engine/src/native_menu_tests.rs,189,test,untouched,0,,Rust oracle
 engine/core-engine/src/native_menus.rs,173,src,untouched,0,,Interface mapped
-engine/core-engine/src/tab_bar.rs,442,src,untouched,0,,Interface mapped
+engine/core-engine/src/tab_bar.rs,442,src,partial,1,spec.lsrk,Tab spec only
