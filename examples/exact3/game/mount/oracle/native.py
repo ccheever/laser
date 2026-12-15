@@ -90,8 +90,7 @@ def summary(tmp):
 
 def check(tmp):
     os.environ["GM_LIB"]=str(tmp)
-    game=workspace.overlay(tmp/"stock",False)
-    workspace.headless(game)
+    game=tmp/"stock/game"
     for name in ["stock","adapter"]:
         if name=="adapter":
             game=workspace.prepare(tmp,"stock")

@@ -1,5 +1,5 @@
 from pathlib import Path
-import shutil,os
+import shutil,os,offline
 def overlay(dst, adapter=True):
     rust=Path(os.environ["RUST_TREE"]).resolve()
     dst.mkdir(exist_ok=True)
@@ -63,6 +63,12 @@ def headless(game):
         text=text.replace('default = ["native-window"]','default = []').replace('exact-apple-world.workspace = true','exact-apple-world = { workspace = true, optional = true }')
         text=text.replace('#[cfg(target_vendor = "apple")]','#[cfg(any())]')
         path.write_text(text)
+    offline.trim(game)
+
+def stock(tmp):
+    game=overlay(tmp/'stock',False)
+    headless(game)
+    return game
 
 def review(game,which):
     # Append only a child test module. The production sources and every
