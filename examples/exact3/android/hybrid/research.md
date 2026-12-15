@@ -339,3 +339,102 @@ variable length key storage. This is a cost for short sessions.
 The generated ABI comparison also checked a million non-NaN binary32
 inputs against libm 0.2.16 ceilf. The Rust platform implementation
 differed on zero inputs.
+
+## Motion
+
+The upstream Exact Motion graph provides the engine, recognizer, DSL
+and reorder algorithms through its own typed bridge. The Android layer
+uses that graph unchanged. The separate symbol prefix lets both K
+archives supply their own helper sets. The Wasm replay checks the Android
+decisions with borrowed results. The native adapter also calls the K
+engine. Frame and registration sequencing and the historical snapshot
+maps still live in Rust. A complete replacement depends on delta and
+session carrying those maps into the K owner.
+
+The 64-slot frame generated from seed 0x75b3a80712aa355d occupies 1,520
+bytes. Its K scratch loan is 6,080 bytes, including both merge runs.
+Both adapters also allocate the returned descriptor lists and strings.
+For 5,000 decodes per sample the median elapsed time on the shared Linux
+host was 64.89 ms for Rust and 135.87 ms through the K bridge. The nine
+paired elapsed times in nanoseconds were
+
+```
+50851458 108484969
+53200064 145019525
+76830930 167031318
+78883831 190179549
+106692949 196433658
+64886488 135865683
+79923972 129497983
+51696908 131636984
+50219600 111526214
+```
+
+The raw benchmark includes the K descriptor to provider conversion.
+The command is `./motion/check.sh bench`. Signed zeros and infinities
+compare by bits. Floating NaNs compare by class. During capture two
+signaling NaNs became quiet when widened to Rust doubles.
+
+## Dynamic colours and material
+
+The schema image supplies every material and neutral role. The engine
+inset provider supplies border shading. Luminance uses the single
+precision power routine from base 006. An independent native comparison
+uses the Cargo graph's libm 0.2.16. All one million results matched. The
+platform powf path produced 81,866 different luminance words, with at
+most three units in the last place between the floating point results
+on this machine. Both ends of the contrast switch between grey channel
+117 and 118 are exercised.
+
+For 200,000 palette imports per sample the medians were 2.226 ms in
+Rust and 3.535 ms through the generated K ABI. The input and result
+each take 96 bytes. The session lends another 96 bytes when comparing
+a previous palette. Each material record takes five words. A projection
+loans twelve words per ancestor, bounded by the original depth of 256.
+The unoptimized snapshot bridge also retains the original ancestor
+maps, dirty sets and scene accesses. The paired nanosecond samples from
+`./colours/check.sh bench` were
+
+```
+1419000 3426715
+1427373 3842489
+2485692 3404191
+1494103 5077243
+1406692 3381026
+2953504 3504591
+2282917 3608597
+2225581 3614026
+2295996 3534606
+```
+
+## Media
+
+The three wire readers share framing but have different completion
+contracts. EXVD checks every byte of the tail and UTF-8 of each
+source. EXVC accepts additional tails and keeps override order.
+EXTF accepts only four flag combinations, checks finite coordinates
+and supplies the positive zero angle when omitted. Short storage
+and malformed input have separate results. The differential includes
+all truncated prefixes of one sample of each format.
+
+For each encoder the input loan preserves revision events separately
+from the snapshot. Rust supplies a sorted snapshot projection and
+the prior membership, which the session still retains across frames.
+K determines dirty roots, updates membership, traverses children,
+orders overrides and emits the wire. The SVG traversal visits children
+in reverse and keeps the last visit for equal relative sites. The
+sort uses two words per visited row, in addition to the membership,
+visit and stack areas. Copying all projected snapshot keys in the
+adapter is expensive. The delta owner should lend indexed storage
+directly when it replaces those maps.
+
+The icon conversion uses schema symbol resolution and the whole-path
+flag of the SVG provider, with the original split on semicolons.
+Coordinates first round in binary32, then exact-num performs decimal
+formatting on their lossless binary64 widening. A K wrapper around
+base_roundf and Rust using libm agree on finite inputs. The generated
+tests include invalid UTF-8, dangling commas, alternative view boxes,
+multiple commands, flags, exponent overflow, maximum declared counts,
+aliases, controls and absent rows. The href test records fence and
+dialog stops and the result of live URL resolution. The engine is
+still responsible for the call and the session retains its authority.

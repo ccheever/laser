@@ -98,3 +98,146 @@ fn ga_replay_wide(b: Slice[u8]) -> bool:
 	info[1]=b.read_u32_le(5)
 	if ga_pixels(b: wire, info: info.as_slice(), y: 0, rows: 1, prior: 0, above: b"", edit dst: empty.as_mut_slice().take_mut(0))!=b.read_u32_le(9): return false
 	return ga_pixels(b: wire, info: info.as_slice(), y: 0, rows: info[1], prior: 0, above: b"", edit dst: empty.as_mut_slice().take_mut(0))==b.read_u32_le(13)
+
+// Each query runs the adapter's loop over ga_probe, lending one row at a
+// time, and ga_fact over the whole table; both must give Rust's answer.
+fn ga_replay_probe(b: Slice[u8]) -> bool:
+	var rows: FixedArray[u64,72]=fixed_new()
+	var range: FixedArray[u32,4]=fixed_new()
+	var answer: FixedArray[u32,2]=fixed_new()
+	var whole: FixedArray[u32,2]=fixed_new()
+	let n=as_u32(b[0])
+	if n>12: return false
+	for i in 0..<n*6:
+		rows[i]=b.read_u64_le(10+i*8)
+	let table=rows.as_slice().take(n*6)
+	var named: FixedArray[u64,1]=fixed_new()
+	let resolved=ga_resolve(rows: table, edit refused: named.as_mut_slice())
+	if b[1]==0:
+		if resolved!=0: return false
+	else:
+		if resolved!=799+as_u32(b[1]) or named[0]!=b.read_u64_le(2): return false
+	var at=10+n*48
+	while at+18<=b.len:
+		let id=b.read_u64_le(at)
+		let bit=as_u64(b[at+8])
+		let refused=b[at+9]==1
+		range[0]=0
+		range[1]=n
+		range[2]=0
+		range[3]=0
+		answer[0]=0
+		answer[1]=0
+		var steps: u32=0
+		var r=ga_probe(id:, bit:, row: table.take(0), edit range: range.as_mut_slice(), edit answer: answer.as_mut_slice())
+		while r==1 and steps<16:
+			let lent=table.tail(range[2]*6).take(6)
+			r=ga_probe(id:, bit:, row: lent, edit range: range.as_mut_slice(), edit answer: answer.as_mut_slice())
+			steps+=1
+		whole[0]=0
+		whole[1]=0
+		let f=ga_fact(rows: table, id:, bit:, edit answer: whole.as_mut_slice())
+		if refused:
+			if r!=802 or f!=802: return false
+		else:
+			if r!=0 or f!=0: return false
+			if answer[0]!=b.read_u32_le(at+10) or answer[1]!=b.read_u32_le(at+14): return false
+			if whole[0]!=answer[0] or whole[1]!=answer[1]: return false
+		at+=18
+	return at==b.len
+
+// Mode 0 decodes the wire; mode 1 encodes the families and records the
+// packet lists and compares the code and every output byte with Rust's.
+fn ga_replay_bundles(b: Slice[u8]) -> bool:
+	var f: FixedArray[u64,12]=fixed_new()
+	var r: FixedArray[u64,48]=fixed_new()
+	var counts: FixedArray[u32,2]=fixed_new()
+	let expect=as_u32(b[1])
+	if b[0]==0:
+		let code=ga_bundle(b: b.tail(2), edit families: f.as_mut_slice(), edit records: r.as_mut_slice(), edit counts: counts.as_mut_slice())
+		if expect==0: return code==0
+		return code==819+expect
+	let nf=as_u32(b[2])
+	let nr=as_u32(b[3])
+	if nf>4 or nr>16: return false
+	var p: u32=4
+	for i in 0..<nf:
+		let n=b.read_u32_le(p+1)
+		f[i*3]=as_u64(b[p])
+		f[i*3+1]=as_u64(p+5)
+		f[i*3+2]=as_u64(n)
+		p+=5+n
+	for i in 0..<nr:
+		let n=b.read_u32_le(p+8)
+		r[i*3]=b.read_u64_le(p)
+		r[i*3+1]=as_u64(p+12)
+		r[i*3+2]=as_u64(n)
+		p+=12+n
+	var order: FixedArray[u32,17]=fixed_new()
+	var dst: FixedArray[u8,2048]=fixed_new()
+	var need: FixedArray[u64,1]=fixed_new()
+	let code=ga_encode_bundle(b:, families: f.as_slice().take(nf*3), records: r.as_slice().take(nr*3), edit order: order.as_mut_slice(), edit dst: dst.as_mut_slice(), edit need: need.as_mut_slice())
+	if expect!=0: return code==819+expect
+	if code!=0 or need[0]!=as_u64(b.len-p): return false
+	return ga_same(a: b.tail(p), b: dst.as_slice().take(b.len-p))
+
+// One models arrival: every delivery's code and handle, then the records
+// taken in order, as the adapter drives ga_admit, ga_transfer and ga_take.
+fn ga_replay_models(b: Slice[u8]) -> bool:
+	let nc=b.read_u32_le(0)
+	let cat=b.tail(4).take(nc)
+	var sh: FixedArray[u64,27]=fixed_new()
+	var s: FixedArray[u64,16]=fixed_new()
+	var order: FixedArray[u32,16]=fixed_new()
+	var slots: FixedArray[u32,208]=fixed_new()
+	var transfers: FixedArray[u32,16]=fixed_new()
+	var present: FixedArray[u32,16]=fixed_new()
+	var sizes: FixedArray[u32,4]=fixed_new()
+	var ticket: FixedArray[u32,1]=fixed_new()
+	let group=b.read_u64_le(4+nc)
+	var code=ga_begin(cat:, models: true, group:, bound: 256, edit shelf: sh.as_mut_slice(), edit s: s.as_mut_slice(), edit order: order.as_mut_slice().take_mut(0), edit slots: slots.as_mut_slice().take_mut(0))
+	let _=ga_storage(s: s.as_slice(), edit sizes: sizes.as_mut_slice())
+	let n0=sizes[0]
+	let n1=sizes[1]
+	if n0>16 or n1>208: return false
+	if code==1:
+		code=ga_begin(cat:, models: true, group:, bound: 256, edit shelf: sh.as_mut_slice(), edit s: s.as_mut_slice(), edit order: order.as_mut_slice().take_mut(n0), edit slots: slots.as_mut_slice().take_mut(n1))
+	if code!=0: return false
+	var at=12+nc
+	let count=as_u32(b[at])
+	at+=1
+	var k: u32=0
+	while k<count:
+		k+=1
+		let animated=b[at]==1
+		let len=b.read_u32_le(at+1)
+		let rec=b.tail(at+5).take(len)
+		at+=5+len
+		let expect=as_u32(b[at])
+		let handle=b.read_u64_le(at+1)
+		at+=9
+		let got=ga_admit(cat:, b: rec, digest: ga_hash(rec), animated:, edit s: s.as_mut_slice(), edit order: order.as_mut_slice().take_mut(n0), edit slots: slots.as_mut_slice().take_mut(n1), edit transfers: transfers.as_mut_slice().take_mut(n0))
+		if expect==0:
+			if got!=0: return false
+			var i: u32=0
+			while i<16:
+				let op=ga_transfer(s: s.as_slice(), transfers: transfers.as_slice().take(n0), animated:, i:, edit ticket: ticket.as_mut_slice())
+				i+=1
+				if op==0: break
+				if ticket[0]>=16: return false
+				present[ticket[0]]=1
+		else:
+			if got!=819+expect or s[15]!=handle: return false
+	let taken=as_u32(b[at])
+	at+=1
+	var seen: u32=0
+	var tries: u32=0
+	while tries<17:
+		tries+=1
+		let i=ga_take(edit s: s.as_mut_slice(), order: order.as_slice().take(n0), edit slots: slots.as_mut_slice().take_mut(n1))
+		if i>=16: break
+		if present[i]==0: break
+		present[i]=0
+		if seen>=taken or ga_long(b: cat, p: 28+64*i)!=b.read_u64_le(at+seen*8): return false
+		seen+=1
+	return seen==taken and at+taken*8==b.len

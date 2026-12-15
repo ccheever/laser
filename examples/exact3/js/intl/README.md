@@ -30,6 +30,15 @@ verifies and builds K with Lean, runs all three Laser test arms, rejects
 seeded source mutations, builds and executes Wasm under Node, and tests the
 Rust interface with the crate and its collator dependent. Native consumers
 compare public results, calendar traces and generated cases with Rust.
+[The domain example](oracle/domain.rs) adds 300,000 generated cases on
+pruned data and 100,000 on calendar data, split equally between numbers
+and dates. Date cases also compare option validation. The generator cycles
+through all 597 zone names and samples historical offsets, region and
+subdivision preferences, numbering systems and compact rounding boundaries.
+It also flips each bit and truncates each fallback table at every boundary.
+The check stores both output streams in the work directory and reports
+the first differing line with its arguments.
+
 The two grammar consumers use the same seed and compare each response
 via a pipe. Both parse one million tags and one million EXICU02 inputs,
 including refusals. The runner also checks an instrumented adapter against
@@ -134,10 +143,10 @@ once when combining the files into a single K compilation unit.
 The three Rust sources total 1,590 lines by `wc -l`. The four catalogue
 tests are inline. There are no standalone Rust test files for this crate.
 
-Local K implementation files total 3,475 lines. The base snapshot has
+Local K implementation files total 3,622 lines. The base snapshot has
 885 lines and the static transition data occupies 3 lines. Scaffolding
-includes 2,814 lines of Rust harnesses and Pilot driver, 774 lines of
-Rust adapter and ABI code, 491 lines of Python, 35 lines of C for memory
-accounting, 77 shell lines, 11 JavaScript lines, 897 lines of K boundary
+includes 3,201 lines of Rust harnesses and Pilot driver, 774 lines of
+Rust adapter and ABI code, 533 lines of Python, 35 lines of C for memory
+accounting, 78 shell lines, 11 JavaScript lines, 1,175 lines of K boundary
 tests and 55 lines of snapshot helper tests. These totals exclude manifests,
 locks, generated bindings, vectors and mutation data.

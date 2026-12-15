@@ -1,3 +1,67 @@
+fn cp_session_demand_trace(rows: Slice[u64], edit msg: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	var ids: FixedArray[u32,48]=fixed_new()
+	var tags: FixedArray[u8,48]=fixed_new()
+	var order: FixedArray[u32,48]=fixed_new()
+	var answers: FixedArray[u64,48]=fixed_new()
+	if rows.len>ids.len: return 8
+	for i in 0..<rows.len:
+		ids[i]=as_u32(rows[i]>>32)
+		if as_u32(rows[i])>255: return 8
+		tags[i]=as_u8(rows[i])
+	let n=cp_session_demands(resources: ids.as_slice().take(rows.len), tags: tags.as_slice().take(rows.len), edit order: order.as_mut_slice(), edit output: answers.as_mut_slice())
+	if n>=msg.len: return 8
+	msg[0]=as_u64(n)
+	for i in 0..<n: msg[i+1]=answers[i]
+	return 0
+
+// The trace entry exposes one small batch. The mounted ABI borrows
+// output for all indices, including lists longer than the message.
+fn cp_session_fold_trace(slots: Slice[u64], edit msg: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	var ids: FixedArray[u32,48]=fixed_new()
+	var order: FixedArray[u32,48]=fixed_new()
+	if msg.len==0 or slots.len>ids.len: return 8
+	for i in 0..<slots.len:
+		if slots[i]>0xffffffff: return 8
+		ids[i]=as_u32(slots[i])
+	let result=cp_session_fold(ids: ids.as_slice().take(slots.len), router: msg[0], edit order: order.as_mut_slice())
+	if result==0xffffffffffffffff: return 8
+	let size=as_u32(result)
+	if msg.len<=size: return 6
+	msg[0]=result
+	for i in 0..<size: msg[i+1]=as_u64(order[i])
+	return 0
+
+fn cp_session_abi_trace(op: u32, key: Slice[u8], args: Slice[u64], edit msg: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if msg.len!=10: return 8
+	var answer: u32=0
+	if op==76: answer=cp_session_fold_trace(slots: args, edit msg:)
+	else if op==77: msg[0]=as_u64(cp_session_spend(failed: msg[0]!=0, landed: msg[1]!=0, verdict: as_u32(msg[2])))
+	else if op==78:
+		if cp_session_before_guard(derive: msg[0]!=0, router: msg[1], hold: msg[2], reads: args): msg[0]=1
+		else: msg[0]=0
+	else if op==79: msg[0]=as_u64(cp_session_guard_writes(kind: as_u32(msg[0]), slot: msg[1]!=0, holding: msg[2]!=0, reset: msg[3]!=0, admitted: msg[4]!=0))
+	else if op==80:
+		let bits=msg[1]
+		msg[0]=as_u64(cp_session_access(kind: as_u32(msg[0]), allowed: (bits&1)!=0, linked: (bits&2)!=0, book: (bits&4)!=0, root: (bits&8)!=0, local: (bits&16)!=0, slot: msg[2], slots: args))
+	else if op==81: answer=cp_session_demand_trace(rows: args, edit msg:)
+	else if op==82:
+		let root_count=as_u32(msg[4])
+		let split=as_u32(msg[5])
+		var stores: FixedArray[u64,9]=fixed_new()
+		answer=cp_session_scalars(code: key.take(split), tags: key.tail(split), initial: args.take(root_count), args: args.tail(root_count), edit msg:, edit intents: stores.as_mut_slice())
+		let limit: u32=9
+		for i in 0..<limit: msg[1+i]=stores[i]
+	else if op==83:
+		let bits=msg[0]
+		msg[0]=as_u64(cp_session_slot_source(local: (bits&1)!=0, owned: (bits&2)!=0, readable: (bits&4)!=0, changed: (bits&8)!=0, pending: (bits&16)!=0))
+	else if op==84:
+		msg[0]=as_u64(cp_session_alias(id: as_u32(msg[0]), deriving: as_u32(msg[1]), alias: as_u32(msg[2]), linked: msg[3]!=0))
+	else: return 8
+	return answer
+
 fn cp_session_replay(data: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	// owner fields
@@ -22,7 +86,9 @@ fn cp_session_replay(data: Slice[u8]) -> u32:
 		for i in 0..<a:
 			msg[i]=data.read_u64_le(pos)
 			pos+=8
-		let answer=OWNER_SEND()
+		var answer: u32=0
+		if op>=76: answer=cp_session_abi_trace(op:, key:, args: args.as_slice().take(n), edit msg: msg.as_mut_slice())
+		else: answer=OWNER_SEND()
 		if answer!=status: return step*100+80+answer
 		for i in 0..<m:
 			if msg[i]!=data.read_u64_le(pos): return step*100+i+1

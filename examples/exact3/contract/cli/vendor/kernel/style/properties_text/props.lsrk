@@ -1,0 +1,55 @@
+// Only keys cross the search boundary. Equal ids reuse the existing
+// value slot. A miss returns the insertion point under the found flag.
+@export_abi
+fn ks_pt_position(keys: Slice[u32],id: u32) -> u64:
+	facets fuel
+	var lo: u32=0
+	var hi=keys.len
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		if keys[mid]==id: return 0x100000000|as_u64(mid)
+		if keys[mid]<id: lo=mid+1
+		else: hi=mid
+	return as_u64(lo)
+
+@export_abi
+fn ks_pt_heading(role: Slice[u8],level: i64) -> i64:
+	if not sc_eq(a: role,b: b"heading"): return 0
+	if level<1: return 2
+	return level
+
+@export_abi
+fn ks_pt_link(href: Slice[u8]) -> bool:
+	return href.len>0
+
+// Parallel key and value arrays own the sorted map. Values other
+// than SC_NONE are opaque handles, including the displaced handle.
+// SC_NONE removes. The high half is the new length. A short buffer
+// leaves both arrays untouched and returns all ones.
+@export_abi
+fn ks_pt_update(edit keys: Slice[u32],edit values: Slice[u32],count,id,value: u32) -> u64:
+	facets fuel
+	if count>keys.len or count>values.len: return ~as_u64(0)
+	let slot=ks_pt_position(keys: keys.take(count),id:)
+	let at=as_u32(slot)
+	var n=count
+	var old=SC_NONE
+	if (slot>>32)!=0:
+		old=values[at]
+		if value==SC_NONE:
+			n-=1
+			for i in at..<n:
+				keys[i]=keys[i+1]
+				values[i]=values[i+1]
+		else: values[at]=value
+	else if value!=SC_NONE:
+		if count==keys.len or count==values.len: return ~as_u64(0)
+		var i=count
+		while i>at:
+			keys[i]=keys[i-1]
+			values[i]=values[i-1]
+			i-=1
+		keys[at]=id
+		values[at]=value
+		n+=1
+	return (as_u64(n)<<32)|as_u64(old)

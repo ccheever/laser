@@ -21,12 +21,12 @@ comparison uses two processes. On corpus failures the generated
 executable and both scratch crates remain available for reproduction.
 The four wc -l rows appear only in this group's ledger.
 
-The audit found stale text, radix and number files in the parent
-vendor/base directory. That directory belongs to the lead. Please run
-`python3 -B ../../base/refresh.py --write vendor/base` from contract/syntax,
-update vendor/base/SNAPSHOT to 006 and require the check-only invocation
-before joining. The expression check uses the published refresh tool
-on a scratch copy of the group join and refuses unknown edits.
+The second audit confirmed the shared vendor/base refresh to 006.
+The expression check verified all four files with zero replacements.
+The optional cs_ex_suffix binding now takes a number flag before bits.
+No other syntax group calls this binding. The element argument parser
+uses continuation 8 for shorthand replies. Keep word 1 of its frame
+unchanged when returning a child result.
 
 For the expression log's retired-else tag 3, word 1 remains the else
 token. Words 2 and 3 now carry the K-generated diagnostic and replacement

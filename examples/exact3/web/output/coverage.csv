@@ -1,7 +1,7 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 web/src/agent_manifest.rs,78,src,untouched,0,,Interface only
 web/src/agent_manifest_tests.rs,136,test,untouched,0,,Interface only
-web/src/delivery.rs,99,src,untouched,0,,Interface only
+web/src/delivery.rs,99,src,partial,1,delivery.lsrk,HTML attachment only. Configuration and file set still Rust
 web/src/local_delivery.rs,218,src,untouched,0,,Interface only
 web/src/output.rs,472,src,untouched,0,,Interface only
 web/src/output_measure.rs,116,src,untouched,0,,Interface only

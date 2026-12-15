@@ -29,15 +29,14 @@ and the reference revision. Cached passing three-arm batches depend on
 the compiler revision and complete generated test source, including the
 inputs and expected answers. Use an empty target directory for a fresh run.
 
-The 16 largest cases have separate three-arm jobs. Each uses a shortened
-Rust trace with the same setup, operations, final decision and refusal
-message, reducing repeated draws, entries or retained buffers. Rust
-recomputes indices and counts. Evidence lists original IDs and both
-sizes. These jobs are excluded from the whole-input three-arm count.
-Full-size replay runs independently through the native ABI, forced
-ASan/UBSan and Wasm. Each Pilot job has a 600-second limit by default.
-Set `LARGE_SECONDS=0` to remove it. A failure or timeout fails the group
-after the remaining cases run. Failed jobs have no cache entry.
+The 16 validation vectors over 10,000 bytes (37209, 57154–57159,
+57187–57190 and 57202–57206) each run whole, unreduced, as their own
+three-arm `laser test` job (`oracle/arms.py large`), with a word loan
+sized from native replay. `large.json` and `evidence.json` list every
+vector Pilot ran whole with its byte and word sizes. Each job has a
+600-second limit by default (`LARGE_SECONDS=0` removes it). A timeout or
+failure is recorded for that vector, the remaining jobs still run, and
+the evidence step fails. Only passing jobs are cached.
 
 `./check.sh bench` runs the paired decode workload. For the separate
 mutation sweep, from this directory run the following for each source.

@@ -24,13 +24,36 @@ evidence = dict(host=platform.platform(), compiler=env["K_PIN"], rust=env["EXACT
                 commands=[])
 assert evidence["rustc"].startswith("rustc 1.100.1 ")
 
-def run(*args, cwd=None, refuse=False):
+def base_versions():
+    snapshots=sorted(Path("../../base/snapshot").glob("[0-9][0-9][0-9]"))
+    assert snapshots, "published Exact3 base snapshots required"
+    versions={}
+    for path in sorted(Path("vendor/base").glob("*.lsrk")):
+        matching=[d.name for d in snapshots if (d/path.name).is_file()
+                  and (d/path.name).read_bytes()==path.read_bytes()]
+        print(path, "matches", matching, flush=True)
+        assert matching and matching[-1]==snapshots[-1].name, path
+        versions[path.name]=matching[-1]
+    return versions
+
+evidence["base"]=base_versions()
+from width_bounds import width_bounds
+evidence["width_bounds"]=width_bounds()
+
+def run(*args, cwd=None, refuse=False, answer_fault=None):
     label = " ".join(map(str,args)).replace(laser,"laser").replace(str(work),"$TMPDIR")
     label=label.replace(env["CARGO_TARGET_DIR"],"$CARGO_TARGET_DIR")
+    child=env
+    if answer_fault:
+        label="TERM_SKIP="+answer_fault+" "+label
+        child=dict(env,TERM_SKIP=answer_fault,TERM_SKIPPED=str(work/"skipped"))
     print(label, flush=True)
-    p = subprocess.run(args, cwd=cwd, text=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    p = subprocess.run(args, env=child, cwd=cwd, text=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
     evidence["commands"].append([label, p.returncode])
-    if (p.returncode != 0) != refuse or (refuse and "FAIL test_" not in p.stdout+p.stderr):
+    if ((p.returncode != 0) != bool(refuse or answer_fault)
+            or (refuse and "FAIL test_" not in p.stdout+p.stderr)
+            or (answer_fault and ("test answers ... FAILED" not in p.stdout
+                                 or "assertion" not in p.stdout))):
         (work/"failure.log").write_text(label+"\n"+p.stdout+"\n"+p.stderr)
         print(p.stdout[-4000:], p.stderr[-4000:])
         raise RuntimeError(label)
@@ -154,16 +177,40 @@ private += fixtures[fixtures.index("fn crc32"):fixtures.index("/// The header ca
 (crate/"examples/image_private.inc").write_text(private)
 if mode!="harvest":
     shutil.copyfile("oracle/adapter/keys.rs",crate/"examples/decoder.inc")
+    metrics=original("measure","let mut max_w_cols = 0;","\n    }\n}")
+    (crate/"examples/metrics.inc").write_text("{"+metrics.replace("Metrics::new(","[",1).rstrip()[:-1]+"]}")
+    cap=original("keys","const MAX_PASTE_BYTES:", ";")+";\n"
+    (crate/"examples/expanded.inc").write_text(cap+Path("oracle/expanded.rs").read_text())
     shutil.copyfile("oracle/generated.rs",crate/"examples/generated.rs")
     cargo("rustc","--features","png-images","--example","generated","--","-Copt-level=3","-Coverflow-checks=yes","-L",work,"-lstatic=terminal")
     counts=run(Path(env["CARGO_TARGET_DIR"])/"debug/examples/generated")
     print(counts,flush=True)
     evidence["generated"]={op:int(n) for op,n in map(str.split,counts.splitlines())}
-    assert set(evidence["generated"])==set("decoder parse chord format fit mode link paste query cluster header osc color protocol grapheme width rows glyph edit shortcut scalar piece trim field overlay fixture".split())
+    assert set(evidence["generated"])==set("decoder parse chord format fit mode link paste query cluster header osc color protocol grapheme width rows glyph edit shortcut scalar piece trim field overlay fixture line metrics reduce write hit scroller primary digit columns offer room window".split())
     assert min(evidence["generated"].values())>=1_000_000
     (crate/"examples/generated.rs").unlink()
     if mode=="generated": sys.exit()
 cargo("run","--features","png-images","--example","harvest")
+# Use the exact method bodies under the two reference arithmetic profiles.
+probe=work/"rect.rs"
+probe.write_text(original("grid","pub struct CellRect","/// The screen.")+Path("oracle/rectangles.rs").read_text())
+edge=[]
+for checks in ("no","yes"):
+    run("rustc","-O","-Coverflow-checks="+checks,probe,"-o",work/"rect")
+    edge.append(run(work/"rect").splitlines())
+assert len(edge[0])==len(edge[1]) and edge[0]
+with Path(env["TERM_VECTORS"]).open("a") as f:
+    for a,b in zip(*edge):
+        assert a.split()[:-1]==b.split()[:-1]
+        if a.startswith("edge "):
+            assert a.split()[-1]!="2"
+            print(a,b.split()[-1],file=f)
+        else:
+            assert a.startswith("intersection ") and int(a.split()[-1])&0xffffffff < 1<<31
+            checked=int(b.split()[-1])
+            fault={2**64-1:1,2**64-2:2}.get(checked,0)
+            assert fault or a==b
+            print(a,fault,file=f)
 vectors = Path(env["TERM_VECTORS"]).read_text()
 if mode=="harvest": sys.exit()
 assert committed.read_text()==vectors, "reference drift"
@@ -177,7 +224,10 @@ import re
 env["TERM_LIB"] = str(work)
 (crate/"examples/harvest.rs").unlink()
 adapt(crate, work)
-from adapter.trace import trace, calls, negative_controls, require_witnesses
+for name in ("keys","measure"):
+    production=(crate/f"src/{name}.rs").read_text().split("#[cfg(test)]",1)[0]
+    assert not re.search(r"vte::|unicode_(width|segmentation)::|Unicode(Segmentation|WidthStr)::|\.(graphemes|grapheme_indices|width)\(",production), name
+from adapter.trace import answer_controls, trace, calls, negative_controls, require_witnesses
 env["TERM_BINDINGS"]=trace(env["TERM_BINDINGS"], work)
 evidence["integration"] = {}
 for package in ("exact-terminal","llp-terminal"):
@@ -197,6 +247,8 @@ for package in ("exact-terminal","llp-terminal"):
         through_k=sum(bool(v) for v in exercised.values()),calls=exercised)
     print(package,passed,"passed",evidence["integration"][package]["through_k"],"called K",flush=True)
 
+
+evidence["answer_controls"]=answer_controls(evidence["integration"],work,run)
 
 # Additional opt-in path. Keep the default Cargo counts separate.
 env["TERM_WITNESS"]=str(work/"ibex.calls")

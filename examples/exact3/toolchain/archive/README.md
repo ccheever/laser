@@ -1,0 +1,152 @@
+# Archive and optional parts
+
+From the [crate](../README.md) run `./archive/check.sh` for the
+isolated gate or `./check.sh` for the whole graph. The group gate
+compares the native library with pinned Rust, checks the committed
+answers, replays them in three builds and Wasm and requires each
+targeted change to fail an assertion. The independent sample uses
+`./archive/oracle/sweep.sh`. For the current ownership boundary see
+[coverage](coverage.csv).
+
+## Callers
+
+* `xtc_parts_for` writes up to two component ordinals. An invalid
+  usage or a short loan gives 255. The original list of component
+  labels backs the static Rust result. Transport calls the same
+  membership predicate. WebBake receives managed Rust first.
+* `xtc_parts_directory` takes a name, a step and a Boolean observation.
+  Step zero starts selection. Reply to 1 with whether the directory
+  was missing and to 2 with whether its marker is a file. Zero drops
+  the entry, 3 keeps it and 255 rejects an unknown step. K can keep
+  a missing directory without reading a marker. Motion and bake
+  request neither filesystem operation.
+* `xtc_archive_entry` selects the entry path from the component and
+  target. It returns the byte length in the low 32 bits and a static
+  storage slot in the high 32 bits. Zero refuses an unknown component.
+  Supply at least the required length before using the output. The
+  adapter retains one immutable string per slot.
+* `xtc_archive_safe` validates a UTF-8 relative name already converted
+  to slash separators. `xtc_archive_executable` borrows the leaf name,
+  target and observed mode. The Unix overlay uses the native path
+  library for the leaf and reads metadata. `xtc_archive_hex` checks
+  lowercase hex and the requested length. `xtc_archive_digest`
+  writes a lowercase SHA-256 digest into 64 bytes.
+* `xtc_archive_compress` checks the raw tar first. A result of 1
+  requests gzip. Return the gzip bytes on the second call. A result
+  of 0 publishes them. A larger value is the required diagnostic
+  length. The Rust adapter still compresses with the reference
+  backend. The K replay checks both byte loans, refusal text and
+  when compression is skipped. Gzip and tar algorithms remain open.
+
+The fixed inputs include the tar and tiny raw file from
+src/payload_tests.rs, the uses in tests/archive.rs, all components
+on the four host targets, and directory, file and marker observations
+from live temporary cache trees. The Rust oracle includes the pinned
+private helpers and calls exported functions from exact-toolchain.
+The overlay preserves the crate's original test files.
+
+## Validating a decoded manifest
+
+1. Pass the component, archive target and optional host to
+   `xtc_archive_plan`. Supply the native Windows flag even for an
+   archive targeting another platform. An unknown host wins over a
+   malformed archive target. Results above 1 give a mismatch, with
+   byte counts for reason and remedy in the low and high words.
+   Retry a short destination at the combined size. All ones signals
+   a bad component or invalid text.
+2. On 1, call `xtc_archive_windows` with the UTF-8 BTreeMap keys in
+   the order supplied and their exclusive byte ends. Lend four
+   bytes of uppercase space per input byte, one u32 per name, four
+   u64 table words per name and two u32 words for the error range.
+   K validates components with the grants code and compares Unicode
+   uppercase keys. Tag 1 selects the original name. Tag 2 selects
+   the earliest uppercase name whose prefix is itself a file.
+   The selected range is half open. Zero continues and 255 rejects
+   invalid storage. No NT filesystem operations run in this test.
+3. Call `xtc_archive_manifest` with the version, component, commit,
+   target, same keys, name and hash pairs with exclusive ends and
+   archive byte counts. Zero accepts. Otherwise K gives the reason
+   length and writes it if space permits. The manifest itself still
+   comes from Rust's JSON reader. The adapter releases scratch on
+   return and never publishes the uppercase table.
+
+The replay includes the Windows aliases from payload_tests.rs,
+UTF-16 component bounds, collisions, error order, all component and
+target combinations, wrong hosts and hash, size and file-set
+boundaries. The mutation runner pins previously observed failures
+to the input's SHA-256 and checks the assertion number after lookup.
+The unmodified three-build and Wasm runs always replay every row.
+
+## Optional-part installation
+
+Start `xtc_parts_install` with action 0, a zeroed twelve-word u64
+job, the API usage and requested count and 80 bytes for a reason.
+Keep the request, core and launch inputs fixed until the job ends.
+Resume with action 1 and four u64 reply words holding the ticket,
+success bit and up to two observations. Use 2 to cancel between
+operations. Unknown operations, changed usage or count and stale
+or duplicate replies return 255. A zero operation ends the job.
+
+| Op | Requested observation |
+|---|---|
+| 1 | Requested name at index job[4] |
+| 2 | Manifest validation result and component |
+| 3 | Whether this name is pinned and its declared archive size |
+| 4 | App and airgap variable presence, plus airgap and origin bytes |
+| 5 | Install the part with the selected app, shared deadline and pinned size |
+| 6 | Read its manifest and return component and both commit strings |
+| 7 | Read the installed archive size from its marker |
+| 8 | Log the completed transfer and retain the result for publication |
+
+Job words 0 and 1 give the next request and ticket. Word 2 is the
+terminal tag. Words 3 through 5 hold count, index and usage. Words 6
+through 9 hold the two accepted component IDs then the two sizes.
+Word 10 selects the named app and airgap in bits 0 and 1. Word 11
+gives the reason length. Tags 1 through 4 select unused part, wrong
+manifest, unpinned part and mismatch. Tags 5 and 6 preserve a child
+error or request its cache-entry context. Tag 99 cancels. Only tag
+0 publishes the returned collection. A previously installed cache
+entry can survive a later failure. The driver drops its private
+result and retained deadline at the end.
+
+The oracle runs the original install_parts body with deterministic
+install, manifest read and marker results and compares the ordered
+calls and final result with the same operations driven from K. The
+full crate gate uses the real operations. Cases that finish without
+installing anything also compare the exported Rust entry directly.
+The generated comparisons cover preflight decisions only. The log
+comparison checks name, count and the presence of elapsed time.
+Elapsed time itself stays out of the saved vectors.
+
+## Bootstrap dispatch
+
+Pass raw argument bytes, exclusive u32 ends, host support, Windows,
+OS and architecture to `xtc_bootstrap`. Supply four plan words and
+space for a diagnostic. K validates each argument as UTF-8 before
+checking the host and then deciding which command to run.
+
+| Result | Dispatch |
+|---|---|
+| 1, 2, 3 | target, verify-payload, pack |
+| 4, 5, 6 | releases, trust-root, launch |
+| 7, 8, 9 | update, check, core-only |
+| 10 | Resolve origin and app first, then report incorrect update usage |
+| 11, 12, 13 | Encoding, unsupported host, usage |
+| 255 | Invalid storage or offsets |
+
+Plan word 0 gives the message length. Word 1 packs airgap, verification,
+JSON and all pages in bits 0 through 3. Word 2 gives the pack base,
+first release operand or launch separator. Word 3 gives the second
+release operand. K does not retain either loan. The selectors in the
+Rust oracle stop just before command execution. In the integrated
+run the command bodies keep their original effects and argument bytes.
+
+## Application pins
+
+`xtc_archive_pin` borrows decoded top-level keys and their string
+values. Pass two exclusive byte ends per key and one string-type
+byte per value. Use no rows for a non-object. K chooses the exact
+toolchain key and checks the prefix, hash length and lowercase digits.
+Zero writes 64 hash bytes. A short positive length gives the refusal
+message, and 255 signals an invalid loan. The host still decodes JSON
+and handles duplicate keys before this interface.

@@ -1,0 +1,118 @@
+// Four words per pointer. Word three is the checksum for a decoded
+// pointer, then the end of its listed value file during planning.
+@export_abi
+pub fn sw_detached_decode(b: Slice[u8], edit p: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if b.len!=20 or p.len!=4: return false
+	p[0]=as_u64(b.read_u32_le(0))
+	p[1]=sw_u64_at(b:, pos: 4)
+	p[2]=as_u64(b.read_u32_le(12))
+	p[3]=as_u64(b.read_u32_le(16))
+	return true
+
+@export_abi
+pub fn sw_detached_encode(file: u32, offset: u64, length, sum: u32, edit b: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if b.len!=20: return false
+	let a=sa_word(edit dst: b, pos: 0, n: file)
+	let c=sw_put64(edit dst: b, pos: a, n: offset)
+	let d=sa_word(edit dst: b, pos: c, n: length)
+	return sa_word(edit dst: b, pos: d, n: sum)==20
+
+@export_abi
+pub fn sw_detached_bit(file: u32) -> u64:
+	return as_u64(1)<<(file&63)
+
+@export_abi
+pub fn sw_detached_range(listed: bool, offset, length, end: u64) -> u32:
+	if not listed: return 1
+	if length==0: return 2
+	if length>SA_MAX_BATCH_BYTES: return 3
+	if offset<as_u64(SW_UNIT) or offset>end or length>end-offset: return 4
+	return 0
+
+@export_abi
+pub fn sw_detached_advice(multiple: bool, left: u32) -> u32:
+	if not multiple: return 0
+	if left>64: return 64
+	return left
+
+fn sw_detached_cmp(p: Slice[u64], x, y: u32) -> i32:
+	let a=x*4
+	let b=y*4
+	if p[a]<p[b]: return -1
+	if p[a]>p[b]: return 1
+	if p[a+1]<p[b+1]: return -1
+	if p[a+1]>p[b+1]: return 1
+	if x<y: return -1
+	if x>y: return 1
+	return 0
+
+fn sw_detached_sort(p: Slice[u64], edit order: Slice[u32], count: u32) -> bool:
+	facets no_gc, fuel
+	var s: FixedArray[u32,6]=fixed_new()
+	var cmp: i32=0
+	// At most two sifts per element, each with at most 32 levels.
+	for i in 0..<count*200+1:
+		let action=sw_heap(edit s: s.as_mut_slice(), count:, order: cmp)
+		if action==0: return true
+		if action>2: return false
+		let a=s[4]
+		let b=s[5]
+		let x=order[a]
+		let y=order[b]
+		if action==1: cmp=sw_detached_cmp(p:, x:, y:)
+		else:
+			order[a]=y
+			order[b]=x
+	return false
+
+// An extent owns file, offset, length and outstanding loan count.
+// Each place owns a one-based extent number and an offset within it.
+fn sw_detached_join(p: Slice[u64], at: u32, edit ext: Slice[u64], edit places: Slice[u64], n: u32, gap, gaps: u64, joined: bool) -> u64:
+	facets no_gc, fuel
+	let k=at*4
+	if n!=0 and joined:
+		let prev=n*4-4
+		let end=ext[prev+1]+ext[prev+2]
+		if p[k]==ext[prev] and p[k+1]>=end:
+			let skip=p[k+1]-end
+			if skip<=gap and skip<=gaps:
+				places[at*2]=as_u64(n)
+				places[at*2+1]=ext[prev+2]+skip
+				ext[prev+2]+=skip+p[k+2]
+				ext[prev+3]+=1
+				return skip
+	let pos=n*4
+	ext[pos]=p[k]
+	ext[pos+1]=p[k+1]
+	ext[pos+2]=p[k+2]
+	ext[pos+3]=1
+	places[at*2]=as_u64(n)+1
+	places[at*2+1]=0
+	return SW_LIMIT
+
+@export_abi
+pub fn sw_detached_plan(p: Slice[u64], edit order: Slice[u32], edit ext: Slice[u64], edit places: Slice[u64], joined: bool, gap, total: u64) -> u32:
+	facets no_gc, fuel
+	let rows=p.len/4
+	if rows>4096 or p.len!=rows*4 or order.len<rows or ext.len<p.len or places.len<rows*2: return SW_NONE
+	var count: u32=0
+	var gaps=total
+	for i in 0..<rows:
+		let k=i*4
+		places[2*i]=0
+		places[2*i+1]=0
+		let length=p[k+2]
+		if sw_detached_range(listed: true, offset: p[k+1], length:, end: p[k+3])==0:
+			order[count]=i
+			count+=1
+			if gaps<=length: gaps=0
+			else: gaps-=length
+	if not sw_detached_sort(p:, edit order:, count:): return SW_NONE
+	var n: u32=0
+	for i in 0..<count:
+		let used=sw_detached_join(p:, at: order[i], edit ext:, edit places:, n:, gap:, gaps:, joined:)
+		if used==SW_LIMIT: n+=1
+		else: gaps-=used
+	return n

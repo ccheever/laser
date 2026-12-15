@@ -1,18 +1,37 @@
 # Web shapes handoff
 
-The production unit uses the default lexical order, one frozen types
-import and base 006 text. The only host boundary is web_shapes_emit.
-Its first word selects the operation, the next slice carries fixed-width
-facts and the final two inputs are cumulative UTF-8 endpoints including
-zero and the byte store. A private draft belongs to the caller until a
-successful length. See the Rust projection under oracle for the current
-fact mapping. K Markdown is built separately with its published adapter.
+Use the lead's lexical assembly, the frozen WebSpan and the unchanged
+base 006 text, number and fields modules. Only web_shapes_emit crosses
+the ABI. It dispatches to web_shapes_read, web_component_factories_emit,
+web_markup_row and the other writers described in [README](README.md).
+The host retains no K pointer. K Markdown shares one native library and text module
+with web. Its published Piece adapter forwards to that same library. The lead's assembler joins chunks, bindings,
+sanitize and shapes. The sanitizer supplies ct_admit_url_scheme. The linked adapter uses web_bindings_style
+for the numeric style bit. The URL parser still resolves relative references. The joined test feeds K declarations into
+web_check_chunk_ratchets. The binding-group reader does not currently
+export runtime_id or fixed_value. Leaf update indices and full expression
+scopes are also missing from the respective published owners.
 
 ## For the lead
 
-No changes to shared types requested. To integrate beyond this isolated
-adapter, the binding producer needs to lend the binding graph, runtime
-IDs, literal facts and leaf update indexes. The plan reader needs to
-expose ordered scope, action, lexical owner and authored-node facts.
-The production functions are synchronous and keep no generation-crossing
-borrow. No changes to the census or plan files were made here.
+No change to shared types requested. The next owner wiring needs these
+immutable inputs from the current plan or census generation.
+
+* Shapes::select needs binding-graph readiness, region inclusion, ordered
+  children, handlers, literal and written facts, runtime binding IDs,
+  loaded slot positions, action ownership and leaf-update indices. Supply
+  stable value identities with a separate absent bit for each property.
+* The row reader needs authored node and region source spans, paths,
+  per-node property and child ranges, ordered field instructions,
+  resource answers, activation handles and writes. Keep the original
+  diagnostic range and the first rejection on a failed bake.
+* Factories send requests for the emitted-definition set and scope operations for
+  declaration, action, slot and key expressions. Commit accepted bodies
+  in order and exactly once. Web shapes borrows data for one call.
+* The HTML data sink in shapes.rs must still invoke the shared script
+  escaper. The unchanged publisher lint mutates that specific source
+  call. See oracle/failures/first-lint.txt for the failed replacement.
+  Keep this guard until the sink and its source audit can move together.
+* The binding and route adapters are provisional. Readers of the plan
+  and committed census state remain Rust. This group requests no change
+  to another group's files and makes no adoption claim.

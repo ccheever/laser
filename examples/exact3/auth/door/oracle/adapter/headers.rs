@@ -28,6 +28,14 @@ pub fn fill(
             _ => unreachable!(),
         }
         let (header, value) = &mut headers[index[0] as usize];
+        if value
+            .as_bytes()
+            .chunks(1 << 20)
+            .all(|window| ad_bindings::ad_literal(window).unwrap())
+        {
+            action = 3;
+            continue;
+        }
         let mut job = [0; 5];
         let mut buf = vec![0; capacity(0, value.len())?];
         let (mut reply, mut answer) = (0, String::new());

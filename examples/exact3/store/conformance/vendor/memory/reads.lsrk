@@ -20,7 +20,11 @@ fn sm_read_rows(rows, keys: Slice[u8], single: bool, edit dst: Slice[u8]) -> SaR
 			let t=keys.tail(i)
 			let row=sa_find(data: rows, used: rows.len, key: t.take(n))
 			let length=row.next-row.value
-			if as_u64(dst.len-p)<4+as_u64(length): return sa_result(SA_FULL)
+			if as_u64(dst.len-p)<4+as_u64(length):
+				let required=as_u64(p)+4+as_u64(length)
+				var ask=as_u64(dst.len)*2
+				if ask<required or ask>4294967295: ask=required
+				return SaResult(status: SA_FULL, detail: ask, recorded: 0)
 			if pass==1:
 				var code=length
 				if row.deleted: code=4294967295
@@ -52,15 +56,6 @@ fn sm_get(reg: SmRegistry, db: Slice[u8], leases: Slice[u64], token: u64, key: S
 fn sm_get_many(reg: SmRegistry, db: Slice[u8], leases: Slice[u64], token: u64, keys: Slice[u8], edit dst: Slice[u8]) -> SaResult:
 	facets no_gc, fuel
 	return sm_read(reg:, db:, leases:, token:, keys:, single: false, edit dst:)
-
-record SmCursor:
-	status: u32
-	detail: u64
-	token: u64
-	begin: u32
-	end: u32
-	left: u32
-	reverse: bool
 
 fn sm_range(reg: SmRegistry, db: Slice[u8], edit leases: Slice[u64], token: u64, r: SaRange, lo, hi: Slice[u8]) -> SmCursor:
 	facets no_gc, fuel

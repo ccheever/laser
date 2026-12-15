@@ -1,48 +1,102 @@
 # Static web history
 
-The history group consumes borrowed plan facts and visit snapshots. Each K
-writer owns its private scratch and all decisions about the output prefix.
-The caller publishes a nonnegative byte count once and discards scratch on
-failure. Retry with more capacity on -1. Invalid UTF-8 returns -2 and
-invalid descriptors return -3. No borrowed data outlives a call. Browser
-state belongs to the generated script on each mount. The parent web build
-owns its census, compiled plan, session and publication.
+The history group implements eleven Rust source modules. The other web
+groups own the compiled plan, view evaluation, projection, event admission,
+resource operations, binding scopes and publication. The Rust integration
+harness calls those siblings in the pinned tree. Each history operation
+borrows their results for one synchronous call.
 
-## Interface first
+## Interface and ownership
 
-These are target interfaces. See coverage.csv for implemented and verified
-paths. A name after the first column uses the web_ prefix. Rust crate and
-parent visibility are included.
+Each name in the middle column has the prefix `web_`. For instance,
+`web_web_keep_emit` writes the resource cache runtime. The table includes
+crate-visible items, members of returned structs and shared constants.
+Private helpers use `web_history_`.
 
-| Rust module and item | K entry or representation | State owner |
+| Rust module and items | K exports | K responsibility |
 |---|---|---|
-| route_moves stores_live | stores_live | K operand stack and branch joins |
-| route_fragments fragment_link, fragment_href | fragment_link, fragment_href | K source sets, locals, pending writes and sanitized bytes |
-| route_instances instances | route_instances | K depth table, token edits, view and head/tail deltas |
-| route_kept build_note, scope_key, session | kept_build_note, kept_scope_key, kept_session | K warning and ordered keys, hashed with base SHA-256 |
-| route_kept InstanceSlots, ordinary, select, keeps, kept_depth | ordered index/depth rows, kept_select, kept_ordinary, kept_keeps, kept_depth | K owns checked frame paths and slot selection |
-| route_kept instances, wire | route_kept_emit, kept_wire | K specializes runtime, inserts cleanup after commit |
-| route_scroll entries, entry_tabs, entry_frame, frame, entry_depth | scroll_entries, scroll_entry_tabs, scroll_entry_frame, scroll_frame, scroll_entry_depth | K classifies stack projections and frame offsets |
-| route_scroll private_paths, path_rules, private_pattern | scroll_private_paths, scroll_path_rules, scroll_private_pattern | K computes exclusion pattern |
-| route_scroll enabled, wire_mount, RETRY_IDENTITY, SCROLL_RUNTIME | scroll_enabled, scroll_wire_mount, WEB_HISTORY_RETRY_IDENTITY, WEB_HISTORY_SCROLL_RUNTIME | K selects script constants and hook bytes |
-| route_scroll scroll_kinds, dom_parent, scroll_selector, scroll_session | scroll_kinds, scroll_dom_parent, scroll_selector, route_scroll_emit | K owns ordered sites, selector and session text |
-| route_scroll back_or_select, client, scalar_session | scroll_back_or_select, scroll_client, scroll_scalar_session | K classifies actions and session facts |
-| route_split pane, literal_value, default_binding, browser_default, width | split_pane, split_literal_value, split_default_binding, split_browser_default, split_width | K checks property codes and widths |
-| route_split is_placeholder, push_placeholder_attr, selected, active, has_resizable, unwitnessed | split_placeholder, split_placeholder_attr, split_selected, split_active, split_resizable, split_unwitnessed | K tracks declared and witnessed panes |
-| route_split owns_property, modal, owns_modal_presentation, has_route_modal, MODAL_ESCAPE_JS, append_cold_modal_attrs | split_owns_property, split_modal, split_owns_modal, split_has_modal, WEB_HISTORY_MODAL_ESCAPE_JS, split_cold_attrs | K modal selection and cold attributes |
-| route_split style_for, runtime_for | split_style, route_split_emit | K groups widths and composes CSS and script |
-| route_split selected_stack, cold_decl_split_info, cold_root, cold_modal, stack_root | split_stack, split_columns, split_cold_root, split_cold_modal, split_stack_root | K owns visit projection and column assignment |
-| route_window app_id_hash, has_link_window, enabled, runtime | window_hash, window_link, window_enabled, window_emit | K hashes deployment key, selects sparse policies, writes runtime |
-| tab_keys Selection, enabled, authored, select, select_arms, applies | enabled flag and authored site set, tab_select, tab_select_arms, tab_applies | K walks guarded roles and handlers |
-| tab_keys emit, idempotent_inline_install | tab_emit, tab_install | K owns root, shadow and lazy keyboard scripts |
-| web_keep eligible_indices, plan_digest12, wire_runtime, runtime | keep_indices, keep_digest, keep_wire, web_keep_emit | K filters requests and owns storage keys and substitutions |
-| web_persist eligible_slots, has_persisted_slots, wrap_init, wire_commit, runtime | persist_slots, persist_has, persist_init, persist_commit, persist_emit | K selects root slots, decoders and save point |
-| web_settings Settings (re-export in web_persist), slots, Slot, read, runtime | WebSettings, string and legacy path rows, settings_read, settings_emit | K validates namespace and migration policy and emits imports |
+| route_moves · stores_live | stores_live | Compute operand origins and reconcile branch stacks |
+| route_fragments · fragment_link, fragment_href | fragment_link, fragment_href | Follow the value graph through locals, slots, derives and action access sets. Use the sanitizer's anchor check and wrapper |
+| route_instances · instances | instance_depths, instance_plan, instance_edit, route_instances | Compute depths, schedule sibling calls, edit tokens outside quoted literals, wrap handlers and assemble head, tail and view changes |
+| route_kept · InstanceSlots, ordinary, select, keeps, kept_depth | kept_paths, kept_frame, kept_type, kept_keys, kept_select | Walk component uses, check route guards, identify ambiguous keys, compute type digests and choose retained state |
+| route_kept · build_note, scope_key, session | kept_note, kept_scope, kept_session | Select and write the warning, serialize the route and slot key, hash it and specialize the session |
+| route_kept · instances, wire | route_kept_emit, kept_wire | Specialize the runtime and bounds checks. Require exactly one commit hook |
+| route_scroll · entries, entry_tabs, entry_frame, frame, entry_depth | scroll_frames, scroll_scope, scroll_mount | Classify decoded projections, resolve tab ownership and compute lexical depth |
+| route_scroll · private_paths, path_rules, private_pattern, enabled | scroll_frames, scroll_enabled | Use the sibling's sensitive-field fact, classify repetitions and produce exclusions |
+| route_scroll · wire_mount, RETRY_IDENTITY, SCROLL_RUNTIME, scroll_kinds, dom_parent, scroll_selector, scroll_session | scroll_mount, scroll_kinds, scroll_tree, scroll_scope, scroll_selector, route_scroll_emit | Walk node and arm parents, choose scrollers and compose mount, retry and session code |
+| route_scroll · back_or_select, client, scalar_session | scroll_client | Classify action and resource facts |
+| route_split · pane, literal_value, default_binding, browser_default, width, is_placeholder, push_placeholder_attr | split_property, split_site | Check literal opcodes, specialize attributes and parse widths |
+| route_split · selected, active, has_resizable, unwitnessed | split_policy, split_witness | Choose activation and request each needed projection boot. Return the earliest bad visit or first missing site |
+| route_split · owns_property, modal, owns_modal_presentation, has_route_modal, MODAL_ESCAPE_JS, append_cold_modal_attrs | split_site, split_policy, split_property | Apply ownership rules, write modal attributes and escape handler |
+| route_split · selected_stack, cold_decl_split_info, cold_root, cold_modal, stack_root | split_stack, split_columns, split_modal | Select a borrowed list by index, format visit keys, assign columns, and request location facts |
+| route_split · style_for, runtime_for | split_style, route_split_emit | Generate breakpoints, CSS, pane keys and JavaScript |
+| route_window · app_id_hash, has_link_window, enabled, runtime | window_hash, window_enabled, window_emit | Hash deployment identity, select window behavior and emit script |
+| tab_keys · Selection, enabled, authored, select, select_arms, applies | tab_guards, tab_select | Request constant subjects, choose unselected When arms, classify roles and keyboard ancestry |
+| tab_keys · emit, idempotent_inline_install | tab_emit, tab_install | Emit document, shadow and lazy keyboard listeners |
+| web_keep · eligible_indices, plan_digest12, wire_runtime, runtime | keep_indices, keep_digest, keep_wire, web_keep_emit | Filter fetch headers, hash the sibling's encoded plan, install the cache runtime and update request hooks |
+| web_persist · eligible_slots, has_persisted_slots, wrap_init, wire_commit, runtime | persist_slots, persist_init, persist_commit, persist_emit | Select roots, generate decoders, wrap initialization and save once at acceptance |
+| web_settings · Settings, slots, Slot, read, runtime | settings_shape, settings_read, persist_emit | Decode Settings, Slot and Legacy, validate named roots, emit stable and legacy keys, and report errors |
 
-Run ./check.sh with the lane environment and RUST_TREE pointing to Exact3.
-The benchmark workload is first accepted commit insertion over a repeated
-runtime with two markers. Compare paired optimized samples including output
-storage, check the result and record peak RSS. No parity claim.
+## Calling convention
 
-First slice scaffolding under oracle has 34 Rust harvest lines and 21 Rust
-benchmark lines. No adapter yet. Run ./check.sh replay without Rust.
+Each exported writer accepts a word slice, a byte slice and an exclusive
+byte destination. A nonnegative result gives the initialized prefix length.
+Discard the draft on a negative result. Retry with more capacity on -1.
+Invalid text returns -2 and malformed metadata can return -3. A tagged
+Rust Result uses 0 for success and 1 for a diagnostic. K owns scratch
+arenas and tables. Words refer to byte offsets, counts, indices and tags.
+The manifest input is the original parsed Value tree. The adapter forwards
+each scalar and its type before K examines any Settings field. Browser state
+belongs to the emitted program on its mount.
+
+The caller holds sibling resources across requests. For example,
+instance_plan returns ordered five-byte operations for view, expression,
+scope and template calls. The adapter forwards each operation, stopping on
+the first error. split_witness consumes completed document observations and
+requests the next boot only if sites remain. K owns the decision to continue.
+The Rust harness still provides the plan and bytecode reader, runtime
+snapshot, route and event helpers, source ranges, and typed return objects.
+
+The standalone build stages the latest shared base snapshot and unchanged
+sanitizer and routing helpers. A joined web build resolves imports already
+declared by sibling groups. See [NOTES.md](NOTES.md) for their interfaces
+and [coverage.csv](coverage.csv) for the evidence level of each file.
+
+## Reproduction
+
+Supply LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR, CARGO_TARGET_DIR,
+RUST_TREE, EXACT3_PIN, K_PIN and the Rust toolchain selected by the pin.
+The lane environment provides these and the script defaults RUST_TREE
+to the lane's Rust copy. Cargo runs offline and locked. Node executes
+WebAssembly. Bun runs the routed-turn fixture generator.
+
+* `./check.sh` builds both targets with Lean, compares newly harvested
+  answers against the committed vectors, runs the generated and early-return
+  checks, replays the vectors and tests mutations. It also builds the lead's
+  combined module and runs both unmodified and K-linked web and dependent
+  suites. The control, harvest and linked copies have separate build outputs.
+  A failed stage leaves a nonzero exit and diagnostics in the evidence.
+* `./check.sh differential` reruns the builds, Rust harvesting and
+  generated comparisons, adapter bypass check, vector replay and both
+  mutation passes in separate scratch space. It writes differential.json.
+* `./check.sh replay` needs the K sources and committed vectors only.
+  `./check.sh capture` reharvests from Rust. `./check.sh generated` runs
+  the seeded differential, Unicode comparison and adapter negative controls.
+* `./check.sh seeds` continues a matching saved replay. `./check.sh audit`
+  runs three deterministic kmutate edits per implementation. The command
+  joins the selected exports with all transitive K helpers from the mutant
+  copy. The unmodified closure must pass the same tests first. A survivor
+  must match an exact justified row in mutation-survivors.tsv.
+* `./check.sh join` checks embed, sanitize and history. `./check.sh stock`
+  and `./check.sh linked` run the two full suites independently.
+  `./check.sh focused` restricts the web suite to its library and four test
+  targets. Both linked modes also request the ignored routed-turn batch.
+* `./check.sh bench` alternates seven optimized pairs of 10,000 first
+  acceptance insertions. The measurements include process peak RSS.
+
+The oracle includes 929 lines of Rust outside the adapter. The adapter
+has 1,106 lines of Rust and 109 lines of Python for installing it in the
+scratch copy and driving Cargo. The other Python and JavaScript drivers
+total 638 lines. All are excluded from the ported line count. See
+[REPORT.md](REPORT.md) and [BLOCKERS.md](BLOCKERS.md) before claiming
+integration.

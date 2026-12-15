@@ -1,0 +1,37 @@
+"""Differential for private route-name and capture predicates."""
+from pathlib import Path
+import json
+
+def compare(work,web,src,build,run,identity):
+    import tempfile
+    with tempfile.TemporaryDirectory(dir=work) as tmp:
+        from shutil import copy
+        d=Path(tmp)
+        for f in work.glob("*.lsrk"):
+            if f.name!="regions.lsrk": copy(f,d)
+        probe=src+"""
+@export_abi
+pub fn web_regions_capture_probe(pattern: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return web_regions_bound(pattern)
+"""
+        proof=build(d,probe)
+        literal=(web/"literal_regions.rs").read_text()
+        segment=literal[literal.index("    let path_segment ="):literal.index("    let route =")]
+        body=literal[literal.index("name.bytes().enumerate()"):literal.index("\n    };\n    let alias =")]
+        cold=(web/"region_cold.rs").read_text()
+        i=cold.index("\n        .split('/')",cold.index("fn captured("))
+        capture=cold[i:cold.index("\n}",i)]
+        # Preserve the Rust predicates. Only the borrowed plan fields
+        # are replaced by parameters of the generated driver.
+        driver=("struct Route {notfound:bool}\nfn route(name:&str,path:&str,missing:bool)->bool{\n"
+                "let r=Route{notfound:missing};\n"+segment+body+"\n}\n"
+                "fn captured(path:&str)->bool{path"+capture+"\n}\n")
+        (d/"paths.rs").write_text(driver+Path("oracle/paths.rs").read_text())
+        run("rustc","--edition=2021","-O",d/"paths.rs","-L",d,"-lstatic=regions","-o",d/"paths")
+        n=int(run(d/"paths"))
+        assert n>=1_000_000
+        result=dict(identity,command="./check.sh paths",probe_build=proof,per_entry=n,
+                    entries=["literal_route","captured"],seed="0xc01dcafe")
+        Path("paths.json").write_text(json.dumps(result,indent=2)+"\n")
+        print(result,flush=True)

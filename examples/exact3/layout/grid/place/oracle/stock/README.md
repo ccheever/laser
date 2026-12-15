@@ -7,6 +7,10 @@ The runner prints the scratch path of the new evidence.json. It checks
 fresh Rust results against the committed vectors and runs the normal
 group suite, stock observations, refusal cases and skipped-call controls.
 It writes no generated inputs, bindings or evidence into the checkout.
+The Wasm runs use Node and Clang. Set LASER_WASM_CC for a specific
+Clang. The [linker selection](linker.py) first tries the wasm-ld supplied
+by the active Rust distribution, then PATH, then Clang's own default.
+It never substitutes a count for a missing Wasm execution.
 
 | Command | Scope |
 | --- | --- |
@@ -28,33 +32,49 @@ vectors and allocation refusals. Each trace uses private arenas within
 a call.
 
 [boundaries.rs](boundaries.rs) derives additional refusal and limit
-answers in [boundaries.txt](boundaries.txt) from the Rust methods.
+answers in [boundaries.txt](boundaries.txt) and
+[extent_boundaries.txt](extent_boundaries.txt) from the Rust methods.
 [limits.lsrk](limits.lsrk) covers private state, misuse and allocation.
 [growth.py](growth.py) adds two instances of the actual K growth routines
 with the ceiling reduced to eight so the boundary is affordable. The
 ordinary joins retain the original limit of 536,870,912 slots.
 
+The audit controls replay the two private K entry points and the
+Rust-derived geometry and extent boundaries against four specific
+faults. The [audit response](../../AUDIT-RESPONSE.md) explains the
+scope of each probe. Run `python3 oracle/stock/survivors.py` for the
+separate neighboring inputs of the equivalent kmutate edits.
+
 [calls.rs](calls.rs) links both the original and the forwarding code.
 [calls.py](calls.py) builds a separate binding that can return a wrong
 value before each K call. The control must pass without any bypass and
-fail on each bypass independently. The unmodified tests use clean bindings.
+fail on each bypass independently. The original 24 checks and the two
+additional retirement controls are recorded separately. The unmodified
+tests use clean bindings.
 
 ## Reproducing the cancellation finding
 
-The [retirement patch](retirement.patch) is applied in the parent join.
-Run these commands from place to reproduce the checks in a fresh copy.
+The production owner now retires all five batches. The default check
+runs the prefix comparisons and release mutations on that owner.
+For a separate run with grid and block integration, use these commands
+from the group directory. Both print
+the path of their separate result under CARGO_TARGET_DIR.
 
 ```sh
 python3 oracle/stock/retire.py --integrate
 python3 oracle/stock/mutations.py
 ```
 
-Two 36-child trees stop after every possible
-prefix, including publication. The test drops the placement objects
-before draining each queue one step at a time. It checks terminal results
-and queue lengths, plus early release, short loans, double retirement
-and use after retirement. The optional integration run uses a fresh Cargo
-target and verifies the patched method occurs in the staged Rust source.
+The driver records the production owner hash. Eighteen combinations stop after every possible
+prefix, including publication or refusal. They cover both flow axes,
+sparse and dense packing, four coverage masks, the eight-key retirement
+threshold and a wide map that crosses a 64-entry clear batch.
+The test drops the placement objects before draining each queue one
+step at a time. It checks terminal results and queue lengths, plus early
+release, short loans, double retirement, use after retirement and
+exhaustion of two interleaved release batches. The optional integration
+run uses a fresh Cargo target and verifies the retirement call occurs
+in the staged Rust source.
 See [retirement.json](retirement.json).
 
 ## Scaffolding inventory
@@ -65,8 +85,8 @@ Line counts use wc -l. They are excluded from ported source totals.
 | --- | ---: | ---: | ---: | ---: | ---: |
 | oracle/adapter | 472 | 0 | 0 | 0 | 0 |
 | oracle, direct files | 1,200 | 272 | 27 | 174 | 0 |
-| oracle/stock, direct files | 749 | 397 | 32 | 134 | 0 |
+| oracle/stock, direct files | 866 | 529 | 32 | 220 | 0 |
 | check.sh | 0 | 0 | 0 | 0 | 21 |
 
-The production owner now retires all five batches. [Results and diagnostics](research.md)
-include the failing cancellation comparison and the mutation commands.
+[Results and diagnostics](research.md) include the original cancellation
+failure, the integrated fix and the mutation commands.

@@ -452,6 +452,10 @@ streams past EOF. Use cs_p_expr with the same CsParser and CsEx when
 appending to a live builder. Reserve cs_ex_parse for a new generation.
 cs_ex_next uses 32 words plus one word per token for each pending
 production. Resolve child handles before cs_ex_commit.
+Keep word 1 of the element argument frame intact across a child
+reply. Continuation 8 identifies shorthand, while 3 can select a
+style list for explicit non-text assignments. For cs_ex_suffix
+pass the numeric tag as a boolean before the value bits.
 
 A declaration request at status 402 holds its own construction loan.
 Cache each child reply as operation, start token, end token and handle,
@@ -475,3 +479,10 @@ buffers. Commit their lengths together, retaining the expression
 builder until all call argument lists and repair text handles have
 been resolved. Discard the unpublished suffixes on failure. See
 [cursor/README.md](cursor/README.md) for tag translations.
+
+At file close, call cs_p_collect_calls with the complete pending
+prefix from expression children, the matching published tree ranges
+and kinds, and the original token and text loans. This produces the
+two ordered sections that cs_p_finish_calls expects. Use links to
+recover the diagnostic token after partitioning. Keep the pending
+edit buffer separate from the published order until resolution.

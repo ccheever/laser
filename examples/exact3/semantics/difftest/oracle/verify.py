@@ -5,7 +5,7 @@ import os
 from pathlib import Path
 import re
 import shutil
-from combined import stage
+from combined import stage, groups
 import overlay
 
 cargo = ['cargo','test','--offline','--locked','--profile','host-dev']
@@ -13,7 +13,7 @@ units = ['rng','state_path','census','mirror']
 
 def build_all(run, build):
     source = build/'dt.lsrk'
-    stage(build,[{'group':'compare'}],{}).rename(source)
+    stage(build,groups(),{}).rename(source)
     r=json.loads(run(os.environ['LASER'],'build',source,'--release','--lean','--emit-abi',
                       build/'abi','--static-lib',build/'libdt.a','--json'))
     assert r['ok'] and r['verification_mode']=='lean4'
@@ -74,6 +74,57 @@ def fresh_gate(run, build, arm):
     print(arm,'gate --record',result,flush=True)
     return result
 
+def cli(run, build, arm):
+    """Compare the real binary on a runner-only walk and argument failures."""
+    print('Running',arm,'CLI',flush=True)
+    track=build/('calls-'+arm+'-cli')
+    track.mkdir()
+    os.environ['DT_HITS']=str(track)
+    result=run('cargo','build','--offline','--locked','--profile','host-dev','-p','contract-difftest',
+               '--bin','difftest','--message-format=json',cwd=overlay.work,suite=True)
+    if result.returncode:
+        return {'cases':[],'error':result.stderr.decode(errors='replace')[-2500:],'calls':[]}
+    artifacts=(json.loads(line) for line in result.stdout.splitlines())
+    exe=next(Path(item['executable']) for item in artifacts
+             if item.get('executable') and item['target']['name']=='difftest')
+    results=[]
+    for args in [
+        ['verify','semantics/corpus/counter.contract','--runner-only','--walks','2','--steps','8',
+         '--confirm','0','--walk-seed','0x1234'],
+        ['verify','--walks','18446744073709551616'],
+        ['verify','file','--prove'],
+        ['verify','--unknown'],
+        ['--help']]:
+        proc=run(exe,*args,cwd=overlay.work,suite=True)
+        text=proc.stdout.decode()
+        text=re.sub(r'(runner:? |semantics )\d+\.\d{3}s',r'\1<elapsed>',text)
+        results.append(dict(args=args,exit=proc.returncode,stdout=text,stderr=proc.stderr.decode()))
+    return dict(cases=results,calls=sorted(p.name for p in track.iterdir()))
+
+def stream_api(run,build):
+    # The generator and walk now draw entirely in K. Exercise the public
+    # weighted entry through the crate as well as through its isolated ABI.
+    track=build/'calls-stream-api'
+    track.mkdir()
+    os.environ['DT_HITS']=str(track)
+    example=overlay.crate/'examples/dt_stream_probe.rs'
+    example.parent.mkdir(exist_ok=True)
+    assert not (overlay.original.parent/'examples'/example.name).exists()
+    example.write_text('use contract_difftest::rng;\n'+Path('oracle/rng.rs').read_text())
+    try:
+        job=run('cargo','run','--offline','--locked','--profile','host-dev','-p','contract-difftest',
+                '--example','dt_stream_probe',cwd=overlay.work,suite=True)
+    finally:
+        example.unlink()
+    calls=sorted(p.name for p in track.iterdir())
+    result=dict(exit=job.returncode,streams=len(job.stdout.splitlines()),calls=calls,
+                sha256=hashlib.sha256(job.stdout).hexdigest(),
+                matched=job.stdout==Path('oracle/rng.tsv').read_bytes())
+    if job.returncode:
+        result['error']=job.stderr.decode(errors='replace')[-2500:]
+    print('Public RNG adapter',result,flush=True)
+    return result
+
 def integrated(run,build):
     overlay.install(build,True)
     setup_env(build)
@@ -85,7 +136,9 @@ def integrated(run,build):
     results={'ok':True, 'adapter':{}, 'stock':{}}
     def suite(package, arm, extra=()):
         key=package
-        if extra:
+        if extra and extra[-1]=='--test-threads=1':
+            key+='-ignored'
+        elif extra:
             key+='-lean-gate' if extra[-1].startswith('gate::') else '-lean-paths'
         print('Running',arm,key,flush=True)
         track=build/('calls-'+arm+'-'+key)
@@ -98,6 +151,15 @@ def integrated(run,build):
         for i,k in enumerate(['passed','failed','ignored']):
             data[k]=sum(int(row[i]) for row in rows)
         data['failures']=re.findall(r'^test (.+?) \.\.\. FAILED$',text,re.M)
+        names=sorted(re.findall(r'^test (.+?) \.\.\. (?:ok|FAILED|ignored.*)$',text,re.M))
+        data['case_count']=len(names)
+        data['cases_sha256']=hashlib.sha256('\n'.join(names).encode()).hexdigest()
+        if arm=='stock':
+            reference=results['adapter'][key]
+            if reference['cases_sha256']!=data['cases_sha256'] or not names:
+                results['ok']=False
+        if key.endswith('-ignored'):
+            data['cases']=dict(re.findall(r'^test (.+?) \.\.\. (ok|FAILED)$',text,re.M))
         if package=='contract-difftest' and not extra:
             data['recorded_gate']=bool(re.search(
                 r'^test recorded_gate_agrees_with_the_lean_observations \.\.\. ok$',text,re.M))
@@ -121,6 +183,8 @@ def integrated(run,build):
                                'observe_tests::state_paths_match_on_runner_and_lean_observations')))
     checks.append((packages[0],('--lib','--','--ignored','--exact',
                                'gate::tests::hourly_refuses_edited_expectations_without_writing')))
+    # Report the full opt-in suite separately, including stock failures.
+    checks.append((packages[0],('--lib','--','--ignored','--test-threads=1')))
     failed=[]
     for p,args in checks:
         data=suite(p,'adapter',args)
@@ -128,7 +192,11 @@ def integrated(run,build):
             failed.append((p,args))
         if not data['calls']:
             results['ok']=False
-    expected={'dt_rng_new','dt_rng_next_u64','dt_rng_below','dt_rng_chance','dt_rng_pick',
+    expected={'dt_quick_change','dt_quick_area','dt_walk_pick','dt_walk_draw','dt_verify_list','dt_verify_files',
+              'dt_exp_verdict','dt_digest_init','dt_digest_add','dt_digest_hex','dt_property_step','dt_property_clock','dt_suggest_frame','dt_property_action',
+              'dt_launch_key','dt_mutation_clock','dt_script_holds','dt_script_delivered',
+              'dt_observe_value','dt_oracle_hash','dt_gen_choice','dt_gen_names',
+              'dt_rng_new','dt_rng_next_u64','dt_rng_below','dt_rng_chance','dt_rng_pick',
               'dt_rng_range','dt_rng_weighted','dt_state_value','dt_state_item',
               'dt_refusal_class','dt_census_observe','dt_census_passed',
               'dt_mirror_apply','dt_mirror_test_id','dt_mirror_preorder',
@@ -139,21 +207,38 @@ def integrated(run,build):
               'dt_gate_same','dt_gate_publish','dt_gate_mode','dt_gate_walk',
               'dt_batch_label','dt_prepare','dt_directory','dt_corpus','dt_corpus_key','dt_corpus_variant','dt_expectations_on'}
     seen=results['adapter'][packages[0]]['calls']
-    results['missing_calls']=sorted(expected.difference(seen))
-    scheduler={'dt_batch_plan','dt_batch_claim','dt_batch_range','dt_batch_slots','dt_batch_result'}
+    streams=stream_api(run,build)
+    results['stream_api']=streams
+    required={name for name in expected if name.startswith('dt_rng_')}
+    results['missing_calls']=sorted(required.difference(streams['calls']))
+    # Only weighted lost its last public caller when walk moved into K.
+    # Require all other completed calls specifically in the default suite.
+    results['missing_calls']+=sorted((expected-{'dt_rng_weighted'}).difference(seen))
+    if streams['exit'] or not streams['matched']:
+        results['ok']=False
+    scheduler={'dt_lean_split','dt_batch_plan','dt_batch_claim','dt_batch_range','dt_batch_slots','dt_batch_result'}
     live=results['adapter'][packages[0]+'-lean-paths']['calls']
     results['missing_calls']+=sorted(scheduler.difference(live))
     derivation=fresh_gate(run,build,'adapter')
     results['fresh_gate']={'adapter':derivation}
-    results['missing_calls']+=sorted({'dt_record','dt_gate_hash','dt_gate_checksum','dt_gate_same'}.difference(derivation['calls']))
+    results['missing_calls']+=sorted({'dt_cli_route','dt_record','dt_gate_hash','dt_gate_checksum','dt_gate_same'}.difference(derivation['calls']))
     if results['missing_calls'] or 'dt_rng_new' not in results['adapter'][packages[1]]['calls']:
+        results['ok']=False
+    results['cli']={'adapter':cli(run,build,'adapter')}
+    observed=results['cli']['adapter']
+    results['missing_calls']+=sorted({'dt_cli_route','dt_cli_verify','dt_receipt_names','dt_receipt_command'}.difference(observed['calls']))
+    if results['missing_calls'] or [r['exit'] for r in observed['cases']]!=[0,2,2,2,0]:
         results['ok']=False
     if failed or derivation['exit']:
         # Keep every failure visible and return a failing exit even on parity.
         results['ok']=False
-        overlay.stock()
+    overlay.stock()
+    if failed or derivation['exit']:
         for p,args in failed:
             suite(p,'stock',args)
         if derivation['exit']:
             results['fresh_gate']['stock']=fresh_gate(run,build,'stock')
+    results['cli']['stock']=cli(run,build,'stock')
+    if observed['cases']!=results['cli']['stock']['cases']:
+        results['ok']=False
     return results

@@ -1,0 +1,29 @@
+fn lo_units_ending(word, suffix: Slice[u8]) -> bool:
+	facets no_gc
+	return word.len>=suffix.len and word.eq_at(word.len-suffix.len,suffix)
+
+fn lo_units_test_stem(word: Slice[u8]) -> bool:
+	facets no_gc
+	if lo_units_ending(word:, suffix: b".test"): return true
+	if lo_units_ending(word:, suffix: b"_test"): return true
+	if lo_units_ending(word:, suffix: b".spec"): return true
+	return lo_units_ending(word:, suffix: b"_spec")
+
+fn lo_units_test_name(word: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var name: u32=0
+	var dot: u32=0
+	for i in 0..<word.len:
+		if word[i]==47: name=i+1
+		if word[i]==46: dot=i
+	if name==0 or dot<name: return false
+	let ext=word.tail(dot+1)
+	if not lo_units_test_stem(word: word.tail(name).take(dot-name)): return false
+	if lo_units_equal(text: ext, word: b"mjs"): return true
+	if lo_units_equal(text: ext, word: b"cjs"): return true
+	if lo_units_equal(text: ext, word: b"mts"): return true
+	if lo_units_equal(text: ext, word: b"cts"): return true
+	if lo_units_equal(text: ext, word: b"js"): return true
+	if lo_units_equal(text: ext, word: b"jsx"): return true
+	if lo_units_equal(text: ext, word: b"ts"): return true
+	return lo_units_equal(text: ext, word: b"tsx")

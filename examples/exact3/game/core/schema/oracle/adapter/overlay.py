@@ -28,7 +28,18 @@ def replace(text, signature, body, indent=4):
     # return the correct Rust answer without going through the K library.
     if signature == 'pub fn read_rows(':
         original = text[begin:end]
-        body = '        if std::env::var_os("SCHEMA_TEST_SKIP_ROWS").is_some() {'+original+'\n        } else {\n'+body+'\n        }'
+        # Both adapter paths call the same code. The discard control
+        # redirects publication to a throwaway writer and returns stock.
+        body = """
+        let candidate = |to: &mut Writer| -> Option<Result<usize, DecodeError>> {
+""" + body + """
+        };
+        if std::env::var_os("SCHEMA_TEST_DISCARD_ROWS").is_some() {
+            let _ = candidate(&mut Writer::new());
+        } else if std::env::var_os("SCHEMA_TEST_SKIP_ROWS").is_none() {
+            return candidate(to);
+        }
+""" + original
     return text[:begin]+'\n'+body+text[end:]
 
 # Export the type's actual row offset without duplicating over-alignment
@@ -65,7 +76,6 @@ r = replace(r,'pub fn saved_column(', '''        let wire=WireLists::lists(&self
         Some((c,(c.kind)(64).shape()?))''')
 r = replace(r,'pub(crate) fn check_layouts(', (here/'layouts.rs').read_text())
 r = replace(r,'pub fn read_rows(', (here/'read_rows.rs').read_text())
-r += (here/'shapes.rs').read_text()
 r += (here/'transport.rs').read_text() + (here/'resolve.rs').read_text()
 path.write_text(r)
 for file in (copy/'game').rglob('*.rs'):
