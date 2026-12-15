@@ -21,7 +21,10 @@ now fails with `values.rs` missing `cl_values_target_literal`.
 [The negative control](oracle/adapter/bypass.py) puts the original
 Rust body back in a copy of the installed file and requires that exact
 failure. I also removed the replacement from a scratch installer and
-observed the same failure. A separate runtime control runs the original
+observed the same failure. In a second scratch test I removed each of
+the 66 module and binding pairs in turn from a copy of the installed
+text. Each omission produced the expected one-pair error. A separate
+runtime control runs the original
 observers against the adapter, then skips each required ABI function
 in a fresh process. Each skip must be reached and spoil an answer or
 fail the test. Both stock suites must reach prop validation. The
@@ -73,3 +76,14 @@ ten files that needed moving to K. Producer replies and the lifetime of
 lent syntax remain as described in [NOTES.md](NOTES.md). No private base
 copy exists. The default and Rust-free runs compare all 19 K files in
 the shared base directory with snapshot 006, including its nested file.
+
+## Verification
+
+The full clean-archive run used compiler 335a4d45 on macOS arm64.
+The [evidence](evidence.json) records 2,910 vector rows, 22 separate
+observations, 285 tests on all three native test arms and Wasm,
+205 active crate tests, 25 dependent tests, all 64 runtime bypasses
+refused and 24 million matching generated comparisons. All 24 directed
+edits failed. Seed 41 rejected 50 of 51 changes. The [wider
+run](mutation-audit.json) rejected 671 of 680. Every survivor has a
+reason in the ledger. Neither sample timed out.

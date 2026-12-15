@@ -159,3 +159,16 @@ The standalone join certified 2,708 of 4,059 sites with Lean and kept
 1,351 runtime checks. The three-arm runs rejected all 24 directed
 faults, including the percentage, perspective, signed-number and metric
 kind edits. Each fails its intended test.
+
+The adapted crate passed 205 active tests and exact-core-eval passed 25.
+Both suites reached K prop validation. The two captures matched byte for
+byte, and every one of 64 binding bypasses spoiled the result. The
+seed-41 sample rejected 50 of 51 changes. Its only survivor is the
+equivalent empty numeric prefix before the px suffix. There were no
+timeouts in either mutation sweep.
+
+All 24 million generated comparisons matched. The clean archive retained
+the same contents and modes across 51,341 files and symlinks. The
+[recorded evidence](evidence.json) includes the live compiler digest,
+the count of logical bytes in the large iterator and the measured
+results for each generated parser.
