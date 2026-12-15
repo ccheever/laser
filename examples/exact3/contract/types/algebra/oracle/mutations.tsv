@@ -50,3 +50,19 @@ finite_initializer	if p[0]==1: pos=as_u32(ct_ag_msg	if p[0]==0: pos=as_u32(ct_ag
 finite_suggest	if found<ends.len:	if found>ends.len:
 finite_authored	if (flags&4)!=0: return 2	if (flags&4)==0: return 2
 finite_restore	if mode==1: return 8	if mode==1: return 7
+list_class	b"length"): return 11	b"length"): return 0
+list_concat	if sum>0xffffffff: return 0x200000000	if sum>=0xffffffff: return 0x200000000
+list_flat	if mode==1: sum=as_u64(m)*as_u64(n)	if mode==1: sum=as_u64(m)+as_u64(n)
+list_literal	ct_ag_decimal(n: p[1]+1, pos: 0	ct_ag_decimal(n: p[1], pos: 0
+list_search	if ct_ag_eq(a: value, b: needle): return 0	if ct_ag_eq(a: value, b: needle): return 1
+list_reads	used: nf, insert: false, edit marks: fields)!=0	used: nf, insert: false, edit marks: fields)==0
+list_callback	if p[1]>2 or (p[1]==2	if p[1]>=2 or (p[1]==2
+list_arity	op>=9 and n==1	op>=9 and n==2
+list_range	if exp>=1075: return true	if exp>=1074: return true
+list_join	if (p[6]&16)!=0: return 0x1900000000	if (p[6]&16)==0: return 0x1900000000
+list_slice	if p[7]+1<p[1]: return 0x1600000000	if p[7]+1<=p[1]: return 0x1600000000
+list_sort	d, b: b"desc"	d, b: b"DESC"
+list_view	d[0]<=90	d[0]<90
+list_filter	if t==5 or t==12: return 0x1d00000000	if t==4 or t==12: return 0x1d00000000
+list_includes	if op==8: result=0x1a00000000	if op==7: result=0x1a00000000
+list_map	if p[2]==12: return 0x1c00000000	if p[2]==8: return 0x1c00000000

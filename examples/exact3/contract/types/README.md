@@ -325,7 +325,7 @@ pinned Exact3 root in RUST_TREE or EXACT3_BASE. The build-only mode
 needs no Rust sources. Set CARGO_TARGET_DIR and LASER_CACHE_DIR to
 reuse caches or let check.sh make private temporary directories.
 Use Python 3, Node, Rust 1.100.1, the offline Cargo cache and system
-ar with compiler 378c10b8. Run the script from any directory.
+ar with the compiler selected by K_PIN. Run the script from any directory.
 
 The oracle reads library paths from Cargo's compiler-artifact messages.
 The URL check compares the base whitespace predicate against char

@@ -418,3 +418,105 @@ pub fn test_ct_ag_variant_loans() -> bool:
 	if ct_ag_cycles(p: p.as_slice().take(10), pool: b"", edit z: z.as_mut_slice(), edit dst: dst.as_mut_slice())!=0xfffffffe00000000: return false
 	if ct_ag_cycles(p: p.as_slice().take(10), pool: b"x", edit z: z.as_mut_slice().take_mut(2), edit dst: dst.as_mut_slice())!=0xffffffffffffffff: return false
 	return ct_ag_cycles(p: p.as_slice().take(11), pool: b"x", edit z: z.as_mut_slice(), edit dst: dst.as_mut_slice())==0xfffffffe00000000
+
+fn ct_ag_test_list(raw,a,b,c,d: Slice[u8], code: u32, expected: Slice[u8], edit dst: Slice[u8]) -> bool:
+	var p: FixedArray[u32, 128]=fixed_new()
+	let n=raw.len/4
+	for i in 0..<n:
+		p[i]=raw.read_u32_le(4*i)
+	let word=ct_ag_list(p: p.as_slice().take(n), a:, b:, c:, d:, edit dst:)
+	return as_u32(word>>32)==code and as_u32(word)==expected.len and base_compare(a: dst.take(expected.len), b: expected)==0
+
+
+fn ct_ag_test_callback(raw,a,b,c,d: Slice[u8], code: u32, expected: Slice[u8], edit dst: Slice[u8]) -> bool:
+	var p: FixedArray[u32, 128]=fixed_new()
+	let n=raw.len/4
+	for i in 0..<n:
+		p[i]=raw.read_u32_le(4*i)
+	let word=ct_ag_callback(p: p.as_slice().take(n), a:, b:, c:, d:, edit dst:)
+	return as_u32(word>>32)==code and as_u32(word)==expected.len and base_compare(a: dst.take(expected.len), b: expected)==0
+
+
+fn ct_ag_test_items(raw,a,b,c,d: Slice[u8], code: u32, expected: Slice[u8], edit dst: Slice[u8]) -> bool:
+	var p: FixedArray[u32, 128]=fixed_new()
+	let n=raw.len/4
+	for i in 0..<n:
+		p[i]=raw.read_u32_le(4*i)
+	let word=ct_ag_items(p: p.as_slice().take(n), a:, b:, c:, d:, edit dst:)
+	return as_u32(word>>32)==code and as_u32(word)==expected.len and base_compare(a: dst.take(expected.len), b: expected)==0
+
+
+fn ct_ag_test_combine(raw,a,b,c,d: Slice[u8], code: u32, expected: Slice[u8], edit dst: Slice[u8]) -> bool:
+	var p: FixedArray[u32, 128]=fixed_new()
+	let n=raw.len/4
+	for i in 0..<n:
+		p[i]=raw.read_u32_le(4*i)
+	let r=ct_ag_combine(mode: p[0], x: p[1], y: p[2], m: p[3], n: p[4])
+	return as_u32(r>>32)==code and as_u32(r)==expected.read_u32_le(0)
+
+fn ct_ag_test_op(raw,a,b,c,d: Slice[u8], code: u32, expected: Slice[u8], edit dst: Slice[u8]) -> bool:
+	return as_u32(ct_ag_op(a)!=0)==code
+
+pub fn test_ct_ag_lengths_seen() -> bool:
+	var key: FixedArray[u32, 4]=fixed_new()
+	var fields: FixedArray[u32, 8]=fixed_new()
+	var counts: FixedArray[u32, 8]=fixed_new()
+	if ct_ag_observe(key: key.as_slice(), field: true, nf: 0, nc: 0, edit fields: fields.as_mut_slice(), edit counts: counts.as_mut_slice())!=4: return false
+	if ct_ag_observe(key: key.as_slice(), field: true, nf: 4, nc: 0, edit fields: fields.as_mut_slice(), edit counts: counts.as_mut_slice())!=4: return false
+	if ct_ag_observe(key: key.as_slice(), field: false, nf: 4, nc: 0, edit fields: fields.as_mut_slice(), edit counts: counts.as_mut_slice())!=0xfffffffd: return false
+	key[3]=1
+	if ct_ag_observe(key: key.as_slice(), field: false, nf: 4, nc: 0, edit fields: fields.as_mut_slice(), edit counts: counts.as_mut_slice())!=4: return false
+	return ct_ag_observe(key: key.as_slice(), field: true, nf: 4, nc: 4, edit fields: fields.as_mut_slice(), edit counts: counts.as_mut_slice())==0xfffffffd
+
+pub fn test_ct_ag_list_requests() -> bool:
+	var p: FixedArray[u32, 11]=fixed_new()
+	var dst: FixedArray[u8, 256]=fixed_new()
+	p[1]=2
+	p[6]=6
+	if ct_ag_list(p: p.as_slice(), a: b"includes", b: b"", c: b"", d: b"", edit dst: dst.as_mut_slice())!=0xb00000000: return false
+	if ct_ag_list(p: p.as_slice(), a: b"length", b: b"", c: b"", d: b"", edit dst: dst.as_mut_slice())!=0x5000000000: return false
+	p[1]=1
+	if ct_ag_list(p: p.as_slice(), a: b"concat", b: b"", c: b"", d: b"", edit dst: dst.as_mut_slice())!=0x5100000000: return false
+	if ct_ag_list(p: p.as_slice(), a: b"slice", b: b"", c: b"", d: b"", edit dst: dst.as_mut_slice())!=0x5200000000: return false
+	if ct_ag_list(p: p.as_slice(), a: b"indexOf", b: b"", c: b"", d: b"", edit dst: dst.as_mut_slice())!=0x5300000000: return false
+	p[0]=1
+	p[2]=10
+	if ct_ag_list(p: p.as_slice(), a: b"length", b: b"", c: b"", d: b"", edit dst: dst.as_mut_slice())!=0xd00000000: return false
+	p[0]=6
+	if ct_ag_list(p: p.as_slice(), a: b"length", b: b"", c: b"", d: b"", edit dst: dst.as_mut_slice())!=0xe00000000: return false
+	p[0]=1
+	p[1]=2
+	p[2]=8
+	p[3]=3
+	if ct_ag_list(p: p.as_slice(), a: b"map", b: b"", c: b"", d: b"", edit dst: dst.as_mut_slice())!=0x1300000000: return false
+	if ct_ag_list(p: p.as_slice(), a: b"join", b: b"", c: b"", d: b"", edit dst: dst.as_mut_slice())!=0xc00000000: return false
+	p[0]=2
+	p[4]=8
+	if ct_ag_list(p: p.as_slice(), a: b"concat", b: b"", c: b"", d: b"", edit dst: dst.as_mut_slice())!=0x1500000000: return false
+	if ct_ag_list(p: p.as_slice(), a: b"includes", b: b"", c: b"", d: b"", edit dst: dst.as_mut_slice())!=0x2000000000: return false
+	p[0]=5
+	p[5]=3
+	if ct_ag_list(p: p.as_slice(), a: b"includes", b: b"", c: b"", d: b"", edit dst: dst.as_mut_slice())!=0x1800000000: return false
+	p[0]=3
+	if (ct_ag_list(p: p.as_slice(), a: b"map", b: b"", c: b"", d: b"A", edit dst: dst.as_mut_slice())>>32)!=7: return false
+	if (ct_ag_list(p: p.as_slice(), a: b"map", b: b"", c: b"", d: b"Z", edit dst: dst.as_mut_slice())>>32)!=7: return false
+	if (ct_ag_list(p: p.as_slice(), a: b"map", b: b"", c: b"", d: b"[", edit dst: dst.as_mut_slice())>>32)!=30: return false
+	if (ct_ag_list(p: p.as_slice(), a: b"map", b: b"", c: b"", d: b"@", edit dst: dst.as_mut_slice())>>32)!=30: return false
+	p[6]=64
+	if (ct_ag_list(p: p.as_slice(), a: b"map", b: b"", c: b"", d: b"A", edit dst: dst.as_mut_slice())>>32)!=30: return false
+	p[0]=2
+	p[1]=3
+	p[2]=9
+	p[4]=3
+	p[7]=1
+	if (ct_ag_list(p: p.as_slice(), a: b"slice", b: b"", c: b"", d: b"", edit dst: dst.as_mut_slice())>>32)!=22: return false
+	p[7]=2
+	if (ct_ag_list(p: p.as_slice(), a: b"slice", b: b"", c: b"", d: b"", edit dst: dst.as_mut_slice())>>32)!=23: return false
+	if ct_ag_search(active: true, literal: true, t: 4, value: b"x", needle: b"x")!=0: return false
+	if ct_ag_search(active: true, literal: true, t: 4, value: b"a", needle: b"x")!=1: return false
+	if ct_ag_search(active: true, literal: false, t: 0, value: b"", needle: b"x")!=2: return false
+	if ct_ag_search(active: true, literal: false, t: 4, value: b"", needle: b"x")!=0: return false
+	if ct_ag_search(active: false, literal: false, t: 0, value: b"", needle: b"x")!=0: return false
+	if ct_ag_searched(active: true, count: 0, track: true)!=2: return false
+	if ct_ag_searched(active: true, count: 1, track: false)!=1: return false
+	return ct_ag_searched(active: false, count: 1, track: true)==2

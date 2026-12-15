@@ -6,7 +6,7 @@ base=Path(os.environ["CT_PARENT"])
 sys.path.insert(0,str(base/"oracle"))
 os.chdir(base)
 import run as ctx
-from integrate import mirror
+from integrate import mirror, baseline, outcomes
 work=ctx.work
 report=ctx.report
 oracle=group/"oracle"
@@ -16,7 +16,7 @@ def source():
     files.extend(group/p for p in (group/"sources.txt").read_text().splitlines())
     report["inputs"]={str(p.relative_to(group) if p.is_relative_to(group) else Path("..")/p.relative_to(base)):ctx.sha(p) for p in files}
     import pieces
-    syntax=[*list(pieces.LITERAL.items())[:2],(pieces.SPELLING,["cs_tree_lower","cs_tree_case_eq","cs_one_spelling_edit","cs_suggestion"])]
+    syntax=[*list(pieces.LITERAL.items()),(pieces.SPELLING,["cs_tree_lower","cs_tree_case_eq","cs_one_spelling_edit","cs_suggestion"])]
     report["inputs"].update({"../"+str(p):ctx.sha(p) for p,_ in syntax})
     return pieces.select(syntax)+"\n"+"\n".join(re.sub(r"(?m)^from .*\n","",p.read_text().replace("@export_abi\n","")) if not p.is_relative_to(group) else p.read_text() for p in files)
 
@@ -133,18 +133,27 @@ def overlay():
     return tree
 
 def integrated():
-    stage=ctx.step("rung3")
     tree=overlay()
+    if not sys.argv[1:]:
+        import bypass
+        bypass.compare(ctx,oracle,tree)
+    stage=ctx.step("rung3")
     stage["bypassed"]=[p.name for p in sorted((oracle/"adapter").glob("*.rs")) if (ctx.src/p.name).is_file()]
     stage["adapter"]={p.name:ctx.sha(p) for p in sorted((oracle/"adapter").glob("*.rs"))}
+    packages=["contract-types","contract-analyze"]
+    expected=baseline(ctx.run,ctx.rust,work,packages)
+    actual=[]
     os.environ["RUSTFLAGS"]=os.environ["RUSTDOCFLAGS"]=f"-Ldependency={work} --extern algebra_ffi={work}/libalgebra_ffi.rlib"
-    for pkg,count in [("contract-types",78),("contract-analyze",2)]:
+    for pkg in packages:
         out=ctx.run("cargo","test","--offline","--locked","-p",pkg,cwd=tree)
         (work/(pkg+".log")).write_text(out)
         verdict=re.findall(r"test result: ok\. (\d+) passed; 0 failed; (\d+) ignored",out)
-        assert sum(int(r[0]) for r in verdict)==count and all(r[1]=='0' for r in verdict)
+        actual.extend(outcomes(out))
+        count=sum(int(r[0]) for r in verdict)
+        assert count>0 and all(r[1]=='0' for r in verdict)
         stage[pkg]=count
         print(pkg,count)
+    assert sorted(actual)==expected
 
 def main():
     code=source()
@@ -158,6 +167,10 @@ def main():
     if mode==["overlay"]:build(code);return integrated()
     if mode==["test"]:return replay(code)
     vectors=harvest()
+    if mode==["skip"]:
+        import bypass
+        build(code)
+        return bypass.compare(ctx,oracle,overlay())
     if mode==["harvest"]:
         (work/"vectors.tsv").write_text(vectors)
         print("Harvested",len(vectors.splitlines()))
