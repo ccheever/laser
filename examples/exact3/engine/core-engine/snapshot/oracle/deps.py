@@ -12,7 +12,11 @@ def dep(part):
                 ''.join(read('num/'+name)+'\n' for name in 'records decimal writer lib digits text utf8'.split()))
     if part=="viewport":
         text=read("base/004/text").split("// Low word is")[1].split("// Case data")[0]
-        return "// Low word is"+text+read("analysis/common").split("fn pa_at(")[0]+read("analysis/viewport").split("fn pa_finite")[0]
+        lib=read('analysis/lib')
+        return ('// Low word is'+text+read('plan/types')+read('plan/reader')+
+                read('analysis/common')+read('analysis/plan').split('fn pa_code(')[0]+
+                lib[lib.index('fn pa_named('):lib.index('fn pa_placeholder(')]+
+                read('analysis/viewport').split('fn pa_finite')[0])
     if part=='code':
         wire=read('eval/wire')
         return ('\n'.join(l for l in read('eval/strings').splitlines() if l.startswith(('const CE_BAD:', 'const CE_SPACE:')))+'\n'+

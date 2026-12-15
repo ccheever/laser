@@ -82,26 +82,38 @@ def literal(data):
     return str(data)
 
 
+parts='index code helpers viewport builder harness snapshot'.split()
+
+
 def source(part):
+    if part=='joined':
+        # Deduplicate base UTF-8, preserving the plan-analysis reader.
+        vp=dep('viewport')
+        prefix=vp[:vp.index('// Common currency')]
+        assert dep('helpers').startswith(prefix)
+        deps=dep('helpers')+vp[len(prefix):]+dep('code')
+        return (deps.replace('@export_abi\n','').replace('pub fn ','fn ')+
+                '\n'+Path('../types.lsrk').read_text()+'\n'+
+                '\n'.join(Path(name+'.lsrk').read_text() for name in parts))
+
     return (dep(part).replace('@export_abi\n','').replace('pub fn ','fn ')+'\n'+Path(os.environ.get('CE_TYPES','../types.lsrk')).read_text()
             + '\n' + Path(part+'.lsrk').read_text())
 
 
 def tests(part):
     text = Path('oracle/'+part+'_test.lsrk').read_text()
-    if part!='index':
-        text=Path('oracle/common.lsrk').read_text()+text
+    text=Path('oracle/common.lsrk').read_text()+text
     labels = {
         'harness':{'dispatch':'live known by_name expected','landing':'live due expected'},
         'snapshot':{'slots':'s o expected l reads','modes':'tuple data expected'},
         'builder':{'builder':'d r sub expected paths list region pairs'},
         'index':{'index':'n a data d e p'},
         'code':{'constants':'meta data flags','find':'raw flags expected result_steps','lookup':'data key result_id'},
-        'viewport':{'viewport':'kind names kinds vp expected'},
+        'viewport':{'candidate':'plan ty kind source names kinds vp initial default_bytes expected','viewport':'kind names kinds vp expected'},
         'helpers':{'keys':'address valid text ends','resources':'data expected flags'}
     }[part]
     blobs={'raw','names','kinds','vp'}
-    if part=='viewport': blobs.add('expected')
+    if part=='viewport': blobs.update(['expected','plan','initial','default_bytes'])
     if part=='code': blobs.add('data')
     for i,line in enumerate(vectors.read_text().splitlines()):
         tag,*args=json.loads(line)
@@ -137,8 +149,8 @@ mutations={
     'helpers':[('row keys','if prefix==47','if prefix==46'),
                ('negative zero','if bits==0x8000000000000000','if bits==0'),
                ('placeholders','if link==0: value','if link==1: value')],
-    'viewport':[('accessibility','if kinds[i]==1','if kinds[i]==2'),
-                ('segments','p:, v: 6)','p:, v: 5)')],
+    'viewport':[('initial','if initial.len!=0:', 'if initial.len==0:'),('accessibility','if kinds[i]==1','if kinds[i]==2'),
+                ('segments','dst, p:, v: 6)','dst, p:, v: 5)')],
     'code':[('constant derives','meta[pos]!=0','meta[pos]==0'),
             ('find shape','raw[target+1]!=24','raw[target+1]!=25'),
             ('first hit','return id\n','return 0\n')],
@@ -169,11 +181,29 @@ def replay(part):
     return dict(passed=a, wasm=a,refused=refused)
 
 
+def integrate():
+    from adapter.run import integrated
+    result=integrated(rust,work,abi,parts)
+    (work/'integration.json').write_text(json.dumps(result,indent=2)+'\n')
+    return result
+
+
 def main():
     if mode=='harvest':
         harvest()
         return
-    parts=['index','code','helpers','viewport','builder','harness','snapshot']
+    if mode=='joined':
+        build('joined')
+        return
+    if mode=='adapter':
+        if not integrate()['passed']:
+            raise SystemExit(1)
+        return
+    if mode=='mutate':
+        subprocess.run(['bash','oracle/mutate.sh',*parts],check=True)
+        return
+    if mode not in ('k','bench','test','part','replay','all','differential'):
+        raise SystemExit('unknown check mode '+mode)
     if mode=='part':
         print(replay(sys.argv[2]))
         return
@@ -198,6 +228,7 @@ def main():
         one[part]=build(part)
         if mode!='k':
             two[part]=replay(part)
+    one['joined']=build('joined')
     if mode in ('k','replay'):
         return
     two['commands'] += [harvest(),'rustc --edition=2021 harvest.rs with cargo artifacts','stock/harvest']
@@ -206,13 +237,22 @@ def main():
         data=(rust/row['rust_path']).read_bytes()
         assert data.count(b'\n')==int(row['rust_lines'])
         digest.update(data)
+    two['total']=sum(two[name]['passed'] for name in parts)
+    two['wasm_total']=sum(two[name]['wasm'] for name in parts)
+    two['mutations_refused']=sum(len(two[name]['refused']) for name in parts)
     pin=Path(os.environ.get('KPORT','..'))/'exact3-pin'
     report=dict(host=platform.platform(),rustc=run('rustc','--version').strip(),
                 compiler=run('git','-C',Path(laser).resolve().parent,'rev-parse','HEAD').strip(),
                 exact3=pin.read_text().strip() if pin.exists() else run('git','rev-parse','HEAD',cwd=rust).strip(),
                 source_sha256=digest.hexdigest(),vectors=len(vectors.read_text().splitlines()),
                 rungs={1:one,2:two})
-    Path('evidence.json').write_text(json.dumps(report,indent=2)+'\n')
+    evidence=Path('evidence.json')
+    evidence.write_text(json.dumps(report,indent=2)+'\n')
+    if mode=='all':
+        report['rungs'][3]=integrate()
+        evidence.write_text(json.dumps(report,indent=2)+'\n')
+        if not report['rungs'][3]['passed']:
+            raise SystemExit('Integrated suite failed. See rung 3 in evidence.json.')
 
 
 if __name__=='__main__':

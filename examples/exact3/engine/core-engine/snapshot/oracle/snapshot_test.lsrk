@@ -59,7 +59,7 @@ pub fn test_ce_snapshot_slot_domains() -> bool:
 	slots[4]=1
 	slots[5]=10
 	let rows=slots.as_slice()
-	let none=overrides.as_slice().take(0)
+	let none=rows.take(0)
 	if ce_project_static_snapshot_indexed(slots: rows, overrides: none, router_plus: 3, launched: 8, fallback: 9, unit_value: 1, edit values: values.as_mut_slice())!=2: return false
 	if ce_project_static_snapshot_indexed(slots: rows, overrides: none, router_plus: 1, launched: 8, fallback: 9, unit_value: 1, edit values: values.as_mut_slice())!=0: return false
 	if values[0]!=8 or values[1]!=10: return false

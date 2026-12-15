@@ -6,7 +6,7 @@
 // Stack fields: cursor, limit, parent, frame, remaining repeats, start,
 // row ordinal, Each region, repeat flag, current row frame.
 fn ce_snapshot_push(edit stack: Slice[u32], at: u32, directory: Slice[u32], bucket, parent, frame: u32) -> u32:
-	if bucket>=directory.len or bucket+1>=directory.len: return 2
+	if directory.len<2 or bucket>directory.len-2: return 2
 	if at>stack.len or stack.len-at<10: return 1
 	stack[at]=directory[bucket]
 	stack[at+1]=directory[bucket+1]

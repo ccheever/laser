@@ -43,3 +43,24 @@ pub fn ce_snapshot_viewport_record(kind: u32, names, kinds, vp: Slice[u8], edit 
 @export_abi
 pub fn ce_snapshot_viewport_source(source: Slice[u8]) -> bool:
 	return pa_eq(a: PA_VIEWPORT_SOURCE, b: source)
+
+// Admitted plan directory with analysis columns 1 (strings), 2 (types)
+// and 3 (fields). The caller lends storage. The high word identifies the
+// candidate slot (0 viewport, 1 initial, 3 default), low word its byte
+// count. A zero count leaves that slot absent. PA_FULL requests more space.
+@export_abi
+pub fn ce_snapshot_resource_value(plan: Slice[u8], ty, kind: u32, source, names, kinds, vp, initial, default_bytes: Slice[u8], linked: bool, edit dst: Slice[u8], edit stack: Slice[u32]) -> u64:
+	if ce_snapshot_viewport_source(source:):
+		let size=ce_snapshot_viewport_record(kind:, names:, kinds:, vp:, edit dst:)
+		if size<0: return as_u64(PA_FULL)
+		if size>0: return as_u64(size)
+	if initial.len!=0:
+		let size=pa_value_bytes(s: initial, edit d: dst)
+		if size!=0: return (as_u64(1)<<32)|as_u64(size)
+	if linked: return 0
+	var size: u32=0
+	if default_bytes.len!=0:
+		size=pa_value_bytes(s: default_bytes, edit d: dst)
+	else:
+		size=pa_zero(s: plan, id: ty, edit d: dst, edit w: stack)
+	return (as_u64(3)<<32)|as_u64(size)

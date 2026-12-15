@@ -29,26 +29,31 @@ pub(super) fn static_resources(plan: &Plan) -> (Vec<Option<Value>>, Vec<bool>) {
     let n = plan.resources.len();
     let mut pool = Vec::with_capacity(3 * n);
     let mut candidates = Vec::with_capacity(4 * n);
-    let mut handle = |opt: Option<Value>| match opt {
-        None => 0,
-        Some(v) => {
-            pool.push(v);
-            pool.len() as u32
-        }
-    };
+    let plan_data = snapshot_types(plan);
+    let viewport = viewport_bytes(Viewport::default());
+    let mut bytes = vec![0; 256];
+    let mut stack = vec![0; plan.types.len() * 2 + 2];
     for r in &plan.resources {
-        let is_vp = vp::ce_snapshot_viewport_source(plan.str(r.source).as_bytes()).unwrap();
-        let display = is_vp
-            .then(|| viewport_record(plan, r.ty, Viewport::default()))
-            .flatten();
-        let initial = Value::from_bytes(plan.bytes(r.initial)).ok();
-        let fallback = exact_plan_analysis::resource_placeholder(plan, r, &[], false);
-        candidates.extend([
-            handle(display),
-            handle(initial),
-            r.placeholder.map_or(0, |id| id.0 + 1),
-            handle(fallback),
-        ]);
+        let (kind, names, kinds) = fields_for(plan, r.ty);
+        let mut row = [0, 0, r.placeholder.map_or(0, |id| id.0.saturating_add(1)), 0];
+        loop {
+            let result = vp::ce_snapshot_resource_value(
+                &plan_data, r.ty.0, kind, plan.str(r.source).as_bytes(), &names, &kinds,
+                &viewport, plan.bytes(r.initial), plan.bytes(r.placeholder_value),
+                r.placeholder.is_some(), &mut bytes, &mut stack,
+            ).unwrap();
+            match result as u32 {
+                u32::MAX => bytes.resize(bytes.len()*2, 0),
+                len => {
+                    if len != 0 {
+                        pool.push(Value::from_bytes(&bytes[..len as usize]).unwrap());
+                        row[(result>>32) as usize] = pool.len() as u32;
+                    }
+                    break;
+                }
+            }
+        }
+        candidates.extend(row);
     }
     let mut selected = vec![0; n];
     let mut flags = vec![0; n];

@@ -90,6 +90,13 @@ fn viewport_vectors() {
     p.resources[4].placeholder = Some(exact_plan::ResourcesId(41));
     p.resources[5].placeholder = Some(exact_plan::ResourcesId(5));
     let (values, flags) = helpers::static_resources(&p);
+    for (r, expected) in p.resources.iter().zip(&values) {
+        if r.placeholder.is_some() { continue; }
+        let (kind,names,kinds)=fields_for(&p,r.ty);
+        println!("{}",json!(["candidate",snapshot_types(&p),r.ty.0,kind,p.str(r.source),names,kinds,
+            viewport_bytes(Viewport::default()),p.bytes(r.initial),p.bytes(r.placeholder_value),
+            expected.as_ref().map(|v|v.to_bytes()).unwrap_or_default()]));
+    }
     let mut pool = Vec::<Value>::new();
     let mut intern = |value: Option<Value>| {
         let Some(v) = value else { return 0 };
