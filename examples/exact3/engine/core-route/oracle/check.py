@@ -22,7 +22,7 @@ def portable(s):
 commands=[]
 def run(*args,cwd=None,expect=True):
     cmd=list(map(str,args))
-    if cmd[1]=='build' and '--target=wasm32' in cmd:
+    if cmd[1:2]==['build'] and '--target=wasm32' in cmd:
         cmd.extend(['--wasm-ld-arg','-z','--wasm-ld-arg','stack-size=1048576'])
     commands.append(portable('cd '+str(cwd or here)+' && '+shlex.join(cmd)))
     print('+',*cmd[:5],flush=True)

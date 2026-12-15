@@ -12,6 +12,41 @@ impl Wire {
         self.0.extend(s.bytes().map(u32::from));
         id
     }
+    // Route rows can be added or removed through the public Table. Append a
+    // relocated row section so existing plan string offsets remain valid.
+    pub fn current(&self, table: &exact_route::Table) -> Self {
+        let mut a = self.clone();
+        let start = a.0.len();
+        a.0[35] = start as u32;
+        a.0.resize(start + table.routes.len() * 9, 0);
+        let base = self.0[36] as usize;
+        for i in 36..=41 {
+            a.0[i] = a.0.len() as u32;
+            if i < 41 {
+                a.0.extend_from_slice(&self.0[self.0[i] as usize..self.0[i + 1] as usize]);
+            }
+        }
+        debug_assert_eq!(a.0.len() - a.0[36] as usize, self.0[41] as usize - base);
+        for (i, r) in table.routes.iter().enumerate() {
+            let pages = r.allowed_values.as_ref().map_or(0, |xs| {
+                let refs = xs.iter().map(|s| a.text(s)).collect::<Vec<_>>();
+                let first = a.push(&[refs.len() as u32]);
+                a.push(&refs);
+                first
+            });
+            let row = [
+                a.text(&r.name),
+                a.text(&r.pattern),
+                r.parent
+                    .map_or(u32::MAX, |p| u32::try_from(p).unwrap_or(u32::MAX - 1)),
+                r.tab as u32,
+                r.notfound as u32,
+                pages,
+            ];
+            a.0[start + i * 9..start + i * 9 + 6].copy_from_slice(&row);
+        }
+        a
+    }
     pub fn plan(p: &Plan) -> Self {
         let mut a = Self(vec![0; 48]);
         let mut names = std::collections::BTreeMap::new();

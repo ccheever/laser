@@ -2,7 +2,7 @@
 // seeded survivor trial. Supply its three scalar completions in order.
 // Each object has 29 fixed bytes plus the key, including quotes.
 fn http_match_trial(old, packed, keys: Slice[u8], budget: u64, status, used: u32, edits: Slice[u8]) -> bool:
-	var grammar: FixedArray[u32,5]=fixed_new()
+	var grammar: FixedArray[u32,6]=fixed_new()
 	var seen: FixedArray[u32,3]=fixed_new()
 	var desc: FixedArray[u32,6]=fixed_new()
 	desc[0]=2
@@ -29,7 +29,7 @@ fn http_match_trial(old, packed, keys: Slice[u8], budget: u64, status, used: u32
 	var offset: u32=0
 	var reply: u32=0
 	while true:
-		let cmd=http_rows(reply:, desc: desc.as_slice(), edit seen: seen.as_mut_slice(), edit state: grammar.as_mut_slice(), edit cost: cost.as_mut_slice())
+		let cmd=http_rows(reply:, desc: desc.as_slice(), staged: inserts.as_slice(), edit seen: seen.as_mut_slice(), edit state: grammar.as_mut_slice(), edit cost: cost.as_mut_slice())
 		reply=0
 		if cmd<256:
 			position+=1
@@ -84,8 +84,7 @@ fn http_match_trial(old, packed, keys: Slice[u8], budget: u64, status, used: u32
 					if old[s[4]-1]!=key[0]: return false
 					break
 				else if op==25:
-					let pos=http_hold(edit grammar: grammar.as_mut_slice())
-					inserts[grammar[4]-1]=pos
+					if http_hold(edit grammar: grammar.as_mut_slice(), edit staged: inserts.as_mut_slice())!=1: return false
 					break
 				else if op==26 or op==28:
 					if offset+3>edits.len or as_u32(edits[offset])!=op: return false
@@ -96,7 +95,7 @@ fn http_match_trial(old, packed, keys: Slice[u8], budget: u64, status, used: u32
 				else if op==29: break
 				else if op!=27: return false
 		else if cmd==520:
-			let i=inserts[grammar[3]-1]
+			let i=grammar[5]
 			if offset+3>edits.len or edits[offset]!=25 or as_u32(edits[offset+1])!=i or edits[offset+2]!=keys[i]: return false
 			offset+=3
 		else if cmd==521:
@@ -111,3 +110,67 @@ pub fn test_http_missing_slot() -> bool:
 	s[13]=1
 	if http_slot(present: false, slot: 1, generation: 1, edit s: s.as_mut_slice(), edit ids: ids.as_mut_slice()): return false
 	return s[12]==HTTP_STALE and s[11]==0 and ids[0]==0
+
+pub fn test_http_turn_order() -> bool:
+	var turn: FixedArray[u32,1]=fixed_new()
+	var base: FixedArray[u64,6]=fixed_new()
+	var other: FixedArray[u64,6]=fixed_new()
+	for i in 0..<6:
+		turn[0]=0
+		other[i]=1
+		if http_turn(ok: true, expected: base.as_slice(), actual: other.as_slice(), edit turn: turn.as_mut_slice())!=1: return false
+		if http_turn(ok: true, expected: base.as_slice(), actual: other.as_slice(), edit turn: turn.as_mut_slice())!=0: return false
+		other[i]=0
+	for stop in 1..<5:
+		turn[0]=0
+		for j in 0..<stop:
+			if http_turn(ok: true, expected: base.as_slice(), actual: other.as_slice(), edit turn: turn.as_mut_slice())!=j+1: return false
+		if http_turn(ok: false, expected: base.as_slice(), actual: other.as_slice(), edit turn: turn.as_mut_slice())!=0: return false
+		if http_turn(ok: true, expected: base.as_slice(), actual: other.as_slice(), edit turn: turn.as_mut_slice())!=0: return false
+	return true
+
+pub fn test_http_receipt_cancel() -> bool:
+	var r: FixedArray[u32,2]=fixed_new()
+	for i in 0..<2:
+		r[0]=0
+		r[1]=0
+		if http_collect(event: 0, capacity: 0, edit receipt: r.as_mut_slice())!=6: return false
+		if http_collect(event: 0, capacity: 1, edit receipt: r.as_mut_slice())!=1: return false
+		if http_collect(event: 1, capacity: 1, edit receipt: r.as_mut_slice())!=1: return false
+		let code=http_collect(event: 2+i, capacity: 1, edit receipt: r.as_mut_slice())
+		if i==0 and (code!=2 or r[1]!=1): return false
+		if i==1 and (code!=0 or r[1]!=0): return false
+		if http_collect(event: 2, capacity: 1, edit receipt: r.as_mut_slice())!=0: return false
+	return true
+
+pub fn test_http_counts() -> bool:
+	var cost: FixedArray[u64,7]=fixed_new()
+	var totals: FixedArray[u64,7]=fixed_new()
+	for i in 1..<6: cost[i]=as_u64(i)
+	if not http_counts(used: 8, start: 7, steps: 10, prior: 9, keys: 14, cost: cost.as_slice(), edit counts: totals.as_mut_slice()): return false
+	if totals[0]!=8 or totals[1]!=4 or totals[2]!=2 or totals[3]!=3 or totals[4]!=10 or totals[5]!=3 or totals[6]!=1: return false
+	if http_operations(totals.as_slice())!=31: return false
+	return not http_counts(used: 0, start: 3, steps: 1, prior: 0, keys: 0, cost: cost.as_slice(), edit counts: totals.as_mut_slice())
+
+pub fn test_http_loan_bounds() -> bool:
+	var grammar: FixedArray[u32,6]=fixed_new()
+	var positions: FixedArray[u32,1]=fixed_new()
+	grammar[2]=7
+	if http_hold(edit grammar: grammar.as_mut_slice(), edit staged: positions.as_mut_slice().take_mut(0))!=6: return false
+	if grammar[4]!=0: return false
+	if http_hold(edit grammar: grammar.as_mut_slice(), edit staged: positions.as_mut_slice())!=1: return false
+	if positions[0]!=7 or grammar[4]!=1: return false
+	var ends: FixedArray[u32,2]=fixed_new()
+	var desc: FixedArray[u32,4]=fixed_new()
+	var limits: FixedArray[u64,2]=fixed_new()
+	ends[0]=1
+	ends[1]=2
+	desc[2]=5
+	desc[3]=512
+	if http_schema(names: b"aa", ends: ends.as_slice(), desc: desc.as_slice(), budget: 0, edit limits: limits.as_mut_slice()): return false
+	if not http_schema(names: b"ab", ends: ends.as_slice(), desc: desc.as_slice(), budget: 0, edit limits: limits.as_mut_slice()): return false
+	if limits[0]!=1 or limits[1]!=3074: return false
+	if http_inline(name: true, maximum: 33) or not http_inline(name: true, maximum: 32): return false
+	if http_peak(prior: 3, capacity: 2)!=3 or http_peak(prior: 2, capacity: 3)!=3: return false
+	if http_seed(enabled: false, hint: 99, cursor: limits.as_slice())!=0: return false
+	return http_seed(enabled: true, hint: 99, cursor: limits.as_slice())==100

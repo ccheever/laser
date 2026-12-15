@@ -30,7 +30,7 @@ fn cr_entry_value(e: u32, edit h: Slice[u32]) -> u32:
   let _=rtAdd(a: dst, v: rtUrl(e:, h:), edit h:)
   let _=rtAdd(a: dst, v: rtTab(r: e, h:), edit h:)
   let params=rtNew(kind: RT_MAP, edit h:)
-  let names=rtAt(a: h[8], i: 2, h:)
+  let names=h[6]
   let n=rtLen(a: names, h:)
   let empty=rtStr(s: b"", edit h:)
   for i in 0..<n:
@@ -71,7 +71,7 @@ fn cr_entry(v: u32, edit h: Slice[u32]) -> u32:
   let fields=cr_get(v:, i: 4, h:)
   let frag=cr_get(v:, i: 5, h:)
   if id==0 or h[name]!=RT_TEXT or h[url]!=RT_TEXT or h[tab]!=RT_TEXT or h[frag]!=RT_TEXT: return 0
-  let names=rtAt(a: h[8], i: 2, h:)
+  let names=h[6]
   let n=rtLen(a: names, h:)
   if not cr_is(v: fields, n:, h:): return 0
   let params=rtNew(kind: RT_MAP, edit h:)
@@ -122,15 +122,20 @@ fn cr_router(v: u32, rooted: bool, edit h: Slice[u32]) -> u32:
   if rtLen(a: rtSelected(r:, h:), h:)==0: return 0
   return r
 
-@export_abi
-pub fn cr_launch(raw: Slice[u8], rooted, boot: u32, edit h: Slice[u32]) -> u32:
+fn cr_open(raw: Slice[u8], rooted: u32, edit h: Slice[u32]) -> u32:
   let s=rtStr(s: raw, edit h:)
   let r=rtFresh(next: 0, edit h:)
-  let err=rtOpen(t: h[8], r:, url: rtCanonical(a: s, edit h:), frag: rtFragment(a: s, edit h:), rooted: rooted!=0, checked: true, edit h:)
+  let err=rtOpen(t: h[8], r:, url: rtCanonical(a: s, edit h:), frag: rtFragment(a: s, edit h:), rooted: rooted!=0, checked: false, edit h:)
   if err==0: return cr_value(r:, edit h:)
-  if boot==0:
-    h[12]=err
-    return 0
-  let refused=rtMsg(prefix: b"router launch refused: ", name: err, edit h:)
-  h[12]=refused
+  h[7]=err
   return 0
+
+// The first refusal survives a successful boot retry. If both fail,
+// the caller receives the second error. Both inputs have been resolved.
+@export_abi
+pub fn cr_launch(raw, fallback: Slice[u8], rooted, boot: u32, edit h: Slice[u32]) -> u32:
+  let first=cr_open(raw:, rooted:, edit h:)
+  if first!=0 or boot==0 or h[5]!=0: return first
+  let refused=rtMsg(prefix: b"router launch refused: ", name: h[7], edit h:)
+  h[12]=refused
+  return cr_open(raw: fallback, rooted:, edit h:)

@@ -72,3 +72,11 @@ needles. Decimal literals operate on f64, including the explicit percent
 conversion. The 101 tests, seven seed refusals, three crate passes and
 four dependent failures reproduced. Native record imports cannot replace
 the join of callable helpers and the wasm32 shared source.
+
+[observed] Also tried the full contract package as a dependent. Seven
+targets failed in that run. The compile budget, stack depth and plan
+fixture failures and missing doctest crates prevent a passing suite.
+It shared a Cargo target directory with the other overlays, so the
+doctest linkage errors need separate reproduction. No stock comparison
+for this additional suite. Keep the independently reproduced stock
+and candidate contract-difftest counts as the gate.
