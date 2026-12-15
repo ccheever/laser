@@ -181,3 +181,49 @@ use one module. The portable import probe reported
 `--target requires a standalone K or Beam source file`. A whitespace
 audit of the vendor update reported `new blank line at EOF` in 11
 contract/analyze files. Those copies are byte-identical to their source.
+
+## Evidence boundary
+
+The lead owns the shared schema, aggregate map and first group.
+The partition audit checks the SHA-256 of the 143 shared declarations against
+PLAN.md. It checks each Rust path and newline count, one owner per file,
+and the order and readiness of dependencies. The source pin has 164
+implementation files, 21 test files and a build script. Four modules
+account for 799 lines. The other 160 implementation files account for
+70,691 lines. The tests account for 5,147 and the build script for 312.
+At a4758abd the other groups are awaiting their writers or predecessors.
+The 13 ready groups cover 92 files. The 14 waiting groups cover 90.
+A test of a mixed lowerer cannot certify the unimplemented stages.
+
+The adapter converts unsigned operands used at this pin. A successful
+conversion is checked again by the target type when reconstructing the
+typed result. A failure invokes the supplied text closure with K's
+maximum. The only standalone distinct_errors caller passes an owned
+vector and an unlimited cap. The adapter materializes that argument.
+K selects and caps both error lists by ordinal. This does not test lazy
+production of a hypothetical external iterator. The K ABI uses u32
+indices with 0xffffffff reserved. The vectors and integrated tests
+cover representable loans, not multi-gigabyte text buffers.
+
+The joined base 003 library passed all 95 tests on optimized native,
+ASan/UBSan and Pilot. The Wasm replay exports those same 95 tests.
+The harness checks each status and boolean and probes identity and two
+local transitions separately. All 58 single-site source changes produced
+failed test results. Lean approved 283 of 425 production sites with
+142 checks left at runtime. The Wasm test module including scaffolding
+has 1,453 approvals and 150 residual sites. This is a check of portable
+claims. It is not a proof of equivalence or of the unported pipeline.
+
+## Integrated result on base 003
+
+[Evidence](evidence.json) records 387 passing tests. The default runs
+passed 205 in contract-lower and 177 in exact-engine-origin. Separate
+runs passed all three full-width operand_limits cases and both
+origin_model cases. One model case used seed 1245. The other generated
+200 sessions against the independent model. The trace recorded a
+successful K style lookup in all four invocations. Each suite used the
+same static library from the joined source. Comparing the scratch copy
+with the pin found just the four replaced source modules in contract/lower
+and zero changed files in engine/origin. The adapter verifies the inline
+test suffixes verbatim. This establishes rung 3 for the four named source
+files. The full crate remains open.
