@@ -125,3 +125,19 @@ The only direct dependent, exact-session-verify, reported 114 passed,
 counts, failing tests and panic messages after removing process IDs
 and the optional Rust backtrace hint. Both runs keep the full suite.
 The gate exits nonzero and the four coverage rows remain at rung 2.
+
+## Release baseline
+
+For 1,000 bounded multiplication calls, the median total in the seven
+alternating pairs was 63.942 ms for Rust and 246.347 ms for K. K took
+longer in all seven pairs. The median paired difference was +192.900 ms
+with an observed range from +45.583 to +218.482 ms. Both arms had a
+median process peak RSS of 3,840 KiB including setup. The raw samples
+are in [bench.csv](oracle/bench.csv).
+
+Running the Rust binary twice per pair gave a median absolute gap of
+3.940 ms and a maximum gap of 66.126 ms in [noise.csv](oracle/noise.csv).
+This is a slowdown on the measured workload. The timing includes
+projection, fresh storage, proof work, certificate conversion and answer
+checks. These samples do not isolate the cost of each step. The small
+input exercises neither large elimination frontiers nor cache reuse.
