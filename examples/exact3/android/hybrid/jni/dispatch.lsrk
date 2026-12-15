@@ -1,0 +1,57 @@
+// First loan writes the total once. Subsequent loans append only the IDs.
+@export_abi
+pub fn ah_jni_aborted(ids: Slice[u64],total: u64,first: bool,edit dst: Slice[u8]) -> i64:
+	var n: u32=0
+	if first: n=4
+	if n>dst.len or ids.len>(dst.len-n)/8: return -1
+	if first: scene_put32(edit dst:,i:0,v:as_u32(total&0xffffffff))
+	for i in 0..<ids.len:
+		scene_put32(edit dst:,i:n,v:as_u32(ids[i]&0xffffffff))
+		scene_put32(edit dst:,i:n+4,v:as_u32(ids[i]>>32))
+		n+=8
+	return as_i64(n)
+
+// Bytes 0 through 4 hold the verb. Byte 5 holds the boolean. The remaining
+// bytes select an empty string, the URL or the optional target ID.
+@export_abi
+pub fn ah_jni_window_intent(open,flag,target: bool,edit dst: Slice[u8]) -> u32:
+	if dst.len<8: return 0
+	var n: u32=5
+	dst[5]=48
+	if flag: dst[5]=49
+	dst[6]=0
+	dst[7]=0
+	if open:
+		let name=b"open"
+		for i in 0..<4: dst[i]=name[i]
+		dst[6]=1
+		if target: dst[7]=2
+		n=4
+	else:
+		let name=b"close"
+		for i in 0..<5: dst[i]=name[i]
+	return n
+
+@export_abi
+pub fn ah_jni_select(op: u32,a,b: u64) -> u64:
+	if op==1:
+		if a>=0x8000000000000000: return 0
+		return a
+	if op==2:
+		if a>=0x80000000: return 0
+		return a
+	if op==3: return a|(b<<1)
+	if op==4:
+		if f64_from_bits(a)>f64_from_bits(b) or f64_from_bits(b)!=f64_from_bits(b): return a
+		return b
+	if op==5:
+		if a>=0x80000000: return 0
+		return 1
+	if op==6:
+		if a==0 or a>=0x80000000 or b!=0: return 29
+		return a
+	if op==7:
+		if a==0: return 0
+		if b!=4: return 0
+		return 1
+	return 0
