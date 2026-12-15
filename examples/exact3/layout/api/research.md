@@ -1691,3 +1691,16 @@ vectors. Both targets verified 561/976 sites. The observe tests passed
 rejected. The experiment uses an ordered slice and retains the Rust
 vector of marks between calls. It does not certify the ownership of
 that vector or change the group's checked-in coverage.
+
+## Patched ancestor chains, 335a4d45
+
+The journal clones an independently linked chain. Restoration moves
+one saved link at a time to the live row, preserving walk order.
+The combined consumer sends the real transaction request for 65 nodes
+to the core counter table in batches of 64 and one, then uncounts all
+65 in reverse order. Both targets verified 945/1,613 sites and checked
+14 cases, with all 822 page operations and five rejected substitutions.
+The first sweep accepted a false-success mutation on an interrupted
+snapshot. A new small-arena test frees one link, proves partial cloning
+fails and checks the original chain and recycled link after refusal.
+A private nonzero-link precondition is redundant for all callers.

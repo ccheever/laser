@@ -66,3 +66,29 @@ incarnation and marks whether an observation is present.
   without and with an observation respectively. The caller must release
   those prior holds. A take consumes the lease. A version at the u64
   limit still permits removal. Never restart a clock over a live table.
+
+## shared/patches.lsrk
+
+`LaPatchRow(node: u64, fragment: u32, head: u32, tail: u32,
+count: u32, live: u32)` owns the chain at a page handle.
+`LaPatchLink(node: u64, before: u32, after: u32)` uses one-based
+links. `LaPatchPool(free: u32)` starts at zero and belongs to the job.
+Keep the row and link arenas together until job retirement.
+
+* `la_patch_empty` makes a vacant row. `la_patch_reserve` allocates
+  one. `la_patch_find` checks the slot and the packed key.
+* `la_patch_publish` takes a fragment hold. Zero refuses, one inserts,
+  two preserves the existing chain and returns the displaced fragment.
+  `la_patch_forget` returns the old fragment only after the chain is
+  empty. Pass a nonempty reply loan to both calls.
+* `la_patch_append` adds a parent at the tail. `la_patch_pop` checks
+  the tail's key before removing and recycling the link.
+* `la_patch_snapshot` duplicates the chain into a reserved, vacant
+  journal slot. Acquire its fragment hold first. On refusal give back
+  that hold. `la_patch_restore` moves the oldest remaining parent from
+  that slot to a matching live slot. It allocates no links and changes
+  no fragment holds. Keep a hold per live row until forget.
+
+Use the transaction owner's 64-level charge schedule. Only yield after
+a parent and its counter agree. Store the number of parents still
+counted in the live row and the number left to restore in the saved row.

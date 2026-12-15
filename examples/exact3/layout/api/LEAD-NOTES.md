@@ -1105,3 +1105,32 @@ The 335a4d45 full check of f107c5fcb5 passed lengths and text, then
 reproduced the lists and tree pin assertions and graph E0425 for
 `crate::debug_sink`. The same fixes and isolated diagnostics above
 apply. The checks in the combined driver still run unmodified.
+
+## PatchedLive and TxnUndo::PatchedChain
+
+### txn
+
+In `src/incremental.rs` import LaPatchRow, LaPatchLink, LaPatchPool and
+the la_patch_* operations in EXPORTS.md from shared/patches.lsrk. Use
+the existing page handles for the map. Give save_patched_for_txn a
+reserved undo handle and use la_patch_snapshot after retaining the
+fragment. Replace the old vector in record_patched_live with
+la_patch_publish. A replacement keeps all ancestor counts. On a new
+row append a link, issue la_counter_change(20), and pop the same link
+if the counter refuses. No checkpoint may separate those calls.
+
+For `src/incremental/revalidate.rs` query la_patch_find before using
+the live fragment. For `src/incremental/rollback.rs` uncount the live
+tail with la_counter_change(23) then la_patch_pop. Stop after 64 links.
+On restoration pass the live count and the sum of live and saved counts
+to la_txn_patch_request. Increment the counter and use la_patch_restore
+on the saved head for each step. See oracle/storage/patch_tests.lsrk.
+Keep the extra live fragment hold until the saved row can be forgotten.
+Discarding a snapshot drains its links without debiting live counts.
+
+### jobs
+
+For `src/job.rs` and `src/job/cold.rs` share txn's page handles and
+the job's row arena. Use `la_patch_find` from shared/patches.lsrk
+before reading rows.at(slot).fragment in patched_fragment. Zero is
+a real fragment. Fall back to the accepted observation on a miss.

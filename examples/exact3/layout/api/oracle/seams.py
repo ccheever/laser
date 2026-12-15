@@ -52,12 +52,17 @@ def check():
     header=[prefix+" import "+", ".join(sorted(names)) for prefix,names in imports.items()]
     tests="\n".join(header+bodies)+"\n"+stock_test(trace)+Path("oracle/storage/bookmark_tests.lsrk").read_text()
     tests+="\n"+Path("oracle/storage/cache_tests.lsrk").read_text()
+    tests+="\n"+Path("oracle/storage/patch_tests.lsrk").read_text()
     # Use the graph group's unmodified cache lookup without dragging the
     # whole release queue into each test mutation. The full join builds both.
     graph="\n".join(Path("graph",name+".lsrk").read_text() for name in ("lifetime","cache"))
     reads=[]
     for name in ("LA_GRAPH_NONE","la_graph_pair","la_graph_match","LaGraphHit","la_node_cache_lookup"):
         block,=re.findall(r"^(?:fn|const|record) "+name+r"\b[^\n]*\n(?:\t[^\n]*\n)*",graph,re.M)
+        reads.append(block)
+    txn=Path("txn/incremental.lsrk").read_text()+"\n"+Path("txn/undo.lsrk").read_text()
+    for name in ("LA_TXN_CHAIN","LA_TXN_PATCH","la_txn_patch_request"):
+        block,=re.findall(r"^(?:pub fn|const) "+name+r"\b[^\n]*\n(?:\t[^\n]*\n)*",txn,re.M)
         reads.append(block)
     source.write_text(tests+"\n"+"\n".join(reads)+"\n"+join(["observe/observe.lsrk","observe/index.lsrk",
         "oracle/storage/slots.lsrk","oracle/storage/bookmarks.lsrk"]))
@@ -83,6 +88,7 @@ def check():
             ("skip_exchange",r"let code=la_value_exchange\([^\n]+", "let code: u32=1","test_la_stock_slots"),
             ("replace_read",r"if not la_value_read\(slots:, words:, slot: as_u32\(token\)[^\n]+",
              "value[0]=0xffffffff","test_la_stock_slots"),
+            ("skip_counter", r"op: 20, node: key, edit reply: result", "op: 23, node: key, edit reply: result", "test_la_patch_counter_rollback"),
             ("replace_cache", r"let hit=la_node_cache_lookup.*", "let hit=LaGraphHit(present: true, fragment: 0, proof: 3)", "test_la_saved_cache_planes"),
             ("replace_overlay", r"dst\[i\]=cursor.child", "dst[i]=0", "test_la_saved_cold_view")]:
         text,n=re.subn(needle,wrong,source.read_text())
