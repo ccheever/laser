@@ -70,3 +70,13 @@ The other fields are u32 byte coordinates in the capture.
   source extent. A failed update preserves the old binding.
 * `ses_files_find` returns the one-based row at a rank or zero.
 * `ses_files_tree` returns the tree handle at that rank or zero.
+
+## Compiled nodes
+
+Import SesCompiled(plan, source_map, nodes) and
+SesMappedNode(node, rank, line, col) from `shared/compiled.lsrk`.
+Use ses_compiled_new to pair the borrowed Plan and SourceMap handles
+for one capture. Supply their mapped nodes to ses_compiled_bind in
+strictly increasing zero-based node order. ses_compiled_next searches
+by file rank and starting coordinates. Pass zero initially and the
+returned one-based row to continue. Zero ends the iteration.

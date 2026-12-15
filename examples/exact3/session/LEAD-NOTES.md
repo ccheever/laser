@@ -341,3 +341,12 @@ SourceFiles' map values with an arena of bindings after assigning the
 path ranks. Store the source range and the Contract parser's tree handle
 at each rank. Never borrow that handle after releasing the capture.
 The typed parser and diagnostics still require the Contract APIs.
+
+## editing
+
+For edit.rs and edit_component.rs import SesCompiled, SesMappedNode
+and ses_compiled_new, ses_compiled_bind and ses_compiled_next from
+shared/compiled.lsrk. Replace the borrowed pair and nodes_at scan with
+a capture-local mapping in node order. The returned row identifies the
+node index. Drop the mapping with the capture. Plan instructions and
+the Contract source map must come from their existing owners.

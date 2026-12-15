@@ -49,18 +49,31 @@ def run(dest,mode):
     assert set(result["arms"])=={"native-o3","native-asan-ubsan","pilot"}
     print(result["passed"],result["arms"],flush=True)
     report["refused"]=[]
-    for f in sorted((root/"negative").glob("*.lsrk")):
-        if mode=="one" and f'from "{name}"' not in f.read_text():
-            continue
-        shutil.copyfile(f,dest/f.name)
-        p=subprocess.run([os.environ["LASER"],"test",f.name,"--json"],cwd=dest,text=True,capture_output=True,env={**os.environ,"TMPDIR":str(dest)})
+    negative=[f.read_text() for f in sorted((root/"negative").glob("*.lsrk"))
+              if mode!="one" or f'from "{name}"' in f.read_text()]
+    if negative:
+        imports_by_file={}
+        bodies=[]
+        for src in negative:
+            for line in src.splitlines():
+                line_import=re.fullmatch(r'from "([^"]+)" import (.+)',line)
+                if line_import:
+                    names=imports_by_file.setdefault(line_import[1],set())
+                    names.update(t.strip() for t in line_import[2].split(","))
+                else:
+                    bodies.append(line)
+        headers=[f'from "{f}" import {", ".join(sorted(names))}' for f,names in imports_by_file.items()]
+        program="\n".join([*headers,*bodies,""])
+        (dest/"negative.lsrk").write_text(program)
+        p=subprocess.run([os.environ["LASER"],"test","negative.lsrk","--json"],cwd=dest,text=True,capture_output=True,env={**os.environ,"TMPDIR":str(dest)})
         failed=json.loads(p.stdout)
-        assert p.returncode and failed["failed"]==1 and failed["passed"]==0
-        refusal=failed["failures"][0]
-        assert "ContractViolation" in refusal["pilot"]
-        for arm in ("native-o3","native-asan-ubsan"):
-            assert refusal[arm].endswith(" 4 0")
-        report["refused"].append(refusal["test"])
+        count=program.count("pub fn test_")
+        assert p.returncode and failed["failed"]==len(failed["failures"])==count and failed["passed"]==0
+        for refusal in failed["failures"]:
+            assert "ContractViolation" in refusal["pilot"]
+            for arm in ("native-o3","native-asan-ubsan"):
+                assert refusal[arm].endswith(" 4 0")
+            report["refused"].append(refusal["test"])
     if mode=="one":
         return
     laser("build","consumer.lsrk","--release","--lean","--emit-abi",".","--static-lib","libconsumer.a")
