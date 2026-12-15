@@ -96,3 +96,15 @@ ID projections also match after a second restart. The marker uses a fixed
 nine-byte stamp and the durable first-pixel clock. A K command requests the
 marker read only when the stage needs it. The adapter still owns projection
 of BootRecord and transfer of generation and owner leases.
+
+## Collection
+
+[observed] The K sweep counts every name toward a 32-entry transaction and
+checks the checkpoint under each fresh lease. Release retirement and
+temporary handling distinguish a missing pin, a busy pin and a vanished
+directory. A K directory frame requests list, child open, descent, unlink
+or empty directory removal. Rust holds the live descriptor stack and
+constructs the root and retained digest sets. The 11 Rust-derived counts
+cover batch boundaries and malformed digest names. Those counts alone do
+not establish which blobs were removed. Workspace tests and ordered
+journey comparisons cover actual contents on their inputs.

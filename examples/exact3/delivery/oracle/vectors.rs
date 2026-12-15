@@ -1,3 +1,4 @@
+mod collection;
 mod boot;
 mod store;
 #[allow(dead_code)]
@@ -43,6 +44,7 @@ fn main() {
     match std::env::args().nth(1).unwrap().as_str() {
         "faults" => tags(),
         "record" => record::replay(),
+        "collection" => collection::replay(),
         "boot" => boot::replay(),
         "store" => store::replay(),
         "transfer" => transfer::replay(),

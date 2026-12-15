@@ -82,3 +82,5 @@ def install(rust, dst):
     write("store",s)
     from boot import install_boot
     install_boot(body,here,read,write)
+    from collection import install_collection
+    install_collection(body,here,read,write)

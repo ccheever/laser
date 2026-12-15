@@ -351,6 +351,72 @@
         "vectors_sha256": "a6b8273600f6dcd556bbe543bed49f9b3674cc799f54d66041df972ed3e6efae",
         "wasm32": 33
       }
+    },
+    "collection": {
+      "rung1": {
+        "commands": [
+          "$LASER verify $LANE_ROOT/scratch/delivery/collection.lsrk --lean --json",
+          "$LASER build $LANE_ROOT/scratch/delivery/collection.lsrk --release --lean --emit-abi $LANE_ROOT/scratch/delivery --static-lib $LANE_ROOT/scratch/delivery/libcollection.a"
+        ],
+        "approved": 28,
+        "residual": 4,
+        "sha256": "6a15d486faf964622796a896ac1a0a9b2b2c3b63792a66c7767cdeea7e2b47e9"
+      },
+      "rung2": {
+        "commands": [
+          "$LANE_ROOT/scratch/delivery/vectors collection",
+          "$LASER test $LANE_ROOT/scratch/delivery/collection_suite.lsrk --json",
+          "$LASER test $LANE_ROOT/scratch/delivery/mutant.lsrk --json",
+          "$LASER test $LANE_ROOT/scratch/delivery/mutant.lsrk --json",
+          "$LASER test $LANE_ROOT/scratch/delivery/mutant.lsrk --json",
+          "$LASER test $LANE_ROOT/scratch/delivery/mutant.lsrk --json",
+          "$LASER test $LANE_ROOT/scratch/delivery/mutant.lsrk --json",
+          "$LASER test $LANE_ROOT/scratch/delivery/mutant.lsrk --json",
+          "$LASER build $LANE_ROOT/scratch/delivery/collection_suite.lsrk --target=wasm32 --release --lean -o $LANE_ROOT/scratch/delivery/collection.wasm",
+          "node oracle/wasm.js $LANE_ROOT/scratch/delivery/collection.wasm"
+        ],
+        "rejected": [
+          [
+            "if s.len!=64",
+            "if s.len==64",
+            4
+          ],
+          [
+            "j[4]=32",
+            "j[4]=31",
+            1
+          ],
+          [
+            "if done==5 and status==1: return 8",
+            "if done==5 and status==1: return 9",
+            1
+          ],
+          [
+            "if status==2: next=5",
+            "if status==2: next=4",
+            1
+          ],
+          [
+            "if done==4 and status==1: return 7",
+            "if done==4 and status==1: return 5",
+            1
+          ],
+          [
+            "return recorded<=16777216",
+            "return recorded<=16777217",
+            1
+          ]
+        ],
+        "vectors": 11,
+        "tests": 12,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "vectors_sha256": "647f2e75ebb136938f961f6c057dc5eaed30e72e20e29b0b98d0df1f6f68813d",
+        "wasm32": 12
+      }
     }
   },
   "setup": [

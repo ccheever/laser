@@ -25,3 +25,9 @@ boot	s[8]>=2	s[8]>=3
 boot	state[5]=1	state[5]=0
 boot	if bytes[8]!=1	if bytes[8]!=0
 boot	if not verified and not embedded	if not verified and embedded
+collection	if s.len!=64	if s.len==64
+collection	j[4]=32	j[4]=31
+collection	if done==5 and status==1: return 8	if done==5 and status==1: return 9
+collection	if status==2: next=5	if status==2: next=4
+collection	if done==4 and status==1: return 7	if done==4 and status==1: return 5
+collection	return recorded<=16777216	return recorded<=16777217
