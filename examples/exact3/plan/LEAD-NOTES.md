@@ -790,6 +790,18 @@ projections no consumer has asked for.
 
 ### collection
 
-contract/lower's `CollectionPlan` (781 lines) stays open. It needs
-the declaration check and the account callback published as a named
-operation.
+contract/lower's `CollectionPlan` (781 lines) stays open. The K exists:
+plan_collection_plan_encode, plan_collection_plan_from_plan and
+plan_collection_plan_from_plan_account take an opened plan's storage
+(as plan.lsrk holds it), a PlanDeclaration with its write sites and
+served parts, and return PlanCollectionError with the encoded table
+appended to dst. To publish them as plan.lsrk entry points, add:
+- caller scratch for `body`, `scratch` and `map` (Arena[u32] and
+  Arena[u64] have no mutable slice; BLOCKERS.md);
+- a Rust oracle that builds tests/collection.rs's Notes plan and
+  declaration (ordinary, served, and an account partition), so K's
+  encode must equal `CollectionPlan::encode` and its refusals must
+  match `assert_refused`.
+
+The collection group's own oracles drive K through the Rust adapter's
+ABI, so they do not serve as importing tests.
