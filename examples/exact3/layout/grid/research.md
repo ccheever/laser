@@ -1777,3 +1777,49 @@ edit remained inconclusive. All ten binding count profiles matched
 the preceding measurements. The 180 additional pairs before the file
 refresh have matching checksums and iteration counts. The data do
 not support adoption.
+
+## Compiler update 5 on 91ed8193
+
+[observed] The deployed compiler changed during the first comparison
+at e195c7c2d. The ordinary matrix recorded 91ed8193 after the earlier
+build had used 9d7587d8. I stopped both jobs and discarded that set.
+The repeat started in two clean archives with the new compiler and
+Lean checker. The audit now checks the active revisions, including
+the separately recorded handoffs, ordinary matrix, mixed lanes,
+stress tests and placement fixtures. It refused the stale compiler
+revision and an altered Rust revision, then caught all 19 altered
+fields across seven separate files in scratch. The matched snapshots
+passed the same comparison.
+
+[observed] The unchanged production join went from 3,859 to 3,861
+Lean approvals. Runtime checks fell from 2,114 to 2,112. Both counts
+cover 5,973 sites. The [import test](oracle/groups.py) still passes
+all 30 records. Imported edited arguments, nested and boolean fields,
+and a generated owner importing a record still fail. These errors
+keep the join in [the plan](PLAN.md).
+
+[observed] A native owner now accepts both read and edit Slice[i64].
+Its Rust binding returned six signed values including both extremes,
+left the second output word alone and refused a call after destruction.
+Both empty slice cases and reuse after recreation passed. The private
+waterfall picker takes signed depths already. The job protocol carries
+mixed fields. An initialized Arena[i64] prefix still lacks as_slice,
+so the bounded copy remains. The lane's BLOCKERS.md has the examples.
+
+[observed] I reran the [30 workloads](oracle/baselines/compiler-91ed8193/README.md)
+and checked 442 pairs. All 420 alternating pairs kept the preceding
+checksums, iteration counts and order. The ten binding profiles matched
+byte for byte. For the 16-child solve, K took 337.60% longer at the
+median. Ranks 4 and 12 were +249.69% and +481.80%. Median process
+peaks were 3,817,472 bytes for Rust and 4,161,536 for K. All ten
+integrated medians favored Rust, from +146.24% to +1,162.87%.
+
+[observed] The isolated template lookup took 29.79% less time at
+the median. The dependent block edit, track carry and axis sizing
+intervals all cross zero. The second Rust measurement for track carry
+shifted by −38.75% at the median. Host load and fixed order in sizing
+make small effects hard to resolve.
+
+[inferred] Changes between these two runs cannot isolate the cost of
+the compiler update. The matching call counts offer no evidence that
+the overlay performs less work at its boundary. Keep shipping Rust.
