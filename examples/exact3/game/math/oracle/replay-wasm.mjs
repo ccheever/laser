@@ -16,7 +16,7 @@ function compare(name,...args) {
     if (status || mem[16]!==1) refuse(name,status);
 }
 const tests=Object.keys(w).filter(k=>k.startsWith('laser_test_gm_'));
-assert.equal(tests.length,22);
+assert.equal(tests.length,23);
 for(const name of tests.reverse()) compare(name.slice(6));
 // K returns an overflow trap on the checked preconditions Rust also rejects.
 for(const [name,args] of [['gm_exact_colour_channel',[0,0,257]],['gm_exact_colour_channel',[4294967295,0,0]],['gm_exact_colour_channel',[2,16,2147483647]],['gm_exact_track_past',[0,1,2,16]]]) {

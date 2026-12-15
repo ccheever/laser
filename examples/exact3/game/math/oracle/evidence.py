@@ -39,18 +39,18 @@ def count(log,pattern):
 targets = {t: lean(t) for t in ['native64','wasm32']}
 library = {t: lean('core-'+t) for t in targets}
 legacy = json.loads(read('legacy.log'))
-assert legacy['ok'] and legacy['passed']==128
+assert legacy['ok'] and legacy['passed']==129
 replays = [json.loads(line.split(' ',1)[1]) for line in read('replay.log').splitlines()
            if line.startswith(('fixtures ', 'replay '))]
 assert all(x['ok'] and x['arms']==legacy['arms'] for x in replays)
 checks = sum(x['passed'] for x in replays)
-assert checks == int(read('replay.count')) == 6349
+assert checks == int(read('replay.count')) == 6350
 mutants = json.loads(read('mutations.json'))
 logs = dict((name,json.loads(body)) for name,body in (line.split(' ',1) for line in read('mutations.log').splitlines()))
 control=logs.pop('control')
-assert control==dict(passed=22,overflow=4,streams=5)
+assert control==dict(passed=23,overflow=4,streams=5)
 assert logs==mutants and all('failed' in v for v in mutants.values())
-assert {'M2','M4b','M9','F2'} <= mutants.keys() and len(mutants)>=97
+assert {'M2','M4b','M9','F2','N1','N1-max','N3','N6','gm_shader_fns'} <= mutants.keys() and len(mutants)>=101
 assert '4 out-of-domain overflow refusals matched' in read('differential.log')
 assert 'native 1000000 scalar rows' in read('differential.log')
 assert 'wasm 1000000 scalar rows' in read('wasm.log')
