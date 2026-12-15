@@ -1,10 +1,21 @@
 #!/usr/bin/env bash
-source "${LANE_ROOT:-$(cd "$(dirname "$0")/../../../../.." && pwd)}/lane-env.sh"
+if [[ -n "${LANE_ROOT:-}" && -f "$LANE_ROOT/lane-env.sh" ]]; then
+    source "$LANE_ROOT/lane-env.sh"
+fi
 set -euo pipefail
-cd "$LANE_ROOT/laser/examples/exact3/layout/block"
-export TMPDIR="$LANE_ROOT/scratch/block" CARGO_NET_OFFLINE=true
-export PYTHONDONTWRITEBYTECODE=1
+cd "$(dirname "$0")"
+if [[ -z "${RUST_TREE:-}" && -n "${LANE_ROOT:-}" ]]; then
+    export RUST_TREE="$LANE_ROOT/rust"
+fi
+export TMPDIR="$CARGO_TARGET_DIR/layout-block" CARGO_NET_OFFLINE=true
+case "${1:-}" in
+    paragraph|corpus) export TMPDIR="$TMPDIR-corpus" ;;
+    bench) export TMPDIR="$TMPDIR-bench" ;;
+esac
+export PYTHONDONTWRITEBYTECODE=1 PYTHONNOUSERSITE=1
 mkdir -p "$TMPDIR/bin"
-ln -sf "$(command -v llvm-ar)" "$TMPDIR/bin/ar"
+if command -v llvm-ar >/dev/null; then
+    ln -sf "$(command -v llvm-ar)" "$TMPDIR/bin/ar"
+fi
 export PATH="$TMPDIR/bin:$PATH"
 exec python3 -Bu oracle/check.py "$@"
