@@ -1,3 +1,4 @@
+from audit import audit
 from pathlib import Path
 import re, shutil
 
@@ -30,7 +31,7 @@ def stage(root):
             imports.setdefault(module,[]).extend(names.split(', '))
         else: body.append(line)
     headers=[m+' import '+', '.join(names) for m,names in imports.items()]
-    (root/'fixture.lsrk').write_text('\n'.join(headers+body)+'\n')
+    (root/'fixture.lsrk').write_text(audit('\n'.join(headers+body)+'\n'))
 
 def build(root,laser,run):
     stage(root)
@@ -128,7 +129,7 @@ def replay(root,laser,run,mutating=False):
     stage(root)
     src=root/'fixture_cases.lsrk'
     tests=cases()
-    src.write_text((root/'fixture.lsrk').read_text()+'\n'+tests)
+    src.write_text(audit((root/'fixture.lsrk').read_text()+'\n'+tests))
     n=tests.count('pub fn test_')
     if not mutating:
         output=run(laser,'test',src)
