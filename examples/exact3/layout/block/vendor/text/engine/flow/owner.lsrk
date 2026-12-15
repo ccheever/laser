@@ -1,0 +1,46 @@
+owner TeFlowOwner:
+	rows: Arena[TeFlowRaw]=arena_new(0)
+	edges: Arena[TeFlowEdge]=arena_new(0)
+	j: TeFlowTask=TeFlowTask(phase: 0, flags: 0, item: 0, pos: 0, last: 0, root: 0, decorated: 0, open_at: 0, before: 0, i: 0, edge: 0, first: 0, segment: 0, adjacent: 0, previous: 0, written: 0, bytes: 0)
+	w: TeWork=TeWork(steps: 0, scheduled: 0, releases: 0)
+
+	fn begin(flags: u32, steps, scheduled: u8) -> bool:
+		facets no_gc
+		if j.phase!=0 or flags>3 or scheduled>1: return false
+		j=te_flow_new(flags)
+		w=TeWork(steps:, scheduled:, releases: 0xffffffff)
+		return true
+
+	fn ingest(text: Slice[u8], meta: Slice[u32], limit: u32) -> i32:
+		facets no_gc, fuel
+		let result=te_flow_collect(edit rows:, edit edges:, edit j:, edit w:, text:, meta:, limit:)
+		if result<0: j.phase=11
+		return result
+
+	fn finish() -> i32:
+		facets no_gc, fuel
+		let result=te_phase_one(edit rows:, edit edges:, edit j:, edit w:)
+		if result<0: j.phase=11
+		return result
+
+	fn steps() -> u8:
+		facets no_gc
+		return w.steps
+
+	fn count() -> i64:
+		facets no_gc
+		if j.phase!=10: return -1
+		return as_i64(j.written)
+
+	fn edge_count() -> i64:
+		facets no_gc
+		if j.phase!=10: return -1
+		return as_i64(edges.len)
+
+	fn read(start: u32, edit dst: Slice[u32]) -> bool:
+		facets no_gc, fuel
+		return te_flow_read(rows:, j:, start:, edit dst:)
+
+	fn read_edges(start: u32, edit dst: Slice[u32]) -> bool:
+		facets no_gc, fuel
+		return te_flow_read_edges(edges:, j:, start:, edit dst:)

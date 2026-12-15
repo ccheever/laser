@@ -248,6 +248,38 @@ pub fn project() {
 
 pub fn preload() {
     use request::{Preload, PreloadFillError, PreloadPart::*, PreloadWhen};
+    let launch=request::Launch::new("fixture",|_|{});
+    let named=request::LaunchRequest::new(launch.name,Request::get("https://x.test/"));
+    println!("seam_test_preload_launch(name: {},when: {})",lit(named.name),named.when as u32);
+    for missing in [false,true] {
+        let parts=if missing {
+            &[Literal("https://x.test/"),Secret("k"),Env("invalid","-"),Secret("miss")][..]
+        } else {
+            &[Literal("https://x.test/"),Secret("k"),Env("invalid","-"),Secret("ke")][..]
+        };
+        let manifest=Preload{name:"p",method:"PATCH",url:parts,headers:&[("h",&[Literal("https://x.test/"),Secret("k"),Env("invalid","-"),Secret("ke")])],body:Some(parts),timeout_ms:Some(0),when:PreloadWhen::Foreground,secrets:&["k","ke","k"]};
+        let mut replies=["0","YZ","x"].into_iter();
+        let mut parsed=vec![];
+        let seen=std::cell::RefCell::new(Vec::<String>::new());
+        let r=manifest.fill(|_| replies.next().map(String::from),|s|{seen.borrow_mut().push(s.to_owned());auth::Url::parse(s)?.origin()});
+        parsed.extend(seen.into_inner());
+        let first=parsed[2].find("exactpreloadsecret").unwrap()+1;
+        println!("seam_test_parts(safe: true,found: false,missing: {missing},expected: {},first: {first},status: 0)",lit(&parsed[0]));
+        match r {
+            Ok(q)=>{
+                assert_eq!(q.method,"PATCH");
+                assert_eq!(q.timeout_ms,Some(0));
+                assert_eq!(q.headers,[("h".to_owned(),q.url.clone())]);
+                assert_eq!(q.body,q.url.as_bytes());
+                println!("seam_test_parts(safe: false,found: false,missing: false,expected: {},first: 0,status: 0)",lit(q.url));
+                for (i,tag) in [1,2,3,0].into_iter().enumerate(){
+                    println!("seam_request_preload_field(i: {i},headers: {},body: {})=={tag}",q.headers.len(),!q.body.is_empty());
+                }
+            }
+            Err(PreloadFillError::MissingSecret("miss"))=>println!("seam_test_parts(safe: false,found: false,missing: true,expected: {},first: 0,status: 5)",lit("")),
+            _=>unreachable!()
+        }
+    }
     const SAFE: &[request::PreloadPart] = &[Literal("https://x.test/"), Secret("key")];
     const BAD: &[request::PreloadPart] = &[Literal("https://"), Secret("key"), Literal("/x")];
     const PLAIN: &[request::PreloadPart] = &[Literal("https://x.test/p")];

@@ -1,0 +1,30 @@
+// The column stays stable when leading digits are inserted. The seed
+// deliberately numbers parts from the other end.
+@export_abi
+pub fn g2_digit(size, advance, glyph, col, count, left, metrics: u32, edit info: Slice[u32]) -> u32:
+	if not g2_size_valid(size:): return 212
+	if info.len!=7 or col>=count or glyph>=14: return 1
+	var line: f32=8.0
+	if metrics!=0: line=7.0
+	let scale=f32_from_bits(size)/line
+	let width=g2_float(G2_GLYPH_WIDTH)
+	let height=g2_float(G2_GLYPH_HEIGHT)*scale
+	let atlas=g2_float(G2_FONT_WIDTH)
+	let pen=g2_float(col+1)*f32_from_bits(advance)
+	let placed=g2_place(scale: f32_to_bits(scale), baseline: g2_font_metric(i: 5), x: f32_to_bits(-pen), y: 0, dx: 0, dy: 0, height: G2_GLYPH_HEIGHT)
+	info[0]=3+col
+	if left!=0: info[0]=3+(count-1-col)
+	info[1]=f32_to_bits(width*scale)
+	info[2]=f32_to_bits(height)
+	info[3]=f32_to_bits(g2_float(glyph)*width/atlas)
+	info[4]=f32_to_bits(g2_float(glyph+1)*width/atlas)
+	info[5]=as_u32(placed&0xffffffff)
+	info[6]=as_u32(placed>>32)
+	if metrics!=0:
+		let half: f32=0.5
+		info[6]=f32_to_bits(f32_from_bits(info[6])-height*half)
+	return 0
+
+@export_abi
+pub fn g2_size_valid(size: u32) -> bool:
+	return g2_positive(bits: size)

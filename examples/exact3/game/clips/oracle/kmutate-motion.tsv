@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
-motion.lsrk	7	1	gcx_abs(x)>=4503599627370496.0	true	refused	6	if gcx_abs(x)>=4503599627370496.0: return 0.0
-motion.lsrk	7	1	gcx_abs(x)>=4503599627370496.0	false	refused	6	if gcx_abs(x)>=4503599627370496.0: return 0.0
-motion.lsrk	16	1	>	>=	refused	7	if exponent>947:
+motion.lsrk	7	1	gcx_abs(x)>=4503599627370496.0	true	refused	1	if gcx_abs(x)>=4503599627370496.0: return 0.0
+motion.lsrk	7	1	gcx_abs(x)>=4503599627370496.0	false	refused	1	if gcx_abs(x)>=4503599627370496.0: return 0.0
+motion.lsrk	16	1	>	>=	refused	1	if exponent>947:
 motion.lsrk	25	1	<	<=	refused	0	for n in 1..<13:
-motion.lsrk	29	1	!=	==	refused	5	if n%2!=0: continue
-motion.lsrk	35	1	x< -200.0	false	SURVIVED	5	if x< -200.0: return 0.0
-motion.lsrk	53	1	not	(removed)	refused	6	if not gm_finite(s.value) or not gm_finite(s.velocity) or not gm_finite(s.target) or not gm_finite(s.phase): return 826
-motion.lsrk	53	1	or	and	refused	6	if not gm_finite(s.value) or not gm_finite(s.velocity) or not gm_finite(s.target) or not gm_finite(s.phase): return 826
-motion.lsrk	53	1	not	(removed)	refused	6	if not gm_finite(s.value) or not gm_finite(s.velocity) or not gm_finite(s.target) or not gm_finite(s.phase): return 826
-motion.lsrk	53	1	not gm_finite(s.value) or not gm_finite(s.velocity) or not gm_finite(s.target) or not gm_finite(s.phase)	false	refused	6	if not gm_finite(s.value) or not gm_finite(s.velocity) or not gm_finite(s.target) or not gm_finite(s.phase): return 826
-motion.lsrk	54	1	or	and	refused	6	if not gm_finite(s.stiffness) or not gm_finite(s.damping) or not gm_finite(s.mass): return 826
-motion.lsrk	54	1	not gm_finite(s.stiffness) or not gm_finite(s.damping) or not gm_finite(s.mass)	true	refused	7	if not gm_finite(s.stiffness) or not gm_finite(s.damping) or not gm_finite(s.mass): return 826
-motion.lsrk	54	1	not	(removed)	refused	7	if not gm_finite(s.stiffness) or not gm_finite(s.damping) or not gm_finite(s.mass): return 826
-motion.lsrk	57	1	s.stiffness<=zero	true	refused	6	if s.stiffness<=zero: return 828
-motion.lsrk	58	1	s.mass<=zero	false	refused	7	if s.mass<=zero: return 829
-motion.lsrk	59	1	s.damping<zero	true	refused	7	if s.damping<zero: return 830
-motion.lsrk	64	1	gcx_abs(f32_to_f64(s.target))+x+v/w>limit	true	refused	8	if gcx_abs(f32_to_f64(s.target))+x+v/w>limit: return 831
-motion.lsrk	65	1	v+x*w>limit	true	refused	6	if v+x*w>limit: return 832
-motion.lsrk	66	1	gcx_turns(s:, hz:)>=268435456.0	true	refused	7	if gcx_turns(s:, hz:)>=268435456.0: return 833
-motion.lsrk	75	1	and	or	refused	7	if status==0 and not gm_finite(phase): status=826
-motion.lsrk	77	1	!=	==	refused	8	if status!=0 or now<s.start: return initial
-motion.lsrk	81	1	<=	<	refused	6	if elapsed<=0.0: return initial
-motion.lsrk	81	1	elapsed<=0.0	true	refused	7	if elapsed<=0.0: return initial
-motion.lsrk	81	1	elapsed<=0.0	false	refused	7	if elapsed<=0.0: return initial
-motion.lsrk	82	1	<=	<	refused	5	if gcx_abs(part)>1.0 and elapsed<=18446744073709551616.0:
-motion.lsrk	82	1	gcx_abs(part)>1.0 and elapsed<=18446744073709551616.0	true	refused	6	if gcx_abs(part)>1.0 and elapsed<=18446744073709551616.0:
-motion.lsrk	82	1	and	or	refused	6	if gcx_abs(part)>1.0 and elapsed<=18446744073709551616.0:
-motion.lsrk	92	1	seed==13	true	refused	5	if seed==13:
-motion.lsrk	109	1	<	<=	refused	5	if d<0.0:
-motion.lsrk	109	1	d<0.0	true	refused	6	if d<0.0:
-motion.lsrk	112	1	>=	>	refused	7	if turn>=0.5: turn-=1.0
-motion.lsrk	114	1	seed==19	false	refused	6	if seed==19:
-motion.lsrk	120	1	w*t<0.5	false	refused	8	if w*t<0.5: sinc=t*gcx_series(y: w*t, alternate: false)
-motion.lsrk	131	1	<	<=	refused	8	if y<0.5:
-motion.lsrk	150	1	result.status!=0	false	refused	5	if result.status!=0: return result.status
-motion.lsrk	162	1	<	<=	refused	6	if dst.len<36: return 0
-motion.lsrk	162	1	dst.len<36	false	refused	7	if dst.len<36: return 0
-motion.lsrk	175	1	src.len<36	true	refused	7	if src.len<36: return false
-motion.lsrk	175	1	<	<=	refused	7	if src.len<36: return false
-motion.lsrk	175	1	src.len<36	false	refused	7	if src.len<36: return false
+motion.lsrk	29	1	!=	==	refused	1	if n%2!=0: continue
+motion.lsrk	35	1	x< -200.0	false	SURVIVED	1	if x< -200.0: return 0.0
+motion.lsrk	53	1	not	(removed)	refused	1	if not gm_finite(s.value) or not gm_finite(s.velocity) or not gm_finite(s.target) or not gm_finite(s.phase): return 826
+motion.lsrk	53	1	or	and	refused	1	if not gm_finite(s.value) or not gm_finite(s.velocity) or not gm_finite(s.target) or not gm_finite(s.phase): return 826
+motion.lsrk	53	1	not	(removed)	refused	1	if not gm_finite(s.value) or not gm_finite(s.velocity) or not gm_finite(s.target) or not gm_finite(s.phase): return 826
+motion.lsrk	53	1	not gm_finite(s.value) or not gm_finite(s.velocity) or not gm_finite(s.target) or not gm_finite(s.phase)	false	refused	1	if not gm_finite(s.value) or not gm_finite(s.velocity) or not gm_finite(s.target) or not gm_finite(s.phase): return 826
+motion.lsrk	54	1	or	and	refused	1	if not gm_finite(s.stiffness) or not gm_finite(s.damping) or not gm_finite(s.mass): return 826
+motion.lsrk	54	1	not gm_finite(s.stiffness) or not gm_finite(s.damping) or not gm_finite(s.mass)	true	refused	1	if not gm_finite(s.stiffness) or not gm_finite(s.damping) or not gm_finite(s.mass): return 826
+motion.lsrk	54	1	not	(removed)	refused	2	if not gm_finite(s.stiffness) or not gm_finite(s.damping) or not gm_finite(s.mass): return 826
+motion.lsrk	57	1	s.stiffness<=zero	true	refused	1	if s.stiffness<=zero: return 828
+motion.lsrk	58	1	s.mass<=zero	false	refused	1	if s.mass<=zero: return 829
+motion.lsrk	59	1	s.damping<zero	true	refused	1	if s.damping<zero: return 830
+motion.lsrk	64	1	gcx_abs(f32_to_f64(s.target))+x+v/w>limit	true	refused	1	if gcx_abs(f32_to_f64(s.target))+x+v/w>limit: return 831
+motion.lsrk	65	1	v+x*w>limit	true	refused	1	if v+x*w>limit: return 832
+motion.lsrk	66	1	gcx_turns(s:, hz:)>=268435456.0	true	refused	1	if gcx_turns(s:, hz:)>=268435456.0: return 833
+motion.lsrk	75	1	and	or	refused	1	if status==0 and not gm_finite(phase): status=826
+motion.lsrk	77	1	!=	==	refused	1	if status!=0 or now<s.start: return initial
+motion.lsrk	81	1	<=	<	refused	1	if elapsed<=0.0: return initial
+motion.lsrk	81	1	elapsed<=0.0	true	refused	1	if elapsed<=0.0: return initial
+motion.lsrk	81	1	elapsed<=0.0	false	refused	1	if elapsed<=0.0: return initial
+motion.lsrk	82	1	<=	<	refused	1	if gcx_abs(part)>1.0 and elapsed<=18446744073709551616.0:
+motion.lsrk	82	1	gcx_abs(part)>1.0 and elapsed<=18446744073709551616.0	true	refused	1	if gcx_abs(part)>1.0 and elapsed<=18446744073709551616.0:
+motion.lsrk	82	1	and	or	refused	1	if gcx_abs(part)>1.0 and elapsed<=18446744073709551616.0:
+motion.lsrk	92	1	seed==13	true	refused	1	if seed==13:
+motion.lsrk	109	1	<	<=	refused	1	if d<0.0:
+motion.lsrk	109	1	d<0.0	true	refused	2	if d<0.0:
+motion.lsrk	112	1	>=	>	refused	2	if turn>=0.5: turn-=1.0
+motion.lsrk	114	1	seed==19	false	refused	1	if seed==19:
+motion.lsrk	120	1	w*t<0.5	false	refused	1	if w*t<0.5: sinc=t*gcx_series(y: w*t, alternate: false)
+motion.lsrk	131	1	<	<=	refused	1	if y<0.5:
+motion.lsrk	150	1	result.status!=0	false	refused	1	if result.status!=0: return result.status
+motion.lsrk	162	1	<	<=	refused	1	if dst.len<36: return 0
+motion.lsrk	162	1	dst.len<36	false	refused	1	if dst.len<36: return 0
+motion.lsrk	175	1	src.len<36	true	refused	2	if src.len<36: return false
+motion.lsrk	175	1	<	<=	refused	1	if src.len<36: return false
+motion.lsrk	175	1	src.len<36	false	refused	1	if src.len<36: return false

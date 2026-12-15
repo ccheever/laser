@@ -1,0 +1,3 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+layout/flex/src/item.rs,1037,src,partial,1,natural.lsrk size.lsrk content.lsrk questions.lsrk,Lean build passed. Differential and integrated checks in progress.
+layout/flex/src/item_tests.rs,35,test,untouched,0,,item group. Rust owns the file.

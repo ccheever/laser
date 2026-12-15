@@ -12,7 +12,7 @@
         #[cfg(not(debug_assertions))]
         let (skip,replace)=(false,false);
         loop{
-            let req=scenario_k::sc_transfer(&mut st,self.views.len() as u32,failure.is_none(),diff.is_some(),same,skip,self.reference.is_some(),replace).unwrap();
+            let req=scenario_k::sc_transfer(&mut st,u32::try_from(self.views.len()).expect("length exceeds field width"),failure.is_none(),diff.is_some(),same,skip,self.reference.is_some(),replace).unwrap();
             let i=st[1] as usize;
             match req{
                 0=>return Ok(save.len()),

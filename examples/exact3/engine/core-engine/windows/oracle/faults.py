@@ -22,6 +22,13 @@ sites = {
         ('wrong breakpoint','hx+hw<vp','hx+hw<=vp'),
         ('reject exact unit','n>=1.0','n>1.0'),
         ('accept unchanged commit','changed and advanced','changed or advanced')],
+    'effects':[
+        ('miss stale request','f[0]!=serial','false'),
+        ('wake under lock','if op==16:\n\t\tf[10]=value','if op==16:\n\t\tf[10]=value\n\t\tif value!=0: return CE_WINDOWS_OP_SAMPLE'),
+        ('skip release','return CE_WINDOWS_OP_DROP_LEASE','return CE_WINDOWS_OP_RELEASE'),
+        ('apply without hold','if verdict==7:', 'if verdict==8:'),
+        ('lose first error','if f[12]==0: f[12]=failure','if failure!=0: f[12]=failure'),
+        ('early close','if op==21 and value!=0:', 'if op==21:')],
     'window':[
         ('lose equal epoch','issued[i]>=epoch','issued[i]>epoch'),
         ('close primary','not primary and guarded','primary and guarded'),

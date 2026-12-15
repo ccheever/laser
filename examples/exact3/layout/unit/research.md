@@ -142,3 +142,20 @@ that small accessors through the adapter cost much more than inline Rust
 and that a four-million-row line could favor Rust. Neither workload is
 represented by the direct 32-item baseline. This evidence makes no
 shipping recommendation.
+
+## Second review
+
+A maximum initializer error and an inclusive upper guard can fail on
+different lines of input. The smallest separating case has one zero-basis
+item with a zero maximum in a one-count container. The reviewer's mutant
+allocates the count above the maximum. The original K and both Rust rules
+return zero. The recorder now includes this case and its translated
+10-count version. A repeated valid table section similarly exercises the
+file lookup independently of final class validation.
+
+The Rust adapter now routes its value operations into K. A recording
+Hasher lets the tests compare K's four-word hash against the field order
+the Rust derives actually use. This checks every key field without
+depending on the current standard library's choice of hash algorithm.
+The outer Rust Hasher receives a single digest in the adapter. The
+historical timings above describe direct arithmetic calls only.

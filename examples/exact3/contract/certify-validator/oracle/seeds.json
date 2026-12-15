@@ -34,5 +34,9 @@
  ["u32-version-limit", "limit: 4294967295", "limit: 4294967296"],
  ["escape-control-hex", "cv_hex(b>>4)", "cv_hex(b>>3)"],
  ["utf8-surrogate", "lead==237 and b>=160", "lead==237 and b>160"],
- ["utf8-overlong3", "lead==224 and b<160", "lead==224 and b<159"]
+ ["utf8-overlong3", "lead==224 and b<160", "lead==224 and b<159"],
+ ["positional finite", "name: b\"proven_finite\"): return cv_at(s:, a:, i: 1)", "name: b\"proven_finite\"): return cv_at(s:, a:, i: 2)"],
+ ["boolean unit payload", "s.at(s.at(a+6))==1:", "s.at(s.at(a+6))<=3:"],
+ ["envelope depth", "if envelope: limit=129", "if envelope: limit=128"],
+ ["typed depth", "if root==1: return ~as_u64(0)\n\treturn cv_checked(", "if root==1: return ~as_u64(0)\n\tlet marked=cv_depth(edit s:, limit: 128)\n\treturn cv_checked("]
 ]

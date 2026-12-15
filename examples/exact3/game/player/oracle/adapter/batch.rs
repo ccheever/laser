@@ -14,12 +14,13 @@ impl BatchQueue {
         status(0,bytes.len())?;
         let mut lock=self.0.lock().unwrap_or_else(|e|e.into_inner());
         let q=&mut *lock;
-        let plan=laser_k::ply_plan(&q.state,q.data.len() as u32,bytes.len() as u64).unwrap();
+        let plan=laser_k::ply_plan(&q.state,u32::try_from(q.data.len()).expect("K packet offset exceeds u32"),bytes.len() as u64).unwrap();
         let next=laser_k::ply_admit(&q.state,bytes.len() as u64,0).unwrap();
+        if plan.status!=0 && next.status==0 {return status(plan.status,bytes.len());}
         if next.status==0 {
             let start=q.data.len();
             q.data.resize(plan.need as usize,0);
-            laser_k::ply_packet_write(&mut q.meta,&mut q.data,plan.index,start as u32,arrived,bytes).unwrap();
+            laser_k::ply_packet_write(&mut q.meta,&mut q.data,plan.index,u32::try_from(start).expect("K packet offset exceeds u32"),arrived,bytes).unwrap();
         }
         q.state=next;
         status(next.status,bytes.len())
@@ -42,7 +43,7 @@ impl BatchQueue {
         d.applied as usize
     }
     pub fn len(&self)->usize{self.0.lock().unwrap_or_else(|e|e.into_inner()).state.count as usize}
-    pub fn is_empty(&self)->bool{laser_k::ply_empty(self.len() as u32).unwrap()}
+    pub fn is_empty(&self)->bool{laser_k::ply_empty(u32::try_from(self.len()).expect("K queue count exceeds u32")).unwrap()}
     pub fn dropped(&self)->u64{self.0.lock().unwrap_or_else(|e|e.into_inner()).state.dropped}
 }
 

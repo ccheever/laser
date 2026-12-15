@@ -4,26 +4,108 @@ The ledger counts 595 source lines and 175 replayed test lines.
 [Evidence](evidence.json) records the host, pins, commands and results.
 The independent rerating remains with the coordinator.
 
-## 1. Wrong polygon endpoints
+## Round 2
 
-I added the six raw [inputs](oracle/audit.rs) before changing K.
-[Their Rust answers](oracle/polygons.jsonl) failed individually on
-both previous Wasm builds, including 220 instead of 221 in case one.
-The full corpus now replays them on optimized native, forced sanitizer,
-Pilot and both Wasm modes. On macOS arm64 the evidence check also
-compares the harvested rows with the saved answers. A second native
-check compares three million more [targeted triangles](oracle/pyth.rs)
-with the unmodified Rust crate.
+### 1, 4, 10 and 11. Polygon reach and the numerical oracle
 
-I measured unmodified Rust hypot on 3,000,042 inputs before replacing
-the old norm. See [research](research.md) for the two platform runs,
-exact arithmetic, input order and stream digests. Linux ran a translated
-x86-64 executable with Zig libc. No glibc claim follows from it.
-The reusable [sh_hypot](hypot.lsrk) returns the correctly rounded result,
-including all 372,055 disagreements. [darwin.lsrk](darwin.lsrk) preserves
-macOS intermediate rounding for polygon reach. [portable.lsrk](portable.lsrk)
-uses the generic function. Both are K implementations. The adapter
-computes no geometry.
+I recorded [eight libm answers](oracle/polygons.jsonl) in commit
+`3cee2165e` before editing K. On individual replay the old portable
+Wasm failed cases 2, 3, 4, 7 and 8. The old Darwin Wasm failed cases
+1, 3, 4, 5 and 6. Cases 7 and 8 are the two whole-pixel triangles.
+Both old definitions and the host selector are gone. [polygon.lsrk](polygon.lsrk)
+calls the shared base_hypot on raw binary64 words. [geometry.lsrk](geometry.lsrk)
+uses base_sqrt from the same [vendored file](vendor/base/libm/roots.lsrk).
+No host selection remains.
+
+[reference.py](oracle/reference.py) keeps an untouched crate and changes
+only the two math calls in the numerical oracle's Rust source. The
+[harvest](oracle/harvest.sh) compares all eight saved answers on every
+host. The full K differential uses libm 0.2.16. The Rust platform
+comparison runs separately on the same inputs. See [research.md](research.md)
+for macOS measurements and the independent Linux figures, including the
+distinction between the reviewer's 24 and 568 different bands.
+
+### 9. Cargo artifact layout
+
+The old script failed on Linux with E0463 for exact_layout_shapes.
+[The linker driver](oracle/link.py) uses filenames from Cargo JSON for
+every direct and transitive dependency. The clean run used Cargo and
+rustc 1.100.1 with no prepared dependency directory, symlinks or edits
+to the Rust tree. Cargo runs offline and locked.
+
+### 12 and 13. Evidence and host differences
+
+The [math comparison](oracle/hypot_check.rs) calls the host, the libm
+crate and K at run time on every host. No reconstructed answer stream
+remains. NaNs are compared by class and all other results by bits.
+[evidence.py](oracle/evidence.py) records the active environment pin,
+binary SHA-256, actual compiler versions, host, Lean reports, platform
+differences and per-suite counts. The pin has no fallback literal.
+The dependency tests are host-dependent. The evidence retains their
+actual ignore and call counts, including zero next-edge calls in block.
+The separate shapes suite exercises both queries.
+
+### 14. Clean clone
+
+I ran the full check unedited from outside a fresh local clone with
+new target and compiler cache directories. I unset RUST_TREE to test
+the EXACT3_BASE fallback using the disposable pinned Rust tree. The
+repository check runs in a clone. A source archive without a Git index
+records the npm gate as skipped. The K-only mode needs no Rust tree.
+
+### 15. Slab midpoint order
+
+The NE mutation changes the order of addition. The private midpoint
+test takes −1 and the next representable value above 1. The required
+order rounds their difference to 2 and yields positive zero. Adding
+the bounds first yields 2^-53. Both the test and the seeded NE mutation
+are part of the gate. A repeated-key slab test also checks that a
+zero-height slab produces no span.
+
+### Mutation sweep
+
+I ran kmutate with default seed 1, 40 edits per file and two workers,
+using the crate directory as root. The initial run covered the seven
+shape implementations at `bcbd7b6e6`. I also checked both unchanged
+vendor files with the later private tests. [sweep.tsv](oracle/sweep.tsv)
+records the original file, line, edit and disposition. Lines refer to
+the swept source before the guard extractions.
+
+| Scope | Seeded | Initially refused | Added tests | Equivalent in shapes |
+|---|---:|---:|---:|---:|
+| Seven shape implementations | 280 | 226 | 28 | 26 |
+| Shared roots | 40 | 9 | 1 | 30 |
+| Layout unit | 40 | 1 | 0 | 39 |
+| Total | 360 | 236 | 29 | 95 |
+
+No sweep timed out. Each equivalent edit has a
+[reason](mutation-survivors.tsv). Some affect functionality unused by
+shapes, particularly binary32 roots and layout-unit conversions.
+This makes no claim about equivalence for callers of those other APIs.
+[recheck.py](oracle/recheck.py) verifies the changed predicates against
+the private tests and 833 committed rows. Its 30 assertions cover 29
+original survivors. The two partial-row edits now share a helper and
+both positions of two ambiguous comparison edits are exercised.
+
+To repeat with TMPDIR set to an existing scratch directory and the
+compiler environment configured, run these commands in this crate.
+
+```bash
+for f in polygon geometry edge lib mask model spans vendor/base/libm/roots vendor/unit/lib; do
+    kmutate "$f.lsrk" --root . --run 'bash oracle/mutant.sh' --jobs 2 --timeout 90
+done
+d="$TMPDIR"
+. oracle/join.sh
+python3 oracle/recheck.py
+```
+
+The improved tests check the two bounds of a crossing, each endpoint
+of the band, zero masks, partial rows, threshold equality, reservation
+status at u32 maximum, a row product that would wrap, and the early
+return before any retry on an empty band. The separate 74-edit
+regression suite remains in [check.sh](check.sh).
+
+## Round 1 retained checks
 
 ## 2. Test status and counts
 
@@ -31,8 +113,8 @@ computes no geometry.
 175. The test row is `replayed`. [evidence.py](oracle/evidence.py)
 checks both conventions. I removed seven duplicate K tests. The seven
 original Rust functions still supply 32 intercepted calls, checked
-byte for byte against [fixtures](oracle/fixtures.jsonl). The seven
-current standalone tests cover private choices, refusal, retry and
+byte for byte against [fixtures](oracle/fixtures.jsonl). The current
+standalone tests cover private choices, refusal, retry and
 numeric primitives.
 
 ## 3. Clip boundary
@@ -41,17 +123,6 @@ numeric primitives.
 insets from E53, E55 and E57 in a 640-unit container with Start, End
 and Clear. Each must leave the entire interval free. B1 now fails.
 B2 and S1 also run in the mutation suite.
-
-## 4. Tangent precision
-
-The split constant and low term targeted by C1 and D1 no longer exist.
-The replacement mutations change the binary shift and round the smaller
-square too soon. The suite also drops a limb, changes midpoint parity,
-drops subnormal handling and alters overflow and infinity precedence.
-[The helper vectors](hypot_vectors.lsrk) include opposite halfway
-choices. [The stream check](oracle/hypot_check.py) verifies the two
-recorded streams and 100,000 general pairs. L1 checks the last tangent
-candidate.
 
 ## 5. Refusals
 
@@ -94,7 +165,3 @@ across native and Wasm in each mode.
   wasm-ld on PATH. An archive of only this crate passed `check.sh k`
   with no Rust tree configured. The full rerun used fresh caches,
   no lane variables and a different working directory.
-- The compiler pin is dc92ac9b. Counts come from the verified reports,
-  replay logs and repository gate. The adapter still exercises both
-  queries in the shape suite. The block suite contributes three band
-  calls from one dependent test and zero edge calls.

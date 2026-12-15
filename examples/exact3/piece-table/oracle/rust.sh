@@ -4,8 +4,8 @@ unset EXACT_BLESS
 export TMPDIR="$CARGO_TARGET_DIR/tmp"
 mkdir -p "$TMPDIR"
 crate=$(basename "$(dirname "$(pwd)")")
-dst="$TMPDIR/ref-$crate"
-mkdir -p "$dst"
+dst=$(mktemp -d "$TMPDIR/ref-$crate.XXXXXX")
+printf '%s\n' "$dst" > "$TMPDIR/$crate/reference.path"
 cp -R "$RUST_TREE/$crate" "$dst/"
 cd "$dst"
 printf '[workspace]\nresolver="2"\nmembers=["%s"]\n' "$crate" > Cargo.toml

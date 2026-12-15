@@ -1,4 +1,4 @@
-#!/usr/bin/python3
+#!/usr/bin/env python3
 import os,sys
 args=sys.argv[1:]
 if "--crate-name" in args and args[args.index("--crate-name")+1] in ("exact_sdui_server","sdui_demo_server"):

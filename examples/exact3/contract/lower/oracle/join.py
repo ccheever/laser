@@ -11,12 +11,20 @@ def joined(path):
     return ''.join(line for line in lines if not line.startswith('from '))
 
 
-def library(body_only=False):
+syntax_parts = ['shared','lex/lib','lex/text','lex/grammar_table','tree/state']
+
+
+def library(body_only=False, extra=(), syntax=False):
     body = '\n'.join(joined(src / 'foundation' / (name + '.lsrk')) for name in parts)
     if body_only:
         return body
     base = ['fields', 'text', 'checksum', 'radix', 'cursor']
+    base.extend(name for name in extra if name not in base)
+    if syntax and 'number' not in base:
+        base.append('number')
     text = '\n'.join(joined(src / 'vendor/base' / (name + '.lsrk')).expandtabs(2) for name in base)
+    if syntax:
+        text+='\n'+'\n'.join(joined(src/'vendor/contract/syntax'/(name+'.lsrk')).expandtabs(2) for name in syntax_parts)
     return text + '\n' + joined(src / 'types.lsrk') + '\n' + body
 
 

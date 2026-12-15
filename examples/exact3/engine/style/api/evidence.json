@@ -14,20 +14,20 @@
       "modules": {
         "style": {
           "native64": {
-            "approved": 718,
-            "residual": 486
+            "approved": 728,
+            "residual": 487
           },
           "wasm32": {
-            "approved": 718,
-            "residual": 486
+            "approved": 728,
+            "residual": 487
           },
-          "tests": 5,
+          "tests": 6,
           "arms": [
             "native-o3",
             "native-asan-ubsan",
             "pilot"
           ],
-          "wasm_tests": 5
+          "wasm_tests": 6
         }
       }
     },
@@ -39,9 +39,9 @@
         "bash $driver/compare.sh style",
         "python3 $driver/mutate.py style"
       ],
-      "vectors": 131,
-      "sha256": "9de2d11a36d96ed7f83152cd65fcba44cb92fd8a4b829803b773402b416e7cb5",
-      "mutations": 28,
+      "vectors": 135,
+      "sha256": "d1eb2ede8fc12569f0cd3d7b258c773aa164f10d2a8f6b9b1cfa84187aed6ea2",
+      "mutations": 29,
       "native": [
         "4131 style results matched"
       ]

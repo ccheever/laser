@@ -1,0 +1,59 @@
+
+// Equal numeric IDs in distinct tables do not imply a guarded list.
+pub fn test_cl_term_guard_operand_kind() -> bool:
+  var p: FixedArray[u32,90]=fixed_new()
+  p[6]=60
+  p[28]=80
+  p[64]=18
+  p[68]=1
+  p[72]=18
+  p[73]=6
+  let slot=b"\x06\x00\x00\x00\x00\x21\x02\x00\x00\x00\x00\x00\x00\x00\x20\x40\x18\x28\x06\x00\x00\x00\x00\x28"
+  let derive=b"\x06\x00\x00\x00\x00\x21\x02\x00\x00\x00\x00\x00\x00\x00\x20\x40\x18\x28\x07\x00\x00\x00\x00\x28"
+  let other=b"\x07\x00\x00\x00\x00\x21\x02\x00\x00\x00\x00\x00\x00\x00\x20\x40\x18\x28\x06\x00\x00\x00\x00\x28"
+  if cl_term_guard(p: p.as_slice(), code: other, r: 69)!=CL_TERM_MAX: return false
+  return cl_term_guard(p: p.as_slice(), code: slot, r: 69)==8 and cl_term_guard(p: p.as_slice(), code: derive, r: 69)==CL_TERM_MAX
+
+pub fn test_cl_term_product_halves() -> bool:
+  if cl_term_combine(op: 1, a: 4294967296, b: 4294967296)!=CL_TERM_MAX: return false
+  if cl_term_combine(op: 1, a: 4294967297, b: 4294967294)!=18446744069414584318: return false
+  if cl_term_combine(op: 1, a: 2, b: 9223372036854775808)!=CL_TERM_MAX: return false
+  if cl_term_combine(op: 1, a: 6148914691236517206, b: 3)!=CL_TERM_MAX: return false
+  return cl_term_combine(op: 0, a: CL_TERM_MAX, b: 1)==CL_TERM_MAX
+
+pub fn test_cl_term_panel_chain() -> bool:
+  var p: FixedArray[u32,78]=fixed_new()
+  p[2]=60
+  p[52]=70
+  p[60]=6
+  p[61]=6
+  p[63]=1
+  p[71]=8
+  p[73]=6
+  let code=b"\x07\x00\x00\x00\x00\x28\x02\x00\x00\x00\x00\x28"
+  if not cl_term_panel(p: p.as_slice(), text: b"tabpanel", code:, expr: 72): return false
+  p[63]=0
+  if cl_term_panel(p: p.as_slice(), text: b"tabpanel", code:, expr: 72): return false
+  p[63]=1
+  p[60]=0
+  return not cl_term_panel(p: p.as_slice(), text: b"tabpanel", code:, expr: 72)
+
+pub fn test_cl_term_projection_refusal() -> bool:
+  var p: FixedArray[u32,62]=fixed_new()
+  var m: FixedArray[u64,159]=fixed_new()
+  p[52]=60
+  p[53]=1
+  p[61]=1
+  if cl_termination_check_new(edit m: m.as_mut_slice(), p: p.as_slice(), text: b"\xff", code: b"")!=5: return false
+  if cl_termination_check_new(edit m: m.as_mut_slice(), p: p.as_slice(), text: b"x", code: b"")!=2: return false
+  p[60]=4294967295
+  if cl_termination_bounds(edit m: m.as_mut_slice(), p: p.as_slice(), text: b"x", code: b"")!=5: return false
+  p[52]=61
+  return cl_termination_bounds(edit m: m.as_mut_slice(), p: p.as_slice(), text: b"x", code: b"")==5
+
+pub fn test_cl_term_empty_region_counts() -> bool:
+  var p: FixedArray[u32,62]=fixed_new()
+  var m: FixedArray[u64,96]=fixed_new()
+  p[15]=3
+  let _=cl_term_expected(edit m: m.as_mut_slice(), p: p.as_slice())
+  return m[88]==24 and m[84]==0

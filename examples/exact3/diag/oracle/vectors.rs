@@ -40,7 +40,7 @@ fn in_text(file: &str, text: &str, start: usize, end: usize) -> rust::Range {
     r
 }
 fn part(out: &mut Vec<u8>, bytes: &[u8]) {
-    out.extend((bytes.len() as u32).to_le_bytes());
+    out.extend(u32::try_from(bytes.len()).unwrap().to_le_bytes());
     out.extend(bytes)
 }
 fn pack(files: &[FixtureFile]) -> Vec<u8> {
@@ -176,7 +176,12 @@ fn extra() {
             })
             .collect();
         revision(&bytes);
-        in_text("f", "ab\né😀\n", x as usize % 12, (x >> 10) as usize % 10);
+        in_text(
+            "f",
+            "ab\né😀\n",
+            usize::try_from(x % 12).unwrap(),
+            usize::try_from((x >> 10) % 10).unwrap(),
+        );
         let file = FileEdit {
             file: "e".into(),
             revision: rust::revision(&bytes),
@@ -242,6 +247,35 @@ fn extra() {
         };
         let _ = plan_edits(&[&file], |_| Ok::<_, String>(b"abc".to_vec()));
     }
+    for level in [
+        Applicability::MachineApplicable,
+        Applicability::PossiblyWrong,
+        Applicability::None,
+    ] {
+        send(19, &[level as u8 + 1], b"", level.describe().as_bytes());
+    }
+    let large = usize::try_from(u32::MAX).unwrap() + 1;
+    in_text("f", "é", large, usize::MAX);
+    in_text("f", "é", 1, 2);
+    // The same invalid ranges compete with read, revision and overlap errors.
+    let mut file = FileEdit {
+        file: "f".into(),
+        revision: "bad".into(),
+        replacements: [(0, 2), (1, 3), (1, 0), (3, 4), (large, usize::MAX)]
+            .into_iter()
+            .map(|(start, end)| Replacement {
+                start,
+                end,
+                text: "x".into(),
+            })
+            .collect(),
+    };
+    let _ = plan_edits(&[&file], |_| Err("missing"));
+    let _ = plan_edits(&[&file], |_| Ok::<_, String>(b"abc".to_vec()));
+    file.revision = rust::revision(b"abc");
+    let _ = plan_edits(&[&file], |_| Ok::<_, String>(b"abc".to_vec()));
+    file.replacements.truncate(2);
+    let _ = plan_edits(&[&file], |_| Ok::<_, String>(b"abc".to_vec()));
 }
 
 fn builders() {

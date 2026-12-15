@@ -4,6 +4,10 @@ The lead owns this plan, the interface in [README](README.md), the shared declar
 
 Frozen types SHA-256 is `8a9160f1a510f9ceae8e9122d3e47420f81f94a370dc2a1fe5a4514c03180131`.
 
+## Coverage handoff
+
+The lead maintains the aggregate. Each Rust path must occur once across the root and group ledgers. The root holds the lead's base rows and the original port inventory until each group's first ledger lands. When merging that ledger the lead removes the corresponding root rows. Each group retains its own file and the lead keeps earlier evidence in the report. The combined check verifies assignments and counts across the union.
+
 ## Join and dependencies
 
 Each row names a writer, its prerequisite interfaces, and the calls it supplies. Read the table top to bottom for a total source order. Independent groups can work against the declarations and their own fixtures before earlier implementations arrive. Use `gs_` functions, `Gs` types, `GS_` constants and `test_gs_` entries. The prefix and method suffixes are fixed in the README. Use native imports as described below. For explicit targets join vendor modules as needed, types, group sources, then test entries in scratch. Export scalars or bounded slices at the host boundary. The lead alone extends the frozen file for new shared types.

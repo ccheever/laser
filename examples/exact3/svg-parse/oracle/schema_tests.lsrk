@@ -1,0 +1,30 @@
+
+// Exercise private reader boundaries independently of the pinned schema.
+@export_abi
+fn test_svg_schema_strings() -> bool:
+	if svg_quoted(s: b"x\"",i: 0)!=2: return false
+	if svg_quoted(s: b"\"a",i: 0)!=2: return false
+	if svg_quoted(s: b"\"a\x1f\"",i: 0)!=4: return false
+	if svg_quoted(s: b"\"a\\\"\"",i: 0)!=4: return false
+	if svg_quoted(s: b"\"\\",i: 0)!=2: return false
+	if svg_key(s: b"{\"a\":1}",obj: 0,name: b"b")!=7: return false
+	let malformed=b"{\"a\":1}\"b\":1}"
+	if svg_key(s: malformed,obj: 0,name: b"b")!=malformed.len: return false
+	var dst: FixedArray[u8,4]=fixed_new()
+	if svg_identifier(s: b"\"\"",i: 0,pascal: false,role: false,edit dst: dst.as_mut_slice(),pos: 0)!=SVG_BAD: return false
+	if svg_identifier(s: b"\"Zz9_\"",i: 0,pascal: false,role: false,edit dst: dst.as_mut_slice(),pos: 0)!=4: return false
+	if svg_identifier(s: b"\"Zz9_\"",i: 0,pascal: false,role: false,edit dst: dst.as_mut_slice().take_mut(3),pos: 0)!=SVG_BAD: return false
+	return svg_identifier(s: b"\"a!\"",i: 0,pascal: false,role: false,edit dst: dst.as_mut_slice(),pos: 0)==SVG_BAD
+
+fn svg_test_table(s: Slice[u8]) -> u32:
+	var dst: FixedArray[u8,512]=fixed_new()
+	return svg_table(s:,table: b"t",prefix: b"",lookup: b"",name: b"name",key: b"id",limit: 255,edit dst: dst.as_mut_slice(),pos: 0)
+
+@export_abi
+fn test_svg_schema_ids() -> bool:
+	if svg_test_table(b"{\"t\":x]}")!=SVG_BAD: return false
+	if svg_test_table(b"{\"t\":[{\"id\":1")!=SVG_BAD: return false
+	if svg_test_table(b"{\"t\":[{\"id\":,\"name\":\"A\"}]}")!=SVG_BAD: return false
+	if svg_test_table(b"{\"t\":[{\"id\":1,\"name\":\"A\"},{\"id\":1,\"name\":\"B\"}]}")!=SVG_BAD: return false
+	if svg_test_table(b"{\"t\":[{\"id\":256,\"name\":\"A\"}]}")!=SVG_BAD: return false
+	return svg_test_table(b"{\"t\":[{\"id\":255,\"name\":\"A\"}]}")!=SVG_BAD

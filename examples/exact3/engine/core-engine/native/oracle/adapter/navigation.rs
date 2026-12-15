@@ -6,7 +6,7 @@ impl Navigation {
         sides: &Sides,
     ) -> packet::Packet {
         let mut p = packet::Packet::new(self.nodes.keys().copied().collect());
-        for (&node, n) in &self.nodes {
+        for (&node, n) in self.nodes.iter() {
             let mut r = [0; 32];
             let at = p.at(node) as usize;
             r[0] = node;
@@ -25,23 +25,6 @@ impl Navigation {
                 r[21] = p.column(&row.properties, PropId::SearchResultsPlacement);
                 r[22] = p.column(&row.properties, PropId::AccessibilityControls);
             }
-            r[3] = n.facts;
-            r[4] = n.scrolls as u32;
-            p.children(&mut r, &n.children);
-            r[7] = n.name.as_ref().map_or(0, |s| p.text(s));
-            r[8] = n.disabled as u32;
-            r[9] = n.symbol.as_ref().map_or(0, |s| p.text(s));
-            if let Some(route) = self.routes.get(&node) {
-                r[10] = 1;
-                r[11] = route.mode;
-                if let Some(key) = route.key {
-                    r[12] = 1;
-                    r[13] = (key >> 32) as u32;
-                    r[14] = key as u32;
-                }
-                r[15] = route.back.as_ref().map_or(0, |s| p.text(s));
-                r[16] = route.scroll_selector.as_ref().map_or(0, |s| p.text(s));
-            }
             if let Some((_, s)) = sides.texts.get(&u64::from(node)) {
                 r[19] = p.text(s);
             }
@@ -49,7 +32,12 @@ impl Navigation {
                 r[20] = p.text(s);
             }
             p.words[at..at + 32].copy_from_slice(&r);
+            n.attach(&mut p, at, true);
         }
+        assert_eq!(
+            ce_native_abi::ce_native_resolve_edges(&p.words, &mut p.edges).unwrap(),
+            0
+        );
         p
     }
 }

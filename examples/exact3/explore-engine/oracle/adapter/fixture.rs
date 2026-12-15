@@ -64,44 +64,77 @@ impl Harness {
         app: Fixture,
         mut file: File,
     ) -> Result<Self, String> {
-        if crate::ee_harness(!file.components.is_empty(), true).unwrap() == 1 {
-            return Err("Fixture needs a root".into());
-        }
-        let root = file.components.first_mut().unwrap();
-
-        let names: Vec<u8> = root
-            .actions
-            .iter()
-            .flat_map(|a| a.name.bytes().chain([0]))
-            .collect();
-        let mut dst = vec![0; 4096];
-        let generated = loop {
-            let n = crate::ffi::ee_controls(app as u32, &names, &mut dst).unwrap() as usize;
-            assert_ne!(n, 0);
-            if n <= dst.len() {
-                break std::str::from_utf8(&dst[..n]).unwrap();
+        let mut stage = 0;
+        let mut probe = None;
+        let (mut plan, mut foreign) = (None, None);
+        let mut error = None;
+        loop {
+            let root = file.components.first_mut();
+            let element = root
+                .as_ref()
+                .is_some_and(|r| matches!(r.view.as_slice(), [Node::Element { .. }]));
+            stage = crate::ffi::ee_mount(stage, error.is_some(), root.is_some(), element).unwrap();
+            match stage {
+                0 => {
+                    return Ok(Self {
+                        app,
+                        host: prepared.host(),
+                        plan: plan.unwrap(),
+                        foreign: foreign.unwrap(),
+                    });
+                }
+                1 => {
+                    let names: Vec<u8> = root
+                        .unwrap()
+                        .actions
+                        .iter()
+                        .flat_map(|a| a.name.bytes().chain([0]))
+                        .collect();
+                    let mut dst = vec![0; 4096];
+                    let generated = loop {
+                        let n =
+                            crate::ffi::ee_controls(app as _, &names, &mut dst).unwrap() as usize;
+                        assert_ne!(n, 0);
+                        if n <= dst.len() {
+                            break std::str::from_utf8(&dst[..n]).unwrap();
+                        }
+                        dst.resize(n, 0);
+                    };
+                    match parse(generated) {
+                        Ok(parsed) => {
+                            probe =
+                                Some(parsed.components.into_iter().next().expect("controls root"))
+                        }
+                        Err(e) => error = Some(format!("{e:?}")),
+                    }
+                }
+                2 => root
+                    .unwrap()
+                    .actions
+                    .append(&mut probe.as_mut().unwrap().actions),
+                3 => {
+                    let [Node::Element { children, .. }] = root.unwrap().view.as_mut_slice() else {
+                        unreachable!()
+                    };
+                    children.append(&mut probe.as_mut().unwrap().view);
+                }
+                4 => match crate::prepared::compile_plan(app, Some(&file)) {
+                    Ok(p) => plan = Some(p.encode()),
+                    Err(e) => error = Some(e),
+                },
+                5 => match Prepared::compile(Fixture::RetiredReply) {
+                    Ok(p) => foreign = Some(p.plan().encode()),
+                    Err(e) => error = Some(e),
+                },
+                128 | 129 => {
+                    let mut buf = [0; 96];
+                    let n = crate::ffi::ee_mount_reason(stage, &mut buf).unwrap();
+                    return Err(String::from_utf8(buf[..n as usize].to_vec()).unwrap());
+                }
+                130 => return Err(error.unwrap()),
+                _ => unreachable!(),
             }
-            dst.resize(n, 0);
-        };
-        let parsed = parse(generated).map_err(|error| format!("{error:?}"))?;
-        let mut probe = parsed.components.into_iter().next().expect("controls root");
-        root.actions.append(&mut probe.actions);
-        let element = matches!(root.view.as_slice(), [Node::Element { .. }]);
-        if crate::ee_harness(true, element).unwrap() == 2 {
-            return Err("Mount the fixture controls in the counterpart's single root".into());
-        };
-        let [Node::Element { children, .. }] = root.view.as_mut_slice() else {
-            unreachable!()
-        };
-        children.append(&mut probe.view);
-
-        let plan = crate::prepared::compile_plan(app, Some(&file))?;
-        Ok(Self {
-            app,
-            host: prepared.host(),
-            plan: plan.encode(),
-            foreign: Prepared::compile(Fixture::RetiredReply)?.plan().encode(),
-        })
+        }
     }
 
     pub fn subject(&self, mode: PressMode) -> Subject<'_> {

@@ -2,11 +2,7 @@ mkdir -p "$dir/swarm"
 python3 oracle/swarm.py "$dir/swarm"
 (
   cd "$RUST_TREE/game"
-  libs=()
-  for d in "$CARGO_TARGET_DIR"/debug/build/*/*/out "$CARGO_TARGET_DIR"/debug/deps; do
-    if [[ -d $d ]]; then libs+=(-L "dependency=$d"); fi
-  done
-  for dep in core spatial data math; do libs+=(--extern "exact_game_$dep=$CARGO_TARGET_DIR/debug/libexact_game_$dep.rlib"); done
+  libs=("@$dir/debug.args")
   rustc --edition 2021 -O -C debug-assertions=yes -C overflow-checks=yes "${libs[@]}" "$dir/swarm/capture.rs" -o "$dir/swarm/trace"
   cd "$dir/swarm"
   for name in move spawn chase; do : >"$name"; done

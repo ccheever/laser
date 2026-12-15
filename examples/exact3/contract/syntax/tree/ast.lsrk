@@ -1,0 +1,256 @@
+@export_abi
+pub fn cs_use_name_local(name, alias: u32) -> u32:
+  if alias!=CS_NONE: return alias
+  return name
+
+@export_abi
+pub fn cs_id_carrier_fmt(carrier: u32, edit dst: Slice[u8]) -> u32:
+  if carrier==0: return cs_bytes(edit dst:, pos: 0, src: b"string")
+  if carrier==1: return cs_bytes(edit dst:, pos: 0, src: b"number")
+  return CS_NONE
+
+// Diagnostic arguments are single UTF-8 loans. Props precede actual args.
+// Both lists preserve duplicates and declaration order.
+fn cs_tree_message(name, data: Slice[u8], ends: Slice[u32], count: u32, missing: bool, edit dst: Slice[u8]) -> u32:
+  if count>ends.len or cs_invalid_utf8(name)!=CS_NONE: return CS_NONE
+  var n: u32=0
+  if not missing: n=cs_bytes(edit dst:, pos: n, src: b"unknown component ")
+  n=cs_bytes(edit dst:, pos: n, src: b"`")
+  n=cs_bytes(edit dst:, pos: n, src: name)
+  if missing:
+    n=cs_bytes(edit dst:, pos: n, src: b"` needs ")
+  else if count==0:
+    return cs_bytes(edit dst:, pos: n, src: b"`; no components are declared")
+  else:
+    n=cs_bytes(edit dst:, pos: n, src: b"`; declared components: ")
+  var start: u32=0
+  var comma=false
+  for i in 0..<ends.len:
+    let end=ends[i]
+    if end<start or end>data.len: return CS_NONE
+    let rest=data.tail(start)
+    let word=rest.take(end-start)
+    if cs_invalid_utf8(word)!=CS_NONE: return CS_NONE
+    if i<count:
+      var found=false
+      if missing:
+        for j in count..<ends.len:
+          let a=ends[j-1]
+          let b=ends[j]
+          if a>b or b>data.len: return CS_NONE
+          if b-a==word.len and data.eq_at(a,word):
+            found=true
+            break
+      if not found:
+        if comma: n=cs_bytes(edit dst:, pos: n, src: b", ")
+        n=cs_bytes(edit dst:, pos: n, src: b"`")
+        n=cs_bytes(edit dst:, pos: n, src: word)
+        n=cs_bytes(edit dst:, pos: n, src: b"`")
+        comma=true
+    start=end
+  return n
+
+@export_abi
+pub fn cs_component_missing_props_message(name, data: Slice[u8], ends: Slice[u32], props: u32, edit dst: Slice[u8]) -> u32:
+  return cs_tree_message(name:, data:, ends:, count: props, missing: true, edit dst:)
+
+@export_abi
+pub fn cs_file_unknown_component_message(name, data: Slice[u8], ends: Slice[u32], edit dst: Slice[u8]) -> u32:
+  return cs_tree_message(name:, data:, ends:, count: ends.len, missing: false, edit dst:)
+
+@export_abi
+pub fn cs_component_persists(name, data: Slice[u8], ends: Slice[u32]) -> bool:
+  if cs_invalid_utf8(name)!=CS_NONE: return false
+  var start: u32=0
+  for i in 0..<ends.len:
+    let end=ends[i]
+    if end<start or end>data.len: return false
+    if end-start==name.len and data.eq_at(start,name): return true
+    start=end
+  return false
+
+// The descriptor tells the caller which cell holds the span. Element's
+// instance number follows it. Every other variant ends with the span.
+fn cs_tree_span_slot(kind, tag: u32) -> u32:
+  let shape=cs_tree_shape(kind:, tag:)
+  if shape.start==CS_NONE: return CS_NONE
+  let fields=CS_TREE_FIELDS
+  let count=shape.end-shape.start
+  for i in 0..<count:
+    let slot=shape.end-1-i
+    if fields[slot*2]==2 and fields[slot*2+1]==0: return count-1-i
+  return CS_NONE
+
+@export_abi
+pub fn cs_node_span(tag: u32) -> u32:
+  return cs_tree_span_slot(kind: 54, tag:)
+
+@export_abi
+pub fn cs_stmt_span(tag: u32) -> u32:
+  return cs_tree_span_slot(kind: 51, tag:)
+
+@export_abi
+pub fn cs_type_expr_span(tag: u32) -> u32:
+  return cs_tree_span_slot(kind: 38, tag:)
+
+@export_abi
+pub fn cs_expr_site(tag: u32) -> u32:
+  return cs_tree_span_slot(kind: 58, tag:)
+
+@export_abi
+pub fn cs_expr_span(tag: u32, edit site: Slice[u32]) -> u32:
+  let slot=cs_expr_site(tag)
+  if slot==CS_NONE or site.len<5: return CS_NONE
+  site[4]=0
+  return slot
+
+@export_abi
+pub fn cs_expr_expression_id(tag, occurrence: u32) -> u32:
+  if tag>=22: return 0
+  return occurrence
+
+@export_abi
+pub fn cs_expr_mark_expression(tag, occurrence: u32, edit site: Slice[u32]) -> bool:
+  if site.len<5 or cs_expr_expression_id(tag:, occurrence:)==0: return false
+  site[4]=occurrence
+  return true
+
+@export_abi
+pub fn cs_stmt_rename_resource(tag: u32) -> bool:
+  return tag>=4 and tag<=6
+
+@export_abi
+pub fn cs_file_remap_source_id(source_id: u32, edit spans: Slice[u32]) -> bool:
+  if spans.len%5!=0: return false
+  let count=spans.len/5
+  for i in 0..<count: spans[i*5+3]=source_id
+  return true
+
+// Return an index into the map's values. Occurrence is excluded.
+@export_abi
+pub fn cs_name_spans_name(keys, span: Slice[u32]) -> u32:
+  if span.len<4 or keys.len%4!=0: return CS_NONE
+  let count=keys.len/4
+  for i in 0..<count:
+    let at=i*4
+    if keys[at]==span[0] and keys[at+1]==span[1] and keys[at+2]==span[2] and keys[at+3]==span[3]: return i
+  return CS_NONE
+
+// High half selects the source row. Low half is the zero-based occurrence.
+@export_abi
+pub fn cs_name_spans_expression(sources, lengths: Slice[u32], source, occurrence: u32) -> u64:
+  if occurrence==0 or sources.len!=lengths.len: return 18446744073709551615
+  for i in 0..<sources.len:
+    if sources[i]==source and occurrence<=lengths[i]:
+      return (as_u64(i)<<32)|as_u64(occurrence-1)
+  return 18446744073709551615
+
+@export_abi
+pub fn cs_authored_attribute_condition_range(tag, condition: u32) -> u32:
+  if tag==14: return condition
+  return CS_NONE
+
+@export_abi
+pub fn cs_authored_attribute_attribute(id: u32) -> u32:
+  return id
+
+// Walk supplies nodes in document order. Skip attributes on non-elements.
+// Project one (node, attribute offset) pair per result in the destination.
+@export_abi
+pub fn cs_file_authored_attributes(tags, counts: Slice[u32], edit dst: Slice[u32]) -> u32:
+  if tags.len!=counts.len: return CS_NONE
+  var n: u32=0
+  for i in 0..<tags.len:
+    if tags[i]==0:
+      let count=counts[i]
+      if count>dst.len/2-n: return CS_NONE
+      for j in 0..<count:
+        dst[n*2]=i
+        dst[n*2+1]=j
+        n+=1
+  return n
+
+// Postorder TypeExpr query. The temporary bit per row also handles DAGs.
+@export_abi
+pub fn cs_type_expr_contains_enum(root: u32, rows: Slice[u32], cells: Slice[u64], ranges, edges: Slice[u32], edit bits: Slice[u8]) -> u32:
+  if root>=rows.len/4 or root>=bits.len or rows[root*4]!=38: return CS_NONE
+  let limit=root+1
+  for id in 0..<limit:
+    bits[id]=0
+    if rows[id*4]!=38: continue
+    let tag=rows[id*4+1]
+    if tag==0: bits[id]=1
+    if tag>=3 and tag<=6:
+      let child=cs_tree_cell(id:, field: 0, rows:, cells:)
+      if tag==6:
+        if child==CS_NONE: continue
+        if child>=ranges.len/2: return CS_NONE
+        let r=cs_tree_range(id: child, ranges:)
+        if r.start>r.end or r.end>edges.len: return CS_NONE
+        let end=r.end
+        for i in r.start..<end:
+          let item=edges[i]
+          if item>=id or rows[item*4]!=38: return CS_NONE
+          if bits[item]!=0: bits[id]=1
+      else:
+        if child>=id or rows[child*4]!=38: return CS_NONE
+        bits[id]=bits[child]
+  return as_u32(bits[root])
+
+// A frame is a pending list cursor, its end and the outermost call ID.
+// The output pairs select a statement and its enclosing call. Keep send
+// separate since the target and span fields alone cannot distinguish it.
+@export_abi
+pub fn cs_action_effects(body: u32, rows: Slice[u32], cells: Slice[u64], ranges, edges: Slice[u32], edit stack: Slice[u32], edit dst: Slice[u32]) -> u32:
+  facets fuel
+  if stack.len<3 or body>=ranges.len/2: return CS_NONE
+  let initial=cs_tree_range(id: body, ranges:)
+  stack[0]=initial.start
+  stack[1]=initial.end
+  stack[2]=CS_NONE
+  var depth: u32=1
+  var n: u32=0
+  while depth>0:
+    let frame=(depth-1)*3
+    let i=stack[frame]
+    let end=stack[frame+1]
+    if i>end or end>edges.len: return CS_NONE
+    if i==end:
+      depth=depth-1
+      continue
+    let id=edges[i]
+    if id>=rows.len/4: return CS_NONE
+    stack[frame]=i+1
+    var call=stack[frame+2]
+    let kind=rows[id*4]
+    let tag=rows[id*4+1]
+    var first=CS_NONE
+    var second=CS_NONE
+    if kind==83:
+      first=cs_tree_cell(id:, field: 1, rows:, cells:)
+    else if kind!=51: return CS_NONE
+    else if tag==1 or tag==3:
+      if n>=dst.len/3: return CS_NONE
+      dst[n*3]=id
+      dst[n*3+1]=call
+      dst[n*3+2]=0
+      if tag==3: dst[n*3+2]=1
+      n+=1
+    else if tag==7 or tag==8:
+      first=cs_tree_cell(id:, field: 1, rows:, cells:)
+      if tag==8: first=cs_tree_cell(id: first, field: 1, rows:, cells:)
+      second=cs_tree_cell(id:, field: 2, rows:, cells:)
+    else if tag==9 or tag==10:
+      first=cs_tree_cell(id:, field: 2, rows:, cells:)
+      if tag==10 and call==CS_NONE: call=id
+    for pass in 0..<2:
+      var list=second
+      if pass==1: list=first
+      if list==CS_NONE: continue
+      if list>=ranges.len/2 or depth>=stack.len/3: return CS_NONE
+      let r=cs_tree_range(id: list, ranges:)
+      stack[depth*3]=r.start
+      stack[depth*3+1]=r.end
+      stack[depth*3+2]=call
+      depth+=1
+  return n

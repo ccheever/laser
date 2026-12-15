@@ -110,5 +110,29 @@
   [
     "st_paused() -> bool:\n\treturn false",
     "st_paused() -> bool:\n\treturn true"
+  ],
+  [
+    "requested<low",
+    "requested<=low"
+  ],
+  [
+    "requested>high",
+    "requested>=high"
+  ],
+  [
+    "delta<low",
+    "delta<=low"
+  ],
+  [
+    "delta>high",
+    "delta>=high"
+  ],
+  [
+    "return 16",
+    "return 32"
+  ],
+  [
+    "return 32",
+    "return 16"
   ]
 ]

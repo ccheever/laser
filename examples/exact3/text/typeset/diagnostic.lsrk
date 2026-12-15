@@ -134,4 +134,8 @@ fn typeset_law(text: Slice[u8], v: Slice[u32], edit work: Slice[u32], edit dst: 
 	if e.code==24: return typeset_format(f: b"line # has a glyph of A..B, which is not its cells'", e:, work:, edit dst:)
 	if e.code==25: return typeset_format(f: b"the lines end at byte A of B", e:, work:, edit dst:)
 	if e.code==26: return 0xffffffff
+	// An absent style is a Rust bounds panic, separate from a law error.
+	if e.code==28:
+		if work.len>0: work[0]=as_u32(e.a)
+		return 0xfffffffd
 	return 0xfffffffe

@@ -1,0 +1,259 @@
+// A raw row borrows its rare payload by item index. Compaction writes
+// behind the read cursor. No row is visible until every edge has moved.
+record TeFlowRaw:
+	cp: u32
+	tag: u32
+	lo: u32
+	hi: u32
+	style: u32
+	mode: u32
+	item: u32
+	byte: u32
+
+record TeFlowEdge:
+	at: u32
+	item: u32
+
+record TeFlowTask:
+	phase: u32
+	flags: u32
+	item: u32
+	pos: u32
+	last: u32
+	root: u64
+	decorated: u32
+	open_at: u32
+	before: u32
+	i: u32
+	edge: u32
+	first: u32
+	segment: u32
+	adjacent: u32
+	previous: u32
+	written: u32
+	bytes: u32
+
+fn te_flow_new(flags: u32) -> TeFlowTask:
+	return TeFlowTask(phase: 1, flags:, item: 0, pos: 0, last: 0xffffffff, root: 0, decorated: 0, open_at: 0xffffffff, before: 0xffffffff, i: 0, edge: 0, first: 0, segment: 0, adjacent: 0, previous: 0xffffffff, written: 0, bytes: 0)
+
+fn te_flow_transparent(tag, flags: u32) -> bool:
+	return tag==4 or tag==5 or tag==6 or (tag==8 and (flags&1)!=0)
+
+fn te_flow_blank(c: TeFlowRaw) -> bool:
+	return te_collapses(c.mode) and (c.cp==32 or c.cp==9 or (c.cp==10 and c.mode!=4))
+
+fn te_flow_leaf(rows: Arena[TeFlowRaw], j: TeFlowTask) -> bool:
+	facets no_gc, fuel
+	if (j.flags&2)==0 or j.open_at>=rows.len: return false
+	if j.before!=0xffffffff:
+		let prev=rows.at(j.before)
+		if not te_flow_blank(prev) and prev.tag!=1: return false
+	let n=rows.len
+	for i in j.open_at..<n:
+		if not te_flow_blank(rows.at(i)): return false
+	return true
+
+fn te_flow_box(edit rows: Arena[TeFlowRaw], edit edges: Arena[TeFlowEdge], edit j: TeFlowTask, meta: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	let node=(as_u64(meta[6])<<32)|as_u64(meta[7])
+	if meta[0]==1:
+		if meta[1]==0 and j.decorated==0:
+			j.root=node
+			j.decorated=1
+		j.open_at=rows.len
+		j.before=j.last
+	else:
+		if te_flow_leaf(rows:, j:):
+			while rows.len>j.open_at+1:
+				rows.pop()
+			var cell=rows.at(j.open_at)
+			cell.cp=0x2060
+			cell.tag=4+j.decorated
+			cell.hi=meta[5]
+			rows[j.open_at]=cell
+			j.last=j.before
+		j.open_at=0xffffffff
+		if j.decorated!=0 and node==j.root: j.decorated=0
+	return edges.push(TeFlowEdge(at: rows.len, item: j.item))
+
+// ItemKind order is frozen in PLAN.md. Atomic payload is the place bit
+// here, since the full atomic row stays reachable through its item ID.
+fn te_flow_tag(kind, payload: u32) -> u32:
+	if kind==0: return 0
+	if kind==3:
+		if payload==1: return 5
+		return 4
+	if kind==4:
+		if payload==1: return 8
+		return 7
+	if kind==5: return 1
+	if kind==6: return 2
+	if kind==7: return 3
+	if kind==8: return 6
+	return 0xffffffff
+
+// meta = kind, paint/decorated/place bit, WhiteSpace, style, source range,
+// node index and generation. Repeat the same immutable item after a yield.
+fn te_flow_collect(edit rows: Arena[TeFlowRaw], edit edges: Arena[TeFlowEdge], edit j: TeFlowTask, edit w: TeWork, text: Slice[u8], meta: Slice[u32], limit: u32) -> i32:
+	facets no_gc, fuel
+	if j.phase<1 or j.phase>4 or meta.len!=8: return -1
+	let kind=meta[0]
+	let is_edge=kind==1 or kind==2
+	if kind>8 or meta[1]>1 or meta[2]>5 or is_edge!=(text.len==0): return -1
+	if kind==0 and text.len>0xffffffff-meta[4]: return -1
+	if j.phase==1:
+		j.phase=2
+		j.pos=0
+		if te_work_due(edit work: w): return 1
+	if is_edge:
+		if edges.len>=limit or not te_flow_box(edit rows:, edit edges:, edit j:, meta:): return -2
+	else:
+		let tag=te_flow_tag(kind:, payload: meta[1])
+		while j.pos<text.len:
+			if j.phase!=4:
+				j.phase=4
+				if te_work_due(edit work: w): return 1
+			let d=base_scalar(s: text, at: j.pos)
+			let cp=as_u32(d)
+			if cp==0xffffffff: return -1
+			let end=as_u32(d>>32)
+			var lo=meta[4]
+			var hi=meta[5]
+			if kind==0:
+				hi=lo+end
+				lo+=j.pos
+			let row=TeFlowRaw(cp:, tag:, lo:, hi:, style: meta[3], mode: meta[2], item: j.item, byte: 0)
+			if rows.len>=limit or not rows.push(row): return -2
+			if not te_flow_transparent(tag:, flags: j.flags): j.last=rows.len-1
+			j.pos=end
+			j.phase=3
+	j.item+=1
+	j.phase=1
+	return 0
+
+fn te_flow_next(rows: Arena[TeFlowRaw], j: TeFlowTask) -> u32:
+	facets no_gc, fuel
+	let n=rows.len
+	for i in j.i..<n:
+		let row=rows.at(i)
+		if not te_flow_transparent(tag: row.tag, flags: j.flags): return row.cp
+	return 0xffffffff
+
+fn te_flow_width(cp: u32) -> u32:
+	if cp<128: return 1
+	if cp<2048: return 2
+	if cp<65536: return 3
+	return 4
+
+fn te_flow_emit(edit rows: Arena[TeFlowRaw], edit j: TeFlowTask, c: TeFlowRaw) -> bool:
+	facets no_gc
+	var cell=c
+	let width=te_flow_width(c.cp)
+	if j.bytes>0xffffffff-width: return false
+	cell.byte=j.bytes
+	if (c.tag==4 or c.tag==5) and c.lo!=c.hi:
+		j.adjacent=1
+	else if not te_flow_transparent(tag: c.tag, flags: j.flags):
+		j.previous=c.cp
+		j.adjacent=0
+		if c.cp==32 and te_collapses(c.mode): j.adjacent=1
+	rows[j.written]=cell
+	j.bytes+=width
+	j.written+=1
+	return true
+
+fn te_flow_keep_space(rows: Arena[TeFlowRaw], j: TeFlowTask, mode: u32) -> bool:
+	facets no_gc, fuel
+	if j.segment!=0 or mode==4:
+		let next=te_flow_next(rows:, j:)
+		if j.segment!=0 and (j.previous==0x200b or next==0x200b): return false
+		if mode==4 and (j.previous==10 or next==10 or next==13): return false
+	if j.adjacent!=0 and j.written>0 and rows.at(j.written-1).cp!=32: return false
+	return true
+
+// Phases 5..9 distinguish the three paid continuations, including the
+// lookahead charge on the first scalar outside a collapsible run.
+fn te_phase_one(edit rows: Arena[TeFlowRaw], edit edges: Arena[TeFlowEdge], edit j: TeFlowTask, edit w: TeWork) -> i32:
+	facets no_gc, fuel
+	if j.phase==1: j.phase=5
+	if j.phase<5 or j.phase>9: return -1
+	while true:
+		if j.phase==5 or j.phase==6:
+			while j.edge<edges.len and edges.at(j.edge).at<=j.i:
+				if j.phase==5:
+					j.phase=6
+					if te_work_due(edit work: w): return 1
+				let e=edges.at(j.edge)
+				edges[j.edge]=TeFlowEdge(at: j.bytes, item: e.item)
+				j.edge+=1
+				j.phase=5
+			if j.i==rows.len:
+				j.phase=10
+				return 0
+			j.phase=7
+			if te_work_due(edit work: w): return 1
+		if j.phase==7:
+			j.first=j.i
+			var c=rows.at(j.i)
+			j.i+=1
+			if c.cp==13:
+				if j.i<rows.len and rows.at(j.i).cp==10:
+					c.hi=rows.at(j.i).hi
+					j.i+=1
+				c.cp=10
+			if te_collapses(c.mode) and te_flow_space(c.cp) and (c.mode!=4 or c.cp!=10):
+				j.segment=0
+				if c.cp==10: j.segment=1
+				rows[j.first]=c
+				j.phase=8
+			else:
+				if not te_flow_emit(edit rows:, edit j:, c:): return -2
+				j.phase=5
+		if j.phase==8 or j.phase==9:
+			var space=rows.at(j.first)
+			while j.i<rows.len:
+				if j.phase==8:
+					j.phase=9
+					if te_work_due(edit work: w): return 1
+				let v=rows.at(j.i)
+				let br=v.cp==10 or v.cp==13
+				if v.mode!=space.mode or not te_flow_space(v.cp) or (space.mode==4 and br): break
+				if br: j.segment=1
+				space.hi=v.hi
+				rows[j.first]=space
+				j.i+=1
+				j.phase=8
+			if te_flow_keep_space(rows:, j:, mode: space.mode):
+				space.cp=32
+				space.tag=0
+				if not te_flow_emit(edit rows:, edit j:, c: space): return -2
+			j.phase=5
+	return -1
+
+// Only a published job permits copying. One cell is six result words.
+fn te_flow_read(rows: Arena[TeFlowRaw], j: TeFlowTask, start: u32, edit dst: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if j.phase!=10 or start>j.written or dst.len%6!=0: return false
+	let n=dst.len/6
+	if n>j.written-start: return false
+	for i in 0..<n:
+		let v=rows.at(start+i)
+		let p=i*6
+		dst[p]=v.byte
+		dst[p+1]=v.cp|(v.tag<<24)
+		dst[p+2]=v.lo
+		dst[p+3]=v.hi
+		dst[p+4]=v.style
+		dst[p+5]=v.item
+	return true
+
+fn te_flow_read_edges(edges: Arena[TeFlowEdge], j: TeFlowTask, start: u32, edit dst: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if j.phase!=10 or start>edges.len or dst.len%2!=0: return false
+	let n=dst.len/2
+	if n>edges.len-start: return false
+	for i in 0..<n:
+		let e=edges.at(start+i)
+		dst[2*i]=e.at
+		dst[2*i+1]=e.item
+	return true

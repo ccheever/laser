@@ -1,6 +1,8 @@
 # Response to the independent js/admit audit
 
-The audit covered 471fed02. This response accompanies the new
+The first audit covered 471fed02. [Round 2](#round-2) covers the
+follow-up at ff3c572c and supersedes the earlier check and timing details.
+This response accompanies the new
 [evidence](evidence.json) and [coverage](coverage.csv). All claims stop
 at rung 3. Only the coordinator can award rung 4.
 
@@ -75,16 +77,10 @@ the configured build directory. The exported crate remained unchanged.
 
 ## F4. Tool identity
 
-[observed] The current provisioned pin is dc92ac9b. The old af0e038d
-pin in the guide predates that rollout. The compiler labels the ABI
-with git unknown. [The gate](oracle/evidence.py) checks the SHA-256
-of both executables against known builds of the current pin and records
-the actual hashes. It also checks each source and test digest. Supplying
-an incorrect K_PIN, LASER_SHA256 or LASER_LEAN_CHECK_SHA256 failed
-in three separate trials. Independent builds require a trusted digest
-for each different binary. Both targets verified and reported 588 of
-895 sites approved, with 307 residual. The gate rejects a drop below
-588 approvals or an increase beyond 307 residual checks.
+[observed] The first repair used dc92ac9b. Its executable digest checks
+and site-count floor tied the gate to the first host's binaries and
+the original 588 approved and 307 residual checks. Round 2 removed
+both dependencies. See N2 through N4 for the replacement.
 
 ## F5. Count provenance
 
@@ -125,3 +121,112 @@ full differential, including m04 at zero-based call 20,160. The other
 four (m01, m02, m15 and m16) require invalid bytes, inadequate buffers
 or invalid grants. The 156 raw Wasm calls exercise those conditions.
 The separate predicate mutation also failed its three-arm test.
+
+## Round 2
+
+[observed] The second audit confirmed all four coverage rows and the
+first round's ten counterexamples. No source implementation moved into
+Rust. The following changes address the remaining findings.
+
+### N1. Behavioral gaps
+
+[observed] [The harvested cases](oracle/cases.py) now include both
+sides of the new source boundaries. [Wasm calls](oracle/mutation.js)
+and [native loan tests](oracle/large.rs) cover arguments that cannot
+be expressed through the Rust interface. [The seed driver](oracle/mutations.py)
+includes all the edits below, including both forms of n6.
+
+| Seed | Check |
+|---|---|
+| n1 | 8,194 exclamation marks followed by two backticks leave one slot for a pair. K must request more rows with status 3. Test neighboring counts and successful growth too. |
+| n2 | An escaped digit at the start of an identifier is refused. The same digit is valid after a letter. |
+| n3 | Invalid grants or origin win over invalid UTF-8. Invalid UTF-8 wins over insufficient scratch, which wins over a short destination. |
+| n4 | An overlong Unicode escape after a template newline reports line 2. A six-digit neighbor after CRLF succeeds. |
+| n5 | Test a surrogate pair ending exactly at EOF, one byte short and with a following character. Check both the identifier and the error span of a quote missing its terminator. |
+| n6 and n6b | `x.for (a of [k])` and optional chaining preserve the dynamic-key refusal. A real for-of header has different behavior. Include for-await and the semicolon reset. |
+| n7 | In a template substitution, braces within the first argument to f must leave the following window reference visible. Include nested objects too. |
+| n8 | At 8,193 tokens the initial loan lacks the fourth EOF row. At 8,192 it fits. |
+
+[observed] I ran kmutate with the default seed and sample size on all
+14 implementation files, including the vendored text file, against
+copies joined by [the sweep script](oracle/sweep.sh). The first pass
+used the 613 committed packets and their verified differential while
+the new vectors were being assembled. Two data-only files had zero
+candidate edits. Of 445 attempts, 372 were refused, 72 survived and
+one timed out. The timeout inverted the error branch of base_validate
+and stopped making progress on invalid input. A valid UTF-8 control
+now runs first and detects that edit without a timeout.
+
+I retried the survivors against the expanded corpus and private guard
+tests, trying each possible operator position where the output was
+ambiguous. The new tests cover decimal, octal and BigInt guards, UTF-8
+and surrogate endpoints, regex flags, token categories, word dispatch,
+assignment and destructuring, headers, report capacity, resumptions
+and vendored helpers. A repeat sweep of lib, output, records and base
+text found 116 refusals and four survivors in 120 attempts with no
+timeouts. The new state-length test then refused the non-equivalent
+survivor in that group. It checks 23, 24 and 25 words and a completed
+continuation on three arms. [The table](mutation-survivors.tsv) gives
+the nine remaining equivalences across both passes and the two from
+round 1. Repeat trials overlap and are not additional unique seeds.
+
+The seed stage rejected all 78 behavior changes on Wasm and 71 on
+the native differential. Four from round 1 and three from round 2
+(n1, n3 and n8) needed raw arguments. The class-frame mutation
+failed both full comparisons. The new member guard mutations both
+failed at vector 624. The old meta and BigInt hangs completed with
+mismatches at differential calls 1,600 and 2,816 respectively.
+
+### N2. Portable completion and time limits
+
+[observed] The gate records executable digests without imposing one
+host's binaries. Both Node comparators return from the loop on a
+mismatch and set process.exitCode instead of forcing process shutdown.
+[The stage runner](oracle/limited.py) limits ordinary stages to 900
+seconds and the seed batch to 3,600 seconds. Each compilation or link in
+that batch has 120 seconds and each comparison has 90 seconds. A timeout
+is a check failure, never a mutation refusal. A deliberately stalled
+child was terminated and reaped at its test deadline. The benchmark
+now uses wait4 and normalizes RSS to bytes on macOS and Linux.
+I ran from a clean git archive on macOS arm64 with a fresh Cargo
+target and compiler cache, RUST_TREE explicitly set and no digest
+overrides. The K-only build omitted RUST_TREE. I could not rerun
+on Linux. The scripts use the same K sources on both systems.
+
+### N3. Lean and observable behavior
+
+[observed] Both target builds and verifications still require Lean.
+The check records counts and verifies their consistency. It no longer
+uses absolute counts as a behavioral test. The dotted header and
+semicolon inputs independently reject n6, n6b and m12. The K guard
+suite checks source and destination sentinels without allocating
+multi-gigabyte buffers. The dedicated predicate refusal is measured
+from the failing three-arm control.
+
+### N4. Provenance
+
+[observed] [The evidence writer](oracle/evidence.py) takes the pin from
+K_PIN, checks LASER_PIN if supplied and records both tool hashes and
+rustc --version. It checks the four Rust file hashes and regenerates
+the Unicode table with the selected compiler. The pin is a provisioning
+claim. The executable digests identify what actually ran.
+
+### N5. Progress through growth
+
+[observed] [K](lib.lsrk) now owns a 24-word continuation in a fourth
+exclusive loan. The adapter holds it across resizes. Token retries keep
+the lexer cursor and open stacks. Report retries retain previous findings,
+their counts, the context after the current token and its index. Rewrite
+retries start at the pending replacement or final gap, preserving finished
+bytes. K tracks finished replacements so that repeating a completed
+replacement is detectable even if the bytes would agree. The two
+original ABI entry points still start fresh.
+
+[observed] Fourteen native resumed calls matched one-shot bytes after
+12 token, 50 report, 22 rewrite and four lexical-error retries. Each
+harvested Wasm packet also runs one byte short and resumes at exact fit.
+The adapter tests now compare the full 238,609,293-space rewrite.
+[The benchmark](oracle/bench.rs) verifies report and text digests before
+printing pairs for the short case, a 4 MiB module and the sparse input.
+See [the measurements](research.md#round-2-measurements) for the raw
+times, memory and limits of that comparison.

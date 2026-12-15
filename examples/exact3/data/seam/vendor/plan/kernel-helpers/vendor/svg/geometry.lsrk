@@ -1,8 +1,9 @@
+// Rust on the reference host takes the later operand on ties and skips a lone NaN.
 fn svg_extend(edit b: SvgExtent,x,y: f64) -> bool:
-	if not b.ok or x<b.left: b.left=x
-	if not b.ok or x>b.right: b.right=x
-	if not b.ok or y<b.top: b.top=y
-	if not b.ok or y>b.bottom: b.bottom=y
+	if not b.ok or x<=b.left or b.left!=b.left: b.left=x
+	if not b.ok or x>=b.right or b.right!=b.right: b.right=x
+	if not b.ok or y<=b.top or b.top!=b.top: b.top=y
+	if not b.ok or y>=b.bottom or b.bottom!=b.bottom: b.bottom=y
 	b.ok=true
 	return true
 

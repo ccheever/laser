@@ -1,12 +1,12 @@
 file	line	class	was	became	result	seconds	source
 due.lsrk	2	1	==	!=	refused	1	if a.tag==0: return b
-due.lsrk	2	1	a.tag==0	true	refused	1	if a.tag==0: return b
+due.lsrk	2	1	a.tag==0	true	refused	4	if a.tag==0: return b
 due.lsrk	3	1	b.tag==0	true	refused	1	if b.tag==0: return a
 due.lsrk	3	1	==	!=	refused	1	if b.tag==0: return a
 due.lsrk	4	1	a.at<b.at	false	refused	1	if a.at<b.at: return a
 due.lsrk	5	1	<	<=	refused	1	if b.at<a.at: return b
-due.lsrk	5	1	b.at<a.at	false	refused	1	if b.at<a.at: return b
-due.lsrk	5	1	b.at<a.at	true	refused	1	if b.at<a.at: return b
+due.lsrk	5	1	b.at<a.at	false	refused	2	if b.at<a.at: return b
+due.lsrk	5	1	b.at<a.at	true	refused	2	if b.at<a.at: return b
 due.lsrk	6	1	a.tag<b.tag	true	refused	1	if a.tag<b.tag: return a
 due.lsrk	6	1	<	<=	refused	1	if a.tag<b.tag: return a
 due.lsrk	7	1	b.tag<a.tag	true	refused	1	if b.tag<a.tag: return b
@@ -15,10 +15,10 @@ due.lsrk	7	1	<	<=	refused	1	if b.tag<a.tag: return b
 due.lsrk	8	1	a.id<b.id	false	refused	1	if a.id<b.id: return a
 due.lsrk	8	1	a.id<b.id	true	refused	1	if a.id<b.id: return a
 due.lsrk	8	1	<	<=	SURVIVED	1	if a.id<b.id: return a
-due.lsrk	12	1	<=	<	refused	1	return rows<=2147483647
+due.lsrk	12	1	<=	<	refused	2	return rows<=2147483647
 due.lsrk	15	1	!=	==	refused	1	if tree.len!=0 or not cd_rows_fit(rows): return false
 due.lsrk	15	1	not	(removed)	refused	1	if tree.len!=0 or not cd_rows_fit(rows): return false
-due.lsrk	15	1	or	and	refused	1	if tree.len!=0 or not cd_rows_fit(rows): return false
+due.lsrk	15	1	or	and	refused	3	if tree.len!=0 or not cd_rows_fit(rows): return false
 due.lsrk	15	1	tree.len!=0 or not cd_rows_fit(rows)	false	refused	2	if tree.len!=0 or not cd_rows_fit(rows): return false
 due.lsrk	16	1	not tree.fill(rows*2, CdDue(at: 0, tag: 0, id: 0))	true	refused	1	if not tree.fill(rows*2, CdDue(at: 0, tag: 0, id: 0)):
 due.lsrk	16	1	not	(removed)	refused	1	if not tree.fill(rows*2, CdDue(at: 0, tag: 0, id: 0)):
@@ -37,5 +37,5 @@ due.lsrk	36	1	==	!=	refused	1	if old.at==best.at and old.tag==best.tag and old.i
 due.lsrk	36	1	old.at==best.at and old.tag==best.tag and old.id==best.id	false	SURVIVED	1	if old.at==best.at and old.tag==best.tag and old.id==best.id: break
 due.lsrk	36	1	old.at==best.at and old.tag==best.tag and old.id==best.id	true	refused	1	if old.at==best.at and old.tag==best.tag and old.id==best.id: break
 due.lsrk	36	1	==	!=	refused	1	if old.at==best.at and old.tag==best.tag and old.id==best.id: break
-due.lsrk	36	1	and	or	refused	1	if old.at==best.at and old.tag==best.tag and old.id==best.id: break
+due.lsrk	36	1	and	or	refused	2	if old.at==best.at and old.tag==best.tag and old.id==best.id: break
 due.lsrk	38	1	true	false	refused	1	return true
