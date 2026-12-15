@@ -1160,7 +1160,7 @@ paired samples and writes CARGO_TARGET_DIR/layout-api/samples.csv. See [research
 |---|---:|
 | check.sh, oracle/wasm-cc.sh | 34 |
 | oracle/check.rs, style.rs, values.rs, trace.rs, read.rs, roots.rs | 1164 |
-| oracle/*.py excluding bench.py | 1086 |
+| oracle/*.py excluding bench.py | 1098 |
 | oracle/probe.lsrk, replay.lsrk, peers.lsrk, roots.lsrk, check.mjs, roots.mjs | 573 |
 | oracle/adapter sources | 1140 |
 | oracle/bench.rs, bench.py, bench.lsrk | 172 |
