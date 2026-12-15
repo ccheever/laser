@@ -1,7 +1,7 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 game/native/examples/atlas/preview.rs,95,example,partial,1,atlas.lsrk,"K plans retire, replacement and exhaustion. Rust owns simulation and render objects."
 game/native/examples/atlas/scene.rs,115,example,partial,1,atlas.lsrk,"K generates sheets, animation phase and light offset. Rust registers game and renderer."
-game/native/examples/atlas/window.rs,267,example,partial,1,atlas.lsrk,"K selects timeout, verification and sprite ink. Rust owns editor and event loop."
+game/native/examples/atlas/window.rs,267,example,partial,1,atlas.lsrk stages.lsrk,"K selects timeout, acquisition, resize, verification and sprite ink. Rust retains winit, editor, diagnostics and GPU handles."
 game/native/examples/drift-metal.rs,31,example,complete,3,gates.lsrk,K selects the native screen or emits the platform refusal. Host links the requested entry.
 game/native/examples/drift-vulkan.rs,24,example,complete,3,gates.lsrk,K selects the screen or reports the platform refusal. macOS exercised the refusal. The Linux executor was not run.
 game/native/examples/drift.rs,21,example,complete,3,launch.lsrk,"K selects fixture values, title, registrations, binding and launch requests. Host forwards typed calls."

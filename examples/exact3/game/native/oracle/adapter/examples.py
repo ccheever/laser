@@ -39,6 +39,13 @@ fn sheet(red:bool)->Vec<u8>{page(true,red)}
         };''')
     body(window,'        let verify = check.is_some()', '        match gpu.show', '''        let verify=gn::gn_verify_edit(check.is_some(),size.pixels!=initial,checked,edits).unwrap();''')
     body(window,'                let ink = if edits', '                    return Err("presented frame', '''                if !gn::gn_ink(&pixels,edits).unwrap(){''')
+    body(window,'        if check.is_some() && start.elapsed()', '        if gpu.acquire()', """        let elapsed=start.elapsed();
+        match gn::gn_editor_step(check.is_some(),visible,elapsed.as_secs(),elapsed.subsec_nanos(),size.pixels[0],size.pixels[1]).unwrap(){
+            0=>continue,
+            1=>{},
+            _=>return Err(format!("window check stopped after {checked} presented stages")),
+        }""")
+    edit(window,'if self.stage == 2 {','if gn::gn_editor_resize(self.stage).unwrap() {')
     from fixtures import key_adapter
     (root/'support/wharf_keys.rs').write_text(key_adapter())
     from pathlib import Path
