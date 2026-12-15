@@ -358,3 +358,33 @@ fn audit_wall() -> bool:
 	var order: FixedArray[u32, 2]=fixed_new()
 	keys[0]=1
 	return kin_walk_each(keys: keys.as_slice(), edit order: order.as_mut_slice(), given: true) and order.at(0)==0
+
+fn audit_track_clock() -> bool:
+	if gm_exact_track_started(tick_lo: 1, tick_hi: 2, start_lo: 2, start_hi: 2): return false
+	if gm_exact_track_past(tick_lo: 1, tick_hi: 1, start_lo: 2, start_hi: 0): return false
+	if not gm_exact_track_past(tick_lo: 2, tick_hi: 1, start_lo: 2, start_hi: 0): return false
+	if not gm_exact_track_past(tick_lo: 1, tick_hi: 2, start_lo: 2, start_hi: 0): return false
+	if gm_exact_track_ticks(tick_lo: 1, start_lo: 4294967295)!=2: return false
+	if f32_to_bits(gm_exact_track_fraction(tick_lo: 0, tick_hi: 0, phase: 0.0, start_lo: 1, start_hi: 0, start_phase: 0, ticks: 2, curve: 0, full: false))!=0: return false
+	if f32_to_bits(gm_exact_track_fraction(tick_lo: 0, tick_hi: 2, phase: 0.0, start_lo: 0, start_hi: 0, start_phase: 0, ticks: 2, curve: 0, full: false))!=0x3f800000: return false
+	if f32_to_bits(gm_exact_track_fraction(tick_lo: 0, tick_hi: 0, phase: 0.0, start_lo: 0, start_hi: 0, start_phase: 1, ticks: 0, curve: 0, full: false))!=0: return false
+	if f32_to_bits(gm_exact_track_fraction(tick_lo: 0, tick_hi: 0, phase: 0.0, start_lo: 0, start_hi: 0, start_phase: 0, ticks: 0, curve: 0, full: false))!=0x3f800000: return false
+	if f32_to_bits(gm_exact_track_fraction(tick_lo: 1, tick_hi: 0, phase: 0.0, start_lo: 0, start_hi: 0, start_phase: 0, ticks: 2, curve: 0, full: false))!=0x3f000000: return false
+	if f32_to_bits(gm_exact_track_fraction(tick_lo: 1, tick_hi: 0, phase: 0.0, start_lo: 0, start_hi: 0, start_phase: 0, ticks: 2, curve: 4, full: false))!=0: return false
+	if f32_to_bits(gm_exact_track_fraction(tick_lo: 2, tick_hi: 0, phase: 0.0, start_lo: 0, start_hi: 0, start_phase: 0, ticks: 2, curve: 4, full: false))!=0x3f800000: return false
+	return f32_to_bits(gm_exact_track_fraction(tick_lo: 4294967295, tick_hi: 0, phase: 0.0, start_lo: 0, start_hi: 0, start_phase: 1, ticks: 4294967295, curve: 4, full: false))==0
+
+fn audit_track_values() -> bool:
+	if f32_to_bits(gm_ramp_height(rise: -1.0, x: 0.0))!=0: return false
+	if f32_to_bits(gm_exact_track_ease(curve: 3, t: 0.25))!=0x3e200000: return false
+	if f32_to_bits(gm_exact_track_f32(value: 0.0, goal: 1.0, fraction: 1.5, curve: 0))!=0x3f800000: return false
+	if gm_exact_track_colour(value: 0, goal: 9, fraction: -1.0, curve: 1)!=0: return false
+	if gm_exact_track_colour(value: 0, goal: 9, fraction: 2.0, curve: 2)!=9: return false
+	let x=f32_from_bits(0x7f7fffff)
+	let y=f32_from_bits(0x7e000000)
+	if not gm_finite(gm_exact_pose_mix(a: -x, b: y, t: 0.5)) or not gm_finite(gm_exact_pose_mix(a: x, b: -y, t: 0.5)): return false
+	let a=f64_to_f32(1.0e38)
+	let b=f64_to_f32(9.0e37)
+	if not gm_finite(gm_exact_lerp(a: -a, b: b, t: 2.0)) or not gm_finite(gm_exact_lerp(a: -b, b: a, t: 2.0)): return false
+	if not gm_finite(gm_exact_lerp(a: a, b: -b, t: 2.0)) or not gm_finite(gm_exact_lerp(a: b, b: -a, t: 2.0)): return false
+	return gm_finite(gm_exact_pose_mix(a: a, b: -b, t: 2.0)) and gm_finite(gm_exact_pose_mix(a: -b, b: a, t: 2.0))
