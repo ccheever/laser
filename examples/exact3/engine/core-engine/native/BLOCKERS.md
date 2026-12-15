@@ -147,7 +147,7 @@ failures:
     oracle::seeded_observation
     oracle::switching_arms_reordering_and_repeating_keys_match_lean_turns
 
-test result: FAILED. 10 passed; 5 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.74s
+test result: FAILED. 10 passed; 5 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.90s
 ```
 
 ## Combined source
@@ -158,3 +158,28 @@ The 19,250-line assembly passed laser check with zero diagnostics.
 Native64 Lean verification approved 6,684 of 14,062 sites and retained
 7,378 runtime checks.
 See AUDIT-RESPONSE.md for the cross-group coverage and schema changes.
+
+## Worker shutdown timeout
+
+The unmodified dependent command `cargo test --offline --locked -p exact-engine-worker`
+hit the same intermittent failure noted by the lead at 9a723f226. It
+returned exit 101. The original test uses a five-millisecond receive
+timeout. I repeated the same command after fixture restoration without
+changing the library, test or timeout. All 41 passed on the repeat.
+The initial output is in evidence.json and the repeat is recorded
+separately in worker-repeat.json.
+
+```text
+failures:
+
+---- tests::shutdown::queued_payload_destruction_leaves_terminal_mailbox_readable stdout ----
+
+thread 'tests::shutdown::queued_payload_destruction_leaves_terminal_mailbox_readable' panicked at engine/worker/src/tests/shutdown.rs:96:41:
+mailbox read waits for a queued destructor: Timeout
+
+
+failures:
+    tests::shutdown::queued_payload_destruction_leaves_terminal_mailbox_readable
+
+test result: FAILED. 40 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 13.26s
+```

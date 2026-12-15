@@ -332,3 +332,35 @@ text tests now cover exact-size output, short split loans, the
 surrogate endpoint, the last Unicode scalar and case mappings.
 test_gi_tag_loans checks a prefilled high byte and an even invalid
 ordinal, detecting a short write and a changed refusal tag.
+
+[observed] The final 2f0700f0 checked C screen ran on the full
+8b3e1d2e7 input source and tests. Each of 17 unchanged copies passed.
+There were 606 refusals, 24 equivalent substitutions and no timeouts.
+Matching all four fields (file, line, old and new expression) against
+mutation-survivors.tsv gave no missing entry. Two historical cases
+remain in the ledger beyond this sample. This sample does not
+establish that every possible mutation is detected.
+
+[observed] The updated repository check ran offline. The combined
+npm command printed `ETIMEDOUT` for caps tests, issues and LLP metadata,
+`Gate exceeded its 60-second budget.` and `4 check(s) failed in 60.07s.`
+The four individual commands from the compiler notes each exited zero.
+The budgets check inspected seven categories, the caps suite passed
+22/22, issue format passed and ref-check reported 271 LLP documents,
+1,673 references across 28,410 files, zero errors and zero unchecked.
+
+[observed] A host restart interrupted the first run after harvesting.
+The complete rerun from a clean archive of 8b3e1d2e7 reused the
+scratch build directories and finished in 32m55s. The Linux results
+are in evidence.json. Both targets proved their portable claims and
+postconditions. The native library retained 1,066 residual sites of
+2,048. The Wasm replay retained 1,246 of 2,930. All 282 tests passed
+on each arm and in Wasm. Every permanent substitution (69) and native
+skip (47) failed its check. The generated comparisons passed one
+million rounds per entry, including 910,680 malformed byte strings.
+The scalar loop covered 1,112,064 Unicode values. All 100,012
+quantizations agreed. The original and adapter each passed 88 debug,
+43 release and 11 extra checks. The dependent passed 46 with the
+timing case ignored. Cargo emitted the existing unused doc comment
+warning at physics/core/src/types.rs line 99. The separate standalone
+build produced identical joined source. No macOS or new timing run.

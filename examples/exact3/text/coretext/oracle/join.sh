@@ -1,0 +1,7 @@
+#!/bin/bash
+set -euo pipefail
+# Shared models are unedited. Resolve two sibling imports in the joined unit.
+cat vendor/base/text.lsrk vendor/layout/unit/{types,lib}.lsrk vendor/layout/api/shared.lsrk vendor/layout/api/text/{paragraph,shaper}.lsrk vendor/text/engine/shared.lsrk
+sed '/^from /d' vendor/text/engine/flow/whitespace.lsrk
+cat vendor/text/tables/{trie,gen_script}.lsrk vendor/text/engine/{itemize/shaping,selection/hyphen}.lsrk
+cat vendor/text/typeset/{types,paragraph}.lsrk *.lsrk

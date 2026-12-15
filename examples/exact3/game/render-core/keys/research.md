@@ -54,3 +54,13 @@ passed the original hourly baked test with a separate archive that
 omitted both text units. The fixture checked the link map, scanned
 objects and the executable, and matched the production selections.
 The two profiles still need Rust macros at downstream call sites.
+
+## Direct validator inputs
+
+A per-test call trace distinguished the four track tests that use
+Shader::assemble from the three that inspect literal typing or call
+Naga directly. The generated differential now includes the exact
+typed and untyped constant definitions and TRACK_WGSL. It compares
+assembly bytes and every token range with Rust for all three. The
+unmodified tests still check the evaluator result. This provides
+no evidence of a K implementation of Naga.

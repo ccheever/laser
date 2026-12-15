@@ -57,6 +57,31 @@ pub const PURE_BUILTINS: &[PureBuiltinSpec] = &[
         ret: U32,
         int_bounds: Some((0, 64)),
     },
+    // @ref LLP 0044.006#typed-operations — no new proof facts.
+    PureBuiltinSpec {
+        name: "popcnt32",
+        params: &[U32],
+        ret: U32,
+        int_bounds: None,
+    },
+    PureBuiltinSpec {
+        name: "popcnt64",
+        params: &[U64],
+        ret: U32,
+        int_bounds: None,
+    },
+    PureBuiltinSpec {
+        name: "f64_floor",
+        params: &[F64],
+        ret: F64,
+        int_bounds: None,
+    },
+    PureBuiltinSpec {
+        name: "f64_trunc",
+        params: &[F64],
+        ret: F64,
+        int_bounds: None,
+    },
     // Portable 128-bit SIMD pure value ops (`LLP 0027.000` Step 12.1 — zero Lean IR nodes!).
     PureBuiltinSpec {
         name: "v128_splat_u8",

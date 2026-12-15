@@ -85,6 +85,15 @@ pub fn thin_flags() -> String {
         .join(" ")
 }
 
+/// Native options requested by the compiler, before the input and output paths.
+pub fn native_object_flags(opt_flag: &str) -> String {
+    object_command(opt_flag)
+        .get_args()
+        .map(|s| s.to_string_lossy())
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
 fn object_command(opt_flag: &str) -> Command {
     let mut cmd = Command::new("clang");
     cmd.args([

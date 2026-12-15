@@ -1,26 +1,26 @@
 file	families	seeded	refused	timed_out	survived
-attributes.lsrk	attribute spacing raw	40	32	0	8
+attributes.lsrk	attribute spacing raw	12	12	0	0
 codes.lsrk	opcode	0	0	0	0
 color.lsrk	color serialize	12	12	0	0
 context.lsrk	context	12	12	0	0
-css.lsrk	font spacing	40	30	0	10
+css.lsrk	font spacing	12	12	0	0
 curves.lsrk	curve angle trig	12	12	0	0
-describe.lsrk	layout scalars	40	35	0	5
+describe.lsrk	layout scalars	12	11	0	1
 escape_table.lsrk	layout	0	0	0	0
-font.lsrk	raw metrics text	40	24	0	16
-geom.lsrk	matrix	40	40	0	0
+font.lsrk	raw metrics text	12	12	0	0
+geom.lsrk	matrix	12	12	0	0
 image.lsrk	image array draw	12	12	0	0
-images.lsrk	images	12	6	0	6
-lib.lsrk	causes error	12	10	0	2
-list.lsrk	scan list write opcode malformed	40	32	0	8
-objects.lsrk	pattern gradient trig	12	8	0	4
-outline.lsrk	outline opposite	40	39	0	1
-path2d.lsrk	detached	12	6	0	6
-pixels.lsrk	put convert	12	12	0	0
-seam.lsrk	base64 reply	40	40	0	0
-serialize.lsrk	font	40	29	0	11
-svg.lsrk	svg	12	7	0	5
-text.lsrk	text position	40	28	0	12
+images.lsrk	images	12	12	0	0
+lib.lsrk	causes error	12	12	0	0
+list.lsrk	scan list write opcode malformed	12	10	0	2
+objects.lsrk	pattern gradient trig	12	12	0	0
+outline.lsrk	outline opposite	12	12	0	0
+path2d.lsrk	detached	12	11	0	1
+pixels.lsrk	put convert draw image array	12	11	0	1
+seam.lsrk	base64 reply	12	12	0	0
+serialize.lsrk	font public_font	12	12	0	0
+svg.lsrk	svg	12	10	0	2
+text.lsrk	text position	12	12	0	0
 trig.lsrk	trig curve angle	7	5	0	2
 types.lsrk	write	0	0	0	0
 utf8.lsrk	base64 reply	1	1	0	0

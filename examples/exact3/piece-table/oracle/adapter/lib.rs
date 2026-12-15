@@ -1,6 +1,6 @@
 include!(concat!(env!("PORT_DIR"), "/oracle/bounds.rs"));
 include!(concat!(env!("PORT_DIR"), "/oracle/paths.rs"));
-mod k {
+pub(crate) mod k {
     include!(env!("BINDINGS"));
 }
 use std::collections::{BTreeMap, BTreeSet};

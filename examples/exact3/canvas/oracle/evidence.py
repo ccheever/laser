@@ -26,7 +26,8 @@ evidence={'crate':crate,'exact3_pin':os.environ['EXACT3_PIN'],
  '3':{'commands':[],'tests':0,'status':'not claimed'}}}
 assert evidence['rungs']['2']['wasm_tests']==n
 math={}
-for line in (work/'math.log').read_text().splitlines():
+assert any(' generated inputs each:' in line and int(line.split()[0]) >= 1000000 for line in evidence['rungs']['2']['native_differential'])
+for line in (row.rstrip() for name in ('math.log','check.err') for row in (work/name).open()):
  if not line.startswith('math\t'): continue
  _,name,ulp=line.split('\t')
  group=math.setdefault(name,dict(inputs=0,differing=0,max_ulp=0,class_mismatch=0))
@@ -44,6 +45,10 @@ for package in ['exact-'+crate,os.environ['DEPENDENT']]:
  for state in ['passed','ignored']:
   integration[state][package]=sum(map(int,re.findall(r'test result: ok\..*?([0-9]+) '+state,log)))
  assert integration['passed'][package]>0 and 'test result: FAILED' not in log
+assert 'test port_probe::compare_original ... ok' in (work/('exact-'+crate+'.integration')).read_text()
+integration['supplemental_in_passed']=['port_probe::compare_original']
+integration['commands'].append('python3 oracle/trace.py verify '+crate+' (one seeded early return per site)')
+integration['bypass_faults']=json.loads((work/'trace.json').read_text())
 evidence['rungs']['3']=integration
 evidence['private_regressions']=regressions(src,work,k)
 (work/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')

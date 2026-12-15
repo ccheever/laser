@@ -1,0 +1,7 @@
+file	line	was	became	reason
+values.lsrk	170	<	<=	A successful base_quote always emits two delimiters, so zero is unreachable.
+faces.lsrk	25	<	<=	A plan with exactly eight header words contains no type. Both paths reject it with -2.
+faces.lsrk	89	<	<=	An eight-word header has no tool rows and both paths return -2.
+faces.lsrk	119	<	<=	Every successful type spelling emits at least one byte, even the empty record prints two braces.
+faces.lsrk	132	<	<=	Canonical JSON of every possible face has strictly positive length.
+faces.lsrk	135	false	true	The signature object has exactly six fixed keys, none named digest. Only that top-level key is affected.

@@ -1,0 +1,120 @@
+// The origin is optional. An invalid initial host sample adopts the
+// unadjusted host epoch, while later invalid samples preserve last_ms.
+fn ai_finite(x: f64) -> bool:
+	return (f64_to_bits(x)&0x7ff0000000000000)!=0x7ff0000000000000
+
+@export_abi
+pub fn ai_needs_origin(last: f64) -> bool:
+	return last>0.0
+
+@export_abi
+pub fn ai_origin(host, local: f64, edit origin: Slice[u64]) -> bool:
+	if origin.len==0 or not ai_finite(host): return false
+	origin[0]=f64_to_bits(host-local)
+	return true
+
+@export_abi
+pub fn ai_translate(value, origin: f64, aligned, to_host: bool) -> f64:
+	if not aligned: return value
+	if to_host: return value+origin
+	return value-origin
+
+@export_abi
+pub fn ai_sample(last, value, origin: f64, aligned: bool) -> f64:
+	let raw=ai_translate(value:, origin:, aligned:, to_host: false)
+	if not ai_finite(raw) or not (raw>last): return last
+	return raw
+
+@export_abi
+pub fn ai_height(height: f64) -> f64:
+	if height>200.0: return height
+	return 200.0
+
+// Validate before asking the worker to coalesce. 1 ordinary post,
+// 2 post with a wake on pressure, 0 invalid.
+@export_abi
+pub fn ai_scroll(offset, maximum: f64, appkit, completed: bool) -> u32:
+	if not ai_finite(offset) or not ai_finite(maximum) or maximum<0.0: return 0
+	if appkit and not completed: return 2
+	return 1
+
+// Report a transient refusal without replacing the sticky error. Code 3
+// publishes the offset and arms the next take, 2 only publishes the offset.
+@export_abi
+pub fn ai_after_scroll(verdict: u32, appkit, completed, had: bool, previous, offset, height: f64) -> i32:
+	if verdict==AI_FULL and not completed:
+		if appkit: return 0
+		return 1
+	if verdict!=AI_ACCEPTED: return -1
+	if appkit: return 1
+	let delta=offset-previous
+	let bound=height*3.0
+	if had and (delta>bound or delta<0.0-bound): return 3
+	return 2
+
+// Sorted set. Input rows are (node, present) in publication order,
+// including removals first. Reserve a slot per possible addition before
+// touching live storage. A short loan returns -1 and leaves it unchanged.
+@export_abi
+pub fn ai_nodes(edit live: Slice[u32], count: u32, whole: bool, changes: Slice[u32]) -> i64:
+	facets fuel
+	var n=count
+	if whole: n=0
+	if n>live.len or (changes.len&1)!=0: return -1
+	let size=changes.len/2
+	if size>live.len-n: return -1
+	for row in 0..<size:
+		let node=changes[row*2]
+		let add=changes[(row*2)+1]!=0
+		var lo: u32=0
+		var hi=n
+		while lo<hi:
+			let mid=lo+((hi-lo)/2)
+			if live[mid]<node: lo=mid+1
+			else: hi=mid
+		if lo<n and live[lo]==node:
+			if not add:
+				n=n-1
+				for i in lo..<n: live[i]=live[i+1]
+		else:
+			if add:
+				var j=n
+				while j>lo:
+					live[j]=live[j-1]
+					j=j-1
+				live[lo]=node
+				n=n+1
+	return as_i64(n)
+
+@export_abi
+pub fn ai_wait(now, limit, seen, published: u64, closed: bool) -> u32:
+	if now>=limit or closed: return 0
+	if seen!=published: return 1
+	return 2
+
+@export_abi
+pub fn ai_notification(verdict: u32, calls: bool) -> bool:
+	if verdict==AI_ACCEPTED or verdict==AI_QUEUED or verdict==AI_IDLE or verdict==AI_DROPPED or verdict==AI_STALE or verdict==AI_GONE: return false
+	if calls and verdict==14: return false
+	return true
+
+@export_abi
+pub fn ai_input(explicit_id, visible_id: bool) -> u32:
+	if explicit_id: return 1
+	if visible_id: return 2
+	return 0
+
+@export_abi
+pub fn ai_signal(before: u64, admitted: bool) -> u64:
+	if admitted: return before+1
+	return before
+
+@export_abi
+pub fn ai_edit(sequence, through: u64) -> bool:
+	return sequence>through
+
+@export_abi
+pub fn ai_measure(kind, definite: u32) -> u32:
+	if kind==1: return 0
+	if kind==2: return 0x7f800000
+	return definite

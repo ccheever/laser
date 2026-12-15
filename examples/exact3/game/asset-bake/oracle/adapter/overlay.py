@@ -22,8 +22,16 @@ def siblings(parent, exclude):
 
 
 siblings('', {'game', 'target', '.git'})
-siblings('game', {'asset-bake', 'target', 'Cargo.toml', 'Cargo.lock'})
+siblings('game', {'scene-text', 'asset-bake', 'target', 'Cargo.toml', 'Cargo.lock'})
 game = dst / 'game'
+# Cargo normalizes manifest paths with .. before opening them. A symlink
+# here would put the nested look-build manifests under the reference tree.
+scene = game / "scene-text"
+if scene.is_symlink():
+    scene.unlink()
+elif scene.exists():
+    shutil.rmtree(scene)
+shutil.copytree(root/'game/scene-text', scene)
 for name in ['Cargo.toml', 'Cargo.lock']:
     shutil.copyfile(root / 'game' / name, game / name)
 ref = root / 'game/asset-bake'
@@ -88,5 +96,36 @@ replace('settings.rs', '    pub fn resolved', '\n}\n', """
         let mut result = [0;4];
         let n = ab_bridge::ab_resolved(&tags,&mut result).unwrap();
         result[..n as usize].iter().map(|&v|[Rgba8,Astc4x4,Astc8x8,Bc7][v as usize]).collect()
+    }
+""")
+shutil.copy(here/'document.rs',src/'gltf_document.rs')
+replace('gltf_json.rs','pub(crate) fn parse',None,'pub(crate) use crate::gltf_document::parse;')
+shutil.copy(here/'accessor.rs',src/'gltf_accessor.rs')
+j=src/'gltf_json.rs'
+j.write_text(j.read_text().replace('enum Json {','enum Json {\n    Document(Box<Json>, Vec<u32>, Vec<u8>),').replace(
+    'Self::Object(rows) => rows','Self::Document(root, _, _) => root.get(key),\n            Self::Object(rows) => rows'))
+replace('settings.rs','#[derive(Clone, Debug, PartialEq)]\nenum Tok',None,(here/'settings.rs').read_text())
+replace('gltf_animation_budget.rs','use crate::gltf_accessor::Accessor;', 'use crate::gltf_json::Json;', '')
+replace('gltf_animation_budget.rs','    fn charge(',None,(here/'budget.rs').read_text())
+replace('model_picture.rs','pub fn transcode_record_to_astc4x4','/// Builds a deduplicated',(here/'transcode.rs').read_text())
+replace('compress.rs','/// ASTC 2D LDR block','/// KTX2 12-byte','')
+replace('compress.rs','const VK_FORMAT_BC7_UNORM_BLOCK',None,(here/'blocks.rs').read_text()+(here/'ktx.rs').read_text())
+replace('compress.rs','use exact_game_asset::model_picture::','/// Monotonic','use exact_game_asset::model_picture::Encoding;')
+replace('model_picture.rs','pub(crate) fn build_rgba_chain','fn picture_fault',(here/'resample.rs').read_text())
+replace('model_picture.rs','fn first_level','pub fn transcode_record_to_astc4x4','')
+replace('model_picture.rs','use exact_game_asset::model_picture::','use exact_game_asset::AssetBundle;', 'use exact_game_asset::model_picture::{self, Encoding};')
+replace('model_picture.rs','use exact_game_core::math;','/// Decodes a PNG once','')
+replace('disk.rs','/// A temporary file', '/// A bake on a directory, made','')
+replace('disk.rs','pub fn write_dir_between(', '/// Bakes the files under `assets` into',(here/'publish.rs').read_text())
+replace('disk.rs','    for row in bytes.chunks_exact(24)', '    memo\n}',"""
+    let mut index=0;
+    let mut words=[0;3];
+    let mut name=[0;24];
+    while ab_bridge::ab_memo_row(&bytes,index,&mut words,&mut name).unwrap(){
+        index+=1;
+        if let Ok(record)=std::fs::read(out.join(std::str::from_utf8(&name).unwrap())){
+            let [key,digest,size]=words;
+            memo.0.insert(key,Made{digest,clips:vec![],source:[size as u32,(size>>32) as u32],record:record.into()});
+        }
     }
 """)

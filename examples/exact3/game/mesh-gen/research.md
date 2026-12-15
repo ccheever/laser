@@ -46,7 +46,11 @@ adapter translates it to the caller's offset. The full check also
 forces three-vertex chunks against the stock transcript. The practical
 size still depends on host memory. No 17 GiB allocation was attempted.
 
-See oracle/km.tsv and mutation-survivors.tsv for the generated scan.
+The scan initially accepted an unconditional return on the first
+triangle. test_later_triangle checks the error code and ordinal for a
+second triangle with zero area or a bad index. The recorded edit failed
+on replay. Of 160 edits, 143 were refused including this follow-up.
+See oracle/km.tsv and mutation-survivors.tsv for the other 17.
 Private success sentinels do not control publication. K validates both
 emitted counts against the requested tail. The tests cover the axis and
 transport cutoffs, leaf clamping, individual storage shortages, incomplete
@@ -73,14 +77,14 @@ storm 320x180 metrics: FrameMetrics { mean_luma: 110.14772, p5: 35.0, p50: 104.0
 ## Baseline and evidence
 
 Six alternating optimized pairs had equal checksums. Median Rust time was
-13.561 ms and K time was 11.938 ms. Median process peak RSS was
-2176 KiB for Rust and 2048 KiB for K. This shared machine
+39.791 ms and K time was 37.056 ms. Median process peak RSS was
+2176 KiB for Rust and 2112 KiB for K. This shared machine
 was under variable load. These measurements do not isolate heap allocation.
 See oracle/bench.csv for every observation.
 
-Both Lean builds reported 403 approved and 100 residual sites each.
-All 62 groups passed the release, forced-check sanitizer and Pilot
-comparison and ran again on Wasm. All 20 targeted mutations were
+Both Lean builds reported 425 approved and 106 residual sites each.
+All 71 groups passed the release, forced-check sanitizer and Pilot
+comparison and ran again on Wasm. All 26 targeted mutations were
 rejected by Wasm replay. The evidence includes the compiler and Rust version
 for this run. Record arguments and floating fields still require joining
 sources across both targets.

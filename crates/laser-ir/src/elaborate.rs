@@ -346,6 +346,17 @@ impl<'a> Elaborator<'a> {
         });
     }
 
+    pub(crate) fn reject_unresolved(&mut self, span: Span) {
+        if !self.diags.iter().any(|d| d.severity == Severity::Error) {
+            self.err(
+                "LSR0105",
+                span,
+                "unsupported K expression has no executable value",
+                None,
+            );
+        }
+    }
+
     fn elaborate_file(&mut self, file: &FileAst) -> IrModule {
         // @ref LLP 0041#exact3-correctness-reports — all passes must see the
         // same first declaration. Replacing only the name lookup can pair
@@ -452,6 +463,18 @@ impl<'a> Elaborator<'a> {
                 Item::Sum(s) => {
                     let id = self.sum_by_name[&s.name];
                     let mut variants = Vec::new();
+                    // @ref LLP 0043.012#scope — payloads have no K foreign mirror.
+                    if self.k_imports
+                        && (s.is_pub || !s.attrs.is_empty())
+                        && s.variants.iter().any(|v| !v.fields.is_empty())
+                    {
+                        self.err(
+                            "LSR0105",
+                            s.span,
+                            "a K sum with payloads must be private",
+                            None,
+                        );
+                    }
                     if s.variants.is_empty() {
                         self.err("LSR0102", s.span, "a sum needs at least one variant", None);
                     }
@@ -553,6 +576,22 @@ impl<'a> Elaborator<'a> {
             }
         }
 
+        if self.k_imports {
+            for i in 0..self.records.len() {
+                let rec = &self.records[i];
+                if rec.fields.iter().any(
+                    |f| matches!(f.ty, Ty::Sum(id) if !self.sums[id.0 as usize].is_fieldless()),
+                ) {
+                    self.err(
+                        "LSR0105",
+                        rec.span,
+                        "private payloads cannot be stored in records or slabs",
+                        None,
+                    );
+                }
+            }
+        }
+
         // Pass 2.5: finalize aggregate topological order, layout, and compositional ownership
         // BEFORE elaborating function bodies!
         let aggregate_order = crate::aggregates::resolve_aggregates(
@@ -636,6 +675,15 @@ impl<'a> Elaborator<'a> {
     }
 
     pub(crate) fn resolve_type(&mut self, te: &TypeExpr, mode: ParamMode) -> Ty {
+        self.resolve_binding_type(te, mode, false)
+    }
+
+    pub(crate) fn resolve_binding_type(
+        &mut self,
+        te: &TypeExpr,
+        mode: ParamMode,
+        local: bool,
+    ) -> Ty {
         if let TypeExpr::Named { args, span, .. } = te {
             if self.target.is_some() && args.iter().any(|arg| matches!(arg, TypeExpr::Named { name, .. } if name == "usize")) {
                 self.err("LSR0105", *span, "usize container elements are unsupported", None);
@@ -684,6 +732,23 @@ impl<'a> Elaborator<'a> {
                             // @ref LLP 0040.002#editable-records — never default a row to bytes.
                             Ty::Record(id) if mode == ParamMode::InOut => {
                                 return Ty::RowEdit(id);
+                            }
+                            // @ref LLP 0040.002.000#trial-contract — only ordinary K
+                            // row inputs share the existing natural-stride reader.
+                            Ty::Record(id)
+                                if self.k_imports && name == "Slice" && mode == ParamMode::In =>
+                            {
+                                if self.records[id.0 as usize].layout_kind == LayoutKind::SlabIbslV1
+                                {
+                                    self.err(
+                                        "LSR0102",
+                                        *span,
+                                        "Slice requires an ordinary row",
+                                        Some("Use SlabView for a slab declaration."),
+                                    );
+                                    return Ty::Hole;
+                                }
+                                return Ty::SlabView(id);
                             }
                             Ty::Record(_) => {
                                 self.err("LSR0102", *span, "a record element type needs edit rows: Slice[Row] or a read-only SlabView[Row]",
@@ -789,10 +854,11 @@ impl<'a> Elaborator<'a> {
                     // A fixed array promises the requested inline layout. Never silently
                     // clamp a named constant or replace a record with bytes.
                     let elem = match args.first().map(|a| self.resolve_type(a, ParamMode::In)) {
-                        Some(Ty::Scalar(s)) if args.len() == 2 => s,
+                        Some(t @ Ty::Scalar(_)) if args.len() == 2 => t,
+                        Some(t @ Ty::Record(_)) if local && self.k_imports && args.len() == 2 => t,
                         _ => {
                             self.err("LSR0102", *span, "FixedArray requires a scalar element type and a length", None);
-                            ScalarTy::U8
+                            Ty::Scalar(ScalarTy::U8)
                         }
                     };
                     let n = match args.get(1) {
@@ -809,7 +875,11 @@ impl<'a> Elaborator<'a> {
                         self.err("LSR0102", *span, "FixedArray[T, N] requires positive integer length N <= 1048576", None);
                         1
                     });
-                    Ty::FixedArray { elem, len }
+                    match elem {
+                        Ty::Scalar(elem) => Ty::FixedArray { elem, len },
+                        Ty::Record(row) => Ty::FixedRows { row, len },
+                        _ => Ty::Hole,
+                    }
                 }
                 "ViewBundle" => Ty::ViewBundle,
                 other => {
@@ -850,7 +920,14 @@ impl<'a> Elaborator<'a> {
         }
         if let Ty::Sum(id) = ty {
             let s = &self.sums[id.0 as usize];
-            if s.is_fieldless() && (!s.is_pub || mode != ParamMode::In) {
+            if self.k_imports && !s.is_fieldless() {
+                self.err(
+                    "LSR0105",
+                    span,
+                    "a private payload cannot cross a public or ABI boundary",
+                    None,
+                );
+            } else if s.is_fieldless() && (!s.is_pub || mode != ParamMode::In) {
                 self.err("LSR0105", span,
                     format!("exported outcome `{}` must be a public sum passed by value", s.name),
                     Some("Declare a pub sum and return the updated outcome instead of editing it.".into()));
@@ -968,7 +1045,8 @@ fn needs_named_args(params: &[(String, ParamMode, Ty, bool)]) -> bool {
 pub(crate) struct FnElab<'a, 'b> {
     pub(crate) elab: &'a mut Elaborator<'b>,
     pub(crate) locals: Vec<LocalDecl>,
-    pub(crate) scopes: Vec<BTreeMap<String, LocalId>>,
+    // A compatibility unit binding shadows outer values without an IR local.
+    pub(crate) scopes: Vec<BTreeMap<String, Option<LocalId>>>,
     pub(crate) ret_ty: Ty,
     pub(crate) tmp_counter: u32,
     pub(crate) in_contract: bool,

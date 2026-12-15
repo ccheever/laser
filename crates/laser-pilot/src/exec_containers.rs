@@ -26,8 +26,8 @@ impl<'a> PilotState<'a> {
                 let idx = self.eval_int_traced(index, f, env)?;
                 let w = *width as i128;
                 let op_name = if *width == 32 { "v256_load_u" } else { "v128_load_u" };
-                let out_val = match &env[slice.0 as usize] {
-                    Val::Bytes(b) => {
+                let out_val = match env[slice.0 as usize].bytes() {
+                    Some(b) => {
                         let end = idx.checked_add(w).unwrap_or(i128::MAX);
                         if idx < 0 || end > b.len() as i128 {
                             self.last_trap_site = Some(*site_id);

@@ -1,0 +1,82 @@
+fn plan_sites_observe(s: PlanWriteSites, work: Arena[u64], edit r: PlanReader, data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if plan_write_sites_len(s)!=plan_reader_u32(edit r:, data:): return false
+	if plan_write_sites_visits(sites: s, work:)!=plan_reader_u64(edit r:, data:): return false
+	return plan_write_sites_encodes(sites: s, work:)==plan_reader_u64(edit r:, data:)
+
+fn plan_sites_trace(n: u32, edit r: PlanReader, data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var work: Arena[u64]=arena_new(0)
+	var rows: Arena[PlanWriteSite]=arena_new(0)
+	for i in 0..<n:
+		let row=PlanWriteSite(action: i, statement_offset: i+7, operation: 1, argument: PlanCode(offset: 2*i, len: 3), result: 13, pending: PLAN_NONE)
+		if not rows.push(row): return false
+	let a=plan_write_sites_from(rows: PlanRange(start: 0, len: n), charged: true, edit work:)
+	if plan_write_sites_is_empty(a)!=(n==0): return false
+	if not plan_sites_observe(s: a, work:, edit r:, data:): return false
+	let b=plan_write_sites_clone(sites: a, edit work:, edit rows:)
+	if not plan_sites_observe(s: b, work:, edit r:, data:): return false
+	if not plan_write_sites_equal(a:, b:, edit work:, rows:): return false
+	if not plan_sites_observe(s: a, work:, edit r:, data:): return false
+	if not plan_write_sites_charge_encode(sites: b, edit work:): return false
+	if not plan_sites_observe(s: a, work:, edit r:, data:): return false
+	if n>0:
+		let at=plan_write_sites_access(sites: b, edit work:)
+		var item=rows.at(at.start)
+		item.result=PLAN_NONE
+		rows[at.start]=item
+		if plan_write_sites_equal(a:, b:, edit work:, rows:): return false
+	if not plan_sites_observe(s: b, work:, edit r:, data:): return false
+	let iter=plan_write_sites_iter(sites: a, edit work:, rows:)
+	if iter.front!=0 or iter.back!=n: return false
+	if not plan_sites_observe(s: b, work:, edit r:, data:): return false
+	if plan_write_sites_access(sites: b, edit work:).len!=n: return false
+	if not plan_sites_observe(s: a, work:, edit r:, data:): return false
+	var edited=plan_write_sites_clone(sites: a, edit work:, edit rows:)
+	var candidate: Arena[PlanWriteSite]=arena_new(0)
+	if not plan_write_sites_edit(sites: edited, edit work:, rows:, edit candidate:): return false
+	let extra=PlanWriteSite(action: n, statement_offset: 7, operation: 2, argument: PlanCode(offset: 2*n, len: 3), result: PLAN_NONE, pending: PLAN_NONE)
+	if not candidate.push(extra): return false
+	if not plan_write_sites_publish(edit sites: edited, edit rows:, edit candidate:): return false
+	if candidate.len!=0 or not plan_sites_observe(s: edited, work:, edit r:, data:): return false
+	let part=plan_write_sites_access(sites: edited, edit work:)
+	if part.len!=n+1 or rows.at(part.start+n).action!=n: return false
+	if not plan_sites_observe(s: a, work:, edit r:, data:): return false
+	if not plan_write_sites_edit(sites: edited, edit work:, rows:, edit candidate:): return false
+	candidate.clear()
+	if not plan_write_sites_publish(edit sites: edited, edit rows:, edit candidate:): return false
+	if not plan_sites_observe(s: edited, work:, edit r:, data:): return false
+	return plan_write_sites_len(a)==n
+
+pub fn test_plan_collection_sites() -> bool:
+	facets no_gc, fuel
+	var r=plan_sticky_new(plan_reader_new())
+	let data=PLAN_SITE_TRACE
+	if not plan_sites_trace(n: 0, edit r:, data:): return false
+	if not plan_sites_trace(n: 1, edit r:, data:): return false
+	if not plan_sites_trace(n: 2, edit r:, data:): return false
+	if not plan_sites_trace(n: 7, edit r:, data:): return false
+	if not plan_sites_trace(n: 23, edit r:, data:): return false
+	return not plan_sticky_failed(r) and plan_reader_is_empty(r:, data:)
+
+pub fn test_plan_collection_work_bounds() -> bool:
+	facets no_gc, fuel
+	var work: Arena[u64]=arena_new(0)
+	var rows: Arena[PlanWriteSite]=arena_new(0)
+	let range=PlanRange(start: 0, len: 2)
+	let plain=plan_write_sites_from(rows: range, charged: false, edit work:)
+	if plan_write_sites_access(sites: plain, edit work:).len!=2: return false
+	if not plan_write_sites_charge_encode(sites: plain, edit work:): return false
+	if work.len!=0 or plan_write_sites_visits(sites: plain, work:)!=0 or plan_write_sites_encodes(sites: plain, work:)!=0: return false
+	let invalid=PlanWriteSites(rows: range, work: 0)
+	if plan_write_sites_charge_encode(sites: invalid, edit work:): return false
+	if plan_write_sites_access(sites: invalid, edit work:).start!=PLAN_NONE: return false
+	if plan_write_sites_clone(sites: invalid, edit work:, edit rows:).rows.start!=PLAN_NONE: return false
+	if plan_write_sites_equal(a: invalid, b: invalid, edit work:, rows:): return false
+	let first=plan_write_sites_from(rows: range, charged: true, edit work:)
+	let next=plan_write_sites_from(rows: range, charged: true, edit work:)
+	work[0]=18446744073709551615
+	work[1]=18446744073709551615
+	if not plan_write_sites_charge_encode(sites: first, edit work:): return false
+	if plan_write_sites_access(sites: first, edit work:).len!=2: return false
+	return work.len==4 and work.at(0)==1 and work.at(1)==0 and next.work==2 and work.at(2)==0 and work.at(3)==0

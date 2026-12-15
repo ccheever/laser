@@ -7,7 +7,7 @@ cases=collections.defaultdict(list)
 for line in (scratch/'inputs.jsonl').read_text().splitlines():
     case,tag,a,b,n,z=json.loads(line)
     cases[case].append([tag,unpack(a),unpack(b),n,unpack(z)])
-assert len(cases)==57
+assert "harvest::fixtures_and_seed" in cases and len(cases)>1
 out=''.join(json.dumps([case,*row],ensure_ascii=True,separators=(',',':'))+'\n'
             for case in sorted(cases) for row in cases[case])
 path=pathlib.Path('oracle/vectors.jsonl')

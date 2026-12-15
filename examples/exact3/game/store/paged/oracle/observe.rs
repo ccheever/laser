@@ -1,0 +1,70 @@
+use exact_game_data::encode;
+use exact_game_store::{paged_text, PagedDifference, PagedVec};
+fn text(keyed: bool, present: bool, s: &str) {
+    let mut bytes = [0u8; 16];
+    bytes[..s.len()].copy_from_slice(s.as_bytes());
+    print!("pagetext,{},{},{}", keyed as u32, present as u32, s.len());
+    for v in bytes.chunks_exact(4) {
+        print!(",{}", u32::from_le_bytes(v.try_into().unwrap()));
+    }
+    println!();
+}
+pub fn observe() {
+    for n in [0, 1, 2, 63, 64, 65, 511, 512, 513, 600, 1024, 1025] {
+        let a: PagedVec<u32> = (0..n).collect();
+        for op in 0..4 {
+            if n == 0 && op == 2 {
+                continue;
+            }
+            let mut b = a.clone();
+            match op {
+                1 => b = (0..n).collect(),
+                2 => *b.get_mut(n - 1).unwrap() = u32::MAX,
+                3 => {
+                    b.push(n);
+                }
+                _ => {}
+            }
+            a.work().reset();
+            let mut list = Vec::new();
+            a.differing_rows(&b, |i| list.push(i));
+            let probes = a.work().counters().row_marks_probed();
+            let first = a.first_difference(&b).unwrap_or(u32::MAX);
+            assert_eq!(list.first().copied().unwrap_or(u32::MAX), first);
+            assert_eq!(a.first_difference(&b), b.first_difference(&a));
+            let path = PagedDifference::vector(&a, &b, vec![12, 1]);
+            assert_eq!(
+                path.as_ref().map(|v| v.field.clone()),
+                list.first().map(|&i| vec![12, 1, i])
+            );
+            println!("pagewalk,{n},{op},{probes},{first},{}", list.len());
+        }
+    }
+    for x in [
+        0,
+        0x8000_0000,
+        0x7f80_0000,
+        0x7fc0_1000,
+        0xff80_0001,
+        1,
+        0xffff_ffff,
+    ] {
+        for y in [0, 0x8000_0000, 0x7fc0_0000, 0xff80_0001, 1, 0xffff_ffff] {
+            let (x, y) = (f32::from_bits(x), f32::from_bits(y));
+            let a: PagedVec<f32> = [x].into_iter().collect();
+            let b: PagedVec<f32> = [y].into_iter().collect();
+            let bits = |v: f32| u32::from_le_bytes(encode(&v).try_into().unwrap());
+            println!(
+                "pagebytes,{},{},{}",
+                bits(x),
+                bits(y),
+                u32::from(a.first_difference(&b).is_some())
+            );
+        }
+    }
+    let d = PagedDifference::keyed(vec![7], (&42u32, Some(&7u32)), (&42u32, None));
+    text(true, true, &d.a);
+    text(true, false, &d.b);
+    text(false, true, &paged_text(Some(&7u32)));
+    text(false, false, &paged_text::<u32>(None));
+}

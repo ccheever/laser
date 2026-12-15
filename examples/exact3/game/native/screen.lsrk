@@ -1,0 +1,46 @@
+// Native admission. Absence of a driver id always refuses the adapter.
+// The population contains packed vendor, device, kind, driver rows.
+@export_abi
+pub fn gn_vulkan_measured(reported: bool, candidate, population: Slice[u32]) -> bool:
+	if not reported or candidate.len!=4 or population.len%4!=0: return false
+	for i in 0..<population.len/4:
+		var same=true
+		for j in 0..<4:
+			if population[4*i+j]!=candidate[j]: same=false
+		if same: return true
+	return false
+
+@export_abi
+pub fn gn_metal_admit(made, apple: bool) -> u32:
+	if not made: return 2
+	if not apple: return 1
+	return 0
+
+// Request 1 attach, 2 read the surface, 3 query the current drawable,
+// 4 query pacing, 5 restart the link and 6 acquire. Results 10..14
+// correspond to shown, again, lost, device loss, and acquire error.
+@export_abi
+pub fn gn_prepare(request, reply: u32, lost, read, expired: bool) -> u32:
+	if request==0:
+		if lost: return 13
+		return 1
+	if request==1:
+		if reply==0:
+			if expired: return 12
+			return 11
+		if read: return 2
+		return 3
+	if request==2: return 3
+	if request==3:
+		if reply==1: return 10
+		return 4
+	if request==4:
+		if reply==1: return 12
+		if reply==2: return 5
+		return 6
+	if request==5: return 6
+	if request==6:
+		if reply==1: return 10
+		if reply==0: return 11
+		if lost: return 13
+	return 14

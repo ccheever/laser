@@ -6,7 +6,7 @@
   "rust": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "compiler_sha256": "3e03256ac2f69c817556f71294c0e8d42bf2496925555f6ff98c8bc654693062",
-  "source_sha256": "2e1da20156f24c8ad07dc72877980f80ee325c5cbaed0e82711c5df09489632d",
+  "source_sha256": "51bf409f943ce4bf0a22c62a2ddb608034e50ca58130067d44ca976c2e6f1cc2",
   "vectors_sha256": "68c7698e4c8b94541ed604c207b35f4a5df40c8036d6c709bdd51f33dfa7f85c",
   "rung1": {
     "commands": [
@@ -14,7 +14,7 @@
       "laser build catalog.lsrk --release --lean --static-lib libcatalog.a",
       "laser build suite.lsrk --target=wasm32 --release --lean --wasm-export laser_test_cl_tags_* (each test)"
     ],
-    "approved": 874,
+    "approved": 877,
     "residual": 630
   },
   "rung2": {
@@ -26,10 +26,44 @@
       "./generate",
       "laser test test.lsrk",
       "node oracle/wasm.js 228",
-      "laser test mutant.lsrk"
+      "laser test mutant.lsrk",
+      "./generate <entry> for each instrumented binding"
     ],
     "tests": 228,
     "wasm_tests": 228,
+    "generated": {
+      "descriptors": 1000000,
+      "valued": 1000000,
+      "spelling": 1000000,
+      "roles": 1000000,
+      "validation": 1000000,
+      "invalid": 1000000,
+      "trees": 1000000,
+      "skipped_entries_refused": [
+        "cl_roles_check",
+        "cl_spelling_similar_attr",
+        "cl_spelling_similar_tag",
+        "cl_tags_attr",
+        "cl_tags_attr_valued",
+        "cl_tags_check_exclusion",
+        "cl_tags_entry",
+        "cl_tags_flex_container",
+        "cl_tags_host_transform_recipients",
+        "cl_tags_html_tag",
+        "cl_tags_link_color",
+        "cl_tags_link_colour",
+        "cl_tags_multicol_on_flex",
+        "cl_tags_paragraph",
+        "cl_tags_prop_ty",
+        "cl_tags_renamed",
+        "cl_tags_requires_authored_value",
+        "cl_tags_rows",
+        "cl_tags_style",
+        "cl_tags_tag",
+        "cl_tags_validate_list",
+        "cl_tags_value_admission"
+      ]
+    },
     "mutations_refused": 76,
     "vectors": {
       "host": 20,
@@ -49,14 +83,6 @@
       "para": 9,
       "spell": 102,
       "role": 162
-    },
-    "generated": {
-      "descriptors": 1000000,
-      "valued": 1000000,
-      "spelling": 1000000,
-      "roles": 1000000,
-      "validation": 1000000,
-      "invalid": 1000000
     }
   }
 }

@@ -85,3 +85,9 @@ record JvRow:
 	count: u32
 	live: bool
 
+
+record JvSearch:
+	lo: u32
+	hi: u32
+	slot: u32
+	action: u32

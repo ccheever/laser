@@ -18,6 +18,6 @@ while IFS= read -r path; do files+=("$path"); done < join
 if (( $# )); then files=("$@"); fi
 status=0
 for file in "${files[@]}"; do
-    kmutate "$file" --root . --run 'bash oracle/mutation-check.sh' --max "${SAMPLE_SIZE:-6}" --jobs "${SAMPLE_JOBS:-2}" --out "$work/$file.tsv" || status=$?
+    kmutate "$file" --root . --run 'bash oracle/mutation-check.sh' --seed "${SAMPLE_SEED:-1}" --max "${SAMPLE_SIZE:-6}" --jobs "${SAMPLE_JOBS:-2}" --out "$work/$file.tsv" || status=$?
 done
 exit "$status"

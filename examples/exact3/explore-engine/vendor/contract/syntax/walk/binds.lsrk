@@ -5,3 +5,31 @@ pub fn cs_binds_is_empty(names, single, index: u32, ranges: Slice[u32]) -> bool:
   if single!=CS_NONE or index!=CS_NONE: return false
   if names==CS_NONE: return true
   return ranges[names*2]==ranges[names*2+1]
+
+@export_abi
+pub fn cs_binds_at(names, single, index, at: u32, ranges, edges: Slice[u32]) -> u32:
+  var n: u32=0
+  if single!=CS_NONE:
+    if at==0: return single
+    n=1
+  if names!=CS_NONE:
+    let lo=ranges[names*2]
+    n=ranges[names*2+1]-lo
+    if at<n: return edges[lo+at]
+  if at==n: return index
+  return CS_NONE
+
+// Both text loans are UTF-8 by construction. Compare spelling, since
+// identical source names need not share a range.
+@export_abi
+pub fn cs_binds_contains(names, single, index: u32, ranges, edges: Slice[u32], text, needle: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var i: u32=0
+  while true:
+    let id=cs_binds_at(names:, single:, index:, at: i, ranges:, edges:)
+    if id==CS_NONE: break
+    let pos=ranges[id*2]
+    if ranges[id*2+1]-pos==needle.len:
+      if text.eq_at(pos, needle): return true
+    i+=1
+  return false

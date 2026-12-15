@@ -123,7 +123,7 @@ pub enum PureExpr {
     },
     /// Zero-initialized inline fixed array `fixed_new()` (`FixedArray[T, N]`).
     FixedZero {
-        elem: ScalarTy,
+        elem: Ty,
         len: u32,
         span: Span,
     },
@@ -165,9 +165,10 @@ impl PureExpr {
             Self::Cast { to, .. } => Ty::Scalar(*to),
             Self::RecordLit { record, .. } => Ty::Record(*record),
             Self::SumLit { sum, .. } => Ty::Sum(*sum),
-            Self::FixedZero { elem, len, .. } => Ty::FixedArray {
-                elem: *elem,
-                len: *len,
+            Self::FixedZero { elem, len, .. } => match *elem {
+                Ty::Scalar(elem) => Ty::FixedArray { elem, len: *len },
+                Ty::Record(row) => Ty::FixedRows { row, len: *len },
+                _ => Ty::Hole,
             },
             Self::Hole { expected, .. } => *expected,
             Self::ErrorWrap { .. } => Ty::Hole,
@@ -218,6 +219,9 @@ pub enum IrStmt {
         base: LocalId,
         record: RecordId,
         field_idx: u32,
+        /// Further (parent type, field index) pairs in traversal order.
+        /// Ownership checks conservatively lock the first field.
+        nested: Vec<(RecordId, u32)>,
         value: PureExpr,
         span: Span,
     },
@@ -267,6 +271,13 @@ pub enum IrStmt {
         writable: bool,
         unchecked: bool,
         site_id: u32,
+        span: Span,
+    },
+    /// @ref LLP 0041.007#scope — loan of the current initialized byte prefix.
+    ArenaAsSlice {
+        dst: LocalId,
+        arena: LocalId,
+        writable: bool,
         span: Span,
     },
     /// `dst = fixed_arr.as_slice()` / `fixed_arr.as_mut_slice()`: zero-check lexical view (`dst.len == N`).
@@ -621,6 +632,7 @@ impl IrModule {
     }
 
     pub fn validate_record_slots(&self) -> Result<(), String> {
+        self.validate_k_matches()?;
         let check = |ty| {
             if let Ty::Record(id) = ty {
                 if RecordDef::resolved(&self.records, id).is_none() {
@@ -639,6 +651,80 @@ impl IrModule {
             check(f.ret_ty)?;
             for (_, _, ty, _) in &f.params {
                 check(*ty)?;
+            }
+        }
+        Ok(())
+    }
+
+    /// @ref LLP 0043.012#second-revision — typed K matches reach the same
+    /// coverage and binding checks at the proof and emission boundaries.
+    pub fn validate_k_matches(&self) -> Result<(), String> {
+        if !self.closed_calls || self.sums.is_empty() {
+            return Ok(());
+        }
+        for f in &self.functions {
+            let invalid = || format!("{}: invalid K match in {}", self.name, f.name);
+            let mut work = vec![&f.body];
+            let mut bound = std::collections::BTreeSet::new();
+            while let Some(body) = work.pop() {
+                for stmt in body {
+                    match stmt {
+                        IrStmt::If {
+                            then_body,
+                            else_body,
+                            ..
+                        } => work.extend([then_body, else_body]),
+                        IrStmt::While { body, .. }
+                        | IrStmt::ForCounted { body, .. }
+                        | IrStmt::WithLock { body, .. } => work.push(body),
+                        IrStmt::SwitchInt { arms, default, .. } => {
+                            work.push(default);
+                            work.extend(arms.iter().map(|a| &a.body));
+                        }
+                        IrStmt::Match {
+                            scrutinee,
+                            sum,
+                            arms,
+                            ..
+                        } => {
+                            let def = self.sums.get(sum.0 as usize).ok_or_else(invalid)?;
+                            if def.id != *sum
+                                || scrutinee.ty() != Ty::Sum(*sum)
+                                || arms.is_empty()
+                                || arms.len() != def.variants.len()
+                            {
+                                return Err(invalid());
+                            }
+                            let mut seen = vec![false; arms.len()];
+                            for arm in arms {
+                                let tag = arm.variant.ok_or_else(invalid)? as usize;
+                                let variant = def.variants.get(tag).ok_or_else(invalid)?;
+                                if variant.tag as usize != tag
+                                    || seen[tag]
+                                    || variant.fields.len() != arm.bindings.len()
+                                {
+                                    return Err(invalid());
+                                }
+                                seen[tag] = true;
+                                for (id, (_, ty)) in arm.bindings.iter().zip(&variant.fields) {
+                                    let l = f.locals.get(id.0 as usize).ok_or_else(invalid)?;
+                                    if l.id != *id
+                                        || l.ty != *ty
+                                        || l.is_mut
+                                        || l.is_param
+                                        || l.is_temp
+                                        || l.span.start != arm.span.start
+                                        || !bound.insert(*id)
+                                    {
+                                        return Err(invalid());
+                                    }
+                                }
+                                work.push(&arm.body);
+                            }
+                        }
+                        _ => {}
+                    }
+                }
             }
         }
         Ok(())

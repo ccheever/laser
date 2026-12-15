@@ -376,142 +376,168 @@ reports/feedback.lsrk	135	3	2	3	refused	2	reply[2]=as_u64(row.answer)
 reports/feedback.lsrk	135	3	2	1	refused	2	reply[2]=as_u64(row.answer)
 reports/feedback.lsrk	136	3	3	2	refused	2	reply[3]=row.at
 reports/feedback.lsrk	136	3	3	4	refused	2	reply[3]=row.at
-reports/memory.lsrk	6	3	1	2	refused	4	return 1
-reports/memory.lsrk	6	3	1	0	refused	4	return 1
-reports/memory.lsrk	12	1	source==1	false	refused	7	if source==1:
-reports/memory.lsrk	12	1	source==1	true	refused	5	if source==1:
-reports/memory.lsrk	12	1	==	!=	refused	8	if source==1:
-reports/memory.lsrk	12	3	1	0	refused	5	if source==1:
-reports/memory.lsrk	12	3	1	2	refused	4	if source==1:
-reports/memory.lsrk	13	1	not present	true	refused	1	if not present: return 0
-reports/memory.lsrk	13	1	not	(removed)	refused	6	if not present: return 0
-reports/memory.lsrk	13	1	not present	false	refused	6	if not present: return 0
-reports/memory.lsrk	13	3	0	1	refused	3	if not present: return 0
-reports/memory.lsrk	14	1	kind==0	false	refused	7	if kind==0: totals[2]=totals[2]+bytes
-reports/memory.lsrk	14	1	==	!=	refused	8	if kind==0: totals[2]=totals[2]+bytes
-reports/memory.lsrk	14	1	kind==0	true	refused	6	if kind==0: totals[2]=totals[2]+bytes
-reports/memory.lsrk	14	2	+	-	refused	7	if kind==0: totals[2]=totals[2]+bytes
-reports/memory.lsrk	14	3	2	1	refused	6	if kind==0: totals[2]=totals[2]+bytes
-reports/memory.lsrk	14	3	2	3	refused	6	if kind==0: totals[2]=totals[2]+bytes
-reports/memory.lsrk	14	3	2	1	refused	11	if kind==0: totals[2]=totals[2]+bytes
-reports/memory.lsrk	14	3	2	3	refused	4	if kind==0: totals[2]=totals[2]+bytes
-reports/memory.lsrk	14	3	0	1	refused	4	if kind==0: totals[2]=totals[2]+bytes
+reports/memory.lsrk	6	3	1	0	refused	2	return 1
+reports/memory.lsrk	6	3	1	2	refused	2	return 1
+reports/memory.lsrk	12	1	source==1	true	refused	2	if source==1:
+reports/memory.lsrk	12	1	==	!=	refused	1	if source==1:
+reports/memory.lsrk	12	1	source==1	false	refused	3	if source==1:
+reports/memory.lsrk	12	3	1	2	refused	3	if source==1:
+reports/memory.lsrk	12	3	1	0	refused	3	if source==1:
+reports/memory.lsrk	13	1	not	(removed)	refused	2	if not present: return 0
+reports/memory.lsrk	13	1	not present	true	refused	2	if not present: return 0
+reports/memory.lsrk	13	1	not present	false	refused	2	if not present: return 0
+reports/memory.lsrk	13	3	0	1	refused	2	if not present: return 0
+reports/memory.lsrk	14	1	kind==0	true	refused	2	if kind==0: totals[2]=totals[2]+bytes
+reports/memory.lsrk	14	1	==	!=	refused	1	if kind==0: totals[2]=totals[2]+bytes
+reports/memory.lsrk	14	1	kind==0	false	refused	3	if kind==0: totals[2]=totals[2]+bytes
+reports/memory.lsrk	14	2	+	-	refused	2	if kind==0: totals[2]=totals[2]+bytes
+reports/memory.lsrk	14	3	2	1	refused	2	if kind==0: totals[2]=totals[2]+bytes
+reports/memory.lsrk	14	3	2	3	refused	2	if kind==0: totals[2]=totals[2]+bytes
+reports/memory.lsrk	14	3	2	1	refused	2	if kind==0: totals[2]=totals[2]+bytes
+reports/memory.lsrk	14	3	2	3	refused	2	if kind==0: totals[2]=totals[2]+bytes
+reports/memory.lsrk	14	3	0	1	refused	2	if kind==0: totals[2]=totals[2]+bytes
 reports/memory.lsrk	15	1	==	!=	refused	2	else if kind==1: totals[1]=totals[1]+bytes
-reports/memory.lsrk	15	1	kind==1	true	refused	7	else if kind==1: totals[1]=totals[1]+bytes
-reports/memory.lsrk	15	1	kind==1	false	refused	7	else if kind==1: totals[1]=totals[1]+bytes
-reports/memory.lsrk	15	2	+	-	refused	6	else if kind==1: totals[1]=totals[1]+bytes
-reports/memory.lsrk	15	3	1	0	refused	5	else if kind==1: totals[1]=totals[1]+bytes
-reports/memory.lsrk	15	3	1	0	refused	5	else if kind==1: totals[1]=totals[1]+bytes
-reports/memory.lsrk	15	3	1	2	refused	8	else if kind==1: totals[1]=totals[1]+bytes
-reports/memory.lsrk	15	3	1	2	refused	5	else if kind==1: totals[1]=totals[1]+bytes
-reports/memory.lsrk	15	3	1	2	refused	7	else if kind==1: totals[1]=totals[1]+bytes
-reports/memory.lsrk	15	3	1	0	refused	3	else if kind==1: totals[1]=totals[1]+bytes
-reports/memory.lsrk	16	3	1	2	refused	7	return 1
-reports/memory.lsrk	16	3	1	0	refused	4	return 1
-reports/memory.lsrk	17	1	source==4	false	refused	5	if source==4:
-reports/memory.lsrk	17	1	==	!=	refused	8	if source==4:
-reports/memory.lsrk	17	1	source==4	true	refused	6	if source==4:
-reports/memory.lsrk	17	3	4	5	refused	6	if source==4:
-reports/memory.lsrk	17	3	4	3	refused	4	if source==4:
-reports/memory.lsrk	18	1	not present	true	refused	6	if not present: return 5
-reports/memory.lsrk	18	1	not present	false	refused	6	if not present: return 5
-reports/memory.lsrk	18	1	not	(removed)	refused	5	if not present: return 5
-reports/memory.lsrk	18	3	5	4	refused	5	if not present: return 5
-reports/memory.lsrk	18	3	5	6	refused	5	if not present: return 5
-reports/memory.lsrk	19	2	+	-	refused	6	totals[4]=totals[4]+bytes
-reports/memory.lsrk	19	3	4	5	refused	5	totals[4]=totals[4]+bytes
-reports/memory.lsrk	19	3	4	3	refused	4	totals[4]=totals[4]+bytes
+reports/memory.lsrk	15	1	kind==1	true	refused	2	else if kind==1: totals[1]=totals[1]+bytes
+reports/memory.lsrk	15	1	kind==1	false	refused	2	else if kind==1: totals[1]=totals[1]+bytes
+reports/memory.lsrk	15	2	+	-	refused	2	else if kind==1: totals[1]=totals[1]+bytes
+reports/memory.lsrk	15	3	1	2	refused	2	else if kind==1: totals[1]=totals[1]+bytes
+reports/memory.lsrk	15	3	1	0	refused	2	else if kind==1: totals[1]=totals[1]+bytes
+reports/memory.lsrk	15	3	1	2	refused	3	else if kind==1: totals[1]=totals[1]+bytes
+reports/memory.lsrk	15	3	1	2	refused	2	else if kind==1: totals[1]=totals[1]+bytes
+reports/memory.lsrk	15	3	1	0	refused	2	else if kind==1: totals[1]=totals[1]+bytes
+reports/memory.lsrk	15	3	1	0	refused	2	else if kind==1: totals[1]=totals[1]+bytes
+reports/memory.lsrk	16	3	1	2	refused	2	return 1
+reports/memory.lsrk	16	3	1	0	refused	2	return 1
+reports/memory.lsrk	17	1	==	!=	refused	2	if source==4:
+reports/memory.lsrk	17	1	source==4	false	refused	1	if source==4:
+reports/memory.lsrk	17	1	source==4	true	refused	2	if source==4:
+reports/memory.lsrk	17	3	4	5	refused	2	if source==4:
+reports/memory.lsrk	17	3	4	3	refused	2	if source==4:
+reports/memory.lsrk	18	1	not	(removed)	refused	2	if not present: return 5
+reports/memory.lsrk	18	1	not present	false	refused	1	if not present: return 5
+reports/memory.lsrk	18	1	not present	true	refused	1	if not present: return 5
+reports/memory.lsrk	18	3	5	4	refused	2	if not present: return 5
+reports/memory.lsrk	18	3	5	6	refused	2	if not present: return 5
+reports/memory.lsrk	19	2	+	-	refused	2	totals[4]=totals[4]+bytes
+reports/memory.lsrk	19	3	4	3	refused	3	totals[4]=totals[4]+bytes
+reports/memory.lsrk	19	3	4	5	refused	2	totals[4]=totals[4]+bytes
 reports/memory.lsrk	19	3	4	3	refused	3	totals[4]=totals[4]+bytes
 reports/memory.lsrk	19	3	4	5	refused	3	totals[4]=totals[4]+bytes
-reports/memory.lsrk	20	3	4	5	refused	5	return 4
-reports/memory.lsrk	20	3	4	3	refused	5	return 4
-reports/memory.lsrk	21	1	source==5	true	refused	8	if source==5:
-reports/memory.lsrk	21	1	source==5	false	refused	8	if source==5:
-reports/memory.lsrk	21	1	==	!=	refused	5	if source==5:
-reports/memory.lsrk	21	3	5	4	refused	5	if source==5:
-reports/memory.lsrk	21	3	5	6	refused	4	if source==5:
-reports/memory.lsrk	22	1	not present	false	refused	5	if not present: return 6
-reports/memory.lsrk	22	1	not present	true	refused	6	if not present: return 6
-reports/memory.lsrk	22	1	not	(removed)	refused	7	if not present: return 6
-reports/memory.lsrk	22	3	6	7	refused	4	if not present: return 6
-reports/memory.lsrk	22	3	6	5	refused	3	if not present: return 6
-reports/memory.lsrk	23	1	kind==0 or kind==1	false	refused	2	if kind==0 or kind==1: totals[5]=totals[5]+bytes
-reports/memory.lsrk	23	1	==	!=	refused	6	if kind==0 or kind==1: totals[5]=totals[5]+bytes
-reports/memory.lsrk	23	1	==	!=	refused	7	if kind==0 or kind==1: totals[5]=totals[5]+bytes
-reports/memory.lsrk	23	1	or	and	refused	5	if kind==0 or kind==1: totals[5]=totals[5]+bytes
-reports/memory.lsrk	23	1	kind==0 or kind==1	true	refused	5	if kind==0 or kind==1: totals[5]=totals[5]+bytes
-reports/memory.lsrk	23	2	+	-	refused	5	if kind==0 or kind==1: totals[5]=totals[5]+bytes
-reports/memory.lsrk	23	3	1	0	refused	6	if kind==0 or kind==1: totals[5]=totals[5]+bytes
-reports/memory.lsrk	23	3	5	6	refused	6	if kind==0 or kind==1: totals[5]=totals[5]+bytes
-reports/memory.lsrk	23	3	1	2	refused	7	if kind==0 or kind==1: totals[5]=totals[5]+bytes
-reports/memory.lsrk	23	3	0	1	refused	4	if kind==0 or kind==1: totals[5]=totals[5]+bytes
-reports/memory.lsrk	23	3	5	6	refused	3	if kind==0 or kind==1: totals[5]=totals[5]+bytes
-reports/memory.lsrk	23	3	5	4	refused	4	if kind==0 or kind==1: totals[5]=totals[5]+bytes
-reports/memory.lsrk	23	3	5	4	refused	3	if kind==0 or kind==1: totals[5]=totals[5]+bytes
-reports/memory.lsrk	24	3	5	6	refused	5	return 5
-reports/memory.lsrk	24	3	5	4	refused	6	return 5
-reports/memory.lsrk	25	1	source==6	true	refused	2	if source==6:
-reports/memory.lsrk	25	1	source==6	false	refused	9	if source==6:
-reports/memory.lsrk	25	1	==	!=	refused	5	if source==6:
-reports/memory.lsrk	25	3	6	7	refused	5	if source==6:
-reports/memory.lsrk	25	3	6	5	refused	3	if source==6:
-reports/memory.lsrk	26	1	not present	true	refused	6	if not present: return 7
-reports/memory.lsrk	26	1	not	(removed)	refused	7	if not present: return 7
-reports/memory.lsrk	26	1	not present	false	refused	5	if not present: return 7
-reports/memory.lsrk	26	3	7	8	refused	3	if not present: return 7
-reports/memory.lsrk	26	3	7	6	refused	4	if not present: return 7
-reports/memory.lsrk	27	1	kind==1	false	refused	5	if kind==1: totals[6]=totals[6]+bytes
-reports/memory.lsrk	27	1	kind==1	true	refused	7	if kind==1: totals[6]=totals[6]+bytes
-reports/memory.lsrk	27	1	==	!=	refused	6	if kind==1: totals[6]=totals[6]+bytes
-reports/memory.lsrk	27	2	+	-	refused	6	if kind==1: totals[6]=totals[6]+bytes
-reports/memory.lsrk	27	3	1	0	refused	6	if kind==1: totals[6]=totals[6]+bytes
-reports/memory.lsrk	27	3	6	5	refused	5	if kind==1: totals[6]=totals[6]+bytes
-reports/memory.lsrk	27	3	1	2	refused	4	if kind==1: totals[6]=totals[6]+bytes
-reports/memory.lsrk	27	3	6	7	refused	3	if kind==1: totals[6]=totals[6]+bytes
-reports/memory.lsrk	27	3	6	7	refused	3	if kind==1: totals[6]=totals[6]+bytes
-reports/memory.lsrk	27	3	6	5	refused	3	if kind==1: totals[6]=totals[6]+bytes
-reports/memory.lsrk	28	3	6	5	refused	6	return 6
-reports/memory.lsrk	28	3	6	7	refused	3	return 6
-reports/memory.lsrk	29	1	not	(removed)	refused	3	if not present: return 9
-reports/memory.lsrk	29	1	not present	true	refused	8	if not present: return 9
-reports/memory.lsrk	29	1	not present	false	refused	7	if not present: return 9
-reports/memory.lsrk	29	3	9	10	refused	3	if not present: return 9
-reports/memory.lsrk	29	3	9	8	refused	4	if not present: return 9
-reports/memory.lsrk	30	1	==	!=	refused	1	if source==0:
-reports/memory.lsrk	30	1	source==0	true	refused	8	if source==0:
-reports/memory.lsrk	30	1	source==0	false	refused	7	if source==0:
-reports/memory.lsrk	30	3	0	1	refused	5	if source==0:
-reports/memory.lsrk	31	3	0	1	refused	3	totals[0]=bytes
-reports/memory.lsrk	32	3	2	3	refused	7	return 2
-reports/memory.lsrk	32	3	2	1	refused	5	return 2
-reports/memory.lsrk	33	1	source==2 or source==3	false	refused	2	if source==2 or source==3:
-reports/memory.lsrk	33	1	==	!=	refused	4	if source==2 or source==3:
-reports/memory.lsrk	33	1	==	!=	refused	7	if source==2 or source==3:
-reports/memory.lsrk	33	1	or	and	refused	6	if source==2 or source==3:
-reports/memory.lsrk	33	1	source==2 or source==3	true	refused	5	if source==2 or source==3:
-reports/memory.lsrk	33	3	2	3	refused	5	if source==2 or source==3:
-reports/memory.lsrk	33	3	3	2	refused	3	if source==2 or source==3:
-reports/memory.lsrk	33	3	2	1	refused	3	if source==2 or source==3:
-reports/memory.lsrk	33	3	3	4	refused	3	if source==2 or source==3:
-reports/memory.lsrk	34	2	+	-	refused	6	totals[3]=totals[3]+bytes
-reports/memory.lsrk	34	3	3	2	refused	10	totals[3]=totals[3]+bytes
-reports/memory.lsrk	34	3	3	4	refused	4	totals[3]=totals[3]+bytes
-reports/memory.lsrk	34	3	3	4	refused	4	totals[3]=totals[3]+bytes
-reports/memory.lsrk	34	3	3	2	refused	3	totals[3]=totals[3]+bytes
-reports/memory.lsrk	35	2	+	-	refused	5	return source+1
-reports/memory.lsrk	35	3	1	0	refused	6	return source+1
-reports/memory.lsrk	35	3	1	2	refused	7	return source+1
-reports/memory.lsrk	36	1	source==7	false	refused	4	if source==7:
-reports/memory.lsrk	36	1	==	!=	refused	6	if source==7:
-reports/memory.lsrk	36	1	source==7	true	refused	6	if source==7:
-reports/memory.lsrk	36	3	7	8	refused	6	if source==7:
-reports/memory.lsrk	36	3	7	6	refused	4	if source==7:
-reports/memory.lsrk	37	3	7	8	refused	6	totals[7]=bytes
-reports/memory.lsrk	37	3	7	6	refused	5	totals[7]=bytes
-reports/memory.lsrk	38	3	8	9	refused	5	return 8
-reports/memory.lsrk	38	3	8	7	refused	3	return 8
-reports/memory.lsrk	39	3	9	10	refused	5	return 9
-reports/memory.lsrk	39	3	9	8	refused	4	return 9
+reports/memory.lsrk	20	3	4	5	refused	3	return 4
+reports/memory.lsrk	20	3	4	3	refused	2	return 4
+reports/memory.lsrk	21	1	source==5	true	refused	1	if source==5:
+reports/memory.lsrk	21	1	==	!=	refused	3	if source==5:
+reports/memory.lsrk	21	1	source==5	false	refused	3	if source==5:
+reports/memory.lsrk	21	3	5	6	refused	3	if source==5:
+reports/memory.lsrk	21	3	5	4	refused	2	if source==5:
+reports/memory.lsrk	22	1	not present	true	refused	1	if not present: return 6
+reports/memory.lsrk	22	1	not	(removed)	refused	1	if not present: return 6
+reports/memory.lsrk	22	1	not present	false	refused	1	if not present: return 6
+reports/memory.lsrk	22	3	6	7	refused	3	if not present: return 6
+reports/memory.lsrk	22	3	6	5	refused	2	if not present: return 6
+reports/memory.lsrk	25	1	==	!=	refused	2	if kind==0: return 10
+reports/memory.lsrk	25	1	kind==0	false	refused	3	if kind==0: return 10
+reports/memory.lsrk	25	1	kind==0	true	refused	1	if kind==0: return 10
+reports/memory.lsrk	25	3	10	11	refused	2	if kind==0: return 10
+reports/memory.lsrk	25	3	0	1	refused	3	if kind==0: return 10
+reports/memory.lsrk	25	3	10	9	refused	2	if kind==0: return 10
+reports/memory.lsrk	26	1	kind==1	false	refused	2	if kind==1:
+reports/memory.lsrk	26	1	==	!=	refused	2	if kind==1:
+reports/memory.lsrk	26	1	kind==1	true	refused	2	if kind==1:
+reports/memory.lsrk	26	3	1	0	refused	2	if kind==1:
+reports/memory.lsrk	26	3	1	2	refused	3	if kind==1:
+reports/memory.lsrk	27	2	+	-	refused	2	totals[5]=totals[5]+bytes
+reports/memory.lsrk	27	3	5	4	refused	2	totals[5]=totals[5]+bytes
+reports/memory.lsrk	27	3	5	6	refused	2	totals[5]=totals[5]+bytes
+reports/memory.lsrk	27	3	5	4	refused	2	totals[5]=totals[5]+bytes
+reports/memory.lsrk	27	3	5	6	refused	2	totals[5]=totals[5]+bytes
+reports/memory.lsrk	28	3	11	12	refused	3	return 11
+reports/memory.lsrk	28	3	11	10	refused	1	return 11
+reports/memory.lsrk	29	3	5	6	refused	2	return 5
+reports/memory.lsrk	29	3	5	4	refused	2	return 5
+reports/memory.lsrk	30	1	source==6	false	refused	2	if source==6:
+reports/memory.lsrk	30	1	source==6	true	refused	2	if source==6:
+reports/memory.lsrk	30	1	==	!=	refused	3	if source==6:
+reports/memory.lsrk	30	3	6	7	refused	2	if source==6:
+reports/memory.lsrk	30	3	6	5	refused	2	if source==6:
+reports/memory.lsrk	31	1	not present	false	refused	3	if not present: return 7
+reports/memory.lsrk	31	1	not	(removed)	refused	1	if not present: return 7
+reports/memory.lsrk	31	1	not present	true	refused	1	if not present: return 7
+reports/memory.lsrk	31	3	7	6	refused	2	if not present: return 7
+reports/memory.lsrk	31	3	7	8	refused	2	if not present: return 7
+reports/memory.lsrk	32	1	kind==1	true	refused	1	if kind==1: totals[6]=totals[6]+bytes
+reports/memory.lsrk	32	1	kind==1	false	refused	2	if kind==1: totals[6]=totals[6]+bytes
+reports/memory.lsrk	32	1	==	!=	refused	2	if kind==1: totals[6]=totals[6]+bytes
+reports/memory.lsrk	32	2	+	-	refused	2	if kind==1: totals[6]=totals[6]+bytes
+reports/memory.lsrk	32	3	6	5	refused	2	if kind==1: totals[6]=totals[6]+bytes
+reports/memory.lsrk	32	3	6	5	refused	2	if kind==1: totals[6]=totals[6]+bytes
+reports/memory.lsrk	32	3	1	2	refused	2	if kind==1: totals[6]=totals[6]+bytes
+reports/memory.lsrk	32	3	6	7	refused	3	if kind==1: totals[6]=totals[6]+bytes
+reports/memory.lsrk	32	3	6	7	refused	3	if kind==1: totals[6]=totals[6]+bytes
+reports/memory.lsrk	32	3	1	0	refused	3	if kind==1: totals[6]=totals[6]+bytes
+reports/memory.lsrk	33	3	6	7	refused	2	return 6
+reports/memory.lsrk	33	3	6	5	refused	2	return 6
+reports/memory.lsrk	34	1	not	(removed)	refused	2	if not present: return 9
+reports/memory.lsrk	34	1	not present	true	refused	3	if not present: return 9
+reports/memory.lsrk	34	1	not present	false	refused	1	if not present: return 9
+reports/memory.lsrk	34	3	9	8	refused	2	if not present: return 9
+reports/memory.lsrk	34	3	9	10	refused	2	if not present: return 9
+reports/memory.lsrk	35	1	==	!=	refused	2	if source==10 or source==11:
+reports/memory.lsrk	35	1	==	!=	refused	3	if source==10 or source==11:
+reports/memory.lsrk	35	1	source==10 or source==11	false	refused	2	if source==10 or source==11:
+reports/memory.lsrk	35	1	or	and	refused	3	if source==10 or source==11:
+reports/memory.lsrk	35	1	source==10 or source==11	true	refused	3	if source==10 or source==11:
+reports/memory.lsrk	35	3	10	11	refused	3	if source==10 or source==11:
+reports/memory.lsrk	35	3	10	9	refused	2	if source==10 or source==11:
+reports/memory.lsrk	35	3	11	10	refused	4	if source==10 or source==11:
+reports/memory.lsrk	35	3	11	12	refused	3	if source==10 or source==11:
+reports/memory.lsrk	36	1	==	!=	refused	2	if source==10: totals[5]=totals[5]+bytes
+reports/memory.lsrk	36	1	source==10	true	refused	2	if source==10: totals[5]=totals[5]+bytes
+reports/memory.lsrk	36	1	source==10	false	refused	2	if source==10: totals[5]=totals[5]+bytes
+reports/memory.lsrk	36	2	+	-	refused	2	if source==10: totals[5]=totals[5]+bytes
+reports/memory.lsrk	36	3	5	4	refused	2	if source==10: totals[5]=totals[5]+bytes
+reports/memory.lsrk	36	3	5	6	refused	2	if source==10: totals[5]=totals[5]+bytes
+reports/memory.lsrk	36	3	10	11	refused	2	if source==10: totals[5]=totals[5]+bytes
+reports/memory.lsrk	36	3	5	4	refused	2	if source==10: totals[5]=totals[5]+bytes
+reports/memory.lsrk	36	3	5	6	refused	2	if source==10: totals[5]=totals[5]+bytes
+reports/memory.lsrk	36	3	10	9	refused	2	if source==10: totals[5]=totals[5]+bytes
+reports/memory.lsrk	37	3	5	6	refused	2	return 5
+reports/memory.lsrk	37	3	5	4	refused	2	return 5
+reports/memory.lsrk	38	1	source==0	true	refused	2	if source==0:
+reports/memory.lsrk	38	1	==	!=	refused	2	if source==0:
+reports/memory.lsrk	38	1	source==0	false	refused	2	if source==0:
+reports/memory.lsrk	38	3	0	1	refused	1	if source==0:
+reports/memory.lsrk	39	3	0	1	refused	2	totals[0]=bytes
+reports/memory.lsrk	40	3	2	3	refused	3	return 2
+reports/memory.lsrk	40	3	2	1	refused	2	return 2
+reports/memory.lsrk	41	1	source==2 or source==3	true	refused	2	if source==2 or source==3:
+reports/memory.lsrk	41	1	source==2 or source==3	false	refused	1	if source==2 or source==3:
+reports/memory.lsrk	41	1	==	!=	refused	1	if source==2 or source==3:
+reports/memory.lsrk	41	1	or	and	refused	1	if source==2 or source==3:
+reports/memory.lsrk	41	1	==	!=	refused	3	if source==2 or source==3:
+reports/memory.lsrk	41	3	2	1	refused	2	if source==2 or source==3:
+reports/memory.lsrk	41	3	3	2	refused	2	if source==2 or source==3:
+reports/memory.lsrk	41	3	3	4	refused	3	if source==2 or source==3:
+reports/memory.lsrk	41	3	2	3	refused	2	if source==2 or source==3:
+reports/memory.lsrk	42	2	+	-	refused	2	totals[3]=totals[3]+bytes
+reports/memory.lsrk	42	3	3	2	refused	2	totals[3]=totals[3]+bytes
+reports/memory.lsrk	42	3	3	2	refused	3	totals[3]=totals[3]+bytes
+reports/memory.lsrk	42	3	3	4	refused	1	totals[3]=totals[3]+bytes
+reports/memory.lsrk	42	3	3	4	refused	2	totals[3]=totals[3]+bytes
+reports/memory.lsrk	43	2	+	-	refused	2	return source+1
+reports/memory.lsrk	43	3	1	2	refused	3	return source+1
+reports/memory.lsrk	43	3	1	0	refused	3	return source+1
+reports/memory.lsrk	44	1	source==7	false	refused	2	if source==7:
+reports/memory.lsrk	44	1	==	!=	refused	2	if source==7:
+reports/memory.lsrk	44	1	source==7	true	refused	2	if source==7:
+reports/memory.lsrk	44	3	7	6	refused	2	if source==7:
+reports/memory.lsrk	44	3	7	8	refused	2	if source==7:
+reports/memory.lsrk	45	3	7	8	refused	3	totals[7]=bytes
+reports/memory.lsrk	45	3	7	6	refused	2	totals[7]=bytes
+reports/memory.lsrk	46	3	8	9	refused	2	return 8
+reports/memory.lsrk	46	3	8	7	refused	2	return 8
+reports/memory.lsrk	47	3	9	8	refused	2	return 9
+reports/memory.lsrk	47	3	9	10	refused	2	return 9
 reports/counter.lsrk	5	1	!=	==	refused	1	return count!=0
 reports/counter.lsrk	5	3	0	1	refused	1	return count!=0
 reports/counter.lsrk	9	1	<=	<	refused	1	return count<=available

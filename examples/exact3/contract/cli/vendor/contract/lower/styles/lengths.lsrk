@@ -17,12 +17,18 @@ pub fn cl_styles_px(text: Slice[u8]) -> u64:
   if value.len<2 or not value.eq_at(value.len-2,b"px"): return CL_TAGS_BAD
   return cl_styles_finite(value.take(value.len-2))
 
-@export_abi
-pub fn cl_styles_line_width(word: Slice[u8]) -> u64:
+fn cl_styles_named_width(word: Slice[u8]) -> u64:
   facets no_gc, fuel
   if cl_same(a: word, b: b"thin"): return 0x3ff0000000000000
   if cl_same(a: word, b: b"medium"): return 0x4008000000000000
   if cl_same(a: word, b: b"thick"): return 0x4014000000000000
+  return CL_TAGS_BAD
+
+@export_abi
+pub fn cl_styles_line_width(word: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  let named=cl_styles_named_width(word)
+  if named!=CL_TAGS_BAD: return named
   return cl_styles_px(word)
 
 // Zero means no length. A full text result is never empty.

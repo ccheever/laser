@@ -20,8 +20,10 @@ pub fn tier2_carried_style(id: u32) -> bool {
 }
 
 pub fn tier2_text_promotions(p: &Plan, skip: &BTreeSet<u32>) -> Vec<Tier2Promotion> {
-    Query::tier2(p, skip)
-        .words(1, 3 * p.bindings.len())
+    // Each binding visit occupies four projected words and emits at most
+    // three. Different nodes may refer to the same range of bindings.
+    let q = Query::tier2(p, skip);
+    q.words(1, q.a.len())
         .chunks_exact(3)
         .map(|w| Tier2Promotion {
             node: w[0],

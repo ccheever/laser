@@ -36,7 +36,7 @@ for name in files:
             edits[key] += 1
             actual[(*key, str(edits[key]))] += 1
     n = sum(counts.values())
-    assert n == (0 if name == 'types.lsrk' else 40), (name, counts)
+    assert n == (0 if name in ('types.lsrk','vendor/base/fields.lsrk') else 40), (name, counts)
     total.update(counts)
     summary.append(f"{name}\t{n}\t{counts['refused']}\t0\t{counts['SURVIVED']}")
 

@@ -5,6 +5,8 @@ group=here.parent
 spec={
     'restarts':('observer',[
         ('s[5]<tick','s[5]>tick'),
+        ('s[at]<=s[3]','s[at]<s[3]'),
+        ('s[last+1]=2','s[last+1]=s[last+1]'),
         ('arg<s[3]','arg<=s[3]'),
         ('s[at]<=arg','s[at]<arg'),
         ('s[4]==2','s[4]==9'),
@@ -83,6 +85,7 @@ def mutate(laser,work,replay):
         tests=[test for test in re.split(r'(?=^pub fn test_gc_looks_)',replay,flags=re.M)
                if test.startswith('pub fn test_gc_looks_'+prefix)]
         tests=[re.split(r'\n(?=\S)',test)[0]+'\n' for test in tests]
+        if file=='restarts': glue+=(here/'edges_restarts.lsrk').read_text()
         if file=='proof': glue+=(here/'proof_tests.lsrk').read_text().split('pub fn test_gc_looks_proof')[0]
         if file=='publish': glue+=re.search(r'^const GC_LOOKS_HUD: .*$',replay,re.M)[0]+'\n'
         assert tests,file

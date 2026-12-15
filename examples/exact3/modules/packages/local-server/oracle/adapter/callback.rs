@@ -71,28 +71,21 @@ use crate::{io, k::*};
 pub fn host_is_loopback(value: &str, port: u16) -> bool {
     ls_authority(value.as_bytes(), port.into()).unwrap()
 }
+fn text(tag: u32, quoted: &str, value: u64) -> String {
+    let mut dst = vec![0; crate::capacity(5, quoted.len())];
+    let n = ls_callback_text(tag, quoted.as_bytes(), value, &mut dst).unwrap();
+    crate::string(&dst[..n as usize])
+}
 fn path_issue(status: u32, path: &str, len: usize) -> LocalServerError {
-    let why = match status {
-        1 => "must begin with '/'",
-        2 => "must not contain '..' segments",
-        3 => "holds a character outside RFC 3986 path characters",
-        4 => {
-            return LocalServerError::InvalidArgument(format!(
-                "redirect URI may reach {} bytes; the bound is {MAX_REDIRECT_URI_BYTES}",
-                path.len() + len
-            ))
-        }
-        6 => {
-            return LocalServerError::InvalidArgument(
-                "OAuth expected_state nonce must not be empty".into(),
-            )
-        }
-        _ => unreachable!(),
+    let quoted = if matches!(status, 1..=3) {
+        format!("{path:?}")
+    } else {
+        String::new()
     };
-    LocalServerError::InvalidArgument(format!("callback path {path:?} {why}"))
+    LocalServerError::InvalidArgument(text(status, &quoted, path.len() as u64 + len as u64))
 }
 fn checked(path: &str, len: usize) -> Result<String, LocalServerError> {
-    match ls_path(path.as_bytes(), len as u32).unwrap() {
+    match ls_path(path.as_bytes(), len.try_into().unwrap()).unwrap() {
         0 => Ok(path.into()),
         s => Err(path_issue(s, path, len)),
     }
@@ -198,21 +191,29 @@ fn serve(
         &shared.shutdown,
         true,
     );
-    let (code, sent) = if read == 3 {
-        match evaluate(&head, rule, captured) {
-            Ok(hit) => (0, tx.send(hit).is_ok()),
-            Err(e) => (e, false),
+    let mut phase = 0;
+    let mut code = 0;
+    let mut hit = None;
+    let mut sent = false;
+    let mut result = ls_outcome(read, 0, false).unwrap();
+    loop {
+        phase = ls_capture(phase, read, code).unwrap();
+        match phase {
+            0 => return result,
+            1 => match evaluate(&head, rule, captured) {
+                Ok(v) => hit = Some(v),
+                Err(e) => code = e,
+            },
+            2 => sent = tx.send(hit.take().unwrap()).is_ok(),
+            3 => {
+                result = ls_outcome(read, code, sent).unwrap();
+                let mut buf = [0; 512];
+                let n = ls_reply(result, &mut buf).unwrap();
+                let _ = crate::send(&mut stream, deadline, true, &buf[..n as usize], &[]);
+            }
+            _ => unreachable!(),
         }
-    } else {
-        (0, false)
-    };
-    let result = ls_outcome(read, code, sent).unwrap();
-    let mut buf = [0; 512];
-    let n = ls_reply(result, &mut buf).unwrap();
-    if n > 0 {
-        let _ = crate::send(&mut stream, deadline, true, &buf[..n as usize], &[]);
     }
-    result
 }
 fn worker(
     listener: TcpListener,
@@ -314,7 +315,7 @@ impl LoopbackOAuthServer {
         let spawn = ls_bind(step, true, false).unwrap();
         let worker_result = match spawn {
             5 => thread::Builder::new()
-                .name(format!("exact-local-server-{}", addr.port()))
+                .name(text(8, "", addr.port().into()))
                 .spawn(move || worker(l, wait, s, rule, tx)),
             _ => unreachable!(),
         };
@@ -344,7 +345,7 @@ impl LoopbackOAuthServer {
     pub fn await_callback(&self, timeout: Duration) -> Result<OAuthCallbackHit, LocalServerError> {
         self.rx
             .recv_timeout(timeout)
-            .map_err(|_| io("timed out waiting for OAuth callback"))
+            .map_err(|_| io(text(7, "", 0)))
     }
     #[cfg(any(test, debug_assertions))]
     pub fn accept_wakeups(&self) -> u64 {

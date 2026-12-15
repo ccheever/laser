@@ -16,3 +16,425 @@ pub fn ab_resolved(tags: Slice[u8], edit dst: Slice[u8]) -> u32:
 			dst[n]=as_u8(i)
 			n+=1
 	return n
+
+// Token offsets refer to decoded bytes at the original start. The fourth
+// word is one for quoted strings. A lexical refusal suppresses all lines.
+fn ab_word_char(x: u32) -> bool:
+	return x==95 or x==46 or x==45 or base_alphanumeric(x)
+
+fn ab_tokens(src: Slice[u8], edit text: Slice[u8], edit t: Slice[u32], edit first: Slice[u32]) -> u32:
+	facets fuel
+	var i: u32=0
+	var n: u32=0
+	var line: u32=1
+	while i<src.len:
+		let b=src[i]
+		if b==10:
+			line+=1
+			i+=1
+			continue
+		if b==32 or b==9 or b==13:
+			i+=1
+			continue
+		if b==47 and i+1<src.len and src[i+1]==47:
+			while i<src.len and src[i]!=10: i+=1
+			continue
+		if t.len-n<4: return 0xffffffff
+		t[n]=line
+		t[n+1]=i
+		if b==34:
+			t[n+3]=1
+			var p=i
+			i+=1
+			while i<src.len and src[i]!=34 and src[i]!=10:
+				if src[i]==92 and i+1<src.len and (src[i+1]==34 or src[i+1]==92): i+=1
+				text[p]=src[i]
+				p+=1
+				i+=1
+			if i==src.len or src[i]!=34:
+				first[0]=line
+				first[1]=1
+				return 0
+			i+=1
+			t[n+2]=p
+		else:
+			t[n+3]=0
+			while i<src.len:
+				let cp=base_scalar(s:src, at:i)
+				let end=as_u32(cp>>32)
+				if not ab_word_char(as_u32(cp)):
+					if i!=t[n+1]: break
+					for j in i..<end: text[j]=src[j]
+					first[0]=line
+					first[1]=2
+					first[2]=i
+					first[3]=end
+					return 0
+				for j in i..<end: text[j]=src[j]
+				i=end
+			t[n+2]=i
+		n+=4
+	return n
+
+fn ab_word(t: Slice[u32], text: Slice[u8], i: u32, name: Slice[u8]) -> bool:
+	if i>=t.len or t[i+3]!=0: return false
+	return t[i+2]-t[i+1]==name.len and text.eq_at(t[i+1],name)
+
+// Numbers are signed until their setting's range check. A pivot marker
+// anywhere among ordinary arguments consumes no numeric slot.
+fn ab_args(t: Slice[u32], text: Slice[u8], at: u32, edit args: Slice[u64]) -> u32:
+	var n: u32=0
+	for k in at..<t.len/4:
+		let i=k*4
+		if t[i+3]!=0: return 0
+		if ab_word(t:, text:, i:, name:b"pivot"): continue
+		if n==6: return 0
+		let p=t[i+1]
+		var v: FixedArray[u64,1]=fixed_new()
+		if base_integer(s:text.tail(p).take(t[i+2]-p), is_signed:true, edit dst:v.as_mut_slice())!=0: return 0
+		args[n]=v[0]
+		n+=1
+	return n
+
+fn ab_pivot(v: u64) -> u32:
+	if as_i64(v)<-2147483648: return 2147483648
+	if as_i64(v)>2147483647: return 2147483647
+	return as_u32(v)
+
+fn ab_pictures(t: Slice[u32], text: Slice[u8], edit h: Slice[u32]) -> u32:
+	if t.len==4: return 5
+	var mask: u32=0
+	var codes: FixedArray[u32,4]=fixed_new()
+	var count: u32=0
+	for k in 1..<t.len/4:
+		let i=k*4
+		var v: u32=0
+		if ab_word(t:, text:, i:, name:b"astc4x4"): v=1
+		else if ab_word(t:, text:, i:, name:b"astc8x8"): v=2
+		else if ab_word(t:, text:, i:, name:b"bc7"): v=3
+		else if not ab_word(t:, text:, i:, name:b"rgba8"): return 5
+		if (mask&(as_u32(1)<<v))==0:
+			mask=mask|(as_u32(1)<<v)
+			codes[count]=v
+			count+=1
+	h[9]=count
+	for i in 0..<count: h[10+i]=codes[i]
+	return 0
+
+// Fixed fields start at word 2. For a manifest they carry filter,
+// layer, pool, limit, budget, encoding count and tags. Otherwise
+// filter, grid, whole, keepers, PCM, group and export pairs.
+fn ab_line(t: Slice[u32], text: Slice[u8], manifest: bool, edit h: Slice[u32], edit row: Slice[u32]) -> u32:
+	if t[3]!=0: return 3
+	let n=t.len/4
+	if ab_word(t:, text:, i:0, name:b"filter"):
+		if n!=2: return 4
+		if ab_word(t:, text:, i:4, name:b"nearest"): h[2]=1
+		else if ab_word(t:, text:, i:4, name:b"linear"): h[2]=2
+		else: return 4
+		return 0
+	var a: FixedArray[u64,6]=fixed_new()
+	var kind: u32=0
+	var at: u32=1
+	if manifest:
+		if ab_word(t:, text:, i:0, name:b"pictures"): return ab_pictures(t:, text:, edit h:)
+		if ab_word(t:, text:, i:0, name:b"layer"): kind=10
+		else if ab_word(t:, text:, i:0, name:b"pool"): kind=11
+		else if ab_word(t:, text:, i:0, name:b"limit"): kind=12
+		else if ab_word(t:, text:, i:0, name:b"delivered"):
+			kind=13
+			if n>1 and t[7]==1:
+				at=2
+				kind=14
+		else: return 6
+	else:
+		if ab_word(t:, text:, i:0, name:b"aseprite"):
+			if n!=4 or t[7]!=1 or t[15]!=1 or not ab_word(t:, text:, i:8, name:b"timeline"): return 20
+			if t[5]==t[6] or t[13]==t[14]: return 20
+			if h[14]!=0: return 21
+			h[14]=1
+			h[15]=t[5]
+			h[16]=t[6]
+			h[17]=t[13]
+			h[18]=t[14]
+			return 0
+		if ab_word(t:, text:, i:0, name:b"pack-pcm"):
+			if n!=1 or h[10]!=0: return 22
+			h[10]=t[0]
+			return 0
+		if ab_word(t:, text:, i:0, name:b"group"):
+			if n!=2 or t[7]!=1: return 7
+			h[11]=1
+			h[12]=t[5]
+			h[13]=t[6]
+			return 0
+		if ab_word(t:, text:, i:0, name:b"tiles") or ab_word(t:, text:, i:0, name:b"glyphs"):
+			if n!=1: return 7
+			h[6]=1
+			if ab_word(t:, text:, i:0, name:b"glyphs"): h[6]=2
+			return 0
+		if ab_word(t:, text:, i:0, name:b"grid"): kind=15
+		else if ab_word(t:, text:, i:0, name:b"keepers"): kind=16
+		else if ab_word(t:, text:, i:0, name:b"rect"):
+			if n<2 or t[7]!=1: return 7
+			at=2
+			kind=17
+		else: return 6
+	let count=ab_args(t:, text:, at:, edit args:a.as_mut_slice())
+	if kind==17:
+		if count!=4 and count!=6: return kind
+	else if kind==15:
+		if count!=2: return kind
+	else if count!=1: return kind
+	if kind==13 or kind==14:
+		var amount=a[0]
+		if as_i64(amount)<0: amount=0
+		if kind==13:
+			h[6]=1
+			h[7]=as_u32(amount)
+			h[8]=as_u32(amount>>32)
+		else:
+			row[0]=t[5]
+			row[1]=t[6]
+			row[2]=as_u32(amount)
+			row[3]=as_u32(amount>>32)
+			h[0]+=1
+		return 0
+	if kind==16:
+		if a[0]==0 or a[0]>8:
+			row[4]=as_u32(a[0])
+			row[5]=as_u32(a[0]>>32)
+			return 23
+		h[7]=as_u32(a[0])
+		h[8]=t[0]
+		return 0
+	for i in 0..<count:
+		if i<4 and a[i]>4294967295:
+			row[4]=as_u32(a[i])
+			row[5]=as_u32(a[i]>>32)
+			return 24
+	if kind==17:
+		row[0]=t[5]
+		row[1]=t[6]
+		for i in 0..<4: row[2+i]=as_u32(a[i])
+		for i in 0..<2:
+			row[6+i]=as_u32(a[2+i])/2
+			if count==6: row[6+i]=ab_pivot(a[4+i])
+		h[0]+=1
+	else if kind==15:
+		h[3]=1
+		h[4]=as_u32(a[0])
+		h[5]=as_u32(a[1])
+	else:
+		h[kind-7]=as_u32(a[0])
+		if kind==11: h[14]=1
+	return 0
+
+// Rows contain eight words per rectangle or budget. Each diagnostic
+// carries line, code, word range and a signed number. A caller retries
+// on 2 with more token or row storage. No data published until 0 or 1.
+@export_abi
+pub fn ab_settings(src: Slice[u8], manifest: bool, edit text: Slice[u8], edit t: Slice[u32], edit h: Slice[u32], edit rows: Slice[u32], edit errors: Slice[u32]) -> u32:
+	facets fuel
+	if base_validate(src)!=as_u64(src.len): return 3
+	if text.len<src.len or h.len<19 or errors.len<6: return 2
+	for i in 0..<19: h[i]=0
+	for i in 0..<6: errors[i]=0
+	if manifest:
+		h[2]=2
+		h[3]=1024
+		h[5]=256
+		h[9]=1
+	let words=ab_tokens(src:, edit text:, edit t:, edit first:errors)
+	if words==0xffffffff: return 2
+	if errors[1]!=0:
+		h[1]=1
+		return 1
+	var i: u32=0
+	var r: u32=0
+	var e: u32=0
+	while i<words:
+		let line=t[i]
+		var j=i+4
+		while j<words and t[j]==line: j+=4
+		var row: FixedArray[u32,8]=fixed_new()
+		let old=h[0]
+		let code=ab_line(t:t.tail(i).take(j-i), text:, manifest:, edit h:, edit row:row.as_mut_slice())
+		if code!=0:
+			if errors.len-e<6: return 2
+			errors[e]=line
+			errors[e+1]=code
+			errors[e+2]=t[i+1]
+			errors[e+3]=t[i+2]
+			errors[e+4]=row[4]
+			errors[e+5]=row[5]
+			e+=6
+		else if h[0]!=old:
+			if rows.len-r<8: return 2
+			for k in 0..<8: rows[r+k]=row[k]
+			r+=8
+		i=j
+	if manifest and (h[3]==0 or h[3]>16384):
+		if errors.len-e<6: return 2
+		errors[e]=0
+		errors[e+1]=25
+		errors[e+4]=h[3]
+		errors[e+5]=0
+		e+=6
+	if not manifest and h[7]!=0 and h[6]==0:
+		if errors.len-e<6: return 2
+		errors[e]=h[8]
+		errors[e+1]=26
+		e+=6
+	h[1]=e/6
+	if e!=0: return 1
+	return 0
+
+// The manifest and import vocabularies preserve the help text order.
+fn ab_known(word: Slice[u8], manifest: bool, edit dst: Slice[u8]) -> u32:
+	var row: FixedArray[u32,12]=fixed_new()
+	var offsets: FixedArray[u32,10]=fixed_new()
+	if manifest:
+		offsets[1]=5
+		offsets[2]=11
+		offsets[3]=15
+		offsets[4]=20
+		offsets[5]=29
+		offsets[6]=37
+		let data=b"layerfilterpoollimitdeliveredpictures"
+		let found=ab_nearest(word:, names:data, offsets:offsets.as_slice().take(7), edit row:row.as_mut_slice())
+		if found<=0: return 0
+		let i=as_u32(found)
+		return ab_text(edit dst:, pos:0, s:data.tail(offsets[i-1]).take(offsets[i]-offsets[i-1]))
+	if not manifest:
+		offsets[1]=4
+		offsets[2]=8
+		offsets[3]=14
+		offsets[4]=19
+		offsets[5]=25
+		offsets[6]=32
+		offsets[7]=37
+		offsets[8]=45
+		offsets[9]=53
+		let data=b"gridrectfiltertilesglyphskeepersgroupasepritepack-pcm"
+		let found=ab_nearest(word:, names:data, offsets:offsets.as_slice().take(10), edit row:row.as_mut_slice())
+		if found<=0: return 0
+		let i=as_u32(found)
+		return ab_text(edit dst:, pos:0, s:data.tail(offsets[i-1]).take(offsets[i]-offsets[i-1]))
+	return 0
+
+// Separate lengths for message, fix and nearest. Return the id tag.
+@export_abi
+pub fn ab_setting_fault(code: u32, word: Slice[u8], number: u64, manifest: bool, edit message: Slice[u8], edit fix: Slice[u8], edit near: Slice[u8], edit sizes: Slice[u32]) -> u32:
+	if sizes.len<3 or message.len<256 or message.len-256<word.len or fix.len<256 or near.len<12: return 0
+	var digits: FixedArray[u8,20]=fixed_new()
+	let count=as_u32(base_digits(bits:number, is_signed:true, edit dst:digits.as_mut_slice()))
+	sizes[2]=0
+	if code==1:
+		sizes[0]=ab_text(edit dst:message, pos:0, s:b"a string with no closing `\"` is not allowed here")
+		sizes[1]=ab_text(edit dst:fix, pos:0, s:b"write one setting a line: a word, then its numbers, words or quoted strings")
+		return 1
+	if code==2:
+		let p=ab_text(edit dst:message, pos:0, s:b"`")
+		let end=ab_text(edit dst:message, pos:p, s:word)
+		sizes[0]=ab_text(edit dst:message, pos:end, s:b"` is not allowed here")
+		sizes[1]=ab_text(edit dst:fix, pos:0, s:b"write one setting a line: a word, then its numbers, words or quoted strings")
+		return 1
+	if code==3:
+		sizes[0]=ab_text(edit dst:message, pos:0, s:b"a string is not allowed here")
+		sizes[1]=ab_text(edit dst:fix, pos:0, s:b"write one setting a line: a word, then its numbers, words or quoted strings")
+		return 1
+	if code==4:
+		sizes[0]=ab_text(edit dst:message, pos:0, s:b"`filter` takes `nearest` or `linear`")
+		sizes[1]=ab_text(edit dst:fix, pos:0, s:b"write `filter nearest` or `filter linear`")
+		return 2
+	if code==5:
+		sizes[0]=ab_text(edit dst:message, pos:0, s:b"`pictures` takes one or more of `rgba8`, `astc4x4`, `astc8x8`, `bc7`")
+		sizes[1]=ab_text(edit dst:fix, pos:0, s:b"write e.g. `pictures astc4x4 bc7 rgba8`")
+		return 2
+	if code==6:
+		let p=ab_text(edit dst:message, pos:0, s:b"`")
+		let end=ab_text(edit dst:message, pos:p, s:word)
+		sizes[0]=ab_text(edit dst:message, pos:end, s:b"` is not a setting")
+		sizes[2]=ab_known(word:, manifest:, edit dst:near)
+		if sizes[2]>0:
+			let prefix=ab_text(edit dst:fix, pos:0, s:b"write `")
+			let last=ab_text(edit dst:fix, pos:prefix, s:near.take(sizes[2]))
+			sizes[1]=ab_text(edit dst:fix, pos:last, s:b"`")
+		else if manifest: sizes[1]=ab_text(edit dst:fix, pos:0, s:b"write one of layer, filter, pool, limit, delivered, pictures")
+		else: sizes[1]=ab_text(edit dst:fix, pos:0, s:b"write one of grid, rect, filter, tiles, glyphs, keepers, group, aseprite, pack-pcm")
+		return 2
+	if code==7:
+		let p=ab_text(edit dst:message, pos:0, s:b"`")
+		let end=ab_text(edit dst:message, pos:p, s:word)
+		sizes[0]=ab_text(edit dst:message, pos:end, s:b"` is not written as its form")
+		sizes[1]=ab_text(edit dst:fix, pos:0, s:b"see the settings' forms: `grid 4 2`, `rect \"idle\" 0 0 32 48 pivot 16 44`, `filter linear`, `tiles`, `glyphs`, `keepers 2`, `group \"camp\"`")
+		return 2
+	if code==10:
+		sizes[0]=ab_text(edit dst:message, pos:0, s:b"`layer SIZE` is not written as its form")
+		sizes[1]=ab_text(edit dst:fix, pos:0, s:b"write `layer SIZE`")
+		return 2
+	if code==11:
+		sizes[0]=ab_text(edit dst:message, pos:0, s:b"`pool LAYERS` is not written as its form")
+		sizes[1]=ab_text(edit dst:fix, pos:0, s:b"write `pool LAYERS`")
+		return 2
+	if code==12:
+		sizes[0]=ab_text(edit dst:message, pos:0, s:b"`limit LAYERS` is not written as its form")
+		sizes[1]=ab_text(edit dst:fix, pos:0, s:b"write `limit LAYERS`")
+		return 2
+	if code==13:
+		sizes[0]=ab_text(edit dst:message, pos:0, s:b"`delivered BYTES` is not written as its form")
+		sizes[1]=ab_text(edit dst:fix, pos:0, s:b"write `delivered BYTES`")
+		return 2
+	if code==14:
+		sizes[0]=ab_text(edit dst:message, pos:0, s:b"`delivered \"GROUP\" BYTES` is not written as its form")
+		sizes[1]=ab_text(edit dst:fix, pos:0, s:b"write `delivered \"GROUP\" BYTES`")
+		return 2
+	if code==15:
+		sizes[0]=ab_text(edit dst:message, pos:0, s:b"`grid COLUMNS ROWS` is not written as its form")
+		sizes[1]=ab_text(edit dst:fix, pos:0, s:b"write `grid COLUMNS ROWS`")
+		return 2
+	if code==16:
+		sizes[0]=ab_text(edit dst:message, pos:0, s:b"`keepers N` is not written as its form")
+		sizes[1]=ab_text(edit dst:fix, pos:0, s:b"write `keepers N`")
+		return 2
+	if code==17:
+		sizes[0]=ab_text(edit dst:message, pos:0, s:b"`rect \"NAME\" X Y W H pivot PX PY` is not written as its form")
+		sizes[1]=ab_text(edit dst:fix, pos:0, s:b"write `rect \"NAME\" X Y W H pivot PX PY`")
+		return 2
+	if code==20:
+		sizes[0]=ab_text(edit dst:message, pos:0, s:b"invalid Aseprite setting")
+		sizes[1]=ab_text(edit dst:fix, pos:0, s:b"write aseprite \"body.json\" timeline \"hero\"")
+		return 2
+	if code==21:
+		sizes[0]=ab_text(edit dst:message, pos:0, s:b"duplicate Aseprite export")
+		sizes[1]=ab_text(edit dst:fix, pos:0, s:b"select one export per picture")
+		return 2
+	if code==22:
+		sizes[0]=ab_text(edit dst:message, pos:0, s:b"duplicate or malformed `pack-pcm`")
+		sizes[1]=ab_text(edit dst:fix, pos:0, s:b"write `pack-pcm` once on a line of its own")
+		return 2
+	if code==23:
+		let p=ab_text(edit dst:message, pos:0, s:b"`keepers ")
+		let end=ab_text(edit dst:message, pos:p, s:digits.as_slice().take(count))
+		sizes[0]=ab_text(edit dst:message, pos:end, s:b"` is out of range")
+		sizes[1]=ab_text(edit dst:fix, pos:0, s:b"write a count from 1 to 8: the arrays a renderer keeps pictures in")
+		return 2
+	if code==24:
+		let p=ab_text(edit dst:message, pos:0, s:b"`")
+		let end=ab_text(edit dst:message, pos:p, s:digits.as_slice().take(count))
+		sizes[0]=ab_text(edit dst:message, pos:end, s:b"` is out of range")
+		sizes[1]=ab_text(edit dst:fix, pos:0, s:b"write a whole number from 0 to 4294967295")
+		return 2
+	if code==25:
+		let p=ab_text(edit dst:message, pos:0, s:b"a layer of ")
+		let end=ab_text(edit dst:message, pos:p, s:digits.as_slice().take(count))
+		sizes[0]=ab_text(edit dst:message, pos:end, s:b" pixels")
+		sizes[1]=ab_text(edit dst:fix, pos:0, s:b"write `layer 1024`, or another size from 1 to 16384")
+		return 2
+	if code==26:
+		sizes[0]=ab_text(edit dst:message, pos:0, s:b"`keepers` counts the producers that keep a picture whole, and this one is not")
+		sizes[1]=ab_text(edit dst:fix, pos:0, s:b"write `tiles` or `glyphs` beside it, or no `keepers`: a picture in an array is kept once whoever draws it")
+		return 2
+	return 0
+

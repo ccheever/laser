@@ -27,7 +27,7 @@ for a whole subtree. K scans free slots in index order and permanently
 retires the terminal generation.
 
 Run ./check.sh with the same environment as the [crate check](../README.md#reproduction).
-Its 8,496 lines of oracle code include the Rust observers, K replay driver,
+Its 10,410 lines of oracle code include the Rust observers, K replay driver,
 mutation runner and evidence writer. The two unchanged game/data files
 under oracle/vendor are test dependencies from c1d03708. The retained
 vectors and test dependencies are excluded from that count. Only the registered
@@ -253,8 +253,12 @@ The World check joins the base and World libraries and reuses the
 [lead adapter](../oracle/adapter/test.sh) with --joined. The same
 bridge serves the full combined build. Allocate gc_scratch_words(n)
 words for n types. A zero result refuses the allocation. Keep all
-metadata private to the World. The adapter interns Rust type identities
-and borrows the associated Box only after K grants its ticket. The
+metadata private to the World. The [search](scratch_search.lsrk) requests TypeId
+equality one slot at a time in insertion order. A match selects
+that slot. On exhaustion K asks for the default value of one new
+slot. The adapter constructs it before publishing, so a panic
+leaves the table unchanged. It borrows the associated Box only
+after K grants its ticket. The
 loan's Drop forwards its success flag on normal exit and unwind.
 Rust issues the game's clear and callback calls, charges the shared
 work counter when K requests a clear, and renders names for the keys
@@ -528,3 +532,93 @@ ends. It rewinds at tick 450 and compares fifty repeated hashes to
 the first pass and the ordinary Rust simulation. The shorter fixture
 rewinds at tick six. K runs through the save tick with its state
 intact. Rust still owns the wire round trip in this comparison.
+
+## Generated staging inputs
+
+The [native comparison](oracle/generated/rows.rs) seeds 16,384
+batches of 32 slots. Each batch tries 64 byte strings against
+the unmodified Rust staging owner and the K status and staging
+operations. Unknown columns, short values, trailing input and
+duplicate entries are distinct. On commit it checks all 32 handles
+and compares every present Transform as ten stored bit patterns.
+The input carries the original bits including any NaN payload.
+No floating-point calculation creates the compared NaNs. Each
+batch despawns the entities and releases the K pose breaks.
+These native checks are separate from the three-arm counts.
+
+The [dense save replay](oracle/checkpoints/wire.lsrk) builds
+the six column descriptions, allocator, presence spans and
+typed rows from K's live twins. It uses the joined Saves writer
+and Delivery codec for the plain and compressed variants. Both
+targets compare every byte with Rust at the midpoint and end of
+each history. The [reload driver](oracle/checkpoints/load.lsrk) uses the Saves
+parser, the Store run checks and a fresh row loan to resume
+from each captured byte stream. It decodes Transform before
+Spin so x selects the correct entry of the shared spin table.
+It verifies the first recovered hash before stepping through
+the ordinary suffix. The checkpoint replay checks repeated
+ticks independently.
+
+The [generated comparison](oracle/checkpoints/generate.rs)
+varies the arguments, generation, Heat, Count and pose of a
+single-row game. It changes storage tags, header fields, run
+boundaries and lengths and tries missing and extra bytes.
+It compares admission and recovered hashes with Rust Sim::load.
+This driver knows the exact game, column order, constant pose
+fields and Step formula. It does not expose a general loader
+or compare public diagnostic text.
+
+## Scratch mismatch display
+
+The [message writer](scratch_text.lsrk) formats ScratchMismatch
+in chunks. Lend 128 bytes and start at index zero with scalar
+0xfffffffe. Action 1 requests the first scalar of the indicated
+name. Action 2 requests another. Send 0xffffffff at name end.
+Action 0 completes the message. Action 3 refuses an invalid
+cursor, scalar or short loan. Forward each completed chunk to
+the formatter. The [oracle](oracle/diagnostics/message.rs)
+compares the real debug-build ScratchMismatch for every valid
+Unicode scalar. The high-level replay includes empty names,
+multiple names, control characters and the maximum tick.
+
+## Emission admission
+
+The [planner](emission.lsrk) checks messages, cues and pose breaks
+against the store's read-only state before calling the registered
+cue lookup. A writable cue asks for its declaration once. Reply
+with 1 for an unknown cue or 2 for a registered cue. Actions 2
+and 3 request message and cue charges. Action 4 allows a break.
+Actions 5 and 6 supply a refusal message within a 128-byte loan.
+The caller inserts the borrowed cue name at the indicated split,
+without copying it through the fixed buffer. The adapter passes
+admitted payloads to the registered Data encoder and outbox.
+
+## Three scratch histories
+
+The [closed games](oracle/proof/games.lsrk) replay the scratch proof
+for Example and Delay. Each kept game retains its own payloads between
+calls. The opened game retains the derived row. Loading rebuilds it
+from the default Transform. Each temporary game starts with fresh
+scratch. The driver consumes the tick budget, steps the three games,
+encodes Total and computes the three simulation hashes. Recorded
+hashes are only read for comparison. The runtime adapter still asks
+Sim to open, load and step arbitrary registered games.
+
+## Resource refusals
+
+The [reason writer](resource_text.lsrk) formats the public access
+errors after gc_resource_open denies a guard. Supply the returned
+status, whether the caller needs a writer, and 128 bytes. Insert the
+type name at the split for missing, borrowed and read-only resources.
+Immutable content uses its registered name. A zero length refuses
+an inconsistent request before touching the buffer. The runtime
+adapter retains Rust's panic payload type and forwards the text.
+
+The [restore replay](oracle/scratch_restore/replay.lsrk) uses the same
+Example steps for the two original games and the loaded game. It
+creates the engine column shapes and the Total resource, writes the
+whole save through gc_saves_write and compares every byte. It reads
+its own frame through gc_saves_parse and resumes a fresh set of
+scratch slots. After the eight forward ticks the first game resets
+Total to its checkpoint, advances the scratch epoch and repeats the
+same ticks. Only the observations come from the Rust recording.

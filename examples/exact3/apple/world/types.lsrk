@@ -1,0 +1,93 @@
+record AwTime:
+	valid: bool
+	ns: u64
+
+record AwClock:
+	epoch: u64
+	mark: u64
+
+record AwStore:
+	request: u32
+	slot: u32
+	failure: u32
+	inhibit: bool
+	present: bool
+
+record AwCode:
+	start: u32
+	end: u32
+
+record AwWait:
+	action: u32
+	target: u64
+	period: u64
+	delay: u64
+
+record AwPublication:
+	sequence: u64
+	size: u64
+	pending: u32
+
+record AwOutput:
+	picture: bool
+	frame: bool
+	refuse: bool
+	wake: bool
+
+record AwTick:
+	count: u32
+	began: u64
+	mark: u64
+	sampled: bool
+	remain: u64
+
+record AwAbsence:
+	visible: bool
+	active: bool
+	marked: bool
+	since: u64
+	away: u64
+	reset: bool
+
+record AwWire:
+	error: u32
+	sim: u32
+	queue: u32
+	mark: u64
+	away: u64
+	origin: u8
+
+record AwScene:
+	width: u32
+	height: u32
+	generation: u32
+	serial: u32
+	live: bool
+	resize: bool
+	visible: bool
+	active: bool
+	initial: bool
+	dirty: bool
+
+record AwDraw:
+	publish: bool
+	render: bool
+	retire: u32
+	create: bool
+
+record AwFifo:
+	head: u32
+	count: u32
+
+record AwView:
+	width: u32
+	height: u32
+	scale: f32
+	top: f32
+	right: f32
+	bottom: f32
+	left: f32
+
+record AwInbox:
+	waiting: bool
+	size: u64

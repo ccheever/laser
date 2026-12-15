@@ -1,0 +1,144 @@
+// Byte spans are (length << 32) | offset. Nodes use indices so a
+// second document can share the same string pool without pointer fixups.
+
+
+fn pt_state() -> PtState:
+	facets no_gc, fuel
+	return PtState(i: 0, used: 0, free: 16, err: 0, at: 0, width: 1, owner: 0)
+
+fn pt_writer() -> PtWriter:
+	facets no_gc, fuel
+	return PtWriter(pos: 0, full: false, framed: false)
+
+fn pt_span(lo, hi: u32) -> u64:
+	facets no_gc, fuel
+	return (as_u64(hi-lo)<<32) | as_u64(lo)
+
+fn pt_len(a: u64) -> u32:
+	facets no_gc, fuel
+	return as_u32(a>>32)
+
+fn pt_eq(b: Slice[u8], a: u64, v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if pt_len(a)!=v.len: return false
+	return pt_at(s: b, i: as_u32(a), v:)
+
+fn pt_cmp(b: Slice[u8], a, z: u64) -> u32:
+	facets no_gc, fuel
+	let n=pt_len(z)
+	let size=pt_len(a)
+	for i in 0..<size:
+		if i==n: return 2
+		let x=b[as_u32(a)+i]
+		let y=b[as_u32(z)+i]
+		if x<y: return 0
+		if x>y: return 2
+	if pt_len(a)<n: return 0
+	return 1
+
+fn pt_byte(edit w: PtWriter, edit dst: Slice[u8], x: u8) -> bool:
+	facets no_gc, fuel
+	if w.pos>=dst.len:
+		w.full=true
+		return false
+	dst[w.pos]=x
+	w.pos+=1
+	return true
+
+fn pt_put(edit w: PtWriter, edit dst: Slice[u8], v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	for i in 0..<v.len:
+		if not pt_byte(edit w:, edit dst:, x: v[i]): return false
+	return true
+
+fn pt_write(edit w: PtWriter, edit dst: Slice[u8], b: Slice[u8], a: u64) -> bool:
+	facets no_gc, fuel
+	let size=pt_len(a)
+	for i in 0..<size:
+		if not pt_byte(edit w:, edit dst:, x: b[as_u32(a)+i]): return false
+	return true
+
+// Decimal conversion of a two-word unsigned sum, by long division.
+fn pt_number(edit w: PtWriter, edit dst: Slice[u8], high, low: u64) -> bool:
+	facets no_gc, fuel
+	var digits: FixedArray[u8,40]=fixed_new()
+	var n: u32=0
+	var h=high
+	var l=low
+	while n<40:
+		let mid=((h%10)<<32)+(l>>32)
+		let end=((mid%10)<<32)+(l&4294967295)
+		digits[n]=as_u8(48+(end%10))
+		n+=1
+		l=((mid/10)<<32)+(end/10)
+		h=h/10
+		if h==0 and l==0: break
+	while n>0:
+		n=n-1
+		if not pt_byte(edit w:, edit dst:, x: digits[n]): return false
+	return true
+
+fn pt_fail(edit p: PtState, code: u32) -> bool:
+	facets no_gc, fuel
+	if p.err==0:
+		p.err=code
+		p.at=p.i
+	return false
+
+fn pt_save(edit p: PtState, edit b: Slice[u8], x: u8) -> bool:
+	facets no_gc, fuel
+	if p.used>=b.len: return pt_fail(edit p:, code: 1)
+	b[p.used]=x
+	p.used+=1
+	return true
+
+fn pt_copy(edit p: PtState, edit b: Slice[u8], v: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	let start=p.used
+	for i in 0..<v.len:
+		if not pt_save(edit p:, edit b:, x: v[i]): return 0
+	return pt_span(lo: start, hi: p.used)
+
+// Sibling order always follows input until the owner explicitly sorts it.
+fn pt_add(edit p: PtState, edit t: Slice[u64], parent: u32, key, kind, val: u64) -> u32:
+	facets no_gc, fuel
+	let i=p.free
+	if i>t.len or t.len-i<16:
+		let full=pt_fail(edit p:, code: 1)
+		return 0
+	p.free+=16
+	for j in 0..<16:
+		t[i+j]=0
+	t[i]=kind
+	t[i+1]=key
+	t[i+2]=val
+	t[i+6]=as_u64(parent)
+	if parent!=0:
+		let last=as_u32(t[parent+4])
+		if last==0: t[parent+3]=as_u64(i)
+		else: t[last+5]=as_u64(i)
+		t[parent+4]=as_u64(i)
+	return i
+
+fn pt_first(t: Slice[u64], n: u32) -> u32:
+	facets no_gc, fuel
+	return as_u32(t[n+3])
+
+fn pt_next(t: Slice[u64], n: u32) -> u32:
+	facets no_gc, fuel
+	return as_u32(t[n+5])
+
+fn pt_get(t: Slice[u64], b: Slice[u8], n: u32, key: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var j=pt_first(t:, n:)
+	while j!=0:
+		if pt_eq(b:, a: t[j+1], v: key): return j
+		j=pt_next(t:, n: j)
+	return 0
+
+fn pt_init(edit t: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if t.len<16: return false
+	for j in 0..<16:
+		t[j]=0
+	return true

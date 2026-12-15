@@ -3,7 +3,7 @@
 ## What ran
 
 [Gate commands and counts](evidence.json) cover Exact3 fa6a2bcc and
-Laser 378c10b8 with rustc 1.100.1. The reference stays intact. The first slice put the
+Laser 2f0700f0 with rustc 1.100.1. The reference stays intact. The first slice put the
 Rust intrinsic factory behind a one-step observer. It used the real
 8-child and 64-child restart scenarios, then empty, zero-credit and
 seeded spanning inputs. The 206 answers matched all three builds.
@@ -18,9 +18,9 @@ equivalence of the solvers.
 | Evidence | Scope |
 |---|---|
 | [Percentage vectors](oracle/gaps.xz) | 339,480 private Rust Gap results, grouped into 111 K tests. Five more boundary sums have paired Rust and K assertions. The joined decimal service also answers at both ends of each count sweep. |
-| [Frame vectors](oracle/vectors.xz) | 20 original integration tests and 8 additional cases, 10,190 frames and 181,998 polls. The extra cases include seed 0x5c19, forced breaks, a spanner, text, edited positions and depths 62 through 65. |
-| Direct replay | 79 bounded frame tests, one admission test, 37 private tests and 55 refusal tests, in addition to the 111 percentage groups. Native O3, ASan/UBSan and Pilot run the same 283 tests. |
-| Faults | [21 separate source mutations](oracle/seeds.py). A separate diagnostic substitution run changes 65 return sites together. Each of the 55 layout refusal cases must fail. Intrinsic spanner refusal has its own admission seed. |
+| [Frame vectors](oracle/vectors.xz) | 20 original integration tests and 10 additional cases, 10,193 frames and 182,026 polls. The extra cases include seed 0x5c19, forced breaks, a spanner, text, edited positions and depths 62 through 65. |
+| Direct replay | 82 bounded frame tests, one admission test, 40 private tests and 55 refusal tests, in addition to the 111 percentage groups. Native O3, ASan/UBSan and Pilot run the same 289 tests. |
+| Faults | [24 separate source mutations](oracle/seeds.py). A separate diagnostic substitution run changes 65 return sites together. Each of the 55 layout refusal cases must fail. Intrinsic spanner refusal has its own admission seed. |
 
 The observer wraps the factory in scratch test copies, then the integration
 gate runs the original Rust tests unchanged. The observer records the
@@ -30,6 +30,19 @@ the entire normalized native stream, including 10,000 mount/remove cycles
 and the 100,000-box small-stack case. The latter uses iterative K stacks.
 Both Rust and K call the original block and graph services at integration.
 
+The [continuation comparison](oracle/codec.rs) generates 1,048,576
+valid records and 1,048,576 malformed inputs. Both implementations
+agreed on all decoded fields, encodings and refusals. The checked-in
+K driver invokes the actual codec. The Rust driver calls a disposable
+copy of upstream Resume and links the generated ABI bindings separately
+to preserve the upstream unsafe-code ban.
+
+The [bypass test](oracle/bypass.py) compiles each of six changes to the
+Rust bridge separately. It first runs the callers on unmodified Rust and
+on K. Disabling registration, either factory, either step or Drop failed
+one or more of these tests. Cancelling after every yield and draining
+the release owner exposed a skipped Drop.
+
 ## Fault sweeps and runtime calls
 
 I ran kmutate on all 16 production files, sampling 40 changes per file
@@ -37,28 +50,26 @@ with seed 1 or every change for types.lsrk. Each copy joined its own K,
 built the native solver with Lean, and ran the committed vectors,
 refusal cases and private assertions. The owner command also compiled
 the host probe. The unmodified copies had to pass before seeding.
-The [file totals](mutation-results.tsv) record 524 initial nonzero
-exits, 84 survivors and zero timeouts. Initial refusals include compile
-failures. The separate 21 generated tests require a test failure in
-the three-arm runner.
+The [file totals](mutation-results.tsv) record 603 nonzero exits,
+five survivors and zero timeouts across 608 edits. A nonzero exit can
+include a compile failure. The separate 24 seeds in check.sh all
+required actual test failures in the three-arm runner.
 
-The sample ran in stages. The first two files preceded the gap carry
-correction. After the block and math producers landed, I resampled both
-intrinsic.lsrk and tracks.lsrk. The table uses those final samples in
-place of their earlier ones at 0259abff4. The earlier totals were 505
-initial refusals, 97 rejections on replay and six equivalents. The totals count each file once.
-I added tests between groups and reapplied the exact edits for all
-84 survivors to new copies. I repeated all 84 edits against the
-same archived source at 36df42756. Each reproduced its listed outcome
-and test name. The [replays](oracle/retrials.tsv) show 79 failing
-assertions or host tests. The five [equivalent changes](mutation-survivors.tsv)
-affect equality at representable endpoints, overwritten record fields
-or an unused lookup. These counts describe the sampled faults only.
+The sweep used the production files at 798ec3ec7 with the committed
+79 bounded frames and the three new private regressions. While the
+sweep ran, I extended positioned replay and regenerated the frame
+stream. The production files remained byte-identical. I applied all
+five surviving edits again in separate copies with the final 82 frames.
+The [replays](oracle/retrials.tsv) confirm that all five survived.
+The [equivalence arguments](mutation-survivors.tsv) cover three track
+boundaries, one overwritten field and an unused lookup. The table
+also lists the independent review's m8, outside the 608 samples.
+The results cover the sampled faults only.
 
 The native entry probe recorded all 154 local K functions and owner
 methods. It uses the emitted implementation with entry logging,
 including calls by the private tests. The native integration archive
-is uninstrumented. The host probe includes nine protocol tests for
+is uninstrumented. The host probe includes ten protocol tests for
 loan bounds, panic mapping, outstanding roots, trial disposal,
 continuation bytes, retained counts, piece flags and hold order.
 
@@ -104,7 +115,7 @@ still matter until the wider layout port is assembled.
   libm 0.2.16 on 20,472 samples covering both signs, every finite
   exponent, five mantissas and both infinities. The Linux x86-64
   platform result differed on zero inputs, with maximum error zero ULP.
-  NaN payloads were outside this comparison.
+  Eight NaN inputs agreed by class. Payloads and signs were ignored for NaNs.
 
 ## Misses and corrections
 
@@ -176,13 +187,14 @@ loops to pass the Lean cutpoint check. Multi-line constructors and
 the C keyword inline as a field name also needed changes.
 
 The full owner remains native. The compiler reports
-`--target requires standalone check, verify, build or native test`.
+`--target requires check, verify, build or native test on a source file`.
 A standalone arena reproducer gives
 `error: use of undeclared identifier 'LaserArena'`.
 The portable subset builds with Lean for wasm32 and runs admission,
 count and gap checks in Node. Bounded wide products use wrapping
 multiplication because checked Wasm multiplication needed __multi3.
 The operand bounds in the code keep those products representable.
+The minimal checked product now builds on update 3.
 
 ## Baseline and weak evidence
 
@@ -190,30 +202,33 @@ The named workload is intrinsic admission of 64 children with one credit
 per poll. Seven alternating release pairs each create and drop 40,000
 frames and check 2,560,000 visits. The same registry, input tree and Rust
 caller measure the original solver and the K bridge. The [raw pairs](oracle/bench.json)
-give median elapsed times of 113.21 ms for Rust and 114.01 ms for K.
-The median paired ratio was 1.12. Median process peak RSS was 2,560 KiB
+give median elapsed times of 93.18 ms for Rust and 106.54 ms for K.
+The median paired ratio was 1.46. Median process peak RSS was 2,560 KiB
 for each implementation. A small Rust launcher prevents the Python
-driver from setting a 20,052 KiB floor on all fourteen measurements.
+driver from setting the memory floor on all fourteen measurements.
 The workload queries getrusage in process. Timing varied under load. Process peaks include the runtime. They do
 not isolate allocations. No timing threshold was applied. A complete
 layout also copies tree and fragment loans and sometimes scans by id.
 This experiment gives no full-layout speed or memory parity claim.
 
 The bounded replays sample repeated and large frames. They check the
-solver through the external positioned request, compare immediate
-placements and validate continuation bytes. Native observation covers
+requested node, consume external positioned replies, compare immediate
+placements and validate continuation bytes. The bounded positioned cases
+use automatic axes or pixel insets. The block solver supplies the actual
+child layout at integration. Native observation covers
 nested geometry and final replies. The shared input projection could
 omit an unobserved distinction. The unmodified suites provide a separate
 check. The diagnostic substitutions test each message class, without
 isolating every individual path to the same diagnostic. Allocator
 exhaustion, malformed host rows and foreign traps were not injected.
 The bridge expects valid graph loans and successful binding allocation.
-A K trap leaves the charge unknown. No shipping change or independent
-review is claimed.
+A K trap leaves the charge unknown. The [audit response](AUDIT-RESPONSE.md) records
+the regressions from the first review. These changes still await the
+coordinator's independent recheck.
 
 ## Reproduction checks
 
-I extracted git archive HEAD at 36df42756 into a new directory, ran the full command
+I extracted a Git archive of 39834a954 into a new directory, ran the full command
 and repeated the build with RUST_TREE unset. Hashing all file names
 and contents confirmed that neither invocation rewrote the checkout.
 This ran on Linux x86-64. macOS arm64 was unavailable. The coverage

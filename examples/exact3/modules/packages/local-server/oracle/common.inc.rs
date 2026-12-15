@@ -33,7 +33,15 @@ mod reference {
     use cb::{host_is_loopback, parse_query_params, OAuthCallbackHit};
     use ls::{callback, LoopbackHttpRequest};
     use std::collections::BTreeMap;
+    use ls::wake::Ready;
     include!("private.inc");
+    pub fn readiness(listener: bool, wake: bool) -> u32 {
+        match ready(listener, wake) {
+            None => 0,
+            Some(Ready::Listener) => 1,
+            Some(Ready::Woken) => 2,
+        }
+    }
     pub fn answer(head: &[u8], path: &str, nonce: &str, used: bool) -> String {
         let rule = CallbackRule {
             path: path.into(),

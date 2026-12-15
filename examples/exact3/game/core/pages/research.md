@@ -336,3 +336,119 @@ byte. I checked the joined source, test and adapter hashes against that
 receipt and compared the six recorded vector files with the committed
 copies. Both core failures repeated. The dependent passed in both
 profiles.
+
+## Audit repair on compiler 2f0700f0
+
+The one-byte count and three-byte Entity key tests originally assumed
+a field-start offset. Reader::take uses the end of the source instead.
+Before changing canonical.lsrk I ran the two reported inputs and all
+short Entity prefixes against the old code. The three new tests plus
+the corrected one-byte case failed on native, sanitized and Pilot
+(34/38 passed). After the fix the old Entity expectation also failed,
+at byte 7 instead of 4. I corrected that vector against Reader too.
+The first mutation launch refused the unchanged baseline for that
+reason. I restarted the sweep after checking the unchanged replay.
+
+The seeded generator in oracle/decode.rs ran 1.2 million inputs per
+layout. All four layouts matched unmodified Rust on end offsets, count
+and order refusals, public error strings, digest, re-encoding, consumed
+length and cleanup. The generated input stream differs from the
+reviewer's. The actual Display text comes from the pinned codec.
+K slice views cannot be rebound, so I passed each pair of literal
+fragments directly to a helper taking the offset. The new build
+approved 665 sites and retained 819 checks on each target.
+
+For the retained edit measurement, fill ascending u32 pairs to 1,000,
+4,000, 16,000 and 64,000 entries. Hold 200 successive snapshots while
+appending one distinct key after each clone. Measure elapsed time and
+allocation traffic during those edits, excluding setup and validation.
+Check the retained predecessors afterwards. Use the same run on a set
+to isolate key storage. Compare the median of three runs per size,
+including raw runs. Growth in allocated bytes per edit, independent of
+clock noise, is the regression check. The index-only timing in bench.csv
+measures a different workload.
+
+### Retained edits and runtime participation
+
+The old scratch overlay allocated 1,552,192 bytes per retained map
+edit at 64,000 keys and 41,648 at 1,000. These are requested bytes,
+including Vec growth, measured by the client allocator. The old
+release artifact predates Update 3. The result diagnoses growth within
+a build. It cannot isolate the compiler's contribution to elapsed time.
+
+The first repair trial used eight chunks of sixteen addresses per
+ticket or block number. A ticket is issued by gc_pages_ticket and
+returned on removal through gc_pages_bind. Rust looks up the opaque
+cell at that address. When a path is shared, Rc::make_mut can now
+copy only a 16-cell array at each of eight levels. The separate
+row payload still copies under action 3 of gc_pages_block_write.
+The trial allocated 15,394 bytes per map edit at 64,000 keys and
+17,845 at 1,000. The isolated block replay now checks that older
+bindings retain their values at every nibble boundary and at u32::MAX.
+
+A first trial of the release clients treated Cargo warning messages
+as artifacts. It stopped with a missing filenames key. The clients
+now resolve dependencies only from reported files. For the runtime
+test, trace.py inserts an observation after the successful status
+check in scratch bindings. The stock and linked clients agreed on the
+answers. Removing K execution for any one of the 28 operations by
+substituting the matching stock trace failed the corresponding check.
+
+I then copied the three original Rust modules back into the trial
+overlay, left the Store projection installed and rebuilt with the
+same generated bindings. The two internal and 55 suite tests selected
+by the paged filter all passed. probe.py refused the run. Only
+gc_pages_changed, gc_pages_control, gc_pages_display, gc_pages_first
+and gc_pages_vector_diff were still observed. The positive run had
+54 distinct functions. The filter also finds one unassigned test
+whose name contains paged. The ledger counts 56 assigned cases.
+
+The first clean archive stopped at the static audit on eq_at in two
+new tests. I replaced it with byte loops. The second archive reached
+61/61 three-arm tests before the independent block client failed with
+E0433 on page_loans. I added the missing module to that client and
+started a fresh check from the committed game/core archive, with
+LANE and LANE_ROOT unset. The K-only build had already run with
+RUST_TREE unset.
+
+### Clean archive results
+
+The 179-source production join verified and built on native64 and
+Wasm32. Both had 6,248 approved sites and 5,082 residual. The separate
+Store projection uses gc_projection_ in its library and its generated
+FFI. The public symbol sets from nm contained 107 and 10 definitions
+with no overlap. This addresses the duplicate text exports seen by
+the lead on Linux. This run was on macOS.
+
+The expanded decoder comparison applies the same generator to signed
+and Entity sets as well. For the six layouts there were 2,019,370
+accepted prefixes, 2,041,115 end errors, 1,672,526 count errors and
+1,466,989 order errors. All results and all public error bytes matched.
+
+All 17 kmutate reports agree with mutation-sample.tsv. The 14 survivors
+match the entries in mutation-survivors.tsv by file, line, old and
+new expression. The extra earlier block tie remains separate. The
+canonical sweep first accepted three mutations. After extending the
+K replay for sign bias, short output and empty root capacity it refused
+40 of 40. Separate replays of M1, M3 and the two field-start defects
+produced the expected named failures on every arm.
+
+[The retained samples](retained.csv) report ns and requested bytes per
+edit. The before rows use the earlier release overlay. Trial rows use
+the first fixed adapter and clean rows use the final archive. All use
+the same client. Each cell below is a median of three clean trials.
+
+| Initial entries | Rust map ns | Linked map ns | Rust bytes | Linked bytes |
+|---:|---:|---:|---:|---:|
+| 1,000 | 395 | 1,557 | 5,672 | 17,845 |
+| 4,000 | 369 | 1,384 | 5,929 | 21,576 |
+| 16,000 | 542 | 1,274 | 6,476 | 12,366 |
+| 64,000 | 662 | 1,501 | 6,671 | 15,394 |
+
+Pool vector growth can land inside or outside the measured interval.
+The set run excludes the value tree. At 64,000 entries its medians
+were 253 ns stock and 512 ns linked, with 1,941 and 1,344 allocated
+bytes respectively. The client measures process-wide allocation traffic
+while one thread calls the library. Timing includes the dormant
+trace-mode check and depends on machine load. The stock executable ran
+first. No performance win is claimed. Keep the Rust implementation.

@@ -1,0 +1,588 @@
+{
+  "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "commands": [
+    {
+      "command": "$LASER build $TMPDIR/apple.lsrk --release --lean --emit-abi $TMPDIR/abi --static-lib $TMPDIR/libapple.a --json",
+      "rung": 1,
+      "exit": 0
+    },
+    {
+      "command": "$LASER build $TMPDIR/admit.lsrk --symbol-prefix appleplan --release --lean --emit-abi $TMPDIR/admitabi --static-lib $TMPDIR/libadmit.a --json",
+      "rung": 1,
+      "exit": 0
+    },
+    {
+      "command": "$LASER build $TMPDIR/names.lsrk --owner AppleNames --release --lean --emit-abi $TMPDIR/namesabi --static-lib $TMPDIR/libnames.a --json",
+      "rung": 1,
+      "exit": 0
+    },
+    {
+      "command": "rustc --version",
+      "rung": 0,
+      "exit": 0
+    },
+    {
+      "command": "cargo build --locked --offline -p exact-apple-session --example apple_vectors",
+      "rung": 0,
+      "exit": 0
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/debug/examples/apple_vectors",
+      "rung": 0,
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2021 driver.rs -Lnative=. -lstatic=names -o driver",
+      "rung": 2,
+      "exit": 0
+    },
+    {
+      "command": "$TMPDIR/driver",
+      "rung": 2,
+      "exit": 0
+    },
+    {
+      "command": "$LASER test $TMPDIR/portable_tests.lsrk --json",
+      "rung": 2,
+      "exit": 0
+    },
+    {
+      "command": "$LASER build $TMPDIR/portable_tests.lsrk --target=wasm32 --release --lean -o $TMPDIR/portable.wasm",
+      "rung": 2,
+      "exit": 0
+    },
+    {
+      "command": "node ./oracle/wasm.js $TMPDIR/portable.wasm",
+      "rung": 2,
+      "exit": 0
+    },
+    {
+      "command": "$LASER test $TMPDIR/admission_tests.lsrk --json",
+      "rung": 2,
+      "exit": 0
+    },
+    {
+      "command": "$LASER test $TMPDIR/seed.lsrk --json",
+      "rung": 2,
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $TMPDIR/seed.lsrk --json",
+      "rung": 2,
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $TMPDIR/seed.lsrk --json",
+      "rung": 2,
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $TMPDIR/seed.lsrk --json",
+      "rung": 2,
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $TMPDIR/seed.lsrk --json",
+      "rung": 2,
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $TMPDIR/seed.lsrk --json",
+      "rung": 2,
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $TMPDIR/seed.lsrk --json",
+      "rung": 2,
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $TMPDIR/seed.lsrk --json",
+      "rung": 2,
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $TMPDIR/seed.lsrk --json",
+      "rung": 2,
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $TMPDIR/seed.lsrk --json",
+      "rung": 2,
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $TMPDIR/seed.lsrk --json",
+      "rung": 2,
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $TMPDIR/seed.lsrk --json",
+      "rung": 2,
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $TMPDIR/seed.lsrk --json",
+      "rung": 2,
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $TMPDIR/challenges.lsrk --json",
+      "rung": 2,
+      "exit": 1
+    },
+    {
+      "command": "cargo rustc --offline --locked -p exact-apple-session --example apple_generate -- -Copt-level=3 -Lnative=$TMPDIR",
+      "rung": 2,
+      "exit": 0
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/debug/examples/apple_generate",
+      "rung": 2,
+      "exit": 0
+    },
+    {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-apple-session -p exact-apple-origin",
+      "rung": 3,
+      "exit": 101
+    },
+    {
+      "command": "rustc --edition=2021 catalogue.rs -Lnative=. -lstatic=apple -o catalogue",
+      "rung": 2,
+      "exit": 0
+    },
+    {
+      "command": "$TMPDIR/catalogue",
+      "rung": 2,
+      "exit": 0
+    },
+    {
+      "command": "cargo build --offline --locked -p exact-apple-session --example apple_vectors",
+      "rung": 2,
+      "exit": 0
+    },
+    {
+      "rung": 2,
+      "command": "APPLE_TRACE=1 APPLE_BYPASS=<each> $CARGO_TARGET_DIR/debug/examples/apple_vectors",
+      "stock_rows_matched": 351,
+      "bypasses_refused": 21
+    },
+    {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-apple-session -p exact-apple-origin",
+      "rung": 3,
+      "exit": 101
+    }
+  ],
+  "base_snapshot": "006",
+  "unmodified_providers": 48,
+  "apple": {
+    "approved": 92,
+    "residual": 72
+  },
+  "admit": {
+    "approved": 1012,
+    "residual": 618
+  },
+  "names": {
+    "approved": 32,
+    "residual": 20
+  },
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "vectors": {
+    "access": 36,
+    "name": 13,
+    "rows": 15,
+    "create": 1,
+    "select": 30,
+    "grid": 27,
+    "header": 2,
+    "revision": 50,
+    "turn": 37,
+    "admit": 10,
+    "seek": 2,
+    "skip": 2,
+    "origin": 126
+  },
+  "owner_assertions": 298,
+  "test_linker": "Apple ld via CCC_OVERRIDE_OPTIONS=x-fuse-ld=lld",
+  "portable_tests": {
+    "ok": true,
+    "passed": 311,
+    "failed": 0,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "elapsed_ms": 11471.359
+  },
+  "portable_wasm": 308,
+  "admission_tests": {
+    "ok": true,
+    "passed": 11,
+    "failed": 0,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "elapsed_ms": 24839.151
+  },
+  "seeds": [
+    {
+      "group": "access",
+      "before": "return flags | 2\n",
+      "after": "return flags | 4\n",
+      "failures": 27
+    },
+    {
+      "group": "create",
+      "before": "if deferred: return 0",
+      "after": "if deferred: return 1",
+      "failures": 1
+    },
+    {
+      "group": "select",
+      "before": "flags | 560",
+      "after": "flags | 528",
+      "failures": 4
+    },
+    {
+      "group": "grid",
+      "before": "if not core_style_grid_valid(bits)",
+      "after": "if core_style_grid_valid(bits)",
+      "failures": 26
+    },
+    {
+      "group": "origin",
+      "before": "if answer==2: return 8",
+      "after": "if answer==1: return 8",
+      "failures": 4
+    },
+    {
+      "group": "seek",
+      "before": "if code==9:",
+      "after": "if code==10:",
+      "failures": 1
+    },
+    {
+      "group": "seek",
+      "before": "pool:, kind: 4, cursor: 0",
+      "after": "pool:, kind: 3, cursor: 0",
+      "failures": 1
+    },
+    {
+      "group": "skip",
+      "before": "return (flags & 32)==0",
+      "after": "return (flags & 32)!=0",
+      "failures": 2
+    },
+    {
+      "group": "revision",
+      "before": "if array>last:",
+      "after": "if array>=last:",
+      "failures": 2
+    },
+    {
+      "group": "header",
+      "before": "if live: return 1",
+      "after": "if live: return 0",
+      "failures": 2
+    },
+    {
+      "group": "name",
+      "before": "index>=3 and index<13",
+      "after": "index>3 and index<13",
+      "failures": 1
+    },
+    {
+      "group": "turn",
+      "before": "if row.seen==0:",
+      "after": "if row.seen==1:",
+      "failures": 1
+    },
+    {
+      "group": "admit",
+      "before": "ins.op==35",
+      "after": "ins.op==36",
+      "failures": 1
+    }
+  ],
+  "admission_challenges": {
+    "faults": [
+      [
+        7,
+        "alias==PLAN_NONE",
+        "true"
+      ],
+      [
+        10,
+        "+",
+        "-"
+      ],
+      [
+        19,
+        "false",
+        "true"
+      ],
+      [
+        22,
+        "cp_bytecode_command(name: data.tail(name.offset).take(name.len), argc: ins.second, kind: 4)",
+        "true"
+      ],
+      [
+        30,
+        "result.len<10",
+        "false"
+      ],
+      [
+        30,
+        "<<",
+        ">>"
+      ]
+    ],
+    "failed_as_required": 6
+  },
+  "wire_generated": {
+    "seed": 2436154071,
+    "accepted": 33227,
+    "missing_seek": 52412,
+    "refused": 914361
+  },
+  "stock": {
+    "suites": {
+      "origin/src/lib.rs": {
+        "passed": 28,
+        "failed": 0,
+        "ignored": 0
+      },
+      "session/src/lib.rs": {
+        "passed": 42,
+        "failed": 0,
+        "ignored": 0
+      },
+      "session/tests/ascii_measure.rs": {
+        "passed": 2,
+        "failed": 0,
+        "ignored": 0
+      },
+      "session/tests/core_product.rs": {
+        "passed": 0,
+        "failed": 0,
+        "ignored": 0
+      },
+      "session/tests/ibex_carrier.rs": {
+        "passed": 0,
+        "failed": 0,
+        "ignored": 0
+      },
+      "session/tests/layout_env_abi_1245.rs": {
+        "passed": 3,
+        "failed": 0,
+        "ignored": 0
+      },
+      "session/tests/native.rs": {
+        "passed": 0,
+        "failed": 0,
+        "ignored": 0
+      },
+      "session/tests/roles.rs": {
+        "passed": 3,
+        "failed": 0,
+        "ignored": 0
+      },
+      "session/tests/source_contract.rs": {
+        "passed": 18,
+        "failed": 2,
+        "ignored": 0
+      },
+      "session/tests/styled.rs": {
+        "passed": 2,
+        "failed": 0,
+        "ignored": 0
+      },
+      "session/tests/swift_reader.rs": {
+        "passed": 1,
+        "failed": 0,
+        "ignored": 0
+      },
+      "session/tests/window_abi_1212.rs": {
+        "passed": 2,
+        "failed": 0,
+        "ignored": 0
+      },
+      "origin/doctests": {
+        "passed": 1,
+        "failed": 0,
+        "ignored": 0
+      },
+      "session/doctests": {
+        "passed": 0,
+        "failed": 0,
+        "ignored": 0
+      }
+    },
+    "failures": [
+      "applier_and_swift_stay_within_their_ceilings",
+      "source_limits_and_session_ownership_hold"
+    ],
+    "diagnostics": [
+      "Swift has 23066 lines, ceiling 23000",
+      "apple/native-views/ModuleCarrier.swift contains process state: static var"
+    ],
+    "origin": {
+      "passed": 29,
+      "failed": 0,
+      "ignored": 0
+    },
+    "session": {
+      "passed": 73,
+      "failed": 2,
+      "ignored": 0
+    },
+    "exit": 101
+  },
+  "adapter_calls": {
+    "apple_accessibility": 36,
+    "apple_revision_header": 2,
+    "apple_revision_rows": 50,
+    "apple_revision_release": 3,
+    "apple_links_create": 136,
+    "apple_links_transfer": 4,
+    "apple_links_select": 142,
+    "apple_links_grid": 28,
+    "apple_links_configure": 3,
+    "apple_links_session": 15,
+    "apple_links_origin": 130,
+    "apple_links_diagnostic": 180,
+    "apple_links_install": 142,
+    "apple_links_scan": 126,
+    "apple_admit": 15,
+    "apple_cursor_request": 39,
+    "apple_cursor_since": 37,
+    "visit": 141,
+    "finish": 79,
+    "epoch": 37,
+    "incarnation": 37
+  },
+  "bypass": {
+    "apple_accessibility": "vectors",
+    "apple_revision_header": "exit",
+    "apple_revision_rows": "exit",
+    "apple_revision_release": "call trace",
+    "apple_links_create": "vectors",
+    "apple_links_transfer": "vectors",
+    "apple_links_select": "vectors",
+    "apple_links_grid": "vectors",
+    "apple_links_configure": "call trace",
+    "apple_links_session": "vectors",
+    "apple_links_origin": "vectors",
+    "apple_links_diagnostic": "vectors",
+    "apple_links_install": "vectors",
+    "apple_links_scan": "vectors",
+    "apple_admit": "vectors",
+    "apple_cursor_request": "vectors",
+    "apple_cursor_since": "vectors",
+    "visit": "vectors",
+    "finish": "vectors",
+    "epoch": "vectors",
+    "incarnation": "vectors"
+  },
+  "differential": "passed",
+  "adapted": {
+    "suites": {
+      "origin/src/lib.rs": {
+        "passed": 28,
+        "failed": 0,
+        "ignored": 0
+      },
+      "session/src/lib.rs": {
+        "passed": 42,
+        "failed": 0,
+        "ignored": 0
+      },
+      "session/tests/ascii_measure.rs": {
+        "passed": 2,
+        "failed": 0,
+        "ignored": 0
+      },
+      "session/tests/core_product.rs": {
+        "passed": 0,
+        "failed": 0,
+        "ignored": 0
+      },
+      "session/tests/ibex_carrier.rs": {
+        "passed": 0,
+        "failed": 0,
+        "ignored": 0
+      },
+      "session/tests/layout_env_abi_1245.rs": {
+        "passed": 3,
+        "failed": 0,
+        "ignored": 0
+      },
+      "session/tests/native.rs": {
+        "passed": 0,
+        "failed": 0,
+        "ignored": 0
+      },
+      "session/tests/roles.rs": {
+        "passed": 3,
+        "failed": 0,
+        "ignored": 0
+      },
+      "session/tests/source_contract.rs": {
+        "passed": 18,
+        "failed": 2,
+        "ignored": 0
+      },
+      "session/tests/styled.rs": {
+        "passed": 2,
+        "failed": 0,
+        "ignored": 0
+      },
+      "session/tests/swift_reader.rs": {
+        "passed": 1,
+        "failed": 0,
+        "ignored": 0
+      },
+      "session/tests/window_abi_1212.rs": {
+        "passed": 2,
+        "failed": 0,
+        "ignored": 0
+      },
+      "origin/doctests": {
+        "passed": 1,
+        "failed": 0,
+        "ignored": 0
+      },
+      "session/doctests": {
+        "passed": 0,
+        "failed": 0,
+        "ignored": 0
+      }
+    },
+    "failures": [
+      "applier_and_swift_stay_within_their_ceilings",
+      "source_limits_and_session_ownership_hold"
+    ],
+    "diagnostics": [
+      "Swift has 23066 lines, ceiling 23000",
+      "apple/native-views/ModuleCarrier.swift contains process state: static var"
+    ],
+    "origin": {
+      "passed": 29,
+      "failed": 0,
+      "ignored": 0
+    },
+    "session": {
+      "passed": 73,
+      "failed": 2,
+      "ignored": 0
+    },
+    "exit": 101
+  },
+  "rung3": false
+}

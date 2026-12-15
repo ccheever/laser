@@ -51,6 +51,37 @@ fn locales() {
     }
     for tag in [
         long.as_str(),
+        "en-0-abc-p-def",
+        "en-1-abc-q-def",
+        "en-9-abc-y-def",
+        "en-p-abc-0-def",
+        "eQ-Od-6-qo-v-VWGS-4-Rp-t-wZf-u-sU1",
+        "en-t-en-1996-1996",
+        "ui-fIBE-1996-2o0W-t-en-1996-1996-p4-zNnm-x-c",
+        "ba-",
+        "LbA-fonipa-9jGE-fonipa-d-8-MPn-x-BdV",
+        "UmB-ZvJG-1996-fonipa-1996-l-xUbixUFq-1-Xxao-q-WOE-Y",
+        "DP-AThz-bNCh5-56xs-4-Kf-t-Pa-u-ytU-nu-S1e7fz-P0-nu-m4umJx-Wb-d0",
+        "zzb-.-_B /.",
+        "en-abcdefgh",
+        "en-abcdefghi",
+        "en-abcde-ABCDE",
+        "en-t-EN-abcde-ABCDE-h0-hello",
+        "en-u-ab-true-foo",
+        "en-u-nu-arab-nu-latn",
+        "en-u-nu-true",
+        "en-u-abc-abc-kf-upper",
+        "en-t-en-abcde-1996",
+        "en-u-aa-!",
+        "en-t-en-abcde-abcde-!",
+        "en-p-tt-P-ab",
+        "en-0-abc-0-def",
+        "en-8-abc-x-def",
+        "en-4-abc-t-de",
+        "en-5-abc-u-nu-latn",
+        "en-6-abc-v-wxyz",
+        "en-a-abcdefghi",
+        "en-x-abcdefghi",
         "en-US",
         "AZ-ZZ",
         "en-t-a9-foo",
@@ -98,7 +129,12 @@ fn locales() {
                 println!("\tif intl_locale(tag: {input}, all_unicode: true, edit key: key.as_mut_slice())!={packed}: return false");
                 println!("\tif true:\n\t\tif not key.as_slice().eq_at(0, {}): return false",lit(printed.as_bytes()));
             }
-            Err(_)=>println!("\tif intl_locale(tag: {input}, all_unicode: true, edit key: key.as_mut_slice())!=0: return false")
+            Err(e)=>{
+                let errors = ["The given language subtag is invalid", "Invalid subtag", "Invalid extension", "Duplicated extension"];
+                let id=errors.iter().position(|s| *s==e.to_string()).unwrap()+1;
+                println!("\tif intl_parse(tag: {input}, all_unicode: true, edit key: key.as_mut_slice())!={id}: return false");
+                println!("\tif intl_locale(tag: {input}, all_unicode: true, edit key: key.as_mut_slice())!=0: return false");
+            }
         }
     }
     println!("\treturn true");
@@ -582,6 +618,9 @@ fn main() {
         let r = DynamicDataProvider::<BufferMarker>::load_data(cat.provider(), m, req).unwrap();
         packed.insert_entry(m, r.metadata.checksum, loc, attr, r.payload.get().to_vec());
     }
+    // The full provider registers this marker even for currencies with
+    // no overrides. Its absence is a different error from a missing ID.
+    packed.register_marker(icu_experimental::dimension::provider::currency::symbols::CurrencyDecimalSymbolsV1::INFO);
     start("cache_dispatch");
     println!("\tlet wire: Slice[u8]={}", lit(&packed.finish().unwrap()));
     println!("\tvar index: FixedArray[u32, 32]=fixed_new()\n\tvar scratch: FixedArray[u8, 256]=fixed_new()\n\tvar state: FixedArray[u64, 5128]=fixed_new()\n\tvar keys: FixedArray[u8, 512]=fixed_new()\n\tvar work: FixedArray[u8, 1024]=fixed_new()\n\tvar aux: FixedArray[u8, 1024]=fixed_new()\n\tvar extra: FixedArray[u8, 1024]=fixed_new()\n\tvar dst: FixedArray[u8, 512]=fixed_new()\n\tvar ends: FixedArray[u32, 1]=fixed_new()");
@@ -682,6 +721,7 @@ fn main() {
         );
     }
     println!("\treturn true");
+    let mut unchecked = BlobBuilder::new();
     let mut opening = BlobBuilder::new();
     let mut broken = BlobBuilder::new();
     for m in [CaseMapV1::INFO, TimezoneIdentifiersIanaCoreV1::INFO] {
@@ -693,6 +733,7 @@ fn main() {
         .unwrap();
         broken.insert_entry(m, r.metadata.checksum, "", "", r.payload.get().to_vec());
         opening.insert_entry(m, r.metadata.checksum, "", "", r.payload.get().to_vec());
+        unchecked.insert_entry(m, None, "", "", r.payload.get().to_vec());
     }
     // Rust needs the singleton data to open the catalogue. The K replay
     // exercises the plan builder directly with just the damaged markers.
@@ -732,7 +773,29 @@ fn main() {
     }
     println!("\treturn true");
     let raw_case = opening.finish().unwrap();
-    let mapped = IntlCatalogue::from_postcard(&raw_case).unwrap();
+    let absent = unchecked.finish().unwrap();
+    let missing = IntlCatalogue::from_postcard(&absent).err().unwrap();
+    assert!(missing.ends_with("Missing checksum"));
+    std::fs::write("absent.bin", &absent).unwrap();
+    std::fs::write("minimal.bin", &raw_case).unwrap();
+    let mut mapped = IntlCatalogue::from_postcard(&raw_case).unwrap();
+    start("cache_iana");
+    println!("\tvar state: FixedArray[u64, 5128]=fixed_new()\n\tvar index: FixedArray[u32, 16]=fixed_new()\n\tvar scratch: FixedArray[u8, 16]=fixed_new()\n\tvar keys: FixedArray[u8, 16]=fixed_new()");
+    println!("\tlet absent: Slice[u8]={}",lit(&absent));
+    println!("\tif intl_decode(src: absent, edit index: index.as_mut_slice())<0: return false");
+    println!("\tif intl_open(src: absent, index: index.as_slice(), edit state: state.as_mut_slice())!=6 or state[5127]!=0: return false");
+    println!("\tlet minimal: Slice[u8]={}",lit(&raw_case));
+    println!("\tif intl_decode(src: minimal, edit index: index.as_mut_slice())<0: return false");
+    println!("\tif intl_open(src: minimal, index: index.as_slice(), edit state: state.as_mut_slice())!=0: return false");
+    for (style, options) in [(NumberStyle::Decimal,0),(NumberStyle::Currency{code:"usd".into(),display:CurrencyDisplay::Symbol},2)] {
+        let err=mapped.validate_number_options("en-us-x-foo",&NumberOptions{style,..Default::default()}).unwrap_err();
+        let bytes:Vec<u8>=err.split("hash: [").nth(1).unwrap().split(']').next().unwrap().split(", ").map(|s|s.parse().unwrap()).collect();
+        let id=u32::from_be_bytes(bytes[4..].try_into().unwrap());
+        let status= -8589934592_i64-i64::from(id);
+        println!("\tif intl_ensure(src: minimal, index: index.as_slice(), tag: b\"en-us-x-foo\", category: 0, options: {options}, code: b\"usd\", edit scratch: scratch.as_mut_slice(), edit state: state.as_mut_slice(), edit keys: keys.as_mut_slice())!={status}: return false");
+    }
+    println!("\treturn state[0]==0");
+
     start("case");
     println!("\tlet wire: Slice[u8]={}", lit(&raw_case));
     println!("\tvar index: FixedArray[u32, 8]=fixed_new()\n\tvar scratch: FixedArray[u8, 1024]=fixed_new()\n\tvar state: FixedArray[u64, 5128]=fixed_new()");

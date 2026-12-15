@@ -30,6 +30,17 @@ pub fn test_ash_deadlines() -> bool:
 	if ash_wait(local: true, registered: true, completed: false, expired: true, on_time: false, charged: false)!=4: return false
 	if ash_wait(local: true, registered: true, completed: false, expired: true, on_time: false, charged: true)!=5: return false
 	return ash_wait(local: true, registered: true, completed: true, expired: false, on_time: true, charged: true)==3
+pub fn test_ash_created() -> bool:
+	facets fuel
+	let restore=b"Restore the Android display surface."
+	for i in 0..<restore.len:
+		if ash_reason(false,i)!=as_u32(restore[i]): return false
+	if ash_reason(false,restore.len)!=256: return false
+	let reopen=b"Close and reopen the Activity after its Android display surfaces are released."
+	for i in 0..<reopen.len:
+		if ash_reason(true,i)!=as_u32(reopen[i]): return false
+	if ash_reason(true,reopen.len)!=256: return false
+	return true
 pub fn test_ash_links() -> bool:
 	var links: FixedArray[u32, 131]=fixed_new()
 	if ash_append(edit links: links.as_mut_slice(), id: 0, slot: 0)!=0 or links[1]!=1: return false

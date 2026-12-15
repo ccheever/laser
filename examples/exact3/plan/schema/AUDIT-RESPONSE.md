@@ -1,3 +1,94 @@
+# Schema response to the second independent audit
+
+[Coverage](coverage.csv) remains at rung 2. Rust owns the mutable vector,
+file operations, and part of the conversion between typed values and
+bytes. Three sources are partial and the test file is replayed. The Linux
+reviewer confirmed the previous link fix. The local checks below ran on
+macOS arm64. The coordinator's final review is outstanding.
+
+## F-S5 — Unicode 18
+
+The initial [edge test](oracle/edges.rs) found 21 differences in 1,112,064
+scalars. The first was U+0277, which stayed lowercase instead of becoming
+U+A7DD. Commit 87f813dc6 added the failing vectors before the fix. All
+eight vendored dependencies now come unchanged from base snapshot 006.
+The full check compares Pascal conversion and both scalar case mappings
+against the executing Rust toolchain for every Unicode scalar. The K
+fixture checks a three-byte result and a two-byte destination.
+
+## F-S6 — underscore-prefixed enum declarations
+
+The old generator accepted a number and an empty list as underscore
+enum definitions. It also rejected a valid reference with status -5.
+The Rust build rejected the first two and generated the third. The
+accepted fixture adds a field on the last extension table so it preserves
+the separate collection generator's layout. Changing a collection field
+instead had failed an unrelated assertion in collection.rs.
+
+[Generation](generate.lsrk) now validates the full declaration map.
+Prose removal happens for hashing. [The schema cases](oracle/validate.py)
+run the stock build and K on the same documents. The [native emitter](oracle/emit.rs)
+also checks that compatibility output contains the enum declaration.
+The hosted build restores all five Cargo change notifications and grows
+its scratch on a capacity refusal.
+
+## F-S7 — constructed Values and depth
+
+The old adapter panicked at nesting 125 and 126 in a table and 128 in
+a constructed Value. These cases expected 662b6b3e5b5535fc,
+379821215507c620 and 0b90a248fc540a73 respectively. The new bridge
+accepts compact, sorted serialization of an already constructed Value.
+K checks structure using caller scratch and temporarily stores parent
+links in the token index. The table envelope no longer consumes the
+raw parser's depth budget. The independent source parser keeps Rust's
+127-container limit. The edge program compares all three operations
+at 11 depths through 512. The direct K probe checks depth 128, incomplete
+input, short scratch, a missing answer slot and unchanged output on error.
+
+## F-S8 — mutations the first replay missed
+
+* The s4b vector selects a table with A followed by a prose key and no
+  opcodes. It requires 464b39e75524a4ea. No insertion can hide the extra
+  comma. The short replay seeds the change in the table writer as well
+  as the original s4 change in the full-document path.
+* The stock build and K agree on 128 tables accepted and 129 refused.
+  Reduced K fixtures independently reject n4 and n4b. The runner changes
+  the upper bound in each direction and checks which limit test fails.
+* The full sweep and rerun of the three joins that use the digest fixture
+  exposed and closed additional gaps in a short table hash, a missing
+  ordinal and an object containing only prose. The final sample rejected
+  557 of 569 edits. [All 12 equivalences](mutation-survivors.tsv) refer
+  to the [current mutations](oracle/mutations.tsv).
+
+## F-S9 — sorted objects
+
+Snapshot 006 replaces repeated ordered insertion with merging runs of
+decoded keys. A forward-sorted object requires one run. The
+[scaling test](oracle/scale.rs) compares the complete digest to Rust and
+records time at 200, 1,000, 4,000 and 10,000 keys. The bridge avoids
+sorting a serialized Value a second time. See [the research notes](research.md)
+for timing limitations.
+
+## R9 through R12
+
+The [bypass test](oracle/bypass.rs) records successful ABI returns in a
+separate test binding. Each of 25 paths is exercised normally, then with
+its K entry returning immediately. The stock Rust digest substitution
+also has to fail on a missing call, even if it returns the right value.
+The unmodified Cargo tests run with the plain bindings. Their pass and
+ignore counts are compared with stock tests on the same machine.
+
+[The seeded generator](oracle/grammar.rs) compares one million inputs per
+tested entry with the Rust digest module, build helpers, schema validator
+and generated row implementation. It checks refusals and panics as well
+as successes. Raw and constructed JSON use different boundaries. See
+[the receipt](evidence.json) for the case counts and accepted/refused
+split. Rust still supplies serde conversion for companion generators,
+Value serialization, actual owned row edits and file operations.
+The lane has no adoption or integrated performance claim.
+
+---
+
 # Schema response to the first independent audit
 
 The audit refuted the rung 3 claim. [Coverage](coverage.csv) now stops at
@@ -93,7 +184,7 @@ artifact paths. The lead's generated constants and typed rows are checked
 in under ../generated. The emit command regenerates them from the local
 compressed schema and verifies byte equality without a Rust source tree.
 
-## Final local rerun
+## First audit local rerun
 
 Clean archive 166150558 passed on macOS arm64. Each K backend ran 129
 distinct tests and 38 short repeats. All 19 explicit mutations failed.
