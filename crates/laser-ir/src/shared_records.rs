@@ -91,10 +91,14 @@ pub(crate) fn check(m: &mut IrModule, imports: &[(ModuleInterface, Vec<String>, 
             local.insert(r.name.as_str(), r);
         }
     }
-    // The script bridge has no native slots. Only scalar and slice
-    // signatures can pass the same comparison against an empty table.
     let empty = BTreeMap::new();
     for (iface, syms, span) in imports {
+        // @ref LLP 0034.002#mixed-imports-in-k-callers — only the
+        // synthetic callback edge uses the bridge's own flat wire layout
+        // check. Neither endpoint can be a native K module name.
+        if m.name == "@caller" && iface.name == "@script" && iface.native_slots.is_none() {
+            continue;
+        }
         let slots = iface.native_slots.as_ref().unwrap_or(&empty);
         if !consistent(iface, slots, syms, &local) {
             m.diagnostics.push(Diagnostic {
