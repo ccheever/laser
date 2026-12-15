@@ -173,8 +173,36 @@ pub fn test_la_lists_snapshot_bounds() -> bool:
 	row[40]=7
 	if la_lanes_valid(row.as_slice()): return false
 	row[40]=6
+	row[39]=0
+	if la_lanes_valid(row.as_slice()): return false
+	row[39]=1
 	if not la_lanes_valid(row.as_slice()): return false
 	if la_lanes_retain(edit a: row.as_mut_slice(), slot: 0): return false
 	row[52]=0xffffffff
 	if la_lanes_retain(edit a: row.as_mut_slice(), slot: 50): return false
 	return row[52]==0xffffffff
+
+pub fn test_la_lists_lane_shared_drop() -> bool:
+	facets fuel
+	var mem: FixedArray[u64, 141]=fixed_new()
+	var list=la_lane_item_list_with_capacity(edit a: mem.as_mut_slice(), cap: 0)
+	let _=la_lane_item_list_drop(edit a: mem.as_mut_slice(), edit list:)
+	let item=LaLaneItemRecord(start_lane: 65535, span: 65535, stack_start: -1, outer_stack: 0)
+	var bad=item
+	bad.start_lane=65536
+	if la_lane_item_list_push(edit a: mem.as_mut_slice(), edit list:, item: bad): return false
+	bad=item
+	bad.span=65536
+	if la_lane_item_list_push(edit a: mem.as_mut_slice(), edit list:, item: bad): return false
+	if mem[0]!=0 or list.count!=0: return false
+	if not la_lane_item_list_push(edit a: mem.as_mut_slice(), edit list:, item:): return false
+	var other=la_lane_item_list_clone(edit a: mem.as_mut_slice(), list:)
+	if not la_lane_item_list_truncate(edit a: mem.as_mut_slice(), edit list:, count: 2): return false
+	if list.count!=1: return false
+	let _=la_lane_item_list_drop(edit a: mem.as_mut_slice(), edit list: other)
+	if mem[0]!=137 or mem[1]!=0: return false
+	if mem[as_u32(mem[list.directory+1])]!=1: return false
+	let got=la_lane_item_list_get(a: mem.as_slice(), list:, index: 0)
+	if not got.ok or got.value.span!=65535: return false
+	let _=la_lane_item_list_drop(edit a: mem.as_mut_slice(), edit list:)
+	return mem[0]==2 and mem[1]==0

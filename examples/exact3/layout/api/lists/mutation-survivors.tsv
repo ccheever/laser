@@ -1,0 +1,6 @@
+file	line	was	became	reason
+store.lsrk	6	a.len<base	a.len<=base	At equal length no payload and two prefix words fit. The next guard already returns zero with no writes.
+store.lsrk	6	words>a.len-base	words>=a.len-base	At equality no prefix fits. The next guard already returns zero with no writes.
+store.lsrk	7	a.len-base-words<2	false	The preceding guard bounds words by u32::MAX minus at least two. Neither a free block nor the region after end can supply words+2 when the whole loan cannot. Both paths return zero before writing.
+store.lsrk	41	next<p	next<=p	The slot being freed is live and cannot already be in the sorted list of holes.
+store.lsrk	47	link>1	link>=1	With link equal to one the second condition compares the allocation frontier a[0] with the start of a live block strictly below it.
