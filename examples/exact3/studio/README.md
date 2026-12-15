@@ -77,20 +77,23 @@ reference. Only a scratch copy gets an adapter.
 
 Supply LASER, LASER_LEAN_CHECK, K_PIN, EXACT3_PIN, LASER_CACHE_DIR,
 CARGO_TARGET_DIR, RUST_TREE and the Rust toolchain from the port
-environment. A local lane environment also identifies its Rust tree.
+environment. Point RUST_TREE at the pinned Exact3 source checkout.
 Use the locked, prepopulated Cargo registry, Clang, a Wasm linker,
-Python 3.9+, Node, Bun and a local Chrome or Chromium on CHROME.
+Python 3.9+, Node, Bun and a local Chrome or Chromium executable.
 The web and server tests use loopback. The test wrapper redirects the
-two hard-coded temporary path prefixes and isolates the lease directory.
+two scratch path prefixes and isolates the lease directory.
 Its test modules are loaded directly from the reference copy.
 
 * `./check.sh build` assembles the native library with Lean without
-  loading any Rust sources.
+  loading any Rust sources. RUST_TREE can be unset.
 * `./check.sh replay` checks committed cases with the native runner.
   Run `kmutate FILE.lsrk --root . --run './check.sh replay'` from here.
 * `./check.sh` refreshes evidence under `$CARGO_TARGET_DIR/studio`.
   Leave that directory private to one run. The checked-in evidence and
-  timing files are snapshots.
+  timing files are snapshots. The runner compares committed
+  vectors without updating any checked-in file. It checks vendor/base
+  byte for byte against the latest published base snapshot. A detached
+  replay copy without the siblings checks the recorded SHA-256 digests.
 * `./check.sh bench` compares two already-live copies and a refused third
   selection. It verifies each response, alternates order after warmup and
   runs a second Rust control each round. Times include the boundary.

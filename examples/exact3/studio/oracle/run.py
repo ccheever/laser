@@ -3,12 +3,18 @@ import hashlib, json, os, platform, re, shlex, shutil, subprocess, sys, tempfile
 from pathlib import Path
 from join import join
 from pack import pack
-import canvas, bypass
+import canvas, bypass, snapshots
+
+if not __debug__:
+    raise RuntimeError("The comparison requires Python assertions")
 
 env=os.environ
 laser=shutil.which(env['LASER'])
 assert laser
-target=Path(env['CARGO_TARGET_DIR']).resolve()
+# Prefer the caller's private target. With only the port tool environment,
+# use a fresh directory outside the checkout and print its location.
+target=Path(env.get('CARGO_TARGET_DIR') or tempfile.mkdtemp(prefix='studio-')).resolve()
+env.setdefault('LASER_CACHE_DIR',str(target/'laser-cache'))
 work=target/'studio'
 work.mkdir(parents=True,exist_ok=True)
 tree=work/'tree'
@@ -19,14 +25,17 @@ scratch=tempfile.TemporaryDirectory(dir=target,prefix="s")
 tmp=Path(scratch.name)
 env.update(TMPDIR=str(tmp),K_ABI=str(abi),CARGO_TARGET_DIR=str(target))
 mode=sys.argv[1:]
+base=snapshots.check(mode==['replay'])
 raw=join()
-report=dict(host=platform.platform(),compiler_pin=env['K_PIN'],
+report=dict(host=platform.platform(),compiler_pin=env['K_PIN'],base=base,
             compiler_sha256=hashlib.sha256(Path(laser).read_bytes()).hexdigest(),
             source_sha256=hashlib.sha256(raw.encode()).hexdigest())
 section=report['tools']={}
 cargo=['cargo','--config','profile.dev.package."*".opt-level=0','--config','profile.dev.debug=0']
 def run(*args,cwd=None,extra=None):
     cmd=shlex.join(list(map(str,args))).replace(laser,'$LASER').replace(str(tmp),'$TEMP').replace(str(target),'$CARGO_TARGET_DIR')
+    if env.get('RUST_TREE'):
+        cmd=cmd.replace(str(Path(env['RUST_TREE']).resolve()),'$RUST_TREE')
     section.setdefault('commands',[]).append(cmd)
     print(cmd,flush=True)
     proc=subprocess.run(args,cwd=cwd,env=dict(env,**(extra or {})),text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
@@ -50,6 +59,7 @@ def compiled(cmd,*args):
 def prepare():
     rust=Path(env['RUST_TREE']).resolve()
     report['rust_pin']=run('git','-C',rust,'rev-parse','HEAD').strip() if (rust/'.git').exists() else env['EXACT3_PIN']
+    assert report['rust_pin']==env['EXACT3_PIN'], 'reference pin mismatch'
     if not tree.exists():
         shutil.copytree(rust,tree,symlinks=True,ignore=shutil.ignore_patterns('.git','target'))
     for f in ['src/lib.rs','Cargo.toml','server/Cargo.toml','server/src/main.rs','tests/board.rs','tests/canvas.rs']:
@@ -77,12 +87,9 @@ def isolated(trace=None):
         chrome=shutil.which('chrome-headless-shell') or shutil.which('chromium') or shutil.which('google-chrome')
         cache=Path.home()/('Library/Caches' if sys.platform=='darwin' else '.cache')/'ms-playwright'
         if not chrome:
-            shells=sorted(cache.glob('chromium_headless_shell-*/*/chrome-headless-shell'))
+            shells=sorted(p for p in cache.glob('chromium_headless_shell-*/*/*')
+                          if p.name in ('chrome-headless-shell','headless_shell') and os.access(p,os.X_OK))
             if shells: chrome=str(shells[-1])
-        if not chrome and sys.platform=='darwin':
-            candidate=Path.home().anchor
-            browser=Path(candidate)/'Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
-            if browser.is_file(): chrome=str(browser)
         if chrome: options['CHROME']=chrome
     chrome=options.get('CHROME') or env.get('CHROME')
     if chrome: report['browser']=Path(chrome).name
@@ -91,7 +98,6 @@ def isolated(trace=None):
 def snapshot(name,contents):
     path=Path('oracle')/name
     install(contents,work/name)
-    if mode==['capture'] and not path.exists(): install(contents,path)
     assert path.read_text()==contents,f'{name} drifted, inspect {work/name}'
     section[name]=hashlib.sha256(contents.encode()).hexdigest()
 
@@ -231,12 +237,26 @@ def rust_tests(trace,stock=False):
     assert stable==[line for line in recorded if not line.split('\t')[1].startswith(('Read','Tick'))], 'board vector drift'
     return stable
 
+def audit_calls(trace):
+    # The observer writes a row only after a generated binding returned.
+    # For board calls, count starts separately from effect completions.
+    entries=dict.fromkeys(('new','call','worker','text'),0)
+    operations=dict.fromkeys(('declare','select','deselect','input','edit','tick','read','drop'),0)
+    for row in trace.read_text().splitlines():
+        tag,args,_,before,_,_=json.loads(row)
+        entries[tuple(entries)[tag]]+=1
+        if tag==1 and (before[0]<10 or before[0]>=100):
+            assert 1<=args[0]<=len(operations)
+            operations[tuple(operations)[args[0]-1]]+=1
+    assert all(entries.values()) and all(operations.values()), (entries,operations)
+    section.update(entries=entries,operations_entered=operations)
+
 def check_bypasses(expected):
     bypass.seed(crate)
     compiled('rustc','-p','exact-studio','--example','skips','--','-L',abi,'-lstatic=port')
     exe=target/'debug/examples/skips'
     assert run(exe,extra=isolated())==expected
-    for name in ('new','call','worker','drop'):
+    for name in ('new','call','worker','drop','revision','text','refuse'):
         p=subprocess.run([exe],env=dict(env,**isolated(),STUDIO_SKIP=name),
                          text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
         if name=='new':
@@ -249,9 +269,9 @@ def check_bypasses(expected):
 def generate():
     install(Path('oracle/manifests.rs').read_text(),crate/'server/examples/manifests.rs')
     compiled('rustc','-p','exact-studio-server','--example','manifests','--','-Copt-level=3','-L',abi,'-lstatic=port')
-    n,selected=map(int,run(target/'debug/examples/manifests').split())
-    assert n>=1000000
-    section.update(manifests=n,selected=selected)
+    n,selected,keys,valid=map(int,run(target/'debug/examples/manifests').split())
+    assert min(n,keys)>=1000000
+    section.update(manifests=n,selected=selected,revision_keys=keys,canonical=valid)
 
 def bench():
     prepare()
@@ -309,6 +329,7 @@ def main():
     actual=clients(trace)
     (work/'actual.txt').write_text(actual[1])
     assert expected==actual,work/'actual.txt'
+    audit_calls(trace)
     packed,n=pack(trace,'script')
     section['distinct_abi_steps']=n
     snapshot('cases.lsrk',packed)
@@ -333,6 +354,7 @@ def main():
     if live.exists():
         harvested,n=pack(live,'integrated')
         section['distinct_abi_steps']=n
+        if 'failure' not in section: audit_calls(live)
         suite('live',Path('oracle/replay.lsrk').read_text()+harvested)
     section=report['rung2']
     for row in Path('oracle/mutations.tsv').read_text().splitlines():
@@ -351,13 +373,13 @@ def main():
 
 if mode==['replay']:
     sys.exit(int(replay_file(tmp,raw,tests(False)+'\n'+Path('oracle/integrated.lsrk').read_text())!=0))
-if mode not in ([],['capture'],['build'],['bench']): sys.exit('usage: ./check.sh [build|replay|bench]')
+if mode not in ([],['build'],['bench']): sys.exit('usage: ./check.sh [build|replay|bench]')
 try:
     main()
 except Exception as exc:
     section['failure']=str(exc)
     raise
 finally:
-    if mode in ([],['capture']):
+    if not mode:
         (work/'evidence.json').write_text(json.dumps(report,indent=2)+'\n')
         print(work/'evidence.json')
