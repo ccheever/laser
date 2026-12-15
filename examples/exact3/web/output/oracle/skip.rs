@@ -32,5 +32,8 @@ fn main() {
     assert_eq!(web_output_digest(1,1,b"a",b"h",&mut dst).unwrap(),1);
     assert_eq!(web_output_result(b"", &[], &[], &[],0,false,0,0,&mut dst).unwrap(),12);
     assert_eq!(web_output_summary(2,&mut dst).unwrap(),13);
+    assert_eq!(web_output_step(0,0,false,0,&mut [0;4],&mut [0;1]).unwrap(),1);
+    assert_eq!(web_output_collect(b"a",&[1],&[0],&[7],0,&mut [0]).unwrap(),1);
+    assert_eq!(web_output_codec_error(true,false,b"x",&mut dst).unwrap(),26);
     assert_eq!(web_output_write(1,b"",false,false,false,&[],&mut [0;8]).unwrap(),3);
 }

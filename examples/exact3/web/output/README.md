@@ -15,7 +15,7 @@ Only the caller may publish a successful prefix.
 | published path map and names | web_output_inventory | K arena merges file and fingerprint handles, chooses the final fingerprint and marks each path |
 | publish, publish_with_measure (tests), publish_recorded | web_output_write | K owns the sorted publication index, effects and cleanup. K writes outcome bytes and IO diagnostics via web_output_result, web_output_summary and web_output_error. Rust converts the bytes to Value and keeps file, fingerprint and receipt resources |
 | output_measure::Measure::{ExactBrotli,RawOnly} | WebMeasure.tag 0, 1 | Immutable policy held by publication |
-| measure_brotli_parallel, brotli_bytes | web_measure_brotli_parallel, web_brotli_bytes | K chooses unique work, order, worker cap and codec settings. Rust runs workers and collects brotlic results |
+| measure_brotli_parallel, brotli_bytes | web_measure_brotli_parallel, web_brotli_bytes | K chooses unique work, order, worker cap and codec settings. K claims and retires worker jobs and expands results with web_output_step and web_output_collect. Rust supplies threads, a lock and the brotlic stream |
 | agent_manifest::SIDECAR_PATH | WEB_OUTPUT_SIDECAR | Immutable path |
 | build_with_agent_manifest, build_recorded_with_agent_manifest | web_build_with_agent_manifest, web_build_recorded_with_agent_manifest | K chooses options. Rust initializes census, borrows recording and invokes build_for |
 | agent_manifest::attach | web_output_agent_attach | Check files then assets before transferring public JSON |

@@ -22,7 +22,8 @@
     let mut stage=None;
     let mut staged_receipt=None;
     let mut revisions=vec![String::new();names.len()];
-    let mut compressed=BTreeMap::new();
+    let mut compressed=Vec::new();
+    let mut distinct=0;
     let mut compression_bytes=0;
     let mut artifacts=Vec::new();
     let mut lengths=Vec::with_capacity(names.len());
@@ -64,7 +65,7 @@
                         }
                         revisions[i]=revision;
                     }
-                    (compressed,compression_bytes)=crate::output_measure::schedule(blobs,measure)?;
+                    (compressed,distinct,compression_bytes)=crate::output_measure::schedule(&blobs,measure)?;
                 }
                 5..=10=>{
                     let i=job[3] as usize;
@@ -80,7 +81,7 @@
                             OpenOptions::new().write(true).create_new(true).open(&path)
                                 .and_then(|mut f|f.write_all(data)).map_err(refused)?;
                             raw=data.len() as u64;
-                            brotli=compressed.get(&revisions[i]).copied();
+                            brotli=(!raw_only).then(||compressed[file as usize-1] as usize);
                         }
                         7=>{
                             (raw,brotli)=assets[asset as usize-1].reuse(&path).map_err(refused)?;
@@ -102,7 +103,7 @@
                 12=>{
                     let (keys,ends)=pack(names.iter().map(String::as_str));
                     let wire=bytes(|dst|k::web_output_result(&keys,&ends,&lengths,&encoded,measure as u32,
-                        cfg!(test),compressed.len() as u64,compression_bytes as u64,dst));
+                        cfg!(test),distinct,compression_bytes,dst));
                     result_value=Some(serde_json::from_slice(&wire).expect("K publication result"));
                     let dir=stage.as_mut().unwrap();
                     std::fs::rename(dir.path(),out).map_err(|e|io_error(op as u32,"",e))?;

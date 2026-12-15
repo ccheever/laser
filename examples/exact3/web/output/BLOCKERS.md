@@ -108,3 +108,17 @@ before any output work. The two paths in repro/bake.lsrk run on all
 three arms. This is a call-order example. It reproduces no compiler
 failure and is not evidence for the original case. The trace of that test
 remains absent. Forcing an output call would change the test subject.
+
+### web/src/output_measure.rs, 116 lines
+
+The missing capability is a K-owned quality 11, window 22 Brotli encoder.
+The host calls brotlic::CompressorReader and std::io::copy and provides
+std::thread::scope and Mutex. The call itself is foreign. K owns the
+dispatch cursor, pending job per worker, first failed completion, output
+sizes, revision lookup and error text. The codec stream and its failures
+still need a full independent comparison. A direct import gives
+
+    repro/measurement.lsrk: K line 2: expected fn or pub fn
+
+No extern extension is proposed. A host completion cannot prove that a
+K codec exists or exactly matches this version of brotlic.

@@ -43,3 +43,11 @@ counts in inventory order, checks their cardinality and policy, and writes
 the result object before rename. The summary uses only the committed count.
 The WebArtifact and WebMeasurement records come from types.lsrk unchanged.
 web_output_error uses the same operation codes as web_output_write.
+
+Measurement uses web_output_step to retire the worker's prior job and
+assign the next one under the same host lock. A negative two identifies
+the first codec refusal and negative three a later one. Zero ends that
+worker. A positive value is a one-based entry in the dispatch list.
+web_output_collect validates that each first occurrence has exactly one
+job, then expands codec counts back into input file order. RawOnly has no
+jobs. Rust converts the returned sizes to the public test map if needed.

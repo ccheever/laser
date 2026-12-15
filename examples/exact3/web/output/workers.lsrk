@@ -1,0 +1,67 @@
+// The host serializes a worker's completion and next claim under one lock.
+// State contains assigned, retired, first failed job and one pending job
+// per worker. A job handle is its one-based offset in dispatch order.
+@export_abi
+pub fn web_output_step(worker, done: u32, failed: bool, size: u64, edit state: Slice[u32], edit counts: Slice[u64]) -> i64:
+	if state.len<4 or state.len>11 or worker>=state.len-3: return -1
+	let slot=worker+3
+	if state[0]>counts.len or state[1]>state[0] or state[slot]!=done or done>state[0]: return -1
+	if done==0 and failed: return -1
+	if done!=0:
+		if state[1]==state[0]: return -1
+		state[slot]=0
+		state[1]+=1
+		if failed:
+			if state[2]!=0: return -3
+			state[2]=done
+			return -2
+		counts[done-1]=size
+	if state[0]==counts.len: return 0
+	state[0]+=1
+	state[slot]=state[0]
+	return as_i64(state[0])
+
+// Reconstruct per-input counts from dispatch order. A repeated revision
+// shares its first job. Reject missing, duplicated or non-first jobs.
+@export_abi
+pub fn web_output_collect(revisions: Slice[u8], ends, jobs: Slice[u32], counts: Slice[u64], policy: u32, edit sizes: Slice[u64]) -> i64:
+	facets fuel, no_gc
+	if jobs.len!=counts.len or jobs.len>ends.len or policy>1: return -3
+	if policy==1 and jobs.len!=0: return -3
+	if sizes.len<ends.len: return -1
+	var index: Arena[u32]=arena_new(0)
+	for i in 0..<ends.len:
+		if not index.push(0): return -4
+	for j in 0..<jobs.len:
+		let slot=jobs[j]
+		if slot>=index.len or index.at(slot)!=0: return -3
+		index[slot]=j+1
+	var off: u32=0
+	for i in 0..<ends.len:
+		if ends[i]<off or ends[i]>revisions.len: return -3
+		let key=revisions.tail(off).take(ends[i]-off)
+		if base_validate(key)!=as_u64(key.len): return -2
+		off=ends[i]
+		if policy==1:
+			sizes[i]=0
+			continue
+		let previous=web_output_find(data: revisions, ends:, stop: i, key:)
+		if previous!=0:
+			if index.at(i)!=0: return -3
+			index[i]=index.at(previous-1)
+		let at=index.at(i)
+		if at==0 or at>counts.len: return -3
+		sizes[i]=counts[at-1]
+	if off!=revisions.len: return -3
+	return as_i64(ends.len)
+
+@export_abi
+pub fn web_output_codec_error(config, help: bool, detail: Slice[u8], edit dst: Slice[u8]) -> i64:
+	if base_validate(detail)!=as_u64(detail.len): return -2
+	if help:
+		if config: return web_output_put(edit dst:, pos: 0, s: b"Use Brotli quality 11 and window 22")
+		return web_output_put(edit dst:, pos: 0, s: b"Retry the build with readable artifact bytes")
+	var n: i64=0
+	if config: n=web_output_put(edit dst:, pos: 0, s: b"Cannot configure Brotli: ")
+	else: n=web_output_put(edit dst:, pos: 0, s: b"Cannot measure Brotli output: ")
+	return web_output_put(edit dst:, pos: n, s: detail)

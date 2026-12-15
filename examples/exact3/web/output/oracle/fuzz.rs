@@ -61,5 +61,40 @@ fn main(){
             assert_eq!(flags[i],(pair[0]!=0) as u8+2*(pair[1]!=0) as u8);
         }
     }
-    println!("1000000 1000000 {} 100000",bytes.len());
+    // A host supplies counts in dispatch order. The original publisher
+    // indexes them by revision, including non-adjacent duplicates.
+    let mut trials=0;
+    for case in 0..1_000_000 {
+        let n=next(&mut seed,13);
+        let policy=(case%17==0) as u32;
+        let mut keys=[0u8;12];
+        let mut ends=[0u32;12];
+        let mut raw=[0u64;12];
+        let mut map=BTreeMap::new();
+        for i in 0..n {
+            keys[i]=b'a'+next(&mut seed,7) as u8;
+            ends[i]=i as u32+1;
+            raw[i]=next(&mut seed,101) as u64;
+            if policy==0 {map.entry(keys[i]).or_insert(i);}
+        }
+        let mut jobs=[0;12];
+        let mut totals=[0;2];
+        let m=k::web_measure_brotli_parallel(&keys[..n],&ends[..n],&raw[..n],policy,
+            next(&mut seed,14) as u32,&mut jobs,&mut totals).unwrap();
+        let mut expected:Vec<_>=map.values().copied().collect();
+        expected.sort_by_key(|&i|(std::cmp::Reverse(raw[i]),keys[i]));
+        assert_eq!(m,expected.len() as i64,"{case}");
+        assert_eq!(totals[0],expected.iter().map(|&i|raw[i]).sum::<u64>());
+        let mut lengths=[0;12];
+        for (j,&i) in expected.iter().enumerate(){
+            assert_eq!(jobs[j],i as u32,"{case} {keys:?}");
+            lengths[j]=i as u64+11;
+        }
+        let mut answer=[0;12];
+        assert_eq!(k::web_output_collect(&keys[..n],&ends[..n],&jobs[..m as usize],
+            &lengths[..m as usize],policy,&mut answer).unwrap(),n as i64);
+        for i in 0..n {assert_eq!(answer[i],map.get(&keys[i]).map_or(0,|&j|j as u64+11),"{case} {keys:?}");}
+        trials+=1;
+    }
+    println!("1000000 1000000 {} 100000 {trials}",bytes.len());
 }

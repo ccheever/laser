@@ -345,3 +345,12 @@ totals recurred, including the failures. See oracle/update6-before.
 The first file examined was the 993-line delivery suite. It cannot be
 promoted while its signed test cannot bind and the browser cases remain
 ignored. The original test source and case selection are unchanged.
+
+[observed] The first worker adapter build had a Rust tokenization error
+in an open-ended range pattern. The captured output is in
+oracle/worker-build.txt. Separating the arm arrow and removing the stale
+JSON import fixed the source. A million generated inputs compare job
+order, distinct bytes and expanded sizes with a Rust BTreeMap model.
+They include zero lengths, repeated revisions, raw mode and reordered
+jobs. Synthetic counts isolate result routing. The original Rust tests
+exercise the actual codec. No codec parity follows from the model.
