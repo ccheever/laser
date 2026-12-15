@@ -2,5 +2,5 @@ rust_path,rust_lines,kind,status,rung,k_paths,notes
 gpu/vulkan/src/convert.rs,116,src,complete,2,core/convert.lsrk,All 90 enum cases and 6272 usage masks including sample and presentation axes.
 gpu/vulkan/src/profile.rs,465,src,untouched,0,,Awaiting differential replay
 gpu/vulkan/src/slots.rs,37,src,untouched,0,,Awaiting differential replay
-gpu/vulkan/src/timing.rs,114,src,untouched,0,,Awaiting differential replay
-gpu/vulkan/tests/support/timing_queue.rs,84,test,untouched,0,,Awaiting differential replay
+gpu/vulkan/src/timing.rs,114,src,complete,2,core/timing.lsrk,228 steps plus tag misuse and storage checks. K runs in the presentation sample.
+gpu/vulkan/tests/support/timing_queue.rs,84,test,replayed,2,oracle/timing_tests.lsrk,All four original tests run through the adapter. Both negative controls also have K mutations.

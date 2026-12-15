@@ -2,6 +2,7 @@
 // Compile the original crate-private modules at their original visibility.
 #[path = "../src/convert.rs"]
 mod convert;
+mod gv_time;
 use std::io::Write;
 fn formats() -> [Format; 16] {
     use Format::*;
@@ -39,6 +40,7 @@ fn gv_harvest() {
         }
     }
     conversions(&mut out);
+    gv_time::harvest(&mut out);
     out.flush().unwrap();
 }
 

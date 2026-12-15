@@ -39,3 +39,29 @@ but the wire tags are 1, 2, 4. The harness sends those tags explicitly.
 K rejects extra discriminants with UINT32_MAX. Texture and buffer usage
 always include transfer destination except for transient attachments.
 A damaged format table and an incorrect indirect flag both failed.
+
+## Per-chain receipts
+
+K owns the fixed ten-entry queue in a 32-word loan, with an eleven-word reply.
+It inserts, evicts and compacts entries without allocation. Tag exhaustion
+and short loans return distinct misuse and capacity statuses. The native
+adapter converts a refused tag back to the original panic. A separate
+test-only vector supports the original direct append that deliberately
+violates the bound. No successful path appends there.
+
+The oracle runs the two fixture sequences, deadline and saturation edges,
+and a fixed-seed stream. Each of 228 operations is replayed from its prefix
+in Rust. Draining that copy observes every remaining submission in order.
+The comparison covers replies, earliest deadline and counts, including
+successfully draining zero entries. A checker draft counted time records
+without emitting their tests. The corrected run includes all four streams
+and the private state check, 120 tests total with conversion. Lost eviction,
+zero-time misclassification and late expiry were detected. The first
+mutation campaign found an unused boolean from removal. Returning the
+removed submission instead made the value live. Fresh runs refused 40/40
+changes each to timing and conversion.
+
+All 59 available original crate tests pass in a scratch overlay using the K
+timing library, including the four timing tests under presentation. Only
+that driver calls the replacement on Darwin. The adapter does not establish
+equivalence under panicking Rust callbacks or physical presentation.

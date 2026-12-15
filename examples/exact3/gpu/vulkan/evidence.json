@@ -9,11 +9,23 @@
   "rust_harness_tests": 13,
   "commands": [
     {
-      "command": "cargo test --manifest-path $S/reference/Cargo.toml --locked --offline -p exact-gpu-vulkan --test gv_core",
+      "command": "cargo test --manifest-path $S/reference/Cargo.toml --locked --offline -p exact-gpu-vulkan --test gv_core --features surface-tests",
       "exit": 0
     },
     {
       "command": "$LASER build $S/gv.lsrk --lean --release --emit-abi $S/abi --static-lib $S/libgv.a",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2024 --crate-type=rlib --crate-name gv_bridge $S/abi/gv.rs -L native=$S -l static=gv -o $S/libgv_bridge-4ff74985f3af0a86.rlib",
+      "exit": 0
+    },
+    {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-gpu-vulkan --manifest-path $RUST_TREE/gpu/Cargo.toml",
+      "exit": 0
+    },
+    {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-gpu-vulkan --manifest-path $S/overlay/Cargo.toml",
       "exit": 0
     },
     {
@@ -26,15 +38,15 @@
     }
   ],
   "rung1": {
-    "approved": 7,
-    "total": 7,
-    "unapproved": 0,
-    "checks_elided": 1,
-    "residual": 0
+    "approved": 52,
+    "total": 104,
+    "unapproved": 52,
+    "checks_elided": 31,
+    "residual": 52
   },
   "rung2": {
-    "vectors": 6362,
-    "tests": 115,
+    "vectors": 6590,
+    "tests": 120,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -44,7 +56,26 @@
   "mutations": {
     "drop presentation copy": 2,
     "buffer indirect": 1,
+    "ignore zero actual time": 2,
+    "unbounded timing queue": 2,
+    "expiry equality": 2,
     "format table": 1
   },
-  "rung3": "pending"
+  "integration": {
+    "stock": {
+      "passed": 59,
+      "failed": 0,
+      "ignored": 0
+    },
+    "overlay": {
+      "passed": 59,
+      "failed": 0,
+      "ignored": 0
+    },
+    "adapters": [
+      "timing.rs"
+    ],
+    "dependent": "not run",
+    "rung3": false
+  }
 }
