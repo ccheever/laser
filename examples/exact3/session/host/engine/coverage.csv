@@ -1,0 +1,4 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+session/host/engine/src/lib.rs,772,src,untouched,,,Interface planned
+session/host/engine/src/reader_sequences_tests.rs,284,test,untouched,,,Interface planned
+session/host/engine/src/reply_tests.rs,297,test,untouched,,,Interface planned
