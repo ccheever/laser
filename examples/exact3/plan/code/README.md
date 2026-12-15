@@ -114,6 +114,21 @@ number payloads are raw u64 and PLAN_NONE marks absent indices.
 | write_check_code | plan_write_check_code | schema build |
 | Plan::check_code, check_code_admitted, check_instructions | plan_check_code with explicit PlanMask | temporary K scratch |
 
+**Scope of completeness.** The check_code.rs row is complete for the
+pinned schema only. K compiles the ordered schema projection to a
+14-byte descriptor per opcode. Both the build and the replay compare it
+with layout.lsrk. The adapter emits validate.inc, which fixes the table
+numbers, 61 count slots and the Stdlib enum name. The assembler and
+validator also bind opcode numbers directly. A change to wire order,
+table membership or enum operands requires a new review of those
+bindings and new vectors. This port makes no generator claim for other
+schemas.
+
+The assembler preserves the refusal and panic boundary. Its Rust adapter
+uses assertion messages in place of the original operand-specific panic
+text. Its Debug implementation reports position and omits the writer,
+label vector and pending patches.
+
 ## Build and replay
 
 Set `LASER`, `LASER_LEAN_CHECK`, `LASER_CACHE_DIR`, `CARGO_TARGET_DIR`
