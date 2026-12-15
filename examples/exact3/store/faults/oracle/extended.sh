@@ -7,3 +7,4 @@ run 2 "$LASER" test "$S/observed.lsrk"
 run 2 "$LASER" test "$S/small.lsrk"
 run 2 python3 oracle/mutate.py "$S/small.lsrk" oracle/observed.tsv
 run 3 bash oracle/adapter/run.sh
+run 2 bash oracle/driver.sh
