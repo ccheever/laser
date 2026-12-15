@@ -107,6 +107,13 @@ fn main() {
     }
     midi_cases();
     frames::cases();
+    for key in [0, 1, 2, 3, 7] {
+        for seed in [0, 1, 0xdeadbeef, 0x20000011, 0xaaaaaaaa, 0x11111111] {
+            for n in [0, 1, 4, 9] {
+                bake::slot_case(key, seed, n);
+            }
+        }
+    }
     scope_cases();
     resource_cases();
     bake::layout::probe_dimension();

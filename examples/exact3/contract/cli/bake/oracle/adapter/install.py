@@ -169,3 +169,21 @@ session.write_text(s[:a]+'''
     fn mutation(&mut self,index:usize,_failed:bool,_pc:usize)->Result<Value,Trap>{self.read_part(index,10)}
     fn mutation_failure(&mut self,index:usize,_pc:usize)->Result<Value,Trap>{self.read_part(index,11)}
 '''+s[b:]+'\n'+(here/'resource_loan.rs').read_text()+(here/'resource.rs').read_text())
+
+loan('slot_loan')
+s=tree_rs.read_text()
+a=s.index('                    let found = frames')
+b=s.index('                    if let Some((use_idx, Some(fill_arm)))',a)
+tree_rs.write_text(s[:a]+'''
+                    let input=crate::slot_loan::pack(frames,sl.def.0);
+                    let mut d=[0;8];
+                    let found=match cli_k::cli_tree_slot(&input,&mut d).unwrap(){
+                        0=>None,
+                        8=>{
+                            let pos=u32::from_le_bytes(d[..4].try_into().unwrap());
+                            let arm=u32::from_le_bytes(d[4..].try_into().unwrap());
+                            Some((pos as usize,(arm!=u32::MAX).then_some(ArmsId(arm))))
+                        }
+                        _=>panic!("invalid K slot"),
+                    };
+'''+s[b:])

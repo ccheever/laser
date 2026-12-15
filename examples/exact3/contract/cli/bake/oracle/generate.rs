@@ -422,6 +422,7 @@ pub fn run(count: usize) {
             .collect();
         vector("ready", &b, &ready);
         settle(&flow);
+        bake::slot_case(y % 6, x, (y >> 7) % 12);
         let kind = [RegionKind::When, RegionKind::Match, RegionKind::Each][i % 3];
         let subject = match y % 6 {
             0 => Value::Bool(false),

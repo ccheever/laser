@@ -21,7 +21,7 @@ for (const line of vectors) {
     pos = start+8
     const a = slice(input), d = slice(Buffer.alloc(n,0xaa))
     data.setBigInt64(start,-999n,true)
-    assert.equal(w["laser_cli_"+({resource:"bake_read",scope:"bake_scope",dimension:"layout_dimension",frames:"tree_frames",preorder:"bake_preorder_ids",request:"lint_request",finite:"bake_check_finite_args",schedule:"bake_schedule",closure:"bake_store_closure",measure:"layout_measure",tree:"tree_builder_new",lint:"lint_at",facts:"host_fact_answer",page:"page_answer",clock:"resources_reading_clock",store:"bake_reads_store",ready:"bake_deps_ready"}[kind]||kind+"_shape")](a,d,start),0)
+    assert.equal(w["laser_cli_"+({slot:"tree_slot",resource:"bake_read",scope:"bake_scope",dimension:"layout_dimension",frames:"tree_frames",preorder:"bake_preorder_ids",request:"lint_request",finite:"bake_check_finite_args",schedule:"bake_schedule",closure:"bake_store_closure",measure:"layout_measure",tree:"tree_builder_new",lint:"lint_at",facts:"host_fact_answer",page:"page_answer",clock:"resources_reading_clock",store:"bake_reads_store",ready:"bake_deps_ready"}[kind]||kind+"_shape")](a,d,start),0)
     assert.equal(Number(data.getBigInt64(start,true)),n===expected.length?n:-1)
     if (n===expected.length) assert.deepEqual(Buffer.from(w.memory.buffer,d+8,n),expected)
   }
@@ -266,6 +266,9 @@ for(const bits of [0x7f7fffff,0x7f800000,0x7f800001,0x7fc00000,0xff800000]){
   const expected=bits===0x7f7fffff?words(4,bits,0,0,0):Buffer.alloc(20)
   assert.deepEqual(Buffer.from(w.memory.buffer,d+8,20),expected)
 }
+for(let n=0;n<4;n++) malformed("tree_slot",Buffer.alloc(n))
+malformed("tree_slot",Buffer.alloc(5))
+malformed("tree_slot",words(0,2,0,0))
 const loanFrames=words(2,0,1,5,32,1)
 const loanScope=words(6,1,1,3,0,0,1,1,0,1)
 // A slot and a component argument need not have the same ID.
