@@ -131,3 +131,20 @@ pub fn test_fx_history_edges() -> bool:
 	entry.source=4
 	if not fx_sample(edit h: ring.as_mut_slice(), a: entry, local: false): return false
 	return ring[47]==5 and ring[10]==3
+
+pub fn test_fx_history_sources() -> bool:
+	if f32_to_bits(fx_ticks(4294967297))!=0x4f800000: return false
+	var ring: FixedArray[u32, 124]=fixed_new()
+	if not fx_setup(edit h: ring.as_mut_slice(), life: 1, depth: 0, points: 0, spacing: 0.0): return false
+	var a=FxEntry(tick: 0, source: 0, pose: gm_pose_identity(), density: 7, flags: 5)
+	if not fx_advance(edit h: ring.as_mut_slice(), a:): return false
+	for i in 0..<4:
+		a.tick=as_u64(i)
+		a.source=as_u64(i)
+		if i==3: a.density=9
+		if not fx_sample(edit h: ring.as_mut_slice(), a:, local: false): return false
+		if ring[10]!=i+1: return false
+	if ring[66]!=1 or ring[82]!=2: return false
+	if not fx_keep(edit h: ring.as_mut_slice(), a:): return false
+	if not fx_restore(edit h: ring.as_mut_slice(), tick: 3, present: true): return false
+	return ring[47]==5
