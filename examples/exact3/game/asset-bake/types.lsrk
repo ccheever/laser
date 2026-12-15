@@ -11,3 +11,15 @@ record AbBits:
 	count: u32
 	error: u32
 	written: u64
+
+record AbImage:
+	width: u32
+	height: u32
+	depth: u32
+	colour: u32
+	channels: u32
+	palette: u32
+	entries: u32
+	alpha: u32
+	alphas: u32
+	key: u32

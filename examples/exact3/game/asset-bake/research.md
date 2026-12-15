@@ -67,3 +67,24 @@ refusals. This does not test slices larger than the portable ABI or
 allocation failure. The 128 MiB and larger hostile image claims test
 refusal before allocation. The stock suite passed 113 with 3 ignored
 after selecting the pinned Bun runtime.
+
+## Images and placement
+
+The PNG reader validates chunk order, dimensions, depth, CRCs, palette,
+transparency and filters. It loans concatenated IDAT, inflated and RGBA
+storage separately. The passes repeat work. The initial corpus includes
+90 generated colour, depth and DEFLATE combinations. All 521 vectors
+matched on three K builds and wasm. Nine targeted changes failed replay.
+A separate deterministic native comparison checked a million inputs
+each for WAV, zlib, PNG dimensions and PNG decoding. These checks compare
+complete values and diagnostics for bounded generated inputs.
+
+The nearest search compares Unicode scalars with byte ordering for ties.
+The placement sort uses index arrays so a name and its handle never
+move. K also resolves encoding order and derives WAV statistics. The
+remaining layout, settings, facts and orchestration code is Rust.
+The first integration with all these replacements passed 113 active
+crate tests, with 3 ignored. Two redundant unoptimized dependent runs
+were stopped during fuzz while a third proceeded. The initial adapter
+run failed limits, linear and look_build in scene-text. Subsequent runs
+use the workspace optimization setting.

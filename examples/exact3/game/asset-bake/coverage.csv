@@ -7,7 +7,7 @@ game/asset-bake/src/astc.rs,273,src,complete,2,astc.lsrk,Integer endpoints and w
 game/asset-bake/src/bake.rs,1261,src,untouched,0,,
 game/asset-bake/src/compress.rs,924,src,untouched,0,,
 game/asset-bake/src/disk.rs,266,src,untouched,0,,
-game/asset-bake/src/facts.rs,568,src,untouched,0,,
+game/asset-bake/src/facts.rs,568,src,partial,2,facts.lsrk,WAV statistics. Model and PNG facts still Rust.
 game/asset-bake/src/gltf.rs,578,src,untouched,0,,
 game/asset-bake/src/gltf_accessor.rs,249,src,untouched,0,,
 game/asset-bake/src/gltf_animation.rs,443,src,untouched,0,,
@@ -16,11 +16,11 @@ game/asset-bake/src/gltf_document.rs,62,src,untouched,0,,
 game/asset-bake/src/gltf_json.rs,300,src,untouched,0,,
 game/asset-bake/src/gltf_motion.rs,445,src,untouched,0,,
 game/asset-bake/src/inflate.rs,252,src,complete,2,inflate.lsrk deflate.lsrk types.lsrk,Stored fixed and dynamic DEFLATE plus Adler-32. Rust supplies requested output.
-game/asset-bake/src/layout.rs,405,src,untouched,0,,
-game/asset-bake/src/lib.rs,222,src,untouched,0,,
+game/asset-bake/src/layout.rs,405,src,partial,2,layout.lsrk,Layer placement. Planning and estimation still Rust.
+game/asset-bake/src/lib.rs,222,src,partial,2,lib.lsrk,Nearest name. Exports and other types still Rust.
 game/asset-bake/src/model_picture.rs,282,src,untouched,0,,
-game/asset-bake/src/png.rs,296,src,untouched,0,,
-game/asset-bake/src/settings.rs,385,src,untouched,0,,
+game/asset-bake/src/png.rs,296,src,partial,2,png.lsrk,Decode and size and checksums. Rust supplies loans and handles OOM.
+game/asset-bake/src/settings.rs,385,src,partial,2,settings.lsrk,Resolved picture encodings. Parser still Rust.
 game/asset-bake/src/wav.rs,103,src,complete,2,wav.lsrk types.lsrk message.lsrk,Chunk order and diagnostics and sign-extended PCM. Adapter supplies requested storage.
 game/asset-bake/tests/aseprite.rs,182,test,untouched,0,,
 game/asset-bake/tests/astc_z1.rs,115,test,untouched,0,,

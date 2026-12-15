@@ -57,9 +57,12 @@ committed corpus, K replay, Lean, wasm32 and mutation checks.
 runs the paired checksum baseline. The harness uses a scratch directory
 under CARGO_TARGET_DIR and prints its path.
 
-The integrated scratch workspace replaces the WAV and ASTC modules and
-the zlib inflater. Other code is still Rust. K chooses sample counts and image
-sizes. Rust lends output storage and converts i32 lanes to i16. The
-Rust collector, generator and benchmark total 241 lines. The WAV and
-ASTC Rust adapters total 42 lines. The 37-line inflater adapter and the
-overlay script are separate. No scaffolding counts as ported.
+The scratch adapter replaces WAV, ASTC, zlib and PNG plus nearest,
+place, wav_facts and resolved. K selects counts and constructs bytes.
+Rust lends output storage, handles allocation failures and converts
+samples to i16. Remaining behavior stays Rust. The integrated suite
+is pending. Run `./check.sh portable` to harvest and produce portable
+evidence in scratch. The Rust oracle and benchmark use 458 lines,
+adapter Rust uses 174 lines, overlay and integration use 121 Python
+lines, with 212 lines of Python driver and 88 of K replay helpers.
+No scaffolding counts as ported.

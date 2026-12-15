@@ -72,3 +72,21 @@ for path in (ref / 'tests').rglob('*'):
         assert filecmp.cmp(path, crate / path.relative_to(ref), shallow=False)
 replace('wav.rs', 'fn le16', None, (here / 'wav.rs').read_text())
 shutil.copy(here / 'astc.rs', src)
+shutil.copy(here / "png.rs", src)
+replace('lib.rs', 'pub fn nearest', '/// A behaviour', (here / 'nearest.rs').read_text())
+replace('layout.rs', 'pub fn place', None, (here / 'placement.rs').read_text())
+replace('facts.rs','pub fn wav_facts', '#[cfg(test)]', (here / 'facts.rs').read_text())
+replace('facts.rs','use crate::wav;', 'use crate::Fault;', '')
+replace('settings.rs', '    pub fn resolved', '\n}\n', """
+    pub fn resolved(&self) -> Vec<Encoding> {
+        use Encoding::*;
+        let tags: Vec<u8> = match self {
+            Self::Rgba8 => vec![0],
+            Self::Single(enc) => vec![*enc as u8],
+            Self::Variants(list) => list.iter().map(|&v|v as u8).collect(),
+        };
+        let mut result = [0;4];
+        let n = ab_bridge::ab_resolved(&tags,&mut result).unwrap();
+        result[..n as usize].iter().map(|&v|[Rgba8,Astc4x4,Astc8x8,Bc7][v as usize]).collect()
+    }
+""")

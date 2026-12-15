@@ -6,3 +6,9 @@ message.lsrk
 wav.lsrk
 astc.lsrk
 deflate.lsrk
+vendor/base/005/checksum.lsrk
+png.lsrk
+lib.lsrk
+settings.lsrk
+facts.lsrk
+layout.lsrk

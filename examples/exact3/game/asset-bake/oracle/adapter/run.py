@@ -15,7 +15,6 @@ subprocess.run([sys.executable, "oracle/adapter/overlay.py"], check=True)
 game = Path(os.environ["CARGO_TARGET_DIR"]) / "integration/game"
 os.environ['CARGO_TARGET_DIR'] = str(Path(os.environ["CARGO_TARGET_DIR"]) / "bridge-target")
 os.environ['CARGO_PROFILE_DEV_DEBUG'] = '0'
-os.environ['CARGO_PROFILE_DEV_OPT_LEVEL'] = '0'
 for package in ["exact-game-asset-bake", "exact-game-scene-text"]:
     cmd = ["cargo", "test", "--offline", "--locked", "--no-fail-fast", "-p", package]
     p = subprocess.run(cmd, cwd=game, stdout=subprocess.PIPE, text=True)

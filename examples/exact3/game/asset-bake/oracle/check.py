@@ -23,7 +23,12 @@ def run(*args, cwd=None):
     command = list(map(str, args))
     commands.append(" ".join(command).replace(str(d), "$S").replace(laser, "laser").replace(str(target), "$CARGO_TARGET_DIR"))
     print(commands[-1][:160], flush=True)
-    return subprocess.check_output(command, cwd=cwd, text=True)
+    result = subprocess.run(command,cwd=cwd,text=True,stdout=subprocess.PIPE)
+    if result.returncode:
+        if "bad_" not in command[-1]:
+            print(result.stdout)
+        raise subprocess.CalledProcessError(result.returncode,command,output=result.stdout)
+    return result.stdout
 
 
 def literal(data):
@@ -45,6 +50,21 @@ def replay(line):
     if kind=="zlib":
         size, ok, data, answer=args
         return f'return ab_zlib_case(src: {literal(bytes.fromhex(data))}, n: {size}, success: {str(ok=="1").lower()}, expected: {literal(bytes.fromhex(answer))})'
+    if kind in ("png","header"):
+        seed,w,h,data,answer=args
+        return f'return ab_png_case(src: {literal(bytes.fromhex(data))}, seed: {seed}, w: {w}, h: {h}, expected: {literal(bytes.fromhex(answer))}, header: {str(kind=="header").lower()})'
+    def raw(arg):
+        return literal(bytes.fromhex(arg))
+    if kind=="near":
+        index,word,names,offsets=args
+        return f'return ab_near_case(word: {raw(word)}, names: {raw(names)}, offsets: {raw(offsets)}, want: {index})'
+    if kind=="place":
+        share,items,coords,used=args
+        return f'return ab_place_case(data: {raw(items)}, coords: {raw(coords)}, counts: {raw(used)}, share: {share})'
+    if kind=="resolved":
+        return f'return ab_resolved_case(tags: {raw(args[0])}, expected: {raw(args[1])})'
+    if kind=="facts":
+        return f'return ab_facts_case(src: {raw(args[0])}, expected: {raw(args[1])})'
     raise ValueError(kind)
 
 
@@ -64,6 +84,11 @@ def rust(name):
     lib = target / profile
     shutil.copy(root / "tests/common/encode.rs", d)
     shutil.copy("oracle/zlib.rs",d)
+    f=(root/"src/facts.rs").read_text()
+    (d/"other.rs").write_text(Path("oracle/other.rs").read_text()+f[f.index("fn make_pcm16_wav"):f.index("fn read_plant_life_barrel_glb")])
+    png=(root/"tests/png.rs").read_text()
+    body=png[png.index("const W:"):png.index("#[test]")]+png[png.index("fn rechunk"):png.index("#[test]\nfn every_hostile")]
+    (d/"png.rs").write_text(Path("oracle/png.rs").read_text()+body)
     test = (root / "tests/astc_z1.rs").read_text()
     (d / "astc.rs").write_text(Path("oracle/astc.rs").read_text()+test[test.index('pub fn canonical_z1_image'):test.index('#[test]')])
     test = (root / 'tests/wav.rs').read_text()
@@ -71,7 +96,8 @@ def rust(name):
     (d / 'wav.rs').write_text(Path('oracle/wav.rs').read_text()+test)
     shutil.copy(f"oracle/{name}.rs", d)
     (d/"adapter").mkdir(exist_ok=True)
-    shutil.copy("oracle/adapter/wav.rs", d/"adapter")
+    for f in ["wav","inflate","png"]:
+        shutil.copy(f"oracle/adapter/{f}.rs",d/"adapter")
     deps = []
     for folder in [lib / "deps", *lib.glob("build/*/*/out")]:
         deps += ["-L", "dependency=" + str(folder)]
@@ -81,7 +107,7 @@ def rust(name):
     return run(d / name)
 
 
-src = '\n'.join(Path(p).read_text() for p in Path('modules').read_text().split())
+src = '\n'.join(re.sub(r'(?m)^from "fields.lsrk" import .*$', '', Path(p).read_text()) for p in Path('modules').read_text().split())
 unit = d / "bake.lsrk"
 unit.write_text(src)
 helpers = "\n"+Path("oracle/replay.lsrk").read_text()
@@ -140,6 +166,11 @@ def subset(unit):
 
 mutants = []
 for group, before, after in [
+        ("near", "return a[i]<b[i]", "return a[i]>b[i]"),
+        ("facts", "s==32767 or", "s==32766 or"),
+        ("resolved", "dst[0]=first", "dst[0]=3"),
+        ("place", "places[idx*3]=next-1","places[idx*3]=next"),
+        ("header", "b.len!=13:", "b.len!=12:"),
         ("zlib", "if sym==256: return 0", "if sym==256: return 1"),
         ("solid", "dst[1]=253", "dst[1]=252"),
         ("wav", "-128)*256", "-128)*255"),
@@ -147,7 +178,8 @@ for group, before, after in [
 ]:
     bad = d / f"bad_{group}.lsrk"
     assert src.count(before)==1
-    probe = next(code for key, code in cases.items() if key.startswith("test_ab_"+group+"_"))
+    probes = [code for key,code in cases.items() if key.startswith("test_ab_"+group+"_")]
+    probe = probes[-1] if group=="place" else probes[0]
     mutant = src.replace(before, after, 1) + helpers + '\n' + probe
     bad.write_text(subset(mutant))
     try:
@@ -162,11 +194,16 @@ for group, before, after in [
 report["2"] = dict(commands=[cmd.split(" -L ")[0] for cmd in commands], parity=a, wasm=wasm,
                    vectors=collections.Counter(row.split()[0] for row in vectors.splitlines()),
                    refused=mutants, vectors_sha256=hashlib.sha256(vectors.encode()).hexdigest())
-accepted, refused = map(int, rust("fuzz").split())
-assert accepted+refused == 1000000 and min(accepted,refused)>0
-report["2"]["generated_wav"] = dict(accepted=accepted, refused=refused)
+generated=rust("fuzz").splitlines()
+assert len(generated)==4
+for name,line in zip(["wav","zlib","size","png"],generated):
+    accepted,refused=map(int,line.split())
+    assert accepted+refused==1000000 and min(accepted,refused)>0
+    report["2"]["generated_"+name]=dict(accepted=accepted,refused=refused)
 report["2"]["commands"].extend(["rustc oracle/fuzz.rs (linked stock and K)", "$S/fuzz"])
 if mode=="portable":
+    report["3"] = dict(commands=[], tests=0)
+    (d/"portable.json").write_text(json.dumps(report,indent=2)+"\n")
     print(json.dumps(report,indent=2))
     sys.exit()
 tests = json.loads(run(sys.executable, "oracle/adapter/run.py"))

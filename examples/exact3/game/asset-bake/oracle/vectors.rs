@@ -1,3 +1,5 @@
+mod other;
+mod png;
 mod zlib;
 mod astc;
 mod wav;
@@ -21,6 +23,8 @@ fn adler(s: &[u8]) {
 
 fn main() {
     zlib::harvest();
+    png::harvest();
+    other::harvest();
     wav::harvest();
     astc::harvest();
     // The input to the test encoder's final Adler call in tests/png.rs.
