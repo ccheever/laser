@@ -101,3 +101,49 @@ pub fn web_derives_writes(facts, mutations: Slice[u32], initial: u32, edit slots
 		count=mutations[row+2]
 		if start>facts.len/2 or count>facts.len/2-start: return -3
 	return total
+
+// LIFO traversal over Code identities. A zeroed store is empty. The first
+// three words are depth and the last yielded (offset, length). Each hash
+// bucket has a present bit and that exact pair. The stack follows it.
+// Mark at pop, not push, to preserve first refusal order with aliases.
+// Operation 0 schedules a body. Operation 1 returns 1 with a new body or
+// 0 when drained. On -1 grow the stack tail and retry the same operation.
+@export_abi
+pub fn web_derives_pending(op, buckets, offset, size: u32, edit store: Slice[u32]) -> i32:
+	facets fuel
+	if op>1 or buckets==0 or store.len<3 or buckets>(store.len-3)/3: return -3
+	let base=3+3*buckets
+	var depth=store[0]
+	if depth>(store.len-base)/2: return -3
+	if op==0:
+		if depth==(store.len-base)/2: return -1
+		let at=base+depth*2
+		store[at]=offset
+		store[at+1]=size
+		store[0]=depth+1
+		return 0
+	while depth>0:
+		depth-=1
+		let pos=base+depth*2
+		let start=store[pos]
+		let count=store[pos+1]
+		var index=((start*%2654435761)+%count)%buckets
+		var duplicate=false
+		for probes in 0..<buckets:
+			let at=3+3*index
+			if store[at]==0:
+				store[at]=1
+				store[at+1]=start
+				store[at+2]=count
+				store[1]=start
+				store[2]=count
+				store[0]=depth
+				return 1
+			if store[at+1]==start and store[at+2]==count:
+				duplicate=true
+				break
+			index+=1
+			if index==buckets: index=0
+		if not duplicate: return -3
+	store[0]=0
+	return 0

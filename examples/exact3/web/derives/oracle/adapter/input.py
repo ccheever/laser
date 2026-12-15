@@ -2,6 +2,12 @@ from pathlib import Path
 
 def patch(s):
     s=s.replace('let mut inputs = BTreeSet::new();','let mut inputs = Vec::new();')
+    a=s.index('    let mut pending = vec![code];')
+    b=s.index('        let ops = instructions',a)
+    s=s[:a]+'''    let mut pending = BodyWalk::new(plan.derives.len()+1);
+    pending.push(code);
+    while let Some(code) = pending.pop() {
+'''+s[b:]
     start=s.index('                Opcode::LoadDerive\n')
     end=s.index('                Opcode::LoadResource =>',start)
     s=s[:start]+'''                Opcode::LoadDerive=>{

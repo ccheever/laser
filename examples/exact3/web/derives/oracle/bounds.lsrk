@@ -57,3 +57,18 @@ pub fn test_web_derives_leaf_union() -> bool:
 	if result[0]!=1 or result[1]!=3: return false
 	if web_derives_leaf_reads(selected:, reads: reads.as_slice(), reached: reached.as_slice(), edit dst: result.as_mut_slice().take_mut(1))!=-1: return false
 	return web_derives_leaf_reads(selected:, reads: reads.as_slice(), reached: reached.as_slice().take(3), edit dst: result.as_mut_slice())==-3
+
+pub fn test_web_derives_pending() -> bool:
+	facets fuel
+	var s: FixedArray[u32, 18]=fixed_new()
+	if web_derives_pending(op: 0, buckets: 3, offset: 7, size: 2, edit store: s.as_mut_slice())!=0: return false
+	if web_derives_pending(op: 0, buckets: 3, offset: 7, size: 5, edit store: s.as_mut_slice())!=0: return false
+	if web_derives_pending(op: 0, buckets: 3, offset: 7, size: 2, edit store: s.as_mut_slice())!=0: return false
+	if web_derives_pending(op: 0, buckets: 3, offset: 8, size: 1, edit store: s.as_mut_slice())!=-1: return false
+	if web_derives_pending(op: 1, buckets: 3, offset: 0, size: 0, edit store: s.as_mut_slice())!=1: return false
+	if s[1]!=7 or s[2]!=2 or s[0]!=2: return false
+	if web_derives_pending(op: 1, buckets: 3, offset: 0, size: 0, edit store: s.as_mut_slice())!=1: return false
+	if s[1]!=7 or s[2]!=5 or s[0]!=1: return false
+	if web_derives_pending(op: 1, buckets: 3, offset: 0, size: 0, edit store: s.as_mut_slice())!=0 or s[0]!=0: return false
+	if web_derives_pending(op: 1, buckets: 0, offset: 0, size: 0, edit store: s.as_mut_slice())!=-3: return false
+	return web_derives_pending(op: 2, buckets: 3, offset: 0, size: 0, edit store: s.as_mut_slice())==-3

@@ -74,4 +74,8 @@ export function boundaries(call,assert){
     assert.deepEqual(pos.data,Buffer.from(u(1,3).buffer))
     assert.equal(call('derives_leaf_reads',union,4,'words').n,-1)
     assert.equal(call('derives_leaf_reads',[union[0],union[1],u(0,1,2)],8,'words').n,-3)
+    const pending=(op,slots,offset,length,capacity)=>call('derives_pending',[op,slots,offset,length],capacity*4,'words')
+    assert.equal(pending(0,1,0,0,7).n,-1)
+    assert.equal(pending(0,1,0,0,8).n,0)
+    assert.equal(pending(0,2,0,0,8).n,-3)
 }

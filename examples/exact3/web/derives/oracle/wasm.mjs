@@ -33,7 +33,7 @@ function call(name,args,size,kind='i64'){
     assert.equal(k['laser_web_'+name](...values,result),0,name)
     assert.equal(ram()[ptr],0xab,name)
     calls++
-    const n=kind==='i32'?ram().readInt32LE(result):Number(ram().readBigInt64LE(result))
+    const n=kind==='i32'||name==='derives_pending'?ram().readInt32LE(result):Number(ram().readBigInt64LE(result))
     return {n,data:ram().subarray(start,ptr),issue:name==='leaf_updates_emit'?ram().readUInt32LE(ram().readUInt32LE(values[4])):0}
 }
 for(const line of readFileSync('oracle/vectors.tsv','utf8').trimEnd().split('\n')){

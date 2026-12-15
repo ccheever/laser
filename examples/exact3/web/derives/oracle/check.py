@@ -145,6 +145,7 @@ def replay():
     for old, new, group in [
         ('if scoped==1:', 'if scoped==0:', 'derives_3'),
         ('if journal==1:', 'if journal==0:', 'derives_3'),
+        ('if store[at]==0:', 'if store[at]!=0:', 'derives_pending'),
         ('if used.at(id)==0: continue','if used.at(id)!=0: continue','derives_leaf_union'),
         ('if (flags&2)!=0: n=web_derives_changing', 'if (flags&2)==0: n=web_derives_changing', 'leaf_63'),
         ('if autocomplete==0:', 'if autocomplete==1:', 'derives_field'),
