@@ -30,3 +30,21 @@ mutation of the bisection threshold. The replay now compares the exact two binar
 arguments as well. A pending half per binary64 exponent fits the bounded K stack.
 The projected overlap of clip building and the data codec remains unported.
 The adapter still owns allocation for large noncontiguous point arrays.
+
+## Mixed clocks and typed failures
+
+The mixed clock uses two u64 words. K retains the remainder over its previous
+denominator, converts it when the weights change, folds exact seams and maps
+travel to each clip. The Rust adapter still performs the loop over winning
+markers and root channels. The oracle follows 240 steps, changing weights on
+each step, at both extremes of the signed rate and near the maximum length.
+Normal samples compare both clip positions and the saved fraction. Native
+fault switches are exercised by the adapter tests. The K check does not
+assert every private remainder bit directly.
+
+The delivery encoder stores a nibble per argument in the K signature table,
+using the unchanged data codec for tagged scalar fields. All 45 original
+constructors run in the oracle, including 11 typed panics caught at their
+boundary, and the K output agrees with Refusal.write. It accepts already
+encoded child bodies and does not own the host panic machinery or the
+development sentence formatter.
