@@ -12,7 +12,7 @@ if dest in (source,*source.parents):raise SystemExit("unsafe result directory")
 if dest.exists():shutil.rmtree(dest)
 shutil.copytree(source,dest,ignore=shutil.ignore_patterns('.git','__pycache__'))
 for path in [dest/'evidence.json',*dest.glob('oracle/*.json'),dest/'oracle/bench.txt']:
-    path.unlink()
+    path.unlink(missing_ok=True)
 print("Receipts under",dest,flush=True)
 result=subprocess.run([sys.executable,'oracle/check.py',*mode],cwd=dest)
 # Preserve runnable command templates without recording a host's directory layout.
