@@ -21,7 +21,9 @@ fn cp_catalogue_parse(src: Slice[u8], edit tree: Slice[u32], edit pool: Slice[u8
 	while true:
 		let tag=base_pull(s: src,edit state: state.as_mut_slice())
 		if tag==0: return 0
-		if tag>=16: return tag
+		if tag>=16:
+			tree[0]=state[0]
+			return tag
 		let depth=state[1]
 		if tag==2 or tag==4:
 			tree[parents[depth]+1]=n
@@ -137,14 +139,17 @@ fn cp_catalogue_fields(t: Slice[u32],p: Slice[u8],arr,tab,id: u32,edit m: Slice[
 	while i<t[arr+1]:
 		let name=cp_catalogue_get(t:,p:,obj: i,key: b"name")
 		let codec=cp_catalogue_get(t:,p:,obj: i,key: b"codec")
-		if t[name]!=6 or t[codec]!=6: return 3
+		if t[name]!=6 or t[codec]!=6: return 10
 		let key=p.tail(t[name+2]).take(t[name+3])
 		let spec=p.tail(t[codec+2]).take(t[codec+3])
 		if tab==0:
 			var kind: u32=1
 			if cp_catalogue_prefix(key: spec,word: b"opt:"): kind=9
 			else:
-				if not cp_catalogue_eq(key: spec,word: b"string"): return 5
+				if not cp_catalogue_eq(key: spec,word: b"string"):
+					m[0]=t[codec+2]
+					m[1]=t[codec+3]
+					return 5
 			if not cp_catalogue_emit(edit meta: m,edit dst: d,group: CP_HEADERS,value: kind,aux: 0,a: b"header.",b: key,c: b"",dot: false): return 1
 		else:
 			let table=p.tail(t[tab+2]).take(t[tab+3])
@@ -168,7 +173,7 @@ fn cp_catalogue_plan(t: Slice[u32],p: Slice[u8],edit m: Slice[u32],edit d: Slice
 	var module_id: u32=0
 	while i<t[tables+1]:
 		let name=cp_catalogue_get(t:,p:,obj: i,key: b"name")
-		if t[name]!=6: return 3
+		if t[name]!=6: return 10
 		let word=p.tail(t[name+2]).take(t[name+3])
 		let page=cp_catalogue_get(t:,p:,obj: i,key: b"paginated_extension")
 		var flag: u32=0
@@ -202,13 +207,13 @@ fn cp_catalogue_roles(t: Slice[u32],p: Slice[u8],flags: u32,edit m: Slice[u32],e
 		let feature=cp_catalogue_get(t:,p:,obj: i,key: b"feature")
 		let vector=(flags&16)!=0 and cp_catalogue_is(t:,p:,at: name,word: b"image")
 		if vector or (flags&8)!=0 or not cp_catalogue_is(t:,p:,at: feature,word: b"images"):
-			if t[name]!=6: return 3
+			if t[name]!=6: return 10
 			if not cp_catalogue_label(edit m:,edit d:,g: CP_ROLES,v: index,w: 0,name: p.tail(t[name+2]).take(t[name+3])): return 1
 			let aliases=cp_catalogue_get(t:,p:,obj: i,key: b"aliases")
 			if t[aliases]==1:
 				var j=aliases+4
 				while j<t[aliases+1]:
-					if t[j]!=6: return 3
+					if t[j]!=6: return 10
 					if not cp_catalogue_label(edit m:,edit d:,g: CP_ROLES,v: index,w: 0,name: p.tail(t[j+2]).take(t[j+3])): return 1
 					j=t[j+1]
 			index+=1
@@ -231,10 +236,10 @@ fn cp_catalogue_states(t: Slice[u32],p: Slice[u8],edit m: Slice[u32],edit d: Sli
 		let prop=cp_catalogue_get(t:,p:,obj: i,key: b"prop")
 		let key=cp_catalogue_get(t:,p:,obj: i,key: b"name")
 		if valued==0 and cp_catalogue_is(t:,p:,at: key,word: b"valued"):
-			if bit>=32: return 8
+			if bit>=32: return 9
 			valued=1<<bit
 		if t[prop]==6:
-			if bit>=32: return 8
+			if bit>=32: return 9
 			let id=cp_catalogue_prop_index(p.tail(t[prop+2]).take(t[prop+3]))
 			if id==CP_CATALOGUE_NONE: return 7
 			var word=cp_catalogue_get(t:,p:,obj: i,key: b"word")
@@ -246,7 +251,52 @@ fn cp_catalogue_states(t: Slice[u32],p: Slice[u8],edit m: Slice[u32],edit d: Sli
 	if not cp_catalogue_label(edit m:,edit d:,g: 17,v: valued,w: 0,name: b"valued"): return 1
 	return 0
 
-fn cp_catalogue_heading(t: Slice[u32],p: Slice[u8],edit m: Slice[u32],edit d: Slice[u8]) -> u32:
+// Rust prints the JSON value before rustc type-checks [u32;2]. Preserve
+// any other literal for the same later check. Tape offsets count all pull
+// events except closing brackets. Never treat a bracket in a string as syntax.
+fn cp_catalogue_literal(src: Slice[u8],bounds: u32,edit m: Slice[u32],edit d: Slice[u8]) -> u32:
+	if bounds==0:
+		if not cp_catalogue_label(edit m:,edit d:,g: 18,v: 0,w: 0,name: b"null"): return 1
+		return 0
+	var state: FixedArray[u32,135]=fixed_new()
+	var pos: u32=0
+	var depth: u32=0
+	var previous: u32=0
+	var used: u32=0
+	while true:
+		let tag=base_pull(s: src,edit state: state.as_mut_slice())
+		if tag==0 or tag>=16: return 6
+		if tag!=2 and tag!=4: pos+=4
+		if pos<bounds: continue
+		let start=state[3]
+		let end=state[4]
+		var delim: u32=0
+		if previous>1 and previous!=3 and tag!=2 and tag!=4:
+			delim=44
+			if previous==5: delim=58
+		previous=tag
+		if delim!=0:
+			if used>=d.len: return 1
+			d[used]=as_u8(delim)
+			used+=1
+		if d.len-used<end-start: return 1
+		for i in start..<end:
+			d[used]=src[i]
+			used+=1
+		if tag==1 or tag==3: depth+=1
+		if tag==2 or tag==4: depth-=1
+		if depth==0: break
+	if m.len<7: return 1
+	m[0]=1
+	m[1]=used
+	m[2]=18
+	m[3]=0
+	m[4]=used
+	m[5]=0
+	m[6]=0
+	return 0
+
+fn cp_catalogue_heading(src: Slice[u8],t: Slice[u32],p: Slice[u8],edit m: Slice[u32],edit d: Slice[u8]) -> u32:
 	let tables=cp_catalogue_get(t:,p:,obj: 4,key: b"tables")
 	if t[tables]!=1: return 3
 	var i=tables+4
@@ -262,7 +312,8 @@ fn cp_catalogue_heading(t: Slice[u32],p: Slice[u8],edit m: Slice[u32],edit d: Sl
 					let bounds=cp_catalogue_item(t:,arr: j,number: 2)
 					let lo=cp_catalogue_item(t:,arr: bounds,number: 0)
 					let hi=cp_catalogue_item(t:,arr: bounds,number: 1)
-					if t[lo]!=9 or t[hi]!=9 or t[lo+3]!=0 or t[hi+3]!=0 or t[hi+1]!=t[bounds+1]: return 6
+					if t[lo]!=9 or t[hi]!=9 or t[lo+3]!=0 or t[hi+3]!=0 or t[hi+1]!=t[bounds+1]:
+						return cp_catalogue_literal(src:,bounds:,edit m:,edit d:)
 					if not cp_catalogue_label(edit m:,edit d:,g: 16,v: t[lo+2],w: t[hi+2],name: b"level"): return 1
 					return 0
 				j=t[j+1]
@@ -280,7 +331,7 @@ fn cp_catalogue_keyboard(t: Slice[u32],p: Slice[u8],edit m: Slice[u32],edit d: S
 	var i=board+4
 	while i<t[board+1]:
 		let tokens=cp_catalogue_item(t:,arr: i,number: 0)
-		if t[tokens]!=6: return 3
+		if t[tokens]!=6: return 10
 		var j=t[tokens+2]
 		let limit=j+t[tokens+3]
 		while j<limit:
@@ -294,7 +345,7 @@ fn cp_catalogue_keyboard(t: Slice[u32],p: Slice[u8],edit m: Slice[u32],edit d: S
 	return 0
 
 // 1 short workspace, 2 invalid request, 3 schema shape, 4 version,
-// 5 unknown header codec, 6 heading, 7 unknown property, 8 valued/bit.
+// 5 unknown header codec, 6 heading, 7 unknown property, 8 no valued, 9 shift overflow.
 // 16..35 retain the JSON reader error. Discard all scratch on failure.
 @export_abi
 pub fn cp_catalogue_generate(request,flags: u32,src: Slice[u8],edit tree: Slice[u32],edit pool: Slice[u8],edit meta: Slice[u32],edit dst: Slice[u8]) -> u32:
@@ -305,7 +356,7 @@ pub fn cp_catalogue_generate(request,flags: u32,src: Slice[u8],edit tree: Slice[
 	let parsed=cp_catalogue_parse(src:,edit tree:,edit pool:)
 	if parsed!=0: return parsed
 	if request==1: return cp_catalogue_plan(t: tree,p: pool,edit m: meta,edit d: dst)
-	let bounds=cp_catalogue_heading(t: tree,p: pool,edit m: meta,edit d: dst)
+	let bounds=cp_catalogue_heading(src:,t: tree,p: pool,edit m: meta,edit d: dst)
 	if bounds!=0: return bounds
 	if (flags&1)!=0:
 		let keyboard=cp_catalogue_keyboard(t: tree,p: pool,edit m: meta,edit d: dst)

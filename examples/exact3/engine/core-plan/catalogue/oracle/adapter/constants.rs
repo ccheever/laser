@@ -6,7 +6,7 @@ fn word(g: u32, i: u32) -> String {
     let n = cp_catalogue_word(g, i, &mut dst).unwrap();
     String::from_utf8(dst[..n as usize].to_vec()).unwrap()
 }
-type Tables = [Vec<(String, u32, u32)>; 18];
+type Tables = [Vec<(String, u32, u32)>; 19];
 
 fn load(request: u32, flags: u32, input: &[u8], tables: &mut Tables) -> u32 {
     let n = input.len();
@@ -114,10 +114,11 @@ fn main() {
     let c = |i| cp_catalogue_constant(i).unwrap();
     println!("pub const TARGET:u32={flags};");
     println!("pub const KERNEL_DIGEST:u64={};", c(0));
-    println!(
-        "pub const HEADING_LEVEL:[u32;2]=[{},{}];",
-        tables[16][0].1, tables[16][0].2
-    );
+    if let Some((raw, _, _)) = tables[18].first() {
+        println!("pub const HEADING_LEVEL:[u32;2]={raw};");
+    } else {
+        println!("pub const HEADING_LEVEL:[u32;2]=[{},{}];",tables[16][0].1,tables[16][0].2);
+    }
     println!("pub const FLAGS:[u16;2]=[{},{}];", c(3), c(4));
     println!("pub const VALUED:u32={};", tables[17][0].1);
     println!("pub const RANGE:[u16;3]=[{},{},{}];", c(6), c(7), c(8));
