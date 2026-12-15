@@ -45,15 +45,95 @@ impl Held {
         })
     }
 }
+fn edge_parts(e: &Edge) -> (u32, u32, Option<&Position>) {
+    let state = match e.state {
+        EdgeState::Loaded => 0,
+        EdgeState::Filling => 1,
+        EdgeState::Loading => 2,
+        EdgeState::Hole => 3,
+        EdgeState::End => 4,
+    };
+    match &e.cut {
+        Cut::Low => (state, 0, None),
+        Cut::Before(p) => (state, 1, Some(p)),
+        Cut::After(p) => (state, 2, Some(p)),
+        Cut::High => (state, 3, None),
+    }
+}
+fn same_edge(a: &Edge, b: &Edge) -> bool {
+    let (x, m, p) = edge_parts(a);
+    let (y, n, q) = edge_parts(b);
+    k::col_run_pair(
+        x,
+        y,
+        m,
+        n,
+        match (p, q) {
+            (Some(p), Some(q)) => {
+                super::change::equal(&p.order, &q.order) && super::change::equal(&p.key, &q.key)
+            }
+            _ => true,
+        },
+    )
+    .unwrap()
+}
+fn walk(rows: &Rows, needle: Option<&Identity>, other: Option<&Rows>) -> Option<usize> {
+    let mut a = rows.values();
+    let mut b = other.map(|r| r.values());
+    let mut slot = [0];
+    let mut reply = false;
+    let mut equal = false;
+    loop {
+        match k::col_run_walk(
+            &mut slot,
+            rows.len().try_into().unwrap(),
+            needle.is_some(),
+            reply,
+            equal,
+        )
+        .unwrap()
+        {
+            1 => {
+                let x = a.next().unwrap();
+                equal = match needle {
+                    Some(id) => super::same_identity(&x.value.at.identity, id),
+                    None => {
+                        let y = b.as_mut().unwrap().next().unwrap();
+                        let p = &x.value.row;
+                        let q = &y.value.row;
+                        Arc::ptr_eq(x, y)
+                            || k::col_run_pair(
+                                p.shape,
+                                q.shape,
+                                p.version,
+                                q.version,
+                                super::same_location(&x.value.at, &y.value.at)
+                                    && super::change::equal(&p.fields, &q.fields),
+                            )
+                            .unwrap()
+                    }
+                };
+                reply = true;
+            }
+            2 => return Some(slot[0] as usize),
+            3 => return None,
+            _ => unreachable!(),
+        }
+    }
+}
 impl View {
     pub fn rows(&self) -> impl ExactSizeIterator<Item = &Presented> {
         self.rows.values().map(|r| &r.value)
     }
     pub(super) fn same(&self, v: &Self) -> bool {
         if !k::col_run_equal(
-            self.anchor == v.anchor,
-            self.low == v.low,
-            self.high == v.high,
+            match (&self.anchor, &v.anchor) {
+                (Some(a), Some(b)) => super::same_location(a, b),
+                (None, None) => true,
+                _ => false,
+            },
+            same_edge(&self.low, &v.low),
+            same_edge(&self.high, &v.high),
             u32::try_from(self.rows.len()).expect("collection ABI range"),
             u32::try_from(v.rows.len()).expect("collection ABI range"),
         )
@@ -61,20 +141,14 @@ impl View {
         {
             return false;
         }
-        self.rows
-            .values()
-            .zip(v.rows.values())
-            .all(|(a, b)| Arc::ptr_eq(a, b) || a.value == b.value)
+        walk(&self.rows, None, Some(&v.rows)).is_none()
     }
     pub(super) fn reuse(&self, d: &Demand) -> Option<Self> {
         let Anchor::At(at) = &d.anchor else {
             return None;
         };
-        let (i, r) = self
-            .rows
-            .values()
-            .enumerate()
-            .find(|(_, r)| r.value.at.identity == at.identity)?;
+        let i = walk(&self.rows, Some(&at.identity), None)?;
+        let r = self.rows.values().nth(i).unwrap();
         k::col_run_reuse(
             u32::try_from(self.rows.len()).expect("collection ABI range"),
             u32::try_from(i).expect("collection ABI range"),
@@ -122,10 +196,7 @@ fn local(
         cut = reader.position(&at.position)?;
         lo = reader.cut(&v.low.cut)?;
         hi = reader.cut(&v.high.cut)?;
-        id = rows
-            .values()
-            .position(|r| r.value.at.identity == at.identity)
-            .unwrap_or(n);
+        id = walk(rows, Some(&at.identity), None).unwrap_or(n);
         lower = rows.range((Bound::Unbounded, Bound::Excluded(&cut))).len();
     }
     let slot = k::col_run_local(
@@ -184,8 +255,8 @@ fn center(
         _ => None,
     };
     let held = at.and_then(|at| {
-        rows.iter()
-            .find(|(_, r)| r.value.at.identity == at.identity)
+        walk(rows, Some(&at.identity), None)
+            .and_then(|i| rows.iter().nth(i))
             .map(|(p, r)| (p.clone(), r.generation))
     });
     let mut checked = false;
@@ -263,11 +334,17 @@ fn extend(
         &mut plan,
     )
     .unwrap();
-    let mut positions: Vec<_> =
-        std::iter::from_fn(|| if dir { range.next() } else { range.next_back() })
-            .take(plan[1] as usize)
-            .map(|(p, r)| (p.clone(), r.generation))
-            .collect();
+    let mut positions = Vec::with_capacity(plan[1] as usize);
+    loop {
+        let (p, r) =
+            match k::col_run_take(plan[1], positions.len().try_into().unwrap(), dir).unwrap() {
+                0 => break,
+                1 => range.next().unwrap(),
+                2 => range.next_back().unwrap(),
+                _ => unreachable!(),
+            };
+        positions.push((p.clone(), r.generation));
+    }
     let mut stop = (action == 1).then(|| edge.clone());
     if plan[2] != 0 {
         let next = reader.scan(reader.cut(&edge.cut)?, dir, plan[2] as usize)?;
@@ -364,7 +441,11 @@ pub(super) fn read(
     };
     let sides = [side(false)?, side(true)?];
     let mut plan = [0; 4];
-    let target = |i: usize| sides[i].target.map_or(u32::MAX, |v| u32::try_from(v).expect("collection ABI range"));
+    let target = |i: usize| {
+        sides[i].target.map_or(u32::MAX, |v| {
+            u32::try_from(v).expect("collection ABI range")
+        })
+    };
     assert!(k::col_run_counts(
         d.before,
         d.after,
@@ -380,7 +461,13 @@ pub(super) fn read(
         let at = &at;
         let sides = &sides;
         (0..).map_while(move |i| {
-            match k::col_run_slot(u32::try_from(counts[0]).expect("collection ABI range"), u32::try_from(counts[1]).expect("collection ABI range"), i).unwrap() {
+            match k::col_run_slot(
+                u32::try_from(counts[0]).expect("collection ABI range"),
+                u32::try_from(counts[1]).expect("collection ABI range"),
+                i,
+            )
+            .unwrap()
+            {
                 u32::MAX => None,
                 0 => Some(at.clone()),
                 n => Some(sides[((n - 1) % 2) as usize].positions[((n - 1) / 2) as usize].clone()),

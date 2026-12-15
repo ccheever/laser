@@ -126,3 +126,21 @@ pub fn test_col_read_next() -> bool:
 	if col_read_reply(count: 1,edit index: st.as_mut_slice(),present: true)!=1: return false
 	if col_read_reply(count: 1,edit index: st.as_mut_slice(),present: false)!=0: return false
 	return col_read_reply(count: 0,edit index: st.as_mut_slice(),present: true)==17
+
+@export_abi
+pub fn test_col_run_walk() -> bool:
+	var i: FixedArray[u32,1]=fixed_new()
+	if col_run_walk(edit slot: i.as_mut_slice().take_mut(0),count: 1,search: true,reply: false,equal: true)!=0: return false
+	if col_run_walk(edit slot: i.as_mut_slice(),count: 0,search: true,reply: false,equal: true)!=3: return false
+	if col_run_walk(edit slot: i.as_mut_slice(),count: 2,search: true,reply: false,equal: true)!=1: return false
+	if col_run_walk(edit slot: i.as_mut_slice(),count: 2,search: true,reply: true,equal: false)!=1 or i[0]!=1: return false
+	if col_run_walk(edit slot: i.as_mut_slice(),count: 2,search: true,reply: true,equal: true)!=2: return false
+	if col_run_walk(edit slot: i.as_mut_slice(),count: 2,search: false,reply: true,equal: false)!=2: return false
+	if col_run_walk(edit slot: i.as_mut_slice(),count: 2,search: false,reply: true,equal: true)!=3: return false
+	if col_run_walk(edit slot: i.as_mut_slice(),count: 2,search: false,reply: true,equal: true)!=0: return false
+	if not col_run_pair(tag: 1,other: 1,kind: 2,peer: 2,payload: true): return false
+	if col_run_pair(tag: 0,other: 1,kind: 2,peer: 2,payload: true): return false
+	if col_run_pair(tag: 1,other: 1,kind: 1,peer: 2,payload: true): return false
+	if col_run_pair(tag: 1,other: 1,kind: 2,peer: 2,payload: false): return false
+	if col_run_take(want: 1,used: 0,forward: true)!=1 or col_run_take(want: 1,used: 0,forward: false)!=2: return false
+	return col_run_take(want: 1,used: 1,forward: true)==0
