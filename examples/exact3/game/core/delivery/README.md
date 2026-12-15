@@ -133,6 +133,8 @@ by path. All scratch trees are created under CARGO_TARGET_DIR.
 * `bash oracle/sweep.sh "$CARGO_TARGET_DIR/sweep"` runs kmutate with
   its default 40-fault budget per implementation. It uses Lean Wasm
   for the portable tests and laser test for the Garden Arena.
+  The full check also runs all five Garden cases on Wasm. Use the
+  Update 4 compiler or newer for freestanding Arena support.
   The [survivor list](mutation-survivors.tsv) records equivalent edits.
   The runner checks those explanations against the actual fault locations
   and writes sweep.json in the requested output directory. See the
@@ -149,8 +151,8 @@ feature settings. No tests or reference files are edited.
 
 The local production K occupies 711 lines including the two record
 projections. This excludes vendored sources and the lead base. The
-oracle has 2,188 lines outside the 969-line adapter. check.sh adds 66.
+oracle has 2,191 lines outside the 964-line adapter. check.sh adds 66.
 These counts exclude generated bindings, CSV and JSON data and scratch
-copies. The shared base supplies a 136-line overlay and 57 lines of
+copies. The shared base supplies a 152-line overlay and 57 lines of
 chance forwarding. Delivery replaces its LZ forwarding in the scratch
 tree. No scaffolding earns coverage.

@@ -330,10 +330,31 @@ public results and failed on gc_delivery_loan:decompress as intended.
 After restoring that method the same probe rejected all 69 skips.
 The five directional controls remain part of the regular check.
 
-The current [raw timing pairs](oracle/bench.csv) compare eight
+The 2f0700f0 [raw timing pairs](oracle/bench.csv) compare eight
 8,000-cue histories per sample with all counts, digests and checksums
 equal. Medians were 7.26 ms Rust and 5.76 ms K. The paired median
 change was −18.10% with range −35.36% to −15.74%. The Rust control
 ranged from −27.09% to +130.68% on the shared host. Median peak RSS
 was 4,640 KiB Rust and 3,776 KiB K. This workload covers the cue
 table and transfer. It gives no timing evidence for typed reads.
+
+
+## Update 4 and the Garden arena
+
+The compiler pin moved during the supplemental ledger comparison.
+The first attempt stopped on the earlier Delivery receipt at
+2f0700f0. A new run started from an export of d7c8218e6 with
+9d7587d8, fresh compiler and Cargo outputs, and the same Exact3
+reference. Production approvals stayed at 509 of 842 with 333
+checks retained. The replay join kept 769 of 1,163 approvals and
+394 residual checks. No new residual sites appeared in the totals.
+
+The Update 4 compiler supports internal Arena on freestanding Wasm.
+The first trial still counted 19 portable tests because the test
+assembly branch accepted only the native mode name. Including the
+Garden mode also runs the two original laws, the recorded draws,
+short capacity and negative controls. The runner reserves a host
+page for the result before the first call and reacquires the memory
+view after calls that can grow the arena. It uses no stack export.
+The separate 19-test base build remains useful for the mutation
+runner. The combined base and Garden build passes all 24 tests.

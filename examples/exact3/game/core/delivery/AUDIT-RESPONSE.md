@@ -119,15 +119,14 @@ at 512. No change was made to the reference crate.
   Vec capacity for E14. The result has capacity 1,048,576, length
   zero and Invalid at 4. A valid 1,048,577-byte input compresses
   and round trips through the integrated adapter.
-* The lead's independent base-only overlay still needs this change.
-  The capped result is a claim for Delivery's check.
+* The lead adopted the same LZ adapter in the merge at 2cd2451f3.
+  The combined adapter script checks byte equality with Delivery.
 
 ## F4. Duplicate rows in the lead aggregate
 
 The authoritative six rows are in this group's coverage.csv. The
 [receipt writer](oracle/evidence.py) checks that GROUPS.tsv assigns
-each path to Delivery alone and that no other group ledger contains
-any of them. The new lead generator uses PLAN.md as its input.
+each path to Delivery alone and that neither the parent nor another group ledger repeats them. The new lead generator uses PLAN.md as its input.
 Running python3 ../oracle/ledger.py --groups into scratch produces
 one row per path, including the corrected Outbox sources and status.
 
