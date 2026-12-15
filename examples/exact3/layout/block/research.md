@@ -974,3 +974,18 @@ for the second and 132,090 for the clamped layout. Heights were
 poll took 226.54 ms in stock Rust and 245.53 ms in the adapter run. The
 test compares each with its own unclamped passes. Timing does not enter
 the cross-build equality check. See controls/million.json.
+
+A second run after separating the table capacity result preserved those
+poll counts and heights. The slowest clamped polls took 193.91 ms and
+191.79 ms respectively. The group gate includes the ignored case.
+
+The initial removal test checked the count after removing the same key
+twice. Moving the decrement to a missing key passed that test. Checking
+the count immediately after the first removal caught it. The independent
+mutation pass tried 40 edits per production file. There were 28 survivors
+and one timeout across the five files. The expanded probes reject each
+of these edits individually. They include relative inset labels,
+baseline and column exclusions, all initial clamp pass choices, a read
+at the growth threshold, an equal-sized table rebuild and duplicate
+keys. Testing the capacity response separately exercises overflow
+without requiring a 16 GiB slice.
