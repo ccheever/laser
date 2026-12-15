@@ -14,11 +14,11 @@ mkdir integrated.calls dependent.calls comparison.calls probe.calls
     export RUST_TEST_THREADS=2
     compare_driver() {
         local status=0
-        TREE_TRACE="$here/comparison.calls" cargo test --offline --locked -p contract --no-default-features --no-fail-fast --test pages --test tree_miswiring > "$here/$1.log" 2>&1 || status=$?
+        TREE_TRACE="$here/comparison.calls" cargo test --offline --locked -p contract --no-default-features --no-fail-fast --test pages --test tree_miswiring --test tree_contextual > "$here/$1.log" 2>&1 || status=$?
         echo "$status" > "$here/$1.status"
         grep -E 'test result:|^test .* FAILED$' "$here/$1.log" || { tail -40 "$here/$1.log"; exit 1; }
     }
-    # Test two additional targets against their stock results, including
+    # Test additional targets against their stock results, including
     # known failures. Keep these traces out of the rung-three totals.
     cp "$RUST_TREE/contract/syntax/src/ast.rs" contract/syntax/src/ast.rs
     compare_driver stock-driver

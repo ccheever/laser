@@ -1,8 +1,8 @@
-"""Compare two additional driver targets with known failures on the stock pin."""
+"""Compare additional driver targets with known failures on the stock pin."""
 from pathlib import Path
 import hashlib, json, re
 
-known = {"plain_plans_keep_their_wire_image", "miswiring::a_template_location_names_its_path"}
+known = {"contextual_attributes_are_refused_elsewhere", "plain_plans_keep_their_wire_image", "miswiring::a_template_location_names_its_path"}
 
 def results(name):
     text = Path(name + ".log").read_text()

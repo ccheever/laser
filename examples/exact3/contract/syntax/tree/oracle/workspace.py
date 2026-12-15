@@ -49,5 +49,6 @@ modules = ["library_rules","scope_review","control_roles","refusal_remedies","di
 vocab=(tests/"it/vocab.rs").read_text()
 start=vocab.index("#[test]\nfn contextual_attributes_are_refused_elsewhere()")
 case=vocab[start:vocab.index("\n}\n",start)+3]
-(tests/"tree_it.rs").write_text("".join(f'#[path = "it/{m}.rs"] mod {m};\n' for m in modules)+case)
+(tests/"tree_it.rs").write_text("".join(f'#[path = "it/{m}.rs"] mod {m};\n' for m in modules))
+(tests/"tree_contextual.rs").write_text(case)
 (tests/"tree_miswiring.rs").write_text('#[path = "it/miswiring.rs"] mod miswiring;\n')
