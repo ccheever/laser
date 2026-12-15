@@ -1,0 +1,8 @@
+// Inclusive ranges. A full plane has 2^64 cells and needs the high word.
+fn rg_along(lo, hi: i32) -> u64:
+	if hi<lo: return 0
+	return as_u64(as_i64(hi)-as_i64(lo)+1)
+
+@export_abi
+pub fn rg_count(x, y, u, v: i32) -> u64:
+	return rg_along(lo: x, hi: u)*%rg_along(lo: y, hi: v)
