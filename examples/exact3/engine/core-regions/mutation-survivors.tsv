@@ -7,3 +7,5 @@ event.lsrk	34	j==name.len	false	At end of name base_scalar returns 0xffffffff. N
 event.lsrk	63	colon>=s.len	false	base_accept already validated the entire object. Each key is followed by a colon and value before the closing brace.
 event.lsrk	68	<	<=	base_accept requires a complete object. cr_json_end stops before the next comma or closing brace, so i cannot equal the input length.
 event.lsrk	81	<	<=	The args member of the accepted object is checked to begin an array. Neither its closing bracket nor the enclosing brace can be skipped by base_space.
+argument.lsrk	26	<	<=	At i equal to s.len, base_unit returns zero and cr_member returns CR_NONE. Without that iteration the missing colon guard returns CR_NONE.
+argument.lsrk	108	>	>=	The enclosing else already excludes n equal to size.

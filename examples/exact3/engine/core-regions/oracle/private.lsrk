@@ -508,3 +508,34 @@ pub fn test_cr_style_reads() -> bool:
 	if cr_check_style(was: prior.as_slice(), now: next.as_slice().take(1), succeeded: true): return false
 	if cr_check_style(was: prior.as_slice(), now: next.as_slice(), succeeded: false): return false
 	return cr_check_style(was: prior.as_slice(), now: next.as_slice(), succeeded: true)
+
+fn cr_argument_probe(tag, depth, offset, size: u32, s: Slice[u8], invalid: bool) -> bool:
+	var shape: FixedArray[u32, 4]=fixed_new()
+	var fields: FixedArray[u32, 3]=fixed_new()
+	shape[0]=tag
+	shape[3]=size
+	fields[1]=offset
+	fields[2]=1
+	var stack: FixedArray[u32, 261]=fixed_new()
+	stack[0]=depth
+	var data: FixedArray[u64, 1]=fixed_new()
+	var text: FixedArray[u8, 4]=fixed_new()
+	let op=cr_argument(s:, types: shape.as_slice(), fields: fields.as_slice(), names: b"x", edit stack: stack.as_mut_slice(), edit payload: data.as_mut_slice(), edit text: text.as_mut_slice())
+	if invalid: return op==0 and stack[4]==0
+	return op==3 and data[0]==0 and stack[0]==depth-1
+
+pub fn test_cr_mut_argument() -> bool:
+	var stack: FixedArray[u32, 5]=fixed_new()
+	stack[0]=87
+	var tape: FixedArray[u32, 24]=fixed_new()
+	var buf: FixedArray[u8, 4]=fixed_new()
+	if cr_prepare(s: b"[", root: 0, edit tape: tape.as_mut_slice(), edit normalized: buf.as_mut_slice(), edit stack: stack.as_mut_slice())>0: return false
+	if stack[0]!=87: return false
+	if cr_member(s: b"{", start: 0, name: b"", count: true)!=0: return false
+	if cr_member(s: b":{\"\xff", start: 1, name: b"", count: true)!=CR_NONE: return false
+	if cr_member(s: b"{\"x\"", start: 0, name: b"", count: true)!=CR_NONE: return false
+	if cr_member(s: b"[{\"x\":1},{}]", start: 1, name: b"", count: true)!=1: return false
+	if not cr_argument_probe(tag: 3, depth: 65, offset: 0, size: 0, s: b"\"\"", invalid: false): return false
+	if not cr_argument_probe(tag: 9, depth: 1, offset: 0, size: 0, s: b"{}", invalid: true): return false
+	if not cr_argument_probe(tag: 7, depth: 1, offset: 2, size: 1, s: b"{}", invalid: true): return false
+	return cr_argument_probe(tag: 7, depth: 1, offset: 0, size: 1, s: b"{}", invalid: true)
