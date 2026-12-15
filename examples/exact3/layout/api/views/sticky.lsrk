@@ -1,0 +1,28 @@
+fn la_sticky_axis(lo,hi,low_limit,high_limit,port_start,port_end,scroll: i32, start,end: LaOptionalUnit, reversed: bool) -> i32:
+	let room=lu_sub(a: lu_sub(a: port_end, b: port_start), b: lu_sub(a: hi, b: lo))
+	var s=start.raw
+	var e=end.raw
+	if start.present and end.present:
+		if reversed: s=la_views_min(a: s, b: lu_sub(a: room, b: e))
+		else: e=la_views_min(a: e, b: lu_sub(a: room, b: s))
+	var pull: i32=0
+	var push: i32=0
+	if end.present:
+		let edge=lu_sub(a: lu_add(a: port_end, b: scroll), b: e)
+		let floor=la_views_min(a: lu_sub(a: low_limit, b: lo), b: 0)
+		pull=la_views_min(a: la_views_max(a: lu_sub(a: edge, b: hi), b: floor), b: 0)
+	if start.present:
+		let edge=lu_add(a: lu_add(a: port_start, b: scroll), b: s)
+		let ceiling=la_views_max(a: lu_sub(a: high_limit, b: hi), b: 0)
+		push=la_views_max(a: la_views_min(a: lu_sub(a: edge, b: lo), b: ceiling), b: 0)
+	return lu_add(a: pull, b: push)
+
+fn la_sticky_constraint_offset(c: LaStickyConstraint, scroll: LaLayoutPoint) -> LaLayoutPoint:
+	let n=c.natural
+	let l=c.limits
+	let p=c.port
+	let i=c.insets
+	let rev=la_writing_reversed_physical_axes(c.writing)
+	let x=la_sticky_axis(lo: n.x0, hi: n.x1, low_limit: l.x0, high_limit: l.x1, port_start: p.x0, port_end: p.x1, scroll: scroll.x, start: i.left, end: i.right, reversed: rev.x)
+	let y=la_sticky_axis(lo: n.y0, hi: n.y1, low_limit: l.y0, high_limit: l.y1, port_start: p.y0, port_end: p.y1, scroll: scroll.y, start: i.top, end: i.bottom, reversed: rev.y)
+	return LaLayoutPoint(x:, y:)

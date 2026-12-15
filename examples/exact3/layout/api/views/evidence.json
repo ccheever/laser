@@ -1,0 +1,65 @@
+{
+  "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "rung1": {
+    "commands": [
+      "laser verify views.lsrk --target={native64,wasm32} --lean --json",
+      "laser build views.lsrk --target=native64 --release --lean --emit-abi . --static-lib libviews.a --json",
+      "laser build views.lsrk --target=wasm32 --release --lean -o views.wasm --json"
+    ],
+    "native64": {
+      "approved": 535,
+      "total": 888,
+      "residual": 353
+    },
+    "wasm32": {
+      "approved": 535,
+      "total": 888,
+      "residual": 353
+    }
+  },
+  "replay": {
+    "command": "laser test replay.lsrk --json",
+    "suite": {
+      "command": "cargo test --offline --locked -p exact-layout -- --include-ignored",
+      "passed": 115,
+      "failed": 0,
+      "ignored": 0,
+      "unique": 81,
+      "per_case": 239,
+      "threads": 64
+    },
+    "passed": 46,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "values": 3715,
+    "ops": {
+      "12": 147,
+      "1": 26,
+      "2": 6,
+      "4": 97,
+      "5": 97,
+      "6": 97,
+      "9": 97,
+      "22": 160,
+      "3": 96,
+      "7": 96,
+      "8": 96,
+      "10": 96,
+      "11": 96,
+      "20": 120,
+      "13": 626,
+      "14": 626,
+      "15": 628,
+      "21": 120,
+      "18": 96,
+      "19": 96,
+      "16": 98,
+      "17": 98
+    }
+  }
+}
