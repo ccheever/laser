@@ -159,3 +159,19 @@ lane_updates/finish.lsrk	13	1	stack<as_i32(a[4])	false	refused	7	if stack<as_i32
 lane_updates/finish.lsrk	13	1	<	<=	SURVIVED	6	if stack<as_i32(a[4]): stack=as_i32(a[4])
 lane_updates/finish.lsrk	15	1	!=	==	refused	5	if a[2]!=0: stack=as_i32(a[3])
 lane_updates/finish.lsrk	37	1	==	!=	refused	6	if a[15]!=0 and a[0]==0:
+patch/place.lsrk	6	1	lines.first_tag==2 and lines.last_tag==0	true	refused	2	if lines.first_tag==2 and lines.last_tag==0: n=lines.first
+patch/place.lsrk	6	1	==	!=	refused	2	if lines.first_tag==2 and lines.last_tag==0: n=lines.first
+patch/place.lsrk	21	1	true	false	refused	2	var free=true
+patch/place.lsrk	25	1	<	<=	refused	0	for y in r..<r+height: occ[y]=occ[y]|bits
+patch/place.lsrk	39	1	count>4096 or dst.len<34+4*count	true	refused	3	if count>4096 or dst.len<34+4*count: return 0
+patch/place.lsrk	55	1	cell.row_start==256	false	refused	2	if cell.row_start==256: return 0
+patch/place.lsrk	55	1	cell.row_start==256	true	refused	2	if cell.row_start==256: return 0
+patch/place.lsrk	60	1	<	<=	refused	2	if place.start<col: row=row+1
+patch/env.lsrk	60	1	or	and	refused	2	if a[13]==0 or a[22]==0 or a[14]<=a[23]: return GD_PATCH_UNKNOWN
+patch/env.lsrk	63	1	==	!=	refused	3	if a[17]!=0 or a[18]==0 or a[19]==0 or a[20]==0: return GD_PATCH_UNKNOWN
+patch/env.lsrk	85	1	==	!=	refused	2	if a[2]==2: return 5
+patch/env.lsrk	86	1	==	!=	refused	3	if a[2]==3: return 6
+patch/env.lsrk	96	1	phase==3 and a[13]==0	true	refused	2	if phase==3 and a[13]==0: return 4
+patch/env.lsrk	102	1	==	!=	refused	2	if phase==1 or phase==2 or phase==3 or phase==4 or phase==7: return 8
+patch/env.lsrk	102	1	==	!=	refused	2	if phase==1 or phase==2 or phase==3 or phase==4 or phase==7: return 8
+patch/env.lsrk	109	1	recording==0 or reused!=0	false	refused	2	if recording==0 or reused!=0: return 0

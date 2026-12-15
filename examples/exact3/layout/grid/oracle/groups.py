@@ -170,7 +170,9 @@ def update_source():
     return code.replace('@export_abi\n','')+'\n'+'\n'.join(p.read_text() for p in sources([Path('lane_updates')]))
 
 def patch_source():
-    code=schema.read_text()+'\n'+Path('support/columns.lsrk').read_text()
+    code='\n'.join(Path(p).read_text() for p in (
+        'vendor/layout/api/shared.lsrk','vendor/layout/unit/types.lsrk','vendor/layout/unit/lib.lsrk',
+        'shared.lsrk','support/columns.lsrk','lane_updates/policy.lsrk'))
     return code.replace('@export_abi\n','')+'\n'+'\n'.join(p.read_text() for p in sources([Path('patch')]))
 
 def joined(run, laser, work, groups, names):

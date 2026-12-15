@@ -7,12 +7,29 @@
     "rustc --version",
     "printenv K_PIN",
     "printenv EXACT3_PIN",
-    "cargo build --offline --locked --release -p exact-layout-grid --message-format=json",
-    "rustc $WORK/src/lib.rs --edition=2021 -O -Cpanic=abort -Clto=thin -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/exact-layout/117d58a1bd606e96/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-layout-unit/8115c832df757362/out -Ldependency=$CARGO_TARGET_DIR/release/build/foldhash/e6c3994fefb0873d/out -Ldependency=$CARGO_TARGET_DIR/release/build/hashbrown/f1900028538c59f7/out --extern=exact_layout=$CARGO_TARGET_DIR/release/build/exact-layout/117d58a1bd606e96/out/libexact_layout-117d58a1bd606e96.rlib --extern=exact_layout_grid=$CARGO_TARGET_DIR/release/libexact_layout_grid.rlib -o $WORK/harvest",
+    "cargo build --offline --locked --release -p exact-layout-grid -p exact-layout-block --message-format=json",
+    "rustc $WORK/src/lib.rs --edition=2021 -O -Cpanic=abort -Clto=thin -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/exact-layout/117d58a1bd606e96/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-layout-unit/8115c832df757362/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-text/c959bc5f2a5b9ded/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-text-tables/0e2e626bbb585e59/out -Ldependency=$CARGO_TARGET_DIR/release/build/foldhash/e6c3994fefb0873d/out -Ldependency=$CARGO_TARGET_DIR/release/build/hashbrown/f1900028538c59f7/out --extern=exact_layout=$CARGO_TARGET_DIR/release/build/exact-layout/117d58a1bd606e96/out/libexact_layout-117d58a1bd606e96.rlib --extern=exact_layout_grid=$CARGO_TARGET_DIR/release/libexact_layout_grid.rlib --extern=exact_layout_block=$CARGO_TARGET_DIR/release/libexact_layout_block.rlib -o $WORK/harvest",
     "$WORK/harvest",
+    "rustc --edition=2021 -O -Cpanic=abort --crate-type=rlib --crate-name=gd_native $WORK/abi/lib.rs -Lnative=$WORK/abi -lstatic=patch -o $WORK/libgd_native.rlib",
+    "rustc $WORK/src/lib.rs --edition=2021 -O -Cpanic=abort -Clto=thin -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/exact-layout/117d58a1bd606e96/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-layout-unit/8115c832df757362/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-text/c959bc5f2a5b9ded/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-text-tables/0e2e626bbb585e59/out -Ldependency=$CARGO_TARGET_DIR/release/build/foldhash/e6c3994fefb0873d/out -Ldependency=$CARGO_TARGET_DIR/release/build/hashbrown/f1900028538c59f7/out --extern=exact_layout=$CARGO_TARGET_DIR/release/build/exact-layout/117d58a1bd606e96/out/libexact_layout-117d58a1bd606e96.rlib --extern=exact_layout_grid=$CARGO_TARGET_DIR/release/libexact_layout_grid.rlib --extern=exact_layout_block=$CARGO_TARGET_DIR/release/libexact_layout_block.rlib --extern=gd_native=$WORK/libgd_native.rlib -o $WORK/adapter",
+    "$WORK/adapter",
     "$LASER test $WORK/replay.lsrk --json",
     "$LASER build $WORK/portable.lsrk --target=wasm32 --lean --release -o $WORK/patch.wasm",
     "node patch/oracle/wasm.js $WORK/patch.wasm",
+    "$LASER test $WORK/portable.lsrk --json",
+    "$LASER test $WORK/portable.lsrk --json",
+    "$LASER test $WORK/portable.lsrk --json",
+    "$LASER test $WORK/portable.lsrk --json",
+    "$LASER test $WORK/portable.lsrk --json",
+    "$LASER test $WORK/portable.lsrk --json",
+    "$LASER test $WORK/portable.lsrk --json",
+    "$LASER test $WORK/portable.lsrk --json",
+    "$LASER test $WORK/portable.lsrk --json",
+    "$LASER test $WORK/portable.lsrk --json",
+    "$LASER test $WORK/portable.lsrk --json",
+    "$LASER test $WORK/portable.lsrk --json",
+    "$LASER test $WORK/portable.lsrk --json",
+    "$LASER test $WORK/portable.lsrk --json",
     "$LASER test $WORK/portable.lsrk --json",
     "$LASER test $WORK/portable.lsrk --json",
     "$LASER test $WORK/portable.lsrk --json",
@@ -27,11 +44,12 @@
   ],
   "rung3": "See ../evidence.json for the combined overlay",
   "rung1": {
-    "approved": 52,
-    "residual": 42,
-    "source_sha256": "67c9ca3c4c57aa3d148a7e608de3da0f4f66c8ba1e47bdf345ab15a2cde103e5"
+    "approved": 278,
+    "residual": 55,
+    "source_sha256": "96835c25f20df559c605ff81105de4786007be88b1c46692161a2d22409636f8"
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "transactions_sha256": "ab66b25baf48ca7095c4f2dc85476f35d8e051d567cb8080e01823b77b74d206",
   "harvest": {
     "cases": [
       "sparse_grid_row_height_and_auto_col_patch_matches_fresh_and_rolls_back",
@@ -39,22 +57,31 @@
       "pooled_grid_frame_resets_repeated_for_intrinsic_for_sibling_auto_fill_grids",
       "grid_patcher_rejects_container_gap_and_justify_items_edits_with_last_child_edit"
     ],
-    "calls": 4,
-    "extra": 96,
-    "distinct": 96,
+    "trials": {
+      "published 0": 48,
+      "published 1": 41
+    },
+    "calls": 5,
+    "extra": 2177,
+    "distinct": 448,
     "kinds": {
-      "1": 96
+      "1": 162,
+      "3": 3,
+      "5": 6,
+      "4": 15,
+      "2": 193,
+      "6": 69
     }
   },
   "rung2": {
-    "vectors": 96,
-    "tests": 6,
+    "vectors": 448,
+    "tests": 31,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "wasm": 96,
+    "wasm": 448,
     "rejected": [
       "1\tn>as_i64(limit)\tn>=as_i64(limit)",
       "1\tmask<<c\tmask",
@@ -66,8 +93,22 @@
       "1\tcol+place.span>ncols\tcol+place.span>=ncols",
       "1\ta[p+2]==0\ta[p+2]!=0",
       "1\tdst[slot]==0\tdst[slot]!=0",
-      "1\tas_i64(cell.row_end)-1>dst[1]\tas_i64(cell.row_end)-1<dst[1]"
+      "1\tas_i64(cell.row_end)-1>dst[1]\tas_i64(cell.row_end)-1<dst[1]",
+      "2\tx+a[2]>a[6]\tx+a[2]>=a[6]",
+      "3\tor a[21]!=0\tor a[21]==0",
+      "3\talign==LA_ALIGN_SELF_BASELINE\talign!=LA_ALIGN_SELF_BASELINE",
+      "4\ta[11]==0 or (amount\ta[11]!=0 or (amount",
+      "4\ta[14]<=a[23]\ta[14]>=a[23]",
+      "5\tlast-first+base\tlast-first-base",
+      "6\theight,b: lu_add\theight,b: lu_sub",
+      "3\tif measure: return 3\tif measure: return 2",
+      "3\tif patched: return 7\tif patched: return 2",
+      "3\ta[9]==0 or (a[10]\ta[9]!=0 or (a[10]",
+      "3\tif row_auto!=0 and fixed_y!=0:\tif row_auto==0 and fixed_y!=0:",
+      "3\torigin),b: delta\torigin),b: 0",
+      "3\tas_i64(old)-as_i64(zero)\tas_i64(old)+as_i64(zero)",
+      "3\tdisplay==LA_DISPLAY_FLEX: return 2\tdisplay==LA_DISPLAY_FLEX: return 1"
     ],
-    "vector_sha256": "d3fe75d6954807cc56a06d288b809cfeacab57ce2f607116995a0b57885fd3cf"
+    "vector_sha256": "26bcd3f02ac6bc34dab900af64825066624ca38b2b291a65424771b3db62378b"
   }
 }

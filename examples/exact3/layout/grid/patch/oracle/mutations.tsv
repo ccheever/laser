@@ -9,3 +9,17 @@
 1	a[p+2]==0	a[p+2]!=0
 1	dst[slot]==0	dst[slot]!=0
 1	as_i64(cell.row_end)-1>dst[1]	as_i64(cell.row_end)-1<dst[1]
+2	x+a[2]>a[6]	x+a[2]>=a[6]
+3	or a[21]!=0	or a[21]==0
+3	align==LA_ALIGN_SELF_BASELINE	align!=LA_ALIGN_SELF_BASELINE
+4	a[11]==0 or (amount	a[11]!=0 or (amount
+4	a[14]<=a[23]	a[14]>=a[23]
+5	last-first+base	last-first-base
+6	height,b: lu_add	height,b: lu_sub
+3	if measure: return 3	if measure: return 2
+3	if patched: return 7	if patched: return 2
+3	a[9]==0 or (a[10]	a[9]!=0 or (a[10]
+3	if row_auto!=0 and fixed_y!=0:	if row_auto==0 and fixed_y!=0:
+3	origin),b: delta	origin),b: 0
+3	as_i64(old)-as_i64(zero)	as_i64(old)+as_i64(zero)
+3	display==LA_DISPLAY_FLEX: return 2	display==LA_DISPLAY_FLEX: return 1

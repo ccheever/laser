@@ -29,3 +29,12 @@ compare native, sanitizer, Pilot and Wasm, and check the fixed mutations.
 Use `./check.sh replay` for only the committed vectors and private tests.
 A test case that never enters the patcher contributes no placement row.
 The crate check exercises the whole test file.
+
+The [transaction fixture](oracle/transactions.rs) registers the built-in
+block solver. It mixes automatic and fixed child heights so that saved
+spaces retain enough information to recover some rows. The four original
+tests alone exercised five helper calls and no successful patch. An
+additional 84 transactions give 41 successes, 43 declines and 84
+rollbacks. The standalone native comparison checks the ordered decisions
+and layout snapshots against the pin. It fails if a successful repair
+silently falls back to a full solve.
