@@ -887,7 +887,7 @@ impl<'a> CEmitter<'a> {
                                 let cty = c_ty(a.ty(), self.module);
                                 let _ = writeln!(self.c, "{pad}{cty} _ca_{tid} = {carg};");
                                 let le = match a.ty() {
-                                    Ty::Slice { .. } | Ty::SlabView(_) => Some(format!("_ca_{tid}.len")),
+                                    Ty::Slice { .. } | Ty::SlabView(_) | Ty::RowEdit(_) => Some(format!("_ca_{tid}.len")),
                                     Ty::FixedArray { len, .. } => Some(format!("{len}u")),
                                     _ => None,
                                 };
@@ -983,7 +983,7 @@ impl<'a> CEmitter<'a> {
                                     let cty = c_ty(a.ty(), self.module);
                                     let _ = writeln!(self.c, "{pad}{cty} _ca_{tid} = {carg};");
                                     let le = match a.ty() {
-                                        Ty::Slice { .. } | Ty::SlabView(_) => Some(format!("_ca_{tid}.len")),
+                                        Ty::Slice { .. } | Ty::SlabView(_) | Ty::RowEdit(_) => Some(format!("_ca_{tid}.len")),
                                         Ty::FixedArray { len, .. } => Some(format!("{len}u")),
                                         _ => None,
                                     };
@@ -1138,20 +1138,27 @@ impl<'a> CEmitter<'a> {
                         if let Some(d) = dst {
                             let _ = writeln!(self.c, "{pad}l_{} = (double)(float)({a});", d.0);
                         }
-                    } else if matches!(name.as_str(), "i32_to_f64" | "u32_to_f64") && args.len() == 1 {
+                    } else if matches!(name.as_str(), "i64_to_f64" | "i32_to_f64" | "u32_to_f64") && args.len() == 1 {
                         let a = self.emit_checked_expr(&args[0].1, f, indent);
                         if let Some(d) = dst {
                             let _ = writeln!(self.c, "{pad}l_{} = (double)({a});", d.0);
                         }
-                    } else if name == "f64_sqrt" && args.len() == 1 {
+                    } else if matches!(name.as_str(), "f64_to_i32_sat" | "f64_to_i64_sat" | "f64_round" | "f32_from_bits" | "f32_to_bits") && args.len() == 1 {
+                        let a = self.emit_checked_expr(&args[0].1, f, indent);
+                        if let Some(d) = dst {
+                            self.uses_numeric = true;
+                            let _ = writeln!(self.c, "{pad}l_{} = laser_{name}({a});", d.0);
+                        }
+                    } else if matches!(name.as_str(), "f32_sqrt" | "f64_sqrt") && args.len() == 1 {
                         // @ref LLP 0038.010#square-root — plain __builtin_sqrt may
                         // introduce an errno path and a libm symbol on Linux.
                         let a = self.emit_checked_expr(&args[0].1, f, indent);
                         if let Some(d) = dst {
-                            self.uses_f64_sqrt = true;
+                            self.uses_sqrt = true;
+                            let ty = if name == "f32_sqrt" { "float" } else { "double" };
                             let _ = writeln!(
                                 self.c,
-                                "{pad}l_{} = __builtin_elementwise_sqrt((double)({a}));",
+                                "{pad}l_{} = __builtin_elementwise_sqrt(({ty})({a}));",
                                 d.0
                             );
                         }

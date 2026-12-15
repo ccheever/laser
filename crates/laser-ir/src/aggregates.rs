@@ -45,6 +45,7 @@ impl TypeDefs<'_> {
                 let name = if mutable { "MutView" } else { "View" };
                 format!("{name}[{}]", record(target))
             }
+            Ty::RowEdit(r) => format!("Slice[{}]", record(r)),
             Ty::SlabView(r) => format!("SlabView[{}]", record(r)),
             Ty::FrameBuffer(s) => format!("FrameBuffer[{}]", scalar(s)),
             Ty::Arena(r) => format!("Arena[{}]", record(r)),
@@ -112,7 +113,7 @@ impl TypeDefs<'_> {
         match ty {
             Ty::Scalar(ScalarTy::Usize)
             | Ty::Slice { .. }
-            | Ty::SlabView(_)
+            | Ty::SlabView(_) | Ty::RowEdit(_)
             | Ty::SharedBytes
             | Ty::Arena(_)
             | Ty::ArenaScalar(_)

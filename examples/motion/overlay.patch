@@ -1,0 +1,768 @@
+--- a/motion/src/property.rs
++++ b/motion/src/property.rs
+@@ -251,19 +251,7 @@
+
+     /// Whether the value is a colour: premultiplied, four channels.
+     pub fn is_color(self) -> bool {
+-        matches!(
+-            self,
+-            Property::Color
+-                | Property::BackgroundColor
+-                | Property::Fill
+-                | Property::Stroke
+-                | Property::BorderTopColor
+-                | Property::BorderRightColor
+-                | Property::BorderBottomColor
+-                | Property::BorderLeftColor
+-                | Property::TintColor
+-                | Property::ShadowColor
+-        )
++        k::motion_is_color(self as u32).expect("property color")
+     }
+
+     /// Whether a `-exact-spring()` drives the property as physics, carrying
+@@ -272,15 +260,7 @@
+     /// spring as its curve from rest, a CSS `linear()` easing, on every host
+     /// (LLP 1062 D3).
+     pub fn springs(self) -> bool {
+-        matches!(
+-            self,
+-            Property::Translate
+-                | Property::Scale
+-                | Property::Rotate
+-                | Property::Opacity
+-                | Property::Height
+-                | Property::Layout
+-        )
++        k::motion_springs(self as u32).expect("spring property")
+     }
+
+     /// How many components the value carries: four for `translate` (its x
+@@ -288,31 +268,16 @@
+     /// interpolates componentwise as a `calc()`), three for `box-shadow`'s
+     /// geometry and for a variation axis, four for a colour and for `layout`'s box, else one.
+     pub fn components(self) -> usize {
+-        match self {
+-            Property::Translate => 4,
+-            Property::BoxShadow | Property::FontVariationSettings => 3,
+-            Property::Layout => 4,
+-            p if p.is_color() => 4,
+-            _ => 1,
+-        }
++        k::motion_width(self as u32).expect("property width") as usize
+     }
+
+     /// The CSS initial value when numeric. Height initially is `auto`, not
+     /// zero: a host must adopt an eligible authored target explicitly. A
+     /// colour row's initial value is its own, and a position has none.
+     pub fn identity(self) -> Option<Value> {
+-        match self {
+-            Property::Translate => Some(Value::ZERO),
+-            Property::Scale | Property::Opacity => Some(Value::scalar(1.0)),
+-            Property::Rotate
+-            | Property::StrokeDashoffset
+-            | Property::R
+-            | Property::Cx
+-            | Property::Cy
+-            | Property::X
+-            | Property::Y
+-            | Property::Rx
+-            | Property::Ry => Some(Value::scalar(0.0)),
++        match k::motion_identity(self as u32).expect("identity") {
++            0 => Some(Value::ZERO),
++            1 => Some(Value::scalar(1.)),
+             _ => None,
+         }
+     }
+@@ -365,20 +330,17 @@
+     /// One `font-variation-settings` axis: `value` in `x`, the tag's high
+     /// and low 16 bits in `y` and `z`.
+     pub fn axis(tag: u32, value: f64) -> Value {
+-        Value::four(value, f64::from(tag >> 16), f64::from(tag & 0xffff), 0.0)
++        Self::from_raw(k::motion_axis(tag, value).expect("axis"), false)
+     }
+
+     /// The tag of a [`Value::axis`].
+     pub fn axis_tag(self) -> u32 {
+-        ((self.y as u32) << 16) | (self.z as u32 & 0xffff)
++        k::motion_axis_tag(self.y, self.z).expect("axis tag")
+     }
+
+     /// A colour from OKLab components and alpha, stored premultiplied.
+     pub fn oklab(l: f64, a: f64, b: f64, alpha: f64) -> Value {
+-        Value {
+-            oklab: true,
+-            ..Value::four(l * alpha, a * alpha, b * alpha, alpha)
+-        }
++        Self::from_raw(k::motion_premultiply(l, a, b, alpha).expect("OKLab"), true)
+     }
+
+     /// The same colour as premultiplied OKLab (itself when it already is).
+@@ -386,13 +348,12 @@
+         if self.oklab {
+             return self;
+         }
+-        let alpha = self.w.clamp(0.0, 1.0);
+-        if alpha == 0.0 {
+-            return Value::oklab(0.0, 0.0, 0.0, 0.0);
++        let (v, a) = self.linear_srgb();
++        if a == 0. {
++            return Self::oklab(0., 0., 0., 0.);
+         }
+-        let rgb = [self.x / alpha, self.y / alpha, self.z / alpha].map(exact_color::srgb_to_linear);
+-        let [l, a, b] = exact_color::MixSpace::Oklab.from_linear_srgb(rgb);
+-        Value::oklab(l, a, b, alpha)
++        let [x, y, z] = exact_color::MixSpace::Oklab.from_linear_srgb(v);
++        Self::oklab(x, y, z, a)
+     }
+
+     /// Whether `other` is the same value: a colour in the other encoding is
+@@ -407,77 +368,80 @@
+
+     /// A colour's straight extended linear sRGB and alpha, unclipped.
+     pub fn linear_srgb(self) -> ([f64; 3], f64) {
+-        let alpha = self.w.clamp(0.0, 1.0);
+-        if alpha == 0.0 {
+-            return ([0.0; 3], 0.0);
++        let s = k::motion_straight(&self.raw(), false).expect("straight color");
++        if s.w == 0. {
++            return ([0.; 3], 0.);
+         }
+-        let c = [self.x / alpha, self.y / alpha, self.z / alpha];
+-        if self.oklab {
+-            (exact_color::MixSpace::Oklab.to_linear_srgb(c), alpha)
++        let space = if self.oklab {
++            exact_color::MixSpace::Oklab
+         } else {
+-            (c.map(exact_color::srgb_to_linear), alpha)
+-        }
++            exact_color::MixSpace::Srgb
++        };
++        (space.to_linear_srgb([s.x, s.y, s.z]), s.w)
+     }
+
+     /// A colour from straight sRGB components in 0–1, stored premultiplied:
+     /// the form CSS interpolates a colour with alpha in (CSS Color 4 §12.3).
+     pub fn rgba(r: f64, g: f64, b: f64, a: f64) -> Value {
+-        Value::four(r * a, g * a, b * a, a)
++        Self::from_raw(k::motion_premultiply(r, g, b, a).expect("RGBA"), false)
+     }
+
+     /// A colour from 8-bit straight RGBA.
+     pub fn rgba8(r: u8, g: u8, b: u8, a: u8) -> Value {
+-        let c = |v: u8| v as f64 / 255.0;
+-        Value::rgba(c(r), c(g), c(b), c(a))
++        Self::from_raw(
++            k::motion_rgba8(u32::from_be_bytes([0, r, g, b]), a.into()).expect("byte RGBA"),
++            false,
++        )
+     }
+
+     /// A colour value as straight 8-bit RGBA (alpha 0 is transparent black).
+     pub fn to_rgba8(self) -> [u8; 4] {
+-        if self.oklab {
+-            let [r, g, b, a] = self.straight();
+-            let q = |v: f64| (v * 255.0).round().clamp(0.0, 255.0) as u8;
+-            return [q(r), q(g), q(b), q(a)];
+-        }
+-        let a = self.w.clamp(0.0, 1.0);
+-        let q = |v: f64| (v * 255.0).round().clamp(0.0, 255.0) as u8;
+-        if a <= 0.0 {
+-            return [0, 0, 0, 0];
+-        }
+-        [q(self.x / a), q(self.y / a), q(self.z / a), q(a)]
++        let raw = if self.oklab {
++            let [x, y, z, w] = self.straight();
++            Components { x, y, z, w }
++        } else {
++            self.raw()
++        };
++        k::motion_pixel(&raw, !self.oklab)
++            .expect("RGBA8")
++            .to_be_bytes()
+     }
+
+     /// A colour value back to straight channels, each clamped to 0–1 as CSS
+     /// clamps an out-of-gamut interpolation; transparent is transparent
+     /// black.
+     pub fn straight(self) -> [f64; 4] {
+-        let a = self.w.clamp(0.0, 1.0);
+-        if a == 0.0 {
+-            return [0.0; 4];
++        let s = if self.oklab {
++            let (v, a) = self.linear_srgb();
++            if a == 0. {
++                return [0.; 4];
++            }
++            let [r, g, b] = exact_color::MixSpace::Srgb.from_linear_srgb(v);
++            k::motion_clip(r, g, b, a)
++        } else {
++            k::motion_straight(&self.raw(), true)
+         }
+-        if self.oklab {
+-            let ([r, g, b], a) = self.linear_srgb();
+-            let c = |v: f64| exact_color::linear_to_srgb(v).clamp(0.0, 1.0);
+-            return [c(r), c(g), c(b), a];
+-        }
+-        let c = |v: f64| (v / a).clamp(0.0, 1.0);
+-        [c(self.x), c(self.y), c(self.z), a]
++        .expect("straight color");
++        [s.x, s.y, s.z, s.w]
+     }
+
+     /// Whether every component is finite.
+     pub fn is_finite(self) -> bool {
+-        self.components().iter().all(|c| c.is_finite())
++        k::motion_finite(&self.raw()).expect("finite components")
+     }
+
+     /// Componentwise linear interpolation at `progress`.
+     pub fn lerp(self, to: Value, progress: f64) -> Value {
+-        self.zip(to, |a, b| a + (b - a) * progress)
++        let (a, b) = self.common(to);
++        Self::from_raw(
++            k::motion_lerp(&a.raw(), &b.raw(), progress).expect("interpolation"),
++            a.oklab,
++        )
+     }
+
+     /// Whether the value uses only the components `property` has.
+     pub fn fits(self, property: Property) -> bool {
+-        self.components()[property.components()..]
+-            .iter()
+-            .all(|c| *c == 0.0)
++        k::motion_fits(&self.raw(), property as u32).expect("value fits")
+     }
+
+     /// Each component through `f`.
+@@ -490,11 +454,7 @@
+
+     /// Two values componentwise through `f`; mixed encodings meet in OKLab.
+     pub fn zip(self, other: Value, f: impl Fn(f64, f64) -> f64) -> Value {
+-        let (a, b) = if self.oklab != other.oklab {
+-            (self.to_oklab(), other.to_oklab())
+-        } else {
+-            (self, other)
+-        };
++        let (a, b) = self.common(other);
+         Value {
+             oklab: a.oklab,
+             ..Value::four(f(a.x, b.x), f(a.y, b.y), f(a.z, b.z), f(a.w, b.w))
+@@ -512,7 +472,11 @@
+
+     /// Componentwise difference.
+     fn sub(self, other: Value) -> Value {
+-        self.zip(other, |a, b| a - b)
++        let (a, b) = self.common(other);
++        Self::from_raw(
++            k::motion_difference(&a.raw(), &b.raw()).expect("difference"),
++            a.oklab,
++        )
+     }
+ }
+
+@@ -521,6 +485,73 @@
+
+     /// Componentwise sum.
+     fn add(self, other: Value) -> Value {
+-        self.zip(other, |a, b| a + b)
++        let (a, b) = self.common(other);
++        Self::from_raw(k::motion_sum(&a.raw(), &b.raw()).expect("sum"), a.oklab)
+     }
+ }
++
++// @ref LLP 0040#motion-values — keep encoding and storage on this side.
++// The K ABI receives four copied channels at a time.
++use laser_motion::{self as k, Components};
++
++impl Value {
++    pub(crate) fn raw(self) -> Components {
++        Components {
++            x: self.x,
++            y: self.y,
++            z: self.z,
++            w: self.w,
++        }
++    }
++
++    pub(crate) fn from_raw(v: Components, oklab: bool) -> Self {
++        Self {
++            x: v.x,
++            y: v.y,
++            z: v.z,
++            w: v.w,
++            oklab,
++        }
++    }
++
++    fn common(self, other: Self) -> (Self, Self) {
++        if self.oklab != other.oklab {
++            (self.to_oklab(), other.to_oklab())
++        } else {
++            (self, other)
++        }
++    }
++}
++
++// Refuse layout drift at the K boundary.
++const _: () = {
++    assert!(Property::Translate as u32 == 0);
++    assert!(Property::Scale as u32 == 1);
++    assert!(Property::Rotate as u32 == 2);
++    assert!(Property::Opacity as u32 == 3);
++    assert!(Property::Height as u32 == 4);
++    assert!(Property::StrokeDashoffset as u32 == 5);
++    assert!(Property::R as u32 == 6);
++    assert!(Property::Color as u32 == 7);
++    assert!(Property::BackgroundColor as u32 == 8);
++    assert!(Property::Fill as u32 == 9);
++    assert!(Property::Stroke as u32 == 10);
++    assert!(Property::Cx as u32 == 11);
++    assert!(Property::Cy as u32 == 12);
++    assert!(Property::X as u32 == 13);
++    assert!(Property::Y as u32 == 14);
++    assert!(Property::Rx as u32 == 15);
++    assert!(Property::Ry as u32 == 16);
++    assert!(Property::BorderTopColor as u32 == 17);
++    assert!(Property::BorderRightColor as u32 == 18);
++    assert!(Property::BorderBottomColor as u32 == 19);
++    assert!(Property::BorderLeftColor as u32 == 20);
++    assert!(Property::TintColor as u32 == 21);
++    assert!(Property::BoxShadow as u32 == 22);
++    assert!(Property::ShadowColor as u32 == 23);
++    assert!(Property::FontWeight as u32 == 24);
++    assert!(Property::FontStretch as u32 == 25);
++    assert!(Property::FontVariationSettings as u32 == 26);
++    assert!(Property::Layout as u32 == 27);
++    assert!(Property::D as u32 == 28);
++};
+--- a/motion/src/color/css.rs
++++ b/motion/src/color/css.rs
+@@ -42,24 +42,41 @@
+     /// The canvas serialisation (HTML "serialization of a color"): `#rrggbb`
+     /// when opaque, else `rgba(r, g, b, a)` with the alpha as Chrome writes it.
+     pub fn serialize(self) -> String {
+-        if (self.a * 255.0).round() >= 255.0 {
+-            format!("#{:02x}{:02x}{:02x}", self.r, self.g, self.b)
+-        } else {
+-            format!(
++        let mut bytes = [0; 32];
++        let n = laser_motion::motion_canvas(
++            u32::from_be_bytes([0, self.r, self.g, self.b]),
++            self.a,
++            &mut bytes,
++        )
++        .expect("canvas color");
++        if n == 0 {
++            // NaN is outside the CSS parser's domain, but Rgba is public.
++            return format!(
+                 "rgba({}, {}, {}, {})",
+                 self.r,
+                 self.g,
+                 self.b,
+                 alpha_text(self.a)
+-            )
++            );
+         }
++        std::str::from_utf8(&bytes[..n as usize])
++            .expect("ASCII")
++            .into()
+     }
+ }
+
+ /// Alpha as Chrome serialises a canvas colour's: the 8-bit alpha, written
+ /// with the fewest decimals (up to three) that read back to the same byte.
+ pub fn alpha_text(a: f64) -> String {
+-    let byte = (a * 255.0).round();
++    let mut text = [0; 5];
++    let n = laser_motion::motion_alpha_text(a, &mut text).expect("canvas alpha");
++    if n != 0 {
++        return std::str::from_utf8(&text[..n as usize])
++            .expect("alpha text")
++            .into();
++    }
++    // Rgba has public fields. Preserve Rust formatting for nonfinite and out-of-range inputs.
++    let byte = (a * 255.).round();
+     if byte <= 0.0 {
+         return "0".into();
+     }
+@@ -91,7 +108,7 @@
+ /// ignored), its alpha held to 8 bits as Chrome stores a canvas colour's.
+ pub fn parse(input: &str) -> Option<Parsed> {
+     let byte = |c: Rgba| Rgba {
+-        a: (c.a * 255.0).round() / 255.0,
++        a: laser_motion::motion_canvas_alpha(c.a).expect("canvas alpha"),
+         ..c
+     };
+     Some(match parse_exact(input)? {
+@@ -145,7 +162,11 @@
+
+ /// The forms Chrome's canvas takes.
+ fn admitted(w: &exact_color::Wide) -> bool {
+-    !w.space.is_hdr() && w.space != exact_color::Space::DisplayP3Linear
++    laser_motion::motion_admitted(
++        w.space.is_hdr(),
++        w.space == exact_color::Space::DisplayP3Linear,
++    )
++    .expect("canvas color space")
+ }
+
+ /// A wide colour clipped to sRGB, with its own serialisation.
+--- a/motion/src/color.rs
++++ b/motion/src/color.rs
+@@ -29,13 +29,14 @@
+ /// `oklab(l a b / a)` for an Oklab one, which keeps its space and gamut.
+ pub fn css(v: Value) -> String {
+     if v.oklab {
+-        let a = v.w.clamp(0.0, 1.0);
+-        let c = |x: f64| exact_num::Shortest(if a == 0.0 { 0.0 } else { x / a });
++        let raw = laser_motion::motion_straight(&v.raw(), false).expect("motion color");
++        let a = v.w.clamp(0., 1.);
++        let c = exact_num::Shortest;
+         return format!(
+             "oklab({} {} {} / {})",
+-            c(v.x),
+-            c(v.y),
+-            c(v.z),
++            c(raw.x),
++            c(raw.y),
++            c(raw.z),
+             exact_num::Shortest(a)
+         );
+     }
+--- a/motion/src/easing.rs
++++ b/motion/src/easing.rs
+@@ -254,17 +254,20 @@
+     /// [`Easing::progress`] with CSS Easing 1 §3.2's before flag: when set, a
+     /// step easing at one of its jumps takes the step below it.
+     pub fn progress_from(&self, input: f64, before: bool) -> f64 {
+-        let x = input.clamp(0.0, 1.0);
+-        match self {
+-            Easing::Linear => x,
+-            Easing::Ease => bezier(0.25, 0.1, 0.25, 1.0, x),
+-            Easing::EaseIn => bezier(0.42, 0.0, 1.0, 1.0, x),
+-            Easing::EaseOut => bezier(0.0, 0.0, 0.58, 1.0, x),
+-            Easing::EaseInOut => bezier(0.42, 0.0, 0.58, 1.0, x),
+-            Easing::CubicBezier { x1, y1, x2, y2 } => bezier(*x1, *y1, *x2, *y2, x),
+-            Easing::Steps { count, position } => steps(*count, *position, x, before),
+-            Easing::PiecewiseLinear(stops) => piecewise(stops, x),
++        if let Self::PiecewiseLinear(stops) = self {
++            if input.is_nan() {
++                return piecewise(stops, input);
++            }
++        }
++        if let Some(v) = self.with_curve(|curve, pairs| {
++            laser_motion::motion_progress(curve, pairs, input, before).expect("progress")
++        }) {
++            return v;
+         }
++        let Self::PiecewiseLinear(stops) = self else {
++            unreachable!()
++        };
++        piecewise(stops, input.clamp(0., 1.))
+     }
+ }
+
+@@ -278,84 +281,66 @@
+     }
+ }
+
+-/// A cubic Bézier from (0,0) through the two control points to (1,1),
+-/// evaluated as a function of the input axis (CSS Easing §2.3.1).
+-fn bezier(x1: f64, y1: f64, x2: f64, y2: f64, x: f64) -> f64 {
+-    if x <= 0.0 {
+-        return 0.0;
+-    }
+-    if x >= 1.0 {
+-        return 1.0;
+-    }
+-    let t = solve_bezier_t(x1, x2, x);
+-    bezier_axis(y1, y2, t)
+-}
+-
+-fn bezier_axis(c1: f64, c2: f64, t: f64) -> f64 {
+-    let inverse = 1.0 - t;
+-    3.0 * inverse * inverse * t * c1 + 3.0 * inverse * t * t * c2 + t * t * t
+-}
+-
+-fn bezier_axis_derivative(c1: f64, c2: f64, t: f64) -> f64 {
+-    let inverse = 1.0 - t;
+-    3.0 * inverse * inverse * c1 + 6.0 * inverse * t * (c2 - c1) + 3.0 * t * t * (1.0 - c2)
+-}
+-
+-/// Newton's method with a bisection fallback, the way browsers solve it. With
+-/// `x1`, `x2` in `[0, 1]` the input axis is monotonic, so the root is unique.
+-fn solve_bezier_t(x1: f64, x2: f64, x: f64) -> f64 {
+-    const EPSILON: f64 = 1e-7;
+-    let mut t = x;
+-    for _ in 0..8 {
+-        let error = bezier_axis(x1, x2, t) - x;
+-        if error.abs() < EPSILON {
+-            return t;
+-        }
+-        let slope = bezier_axis_derivative(x1, x2, t);
+-        if slope.abs() < 1e-6 {
+-            break;
+-        }
+-        t -= error / slope;
+-    }
+-    let (mut low, mut high) = (0.0, 1.0);
+-    t = x;
+-    for _ in 0..64 {
+-        if high - low <= EPSILON {
+-            break;
+-        }
+-        if bezier_axis(x1, x2, t) < x {
+-            low = t;
+-        } else {
+-            high = t;
+-        }
+-        t = (low + high) * 0.5;
++// Pass the normalized controls and at most 64 borrowed stop pairs to
++// one call. The wire upper bound applies to validated curves. Keep the
++// original fallback for nonfinite positions or longer vectors. Even unvalidated finite
++// positions retain the first-upper and last-exact scan used by Rust.
++impl Easing {
++    pub(crate) fn with_curve<T>(
++        &self,
++        f: impl FnOnce(&laser_motion::MotionCurve, &[f64]) -> T,
++    ) -> Option<T> {
++        use laser_motion::MotionCurve;
++        let cubic = |x1, y1, x2, y2| MotionCurve {
++            x1,
++            y1,
++            x2,
++            y2,
++            kind: 1,
++            ..Default::default()
++        };
++        let c = match self {
++            Self::Linear => MotionCurve::default(),
++            Self::Ease => cubic(0.25, 0.1, 0.25, 1.),
++            Self::EaseIn => cubic(0.42, 0., 1., 1.),
++            Self::EaseOut => cubic(0., 0., 0.58, 1.),
++            Self::EaseInOut => cubic(0.42, 0., 0.58, 1.),
++            Self::CubicBezier { x1, y1, x2, y2 } => cubic(*x1, *y1, *x2, *y2),
++            Self::Steps { count, position } => MotionCurve {
++                kind: 2,
++                count: u32::from(*count),
++                position: *position as u32,
++                ..Default::default()
++            },
++            Self::PiecewiseLinear(stops) => {
++                if stops.len() > MAX_LINEAR_STOPS {
++                    return None;
++                }
++                let mut pairs = [0.; MAX_LINEAR_STOPS * 2];
++                for (i, stop) in stops.iter().enumerate() {
++                    if !stop.input.is_finite() {
++                        return None;
++                    }
++                    pairs[2 * i] = stop.input;
++                    pairs[2 * i + 1] = stop.output;
++                }
++                let c = MotionCurve {
++                    kind: 3,
++                    ..Default::default()
++                };
++                return Some(f(&c, &pairs[..stops.len() * 2]));
++            }
++        };
++        Some(f(&c, &[]))
+     }
+-    t
+ }
+
+-/// CSS Easing §2.3.2, the step-easing output procedure.
+-fn steps(count: u16, position: StepPosition, x: f64, before: bool) -> f64 {
+-    let count = count as f64;
+-    let mut current = (x * count).floor();
+-    if matches!(position, StepPosition::JumpStart | StepPosition::JumpBoth) {
+-        current += 1.0;
+-    }
+-    if before && (x * count) % 1.0 == 0.0 {
+-        current -= 1.0;
+-    }
+-    if current < 0.0 {
+-        current = 0.0;
+-    }
+-    let jumps = match position {
+-        StepPosition::JumpStart | StepPosition::JumpEnd => count,
+-        StepPosition::JumpNone => count - 1.0,
+-        StepPosition::JumpBoth => count + 1.0,
+-    };
+-    if current > jumps {
+-        current = jumps;
+-    }
+-    current / jumps
+-}
++const _: () = {
++    assert!(StepPosition::JumpStart as u32 == 0);
++    assert!(StepPosition::JumpEnd as u32 == 1);
++    assert!(StepPosition::JumpNone as u32 == 2);
++    assert!(StepPosition::JumpBoth as u32 == 3);
++};
+
+ /// CSS Easing 2 §2.1.2's `linear()` output (Editor's Draft, 2026-02-23): at
+ /// a stop's input, the last stop there; before the first stop or past the
+@@ -391,3 +376,124 @@
+     }
+     a.output + (b.output - a.output) * (x - a.input) / (b.input - a.input)
+ }
++
++#[cfg(test)]
++mod k_motion_boundaries {
++    use super::*;
++    use laser_motion::{self as k, Components};
++
++    #[test]
++    fn canvas_capacity_and_guards() {
++        for (alpha, want) in [
++            (1., "#c82b00"),
++            (85. / 255., "rgba(200, 43, 0, 0.333)"),
++            (0., "rgba(200, 43, 0, 0)"),
++        ] {
++            for n in 0..=want.len() + 1 {
++                let mut data = [0xa5; 36];
++                let count =
++                    k::motion_canvas(0xc82b00, alpha, &mut data[1..1 + n]).unwrap() as usize;
++                assert_eq!(count, if n >= want.len() { want.len() } else { 0 });
++                assert_eq!(&data[1..1 + count], &want.as_bytes()[..count]);
++                assert_eq!(data[0], 0xa5);
++                assert!(data[n + 1..].iter().all(|&x| x == 0xa5));
++                // Reuse exactly the same storage after each rejected short write.
++                let retry = k::motion_canvas(0xc82b00, alpha, &mut data[1..35]).unwrap() as usize;
++                assert_eq!(retry, want.len());
++                assert_eq!(&data[1..1 + retry], want.as_bytes());
++                assert_eq!((data[0], data[35]), (0xa5, 0xa5));
++            }
++        }
++    }
++
++    #[test]
++    fn scalar_pair_storage_handles_last_stop_and_upper_bound() {
++        let mut stops = vec![
++            LinearStop {
++                input: 0.1,
++                output: 0.
++            };
++            MAX_LINEAR_STOPS
++        ];
++        for (i, s) in stops.iter_mut().enumerate() {
++            s.output = i as f64;
++        }
++        let curve = Easing::PiecewiseLinear(stops.clone());
++        assert_eq!(curve.progress(0.), 1.);
++        assert_eq!(curve.progress(0.1), 63.);
++        assert_eq!(curve.progress(1.), 63.);
++        stops.push(LinearStop {
++            input: 1.,
++            output: 90.,
++        });
++        assert_eq!(Easing::PiecewiseLinear(stops).progress(1.), 90.);
++    }
++
++    #[test]
++    fn combined_velocity_preserves_the_time_grid() {
++        let step = 1. / crate::spring::SAMPLE_RATE;
++        let a = Components {
++            x: -0.5,
++            ..Default::default()
++        };
++        let b = Components {
++            x: 1.5,
++            ..Default::default()
++        };
++        for curve in [
++            Easing::Linear,
++            Easing::EaseInOut,
++            Easing::Steps {
++                count: 8,
++                position: StepPosition::JumpBoth,
++            },
++        ] {
++            for now in [0.5, 1., 1f64.next_up(), 1.25, 2f64.next_down(), 2., 3.] {
++                let s = curve
++                    .with_curve(|c, stops| {
++                        k::motion_sample(&a, &b, c, stops, 1., 1., now, step).unwrap()
++                    })
++                    .unwrap();
++                let t = now - 1.;
++                if now < 1. || now >= 2. {
++                    assert_eq!(s.state, if now < 1. { 0 } else { 2 });
++                    assert_eq!(s.velocity, Components::default());
++                } else {
++                    let v = curve.progress(t);
++                    let lo = curve.progress((t - step).max(0.));
++                    let hi = curve.progress((t + step).min(1.));
++                    assert_eq!(s.state, 1);
++                    assert_eq!(s.value.x.to_bits(), (-0.5 + 2. * v).to_bits());
++                    assert_eq!(
++                        s.velocity.x.to_bits(),
++                        (2. * ((hi - lo) / (2. * step))).to_bits()
++                    );
++                }
++            }
++        }
++    }
++
++    #[test]
++    fn tags_match_saturating_casts_and_finite_checks() {
++        for v in [
++            f64::NAN,
++            f64::NEG_INFINITY,
++            f64::INFINITY,
++            -0.,
++            -1.,
++            65536.,
++            u32::MAX as f64,
++            1e100,
++        ] {
++            assert_eq!(
++                k::motion_axis_tag(v, v).unwrap(),
++                ((v as u32) << 16) | (v as u32 & 0xffff)
++            );
++            let c = Components {
++                z: v,
++                ..Default::default()
++            };
++            assert_eq!(k::motion_finite(&c).unwrap(), v.is_finite());
++        }
++    }
++}
+--- a/motion/src/transition.rs
++++ b/motion/src/transition.rs
+@@ -387,6 +387,33 @@
+         let now = self.pending.unwrap_or(now);
+         match &self.curve {
+             Curve::Easing { easing, duration } => {
++                // A transition has normalized mixed encodings at start.
++                if self.from.oklab == self.to.oklab
++                    && now.is_finite()
++                    && self.start.is_finite()
++                    && duration.is_finite()
++                {
++                    if let Some(s) = easing.with_curve(|curve, pairs| {
++                        laser_motion::motion_sample(
++                            &self.from.raw(),
++                            &self.to.raw(),
++                            curve,
++                            pairs,
++                            self.start,
++                            *duration,
++                            now,
++                            1. / crate::spring::SAMPLE_RATE,
++                        )
++                        .expect("running transition")
++                    }) {
++                        return RunningSample {
++                            value: Value::from_raw(s.value, self.from.oklab),
++                            velocity: Value::from_raw(s.velocity, s.state == 1 && self.from.oklab),
++                            done: s.state == 2,
++                        };
++                    }
++                }
++                // Retain Rust behavior outside the validated easing domain.
+                 if now < self.start {
+                     return RunningSample {
+                         value: self.from,

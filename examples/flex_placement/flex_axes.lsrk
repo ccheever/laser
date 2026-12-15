@@ -1,0 +1,320 @@
+// @ref LLP 0040#flex-axes — offsets are signed sixty-fourths of a
+// pixel. Delay the final physical coordinate clamp until after reversal.
+const PACK_START: u32=0
+const PACK_END: u32=1
+const PACK_CENTER: u32=4
+const PACK_BETWEEN: u32=5
+const PACK_AROUND: u32=6
+const PACK_EVENLY: u32=7
+
+// CSS flex-end follows the flex direction. Logical start and end
+// depend on reversal. An end-aligned last baseline follows logical end.
+@export_abi
+fn axis_pack(kind: u32, reverse: bool) -> u32:
+	facets no_gc
+	certify no_alloc, no_trap
+	if kind==PACK_END or (kind==2 and reverse): return PACK_END
+	if (kind==3 or kind==8) and not reverse: return PACK_END
+	if kind>=PACK_CENTER and kind<=PACK_EVENLY: return kind
+	return PACK_START
+
+@export_abi
+fn axis_static(pack: u32, flex_reverse, reverse: bool) -> u32:
+	facets no_gc
+	if pack==PACK_CENTER or pack==PACK_AROUND or pack==PACK_EVENLY: return 0
+	let end=pack==PACK_END
+	if end!=flex_reverse: return 1
+	if end!=reverse: return 2
+	return 3
+
+// Compute q,r for magnitude * at / count. When the count exceeds a
+// word, consume the numerator from its high bit, adding at (<= count)
+// after doubling. Compare before carrying to avoid a double-width sum.
+fn prefix(free: i64, at, count: u64) -> i64:
+	facets no_gc, fuel
+	if count==0 or at>count: return 0
+	var magnitude=as_u64(free)
+	if free<0: magnitude=as_u64(0)-%magnitude
+	var q: u64=0
+	var r: u64=0
+	if count<=4294967295:
+		// The residue and index both fit a word. The prefix cannot
+		// exceed magnitude, including its final rounding increment.
+		let part=(magnitude%count)*%at
+		q=(magnitude/count)*%at+%part/count
+		r=part%count
+	else:
+		for i in 0..<64:
+			q=q+%q
+			if r>=count-%r:
+				q=q+%1
+				r=r-%(count-%r)
+			else:
+				r=r+%r
+			if (magnitude>>63)!=0:
+				if r>=count-%at:
+					q=q+%1
+					r=r-%(count-%at)
+				else:
+					r=r+%at
+			magnitude=magnitude<<1
+	// Rust uses truncation toward zero after adding one half, including
+	// on negative input. Stretch and automatic margins use positive free.
+	let threshold=count-%(count>>1)
+	if free<0:
+		if q!=0 and r<threshold: q=q-%1
+		return as_i64(as_u64(0)-%q)
+	if r>=threshold: q=q+%1
+	return as_i64(q)
+
+@export_abi
+fn axis_prefix(free: i64, index, count: u64, reverse: bool) -> i64:
+	facets no_gc, fuel
+	requires count>0 and index<=count
+	if reverse: return free-%prefix(free:, at: count-%index, count:)
+	return prefix(free:, at: index, count:)
+
+// Positive space is apportioned logically and then reflected. In
+// overflow, only reversed around/evenly fall back to the far edge.
+@export_abi
+fn axis_before(pack: u32, reverse: bool, index, count: u64, free: i64) -> i64:
+	facets no_gc, fuel
+	requires index<count
+	requires pack!=PACK_EVENLY or count<0xffffffffffffffff
+	if pack==PACK_END: return free
+	if pack==PACK_CENTER:
+		let half=free/2
+		if reverse: return free-%half
+		return half
+	if pack<PACK_BETWEEN or pack>PACK_EVENLY: return 0
+	if free<=0:
+		if reverse and pack!=PACK_BETWEEN: return free
+		return 0
+	var buckets=count
+	var start: i64=0
+	if pack==PACK_BETWEEN:
+		if count<=1: return 0
+		buckets=count-%1
+	if pack==PACK_AROUND: start=as_i64((as_u64(free)/count)>>1)
+	if pack==PACK_EVENLY:
+		buckets=count+%1
+		if buckets==0: return 0
+		start=as_i64(as_u64(free)/buckets)
+	var logical=index
+	if reverse: logical=count-%1-%index
+	let offset=start+%prefix(free:, at: logical, count: buckets)
+	if reverse: return free-%offset
+	return offset
+
+record FlexAxes:
+	main: u32
+	flex_inline: bool
+	flex_block: bool
+	reverse_inline: bool
+	reverse_block: bool
+
+// The inline and block reversals due to writing are independent of
+// the flex reversals. A column direction swaps the role of wrap.
+@export_abi
+fn flex_axes(direction: u32, wrap_reverse, rtl, vertical_rl: bool) -> FlexAxes:
+	facets no_gc
+	requires direction<4
+	let main=direction>>1
+	var inline=(direction&1)!=0
+	var block=wrap_reverse
+	if main!=0:
+		block=inline
+		inline=wrap_reverse
+	return FlexAxes(main:, flex_inline: inline, flex_block: block, reverse_inline: inline!=rtl, reverse_block: block!=vertical_rl)
+
+record FlexPair:
+	x: i32
+	y: i32
+
+fn axis_unit(raw: i64) -> i32:
+	facets no_gc
+	if raw>2147483647: return 2147483647
+	if raw< -2147483648: return as_i32(2147483648)
+	return as_i32(raw)
+
+fn axis_edge(first, last, near, far: i32) -> i32:
+	facets no_gc
+	// Edge accumulation saturates after each addition.
+	let pads=axis_unit(raw: as_i64(first)+%as_i64(last))
+	let head=axis_unit(raw: as_i64(pads)+%as_i64(near))
+	return axis_unit(raw: as_i64(head)+%as_i64(far))
+
+@export_abi
+fn flex_edges(top, right, bottom, left, bt, br, bb, bl: i32, vertical: bool) -> FlexPair:
+	facets no_gc
+	let x=axis_edge(first: left, last: right, near: bl, far: br)
+	let y=axis_edge(first: top, last: bottom, near: bt, far: bb)
+	if vertical: return FlexPair(x: y, y: x)
+	return FlexPair(x:, y:)
+
+fn coordinate(pos: i64, child, inner, pad, border: i32, reverse: bool) -> i32:
+	facets no_gc
+	// Collect the four i32 terms first. Even their sum of magnitudes
+	// is at most 2^33. Reject only an unrepresentable final sum.
+	let origin=as_i64(pad)+%as_i64(border)
+	if reverse:
+		let offset=origin+%as_i64(inner)-%as_i64(child)
+		return axis_unit(raw: offset-pos)
+	return axis_unit(raw: origin+pos)
+
+@export_abi
+fn flex_point(inline, block: i64, inline_size, block_size, inline_inner, block_inner, left, top, bl, bt: i32, rev_inline, rev_block, vertical: bool) -> FlexPair:
+	facets no_gc
+	certify no_alloc
+	if vertical:
+		let x=coordinate(pos: block, child: block_size, inner: block_inner, pad: left, border: bl, reverse: rev_block)
+		let y=coordinate(pos: inline, child: inline_size, inner: inline_inner, pad: top, border: bt, reverse: rev_inline)
+		return FlexPair(x:, y:)
+	let x=coordinate(pos: inline, child: inline_size, inner: inline_inner, pad: left, border: bl, reverse: rev_inline)
+	let y=coordinate(pos: block, child: block_size, inner: block_inner, pad: top, border: bt, reverse: rev_block)
+	return FlexPair(x:, y:)
+
+@export_abi
+fn flex_stretch(aligned, auto, keyword, near_auto, far_auto, explicit: bool) -> bool:
+	facets no_gc
+	return explicit or (aligned and auto and not keyword and not near_auto and not far_auto)
+
+// @ref LLP 0040#flex-axes — one Pack credit resolves one line.
+// The next offset always advances by the actual saturated cross size.
+record FlexPacked:
+	offset: i64
+	cursor: i64
+	cross: i32
+
+@export_abi
+fn flex_pack(cursor, total: i64, index, count: u64, inner, cross, gap: i32, kind: u32, single, stretch, reverse: bool) -> FlexPacked:
+	facets no_gc, fuel
+	requires index<count
+	certify no_alloc
+	let free=as_i64(inner)-total
+	var offset=cursor
+	var size=cross
+	if single:
+		size=inner
+	else:
+		if stretch and free>0:
+			let past=axis_prefix(free:, index:, count:, reverse:)
+			let next=axis_prefix(free:, index: index+1, count:, reverse:)
+			let delta=axis_unit(raw: next-past)
+			size=axis_unit(raw: as_i64(size)+%as_i64(delta))
+		else:
+			let tag=axis_pack(kind:, reverse:)
+			offset=cursor+axis_before(pack: tag, reverse:, index:, count:, free:)
+	let increment=as_i64(size)+%as_i64(gap)
+	return FlexPacked(offset:, cursor: cursor+increment, cross: size)
+
+record FlowLine:
+	cursor: i64
+	line_offset: i64
+	extras: i64
+	used: i64
+	index: u64
+	count: u64
+	auto_index: u64
+	auto_count: u64
+	main: i32
+	cross: i32
+	gap: i32
+	ascent: i32
+	last_descent: i32
+	justify: u32
+	reverse_main: bool
+	reverse_cross: bool
+
+record FlowItem:
+	main_size: i32
+	cross_size: i32
+	main_before: i32
+	main_after: i32
+	cross_before: i32
+	cross_after: i32
+	baseline: i32
+	align: u32
+	auto_start: bool
+	auto_end: bool
+	auto_before: bool
+	auto_after: bool
+	aligned: bool
+	last: bool
+
+record FlowAxes:
+	inline_inner: i32
+	block_inner: i32
+	left: i32
+	top: i32
+	border_left: i32
+	border_top: i32
+	column: bool
+	reverse_inline: bool
+	reverse_block: bool
+	vertical: bool
+	simple: bool
+
+record FlowPoint:
+	cursor: i64
+	auto_index: u64
+	x: i32
+	y: i32
+
+fn cross_delta(line: FlowLine, item: FlowItem) -> i64:
+	facets no_gc, fuel
+	let margins=as_i64(item.cross_before)+%as_i64(item.cross_after)
+	let free=as_i64(line.cross)-%as_i64(item.cross_size)-%margins
+	if item.auto_before or item.auto_after:
+		if not item.auto_before or free<=0: return 0
+		if item.auto_after: return free/2
+		return free
+	if item.aligned:
+		var shared=line.ascent
+		if item.last: shared=axis_unit(raw: as_i64(line.cross)-%as_i64(line.last_descent))
+		let delta=axis_unit(raw: as_i64(shared)-%as_i64(item.baseline))
+		return as_i64(axis_unit(raw: as_i64(delta)-%as_i64(item.cross_before)))
+	let tag=axis_pack(kind: item.align, reverse: line.reverse_cross)
+	return axis_before(pack: tag, reverse: line.reverse_cross, index: 0, count: 1, free:)
+
+// This operation takes values. Neither the placement cursor nor the
+// caller's child reference is committed until the whole position fits.
+@export_abi
+fn flex_flow(line: FlowLine, item: FlowItem, axes: FlowAxes) -> FlowPoint:
+	facets no_gc, fuel
+	requires line.index<line.count
+	requires line.auto_index<=line.auto_count
+	requires not (item.auto_start or item.auto_end) or line.auto_index<line.auto_count
+	requires not (item.auto_start and item.auto_end) or line.auto_count-%line.auto_index>=2
+	certify no_alloc
+	let free=as_i64(line.main)-line.extras-line.used
+	let start=line.cursor+as_i64(item.main_before)
+	var which=line.auto_index
+	if item.auto_start: which=which+1
+	var offset: i64=0
+	if line.auto_count>0 and free>0:
+		offset=axis_prefix(free:, index: which, count: line.auto_count, reverse: line.reverse_main)
+	else:
+		let tag=axis_pack(kind: line.justify, reverse: line.reverse_main)
+		offset=axis_before(pack: tag, reverse: line.reverse_main, index: line.index, count: line.count, free:)
+	let main=start+offset
+	if item.auto_end: which=which+1
+	let advance=as_i64(item.main_size)+%as_i64(item.main_after)+%as_i64(line.gap)
+	let cursor=start+advance
+	let cross=line.line_offset+as_i64(item.cross_before)+cross_delta(line:, item:)
+	var inline=main
+	var block=cross
+	var inline_size=item.main_size
+	var block_size=item.cross_size
+	if axes.column:
+		inline=cross
+		block=main
+		inline_size=item.cross_size
+		block_size=item.main_size
+	if axes.simple:
+		// The synchronous path adds already saturated origin and position.
+		let x=axis_unit(raw: as_i64(axes.left)+%as_i64(axis_unit(raw: inline)))
+		let y=axis_unit(raw: as_i64(axes.top)+%as_i64(axis_unit(raw: block)))
+		return FlowPoint(cursor:, auto_index: which, x:, y:)
+	let point=flex_point(inline:, block:, inline_size:, block_size:, inline_inner: axes.inline_inner, block_inner: axes.block_inner, left: axes.left, top: axes.top, bl: axes.border_left, bt: axes.border_top, rev_inline: axes.reverse_inline, rev_block: axes.reverse_block, vertical: axes.vertical)
+	return FlowPoint(cursor:, auto_index: which, x: point.x, y: point.y)

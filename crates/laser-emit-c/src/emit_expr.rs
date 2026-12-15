@@ -193,8 +193,10 @@ impl<'a> CEmitter<'a> {
                     };
                     regions.push((writable, ptr, format!("_dsz_{tid}")));
                 }
-                Ty::SlabView(rid) => {
+                Ty::SlabView(rid) | Ty::RowEdit(rid) => {
                     let rname = &self.module.record(rid).name;
+                    let _ = writeln!(self.c,
+                        "    if (l_{0}.len != 0u && !l_{0}.ptr) return LASER_TRAP_CONTRACT;", pid.0);
                     let tid = self.next_tmp();
                     let _ = writeln!(self.c, "    size_t _dsz_{tid} = 0u;");
                     let _ = writeln!(
@@ -202,7 +204,7 @@ impl<'a> CEmitter<'a> {
                         "    if (!laser_mul_size_ok((size_t)l_{}.len, sizeof({rname}), &_dsz_{tid})) return LASER_TRAP_CONTRACT;",
                         pid.0
                     );
-                    regions.push((false, format!("(const void *)l_{}.ptr", pid.0), format!("_dsz_{tid}")));
+                    regions.push((matches!(l.ty, Ty::RowEdit(_)), format!("(const void *)l_{}.ptr", pid.0), format!("_dsz_{tid}")));
                 }
                 _ => match c_param_passing(l.ty, l.mode, &self.module.records) {
                     ParamPassing::MutPtr => {
@@ -222,6 +224,11 @@ impl<'a> CEmitter<'a> {
                     ParamPassing::ByVal => {}
                 },
             }
+        }
+        // @ref LLP 0040.002#editable-records — the native return slot is
+        // another write, even when no formal parameter is mutable.
+        if f.ret_ty != Ty::Scalar(ScalarTy::Unit) {
+            regions.push((true, "(const void *)out_ret".into(), "sizeof(*out_ret)".into()));
         }
         for i in 0..regions.len() {
             for j in (i + 1)..regions.len() {

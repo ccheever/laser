@@ -40,6 +40,7 @@ pub(crate) fn c_ty(ty: Ty, module: &IrModule) -> String {
             (ScalarTy::F64, true) => "LaserMutSliceF64".into(),
             _ => "LaserSliceU8".into(),
         },
+        Ty::RowEdit(rid) => format!("LaserMutRows_{}", module.record(rid).name),
         Ty::SlabView(rid) => format!("SlabView_{}", module.record(rid).name),
         Ty::Arena(_) | Ty::ArenaScalar(_) | Ty::ArenaHandle(_) => "LaserArena".into(),
         Ty::Pool(_) => "LaserPool".into(),
@@ -190,6 +191,7 @@ fn binding_records(module: &IrModule) -> impl Iterator<Item = &RecordDef> {
             && (r.is_pub
                 || r.export_abi
                 || needed.contains(&Ty::Record(id))
+                || needed.contains(&Ty::RowEdit(id))
                 || needed.contains(&Ty::SlabView(id)))
         {
             needed.extend(r.fields.iter().map(|field| field.ty));
@@ -201,29 +203,41 @@ fn binding_records(module: &IrModule) -> impl Iterator<Item = &RecordDef> {
 
 // @ref LLP 0038.003#row-contract — the record keeps its own stride.
 // A sibling header may already have declared the row without using a view.
-fn record_views(m: &IrModule, public: bool) -> std::collections::HashSet<RecordId> {
+fn record_views(m: &IrModule, public: bool, edits_only: bool) -> std::collections::HashSet<RecordId> {
     m.functions
         .iter()
         .filter(|f| !public || f.export_abi)
         .flat_map(|f| f.params.iter().map(|id| f.locals[id.0 as usize].ty))
         .filter_map(|ty| match ty {
-            Ty::SlabView(id) if m.record(id).layout_kind != LayoutKind::SlabIbslV1 => Some(id),
+            Ty::RowEdit(id) => Some(id),
+            Ty::SlabView(id) if !edits_only && m.record(id).layout_kind != LayoutKind::SlabIbslV1 => Some(id),
             _ => None,
         })
         .collect()
 }
 
-fn emit_record_view(out: &mut String, prefix: &str, r: &RecordDef) {
+// @ref LLP 0040.002#editable-records — independent guards let a read-only
+// header and a writer share a row declaration in either include order.
+fn emit_record_view(out: &mut String, prefix: &str, r: &RecordDef, edit: bool, m: &IrModule) {
     let row = &r.name;
     let guard = format!("{prefix}VIEW_{row}");
     let _ = writeln!(out, "#ifndef {guard}\n#define {guard}");
     let _ = writeln!(out, "typedef struct {{ const {row} *ptr; uint32_t len; }} SlabView_{row};");
     out.push_str("#endif\n");
+    if edit {
+        let guard = format!("{prefix}MUT_ROWS_{row}");
+        let _ = writeln!(out, "#ifndef {guard}\n#define {guard}");
+        let _ = writeln!(out, "typedef struct {{ {row} *ptr; uint32_t len; }} LaserMutRows_{row};");
+        out.push_str("#endif\n");
+    }
     // Check even on a repeated include from another module with this prefix.
     let _ = writeln!(out, "_Static_assert(sizeof({row}) == {}u, \"{row} stride\");", r.size);
     let _ = writeln!(out, "_Static_assert(_Alignof({row}) == {}u, \"{row} alignment\");", r.align);
     for f in &r.fields {
         let name = &f.name;
+        // Same offset and width do not distinguish, for example, f32 and u32.
+        let ty = c_ty(f.ty, m);
+        let _ = writeln!(out, "_Static_assert(_Generic((({row} *)0)->{name}, {ty}: 1, default: 0), \"{row}.{name} type\");");
         let _ = writeln!(out, "_Static_assert(offsetof({row}, {name}) == {}u, \"{row}.{name}\");", f.offset);
     }
 }
@@ -267,7 +281,11 @@ pub fn emit_c_header_with_prefix(module: &IrModule, symbol_prefix: &str) -> Stri
         }
         h.push_str("#endif\n\n");
     }
-    let views = record_views(module, true);
+    let edits = record_views(module, true, true);
+    if !edits.is_empty() {
+        h.push_str("/* Exclusive row loans and the out_ret slot must be byte-disjoint from every other loan. */\n");
+    }
+    let views = record_views(module, true, false);
     for r in binding_records(module) {
         // Prefix-scoped typedef guard (`LLP 0025.000 Step 10.1`): deduplicates identical records
         // across sibling headers of the SAME consumer prefix without silently shadowing
@@ -291,7 +309,7 @@ pub fn emit_c_header_with_prefix(module: &IrModule, symbol_prefix: &str) -> Stri
         }
         let _ = writeln!(h, "#endif /* {ty_guard} */\n");
         if views.contains(&r.id) {
-            emit_record_view(&mut h, &pfx_upper, r);
+            emit_record_view(&mut h, &pfx_upper, r, edits.contains(&r.id), module);
         }
     }
     outcome_aliases(&mut h, module, symbol_prefix);
@@ -395,7 +413,7 @@ pub fn emit_rust_ffi_with_prefix(module: &IrModule, symbol_prefix: &str) -> Stri
     if has_tags {
         rs.push_str("#[repr(C)]\n#[derive(Copy, Clone, Debug, PartialEq, Eq)]\npub struct LaserRawTag { pub tag: u32 }\nimpl Default for LaserRawTag { fn default() -> Self { Self { tag: u32::MAX } } }\n\n");
     }
-    let views = record_views(module, true);
+    let views = record_views(module, true, false);
     for r in binding_records(module) {
         let _ = writeln!(
             rs,
@@ -566,7 +584,7 @@ pub fn emit_rust_ffi_with_prefix(module: &IrModule, symbol_prefix: &str) -> Stri
                         l.name
                     ));
                 }
-                Ty::Slice { writable: true, .. } => {
+                Ty::Slice { writable: true, .. } | Ty::RowEdit(_) => {
                     let _ = writeln!(
                         rs,
                         "    let _len_{0} = u32::try_from({0}.len()).map_err(|_| LaserError::OverflowTrap)?;",
@@ -627,7 +645,7 @@ fn is_class1_safe_export(f: &IrFunction, module: &IrModule) -> bool {
 
 fn is_class1_param_ty(ty: Ty, defs: TypeDefs<'_>) -> bool {
     match ty {
-        Ty::Scalar(_) | Ty::Slice { .. } | Ty::SlabView(_) => true,
+        Ty::Scalar(_) | Ty::Slice { .. } | Ty::SlabView(_) | Ty::RowEdit(_) => true,
         Ty::Record(_) => defs.ownership(ty) == OwnershipKind::Copy,
         Ty::Sum(id) => defs.sums[id.0 as usize].is_fieldless(),
         _ => false,
@@ -651,6 +669,7 @@ fn rust_safe_param_ty(ty: Ty, module: &IrModule) -> String {
         Ty::Slice { elem, writable: true } => {
             format!("&mut [{}]", rust_abi_ty(Ty::Scalar(elem), module))
         }
+        Ty::RowEdit(rid) => format!("&mut [{}]", module.record(rid).name),
         Ty::SlabView(rid) => format!("&[{}]", module.record(rid).name),
         other => rust_abi_ty(other, module),
     }
@@ -677,6 +696,7 @@ pub(crate) fn rust_abi_ty(ty: Ty, module: &IrModule) -> String {
                 format!("LaserSlice<{e}>")
             }
         }
+        Ty::RowEdit(rid) => format!("LaserMutSlice<{}>", module.record(rid).name),
         Ty::SlabView(rid) => format!("LaserSlice<{}>", module.record(rid).name),
         _ => "u64".into(),
     }
@@ -697,7 +717,8 @@ pub(crate) fn emit_aggregates(
 ) {
     use std::collections::HashSet;
     let defs = m.type_defs();
-    let views = record_views(m, header_only);
+    let edits = record_views(m, header_only, true);
+    let views = record_views(m, header_only, false);
     let mut visible = HashSet::new();
     if header_only {
         for f in m.functions.iter().filter(|f| f.export_abi) {
@@ -713,6 +734,7 @@ pub(crate) fn emit_aggregates(
                     if r.is_pub
                         || r.export_abi
                         || visible.contains(&Ty::Record(id))
+                        || visible.contains(&Ty::RowEdit(id))
                         || visible.contains(&Ty::SlabView(id))
                     {
                         visible.insert(Ty::Record(id));
@@ -774,7 +796,7 @@ pub(crate) fn emit_aggregates(
                     let _ = writeln!(out, "#endif /* {ty_guard} */");
                 }
                 if views.contains(&id) {
-                    emit_record_view(out, pfx_upper, r);
+                    emit_record_view(out, pfx_upper, r, edits.contains(&id), m);
                 }
                 out.push('\n');
             }

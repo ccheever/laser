@@ -1,0 +1,66 @@
+--- a/music/src/stream.rs
++++ b/music/src/stream.rs
+@@ -139,7 +139,8 @@
+         let loop_start_block = (self.header.loop_start_frame / BLOCK_FRAMES as u64) as u32;
+         let loop_end_block =
+             ((self.header.loop_end_frame.saturating_sub(1)) / BLOCK_FRAMES as u64) as u32;
+-        for f in 0..frames {
++        let mut f = 0;
++        while f < frames {
+             let cur = self.cursor_frame;
+             let wanted_block = (cur / BLOCK_FRAMES as u64) as u32;
+             let offset = (cur % BLOCK_FRAMES as u64) as usize;
+@@ -174,19 +175,34 @@
+                 }
+             }
+
+-            if self.len > 0
+-                && (self.slots[self.head] as u32) == wanted_block
+-                && offset < (self.slots[self.head] >> 32) as usize
+-            {
+-                let s = &self.samples[self.head * 2048..(self.head + 1) * 2048];
+-                out_stereo[f * 2] += s[offset * 2] * gain;
+-                out_stereo[f * 2 + 1] += s[offset * 2 + 1] * gain;
++            let mut count = (frames - f).min(BLOCK_FRAMES - offset);
++            let end = self.header.loop_end_frame;
++            count = count.min(end.saturating_sub(cur).clamp(1, 1024) as usize);
++            let valid = (self.slots[self.head] >> 32) as usize;
++            if self.len > 0 && (self.slots[self.head] as u32) == wanted_block && offset < valid {
++                count = count.min(valid - offset);
++                let base = self.head * 2048 + offset * 2;
++                if f + count > out_stereo.len() / 2 {
++                    // Keep the original partial-write behavior.
++                    count = 1;
++                    out_stereo[f * 2] += self.samples[base] * gain;
++                    out_stereo[f * 2 + 1] += self.samples[base + 1] * gain;
++                } else {
++                    let to = &mut out_stereo[f * 2..(f + count) * 2];
++                    let from = &self.samples[base..base + count * 2];
++                    for (x, y) in to.iter_mut().zip(from) {
++                        *x += *y * gain;
++                    }
++                }
+             } else {
+-                self.underrun_frames += 1;
++                if self.underrun_frames > u64::MAX - count as u64 {
++                    count = 1;
++                }
++                self.underrun_frames += count as u64;
+             }
+-
++            f += count;
+             // Advance cursor and wrap seamlessly at `loop_end_frame` -> `loop_start_frame`.
+-            let next_frame = cur + 1;
++            let next_frame = cur + count as u64;
+             if next_frame >= self.header.loop_end_frame {
+                 self.cursor_frame = self.header.loop_start_frame;
+                 if self.len > 0 && (self.slots[self.head] as u32) == wanted_block {
+@@ -198,7 +214,7 @@
+                 }
+             } else {
+                 self.cursor_frame = next_frame;
+-                if offset + 1 >= BLOCK_FRAMES
++                if offset + count >= BLOCK_FRAMES
+                     && self.len > 0
+                     && (self.slots[self.head] as u32) == wanted_block
+                 {

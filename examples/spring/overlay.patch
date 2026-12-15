@@ -1,0 +1,734 @@
+--- a/motion/src/spring.rs
++++ b/motion/src/spring.rs
+@@ -89,40 +89,28 @@
+ impl SpringSample {
+     /// Whether both displacement and speed are under [`REST_THRESHOLD`].
+     pub fn at_rest(self) -> bool {
+-        self.displacement.abs() < REST_THRESHOLD && self.velocity.abs() < REST_THRESHOLD
++        k::spring_at_rest(self.displacement, self.velocity, REST_THRESHOLD).expect("spring at rest")
+     }
+ }
+
+ impl SpringConfig {
+     /// Check the parameters. Validated once, at the boundary.
+     pub fn validate(&self) -> Result<(), SpringError> {
+-        for (value, name) in [
+-            (self.stiffness, "stiffness"),
+-            (self.damping, "damping"),
+-            (self.mass, "mass"),
+-        ] {
+-            if !value.is_finite() {
+-                return Err(SpringError::NonFinite(name));
+-            }
++        let c = coefficients(self);
++        match c.error {
++            0 => {}
++            1 => return Err(SpringError::NonFinite("stiffness")),
++            2 => return Err(SpringError::NonFinite("damping")),
++            3 => return Err(SpringError::NonFinite("mass")),
++            4 => return Err(SpringError::NonPositiveStiffness),
++            5 => return Err(SpringError::NegativeDamping),
++            6 => return Err(SpringError::NonPositiveMass),
++            7 => return Err(SpringError::OutOfRange),
++            _ => unreachable!("spring validation tag"),
+         }
+-        if self.stiffness <= 0.0 {
+-            return Err(SpringError::NonPositiveStiffness);
+-        }
+-        if self.damping < 0.0 {
+-            return Err(SpringError::NegativeDamping);
+-        }
+-        if self.mass <= 0.0 {
+-            return Err(SpringError::NonPositiveMass);
+-        }
+-        let alpha = self.damping / (2.0 * self.mass);
+-        let omega_squared = self.stiffness / self.mass;
+-        let discriminant = alpha * alpha - omega_squared;
+-        if !alpha.is_finite() || !omega_squared.is_finite() || !discriminant.is_finite() {
+-            return Err(SpringError::OutOfRange);
+-        }
+         for elapsed in [0.0, 1.0 / SAMPLE_RATE, MAX_DURATION] {
+             for velocity in [f32::MAX as f64, -(f32::MAX as f64)] {
+-                let sample = self.sample(f32::MAX as f64, velocity, elapsed);
++                let sample = axis(&c, f32::MAX as f64, velocity, elapsed);
+                 if !sample.displacement.is_finite() || !sample.velocity.is_finite() {
+                     return Err(SpringError::OutOfRange);
+                 }
+@@ -139,145 +127,21 @@
+     /// The state at `elapsed` seconds after being released at `displacement`
+     /// from the target with `velocity`. Closed form in all three regimes.
+     pub fn sample(&self, displacement: f64, velocity: f64, elapsed: f64) -> SpringSample {
+-        let original = self.sample_original(displacement, velocity, elapsed);
+-        if original.displacement.is_finite() && original.velocity.is_finite() {
+-            return original;
+-        }
+-        if elapsed == 0.0 {
+-            return SpringSample {
+-                displacement,
+-                velocity,
+-            };
+-        }
+-        let scale = displacement.abs().max(velocity.abs());
+-        if scale > f32::MAX as f64 {
+-            // The oscillator is linear in both initial values. Evaluate a
+-            // unit-sized release, then bound a result beyond f64's range.
+-            let unit = self.sample_unscaled(displacement / scale, velocity / scale, elapsed);
+-            let restore = |value: f64| {
+-                let scaled = value * scale;
+-                if scaled.is_infinite() {
+-                    f64::MAX.copysign(scaled)
+-                } else {
+-                    scaled
+-                }
+-            };
+-            return SpringSample {
+-                displacement: restore(unit.displacement),
+-                velocity: restore(unit.velocity),
+-            };
+-        }
+-        self.sample_unscaled(displacement, velocity, elapsed)
+-    }
+-
+-    fn sample_original(&self, displacement: f64, velocity: f64, elapsed: f64) -> SpringSample {
+-        let alpha = self.damping / (2.0 * self.mass);
+-        let omega_squared = self.stiffness / self.mass;
+-        let discriminant = alpha * alpha - omega_squared;
+-        let epsilon = omega_squared * 1.0e-12;
+-        let decay = math::exp(-alpha * elapsed);
+-        let (x, v) = if discriminant < -epsilon {
+-            let omega_d = math::sqrt(-discriminant);
+-            let a = displacement;
+-            let b = (velocity + alpha * displacement) / omega_d;
+-            let phase = omega_d * elapsed;
+-            let cosine = math::cos(phase);
+-            let sine = math::sin(phase);
+-            (
+-                decay * (a * cosine + b * sine),
+-                decay * ((-alpha * a + b * omega_d) * cosine + (-alpha * b - a * omega_d) * sine),
+-            )
+-        } else if discriminant.abs() <= epsilon {
+-            let a = displacement;
+-            let b = velocity + alpha * displacement;
+-            (
+-                decay * (a + b * elapsed),
+-                decay * (b - alpha * (a + b * elapsed)),
+-            )
+-        } else {
+-            let root = math::sqrt(discriminant);
+-            let r1 = -alpha + root;
+-            let r2 = -alpha - root;
+-            let c1 = (velocity - r2 * displacement) / (r1 - r2);
+-            let c2 = displacement - c1;
+-            let e1 = math::exp(r1 * elapsed);
+-            let e2 = math::exp(r2 * elapsed);
+-            (c1 * e1 + c2 * e2, c1 * r1 * e1 + c2 * r2 * e2)
+-        };
+-        SpringSample {
+-            displacement: x,
+-            velocity: v,
+-        }
+-    }
+-
+-    fn sample_unscaled(&self, displacement: f64, velocity: f64, elapsed: f64) -> SpringSample {
+-        let alpha = self.damping / (2.0 * self.mass);
+-        let omega_squared = self.stiffness / self.mass;
+-        let discriminant = alpha * alpha - omega_squared;
+-        let epsilon = omega_squared * 1.0e-12;
+-        let decay = math::exp(-alpha * elapsed);
+-        let (x, v) = if discriminant < -epsilon {
+-            let omega_d = math::sqrt(-discriminant);
+-            let a = displacement;
+-            let b = (velocity + alpha * displacement) / omega_d;
+-            let phase = omega_d * elapsed;
+-            let cosine = math::cos(phase);
+-            let sine = math::sin(phase);
+-            if b.is_finite() {
+-                (
+-                    decay * (a * cosine + b * sine),
+-                    decay
+-                        * ((-alpha * a + b * omega_d) * cosine + (-alpha * b - a * omega_d) * sine),
+-                )
+-            } else {
+-                // The coefficient can overflow for a tiny frequency even
+-                // though its product with sin(omega_d * elapsed) is finite.
+-                let sine_over_omega = sine / omega_d;
+-                (
+-                    decay * (a * cosine + velocity * sine_over_omega + alpha * a * sine_over_omega),
+-                    decay
+-                        * (velocity * cosine
+-                            - alpha * velocity * sine_over_omega
+-                            - omega_squared * a * sine_over_omega),
+-                )
+-            }
+-        } else if discriminant.abs() <= epsilon {
+-            let a = displacement;
+-            let b = velocity + alpha * displacement;
+-            (
+-                decay * (a + b * elapsed),
+-                decay * (b - alpha * (a + b * elapsed)),
+-            )
+-        } else {
+-            let root = math::sqrt(discriminant);
+-            let r1 = -omega_squared / (alpha + root);
+-            let r2 = -alpha - root;
+-            let e1 = math::exp(r1 * elapsed);
+-            let e2 = math::exp(r2 * elapsed);
+-            let phi = -e1 * math::expm1((r2 - r1) * elapsed) / (r1 - r2);
+-            let moving = velocity - r1 * displacement;
+-            (
+-                displacement * e1 + moving * phi,
+-                r1 * displacement * e1 + moving * (r1 * phi + e2),
+-            )
+-        };
+-        SpringSample {
+-            displacement: x,
+-            velocity: v,
+-        }
++        axis(&coefficients(self), displacement, velocity, elapsed)
+     }
+
+     /// Seconds until the spring released at `displacement` with `velocity`
+     /// first samples at rest on the [`SAMPLE_RATE`] grid, capped at
+     /// [`MAX_DURATION`]. Zero when it is already at rest.
+     pub fn settle_time(&self, displacement: f64, velocity: f64) -> f64 {
++        let c = coefficients(self);
+         let mut n = 0u32;
+         loop {
+             let t = n as f64 / SAMPLE_RATE;
+             if t >= MAX_DURATION {
+                 return MAX_DURATION;
+             }
+-            if self.sample(displacement, velocity, t).at_rest() {
++            if axis(&c, displacement, velocity, t).at_rest() {
+                 return t;
+             }
+             n += 1;
+@@ -346,12 +210,13 @@
+         );
+     }
+     let count = (duration * SAMPLE_RATE).round() as usize;
++    let c = coefficients(config);
+     let mut frames = Vec::with_capacity(count + 1);
+     for n in 0..count {
+         let t = n as f64 / SAMPLE_RATE;
+         frames.push(Keyframe {
+             offset: t / duration,
+-            value: to + config.sample(displacement, velocity, t).displacement,
++            value: to + axis(&c, displacement, velocity, t).displacement,
+         });
+     }
+     frames.push(Keyframe {
+@@ -359,4 +224,351 @@
+         value: to,
+     });
+     (duration, frames)
++}
++
++// @ref LLP 0040#spring-sampling — host retains the pinned math kernels.
++// Every active component uses the same coefficients for a given time.
++use laser_spring::{self as k, Four, SpringCurve, SpringMath};
++
++fn coefficients(c: &SpringConfig) -> SpringCurve {
++    k::spring_coefficients(c.stiffness, c.damping, c.mass).expect("spring coefficients")
++}
++
++fn basis(c: &SpringCurve, t: f64, retry: bool) -> SpringMath {
++    let mut m = SpringMath::default();
++    match c.regime {
++        0 => {
++            m.decay = math::exp(-c.alpha * t);
++            m.cosine = math::cos(c.r1 * t);
++            m.sine = math::sin(c.r1 * t);
++        }
++        1 => m.decay = math::exp(-c.alpha * t),
++        2 => {
++            let r1 = if retry { c.stable } else { c.r1 };
++            m.e1 = math::exp(r1 * t);
++            m.e2 = math::exp(c.r2 * t);
++            if retry {
++                m.retry = 1;
++                m.expm1 = math::expm1((c.r2 - r1) * t);
++            }
++        }
++        _ => unreachable!("spring regime"),
++    }
++    m
++}
++
++fn axis(c: &SpringCurve, a: f64, v: f64, t: f64) -> SpringSample {
++    let mut s = k::spring_axis(c, &basis(c, t, false), a, v, t).expect("spring scalar");
++    if s.retry != 0 {
++        s = k::spring_axis(c, &basis(c, t, true), a, v, t).expect("spring retry");
++        assert_eq!(s.retry, 0);
++    }
++    SpringSample {
++        displacement: s.position,
++        velocity: s.speed,
++    }
++}
++
++fn four([x, y, z, w]: [f64; 4]) -> Four {
++    Four { x, y, z, w }
++}
++fn unpack(f: Four) -> [f64; 4] {
++    [f.x, f.y, f.z, f.w]
++}
++
++fn frame(c: &SpringCurve, a: &Four, v: &Four, t: f64, mask: u32) -> k::SpringFrame {
++    let f = |retry, lanes| {
++        k::spring_frame(c, &basis(c, t, retry), a, v, t, REST_THRESHOLD, lanes)
++            .expect("spring vector")
++    };
++    let mut s = f(false, mask);
++    if s.retry != 0 {
++        // Keep every successful lane unchanged. Only retry overflowed
++        // overdamped components with the alternate root.
++        let r = f(true, s.retry);
++        assert_eq!(r.retry, 0);
++        let mut x = unpack(s.position);
++        let mut speed = unpack(s.speed);
++        for i in 0..4 {
++            if s.retry & (1 << i) != 0 {
++                x[i] = unpack(r.position)[i];
++                speed[i] = unpack(r.speed)[i];
++            }
++        }
++        s.position = four(x);
++        s.speed = four(speed);
++        s.resting = (s.resting & !s.retry) | (r.resting & s.retry);
++        s.retry = 0;
++    }
++    s
++}
++
++pub(crate) fn vector(
++    config: &SpringConfig,
++    d: [f64; 4],
++    v: [f64; 4],
++    t: f64,
++) -> ([f64; 4], [f64; 4]) {
++    let s = frame(&coefficients(config), &four(d), &four(v), t, 15);
++    (unpack(s.position), unpack(s.speed))
++}
++
++pub(crate) fn settle(config: &SpringConfig, d: [f64; 4], v: [f64; 4]) -> f64 {
++    let c = coefficients(config);
++    let (d, v) = (four(d), four(v));
++    let mut active = 15;
++    // A resting lane may move again. Retire it at its own first
++    // resting instant and return the latest of those instants.
++    for n in 0u32.. {
++        let t = f64::from(n) / SAMPLE_RATE;
++        if t >= MAX_DURATION {
++            return MAX_DURATION;
++        }
++        let s = frame(&c, &d, &v, t, active);
++        active &= !s.resting;
++        if active == 0 {
++            return t;
++        }
++    }
++    unreachable!("bounded sample grid")
+ }
++
++#[cfg(test)]
++mod k_spring_boundaries {
++    use super::*;
++
++    #[test]
++    fn first_rest_for_each_component_survives_later_motion() {
++        for damping in [1., 10., 20., 40.] {
++            let c = SpringConfig {
++                damping,
++                ..Default::default()
++            };
++            let d = [0., -0., 1.2, 200.];
++            let v = [0., 1.5, -2., 0.];
++            let mut expected = 0f64;
++            for i in 0..4 {
++                expected = expected.max(c.settle_time(d[i], v[i]));
++            }
++            assert_eq!(settle(&c, d, v).to_bits(), expected.to_bits());
++        }
++    }
++
++    #[test]
++    fn overdamped_retry_preserves_the_finite_neighbors() {
++        let c = SpringConfig {
++            damping: 40.,
++            ..Default::default()
++        };
++        let d = [f64::MAX, 0.25, -4., 0.];
++        let v = [f64::MAX, -1., 2., -0.];
++        let t = 0.1;
++        let curve = coefficients(&c);
++        let original = k::spring_frame(
++            &curve,
++            &basis(&curve, t, false),
++            &four(d),
++            &four(v),
++            t,
++            REST_THRESHOLD,
++            15,
++        )
++        .unwrap();
++        assert_eq!(original.retry, 1);
++        let (x, velocity) = vector(&c, d, v, t);
++        for i in 0..3 {
++            let axis = c.sample(d[i], v[i], t);
++            assert_eq!(x[i].to_bits(), axis.displacement.to_bits());
++            assert_eq!(velocity[i].to_bits(), axis.velocity.to_bits());
++        }
++        assert_eq!((x[3].to_bits(), velocity[3].to_bits()), (0, 0));
++    }
++
++    #[test]
++    fn sample_at_release_uses_original_overflow_inputs() {
++        let c = SpringConfig {
++            damping: 40.,
++            ..Default::default()
++        };
++        let s = c.sample(f64::MAX, -0., 0.);
++        assert_eq!(s.displacement, f64::MAX);
++        assert_eq!(s.velocity.to_bits(), (-0f64).to_bits());
++    }
++
++    #[test]
++    fn disjoint_rest_intervals_still_finish() {
++        let c = SpringConfig {
++            damping: 0.,
++            ..Default::default()
++        };
++        let d = [0.0009, 0., 0., 0.];
++        let v = [0., 0.002, 0., 0.];
++        assert_eq!(settle(&c, d, v), 26. / 240.);
++        let (x, speed) = vector(&c, d, v, 26. / 240.);
++        assert!(x[0] != 0. && speed[0].abs() > REST_THRESHOLD);
++        assert!(x[1].abs() < REST_THRESHOLD && speed[1].abs() < REST_THRESHOLD);
++    }
++    #[test]
++    fn all_retry_subsets_exclude_placeholders_and_preserve_neighbors() {
++        let config = SpringConfig {
++            damping: 40.,
++            ..Default::default()
++        };
++        let c = coefficients(&config);
++        let t = 0.1;
++        for overflow in 0u32..16 {
++            let a = std::array::from_fn(|i| {
++                if overflow & (1 << i) != 0 {
++                    f64::MAX
++                } else {
++                    0.00001
++                }
++            });
++            let v = std::array::from_fn(|i| {
++                if overflow & (1 << i) != 0 {
++                    f64::MAX
++                } else {
++                    -0.00001
++                }
++            });
++            for mask in 0u32..16 {
++                let f = k::spring_frame(
++                    &c,
++                    &basis(&c, t, false),
++                    &four(a),
++                    &four(v),
++                    t,
++                    REST_THRESHOLD,
++                    mask,
++                )
++                .unwrap();
++                assert_eq!(f.retry, mask & overflow);
++                assert_eq!(f.resting, mask & !overflow);
++                let s = frame(&c, &four(a), &four(v), t, mask);
++                assert_eq!(s.retry, 0);
++                assert_eq!(s.resting, mask & !overflow);
++                for i in 0..4 {
++                    let (x, speed) = if mask & (1 << i) != 0 {
++                        let q = config.sample(a[i], v[i], t);
++                        (q.displacement, q.velocity)
++                    } else {
++                        (0., 0.)
++                    };
++                    assert_eq!(unpack(s.position)[i].to_bits(), x.to_bits());
++                    assert_eq!(unpack(s.speed)[i].to_bits(), speed.to_bits());
++                }
++            }
++        }
++    }
++    #[test]
++    fn malformed_tags_do_not_select_a_regime() {
++        let mut c = coefficients(&SpringConfig::default());
++        let mut m = basis(&c, 0.1, false);
++        for (regime, retry) in [(0, 1), (1, 1), (2, 2), (3, 0), (u32::MAX, u32::MAX)] {
++            c.regime = regime;
++            m.retry = retry;
++            let q = k::spring_axis(&c, &m, 1., 2., 0.1).unwrap();
++            assert!(q.position.is_nan() && q.speed.is_nan());
++            assert_eq!(q.retry, 0);
++        }
++        for (count, capacity) in [(0, 0), (2, 1)] {
++            assert_eq!(
++                k::spring_insert(0., 1., 2., 3., 4., 0., count, capacity).unwrap(),
++                0
++            );
++        }
++    }
++    #[test]
++    fn estimate_releases_the_borrow_and_rejects_invalid_packets() {
++        let mut data = [0., 0., 0., 0.01, 1., -1., 0., 0.];
++        let estimate = |p: &[f64]| k::spring_estimate(p, 0.01, 0.1).unwrap();
++        let saved = estimate(&data[..6]);
++        data[4] = 2.;
++        let larger = estimate(&data[..6]);
++        assert!((saved.x - 100.).abs() < 1e-8);
++        assert_eq!(2. * saved.x, larger.x);
++        for n in [0, 1, 2, 3, 4, 5, 7, 8] {
++            assert_eq!(estimate(&data[..n]), k::PointerVelocity::default());
++        }
++        let mut full = [0.; 48];
++        for (i, row) in full.chunks_exact_mut(3).enumerate() {
++            let t = i as f64 / 1000.;
++            row.copy_from_slice(&[t, t * 2., t * (-3.)]);
++        }
++        let full_slope = estimate(&full);
++        assert!((full_slope.x - 2.).abs() < 1e-10 && (full_slope.y + 3.).abs() < 1e-10);
++        let mut long = vec![0.; 300_000];
++        long[..6].copy_from_slice(&data[..6]);
++        assert_eq!(estimate(&long), k::PointerVelocity::default());
++    }
++
++    #[test]
++    fn six_arm64_records_match_the_generated_contract() {
++        use std::mem::{align_of, offset_of, size_of};
++        macro_rules! layout {
++            ($ty:ty,$bytes:expr,$($field:ident=$pos:expr),+) => {{
++                assert_eq!(size_of::<$ty>(),$bytes);
++                assert_eq!(align_of::<$ty>(),8);
++                $(assert_eq!(offset_of!($ty,$field),$pos);)+
++            }};
++        }
++        layout!(
++            SpringCurve,
++            48,
++            alpha = 0,
++            squared = 8,
++            r1 = 16,
++            r2 = 24,
++            stable = 32,
++            regime = 40,
++            error = 44
++        );
++        layout!(
++            SpringMath,
++            56,
++            decay = 0,
++            cosine = 8,
++            sine = 16,
++            e1 = 24,
++            e2 = 32,
++            expm1 = 40,
++            retry = 48
++        );
++        layout!(Four, 32, x = 0, y = 8, z = 16, w = 24);
++        layout!(
++            k::SpringFrame,
++            72,
++            position = 0,
++            speed = 32,
++            resting = 64,
++            retry = 68
++        );
++        layout!(k::SpringAxis, 24, position = 0, speed = 8, retry = 16);
++        layout!(k::PointerVelocity, 16, x = 0, y = 8);
++    }
++
++    #[test]
++    fn the_host_supplies_the_basis_for_this_exact_time() {
++        let c = coefficients(&SpringConfig::default());
++        let t = 0.25;
++        // Stale coefficients are valid bytes. Only the private host adapter
++        // constructs the correct basis. The ABI cannot check its provenance.
++        let stale = k::spring_axis(&c, &basis(&c, 0., false), 1., 1., t).unwrap();
++        let proper = k::spring_axis(&c, &basis(&c, t, false), 1., 1., t).unwrap();
++        assert_ne!(proper.position.to_bits(), stale.position.to_bits());
++        let result = axis(&c, 1., 1., t);
++        assert_eq!(result.displacement.to_bits(), proper.position.to_bits());
++        let over = coefficients(&SpringConfig {
++            damping: 40.,
++            ..Default::default()
++        });
++        let first = k::spring_axis(&over, &basis(&over, t, false), 1., 1., t).unwrap();
++        assert_eq!(first.retry, 0);
++        let alt = k::spring_axis(&over, &basis(&over, t, true), 1., 1., t).unwrap();
++        assert_eq!(alt.retry, 0);
++        assert_eq!(
++            axis(&over, 1., 1., t).displacement.to_bits(),
++            first.position.to_bits()
++        );
++    }
++}
+--- a/motion/src/velocity.rs
++++ b/motion/src/velocity.rs
+@@ -34,54 +34,86 @@
+     /// Record a sample. Non-finite or out-of-order samples are ignored; a
+     /// second sample at the same time replaces the first (the value shown then).
+     pub fn push(&mut self, time: f64, value: Value) {
+-        if !time.is_finite() || !value.is_finite() {
+-            return;
++        let last = self.samples.last().map_or(0., |s| s.0);
++        let action = laser_spring::spring_insert(
++            time,
++            value.x,
++            value.y,
++            value.z,
++            value.w,
++            last,
++            self.samples.len() as u32,
++            CAPACITY as u32,
++        )
++        .expect("velocity sample");
++        match action {
++            0 => return,
++            1 => {
++                self.samples.last_mut().expect("replacement").1 = value;
++                return;
++            }
++            2 => {}
++            3 => {
++                self.samples.remove(0);
++            }
++            _ => unreachable!("velocity action"),
+         }
+-        if self.samples.last().is_some_and(|(t, _)| time < *t) {
+-            return;
+-        }
+-        if let Some(last) = self.samples.last_mut().filter(|(t, _)| *t == time) {
+-            last.1 = value;
+-            return;
+-        }
+-        if self.samples.len() == CAPACITY {
+-            self.samples.remove(0);
+-        }
+         self.samples.push((time, value));
+     }
+
+     /// Velocity at `now` in value units per second; zero with fewer than two
+     /// samples inside the window.
+     pub fn estimate(&self, now: f64) -> Value {
+-        let recent: Vec<&(f64, Value)> = self
+-            .samples
+-            .iter()
+-            .filter(|(t, _)| now - *t <= WINDOW)
+-            .collect();
+-        if recent.len() < 2 {
+-            return Value::ZERO;
++        let mut data = [0.; CAPACITY * 3];
++        for (row, (t, v)) in data.chunks_exact_mut(3).zip(&self.samples) {
++            row.copy_from_slice(&[*t, v.x, v.y]);
+         }
+-        // Weighted least-squares slope; weight decays linearly with age.
+-        let (mut sw, mut st, mut sx, mut sy) = (0.0, 0.0, 0.0, 0.0);
+-        for (t, v) in &recent {
+-            let w = 1.0 - (now - *t) / WINDOW;
+-            sw += w;
+-            st += w * t;
+-            sx += w * v.x;
+-            sy += w * v.y;
++        let v = laser_spring::spring_estimate(&data[..self.samples.len() * 3], now, WINDOW)
++            .expect("pointer velocity");
++        Value::new(v.x, v.y)
++    }
++}
++
++const _: () = assert!(CAPACITY * 3 == 48);
++
++#[cfg(test)]
++mod k_velocity_boundaries {
++    use super::*;
++
++    #[test]
++    fn replace_at_capacity_preserves_oldest_until_next_append() {
++        let mut tracker = VelocityTracker::new();
++        for i in 0..CAPACITY {
++            let x = i as f64;
++            let v = if i == CAPACITY - 1 {
++                Value::new(900., -900.)
++            } else {
++                Value::new(x, -x)
++            };
++            tracker.push(x / 200., v);
+         }
+-        let (mt, mx, my) = (st / sw, sx / sw, sy / sw);
+-        let (mut stt, mut stx, mut sty) = (0.0, 0.0, 0.0);
+-        for (t, v) in &recent {
+-            let w = 1.0 - (now - *t) / WINDOW;
+-            let dt = t - mt;
+-            stt += w * dt * dt;
+-            stx += w * dt * (v.x - mx);
+-            sty += w * dt * (v.y - my);
+-        }
+-        if stt <= 0.0 {
+-            return Value::ZERO;
+-        }
+-        Value::new(stx / stt, sty / stt)
++        let final_time = 15. / 200.;
++        let before = tracker.estimate(final_time);
++        tracker.push(final_time, Value::new(15., -15.));
++        assert_eq!(tracker.samples.len(), CAPACITY);
++        assert_eq!(tracker.samples[0], (0., Value::ZERO));
++        assert_eq!(tracker.samples.last().unwrap().1, Value::new(15., -15.));
++        let after = tracker.estimate(final_time);
++        assert_ne!(before, after);
++        assert!((after.x - 200.).abs() < 1e-9 && (after.y + 200.).abs() < 1e-9);
++        tracker.push(16. / 200., Value::new(16., -16.));
++        assert_eq!(tracker.samples[0], (1. / 200., Value::new(1., -1.)));
++        tracker.reset();
++        assert!(tracker.samples.is_empty());
++        assert_eq!(tracker.estimate(final_time), Value::ZERO);
+     }
++
++    #[test]
++    fn coincident_rounded_ages_match_the_original_nan_slope() {
++        let mut tracker = VelocityTracker::new();
++        tracker.push(0., Value::ZERO);
++        tracker.push(f64::from_bits(1), Value::new(1., 2.));
++        let v = tracker.estimate(WINDOW);
++        assert!(v.x.is_nan() && v.y.is_nan());
++    }
+ }
+--- a/motion/src/transition.rs
++++ b/motion/src/transition.rs
+@@ -504,25 +504,14 @@
+ /// Seconds until a spring released at `displacement` with `velocity`
+ /// settles: the latest of its components' settle times on the sample grid.
+ fn settle_time(config: &SpringConfig, displacement: Value, velocity: Value) -> f64 {
+-    let (d, v) = (displacement.components(), velocity.components());
+-    (0..4)
+-        .filter(|&i| d[i] != 0.0 || v[i] != 0.0)
+-        .map(|i| config.settle_time(d[i], v[i]))
+-        .fold(0.0, f64::max)
++    crate::spring::settle(config, displacement.components(), velocity.components())
+ }
+
+ /// A spring's displacement and velocity per component at `t`. A component
+-/// neither displaced nor moving stays exactly zero, and costs nothing.
++/// neither displaced nor moving stays exactly zero.
+ fn spring(config: &SpringConfig, displacement: Value, velocity: Value, t: f64) -> (Value, Value) {
+-    let (d, v) = (displacement.components(), velocity.components());
+-    let (mut moved, mut speed) = ([0.0; 4], [0.0; 4]);
+-    for i in 0..4 {
+-        if d[i] == 0.0 && v[i] == 0.0 {
+-            continue;
+-        }
+-        let s = config.sample(d[i], v[i], t);
+-        (moved[i], speed[i]) = (s.displacement, s.velocity);
+-    }
+-    let value = |c: [f64; 4]| Value::four(c[0], c[1], c[2], c[3]);
++    let (moved, speed) =
++        crate::spring::vector(config, displacement.components(), velocity.components(), t);
++    let value = |[x, y, z, w]: [f64; 4]| Value::four(x, y, z, w);
+     (value(moved), value(speed))
+ }

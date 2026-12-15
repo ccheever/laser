@@ -1,0 +1,36 @@
+
+// game/spatial/src/shape.rs::tests::the_root_is_the_integer_root,
+// including the same random stream, exponent range and boundary cycle.
+fn check_root(x: f64) -> bool:
+	facets no_gc
+	let exact=game_space_slow(x:)
+	if game_space_root(x:)!=exact: return false
+	let bits=f64_to_bits(x)
+	let sig=(bits&0xfffffffffffff)|0x10000000000000
+	let odd=((bits>>52)&1)^1
+	let root=restoring(sig:, odd:)
+	if corrected(sig:, odd:, r: root-%1)!=root: return false
+	if corrected(sig:, odd:, r: root+%1)!=root: return false
+	if corrected(sig:, odd:, r: root+%3)!=root: return false
+	return true
+
+pub fn main(data: Slice[u8]) -> u32:
+	facets no_gc
+	certify no_alloc, no_trap
+	// The Rust edge 4.0-EPSILON rounds back to 4.0. Exercise its
+	// actual predecessor as well, preserving the original cycle.
+	if not check_root(x: f64_from_bits(0x400fffffffffffff)): return 400001
+	var z: u64=1
+	for i in 0..<200000:
+		z=z*%6364136223846793005+%1442695040888963407
+		let exponent=as_u64(as_u32(z>>52)%1600+%200)
+		let x=f64_from_bits((exponent<<52)|((z>>12)^as_u64(i)))
+		if not check_root(x:): return i+%1
+		let kind=i%5
+		var edge=1.0
+		if kind==1: edge=2.0
+		if kind==2: edge=4.0-2.220446049250313e-16
+		if kind==3: edge=f64_from_bits(0x7fefffffffffffff)
+		if kind==4: edge=f64_from_bits(0x0010000000000000)
+		if not check_root(x: edge): return i+%200001
+	return 0

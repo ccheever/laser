@@ -1,0 +1,234 @@
+// @ref LLP 0040#spring-sampling — the host supplies the locked libm
+// exponentials, sine and cosine. The same values serve every channel
+// of a release. Do not reassociate arithmetic or contract products.
+record SpringCurve:
+	alpha: f64
+	squared: f64
+	r1: f64
+	r2: f64
+	stable: f64
+	regime: u32
+	error: u32
+
+record SpringMath:
+	decay: f64
+	cosine: f64
+	sine: f64
+	e1: f64
+	e2: f64
+	expm1: f64
+	retry: u32
+
+record SpringAxis:
+	position: f64
+	speed: f64
+	retry: u32
+
+record Four:
+	x: f64
+	y: f64
+	z: f64
+	w: f64
+
+record SpringFrame:
+	position: Four
+	speed: Four
+	resting: u32
+	retry: u32
+
+fn magnitude(x: f64) -> f64:
+	facets no_gc
+	return f64_from_bits(f64_to_bits(x)&0x7fffffffffffffff)
+
+fn finite(x: f64) -> bool:
+	facets no_gc
+	return (f64_to_bits(x)&0x7ff0000000000000)!=0x7ff0000000000000
+
+@export_abi
+fn spring_at_rest(x,v,threshold: f64) -> bool:
+	facets no_gc
+	certify no_alloc, no_trap
+	return magnitude(x:)<threshold and magnitude(x: v)<threshold
+
+fn validate(k,d,m,alpha,squared,discriminant: f64) -> u32:
+	facets no_gc
+	if not finite(x: k): return 1
+	if not finite(x: d): return 2
+	if not finite(x: m): return 3
+	if k<=0.0: return 4
+	if d<0.0: return 5
+	if m<=0.0: return 6
+	if not finite(x: alpha) or not finite(x: squared) or not finite(x: discriminant): return 7
+	return 0
+
+@export_abi
+fn spring_coefficients(stiffness,damping,mass: f64) -> SpringCurve:
+	facets no_gc
+	certify no_alloc, no_trap
+	let alpha=damping/(2.0*mass)
+	let squared=stiffness/mass
+	let disc=alpha*alpha-squared
+	let eps=squared*0.000000000001
+	let error=validate(k: stiffness,d: damping,m: mass,alpha:,squared:,discriminant: disc)
+	if disc< -eps:
+		return SpringCurve(alpha:,squared:,r1: f64_sqrt(-disc),r2: 0.0,stable: 0.0,regime: 0,error:)
+	if magnitude(x: disc)<=eps:
+		return SpringCurve(alpha:,squared:,r1: 0.0,r2: 0.0,stable: 0.0,regime: 1,error:)
+	let root=f64_sqrt(disc)
+	return SpringCurve(alpha:,squared:,r1: -alpha+root,r2: -alpha-root,stable: -squared/(alpha+root),regime: 2,error:)
+
+fn result(x,v: f64) -> SpringAxis:
+	facets no_gc
+	return SpringAxis(position: x,speed: v,retry: 0)
+
+fn sample(curve: SpringCurve,m: SpringMath,a,v,t: f64,fallback: bool) -> SpringAxis:
+	facets no_gc
+	let alpha=curve.alpha
+	if curve.regime==0:
+		let w=curve.r1
+		let b=(v+alpha*a)/w
+		if fallback and not finite(x: b):
+			let q=m.sine/w
+			let x=m.decay*(a*m.cosine+v*q+alpha*a*q)
+			let speed=m.decay*(v*m.cosine-alpha*v*q-curve.squared*a*q)
+			return result(x:,v: speed)
+		let x=m.decay*(a*m.cosine+b*m.sine)
+		let speed=m.decay*((-alpha*a+b*w)*m.cosine+(-alpha*b-a*w)*m.sine)
+		return result(x:,v: speed)
+	if curve.regime==1:
+		let b=v+alpha*a
+		let line=a+b*t
+		return result(x: m.decay*line,v: m.decay*(b-alpha*line))
+	let r2=curve.r2
+	if fallback:
+		let r1=curve.stable
+		let phi= -m.e1*m.expm1/(r1-r2)
+		let moving=v-r1*a
+		return result(x: a*m.e1+moving*phi,v: r1*a*m.e1+moving*(r1*phi+m.e2))
+	let r1=curve.r1
+	let c1=(v-r2*a)/(r1-r2)
+	let c2=a-c1
+	return result(x: c1*m.e1+c2*m.e2,v: c1*r1*m.e1+c2*r2*m.e2)
+
+fn restore(x,scale: f64) -> f64:
+	facets no_gc
+	let scaled=x*scale
+	if f64_to_bits(magnitude(x: scaled))==0x7ff0000000000000:
+		return f64_from_bits((f64_to_bits(scaled)&0x8000000000000000)|0x7fefffffffffffff)
+	return scaled
+
+// The alternate overdamped root is only valid after the original
+// evaluation overflows. Ask for that basis when a lane needs it.
+@export_abi
+fn spring_axis(curve: SpringCurve,m: SpringMath,a,v,t: f64) -> SpringAxis:
+	facets no_gc
+	certify no_alloc, no_trap
+	// A valid retry supplies the alternate overdamped basis. Inputs
+	// with unknown tags must not silently select another equation.
+	if curve.regime>2 or m.retry>1 or (m.retry==1 and curve.regime!=2):
+		let invalid=f64_from_bits(0x7ff8000000000000)
+		return result(x: invalid,v: invalid)
+	if m.retry==0:
+		let primary=sample(curve:,m:,a:,v:,t:,fallback: false)
+		if finite(x: primary.position) and finite(x: primary.speed): return primary
+		if t==0.0: return result(x: a,v:)
+		if curve.regime==2: return SpringAxis(position: 0.0,speed: 0.0,retry: 1)
+	var scale=magnitude(x: a)
+	let other=magnitude(x: v)
+	if other>scale or scale!=scale: scale=other
+	if scale>f64_from_bits(0x47efffffe0000000):
+		let unit=sample(curve:,m:,a: a/scale,v: v/scale,t:,fallback: true)
+		return result(x: restore(x: unit.position,scale:),v: restore(x: unit.speed,scale:))
+	return sample(curve:,m:,a:,v:,t:,fallback: true)
+
+fn lane(curve: SpringCurve,m: SpringMath,a,v,t: f64,mask,bit: u32) -> SpringAxis:
+	facets no_gc
+	if (mask&bit)==0 or (a==0.0 and v==0.0): return result(x: 0.0,v: 0.0)
+	return spring_axis(curve:,m:,a:,v:,t:)
+
+@export_abi
+fn spring_frame(curve: SpringCurve,m: SpringMath,a,v: Four,t,threshold: f64,mask: u32) -> SpringFrame:
+	facets no_gc
+	certify no_alloc, no_trap
+	let x=lane(curve:,m:,a: a.x,v: v.x,t:,mask:,bit: 1)
+	let y=lane(curve:,m:,a: a.y,v: v.y,t:,mask:,bit: 2)
+	let z=lane(curve:,m:,a: a.z,v: v.z,t:,mask:,bit: 4)
+	let w=lane(curve:,m:,a: a.w,v: v.w,t:,mask:,bit: 8)
+	let position=Four(x: x.position,y: y.position,z: z.position,w: w.position)
+	let speed=Four(x: x.speed,y: y.speed,z: z.speed,w: w.speed)
+	let retry=x.retry|(y.retry<<1)|(z.retry<<2)|(w.retry<<3)
+	var resting=0
+	if spring_at_rest(x: x.position,v: x.speed,threshold:): resting=resting|1
+	if spring_at_rest(x: y.position,v: y.speed,threshold:): resting=resting|2
+	if spring_at_rest(x: z.position,v: z.speed,threshold:): resting=resting|4
+	if spring_at_rest(x: w.position,v: w.speed,threshold:): resting=resting|8
+	// Masked coordinates and retry placeholders do not decide rest.
+	return SpringFrame(position:,speed:,resting: resting&mask&(15^retry),retry:)
+
+// The tracker keeps at most sixteen samples in chronological order.
+// Time, x and y are packed on demand. Motion retains the original
+// event values and owns replacement and eviction.
+record PointerVelocity:
+	x: f64
+	y: f64
+
+@export_abi
+fn spring_insert(time,x,y,z,w,last: f64,count,capacity: u32) -> u32:
+	facets no_gc
+	certify no_alloc, no_trap
+	if capacity==0 or count>capacity: return 0
+	if not finite(x: time) or not finite(x:) or not finite(x: y) or not finite(x: z) or not finite(x: w): return 0
+	if count>0:
+		if time<last: return 0
+		if time==last: return 1
+	if count>=capacity: return 3
+	return 2
+
+@export_abi
+fn spring_estimate(data: Slice[f64],now,window: f64) -> PointerVelocity:
+	facets no_gc
+	certify no_alloc, no_trap
+	let still=PointerVelocity(x: 0.0,y: 0.0)
+	if data.len<6 or data.len>48 or data.len%3!=0: return still
+	var seen=0
+	var sw=0.0
+	var st=0.0
+	var sx=0.0
+	var sy=0.0
+	let count=data.len/3
+	for i in 0..<count:
+		let k=i*%3
+		if k>=data.len or k>data.len-%3: return still
+		let u=k+%1
+		let v=k+%2
+		if u>=data.len or v>=data.len: return still
+		let t=data[k]
+		if now-t<=window:
+			let weight=1.0-(now-t)/window
+			sw=sw+weight
+			st=st+weight*t
+			sx=sx+weight*data[u]
+			sy=sy+weight*data[v]
+			seen=seen+%1
+	if seen<2: return still
+	let mt=st/sw
+	let mx=sx/sw
+	let my=sy/sw
+	var stt=0.0
+	var stx=0.0
+	var sty=0.0
+	for j in 0..<count:
+		let k=j*%3
+		if k>=data.len or k>data.len-%3: return still
+		let u=k+%1
+		let v=k+%2
+		if u>=data.len or v>=data.len: return still
+		let t=data[k]
+		if now-t<=window:
+			let weight=1.0-(now-t)/window
+			let dt=t-mt
+			stt=stt+weight*dt*dt
+			stx=stx+weight*dt*(data[u]-mx)
+			sty=sty+weight*dt*(data[v]-my)
+	if stt<=0.0: return still
+	return PointerVelocity(x: stx/stt,y: sty/stt)

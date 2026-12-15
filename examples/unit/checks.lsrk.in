@@ -1,0 +1,101 @@
+
+// Port the unit arithmetic assertions directly. Use parity.rs to test
+// arbitrary borrowed buffers through the generated native API.
+fn test_conversion_and_saturation_edges() -> bool:
+	facets no_gc
+	if lu_add(a: LU_MAX, b: 1)!=LU_MAX: return false
+	if lu_sub(a: LU_MIN, b: 1)!=LU_MIN: return false
+	let nan=f64_from_bits(0x7ff8000000000001)
+	let infinity=f64_from_bits(0x7ff0000000000000)
+	for i in 0..<4:
+		let invalid=lu_quantize(px: nan, mode: i)
+		let upper=lu_quantize(px: infinity, mode: i)
+		let lower=lu_quantize(px: 0.0-infinity, mode: i)
+		if invalid.diagnostic!=NAN_INPUT: return false
+		if upper.raw!=LU_MAX or upper.diagnostic!=SATURATED: return false
+		if lower.raw!=LU_MIN or lower.diagnostic!=SATURATED: return false
+	let half=lu_resolve(basis: 16000, fraction: f64_to_f32(0.5), mode: 0)
+	let away=lu_quantize(px: -0.0234375, mode: NEAREST)
+	return half.raw==8000 and away.raw==-2
+
+fn test_wide_cancellation() -> bool:
+	facets no_gc
+	let narrow=lu_add(a: lu_add(a: LU_MAX, b: 1), b: -1)
+	let sum=lu_sum(a: as_i64(LU_MAX), b: 1, subtract: false)
+	let cancel=lu_sum(a: sum, b: -1, subtract: false)
+	if lu_narrow(value: cancel)!=LU_MAX or narrow==LU_MAX: return false
+	if lu_sum(a: SUM_MIN, b: 1, subtract: true)!=SUM_MIN: return false
+	return lu_sum(a: 0, b: LU_MIN, subtract: true)==2147483648
+
+fn test_ratios() -> bool:
+	facets no_gc, fuel
+	for i in 0..<4:
+		let a=lu_mul_div(raw: 3, num: -1, den: -2, mode: i)
+		let b=lu_mul_div(raw: 3, num: 1, den: -2, mode: i)
+		let c=lu_mul_div(raw: 1, num: SUM_MIN, den: 0, mode: i)
+		let d=lu_mul_div(raw: LU_MIN, num: SUM_MIN, den: SUM_MIN, mode: i)
+		let e=lu_mul_div(raw: LU_MIN, num: SUM_MIN, den: 1, mode: i)
+		var pos: i32=1
+		var neg: i32=-1
+		if i==CEIL or i==NEAREST: pos=2
+		if i==FLOOR or i==NEAREST: neg=-2
+		if a.raw!=pos or b.raw!=neg or a.diagnostic!=0 or b.diagnostic!=0: return false
+		if c.raw!=0 or c.diagnostic!=EMPTY_DENOMINATOR: return false
+		if d.raw!=LU_MIN or d.diagnostic!=0: return false
+		if e.raw!=LU_MAX or e.diagnostic!=SATURATED: return false
+	return true
+
+fn test_composed_edges() -> bool:
+	facets no_gc, fuel
+	for i in 0..<2048:
+		let start=as_i64(i)-%1024
+		let a=lu_snap(raw: start, delta: 37, num: 3, den: 2)
+		let b=lu_snap(raw: start+%37, delta: 0, num: 3, den: 2)
+		if a.origin!=shr_arith(start*%3+%64,7): return false
+		if a.extent!=b.origin-%a.origin: return false
+	let edge=lu_snap(raw: SUM_MAX, delta: 64, num: 1, den: 1)
+	let bad=lu_snap(raw: 1234, delta: 0, num: -1, den: 1)
+	return edge.extent==1 and bad.valid==0
+
+fn test_weighted_floors() -> bool:
+	facets no_gc, fuel
+	let pool=Space(amount: wide(value: 101), negative: true, scaled: false)
+	let total=Wide(hi: 1, lo: 0)
+	let weight=wide(value: SIGN)
+	let first=portion(pool:, weight:, sum: total, floor: true)
+	let end=portion(pool:, weight: total, sum: total, floor: true)
+	if first!=-51 or end-%first!=-50: return false
+	let item=UnitFlex(base: 0, lower: 0, upper: 6400, grow: f64_to_f32(0.25), shrink: f64_to_f32(1.0))
+	let quarter=flex_factor(item:, growing: true)
+	let w=wide(value: quarter.value)
+	let scaled=space(initial: 6400, free: 6400, factors: w)
+	let share=portion(pool: scaled, weight: w, sum: w, floor: true)
+	return bound(item:, change: share)==1600
+
+fn test_wrap_and_clamped_image_capture() -> bool:
+	facets no_gc, fuel
+	let item=lu_quantize32(px: f64_to_f32(50.01), mode: 0)
+	let total=lu_sum(a: as_i64(item.raw), b: item.raw, subtract: false)
+	if item.raw!=3200 or total!=6400: return false
+	let height=lu_mul_div(raw: 12800, num: 656, den: 200, mode: 0)
+	let image=UnitFlex(base: height.raw, lower: 0, upper: 8320, grow: f64_to_f32(0.0), shrink: f64_to_f32(0.0))
+	return bound(item: image, change: 0)==8320
+
+fn test_checked_float_conversion_reports_rounded_overflow() -> bool:
+	facets no_gc
+	let top=lu_pixels(raw: LU_MAX)+0.0078125
+	let bottom=lu_pixels(raw: LU_MIN)-0.0078125
+	let a=lu_quantize(px: top, mode: 0)
+	let b=lu_quantize(px: bottom, mode: CEIL)
+	let c=lu_quantize(px: top, mode: CEIL)
+	let d=lu_quantize(px: top, mode: NEAREST)
+	let e=lu_quantize(px: bottom, mode: NEAREST)
+	if a.raw!=LU_MAX or b.raw!=LU_MIN or a.diagnostic!=0 or b.diagnostic!=0: return false
+	return c.diagnostic==SATURATED and d.diagnostic==SATURATED and e.diagnostic==SATURATED
+
+fn test_invalid_rounding() -> bool:
+	facets no_gc, fuel
+	let x=lu_quantize(px: 0.3, mode: 99)
+	let y=lu_mul_div(raw: -3, num: 1, den: 2, mode: 4)
+	let edge=lu_snap(raw: -32, delta: 64, num: 1, den: 1)
+	return x.diagnostic==6 and y.diagnostic==6 and edge.origin==0 and edge.extent==1

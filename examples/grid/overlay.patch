@@ -1,0 +1,1369 @@
+--- a/layout/grid/src/placement.rs
++++ b/layout/grid/src/placement.rs
+@@ -3,8 +3,10 @@
+ use crate::no_std_prelude::*;
+ use crate::*;
+ use alloc::collections::BTreeMap;
++use laser_grid as k;
+
+-const CELLS_PER_CHARGE: usize = 64;
++// @ref LLP 0040#grid-placement — K decides placement and charge
++// boundaries. The host owns nodes, sorted stores and retirement.
+ pub const MAX_GRID_TRACKS: usize = 4096;
+
+ pub(crate) fn track_limit_for(max: usize) -> LayoutRefusal {
+@@ -15,49 +17,25 @@
+     track_limit_for(MAX_GRID_TRACKS)
+ }
+
+-fn extent_after(
+-    first: i64,
+-    end: i64,
+-    start: i64,
+-    span: i64,
+-    max: usize,
+-) -> Result<i64, LayoutRefusal> {
+-    let err = || track_limit_for(max);
+-    let end = start.checked_add(span).ok_or_else(err)?.max(end);
+-    let size = end.checked_sub(first.min(start)).ok_or_else(err)?;
+-    if size > max as i64 {
+-        return Err(err());
+-    }
+-    Ok(end)
++fn edge(line: GridLine) -> k::GridEdge {
++    let (kind, value) = match line {
++        GridLine::Auto => (0, 0),
++        GridLine::Line(v) => (1, i64::from(v)),
++        GridLine::Span(v) => (2, i64::from(v)),
++    };
++    k::GridEdge { kind, value }
+ }
+
+-fn line_index(line: i32, explicit: i64) -> i64 {
+-    let line = i64::from(line);
+-    if line < 0 {
+-        explicit + 1 + line
+-    } else {
+-        line - 1
+-    }
+-}
++const LOCKED: u32 = 1;
++const AUTO: u32 = 2;
++const REFUSE: u32 = 3;
++const CLEAR: u32 = 4;
++const PROBE: u32 = 5;
++const MARK: u32 = 6;
++const PLACED: u32 = 7;
++const READ_WORD: u32 = 8;
++const WRITE_MORE: u32 = 9;
+
+-fn placement([start, end]: [GridLine; 2], explicit: i64) -> (Option<i64>, i64) {
+-    use GridLine::*;
+-    let line = |line| line_index(line, explicit);
+-    let span = |span: u32| i64::from(span.max(1));
+-    match (start, end) {
+-        (Line(a), Line(b)) => {
+-            let [a, b] = [line(a), line(b)];
+-            (Some(a.min(b)), (a - b).abs().max(1))
+-        }
+-        (Line(a), Span(n)) => (Some(line(a)), span(n)),
+-        (Span(n), Line(b)) => (Some(line(b) - span(n)), span(n)),
+-        (Line(a), Auto) => (Some(line(a)), 1),
+-        (Auto, Line(b)) => (Some(line(b) - 1), 1),
+-        (Span(n), _) | (_, Span(n)) => (None, span(n)),
+-        (Auto, Auto) => (None, 1),
+-    }
+-}
+-
+ #[derive(Clone, Copy)]
+ pub(crate) struct Item {
+     pub node: NodeKey,
+@@ -84,14 +62,29 @@
+         Self { start, cell: start }
+     }
+
+-    fn advance(&mut self, span: [i64; 2]) -> bool {
+-        self.cell[0] += 1;
+-        if self.cell[0] == self.start[0] + span[0] {
+-            self.cell[0] = self.start[0];
+-            self.cell[1] += 1;
++    fn walk(self, span: [i64; 2], auto_flow: bool, fixed: bool) -> k::GridWalk {
++        let [sx, sy] = self.start;
++        let [x, y] = self.cell;
++        let [width, height] = span;
++        k::GridWalk {
++            sx,
++            sy,
++            x,
++            y,
++            width,
++            height,
++            paid: 0,
++            auto_flow,
++            fixed,
+         }
+-        self.cell[1] == self.start[1] + span[1]
+     }
++
++    fn resume(w: k::GridWalk) -> Self {
++        Self {
++            start: [w.sx, w.sy],
++            cell: [w.x, w.y],
++        }
++    }
+ }
+
+ enum Phase {
+@@ -108,59 +101,34 @@
+
+ #[derive(Default)]
+ struct Occupancy {
+-    origin: [i64; 2],
+-    /// Bitset for columns `0..64` relative to `origin[0]`, indexed by `row - origin[1]`.
+     narrow: Vec<u64>,
+-    /// Overflow for columns `>= 64` relative to `origin[0]`.
+-    wide: BTreeMap<[usize; 2], u64>,
++    wide: BTreeMap<[u64; 2], u64>,
+ }
+
+ impl Occupancy {
+-    #[inline]
+-    fn is_set(&self, [column, row]: [i64; 2]) -> bool {
+-        let c = (column - self.origin[0]) as usize;
+-        let r = (row - self.origin[1]) as usize;
+-        if c < 64 {
+-            self.narrow
+-                .get(r)
+-                .is_some_and(|&bits| bits & (1u64 << c) != 0)
+-        } else {
+-            self.wide
+-                .get(&[r, c >> 6])
+-                .is_some_and(|&bits| bits & (1u64 << (c & 63)) != 0)
+-        }
+-    }
+-
+-    #[inline]
+-    fn set(&mut self, [column, row]: [i64; 2]) {
+-        let c = (column - self.origin[0]) as usize;
+-        let r = (row - self.origin[1]) as usize;
+-        if c < 64 {
+-            if r >= self.narrow.len() {
+-                self.narrow.resize(r + 1, 0);
++    fn store(&mut self, w: k::GridWord) {
++        if w.block == 0 {
++            let row = w.row as usize;
++            if row >= self.narrow.len() {
++                self.narrow.resize(row + 1, 0);
+             }
+-            self.narrow[r] |= 1u64 << c;
++            self.narrow[row] |= w.mask;
+         } else {
+-            *self.wide.entry([r, c >> 6]).or_default() |= 1u64 << (c & 63);
++            *self.wide.entry([w.row, w.block]).or_default() |= w.mask;
+         }
+     }
+
+-    fn retire(&mut self, arena: &FragmentArena) {
+-        self.narrow.clear();
+-        arena.retire_values(core::mem::take(&mut self.wide));
++    #[cfg(test)]
++    fn set(&mut self, cell: [i64; 2]) {
++        let mut w = Candidate::new(cell).walk([1, 1], false, false);
++        self.store(k::grid_mark(&mut w, 0, 0, MAX_GRID_TRACKS as i64).unwrap());
+     }
+-
+-    fn clear_step(&mut self) -> bool {
+-        self.narrow.clear();
+-        self.wide.pop_first().is_none()
+-    }
+ }
+
+ pub(crate) struct Placement {
+     pub items: Vec<Item>,
+     pub out_of_flow: Vec<NodeKey>,
+     explicit: [i64; 2],
+-    max_tracks: usize,
+     pub first: [i64; 2],
+     pub end: [i64; 2],
+     pub coverage: [Option<BTreeMap<i64, i64>>; 2],
+@@ -175,17 +143,14 @@
+     occupied: Occupancy,
+     locked_cursor: BTreeMap<i64, i64>,
+     dense_cursor: BTreeMap<(Option<i64>, [i64; 2]), [i64; 2]>,
+-    locked_first: i64,
+-    max_auto_span: i64,
+-    minor: usize,
+-    dense: bool,
+-    cursor: [i64; 2],
++    state: k::GridState,
+ }
+
+ impl Placement {
+     pub fn retire(&mut self, arena: &FragmentArena) {
+         arena.retire_values(core::mem::take(&mut self.ordered));
+-        self.occupied.retire(arena);
++        self.occupied.narrow.clear();
++        arena.retire_values(core::mem::take(&mut self.occupied.wide));
+         arena.retire_values(core::mem::take(&mut self.locked_cursor));
+         arena.retire_values(core::mem::take(&mut self.dense_cursor));
+         for coverage in self.coverage.iter_mut().filter_map(Option::take) {
+@@ -201,17 +166,18 @@
+         track_limit_override: Option<u32>,
+     ) -> Result<Self, LayoutRefusal> {
+         let max_tracks = track_limit_override.map_or(MAX_GRID_TRACKS, |n| n as usize);
+-        if explicit.into_iter().any(|count| count > max_tracks) {
++        if !k::grid_admit(explicit[0] as u64, explicit[1] as u64, max_tracks as u64)
++            .map_err(|_| LayoutRefusal::UnsupportedSpace)?
++        {
+             return Err(track_limit_for(max_tracks));
+         }
+-        let minor = usize::from(flow.axis == GridFlowAxis::Column);
++        let explicit = explicit.map(|n| n as i64);
+         Ok(Self {
+             items: Vec::with_capacity(capacity),
+             out_of_flow: Vec::new(),
+-            explicit: explicit.map(|n| n as i64),
+-            max_tracks,
++            explicit,
+             first: [0; 2],
+-            end: explicit.map(|n| n as i64),
++            end: explicit,
+             coverage: Default::default(),
+             children,
+             phase: Phase::Gather(0),
+@@ -224,46 +190,56 @@
+             occupied: Occupancy::default(),
+             locked_cursor: BTreeMap::new(),
+             dense_cursor: BTreeMap::new(),
+-            locked_first: 0,
+-            max_auto_span: 0,
+-            minor,
+-            dense: flow.packing == GridPacking::Dense,
+-            cursor: [0; 2],
++            state: k::GridState {
++                maximum: max_tracks as i64,
++                right: explicit[0],
++                bottom: explicit[1],
++                column: flow.axis == GridFlowAxis::Column,
++                dense: flow.packing == GridPacking::Dense,
++                ..Default::default()
++            },
+         })
+     }
+
+-    #[inline]
+-    fn enqueue_item(&mut self, item: Item, major: usize, minor: usize) {
+-        let definite = item.definite.map(|p| p.is_some());
+-        let group = match (definite[major], definite[minor]) {
+-            (true, true) => 0,
+-            (true, false) => 1,
+-            (false, _) => 2,
+-        };
+-        self.queue[group].push(self.items.len());
++    fn enqueue_item(&mut self, item: Item) -> Result<(), k::LaserError> {
++        let [dx, dy] = item.definite.map(|p| p.is_some());
++        let group = k::grid_group(self.state.column, dx, dy)?;
++        self.queue[group as usize].push(self.items.len());
+         self.items.push(item);
++        Ok(())
+     }
+
+     /// Absolute placement uses existing grid lines and the padding edges.
+-    pub fn positioned_lines(&self, axis: usize, [start, end]: [GridLine; 2]) -> [Option<i64>; 2] {
+-        use GridLine::*;
+-        let line = |line| line_index(line, self.explicit[axis]);
+-        let [start, end] = match (start, end) {
+-            (Line(a), Line(b)) => {
+-                let [a, b] = [line(a), line(b)];
+-                [Some(a.min(b)), (a != b).then_some(a.max(b))]
+-            }
+-            (Line(a), Span(n)) => [Some(line(a)), Some(line(a) + i64::from(n.max(1)))],
+-            (Span(n), Line(b)) => [Some(line(b) - i64::from(n.max(1))), Some(line(b))],
+-            (Line(a), Auto) => [Some(line(a)), None],
+-            (Auto, Line(b)) => [None, Some(line(b))],
+-            _ => [None; 2],
+-        };
+-        [start, end].map(|line| line.filter(|v| (self.first[axis]..=self.end[axis]).contains(v)))
++    pub fn positioned_lines(&self, axis: usize, [a, b]: [GridLine; 2]) -> [Option<i64>; 2] {
++        let r = k::grid_position(
++            edge(a),
++            edge(b),
++            self.explicit[axis],
++            self.first[axis],
++            self.end[axis],
++        )
++        .expect("infallible positioned lines");
++        [r.has_start.then_some(r.start), r.has_stop.then_some(r.stop)]
+     }
+
++    fn publish_bounds(&mut self) {
++        self.first = [self.state.left, self.state.top];
++        self.end = [self.state.right, self.state.bottom];
++    }
++
++    fn limit(&self) -> LayoutRefusal {
++        track_limit_for(self.state.maximum as usize)
++    }
++
+     pub fn step(&mut self, ctx: &StepContext<'_>) -> Result<bool, LayoutRefusal> {
+-        let minor = self.minor;
++        self.dispatch(ctx).map_err(|err| match err {
++            StepError::Limit(err) => err,
++            StepError::Native => LayoutRefusal::UnsupportedSpace,
++        })
++    }
++
++    fn dispatch(&mut self, ctx: &StepContext<'_>) -> Result<bool, StepError> {
++        let minor = usize::from(self.state.column);
+         let major = 1 - minor;
+         match self.phase {
+             Phase::Gather(i) => {
+@@ -272,11 +248,9 @@
+                     Some(None) => return Ok(false),
+                     None => {
+                         if self.ordered.is_empty() {
+-                            self.occupied.origin = self.first;
+                             self.phase = Phase::Start;
+                         } else {
+                             self.order_zero = core::mem::take(&mut self.items);
+-                            self.order_zero_cursor = 0;
+                             for q in &mut self.queue {
+                                 q.clear();
+                             }
+@@ -293,253 +267,233 @@
+                     self.out_of_flow.push(node);
+                     return Ok(false);
+                 }
+-                let axes: [_; 2] = core::array::from_fn(|axis| {
+-                    placement(style.grid_item.placement[axis], self.explicit[axis])
+-                });
+-                let definite = axes.map(|(start, _)| start);
+-                let span = axes.map(|(_, span)| span);
+-                for axis in 0..2 {
+-                    if span[axis] > self.max_tracks as i64 {
+-                        return Err(track_limit_for(self.max_tracks));
+-                    }
+-                    if let Some(start) = definite[axis] {
+-                        self.end[axis] = extent_after(
+-                            self.first[axis],
+-                            self.end[axis],
+-                            start,
+-                            span[axis],
+-                            self.max_tracks,
+-                        )?;
+-                        self.first[axis] = self.first[axis].min(start);
+-                        if axis == minor && definite[major].is_some() {
+-                            self.locked_first = self.locked_first.min(start);
+-                        }
+-                    } else if axis == minor {
+-                        self.max_auto_span = self.max_auto_span.max(span[axis]);
+-                    }
++                let axis = |i: usize| {
++                    let [a, b] = style.grid_item.placement[i];
++                    k::grid_axis(edge(a), edge(b), self.explicit[i])
++                };
++                let axes = [axis(0)?, axis(1)?];
++                let accepted = k::grid_gather(&mut self.state, &axes[0], &axes[1])?;
++                self.publish_bounds();
++                if !accepted {
++                    return Err(StepError::Limit(self.limit()));
+                 }
+                 let item = Item {
+                     node,
+-                    definite,
+                     start: [0; 2],
+-                    span,
++                    span: axes.map(|v| v.span),
++                    definite: axes.map(|v| (v.has_start || v.has_stop).then_some(v.start)),
+                 };
+                 if style.order == 0 {
+-                    self.enqueue_item(item, major, minor);
++                    self.enqueue_item(item)?;
+                 } else {
+                     self.ordered.insert((style.order, i), item);
+                 }
+             }
+             Phase::Sort => {
+-                let negative = self
+-                    .ordered
+-                    .first_key_value()
+-                    .is_some_and(|(&(ord, _), _)| ord < 0);
+-                let next = if negative {
+-                    self.ordered.pop_first().map(|(_, item)| item)
+-                } else if self.order_zero_cursor < self.order_zero.len() {
+-                    let item = self.order_zero[self.order_zero_cursor];
++                let first = self.ordered.first_key_value().map_or(0, |(&(o, _), _)| o);
++                if k::grid_sort(first, self.order_zero_cursor < self.order_zero.len())? {
++                    self.enqueue_item(self.order_zero[self.order_zero_cursor])?;
+                     self.order_zero_cursor += 1;
+-                    Some(item)
++                } else if let Some((_, item)) = self.ordered.pop_first() {
++                    self.enqueue_item(item)?;
+                 } else {
+-                    self.ordered.pop_first().map(|(_, item)| item)
+-                };
+-                if let Some(item) = next {
+-                    self.enqueue_item(item, major, minor);
+-                } else {
+                     self.order_zero = Vec::new();
+-                    self.occupied.origin = self.first;
+                     self.phase = Phase::Start;
+                 }
+             }
+             Phase::Start => {
+                 let Some(&index) = self.queue[self.group].get(self.index) else {
+-                    if self.group == 2 {
+-                        self.phase = Phase::ClearOccupancy;
+-                        return Ok(false);
+-                    }
+-                    self.group += 1;
+-                    self.index = 0;
+-                    if self.group == 2 {
+-                        self.end[minor] = extent_after(
+-                            self.first[minor],
+-                            self.end[minor],
+-                            self.first[minor],
+-                            self.max_auto_span,
+-                            self.max_tracks,
+-                        )?;
+-                        self.cursor = self.first;
++                    match k::grid_next_group(&mut self.state, self.group as u32)? {
++                        CLEAR => self.phase = Phase::ClearOccupancy,
++                        REFUSE => return Err(StepError::Limit(self.limit())),
++                        LOCKED | AUTO => {
++                            self.group += 1;
++                            self.index = 0;
++                            self.publish_bounds();
++                        }
++                        _ => return Err(StepError::Native),
+                     }
+                     return Ok(false);
+                 };
+                 let item = self.items[index];
+-                let mut start = self.first;
+-                let axes = item.definite;
+-                match self.group {
+-                    0 => {
+-                        let placed = axes.map(Option::unwrap);
+-                        if self.queue[1].is_empty() && self.queue[2].is_empty() {
+-                            // No auto-placed items will ever probe occupancy, so skip
+-                            // cell-by-cell occupancy bitset marking for O(1) definite placement.
+-                            self.items[index].start = placed;
+-                            self.phase = Phase::Placed;
+-                        } else {
+-                            self.phase = Phase::Mark(Candidate::new(placed));
+-                        }
+-                        return Ok(false);
++                let saved = match (self.group as u32, self.state.dense) {
++                    (LOCKED, false) => self
++                        .locked_cursor
++                        .get(&item.definite[major].unwrap())
++                        .map(|&v| [v, 0]),
++                    (AUTO, true) => self
++                        .dense_cursor
++                        .get(&(item.definite[minor], item.span))
++                        .copied(),
++                    _ => None,
++                };
++                let [x, y] = item.definite.map(Option::unwrap_or_default);
++                let [u, v] = saved.unwrap_or_default();
++                let p = k::grid_begin(
++                    &self.state,
++                    self.group as u32,
++                    x,
++                    y,
++                    item.definite[minor].is_some(),
++                    !self.queue[1].is_empty() || !self.queue[2].is_empty(),
++                    saved.is_some(),
++                    u,
++                    v,
++                )?;
++                let c = Candidate::new([p.x, p.y]);
++                self.phase = match p.action {
++                    PROBE => Phase::Probe(c),
++                    MARK => Phase::Mark(c),
++                    PLACED => {
++                        self.items[index].start = c.start;
++                        Phase::Placed
+                     }
+-                    1 => {
+-                        start[major] = axes[major].unwrap();
+-                        start[minor] = self.locked_first;
+-                        if !self.dense {
+-                            start[minor] = self
+-                                .locked_cursor
+-                                .get(&start[major])
+-                                .copied()
+-                                .unwrap_or(start[minor]);
+-                        }
+-                    }
+-                    _ => {
+-                        if self.dense {
+-                            if let Some(&saved) = self.dense_cursor.get(&(axes[minor], item.span)) {
+-                                start = saved;
+-                            } else if let Some(locked) = axes[minor] {
+-                                if locked < start[minor] {
+-                                    start[major] += 1;
+-                                }
+-                                start[minor] = locked;
+-                            }
+-                        } else {
+-                            start = self.cursor;
+-                            if let Some(locked) = axes[minor] {
+-                                if locked < start[minor] {
+-                                    start[major] += 1;
+-                                }
+-                                start[minor] = locked;
+-                            }
+-                        }
+-                    }
+-                }
+-                self.phase = Phase::Probe(Candidate::new(start));
++                    _ => return Err(StepError::Native),
++                };
+             }
+             Phase::Probe(candidate) => {
+                 let item = self.items[self.queue[self.group][self.index]];
+                 self.phase = self.probe(candidate, item)?;
+             }
+-            Phase::Mark(mut candidate) => {
++            Phase::Mark(candidate) => {
+                 let item = &mut self.items[self.queue[self.group][self.index]];
+-                for _ in 0..CELLS_PER_CHARGE {
+-                    self.occupied.set(candidate.cell);
+-                    if candidate.advance(item.span) {
+-                        item.start = candidate.start;
+-                        self.phase = Phase::Placed;
+-                        return Ok(false);
++                let mut walk = candidate.walk(item.span, false, false);
++                loop {
++                    let word =
++                        k::grid_mark(&mut walk, self.first[0], self.first[1], self.state.maximum)?;
++                    if !matches!(word.action, WRITE_MORE | MARK | PLACED) {
++                        return Err(StepError::Native);
+                     }
++                    self.occupied.store(word);
++                    self.phase = match word.action {
++                        WRITE_MORE => continue,
++                        MARK => Phase::Mark(Candidate::resume(walk)),
++                        PLACED => {
++                            item.start = candidate.start;
++                            Phase::Placed
++                        }
++                        _ => return Err(StepError::Native),
++                    };
++                    break;
+                 }
+-                self.phase = Phase::Mark(candidate);
+             }
+             Phase::Placed => {
+                 let item = self.items[self.queue[self.group][self.index]];
+-                for axis in 0..2 {
+-                    self.end[axis] = extent_after(
+-                        self.first[axis],
+-                        self.end[axis],
+-                        item.start[axis],
+-                        item.span[axis],
+-                        self.max_tracks,
+-                    )?;
++                let [x, y] = item.start;
++                let [width, height] = item.span;
++                let after = k::grid_finish(
++                    &mut self.state,
++                    self.group as u32,
++                    item.definite[minor].is_some(),
++                    x,
++                    y,
++                    width,
++                    height,
++                )?;
++                if after.action == REFUSE {
++                    return Err(StepError::Limit(self.limit()));
++                }
++                self.publish_bounds();
++                for (axis, end) in [after.stop_x, after.stop_y].into_iter().enumerate() {
+                     if let Some(coverage) = &mut self.coverage[axis] {
+-                        let start = item.start[axis];
+-                        *coverage.entry(start).or_default() += 1;
+-                        *coverage.entry(start + item.span[axis]).or_default() -= 1;
++                        *coverage.entry(item.start[axis]).or_default() += 1;
++                        *coverage.entry(end).or_default() -= 1;
+                     }
+                 }
+-                if self.group == 1 && !self.dense {
++                if after.action == LOCKED {
+                     self.phase = Phase::LockRows(item.start[major]);
+                     return Ok(false);
+                 }
+-                if self.group == 2 {
+-                    if self.dense {
+-                        let mut next = item.start;
+-                        if item.definite[minor].is_some() {
+-                            next[major] += item.span[major];
+-                        } else {
+-                            next[minor] += item.span[minor];
+-                        }
+-                        self.dense_cursor
+-                            .insert((item.definite[minor], item.span), next);
+-                    } else {
+-                        self.cursor = item.start;
+-                    }
++                if after.action == AUTO {
++                    self.dense_cursor
++                        .insert((item.definite[minor], item.span), [after.x, after.y]);
+                 }
+                 self.index += 1;
+                 self.phase = Phase::Start;
+             }
+             Phase::LockRows(row) => {
+                 let item = self.items[self.queue[self.group][self.index]];
+-                let end = item.start[minor] + item.span[minor];
+-                self.locked_cursor
+-                    .entry(row)
+-                    .and_modify(|locked| *locked = (*locked).max(end))
+-                    .or_insert(end);
+-                if row + 1 == item.start[major] + item.span[major] {
++                let saved = self.locked_cursor.entry(row).or_insert(i64::MIN);
++                let lock = k::grid_lock(
++                    row,
++                    *saved,
++                    item.start[minor],
++                    item.span[minor],
++                    item.start[major] + item.span[major],
++                )?;
++                *saved = lock.x;
++                if lock.action == LOCKED {
++                    self.phase = Phase::LockRows(lock.y);
++                } else {
+                     self.index += 1;
+                     self.phase = Phase::Start;
+-                } else {
+-                    self.phase = Phase::LockRows(row + 1);
+                 }
+             }
+             Phase::ClearOccupancy => {
+-                for _ in 0..CELLS_PER_CHARGE {
+-                    if self.occupied.clear_step()
+-                        && self.locked_cursor.pop_first().is_none()
+-                        && self.dense_cursor.pop_first().is_none()
+-                    {
+-                        self.phase = Phase::Done;
+-                        return Ok(true);
+-                    }
++                let plan = k::grid_drain(
++                    self.occupied.wide.len() as u64,
++                    self.locked_cursor.len() as u64,
++                    self.dense_cursor.len() as u64,
++                )?;
++                self.occupied.narrow.clear();
++                for _ in 0..plan.words {
++                    self.occupied.wide.pop_first();
+                 }
++                for _ in 0..plan.locks {
++                    self.locked_cursor.pop_first();
++                }
++                for _ in 0..plan.dense {
++                    self.dense_cursor.pop_first();
++                }
++                if plan.done {
++                    self.phase = Phase::Done;
++                    return Ok(true);
++                }
+             }
+             Phase::Done => return Ok(true),
+         }
+         Ok(false)
+     }
+
+-    fn probe(&self, mut candidate: Candidate, item: Item) -> Result<Phase, LayoutRefusal> {
+-        let minor = self.minor;
+-        let major = 1 - minor;
+-        for _ in 0..CELLS_PER_CHARGE {
+-            if self.group == 2 && candidate.start[minor] + item.span[minor] > self.end[minor] {
+-                candidate.start[major] += 1;
+-                candidate.start[minor] = self.first[minor];
+-                candidate = Candidate::new(candidate.start);
+-            }
+-            if candidate.cell == candidate.start {
+-                for axis in 0..2 {
+-                    extent_after(
+-                        self.first[axis],
+-                        self.end[axis],
+-                        candidate.start[axis],
+-                        item.span[axis],
+-                        self.max_tracks,
+-                    )?;
++    fn probe(&self, candidate: Candidate, item: Item) -> Result<Phase, StepError> {
++        let mut w = candidate.walk(
++            item.span,
++            self.group as u32 == AUTO,
++            item.definite[usize::from(self.state.column)].is_some(),
++        );
++        let mut prior = k::GridWord::default();
++        loop {
++            let word = k::grid_probe(&mut w, &self.state, &self.occupied.narrow, &prior)?;
++            match word.action {
++                READ_WORD => {
++                    let mask = self
++                        .occupied
++                        .wide
++                        .get(&[word.row, word.block])
++                        .copied()
++                        .unwrap_or_default();
++                    prior = k::GridWord { mask, ..word };
+                 }
++                MARK => return Ok(Phase::Mark(Candidate::new([w.sx, w.sy]))),
++                PROBE => return Ok(Phase::Probe(Candidate::resume(w))),
++                REFUSE => return Err(StepError::Limit(self.limit())),
++                _ => return Err(StepError::Native),
+             }
+-            if self.occupied.is_set(candidate.cell) {
+-                if self.group == 2 && item.definite[minor].is_some() {
+-                    candidate.start[major] += 1;
+-                } else {
+-                    candidate.start[minor] += 1;
+-                }
+-                candidate = Candidate::new(candidate.start);
+-            } else if candidate.advance(item.span) {
+-                return Ok(Phase::Mark(Candidate::new(candidate.start)));
+-            }
+         }
+-        Ok(Phase::Probe(candidate))
+     }
+ }
+
++#[derive(Debug)]
++enum StepError {
++    Limit(LayoutRefusal),
++    Native,
++}
++impl From<k::LaserError> for StepError {
++    fn from(_: k::LaserError) -> Self {
++        Self::Native
++    }
++}
++
+ #[cfg(test)]
+ mod tests {
+     use super::*;
+--- a/layout/grid/src/repeat.rs
++++ b/layout/grid/src/repeat.rs
+@@ -3,6 +3,7 @@
+ #[allow(unused_imports)]
+ use crate::no_std_prelude::*;
+ use core::ops::Range;
++use laser_grid as k;
+
+ /// Count complete copies for resolving named placement against a known grid
+ /// constraint. Empty auto-fit tracks still have both of their lines.
+@@ -12,7 +13,7 @@
+     kind: &QuestionKind,
+     calc: &CalcTable,
+ ) -> Result<usize, LayoutRefusal> {
+-    let repeat = style
++    style
+         .grid_container
+         .auto_repeat
+         .get(axis)
+@@ -21,17 +22,19 @@
+     let geometry = BoxGeometry::new(style, kind, calc).map_err(LayoutRefusal::InvalidLength)?;
+     let mut plan = RepeatPlan::default();
+     while !plan.step(style, axis, &geometry, calc)? {}
+-    Ok(plan.expanded / repeat.tracks.len())
++    Ok(plan.0.copies as usize)
+ }
+
+ #[derive(Default)]
+-pub(crate) struct RepeatPlan {
+-    index: usize,
+-    explicit_size: i64,
+-    repeat_size: i64,
+-    expanded: usize,
+-}
++pub(crate) struct RepeatPlan(k::GridRepeat);
+
++const SINGLE: u32 = 1;
++const FIXED_WIDTH: u32 = 2;
++const REFUSE: u32 = 3;
++const REPEAT_WIDTH: u32 = 4;
++const COUNT: u32 = 5;
++const DONE: u32 = 6;
++
+ impl RepeatPlan {
+     pub fn step(
+         &mut self,
+@@ -44,60 +47,57 @@
+             return Ok(true);
+         };
+         let fixed = [&style.grid.columns, &style.grid.rows][axis];
+-        if repeat.at > fixed.len() || repeat.tracks.is_empty() {
+-            return Err(LayoutRefusal::UnsupportedSpace);
+-        }
+-        let room = MAX_GRID_TRACKS
+-            .checked_sub(fixed.len())
+-            .ok_or_else(placement::track_limit)?;
+-        if repeat.tracks.len() > room {
+-            return Err(placement::track_limit());
+-        }
+         let [min, max] = geometry.limits[axis];
+-        let ceiling = geometry.basis[axis].or((max != LayoutUnit::MAX).then_some(max));
+-        let limit = ceiling.or((min != LayoutUnit::ZERO).then_some(min));
++        let basis = geometry.basis[axis];
++        let request = k::grid_measure(
++            repeat.at as u64,
++            fixed.len() as u64,
++            repeat.tracks.len() as u64,
++            self.0.index,
++            basis.is_some(),
++            basis.unwrap_or_default().raw(),
++            min.raw(),
++            max.raw(),
++        )
++        .map_err(|_| LayoutRefusal::UnsupportedSpace)?;
++        let track = match request.action {
++            REFUSE => return Err(placement::track_limit()),
++            FIXED_WIDTH => Some(&fixed[request.index as usize]),
++            REPEAT_WIDTH => Some(&repeat.tracks[request.index as usize]),
++            SINGLE | COUNT => None,
++            _ => return Err(LayoutRefusal::UnsupportedSpace),
++        };
++        let limit = (request.action != SINGLE).then_some(LayoutUnit::from_raw(request.limit));
+         let gap = resolve_length(style.gap[axis], limit, calc)
+             .map_err(LayoutRefusal::InvalidLength)?
+-            .unwrap_or_default()
+-            .max(LayoutUnit::ZERO);
+-        let Some(limit) = limit else {
+-            self.expanded = repeat.tracks.len();
+-            return Ok(true);
+-        };
+-        let gap = i64::from(gap.raw());
+-        if let Some(track) = fixed.get(self.index) {
+-            self.explicit_size += tracks::counting_breadth(track, Some(limit), calc)
+-                .map_err(LayoutRefusal::InvalidLength)?
+-                + gap;
+-        } else if let Some(track) = repeat.tracks.get(self.index - fixed.len()) {
+-            let pixels = tracks::counting_breadth(track, Some(limit), calc)
+-                .map_err(LayoutRefusal::InvalidLength)?;
+-            self.repeat_size += pixels.max(64) + gap;
+-        } else {
+-            let free = i64::from(limit.raw()) + gap - self.explicit_size;
+-            let repetitions = if ceiling.is_some() {
+-                free / self.repeat_size
+-            } else {
+-                (free + self.repeat_size - 1) / self.repeat_size
+-            };
+-            let repetitions = repetitions.max(1) as usize;
+-            if repetitions > room / repeat.tracks.len() {
+-                return Err(placement::track_limit());
+-            }
+-            self.expanded = repetitions * repeat.tracks.len();
+-            return Ok(true);
++            .unwrap_or_default();
++        let pixels = track
++            .map(|t| tracks::counting_breadth(t, limit, calc))
++            .transpose()
++            .map_err(LayoutRefusal::InvalidLength)?
++            .unwrap_or_default();
++        match k::grid_repeat(
++            &mut self.0,
++            &request,
++            fixed.len() as u64,
++            repeat.tracks.len() as u64,
++            pixels,
++            gap.raw(),
++        ) {
++            Ok(DONE) => Ok(true),
++            Ok(FIXED_WIDTH | REPEAT_WIDTH) => Ok(false),
++            Ok(REFUSE) => Err(placement::track_limit()),
++            _ => Err(LayoutRefusal::UnsupportedSpace),
+         }
+-        self.index += 1;
+-        Ok(false)
+     }
+
+     pub fn count(&self, fixed: usize) -> usize {
+-        fixed + self.expanded
++        fixed + self.0.expanded as usize
+     }
+
+     pub fn fit_range(&self, repeat: Option<&GridAutoRepeat>) -> Option<Range<i64>> {
+         let repeat = repeat.filter(|r| r.fit)?;
+-        Some(repeat.at as i64..(repeat.at + self.expanded) as i64)
++        Some(repeat.at as i64..self.count(repeat.at) as i64)
+     }
+
+     pub fn track<'a>(
+@@ -106,15 +106,13 @@
+         fixed: &'a [GridTrackSize],
+         repeat: Option<&'a GridAutoRepeat>,
+     ) -> Option<&'a GridTrackSize> {
+-        let index = usize::try_from(index).ok()?;
+-        if let Some(repeat) = repeat.filter(|r| index >= r.at) {
+-            let repeated = index - repeat.at;
+-            if repeated < self.expanded {
+-                return repeat.tracks.get(repeated % repeat.tracks.len());
+-            }
+-            fixed.get(index - self.expanded)
++        let (at, tracks) = repeat.map_or((0, 0), |r| (r.at as u64, r.tracks.len() as u64));
++        let target = k::grid_track(index, at, self.0.expanded, tracks).ok()?;
++        let row = if target.repeated {
++            &repeat?.tracks[..]
+         } else {
+-            fixed.get(index)
+-        }
++            fixed
++        };
++        row.get(usize::try_from(target.index).ok()?)
+     }
+ }
+--- a/layout/grid/src/named_lines.rs
++++ b/layout/grid/src/named_lines.rs
+@@ -3,6 +3,7 @@
+ use crate::no_std_prelude::*;
+ use alloc::collections::BTreeMap;
+ use exact_layout::GridLine;
++use laser_grid as k;
+
+ /// Named lines in an explicit track list, supporting multi-occurrence names,
+ /// negative indices, `span <n> <ident>`, and implicit unknown-line fallback
+@@ -64,22 +65,8 @@
+                 continue;
+             }
+             previous_group = false;
+-            let mut parens = 0usize;
+-            let mut end = rest.len();
+-            for (at, ch) in rest.char_indices() {
+-                match ch {
+-                    '(' => parens += 1,
+-                    ')' => parens = parens.checked_sub(1).ok_or("grid-line")?,
+-                    '[' | ']' if parens != 0 && repetitions.is_none() => return Err("grid-line"),
+-                    '[' | '\t' | '\n' | '\r' | '\u{c}' | ' ' if parens == 0 => {
+-                        end = at;
+-                        break;
+-                    }
+-                    ']' if parens == 0 => return Err("grid-line"),
+-                    _ => (),
+-                }
+-            }
+-            if parens != 0 {
++            let end = token_end(rest, repetitions.is_some())?;
++            if end == 0 {
+                 return Err("grid-line");
+             }
+             let token = &rest[..end];
+@@ -121,8 +108,13 @@
+     }
+
+     fn append_repeat(&mut self, group: &Self, copies: usize) -> Result<(), &'static str> {
+-        let room = crate::MAX_GRID_TRACKS - self.explicit_tracks as usize;
+-        if copies == 0 || copies > room / group.explicit_tracks as usize {
++        let expanded = k::grid_expand(
++            self.explicit_tracks as u64,
++            group.explicit_tracks as u64,
++            copies as u64,
++        )
++        .map_err(|_| "grid-line")?;
++        if expanded == 0 {
+             return Err("grid-line");
+         }
+         for (name, lines) in &group.lines {
+@@ -137,7 +129,7 @@
+                 }
+             }
+         }
+-        self.explicit_tracks += copies as i32 * group.explicit_tracks;
++        self.explicit_tracks += expanded as i32;
+         Ok(())
+     }
+
+@@ -155,7 +147,7 @@
+         if width == 0 || cells.iter().any(|row| row.len() != width) {
+             return Err("grid-area");
+         }
+-        let mut bounds: BTreeMap<&str, ([usize; 4], usize)> = BTreeMap::new();
++        let mut bounds: BTreeMap<&str, k::GridArea> = BTreeMap::new();
+         for (r, row) in cells.iter().enumerate() {
+             for (c, &name) in row.iter().enumerate() {
+                 if name.chars().all(|ch| ch == '.') {
+@@ -164,25 +156,24 @@
+                 if !valid_name(name) {
+                     return Err("grid-area");
+                 }
+-                let (b, count) = bounds.entry(name).or_insert(([r, r + 1, c, c + 1], 0));
+-                *b = [b[0].min(r), b[1].max(r + 1), b[2].min(c), b[3].max(c + 1)];
+-                *count += 1;
++                if !k::grid_enclose(bounds.entry(name).or_default(), r as u64, c as u64)
++                    .map_err(|_| "grid-area")?
++                {
++                    return Err("grid-area");
++                }
+             }
+         }
+         let mut lines = [
+             Self::default().with_explicit_tracks(rows.len()),
+             Self::default().with_explicit_tracks(width),
+         ];
+-        for (&name, &([r0, r1, c0, c1], count)) in &bounds {
+-            // Every cell holds at most one area name and all occurrences of `name`
+-            // lie inside its bounding box, so `count == (r1 - r0) * (c1 - c0)` holds
+-            // if and only if `name` fills its exact rectangle with no holes.
+-            let area = (r1 - r0).checked_mul(c1 - c0).ok_or("grid-area")?;
+-            if count != area {
++        for (&name, b) in &bounds {
++            if !k::grid_rectangle(b).map_err(|_| "grid-area")? {
+                 return Err("grid-area");
+             }
++            let k::GridArea { r0, r1, c0, c1, .. } = *b;
+             for (axis, [start, end]) in [[r0, r1], [c0, c1]].into_iter().enumerate() {
+-                let line = |at: usize| i32::try_from(at + 1).map_err(|_| "grid-area");
++                let line = |at: u64| i32::try_from(at + 1).map_err(|_| "grid-area");
+                 lines[axis]
+                     .lines
+                     .entry(format!("{name}-start"))
+@@ -234,47 +225,10 @@
+         explicit_tracks: i32,
+         allow_unknown: bool,
+     ) -> Result<GridLine, &'static str> {
+-        if nth == 0 {
+-            return Err("grid-line");
+-        }
+         let tracks = explicit_tracks.max(self.explicit_tracks);
+-        let list = self.named_lines(name);
+-        if nth > 0 {
+-            let idx = (nth - 1) as usize;
+-            if let Some(&line) = list.get(idx) {
+-                return Ok(GridLine::Line(line));
+-            }
+-            if !allow_unknown {
+-                return Err("grid-line");
+-            }
+-            let list_len = i32::try_from(list.len()).map_err(|_| "grid-line")?;
+-            let remaining = nth.checked_sub(list_len).ok_or("grid-line")?;
+-            // Implicit lines start at explicit_tracks + 2 (line explicit_tracks + 1 is explicit end).
+-            let line = tracks
+-                .checked_add(1)
+-                .and_then(|v| v.checked_add(remaining))
+-                .ok_or("grid-line")?;
+-            Ok(GridLine::Line(line))
+-        } else {
+-            let abs_nth = nth.checked_neg().ok_or("grid-line")?;
+-            let from_end = abs_nth as usize;
+-            if from_end <= list.len() {
+-                return Ok(GridLine::Line(list[list.len() - from_end]));
+-            }
+-            if !allow_unknown {
+-                return Err("grid-line");
+-            }
+-            let list_len = i32::try_from(list.len()).map_err(|_| "grid-line")?;
+-            let remaining = abs_nth.checked_sub(list_len).ok_or("grid-line")?;
+-            // Negative implicit lines count backward from explicit line 1:
+-            // `-1` in `GridLine::Line` is explicit end (`tracks + 1`), so explicit line 1 is
+-            // `-(tracks + 1)` and implicit line before it is `-(tracks + 1) - remaining`.
+-            let neg = tracks
+-                .checked_add(1)
+-                .and_then(|v| v.checked_add(remaining))
+-                .and_then(i32::checked_neg)
+-                .ok_or("grid-line")?;
+-            Ok(GridLine::Line(neg))
++        match k::grid_nth(self.named_lines(name), nth, tracks, allow_unknown) {
++            Ok(0) | Err(_) => Err("grid-line"),
++            Ok(line) => Ok(GridLine::Line(line)),
+         }
+     }
+
+@@ -288,62 +242,10 @@
+         forward: bool,
+         explicit_tracks: i32,
+     ) -> Result<GridLine, &'static str> {
+-        if span_count <= 0 {
+-            return Err("grid-line");
+-        }
+         let tracks = explicit_tracks.max(self.explicit_tracks);
+-        // Normalize anchor to positive 1-based explicit grid line coordinates:
+-        // explicit lines are 1..=(tracks + 1). Negative anchor `-k` maps to `(tracks + 2) - k`.
+-        let pos_anchor = if anchor > 0 {
+-            anchor
+-        } else {
+-            tracks
+-                .checked_add(2)
+-                .and_then(|v| v.checked_add(anchor))
+-                .ok_or("grid-line")?
+-        };
+-        let list = self.named_lines(name);
+-        if forward {
+-            let mut rem = span_count;
+-            for &line in list {
+-                if line > pos_anchor {
+-                    rem -= 1;
+-                    if rem == 0 {
+-                        let diff = line.checked_sub(pos_anchor).ok_or("grid-line")?;
+-                        return Ok(GridLine::Span(
+-                            u32::try_from(diff).map_err(|_| "grid-line")?,
+-                        ));
+-                    }
+-                }
+-            }
+-            // Implicit lines starting at max(tracks + 2, pos_anchor + 1).
+-            let tracks_end = tracks.checked_add(2).ok_or("grid-line")?;
+-            let next_anchor = pos_anchor.checked_add(1).ok_or("grid-line")?;
+-            let first_implicit = tracks_end.max(next_anchor);
+-            let target = first_implicit.checked_add(rem - 1).ok_or("grid-line")?;
+-            let diff = target.checked_sub(pos_anchor).ok_or("grid-line")?;
+-            let span = u32::try_from(diff).map_err(|_| "grid-line")?;
+-            Ok(GridLine::Span(span))
+-        } else {
+-            let mut rem = span_count;
+-            for &line in list.iter().rev() {
+-                if line < pos_anchor {
+-                    rem -= 1;
+-                    if rem == 0 {
+-                        let diff = pos_anchor.checked_sub(line).ok_or("grid-line")?;
+-                        return Ok(GridLine::Span(
+-                            u32::try_from(diff).map_err(|_| "grid-line")?,
+-                        ));
+-                    }
+-                }
+-            }
+-            // Implicit lines below explicit line 1: 0, -1, -2, ... (or below pos_anchor).
+-            let prev_anchor = pos_anchor.checked_sub(1).ok_or("grid-line")?;
+-            let first_implicit = 0i32.min(prev_anchor);
+-            let target = first_implicit.checked_sub(rem - 1).ok_or("grid-line")?;
+-            let diff = pos_anchor.checked_sub(target).ok_or("grid-line")?;
+-            let span = u32::try_from(diff).map_err(|_| "grid-line")?;
+-            Ok(GridLine::Span(span))
++        match k::grid_span(self.named_lines(name), anchor, span_count, tracks, forward) {
++            Ok(n) if n > 0 => Ok(GridLine::Span(n as u32)),
++            _ => Err("grid-line"),
+         }
+     }
+
+@@ -374,56 +276,42 @@
+         let tracks = i32::try_from(explicit_tracks)
+             .unwrap_or(i32::MAX)
+             .max(self.explicit_tracks);
+-        let parsed = [parse_raw_line(raw[0])?, parse_raw_line(raw[1])?];
+-        // Both sides span -> second span is ignored and treated as `auto` (CSS Grid 2 §8.3).
+-        let (p0, p1) = match (parsed[0], parsed[1]) {
+-            (
+-                RawLine::Span(_) | RawLine::SpanNamed(_, _),
+-                RawLine::Span(_) | RawLine::SpanNamed(_, _),
+-            ) => (parsed[0], RawLine::Auto),
+-            pair => pair,
++        let (a, x) = parse_raw_line(raw[0])?;
++        let (b, y) = parse_raw_line(raw[1])?;
++        let area = |token: k::GridRaw, name: &str, suffix: &str| {
++            if token.kind != 6 {
++                return 0;
++            }
++            self.named_lines(&format!("{name}-{suffix}"))
++                .first()
++                .copied()
++                .unwrap_or_default()
+         };
+-        let resolve_definite =
+-            |p: RawLine<'_>, end: bool| -> Result<Option<GridLine>, &'static str> {
+-                match p {
+-                    RawLine::Auto => Ok(Some(GridLine::Auto)),
+-                    RawLine::Number(n) => Ok(Some(GridLine::Line(n))),
+-                    RawLine::Span(n) => Ok(Some(GridLine::Span(n))),
+-                    RawLine::Ident(name) => {
+-                        let implicit = format!("{name}-{}", if end { "end" } else { "start" });
+-                        if let Some(&line) = self.lines.get(&implicit).and_then(|v| v.first()) {
+-                            return Ok(Some(GridLine::Line(line)));
+-                        }
+-                        self.resolve_nth(name, 1, tracks, allow_unknown).map(Some)
+-                    }
+-                    RawLine::NumberIdent(n, name) => {
+-                        self.resolve_nth(name, n, tracks, allow_unknown).map(Some)
+-                    }
+-                    RawLine::SpanNamed(_, _) => Ok(None),
+-                }
+-            };
+-        let d0 = resolve_definite(p0, false)?;
+-        let d1 = resolve_definite(p1, true)?;
+-        match (d0, d1, p0, p1) {
+-            (Some(a), Some(b), _, _) => Ok([a, b]),
+-            (Some(GridLine::Line(anchor)), None, _, RawLine::SpanNamed(cnt, name)) => {
+-                let span = self.resolve_span_from(anchor, cnt, name, true, tracks)?;
+-                Ok([GridLine::Line(anchor), span])
++        let lines = |token: k::GridRaw, name: &str| {
++            if token.slot == 0 {
++                &[][..]
++            } else {
++                self.named_lines(name)
+             }
+-            (None, Some(GridLine::Line(anchor)), RawLine::SpanNamed(cnt, name), _) => {
+-                let span = self.resolve_span_from(anchor, cnt, name, false, tracks)?;
+-                Ok([span, GridLine::Line(anchor)])
+-            }
+-            // Auto-placed item with `span <n> <ident>` only: CSS Grid §8.3.1 treats
+-            // a named span without a definite opposite line as `span 1`.
+-            (None, Some(GridLine::Auto), RawLine::SpanNamed(_, _), _) => {
+-                Ok([GridLine::Span(1), GridLine::Auto])
+-            }
+-            (Some(GridLine::Auto), None, _, RawLine::SpanNamed(_, _)) => {
+-                Ok([GridLine::Auto, GridLine::Span(1)])
+-            }
++        };
++        let pair = k::grid_pair(
++            a,
++            b,
++            lines(a, x),
++            lines(b, y),
++            area(a, x, "start"),
++            area(b, y, "end"),
++            tracks,
++            allow_unknown,
++        )
++        .map_err(|_| "grid-line")?;
++        let line = |kind, n| match kind {
++            0 => Ok(GridLine::Auto),
++            1 => Ok(GridLine::Line(i32::try_from(n).map_err(|_| "grid-line")?)),
++            2 => Ok(GridLine::Span(u32::try_from(n).map_err(|_| "grid-line")?)),
+             _ => Err("grid-line"),
+-        }
++        };
++        Ok([line(pair.left, pair.a)?, line(pair.right, pair.b)?])
+     }
+
+     #[inline]
+@@ -442,86 +330,68 @@
+     }
+ }
+
+-#[derive(Clone, Copy)]
+-enum RawLine<'a> {
+-    Auto,
+-    Number(i32),
+-    Ident(&'a str),
+-    NumberIdent(i32, &'a str),
+-    Span(u32),
+-    SpanNamed(i32, &'a str),
++// Keep scanner slices bounded without imposing the ABI length on strings.
++const WINDOW: usize = 64 * 1024;
++fn token_end(text: &str, repeated: bool) -> Result<usize, &'static str> {
++    let mut depth = 0;
++    let mut offset = 0;
++    for bytes in text.as_bytes().chunks(WINDOW) {
++        let part = k::grid_token(bytes, repeated, depth).map_err(|_| "grid-line")?;
++        if !part.valid {
++            return Err("grid-line");
++        }
++        offset += part.end as usize;
++        depth = part.level;
++        if (part.end as usize) < bytes.len() {
++            break;
++        }
++    }
++    if depth != 0 {
++        return Err("grid-line");
++    }
++    Ok(offset)
+ }
+
+-fn parse_raw_line(value: &str) -> Result<RawLine<'_>, &'static str> {
+-    let words: Vec<&str> = value.split_ascii_whitespace().collect();
+-    match words.as_slice() {
+-        ["auto"] => Ok(RawLine::Auto),
+-        [w] => {
+-            if let Ok(n) = w.parse::<i32>() {
+-                (n != 0).then_some(RawLine::Number(n)).ok_or("grid-line")
+-            } else if valid_name(w) {
+-                Ok(RawLine::Ident(w))
+-            } else {
+-                Err("grid-line")
+-            }
+-        }
+-        ["span", a] => {
+-            if let Ok(n) = a.parse::<u32>() {
+-                (n > 0).then_some(RawLine::Span(n)).ok_or("grid-line")
+-            } else if valid_name(a) {
+-                Ok(RawLine::SpanNamed(1, a))
+-            } else {
+-                Err("grid-line")
+-            }
+-        }
+-        [a, "span"] => {
+-            if let Ok(n) = a.parse::<u32>() {
+-                (n > 0).then_some(RawLine::Span(n)).ok_or("grid-line")
+-            } else if valid_name(a) {
+-                Ok(RawLine::SpanNamed(1, a))
+-            } else {
+-                Err("grid-line")
+-            }
+-        }
+-        ["span", a, b] => {
+-            if let (Ok(n), true) = (a.parse::<i32>(), valid_name(b)) {
+-                (n > 0)
+-                    .then_some(RawLine::SpanNamed(n, b))
+-                    .ok_or("grid-line")
+-            } else if let (true, Ok(n)) = (valid_name(a), b.parse::<i32>()) {
+-                (n > 0)
+-                    .then_some(RawLine::SpanNamed(n, a))
+-                    .ok_or("grid-line")
+-            } else {
+-                Err("grid-line")
+-            }
+-        }
+-        [a, b] => {
+-            if let (Ok(n), true) = (a.parse::<i32>(), valid_name(b)) {
+-                (n != 0)
+-                    .then_some(RawLine::NumberIdent(n, b))
+-                    .ok_or("grid-line")
+-            } else if let (true, Ok(n)) = (valid_name(a), b.parse::<i32>()) {
+-                (n != 0)
+-                    .then_some(RawLine::NumberIdent(n, a))
+-                    .ok_or("grid-line")
+-            } else {
+-                Err("grid-line")
+-            }
+-        }
+-        _ => Err("grid-line"),
++fn parse_raw_line(value: &str) -> Result<(k::GridRaw, &str), &'static str> {
++    let mut parts = value.split_ascii_whitespace();
++    let words: [_; 3] = core::array::from_fn(|_| parts.next().unwrap_or(""));
++    if parts.next().is_some() {
++        return Err("grid-line");
+     }
++    let [a, b, c] = words.map(|w| {
++        let (kind, value) = match w {
++            "" => (0, 0),
++            "auto" => (1, 0),
++            "span" => (2, 0),
++            _ => match w.parse::<i64>() {
++                Ok(v) => (3, v),
++                Err(_) if valid_name(w) => (4, 0),
++                Err(_) => (5, 0),
++            },
++        };
++        k::GridEdge { kind, value }
++    });
++    let raw = k::grid_parse(a, b, c).map_err(|_| "grid-line")?;
++    if raw.kind == 5 {
++        return Err("grid-line");
++    }
++    let name = match raw.slot {
++        0 => "",
++        i => *words.get((i - 1) as usize).ok_or("grid-line")?,
++    };
++    Ok((raw, name))
+ }
+
+ /// The ASCII subset of CSS Grid line names. Keywords are insensitive to
+ /// case, while custom identifiers retain their spelling.
+ pub fn valid_name(name: &str) -> bool {
+     const RESERVED: &str = "auto span default initial inherit unset revert revert-layer";
+-    let mut chars = name.strip_prefix('-').unwrap_or(name).chars();
+-    chars
+-        .next()
+-        .is_some_and(|ch| ch.is_ascii_alphabetic() || matches!(ch, '_' | '-'))
+-        && chars.all(|ch| ch.is_ascii_alphanumeric() || matches!(ch, '_' | '-'))
++    !name.is_empty()
++        && name
++            .as_bytes()
++            .chunks(WINDOW)
++            .enumerate()
++            .all(|(i, bytes)| k::grid_identifier(bytes, i == 0).unwrap_or(false))
+         && !RESERVED
+             .split_ascii_whitespace()
+             .any(|key| key.eq_ignore_ascii_case(name))

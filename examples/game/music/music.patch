@@ -1,0 +1,899 @@
+--- a/music/src/codec.rs
++++ b/music/src/codec.rs
+@@ -7,18 +7,8 @@
+ /// Fixed header size in bytes (`EXM1` magic + metadata).
+ pub const EXM1_HEADER_BYTES: usize = 40;
+
+-const MAGIC: [u8; 4] = *b"EXM1";
++use game_k::exm1 as k;
+
+-const INDEX_TABLE: [i32; 16] = [-1, -1, -1, -1, 2, 4, 6, 8, -1, -1, -1, -1, 2, 4, 6, 8];
+-
+-const STEP_TABLE: [i32; 89] = [
+-    7, 8, 9, 10, 11, 12, 13, 14, 16, 17, 19, 21, 23, 25, 28, 31, 34, 37, 41, 45, 50, 55, 60, 66,
+-    73, 80, 88, 97, 107, 118, 130, 143, 157, 173, 190, 209, 230, 253, 279, 307, 337, 371, 408, 449,
+-    494, 544, 598, 658, 724, 796, 876, 963, 1060, 1166, 1282, 1411, 1552, 1707, 1878, 2066, 2272,
+-    2499, 2749, 3024, 3327, 3660, 4026, 4428, 4871, 5358, 5894, 6484, 7132, 7845, 8630, 9493,
+-    10442, 11487, 12635, 13899, 15289, 16818, 18500, 20350, 22385, 24623, 27086, 29794, 32767,
+-];
+-
+ /// Codec validation and decoding refusals.
+ #[derive(Clone, Debug, PartialEq, Eq)]
+ pub enum BlockError {
+@@ -58,11 +48,7 @@
+ impl Exm1Header {
+     /// Fixed byte stride of one encoded block for O(1) seeking.
+     pub fn block_bytes(&self) -> usize {
+-        if self.channels == 1 {
+-            4 + 512
+-        } else {
+-            8 + (BLOCK_FRAMES - 1)
+-        }
++        k::game_music_stride(u32::from(self.channels)).unwrap() as usize
+     }
+
+     /// Byte slice of block `index` inside the full `EXM1` blob.
+@@ -73,314 +59,108 @@
+                 count: self.block_count,
+             });
+         }
+-        let stride = self.block_bytes();
+-        let idx = usize::try_from(index).map_err(|_| BlockError::Truncated)?;
+-        let start = idx
+-            .checked_mul(stride)
+-            .and_then(|offset| EXM1_HEADER_BYTES.checked_add(offset))
+-            .ok_or(BlockError::Truncated)?;
+-        let end = start.checked_add(stride).ok_or(BlockError::Truncated)?;
+-        blob.get(start..end).ok_or(BlockError::Truncated)
++        let at = k::game_music_offset(index, u32::from(self.channels), blob.len() as u64).unwrap();
++        if at == 0 {
++            return Err(BlockError::Truncated);
++        }
++        let at = at as usize;
++        Ok(&blob[at..at + self.block_bytes()])
+     }
+
+     /// Valid frame count in block `index` (trims partial final block).
+     pub fn valid_frames(&self, index: u32) -> usize {
+-        let base = u64::from(index) * (BLOCK_FRAMES as u64);
+-        self.total_frames
+-            .saturating_sub(base)
+-            .min(BLOCK_FRAMES as u64) as usize
++        k::game_music_valid(self.total_frames, index).unwrap() as usize
+     }
+ }
+
+-fn validate_meta(meta: TrackMeta, total_frames: u64) -> Result<(), BlockError> {
+-    if meta.channels != 1 && meta.channels != 2 {
+-        return Err(BlockError::InvalidChannels(meta.channels));
++fn checked(h: k::MusicHeader) -> Result<Exm1Header, BlockError> {
++    let channels = h.channels as u16;
++    match h.error {
++        0 => Ok(Exm1Header {
++            channels,
++            sample_rate: h.rate,
++            total_frames: h.total,
++            loop_start_frame: h.start,
++            loop_end_frame: h.end,
++            frames_per_bar: h.bar,
++            block_count: h.blocks,
++        }),
++        1 => Err(BlockError::Truncated),
++        2 => Err(BlockError::BadMagic),
++        3 => Err(BlockError::InvalidChannels(channels)),
++        4 => Err(BlockError::InvalidRate),
++        5 => Err(BlockError::InvalidBarFrames),
++        _ => Err(BlockError::InvalidLoop {
++            start: h.start,
++            end: h.end,
++            total: h.total,
++        }),
+     }
+-    if meta.sample_rate == 0 {
+-        return Err(BlockError::InvalidRate);
+-    }
+-    if meta.frames_per_bar == 0 {
+-        return Err(BlockError::InvalidBarFrames);
+-    }
+-    if total_frames == 0
+-        || meta.loop_start_frame >= meta.loop_end_frame
+-        || meta.loop_end_frame > total_frames
+-    {
+-        return Err(BlockError::InvalidLoop {
+-            start: meta.loop_start_frame,
+-            end: meta.loop_end_frame,
+-            total: total_frames,
+-        });
+-    }
+-    Ok(())
+ }
+
+-fn f32_to_i16(x: f32) -> i16 {
+-    let clamped = if x.is_finite() {
+-        x.clamp(-1.0, 1.0)
+-    } else {
+-        0.0
+-    };
+-    let scaled = exact_game_core::math::round(clamped * 32767.0) as i32;
+-    scaled.clamp(i32::from(i16::MIN), i32::from(i16::MAX)) as i16
+-}
+-
+-fn ima_step_decode(nibble: u8, pred: &mut i32, idx: &mut i32) -> i16 {
+-    let step = STEP_TABLE[*idx as usize];
+-    let mut diff = step >> 3;
+-    if nibble & 4 != 0 {
+-        diff += step;
+-    }
+-    if nibble & 2 != 0 {
+-        diff += step >> 1;
+-    }
+-    if nibble & 1 != 0 {
+-        diff += step >> 2;
+-    }
+-    if nibble & 8 != 0 {
+-        *pred -= diff;
+-    } else {
+-        *pred += diff;
+-    }
+-    *pred = (*pred).clamp(i32::from(i16::MIN), i32::from(i16::MAX));
+-    *idx = (*idx + INDEX_TABLE[(nibble & 0x0F) as usize]).clamp(0, 88);
+-    *pred as i16
+-}
+-
+-fn ima_step_encode(sample: i16, pred: &mut i32, idx: &mut i32) -> u8 {
+-    let step = STEP_TABLE[*idx as usize];
+-    let mut diff = i32::from(sample) - *pred;
+-    let mut nibble = 0u8;
+-    if diff < 0 {
+-        nibble = 8;
+-        diff = -diff;
+-    }
+-    let mut delta = step >> 3;
+-    if diff >= step {
+-        nibble |= 4;
+-        diff -= step;
+-        delta += step;
+-    }
+-    if diff >= (step >> 1) {
+-        nibble |= 2;
+-        diff -= step >> 1;
+-        delta += step >> 1;
+-    }
+-    if diff >= (step >> 2) {
+-        nibble |= 1;
+-        delta += step >> 2;
+-    }
+-    if nibble & 8 != 0 {
+-        *pred -= delta;
+-    } else {
+-        *pred += delta;
+-    }
+-    *pred = (*pred).clamp(i32::from(i16::MIN), i32::from(i16::MAX));
+-    *idx = (*idx + INDEX_TABLE[nibble as usize]).clamp(0, 88);
+-    nibble
+-}
+-
+-/// Encodes interleaved `f32` samples (`samples.len() == total_frames * channels`)
+-/// into a canonical `EXM1` byte stream.
++/// Encodes interleaved samples. Rust allocates the output, K carries
++/// the predictor index between sequential 1024-frame blocks.
+ pub fn encode_exm1(samples: &[f32], meta: TrackMeta) -> Result<Vec<u8>, BlockError> {
+-    if meta.channels != 1 && meta.channels != 2 {
++    let ch = usize::from(meta.channels);
++    if !matches!(ch, 1 | 2) {
+         return Err(BlockError::InvalidChannels(meta.channels));
+     }
+-    let ch = usize::from(meta.channels);
+     if !samples.len().is_multiple_of(ch) {
+         return Err(BlockError::Truncated);
+     }
+-    let total_frames = (samples.len() / ch) as u64;
+-    validate_meta(meta, total_frames)?;
+-
+-    let block_count = u32::try_from(total_frames.div_ceil(BLOCK_FRAMES as u64)).map_err(|_| {
+-        BlockError::InvalidLoop {
+-            start: meta.loop_start_frame,
+-            end: meta.loop_end_frame,
+-            total: total_frames,
+-        }
+-    })?;
+-    let header = Exm1Header {
+-        channels: meta.channels,
+-        sample_rate: meta.sample_rate,
+-        total_frames,
+-        loop_start_frame: meta.loop_start_frame,
+-        loop_end_frame: meta.loop_end_frame,
+-        frames_per_bar: meta.frames_per_bar,
+-        block_count,
+-    };
+-
+-    let mut out =
+-        Vec::with_capacity(EXM1_HEADER_BYTES + (block_count as usize) * header.block_bytes());
+-    out.extend_from_slice(&MAGIC);
+-    out.extend_from_slice(&header.channels.to_le_bytes());
+-    out.extend_from_slice(&0u16.to_le_bytes());
+-    out.extend_from_slice(&header.sample_rate.to_le_bytes());
+-    out.extend_from_slice(&header.total_frames.to_le_bytes());
+-    out.extend_from_slice(&header.loop_start_frame.to_le_bytes());
+-    out.extend_from_slice(&header.loop_end_frame.to_le_bytes());
+-    out.extend_from_slice(&header.frames_per_bar.to_le_bytes());
+-
+-    let initial_idx = |c: usize| -> i32 {
+-        let s0 = samples.get(c).copied().map_or(0, f32_to_i16);
+-        let s1 = samples.get(ch + c).copied().map_or(s0, f32_to_i16);
+-        let target = (i32::from(s1) - i32::from(s0)).abs();
+-        STEP_TABLE
+-            .iter()
+-            .position(|&step| step >= target)
+-            .unwrap_or(88) as i32
+-    };
+-    let mut idx_l = initial_idx(0);
+-    let mut idx_r = if ch == 2 { initial_idx(1) } else { 0 };
+-    for b in 0..block_count {
+-        let base_frame = (b as usize) * BLOCK_FRAMES;
+-        let sample_at = |frame: usize, c: usize| -> i16 {
+-            let i = (base_frame + frame) * ch + c;
+-            samples.get(i).copied().map_or(0, f32_to_i16)
+-        };
+-        if ch == 1 {
+-            let p0 = sample_at(0, 0);
+-            let mut pred = i32::from(p0);
+-            out.extend_from_slice(&p0.to_le_bytes());
+-            out.push(idx_l as u8);
+-            out.push(0);
+-            let mut pair = 0u8;
+-            for f in 1..BLOCK_FRAMES {
+-                let nib = ima_step_encode(sample_at(f, 0), &mut pred, &mut idx_l);
+-                if (f - 1) % 2 == 0 {
+-                    pair = nib & 0x0F;
+-                } else {
+-                    out.push(pair | ((nib & 0x0F) << 4));
+-                }
+-            }
+-            // Frame 1023 (index 1022 in nibbles) is even -> flush with high nibble 0.
+-            out.push(pair);
+-        } else {
+-            let l0 = sample_at(0, 0);
+-            let r0 = sample_at(0, 1);
+-            let mut pred_l = i32::from(l0);
+-            let mut pred_r = i32::from(r0);
+-            out.extend_from_slice(&l0.to_le_bytes());
+-            out.push(idx_l as u8);
+-            out.push(0);
+-            out.extend_from_slice(&r0.to_le_bytes());
+-            out.push(idx_r as u8);
+-            out.push(0);
+-            for f in 1..BLOCK_FRAMES {
+-                let nl = ima_step_encode(sample_at(f, 0), &mut pred_l, &mut idx_l);
+-                let nr = ima_step_encode(sample_at(f, 1), &mut pred_r, &mut idx_r);
+-                out.push((nl & 0x0F) | ((nr & 0x0F) << 4));
+-            }
+-        }
++    let h = k::game_music_meta(
++        ch as u32,
++        meta.sample_rate,
++        meta.frames_per_bar,
++        (samples.len() / ch) as u64,
++        meta.loop_start_frame,
++        meta.loop_end_frame,
++    )
++    .unwrap();
++    let header = checked(h)?;
++    let stride = header.block_bytes();
++    let mut out = vec![0; EXM1_HEADER_BYTES + header.block_count as usize * stride];
++    assert!(k::game_music_header(&h, &mut out[..EXM1_HEADER_BYTES]).unwrap());
++    let mut state = 0xffff;
++    for (src, dst) in samples
++        .chunks(ch * BLOCK_FRAMES)
++        .zip(out[EXM1_HEADER_BYTES..].chunks_exact_mut(stride))
++    {
++        state = k::game_music_encode(src, dst, ch as u32, state).unwrap();
++        assert_ne!(state, u32::MAX);
+     }
+     Ok(out)
+ }
+
+-/// Parses and validates an `EXM1` header from `bytes`.
++/// Only the fixed-size header is inspected, including for a large blob.
+ pub fn parse_exm1_header(bytes: &[u8]) -> Result<Exm1Header, BlockError> {
+-    if bytes.len() < EXM1_HEADER_BYTES {
+-        return Err(BlockError::Truncated);
+-    }
+-    if bytes[0..4] != MAGIC {
+-        return Err(BlockError::BadMagic);
+-    }
+-    let channels = u16::from_le_bytes([bytes[4], bytes[5]]);
+-    let sample_rate = u32::from_le_bytes([bytes[8], bytes[9], bytes[10], bytes[11]]);
+-    let total_frames = u64::from_le_bytes(bytes[12..20].try_into().unwrap());
+-    let loop_start_frame = u64::from_le_bytes(bytes[20..28].try_into().unwrap());
+-    let loop_end_frame = u64::from_le_bytes(bytes[28..36].try_into().unwrap());
+-    let frames_per_bar = u32::from_le_bytes(bytes[36..40].try_into().unwrap());
+-    validate_meta(
+-        TrackMeta {
+-            channels,
+-            sample_rate,
+-            loop_start_frame,
+-            loop_end_frame,
+-            frames_per_bar,
+-        },
+-        total_frames,
+-    )?;
+-    let block_count = u32::try_from(total_frames.div_ceil(BLOCK_FRAMES as u64)).map_err(|_| {
+-        BlockError::InvalidLoop {
+-            start: loop_start_frame,
+-            end: loop_end_frame,
+-            total: total_frames,
+-        }
+-    })?;
+-    Ok(Exm1Header {
+-        channels,
+-        sample_rate,
+-        total_frames,
+-        loop_start_frame,
+-        loop_end_frame,
+-        frames_per_bar,
+-        block_count,
+-    })
++    checked(k::game_music_parse(&bytes[..bytes.len().min(EXM1_HEADER_BYTES)]).unwrap())
+ }
+
+-/// Decodes one `EXM1` block into interleaved stereo `out_stereo` (`>= valid_frames * 2`),
+-/// performing zero heap allocations and returning the number of valid stereo frames written.
++/// Decode one seekable block without allocating. A block after the final
++/// frame still validates its indices and writes no samples.
+ pub fn decode_exm1_block(
+     header: &Exm1Header,
+     block_index: u32,
+     block_bytes: &[u8],
+     out_stereo: &mut [f32],
+ ) -> Result<usize, BlockError> {
+-    if block_bytes.len() != header.block_bytes() {
++    if block_bytes.len() > 1031 {
+         return Err(BlockError::Truncated);
+     }
+     let valid = header.valid_frames(block_index);
+-    if out_stereo.len() < valid * 2 {
+-        return Err(BlockError::BufferTooSmall);
++    let n = out_stereo.len().min(BLOCK_FRAMES * 2);
++    match k::game_music_decode(
++        block_bytes,
++        &mut out_stereo[..n],
++        u32::from(header.channels),
++        valid as u32,
++    )
++    .unwrap()
++    {
++        0 => Ok(valid),
++        1 => Err(BlockError::Truncated),
++        2 => Err(BlockError::BufferTooSmall),
++        code => Err(BlockError::CorruptStepIndex(code as u8)),
+     }
+-    const SCALE: f32 = 1.0 / 32768.0;
+-    if header.channels == 1 {
+-        let p0 = i16::from_le_bytes([block_bytes[0], block_bytes[1]]);
+-        let idx_u8 = block_bytes[2];
+-        if idx_u8 > 88 {
+-            return Err(BlockError::CorruptStepIndex(idx_u8));
+-        }
+-        let mut pred = i32::from(p0);
+-        let mut idx = i32::from(idx_u8);
+-        if valid > 0 {
+-            let v = (p0 as f32) * SCALE;
+-            out_stereo[0] = v;
+-            out_stereo[1] = v;
+-        }
+-        for f in 1..valid {
+-            let b = block_bytes[4 + (f - 1) / 2];
+-            let nib = if (f - 1) % 2 == 0 { b & 0x0F } else { b >> 4 };
+-            let s = ima_step_decode(nib, &mut pred, &mut idx);
+-            let v = (s as f32) * SCALE;
+-            out_stereo[f * 2] = v;
+-            out_stereo[f * 2 + 1] = v;
+-        }
+-    } else {
+-        let l0 = i16::from_le_bytes([block_bytes[0], block_bytes[1]]);
+-        let il_u8 = block_bytes[2];
+-        let r0 = i16::from_le_bytes([block_bytes[4], block_bytes[5]]);
+-        let ir_u8 = block_bytes[6];
+-        if il_u8 > 88 {
+-            return Err(BlockError::CorruptStepIndex(il_u8));
+-        }
+-        if ir_u8 > 88 {
+-            return Err(BlockError::CorruptStepIndex(ir_u8));
+-        }
+-        let mut pred_l = i32::from(l0);
+-        let mut idx_l = i32::from(il_u8);
+-        let mut pred_r = i32::from(r0);
+-        let mut idx_r = i32::from(ir_u8);
+-        if valid > 0 {
+-            out_stereo[0] = (l0 as f32) * SCALE;
+-            out_stereo[1] = (r0 as f32) * SCALE;
+-        }
+-        for f in 1..valid {
+-            let b = block_bytes[8 + (f - 1)];
+-            let sl = ima_step_decode(b & 0x0F, &mut pred_l, &mut idx_l);
+-            let sr = ima_step_decode(b >> 4, &mut pred_r, &mut idx_r);
+-            out_stereo[f * 2] = (sl as f32) * SCALE;
+-            out_stereo[f * 2 + 1] = (sr as f32) * SCALE;
+-        }
+-    }
+-    Ok(valid)
+ }
+--- a/music/src/scheduler.rs
++++ b/music/src/scheduler.rs
+@@ -1,5 +1,6 @@
+ use crate::stream::StreamQueue;
+ use exact_game_core::Tick;
++use game_k::schedule as k;
+
+ /// Fixed 4-slot layer pool so interrupted crossfades ramp smoothly from instantaneous gain.
+ pub const MAX_LAYERS: usize = 4;
+@@ -28,9 +29,11 @@
+
+ /// Exact integer floor tick-to-sample length matching `game/audio/src/command.rs:112`.
+ pub fn tick_frame_count(tick: Tick, rate: u32, hz: u32) -> usize {
+-    let first = (u128::from(tick.0) * u128::from(rate)) / u128::from(hz);
+-    let next = (u128::from(tick.0 + 1) * u128::from(rate)) / u128::from(hz);
+-    (next - first) as usize
++    if hz == 0 {
++        panic!("attempt to divide by zero");
++    }
++    tick.0.checked_add(1).expect("attempt to add with overflow");
++    k::game_music_tick(tick.0, rate, hz).unwrap() as usize
+ }
+
+ /// Fixed-point `[0..=65536]` fade ramp avoiding cumulative floating-point drift.
+@@ -54,13 +57,19 @@
+     }
+
+     fn current_q16(&self) -> u32 {
+-        if self.total_frames == 0 || self.elapsed_frames >= self.total_frames {
+-            return self.target_q16;
++        let value = k::game_music_ramp(
++            self.start_q16,
++            self.target_q16,
++            self.elapsed_frames,
++            self.total_frames,
++        )
++        .unwrap();
++        match value {
++            0xffffffff => panic!("attempt to multiply with overflow"),
++            0xfffffffe => panic!("attempt to divide with overflow"),
++            0xfffffffd => panic!("attempt to add with overflow"),
++            _ => value,
+         }
+-        let s = i64::from(self.start_q16);
+-        let t = i64::from(self.target_q16);
+-        let num = (t - s) * (self.elapsed_frames as i64);
+-        (s + num / (self.total_frames as i64)).clamp(0, 65_536) as u32
+     }
+
+     fn current_f32(&self) -> f32 {
+@@ -75,12 +84,8 @@
+     }
+
+     fn advance(&mut self, frames: u64) {
+-        if self.total_frames > 0 {
+-            self.elapsed_frames = self
+-                .elapsed_frames
+-                .saturating_add(frames)
+-                .min(self.total_frames);
+-        }
++        self.elapsed_frames =
++            k::game_music_advance(self.elapsed_frames, self.total_frames, frames).unwrap();
+     }
+
+     fn finished_at_zero(&self) -> bool {
+@@ -89,12 +94,7 @@
+ }
+
+ fn to_q16(g: f32) -> u32 {
+-    let clamped = if g.is_finite() {
+-        g.clamp(0.0, 1.0)
+-    } else {
+-        0.0
+-    };
+-    exact_game_core::math::round(clamped * 65_536.0) as u32
++    k::game_music_gain(g).unwrap()
+ }
+
+ struct Layer {
+@@ -188,23 +188,21 @@
+         };
+         let hdr = lead.queue.header();
+         let cur = lead.queue.cursor_frame();
+-        match transition {
++        let kind = match transition {
+             Transition::Now => 0,
+             Transition::NextBar => {
+-                let bar = u64::from(hdr.frames_per_bar);
+-                let rem = cur % bar;
+-                if rem == 0 {
+-                    bar
+-                } else {
+-                    bar - rem
++                if hdr.frames_per_bar == 0 {
++                    panic!("attempt to calculate the remainder with a divisor of zero");
+                 }
++                1
+             }
+-            Transition::LoopEnd => hdr.loop_end_frame.saturating_sub(cur),
+-        }
++            Transition::LoopEnd => 2,
++        };
++        k::game_music_trigger(cur, hdr.loop_end_frame, hdr.frames_per_bar, kind).unwrap()
+     }
+
+     fn ticks_to_frames(&self, ticks: u32) -> u64 {
+-        (u128::from(ticks) * u128::from(self.rate) / u128::from(self.hz)) as u64
++        k::game_music_duration(ticks, self.rate, self.hz).unwrap()
+     }
+
+     fn activate_layer(&mut self, track: usize, fade_ticks: u32, gain: f32, queue: StreamQueue) {
+@@ -266,14 +264,20 @@
+         while done < total {
+             let remaining = total - done;
+             let chunk = if let Some(ref pend) = self.pending {
+-                if self.total_rendered_frames >= pend.activate_at_frame {
++                let n = k::game_music_chunk(
++                    self.total_rendered_frames,
++                    pend.activate_at_frame,
++                    remaining as u32,
++                    usize::BITS == 32,
++                )
++                .unwrap() as usize;
++                if n == 0 {
+                     let p = self.pending.take().unwrap();
+                     let _ = p.transition;
+                     self.activate_layer(p.track, p.fade_ticks, p.gain, make_queue(p.track));
+                     continue;
+                 }
+-                let until = (pend.activate_at_frame - self.total_rendered_frames) as usize;
+-                remaining.min(until.max(1))
++                n
+             } else {
+                 remaining
+             };
+@@ -303,16 +307,16 @@
+     out_clamped: &mut Vec<f32>,
+ ) -> u64 {
+     let n = sfx_unclamped.len().min(music_stereo.len());
+-    out_clamped.clear();
+-    out_clamped.reserve(n);
+-    let mut clipped = 0u64;
+-    for i in 0..n {
+-        let m = music_stereo[i] * music_bus_gain;
+-        let combined = (sfx_unclamped[i] + m) * master_gain;
+-        if combined.abs() > 1.0 {
+-            clipped += 1;
+-        }
+-        out_clamped.push(combined.clamp(-1.0, 1.0));
++    out_clamped.resize(n, 0.0);
++    let mut clipped = 0;
++    let limit = u32::MAX as usize;
++    for ((sfx, music), dst) in sfx_unclamped[..n]
++        .chunks(limit)
++        .zip(music_stereo[..n].chunks(limit))
++        .zip(out_clamped.chunks_mut(limit))
++    {
++        clipped +=
++            u64::from(k::game_music_mix(sfx, music, dst, music_bus_gain, master_gain).unwrap());
+     }
+     clipped
+ }
+--- a/music/src/stream.rs
++++ b/music/src/stream.rs
+@@ -1,49 +1,26 @@
+ use crate::codec::{decode_exm1_block, BlockError, Exm1Header, BLOCK_FRAMES};
++use game_k::stream as k;
+
+-/// Maximum buffered decoded blocks per stream (94 × 1024 ≈ 2.0 s at 48 kHz, LLP 1183.008.017 U7).
+ pub const MAX_BUFFERED_BLOCKS: usize = 94;
++const SAMPLES: usize = BLOCK_FRAMES * 2;
+
+-struct Slot {
+-    block_index: u32,
+-    valid_frames: usize,
+-    occupied: bool,
+-    samples: Vec<f32>,
+-}
+-
+-/// Pre-allocated, credit-bounded stereo stream queue for one active music track.
+-/// Performs zero heap allocations once constructed.
++/// Rust owns two fixed allocations. A tag is valid only in the live ring.
+ pub struct StreamQueue {
+     header: Exm1Header,
+-    generation: u64,
+-    cursor_frame: u64,
+-    head: usize,
+-    len: usize,
+-    slots: Vec<Slot>,
+-    underrun_frames: u64,
++    state: k::MusicQueue,
++    tags: Vec<u64>,
++    samples: Vec<f32>,
+     allow_stale_fault: bool,
+ }
+
+ impl StreamQueue {
+-    /// Pre-allocates `capacity.min(MAX_BUFFERED_BLOCKS)` fixed stereo block slots.
+     pub fn new(header: Exm1Header, capacity: usize) -> Self {
+-        let cap = capacity.clamp(1, MAX_BUFFERED_BLOCKS);
+-        let mut slots = Vec::with_capacity(cap);
+-        for _ in 0..cap {
+-            slots.push(Slot {
+-                block_index: 0,
+-                valid_frames: 0,
+-                occupied: false,
+-                samples: vec![0.0; BLOCK_FRAMES * 2],
+-            });
+-        }
++        let cap = k::game_music_capacity(capacity as u64).unwrap() as usize;
+         Self {
+             header,
+-            generation: 1,
+-            cursor_frame: 0,
+-            head: 0,
+-            len: 0,
+-            slots,
+-            underrun_frames: 0,
++            state: k::game_music_new().unwrap(),
++            tags: vec![0; cap],
++            samples: vec![0.0; cap * SAMPLES],
+             allow_stale_fault: false,
+         }
+     }
+@@ -52,181 +29,119 @@
+         self.allow_stale_fault = true;
+         self
+     }
+-
+     pub fn header(&self) -> Exm1Header {
+         self.header
+     }
+-
+     pub fn generation(&self) -> u64 {
+-        self.generation
++        self.state.generation
+     }
+-
+     pub fn cursor_frame(&self) -> u64 {
+-        self.cursor_frame
++        self.state.cursor
+     }
+-
+     pub fn buffered_blocks(&self) -> usize {
+-        self.len
++        self.state.used as usize
+     }
+-
+     pub fn capacity_blocks(&self) -> usize {
+-        self.slots.len()
++        self.tags.len()
+     }
+-
+-    /// Number of additional blocks a producer/fetcher may push right now.
+     pub fn credits_available(&self) -> usize {
+-        self.slots.len().saturating_sub(self.len)
++        self.tags.len() - self.buffered_blocks()
+     }
+-
+     pub fn underrun_frames(&self) -> u64 {
+-        self.underrun_frames
++        self.state.missed
+     }
+
+-    /// Seeks to any frame (block-aligned or non-aligned), advancing `generation`
+-    /// so in-flight blocks from older positions are dropped.
+     pub fn seek(&mut self, frame: u64) {
+-        self.generation = self.generation.wrapping_add(1);
+-        self.cursor_frame = frame.min(self.header.total_frames.saturating_sub(1));
+-        self.head = 0;
+-        self.len = 0;
+-        for slot in &mut self.slots {
+-            slot.occupied = false;
+-        }
++        self.state = k::game_music_seek(&self.state, frame, self.header.total_frames).unwrap();
+     }
+
+-    /// Decodes and enqueues one `EXM1` block if `generation` matches and credit
+-    /// is available. Returns `Ok(false)` when stale generation is ignored.
+     pub fn push_block(
+         &mut self,
+         generation: u64,
+         block_index: u32,
+         block_bytes: &[u8],
+     ) -> Result<bool, BlockError> {
+-        if !self.allow_stale_fault && generation != self.generation {
+-            return Ok(false);
+-        }
+-        if self.len >= self.slots.len() {
+-            return Err(BlockError::BufferTooSmall);
+-        }
+-        let tail = (self.head + self.len) % self.slots.len();
+-        let slot = &mut self.slots[tail];
+-        let valid = decode_exm1_block(&self.header, block_index, block_bytes, &mut slot.samples)?;
+-        slot.block_index = block_index;
+-        slot.valid_frames = valid;
+-        slot.occupied = true;
+-        self.len += 1;
++        let tail = match k::game_music_tail(
++            &self.state,
++            generation,
++            self.tags.len() as u32,
++            self.allow_stale_fault,
++        )
++        .unwrap()
++        {
++            94 => return Ok(false),
++            95 => return Err(BlockError::BufferTooSmall),
++            i => i as usize,
++        };
++        let dst = &mut self.samples[tail * SAMPLES..(tail + 1) * SAMPLES];
++        let count = decode_exm1_block(&self.header, block_index, block_bytes, dst)?;
++        let committed = k::game_music_commit(
++            &self.state,
++            &mut self.tags,
++            tail as u32,
++            block_index,
++            count as u32,
++        )
++        .unwrap();
++        assert_eq!(committed.error, 0);
++        self.state = committed;
+         Ok(true)
+     }
+
+-    /// Convenience feeder from an in-memory `EXM1` blob up to available credits
+-    /// starting at `next_block_needed()`.
+     pub fn feed_from_blob(&mut self, blob: &[u8]) -> Result<usize, BlockError> {
+         let mut pushed = 0usize;
+-        let gen = self.generation;
++        let gen = self.generation();
+         while self.credits_available() > 0 {
+-            let block_idx = self.next_block_to_fetch();
+-            let slice = self.header.block_slice(blob, block_idx)?;
+-            if self.push_block(gen, block_idx, slice)? {
+-                pushed += 1;
+-            } else {
++            let index = self.next_block_to_fetch();
++            let slice = self.header.block_slice(blob, index)?;
++            if !self.push_block(gen, index, slice)? {
+                 break;
+             }
++            pushed += 1;
+         }
+         Ok(pushed)
+     }
+
+-    /// Returns the next block index needed after currently queued blocks (wrapping at loop_end).
+     pub fn next_block_to_fetch(&self) -> u32 {
+-        if self.len == 0 {
+-            return (self.cursor_frame / BLOCK_FRAMES as u64) as u32;
+-        }
+-        let last = (self.head + self.len - 1) % self.slots.len();
+-        let prev_block = self.slots[last].block_index;
+-        let next_start = u64::from(prev_block + 1) * (BLOCK_FRAMES as u64);
+-        if next_start >= self.header.loop_end_frame {
+-            (self.header.loop_start_frame / BLOCK_FRAMES as u64) as u32
+-        } else {
+-            prev_block + 1
+-        }
++        let idx = k::game_music_next(
++            &self.state,
++            &self.tags,
++            self.header.loop_start_frame,
++            self.header.loop_end_frame,
++        )
++        .unwrap();
++        u32::try_from(idx).unwrap_or_else(|_| panic!("attempt to add with overflow"))
+     }
+
+-    /// Reads `frames` stereo samples into `out_stereo` (additive or overwrite via `gain`),
+-    /// handling non-block-aligned `loop_start_frame` / `loop_end_frame` seamlessly
+-    /// and emitting silence on underrun without losing clock alignment.
+-    pub fn render_add(&mut self, frames: usize, gain: f32, out_stereo: &mut [f32]) {
+-        let loop_start_block = (self.header.loop_start_frame / BLOCK_FRAMES as u64) as u32;
+-        let loop_end_block =
+-            ((self.header.loop_end_frame.saturating_sub(1)) / BLOCK_FRAMES as u64) as u32;
+-        for f in 0..frames {
+-            let cur = self.cursor_frame;
+-            let wanted_block = (cur / BLOCK_FRAMES as u64) as u32;
+-            let offset = (cur % BLOCK_FRAMES as u64) as usize;
+-
+-            // Advance head past already-consumed blocks that don't match `wanted_block`.
+-            // Drop `head` only when it is strictly stale relative to `wanted_block`:
+-            // - normal forward progress: `head_idx < wanted_block`, EXCEPT when we are at
+-            //   `loop_end_block` and `head` is the already-prefetched next-loop block
+-            //   (`head_idx >= loop_start_block && !later_has_wanted`),
+-            // - post-wrap stale pre-loop tail: `head_idx > wanted_block` only when
+-            //   `wanted_block` itself is buffered later in the queue (so future blocks
+-            //   `[1, 2]` at `loop_start_block = 0` are preserved).
+-            while self.len > 0 && self.slots[self.head].block_index != wanted_block {
+-                let head_idx = self.slots[self.head].block_index;
+-                let has_wanted_later = (1..self.len).any(|step| {
+-                    let idx = (self.head + step) % self.slots.len();
+-                    self.slots[idx].block_index == wanted_block
+-                });
+-                let wrapped_future_at_loop_end = wanted_block == loop_end_block
+-                    && loop_start_block < loop_end_block
+-                    && head_idx == loop_start_block
+-                    && !has_wanted_later;
+-                let stale_pre_wrap = wanted_block >= loop_start_block
+-                    && head_idx > wanted_block
+-                    && head_idx <= loop_end_block
+-                    && has_wanted_later;
+-                if (head_idx < wanted_block && !wrapped_future_at_loop_end) || stale_pre_wrap {
+-                    self.slots[self.head].occupied = false;
+-                    self.head = (self.head + 1) % self.slots.len();
+-                    self.len -= 1;
+-                } else {
+-                    break;
+-                }
++    pub fn render_add(&mut self, mut frames: usize, gain: f32, mut out: &mut [f32]) {
++        let size = out.len();
++        let mut base = 0usize;
++        while frames > 0 {
++            let n = frames.min(i32::MAX as usize);
++            let (dst, rest) = out.split_at_mut(out.len().min(n * 2));
++            let mut q = k::game_music_render(
++                &self.state,
++                &self.tags,
++                &self.samples,
++                dst,
++                n as u32,
++                gain,
++                self.header.loop_start_frame,
++                self.header.loop_end_frame,
++            )
++            .unwrap();
++            let error = std::mem::take(&mut q.error);
++            let index = base + std::mem::take(&mut q.failed) as usize;
++            self.state = q;
++            match error {
++                0 => {}
++                2 => panic!("index out of bounds: the len is {size} but the index is {index}"),
++                3 => panic!("attempt to add with overflow"),
++                _ => unreachable!("invalid ring"),
+             }
+-
+-            if self.len > 0
+-                && self.slots[self.head].block_index == wanted_block
+-                && offset < self.slots[self.head].valid_frames
+-            {
+-                let s = &self.slots[self.head].samples;
+-                out_stereo[f * 2] += s[offset * 2] * gain;
+-                out_stereo[f * 2 + 1] += s[offset * 2 + 1] * gain;
+-            } else {
+-                self.underrun_frames += 1;
+-            }
+-
+-            // Advance cursor and wrap seamlessly at `loop_end_frame` -> `loop_start_frame`.
+-            let next_frame = cur + 1;
+-            if next_frame >= self.header.loop_end_frame {
+-                self.cursor_frame = self.header.loop_start_frame;
+-                if self.len > 0 && self.slots[self.head].block_index == wanted_block {
+-                    // Release finished loop-end block if the loop jumps to another block.
+-                    if loop_start_block != wanted_block {
+-                        self.slots[self.head].occupied = false;
+-                        self.head = (self.head + 1) % self.slots.len();
+-                        self.len -= 1;
+-                    }
+-                }
+-            } else {
+-                self.cursor_frame = next_frame;
+-                if offset + 1 >= BLOCK_FRAMES
+-                    && self.len > 0
+-                    && self.slots[self.head].block_index == wanted_block
+-                {
+-                    self.slots[self.head].occupied = false;
+-                    self.head = (self.head + 1) % self.slots.len();
+-                    self.len -= 1;
+-                }
+-            }
++            base += dst.len();
++            out = rest;
++            frames -= n;
+         }
+     }
+ }

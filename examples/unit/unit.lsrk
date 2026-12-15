@@ -1,0 +1,475 @@
+// @ref LLP 0040#layout-units — wide arithmetic stays in K all the way
+// through cancellation at a device edge and the last flex freeze.
+// @ref LLP 0038#line-geometry — one raw unit is exactly 1/64 px.
+// Keep the error separate from the clamped result for both conversion APIs.
+const LU_MIN: i32=-2147483648
+const LU_MAX: i32=2147483647
+const SUM_MIN: i64=-9223372036854775808
+const SUM_MAX: i64=9223372036854775807
+const FLOOR: u32=1
+const CEIL: u32=2
+const NEAREST: u32=3
+const DEVICE: u32=4
+const NAN_INPUT: u32=1
+const SATURATED: u32=2
+const EMPTY_DENOMINATOR: u32=3
+const FACTOR_CLAMPED: u32=4
+const INVALID_BUFFER: u32=5
+const INVALID_MODE: u32=6
+
+record UnitResult:
+	raw: i32
+	diagnostic: u32
+
+@export_abi
+fn lu_fits(used, offer: f64) -> bool:
+	facets no_gc
+	certify no_alloc, no_trap
+	return used<=offer+0.015625
+
+@export_abi
+fn lu_pixels(raw: i32) -> f64:
+	facets no_gc
+	certify no_alloc, no_trap
+	return i32_to_f64(raw)*0.015625
+
+@export_abi
+fn lu_percent(basis: i32, fraction: f32) -> f64:
+	facets no_gc
+	certify no_alloc, no_trap
+	return lu_pixels(raw: basis)*f32_to_f64(fraction)
+
+@export_abi
+fn lu_narrow(value: i64) -> i32:
+	facets no_gc
+	certify no_alloc, no_trap
+	if value>2147483647: return LU_MAX
+	if value<-2147483648: return LU_MIN
+	return as_i32(value)
+
+@export_abi
+fn lu_add(a,b: i32) -> i32:
+	facets no_gc
+	certify no_alloc, no_trap
+	return lu_narrow(value: as_i64(a)+%as_i64(b))
+
+@export_abi
+fn lu_sub(a,b: i32) -> i32:
+	facets no_gc
+	certify no_alloc, no_trap
+	return lu_narrow(value: as_i64(a)-%as_i64(b))
+
+@export_abi
+fn lu_sum(a: i64, b: i32, subtract: bool) -> i64:
+	facets no_gc
+	certify no_alloc, no_trap
+	var step=as_i64(b)
+	if subtract: step=as_i64(0)-%step
+	let v=a+%step
+	if step>0 and v<a: return SUM_MAX
+	if step<0 and v>a: return SUM_MIN
+	return v
+
+@export_abi
+fn lu_quantize(px: f64, mode: u32) -> UnitResult:
+	facets no_gc
+	certify no_alloc, no_trap
+	if mode>NEAREST: return UnitResult(raw: 0, diagnostic: INVALID_MODE)
+	if px!=px: return UnitResult(raw: 0, diagnostic: NAN_INPUT)
+	let v=px*64.0
+	// Guard the truncation first. Just outside the stored interval the
+	// selected rule can still round back to the edge without a diagnostic.
+	if v>=2147483648.0: return UnitResult(raw: LU_MAX, diagnostic: SATURATED)
+	if v<=-2147483649.0: return UnitResult(raw: LU_MIN, diagnostic: SATURATED)
+	let n=f64_to_i32_sat(v)
+	let rem=v-i32_to_f64(n)
+	if (mode==FLOOR and rem<0.0) or (mode==NEAREST and rem<=-0.5):
+		if n==LU_MIN: return UnitResult(raw: n, diagnostic: SATURATED)
+		return UnitResult(raw: n-%1, diagnostic: 0)
+	if (mode==CEIL and rem>0.0) or (mode==NEAREST and rem>=0.5):
+		if n==LU_MAX: return UnitResult(raw: n, diagnostic: SATURATED)
+		return UnitResult(raw: n+%1, diagnostic: 0)
+	return UnitResult(raw: n, diagnostic: 0)
+
+@export_abi
+fn lu_quantize32(px: f32, mode: u32) -> UnitResult:
+	facets no_gc
+	certify no_alloc, no_trap
+	return lu_quantize(px: f32_to_f64(px), mode:)
+
+@export_abi
+fn lu_resolve(basis: i32, fraction: f32, mode: u32) -> UnitResult:
+	facets no_gc
+	certify no_alloc, no_trap
+	return lu_quantize(px: lu_percent(basis:, fraction:), mode:)
+
+// The two words hold a magnitude, except when taking the difference
+// of two unbounded snapped edges. Signed differences use two's complement.
+record Wide:
+	hi: u64
+	lo: u64
+
+const MASK32: u64=0xffffffff
+const SIGN: u64=0x8000000000000000
+
+fn wide(value: u64) -> Wide:
+	facets no_gc
+	return Wide(hi: 0, lo: value)
+
+fn mag(value: i64) -> u64:
+	facets no_gc
+	if value<0: return as_u64(0)-%as_u64(value)
+	return as_u64(value)
+
+fn less(a,b: Wide) -> bool:
+	facets no_gc
+	return a.hi<b.hi or (a.hi==b.hi and a.lo<b.lo)
+
+fn plus(a,b: Wide) -> Wide:
+	facets no_gc
+	let lo=a.lo+%b.lo
+	var hi=a.hi+%b.hi
+	if lo<a.lo: hi=hi+%1
+	return Wide(hi:, lo:)
+
+fn minus(a,b: Wide) -> Wide:
+	facets no_gc
+	var hi=a.hi-%b.hi
+	if a.lo<b.lo: hi=hi-%1
+	return Wide(hi:, lo: a.lo-%b.lo)
+
+fn twice(a: Wide) -> Wide:
+	facets no_gc
+	return Wide(hi: (a.hi<<1)|(a.lo>>63), lo: a.lo<<1)
+
+// @ref LLP 0038#shape-exclusions — carry the low product into each
+// cross term separately so the intermediate sums fit in one word.
+fn product(a,b: u64) -> Wide:
+	facets no_gc
+	let lo=a&MASK32
+	let hi=a>>32
+	let x=b&MASK32
+	let y=b>>32
+	let t=(hi*%x)+%((lo*%x)>>32)
+	let u=(lo*%y)+%(t&MASK32)
+	return Wide(hi: (hi*%y)+%(t>>32)+%(u>>32), lo: a*%b)
+
+fn bits(a: Wide) -> u32:
+	facets no_gc
+	if a.hi==0: return 64-%clz64(a.lo)
+	return 128-%clz64(a.hi)
+
+fn nth(a: Wide, i: u32) -> u64:
+	facets no_gc
+	if i>=64: return (a.hi>>as_u64(i&63))&1
+	return (a.lo>>as_u64(i&63))&1
+
+fn signed(a: Wide, negative: bool) -> Wide:
+	facets no_gc
+	if negative: return minus(a: wide(value: 0), b: a)
+	return a
+
+// The denominator is positive and at most 69 bits. Each step starts
+// with r<d, appends one dividend bit and restores r<d.
+fn rounded(n,d: Wide, mode: u32, negative: bool) -> Wide:
+	facets no_gc, fuel
+	var q=wide(value: 0)
+	var r=wide(value: 0)
+	let dividend=n.lo
+	let divisor=d.lo
+	if n.hi==0 and d.hi==0 and divisor>=1:
+		q=wide(value: dividend/divisor)
+		r=wide(value: dividend%divisor)
+	else:
+		let count=bits(a: n)
+		for j in 0..<count:
+			let bit=nth(a: n, i: count-%1-%j)
+			q=twice(a: q)
+			r=twice(a: r)
+			r=Wide(hi: r.hi, lo: r.lo|bit)
+			if not less(a: r, b: d):
+				r=minus(a: r, b: d)
+				q=Wide(hi: q.hi, lo: q.lo|1)
+	if r.hi!=0 or r.lo!=0:
+		var increment=(mode==FLOOR and negative) or (mode==CEIL and not negative)
+		if mode==NEAREST: increment=not less(a: twice(a: r), b: d)
+		// Device snapping rounds half toward positive infinity.
+		if mode==DEVICE:
+			increment=not less(a: twice(a: r), b: d)
+			if negative: increment=less(a: d, b: twice(a: r))
+		if increment: q=plus(a: q, b: wide(value: 1))
+	return signed(a: q, negative:)
+
+fn device(a: Wide) -> i64:
+	facets no_gc
+	if a.hi==0 and a.lo<SIGN: return as_i64(a.lo)
+	if a.hi==0xffffffffffffffff and a.lo>=SIGN: return as_i64(a.lo)
+	if a.hi>=SIGN: return SUM_MIN
+	return SUM_MAX
+
+@export_abi
+fn lu_mul_div(raw: i32, num,den: i64, mode: u32) -> UnitResult:
+	facets no_gc, fuel
+	certify no_alloc, no_trap
+	if mode>NEAREST: return UnitResult(raw: 0, diagnostic: INVALID_MODE)
+	if den==0: return UnitResult(raw: 0, diagnostic: EMPTY_DENOMINATOR)
+	let n=product(a: mag(value: as_i64(raw)), b: mag(value: num))
+	let d=wide(value: mag(value: den))
+	let negative=(raw<0)!=((num<0)!=(den<0))
+	let value=device(a: rounded(n:, d:, mode:, negative:))
+	let result=lu_narrow(value:)
+	if as_i64(result)!=value: return UnitResult(raw: result, diagnostic: SATURATED)
+	return UnitResult(raw: result, diagnostic: 0)
+
+record UnitSpan:
+	origin: i64
+	extent: i64
+	valid: u32
+
+// A signed i64 position plus an i32 extent always has a magnitude
+// below 2^64. Its low word alone cannot tell whether it crossed zero.
+fn snap(raw: i64, delta: i32, num: u64, d: Wide) -> Wide:
+	facets no_gc, fuel
+	let end=raw+%as_i64(delta)
+	var negative=end<0
+	if delta>0 and end<raw: negative=false
+	if delta<0 and end>raw: negative=true
+	var magnitude=as_u64(end)
+	if negative: magnitude=as_u64(0)-%magnitude
+	return rounded(n: product(a: magnitude, b: num), d:, mode: DEVICE, negative:)
+
+@export_abi
+fn lu_snap(raw: i64, delta: i32, num,den: i64) -> UnitSpan:
+	facets no_gc, fuel
+	certify no_alloc, no_trap
+	if num<=0 or den<=0: return UnitSpan(origin: 0, extent: 0, valid: 0)
+	let d=product(a: as_u64(den), b: 64)
+	let first=snap(raw:, delta: 0, num: as_u64(num), d:)
+	let origin=device(a: first)
+	if delta==0: return UnitSpan(origin:, extent: 0, valid: 1)
+	let last=snap(raw:, delta:, num: as_u64(num), d:)
+	return UnitSpan(origin:, extent: device(a: minus(a: last, b: first)), valid: 1)
+
+// A binary32 factor times 2^43 is already integral in this range.
+// The largest value alone exceeds i64::MAX, so handle it first.
+const ONE_FACTOR: u64=8796093022208
+
+record Factor:
+	value: u64
+	clamped: bool
+
+fn factor(input: f32) -> Factor:
+	facets no_gc
+	let f=f32_to_f64(input)
+	if not (f>0.0): return Factor(value: 0, clamped: f!=0.0)
+	if f<0.00000095367431640625: return Factor(value: 8388608, clamped: true)
+	if f>=1048576.0: return Factor(value: SIGN, clamped: f>1048576.0)
+	return Factor(value: as_u64(f64_to_i64_sat(f*8796093022208.0)), clamped: false)
+
+record Division:
+	quotient: Wide
+	inexact: bool
+
+// Exact floor(n*w/s), with 0<=w<=s and s<2^126. Remove a common
+// binary scale for the single-word case. The full product can exceed
+// 128 bits, so the wide case appends one numerator bit at a time.
+// q and r represent the processed prefix times w as q*s+r.
+fn fraction(n,w,s: Wide) -> Division:
+	facets no_gc, fuel
+	let zero=wide(value: 0)
+	if w.hi==0 and w.lo==0: return Division(quotient: zero, inexact: false)
+	if w.hi==s.hi and w.lo==s.lo: return Division(quotient: n, inexact: false)
+	if n.hi==0 and w.hi==0 and s.hi==0 and s.lo!=0:
+		let shift=as_u64(ctz64(w.lo|s.lo)&63)
+		let weight=w.lo>>shift
+		let sum=s.lo>>shift
+		if clz64(n.lo)+%clz64(weight)>=64 and sum!=0:
+			let p=n.lo*%weight
+			return Division(quotient: wide(value: p/sum), inexact: p%sum!=0)
+	var q=zero
+	var r=zero
+	let count=bits(a: n)
+	for j in 0..<count:
+		q=twice(a: q)
+		r=twice(a: r)
+		if nth(a: n, i: count-%1-%j)!=0: r=plus(a: r, b: w)
+		if not less(a: r, b: s):
+			r=minus(a: r, b: s)
+			q=plus(a: q, b: wide(value: 1))
+			if not less(a: r, b: s):
+				r=minus(a: r, b: s)
+				q=plus(a: q, b: wide(value: 1))
+	return Division(quotient: q, inexact: r.hi!=0 or r.lo!=0)
+
+record Space:
+	amount: Wide
+	negative: bool
+	scaled: bool
+
+fn space(initial, free: i64, factors: Wide) -> Space:
+	facets no_gc
+	let a=mag(value: free)
+	if factors.hi==0 and factors.lo<ONE_FACTOR:
+		let p=product(a: mag(value: initial), b: factors.lo)
+		if less(a: p, b: product(a:, b: ONE_FACTOR)):
+			return Space(amount: p, negative: initial<0, scaled: true)
+	return Space(amount: wide(value: a), negative: free<0, scaled: false)
+
+// floor(floor(x)/2^43) = floor(x/2^43). For negative x the discarded
+// bits and the division remainder both decide whether to round down.
+fn portion(pool: Space, weight,sum: Wide, floor: bool) -> i64:
+	facets no_gc, fuel
+	let div=fraction(n: pool.amount, w: weight, s: sum)
+	let q=div.quotient
+	var result=q.lo
+	var more=div.inexact
+	if pool.scaled:
+		result=(q.hi<<21)|(q.lo>>43)
+		more=more or (q.lo&(ONE_FACTOR-%1))!=0
+	if pool.negative:
+		if floor and more: result=result+%1
+		result=as_u64(0)-%result
+	return as_i64(result)
+
+@export_abi
+fn lu_distribute(total: i32, factors: Slice[f32], cumulative: bool, edit sizes: Slice[i32]) -> u32:
+	facets no_gc, fuel
+	certify no_alloc, no_trap
+	let n=factors.len
+	if sizes.len!=n: return INVALID_BUFFER
+	var status: u32=0
+	var sum=wide(value: 0)
+	for i in 0..<n:
+		let f=factor(input: factors[i])
+		if f.clamped: status=FACTOR_CLAMPED
+		sum=plus(a: sum, b: wide(value: f.value))
+	let pool=Space(amount: wide(value: mag(value: as_i64(total))), negative: total<0, scaled: false)
+	var prefix=wide(value: 0)
+	var assigned: i64=0
+	for i in 0..<n:
+		let f=factor(input: factors[i])
+		var weight=wide(value: f.value)
+		if cumulative:
+			prefix=plus(a: prefix, b: weight)
+			weight=prefix
+		let stop=portion(pool:, weight:, sum:, floor: cumulative)
+		// Monotone prefixes stay between zero and total, even at MIN.
+		sizes[i]=as_i32(stop-%assigned)
+		if cumulative: assigned=stop
+	return status
+
+record UnitFlex:
+	base: i32
+	lower: i32
+	upper: i32
+	grow: f32
+	shrink: f32
+
+fn flex_factor(item: UnitFlex, growing: bool) -> Factor:
+	facets no_gc
+	if growing: return factor(input: item.grow)
+	return factor(input: item.shrink)
+
+fn flex_weight(item: UnitFlex, growing: bool, value: u64) -> Wide:
+	facets no_gc
+	if growing: return wide(value:)
+	if item.base<=0: return wide(value: 0)
+	return product(a: value, b: as_u64(item.base))
+
+fn bound(item: UnitFlex, change: i64) -> i32:
+	facets no_gc
+	// Compare the change, since base+change can exceed i64. The
+	// minimum wins if it exceeds the maximum, then clamp to zero.
+	let base=as_i64(item.base)
+	var value=item.upper
+	if change<as_i64(item.upper)-%base:
+		if change<=as_i64(item.lower)-%base: value=item.lower
+		else: value=as_i32(base+%change)
+	if value<item.lower: value=item.lower
+	if value<0: return 0
+	return value
+
+fn extend(a: i64) -> Wide:
+	facets no_gc
+	if a<0: return Wide(hi: 0xffffffffffffffff, lo: as_u64(a))
+	return wide(value: as_u64(a))
+
+const LOCKED: u8=1
+const BELOW: u8=2
+const ABOVE: u8=3
+
+// A slice has at most 2^32-1 rows. Each raw basis is an i32. Subtracting
+// them from an i32 offer fits i64. Shrink weights fit 94 bits apiece,
+// so even their largest prefix fits in 126 bits. Freeze at least one
+// item each round. Scratch is caller-owned and overwritten on entry.
+@export_abi
+fn lu_flex(container: i32, items: SlabView[UnitFlex], cumulative: bool, edit sizes: Slice[i32], edit state: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	certify no_alloc, no_trap
+	let n=items.len
+	if sizes.len!=n or state.len!=n: return INVALID_BUFFER
+	var status: u32=0
+	var hypothetical: i64=0
+	for i in 0..<n:
+		let hyp=bound(item: items.at(i), change: 0)
+		hypothetical=hypothetical+%as_i64(hyp)
+		sizes[i]=hyp
+	let growing=hypothetical<as_i64(container)
+	var initial=as_i64(container)
+	var open: u32=0
+	for i in 0..<n:
+		let item=items.at(i)
+		let f=flex_factor(item:, growing:)
+		if f.clamped: status=FACTOR_CLAMPED
+		let hyp=sizes[i]
+		state[i]=LOCKED
+		if f.value!=0 and ((growing and item.base<=hyp) or (not growing and item.base>=hyp)):
+			sizes[i]=item.base
+			state[i]=0
+			open=open+%1
+		initial=initial-%as_i64(sizes[i])
+	for round in 0..<n:
+		if open==0: break
+		var free=as_i64(container)
+		var factors=wide(value: 0)
+		var sum=wide(value: 0)
+		for i in 0..<n:
+			if state[i]==LOCKED:
+				free=free-%as_i64(sizes[i])
+			else:
+				let item=items.at(i)
+				free=free-%as_i64(item.base)
+				let f=flex_factor(item:, growing:)
+				factors=plus(a: factors, b: wide(value: f.value))
+				sum=plus(a: sum, b: flex_weight(item:, growing:, value: f.value))
+		let pool=space(initial:, free:, factors:)
+		var assigned: i64=0
+		var prefix=wide(value: 0)
+		var violations=wide(value: 0)
+		for i in 0..<n:
+			if state[i]==LOCKED: continue
+			let item=items.at(i)
+			let f=flex_factor(item:, growing:)
+			var weight=flex_weight(item:, growing:, value: f.value)
+			if cumulative:
+				prefix=plus(a: prefix, b: weight)
+				weight=prefix
+			let stop=portion(pool:, weight:, sum:, floor: cumulative)
+			let share=stop-%assigned
+			if cumulative: assigned=stop
+			let size=bound(item:, change: share)
+			sizes[i]=size
+			let delta=as_i64(size)-%as_i64(item.base)
+			state[i]=0
+			if delta<share: state[i]=BELOW
+			if delta>share: state[i]=ABOVE
+			violations=plus(a: violations, b: minus(a: extend(a: delta), b: extend(a: share)))
+		let all=violations.hi==0 and violations.lo==0
+		var match_sign=ABOVE
+		if violations.hi>=SIGN: match_sign=BELOW
+		for i in 0..<n:
+			if state[i]!=LOCKED and (all or state[i]==match_sign):
+				state[i]=LOCKED
+				open=open-%1
+	if open!=0: return INVALID_BUFFER
+	return status

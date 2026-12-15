@@ -1,0 +1,61 @@
+// @ref LLP 0040.001#canonical-data-and-chance — operate on the exact window
+// granted by the caller. No writes until the entire field fits.
+@export_abi
+pub fn game_put(edit dst: Slice[u8], word: u64) -> bool:
+	facets no_gc
+	certify no_alloc, no_trap
+	if dst.len>8: return false
+	for i in 0..<dst.len:
+		dst[i]=as_u8(word>>(i*%8))
+	return true
+
+@export_abi
+pub fn game_get(src: Slice[u8]) -> u64:
+	facets no_gc
+	certify no_alloc, no_trap
+	var word: u64=0
+	for i in 0..<src.len:
+		if i==8: break
+		word=word|(as_u64(src[i])<<(i*%8))
+	return word
+
+@export_abi
+pub fn game_canonical32(bits: u32) -> u32:
+	facets no_gc
+	certify no_alloc, no_trap
+	if (bits&0x7fffffff)>0x7f800000: return 0x7fc00000
+	return bits
+
+@export_abi
+pub fn game_canonical64(bits: u64) -> u64:
+	facets no_gc
+	certify no_alloc, no_trap
+	if (bits&0x7fffffffffffffff)>0x7ff0000000000000: return 0x7ff8000000000000
+	return bits
+
+// One past the input is never valid. Use it only where it fits. The host
+// instead uses the old position on refusal and reports the input size.
+record GameTake:
+	end: u64
+	ok: u32
+
+@export_abi
+pub fn game_take(at, size, limit: u64) -> GameTake:
+	facets no_gc
+	certify no_alloc, no_trap
+	if at<=limit:
+		if size<=limit-at: return GameTake(end: at+%size, ok: 1)
+	return GameTake(end: at, ok: 0)
+
+@export_abi
+pub fn game_length(n: u32, left: u64) -> bool:
+	facets no_gc
+	certify no_alloc, no_trap
+	return as_u64(n)<=left
+
+@export_abi
+pub fn game_boolean(byte: u8) -> u32:
+	facets no_gc
+	certify no_alloc, no_trap
+	if byte>1: return 2
+	return as_u32(byte)

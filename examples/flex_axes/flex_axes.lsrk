@@ -1,0 +1,180 @@
+// @ref LLP 0040#flex-axes — offsets are signed sixty-fourths of a
+// pixel. Delay the final physical coordinate clamp until after reversal.
+const PACK_START: u32=0
+const PACK_END: u32=1
+const PACK_CENTER: u32=4
+const PACK_BETWEEN: u32=5
+const PACK_AROUND: u32=6
+const PACK_EVENLY: u32=7
+
+// CSS flex-end follows the flex direction. Logical start and end
+// depend on reversal. An end-aligned last baseline follows logical end.
+@export_abi
+fn axis_pack(kind: u32, reverse: bool) -> u32:
+	facets no_gc
+	certify no_alloc, no_trap
+	if kind==PACK_END or (kind==2 and reverse): return PACK_END
+	if (kind==3 or kind==8) and not reverse: return PACK_END
+	if kind>=PACK_CENTER and kind<=PACK_EVENLY: return kind
+	return PACK_START
+
+@export_abi
+fn axis_static(pack: u32, flex_reverse, reverse: bool) -> u32:
+	facets no_gc
+	if pack==PACK_CENTER or pack==PACK_AROUND or pack==PACK_EVENLY: return 0
+	let end=pack==PACK_END
+	if end!=flex_reverse: return 1
+	if end!=reverse: return 2
+	return 3
+
+// Compute q,r for magnitude * at / count. When the count exceeds a
+// word, consume the numerator from its high bit, adding at (<= count)
+// after doubling. Compare before carrying to avoid a double-width sum.
+fn prefix(free: i64, at, count: u64) -> i64:
+	facets no_gc, fuel
+	if count==0 or at>count: return 0
+	var magnitude=as_u64(free)
+	if free<0: magnitude=as_u64(0)-%magnitude
+	var q: u64=0
+	var r: u64=0
+	if count<=4294967295:
+		// The residue and index both fit a word. The prefix cannot
+		// exceed magnitude, including its final rounding increment.
+		let part=(magnitude%count)*%at
+		q=(magnitude/count)*%at+%part/count
+		r=part%count
+	else:
+		for i in 0..<64:
+			q=q+%q
+			if r>=count-%r:
+				q=q+%1
+				r=r-%(count-%r)
+			else:
+				r=r+%r
+			if (magnitude>>63)!=0:
+				if r>=count-%at:
+					q=q+%1
+					r=r-%(count-%at)
+				else:
+					r=r+%at
+			magnitude=magnitude<<1
+	// Rust uses truncation toward zero after adding one half, including
+	// on negative input. Stretch and automatic margins use positive free.
+	let threshold=count-%(count>>1)
+	if free<0:
+		if q!=0 and r<threshold: q=q-%1
+		return as_i64(as_u64(0)-%q)
+	if r>=threshold: q=q+%1
+	return as_i64(q)
+
+@export_abi
+fn axis_prefix(free: i64, index, count: u64, reverse: bool) -> i64:
+	facets no_gc, fuel
+	requires count>0 and index<=count
+	if reverse: return free-%prefix(free:, at: count-%index, count:)
+	return prefix(free:, at: index, count:)
+
+// Positive space is apportioned logically and then reflected. In
+// overflow, only reversed around/evenly fall back to the far edge.
+@export_abi
+fn axis_before(pack: u32, reverse: bool, index, count: u64, free: i64) -> i64:
+	facets no_gc, fuel
+	requires index<count
+	requires pack!=PACK_EVENLY or count<0xffffffffffffffff
+	if pack==PACK_END: return free
+	if pack==PACK_CENTER:
+		let half=free/2
+		if reverse: return free-%half
+		return half
+	if pack<PACK_BETWEEN or pack>PACK_EVENLY: return 0
+	if free<=0:
+		if reverse and pack!=PACK_BETWEEN: return free
+		return 0
+	var buckets=count
+	var start: i64=0
+	if pack==PACK_BETWEEN:
+		if count<=1: return 0
+		buckets=count-%1
+	if pack==PACK_AROUND: start=as_i64((as_u64(free)/count)>>1)
+	if pack==PACK_EVENLY:
+		buckets=count+%1
+		if buckets==0: return 0
+		start=as_i64(as_u64(free)/buckets)
+	var logical=index
+	if reverse: logical=count-%1-%index
+	let offset=start+%prefix(free:, at: logical, count: buckets)
+	if reverse: return free-%offset
+	return offset
+
+record FlexAxes:
+	main: u32
+	flex_inline: bool
+	flex_block: bool
+	reverse_inline: bool
+	reverse_block: bool
+
+// The inline and block reversals due to writing are independent of
+// the flex reversals. A column direction swaps the role of wrap.
+@export_abi
+fn flex_axes(direction: u32, wrap_reverse, rtl, vertical_rl: bool) -> FlexAxes:
+	facets no_gc
+	requires direction<4
+	let main=direction>>1
+	var inline=(direction&1)!=0
+	var block=wrap_reverse
+	if main!=0:
+		block=inline
+		inline=wrap_reverse
+	return FlexAxes(main:, flex_inline: inline, flex_block: block, reverse_inline: inline!=rtl, reverse_block: block!=vertical_rl)
+
+record FlexPair:
+	x: i32
+	y: i32
+
+fn axis_unit(raw: i64) -> i32:
+	facets no_gc
+	if raw>2147483647: return 2147483647
+	if raw< -2147483648: return as_i32(2147483648)
+	return as_i32(raw)
+
+fn axis_edge(first, last, near, far: i32) -> i32:
+	facets no_gc
+	// Edge accumulation saturates after each addition.
+	let pads=axis_unit(raw: as_i64(first)+%as_i64(last))
+	let head=axis_unit(raw: as_i64(pads)+%as_i64(near))
+	return axis_unit(raw: as_i64(head)+%as_i64(far))
+
+@export_abi
+fn flex_edges(top, right, bottom, left, bt, br, bb, bl: i32, vertical: bool) -> FlexPair:
+	facets no_gc
+	let x=axis_edge(first: left, last: right, near: bl, far: br)
+	let y=axis_edge(first: top, last: bottom, near: bt, far: bb)
+	if vertical: return FlexPair(x: y, y: x)
+	return FlexPair(x:, y:)
+
+fn coordinate(pos: i64, child, inner, pad, border: i32, reverse: bool) -> i32:
+	facets no_gc
+	// Collect the four i32 terms first. Even their sum of magnitudes
+	// is at most 2^33. Reject only an unrepresentable final sum.
+	let origin=as_i64(pad)+%as_i64(border)
+	if reverse:
+		let offset=origin+%as_i64(inner)-%as_i64(child)
+		return axis_unit(raw: offset-pos)
+	return axis_unit(raw: origin+pos)
+
+@export_abi
+fn flex_point(inline, block: i64, inline_size, block_size, inline_inner, block_inner, left, top, bl, bt: i32, rev_inline, rev_block, vertical: bool) -> FlexPair:
+	facets no_gc
+	certify no_alloc
+	if vertical:
+		let x=coordinate(pos: block, child: block_size, inner: block_inner, pad: left, border: bl, reverse: rev_block)
+		let y=coordinate(pos: inline, child: inline_size, inner: inline_inner, pad: top, border: bt, reverse: rev_inline)
+		return FlexPair(x:, y:)
+	let x=coordinate(pos: inline, child: inline_size, inner: inline_inner, pad: left, border: bl, reverse: rev_inline)
+	let y=coordinate(pos: block, child: block_size, inner: block_inner, pad: top, border: bt, reverse: rev_block)
+	return FlexPair(x:, y:)
+
+@export_abi
+fn flex_stretch(aligned, auto, keyword, near_auto, far_auto, explicit: bool) -> bool:
+	facets no_gc
+	return explicit or (aligned and auto and not keyword and not near_auto and not far_auto)

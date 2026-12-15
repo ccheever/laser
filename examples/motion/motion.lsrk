@@ -1,0 +1,372 @@
+// @ref LLP 0040#motion-values — the host joins mixed encodings in
+// Oklab through exact-color. All arithmetic here uses binary64.
+record Components:
+	x: f64
+	y: f64
+	z: f64
+	w: f64
+
+fn zero() -> Components:
+	facets no_gc
+	return Components(x: 0.0,y: 0.0,z: 0.0,w: 0.0)
+
+fn unit(x: f64) -> f64:
+	facets no_gc
+	if x<0.0: return 0.0
+	if x>1.0: return 1.0
+	return x
+
+fn magnitude(x: f64) -> f64:
+	facets no_gc
+	return f64_from_bits(f64_to_bits(x)&0x7fffffffffffffff)
+
+fn finite(x: f64) -> bool:
+	facets no_gc
+	return (f64_to_bits(x)&0x7ff0000000000000)!=0x7ff0000000000000
+
+@export_abi
+fn motion_finite(v: Components) -> bool:
+	facets no_gc
+	certify no_alloc, no_trap
+	return finite(x: v.x) and finite(x: v.y) and finite(x: v.z) and finite(x: v.w)
+
+@export_abi
+fn motion_axis(tag: u32,value: f64) -> Components:
+	facets no_gc
+	certify no_alloc, no_trap
+	return Components(x: value,y: u32_to_f64(tag>>16),z: u32_to_f64(tag&65535),w: 0.0)
+
+fn tag_word(x: f64) -> u32:
+	facets no_gc
+	if x!=x or x<=0.0: return 0
+	if x>=4294967295.0: return 65535
+	return as_u32(f64_to_js_i32(x))&65535
+
+@export_abi
+fn motion_axis_tag(y,z: f64) -> u32:
+	facets no_gc
+	certify no_alloc, no_trap
+	return (tag_word(x: y)<<16)|tag_word(x: z)
+
+@export_abi
+fn motion_premultiply(r,g,b,a: f64) -> Components:
+	facets no_gc
+	certify no_alloc, no_trap
+	return Components(x: r*a,y: g*a,z: b*a,w: a)
+
+@export_abi
+fn motion_rgba8(rgb,a: u32) -> Components:
+	facets no_gc
+	certify no_alloc, no_trap
+	return motion_premultiply(r: u32_to_f64((rgb>>16)&255)/255.0,g: u32_to_f64((rgb>>8)&255)/255.0,b: u32_to_f64(rgb&255)/255.0,a: u32_to_f64(a&255)/255.0)
+
+@export_abi
+fn motion_straight(v: Components,clip: bool) -> Components:
+	facets no_gc
+	certify no_alloc, no_trap
+	let a=unit(x: v.w)
+	if a==0.0: return zero()
+	let x=v.x/a
+	let y=v.y/a
+	let z=v.z/a
+	if clip: return Components(x: unit(x:),y: unit(x: y),z: unit(x: z),w: a)
+	return Components(x:,y:,z:,w: a)
+
+@export_abi
+fn motion_clip(r,g,b,a: f64) -> Components:
+	facets no_gc
+	certify no_alloc, no_trap
+	return Components(x: unit(x: r),y: unit(x: g),z: unit(x: b),w: a)
+
+fn quantize(x: f64) -> u32:
+	facets no_gc
+	return as_u32(f64_to_i32_sat(f64_round(unit(x:)*255.0)))
+
+@export_abi
+fn motion_pixel(v: Components,premultiplied: bool) -> u32:
+	facets no_gc
+	certify no_alloc, no_trap
+	var s=v
+	if premultiplied: s=motion_straight(v:,clip: false)
+	return (quantize(x: s.x)<<24)|(quantize(x: s.y)<<16)|(quantize(x: s.z)<<8)|quantize(x: s.w)
+
+fn lerp(x,y,t: f64) -> f64:
+	facets no_gc
+	return x+(y-x)*t
+
+@export_abi
+fn motion_lerp(a,b: Components,t: f64) -> Components:
+	facets no_gc
+	certify no_alloc, no_trap
+	return Components(x: lerp(x: a.x,y: b.x,t:),y: lerp(x: a.y,y: b.y,t:),z: lerp(x: a.z,y: b.z,t:),w: lerp(x: a.w,y: b.w,t:))
+
+@export_abi
+fn motion_difference(a,b: Components) -> Components:
+	facets no_gc
+	certify no_alloc, no_trap
+	return Components(x: a.x-b.x,y: a.y-b.y,z: a.z-b.z,w: a.w-b.w)
+
+@export_abi
+fn motion_sum(a,b: Components) -> Components:
+	facets no_gc
+	certify no_alloc, no_trap
+	return Components(x: a.x+b.x,y: a.y+b.y,z: a.z+b.z,w: a.w+b.w)
+
+// Wire discriminants 0..26, plus the engine's layout and path slots.
+@export_abi
+fn motion_is_color(p: u32) -> bool:
+	facets no_gc
+	certify no_alloc, no_trap
+	return (p>=7 and p<=10) or (p>=17 and p<=21) or p==23
+
+@export_abi
+fn motion_springs(p: u32) -> bool:
+	facets no_gc
+	certify no_alloc, no_trap
+	return p<=4 or p==27
+
+@export_abi
+fn motion_width(p: u32) -> u32:
+	facets no_gc
+	certify no_alloc, no_trap
+	if p==0 or p==27 or motion_is_color(p:): return 4
+	if p==22 or p==26: return 3
+	return 1
+
+@export_abi
+fn motion_identity(p: u32) -> u32:
+	facets no_gc
+	certify no_alloc, no_trap
+	if p==1 or p==3: return 1
+	if p==0 or p==2 or p==5 or p==6 or (p>=11 and p<=16): return 0
+	return 2
+
+@export_abi
+fn motion_fits(v: Components,p: u32) -> bool:
+	facets no_gc
+	certify no_alloc, no_trap
+	let n=motion_width(p:)
+	if n==4: return true
+	if n==3: return v.w==0.0
+	return v.y==0.0 and v.z==0.0 and v.w==0.0
+
+// Canvas stores an eight-bit alpha. A motion track keeps unrounded
+// alpha until a readback asks for bytes.
+@export_abi
+fn motion_canvas_alpha(a: f64) -> f64:
+	facets no_gc
+	certify no_alloc, no_trap
+	return f64_round(a*255.0)/255.0
+
+@export_abi
+fn motion_admitted(hdr,p3_linear: bool) -> bool:
+	facets no_gc
+	certify no_alloc, no_trap
+	return not hdr and not p3_linear
+
+fn write_byte(edit dst: Slice[u8],at,value: u32) -> u32:
+	facets no_gc, fuel
+	if at>=dst.len: return 0xffffffff
+	dst[at]=as_u8(value)
+	return at+1
+
+fn append(s: Slice[u8],edit dst: Slice[u8],at: u32) -> u32:
+	facets no_gc, fuel
+	var p=at
+	for i in 0..<s.len:
+		p=write_byte(edit dst:,at: p,value: as_u32(s[i]))
+	return p
+
+fn digit(v: u32,edit dst: Slice[u8],at: u32) -> u32:
+	facets no_gc, fuel
+	if v<10: return write_byte(edit dst:,at:,value: 48+v)
+	return write_byte(edit dst:,at:,value: 87+%v)
+
+fn byte_text(b: u32,hex: bool,edit dst: Slice[u8],at: u32) -> u32:
+	facets no_gc, fuel
+	if hex:
+		let q=digit(v: b>>4,edit dst:,at:)
+		return digit(v: b&15,edit dst:,at: q)
+	var p=at
+	if b>=100: p=digit(v: b/100,edit dst:,at: p)
+	if b>=10: p=digit(v: (b/10)%10,edit dst:,at: p)
+	return digit(v: b%10,edit dst:,at: p)
+
+// Search the one-, two-, then three-digit decimal grid. The first
+// number which quantizes to the same byte is already shortest.
+fn alpha_text(a: f64,edit dst: Slice[u8],at: u32) -> u32:
+	facets no_gc, fuel
+	let b=f64_round(a*255.0)
+	if b<=0.0: return digit(v: 0,edit dst:,at:)
+	if b==255.0: return digit(v: 1,edit dst:,at:)
+	if b!=b or b>255.0: return 0xffffffff
+	var scale=10
+	for i in 0..<3:
+		let s=u32_to_f64(scale)
+		let n=f64_round(b/255.0*s)
+		if f64_round(n/s*255.0)==b:
+			let d=as_u32(f64_to_i32_sat(n))
+			var p=append(s: b"0.",edit dst:,at:)
+			if i==2: p=digit(v: d/100,edit dst:,at: p)
+			if i>=1: p=digit(v: (d/10)%10,edit dst:,at: p)
+			return digit(v: d%10,edit dst:,at: p)
+		scale=scale*%10
+	return 0xffffffff
+
+@export_abi
+fn motion_alpha_text(a: f64,edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	certify no_alloc, no_trap
+	let n=alpha_text(a:,edit dst:,at: 0)
+	if n>dst.len: return 0
+	return n
+
+@export_abi
+fn motion_canvas(rgb: u32,a: f64,edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	certify no_alloc, no_trap
+	let hex=f64_round(a*255.0)>=255.0
+	var p=0
+	if hex: p=append(s: b"#",edit dst:,at: 0)
+	else: p=append(s: b"rgba(",edit dst:,at: 0)
+	p=byte_text(b: (rgb>>16)&255,hex:,edit dst:,at: p)
+	if not hex: p=append(s: b", ",edit dst:,at: p)
+	p=byte_text(b: (rgb>>8)&255,hex:,edit dst:,at: p)
+	if not hex: p=append(s: b", ",edit dst:,at: p)
+	p=byte_text(b: rgb&255,hex:,edit dst:,at: p)
+	if not hex:
+		p=append(s: b", ",edit dst:,at: p)
+		p=alpha_text(a:,edit dst:,at: p)
+		p=append(s: b")",edit dst:,at: p)
+	if p>dst.len: return 0
+	return p
+
+// A curve is linear (0), a cubic (1), a step function (2), or
+// piecewise linear (3). Stops arrive as input/output pairs.
+record MotionCurve:
+	x1: f64
+	y1: f64
+	x2: f64
+	y2: f64
+	kind: u32
+	count: u32
+	position: u32
+
+fn axis(a,b,t: f64) -> f64:
+	facets no_gc
+	let q=1.0-t
+	return 3.0*q*q*t*a+3.0*q*t*t*b+t*t*t
+
+fn derivative(a,b,t: f64) -> f64:
+	facets no_gc
+	let q=1.0-t
+	return 3.0*q*q*a+6.0*q*t*(b-a)+3.0*t*t*(1.0-b)
+
+// Keep the same stepping order as the CSS engine. Restart bisection
+// at the original input when Newton stalls.
+fn solve(a,b,x: f64) -> f64:
+	facets no_gc, fuel
+	var t=x
+	for i in 0..<8:
+		let error=axis(a:,b:,t:)-x
+		if magnitude(x: error)<0.0000001: return t
+		let slope=derivative(a:,b:,t:)
+		if magnitude(x: slope)<0.000001: break
+		t=t-error/slope
+	var low=0.0
+	var high=1.0
+	t=x
+	for j in 0..<64:
+		if high-low<=0.0000001: break
+		if axis(a:,b:,t:)<x: low=t
+		else: high=t
+		t=(low+high)*0.5
+	return t
+
+fn steps(count,position: u32,x: f64,before: bool) -> f64:
+	facets no_gc
+	let n=u32_to_f64(count)
+	let value=x*n
+	var current=value
+	// x is clamped to 0..1. Keep the sign of -0 and propagate NaN.
+	if value>0.0: current=i64_to_f64(f64_to_i64_sat(value))
+	if position==0 or position==3: current=current+1.0
+	if before and f64_fmod(value,1.0)==0.0: current=current-1.0
+	if current<0.0: current=0.0
+	var jumps=n
+	if position==2: jumps=n-1.0
+	if position==3: jumps=n+1.0
+	if current>jumps: current=jumps
+	return current/jumps
+
+// CSS resolves an exact match to the last stop at that input. Before
+// a repeated initial stop Chrome holds the second output.
+fn piecewise(stops: Slice[f64],x: f64) -> f64:
+	facets no_gc, fuel
+	if stops.len<2: return x
+	if stops.len==2: return stops[1]
+	if (stops.len&1)!=0: return x
+	var found=false
+	var exact=0.0
+	var upper=0
+	for i in 0..<stops.len:
+		if (i&1)!=0: continue
+		let k=i+1
+		if k>=stops.len: return x
+		if stops[i]==x:
+			found=true
+			exact=stops[k]
+		if upper==0 and i!=0 and stops[i]>x: upper=i
+	if found: return exact
+	if stops.len<4: return x
+	let last=stops.len-2
+	if x<stops[0]: upper=2
+	else if last<stops.len and x>stops[last]: upper=last
+	if upper<2 or upper>=stops.len: return x
+	let next=upper+1
+	if next>=stops.len: return x
+	let a=stops[upper-2]
+	let b=stops[upper]
+	if a==b: return stops[next]
+	let y=stops[upper-1]
+	return y+(stops[next]-y)*(x-a)/(b-a)
+
+@export_abi
+fn motion_progress(curve: MotionCurve,stops: Slice[f64],input: f64,before: bool) -> f64:
+	facets no_gc, fuel
+	certify no_alloc, no_trap
+	let x=unit(x: input)
+	if curve.kind==0: return x
+	if curve.kind==2: return steps(count: curve.count,position: curve.position,x:,before:)
+	if curve.kind==3: return piecewise(stops:,x:)
+	if x<=0.0: return 0.0
+	if x>=1.0: return 1.0
+	let t=solve(a: curve.x1,b: curve.x2,x:)
+	return axis(a: curve.y1,b: curve.y2,t:)
+
+record MotionSample:
+	value: Components
+	velocity: Components
+	state: u32
+
+// The caller resolves a held clock and normalizes mixed encodings
+// before entering this kernel. Return the value and central difference
+// together, so presentation and velocity use exactly the same curve.
+@export_abi
+fn motion_sample(a,b: Components,curve: MotionCurve,stops: Slice[f64],start,duration,now,step: f64) -> MotionSample:
+	facets no_gc, fuel
+	certify no_alloc, no_trap
+	if now<start: return MotionSample(value: a,velocity: zero(),state: 0)
+	let t=now-start
+	if duration<=0.0 or t>=duration: return MotionSample(value: b,velocity: zero(),state: 2)
+	let progress=motion_progress(curve:,stops:,input: t/duration,before: false)
+	var lo=t-step
+	var hi=t+step
+	if lo<=0.0 or lo!=lo: lo=0.0
+	if hi>duration or hi!=hi: hi=duration
+	let l=motion_progress(curve:,stops:,input: lo/duration,before: false)
+	let r=motion_progress(curve:,stops:,input: hi/duration,before: false)
+	let slope=(r-l)/(2.0*step)
+	let d=motion_difference(a: b,b: a)
+	let v=Components(x: d.x*slope,y: d.y*slope,z: d.z*slope,w: d.w*slope)
+	return MotionSample(value: motion_lerp(a:,b:,t: progress),velocity: v,state: 1)

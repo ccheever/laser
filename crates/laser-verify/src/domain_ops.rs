@@ -49,7 +49,7 @@ impl VarMap {
             if matches!(
                 l.ty,
                 Ty::Slice { .. }
-                    | Ty::SlabView(_)
+                    | Ty::SlabView(_) | Ty::RowEdit(_)
                     | Ty::FrameBuffer(_)
                     | Ty::Arena(_)
                     | Ty::ArenaScalar(_)

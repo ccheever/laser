@@ -177,13 +177,16 @@ fn check_fn_laws(
         let l = &f.locals[pid.0 as usize];
         // @ref LLP 0038.003#row-contract — .at copies a row. A descriptor
         // cannot transfer ownership or silently reinterpret nested data.
-        if let Ty::SlabView(id) = l.ty {
+        if let Ty::SlabView(id) | Ty::RowEdit(id) = l.ty {
             let row = &defs.records[id.0 as usize];
             let invalid = row.fields.iter().find(|field| {
                 !matches!(field.ty, Ty::Scalar(ScalarTy::U8 | ScalarTy::U32 | ScalarTy::I32 |
                     ScalarTy::U64 | ScalarTy::I64 | ScalarTy::F32 | ScalarTy::F64))
             });
-            let reason = if l.mode != ParamMode::In {
+            let edit = matches!(l.ty, Ty::RowEdit(_));
+            let reason = if edit && (l.mode != ParamMode::InOut || row.layout_kind == LayoutKind::SlabIbslV1) {
+                Some("an editable slice requires initialized ordinary records".into())
+            } else if !edit && l.mode != ParamMode::In {
                 Some(format!("parameter `{}` must be read-only", l.name))
             } else if row.ownership != OwnershipKind::Copy {
                 Some("a row load requires Copy ownership".into())
@@ -199,8 +202,12 @@ fn check_fn_laws(
                     code: "LSR1003",
                     severity: Severity::Error,
                     span: l.span,
-                    message: format!("SlabView[{}]: {reason}", row.name),
-                    hint: Some("Use an in parameter and a slab or a nonempty record of fixed-width numbers.".into()),
+                    message: format!("{}[{}]: {reason}", if edit { "edit Slice" } else { "SlabView" }, row.name),
+                    hint: Some(if edit {
+                        "Use an edit parameter and a nonempty ordinary record of fixed-width numbers."
+                    } else {
+                        "Use an in parameter and a slab or a nonempty record of fixed-width numbers."
+                    }.into()),
                 });
             }
         }
@@ -325,7 +332,11 @@ pub(crate) fn check_stmts(
             IrStmt::Let { dst, value, span } => {
                 transfer(f, defs, value, locks, live_linear, live_affine, diags);
                 let l = &f.locals[dst.0 as usize];
-                if l.is_mut && matches!(l.ty, Ty::Slice { .. } | Ty::SlabView(_)) {
+                // A RowEdit is only valid as the original exclusive parameter.
+                if matches!(l.ty, Ty::RowEdit(_)) {
+                    reject(diags, *span, "cannot bind a second name for an editable row slice");
+                }
+                if l.is_mut && matches!(l.ty, Ty::Slice { .. } | Ty::SlabView(_) | Ty::RowEdit(_)) {
                     diags.push(Diagnostic {
                         code: "LSR1013",
                         severity: Severity::Error,
@@ -338,7 +349,7 @@ pub(crate) fn check_stmts(
                     });
                 }
                 if let PureExpr::Local(src, sty, _) = value {
-                    if matches!(sty, Ty::Slice { .. } | Ty::SlabView(_)) {
+                    if matches!(sty, Ty::Slice { .. } | Ty::SlabView(_) | Ty::RowEdit(_)) {
                         if matches!(sty, Ty::Slice { writable: true, .. })
                             && !f.locals[src.0 as usize].name.starts_with("__t")
                         {
@@ -466,7 +477,7 @@ pub(crate) fn check_stmts(
                         "cannot overwrite an owned binding, move into a fresh binding",
                     );
                 }
-                if matches!(dl.ty, Ty::Slice { .. } | Ty::SlabView(_)) {
+                if matches!(dl.ty, Ty::Slice { .. } | Ty::SlabView(_) | Ty::RowEdit(_)) {
                     diags.push(Diagnostic {
                         code: if dl.is_param { "LSR1010" } else { "LSR1013" },
                         severity: Severity::Error,
@@ -1041,7 +1052,7 @@ fn release_temp_arg_view_locks(
 ) {
     for (_, arg) in args {
         if let PureExpr::Local(lid, ty, _) = arg {
-            if matches!(ty, Ty::Slice { .. } | Ty::SlabView(_))
+            if matches!(ty, Ty::Slice { .. } | Ty::SlabView(_) | Ty::RowEdit(_))
                 && f.locals[lid.0 as usize].name.starts_with("__t")
             {
                 let mut cur = *lid;

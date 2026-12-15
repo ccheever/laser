@@ -142,6 +142,7 @@ impl<'a> Elaborator<'a> {
                     Ty::Record(r)
                     | Ty::Arena(r)
                     | Ty::Pool(r)
+                    | Ty::RowEdit(r)
                     | Ty::SlabView(r)
                     | Ty::View { target: r, .. }
                     | Ty::Handle(r)
@@ -154,6 +155,7 @@ impl<'a> Elaborator<'a> {
                                 .map(|&id| match ty {
                                     Ty::Arena(_) => Ty::Arena(id),
                                     Ty::Pool(_) => Ty::Pool(id),
+                                    Ty::RowEdit(_) => Ty::RowEdit(id),
                                     Ty::SlabView(_) => Ty::SlabView(id),
                                     Ty::View { mutable, .. } => Ty::View {
                                         target: id,
@@ -564,6 +566,15 @@ impl<'a> Elaborator<'a> {
                         [] => ScalarTy::U8,
                         [arg] => match self.resolve_type(arg, ParamMode::In) {
                             Ty::Scalar(s) if s != ScalarTy::Unit => s,
+                            // @ref LLP 0040.002#editable-records — never default a row to bytes.
+                            Ty::Record(id) if mode == ParamMode::InOut => {
+                                return Ty::RowEdit(id);
+                            }
+                            Ty::Record(_) => {
+                                self.err("LSR0102", *span, "a record element type needs edit rows: Slice[Row] or a read-only SlabView[Row]",
+                                    Some("Use SlabView[Row] for reads or edit rows: Slice[Row] for updates.".into()));
+                                return Ty::Hole;
+                            }
                             _ => {
                                 self.err("LSR0102", *span, "slice requires a scalar element type", None);
                                 return Ty::Hole;

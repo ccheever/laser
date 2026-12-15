@@ -156,6 +156,13 @@ pub(crate) fn eval_pure_builtin(name: &str, vals: &[Val]) -> Option<Val> {
             }
             Some(Val::Int(m as i128))
         }
+        ("f32_to_bits", [Val::Float(v)]) => {
+            let n = *v as f32;
+            let bits = if n.is_nan() { 0x7fc0_0000 } else { n.to_bits() };
+            Some(Val::Int(bits as i128))
+        }
+        ("f32_from_bits", [Val::Int(b)]) => Some(Val::Float(f64::from(f32::from_bits(*b as u32)))),
+        ("f32_sqrt", [Val::Float(x)]) => Some(Val::Float(f64::from((*x as f32).sqrt()))),
         ("f64_to_bits", [Val::Float(v)]) => {
             let bits = if v.is_nan() {
                 0x7ff8_0000_0000_0000u64
@@ -170,6 +177,10 @@ pub(crate) fn eval_pure_builtin(name: &str, vals: &[Val]) -> Option<Val> {
         ("f32_to_f64", [Val::Float(n)]) => Some(Val::Float(f64::from(*n as f32))),
         ("i32_to_f64", [Val::Int(n)]) => Some(Val::Float((*n as i32) as f64)),
         ("u32_to_f64", [Val::Int(n)]) => Some(Val::Float((*n as u32) as f64)),
+        ("i64_to_f64", [Val::Int(n)]) => Some(Val::Float((*n as i64) as f64)),
+        ("f64_to_i32_sat", [Val::Float(x)]) => Some(Val::Int((*x as i32) as i128)),
+        ("f64_to_i64_sat", [Val::Float(x)]) => Some(Val::Int((*x as i64) as i128)),
+        ("f64_round", [Val::Float(x)]) => Some(Val::Float(x.round())),
         ("f64_sqrt", [Val::Float(x)]) => Some(Val::Float(x.sqrt())),
         ("f64_fmod", [Val::Float(a), Val::Float(b)]) => Some(Val::Float(*a % *b)),
         ("f64_to_js_i32", [Val::Float(d)]) => {

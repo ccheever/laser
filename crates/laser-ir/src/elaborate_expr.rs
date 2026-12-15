@@ -417,7 +417,7 @@ impl<'a, 'b> FnElab<'a, 'b> {
                 }
                 let b = self.lower_expr_to_pure(base, None, out);
                 match b.ty() {
-                    Ty::Slice { .. } | Ty::SlabView(_) if field == "len" => {
+                    Ty::Slice { .. } | Ty::SlabView(_) | Ty::RowEdit(_) if field == "len" => {
                         if let PureExpr::Local(lid, _, _) = b {
                             PureExpr::SliceLen { slice: lid, span: *span }
                         } else if let PureExpr::RomRef { len, .. } = b {

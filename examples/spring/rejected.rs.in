@@ -1,0 +1,23 @@
+// @ref LLP 0040#spring-sampling — compile-fail tests for the generated bridge.
+use laser_spring::spring_estimate;
+
+fn cannot_return_pointer_packet() -> &'static [f64] {
+    let packet = [0.; 48];
+    spring_estimate(&packet, 0., 0.1).unwrap();
+    &packet
+}
+
+fn cannot_keep_mutable_alias() {
+    let mut packet = [0.; 48];
+    let aliased = &mut packet[0];
+    spring_estimate(&packet, 0., 0.1).unwrap();
+    *aliased = 1.;
+}
+
+fn cannot_mutate_while_borrowed() {
+    let mut packet = [0.; 48];
+    std::thread::scope(|s| {
+        s.spawn(|| spring_estimate(&packet, 0., 0.1));
+        packet[0] = 1.;
+    });
+}

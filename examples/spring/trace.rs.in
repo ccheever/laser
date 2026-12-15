@@ -1,0 +1,200 @@
+// @ref LLP 0040#spring-sampling — append to a disposable transition.rs.
+#[test]
+fn spring_transition_trace() {
+    fn bits(x: f64) -> u64 {
+        if x.is_nan() {
+            f64::NAN.to_bits()
+        } else {
+            x.to_bits()
+        }
+    }
+    fn channels(v: Value) -> ([u64; 4], bool) {
+        (v.components().map(bits), v.oklab)
+    }
+    fn value([x, y, z, w]: [f64; 4]) -> Value {
+        Value::four(x, y, z, w)
+    }
+    let no_damping = SpringConfig {
+        damping: 0.,
+        ..Default::default()
+    };
+    let from = Value::new(0.0009, 0.);
+    let velocity = Value::new(0., 0.002);
+    let finish = settle_time(&no_damping, from, velocity);
+    assert_eq!(finish, 26. / 240.);
+    assert!(!(0..2400).any(|n| {
+        let t = n as f64 / 240.;
+        no_damping.sample(from.x, 0., t).at_rest() && no_damping.sample(0., velocity.y, t).at_rest()
+    }));
+    let (x, v) = spring(&no_damping, from, velocity, finish);
+    assert!(x.x != 0. && v.x.abs() > crate::spring::REST_THRESHOLD);
+    println!(
+        "track rest {} {:?} {:?}",
+        bits(finish),
+        channels(x),
+        channels(v)
+    );
+    let over = SpringConfig {
+        damping: 40.,
+        ..Default::default()
+    };
+    for overflow in 0u32..16 {
+        for active in 0u32..16 {
+            let lanes = |small| {
+                value(std::array::from_fn(|i| {
+                    if active & (1 << i) == 0 {
+                        -0.
+                    } else if overflow & (1 << i) != 0 {
+                        f64::MAX
+                    } else {
+                        small
+                    }
+                }))
+            };
+            let (x, v) = spring(&over, lanes(0.00001), lanes(-0.00001), 0.1);
+            println!(
+                "track retry {overflow} {active} {:?} {:?}",
+                channels(x),
+                channels(v)
+            );
+        }
+    }
+    let default = SpringConfig::default();
+    let first = settle_time(&default, Value::new(0.01, 0.001), Value::new(0.0, 0.05));
+    assert_eq!(first, 167. / 240.);
+    assert_eq!(default.settle_time(0.001, 0.05), 108. / 240.);
+    assert!(!default.sample(0.001, 0.05, first).at_rest());
+    let simultaneous = (0..2400)
+        .find(|&n| {
+            let t = n as f64 / 240.;
+            default.sample(0.01, 0., t).at_rest() && default.sample(0.001, 0.05, t).at_rest()
+        })
+        .unwrap();
+    assert_eq!(simultaneous, 180);
+    for (i, (stiffness, damping, mass)) in [
+        (100., 10., 1.),
+        (100., 20., 1.),
+        (100., 40., 1.),
+        (100., 20.0 * (1. - 0.51e-12), 1.),
+        (100., 20.0 * (1. + 0.51e-12), 1.),
+        (100., 20.0 * (1. - 0.49e-12), 1.),
+        (100., 20.0 * (1. + 0.49e-12), 1.),
+        (100., -0., 1.),
+        (1e-300, 1e-200, 1.),
+        (1., 1e151, 1.),
+        (f64::from_bits(1), 0., 1.),
+        (f64::MAX, 0., 1.),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let c = SpringConfig {
+            stiffness,
+            damping,
+            mass,
+        };
+        for mask in 0..16 {
+            for (j, (d, v)) in [
+                ([0.01, 0.001, 0.3, -0.001], [0., 0.05, 0.1, 5.]),
+                ([1., 2., f64::MAX, -f64::MAX], [f64::MAX, 1., 0., 1e300]),
+                ([0., 0., -0., -0.], [1e-306, 0.05, -0., f32::MAX as f64]),
+                (
+                    [f64::NAN, f64::NEG_INFINITY, f64::INFINITY, 1.],
+                    [1., 1., -0., f64::NAN],
+                ),
+            ]
+            .into_iter()
+            .enumerate()
+            {
+                let selected = |a: [f64; 4]| {
+                    value(std::array::from_fn(|k| {
+                        if mask & (1 << k) == 0 {
+                            -0.
+                        } else {
+                            a[k]
+                        }
+                    }))
+                };
+                let from = selected(d);
+                let velocity = selected(v);
+                let end = settle_time(&c, from, velocity);
+                for t in [
+                    -0.,
+                    0.,
+                    f64::from_bits(1),
+                    0.1,
+                    1. / 240.,
+                    0.25,
+                    1.,
+                    end.next_down(),
+                    end,
+                    end.next_up(),
+                    10.,
+                    -1.,
+                    f64::NAN,
+                ] {
+                    let (p, v) = spring(&c, from, velocity, t);
+                    println!(
+                        "track vector {i} {mask} {j} {} {} {:?} {:?}",
+                        bits(end),
+                        bits(t),
+                        channels(p),
+                        channels(v)
+                    );
+                }
+            }
+        }
+        if c.validate().is_err() {
+            continue;
+        }
+        for delay in [-0.05, 0., 0.15] {
+            let mut rule = Transition::new(TransitionProperty::All, 0., TimingFunction::Spring(c));
+            rule.delay = delay;
+            for (from, to) in [
+                (Value::new(0.01, 0.001), Value::ZERO),
+                (
+                    Value::four(1., -0., f64::MAX, 0.),
+                    Value::four(-1., 0., 1., 0.125),
+                ),
+                (
+                    Value::rgba(0.1, 0.2, 0.3, 0.4),
+                    Value::oklab(0.4, 0.02, 0.02, 0.5),
+                ),
+            ] {
+                let v = Value::new(0., 0.05);
+                let mut run = Running::start(&rule, from, to, v, 2., from, 1.);
+                for held in [None, Some(2.)] {
+                    run.pending = held;
+                    for anchor in [2., run.start, run.start + 0.3, run.end_time()] {
+                        for t in [anchor.next_down(), anchor, anchor.next_up()] {
+                            let s = run.sample(t);
+                            println!(
+                                "track run {i} {} {} {:?} {:?} {}",
+                                bits(t),
+                                bits(run.end_time()),
+                                channels(s.value),
+                                channels(s.velocity),
+                                s.done
+                            );
+                            let interrupt =
+                                Running::start(&rule, s.value, from, s.velocity, t, to, 0.5);
+                            let s = interrupt.sample(t + 0.25);
+                            println!(
+                                "track interrupt {i} {} {:?} {:?} {}",
+                                bits(interrupt.end_time()),
+                                channels(s.value),
+                                channels(s.velocity),
+                                s.done
+                            );
+                        }
+                    }
+                }
+                if let Some((duration, frames)) = run.spring_frames() {
+                    for (n, v) in frames.into_iter().enumerate() {
+                        println!("track lowered {i} {} {n} {:?}", bits(duration), channels(v));
+                    }
+                }
+            }
+        }
+    }
+}

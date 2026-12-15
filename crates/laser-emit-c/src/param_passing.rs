@@ -44,7 +44,7 @@ impl ParamPassing {
 /// Authoritative parameter passing convention for `(ty, mode)` across all emitters & `.lsri`!
 pub fn c_param_passing(ty: Ty, mode: ParamMode, records: &[RecordDef]) -> ParamPassing {
     match ty {
-        Ty::Slice { .. } | Ty::SlabView(_) => ParamPassing::ByVal,
+        Ty::Slice { .. } | Ty::SlabView(_) | Ty::RowEdit(_) => ParamPassing::ByVal,
         Ty::Arena(_) | Ty::ArenaScalar(_) | Ty::ArenaHandle(_) | Ty::Pool(_) => match mode {
             ParamMode::In => ParamPassing::ConstPtr,
             ParamMode::InOut => ParamPassing::MutPtr,

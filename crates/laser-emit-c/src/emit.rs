@@ -172,7 +172,8 @@ impl<'a> ImportAbi<'a> {
 }
 
 pub(crate) struct CEmitter<'a> {
-    pub(crate) uses_f64_sqrt: bool,
+    pub(crate) uses_sqrt: bool,
+    pub(crate) uses_numeric: bool,
     pub(crate) paged: bool,
     pub(crate) page_constructor: Option<FnId>,
     pub(crate) script_context: bool,
@@ -245,7 +246,8 @@ impl<'a> CEmitter<'a> {
     pub(crate) fn new(module: &'a IrModule, opts: EmitOptions) -> Self {
         Self {
             module,
-            uses_f64_sqrt: false,
+            uses_sqrt: false,
+            uses_numeric: false,
             paged: false,
             page_constructor: None,
             script_context: false,
@@ -510,11 +512,16 @@ impl<'a> CEmitter<'a> {
         }
         // @ref LLP 0038.010#square-root — only require the builtin when
         // the emitted bodies use it, including filtered inline headers.
-        if self.uses_f64_sqrt {
+        // @ref LLP 0040.000#numeric-conversions — keep unrelated modules
+        // and their shared freestanding runtime header byte-stable.
+        if self.uses_numeric {
+            self.c.insert_str(prelude_end, include_str!("numeric.c.in"));
+        }
+        if self.uses_sqrt {
             self.c.insert_str(prelude_end, r#"#if !defined(__has_builtin)
-#error "f64_sqrt requires Clang builtin detection"
+#error "floating-point square root requires Clang builtin detection"
 #elif !__has_builtin(__builtin_elementwise_sqrt)
-#error "f64_sqrt requires Clang with __builtin_elementwise_sqrt"
+#error "floating-point square root requires Clang with __builtin_elementwise_sqrt"
 #endif
 "#);
         }

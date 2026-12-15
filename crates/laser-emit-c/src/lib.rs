@@ -47,6 +47,12 @@ mod storage_tests;
 mod owner_tests;
 #[cfg(test)]
 mod sqrt_tests;
+#[cfg(test)]
+mod binary32_tests;
+#[cfg(test)]
+mod conversion_tests;
+#[cfg(test)]
+mod row_tests;
 
 pub use cc_driver::{compile_c_to_executable, compile_c_to_object, compile_c_to_thin_lto, link_objects_with_c_driver};
 pub use emit::{emit_c_source_only, emit_module, is_valid_symbol_prefix, EmitOptions, EmittedBundle};

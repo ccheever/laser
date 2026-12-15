@@ -1,0 +1,173 @@
+// @ref LLP 0040.001#drift-motion — movement and contact order are
+// deterministic. A returned value owns no pointer into a world or a page.
+record DriftSpawn:
+	position: GameV2
+	velocity: GameV2
+	phase: f32
+	distance: f32
+	drifts: u32
+
+record DriftStep:
+	position: GameV2
+	velocity: GameV2
+	distance: f32
+	crossed: u32
+
+fn signed_roll(roll: u64) -> f32:
+	facets no_gc
+	let scale: f32=8388608.0
+	let one: f32=1.0
+	return f64_to_f32(u32_to_f64(as_u32(roll>>40)))/scale-one
+
+@export_abi
+pub fn game_mover(i, bodies, movers: u32, clustered: bool) -> u32:
+	facets no_gc
+	certify no_alloc, no_trap
+	if movers==0: return 0xffffffff
+	if clustered:
+		if i<bodies/movers: return i
+		return 0xffffffff
+	if (i%movers)==0: return i/movers
+	return 0xffffffff
+
+@export_abi
+pub fn game_spawn(i, mover, drifters: u32, rx, ry, offset: u64) -> DriftSpawn:
+	facets no_gc
+	certify no_alloc, no_trap
+	let middle: f32=15.5
+	let x=f64_to_f32(u32_to_f64(i&31))-middle
+	let y=f64_to_f32(u32_to_f64((i>>5)&31))-middle
+	let position=GameV2(x:, y:)
+	let distance=game_v2_length(a: position)
+	let zero: f32=0.0
+	let six: f32=6.0
+	let three: f32=3.0
+	var velocity=GameV2(x: zero, y: zero)
+	var drifts: u32=0
+	if mover!=0xffffffff:
+		velocity=GameV2(x: signed_roll(roll: rx)*six, y: signed_roll(roll: ry)*six)
+		if drifters>0:
+			if (mover%drifters)==0: drifts=1
+	return DriftSpawn(position:, velocity:, phase: signed_roll(roll: offset)*three, distance:, drifts:)
+
+fn rotated(v: GameV2, radians: f32) -> GameV2:
+	facets no_gc
+	let axes=game_turn(x: radians)
+	return game_v2_rotate(a: v, sine: axes.sine, cosine: axes.cosine)
+
+@export_abi
+pub fn game_wind(gusts: u32) -> GameV2:
+	facets no_gc
+	certify no_alloc, no_trap
+	let half: f32=0.5
+	let fourth: f32=0.25
+	return rotated(v: GameV2(x: half, y: fourth), radians: f64_to_f32(u32_to_f64(gusts)))
+
+@export_abi
+pub fn game_advance(position, velocity, push: GameV2, distance, dt, time, phase: f32, drifts: bool, jitter: u64) -> DriftStep:
+	facets no_gc
+	certify no_alloc, no_trap
+	let zero: f32=0.0
+	let edge: f32=40.0
+	let wobble: f32=0.05
+	let noise: f32=0.01
+	var v=velocity
+	if drifts:
+		let turn=game_turn(x: phase+time)
+		v=rotated(v:, radians: turn.sine*wobble)
+	let offset=GameV2(x: signed_roll(roll: jitter), y: signed_roll(roll: jitter>>13))
+	v=game_v2_add(a: v, b: game_v2_scale(a: offset, k: noise))
+	if distance>edge and game_v2_dot(a: position, b: v)>zero:
+		v=game_v2_neg(a: v)
+	let delta=game_v2_scale(a: game_v2_add(a: v, b: push), k: dt)
+	let after=game_v2_add(a: position, b: delta)
+	var crossed: u32=0
+	if (position.x<zero)!=(after.x<zero): crossed=1
+	return DriftStep(position: after, velocity: v, distance: game_v2_length(a: after), crossed:)
+
+@export_abi
+pub fn game_tint(p: GameV2, dark: bool) -> GameV3:
+	facets no_gc
+	certify no_alloc, no_trap
+	let half: f32=0.5
+	let field: f32=80.0
+	var shade: f32=1.0
+	if dark: shade=0.25
+	return GameV3(x: shade, y: half+p.x/field, z: half+p.y/field)
+
+@export_abi
+pub fn game_drag(anchor, now, dead: i32) -> i32:
+	facets no_gc
+	certify no_alloc, no_trap
+	let across=as_i64(now)-%as_i64(anchor)
+	let band=as_i64(dead)
+	if across>band: return 1
+	if across<(as_i64(0)-%band): return -1
+	return 0
+
+@export_abi
+pub fn game_direction(left, right: bool, touch: i32) -> i32:
+	facets no_gc
+	certify no_alloc, no_trap
+	if left and right: return 0
+	if left: return -1
+	if right: return 1
+	return touch
+
+@export_abi
+pub fn game_steer(x: f32, direction: i32) -> f32:
+	facets no_gc
+	certify no_alloc, no_trap
+	let step: f32=0.25
+	return x+f64_to_f32(i32_to_f64(direction))*step
+
+// One independent lane per body in the pinned script. The world hash
+// additionally covers resources, schema, input, allocator and other state.
+// This CLI projection only folds body, motion and reach fields.
+fn drift_body(i, ticks: u32) -> DriftStep:
+	facets no_gc
+	let seed: u64=0x00d21f705eed0001
+	let vx: u64=0x08cf4407b570f203
+	let vy: u64=0x08cf4307b570f050
+	let phase: u64=0xff4d966bc22ed3b8
+	let jitter_id: u64=0x2e701e89a7ab0cd3
+	let key=as_u64(i)
+	let rx=game_roll(seed:, purpose: vx, kind: 2, key:, tick: 0, index: 0)
+	let ry=game_roll(seed:, purpose: vy, kind: 2, key:, tick: 0, index: 0)
+	let offset=game_roll(seed:, purpose: phase, kind: 2, key:, tick: 0, index: 0)
+	let mover=game_mover(i:, bodies: 64, movers: 2, clustered: false)
+	let a=game_spawn(i:, mover:, drifters: 3, rx:, ry:, offset:)
+	var body=DriftStep(position: a.position, velocity: a.velocity, distance: a.distance, crossed: 0)
+	let zero: f32=0.0
+	if a.velocity.x==zero and a.velocity.y==zero: return body
+	var push=GameV2(x: zero, y: zero)
+	let one: f32=1.0
+	let hz: f32=60.0
+	let dt=one/hz
+	for tick in 0..<ticks:
+		if tick==10: push=game_wind(gusts: 1)
+		if tick==200: push=game_wind(gusts: 2)
+		if tick==420: push=game_wind(gusts: 3)
+		let time=f64_to_f32(u32_to_f64(tick))*dt
+		let jitter=game_roll(seed:, purpose: jitter_id, kind: 1, key:, tick: as_u64(tick), index: 0)
+		body=game_advance(position: body.position, velocity: body.velocity, push:, distance: body.distance, dt:, time:, phase: a.phase, drifts: a.drifts!=0, jitter:)
+		if body.velocity.x==zero and body.velocity.y==zero: break
+	return body
+
+fn drift_mix(h: u32, x: f32) -> u32:
+	facets no_gc
+	return (h^f32_to_bits(x))*%16777619
+
+@export_abi
+pub fn game_drift_projection(ticks: u32) -> u32:
+	facets no_gc
+	certify no_alloc, no_trap
+	var h: u32=2166136261
+	for i in 0..<64:
+		let b=drift_body(i:, ticks:)
+		h=drift_mix(h:, x: b.position.x)
+		h=drift_mix(h:, x: b.position.y)
+		h=drift_mix(h:, x: b.velocity.x)
+		h=drift_mix(h:, x: b.velocity.y)
+		h=drift_mix(h:, x: b.distance)
+	return h

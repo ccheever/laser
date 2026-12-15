@@ -1,0 +1,92 @@
+--- a/spatial/src/shape.rs
++++ b/spatial/src/shape.rs
+@@ -82,37 +82,63 @@
+     (0..3).all(|i| axis(v, i).is_finite())
+ }
+
+-/// The square root of a finite `x` of at least zero, correctly rounded as IEEE
+-/// rounds it: the root of `x`'s significand, scaled to 106 bits, in integers,
+-/// rounded to the nearest, and scaled back by half `x`'s exponent. The integer
+-/// root starts from the host's estimate and is made exact by comparing squares
+-/// in integers, so the estimate's bits never reach the answer: a host whose
+-/// estimate is off by a unit or two costs a step more, and gives the same root.
++// Same bounded correction and fallback as K. The wide variant uses
++// Rust's u128. The limb variant uses 64-bit arithmetic throughout.
++fn restore(sig: u64, odd: u32) -> u64 {
++    let mut input = sig << (10 + odd);
++    let (mut rem, mut r) = (0u64, 0u64);
++    for _ in 0..53 {
++        rem = rem << 2 | input >> 62;
++        input <<= 2;
++        let trial = (r << 2) | 1;
++        r <<= 1;
++        if rem >= trial {
++            rem = rem.wrapping_sub(trial);
++            r |= 1;
++        }
++    }
++    r.wrapping_add(u64::from(rem > r))
++}
++fn correct(sig: u64, odd: u32, r: u64) -> u64 {
++    if !(1 << 52..=1 << 53).contains(&r) {
++        return restore(sig, odd);
++    }
++
++    let (lo, hi) = (r & 0xffff_ffff, r >> 32);
++    let cross = lo.wrapping_mul(hi) << 1;
++    let (low, carry) = lo.wrapping_mul(lo).overflowing_add(cross << 32);
++    let high = hi
++        .wrapping_mul(hi)
++        .wrapping_add(cross >> 32)
++        .wrapping_add(carry as u64);
++    let lower = sig << (52 + odd);
++    let upper = sig >> (12 - odd);
++    if (high, low) <= (upper, lower) {
++        let (left, borrow) = lower.overflowing_sub(low);
++        if upper.wrapping_sub(high) == borrow as u64 && left <= r << 1 {
++            return r.wrapping_add(u64::from(left > r));
++        }
++    } else {
++        let (excess, borrow) = low.overflowing_sub(lower);
++        if high.wrapping_sub(upper) == borrow as u64 && excess < r << 1 {
++            return r.wrapping_sub(u64::from(excess >= r));
++        }
++    }
++
++    restore(sig, odd)
++}
+ pub(crate) fn root(x: f64) -> f64 {
+     if x == 0.0 {
+         return 0.0;
+     }
+     let bits = x.to_bits();
+-    let (exponent, significand) = (
+-        ((bits >> 52) & 0x7ff) as i32 - 1075,
+-        bits & ((1 << 52) - 1) | 1 << 52,
+-    );
+-    let shift = 52 + (exponent & 1);
+-    let n = u128::from(significand) << shift;
+-    let m = significand as f64 * f64::from_bits((shift as u64 + 1023) << 52);
+-    // The root is below 2^54: through `u64`, the conversions are the host's.
+-    let mut r = u128::from(m.sqrt() as u64);
+-    while r * r > n {
+-        r -= 1;
+-    }
+-    while (r + 1) * (r + 1) <= n {
+-        r += 1;
+-    }
+-    if n - r * r > r {
+-        r += 1;
+-    }
+-    let half = (exponent - shift) / 2;
+-    r as u64 as f64 * f64::from_bits(((half + 1023) as u64) << 52)
++    let exponent = (bits >> 52) & 2047;
++    let odd = ((exponent & 1) ^ 1) as u32;
++    let sig = (bits & ((1 << 52) - 1)) | (1 << 52);
++    let scale = f64::from_bits(((exponent + 919) >> 1) << 52);
++    let wide = sig as i64 as f64 * f64::from_bits((1075 + u64::from(odd)) << 52);
++    let r = wide.sqrt() as i64 as u64;
++    correct(sig, odd, r) as i64 as f64 * scale
+ }
+
+ /// A direction at length one, divided by its largest component first so that

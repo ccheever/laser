@@ -1,0 +1,194 @@
+// @ref LLP 0040#spring-sampling — compare exact_motion on public calls.
+use exact_motion::*;
+
+fn bits(x: f64) -> u64 {
+    if x.is_nan() {
+        f64::NAN.to_bits()
+    } else {
+        x.to_bits()
+    }
+}
+fn value(v: Value) -> ([u64; 4], bool) {
+    (v.components().map(bits), v.oklab)
+}
+fn main() {
+    let mut seed = 0x9173012c3459bde9u64;
+    let mut next = || {
+        seed ^= seed << 13;
+        seed ^= seed >> 7;
+        seed ^= seed << 17;
+        seed
+    };
+    let edge = [
+        0.,
+        -0.,
+        1.,
+        -1.,
+        1e-305,
+        1e300,
+        f64::MAX,
+        -f64::MAX,
+        f32::MAX as f64,
+        f64::from_bits(1),
+        f64::INFINITY,
+        f64::NEG_INFINITY,
+        f64::NAN,
+        0.001,
+        1. / 240.,
+        10.,
+    ];
+    let configs = [
+        (100., 10., 1.),
+        (100., 20., 1.),
+        (100., 40., 1.),
+        (100., 0., 1.),
+        (1e-300, 1e-200, 1.),
+        (100., 20f64.next_up(), 1.),
+        (100., 20f64.next_down(), 1.),
+        (0., 0., 0.),
+        (1., 1e151, 1.),
+        (f64::MAX, f64::MAX, f64::MIN_POSITIVE),
+        (f64::NAN, 1., 1.),
+        (1., -1., 1.),
+    ];
+    for (i, (stiffness, damping, mass)) in configs.into_iter().enumerate() {
+        let c = SpringConfig {
+            stiffness,
+            damping,
+            mass,
+        };
+        println!("params {i} {:?} {}", c.validate(), c.is_finite());
+        for d in edge {
+            for v in edge {
+                for t in edge {
+                    let s = c.sample(d, v, t);
+                    println!(
+                        "edge {i} {} {} {} {} {} {}",
+                        bits(d),
+                        bits(v),
+                        bits(t),
+                        bits(s.displacement),
+                        bits(s.velocity),
+                        s.at_rest()
+                    );
+                }
+            }
+        }
+        if i >= 7 {
+            continue;
+        }
+        for (from, v, to) in [
+            (0., 0., 0.),
+            (1., 0., 0.),
+            (-5., 1e3, 4.),
+            (1e300, 0., -300.),
+        ] {
+            let (duration, frames) = spring::keyframes(&c, from, v, to);
+            println!(
+                "duration {i} {} {} {}",
+                bits(duration),
+                frames.len(),
+                bits(c.settle_time(from - to, v))
+            );
+            for k in frames {
+                println!("key {i} {} {}", bits(k.offset), bits(k.value));
+            }
+        }
+        if c.validate().is_err() {
+            continue;
+        }
+        let mut e = Engine::new();
+        let rule = Transition::new(TransitionProperty::All, 0., TimingFunction::Spring(c));
+        e.set_transitions(1, Transitions(vec![rule])).unwrap();
+        let change = |value, velocity| Change {
+            node: 1,
+            property: Property::Translate,
+            value,
+            velocity,
+        };
+        let a = Value::four(-2., 1., 0., 0.3);
+        let b = Value::four(5., 0., 0., -3.);
+        e.observe(change(a, None)).unwrap();
+        e.observe(change(b, Some(Value::four(12., 0., -0., 80.))))
+            .unwrap();
+        for n in 0..600 {
+            e.advance(n as f64 / 120.).unwrap();
+            if n == 24 {
+                e.observe(change(a, None)).unwrap();
+            }
+            println!(
+                "track {i} {n} {:?} {:?} {}",
+                e.value(1, Property::Translate).map(value),
+                e.settle_time().map(bits),
+                e.is_active(1, Property::Translate)
+            );
+        }
+    }
+    for _ in 0..16384 {
+        let mut part = || f64::from_bits(next());
+        let c = SpringConfig {
+            stiffness: part(),
+            damping: part(),
+            mass: part(),
+        };
+        let s = c.sample(part(), part(), part());
+        println!(
+            "random {:?} {} {}",
+            c.validate(),
+            bits(s.displacement),
+            bits(s.velocity)
+        );
+    }
+    // Physically plausible releases to complement the raw-bit stress set.
+    for i in 0..4096 {
+        let mass = 0.2 + (next() % 5000) as f64 / 1000.;
+        let stiffness = 10. + (next() % 25000) as f64 / 25.;
+        let damping = 2. * (mass * stiffness).sqrt() * [0.05, 0.7, 1., 1.25, 2.][i % 5];
+        let c = SpringConfig {
+            stiffness,
+            damping,
+            mass,
+        };
+        c.validate().unwrap();
+        let d = (next() % 10000) as f64 / 10. - 500.;
+        let v = (next() % 20000) as f64 / 10. - 1000.;
+        let t = (next() % 1200) as f64 / 240.;
+        let s = c.sample(d, v, t);
+        println!(
+            "release {i} {} {} {}",
+            bits(s.displacement),
+            bits(s.velocity),
+            s.at_rest()
+        );
+    }
+    let mut tracker = VelocityTracker::new();
+    tracker.push(0., Value::ZERO);
+    tracker.push(f64::from_bits(1), Value::new(1., 2.));
+    let edge = tracker.estimate(0.1);
+    assert!(edge.x.is_nan() && edge.y.is_nan());
+    println!("rounded {:?}", value(edge));
+    tracker.reset();
+    for i in 0..8192 {
+        if i % 311 == 0 {
+            tracker.reset();
+        }
+        let now = i as f64 / 300.;
+        let v = Value::new(next() as i64 as f64 / 1e17, next() as i64 as f64 / 1e17);
+        let t = match i % 11 {
+            0 => now - 0.05,
+            1 => (i - 1) as f64 / 300.,
+            2 => f64::NAN,
+            _ => now,
+        };
+        tracker.push(t, v);
+        if i % 7 == 0 {
+            tracker.push(t, Value::new(v.x, -v.y));
+        }
+        println!(
+            "pointer {i} {:?} {:?} {:?}",
+            value(tracker.estimate(now)),
+            value(tracker.estimate(now + 0.1)),
+            value(tracker.estimate(now - 0.02))
+        );
+    }
+}

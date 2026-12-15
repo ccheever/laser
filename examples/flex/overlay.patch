@@ -1,0 +1,992 @@
+--- a/layout/flex/src/distribution.rs
++++ b/layout/flex/src/distribution.rs
+@@ -1,219 +1,103 @@
+-//! CSS §9.7. Round and item cursors survive a budget boundary.
+-use crate::geometry::{U, ZERO};
++//! CSS §9.7. Rows belong to the frame. The generated API borrows
++//! exactly one contiguous line for this call and retains no pointer.
++// @ref LLP 0040#flex-distribution — the frame charges even a failed
++// attempt, refuses the job on error and never publishes a partial line.
++use crate::geometry::U;
++#[cfg(test)]
++use crate::geometry::ZERO;
+ #[cfg(exact_core_no_std)]
+ #[allow(unused_imports)]
+ use crate::no_std_prelude::*;
++use exact_layout::{Budget, LayoutRefusal, UnitDiagnostic};
+ use exact_layout_unit::FlexItem;
+-/// A flex factor as the pinned browser holds it: single precision, widened
+-/// exactly. One that is not positive, or not a number, is zero, and an
+-/// infinite one is the largest finite value.
++use laser_flex::{FlexRound, LaserError};
++
++pub(crate) use laser_flex::FlexTarget as Target;
++
++// These total conversions have no dynamic arithmetic or bounds checks.
++// An ABI failure here means a broken build rather than invalid layout.
+ pub(crate) fn factor(v: f32) -> f64 {
+-    if v > 0. {
+-        f64::from(v.min(f32::MAX))
+-    } else {
+-        0.
+-    }
++    laser_flex::flex_factor(v).expect("total binary32 factor conversion")
+ }
+-
+-#[derive(Clone, Copy, Debug)]
+-pub(crate) struct Target {
+-    pub css: FlexItem,
+-    pub size: U,
+-    frozen: bool,
+-    weight: f64,
+-    /// The binary64 sum, in CSS order, of the weights of the unfrozen
+-    /// items up to and including this one.
+-    pub through: f64,
+-    violation: i64,
++pub(crate) trait TargetOps {
++    fn new(css: FlexItem) -> Self;
++    fn hypothetical(&self) -> U;
++    fn size(&self) -> U;
+ }
+-
+-impl Target {
+-    pub fn new(css: FlexItem) -> Self {
++impl TargetOps for Target {
++    fn new(css: FlexItem) -> Self {
+         Self {
+-            size: css.base,
+-            css,
+-            frozen: false,
+-            weight: 0.,
+-            through: 0.,
+-            violation: 0,
++            base: css.base.raw(),
++            low: css.min.raw(),
++            high: css.max.raw(),
++            grow: css.grow,
++            shrink: css.shrink,
++            size: css.base.raw(),
++            ..Default::default()
+         }
+     }
+-    pub fn hypothetical(&self) -> U {
+-        self.css.base.min(self.css.max).max(self.css.min).max(ZERO)
++    fn hypothetical(&self) -> U {
++        U::from_raw(
++            laser_flex::flex_clamp(self.base.into(), self.low, self.high)
++                .expect("total size clamp"),
++        )
+     }
++    fn size(&self) -> U {
++        U::from_raw(self.size)
++    }
+ }
+
+-/// Shares run from the last CSS item to the first. Rounding each share
+-/// also reduces the space left for the next item (CSS Flexbox 1 §9.7).
+-#[derive(Default)]
+-pub(crate) struct PhaseShares {
+-    remaining: i64,
++pub(crate) fn refusal(error: LaserError) -> LayoutRefusal {
++    match error {
++        LaserError::OverflowTrap => UnitDiagnostic::Saturated.into(),
++        // No dedicated native contract error in this LayoutRefusal API.
++        _ => LayoutRefusal::UnsupportedSpace,
++    }
+ }
+
+-impl PhaseShares {
+-    pub fn new(remaining: i64) -> Self {
+-        Self { remaining }
++pub(crate) struct Resolution(FlexRound);
++
++impl Resolution {
++    pub fn start(capacity: i64, growing: bool) -> Result<Self, LayoutRefusal> {
++        laser_flex::flex_start(capacity, growing)
++            .map(Self)
++            .map_err(refusal)
+     }
+
+-    /// The share of an item of this `weight`, where `through` is the sum
+-    /// of the weights from the first unfrozen item to this one, added in
+-    /// CSS order in binary64. That sum is the weights left; the pinned
+-    /// browser does not form it by subtracting the weights already served.
+-    pub fn next(&mut self, weight: f64, through: f64) -> i64 {
+-        if weight == 0. {
+-            return 0;
++    // Rejection is terminal. Layout returns FrameStep::Refuse and the
++    // scheduler retires the entire frame, including all previously paid rows.
++    pub fn run(
++        &mut self,
++        items: &mut [Target],
++        budget: &mut Budget,
++        steps: &mut u32,
++        limit: u32,
++    ) -> Result<bool, LayoutRefusal> {
++        let credit = limit.saturating_sub(*steps).min(budget.remaining);
++        let mut progress = laser_flex::FlexProgress::default();
++        // Only a normal return carries portable progress. A native failure
++        // refuses the frame without inspecting post-trap edits.
++        let status =
++            laser_flex::flex_run(&mut self.0, items, credit, &mut progress).map_err(refusal)?;
++        if progress.paid > credit || !budget.charge(progress.paid) {
++            return Err(LayoutRefusal::UnsupportedSpace);
+         }
+-        // The pinned browser divides the weight by the weights left before
+-        // it multiplies, both in binary64, and rounds half away from zero.
+-        // A share of exactly half a unit falls to whichever side that
+-        // ratio's last bit puts it.
+-        let ratio = weight / through;
+-        #[cfg(not(exact_core_no_std))]
+-        let share = (self.remaining as f64 * ratio).round() as i64;
+-        #[cfg(exact_core_no_std)]
+-        let share = libm::round(self.remaining as f64 * ratio) as i64;
+-        self.remaining -= share;
+-        share
++        *steps += progress.paid;
++        match status {
++            1 if progress.paid == credit => Ok(false),
++            2 => Ok(true),
++            3 => Err(UnitDiagnostic::Saturated.into()),
++            _ => Err(LayoutRefusal::UnsupportedSpace),
++        }
+     }
+-}
+
+-#[derive(Clone, Copy)]
+-enum Pass {
+-    Initial,
+-    Weights,
+-    Shares,
+-    Freeze,
+-}
+-
+-pub(crate) struct Resolution {
+-    index: usize,
+-    pass: Pass,
+-    growing: bool,
+-    capacity: i64,
+-    initial: i64,
+-    free: i64,
+-    /// The unfrozen factors and weights, each added in CSS order in
+-    /// binary64.
+-    factors: f64,
+-    weights: f64,
+-    violations: i64,
+-    active: usize,
+-    shares: PhaseShares,
+-}
+-
+-impl Resolution {
+-    pub fn new(capacity: i64, growing: bool) -> Self {
+-        Self {
+-            index: 0,
+-            pass: Pass::Initial,
+-            capacity,
+-            growing,
+-            initial: capacity,
+-            free: 0,
+-            factors: 0.,
+-            weights: 0.,
+-            violations: 0,
+-            active: 0,
+-            shares: PhaseShares::default(),
+-        }
++    #[cfg(test)]
++    fn new(capacity: i64, growing: bool) -> Self {
++        Self::start(capacity, growing).unwrap()
+     }
+-    fn round(&mut self) {
+-        self.pass = Pass::Weights;
+-        self.index = 0;
+-        self.weights = 0.;
+-        self.free = self.capacity;
+-        self.factors = 0.;
+-        self.violations = 0;
+-        self.active = 0;
+-    }
+-    /// One item, or one round boundary. No input-sized atomic distribution.
+-    pub fn step(&mut self, items: &mut [Target]) -> bool {
+-        if self.index == items.len() {
+-            self.index = 0;
+-            match self.pass {
+-                Pass::Initial => self.round(),
+-                Pass::Weights => {
+-                    if self.active == 0 {
+-                        return true;
+-                    }
+-                    // Factors that sum below one share out that part of
+-                    // the initial free space, in whole units toward zero.
+-                    if self.factors < 1. {
+-                        let part = (self.initial as f64 * self.factors) as i64;
+-                        if part.abs() < self.free.abs() {
+-                            self.free = part;
+-                        }
+-                    }
+-                    self.shares = PhaseShares::new(self.free);
+-                    self.pass = Pass::Shares;
+-                }
+-                Pass::Shares if self.violations == 0 => return true,
+-                Pass::Shares => self.pass = Pass::Freeze,
+-                Pass::Freeze => self.round(),
+-            }
+-            return false;
+-        }
+-        let index = if matches!(self.pass, Pass::Shares) {
+-            items.len() - self.index - 1
+-        } else {
+-            self.index
+-        };
+-        let t = &mut items[index];
+-        self.index += 1;
+-        let base = i64::from(t.css.base.raw());
+-        let weight = factor(if self.growing {
+-            t.css.grow
+-        } else {
+-            t.css.shrink
+-        });
+-        match self.pass {
+-            Pass::Initial => {
+-                let hyp = t.hypothetical();
+-                t.frozen = weight == 0.
+-                    || if self.growing {
+-                        t.css.base > hyp
+-                    } else {
+-                        t.css.base < hyp
+-                    };
+-                t.size = if t.frozen { hyp } else { t.css.base };
+-                self.initial -= i64::from(t.size.raw());
+-            }
+-            Pass::Weights => {
+-                self.free -= if t.frozen {
+-                    i64::from(t.size.raw())
+-                } else {
+-                    base
+-                };
+-                if !t.frozen {
+-                    self.active += 1;
+-                    self.factors += weight;
+-                    // A shrink weight is the binary64 product of the
+-                    // factor and the base, each held exactly.
+-                    t.weight = if self.growing {
+-                        weight
+-                    } else {
+-                        weight * f64::from(t.css.base.raw().max(0))
+-                    };
+-                    self.weights += t.weight;
+-                    t.through = self.weights;
+-                }
+-            }
+-            Pass::Shares if !t.frozen => {
+-                let raw = base + self.shares.next(t.weight, t.through);
+-                let clamped = raw
+-                    .min(t.css.max.raw().into())
+-                    .max(t.css.min.raw().into())
+-                    .max(0);
+-                t.size = U::from_raw(clamped as i32);
+-                t.violation = clamped - raw;
+-                self.violations += t.violation;
+-            }
+-            Pass::Freeze if !t.frozen => {
+-                t.frozen = t.violation.signum() == self.violations.signum()
+-            }
+-            _ => (),
+-        }
+-        false
++    #[cfg(test)]
++    fn step(&mut self, items: &mut [Target]) -> bool {
++        self.run(items, &mut Budget::new(1), &mut 0, 1).unwrap()
+     }
+ }
+
+@@ -338,8 +222,11 @@
+             let mut targets = vec![Target::new(item(grow))];
+             let mut resolution = Resolution::new(1, true);
+             while !resolution.step(&mut targets) {}
+-            assert_eq!(targets[0].size, U::from_raw(size), "{grow}");
+-            assert_eq!(reference(U::from_raw(1), &[item(grow)]), [targets[0].size]);
++            assert_eq!(targets[0].size(), U::from_raw(size), "{grow}");
++            assert_eq!(
++                reference(U::from_raw(1), &[item(grow)]),
++                [targets[0].size()]
++            );
+         }
+         let widened = std::panic::catch_unwind(|| {
+             batch(U::from_raw(1), &[item(f32::INFINITY)], |v| f64::from(v))
+@@ -394,10 +281,222 @@
+             let mut resolution = Resolution::new(cap.raw().into(), hyp < i64::from(cap.raw()));
+             while !resolution.step(&mut targets) {}
+             assert_eq!(
+-                targets.iter().map(|t| t.size).collect::<Vec<_>>(),
++                targets.iter().map(|t| t.size()).collect::<Vec<_>>(),
+                 expected,
+                 "case {case}"
+             );
+         }
+     }
+ }
++
++#[cfg(test)]
++mod laser_tests {
++    use super::*;
++    use laser_flex::{flex_boundary, flex_start, flex_step, FlexTarget};
++
++    #[test]
++    fn the_only_empty_line_credits_are_two_boundaries() {
++        let mut round = Resolution::new(100, true);
++        assert!(!round.step(&mut []));
++        assert!(round.step(&mut []));
++    }
++
++    #[test]
++    fn a_bad_cursor_cannot_claim_an_item_or_a_boundary() {
++        let input = FlexTarget {
++            base: 22,
++            high: 50,
++            grow: 1.,
++            ..Default::default()
++        };
++        let start = flex_start(100, true).unwrap();
++        for bad in [
++            FlexRound { index: 2, ..start },
++            FlexRound {
++                phase: u32::MAX,
++                ..start
++            },
++            FlexRound { active: 2, ..start },
++            FlexRound {
++                growing: 2,
++                ..start
++            },
++        ] {
++            let (mut s, mut t) = (bad, input);
++            assert!(!flex_step(&mut s, &mut t, 1, false).unwrap());
++            assert_eq!(flex_boundary(&mut s, 1).unwrap(), 0);
++            assert_eq!((s, t), (bad, input));
++        }
++        let (mut s, mut t) = (start, input);
++        assert!(flex_step(&mut s, &mut t, 1, false).unwrap());
++        let before = (s, t);
++        assert!(!flex_step(&mut s, &mut t, 1, false).unwrap());
++        assert_eq!((s, t), before);
++        assert_eq!(flex_boundary(&mut s, 1).unwrap(), 1);
++    }
++
++    #[test]
++    fn overflow_abandons_the_credit_before_editing_either_borrow() {
++        let start = flex_start(i64::MIN, true).unwrap();
++        let input = FlexTarget {
++            base: 1,
++            high: 10,
++            grow: 1.,
++            through: 1.,
++            ..Default::default()
++        };
++        for before in [
++            start,
++            FlexRound {
++                phase: 1,
++                free: i64::MIN,
++                ..start
++            },
++            FlexRound {
++                phase: 2,
++                remaining: i64::MAX,
++                ..start
++            },
++            FlexRound {
++                phase: 2,
++                remaining: 11,
++                violations: i64::MIN,
++                ..start
++            },
++        ] {
++            let (mut s, mut t) = (before, input);
++            assert_eq!(flex_step(&mut s, &mut t, 1, false), Ok(false));
++            assert_eq!((s, t), (before, input));
++        }
++    }
++
++    #[test]
++    fn preserve_the_release_solver_at_minimum_free_space() {
++        let mut round = Resolution::new(i64::MIN + 2, false);
++        let mut targets = [Target::new(FlexItem {
++            base: U::from_raw(2),
++            min: ZERO,
++            max: U::from_raw(2),
++            grow: 0.,
++            shrink: f32::from_bits(64 << 23),
++        })];
++        for _ in 0..4 {
++            assert!(!round.step(&mut targets));
++        }
++        assert_eq!(round.0.remaining, i64::MIN);
++        for _ in 0..5 {
++            assert!(!round.step(&mut targets));
++        }
++        assert!(round.step(&mut targets));
++        assert_eq!(targets[0].size(), ZERO);
++    }
++
++    #[test]
++    fn abandoned_partial_round_restarts_from_fresh_targets() {
++        let input = [20, 30, 40].map(|high| {
++            Target::new(FlexItem {
++                base: U::from_raw(10),
++                min: ZERO,
++                max: U::from_raw(high),
++                grow: 1.,
++                shrink: 1.,
++            })
++        });
++        let mut expected = Resolution::new(85, true);
++        let mut reference = input;
++        let mut credits = 1;
++        while !expected.step(&mut reference) {
++            credits += 1;
++        }
++        assert_eq!(reference.map(|t| t.size().raw()), [20, 30, 35]);
++        for stop in 0..credits {
++            let mut rows = input;
++            {
++                let mut state = Resolution::new(85, true);
++                for _ in 0..stop {
++                    assert!(!state.step(&mut rows));
++                }
++            }
++            rows.copy_from_slice(&input);
++            let mut fresh = Resolution::new(85, true);
++            for step in 1..=credits {
++                assert_eq!(fresh.step(&mut rows), step == credits);
++            }
++            assert_eq!(rows, reference);
++        }
++    }
++}
++#[cfg(test)]
++mod batch_tests {
++    use super::*;
++
++    #[test]
++    fn an_overflow_charges_the_failed_attempt_and_refuses_the_job() {
++        for split in 0..5 {
++            let mut r = Resolution::new(i64::MAX, true);
++            let mut line = [Target {
++                base: 1,
++                high: i32::MAX,
++                grow: 1.,
++                ..Default::default()
++            }];
++            let mut budget = Budget::new(10);
++            let mut steps = 0;
++            assert_eq!(r.run(&mut line, &mut budget, &mut steps, split), Ok(false));
++            assert_eq!((budget.spent, steps), (split, split));
++            assert_eq!(
++                r.run(&mut line, &mut budget, &mut steps, 10),
++                Err(LayoutRefusal::InvalidLength(UnitDiagnostic::Saturated))
++            );
++            assert_eq!((budget.spent, budget.remaining, steps), (5, 5, 5));
++        }
++    }
++
++    #[test]
++    fn a_late_invalid_transition_stops_without_publishing_a_partial_line() {
++        let mut r = Resolution::new(4, true);
++        r.0.phase = 1;
++        r.0.active = 1;
++        let mut line = [Target {
++            base: 1,
++            high: 4,
++            grow: 1.,
++            ..Default::default()
++        }; 2];
++        let mut budget = Budget::new(16);
++        let mut steps = 0;
++        assert_eq!(
++            r.run(&mut line, &mut budget, &mut steps, 16),
++            Err(LayoutRefusal::UnsupportedSpace)
++        );
++        assert_eq!(line[0].through, 1.);
++        assert_eq!((budget.spent, steps), (2, 2));
++    }
++
++    #[test]
++    fn line_limits_and_terminal_state_are_stable() {
++        let mut line = [Target {
++            base: 1,
++            high: 5,
++            grow: 1.,
++            ..Default::default()
++        }];
++        let mut r = Resolution::new(2, true);
++        let mut budget = Budget::new(3);
++        let mut steps = 1;
++        assert_eq!(r.run(&mut line, &mut budget, &mut steps, 2), Ok(false));
++        assert_eq!((budget.spent, steps), (1, 2));
++        assert_eq!(r.run(&mut line, &mut budget, &mut steps, 30), Ok(false));
++        assert_eq!((budget.spent, steps), (3, 4));
++        let mut last = Budget::new(20);
++        steps = 0;
++        assert_eq!(r.run(&mut line, &mut last, &mut steps, 30), Ok(true));
++        assert_eq!((last.spent, steps, line[0].size), (3, 3, 2));
++        let before = (r.0, line);
++        for limit in [3, 30] {
++            assert_eq!(r.run(&mut line, &mut last, &mut steps, limit), Ok(true));
++            assert_eq!((r.0, line), before);
++            assert_eq!((last.spent, steps), (3, 3));
++        }
++    }
++}
+--- a/layout/flex/src/fast_path.rs
++++ b/layout/flex/src/fast_path.rs
+@@ -1,5 +1,5 @@
+ //! Admission for the single-pass stack (LLP 1186 §6a).
+-use crate::distribution::{factor, PhaseShares, Target};
++use crate::distribution::{factor, Target};
+ use crate::geometry::*;
+ use crate::item::Item;
+ #[cfg(exact_core_no_std)]
+@@ -276,28 +276,54 @@
+     }
+ }
+
+-pub(crate) struct Stack {
+-    index: usize,
+-    shares: PhaseShares,
+-}
++pub(crate) struct Stack(laser_flex::FlexStack);
++
+ impl Stack {
+-    pub fn new(capacity: i64, bases: &Bases, items: &[Target]) -> Self {
+-        let free = (capacity - bases.growing_total).max(0);
+-        Self {
+-            index: items.len(),
+-            shares: PhaseShares::new(free),
+-        }
++    pub fn new(capacity: i64, bases: &Bases, items: &[Target]) -> Result<Self, LayoutRefusal> {
++        laser_flex::flex_stack(capacity, bases.growing_total, items.len() as u64)
++            .map(Self)
++            .map_err(crate::distribution::refusal)
+     }
+-    pub fn step(&mut self, items: &mut [Target]) -> bool {
+-        self.index -= 1;
+-        let t = &mut items[self.index];
+-        let share = self.shares.next(factor(t.css.grow), t.through);
+-        let raw = i64::from(t.css.base.raw()) + share;
+-        t.size = U::from_raw(raw.clamp(0, i32::MAX.into()) as i32);
+-        self.index == 0
++    pub fn step(&mut self, items: &mut [Target]) -> Result<bool, LayoutRefusal> {
++        if self.0.index == 0 {
++            return Ok(true);
++        }
++        let index =
++            usize::try_from(self.0.index - 1).map_err(|_| LayoutRefusal::UnsupportedSpace)?;
++        let t = items
++            .get_mut(index)
++            .ok_or(LayoutRefusal::UnsupportedSpace)?;
++        t.size = laser_flex::flex_pop(&mut self.0, t.base, t.grow, t.through)
++            .map_err(crate::distribution::refusal)?;
++        Ok(self.0.index == 0)
+     }
+ }
+
++#[cfg(test)]
++#[test]
++fn stack_terminal_and_trap_paths_are_fallible() {
++    let mut no_items = Stack::new(1, &Bases::default(), &[]).unwrap();
++    assert!(no_items.step(&mut []).unwrap());
++    let mut rows = [Target {
++        base: 1,
++        grow: 1.,
++        through: 1.,
++        ..Default::default()
++    }];
++    let overflow = LayoutRefusal::InvalidLength(UnitDiagnostic::Saturated);
++    let bases = Bases {
++        growing_total: 1,
++        ..Default::default()
++    };
++    assert!(matches!(Stack::new(i64::MIN, &bases, &rows), Err(e) if e == overflow));
++    let before = rows;
++    let mut stack = Stack::new(i64::MAX, &Bases::default(), &rows).unwrap();
++    assert_eq!(stack.step(&mut rows), Err(overflow));
++    assert_eq!(rows, before);
++    let mut bad = Stack::new(1, &bases, &rows).unwrap();
++    assert_eq!(bad.step(&mut []), Err(LayoutRefusal::UnsupportedSpace));
++}
++
+ /// Report style exclusions and post-base exits inferable without measuring a child.
+ /// Content-dependent bases are checked by the frame when the child answers.
+ pub fn diagnose_fast_path_exit(
+--- a/layout/flex/src/layout/cold.rs
++++ b/layout/flex/src/layout/cold.rs
+@@ -53,7 +53,7 @@
+             style,
+             &self.c,
+             self.space.env,
+-            self.targets[self.i].size,
++            self.targets[self.i].size(),
+             stretch,
+             false,
+             ratio_content_floor,
+@@ -418,7 +418,7 @@
+                         self.phase = Phase::Resolve;
+                     } else {
+                         let item = &self.items[self.i];
+-                        if item.minimum.is_none() && self.targets[self.i].css.shrink > 0. {
++                        if item.minimum.is_none() && self.targets[self.i].shrink > 0. {
+                             let style = ctx.tree.style(item.node);
+                             // A replaced item's host measurement supplies its
+                             // content suggestion without a fitted inline probe.
+@@ -465,7 +465,7 @@
+                     self.proved &= a != 1 || ctx.child_proof != Some(HeightProof::Unproved);
+                     let item = &mut self.items[self.i];
+                     item.read_content(ctx, self.space.available[a], &self.c);
+-                    self.targets[self.i].css.min = item.minimum.unwrap();
++                    self.targets[self.i].low = item.minimum.unwrap().raw();
+                     self.i += 1;
+                     self.phase = Phase::Minimum;
+                 }
+@@ -493,7 +493,7 @@
+                         style,
+                         &self.c,
+                         self.space.env,
+-                        self.targets[self.i].size,
++                        self.targets[self.i].size(),
+                         None,
+                         measure,
+                         item.uses_ratio_content_floor(style) && !style.leaf_sizing.is_replaced(),
+--- a/layout/flex/src/layout.rs
++++ b/layout/flex/src/layout.rs
+@@ -1,5 +1,5 @@
+ use crate::alignment::*;
+-use crate::distribution::{Resolution, Target};
++use crate::distribution::{Resolution, Target, TargetOps};
+ use crate::fast_path::{in_flow, Admission, Bases, Stack};
+ use crate::geometry::*;
+ use crate::item::*;
+@@ -399,7 +399,7 @@
+         l.end += 1;
+         l.extras += extras + gap;
+         l.hypothetical = LayoutSum::from_raw(l.hypothetical.raw() + gap + outer);
+-        l.bases.add(item.node, target.css.base, s);
++        l.bases.add(item.node, U::from_raw(target.base), s);
+         target.through = l.bases.grows;
+         l.auto_margins += c.sides(a).iter().filter(|&&i| item.auto[i]).count();
+         let [cb, ca] = c.sides(1 - a);
+@@ -551,7 +551,7 @@
+             *below = above.map_or(descent, |_| (*below).max(descent));
+             *above = Some(above.map_or(ascent, |old| old.max(ascent)));
+         }
+-        l.main_used += i64::from(self.targets[self.i].size.raw());
++        l.main_used += i64::from(self.targets[self.i].size().raw());
+         if keep_new {
+             self.hold_final(ctx.arena, self.i, id);
+         }
+@@ -1147,14 +1147,15 @@
+                 self.i = l.start;
+                 let growing = l.hypothetical.raw() < i64::from(self.main.raw());
+                 let resolution = if self.fast {
+-                    Lengths::Stack(Stack::new(
+-                        capacity,
+-                        &l.bases,
+-                        &self.targets[l.start..l.end],
+-                    ))
++                    Stack::new(capacity, &l.bases, &self.targets[l.start..l.end])
++                        .map(Lengths::Stack)
+                 } else {
+-                    Lengths::General(Resolution::new(capacity, growing))
++                    Resolution::start(capacity, growing).map(Lengths::General)
+                 };
++                let resolution = match resolution {
++                    Ok(s) => s,
++                    Err(error) => finish_return!(FrameStep::Refuse(error)),
++                };
+                 #[cfg(debug_assertions)]
+                 if let Some(counts) = budget.flex_paths.as_mut().filter(|c| c.node == ctx.node) {
+                     match resolution {
+@@ -1190,16 +1191,19 @@
+                 match self.resolution.as_mut().unwrap() {
+                     Lengths::Stack(path) => loop {
+                         charge!();
+-                        if path.step(targets) {
+-                            break;
++                        match path.step(targets) {
++                            Ok(true) => break,
++                            Ok(false) => (),
++                            Err(error) => finish_return!(FrameStep::Refuse(error)),
+                         }
+                     },
+-                    Lengths::General(rounds) => loop {
+-                        charge!();
+-                        if rounds.step(targets) {
+-                            break;
++                    Lengths::General(rounds) => {
++                        match rounds.run(targets, budget, &mut steps, limit) {
++                            Ok(true) => (),
++                            Ok(false) => finish_return!(FrameStep::Continue),
++                            Err(error) => finish_return!(FrameStep::Refuse(error)),
+                         }
+-                    },
++                    }
+                 }
+                 self.begin_cross();
+             }
+@@ -1226,10 +1230,11 @@
+                         break;
+                     }
+                     if skip_cross {
+-                        l.main_used += i64::from(self.targets[self.i].size.raw());
++                        l.main_used += i64::from(self.targets[self.i].size().raw());
+                         if let Some(natural) = self.items[self.i].final_id {
+                             let item = &self.items[self.i];
+-                            let target = self.targets[self.i].size + item.metrics.edges[item.axis];
++                            let target =
++                                self.targets[self.i].size() + item.metrics.edges[item.axis];
+                             let style = ctx.tree.style(item.node);
+                             let matches = if a == 0 {
+                                 natural_width_fragment_matches(ctx.arena, natural, target, style)
+@@ -1247,7 +1252,7 @@
+                     }
+                     if let Some(natural) = self.items[self.i].final_id {
+                         let item = &self.items[self.i];
+-                        let target = self.targets[self.i].size + item.metrics.edges[item.axis];
++                        let target = self.targets[self.i].size() + item.metrics.edges[item.axis];
+                         let style = ctx.tree.style(item.node);
+                         let matches = if a == 0 {
+                             natural_width_fragment_matches(ctx.arena, natural, target, style)
+@@ -1435,7 +1440,7 @@
+             style,
+             c,
+             self.space.env,
+-            self.targets[self.i].size,
++            self.targets[self.i].size(),
+             stretch,
+             measure,
+             item.uses_ratio_content_floor(style) && !style.leaf_sizing.is_replaced(),
+--- a/layout/flex/src/simple_inline/support.rs
++++ b/layout/flex/src/simple_inline/support.rs
+@@ -2,7 +2,7 @@
+ //! CSS §9.7 distribution, read-only intrinsic probing, and simple `position: absolute`
+ //! child placement.
+ use super::abs::abs_child_is_simple;
+-use crate::distribution::{factor, PhaseShares};
++use crate::distribution::factor;
+ use crate::geometry::*;
+ #[cfg(exact_core_no_std)]
+ #[allow(unused_imports)]
+@@ -383,84 +383,68 @@
+             }
+         }
+     }
+-    let mut initial = capacity;
+-    for it in line.iter_mut() {
+-        let f = factor(if growing { it.grow } else { it.shrink });
+-        let frozen = f == 0.
+-            || if growing {
+-                it.base > it.hypothetical
+-            } else {
+-                it.base < it.hypothetical
+-            };
+-        it.frozen = frozen;
+-        it.target = if frozen { it.hypothetical } else { it.base };
+-        initial -= i64::from(it.target.raw());
+-    }
++    // A compact item does not have the contiguous FlexTarget layout.
++    // Preserve its hypothetical input independently across direction changes.
++    let n = line.len() as u64;
++    let mut state = laser_flex::flex_start(capacity, growing).ok()?;
+     loop {
+-        let mut free = capacity;
+-        let mut factors = 0.0f64;
+-        let mut weights = 0.0f64;
+-        let mut active = 0usize;
+-        for it in line.iter_mut() {
+-            if it.frozen {
+-                free -= i64::from(it.target.raw());
+-            } else {
+-                let base = i64::from(it.base.raw());
+-                free -= base;
+-                active += 1;
+-                let f = factor(if growing { it.grow } else { it.shrink });
+-                factors += f;
+-                let w = if growing {
+-                    f
+-                } else {
+-                    f * f64::from(it.base.raw().max(0))
+-                };
+-                weights += w;
+-                it.through = weights;
++        if state.index == n {
++            match laser_flex::flex_boundary(&mut state, n).ok()? {
++                1 => continue,
++                2 => return Some(()),
++                _ => return None,
+             }
+         }
+-        if active == 0 {
+-            return Some(());
+-        }
+-        if factors < 1. {
+-            let part = (initial as f64 * factors) as i64;
+-            if part.abs() < free.abs() {
+-                free = part;
+-            }
+-        }
+-        let mut shares = PhaseShares::new(free);
+-        let mut violations = 0i64;
+-        for it in line.iter_mut().rev() {
+-            if it.frozen {
+-                continue;
+-            }
+-            let f = factor(if growing { it.grow } else { it.shrink });
+-            let w = if growing {
+-                f
++        let it = line.get_mut(usize::try_from(state.index).ok()?)?;
++        let mut row = laser_flex::FlexTarget {
++            through: it.through,
++            sign: it.viol_sign.into(),
++            base: it.base.raw(),
++            low: it.min_content_main.raw(),
++            high: (it.max[a].unwrap_or(U::MAX) - it.edges[a]).raw(),
++            grow: it.grow,
++            shrink: it.shrink,
++            size: if state.phase == 0 {
++                it.hypothetical
+             } else {
+-                f * f64::from(it.base.raw().max(0))
+-            };
+-            let raw = i64::from(it.base.raw()) + shares.next(w, it.through);
+-            let max_c = i64::from((it.max[a].unwrap_or(U::MAX) - it.edges[a]).raw());
+-            let min_c = i64::from(it.min_content_main.raw());
+-            let clamped = raw.min(max_c).max(min_c).max(0);
+-            it.target = U::from_raw(clamped as i32);
+-            let viol = clamped - raw;
+-            it.viol_sign = viol.signum() as i8;
+-            violations += viol;
+-        }
+-        if violations == 0 {
+-            return Some(());
+-        }
+-        let target_sign = violations.signum() as i8;
+-        for it in line.iter_mut() {
+-            if !it.frozen && it.viol_sign == target_sign {
+-                it.frozen = true;
++                it.target
+             }
++            .raw(),
++            frozen: it.frozen.into(),
++        };
++        if !laser_flex::flex_step(&mut state, &mut row, n, true).ok()? {
++            return None;
+         }
++        it.target = U::from_raw(row.size);
++        it.through = row.through;
++        it.frozen = row.frozen != 0;
++        it.viol_sign = row.sign as i8;
+     }
+ }
+
++#[cfg(test)]
++#[test]
++fn relayout_uses_the_original_hypothetical_after_a_direction_change() {
++    let base = U::from_raw(10);
++    let input = SimpleItem {
++        base,
++        hypothetical: base,
++        target: base,
++        grow: 1.,
++        shrink: 0.,
++        ..SimpleItem::EMPTY
++    };
++    let mut line = [input];
++    resolve_line_flex(&mut line, 25, true, 0).unwrap();
++    assert_eq!(line[0].target.raw(), 25);
++    resolve_line_flex(&mut line, 5, false, 0).unwrap();
++    assert_eq!(line[0].target.raw(), 10);
++    let mut fresh = [input];
++    resolve_line_flex(&mut fresh, 5, false, 0).unwrap();
++    assert_eq!(line[0].target, fresh[0].target);
++    assert_eq!(resolve_line_flex(&mut line, i64::MAX, true, 0), None);
++}
++
+ #[inline]
+ pub(super) fn ratio_transfer(
+     r: AspectRatio,
+--- a/layout/flex/src/simple_inline.rs
++++ b/layout/flex/src/simple_inline.rs
+@@ -4,7 +4,7 @@
+ mod patch;
+ mod support;
+ use crate::alignment::{cross_offset, share_prefix, Packing};
+-use crate::distribution::{factor, PhaseShares};
++use crate::distribution::factor;
+ use crate::geometry::*;
+ #[cfg(exact_core_no_std)]
+ #[allow(unused_imports)]
+@@ -914,11 +914,14 @@
+         let free = capacity - base_sum;
+         if free > 0 && line.grow_total > 0. {
+             if !line.grow_clamped && line.grow_total >= 1. {
+-                let mut shares = PhaseShares::new(free);
+-                for it in items[line.start..line.end].iter_mut().rev() {
+-                    let share = shares.next(factor(it.grow), it.through);
+-                    let raw = i64::from(it.base.raw()) + share;
+-                    it.target = U::from_raw(raw.clamp(0, i32::MAX.into()) as i32);
++                let items = &mut items[line.start..line.end];
++                let mut stack =
++                    laser_flex::flex_stack(capacity, base_sum, items.len() as u64).ok()?;
++                while stack.index != 0 {
++                    let it = items.get_mut(usize::try_from(stack.index - 1).ok()?)?;
++                    let size = laser_flex::flex_pop(&mut stack, it.base.raw(), it.grow, it.through)
++                        .ok()?;
++                    it.target = U::from_raw(size);
+                 }
+             } else {
+                 resolve_line_flex(&mut items[line.start..line.end], capacity, true, a)?;
+--- a/layout/unit/floats.toml
++++ b/layout/unit/floats.toml
+@@ -194,13 +194,7 @@
+ ["layout/flex/src/distribution.rs"]
+ class = "distribution"
+-reason = "Each operand of a share is formed as the pinned browser forms it (LLP 1186 §1.2). A flex factor is its single-precision value widened exactly, zero when it is not positive and the largest finite value when it is infinite. A shrink weight is the binary64 product of the factor and the base. The factors and the weights of the unfrozen items are each added in CSS order in binary64, and a target holds the sum of the weights through its item. A share is the space left times the binary64 ratio of the weight to that sum, rounded half away from zero. Factors that sum below one share out the binary64 product of the initial free space and their sum, toward zero."
+-"Resolution" = "stored 2"
+-"Target" = "stored 2"
+-"factor" = "named 4, local 1, comparison 1, call 2, constant 3"
+-"fmt" = "field 2"
+-"new" = "constant 4"
+-"next" = "named 4, local 3, arithmetic 2, comparison 1, cast 2, call 1, constant 1"
+-"round" = "constant 2, field 2"
+-"step" = "named 2, local 1, arithmetic 4, comparison 2, cast 2, call 3, constant 2, field 12"
++reason = "The generated flex binding hands source factors to the K implementation of LLP 1186 §1.2. The inventory covers only the Rust adapter. A flex factor is its single-precision value widened exactly, zero when it is not positive and the largest finite value when it is infinite. A shrink weight is the binary64 product of the factor and the base. The factors and the weights of the unfrozen items are each added in CSS order in binary64, and a target holds the sum of the weights through its item. A share is the space left times the binary64 ratio of the weight to that sum, rounded half away from zero. Factors that sum below one share out the binary64 product of the initial free space and their sum, toward zero."
++"factor" = "named 2, local 1, call 2"
++"new" = "field 2"
+
+ ["layout/grid/src/tracks.rs"]
+@@ -287,5 +281,5 @@
+ "item" = "arithmetic 1, comparison 1, call 1, constant 1, field 3"
+ "new" = "constant 1"
+-"step" = "call 2, field 2"
++"step" = "call 1, field 2"
+
+ ["layout/flex/src/resume.rs"]
+@@ -313,10 +307,10 @@
+ ["layout/flex/src/simple_inline.rs"]
+ class = "distribution"
+-reason = "The inline flex fast path reads flex factors from computed style, widens them via factor (layout/flex/src/distribution.rs) in CSS order in binary64, and passes the running sum to PhaseShares."
+-"solve_simple_flex_items" = "local 1, arithmetic 1, comparison 8, call 3, constant 8, field 17"
++reason = "The inline flex fast path reads flex factors from computed style, widens them via factor (layout/flex/src/distribution.rs) in CSS order in binary64, and passes the running sum to the K stack cursor."
++"solve_simple_flex_items" = "local 1, arithmetic 1, comparison 8, call 2, constant 8, field 17"
+
+ ["layout/flex/src/simple_inline/support.rs"]
+ class = "distribution"
+-reason = "Inline flex support stores item flex factors from computed style, tests grow and shrink against zero and one, and runs the CSS Flexbox §9.7 freeze loop in binary64 matching distribution::Resolution."
++reason = "Inline flex support stores item flex factors from computed style, tests grow and shrink against zero and one, and passes a row to the K CSS Flexbox §9.7 freeze loop shared by distribution::Resolution."
+ "EMPTY" = "constant 3"
+ "SimpleItem" = "stored 3"
+@@ -325,4 +319,4 @@
+ "default" = "call 1"
+ "nested_child_unsolvable" = "comparison 1, constant 1, field 1"
+-"resolve_line_flex" = "named 5, local 7, arithmetic 5, comparison 3, cast 2, call 7, constant 5, field 9"
++"resolve_line_flex" = "comparison 1, call 1, constant 1, field 6"
+ "validate_flex_children" = "comparison 2, constant 2, field 2"

@@ -73,7 +73,7 @@ impl<'a> PilotState<'a> {
         matches!(
             f.locals[lid.0 as usize].ty,
             Ty::Slice { .. }
-                | Ty::SlabView(_)
+                | Ty::SlabView(_) | Ty::RowEdit(_)
                 | Ty::FrameBuffer(_)
                 | Ty::Arena(_)
                 | Ty::ArenaScalar(_)

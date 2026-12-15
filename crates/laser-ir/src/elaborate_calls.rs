@@ -237,6 +237,31 @@ impl<'a, 'b> FnElab<'a, 'b> {
                         });
                         return PureExpr::Local(dst, rty, span);
                     }
+                    (Ty::RowEdit(rid), op @ ("at" | "set")) => {
+                        let write = op == "set";
+                        let arity = if write { 2 } else { 1 };
+                        let row = Ty::Record(rid);
+                        if args.len() != arity || args.iter().any(|a| a.mode.is_some() || a.label.is_some()) {
+                            self.elab.err("LSR0106", span, format!("row {op} expects {arity} positional arguments without modes"), None);
+                            return PureExpr::Hole { expected: if write { Ty::Scalar(ScalarTy::Bool) } else { row }, span };
+                        }
+                        let u32_ty = Ty::Scalar(ScalarTy::U32);
+                        let index = self.lower_expr_to_pure(&args[0].value, Some(u32_ty), out);
+                        let index = self.check_type(index, u32_ty);
+                        if write {
+                            let value = self.lower_expr_to_pure(&args[1].value, Some(row), out);
+                            let value = self.check_type(value, row);
+                            out.push(IrStmt::SliceStore {
+                                slice: blid, index, value, unchecked: false, site_id: 0, span,
+                            });
+                            return PureExpr::Bool(true, span);
+                        }
+                        let dst = self.fresh_tmp(row, span);
+                        out.push(IrStmt::SliceLoad {
+                            dst, slice: blid, index, unchecked: false, site_id: 0, span,
+                        });
+                        return PureExpr::Local(dst, row, span);
+                    }
                     (Ty::SlabView(rid), "at") => {
                         let idx = args
                             .first()

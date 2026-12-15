@@ -638,7 +638,7 @@ fn serialize_module(
                     Ty::Arena(_) | Ty::ArenaScalar(_) | Ty::ArenaHandle(_) | Ty::Pool(_) => {
                         Some(i32::MAX as i128)
                     }
-                    Ty::Slice { .. } | Ty::SlabView(_) => Some(u32::MAX as i128),
+                    Ty::Slice { .. } | Ty::SlabView(_) | Ty::RowEdit(_) => Some(u32::MAX as i128),
                     _ => None,
                 };
                 if let Some(ml) = max_len {

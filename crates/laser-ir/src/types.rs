@@ -97,6 +97,8 @@ pub enum Ty {
     Slice { elem: ScalarTy, writable: bool },
     /// Read-only `IBSL v1` `TypedSlab` view over a `slab` record.
     SlabView(RecordId),
+    /// @ref LLP 0040.002#editable-records — an exclusive initialized row buffer.
+    RowEdit(RecordId),
     /// Single-root lexical view of a record (`View[T]` or `MutView[T]`).
     View { target: RecordId, mutable: bool },
     /// Linear single-writer `FrameBuffer[elem]` (Law 4).
@@ -146,7 +148,8 @@ impl Ty {
             | Self::SlabView(_)
             | Self::View { mutable: false, .. }
             | Self::Cage => Privilege::SecondClassShared,
-            Self::Slice { writable: true, .. }
+            Self::RowEdit(_)
+            | Self::Slice { writable: true, .. }
             | Self::View { mutable: true, .. }
             | Self::Ptr32(_)
             | Self::ViewBundle => Privilege::SecondClassExclusive,
@@ -393,7 +396,7 @@ pub fn ty_size_align(ty: Ty, records: &[RecordDef]) -> (u32, u32) {
             let (sz, al) = elem.size_align();
             (sz.saturating_mul(len.max(1)), al)
         }
-        Ty::Slice { .. } | Ty::SlabView(_) | Ty::SharedBytes => (16, 8), // 2-word (ptr, len)
+        Ty::Slice { .. } | Ty::SlabView(_) | Ty::RowEdit(_) | Ty::SharedBytes => (16, 8), // 2-word (ptr, len)
         _ => (8, 8),
     }
 }

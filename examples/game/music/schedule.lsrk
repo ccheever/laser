@@ -1,0 +1,120 @@
+// @ref LLP 0040.001#streaming-music — tick boundaries, Q16 fades,
+// bar transitions and the final single-clamp mix.
+
+// Remove the common whole-sample quotient before multiplying. The
+// remainder and rate are both below 2^32. The host preserves the two
+// panics for a zero clock and tick+1 overflowing in the Rust API.
+@export_abi
+pub fn game_music_tick(tick: u64, rate, hz: u32) -> u32:
+	facets no_gc
+	certify no_alloc, no_trap
+	let d=as_u64(hz)
+	if d==0: return 0
+	let r=as_u64(rate)
+	let remainder=((tick%d)*%r)%d
+	return as_u32((remainder+%r)/d)
+
+@export_abi
+pub fn game_music_duration(ticks, rate, hz: u32) -> u64:
+	facets no_gc
+	certify no_alloc, no_trap
+	let d=as_u64(hz)
+	if d==0: return 0
+	return (as_u64(ticks)*%as_u64(rate))/d
+
+@export_abi
+pub fn game_music_trigger(cursor, end: u64, bar, transition: u32) -> u64:
+	facets no_gc
+	certify no_alloc, no_trap
+	if transition==1:
+		let d=as_u64(bar)
+		if d==0: return 0
+		return d-%(cursor%d)
+	if transition==2 and cursor<end: return end-%cursor
+	return 0
+
+@export_abi
+pub fn game_music_gain(g: f32) -> u32:
+	facets no_gc
+	certify no_alloc, no_trap
+	let zero: f32=0.0
+	let one: f32=1.0
+	if (f32_to_bits(g)&0x7fffffff)>=0x7f800000 or g<=zero: return 0
+	if g>=one: return 65536
+	return as_u32(f64_to_i32_sat(f64_round(f32_to_f64(g)*65536.0)))
+
+fn magnitude(bits: u64) -> u64:
+	facets no_gc
+	if bits>=0x8000000000000000: return as_u64(0)-%bits
+	return bits
+
+// Match the host's signed casts and checked multiply even on durations
+// beyond i64::MAX. The three highest words distinguish multiply, divide and add overflow.
+@export_abi
+pub fn game_music_ramp(start, target: u32, elapsed, total: u64) -> u32:
+	facets no_gc
+	certify no_alloc, no_trap
+	if elapsed>=total or start==target or elapsed==0:
+		if elapsed>=total: return target
+		return start
+	let down=start>target
+	var gap=target-%start
+	if down: gap=start-%target
+	let step=as_u64(gap)
+	if step==0: return start
+	let count=magnitude(bits: elapsed)
+	let negative=down!=(elapsed>=0x8000000000000000)
+	var limit: u64=0x7fffffffffffffff
+	if negative: limit=0x8000000000000000
+	if count>limit/step: return 0xffffffff
+	let product=count*%step
+	if product==0x8000000000000000 and total==0xffffffffffffffff: return 0xfffffffe
+	let d=magnitude(bits: total)
+	if d==0: return target
+	let change=product/d
+	if negative!=(total>=0x8000000000000000):
+		if change>=as_u64(start): return 0
+		return start-%as_u32(change)
+	if change>0x7fffffffffffffff-%as_u64(start): return 0xfffffffd
+	if change>=65536: return 65536
+	let value=start+%as_u32(change)
+	if value>65536: return 65536
+	return value
+
+@export_abi
+pub fn game_music_advance(elapsed, total, frames: u64) -> u64:
+	facets no_gc
+	certify no_alloc, no_trap
+	if elapsed>=total or frames>=total-%elapsed: return total
+	return elapsed+%frames
+
+// A zero chunk fires the pending transition before rendering a sample.
+@export_abi
+pub fn game_music_chunk(now, trigger: u64, remaining: u32, narrow: bool) -> u32:
+	facets no_gc
+	certify no_alloc, no_trap
+	if now>=trigger: return 0
+	var span=trigger-now
+	if narrow: span=span&0xffffffff
+	if span==0: return 1
+	if span<as_u64(remaining): return as_u32(span)
+	return remaining
+
+@export_abi
+pub fn game_music_mix(sfx, music: Slice[f32], edit dst: Slice[f32], bus, master: f32) -> u32:
+	facets no_gc
+	certify no_alloc, no_trap
+	let one: f32=1.0
+	var clips: u32=0
+	for i in 0..<dst.len:
+		if i>=sfx.len or i>=music.len: break
+		let sum=(sfx[i]+music[i]*bus)*master
+		if sum>one:
+			dst[i]=one
+			clips=clips+%1
+		else if sum< -one:
+			dst[i]=-one
+			clips=clips+%1
+		else:
+			dst[i]=sum
+	return clips

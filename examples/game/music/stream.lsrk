@@ -1,0 +1,220 @@
+// @ref LLP 0040.001#streaming-music — a ring owns a contiguous allocation
+// on the host. Each tag holds the block number and the valid frame count.
+// The interval [head,head+used) modulo capacity alone marks live blocks.
+record MusicQueue:
+	generation: u64
+	cursor: u64
+	missed: u64
+	head: u32
+	used: u32
+	error: u32
+	failed: u32
+
+@export_abi
+pub fn game_music_new() -> MusicQueue:
+	facets no_gc
+	certify no_alloc, no_trap
+	return MusicQueue(generation: 1, cursor: 0, missed: 0, head: 0, used: 0, error: 0, failed: 0)
+
+// Commit exactly the promised slot, after the decoder has succeeded.
+@export_abi
+pub fn game_music_commit(q: MusicQueue, edit tags: Slice[u64], tail, block, frames: u32) -> MusicQueue:
+	facets no_gc
+	certify no_alloc, no_trap
+	var r=q
+	if tags.len==0 or tags.len>94 or q.used>=tags.len or q.head>=tags.len or frames>1024 or tail>=tags.len:
+		r.error=1
+		return r
+	if (q.head+%q.used)%tags.len!=tail:
+		r.error=1
+		return r
+	tags[tail]=as_u64(block)|(as_u64(frames)<<32)
+	r.used=r.used+%1
+	return r
+
+@export_abi
+pub fn game_music_capacity(request: u64) -> u32:
+	facets no_gc
+	certify no_alloc, no_trap
+	if request==0: return 1
+	if request>94: return 94
+	return as_u32(request)
+
+@export_abi
+pub fn game_music_seek(q: MusicQueue, frame, total: u64) -> MusicQueue:
+	facets no_gc
+	certify no_alloc, no_trap
+	var cursor=frame
+	if cursor>=total:
+		cursor=0
+		if total>0: cursor=total-1
+	return MusicQueue(generation: q.generation+%1, cursor:, missed: q.missed, head: 0, used: 0, error: 0, failed: 0)
+
+// Sentinels 94 and 95 mean stale and full. Decode before publishing.
+@export_abi
+pub fn game_music_tail(q: MusicQueue, generation: u64, capacity: u32, stale_fault: bool) -> u32:
+	facets no_gc
+	certify no_alloc, no_trap
+	if generation!=q.generation and not stale_fault: return 94
+	if capacity==0 or capacity>94 or q.used>=capacity: return 95
+	return (q.head+%q.used)%capacity
+
+@export_abi
+pub fn game_music_next(q: MusicQueue, tags: Slice[u64], start, end: u64) -> u64:
+	facets no_gc
+	certify no_alloc, no_trap
+	if q.used==0 or tags.len==0: return as_u64(as_u32(q.cursor>>10))
+	let last=(q.head+%q.used-%1)%tags.len
+	if last>=tags.len: return 0x100000000
+	let prev=as_u32(tags[last])
+	if prev==0xffffffff: return 0x100000000
+	let next=prev+%1
+	if (as_u64(next)<<10)>=end: return as_u64(as_u32(start>>10))
+	return as_u64(next)
+
+fn shifted(q: MusicQueue, capacity: u32) -> MusicQueue:
+	facets no_gc
+	if capacity==0 or q.used==0: return q
+	var r=q
+	r.head=(r.head+%1)%capacity
+	r.used=r.used-%1
+	return r
+
+fn later(q: MusicQueue, tags: Slice[u64], wanted: u32) -> bool:
+	facets no_gc
+	if tags.len==0: return false
+	let used=q.used
+	for i in 1..<used:
+		let j=(q.head+%i)%tags.len
+		if j<tags.len:
+			if as_u32(tags[j])==wanted: return true
+	return false
+
+fn discard(q: MusicQueue, tags: Slice[u64], wanted, first, last: u32) -> MusicQueue:
+	facets no_gc
+	var r=q
+	let used=q.used
+	for step in 0..<used:
+		let i=r.head
+		if i>=tags.len: break
+		let head=as_u32(tags[i])
+		if head==wanted: break
+		let found=later(q: r, tags:, wanted:)
+		let keep=first<last and wanted==last and head==first and not found
+		let stale=wanted>=first and head>wanted and head<=last and found
+		if (head<wanted and not keep) or stale:
+			r=shifted(q: r, capacity: tags.len)
+		else:
+			break
+	return r
+
+// Advance through underruns without touching the mix. For an invalid
+// short output preserve the exact prefix, including a lone left sample,
+// and return the queue state immediately before the failing host index.
+fn scalar_render(q: MusicQueue, tags: Slice[u64], pcm: Slice[f32], edit dst: Slice[f32], frames: u32, gain: f32, start, end: u64) -> MusicQueue:
+	facets no_gc
+	certify no_alloc, no_trap
+	var r=q
+	if tags.len==0 or tags.len>94 or q.used>tags.len or q.head>=tags.len or frames>0x7fffffff or pcm.len!=tags.len*%2048:
+		r.error=1
+		return r
+	let first=as_u32(start>>10)
+	var last: u32=0
+	if end>0: last=as_u32((end-1)>>10)
+	for f in 0..<frames:
+		let wanted=as_u32(r.cursor>>10)
+		let offset=as_u32(r.cursor)&1023
+		r=discard(q: r, tags:, wanted:, first:, last:)
+		let i=r.head
+		if i>=tags.len:
+			r.error=1
+			return r
+		let tag=tags[i]
+		let present=r.used!=0 and as_u32(tag)==wanted
+		if present and offset<as_u32(tag>>32):
+			let l=(i*%2048)+%(offset*%2)
+			let right=l+%1
+			if l>=pcm.len or right>=pcm.len:
+				r.error=1
+				return r
+			let j=f*%2
+			let k=j+%1
+			if j>=dst.len:
+				r.failed=j
+				r.error=2
+				return r
+			dst[j]=dst[j]+pcm[l]*gain
+			if k>=dst.len:
+				r.failed=k
+				r.error=2
+				return r
+			dst[k]=dst[k]+pcm[right]*gain
+		else:
+			if r.missed==0xffffffffffffffff:
+				r.error=3
+				return r
+			r.missed=r.missed+%1
+		if r.cursor==0xffffffffffffffff:
+			r.error=3
+			return r
+		let next=r.cursor+%1
+		if next>=end:
+			r.cursor=start
+			if present and first!=wanted: r=shifted(q: r, capacity: tags.len)
+		else:
+			r.cursor=next
+			if present and offset==1023: r=shifted(q: r, capacity: tags.len)
+	return r
+
+// For a sufficient output, membership is unchanged until the wanted
+// block changes. Mix a contiguous prefix up to the earliest boundary.
+// Keep the scalar path for a partial output or a possible clock panic.
+@export_abi
+pub fn game_music_render(q: MusicQueue, tags: Slice[u64], pcm: Slice[f32], edit dst: Slice[f32], frames: u32, gain: f32, start, end: u64) -> MusicQueue:
+	facets no_gc
+	certify no_alloc, no_trap
+	if tags.len==0 or tags.len>94 or q.used>tags.len or q.head>=tags.len or pcm.len!=tags.len*%2048 or frames>(dst.len>>1) or start>=end or q.cursor>=end or q.missed>(0xffffffffffffffff-%as_u64(frames)):
+		return scalar_render(q:, tags:, pcm:, edit dst:, frames:, gain:, start:, end:)
+	let first=as_u32(start>>10)
+	let last=as_u32((end-%1)>>10)
+	var r=q
+	var at: u32=0
+	for turn in 0..<frames:
+		if at>=frames: break
+		let wanted=as_u32(r.cursor>>10)
+		let offset=as_u32(r.cursor)&1023
+		r=discard(q: r, tags:, wanted:, first:, last:)
+		let i=r.head
+		if i>=tags.len:
+			r.error=1
+			return r
+		let tag=tags[i]
+		let present=r.used!=0 and as_u32(tag)==wanted
+		let valid=as_u32(tag>>32)
+		var count=frames-at
+		let room=1024-%offset
+		if count>room: count=room
+		let left=end-%r.cursor
+		if as_u64(count)>left: count=as_u32(left)
+		if present and offset<valid:
+			if count>valid-%offset: count=valid-%offset
+			let source=i*%2048+%offset*%2
+			let target=at*%2
+			let samples=count*%2
+			for j in 0..<samples:
+				let a=source+%j
+				let b=target+%j
+				if a>=pcm.len or b>=dst.len:
+					r.error=1
+					return r
+				dst[b]=dst[b]+pcm[a]*gain
+		else:
+			r.missed=r.missed+%as_u64(count)
+		at=at+%count
+		r.cursor=r.cursor+%as_u64(count)
+		if r.cursor==end:
+			r.cursor=start
+			if present and wanted!=first: r=shifted(q: r, capacity: tags.len)
+		else if present and count==room:
+			r=shifted(q: r, capacity: tags.len)
+	return r

@@ -1,0 +1,79 @@
+
+fn test_lines_and_missing_edges() -> bool:
+	facets no_gc
+	let a=GridEdge(kind: LINE,value: -2)
+	let b=GridEdge(kind: LINE,value: 1)
+	let same=grid_position(a:,b: a,tracks: 8,first: 0,last: 8)
+	if not same.has_start or same.has_stop or same.start!=7 or same.span!=1: return false
+	let reverse=grid_axis(a:,b:,tracks: 8)
+	if reverse.start!=0 or reverse.stop!=7 or reverse.span!=7: return false
+	let span=GridEdge(kind: SPAN,value: 4)
+	let pos=grid_position(a: span,b:,tracks: 8,first: 0,last: 8)
+	return not pos.has_start and pos.has_stop and pos.stop==0
+
+fn test_transposed_dense_and_sparse_cursors() -> bool:
+	facets no_gc
+	var s=GridState(left: -2,top: -1,right: 8,bottom: 8,maximum: 10,locked: 0,auto_span: 3,cx: 4,cy: 3,column: true,dense: false)
+	let a=grid_begin(s:,group: AUTO,nx: 0,ny: 2,fixed: true,need_marks: false,has_saved: false,saved_x: 0,saved_y: 0)
+	if a.x!=5 or a.y!=2 or a.action!=PROBE: return false
+	s.dense=true
+	let z=grid_finish(edit s:,group: AUTO,fixed: true,x: 1,y: 2,width: 3,height: 2)
+	if z.x!=4 or z.y!=2 or z.action!=AUTO: return false
+	let large=grid_finish(edit s:,group: AUTO,fixed: true,x: 7,y: 2,width: 2,height: 1)
+	return large.action==REFUSE and s.right==8
+
+fn test_credit_spans_a_word_boundary() -> bool:
+	facets no_gc, fuel
+	var w=GridWalk(sx: 5,sy: 1,x: 5,y: 1,width: 65,height: 1,paid: 0,auto_flow: false,fixed: false)
+	let a=grid_mark(edit w:,left: 0,top: 0,limit: 4096)
+	if a.block!=0 or a.mask!=0xffffffffffffffe0 or a.action!=WRITE_MORE: return false
+	if w.x!=64 or w.paid!=59: return false
+	let b=grid_mark(edit w:,left: 0,top: 0,limit: 4096)
+	if b.block!=1 or b.mask!=31 or b.action!=MARK or w.paid!=64: return false
+	w.paid=0
+	let c=grid_mark(edit w:,left: 0,top: 0,limit: 4096)
+	return c.block==1 and c.mask==32 and c.action==PLACED and w.paid==1
+
+fn test_retirement_charges_the_empty_observation() -> bool:
+	facets no_gc
+	let a=grid_drain(words: 55,locks: 5,dense: 4)
+	if a.words!=55 or a.locks!=5 or a.dense!=4 or a.done: return false
+	let b=grid_drain(words: 55,locks: 6,dense: 2)
+	let c=grid_drain(words: 100,locks: 6,dense: 2)
+	return b.done and c.words==64 and c.locks==0 and c.dense==0 and not c.done
+
+fn test_repeat_rounds_in_the_required_direction() -> bool:
+	facets no_gc
+	var plan=GridRepeat(explicit_size: 0,repeat_size: 0,index: 0,expanded: 0,copies: 0)
+	let a=grid_measure(at: 0,fixed: 0,tracks: 1,index: 0,has_basis: false,basis: 0,minimum: 129,maximum: 2147483647)
+	let p=grid_repeat(edit plan:,request: a,fixed: 0,tracks: 1,pixels: 1,gap_raw: -7)
+	if p!=REPEAT_WIDTH or plan.repeat_size!=64 or plan.index!=1: return false
+	let b=grid_measure(at: 0,fixed: 0,tracks: 1,index: 1,has_basis: false,basis: 0,minimum: 129,maximum: 2147483647)
+	let q=grid_repeat(edit plan:,request: b,fixed: 0,tracks: 1,pixels: 0,gap_raw: 0)
+	if q!=DONE or plan.copies!=3: return false
+	let c=grid_measure(at: 0,fixed: 0,tracks: 1,index: 1,has_basis: true,basis: 129,minimum: 0,maximum: 2147483647)
+	let r=grid_repeat(edit plan:,request: c,fixed: 0,tracks: 1,pixels: 0,gap_raw: 0)
+	if r!=DONE or plan.copies!=2: return false
+	return grid_expand(fixed: 1,tracks: 2,copies: 2048)==0
+
+fn test_area_rejects_a_hole() -> bool:
+	facets no_gc
+	var a=GridArea(r0: 0,r1: 0,c0: 0,c1: 0,count: 0)
+	if not grid_enclose(edit a:,row: 2,col: 2): return false
+	if not grid_enclose(edit a:,row: 2,col: 4): return false
+	if grid_rectangle(a:): return false
+	if not grid_enclose(edit a:,row: 2,col: 3): return false
+	return grid_rectangle(a:)
+
+fn test_malformed_mark_refuses_before_spending() -> bool:
+	facets no_gc, fuel
+	var w=GridWalk(sx: 1,sy: 0,x: 1,y: -1,width: 1,height: 1,paid: 0,auto_flow: false,fixed: false)
+	let a=grid_mark(edit w:,left: 0,top: 0,limit: 2)
+	if a.action!=REFUSE or a.mask!=0 or w.paid!=0: return false
+	w.y=0
+	w.width=0
+	let b=grid_mark(edit w:,left: 0,top: 0,limit: 2)
+	if b.action!=REFUSE or b.mask!=0 or w.paid!=0: return false
+	w.width=2
+	let c=grid_mark(edit w:,left: 0,top: 0,limit: 2)
+	return c.action==REFUSE and c.mask==0 and w.paid==0

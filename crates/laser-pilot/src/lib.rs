@@ -185,7 +185,7 @@ impl<'a> PilotState<'a> {
         for (i, &pid) in f.params.iter().enumerate() {
             let l = &f.locals[pid.0 as usize];
             if l.mode == laser_syntax::ParamMode::Out
-                && !matches!(l.ty, Ty::Slice { .. } | Ty::SlabView(_))
+                && !matches!(l.ty, Ty::Slice { .. } | Ty::SlabView(_) | Ty::RowEdit(_))
             {
                 env[pid.0 as usize] = self.default_val_for_ty(l.ty);
             } else if let Some(a) = args.get(i) {

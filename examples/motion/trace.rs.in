@@ -1,0 +1,138 @@
+// @ref LLP 0040#motion-values — include inside transition.rs in both
+// disposable trees to compare private velocity, position and tags.
+#[test]
+fn motion_transition_trace() {
+    use crate::{LinearStop, StepPosition};
+    fn bits(v: f64) -> u64 {
+        if v.is_nan() {
+            f64::NAN.to_bits()
+        } else {
+            v.to_bits()
+        }
+    }
+    fn channels(v: Value) -> ([u64; 4], bool) {
+        (v.components().map(bits), v.oklab)
+    }
+    let piece = |pairs: &[(f64, f64)]| {
+        Easing::PiecewiseLinear(
+            pairs
+                .iter()
+                .map(|&(input, output)| LinearStop { input, output })
+                .collect(),
+        )
+    };
+    for (i, stops) in [
+        piece(&[]),
+        piece(&[(0.4, 10.)]),
+        piece(&[(0.75, 4.), (0.5, 9.), (0.25, 7.)]),
+        piece(&[(0., 1.), (0.5, 2.), (0.3, 3.), (0.5, 4.), (1., 5.)]),
+        piece(&[(0., 1.), (0.25, f64::NAN), (1., f64::INFINITY)]),
+        piece(&[(0., 1.), (0.25, 3.), (1., f64::NEG_INFINITY)]),
+    ]
+    .iter()
+    .enumerate()
+    {
+        for x in [-0., 0., 0.2, 0.25, 0.3, 0.4, 0.5, 0.75, 0.9, 1.] {
+            println!(
+                "track malformed {i} {} {}",
+                bits(x),
+                bits(stops.progress(x))
+            );
+        }
+    }
+    let mut curves = vec![
+        Easing::EaseInOut,
+        Easing::Linear,
+        piece(&[(0., 1.), (0.5, 0.), (0.5, 1.), (1., 0.)]),
+    ];
+    curves.extend(StepPosition::ALL.map(|position| Easing::Steps { count: 4, position }));
+    for (i, easing) in curves.into_iter().enumerate() {
+        for duration in [0., 1. / 240., 1.] {
+            let rule = Transition::new(
+                TransitionProperty::All,
+                duration,
+                TimingFunction::Easing(easing.clone()),
+            );
+            let a = Value::rgba(0.25, 0.8, 0.4, 0.65);
+            for b in [
+                Value::rgba(1., 0., 0.2, 0.4),
+                Value::oklab(0.4, 0.01, 0.01, 0.5),
+            ] {
+                let mut run = Running::start(&rule, a, b, Value::ZERO, 2., a, 1.);
+                for held in [None, Some(2.5)] {
+                    run.pending = held;
+                    for j in 0..=4 {
+                        let at = 2. + duration * (j as f64 / 4.);
+                        for t in [at.next_down(), at, at.next_up()] {
+                            let s = run.sample(t);
+                            println!(
+                                "track sample {i} {duration} {j} {} {held:?} {:?} {:?} {}",
+                                bits(t),
+                                channels(s.value),
+                                channels(s.velocity),
+                                s.done
+                            );
+                            let interrupt =
+                                Running::start(&rule, s.value, a, s.velocity, t, b, 0.75);
+                            let next = interrupt.sample(t + duration * 0.25);
+                            println!(
+                                "track interrupt {:?} {:?} {}",
+                                channels(next.value),
+                                channels(next.velocity),
+                                next.done
+                            );
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // An intentionally denormalized Running must keep the stock path.
+    let rule = Transition::new(
+        TransitionProperty::All,
+        1.,
+        TimingFunction::Easing(Easing::Ease),
+    );
+    let a = Value::rgba(0.4, 0.5, 0., 0.5);
+    let mut run = Running::start(&rule, a, a, Value::ZERO, 0., a, 1.);
+    run.to = Value::oklab(0.4, 0.5, 0., 0.5);
+    let s = run.sample(0.25);
+    println!(
+        "track encodings {:?} {:?}",
+        channels(s.value),
+        channels(s.velocity)
+    );
+    let mut seed = 81234u64;
+    let mut next = || {
+        seed ^= seed << 13;
+        seed ^= seed >> 7;
+        seed ^= seed << 17;
+        seed
+    };
+    for i in 0..1024 {
+        let count = next() % 67;
+        let stops = Easing::PiecewiseLinear(
+            (0..count)
+                .map(|_| {
+                    let input = (next() % 9) as f64 / 8.;
+                    let output = match next() % 12 {
+                        0 => f64::NAN,
+                        1 => f64::INFINITY,
+                        2 => f64::NEG_INFINITY,
+                        3 => -0.,
+                        _ => next() as i64 as f64 / i64::MAX as f64,
+                    };
+                    LinearStop { input, output }
+                })
+                .collect(),
+        );
+        for x in [0., 0.125, 0.333, 0.5, 0.875, 0.999, 1.] {
+            println!(
+                "track generated {i} {} {}",
+                bits(x),
+                bits(stops.progress(x))
+            );
+        }
+    }
+}
