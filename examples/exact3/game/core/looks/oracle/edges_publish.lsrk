@@ -12,6 +12,8 @@ pub fn test_gc_looks_projection_equality() -> bool:
 	let mismatch=gc_publish_new(declaration: gc_publication_named(name: bad, shape: 1), schema: a.as_slice(), blob:, bytes:, edit stack: stack.as_mut_slice())
 	if mismatch.refusal.unit_code!=5 or value.refusal.unit_code!=4: return false
 	if gc_looks_bytes_equal(blob:, a: name, b: GcSpan(first: 0, count: 2)): return false
+	if gc_looks_bytes_equal(blob:, a: bad, b: bytes): return false
+	if gc_looks_bytes_equal(blob:, a: bytes, b: bad): return false
 	if not gc_publish_equal(blob:, a: value, b: value): return false
 	var other=value
 	other.refusal=GcPublishPublicationRefusal(node: 3, actual: 0, limit: 0, unit_code: 4)
@@ -21,6 +23,9 @@ pub fn test_gc_looks_projection_equality() -> bool:
 	if gc_publish_equal(blob:, a: value, b: other): return false
 	other=value
 	other.refusal=GcPublishPublicationRefusal(node: 0, actual: 0, limit: 2, unit_code: 4)
+	if gc_publish_equal(blob:, a: value, b: other): return false
+	other=value
+	other.refusal=GcPublishPublicationRefusal(node: 0, actual: 0, limit: 0, unit_code: 3)
 	if gc_publish_equal(blob:, a: value, b: other): return false
 	other=value
 	other.born=2

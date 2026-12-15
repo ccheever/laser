@@ -5,7 +5,7 @@ game/core/src/publish/name_work.rs,123,src,complete,3,looks/name_work.lsrk,Runti
 game/core/src/restarts.rs,218,src,complete,3,looks/restarts.lsrk,Runtime K lazy activation and restore window including separate diagnostic seed
 game/core/src/tests/look_proof.rs,189,test,replayed,2,looks/proof.lsrk looks/oracle/proof_tests.lsrk looks/oracle/fixtures.lsrk,Ten proof seeds plus clone and repack using immediate storage edits
 game/core/src/tests/present_publication.rs,245,test,partial,1,looks/oracle/proof_tests.lsrk,Aborted birth and retry only. Needs frames counters
-game/core/src/tests/present_retirement.rs,160,test,partial,1,looks/transaction.lsrk looks/oracle/proof_tests.lsrk,Claim retries for both sizes. No unwinding Drop
+game/core/src/tests/present_retirement.rs,160,test,replayed,2,looks/transaction.lsrk looks/oracle/retirement.lsrk looks/oracle/proof_tests.lsrk,All sizes and removal paths including bulk seed. K models each failed Drop by status
 game/core/src/tests/present_values.rs,71,test,replayed,2,looks/transaction.lsrk looks/oracle/fixtures.lsrk,Counted field claims at both sizes including copy seed
 game/core/tests/hints.rs,124,test,replayed,2,looks/oracle/row_tests.lsrk looks/rows.lsrk looks/transaction.lsrk,Original game and extended two-present windows
 game/core/tests/publications.rs,102,test,replayed,2,looks/publish.lsrk looks/oracle/fixtures.lsrk,HUD typed shape and byte reads including missing name and both mismatch diagnostics

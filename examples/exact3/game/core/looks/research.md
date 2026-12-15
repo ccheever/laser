@@ -126,3 +126,35 @@ differential uses the same looks files together with base and Motion's
 sampling implementation. The integrated Rust adapter uses the full
 production archive. No platform math library functions are called by
 the added looks sources.
+
+## Private cleanup and the mutation audit
+
+The final cleanup specialization uses little-endian u32 instance keys,
+one allocation per key per declaration, two values of N (2 and 16)
+and both removal paths. Interrupted staging transfers a separate loan
+and cursor. Old rows depart before the first retry. A failed destructor
+consumes one claim, including the last claim, and the next cleanup call
+finishes the run. The bulk release seed loses the tail. The differential
+tests compare the 2, 16, 4 and 32 failure counts from the Rust children
+and require the bulk seed to fail. The Rust children still supply the
+actual panic, process exit and Weak semantics. K models each failed
+destructor by a status and tracks exactly one release per allocation.
+This tests the inputs of the private cases without claiming that the
+generic frame or the Rust unwind runtime has been replaced.
+
+The added fixture passed three-arm execution but the first Wasm build
+reported `LEAN_CUTPOINT_FAIL` for gc_looks_test_cleanup. Giving each
+loop its own helper resolved this. The additional fixture verifies
+948 of 1,519 sites and the main replay 2,175 of 2,717. All 38 additional
+and 93 main results passed on Wasm.
+
+The independent kmutate run tried 40 changes in each of the nine K
+files. The first runner omitted a private helper in four isolated joins.
+After fixing their unchanged builds, the scan exposed missing tests for
+tied restore serials, spare name storage, nested limits, stale instance
+keys, busy clones, extra replacements and log flags. The extra tests
+exercise short storage, malformed declarations, before visibility,
+slot epochs, release order, counters and the seeded faults. See
+[mutation-survivors.tsv](mutation-survivors.tsv) for changes that do
+not affect reachable results. The sample is bounded and cannot establish
+exhaustive branch coverage.

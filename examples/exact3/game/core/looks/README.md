@@ -134,3 +134,11 @@ For a focused audit after a test run, use
 `python3 -B oracle/scan.py "$output" restarts name_work`, substituting
 the directory printed by the run. The audit requires kmutate on PATH.
 Equivalent mutations are documented in [mutation-survivors.tsv](mutation-survivors.tsv).
+
+## Size accounting
+
+The nine production sources listed in join have 1,279 lines. The
+adapter has 257 lines, comprising 171 Rust lines and 86 Python lines.
+The other harness sources and check.sh have 1,690 lines, including 895
+lines of K test fixtures. Counts use wc -l and exclude data files and
+generated programs. Only the production sources count as the port.
