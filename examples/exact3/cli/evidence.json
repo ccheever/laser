@@ -1,6 +1,6 @@
 {
   "host": "macOS-27.2.1-arm64-arm-64bit",
-  "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "commands": [
     {
@@ -179,7 +179,7 @@
       "pilot"
     ],
     "failures": [],
-    "elapsed_ms": 6406.437
+    "elapsed_ms": 11676.292
   },
   "wasm32": {
     "approved": 619,
@@ -198,8 +198,8 @@
     "seed": "4938004218644201785"
   },
   "integrated_lean": {
-    "approved": 1608,
-    "residual": 975,
+    "approved": 3816,
+    "residual": 2277,
     "sources": [
       "manual/grammar.lsrk",
       "manual/words.lsrk",
@@ -223,7 +223,27 @@
       "catalog/vendor/diag/data.lsrk",
       "catalog/envelope.lsrk",
       "catalog/output.lsrk",
-      "catalog/operations.lsrk"
+      "catalog/operations.lsrk",
+      "catalog/vendor/diag/apply.lsrk",
+      "catalog/vendor/diag/bridge.lsrk",
+      "catalog/vendor/diag/build.lsrk",
+      "catalog/vendor/diag/catalog.lsrk",
+      "catalog/vendor/diag/emit.lsrk",
+      "catalog/vendor/diag/fixture.lsrk",
+      "catalog/vendor/diag/ingest.lsrk",
+      "catalog/vendor/diag/refusal.lsrk",
+      "catalog/vendor/diag/render.lsrk",
+      "catalog/vendor/diag/revision.lsrk",
+      "catalog/vendor/diag/trees.lsrk",
+      "catalog/vendor/diag/walk.lsrk",
+      "catalog/archive.lsrk",
+      "catalog/explain.lsrk",
+      "catalog/build.lsrk",
+      "catalog/revision.lsrk",
+      "fix/model.lsrk",
+      "fix/findings.lsrk",
+      "fix/replace.lsrk",
+      "fix/file.lsrk"
     ],
     "pending": []
   },

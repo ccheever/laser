@@ -65,6 +65,9 @@ pub fn test_web_records_bad_index() -> bool:
 	if web_records_compiler_file(has_file: true,file: b"f",entry: b"x",edit dst: name.as_mut_slice().take_mut(0))!=-1: return false
 	if web_records_compiler_file(has_file: true,file: b"f",entry: b"x",edit dst: name.as_mut_slice().take_mut(1))!=1: return false
 	if web_records_compiler_refusal(pass: b"app",id: b"x",msg: b"x",app: b"a",file: b"f",bytes: b"",read_ok: false,line: 1,col: 1,stop: 1,edit name: name.as_mut_slice(),edit dst: buf.as_mut_slice())<=0: return false
+	if web_records_compiler_refusal(pass: b"app",id: b"x",msg: b"x",app: b"a",file: b"a/f/",bytes: b"",read_ok: false,line: 1,col: 1,stop: 1,edit name: name.as_mut_slice().take_mut(0),edit dst: buf.as_mut_slice())!=-1: return false
+	if web_records_compiler_refusal(pass: b"app",id: b"x",msg: b"x",app: b"a",file: b"a/f/",bytes: b"",read_ok: false,line: 1,col: 1,stop: 1,edit name: name.as_mut_slice().take_mut(1),edit dst: buf.as_mut_slice())<=0: return false
+	if name[0]!=102: return false
 	return web_records_consulted(name: b"x.forma",absent: false)
 
 @export_abi
@@ -100,6 +103,11 @@ pub fn test_web_records_bad_inputs_pool() -> bool:
 @export_abi
 pub fn test_web_records_path_components() -> bool:
 	facets no_gc, fuel
+	if web_records_path_end(path: b"abc",begin: 4,display: false)!=3: return false
+	if web_records_path_end(path: b"abc",begin: 3,display: false)!=3: return false
+	if web_records_path_end(path: b"exact:",begin: 0,display: true)!=6: return false
+	if web_records_path_end(path: b"exact:\xff/",begin: 0,display: true)!=7: return false
+	if web_records_path_end(path: b"exact:f/",begin: 0,display: false)!=7: return false
 	if web_records_eq(a: b"a",b: b"b"): return false
 	if web_records_path(app: b"a",path: b"a/./x",display: false)!=4: return false
 	if web_records_path(app: b"a/b",path: b"exact:pkg",display: true)!=0: return false

@@ -165,7 +165,10 @@ on the stock side and the plan crate built by Cargo. The name collection
 reference models first-seen and sorted order separately. These comparisons
 do not establish equivalence for all source programs.
 
-All 44 named faults were rejected. The sampled sweep exposed missing
+All 44 named faults were rejected. Each of the ten implementation
+files received 40 more sampled mutations. The final sweep refused
+387 and left 13 equivalent changes. Each survivor has a reason in
+mutation-survivors.tsv. The exploratory sweep exposed missing
 start validation, the exact u32 completion bound, lookup at the pool end
 and resource field/offset limits. Added tests distinguish those changes.
 The [failed cache link](oracle/failures/cache-link) exposed an omitted
@@ -257,9 +260,9 @@ test result is checked against the same Rust assertion on the string set.
 The linked run used the library, all 86 Cargo integration targets in
 batches of at most six and rustdoc. The Rust library passed 451 tests,
 failed four on unavailable pinned esbuild and ignored 117. The integration
-targets passed 576, failed 52 and ignored 133. The compile-fail doctest
-passed. Total results were 1,028 passes, 56 failures and 250 ignored.
-The trace recorded 930,572 entries, including 2,701 collections during
+targets passed 582, failed 46 and ignored 133. The compile-fail doctest
+passed. Total results on 91ed8193 were 1,034 passes, 50 failures and 250 ignored.
+The trace recorded 930,967 entries, including 2,701 collections during
 the passing mechanism matrix. All five root asset tests passed again.
 
 The parser counts the final libtest result for each Cargo target.
@@ -268,7 +271,10 @@ embeds one passing child. Including these twice would inflate both totals.
 The [linked failures](oracle/failures/exact-static-web.txt) and the
 [lead's unmodified control](../oracle/failures/stock-exact-static-web.txt)
 share 50 failing tests. All stock failure names and panic locations
-occurred in the linked run, including the two nested failures. Six more
+occurred in the linked run, including the two nested failures. No
+additional failures occurred on 91ed8193.
+
+The earlier 9d7587d8 run had 1,028 passes and 56 failures. Six extra
 cases failed in caltrain-home when the shared filesystem filled during
 a drawer build and artifact writes. The [whole target retry](oracle/failures/retry-caltrain-home.txt)
 passed 35 and ignored 17 with 861 calls into K, up from 29 passed and
@@ -306,4 +312,6 @@ After the new checker was installed, the unchanged release builds and
 the Rust-free replay passed on 91ed8193. I restarted the full check on
 that pair, including the stock Rust harvest and both unmodified suites.
 The two single-worker mutation queues use disjoint scratch directories
-and leave two build slots for Cargo.
+and leave two build slots for Cargo. The full invocation wrote evidence
+and exited 1 for the two suites. Neither rustdoc nor storage needed a
+retry on this run.

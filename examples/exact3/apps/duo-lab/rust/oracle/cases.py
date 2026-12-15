@@ -15,3 +15,5 @@ rust('suite','adapter.rs',['--test','-C','link-arg=state.o'],True)
 result=run('./suite')
 data['rung3']['adapter']=int(re.search(r'ok. (\d+) passed',result)[1])
 exec(Path('oracle/replay.py').read_text())
+reject('duo_query','suite','--nocapture')
+assert data['rung3']['adapter']==data['rust_tests']

@@ -4,6 +4,18 @@ fn binding_cases(path: &str) {
     let span = Span::point(1, 3);
     let cx = crate::cx::LowerCx::default();
     let mut report = String::new();
+    let refusal = std::panic::catch_unwind(|| crate::metrics::grouped("not-in-schema"));
+    match refusal {
+        Ok(spelling) => writeln!(report, "metric value {spelling}").unwrap(),
+        Err(e) => {
+            let reason = e
+                .downcast_ref::<String>()
+                .map(String::as_str)
+                .or_else(|| e.downcast_ref::<&str>().copied())
+                .unwrap();
+            writeln!(report, "metric panic {reason}").unwrap();
+        }
+    }
     let text = |s: &str| Expr::Str(s.into(), span);
     for s in ["true", "false", "other"] {
         writeln!(report, "aria {s} {:?}", aria_bool_literal(&text(s))).unwrap();

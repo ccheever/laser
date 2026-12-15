@@ -18,17 +18,18 @@ pub fn cp_valid_guard_flow(code: Slice[u8], edit w: Slice[u32]) -> bool:
 	w[0]=0
 	var top=base
 	var pc: u32=0
-	var ins=cp_bytecode_empty()
+	// Flow reads wire operands without resolving a Call to a Stdlib.
+	var args: FixedArray[u64, 4]=fixed_new()
 	while pc<code.len:
 		while top>base:
 			if w[top-2]!=pc: break
 			top-=2
 		var depth=w[pc]
-		pc=cp_bytecode_step(code:, pc:, edit ins:)
+		pc=ce_instruction(s: code, pc:, edit args: args.as_mut_slice())
 		if pc==CE_BAD: return false
 		if depth==CP_BC_NONE: continue
-		let op=ins.op
-		if op==38 and ins.operand>=as_u64(depth): return false
+		let op=as_u8(args[0])
+		if op==38 and args[1]>=as_u64(depth): return false
 		if op==37: depth+=1
 		if op==39:
 			if depth==0 or (top>base and depth<=w[top-1]): return false
@@ -37,7 +38,7 @@ pub fn cp_valid_guard_flow(code: Slice[u8], edit w: Slice[u32]) -> bool:
 			if top!=base: return false
 			continue
 		if (op>=29 and op<=31) or op==48 or op==49:
-			let target=as_u32(ins.operand)
+			let target=as_u32(args[1])
 			if not cp_bytecode_reaches(edit w:, target:, depth:, top:, base:): return false
 			if op==29: continue
 			if op==48 or op==49:
