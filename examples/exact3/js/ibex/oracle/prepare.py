@@ -166,6 +166,9 @@ def hosts():
 
 def dispatch():
     replace_bodies('turn_host')
+    change("turn_host",[("Rc<Cell<BoundHost>>","Rc<RefCell<(u32,BoundHost)>>")])
+    with (src/"turn_host.rs").open("a") as f:
+        print(Path("oracle/adapter/turn_helper.rs").read_text(),file=f)
     replace_bodies('intl')
     change('runtime', [('if name.starts_with("exact") {',
                         'if !crate::k::ibx_signature(name.as_bytes()).unwrap() {')])

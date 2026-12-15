@@ -9,7 +9,7 @@ js/ibex/src/intl.rs,769,src,partial,3,intl.lsrk,K style and currency and numeric
 js/ibex/src/lib.rs,1444,src,partial,3,lib.lsrk,K section end and messages plus limits and exception priority. Rust header verifier and VM
 js/ibex/src/runtime.rs,112,src,partial,3,runtime.lsrk,K signature filter. Rust PlanShapes and dispatcher
 js/ibex/src/tests.rs,1237,test,untouched,0,,Rust integration only. See research and lane blockers for missing cases
-js/ibex/src/turn_host.rs,197,src,partial,3,turn_host.lsrk,K pump protocol and count. Rust VM and call binding
+js/ibex/src/turn_host.rs,197,src,partial,3,turn_host.lsrk,K binding slot and callback and install and pump protocol. Rust projects guest handles
 js/ibex/src/web_events.rs,831,src,partial,3,web_events.lsrk,K polls and snapshot decisions. Rust heap slots and DOM callbacks
 js/ibex/src/wire.rs,1475,src,partial,3,wire.lsrk typed.lsrk,K typed and untyped framing and reply growth and charging. Rust owns Plan data and guest conversion
 js/ibex/src/wire/string_tests.rs,128,test,replayed,3,strings.lsrk,All five fixtures at writer boundary. VM fuel in integration only
