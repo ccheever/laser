@@ -34,6 +34,10 @@ pub fn test_plan_builder_pools() -> bool:
 	facets no_gc, fuel
 	return plan_builder_observe({data})==0
 """
+elif path.stem=='body':
+    sample=literal('guard',proof['guard']['sha256'])
+    entry='const PLAN_GUARD_TRACE: Slice[u8]='+sample+'\n'
+    entry+=(oracle/'guard.lsrk').read_text()+'\n'+(oracle/'guard_test.lsrk').read_text()
 else:
     assert folder.name=='collection'
     name={'write_sites':'sites','pointers':'pointers','frame':'frame','declaration':'frame'}[path.stem]

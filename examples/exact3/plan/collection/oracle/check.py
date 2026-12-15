@@ -119,6 +119,35 @@ test('frame',body,[
     ('_trailing','if rest!=0: return plan_collection_format','if rest>1: return plan_collection_format'),
     ('_purpose','if admission==2:', 'if admission==1:'),
     ('_rollback','while texts.len>count:', 'while texts.len>count+1:')])
+from body_inputs import stock
+run('python3',root/'oracle/format_inputs.py')
+distinct=stock(work,root,rust,output)
+entry=(oracle/'guard.lsrk').read_text()
+verify('guard',source(entry))
+run(laser,'build','guard.lsrk','--target=native64','--release','--lean',
+    '--emit-abi','guardabi','--static-lib','libguard.a',rung=1)
+env['GUARD_BINDINGS']=str(work/'guardabi/guard.rs')
+run(rustc,'--edition=2021','-O','-Cpanic=abort','guard.rs',
+    '--extern','exact_plan='+str(target/'libexact_plan.rlib'),*flags,
+    '-L.','-lstatic=guard','-o','guard')
+originals,unique,generated,ok,format_errors,named,samples=json.loads(run('./guard'))
+assert originals==251 and unique==distinct and generated>=1000000
+assert ok and format_errors and named and samples>=20
+sample=work/'guard.bin'
+evidence['guard']=dict(originals=originals,distinct=distinct,generated=generated,ok=ok,
+                       format_errors=format_errors,named=named,samples=samples,sha256=sha(sample))
+trace=literal(sample.read_bytes())
+body=source('const PLAN_GUARD_TRACE: Slice[u8]='+trace+'\n'+entry+'\n'+(oracle/'guard_test.lsrk').read_text())
+test('guard_trace',body,[
+    ('_version','version!=PLAN_FORMAT_VERSION','version==PLAN_FORMAT_VERSION'),
+    ('_shape','shape.kind.wire!=6','shape.kind.wire==6'),
+    ('_key','id-range.start>=range.len','id-range.start<=range.len'),
+    ('_offset','d.region*regions.wire_size','d.region*regions.wire_size+1'),
+    ('_kind','if kind!=expected:','if kind==expected:'),
+    ('_owner','id:).owner==PLAN_NONE','id:).owner!=PLAN_NONE'),
+    ('_argument','if arg.len==0 or arg.offset>code_len','if arg.len!=0 or arg.offset>code_len'),
+    ('_list','parent.node_type!=PLAN_COLLECTION_LIST','parent.node_type==PLAN_COLLECTION_LIST')])
+evidence['files']['plan/src/collection/body.rs']=2
 assert evidence['compiler_sha256']==sha(binary)
 assert evidence['compiler_pin']==(Path(env['KPORT'])/'compiler-pin').read_text().strip()
 evidence['ok']=True
