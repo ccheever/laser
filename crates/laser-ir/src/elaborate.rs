@@ -78,7 +78,7 @@ fn elaborate_inner(
     elab.seed_imports(imports);
     let mut module = elab.elaborate_file(&parsed.ast);
     let used = std::mem::take(&mut elab.used_imports);
-    crate::k_program::check_record_imports(&mut module, imports);
+    crate::shared_records::check(&mut module, imports);
     check_tier0(&mut module);
     crate::drops::insert_explicit_drops(&mut module);
     crate::field_reads::lower(&mut module);
@@ -199,7 +199,9 @@ impl<'a> Elaborator<'a> {
                         let mapped = name
                             .filter(|n| match &iface.native_slots {
                                 Some(slots) => slots.get(&r).zip(schemas.get(n)).is_some_and(
-                                    |(expected, actual)| expected.same_declaration(actual),
+                                    // Check the full closure after client layout resolution.
+                                    |(expected, actual)| expected.name == actual.name
+                                        && expected.defining_mod == actual.defining_mod,
                                 ),
                                 None => true,
                             })

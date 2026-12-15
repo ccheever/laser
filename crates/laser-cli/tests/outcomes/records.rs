@@ -16,7 +16,7 @@ pub fn first(x: Pair) -> u64:
 ";
 
 #[test]
-fn only_public_numeric_data_crosses_a_direct_native_edge() {
+fn only_public_copy_data_crosses_a_direct_native_edge() {
     let t = Trial::new("schema");
     let root = t.0.join("app.lsrk");
     t.write("fields.lsrk", RECORD);
@@ -39,9 +39,7 @@ fn only_public_numeric_data_crosses_a_direct_native_edge() {
         assert!(log.contains(why), "{why}: {log}");
     };
     for ty in [
-        "bool",
         "usize",
-        "Pair",
         "Slice[u8]",
         "Pool[Pair]",
     ] {
@@ -51,6 +49,7 @@ fn only_public_numeric_data_crosses_a_direct_native_edge() {
             "fixed-width integer",
         );
     }
+    rejected("fields.lsrk", &RECORD.replace("u64", "Pair"), "finite layout");
     rejected("fields.lsrk", &RECORD.replace("left", "right"), "duplicate");
     rejected(
         "fields.lsrk",

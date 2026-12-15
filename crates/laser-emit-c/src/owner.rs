@@ -836,14 +836,21 @@ const _: () = assert!(core::mem::size_of::<{raw}>() == {} && core::mem::align_of
         .replace("$FFI", &ffi)
         .replace("$METHODS", &methods);
     // Bind layout and signatures to both artifacts, so stale pairs fail to link.
-    let hash = native
-        .bytes()
-        .chain(wrapper.bytes())
-        .chain(bundle.c_source.bytes())
-        .chain(bundle.rust_ffi.bytes())
-        .fold(0xcbf29ce484222325u64, |h, b| {
-            (h ^ u64::from(b)).wrapping_mul(0x100000001b3)
-        });
+    // @ref LLP 0043.016#pairing-and-use — identical C can represent
+    // distinct nominal origins. Frame every part for the new graph case.
+    let imported = m.records.iter().filter_map(|r| {
+        r.defining_mod.as_deref().map(|origin| [origin, r.name.as_str()])
+    });
+    let graph = imported.clone().next().is_some();
+    let mut hash = 0xcbf29ce484222325u64;
+    let parts = [native.as_str(), wrapper.as_str(), &bundle.c_source, &bundle.rust_ffi];
+    for part in parts.into_iter().chain(imported.flatten()) {
+        let len = (part.len() as u64).to_le_bytes();
+        let frame = if graph { &len[..] } else { &[] };
+        for b in frame.iter().chain(part.as_bytes()) {
+            hash = (hash ^ u64::from(*b)).wrapping_mul(0x100000001b3);
+        }
+    }
     let prefix = format!("{}host{tag}{hash:016x}_", opts.symbol_prefix);
     bundle.c_source.push_str(&native.replace('@', &prefix));
     bundle.rust_ffi.push_str(&wrapper.replace('@', &prefix));

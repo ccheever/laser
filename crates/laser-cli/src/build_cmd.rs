@@ -215,7 +215,13 @@ pub(crate) fn cmd_build(args: &[String], json: bool, target: Target) -> i32 {
             eprintln!("--batch-lean requires a native multi-module build");
             return 2;
         }
-        if target_wasm32 || out_file.is_some() || emit_inline_hdr.is_some() || std_dir_arg(args).is_some() || file_has_imports(Path::new(path)) {
+        let record_owner = args.iter().any(|a| a == "--owner")
+            && !thin_lto
+            && !args.iter().any(|a| a.starts_with("--paged") || matches!(a.as_str(),
+                "--asm" | "--check-asm" | "--guard-loops" | "--guard-sums" | "--guard-ranges" |
+                "--inline-records" | "--prefix-output"));
+        if target_wasm32 || out_file.is_some() || emit_inline_hdr.is_some() || std_dir_arg(args).is_some()
+            || (!record_owner && file_has_imports(Path::new(path))) {
             eprintln!("experimental native options require a standalone native K module with --emit-abi");
             return 2;
         }

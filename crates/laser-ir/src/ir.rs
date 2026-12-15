@@ -634,6 +634,7 @@ impl IrModule {
     }
 
     pub fn validate_record_slots(&self) -> Result<(), String> {
+        crate::shared_records::validate(self)?;
         self.validate_k_statements()?;
         let check = |ty| {
             if let Ty::Record(id) = ty {

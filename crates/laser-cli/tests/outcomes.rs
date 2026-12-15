@@ -385,3 +385,5 @@ fn do_not_substitute_scalar_storage_for_a_named_element() {
 mod record_calls;
 #[path = "outcomes/records.rs"]
 mod records;
+#[path = "outcomes/shared.rs"]
+mod shared;

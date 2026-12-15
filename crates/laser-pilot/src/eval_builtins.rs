@@ -7,9 +7,8 @@ use laser_ir::*;
 
 use crate::{ExecOutcome, Flow, PilotState, PilotTrap, Val, ViewAliasMap};
 
-// @ref LLP 0040.001.000#calls-with-an-explicit-shared-declaration
-// K imports carry flat integer records. Their fields already have the
-// right values, but their tags are local to the module that made them.
+// @ref LLP 0043.017#revised-comparison — every occurrence carries a
+// module-local tag, even two identical children of a single value.
 fn cross_record(
     value: &mut Val,
     from: &IrModule,
@@ -17,31 +16,42 @@ fn cross_record(
     to: &IrModule,
     to_ty: Ty,
 ) -> Result<(), PilotTrap> {
-    if !from.closed_calls || !to.closed_calls {
+    if !from.closed_calls || !to.closed_calls
+        || !matches!(from_ty, Ty::Record(_)) && !matches!(to_ty, Ty::Record(_))
+    {
         return Ok(());
     }
     let invalid = || PilotTrap::Unsupported("inconsistent imported record".into());
-    match (value, from_ty, to_ty) {
-        (Val::Record(tag, fields), Ty::Record(a), Ty::Record(b)) if *tag == a => {
-            let x = RecordDef::resolved(&from.records, a).ok_or_else(invalid)?;
-            let y = RecordDef::resolved(&to.records, b).ok_or_else(invalid)?;
-            if x.origin(&from.name) != y.origin(&to.name)
-                || x.name != y.name
-                || x.size != y.size
-                || x.align != y.align
-                || fields.len() != x.fields.len()
-                || x.fields.len() != y.fields.len()
-                || x.fields
-                    .iter()
-                    .zip(&y.fields)
-                    .any(|(u, v)| u.name != v.name || u.ty != v.ty || u.offset != v.offset)
-            {
+    // Keep the flat case allocation-free.
+    let mut todo = Vec::new();
+    let mut next = Some((value, from_ty, to_ty));
+    while let Some((value, src, dst)) = next {
+        let (Ty::Record(a), Ty::Record(b)) = (src, dst) else { return Err(invalid()) };
+        let Val::Record(tag, fields) = value else { return Err(invalid()) };
+        let x = RecordDef::resolved(&from.records, a).ok_or_else(invalid)?;
+        let y = RecordDef::resolved(&to.records, b).ok_or_else(invalid)?;
+        if *tag != a || x.origin(&from.name) != y.origin(&to.name)
+            || x.name != y.name || x.size != y.size || x.align != y.align
+            || fields.len() != x.fields.len() || x.fields.len() != y.fields.len()
+        {
+            return Err(invalid());
+        }
+        for ((u, v), item) in x.fields.iter().zip(&y.fields).zip(fields) {
+            if u.name != v.name || u.offset != v.offset {
                 return Err(invalid());
             }
-            *tag = b;
+            match (u.ty, v.ty) {
+                (Ty::Record(_), Ty::Record(_)) => todo.push((item, u.ty, v.ty)),
+                (Ty::Scalar(a), Ty::Scalar(b)) if a == b && match a {
+                    ScalarTy::Bool => matches!(item, Val::Bool(_)),
+                    ScalarTy::F32 | ScalarTy::F64 => matches!(item, Val::Float(_)),
+                    _ => matches!(item, Val::Int(_)),
+                } => {}
+                _ => return Err(invalid()),
+            }
         }
-        (_, Ty::Record(_), _) | (_, _, Ty::Record(_)) => return Err(invalid()),
-        _ => {}
+        *tag = b;
+        next = todo.pop();
     }
     Ok(())
 }

@@ -60,14 +60,7 @@ struct Source {
     types: Vec<(String, bool, Span)>,
 }
 
-fn read_source(
-    base: &Path,
-    name: &str,
-    roots: &BTreeMap<String, String>,
-) -> Result<Source, String> {
-    if name == compact::BUNDLED_FMT {
-        return bundled::source(bundled::TEXT);
-    }
+fn sibling(base: &Path, name: &str) -> Result<std::path::PathBuf, String> {
     let file = base.join(format!("{name}.lsrk"));
     let io = |e| format!("{}: {e}", file.display());
     if !fs::symlink_metadata(&file).map_err(io)?.is_file()
@@ -75,6 +68,23 @@ fn read_source(
     {
         return Err(format!("expected a unique sibling file for {name}.lsrk"));
     }
+    Ok(file)
+}
+
+fn read_source(
+    base: &Path,
+    name: &str,
+    roots: &BTreeMap<String, String>,
+    records_only: bool,
+) -> Result<Source, String> {
+    if name == compact::BUNDLED_FMT {
+        if records_only {
+            return Err("owner dependencies must contain only public records and imports".into());
+        }
+        return bundled::source(bundled::TEXT);
+    }
+    let file = sibling(base, name)?;
+    let io = |e| format!("{}: {e}", file.display());
     let source;
     let src = match roots.get(name) {
         Some(root) => root,
@@ -83,8 +93,19 @@ fn read_source(
             &source
         }
     };
-    let compact::NativeModule { beam, ast, map } =
-        compact::lower_native_module(src).map_err(|e| format!("{}: {e}", file.display()))?;
+    let input = compact::lower_native_module(src).map_err(|e| format!("{}: {e}", file.display()))?;
+    if records_only && input.ast.items.iter().any(|item| match item {
+        Item::Use(_) => false,
+        Item::Record(r) => !r.is_pub,
+        _ => true,
+    }) {
+        return Err(format!("{name}.lsrk: owner dependencies must contain only public records and imports"));
+    }
+    source_from_module(name, input)
+}
+
+fn source_from_module(name: &str, input: compact::NativeModule) -> Result<Source, String> {
+    let compact::NativeModule { beam, ast, map } = input;
     // Release each tree inside its worker. Retaining every AST until
     // elaboration would nearly double memory on the 1,024-module trial.
     let mut imports = Vec::new();
@@ -138,7 +159,7 @@ pub fn load_k_kernel_graph(
         .keys()
         .map(|name| (name.clone(), String::new()))
         .collect();
-    discover(base, queue, parallelism(), Linkage::PerModule, roots)
+    discover(base, queue, parallelism(), Linkage::PerModule, roots, None)
 }
 
 #[derive(PartialEq)]
@@ -169,7 +190,40 @@ fn load(path: &Path, workers: usize) -> Result<ProgramIr, String> {
             .filter(|p| !p.as_os_str().is_empty())
             .unwrap_or(Path::new("."))
     };
-    discover(base, queue, workers, Linkage::Flat, &BTreeMap::new())
+    discover(base, queue, workers, Linkage::Flat, &BTreeMap::new(), None)
+}
+
+// @ref LLP 0043.016#one-checked-entry — the owner emitter consumes one
+// body. Its dependencies can contribute declarations but no other code.
+pub fn load_k_owner(
+    path: &Path, src: &str, owner: &str,
+) -> Result<(IrModule, String, compact::HostOwner, compact::SourceMap), String> {
+    let name = stem(path)?;
+    let base = path.parent().filter(|p| !p.as_os_str().is_empty()).unwrap_or(Path::new("."));
+    let (input, schema) = compact::native_owner(src, owner)?;
+    let root = source_from_module(&name, input)?;
+    let beam = root.beam.clone();
+    let queue = vec![(name.clone(), String::new())];
+    let mut program = discover(base, queue, 1, Linkage::Flat, &BTreeMap::new(), Some(root))?;
+    if program.has_errors() {
+        let mut errors = Vec::new();
+        for d in &program.diagnostics {
+            errors.push(format!("{} {}", d.code, d.message));
+        }
+        for m in &program.modules {
+            for d in &m.diagnostics {
+                let line = program.k_sources.get(&m.name).and_then(|map| map.origin(d.span))
+                    .map_or(0, |o| o.line);
+                errors.push(format!("{}.lsrk:{line}: {} {}", m.name, d.code, d.message));
+            }
+        }
+        return Err(errors.join("
+"));
+    }
+    let module = program.modules.pop().filter(|m| m.name == name)
+        .ok_or("missing selected K owner module")?;
+    let map = program.k_sources.remove(&name).ok_or("missing K owner source map")?;
+    Ok((module, beam, schema, map))
 }
 
 fn discover(
@@ -178,6 +232,7 @@ fn discover(
     workers: usize,
     linkage: Linkage,
     roots: &BTreeMap<String, String>,
+    selected: Option<Source>,
 ) -> Result<ProgramIr, String> {
     let base = base
         .canonicalize()
@@ -191,11 +246,16 @@ fn discover(
     // Read each reachable source once. Defer reporting errors until the
     // DFS below picks the original importing file, line and error order.
     let mut ready = BTreeMap::new();
-    if workers > 1 {
+    let records_only = selected.is_some();
+    if let Some(root) = selected {
+        let name = &queue[0].0;
+        sibling(&base, name)?;
+        ready.insert(name.clone(), Ok(root));
+    } else if workers > 1 {
         let mut next: BTreeSet<_> = queue.iter().map(|(name, _)| name.clone()).collect();
         while !next.is_empty() {
             let wave: Vec<_> = std::mem::take(&mut next).into_iter().collect();
-            let files = map_ready(&wave, workers, |name| read_source(&base, name, roots));
+            let files = map_ready(&wave, workers, |name| read_source(&base, name, roots, false));
             let failed = files.iter().any(Result::is_err);
             for (name, file) in wave.into_iter().zip(files) {
                 if let Ok(f) = &file {
@@ -221,7 +281,7 @@ fn discover(
         // Serial builds and paths preceding a queued error read on demand.
         let file = ready
             .remove(&name)
-            .unwrap_or_else(|| read_source(&base, &name, roots))
+            .unwrap_or_else(|| read_source(&base, &name, roots, records_only))
             .map_err(|e| format!("{via}{e}"))?;
         for (dep, _, span) in &file.imports {
             let line = file.map.origin(*span).map_or(0, |o| o.line);
@@ -270,46 +330,28 @@ pub fn k_interface(module: &IrModule) -> ModuleInterface {
     interface(module, false)
 }
 
-// @ref LLP 0040.001.000#schema-only-revision — every field combination is
-// constructible. Never admit ownership, nested nominal IDs or re-exports.
-// @ref LLP 0043.001#one-graph — native and Wasm use the same checked
-// nominal declaration for floating leaves and fixed-width integers.
-fn plain_record(r: &crate::RecordDef) -> bool {
-    use crate::ScalarTy::{F32, F64, I32, I64, U8, U32, U64};
-    (r.is_pub || r.defining_mod.is_some())
-        && r.size > 0
-        && r.align > 0
-        && r.layout_kind == crate::LayoutKind::Default
-        && r.ownership == crate::OwnershipKind::Copy
-        && !r.fields.is_empty()
-        && r.fields
-            .iter()
-            .all(|f| matches!(f.ty, Ty::Scalar(U8 | U32 | U64 | I32 | I64 | F32 | F64)))
-}
-
+// @ref LLP 0043.017#nominal-closure — validate the whole graph first.
 // @ref LLP 0040.001.000#calls-with-an-explicit-shared-declaration — the
 // slots identify types in signatures, independently of which names this
 // sibling itself defines. Do not duplicate the exporting module's scope.
 pub(crate) fn interface(module: &IrModule, native_records: bool) -> ModuleInterface {
     let mut iface = crate::extract_interface(module);
     if native_records {
-        iface.native_slots = Some(
-            module
-                .records
-                .iter()
-                .enumerate()
-                .filter(|(i, r)| r.id.0 as usize == *i && plain_record(r))
-                .map(|(_, r)| (r.id, ExportedRecord::from_def(&module.name, r)))
-                .collect(),
-        );
+        let ready = crate::shared_records::admitted(module);
+        let mut public = BTreeSet::new();
+        let mut slots = BTreeMap::new();
+        for id in ready {
+            let r = module.record(id);
+            if r.is_pub {
+                public.insert(&r.name);
+            }
+            slots.insert(id, ExportedRecord::from_def(&module.name, r));
+        }
+        iface.native_slots = Some(slots);
+        iface.records.retain(|name, _| public.contains(name));
+    } else {
+        iface.records.clear();
     }
-    iface.records.retain(|name, _| {
-        native_records
-            && module
-                .records
-                .iter()
-                .any(|r| r.is_pub && r.name == *name && plain_record(r))
-    });
     iface.sums.clear();
     iface.consts.clear();
     iface.functions.retain(|name, f| {
@@ -349,42 +391,6 @@ fn record_signature(f: &crate::ExportedFn, slots: &BTreeMap<RecordId, ExportedRe
         })
 }
 
-// Recompute layout in the client. A stale or malformed interface must be
-// rejected before choosing a pointer or by-value passing convention.
-pub(crate) fn check_record_imports(
-    module: &mut IrModule,
-    imports: &[(ModuleInterface, Vec<String>, Span)],
-) {
-    for (iface, syms, span) in imports {
-        let Some(slots) = &iface.native_slots else {
-            continue;
-        };
-        for sym in syms {
-            let Some(rec) = iface.records.get(sym) else {
-                continue;
-            };
-            let valid = rec.name == *sym
-                && rec.defining_mod == iface.name
-                && slots.values().any(|slot| slot.same_declaration(rec))
-                && module.records.iter().any(|r| {
-                    r.name == *sym
-                        && r.defining_mod.as_ref() == Some(&iface.name)
-                        && plain_record(r)
-                        && rec.same_declaration(&ExportedRecord::from_def(&module.name, r))
-                });
-            if !valid {
-                module.diagnostics.push(Diagnostic {
-                    code: "LSR0203",
-                    severity: Severity::Error,
-                    span: *span,
-                    message: format!("inconsistent imported layout for {}.{sym}", iface.name),
-                    hint: None,
-                });
-            }
-        }
-    }
-}
-
 // @ref LLP 0041.002#import-failures — never put a nominal name or
 // signature into the error. The export filter uses this same predicate.
 fn excluded(ret: Ty, params: impl Iterator<Item = (Ty, bool)>) -> Option<String> {
@@ -408,14 +414,10 @@ pub(crate) fn exclusion(module: &IrModule, name: &str, native_records: bool) -> 
     if let Some(f) = module.functions.iter().find(|f| f.is_pub && f.name == name) {
         if native_records {
             let params = || f.params.iter().map(|id| &f.locals[id.0 as usize]);
-            let shared = |ty| match ty {
-                Ty::Record(id) => {
-                    crate::RecordDef::resolved(&module.records, id).is_some_and(plain_record)
-                }
-                _ => false,
-            };
+            let ready = crate::shared_records::admitted(module);
+            let shared = |ty| matches!(ty, Ty::Record(id) if ready.contains(&id));
             if shared(f.ret_ty) || params().any(|p| shared(p.ty)) {
-                return Some("shared records require a contract-free function with read-only inputs, plain numeric records and no projections".into());
+                return Some("shared records require a contract-free function with read-only inputs, shared Copy records and no projections".into());
             }
         }
         return excluded(f.ret_ty, f.params.iter().map(|id| {
