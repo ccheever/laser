@@ -419,3 +419,18 @@ pub fn test_es_trace_messages() -> bool:
 	ids[0]=STYLE_BAD
 	if es_trace_error(code: 257, node: 0, text: b"", near: ids.as_slice(), edit dst: d.as_mut_slice())!=STYLE_BAD: return false
 	return es_trace_error(code: 10, node: 0, text: b"", near: ids.as_slice(), edit dst: d.as_mut_slice())==STYLE_BAD
+
+pub fn test_es_field_order() -> bool:
+	var name: FixedArray[u8, 16]=fixed_new()
+	if es_coordinate(i: 5, edit dst: name.as_mut_slice())!=8 or base_compare(a: name.as_slice().take(8), b: b"end_line")!=0: return false
+	if es_member_name(i: 3, edit dst: name.as_mut_slice())!=4 or base_compare(a: name.as_slice().take(4), b: b"dial")!=0: return false
+	if es_member_name(i: 6, edit dst: name.as_mut_slice())!=5 or base_compare(a: name.as_slice().take(5), b: b"value")!=0: return false
+	return es_message(s: b"[1.5]", expected: b"invalid type: floating point `1.5`, expected struct StyleRange", a: 4)
+
+pub fn test_es_valid_reader_fields() -> bool:
+	let s=b"[\"t\",[\"a\",0,1,2,3,4,5],[\"b\",0,1,2,3,4,5],\"d\",[\"c\",0,1,2,3,4,5],\"color\",\"inherit\"]"
+	var b: FixedArray[u8, 128]=fixed_new()
+	var t: FixedArray[u32, 128]=fixed_new()
+	var d: FixedArray[u8, 96]=fixed_new()
+	if es_parse(s:, edit buf: b.as_mut_slice(), edit t: t.as_mut_slice())==0: return false
+	return es_chain_reason(b: b.as_slice(), t: t.as_slice(), a: 4, pos: 2, edit dst: d.as_mut_slice())==2
