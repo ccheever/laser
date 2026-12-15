@@ -2,6 +2,8 @@
 
 Experimental port of exact-piece-table at fa6a2bcc. The shipping crate remains the oracle.
 The table maps public items to their implementation. See coverage.csv for implementation status.
+[AUDIT-RESPONSE.md](AUDIT-RESPONSE.md) describes the independent review,
+the regressions and the remaining Rust work.
 
 | Rust item | K counterpart | Ownership and result |
 |---|---|---|
@@ -36,7 +38,8 @@ and owner answers separated by byte 1. Byte 1 means no owner in the final
 section. Inside a path, bytes 0, 1 and 2 become byte 2 followed by the corresponding
 ASCII digit. The Rust adapter keeps the original request for later owner queries and reruns the K
 batch. It marshals an existing toml::Table to text for the single-row call.
-The adapter checks input and event slice sizes before allocation. K parses
+The adapter checks input and event slice sizes before allocation.
+It checks for the raw no-owner byte before decoding an escaped path. K parses
 text itself. The public API returns no floating point values. For TOML
 metadata, NaNs compare unequal and signed zeros compare equal as in Rust. See research.md for remaining TOML differences.
 
@@ -55,7 +58,9 @@ bash check.sh
 bash check.sh bench
 ```
 
-The check rebuilds the Rust reference and compares every harvested call
+The check matches each vendored base module against the published
+snapshots under `../base/snapshot` and requires a match to the recorded
+version. This checkout uses 006. The check rebuilds the Rust reference and compares every harvested call
 with `oracle/vectors`. It runs the joined K tests in three native arms
 and WebAssembly, verifies both targets with Lean, tests seeded faults,
 and writes fresh evidence including the integration exit status to
@@ -65,7 +70,7 @@ snapshot. The check leaves the source tree unchanged.
 repeat the fault search, run the following for each implementation file.
 
 ```bash
-kmutate "$file" --root . --run 'bash oracle/fault.sh' --jobs 1 --timeout 25
+kmutate "$file" --root . --run 'bash oracle/fault.sh' --jobs 1 --timeout 40
 ```
 
 The stock and adapted exact-governs repository suites have three

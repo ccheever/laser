@@ -21,6 +21,10 @@ pub fn test_dg_escape_boundaries() -> bool:
 	if not dg_literal(s: b"\"\\f\"", want: b"\x0c", json: true): return false
 	if not dg_literal(s: b"\"\\x61\"", want: b"a", json: false): return false
 	if not dg_literal(s: b"\x27\x27\x27a\r\nb\x27\x27\x27", want: b"a\nb", json: false): return false
+	if not dg_literal(s: b"\x27\x27\x27a\nb\x27\x27\x27", want: b"a\nb", json: false): return false
+	let bad=dg_string(edit p:, s: b"\x27\x27\x27a\rb\x27\x27\x27", edit b: pool.as_mut_slice(), json: false)
+	if p.err!=2: return false
+	p=dg_state()
 	if dg_hex(edit p:, s: b"", count: 1)!=0xffffffff: return false
 	if dg_hex(edit p:, s: b"g", count: 1)!=0xffffffff or p.i!=0: return false
 	var w=dg_writer()
