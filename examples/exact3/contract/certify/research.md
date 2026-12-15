@@ -142,7 +142,7 @@ projection, fresh storage, proof work, certificate conversion and answer
 checks. These samples do not isolate the cost of each step. The small
 input exercises neither large elimination frontiers nor cache reuse.
 
-## Second audit response on Laser 9d7587d8 and 91ed8193
+## Second audit response on Laser 9d7587d8, 91ed8193 and 335a4d45
 
 [observed] The audit of f871cbfb9 found one wrong answer class (a later
 row's overflow hid an early Farkas witness, 1,485 of 100,000 generated
@@ -184,25 +184,31 @@ Compiler 91ed8193 replaced 9d7587d8 at 18:17 CET on 2026-12-15, during
 a full check. Verify runs that overlapped the rollout rejected the
 vendored base_scale10 and every caller (fail-closed); the same join
 verified unchanged a few minutes later, twice, with no cutpoint failure.
-The whole check was then rerun on 91ed8193; evidence.json holds that run.
+The whole check was then rerun on 91ed8193.
 Lean certified 2,906 of 5,765 sites on each target; the rest stay dynamic
 checks.
 
-Mutation pass on 91ed8193 [observed]. The earlier kmutate driver compared
-only the committed vectors and a few workspace sizes, so a mutant that
-answered correctly at 16,384 words but used more space, or that differed
-only on inputs the vectors lack, survived silently. The driver now
-requires every answer at each vector's smallest workspace per buffer
-(oracle/workspace.txt, regenerated and compared by the gate), and runs
-the generated differential (1,000 inputs per entry) against each mutant
-that passes the vectors. Seed 1, at most 40 faults per file: 391 faults,
-374 refused, 17 survivors, each argued equivalent in
-mutation-survivors.tsv. Closing the others needed 200 seeded linear
-systems, two u128-weight systems and a two-state case as vectors
-(vectors.txt grew from 211 to 414 lines, the first 211 unchanged), and
-private tests for cache rehash space and gcd normalization of u128
-weights. Two forms.lsrk survivors looked like a missing overflow test;
-a Rust probe showed the overflowing product unreachable, because
-cc_supported refuses a product of two non-constant factors before
-evaluation, as Rust's syntactic check does, so they are recorded as
-equivalent rather than tested.
+Compiler 335a4d45 (update 6) replaced 91ed8193 at 20:45 CET, during the
+first kmutate pass, so that pass was repeated: origin/port/exact3 was
+merged, both checks and both kmutate samples ran again on 335a4d45, and
+evidence.json and oracle/kmutate hold those runs. The mutation results
+were the same fault for fault. Lean still certifies 2,906 of 5,765
+sites.
+
+Mutation pass on 91ed8193 and 335a4d45 [observed]. The earlier kmutate
+driver compared only the committed vectors and a few workspace sizes, so
+a mutant that answered correctly at 16,384 words but used more space, or
+that differed only on inputs the vectors lack, survived silently. The
+driver now requires every answer at each vector's smallest workspace per
+buffer (oracle/workspace.txt, regenerated and compared by the gate), and
+runs the generated differential (1,000 inputs per entry) against each
+mutant that passes the vectors. Seed 1, at most 40 faults per file: 391
+faults, 374 refused, 17 survivors, each argued equivalent in mutation-
+survivors.tsv. Closing the others needed 200 seeded linear systems, two
+u128-weight systems and a two-state case as vectors (vectors.txt grew
+from 211 to 414 lines, the first 211 unchanged), and private tests for
+cache rehash space and gcd normalization of u128 weights. Two forms.lsrk
+survivors looked like a missing overflow test; a Rust probe showed the
+overflowing product unreachable, because cc_supported refuses a product
+of two non-constant factors before evaluation, as Rust's syntactic check
+does, so they are recorded as equivalent rather than tested.

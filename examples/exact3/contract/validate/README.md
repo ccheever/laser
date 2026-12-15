@@ -125,7 +125,7 @@ obsolete equivalence claim. It writes fresh results under
 `$CARGO_TARGET_DIR/port-validate/kmutate`.
 
 The per-file TSVs in oracle/kmutate are the latest run on compiler
-91ed8193: 328 faults, 320 refused and 8 survivors, each explained as
+335a4d45: 328 faults, 320 refused and 8 survivors, each explained as
 equivalent in mutation-survivors.tsv. An earlier sample's survivors were
 traced to tests and vectors in oracle/kmutate/recheck.tsv (commit
 8bfb84554); that file was dropped because its test names and equivalence

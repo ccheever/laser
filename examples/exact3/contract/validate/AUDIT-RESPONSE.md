@@ -3,8 +3,8 @@
 The audit (AUDIT.md, reviewer neon, laser f871cbfb9, compiler 2f0700f0)
 refuted the port. Every finding below is fixed and has a check that fails
 without the fix. The fixes were rechecked on compiler 9d7587d8 (update 4),
-after merging origin/port/exact3, and the whole check rerun on 91ed8193,
-the pin rolled out during that work. The independent re-audit is still to
+after merging origin/port/exact3, and the whole check rerun on 91ed8193
+and again on 335a4d45, the pins rolled out during that work. The independent re-audit is still to
 come; nothing here is a review of my own work.
 
 Vector numbers are zero-based lines of oracle/vectors.txt. Each audit
@@ -59,7 +59,7 @@ answer every vector at that vector's smallest workspace for each buffer
 fails if it differs), must answer or refuse one word below, and, when it
 passes the vectors, must agree with Rust on 20,000 generated plans from
 the gate's differential. A mutant that times out is rerun once with a
-15-minute limit. On compiler 91ed8193 with seed 1 and at most 40 faults
+15-minute limit. On compiler 335a4d45 with seed 1 and at most 40 faults
 per file, 328 faults were sampled: 320 refused and 8 survived. Each
 survivor has an equivalence argument in mutation-survivors.tsv, and the
 driver fails on any other survivor or on an argument for a fault that no
