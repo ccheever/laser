@@ -8,5 +8,5 @@ route_oracle() {
     while read -r d; do paths+=("-Ldependency=$d"); done < <(find "$deps" -type d \( -name out -o -name deps \))
     (cd "$R" && rustc --edition=2021 -O -C lto=thin "${paths[@]}" \
       --extern exact_route="$(find "$deps" -name 'libexact_route-*.rlib' | head -1)" \
-      --extern serde_json="$(find "$deps" -name 'libserde_json-*.rlib' | head -1)" "$@")
+      --extern serde_json="$(find "$deps" -name 'libserde_json-*.rlib' | sort | head -1)" "$@")
 }
