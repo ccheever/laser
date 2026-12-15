@@ -1609,3 +1609,20 @@ The three-arm batch pass completed 1,661 tests including 34 private
 cases. Its page batches cover 715,600 operations on 1,621 complete
 tables and ten prefixes. The separate long-history tests run in
 the full gate. The batch count alone excludes the continuations.
+
+The long-history pass then completed every operation on all three
+arms. Four resumed histories used 45 checkpoint batches. Combined
+with the original batches and counting the prefixes just once, this
+covers 992,149 operations and 1,625 complete tables. Starting each
+of the ten long histories separately from an empty table closed
+the remaining coverage. All 1,753,581 operations across all 1,631
+tables matched. The longest single history had 294,912 requests.
+None exhausted the 200,000,000 Pilot fuel budget.
+
+All 184 core mutation cases on 597d769896 produced a mismatched
+answer, an expected trap or a failing private check alongside a
+passing control. The separate 41-case session check on 04c24f342e
+rejected all 132 isolated edits and passed all 41 Wasm controls.
+The extracted session program, the seed list and oracle/session.py
+were byte-identical between that build and 597d769896. The new
+storage code has separate fault checks as described above.
