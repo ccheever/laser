@@ -17,3 +17,5 @@ api_tests
 audit_tests
 shared/fs_directory
 directory_walk_tests
+terminal
+terminal_tests

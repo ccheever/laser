@@ -32,3 +32,4 @@ walk-release	walk_frames	w.depth=n-1	w.depth=n
 walk-stale	walk_receipts	ticket!=w.ticket or op==0	op==0
 walk-cap	walk_limits	b>w.arg or c>1	b>=w.arg or c>1
 walk-empty	walk_empty	as_u64(a)+4>as_u64(bytes.len-w.base)	as_u64(a)+4>=as_u64(bytes.len-w.base)
+json-terminal	terminal	event>19	event>=19

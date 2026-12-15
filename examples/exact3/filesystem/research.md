@@ -500,3 +500,15 @@ The pilot sample also found two equivalent comparisons. Their
 explanations are in mutation-survivors.tsv. Untouched files keep
 the sweep at a13882479 with its pin and input hashes. A full rebuild
 still runs the named faults and all live comparisons.
+
+### Process diagnostics
+
+[observed] The host used to select the EOF category, format line
+and column twice and construct the fallback error string.
+The K terminal function now supplies the category plus both Debug
+and Display strings. The Rust error implementation forwards those
+strings and converts category tags to io::ErrorKind. The guard on
+label allocation is a fast exit. Removing it still propagates the
+same sticky allocation error. This was the sole survivor among
+29 seeded changes in this file. The adapter still transports lines
+and cannot pass one input or output wider than the u32 loan.

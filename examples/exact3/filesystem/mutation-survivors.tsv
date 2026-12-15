@@ -16,3 +16,4 @@ visit.lsrk	52	frame!=0	true	A failed frame allocation sets FS_MORE or FS_FULL. B
 inventory.lsrk	46	io.err!=0	false	fs_file closes failed acquisitions and returns FS_NONE. On that path fs_alloc propagates the same error, the read loop cannot run, close ignores FS_NONE and line 61 returns zero. A resumed hash already has a successful open in its immutable log.
 shared/fs_directory.lsrk	32	>	>=	At u32::MAX the exact conversion and the saturated bound both return 4294967295.
 shared/fs_directory.lsrk	127	>	>=	At equality the span has no room for payload before the table. The following size check rejects zero and every positive size without publishing an offset.
+terminal.lsrk	19	io.err!=0	false	On label allocation failure fs_text returns offset zero and a sticky error. fs_len(0) is zero, every later allocation is suppressed, and the final success guard leaves the same error and requested growth intact.

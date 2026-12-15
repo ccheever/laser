@@ -165,24 +165,45 @@ pub fn run(
     }
 }
 
-// Render the standard io::Error envelope. K chooses the label, error
-// category, line and column. No Rust JSON reader is linked here.
-struct JsonError(String, u32, u32);
+// Forward the two K spellings through the std::error::Error interface.
+struct JsonError(String, String);
 impl std::fmt::Debug for JsonError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(
-            f,
-            "Error({:?}, line: {}, column: {})",
-            self.0, self.1, self.2
-        )
+        f.write_str(&self.0)
     }
 }
 impl std::fmt::Display for JsonError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "{} at line {} column {}", self.0, self.1, self.2)
+        f.write_str(&self.1)
     }
 }
 impl std::error::Error for JsonError {}
+
+fn terminal(q: FsIo, message: &[u8]) -> io::Error {
+    let mut buf = vec![0; 256];
+    loop {
+        let reply = ffi::fs_terminal(q.err, q.detail, q.c, q.d, message, &mut buf)
+            .expect("K terminal diagnostic");
+        if reply.op == 1 {
+            buf.resize(reply.a as usize, 0);
+            continue;
+        }
+        assert_eq!(reply.err, 0);
+        let text = |p: u32, n: u32| {
+            std::str::from_utf8(&buf[p as usize..][..n as usize])
+                .unwrap()
+                .to_owned()
+        };
+        let debug = text(reply.a, reply.b);
+        let kind = match reply.detail {
+            0 => return io::Error::other(debug),
+            1 => io::ErrorKind::UnexpectedEof,
+            2 => io::ErrorKind::InvalidData,
+            _ => unreachable!(),
+        };
+        return io::Error::new(kind, JsonError(debug, text(reply.c, reply.d)));
+    }
+}
 
 #[derive(Default)]
 pub struct Session {
@@ -207,21 +228,13 @@ impl Session {
             },
             &mut |_, _| unreachable!(),
         );
-        if q.err != 0 && q.b != 0 {
-            let msg = &self.buf[q.a as usize..][..q.b as usize];
-            let text = std::str::from_utf8(msg).unwrap().to_owned();
-            if q.err == 10002 {
-                let kind = if q.detail <= 19 {
-                    io::ErrorKind::UnexpectedEof
-                } else {
-                    io::ErrorKind::InvalidData
-                };
-                return Err(io::Error::new(kind, JsonError(text, q.c, q.d)));
-            }
-            return Err(io::Error::other(text));
-        }
         if q.err != 0 {
-            return Err(io::Error::other(format!("invalid request ({})", q.err)));
+            let message = if q.b == 0 {
+                &[]
+            } else {
+                &self.buf[q.a as usize..][..q.b as usize]
+            };
+            return Err(terminal(q, message));
         }
         Ok(&self.buf[q.a as usize..][..q.b as usize])
     }
