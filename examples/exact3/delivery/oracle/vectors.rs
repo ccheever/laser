@@ -1,3 +1,6 @@
+#[allow(dead_code)]
+mod common { include!(env!("COMMON")); }
+mod record;
 mod transfer;
 mod packet { include!("adapter/packet.rs"); }
 mod evolution;
@@ -37,6 +40,7 @@ fn tags() {
 fn main() {
     match std::env::args().nth(1).unwrap().as_str() {
         "faults" => tags(),
+        "record" => record::replay(),
         "transfer" => transfer::replay(),
         "evolution" => evolution::replay(),
         _ => panic!(),

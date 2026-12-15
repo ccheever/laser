@@ -53,3 +53,26 @@ The shim lends a 16 KiB buffer and forwards read and write completions.
 A complete transfer needs a one-byte probe. The Read oracle sees the
 sink's result but cannot inject a partial write into that private sink.
 The integrated adapter runs the same code against real files.
+
+## Publication and restart
+
+[observed] The test example signs a release with the original fixture, stages
+metadata and one blob, activates, starts a boot, marks first pixel, demotes
+and prunes. strace records a single child and injects EIO or kills that child
+on entry to one selected operation. The harness compares ordered requests,
+return codes, read and write contents, the entire resulting file tree, then
+the next process's launch, quarantine, retry and resulting files. It also
+supersedes a transfer inside the reader callback. Descriptor numbers,
+temporary names, process-specific pointers, timestamps and inode numbers
+are normalized. A crash here models process death, not loss of unsynced
+device caches. It excludes initialization, arbitrary second failures,
+untraced kernel calls and implicitly dropped descriptors as injection
+points. Results are in [journey.jsonl](oracle/journey.jsonl).
+
+[observed] The first crash probe reported "= ?" instead of "INJECTED".
+The harness checks the interrupted syscall and child exit signal. Another
+failure exposed random tempfile paths inside an I/O error. The first
+getdents64 cleanup failure left two transfers. Their observed directory
+orders differed across processes. The harness requires both builds to
+reproduce every observed full order before accepting that schedule.
+Five additional record vectors compare real boot and checkpoint frames.

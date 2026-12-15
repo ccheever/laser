@@ -48,3 +48,23 @@ def install(rust, dst):
     write("lib",s+(here/"transfer.rs").read_text()+"\nmod packet;\n")
     write("assets",read("assets").replace("if exact_trust::sha256_bytes(&bytes) != blob.sha256",
                       "if !delivery_k::transfer::del_hash_ok(&bytes,&blob.sha256).unwrap()"))
+    r=read("record")
+    r=r[:r.index("pub(crate) fn write_bytes(")]+(here/"record.rs").read_text()+"\n"+r[r.index("pub(crate) fn sync_dir("):]
+    r=body(r,"pub(crate) fn write_checkpoint",'''
+        let header=serde_json::to_vec(header)?;
+        let mut bytes=vec![0;CHECKPOINT_BYTES+1+body.len()];
+        if delivery_k::record::del_frame(&header,body,&mut bytes).unwrap()==0 {
+            return Err(crate::directory::invalid("delivery checkpoint header is oversized"));
+        }
+        write_bytes(path,&bytes)''')
+    r=r.replace("bytes[0] != b'[' || bytes[CHECKPOINT_BYTES - 1] != b','","!delivery_k::record::del_checkpoint(&bytes).unwrap()")
+    write("record",r)
+    s=read("store")
+    s=s[:s.index("        let mut bytes = serde_json::to_vec(boot)?;")]+'''
+        let data=serde_json::to_vec(boot)?;
+        let mut bytes=[0;record::BOOT_BYTES];
+        if !delivery_k::record::del_boot_frame(&data,&mut bytes).unwrap(){
+            return Err(Error::LaunchRecord);
+        }
+'''+s[s.index("        #[cfg(test)]",s.index("        let mut bytes = serde_json::to_vec(boot)?;")):]
+    write("store",s)

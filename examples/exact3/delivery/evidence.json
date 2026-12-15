@@ -171,21 +171,102 @@
         "vectors_sha256": "b642507d0cceb4e57190c2701a86442e30f4feb7f13d6a4c3b160309d1566ecb",
         "wasm32": 27
       }
+    },
+    "record": {
+      "rung1": {
+        "commands": [
+          "$LASER verify $LANE_ROOT/scratch/delivery/record.lsrk --lean --json",
+          "$LASER build $LANE_ROOT/scratch/delivery/record.lsrk --release --lean --emit-abi $LANE_ROOT/scratch/delivery --static-lib $LANE_ROOT/scratch/delivery/librecord.a"
+        ],
+        "approved": 36,
+        "residual": 3,
+        "sha256": "68d5f71638d9c3cf647f7752ffafce2d5c47f18c2ee3cec9ee0fcd2b83ee2bc6"
+      },
+      "rung2": {
+        "commands": [
+          "$LANE_ROOT/scratch/delivery/vectors record",
+          "$LASER test $LANE_ROOT/scratch/delivery/record_suite.lsrk --json",
+          "$LASER test $LANE_ROOT/scratch/delivery/mutant.lsrk --json",
+          "$LASER test $LANE_ROOT/scratch/delivery/mutant.lsrk --json",
+          "$LASER test $LANE_ROOT/scratch/delivery/mutant.lsrk --json",
+          "$LASER test $LANE_ROOT/scratch/delivery/mutant.lsrk --json",
+          "$LASER test $LANE_ROOT/scratch/delivery/mutant.lsrk --json",
+          "$LASER build $LANE_ROOT/scratch/delivery/record_suite.lsrk --target=wasm32 --release --lean -o $LANE_ROOT/scratch/delivery/record.wasm",
+          "node oracle/wasm.js $LANE_ROOT/scratch/delivery/record.wasm"
+        ],
+        "rejected": [
+          [
+            "dst[383]=44",
+            "dst[383]=45",
+            2
+          ],
+          [
+            "if op==DEL_RENAME: j[4]=1",
+            "if op==DEL_DATA_SYNC: j[4]=1",
+            1
+          ],
+          [
+            "if op==DEL_DIR_SYNC: error=DEL_SYNC_ERROR",
+            "if op==DEL_OPEN_DIR: error=DEL_SYNC_ERROR",
+            1
+          ],
+          [
+            "if j[1]<total: return DEL_APPEND",
+            "if j[1]<=total: return DEL_APPEND",
+            1
+          ],
+          [
+            "dst[i]=32",
+            "dst[i]=31",
+            2
+          ]
+        ],
+        "vectors": 5,
+        "tests": 6,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "vectors_sha256": "c8838d6baa6061985a0b20ad5a91999f43213e5bd1375feafaf024ebd6165296",
+        "wasm32": 6
+      }
     }
   },
   "setup": [
     "cargo build --release --offline --locked --message-format=json -p exact-delivery",
-    "rustc --edition=2021 -Cpanic=abort -Copt-level=3 -Ldependency=$LANE_ROOT/scratch/delivery/deps --extern exact_delivery=$LANE_ROOT/scratch/target/release/libexact_delivery.rlib --extern exact_trust=$LANE_ROOT/scratch/delivery/deps/libexact_trust-d4fa8f01bfcaf6e9.rlib $LANE_ROOT/laser/examples/exact3/delivery/oracle/vectors.rs -o $LANE_ROOT/scratch/delivery/vectors"
+    "rustc --edition=2021 -Cpanic=abort -Copt-level=3 -Ldependency=$LANE_ROOT/scratch/delivery/deps --extern exact_delivery=$LANE_ROOT/scratch/target/release/libexact_delivery.rlib --extern exact_trust=$LANE_ROOT/scratch/delivery/deps/libexact_trust-d4fa8f01bfcaf6e9.rlib --extern ring=$LANE_ROOT/scratch/delivery/deps/libring-23b0dfd43e0e7912.rlib --extern tempfile=$LANE_ROOT/scratch/delivery/deps/libtempfile-01e471e4089baae3.rlib --extern rustix=$LANE_ROOT/scratch/delivery/deps/librustix-b4762b519184e0f8.rlib --extern serde_json=$LANE_ROOT/scratch/delivery/deps/libserde_json-7dd3a4d95bb21f56.rlib $LANE_ROOT/laser/examples/exact3/delivery/oracle/vectors.rs -o $LANE_ROOT/scratch/delivery/vectors"
   ],
   "rung3": {
     "commands": [
       "rustc --edition=2021 --crate-type=rlib -Lnative=$LANE_ROOT/scratch/delivery $LANE_ROOT/scratch/delivery/delivery_k.rs -o $LANE_ROOT/scratch/delivery/libdelivery_k.rlib",
-      "cargo test --offline --locked -p exact-delivery -p exact-apple-delivery -- --nocapture"
+      "cargo test --offline --locked -p exact-delivery -p exact-apple-delivery -- --nocapture",
+      "cargo build --offline --locked -p exact-delivery --example journey --message-format=json",
+      "cargo build --offline --locked -p exact-delivery --example journey --message-format=json",
+      "python3 -B oracle/traces.py"
     ],
     "passed": 126,
     "ignored": 1,
     "fixture_skips": 3,
     "overlay": true,
-    "crate_complete": false
+    "crate_complete": false,
+    "journey": {
+      "scenarios": 772,
+      "errors": 385,
+      "crashes": 385,
+      "cancellation": 1,
+      "requests": {
+        "openat": 124,
+        "flock": 47,
+        "statx": 84,
+        "read": 34,
+        "write": 13,
+        "fsync": 29,
+        "renameat": 11,
+        "mkdirat": 11,
+        "getdents64": 18,
+        "unlinkat": 14
+      }
+    }
   }
 }
