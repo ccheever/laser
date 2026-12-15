@@ -112,6 +112,14 @@ def replay_source(src):
     src+="\n"+(api/"leaf/table.lsrk").read_text()
     return src+"\n"+"\n".join(Path(f"oracle/{p}.lsrk").read_text() for p in ["lengths","trace","rollback","children"])+"\n"+vectors()
 
+def generated():
+    (out/"generated.rs").write_text(Path("oracle/generated.rs").read_text())
+    run("rustc",*flags(),out/"generated.rs",f"-Lnative={out}","-lstatic=tree","-o",out/"generated",cwd=rust)
+    count,steps,invalid,retries=map(int,run("./generated").split())
+    assert count>=1_000_000 and steps>count and invalid>0
+    evidence["rung2"]["generated"]=dict(valid=count,scan_steps=steps,invalid_utf8=invalid,heap_retries=retries,seed="0x5eed1248")
+    print("Generated text cases",evidence["rung2"]["generated"],flush=True)
+
 def check():
     src=implementation()
     if "audit" in sys.argv:
@@ -157,6 +165,7 @@ def check():
     run("rustc","--edition=2024","-Copt-level=3","-Lnative=.","-lstatic=tree","large.rs")
     run("./large")
     run("node",here/"oracle/large.mjs")
+    generated()
     evidence["rung2"]["order_traces_per_target"]=8
     if "trial" in sys.argv: return
     seeds=[("b==12","b==11"),("checkpoint[6]==version","true"),("checkpoint[1]==identity","true"),("display==LA_DISPLAY_NONE or","false or")]
@@ -179,6 +188,7 @@ def check():
         "return la_lengths_linear_at(expr: e, basis:)":("return la_lengths_linear_at(expr: e, basis: 0)",r"length_\d+"),
         "m[r+4]=snap.style_epoch":("m[r+4]=m[0]","restyle"),
         'text: b"Some(0x"':('text: b"Some(0X"',"state_values"),
+        "done==1 and was!=now":("done==1 and was==now","write_requests"),
         "if stage==14:":("if stage==13:","debug_text"),
         "if x>=size.width or y>=size.height":("if x>size.width or y>=size.height","local_style"),
     }
@@ -215,7 +225,7 @@ def check():
     if "quick" in sys.argv: return
     sys.modules["run_tree"]=sys.modules[__name__]
     from adapter.integrate import integrate
-    evidence["rung3"]={"suites":integrate(),"bypassed":["style/children.rs","TextScan","renders_text","job_tree.rs","style/order.rs","RefusingChildren","style/admission.rs projections","style/tree.rs selectors and reads","style/state.rs cursor and field writer","Display"]}
+    evidence["rung3"]={"suites":integrate(),"bypassed":["style/children.rs","TextScan","renders_text","LengthValue predicates","FlexItemKeywords","text and limit edits","dependency walks","job_tree.rs","style/order.rs","RefusingChildren","style/admission.rs projections","style/tree.rs selectors and reads","style/state.rs cursor and field writer","Display"]}
     Path("evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")
 
 if __name__=="__main__":

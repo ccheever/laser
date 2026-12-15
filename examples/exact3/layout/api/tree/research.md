@@ -270,3 +270,24 @@ format for zero, maximum values, a synthetic pointer and empty and
 nonempty lists. It passed all three arms. Opaque nested values still
 receive their own Debug calls by request. The independent packed dump
 remains useful for comparing two snapshots of the same K session.
+
+## Text input audit
+
+The first generated run failed at the following case. The printed input
+was a run of 32,769 spaces, abbreviated below.
+
+```
+assertion `left == right` failed: seed 0x5eed1248 case 65536 rule Pre bytes [32, ...]
+  left: 1
+ right: 0
+```
+
+The test caller had lent 16,384 heap words for every edit. Reusing the
+whole free blocks had left no large enough block for the final part
+boundary. The caller now requires a refusal to leave the slot and
+counters intact and checks that remaining space cannot hold the payload
+before growing the loan. It must then succeed on the same input. The
+repeat exercised this retry once. The native run compared 1,000,000
+valid inputs, 1,000,117 scan steps and 62,500 invalid UTF-8 refusals.
+The Rust String API cannot accept an invalid sequence, so the oracle
+for invalid bytes is str::from_utf8 and the K slot must stay unchanged.

@@ -88,5 +88,7 @@ def projected(src):
     install(src, here/"oracle/adapter", ws.method)
     from adapter.reads import install as reads
     reads(src, here/"oracle/adapter", ws.method)
+    from adapter.writes import install as writes
+    writes(src,folder,ws.method)
     p=src/"style/state.rs"
     p.write_text(ws.method(p.read_text(),"state_text",body=(here/"oracle/adapter/state.rs").read_text()))

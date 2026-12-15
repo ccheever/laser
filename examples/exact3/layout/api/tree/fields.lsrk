@@ -16,7 +16,7 @@ fn la_tree_refresh(edit m: Slice[u64], h: Slice[u64], key: LaNodeKey, before: La
 	let p=la_tree_set_local(edit m:, h:, r:, s:, t:)
 	let parent=as_u32(m[r+2])
 	let w=la_tree_refusal_walk(parent:, old: before.visible, fresh: la_tree_visible(m:, r:), child: key.index+1)
-	m[3]=m[3]+%1
+	m[3]=la_tree_next_generation(m[3])
 	return la_tree_walk(bitmap: la_tree_no_bits(), refusal: w, deps: key.index+1, old: before.proof, fresh: p, keywords: parent, prior: before.uses, after: la_tree_uses(m:, r:))
 
 fn la_tree_cross_ancestors(edit m: Slice[u64], edit crossed: Slice[u64], r: u32) -> void:
@@ -61,7 +61,7 @@ fn la_simple_tree_set_text(edit m: Slice[u64], edit h: Slice[u64], key: LaNodeKe
 	m[r+8]=as_u64(n)
 	m[r+9]=0
 	if n!=0:
-		m[5]=m[5]+1
+		m[5]=la_tree_new_revision(m[5])
 		m[r+9]=m[5]
 	m[r+10]=la_tree_classify_stored(text)&0xffffffff
 	let _=la_tree_set_fields(edit m:, edit h:, key:, before:, edit crossed:, local:, text: true)
@@ -323,3 +323,24 @@ fn la_tree_same_text_style(h: Slice[u64], a, b: u32) -> bool:
 	let x=la_shared_text_properties_from_text_properties(la_tree_read_text_properties(m: h, at: as_u32(h[a+24])))
 	let y=la_shared_text_properties_from_text_properties(la_tree_read_text_properties(m: h, at: as_u32(h[b+24])))
 	return la_shared_text_properties_partial_eq(a: x, b: y)
+
+// Open job sessions may lend only one slot at a time. Return the next
+// operation on that slot and charge the edit only once at publication.
+// The old and new visibility are replies to the refusal request.
+@export_abi
+pub fn la_tree_text_request(done: u32, was, now, local: bool, old, fresh: u32) -> u32:
+	if done==0: return 1
+	if done==1 and was!=now: return 2
+	if done<=2: return 3
+	if done==3 and local and old!=fresh: return 4
+	if done<=4: return 5
+	return 0
+
+@export_abi
+pub fn la_tree_new_revision(revision: u64) -> u64:
+	if revision==0xffffffffffffffff: return 0
+	return revision+1
+
+@export_abi
+pub fn la_tree_next_generation(generation: u64) -> u64:
+	return generation+%1
