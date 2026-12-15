@@ -41,25 +41,14 @@ fn source_row(source: &Source) -> [u64; WIDTH] {
     ]);
     w
 }
-fn reason(code: u32) -> Option<&'static str> {
+pub(crate) fn reason(code: u32) -> Option<&'static str> {
     if code == 0 {
         return None;
     }
     Some(STATIC_REASONS[code as usize])
 }
 fn refused(code: u32, w: [u64; 4]) -> Refused {
-    let id = w[0];
-    match code {
-        464 => refusal::unknown_sound(id),
-        472 => refusal::sounds_bytes(id),
-        473 => refusal::bus_twice(id),
-        474 => refusal::sound_twice(id),
-        475 => refusal::sound_refused(id, reason(w[1] as _).unwrap()),
-        476 => refusal::bus_same_id(id),
-        477 => refusal::sound_same_id(id),
-        486 => refusal::sound_heard_plain(id),
-        _ => panic!("bank status {code}"),
-    }
+    refusal::made(code, &w, "")
 }
 impl Default for Audio {
     fn default() -> Self {

@@ -77,4 +77,8 @@ types=m[m.index('/// What a span'):m.index('struct Bus {')]
 types=types.replace('*id == bus', 'crate::k::ga_bus_match(id.0,bus.0).unwrap()')
 put('mixer',method(types,'digest','crate::k::ga_digest(&self.samples).unwrap()')+bridge('mixer'))
 put('lib',(dest/'lib.rs').read_text().replace('mod voice;', ''))
-put('refusal',bridge('refusal'))
+errors=Path('refusal.lsrk').read_text()
+arity=errors.split('pub fn ga_arity(')[1].split('\n\n')[0]
+codes=''.join(f'{n}=>"E0{n}",' for n in re.findall(r'if code==(\d+):',arity))
+capacity=re.search(r'const GA_RECEIPT: u32=(\d+)',errors)[1]
+put('refusal',bridge('refusal').replace('STATIC_CODES => unreachable!(),',codes).replace('GA_RECEIPT',capacity))

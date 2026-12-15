@@ -9,7 +9,7 @@ game/audio/src/lib.rs,456,src,partial,3,lib.lsrk world.lsrk,K builders and fixed
 game/audio/src/mixer.rs,1014,src,partial,3,mixer.lsrk clock.lsrk,Host reserves vectors and exchanges published output
 game/audio/src/mixer/admit.rs,212,src,complete,3,admit.lsrk clock.lsrk,Admission and pending order in K
 game/audio/src/modal.rs,334,src,complete,3,modal.lsrk,K mode table drives synthesis and const view. K validates both work buffers
-game/audio/src/refusal.rs,325,src,partial,3,refusal.lsrk,K formatting argument tags and receipt encoding. Rust static strings and shared Refusal view
+game/audio/src/refusal.rs,325,src,complete,3,refusal.lsrk,K packs nested typed leaves and compares and formats them. Host projects shared Argument and static strings
 game/audio/src/reverse.rs,108,src,complete,3,reverse.lsrk,K requests and validates both PCM loans before publishing state. Host supplies storage
 game/audio/src/sound.rs,716,src,complete,3,sound.lsrk,K owns bank creation and decoding plus checked PCM insertion and name spans. Host lends buffers and projects Arc samples
 game/audio/src/voice.rs,640,src,complete,3,voice.lsrk,Per slot source state and synthesis in K

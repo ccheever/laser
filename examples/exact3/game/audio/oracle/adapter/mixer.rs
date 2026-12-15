@@ -3,35 +3,10 @@ use exact_game_core::{CueKey, Tick};
 use std::{collections::TryReserveError, ops::Range};
 
 fn error(code: u32, e: &[u64]) -> Refused {
-    use refusal::*;
-    let (a, b, c) = (e[0], e[1], e[2]);
-    match code {
-        451 => batch_rate(a as _, b as _),
-        452 => batch_tick_rate(a as _),
-        453 => batch_not_begun(a),
-        454 => batch_older(a, b),
-        455 => batch_rate_changed(a, b as _, c as _),
-        456 => batch_missing(a, b),
-        457 => command(e[4], e[5], error(e[3] as _, e)),
-        458 => offset_past(a, b as _),
-        459 => history_not_first(),
-        462 => voice_unbounded(a),
-        463 => unknown_bus(a),
-        464 => unknown_sound(a),
-        465 => place_not_finite(),
-        466 => no_history(),
-        467 => render_rate(a as _, b as _),
-        468 => render_from(a, b, c),
-        469 => render_size(a, b, c),
-        470 => render_alloc(a),
-        471 => shift_short(),
-        482 => no_rate(),
-        483 => listener_not_finite(),
-        484 => shot_stuck(a, b as _),
-        486 => sound_heard_plain(a),
-        999 => panic!("seeded allocation or clock failure"),
-        _ => panic!("unexpected mixer status {code}"),
+    if code == 999 {
+        panic!("seeded allocation or clock failure")
     }
+    refusal::made(code, e, "")
 }
 fn returned(code: u32, e: &[u64]) -> Result<(), Refused> {
     if code == 0 {
