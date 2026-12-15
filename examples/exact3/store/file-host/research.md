@@ -384,3 +384,85 @@ several primitive controls and platform calls remain in Rust.
 The ten-source admission sample had median times of 1,819,084 ns in
 Rust and 2,908,250 ns in K. Process peaks were 2,260,992 and 2,244,608
 bytes. This measures admission only, without path handling.
+
+The ten-module root check at ff3c572c6 passed 37,902 observations
+in 499 K tests on all three arms and rejected each of 164 targeted
+changes. Lean approved 162 sites with 111 left at runtime. The stock
+test name and outcome comparison matched all 1,187 entries, including
+ignored cases. Two hourly cases passed separately, bringing the total
+to 1,065. The error explorer reported 5,459 failed operations
+and no findings. The number of attempted faults varies across runs.
+
+## Numbered file images
+
+The original numbered test observes each file operation through Files.
+K now reconstructs its in-memory files, buffered edits and refusal state
+from the immutable history on each callback, using sf_step directly.
+An independent Rust Files receives each call and checks its complete
+answer. The adapter returns the K result, including the observed bytes.
+The replay retains failures because a write that reports no space can
+still change the prefix. Rust retains the call log, callback transport,
+error strings, oracle and test schedules. Replaying a growing history
+copies earlier bytes repeatedly. This cost limits the model to short
+histories. It does not implement physical storage or crash masks.
+
+Joining the provider's entire session brought in sf_below from masks.lsrk.
+Verification reported `"ok":true`, `"lean_certify_ok":true` and
+`"counterexamples":1`. The root rejected that build. The lane's
+BLOCKERS.md reproduces a possible remainder by zero at the helper
+boundary. That witness alone says nothing about reachability from its
+callers. The two unchanged provider modules used here contain the
+required disk operations. They verify with zero counterexamples.
+
+The first adapter trial reported `` error: type `fault::Files` is private ``
+at disk.rs lines 230, 244, 317 and 338. The overlay now exposes the
+handle to its parent. All 18 focused tests passed with one normally
+ignored case. The original positioned-fault test passed a 76-call
+control and 67 injections, covering 20 host failures, 26 short reads,
+10 no-space errors and 11 tears. A separate observer harvested 107
+prefixes, including inventory after deletion and a tear spanning byte 512.
+
+The first 40 mutations of model.lsrk left seven survivors. New boundary
+tests cover the last valid file id and read size, an empty input at the
+end of the loan, provider capacity, exact output space and overflow.
+Changing the final length guard from >= to > still passed all 329 core
+tests on all three builds. The equality result is already the reserved
+sentinel. This case is recorded in mutation-survivors.tsv and the
+overflow trap remains a required mutation. Repeating the independent
+sample refused 39 of 40 changes with no timeouts. The same equality
+was the only survivor.
+
+The 13-source build passed 608 K tests on 38,009 observations.
+Lean approved 220 sites and left 181 runtime checks. The eleven paired
+admission runs gave median times of 1,836,042 ns for Rust and 3,149,500
+ns for K. Process peaks were 2,244,608 and 2,260,992 bytes respectively.
+This workload excludes reconstruction of the numbered file history.
+
+## Parent directory after publication
+
+Both directory sync entry points now use fh_parent_len. They borrow the
+prefix of the original byte string with no normalization or conversion to
+UTF-8. The prefix can be empty for a relative leaf. Root and empty input
+have no parent. An independent executable checked both the staging name
+and parent against Rust for 87,381 sequences of up to eight bytes drawn
+from slash, period, a regular letter and 0xff. All answers matched. The
+26 committed parent cases include leading and interior dots, root runs,
+trailing separators and parent components. Five targeted mutations each
+failed at least four tests. The 18 focused tests passed.
+
+The 14-source build passed 634 tests with 38,035 observations. Eleven
+paired admission samples had medians of 1,821,958 ns for Rust and
+2,988,833 ns for K with peaks of 2,244,608 and 2,260,992 bytes.
+The independent mutation run rejected all 16 changes to parent.lsrk.
+None timed out.
+
+## Coverage handoff
+
+R6 in WORKAROUNDS.md asks for one coverage row per file. All nine
+rows under core matched the lead's rows after resolving the relative
+paths. The lead ledger now holds the only copies. The 101 remaining
+paths have untouched placeholders until their group publishes its own
+rows. In a scratch simulation, keeping both identity ledgers produced
+`expected 110 coverage rows, found 114`. Retiring the four placeholders
+preserved the same order, 110 paths and 50,452 Rust lines. Substituting
+a probes path in the identity ledger failed the ownership check.

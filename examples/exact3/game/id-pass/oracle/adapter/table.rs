@@ -11,8 +11,9 @@ impl ProducerIdTable {
     pub fn new()->Self {Self{state:laser_k::idp_table_new().unwrap(),..Self::default()}}
     pub fn reserve_producer(&mut self,producer:impl Into<String>,base:u32,capacity:u32)->Result<(),IdError>{
         let producer=producer.into();
-        let bytes=producer.len().try_into().unwrap();
+        let bytes=u32::try_from(producer.len()).map_err(|_|IdError::InvalidGeometry("producer exceeds the K slice limit"))?;
         let credit=laser_k::idp_table_credit(self.state,true,bytes,true).unwrap();
+        if credit.ranges==self.state.ranges {return Err(IdError::InvalidGeometry("range table exceeds the K slice limit"));}
         self.ranges.resize(credit.ranges as usize,0);
         self.names.resize(credit.names as usize,0);
         let result=laser_k::idp_table_reserve(&mut self.ranges,&mut self.names,producer.as_bytes(),
@@ -24,8 +25,9 @@ impl ProducerIdTable {
     }
     pub fn register(&mut self,producer:&str,owner:Owner,opaque:bool)->Result<u32,IdError>{
         let (kind,a,b,key)=owner_parts(&owner);
-        let bytes=key.len().try_into().unwrap();
+        let bytes=u32::try_from(key.len()).map_err(|_|IdError::InvalidGeometry("owner key exceeds the K slice limit"))?;
         let credit=laser_k::idp_table_credit(self.state,false,bytes,true).unwrap();
+        if credit.rows==self.state.rows || u32::try_from(producer.len()).is_err() {return Err(IdError::InvalidGeometry("owner table exceeds the K slice limit"));}
         self.rows.resize(credit.rows as usize,0);
         self.keys.resize(credit.keys as usize,0);
         let result=laser_k::idp_table_add(&mut self.ranges,&self.names,producer.as_bytes(),

@@ -196,3 +196,11 @@ print(r'{"wire":"ArithOp","value":"Add","\ud800":null}')
 print(r'{"wire":"Arith\u004fp","value":"Sub"}')
 print(r'{"wire":"VarDomain","value":{"name":"a","proven_finite":true,"proven_integral":false,"unknown":{"\ud800":"\ud801"}}}')
 print(r'{"wire":"ArithOp","value":{"\u0041dd":null}}')
+# G1 and G2. Positional flags differ and only null encodes a unit payload.
+wire('VarDomain',['n',True,False,None])
+wire('ArithOp',{'Add':False})
+# G3. The RawValue decoder starts counting inside the envelope.
+node=frame()
+for level in range(1,64):
+    node=dict(SafeArith=[[],node])
+    if level>=62:wire('CertNode',node)

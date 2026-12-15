@@ -9,6 +9,7 @@
     "catalogue",
     "bytecode",
     "clocks",
+    "paint",
     "links",
     "display",
     "sites",
@@ -46,15 +47,16 @@
         "catalogue",
         "bytecode",
         "clocks",
+        "paint",
         "links",
         "display",
         "sites",
         "native",
         "session"
       ],
-      "sha256": "4ca29ebf3e6fdefb353001fb2d9441e287576fd9791ecab2a3d8ae62b9f1556c",
-      "lean_approved": 742,
-      "lean_residual": 585
+      "sha256": "a834a461c4960c2a5aee28e34c25824c006ea2cbb7a1ea143d19b20dd6488821",
+      "lean_approved": 1487,
+      "lean_residual": 1657
     },
     {
       "step": "library",

@@ -5,17 +5,25 @@ import inputs
 
 name = sys.argv[1]
 modules = {
+    'advance': ('clock advance', 'advance|split', 'invalid_request'),
     'clock': ('clock', 'clock_can_live', 'dormant_clock'),
     'seed': ('seed keys', 'seeded', 'disabled_faults'),
+    'deliver': ('deliver tape', 'queue|delivery', 'lost_window|delivery'),
+    'publications': ('vendor/game/core/vendor/game/data/text vendor/game/core/looks/name_work publications', 'publication|history|changed', 'publication'),
+    'origin': ('origin', 'splitblob|content', 'origin'),
+    'tape': ('tape deliver', 'queue|retry|commit|attach|detach', 'tape'),
+    'live': ('clock live', 'draw_request', 'live'),
     'work': ('work', 'work', 'reader_capacity'),
+    'data': ('vendor/game/core/vendor/game/data/text vendor/game/core/vendor/game/data/digest data held deliver', 'axis|resume|control|binding|raw|same|query', 'sparse|binding'),
     'held': ('held', 'hold|take', 'sparse'),
+    'travel': ('devices vendor/base/libm/remainder travel', 'units|travel|wheel|blend|source|drive', 'no_sum_space|wheel'),
     'settings': ('vendor/game/core/vendor/game/data/text settings', 'settings|volume|restore|no_capacity', 'restore'),
     'keys': ('keys seed', 'keys|key_request', 'disabled_faults|key_guard'),
-    'hosted': ('hosted', 'supported|rebuild|reopen', 'rebuild'),
+    'hosted': ('hosted', 'supported|rebuild|rebuild_trace|reopen', 'rebuild'),
 }
 order, match, guards = modules[name]
 if name=='held':
-    order+=' devices deliver'
+    order+=' vendor/game/core/vendor/game/data/text vendor/game/core/vendor/game/data/digest data deliver'
 code = '\n'.join(P(x+'.lsrk').read_text() for x in ('types '+order).split())+'\n'
 data = P('oracle/inputs.txt').read_text()
 def select(src, pattern):
@@ -34,6 +42,8 @@ if name=='clock':
         code+=f'pub fn test_gs_trace_{i}() -> bool:\n\treturn gs_replay_clock(b"{literal}")\n'
 if name=='seed':
     code+=P('oracle/seed.lsrk').read_text()+'\n'
+if name=='advance':
+    code+=P('oracle/advance.lsrk').read_text().split('pub fn test_gs_')[0]
 if name=='settings':
     code+=P('oracle/settings.lsrk').read_text().split('pub fn test_gs_')[0]
 relevant='\n'.join(line for line in data.splitlines() if re.match('(?:check )?('+match+') ',line))

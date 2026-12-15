@@ -1,4 +1,20 @@
 fn gs_replay_cursor(data: Slice[u8]) -> bool:
+	if gs_paged_append(len: 3, rows: 128, levels: 0).first!=0: return false
+	if gs_paged_append(len: 3, rows: 64, levels: 7).first!=0: return false
+	let maximum=gs_paged_append(len: 4294967294, rows: 64, levels: 6)
+	if maximum.first!=GS_NONE or maximum.count!=6: return false
+	if gs_paged_path(index: 7, shift: 9, levels: 0)!=0: return false
+	if gs_paged_path(index: 4294967294, shift: 6, levels: 6)!=1073741793: return false
+	var edge: FixedArray[u64, 8]=fixed_new()
+	edge[0]=as_u64(3)<<62
+	edge[1]=1
+	let done=gs_paged_cursor(mask: edge.as_slice(), start: 63, len: 63, rows: 512)
+	if done.first!=0 or done.count!=0: return false
+	if gs_paged_cursor(mask: edge.as_slice().take(2), start: 0, len: 1, rows: 128).count!=GS_NONE: return false
+	if gs_paged_cursor(mask: edge.as_slice().take(2), start: 0, len: 1, rows: 64).count!=GS_NONE: return false
+	let tail=gs_paged_cursor(mask: edge.as_slice(), start: 62, len: 65, rows: 512)
+	if tail.first!=62 or tail.count!=3: return false
+	if gs_paged_cursor(mask: edge.as_slice(), start: 62, len: 66, rows: 512).count!=GS_NONE: return false
 	let count=data.len/28
 	for i in 0..<count:
 		let at=i*28

@@ -114,3 +114,8 @@ colon, nested lists, integer bounds, empty matches at the end sentinel,
 compact names and short hexadecimal output. A separate digest test
 compares the exact 8,192-byte compact object with a fixed SHA-256
 prefix and refuses an additional byte.
+
+The final private suite also checks a fourth frame item, a lone quote
+in a codec, a mixed underscore and hyphen ID, the first write prefix,
+the field's own short write and an extended read prefix. Numeric magic
+at the end of an object tests the string guard independently of width.

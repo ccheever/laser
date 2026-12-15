@@ -1,2 +1,0 @@
-file	line	was	became	reason
-game.lsrk	59	<	<=	The only changed branch has height equal to positive 4.0. Both returns have identical f32 bits. Neither operand can be NaN because st_pixels returns finite positive values.

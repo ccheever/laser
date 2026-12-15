@@ -25,7 +25,7 @@ fn from_question(q:&[u64])->(Solver,ObservedAnswer) {
 }
 pub(super) fn decode(r:&[u64])->ObservedNode {
     ObservedNode {parent:(r[0]!=0).then(||from_key(r[1])),parent_epoch:Epoch(r[2]),parent_run:r[3],run_serial:r[4],
-        pending_epoch:Epoch(r[5]),pending_run:r[6],pending_matched:r[7] as u8,ineligible:r[8]!=0,has_patched_descendant:r[9]!=0,
+        pending_epoch:Epoch(r[5]),pending_run:r[6],pending_matched:u8::try_from(r[7]).unwrap(),ineligible:r[8]!=0,has_patched_descendant:r[9]!=0,
         questions:r[14..].chunks_exact(10).take(r[10] as usize).map(from_question).collect(),
         standing:r[11] as usize,lost:r[12]!=0,accepted:(r[13]!=0).then(||FragmentId(r[13] as u32))}
 }
@@ -61,7 +61,8 @@ pub(super) fn record<T:LayoutTree>(job:&mut LayoutJob<T>,caller:Option<(NodeKey,
     let mut r=row(job.state.caches.observation(&node));
     let before=r;
     let mut ops=[0;19];
-    assert!(observe_k::la_layout_job_record_observation_inner(&mut r,&e,&mut ops).unwrap());
+    let record=if force {observe_k::la_layout_job_record_observation_inner} else {observe_k::la_layout_job_record_observation};
+    assert!(record(&mut r,&e,&mut ops).unwrap());
     match ops[0] {
         1=>job.save_observed_for_txn(node),
         2=>job.state.txn.undo.push(TxnUndo::ObservedHeader{key:node,parent_epoch:Epoch(before[2]),parent_run:before[3]}),

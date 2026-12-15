@@ -44,3 +44,69 @@ style ID or CL_NONE. cl_styles_row_name returns zero for an unmapped
 ID. cl_styles_checked_as publishes the UTF-8 key used during checking.
 The state projection includes runner, host and active admission. It
 leaves the fold, provenance and press scaling to the next slice.
+
+The root overlay installs the [helper adapter](oracle/adapter/).
+It replaces the 19 selected runtime calls in the literal and token modules
+and states, and projects the press constant from the K declaration.
+The adapter preserves Rust expression identity and spans. Only the
+helpers cross this boundary. The rest of each module still runs Rust.
+The independent source audit is `styles/oracle/mutate.sh`, with the
+same pinned inputs as check.sh. It exercises the relevant Rust
+families and boundary cases in Wasm in each mutated copy.
+
+The next helpers take validated UTF-8 and use the additional unchanged
+number module declared in base.txt. cl_styles_px and cl_styles_line_width
+return f64 bits, with all ones for no finite value. cl_styles_px_or_em
+and cl_styles_type_longhands return zero for no match and a byte count
+for a result. The latter publishes style IDs in font order.
+cl_styles_tokens takes paired string and boolean attribute rows as
+specified in [research](research.md). A high word of 1 selects the
+first axis diagnostic. A high word of 0 publishes the substituted
+string. The low word is its length. All ones discards private work.
+
+## Literal box values
+
+Call cl_styles_sides_literal with the authored key, string, a force flag,
+eight u64 result slots and diagnostic space. A nonzero high word selects
+the input span and the low word counts the ID, NUL and message bytes.
+CL_TAGS_BAD means invalid input or short storage. Otherwise zero keeps
+the expression intact and two or four give the number of rows. Each row
+is a tag and payload. Tag 1 borrows the input between the high and low
+u32 offsets. Tag 2 carries exact f64 bits. Set force only for an arm of
+an expression whose other arm needs more than one value. No storage
+outlives its job. The adapter forwards direct strings and retains the
+input span when constructing the selected expressions.
+
+## Template words
+
+cl_styles_template_words borrows length-prefixed parts. The first byte
+is 0 for text, 1 for a string interpolation, 2 for a numeric interpolation
+and 3 for any other interpolation. A little-endian u32 counts UTF-8 bytes
+following the header, zero for the last two tags. Supply scratch as long
+as the input and result space of eight times that length. Zero keeps the
+template unsplit. CL_TAGS_BAD rejects an invalid stream or short buffer.
+On success the high word holds the count plus one and the low word is
+the used byte length. Words start with 1 for a literal or 3 for a template,
+then text (1, length, bytes) and expression (2, ordinal) chunks and a zero
+terminator. Ordinals refer to interpolations in author order. The job
+retains those expressions and the original template span.
+
+## Box expressions
+
+cl_styles_sides consumes a preorder result tree. Each record has a kind
+and little-endian u32 byte count, then that many bytes. Opaque (0),
+two arms (3) and a body (4) have empty payloads. String (1) holds UTF-8
+and template (2) contains the template parts above. Supply twice the
+input length for flat scratch and eight times for normalized words,
+plus private result storage. On failure discard all output except the
+published diagnostic. CL_TAGS_BAD means invalid input or short storage.
+Zero means no distribution. A high word of two or four selects that
+many rows. Other positive high words locate the first error using the
+node's byte offset plus one. The low word counts output bytes.
+
+The result preserves preorder. Byte 5 rebuilds a wrapper around its
+projected operands. Each leaf has one entry per row. Byte 0 retains
+the original expression, 1 carries a length-prefixed string, 2 carries
+a little-endian f64 and 3 carries a terminated sequence of template
+chunks. The overlay reconstructs only those nodes and preserves the
+Rust span, condition, subject, binder and interpolated expressions.

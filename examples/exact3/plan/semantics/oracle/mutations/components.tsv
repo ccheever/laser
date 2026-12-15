@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+semantics/components.lsrk	22	1	a.region==region	true	refused	1	if a.region==region: return true
+semantics/components.lsrk	24	1	<	<=	refused	0	for i in 0..<m:
+semantics/components.lsrk	28	1	a.region==region	false	refused	1	if a.region==region: return true
+semantics/components.lsrk	29	1	false	true	refused	1	return false
+semantics/components.lsrk	34	1	<	<=	refused	0	for i in 0..<n:
+semantics/components.lsrk	36	1	f.def==def	true	refused	1	if f.def==def: return i
+semantics/components.lsrk	42	1	<	<=	refused	0	for i in 0..<n:
+semantics/components.lsrk	60	1	<	<=	refused	0	for i in 0..<n:
+semantics/components.lsrk	90	1	!=	==	refused	1	if node!=PLAN_NONE:
+semantics/components.lsrk	100	1	entry.carrier!=PLAN_NONE	true	refused	1	if entry.carrier!=PLAN_NONE: return entry.carrier
+semantics/components.lsrk	100	1	!=	==	refused	1	if entry.carrier!=PLAN_NONE: return entry.carrier
+semantics/components.lsrk	102	1	entry.fill!=PLAN_NONE	false	refused	1	if entry.fill!=PLAN_NONE:
+semantics/components.lsrk	123	1	root.color!=0	false	SURVIVED	1	if root.color!=0: continue
+semantics/components.lsrk	131	1	v.first==PLAN_NONE	false	refused	1	if v.first==PLAN_NONE:
+semantics/components.lsrk	138	1	==	!=	refused	1	if child.color==1: return plan_semantics_bad(table: PLAN_TABLE_COMPONENT_DEFS, row: edge.target, field: 1)
+semantics/components.lsrk	138	1	child.color==1	true	refused	1	if child.color==1: return plan_semantics_bad(table: PLAN_TABLE_COMPONENT_DEFS, row: edge.target, field: 1)
+semantics/components.lsrk	139	1	child.color==2	true	refused	1	if child.color==2:
+semantics/components.lsrk	139	1	==	!=	refused	1	if child.color==2:
+semantics/components.lsrk	141	1	>=	>	refused	1	if child.best>=v.best: v.best=child.best+1
+semantics/components.lsrk	145	1	top>=16	true	refused	1	if top>=16: return plan_semantics_bad(table: PLAN_TABLE_COMPONENT_DEFS, row: id, field: 1)
+semantics/components.lsrk	145	1	>=	>	refused	1	if top>=16: return plan_semantics_bad(table: PLAN_TABLE_COMPONENT_DEFS, row: id, field: 1)
+semantics/components.lsrk	155	1	<	<=	refused	0	for i in 0..<defs:
+semantics/components.lsrk	162	1	slot.owner!=d.arm	false	refused	1	if slot.owner!=d.arm: return plan_semantics_bad(table: PLAN_TABLE_COMPONENT_DEF_FRAMES, row: i, field: 1)
+semantics/components.lsrk	162	1	slot.owner!=d.arm	true	refused	1	if slot.owner!=d.arm: return plan_semantics_bad(table: PLAN_TABLE_COMPONENT_DEF_FRAMES, row: i, field: 1)
+semantics/components.lsrk	172	1	f.action_args.len!=expected	true	refused	1	if f.action_args.len!=expected: return plan_semantics_bad(table: PLAN_TABLE_COMPONENT_USE_FRAMES, row: i, field: 1)
+semantics/components.lsrk	180	1	found!=a.region	false	refused	1	if found!=a.region: return plan_semantics_bad(table: PLAN_TABLE_COMPONENT_SLOTS, row: i, field: 0)
+semantics/components.lsrk	180	1	found!=a.region	true	refused	1	if found!=a.region: return plan_semantics_bad(table: PLAN_TABLE_COMPONENT_SLOTS, row: i, field: 0)
+semantics/components.lsrk	188	1	or	and	refused	1	let framed=frames!=0 or tables.at(PLAN_TABLE_COMPONENT_SLOTS).rows!=0 or tables.at(PLAN_TABLE_COMPONENT_DEF_FRAMES).rows!=0 or tables.at(PLAN_TABLE_COMPONENT_USE_ACTIONS).rows!=0
+semantics/components.lsrk	188	1	!=	==	refused	1	let framed=frames!=0 or tables.at(PLAN_TABLE_COMPONENT_SLOTS).rows!=0 or tables.at(PLAN_TABLE_COMPONENT_DEF_FRAMES).rows!=0 or tables.at(PLAN_TABLE_COMPONENT_USE_ACTIONS).rows!=0
+semantics/components.lsrk	202	1	not	(removed)	refused	1	if not index.push(PlanSemanticsRegion(carrier: PLAN_NONE, fill: PLAN_NONE, visited: PLAN_NONE)): return plan_semantics_full()
+semantics/components.lsrk	202	1	not index.push(PlanSemanticsRegion(carrier: PLAN_NONE, fill: PLAN_NONE, visited: PLAN_NONE))	true	refused	1	if not index.push(PlanSemanticsRegion(carrier: PLAN_NONE, fill: PLAN_NONE, visited: PLAN_NONE)): return plan_semantics_full()
+semantics/components.lsrk	207	1	r.parent!=PLAN_NONE or r.arm!=PLAN_NONE	false	refused	1	if r.parent!=PLAN_NONE or r.arm!=PLAN_NONE: return plan_semantics_bad(table: PLAN_TABLE_COMPONENT_DEFS, row: i, field: 1)
+semantics/components.lsrk	210	1	not	(removed)	refused	1	if not vertices.push(PlanSemanticsVertex(first: PLAN_NONE, last: PLAN_NONE, color: 0, best: 1)): return plan_semantics_full()
+semantics/components.lsrk	210	1	not vertices.push(PlanSemanticsVertex(first: PLAN_NONE, last: PLAN_NONE, color: 0, best: 1))	true	refused	1	if not vertices.push(PlanSemanticsVertex(first: PLAN_NONE, last: PLAN_NONE, color: 0, best: 1)): return plan_semantics_full()
+semantics/components.lsrk	216	1	or	and	refused	1	if r.parent!=PLAN_NONE or r.arm!=PLAN_NONE: return plan_semantics_bad(table: PLAN_TABLE_COMPONENT_USE_FRAMES, row: i, field: 2)
+semantics/components.lsrk	225	1	or	and	refused	1	if parent==4294967294 or not framed: return plan_semantics_bad(table: PLAN_TABLE_COMPONENT_USES, row: i, field: 2)
+semantics/components.lsrk	225	1	not	(removed)	refused	1	if parent==4294967294 or not framed: return plan_semantics_bad(table: PLAN_TABLE_COMPONENT_USES, row: i, field: 2)
+semantics/components.lsrk	229	1	v.first==PLAN_NONE	false	refused	1	if v.first==PLAN_NONE: v.first=next
+semantics/components.lsrk	235	1	not framed	false	SURVIVED	1	if not framed: return plan_semantics_ok()
+semantics/components.lsrk	237	1	e.tag!=PLAN_OK	true	refused	1	if e.tag!=PLAN_OK: return e

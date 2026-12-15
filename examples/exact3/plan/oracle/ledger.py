@@ -1,8 +1,11 @@
 """Refresh the aggregate from successful, pinned writer receipts between full runs."""
 import json
+import os
 from pathlib import Path
 import groups
 
+if 'RUST_TREE' not in os.environ:
+    os.environ['RUST_TREE']=str(Path(os.environ['LANE_ROOT'])/'rust')
 root = groups.src
 lead = json.loads((root/'evidence.json').read_text())
 assert lead['ok'], 'No successful lead receipt'

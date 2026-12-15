@@ -496,3 +496,22 @@ in matched Rust and 0.230 ms in stock Rust. The 32-row line still
 uses 1,356 bytes versus 1,872 stock. No integrated speedup can be
 inferred. Even the direction of the paired change is unresolved. The
 single-credit regression rules out adoption.
+
+## Item and dependency refresh at 95645d51d
+
+[observed] Item now uses the core metric constructor, API baselines,
+lengths and gutters. The [item study](item/research.md) records paired
+results and memory. The [adapter](item/oracle/adapter) joins the K
+library at run time. A merged dependency snapshot supplies 102 exact
+copies, including API observation, job and transaction fragments and
+additional block geometry. The upstream graph and job ports still
+have partial rows. This group only borrows API-owned tree and arena
+fields. No local implementation of a missing solver enters item.
+
+[observed] A first grid fixture set overflow-x to Hidden. Style
+normalization turned overflow-y into Auto, rejecting natural height
+before its track checks. Setting both axes and directly observing
+row_track_independent exposes those branches. A mutation allowing
+depth 13 trapped while asking for the next unrecorded node. The gate
+counts both a wrong return and a Wasm trap as runtime rejection. It
+requires successful compilation of every explicit negative control.

@@ -1,9 +1,10 @@
 {
   "crate": "store/files",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "compiler_pin": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "rustc_version": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "Darwin 27.0.0 arm64",
-  "joined_sha256": "9210dcd29d20c2bfbaeac749961ac7a2220a7372eebccedc165364f0cc6a061b",
+  "joined_sha256": "ae27a52cb1a141584c5660255cc6c015f7268f39de4f1c43acdb90503ae1b579",
   "command": "./check.sh",
   "rung": 3,
   "rungs": {
@@ -14,20 +15,20 @@
       ],
       "targets": {
         "native64": {
-          "approved": 79,
-          "residual": 34,
-          "total": 113
+          "approved": 78,
+          "residual": 49,
+          "total": 127
         },
         "wasm32": {
-          "approved": 79,
-          "residual": 34,
-          "total": 113
+          "approved": 78,
+          "residual": 49,
+          "total": 127
         }
       }
     },
     "2": {
       "commands": [
-        "source store/api/oracle/setup.sh",
+        "bash -eu -o pipefail store/api/oracle/setup.sh",
         "rustc --cfg harvest -O (see store/api/oracle/run.sh) and compare to oracle/vectors.{in,out}.gz",
         "laser test sfl_tests.lsrk --target=native64 --json",
         "python3 store/api/oracle/mutate.py sfl $dir",
@@ -38,7 +39,7 @@
         "native-asan-ubsan",
         "pilot"
       ],
-      "tests": 6,
+      "tests": 7,
       "rust_vectors": {
         "commands": 1026,
         "output_bytes": 30722

@@ -27,6 +27,7 @@ case "$name" in
     done
     set -- exact-stdlib contract-types;;
   wire)
+    export CARGO_TARGET_DIR="$K_ABI/cargo-adapter"
     pkg=engine/wire
     python3 "$src/oracle/adapter/install.py"
     set -- exact-engine-wire exact-data-actor-api;;

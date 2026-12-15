@@ -8,7 +8,7 @@ fn main() {
         bytes.extend(reference::scramble(i).to_le_bytes());
     }
     emit("mix", &bytes, 137);
-    laws(); workloads(); forests();
+    laws(); workloads(); forests(); refusals();
 }
 fn emit(tag:&str, bytes:&[u8], n:usize) {
     print!("{tag} {n} ");
@@ -20,7 +20,7 @@ fn laws(){
     let mut data=vec![];
     let mut count=0;
     for (i,c) in cells().iter().enumerate(){
-        for v in [i as u32,c.moving.entities,c.moving.percent,c.moving.clustered as u32,c.rows as u32,c.cadence as u32] {
+        for v in [u32::try_from(i).expect("value exceeds the target format"),c.moving.entities,c.moving.percent,c.moving.clustered as u32,u32::try_from(c.rows).expect("value exceeds the target format"),c.cadence as u32] {
             data.extend(v.to_le_bytes());
         }
     }
@@ -29,7 +29,7 @@ fn laws(){
     for mut c in cells().into_iter().take(30) {
         for n in [0,1,63,64,65,511,512,513,1025] {
             c.moving.entities=n;
-            for v in [n,c.moving.percent,c.moving.clustered as u32,c.rows as u32,c.cadence as u32] {
+            for v in [n,c.moving.percent,c.moving.clustered as u32,u32::try_from(c.rows).expect("value exceeds the target format"),c.cadence as u32] {
                 data.extend(v.to_le_bytes());
             }
             let law=c.law();
@@ -54,7 +54,7 @@ fn laws(){
         for trees in [false,true] {
             for leaves in [false,true] {
                 data.extend(entities.to_le_bytes());
-                data.extend([trees as u8,leaves as u8]);
+                data.extend([u8::try_from(trees).expect("value exceeds the target format"),u8::try_from(leaves).expect("value exceeds the target format")]);
                 data.extend(Grove{entities,trees,leaves}.law().to_le_bytes());
             }
         }
@@ -84,7 +84,7 @@ fn workloads(){
                 let cell=Cell{moving,rows,cadence:Cadence::EveryTick};
                 let mut j=Journaled::new(cell);
                 let count=j.tick();
-                for v in [entities,rows as u32,percent,clustered as u32]{data.extend(v.to_le_bytes());}
+                for v in [entities,u32::try_from(rows).expect("value exceeds the target format"),percent,clustered as u32]{data.extend(v.to_le_bytes());}
                 data.extend(count.to_le_bytes());
             }
         }
@@ -100,8 +100,8 @@ fn workloads(){
                 assert_eq!(before.to_bits(),read_each(&sim.world()).to_bits());
                 sim.edit(|w|write(w));
                 let after=read(&sim.world());
-                let law=s.law(rows as u32);
-                for v in [entities,rows as u32,one_in,before.to_bits(),after.to_bits()]{data.extend(v.to_le_bytes());}
+                let law=s.law(u32::try_from(rows).expect("value exceeds the target format"));
+                for v in [entities,u32::try_from(rows).expect("value exceeds the target format"),one_in,before.to_bits(),after.to_bits()]{data.extend(v.to_le_bytes());}
                 for v in [law.matched,law.words,law.pages]{data.extend(v.to_le_bytes());}
             }
         }
@@ -138,10 +138,10 @@ fn forests() {
                 let w=sim.world();
                 let keys:Vec<_>=w.query::<&Transform>().iter().map(|(e,_)|e).collect();
                 data.extend(entities.to_le_bytes());
-                data.extend([trees as u8,leaves as u8]);
-                data.extend((keys.len() as u32).to_le_bytes());
+                data.extend([u8::try_from(trees).expect("value exceeds the target format"),u8::try_from(leaves).expect("value exceeds the target format")]);
+                data.extend((u32::try_from(keys.len()).expect("length exceeds the target format")).to_le_bytes());
                 for (entity,t) in w.query::<&Transform>().iter() {
-                    let parent=w.parent(entity).map(|e| keys.iter().position(|k| *k==e).unwrap() as u32).unwrap_or(u32::MAX);
+                    let parent=w.parent(entity).map(|e| u32::try_from(keys.iter().position(|k| *k==e).unwrap()).expect("value exceeds the target format")).unwrap_or(u32::MAX);
                     data.extend(parent.to_le_bytes());
                     data.push(w.resource::<Movers>().list.contains(&entity) as u8);
                     for x in [t.0.translation.x,t.0.translation.y,t.0.rotation.z,t.0.rotation.w] {
@@ -153,4 +153,34 @@ fn forests() {
         }
     }
     emit("forests",&data,count);
+}
+
+fn refusals() {
+    use reference::{copies::cells,joins::*};
+    use std::panic::{catch_unwind,AssertUnwindSafe};
+    let hook=std::panic::take_hook();
+    std::panic::set_hook(Box::new(|_|{}));
+    let mut data=vec![];
+    let mut cell=cells()[0];
+    cell.rows=0;
+    data.push(catch_unwind(||cell.law()).is_err() as u8);
+    for entities in [0,1] {
+        data.push(catch_unwind(|| Shape{entities,one_in:1}.law(0)).is_err() as u8);
+    }
+    let shape=Shape{entities:3,one_in:1};
+    let (a,b,c)=shape.rows(2);
+    for na in 0..=3usize {
+        for nb in 0..=3usize {
+            for nc in 0..=3usize {
+                let a=vec![a;na]; let b=vec![b;nb]; let mut c=vec![c;nc];
+                let read=catch_unwind(||read_packed(&a,&b,&c));
+                let write=catch_unwind(AssertUnwindSafe(||write_packed(&a,&b,&mut c)));
+                data.extend([u8::try_from(na).expect("value exceeds the target format"),u8::try_from(nb).expect("value exceeds the target format"),u8::try_from(nc).expect("value exceeds the target format"),read.is_err() as u8,write.is_err() as u8]);
+                data.extend(read.unwrap_or_default().to_le_bytes());
+                for row in c {data.extend(row.z.to_le_bytes());}
+            }
+        }
+    }
+    std::panic::set_hook(hook);
+    emit("refusals",&data,67);
 }

@@ -24,11 +24,11 @@ impl Writer {
     }
     /// Append one record.
     pub fn op(&mut self, op: Op, operands: &[f64]) {
-        debug_assert!(op.arity().is_none_or(|n| n == operands.len()));
         let values: Vec<_> = operands.iter().map(|v| v.to_bits()).collect();
         self.bytes.resize(self.len() + 8 + 8 * values.len(), 0);
         self.state =
             ffi::canvas_writer_push(&mut self.bytes, self.state, op as u32, &values).unwrap();
+        assert_ne!(self.state, 0, "invalid canvas operation");
         assert_eq!(self.len(), self.bytes.len());
     }
     /// Records written.

@@ -15,6 +15,7 @@
     }
     pub fn reserve(&mut self,commands:usize,block:usize) {
         let size=k::ply_storage(self.rate,self.hz,commands as u64,block as u64).unwrap();
+        assert_ne!(size.ticks,0,"player reservation exceeds the K slice limit");
         self.batch.commands.reserve(commands);
         self.rows.reserve(size.rows as usize);
         if let Some(mixer)=&mut self.mixer {

@@ -12,7 +12,7 @@ def prepare():
         shutil.copy(original/rel,root/rel)
     for name in ['native.rs','native_menus.rs','tab_bar.rs']:
         shutil.copy(original/'engine/core-engine/src'/name,src/name)
-    shutil.copy('oracle/adapter/packet.rs',src/'ce_packet.rs')
+    shutil.copy('oracle/reference_packet.rs',src/'ce_packet.rs')
 def cargo(label,*args):
     cmd=['cargo','test','--offline','--locked',*args]
     log=tmp/(label+'.log')
@@ -29,7 +29,7 @@ def harvest():
     s=path.read_text()
     i=s.index('pub fn publish(',s.index('impl Dialogs'))
     path.write_text(s[:i]+s[i:].replace('pub fn publish(','#[cfg(test)] fn reference_publish(',1)+'\n#[path="ce_packet.rs"]\n'+P('oracle/harvest.rs').read_text())
-    path.write_text(path.read_text().replace('pub fn publish(', '#[cfg(test)] fn reference_nav(',1)+'\n'+P('oracle/adapter/navigation.rs').read_text()+P('oracle/harvest_nav.rs').read_text())
+    path.write_text(path.read_text().replace('pub fn publish(', '#[cfg(test)] fn reference_nav(',1)+'\n'+P('oracle/reference_navigation.rs').read_text()+P('oracle/harvest_nav.rs').read_text())
     normal=(original/'engine/core-engine/src/native.rs').read_text()
     prefix=normal[normal.index('    pub fn publish('):normal.index('    // An unresolved')]
     dialog=normal[normal.index('    pub fn publish(',normal.index('impl Dialogs')):normal.index('#[cfg(test)]\n#[path = "native_dialog_tests.rs"]')]

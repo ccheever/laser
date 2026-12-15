@@ -14,9 +14,13 @@ def focus(replay,file):
     assert len(decl)==len(matches)
     def selected(name):
         if not name.startswith("test_la_txn_"): return False
+        if "_undo_" in name: return file=="undo.lsrk"
+        if "_common_" in name: return file=="common.lsrk"
+        if file=="common.lsrk": return False
         if "_product_" in name: return file=="products.lsrk"
         if "_retirement" in name: return file=="retirement.lsrk"
         if "_holds" in name: return file=="holds.lsrk"
+        if "_snapshot" in name: return file=="snapshot.lsrk"
         if "_isolated" in name or "_frame_policy" in name or "_borrowed_answer" in name: return file=="isolated.lsrk"
         if "_validate_retry" in name: return file=="validate.lsrk"
         if "_turn_" in name: return name.endswith("_8") or file=="rollback.lsrk"
@@ -61,17 +65,19 @@ def accepted(row):
 (out/"timeout.txt").unlink(missing_ok=True)
 report={}
 ok=True
-for file in sys.argv[1:] or Path("SOURCES").read_text().split():
+files=Path("SOURCES").read_text().split()
+for file in sys.argv[1:] or sorted(files,key=lambda f:f not in ("snapshot.lsrk","products.lsrk")):
     os.environ["TXN_FILE"]=file
     path=out/(file+".tsv")
     path.unlink(missing_ok=True)
-    process=subprocess.run(["kmutate",file,"--root",".","--jobs","2","--seed","1","--max","6",
+    limit=40 if file in ("products.lsrk","common.lsrk","undo.lsrk","rollback.lsrk") else 6
+    process=subprocess.run(["kmutate",file,"--root",".","--jobs","2","--seed","1","--max",str(limit),
         "--out",path,"--run",cmd])
     if process.returncode not in (0,1): process.check_returncode()
     if not path.exists(): raise RuntimeError("Unchanged replay failed for "+file)
     rows=list(csv.DictReader(path.open(),delimiter="\t"))
     report[file]=[dict(line=int(r["line"]),was=r["was"],became=r["became"],result=r["result"]) for r in rows]
-    ok=ok and len(rows)==6 and all(accepted(row) for row in rows)
+    ok=ok and len(rows)==limit and all(accepted(row) for row in rows)
 (out/"mutation.json").write_text(json.dumps(report,indent=2))
 assert not (out/"timeout.txt").exists(), "nonterminating mutation"
 sys.exit(0 if ok else 1)

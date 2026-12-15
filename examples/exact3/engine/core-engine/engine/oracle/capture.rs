@@ -76,6 +76,14 @@ fn main() {
         .unwrap()
         .0;
     let plan = contract::compile(source).unwrap();
+    let mut revisions = CoreEngine::new(&plan, 9, host(320., 240.)).unwrap();
+    for (opened, flight) in [(false, false), (true, false), (true, true)] {
+        if opened && !flight {
+            revisions.open("/").unwrap();
+        }
+        let observed = revisions.take_revision().unwrap().is_some();
+        println!("{}", json!(["revision", opened, flight, observed]));
+    }
     let engine = CoreEngine::new(&plan, 10, host(320., 240.)).unwrap();
     let called = Rc::new(Cell::new(false));
     let mut lifecycle = Lifecycle::with_publisher(engine, Publisher(called.clone()));

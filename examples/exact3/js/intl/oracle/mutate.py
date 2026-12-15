@@ -9,8 +9,7 @@ FILES = 'vendor/base/text vendor/base/number vendor/base/codec blob fallback loa
 def source():
     code = ''.join(Path(name+'.lsrk').read_text() for name in FILES.split())
     for path in ['oracle/vectors.txt', 'oracle/pack/vectors.txt', 'oracle/boundaries.lsrk']:
-        if Path(path).exists():
-            code += '\n' + Path(path).read_text()
+        code += '\n' + Path(path).read_text()
     return code
 
 if __name__ == '__main__':

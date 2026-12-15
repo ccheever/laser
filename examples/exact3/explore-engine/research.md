@@ -165,3 +165,20 @@ produced test failures. After adding oracle/edges.lsrk the independent
 rerun refused 20 of 21 samples. The reviewed equivalent is the only
 survivor. The six supplemental boundary tests run with the relevant
 kmutate groups and are separate from the 236 main cases.
+
+## Integrated result
+
+Using Cargo's host-dev profile, both complete runs returned 101. Across
+ten suites each passed 95, failed six and ignored one. The sorted names,
+outcomes and captured diagnostic excerpts agree. Cargo metadata lists no
+real dependent. The Rust test sources and fixture data matched byte for
+byte. The debug reference also produced the same named outcomes.
+
+All six failures are in tests/census.rs. Five include the unclassified
+EnvViewport::resize_with_sample method. The seeded durable input test
+fails TOML parsing with "unexpected content, expected nothing". The stock
+reader test direct_reply_leaves_independent_poll_behind_press is ignored.
+The two full Cargo logs are retained in the build directory. The evidence
+collector returns 1 and records the failing names and diagnostics.
+Five test rows reach the adapter for all their cases. Fourteen receive
+no full replay credit. No complete source row or rung 3 is claimed.

@@ -17,6 +17,15 @@ def overlay(run, work, rows, names, signature, capture):
     for p in ('build.rs','configure.rs','Cargo.lock','Cargo.toml'):
         shutil.copyfile(src/p,dest/p)
     shutil.copytree(src/'src',dest/'src')
+    # Only cfg(assert_no_panic) uses this optional dev dependency. Neither
+    # the upstream default tests nor the K adapter sets that cfg.
+    manifest = dest/'Cargo.toml'
+    text, n = re.subn(r'(?m)^\[dev-dependencies\.no-panic\]\nversion = "0\.1\.35"\n',
+                      '', manifest.read_text())
+    assert n == 1
+    manifest.write_text(text)
+    run('cargo','generate-lockfile','--manifest-path',manifest,'--offline')
+    assert 'registry+' not in (dest/'Cargo.lock').read_text()
     lib = dest/'src/lib.rs'
     with lib.open('a') as fh:
         if capture:
@@ -53,8 +62,6 @@ def overlay(run, work, rows, names, signature, capture):
 
 def test(run, dest, capture):
     env = dict(os.environ)
-    if 'LIBM_TEST_HOME' in env:
-        env['CARGO_HOME']=env['LIBM_TEST_HOME']
     env['RUSTFLAGS']='-Lnative='+str(dest.parent)
     output=run('cargo','test','--manifest-path',dest/'Cargo.toml','--offline','--locked',
                '--lib','--','--nocapture','--test-threads=1',env=env)
@@ -120,7 +127,8 @@ fn replay_{name}() {{
     for line in include_str!("../../{name}.txt").lines() {{
         let words: Vec<u64> = line.split_whitespace().map(|s|s.parse().unwrap()).collect();
         let got = {body};
-        assert_eq!(got.to_bits() as u64, words[3], "{{line}}");
+        let want = f{w}::from_bits(words[3] as u{w});
+        assert!(got.to_bits() == want.to_bits() || (got.is_nan() && want.is_nan()), "{{line}}");
     }}
 }}
 ''')
@@ -129,7 +137,6 @@ fn replay_{name}() {{
     with (dest/'Cargo.toml').open('a') as fh:
         fh.write('\n[[test]]\nname="public"\npath="tests/public.rs"\n')
     env=dict(os.environ,RUSTFLAGS='-Lnative='+str(work))
-    if 'LIBM_TEST_HOME' in env:env['CARGO_HOME']=env['LIBM_TEST_HOME']
     output=run('cargo','test','--manifest-path',dest/'Cargo.toml','--offline','--locked',
                '--test','public',env=env)
     (dest/'public.log').write_text(output)

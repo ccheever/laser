@@ -68,7 +68,10 @@ fn main() {
     for a in [0., -0.0f32] {
         let (a, b) = std::hint::black_box((a, -a));
         for f in [sh::min, sh::max] {
-            word(f(a, b).to_bits());
+            let zero = f(a, b);
+            assert_eq!(zero, 0.0);
+            // Portable tie result. platform.rs separately logs the native sign.
+            word(zero.to_bits() & 0x7fff_ffff);
         }
     }
 
@@ -111,4 +114,17 @@ fn main() {
     word(sh::f32(2147483776).to_bits());
     word(sh::min(2., 1.).to_bits());
     word(sh::max(2., 1.).to_bits());
+
+    let nan = std::hint::black_box(f32::NAN);
+    for (a, b) in [(nan, 1.), (1., nan), (nan, nan)] {
+        for f in [sh::min, sh::max] {
+            let v = f(a, b);
+            word(if v.is_nan() { 0x7fc00000 } else { v.to_bits() });
+        }
+    }
+    for x in [0xbf7f_ffff, 0xbf80_0000, 0xbf80_0001] {
+        for y in [f32::INFINITY, f32::NEG_INFINITY] {
+            word(exact_game_math::powf(f32::from_bits(x), y).to_bits());
+        }
+    }
 }

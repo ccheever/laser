@@ -110,13 +110,22 @@ def install(root):
             """            for id in terminal_reload::filter_open_modals(p, &seed.carry.open_modals) {
                 session.port.modal(&id, true, &mut state.open_modals);
             }""")
-    replace(state, "fn install<const DATA: bool, const SELECT: u32>(", "\n",
-            "fn install<const DATA: bool, const SELECT: u32>(\n    modal_port: &port::Port,")
-    replace(directory / "settlement.rs", "|| install::<DATA, SELECT>(state,", " &mut self.mounted,",
-            "|| install::<DATA, SELECT>(&self.port, state,")
+    # The unmodified unit tests call install directly. Lend the mounted
+    # state's handle to that function without changing its signature.
+    replace(state, "    open_modals: Vec<String>,", "\n",
+            "    open_modals: Vec<String>,\n    modal_port: Option<port::Port>,")
+    replace(mount, "    let mut state = State {", "\n",
+            "    let mut state = State {\n        modal_port: Some(session.port.clone()),")
     replace(state, '        if name == "showModal" {\n            if let Some(id)', '\n        state.commands.push',
             """        if name == "showModal" || name == "close" {
             if let Some(id) = args.first().and_then(Value::as_str) {
-                modal_port.modal(id, name == "showModal", &mut state.open_modals);
+                state.modal_port.as_ref().unwrap().modal(id, name == "showModal", &mut state.open_modals);
             }
         }""")
+    # Leave hooks and actions outside the numeric subset on their own
+    # evaluation path. Both successful paths lend intents to settlement.
+    replace(directory / "actions.rs", "                res\n            } else {", "                eval(state.run,", """                res
+            } else if port::number_action(plan, state, id, params, &mut scope.writes) {
+                Ok(())
+            } else {
+""")

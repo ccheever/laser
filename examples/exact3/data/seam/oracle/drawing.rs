@@ -3,7 +3,10 @@ use canvas_capture::*;
 use values::{blob, le_word};
 
 pub fn harvest() {
-    for s in ["","  \r\n# app\n\n", "net.fetch https:\nenv.launch API_BASE_URL\nenv.launch PICTURES",
+    for s in [
+        "",
+        "  \r\n# app\n\n",
+        "net.fetch https:\nenv.launch API_BASE_URL\nenv.launch PICTURES",
         "fs.read \"C:\\\\With Space\\\\雪\"\nfs.write \"doc:/chosen/a b\"",
         "# app\nauth.session https://login.test\nnet.fetch https://API.example\nsecret.keep camelCase\ndoc.keep",
         "net.fetch HTTPS:\nnet.websocket wss://feed.example\nnet.websocket ws:",
@@ -11,8 +14,15 @@ pub fn harvest() {
         "net.fetch https://*.example.test\nnet.websocket wss://*.example.test:81",
         "net.fetch local-network\nnet.websocket local-network development",
         "secret.keep token user-presence\nenv.read TEST\nstorage.kv a\nfs.write app:/data\nsqlite.open app:/db",
-        "bogus bad\n\nsecret.keep UPPER\nfs.read /tmp/x"]{
-        bytes(format!("seam_test_normalized(s: {},edit dst: buf.as_mut_slice())",lit(s)),grants::normalized_json(s).as_bytes());
+        "bogus bad\n\nsecret.keep UPPER\nfs.read /tmp/x",
+    ] {
+        bytes(
+            format!(
+                "seam_test_normalized(s: {},edit dst: buf.as_mut_slice())",
+                lit(s)
+            ),
+            grants::normalized_json(s).as_bytes(),
+        );
     }
     for (physical, ios, web) in [
         (0, false, false),
@@ -21,11 +31,15 @@ pub fn harvest() {
         (0, false, true),
     ] {
         let l = if web {
-            Limits::WEB
+            assert_eq!(Limits::default(), Limits::WEB);
+            Limits::default()
         } else {
             Limits::native(physical, ios)
         };
-        println!("seam_test_limits(physical: {physical},ios: {ios},web: {web},side: {},area: {},budget: {})",l.max_side,l.max_area,l.budget)
+        println!(
+            "seam_test_limits(physical: {physical},ios: {ios},web: {web},side: {},area: {},budget: {})",
+            l.max_side, l.max_area, l.budget
+        )
     }
     for raw in [
         "{}",
@@ -58,7 +72,7 @@ pub fn harvest() {
             &want,
         );
     }
-    for c in [0, 1, 6, 127] {
+    for c in [0, 1, 6, 127, 3, 4] {
         let frame = exact_canvas::Frame {
             time: 1.25,
             mounted: 0.,
@@ -69,15 +83,25 @@ pub fn harvest() {
             pixel_height: 40,
             scale: 2.,
         };
+        let keys = ["a".to_owned(), "b".to_owned()];
         let req = DrawRequest {
             canvas: 5,
             generation: 7,
             seq: 11,
             surface: "s",
-            args: &[],
-            names: &[],
+            args: if matches!(c, 3 | 4) {
+                &[Value::Bool(true), Value::Unit]
+            } else {
+                &[]
+            },
+            names: if c == 3 { &keys } else { &[] },
             frame,
-            current_color: None,
+            current_color: (c == 3).then_some(exact_canvas::Rgba {
+                r: 10,
+                g: 20,
+                b: 30,
+                a: 0.5,
+            }),
             p3: c == 127,
             rtl: c == 6,
         };
@@ -147,7 +171,15 @@ pub fn harvest() {
         let Outcome::Response(r) = &result else {
             panic!()
         };
-        bytes(format!("seam_canvas_image(path: {},media: {},width: 40,height: 20,scale: {},refused: {reject},edit dst: buf.as_mut_slice())",lit(a),lit(b),2f64.to_bits()),&r.body);
+        bytes(
+            format!(
+                "seam_canvas_image(path: {},media: {},width: 40,height: 20,scale: {},refused: {reject},edit dst: buf.as_mut_slice())",
+                lit(a),
+                lit(b),
+                2f64.to_bits()
+            ),
+            &r.body,
+        );
         let e = captured_image(&result).err().unwrap_or_default();
         println!(
             "seam_test_canvas_read(s: {},status: {},error: {})",

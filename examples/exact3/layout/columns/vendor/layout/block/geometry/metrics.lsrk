@@ -1,0 +1,316 @@
+from "shared.lsrk" import LbMetrics
+
+// Private projection of LaBoxStyle. Keep only fields read by the sizing
+// algorithm. The public entry point below borrows the API style.
+record LbSizing:
+	mode: u32
+	box_sizing: u32
+	content_ratio: bool
+	has_ratio: bool
+	ratio: LaAspectRatio
+	margin: LaLengthSides
+	trimmed: u8
+	padding: LaLengthSides
+	border: LaLayoutSides
+	gutter: LaLayoutSides
+	overflow: LaIndexPair
+	size: LaLengthPair
+	minimum: LaLengthPair
+	maximum: LaLengthPair
+
+record LbMetricResult:
+	metrics: LbMetrics
+	diagnostic: u32
+
+record LbMeasure:
+	minimum: i32
+	maximum: i32
+	size: LaOptionalUnit
+	definite: bool
+	grows: bool
+	diagnostic: u32
+
+fn lb_sizing(style: LaBoxStyle) -> LbSizing:
+	let host=style.host
+	return LbSizing(mode: style.writing.mode,box_sizing: host.box_sizing,content_ratio: style.aspect_ratio_content_box,has_ratio: style.has_aspect_ratio,ratio: style.aspect_ratio,margin: host.margin,trimmed: style.trimmed_margins,padding: host.padding,border: host.border,gutter: style.scrollbar_gutter,overflow: style.overflow,size: host.size,minimum: style.min_size,maximum: host.max_size)
+
+fn lb_flag(v: bool) -> u8:
+	if v: return 1
+	return 0
+
+fn lb_metrics_default() -> LbMetrics:
+	return LbMetrics(padding_top: 0,padding_right: 0,padding_bottom: 0,padding_left: 0,start_x: 0,start_y: 0,edges_inline: 0,edges_block: 0,has_size_inline: 0,has_size_block: 0,size_inline: 0,size_block: 0,definite_inline: 0,definite_block: 0,min_inline: 0,min_block: 0,max_inline: 0,max_block: 0,grows_inline: 0,grows_block: 0)
+
+fn lb_column_content(width: i32) -> LbMetrics:
+	var m=lb_metrics_default()
+	m.size_inline=width
+	m.has_size_inline=1
+	m.definite_inline=1
+	m.max_inline=LU_MAX
+	m.max_block=LU_MAX
+	return m
+
+fn lb_diagnostic(code: u32) -> LbMetricResult:
+	return LbMetricResult(metrics: lb_metrics_default(),diagnostic: code)
+
+fn lb_clamp_size(n, lower, upper: i32) -> i32:
+	return lb_max(a: lb_min(a: n,b: upper),b: lower)
+
+fn lb_metrics_clamp(m: LbMetrics, axis: u32, border: i32) -> i32:
+	if axis==0: return lb_clamp_size(n: border,lower: m.min_inline,upper: m.max_inline)
+	return lb_clamp_size(n: border,lower: m.min_block,upper: m.max_block)
+
+fn lb_metrics_natural(m: LbMetrics, axis: u32, content: i32) -> i32:
+	var edges=m.edges_inline
+	if axis!=0: edges=m.edges_block
+	return lb_metrics_clamp(m:,axis:,border: lu_add(a: content,b: edges))
+
+fn lb_metrics_used(m: LbMetrics, axis: u32, content: i32) -> i32:
+	var size=m.size_inline
+	var has=m.has_size_inline
+	var grows=m.grows_inline
+	if axis!=0:
+		size=m.size_block
+		has=m.has_size_block
+		grows=m.grows_block
+	let natural=lb_metrics_natural(m:,axis:,content:)
+	if has==0: return natural
+	if grows!=0: return lb_max(a: size,b: natural)
+	return size
+
+fn lb_metrics_inner(m: LbMetrics, axis: u32) -> LaOptionalUnit:
+	if axis==0:
+		if m.has_size_inline==0: return lb_absent()
+		return lb_some(lb_max(a: lu_sub(a: m.size_inline,b: m.edges_inline),b: 0))
+	if m.has_size_block==0: return lb_absent()
+	return lb_some(lb_max(a: lu_sub(a: m.size_block,b: m.edges_block),b: 0))
+
+fn lb_metrics_can_collapse_end(m: LbMetrics) -> bool:
+	return m.edges_block==m.start_y and m.has_size_block==0
+
+fn lb_metrics_empty(m: LbMetrics) -> bool:
+	return m.edges_block==0 and lb_metrics_used(m:,axis: 1,content: 0)==0
+
+fn lb_metrics_block_bounds(m: LbMetrics) -> LaUnitPair:
+	return LaUnitPair(first: m.min_block,second: m.max_block)
+
+fn lb_metrics_inline_contribution(m: LbMetrics, content: LaMinMaxSizes) -> LaMinMaxSizes:
+	let low=lb_metrics_used(m:,axis: 0,content: content.min_content)
+	var high=low
+	if m.has_size_inline==0: high=lb_metrics_used(m:,axis: 0,content: content.max_content)
+	return LaMinMaxSizes(min_content: low,max_content: high)
+
+fn lb_scroll_style(s: LbSizing) -> LaScrollStyle:
+	return LaScrollStyle(overflow: s.overflow,mode: s.mode,sizing: s.box_sizing,content_ratio: s.content_ratio,border: s.border,gutter: s.gutter)
+
+fn lb_axis_length(pair: LaLengthPair, axis: u32) -> LaLengthValue:
+	if axis==0: return pair.first
+	return pair.second
+
+fn lb_measure_value(s: LbSizing, l: LaLengthValue, axis: u32, basis, inline_basis: LaOptionalUnit, edges: i32, calc: Slice[u8]) -> LaResolvedLength:
+	facets no_gc, fuel
+	if lb_stretch(l):
+		return lb_api_stretch(margin: s.margin,trimmed: s.trimmed,mode: s.mode,axis:,basis:,inline_basis:,edges:,calc:)
+	let r=lb_resolve(l:,basis:,calc:)
+	if not r.ok or not r.value.present: return r
+	return lb_value(lb_some(la_box_style_specified_border_size(style: lb_scroll_style(s),length: r.value.raw,axis:,edges:)))
+
+fn lb_measure_axis(s: LbSizing, sp: LaConstraintSpace, axis: u32, edges: i32, calc: Slice[u8]) -> LbMeasure:
+	facets no_gc, fuel
+	var basis=sp.percent_basis.first
+	var skip_bounds=sp.ignore_own_bounds.x
+	var skip=sp.ignore_own_size.x
+	var fixed=sp.fixed_inline
+	if axis!=0:
+		basis=sp.percent_basis.second
+		skip_bounds=sp.ignore_own_bounds.y
+		skip=sp.ignore_own_size.y
+		fixed=sp.fixed_block
+	var a=LbMeasure(minimum: edges,maximum: LU_MAX,size: lb_absent(),definite: false,grows: false,diagnostic: 0)
+	if not skip_bounds:
+		let low=lb_axis_length(pair: s.minimum,axis:)
+		let high=lb_axis_length(pair: s.maximum,axis:)
+		if low.tag!=LA_LENGTH_VALUE_AUTO and not lb_zero_px(low):
+			let min_res=lb_measure_value(s:,l: low,axis:,basis:,inline_basis: sp.percent_basis.first,edges:,calc:)
+			if not min_res.ok:
+				a.diagnostic=min_res.diagnostic
+				return a
+			if min_res.value.present: a.minimum=min_res.value.raw
+		if high.tag!=LA_LENGTH_VALUE_AUTO:
+			let max_res=lb_measure_value(s:,l: high,axis:,basis:,inline_basis: sp.percent_basis.first,edges:,calc:)
+			if not max_res.ok:
+				a.diagnostic=max_res.diagnostic
+				return a
+			if max_res.value.present: a.maximum=max_res.value.raw
+	if fixed.present:
+		a.size=lb_some(fixed.raw)
+		a.definite=fixed.definite
+		return a
+	let l=lb_axis_length(pair: s.size,axis:)
+	if skip or l.tag==LA_LENGTH_VALUE_AUTO: return a
+	if axis==0 and lb_stretch(l) and not basis.present and sp.available.first.tag==LA_AVAILABLE_DEFINITE:
+		basis=lb_some(sp.available.first.raw)
+	let r=lb_measure_value(s:,l:,axis:,basis:,inline_basis: sp.percent_basis.first,edges:,calc:)
+	if not r.ok:
+		a.diagnostic=r.diagnostic
+		return a
+	if r.value.present:
+		a.size=lb_some(lb_clamp_size(n: r.value.raw,lower: a.minimum,upper: a.maximum))
+		a.definite=true
+	return a
+
+fn lb_ratio_transfer(s: LbSizing, value, from_edge, to_edge: i32, inline_target: bool) -> i32:
+	facets no_gc, fuel
+	let raw=lu_sub(a: value,b: from_edge)
+	let w=inline_target!=la_writing_mode_is_vertical(s.mode)
+	return lu_add(a: la_aspect_ratio_transfer(ratio: s.ratio,raw:,to_width: w),b: to_edge)
+
+fn lb_metrics_for(s: LbSizing, sp: LaConstraintSpace, calc: Slice[u8]) -> LbMetricResult:
+	facets no_gc, fuel
+	let p=lb_sides(values: s.padding,basis: sp.percent_basis.first,calc:)
+	if p.diagnostic!=0: return lb_diagnostic(p.diagnostic)
+	let scroll=lb_scroll_style(s)
+	let pad=lb_physical_axis_sides(mode: s.mode,s: p.sides)
+	let brd=lb_physical_axis_sides(mode: s.mode,s: la_box_style_padding_edge_inset(scroll))
+	let x=lu_add(a: pad.inline_low,b: brd.inline_low)
+	let y=lu_add(a: pad.block_start,b: brd.block_start)
+	let ew=lu_add(a: lu_add(a: x,b: pad.inline_high),b: brd.inline_high)
+	let eh=lu_add(a: lu_add(a: y,b: pad.block_end),b: brd.block_end)
+	let gw=la_box_style_gutter_extent(style: scroll,axis: 0)
+	let gh=la_box_style_gutter_extent(style: scroll,axis: 1)
+	var w=lb_measure_axis(s:,sp:,axis: 0,edges: ew,calc:)
+	if w.diagnostic!=0: return lb_diagnostic(w.diagnostic)
+	var h=lb_measure_axis(s:,sp:,axis: 1,edges: eh,calc:)
+	if h.diagnostic!=0: return lb_diagnostic(h.diagnostic)
+	let keyword=not sp.ignore_own_size.x and lb_intrinsic(s.size.first)
+	let bounds=not sp.ignore_own_bounds.x and (lb_intrinsic(s.minimum.first) or lb_intrinsic(s.maximum.first))
+	let offer=sp.available.first
+	if s.has_ratio:
+		let preferred=la_aspect_ratio_preferred(present: true,value: s.ratio)
+		if not preferred.ok: return lb_diagnostic(preferred.diagnostic)
+		if preferred.present:
+			var ex: i32=0
+			var ey: i32=0
+			if s.content_ratio or s.box_sizing==LA_BOX_SIZING_CONTENT_BOX:
+				ex=lu_sub(a: ew,b: gw)
+				ey=lu_sub(a: eh,b: gh)
+			if not w.size.present and h.size.present and not sp.ignore_own_size.x:
+				let width=lb_ratio_transfer(s:,value: h.size.raw,from_edge: ey,to_edge: ex,inline_target: true)
+				w.size=lb_some(lb_clamp_size(n: width,lower: w.minimum,upper: w.maximum))
+				w.definite=h.definite
+				w.grows=s.minimum.first.tag==LA_LENGTH_VALUE_AUTO and not la_overflow_is_scrollable(s.overflow.first)
+			if not w.size.present and not h.size.present and not sp.ignore_own_bounds.x:
+				if s.minimum.second.tag!=LA_LENGTH_VALUE_AUTO:
+					w.minimum=lb_clamp_size(n: lb_ratio_transfer(s:,value: h.minimum,from_edge: ey,to_edge: ex,inline_target: true),lower: w.minimum,upper: w.maximum)
+				if h.maximum!=LU_MAX:
+					w.maximum=lb_min(a: w.maximum,b: lb_max(a: lb_ratio_transfer(s:,value: h.maximum,from_edge: ey,to_edge: ex,inline_target: true),b: w.minimum))
+			if not w.size.present and offer.tag==LA_AVAILABLE_DEFINITE:
+				w.size=lb_some(lb_clamp_size(n: offer.raw,lower: w.minimum,upper: w.maximum))
+				w.definite=true
+			if w.size.present and not h.size.present:
+				let height=lb_ratio_transfer(s:,value: w.size.raw,from_edge: ex,to_edge: ey,inline_target: false)
+				h.size=lb_some(lb_clamp_size(n: height,lower: h.minimum,upper: h.maximum))
+				h.definite=w.definite
+				h.grows=s.minimum.second.tag==LA_LENGTH_VALUE_AUTO and not la_overflow_is_scrollable(s.overflow.second)
+		if keyword and not sp.fixed_inline.present:
+			w.size=lb_absent()
+			w.definite=false
+	else if not w.size.present and not keyword and not bounds:
+		if offer.tag==LA_AVAILABLE_DEFINITE:
+			w.size=lb_some(lb_clamp_size(n: offer.raw,lower: w.minimum,upper: w.maximum))
+			w.definite=true
+	else if w.size.present and bounds and not sp.fixed_inline.present:
+		w.size=lb_absent()
+		w.definite=false
+	let m=LbMetrics(padding_top: p.sides.top,padding_right: p.sides.right,padding_bottom: p.sides.bottom,padding_left: p.sides.left,start_x: x,start_y: y,edges_inline: ew,edges_block: eh,has_size_inline: lb_flag(w.size.present),has_size_block: lb_flag(h.size.present),size_inline: w.size.raw,size_block: h.size.raw,definite_inline: lb_flag(w.definite),definite_block: lb_flag(h.definite),min_inline: w.minimum,min_block: h.minimum,max_inline: w.maximum,max_block: h.maximum,grows_inline: lb_flag(w.grows),grows_block: lb_flag(h.grows))
+	return LbMetricResult(metrics: m,diagnostic: 0)
+
+fn lb_metrics_new(style: LaBoxStyle, space: LaConstraintSpace, calc: Slice[u8]) -> LbMetricResult:
+	facets no_gc, fuel
+	return lb_metrics_for(s: lb_sizing(style),sp: space,calc:)
+
+fn lb_keyword_value(l: LaLengthValue, sizes: LaMinMaxSizes, offer: LaOptionalUnit) -> LaOptionalUnit:
+	if not lb_intrinsic(l): return lb_absent()
+	if l.word==LA_SIZE_KEYWORD_MIN_CONTENT: return lb_some(sizes.min_content)
+	if l.word==LA_SIZE_KEYWORD_FIT_CONTENT and offer.present:
+		return lb_some(lb_clamp_size(n: offer.raw,lower: sizes.min_content,upper: sizes.max_content))
+	return lb_some(sizes.max_content)
+
+fn lb_inline_limits(m: LbMetrics, s: LbSizing, sp: LaConstraintSpace, sizes: LaMinMaxSizes, offer: LaOptionalUnit) -> LaUnitPair:
+	var low=m.min_inline
+	var high=m.max_inline
+	if not sp.ignore_own_bounds.x:
+		let lower=lb_keyword_value(l: s.minimum.first,sizes:,offer:)
+		let upper=lb_keyword_value(l: s.maximum.first,sizes:,offer:)
+		if lower.present: low=lb_max(a: low,b: lower.raw)
+		if upper.present: high=lb_min(a: high,b: upper.raw)
+	return LaUnitPair(first: low,second: high)
+
+fn lb_inline_specified(m: LbMetrics, s: LbSizing, sp: LaConstraintSpace, calc: Slice[u8]) -> LaResolvedLength:
+	facets no_gc, fuel
+	let r=lb_resolve(l: s.size.first,basis: sp.percent_basis.first,calc:)
+	if not r.ok or not r.value.present: return r
+	return lb_value(lb_some(la_box_style_specified_border_size(style: lb_scroll_style(s),length: r.value.raw,axis: 0,edges: m.edges_inline)))
+
+fn lb_contribution(m: LbMetrics, s: LbSizing, sp: LaConstraintSpace, calc: Slice[u8], content: LaMinMaxSizes) -> LaMinMaxSizes:
+	facets no_gc, fuel
+	let size_key=not sp.ignore_own_size.x and lb_intrinsic(s.size.first)
+	let bound_key=not sp.ignore_own_bounds.x and (lb_intrinsic(s.minimum.first) or lb_intrinsic(s.maximum.first))
+	if not size_key and not bound_key: return lb_metrics_inline_contribution(m:,content:)
+	let sizes=LaMinMaxSizes(min_content: lu_add(a: content.min_content,b: m.edges_inline),max_content: lu_add(a: content.max_content,b: m.edges_inline))
+	let limits=lb_inline_limits(m:,s:,sp:,sizes:,offer: lb_absent())
+	var low=lb_clamp_size(n: sizes.min_content,lower: limits.first,upper: limits.second)
+	var high=lb_clamp_size(n: sizes.max_content,lower: limits.first,upper: limits.second)
+	if size_key:
+		if s.size.first.word==LA_SIZE_KEYWORD_MIN_CONTENT: high=low
+		if s.size.first.word==LA_SIZE_KEYWORD_MAX_CONTENT: low=high
+		return LaMinMaxSizes(min_content: low,max_content: high)
+	var size=LaOptionalUnit(present: m.has_size_inline!=0,raw: m.size_inline)
+	if not size.present and not sp.ignore_own_size.x:
+		let resolved=lb_inline_specified(m:,s:,sp:,calc:)
+		if resolved.ok: size=resolved.value
+	if size.present:
+		if m.grows_inline!=0:
+			low=lb_max(a: size.raw,b: low)
+			high=lb_max(a: size.raw,b: high)
+		else:
+			low=lb_clamp_size(n: size.raw,lower: limits.first,upper: limits.second)
+			high=low
+	return LaMinMaxSizes(min_content: low,max_content: high)
+
+fn lb_metrics_inline_contribution_for(m: LbMetrics, style: LaBoxStyle, space: LaConstraintSpace, calc: Slice[u8], content: LaMinMaxSizes) -> LaMinMaxSizes:
+	facets no_gc, fuel
+	return lb_contribution(m:,s: lb_sizing(style),sp: space,calc:,content:)
+
+record LbNaturalWidth:
+	width: i32
+	definite: bool
+	diagnostic: u32
+
+fn lb_natural_width(m: LbMetrics, s: LbSizing, sp: LaConstraintSpace, calc: Slice[u8], intrinsic: LaMinMaxSizes) -> LbNaturalWidth:
+	facets no_gc, fuel
+	let avail=sp.available.first
+	var base=intrinsic.max_content
+	if avail.tag==LA_AVAILABLE_MIN_CONTENT: base=intrinsic.min_content
+	if not (lb_intrinsic(s.size.first) or lb_intrinsic(s.minimum.first) or lb_intrinsic(s.maximum.first)):
+		return LbNaturalWidth(width: base,definite: m.definite_inline!=0,diagnostic: 0)
+	var offer=lb_absent()
+	if avail.tag==LA_AVAILABLE_DEFINITE:
+		base=avail.raw
+		offer=lb_some(avail.raw)
+	let limits=lb_inline_limits(m:,s:,sp:,sizes: intrinsic,offer:)
+	var preferred=lb_absent()
+	if not sp.ignore_own_size.x:
+		if lb_intrinsic(s.size.first):
+			preferred=lb_keyword_value(l: s.size.first,sizes: intrinsic,offer:)
+		else:
+			let r=lb_inline_specified(m:,s:,sp:,calc:)
+			if not r.ok: return LbNaturalWidth(width: 0,definite: false,diagnostic: r.diagnostic)
+			preferred=r.value
+	if preferred.present: base=preferred.raw
+	let definite=preferred.present or offer.present or m.definite_inline!=0
+	return LbNaturalWidth(width: lb_clamp_size(n: base,lower: limits.first,upper: limits.second),definite:,diagnostic: 0)
+
+fn lb_metrics_resolve_natural_width(m: LbMetrics, style: LaBoxStyle, space: LaConstraintSpace, calc: Slice[u8], intrinsic: LaMinMaxSizes) -> LbNaturalWidth:
+	facets no_gc, fuel
+	return lb_natural_width(m:,s: lb_sizing(style),sp: space,calc:,intrinsic:)

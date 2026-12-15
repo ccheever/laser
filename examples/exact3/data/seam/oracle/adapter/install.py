@@ -97,7 +97,11 @@ path=src/'store.rs'
 text=path.read_text()
 pos=text.index("impl Store {")
 path.write_text(text[:pos]+(adapter/'store.rs').read_text()+text[pos:])
-# EXTENSIONS
+template=src/'fetch_template.rs'
+exports='pub use exact_js_value::declared::{graphql_error, pointer};'
+assert template.read_text().count(exports)==1
+template.write_text(template.read_text().replace(exports,(adapter/'lookup.rs').read_text()))
+changed.extend(['fetch_template//pointer','fetch_template//graphql_error'])
 subprocess.run(['cargo','metadata','--offline','--format-version=1'],cwd=root,check=True,stdout=subprocess.DEVNULL)
 for f in (rust/'data/seam').rglob('*.rs'):
     candidate=root/f.relative_to(rust)

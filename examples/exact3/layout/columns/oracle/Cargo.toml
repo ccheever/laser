@@ -1,0 +1,11 @@
+[package]
+name = "columns-floor"
+version = "0.1.0"
+edition = "2021"
+publish = false
+[workspace]
+[[bin]]
+name = "columns-floor"
+path = "floor.rs"
+[dependencies]
+libm = "=0.2.16"

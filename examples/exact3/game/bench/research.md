@@ -1,6 +1,6 @@
 # bench experiment
 
-The initial differential uses unmodified release Rust, fixed fixture values and an LCG seeded in oracle/vectors.rs. Each test reads a length-delimited or fixed-width byte stream. A mutation counts only when a parity test fails. The build uses the installed 26.5 SDK to avoid an lld parser failure on the 27.2 SDK. The local archive is generated with llvm-ar because Apple ar rejects rcsD.
+The initial differential uses unmodified release Rust, fixed fixture values and an LCG seeded in oracle/vectors.rs. Each test reads a length-delimited or fixed-width byte stream. A targeted mutation counts only when a parity test fails. The host supplied a compatible SDK for this run. The build uses the system archiver with rcs.
 
 ## Measurement rule
 
@@ -36,19 +36,19 @@ The hand-written unsafe page reader still belongs to the Rust reference.
 ## Compiler update 2
 
 The joined source and replay pass the unknown-name and duplicate
-checks. The join has no eq_at calls, signed i64 slices, arena exports
+checks. The main production join has no eq_at calls, signed i64 slices, arena exports
 or nonzero arena budgets. I checked f32 arithmetic against workaround
 03. The duration and coefficient calculations that use inline decimal
 literals operate in f64. The Wasm library and replay request a one MiB
-stack and the runtime checks the heap base. The harness reads the
-coordinator's pin files because the exported K_PIN can lag the binary.
+stack and the runtime checks the heap base. The harness queries the compiler checkout with Git and records
+the executable hash and the output of `rustc --version`.
 
 The adapter gets both compile-time sizes by running the built K library.
 At runtime K requests each clocked invocation, receives an elapsed
 sample, and decides when the run is done. The host reads Instant and
 invokes the supplied closure. Tests check zero runs, decreasing and
 nonmonotone samples, final-state idempotence and invalid size ordinals.
-The 39 edits from kmutate produced 38 refusals and one equivalent edit
+The 39 lib.lsrk edits from kmutate produced 38 refusals and one equivalent edit
 on equal nanosecond readings. See mutation-survivors.tsv and
 oracle/kmutate-lib.tsv. There is no real dependent for the integrated
 criterion at this pin, so even the complete lib.rs stays at rung 2.
@@ -64,19 +64,37 @@ ticks and thirty batches of a thousand idle ticks. The deterministic
 completion test includes counter fallback and both minima. Rust owns
 the engine, registers the two games and retains the mover handles.
 
+## Audit replay
+
+The new refusal group records three zero-row calls under catch_unwind
+and all 64 combinations of packed lengths from zero through three.
+An empty or unmatched join visits no division. The replay checks the
+failing column, the exact written prefix and the unchanged suffix.
+The adapter reconstructs the panic after publishing that prefix.
+Counts that exceed the K representation fail at the boundary.
+
+The default kmutate sample across 6 top-level K files produced
+179 edits. The native vector runner exited nonzero for 175 and accepted
+4. No seed timed out. A nonzero run can include a compiler rejection,
+runtime trap or CPU guard. The targeted edits below require an explicit
+failing replay group. Each sweep first checks the unmodified copy.
+The raw results are in `oracle/kmutate-*.tsv`, including header-only
+files where no edit was available. [The survivor table](mutation-survivors.tsv)
+records the reason for each unchanged result.
+
 ## Recorded run
 
 The full check used Laser 378c10b8 and rustc 1.100.1 (20ddd0171 2026-11-25).
-It passed 11 groups on optimized native, ASan/UBSan, Pilot and Wasm,
-with 727 comparison units including fields, records and calls.
-All 22 targeted K edits caused replay failures. Lean reported
-81 approved and 63 residual sites per target. The remaining
+It passed 12 groups on optimized native, ASan/UBSan, Pilot and Wasm,
+with 794 comparison units including fields, records and calls.
+All 24 targeted K edits caused replay failures. Lean reported
+84 approved and 60 residual sites per target. The remaining
 checks run at runtime.
 
 | Implementation | Median ns per million calls | Median maximum RSS in bytes |
 |---|---:|---:|
-| Rust | 501,354.5 | 1,966,080 |
-| K | 2,174,250.0 | 1,966,080 |
+| Rust | 484,229.0 | 1,966,080 |
+| K | 1,131,374.5 | 1,966,080 |
 
 These measurements include K ABI overhead and whole-process RSS.
 They do not predict the cost of a game tick. Both implementations

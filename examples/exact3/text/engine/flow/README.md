@@ -17,8 +17,13 @@ types come from the shared engine and vendor declarations.
   Compaction overwrites only consumed rows. Cell readout returns six
   words per row in byte, packed scalar, source start, source end, style
   and original item order. Edge readout returns byte and item ID.
-  Successful publication is immutable. Drop the session to release
-  storage, including on cancellation.
+  The project method writes seven words per cell. The first five
+  match read. The last two are the atomic item ID and the cell index
+  needing a space or hyphen shape. Missing entries are 0xffffffff.
+  Properties bits 0 through 4 indicate sources, styles, paint positions,
+  out-of-flow places and byte indices. The session refuses reads before
+  completion. A repeated finish invalidates the session. Drop it to
+  release storage, including on cancellation.
 * The adapter supplies the Rust caller's typed fields and storage for
   returned views. It uses K for text run boundaries, virtual scalars,
   UTF-16 map construction and lookup, cell predicates, mode decisions,
@@ -26,7 +31,13 @@ types come from the shared engine and vendor declarations.
   Items type still carries the Rust open stack and projections, live
   layout values, release holds and contiguous cache. Native item-owner
   tests are separate. The public result type still uses Rust for some
-  side tables, edge iterators, cell copying and shaping handles.
+  edge iterators, cell copying and shaping handles. K selects the
+  side tables and publishes the matching words. Rust materializes
+  the public layout values. The standalone helpers in views.lsrk
+  take the published prefix and its sorted edge arena. Use
+  te_flow_edges_at for an exact range including ties. A negative
+  te_flow_opening_decoration skips a close. Zero means paint only.
+  The source endpoints can come from different input runs.
 * The integrated fixture lookup for `tests/collapse_normal.rs` calls
   both original test functions with a recording hook. The typed oracle
   also compiles the private pinned items, whitespace and work modules

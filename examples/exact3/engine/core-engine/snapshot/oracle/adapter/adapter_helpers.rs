@@ -35,19 +35,34 @@ pub(super) fn static_resources(plan: &Plan) -> (Vec<Option<Value>>, Vec<bool>) {
     let mut stack = vec![0; plan.types.len() * 2 + 2];
     for r in &plan.resources {
         let (kind, names, kinds) = fields_for(plan, r.ty);
-        let mut row = [0, 0, r.placeholder.map_or(0, |id| id.0.saturating_add(1)), 0];
+        let mut row = [
+            0,
+            0,
+            r.placeholder.map_or(0, |id| id.0.saturating_add(1)),
+            0,
+        ];
         loop {
             let result = vp::ce_snapshot_resource_value(
-                &plan_data, r.ty.0, kind, plan.str(r.source).as_bytes(), &names, &kinds,
-                &viewport, plan.bytes(r.initial), plan.bytes(r.placeholder_value),
-                r.placeholder.is_some(), &mut bytes, &mut stack,
-            ).unwrap();
+                &plan_data,
+                r.ty.0,
+                kind,
+                plan.str(r.source).as_bytes(),
+                &names,
+                &kinds,
+                &viewport,
+                plan.bytes(r.initial),
+                plan.bytes(r.placeholder_value),
+                r.placeholder.is_some(),
+                &mut bytes,
+                &mut stack,
+            )
+            .unwrap();
             match result as u32 {
-                u32::MAX => bytes.resize(bytes.len()*2, 0),
+                u32::MAX => bytes.resize(bytes.len() * 2, 0),
                 len => {
                     if len != 0 {
                         pool.push(Value::from_bytes(&bytes[..len as usize]).unwrap());
-                        row[(result>>32) as usize] = pool.len() as u32;
+                        row[(result >> 32) as usize] = pool.len() as u32;
                     }
                     break;
                 }
@@ -71,18 +86,25 @@ pub(super) fn static_resources(plan: &Plan) -> (Vec<Option<Value>>, Vec<bool>) {
 }
 
 pub(super) fn row_keys_for(core: &exact_core::CoreSession, id: exact_core::SlotId) -> Vec<String> {
-    let Some(row) = core.repeated_row(id) else {
-        return Vec::new();
+    let row = core.repeated_row(id);
+    let text = match row.as_ref().and_then(|r| r.fields().first()) {
+        Some(exact_core::keyed::Scalar::Utf8(s)) => Some(s.as_bytes()),
+        _ => None,
     };
-    let Some(exact_core::keyed::Scalar::Utf8(address)) = row.fields().first() else {
-        return Vec::new();
-    };
+    let address = text.unwrap_or_default();
     let mut bytes = vec![0; address.len()];
     let mut ends = vec![0; address.len() / 3];
     loop {
-        match key::ce_snapshot_row_keys_for(address.as_bytes(), &mut bytes, &mut ends).unwrap() {
+        match key::ce_snapshot_row_keys_for(
+            row.is_some(),
+            text.is_some(),
+            address,
+            &mut bytes,
+            &mut ends,
+        )
+        .unwrap()
+        {
             -1 => bytes.resize((bytes.len() * 2).max(8), 0),
-            -2 => return Vec::new(),
             count => {
                 let mut start = 0;
                 return ends[..count as usize]

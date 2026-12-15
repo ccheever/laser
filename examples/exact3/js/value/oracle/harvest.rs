@@ -389,6 +389,20 @@ fn projects() {
             "184467440737095516151111e-22",
         ];
         let docs = numbers.map(|n| format!(r#"{{"result":[{{"n":{n},"tags":[]}}]}}"#));
+        // Probe each Unicode interval group on both sides through Rust Debug.
+        let boundaries = [
+            1969, 1984, 2524, 2527, 2821, 2831, 3090, 3114, 3458, 3461, 3967, 3973, 4808, 6435,
+            7220, 8336, 8448, 12593, 12645, 43471, 43486, 63744, 64112, 65616, 65664, 67072, 67392,
+            68440, 68472, 69762, 69819, 70415, 70442, 70843, 70849, 71945, 71957, 72768, 72816,
+            77712, 78913, 101760, 110581, 119379, 119808, 121600, 123536, 125264, 126505, 126592,
+            127153, 129632, 129792, 1114112,
+        ];
+        let chars = boundaries
+            .into_iter()
+            .flat_map(|n| [n - 1, n])
+            .filter_map(char::from_u32)
+            .map(|c| format!(r#"{{"result":[{{"n":1,"tags":["{c}"]}}]}}"#))
+            .collect::<Vec<_>>();
         for s in [
             r#"{"result":[{"n":2,"tags":["unknown"],"flag":"bad"}]}"#,
             r#"{"result":[{"n":2,"tags":["ok","ok"]}]}"#,
@@ -408,7 +422,7 @@ fn projects() {
             "[1,]",
         ]
         .into_iter()
-        .chain(docs.iter().map(String::as_str))
+        .chain(docs.iter().chain(chars.iter()).map(String::as_str))
         {
             let mut w = vec![];
             match js::declared::project(p, row, ty, s.as_bytes()) {

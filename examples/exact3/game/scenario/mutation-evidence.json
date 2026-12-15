@@ -41,13 +41,13 @@
       "seeded": 40,
       "refused": 40,
       "survived": 0,
-      "sha256": "a1f80e974f42415b684b5c4ad0703341178cbcb99fae70cf56b9085a67394a61"
+      "sha256": "7e13f76415a306bb50d699cc3e4772faa864d50bb10803180404e2abd56d3cb2"
     },
     "sweep.lsrk": {
       "seeded": 40,
-      "refused": 38,
-      "survived": 2,
-      "sha256": "fbd678db544e0ac19ca553bfe03bd462a31c17e2e40759756e05066755ab40a7"
+      "refused": 39,
+      "survived": 1,
+      "sha256": "17c7503eae50cd5f62b45b525a3567e9a16250d3561e70c323b019db4bb70628"
     },
     "run/types.lsrk": {
       "seeded": 40,
@@ -104,13 +104,13 @@
       "sha256": "efaa63e541e20b84ff5a5cb96cf41271a5a662583b1084e41e53340756a2b774"
     }
   },
-  "control_tests_per_arm": 97,
+  "control_tests_per_arm": 104,
   "seeded": 627,
-  "refused": 613,
-  "survivors": 14,
+  "refused": 614,
+  "survivors": 13,
   "timed_out": 0,
-  "source_sha256": "53a9b135b9db21622fee778f90a025c3a7d23c564fcfcb61af79247897f3ca69",
-  "vectors_sha256": "b650f262b4cad543608d90278fd9b946b350cfb75ca4579b9d04ffc44d730bfd",
-  "suite_sha256": "5955f391f34bfd64f6d58524e362565d964b54cd214077a41071691dd4d4ba03",
+  "source_sha256": "4b366ed33582d450793a16ccbacd9e394b7a2baa23e1aef8883a240966c768e9",
+  "vectors_sha256": "09421d825bd4510cea4e7a630afc2bd3cd10624cbf85d70e03b212a1326c4dfc",
+  "suite_sha256": "a2a1107b65b95deb2dff21e9d432b9641c98d1a9093aba9581df64a536bd50a5",
   "compiler_sha256": "2c6b0d6a8e11d7635e9d881d4c8535c324725a8dd305ec9841af6dc0c93f2e9a"
 }

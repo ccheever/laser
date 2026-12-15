@@ -49,8 +49,8 @@ def subset(k, kind, extras=()):
     if kind in ('shape', 'transform'):
         extras = list(extras) + ['test_vector_shape_capacity']
     private = 'test_vector_private_' + kind
-    if private in definitions:
-        extras = list(extras) + [private]
+    extras = list(extras) + [name for name in definitions
+                             if name == private or name.startswith(private + '_')]
     needed = set()
     stack = roots + list(extras)
     while stack:

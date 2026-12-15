@@ -225,8 +225,12 @@ impl FoliageFieldProducer {
     pub(crate) fn shader_source(cascades: u32) -> String {
         let shadow = shadow_receiver_wgsl(cascades);
         let cloud = CLOUD_SHADOW_WGSL.as_bytes();
-        let n = k::fl_source_size(cloud.len() as u32, shadow.len() as u32).unwrap();
-        let mut bytes = vec![0; n.try_into().unwrap()];
+        let n = k::fl_source_size(
+            u32::try_from(cloud.len()).expect("cloud shader exceeds K input capacity"),
+            u32::try_from(shadow.len()).expect("shadow shader exceeds K input capacity"),
+        ).unwrap();
+        let size = u32::try_from(n).expect("combined shader exceeds K output capacity");
+        let mut bytes = vec![0; usize::try_from(size).unwrap()];
         assert!(k::fl_source(cloud, shadow.as_bytes(), &mut bytes).unwrap());
         String::from_utf8(bytes).unwrap()
     }

@@ -16,10 +16,13 @@ fn cases() -> Vec<SiteBound> {
     }
     let mut seed = 1254u64;
     let mut row = bounds[0].clone();
-    for value in [0, 65535, 65536, 65537, u64::MAX].into_iter().chain((0..32).map(|_| {
-        seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
-        seed >> 47
-    })) {
+    for value in [0, 65535, 65536, 65537, u64::MAX]
+        .into_iter()
+        .chain((0..32).map(|_| {
+            seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
+            seed >> 47
+        }))
+    {
         row.steps = Bound::AtMost(value);
         bounds.push(row.clone());
     }
@@ -36,7 +39,7 @@ fn pair(b: &SiteBound) -> (u32, u64) {
     }
 }
 #[cfg(not(bench))]
-fn main() {
+pub fn limits() {
     for b in cases() {
         let (tag, n) = pair(&b);
         println!("{tag} {n} {}", b.holds_for_all_admitted_values());
@@ -46,25 +49,30 @@ fn main() {
 #[cfg(bench)]
 fn main() {
     use std::{hint::black_box, time::Instant};
-    mod abi { include!(concat!(env!("K_ABI"), "/term.rs")); }
+    mod abi {
+        include!(concat!(env!("K_ABI"), "/term.rs"));
+    }
     let rows = cases();
     for i in 0..9 {
         let mut results = [(0, 0); 2];
-        for j in [i%2, 1-i%2] {
+        for j in [i % 2, 1 - i % 2] {
             let start = Instant::now();
             let mut total = 0;
             for _ in 0..20000 {
                 for b in &rows {
                     let b = black_box(b);
-                    total += if j == 0 { b.holds_for_all_admitted_values() } else {
-                        let (tag,n) = pair(b);
-                        abi::cl_termination_site_bound_holds_for_all_admitted_values(tag,n).unwrap()
+                    total += if j == 0 {
+                        b.holds_for_all_admitted_values()
+                    } else {
+                        let (tag, n) = pair(b);
+                        abi::cl_termination_site_bound_holds_for_all_admitted_values(tag, n)
+                            .unwrap()
                     } as usize;
                 }
             }
-            results[j] = (total,start.elapsed().as_nanos());
+            results[j] = (total, start.elapsed().as_nanos());
         }
-        assert_eq!(results[0].0,results[1].0);
-        println!("{} {} {}",results[0].0,results[0].1,results[1].1);
+        assert_eq!(results[0].0, results[1].0);
+        println!("{} {} {}", results[0].0, results[0].1, results[1].1);
     }
 }

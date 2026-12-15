@@ -47,9 +47,10 @@ Run `./check.sh` from any checkout with `LASER`, `LASER_LEAN_CHECK`,
 directories and tool paths. `RUST_TREE` contains the reference workspace,
 including `sdui/wire`. Use the reference toolchain (Rust 1.100.1), cached
 Cargo dependencies, a C compiler, Python 3 and Node. Both scratch
-workspaces run locked and offline. `COMPILER_PIN` and `EXACT3_PIN`
-override the pinned revisions in the report. Build logs and scratch
-sources go under `$CARGO_TARGET_DIR/sdui-wire`.
+workspaces run locked and offline. Set `K_PIN` (or `LASER_PIN`) and
+`EXACT3_PIN` to the revisions in use. The report records these and the
+output of `rustc --version`. Build logs and scratch sources go under
+`$CARGO_TARGET_DIR/sdui-wire`.
 
 `./check.sh k-only` runs the full three-arm replay and Lean verification
 without Cargo, a Rust source tree or vector generation. Join the paths
@@ -62,7 +63,7 @@ the committed Rust observations encoded as K byte strings.
    in a copy of every original case to recording delegates.
 2. Regenerate K inputs in scratch and compare them byte for byte with
    committed K. Run all three arms. Require a named test failure for
-   each of the 20 original mutations (three arms) and the 28 audit
+   each of the 21 three-arm mutations, including N2, and the 28 audit
    mutations (Lean-checked native development build). A build failure
    does not count as a refusal in either set.
 3. Verify and build the production module with Lean. Run the original
@@ -102,8 +103,9 @@ The caller reuses or frees the buffers when the last reader is done.
   preorder. Pass the exact typed input prefix to the encoder. Input
   tapes represent constructed values, so their structure and span
   provenance are trusted. Checked encoding borrows the tape exclusively
-  while traversing interpolation lists and restores the overwritten links
-  before validation. Untrusted network bytes go to the decoders.
+  while traversing interpolation lists and restores their tags and counts
+  before validation. Replay checks every input word after checked encoding,
+  including rejected frames. Untrusted network bytes go to the decoders.
 - `sw_decode` charges a mutable budget, also on a failed parse, and
   returns a word count and status. Keep the source bytes with successful
   tapes. `sw_encode` returns the byte count on success. A checked frame
@@ -128,6 +130,10 @@ The caller reuses or frees the buffers when the last reader is done.
   of width, ascent and descent bits in that order, or pass no metrics
   for the built-in proportional measurer. The result starts with width,
   height, baseline and the run and rule counts. Runs precede rules.
+  When a measurer returns NaN, the affected layout result is NaN with
+  a platform-dependent sign and payload. We compare NaN results by class
+  (both must be NaN). All other results must match bit for bit, including
+  signed zeros and infinities. The recorder preserves input metric bits.
 
 ## Scope of the Rust bridge
 
@@ -144,7 +150,7 @@ Rust constants in the integration fixture come from the reference
 declarations. K has its own committed name tables, tag maps and bounds.
 The name replay calls K for the canonical spellings and all 256 byte tags.
 
-There are 3,232 harness lines including check.sh and Cargo.in, and 1,478
+There are 3,318 harness lines including check.sh and Cargo.in, and 1,478
 adapter lines including setup.py and the shared tape writer counted once.
 These counts exclude locks, binary vectors, the 120 generated K vector
 lines and generated bindings. None of this scaffolding contributes to
