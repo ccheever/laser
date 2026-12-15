@@ -29,7 +29,7 @@ os.execv(cc, [cc]+[a for a in sys.argv[1:] if a != '-fuse-ld=lld'])
     cc.chmod(0o755)
     os.environ['PATH']=str(tools)+os.pathsep+os.environ['PATH']
 COMMANDS = []
-SOURCES = ['vendor/base/fields.lsrk','vendor/base/cursor.lsrk','vendor/base/number.lsrk','shared.lsrk','shared/properties.lsrk','frames/geometry.lsrk','vendor/base/text.lsrk','vendor/base/radix.lsrk','vendor/base/pull.lsrk','frames/ranges.lsrk','frames/box_page.lsrk','frames/scroll_hosts.lsrk']
+SOURCES = ['vendor/base/fields.lsrk','vendor/base/cursor.lsrk','vendor/base/number.lsrk','shared.lsrk','shared/properties.lsrk','shared/cases.lsrk','frames/geometry.lsrk','vendor/base/text.lsrk','vendor/base/radix.lsrk','vendor/base/pull.lsrk','frames/ranges.lsrk','frames/box_page.lsrk','frames/scroll_hosts.lsrk']
 
 
 def run(*args, env=None, cwd=None, failure=False):
