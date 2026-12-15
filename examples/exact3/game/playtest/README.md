@@ -40,10 +40,10 @@ constants and explicitly identified host-only interfaces.
 | active_gesture, reset_input | pt_lease, pt_active and pt_schedule, session owns per-player leases, pointer geometry and bounded retired list |
 | press, press_leased, release, release_leased, release_all, release_all_leased, tap, tap_leased, axis, axis_leased, message, message_leased, set_args | pt_schedule, pt_input and pt_admit. Host encodes G::Args. Unleased methods omit the id. Publish lease and history after all Sim admissions, restore on refusal |
 | pointer, pointer_leased, drag, drag_leased, click_owner, click_owner_leased | pt_pointer, pt_gesture, pt_target and pt_owners. K validates and converts positions before admission |
-| flick_leased, detent_drag_leased, longpress_leased, longpress_owner_leased | pt_flick, pt_gesture and base_round. K schedules each phase including dwell and held end |
-| observe | pt_observe, pt_channels, pt_delta. Session publishes selected channels |
-| handle_json_line | pt_parse, pt_dispatch, pt_input_request, pt_batch, pt_render and pt_envelope. Host runs ordered calls and batch children |
-| run_stdio_jsonl | pt_line. K bounds retained bytes, host supplies BufRead, Write, flush and I/O errors |
+| flick_leased, detent_drag_leased, longpress_leased, longpress_owner_leased | pt_timed, pt_flick, pt_gesture and base_round. K requests authorization, lookup, admission and commit |
+| observe | pt_probes, pt_sync, pt_observe, pt_channels, pt_delta. Session publishes selected channels |
+| handle_json_line | pt_parse, pt_operands, pt_input_request, pt_batch_open, pt_batch_turn, pt_render and pt_envelope. K preflights and sequences nested children. Host binds typed session requests |
+| run_stdio_jsonl | pt_line and pt_io. K bounds retained bytes and sequences requests. Host supplies BufRead, Write, flush and I/O errors |
 | base64_encode, base64_decode | base_encode64 and pt_decode64. Borrowed source, publish caller buffer prefix only on success |
 | ReloadOutcome, as_str, HeldSaveReport, verify_held_save, save_bytes | pt_reload, pt_held, pt_parity, pt_identity_changed and gc_saves_head. Host binds static labels and invokes core save, adoption, isolated simulation and differences |
 | CapsuleReplayReport, export_capsule_bytes, replay_capsule_bytes, compare_capsule_bytes | pt_record, pt_capsule, pt_replay, gr_search, gr_search_at, gr_answer, pt_frames and pt_detail. Host supplies recorded frames, Replay probes, game effects and event Debug values |
@@ -87,7 +87,9 @@ a dev-dependency. A separate pair of scratch builds records per-case
 arguments and results. The traces remain in the printed work directory.
 Evidence stores the byte count and hash per case. The check forces an
 early error at each K entry reached by the original cases and reruns
-a calling case to require its failure. The generated differential uses
+a calling case to require its failure. A supplemental wire test runs in
+both scratch builds and covers any remaining binding. The comparison
+also checks the set of calls against the adapter source. The generated differential uses
 the same Rust game fixture on both sides. It records counts and refusals
 per entry. It reports the seed, iteration and input on the first failure.
 For floating results the oracle compares NaNs by class and every other
@@ -109,9 +111,9 @@ Linux VmHWM and records unavailable on other platforms.
 
 ## Scaffolding
 
-The 17 local K modules total 2,209 lines. The adapter has 1,835 Rust
-lines and 266 Python lines in `oracle/adapter`. The harness outside
-that directory has 1,974 Rust, 462 Python, 730 K and 11 JavaScript
+The 17 local K modules total 2,388 lines. The adapter has 1,958 Rust
+lines and 277 Python lines in `oracle/adapter`. The harness outside
+that directory has 2,410 Rust, 544 Python, 860 K and 11 JavaScript
 lines. These figures exclude generated bindings, the shell launcher,
 vendored libraries, vectors and mutation data. Scaffolding and retained
 Rust bodies earn no port credit.
