@@ -1,10 +1,10 @@
 rust_path,rust_lines,status,k_paths,evidence,notes
-kernel/schema/build.rs,1016,untouched,,,Rust reference
-kernel/schema/build/names.rs,159,untouched,,,Rust reference
+kernel/schema/build.rs,1016,partial,build/digest.lsrk build/rows.lsrk vocabulary.lsrk,oracle/vocab.rs,Remaining tables and validation in Rust
+kernel/schema/build/names.rs,159,partial,build/rows.lsrk vocabulary.lsrk,oracle/vocab.rs,Symbol spellings still in Rust
 kernel/schema/build/roles.rs,94,untouched,,,Rust reference
 kernel/schema/build/scale.rs,277,untouched,,,Rust reference
-kernel/schema/build/schema_types.rs,409,untouched,,,Rust reference
-kernel/schema/build/tables.rs,543,untouched,,,Rust reference
+kernel/schema/build/schema_types.rs,409,partial,build/json.lsrk vocabulary.lsrk,oracle/vocab.rs,Schema shape validation still in Rust
+kernel/schema/build/tables.rs,543,partial,vocabulary.lsrk,oracle/vocab.rs,Keyword and platform tables remain in Rust
 kernel/schema/build/validate.rs,339,untouched,,,Rust reference
 kernel/schema/src/bars.rs,410,untouched,,,Rust reference
 kernel/schema/src/confirmation.rs,67,complete,confirmation.lsrk common.lsrk,test_sc_alert and test_sc_alert_text plus 4096 oracle tuples,K owns logic and values
@@ -14,7 +14,7 @@ kernel/schema/src/enums.rs,291,untouched,,,Rust reference
 kernel/schema/src/font_features.rs,388,untouched,,,Rust reference
 kernel/schema/src/font_variations.rs,165,untouched,,,Rust reference
 kernel/schema/src/gradient.rs,18,complete,gradient.lsrk,core.rs 4096,K owns logic and values
-kernel/schema/src/lib.rs,49,untouched,,,Rust reference
+kernel/schema/src/lib.rs,49,partial,modules,check.sh,Remaining modules in Rust
 kernel/schema/src/metrics.rs,165,untouched,,,Rust reference
 kernel/schema/src/node.rs,266,untouched,,,Rust reference
 kernel/schema/src/paint_order.rs,150,complete,paint_order.lsrk,core.rs 64 sequences and 14 policies,K owns logic and values
