@@ -1,3 +1,4 @@
+import traces
 import motion
 import sheet
 import json, os, platform, re, shlex, shutil, subprocess, sys
@@ -59,6 +60,7 @@ def harvest():
     rust = P(env["RUST_TREE"])/"web/src"
     css = (rust/"css_sheet.rs").read_text()
     if mode != "bench":
+        stage["generated_sheet"]=traces.harvest(P(env["RUST_TREE"]),work,run,vectors,mode=="check")
         motion.harvest(P(env["RUST_TREE"]),work,run,vectors)
         sheet.normal(css, work, run, vectors, mode=="check")
         if mode=="check": stage["generated_normalizations"]=1000000
@@ -76,15 +78,17 @@ def vectors(name, data):
     if mode == "harvest":
         dest.write_text(data)
     assert dest.read_text() == data, name
-    stage[name] = len(data.splitlines())
+    stage[name] = len(data.split("\n")[:-1])
 
 
 def replay():
     lines = [P("oracle/replay.lsrk").read_text()]
-    for i, row in enumerate(P("oracle/numbers.txt").read_text().splitlines()):
+    for i, row in enumerate(P("oracle/numbers.txt").read_text().split("\n")[:-1]):
         bits, want = row.split()
         lines.append(f'pub fn test_web_css_num_{i}() -> bool:\n\tfacets fuel\n\treturn web_css_test_number(bits: {bits}, want: b"{want}")')
     lines.append(P("oracle/motion.lsrk").read_text())
+    lines.append(P("oracle/traces.lsrk").read_text())
+    traces.tests(lines)
     motion.tests(lines)
     sheet.tests(lines)
     return "\n".join(lines)+"\n"

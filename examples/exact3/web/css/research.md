@@ -49,3 +49,25 @@ selected by K. SHA-256 uses snapshot 006. The isolated digest comparison
 uses hashlib. Asset location, full Wasm validation and host I/O remain
 Rust. The previous compiler's run passed 194 tests in total and 1,246
 Wasm calls. Its mutation phase was interrupted by the compiler rollout.
+
+## Sheet state
+
+An opaque census loan holds the header and six words per CSS body. K
+assigns IDs, charges each use and remembers only the latest document
+number. That is enough because the only transitions are reset and
+next_doc. The cache passes use deltas back to the same build. The
+prepared suffix is unobservable on capacity refusal. K sorts savings
+and assigns only profitable ranks. Resolution scans separate head,
+shape, activation and tail windows. A document needs 32 extra bytes of
+savings before a class can replace its inline attributes.
+
+The native build with the updated checker passed after extracting the
+initial file loops. On the prior spelling all 226 tests passed on three
+arms despite a Lean cutpoint refusal. This distinction matters when
+attributing regressions. The shared style escaper, mode predicates and
+script escaper are selected by declaration for standalone checks.
+Combined builds resolve these from their owning groups.
+The private Rust fixture uses a minimal Document with the original
+remap_ranges method. Its range trace covers one activation with a
+trailing replacement, leaving complex multi-edit remapping for the
+integrated run. The text table and JSON reader are from base 006.
