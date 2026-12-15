@@ -69,3 +69,12 @@ pub fn test_del_summary_scratch() -> bool:
   for i in 0..<n:
     if dst[i]!=want[i]: return false
   return true
+
+@export_abi
+pub fn test_del_unicode18() -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,8]=fixed_new()
+  if base_case(s: b"\xea\x9f\x9d",upper: false,edit dst: dst.as_mut_slice())!=2: return false
+  if dst[0]!=0xc9 or dst[1]!=0xb7: return false
+  if base_case(s: b"\xc9\xb7",upper: true,edit dst: dst.as_mut_slice())!=3: return false
+  return dst[0]==0xea and dst[1]==0x9f and dst[2]==0x9d
