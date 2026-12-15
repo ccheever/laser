@@ -200,6 +200,9 @@ def integration(abi):
         assert (dst/'layout/grid/src/oof.rs').read_text()==run_path('frame/oracle/install.py')['oof']()
         assert 'gd_frame_flow' in (abi/'frame.rs').read_text()
         info['bypassed'].append('layout/grid/src/oof.rs')
+        assert (dst/'layout/grid/src/lib.rs').read_text()==run_path('frame/oracle/install.py')['driver']()
+        assert 'gd_frame_charge' in (abi/'frame.rs').read_text()
+        info['partial']['layout/grid/src/lib.rs']=['phase','budget','resume','contribution','reuse','retry','drop']
     for crate in ["exact-layout-grid","exact-layout-block"]:
         extra=["--","--include-ignored"] if crate=="exact-layout-grid" else []
         # Keep generated crate fingerprints specific to this adapter assembly.

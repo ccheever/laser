@@ -1,4 +1,4 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-layout/grid/src/lib.rs,1423,src,untouched,0,,frame group. Rust owns all behavior.
+layout/grid/src/lib.rs,1423,src,partial,2,frame/step.lsrk frame/contribution.lsrk vendor/layout/api/core/budget.lsrk,"K selects actions, charges credit, retries and clamps contributions. The adapter still holds Rust frame state and mediates typed callbacks."
 layout/grid/src/oof.rs,257,src,complete,3,frame/oof.lsrk geometry/axes.lsrk vendor/layout/unit/lib.lsrk,"K chooses containing blocks, queued child questions, shared baselines, offsets, scroll spans and height proof. The API lends the fragment and the frame publishes once."
-layout/grid/tests/grid_solver.rs,1499,test,replayed,3,frame/oof.lsrk frame/oracle/vectors.tsv,"The original solver suite runs against the joined K modules, including all direct and ignored cases. The outer driver still runs in Rust."
+layout/grid/tests/grid_solver.rs,1499,test,replayed,3,frame/oof.lsrk frame/step.lsrk frame/contribution.lsrk frame/oracle/vectors.tsv,All direct and ignored solver tests run against the joined modules. The phase and contribution projections also run on all three test arms.

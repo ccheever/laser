@@ -79,8 +79,15 @@ def validate(rust, names):
         total+=replay_checks(group,run['rung2'])
         for key in ('rust', 'compiler', 'rustc'):
             assert run[key] == data[key], (group, key, run[key], data[key])
-        if group.name in ('geometry','place','lanes','support','lane_updates','patch','position','simple'):
+        if group.name in ('geometry','place','lanes','support','lane_updates','patch','position','simple','frame'):
             assert run == groups.summary(group,group/'evidence.json',False)
+        if group.name=='frame':
+            code=groups.production([Path('geometry')],groups.schema.read_text(),distribution=False)
+            code=code.replace('@export_abi\n','')+'\n'+'\n'.join(p.read_text() for p in groups.sources([group]))
+            assert digest(code)==run['rung1']['source_sha256']
+            vectors=(group/'oracle/vectors.tsv').read_text()
+            assert digest(vectors)==run['rung2']['vector_sha256']
+            assert len(vectors.splitlines())==run['rung2']['vectors']==run['rung2']['wasm']
         if group.name=='geometry':
             code=groups.production([group],groups.schema.read_text(),distribution=False)
             code+='\n'+(group/'oracle/boundary.lsrk').read_text()

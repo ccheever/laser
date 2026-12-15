@@ -255,3 +255,11 @@ simple/step.lsrk	62	1	and	or	refused	2	if a[3]!=0 and a[4]!=0 and a[5]!=0 and a[
 simple/step.lsrk	67	1	action==0	true	refused	1	if action==0: return 0
 simple/step.lsrk	85	1	s.len!=160	true	refused	2	if s.len!=160: return 0
 simple/step.lsrk	86	1	!=	==	refused	2	if a.len!=65 or s[0]!=as_i64(op) or op==0 or op==21:
+frame/oof.lsrk	5	1	direct!=0	true	refused	9	if direct!=0: return 1
+frame/oof.lsrk	24	1	!=	==	refused	9	if intrinsic!=0: return 2
+frame/oof.lsrk	32	1	==	!=	refused	9	if a[p+1]==0 or a[p+4]==0: return a[p]
+frame/oof.lsrk	37	1	or	and	refused	11	return row<other_row or (row==other_row and col<other_col)
+frame/oof.lsrk	64	1	==	!=	refused	10	if a[16]==0 or not gd_frame_earlier(row: a[10],col: a[11],other_row: a[17],other_col: a[18]):
+frame/oof.lsrk	76	1	<	<=	refused	9	if dst.len<2: return 0
+frame/oof.lsrk	84	1	<	<=	refused	10	if a.len!=16 or dst.len<8: return 0
+frame/oof.lsrk	95	1	and	or	refused	9	if a[8]!=0 and a[9]!=0:

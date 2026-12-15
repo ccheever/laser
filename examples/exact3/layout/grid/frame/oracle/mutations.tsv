@@ -1,7 +1,7 @@
 1	if direct!=0	if direct==0
 1	if queued!=0	if queued==0
 1	if measure!=0	if measure==0
-1	a[2]!=0 and a[3]==0	a[2]==0 and a[3]==0
+1	let block=a[1]!=0 or (a[2]!=0 and a[3]==0)	let block=a[1]!=0 or (a[2]==0 and a[3]==0)
 1	or a[5]!=0	or a[5]==0
 1	if not contains and inherited	if contains and inherited
 2	let x=gd_frame_offset(a:,p: 20)	let x=gd_frame_offset(a:,p: 30)
@@ -12,3 +12,32 @@
 3	a[4]!=0 and a[5]==a[6]	a[4]==0 and a[5]==a[6]
 3	if a[8]!=0 and a[9]!=0	if a[8]==0 and a[9]!=0
 3	a[11]-a[10]	a[11]+a[10]
+4	if a[2]==0: return 1	if a[2]!=0: return 1
+4	return 20+as_u32(a[1])	return 21+as_u32(a[1])
+4	if phase<4: return 2+phase	if phase<4: return 3+phase
+4	if a[3]<a[4]: return 6	if a[3]<=a[4]: return 6
+4	if a[3]<a[7]: return 10	if a[3]<=a[7]: return 10
+4	if a[3]<a[8]: return 12	if a[3]<=a[8]: return 12
+4	if phase==8: return 16	if phase==8: return 15
+4	if index+1<count: return 7	if index+1<=count: return 7
+4	if held<length: mask=1	if held<=length: mask=1
+4	if done==0: return 0	if done!=0: return 0
+4	a[7]!=0 and a[8]==0	a[7]!=0 and a[8]!=0
+4	and a[4]==0 and a[5]!=0: return 1	and a[4]!=0 and a[5]!=0: return 1
+4	if intrinsic and not review	if intrinsic and review
+4	if a[11]<0: return 2	if a[11]>0: return 2
+4	if a[14]==0: return 4	if a[14]!=0: return 4
+4	for i in 8..<14:	for i in 8..<13:
+4	a[19]!=0 or a[20]==0	a[19]==0 or a[20]==0
+4	credit[1]=budget.spent	credit[1]=budget.remaining
+5	if transferred>min: min=transferred	if transferred<min: min=transferred
+5	if max>avail: max=avail	if max<avail: max=avail
+5	if high<low: high=low	if high>low: high=low
+5	a[9]!=GD_FRAME_NONE and a[10]==0	a[9]!=GD_FRAME_NONE and a[10]!=0
+5	if automatic and a[14]==0	if automatic and a[14]!=0
+5	dst[6]=gd_frame_add(a: max,b: margins)	dst[6]=gd_frame_add(a: min,b: margins)
+5	a[17]!=0 and a[21]!=0	a[17]!=0 and a[21]==0
+5	as_i64(last!=(a[17]!=0	as_i64(last==(a[17]!=0
+5	if last!=0: distance=lu_sub	if last==0: distance=lu_sub
+5	if minimum>a[6]: dst[1]=minimum	if minimum<a[6]: dst[1]=minimum
+5	and dst[0]==a[5] and dst[1]==a[6]	and dst[0]!=a[5] and dst[1]==a[6]

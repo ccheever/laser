@@ -86,6 +86,9 @@ def main():
         return
     abi=build()
     if mode==['build']: return
+    if mode==['bench']:
+        from measure import benchmark
+        return benchmark(abi)
     assert not mode,mode
     rows=harvest(abi)
     res,tests,helper=check_rows(rows)
