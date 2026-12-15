@@ -1,0 +1,52 @@
+{
+  "crate": "canvas",
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "af0e038d40604495d1dd9d5f1d0fccee0baa4487",
+  "host": "Linux-7.0.0-44-generic-x86_64-with-glibc2.43",
+  "command": "bash check.sh",
+  "rungs": {
+    "1": {
+      "commands": [
+        "laser verify --lean --target={native64,wasm32}",
+        "laser build --release --lean --target={native64,wasm32}"
+      ],
+      "sites": {
+        "native64": {
+          "approved": 169,
+          "residual": 34
+        },
+        "wasm32": {
+          "approved": 169,
+          "residual": 34
+        }
+      }
+    },
+    "2": {
+      "commands": [
+        "cargo build --offline --locked --release -p exact-canvas",
+        "rustc oracle/vectors.rs and run harvest",
+        "laser test --target=native64",
+        "node (Wasm test exports)",
+        "rustc oracle/check.rs and run check",
+        "laser test mutant.lsrk --target=native64"
+      ],
+      "vectors": {
+        "scan": 99
+      },
+      "vectors_sha256": "40485ab3656fc17022f40124f0d1344873f17bf2f3c706dc4f7ce60baa10f811",
+      "three_arm_tests": 12,
+      "wasm_tests": 12,
+      "native_differential": [
+        "4096 text scans"
+      ],
+      "mutations_refused": [
+        "text-scan"
+      ]
+    },
+    "3": {
+      "commands": [],
+      "tests": 0,
+      "status": "not claimed"
+    }
+  }
+}

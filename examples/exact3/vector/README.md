@@ -87,3 +87,18 @@ test module includes the vendored base snapshot, local files in sorted order,
 replay helpers and generated tests. Each Rust answer is compared on all
 three native arms and in Wasm. Native ABI stress checks run separately.
 `./check.sh bench` runs a single pair of measurements.
+
+## Record tape
+
+vector_decode_runtime writes u32 words. High return word gives the required
+length on success and short output. Low word gives status, with 1–22 indexed
+by ERRORS in oracle/fixture.rs, 23 short output, 24 invalid tape, 25–30 wire
+limits in node, row, label, sentinel, dash, path order, 31 output overflow.
+Discard the scratch on refusal. The header holds flags, alignment, counts,
+optional box and a length-prefixed optional byte label. Nodes carry parent
+(65535 root, 65536 forbidden Some), kind, transform presence, optional six
+coefficients and opacity. Shapes add fill triple (wire tag and two words),
+fill opacity, winding, stroke triple, width, cap, join, miter, dash count
+and values, offset, stroke opacity and geometry. Paths interleave verbs
+and coordinates after the count. Rows are site and channel pairs.
+All floats occupy raw binary32 words. vector_try_encode consumes that layout.

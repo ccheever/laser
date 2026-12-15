@@ -1,0 +1,61 @@
+{
+  "crate": "vector",
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "af0e038d40604495d1dd9d5f1d0fccee0baa4487",
+  "host": "Linux-7.0.0-44-generic-x86_64-with-glibc2.43",
+  "command": "bash check.sh",
+  "rungs": {
+    "1": {
+      "commands": [
+        "laser verify --lean --target={native64,wasm32}",
+        "laser build --release --lean --target={native64,wasm32}"
+      ],
+      "sites": {
+        "native64": {
+          "approved": 338,
+          "residual": 105
+        },
+        "wasm32": {
+          "approved": 338,
+          "residual": 105
+        }
+      }
+    },
+    "2": {
+      "commands": [
+        "cargo build --offline --locked --release -p exact-vector",
+        "rustc oracle/vectors.rs and run harvest",
+        "laser test --target=native64",
+        "node (Wasm test exports)",
+        "rustc oracle/check.rs and run check",
+        "laser test mutant.lsrk --target=native64"
+      ],
+      "vectors": {
+        "wire": 79
+      },
+      "vectors_sha256": "438a37155fa2551c6a8503125872907aee482806212c5f22a5e12a60f7e025e9",
+      "three_arm_tests": 16,
+      "wasm_tests": 16,
+      "native_differential": [
+        "7168 dash checks",
+        "20000 wire cases, 12278 canonical reencodings, Swift guards"
+      ],
+      "mutations_refused": [
+        "dash-period",
+        "dash-count",
+        "align",
+        "parent",
+        "row",
+        "node-count",
+        "finite",
+        "trailing",
+        "encoding"
+      ]
+    },
+    "3": {
+      "commands": [],
+      "tests": 0,
+      "status": "not claimed"
+    }
+  }
+}
