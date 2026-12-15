@@ -6,7 +6,7 @@ mkdir -p "$TMPDIR"
 table="$TMPDIR/sweep.tsv"
 for file in attempt begin clock collection diagnostic directory lib location owner presentation queue; do
   case "$file" in
-    begin|diagnostic|directory|collection) mode="$file" ;;
+    attempt|begin|diagnostic|directory|collection) mode="$file" ;;
     clock) mode=clock ;;
     location) mode=url ;;
     owner) mode=owner ;;

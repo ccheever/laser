@@ -26,6 +26,8 @@ SEEDS=[
     ('partition','first: false','first: true'),
     ('directory','return 2','return 1'),
     ('directory_result','return 5','return 4'),
+    ('access','phase==1','phase==2'),
+    ('signal','if measured','if not measured'),
     ('attempt','if phase==2','if phase==1'),
     ('remaining','1000000000','1000000'),
     ('message','dst[pos+1]=191','dst[pos+1]=190'),

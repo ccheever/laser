@@ -1,44 +1,4 @@
 file	line	class	was	became	result	seconds	source
-attempt.lsrk	7	1	phase==4	false	refused	1	if phase==4: return 99
-attempt.lsrk	7	1	==	!=	refused	1	if phase==4: return 99
-attempt.lsrk	7	1	phase==4	true	refused	1	if phase==4: return 99
-attempt.lsrk	8	1	==	!=	refused	1	if event==4:
-attempt.lsrk	8	1	event==4	true	refused	1	if event==4:
-attempt.lsrk	8	1	event==4	false	refused	1	if event==4:
-attempt.lsrk	11	1	==	!=	refused	1	if event==3:
-attempt.lsrk	11	1	event==3	true	refused	1	if event==3:
-attempt.lsrk	11	1	event==3	false	refused	1	if event==3:
-attempt.lsrk	12	1	phase==2	false	refused	2	if phase==2: return 2
-attempt.lsrk	12	1	==	!=	refused	1	if phase==2: return 2
-attempt.lsrk	12	1	phase==2	true	refused	1	if phase==2: return 2
-attempt.lsrk	13	1	phase!=0	false	refused	1	if phase!=0: return 99
-attempt.lsrk	13	1	!=	==	refused	1	if phase!=0: return 99
-attempt.lsrk	13	1	phase!=0	true	refused	1	if phase!=0: return 99
-attempt.lsrk	16	1	>	>=	refused	1	if phase!=3 or event>2: return 99
-attempt.lsrk	16	1	phase!=3 or event>2	false	refused	1	if phase!=3 or event>2: return 99
-attempt.lsrk	16	1	phase!=3 or event>2	true	refused	1	if phase!=3 or event>2: return 99
-attempt.lsrk	16	1	or	and	refused	1	if phase!=3 or event>2: return 99
-attempt.lsrk	16	1	!=	==	refused	1	if phase!=3 or event>2: return 99
-attempt.lsrk	22	1	not	(removed)	refused	1	if not later: return 0
-attempt.lsrk	22	1	not later	false	refused	1	if not later: return 0
-attempt.lsrk	22	1	not later	true	refused	1	if not later: return 0
-attempt.lsrk	23	1	busy	true	refused	1	if busy: return 2
-attempt.lsrk	23	1	busy	false	refused	1	if busy: return 2
-attempt.lsrk	30	1	base_validate(text)!=as_u64(text.len)	false	refused	1	if base_validate(text)!=as_u64(text.len): return 0
-attempt.lsrk	30	1	base_validate(text)!=as_u64(text.len)	true	refused	1	if base_validate(text)!=as_u64(text.len): return 0
-attempt.lsrk	32	1	<	<=	refused	0	for i in 0..<text.len:
-attempt.lsrk	33	1	text[i]==0	true	refused	1	if text[i]==0: need+=2
-attempt.lsrk	33	1	text[i]==0	false	refused	1	if text[i]==0: need+=2
-attempt.lsrk	33	1	==	!=	refused	1	if text[i]==0: need+=2
-attempt.lsrk	34	1	need>as_u64(dst.len)	false	refused	1	if need>as_u64(dst.len): return need
-attempt.lsrk	34	1	>	>=	refused	1	if need>as_u64(dst.len): return need
-attempt.lsrk	36	1	<	<=	refused	0	for i in 0..<text.len:
-attempt.lsrk	37	1	text[i]==0	false	refused	1	if text[i]==0:
-attempt.lsrk	37	1	==	!=	refused	1	if text[i]==0:
-attempt.lsrk	37	1	text[i]==0	true	refused	1	if text[i]==0:
-attempt.lsrk	50	1	not future	true	refused	1	if not future: return 0
-attempt.lsrk	50	1	not future	false	refused	1	if not future: return 0
-attempt.lsrk	50	1	not	(removed)	refused	1	if not future: return 0
 lib.lsrk	5	1	stamps	false	refused	1	if stamps: return 0x12801
 lib.lsrk	5	1	stamps	true	refused	1	if stamps: return 0x12801
 lib.lsrk	5	3	0x12801	0x12800	refused	1	if stamps: return 0x12801
@@ -385,3 +345,43 @@ diagnostic.lsrk	36	1	==	!=	refused	1	if (bits>>32)==0: return ao_join(edit dst:,
 diagnostic.lsrk	36	1	(bits>>32)==0	false	refused	1	if (bits>>32)==0: return ao_join(edit dst:, a: b"incomplete utf-8 byte sequence from index ", b: pos.as_slice().take(as_u32(n)), c: b"; supply UTF-8", d: b"", e: b"")
 diagnostic.lsrk	38	1	false	true	SURVIVED	1	let m=base_digits(bits: bits>>32, is_signed: false, edit dst: size.as_mut_slice())
 diagnostic.lsrk	38	2	>>	<<	refused	1	let m=base_digits(bits: bits>>32, is_signed: false, edit dst: size.as_mut_slice())
+attempt.lsrk	8	1	event==4	true	refused	1	if event==4:
+attempt.lsrk	8	1	event==4	false	refused	1	if event==4:
+attempt.lsrk	11	1	==	!=	refused	1	if event==3:
+attempt.lsrk	11	1	event==3	false	refused	1	if event==3:
+attempt.lsrk	11	1	event==3	true	refused	1	if event==3:
+attempt.lsrk	12	1	==	!=	refused	1	if phase==2: return 2
+attempt.lsrk	13	1	!=	==	refused	1	if phase!=0: return 99
+attempt.lsrk	13	1	phase!=0	true	refused	1	if phase!=0: return 99
+attempt.lsrk	13	1	phase!=0	false	refused	1	if phase!=0: return 99
+attempt.lsrk	16	1	phase!=3 or event>2	false	refused	1	if phase!=3 or event>2: return 99
+attempt.lsrk	16	1	or	and	refused	1	if phase!=3 or event>2: return 99
+attempt.lsrk	16	1	>	>=	refused	1	if phase!=3 or event>2: return 99
+attempt.lsrk	22	1	not	(removed)	refused	1	if not later: return 0
+attempt.lsrk	22	1	not later	true	refused	1	if not later: return 0
+attempt.lsrk	23	1	busy	true	refused	1	if busy: return 2
+attempt.lsrk	30	1	!=	==	refused	1	if base_validate(text)!=as_u64(text.len): return 0
+attempt.lsrk	30	1	base_validate(text)!=as_u64(text.len)	true	refused	1	if base_validate(text)!=as_u64(text.len): return 0
+attempt.lsrk	32	1	<	<=	refused	0	for i in 0..<text.len:
+attempt.lsrk	33	1	==	!=	refused	1	if text[i]==0: need+=2
+attempt.lsrk	34	1	>	>=	refused	1	if need>as_u64(dst.len): return need
+attempt.lsrk	34	1	need>as_u64(dst.len)	true	refused	1	if need>as_u64(dst.len): return need
+attempt.lsrk	34	1	need>as_u64(dst.len)	false	refused	1	if need>as_u64(dst.len): return need
+attempt.lsrk	37	1	==	!=	refused	1	if text[i]==0:
+attempt.lsrk	37	1	text[i]==0	false	refused	1	if text[i]==0:
+attempt.lsrk	50	1	not future	false	refused	1	if not future: return 0
+attempt.lsrk	50	1	not	(removed)	refused	1	if not future: return 0
+attempt.lsrk	50	1	not future	true	refused	1	if not future: return 0
+attempt.lsrk	58	1	and	or	refused	1	if phase==0 and (operation==0 or operation==2): return 1
+attempt.lsrk	58	1	==	!=	refused	1	if phase==0 and (operation==0 or operation==2): return 1
+attempt.lsrk	59	1	==	!=	refused	1	if phase==2 and (operation==1 or operation==2): return 2
+attempt.lsrk	59	1	phase==2 and (operation==1 or operation==2)	true	refused	1	if phase==2 and (operation==1 or operation==2): return 2
+attempt.lsrk	59	1	==	!=	refused	1	if phase==2 and (operation==1 or operation==2): return 2
+attempt.lsrk	59	1	==	!=	refused	1	if phase==2 and (operation==1 or operation==2): return 2
+attempt.lsrk	60	1	==	!=	refused	1	if phase==1 and operation==2: return 3
+attempt.lsrk	60	1	and	or	refused	1	if phase==1 and operation==2: return 3
+attempt.lsrk	60	1	phase==1 and operation==2	true	refused	1	if phase==1 and operation==2: return 3
+attempt.lsrk	60	1	phase==1 and operation==2	false	refused	1	if phase==1 and operation==2: return 3
+attempt.lsrk	70	1	measured	false	refused	1	if measured: return 1
+attempt.lsrk	70	1	measured	true	refused	1	if measured: return 1
+attempt.lsrk	72	1	previous==1	true	refused	1	if previous==1: return 2

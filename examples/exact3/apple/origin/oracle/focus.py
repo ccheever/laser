@@ -47,3 +47,11 @@ def focused(which,source,replay,test):
                 src+='\t'*(n//2)+line[n:]+'\n'
         src+=Path('diagnostic.lsrk').read_text()
         test(src+replay([r for r in rows if r.startswith('diagnostic ')],False)+Path('oracle/diagnostic.lsrk').read_text())
+    elif which=='attempt':
+        src=source[source.index('pub fn base_scalar'):source.index('// A request owns')]
+        src+=Path('attempt.lsrk').read_text()
+        src+=replay([r for r in rows if r.startswith(('attempt ','retry ','message '))],False)
+        tests=Path('oracle/private.lsrk').read_text()
+        src+=tests[tests.index('pub fn test_ao_attempt_misuse'):tests.index('pub fn test_ao_directory()')]
+        src+=tests[tests.index('pub fn test_ao_message_atomic'):tests.index('pub fn test_ao_zero_span')]
+        test(src+Path('oracle/attempt.lsrk').read_text())

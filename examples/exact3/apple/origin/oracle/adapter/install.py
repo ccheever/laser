@@ -138,11 +138,18 @@ def attempt(src):
     p=src/'attempt.rs'
     s=p.read_text()
     s=s[:s.index('impl From<StartRefused>')]+s[s.index('/// # Safety'):]
+    s=body(s,'signal','        drive_wake(self,false,false,||unreachable!())')
+    s=body(s,'drop','        drive_wake(self,true,false,||unreachable!())')
+    s=replace(s,'probe.notification();\n            wake.signal();','drive_wake(&wake,false,true,||probe.notification());')
+    i=s.index('impl Attempt {')
+    s=s[:i]+s[s.index('/// # Safety',i):]
     s=replace(s,'    phase: Phase,','    state: [u32;1],\n    phase: Phase,')
     s=replace(s,'    let phase = match result {','''    let mut state=[3];
     let initial=if result.is_ok(){0}else{2};
-    assert_eq!(ao_attempt(&mut state,initial).unwrap(),initial);
-    let phase = match result {''')
+    let slot=ao_attempt(&mut state,initial).unwrap();
+    let phase = match (slot,result) {''')
+    s=replace(s,'Ok(starting) => Phase::Waiting(starting),','(0,Ok(starting)) => Phase::Waiting(starting),')
+    s=replace(s,'Err(refused) => refused.into(),','(2,Err(refused))=>refused.into(),_=>unreachable!(),')
     s=replace(s,'        phase,','        state, phase,')
     i=s.index('    let path = PathBuf::from(CStr')
     j=s.index('            Box::new(PlatformStyledMeasure',i)
@@ -161,12 +168,12 @@ def attempt(src):
     s=replace(s,'format!("{error}; embed origin.plan and rebuild")','crate::diagnostic(6,0,&read.unwrap_err().to_string(),"")')
     s=replace(s,'        }),\n    };\n    let mut state','        }),\n        _=>unreachable!(),\n    };\n    let mut state')
     s=body(s,'exact_origin_pump','    pump(&mut *raw,ready)')
-    s=body(s,'exact_origin_deadline_ns','''    let deadline=(*raw).waiting().expect("waiting").deadline();
+    s=body(s,'exact_origin_deadline_ns','''    let deadline=(*raw).waiting().expect("read a waiting attempt's deadline").deadline();
     let d=deadline.checked_duration_since(Instant::now());
     let t=d.unwrap_or_default();
     ao_remaining(d.is_some(),t.as_secs(),t.subsec_nanos()).unwrap()''')
     s=body(s,'exact_origin_drop','''    let mut owner=Box::from_raw(raw);
-    assert_eq!(ao_attempt(&mut owner.state,4).unwrap(),4);''')
+    owner.dispose();''')
     p.write_text(s+'\nuse crate::k::*;\n'+Path('oracle/adapter/attempt.rs').read_text())
     p=src/'directory.rs'
     s=p.read_text()

@@ -87,7 +87,7 @@ def replay(rows,private=True):
             continue
         tests.append(f'pub fn test_ao_{kind}_{i}() -> bool:\n\treturn {expr}\n')
     if not private: return '\n'.join(tests)
-    return '\n'.join(tests)+Path('oracle/diagnostic.lsrk').read_text()+Path('oracle/begin.lsrk').read_text()+Path('oracle/presentation.lsrk').read_text()+'\n'+Path('oracle/private.lsrk').read_text()+Path("oracle/queue.lsrk").read_text()
+    return '\n'.join(tests)+Path('oracle/attempt.lsrk').read_text()+Path('oracle/diagnostic.lsrk').read_text()+Path('oracle/begin.lsrk').read_text()+Path('oracle/presentation.lsrk').read_text()+'\n'+Path('oracle/private.lsrk').read_text()+Path("oracle/queue.lsrk").read_text()
 
 def test(src,negative=False):
     file=work/'ao_tests.lsrk'
@@ -190,7 +190,7 @@ def vendor():
 
 def main():
     src=source()
-    if mode in ('view','url','clock','begin','directory','collection','diagnostic'):
+    if mode in ('view','url','clock','begin','directory','collection','diagnostic','attempt'):
         import focus
         return focus.focused(mode,src,replay,test)
     if mode=="fifo": return test(fifo.source())
