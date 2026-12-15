@@ -209,7 +209,73 @@ fn compare_indices(rng: &mut Rng, value: &str) {
     }
 }
 
+// Compute expected destinations from the recursive syntax shape. The
+// second branch must keep the first result live during its whole visit.
+fn compare_components(rng: &mut Rng) {
+    struct Tree {
+        kinds: Vec<u8>,
+        plan: Vec<u32>,
+        slots: Vec<u32>,
+        peak: u32,
+        part: u32,
+    }
+    impl Tree {
+        fn visit(&mut self, rng: &mut Rng, depth: u8, target: u32) {
+            let at = self.kinds.len() as u32;
+            let kind = if depth == 0 {
+                rng.pick(&[1, 3])
+            } else {
+                rng.pick(&[1, 3, 4, 5, 6])
+            };
+            self.kinds.push(kind);
+            self.peak = self.peak.max(target + 1);
+            let mut other = u32::MAX;
+            let op = match kind {
+                4 | 5 => {
+                    self.visit(rng, depth - 1, target);
+                    other = target + 1;
+                    self.visit(rng, depth - 1, other);
+                    10 + u32::from(kind)
+                }
+                6 => {
+                    self.visit(rng, depth - 1, target);
+                    16
+                }
+                3 if self.part == 0 => 3,
+                _ => 0,
+            };
+            self.plan.extend([at, op, self.part]);
+            self.slots.extend([other, target]);
+        }
+    }
+    let mut tree = Tree {
+        kinds: Vec::new(),
+        plan: Vec::new(),
+        slots: Vec::new(),
+        peak: 0,
+        part: (rng.next() & 1) as u32,
+    };
+    tree.visit(rng, 5, 0);
+    tree.slots[0] = tree.peak;
+    let n = tree.kinds.len();
+    let mut slots = [99; 126];
+    let mut plan = [99; 189];
+    let used = k::cl_styles_component(
+        b"vertical-align",
+        &tree.kinds,
+        &[0; 63][..n],
+        tree.part,
+        &mut slots[..2 * n],
+        &mut plan[..3 * n],
+    )
+    .unwrap();
+    assert_eq!(used as usize, 3 * n);
+    assert_eq!(&plan[..3 * n], tree.plan, "{:?}", tree.kinds);
+    assert_eq!(&slots[..2 * n], tree.slots, "{:?}", tree.kinds);
+}
+
 fn main() {
+    let mut component_rng = Rng(0x1121_2027);
     let mut index_rng = Rng(0x1121_2026);
     let mut position_rng = Rng(0x1074_0001);
     let mut rng = Rng(0x1121_1045_1081);
@@ -346,6 +412,7 @@ fn main() {
             "{i} {value:?} {data:?}"
         );
         compare_indices(&mut index_rng, &value);
+        compare_components(&mut component_rng);
         let mut bad = value.into_bytes();
         bad.push(i as u8);
         if std::str::from_utf8(&bad).is_err() {
@@ -398,6 +465,10 @@ fn main() {
             assert_eq!(
                 k::cl_styles_computed_link(&[7, 0, 0, 0, 0], &bad, 0, 1, &mut [0; 5]).unwrap(),
                 3 << 32
+            );
+            assert_eq!(
+                k::cl_styles_component(&bad, &[1], &[0], 0, &mut [0; 2], &mut [0; 3]).unwrap(),
+                u32::MAX
             );
             invalid += 1;
         }
