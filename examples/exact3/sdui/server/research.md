@@ -276,9 +276,11 @@ check. Binding the last word index solved it.
 
 ## Dependency refresh and reproducibility
 
-The last local merge used port/exact3 at d45a2a5d3. The directory
+The last local merge used port/exact3 at 9a723f226. The directory
 includes the available K of engine/wire, kernel/schema, plan, sdui/wire
-and vector, plus base snapshot 005 and its libm. Only modules named in
+and vector, plus base snapshot 005 and its libm. The last refresh
+uses the vector library's base_hypotf and includes the additional
+private schema capacity test. Only modules named in
 the build lists participate. Source joining removes imports for record
 sharing. The support library prefixes base text symbols locally to avoid
 duplicate symbols in the static link. The vendor sources are unmodified.
@@ -495,3 +497,42 @@ from one part of a test is weak evidence for the rest of that case.
 Optional browser and device branches can return without launching
 external tools. Five test files have incomplete call coverage and
 remain untouched in the ledger.
+
+## Update 3 and integration controls
+
+The lane compiler changed to 2f0700f0 during verification. The earlier
+run still named the Update 2 compiler, so it was superseded. The new
+compiler diagnoses missing writeback and duplicate names and checks
+the Wasm stack bound. It also fixes intermediate f32 rounding. Both
+units now pass one -zstack-size=2097152 argument. The typed diagram
+constants stay in place. The scale and angle expectations still come
+from Rust. Float fields in shared records and imports of the shared
+library modules keep this crate on fixed-order source joins.
+
+The adapter previously observed entry into the generated wrappers.
+Now the trace is written after the native function returns. The check
+runs the unchanged Rust bodies first, before replacing anything in the
+scratch tree. This negative control shows why an ordinary Cargo pass
+cannot establish that K ran. The positive run requires every binding
+in oracle/adapter/observed.txt and at least one call from each case of
+each replayed file. The host's test declarations and Cargo results
+determine the count. The first site adapter build diagnosed E0425
+because the retained end of main still moved built_tmp into the guard
+that keeps the site alive. Preserving that binding fixed the build.
+
+The seeded grammar harness calls the original Rust release crate and
+native K. It reuses the adapter for ASTs, URL results and query
+materialization. It compares the other results directly. The first
+long-title probe returned status 8. Its test heap had only 1,024 words,
+less than the eight words per byte plus 64 required by ss_feed. The
+harness now supplies 3,072 words for that bounded corpus. The tests
+include every possible byte at the end of a header, truncated request
+lines, UTF-8 and controls, nested expressions, empty strings, JSONL
+length limits and policy duplicates. The JSONL line oracle checks wire
+errors, and whole-document comparisons use valid sealed documents.
+The generator samples those grammars with replacement. Its results
+do not establish exhaustive error reporting or memory bounds.
+
+The benchmark measures peak resident set size using a separate child
+for each mode. It includes process startup and may reflect memory
+inherited at process creation. It is not a K allocator measurement.

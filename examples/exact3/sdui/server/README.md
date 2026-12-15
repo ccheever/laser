@@ -255,7 +255,8 @@ oracle reads pinned inputs and builds the test programs separately.
   materializes public editable vectors, packs Plan fields and translates
   errors. Some diagnostics lack the original detail. The adapter
   rehydrates the demo payload into a serde_json Value. User-defined
-  template deserialization still uses Rust.
+  template deserialization still uses Rust. The Rust surface retains
+  serde derives for ScreenNode, StyleSpec, JsonlDiagnostic and DryRunReport.
 * An API accepting a Rust str borrows validated UTF-8. Raw request line
   input and the URL boundary validate bytes. URL status 0 is success,
   1 an invalid character, 2 a production scheme error and 3 a malformed
@@ -293,12 +294,41 @@ outputs under CARGO_TARGET_DIR. The oracle records no live HTTP traffic.
 * `./check.sh bench` records alternating release samples on the 14
   first-party URL cases, plus a Rust control and process peak RSS.
 
-The runner copies the pinned workspace to scratch, replaces selected
-bodies there and leaves the tests unchanged. The calls map in the
-evidence counts generated binding invocations on named test threads.
+The runner copies the pinned workspace to scratch and leaves the tests
+unchanged. The control runs the original Rust bodies first. Its answers
+must lack every required K observation. With the adapter installed, each
+entry from `oracle/adapter/observed.txt` must appear after its native call.
+The replayed rows also require a call on every named test thread in that
+file. The calls map records these invocations. The test count comes from
+the host run and the original test declarations.
 A passing conditional web or device test does not establish that its
 optional external portion executed. There is no dependent in the pinned
 workspace. No rung 3 or independent review is claimed.
+
+## Generated comparisons
+
+The optimized Rust harness in `oracle/grammar.rs` calls the unmodified
+crate and the generated bindings. It exercises one million seeded cases
+per entry, with individual comparisons for URLs, diagram kinds, query
+decoding, host selection, request parsing, negotiation, formulas,
+interpolation, TeX ASTs and wire output, JSONL lines, whole documents,
+previews and policy maps. It compares the public wire error on line
+refusal. The documents used for full preview comparison are valid and
+sealed. Exact malformed-input diagnostics remain partial. Text inputs
+follow the Rust str contract. Raw request inputs also cover lone bytes,
+truncation and invalid UTF-8. Repetitions at short boundary cases are
+intentional. A difference reports the failing input. The seed, entry
+list and completed iteration count are recorded in evidence.json.
+
+## Mutation review
+
+The committed `oracle/kmutate.tsv` has one sampled fault for each
+implementation file. types.lsrk contains declarations only. The command
+uses a fresh copy, joins the selected suites from that copy and runs
+Laser tests. `oracle/kmutate-review.tsv` preserves the larger development
+sample, including its original source lines, elapsed times and follow-up
+tests. Those locations predate some edits. A sample cannot certify that
+every possible mutation will be rejected.
 
 ## Mutation review
 
@@ -315,15 +345,15 @@ every possible mutation will be rejected.
 | Source | Lines |
 |---|---:|
 | K implementation | 5,927 |
-| Vendored K, including unused modules | 31,038 |
-| Rust oracle and timing | 2,618 |
+| Vendored K, including unused modules | 32,279 |
+| Rust oracle and timing | 3,063 |
 | K replay helpers | 823 |
 | K private regression tests | 189 |
-| Python runner | 444 |
+| Python runner | 451 |
 | JavaScript runner | 11 |
 | Shell entry | 22 |
 | Rust adapter | 3,149 |
-| Python adapter | 169 |
+| Python adapter | 190 |
 
 Only the first row counts toward the port. These counts exclude generated
 bindings, captured vectors, tables and the scratch copy of the reference.
