@@ -90,13 +90,14 @@ pub fn test_at_diagnostics_artifact_boundary() -> bool:
 	facets fuel
 	var d: FixedArray[u8,64]=fixed_new()
 	var r: FixedArray[u8,71]=fixed_new()
-	if at_artifact(root: b"/x", path: b"/y", data: b"", edit display: d.as_mut_slice(), edit revision: r.as_mut_slice())!=2: return false
+	var size: FixedArray[u64,1]=fixed_new()
+	if at_artifact(root: b"/x", path: b"/y", data: b"", edit display: d.as_mut_slice(), edit revision: r.as_mut_slice(), edit size: size.as_mut_slice())!=2: return false
 	if not d.as_slice().eq_at(0,b"/y"): return false
-	if at_artifact(root: b"/xx", path: b"/x", data: b"", edit display: d.as_mut_slice(), edit revision: r.as_mut_slice())!=2: return false
-	if at_artifact(root: b"/x", path: b"/x", data: b"", edit display: d.as_mut_slice(), edit revision: r.as_mut_slice())!=0: return false
-	if at_artifact(root: b"/x", path: b"/x//./abc", data: b"", edit display: d.as_mut_slice(), edit revision: r.as_mut_slice())!=3: return false
+	if at_artifact(root: b"/xx", path: b"/x", data: b"", edit display: d.as_mut_slice(), edit revision: r.as_mut_slice(), edit size: size.as_mut_slice())!=2: return false
+	if at_artifact(root: b"/x", path: b"/x", data: b"", edit display: d.as_mut_slice(), edit revision: r.as_mut_slice(), edit size: size.as_mut_slice())!=0: return false
+	if at_artifact(root: b"/x", path: b"/x//./abc", data: b"", edit display: d.as_mut_slice(), edit revision: r.as_mut_slice(), edit size: size.as_mut_slice())!=3: return false
 	if not d.as_slice().eq_at(0,b"abc"): return false
-	if at_artifact(root: b"/x", path: b"/xy", data: b"", edit display: d.as_mut_slice(), edit revision: r.as_mut_slice())!=3: return false
+	if at_artifact(root: b"/x", path: b"/xy", data: b"", edit display: d.as_mut_slice(), edit revision: r.as_mut_slice(), edit size: size.as_mut_slice())!=3: return false
 	return d.as_slice().eq_at(0,b"/xy")
 
 pub fn test_at_diagnostics_constructor() -> bool:
@@ -210,3 +211,62 @@ pub fn test_at_diagnostics_field_bounds() -> bool:
 	r[0]=0
 	r[3]=1
 	return at_failure_list(tag: 3, bytes: b"", rows: r.as_slice(), render: true, edit d: d.as_mut_slice())==OP_BAD
+
+fn at_diagnostics_steps(task: u32, expect: Slice[u8], lines: u64, failed: bool) -> bool:
+	facets fuel
+	var job: FixedArray[u64,17]=fixed_new()
+	var done: FixedArray[u64,8]=fixed_new()
+	job[0]=53
+	job[7]=lines
+	if at_effect_step(task:, edit job: job.as_mut_slice(), done: done.as_slice().take(0))!=0: return false
+	for i in 0..<expect.len:
+		if job[3]!=as_u64(expect[i]) or job[13]!=as_u64(i) or job[16]!=as_u64(task): return false
+		if job[9]!=53 or job[10]!=as_u64(i+1) or job[11]!=job[3]: return false
+		if job[3]==29:
+			if i==0 and job[12]!=1: return false
+			if i!=0 and job[12]!=2: return false
+		for k in 0..<4:
+			done[k]=job[9+k]
+		for k in 0..<4:
+			done[k]+=1
+			if at_effect_step(task:, edit job: job.as_mut_slice(), done: done.as_slice())!=3: return false
+			done[k]-=1
+		if at_effect_step(task:, edit job: job.as_mut_slice(), done: done.as_slice().take(7))!=3: return false
+		if at_effect_step(task: 13-task, edit job: job.as_mut_slice(), done: done.as_slice())!=3: return false
+		if failed and i+1==expect.len: done[5]=9
+		if at_effect_step(task:, edit job: job.as_mut_slice(), done: done.as_slice())!=0: return false
+	if job[8]!=1 or job[3]!=0 or job[6]!=as_u64(expect.len) or job[4]!=done[5]: return false
+	return at_effect_step(task:, edit job: job.as_mut_slice(), done: done.as_slice())==2
+
+pub fn test_at_diagnostics_effects() -> bool:
+	facets fuel
+	let ops=b"\x14\x18\x08\x19\x18\x1d\x1c\x1c\x15\x1c\x1c\x19"
+	for i in 0..<12:
+		let op=ops.tail(i).take(1)
+		if not at_diagnostics_steps(task: i+1, expect: op, lines: 0, failed: true): return false
+		if i!=5 and i!=6 and i!=8:
+			if not at_diagnostics_steps(task: i+1, expect: op, lines: 0, failed: false): return false
+	if not at_diagnostics_steps(task: 6, expect: b"\x1d\x1e", lines: 0, failed: false): return false
+	if not at_diagnostics_steps(task: 6, expect: b"\x1d\x1d\x1d\x1e", lines: 2, failed: false): return false
+	if not at_diagnostics_steps(task: 7, expect: b"\x1c\x15", lines: 0, failed: false): return false
+	return at_diagnostics_steps(task: 9, expect: b"\x15\x1c", lines: 0, failed: false)
+
+pub fn test_at_diagnostics_effect_bounds() -> bool:
+	var job: FixedArray[u64,17]=fixed_new()
+	var done: FixedArray[u64,8]=fixed_new()
+	if at_effect_step(task: 0, edit job: job.as_mut_slice(), done: done.as_slice().take(0))!=1: return false
+	if at_effect_step(task: 13, edit job: job.as_mut_slice(), done: done.as_slice().take(0))!=1: return false
+	if at_effect_step(task: 7, edit job: job.as_mut_slice().take_mut(16), done: done.as_slice().take(0))!=1: return false
+	if at_effect_step(task: 7, edit job: job.as_mut_slice(), done: done.as_slice())!=3: return false
+	if at_effect_step(task: 7, edit job: job.as_mut_slice(), done: done.as_slice().take(0))!=0: return false
+	for k in 0..<4:
+		done[k]=job[9+k]
+	if at_effect_step(task: 7, edit job: job.as_mut_slice(), done: done.as_slice())!=0: return false
+	for k in 0..<4:
+		done[k]=job[9+k]
+	done[4]=1
+	if at_effect_step(task: 7, edit job: job.as_mut_slice(), done: done.as_slice())!=0: return false
+	if job[4]!=1 or job[8]!=1: return false
+	job[8]=0
+	job[5]=1
+	return at_effect_step(task: 1, edit job: job.as_mut_slice(), done: done.as_slice().take(0))==4 and job[8]==1

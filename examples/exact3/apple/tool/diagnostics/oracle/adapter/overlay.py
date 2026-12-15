@@ -21,7 +21,7 @@ def install():
     lib=lib.replace("use sha2::{Digest, Sha256};","").replace("use exact_diag::ids;","")
     shared = lib[lib.index("pub const SUITE:"):lib.index("/// Failed qualification")]
     lib = lib[:lib.index("pub fn root()")] + shared + lib[lib.index("#[cfg(test)]"):]
-    for module in ("bridge","process","outcome","requests"):
+    for module in ("bridge","effects","process","outcome","requests"):
         lib += "\n" + (base/(module+".rs")).read_text()
     (src/"lib.rs").write_text(lib)
     main = (reference/"main.rs").read_text()

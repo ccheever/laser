@@ -137,9 +137,9 @@ fn at_run(b: Slice[u8], t: Slice[u32], program,args,mode: u32, edit d: Slice[u8]
 // Relative display after a component boundary. Raw paths and file
 // contents stay separate, even when path bytes need replacement.
 @export_abi
-pub fn at_artifact(root,path,data: Slice[u8], edit display: Slice[u8], edit revision: Slice[u8]) -> u32:
+pub fn at_artifact(root,path,data: Slice[u8], edit display: Slice[u8], edit revision: Slice[u8], edit size: Slice[u64]) -> u32:
 	facets fuel
-	if dg_revision(bytes: data, edit dst: revision)!=71: return OP_BAD
+	if size.len==0 or dg_revision(bytes: data, edit dst: revision)!=71: return OP_BAD
 	var i: u32=0
 	if root.len!=0 and path.len>=root.len and path.eq_at(0,root):
 		if path.len==root.len or root[root.len-1]==47 or path[root.len]==47:
@@ -149,4 +149,6 @@ pub fn at_artifact(root,path,data: Slice[u8], edit display: Slice[u8], edit revi
 				else if path[i]==46 and (i+1==path.len or path[i+1]==47): i+=1
 				else: break
 	let rest=path.tail(i)
-	return at_lossy(raw: rest, edit d: display)
+	let n=at_lossy(raw: rest, edit d: display)
+	if n!=OP_BAD: size[0]=as_u64(data.len)
+	return n

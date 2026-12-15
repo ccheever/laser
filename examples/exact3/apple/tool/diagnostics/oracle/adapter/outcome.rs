@@ -27,7 +27,12 @@ pub fn qualification_outcome(evidence: serde_json::Value, artifacts: Vec<Artifac
 }
 
 pub fn envelope(verb: &str, started: Instant, result: Result<Outcome>) -> Envelope {
-    envelope_of(verb, std::env::args().collect(), started, result)
+    envelope_of(
+        verb,
+        DiagEffects::once(5, 24, || std::env::args().collect()),
+        started,
+        result,
+    )
 }
 pub fn envelope_of(
     verb: &str,
@@ -36,23 +41,8 @@ pub fn envelope_of(
     result: Result<Outcome>,
 ) -> Envelope {
     use exact_op::{Next, Verdict};
-    let o = result.unwrap_or_else(|e| e.outcome_of(argv.clone()));
-    let receipt = (
-        &argv,
-        env!("CARGO_PKG_VERSION"),
-        started.elapsed().as_millis() as u64,
-    );
-    let bytes = serde_json::to_vec(&(
-        verb,
-        o.result,
-        &o.text,
-        o.findings,
-        o.next,
-        o.artifacts,
-        receipt,
-    ))
-    .unwrap();
-    let mut v: serde_json::Value = diag_call(22, bytes);
+    let (wire, text) = diag_envelope(verb, argv, started, result);
+    let mut v: serde_json::Value = serde_json::from_slice(&wire).unwrap();
     let r = &v["receipt"];
     let receipt = Receipt {
         tool: r["tool"].as_str().unwrap().into(),
@@ -92,6 +82,32 @@ pub fn envelope_of(
             .map(from_artifact)
             .collect(),
         receipt,
-        text: o.text,
+        text,
     }
+}
+
+#[doc(hidden)]
+pub fn diag_envelope(
+    verb: &str,
+    argv: Vec<String>,
+    started: Instant,
+    result: Result<Outcome>,
+) -> (Vec<u8>, String) {
+    let o = result.unwrap_or_else(|e| e.outcome_of(argv.clone()));
+    let receipt = (
+        &argv,
+        env!("CARGO_PKG_VERSION"),
+        DiagEffects::once(4, 25, || started.elapsed().as_millis() as u64),
+    );
+    let bytes = serde_json::to_vec(&(
+        verb,
+        o.result,
+        &o.text,
+        o.findings,
+        o.next,
+        o.artifacts,
+        receipt,
+    ))
+    .unwrap();
+    (diag_bytes(22, &bytes), o.text)
 }

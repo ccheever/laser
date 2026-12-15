@@ -31,9 +31,12 @@ fn build_request_from(
         development: v[2].as_bool().unwrap(),
         reference: v[3].as_bool().unwrap(),
     };
-    build::build_preparing(options, source, prebuild)
-        .and_then(|p| build::outcome(&p))
-        .unwrap_or_else(Failure::outcome)
+    let mut job = DiagEffects::open(10, 0);
+    assert_eq!(job.op(), 28);
+    let product =
+        build::build_preparing(options, source, prebuild).and_then(|p| build::outcome(&p));
+    job.complete(0, u64::from(product.is_err()), 0);
+    product.unwrap_or_else(Failure::outcome)
 }
 pub fn test_request(request: &Request) -> Outcome {
     let v: serde_json::Value = diag_call(
@@ -43,7 +46,11 @@ pub fn test_request(request: &Request) -> Outcome {
     if v[0] != "qualify" {
         return diag_usage(&v).outcome();
     }
-    qualify().unwrap_or_else(Failure::outcome)
+    let mut job = DiagEffects::open(11, 0);
+    assert_eq!(job.op(), 28);
+    let result = qualify();
+    job.complete(0, u64::from(result.is_err()), 0);
+    result.unwrap_or_else(Failure::outcome)
 }
 pub fn qualify() -> Result<Outcome> {
     let path = root().join(diag_text(60, "", ""));

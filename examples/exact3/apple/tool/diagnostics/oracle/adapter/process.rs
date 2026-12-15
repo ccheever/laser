@@ -6,9 +6,18 @@ pub fn root() -> PathBuf {
     let mut p = vec![0; dir.len() + 8];
     let n = diag_k::at_root(dir, &mut p).unwrap();
     p.truncate(n as usize);
-    PathBuf::from(OsString::from_vec(p))
-        .canonicalize()
-        .expect("workspace exists")
+    let mut job = DiagEffects::open(1, 0);
+    assert_eq!(job.op(), 20);
+    let result = PathBuf::from(OsString::from_vec(p)).canonicalize();
+    job.complete(
+        0,
+        result
+            .as_ref()
+            .err()
+            .map_or(0, |e| e.raw_os_error().unwrap_or(-1) as u64),
+        0,
+    );
+    result.expect("workspace exists")
 }
 
 fn tool_command(program: impl AsRef<OsStr>) -> Command {
@@ -124,7 +133,7 @@ pub fn strings(args: &[&str]) -> Vec<String> {
 }
 pub fn swift_module_cache(out: &Path) -> PathBuf {
     let dir = out.as_os_str().as_bytes();
-    let value = std::env::var_os("EXACT_HOURLY_SWIFT_CACHE");
+    let value = DiagEffects::once(2, 24, || std::env::var_os("EXACT_HOURLY_SWIFT_CACHE"));
     let raw = value.as_deref().unwrap_or_default().as_bytes();
     let mut v = vec![0; dir.len() + raw.len() + 16];
     let n = diag_k::at_swift_module_cache(dir, raw, value.is_some(), &mut v).unwrap();
@@ -141,7 +150,21 @@ pub fn run_swift(args: &[String], out: &Path) -> Result<String> {
 }
 pub fn artifact(path: &Path) -> Result<Artifact> {
     let raw = path.as_os_str().as_bytes();
-    let data = fs::read(path).map_err(|e| diag_text(68, lossy(raw), e.to_string()))?;
+    let mut job = DiagEffects::open(3, 0);
+    assert_eq!(job.op(), 8);
+    let data = fs::read(path);
+    job.complete(
+        0,
+        data.as_ref()
+            .err()
+            .map_or(0, |e| e.raw_os_error().unwrap_or(-1) as u64),
+        data.as_ref().map_or(0, |v| v.len() as u64),
+    );
+    if job.error() != 0 {
+        return Err(diag_text(68, lossy(raw), data.unwrap_err().to_string()).into());
+    }
+    let data = data.unwrap();
+    let mut size = [0u64];
     let mut d = vec![0; raw.len() * 3];
     let mut revision = [0; 71];
     let n = diag_k::at_artifact(
@@ -150,12 +173,13 @@ pub fn artifact(path: &Path) -> Result<Artifact> {
         &data,
         &mut d,
         &mut revision,
+        &mut size,
     )
     .unwrap();
     d.truncate(n as usize);
     Ok(Artifact {
         path: String::from_utf8(d).unwrap(),
-        bytes: data.len() as u64,
+        bytes: size[0],
         revision: String::from_utf8(revision.to_vec()).unwrap(),
     })
 }

@@ -1,7 +1,7 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 apple/tool/src/failure.rs,169,src,complete,2,class.lsrk failure.lsrk host.lsrk payload.lsrk compile.lsrk api.lsrk,K owns checked payloads and display and command findings including both compiler formats. Adapter projects public enum and field loans without serde.
 apple/tool/src/failure_tests.rs,87,test,replayed,2,class.lsrk failure.lsrk host.lsrk payload.lsrk compile.lsrk api.lsrk,Both unmodified cases exercise K including display and exit ranks. The publication owner supplies resident refusals.
-apple/tool/src/lib.rs,299,src,partial,2,outcome.lsrk process.lsrk requests.lsrk host.lsrk api.lsrk,K drives process limits and qualification transitions plus receipt and artifact writers. Rust retains serde conversions and child and OS resources.
+apple/tool/src/lib.rs,299,src,partial,2,outcome.lsrk process.lsrk requests.lsrk host.lsrk effects.lsrk api.lsrk,K owns process and file and clock requests plus artifact size and receipt. Rust executes effects and retains serde for Value and Vec<Diagnostic> decoding and typed projections.
 apple/tool/src/lib_tests.rs,256,test,untouched,0,,All seven native cases passed. The six label fixtures in one case call selection and stamp directly without a K style refusal provider.
 apple/tool/src/main.rs,282,src,partial,2,command.lsrk unicode.lsrk requests.lsrk host.lsrk api.lsrk,K selects commands and child jobs and formats results. Rust runs children and retains host status and output effects.
 apple/tool/src/main_tests.rs,136,test,replayed,2,command.lsrk unicode.lsrk api.lsrk,All 31 native argv and both app parse inputs exercised K. Probe covers the three Windows dispatch inputs. Windows-only build host enforcement stays with the build owner.

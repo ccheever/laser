@@ -186,3 +186,21 @@ fix passed 293/293 including invalid display and debug paths, primary
 and related ranges and the field bounds probes. The optimized generator
 matched both Rust renderings on one million inputs each. Each new file
 refused 12/12 sampled changes. The two original failure tests passed.
+
+## Host continuations
+
+The adapter now resumes K for root resolution, cache environment,
+argument and elapsed clock reads, artifact reads and build and test
+children. The artifact writer also supplies the u64 byte count. Each
+pending request retains the task, generation, sequence, opcode and
+handle. A mismatch leaves it pending. A failed read prevents publication.
+The 295-assertion run passed, including all mismatched identity cells
+and host errors. Four selected Rust failure, process and qualification
+tests passed through this boundary.
+
+The remaining raw decoding boundary is observable. The malformed
+diagnostic in repro/qualification.lsrk reaches the typed projection
+instead of producing Rust's missing id error. The control program
+runs the original serde APIs. The repro is separate from the parity
+counts and fails 0/1. The selection probe fails name resolution in
+the combined graph. Both probes are kept for the owner handoff.

@@ -89,9 +89,9 @@ def replay(rows):
             assert len(raw)==expected["bytes"]
             path=expected["path"]
             body += f"""\tvar d: FixedArray[u8,{len(path)}]=fixed_new()
-\tvar hash: FixedArray[u8,71]=fixed_new()
-\tlet n=at_artifact(root: b"/tree", path: b"/tree/target/diagnostic-artifact", data: {binary(raw)}, edit display: d.as_mut_slice(), edit revision: hash.as_mut_slice())
-\treturn n=={len(path)} and d.as_slice().eq_at(0,{literal(path)}) and hash.as_slice().eq_at(0,{literal(expected["revision"])})
+\tvar hash: FixedArray[u8,71]=fixed_new()\n\tvar size: FixedArray[u64,1]=fixed_new()
+\tlet n=at_artifact(root: b"/tree", path: b"/tree/target/diagnostic-artifact", data: {binary(raw)}, edit display: d.as_mut_slice(), edit revision: hash.as_mut_slice(), edit size: size.as_mut_slice())
+\treturn size[0]=={expected["bytes"]} and n=={len(path)} and d.as_slice().eq_at(0,{literal(path)}) and hash.as_slice().eq_at(0,{literal(expected["revision"])})
 """
         else:
             body += typed_case(row,literal,binary)
@@ -153,6 +153,10 @@ def main():
     if mode == ["replay"]:
         return
     from adapter import overlay, bypass
+    shutil.copyfile("oracle/qualification_control.rs",tree/"apple/tool/examples/qualification_control.rs")
+    control_cmd=command[:-1]+["qualification_control"]
+    decoder=json.loads(run(control_cmd,tree,ref_env))
+    print("Diagnostic decoder reference",decoder,flush=True)
     unicode_cmd = ["rustc","--edition","2021","-O","oracle/unicode.rs","-o",str(work/"unicode")]
     run(unicode_cmd,Path.cwd())
     assert run([str(work/"unicode")])==Path("unicode.lsrk").read_text()
@@ -180,6 +184,7 @@ def main():
                                generated=dict(command="./check.sh generated",matched=generated),
                                wasm=portable,mutations=seeds,
                                kmutate=dict(command="python3 -B oracle/mutate.py",seed=1,refused=survey)),
+                    decoder_control=dict(command=" ".join(control_cmd),observations=decoder),
                     rung3=dict(claimed=False,reference_control=control,tests=integration,probe=probe,
                                signal="Checked TERM arguments then used signal zero for refusal tests"))
     Path("evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")
