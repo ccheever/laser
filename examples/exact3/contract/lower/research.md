@@ -550,3 +550,8 @@ The 191-input vertical alignment build approved 10,335 of 17,524
 sites. The class defaults probe extends the K side to comparing
 unwritten rows and deciding when two arms need longhand projection.
 The [style notes](styles/research.md) describe the remaining services.
+
+The 192-input release verified 10,366 of 17,571 sites on 006.
+The lower adapter passed 205 default cases and reached both class
+operations. The lower trace must now contain both markers. The
+corresponding 006 tag group passed its full standalone driver.
