@@ -106,6 +106,9 @@ def generate(cases):
     (s / "vectors.lsrk").write_text(code)
 
 
+from fixtures import verify
+verify(s / "answers.jsonl")
+
 cases, race = [], collections.Counter()
 failures = 0
 for i, line in enumerate((s / "answers.jsonl").read_text().splitlines()):

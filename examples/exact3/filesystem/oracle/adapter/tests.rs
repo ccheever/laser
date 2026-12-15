@@ -92,4 +92,18 @@ fn tree(
         .clone();
     Ok(())
 }
+#[cfg(test)]
 mod tests;
+
+#[cfg(not(test))]
+fn main() -> io::Result<()> {
+    use std::io::{BufRead, Write};
+    let mut s = Session::default();
+    for line in io::stdin().lock().lines() {
+        io::stdout().write_all(s.step(line?.as_bytes(), false, false)?)?;
+        if !s.state.again {
+            break;
+        }
+    }
+    Ok(())
+}
