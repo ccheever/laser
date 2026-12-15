@@ -29,11 +29,12 @@ covers additional partial implementations and replayed transactions.
 Each source row counts the entire original file once, including any
 unported methods. The individual ledger includes the World run at b7979ac57,
 including all cases in scratch_boundaries.rs.
-The 17:18 merge moved input/contacts.rs to partial and registry.rs
-to rung 2. Delivery, Pages, Content, Looks, Queue, Frames, History,
-Views and World have 9d7587d8 receipts. Eight groups report
+The 17:58 merge restored registry.rs to rung 3 after Schema
+exercised the typed reader route. The file remains partial.
+Delivery, Schema, Pages, Content, Looks, Queue, Frames, History,
+Views and World have 9d7587d8 receipts. Seven groups report
 2f0700f0. The current compiler is 91ed8193. The highest rungs
-from zero through three contain 12, 0, 54 and 100 files respectively.
+from zero through three contain 12, 0, 53 and 101 files respectively.
 The full combined rerun is pending. See [the merge notes](LEAD-NOTES.md).
 
 | Status | Files | Assigned Rust lines |

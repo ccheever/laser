@@ -1179,3 +1179,28 @@ test result: FAILED. 557 passed; 2 failed; 17 ignored; 0 measured; 0 filtered ou
 
 Keep the restoration of lib-before-audit.rs before Cargo tests.
 The 12:38 overlay predates that fix.
+
+## 17:58 UTC merge at 513a16a27
+
+### Schema
+
+The restored typed path and Rust-only control support rung 3
+for the partial registry.rs row. The ledger now records 101
+rung 3 files and 53 rung 2 files. Keep the remaining registered
+types identified as Rust work. Refresh on 91ed8193 for the next
+joined receipt.
+
+### Views
+
+Keep the gc_tree_tick and gc_tree_report controls in the new
+receipt. The old 12:38 snapshot passed 136 cases on three arms
+and Wasm, then repeated the error at views/oracle/adapter/bypass.py
+line 5.
+
+```text
+missing gc_tree_propagate
+subprocess.CalledProcessError: Command '['.../probe', '0']' returned non-zero exit status 42.
+```
+
+The merged probe.rs lines 265 and 266 check both replacement
+exports. No shared layout change is needed.

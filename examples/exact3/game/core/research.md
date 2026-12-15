@@ -1400,3 +1400,11 @@ final collection. An unchanged Motion result passed. The captured
 Looks data failed against the new pin and against the old compiler
 hash. Substituting a checker digest and changing the expected pair
 before collection were also refused.
+
+[observed] The 17:58 merge brought the Update 5 compiler source
+and new Schema and Views receipts. Schema covered seven typed
+reader cases and a Rust-only control. Its registry.rs row returns
+to rung 3 and stays partial. The merged ledger has 166 paths
+with 55,081 assigned lines and 54,915 newline counts. The 12
+placeholders still belong to Tools and Integration. Ten of the
+17 group receipts name 9d7587d8 and seven name 2f0700f0.
