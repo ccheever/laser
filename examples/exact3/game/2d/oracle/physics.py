@@ -60,3 +60,9 @@ let scale=if metrics{number.size/GLYPH_SIZE[1] as f32}else{number.size/font::LIN
 '''+pull(n,'let (gw, gh)','let style =')+pos+'''
 vec![part,gw.to_bits(),gh.to_bits(),u0.to_bits(),u1.to_bits(),at.x.to_bits(),at.y.to_bits()]}
 '''
+
+def clip_fragments(crate):
+    h=(crate/'src/hud.rs').read_text()
+    methods=h[h.index('    fn acquire_clip('):h.index('    fn upsert_record(')]
+    sample=re.search(r'let clip_b = (\[.*?\]);',(crate/'tests/screen_hud.rs').read_text())[1]
+    return "impl Clips {"+methods.replace("Records<'_>","MockRecords")+"}\nfn fixture_clip()->[f32;4]{"+sample+"}\n"

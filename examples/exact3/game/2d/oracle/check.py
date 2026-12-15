@@ -69,6 +69,8 @@ def harvest():
     modules=f'fn fixture(i:u32)->(i64,f32){{({key},{y})}}\nfn fixture_keys()->Vec<u32>{{vec!{keys}.into_iter().map(|x:i32|x as u32).collect()}}\n'
     text=(crate/'tests/text.rs').read_text()
     modules+=text[text.index('fn custom_set('):text.index('#[test]\nfn glyph_set_validation')]
+    invalid=text.split('fn glyph_set_validation_names_each_fix()')[1].split('for (set, sentence)')[0].split('= vec!')[1]
+    modules+="fn invalid_sets()->Vec<(GlyphSet,&'static str)>{vec!"+invalid.split('];')[0]+"]}\n"+(oracle/'prepare.rs').read_text()
     fields=(crate/'tests/fields/mod.rs').read_text().split('fn shape_kind_fields_determine_geometry()')[1]
     modules+='fn fields_fixture()->[ShapeKind;6] { '+fields.split('for kind in ')[1].split('] {')[0]+'] }\n'
     pending=(crate/'tests/unit/particle_pending.rs').read_text()
@@ -76,9 +78,10 @@ def harvest():
     modules+=f'fn pending_counts()->[usize;2]{{{counts}}}\n'
     inventory=(crate/'tests/inventory.rs').read_text()
     modules+='use exact_game_core::math;\n'+inventory[inventory.index('fn sample('):inventory.index('#[derive')]
-    from physics import fragments, record_fragments
+    from physics import fragments, record_fragments, clip_fragments
     modules+=fragments(crate)+(oracle/'physics.rs').read_text()
     modules+=record_fragments(crate)+(oracle/"records.rs").read_text()
+    modules+=clip_fragments(crate)+(oracle/"clips.rs").read_text()
     shutil.copytree(crate/'src',work/'src')
     with (work/'src/layers.rs').open('a') as f:
         f.write('\n'+(oracle/'layers.rs').read_text())
@@ -94,7 +97,17 @@ def harvest():
     from delivery import delivery
     extra=delivery(run,work,crate,flags)
     evidence['delivery']={'unmodified_test':1,'seeded_test':1,'calls':38,'harvested':15}
-    return run('./reference')+extra
+    lib=(crate/'src/lib.rs').read_text()
+    i=lib.index('pub enum LayerDepthSeed')
+    (work/'depth.rs').write_text(lib[i:lib.index('}',i)+1])
+    shutil.copy(oracle/'shader.rs',work)
+    run('rustc','--edition=2021','-C','debug-assertions=yes',*flags,'shader.rs','-o','shader')
+    shaders=run('./shader')
+    (work/'shaders').write_text(shaders)
+    run('rustc','--edition=2021','--extern','k=libg2_native.rlib',oracle/'shader_bytes.rs','-o','shader_bytes')
+    run('./shader_bytes')
+    evidence['shader_byte_comparisons']=len(shaders.splitlines())
+    return run('./reference')+extra+shaders
 
 def replay(vectors):
     rows=collections.defaultdict(list)

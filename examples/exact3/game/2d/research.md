@@ -98,3 +98,21 @@ and signed-zero equality. Restore the typed table for public parity.
 interpretation is NaN. Catch the Rust refusal as the ordinary sort oracle
 does and check the reserved result. Reuse checks distinguish missing
 payload from 48 zero bytes. The adapter keeps full opaque payload ids.
+
+## Shader assembly and shared clips
+
+[observed] The K source commits WGSL literals and emits selected spans
+for the fixed producer registration order. No build step reads Rust to
+construct K. Text and pixel markers are disjoint in their own pass, so
+a single scan can skip inserted spans. The native probe compares all
+bytes of 20 variants. Other engines check lengths and a digest. Rust
+still orders callbacks and grows storage. Repeated arbitrary invocations
+of the private parts builders are outside the registration protocol.
+
+[observed] The clip adapter keeps an opaque id vector in the same order
+as K's five-word rows. Acquire and release are separate because a draw
+can still reference the old id before its replacement is published.
+The trace runs the original methods against a recording allocator,
+compares every key and count before and after release, and distinguishes
+signed zero. The initial parallax adapter changed signed-zero equality.
+It now projects the original typed pairs on each call, at allocation cost.

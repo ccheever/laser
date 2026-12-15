@@ -18,9 +18,11 @@ def patch(src,constants):
     (src/'kinds.rs').write_text(kinds)
     shutil.copy(here/'encode.rs',src)
     shutil.copy(here/'sort.rs',src)
+    shutil.copy(here/"shader.rs",src)
 
     text=src/'text.rs'
     t=text.read_text()
+    t=t[:t.index('pub(crate) fn prepare(source:')]+(here/'prepare.rs').read_text()+t[t.index('#[derive(Clone, Copy)]\npub(crate) struct LaidGlyph'):]
     t=t[:t.index('pub(crate) trait GlyphSource')]+(here/'layout.rs').read_text()+t[t.index('pub(crate) trait CustomSets'):]
     t=t[:t.rindex('pub(crate) fn layout_each')]+t[t.index('pub(crate) struct TextState'):]
     text.write_text(t)
@@ -40,7 +42,9 @@ def patch(src,constants):
     p=pictures.read_text()
     pictures.write_text(p[:p.index('pub(crate) fn pending_particle')]+(here/'pending.rs').read_text()+p[p.index('#[cfg(all(test, debug_assertions))]'):])
     hud=src/'hud.rs'
-    h=hud.read_text()
+    h=hud.read_text().replace('clips: Vec<(ClipKey, ClipId, u32)>,','clips: Vec<ClipId>, clip_words: Vec<u32>,')
+    h=h.replace('clips: Vec::new(),','clips: Vec::new(), clip_words: Vec::new(),')
+    h=h[:h.index('    fn acquire_clip(')]+(here/'clips.rs').read_text()+h[h.index('    fn upsert_record('):]
     for a,b in [('impl HudAnchor {','/// A solid or translucent'),('    fn sort_key(', '    fn words('),('    fn validate_rect(', '    fn base_part(')]:
         start=h.index(a)
         h=h[:start]+h[h.index(b,start):]
