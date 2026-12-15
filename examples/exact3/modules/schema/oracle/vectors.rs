@@ -31,6 +31,7 @@ fn main() {
     harvested_native();
     native_cases();
     manifest_cases();
+    parser_cases();
     let media = sample_media_schema();
     let pair = two_slice_schema();
     let mut names = vec!["", "alreadyCamel", "123-abc", "__", "a.b/é😄go", "a1", "a-1"];
@@ -681,4 +682,39 @@ fn manifest_cases() {
         vector("android_permissions",input,expected);
     }
     fs::remove_dir_all(app).unwrap();
+}
+
+include!("private.inc");
+#[path="reference.inc"] mod reference;
+use serde_json::Value;
+
+fn parser_cases() {
+    let id="local/scanner";
+    let check=|s:&str| {
+        let expected=reference::read(s,id).map(|(unit,uses)| {
+            let imports=uses.into_iter().map(|u|(u.path,u.names.into_iter().map(|n|(n.name,n.alias)).collect::<Vec<_>>())).collect::<Vec<_>>();
+            let defaults=unit.defaults.into_iter().map(|(k,v)|(k,v.into_iter().map(|(prop,v)|(prop,v.to_string())).collect::<Vec<_>>())).collect::<Vec<_>>();
+            serde_json::to_string(&(unit.schema,imports,defaults)).unwrap()
+        });
+        vector("parse_read",(id,s).ms_bytes(),expected)
+    };
+    check("type Code = {\n  value: string,\n  format: string,\n}\nmodule:\n  async decode(image: bytes) -> option<Code>\n");
+    check("use Code from \"local/barcode\"\n\nmodule:\n  stream scans: Code lossless(12)\n  value ready: boolean\n  view barcode-scanner:\n    prop paused: boolean = false\n    event scanned(code: Code)\n    command focus() once\n");
+    check("type Code = {value: string}\nmodule:\n  async broken() -> Missing\n");
+    check("use Code from \"local/scanner\"\nmodule:\n  async read() -> Code\n");
+    check("module:\n  requires media.camera\n  requires auth.redirect\n  present scan() -> string\n");
+    check("module:\n  requires auth.redirect\n  present scan() -> string\n");
+    for member in ["async read(value: Unknown) -> string","async read() -> string\n  async read() -> string",
+        "stream scans: string lossless(0)","view wrong:\n    command focus() twice","requires media.camera",
+        "stream read: int loss-tolerant(1)","stream read: number latest-value","stream read: bytes bogus(2)",
+        "stream read: string missing","view x-y:\n    event focus()\n    command focus() once",
+        "view x-y:\n    prop ok: boolean = true\n    command clear() replay-safe\n    event done()",
+        "async task(one: int, two: string[]) -> unit","value a: number[64]","value b: string?",
+        "async read(a: int, a: int) -> unit","async read", "async read(a: string", "async a() string",
+        "view x-y:\n    prop ok: int = false","view x-y:\n    command focus() twice","unknown thing",
+        "  value count: int","requires @@@","async 1no() -> unit"] {
+        check(&format!("module:\n  {member}\n"));
+    }
+    check("type Code = {value: string}\n");
+    check("hello\nmodule:\n  value ok: bool\n");
 }

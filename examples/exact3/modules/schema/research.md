@@ -218,3 +218,21 @@ remain weaker than Rust. File access uses the existing child helper, and
 base_accept returns only a boolean. Malformed JSON returns "invalid JSON"
 without the source position or the detailed serde_json reason. This limits
 the scope of the Apple claim even though the valid JSON projections agree.
+
+## Local module syntax
+
+The parser builds the same typed rows as the public document ABI, retaining
+line numbers for diagnostics, checking duplicate exports and collecting
+per-view defaults. The Contract dependency has no parser in this checkout.
+parse_type.lsrk and the header and field routines in parse.lsrk stand in
+for type, use and field parsing. The accepted subset includes named shapes,
+option and suffix lists, bounded lists, operations, grants, stream policies,
+views and replay types. It is not the full Contract grammar. Diagnostics for
+uncommon syntax, comments, positions in multiline types and invalid literal
+JSON can differ. Replace the stand-in when the dependency is published.
+The oracle compiles a byte-for-byte copy of the private reader, its Interface
+and the two identifier checks alongside the unmodified public crate. On the
+first replay 31/32 passed. Duplicate arguments get rejected by Contract's
+shape parser first, with the earlier field offset. After correcting the
+message all 32 passed. Full check reached 483 answers, 103 mutations and
+both unmodified suites. npm run check passed all 22 cap tests and ref-check.

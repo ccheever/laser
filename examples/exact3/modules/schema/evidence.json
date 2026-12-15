@@ -102,6 +102,13 @@
       "$LASER test $LANE_ROOT/scratch/schema/mutant.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/schema/mutant.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/schema/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/schema/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/schema/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/schema/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/schema/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/schema/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/schema/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/schema/mutant.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/schema/mutant.lsrk --json"
     ],
     "arms": [
@@ -109,8 +116,8 @@
       "native-asan-ubsan",
       "pilot"
     ],
-    "passed": 451,
-    "sha256": "c014ef56d981e376438d9fe9367dacc57ed79233488f3ccb669aec0b9d36796b",
+    "passed": 483,
+    "sha256": "cc5ebf17604d94d7c4ad80af5a6b3bc3c594470bc9698d90cd6d41fa75054fbf",
     "refused": {
       "pascal_slug\tvalue=c-32\tvalue=c": 22,
       "assemble_android_manifest\tif ms_contains_permission(base:, name:): continue\tif false: continue": 1,
@@ -207,10 +214,17 @@
       "apple_access\tif fallback:\tif false:": 1,
       "apple_access\tnot ms_scheme_ok(s:, p:) or ms_browser(s:, p:)\tnot ms_scheme_ok(s:, p:) or false": 4,
       "android_permissions\tif s.read_u32_le(p)==1 or not ms_has_string\tif s.read_u32_le(p)==1 and not ms_has_string": 2,
-      "android_permissions\tand not ms_permission_exists\tand ms_permission_exists": 2
+      "android_permissions\tand not ms_permission_exists\tand ms_permission_exists": 2,
+      "parse_read\tmodule has no exports\tmodule needs exports": 1,
+      "parse_read\ta stream needs positive capacity\ta stream needs fixed capacity": 1,
+      "parse_read\texpected once, replay-safe or coalesce-latest\texpected replay": 1,
+      "parse_read\twindow_ms\twindow_size": 1,
+      "parse_read\tincorrect module indentation\tbad indentation": 1,
+      "parse_read\tduplicate export\tduplicate symbol": 1,
+      "parse_read\tfirst declared at 1:\tfirst declared at 2:": 1
     }
   },
-  "source_sha256": "7abd92689c7795a78055d4e43843c10891144c9c718f40727be532f78fc7bd48",
+  "source_sha256": "b024398102d4a8231df5fa1189075dec885a282483f432c69400986788ea5ac3",
   "rung1": {
     "commands": [
       "$LASER verify $LANE_ROOT/scratch/schema/schema.lsrk --lean --target=native64 --json",
@@ -220,14 +234,14 @@
       "node $LANE_ROOT/laser/examples/exact3/modules/schema/oracle/wasm.js schema.wasm"
     ],
     "native64": {
-      "approved": 2971,
-      "residual": 1253
+      "approved": 3437,
+      "residual": 1442
     },
     "wasm32": {
-      "approved": 2971,
-      "residual": 1253
+      "approved": 3437,
+      "residual": 1442
     },
-    "wasm_passed": 451
+    "wasm_passed": 483
   },
   "integration": {
     "commands": [
@@ -238,47 +252,47 @@
     "scope": "partial overlay, unreplaced Rust bodies remain",
     "exact-module-schema": [
       "android::tests::distinct_fragments_sharing_a_path_both_merge_and_duplicates_merge_once",
-      "export::tests::seeded_invalid_declaration_is_refused",
-      "android::tests::fragments_join_the_application_and_permissions_precede_it",
       "export::tests::export_is_canonical_and_carries_operations_and_target_refusals",
-      "tests::codegen_emits_typed_swift6_kotlin_rust_ts_vocab_and_bsp_without_untyped_dicts",
-      "tests::kotlin_slice_files_declare_each_callback_handle",
-      "tests::reachable_types_follow_operations_callbacks_streams_and_shape_fields_in_declaration_order",
-      "tests::host_support_table_is_pure_source_derived_and_distinguishes_declared_refusals",
-      "tests::package_without_named_types_has_no_types_file",
-      "tests::closure_isolates_audio_slice_and_maplibre_provider_and_checks_e14_containment",
-      "tests::package_files_declare_each_type_once_and_each_slice_its_own_interface",
+      "android::tests::fragments_join_the_application_and_permissions_precede_it",
       "tests::a_slice_named_types_is_refused_only_beside_a_types_file",
+      "export::tests::seeded_invalid_declaration_is_refused",
+      "tests::closure_isolates_audio_slice_and_maplibre_provider_and_checks_e14_containment",
+      "tests::kotlin_slice_files_declare_each_callback_handle",
+      "tests::codegen_emits_typed_swift6_kotlin_rust_ts_vocab_and_bsp_without_untyped_dicts",
+      "tests::package_without_named_types_has_no_types_file",
+      "tests::package_files_declare_each_type_once_and_each_slice_its_own_interface",
+      "tests::host_support_table_is_pure_source_derived_and_distinguishes_declared_refusals",
+      "tests::reachable_types_follow_operations_callbacks_streams_and_shape_fields_in_declaration_order",
+      "tests::seeded_schema_validation_refuses_sync_main_reentrant_expansion_and_missing_binding",
       "tests::seeded_closure_refuses_store_profile_for_direct_only_module_and_defers_boot_prewarm",
       "tests::seeded_offline_preflight_refuses_bad_cert_missing_arm64_and_oversized_head",
-      "tests::seeded_schema_validation_refuses_sync_main_reentrant_expansion_and_missing_binding",
-      "tests::target_impl_digest_tracks_generated_bindings_not_tool_binary",
+      "tests::seeded_unreached_and_foreign_types_in_a_slice_file_are_refused",
       "tests::seeded_types_in_every_slice_file_are_refused_as_duplicates",
       "tests::slices_whose_names_normalize_alike_are_refused_naming_both",
-      "tests::seeded_unreached_and_foreign_types_in_a_slice_file_are_refused",
       "tests::single_slice_files_declare_exactly_the_types_their_slice_reaches",
-      "tests::target_schema_digest_isolates_unrelated_targets_and_slices",
+      "tests::target_impl_digest_tracks_generated_bindings_not_tool_binary",
       "tests::unknown_repeated_and_missing_slice_names_are_refused",
-      "local::tests::seeded_symlink_and_unlisted_package_cannot_supply_a_provider",
+      "tests::target_schema_digest_isolates_unrelated_targets_and_slices",
       "local::tests::imported_interfaces_are_validated_even_without_a_provider",
-      "local::tests::platform_dependencies_are_inputs_and_permissions_need_app_approval",
-      "local::tests::type_only_import_shares_the_contract_without_pulling_in_a_provider",
       "local::tests::seeded_ambiguous_identity_invalid_member_and_cycles_fail_at_the_source",
-      "local::tests::apple_receipt_includes_only_the_used_permission_purposes_and_schemes",
       "local::tests::removing_a_swift_dependency_preserves_the_remaining_pins",
+      "local::tests::type_only_import_shares_the_contract_without_pulling_in_a_provider",
+      "local::tests::seeded_symlink_and_unlisted_package_cannot_supply_a_provider",
+      "local::tests::platform_dependencies_are_inputs_and_permissions_need_app_approval",
+      "local::tests::apple_receipt_includes_only_the_used_permission_purposes_and_schemes",
       "local::tests::unused_implementations_stay_out_of_the_target_record_and_changed_libraries_require_rebuild",
       "local::tests::a_new_protocol_or_changed_destination_needs_a_new_native_release",
-      "local::tests::callback_schemes_are_disjoint_from_app_navigation",
       "local::tests::versioned_framework_aliases_are_local_and_part_of_the_receipt",
-      "local::tests::android_library_source_and_locks_are_selected_but_gradle_outputs_are_not"
+      "local::tests::android_library_source_and_locks_are_selected_but_gradle_outputs_are_not",
+      "local::tests::callback_schemes_are_disjoint_from_app_navigation"
     ],
     "exact-module-receipts": [
       "beta_roster::beta_roster_tests::seeded_decentralized_digest_pin_refuses_tampered_or_malformed_sha256",
       "tests::seeded_release_link_map_scanner_rejects_doubles_fixtures_agent_types_and_fixture_media",
       "tests::seeded_unverified_signer_or_non_baked_receipt_holds_head_promotion",
       "beta_roster::beta_roster_tests::locked_13_package_beta_roster_passes_with_six_attended_and_seven_unattended",
-      "beta_roster::beta_roster_tests::seeded_unwaived_extra_package_or_missing_web_refusal_is_refused",
-      "tests::b1_promotion_verifies_unattended_and_attended_digests_without_mutating_support_table"
+      "tests::b1_promotion_verifies_unattended_and_attended_digests_without_mutating_support_table",
+      "beta_roster::beta_roster_tests::seeded_unwaived_extra_package_or_missing_web_refusal_is_refused"
     ]
   }
 }
