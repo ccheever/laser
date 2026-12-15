@@ -6,7 +6,7 @@ use serde_json::Value as Json;
 use std::collections::{BTreeMap,BTreeSet};
 use cl_ffi::*;
 #[path="ty.rs"]
-mod wire;
+pub(crate) mod wire;
 #[path="schema.rs"]
 mod schema;
 use crate::projection::*;

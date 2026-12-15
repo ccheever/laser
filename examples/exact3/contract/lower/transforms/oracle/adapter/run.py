@@ -37,8 +37,6 @@ for path in here.glob('*.rs'):
         orig=target.read_text()
         tests=orig[orig.index('#[cfg(test)]'):] if '#[cfg(test)]' in orig else ''
         impl=path.read_text()
-        if path.stem=='native':
-            impl=orig[:orig.index('/// HTML')] + impl + orig[orig.index('/// The tag a module'):orig.index('#[cfg(test)]')]
         if path.stem=='native_typed':
             decl=orig[orig.index('/// What marks'):orig.index('pub(crate) fn declared')]
             impl=impl.replace('// DECLARATION',decl)

@@ -51,3 +51,11 @@ fn cl_tx_replay_used(data, rows, tags, expected: Slice[u8]) -> bool:
   for i in 0..<size:
     if dst[i]!=expected.read_u32_le(i*4): return false
   return true
+
+fn cl_tx_replay_attr(tag, name: Slice[u8], left: bool, expected: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,512]=fixed_new()
+  var rows: FixedArray[u32,1]=fixed_new()
+  if cl_native_leftover(tag:, name:)!=left: return false
+  let n=cl_native_refused(data: b"", rows: rows.as_slice().take(0), tag:, name:, edit dst: dst.as_mut_slice())
+  return n==expected.len and cl_same(a: dst.as_slice().take(n), b: expected)

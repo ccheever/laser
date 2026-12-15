@@ -37,3 +37,38 @@ pub fn tags<'a>(data:&mut Vec<u8>, nodes:impl Iterator<Item=&'a Node>)->Vec<u32>
         _=>add(data,b""),
     }).collect()
 }
+
+pub fn command(data:&mut Vec<u8>,view:&[Node],args:&[contract_syntax::Expr])->(bool,Vec<u32>,Vec<u32>,Vec<u32>){
+    use contract_syntax::Expr;
+    let mut fields=vec![];
+    let call=if let [Expr::Call(_,args,_)]=args{
+        for arg in args {
+            if let Expr::NamedArg(key,value,_)=arg{
+                fields.extend([add(data,key.as_bytes()),match &**value {Expr::Str(s,_)=>add(data,s.as_bytes()),_=>u32::MAX}]);
+            }
+        }
+        true
+    } else {false};
+    let mut nodes=vec![];
+    let mut attrs=vec![];
+    let mut stack=vec![(view,u32::MAX)];
+    while let Some((list,parent))=stack.pop(){
+        for n in list {
+            let at=u32::try_from(nodes.len()/3).unwrap();
+            let start=u32::try_from(attrs.len()).unwrap();
+            let id=match n {
+                Node::Element{tag,attrs:rows,..}=>{
+                    for a in rows{
+                        attrs.extend([add(data,a.name.as_bytes()),match &a.value{Expr::Str(s,_)=>add(data,s.as_bytes()),_=>u32::MAX}]);
+                    }
+                    add(data,tag.as_bytes())
+                }
+                Node::Each{..}=>u32::MAX-1,
+                _=>u32::MAX,
+            };
+            nodes.extend([id,parent,start]);
+            stack.extend(n.child_lists().map(|list|(list,at)));
+        }
+    }
+    (call,fields,nodes,attrs)
+}

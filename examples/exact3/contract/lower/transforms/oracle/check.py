@@ -30,6 +30,10 @@ def harvest():
         shutil.copyfile(path,src/path.name)
     ctor=(src/'asserts.rs').read_text().split('let mut l = ',1)[1].split('\n    };',1)[0]
     (src/'lowerer.rs').write_text(ctor+'\n}')
+    attrs=(src/'native.rs').read_text().split('#[cfg(test)]')[1].split('fn the_admission')[0]
+    names=re.findall(r'for name in \[(.*?)\]',attrs,re.S)
+    values=sorted(set(re.findall(r'"[^"]+"',''.join(names)))|{'"data-"','"gesture"','"hatch"','"unknown"','"focus"','"keydown"'})
+    (src/'attr_inputs.rs').write_text('['+','.join(values)+']')
     tests = (src/'native.rs').read_text().split('fn the_admission_is_lowercase_pcen')[1]
     (src/'inputs.rs').write_text('['+','.join(re.findall(r'"[^"]*"',tests))+']')
     env['TRANSFORM_VECTORS'] = str(work/'vectors.tsv')
@@ -45,6 +49,8 @@ def replay(raw):
         tag,*a=line.split('\t')
         if tag=='tag':
             test=f'cl_is_module_tag({lit(a[0])})=={a[1]}'
+        elif tag=='attr':
+            test=f'cl_tx_replay_attr(tag: {lit(a[0])}, name: {lit(a[1])}, left: {a[2]}, expected: {lit(a[3])})'
         elif tag=='type':
             test=f'cl_native_typed_fits(decl: {lit(a[0])}, ty: {lit(a[1])})=={a[2]} and cl_native_typed_receives(ty: {lit(a[1])}, decl: {lit(a[0])})=={a[3]}'
         elif tag=='case':
