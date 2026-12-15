@@ -29,7 +29,10 @@ claim the following paths. The review confirmed both group rows.
    `percentage.lsrk` under `vendor/layout/api/lengths/`. Use the group
    list in the aggregate. The geometry branch owns constructors,
    ratio transfer, clamps and traversal. Rust supplies tree getters and
-   layout API replies for visited nodes.
+   layout API replies for visited nodes. A read-only check at 49a000de2
+   selected each group's own rows where available, then filled the
+   remaining assignments from the root. This yielded 22 distinct paths,
+   exactly the set of Rust files under layout/grid.
 2. In `oracle/check.py` inside the geo.rs branch of integration, check
    that `gd_geometry_call` exists alongside `gd_item_bits`, append
    `layout/grid/src/geometry.rs` to `info["bypassed"]` and replace its

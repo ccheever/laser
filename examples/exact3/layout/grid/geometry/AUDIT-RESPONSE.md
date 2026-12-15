@@ -60,6 +60,18 @@ the style claim. Its equality check fails at `oracle/groups.py:44`.
 the missing K paths, and how to validate the union under R6. Only the
 lead can edit that inventory. The group has no partial or untouched row.
 
+## Isolated reproduction
+
+I compared the wire records with those at 49a000de2. Every original
+record remains. I replayed just the 55 additions on release Wasm,
+first on the unmodified join and then on each reviewer mutation.
+
+| Build | Mismatches among 55 additions | Observed difference |
+|---|---:|---|
+| Unchanged K | 0 | All Rust replies matched |
+| M12 | 2 | NaN minimum and maximum both returned success instead of diagnostic 1 |
+| M3 | 2 | Both extreme RTL examples returned Laser error 2 instead of coordinates |
+
 ## Additional mutation evidence
 
 The reviewer also classified M5 as equivalent. In limits.lsrk the final
@@ -73,3 +85,21 @@ Run `bash oracle/full/sample.sh` for the separate 40 seeds per production
 file. Each copy rebuilds the joined K and runs both committed corpora.
 See [evidence.json](evidence.json), the [sample](oracle/full/kmutate.tsv)
 and the [equivalence arguments](mutation-survivors.tsv).
+
+## Verified run
+
+A clean archive of ef9c98b41 passed `./check.sh build` with RUST_TREE
+unset and `./check.sh` with K 9d7587d8 and Rust 1.100.1 on Linux x86-64.
+The archive file hashes were unchanged. macOS was not run here.
+
+* 10,384 helper comparisons and 46,454 full calls matched. The
+  original 65 grid tests and 14 extra fixtures passed during capture.
+* The native replacement passed 65 grid tests and 181 block tests.
+  Four block tests were ignored. All 27 skipped-call controls failed
+  with the expected missing operation.
+* All 45 helper and 23 full mutation checks rejected the changed
+  programs. The first M12 mismatch was at zero-based vector 38,889.
+  M3 failed at 7,156. The other three substitutions failed at 7,159,
+  7,168 and 7,174. The two debug-check deletions failed at 896 and 897.
+* The independent kmutate run across the seven K sources rejected
+  273 of 280 changes. Seven were equivalent and none timed out.
