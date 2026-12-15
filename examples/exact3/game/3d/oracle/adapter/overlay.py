@@ -187,6 +187,8 @@ path = "lib.rs"
     lamp_list=registry([('look',key,name) for kind,key,name in entries if kind=='lamp'])
     admission(src,lamp_list.replace('mod bridge; mod values_data;','').replace('g3_native::g3_list(', 'g3_native::g3_lamp_list('))
     local.append('lamps.rs')
+    from effects.oracle.adapter.overlay import install as effects_install
+    local.extend(effects_install(src))
     for sub in ['3d/tests','3d/examples','sky/tests','terrain/tests','foliage/tests','3d/src/text']:
         for p in (tree/'game'/sub).rglob('*'):
             if p.is_file(): assert p.read_bytes()==(dest/p.relative_to(tree)).read_bytes()
@@ -218,6 +220,8 @@ def integrate(run,work,tree):
     from clusters.oracle.adapter.overlay import scenes,extras
     cluster_tests=scenes(run,work,game)
     cluster_tests["extra"]=extras(run,work,game)
+    from effects.oracle.adapter.overlay import scenes as glow
+    glow_entries=glow(run,work,game)
     counts={}
     for line in output.splitlines():
         if 'Running ' in line or 'Doc-tests ' in line:
@@ -267,7 +271,7 @@ def integrate(run,work,tree):
     cluster_tests["recordings"]=recordings(run,work,game)
     cluster_tests['example']=page(run,work,game)
     return dict(profile='release',packages=counts,receiver_dependents=dependents,shader_check=shader_check,
-                illuminance_tests=light_tests,clusters=cluster_tests,sun_tests=len(sun_tests),sun_entries=entries,
+                illuminance_tests=light_tests,clusters=cluster_tests,glow_entries=glow_entries,sun_tests=len(sun_tests),sun_entries=entries,
                 sun_development={key:debug_sun.count(key) for key in sorted(set(debug_sun))},
                 wire_cases=(game/'wire.bin').stat().st_size//192,
                 passed=sum(int(a) for a,b in results), ignored=sum(int(b) for a,b in results),

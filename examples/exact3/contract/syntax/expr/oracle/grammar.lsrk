@@ -82,6 +82,14 @@ pub fn cs_ex_case(src, expected: Slice[u8]) -> u32:
   for i in 0..<length:
     let op=side[4*i]
     if op!=0: effects[op-1]+=1
+    if op==3:
+      let reason=cs_tree_range(id: side[4*i+2], ranges: ranges.as_slice())
+      let edit_text=cs_tree_range(id: side[4*i+3], ranges: ranges.as_slice())
+      let content=buf.as_slice()
+      let first=content.tail(reason.start)
+      let second=content.tail(edit_text.start)
+      if base_compare(a: first.take(reason.end-reason.start), b: b"write `case _ =>` for the default match arm")!=0: return 60
+      if base_compare(a: second.take(edit_text.end-edit_text.start), b: b"case _")!=0: return 61
   for i in 0..<5:
     if effects[i]!=expected.read_u32_le(cursor): return 50+i
     cursor+=4

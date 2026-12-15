@@ -49,3 +49,4 @@ viewport.lsrk
 ../vendor/engine/core_plan/bytecode/domains.lsrk
 ../vendor/engine/core_plan/bytecode/queries.lsrk
 wake.lsrk
+kinds.lsrk

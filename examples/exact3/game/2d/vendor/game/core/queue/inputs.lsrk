@@ -43,13 +43,15 @@ fn gc_queue_header(edit dst: Slice[u8], now: u64, tag: u32) -> u32:
 
 @export_abi
 pub fn gc_sim_set_args(edit dst: Slice[u8], now: u64, same_type: bool, encoded: Slice[u8]) -> u32:
-	if not same_type or as_u64(encoded.len)+17>as_u64(dst.len): return GC_QUEUE_INVALID
+	let size=gc_queue_frame_loan(message: false, topic: 0, payload: encoded.len)
+	if not same_type or size==0 or size>dst.len: return GC_QUEUE_INVALID
 	let p=gc_queue_header(edit dst:, now:, tag: 4)
 	return gd_bytes(edit dst:, at: p, src: encoded, text: false)
 
 @export_abi
 pub fn gc_sim_send(edit dst: Slice[u8], now: u64, topic, payload: Slice[u8]) -> u32:
-	if as_u64(topic.len)+as_u64(payload.len)+21>as_u64(dst.len) or not gd_utf8(topic): return GC_QUEUE_INVALID
+	let size=gc_queue_frame_loan(message: true, topic: topic.len, payload: payload.len)
+	if size==0 or size>dst.len or not gd_utf8(topic): return GC_QUEUE_INVALID
 	let p=gc_queue_header(edit dst:, now:, tag: 5)
 	let tail=gd_bytes(edit dst:, at: p, src: topic, text: false)
 	return gd_bytes(edit dst:, at: tail, src: payload, text: false)
@@ -105,3 +107,75 @@ pub fn gc_sim_inject_input_fault(fault: u32) -> u32:
 @export_abi
 pub fn gc_queue_content(registered: bool) -> u32:
 	return gc_content_gate(registered:, supplied: true, source: true, start: true, found: true, arguments: false, edit_request: true)
+
+// A game's value table is opaque here. Actions 1 and 2 request its
+// encoding, respectively with ordinary decode and the debug bypass.
+@export_abi
+pub fn gc_queue_args_request(same_type, keep_given: bool) -> u32:
+	if not same_type: return GC_QUEUE_DECODE
+	if keep_given: return 2
+	return 1
+
+// Handles 0..n are the old loan. Handle n is the unpublished value.
+// Build the entire new order without taking ownership of any host address.
+fn gc_queue_insert(edit handles: Slice[u32], count, at: u32) -> bool:
+	facets fuel
+	if at>count or count>=handles.len: return false
+	for i in 0..<at: handles[i]=i
+	handles[at]=count
+	for i in at..<count: handles[i+1]=i
+	return true
+
+record GcQueuePublication:
+	status: u32
+	events: u32
+	arguments: u32
+	refresh: bool
+	trace: bool
+
+// A failed provider completion or short loan publishes neither table.
+// Bypassing decode still inserts the opaque handle at the argument rank.
+@export_abi
+pub fn gc_queue_publish(completion: u32, at: u64, ticks: Slice[u64], tags: Slice[u8], queued: u32, argument, bypass, active: bool, seed: u8, edit events: Slice[u32], edit args: Slice[u32]) -> GcQueuePublication:
+	var plan=GcQueuePublication(status: completion, events: 0, arguments: 0, refresh: false, trace: false)
+	if completion!=0: return plan
+	plan.status=GC_QUEUE_INVALID
+	let rank=gc_queue_position(ticks:, tags:, tick: at)
+	let before=as_u32(rank>>32)
+	if argument and (before>queued or queued>=args.len): return plan
+	let position=as_u32(rank&4294967295)
+	if not gc_queue_insert(edit handles: events, count: ticks.len, at: position): return plan
+	if argument:
+		let _=gc_queue_insert(edit handles: args, count: queued, at: before)
+		plan.arguments=queued+1
+	plan.events=ticks.len+1
+	plan.refresh=not bypass
+	plan.trace=not bypass and (active or seed==1)
+	plan.status=0
+	return plan
+
+// History supplies the debug selector. Only the matching operation is
+// faulted. The restore and checkpoint selectors stay with History.
+@export_abi
+pub fn gc_queue_reuse(seed: u8) -> bool:
+	return seed==6
+
+@export_abi
+pub fn gc_queue_skip_release(seed: u8) -> bool:
+	return seed==4
+
+// Request the exact framing loan after the game has supplied its bytes.
+// Widen before adding the two length words and the common event header.
+@export_abi
+pub fn gc_queue_frame_size(message: bool, topic, payload: u32) -> u64:
+	let args=as_u64(payload)+17
+	if not message: return args
+	return args+4+as_u64(topic)
+
+// The writer reserves the all-ones word for a refused frame. Refuse an
+// unrepresentable result before requesting storage from the provider.
+@export_abi
+pub fn gc_queue_frame_loan(message: bool, topic, payload: u32) -> u32:
+	let size=gc_queue_frame_size(message:, topic:, payload:)
+	if size>=4294967295: return 0
+	return as_u32(size)

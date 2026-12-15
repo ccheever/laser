@@ -33,3 +33,26 @@ PY
     cmp ../matches.bin matches.bin
     cmp ../branches.bin branches.bin
 )
+(
+    set -euo pipefail
+    source "$src/oracle/compile.sh"
+    motion=$(find "$CARGO_TARGET_DIR/release" -name 'libexact_motion-*.rlib' -print | sort | head -1)
+    mkdir repair_probe
+    cp -R "$RUST_TREE/contract/syntax/src" repair_probe/stock
+    cp -R work/contract/syntax/src repair_probe/installed
+    cd repair_probe
+    echo 'fn main() { cs_repair::parser::repair_samples() }' > driver.rs
+    for target in stock installed; do
+        cat "$group_src/oracle/repair_probes.rs" >> "$target/parser.rs"
+        rustc --edition 2024 -C panic=abort --crate-name cs_repair --crate-type rlib \
+            "$target/lib.rs" "${deps[@]}" --extern "exact_motion=$motion" -L "$here" \
+            --extern "syntax_ffi=$here/libsyntax_ffi.rlib" -o "$target/libcs_repair.rlib"
+        rustc --edition 2024 -C panic=abort driver.rs "${deps[@]}" -L "$here" \
+            --extern "cs_repair=$target/libcs_repair.rlib" -o "$target/run"
+        "$target/run" > "$target/answers"
+    done
+    cmp stock/answers installed/answers
+    test "$(grep -c '^optional ' stock/answers)" = 10
+    test "$(grep -c '^attribute ' stock/answers)" = 108
+    echo "10 optional rewrites, 108 attribute ends matched"
+)

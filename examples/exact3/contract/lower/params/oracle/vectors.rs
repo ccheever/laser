@@ -12,6 +12,7 @@ fn names(id: &str, p: &str) {
     );
 }
 fn main() {
+    audit_edges();
     indices();
     resolver();
     declarations();
@@ -328,6 +329,8 @@ mod vars {
             run(s, 0);
         }
         for (s, x) in [
+            ("xvar(--ink)", 0),
+            (" var(--ink)", 0),
             ("var(--", 1),
             ("var(", 1),
             ("var(--ink,", 1),
@@ -838,6 +841,8 @@ fn declarations() {
                 ("priority", "1"),
                 ("priority", "2"),
                 ("priority", "1.5"),
+                ("priority", "4"),
+                ("priority", "-1"),
                 ("range", "0..40"),
             ] {
                 cases.push(vec![(k, v)]);
@@ -994,5 +999,48 @@ fn projections() {
             })
             .collect();
         println!("filter\t{kinds}\t{}", words(&indices));
+    }
+}
+
+fn audit_edges() {
+    for (full, value, name, ids) in [
+        ("a#foo", "param.f00000000.foo.bar", "foo", vec![]),
+        ("a#Card.r", "", "a#Card.r", vec!["a#Card"]),
+        ("a#foo", "t", "foo", vec!["a#foo"]),
+        ("a#foo", "t", "foo", vec![""]),
+        ("a#foo", "t", "a#foo", vec![]),
+        ("a#Card.r", "", "Card.r", vec![]),
+        ("a#Card.r", "", "", vec![]),
+        ("a#.x", "t", ".x", vec![]),
+        ("a#C.x", "\0", "C.x", vec![]),
+    ] {
+        let mut p = token("a#Card", "r");
+        p.full = full.into();
+        p.token = value.into();
+        p.param.default = "4px".into();
+        let ps = [p];
+        let components: Vec<_> = ids.iter().map(|s| s.to_string()).collect();
+        let index = params::Resolver::new(&ps, &components);
+        let outcome = |r: Result<&params::ParamToken, contract_lower::LowerError>| match r {
+            Ok(p) => (0, ps.iter().position(|t| std::ptr::eq(t,p)).unwrap() as u32, String::new()),
+            Err(e) => (match e.id {
+                "forma-param-unknown" => 1,
+                "forma-param-ambiguous" => 3,
+                _ => unreachable!(),
+            }, u32::MAX, e.message)
+        };
+        let answer = outcome(index.resolve(name));
+        assert_eq!(answer, outcome(params::resolve(&ps, &components, name)));
+        let (status, ordinal, msg) = answer;
+        let data = pairs(&[(full, value)].into_iter().chain(ids.iter().map(|s| (*s, ""))).collect::<Vec<_>>());
+        println!("resolve\t{data}\t{}\t{status}\t{ordinal}\t{}\t{}", hex(name), hex(&msg), index.names_a_param(name) as u32);
+    }
+    for word in ["pa", "p", "par", "para", "param", "param.", "param.f", "pb"] {
+        let mut p = token("a#C","x");
+        p.token = word.into();
+        for s in ["param.foo", "éparam.fooparam.🦀"] {
+            let expected=params::shown(s,std::slice::from_ref(&p));
+            println!("shown\t{}\t{}\t{}",hex(s),pairs(&[(word,"a#C.x")]),hex(&expected));
+        }
     }
 }

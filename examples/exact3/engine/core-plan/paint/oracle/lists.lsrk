@@ -115,3 +115,12 @@ pub fn test_cp_paint_anim_short_stop() -> bool:
 	if cp_paint_anim_entry(data: data.as_slice(), start: 0)!=0: return false
 	if cp_anim_list_is_exit(b"\x01\x00"): return false
 	return not cp_anim_list_equal(a: b"\x01\x00", b: b"\x01\x00")
+
+@export_abi
+pub fn test_cp_paint_shadow_inset() -> bool:
+	var layer: FixedArray[u8,26]=fixed_new()
+	layer[0]=1
+	layer[25]=1
+	if cp_shadow_list_layers(layer.as_slice())!=1: return false
+	layer[25]=2
+	return cp_shadow_list_layers(layer.as_slice())==CP_PAINT_MISSING

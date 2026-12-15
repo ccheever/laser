@@ -24,7 +24,7 @@ with tempfile.TemporaryDirectory(dir=target) as tmp:
         dst.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(src, dst)
     shutil.copyfile(root / "order", work / "order")
-    shutil.copytree(root / "oracle", work / "oracle")
+    shutil.copytree(root / "oracle", work / "oracle", dirs_exist_ok=True)
     subprocess.run([sys.executable, "-B", "oracle/check.py", "mutate"], cwd=work, check=True)
     d = work / ".mutation"
     # Only this diagnostic copy logs entries. Run the same test driver
