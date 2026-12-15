@@ -9,16 +9,16 @@
     "cargo test --offline --locked -p exact-layout-corpus --test flex_draw_removals -- --ignored --nocapture --test-threads=1"
   ],
   "native": {
-    "approved": 5992,
-    "total": 7857,
-    "residual": 1865
+    "approved": 7227,
+    "total": 9425,
+    "residual": 2198
   },
   "owner": {
     "approved": 9,
     "total": 21,
     "residual": 12
   },
-  "sha256": "77c427a31042a438b01fc792e22daace40928b8a76e2507a088e28f8b3ea0549",
+  "sha256": "1f9e49915743f2ba875556a42abaf3fc12b2a0c91c0ea3349bedacd85081f47c",
   "inline": {
     "producers": 15,
     "lean": {
@@ -26,37 +26,6 @@
       "total": 1730,
       "residual": 489
     }
-  },
-  "added_input": {
-    "layout/parity/replaced-clamp-contexts.tsv": "29915b1749e6785e2249fda3e010afc97dca9d18c20ca428b77589a1905121b9"
-  },
-  "flex_rule_removals": {
-    "exit": 101,
-    "passed": 0,
-    "expected": 54,
-    "seen": [
-      "cross-auto-margins",
-      "main-auto-margins"
-    ]
-  },
-  "flex_draw_removals": {
-    "exit": 0,
-    "passed": 1,
-    "expected": 12,
-    "seen": [
-      "center-larger-half",
-      "distributed-toward-zero",
-      "factor-bound",
-      "factor-sum-single-precision",
-      "reversed-from-start",
-      "share-css-order",
-      "share-product-first",
-      "share-single-precision",
-      "share-toward-zero",
-      "shrink-weight-single-precision",
-      "stack-share-from-first",
-      "weights-left-subtracted"
-    ]
   },
   "missing_anchors": {
     "static-baseline": {
@@ -119,5 +88,36 @@
       "hits": 0,
       "source": "let mut border = item.metrics.clamp(0, value);"
     }
+  },
+  "added_input": {
+    "layout/parity/replaced-clamp-contexts.tsv": "29915b1749e6785e2249fda3e010afc97dca9d18c20ca428b77589a1905121b9"
+  },
+  "flex_rule_removals": {
+    "exit": 101,
+    "passed": 0,
+    "expected": 54,
+    "seen": [
+      "cross-auto-margins",
+      "main-auto-margins"
+    ]
+  },
+  "flex_draw_removals": {
+    "exit": 0,
+    "passed": 1,
+    "expected": 12,
+    "seen": [
+      "center-larger-half",
+      "distributed-toward-zero",
+      "factor-bound",
+      "factor-sum-single-precision",
+      "reversed-from-start",
+      "share-css-order",
+      "share-product-first",
+      "share-single-precision",
+      "share-toward-zero",
+      "shrink-weight-single-precision",
+      "stack-share-from-first",
+      "weights-left-subtracted"
+    ]
   }
 }
