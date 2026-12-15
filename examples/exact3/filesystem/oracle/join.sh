@@ -1,5 +1,2 @@
 set -eu
-while read -r name; do
-    cat "$name.lsrk"
-    echo
-done < order > "$TMPDIR/fs.lsrk"
+python3 oracle/join.py "$@" > "$TMPDIR/fs.lsrk"

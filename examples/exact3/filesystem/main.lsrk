@@ -76,8 +76,7 @@ pub fn fs_step(edit session: FsSession, line: Slice[u8], log: Slice[u64], edit b
 			session.base=0
 		return io
 	var js: Arena[FsNode]=arena_new(0)
-	let raw=fs_text(edit io:, edit b:, s: line)
-	let input=fs_parse(edit io:, edit b:, edit js:, p: raw)
+	let input=fs_document(edit io:, edit b:, edit js:, s: line)
 	if io.err!=0: return io
 	let op=fs_str(b:, js:, obj: input, key: b"op")
 	let get=fs_eq(b:, p: op, s: b"get")
