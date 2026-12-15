@@ -294,6 +294,39 @@ def boundaries():
 """
 
 
+def label_test(i,r,literal):
+    data=r["label"].encode()
+    n=len(data)
+    return f"""pub fn test_at_selection_{i}() -> bool:
+	facets fuel
+	var slot: FixedArray[u32, 2]=fixed_new()
+	var word: FixedArray[u8, {n+1}]=fixed_new()
+	slot[0]=712
+	slot[1]=789
+	word[{n}]=83
+	if at_selection_style_label(id: {r['label_id']}, edit slot: slot.as_mut_slice(), edit dst: word.as_mut_slice().take_mut({n-1}))!=-{n}: return false
+	if slot[0]!=712: return false
+	if at_selection_style_label(id: {r['label_id']}, edit slot: slot.as_mut_slice(), edit dst: word.as_mut_slice().take_mut({n}))!={n}: return false
+	return slot[0]=={r['slot']} and slot[1]==789 and word[{n}]==83 and word.as_slice().eq_at(0,{literal(data.hex())})
+"""
+
+
+def label_comparison(r):
+    data=r["label"].encode()
+    n=len(data)
+    code=r["label_id"]
+    return [f"uint32_t slot[]={{712,789}};uint8_t dst[{n+1}];memset(dst,83,sizeof dst);",
+            "LaserMutSliceU32 result={slot,1};",
+            f"LaserMutSliceU8 output={{dst,{n}}};",
+            "uint32_t invalid[]={256,65535,65537,65610,65613,UINT32_MAX};",
+            "for(int k=0;k<6;k++)if(laser_at_selection_style_label(invalid[k],result,output,&end)||end)return 1;",
+            f"if(laser_at_selection_style_label({code},(LaserMutSliceU32){{slot,0}},output,&end)||end)return 1;",
+            f"for(int k=0;k<{n};k++)if(laser_at_selection_style_label({code},result,(LaserMutSliceU8){{dst,k}},&end)||end!=-{n})return 1;",
+            f"for(int k=0;k<={n};k++)if(dst[k]!=83)return 1;",
+            f"if(slot[0]!=712||laser_at_selection_style_label({code},result,output,&end)||end!={n})return 1;",
+            f"if(slot[0]!={r['slot']}||slot[1]!=789||memcmp(dst,{c_bytes(data)},{n})||dst[{n}]!=83)return 1;"]
+
+
 def stamp_edges():
     # Three nodes in a chain. Bindings start at 0, 1 and 3 so adding a
     # local ordinal to the row start cannot be confused with subtracting.
@@ -334,6 +367,11 @@ def stamp_edges():
     check(0)
     lines.append("sites[38]=nodes[33]=0;bindings[25]=174;")
     check(0)
+    # Move the parent's first binding away from the value of the
+    # preceding node's child mark. Keep the selected second row.
+    lines.append("nodes[17]=2;nodes[46]=2;nodes[50]=1;")
+    check(0)
+    lines.append("nodes[17]=1;nodes[46]=1;nodes[50]=2;")
     lines.append("bindings[25]=87;job[2]=2;")
     check(0,0)
     lines.append("job[2]=0;bindings[37]=87;bindings[39]=12;bindings[47]=1;")

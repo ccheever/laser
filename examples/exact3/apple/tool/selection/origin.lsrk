@@ -49,15 +49,25 @@ fn at_origin_emit(code: u32, name: Slice[u8], edit dst: Slice[u8]) -> i64:
 	for i in 0..<4: dst[i]=as_u8(split>>(i*8))
 	return pos
 
+@export_abi
+pub fn at_selection_opener_text(code: u32, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var n: i64=0
+	if code==0: n=at_registry_add(at: 0, part: b"exact_origin_view_open_clocked", edit dst:)
+	if code==1: n=at_registry_add(at: 0, part: b"exact_origin_view_open_wall", edit dst:)
+	if code==2: n=at_registry_add(at: 0, part: b"exact_origin_view_open_monotonic", edit dst:)
+	if code==3: n=at_registry_add(at: 0, part: b"exact_origin_view_open", edit dst:)
+	if n>as_i64(dst.len): return -n
+	return n
+
 // Return the header declaration and Swift binding as a split byte pair.
 @export_abi
 pub fn at_selection_origin_suffix(wall, elapsed: bool, edit dst: Slice[u8]) -> i64:
 	facets no_gc, fuel
 	let code=at_selection_opener(wall:, elapsed:)
-	if code==0: return at_origin_emit(code:, name: b"exact_origin_view_open_clocked", edit dst:)
-	if code==1: return at_origin_emit(code:, name: b"exact_origin_view_open_wall", edit dst:)
-	if code==2: return at_origin_emit(code:, name: b"exact_origin_view_open_monotonic", edit dst:)
-	return at_origin_emit(code:, name: b"exact_origin_view_open", edit dst:)
+	var name: FixedArray[u8, 32]=fixed_new()
+	let n=at_selection_opener_text(code:, edit dst: name.as_mut_slice())
+	return at_origin_emit(code:, name: name.as_slice().take(as_u32(n)), edit dst:)
 
 // A complete recipe supplies the constructor and zero or two Cargo
 // arguments. NUL separates fields. The borrowed result has no terminator.

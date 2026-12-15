@@ -189,9 +189,15 @@ fn required_rows(required: &RequiredLinks) -> Vec<&'static str> {
 }
 
 pub(crate) fn opener(entries: ClockEntries) -> &'static str {
-    let names = ["exact_origin_view_open_clocked", "exact_origin_view_open_wall",
-                 "exact_origin_view_open_monotonic", "exact_origin_view_open"];
-    names[crate::at_bridge::at_selection_opener(entries.wall, entries.elapsed).expect("K opener") as usize]
+    static OPENERS: [std::sync::OnceLock<String>;4]=[const {std::sync::OnceLock::new()};4];
+    let code=crate::at_bridge::at_selection_opener(entries.wall, entries.elapsed).unwrap();
+    let mut raw=[0;32];
+    let n=crate::at_bridge::at_selection_opener_text(code,&mut raw).unwrap();
+    assert!(n>0);
+    let bytes=&raw[..n as usize];
+    let text=OPENERS[code as usize].get_or_init(||String::from_utf8(bytes.to_vec()).unwrap());
+    assert_eq!(text.as_bytes(),bytes);
+    text
 }
 
 fn emit_registry(

@@ -670,3 +670,14 @@ plan_each_code as the decoded input path. The result counts u32 words
 in table, field, row order. PLAN_NONE means short output or malformed
 columns. The caller retains the input and output loans. The temporary
 cells, descriptors and range arena end with the call.
+
+### Clock and style spellings
+
+at_selection_opener_text takes a code from at_selection_opener and a
+writable byte loan. at_selection_style_label takes a schema bit or the
+sparse pan, height drag or transform drag ID, one writable word and a
+byte loan. It returns the dense slot in the word. In both functions zero
+rejects an unknown ID or missing slot, a negative length requests more
+space and a positive length publishes exact UTF-8 bytes without a
+terminator. Discard unpublished bytes. The adapter interns only K output
+and compares every later call with its stored bytes.

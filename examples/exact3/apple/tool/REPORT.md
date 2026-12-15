@@ -14,10 +14,9 @@ exactly once across 34 groups in prerequisite order.
 | 3 | 0 | 0 |
 | 4 | 0 | 0 |
 
-Five source files are complete at rung 2. They cover control_hooks.rs,
-gesture_hooks.rs, selection/fields.rs, selection/canvas.rs and catalogue_remote.rs. Selection.rs
-is partial at rung 2. Counting the full file length does not imply all its code has
-moved. The lead has 25 paths and 9,676 lines across three tables. The
+Six source files are complete at rung 2. They cover control_hooks.rs,
+gesture_hooks.rs, selection/fields.rs, selection/canvas.rs, selection.rs
+and catalogue_remote.rs. The lead has 25 paths and 9,676 lines across three tables. The
 other 249 paths and 107,990 lines are assigned to 31 open groups, 19
 marked ready. The windows and origin handoffs are in PLAN.md. Diagnostics, symbols and seeds have implementations.
 Admission can use the haptics completion in PLAN.md. Catalogue can begin
@@ -29,8 +28,8 @@ on catalogue and argument selection, SDUI and row raster hooks.
 
 Including the remote catalogue, 251 files and 111,877 lines remain at rung 0. The
 seed_patches.rs slice accounts for one file and 189 lines at rung 1.
-The 22 paths at rung 2 cover 5,600 lines, including ten complete
-files, eleven replayed test files and one partial file.
+The 22 paths at rung 2 cover 5,600 lines, including eleven complete
+files and eleven replayed test files.
 Rungs 3 and 4 remain empty. All six cases of image_hit_selection_tests.rs and both
 cases of registry_selection_tests.rs are replayed. Both account tests
 and the six border inputs ran through K in the joined archive. All six
@@ -38,11 +37,10 @@ suspension inputs were replayed with the baseline failure below.
 
 ## Current checks on 335a4d45
 
-The five build commands before catalogue passed. The combined build includes 237
-sources and all 97 editable shared records. The later code range build
-passed 4,735 selection checks per native arm and on Wasm. Lean approved
-8,262 of 13,240 joined sites. The five linked filters passed 158 tests.
-See targeted_code_pairs in selection/evidence.json.
+The combined archive includes 238 sources and all 97 editable shared
+records. The later spelling build passed 4,994 selection checks per native arm and on Wasm. Lean approved
+8,279 of 13,265 joined sites. The five linked filters passed 158 tests.
+See targeted_names in selection/evidence.json.
 The separate controls check matched 240 vectors and 127 plans per
 target, one million generated events and one million handler lists.
 It rejected all nine directed changes, 87 of 88 automatic changes
@@ -718,3 +716,25 @@ result to 417 refused of 432 changes with no timeout. Fourteen surviving
 changes have equivalence arguments in selection/mutation-survivors.tsv.
 One addition-to-subtraction change in the parent binding lookup on
 line 61 still passed. See targeted_linkgate and targeted_stamp8.
+
+## Selection labels and clock opener text
+
+The combined run with catalogue_remote kept the five linked passes
+for 158 tests and caught 109 disabled calls. Diagnostics and symbols
+failed again. See joined-update6-catalogue.json.
+
+The subsequent spelling build kept 4,729 rows and added 259 exact
+comparisons. It passed 4,994 checks on each native arm and on Wasm.
+The first joined attempt failed with KeyError 'style_label' because
+the new helper was visible outside its module. Restricting that visibility
+to the private probe restored the overlay census. All 84 attempts to
+restore Rust bodies were rejected. The five linked filters passed 158
+tests. All 111 bypasses were detected. The probe saw 12,789 style label
+calls and eight opener spelling calls. The selection catalogue sweep
+refused 109 of 117 changes. All eight survivors have pinned schema
+arguments in selection/mutation-survivors.tsv.
+
+Selection.rs is complete at rung 2. Two unchanged accessors return flags
+from K and four calls forward arguments and results. The inline Rust
+test stays unchanged. This does not cover every ignored platform test
+or resolve the failures in the combined check.

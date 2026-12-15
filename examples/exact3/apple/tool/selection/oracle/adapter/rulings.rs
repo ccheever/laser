@@ -70,8 +70,17 @@ pub(crate) fn style_refusals_for_product(plan:&exact_plan::Plan,tier:bool,canvas
     let mut out=vec![0;(answers.len()+plan.nodes.len())*2+handles.len()];
     let used=crate::at_bridge::at_selection_style_rows(&v.nodes,&v.bindings,&plan.code,&v.spans,&v.text,
         &scope,&pan,&answers,&jobs,&handles,tier,canvas,&mut out).unwrap();
-    out[..used as usize].chunks_exact(2).map(|q|(q[0],match q[1] {
-        65536=>"pan",65611=>"heightDragFor",65612=>"transformDragFor",
-        id=>at_views::STYLE_LABELS[id as usize]
-    })).collect()
+    out[..used as usize].chunks_exact(2).map(|q|(q[0],style_label(q[1]))).collect()
+}
+
+fn style_label(id:u32)->&'static str {
+    static LABELS:[std::sync::OnceLock<String>;259]=[const {std::sync::OnceLock::new()};259];
+    let mut slot=[u32::MAX];
+    let mut raw=[0;128];
+    let n=crate::at_bridge::at_selection_style_label(id,&mut slot,&mut raw).unwrap();
+    assert!(n>0);
+    let bytes=&raw[..n as usize];
+    let label=LABELS[slot[0] as usize].get_or_init(||String::from_utf8(bytes.to_vec()).unwrap());
+    assert_eq!(label.as_bytes(),bytes);
+    label
 }

@@ -78,6 +78,12 @@ def test_lines(i,r,literal):
         flags=f"wall: {str(r['wall']).lower()}, elapsed: {str(r['elapsed']).lower()}"
         out=suffix(r)
         lines.append(f"\tif at_selection_opener({flags})!={OPENERS.index(r['opener'])}: return false")
+        name=r["opener"].encode()
+        token=OPENERS.index(r["opener"])
+        lines.extend([f"\tvar word: FixedArray[u8, {len(name)+1}]=fixed_new()",
+                      f"\tword[{len(name)}]=19",
+                      f"\tif at_selection_opener_text(code: {token}, edit dst: word.as_mut_slice().take_mut({len(name)}))!={len(name)}: return false",
+                      f"\tif word[{len(name)}]!=19 or not word.as_slice().eq_at(0,{literal(name.hex())}): return false"])
         expr=f"at_selection_origin_suffix({flags}, edit dst: dst.as_mut_slice())"
     else:
         f,k=r["facts"],r["mode"]
@@ -104,6 +110,14 @@ def comparison(r):
         from link_tests import OPENERS
         args=f"{int(r['wall'])},{int(r['elapsed'])}"
         lines.append(f"if(laser_at_selection_opener({args},&id)||id!={OPENERS.index(r['opener'])})return 1;")
+        name=r["opener"].encode()
+        token=OPENERS.index(r["opener"])
+        n=len(name)
+        lines.extend([f"uint8_t word[{n+1}];memset(word,19,sizeof word);",
+                      f"if(laser_at_selection_opener_text(4,(LaserMutSliceU8){{word,{n}}},&end)||end)return 1;",
+                      f"for(int k=0;k<{n};k++)if(laser_at_selection_opener_text({token},(LaserMutSliceU8){{word,k}},&end)||end!=-{n})return 1;",
+                      f"for(int k=0;k<={n};k++)if(word[k]!=19)return 1;",
+                      f"if(laser_at_selection_opener_text({token},(LaserMutSliceU8){{word,{n}}},&end)||end!={n}||word[{n}]!=19||memcmp(word,{c_bytes(name)},{n}))return 1;"])
         fn=f"laser_at_selection_origin_suffix({args},"
         out=suffix(r)
         short=-len(out)
