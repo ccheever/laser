@@ -297,3 +297,64 @@ fn audit_heap_prefix() -> bool:
 	pairs[2]=4
 	if not kin_sift(edit pairs: pairs.as_mut_slice(), root: 0, size: 1): return false
 	return pairs.at(0)==3 and pairs.at(2)==4
+
+fn audit_turning() -> bool:
+	let z=gm_v3_zero()
+	let x=GMV3(x: 1.0, y: 0.0, z: 0.0)
+	let y=gm_v3_y()
+	let axis=GMV3(x: 0.0, y: 0.0, z: 1.0)
+	let n=GMV3(x: 1.0, y: 1.0, z: 0.0)
+	let signed=GMV3(x: 0.0, y: f32_from_bits(0x80000000), z: 0.0)
+	if f32_to_bits(kin_toward(x: signed.y, to: z.y))!=0x80000000: return false
+	if f32_to_bits(kin_flat(v: GMV3(x: 1.0, y: f32_from_bits(0x7f800000), z: 0.0), plane: z).x)!=0x3f800000: return false
+	if not gm_v3_eq(a: kin_turned(v: x, n: x, plane: z), b: x): return false
+	if not gm_v3_eq(a: kin_turned(v: x, n: y, plane: axis), b: x): return false
+	if not gm_v3_eq(a: kin_turned(v: x, n: n, plane: y), b: axis) and not gm_v3_eq(a: kin_turned(v: x, n: n, plane: y), b: gm_v3_neg(axis)): return false
+	if (f32_to_bits(kin_turned(v: x, n: n, plane: z).y)&0x80000000)==0: return false
+	if kin_blocking(dir: x, normal: y, length: 1.0, distance: 0.5, skin: 0.5, depth: 0.25, room: 1.0).stop!=1: return false
+	if f32_to_bits(kin_blocking(dir: x, normal: y, length: 1.0, distance: 0.0, skin: 0.5, depth: 0.25, room: 1.0).room)!=0x3e800000: return false
+	if f32_to_bits(kin_push(push: signed, normal: x, plane: z, depth: 0.0, off: 0.0).y)!=0x80000000: return false
+	if not kin_commit_direct(start: z, end: x, room: 1.0, unrounded: false): return false
+	return gm_v3_eq(a: kin_crease(v: y, m: x, n: x), b: y)
+
+fn audit_cast(s: KinSlide, hit: bool, normal: GMV3) -> KinSlide:
+	return kin_slide(state: s, plane: gm_v3_zero(), answer: normal, distance: 0.25, room: 1.0, least: 0.01, cosine: 0.5, found: hit, step: false, loose: false, unrest: false, no_slide: false)
+
+fn audit_wall() -> bool:
+	let z=gm_v3_zero()
+	let y=gm_v3_y()
+	let x=GMV3(x: 1.0, y: 0.0, z: 0.0)
+	let slope=GMV3(x: 1.0, y: 1.0, z: 0.0)
+	var s=kin_slide_new(start: z, motion: x, plane: z, across: true)
+	if s.across!=1: return false
+	s=audit_cast(s:, hit: false, normal: z)
+	s=audit_cast(s:, hit: true, normal: y)
+	if s.action!=2 or s.stage!=2: return false
+	if audit_cast(s:, hit: false, normal: z).action!=1: return false
+	s.across=0
+	if audit_cast(s:, hit: false, normal: z).action!=0: return false
+	s.normal=x
+	s=audit_cast(s:, hit: false, normal: z)
+	if s.action!=3 or audit_cast(s:, hit: true, normal: x).hit!=0: return false
+	s.stage=4
+	s.action=4
+	s.normal=slope
+	s.across=1
+	s.rest=gm_v3_neg(x)
+	let wall=audit_cast(s:, hit: false, normal: y)
+	if wall.met!=1 or not gm_v3_eq(a: wall.a, b: x) or not gm_v3_eq(a: wall.left, b: z): return false
+	if not gm_v3_eq(a: audit_cast(s:, hit: true, normal: y).position, b: y): return false
+	s.rest=x
+	if not gm_v3_eq(a: audit_cast(s:, hit: false, normal: z).left, b: x): return false
+	s.normal=y
+	s.across=0
+	s.a=gm_v3_neg(x)
+	s.b=s.a
+	s.c=s.a
+	if not gm_v3_eq(a: audit_cast(s:, hit: false, normal: z).left, b: x): return false
+	s.met=1
+	if not gm_v3_eq(a: audit_cast(s:, hit: false, normal: z).left, b: z): return false
+	var keys: FixedArray[u64, 2]=fixed_new()
+	var order: FixedArray[u32, 2]=fixed_new()
+	keys[0]=1
+	return kin_walk_each(keys: keys.as_slice(), edit order: order.as_mut_slice(), given: true) and order.at(0)==0
