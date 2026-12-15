@@ -160,3 +160,22 @@ pub fn web_bindings_private_runtime() -> bool:
 pub fn test_web_bindings_private_runtime() -> bool:
 	facets fuel
 	return web_bindings_private_runtime()
+
+// Dynamic needles used by the oracle must reject a wrong nonempty value.
+fn web_bindings_private_equal(a, b: Slice[u8]) -> bool:
+	return a.len==b.len and a.eq_at(0,b)
+
+@export_abi
+pub fn web_bindings_compiler_cases() -> bool:
+	facets fuel
+	if web_bindings_private_equal(a: b"one", b: b"two"): return false
+	if web_bindings_private_equal(a: b"x", b: b"xx"): return false
+	if not web_bindings_private_equal(a: b"\x00one", b: b"\x00one"): return false
+	var bounded: Arena[u8]=arena_new(8)
+	for i in 0..<8:
+		if not bounded.push(1): return false
+	return not bounded.push(1) and bounded.len==8
+
+pub fn test_web_bindings_compiler_cases() -> bool:
+	facets fuel
+	return web_bindings_compiler_cases()

@@ -168,3 +168,14 @@ the same panic locations. Both focused dimension assertions also
 reported identical actual and expected SHA-256 maps on stock Rust.
 This comparison only covers the observed failures. stock.json records
 the commands and oracle/stock-*.txt records the outputs.
+
+## Compiler audit after the merge
+
+The machine already used Update 4. No entry in SILENT-FINDINGS or
+STALE-BASE named bindings. The production unit had no duplicate declarations,
+unresolved names, f32 arithmetic, signed 64-bit slices or oversized Wasm
+locals. The 32 KiB fixed output in the generated native test is absent
+from Wasm. The replay uses dynamic eq_at needles after checking the range.
+The new negative probe compares different equal-length values. A bounded
+arena also checks its eighth and ninth pushes. The check verifies the
+published snapshot and the byte identity of vendor copies at build time.
