@@ -88,7 +88,7 @@ fn generated() {
         )
         .unwrap();
         let layout = |dst: &mut [u32]| {
-            k::g2_layout(crate::last_zero(),
+            k::g2_layout(
                 bytes,
                 size,
                 gap,

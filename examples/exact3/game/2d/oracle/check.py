@@ -137,7 +137,7 @@ def harvest():
         hud.write('\n'+(oracle/'hud.rs').read_text()+hud_fragments(crate))
     with (work/'src/lib.rs').open('a') as f:
         f.write('\ninclude!("../reference.rs");\n')
-    (work/'modules.rs').write_text(modules+'\n'+(oracle/'ties.rs').read_text())
+    (work/'modules.rs').write_text(modules+'\n')
     for file in ['reference.rs','bench.rs']: shutil.copy(oracle/file,work)
     from generated import append as generators
     generators(oracle,work,hud_fragments(crate))
@@ -229,7 +229,6 @@ if mode=='mutant':
     replay((oracle/'vectors.txt').read_text()+(oracle/'captured.txt').read_text())
     sys.exit()
 if mode=='check':
-    shutil.copy(oracle/'ties.rs',work)
     shutil.copytree(oracle/'adapter',work/'adapter')
     sys.path.insert(0,str(work))
 build()

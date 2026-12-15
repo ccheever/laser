@@ -9,7 +9,7 @@ pub(super) fn checks() {
     ]) {
         let p=HudAnchor::TopRight.place(Size{width,height:10.0},
             Insets{left,right:0.0,top:0.0,bottom:0.0},Vec2::ZERO,Vec2::new(dx,0.0));
-        crate::row("zeroanchor",&[width.to_bits(),left.to_bits(),dx.to_bits(),p.x.to_bits(),u32::from(crate::last_zero())]);
+        crate::row("zeroanchor",&[width.to_bits(),left.to_bits(),dx.to_bits(),p.x.to_bits()]);
     }
     for (extent,inset,length) in std::hint::black_box([
         (3.0f32,1e-8f32,3.0f32), (3.0,-1e-8,3.0), (3.0,1e-7,3.0),
