@@ -153,6 +153,56 @@ pub fn test_gc_queue_empty_payload() -> bool:
 	let plan=gc_queue_retain(log: buf.as_slice(), from_tick: 4)
 	return plan.status==0 and plan.at==20 and plan.length==0
 
+pub fn test_gc_queue_pages() -> bool:
+	var buf: FixedArray[u8, 21]=fixed_new()
+	let row=gc_queue_trace(edit log: buf.as_mut_slice(), used: 0, active: true, serial: 8, now: 7, event: b"a")
+	if row.serial!=9 or row.used!=21: return false
+	let log=buf.as_slice()
+	let found=gc_queue_page(log:, since: 9)
+	if found.status!=0 or found.first!=0 or found.remaining!=0: return false
+	let pending=gc_queue_page(log:, since: 8)
+	if pending.status!=0 or pending.first!=0 or pending.remaining!=8: return false
+	let view=gc_queue_page(log:, since: 0)
+	if view.status!=0 or view.tick!=7 or view.first!=20 or view.length!=1: return false
+	let short=gc_queue_page(log: log.take(19), since: 0)
+	let torn=gc_queue_page(log: log.take(20), since: 0)
+	if short.status!=GC_QUEUE_INVALID or torn.status!=GC_QUEUE_INVALID: return false
+	if gc_queue_end(remaining: 1, seed: 3)!=11 or gc_queue_end(remaining: 0, seed: 3)!=0: return false
+	if gc_queue_end(remaining: 8, seed: 0)!=7: return false
+	if gc_queue_trim(log:, through: 7, inclusive: false): return false
+	if not gc_queue_trim(log:, through: 7, inclusive: true): return false
+	if not gc_queue_trim(log:, through: 18446744073709551615, inclusive: true): return false
+	return gc_queue_charge(log:, total: 4294967295)==4294967304
+
+pub fn test_gc_queue_publish() -> bool:
+	var ticks: FixedArray[u64, 3]=fixed_new()
+	ticks[0]=1
+	ticks[1]=2
+	ticks[2]=3
+	let tags=b"\x04\x00\x04"
+	var e: FixedArray[u32, 4]=fixed_new()
+	var a: FixedArray[u32, 3]=fixed_new()
+	let full=gc_queue_publish(completion: 0, at: 2, ticks: ticks.as_slice(), tags:, queued: 2, argument: true, bypass: false, active: true, seed: 0, edit events: e.as_mut_slice(), edit args: a.as_mut_slice())
+	if full.status!=0 or full.events!=4 or full.arguments!=3 or not full.refresh or not full.trace: return false
+	if e[0]!=0 or e[1]!=1 or e[2]!=3 or e[3]!=2: return false
+	if a[0]!=0 or a[1]!=2 or a[2]!=1: return false
+	let failed=gc_queue_publish(completion: 3, at: 0, ticks: ticks.as_slice(), tags:, queued: 2, argument: true, bypass: false, active: true, seed: 0, edit events: e.as_mut_slice(), edit args: a.as_mut_slice())
+	if failed.status!=3 or failed.events!=0 or failed.arguments!=0 or failed.trace or failed.refresh: return false
+	let short=gc_queue_publish(completion: 0, at: 0, ticks: ticks.as_slice(), tags:, queued: 3, argument: true, bypass: false, active: true, seed: 0, edit events: e.as_mut_slice(), edit args: a.as_mut_slice())
+	if short.status!=GC_QUEUE_INVALID or e[0]!=0 or a[0]!=0: return false
+	let late=gc_queue_publish(completion: 0, at: 3, ticks: ticks.as_slice(), tags:, queued: 2, argument: true, bypass: true, active: true, seed: 0, edit events: e.as_mut_slice(), edit args: a.as_mut_slice())
+	if late.status!=0 or late.trace or late.refresh or a[2]!=2 or e[3]!=3: return false
+	let early=gc_queue_publish(completion: 0, at: 0, ticks: ticks.as_slice(), tags:, queued: 2, argument: false, bypass: false, active: false, seed: 1, edit events: e.as_mut_slice(), edit args: a.as_mut_slice())
+	if early.status!=0 or early.arguments!=0 or not early.trace or not early.refresh or e[0]!=3: return false
+	let silent=gc_queue_publish(completion: 0, at: 0, ticks: ticks.as_slice(), tags:, queued: 2, argument: false, bypass: false, active: false, seed: 0, edit events: e.as_mut_slice(), edit args: a.as_mut_slice())
+	if silent.trace or silent.status!=0: return false
+	if gc_queue_insert(edit handles: a.as_mut_slice(), count: 3, at: 1)!=GC_QUEUE_INVALID: return false
+	if gc_queue_insert(edit handles: a.as_mut_slice(), count: 2, at: 3)!=GC_QUEUE_INVALID: return false
+	if gc_queue_args_request(same_type: true, keep_given: true)!=2: return false
+	if gc_queue_args_request(same_type: true, keep_given: false)!=1: return false
+	if gc_queue_args_request(same_type: false, keep_given: true)!=3: return false
+	return gc_queue_reuse(6) and not gc_queue_reuse(5) and gc_queue_skip_release(4) and not gc_queue_skip_release(3)
+
 pub fn test_gc_queue_reserved_suffix() -> bool:
 	// Seed 0x770a7e5d672a6611. A reserved message plus an extra byte.
 	let queue=b"\x01\x00\x00\x00\x66\x2a\x67\x5d\x7e\x0a\x77\x00\x11\x05\x00\x00\x00\x0a\x00\x00\x00exact.dev/\x03\x00\x00\x00\x11\x66\x2a\x00"
@@ -162,3 +212,8 @@ pub fn test_gc_queue_reserved_suffix() -> bool:
 	let _=gd_copy(edit dst: two.as_mut_slice(), at: 0, src: queue)
 	two[0]=2
 	return gc_sim_check_capsule_inputs(two.as_slice())==GC_QUEUE_INVALID
+
+pub fn test_gc_queue_frame_sizes() -> bool:
+	if gc_queue_frame_size(message: false, topic: 4, payload: 0)!=17: return false
+	if gc_queue_frame_size(message: true, topic: 0, payload: 0)!=21: return false
+	return gc_queue_frame_size(message: true, topic: 4294967295, payload: 4294967295)==8589934611

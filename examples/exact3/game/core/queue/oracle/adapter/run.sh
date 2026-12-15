@@ -7,7 +7,7 @@ cd "$TMPDIR/adapter/game"
 run_test() {
     local file=$1
     shift
-    cargo test --offline --locked "$@" >"$TMPDIR/$file.log" 2>&1 || {
+    cargo test --jobs 1 --offline --locked "$@" >"$TMPDIR/$file.log" 2>&1 || {
         tail -65 "$TMPDIR/$file.log"; exit 1
     }
     grep '^test result:' "$TMPDIR/$file.log"

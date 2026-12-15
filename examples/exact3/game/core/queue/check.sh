@@ -30,11 +30,23 @@ if [[ ${1:-check} == mutate ]]; then
     bash "$Q/oracle/faults.sh"
     exit 0
 fi
+unset GC_QUEUE_SKIP
 bash "$Q/oracle/stock.sh"
-bash "$Q/oracle/harvest.sh"
+# Keep the independent Cargo builds single-job. They have separate
+# scratch trees, flag sets and target directories.
+python3 "$Q/oracle/tree.py" adapter
+cp "$Q/oracle/admissions.txt" .
+bash "$Q/oracle/harvest.sh" &
+observe=$!
+bash "$Q/oracle/adapter/run.sh" &
+integrate=$!
+trap 'wait' EXIT
 bash "$Q/oracle/test.sh"
 python3 "$Q/oracle/mutations.py"
 bash "$Q/oracle/wasm.sh"
-bash "$Q/oracle/adapter/run.sh"
+bash "$Q/oracle/generated.sh"
 bash "$Q/oracle/adapter/contacts.sh"
+wait "$observe"
+wait "$integrate"
+bash "$Q/oracle/bypass.sh"
 python3 "$Q/oracle/evidence.py" 3

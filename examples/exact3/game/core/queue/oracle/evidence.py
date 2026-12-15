@@ -59,7 +59,8 @@ assert tests and tests[1] == tests[2]
 assert Path("wasm.log").read_text().strip() == "Wasm tests passed " + tests[1]
 failures = Path("faults.log").read_text()
 faults = re.findall(r"FAIL (test_gc_queue_mut\w+)", failures)
-assert len(set(faults)) == 36 and failures.count("FAIL ") == 36
+assert len(set(faults)) == len(faults) == failures.count("FAIL ") and faults
+assert len(faults) == len(re.findall(r"^pub fn test_gc_queue_mut", Path("faults.lsrk").read_text(), re.M))
 assert f"{tests[1]}/{int(tests[1])+len(faults)} passed" in failures
 vectors = {}
 for name in ("guards.txt", "traces.txt", "admissions.txt", "normalized.txt"):
@@ -69,6 +70,11 @@ observer = rust("observer")
 assert observer["passed"] == 25
 calls = Path("observed").read_text().splitlines()
 assert {s.split()[1] for s in calls} == set(Path("admissions.txt").read_text().splitlines())
+generated = re.fullmatch(r"Generated (\d+) cases per entry, (\d+) decoded, (\d+) malformed",
+                         Path("generated.log").read_text().strip())
+assert generated
+total, decoded, malformed = map(int, generated.groups())
+assert total >= 1_000_000 and decoded + malformed == total and min(decoded, malformed)>0
 receipt = dict(
     compiler=pin("compiler"), exact3=pin("exact3"), host=platform.platform(),
     rustc=subprocess.check_output(["rustc", "--version"], text=True).strip(),
@@ -79,16 +85,24 @@ receipt = dict(
                          "laser build queue.lsrk --lean --release --target=wasm32 -o queue.wasm"],
                native64=lean("native64"), wasm32=lean("wasm32")),
     rung2=dict(commands=["bash oracle/stock.sh", "bash oracle/harvest.sh", "laser test tests.lsrk",
-                         "python3 oracle/mutations.py (laser test faults.lsrk)", "bash oracle/wasm.sh"],
+                         "python3 oracle/mutations.py (laser test faults.lsrk)", "bash oracle/wasm.sh",
+                         "bash oracle/generated.sh"],
+               generated=dict(per_entry=total, decoded=decoded, malformed=malformed),
                normalized=rust("normalized"), observer=observer, calls=len(calls), vectors=vectors, three_arm=int(tests[1]),
                wasm32=int(tests[1]), refused=faults),
 )
 if stage == 3:
+    from skip import returns
+    diagnostics = int(re.search(r"Matching diagnostics (\d+)",Path("bypass.log").read_text())[1])
+    bypasses = re.findall(r"^Rejected bypass (\w+)$",Path("bypass.log").read_text(),re.M)
+    assert sorted(bypasses)==sorted(returns)
     receipt["rung3"] = dict(
+        rejected_bypasses=bypasses, matching_diagnostic_lines=diagnostics,
         files=owned,
         commands=["cargo test --offline --locked -p exact-game-core",
                   "cargo test --offline --locked -p exact-game-replay",
-                  "RUSTFLAGS includes --cfg exact_game_two_contacts for cargo test --offline --locked -p exact-game-core --test suite held::"],
+                  "RUSTFLAGS includes --cfg exact_game_two_contacts for cargo test --offline --locked -p exact-game-core --test suite held::",
+                  "bash oracle/bypass.sh"],
         core=rust("core"), replay=rust("replay"), contacts=rust("contacts"),
         bun=subprocess.check_output(["bun", "--version"], text=True).strip(),
     )

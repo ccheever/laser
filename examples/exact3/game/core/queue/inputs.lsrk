@@ -105,3 +105,65 @@ pub fn gc_sim_inject_input_fault(fault: u32) -> u32:
 @export_abi
 pub fn gc_queue_content(registered: bool) -> u32:
 	return gc_content_gate(registered:, supplied: true, source: true, start: true, found: true, arguments: false, edit_request: true)
+
+// A game's value table is opaque here. Actions 1 and 2 request its
+// encoding, respectively with ordinary decode and the debug bypass.
+@export_abi
+pub fn gc_queue_args_request(same_type, keep_given: bool) -> u32:
+	if not same_type: return GC_QUEUE_DECODE
+	if keep_given: return 2
+	return 1
+
+// Handles 0..n are the old loan. Handle n is the unpublished value.
+// Build the entire new order without taking ownership of any host address.
+fn gc_queue_insert(edit handles: Slice[u32], count, at: u32) -> u32:
+	facets fuel
+	if at>count or count>=handles.len: return GC_QUEUE_INVALID
+	for i in 0..<at: handles[i]=i
+	handles[at]=count
+	for i in at..<count: handles[i+1]=i
+	return count+1
+
+record GcQueuePublication:
+	status: u32
+	events: u32
+	arguments: u32
+	refresh: bool
+	trace: bool
+
+// A failed provider completion or short loan publishes neither table.
+// Bypassing decode still inserts the opaque handle at the argument rank.
+@export_abi
+pub fn gc_queue_publish(completion: u32, at: u64, ticks: Slice[u64], tags: Slice[u8], queued: u32, argument, bypass, active: bool, seed: u8, edit events: Slice[u32], edit args: Slice[u32]) -> GcQueuePublication:
+	var plan=GcQueuePublication(status: completion, events: 0, arguments: 0, refresh: false, trace: false)
+	if completion!=0: return plan
+	plan.status=GC_QUEUE_INVALID
+	let rank=gc_queue_position(ticks:, tags:, tick: at)
+	let before=as_u32(rank>>32)
+	if argument and (before>queued or queued>=args.len): return plan
+	let n=gc_queue_insert(edit handles: events, count: ticks.len, at: as_u32(rank))
+	if n==GC_QUEUE_INVALID: return plan
+	if argument: plan.arguments=gc_queue_insert(edit handles: args, count: queued, at: before)
+	plan.events=n
+	plan.refresh=not bypass
+	plan.trace=not bypass and (active or seed==1)
+	plan.status=0
+	return plan
+
+// History supplies the debug selector. Only the matching operation is
+// faulted. The restore and checkpoint selectors stay with History.
+@export_abi
+pub fn gc_queue_reuse(seed: u8) -> bool:
+	return seed==6
+
+@export_abi
+pub fn gc_queue_skip_release(seed: u8) -> bool:
+	return seed==4
+
+// Request the exact framing loan after the game has supplied its bytes.
+// Widen before adding the two length words and the common event header.
+@export_abi
+pub fn gc_queue_frame_size(message: bool, topic, payload: u32) -> u64:
+	let args=as_u64(payload)+17
+	if not message: return args
+	return args+4+as_u64(topic)

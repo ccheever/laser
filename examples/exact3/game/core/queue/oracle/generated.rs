@@ -141,6 +141,8 @@ fn probe(i: u32, seed: u64) -> bool {
         topic.push(255)
     }
     let mut dst = vec![0; topic.len() + payload.len() + 21];
+    let space = k::gc_queue_frame_size(true, topic.len() as u32, payload.len() as u32).unwrap();
+    assert_eq!(space, dst.len() as u64);
     let size = k::gc_sim_send(&mut dst, at, &topic, &payload).unwrap();
     if let Ok(topic) = String::from_utf8(topic) {
         let expected = InputEvent {
@@ -157,6 +159,10 @@ fn probe(i: u32, seed: u64) -> bool {
         assert_eq!(size, u32::MAX)
     }
     let size = k::gc_sim_set_args(&mut dst, at, true, &payload).unwrap();
+    assert_eq!(
+        size as u64,
+        k::gc_queue_frame_size(false, 0, payload.len() as u32).unwrap()
+    );
     let expected = InputEvent {
         at: Tick(at),
         player: Player(0),
@@ -214,6 +220,50 @@ fn probe(i: u32, seed: u64) -> bool {
         k::gc_queue_trim(&page, through, true).unwrap(),
         at <= through
     );
+    let short = &page[..n as usize % page.len()];
+    assert_eq!(k::gc_queue_page(short, since).unwrap().status, u32::MAX);
+    if !short.is_empty() {
+        assert_eq!(
+            k::gc_sim_inputs_queued(short, since).unwrap().status,
+            u32::MAX
+        );
+        assert_eq!(k::gc_queue_retain(short, at).unwrap().status, u32::MAX);
+    }
+    let ticks = [0, seed >> 7, u64::MAX];
+    let tags = [4, 5, 4];
+    let mut events = [0u32; 4];
+    let mut args = [0u32; 3];
+    let insert_arg = i % 8 == 4;
+    let plan = k::gc_queue_publish(
+        0,
+        at,
+        &ticks,
+        &tags,
+        2,
+        insert_arg,
+        false,
+        true,
+        0,
+        &mut events,
+        &mut args,
+    )
+    .unwrap();
+    let slot = ticks.partition_point(|&t| t <= at);
+    let before = tags[..slot].iter().filter(|&&kind| kind == 4).count();
+    let mut expect = vec![0, 1, 2];
+    expect.insert(slot, 3);
+    assert_eq!(plan.status, 0);
+    assert_eq!(plan.events, 4);
+    assert_eq!(events.as_slice(), expect);
+    assert!(plan.refresh && plan.trace);
+    if insert_arg {
+        let mut expect = vec![0, 1];
+        expect.insert(before, 2);
+        assert_eq!(plan.arguments, 3);
+        assert_eq!(args.as_slice(), expect);
+    } else {
+        assert_eq!(plan.arguments, 0)
+    }
     let Ok(event) = decoded else {
         assert_eq!(request, u32::MAX, "malformed {i} {raw:02x?}");
         return false;
