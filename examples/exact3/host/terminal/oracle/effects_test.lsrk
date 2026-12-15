@@ -132,3 +132,10 @@ pub fn test_term_overlay_spans() -> bool:
 	var spans: FixedArray[u32,12]=fixed_new()
 	let n=term_reload_line(text: b"\x09a\xe7\x95\x8cb\x0ac",cols: 3,edit ends: ends.as_mut_slice(),edit spans: spans.as_mut_slice())
 	return n==6 and spans[0]==1 and spans[3]==2 and spans[4]==5 and spans[5]==2
+
+pub fn test_term_vt_progress() -> bool:
+	facets fuel
+	let text=b"abc\x0a\x0ax"
+	if term_vt_piece(bytes: text,start: 0)!=4 or term_vt_piece(bytes: text,start: 4)!=5: return false
+	if term_vt_piece(bytes: text,start: 5)!=6 or term_vt_piece(bytes: text,start: 6)!=0: return false
+	return term_vt_trim(b" \x09x\xe3\x80\x80 ")==3 and term_vt_trim(b"\xff")==0xffffffff

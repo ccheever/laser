@@ -271,6 +271,14 @@ fn texts(count: usize) {
             name.push_str(&"x".repeat(65536));
         }
         let s = name.as_bytes();
+        let mut pos=0;
+        for piece in s.split_inclusive(|b|*b==10) {
+            let end=k::term_vt_piece(s,pos).unwrap();
+            assert_eq!(end as usize,pos as usize+piece.len(),"vt {i} {name:?}");
+            pos=end;
+        }
+        assert_eq!(k::term_vt_piece(s,pos).unwrap(),0);
+        assert_eq!(k::term_vt_trim(s).unwrap() as usize,name.trim_end().len(),"vt trim {i} {name:?}");
         rows(i, &name);
         edits(i, &name);
         let key = Key::parse(&name);
@@ -328,7 +336,7 @@ fn texts(count: usize) {
     }
     for entry in [
         "parse", "chord", "format", "fit", "mode", "link", "paste", "query", "cluster", "width",
-        "rows", "glyph", "edit", "shortcut",
+        "rows", "glyph", "edit", "shortcut","piece","trim",
     ] {
         println!("{entry} {tried}");
     }

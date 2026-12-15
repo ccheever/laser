@@ -21,6 +21,7 @@ seeds = {
     "surface": ("guarded and a!=slot[3]", "guarded and a==slot[3]"),
     "unix": ("luma<threshold","luma>threshold"),
     "vt": ("delta-rows", "delta+rows"),
+    "vt_progress": ("bytes[i]==10","bytes[i]==13"),
 }
 seeds.update({
     "grid_intensity": ("at: p,value: 22", "at: p,value: 23"),

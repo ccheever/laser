@@ -12,3 +12,25 @@ pub fn term_vt_queries(bytes: Slice[u8]) -> u32:
 	for i in 0..<bytes.len:
 		if bytes.len-i>=4 and bytes.eq_at(i,b"\x1b[6n"): count+=1
 	return count
+
+// A positive byte end requests processing followed by scrollback
+// collection. The next call resumes after the acknowledged byte end.
+@export_abi
+pub fn term_vt_piece(bytes: Slice[u8],start: u32) -> u32:
+	facets fuel
+	if start>=bytes.len: return 0
+	for i in start..<bytes.len:
+		if bytes[i]==10: return i+1
+	return bytes.len
+
+@export_abi
+pub fn term_vt_trim(line: Slice[u8]) -> u32:
+	facets fuel
+	var last: u32=0
+	var at: u32=0
+	while at<line.len:
+		let item=base_scalar(s: line,at:)
+		if as_u32(item)==0xffffffff: return 0xffffffff
+		at=as_u32(item>>32)
+		if not base_whitespace(as_u32(item)): last=at
+	return last

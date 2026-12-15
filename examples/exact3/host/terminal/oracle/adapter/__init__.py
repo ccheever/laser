@@ -516,3 +516,13 @@ fn plane(rects: impl Iterator<Item=CellRect>) -> Vec<i32> {
             grid.put(x,y,&text[t[0] as usize..t[1] as usize],t[2] as usize,style,clip);
             x+=t[2] as i32;
         }""")
+    body("vt","pub fn feed(", """
+        let mut start=0;
+        loop {
+            let end=crate::k::term_vt_piece(bytes.as_bytes(),start).unwrap();
+            if end==0 {break;}
+            self.parser.process(&bytes.as_bytes()[start as usize..end as usize]);
+            self.collect();
+            start=end;
+        }""")
+    swap("vt","out.push_str(line.trim_end());","out.push_str(&line[..crate::k::term_vt_trim(line.as_bytes()).unwrap() as usize]);")

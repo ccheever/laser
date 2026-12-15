@@ -10,7 +10,7 @@ def subset(code,tests,name):
     focused=dict(
         keys="decoder_room decoder_partial",raster="bad_fit scalars",measure="bad_wrap bad_metrics measure_edges",grid="bad_planes bad_url bad_screen grid_store", paint="snap_short bad_field insets",pointer="bad_planes",image="image_limits protocol_capacity",
         surface="refusals",color="color_capacity digits dynamic_bytes",host="publication scroll_boundary",ibex="faults",
-        inline="retirement query_credit",vt="retirement",reload="retirement overlay_spans",input="input_state edit")
+        inline="retirement query_credit",vt="retirement vt_progress",reload="retirement overlay_spans",input="input_state edit")
     from replay import replay
     vectors='\n'.join(line for line in tests.splitlines() if line.split()[0] in entry[name].split())
     tests=replay(vectors)

@@ -19,7 +19,7 @@ host/terminal/src/reload.rs,432,src,partial,3,reload.lsrk,K identity order and o
 host/terminal/src/surface.rs,587,src,partial,3,surface.lsrk,K format parsing and frame error text and validation and slot transitions. Rust map and Arc and mutex
 host/terminal/src/term.rs,8,src,untouched,0,,Unix namespace gate and reexports
 host/terminal/src/term/unix.rs,706,src,partial,3,unix.lsrk,K OSC11 parsing and poll readiness. Rust platform lifecycle and syscalls
-host/terminal/src/vt.rs,238,src,partial,3,vt.lsrk,K scrollback window and query accounting. Rust emulator and rendering
+host/terminal/src/vt.rs,238,src,partial,3,vt.lsrk,K feed progress and text trimming and scrollback window and queries. Rust vt100 emulator and retained history
 host/terminal/tests/notes.rs,112,test,replayed,3,oracle/adapter,Every test has a successful K return in the integrated trace
 host/terminal/tests/regressions.rs,710,test,replayed,3,oracle/adapter,Every test has a successful K return in the integrated trace
 host/terminal/tests/reload.rs,525,test,replayed,3,oracle/adapter,Every test has a successful K return in the integrated trace
