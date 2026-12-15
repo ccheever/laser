@@ -1,5 +1,13 @@
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, PartialEq, Eq)]
 pub struct LaunchClock(u64, bool);
+
+impl std::fmt::Debug for LaunchClock {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        // K returns the low word and whether the high word is all ones.
+        let offset = i128::from(self.0) - (i128::from(self.1) << 64);
+        f.debug_tuple("LaunchClock").field(&offset).finish()
+    }
+}
 
 impl LaunchClock {
     pub fn start(sample: impl FnOnce() -> (u64, u64)) -> Self {
@@ -53,6 +61,14 @@ pub fn monotonic_ns() -> u64 {
 }
 
 #[cfg(any(target_os = "android", target_os = "linux"))]
+impl std::fmt::Debug for LaunchClock {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        // K returns the low word and whether the high word is all ones.
+        let offset = i128::from(self.0) - (i128::from(self.1) << 64);
+        f.debug_tuple("LaunchClock").field(&offset).finish()
+    }
+}
+
 impl LaunchClock {
     pub fn for_activity() -> Self {
         Self::start(|| (sample(true, 0), sample(true, 1)))
