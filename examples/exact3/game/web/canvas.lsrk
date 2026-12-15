@@ -1,0 +1,33 @@
+// Sprite occupies the low three bytes in declaration order.
+@export_abi
+pub fn gw_walk(sprite: u32, left, right: bool) -> u32:
+	if left==right: return sprite
+	var x=sprite&255
+	if left:
+		if x>0: x=x-1
+	else: x=x+1
+	if x>7: x=7
+	if x==(sprite&255): return sprite
+	var score=(sprite>>16)&255
+	if x>score: score=x
+	return x|((sprite&65280)^256)|(score<<16)
+
+@export_abi
+pub fn gw_canvas(field: u32) -> u64:
+	if field==0: return 7
+	if field==1: return 60
+	if field==2: return 0x43414e5641533244
+	return 0
+
+@export_abi
+pub fn gw_replay(edit dst: Slice[u8], sprite: u32, hash: u64) -> u32:
+	facets fuel
+	var p=gd_copy(edit dst:, at: 0, src: b"{\"tick\":2,\"x\":")
+	p=gw_num(edit dst:, pos: p, x: as_u64(sprite&255), hex: false)
+	p=gd_copy(edit dst:, at: p, src: b",\"cell\":")
+	p=gw_num(edit dst:, pos: p, x: as_u64((sprite>>8)&255), hex: false)
+	p=gd_copy(edit dst:, at: p, src: b",\"score\":")
+	p=gw_num(edit dst:, pos: p, x: as_u64((sprite>>16)&255), hex: false)
+	p=gd_copy(edit dst:, at: p, src: b",\"hash\":\"")
+	p=gw_num(edit dst:, pos: p, x: hash, hex: true)
+	return gd_copy(edit dst:, at: p, src: b"\"}")

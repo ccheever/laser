@@ -5,7 +5,9 @@
 mod bindings {
     include!(env!("WEB_ABI"));
 }
-use bindings::ffi as k;
+#[doc(hidden)]
+pub use bindings::ffi as k;
+extern crate self as exact_game_web;
 mod bridge;
 #[doc(hidden)]
 pub mod devices;

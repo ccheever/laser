@@ -1,0 +1,102 @@
+// Actions, publications, messagesIn and messagesOut have separate scopes.
+@export_abi
+pub fn gw_name(table: u32, name: Slice[u8], seen: bool) -> u32:
+	facets fuel
+	if table==1 or table==3:
+		if name.len>=3 and name.eq_at(0,b"\xef\xbb\xbf"): return 1
+		if name.len>65506: return 2
+	if name.len==9 and name.eq_at(0,b"__proto__"): return 3
+	var p: u32=0
+	var printable=false
+	while p<name.len:
+		let next=base_scalar(s: name, at: p)
+		let ch=as_u32(next)
+		if ch==GW_BAD or ch<32 or (ch>=127 and ch<=159): return 3
+		if not base_whitespace(ch): printable=true
+		p=as_u32(next>>32)
+	if not printable: return 3
+	if table==2 and gc_development_topic_reserved(name): return 4
+	if seen: return 5
+	return 0
+
+@export_abi
+pub fn gw_payload(parent, kind: u32, name: Slice[u8]) -> u32:
+	if parent==14 and kind==14: return 1
+	if parent==18 and kind==17 and name.len==4 and name.eq_at(0,b"name"): return 2
+	return 0
+
+// 0..11 match data::Shape's leaves. Opening events use the shape tag,
+// fields and variants use 17 and 18, closing events set bit 5.
+// Names arrive as UTF-8 Debug strings from the reflection boundary.
+@export_abi
+pub fn gw_shape(edit dst: Slice[u8], op, arg, ordinal: u32, caps: bool, label: Slice[u8]) -> u32:
+	facets fuel
+	if op==0: return gd_copy(edit dst:, at: 0, src: b"'Bool'")
+	if op==1: return gd_copy(edit dst:, at: 0, src: b"'U8'")
+	if op==2: return gd_copy(edit dst:, at: 0, src: b"'U16'")
+	if op==3: return gd_copy(edit dst:, at: 0, src: b"'U32'")
+	if op==4: return gd_copy(edit dst:, at: 0, src: b"'U64'")
+	if op==5: return gd_copy(edit dst:, at: 0, src: b"'I8'")
+	if op==6: return gd_copy(edit dst:, at: 0, src: b"'I16'")
+	if op==7: return gd_copy(edit dst:, at: 0, src: b"'I32'")
+	if op==8: return gd_copy(edit dst:, at: 0, src: b"'I64'")
+	if op==9: return gd_copy(edit dst:, at: 0, src: b"'F32'")
+	if op==10: return gd_copy(edit dst:, at: 0, src: b"'F64'")
+	if op==11 and not caps: return gd_copy(edit dst:, at: 0, src: b"'Str'")
+	if op==12: return gd_copy(edit dst:, at: 0, src: b"{seq:")
+	if op==14: return gd_copy(edit dst:, at: 0, src: b"{option:")
+	if op==15: return gd_copy(edit dst:, at: 0, src: b"{record:[")
+	if op==16: return gd_copy(edit dst:, at: 0, src: b"{variants:[")
+	if op==45 or op==47 or op==48: return gd_copy(edit dst:, at: 0, src: b"]}")
+	if op==49: return gd_copy(edit dst:, at: 0, src: b"]")
+	if op==50: return gd_copy(edit dst:, at: 0, src: b"]]")
+	var p: u32=0
+	if op==17 or op==18:
+		if not gd_utf8(label): return GW_BAD
+		if ordinal!=0: p=gd_copy(edit dst:, at: p, src: b",")
+		p=gd_copy(edit dst:, at: p, src: b"[")
+		if op==18:
+			p=gw_num(edit dst:, pos: p, x: as_u64(arg), hex: false)
+			p=gd_copy(edit dst:, at: p, src: b", ")
+		p=gd_copy(edit dst:, at: p, src: label)
+		if op==18: return gd_copy(edit dst:, at: p, src: b", [")
+		return gd_copy(edit dst:, at: p, src: b",")
+	if op==13:
+		p=gd_copy(edit dst:, at: p, src: b"{array:[")
+		p=gw_num(edit dst:, pos: p, x: as_u64(arg), hex: false)
+		return gd_copy(edit dst:, at: p, src: b",")
+	if op==11 or (op==44 and caps):
+		var cap=arg
+		if op==11:
+			if cap==GW_BAD: cap=4096
+			p=gd_copy(edit dst:, at: p, src: b"{str:")
+		else:
+			if cap==GW_BAD: cap=256
+			p=gd_copy(edit dst:, at: p, src: b",max:")
+		p=gw_num(edit dst:, pos: p, x: as_u64(cap), hex: false)
+	return gd_copy(edit dst:, at: p, src: b"}")
+
+@export_abi
+pub fn gw_export(edit dst: Slice[u8], slot: u32, value: Slice[u8], number: u64) -> u32:
+	facets fuel
+	if not gd_utf8(value): return GW_BAD
+	var p=gd_copy(edit dst:, at: 0, src: b"export const ")
+	if slot==0: p=gd_copy(edit dst:, at: p, src: b"actions = ")
+	if slot==1: p=gd_copy(edit dst:, at: p, src: b"publications = {")
+	if slot==2: p=gd_copy(edit dst:, at: p, src: b"messagesIn = {")
+	if slot==3: p=gd_copy(edit dst:, at: p, src: b"messagesOut = {")
+	if slot==4: p=gd_copy(edit dst:, at: p, src: b"bridgeWire = ")
+	if slot==5: p=gd_copy(edit dst:, at: p, src: b"developmentCommands = ")
+	if slot==6: p=gd_copy(edit dst:, at: p, src: b"input = ")
+	if slot==7: p=gd_copy(edit dst:, at: p, src: b"argumentsShape = ")
+	if slot==8: p=gd_copy(edit dst:, at: p, src: b"tickRate = ")
+	if slot==9: p=gd_copy(edit dst:, at: p, src: b"seed = ")
+	if slot==10: p=gd_copy(edit dst:, at: p, src: b"names = {")
+	if slot==8 or slot==9:
+		p=gw_num(edit dst:, pos: p, x: number, hex: false)
+		if slot==9: p=gd_copy(edit dst:, at: p, src: b"n")
+	else:
+		p=gd_copy(edit dst:, at: p, src: value)
+	if slot==10: return gd_copy(edit dst:, at: p, src: b"};")
+	if slot>=1 and slot<=3: p=gd_copy(edit dst:, at: p, src: b"}")
+	return gd_copy(edit dst:, at: p, src: b";\n")
