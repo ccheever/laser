@@ -45,3 +45,14 @@ Space tags in order are Srgb, SrgbLinear, DisplayP3, DisplayP3Linear,
 A98Rgb, ProphotoRgb, Rec2020, XyzD50, XyzD65, Lab, Lch, Oklab, Oklch,
 Rec2100Pq, Rec2100Hlg, Rec2100Linear, Hsl and Hwb.
 Only pass declared tags and valid masks as with the corresponding Rust types.
+
+## Reproduction
+
+From this directory in the lane, use Bash with the pinned tools available.
+
+```bash
+source ../../../../lane-env.sh
+bash oracle/check.sh
+cargo test --manifest-path "$LANE_ROOT/scratch/reference/Cargo.toml" --release --offline --locked -p exact-color
+python3 oracle/mutations.py
+```
