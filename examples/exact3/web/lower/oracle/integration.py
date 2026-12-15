@@ -78,7 +78,7 @@ def integrate(work,rust,stage,clean):
             failed.append(tag)
             dest=Path('oracle')/('failure-'+tag+'.txt')
             detail=re.sub(r'(?m)^test [^\n]+ \.\.\. (?:ok|ignored[^\n]*)\n','',output)
-            dest.write_text(clean(detail))
+            dest.write_text(re.sub(r'(?m)[ \t]+$', '', clean(detail)))
             stage[tag]['output']=str(dest)
     stage['complete']=not failed
     return failed

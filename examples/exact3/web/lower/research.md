@@ -48,3 +48,36 @@ pass works on the freshly quoted buffer. The plan view is a temporary
 projection of decoded instructions and immutable flags. The current
 facts group provides baked arms only. The active walker, general
 expression callback and the plan publication owner are still Rust.
+
+## Further ownership
+
+The plan decoder and layout are the same unchanged files as the facts
+group uses, along with the plan reader and its private declarations.
+The lower group can now decode a raw body including its return instruction.
+The caller still selects ranges and supplies the plan tables. The
+decoder rejects a malformed operand before publishing a partial projection.
+
+The 9d7587d8 compiler imports WebBodyWitness and WebLoweringWitness
+directly from the shared declarations. The remaining source join is for
+private implementation details and proofs. The upstream reader certifies
+no allocation only when it sees base_validate in the same module. JSON
+and pull also import text, so the joined build includes all three sources.
+Digest needs access to compression and padding. The scratch join converts
+indentation but the original vendor files retain their upstream bytes.
+
+The stage writer uses phase markers to close a branch after both arms,
+including an empty first arm. The write spelling intentionally ignores
+proposed slot names. Reachable slot and helper demand comes from a
+backward traversal of the same graph. A routed local retains its own
+extent guard including conditional guards. Finite rendering keeps an
+explicit path for repeated dimension choices and emits the test even
+when one direction is already known. A numeric CSS template accepts
+only fixed unit suffixes and validated slots.
+
+The alternatives expansion yields tuples of entry references. There
+is no local replacement of the expression group's complete Entry,
+engine FoldScope and style mapper. Core-eval's ce_call is private and
+expects evaluation frame, execution storage, encoded values and an
+engine plan. Its full program interface is different from a checked
+web fold over borrowed Entry rows. Consequently attachment of values,
+folded literals and the associated JS remain outside the measured port.

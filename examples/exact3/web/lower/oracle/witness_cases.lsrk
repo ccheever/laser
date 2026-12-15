@@ -65,3 +65,23 @@ pub fn test_web_lower_witness_action() -> bool:
 	if web_lower_witness_js(graph: graph.as_slice(), action: true, text: b"", spans: spans.as_slice(), edit dst: dst.as_mut_slice().take_mut(3))!=-1: return false
 	graph[51]=6
 	return web_lower_witness_js(graph: graph.as_slice(), action: true, text: b"", spans: spans.as_slice(), edit dst: dst.as_mut_slice())==-3
+
+pub fn test_web_lower_witness_records_invalid() -> bool:
+	facets fuel
+	var rows: FixedArray[u32,6]=fixed_new()
+	var index: FixedArray[u32,12]=fixed_new()
+	var dst: FixedArray[u8,67]=fixed_new()
+	rows[4]=0xffffffff
+	if web_build_witness(artifact: b"", recipe: b"", store: b"", rows: rows.as_slice(), derives: 2, edit dst: dst.as_mut_slice(), edit index: index.as_mut_slice())!=-3: return false
+	if web_build_witness(artifact: b"", recipe: b"", store: b"", rows: rows.as_slice(), derives: 1, edit dst: dst.as_mut_slice(), edit index: index.as_mut_slice())!=-1: return false
+	rows[4]=0
+	rows[2]=1
+	if web_build_witness(artifact: b"", recipe: b"", store: b"", rows: rows.as_slice(), derives: 1, edit dst: dst.as_mut_slice(), edit index: index.as_mut_slice())!=-1: return false
+	var graph: FixedArray[u64,32]=fixed_new()
+	graph[1]=2
+	graph[16]=16
+	graph[18]=3
+	graph[24]=17
+	graph[26]=1
+	graph[8]=2
+	return web_lower_witness_js(graph: graph.as_slice(), action: true, text: b"", spans: rows.as_slice(), edit dst: dst.as_mut_slice())==-3

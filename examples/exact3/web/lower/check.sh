@@ -12,4 +12,12 @@ if ! command -v "$linker" >/dev/null; then
     chmod +x "$TMPDIR/$linker"
     export PATH="$PATH:$TMPDIR"
 fi
-python3 -B oracle/check.py "$@"
+if [[ ${1:-} == stock ]]; then
+    shift
+    exec python3 -B oracle/stock.py "$@"
+fi
+if [[ ${1:-} == mutations ]]; then
+    shift
+    exec python3 -B oracle/mutate.py "$@"
+fi
+exec python3 -B oracle/check.py "$@"

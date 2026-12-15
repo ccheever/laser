@@ -19,6 +19,11 @@ def seed(work,stage,run,laser,tests):
         ('lowering','if frame.stack==0: return -6','if frame.stack==0: return -7',['body']),
         ('lowering','or op==19 or (op==33','or op==17 or (op==33',['body']),
         ('lower_print','b"e.target.value"','b"e.value"',['body']),
+        ('witness_build','if i<derives:', 'if i<=derives:', ['witness_records']),
+        ('lower_stage','b"}else{"', 'b"}{"', ['stage_branch']),
+        ('finite_visit','if dimension and direction==0:', 'if false:', ['visit_']),
+        ('web_decode','raw=as_u64(lengths[as_u32(arg)])', 'raw=arg', ['decode_bytes']),
+        ('alternative_values','b"==="', 'b"=="', ['alt_']),
     ]
     from mutate import groups
     stage['refused']=[]

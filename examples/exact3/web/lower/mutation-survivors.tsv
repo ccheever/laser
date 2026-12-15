@@ -2,3 +2,6 @@ file	line	class	was	became	reason
 expr_analysis.lsrk	38	1	>	>=	The extra assignment has arg equal to end. Writing the current scalar value has no observable effect.
 witness.lsrk	26	1	<	<=	Zero size implies no span pairs. The loop would copy zero bytes and return zero anyway.
 expr_finite.lsrk	117	1	base_validate(shape)!=as_u64(shape.len)	false	Every accepted token is an ASCII float or hash followed by px or fr. Splitting uses ASCII whitespace only. Invalid bytes cannot reach true by omitting early validation.
+finite_visit.lsrk	108	1	<	<=	The preceding plus sign either succeeds at a strictly positive byte offset or returns a negative code. Zero is unreachable.
+finite_visit.lsrk	110	1	<	<=	Every successful checked-number string has a nonempty fixed prefix. Failure codes are negative and zero is unreachable.
+witness_build.lsrk	9	1	<	<=	An eight-word header has no legal node or link. Both the JS printer and the writes traversal reject all such headers with -3.

@@ -12,6 +12,7 @@ stage = evidence['rung1'] = dict(commands=[])
 
 
 def clean(s):
+    s=s.replace(str(Path.cwd().parent),'$WEB')
     for key in ('TMPDIR','LASER','RUST_TREE','CARGO_TARGET_DIR','HOME'):
         if env.get(key):
             s = s.replace(env[key], '$'+key)
@@ -79,7 +80,9 @@ def tests():
 def replay(source):
     path=work/'replay.lsrk'
     from replay import replay_vectors
-    cases=(Path("oracle/body_test.lsrk").read_text()+"\n"+tests()+"\n"+replay_vectors()+"\n"+Path("oracle/private.lsrk").read_text()).expandtabs(2)
+    extra=[p.read_text() for p in sorted(Path('oracle').glob('*_cases.lsrk'))]
+    cases='\n'.join([Path("oracle/body_test.lsrk").read_text(),tests(),replay_vectors(),
+                     Path("oracle/private.lsrk").read_text(),*extra]).expandtabs(2)
     path.write_text(source+'\n'+cases)
     result=json.loads(run(laser,'test',path,'--json'))
     assert result['ok'] and result['passed']==cases.count('pub fn test_')
@@ -93,9 +96,11 @@ def replay(source):
 
 
 try:
+    if mode not in ('k','check','seeds','bench','harvest'):
+        raise RuntimeError('Unknown check mode '+mode)
     source=build()
     stage=evidence['rung2']=dict(commands=[])
-    if mode!='k': roster()
+    if mode not in ('k','seeds'): roster()
     if mode in ("check","harvest"):
         from verify import verify
         verify(work,rust,stage,run,mode)
@@ -107,11 +112,21 @@ try:
         from integration import integrate
         stage=evidence['rung3']=dict(commands=[])
         failed=integrate(work,rust,stage,clean)
-        if failed: raise RuntimeError('Integration failures '+str(failed))
+        if failed: evidence['failures'].append('Integration failures '+str(failed))
+        Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
+        from stock import stock
+        from mutate import summary
+        control=stock(work,rust,clean)
+        Path('oracle/stock.json').write_text(json.dumps(control,indent=2)+'\n')
+        evidence['stock']=control
+        evidence['stock_web']=stock(work,rust,clean,True)
+        Path('oracle/web-stock.json').write_text(json.dumps(evidence['stock_web'],indent=2)+'\n')
+        evidence['mutation_sweep']=summary(work,True)
+        if failed: sys.exit(1)
 except Exception as error:
     evidence['failures'].append(clean(str(error) or repr(error)))
     raise
 finally:
-    if mode=="check": Path("evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")
-    if mode=='check':
-        Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
+    if mode in ('k','check','seeds'):
+        dest='evidence.json' if mode=='check' else 'oracle/'+mode+'.json'
+        Path(dest).write_text(json.dumps(evidence,indent=2)+'\n')

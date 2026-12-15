@@ -62,3 +62,34 @@ returns the tuple count. A count of 65 discards the entire expansion.
 `web_lower_derive_facts` accepts opcode and argument pairs indexed by
 offset, with owner and refusal flags. Bit zero in its result denotes a
 constant. Bit one denotes possible refusal.
+
+### Calling the graph writers
+
+`web_lower_decode` projects raw code into the quadruples above. It
+consumes the original string byte lengths, without copying any literals.
+Concatenate the root and derive projections in a caller-owned window.
+`web_lower_js_at` accepts one expression root and a set of proposed slots.
+`web_lower_dependencies` marks a caller's slot bitmap, returns the union
+of required helper bits and ignores analysis-only temporary children.
+Use the stage head for dependencies of the whole stage list. `web_lower_emit`
+emits the ordered statements. Its temp name spans use the same text
+buffer as literals. Writes use the original slot names.
+
+`web_lower_hint_values` returns a sorted, deduplicated delta of address
+spans, including both arms of a choice. `web_lower_finite_lower` consumes
+postorder mapped values and condition JS. Each row has key, direction,
+yes, no, starting offset and byte length. A key of zero means a leaf.
+The dimension mode correlates repeated keys. The numeric CSS writer
+accepts an ordered slot span table. The owner resolves CSS property
+names and permission to use the viewport for a percentage.
+
+`web_lower_witness_js` formats a body value or the action's writes.
+For witness assembly, pass the derive candidates first, then the actions.
+Each candidate has three offset and length pairs for the name, raw code
+and printed result. Use 0xffffffff for the printed offset of a refusal.
+The index output starts with two spans for digest and recipe followed
+by accepted and rejected counts. The successful rows have three spans
+each for the label, digest and JS. The final spans name rejected bodies.
+See [witness cases](oracle/witness_cases.lsrk) for an example. The caller
+owns both output buffers. Compare only accepted rows when validating
+a witness that permits unknown bodies.

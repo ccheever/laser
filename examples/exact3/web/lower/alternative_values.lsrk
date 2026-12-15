@@ -1,0 +1,92 @@
+from "text.lsrk" import base_validate
+
+// The expression owner interns values in plan order. An absent value has
+// handle zero. A record row points to a range of handles in its field tape.
+@export_abi
+pub fn web_lower_field(record_value: bool, fields: Slice[u32], start, count, index: u32) -> u32:
+	if not record_value or index>=count: return 0
+	if start>fields.len or count>fields.len-start: return 0
+	return fields[start+index]
+
+// Keep JS and all other metadata from the printed candidate. Only a
+// present alternative replaces an existing handle. Evidence is always
+// the evidence of the selected expansion, including on refusal.
+@export_abi
+pub fn web_lower_attach_entry(known: Slice[u32], edit printed: Slice[u32]) -> bool:
+	if known.len!=4 or printed.len<4: return false
+	for i in 0..<3:
+		printed[i]=web_lower_attach(printed: printed[i], known: known[i])
+	printed[3]=known[3]
+	return true
+
+// Each argument lends an optional text span, then its ordered fragments.
+// An absent text span uses 0xffffffff as its offset. Two known strings
+// produce one value. Otherwise preserve each extant fragment separately.
+// The return value counts output bytes. Metadata holds the known flag,
+// span count and consecutively packed spans, including empty strings.
+@export_abi
+pub fn web_lower_concat(text: Slice[u8], left, right: Slice[u32], edit dst: Slice[u8], edit spans: Slice[u32]) -> i64:
+	facets fuel
+	if left.len<2 or right.len<2 or left.len%2!=0 or right.len%2!=0: return -3
+	if spans.len<2: return -1
+	let known=left[0]!=0xffffffff and right[0]!=0xffffffff
+	var n: u32=0
+	var p: i64=0
+	for side in 0..<2:
+		var size=left.len
+		if side==1: size=right.len
+		if known: size=2
+		for i in 0..<size/2:
+			var off: u32=0
+			var len: u32=0
+			if side==0:
+				off=left[i*2]
+				len=left[i*2+1]
+			else:
+				off=right[i*2]
+				len=right[i*2+1]
+			if i==0 and off==0xffffffff: continue
+			if not known:
+				if n>=(spans.len-2)/2: return -1
+				spans[2+2*n]=as_u32(p)
+				spans[3+2*n]=len
+				n+=1
+			p=web_lower_append_span(text:, start: off, size: len, edit dst:, pos: p)
+			if p<0: return p
+	spans[0]=0
+	if known:
+		if spans.len<4: return -1
+		spans[0]=1
+		spans[2]=0
+		spans[3]=as_u32(p)
+		n=1
+	spans[1]=n
+	return p
+
+// The first item is the fallback. Each later member wraps the preceding
+// selection. Emit in reverse, avoiding repeated copying of the suffix.
+@export_abi
+pub fn web_lower_item_js(item, text: Slice[u8], spans: Slice[u32], bounded: bool, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if spans.len==0 or spans.len%2!=0: return -3
+	if bounded and spans.len/2>WEB_LOWER_LIMIT: return -4
+	if base_validate(item)!=as_u64(item.len): return -2
+	var p: i64=0
+	var i=spans.len/2
+	while i>1:
+		i=i-1
+		let start=spans[i*2]
+		let size=spans[i*2+1]
+		p=web_lower_put(edit dst:, pos: p, s: b"((")
+		p=web_lower_put(edit dst:, pos: p, s: item)
+		p=web_lower_put(edit dst:, pos: p, s: b"===")
+		p=web_lower_append_span(text:, start:, size:, edit dst:, pos: p)
+		p=web_lower_put(edit dst:, pos: p, s: b")?")
+		p=web_lower_append_span(text:, start:, size:, edit dst:, pos: p)
+		p=web_lower_put(edit dst:, pos: p, s: b":")
+		if p<0: return p
+	p=web_lower_append_span(text:, start: spans[0], size: spans[1], edit dst:, pos: p)
+	for j in 1..<spans.len/2:
+		if p<0: return p
+		p=web_lower_put(edit dst:, pos: p, s: b")")
+	return p

@@ -158,3 +158,16 @@ pub fn test_web_lower_reuse_hints() -> bool:
 	if web_lower_hint_values(entries: entries.as_slice(), root: 5, text: b"az\xff", edit hints: hints.as_mut_slice())!=-2: return false
 	entries[17]=5
 	return web_lower_hint_values(entries: entries.as_slice(), root: 5, text: b"aza", edit hints: hints.as_mut_slice())==-3
+
+pub fn test_web_lower_reuse_nested_drop() -> bool:
+	facets fuel
+	var ops: FixedArray[u32,12]=fixed_new()
+	ops[1]=37
+	ops[3]=1
+	ops[4]=39
+	ops[6]=2
+	ops[7]=38
+	ops[9]=3
+	ops[10]=38
+	if not web_lower_reused(ops: ops.as_slice(), id: 0): return false
+	return not web_lower_reused(ops: ops.as_slice().tail(3), id: 0)

@@ -78,6 +78,7 @@ fn web_lower_node(edit nodes: Arena[WebLowerNode], tag, data, a, b, c: u32, bits
 		let y=nodes.at(b)
 		let z=nodes.at(c)
 		row.flags=web_lower_properties(tag:, data:, x:, y:, z:)
+		if tag==7 and a!=0: row.flags=x.flags|4
 		if tag==1: row.bound=bits
 		if tag==11: row.bound=x.bound
 		if tag==6:
@@ -141,6 +142,58 @@ fn web_lower_all(edit nodes: Arena[WebLowerNode], list: u32) -> u32:
 	let row=nodes.at(list)
 	if row.b==0: return row.a
 	return web_lower_expr(edit nodes:, tag: 8, data: 0, a: list, b: 0, c: 0)
+
+// A routed local evaluates its string extent checks at the binding.
+// Mark the reachable subgraph first, then synthesize guards bottom up.
+fn web_lower_extent(edit nodes: Arena[WebLowerNode], value: u32) -> i64:
+	facets fuel
+	var guard: Arena[u32]=arena_new(0)
+	for i in 0..<value+1:
+		if not guard.push(0): return -1
+	guard[value]=1
+	var p=value
+	while p>0:
+		let row=nodes.at(p)
+		if guard.at(p)!=0:
+			if row.tag==4 or row.tag==5 or row.tag==6 or row.tag==7:
+				if row.a!=0: guard[row.a]=1
+				if row.b!=0: guard[row.b]=1
+				if row.c!=0: guard[row.c]=1
+		p=p-1
+	for i in 1..<value+1:
+		if guard.at(i)==0: continue
+		guard[i]=0
+		let row=nodes.at(i)
+		if row.tag==7:
+			let child=guard.at(row.a)
+			guard[i]=child
+			continue
+		if row.tag!=4 and row.tag!=5 and row.tag!=6: continue
+		var head: u32=0
+		var checks: FixedArray[u32,4]=fixed_new()
+		checks[0]=guard.at(row.a)
+		checks[1]=guard.at(row.b)
+		checks[2]=guard.at(row.c)
+		if row.tag==6 and (checks[1]!=0 or checks[2]!=0):
+			for j in 1..<3:
+				if checks[j]==0:
+					checks[j]=web_lower_expr(edit nodes:, tag: 2, data: 1, a: 0, b: 0, c: 0)
+					if checks[j]==0: return -1
+			checks[1]=web_lower_expr(edit nodes:, tag: 6, data: 0, a: row.a, b: checks[1], c: checks[2])
+			if checks[1]==0: return -1
+			checks[2]=0
+		if row.tag==4 and row.data==28:
+			checks[3]=web_lower_expr(edit nodes:, tag: 9, data: 0, a: row.a, b: row.b, c: 0)
+			if checks[3]==0: return -1
+		for j in 0..<4:
+			if checks[j]!=0:
+				head=web_lower_link(edit nodes:, head: checks[j], prior: head)
+				if head==0: return -1
+		if head!=0:
+			let combined=web_lower_all(edit nodes:, list: head)
+			if combined==0: return -1
+			guard[i]=combined
+	return as_i64(guard.at(value))
 
 fn web_lower_merge(edit nodes: Arena[WebLowerNode], edit frame: WebLowerFrame, yes: WebLowerFrame, pc: u32, edit used: u32) -> i64:
 	facets fuel
@@ -329,6 +382,12 @@ fn web_lower_run(code: Slice[u64], root: u32, derives: Slice[u32], slots: Slice[
 				if not choices.push(frame): return -1
 				continue
 			if op==37:
+				if routed:
+					let check=web_lower_extent(edit nodes:, value: cell.a)
+					if check<0: return check
+					if check!=0:
+						frame.checks=web_lower_link(edit nodes:, head: as_u32(check), prior: frame.checks)
+						if frame.checks==0: return -1
 				frame.locals=web_lower_link(edit nodes:, head: cell.a, prior: frame.locals)
 				if frame.locals==0: return -1
 				continue

@@ -1,3 +1,10 @@
+vendor/base/006/text.lsrk
+vendor/base/006/pull.lsrk
+vendor/base/006/json.lsrk
+vendor/plan/types.lsrk
+vendor/plan/reader.lsrk
+vendor/plan/code/layout.lsrk
+vendor/plan/code/decode.lsrk
 vendor/base/006/digest.lsrk
 vendor/plan/code/bytecode.lsrk
 expr_calls.lsrk
@@ -9,3 +16,7 @@ expr_finite.lsrk
 lowering.lsrk
 lower_print.lsrk
 witness_build.lsrk
+lower_stage.lsrk
+finite_visit.lsrk
+web_decode.lsrk
+alternative_values.lsrk

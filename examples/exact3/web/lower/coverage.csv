@@ -1,10 +1,10 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-web/src/expr_alternatives.rs,280,src,partial,2,expr_alternatives.lsrk,Leaf enumeration and evidence. Rust owns value folds and attachment
+web/src/expr_alternatives.rs,280,src,partial,2,expr_alternatives.lsrk alternative_values.lsrk,Leaf enumeration and partial value operations. Rust folds calls and assembles Entries
 web/src/expr_analysis.rs,110,src,partial,2,expr_analysis.lsrk,Reuse and predicates. Rust owns plan walks and expression callbacks
 web/src/expr_calls.rs,143,src,complete,2,expr_calls.lsrk vendor/plan/code/bytecode.lsrk,Full Stdlib roster. Complete wire roster and refusal vectors
-web/src/expr_finite.rs,484,src,partial,2,expr_finite.lsrk vendor/base/006/number.lsrk,Derive graph and CSS primitives. Rust drives mapping and lazy expansion
+web/src/expr_finite.rs,484,src,partial,2,expr_finite.lsrk finite_visit.lsrk vendor/base/006/number.lsrk,Derive graph and CSS primitives. Rust drives mapping and lazy expansion
 web/src/expr_helpers.rs,213,src,complete,2,expr_helpers.lsrk vendor/base/006/text.lsrk,All helper sources and emission rules. Source and mask vectors plus stress
-web/src/lowering.rs,704,src,partial,2,lowering.lsrk lower_print.lsrk lower_stage.lsrk,Scalar graph and expression JS. Rust retains integration and folding
+web/src/lowering.rs,704,src,partial,2,lowering.lsrk lower_print.lsrk lower_stage.lsrk web_decode.lsrk,Scalar graph and expression JS. Rust retains integration and folding
 web/src/witness.rs,173,src,partial,2,witness.lsrk witness_build.lsrk vendor/base/006/digest.lsrk,Canonical framing and streaming digests. Rust supplies candidate lowering and diagnostics
 web/tests/finite_values.rs,21,test,untouched,0,,Passed with calls and helper adapter. Finite lowering still Rust
 web/tests/no_evaluation.rs,401,test,untouched,0,,Three stock cases pass. Integrated replay pending

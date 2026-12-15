@@ -1,0 +1,14 @@
+pub fn test_web_lower_decode_bytes() -> bool:
+	facets fuel
+	var lengths: FixedArray[u32,2]=fixed_new()
+	var code: FixedArray[u64,16]=fixed_new()
+	lengths[1]=17
+	let s=b"\x00\x00\x00\x00\x00\x00\x00\xf0\x3f\x02\x01\x00\x00\x00\x21\x04\x28"
+	if web_lower_decode(data: s, lengths: lengths.as_slice(), edit code: code.as_mut_slice())!=4: return false
+	if code[3]!=0x3ff0000000000000 or code[4]!=9 or code[5]!=2 or code[6]!=1 or code[7]!=17: return false
+	if code[8]!=14 or code[9]!=33 or code[10]!=4 or code[12]!=16 or code[13]!=40: return false
+	if web_lower_decode(data: s, lengths: lengths.as_slice(), edit code: code.as_mut_slice().take_mut(15))!=-1: return false
+	if web_lower_decode(data: s, lengths: lengths.as_slice().take(1), edit code: code.as_mut_slice())!=-3: return false
+	if web_lower_decode(data: b"\xff", lengths: lengths.as_slice(), edit code: code.as_mut_slice())!=-3: return false
+	if web_lower_decode(data: b"", lengths: lengths.as_slice(), edit code: code.as_mut_slice())!=0: return false
+	return web_lower_decode(data: s.take(15), lengths: lengths.as_slice(), edit code: code.as_mut_slice())==-3

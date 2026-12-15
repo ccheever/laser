@@ -1,0 +1,101 @@
+warning: unused imports: `stdlib_checks_string_extent` and `stdlib_list_stepped`
+ --> web/src/expr_calls.rs:4:28
+  |
+4 | use exact_plan::bytecode::{stdlib_checks_string_extent, stdlib_list_stepped};
+  |                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^  ^^^^^^^^^^^^^^^^^^^
+  |
+  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused import: `Sha256`
+  --> web/src/witness.rs:10:20
+   |
+10 | use sha2::{Digest, Sha256};
+   |                    ^^^^^^
+
+warning: unused import: `Digest`
+  --> web/src/witness.rs:10:12
+   |
+10 | use sha2::{Digest, Sha256};
+   |            ^^^^^^
+
+warning: method `count` is never used
+  --> web/src/expr_alternatives.rs:17:8
+   |
+16 | impl Evidence {
+   | ------------- method in this implementation
+17 |     fn count(self) -> u8 {
+   |        ^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `definitions` is never used
+   --> web/src/dataset.rs:121:15
+    |
+121 | pub(super) fn definitions() -> String {
+    |               ^^^^^^^^^^^
+
+warning: function `number` is never used
+  --> web/src/turn_work.rs:17:15
+   |
+17 | pub(crate) fn number(source: &str) -> Result<String, String> {
+   |               ^^^^^^
+
+warning: `exact-static-web` (lib) generated 6 warnings (run `cargo fix --lib -p exact-static-web` to apply 2 suggestions)
+   Compiling exact-static-web v0.1.0 ($TMPDIR/linked/web)
+    Finished `test` profile [unoptimized] target(s) in 16.32s
+     Running tests/control_slice.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/b08ea768879bef34/out/control_slice-b08ea768879bef34)
+
+running 24 tests
+
+test result: ok. 24 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 17.12s
+
+     Running tests/declarative_routing_1209.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/7277b9612762c519/out/declarative_routing_1209-7277b9612762c519)
+
+running 3 tests
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.14s
+
+     Running tests/delivery.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/cca9a584ca2db461/out/delivery-cca9a584ca2db461)
+
+running 6 tests
+test opt_in_web_delivery_integrates_into_prepare_and_passes_webcrypto_rollback_suite ... FAILED
+
+failures:
+
+---- opt_in_web_delivery_integrates_into_prepare_and_passes_webcrypto_rollback_suite stdout ----
+
+thread 'opt_in_web_delivery_integrates_into_prepare_and_passes_webcrypto_rollback_suite' (1918471) panicked at web/tests/delivery.rs:360:53:
+called `Result::unwrap()` on an `Err` value: Os { code: 1, kind: PermissionDenied, message: "Operation not permitted" }
+
+
+failures:
+    opt_in_web_delivery_integrates_into_prepare_and_passes_webcrypto_rollback_suite
+
+test result: FAILED. 3 passed; 1 failed; 2 ignored; 0 measured; 0 filtered out; finished in 32.26s
+
+error: test failed, to rerun pass `-p exact-static-web --test delivery`
+     Running tests/delivery-cold-scroll.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/ff62a9b264c8c8f3/out/delivery_cold_scroll-ff62a9b264c8c8f3)
+
+running 1 test
+test cold_scroll_publications ... FAILED
+
+failures:
+
+---- cold_scroll_publications stdout ----
+
+thread 'cold_scroll_publications' (1922631) panicked at web/tests/delivery-cold-scroll.rs:28:5:
+assertion `left == right` failed
+  left: 0
+ right: 1
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    cold_scroll_publications
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `-p exact-static-web --test delivery-cold-scroll`
+error: 2 targets failed:
+    `-p exact-static-web --test delivery`
+    `-p exact-static-web --test delivery-cold-scroll`

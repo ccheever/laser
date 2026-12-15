@@ -1,0 +1,48 @@
+pub fn test_web_lower_visit_finite() -> bool:
+	facets fuel
+	var a: FixedArray[u32,24]=fixed_new()
+	var dst: FixedArray[u8,50]=fixed_new()
+	for i in 0..<4:
+		a[i*6+4]=i
+		a[i*6+5]=1
+	a[12]=1
+	a[15]=1
+	a[18]=1
+	a[20]=2
+	a[21]=2
+	if web_lower_finite_lower(rows: a.as_slice(), root: 3, dimension: true, text: b"abyx", edit dst: dst.as_mut_slice())!=7: return false
+	if not dst.as_slice().eq_at(0,b"(x?a:b)"): return false
+	if web_lower_finite_lower(rows: a.as_slice(), root: 3, dimension: false, text: b"abyx", edit dst: dst.as_mut_slice())!=19: return false
+	if not dst.as_slice().eq_at(0,b"(x?(y?a:b):(y?a:b))"): return false
+	a[13]=2
+	a[19]=1
+	if web_lower_finite_lower(rows: a.as_slice(), root: 3, dimension: true, text: b"abyx", edit dst: dst.as_mut_slice())!=9: return false
+	if not dst.as_slice().eq_at(0,b"(x,(y,a))"): return false
+	if web_lower_finite_lower(rows: a.as_slice(), root: 3, dimension: true, text: b"abyx", edit dst: dst.as_mut_slice().take_mut(8))!=-1: return false
+	if web_lower_finite_lower(rows: a.as_slice(), root: 3, dimension: true, text: b"\xffbyx", edit dst: dst.as_mut_slice())!=-2: return false
+	a[21]=3
+	return web_lower_finite_lower(rows: a.as_slice(), root: 3, dimension: true, text: b"abyx", edit dst: dst.as_mut_slice())==-3
+
+pub fn test_web_lower_visit_css() -> bool:
+	facets fuel
+	var slots: FixedArray[u32,2]=fixed_new()
+	slots[1]=1
+	var dst: FixedArray[u8,200]=fixed_new()
+	let x=b"('x:'+((v)=>{if(!Number.isFinite(v))throw Error('Invalid x');return v})(a)+'%;')"
+	let g=b"('g:'+\x22\x22+((v)=>{if(!Number.isFinite(v)||v<0)throw Error('Invalid g');return v})(a)+\x22fr 2px\x22+';')"
+	if web_lower_numeric_css(prop: b"x", shape: b"#%", text: b"a", slots: slots.as_slice(), mode: 1, percent: true, edit dst: dst.as_mut_slice())!=as_i64(x.len): return false
+	if not dst.as_slice().eq_at(0,x): return false
+	if web_lower_numeric_css(prop: b"x", shape: b"#%", text: b"a", slots: slots.as_slice(), mode: 1, percent: false, edit dst: dst.as_mut_slice())!=-5: return false
+	if web_lower_numeric_css(prop: b"g", shape: b"#fr 2px", text: b"a", slots: slots.as_slice(), mode: 5, percent: false, edit dst: dst.as_mut_slice())!=as_i64(g.len): return false
+	if not dst.as_slice().eq_at(0,g): return false
+	if web_lower_numeric_css(prop: b"g", shape: b"#fr 2px", text: b"a", slots: slots.as_slice(), mode: 4, percent: false, edit dst: dst.as_mut_slice())!=-4: return false
+	return web_lower_numeric_css(prop: b"g", shape: b"#px #px", text: b"a", slots: slots.as_slice(), mode: 4, percent: false, edit dst: dst.as_mut_slice())==-3
+
+pub fn test_web_lower_visit_empty_end() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,8]=fixed_new()
+	var a: FixedArray[u32,6]=fixed_new()
+	a[4]=1
+	if web_lower_finite_lower(rows: a.as_slice(), root: 0, dimension: false, text: b"x", edit dst: dst.as_mut_slice())!=0: return false
+	a[0]=2
+	return web_lower_numeric_css(prop: b"x", shape: b"", text: b"", slots: a.as_slice().take(2), mode: 0, percent: false, edit dst: dst.as_mut_slice().take_mut(0))==-1

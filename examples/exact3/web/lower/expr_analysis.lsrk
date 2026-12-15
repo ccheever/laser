@@ -1,4 +1,4 @@
-from "text.lsrk" import base_validate
+from "text.lsrk" import base_validate, base_compare
 
 // The plan supplies the type projection, including Option<Number>.
 @export_abi
@@ -59,3 +59,53 @@ pub fn web_lower_navigation_hints(ok: bool, errors, forwards: u32) -> bool:
 pub fn web_lower_extended(op, arg: u32) -> bool:
 	if op==33: return arg!=4
 	return op==1 or op==3 or op==5 or op==30 or (op>=21 and op<=27)
+
+// Postorder entry rows hold the two choice handles (both zero for a
+// leaf), address start and byte count. The sentinel start skips non-text
+// values. Publish a sorted, unique hint delta as pairs of byte offsets
+// and lengths. A shared subtree need only be visited once.
+@export_abi
+pub fn web_lower_hint_values(entries: Slice[u32], root: u32, text: Slice[u8], edit hints: Slice[u32]) -> i64:
+	facets fuel
+	if entries.len%4!=0 or root==0 or root>entries.len/4: return -3
+	var live: Arena[u8]=arena_new(0)
+	for i in 0..<root+1:
+		if not live.push(0): return -1
+	live[root]=1
+	var n: u32=0
+	var handle=root
+	while handle!=0:
+		let visit=live.at(handle)
+		handle=handle-1
+		if visit==0: continue
+		let at=handle*4
+		let yes=entries[at]
+		let no=entries[at+1]
+		if yes!=0 or no!=0:
+			if yes==0 or no==0 or yes>handle or no>handle: return -3
+			live[yes]=1
+			live[no]=1
+			continue
+		let start=entries[at+2]
+		let size=entries[at+3]
+		if start==0xffffffff: continue
+		if start>text.len or size>text.len-start: return -3
+		let value=text.tail(start).take(size)
+		if base_validate(value)!=as_u64(size): return -2
+		var j: u32=0
+		var duplicate=false
+		while j<n:
+			let cmp=base_compare(a: value, b: text.tail(hints[j]).take(hints[j+1]))
+			if cmp==0: duplicate=true
+			if cmp<=0: break
+			j+=2
+		if duplicate: continue
+		if hints.len-n<2: return -1
+		var k=n
+		while k>j:
+			k=k-1
+			hints[k+2]=hints[k]
+		hints[j]=start
+		hints[j+1]=size
+		n+=2
+	return as_i64(n/2)

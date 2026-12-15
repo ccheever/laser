@@ -1,0 +1,40 @@
+pub fn test_web_lower_alt_text() -> bool:
+	facets fuel
+	var a: FixedArray[u32,4]=fixed_new()
+	var b: FixedArray[u32,4]=fixed_new()
+	var spans: FixedArray[u32,8]=fixed_new()
+	var dst: FixedArray[u8,40]=fixed_new()
+	a[1]=1
+	a[2]=2
+	a[3]=1
+	b[0]=1
+	b[1]=1
+	b[2]=3
+	b[3]=1
+	if web_lower_concat(text: b"abcd", left: a.as_slice(), right: b.as_slice(), edit dst: dst.as_mut_slice(), edit spans: spans.as_mut_slice())!=2: return false
+	if spans[0]!=1 or spans[1]!=1 or spans[3]!=2 or not dst.as_slice().eq_at(0,b"ab"): return false
+	b[0]=0xffffffff
+	if web_lower_concat(text: b"abcd", left: a.as_slice(), right: b.as_slice(), edit dst: dst.as_mut_slice(), edit spans: spans.as_mut_slice())!=3: return false
+	if spans[0]!=0 or spans[1]!=3 or spans[6]!=2 or not dst.as_slice().eq_at(0,b"acd"): return false
+	if web_lower_concat(text: b"abcd", left: a.as_slice(), right: b.as_slice(), edit dst: dst.as_mut_slice(), edit spans: spans.as_mut_slice().take_mut(7))!=-1: return false
+	if web_lower_field(record_value: true, fields: a.as_slice(), start: 1, count: 2, index: 1)!=2: return false
+	if web_lower_field(record_value: true, fields: a.as_slice(), start: 1, count: 2, index: 2)!=0: return false
+	b[0]=0
+	b[1]=4
+	b[3]=0
+	if not web_lower_attach_entry(known: b.as_slice(), edit printed: a.as_mut_slice()): return false
+	return a[0]==0 and a[1]==4 and a[2]==3 and a[3]==0
+
+pub fn test_web_lower_alt_items() -> bool:
+	facets fuel
+	var spans: FixedArray[u32,130]=fixed_new()
+	var dst: FixedArray[u8,64]=fixed_new()
+	for i in 0..<3:
+		spans[i*2]=i
+		spans[i*2+1]=1
+	let s=b"((r===3)?3:((r===2)?2:1))"
+	if web_lower_item_js(item: b"r", text: b"123", spans: spans.as_slice().take(6), bounded: true, edit dst: dst.as_mut_slice())!=as_i64(s.len): return false
+	if not dst.as_slice().eq_at(0,s): return false
+	if web_lower_item_js(item: b"r", text: b"123", spans: spans.as_slice().take(6), bounded: true, edit dst: dst.as_mut_slice().take_mut(s.len-1))!=-1: return false
+	if web_lower_item_js(item: b"r", text: b"123", spans: spans.as_slice(), bounded: true, edit dst: dst.as_mut_slice())!=-4: return false
+	return web_lower_item_js(item: b"r", text: b"123", spans: spans.as_slice().take(2), bounded: false, edit dst: dst.as_mut_slice())==1
