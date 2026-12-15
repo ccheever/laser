@@ -442,3 +442,17 @@ pub fn test_spent_position() -> bool:
 	m[39]=1
 	m[167]=1
 	return ex_refused(m: m.as_slice(), before: 0, after: 128, r: 260, spent: 42, verdict: 15)==722
+
+pub fn test_cli_failure_state() -> bool:
+	facets no_gc, fuel
+	var m: FixedArray[u64, 384]=fixed_new()
+	var q: FixedArray[u64, 14]=fixed_new()
+	m[0]=384
+	m[1]=1
+	if ex_file(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), data: 0)!=99: return false
+	q[0]=1
+	q[1]=8
+	q[7]=2
+	q[8]=1
+	if explore_cli(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), input: b"App\x00why\x00test")!=0: return false
+	return model_eq(m: m.as_slice(), s: model_span(a: as_u32(q[9]), b: as_u32(q[9]+q[10])), t: b"{\"verdict\":\"fail\",\"law\":\"App\",\"detail\":\"why\",\"seed\":0,\"bound_reached\":2,\"states\":0,\"transitions\":0,\"schedule\":\"test\"}")
