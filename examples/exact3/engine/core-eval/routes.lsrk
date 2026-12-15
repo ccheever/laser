@@ -455,12 +455,15 @@ fn ce_routes(edit f: CeFrame, id: u32, plan, args: Slice[u8], edit dst: Slice[u8
 	if types>=(plan.len-24)/4: return CE_BAD
 	if not rtInit(edit h:): return CE_SPACE
 	let spec=ce_r_read(s: plan.tail(24+types*4), edit h:)
+	if h[5]!=0: return CE_SPACE
 	if spec==0: return CE_BAD
 	let input=ce_r_read(s: args, edit h:)
+	if h[5]!=0: return CE_SPACE
 	if input==0: return CE_BAD
 	let table=ce_get(a: spec, i: 0, h:)
 	if h[table]!=RT_LIST: return CE_BAD
-	let names=ce_r_names(table:, edit h:)
+	var names=ce_get(a: spec, i: 3, h:)
+	if names==0: names=ce_r_names(table:, edit h:)
 	let roots=ce_r_roots(table:, edit h:)
 	h[7]=table
 	h[8]=names
