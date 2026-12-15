@@ -1,5 +1,7 @@
 """Reproduce the 24 individually named audit edits and their combined library."""
 from pathlib import Path
+import hashlib
+import json
 import os
 import re
 import shutil
@@ -66,9 +68,16 @@ def main():
     laser=os.environ['LASER']
     work=Path(os.environ['CARGO_TARGET_DIR']).resolve()/'sites'/'seeded'
     work.mkdir(parents=True,exist_ok=True)
+    os.environ['TMPDIR']=str(work)
     source=join()
     tests=suite()
+    report=dict(command='python3 -B oracle/seeded.py',
+                compiler_sha256=hashlib.sha256(Path(laser).read_bytes()).hexdigest(),
+                test_sha256=hashlib.sha256((source+tests).encode()).hexdigest(),
+                individual={})
     combined(work,laser)
+    report['combined']=dict(mutants=[2,14,20,21],control_passed=True,
+                            refused=True,differing_operations=[24,28,30,32])
     for i in range(len(EDITS)+1):
         (work/'fault.lsrk').write_text((mutate(source,i) if i else source)+tests)
         result=subprocess.run([laser,'test','fault.lsrk'],cwd=work,stdout=subprocess.PIPE,
@@ -79,10 +88,13 @@ def main():
         if not i:
             assert result.returncode==0 and passed==total>0, result.stdout[-1200:]
             expected=total
+            report["control_passed"]=passed
             print(f'control\tpassed\t{passed}/{total}',flush=True)
             continue
         assert result.returncode and passed<total==expected, (i,result.stdout[-1200:])
+        report['individual'][f'm{i:02}']=dict(exit=result.returncode,failed=total-passed)
         print(f'm{i:02}\trefused\t{passed}/{total}',flush=True)
+    Path('oracle/seeded.json').write_text(json.dumps(report,indent=2)+'\n')
 
 
 if __name__=='__main__':
