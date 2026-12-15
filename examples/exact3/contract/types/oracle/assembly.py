@@ -64,7 +64,7 @@ def production(name):
 def sources(names):
     # Resolve imports by the actual declared name. A staged sibling can
     # be at a different path in the repository than in the build graph.
-    ordered=[Path("shared.lsrk"),Path("vendor/base/text.lsrk")]
+    ordered=[Path("shared.lsrk"),*production("shared"),Path("vendor/base/text.lsrk")]
     for group in names:
         ordered.extend(production(group))
     paths=list(dict.fromkeys(ordered))
@@ -154,7 +154,7 @@ def replay_joined(ctx):
     info = ctx.step("joined_wasm_calls")
     runner = ctx.root / "oracle/direct.js"
     info["runner"] = ctx.sha(runner)
-    for group, prefix in (("algebra", "ag"), ("events", "ev"), ("routes", "routes"), ("collections", "collections"), ("data", "data"), ("checks", "checks"), ("calls", "calls"), ("patterns", "patterns"), ("components", "components"), ("facts", "facts")):
+    for group, prefix in (("algebra", "ag"), ("events", "ev"), ("routes", "routes"), ("collections", "collections"), ("data", "data"), ("checks", "checks"), ("calls", "calls"), ("patterns", "patterns"), ("components", "components"), ("facts", "facts"), ("holes", "holes"), ("driver", "driver")):
         vectors = ctx.root / group / "oracle/vectors.tsv"
         result = json.loads(ctx.run("node", runner, "ct.wasm", prefix, vectors))
         assert result["operations"] and result["vectors"] == len(vectors.read_text().splitlines())

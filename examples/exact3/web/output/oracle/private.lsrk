@@ -143,3 +143,156 @@ pub fn test_web_output_inventory() -> bool:
 	if web_output_inventory(names: b"\xffbcdef", ends: ends.as_slice(), files: 0, edit rows: rows.as_mut_slice(), edit flags: flags.as_mut_slice())!=-2: return false
 	if web_output_inventory(names: b"abbbbbb", ends: ends.as_slice(), files: 2, edit rows: rows.as_mut_slice(), edit flags: flags.as_mut_slice())!=-3: return false
 	return web_output_inventory(names: b"abcde", ends: ends.as_slice(), files: 0, edit rows: rows.as_mut_slice(), edit flags: flags.as_mut_slice())==-3
+
+pub fn test_web_output_digest_handles() -> bool:
+	var dst: FixedArray[u8,64]=fixed_new()
+	if web_output_digest(file: 0, asset: 0, data: b"", digest: b"", edit dst: dst.as_mut_slice())!=-3: return false
+	if web_output_digest(file: 1, asset: 0, data: b"", digest: b"x", edit dst: dst.as_mut_slice())!=-3: return false
+	if web_output_digest(file: 0, asset: 2, data: b"", digest: b"\xff", edit dst: dst.as_mut_slice())!=-2: return false
+	if web_output_digest(file: 1, asset: 2, data: b"xyz", digest: b"h", edit dst: dst.as_mut_slice())!=1 or dst[0]!=104: return false
+	if web_output_digest(file: 1, asset: 0, data: b"", digest: b"", edit dst: dst.as_mut_slice())!=64: return false
+	return dst.as_slice().eq_at(0,b"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855")
+
+pub fn test_web_output_result_bounds() -> bool:
+	var dst: FixedArray[u8,128]=fixed_new()
+	var ends: FixedArray[u32,1]=fixed_new()
+	var raw: FixedArray[u64,1]=fixed_new()
+	var sizes: FixedArray[u64,1]=fixed_new()
+	ends[0]=1
+	raw[0]=as_u64(0)-%1
+	if web_output_result(names: b"a", ends: ends.as_slice(), raw: raw.as_slice(), sizes: sizes.as_slice(), policy: 2, testing: false, distinct: 0, work: 0, edit dst: dst.as_mut_slice())!=-3: return false
+	if web_output_result(names: b"a", ends: ends.as_slice(), raw: raw.as_slice(), sizes: sizes.as_slice(), policy: 1, testing: false, distinct: 0, work: 1, edit dst: dst.as_mut_slice())!=-3: return false
+	if web_output_result(names: b"\xff", ends: ends.as_slice(), raw: raw.as_slice(), sizes: sizes.as_slice(), policy: 1, testing: false, distinct: 0, work: 0, edit dst: dst.as_mut_slice())!=-2: return false
+	if web_output_result(names: b"", ends: ends.as_slice(), raw: raw.as_slice(), sizes: sizes.as_slice(), policy: 0, testing: false, distinct: 0, work: 0, edit dst: dst.as_mut_slice())!=-3: return false
+	if web_output_result(names: b"aa", ends: ends.as_slice(), raw: raw.as_slice(), sizes: sizes.as_slice(), policy: 0, testing: false, distinct: 0, work: 0, edit dst: dst.as_mut_slice())!=-3: return false
+	if web_output_result(names: b"a", ends: ends.as_slice(), raw: raw.as_slice(), sizes: sizes.as_slice(), policy: 0, testing: true, distinct: 2, work: 0, edit dst: dst.as_mut_slice())!=-3: return false
+	if web_output_result(names: b"a", ends: ends.as_slice(), raw: raw.as_slice(), sizes: sizes.as_slice(), policy: 0, testing: true, distinct: 0, work: 0, edit dst: dst.as_mut_slice().tail_mut(118))!=-1: return false
+	let n=web_output_result(names: b"\n", ends: ends.as_slice(), raw: raw.as_slice(), sizes: sizes.as_slice(), policy: 1, testing: false, distinct: 0, work: 0, edit dst: dst.as_mut_slice())
+	let expected=b"{\"files\":[{\"file\":\"\\n\",\"raw\":18446744073709551615}]}"
+	return n==as_i64(expected.len) and dst.as_slice().eq_at(0,expected)
+
+pub fn test_web_output_error() -> bool:
+	var dst: FixedArray[u8,96]=fixed_new()
+	if web_output_error(op: 4, help: false, name: b"", detail: b"", edit dst: dst.as_mut_slice())!=-3: return false
+	if web_output_error(op: 10, help: false, name: b"", detail: b"", edit dst: dst.as_mut_slice())!=-3: return false
+	if web_output_error(op: 5, help: false, name: b"", detail: b"\xff", edit dst: dst.as_mut_slice())!=-2: return false
+	if web_output_error(op: 6, help: false, name: b"a", detail: b"x", edit dst: dst.as_mut_slice())!=26: return false
+	if not dst.as_slice().eq_at(0,b"Cannot write artifact a: x"): return false
+	if web_output_error(op: 9, help: true, name: b"", detail: b"", edit dst: dst.as_mut_slice())<1: return false
+	if web_output_error(op: 12, help: true, name: b"", detail: b"", edit dst: dst.as_mut_slice().tail_mut(94))!=-1: return false
+	return web_output_error(op: 1, help: true, name: b"", detail: b"", edit dst: dst.as_mut_slice())>0
+
+pub fn test_web_output_workers() -> bool:
+	var s: FixedArray[u32,5]=fixed_new()
+	var counts: FixedArray[u64,3]=fixed_new()
+	if web_output_step(worker: 2, done: 0, failed: false, size: 0, edit state: s.as_mut_slice(), edit counts: counts.as_mut_slice())!=-1: return false
+	if web_output_step(worker: 0, done: 0, failed: true, size: 0, edit state: s.as_mut_slice(), edit counts: counts.as_mut_slice())!=-1: return false
+	if web_output_step(worker: 0, done: 0, failed: false, size: 0, edit state: s.as_mut_slice(), edit counts: counts.as_mut_slice())!=1: return false
+	if web_output_step(worker: 1, done: 0, failed: false, size: 0, edit state: s.as_mut_slice(), edit counts: counts.as_mut_slice())!=2: return false
+	if web_output_step(worker: 0, done: 2, failed: false, size: 9, edit state: s.as_mut_slice(), edit counts: counts.as_mut_slice())!=-1: return false
+	if web_output_step(worker: 1, done: 2, failed: false, size: 17, edit state: s.as_mut_slice(), edit counts: counts.as_mut_slice())!=3: return false
+	if web_output_step(worker: 1, done: 2, failed: false, size: 0, edit state: s.as_mut_slice(), edit counts: counts.as_mut_slice())!=-1: return false
+	if web_output_step(worker: 1, done: 3, failed: true, size: 0, edit state: s.as_mut_slice(), edit counts: counts.as_mut_slice())!=-2: return false
+	if web_output_step(worker: 0, done: 1, failed: true, size: 0, edit state: s.as_mut_slice(), edit counts: counts.as_mut_slice())!=-3: return false
+	return s[0]==3 and s[1]==3 and s[2]==3 and counts[1]==17
+
+pub fn test_web_output_reverse_dispatch() -> bool:
+	var ends: FixedArray[u32,4]=fixed_new()
+	for i in 0..<4: ends[i]=i+1
+	var jobs: FixedArray[u32,2]=fixed_new()
+	var counts: FixedArray[u64,2]=fixed_new()
+	var sizes: FixedArray[u64,4]=fixed_new()
+	jobs[0]=1
+	counts[0]=12
+	counts[1]=21
+	if web_output_collect(revisions: b"abaa", ends: ends.as_slice(), jobs: jobs.as_slice(), counts: counts.as_slice(), policy: 0, edit sizes: sizes.as_mut_slice())!=4: return false
+	if sizes[0]!=21 or sizes[1]!=12 or sizes[2]!=21 or sizes[3]!=21: return false
+	if web_output_collect(revisions: b"abaa", ends: ends.as_slice(), jobs: jobs.as_slice(), counts: counts.as_slice(), policy: 1, edit sizes: sizes.as_mut_slice())!=-3: return false
+	if web_output_collect(revisions: b"abac", ends: ends.as_slice(), jobs: jobs.as_slice(), counts: counts.as_slice(), policy: 0, edit sizes: sizes.as_mut_slice())!=-3: return false
+	if web_output_collect(revisions: b"abaa", ends: ends.as_slice(), jobs: jobs.as_slice(), counts: counts.as_slice(), policy: 0, edit sizes: sizes.as_mut_slice().tail_mut(1))!=-1: return false
+	jobs[1]=1
+	if web_output_collect(revisions: b"abaa", ends: ends.as_slice(), jobs: jobs.as_slice(), counts: counts.as_slice(), policy: 0, edit sizes: sizes.as_mut_slice())!=-3: return false
+	jobs[1]=4
+	return web_output_collect(revisions: b"abaa", ends: ends.as_slice(), jobs: jobs.as_slice(), counts: counts.as_slice(), policy: 0, edit sizes: sizes.as_mut_slice())==-3
+
+pub fn test_web_output_brotli_refusals() -> bool:
+	var dst: FixedArray[u8,64]=fixed_new()
+	if web_output_codec_error(config: true, help: false, detail: b"e", edit dst: dst.as_mut_slice())!=26: return false
+	if not dst.as_slice().eq_at(0,b"Cannot configure Brotli: e"): return false
+	if web_output_codec_error(config: false, help: false, detail: b"\xff", edit dst: dst.as_mut_slice())!=-2: return false
+	if web_output_codec_error(config: false, help: true, detail: b"", edit dst: dst.as_mut_slice())<1: return false
+	return dst.as_slice().eq_at(0,b"Retry the build with readable artifact bytes")
+
+pub fn test_web_output_delivery_merge() -> bool:
+	var ends: FixedArray[u32,4]=fixed_new()
+	ends[0]=1
+	ends[1]=12
+	ends[2]=25
+	ends[3]=26
+	var order: FixedArray[u32,4]=fixed_new()
+	let keys=b"adelivery.jsdelivery.jsonz"
+	if web_output_delivery_order(names: keys, ends: ends.as_slice(), edit order: order.as_mut_slice())!=4: return false
+	if order[0]!=2 or order[1]!=1 or order[2]!=0 or order[3]!=5: return false
+	if web_output_delivery_order(names: keys, ends: ends.as_slice(), edit order: order.as_mut_slice().tail_mut(1))!=-1: return false
+	if web_output_delivery_order(names: b"", ends: ends.as_slice(), edit order: order.as_mut_slice())!=-3: return false
+	if web_output_delivery_order(names: b"\xff", ends: ends.as_slice(), edit order: order.as_mut_slice())!=-2: return false
+	ends[1]=2
+	if web_output_delivery_order(names: b"aa", ends: ends.as_slice().take(2), edit order: order.as_mut_slice())!=-3: return false
+	if web_output_delivery_order(names: b"ba", ends: ends.as_slice().take(2), edit order: order.as_mut_slice())!=-3: return false
+	if web_output_delivery_order(names: b"ab", ends: ends.as_slice().take(1), edit order: order.as_mut_slice())!=-3: return false
+	if web_output_delivery_order(names: b"", ends: ends.as_slice().take(0), edit order: order.as_mut_slice())!=2: return false
+	return order[0]==1 and order[1]==0
+
+pub fn test_web_output_delivery_actions() -> bool:
+	var key: FixedArray[u8,13]=fixed_new()
+	var length: FixedArray[u32,1]=fixed_new()
+	var dst: FixedArray[u8,128]=fixed_new()
+	if web_output_delivery_entry(tag: 0, name: b"", data: b"old", canonical: b"{}", edit length: length.as_mut_slice(), edit key: key.as_mut_slice(), edit dst: dst.as_mut_slice())!=2: return false
+	if length[0]!=13 or not key.as_slice().eq_at(0,b"delivery.json") or not dst.as_slice().eq_at(0,b"{}"): return false
+	if web_output_delivery_entry(tag: 1, name: b"", data: b"", canonical: b"", edit length: length.as_mut_slice(), edit key: key.as_mut_slice(), edit dst: dst.as_mut_slice())!=-1: return false
+	if length[0]!=11 or not key.as_slice().eq_at(0,b"delivery.js"): return false
+	if web_output_delivery_entry(tag: 3, name: b"a\x00", data: b"\xff", canonical: b"", edit length: length.as_mut_slice(), edit key: key.as_mut_slice(), edit dst: dst.as_mut_slice())!=1: return false
+	if length[0]!=2 or dst[0]!=255: return false
+	if web_output_delivery_error(read: true, help: false, detail: b"e", edit dst: dst.as_mut_slice())<0: return false
+	if not dst.as_slice().eq_at(0,b"Cannot read delivery.json: e"): return false
+	return web_output_delivery_error(read: false, help: true, detail: b"\xff", edit dst: dst.as_mut_slice())==-2
+
+pub fn test_web_output_agent_packet() -> bool:
+	var dst: FixedArray[u8,256]=fixed_new()
+	var meta: FixedArray[u32,2]=fixed_new()
+	var ends: FixedArray[u32,1]=fixed_new()
+	ends[0]=28
+	let name=b".well-known/exact-agent.json"
+	if web_output_agent_packet(names: name, ends: ends.as_slice(), failed: false, payload: b"{}", edit meta: meta.as_mut_slice(), edit dst: dst.as_mut_slice())<=28: return false
+	if meta[0]!=2 or not dst.as_slice().eq_at(meta[1],b"Rename the colliding route or asset, or build without the agent manifest sidecar"): return false
+	if web_output_agent_packet(names: name, ends: ends.as_slice(), failed: true, payload: b"reason", edit meta: meta.as_mut_slice(), edit dst: dst.as_mut_slice())<0: return false
+	if meta[0]!=1 or not dst.as_slice().eq_at(0,b"Cannot build agent manifest: reason"): return false
+	if web_output_agent_packet(names: b"", ends: ends.as_slice(), failed: false, payload: b"{}", edit meta: meta.as_mut_slice(), edit dst: dst.as_mut_slice())!=-3: return false
+	if web_output_agent_packet(names: b"", ends: ends.as_slice().take(0), failed: false, payload: b"\xff", edit meta: meta.as_mut_slice(), edit dst: dst.as_mut_slice())!=-2: return false
+	if web_output_agent_packet(names: b"", ends: ends.as_slice().take(0), failed: false, payload: b"{}", edit meta: meta.as_mut_slice(), edit dst: dst.as_mut_slice().tail_mut(227))!=-1 or meta[0]!=1: return false
+	if web_output_agent_packet(names: b"", ends: ends.as_slice().take(0), failed: false, payload: b"{}", edit meta: meta.as_mut_slice(), edit dst: dst.as_mut_slice())!=30: return false
+	return meta[0]==0 and meta[1]==28 and dst.as_slice().eq_at(0,name) and dst.as_slice().eq_at(28,b"{}")
+
+pub fn test_web_output_rename_detail() -> bool:
+	var dst: FixedArray[u8,96]=fixed_new()
+	let detail=b"Cannot publish staging directory: busy"
+	let n=web_output_error(op: 12, help: false, name: b"", detail: b"busy", edit dst: dst.as_mut_slice())
+	if n!=as_i64(detail.len) or not dst.as_slice().eq_at(0,detail): return false
+	let help=b"Choose a new output destination in a writable parent and retry"
+	let m=web_output_error(op: 12, help: true, name: b"", detail: b"busy", edit dst: dst.as_mut_slice())
+	return m==as_i64(help.len) and dst.as_slice().eq_at(0,help)
+
+pub fn test_web_output_all_distinct() -> bool:
+	var ends: FixedArray[u32,2]=fixed_new()
+	var jobs: FixedArray[u32,2]=fixed_new()
+	var counts: FixedArray[u64,2]=fixed_new()
+	var sizes: FixedArray[u64,2]=fixed_new()
+	ends[0]=1
+	ends[1]=2
+	jobs[0]=1
+	counts[0]=12
+	counts[1]=21
+	if web_output_collect(revisions: b"ab", ends: ends.as_slice(), jobs: jobs.as_slice(), counts: counts.as_slice(), policy: 0, edit sizes: sizes.as_mut_slice())!=2: return false
+	if sizes[0]!=21 or sizes[1]!=12: return false
+	if web_output_collect(revisions: b"a", ends: ends.as_slice().take(1), jobs: jobs.as_slice(), counts: counts.as_slice(), policy: 0, edit sizes: sizes.as_mut_slice())!=-3: return false
+	return web_output_collect(revisions: b"", ends: ends.as_slice().take(0), jobs: jobs.as_slice().take(0), counts: counts.as_slice().take(0), policy: 1, edit sizes: sizes.as_mut_slice())==0

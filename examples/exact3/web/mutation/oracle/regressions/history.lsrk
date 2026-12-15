@@ -1,0 +1,21 @@
+pub fn test_web_mutation_history_wrap() -> bool:
+	facets fuel
+	var ends: FixedArray[u32, 2]=fixed_new()
+	var first: FixedArray[u32, 2]=fixed_new()
+	var ranges: FixedArray[u32, 4]=fixed_new()
+	if web_mutation_history_size(count: 0x7fffffff)!=4294967294: return false
+	if web_mutation_history_size(count: 0x80000000)!= -1: return false
+	if web_mutation_history_size(count: 0xffffffff)!= -1: return false
+	// Both one-byte strings start in the last of the four buckets.
+	ends[0]=1
+	ends[1]=2
+	if web_mutation_histories(bytes: b"dh", ends: ends.as_slice(), edit first: first.as_mut_slice(), edit ranges: ranges.as_mut_slice())!=1: return false
+	return first[0]==0 and first[1]==1 and ranges[0]==0 and ranges[1]==2
+
+pub fn test_web_mutation_history_trailing() -> bool:
+	facets fuel
+	var ends: FixedArray[u32, 1]=fixed_new()
+	var first: FixedArray[u32, 1]=fixed_new()
+	var ranges: FixedArray[u32, 2]=fixed_new()
+	ends[0]=1
+	return web_mutation_histories(bytes: b"xy", ends: ends.as_slice(), edit first: first.as_mut_slice(), edit ranges: ranges.as_mut_slice())== -3

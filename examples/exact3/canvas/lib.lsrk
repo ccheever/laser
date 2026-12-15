@@ -1,3 +1,4 @@
+from "fields.lsrk" import canvas_Frame
 const canvas_COMPOSITE: Slice[u8]=b"source-over source-in source-out source-atop destination-over destination-in destination-out destination-atop lighter copy xor multiply screen overlay darken lighten color-dodge color-burn hard-light soft-light difference exclusion hue saturation color luminosity"
 const canvas_causes_MOUNT: u8=1
 const canvas_causes_ARGS: u8=2
@@ -7,6 +8,7 @@ const canvas_causes_IMAGE: u8=16
 const canvas_causes_FONT: u8=32
 const canvas_causes_STYLE: u8=64
 
+@export_abi
 fn canvas_default_frame() -> canvas_Frame:
 	return canvas_Frame(time: 0.0,mounted: 0.0,cause: 0,width: 0.0,height: 0.0,pixel_width: 0,pixel_height: 0,scale: 0.0)
 

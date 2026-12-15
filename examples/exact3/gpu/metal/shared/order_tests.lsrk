@@ -1,0 +1,91 @@
+from "gm_order.lsrk" import GmOrderedRow, GmOrder, GmPrevious, gm_order_pair, gm_order_compare, gm_order_find, gm_order_edit
+
+pub fn test_shared_pair_order() -> bool:
+	facets fuel
+	if gm_order_pair(major: 0x80000000,minor: 1)!=0x8000000000000001: return false
+	if gm_order_pair(major: 0xffffffff,minor: 0xffffffff)!=0xffffffffffffffff: return false
+	let keys=b"aaabakaaaba"
+	let a=GmOrderedRow(number: 0,start: 0,count: 5,value: 7)
+	var b=GmOrderedRow(number: 0,start: 6,count: 5,value: 1)
+	if gm_order_compare(keys:,a:,b:)!=0: return false
+	b.count=4
+	if gm_order_compare(keys:,a:,b:)!=2 or gm_order_compare(keys:,a: b,b: a)!=1: return false
+	b.start=1
+	if gm_order_compare(keys:,a:,b:)!=1 or gm_order_compare(keys:,a: b,b: a)!=2: return false
+	b.number=0xffffffffffffffff
+	return gm_order_compare(keys:,a:,b:)==1 and gm_order_compare(keys:,a: b,b: a)==2
+
+fn gm_order_replay(events: Slice[u8], keys: Slice[u8]) -> bool:
+	facets fuel
+	var rows: Arena[GmOrderedRow]=arena_new(0)
+	var table=GmOrder(live: 0,limit: 16)
+	var old=GmPrevious(slot: 99,found: true,value: 99)
+	var pos: u32=0
+	var maximum: u32=0
+	while pos<events.len:
+		let id=events.read_u32_le(pos)
+		let erase=events.read_u32_le(pos+4)!=0
+		let before=events.read_u64_le(pos+8)
+		let found=events.read_u32_le(pos+16)!=0
+		let ordinal=events.read_u32_le(pos+20)
+		let live=events.read_u32_le(pos+24)
+		let value=events.read_u64_le(pos+28)
+		let key=GmOrderedRow(number: as_u64(id%3),start: id*64,count: 64,value:)
+		if gm_order_find(table:,rows:,keys:,key:,edit old:)!=found: return false
+		if old.slot!=ordinal or old.found!=found or old.value!=before: return false
+		if gm_order_edit(edit table:,edit rows:,keys:,key:,erase:,edit old:)!=(found or not erase): return false
+		if old.slot!=ordinal or old.found!=found or old.value!=before or table.live!=live: return false
+		if maximum<live: maximum=live
+		if rows.len!=maximum: return false
+		pos+=36
+		for j in 0..<live:
+			let row=rows.at(j)
+			if row.start!=events.read_u32_le(pos)*64 or row.value!=events.read_u64_le(pos+4): return false
+			pos+=12
+	return true
+
+pub fn test_shared_no_bytes() -> bool:
+	facets fuel
+	var rows: Arena[GmOrderedRow]=arena_new(0)
+	var table=GmOrder(live: 0,limit: 16)
+	var old=GmPrevious(slot: 1,found: true,value: 3)
+	let key=GmOrderedRow(number: 9,start: 0,count: 0,value: 0xffffffffffffffff)
+	if not gm_order_edit(edit table:,edit rows:,keys: b"",key:,erase: false,edit old:): return false
+	if not gm_order_find(table:,rows:,keys: b"",key:,edit old:): return false
+	if old.slot!=0 or old.value!=key.value: return false
+	return gm_order_edit(edit table:,edit rows:,keys: b"",key:,erase: true,edit old:) and table.live==0
+
+@export_abi
+pub fn gm_order_guard(probe: u32, modify: bool) -> bool:
+	facets fuel
+	var rows: Arena[GmOrderedRow]=arena_new(0)
+	var table=GmOrder(live: 0,limit: 16)
+	var old=GmPrevious(slot: 1,found: true,value: 3)
+	var key=GmOrderedRow(number: 9,start: 0,count: 0,value: 7)
+	if probe==0: table.live=1
+	if probe==1: key.start=2
+	if probe==2: key.count=2
+	if probe==3:
+		key.start=1
+		key.count=1
+	if modify: return gm_order_edit(edit table:,edit rows:,keys: b"x",key:,erase: false,edit old:)
+	return gm_order_find(table:,rows:,keys: b"x",key:,edit old:)
+
+pub fn test_shared_order_limit() -> bool:
+	facets fuel
+	var rows: Arena[GmOrderedRow]=arena_new(0)
+	var table=GmOrder(live: 0,limit: 1)
+	var old=GmPrevious(slot: 0,found: false,value: 0)
+	var key=GmOrderedRow(number: 1,start: 0,count: 0,value: 97)
+	if not gm_order_edit(edit table:,edit rows:,keys: b"",key:,erase: false,edit old:): return false
+	key.number=0
+	if gm_order_edit(edit table:,edit rows:,keys: b"",key:,erase: false,edit old:): return false
+	if rows.len!=1 or table.live!=1 or rows.at(0).number!=1: return false
+	key.number=1
+	key.value=99
+	if not gm_order_edit(edit table:,edit rows:,keys: b"",key:,erase: false,edit old:): return false
+	if not old.found or old.value!=97: return false
+	if not gm_order_edit(edit table:,edit rows:,keys: b"",key:,erase: true,edit old:): return false
+	key.number=3
+	if not gm_order_edit(edit table:,edit rows:,keys: b"",key:,erase: false,edit old:): return false
+	return rows.len==1 and rows.at(0).number==3

@@ -1,0 +1,2 @@
+file	line	change	reason
+topology.lsrk	62	< becomes <=	Only cap equal to need can enter the extra branch. Assigning need leaves cap unchanged, including the value packed into the return word.

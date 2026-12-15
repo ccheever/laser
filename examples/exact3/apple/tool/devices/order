@@ -12,3 +12,7 @@ commands.lsrk
 lifecycle.lsrk
 human.lsrk
 tree.lsrk
+storage.lsrk
+native.lsrk
+diagnostics.lsrk
+lease_json.lsrk

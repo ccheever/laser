@@ -1,14 +1,8 @@
 pub(crate) fn error_code(source: u32, status: u32) -> &'static str {
-    static CODES: [[std::sync::OnceLock<String>; 13]; 3] =
-        [const { [const { std::sync::OnceLock::new() }; 13] }; 3];
-    CODES[source as usize][status as usize].get_or_init(|| {
-        let mut buf = [0; 64];
-        let n = ffi::ss_error_code(source, status, &mut buf).unwrap();
-        assert_ne!(n, 0);
-        std::str::from_utf8(&buf[..n as usize]).unwrap().to_owned()
-    })
+    let mut buf = [0; 64];
+    let n = ffi::ss_error_code(source, status, &mut buf).unwrap();
+    ss_bindings::static_text(&buf[..n as usize])
 }
-
 impl fmt::Display for TemplateError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         let fix = self.fix.as_deref().unwrap_or("");

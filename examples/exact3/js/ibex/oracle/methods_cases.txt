@@ -1,0 +1,80 @@
+@export_abi
+pub fn test_ibx_http_method_0() -> bool:
+	facets no_gc, fuel
+	return ibx_method(b"")==0
+@export_abi
+pub fn test_ibx_http_method_1() -> bool:
+	facets no_gc, fuel
+	return ibx_method(b"\x50\x4f")==0
+@export_abi
+pub fn test_ibx_http_method_2() -> bool:
+	facets no_gc, fuel
+	return ibx_method(b"\x4f\x50\x54\x49\x4f\x4e\x53\x53")==0
+@export_abi
+pub fn test_ibx_http_method_3() -> bool:
+	facets no_gc, fuel
+	return ibx_method(b"\x58\x45\x54")==0
+@export_abi
+pub fn test_ibx_http_method_4() -> bool:
+	facets no_gc, fuel
+	return ibx_method(b"\x47\x45\x74\x20")==0
+@export_abi
+pub fn test_ibx_http_method_5() -> bool:
+	facets no_gc, fuel
+	return ibx_method(b"\x50\x6f\xc5\xbf\x74")==0
+@export_abi
+pub fn test_ibx_http_method_6() -> bool:
+	facets no_gc, fuel
+	return ibx_method(b"\x47\x45\x54")==1
+@export_abi
+pub fn test_ibx_http_method_7() -> bool:
+	facets no_gc, fuel
+	return ibx_method(b"\x67\x65\x74")==1
+@export_abi
+pub fn test_ibx_http_method_8() -> bool:
+	facets no_gc, fuel
+	return ibx_method(b"\x48\x45\x41\x44")==2
+@export_abi
+pub fn test_ibx_http_method_9() -> bool:
+	facets no_gc, fuel
+	return ibx_method(b"\x68\x65\x61\x64")==2
+@export_abi
+pub fn test_ibx_http_method_10() -> bool:
+	facets no_gc, fuel
+	return ibx_method(b"\x50\x4f\x53\x54")==3
+@export_abi
+pub fn test_ibx_http_method_11() -> bool:
+	facets no_gc, fuel
+	return ibx_method(b"\x70\x6f\x73\x74")==3
+@export_abi
+pub fn test_ibx_http_method_12() -> bool:
+	facets no_gc, fuel
+	return ibx_method(b"\x50\x55\x54")==4
+@export_abi
+pub fn test_ibx_http_method_13() -> bool:
+	facets no_gc, fuel
+	return ibx_method(b"\x70\x75\x74")==4
+@export_abi
+pub fn test_ibx_http_method_14() -> bool:
+	facets no_gc, fuel
+	return ibx_method(b"\x50\x41\x54\x43\x48")==5
+@export_abi
+pub fn test_ibx_http_method_15() -> bool:
+	facets no_gc, fuel
+	return ibx_method(b"\x70\x61\x74\x63\x68")==5
+@export_abi
+pub fn test_ibx_http_method_16() -> bool:
+	facets no_gc, fuel
+	return ibx_method(b"\x44\x45\x4c\x45\x54\x45")==6
+@export_abi
+pub fn test_ibx_http_method_17() -> bool:
+	facets no_gc, fuel
+	return ibx_method(b"\x64\x65\x6c\x65\x74\x65")==6
+@export_abi
+pub fn test_ibx_http_method_18() -> bool:
+	facets no_gc, fuel
+	return ibx_method(b"\x4f\x50\x54\x49\x4f\x4e\x53")==7
+@export_abi
+pub fn test_ibx_http_method_19() -> bool:
+	facets no_gc, fuel
+	return ibx_method(b"\x6f\x70\x74\x69\x6f\x6e\x73")==7

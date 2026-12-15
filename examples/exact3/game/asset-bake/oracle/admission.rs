@@ -28,7 +28,8 @@ pub fn harvest(){
                 let i=inputs(vec![],vec![a],vec![]);
                 let r=refusals(&i,Seeds::default());
                 let verdict=r.iter().find(|e|e.fault.id=="A-fact").map_or(0,|e|if e.fault.message.contains("fact of"){2}else{1});
-                println!("factcheck {k} {code} {verdict} {}",hex(fact.as_bytes()));
+                let bits=if code{8}else{exact_game_asset::FACT_NAMES.iter().position(|&n|n==fact).map_or(u32::MAX,|i|8|(1<<i))};
+                println!("factcheck {k} {code} {verdict} {} {bits}",hex(fact.as_bytes()));
             }
         }
     }

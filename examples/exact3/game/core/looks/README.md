@@ -120,6 +120,23 @@ before the ordinary window decision. `gc_looks_advance` checks both
 the presentation serial and the preparation epoch. These checks apply
 in every game profile. The adapter maps failure to the original panic.
 
+The live bridge uses the generated GcLooksLife and GcLooksStamp layouts
+for row birth, last change, scope and epoch. GcLooksArrival selects the
+matching neighbour for dense arrivals. K requests the clone, empty
+buffer or swap appropriate for each preparation and commit. The host
+executes that request against the erased Rust value. The separate
+import test in oracle/graph.lsrk uses the same records across modules.
+
+For the host projection, GcLooksPending rows and GcLooksBatch record
+the order of sets and withdrawals. K issues the next slot or retained
+name handle. GcLooksField carries field and type name spans, tag and
+type ID beside the three-word limit nodes. K compares those rows and
+the names, ignores capacities for equality, constructs the refusal
+path and assembles the two reader errors. Rust supplies the live Data
+declaration, the Debug and Display fragments, Rc payloads and static
+string handles. The names, shape nodes, payload and diagnostic output
+for a single declaration still need to fit individual u32 slices.
+
 The adapter also calls the generated native ABI for restart operations,
 limits, track requests, retarget refusals and selected row, hint and log
 decisions. Rust owns the integrated frame, arbitrary game type dispatch,
@@ -160,7 +177,9 @@ the directory printed by the run. The audit requires kmutate on PATH.
 A full scan emits [mutation-scan.json](mutation-scan.json) in that
 output directory. After separate per-file runs in the same directory,
 `python3 -B oracle/scan.py "$output" --report` checks the sources and
-test joins before aggregating their TSVs. Each sample hash includes the
+test joins before aggregating their TSVs. A file without fresh output
+keeps the previous result and pin only when the production source,
+test input and vector hashes still match. Each sample hash includes the
 ordered line, original token, replacement and result of each edit.
 Equivalent mutations are documented in [mutation-survivors.tsv](mutation-survivors.tsv).
 
@@ -194,17 +213,26 @@ uses a zero-filled allocation and writes the two suffix bytes.
 Four more comparisons per iteration cover both native log searches,
 the reader decision and counter advancement. Refusals include the path,
 actual length, limit and unit. The original private limit walker is copied verbatim into the
-oracle only. Track results compare NaNs by class and all other words
-bit for bit, including both signed zeros. ProbeScene compares captured
+oracle only. Another million declaration pairs check field order, tags,
+IDs, names, variant metadata and capacities. The original Hud reader
+also produces one million errors for shape mismatches and a custom
+decoder that asks for an extra byte.
+
+The generated easing, track and full-precision samples each use one
+million inputs. The first 512 combine both signed zeros, infinities,
+a NaN, both signs of the smallest subnormal and one half in all three
+float positions. The rest draw arbitrary f32 words. The panic oracle
+covers a positive elapsed tick at the fixed-point overflow boundary.
+Float results compare NaNs by class and every other result by bits. ProbeScene compares captured
 deltas and uses explicit failed-operation statuses. A separate test lends the Looks table to Frames, refuses publication
 after interning, checks the committed dependency bank, and retries.
 The generic game graph, unwinding and weak references remain Rust observations.
 
 ## Size accounting
 
-The twelve production sources listed in join have 1,634 lines. The
-adapter has 489 lines, comprising 280 Rust lines and 209 Python lines.
-The other harness sources and check.sh have 3,123 lines, including 1,585
+The fourteen production sources listed in join have 1,821 lines. The
+adapter has 697 lines, comprising 419 Rust lines and 278 Python lines.
+The other harness sources and check.sh have 3,594 lines, including 1,818
 lines of K test fixtures. Counts use wc -l and exclude data files,
 generated programs and the two intentional compiler failures in repro/.
 Only the production sources count as the port.

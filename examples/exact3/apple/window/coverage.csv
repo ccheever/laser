@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 apple/src/window.rs,1491,src,partial,2,wire.lsrk,K validates borrowed and optional UTF-8 and delivers share payloads. Rust owns app lifecycle and intent buffers
-apple/src/window/controller.rs,76,src,partial,2,wire.lsrk,Controller sample admission in K. Updating the owner and layout regions requires the engine
+apple/src/window/controller.rs,76,src,complete,2,controller/entry.lsrk ../shared/sessions.lsrk,K selects both controller requests and all optional payload words. The host executes the requested engine call and returns its recorded status. Both substitutions diverge on each profile
 apple/src/window/launch.rs,61,src,partial,2,wire.lsrk,K checks app and name readiness. The product retains the app and creates the window
 apple/src/window/share.rs,19,src,complete,2,wire.lsrk,All share words and ordering and empty URL refusal in K including full-width origin and picture nodes
 apple/src/viewport.rs,359,src,partial,2,wire.lsrk,K chooses resize status and output extent. Engine queries and column buffers remain Rust

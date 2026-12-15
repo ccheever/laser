@@ -1,0 +1,27 @@
+from "shared.lsrk" import LcRequest, LcCompletion
+from "files.lsrk" import lc_each_command, lc_atomic_write, lc_file_complete
+
+fn lcsf_ack(edit r: LcRequest, seq: u64, code: u32) -> bool:
+	return lc_file_complete(edit r:, reply: LcCompletion(job: 1, sequence: seq, status: code, first: 0, count: 0))
+
+pub fn test_lc_atomic_write() -> bool:
+	var r=lc_atomic_write(job: 1, first: 3, n: 6, bytes: 9)
+	if r.op!=10 or r.first!=3 or r.count!=6 or lcsf_ack(edit r:, seq: 1, code: 0): return false
+	if not lcsf_ack(edit r:, seq: 0, code: 0) or r.op!=11: return false
+	if not lcsf_ack(edit r:, seq: 1, code: 7) or r.op!=12: return false
+	if not lcsf_ack(edit r:, seq: 2, code: 8) or r.expected!=7 or r.op!=13: return false
+	if lcsf_ack(edit r:, seq: 3, code: 0): return false
+	r=lc_atomic_write(job: 1, first: 0, n: 0, bytes: 0)
+	if not lcsf_ack(edit r:, seq: 0, code: 3) or r.op!=12 or r.expected!=3: return false
+	r=lc_atomic_write(job: 1, first: 0, n: 4, bytes: 4)
+	if not lcsf_ack(edit r:, seq: 0, code: 0) or not lcsf_ack(edit r:, seq: 1, code: 0): return false
+	return r.op==13 and r.expected==0
+
+pub fn test_lc_each_command() -> bool:
+	var r=lc_atomic_write(job: 1, first: 0, n: 0, bytes: 0)
+	if lc_each_command(edit req: r, action: 4, first: 1, n: 1) or lc_each_command(edit req: r, action: 7, first: 13, n: 2): return false
+	if not lc_each_command(edit req: r, action: 7, first: 0, n: 14): return false
+	if not lcsf_ack(edit r:, seq: 0, code: 0) or r.first!=1 or r.count!=13 or r.op!=7: return false
+	if not lcsf_ack(edit r:, seq: 1, code: 4) or r.op!=13 or r.expected!=4: return false
+	if not lc_each_command(edit req: r, action: 1, first: 13, n: 1): return false
+	return lcsf_ack(edit r:, seq: 2, code: 0) and r.op==13 and r.expected==0

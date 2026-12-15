@@ -1,0 +1,36 @@
+// File identifiers are opaque. An acquired file stays with the host
+// until K selects transfer to a publication or schedules a close.
+pub record AtStoreLock:
+	path: u32
+	file: u32
+	held: u32
+
+pub fn at_lock_new(path: u32) -> AtStoreLock:
+	requires path!=4294967295
+	return AtStoreLock(path:, file: 4294967295, held: 0)
+
+pub fn at_lock_opened(edit loan: AtStoreLock, file: u32) -> bool:
+	requires file!=4294967295
+	if loan.file!=4294967295: return false
+	loan.file=file
+	return true
+
+// On failure the pending file must still be closed. On success the
+// caller can transfer the held handle without running close.
+pub fn at_lock_acquired(edit loan: AtStoreLock) -> bool:
+	if loan.file==4294967295 or loan.held!=0: return false
+	loan.held=1
+	return true
+
+pub fn at_lock_take(edit loan: AtStoreLock) -> u32:
+	let file=loan.file
+	loan.file=4294967295
+	loan.held=0
+	return file
+
+pub fn at_lock_find(loans: Arena[AtStoreLock], file: u32) -> u32:
+	facets no_gc, fuel
+	requires file!=4294967295
+	for i in 0..<loans.len:
+		if loans.at(i).file==file: return i
+	return 4294967295

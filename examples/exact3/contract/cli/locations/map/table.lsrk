@@ -101,7 +101,7 @@ pub fn cli_development_table_contract_revision(bytes: Slice[u8], index: Slice[u3
 	return cli_contract_revision_label(raw: bytes.tail(at).take(32), edit dst:)
 
 @export_abi
-pub fn cli_development_table_get(bytes: Slice[u8], index: Slice[u32], kind: u8, id: u64) -> u32:
+pub fn cli_loc_rank(bytes: Slice[u8], index: Slice[u32], kind: u8, id: u64) -> u32:
 	facets no_gc, fuel
 	var lo: u32=1
 	var hi=index.len
@@ -110,7 +110,7 @@ pub fn cli_development_table_get(bytes: Slice[u8], index: Slice[u32], kind: u8, 
 		let p=index[mid]
 		if p>bytes.len or bytes.len-p<37: return CLI_LOC_NONE
 		let cmp=cli_loc_order(bytes:,p:,kind:,id:)
-		if cmp==0: return p
+		if cmp==0: return mid-1
 		if cmp<0: lo=mid+1
 		else: hi=mid
 	return CLI_LOC_NONE
@@ -158,4 +158,52 @@ pub fn cli_development_table_nodes_at(bytes: Slice[u8], index: Slice[u32], path:
 		if count<dst.len: dst[count]=bytes.read_u64_le(p+1)
 		count+=1
 	if count>dst.len: return -1
+	return as_i64(count)
+
+@export_abi
+pub fn cli_development_table_get(bytes: Slice[u8],index: Slice[u32],kind: u8,id: u64) -> u32:
+	let i=cli_loc_rank(bytes:,index:,kind:,id:)
+	if i==CLI_LOC_NONE: return CLI_LOC_NONE
+	return index[i+1]
+
+// Human-facing errors belong to the writer, including empty strings.
+@export_abi
+pub fn cli_loc_error(code: i64, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if code==-10: return cli_loc_raw(p: 0,bytes: b"selection source needs a public identity",edit dst:)
+	if code==-11: return cli_loc_raw(p: 0,bytes: b"missing declaration line",edit dst:)
+	if code==-12: return cli_loc_raw(p: 0,bytes: b"attribute arm source needs a public identity",edit dst:)
+	if code==-13: return cli_loc_raw(p: 0,bytes: b"invalid signed number range",edit dst:)
+	if code==-14: return cli_loc_raw(p: 0,bytes: b"invalid attribute arm range",edit dst:)
+	if code==-5: return cli_loc_raw(p: 0,bytes: b"development sites: invalid line",edit dst:)
+	if code==-6: return cli_loc_raw(p: 0,bytes: b"development sites: invalid column",edit dst:)
+	if code==-7: return cli_loc_raw(p: 0,bytes: b"development sites: invalid offset",edit dst:)
+	if code==-8: return cli_loc_raw(p: 0,bytes: b"development sites: source needs a public identity; name its package",edit dst:)
+	if code==-3: return cli_loc_raw(p: 0,bytes: b"development sites: source exceeds u32 offsets",edit dst:)
+	if code==-4: return cli_loc_raw(p: 0,bytes: b"development sites: plan digest mismatch; rebuild the development bundle",edit dst:)
+	if code==-2: return cli_loc_raw(p: 0,bytes: b"development sites: corrupt table; rebuild the development bundle",edit dst:)
+	if code==-15: return cli_loc_raw(p: 0,bytes: b"a token's source line is absent",edit dst:)
+	return cli_loc_raw(p: 0,bytes: b"development sites: missing source range; rebuild the mapped plan",edit dst:)
+
+// The row order, extent decoding and lookup index are published together.
+// The host mirrors the public Rust strings and arrays for borrowed returns.
+@export_abi
+pub fn cli_loc_table(bytes,plan: Slice[u8],edit index: Slice[u32],edit rows: Slice[u64],edit digest: Slice[u8],edit label: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	let n=cli_source_map_read_development_table(bytes:,plan:,edit index:)
+	if n<0: return n
+	let count=as_u32(n)-1
+	if count>rows.len/10: return -1
+	if cli_development_table_plan_digest(bytes:,edit dst: digest)!=32: return -1
+	let size=cli_development_table_contract_revision(bytes:,index: index.take(count+1),edit dst: label)
+	if size<0: return size
+	for i in 0..<count:
+		let at=index[i+1]
+		let width=bytes.read_u32_le(at+9)
+		let base=10*i
+		rows[base]=as_u64(bytes[at])
+		rows[base+1]=bytes.read_u64_le(at+1)
+		rows[base+2]=as_u64(at+13)
+		rows[base+3]=as_u64(width)
+		for j in 0..<6: rows[base+4+j]=as_u64(bytes.read_u32_le(at+13+width+4*j))
 	return as_i64(count)

@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+shared/candidate.lsrk	10	1	!=	==	refused	1	requires meta.path!=0 and meta.entry!=0
+shared/candidate.lsrk	14	1	dst.len!=0	false	refused	1	if dst.len!=0: p=dst[dst.len-1].end
+shared/candidate.lsrk	15	1	>	>=	refused	1	if p>bytes.len or before.len>bytes.len-p: return false
+shared/candidate.lsrk	17	1	>	>=	refused	1	if after.len>bytes.len-mid: return false
+shared/candidate.lsrk	17	1	false	true	refused	1	if after.len>bytes.len-mid: return false
+shared/candidate.lsrk	21	1	not dst.push(SesCandidate(edit_row: row,end: mid+after.len))	false	refused	1	if not dst.push(SesCandidate(edit_row: row,end: mid+after.len)): return false
+shared/candidate.lsrk	22	1	<	<=	refused	0	for i in 0..<before.len: bytes[p+i]=before[i]
+shared/candidate.lsrk	32	1	==	!=	refused	1	return r.end-r.first==expected.len and bytes.eq_at(r.before+r.first,expected)

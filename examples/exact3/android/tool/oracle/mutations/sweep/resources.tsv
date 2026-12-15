@@ -1,0 +1,86 @@
+file	line	class	was	became	result	seconds	source
+native_views/resources.lsrk	4	1	at_eq(a: name,b: b"resources.arsc")	false	refused	1	if at_eq(a: name,b: b"resources.arsc"): return true
+native_views/resources.lsrk	4	1	true	false	refused	1	if at_eq(a: name,b: b"resources.arsc"): return true
+native_views/resources.lsrk	4	1	at_eq(a: name,b: b"resources.arsc")	true	refused	1	if at_eq(a: name,b: b"resources.arsc"): return true
+native_views/resources.lsrk	5	1	name.len<7 or not name.eq_at(0,b"res/")	true	refused	1	if name.len<7 or not name.eq_at(0,b"res/"): return false
+native_views/resources.lsrk	5	1	name.len<7 or not name.eq_at(0,b"res/")	false	refused	1	if name.len<7 or not name.eq_at(0,b"res/"): return false
+native_views/resources.lsrk	5	1	<	<=	SURVIVED	1	if name.len<7 or not name.eq_at(0,b"res/"): return false
+native_views/resources.lsrk	5	1	or	and	refused	1	if name.len<7 or not name.eq_at(0,b"res/"): return false
+native_views/resources.lsrk	5	1	false	true	refused	1	if name.len<7 or not name.eq_at(0,b"res/"): return false
+native_views/resources.lsrk	5	1	not	(removed)	refused	1	if name.len<7 or not name.eq_at(0,b"res/"): return false
+native_views/resources.lsrk	5	3	7	8	SURVIVED	1	if name.len<7 or not name.eq_at(0,b"res/"): return false
+native_views/resources.lsrk	5	3	0	1	refused	1	if name.len<7 or not name.eq_at(0,b"res/"): return false
+native_views/resources.lsrk	5	3	7	6	SURVIVED	1	if name.len<7 or not name.eq_at(0,b"res/"): return false
+native_views/resources.lsrk	6	3	0	1	refused	1	var file: u32=0
+native_views/resources.lsrk	7	3	0	1	SURVIVED	1	var ext: u32=0
+native_views/resources.lsrk	8	1	<	<=	refused	1	for i in 4..<name.len:
+native_views/resources.lsrk	10	1	>=	>	refused	1	if at_letter(c) or (c>=48 and c<=57): continue
+native_views/resources.lsrk	10	1	and	or	refused	1	if at_letter(c) or (c>=48 and c<=57): continue
+native_views/resources.lsrk	10	1	at_letter(c) or (c>=48 and c<=57)	true	refused	1	if at_letter(c) or (c>=48 and c<=57): continue
+native_views/resources.lsrk	10	1	at_letter(c) or (c>=48 and c<=57)	false	refused	1	if at_letter(c) or (c>=48 and c<=57): continue
+native_views/resources.lsrk	10	1	or	and	refused	1	if at_letter(c) or (c>=48 and c<=57): continue
+native_views/resources.lsrk	10	1	<=	<	refused	1	if at_letter(c) or (c>=48 and c<=57): continue
+native_views/resources.lsrk	10	3	57	56	refused	1	if at_letter(c) or (c>=48 and c<=57): continue
+native_views/resources.lsrk	10	3	48	49	refused	1	if at_letter(c) or (c>=48 and c<=57): continue
+native_views/resources.lsrk	10	3	57	58	refused	1	if at_letter(c) or (c>=48 and c<=57): continue
+native_views/resources.lsrk	10	3	48	47	refused	1	if at_letter(c) or (c>=48 and c<=57): continue
+native_views/resources.lsrk	11	1	file==0	false	refused	1	if file==0:
+native_views/resources.lsrk	11	1	file==0	true	refused	1	if file==0:
+native_views/resources.lsrk	11	1	==	!=	refused	1	if file==0:
+native_views/resources.lsrk	11	3	0	1	refused	1	if file==0:
+native_views/resources.lsrk	12	1	c==47 and i!=4	false	refused	1	if c==47 and i!=4:
+native_views/resources.lsrk	12	1	c==47 and i!=4	true	refused	1	if c==47 and i!=4:
+native_views/resources.lsrk	12	1	==	!=	refused	1	if c==47 and i!=4:
+native_views/resources.lsrk	12	1	and	or	refused	1	if c==47 and i!=4:
+native_views/resources.lsrk	12	1	!=	==	refused	1	if c==47 and i!=4:
+native_views/resources.lsrk	12	3	47	48	refused	1	if c==47 and i!=4:
+native_views/resources.lsrk	12	3	4	3	refused	1	if c==47 and i!=4:
+native_views/resources.lsrk	12	3	47	46	refused	1	if c==47 and i!=4:
+native_views/resources.lsrk	12	3	4	5	refused	1	if c==47 and i!=4:
+native_views/resources.lsrk	13	2	+	-	refused	1	file=i+1
+native_views/resources.lsrk	13	3	1	2	refused	1	file=i+1
+native_views/resources.lsrk	13	3	1	0	refused	1	file=i+1
+native_views/resources.lsrk	16	1	!=	==	refused	1	if c!=45 and c!=43: return false
+native_views/resources.lsrk	16	1	false	true	refused	1	if c!=45 and c!=43: return false
+native_views/resources.lsrk	16	1	c!=45 and c!=43	true	refused	1	if c!=45 and c!=43: return false
+native_views/resources.lsrk	16	1	and	or	refused	1	if c!=45 and c!=43: return false
+native_views/resources.lsrk	16	1	c!=45 and c!=43	false	refused	1	if c!=45 and c!=43: return false
+native_views/resources.lsrk	16	1	!=	==	refused	1	if c!=45 and c!=43: return false
+native_views/resources.lsrk	16	3	43	42	refused	1	if c!=45 and c!=43: return false
+native_views/resources.lsrk	16	3	45	44	refused	1	if c!=45 and c!=43: return false
+native_views/resources.lsrk	16	3	43	44	refused	1	if c!=45 and c!=43: return false
+native_views/resources.lsrk	16	3	45	46	refused	1	if c!=45 and c!=43: return false
+native_views/resources.lsrk	18	1	==	!=	refused	1	if c!=46 or i==file: return false
+native_views/resources.lsrk	18	1	false	true	refused	1	if c!=46 or i==file: return false
+native_views/resources.lsrk	18	1	or	and	refused	1	if c!=46 or i==file: return false
+native_views/resources.lsrk	18	1	c!=46 or i==file	false	refused	1	if c!=46 or i==file: return false
+native_views/resources.lsrk	18	1	!=	==	refused	1	if c!=46 or i==file: return false
+native_views/resources.lsrk	18	1	c!=46 or i==file	true	refused	1	if c!=46 or i==file: return false
+native_views/resources.lsrk	18	3	46	47	refused	1	if c!=46 or i==file: return false
+native_views/resources.lsrk	18	3	46	45	refused	1	if c!=46 or i==file: return false
+native_views/resources.lsrk	19	2	+	-	refused	1	ext=i+1
+native_views/resources.lsrk	19	3	1	2	refused	1	ext=i+1
+native_views/resources.lsrk	19	3	1	0	refused	1	ext=i+1
+native_views/resources.lsrk	20	1	==	!=	refused	1	if file==0: return false
+native_views/resources.lsrk	20	1	file==0	true	refused	1	if file==0: return false
+native_views/resources.lsrk	20	1	false	true	refused	1	if file==0: return false
+native_views/resources.lsrk	20	1	file==0	false	SURVIVED	1	if file==0: return false
+native_views/resources.lsrk	20	3	0	1	SURVIVED	1	if file==0: return false
+native_views/resources.lsrk	22	1	at_eq(a:,b: b"png") or at_eq(a:,b: b"jpg") or at_eq(a:,b: b"jpeg") or at_eq(a:,b: b"webp")	true	refused	1	if at_eq(a:,b: b"png") or at_eq(a:,b: b"jpg") or at_eq(a:,b: b"jpeg") or at_eq(a:,b: b"webp"): return true
+native_views/resources.lsrk	22	1	or	and	refused	1	if at_eq(a:,b: b"png") or at_eq(a:,b: b"jpg") or at_eq(a:,b: b"jpeg") or at_eq(a:,b: b"webp"): return true
+native_views/resources.lsrk	22	1	or	and	refused	1	if at_eq(a:,b: b"png") or at_eq(a:,b: b"jpg") or at_eq(a:,b: b"jpeg") or at_eq(a:,b: b"webp"): return true
+native_views/resources.lsrk	22	1	true	false	refused	1	if at_eq(a:,b: b"png") or at_eq(a:,b: b"jpg") or at_eq(a:,b: b"jpeg") or at_eq(a:,b: b"webp"): return true
+native_views/resources.lsrk	22	1	or	and	refused	1	if at_eq(a:,b: b"png") or at_eq(a:,b: b"jpg") or at_eq(a:,b: b"jpeg") or at_eq(a:,b: b"webp"): return true
+native_views/resources.lsrk	22	1	at_eq(a:,b: b"png") or at_eq(a:,b: b"jpg") or at_eq(a:,b: b"jpeg") or at_eq(a:,b: b"webp")	false	refused	1	if at_eq(a:,b: b"png") or at_eq(a:,b: b"jpg") or at_eq(a:,b: b"jpeg") or at_eq(a:,b: b"webp"): return true
+native_views/resources.lsrk	23	1	or	and	refused	1	if at_eq(a:,b: b"gif") or at_eq(a:,b: b"xml") or at_eq(a:,b: b"ttf") or at_eq(a:,b: b"otf"): return true
+native_views/resources.lsrk	23	1	or	and	refused	1	if at_eq(a:,b: b"gif") or at_eq(a:,b: b"xml") or at_eq(a:,b: b"ttf") or at_eq(a:,b: b"otf"): return true
+native_views/resources.lsrk	23	1	at_eq(a:,b: b"gif") or at_eq(a:,b: b"xml") or at_eq(a:,b: b"ttf") or at_eq(a:,b: b"otf")	false	refused	1	if at_eq(a:,b: b"gif") or at_eq(a:,b: b"xml") or at_eq(a:,b: b"ttf") or at_eq(a:,b: b"otf"): return true
+native_views/resources.lsrk	23	1	or	and	refused	1	if at_eq(a:,b: b"gif") or at_eq(a:,b: b"xml") or at_eq(a:,b: b"ttf") or at_eq(a:,b: b"otf"): return true
+native_views/resources.lsrk	23	1	true	false	refused	1	if at_eq(a:,b: b"gif") or at_eq(a:,b: b"xml") or at_eq(a:,b: b"ttf") or at_eq(a:,b: b"otf"): return true
+native_views/resources.lsrk	23	1	at_eq(a:,b: b"gif") or at_eq(a:,b: b"xml") or at_eq(a:,b: b"ttf") or at_eq(a:,b: b"otf")	true	refused	1	if at_eq(a:,b: b"gif") or at_eq(a:,b: b"xml") or at_eq(a:,b: b"ttf") or at_eq(a:,b: b"otf"): return true
+native_views/resources.lsrk	24	1	or	and	refused	1	if at_eq(a:,b: b"json") or at_eq(a:,b: b"txt") or at_eq(a:,b: b"ogg") or at_eq(a:,b: b"wav"): return true
+native_views/resources.lsrk	24	1	at_eq(a:,b: b"json") or at_eq(a:,b: b"txt") or at_eq(a:,b: b"ogg") or at_eq(a:,b: b"wav")	false	refused	1	if at_eq(a:,b: b"json") or at_eq(a:,b: b"txt") or at_eq(a:,b: b"ogg") or at_eq(a:,b: b"wav"): return true
+native_views/resources.lsrk	24	1	at_eq(a:,b: b"json") or at_eq(a:,b: b"txt") or at_eq(a:,b: b"ogg") or at_eq(a:,b: b"wav")	true	refused	1	if at_eq(a:,b: b"json") or at_eq(a:,b: b"txt") or at_eq(a:,b: b"ogg") or at_eq(a:,b: b"wav"): return true
+native_views/resources.lsrk	24	1	or	and	refused	1	if at_eq(a:,b: b"json") or at_eq(a:,b: b"txt") or at_eq(a:,b: b"ogg") or at_eq(a:,b: b"wav"): return true
+native_views/resources.lsrk	24	1	or	and	refused	1	if at_eq(a:,b: b"json") or at_eq(a:,b: b"txt") or at_eq(a:,b: b"ogg") or at_eq(a:,b: b"wav"): return true
+native_views/resources.lsrk	24	1	true	false	refused	1	if at_eq(a:,b: b"json") or at_eq(a:,b: b"txt") or at_eq(a:,b: b"ogg") or at_eq(a:,b: b"wav"): return true

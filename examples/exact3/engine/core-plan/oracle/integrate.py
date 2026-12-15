@@ -57,6 +57,9 @@ def adapted_session(work, dest, env, records):
 
     def run(rung, *cmd, cwd=build, wrapper=None):
         config = env.copy()
+        if cmd[-1] == "--boot-check":
+            config.pop("CP_TRACE_NUMBERS", None)
+            config["CP_BOOT_TRACE"] = "1"
         if wrapper:
             config.update(CP_INNER_WRAPPER=env["RUSTC_WORKSPACE_WRAPPER"], RUSTC_WORKSPACE_WRAPPER=str(wrapper))
         if cmd[0] == "rustc":
@@ -81,6 +84,9 @@ def adapted_session(work, dest, env, records):
     records.append(item)
     actual = harvest(run, dest, build)
     (build / "actual.tsv").write_text(actual)
+    from faults import check_boot, check_runs
+    check_runs((work / "adapted-session.log").read_text(), item)
+    check_boot((work / "adapted-session.log").read_text(), expected, item)
     calls = re.findall(r"^K action (\d+) stores (\d+)$", (work / "adapted-session.log").read_text(), re.M)
     item.update(numeric_actions=len(calls), numeric_stores=sum(int(n) for _, n in calls))
     # Unknown ids, bad arity and nonfinite parameters fail before evaluation.
@@ -426,10 +432,43 @@ def adapted_session(work, dest, env, records):
         if json.loads(merged) != [(key<<32)|by_key[key] for key in sorted(by_key)]:
             raise RuntimeError(f"resource demand order differs for {keys} {tags}")
     item.update(callbacks=dict(Counter(kind for kind,_ in accesses)), demand_batches=len(demands))
-    sources = {r[4]: r[6] for r in (line.split("\t") for line in expected.splitlines()) if r[1]=="83"}
-    slot_reads = re.findall(r"^K slot (\d+) (\d+)$", log, re.M)
-    if len(sources) != 32 or not slot_reads or any(sources[b] != v for b,v in slot_reads):
-        raise RuntimeError(f"source mismatch {Counter(slot_reads)}")
+    # Use the real Rust Image::slot replies, including distinct staged
+    # values, duplicate reads and missing cells. Check every ordered set.
+    sources = {}
+    seen = set()
+    for line in expected.splitlines():
+        _, op, _, args, metadata, status, result = line.split("\t")
+        if op != "127":
+            continue
+        key, bits, size = map(int, metadata.split(","))
+        values = list(map(int, args.split(",")))
+        if key in values[size:]:
+            bits |= 8
+        source, count, *reads = map(int, result.split(","))
+        if status != "0" or count != len(reads) or reads != sorted(set(reads)):
+            raise ValueError(f"bad image reference {line}")
+        if (key, bits) in seen or sources.setdefault(str(bits), str(source)) != str(source):
+            raise ValueError(f"inconsistent source for {line}")
+        seen.add((key, bits))
+    if seen != {(key, bits) for key in range(8) for bits in range(32)}:
+        raise ValueError("incomplete image reference")
+    item["image_vectors"] = len(seen)
+    events = re.findall(r"^K image (\d+) (\d+) (\d+) (\d+) (\d+)$", log, re.M)
+    slot_reads = []
+    for _, bits, source, before, after in events:
+        if bits == "32":
+            if source != "5":
+                raise RuntimeError("dropped direct subscription")
+        else:
+            slot_reads.append((bits, source))
+            expected_source = sources[bits]
+            if source != expected_source:
+                raise RuntimeError(f"source mismatch {bits} {source} {expected_source}")
+        if int(after)-int(before) not in ((0,1) if source in ("2","3","4","5") else (0,)):
+            raise RuntimeError(f"invalid read count {before} {after}")
+    if len(sources) != 32 or not slot_reads:
+        raise RuntimeError("no image reads")
+    item["image_reads"] = len(events)
     alias_vectors = {tuple(map(int,r[4].split(","))): r[6] for r in
                      (line.split("\t") for line in expected.splitlines()) if r[1]=="84"}
     alias_reads = re.findall(r"^K alias (\d+) (\d+) (\d) (\d) (\d+)$", log, re.M)
@@ -458,6 +497,19 @@ def adapted_session(work, dest, env, records):
                 sum(int(n) for n,_ in matches) != len(reference[3].split(","))):
             raise RuntimeError(f"settings {stage} differed from the stock store {matches}")
         item[f"settings_{stage}"] = selected
+    replies = re.findall(r"^K setting reply (\d+) (\d+) (\d+)$", log, re.M)
+    decisions = [tuple(map(int, row)) for row in replies]
+    expected_replies = []
+    for line in expected.splitlines():
+        if line.startswith("settings_flow\t125\t"):
+            _, _, _, _, args, _, values = line.split("\t")
+            _, slot, status = map(int, args.split(","))
+            decision = int(values.split(",")[-1])
+            if decision != 2:
+                expected_replies.append((slot, status, decision))
+    if not expected_replies or decisions != expected_replies:
+        raise RuntimeError(f"unexpected setting replies {decisions}")
+    item["setting_replies"] = decisions
     starts = re.findall(r"^K viewport (\d) (\d) (\d+)$", log, re.M)
     sizes = re.findall(r"^K resize (\d+) (\d+)$", log, re.M)
     if ("1","1","71") not in starts or sizes != [("2","0"),("2","1"),("34","1"),("34","0")]:
@@ -726,5 +778,9 @@ def integrated(work, rust, target, records):
                 print(output[-1200:], flush=True)
     if all(r["passed"] for r in records):
         adapted_session(work, dest, env, records)
+        from faults import settings_faults, image_faults, run_faults
+        settings_faults(work, dest, env, records)
+        image_faults(work, dest, env, records)
+        run_faults(work, dest, env, records)
     if totals:
         raise RuntimeError(f"{totals} integration runs failed or diverged. See rung 3.")

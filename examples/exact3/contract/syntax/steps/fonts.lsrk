@@ -1,0 +1,112 @@
+fn cs_st_block_line(edit p: CsParser, edit s: CsSteps, tokens: Slice[u32], text: Slice[u8], edit msg: Slice[u8]) -> unit:
+  let k=cs_p_peek2(p:, tokens:)
+  if k==CS_T_NEWLINE or k==CS_T_EOF:
+    let colon=cs_p_eat_punct(edit p:, tokens:, text:, word: b":")
+  cs_st_newline(edit p:, edit s:, tokens:, text:, edit msg:)
+  return
+
+fn cs_st_weight(edit s: CsSteps, tokens: Slice[u32], text: Slice[u8], edit msg: Slice[u8], idx: u32) -> u32:
+  let t=cs_token_at(tokens:, idx: idx)
+  if t.kind!=CS_T_NUMBER:
+    var message0: u32=0
+    message0=cs_bytes(edit dst: msg, pos: message0, src: b"a font face starts with a whole CSS weight from 1 to 1000")
+    cs_st_error(edit s:, code: 507, idx: idx, end: message0)
+    return CS_NONE
+  let n=f64_from_bits(t.bits)
+  if not cs_st_whole(n) or n<1.0 or n>1000.0:
+    var message1: u32=0
+    message1=cs_bytes(edit dst: msg, pos: message1, src: b"font face weight `")
+    message1=cs_p_print_atom(t: cs_token_at(tokens:, idx: idx), text:, edit dst: msg, pos: message1)
+    message1=cs_bytes(edit dst: msg, pos: message1, src: b"` is not a whole number from 1 to 1000")
+    cs_st_error(edit s:, code: 507, idx: idx, end: message1)
+    return CS_NONE
+  return as_u32(f64_to_i64_sat(n))
+
+fn cs_st_face(edit p: CsParser, edit s: CsSteps, tokens: Slice[u32], text: Slice[u8], src: Slice[u8], edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], edit side: Slice[u32], edit msg: Slice[u8], edit stack: Slice[u32], edit lines: Slice[u32], short: bool, start: u32) -> u32:
+  var weight=CS_NONE
+  var italic=false
+  if not short:
+    let consumed=cs_p_next(edit p:, tokens:)
+    let low=cs_st_weight(edit s:, tokens:, text:, edit msg:, idx: start)
+    if s.code!=0: return CS_NONE
+    var high=low
+    if cs_p_peek_kind(p:, tokens:)==CS_T_NUMBER:
+      let idx=p.pos
+      let upper=cs_p_next(edit p:, tokens:)
+      high=cs_st_weight(edit s:, tokens:, text:, edit msg:, idx:)
+      if s.code!=0: return CS_NONE
+      if high<low:
+        var message2: u32=0
+        message2=cs_bytes(edit dst: msg, pos: message2, src: b"font face weight range `")
+        message2=cs_p_print_atom(t: cs_token_at(tokens:, idx: start), text:, edit dst: msg, pos: message2)
+        message2=cs_bytes(edit dst: msg, pos: message2, src: b" ")
+        message2=cs_p_print_atom(t: cs_token_at(tokens:, idx: idx), text:, edit dst: msg, pos: message2)
+        message2=cs_bytes(edit dst: msg, pos: message2, src: b"` runs backwards; write the lighter weight first")
+        cs_st_error(edit s:, code: 507, idx: idx, end: message2)
+        return CS_NONE
+    var payload3: FixedArray[u64, 2]=fixed_new()
+    payload3[0]=as_u64(low)
+    payload3[1]=as_u64(high)
+    weight=cs_st_row(edit s:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 178, tag: 0, payload: payload3.as_slice())
+    if s.code!=0: return CS_NONE
+    italic=cs_st_eat(edit p:, tokens:, text:, word: b"italic")
+    cs_st_expect(edit p:, edit s:, tokens:, text:, edit msg:, punct: true, word: b"=")
+    if s.code!=0: return CS_NONE
+  let raw=cs_p_str_lit(edit p:, edit s:, tokens:, text:, edit msg:, what: b"a TTF or OTF source path")
+  if s.code!=0: return CS_NONE
+  cs_st_newline(edit p:, edit s:, tokens:, text:, edit msg:)
+  if s.code!=0: return CS_NONE
+  let source=cs_st_token(edit s:, edit ranges:, edit kinds:, edit buf:, tokens:, text:, idx: raw)
+  if s.code!=0: return CS_NONE
+  let span=cs_st_span(edit s:, edit rows:, edit cells:, ranges:, kinds:, edges:, tokens:, occurrence: 0, idx: start)
+  if s.code!=0: return CS_NONE
+  var payload4: FixedArray[u64, 4]=fixed_new()
+  payload4[0]=as_u64(weight)
+  payload4[1]=as_u64(cs_st_bool(italic))
+  payload4[2]=as_u64(source)
+  payload4[3]=as_u64(span)
+  return cs_st_row(edit s:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 23, tag: 0, payload: payload4.as_slice())
+
+fn cs_st_font(edit p: CsParser, edit s: CsSteps, tokens: Slice[u32], text: Slice[u8], src: Slice[u8], edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], edit side: Slice[u32], edit msg: Slice[u8], edit stack: Slice[u32], edit lines: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  let start=p.pos
+  cs_st_expect(edit p:, edit s:, tokens:, text:, edit msg:, punct: false, word: b"font")
+  if s.code!=0: return CS_NONE
+  let idx=cs_p_str_lit(edit p:, edit s:, tokens:, text:, edit msg:, what: b"a declared family name")
+  if s.code!=0: return CS_NONE
+  cs_st_log(edit s:, edit side:, tag: 2, key: start, first: idx, last: 0)
+  p.names=p.names+1
+  let name=cs_st_token(edit s:, edit ranges:, edit kinds:, edit buf:, tokens:, text:, idx: idx)
+  if s.code!=0: return CS_NONE
+  let base=s.top
+  if cs_p_eat_punct(edit p:, tokens:, text:, word: b"="):
+    let face=cs_st_face(edit p:, edit s:, tokens:, text:, src:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit side:, edit msg:, edit stack:, edit lines:, short: true, start:)
+    if s.code!=0: return CS_NONE
+    cs_st_push(edit s:, edit stack:, id: face)
+  else:
+    cs_st_block_line(edit p:, edit s:, tokens:, text:, edit msg:)
+    if s.code!=0: return CS_NONE
+    if cs_p_peek_kind(p:, tokens:)==CS_T_INDENT:
+      let indent=cs_p_next(edit p:, tokens:)
+      while cs_p_block_more(edit p:, tokens:):
+        let first=p.pos
+        let item=cs_st_face(edit p:, edit s:, tokens:, text:, src:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit side:, edit msg:, edit stack:, edit lines:, short: false, start: first)
+        if s.code!=0: return CS_NONE
+        cs_st_push(edit s:, edit stack:, id: item)
+        if s.code!=0: return CS_NONE
+    if s.top==base:
+      var message5: u32=0
+      message5=cs_bytes(edit dst: msg, pos: message5, src: b"`font \x22")
+      message5=cs_p_print_atom(t: cs_token_at(tokens:, idx: idx), text:, edit dst: msg, pos: message5)
+      message5=cs_bytes(edit dst: msg, pos: message5, src: b"\x22` needs at least one face")
+      cs_st_error(edit s:, code: 508, idx: start, end: message5)
+      return CS_NONE
+  let faces=cs_st_list(edit s:, edit ranges:, edit kinds:, edit edges:, stack:, start: base)
+  if s.code!=0: return CS_NONE
+  let span=cs_st_span(edit s:, edit rows:, edit cells:, ranges:, kinds:, edges:, tokens:, occurrence: 0, idx: start)
+  if s.code!=0: return CS_NONE
+  var payload6: FixedArray[u64, 3]=fixed_new()
+  payload6[0]=as_u64(name)
+  payload6[1]=as_u64(faces)
+  payload6[2]=as_u64(span)
+  return cs_st_row(edit s:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 21, tag: 0, payload: payload6.as_slice())

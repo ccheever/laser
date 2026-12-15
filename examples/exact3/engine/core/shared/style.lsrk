@@ -1,0 +1,185 @@
+// The computed style as every group reads it (engine/core/src/style_ir.rs,
+// ComputedStyle), published by the crate's lead. See ../SEAMS.tsv and
+// ../EXPORTS.md.
+//
+// A computed style is one row of CORE_COMPUTED_WORDS u32 words, the layout
+// the style group's cascade computes into (style/computed.lsrk):
+//
+//   0..19   the text presentation and flags (CoreTextStyle, in field order)
+//   20..21  the written mask, 22..23 the implied mask, by property bit p-1
+//   20+4p   box property p (1..52) as a CoreStyleValue, four words
+//
+// Box properties: 1 width, 2 height, 6 display, 7 flex direction, 8 align,
+// 11 border, 12 border box, 13 shrink, 14 position, 19..22 insets, 23 wrap,
+// 24..25 gap, 26 justify, 27 align content, 28..31 padding, 32..35 limits
+// (min width, min height, max width, max height), 36..39 border widths,
+// 40..43 border styles, 44 align self, 45..46 overflow, 47 grow, 48 flex
+// basis, 49..52 margin. Each holds its StyleValue's portable words, as
+// declared: a reader narrows a keyword to its Rust field's width. Extended properties and custom declarations are not in the
+// row: they are the style's token entries (CoreStyleEntry, ../types.lsrk).
+//
+// Rows live in whatever table holds them: a K arena inside K, or a host
+// buffer the host passes as a slice. The functions here find and edit one
+// row; the style group's compute creates rows. The record names and layouts
+// below are fixed: a change is a new record.
+
+// A style operand: the portable style wire's tag (zero is absence) and up
+// to three payload words.
+pub record CoreStyleValue:
+	tag: u32
+	a: u32
+	b: u32
+	c: u32
+
+// Words 0..19 of a computed row. font_size is the i32 size in 1/64 points
+// as its bits; precise_size the f32 bits of an exact point size (0 none);
+// the flags (weight_said, named, inset_hidden) are 0 or 1.
+pub record CoreTextStyle:
+	font_size: u32
+	precise_size: u32
+	inherits: u32
+	presence: u32
+	weight: u32
+	start_weight: u32
+	weight_said: u32
+	leading: u32
+	leading_kind: u32
+	alignment: u32
+	family: u32
+	slant: u32
+	numeric: u32
+	color: u32
+	dark: u32
+	direction: u32
+	appearance: u32
+	opacity: u32
+	named: u32
+	inset_hidden: u32
+
+// The words of one computed row.
+pub fn core_computed_words() -> u32:
+	return 232
+
+// The last box property a row holds.
+pub fn core_computed_last_box() -> u32:
+	return 52
+
+// A row's text presentation and flags.
+pub fn core_computed_text(row: Slice[u32]) -> CoreTextStyle:
+	requires row.len>=232
+	return CoreTextStyle(font_size: row[0], precise_size: row[1], inherits: row[2], presence: row[3], weight: row[4], start_weight: row[5], weight_said: row[6], leading: row[7], leading_kind: row[8], alignment: row[9], family: row[10], slant: row[11], numeric: row[12], color: row[13], dark: row[14], direction: row[15], appearance: row[16], opacity: row[17], named: row[18], inset_hidden: row[19])
+
+// Replace a row's text presentation and flags; the masks and boxes stay.
+pub fn core_computed_set_text(edit row: Slice[u32], t: CoreTextStyle) -> bool:
+	requires row.len>=232
+	row[0]=t.font_size
+	row[1]=t.precise_size
+	row[2]=t.inherits
+	row[3]=t.presence
+	row[4]=t.weight
+	row[5]=t.start_weight
+	row[6]=t.weight_said
+	row[7]=t.leading
+	row[8]=t.leading_kind
+	row[9]=t.alignment
+	row[10]=t.family
+	row[11]=t.slant
+	row[12]=t.numeric
+	row[13]=t.color
+	row[14]=t.dark
+	row[15]=t.direction
+	row[16]=t.appearance
+	row[17]=t.opacity
+	row[18]=t.named
+	row[19]=t.inset_hidden
+	return true
+
+// Box property p of a row.
+pub fn core_computed_box(row: Slice[u32], p: u32) -> CoreStyleValue:
+	requires row.len>=232 and p>=1 and p<=52
+	let i=20+4*p
+	return CoreStyleValue(tag: row[i], a: row[i+1], b: row[i+2], c: row[i+3])
+
+// Replace box property p; its written and implied bits are not touched.
+pub fn core_computed_set_box(edit row: Slice[u32], p: u32, v: CoreStyleValue) -> bool:
+	requires row.len>=232 and p>=1 and p<=52
+	let i=20+4*p
+	row[i]=v.tag
+	row[i+1]=v.a
+	row[i+2]=v.b
+	row[i+3]=v.c
+	return true
+
+// Box property p of ComputedStyle::default().
+pub fn core_computed_default_box(p: u32) -> CoreStyleValue:
+	requires p>=1 and p<=52
+	var tag: u32=0
+	var a: u32=0
+	if p<=2 or (p>=19 and p<=22) or (p>=32 and p<=35) or p==48: tag=3
+	if p==6: tag=5
+	if p==7: tag=6
+	if p==8:
+		tag=7
+		a=3
+	if p==12:
+		tag=12
+		a=1
+	if p==13:
+		tag=13
+		a=0x3f800000
+	if p==47: tag=13
+	if p>=36 and p<=39:
+		tag=13
+		a=0x40400000
+	if p==11 or p==24 or p==25 or (p>=28 and p<=31) or p>=49: tag=1
+	if p==14 or p==23 or p==26 or p==27 or (p>=40 and p<=46): tag=12
+	return CoreStyleValue(tag:, a:, b: 0, c: 0)
+
+// Write ComputedStyle::default() into a row: a 16 point font (1024 in
+// 1/64 points), black ink, full opacity, every inherited bit set, no
+// marks and the default boxes.
+@export_abi
+pub fn core_computed_begin(edit row: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	requires row.len>=232
+	for k in 0..<24:
+		row[k]=0
+	row[0]=1024
+	row[2]=4095
+	row[13]=255
+	row[17]=255
+	for p in 1..<53:
+		let put=core_computed_set_box(edit row:, p:, v: core_computed_default_box(p))
+	return true
+
+// The width side (0 top, 1 right, 2 bottom, 3 left) paints, as f32 bits
+// (ComputedStyle::painted_border): the side's width when its border style,
+// narrowed to a byte, is at least 2; 0 otherwise.
+@export_abi
+pub fn core_computed_painted(row: Slice[u32], side: u32) -> u32:
+	requires row.len>=232 and side<4
+	if (core_computed_box(row:, p: 40+side).a&0xff)<2: return 0
+	return core_computed_box(row:, p: 36+side).a
+
+// Whether property p (1..64) was written by a declaration (implied false)
+// or implied by another (implied true).
+pub fn core_computed_marked(row: Slice[u32], p: u32, implied: bool) -> bool:
+	requires row.len>=232 and p>=1 and p<=64
+	var word=20+(p-1)/32
+	if implied: word+=2
+	return ((row[word]>>((p-1)%32))&1)==1
+
+// Whether two rows are the same computed style (their token entries are
+// compared by the caller).
+pub fn core_computed_same(a: Slice[u32], b: Slice[u32]) -> bool:
+	requires a.len>=232 and b.len>=232
+	for k in 0..<232:
+		if a[k]!=b[k]: return false
+	return true
+
+// Copy a row.
+pub fn core_computed_copy(src: Slice[u32], edit dst: Slice[u32]) -> bool:
+	requires src.len>=232 and dst.len>=232
+	for k in 0..<232:
+		dst[k]=src[k]
+	return true

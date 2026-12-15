@@ -568,9 +568,8 @@ and position. The diagnostic and description calls consume that data
 before reuse of the line buffer. The preview output stores node and
 cause for visibility and text failures after preceding text spans.
 The graph error carries its cause too. The visibility and syntax
-reproducers now pass. An unknown patch cell still loses the cells.x
-path and a rejected formula can still lose the inner ParseError.
-These details and some fixes require richer payloads during rollback.
+reproducers now pass. The subsequent ownership pass below covers the
+rejected cells.x path and the inner series and calc ParseError.
 Template error codes and Display moved to K. The adapter retains serde
 derives and external Rust closures. Update 6 can specialize private
 function parameters to known functions. An external visitor still
@@ -590,39 +589,114 @@ web/publication/coverage.csv still lists web/src/lib.rs as untouched.
 The complete web_build operation is unavailable. The host retains that
 call, directory traversal, context construction and some response bodies.
 
+## Rust ownership pass on Update 6
+
+Before editing, I merged origin/port/exact3 and reran the full check on
+335a4d4504eec71fe52b2eec6c4cfcbad0c7b039. Commit abbbfdb08 records the
+baseline of 898 native, 890 Wasm, 269 targeted refusals, 14 million
+generated comparisons and 40 original tests. No row changed rung or
+status during this pass. The following changes reduce the Rust portion
+of each partial row.
+
+* In src/jsonl.rs, K measures documents and sizes all line and batch
+  buffers. The rejected JSON cursor identifies patch keys, group errors,
+  mismatched kinds and nested node edits. For a bad series or calc patch
+  expression, the parser's error words, key and source survive in the
+  unused part of the arena. The published graph and version remain
+  unchanged. Tests submit another valid update after each refusal.
+* In src/template.rs, lowering retains the initial slot values in its
+  own output. K builds a reverse index from the public, editable name
+  map, then seeds the immutable and current value tapes in ordinal
+  order. The two private Rust maps for initial values and reverse lookup
+  are gone. The generated session test compares complete wire frames
+  and sequence numbers on repeated values and signed-zero changes.
+  The generator includes both infinities, NaNs and subnormals.
+* In src/diagnostics.rs, K compiles every preview line and records
+  failures in order, copying borrowed bytes before rollback storage
+  is reused. K also performs the final evaluation and encodes its error.
+  A single call to ss_preview_scan now contains ss_line_span and
+  ss_dry_run_widget. Both internal operations still have direct K tests.
+  Field lists, URL refusals and template codes use static lifetime
+  views of the exact returned bytes. The three Rust caches are gone.
+* In examples/sdui_demo_server.rs, the two BTreeMap caches for static
+  files and policies became K sorted directories with binary search.
+  K normalizes path separators, replaces duplicate rows, applies the
+  parsed policy table, checks UTF-8 and injects assets. An extra example
+  test uses a temporary directory and the original policy loop as its
+  control. The K variant must call store, lookup, parse and apply.
+  It counts separately from the original 40 test cases.
+
+## Boundaries and remaining work
+
+* JSONL still loses context for some node interpolation and limit
+  errors. A rejected node text expression can lose the name text.
+  The formula cause buffer handles up to 8 KiB. Some suggestion paths
+  and larger inputs remain unproved.
+* Diagnostics still have incomplete missing-field, type and decode
+  errors. JsonlDiagnostic and DryRunReport keep their Rust serde traits.
+* The template surface retains open serde visitors for StyleSpec and
+  ScreenNode and invokes caller-provided FnOnce bodies. The compiler
+  rejects a function parameter on an exported K entry with LSR0105.
+* The example still calls exact_static_web::build, traverses the OS
+  directory, uses TcpListener, threads and streams, and constructs
+  parts of the context and response bodies. The web port does not yet
+  provide web_build. The example probe exercises collection and policy
+  application without starting a server.
+* Five test files have cases that do not reach this crate's K entry
+  points. The gaps involve native bridge tooling, host charts, contract
+  compilation, wire versus JavaScript parity and conditional Chromium
+  execution. The tests remain unchanged. See the per-file source spans
+  and runnable probes in the lane's BLOCKERS.md and repro/ directory.
+  There is no direct dependent to supply the other rung 3 test.
+
+## Checks that exposed gaps
+
+The first focused mutation runs allowed changes to the rejected fmt
+value, a template error branch, the capacity for a final preview error
+and a style hint vocabulary. Each got an additional test. The first
+directory fault run reported `passed: 1, failed: 84` because reversing
+both insertion and lookup preserved the returned bodies. The replay
+now checks ascending row order independently. The corrected run
+rejected all 85 faults before the later diagnostic additions.
+
+The first calc-patch fixture reported `MISSING_INIT` on line 3. I added
+the missing init operation to the fixture. The next support build got
+`[LSR0102] duplicate function test_ss_exprmsg_0` and the same for
+index 1. The series vectors now have a separate name. The rerun
+passed 206 support tests and rejected all 90 targeted faults.
+
 ## Verification
 
 The full run used Laser 335a4d4504eec71fe52b2eec6c4cfcbad0c7b039 and
 rustc 1.100.1 (20ddd0171 2026-11-25). The Exact3 input was fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f.
 The check matched all 33 vendored base files to snapshot 006.
+The full run took 17 minutes 26 seconds on the shared host.
 It reharvested both Rust vector sets and verified the committed bytes.
-The full run took about 46 minutes on the shared host, exceeding
-the reviewer's 15-minute standalone budget. The release reference
-was already built. The original and adapted Cargo runs took most of
-the time. I also built both release static libraries with Lean from
-a Git archive containing no Rust sources, with RUST_TREE and EXACT3_BASE
-unset. The two joined K source hashes matched the full run.
 
-* Native O3, ASan/UBSan and Pilot each passed 898 tests,
-  including 720 main and 178 support tests. Wasm passed
-  890 cases. The difference is eight dependency tests.
-  Of the Wasm cases, 869 compare against Rust and 21 are private
+* Native O3, ASan/UBSan and Pilot each passed 935 tests,
+  including 729 main and 206 support tests. Wasm passed
+  927 cases. The difference is eight dependency tests.
+  Of the Wasm cases, 897 compare against Rust and 30 are private
   regressions. The check examined 1,112,064 Unicode scalars
   and regenerated the pinned Debug tables.
-* Lean approved 4,935 main sites with 3,593 residual and
-  707 support sites with 301 residual on each target.
-* The main suite refused 193 targeted mutations and support refused
-  76. The separate per-file kmutate run refused 31 of 31.
+* Lean approved 5,083 main sites with 3,700 residual and
+  841 support sites with 356 residual on each target.
+* The main suite refused 208 targeted mutations and support refused
+  90. The per-file kmutate ledger records 31 of 31 refused.
+  This pass refreshed nine module results. The other 22 retain their
+  previous compiler pin and source digest in oracle/kmutate-pins.tsv.
   oracle/kmutate-review.tsv preserves 105 trials from an earlier round.
 * The native grammar comparison completed 1,000,000 cases
-  per entry for 14 entries with seed 316132094. Repetitions are possible.
+  per entry for 19 entries with seed 316132094. Repetitions are possible.
 * The original Rust control passed 40 tests and lacked all
-  57 required binding calls. The gate rejected that bypass.
+  59 required binding calls. The gate rejected that bypass.
   The partial adapter passed 40 unchanged tests. Of those,
-  28 named cases made 5,211 calls to
-  60 distinct bindings. All cases entered K in five files.
-  Separate public probes compared 27 results and checked
+  28 named cases made 5,928 calls to
+  62 distinct bindings. All cases entered K in five files.
+  Separate public probes compared 70 results and checked
   traces independently for formula, interpolation and public_results.
+  The separate example probe checked 5 file and policy results
+  with 17 calls to 4 native entries.
   No dependent exists at this pin. Rung 3 remains open.
 * Sine and cosine matched libm at all 2,080 angles.
   The platform comparison differed on 49 sine and 59 cosine
@@ -631,8 +705,8 @@ unset. The two joined K source hashes matched the full run.
 ## Timing and memory
 
 Nine alternating samples of 140,000 URL checks had medians of
-14.45 ms in K, 8.15 ms in Rust and 8.06 ms in the repeated
-Rust control. Peak process RSS was 12,180 KiB in K and 12,220 KiB in Rust.
+16.84 ms in K, 12.58 ms in Rust and 12.43 ms in the repeated
+Rust control. Peak process RSS was 12,284 KiB in K and 12,008 KiB in Rust.
 These results measure URL admission on a shared Linux host. See
 oracle/bench.csv and oracle/memory.json.
 
@@ -642,8 +716,25 @@ inserts. Lookup and duplicate checks run outside the timed interval.
 
 | Items | Binary chain (ns) | Channel inserts (ns) | Reverse theme keys (ns) |
 |---:|---:|---:|---:|
-| 100 | 12,233 | 28,363 | 19,136 |
-| 500 | 58,200 | 154,190 | 143,130 |
-| 1,000 | 116,159 | 316,034 | 320,192 |
-| 2,000 | 231,215 | 644,333 | 707,120 |
-| 5,000 | 580,933 | 1,622,112 | 1,075,303 |
+| 100 | 11,852 | 27,572 | 19,557 |
+| 500 | 56,025 | 148,149 | 148,750 |
+| 1,000 | 110,788 | 304,984 | 331,894 |
+| 2,000 | 222,649 | 627,460 | 720,345 |
+| 5,000 | 552,911 | 1,605,561 | 1,922,266 |
+
+## Independent builds and repository checks
+
+Both release archives built with Lean from a Git archive containing
+the K source, the order file and two Python helpers. RUST_TREE and
+EXACT3_BASE were unset. Both joined inputs compared byte for byte
+with the sources of the full run.
+
+The aggregate npm run check reported `Gate exceeded its 60-second
+budget. 4 check(s) failed in 60.03s.` Each component passed separately.
+All seven cap categories were within budget, 22 of 22 cap tests passed
+and the issue format passed. ref-check inspected 328 LLP documents,
+2,169 references and 49,135 files with zero errors and zero unchecked.
+
+The end-to-end check exceeded the 15-minute review budget on this host.
+The timed command includes rebuilding and linking both Cargo variants.
+The isolated Lean release build comparison above covers the K inputs.

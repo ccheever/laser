@@ -1,0 +1,4 @@
+file	line	class	was	became	result	seconds	source
+shared/keys.lsrk	19	1	or	and	refused	2	if projection>=3 or counts[projection]==4294967295: return false
+shared/keys.lsrk	19	1	false	true	refused	2	if projection>=3 or counts[projection]==4294967295: return false
+shared/keys.lsrk	22	1	==	!=	refused	2	return status==1 or status==2

@@ -42,24 +42,24 @@ warning: function `number` is never used
 
 warning: `exact-static-web` (lib) generated 6 warnings (run `cargo fix --lib -p exact-static-web` to apply 2 suggestions)
    Compiling exact-static-web v0.1.0 ($TMPDIR/linked/web)
-    Finished `test` profile [unoptimized] target(s) in 13.32s
+    Finished `test` profile [unoptimized] target(s) in 17.61s
      Running tests/root-multi.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/d982c03a56cf8534/out/root_multi-d982c03a56cf8534)
 
 running 1 test
 
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.61s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.40s
 
      Running tests/root-repeat.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/aecbc95dbcaf5f96/out/root_repeat-aecbc95dbcaf5f96)
 
 running 1 test
 
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.50s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.31s
 
      Running tests/root-route.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/b5707903d5e7997c/out/root_route-b5707903d5e7997c)
 
 running 1 test
 
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.64s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.22s
 
      Running tests/root-static.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/8dce357129b8a231/out/root_static-8dce357129b8a231)
 
@@ -70,7 +70,7 @@ failures:
 
 ---- words_beside_live_fixture_reports_resource_reason_and_keeps_bytes stdout ----
 
-thread 'words_beside_live_fixture_reports_resource_reason_and_keeps_bytes' (3841944) panicked at web/tests/root-static.rs:251:13:
+thread 'words_beside_live_fixture_reports_resource_reason_and_keeps_bytes' (20997) panicked at web/tests/root-static.rs:251:13:
 index.html.brotli=3055/3054
 note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
@@ -78,7 +78,7 @@ note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 failures:
     words_beside_live_fixture_reports_resource_reason_and_keeps_bytes
 
-test result: FAILED. 8 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.06s
+test result: FAILED. 8 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.05s
 
 error: test failed, to rerun pass `-p exact-static-web --test root-static`
 error: 1 target failed:

@@ -1,27 +1,26 @@
         let columns=self.column_stats();
         let mut findings=Vec::new();
-        // Slice loans have u32 lengths. Keep the staging area independent
-        // of the number of registered components.
         for batch in columns.chunks(256) {
-            let mut input=[0u64;2048];
-            let mut output=[0u64;2048];
-            for (row,c) in input.chunks_exact_mut(8).zip(batch){
-                row.copy_from_slice(&[c.page_rows as u64,c.live_rows as u64,
-                    c.allocated_pages as u64,c.row_bytes as u64,c.pages_copied,
-                    c.bytes_copied,c.rows_written,c.copied_subpages_64]);
+            let mut rows=[crate::kv::GcViewsColumn::default();256];
+            for (row,c) in rows.iter_mut().zip(batch) {
+                *row=crate::kv::GcViewsColumn{
+                    rows:c.page_rows as u64,live:c.live_rows as u64,allocated:c.allocated_pages as u64,
+                    width:c.row_bytes as u64,pages:c.pages_copied,copied:c.bytes_copied,
+                    writes:c.rows_written,subpages:c.copied_subpages_64,
+                };
             }
-            let n=crate::kv::gc_views_findings(&input[..batch.len()*8],&mut output).unwrap();
-            if n==u32::MAX-1 { panic!("attempt to multiply with overflow"); }
-            let n=usize::try_from(n).expect("audit count");
-            for row in output[..n*4].chunks_exact(4){
-                let c=&batch[usize::try_from(row[0]).expect("column index")];
-                let ratio=f32::from_bits(u32::try_from(row[3]).expect("metric bits"));
-                findings.push(match row[1] {
-                    1=>CopyFinding::HighCopyAmplification{component:c.name,
-                        bytes_copied:c.bytes_copied,projected_64_row_bytes:row[2],
-                        amplification:ratio},
-                    2=>CopyFinding::SparseColumn{component:c.name,live_rows:c.live_rows,
-                        allocated_pages:c.allocated_pages,occupancy:ratio,row_bytes:c.row_bytes},
+            let mut a=crate::kv::GcViewsAdvice::default();
+            loop {
+                let tag=crate::kv::gc_views_advice(&mut a,&rows[..batch.len()]).unwrap();
+                findings.push(match tag {
+                    0=>break,
+                    1=>CopyFinding::HighCopyAmplification{component:batch[a.index as usize].name,
+                        bytes_copied:a.copied,projected_64_row_bytes:a.projected,
+                        amplification:f32::from_bits(a.amplification)},
+                    2=>CopyFinding::SparseColumn{component:batch[a.index as usize].name,
+                        live_rows:a.live as usize,allocated_pages:a.allocated as usize,
+                        occupancy:f32::from_bits(a.occupancy),row_bytes:a.width as usize},
+                    8=>panic!("attempt to multiply with overflow"),
                     _=>unreachable!(),
                 });
             }

@@ -1,5 +1,5 @@
 file	line	class	was	became	result	seconds	source
-policy.lsrk	48	1	==	!=	refused	10	if e[examples]==5 or e[examples]==6:
-policy.lsrk	63	1	e[row]==14	false	refused	10	else if e[row]==14:
-policy.lsrk	67	1	linked and not found	true	refused	10	else if linked and not found:
-policy.lsrk	82	1	failed	false	refused	11	if failed: at_world_put(edit d:, edit n:, s: b"cannot read world manifest ")
+policy.lsrk	48	1	==	!=	refused	9	if e[examples]==5 or e[examples]==6:
+policy.lsrk	80	1	>	>=	refused	9	if len>0: return at_world_policy(e: e.take(as_u32(len)), t:, package:, example:, assets:, edit d:)
+policy.lsrk	82	1	failed	false	refused	9	if failed: at_world_put(edit d:, edit n:, s: b"cannot read world manifest ")
+policy.lsrk	90	1	>	>=	refused	8	if n>d.len: return -as_i64(n)

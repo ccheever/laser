@@ -1,0 +1,128 @@
+crash.lsrk	if path.at(p)!=44 or p+1==end: return 1	if path.at(p)!=44 and p+1==end: return 1
+paths.lsrk	if (w.kind==3)==(k==1):	if (w.kind==3)!=(k==1):
+components.lsrk	if size>4: size=4	if size>3: size=3
+disk.lsrk	const SF_FULL: u32=16777216	const SF_FULL: u32=8388608
+crash.lsrk	if start==end: return 1	if false: return 1
+crash.lsrk	if end-start==1 and path.at(start)==45: return 0	if end-start==1 or path.at(start)==45: return 0
+crash.lsrk	if p==first or p==end: return 1	if p==first and p==end: return 1
+crash.lsrk	if paths.at(i)==0: return 1	if false: return 1
+disk.lsrk	if op==3 and q.n!=0:	if op==3 or q.n!=0:
+disk.lsrk	if cut>at: n=cut-at	if true: n=cut-at
+disk.lsrk	if w.id==q.id:	if true:
+components.lsrk	if i-start==2 and b.at(p+start+1)==46: return	if false: return
+components.lsrk	if i-start==2 and b.at(p+start+1)==46: return	if i-start==2 and b.at(p+start+1)!=46: return
+components.lsrk	if m==SF_NONE: return 2	if false: return 2
+components.lsrk	if a.kind==0: break	if false: break
+components.lsrk	if a.kind!=1: parent=i	if true: parent=i
+names.lsrk	m: n, paths: true)==1 or (e.kind==2	m: n, paths: false)==1 or (e.kind==2
+names.lsrk	if e.kind==0 and e.id==SF_NONE: return 2	if true: return 2
+names.lsrk	remove: e.kind==1, paths: true)	remove: e.kind==1, paths: false)
+names.lsrk	if i==y.count: return 2	if false: return 2
+masks.lsrk	if sectors<32: limit	if true: limit
+masks.lsrk	if n>dst.len: return 4294967295	if n>=dst.len: return 4294967295
+snapshot.lsrk	if input.len-p<13: return SF_NONE	if false: return SF_NONE
+snapshot.lsrk	if n>input.len-p or kind>4	if n>=input.len-p or kind>4
+snapshot.lsrk	if n>input.len-p or kind>4	if n>input.len-p and kind>4
+snapshot.lsrk	or kind>4 or at>SF_NONE-4096	or kind>4 and at>SF_NONE-4096
+snapshot.lsrk	or at>SF_NONE-4096 or n>SF_NONE	or at>SF_NONE-4096 and n>SF_NONE
+snapshot.lsrk	if sf_find(files: files,id: id)==SF_NONE: return SF_NONE	if false: return SF_NONE
+snapshot.lsrk	if mode==2:	if false:
+snapshot.lsrk	edit dst: dst)!=0: return 0	edit dst: dst)!=0 or true: return 0
+snapshot.lsrk	if not b.push(45): return SF_NONE	if true: return SF_NONE
+snapshot.lsrk	if not b.push(45): return SF_NONE	if false: return SF_NONE
+snapshot.lsrk	if output.len>=dst.len:	if true:
+snapshot.lsrk	if output.len>=dst.len:	if output.len>dst.len:
+generated.lsrk	if count>65535: return 4294967295	if false: return 4294967295
+generated.lsrk	if dst.len<need: return 4294967295	if dst.len<=need: return 4294967295
+native.lsrk	if tag>=14: return tag<=16	if tag>=14: return tag<16
+images.lsrk	let tracked=sf_folder(b: b, names: stable, p: a.p, n: parent) or sf_recent(	let tracked=sf_folder(b: b, names: stable, p: a.p, n: parent) and sf_recent(
+images.lsrk	n: parent)!=0 or sf_recent(b: b, entries: stuck	n: parent)!=0 and sf_recent(b: b, entries: stuck
+images.lsrk	if w.kind!=1 or w.at%4096!=0 or w.n<=512: return true	if false: return true
+images.lsrk	if sectors>8: sectors=8	if false: sectors=8
+native.lsrk	if not sf_change(b: b, edit pending: pending, edit stuck: stuck, e: item): return false	if false: return false
+native.lsrk	if w.kind!=1: continue	if false: continue
+images.lsrk	if counters.len<2: return SF_NONE	if false: return SF_NONE
+images.lsrk	if input.len-p<21: return SF_NONE	if false: return SF_NONE
+explorer.lsrk	if m>input.len-p: return SF_NONE	if false: return SF_NONE
+explorer.lsrk	if prefixes[first+j]!=rows[j]:	if false:
+explorer.lsrk	if sf_rows_end(b: rows, p: 0)!=rows.len: return 5	if false: return 5
+explorer.lsrk	if flushed[i]<end: floor=flushed[i]	if flushed[i]<=end: floor=flushed[i]
+view.lsrk	if input.len<17: return SF_NONE	if true: return SF_NONE
+view.lsrk	if op!=1 and op!=2 and op!=17: return SF_NONE	if op!=1 or op!=2 and op!=17: return SF_NONE
+view.lsrk	if op!=1 and op!=2 and op!=17: return SF_NONE	if op==1 and op!=2 and op!=17: return SF_NONE
+view.lsrk	if op!=1 and op!=2 and op!=17: return SF_NONE	if op!=1 and op!=2 or op!=17: return SF_NONE
+view.lsrk	if op!=1 and op!=2 and op!=17: return SF_NONE	if op!=1 and op==2 and op!=17: return SF_NONE
+view.lsrk	if op!=1 and op!=2 and op!=17: return SF_NONE	if true: return SF_NONE
+view.lsrk	if op!=1 and op!=2 and op!=17: return SF_NONE	if false: return SF_NONE
+view.lsrk	var queries=false	var queries=true
+view.lsrk	while p<last:	while p<=last:
+view.lsrk	if last-p<17: return SF_NONE	if last-p<=17: return SF_NONE
+view.lsrk	if tag==9:	if true:
+view.lsrk	if queries or (p!=0 and id<=previous): return SF_NONE	if false: return SF_NONE
+view.lsrk	if queries or (p!=0 and id<=previous): return SF_NONE	if queries or (p!=0 or id<=previous): return SF_NONE
+view.lsrk	if n>last-p: return SF_NONE	if true: return SF_NONE
+view.lsrk	if n>last-p: return SF_NONE	if false: return SF_NONE
+view.lsrk	if tag!=1 and tag!=2 and (tag!=15 or id!=0): return SF_NONE	if tag!=1 and tag!=2 and (tag!=15 and id!=0): return SF_NONE
+view.lsrk	if tag!=1 and tag!=2 and (tag!=15 or id!=0): return SF_NONE	if false: return SF_NONE
+view.lsrk	if tag!=1 and tag!=2 and (tag!=15 or id!=0): return SF_NONE	if tag==1 and tag!=2 and (tag!=15 or id!=0): return SF_NONE
+view.lsrk	if tag!=1 and tag!=2 and (tag!=15 or id!=0): return SF_NONE	if tag!=1 and tag==2 and (tag!=15 or id!=0): return SF_NONE
+view.lsrk	if tag!=1 and tag!=2 and (tag!=15 or id!=0): return SF_NONE	if tag!=1 and tag!=2 and (tag==15 or id!=0): return SF_NONE
+view.lsrk	if tag!=1 and tag!=2 and (tag!=15 or id!=0): return SF_NONE	if tag!=1 and tag!=2 and (tag!=15 or id==0): return SF_NONE
+view.lsrk	if tag!=1 and tag!=2 and (tag!=15 or id!=0): return SF_NONE	if true: return SF_NONE
+view.lsrk	if tag!=1 and tag!=2 and (tag!=15 or id!=0): return SF_NONE	if tag!=1 or tag!=2 and (tag!=15 or id!=0): return SF_NONE
+view.lsrk	if output.len>0: output[0]=1	if output.len>=0: output[0]=1
+view.lsrk	if input.read_u32_le(last+9)!=0 or at>size or n>size-at:	if input.read_u32_le(last+9)!=0 and at>size or n>size-at:
+view.lsrk	if input.read_u32_le(last+9)!=0 or at>size or n>size-at:	if input.read_u32_le(last+9)!=0 or at>size and n>size-at:
+view.lsrk	if output.len>0: output[0]=2	if true: output[0]=2
+view.lsrk	if n<output.len:	if n<=output.len:
+driver.lsrk	if op==17:	if false:
+driver.lsrk	if not sf_num(edit dst: dst, value: disk.edits, n: 8) or	if sf_num(edit dst: dst, value: disk.edits, n: 8) or
+driver.lsrk	if op==18:	if false:
+driver.lsrk	if tracing and op<=5 and (op>=3 or reads):	if true:
+driver.lsrk	if tracing and op<=5 and (op>=3 or reads):	if tracing or op<=5 and (op>=3 or reads):
+driver.lsrk	if tracing and op<=5 and (op>=3 or reads):	if tracing and op<=5 or (op>=3 or reads):
+driver.lsrk	if need<=output.len:	if true:
+driver.lsrk	if i==SF_NONE:	if i!=SF_NONE:
+driver.lsrk	if i==SF_NONE:	if true:
+explorer.lsrk	let order=sf_order(b: b, p: row.key, n: row.n, q: old.key, m: old.n, paths: false)	let order=sf_order(b: b, p: row.key, n: row.n, q: old.key, m: old.n, paths: true)
+explorer.lsrk	if coverage.len!=8 or totals.len<4: return false	if coverage.len!=8 or totals.len<4: return true
+explorer.lsrk	if coverage.len!=8 or totals.len<4: return false	if coverage.len!=8 and totals.len<4: return false
+explorer.lsrk	if rule==3: return sf_text(edit b: b, text: b"Fence")	if true: return sf_text(edit b: b, text: b"Fence")
+explorer.lsrk	if b.len<=output.len:	if b.len<output.len:
+explorer.lsrk	if status==1 and must_refuse and edits==0: return 6	if false: return 6
+explorer.lsrk	if success or edited or changed: return 3	if false: return 3
+subject.lsrk	if a[i]!=b[i]: return false	if false: return false
+subject.lsrk	if n>used-p: return SF_NONE	if false: return SF_NONE
+subject.lsrk	if saved.len-used<4: return SF_NONE	if saved.len-used<=4: return SF_NONE
+subject.lsrk	if n>keys.len-p: return 18446744073709551615	if false: return 18446744073709551615
+subject.lsrk	while value/scale>9:	while false:
+subject.lsrk	if kind==7: return sf_text(edit b: b,text: b"before")	if false: return sf_text(edit b: b,text: b"before")
+subject.lsrk	if kind==4: return sf_text(edit b: b,text: b"/Truncate")	if kind!=4: return sf_text(edit b: b,text: b"/Truncate")
+subject.lsrk	if kind==4: return sf_text(edit b: b,text: b"/Truncate")	if true: return sf_text(edit b: b,text: b"/Truncate")
+subject.lsrk	if kind==5: return sf_text(edit b: b,text: b"/Flush")	if kind!=5: return sf_text(edit b: b,text: b"/Flush")
+subject.lsrk	if kind==5: return sf_text(edit b: b,text: b"/Flush")	if false: return sf_text(edit b: b,text: b"/Flush")
+subject.lsrk	if r.len<55: return SF_NONE	if false: return SF_NONE
+traversal.lsrk	let op=sf_dispatch(v: step,second: r[3]!=0,	let op=sf_dispatch(v: step,second: r[3]==0,
+traversal.lsrk	if op==0: return sf_stop(edit r: r,rule: 5,site: 2,suffix: 0)	if true: return sf_stop(edit r: r,rule: 5,site: 2,suffix: 0)
+traversal.lsrk	if op==8: r[10]=1+a[1]	if op!=8: r[10]=1+a[1]
+traversal.lsrk	if op==7: r[10]=3	if false: r[10]=3
+traversal.lsrk	if r[10]!=0: r[51]=a[4]	if r[10]==0: r[51]=a[4]
+traversal.lsrk	if r[5]==1 or (r[5]==0 and r[4]==0):	if false:
+traversal.lsrk	if r[5]==1 or (r[5]==0 and r[4]==0):	if r[5]!=1 or (r[5]==0 and r[4]==0):
+traversal.lsrk	if r[5]==1: r[4]=1	if r[5]!=1: r[4]=1
+traversal.lsrk	if pc==17:	if false:
+traversal.lsrk	if pc==19:	if false:
+traversal.lsrk	if r[13+level]<r[16+level]: return sf_suspend(edit r: r,pc: 32,request: 10)	if false: return sf_suspend(edit r: r,pc: 32,request: 10)
+traversal.lsrk	if a[1]>=3 and a[1]<=5:	if false:
+traversal.lsrk	if not sf_refused(refused: a[0]==2 and (parent==1 or a[2]!=0),last: a[1],call: r[19+parent]): return	if true: return
+traversal.lsrk	let must=r[10]==2 or (r[10]==3 and a[2]!=0)	let must=r[10]==2 or (r[10]==3 or a[2]!=0)
+traversal.lsrk	if a[0]!=0 or a[1]==0: return sf_stop(edit r: r,rule: 1,site: 0,suffix: 2)	if a[0]!=0 or a[1]!=0: return sf_stop(edit r: r,rule: 1,site: 0,suffix: 2)
+traversal.lsrk	var valid=sf_valid(opened: a[0]!=0,	var valid=sf_valid(opened: a[0]==0,
+traversal.lsrk	if level==3: valid=a[0]!=0 and	if level==3: valid=a[0]==0 and
+traversal.lsrk	if level==0: return sf_suspend(edit r: r,pc: 43,request: 14)	if true: return sf_suspend(edit r: r,pc: 43,request: 14)
+traversal.lsrk	if op==0: return sf_stop(edit r: r,rule: 5,site: 2,suffix: 0)	if false: return sf_stop(edit r: r,rule: 5,site: 2,suffix: 0)
+traversal.lsrk	if a[0]!=0 or a[1]==0: return sf_stop(edit r: r,rule: 1,site: 0,suffix: 2)	if false: return sf_stop(edit r: r,rule: 1,site: 0,suffix: 2)
+traversal.lsrk	if level==3:\n\t\t\t\tr[12]=r[49]	if false:\n\t\t\t\tr[12]=r[49]	escaped
+traversal.lsrk	if level==3:\n\t\t\t\tr[12]=r[49]	if true:\n\t\t\t\tr[12]=r[49]	escaped
+generated.lsrk	if publish:\n\t\t\tdst[p]=kind	if true:\n\t\t\tdst[p]=kind	escaped
+generated.lsrk	if publish:\n\t\t\t\tdst[p]=key	if true:\n\t\t\t\tdst[p]=key	escaped

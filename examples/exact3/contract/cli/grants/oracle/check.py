@@ -8,7 +8,7 @@ from pathlib import Path
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'oracle'))
 from group_runner import (audit, evidence, failures, finish, laser, oracle, repo,
-                          run, rust, rustc, target, work)
+                          run, rust, rustc, target, wasm_replay, work)
 
 readers=('tokens','keywords','literals','keys','escape')
 
@@ -45,7 +45,7 @@ def check_readers():
         unknown_escapes=int(m[4]),unknown_keys=int(m[5]),invalid_utf8=int(m[6]))
 
 
-applications=('files','metadata','uses','kept','warnings','schedule')
+applications=('files','metadata','uses','kept','warnings','schedule','publish_warnings','walk_statements')
 
 
 def check_app():
@@ -59,12 +59,22 @@ def check_app():
     assert rows==(oracle/'apps.tsv').read_text() and rows, 'changed Rust grant answers'
     evidence['rungs']['2'][-1].update(cases=len(rows.splitlines()))
     run(2,'generate_app',['python3','app_replay.py'])
+    shutil.copyfile(work/'walk_statements_test.in',work/'walk_statements_test.lsrk')
     for name in applications:
         replay(name)
+    wasm_replay('publish_test', ('walk_statements','publish_warnings'))
     run(2,'control_apps',['./app_cases','control'])
     for name in ('check','source_use','kept_names'):
         response=run(2,'bypass_'+name,['./app_cases',name],exits=(7,))
         assert response.strip()=='mismatch '+name
+        evidence['rungs']['2'][-1]['refused']=True
+    for name in ('skip_publication','replace_publication'):
+        response=run(2,name,['./app_cases',name],exits=(7,))
+        assert response.strip()=='mismatch check'
+        evidence['rungs']['2'][-1]['refused']=True
+    for name in ('skip_walk','replace_walk'):
+        response=run(2,name,['./app_cases',name],exits=(7,))
+        assert response.strip()=='mismatch nested'
         evidence['rungs']['2'][-1]['refused']=True
     text=run(2,'app_filesystem',['./app_cases'])
     m=re.search(r'filesystem comparisons (\d+) warnings (\d+)',text)
@@ -87,7 +97,7 @@ def main():
     version=run(2,'rustc',['rustc','--version'],cwd=rust).strip()
     evidence['rustc_version']=version
     assert version.split()[1]==re.search(r'channel = "([^"]+)"',(rust/'rust-toolchain.toml').read_text())[1]
-    for path in [repo.parent/'shared.lsrk', *repo.glob('*.lsrk'),
+    for path in [repo.parent/'shared.lsrk', repo.parent/'shared/diagnostics.lsrk', *repo.glob('*.lsrk'),
                  *(repo.parent/'vendor/base').glob('*.lsrk'), repo.parent/'paths/workspace_policy.lsrk',
                  repo.parent/'paths/exports.lsrk',repo.parent/'agent/face_read.lsrk']:
         shutil.copyfile(path,work/path.name)
