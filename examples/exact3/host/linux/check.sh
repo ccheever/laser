@@ -1,13 +1,14 @@
 #!/usr/bin/env bash
 set -euo pipefail
 ulimit -c 0
-: "${LASER:?}" "${LASER_LEAN_CHECK:?}" "${LASER_CACHE_DIR:?}"
+: "${LASER:?}" "${LASER_LEAN_CHECK:?}"
 if [[ -z ${CARGO_TARGET_DIR:-} ]]; then
     export CARGO_TARGET_DIR="$(mktemp -d)"
 fi
 case "$CARGO_TARGET_DIR" in /*) ;; *) export CARGO_TARGET_DIR="$PWD/$CARGO_TARGET_DIR" ;; esac
 export TMPDIR="$CARGO_TARGET_DIR/linux-check"
-mkdir -p "$TMPDIR"
+export LASER_CACHE_DIR="${LASER_CACHE_DIR:-$TMPDIR/cache}"
+mkdir -p "$TMPDIR" "$LASER_CACHE_DIR"
 case "${1:-}" in
     standalone|replay|probe) ;;
     *) export RUST_TREE="${RUST_TREE:-${EXACT3_BASE:?}}"

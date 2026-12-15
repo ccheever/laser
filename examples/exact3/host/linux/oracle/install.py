@@ -18,7 +18,15 @@ def install(root, d):
     shutil.copy(d/"linux.rs",src/"k.rs")
     with (src/"lib.rs").open("a") as f:
         f.write('\nmod k;\n')
-    (host/"build.rs").write_text('fn main(){assert!(std::process::Command::new(r"{}/forge").status().unwrap().success());println!("cargo:rustc-link-search=native={}");println!("cargo:rustc-link-lib=static=lx");}\n'.replace('{}',str(d)))
+    (host/"build.rs").write_text("""fn main() {
+    let dir=std::path::PathBuf::from(std::env::var_os("LX_CHECK_DIR").unwrap());
+    println!("cargo:rerun-if-env-changed=LX_CHECK_DIR");
+    println!("cargo:rerun-if-changed={}",dir.join("forge").display());
+    assert!(std::process::Command::new(dir.join("forge")).status().unwrap().success());
+    println!("cargo:rustc-link-search=native={}",dir.display());
+    println!("cargo:rustc-link-lib=static=lx");
+}
+""")
     def patch(path, pairs):
         file=src/path
         text=file.read_text()

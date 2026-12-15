@@ -181,6 +181,7 @@ def test_results(root, name):
 
 def integrate(root, examples):
     shutil.rmtree(examples)
+    env["LX_CHECK_DIR"]=str(d)
     install(root,d)
     # The test-only copy of each generated binding has an early-return
     # fault selected by name. A normal run traces the first visit.
@@ -330,8 +331,9 @@ def main():
         samples = run(executable(log,"bench"))
         print(samples)
         assert len(samples.splitlines())==10
-        (d/"bench.txt").write_text(samples)
-        evidence["bench"] = "bench.txt"
+        (d/"oracle").mkdir(exist_ok=True)
+        (d/"oracle/bench.txt").write_text(samples)
+        evidence["bench"] = "oracle/bench.txt"
 
     integrate(root,examples)
     print("Evidence",d/"evidence.json",flush=True)
