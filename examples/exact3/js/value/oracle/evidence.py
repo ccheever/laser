@@ -42,7 +42,18 @@ assert omitted=={'2':2,'7':800}
 assert counts['elements']==2949 and counts['widest_bytes']==38164
 assert (d/'shapes.lsrk').read_text().count('fn test_jv_batch_')>=400
 assert read('value.lsrk')==read('adapter-build/value.lsrk')
-pinned=Path(os.environ['RUST_TREE'])/'js/value'
+import csv
+root = Path(os.environ['RUST_TREE'])
+pinned=root/'js/value'
+with open('coverage.csv') as table:
+    rows = list(csv.DictReader(table))
+assert {r['rust_path'] for r in rows} == {str(f.relative_to(root)) for f in pinned.rglob('*.rs')}
+for row in rows:
+    assert int(row['rust_lines']) == (root/row['rust_path']).read_bytes().count(b'\n')
+    if row['kind']=='test':
+        assert row['status']=='replayed'
+refusals = read('refusals.log').splitlines()
+assert len(refusals)==12
 installed=d/'integrated/js/value'
 for file in (pinned/'tests').rglob('*'):
     if file.is_file():
@@ -83,7 +94,7 @@ evidence = dict(
                  verified=verify['ok'], certify_ok=verify['certify_ok'], native=build('native'), forced=build('forced')),
         '2':dict(commands=['cargo test --offline --locked --release -p exact-js-value',
                            'python3 oracle/cases.py', 'bash oracle/link.sh harvest', 'run_harvest vectors',
-                           'python3 oracle/replay.py',
+                           'python3 oracle/sample.py', 'python3 oracle/replay.py',
                            'laser test {check,writer,reader,shapes}.lsrk --target=native64 --json (each module)',
                            'python3 oracle/mutate.py', 'bash oracle/link.sh value', 'run_value vectors',
                            'bash oracle/sanitize.sh'],
@@ -101,11 +112,11 @@ evidence = dict(
                  gaps=['Two 50000-member objects are whole only on native',
                        'The ordered 800-call random sequence runs whole only on native']),
         '3':dict(commands=['bash oracle/adapter/test.sh','bash oracle/adapter/build.sh',
-                           'bash oracle/link.sh adapter','cmp vectors adapter-vectors',
+                           'bash oracle/link.sh adapter','cmp vectors adapter-vectors','python3 oracle/refusals.py',
                            'cargo test --release --offline --locked --no-fail-fast -p exact-js-value -p exact-core-fetch',
                            'bash oracle/adapter/ibex.sh',
                            'cargo test --offline --locked -p exact-js-ibex --test ota_fuzz_and_profiles ibex_seam_typed_slab_parity_matches_exact_js_value_utf8_and_utf16 -- --exact'],
-                 crate_passed=sum(adapter[2:4]), dependent='exact-core-fetch',
+                 panic_and_precedence_cases=len(refusals), crate_passed=sum(adapter[2:4]), dependent='exact-core-fetch',
                  dependent_passed=sum(adapter[:2]), failed=0,
                  additional_dependent='exact-js-ibex', ibex_slab_parity_passed=sum(ibex),
                  adapter_lean=build('adapter-build'), adapter_vectors=sum(expected.values()),

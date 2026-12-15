@@ -28,6 +28,7 @@ python3 oracle/provenance.py start
 python3 oracle/cases.py
 bash oracle/link.sh harvest
 "$d/run_harvest" "$d/vectors"
+python3 oracle/sample.py
 python3 oracle/replay.py
 cat "$d/value.lsrk" oracle/abi.lsrk "$d/batches.lsrk" > "$d/check.lsrk"
 pids=()
@@ -48,6 +49,7 @@ for pid in "${pids[@]}"; do wait "$pid"; done
 trap - EXIT
 cat "$d"/{writer,reader,shapes}.json
 bash oracle/adapter/test.sh > "$d/adapter.log" 2>&1
+python3 oracle/refusals.py | tee "$d/refusals.log"
 python3 oracle/wasm-linker.py
 export PATH="$d/bin:$PATH"
 cat types.lsrk index.lsrk > "$d/index.lsrk"
