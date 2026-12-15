@@ -443,3 +443,13 @@ activation. Rust repeat medians were 0.00% [-0.30,0.09] and -2.76%
 repeat interval was wide. Storage and capacity costs did not change.
 These measurements support retaining Rust. They supply no evidence
 of parity for integrated publication.
+
+[observed] The complete 91ed8193 check finished with the expected
+nonzero gate. On the unmodified full suites the web result was 1,038
+passed, 46 failed and 250 ignored with 3,826,045 logged returns. Routes
+had 85 passes, six failures and 21 ignored with 93,573 returns. The
+original sources reproduced every failure at the same assertion site.
+Both integrated suites and both stock failure runs exited 101. The
+fresh mutation sample rejected 595 edits and accepted only the seven
+equivalences. All 60 regression positions and eight directed changes
+failed their assertions as intended.
