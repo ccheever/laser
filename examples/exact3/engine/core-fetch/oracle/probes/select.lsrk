@@ -116,3 +116,30 @@ pub fn test_fetch_charge_missing_page() -> bool:
 	if fetch_select(s:, edit w: w.as_mut_slice(), edit b: b.as_mut_slice(), edit t: t.as_mut_slice(), nodes: 0, bytes: 0)!=0 or t[7]!=3: return false
 	if fetch_select(s: b"{\"items\":!", edit w: w.as_mut_slice(), edit b: b.as_mut_slice(), edit t: t.as_mut_slice(), nodes: 0, bytes: 0)!=0 or t[7]!=3: return false
 	return fetch_select(s:, edit w: w.as_mut_slice(), edit b: b.as_mut_slice(), edit t: t.as_mut_slice(), nodes: 1, bytes: 0)==0 and t[7]==1
+
+@export_abi
+pub fn test_fetch_option_reuse() -> bool:
+	var w: FixedArray[u32, 96]=fixed_new()
+	var b: FixedArray[u8, 48]=fixed_new()
+	var t: FixedArray[u64,24]=fixed_new()
+	w[0]=36
+	w[1]=1
+	w[2]=16
+	w[3]=26
+	w[16]=FETCH_OPT
+	w[17]=21
+	w[21]=FETCH_STR
+	w[26]=FETCH_OPT
+	w[27]=31
+	w[28]=1
+	w[31]=FETCH_STR
+	w[33]=1
+	b[0]=97
+	let s=b"\"a\""
+	if fetch_select(s:, edit w: w.as_mut_slice(), edit b: b.as_mut_slice(), edit t: t.as_mut_slice(), nodes: 0, bytes: 0)!=26 or t[3]!=0 or t[4]!=0: return false
+	if fetch_select(s: b"\"z\"", edit w: w.as_mut_slice(), edit b: b.as_mut_slice(), edit t: t.as_mut_slice(), nodes: 0, bytes: 0)!=67 or t[4]!=1: return false
+	var a=fetch_next(mode: 2, ty: 16, held: 26, path: 0, row: 0)
+	var r=fetch_work(top: 96, end: 1, flags: 0, nodes: 0, bytes: 0)
+	if fetch_prepare(edit w: w.as_mut_slice(), edit r:, edit a:, kind: FETCH_STR) or r.err!=2: return false
+	w[6]=512
+	return fetch_select(s:, edit w: w.as_mut_slice(), edit b: b.as_mut_slice(), edit t: t.as_mut_slice(), nodes: 0, bytes: 0)==0 and t[17]==9

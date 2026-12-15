@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+link.lsrk	3	1	or	and	refused	5	while i<s.len and (s[i]==32 or s[i]==9 or (commas and s[i]==44)):
+link.lsrk	15	1	not ok	true	refused	6	if not ok: break
+link.lsrk	23	1	or	and	refused	5	if c==32 or c==9 or c==10 or c==12 or c==13:
+link.lsrk	24	1	fetch_ci(s: s.tail(start).take(i-start), pat: b"next")	false	refused	8	if fetch_ci(s: s.tail(start).take(i-start), pat: b"next"): return true
+link.lsrk	36	1	!=	==	refused	5	if fetch_delim(s: ref.take(head), start: 0, chars: b":")!=head:
+link.lsrk	46	1	ref[0]!=63	true	refused	8	if ref[0]!=63:
+link.lsrk	47	1	n>0 and base[n-1]!=47	false	refused	8	while n>0 and base[n-1]!=47:
+link.lsrk	56	1	s[h.at]!=60	true	refused	6	if s[h.at]!=60: return false
+link.lsrk	60	1	==	!=	refused	5	if c<=32 or c>=127 or c==60 or c==34 or c==92 or c==94 or c==96 or c==123 or c==124 or c==125: return false
+link.lsrk	60	1	or	and	refused	5	if c<=32 or c>=127 or c==60 or c==34 or c==92 or c==94 or c==96 or c==123 or c==124 or c==125: return false
+link.lsrk	60	1	or	and	refused	7	if c<=32 or c>=127 or c==60 or c==34 or c==92 or c==94 or c==96 or c==123 or c==124 or c==125: return false
+link.lsrk	60	1	==	!=	refused	9	if c<=32 or c>=127 or c==60 or c==34 or c==92 or c==94 or c==96 or c==123 or c==124 or c==125: return false
+link.lsrk	62	1	true	false	refused	8	if c==62: return true
+link.lsrk	63	1	c==37	true	refused	8	if c==37:
+link.lsrk	65	1	h.at==s.len or fetch_hex(s[h.at])>15	true	refused	7	if h.at==s.len or fetch_hex(s[h.at])>15: return false
+link.lsrk	78	1	<	<=	refused	10	while h.at<s.len:
+link.lsrk	78	1	h.at<s.len	false	refused	6	while h.at<s.len:
+link.lsrk	83	1	==	!=	refused	5	if h.at==s.len or n==buf.len: return FETCH_NONE
+link.lsrk	85	1	or	and	refused	7	if (c<32 and c!=9) or c==127: return FETCH_NONE
+link.lsrk	98	1	true	false	refused	8	while true:
+link.lsrk	99	1	true	false	refused	4	h.at=fetch_space(s:, start: h.at, commas: true)
+link.lsrk	102	1	not fetch_reference(s:, edit h:)	false	refused	6	if not fetch_reference(s:, edit h:): return 1
+link.lsrk	110	1	false	true	refused	8	let key=fetch_space(s:, start: h.at+1, commas: false)
+link.lsrk	112	1	h.at==key	true	refused	9	if h.at==key: return 1
+link.lsrk	116	1	<	<=	refused	6	if h.at<s.len and s[h.at]==61:
+link.lsrk	119	1	n==FETCH_NONE	false	refused	7	if n==FETCH_NONE: return 1
+link.lsrk	120	1	not	(removed)	refused	7	if not rel and fetch_ci(s: name, pat: b"rel"):
+link.lsrk	121	1	==	!=	refused	4	if n==0: return 1
+link.lsrk	121	1	n==0	true	refused	8	if n==0: return 1
+link.lsrk	124	1	and	or	refused	7	if not anchor and fetch_ci(s: name, pat: b"anchor"):
+link.lsrk	126	1	>	>=	refused	7	if base.len>0:
+link.lsrk	130	1	!=	==	refused	6	if h.at<s.len and s[h.at]!=44: return 1
+link.lsrk	131	1	next and base.len==0	true	refused	8	if next and base.len==0: return 5
+link.lsrk	132	1	and	or	refused	7	if next and own:
+link.lsrk	133	1	h.found	true	refused	6	if h.found: return 2
+link.lsrk	134	1	true	false	refused	5	h.found=true
+link.lsrk	156	1	status!=0	false	refused	7	if status!=0: return status
+link.lsrk	161	1	==	!=	refused	5	if m==0: return 5
+link.lsrk	163	1	==	!=	refused	6	if size==0: return 1
+link.lsrk	166	1	not	(removed)	refused	5	if not fetch_same(x: buf.take(a), y: dst.take(z)):
