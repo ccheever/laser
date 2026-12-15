@@ -36,6 +36,7 @@ impl Vectors {
         let cfg=config(table);
         let url=table.url_with_fragment(v).unwrap();
         let raw=url.as_bytes();
+        self.text(43,&url,"",&cfg,0,Ok(owners::measure(table,v).to_string()));
         let bytes=v.serialize(table).unwrap();
         self.binary(15,raw,&cfg,Ok(bytes.clone()));
         self.binary(16,&bytes,&cfg,table.restore(&bytes).and_then(|x| table.url_with_fragment(&x)).map(String::into_bytes));
@@ -59,6 +60,8 @@ fn main(){
     declarations(&mut v);
     typed_cases(&mut v);
     alternatives(&mut v);
+    regressions(&mut v);
+    indexes(&mut v);
     v.file.flush().unwrap();
     println!("{} vectors harvested",v.n);
 }

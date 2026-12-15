@@ -29,4 +29,5 @@ clang -std=c11 -ffp-contract=off -O0 -fsanitize=address,undefined -fno-sanitize-
 "$LASER" test "$S/location.lsrk" --target=native64 | tee "$S/test.log" || fail=1
 python3 oracle/three.py "${1:-sample}" | tee "$S/three.log" || fail=1
 python3 oracle/mutate.py | tee "$S/mutations.log" || fail=1
+bash oracle/adapter/check.sh 2>&1 | tee "$S/adapter.log" || fail=1
 exit "$fail"

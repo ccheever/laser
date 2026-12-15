@@ -132,28 +132,43 @@ fn loc_rank(a: Slice[u32], row: u32, segs: u32) -> u32:
     s=loc_next(a: a, e: s)
   return rank
 
-fn loc_earlier(a: Slice[u32], x: u32, y: u32) -> bool:
+fn loc_path_row(edit a: Slice[u32], segs: u32) -> u32:
   facets no_gc, fuel
-  if y==0: return true
-  var p=loc_head(a: a, xs: loc_segments(a: a, row: x))
-  var q=loc_head(a: a, xs: loc_segments(a: a, row: y))
-  while p!=0 and q!=0:
-    if loc_cap(a: a, part: p)==0 and loc_cap(a: a, part: q)!=0: return true
-    if loc_cap(a: a, part: p)!=0 and loc_cap(a: a, part: q)==0: return false
-    p=loc_next(a: a, e: p)
-    q=loc_next(a: a, e: q)
-  return false
-
-fn loc_path_row(a: Slice[u32], segs: u32) -> u32:
-  facets no_gc, fuel
-  var e=loc_head(a: a, xs: a[5])
+  var stack=loc_alloc(edit a: a, n: 3)
+  let _=loc_set(edit a: a, p: stack, i: 1, v: a[20])
+  let _=loc_set(edit a: a, p: stack, i: 2, v: loc_head(a: a, xs: segs))
   var fallback: u32=0
-  while e!=0:
-    let row=loc_val(a: a, e: e)
-    let rank=loc_rank(a: a, row: row, segs: segs)
-    if rank==2: return row
-    if rank==1 and loc_earlier(a: a, x: row, y: fallback): fallback=row
-    e=loc_next(a: a, e: e)
+  var found: u32=0
+  while stack!=0 and not loc_failed(a):
+    let node=loc_key(a: a, e: stack)
+    let p=loc_val(a: a, e: stack)
+    stack=loc_next(a: a, e: stack)
+    if a[24]!=0: a[22]=a[22]+1
+    if p==0:
+      var e=loc_head(a: a, xs: node)
+      while e!=0:
+        let row=loc_key(a: a, e: e)
+        let rank=loc_rank(a: a, row: row, segs: segs)
+        if rank==2:
+          if a[9]==0: return row
+          if found==0 or row<found: found=row
+        if rank==1 and fallback==0: fallback=row
+        e=loc_next(a: a, e: e)
+    else:
+      if loc_len(a: a, s: loc_key(a: a, e: p))!=0:
+        var k: u32=0
+        for j in 0..<2:
+          if j==1:
+            if loc_is(a: a, s: loc_key(a: a, e: p), b: b":"): break
+            k=loc_key(a: a, e: p)
+          let child=loc_bucket(edit a: a, map: a[23], owner: node, at: 0, k: k, create: false)
+          if child!=0:
+            let frame=loc_alloc(edit a: a, n: 3)
+            let _=loc_set(edit a: a, p: frame, i: 0, v: stack)
+            let _=loc_set(edit a: a, p: frame, i: 1, v: child)
+            let _=loc_set(edit a: a, p: frame, i: 2, v: loc_next(a: a, e: p))
+            stack=frame
+  if found!=0: return found
   return fallback
 
 fn loc_decode_destination(edit a: Slice[u32], w: u32) -> u32:
@@ -162,7 +177,7 @@ fn loc_decode_destination(edit a: Slice[u32], w: u32) -> u32:
   let query=loc_get(a: a, p: w, i: 1)
   let segs=loc_path_segments(edit a: a, path: path)
   if loc_failed(a): return 0
-  let row=loc_path_row(a: a, segs: segs)
+  let row=loc_path_row(edit a: a, segs: segs)
   if row==0: return loc_refuse(edit a: a, code: 5, detail: path, fix: b"open a URL the app declares")
   var p=loc_head(a: a, xs: loc_segments(a: a, row: row))
   var s=loc_head(a: a, xs: segs)
