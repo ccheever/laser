@@ -287,3 +287,26 @@ pub fn gr_enum_next(nodes, seen: Slice[u64], start: u32) -> u32:
 			p=as_u32(nodes[p+4])
 		else: p+=8
 	return GD_NONE
+
+// InputEvent declarations at the pinned schema. Contacts add exactly
+// one InputKind and one enum. Zero denotes a declaration we do not know.
+@export_abi
+pub fn gr_fingerprint(id: u64, tag: u32, contacts: bool) -> u64:
+	if id==12636697160415451601:
+		if tag==0: return 8234578009042223665
+		if tag==1: return 16704470345192206050
+		if tag==2: return 13172501348014856464
+		if tag==3: return 14291090200771719806
+		if tag==4: return 2800240973681212675
+		if tag==5: return 6596451922087893800
+		if tag==6: return 14843155769450605654
+		if contacts and tag==7: return 12236532558014769719
+	if id==230576590181802929:
+		if tag==0: return 7928978631813848321
+		if tag==1: return 13295322410292270992
+		if tag==2: return 8405902251000766868
+		if tag==3: return 11875160719146765231
+	if contacts and id==17533732182600729999:
+		if tag==0: return 12751754024871349483
+		if tag==1: return 8748860979263443959
+	return 0
