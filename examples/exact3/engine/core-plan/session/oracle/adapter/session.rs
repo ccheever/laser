@@ -1679,8 +1679,8 @@ pub(super) fn value_action(
                 6=>{
                     let Some(slot)=state.graph.slots.get(index as usize) else {return false};
                     if slot.cell.is_none() {return false;}
-                    state.pending_direct_slots.iter().find(|(slot,_)|slot.0==index)
-                        .map_or(&slot.value, |(_,v)|v)
+                    state.session_port.as_ref().unwrap()
+                        .direct(SlotsId(index),&state.pending_direct_slots).unwrap_or(&slot.value)
                 }
                 9=>{
                     let Some(param)=params.get(index as usize) else {return false};

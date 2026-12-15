@@ -55,11 +55,11 @@ and clock faults ran before both compiler changes.
 | Session owner | 309/309 native and wasm32 | 7,712 operations in 250 traces, 58 private tests and one provider test |
 | Session portable subset | Node passed | 229 launch and modal cases |
 | Native session adapter | 7,712/7,712 stock operations matched | Mounted plan, batch commands, timers, geometry, names, write sites and scalar actions |
-| Joined graph | 10/10 | Eleven groups through op 102 on base 006 with the upstream static site archive |
+| Joined graph | 13/13 | Eleven groups through op 112 on base 006 with the upstream static site archive |
 | Repository gate | Passed | 22/22 budget tests, issue checks and 2,089 references in 310 LLP documents |
 
 Lean certified 672/1,344 sites on the index trace, 4,719/7,587 on the
-session trace and 7,525/14,756 on the joined helpers. Focused replay evidence is separate from the
+session trace and 7,581/14,895 on the joined helpers. Focused replay evidence is separate from the
 older full evidence. Seven targeted mutations for replacement and
 splice work and four more for the end buffers and resize failed as expected. All ten preview mutations and eight measurement and splice mutations were detected. All eleven
 targeted end, rollback and visit mutations were detected. All five error formatting mutations, seven resource visibility changes, six page failure changes and two journal rollback changes were caught. The earlier 1,059-call command slice
@@ -743,3 +743,11 @@ arena probe passed 1/1 three-arm and in Node. The first op 112
 trace verification failed in cp_session_abi_trace. Splitting the
 two new replay loops into helpers certified 4,838/7,777 sites.
 See BLOCKERS.md for both reproductions and the owner import limit.
+
+All 13 joined steps passed at b6a8643bd7 with both owners importing
+23 shared records each. Lean certified 7,581/14,895 helper sites.
+The index passed 40/40 native and wasm32 on 335a4d45 including
+all 2,490 operations. The million-step sequence still matched with
+156,977 refusals and 45,786 rollback requests. All ten queue faults
+were caught. Value action root reads now use the same K pending
+slot lookup as the original callback adapter.
