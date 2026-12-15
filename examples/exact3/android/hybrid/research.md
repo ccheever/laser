@@ -438,3 +438,22 @@ multiple commands, flags, exponent overflow, maximum declared counts,
 aliases, controls and absent rows. The href test records fence and
 dialog stops and the result of live URL resolution. The engine is
 still responsible for the call and the session retains its authority.
+
+## Native views
+
+The EXNV decoder preserves the wire sequence. It gathers keys of
+removals and upserts in one loan and uses base_sort32 from snapshot
+006 for an independent permutation. Adjacent equal IDs refuse the
+entire proposal. Ordering the keys adds two u32 words per ID to the
+decoded result storage. Both empty tags and empty property strings
+are legal on input. The writer supplies an empty object only when
+splitting the scene payload. It reports membership change independently
+of byte count, including an empty whole frame.
+
+The scene still supplies the inherited inert bit. The supplemental
+cover test changes a parent independently of a revision and observes
+the actual ordered updates before and after acknowledging them. This
+caught an early return in the adapter that two route tests missed.
+Telemetry from the revision observer includes props-only edits, node
+removals, parent changes and absent rows. The ledger leaves the host
+case partial because the session stores and indexes its keys.
