@@ -105,3 +105,14 @@ fn seam_guard_capture_sizes() -> bool:
 	if seam_canvas_fetch(url: SEAM_CANVAS_URL,body: b"{}",flags: 0,edit tmp: tmp.as_mut_slice().tail_mut(22),edit name: name.as_mut_slice().tail_mut(22),edit path: path.as_mut_slice().tail_mut(22),edit media: media.as_mut_slice().tail_mut(24),edit fields: fields.as_mut_slice())!=SEAM_NONE: return false
 	if seam_canvas_fetch(url: SEAM_CANVAS_URL,body: b"{}",flags: 0,edit tmp: tmp.as_mut_slice().tail_mut(22),edit name: name.as_mut_slice().tail_mut(22),edit path: path.as_mut_slice().tail_mut(22),edit media: media.as_mut_slice().tail_mut(23),edit fields: fields.as_mut_slice())!=1: return false
 	return seam_canvas_fetch(url: SEAM_CANVAS_URL,body: body,flags: 0,edit tmp: tmp.as_mut_slice().tail_mut(22),edit name: name.as_mut_slice().tail_mut(22),edit path: path.as_mut_slice().tail_mut(22),edit media: media.as_mut_slice().tail_mut(22),edit fields: fields.as_mut_slice())==1
+
+fn seam_guard_loose_and_unpadded() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,5]=fixed_new()
+	if seam_encoding_unbase64(s: b"YWJjZA",edit dst: dst.as_mut_slice())!=4: return false
+	if not gr_eq(a: dst.as_slice().take(4),b: b"abcd"): return false
+	if seam_encoding_unbase64(s: b"YWJjZGU",edit dst: dst.as_mut_slice())!=5: return false
+	if not gr_eq(a: dst.as_slice(),b: b"abcde"): return false
+	let s=b"{\x22k\x22:\x22\\b\\f\\r\\n\\t\x22}"
+	if seam_encoding_str(s:,key: b"k",edit dst: dst.as_mut_slice())!=5: return false
+	return gr_eq(a: dst.as_slice(),b: b"\x08\x0c\x0d\x0a\x09")

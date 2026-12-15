@@ -75,7 +75,7 @@ cutpoint check with compiler 2f0700f0. See
 [research](research.md) for the original build, subsequent dependency
 refresh and remaining differences.
 
-The oracle has 4,973 lines of Rust, K, Python, shell and JavaScript at
+The oracle has 4,984 lines of Rust, K, Python, shell and JavaScript at
 its top level, with 1,527 more under adapter and a 20-line check script.
 These totals exclude data, logs, bindings and generated batches. None
 counts toward the port. The main mutation pass changes
