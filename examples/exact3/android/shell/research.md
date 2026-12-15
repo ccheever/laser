@@ -319,3 +319,22 @@ simulated runtime. The actual Linux build remains to be verified.
 The previous assumption that integration meant complete ownership was
 too broad. Seven files retain Rust state or decisions and now report
 partial status with the remaining operations named.
+
+## Verification on compiler 9d7587d8
+
+The archive of d0fb37cfc kept all 86 crate file hashes unchanged.
+All 54 replay groups passed on each target, including a run without
+the Rust tree in the environment. The full gate checked 5,000,000
+generated cases, refused 126 directed faults and repeated all 757
+sampled edits. Of those edits, 746 failed and 11 were equivalent.
+The first archived run could not write a quoted K byte string to TSV.
+The driver now preserves quotes literally and checks the saved rows
+against memory before continuing.
+
+Stock and mixed runs matched on 242 shell and 80 dependent tests.
+The mixed suites reached 111 required bindings on macOS. The separate
+public probe required ash_union along with three other calls. The
+supplemental thermal run passed 30 cases with the NDK test doubles.
+The [nine clock samples](oracle/bench-audit.csv) agreed on the checksum.
+Median time per million translations was 0.395 ms in Rust and 0.826 ms
+through K. Both carriers were 16 bytes.

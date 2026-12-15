@@ -59,8 +59,8 @@ environment. Keep build directories outside the checkout. The gate
 uses Python 3, Node, kmutate, the native linker and locked offline Cargo.
 Linux also needs pkg-config and the ALSA runtime. When the system lacks
 alsa.pc, the driver resolves the installed library and supplies local
-link metadata in scratch. On
-Darwin, native builds use the Apple linker. A successful run prints
+link metadata in scratch.
+On Darwin, native builds use the Apple linker. A successful run prints
 the path of its evidence.json under CARGO_TARGET_DIR/ash-tmp. Review
 the result before copying it into the checkout.
 
@@ -102,7 +102,7 @@ original mock manager tests and supplies Darwin clock reads. It does not certify
   and runs the debug and release batch misuse checks.
 
 Scaffolding includes 1,621 lines of Rust oracle and benchmark code,
-1,026 lines of drivers and private K checks, 1,316 lines of handwritten
+1,029 lines of drivers and private K checks, 1,316 lines of handwritten
 Rust adapters and 928 lines of overlay construction. These counts
 exclude vectors, ledgers, generated bindings, copied dependencies and
 the 1,461 local K implementation lines. The Rust tests stay at the pin.
