@@ -87,7 +87,7 @@ all of the following handwritten test and bridge code.
 | oracle/adapter Rust | 1,170 |
 | oracle/adapter installer and embedded templates | 148 |
 | oracle Rust drivers and observer fragments | 484 |
-| oracle Python drivers | 882 |
+| oracle Python drivers | 894 |
 | oracle private K tests | 399 |
 | Node Wasm runner | 15 |
 | check.sh and mutation script | 17 |

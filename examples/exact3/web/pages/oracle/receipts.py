@@ -33,9 +33,21 @@ def receipts(work):
     reference=dict(re.findall(r'(?m)^test (\S+) \.\.\. (ok|FAILED|ignored)\b',
                               (work/'capture.log').read_text()))
     assert found and set(reference)==found
-    for cases in targets.values():
+    # Require a successful return in the case's own thread, even for
+    # the size assertion that fails after publication on the stock pin.
+    def hit_names(label):
+        return {line.split('\t',1)[0] for line in (work/(label+'.trace')).read_text().splitlines()}
+    location=hit_names('location-pages')
+    first_paint=hit_names('ignored-linked')
+    for path,cases in targets.items():
         for name,row in cases.items():
             row['reference_status']=reference[name]
+            if path=='web/tests/pages.rs':
+                ignored=row['status']=='ignored'
+                assert name in (first_paint if ignored else location),name
+                row['separate_run']='ignored-linked' if ignored else 'location'
+            elif row['status']!='ignored':
+                assert row['observed_indexes'] and row['entries'],name
     return targets
 
 
