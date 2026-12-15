@@ -499,3 +499,21 @@ ASan/UBSan and optimized native, with no fuel exhaustion. The
 supplementary driver is oracle/full.sh. The earlier statement about
 the Pilot budget describes the older compiler and run settings.
 macOS arm64 was unavailable.
+
+### Update 5 archive run
+
+I exported the crate at afa292701 with the three published base
+sources and reused the Cargo cache. From that export I ran
+`./check.sh`, `bash oracle/full.sh` and `python3 oracle/entries.py`.
+The before and after SHA-256 manifests matched for all 118 crate
+files. The K source hash in evidence.json also matched the build
+with RUST_TREE unset.
+
+All 135 cases passed on optimized native, ASan/UBSan, Pilot and
+Wasm. Both 96,000-frame examples matched on all four paths. The
+short tests and the two examples together reached 215 local
+functions. Stock and overlay each passed 130 audio tests and four
+dependent tests. The 114 traced integration cases matched on
+27,900 probes and 384,000 f32 PCM words. Seven byte readers matched
+on a million generated inputs apiece. The check rejected all 90
+individual bypasses and all 100 targeted mutations.

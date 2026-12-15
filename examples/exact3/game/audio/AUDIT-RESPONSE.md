@@ -217,3 +217,15 @@ files are replayed. All 24 rows are at rung 3. Rust supplies physical
 backing storage, world borrows, constant views and panic translation.
 See [research.md](research.md) for the verification limits and
 [evidence.json](evidence.json) for the measured results.
+
+### Final reproduction on Update 5
+
+The archive run of `./check.sh` passed all 135 cases on each of
+four execution paths, 134 tests each on stock Rust and the K
+overlay, and seven million generated comparisons. It rejected 90
+of 90 individual adapter bypasses and 100 of 100 targeted mutants,
+including M1_tie, M4_fcut and N1_ledger_clear. The supplemental
+`bash oracle/full.sh` passed both streams on all three arms with
+no fuel exhaustion. `python3 oracle/entries.py` reported 215 local
+functions reached. All 118 archived crate files retained their
+original hashes. See [the archive run](research.md#update-5-archive-run).
