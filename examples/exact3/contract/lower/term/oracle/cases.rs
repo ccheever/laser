@@ -305,4 +305,35 @@ pub fn cases(mut add: impl FnMut(&str, exact_plan::Plan)) {
             }),
         );
     }
+    // A Map whose callback leaves nothing on its stack yields the empty
+    // value (Other) as its item. A second Map joins that item with a
+    // number at a branch: Other and a number have no common kind, so the
+    // joined value is Unknown and Includes counts it as a list.
+    add(
+        "map_empty_body_item",
+        action(|a, b| {
+            use exact_plan::generated::TypeKind;
+            b.primitive(TypeKind::Number);
+            let needle = b.str("x");
+            let first = a.label();
+            let second = a.label();
+            let other = a.label();
+            let end = a.label();
+            a.number(3.0)
+                .call(Stdlib::Range)
+                .each_item(Opcode::Map, first)
+                .place(first)
+                .each_item(Opcode::Map, second)
+                .bool(true)
+                .jump_if_false(other)
+                .load_local(0)
+                .jump(end)
+                .place(other)
+                .number(5.0)
+                .place(end)
+                .str(needle)
+                .call(Stdlib::Includes)
+                .place(second);
+        }),
+    );
 }

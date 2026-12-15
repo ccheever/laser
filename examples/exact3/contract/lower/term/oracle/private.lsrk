@@ -579,3 +579,30 @@ pub fn test_cl_term_navigation_regions() -> bool:
   if cl_term_navigation(edit m: m.as_mut_slice(), p: p.as_slice(), nodes: 200, node: 1): return false
   m[200]=0
   return not cl_term_navigation(edit m: m.as_mut_slice(), p: p.as_slice(), nodes: 200, node: 1)
+
+// code.rs ScopeKey: Root, Row, Action, Member and Continuation are
+// distinct cache keys; a member scope with a previous cursor is a
+// continuation of the same resource, not the member itself.
+pub fn test_cl_term_scope_keys() -> bool:
+  var m: FixedArray[u64,300]=fixed_new()
+  m[200]=3
+  m[201]=7
+  m[210]=0
+  m[211]=3
+  var member=cl_term_scope(0)
+  member.member=200
+  var next=member
+  next.previous_cursor=250
+  let row=cl_term_scope(210)
+  let root=cl_term_scope(0)
+  let action=cl_term_action(3)
+  var keys: FixedArray[u64,5]=fixed_new()
+  keys[0]=cl_term_scope_key(m: m.as_slice(), s: member)
+  keys[1]=cl_term_scope_key(m: m.as_slice(), s: next)
+  keys[2]=cl_term_scope_key(m: m.as_slice(), s: row)
+  keys[3]=cl_term_scope_key(m: m.as_slice(), s: root)
+  keys[4]=cl_term_scope_key(m: m.as_slice(), s: action)
+  for i in 0..<5:
+    for j in 0..<i:
+      if keys[i]==keys[j]: return false
+  return true
