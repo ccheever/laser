@@ -1148,6 +1148,9 @@ check rejects any runtime imports. Run from this directory.
 ```
 
 Use `./check.sh build` for the joined build with no Rust tree.
+`./check.sh joined` also runs the all-group three-arm tests from the
+checked-in stock inputs. Its combined.json records groups_checked as
+false. Use the full check for group suites and current Rust outputs.
 The full check also runs each landed group's check in GROUPS.tsv order
 and tests the lead slice in isolation. The joined replay resolves all 1,024
 host style inputs through la_lengths_host_root without supplied answers.

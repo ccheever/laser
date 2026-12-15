@@ -2,11 +2,13 @@
 import csv
 import hashlib
 import json
+import lzma
 import os
 from pathlib import Path
 import re
 import subprocess
 import shutil
+import sys
 import tempfile
 from run import API, OUT, SOURCES, build, verify
 
@@ -232,6 +234,16 @@ console.log(WebAssembly.Module.exports(mod).length)"""
 
 
 if __name__=="__main__":
-    report={}
+    replay=sys.argv[1:]==["--replay"]
+    assert replay or len(sys.argv)==1
+    report={"groups_checked":False,"replay":replay}
     combined(report,check_groups=False)
+    if replay:
+        from peers import check
+        # The fast join works without the Rust checkout. The full
+        # gate separately regenerates and compares this exact stream.
+        wire=OUT/"combined-cases.bin"
+        with lzma.open("oracle/vectors.xz","rb") as source,wire.open("wb") as target:
+            shutil.copyfileobj(source,target)
+        check(wire,report["combined"])
     (OUT/"combined.json").write_text(json.dumps(report,indent=2)+"\n")
