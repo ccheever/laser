@@ -25,3 +25,14 @@ pub fn test_probe_pack() -> bool:
 	let down=base_m_pack(a:,e: 71,sign: 0,inf: 0x7ff0000000000000,p: 52,bias: 1023)
 	let up=base_m_pack(a: b,e: 71,sign: 0,inf: 0x7ff0000000000000,p: 52,bias: 1023)
 	return down==0x3ff0000000000000 and up==0x3ff0000000000002
+
+// A cross-host NaN may change sign, signaling bit and payload.
+// Signed zero, infinity and NaN/number changes must still fail.
+@export_abi
+pub fn test_probe_nan_class() -> bool:
+	if not replay_equal_32(actual: 0x7fc00000,expected: 0xff800001): return false
+	if not replay_equal_64(actual: 0xfff8000000000000,expected: 0x7ff0000000000123): return false
+	if replay_equal_32(actual: 0x7f800000,expected: 0x7fc00000): return false
+	if replay_equal_64(actual: 0x7ff8000000000001,expected: 0xfff0000000000000): return false
+	if replay_equal_32(actual: 0,expected: 0x80000000): return false
+	return not replay_equal_64(actual: 0x8000000000000000,expected: 0)

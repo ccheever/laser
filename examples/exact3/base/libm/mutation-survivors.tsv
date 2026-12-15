@@ -4,3 +4,5 @@ binary.lsrk	70	i<32	true	The only caller passes i & 15. The fallback is unreacha
 integral.lsrk	9	>=	>	At e=bias+p the step is one, the fractional mask is zero and the tail==0 branch returns the identical input word.
 integral.lsrk	83	<	<=	The only additional case n=0 already returned one at line 79.
 integral.lsrk	91	<	<=	The only additional case n=0 already returned one at line 79.
+logarithm.lsrk	17	<	<=	The only changed input minus one already returned negative infinity at line 16.
+logarithm.lsrk	24	<	<=	Positive and negative zero already returned negative infinity at line 23.

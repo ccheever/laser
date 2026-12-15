@@ -40,3 +40,12 @@ integral.lsrk	80	n==1	false	0
 integral.lsrk	116	(x&0x7fffffff)>0x7f800000	false	0
 integral.lsrk	125	(x&0x7fffffff)>0x7f800000	false	0
 integral.lsrk	150	(x&0x7fffffff)>0x7f800000	false	0
+logarithm.lsrk	19	<	<=	0
+logarithm.lsrk	26	<	<=	0
+logarithm.lsrk	32	<	<=	0
+logarithm.lsrk	34	k>=2	false	0
+logarithm.lsrk	79	<	<=	0
+logarithm.lsrk	79	<=	<	0
+logarithm.lsrk	91	<	<=	0
+logarithm.lsrk	91	and	or	0
+logarithm.lsrk	93	k>=2	false	0

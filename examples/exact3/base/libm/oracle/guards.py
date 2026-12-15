@@ -10,7 +10,8 @@ import re
 
 
 def tests():
-    out = []
+    from replay import WORD
+    out = [WORD]
     lines = Path('oracle/guards.tsv').read_text().splitlines()
     for row in lines:
         if not row or row.startswith('#'):
@@ -25,7 +26,13 @@ def tests():
         ty = signature.split(' -> ')[1].strip(':')
         tags = {'u32':('0x12345678','0x65432109'), 'u64':('0x12345678','0x65432109'),
                 'f32':('314.0','271.0'), 'f64':('314.0','271.0')}[ty]
-        indent, expr = re.match(r'^(\t+)if (.*?):(?: return |$)', code[i]).groups()
+        line_text = code[i].lstrip('\t')
+        indent = code[i][:len(code[i])-len(line_text)]
+        if line_text.startswith('if '):
+            expr = re.match(r'if (.*?):(?= (?:return |\w+=)|$)', line_text)[1]
+        else:
+            # A named Boolean chooses the direct or reduced logarithm.
+            expr = re.match(r'(?:let )?\w+=(.+)', line_text)[1]
         end = i+1
         while end < len(code) and code[end].startswith('\t'):
             end += 1
