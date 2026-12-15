@@ -106,3 +106,7 @@ workspace	return n<=0x7fffffff	return n<0x7fffffff
 workspace	if not core_style_sort(edit entries: order): return false	if not core_style_sort(edit entries: order): return true
 workspace	if not core_style_sort(edit entries: inverse): return false	if not core_style_sort(edit entries: inverse): return true
 workspace	key: core_sir_rank(input.at(i)), ordinal: i)): return false	key: core_sir_rank(input.at(i)), ordinal: i)): return true
+token_budget	while pos<inherited:	while false:
+token_bridge	src.len%7!=0 or parent.len%5!=0	src.len%7!=0 and parent.len%5!=0
+token_bridge	parent.len%5!=0 or steps.len==0	parent.len%5!=0 and steps.len==0
+token_bridge	src[at]>=32768	src[at]>32768
