@@ -5,7 +5,7 @@ All history-specific records are private to the ordered join.
 
 ## For the lead
 
-No shared declaration changes requested. History supplies wire once
+History supplies wire once
 before Saves. The six group rows are unique after the lead cleanup.
 
 Edges — The shared argument and resource owners now cover Signed and Keeper. For Drift and the migration fixtures, supply a typed decode/re-encode operation keyed by game and saved schema. The scalar argument record needs the decoded payload, the original type, and an owning reference for values wider than one word. Resource replacement also needs an observable failing Drop after the old hash is invalidated.
@@ -13,6 +13,8 @@ Edges — The shared argument and resource owners now cover Signed and Keeper. F
 Simulation — The closed queue uses the shared argument arena. Generic Sim still needs Calls registration, decode, setup and tick implementations for each admitted game, including supplied content. A word and a pause flag cannot invoke a game or carry an arbitrary user-defined Args.
 
 Poison — For Brittle and Dialed the closed retry and retirement paths can represent an interruption. To replace the remaining host calls we need a component clone/drop completion with row identity, a retained overlay root per View, and the original panic cause from each game hook. Keep the failed suffix alive while propagating that cause.
+
+Checkpoints — For multi-resource captures, expose the type-keyed list of installed payloads, the revision and the sealed digest per slot, plus a capability checkpoint/restore operation per game. The one-root payload provider cannot capture erased pages or run custom clone and drop operations.
 
 ### Saves
 

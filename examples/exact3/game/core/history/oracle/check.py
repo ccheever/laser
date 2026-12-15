@@ -1,6 +1,7 @@
 """Reharvest from the reference, then test only joined K and frozen data."""
 from concurrent.futures import ThreadPoolExecutor
 import hashlib
+from graph import check_graph
 import edges
 import json
 import os
@@ -129,6 +130,9 @@ wasm_replay = int(run('node', here / 'wasm-replay.mjs'))
 assert wasm_replay == count
 print('Wasm replay', wasm_replay, 'production ABI', wasm)
 if mode == 'check':
+    imported = check_graph(core, group, work, laser)
+    assert imported == count + json.loads((work / 'edges.json').read_text())['tests']
+    print('Three-arm graph parity', imported, flush=True)
     print('Running unmodified core and Drift tests alongside the mutation suite', flush=True)
     pool = ThreadPoolExecutor(max_workers=1)
     adapter = pool.submit(run, 'bash', here / 'adapter/test.sh', work)
@@ -142,6 +146,8 @@ mutations = [('if not same and serial==GC_HISTORY_NONE: return GC_HISTORY_FULL',
              ('view.reset=true','view.reset=false'),
              ('if not callback: return 1','if false: return 1'),
              ('if i==stop:', 'if false:'),
+             ('let ready=count==live.len', 'let ready=count<=live.len'),
+             ('if cp.live or target.count!=0: return false', 'if false: return false'),
              ('word: 60,', 'word: 59,'), ('as_u64(ticks)', 'as_u64(ticks)+%1'),
              ('through>=now', 'through>now'), ('tick<confirmed', 'tick<=confirmed'),
              ('cost>GC_HISTORY_NONE-bytes', 'cost>=GC_HISTORY_NONE-bytes'),
@@ -187,6 +193,7 @@ evidence = dict(exact3=pin('exact3'), compiler=pin('compiler'), rustc=run('rustc
                            generated_entries=['identity_read', 'identity_write', 'signed_arg', 'display'],
                            generated_per_entry=int((work / 'generated-count').read_text())))
 if mode == 'check':
+    evidence['rung2']['imports'] = imported
     integration_log = adapter.result()
     pool.shutdown()
     print(integration_log)
