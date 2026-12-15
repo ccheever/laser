@@ -1,7 +1,7 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 session/ios/src/app_calls_tests.rs,1328,test,untouched,0,,Rust reference
 session/ios/src/caltrain_tests.rs,976,test,untouched,0,,Rust reference
-session/ios/src/carrier.rs,531,src,untouched,0,,Rust reference
+session/ios/src/carrier.rs,531,src,partial,0,carrier.lsrk,K ticket operations and exchange policies. Rust channel and wire decoding. Lean pending.
 session/ios/src/control_session_tests.rs,1150,test,untouched,0,,Rust reference
 session/ios/src/control_session_tests/outer_journal_tests.rs,273,test,untouched,0,,Rust reference
 session/ios/src/control_session_tests/secure_fields_tests.rs,460,test,untouched,0,,Rust reference
@@ -12,7 +12,7 @@ session/ios/src/list_tests.rs,320,test,untouched,0,,Rust reference
 session/ios/src/main.rs,3,src,untouched,0,,Rust reference
 session/ios/src/pool.rs,954,src,partial,1,pool.lsrk,K expiry and boot cleanup release selection. Rust retains registry and JSON and OS handles. Integration pending.
 session/ios/src/pool/tests.rs,839,test,untouched,0,,Rust reference
-session/ios/src/replay.rs,625,src,untouched,0,,Rust reference
+session/ios/src/replay.rs,625,src,partial,0,replay.lsrk,K event admission and prefixes and request matching. Rust payloads and callbacks. Lean pending.
 session/ios/src/resident_tests.rs,1461,test,untouched,0,,Rust reference
 session/ios/src/resident_tests/borrowed_simulator.rs,76,src,untouched,0,,Rust reference
 session/ios/src/typed_tests.rs,771,test,untouched,0,,Rust reference

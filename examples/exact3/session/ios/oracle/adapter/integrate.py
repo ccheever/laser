@@ -50,6 +50,8 @@ def install(tree,crate):
     for file in ("pool","lib","carrier","edit","replay","design","main"):
         s=(tree/f"session/ios/src/{file}.rs").read_text()
         if file=="pool": s=pool(s)
+        if file=="carrier": s=carrier(s)
+        if file=="replay": s=replay(s)
         if file=="design": s=design(s)
         if file=="lib":
             s=library(s)
@@ -110,3 +112,97 @@ def library(s):
             _=>unreachable!()
         }
 '''+s[b:]
+
+def carrier(s):
+    s+= (here/"tickets.rs").read_text()
+    s=once(s,"waiting: BTreeMap<Ticket, Call<CapabilityInfo>>","waiting: Tickets")
+    s=once(s,"waiting: BTreeMap::new()","waiting: Tickets::default()")
+    s=patch(s,"pending(","        k::ios_pending(self.waiting.len().try_into().unwrap(),self.failure.is_some()).unwrap()")
+    s=patch(s,"accept(","""
+        let mut cancelled=batch.cancelled.into_iter();
+        let mut released=batch.released.into_iter();
+        loop {
+            match k::ios_next_call(false,released.len().try_into().unwrap(),cancelled.len().try_into().unwrap()).unwrap(){
+                0=>break,
+                1=>self.release(released.next().unwrap()),
+                2=>{
+                    let ticket=cancelled.next().unwrap();
+                    self.channel.cancel(ticket);
+                    self.waiting.remove(&ticket);
+                },
+                _=>unreachable!()
+            }
+        }""")
+    a=s.index("        if self.stream.is_none()",s.index("fn call_exchange("))
+    b=s.index("        let seq =",a)
+    s=s[:a]+"""        match k::ios_exchange(self.stream.is_some(),self.call_cursor.pending.is_some(),
+            self.call_cursor.pending.as_ref()==Some(&request),self.call_cursor.seq).unwrap(){
+            0=>{},
+            1=>return Err(refused("iOS host is closed; launch a new host")),
+            2=>return Err(refused("retry the outstanding app-call exchange first")),
+            _=>return Err(refused("app-call sequence overflow"))
+        }
+"""+s[b:]
+    a=s.index("if received == seq")
+    b=s.index("=>",a)
+    s=s[:a]+"""if k::ios_batch(seq,received,deliver,inspect,batch.verdict.is_some(),
+                        batch.inspection.is_some()).unwrap()==0 """+s[b:]
+    s=once(s,'if self.stream.is_some() {','if k::ios_attempt(false,self.stream.is_some(),false,false).unwrap()==1 {')
+    s=once(s,'if rejected {','if k::ios_attempt(answer.is_ok(),self.stream.is_some(),true,rejected).unwrap()==2 {')
+    s=once(s,'if *received < seq','if k::ios_batch(seq,*received,false,false,false,false).unwrap()==1')
+    s=once(s,"if verdict.delivered() {","if k::ios_deliver(verdict as u32).unwrap() {")
+    a=s.index('        let within = match pump')
+    b=s.index('            carrier.accept(self.call_exchange',a)
+    s=s[:a]+"""        let mode=pump as u32;
+        let within=Duration::from_millis(k::ios_window(mode,carrier.channel.is_pending(),
+            carrier.channel.session_owned()).unwrap().into());
+        let until=Instant::now()+within;
+        if k::ios_take(mode,matches!(self.call_cursor.pending,Some(AppCallRequest::Deliver{..}))).unwrap() {
+"""+s[b:]
+    s=once(s,"""if carrier.replies.is_empty()
+                && (matches!(pump, Pump::Notice) || carrier.channel.is_pending())""",
+        "if k::ios_pump(matches!(pump,Pump::Notice),carrier.channel.is_pending(),carrier.replies.is_empty(),false,false,false).unwrap()==1")
+    s=once(s,"if carrier.replies.is_empty() && Instant::now() >= until {",
+        "if k::ios_pump(false,true,carrier.replies.is_empty(),false,true,Instant::now()>=until).unwrap()==0 {")
+    a=s.index("        let mutating = calls")
+    b=s.index("            self.settle_calls(Pump::Read)",a)
+    s=s[:a]+"""        let route=k::ios_record(calls,record_tag(&record)).unwrap();
+        let mutating=route==2;
+        if route==1 {
+"""+s[b:]
+    return s
+
+def replay(s):
+    s=once(s,"same_request, Applied,","Applied,")
+    s=once(s,"BTreeMap<Ticket, Call<CapabilityInfo>>","carrier::Tickets")
+    for m in re.finditer(r"^fn (\w+)[^{]*\{(.*?)^\}",(here/"replay.rs").read_text(),re.S|re.M):
+        s=patch(s,m[1]+("<" if m[1]=="play_events" else "("),m[2])
+    s+=(here/"request.rs").read_text()
+    s=once(s,"row.capability.ticket == ticket && same_request(request, row)","matches_request(request,row,true)")
+    a=s.index("                let already_presented")
+    b=s.index("\n            }",a)
+    s=s[:a]+"""                self.open_reused=Some(k::ios_reuse(self.open_reused.is_some(),self.active.is_some(),self.reinstalled).unwrap());"""+s[b:]
+    a=s.index("        let disposition = match (record")
+    b=s.index("        Ok((answer, disposition))",a)
+    s=s[:a]+"""        let policy=captured.map_or(0,|secure|if secure{2}else{1});
+        let accepted=matches!(&answer,Answered::Input{verdict:Verdict::Accepted,..});
+        let disposition=match k::ios_event(matches!(record,Record::Type{..}),policy,accepted).unwrap(){
+            0=>{self.remember_event(record,&answer,request); JournalDisposition::Keep}
+            1=>JournalDisposition::Omit,
+            2=>{self.journal.push(Entry::SecureType);JournalDisposition::SecureType}
+            _=>return Err(refused("resident type omitted its capture policy; rebuild the development app"))
+        };
+"""+s[b:]
+    s=once(s,"if point.events > self.journal.len() || point.edits > self.edits.len() {",
+           """let status=k::ios_reopen(point.events as u64,point.edits as u64,self.journal.len() as u64,
+            self.edits.len() as u64,point.pending_calls).unwrap();
+        if status==1 {""")
+    s=once(s,"if point.pending_calls {","if status==2 {")
+    a=s.index("        if let Some(index) = edits")
+    b=s.index("            let CheckpointEdit::Rebuilt",a)
+    s=s[:a]+"""        let tags=edits.iter().map(|e|u8::from(matches!(e,CheckpointEdit::Rebuilt{..}))).collect::<Vec<_>>();
+        let prefix=k::ios_prefix(&tags).unwrap() as usize;
+        if prefix!=0 {
+            let index=prefix-1;
+"""+s[b:]
+    return s

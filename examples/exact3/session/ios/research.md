@@ -57,3 +57,21 @@ before revocation. K decides this order. UnixStream, the resident object,
 the live publication, listener JSON and the OS effects still live in Rust.
 The oracle uses a private socket pair to make EOF deterministic. The
 original delayed-reply test remains the timing-sensitive integration check.
+
+## Calls and replay
+
+The live carrier and replay share a sorted ticket prefix. A missing
+insertion with no room refuses before any write. The host grows the
+loan, keeps typed call payloads aligned with the returned move, and
+owns the channel and reply queue. The old BTreeMap's logarithmic update
+becomes a binary search and linear shift. Live acceptance cancels first.
+Replay cancels last. A second failure preserves an ambiguous pending
+exchange but a definite rejection clears it. Sequence overflow gets a
+refusal instead of Rust's profile-dependent overflow.
+
+K checks event admission and replay boundaries, including a publication
+at event zero, and the two lengths before checking pending calls. The
+vendored session host and engine supply request equality and verdicts.
+The Rust driver still stores opaque records, capability maps and edits,
+constructs diagnostics, performs callbacks and reads wire responses.
+Replaying typed effects remains unverified on UIKit.

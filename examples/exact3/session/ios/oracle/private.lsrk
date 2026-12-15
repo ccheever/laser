@@ -185,3 +185,94 @@ pub fn test_ios_host_policy() -> bool:
 	if ios_answer(frame: false, input: false, missing: true, error: false, texts: false)!=0: return false
 	if ios_answer(frame: false, input: false, missing: false, error: true, texts: true)!=6: return false
 	return ios_answer(frame: false, input: false, missing: false, error: true, texts: false)==7
+
+pub fn test_ios_tickets() -> bool:
+	facets fuel
+	var keys: FixedArray[u64,3]=fixed_new()
+	if ios_ticket(edit keys: keys.as_mut_slice(), count: 0, ticket: 7, action: 1)!=0: return false
+	if ios_ticket(edit keys: keys.as_mut_slice(), count: 1, ticket: 9, action: 1)!=1: return false
+	if ios_ticket(edit keys: keys.as_mut_slice(), count: 2, ticket: 0, action: 1)!=0: return false
+	if ios_ticket(edit keys: keys.as_mut_slice(), count: 3, ticket: 7, action: 1)!=4294967297: return false
+	if ios_ticket(edit keys: keys.as_mut_slice(), count: 3, ticket: 8, action: 1)!=-1: return false
+	if keys[0]!=0 or keys[1]!=7 or keys[2]!=9: return false
+	if ios_ticket(edit keys: keys.as_mut_slice(), count: 3, ticket: 7, action: 2)!=4294967297: return false
+	if ios_ticket(edit keys: keys.as_mut_slice(), count: 2, ticket: 7, action: 2)!=1: return false
+	if ios_ticket(edit keys: keys.as_mut_slice(), count: 2, ticket: 9, action: 0)!=4294967297: return false
+	if ios_ticket(edit keys: keys.as_mut_slice(), count: 4, ticket: 0, action: 1)!=-2: return false
+	if ios_ticket(edit keys: keys.as_mut_slice(), count: 2, ticket: 0, action: 3)!=-2: return false
+	return keys[0]==0 and keys[1]==9
+
+pub fn test_ios_exchanges() -> bool:
+	if ios_batch(expected: 2, received: 1, deliver: true, inspect: false, verdict: false, inspection: false)!=1: return false
+	if ios_batch(expected: 2, received: 3, deliver: false, inspect: false, verdict: false, inspection: false)!=2: return false
+	if ios_batch(expected: 2, received: 2, deliver: true, inspect: false, verdict: false, inspection: false)!=2: return false
+	if ios_batch(expected: 2, received: 2, deliver: false, inspect: false, verdict: false, inspection: true)!=2: return false
+	if ios_batch(expected: 2, received: 2, deliver: false, inspect: true, verdict: false, inspection: true)!=0: return false
+	if ios_attempt(ok: false, stream: true, retried: false, rejected: true)!=1: return false
+	if ios_attempt(ok: false, stream: false, retried: false, rejected: true)!=2: return false
+	if ios_attempt(ok: false, stream: true, retried: true, rejected: false)!=3: return false
+	if ios_attempt(ok: true, stream: true, retried: true, rejected: false)!=0: return false
+	if ios_exchange(stream: false, pending: true, same: false, seq: 3)!=1: return false
+	if ios_exchange(stream: true, pending: true, same: false, seq: 3)!=2: return false
+	if ios_exchange(stream: true, pending: true, same: true, seq: 3)!=0: return false
+	if ios_exchange(stream: true, pending: false, same: false, seq: 18446744073709551615)!=3: return false
+	if ios_next_call(replay: true, released: 1, cancelled: 1)!=1: return false
+	if ios_next_call(replay: false, released: 1, cancelled: 1)!=2: return false
+	if ios_next_call(replay: false, released: 1, cancelled: 0)!=1: return false
+	return ios_next_call(replay: true, released: 0, cancelled: 0)==0
+
+pub fn test_ios_pump() -> bool:
+	if ios_window(mode: 0, pending: true, owned: true)!=2000: return false
+	if ios_window(mode: 1, pending: true, owned: true)!=0: return false
+	if ios_window(mode: 1, pending: false, owned: true)!=2000: return false
+	if ios_window(mode: 1, pending: true, owned: false)!=2000: return false
+	if ios_window(mode: 2, pending: false, owned: false)!=0: return false
+	if ios_take(mode: 2, delivering: false) or ios_take(mode: 0, delivering: true): return false
+	if not ios_take(mode: 1, delivering: false): return false
+	if ios_pump(notice: false, pending: true, empty: true, received: false, live: true, expired: true)!=0: return false
+	if ios_pump(notice: true, pending: false, empty: true, received: false, live: false, expired: false)!=1: return false
+	if ios_pump(notice: false, pending: true, empty: true, received: true, live: false, expired: false)!=0: return false
+	if ios_pump(notice: false, pending: false, empty: false, received: true, live: false, expired: false)!=2: return false
+	if ios_pump(notice: false, pending: false, empty: false, received: false, live: true, expired: true)!=3: return false
+	if ios_pending(waiting: 0, failed: false) or not ios_pending(waiting: 0, failed: true): return false
+	if not ios_pending(waiting: 1, failed: false): return false
+	if ios_record(calls: false, tag: 3)!=0 or ios_record(calls: true, tag: 2)!=1: return false
+	if ios_record(calls: true, tag: 3)!=2 or ios_record(calls: true, tag: 8)!=2: return false
+	return ios_record(calls: true, tag: 9)==1 and ios_record(calls: true, tag: 13)==2
+
+pub fn test_ios_replay() -> bool:
+	facets fuel
+	if ios_event(typing: true, capture: 0, accepted: true)!=3: return false
+	if ios_event(typing: true, capture: 2, accepted: true)!=2: return false
+	if ios_event(typing: true, capture: 2, accepted: false)!=1: return false
+	if ios_event(typing: true, capture: 1, accepted: true)!=0: return false
+	if ios_event(typing: false, capture: 0, accepted: true)!=0: return false
+	if ios_reuse(known: false, active: true, reinstalled: true): return false
+	if not ios_reuse(known: false, active: true, reinstalled: false): return false
+	if not ios_reuse(known: true, active: false, reinstalled: true): return false
+	if ios_prefix(b"\x01\x00\x01\x00")!=3 or ios_prefix(b"\x00")!=0: return false
+	if ios_reopen(events: 3, edits: 2, held_events: 3, held_edits: 2, pending: false)!=0: return false
+	if ios_reopen(events: 3, edits: 2, held_events: 3, held_edits: 2, pending: true)!=2: return false
+	if ios_reopen(events: 4, edits: 2, held_events: 3, held_edits: 2, pending: true)!=1: return false
+	if ios_reopen(events: 3, edits: 3, held_events: 3, held_edits: 2, pending: false)!=1: return false
+	if ios_play(point: 0, events: 1, kind: 0, publication: true, at: 0, carrier: false)!=4: return false
+	if ios_play(point: 0, events: 1, kind: 0, publication: true, at: 1, carrier: false)!=1: return false
+	if ios_play(point: 0, events: 1, kind: 1, publication: false, at: 0, carrier: false)!=2: return false
+	if ios_play(point: 0, events: 1, kind: 2, publication: false, at: 0, carrier: false)!=3: return false
+	if ios_play(point: 1, events: 1, kind: 3, publication: true, at: 1, carrier: true)!=4: return false
+	if ios_play(point: 1, events: 1, kind: 3, publication: false, at: 0, carrier: true)!=5: return false
+	if ios_play(point: 1, events: 1, kind: 3, publication: false, at: 0, carrier: false)!=0: return false
+	return ios_play(point: 2, events: 1, kind: 3, publication: false, at: 0, carrier: false)==6
+
+pub fn test_ios_outcomes() -> bool:
+	if ios_outcome(tag: 3, kind: 0, verdict: 0, opened: false)!=0: return false
+	if ios_outcome(tag: 3, kind: 0, verdict: 0, opened: true)!=1: return false
+	if ios_outcome(tag: 4, kind: 4, verdict: 0, opened: false)!=2: return false
+	if ios_outcome(tag: 6, kind: 4, verdict: 0, opened: false)!=2: return false
+	if ios_outcome(tag: 7, kind: 5, verdict: 0, opened: false)!=3: return false
+	if ios_outcome(tag: 8, kind: 6, verdict: 0, opened: false)!=4: return false
+	if ios_outcome(tag: 12, kind: 7, verdict: 0, opened: false)!=5: return false
+	if ios_outcome(tag: 13, kind: 3, verdict: 0, opened: false)!=6: return false
+	if ios_outcome(tag: 13, kind: 2, verdict: 0, opened: false)!=6: return false
+	if ios_outcome(tag: 13, kind: 1, verdict: 5, opened: false)!=0: return false
+	return ios_outcome(tag: 0, kind: 8, verdict: 0, opened: false)==0
