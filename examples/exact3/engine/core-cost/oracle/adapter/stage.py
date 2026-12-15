@@ -72,7 +72,7 @@ save('drive',d[:d.index('/// A shown text')] + frag('drive'))
 with (base/'Cargo.toml').open('a') as f:
     f.write('\n[features]\ndefault = ["k-adapter"]\nk-adapter = []\nbypass = []\n')
 c=block(read('classes'),'impl Identities','/// A scene',frag('classes'))
-c=c.replace('pub struct Identities(BTreeMap<u32, u32>);','pub struct Identities(BTreeMap<u32, u32>, Vec<u64>);')
+c=c.replace('pub struct Identities(BTreeMap<u32, u32>);','pub struct Identities(BTreeMap<u32, u32>, Vec<u64>, Vec<u32>);')
 c=c.replace('fn normal(t:', 'fn normal(map: &mut [u64], t:').replace('normal(reference,','normal(&mut self.reference.1, reference,').replace('normal(core,','normal(&mut self.core.1, core,')
 c=c.replace("mut Vec<String>);","mut Vec<String>, &'a mut [u64]);").replace("Rows(t, ids, &mut sides)","Rows(t, ids, &mut sides,map)").replace('format!("{row:?}"), self.1','format!("{row:?}"), self.3')
 c=block(c,'fn renumber','/// The comparison', '''fn renumber(debug:&str,map:&mut[u64])->String{

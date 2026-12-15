@@ -11,30 +11,33 @@ impl Identities {
             ]);
             children.extend_from_slice(&item.children);
         }
-        let mut history = vec![0; self.0.len() + n];
-        for (&raw, &ordinal) in &self.0 {
-            history[ordinal as usize - 1] = raw;
-        }
+        let used = self.2.len();
+        let words = crate::k::cc_capacity(self.1.len().try_into().unwrap(),
+            used.try_into().unwrap(), n.try_into().unwrap()).unwrap();
+        assert_ne!(words, u32::MAX);
+        let fresh = words as usize != self.1.len();
+        self.1.resize(words as usize, 0);
+        self.2.resize(used + n, 0);
         let mut order = vec![0; n];
-        let mut map = vec![0; 4 * history.len()];
-        let result = crate::k::cc_preorder(
+        let result = crate::k::cc_walk(
+            fresh,
             &t.roots,
             &items,
             &children,
-            self.0.len() as u32,
-            &mut history,
-            &mut map,
+            used as u32,
+            &mut self.2,
+            &mut self.1,
             &mut vec![0; 4 * n],
             &mut vec![0; n],
             &mut order,
         )
         .unwrap();
         assert_ne!(result, u64::MAX, "invalid frame");
-        for (i, &id) in history[..(result >> 32) as usize].iter().enumerate() {
-            self.0.insert(id, i as u32 + 1);
+        self.2.truncate((result >> 32) as usize);
+        for (i, &id) in self.2[used..].iter().enumerate() {
+            self.0.insert(id, (used + i + 1) as u32);
         }
         order.truncate(result as u32 as usize);
-        self.1 = map;
         order
     }
 }

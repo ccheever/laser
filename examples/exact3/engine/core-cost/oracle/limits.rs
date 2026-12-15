@@ -1,5 +1,6 @@
 include!(concat!(env!("CC_WORK"), "/abi/library.rs"));
 fn main() {
+    history();
     let mut errors = 0;
     for s in [
         "{\u{a0}a: 1, b:\u{a0}2}",
@@ -51,4 +52,45 @@ fn main() {
         count += 1;
     }
     println!("Unicode whitespace scalars {count}");
+}
+
+fn history() {
+    let (mut map, mut log) = (Vec::new(), Vec::new());
+    let mut rebuilds = 0;
+    for raw in (1u32..=4096).chain(1..=4096) {
+        let used = log.len();
+        let size = cc_capacity(map.len() as u32, used as u32, 1).unwrap() as usize;
+        let fresh = map.len() != size;
+        rebuilds += usize::from(fresh);
+        map.resize(size, 0);
+        log.push(0);
+        let mut order = [0];
+        let r = cc_walk(
+            fresh,
+            &[raw],
+            &[raw, 0, 0],
+            &[],
+            used as u32,
+            &mut log,
+            &mut map,
+            &mut [0; 4],
+            &mut [0],
+            &mut order,
+        )
+        .unwrap();
+        assert_eq!(r as u32, 1);
+        assert_eq!(order[0], raw);
+        log.truncate((r >> 32) as usize);
+        assert_eq!(
+            base_map64(&mut map, raw as u64, 0, 0).unwrap(),
+            0x100000000 | raw as u64
+        );
+    }
+    assert_eq!(log.len(), 4096);
+    assert!(rebuilds <= 15);
+    println!(
+        "single-node frames {} historical ids {} map rebuilds {rebuilds}",
+        2 * log.len(),
+        log.len()
+    );
 }

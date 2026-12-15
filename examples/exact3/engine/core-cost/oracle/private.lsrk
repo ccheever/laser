@@ -685,3 +685,30 @@ pub fn test_cc_checked_sums() -> bool:
 	ks[0]=5
 	ks[1]=5
 	return cc_reading_mode(checks: 2, kinds: ks.as_slice(), costs: v.as_slice(), edit dst: d.as_mut_slice())==10 and d[7]==0
+
+pub fn test_cc_history_reuse() -> bool:
+	facets fuel
+	var roots: FixedArray[u32, 1]=fixed_new()
+	var items: FixedArray[u32, 3]=fixed_new()
+	var seen: FixedArray[u32, 4]=fixed_new()
+	var map: FixedArray[u64, 16]=fixed_new()
+	var index: FixedArray[u64, 4]=fixed_new()
+	var stack: FixedArray[u32, 1]=fixed_new()
+	var order: FixedArray[u32, 1]=fixed_new()
+	var used: u32=0
+	var words: u32=0
+	for i in 0..<4:
+		var raw=i+1
+		if i==3: raw=1
+		roots[0]=raw
+		items[0]=raw
+		let next=cc_capacity(words:, used:, count: 1)
+		if next!=(1<<(i+2)) and i<3: return false
+		if i==3 and next!=16: return false
+		let r=cc_walk(fresh: next!=words, roots: roots.as_slice(), items: items.as_slice(), children: roots.as_slice().take(0), used:, edit history: seen.as_mut_slice(), edit map: map.as_mut_slice().take_mut(next), edit index: index.as_mut_slice(), edit stack: stack.as_mut_slice(), edit order: order.as_mut_slice())
+		if as_u32(r)!=1 or order[0]!=raw: return false
+		used=as_u32(r>>32)
+		words=next
+	if used!=3 or seen[0]!=1 or seen[2]!=3: return false
+	if cc_capacity(words: 0, used: 0, count: 0)!=0 or cc_capacity(words: 0, used: 0x40000000, count: 1)!=EC_SHORT: return false
+	return base_map64(edit slots: map.as_mut_slice(), key: 1, op: 0, value: 0)==0x100000001
