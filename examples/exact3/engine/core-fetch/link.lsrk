@@ -31,6 +31,18 @@ fn fetch_origin(s: Slice[u8]) -> u32:
 	if s.len-colon<3: return 0
 	return fetch_delim(s:, start: colon+3, chars: b"/?#")
 
+// Origin::ascii_serialization of a canonical URL: scheme, host and port.
+// Userinfo is not part of an origin. A file or opaque URL is "null".
+fn fetch_origin_copy(s: Slice[u8], edit into: Slice[u8]) -> u32:
+	let end=fetch_origin(s:)
+	let colon=fetch_delim(s:, start: 0, chars: b":")
+	if colon>=end: return fetch_append(s: s.take(end), edit dst: into, at: 0)
+	var host=colon+3
+	for k in host..<end:
+		if s[k]==64: host=k+1
+	let n=fetch_append(s: s.take(colon+3), edit dst: into, at: 0)
+	return fetch_append(s: s.tail(host).take(end-host), edit dst: into, at: n)
+
 // Url::join: clean the reference, then parse it against the canonical base.
 fn fetch_join(base, ref: Slice[u8], edit clean: Slice[u8], edit normalized: Slice[u8], edit dst: Slice[u8]) -> u32:
 	let n=fetch_clean(s: ref, edit clean:)
@@ -152,11 +164,12 @@ pub fn fetch_link(first, current, data: Slice[u8], spans: Slice[u32], repeat: bo
 	let size=fetch_join(base: base.take(n), ref:, edit clean:, edit normalized:, edit dst:)
 	if size==FETCH_NONE: return 7
 	if size==0: return 1
-	let a=fetch_origin(s: buf.take(m))
-	let z=fetch_origin(s: dst.take(size))
-	if not fetch_same(x: buf.take(a), y: dst.take(z)):
-		t[2]=a
-		t[3]=z
+	let a=fetch_origin_copy(s: buf.take(m), edit into: clean)
+	let z=fetch_origin_copy(s: dst.take(size), edit into: normalized)
+	if a==FETCH_NONE or z==FETCH_NONE: return 7
+	if not fetch_same(x: clean.take(a), y: normalized.take(z)):
+		t[2]=fetch_append(s: clean.take(a), edit dst: buf, at: 0)
+		t[3]=fetch_append(s: normalized.take(z), edit dst: dst, at: 0)
 		return 4
 	t[2]=size
 	return 6

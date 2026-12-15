@@ -31,12 +31,14 @@ pub(crate) fn request(
             0,
         )
     };
+    if code == 9 {
+        // K refused parameter t[6] for its shape; the text is js/value's.
+        return Err(match errors.iter().find(|x| x.0 == t[6] as usize) {
+            Some((_, why)) => Failure::new("error", why, ""),
+            None => Failure::unspecified(),
+        });
+    }
     if code > 1 {
-        if code >= 6 {
-            if let Some((_, why)) = errors.iter().find(|x| x.0 == t[6] as usize) {
-                return Err(Failure::new("error", why, ""));
-            }
-        }
         let kind = if matches!(code, 2 | 4) {
             "refused"
         } else {

@@ -44,14 +44,14 @@ pub fn test_fetch_anchor_spelling() -> bool:
 	var normalized: FixedArray[u8,256]=fixed_new()
 	var dst: FixedArray[u8,256]=fixed_new()
 	let base=b"https://a/items"
-	if fetch_join(base:, ref: b" https:it\tems ", edit clean: clean.as_mut_slice(), edit normalized: normalized.as_mut_slice(), edit dst: dst.as_mut_slice())!=15 or not dst.as_slice().eq_at(0,base): return false
-	if fetch_join(base:, ref: b"//a:\\items", edit clean: clean.as_mut_slice(), edit normalized: normalized.as_mut_slice(), edit dst: dst.as_mut_slice())!=15 or not dst.as_slice().eq_at(0,base): return false
+	if fetch_join(base:, ref: b" https:it\tems ", edit clean: clean.as_mut_slice(), edit normalized: normalized.as_mut_slice(), edit dst: dst.as_mut_slice())!=15 or not dst.as_slice().eq_at(0,b"https://a/items"): return false
+	if fetch_join(base:, ref: b"//a:\\items", edit clean: clean.as_mut_slice(), edit normalized: normalized.as_mut_slice(), edit dst: dst.as_mut_slice())!=15 or not dst.as_slice().eq_at(0,b"https://a/items"): return false
 	if fetch_join(base:, ref: b"items?q=\\x", edit clean: clean.as_mut_slice(), edit normalized: normalized.as_mut_slice(), edit dst: dst.as_mut_slice())!=20 or not dst.as_slice().eq_at(0,b"https://a/items?q=\\x"): return false
 	if fetch_join(base:, ref: b"1:b", edit clean: clean.as_mut_slice(), edit normalized: normalized.as_mut_slice(), edit dst: dst.as_mut_slice())!=13 or not dst.as_slice().eq_at(0,b"https://a/1:b"): return false
 	if fetch_join(base:, ref: b"a_b://x", edit clean: clean.as_mut_slice(), edit normalized: normalized.as_mut_slice(), edit dst: dst.as_mut_slice())!=17 or not dst.as_slice().eq_at(0,b"https://a/a_b://x"): return false
-	if fetch_join(base:, ref: b"https:///a/items", edit clean: clean.as_mut_slice(), edit normalized: normalized.as_mut_slice(), edit dst: dst.as_mut_slice())!=15 or not dst.as_slice().eq_at(0,base): return false
-	if fetch_join(base:, ref: b"https://@a/items", edit clean: clean.as_mut_slice(), edit normalized: normalized.as_mut_slice(), edit dst: dst.as_mut_slice())!=15 or not dst.as_slice().eq_at(0,base): return false
-	if fetch_join(base:, ref: b"//@a/items", edit clean: clean.as_mut_slice(), edit normalized: normalized.as_mut_slice(), edit dst: dst.as_mut_slice())!=15 or not dst.as_slice().eq_at(0,base): return false
+	if fetch_join(base:, ref: b"https:///a/items", edit clean: clean.as_mut_slice(), edit normalized: normalized.as_mut_slice(), edit dst: dst.as_mut_slice())!=15 or not dst.as_slice().eq_at(0,b"https://a/items"): return false
+	if fetch_join(base:, ref: b"https://@a/items", edit clean: clean.as_mut_slice(), edit normalized: normalized.as_mut_slice(), edit dst: dst.as_mut_slice())!=15 or not dst.as_slice().eq_at(0,b"https://a/items"): return false
+	if fetch_join(base:, ref: b"//@a/items", edit clean: clean.as_mut_slice(), edit normalized: normalized.as_mut_slice(), edit dst: dst.as_mut_slice())!=15 or not dst.as_slice().eq_at(0,b"https://a/items"): return false
 	if fetch_join(base:, ref: b"a b", edit clean: clean.as_mut_slice().take_mut(2), edit normalized: normalized.as_mut_slice(), edit dst: dst.as_mut_slice())!=FETCH_NONE: return false
 	if fetch_join(base:, ref: b"a b", edit clean: clean.as_mut_slice().take_mut(3), edit normalized: normalized.as_mut_slice(), edit dst: dst.as_mut_slice())!=15: return false
 	return fetch_join(base:, ref: b"", edit clean: clean.as_mut_slice(), edit normalized: normalized.as_mut_slice(), edit dst: dst.as_mut_slice())==15

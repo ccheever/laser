@@ -63,6 +63,7 @@ fn fetch_before(b: Slice[u8], w: Slice[u32], x, y: u32) -> bool:
 
 // Arguments are checked in declaration order, depth first, as Rust
 // encodes them, and the first refusal wins. t[6] names the parameter.
+// A parameter whose shape the plan check refused has no type (status 9).
 fn fetch_check(w: Slice[u32], edit t: Slice[u32]) -> u32:
 	var stack: FixedArray[u32, 240]=fixed_new()
 	var top: u32=0
@@ -71,7 +72,8 @@ fn fetch_check(w: Slice[u32], edit t: Slice[u32]) -> u32:
 	var open=true
 	while true:
 		if open:
-			if ty==0 or w[ty]!=w[v]: return 6
+			if ty==0: return 9
+			if w[ty]!=w[v]: return 6
 			let tag=w[ty]
 			if tag==FETCH_NUM and (w[v+2]&0x7ff00000)==0x7ff00000: return 7
 			if tag==FETCH_OPT and w[v+1]!=0:
@@ -323,7 +325,7 @@ fn fetch_reason(w: Slice[u32], b: Slice[u8], code: u32, t: Slice[u32], edit dst:
 @export_abi
 pub fn fetch_request(w: Slice[u32], b: Slice[u8], edit dst: Slice[u8], edit tmp: Slice[u8], edit order: Slice[u32], edit t: Slice[u32]) -> u32:
 	let code=fetch_build_request(w:, b:, edit dst:, edit tmp:, edit order:, edit t:)
-	if code<2: return code
+	if code<2 or code==9: return code
 	let n=fetch_reason(w:, b:, code:, t:, edit dst:)
 	if n==FETCH_NONE: return 1
 	t[0]=n

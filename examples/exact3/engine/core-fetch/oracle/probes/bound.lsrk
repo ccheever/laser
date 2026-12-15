@@ -7,3 +7,13 @@ pub fn test_fetch_number_end() -> bool:
 	a.at=0
 	if fetch_number(s: b"1E", edit r: a, convert: true)!=0 or a.err!=1: return false
 	return fetch_kind(c: 43)==0 and fetch_kind(c: 45)==FETCH_NUM
+
+// The shared decimal reader subtracts with a borrow across limbs.
+@export_abi
+pub fn test_fetch_base_borrow() -> bool:
+	var a: FixedArray[u32,120]=fixed_new()
+	var b: FixedArray[u32,120]=fixed_new()
+	a[2]=1
+	b[0]=1
+	let n=base_subtract(edit a:, n: 3, b:, m: 1)
+	return n==2 and a[0]==4294967295 and a[1]==4294967295 and a[2]==0

@@ -1,72 +1,13 @@
-// Plan rows are built directly so repeated keys and invalid type indices
-// can reach exactly the same API as plans compiled from contracts.
+// Every input the audits reported, against unmodified Rust.
 #![allow(dead_code, unused_imports)]
 #[path = "adapter/lib.rs"]
 mod candidate;
 use exact_core_fetch as reference;
 use exact_plan::{collection::Paging, *};
 use std::fmt::Debug;
-
-fn text(p: &mut Plan, s: &str) -> StrId {
-    let i = StrId(p.strings.len().try_into().unwrap());
-    p.strings.push(s);
-    i
-}
-fn ty(
-    p: &mut Plan,
-    kind: TypeKind,
-    name: &str,
-    elem: Option<TypesId>,
-    fields: &[(&str, TypesId)],
-) -> TypesId {
-    let id = TypesId(p.types.len().try_into().unwrap());
-    let start = p.fields.len().try_into().unwrap();
-    for &(k, t) in fields {
-        let name = text(p, k);
-        p.fields.push(FieldsRow { name, ty: t });
-    }
-    let name = text(p, name);
-    p.types.push(TypesRow {
-        kind,
-        elem,
-        name,
-        fields: FieldsRange {
-            start,
-            len: fields.len().try_into().unwrap(),
-        },
-    });
-    id
-}
-fn plan(mode: &str, pointer: &str) -> Plan {
-    let mut p = Plan::default();
-    let empty = text(&mut p, "");
-    let source = text(&mut p, "api");
-    p.sources.push(SourcesRow {
-        name: source,
-        params: Default::default(),
-        ty: TypesId(0),
-    });
-    let r = FetchesRow {
-        source: SourcesId(0),
-        method: text(&mut p, "POST"),
-        url: text(&mut p, "https://example.com/"),
-        origin: empty,
-        params: Default::default(),
-        headers: Default::default(),
-        body: text(&mut p, mode),
-        document: text(&mut p, "{ a }"),
-        pointer: text(&mut p, pointer),
-    };
-    p.fetches.push(r);
-    p
-}
-fn param(p: &mut Plan, k: &str, t: TypesId) {
-    let name = text(p, k);
-    p.fetch_parts.push(FetchPartsRow { name, value: name });
-    p.source_params.push(SourceParamsRow { ty: t });
-    p.fetches[0].params.len += 1;
-    p.sources[0].params.len += 1;
-}
+#[path = "plans.rs"]
+mod plans;
+use plans::*;
 
 #[derive(Default)]
 struct Cases {
@@ -76,6 +17,9 @@ struct Cases {
 impl Cases {
     fn compare(&mut self, input: impl Debug, expected: impl Debug, actual: impl Debug) {
         self.total += 1;
+        if std::env::var_os("SHOW").is_some() {
+            eprintln!("{input:?} {expected:?}");
+        }
         if format!("{expected:?}") != format!("{actual:?}") {
             self.failed += 1;
             eprintln!("DIFFERENCE {input:?} Rust {expected:?} K {actual:?}");
@@ -195,6 +139,34 @@ fn main() {
         param(&mut p, "z", cycle);
         param(&mut p, "a", s);
         c.request("F2 cyclic", &p, &[Value::Unit, Value::Number(1.)]);
+    }
+    // Rust refuses a shape that nests deeper than 64: both sides of it.
+    for depth in 61..=67 {
+        for body in ["json", "graphql"] {
+            let mut p = plan(body, "");
+            let mut t = ty(&mut p, TypeKind::Number, "number", None, &[]);
+            let mut v = Value::Number(1.);
+            for level in 0..depth {
+                if level % 3 == 2 {
+                    t = ty(&mut p, TypeKind::Record, "Item", None, &[("x", t)]);
+                    v = Value::record(vec![v]);
+                } else if level % 3 == 1 {
+                    t = ty(&mut p, TypeKind::Option, "optional", Some(t), &[]);
+                    v = Value::some(v);
+                } else {
+                    t = ty(&mut p, TypeKind::List, "list", Some(t), &[]);
+                    v = Value::list(vec![v]);
+                }
+            }
+            param(&mut p, "deep", t);
+            c.request(&format!("depth {depth} {body}"), &p, &[v]);
+            let row = &p.fetches[0];
+            c.compare(
+                ("depth failure", depth, body),
+                reference::FAILURE_RECORDS.failure.unwrap()(&p, row, t, b"[]"),
+                candidate::FAILURE_RECORDS.failure.unwrap()(&p, row, t, b"[]"),
+            );
+        }
     }
     for count in [200, 500, 1000, 2000] {
         let mut p = plan("json", "");
