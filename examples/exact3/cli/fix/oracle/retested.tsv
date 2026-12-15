@@ -9,3 +9,6 @@ fix/replace.lsrk	58	<	<=	SURVIVED	9.7
 fix/replace.lsrk	79	result==3	true	refused	5.7
 fix/replace.lsrk	81	dst.len<full.len	false	refused	6.7
 fix/replace.lsrk	81	<	<=	refused	11.8
+fix/file.lsrk	26	p.err!=0	false	SURVIVED	5.9
+fix/file.lsrk	34	g.len-r.i<16	false	refused	9.0
+fix/file.lsrk	40	p.err!=0	false	refused	7.6

@@ -274,6 +274,18 @@ function decision([g,b,dry,kind,links,error,tag,reason,value,count,after],extra=
         assert.equal(word(0),2)
     }
     if(g.length>4)assert.equal(step(0,{p:0}),-1)
+    if(g===decisions[6][0]){
+        // The first pair of offsets starts at 83. Neither half can
+        // be read when fewer than 16 bytes remain.
+        for(let n=83;n<99;n++)assert.equal(step(0,{n}),-2)
+        // The revision and two keys take 91 bytes. The text will not
+        // fit. Do not append a replacement node with a missing value.
+        const next=address(4)+64*8
+        memory.writeBigUInt64LE(77n,next)
+        assert.equal(step(0,{p:91}),-1)
+        assert.equal(memory.readBigUInt64LE(next),77n)
+        assert.equal(word(0),2)
+    }
     assert.equal(step(0,{q:0}),-1)
     if(tag===2)return done(0,'',tag,reason,value)
     assert.equal(step(0,{q:158+count}),-1)

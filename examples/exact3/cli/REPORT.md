@@ -11,8 +11,8 @@ join at the last local integration check.
 | Rung | Rust files | Rust lines | Evidence |
 |---|---:|---:|---|
 | 0 | 49 | 16,484 | 26 source files and 23 Rust test files |
-| 1 | 2 | 473 | Build script and file decisions |
-| 2 | 13 | 2,102 | Ten complete sources, partial schema.rs and fix/model.rs and six replayed replacement tests |
+| 1 | 1 | 343 | Partial build script |
+| 2 | 14 | 2,232 | Eleven complete sources, partial schema.rs and fix/model.rs and six replayed replacement tests |
 | 3 | 0 | 0 | Three existing integration failures |
 | 4 | 0 | 0 | No independent review |
 | Total | 64 | 19,059 | Each original file appears in one group |
@@ -67,8 +67,8 @@ individual groups include the previously recorded runs.
   eight of the remaining eleven. The last three leave the result unchanged.
   See parse/mutation-survivors.tsv. The edited words and text cases
   now pass, including preservation of the original token starts.
-* Catalog passed 326 cases on all three arms, 1,439 Wasm calls and
-  32 directed changes. This includes 52 input and 52 output schemas,
+* Catalog passed 331 cases on all three arms, 1,478 Wasm calls and
+  35 directed changes. This includes 52 input and 52 output schemas,
   60 operation listings and 63 version or help calls. The schema panic
   strings for synthetic invalid data still differ. A separate trial
   matched all 69 explanation calls and 35 build-script cases on the
@@ -76,7 +76,7 @@ individual groups include the previously recorded runs.
   ten equivalent outcomes and two timeouts.
 * The fix model matched 4,007 lists, including both orders of the
   2,000 lists from model_tests.rs. The 43 saved vectors passed all
-  three arms and 1,175 Wasm checks. The earlier five projections
+  three arms and 2,194 Wasm checks. The earlier five projections
   rejected eight directed faults. All seven now reject 18 directed
   changes and all 48 automatic samples after adding boundary tests.
   Rerunning the typed adapter matched all 4,007 cases. Grouping took
@@ -84,7 +84,10 @@ individual groups include the previously recorded runs.
   the paired median. See fix/research.md for controls and memory.
 * The file controller matched 48 real-file outcomes, then replayed
   those decisions on all three K builds. Wasm exercised 4,713 calls
-  across the fix group. Directed file faults are still pending.
+  across the fix group. All twelve directed faults were rejected. The automatic
+  sample detected 23 of 24 after retesting. The remaining guard checks
+  the same sticky error as the next function. See fix/decision-faults.json
+  and fix/mutation-survivors.tsv.
 * The replacement driver matched 18 directories and the six original
   tests. All 30 traces passed on the three K builds. The automatic
   sample rejected 31 of 32 after refinement. One change is equivalent.

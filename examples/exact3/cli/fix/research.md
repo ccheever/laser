@@ -136,3 +136,11 @@ without truncating it to the platform index size. A reused diagnostic
 owner avoids implementing this check a second time. Host allocation
 still grows all four scratch loans together. Measure the cost on large
 files and separate their growth before adopting a default capacity.
+
+[observed] The [directed comparison](decision-faults.json) rejected
+twelve changes. The initial sample rejected 21 of 24. The expanded
+replay also checks every truncated prefix of a replacement's two
+64-bit offsets and the first unwritten node when there is no space
+for replacement text. It rejected two more. At line 26 the subsequent
+append checks the same sticky error and returns zero before allocating
+a node. The initial sample and rerun are both in the oracle directory.
