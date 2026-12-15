@@ -119,3 +119,22 @@ pub(super) fn layout_checks(){
     }
 }
 '''
+
+def projection_fragments(crate):
+    r=(crate/'src/report.rs').read_text().split('pub(super) fn place_one<')[1]
+    loop=r[r.index('let mut rect'):r.index('Some(Placed::new')]
+    loop=loop.replace('view.project(posed.pose.transform(Vec3::new(lx, ly, 0.0)))?', 'project(lx,ly)').replace('view.project(posed.pose.transform(center))?', 'project(center.x,center.y)')
+    assert 'view.project' not in loop
+    return '''
+fn projection_cases(){
+    for bounds in [[-4.0f32, -2.0, 7.0, 13.5],[9.5,10.25,-1.125,-11.0],[1.0;4]]{
+        let [x0,y0,x1,y1]=bounds;
+        let mut w=bounds.map(f32::to_bits).to_vec();
+        let mut project=|x:f32,y:f32|{w.extend([x.to_bits(),y.to_bits()]); [y,x,x-y]};
+''' + loop + '''
+        w.extend(rect.map(f32::to_bits));
+        w.push(depth.to_bits());
+        row("project",&w);
+    }
+}
+'''

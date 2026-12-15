@@ -19,7 +19,7 @@ game/2d/src/particles.rs,672,src,partial,3,particles.lsrk,"Install, generation, 
 game/2d/src/pictures.rs,419,src,partial,3,pictures.lsrk,Pending frame cursor and bytes. Rust owns shelf and glyph pictures
 game/2d/src/pixel.rs,180,src,partial,3,pixel.lsrk,"Camera bytes, parallax lookup and refusal. Rust owns table storage, view and projection"
 game/2d/src/refusal.rs,77,src,partial,3,refusal.lsrk,Delivery codes and typed arguments. Rust retains formatting and raising
-game/2d/src/report.rs,251,src,partial,3,report.lsrk,"Decode, local bounds and tint in the suite. Digest at rung 2. Rust projects and publishes"
+game/2d/src/report.rs,251,src,complete,2,report.lsrk,"K decodes reports and handles samples, bounds, projection requests, cancellation and digest. Renderer supplies projections"
 game/2d/src/shader.rs,428,src,complete,3,shader.lsrk,"K Parts flags, WGSL, sizing, assembly requests and completion in producer order. Host lends strings and invokes callbacks"
 game/2d/src/shapes.rs,280,src,partial,3,shapes.lsrk,Geometry and validation. Rust registers and synchronizes
 game/2d/src/sort.rs,55,src,complete,3,sort.lsrk,Y and explicit order plus ranges and refusal

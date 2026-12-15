@@ -37,6 +37,12 @@ def patch(src,constants):
         r[r.index('/// Where the look'):r.index("/// A record's rectangle")]+
         (here/'describe.rs').read_text()+r[r.index('pub(super) fn place<'):])
 
+    r=report.read_text()
+    report.write_text(r[:r.index('    let ([x0, y0, x1, y1]',r.index('pub(super) fn place_one'))]+'''
+    let (bounds,layer,tint,_)=source.bounds(posed)?;
+    project(corners(bounds),|p| view.project(posed.pose.transform(p)),layer,tint)
+}
+''' +(here/'project.rs').read_text())
     atlas=src/'atlas.rs'
     a=atlas.read_text()
     a=a[:a.index('impl Sprite {')]+(here/'sprite.rs').read_text()+a[a.index('/// A texture a game provides'):]

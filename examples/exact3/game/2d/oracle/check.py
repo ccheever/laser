@@ -99,6 +99,8 @@ def harvest():
     modules+=clip_fragments(crate)+(oracle/"clips.rs").read_text()
     modules+=generation_fragments(crate,oracle)
     modules+=example_fragments(crate)
+    from physics import projection_fragments
+    modules+=projection_fragments(crate)
     shutil.copytree(crate/'src',work/'src')
     with (work/'src/layers.rs').open('a') as f:
         f.write('\n'+(oracle/'layers.rs').read_text())
