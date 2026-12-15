@@ -1,0 +1,30 @@
+{
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "compiler": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rung1": {
+    "commands": [
+      "laser verify schema.lsrk --lean --target=ARCH --json",
+      "laser build schema.lsrk --lean --target=ARCH --release"
+    ],
+    "sites": {
+      "native64": {
+        "approved": 169,
+        "residual": 74
+      },
+      "wasm32": {
+        "approved": 169,
+        "residual": 74
+      }
+    }
+  },
+  "rung2": {
+    "commands": [
+      "rustc oracle/harvest.rs and compare vectors.txt",
+      "laser test replay.lsrk --target=native64",
+      "laser test mutant.lsrk"
+    ],
+    "vectors": 11,
+    "mutations": 4
+  }
+}

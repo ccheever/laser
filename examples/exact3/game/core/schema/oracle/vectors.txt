@@ -1,0 +1,11 @@
+policy 0 0 1
+policy 0 64 1
+policy 1 63 2
+policy 1 64 0
+policy 1 65 2
+policy 60 511 2
+policy 60 512 0
+policy 60 513 2
+policy 60 4294967360 2
+policy 4294967295 64 0
+hz 60

@@ -1,0 +1,26 @@
+// The load hook precedes this check. Preserve the first failure if both
+// settings are wrong. Accept a wide row count before narrowing for storage.
+@export_abi
+pub fn gc_schema_policy(hz: u32, rows: u64) -> u32:
+	facets no_gc
+	if hz==0: return 1
+	if rows!=64 and rows!=512: return 2
+	return 0
+
+record GcRegistration:
+	hz: u32
+	rows: u64
+
+fn gc_registration_new() -> GcRegistration:
+	return GcRegistration(hz: 60, rows: 512)
+
+fn gc_registration_hz(edit reg: GcRegistration, hz: u32) -> bool:
+	reg.hz=hz
+	return true
+
+fn gc_registration_page_rows(edit reg: GcRegistration, rows: u64) -> bool:
+	reg.rows=rows
+	return true
+
+fn gc_registration_tick_rate(reg: GcRegistration) -> u32:
+	return reg.hz
