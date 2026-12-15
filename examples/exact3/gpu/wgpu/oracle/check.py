@@ -64,6 +64,9 @@ if mode=='replay':
         if env['WG_FILE']=='attachments.lsrk':
             impl+='\n'+Path('vendor/base/006/text.lsrk').read_text()
             names.update(['wg_check_reason','wg_check_setup'])
+        if env['WG_FILE']=='platform.lsrk':
+            impl=Path('attachments.lsrk').read_text()+'\n'+Path('vendor/base/006/text.lsrk').read_text()+'\n'+impl
+            names.add('wg_check_platform')
         if env['WG_FILE']=='diagnostic.lsrk':
             impl=assemble()
             names.update(['wg_check_diagnostic','wg_check_quote'])
@@ -100,11 +103,16 @@ if mode=='bench':
     link(src,scratch)
     baseline(gpu,src,run,cargo)
     sys.exit()
+import platform_driver
+
 def prepare_harvest():
     with (src/"window.rs").open("a") as f: f.write(Path("oracle/window.rs").read_text())
     with (src/"execute.rs").open("a") as f: f.write(Path("oracle/execute.rs").read_text())
     with (src/"upload.rs").open("a") as f: f.write(Path("oracle/upload.rs").read_text())
     for name in ['harvest','dictionary','conversions']: shutil.copy(f'oracle/{name}.rs',src)
+    path=src/'harvest.rs'
+    path.write_text(path.read_text().replace('fn portable() {','fn portable() { platform_vectors();'))
+    platform_driver.harvest(src)
     # The pure configuration and dimension guard compile without a DOM.
     browser=(src/'browser.rs').read_text()
     guard=browser.split('let limit = self.raw.limits().max_texture_dimension_2d;')[1].split('let scope')[0]
@@ -218,6 +226,7 @@ controls={
     'execute':('end<start:', 'end<=start:'),
     'lib':('if incoming!=generation','if incoming==generation'),
     'submit':('if tag==12 or tag==32:', 'if tag==12 and tag==32:'),
+    'platform':('if present: return 1','if present: return 0'),
     'browser':('width<=limit','width<limit'),
     'directory':('if cmp==0:', 'if cmp!=0:'),
 }
@@ -249,6 +258,7 @@ def mixed():
     fresh()
     link(src,scratch/'joint')
     install(src)
+    platform_driver.install(src)
     install_device(gpu,scratch)
     watch(gpu)
 
@@ -330,8 +340,8 @@ suites['refused_early_returns']=bypasses(gpu,run,cargo,calls,output)
 save()
 watched('bake',['cargo','test','--offline','--locked','-p','exact-gpu-bake']+all_targets+['--','--test-threads=1'])
 shutil.copy('oracle/fixture.rs',src.parent/'examples')
-for name in ['fixture','matched_wgpu']:
-    run('cargo','run','--offline','--locked','-p','exact-gpu-wgpu','--example',name,'--',scratch,cwd=gpu)
+run('cargo','run','--offline','--locked','-p','exact-gpu-wgpu','--example','fixture','--',scratch,cwd=gpu)
+suites['example_decisions']=platform_driver.example(gpu,scratch,run)
 suites['matched_example']='passed'
 suites['pool_spike']=pool_spike(gpu,run,cargo,re.findall(r'POOL (\d+)',raw))
 p=src/'convert.rs'

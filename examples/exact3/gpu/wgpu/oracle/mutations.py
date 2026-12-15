@@ -7,7 +7,7 @@ import sys
 def audit(directory, files):
     with open('mutation-survivors.tsv') as source:
         allowed = {(row['file'], int(row['line']), row['change'])
-                   for row in csv.DictReader(source, delimiter='\t') if row['reason'].strip()}
+                   for row in csv.DictReader(source, delimiter='\t') if row['reason'].strip() and row['seed']=='1'}
     totals = {}
     for name in files:
         lines = Path(name).read_text().splitlines()

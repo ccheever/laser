@@ -5,7 +5,7 @@ out="$CARGO_TARGET_DIR/wgpu-mutations"
 mkdir -p "$out"
 if [[ $# == 0 ]]; then
   set -- attachments.lsrk browser.lsrk convert.lsrk diagnostic.lsrk directory.lsrk execute.lsrk lib.lsrk \
-         submit.lsrk surfaces.lsrk upload.lsrk window.lsrk
+         submit.lsrk surfaces.lsrk upload.lsrk window.lsrk platform.lsrk
 fi
 for file in "$@"; do
   export WG_FILE="$file"
