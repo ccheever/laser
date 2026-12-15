@@ -16,10 +16,17 @@ ref = Path(env.get('RUST_TREE') or Path(env['LANE_ROOT'])/'rust').resolve()
 crate = tree / 'engine' / name
 oracle = root / 'oracle'
 bench = sys.argv[1:] == ['bench']
-e = dict(rust_pin='fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f',
-         compiler_pin='dc92ac9bdf9c69cb80b57c2959c232341494323a',
+def compiler_pin():
+    return subprocess.check_output(['git', '-C', Path(laser).resolve().parent,
+                                    'rev-parse', 'HEAD'], text=True).strip()
+
+rustc = subprocess.check_output(['rustc', '--version'], text=True).strip()
+assert rustc.split()[1] == (ref/'rust-toolchain.toml').read_text().split('channel')[1].split('"')[1] if ref.exists() and sys.argv[1:]!=['build'] else True
+e = dict(rust_pin=env.get('EXACT3_PIN','fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f'),
+         compiler_pin=compiler_pin(), rustc=rustc,
          host=platform.platform(), rungs={})
 def save():
+    assert e["compiler_pin"]==compiler_pin(), "compiler changed, repeat check"
     if not bench:
         (root/'evidence.json').write_text(json.dumps(e, indent=2)+'\n')
 
@@ -59,7 +66,10 @@ def join():
 
 def build():
     src = name+'.lsrk'
-    (work/src).write_text(join())
+    joined = join()
+    names = re.findall(r'^(?:pub )?(?:fn|const|record|sum|owner) +(\w+)', joined, re.M)
+    assert len(set(names)) == len(names), "duplicate declarations in joined K"
+    (work/src).write_text(joined)
     report = dict(commands=['laser verify --lean --json','laser build --release --lean --emit-abi .','laser build --release --lean --target=wasm32'])
     for target in ['native64','wasm32']:
         flags = ['--target='+target,'--lean']
