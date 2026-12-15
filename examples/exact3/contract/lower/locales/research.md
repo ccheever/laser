@@ -35,7 +35,7 @@ needed in K. The adapter still pays for materializing the projection.
 ## Frames
 
 K projects the reverse-stack overwrite semantics onto a single requested
-ID, using a first match in preorder and continuing to check unknown
+ID, using a first match in postorder and continuing to check unknown
 nodes. The adapter serializes all node kinds and attribute rows and
 retains source spans. Diagnostic quotes use the pinned toolchain's
 Unicode escape property from oracle/debug.rs, committed as transitions.
@@ -57,3 +57,88 @@ required in the policy functions. The 280 media cases passed on all
 arms and Wasm. A first mutation run stopped at an ambiguous source
 anchor shared by two infinity checks. The qualified anchor and all 12
 mutations passed on rerun.
+
+## Records and direction
+
+The CLDR input in contract/lower is an embedded compiler asset. The
+one-time packer encodes each supplied field, its item boundaries, and
+its sparse patches into the committed K pool. Because the input is
+fixed, K needs no general JSON parser at run time. A sorted index gives
+case-insensitive lookup. K strips the original lowercase Unicode
+extension marker, walks the remaining prefixes, applies item patches
+and writes the three separators during traversal. A caller lends one
+range per batch. A default-only batch stays unpublished. The fixed pool
+bounds are three ancestors and 11 bytes in a listed tag. On this pin the
+longest record is 3,904 bytes. All 1,110 matched byte for byte with the
+public Rust functions and every one-byte-short output was refused.
+
+The likely script and right-to-left script tables in directions.lsrk
+come from ICU4X 2.4.0 via oracle/icu.py. No direction results are stored
+for the test tags. K parses the identifier, validates variants and
+extensions, and searches the script data. Native checks compare 30,168
+tags with LocaleDirectionality::new_extended, including every two- and
+three-letter language, nine language/region grids and three-subtag
+suffixes on Arabic. This tests the boolean needed by lowering. It does
+not certify ICU canonicalization or every possible extension sequence.
+
+## Strings and job integration
+
+The request cursor gives K control over the order of writes and where a
+placeholder error leaves the assembler. The mock producer supplies
+expression types and emits a known instruction so the harness can
+observe exactly when the real assembler and Plan builder are used. The
+strings fixture compares translation site insertion, key use, assembly
+order, cache state requests, locale order, direction, published slots
+and retained text indices. The fixed table data belongs to the types
+owner. K filters retained entries with a merge of sorted key streams.
+The isolated adapter enumerates existing checked maps, receives opcodes,
+materializes nodes and forwards actual compilation and Plan writes.
+The adapter allocates scratch proportional to the projected data. It
+does no policy lookup. K needs no persistent heap across these calls.
+
+The small schema projections are the nine time presentations, the audio
+tag and four MediaMetadata prop IDs. They are checked against the pinned
+kernel by the Rust fixture. The joined group consumes the lead's frozen
+layout and vendored base once. The schema's private presentation lookup
+is not a standalone public dependency. The upstream values producer owns
+numeric literal recognition. Rust exercises that producer during
+integration. The observer copies its definition unchanged for private
+vectors. No additional job layout is needed.
+
+## Earlier failures and corrections
+
+* An unqualified media mutation anchor matched two checks and raised
+  `AssertionError: !=0x7ff0000000000000`. Qualifying the anchor fixed the
+  harness. The initial Rust fixture reported `E0308` for Strings versus
+  Arc<Strings>. It now uses the checked shapes owner's type.
+* Compiler 378c10b8 reported `Lean cutpoint check failed. Function not
+  proved.` for cl_locales_variant_seen and cl_strings_rtl. Moving the
+  indexed test into the bounded loop body worked. The first all-records
+  driver escaped a newline twice and failed
+  `assert len(p.stdout.splitlines())==len(tags)`. Real line breaks
+  corrected the manifest.
+* The first frame shim had `unexpected > after inclusive range` and
+  `E0599: no method named span found for struct contract_syntax::Attr`.
+  It now uses the open range and span field. Review found source preorder
+  would give a parent precedence over a duplicate child. Source postorder
+  and six new command vectors exercise both partition combinations.
+* The first frame sweep reported `34 refused, 6 SURVIVED`. Added malformed
+  views, short prefixes and invalid text. A mutant skipping the row check
+  made no progress. Its Node process was stopped manually and subsequent
+  sweeps use a ten-second Node timeout. The repeat reported 40 refused.
+  The first projection sweep reported `36 refused, 4 SURVIVED`.
+  The new exact header, last kind and truncated payload checks leave one
+  equivalent change documented in mutation-survivors.tsv. The first media
+  sweep reported `37 refused, 3 SURVIVED`. Its shell also reported
+  `unexpected EOF while looking for matching` after the script was edited
+  while in use. The per-file results had been written. The current runner
+  sources the lane environment in each subshell.
+
+The additional sweeps found three untested media conditions and six
+direction conditions. The media inputs now exercise a numeric value on
+a word property, a truncated audio attribute and invalid metadata text.
+For direction, the first sweep reported `34 refused, 6 SURVIVED`.
+Added distinct variants of equal length, singleton bit positions,
+incomplete transform fields, a transform-only region, a misplaced script
+and a five-letter variant. Reapplying the nine individual changes from
+the two reports against the expanded fixtures refused all nine.

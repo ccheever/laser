@@ -133,11 +133,25 @@ fn cl_locales_test_formats(tags, indices, expected, offsets: Slice[u8]) -> bool:
 
 pub fn test_cl_locales_format_limits() -> bool:
   facets no_gc, fuel
+  var full: FixedArray[u8,4096]=fixed_new()
+  let n=cl_formats_record(tag: b"fr", edit dst: full.as_mut_slice())
+  if n==CL_NONE: return false
+  var left: u32=7
+  for i in 0..<n:
+    let c=as_u32(full[i])
+    if c>=29 and c<=31:
+      let bit=as_u32(1)<<(c-29)
+      if (bit&left)!=0:
+        if cl_formats_record(tag: b"fr", edit dst: full.as_mut_slice().take_mut(i))!=CL_NONE: return false
+        left=left-bit
+    if left==0: break
+  if left!=0: return false
   var dst: FixedArray[u8,32]=fixed_new()
   if cl_formats_record(tag: b"\xff", edit dst: dst.as_mut_slice())!=CL_NONE: return false
   if cl_formats_record(tag: b"fr", edit dst: dst.as_mut_slice())!=CL_NONE: return false
   var ends: FixedArray[u32,1]=fixed_new()
   var result: FixedArray[u32,1]=fixed_new()
+  if cl_formats_records(tags: b"x", ends: ends.as_slice().take(0), edit dst: dst.as_mut_slice(), edit offsets: result.as_mut_slice())!=CL_NONE: return false
   ends[0]=3
   if cl_formats_records(tags: b"de", ends: ends.as_slice(), edit dst: dst.as_mut_slice(), edit offsets: result.as_mut_slice())!=CL_NONE: return false
   if cl_formats_records(tags: b"de", ends: ends.as_slice(), edit dst: dst.as_mut_slice(), edit offsets: result.as_mut_slice().take_mut(0))!=CL_NONE: return false
@@ -221,5 +235,33 @@ pub fn test_cl_locales_strings_edges() -> bool:
   if cl_declare_strings(present: true, base: b"en", tags: b"en", ends: e.as_slice(), locale: false, format: 0, sets_locale: false, resources: b"\x09\x00\x00\x00\x00\x00\x00\x00\x03exactTime", edit order: rows.as_mut_slice())!=0: return false
   if cl_declare_strings(present: true, base: b"ar", tags: b"en", ends: e.as_slice(), locale: false, format: 0, sets_locale: false, resources: b"", edit order: rows.as_mut_slice())!=CL_NONE: return false
   if cl_declare_strings(present: true, base: b"ar", tags: b"ar", ends: e.as_slice(), locale: false, format: 0, sets_locale: false, resources: b"", edit order: rows.as_mut_slice().take_mut(1))!=CL_NONE: return false
+  var d: FixedArray[u8,2]=fixed_new()
+  if cl_strings_push_format_locale(state: 3, tags: b"", ends: e.as_slice(), edit data: d.as_mut_slice(), edit offsets: rows.as_mut_slice())!=CL_NONE: return false
+  if cl_strings_push_format_locale(state: 0, tags: b"fr", ends: e.as_slice(), edit data: d.as_mut_slice(), edit offsets: rows.as_mut_slice())!=CL_NONE: return false
+  if cl_strings_texts(used: b"x", keys: b"y", edit indices: rows.as_mut_slice())!=CL_NONE: return false
+  let k=b"\x01\x00\x00\x00\x00\x00\x00\x00\x00a"
+  if cl_strings_texts(used: k, keys: k, edit indices: rows.as_mut_slice().take_mut(0))!=CL_NONE: return false
+  if cl_declare_strings(present: true, base: b"en", tags: b"en", ends: e.as_slice(), locale: false, format: 3, sets_locale: false, resources: b"", edit order: rows.as_mut_slice())!=CL_NONE: return false
+  if cl_declare_strings(present: true, base: b"en", tags: b"en", ends: e.as_slice(), locale: false, format: 0, sets_locale: false, resources: b"x", edit order: rows.as_mut_slice())!=CL_NONE: return false
+  if cl_declare_strings(present: true, base: b"ar", tags: b"arx", ends: e.as_slice(), locale: false, format: 0, sets_locale: false, resources: b"", edit order: rows.as_mut_slice())!=CL_NONE: return false
+  if cl_declare_strings(present: true, base: b"ar", tags: b"a", ends: e.as_slice(), locale: false, format: 0, sets_locale: false, resources: b"", edit order: rows.as_mut_slice())!=CL_NONE: return false
+  if cl_declare_strings(present: true, base: b"ar", tags: b"a\xff", ends: e.as_slice(), locale: false, format: 0, sets_locale: false, resources: b"", edit order: rows.as_mut_slice())!=CL_NONE: return false
+  if cl_strings_text_call(cursor: 0x100000007, shapes: true, key: true, slot: true, argc: 1, named: false, is_string: false, sites: false)!=CL_LOCALES_BAD: return false
+  if cl_strings_text_call(cursor: 0x7fffffff00000007, shapes: true, key: true, slot: true, argc: 0x80000000, named: false, is_string: true, sites: false)!=0xfffffffe00000008: return false
   if cl_strings_text_call(cursor: 0x8000000000000007, shapes: true, key: true, slot: true, argc: 0x80000001, named: false, is_string: true, sites: false)!=14: return false
   return cl_strings_text_call(cursor: 11, shapes: true, key: true, slot: true, argc: 1, named: false, is_string: false, sites: false)==CL_LOCALES_BAD
+
+pub fn test_cl_locales_media_edges() -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,2]=fixed_new()
+  var rows: FixedArray[u32,8]=fixed_new()
+  if cl_media_check(kind: 0, data: b"x", edit dst: dst.as_mut_slice())!=CL_LOCALES_BAD: return false
+  if cl_media_check_session(tag: b"\xff", attrs: b"", edit dst: dst.as_mut_slice())!=CL_LOCALES_BAD: return false
+  if cl_media_check_session(tag: b"div", attrs: b"x", edit dst: dst.as_mut_slice())!=CL_LOCALES_BAD: return false
+  if cl_media_audio_rows(tag: b"audio", attrs: b"x", edit rows: rows.as_mut_slice(), edit dst: dst.as_mut_slice())!=CL_LOCALES_BAD: return false
+  if cl_media_audio_rows(tag: b"audio", attrs: b"", edit rows: rows.as_mut_slice().take_mut(5), edit dst: dst.as_mut_slice())!=CL_LOCALES_FULL: return false
+  if cl_media_audio_rows(tag: b"div", attrs: b"", edit rows: rows.as_mut_slice().take_mut(2), edit dst: dst.as_mut_slice())!=CL_LOCALES_FULL: return false
+  if cl_media_metadata(record_type: b"MediaMetadata", ty: b"\xff", call: b"", args: b"", edit rows: rows.as_mut_slice(), edit dst: dst.as_mut_slice())!=CL_LOCALES_BAD: return false
+  if cl_media_metadata(record_type: b"MediaMetadata", ty: b"", call: b"\xff", args: b"", edit rows: rows.as_mut_slice(), edit dst: dst.as_mut_slice())!=CL_LOCALES_BAD: return false
+  if cl_media_metadata(record_type: b"MediaMetadata", ty: b"", call: b"", args: b"", edit rows: rows.as_mut_slice().take_mut(7), edit dst: dst.as_mut_slice())!=CL_LOCALES_FULL: return false
+  return cl_media_metadata(record_type: b"MediaMetadata", ty: b"", call: b"MediaMetadata", args: b"x", edit rows: rows.as_mut_slice(), edit dst: dst.as_mut_slice())==CL_LOCALES_BAD
