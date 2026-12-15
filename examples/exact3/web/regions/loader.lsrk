@@ -2,7 +2,12 @@
 // Authored values can contain any of the five markers.
 fn web_regions_hook(src, marker, value: Slice[u8], edit at: u32, edit dst: Slice[u8], edit pos: u32) -> i64:
 	facets no_gc, fuel
-	let i=web_regions_unique(s: src, needle: marker)
+	// Rust counts non-overlapping occurrences on the entire template,
+	// but splits the remainder. A closing slash can begin a second
+	// marker, which the count skips and the split must still see.
+	var i=web_regions_unique(s: src, needle: marker)
+	if i>=0 and i<as_i64(at):
+		i=base_find(s: src, needle: marker, start: at)
 	if i<as_i64(at): return -3
 	if not web_regions_put(edit dst:, edit pos:, s: src.tail(at).take(as_u32(i)-at)): return -1
 	if not web_regions_put(edit dst:, edit pos:, s: value): return -1

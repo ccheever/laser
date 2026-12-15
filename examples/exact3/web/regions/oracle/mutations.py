@@ -5,6 +5,11 @@ from pathlib import Path
 # Use small witnesses for turnaround. The normal replay checks every
 # witness before any mutant runs, including on wasm32.
 faults=[
+    ("let limit=as_u64(kernel.len)*6+2","let limit=as_u64(kernel.len)*6","empty_kernel"),
+    ("or depth>=30","or depth>=2","nested_markers"),
+    ("if level.object and level.left%2==0 and tag!=3:","if false:","object_key"),
+    ("if lo>values.len/3:","if lo>values.len/3+1:","count_before_capacity"),
+    ("if detail.len==0: return -1","if false: return -1","no_detail"),
     ("if n<0: return false\n\tpos+=as_u32(n)", "if n<0: return true\n\tpos+=as_u32(n)", "decimal_capacity"),
     ("if c!=32 and c!=9 and c!=13: last=pos","if c!=32 or c!=9 and c!=13: last=pos","trim_compact"),
     ("if values.len%3!=0: return -3","if false: return -3","incomplete_cell"),
@@ -26,7 +31,8 @@ faults=[
     ("pos+=43","pos+=42","chunk"),
     ("if ops[p+3]!=33 or ops[p+4]!=16 or ops[p+6]!=12","if ops[p+3]!=33 and ops[p+4]!=16 or ops[p+6]!=12","near_direct"),
     ("if not web_regions_put(edit dst:, edit pos:, s: href):","if true:","scalar_href"),
-    ("i<as_i64(at)","i<=as_i64(at)","loader_0"),
+    ("if i<as_i64(at): return -3","if i<=as_i64(at): return -3","loader_0"),
+    ("if i>=0 and i<as_i64(at):","if false:","overlap_104"),
     ("needle.len)>=0","needle.len)>99999","loader_"),
     ("if mask!=0:","if mask==0:","boot"),
     ("if close.len>script.len or","if close.len>script.len and","bad_continuation"),

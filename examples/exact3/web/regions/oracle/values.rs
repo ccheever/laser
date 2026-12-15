@@ -10,6 +10,7 @@ fn web_regions_value_stream() {
         let mut s=String::from(["","<","-->", "</script>", "\u{2028}\u{2029}", "\n\r\t", "雪π", "\\\""][i as usize % 8]);
         s.push(char::from((seed>>56) as u8));
         if i%8191==0 {s=s.repeat(1024);}
+        if i%4096==0 {s.clear();}
         let number=f64::from_bits(seed);
         let mut node=match (seed>>33)%8 {
             0=>Value::Null,1=>json!(true),2=>json!(false),3=>json!(s),

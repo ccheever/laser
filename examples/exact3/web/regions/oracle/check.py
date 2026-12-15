@@ -165,9 +165,10 @@ def main(d):
         program+=original(filename,"pub(super) fn "+name+"(")
     (d/"generate.rs").write_text(program+Path("oracle/generate.rs").read_text())
     run("rustc","-O","--edition=2021",d/"generate.rs","-L",d,"-lstatic=regions","-o",d/"generate")
-    generated=int(run(d/"generate"))
+    generated,overlapping=map(int,run(d/"generate").split())
     assert generated>=1000000
     result=replay(d,src,True)
+    result["shared_slash_inputs"]=overlapping
     result["generated_per_entry"]=generated
     result["generated_entries"]=["sri","overlap","template","loader_from","loader_template"]
     import mutations
