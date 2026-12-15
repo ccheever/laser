@@ -34,3 +34,19 @@ are now refused. All 271 generated answers also agree on the overlay.
 The ABI still cannot own the associated Engine types or call a generic
 Engine. Porting more of the driver requires a closed interface for each
 observation and a lifetime contract for the snapshot and capabilities.
+
+[observed] The observation pass moved sorted cancellation output, read
+membership, ordered work, write and source comparisons, verdict equality,
+width and source boundary checks into K. The full runner still builds
+Rust observations. The private loan test checks capacity failure, retry,
+two different comparison modes, and a split UTF-8 scalar. This is weaker
+evidence than a complete independent trace of a failing Engine.
+
+[observed] The final pass matched the same 271 Rust vectors, passed
+four private tests on each build, and rejected 25 mutations. The five
+unmodified outcome tests and 41 engine-worker tests passed with this
+overlay. The only integrated coverage row is tests/outcome.rs. Input
+declarations, the handle bank and the generic engine boundary remain
+Rust. The copied engine API model includes verdict definitions,
+but this driver compares verdict text from the engine. Only host uses
+the model functions directly.

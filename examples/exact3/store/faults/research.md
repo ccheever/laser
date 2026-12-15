@@ -1,25 +1,124 @@
-The first slice owns RNG and sorted mask construction in K. At 31 sectors
-there are at most 103 insertions so a fixed stack array suffices. All 32
-defined widths matched Rust. Lean approved 11 of 23 sites with 12 residual.
-The initial native test failed with `clang: error: invalid linker name in argument '-fuse-ld=lld'`.
-Using the linker already supplied with rustc resolved it. The whole Exact3
-workspace could not resolve unrelated ibex-bc offline. The isolated test
-workspace uses the same package metadata and release profile and omits
-web's unused dev dependencies. The original source tree stays intact.
+# Crash explorer port observations
 
-Generated scripts use triples for kind, durability and edit count. Each
-edit is a key byte, repetition length and value byte. No generated Put is
-empty. The Rust harvester asserts uniformity before encoding. All 32 mask
-widths and 64 scripts matched in laser test and on Wasm. The first Wasm
-link failed with `posix_spawn failed: No such file or directory` because
-Clang expects wasm-ld-21. oracle/wasm.sh gives the rustc linker that name.
+## State and scope
 
-All 370 prefixes and queries from the 11 disk tests matched on the native
-ABI. Test-only wrappers record the unmodified Rust operations. State
-comparison includes the ordered map of complete images and the first path
-saved for every image. The status stream distinguishes refusal classes
-but does not encode the host's message. The search currently keeps every
-attempt's paths and copied extents until the outer call returns. This can
-cost much more memory than Rust's reference-counted images. The shared
-store/files K surface uses the same refusal classes. There was no numbered
-snapshot. Local sfRequest and status codes cover just the operations here.
+sf_step and sf_driver own inventory, byte extents, call and edit numbers,
+fault consumption, durable snapshots and both trace points of a flush.
+A cloned Rust handle retains the same append-only command stream. Every
+query rebuilds the K state, so repeated small accesses can be expensive.
+Unpublished scratch dies with the call. The reference error message for a
+duplicate file number and opaque OS error payloads are decoded at the Rust
+boundary. State search, including resolve, corruption and the debug
+history count, runs inside K. sf_paths uses explicit swaps, a bounded
+stack, mixed-radix enumeration, deterministic anchor paths and the same
+sample order as Rust. Only the first path to each ordered image survives.
+
+For native cuts, folder entries and data have separate pending lists. K
+retains inode assignments, lost directory updates, former owners, partial
+writes, projected names and cumulative mask and sampling counts. The
+adapter transports canonical UTF-8 paths. Arbitrary platform PathBuf
+representations have not been established equivalent. Callbacks receive
+materialized snapshots. The entry order and contents are checked at the
+output boundary. K keeps each distinct version's bytes and path until
+the call ends. A large image stream can use more memory than Rust's
+reference counting. The biggest native-cut answer was 7,402,943 bytes.
+No peak RSS measurement was taken.
+
+The open Subject interface remains a limitation. The adapter invokes Rust
+open, commit and entries on the supplied writer. K computes the generated
+script, row prefixes, branch seeds, coverage totals, replay fields, ordered
+images, prefix selection, refusal, fence and acknowledgement verdicts and
+finding text. The Rust visitor still maintains checkpoints, drives nested
+repair and commit visits, builds corruption witnesses and chooses which
+branch to revisit. Thus explorer.rs and lib.rs remain partial. The supplied
+test log and format helpers remain Rust oracle code. Prefix harvesting
+includes edits proposed by refused and stale steps to test the pure include
+operation. It does not assert that those steps were accepted.
+
+The disk embeds the small inventory, request and refusal surface needed
+from exact-store-files. utf8.lsrk contains the local validator also used
+by reader. No numbered snapshot was available. The per-file join remains
+needed on dc92ac9b. Public flat integer records do not cover the private
+records containing booleans or calls that take record arenas. The new
+workaround notes confirmed the use of zero-budget arenas, byte literals
+for eq_at, explicit stacks and separate edit declarations. A scan of the
+joins found no duplicate declarations or missing sf calls.
+
+## Differential and integration results
+
+The initial 32 mask widths and 64 scripts passed. Extending the set with
+all 64 length-eight seeds used by the hourly search gave 160 three-way
+and 160 Wasm checks. The mask build approved 11/23 Lean sites. The Wasm
+test build approved 514/549. Disk-only Lean approved 161/343 with 182
+runtime checks. The final native join approved 435/777 with 342 residual.
+
+The 11 debug disk cases yielded 370 observable prefixes or queries. Native
+comparison matched all 370, including attempted histories, every answer
+byte, order and refusal class. Pilot replayed 311 of 312 distinct vectors.
+The 2,387,481-byte result exceeded the fixed array bound. Six shorter
+witnesses catch the five disk mutations. All three private trace tests passed. They cover call order, short output
+and two occurrences of the same row prefix. They also rejected two changes
+to the flush and trace boundaries.
+
+Both original native cases and one supplemental case produced seven ordered
+image streams. All matched natively. Six fit the three-way harness. The
+33-write input produced the oversized stream. A command parameter written
+as edit samples,masked changed only samples in the caller. The answer bytes
+matched but the comparison reported [2, 3] against [2, 11]. Repeating edit
+and the type fixed the masked count. An initial mutation deleting the owner
+copy survived because the owner ended inside already durable data. A
+128-byte owner extending beyond the 18-byte file now exposes that mutation.
+
+The observer accepted all 30 explorer tests, including the longer search.
+All 175 distinct comparisons passed across optimized native, sanitizers and
+Pilot. They comprise 79 sequences of ordered row prefixes, 78 reports and
+18 findings. Four mutations cover key lengths, coverage totals, replay
+fields and rule text. The adapter passed 41 faults tests
+and 42 reader tests. One longer faults case and two longer reader cases
+were ignored in that run. The longer script's
+visitor calls are not replayed end to end in that adapter.
+
+## Build failures and corrections
+
+The root workspace could not resolve the unrelated ibex-bc package offline.
+The local scratch workspace retains the release profile and packages in
+the tested dependency closure. Rust builds and tests run offline and
+locked. The first native link reported `clang: error: invalid linker name
+in argument '-fuse-ld=lld'`. The linker bundled with rustc resolved this.
+The Wasm link initially reported `posix_spawn failed: No such file or
+directory`. The harness gives the installed linker the versioned name
+Clang expects. The full freestanding build lacks LaserArena support.
+
+The first adapter generator matched a doc comment inside NativeOp and
+reported `error: this file contains an unclosed delimiter`. Matching the
+top-level item boundary fixed it. The extra explorer workspace reported
+`error[E0432]: unresolved imports exact_store_faults::record_prefixes,
+exact_store_faults::record_result` with shared Cargo artifacts. The
+observer now uses an isolated target directory. The disk driver's original
+copy loop failed the Lean cutpoint check for function 74. Binding the
+length before indexing fixed it.
+
+## Single baseline
+
+20,000 mask sets, widths 2 through 8, alternating the execution order.
+The raw columns are Rust nanoseconds, K nanoseconds and checksum.
+
+```
+5417793,2310333,7778854953206950964
+5405251,2404850,7778854953206950964
+5400160,2287921,7778854953206950964
+5300303,2298270,7778854953206950964
+5369803,2276459,7778854953206950964
+```
+
+This workload measures small sorted sets. It says little about large disk
+or visitor workloads. Replaying the full request stream on each file call
+made the reader dependent much slower in the integrated run.
+
+A separate untimed probe wrapped malloc, calloc, realloc and free at link
+time. One pass through widths 2 to 8 measured 28 allocation requests with
+488 peak live bytes for Rust and seven requests with 112 peak live bytes
+for the K adapter. Both checksums were 14281984103092240027. The adapter
+copies each result to a vector. K uses a 104-word local array and a
+104-word caller buffer. The counts exclude stack, allocator overhead and
+process RSS.

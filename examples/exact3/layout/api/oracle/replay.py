@@ -3,7 +3,7 @@ from collections import Counter
 import struct
 
 
-WIDTH = {1:19,2:3,3:3,4:2,5:9,6:6,7:6,8:49,9:16,10:30,11:38,12:59,13:11,16:14,17:3}
+WIDTH = {1:19,2:3,3:3,4:2,5:9,6:6,7:6,8:49,9:16,10:30,11:38,12:59,13:11,16:14,17:3,22:5,23:64}
 
 
 def delta(a, b):
@@ -39,20 +39,20 @@ def tests(wire, tags):
         if tag not in tags:
             continue
         n = WIDTH[tag]
+        if tag==23: n=4+(row[3]+3)//4
         assert not any(row[n:64]) and 0 < row[64] <= 64
-        grouped.setdefault((tag, row[64]), []).append(row[:n]+row[65:65+row[64]])
+        grouped.setdefault((tag, row[64], n), []).append(row[:n]+row[65:65+row[64]])
         counts[tag] += 1
     assert set(counts) == set(tags)
     source = []
-    for (tag, size), rows in grouped.items():
-        n = WIDTH[tag]
+    for (tag, size, n), rows in grouped.items():
         if tag in (2, 9):
             rows.sort(key=lambda row: (row[2 if tag==2 else 6:n],row[1:]))
-        chunk = 1024 if tag in (2, 9) else 128
+        chunk = 1024 if tag in (2, 9, 22) else 128
         for start in range(0,len(rows),chunk):
             block = rows[start:start+chunk]
             binary = encode(block,n)
             literal = "".join(f"\\x{b:02x}" for b in binary)
-            source.append(f'fn test_la_vectors_{tag}_{size}_{start}() -> u32:\n\tfacets no_gc, fuel\n\treturn la_replay(data: b"{literal}", count: {len(block)})\n')
+            source.append(f'fn test_la_vectors_{tag}_{size}_{n}_{start}() -> u32:\n\tfacets no_gc, fuel\n\treturn la_replay(data: b"{literal}", count: {len(block)})\n')
     print(f"laser test replay of {sum(counts.values())} rows in {len(source)} groups",flush=True)
     return "\n".join(source), dict(sorted(counts.items()))

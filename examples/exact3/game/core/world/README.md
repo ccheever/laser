@@ -1,0 +1,55 @@
+# World
+
+This [group](../GROUPS.tsv) owns the 14 files in [coverage.csv](coverage.csv).
+The lead already provides four World chance projections in base. Keep
+the [production order](join) after the shared declarations. All public
+names are mapped in the [core index](../README.md).
+
+## Transform storage and staging
+
+This specialization supports the empty bundle and the built-in Transform
+column. Lend at least six u32 words to gc_world_new. Each further 34 words
+provides capacity for a live slot, a pending row and four pose breaks.
+The loan stays exclusive and stable for the world's lifetime. Use the
+same loan for all operations. Call gc_world_release_breaks after consuming
+the break list. No slot holds a host pointer or owns a destructor.
+
+gc_world_staging reserves n handles and n breaks together. A nested
+staging or a world mutation during the loan is refused. gc_staging_world
+gives batch progress and the committed live count. gc_staging_entity
+predicts the k-th handle. Its invalid index is u32 max. Supply the saved
+column id and canonical bytes to gc_staging_stage. The result gives
+status and byte offset. gc_staging_cancel releases unpublished rows and
+gc_staging_commit publishes in ordinal order, including empty bundles.
+Breaks carry the committed handles. Read a Transform only after checking
+gc_world_has. Despawn operates on leaves. Tree will provide postorder
+for a whole subtree. K scans free slots in index order and permanently
+retires the terminal generation.
+
+Run ./check.sh with the same environment as the [crate check](../README.md#reproduction).
+Its 778 lines of oracle code include the Rust observers, K replay driver,
+mutation runner and evidence writer. The two unchanged game/data files
+under oracle/vendor are test dependencies from c1d03708. The retained
+vectors and test dependencies are excluded from that count. No Rust
+adapter claims these staging methods. See [the receipt](evidence.json).
+
+## Scratch ownership
+
+Initialize one metadata loan per World with gc_scratch_init. Four u64
+words hold the epoch, live slot count, ticket counter and total clears.
+Each type uses another six. Assign one noncolliding key per specialized
+type. gc_scratch_begin advances an epoch only outside outstanding loans.
+gc_world_with_scratch returns a ticket and tells the caller whether to
+restore the default value and clear before its callback. Status 1 means
+a nested loan of the same type, 2 a full table, 3 an exhausted counter.
+gc_scratch_return ends the loan even when the callback or clear failed.
+Only a successful return makes the contents live for the current epoch.
+
+The vector specialization partitions a separate stable u64 loan evenly
+among all available slots. Keep its capacity fixed across calls. Clear
+resets logical length. A fresh request also resets retained capacity.
+The proof comparison receives the three hash words from history and
+returns all type keys used at the first mismatch. A short key output
+reports the full count for retry. The simulation caller creates and
+steps the histories. The group check also records the real Rust scratch
+tests. Rust still executes arbitrary user callbacks in those traces.

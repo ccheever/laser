@@ -135,6 +135,7 @@ fn plan(p: exact_plan::Plan) {
     emit("bake", &a, &exact_vector::bake(&p).unwrap());
 }
 fn main() {
+    templates();
     lower_values();
     numeric();
     overflow();
@@ -200,5 +201,40 @@ fn overflow() {
             &words(&data),
             try_encode(&r).unwrap_err().as_bytes(),
         );
+    }
+}
+
+fn templates() {
+    for bounds in ["0 0 16 16", "0 0 1 -1", "23 4 1 1"] {
+        for (i, paths) in [
+            "",
+            "L3 0",
+            "M0,0",
+            "M 1 1L3 4;M10 10H9Z",
+            "M0 0;",
+            "M0 0 Q20 40 60 80 T90 100",
+            "M0,0 A10,10 0 0 1 20,0 Z",
+            "M1 2z M0 -1.3e-4l1 2",
+            "M0 0 L nope",
+        ]
+        .iter()
+        .enumerate()
+        {
+            let mut data = vec![(i % 2) as u8, bounds.len() as u8];
+            data.extend(bounds.as_bytes());
+            data.extend(paths.as_bytes());
+            let mut answer = vec![];
+            match exact_vector::lower::template(bounds, paths, i % 2 == 1) {
+                Ok(r) => {
+                    answer.push(0);
+                    answer.extend(words(&record(&r)))
+                }
+                Err(e) => {
+                    answer.push(1);
+                    answer.extend(e.as_bytes())
+                }
+            }
+            emit("template", &data, &answer);
+        }
     }
 }

@@ -13,3 +13,10 @@ facts.lsrk
 command.lsrk
 wire.lsrk
 sound.lsrk
+voice.lsrk
+clock.lsrk
+admit.lsrk
+mixer.lsrk
+world.lsrk
+vendor/base/002/number.lsrk
+refusal.lsrk

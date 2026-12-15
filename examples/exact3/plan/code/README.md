@@ -1,7 +1,7 @@
 # Plan code group
 
 Experimental port of four exact-plan files at the pin in PORTING.md.
-This map reserves the interface. See coverage.csv for implemented scope.
+See [coverage](coverage.csv) and [evidence](evidence.json) for the tested scope.
 The lead's types.lsrk owns the shared layouts. All positions are u32,
 number payloads are raw u64 and PLAN_NONE marks absent indices.
 
@@ -114,8 +114,79 @@ number payloads are raw u64 and PLAN_NONE marks absent indices.
 | write_check_code | plan_write_check_code | schema build |
 | Plan::check_code, check_code_admitted, check_instructions | plan_check_code with explicit PlanMask | temporary K scratch |
 
-Run `./check.sh` under the lane environment. Use `./check.sh bench` for
-paired optimized instruction decode measurements. Compare elapsed time
-for the same input and checksum, alternating order with a Rust repeat for
-noise. Retain raw pairs and the median and middle half of paired changes.
-Keep Rust unless every primary comparison including integration clears parity.
+## Build and replay
+
+Run `./check.sh` with LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR,
+CARGO_TARGET_DIR and RUST_TREE pointing at the specified tools, caches
+and Exact3 checkout. In a sourced lane, RUST_TREE defaults to its Rust
+copy. The driver uses Cargo offline and locked. It keeps generated K,
+native bindings, test binaries and the integration workspace under
+CARGO_TARGET_DIR/plan-code-scratch. Each run creates a fresh subdirectory
+and records its commands and results in evidence.json.
+
+* `./check.sh build` needs no Rust source tree. It builds the K schema
+  compiler, ordinary library, number formatter and native owner.
+* `./check.sh` regenerates the descriptor bytes with K and checks
+  layout.lsrk. It links the pinned Rust crate to harvest oracle streams,
+  tests native release, forced sanitizer checks and Pilot, runs the
+  portable decoder under Wasm, injects the mutations in oracle/mutations.tsv
+  separately and compares stock and overlay Cargo suites.
+* `./check.sh bench` writes [bench.csv](bench.csv). Decode the same
+  four inputs and compare elapsed time with matching checksums, rotating
+  order with a repeat of Rust for noise. Retain raw pairs and the median
+  and middle half of paired changes. Keep Rust unless every primary
+  comparison including integration clears parity.
+
+## Joining the group
+
+Start with the lead's types, entry, reader, writer, debug and pool.
+Include layout.lsrk once before bytecode, decode, check_code, asm,
+unsettled and page. Import PlanCodePatch from patch.lsrk at the head
+of the ordinary graph. For a standalone owner include the same
+declaration before asm instead. Add vendor/base/number.lsrk from
+snapshot 002 once before number.lsrk. The native facade additionally
+uses generate.lsrk and owner.lsrk. The build compiler consumes a
+length-prefixed ordered projection of the schema as specified in
+generate.lsrk. A zero result discards the candidate output.
+
+A code check takes a PlanCode, PlanMask, 61 u32 counts in schema order
+with strings last, and the sorted resource IDs from resource_pages.
+PlanCodeError.name is a table index or an enum index in the generator's
+order. The decoder stores the first failed instruction's pc in
+PlanReader.error.code. Successful instruction positions are local to
+the body. The walk reserves opcode 255 for a malformed instruction.
+
+Derive rows lend five u32s each in offset, length, owner, unsettled,
+type order. Resource rows lend type and two start/length pairs for
+arguments and gate. Types lend kind, element and the fields pair. Fields
+lend their type, slots their owner, arms their region and regions their
+parent arm. Arguments lend expression offset and length. These are
+projections of a validated Plan. The adapter copies them while the
+lead and schema groups own persistent storage.
+
+Start a read_code_in request with [PLAN_NONE, frame count, 0, 0, 0].
+On status 1 map only the requested frame in word four and resume.
+Status 2 means refusal. On success, words zero and one select the last
+derive or original body and the resulting prefix length. plan_is_literal
+returns PLAN_OK for true, PLAN_BAD_CODE for false and PLAN_CAPACITY on
+allocation refusal. The key writer owns an unpublished candidate until
+success. Discard the entire candidate on refusal.
+
+## Adapter boundary
+
+The clean scratch workspace preserves the crate's test text and all
+dependent sources. The four selected Rust implementations are replaced
+with calls through generated bindings. The Rust builder lends table
+columns, copies returned values, translates errors, executes requested
+frame callbacks and retains the returned body. K owns the mutable
+assembler, temporary stacks, checking and formatting. Rust const functions
+for the three Stdlib queries and js_binary_operator become runtime
+functions in this test overlay because a Rust constant expression cannot
+call the native binding. No const caller was exercised. This overlay
+targets the tested native consumers only.
+
+Scaffolding line counts exclude generated output. Oracle harvesting and
+schema driver use 666 Rust lines, paired timing 73, K replay 471,
+Python runner and schema transport 290, Wasm runner 32 and shell entry
+16. The Rust adapter and forwarding include use 457 lines and the
+workspace overlay 65 Python lines. None counts toward ported lines.

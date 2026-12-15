@@ -8,7 +8,10 @@ mod work;
 #[path = "stock/text/engine/src/grapheme.rs"]
 mod grapheme;
 
+mod token_probe;
+
 fn main() {
+    token_probe::harvest();
     let mut data = vec![];
     let mut count = 0;
     for steps in [0, 1, 127, 254, 255] {

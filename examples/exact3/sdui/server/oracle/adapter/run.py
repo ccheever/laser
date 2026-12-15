@@ -16,8 +16,23 @@ def replace(m,a,b):
 raw=ref("diagram")
 (src/"diagram.rs").write_text(raw[raw.index("pub const MAX"):raw.index("impl DiagramKind")]+raw[raw.index("#[derive",raw.index("impl DiagramKind")):raw.index("impl DiagramLowering")]+(base/"diagram.rs").read_text())
 replace("sdk","fn parse_authority_host","/// Typed Rust builder")
+replace("diagnostics","/// Return true if","/// Headless verification report")
+shutil.copyfile(base/"math.rs",src/"math.rs")
+from push import push
+(src/"push.rs").write_text(push(ref("push")))
+(src/"template.rs").write_text(ref("template").split("    /// Encode a length-prefixed")[0]+"}\n"+(base/"template.rs").read_text())
+raw=ref("demo")
+(src/"demo.rs").write_text(raw[:raw.index("/// Build the exact")]+(base/"demo.rs").read_text()+raw[raw.index("/// Build the raw"):raw.index("/// Self-contained interactive")])
+sdk=(src/"sdk.rs").read_text()
+for name in ("init","slot_delta"):
+    a=sdk.index("    pub fn try_encode_"+name)
+    b=sdk.index("    pub fn encode_"+name,a)
+    sdk=sdk[:a]+sdk[b:]
+(src/"sdk.rs").write_text(sdk+(base/"frame.rs").read_text())
 os.environ["RUSTUP_TOOLCHAIN"]=subprocess.check_output(["rustup","show","active-toolchain"],text=True).split()[0]
-lib=abi/"libss_bindings.rlib"
+lib=Path(os.environ["CARGO_TARGET_DIR"])/"debug/deps/libss_bindings.rlib"
+lib.parent.mkdir(parents=True,exist_ok=True)
 subprocess.run(["rustc","--edition=2021","--crate-name","ss_bindings","--crate-type","rlib",abi/"server.rs","-Lnative="+str(abi),"-lstatic=ss","-o",lib],check=True)
+os.environ["RUSTDOCFLAGS"]="--extern ss_bindings="+str(lib)
 os.environ.update(SS_BINDINGS=str(lib),RUSTC_WORKSPACE_WRAPPER=str(base/"rustc.py"))
 subprocess.run(["cargo","test","--offline","--locked","-p","exact-sdui-server","--no-fail-fast"],cwd=copy,check=True)

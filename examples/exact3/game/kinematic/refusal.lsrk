@@ -1,0 +1,16 @@
+// Delivery codes retain the entity and input arguments at the caller.
+@export_abi
+pub fn kin_refusal(c: KinCharacter, motion: GMV3, present, parent, transform: bool) -> u32:
+	let v_kin_zero: f32=kin_zero
+	let v_kin_right: f32=kin_right
+	if not present: return 321
+	if not gm_finite(c.radius) or not gm_finite(c.height) or not gm_finite(c.slope): return 320
+	if not gm_finite(c.step) or not gm_finite(c.snap) or not gm_finite(c.skin): return 320
+	if c.radius<=v_kin_zero or c.height<c.radius+c.radius or c.slope<v_kin_zero or c.slope>=v_kin_right: return 320
+	if c.step<v_kin_zero or c.snap<v_kin_zero or c.skin<=v_kin_zero or c.skin>=c.radius: return 320
+	if c.planar!=0:
+		if not gm_finite3(c.plane) or gm_v3_eq(a: gm_v3_unit(c.plane), b: gm_v3_zero()): return 320
+	if not gm_finite3(motion): return 322
+	if parent: return 323
+	if not transform: return 324
+	return 0

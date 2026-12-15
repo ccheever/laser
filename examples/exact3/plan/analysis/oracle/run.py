@@ -53,10 +53,14 @@ def flags(libs,names):
 
 def rust(name,libs,*extra):
     run(2,os.environ['PA_RUSTC'],'--edition=2021','-Copt-level=3','-Cpanic=abort','-Clto=fat',oracle/(name+'.rs'),
-        *flags(libs,'exact_plan_analysis exact_plan exact_js_value serde_json'),*extra,'-o',name)
+        *flags(libs,'exact_plan_analysis exact_plan exact_js_value serde_json exact_data_seam'),*extra,'-o',name)
     return run(2,'./'+name)
 
 modules={'page':'vendor/plan/types vendor/plan/page common page'}
+modules['surface']='vendor/plan/types vendor/plan/reader vendor/base/number vendor/num/records vendor/num/decimal types common format plan lib canvas_performance surface_record strings reader decode'
+modules['check']='vendor/plan/types vendor/base/text vendor/base/number vendor/base/json common format tools'
+modules['values']='vendor/plan/types vendor/plan/reader vendor/base/number common format plan lib canvas_performance surface_record values'
+modules['scans']='vendor/plan/types common plan rows row_deps scans'
 modules['delivery']='vendor/plan/types types common space strings oracle/linked delivery'
 modules['device']='vendor/plan/types types common space device_table device' 
 modules['viewport']='vendor/plan/types vendor/base/number common format viewport'

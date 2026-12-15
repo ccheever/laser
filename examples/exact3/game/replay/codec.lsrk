@@ -1,30 +1,59 @@
 const GR_MAX_CAPSULE_BYTES: u64=16777216
 const GR_MAGIC: Slice[u8]=b"EX3CAP04"
 
-// Scan the entire envelope before interpreting a single part. Unknown
-// optional facts participate in the digest in their original positions.
+// Offset zero requests the magic. Subsequent calls borrow exactly one
+// payload. Preserve the failing Reader's offset for nested decode errors.
+@export_abi
+pub fn gr_next(src: Slice[u8], at: u32, suffix, unchecked: bool) -> GrSpan:
+	var p=GrSpan(code: 901, detail: 0, at: src.len, tag: 0, required: 0, body: 0, end: 0)
+	if as_u64(src.len)>GR_MAX_CAPSULE_BYTES:
+		p.code=900
+		return p
+	if at==0:
+		if src.len<8: return p
+		p.code=0
+		if not gd_match(src:, pat: GR_MAGIC, at: 0): p.code=902
+		p.end=8
+		return p
+	if at>src.len or src.len-at<3: return p
+	p.tag=as_u32(src.read_u16_le(at))
+	p.required=as_u32(src[at+2])
+	if p.required>1:
+		p.detail=1
+		p.at=at+2
+		return p
+	if src.len-at<7: return p
+	p.body=at+7
+	let n=src.read_u32_le(at+3)
+	if n>src.len-p.body: return p
+	p.end=p.body+n
+	if p.tag==255:
+		if p.end!=src.len and not suffix:
+			p.code=903
+			return p
+		if p.required==0:
+			p.code=904
+			return p
+		if n!=8:
+			p.at=n
+			if n>8:
+				p.at=8
+				p.detail=2
+			return p
+		if not unchecked and src.read_u64_le(p.body)!=gr_digest(src.take(at)):
+			p.code=904
+			return p
+	p.code=0
+	return p
+
 @export_abi
 pub fn gr_envelope(src: Slice[u8]) -> u32:
-	if as_u64(src.len)>GR_MAX_CAPSULE_BYTES: return 900
-	if src.len<8: return 901
-	if not gd_match(src:, pat: GR_MAGIC, at: 0): return 902
-	var at: u32=8
+	var p=gr_next(src:, at: 0, suffix: false, unchecked: false)
+	if p.code!=0: return p.code
 	for i in 0..<src.len:
-		if at==src.len: break
-		if src.len-at<7: return 901
-		let tag=src.read_u16_le(at)
-		let flag=src[at+2]
-		if flag>1: return 901
-		let n=src.read_u32_le(at+3)
-		let body=at+7
-		if n>src.len-body: return 901
-		if tag==255:
-			if body+n!=src.len: return 903
-			if flag==0: return 904
-			if n!=8: return 901
-			if src.read_u64_le(body)!=gr_digest(src.take(at)): return 904
-			return 0
-		at=body+n
+		if p.end==src.len: break
+		p=gr_next(src:, at: p.end, suffix: false, unchecked: false)
+		if p.code!=0 or p.tag==255: return p.code
 	return 905
 
 @export_abi

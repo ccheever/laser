@@ -15,6 +15,8 @@ fn lit(s: impl AsRef<[u8]>) -> String {
 fn main() {
     requests::harvest();
     requests::vocab();
+    boundary::harvest();
+    boundary::codecs();
     let tests = include_str!(concat!(env!("LANE_ROOT"), "/rust/data/seam/src/request_tests.rs"));
     let section = tests.split("fn preload_names_follow").nth(1).unwrap().split("#[test]").next().unwrap();
     let mut cases: Vec<_> = section.split('"').skip(1).step_by(2)
@@ -42,3 +44,4 @@ mod requests;
 fn bytes(call: String,expected: &[u8]){
     println!("{call}=={} and gr_eq(a: buf.as_slice().take({}),b: {})",expected.len(),expected.len(),lit(expected));
 }
+mod boundary;
