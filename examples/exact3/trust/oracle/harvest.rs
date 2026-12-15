@@ -653,8 +653,9 @@ fn bounds2() {
 
 // Generated documents for the K replay: valid roots, targets and timestamps
 // with one to three edits of their lines, values, keys, bytes or signature
-// section. Rust's answer selects what is kept: up to 12 per role and refusal
-// and 30 accepted per role, so every refusal the edits reach is replayed.
+// section. Rust's answer selects what is kept: up to three per role, refusal
+// and first edited line, two accepted, so each refusal is replayed from every
+// line the edits reach it from.
 fn bounds3() {
     let mut seed = 0x5eed_2026_1215u64;
     let mut next = move |n: usize| {
@@ -688,16 +689,21 @@ fn bounds3() {
     bases.push((2, sign_payload(&serialize_targets(&meta), &k[..1])));
     bases.push((3, make_timestamp(3, 100, 200, 7, &targets, &k[..1])));
     bases.push((3, make_timestamp(u64::MAX, 0, u64::MAX, 0, b"", &k[..3])));
-    let mut kept: std::collections::BTreeMap<(u32, u32), usize> = Default::default();
-    for _ in 0..40_000 {
+    let mut kept: std::collections::BTreeMap<(u32, u32, usize), usize> = Default::default();
+    for _ in 0..60_000 {
         let (role, base) = &bases[next(bases.len())];
         let text = String::from_utf8(base.clone()).unwrap();
         let (payload, sigs) = text.split_once("\n---\n").unwrap();
         let mut lines: Vec<String> = payload.split('\n').map(String::from).collect();
         let mut tail: Vec<String> = sigs.split('\n').map(String::from).collect();
+        let mut first = usize::MAX;
         for _ in 0..1 + next(3) {
-            let section = if next(5) == 0 { &mut tail } else { &mut lines };
+            let in_tail = next(5) == 0;
+            let section = if in_tail { &mut tail } else { &mut lines };
             let i = next(section.len());
+            if first == usize::MAX {
+                first = if in_tail { 100 } else { i };
+            }
             match next(8) {
                 0 => {
                     let v = tokens[next(tokens.len())].clone();
@@ -743,8 +749,8 @@ fn bounds3() {
             _ => exact_trust::parse_timestamp(&doc).err(),
         };
         let code = e.as_ref().map_or(0, detail);
-        let seen = kept.entry((*role, code)).or_default();
-        if *seen < if code == 0 { 30 } else { 12 } {
+        let seen = kept.entry((*role, code, first)).or_default();
+        if *seen < if code == 0 { 2 } else { 3 } {
             *seen += 1;
             println!("parse {role} {code} {}", hex(&doc));
         }
@@ -764,4 +770,107 @@ fn bounds4() {
         let r = record_update(&state, Some(101), &[], None, &tg, &RingEd25519Verifier, policy);
         assert!(r.is_ok(), "{r:?}");
     }
+}
+
+// Documents the generator does not reach: payloads that end in a line feed,
+// key IDs that share leading bytes (in order and swapped), a key ID wrong in
+// its last byte, every identifier character, an empty optional hash and a
+// key list that ends exactly at the payload's end.
+fn bounds5() {
+    let parse = |role: u32, s: &[u8]| {
+        let e = match role {
+            1 => exact_trust::parse_root(s).err(),
+            2 => exact_trust::parse_targets(s).err(),
+            _ => exact_trust::parse_timestamp(s).err(),
+        };
+        println!("parse {role} {} {}", e.as_ref().map_or(0, detail), hex(s));
+    };
+    let split = |doc: &[u8]| {
+        let text = String::from_utf8(doc.to_vec()).unwrap();
+        let (a, b) = text.split_once("\n---\n").unwrap();
+        (a.to_string(), b.to_string())
+    };
+    let join = |payload: &str, sigs: &str| format!("{payload}\n---\n{sigs}").into_bytes();
+    let (a, b, t) = (kp(81), kp(82), kp(83));
+    let root = make_root(1, 100, 2000, FreshnessPolicy::SignedHead { max_age_secs: 300 }, &[&a, &b], &[&t], &[&t], &[&a, &b]);
+    let targets = make_targets(1, 100, 400, "a", &[&t]);
+    let stamp = make_timestamp(1, 100, 200, 1, &targets, &[&t]);
+    for (role, doc) in [(1, &root), (2, &targets), (3, &stamp)] {
+        let (payload, sigs) = split(doc);
+        parse(role, &join(&format!("{payload}\n"), &sigs));
+        parse(role, &join(&format!("{payload}\n\n"), &sigs));
+        for (name, value) in [("domain", "a_b"), ("domain", "a/b"), ("domain", "a:b"), ("domain", "a-b.c"), ("domain", "a^b"),
+            ("domain", "a`b"), ("domain", "a.b"), ("channel", "x_y/z"), ("channel", "x0"), ("domain", "a,b")] {
+            let text = payload.replacen(&format!("\n{name} "), &format!("\n{name} {value}"), 1);
+            let line_end = text.find(&format!("\n{name} {value}")).unwrap() + name.len() + value.len() + 2;
+            let rest = &text[line_end..];
+            let after = rest.find('\n').map_or(String::new(), |i| rest[i..].to_string());
+            parse(role, &join(&format!("{}{}", &text[..line_end], after), &sigs));
+        }
+    }
+    let (payload, sigs) = split(&targets);
+    for (name, value) in [("target", "x86_64/linux:gnu"), ("commit", "a_b"), ("core_sha256", ""), ("qualification_sha256", "")] {
+        let at = payload.find(&format!("\n{name} ")).unwrap() + name.len() + 2;
+        let end = payload[at..].find('\n').map_or(payload.len(), |i| at + i);
+        parse(2, &join(&format!("{}{value}{}", &payload[..at], &payload[end..]), &sigs));
+    }
+    // The timestamp key list of a signed-head root: one key named, none listed.
+    let (payload, sigs) = split(&root);
+    let cut = payload.find("\ntimestamp_keys 1\n").unwrap() + "\ntimestamp_keys 1\n".len();
+    parse(1, &join(&payload[..cut], &sigs));
+    parse(1, &join(&payload[..cut - 1], &sigs));
+    // Key IDs equal in their first byte and in their first two.
+    let mut found = Vec::new();
+    let ids: Vec<(u8, String)> = (0..=255u8).map(|seed| { let k = kp(seed); let key: [u8; 32] = k.public_key().as_ref().try_into().unwrap(); (seed, exact_trust::key_id(&key)) }).collect();
+    for (prefix, most) in [(2, 8), (4, 1)] {
+        let mut taken = 0;
+        'outer: for (i, (x, a)) in ids.iter().enumerate() {
+            for (y, b) in &ids[i + 1..] {
+                if a[..prefix] == b[..prefix] && !found.iter().any(|(p, q)| [p, q].contains(&x) || [p, q].contains(&y)) {
+                    found.push((*x, *y));
+                    taken += 1;
+                    if taken == most {
+                        break 'outer;
+                    }
+                }
+            }
+        }
+    }
+    // Two-byte shared prefixes need more keys than one-byte seeds give.
+    let wide = |i: u32| {
+        let mut seed = [7u8; 32];
+        seed[..4].copy_from_slice(&i.to_le_bytes());
+        Ed25519KeyPair::from_seed_unchecked(&seed).unwrap()
+    };
+    let raw = |k: &Ed25519KeyPair| -> [u8; 32] { k.public_key().as_ref().try_into().unwrap() };
+    let wide_ids: Vec<(u32, String)> = (0..4000).map(|i| (i, exact_trust::key_id(&raw(&wide(i))))).collect();
+    let mut pairs = Vec::new();
+    'wide: for (i, (x, a)) in wide_ids.iter().enumerate() {
+        for (y, b) in &wide_ids[i + 1..] {
+            if a[..4] == b[..4] {
+                pairs.push((wide(*x), wide(*y)));
+                if pairs.len() == 4 {
+                    break 'wide;
+                }
+            }
+        }
+    }
+    let narrow: Vec<(Ed25519KeyPair, Ed25519KeyPair)> = found.into_iter().map(|(x, y)| (kp(x), kp(y))).collect();
+    for (p, q) in narrow.iter().chain(&pairs) {
+        let doc = make_root(1, 100, 2000, FreshnessPolicy::SignedHead { max_age_secs: 300 }, &[&p, &q], &[&t], &[], &[&p, &q]);
+        parse(1, &doc);
+        let (payload, sigs) = split(&doc);
+        let mut lines: Vec<&str> = payload.split('\n').collect();
+        let at = lines.iter().position(|l| l.starts_with("root_keys ")).unwrap();
+        lines.swap(at + 1, at + 2);
+        parse(1, &join(&lines.join("\n"), &sigs));
+    }
+    // A key ID that differs from sha256(key) in its last hex digit only.
+    let (payload, sigs) = split(&root);
+    let mut lines: Vec<String> = payload.split('\n').map(String::from).collect();
+    let at = lines.iter().position(|l| l.starts_with("targets_keys ")).unwrap() + 1;
+    let mut id = lines[at].clone().into_bytes();
+    id[63] = if id[63] == b'0' { b'1' } else { b'0' };
+    lines[at] = String::from_utf8(id).unwrap();
+    parse(1, &join(&lines.join("\n"), &sigs));
 }

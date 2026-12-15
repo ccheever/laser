@@ -91,8 +91,13 @@ fn trust_replay_rows(s: Slice[u8],m: Slice[u64],bin: Slice[u8]) -> bool:
   if as_u64(n)!=m[1] or not trust_equal(a: dst.as_slice(),x: 0,b: s,y: 0,n: n): return false
   // Rows cut short, and a list start past 32 bits, are refused.
   if p>0 and trust_serialize_root(s:,m: c.as_slice(),bin: ra.take(p-1),edit dst: dst.as_mut_slice())!=0: return false
-  c[26]=4294967296
-  return trust_serialize_root(s:,m: c.as_slice(),bin: ra.take(p),edit dst: dst.as_mut_slice())==0
+  // A role's start pushed up by exactly 2^32 must be refused, not truncated
+  // back to the right start.
+  for role in 0..<3:
+    c[26+role]=c[26+role]+4294967296
+    if trust_serialize_root(s:,m: c.as_slice(),bin: ra.take(p),edit dst: dst.as_mut_slice())!=0: return false
+    c[26+role]=c[26+role]-4294967296
+  return true
 
 // The domain label made invalid UTF-8 is refused.
 fn trust_replay_bad_label(role: u32,s: Slice[u8],m: Slice[u64],bin: Slice[u8]) -> bool:
@@ -123,6 +128,7 @@ fn trust_replay_doc(role,err: u32,s: Slice[u8]) -> bool:
   mm[31]=7
   let code=trust_parse(s:,role:,limit: 16384,edit meta: mm.as_mut_slice(),edit bytes: bb.as_mut_slice())
   if code!=err: return false
+  if code==0 and (mm[0]!=as_u64(role) or mm[24]>1 or mm[25]>1): return false
   if code!=0:
     if mm[31]!=7: return false
     // A refusal of the envelope itself (too many signatures) is the same
