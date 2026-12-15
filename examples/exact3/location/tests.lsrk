@@ -1,0 +1,22 @@
+fn loc_expect(op: u32, raw: Slice[u8], key: Slice[u8], want: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var mem: FixedArray[u32, 1024]=fixed_new()
+  let p=loc_run(edit a: mem.as_mut_slice(), op: op, raw: raw, key: key, config: b"")
+  return p!=0 and mem[1]==0 and mem[2]==0 and loc_is(a: mem.as_slice(), s: p, b: want)
+
+pub fn test_loc_search() -> bool:
+  facets no_gc, fuel
+  if not loc_expect(op: 10, raw: b"/doc#tab?sort=recent", key: b"sort", want: b""): return false
+  if not loc_expect(op: 10, raw: b"/doc?sort=asc#tab?sort=recent", key: b"sort", want: b"asc"): return false
+  if not loc_expect(op: 10, raw: b"/doc?sort=asc#tab?other=1", key: b"other", want: b""): return false
+  if not loc_expect(op: 10, raw: b"/doc?#tab?sort=recent", key: b"sort", want: b""): return false
+  if not loc_expect(op: 10, raw: b"/doc?#sort=recent", key: b"sort", want: b""): return false
+  return loc_expect(op: 10, raw: b"/doc?a=1&b=hello+world#sec?c=3", key: b"b", want: b"hello world")
+
+pub fn test_loc_schemes() -> bool:
+  facets no_gc, fuel
+  if not loc_expect(op: 3, raw: b"myapp:/posts/42", key: b"", want: b"/posts/42"): return false
+  if not loc_expect(op: 3, raw: b"myapp:///posts/42", key: b"", want: b"/posts/42"): return false
+  if not loc_expect(op: 3, raw: b"myapp://posts/42", key: b"", want: b"/posts/42"): return false
+  if not loc_expect(op: 3, raw: b"file:///tmp/x", key: b"", want: b"/tmp/x"): return false
+  return loc_expect(op: 3, raw: b"myapp:/posts/42?a=1#h", key: b"", want: b"/posts/42?a=1#h")

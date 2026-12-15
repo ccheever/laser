@@ -12,3 +12,13 @@ harness compiles emitted C directly. Rustc outside the pin gave E0514, missing
 derive search paths gave E0463 and the system linker reported
 `Unknown attribute kind (105)` reading LLVM 23 bitcode. The pinned rustc with
 thin LTO and all dependency paths works.
+
+The URL module passed 22,688 byte-for-byte comparisons including option
+presence and the full segment refusal. Both original URL tests and the
+policy test pass on all three arms. Lean approved 260/328 sites. The initial
+build refused 257 residual sites with failed cutpoints in loc_eq and 22
+other functions. Hoisting call-valued range limits and moving two trim
+conditions into loop bodies restored certification. UTF-8 handling and
+percent coding are local K helpers. The word store trades memory for
+simple offsets. One word holds each byte. A capacity failure invalidates
+the whole request and a retry starts at the header.
