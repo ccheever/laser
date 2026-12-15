@@ -1,5 +1,6 @@
 """Apply one source mutation and demand a real vector failure on laser test."""
 from pathlib import Path
+from concurrent.futures import ThreadPoolExecutor
 import os,re,subprocess,sys
 from audit import audit
 S=Path(os.environ['GR_WORK'])
@@ -44,10 +45,9 @@ def focused(source,tag):
     if 'gr_ucd_row' not in keep: data=[]
     return vendor+'\n'.join(data+constants)+'\n'+blocks[0]+''.join(b for k,b in funcs.items() if k in keep)
 
-fail=[]
-for i,line in enumerate(cases,1):
+def check_one(pair):
+    i,line=pair
     name,src,dst,tag=line.split('\t')
-    if sys.argv[1:] and str(i) not in sys.argv[1:]:continue
     body=modules[name]
     assert src in body,(name,src)
     candidate=tests.replace(body,body.replace(src,dst,1),1)
@@ -60,6 +60,15 @@ for i,line in enumerate(cases,1):
     log=result.stdout+result.stderr
     (S/f'mut{i}.log').write_text(log)
     hit=re.search('FAIL test_gr_'+tag+r'_\d+.*',log)
-    if not hit or result.returncode==0 or not re.search(r'pilot=Ok\([1-9]\d*\)',hit[0]):fail.append(i)
-    print(i,tag,hit[0][:140] if hit else log[:200],flush=True)
+    msg=hit[0] if hit else log
+    mismatch=re.search(r'FAIL (test_gr_\w+): pilot=Ok\(([1-9]\d*)\) arm1=`\1 0 \2` arm2=`\1 0 \2`',msg)
+    return i,tag,msg[:160],bool(result.returncode and mismatch)
+
+# Each process has its own input path and log. Keep output in seed order.
+selected=[(i,line) for i,line in enumerate(cases,1) if not sys.argv[1:] or str(i) in sys.argv[1:]]
+fail=[]
+with ThreadPoolExecutor(max_workers=min(2,int(os.environ.get('CARGO_BUILD_JOBS','1')))) as pool:
+    for i,tag,msg,ok in pool.map(check_one,selected):
+        print(i,tag,msg,flush=True)
+        if not ok:fail.append(i)
 if fail:sys.exit('mutations not rejected by assertions '+str(fail))

@@ -54,6 +54,13 @@ fn main() {
                 words: vec![k.to_string(), "\n".into()],
             },
         );
+        let raw = &p.app_secret_presence[k];
+        println!(
+            "{:?} {} {}",
+            raw.line_words(),
+            raw.has(k),
+            raw.has("missing")
+        );
         p.app = GrantSet::none().with(Grant::NativeModule {
             module: k.to_string(),
             ops: Some([k.to_string(), "x,y".into(), "".into()].into()),

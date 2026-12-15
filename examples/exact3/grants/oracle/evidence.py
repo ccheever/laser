@@ -2,7 +2,7 @@
 from collections import Counter
 from hashlib import sha256
 from pathlib import Path
-import json, os, platform, re
+import json, os, platform, re, subprocess
 
 root = Path(os.environ['RUST_TREE'])
 scratch = Path(os.environ['GR_WORK'])
@@ -64,11 +64,12 @@ assert len(direct)==7
 typed,=numbers('adapter',r'(\d+) typed policy results matched')
 assert typed==tags['policy']
 public,=numbers('adapter',r'(\d+) public policy results matched')
-assert public==116 and sha(scratch/'public.rust')==sha(scratch/'public.k')
+assert public==120 and sha(scratch/'public.rust')==sha(scratch/'public.k')
 origins,=numbers('adapter',r'(\d+) URL results matched')
 assert origins==869 and sha(scratch/'origins.rust')==sha(scratch/'origins.k')
 data = dict(
     exact3_pin='fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f', compiler_pin=pin,
+    rustc=subprocess.check_output(['rustc','--version'],cwd=root,text=True).strip(),
     host=dict(system=platform.system(), arch=platform.machine(), macos=platform.mac_ver()[0]),
     command='./check.sh', source_sha256=sha(scratch/'grants.lsrk'),
     vectors_sha256=sha('oracle/vectors.jsonl'),

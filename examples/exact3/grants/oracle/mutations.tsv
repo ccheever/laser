@@ -87,3 +87,5 @@ typed	values[i]>limits[i]	values[i]>=limits[i]	ceiling
 typed	i<3	i<4	diffhas
 sets	if cmp==1: return gr_NONE	if cmp==2: return gr_NONE	position
 sets	if cmp!=1: return cmp	if cmp!=1: return 1	position
+presence	if gr_eq(a: word,b: query): found=1	if gr_eq(a: word,b: query): found=0	publicwords
+presence	n=gr_put(edit dst:,p: n,s: word)	n=gr_put(edit dst:,p: n,s: b"")	publicwords

@@ -12,6 +12,9 @@ fn gr_check_vector(id: u32,a,b: Slice[u8],num: u32,z: Slice[u8]) -> bool:
 	if id==4: return gr_valid_name(a)==yes
 	var x: FixedArray[u8,2048]=fixed_new()
 	var y: FixedArray[u8,2048]=fixed_new()
+	if id==40:
+		let v=gr_presence_public(code: num,words: a,query: b,edit dst: x.as_mut_slice())
+		return as_u32(v)==z.len-1 and (v>>32)==as_u64(z[0]) and gr_eq(a: x.as_slice().take(z.len-1),b: z.tail(1))
 	if id==39:
 		var rows: FixedArray[u32,16]=fixed_new()
 		var first=gr_blank(f: 9,a: 0)

@@ -1078,6 +1078,47 @@ fn fixtures_and_seed() {
             }
         }
     }
+    for policy in r::Policy::ALL {
+        for optional in [false, true] {
+            for names in [
+                vec![],
+                vec![""],
+                vec![
+                    "",
+                    "🐝",
+                    "a,b",
+                    "x\0z",
+                    "ß",
+                    "a,b",
+                    " ",
+                    "apple.orWatch",
+                    "9",
+                ],
+            ] {
+                let p = r::Presence {
+                    policy,
+                    optional,
+                    words: names.iter().map(|s| s.to_string()).collect(),
+                };
+                let mut words = Vec::new();
+                for name in &names {
+                    words.extend(name.bytes());
+                    words.push(255);
+                }
+                for query in ["", "a,b", "missing", "x\0z", "9"] {
+                    let mut answer = vec![p.has(query) as u8];
+                    answer.extend(p.line_words().bytes());
+                    emit(
+                        "publicwords",
+                        &words,
+                        query.as_bytes(),
+                        (policy as u32 + 1) | ((optional as u32) << 3),
+                        &answer,
+                    );
+                }
+            }
+        }
+    }
     let mut seed = 3650401u32;
     for i in 0..64 {
         seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);

@@ -4,7 +4,7 @@ grants/src/local.rs,190,src,complete,3,local.lsrk text.lsrk,Strict IP parsing an
 grants/src/policy.rs,1094,src,complete,3,typed.lsrk policy_parse.lsrk sets.lsrk resolve.lsrk digest.lsrk diff.lsrk ota.lsrk,"K resolves typed and parsed policies, including independent presence and unrestricted operation names. It owns digests, approvals, diffs and OTA."
 grants/src/policy_parse.rs,574,src,complete,3,policy_parse.lsrk json.lsrk codec.lsrk,"K validates JSON, typed grants, presence and budgets. Host normalization depends on the partial lib.rs port."
 grants/src/policy_tests.rs,517,test,replayed,3,oracle/policy.lsrk oracle/replay.lsrk,All ten cases through the K parser and typed policy engine
-grants/src/presence.rs,241,src,complete,3,presence.lsrk,Presence transitions and ordered rendering
+grants/src/presence.rs,241,src,complete,3,presence.lsrk,Strict parser transitions and arbitrary typed words with ordered rendering
 grants/src/process.rs,232,src,complete,3,process.lsrk paths.lsrk,Indexed borrowed results and message renderer
 grants/src/quoted_tests.rs,205,test,replayed,3,paths.lsrk parse.lsrk oracle/replay.lsrk,"All seven tests through the K-backed paths, grants, operations, projections and mapping adapter."
 grants/src/sha256.rs,206,src,complete,3,sha256.lsrk,Streaming state and one-shot digest
