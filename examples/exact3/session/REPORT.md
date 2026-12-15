@@ -28,7 +28,8 @@ replay. checks/evidence.json retains unfiltered Cargo failure output.
   per target.
 * The joined suite passed 626 cases per target on native O3,
   ASan/UBSan, Pilot and wasm32. This includes 75 archive cases and
-  18 waits cases. Archive published ten rejected seeds. Waits only
+  18 waits cases. The archive and waits reports reproduced byte for
+  byte in scratch. Archive rejected all ten seeds. Waits only
   claims the presentation slice at rung 1.
 * For checks, native64 and wasm32 each had 247 Lean approvals and 252 residual sites.
   All 283 tests passed on native O3, ASan/UBSan, Pilot and wasm32 via Node.
