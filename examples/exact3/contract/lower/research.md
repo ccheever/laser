@@ -429,3 +429,10 @@ library alone does not establish that the group overlays run together.
 The [text-decoration replay](styles/research.md#text-decoration) uses
 a small local implementation of the non-colour role hint. Replace it
 when values exposes edits::role_hint. No edits.rs coverage is claimed.
+
+The imported 149-file library passed 208 lowering tests, 179 origin
+tests and the separate spelling probe, including every ignored workload.
+The trace includes columns in the default lower suite, font and font_clear
+in the dependent, and check_text_box and computed_list in both.
+See import_2f0700f0 in evidence.json. This overlay predates the new
+decoration, state choice and constant budget helpers.
