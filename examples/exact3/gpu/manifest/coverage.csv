@@ -1,0 +1,14 @@
+rust_path,rust_lines,status,k_paths,evidence,notes
+gpu/manifest/src/dxil.rs,329,partial,checksum.lsrk dxil.lsrk tests.lsrk,4 MD5 vectors,Artifact checks and tests pending
+gpu/manifest/src/dxil_file.rs,67,untouched,,,
+gpu/manifest/src/file.rs,432,untouched,,,
+gpu/manifest/src/file_tests.rs,159,untouched,,,
+gpu/manifest/src/hash.rs,126,partial,hash.lsrk,260 Rust pairs,Key and layouts pending
+gpu/manifest/src/lib.rs,171,partial,device.lsrk,169 pairs,Remaining records and lookup in Rust
+gpu/manifest/src/library.rs,79,untouched,,,
+gpu/manifest/src/library_tests.rs,57,untouched,,,
+gpu/manifest/src/tests.rs,389,partial,tests.lsrk,test_gm_binding_compatibility,FIPS also ported. Metal tests pending
+gpu/manifest/src/verify.rs,210,untouched,,,
+gpu/manifest/src/vulkan/mod.rs,330,untouched,,,
+gpu/manifest/src/vulkan/tests.rs,209,untouched,,,
+gpu/manifest/src/vulkan_file.rs,74,untouched,,,
