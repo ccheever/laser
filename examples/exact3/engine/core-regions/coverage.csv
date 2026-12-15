@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-engine/core-regions/src/gated.rs,525,src,partial,3,gated.lsrk,Gate requests and branch choice. Rust owns recursive traversal and bindings.
+engine/core-regions/src/gated.rs,525,src,partial,3,gated.lsrk walk.lsrk calls.lsrk matching.lsrk,Gate requests and branch choice. Node stack and slot initialization pending replay. Rust still suspends lexical calls.
 engine/core-regions/src/lib.rs,990,src,partial,3,lib.lsrk gated.lsrk matching.lsrk,Typed and numbered keys and charges. End edits and general matching and lexical dispatch pending replay. Rust still retains lazy read sets.
 engine/core-regions/src/mounted.rs,167,src,partial,3,mounted.lsrk event.lsrk argument.lsrk,Table dispatch and envelope integrated. Indexed argument programs and typed decoding pending full replay.
 engine/core-regions/src/template.rs,1429,src,partial,3,template.lsrk topology.lsrk,Addresses and topology queries and leaf predicates. Rust owns forest and render.

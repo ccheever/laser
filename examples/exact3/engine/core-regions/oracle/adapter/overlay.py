@@ -129,3 +129,16 @@ def apply(src):
     lib.write_text(lib.read_text().replace("if let Some(v) = self.initializing.get(&id.0) {\n            return Ok(v.clone());",
         "let v=self.initializing.get(&id.0);\n        if regions_k::ffi::cr_slot(v.is_some(),false,false).unwrap()==1 {\n            return Ok(v.unwrap().clone());")
         .replace("if depth != 0 {\n            self.outside();","if regions_k::ffi::cr_outside(true,depth as u32).unwrap() {\n            self.outside();"))
+    from adapter.walk import install
+    install(gated,True)
+    template.write_text(template.read_text()+"\n"+snippet("child"))
+    replace(gated,"                            for (slot, body) in initializers", "                            Ok(init.initializing)",
+        "                            let bodies=initializers;\n"+snippet("init").replace("FRAME","&mut init").replace("INIT","init.initializing"))
+    replace(gated,"        match self.initializing.get(&id.0) {","    fn derive(", """
+        let value=self.initializing.get(&id.0);
+        match regions_k::ffi::cr_slot(value.is_some(),false,false).unwrap(){
+            1=>Ok(value.unwrap().clone()),
+            _=>self.frame.slot(id,pc)
+        }
+    }
+""")

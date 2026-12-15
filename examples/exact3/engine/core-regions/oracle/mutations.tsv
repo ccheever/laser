@@ -52,3 +52,7 @@ scopes_frame	if outer>=65535	if outer>65535
 scopes_frame	if refused: return 0	if refused: return 1
 visit_order	if size==0: state[1]=2	if size==2: state[1]=2
 visit_order	if initializing: return 1	if initializing: return 2
+walk_stack	words[at+7]=event-2	words[at+7]=0
+walk_stack	if depth+1>=cap: return 3	if depth+1>=cap: return 4
+walk_stack	if branch>=count or branch	if branch>count or branch
+walk_stack	pos: n, c: 47	pos: n, c: 48
