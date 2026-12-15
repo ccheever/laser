@@ -22,10 +22,14 @@ cursor. See [the call contract](base/README.md). The K code has no
 handwritten Rust dependencies. The pinned game/data text and digest
 files are vendored unchanged for gd_utf8 and gd_fnv1a.
 
-The integration adapter delegates those methods to the generated ABI.
+The integration adapter links the joined production library. It delegates
+the methods above, Tick construction, tick frequency, fixed-step duration
+and length-prefixed ordinary resource hashing to the generated ABI.
 Rust supplies a Vec backing for ABI output, wraps errors, provides the
-current clock and fault flag and still owns the other World and Sim
-behavior. Its chance constant is emitted from K's declaration during
+raw clock and fault flag and still owns general storage, resource
+serialization, content and paged-resource dispatch. The K resource owner
+in [World](world/README.md) is a separate specialization. Its transaction
+traces do not replace the Rust generic registry. Its chance constant is emitted from K's declaration during
 overlay generation. No Rust compressor, decoder or chance fold remains
 in the scratch integration build. Retain the original engine for use
 outside this experiment.
@@ -865,9 +869,9 @@ rolls independently. The following steps cover the finished base slice.
    copy and run core and Drift tests. The adapter checks Rust test source
    identity. Finally run the Wasm library on every vector.
 
-The 1,179 lines of oracle/base code and 143 lines of oracle/adapter
+The 1,179 lines of oracle/base code and 160 lines of oracle/adapter
 code are scaffolding, excluded from Rust coverage. Of the latter, 88
-lines are Rust forwarding code and 55 prepare and run the overlay.
+lines are Rust forwarding code and 72 prepare and run the overlay.
 Another 136 lines in oracle/imports.py and oracle/join.py probe record
 support and assemble the crate. These counts exclude retained vectors,
 two CSV timing files, the root check.sh and generated build output.
