@@ -1,0 +1,36 @@
+@export_abi
+pub fn gh_geometry(tier: u32, data: Slice[f32], edit result: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if data.len!=26 or result.len!=14: return 0
+	let v=GhView(x: data[0], y: data[1], scale: data[2], top: data[3], right: data[4], bottom: data[5], left: data[6])
+	let r=gh_scale_view_facts(tier:, v:)
+	result[0]=r.size.width
+	result[1]=r.size.height
+	if r.size.width!=0:
+		result[2]=f32_to_bits(r.facts.x)
+		result[3]=f32_to_bits(r.facts.y)
+		result[4]=f32_to_bits(r.facts.scale)
+		result[5]=f32_to_bits(r.facts.top)
+		result[6]=f32_to_bits(r.facts.right)
+		result[7]=f32_to_bits(r.facts.bottom)
+		result[8]=f32_to_bits(r.facts.left)
+	let a=gh_project_world_anchor(id: tier, x: data[7], y: data[8], z: data[9], m: data.tail(10), width: v.x, height: v.y)
+	result[9]=a.id
+	result[10]=f32_to_bits(a.screen_x)
+	result[11]=f32_to_bits(a.screen_y)
+	result[12]=f32_to_bits(a.depth)
+	if a.visible: result[13]=1
+	return 1
+
+@export_abi
+pub fn gh_caps(required, optional, failures: u32, edit trace: Slice[u32]) -> u32:
+	facets no_gc
+	let plan=gh_negotiate_capabilities(required:, optional:)
+	trace[0]=plan.request
+	let response=gh_open_result(plan:, required:, success: failures==0)
+	if response.retry:
+		trace[1]=response.request
+		if failures>=2: return 2
+		return 0
+	if failures!=0: return 1
+	return 0

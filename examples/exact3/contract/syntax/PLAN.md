@@ -1,0 +1,251 @@
+# Contract syntax lane plan
+
+Pin Exact3 fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f. Join at build time
+in the order below. K sibling imports cannot share nominal types yet.
+The lead alone writes `shared.lsrk` and the payload declarations under
+`shared/`, plus the root README, coverage table and research. Each group
+has one writer under its own named directory, including its own tests,
+oracle cases, evidence and proposed coverage rows. The coordinator can
+merge these rows without parallel edits to the root table. Start groups
+against constructed rows before all producers land. Within the parser
+the order is interface availability, with mutually recursive productions
+resolved in the final join. Use work stacks for recursive descent where
+K disallows recursion. No placeholder behavior counts toward coverage.
+
+## Representation and ownership
+
+* Prefix functions with `cs_`, types with `Cs` and constants with `CS_`.
+  A test entry is `test_cs_*`. Every public Rust record maps to the
+  like-named K record. Enums use fieldless K sums with matching variant
+  names. Payloads live in companion records named `Cs<Type><Variant>`.
+  This split is necessary on the pinned K front end. Store ordinals
+  in declaration order from zero. Keep the sum for exhaustive dispatch.
+* A K document owns byte, row and edge storage. The caller loans disjoint
+  backing slices synchronously. K owns allocation within each slice,
+  checking capacity before advancing a cursor, and returns logical lengths.
+  `CsSpan(line,col,end_col,source_id,expression)` uses zero for no expression.
+  Token position equality and ordering ignore the occurrence. Positions are
+  one-based byte coordinates, end exclusive. Byte totals are u64. Indices,
+  slice lengths and IDs are u32. Handles are local to the document, starting
+  at zero. `CS_NONE` (0xffffffff) denotes absence. Never retain a loan.
+* Tree fields hold primitives or row IDs. Text IDs name UTF-8 byte ranges,
+  list IDs name ordered edge ranges, and maps store key/value pair IDs with
+  the Rust iteration contract. Optional primitives use a present value row
+  so no legal payload collides with absence. Box and borrowed references
+  become IDs into the same document. Rows carry a type, variant and range of
+  u64 cells in field order. Float cells carry bits. Only the tree builder
+  constructs checked references. Consumers read by ID. Editors stage
+  replacements and publish the root only after success. Drop a document
+  by resetting logical lengths after all readers finish. Do not mix
+  handles across documents. Test fixtures own fresh stores.
+* Parser methods `cs_p_<Rust name>` take `edit p: CsParser` with token
+  position, nesting and collection cursors, read-only source and tokens,
+  and editable document storage. Return `CsResult(status,value)` with
+  a row ID or refusal index. A successful child advances the cursor.
+  Cursor owns recovery to the next declaration, hidden names and partial
+  publication. Slashdash uses saved lengths. Only the cursor can publish
+  partial roots. Passes borrow the prior root and own their scratch and
+  output generations, including diagnostic text. The printer owns its
+  output buffer. Cancel drops unpublished lengths. An unexpected trap
+  discards the entire attempt with unknown charge. Retry starts fresh.
+* `cs_scan_raw(src, edit raw, edit stack)` returns `CsRawResult`.
+  `cs_tokenize_with_raw(src, origin, edit raw, edit tokens, edit errors,
+  edit text, edit stack)` returns `CsLexResult`. The scanner validates
+  UTF-8, reserves raw rows in source order and uses stack words only
+  during the call. A raw row is five u32 words (kind, start, end, line,
+  col). A token is eleven (kind, line, col, end_col, source_id, raw_idx,
+  text start/end, number bits low/high, unit). An error is seven (id,
+  line, col, end_col, source_id, message start/end). Use the K accessors.
+  Lexical errors are data, capped at 20. Capacity and encoding failures
+  publish no stream. Store origin offsets only on the first physical line.
+  The public first-error and all-error calls suppress recovered tokens.
+  Only the recovering interface publishes them alongside errors.
+
+## Work in dependency order
+
+The file lists include all inline tests. The lead supplies lexer-specific
+cases from the two integration suites as independent K tests. The writers
+assigned those Rust suites own completion of each suite.
+
+### lex (1,638 lines)
+
+Needs only the shared types. The scanner owns this work. Lead. Span coordinates, HOST_COMMANDS and typed_event, raw and logical token streams, UTF-8, numeric conversion, escape and template scanners. TypeExpr display waits for tree handles. See the lexer calls below.
+
+- `src/lib.rs`
+- `src/grammar_table.rs`
+- `src/lex_raw.rs`
+- `src/lexer.rs`
+
+### tree (2,806 lines)
+
+Needs lex. The document owns this work. Build CsFile rows, range and collection indexes, spelling and control queries, enum and type operations. Expose cs_tree_put, cs_tree_read and cs_tree_list over the shared row store. Rebase IDs after checking conflicts.
+
+- `src/ast.rs`
+- `src/ast/collections.rs`
+- `src/ast/controls.rs`
+- `src/ast/spelling.rs`
+- `src/ast/vnext.rs`
+- `src/ast_routes.rs`
+- `src/colours.rs`
+- `src/module_decl.rs`
+- `src/part.rs`
+- `src/state.rs`
+
+### members (1,366 lines)
+
+Needs lex. The document owns this work. Construct declaration and step payloads. Supply cs_splice, cs_take_marks, parameter lookups, failure printing and method diagnostics to parser and expansion.
+
+- `src/anatomy.rs`
+- `src/members.rs`
+- `src/midi.rs`
+- `src/params.rs`
+- `src/sequence.rs`
+- `src/tap.rs`
+- `src/test_steps.rs`
+- `src/tool.rs`
+- `src/idioms.rs`
+
+### walk (1,310 lines)
+
+Needs tree, members. The cursor owns this work. Supply forward and reverse bound-child cursors, mutable slot IDs, cs_visit_spans and depth-first expression and node traversal. Document owns all referenced rows.
+
+- `src/spans.rs`
+- `src/walk.rs`
+
+### cursor (2,508 lines)
+
+Needs lex, tree. The parser owns this work. Own CsParser, token lookahead and advance, CST marks, recovery, retirement edits and declaration dispatch. Supply cs_p_peek, cs_p_next, cs_p_expect_word, cs_p_finish and cs_parse_tokens. Link dispatch after the grammar groups.
+
+- `src/parser.rs`
+- `src/parser/blocks.rs`
+- `src/parser/names.rs`
+- `src/parser/migration.rs`
+
+### expr (2,703 lines)
+
+Needs cursor. The parser owns this work. Return expression, pattern, optional-chain, Slate and vNext node IDs from cs_p_expr, cs_p_parse_match_pattern and peer productions. Maintain interpolation extents and depth. Link calls to block productions at assembly.
+
+- `src/parser/expr.rs`
+- `src/parser/enums.rs`
+- `src/parser/vnext.rs`
+- `src/parser/slate.rs`
+
+### decl (2,795 lines)
+
+Needs cursor, members. The parser owns this work. Supply cs_p_component, cs_p_type_expr, resource, mutation, route, collection and property productions. Append only completed declarations. Return recoverable member refusals to cursor.
+
+- `src/parser/component.rs`
+- `src/parser/decls.rs`
+- `src/parser/collections.rs`
+- `src/parser/params.rs`
+- `src/parser/properties.rs`
+- `src/parser/sequence.rs`
+- `src/parser/source_decl.rs`
+- `src/parser/tool.rs`
+- `src/routes.rs`
+
+### view (2,243 lines)
+
+Needs cursor, members. The parser owns this work. Supply cs_p_view_block and cs_p_parse_app_decl plus style, assert, component-member and view productions. Preserve parent order and child extents.
+
+- `src/parser/view.rs`
+- `src/parser/vnext_decls.rs`
+- `src/parser/anatomy.rs`
+- `src/parser/color_profile.rs`
+- `src/parser/decorations.rs`
+- `src/parser/keyframes.rs`
+- `src/parser/parts.rs`
+- `src/parser/states.rs`
+- `src/parser/theme.rs`
+
+### steps (2,187 lines)
+
+Needs cursor, members. The parser owns this work. Supply cs_p_step, cs_p_font_decl, cs_is_launch and cs_same_launch plus the JSON, layout, sound and media readers. Hand ordered CsStep rows to cursor.
+
+- `src/parser/steps.rs`
+- `src/parser/json.rs`
+- `src/parser/layout_step.rs`
+- `src/parser/media_session.rs`
+- `src/parser/midi.rs`
+- `src/parser/sounds.rs`
+
+### cst (495 lines)
+
+Needs cursor. The concrete tree owns this work. cs_lex_cst and cs_parse_cst consume raw intervals and completed CsCstEvent rows. Return CsCstNode IDs and geometry reports. Keep all trivia on lexical failure.
+
+- `src/cst.rs`
+- `src/cst_build.rs`
+
+### scope (2,588 lines)
+
+Needs walk. The scope pass owns this work. cs_summary reads a file. cs_rescope and clock resolution publish changed rows on success. Port exact_motion animation Roles, Slots and is_easing locally until a K interface is available.
+
+- `src/scope.rs`
+- `src/scope/motion.rs`
+- `src/scope/summary.rs`
+- `src/clock.rs`
+- `src/notfound.rs`
+
+### normalize (2,935 lines)
+
+Needs walk, scope. The normalizer owns this work. cs_normalize_merged takes a scoped CsFile ID and returns a normalized root or diagnostic. Include outcome and view lowering. Link normalized parser entry here.
+
+- `src/normalize_vnext.rs`
+- `src/normalize_vnext/outcome.rs`
+- `src/normalize_vnext/view.rs`
+
+### substitute (2,784 lines)
+
+Needs walk. The expansion owns this work. cs_subst_values, cs_resolved_derives, cs_share_calls and cs_expand_file work over expression or action IDs with binder stacks. Charge placements before publication and preserve evaluation order.
+
+- `src/share.rs`
+- `src/inline/subst.rs`
+- `src/inline/derives.rs`
+- `src/inline/calls.rs`
+
+### inline (5,479 lines)
+
+Needs substitute, normalize. The expansion owns this work. cs_expand and selective, checked, mapped and verification variants return CsExpanded and ordered diagnostics. Own instance numbering, component stack, gates, slots and lifted resources.
+
+- `src/inline.rs`
+- `src/inline/owned.rs`
+- `src/inline/routes.rs`
+- `src/inline/use_node.rs`
+- `src/inline/vnext.rs`
+- `src/inline/tests.rs`
+
+### format (3,413 lines)
+
+Needs cst, normalize. The printer owns this work. cs_format, cs_format_checked, cs_format_slate and cs_semantic_eq consume parse results. Return a UTF-8 range or ordered diagnostics. Include formatter fixtures and call the lexer fixture from lex.
+
+- `src/fmt.rs`
+- `src/fmt_slate.rs`
+- `src/fmt_slate/origin.rs`
+- `tests/it/fmt.rs`
+
+### migrate (1,484 lines)
+
+Needs format. The migration owns this work. cs_migrate and cs_retired_edits return a validated replacement range or byte edits. Stage against unchanged source, then commit in source order.
+
+- `src/migrate.rs`
+- `src/migrate/press.rs`
+- `tests/it/migrate.rs`
+
+### parse_cases (1,860 lines)
+
+Needs expr, decl, view, steps, normalize. The test fixture owns this work. Port AST and parser assertions, partial results, span and collection oracles. Reuse lex origin and character fixtures. Exercise recovery and source remapping.
+
+- `src/ast/extent_tests.rs`
+- `src/parser/collections_tests.rs`
+- `tests/extents.rs`
+- `tests/it/parse.rs`
+- `tests/origin_collections.rs`
+
+### slate_cases (587 lines)
+
+Needs parse_cases, format, migrate, inline. The test fixture owns this work. Join suite entry and full app, semantics and repository round trips. Check lexer continuation, hygienic lowering and format stability.
+
+- `tests/it/main.rs`
+- `tests/llp1248_slate.rs`
+- `tests/llp1254_ergonomics.rs`
+- `tests/llp1259_ergonomics.rs`
