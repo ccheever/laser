@@ -44,13 +44,35 @@ def run(rung,*args,refusal=None):
             receipt.update(approved=r['lean_approved_sites'],sites=r['lean_total_sites'],residual=len(r['lean_residuals']))
     return p.stdout
 
+def loans():
+    parts=['vendor/base/text','types','reader','writer','envelopes/fields','envelopes/oracle/loans']
+    code='\n'.join((src.parent/(name+'.lsrk')).read_text() for name in parts)
+    (work/'loans.lsrk').write_text(code)
+    run(2,laser,'test','loans.lsrk','--target=native64','--json')
+    assert proof['rungs']['2'][-1]['passed']==3
+    for name,old,new,test in [
+        ('owned','if not text.lent or text.offset','if text.offset','loans'),
+        ('site_tag','as_u32(site.operation)>=PLAN_ENV_OPERATIONS','as_u32(site.operation)>PLAN_ENV_OPERATIONS','loans'),
+        ('page_restore','text: item.query_param): return plan_writer_rollback(edit dst:, mark:)',
+                        'text: item.query_param): return false','loans'),
+        ('prefix','while texts.len>start:', 'while texts.len>start+1:', 'prefix'),
+        ('order_size','if order.len>255 or', 'if order.len>=255 or', 'decl_bounds'),
+        ('write_restore','item:): return true\n\treturn plan_writer_rollback(edit dst:, mark:)',
+                         'item:): return true\n\treturn false','decl_bounds'),
+    ]:
+        assert code.count(old)==1, name
+        path=name+'.lsrk'
+        (work/path).write_text(code.replace(old,new))
+        run(2,laser,'test',path,'--target=native64',refusal=test)
+
 def main():
+    loans()
     run(2,'python3',src/'oracle/harvest.py')
     stream=(work/'cases.json').read_bytes()
     rows=json.loads(stream)
     proof['cases']=dict(total=len(rows),accepted=sum(r['ok'] for r in rows),sha256=hashlib.sha256(stream).hexdigest())
     parts=['vendor/base/'+n for n in ('text','number','digest','json')]
-    parts+=['types','reader','writer','schema/hash']
+    parts+=['types','reader','writer','schema/cursor','schema/hash','schema/json','schema/digest','schema/codec']
     paths=[src.parent/(n+'.lsrk') for n in parts]+[src/n for n in (src/'order').read_text().split()]
     code='\n'.join(re.sub('(?m)^from .* import .*\n','',p.read_text()) for p in paths)
     (work/'env.lsrk').write_text(code)
@@ -58,7 +80,7 @@ def main():
     (work/'replay.lsrk').write_text(code+'\n'+replay)
     run(2,laser,'test','replay.lsrk','--target=native64','--json')
     assert proof['rungs']['2'][-1]['passed']==len(rows)+1
-    sample=run(2,'python3',src/'oracle/embed.py','subset')
+    samples={}
     for key,old,new,test in [
         ('policy','edit dst:, n: policy','edit dst:, n: policy+1','0'),
         ('frame','b"[0, 1];','b"[1, 0];','0'),
@@ -69,10 +91,18 @@ def main():
         ('field','b"Id"','b"ID"','0'),
         ('tail','b"if EXTENDED && extended { "','b"if extended { "','0'),
         ('site','text: b"operation"): width=1','text: b"operation"): width=2','0'),
+        ('authority','origin==served','origin!=served','30'),
+        ('each_limit','each<regions','each<=regions','39'),
+        ('operation_limit','count>256','count>=256','42'),
+        ('operation_over','count>256','count>257','43'),
+        ('extra_member','pos: root, kind: 123)!=20','pos: root, kind: 123)<20','62'),
+        ('retry','if n>output.len: return n','if n>output.len: return 0','full'),
         ('layout','value: offset)','value: offset+1)','full'),
     ]:
         assert code.count(old)==1,(key,code.count(old))
-        variant=code.replace(old,new)+'\n'+(replay if test=='full' else sample)
+        if test not in samples:
+            samples[test]=run(2,'python3',src/'oracle/embed.py',test)
+        variant=code.replace(old,new)+'\n'+samples[test]
         path=key+'.lsrk'
         (work/path).write_text(variant)
         run(2,laser,'test',path,'--target=native64',refusal=test)
@@ -101,7 +131,8 @@ def main():
     proof['files']={'plan/build/account_origin.rs':2,'plan/build/collection.rs':2}
     proof['ok']=True
 
-try:
-    main()
-finally:
-    (src/'evidence.json').write_text(json.dumps(proof,indent=2)+'\n')
+if __name__=='__main__':
+    try:
+        main()
+    finally:
+        (src/'evidence.json').write_text(json.dumps(proof,indent=2)+'\n')

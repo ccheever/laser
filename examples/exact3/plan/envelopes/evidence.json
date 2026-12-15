@@ -7,9 +7,9 @@
       {
         "command": "$LASER verify env.lsrk --lean --target=native64 --json",
         "exit": 0,
-        "approved": 968,
-        "sites": 1332,
-        "residual": 364
+        "approved": 1177,
+        "sites": 1679,
+        "residual": 502
       },
       {
         "command": "$LASER build env.lsrk --target=native64 --release --lean --emit-abi abi --static-lib libenv.a",
@@ -88,6 +88,55 @@
         "command": "$LASER test layout.lsrk --target=native64",
         "exit": 1,
         "rejected": "full"
+      },
+      {
+        "command": "python3 $SRC/oracle/field_vectors.py",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test wire.lsrk --target=native64 --json",
+        "exit": 0,
+        "passed": 1,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ]
+      },
+      {
+        "command": "$LASER test operation.lsrk --target=native64",
+        "exit": 1,
+        "rejected": "wire"
+      },
+      {
+        "command": "$LASER test offset.lsrk --target=native64",
+        "exit": 1,
+        "rejected": "wire"
+      },
+      {
+        "command": "$LASER test ordering.lsrk --target=native64",
+        "exit": 1,
+        "rejected": "wire"
+      },
+      {
+        "command": "$LASER test pointers.lsrk --target=native64",
+        "exit": 1,
+        "rejected": "wire"
+      },
+      {
+        "command": "$LASER test policy_wire.lsrk --target=native64",
+        "exit": 1,
+        "rejected": "wire"
+      },
+      {
+        "command": "$LASER test page_wire.lsrk --target=native64",
+        "exit": 1,
+        "rejected": "wire"
+      },
+      {
+        "command": "$LASER test declaration.lsrk --target=native64",
+        "exit": 1,
+        "rejected": "wire"
       }
     ]
   },
@@ -100,5 +149,9 @@
     "total": 38,
     "accepted": 17,
     "sha256": "d00c1f6cd1fc4f95f2bd68180d0827a2abe665347f2e0428fe54609aacdf1e3a"
+  },
+  "fields": {
+    "count": 426,
+    "sha256": "856d17d29615c76c055ad0ca19a6c8af3ada4c5c21bbb433fd3c172983edf0d5"
   }
 }
