@@ -53,3 +53,43 @@ open traits and callbacks. No K call falls through to Rust.
 arm. All seven native tests and both Wasm traces passed, and the 43
 seeded changes each failed a test. Lean approved 88/251 production
 sites per target. The remaining 163 checks still run.
+
+## Versioned resource and hook slice
+
+[observed] The Rust fixture macro required CARGO_PKG_NAME in the
+standalone recorder. The first clock probe attempted an unavailable
+Hasher.u32 method (E0599). The recorder now queries each registered
+rate and dt from World directly. The three boundary tests yielded
+27 ordered hook, history and release events. A separate input stream
+covers 15 rates and 972 resource actions, including two dereferences
+of one writer, reads held across a write request, writes while frozen,
+restore and stale version handling. The real game checks cached and
+uncached hashes. K compares its resource digest to the Rust encoder
+and hasher, including when a value is absent. The K library also
+preserves the prior freeze state across hook failure. It does not
+execute arbitrary Rust trait implementations.
+
+[observed] The initial release mutation was ambiguous in two places
+(`AssertionError: ('drop', 'pool[at]-=1')`). Targeting the final
+release separately from detachment made the edit unique. All 34
+resource mutations failed tests. The first manual Wasm comparison
+used the staging-only driver with no scratch export and returned
+`TypeError: run is not a function`. Rebuilding with the matching
+drivers passed all three traces. check.sh builds both from source.
+
+## Lending
+
+[observed] Tracing the original three callbacks captured their initial
+and final Value columns. Another 36 traversals used sparse indices,
+reused generations and seeded signed values. The checks cover reading
+an earlier write, nearest distance over current values and a write held
+across a peer read. Both native tests passed on all three builds and
+Wasm agreed. All 12 lending edits failed tests. The K implementation
+of the needed game/store OtherRows behavior is local to lending.lsrk.
+Only Copy columns of one word participate in this port.
+
+[observed] Across the separate group runs, 4,206 transitions and
+traversals matched each arm, with 14 native tests and 89 refused
+edits. The full World library approved 249/476 Lean sites per target.
+The remaining 227 checks stay enabled. The next root check repeats
+the whole group from one scratch directory.
