@@ -70,3 +70,9 @@ pub fn test_llp_reference_fields() -> bool:
 	if not llp_eq(s: b.as_slice().tail(33).take(5),t: b"title"): return false
 	let m=llp_page_row(i: 1,kind: b"heading",level: 2,label: b"",body: b"Heading",find: b"head",edit b: b.as_mut_slice())
 	return m>0 and b[m-1]==0
+
+pub fn test_llp_document_selection() -> bool:
+	if llp_document(file: false,count: 0)!=0: return false
+	if llp_document(file: false,count: 1)!=2: return false
+	if llp_document(file: true,count: 0)!=1: return false
+	return llp_document(file: true,count: 1)==1

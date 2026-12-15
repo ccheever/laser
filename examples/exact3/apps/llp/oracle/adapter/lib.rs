@@ -1,3 +1,5 @@
+mod limits;
+use limits::width;
 pub mod corpus;
 pub mod terminal_links {
     include!(concat!(env!("OUT_DIR"), "/terminal_links.rs"));
@@ -26,7 +28,7 @@ fn output(mut write: impl FnMut(&mut [u8]) -> u32) -> Value {
         if n != 0 {
             return read(&mut &b[..n as usize]);
         }
-        b.resize(b.len() * 2, 0)
+        b.resize(width(b.len() * 2) as usize, 0)
     }
 }
 fn extend(dst: &mut Vec<Value>, v: &Value) {
@@ -45,7 +47,7 @@ fn key(p: &Path) -> Vec<u8> {
 }
 fn remember(paths: &mut Vec<u8>, key: &[u8], size: usize) {
     let n = paths.len();
-    paths.resize(n + size, 0);
+    paths.resize(width(n + size) as usize, 0);
     assert!(k::llp_remember(key, &mut paths[n..]).unwrap())
 }
 fn encoded(v: Vec<Value>) -> Vec<u8> {
@@ -74,7 +76,7 @@ impl LlpReader {
             remember(&mut self.roots, &root_key, (slot >> 32) as usize);
             self.cache.push((entries, paths));
         }
-        slot as u32 as usize
+        limits::low(slot) as usize
     }
     fn request(&mut self, op: u32, asked: &str, filter: &str) -> Value {
         let p = Path::new(asked);
@@ -103,7 +105,7 @@ impl LlpReader {
                     if op == 3 {
                         file = p.is_file();
                     }
-                    if k::llp_document(file, count as u32).unwrap() == 2 {
+                    if k::llp_document(file, width(count)).unwrap() == 2 {
                         path = self.cache[slot].0[0].path.clone();
                     }
                 }
@@ -153,7 +155,7 @@ impl LlpReader {
                         e.path.to_string_lossy().as_bytes(),
                         e.kind.as_bytes(),
                         e.status.as_bytes(),
-                        e.depth as u32,
+                        width(e.depth),
                         pos == Some(i as usize),
                         ranks[i as usize],
                         b,
@@ -165,7 +167,7 @@ impl LlpReader {
             return output(|b| {
                 k::llp_results(
                     root.to_string_lossy().as_bytes(),
-                    entries.len() as u32,
+                    width(entries.len()),
                     n,
                     &rows,
                     b,
@@ -175,7 +177,7 @@ impl LlpReader {
         }
         let filename = path.to_string_lossy();
         let neighbors =
-            k::llp_neighbors(pos.unwrap_or(usize::MAX) as u32, entries.len() as u32).unwrap();
+            k::llp_neighbors(pos.map(width).unwrap_or(u32::MAX), width(entries.len())).unwrap();
         let get = |i: u32| {
             entries
                 .get(i as usize)
@@ -184,7 +186,7 @@ impl LlpReader {
         };
         let (mut rows, mut outline, mut marks, mut links) = (vec![], vec![], vec![], vec![]);
         for (kind, level, label, body) in blocks(&s) {
-            let i = rows.len() as u32;
+            let i = width(rows.len());
             let Value::Record(row) = output(|b| {
                 k::llp_page_row(
                     i,
@@ -228,7 +230,7 @@ impl LlpReader {
                 };
                 links.push(output(|b| {
                     k::llp_reference(
-                        links.len() as u32,
+                        width(links.len()),
                         i,
                         text.as_bytes(),
                         href.as_bytes(),
@@ -246,7 +248,7 @@ impl LlpReader {
             .file_name()
             .and_then(|x| x.to_str())
             .unwrap_or("Document");
-        let hits = marks.len() as u32;
+        let hits = width(marks.len());
         let [rows, outline, marks, links] = [rows, outline, marks, links].map(encoded);
         output(|b| {
             k::llp_page(
@@ -259,8 +261,8 @@ impl LlpReader {
                 &outline,
                 &marks,
                 &links,
-                get((neighbors >> 32) as u32).as_bytes(),
-                get(neighbors as u32).as_bytes(),
+                get(u32::try_from(neighbors >> 32).unwrap()).as_bytes(),
+                get(limits::low(neighbors)).as_bytes(),
                 hits,
                 b,
             )
@@ -287,12 +289,16 @@ fn blocks(s: &str) -> Vec<(String, u32, String, String)> {
     let mut result = vec![];
     for (tag, label, body) in markdown::segments(s) {
         let mut widths = vec![0; body.len() + 1];
-        let mut b = vec![0; 256 + 40 * body.len() + label.len()];
+        let mut b = vec![
+            0;
+            (256 + 40 * width(body.len()) as usize + width(label.len()) as usize)
+                .min(1 << 20)
+        ];
         loop {
             let n =
                 k::llp_blocks(tag, label.as_bytes(), body.as_bytes(), &mut widths, &mut b).unwrap();
             if n == 0 {
-                b.resize(b.len() * 2, 0);
+                b.resize(width(b.len() * 2) as usize, 0);
                 continue;
             }
             let Value::List(items) = read(&mut &b[..n as usize]) else {

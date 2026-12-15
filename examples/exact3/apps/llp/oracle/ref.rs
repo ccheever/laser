@@ -204,11 +204,11 @@ fn catalog() {
             encode(&r[j], &mut b);
             esc(&b)
         };
-        let prev = if i == 0 { u32::MAX } else { i as u32 - 1 };
+        let prev = if i == 0 { u32::MAX } else { u32::try_from(i).unwrap() - 1 };
         let next = if i + 1 == entries.len() {
             u32::MAX
         } else {
-            i as u32 + 1
+            u32::try_from(i).unwrap() + 1
         };
         assert_eq!(
             r[12].as_str().unwrap(),
