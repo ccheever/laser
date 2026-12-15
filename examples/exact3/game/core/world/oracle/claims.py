@@ -96,6 +96,10 @@ for name in ('scratch', 'scratch_boundaries'):
 if 'computed_scratch_hashes' in proof['2']:
     changes['tests/scratch.rs'] = ('oracle/proof/replay.lsrk oracle/proof/games.lsrk dense/digest.lsrk',
         'K executes Example and Delay proof steps, recomputes all three hashes and checks keys. Rust supplies generic Sim operations. The exact attribution ignore remains.')
+if 'scratch_restore' in proof['2']:
+    paths, notes = changes['tests/scratch.rs']
+    changes['tests/scratch.rs'] = (paths + ' oracle/scratch_restore/replay.lsrk',
+        notes.replace('Rust supplies', 'K writes and loads Example and rewinds its checkpoint. Rust supplies'))
 if 'resource_refusals' in proof['2']:
     paths, notes = changes['src/resources.rs']
     changes['src/resources.rs'] = (paths + ' resource_text.lsrk', notes + ' K formats access refusals.')

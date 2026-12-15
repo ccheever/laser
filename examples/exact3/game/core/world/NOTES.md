@@ -708,3 +708,17 @@ Twelve targeted edits failed. The standalone joined build approved
 The bypass control ran 25 tests and retained one upstream ignore.
 All 41 omission probes failed their tests. The original boundary
 hook that attempts a write reached the new diagnostic call first.
+
+The automatic resource_text sweep refused all 44 edits with no timeout.
+The revised emission check repeated its two three-arm tests, 1,000
+Wasm bytes and 14 targeted mutations.
+
+## Separate games, load and checkpoint
+
+The first scratch restore Wasm build failed the Lean cutpoint check
+at gc_example_restore, with 861 of 1,427 approved. Binding the field
+as a local left the same failure. Separating the forward and rewind
+loops and sharing the hash comparison passed with 884 of 1,436.
+The original Rust control passed and the K replay matched its 492
+save bytes and 27 hashes on the three native arms and Wasm. Ten
+Wasm edits reached their expected byte or history comparisons.
