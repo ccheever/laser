@@ -8,7 +8,7 @@ Merge 95645d51d brought state, windows, fields, native and snapshot.
 Merge d45a2a5d3 updated all five groups.
 The requests in NOTES.md need no changes to the shared declarations. Neither lead group is marked done.
 
-## Coverage by highest rung at 9a723f226
+## Coverage by highest rung at aa1a78cb3
 
 | Rung | Files | Rust lines | Scope |
 | --- | ---: | ---: | --- |
@@ -24,6 +24,29 @@ one coverage row per path, including the lead's engine subdirectory.
 The root coverage.csv contains the four paint paths. Partial counts
 include lines still implemented in Rust. Thirteen group directories
 remain absent.
+
+## Latest integration at aa1a78cb3
+
+The only incoming change affected fields reporting and its mutation
+results. No layout or ledger changed. The 99-input build before the new
+launch continuation had 6,683 approved sites and 7,377 residual sites
+per target. The older 123-input adapter reproduced 302 engine
+observations, passed all 41 worker tests and 89 library tests with
+four ignored, and failed at the same stock contract fixture.
+
+The launch continuation at 31c804df5 passed 19 tests on each native
+arm and Wasm. Its 307 observations matched Rust, with 78 targeted
+faults refused. The next 96 cases count posted-event queries through
+a custom engine. All 403 observations matched at 93ce14fae. Each
+native arm and Wasm passed 21 tests and the five new ordering faults
+were refused. These are isolated tests with different source hashes.
+See engine/oracle/launch-comparison.json and reads-comparison.json.
+
+The joined graph now includes core-route declaration resolution and a
+native measurement gate. The URL and measurement fixtures have 24
+and 634 stock cases. Their runtime checks are pending. The measurement
+fixture provides synthetic displayed-target, scene and layout peers.
+It does not exercise the whole native application product.
 
 ## Compiler 2f0700f0 and merge 9a723f226
 

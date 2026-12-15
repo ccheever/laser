@@ -49,10 +49,15 @@ are listed in PLAN.md and GROUPS.tsv.
 
 * lib.rs still needs the plan admission and boot implementations, router,
   persistent session and generation, event payloads, due work, reply
-  authorities, publication, scene and turn log. The new K scheduler calls
+  authorities, publication, scene and turn log. K chooses the order of navigation, boot, projection and refusal,
+  with layout handoff before a refused projection enters the journal.
+  The new K scheduler calls
   the corresponding Rust operations in the scratch overlay. The saved-image
   state machine leaves decoding and resource conformance to core-plan.
   The cold and repeated takes in the adapter also require its real store.
+* The native-only widget method still needs the input group's displayed
+  target and the plan's session layout setter. The private fixture models
+  those calls and compares the intervening measurement decisions.
 * lifecycle.rs schedules approved event and resize operations. K now checks posted
   viewport dimensions and font size. The bridge supplies the concrete publisher, clock turn
   scanning, typed SessionRecord projection and reply stamps. The state, viewport, input,
