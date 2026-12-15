@@ -1,0 +1,3 @@
+pub record CliPayload:
+	start: u32
+	size: u32

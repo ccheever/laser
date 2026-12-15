@@ -1,5 +1,9 @@
 # Contract CLI assertion study
 
+The sections through the update 4 replay form a development log.
+The independent audit follow-up and [evidence](evidence.json) record
+the current check.
+
 ## Route segments
 
 The minimal public fixture uses the invalid list in
@@ -8,7 +12,7 @@ checks the diagnostic ID for each of those sources. The segment answer
 comes from the original private validator, included verbatim at build
 time in the oracle alone. The extra vectors cover byte-class boundaries,
 UTF-8 refusal, precedence, URL dot forms and a deterministic LCG stream.
-The segment cases precede the separate page publication tests.
+The segment cases run independently of the page publication tests.
 
 The validator borrows bytes and returns a scalar status. Base snapshot
 006 supplies base_validate. A preliminary separator scan with a deferred
@@ -20,8 +24,8 @@ the index after an encoded dot. These remain checked at runtime.
 
 [Raw pairs](baseline.json) cover 410,000 calls per sample including
 validation. Checksums all equal 734000. Across five pairs,
-median wall times were 38.53 ms in Rust and 18.93 ms in K. Observed
-ranges were 26.41–44.01 ms and 17.63–26.27 ms. Peak process RSS was
+median wall times were 27.75 ms in Rust and 14.15 ms in K. Observed
+ranges were 18.51–33.69 ms and 8.89–18.56 ms. Peak process RSS was
 9,216 KiB for all Rust runs and 9,216–9,984 KiB for K, including
 startup and fixture compilation. This measures only the segment
 validator on a busy shared host. The first link attempt using
@@ -205,8 +209,7 @@ reference checks. The group remains partial on rung 2.
 
 ## Compiler update 4 audit
 
-The integration branch and active environment select 9d7587d8. The
-silent findings inventory for contract/cli lists three unchecked
+The update 4 silent findings inventory for contract/cli lists three unchecked
 invariants and 110 false alarms. No such invariant occurs in this
 group's joined source. The duplicate scan is clean and the join has
 no signed i64 slice, arena export, large Wasm frame or arithmetic on
@@ -306,7 +309,7 @@ The rendered bytes and the special IEEE-754 failure explanation must
 match exactly. The new value and turn entry points return decisions
 or text. None publishes a platform libm result.
 
-The latest native run completed a million iterations with 32,259
+The update 4 native run completed a million iterations with 32,259
 deliberately short writes. Disabling each of 31 generated K bindings
 in turn made that run's short control fail. Each negative control
 requires its own early-return marker and a panic. The logs show that
@@ -327,7 +330,7 @@ each assigned Rust path. A search across the port found no duplicate
 coverage rows. The four isolated probes deliberately fail name
 resolution. No unbound calls occur in the production join.
 
-## Current integration comparison
+## Update 4 integration comparison
 
 Both offline unmodified suites exited 101. Stock and adapted each
 passed 2,275 Contract tests and all 19 exact-agent-mcp tests, with
@@ -347,7 +350,7 @@ such as an unrepresented border radius style alternative. These are
 observed symptoms and remain outside the three editable source modules.
 The stock failure prevents an integrated pass.
 
-## Final replay and mutation counts
+## Update 4 replay and mutation counts
 
 The Rust harvest reproduced 856 committed rows. The final joined
 replay passed 865/865 on optimized native, ASan/UBSan and Pilot.
@@ -368,3 +371,68 @@ page, flow and turn audits exercised the new families. The recorded
 commands operated on the same implementation bytes and pins. The
 default check rebuilds and runs all phases on the final corpus and
 keeps both Cargo failures visible.
+
+## Independent audit follow-up
+
+The compiler selected by the environment had advanced to update 5.
+The generator retains its original seed to make the stream reproducible.
+The [audit response](AUDIT-RESPONSE.md) explains the independent
+reviewer's hash collision, the runtime controls and the repository
+gate. The additional fixtures increase the corpus by 61 rows.
+
+* Six path claims enter both `/p/ek` and `/p/e0`, then repeat both
+  through folded aliases and across route owners. Every 31st generated
+  iteration also tests a six-claim chain. A prefix search through
+  0–255 and 36 suffixes finds 76 pairs in matching buckets.
+* Forty-nine rows cover matching and reference collection. A match can
+  be a bare name, an unqualified or qualified member, an API or a
+  qualified endpoint. The original CLI matched an unqualified API by
+  its API name. Matching only the leaf would answer the wrong query.
+  K compares the owner and dot in place. For reference collection K
+  checks event bounds and UTF-8 before sorting offsets by identifier
+  bytes and copying each distinct name once. The oracle includes the
+  original private collector and compares the resulting names and order.
+  Rust walks syntax and passes tagged events. It still finds callers
+  and builds the JSON result.
+* Six synthetic field selections cover absent, pure, external, repeated and
+  multi-row fields. The lowerer's selector keeps only the first
+  `pages` attribute of a row and drops that row when the field is
+  external. A Rust set tracks the first `pages` field per row in these
+  vectors. The adapted Cargo tests compare real checked-file cases. The selected
+  ordinals determine whether to request compiled code and which source
+  loans to use. The lowerer's public Rust API still accepts the entire
+  checked file, so it repeats selection while compiling the plan.
+  The vendored K slices come from `contract/lower/foundation/bytes.lsrk`
+  and `contract/lower/expressions/asserts.lsrk`.
+
+No compiler limit prevented these changes. The remaining production
+interfaces are described in [the probes](repro/README.md). The group
+requires no modification of the shared K schema. No coverage row takes
+credit for Rust serde, evaluator execution or an unvisited driver test.
+
+
+## Runtime observations
+
+All 21 bindings reached in the full adapted suite were also observed
+in passing tests. The initial six focused tests reached 20. The seventh
+case, the static data workspace policy and provenance test, reaches the
+derive cache. All seven passed in isolation and each binding omission
+made a passing test fail. The check now rejects any observed binding
+without a focused omission. The other 13 exports are tested through
+the differential driver. Some run inside K without crossing a second
+Rust FFI boundary. No direct Cargo call is claimed for them.
+
+The only changed first line among the 116 panic reports was the
+elapsed time for the worst-case write budget. Both exceeded the budget,
+with 12.142509 ms on stock and 10.144601 ms on the adapted run.
+The adapted build reported an unused icu_casemap dependency.
+
+## Assigned integration cases on update 6
+
+Each named test in `static_data_pages.rs` now runs in its own adapted
+process with a fresh post-FFI record. Six cases reach the group. Four
+cannot qualify as replayed through this adapter. The JSON-pointer and
+path-validation tests stop before this group's passes, the syntax test
+calls the CST parser and formatter directly, and the editor test uses
+other providers. The case names and actual binding sets are in the
+suite report. The test file remains untouched at rung 0.
