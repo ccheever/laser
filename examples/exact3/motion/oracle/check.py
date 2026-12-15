@@ -296,19 +296,7 @@ def replay(body):
              digest(shutil.which("clang")),digest(shutil.which("llvm-ar") or shutil.which("ar"))]
     stage["mutation_context"]=context
     stage["resumed"]={}
-    from isolated import assemble, isolate
-    groups={
-        "color_css":"color", "animation_schedule":"animation", "engine_index":"engine",
-        "engine_first_frame":"engine_clock", "engine_schedule":"engine_clock",
-        "engine_timeline":"engine_animate", "engine_path":"engine_played",
-        "gesture_mod":"gesture_types", "gesture_arena_step":"gesture_arena_mod",
-        "gesture_reorder_a11y":"gesture_reorder_mod", "gesture_reorder_helpers":"gesture_reorder_mod",
-    }
-    def suite(row):
-        entry,label=row[:2]
-        if (entry,label) in (("gesture_arena_mod","hypot"),("gesture_arena_step","tangent")):
-            return "platform"
-        return groups.get(entry,entry)
+    from isolated import assemble, isolate, suite
     focused={key:isolate(cases[key]) for key in sorted(set(map(suite,mutations)))}
     stage["controls"]={}
     def control(key):
@@ -566,7 +554,10 @@ def integrate():
         dest.write_text(impl)
     from exports import exports
     root=base/"motion/src/lib.rs"
-    public,aliases=exports(root.read_text(),module_paths.values(),re.findall(r"^(?:pub )?(?:fn|sum|record|const) (\w+)",(d/"motion.lsrk").read_text(),re.M))
+    # Check the exact generated module graph, including shared record aliases.
+    compiled="\n".join((d/name).read_text() for name in report["rung1"]["module_sha256"])
+    symbols=re.findall(r"^(?:pub )?(?:fn|sum|record|const) (\w+)",compiled,re.M)
+    public,aliases=exports(root.read_text(),module_paths.values(),symbols)
     root.write_text((adapt/"lib.rs").read_text().replace("// EXPORTS",public))
     flags=f"-Ldependency={abi} --extern=laser_motion={abi}/liblaser_motion.rlib"
     env={"RUSTFLAGS":flags,"RUSTDOCFLAGS":flags}

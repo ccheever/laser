@@ -613,3 +613,14 @@ gesture_runtime	cancelNode	return 0x070504	return 0x060504
 gesture_arena_step	tangent	base_tan(f64_to_bits(angle))	base_sin(f64_to_bits(angle))
 gesture_arena_mod	hypot	base_hypot(x: f64_to_bits(dx)	base_hypot(x: f64_to_bits(0.0)
 engine_clock	negative_zero	return f64_from_bits(base_rem_euclid	return 0.0+f64_from_bits(base_rem_euclid
+engine	defer	if wait:	if false:
+engine_first_frame	zero_tie	if x<y or x!=x: return y	if x<=y or x!=x: return y
+engine_played	unobserved	if not observed: return MOTION_ENGINE_UNPLAY	if false: return MOTION_ENGINE_UNPLAY
+engine_schedule	pending_run	if pending: return now	if false: return now
+gesture_arena_step	distant_tap	if kind==0 and a[r+31]>0 and a[r+32]!=0:	if kind==0 and a[r+31]>0 and a[r+32]==0:
+gesture_arena_step	minimum_pinch	if geom.z>=MOTION_GESTURE_TYPES_MIN_PINCH_SPAN:	if geom.z>MOTION_GESTURE_TYPES_MIN_PINCH_SPAN:
+gesture_program	narrow_clamp	if r>b[2] and v<r:	if r>b[2] or v<r:
+property	css_alias	if p>=MOTION_PROPERTY_SLOTS: return MotionSpan(first: 0, count: 0)	if false: return MotionSpan(first: 0, count: 0)
+types	invalid_tag	const MOTION_INVALID: u32=2	const MOTION_INVALID: u32=1
+types	stale_tag	const MOTION_STALE: u32=3	const MOTION_STALE: u32=2
+engine_first_frame	zero_sign	if y==0.0 and f64_to_bits(x)==0x8000000000000000	if y!=0.0 and f64_to_bits(x)==0x8000000000000000

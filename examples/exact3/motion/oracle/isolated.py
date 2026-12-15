@@ -7,6 +7,21 @@ replay and check its counts before allowing any failure to count.
 from pathlib import Path
 import re
 
+def suite(row):
+    groups={
+        "types":"path", "wasm_runtime":"velocity",
+        "color_css":"color", "animation_schedule":"animation", "engine_index":"engine",
+        "engine_first_frame":"engine_clock", "engine_schedule":"engine_clock",
+        "engine_timeline":"engine_animate", "engine_path":"engine_played",
+        "gesture_mod":"gesture_types", "gesture_arena_step":"gesture_arena_mod",
+        "gesture_reorder_a11y":"gesture_reorder_mod", "gesture_reorder_helpers":"gesture_reorder_mod",
+    }
+    entry,label=row[:2]
+    if (entry,label) in (("gesture_arena_mod","hypot"),("gesture_arena_step","tangent")):
+        return "platform"
+    return groups.get(entry,entry)
+
+
 def isolate(case):
     parts=[]
     functions={}

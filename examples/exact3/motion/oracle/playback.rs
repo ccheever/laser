@@ -217,6 +217,30 @@ mod playback_probe {
     }
     #[test]
     fn seeded_boundaries() {
+        for (now, shown) in [(-0., 0.), (0., -0.), (-0., -0.), (0., 0.)] {
+            let mut e = Engine::new();
+            e.now = now;
+            e.shown = shown;
+            e.capture_set_start_on_frame(true, 0.).unwrap();
+        }
+        let mut waiting = Engine::new();
+        waiting.capture_set_start_on_frame(true, 0.).unwrap();
+        waiting
+            .set_transitions(1, crate::Transitions::parse("opacity 1s 0.2s").unwrap())
+            .unwrap();
+        for x in [0., 1.] {
+            waiting
+                .observe(crate::Change {
+                    node: 1,
+                    property: Property::Opacity,
+                    value: Value::scalar(x),
+                    velocity: None,
+                })
+                .unwrap();
+        }
+        waiting.capture_next_change();
+        waiting.capture_present_frame(0.25).unwrap();
+        waiting.capture_next_change();
         let mut seed = 310877u64;
         let mut rand = || {
             seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
