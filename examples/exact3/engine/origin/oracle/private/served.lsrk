@@ -1,0 +1,36 @@
+@export_abi
+pub fn test_eo_flight() -> bool:
+	var smalls: FixedArray[u64, 8]=fixed_new()
+	var s: FixedArray[u64, 9]=fixed_new()
+	if eo_source(edit state: smalls.as_mut_slice(), event: 1, value: 7, paged: false)!=0: return false
+	if eo_source(edit state: s.as_mut_slice(), event: 5, value: 0, paged: false)!=1: return false
+	if eo_source(edit state: s.as_mut_slice(), event: 1, value: 7, paged: false)!=7: return false
+	if eo_source(edit state: s.as_mut_slice(), event: 2, value: 0, paged: false)!=1: return false
+	if eo_source(edit state: s.as_mut_slice(), event: 2, value: 0, paged: false)!=0: return false
+	if eo_source(edit state: s.as_mut_slice(), event: 5, value: 8, paged: false)!=1: return false
+	if eo_source(edit state: s.as_mut_slice(), event: 5, value: 7, paged: false)!=0: return false
+	if eo_source(edit state: s.as_mut_slice(), event: 3, value: 0, paged: false)!=7: return false
+	if eo_source(edit state: s.as_mut_slice(), event: 5, value: 7, paged: false)!=5: return false
+	if eo_source(edit state: s.as_mut_slice(), event: 4, value: 0, paged: false)!=7: return false
+	if eo_source(edit state: s.as_mut_slice(), event: 3, value: 0, paged: false)!=0: return false
+	if eo_source(edit state: s.as_mut_slice(), event: 4, value: 0, paged: false)!=0: return false
+	if eo_source(edit state: s.as_mut_slice(), event: 1, value: 9, paged: false)!=9: return false
+	if eo_source(edit state: s.as_mut_slice(), event: 6, value: 0, paged: false)!=1: return false
+	if eo_source(edit state: s.as_mut_slice(), event: 5, value: 9, paged: false)!=3: return false
+	if eo_source(edit state: s.as_mut_slice(), event: 7, value: 0, paged: false)!=1: return false
+	if eo_source(edit state: s.as_mut_slice(), event: 3, value: 0, paged: false)!=0: return false
+	if eo_unstored_replies(s.as_slice())!=1: return false
+	if eo_source(edit state: s.as_mut_slice(), event: 8, value: 3, paged: false)!=1: return false
+	if eo_source(edit state: s.as_mut_slice(), event: 8, value: 3, paged: false)!=0: return false
+	if eo_unstored_replies(s.as_slice())!=1 or s[6]!=2 or s[7]!=1 or s[8]!=3: return false
+	if eo_source(edit state: s.as_mut_slice(), event: 9, value: 0, paged: false)!=1: return false
+	if eo_source(edit state: s.as_mut_slice(), event: 9, value: 0, paged: false)!=0: return false
+	if eo_source(edit state: s.as_mut_slice(), event: 7, value: 0, paged: true)!=1: return false
+	if eo_source(edit state: s.as_mut_slice(), event: 3, value: 0, paged: true)!=0: return false
+	return eo_unstored_replies(s.as_slice())==0
+
+@export_abi
+pub fn test_eo_key_bounds() -> bool:
+	if not eo_inexact(-9007199254740992) or not eo_inexact(9007199254740992): return false
+	if eo_inexact(-9007199254740991) or eo_inexact(9007199254740991): return false
+	return not eo_http_ok(199) and eo_http_ok(200) and eo_http_ok(299) and not eo_http_ok(300)

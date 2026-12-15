@@ -3,7 +3,7 @@ import re
 def joined():
     files=["vendor/base/text","vendor/base/radix","vendor/kernel/style/words"]+["vendor/num/"+x for x in "records decimal writer lib digits text utf8".split()]
     files+="types lib text xml natural vendor/base/order vendor/base/table css values vendor/base/fields vendor/base/number schema lower cascade attribute diagnostics".split()
-    # Wasm takes one module. Resolve the number import once in this join.
+    # Keep one source order for native, Wasm, and the mutation copies.
     code = "\n".join(line for x in files for line in Path(x+".lsrk").read_text().split("\n")
                      if not line.startswith(('from "fields.lsrk" import ', 'from "base_text.lsrk" import ')))
     names = re.findall(r"(?m)^(?:pub )?(?:fn|const|record|sum|owner) +(\w+)",code)
@@ -35,7 +35,7 @@ def make_cases(log=None):
             vectors = vector_path(tag).read_text().splitlines()
         else:
             vectors = re.findall(tag+r" ([^\n]*)",log)
-            vector_path(tag).write_text("\n".join(vectors)+"\n")
+            assert vectors==vector_path(tag).read_text().splitlines(), f"Rust {tag} vectors differ from committed inputs or results"
         counts[tag]=len(vectors)
         assert vectors
         for i,row in enumerate(vectors):

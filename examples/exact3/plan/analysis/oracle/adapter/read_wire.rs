@@ -2,7 +2,7 @@ pub(super) fn all(p: &Plan) -> Vec<u8> {
     let mut codes = vec![];
     p.each_code(&mut |c| codes.push(c));
     let handlers = (0..p.handlers.len())
-        .map(|i| HandlersId(i as u32))
+        .map(|i| HandlersId(u32::try_from(i).unwrap()))
         .collect::<Vec<_>>();
     super::wire::selected(p, 0, &codes, &handlers)
 }
@@ -11,7 +11,7 @@ pub(super) fn pair(b: &mut Vec<u8>, name: &str, op: Opcode, c: &Constant) {
         FIELDS
             .iter()
             .position(|v| *v == name)
-            .map_or(255, |i| i as u8),
+            .map_or(255, |i| u8::try_from(i).unwrap()),
     );
     b.push(op as u8);
     match c {
@@ -27,7 +27,7 @@ pub(super) fn pair(b: &mut Vec<u8>, name: &str, op: Opcode, c: &Constant) {
     }
 }
 pub(super) fn request(b: &[u8], arg: &[u8]) -> Vec<u8> {
-    let mut s = (b.len() as u32).to_le_bytes().to_vec();
+    let mut s = (u32::try_from(b.len()).unwrap()).to_le_bytes().to_vec();
     s.extend(b);
     s.extend(arg);
     s

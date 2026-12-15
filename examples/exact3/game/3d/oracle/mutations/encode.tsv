@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+values/encode.lsrk	6	1	<	<=	refused	2	return (bits&0x7fffffff)<0x7f800000
+values/encode.lsrk	9	1	or	and	refused	3	return bits<0x7f800000 or bits==0x80000000
+values/encode.lsrk	9	1	<	<=	refused	2	return bits<0x7f800000 or bits==0x80000000
+values/encode.lsrk	15	1	or	and	refused	3	if not g3_values_finite(dx) or not g3_values_finite(dy) or not g3_values_finite(dz): return false
+values/encode.lsrk	15	1	not	(removed)	refused	2	if not g3_values_finite(dx) or not g3_values_finite(dy) or not g3_values_finite(dz): return false
+values/encode.lsrk	15	1	or	and	refused	3	if not g3_values_finite(dx) or not g3_values_finite(dy) or not g3_values_finite(dz): return false
+values/encode.lsrk	17	1	not g3_values_nonnegative(r) or not g3_values_nonnegative(g) or not g3_values_nonnegative(b)	false	refused	2	if not g3_values_nonnegative(r) or not g3_values_nonnegative(g) or not g3_values_nonnegative(b): return false
+values/encode.lsrk	17	1	or	and	refused	2	if not g3_values_nonnegative(r) or not g3_values_nonnegative(g) or not g3_values_nonnegative(b): return false
+values/encode.lsrk	23	1	>	>=	refused	2	return gm_v3_dot(a: v, b: v)>zero
+values/encode.lsrk	35	1	false	true	refused	2	if not g3_values_nonnegative(env.zenith_r) or not g3_values_nonnegative(env.zenith_g) or not g3_values_nonnegative(env.zenith_b): return false
+values/encode.lsrk	35	1	not	(removed)	refused	2	if not g3_values_nonnegative(env.zenith_r) or not g3_values_nonnegative(env.zenith_g) or not g3_values_nonnegative(env.zenith_b): return false
+values/encode.lsrk	36	1	not g3_values_nonnegative(env.horizon_r) or not g3_values_nonnegative(env.horizon_g) or not g3_values_nonnegative(env.horizon_b)	false	refused	2	if not g3_values_nonnegative(env.horizon_r) or not g3_values_nonnegative(env.horizon_g) or not g3_values_nonnegative(env.horizon_b): return false
+values/encode.lsrk	36	1	not g3_values_nonnegative(env.horizon_r) or not g3_values_nonnegative(env.horizon_g) or not g3_values_nonnegative(env.horizon_b)	true	refused	3	if not g3_values_nonnegative(env.horizon_r) or not g3_values_nonnegative(env.horizon_g) or not g3_values_nonnegative(env.horizon_b): return false
+values/encode.lsrk	37	1	not g3_values_nonnegative(env.ground_r) or not g3_values_nonnegative(env.ground_g) or not g3_values_nonnegative(env.ground_b)	false	refused	3	if not g3_values_nonnegative(env.ground_r) or not g3_values_nonnegative(env.ground_g) or not g3_values_nonnegative(env.ground_b): return false
+values/encode.lsrk	37	1	or	and	refused	3	if not g3_values_nonnegative(env.ground_r) or not g3_values_nonnegative(env.ground_g) or not g3_values_nonnegative(env.ground_b): return false
+values/encode.lsrk	38	1	not g3_values_nonnegative(env.sun_disc) or not g3_values_nonnegative(env.ambient)	true	refused	3	if not g3_values_nonnegative(env.sun_disc) or not g3_values_nonnegative(env.ambient): return false
+values/encode.lsrk	38	1	not	(removed)	refused	2	if not g3_values_nonnegative(env.sun_disc) or not g3_values_nonnegative(env.ambient): return false
+values/encode.lsrk	39	1	and	or	refused	2	return g3_values_nonnegative(env.density) and g3_values_nonnegative(env.falloff) and g3_values_finite(env.base)
+values/encode.lsrk	43	1	false	true	refused	2	if not g3_values_unit(m.base_r) or not g3_values_unit(m.base_g) or not g3_values_unit(m.base_b) or not g3_values_unit(m.base_a): return false
+values/encode.lsrk	43	1	not	(removed)	refused	2	if not g3_values_unit(m.base_r) or not g3_values_unit(m.base_g) or not g3_values_unit(m.base_b) or not g3_values_unit(m.base_a): return false
+values/encode.lsrk	43	1	or	and	refused	2	if not g3_values_unit(m.base_r) or not g3_values_unit(m.base_g) or not g3_values_unit(m.base_b) or not g3_values_unit(m.base_a): return false
+values/encode.lsrk	43	1	or	and	refused	2	if not g3_values_unit(m.base_r) or not g3_values_unit(m.base_g) or not g3_values_unit(m.base_b) or not g3_values_unit(m.base_a): return false
+values/encode.lsrk	44	1	or	and	refused	2	if not g3_values_unit(m.metallic) or not g3_values_unit(m.roughness) or not g3_values_unit(m.clearcoat) or not g3_values_unit(cutoff): return false
+values/encode.lsrk	44	1	or	and	refused	3	if not g3_values_unit(m.metallic) or not g3_values_unit(m.roughness) or not g3_values_unit(m.clearcoat) or not g3_values_unit(cutoff): return false
+values/encode.lsrk	44	1	not g3_values_unit(m.metallic) or not g3_values_unit(m.roughness) or not g3_values_unit(m.clearcoat) or not g3_values_unit(cutoff)	true	refused	3	if not g3_values_unit(m.metallic) or not g3_values_unit(m.roughness) or not g3_values_unit(m.clearcoat) or not g3_values_unit(cutoff): return false
+values/encode.lsrk	45	1	or	and	refused	2	if not g3_values_unit(m.pattern_strength) or not g3_values_unit(m.translucency): return false
+values/encode.lsrk	45	1	false	true	refused	3	if not g3_values_unit(m.pattern_strength) or not g3_values_unit(m.translucency): return false
+values/encode.lsrk	45	1	not	(removed)	refused	3	if not g3_values_unit(m.pattern_strength) or not g3_values_unit(m.translucency): return false
+values/encode.lsrk	45	1	not g3_values_unit(m.pattern_strength) or not g3_values_unit(m.translucency)	true	refused	3	if not g3_values_unit(m.pattern_strength) or not g3_values_unit(m.translucency): return false
+values/encode.lsrk	46	1	false	true	refused	2	if m.pattern_scale==0 or m.pattern_scale>=0x7f800000: return false
+values/encode.lsrk	54	1	v>high	true	refused	2	if v>high: return as_u32(f64_to_i32_sat(f32_to_f64(high)))
+values/encode.lsrk	67	1	!=	==	refused	3	if pat!=0:
+values/encode.lsrk	67	1	pat!=0	true	refused	3	if pat!=0:
+values/encode.lsrk	77	1	!=	==	refused	3	if slots.len!=32 or dst.len<G3_PAYLOAD: return false
+values/encode.lsrk	77	1	slots.len!=32 or dst.len<G3_PAYLOAD	true	refused	2	if slots.len!=32 or dst.len<G3_PAYLOAD: return false
+values/encode.lsrk	77	1	or	and	refused	2	if slots.len!=32 or dst.len<G3_PAYLOAD: return false
+values/encode.lsrk	77	1	false	true	refused	2	if slots.len!=32 or dst.len<G3_PAYLOAD: return false
+values/encode.lsrk	101	1	m.receives==0	false	refused	2	if m.receives==0: slots[10]=0x3f800000
+values/encode.lsrk	101	1	==	!=	refused	2	if m.receives==0: slots[10]=0x3f800000
+values/encode.lsrk	101	1	m.receives==0	true	refused	2	if m.receives==0: slots[10]=0x3f800000

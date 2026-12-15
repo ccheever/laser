@@ -53,46 +53,46 @@ checksum.lsrk	23	3	8	7	refused
 checksum.lsrk	23	3	4	5	refused
 checksum.lsrk	28	1	castagnoli	false	refused
 checksum.lsrk	28	1	castagnoli	true	refused
+codec.lsrk	6	1	s.len>dst.len/2	false	refused
 codec.lsrk	6	1	>	>=	refused
+codec.lsrk	7	1	<	<=	refused
 codec.lsrk	15	1	x>=48 and x<=57	true	refused
-codec.lsrk	15	1	>=	>	refused
 codec.lsrk	15	1	x>=48 and x<=57	false	refused
-codec.lsrk	17	1	y>=97 and y<=102	true	refused
+codec.lsrk	17	1	and	or	refused
+codec.lsrk	24	1	n>dst.len	false	refused
 codec.lsrk	24	1	>	>=	refused
-codec.lsrk	25	1	<	<=	refused
-codec.lsrk	28	1	or	and	refused
-codec.lsrk	28	1	a>=16 or b>=16	false	refused
-codec.lsrk	35	1	>	>=	refused
-codec.lsrk	35	1	n>as_u64(dst.len/4)	false	refused
-codec.lsrk	42	1	>=	>	refused
-codec.lsrk	48	1	>=	>	refused
+codec.lsrk	29	1	>=	>	refused
+codec.lsrk	29	1	a>=16 or b>=16	true	refused
+codec.lsrk	36	1	>	>=	refused
+codec.lsrk	44	1	left>=3	false	refused
+codec.lsrk	44	1	>=	>	refused
 codec.lsrk	49	1	>=	>	refused
-codec.lsrk	49	1	left>=3	true	refused
-codec.lsrk	54	1	c>=65 and c<=90	true	refused
-codec.lsrk	54	1	>=	>	refused
-codec.lsrk	54	1	c>=65 and c<=90	false	refused
-codec.lsrk	54	1	and	or	refused
+codec.lsrk	49	1	left>=2	false	refused
+codec.lsrk	50	1	left>=3	true	refused
+codec.lsrk	50	1	>=	>	refused
+codec.lsrk	55	1	<=	<	refused
+codec.lsrk	55	1	and	or	refused
 codec.lsrk	55	1	>=	>	refused
-codec.lsrk	63	1	s.len%4!=0	false	refused
-codec.lsrk	63	1	s.len%4!=0	true	refused
-codec.lsrk	67	1	s[s.len-1]==61	true	refused
-codec.lsrk	67	1	s[s.len-1]==61	false	refused
-codec.lsrk	69	1	==	!=	refused
-codec.lsrk	69	1	s[s.len-2]==61	false	refused
-codec.lsrk	69	1	s[s.len-2]==61	true	refused
-codec.lsrk	70	1	>	>=	refused
-codec.lsrk	70	1	n>dst.len	true	refused
-codec.lsrk	79	1	left>=2	true	refused
-codec.lsrk	81	1	(a|b|c|d)>=64	true	refused
-codec.lsrk	81	1	(a|b|c|d)>=64	false	refused
-codec.lsrk	83	1	!=	==	refused
-codec.lsrk	83	1	==	!=	refused
+codec.lsrk	57	1	<=	<	refused
+codec.lsrk	57	1	c>=48 and c<=57	false	refused
+codec.lsrk	59	1	c==47	true	refused
+codec.lsrk	64	1	!=	==	refused
+codec.lsrk	64	1	s.len%4!=0	false	refused
+codec.lsrk	65	1	s.len==0	false	refused
+codec.lsrk	65	1	s.len==0	true	refused
+codec.lsrk	68	1	==	!=	refused
+codec.lsrk	68	1	s[s.len-1]==61	false	refused
+codec.lsrk	70	1	==	!=	refused
+codec.lsrk	70	1	s[s.len-2]==61	true	refused
+codec.lsrk	71	1	n>dst.len	true	refused
+codec.lsrk	72	1	<	<=	refused
+codec.lsrk	82	1	>=	>	refused
 codec.lsrk	84	1	!=	==	refused
-codec.lsrk	84	1	left==2 and (c&3)!=0	true	refused
-codec.lsrk	86	1	left>=2	true	refused
-codec.lsrk	86	1	>=	>	refused
-codec.lsrk	87	1	left>=3	false	refused
+codec.lsrk	84	1	left==1 and (b&15)!=0	false	refused
+codec.lsrk	87	1	left>=2	false	refused
 codec.lsrk	87	1	>=	>	refused
+codec.lsrk	88	1	left>=3	true	refused
+codec.lsrk	88	1	left>=3	false	refused
 cursor.lsrk	6	1	state.len<2	true	refused
 cursor.lsrk	6	1	<	<=	refused
 cursor.lsrk	6	1	state.len<2	false	refused
@@ -143,36 +143,36 @@ digest.lsrk	25	1	>=	>	refused
 digest.lsrk	48	1	r < 64	false	refused
 digest.lsrk	51	1	koff <= 252	true	SURVIVED
 digest.lsrk	51	1	<=	<	refused
-digest.lsrk	102	1	<	<=	refused
-digest.lsrk	103	1	<	<=	refused
-digest.lsrk	105	1	at<size	false	refused
-digest.lsrk	105	1	at<size	true	refused
-digest.lsrk	107	1	at==size	false	refused
-digest.lsrk	111	1	i+1==blocks	true	refused
-digest.lsrk	111	1	i+1==blocks	false	refused
-digest.lsrk	112	1	<	<=	refused
-digest.lsrk	115	1	<	<=	refused
-digest.lsrk	146	1	<	<=	refused
-digest.lsrk	175	1	short	false	refused
-digest.lsrk	194	1	<	<=	refused
-digest.lsrk	194	1	dst.len<size	false	refused
-digest.lsrk	200	1	<	<=	refused
-digest.lsrk	203	1	<	<=	refused
-digest.lsrk	205	1	<	<=	refused
-digest.lsrk	205	1	pos<lead	true	refused
-digest.lsrk	207	1	pos<total	true	refused
-digest.lsrk	207	1	pos<total	false	refused
-digest.lsrk	209	1	pos==total	false	refused
-digest.lsrk	209	1	==	!=	refused
-digest.lsrk	214	1	block+1==blocks	true	refused
-digest.lsrk	214	1	==	!=	refused
-digest.lsrk	227	1	==	!=	refused
-digest.lsrk	227	1	sha==CRYPTO_SHA256	true	refused
-digest.lsrk	228	1	dst.len<32	false	refused
-digest.lsrk	228	1	<	<=	refused
-digest.lsrk	228	1	dst.len<32	true	refused
-digest.lsrk	233	1	sha!=CRYPTO_SHA384 and sha!=CRYPTO_SHA512	true	refused
-digest.lsrk	234	1	==	!=	refused
+digest.lsrk	96	1	<	<=	refused
+digest.lsrk	111	1	<	<=	refused
+digest.lsrk	114	1	<	<=	refused
+digest.lsrk	114	1	at<size	false	refused
+digest.lsrk	114	1	at<size	true	refused
+digest.lsrk	116	1	at==size	false	refused
+digest.lsrk	120	1	i+1==blocks	true	refused
+digest.lsrk	120	1	i+1==blocks	false	refused
+digest.lsrk	123	1	<	<=	refused
+digest.lsrk	154	1	<	<=	refused
+digest.lsrk	183	1	short	false	refused
+digest.lsrk	202	1	<	<=	refused
+digest.lsrk	202	1	dst.len<size	false	refused
+digest.lsrk	208	1	<	<=	refused
+digest.lsrk	211	1	<	<=	refused
+digest.lsrk	213	1	<	<=	refused
+digest.lsrk	213	1	pos<lead	true	refused
+digest.lsrk	215	1	pos<total	true	refused
+digest.lsrk	215	1	pos<total	false	refused
+digest.lsrk	217	1	pos==total	false	refused
+digest.lsrk	217	1	==	!=	refused
+digest.lsrk	222	1	block+1==blocks	true	refused
+digest.lsrk	222	1	==	!=	refused
+digest.lsrk	236	1	==	!=	refused
+digest.lsrk	236	1	sha==CRYPTO_SHA256	true	refused
+digest.lsrk	237	1	dst.len<32	false	refused
+digest.lsrk	237	1	<	<=	refused
+digest.lsrk	237	1	dst.len<32	true	refused
+digest.lsrk	242	1	sha!=CRYPTO_SHA384 and sha!=CRYPTO_SHA512	true	refused
+digest.lsrk	243	1	==	!=	refused
 ignore.lsrk	8	1	<	<=	refused
 ignore.lsrk	12	1	c<32	false	refused
 ignore.lsrk	13	1	c==92	false	refused
@@ -213,46 +213,46 @@ ignore.lsrk	103	1	==	!=	refused
 ignore.lsrk	107	1	==	!=	refused
 ignore.lsrk	114	1	or	and	refused
 ignore.lsrk	118	1	end>=0	true	refused
-json.lsrk	15	1	c==34	false	refused
+json.lsrk	14	1	c<32	true	refused
+json.lsrk	26	1	or	and	refused
 json.lsrk	26	1	>=	>	refused
-json.lsrk	28	1	x>=55296 and x<56320	true	refused
-json.lsrk	36	1	and	or	refused
-json.lsrk	38	1	b==116	true	refused
-json.lsrk	40	1	b==102	false	refused
-json.lsrk	49	1	x==9	true	refused
-json.lsrk	50	1	x==10	true	refused
+json.lsrk	31	1	y<56320 or y>57343	false	refused
+json.lsrk	35	1	b!=34 and b!=92 and b!=47	true	refused
+json.lsrk	35	1	and	or	refused
+json.lsrk	36	1	!=	==	refused
+json.lsrk	47	1	or	and	refused
+json.lsrk	48	1	x==8	true	refused
+json.lsrk	51	1	x==12	true	refused
 json.lsrk	54	1	code!=0	true	refused
-json.lsrk	55	1	<	<=	refused
-json.lsrk	70	1	x>=128	true	refused
-json.lsrk	73	1	>=	>	refused
-json.lsrk	76	1	>=	>	refused
-json.lsrk	81	1	<	<=	refused
-json.lsrk	90	1	!=	==	refused
-json.lsrk	91	1	dst.len<2	false	refused
-json.lsrk	98	1	end<0	true	refused
-json.lsrk	98	1	end<0	false	refused
-json.lsrk	115	1	<	<=	SURVIVED
-json.lsrk	120	1	x==0	false	refused
-json.lsrk	120	1	x==0	true	refused
-json.lsrk	161	1	and	or	refused
-json.lsrk	172	1	false	true	refused
-json.lsrk	174	1	event==3	false	refused
-json.lsrk	186	1	width>dst.len-at	false	refused
-json.lsrk	208	1	!=	==	refused
-json.lsrk	211	1	(object and s[i]==125) or (not object and s[i]==93)	false	refused
-json.lsrk	211	1	not	(removed)	refused
-json.lsrk	213	1	pretty and not empty	true	refused
-json.lsrk	215	1	p<0	true	refused
-json.lsrk	224	1	n==dst.len	false	refused
-json.lsrk	241	1	pretty	true	refused
-json.lsrk	249	1	n==dst.len	false	refused
-json.lsrk	253	1	c==123	true	refused
-json.lsrk	256	1	==	!=	refused
-json.lsrk	256	1	or	and	refused
-json.lsrk	273	1	false	true	refused
-json.lsrk	274	1	written<0	false	refused
-json.lsrk	312	1	start>=s.len or s[start]!=34	false	refused
-json.lsrk	317	1	unit_value==0	false	refused
+json.lsrk	73	1	x>=2048	true	refused
+json.lsrk	76	1	x>=65536	false	refused
+json.lsrk	101	1	>=	>	refused
+json.lsrk	161	1	key!=s.len	false	refused
+json.lsrk	175	1	tail==head	false	refused
+json.lsrk	205	1	!=	==	refused
+json.lsrk	215	1	event==0	true	refused
+json.lsrk	216	1	false	true	refused
+json.lsrk	218	1	event==3	false	refused
+json.lsrk	219	1	event==5	false	refused
+json.lsrk	248	1	true	false	refused
+json.lsrk	248	1	true	false	refused
+json.lsrk	250	1	depth==0	false	refused
+json.lsrk	255	1	==	!=	refused
+json.lsrk	257	1	not	(removed)	refused
+json.lsrk	257	1	pretty and not empty	false	refused
+json.lsrk	267	1	not object	false	refused
+json.lsrk	272	1	pretty and depth!=0	false	refused
+json.lsrk	276	1	!=	==	refused
+json.lsrk	282	1	n==dst.len	true	refused
+json.lsrk	292	1	==	!=	refused
+json.lsrk	292	1	c==91 or c==123	true	refused
+json.lsrk	293	1	n==dst.len	true	refused
+json.lsrk	297	1	c==123	false	refused
+json.lsrk	306	1	!=	==	refused
+json.lsrk	312	1	c==45 or (c>=48 and c<=57)	true	refused
+json.lsrk	312	1	>=	>	refused
+json.lsrk	339	1	tape.len<s.len	false	refused
+json.lsrk	361	1	unit_value==0	false	refused
 merge.lsrk	6	1	>	>=	refused
 merge.lsrk	6	1	(order&1)!=0	false	refused
 merge.lsrk	6	1	(order&1)!=0	true	refused
@@ -453,46 +453,46 @@ pull.lsrk	247	1	==	!=	refused
 pull.lsrk	249	1	c==91 or c==123	false	refused
 pull.lsrk	258	1	==	!=	refused
 pull.lsrk	260	1	c==116	false	refused
-radix.lsrk	4	1	>=	>	refused
-radix.lsrk	4	1	<=	<	refused
 radix.lsrk	4	1	and	or	refused
 radix.lsrk	4	1	c>=48 and c<=57	false	refused
-radix.lsrk	4	1	c>=48 and c<=57	true	refused
-radix.lsrk	5	1	c>=65 and c<=70	true	refused
-radix.lsrk	5	1	and	or	refused
 radix.lsrk	5	1	<=	<	refused
-radix.lsrk	5	1	c>=65 and c<=70	false	refused
-radix.lsrk	5	1	>=	>	refused
-radix.lsrk	6	1	and	or	refused
+radix.lsrk	5	1	and	or	refused
+radix.lsrk	6	1	>=	>	refused
 radix.lsrk	6	1	c>=97 and c<=102	false	refused
+radix.lsrk	6	1	c>=97 and c<=102	true	refused
 radix.lsrk	11	1	>	>=	refused
+radix.lsrk	11	1	n>15	true	refused
+radix.lsrk	11	1	n>15	false	refused
+radix.lsrk	12	1	<	<=	refused
 radix.lsrk	12	1	n<10	false	refused
-radix.lsrk	12	1	n<10	true	refused
-radix.lsrk	13	1	upper	false	refused
 radix.lsrk	13	1	upper	true	refused
+radix.lsrk	13	1	upper	false	refused
 radix.lsrk	18	1	<	<=	refused
-radix.lsrk	18	1	at>s.len or s.len-at<4	false	refused
+radix.lsrk	18	1	>	>=	SURVIVED
 radix.lsrk	18	1	or	and	refused
-radix.lsrk	20	1	<	<=	refused
-radix.lsrk	22	1	d==16	true	refused
-radix.lsrk	22	1	==	!=	refused
-radix.lsrk	22	1	d==16	false	refused
-radix.lsrk	33	1	<	<=	refused
-radix.lsrk	34	1	hex	true	refused
-radix.lsrk	34	1	hex	false	refused
-radix.lsrk	41	1	v==0	false	refused
-radix.lsrk	41	1	==	!=	refused
-radix.lsrk	41	1	v==0	true	refused
-radix.lsrk	43	1	size<width	true	refused
-radix.lsrk	43	1	size<width	false	refused
-radix.lsrk	43	1	<	<=	SURVIVED
-radix.lsrk	44	1	at>dst.len or size>dst.len-at	true	refused
-radix.lsrk	44	1	>	>=	SURVIVED
-radix.lsrk	44	1	>	>=	refused
-radix.lsrk	44	1	or	and	refused
-radix.lsrk	44	1	at>dst.len or size>dst.len-at	false	refused
-radix.lsrk	46	1	<	<=	refused
-radix.lsrk	48	1	<	<=	refused
+radix.lsrk	18	1	at>s.len or s.len-at<4	true	refused
+radix.lsrk	20	1	s[at]==43	false	refused
+radix.lsrk	20	1	s[at]==43	true	refused
+radix.lsrk	20	1	==	!=	refused
+radix.lsrk	22	1	<	<=	refused
+radix.lsrk	24	1	d==16	false	refused
+radix.lsrk	24	1	d==16	true	refused
+radix.lsrk	31	1	and	or	refused
+radix.lsrk	31	1	==	!=	refused
+radix.lsrk	31	1	at<s.len and s[at]==43	true	refused
+radix.lsrk	31	1	at<s.len and s[at]==43	false	refused
+radix.lsrk	41	1	<	<=	refused
+radix.lsrk	42	1	hex	false	refused
+radix.lsrk	49	1	==	!=	refused
+radix.lsrk	49	1	v==0	true	refused
+radix.lsrk	51	1	size<width	false	refused
+radix.lsrk	51	1	<	<=	SURVIVED
+radix.lsrk	52	1	at>dst.len or size>dst.len-at	false	refused
+radix.lsrk	52	1	at>dst.len or size>dst.len-at	true	refused
+radix.lsrk	52	1	>	>=	refused
+radix.lsrk	52	1	>	>=	SURVIVED
+radix.lsrk	52	1	or	and	refused
+radix.lsrk	56	1	<	<=	refused
 sizes.lsrk	2	3	0	1	refused
 sizes.lsrk	7	1	wide>0xffffffff	false	refused
 sizes.lsrk	7	1	wide>0xffffffff	true	refused
@@ -1143,43 +1143,43 @@ toml/position.lsrk	20	3	1	0	refused
 toml/position.lsrk	20	3	128	129	refused
 toml/position.lsrk	21	2	<<	>>	refused
 toml/position.lsrk	21	2	|	&	refused
-toml/reader.lsrk	26	1	==	!=	refused
-toml/reader.lsrk	48	1	c>=65 and c<=70	true	refused
-toml/reader.lsrk	92	1	bt_control(c) and not (multi and c==10)	false	refused
-toml/reader.lsrk	94	1	!=	==	refused
-toml/reader.lsrk	100	1	or	and	refused
-toml/reader.lsrk	102	1	i==end or not bt_line(s[i])	false	refused
-toml/reader.lsrk	110	1	or	and	refused
-toml/reader.lsrk	152	1	multi	false	refused
-toml/reader.lsrk	160	1	==	!=	refused
-toml/reader.lsrk	186	1	m==4 or m==6 or m==9 or m==11	true	refused
-toml/reader.lsrk	198	1	i<s.len and s[i]==58	true	refused
-toml/reader.lsrk	198	1	==	!=	refused
-toml/reader.lsrk	229	1	>	>=	refused
-toml/reader.lsrk	237	1	true	false	refused
-toml/reader.lsrk	286	1	==	!=	refused
-toml/reader.lsrk	295	1	!=	==	refused
-toml/reader.lsrk	296	1	==	!=	refused
-toml/reader.lsrk	303	1	tag==0	true	refused
-toml/reader.lsrk	354	1	==	!=	refused
-toml/reader.lsrk	387	1	n>e.len or e.len-n<bt_stride	true	refused
-toml/reader.lsrk	414	1	!=	==	refused
-toml/reader.lsrk	439	1	==	!=	refused
-toml/reader.lsrk	444	1	header==0	true	refused
-toml/reader.lsrk	448	1	and	or	refused
-toml/reader.lsrk	448	1	more and conflict==1	true	refused
-toml/reader.lsrk	449	1	prior==0	false	refused
-toml/reader.lsrk	459	1	old!=1 or header==0	false	refused
-toml/reader.lsrk	463	1	header==1 and e[node]==2	true	refused
-toml/reader.lsrk	483	1	depth==80 and p.err==0	false	refused
-toml/reader.lsrk	484	1	header!=0	false	refused
-toml/reader.lsrk	490	1	s[recover]==34 or s[recover]==39	true	refused
-toml/reader.lsrk	495	1	recover<s.len	false	refused
-toml/reader.lsrk	496	1	not bt_inside(s[recover])	true	refused
-toml/reader.lsrk	539	1	tag!=11	true	refused
-toml/reader.lsrk	555	1	d>=10	true	refused
-toml/reader.lsrk	561	1	s[i]==90 or s[i]==122	false	refused
-toml/reader.lsrk	561	1	==	!=	refused
-toml/reader.lsrk	678	1	<	<=	refused
-toml/reader.lsrk	711	1	p.pos>=s.len or s[p.pos]!=61	true	refused
-toml/reader.lsrk	719	1	p.table_error!=0	true	refused
+toml/reader.lsrk	45	1	or	and	refused
+toml/reader.lsrk	92	1	multi and c==13	false	refused
+toml/reader.lsrk	93	1	!=	==	refused
+toml/reader.lsrk	124	1	<=	<	refused
+toml/reader.lsrk	150	1	c==10 and not multi	false	refused
+toml/reader.lsrk	162	1	==	!=	refused
+toml/reader.lsrk	174	1	a>=10 or b>=10	true	refused
+toml/reader.lsrk	186	1	or	and	refused
+toml/reader.lsrk	188	1	m==4 or m==6 or m==9 or m==11	false	refused
+toml/reader.lsrk	191	1	low%4==0 and (low!=0 or high%4==0)	true	refused
+toml/reader.lsrk	229	1	!=	==	refused
+toml/reader.lsrk	274	1	neg	false	refused
+toml/reader.lsrk	280	1	true	false	refused
+toml/reader.lsrk	283	1	or	and	refused
+toml/reader.lsrk	289	1	==	!=	refused
+toml/reader.lsrk	328	1	==	!=	refused
+toml/reader.lsrk	338	1	real	true	refused
+toml/reader.lsrk	370	1	events[parent]<1 or events[parent]>4	true	refused
+toml/reader.lsrk	479	1	<	<=	refused
+toml/reader.lsrk	485	1	and	or	refused
+toml/reader.lsrk	510	1	and	or	refused
+toml/reader.lsrk	515	1	==	!=	refused
+toml/reader.lsrk	557	1	>=	>	refused
+toml/reader.lsrk	611	1	!=	==	refused
+toml/reader.lsrk	611	1	tag!=11	false	refused
+toml/reader.lsrk	618	1	and	or	refused
+toml/reader.lsrk	625	1	i<s.len	false	refused
+toml/reader.lsrk	678	1	==	!=	refused
+toml/reader.lsrk	686	1	false	true	refused
+toml/reader.lsrk	688	1	or	and	SURVIVED
+toml/reader.lsrk	712	1	true	false	refused
+toml/reader.lsrk	739	1	s[p.pos]!=61	false	refused
+toml/reader.lsrk	743	1	padding<0	false	SURVIVED
+toml/reader.lsrk	769	1	==	!=	refused
+toml/reader.lsrk	788	1	true	false	SURVIVED
+toml/reader.lsrk	809	1	false	true	refused
+toml/reader.lsrk	818	1	a==s.len	true	refused
+toml/reader.lsrk	821	1	==	!=	refused
+toml/reader.lsrk	826	1	<	<=	SURVIVED
+toml/reader.lsrk	844	1	end<s.len and s[end]!=35 and not bt_line(s[end])	true	refused

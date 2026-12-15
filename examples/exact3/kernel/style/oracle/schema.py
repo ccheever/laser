@@ -23,7 +23,7 @@ def prepare_generator(workspace):
     shutil.copy("oracle/raw.inc",examples)
     shutil.copyfile("oracle/adapter/error_input.rs",examples/"error_input.inc")
     with (package/"Cargo.toml").open("a") as f:
-        f.write('\n[dev-dependencies]\nserde = { version = "1.0", features = ["derive"] }\nserde_json = "1.0"\n')
+        f.write('\n[dev-dependencies]\nlibm = "=0.2.16"\nserde = { version = "1.0", features = ["derive"] }\nserde_json = "1.0"\n')
 
 
 def generator_vectors(name,rows):

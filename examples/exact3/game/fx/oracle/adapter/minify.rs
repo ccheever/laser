@@ -7,6 +7,10 @@ pub fn compact<const N: usize>(source: &str, shorten: bool) -> ([u8; N], usize) 
     (dst, len as usize)
 }
 pub fn text<const N: usize>(packed: &([u8; N], usize)) -> &str {
-    assert!(text_abi::fx_text(&packed.0, packed.1 as u32).unwrap());
+    assert!(text_abi::fx_text(
+        &packed.0,
+        u32::try_from(packed.1).expect("FX span exceeds u32")
+    )
+    .unwrap());
     std::str::from_utf8(&packed.0[..packed.1]).unwrap()
 }

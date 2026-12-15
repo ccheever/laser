@@ -1,9 +1,9 @@
 @export_abi
-pub fn cl_a11y_merge_needs_pass(data: Slice[u8], attrs: Slice[u32]) -> bool:
+pub fn cl_a11y_merge_needs_pass(data: Slice[u8], tree, attrs: Slice[u32]) -> bool:
   facets no_gc, fuel
-  let n=attrs.len/4
-  for i in 0..<n:
-    if cl_tx_match(data:, id: attrs[i*4], name: b"a11y-merge"): return true
+  let count=tree.len/12
+  for i in 0..<count:
+    if tree[i*12]==0 and cl_tx_attr(data:, tree:, attrs:, node: i, name: b"a11y-merge", last: false)!=CL_NONE: return true
   return false
 
 fn cl_tx_interactive(data: Slice[u8], tree, attrs: Slice[u32], node: u32) -> bool:
@@ -40,7 +40,7 @@ fn cl_tx_op(edit dst: Slice[u32], op, node, a, b, c: u32) -> u32:
 fn cl_tx_join(edit dst: Slice[u32], node, left, right: u32) -> u32:
   facets no_gc
   if right==0 or dst[right+5]==1: return left
-  if left==0: return right
+  if left==0 or dst[left+5]==1: return right
   let l=dst[left+5]==2
   let r=dst[right+5]==2
   if l and r:
@@ -113,7 +113,7 @@ fn cl_tx_open(data: Slice[u8], tree, attrs: Slice[u32], i: u32, edit f: Slice[u3
   f[at+4]=acc
   return true
 
-fn cl_tx_close(tree: Slice[u32], i: u32, edit f: Slice[u32], edit dst: Slice[u32]) -> bool:
+fn cl_tx_close(data: Slice[u8], tree: Slice[u32], i: u32, edit f: Slice[u32], edit dst: Slice[u32]) -> bool:
   facets no_gc, fuel
   let p=i*12
   let at=i*6
@@ -146,7 +146,13 @@ fn cl_tx_close(tree: Slice[u32], i: u32, edit f: Slice[u32], edit dst: Slice[u32
           acc=cl_tx_op(edit dst:, op: 16, node: i, a: first, b: 0, c: 0)
         else:
           if kind==1 and tree[p+10]!=CL_NONE:
-            acc=cl_tx_op(edit dst:, op: 17, node: i, a: tree[p+10], b: 0, c: 0)
+            // The producer resolves arguments before the join. Keep
+            // literal emptiness visible even when the template is a prop.
+            var flag: u32=0
+            if tree[p+11]!=CL_NONE:
+              flag=2
+              if cl_tx_size(data:, id: tree[p+11])==0: flag=1
+            acc=cl_tx_emit(edit dst:, op: 17, node: i, a: tree[p+10], b: 0, c: 0, d: flag)
             if first!=0:
               acc=cl_tx_join(edit dst:, node: i, left: acc, right: first)
           else:
@@ -174,7 +180,7 @@ fn cl_tx_extract(data: Slice[u8], tree, attrs: Slice[u32], root: u32, edit f: Sl
       continue
     let end=tree[p+1]
     while true:
-      let _=cl_tx_close(tree:, i:, edit f:, edit dst:)
+      let _=cl_tx_close(data:, tree:, i:, edit f:, edit dst:)
       if i==root: return f[root*6+4]
       i=tree[i*12+2]
       if tree[i*12+1]!=end: break

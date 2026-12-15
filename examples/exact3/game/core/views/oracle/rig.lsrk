@@ -65,7 +65,7 @@ fn gc_views_fixture_restore(edit view: GcView, world: GcViewsBoundary, kept: GcK
 	if n==0: return gc_view_put_back(edit view:, world:, kept:)
 	if n==1:
 		var wrong=gc_views_fixture_view()
-		wrong.id=GcViewId(value: 2)
+		wrong=gc_view_new(id: GcViewId(value: 2), size: wrong.size, scale: wrong.scale)
 		return gc_view_put_back(edit view: wrong, world:, kept:)
 	if n==2: return gc_view_put_back(edit view:, world: other, kept:)
 	var copy=kept
@@ -154,10 +154,55 @@ fn gc_views_replay_retry(data: Slice[u8]) -> bool:
 	facets fuel
 	var view=gc_views_fixture_view()
 	var world=gc_views_fixture_world()
+	var rows: FixedArray[u64, 80]=fixed_new()
+	var order: FixedArray[u32, 8]=fixed_new()
+	var free_slots: FixedArray[u32, 8]=fixed_new()
+	var keys: FixedArray[u8, 28]=fixed_new()
+	var edits: FixedArray[u64, 60]=fixed_new()
+	var log: FixedArray[u64, 128]=fixed_new()
+	var retired: FixedArray[u64, 12]=fixed_new()
+	var claim=GcLooksClaim(token: 0)
+	var report=GcViewReport(added: 0, changed: 0, removed: 0, kept: 0)
 	for i in 0..<3:
 		if not gc_views_fixture_run(edit view:, world:, settings: gc_views_settings(), mode: 1, prepare: false, fallback: false, hand: 9.0): return false
+		if gc_views_begin(edit view:, rows: rows.as_slice(), order: order.as_slice(), edit retired: retired.as_mut_slice())!=0: return false
+		if not gc_views_fixture_declare(edit view:, rows: rows.as_slice(), order: order.as_slice(), free_slots: free_slots.as_slice(), keys: keys.as_slice(), edit edits: edits.as_mut_slice(), mode: 4): return false
 		world.tick=1
 		if i==1:
-			view.unfinished=true
+			if not gc_views_cancel(edit view:, edits: edits.as_slice(), edit retired: retired.as_mut_slice()): return false
+			if not gc_views_retire(edit view:, retired: retired.as_slice(), edit claim:): return false
 			if gc_views_attach(view:, world:)!=1 or not gc_views_sample(view:, data:, pos: 0, reason: 1): return false
+			if gc_views_begin(edit view:, rows: rows.as_slice(), order: order.as_slice(), edit retired: retired.as_mut_slice())!=1: return false
+			if not gc_views_retire(edit view:, retired: retired.as_slice(), edit claim:): return false
+		else:
+			if not gc_views_apply(edit view:, edit rows: rows.as_mut_slice(), edit order: order.as_mut_slice(), edit free_slots: free_slots.as_mut_slice(), keys: keys.as_slice(), edit edits: edits.as_mut_slice(), edit log: log.as_mut_slice(), edit retired: retired.as_mut_slice(), edit report:): return false
+	if report.added!=as_u64(data.read_u32_le(32)) or view.looks.live!=1: return false
 	return gc_views_sample(view:, data:, pos: 16, reason: 0) and view.kept.rig.a==as_u64(data.read_u32_le(36))
+
+// Exercise the two publication boundaries with a directly constructed
+// camera. Bypassing the constructor must not bypass validation.
+fn gc_views_replay_publication(data: Slice[u8]) -> bool:
+	facets fuel
+	let count=data.len/28
+	for i in 0..<count:
+		let at=i*28
+		let route=data.read_u32_le(at)
+		let value=f32_from_bits(data.read_u32_le(at+8))
+		var lens=gc_lens_orthographic(value)
+		if data.read_u32_le(at+4)!=0:
+			lens=gc_lens_perspective(fov_y: value, near: f32_from_bits(data.read_u32_le(at+12)))
+		lens.shift_x=f32_from_bits(data.read_u32_le(at+16))
+		lens.shift_y=f32_from_bits(data.read_u32_le(at+20))
+		let camera=GcCamera(pose: gc_views_identity(), lens:)
+		let expected=data.read_u32_le(at+24)
+		if route==2:
+			var run=gc_views_tick()
+			if gc_view_tick_camera(edit run:, camera:)!=expected or run.hand!=(expected==0): return false
+		else:
+			var view=gc_views_fixture_view()
+			let motion=GcRig(kind: 1, a: 0, b: 0, c: 0, d: 0)
+			if not gc_view_tick_rig(edit view:, fresh: motion): return false
+			let key=gc_views_key(view:, world: gc_views_fixture_world(), settings: gc_views_settings())
+			let shot=gc_shot_new(camera:, cut: false, moving: false)
+			if gc_rig_step(edit view:, key:, motion:, shot:)!=expected or view.kept.stepped!=(expected==0): return false
+	return true

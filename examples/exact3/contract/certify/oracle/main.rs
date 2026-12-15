@@ -136,9 +136,110 @@ fn boundary_cases() {
         case(&format!("component A\n  state x = 0\n  action go\n    x = x\n  after \"go\" \"check\"\n    expect {pred}\n  view\n    text \"a\"\n"),50000,false);
     }
 }
+fn path_cases() {
+    case("component A\n  state x = 0\n  action help\n    requires x < 10\n    x = x\n  action go\n    if x < 10\n      help()\n  after \"help\" \"guard\"\n    expect x < 10\n  view\n    text \"a\"\n",50000,false);
+    let source = "component A\n  state x = 0\n  action go\n    x = x\n  after \"go\" \"answer\"\n    expect x >= 0\n  view\n    text \"a\"\n";
+    let mut f = contract_syntax::parse(source).unwrap();
+    let span = f.components[0].states[0].span;
+    f.components[0]
+        .mutations
+        .push(contract_syntax::MutationDecl {
+            name: "reply".into(),
+            shape: TypeExpr::Named("number".into(), span),
+            mode: contract_syntax::MutationMode::Queue,
+            refreshes: vec![],
+            then: Some(("go".into(), span)),
+            span,
+        });
+    let e = contract_syntax::inline::expand(&f).unwrap();
+    let c = &f.components[0];
+    let mut p = c.properties[0].clone();
+    let caps = Default::default();
+    let send = |c: &Component, p: &PropertyDecl| {
+        record(
+            request(&e, c, p, &caps, 50000, 0),
+            answer(certify_property(&f, &e, c, p, &caps)),
+        );
+    };
+    for stmt in [
+        Stmt::Send {
+            target: "x".into(),
+            source: "source".into(),
+            args: vec![],
+            span,
+        },
+        Stmt::Match {
+            subject: Expr::None(span),
+            some: ("a".into(), vec![]),
+            none: vec![],
+            span,
+        },
+        Stmt::MatchArms {
+            subject: Expr::None(span),
+            outcome: None,
+            arms: vec![],
+            span,
+        },
+        Stmt::If {
+            cond: Expr::None(span),
+            then: vec![],
+            otherwise: vec![],
+            span,
+        },
+    ] {
+        let mut changed = c.clone();
+        changed.actions[0].body = vec![stmt];
+        send(&changed, &p);
+    }
+    p.kind = PropertyKind::Always;
+    p.lines[0].form = PropertyForm::Expr(Expr::Ident("reply".into(), span));
+    send(c, &p);
+    p.kind = PropertyKind::Clock;
+    p.lines[0].form = PropertyForm::OnlyWrites(vec!["x".into()]);
+    send(c, &p);
+    for pred in ["x == y", "x == y && y == x", "x == y && y == z", "x == z"] {
+        case(&format!("component A\n  state x = \"s\"\n  state y = \"s\"\n  state z = \"s\"\n  action go\n    z = x\n  always \"chain\"\n    expect {pred}\n  view\n    text \"a\"\n"),50000,false);
+    }
+    for body in [
+        "if x >= 10\n      x = x\n    else\n      help()",
+        "if x < 10\n      help()",
+    ] {
+        let src=format!("component A\n  state x = 0\n  action help\n    requires x < 10\n    x = 2\n  action go\n    {body}\n  view\n    text \"a\"\n");
+        case(&src, 50000, false);
+        let mut f = contract_syntax::parse(&src).unwrap();
+        let c = &mut f.components[0];
+        c.tools.push(contract_syntax::tool::Tool {
+            name: "external".into(),
+            consequence: contract_syntax::tool::Consequence::Writes,
+            additive: false,
+            idempotent: false,
+            closed: false,
+            description: String::new(),
+            action: ("help".into(), span),
+            returns: None,
+            fails: None,
+            available: None,
+            span,
+        });
+        let a = &c.actions[0];
+        record(
+            requirement(c, a),
+            (requires_discharged(c, a) as u32).to_le_bytes().to_vec(),
+        );
+    }
+    for pred in [
+        "9007199254740991 + 0 >= 0",
+        "9007199254740991 + 1 >= 0",
+        "1 + 9007199254740991 >= 0",
+        "0 - 1 < 0",
+    ] {
+        case(&format!("component A\n  state x = 0\n  always \"safe\"\n    expect {pred}\n  view\n    text \"a\"\n"),50000,false);
+    }
+}
 fn main() {
     boundary_cases();
     extra();
+    path_cases();
     for s in [
         include_str!("fixture0.txt"),
         include_str!("fixture1.txt"),

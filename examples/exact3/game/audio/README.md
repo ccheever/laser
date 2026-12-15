@@ -2,15 +2,18 @@
 
 Experimental port of exact-game-audio at Exact3 fa6a2bcc. See the
 [lane contract](../../PORTING.md), [file evidence](coverage.csv),
-[measurements](research.md) and [recorded checks](evidence.json).
+[measurements](research.md), [audit response](AUDIT-RESPONSE.md) and
+[recorded checks](evidence.json).
 
 ## Build and check
 
 Use Bash with LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR and an absolute
 CARGO_TARGET_DIR set. The check uses the existing Clang, LLVM ar, rustc,
 Cargo, Node and Python tools. Set RUST_TREE to the pinned Exact3 root
-containing game/audio. Use RUSTUP_TOOLCHAIN=1.100.1 and point LASER at
-the built executable in its Git checkout. If the reference is an
+containing game/audio. Set RUSTUP_TOOLCHAIN=1.100.1 and K_PIN to the
+revision of the LASER executable. If set, LASER_PIN must agree with
+K_PIN. The report records the executable hash and rustc version.
+If the reference is an
 unversioned copy, set EXACT3_PIN to the original revision. No K
 source is generated from the Rust tree at build time.
 
@@ -19,7 +22,10 @@ source is generated from the Rust tree at build time.
 * `./check.sh` also runs the Rust oracle, compares the checked-in fixture
   bytes, runs three-arm differential tests and mutations, executes the Wasm
   exports, compares the native example and tests the disposable Cargo
-  overlay. The overlay and logs stay in CARGO_TARGET_DIR/game-audio.
+  overlay. Separate clients compare public outputs in debug and release,
+  exercise all seven byte readers on one million generated inputs each
+  and check that bypassing K changes results. The overlay and logs stay
+  in CARGO_TARGET_DIR/game-audio.
   A successful run writes `$CARGO_TARGET_DIR/game-audio/evidence.json`.
   The committed copy records a prior run. No tracked file is updated
   by the check.
@@ -105,7 +111,7 @@ and reverse and root reexports use the same entries.
 | ModalImpact::new, synthesize_modal_impact, estimate_zero_crossing_hz | impact_defaults, impact, modal_finish, synthesize, crossings | Synthesizer releases scratch after publishing mono PCM |
 | SoundKey::Voice, OneShot, Span, Late, Level | key words, span, close, levels, report rows | Mixer appends timeline, dropped keys, lateness and per-tick levels |
 | Rendered::bus, master, digest | bus_query, named, digest | Published render owns samples and reports, digest reads in order |
-| Mixer::new, plain, seeded, make_room, queued, frames_mixed, filter_reads | mixer with plain and seed, room, queue_room, count | Mixer owns queue, slots, active order, filter memory, bus ramps, work counters and spare storage |
+| Mixer::new, plain, seeded, make_room, queued, frames_mixed, filter_reads | mixer with plain and seed, room, queue_room, profile, count | Mixer owns queue, slots, active order, filter memory, bus ramps, work counters and spare storage |
 | Mixer::push, shift, render, render_unclamped | push, shift, reserve, render_finish, render with clamp flag | Validate before clock commit, reserve before rendering, exchange output on success |
 | AudioFacts::from_rendered, check, AudioExpect::clean_audible | master_index, facts, check, findings, clean_audible | Snapshot owns aggregates, check publishes ordered failures |
 | batch_refused, Refused::code, data, Display, Error, Receipt::write, RECEIPT | offset, refused, refused_same, arity, argument, display, receipt, RECEIPT | Refusal owns outer and inner leaves. Receipt reuses 256 bytes and replaces overflow with E0002 |
@@ -126,6 +132,15 @@ borrowed CueKey and Entity slices from K updates. A render exchanges the
 spare buffer only after K publishes its header. K uses indices for names,
 clips and queue entries. The standalone examples use fixed arrays. No
 growable Arena or borrowed field crosses the native or Wasm ABI.
+
+The host supplies the debug-assertions flag when it creates a mixer.
+K suppresses work counters in release builds. The crossing estimator
+uses -1 Hz as a reserved failure result for a nonempty input with an
+empty analysis window after the initial guards. The adapter raises the
+same slice panic as Rust. The derived Debug view of Audio shows K rows.
+Floating-point observations compare NaNs by class and signed zeros by
+bits. The math dependency uses libm 0.2.16 and hardware square root.
+The distance falloff uses a local binary64 series.
 
 The Shot and command protocols request world observations and publication.
 The core store owns its live borrows, private column metadata, debug
@@ -148,11 +163,11 @@ calls still require a single compilation unit.
 
 ## Size and evidence
 
-By newline count there are 3,136 lines of audio K, including the math
+By newline count there are 3,150 lines of audio K, including the math
 expansion. The examples, replay and fixture literals add 47 lines. The
-differential harness contains 2,905 K, 1,091 Rust, 419 Python, 83 shell
-and 22 JavaScript lines. The adapter contains 1,646 Rust, 132 Python and
-21 shell lines. The top-level check adds 56 lines and the Clang wrapper
+differential harness contains 3,493 K, 1,694 Rust, 496 Python, 172 shell
+and 22 JavaScript lines. The adapter contains 1,647 Rust, 134 Python and
+21 shell lines. The top-level check adds 62 lines and the Clang wrapper
 six. Generated ABI files, vendor copies, tests and scaffolding are
 excluded from ported source totals.
 

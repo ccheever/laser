@@ -37,7 +37,9 @@ pub fn test_la_scene_patches() -> bool:
 	let _=la_scene_job(edit s: s.as_mut_slice(), cmd: 1, base: 1, root: 0)
 	if s[3]!=0 or s[8]!=1: return false
 	let _=la_scene_job(edit s: s.as_mut_slice(), cmd: 2, base: 0, root: 0)
-	return s[3]==1 and s[14]==1
+	if s[3]!=1 or s[14]!=1 or s[7]!=0 or s[8]!=0: return false
+	let _=la_scene_job(edit s: s.as_mut_slice(), cmd: 2, base: 0, root: 0)
+	return s[3]==1 and s[14]==0
 
 pub fn test_la_scene_apply() -> bool:
 	facets fuel
@@ -387,3 +389,107 @@ pub fn test_la_scene_last_visit() -> bool:
 	state[12]=1
 	if la_scene_poll(edit s: state.as_mut_slice(), rows: rows.as_slice(), edges: edges.as_slice(), patches: rows.as_slice().take(0), edit stack: stack.as_mut_slice(), edit meta: meta.as_mut_slice(), edit pool: pool.as_mut_slice(), edit pending: pending.as_mut_slice(), edit heap: heap.as_mut_slice(), edit ops: ops.as_mut_slice(), edit consumed: consumed.as_mut_slice()): return false
 	return state[16]==1 and state[7]==0 and state[13]==1
+
+pub fn test_la_scene_sizes() -> bool:
+	facets fuel
+	var data: FixedArray[u64, 45]=fixed_new()
+	var dst: FixedArray[u8, 1]=fixed_new()
+	let bad=LA_SCENE_BAD_SIZE
+	if la_layout_receipt_to_bytes(base: 0, root: 0, ops: data.as_slice().take(21), edit dst: dst.as_mut_slice())!=bad: return false
+	if la_line_record_encode_into(data: data.as_slice().take(16), edit dst: dst.as_mut_slice())!=bad: return false
+	if la_line_record_encode_into(data: data.as_slice().take(17), edit dst: dst.as_mut_slice())==bad: return false
+	if la_line_record_encode_into(data: data.as_slice().take(18), edit dst: dst.as_mut_slice())!=bad: return false
+	for i in 9..<17:
+		if i>10 and i<16: continue
+		data[i]=4294967296
+		if la_line_record_encode_into(data: data.as_slice().take(17), edit dst: dst.as_mut_slice())!=bad: return false
+		data[i]=0
+	for i in 1..<6:
+		data[i]=4294967296
+		if la_canonical_tree_to_bytes(data: data.as_slice().take(6), edit dst: dst.as_mut_slice())!=bad: return false
+		data[i]=0
+	if la_canonical_tree_to_bytes(data: data.as_slice().take(5), edit dst: dst.as_mut_slice())!=bad: return false
+	if la_canonical_tree_to_bytes(data: data.as_slice().take(6), edit dst: dst.as_mut_slice())!=44: return false
+	if la_canonical_tree_to_bytes(data: data.as_slice().take(7), edit dst: dst.as_mut_slice())!=bad: return false
+	data[1]=1
+	data[6]=4294967296
+	if la_canonical_tree_to_bytes(data: data.as_slice().take(32), edit dst: dst.as_mut_slice())!=bad: return false
+	data[6]=0
+	data[25]=4294967296
+	if la_canonical_tree_to_bytes(data: data.as_slice().take(32), edit dst: dst.as_mut_slice())!=bad: return false
+	data[25]=1
+	if la_canonical_tree_to_bytes(data: data.as_slice(), edit dst: dst.as_mut_slice())==bad: return false
+	data[25]=0
+	data[1]=0
+	data[2]=1
+	if la_canonical_tree_to_bytes(data: data.as_slice().take(39), edit dst: dst.as_mut_slice())!=bad: return false
+	data[2]=0
+	for i in 3..<6:
+		data[i]=1
+		data[i+1]=4294967296
+		if la_canonical_tree_to_bytes(data: data.as_slice().take(7), edit dst: dst.as_mut_slice())!=bad: return false
+		data[i+1]=1
+		if la_canonical_tree_to_bytes(data: data.as_slice().take(7), edit dst: dst.as_mut_slice())!=bad: return false
+		data[i]=0
+		data[i+1]=0
+	return true
+
+pub fn test_la_scene_ref_sizes() -> bool:
+	facets fuel
+	var refs: FixedArray[u64, 7]=fixed_new()
+	var data: FixedArray[u64, 68]=fixed_new()
+	var table: FixedArray[u64, 16]=fixed_new()
+	refs[0]=1
+	refs[1]=29
+	data[2]=26
+	data[30]=37
+	refs[6]=4294967297
+	if la_scene_bounded_tree(refs: refs.as_slice(), edit data: data.as_mut_slice(), root: 0, edit table: table.as_mut_slice()): return false
+	refs[6]=0
+	data[2]=4294967322
+	if la_scene_bounded_tree(refs: refs.as_slice(), edit data: data.as_mut_slice(), root: 0, edit table: table.as_mut_slice()): return false
+	data[2]=26
+	data[7]=4294967296
+	if la_scene_bounded_tree(refs: refs.as_slice(), edit data: data.as_mut_slice(), root: 0, edit table: table.as_mut_slice()): return false
+	data[7]=0
+	data[30]=36
+	if la_scene_bounded_tree(refs: refs.as_slice(), edit data: data.as_mut_slice(), root: 0, edit table: table.as_mut_slice()): return false
+	data[30]=37
+	return la_scene_bounded_tree(refs: refs.as_slice(), edit data: data.as_mut_slice(), root: 0, edit table: table.as_mut_slice())
+
+pub fn test_la_scene_hold_limits() -> bool:
+	facets fuel
+	var rows: FixedArray[u64, 26]=fixed_new()
+	if not la_scene_live(rows: rows.as_slice(), id: 0) or la_scene_live(rows: rows.as_slice(), id: 1): return false
+	rows[4]=18446744073709551615
+	if la_scene_live(rows: rows.as_slice(), id: 0): return false
+	var state: FixedArray[u64, 4]=fixed_new()
+	var map: FixedArray[u64, 1]=fixed_new()
+	var ops: FixedArray[u64, 22]=fixed_new()
+	state[3]=4294967296
+	state[1]=1
+	if la_apply_receipt(edit state: state.as_mut_slice(), edit records: rows.as_mut_slice(), edit map: map.as_mut_slice(), ops: ops.as_slice())!=1: return false
+	state[1]=0
+	if la_apply_receipt(edit state: state.as_mut_slice(), edit records: rows.as_mut_slice(), edit map: map.as_mut_slice(), ops: ops.as_slice())!=2: return false
+	state[3]=0
+	return la_apply_receipt(edit state: state.as_mut_slice(), edit records: rows.as_mut_slice(), edit map: map.as_mut_slice(), ops: ops.as_slice().take(21))==2
+
+pub fn test_la_scene_order() -> bool:
+	facets fuel
+	var state: FixedArray[u64, 11]=fixed_new()
+	var row: FixedArray[u64, 15]=fixed_new()
+	var plan: FixedArray[u64, 15]=fixed_new()
+	var zero: FixedArray[u64, 1]=fixed_new()
+	state[2]=2
+	row[0]=1
+	row[7]=4294967297
+	for i in 0..<4:
+		if la_interim_plan(edit state: state.as_mut_slice(), published: row.as_slice(), previous: zero.as_slice(), positions: zero.as_slice(), map: zero.as_slice().take(0), edit plan: plan.as_mut_slice()): return false
+		if i==0 and state[10]!=1: return false
+		if i==1 and state[10]!=2: return false
+		if i>=2 and state[10]!=3: return false
+		row[0]=0
+		if i==1: row[12]=8589934592
+		if i==2: row[12]=4294967296
+	row[7]=4294967296
+	return la_interim_plan(edit state: state.as_mut_slice(), published: row.as_slice(), previous: zero.as_slice(), positions: zero.as_slice(), map: zero.as_slice().take(0), edit plan: plan.as_mut_slice())

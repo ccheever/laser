@@ -19,4 +19,5 @@ def function(i,line):
             print(f'  let raw_{name}={blob(xs)}')
             print(f'  for i in 0..<{len(xs)}: {name}[i]=as_{ty}(raw_{name}.read_u32_le(i*4))')
     print(f'  return cs_walk_replay(rows: rows.as_slice(), cells: cells.as_slice(), ranges: ranges.as_slice(), edges: edges.as_slice(), text: text.as_slice(), cases: {blob(a)})')
-for i,line in enumerate(Path('vectors.txt').read_text().splitlines()):function(i,line)
+if __name__=="__main__":
+    for i,line in enumerate(Path('vectors.txt').read_text().splitlines()):function(i,line)

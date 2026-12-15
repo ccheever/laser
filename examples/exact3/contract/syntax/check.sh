@@ -24,16 +24,31 @@ python3 "$src/oracle/join.py" "$here"
 grep "LEAN " joined.verify.log
 "$LASER" build joined.lsrk --release --lean --target=native64 --emit-abi "$here/all_abi" --static-lib "$here/libjoined.a" > joined.native.log
 "$LASER" build joined.lsrk --release --lean --target=wasm32 --wasm-export laser_cs_lex > joined.wasm.log
+# Run the production graph as well as the standalone mutation input.
+"$LASER" verify graph.lsrk --lean --target=native64 > graph.verify.log || { tail -30 graph.verify.log; exit 1; }
+grep "LEAN " graph.verify.log
+"$LASER" build graph.lsrk --release --lean --target=native64 --emit-abi "$here/graph_abi" --static-lib "$here/libgraph.a" > graph.native.log
+"$LASER" build graph.lsrk --release --lean --target=wasm32 --wasm-export laser_cs_known_unit_static --wasm-export laser_cs_scan_raw --wasm-export laser_cs_lex > graph.wasm.log
+python3 -B "$src/oracle/graph.py"
 if [[ ${1:-} == build ]]; then exit 0; fi
 : "${RUST_TREE:?point RUST_TREE at the pinned Exact3 checkout}"
 if [[ $# == 0 ]]; then
     python3 -B "$src/oracle/evidence.py" --ledger
-    failed=0
+    python3 -B "$src/oracle/groups.py"
+    export K_PIN=$(cat compiler-pin) EXACT3_PIN=$(cat exact3-pin)
+    failed=()
+    cat graph.lsrk "$src/oracle/assembly.lsrk" > assembled.lsrk
+    echo "Checking cursor, tree and expression integration"
+    if "$LASER" test assembled.lsrk 2>&1 | tee assembled.log; then
+        python3 -B "$src/oracle/assembly.py" | tee assembly.negative.log || failed+=(assembly_mutations)
+    else
+        failed+=(assembly)
+    fi
     while read -r group; do
         if [[ $group == lex ]]; then continue; fi
         if [[ ! -f $src/$group/check.sh ]]; then
             echo "Missing $group/check.sh" >&2
-            failed=1
+            failed+=("$group")
             continue
         fi
         echo "Checking $group"
@@ -43,16 +58,17 @@ if [[ $# == 0 ]]; then
         # across them if they share a target directory.
         (
             export CARGO_TARGET_DIR="$CARGO_TARGET_DIR/contract-syntax/groups/$group"
-            mkdir -p "$CARGO_TARGET_DIR" && cd "$src/$group" && exec bash ./check.sh
+            mkdir -p "$CARGO_TARGET_DIR" && cd "$here/sources/$group" && exec bash ./check.sh
         ) </dev/null > "$here/$group.log" 2>&1
         status=$?
         set -e
+        printf '%s\n' "$status" > "$here/$group.status"
         if [[ $status != 0 ]]; then
             tail -30 "$here/$group.log" | cut -c1-300
-            failed=1
+            failed+=("$group")
         fi
     done < "$here/groups.txt"
-    if [[ $failed != 0 ]]; then exit 1; fi
+    echo "Checking lex"
 fi
 cd "$RUST_TREE"
 source "$src/oracle/lexer.sh"

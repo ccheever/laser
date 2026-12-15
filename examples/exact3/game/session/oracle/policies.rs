@@ -520,8 +520,8 @@ mod rebuild_trace {
             self.trace.borrow_mut().push(5);
         }
         fn make_target(&mut self, i: usize, id: u32) {
-            assert_eq!(id, 91 + i as u32);
-            self.trace.borrow_mut().extend([6, i as u32]);
+            assert_eq!(id, 91 + u32::try_from(i).unwrap());
+            self.trace.borrow_mut().extend([6, u32::try_from(i).unwrap()]);
         }
     }
     include!("rebuild.rs");
@@ -680,7 +680,7 @@ mod content {
         let mut sample = 2u32.to_le_bytes().to_vec();
         for (key, bytes) in [(u64::MAX, &b"abc"[..]), (2, &b""[..])] {
             sample.extend(key.to_le_bytes());
-            sample.extend((bytes.len() as u32).to_le_bytes());
+            sample.extend((u32::try_from(bytes.len()).unwrap()).to_le_bytes());
             sample.extend(bytes);
         }
         sample.extend(b"trailing args");

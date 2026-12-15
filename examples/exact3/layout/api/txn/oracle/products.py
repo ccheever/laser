@@ -60,12 +60,12 @@ def check():
         assert c["entry"] and c["driver"] and not c["unrelated"] and (c["leaf"]>0)==(name!="no_leaf"),symbols
     return dict(commands=commands+[f"clang -O3 -ffp-contract=off product.c {obj.name} {strip} -lm","nm --defined-only on three products"],symbols=symbols,paired_outputs=compared)
 
-def compare(*groups):
+def compare(*groups,env=None):
     for name,argc,x,y,*more in cases():
         args=["x"]*(int(argc)-1)
         expected=f"{x} × {y} px\n"
         if more: expected=f"Ok([LayoutUnit({more[0]}), LayoutUnit({more[1]})])\n"+expected
         for group in groups:
             path=group[name]
-            assert run(path,*args,capture=True)==expected,(name,argc,path)
+            assert run(path,*args,capture=True,env=env)==expected,(name,argc,path)
     return len(cases())

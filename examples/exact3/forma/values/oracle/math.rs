@@ -25,10 +25,11 @@ impl fold::Names for Resolver{
             "alias"=>N::Length(Length::Named("space.md".into())),
             "hair"=>N::Length(Length::Named("-exact-hairline".into())),
             "r"=>N::Length(Length::Base(Residual::base("space.md").plus(Residual::base("space.lg"),1.))),
+            "caption"=>N::Shadow(Shadows{text:true,list:vec![]}),
             "shade"=>N::Shadow(Shadows{text:false,list:vec![]}),"t"=>N::Duration(1.),
             "f"=>N::Family("nice".into()),"color"=>N::Role("primary".into()),_=>N::Unknown
         };
-        note(3,s,qanswer(&val));Ok(val)
+        note(3,s,shadow_answer(&val));Ok(val)
     }
     fn base(&mut self,s:&str)->bool{
         let yes=s=="space.md"||s=="space.lg";note(5,s,(yes as u32,vec![]));yes

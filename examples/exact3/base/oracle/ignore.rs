@@ -15,7 +15,19 @@ fn main() {
             de.next().unwrap().unwrap();
             assert_eq!(de.byte_offset(), n as usize);
         }
+        // Start after the key event. Compare a whole discarded value,
+        // including any trailing whitespace, against IgnoredAny.
+        let mut doc = br#"{"x":"#.to_vec();
+        doc.extend_from_slice(s);
+        let mut st = [0; 135];
+        assert_eq!(base_pull(&doc,&mut st).unwrap(),3);
+        assert_eq!(base_pull(&doc,&mut st).unwrap(),5);
+        let old=st;
+        let end=base_skip_field(&doc,&mut st,&mut stack).unwrap();
+        assert_eq!(end, if n<0 { n } else { n+5 }, "{s:?}");
+        if end<0 { assert_eq!(old,st); }
+        else { assert_eq!((st[0],st[1],st[2]),(end as u32,1,1)); }
         count += 1;
     });
-    println!("{count} IgnoredAny comparisons");
+    println!("{count} IgnoredAny and field-skip comparisons");
 }

@@ -1,6 +1,6 @@
-// Answer storage for non-root layout and measure questions. The first n
+// Answer storage for non-root questions. The first n
 // words receive transaction holds. The following n pair them with retained
-// spaces. Zero means no space, even when the ID is zero. Only a completed
+// spaces or intrinsic epochs. A space sets bit 32, even for ID zero. A completed
 // install can transfer these pairs out of this session.
 fn la_session_retain_space(edit spaces: Slice[u64], edit exclusions: Slice[u64], edit breaks: Slice[u64], space: u32) -> bool:
 	facets fuel
@@ -72,14 +72,35 @@ fn la_session_box(edit q: LaTxnBoundary, edit answers: Slice[u64], edit counts: 
 		let _=la_session_order(edit answers:, n:, prefix: index)
 	return la_txn_answer(edit q:, edit answers:, edit counts:, kind:, old:, fresh:, hold: held.id, serial:, equal:, has_children:, refusal: 0)
 
+// The input and sizes already live in the observation. Equality permits
+// reusing both, changing only the epoch on installation. A mismatch has
+// no graph hold but still occupies a transaction answer until release.
+fn la_session_intrinsic(edit q: LaTxnBoundary, edit answers: Slice[u64], edit counts: LaRevalidationResult, row: Slice[u64], epoch: u64, sizes: LaMinMaxSizes) -> bool:
+	facets fuel
+	let n=q.questions
+	let i=q.answered
+	if q.root or q.action!=LA_TXN_ASK or n>LA_OBS_LIMIT or i>=n: return false
+	if answers.len/2<n or row.len<LA_OBS_WORDS or row[10]!=as_u64(n): return false
+	let at=la_obs_at(i)
+	if row[at+1]!=2: return false
+	let equal=row[at+9]==la_graph_xy(x: sizes.min_content, y: sizes.max_content)
+	answers[n+i]=epoch
+	if not equal:
+		let _=la_session_order(edit answers:, n:, prefix: i)
+	return la_txn_answer(edit q:, edit answers:, edit counts:, kind: 2, old: 0, fresh: 0, hold: 0, serial: 0, equal:, has_children: false, refusal: 0)
+
 // Reserve all FIFO entries before releasing either half of the pair.
 // A full queue leaves both the transaction cursor and the holds intact.
 fn la_session_release(edit q: LaTxnBoundary, edit answers: Slice[u64], edit slots: Slice[u32], edit spaces: Slice[u64], edit fifo: Slice[u64]) -> bool:
 	facets fuel
 	if q.root or q.action!=LA_TXN_RELEASE or q.answered==0: return false
 	if q.answered>q.questions or answers.len/2<q.questions: return false
-	if slots.len<4 or fifo.len==0: return false
 	let i=q.answered-1
+	if (answers[i]>>32)==2:
+		answers[i]=0
+		answers[q.questions+i]=0
+		return la_txn_release_answer(edit q:)
+	if slots.len<4 or fifo.len==0: return false
 	let id=as_u32(answers[i])
 	let p=la_graph_find(slots:, id:)
 	if p==0 or slots[p+3]<=slots[p+4]: return false
@@ -99,6 +120,15 @@ fn la_session_release(edit q: LaTxnBoundary, edit answers: Slice[u64], edit slot
 	answers[q.questions+i]=0
 	return la_txn_release_answer(edit q:)
 
+fn la_session_consume(edit q: LaTxnBoundary, edit answers: Slice[u64]) -> void:
+	facets fuel
+	let n=q.questions
+	for i in 0..<n:
+		answers[i]=0
+		answers[n+i]=0
+	q.answered=0
+	q.action=0
+
 // The receiver reserves two words per answer and owns all copied holds
 // on success. A zero action denotes a consumed boundary. No holds remain.
 fn la_session_transfer(edit q: LaTxnBoundary, edit answers: Slice[u64], edit dst: Slice[u64]) -> bool:
@@ -109,8 +139,5 @@ fn la_session_transfer(edit q: LaTxnBoundary, edit answers: Slice[u64], edit dst
 	for i in 0..<n:
 		dst[i*2]=answers[i]
 		dst[(i*2)+1]=answers[n+i]
-		answers[i]=0
-		answers[n+i]=0
-	q.answered=0
-	q.action=0
+	let _=la_session_consume(edit q:, edit answers:)
 	return true

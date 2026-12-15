@@ -1,4 +1,18 @@
-# JSON in base 004 and 005
+# JSON in base 006
+
+Use 006 radix, pull, ignore and json as a set. All three JSON readers
+use base_hex4_strict for escape digits. Earlier readers paired with
+006 radix would accept a leading plus. The writers use the original
+one-word-per-byte tape. They merge sorted runs of decoded keys at each
+closing brace. Already ascending keys need one scan. Equal keys keep
+the last value, including a value spelled with different escapes.
+
+The [typed fixture](oracle/typed.lsrk) demonstrates the state transitions
+for one discarded key followed by a known integer. It expects this
+particular shape. A general visitor must dispatch by the decoded key.
+Do not validate as Value before running a typed visitor. For example,
+a discarded array nested 200 levels is valid in a typed object. A
+Value parser refuses the same object at its 128th opening delimiter.
 
 The oracle is serde_json 1.0.157 with default features, reading **bytes**
 through `from_slice`. For a generic document the target is `Value`.
