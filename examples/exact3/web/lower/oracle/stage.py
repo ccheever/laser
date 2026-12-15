@@ -12,6 +12,7 @@ def stage_k(work, paths):
     imports={}
     body=[]
     for p in paths:
+        if p.startswith('vendor/web/derives/'): assert Path(p).read_bytes()==Path('../derives/visit.lsrk').read_bytes()
         if p.startswith('vendor/web/active/'):
             upstream=Path('../active')
             if p.endswith('/index.lsrk'): assert Path(p).read_bytes() in (upstream/'auth.lsrk').read_bytes()

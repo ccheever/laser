@@ -81,5 +81,10 @@
         };
         writeln!(more,"fold {} {} {} {} {} {} {tag} {bits} {}.",f as u32,f.arity(),hex(s),hex(t),x.to_bits(),y.to_bits(),hex(text)).unwrap();
     }
+    for s in ["","password","PASSWORD","PasSword ","cc-"," cc-exp ","name NEW-PASSWORD","off",
+              "one-time-code","current-password","off\u{b}cc-a","CC-\u{a0}","支払","a\tCc-Name"] {
+        writeln!(more,"field {} {} {}",s.eq_ignore_ascii_case("password") as u8,
+            crate::visit_writes::oracle_autofill(s) as u8,hex(s)+".").unwrap();
+    }
     std::fs::write(std::path::PathBuf::from(std::env::var("WEB_VECTORS").unwrap()).with_extension("extra"),more).unwrap();
 }

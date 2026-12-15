@@ -50,7 +50,14 @@ def patch(tree,rust):
         condition.taken.map_or(0,|x|1+x as u32), bounded).unwrap();
     printed.credential=Evidence{leaves:bits as u8,literal:bits&256!=0};
 '''+a[a.index('    if !printed.credential.exceeded()'):]
+    a=a[:a.index('pub(crate) fn matches(')]+(adapter/'fields.rs').read_text()+(adapter/'matches.rs').read_text()+a[a.index('fn beyond_limit'):]
+    a=a[:a.index('fn lift(')]+(adapter/'lift.rs').read_text()+a[a.index('pub(super) fn concat('):]
     (src/'expr_alternatives.rs').write_text(a)
+    # Preserve the callback for the expression owner's separate scope.
+    v=read('visit_writes.rs')
+    old='any_finite_alternative(plan, binding.expr, &scope, test)'
+    assert v.count(old)==1
+    (src/'visit_writes.rs').write_text(v.replace(old,old[:-1]+', u32::from(id==PropId::Autocomplete))'))
 
 
 def integrate(work,rust,stage,clean):

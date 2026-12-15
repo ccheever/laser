@@ -12,6 +12,7 @@ include!("adapter/files.rs");
 include!("adapter/reasons.rs");
 include!("adapter/closure.rs");
 include!("adapter/facts.rs");
+include!("adapter/fields.rs");
 include!("adapter/fold.rs");
 
 fn hex(bytes: &[u8]) -> String {
@@ -106,5 +107,18 @@ fn main() {
     assert_eq!(checked_number("s0","width",false),"((v)=>{if(!Number.isFinite(v)||v<0)throw Error('Invalid width');return v})(s0)");
     let mut mapped_rows=[0,0,0,0,0,1,0,0,0,0,1,1,0,0,0,1,2,1];
     assert_eq!(mapped(&mut mapped_rows,2,true,"abx","test",&[u32::MAX,0,u32::MAX,0,0,4]),"(x?a:b)");
+    for line in include_str!("vectors.extra").lines().filter(|x|x.starts_with("field ")) {
+        let args:Vec<_>=line.split(' ').collect();
+        let text=decode(args[3].strip_suffix(".").unwrap());
+        for prop in 0..2 {
+            assert_eq!(field_matches(&[0,0,0,0,0,1],0,0,prop,&[0,text.len() as u32],&text),args[prop as usize+1]=="1");
+        }
+        count+=1;
+    }
+    let mut nodes=[0,0,0,0,0,0,0,0,0,0,0,1,0,0,1,0];
+    let (count2,tape,events)=expansion(&mut nodes,&[2,3],&[u32::MAX,0,u32::MAX,0,0,1,1,1],"xx");
+    assert_eq!(count2,2);
+    assert_eq!(&tape[..4],&[0,1,1,0]);
+    assert_eq!(events,[3,0,0,3]);
     println!("{count}");
 }

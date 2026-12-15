@@ -10,4 +10,3 @@ impl DeriveFacts {
                derive_traps:rows.iter().map(|v|v&2!=0).collect() }
     }
 }
-

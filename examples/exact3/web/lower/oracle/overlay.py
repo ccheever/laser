@@ -10,6 +10,8 @@ def prepare(work,rust):
         dst=src/p.name
         if p.read_bytes()!=dst.read_bytes():
             shutil.copy2(p,dst)
+    visit=src/'visit_writes.rs'
+    visit.write_text(visit.read_text()+'\n#[cfg(test)] pub(crate) fn oracle_autofill(s:&str)->bool{autofill(s,false)}\n')
     expr=src/'expr.rs'
     expr.write_text(expr.read_text()+'\n#[cfg(test)]\nmod lower_oracle;\n')
     (src/'expr').mkdir(exist_ok=True)

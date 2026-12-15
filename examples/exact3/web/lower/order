@@ -31,3 +31,5 @@ vendor/web/active/index.lsrk
 vendor/web/active/walk.lsrk
 lower_walk.lsrk
 finite_keys.lsrk
+vendor/web/derives/visit.lsrk
+alternative_fields.lsrk

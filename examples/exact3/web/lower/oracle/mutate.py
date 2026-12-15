@@ -7,6 +7,7 @@ from stage import stage_k
 def groups(name):
     src=name+'.lsrk'
     if name=='lower_fold': return ['vendor/base/006/text.lsrk','expr_helpers.lsrk']+[p for p in Path('order').read_text().splitlines() if p.startswith('vendor/engine/')]+[src]
+    if name=='alternative_fields': return groups('finite_keys')+['expr_alternatives.lsrk','vendor/web/derives/visit.lsrk',src]
     if name=='finite_keys':
         return groups('web_decode')+['vendor/base/006/pull.lsrk','vendor/base/006/json.lsrk']+groups('finite_visit')+[src]
     if name=='lower_walk':
@@ -36,6 +37,7 @@ def test_source(target):
         'expr_finite': ['facts'],
         'web_decode': ['decode_bytes'],
         'witness_plan': ['plan_records'],
+        'alternative_fields': ['field_'],
         'finite_keys': ['intern_'],
         'lower_walk': ['walk_'],
         'lower_fold': ['fold'],
@@ -46,7 +48,7 @@ def test_source(target):
         'finite_visit': ['visit_'],
         'alternative_values': ['alt_'],
         'expr_analysis': ['reuse'],
-        'expr_alternatives': ['lift','evidence'],
+        'expr_alternatives': ['lift','evidence','schedule_'],
         'witness_build': ['witness_records','witness_action'],
         'witness': ['sha','bytes','digest','witness_priority'],
     }
@@ -130,6 +132,7 @@ def summary(work,rerun):
                      'report_sha256':hashlib.sha256(report(name).read_bytes()).hexdigest(),
                      'refused':sum(r[5]=='refused' for r in rows),
                      'equivalent':sum(r[5]=='SURVIVED' and tuple(r[:5]) in reasons for r in rows),'report':str(report(name))}
+        if rerun and not current: path.write_text(json.dumps(previous|audit,indent=2)+'\n')
     if rerun: path.write_text(json.dumps(audit,indent=2)+'\n')
     assert not unclassified,unclassified
     return audit

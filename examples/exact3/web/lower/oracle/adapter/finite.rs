@@ -11,7 +11,7 @@
             assert!(c.taken.is_none(), "unexpected preselected arm");
             let yes = encode(a, map, names, spans, words, text)?;
             let no = encode(b, map, names, spans, words, text)?;
-            spans.extend([names.len().try_into().unwrap(),c.key().len().try_into().unwrap()]);
+            spans.extend([u32::try_from(names.len()).unwrap(),c.key().len().try_into().unwrap()]);
             names.push_str(c.key());
             (0, yes, no, c.js.clone())
         } else {

@@ -36,4 +36,11 @@ def extra_cases(writer,case,literal,flag,array):
             setup.append(f'if {call}.take_mut({n}))!={n}: return false')
             setup.append(f'return result[0]=={tag} and result[1]=={bits} and buf.as_slice().eq_at(0,{literal(data)})')
             case(kind,setup)
+        elif kind=='field':
+            pw,auto,value=args
+            data=bytes.fromhex(value.removesuffix('.'))
+            setup=array('rows',[0,0,0,0,0,1])+array('spans',[0,len(data)])
+            for prop,expected in enumerate([pw,auto]):
+                setup.append(f'if web_lower_field_matches(rows: rows.as_slice(), root: 0, evidence: 0, prop: {prop}, spans: spans.as_slice(), text: {literal(data)})!={expected}: return false')
+            case('field_literal',setup+['return true'])
         else: raise ValueError(kind)

@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-web/src/expr_alternatives.rs,280,src,partial,2,expr_alternatives.lsrk alternative_values.lsrk,Leaf enumeration and partial value operations. Rust folds calls and assembles Entries
+web/src/expr_alternatives.rs,280,src,partial,2,expr_alternatives.lsrk alternative_values.lsrk alternative_fields.lsrk,Correlated traversal and join schedule with both field predicates. Rust evaluates general leaf calls and assembles Entries
 web/src/expr_analysis.rs,110,src,partial,2,expr_analysis.lsrk,Reuse and predicates. Rust owns plan walks and expression callbacks
 web/src/expr_calls.rs,143,src,complete,2,expr_calls.lsrk vendor/plan/code/bytecode.lsrk,Full Stdlib roster. Complete wire roster and refusal vectors
 web/src/expr_finite.rs,484,src,partial,2,expr_finite.lsrk finite_keys.lsrk finite_visit.lsrk vendor/base/006/number.lsrk,Plan decoding and derive facts plus CSS guards and K condition keys. Rust owns lazy Entry expansion and style callbacks
