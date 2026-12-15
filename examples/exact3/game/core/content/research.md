@@ -359,3 +359,16 @@ Each unmodified copy passed. The final samples refused 44/44 seeded
 changes, with no timeouts. All seven earlier survivors in this sweep
 have the same file, line and edit in the refused set. This is a bounded
 sample. No equivalent-program waiver was needed.
+
+[Observed] The runtime adapter and stock harness agreed on all 418
+lines. All eight intentional no-op binding runs were detected. The
+unmodified core suite passed 887 cases with 19 ignored. The scene
+suite passed 127 with two ignored. The no-content checkpoint again
+accounted for the only unobserved content call among 55 assigned tests.
+
+The benchmark branch of check.sh was run against the new native archive
+and the stock Cargo release rlib, with the same 20,000 hashes per side,
+nine pairs and checksum 9530260944857441600. Median times were 5.79 ms
+for Rust and 7.72 ms for K. Combined peak RSS was 9,984 KiB. The raw
+data in oracle/benchmark-requests.txt and the earlier baseline differ
+materially in absolute times even though the hash function is unchanged.
