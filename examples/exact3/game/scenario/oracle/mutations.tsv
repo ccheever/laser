@@ -79,3 +79,6 @@ cli	the drive was not read from	the drive was read from
 cli	usage: <drive-example>	usage: <game>
 cli	if success: return 0	if success: return 2
 command	if state[2]<count: next=5	if state[2]+1<count: next=5
+shrink	prev==3 and hit	prev==3 and not hit
+protocol	life[1]=6	life[1]=5
+protocol	b"shrink input refused: "	b"input refused: "
