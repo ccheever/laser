@@ -17,13 +17,55 @@ fn rc_next(s: Slice[u8], at: u32) -> u32:
   if rc_is(s:, at:, word: b"R"): return rc_skip(s:, at:, count: 10)
   return rc_skip(s:, at:, count: 6)
 
-fn rc_lookup(s: Slice[u8], start, cell, row: u32) -> u32:
+// Project the four lookup columns into the schema lane's tagged rows.
+// Reuse unpublished output capacity for the lookup. No per-cell arena
+// survives the decision. S rows precede both receipt pools.
+fn rc_key(s: Slice[u8], at: u32, edit buf: Slice[u8], mark: u32) -> u32:
+  facets fuel
+  var pos=at
+  var end=rc_append(edit dst: buf, p: rc_begin(mark), value: b"\x07")
+  for i in 0..<4:
+    if pos>=s.len: return RC_FULL
+    let tag=rc_append(edit dst: buf, p: rc_begin(end), value: b"\x01")
+    let text=rc_copy(edit dst: buf, p: tag, s:, at: pos)
+    end=rc_end(edit dst: buf, mark: end, p: text)
+    pos=rc_skip(s:, at: pos, count: 1)
+  return rc_end(edit dst: buf, mark:, p: end)
+
+fn rc_support(s: Slice[u8], start, cell: u32, edit buf: Slice[u8]) -> u32:
+  facets fuel
+  if buf.len<10: return RC_FULL
+  buf[4]=7
+  buf[9]=6
+  var at=start
+  var n: u32=10
+  while at<cell and rc_is(s:, at:, word: b"S"):
+    n=rc_key(s:, at: at+5, edit buf:, mark: n)
+    if n==RC_FULL: return RC_FULL
+    at=rc_next(s:, at:)
+  n=rc_end(edit dst: buf, mark: 5, p: n)
+  n=rc_key(s:, at: cell+5, edit buf:, mark: n)
+  n=rc_end(edit dst: buf, mark: 0, p: n)
+  if n==RC_FULL: return RC_FULL
+  var index: FixedArray[u8, 10]=fixed_new()
+  let size=ms_host_support_table_lookup(s: buf.take(n), edit dst: index.as_mut_slice())
+  if size<0: return s.len
+  var row: u32=0
+  let digits=as_u32(size)
+  for i in 0..<digits:
+    row=row*10+as_u32(index[i])-48
+  at=start
+  let position=row
+  for i in 0..<position:
+    at=rc_next(s:, at:)
+  return rc_skip(s:, at:, count: 5)
+
+fn rc_receipt(s: Slice[u8], start, cell, row: u32) -> u32:
   facets fuel
   var at=start
   while at<cell:
     let candidate=at+5
-    var matches=rc_is(s:, at:, word: b"S")
-    if row<s.len: matches=rc_is(s:, at:, word: b"R")
+    var matches=rc_is(s:, at:, word: b"R")
     if matches:
       var a=cell+5
       var b=candidate
@@ -32,7 +74,6 @@ fn rc_lookup(s: Slice[u8], start, cell, row: u32) -> u32:
         a=rc_skip(s:, at: a, count: 1)
         b=rc_skip(s:, at: b, count: 1)
       if matches:
-        if row==s.len: return b
         let pool=rc_skip(s:, at: b, count: 1)
         let schema=rc_skip(s:, at: pool, count: 2)
         let impl_digest=rc_skip(s:, at: schema, count: 1)
@@ -94,12 +135,14 @@ fn rc_promote(s: Slice[u8], edit dst: Slice[u8]) -> i64:
   var cell=start
   while cell<s.len:
     if rc_is(s:, at: cell, word: b"C"):
-      let row=rc_lookup(s:, start:, cell:, row: s.len)
+      if p>=dst.len: return -1
+      let row=rc_support(s:, start:, cell:, edit buf: dst.tail_mut(p))
+      if row==RC_FULL: return -1
       var why: u32=1
       if row<s.len:
         why=2
         if rc_is(s:, at: rc_skip(s:, at: row, count: 2), word: b"1"):
-          let receipt=rc_lookup(s:, start:, cell:, row:)
+          let receipt=rc_receipt(s:, start:, cell:, row:)
           why=4
           if receipt<s.len:
             why=3

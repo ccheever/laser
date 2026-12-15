@@ -57,8 +57,3 @@ pub fn http_difference(i, count: u32, a, b: Slice[u8], edit cost: Slice[u64]) ->
 	if not http_same(a:, b:): return 2
 	if i+1==count: return 1
 	return 0
-
-@export_abi
-pub fn http_hold(edit grammar: Slice[u32]) -> u32:
-	grammar[4]+=1
-	return grammar[2]

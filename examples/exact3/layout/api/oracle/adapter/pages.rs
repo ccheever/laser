@@ -105,13 +105,23 @@ impl<V> Pages<V> {
             self.values[token(reply).unwrap()].as_mut().unwrap()
         }
     }
+    fn take(&mut self, op: u32, slot: u128) -> Option<V> {
+        let i = self.change(op, slot)?;
+        let value = self.values[i].take();
+        let reply = layout_k::la_table_drain(&mut self.meta, &mut self.pool).unwrap();
+        if let Some(size) = token(reply) {
+            self.pool.truncate(size);
+            self.pool.shrink_to_fit();
+            self.spare = Vec::new();
+            self.values = Vec::new();
+        }
+        value
+    }
     pub fn remove(&mut self, key: &impl PageKey) -> Option<V> {
-        let i = self.change(23, key.slot())?;
-        self.values[i].take()
+        self.take(23, key.slot())
     }
     pub fn pop(&mut self) -> Option<V> {
-        let i = self.change(26, 0)?;
-        self.values[i].take()
+        self.take(26, 0)
     }
     pub fn iter(&self) -> impl Iterator<Item = (u128, &V)> {
         let mut cursor = [0; 3];

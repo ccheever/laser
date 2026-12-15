@@ -1,5 +1,5 @@
 import json
-from build import worker_code
+from publication import worker_code
 from pathlib import Path
 from queue import literal
 
@@ -26,7 +26,7 @@ def worker(d,run,root,env,laser,verify,replay):
     n=replay("worker",code+"\n"+tests,[
         ("if action==1: return ch_pending","if action==9: return ch_pending"),
         ("if action==2: return ch_pending","if action==9: return ch_pending"),
-        ("raw[2]!=as_u64(effect)","raw[2]==as_u64(effect)"),
+        ("effect==0 or raw[2]!=as_u64(effect)","effect==0 or raw[2]==as_u64(effect)"),
         ("state[CH_CHARGE]=price[0]","state[CH_CHARGE]=price[1]"),
         ("if cmd==12: state[20]=0","if cmd==12: state[20]=8"),
         ("return 16+cmd","return 15+cmd"),

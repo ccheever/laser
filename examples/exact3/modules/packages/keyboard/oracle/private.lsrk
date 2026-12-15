@@ -1,0 +1,58 @@
+fn kb_wire(height, duration: u32, expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,80]=fixed_new()
+	let n=kb_metrics(visible: height!=0,height:,duration:,edit dst: dst.as_mut_slice())
+	if n!=expected.len: return false
+	for i in 0..<n:
+		if expected[i]!=dst[i]: return false
+	return true
+
+fn kb_op(edit s: Slice[u64], op: u32, now: u64, h: u32) -> bool:
+	facets no_gc, fuel
+	return kb_session(edit s:,op:,now:,visible: h!=0,height: h,duration: 250,curve: 2,focus: 1)
+
+fn kb_real(mode: u64, items, first, last, dismissals: u64, accepted: bool) -> bool:
+	facets no_gc, fuel
+	var s: FixedArray[u64,11]=fixed_new()
+	let init=kb_op(edit s: s.as_mut_slice(),op: 0,now: mode,h: 0)
+	if not kb_op(edit s: s.as_mut_slice(),op: 3,now: 0,h: 2) or s[9]!=items: return false
+	let x=kb_op(edit s: s.as_mut_slice(),op: 1,now: 10,h: 120)
+	let y=kb_op(edit s: s.as_mut_slice(),op: 1,now: 12,h: 312)
+	if s[3]!=mode*26 or s[7]!=2 or s[8]!=1 or s[6]!=250: return false
+	if not kb_op(edit s: s.as_mut_slice(),op: 2,now: 0,h: 0) or s[5]!=first: return false
+	let dismiss=kb_op(edit s: s.as_mut_slice(),op: 6,now: 15,h: 0)
+	if not kb_op(edit s: s.as_mut_slice(),op: 2,now: 0,h: 0) or s[5]!=last or s[4]!=0: return false
+	let close=kb_op(edit s: s.as_mut_slice(),op: 4,now: 0,h: 0)
+	if s[9]!=0 or s[10]!=dismissals or kb_op(edit s: s.as_mut_slice(),op: 3,now: 0,h: 1): return false
+	return kb_op(edit s: s.as_mut_slice(),op: 1,now: 1,h: 300)==accepted
+
+fn kb_law(pushes, frames, emitted: u32) -> u64:
+	facets no_gc, fuel
+	var s: FixedArray[u64,11]=fixed_new()
+	var n: u32=0
+	var total: u64=0
+	for f in 0..<frames:
+		for p in 0..<pushes:
+			let ok=kb_op(edit s: s.as_mut_slice(),op: 1,now: as_u64(f*16+p),h: 100+((f+p)%200))
+		if kb_op(edit s: s.as_mut_slice(),op: 2,now: 0,h: 0):
+			total+=s[5]
+			n+=1
+	for f in 0..<frames:
+		if kb_op(edit s: s.as_mut_slice(),op: 2,now: 0,h: 0): return 888888
+	if n!=emitted: return 999999
+	return total
+
+pub fn test_kb_wake() -> bool:
+	facets no_gc, fuel
+	var q: FixedArray[u64,3]=fixed_new()
+	if kb_queue(edit ids: q.as_mut_slice(),id: 8,insert: true)!=1: return false
+	if kb_queue(edit ids: q.as_mut_slice(),id: 9,insert: true)!=2: return false
+	if kb_queue(edit ids: q.as_mut_slice(),id: 1,insert: true)!=0: return false
+	if kb_queue(edit ids: q.as_mut_slice(),id: 8,insert: false)!=1: return false
+	if kb_queue(edit ids: q.as_mut_slice(),id: 8,insert: false)!=0: return false
+	if kb_queue(edit ids: q.as_mut_slice(),id: 9,insert: false)!=1: return false
+	if kb_native(edit host: q.as_mut_slice(),event: 1,now: 40,flag: true)!=40: return false
+	if kb_native(edit host: q.as_mut_slice(),event: 1,now: 10,flag: false)!=40: return false
+	if kb_native(edit host: q.as_mut_slice(),event: 3,now: 0,flag: true)!=2: return false
+	if kb_native(edit host: q.as_mut_slice(),event: 4,now: 1,flag: false)!=4: return false
+	return kb_native(edit host: q.as_mut_slice(),event: 4,now: 1,flag: true)==3
