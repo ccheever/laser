@@ -484,3 +484,13 @@ At 9a723f226 the sources group passed 39 native cases before
 `wasm unexpected status 1` with `Calls cl_sources_packet, whose cutpoint
 check also failed`. The updated group at aa1a78cb3 reports 81 Wasm
 passes after extracting the loops. See sources/research.md.
+
+## Portable retests
+
+The evaluator snapshot (162 inputs, 8,240 of 14,068 sites approved)
+passed 806 three-arm and 806 Wasm tests on 12,286 style answers.
+This precedes the bundled face change. On the newer aa1a78cb3
+sources tree the unchanged committed vectors passed all 81 three-arm
+and 81 portable tests locally. The retest used the group's replay,
+parity, Wasm export and Node steps in an isolated target. The fresh
+Rust capture and integration for that group are separate checks.
