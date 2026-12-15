@@ -1,10 +1,10 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 store/file-host/src/debt.rs,357,src,complete,3,request.lsrk service.lsrk ../types.lsrk,K owns request and service logic including initialization and charge snapshots. Rust projects the handle fields.
 store/file-host/src/fault.rs,424,src,partial,3,fault.lsrk,"K owns numbered failure selection, refusal, and torn-prefix accounting. Rust retains trace storage, file model, callbacks and test schedules."
-store/file-host/src/native/explore_tests/errors_tests.rs,1302,test,replayed,3,names.lsrk publication.lsrk,All seven error cases including hourly injection ran through the native adapter with other store code in Rust.
-store/file-host/src/native/explore_tests/medium_tests.rs,216,test,replayed,3,names.lsrk publication.lsrk,The medium case ran through the native adapter with other store code in Rust.
-store/file-host/src/native/names.rs,594,src,partial,3,names.lsrk publication.lsrk,"K owns tally, draws, error latch and publication. Rust retains event storage, medium, other name operations and host I/O."
-store/file-host/src/native/names_tests.rs,270,test,replayed,3,names.lsrk publication.lsrk,Both staging cases ran through the native adapter with other store code in Rust.
-store/file-host/src/native/stopped_tests.rs,361,test,replayed,3,names.lsrk publication.lsrk,All five stopped-writer cases ran through the native adapter with other store code in Rust.
+store/file-host/src/native/explore_tests/errors_tests.rs,1302,test,replayed,3,names.lsrk publication.lsrk stage.lsrk transfer.lsrk,All seven error cases including hourly injection ran through the native adapter with other store code in Rust.
+store/file-host/src/native/explore_tests/medium_tests.rs,216,test,replayed,3,names.lsrk publication.lsrk stage.lsrk transfer.lsrk,The medium case ran through the native adapter with other store code in Rust.
+store/file-host/src/native/names.rs,594,src,partial,3,names.lsrk publication.lsrk stage.lsrk transfer.lsrk,"K owns tally, draws, error latch and publication, staging paths and positioned writes. Rust retains event storage, medium, other name operations and host I/O."
+store/file-host/src/native/names_tests.rs,270,test,replayed,3,names.lsrk publication.lsrk stage.lsrk transfer.lsrk,Both staging cases ran through the native adapter with other store code in Rust.
+store/file-host/src/native/stopped_tests.rs,361,test,replayed,3,names.lsrk publication.lsrk stage.lsrk transfer.lsrk,All five stopped-writer cases ran through the native adapter with other store code in Rust.
 store/file-host/src/pool.rs,3,src,complete,3,pool.lsrk ../vendor/web/types.lsrk,Web tear unit reexport.
 store/file-host/src/service_tests.rs,317,test,replayed,3,request.lsrk service.lsrk pool.lsrk,All five cases including hourly replayed in order and run through the core pacing adapter. Other store bodies remain Rust.

@@ -31,6 +31,5 @@ fn benchmark(){
         assert_eq!(r.1,k.1);
         if i>0 {println!("{i},{},{},{}",r.0,k.0,r.1);}
     }
-    let status=std::fs::read_to_string("/proc/self/status").unwrap();
-    println!("K scratch 12304 bytes, combined {}",status.lines().find(|l|l.starts_with("VmHWM")).unwrap());
+    println!("K scratch 12304 bytes");
 }

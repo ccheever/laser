@@ -1,0 +1,50 @@
+pub fn whole_var(text: &str) -> Option<(String, bool)> {
+    let mut v = [0; 3];
+    match cl_ffi::cl_var_tokens_whole_var(text.as_bytes(), &mut v).unwrap() {
+        0 => Some((text[v[0] as usize..v[1] as usize].to_string(), v[2] != 0)),
+        1 => None,
+        _ => unreachable!(),
+    }
+}
+pub(crate) fn host_property(name: &str) -> bool {
+    cl_ffi::cl_var_tokens_host_property(name.as_bytes()).unwrap()
+}
+pub(crate) fn reads_owner(text: &str) -> bool {
+    cl_ffi::cl_var_tokens_reads_owner(text.as_bytes()).unwrap()
+}
+fn text(
+    text: &str,
+    tokens: &Tokens,
+    hole: bool,
+    quote: &mut Option<char>,
+) -> Result<Option<(String, Vec<String>)>, Why> {
+    let names = cl_ffi::pairs(tokens.names.iter().map(|(k, _)| (k.as_str(), "")));
+    let mut dst = vec![0; text.len()];
+    let mut meta = vec![0; 6 + text.len()];
+    let status = cl_ffi::cl_var_tokens_rewrite(
+        text.as_bytes(),
+        &names,
+        cl_ffi::flags((hole, !tokens.parsed), *quote),
+        &mut dst,
+        &mut meta,
+    )
+    .unwrap();
+    *quote = cl_ffi::quote(meta[0]);
+    match status {
+        0 => Ok(None),
+        1 => {
+            let f = meta[6..6 + meta[5] as usize * 2]
+                .chunks_exact(2)
+                .map(|p| text[p[0] as usize..p[1] as usize].to_string())
+                .collect();
+            Ok(Some((cl_ffi::string(dst, meta[1]), f)))
+        }
+        2 => Err(Why::Unnamed),
+        3 => Err(Why::Computed),
+        4 | 5 => Err(Why::Unknown(
+            text[meta[2] as usize..meta[3] as usize].to_string(),
+            status == 5,
+        )),
+        _ => unreachable!(),
+    }
+}

@@ -41,6 +41,17 @@ def patch(src):
         let bytes=crate::g2::g2_layer_bytes(count,size[0],size[1]).unwrap();
         if bytes==0 {refusal::layers(count,MAX_LAYERS,size[0],size[1]);}
         let bytes=usize::try_from(bytes).unwrap();''')
+    replace('pixel','let camera = view.camera_translation();','\n}\n\nimpl Kind2d','''
+        Self::emit(view,out,false);
+    }
+    #[cfg(debug_assertions)]
+    fn write_view_z(view: &ViewMath, out: &mut [u8]) {
+        Self::emit(view,out,true);
+    }
+    fn emit(view: &ViewMath, out: &mut [u8], seed:bool) {
+        let c=view.camera_translation();
+        assert!(crate::g2::g2_pixel_view(c.x.to_bits(),c.y.to_bits(),c.z.to_bits(),view.snapping(),seed,out).unwrap());
+    }''')
     replace('pixel','if !factor.is_finite()', '        self\n','''
         let key=layer as u16 as u32;
         let table:Vec<_>=self.parallax.iter().flat_map(|&(l,f)|[l as u16 as u32,f.to_bits()]).collect();
@@ -83,6 +94,7 @@ def patch(src):
     replace('sync','self.slots\n            .iter()\n            .flat_map','    }\n}', '''
         self.slots.iter().fold(0,|h,(_,bytes)|crate::g2::g2_cache_hash(h,bytes).unwrap())''')
     from pathlib import Path
+    replace('late','// Freed holes','\n    }\n    fn sync(&self, pictures',Path(__file__).with_name('wait.rs').read_text())
     particles=src/'particles.rs'
     text=particles.read_text()
     text=text.replace('fresh || previous[at] != bytes','crate::g2::g2_particle_write(fresh,&previous[at],&bytes).unwrap()')

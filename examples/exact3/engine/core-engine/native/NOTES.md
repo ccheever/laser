@@ -34,3 +34,32 @@ of the result holds bar slot, outlet, accessory, hidden, selection, count,
 cover and byte count. Each item holds bar slot, ordinal, flags, byte start
 and byte count. A zero bar clears previous tab tables. Covered rows
 belong to the surrounding navigation publication.
+
+## Retained tables
+
+The zero-initialized header counts live rows. Each following triple has
+a node number, a one-based payload slot and the inverse position for
+the slot with that triple's ordinal. An untouched suffix has zero
+slots. Erase pushes a freed slot onto that suffix. Insert reuses it
+before taking a new slot. A key may be zero. The index checks the
+permutation and sort order before searching or mutating. A refused
+insert needs three more words and one payload cell. Grow the loans
+without changing their prefixes and retry. No payload moves when a
+key moves. Slot identifiers are internal to one table and one call.
+
+Navigation rows carry layout links and child order as above. Columns
+3, 4 and 7 through 16 retain schema facts, scroll status, name, disabled,
+symbol, route presence, mode, key presence, high key, low key, back
+and scroll selector. Columns 17 through 22 borrow back name, font
+weight, text, label, search placement and controls. Use a distinct
+candidate for each call. The UTF-8 outputs can outgrow the source pool
+when labels are shared. Grow scratch on status 1 before retrying.
+
+## For the lead
+
+No shared record edit requested. Join the lines in modules in order.
+Deduplicate the schema, base, location and common types before the group
+files. The projection group should lend one checked child-order array,
+reader rows and text pool per epoch. The ABI examples marshal Rust
+properties and scenes in oracle/adapter. The live K reader, scene
+side insertion and property storage belong to their respective owners.

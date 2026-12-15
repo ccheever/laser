@@ -67,7 +67,12 @@ fn test_ce_windows_refusals() -> bool:
 	if header[3]!=1 or pool[0]!=47: return false
 	if ce_exact_app_broadcast_fence(edit header: header.as_mut_slice(), edit url: pool.as_mut_slice(), next: b"ab")!=0: return false
 	if header[1]!=18446744073709551615: return false
+	if ce_exact_app_update_window_target(edit rows: rows.as_mut_slice().take_mut(0), edit pool: pool.as_mut_slice(), sid: 2, present: true, target: b"ab")!=0: return false
 	if ce_exact_app_register_window(edit rows: rows.as_mut_slice(), edit pool: pool.as_mut_slice(), sid: 2, present: true, target: b"ab")!=1: return false
+	var found: FixedArray[u64,1]=fixed_new()
+	if ce_exact_app_find_window_by_target(rows: rows.as_slice(), pool: pool.as_slice(), closed: b"\x00", target: b"ab", edit found: found.as_mut_slice().take_mut(0)): return false
+	if not ce_exact_app_find_window_by_target(rows: rows.as_slice(), pool: pool.as_slice(), closed: b"\x00", target: b"ab", edit found: found.as_mut_slice()): return false
+	if found[0]!=2: return false
 	if ce_exact_app_register_window(edit rows: rows.as_mut_slice(), edit pool: pool.as_mut_slice(), sid: 2, present: true, target: b"bad")!=4294967296: return false
 	if ce_exact_app_register_window(edit rows: rows.as_mut_slice(), edit pool: pool.as_mut_slice(), sid: 3, present: false, target: b"")!=4294967296: return false
 	if ce_exact_app_update_window_target(edit rows: rows.as_mut_slice(), edit pool: pool.as_mut_slice(), sid: 2, present: true, target: b"\xff")!=2: return false
@@ -76,3 +81,40 @@ fn test_ce_windows_refusals() -> bool:
 	if ce_nav_snapshot_decode(src: b"EXNV123456789012345678901234567890123456", edit words: short.as_mut_slice())!=4294967296: return false
 	if ce_nav_snapshot_encode(words: rows.as_slice(), text: b"", edit dst: pool.as_mut_slice())!=4294967296: return false
 	return ce_exact_app_update_window_target(edit rows: rows.as_mut_slice(), edit pool: pool.as_mut_slice(), sid: 2, present: true, target: b"cd")==0 and pool.as_slice().eq_at(0,b"cd")
+
+@export_abi
+fn test_ce_windows_reserve() -> bool:
+	facets no_gc, fuel
+	var rows: FixedArray[u64,4]=fixed_new()
+	var sizes: FixedArray[u32,2]=fixed_new()
+	rows[0]=0
+	if not ce_windows_reserve(rows: rows.as_slice().take(0), pool_size: 0, incoming: 1, registering: true, sid: 7, edit sizes: sizes.as_mut_slice()): return false
+	if sizes[0]!=8 or sizes[1]!=2: return false
+	rows[0]=1
+	rows[1]=7
+	rows[2]=8589934593
+	rows[3]=1
+	if not ce_windows_reserve(rows: rows.as_slice(), pool_size: 2, incoming: 3, registering: false, sid: 7, edit sizes: sizes.as_mut_slice()): return false
+	if sizes[0]!=4 or sizes[1]!=6: return false
+	if not ce_windows_reserve(rows: rows.as_slice(), pool_size: 2, incoming: 2, registering: true, sid: 1, edit sizes: sizes.as_mut_slice()): return false
+	if sizes[0]!=14 or sizes[1]!=8: return false
+	return not ce_windows_reserve(rows: rows.as_slice(), pool_size: 2, incoming: 4294967295, registering: true, sid: 1, edit sizes: sizes.as_mut_slice())
+
+@export_abi
+fn test_ce_windows_exact_capacity() -> bool:
+	facets no_gc, fuel
+	if ce_windows_span(used: 4294967295, length: 0)!=1: return false
+	if ce_windows_span(used: 4294967294, length: 1)!=8589934591: return false
+	var header: FixedArray[u64,4]=fixed_new()
+	var url: FixedArray[u8,1]=fixed_new()
+	var copy: FixedArray[u8,1]=fixed_new()
+	if not ce_exact_app_new(edit header: header.as_mut_slice(), edit url: url.as_mut_slice(), plan: 1): return false
+	if ce_exact_app_fence_snapshot(header: header.as_slice(), url: url.as_slice(), edit dst: copy.as_mut_slice().take_mut(0))!=1: return false
+	if ce_exact_app_fence_snapshot(header: header.as_slice(), url: url.as_slice().take(0), edit dst: copy.as_mut_slice())!=1: return false
+	if ce_exact_app_fence_snapshot(header: header.as_slice(), url: url.as_slice(), edit dst: copy.as_mut_slice())!=0: return false
+	if copy[0]!=47: return false
+	var sizes: FixedArray[u32,2]=fixed_new()
+	var rows: FixedArray[u64,4]=fixed_new()
+	rows[0]=0
+	if not ce_windows_reserve(rows: rows.as_slice(), pool_size: 2, incoming: 2, registering: true, sid: 0, edit sizes: sizes.as_mut_slice()): return false
+	return sizes[0]==4 and sizes[1]==2

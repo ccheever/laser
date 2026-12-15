@@ -4,3 +4,7 @@ challenge.lsrk	6	false	true	The length guard guarantees 32 bytes and the tempora
 challenge.lsrk	17	false	true	base_sha256 has only the short-output failure. The fixed digest has exactly 32 bytes.
 bytes.lsrk	46	<	<=	base_digits writes at least one digit even for zero. Its only other result is a negative capacity error.
 fields.lsrk	44	<	<=	At a == s.len the scanner returns a. The empty-pair branch increments a and continues without writing. The input limit prevents overflow.
+store.lsrk	96	kept>0	true	With no expired rows the copy writes every byte to itself and subtracts zero. This costs time but publishes identical storage and inspection counts.
+store.lsrk	96	>	>=	kept is unsigned. At zero this only performs the same self-copy with no change to the arena length.
+wire.lsrk	102	>=	>	After trimming trailing spaces and tabs a seven-byte value cannot be exactly the seven-byte prefix ending in space. Neither version publishes a bearer span at this length.
+protocol.lsrk	265	>	>=	The only additional assignment writes the existing high-water mark back to its own word.

@@ -18,7 +18,9 @@ fn core_pages_ensure(edit directory: Arena[u32], edit cells: Arena[CoreColumnCel
 	facets no_gc, fuel
 	if slot>=CORE_SLOT_LIMIT: return CORE_ALLOCATION_REFUSED
 	let p=1+slot/CORE_PAGE_SIZE
-	while directory.len<=p:
+	let start=directory.len
+	let end=p+1
+	for i in start..<end:
 		if not directory.push(CORE_NO_SLOT): return CORE_ALLOCATION_REFUSED
 	if directory.at(p)!=CORE_NO_SLOT: return CORE_OK
 	let empty=core_paged_column_default()

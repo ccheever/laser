@@ -101,7 +101,7 @@ impl Pages<'_> {
     }
     fn chunks(self) -> u64 {
         match self {
-            Self::Tiles(l) => l.chunks() as u64,
+            Self::Tiles(l) => count(l.chunks()),
             _ => 0,
         }
     }
@@ -118,7 +118,7 @@ impl Pages<'_> {
         let mut g = PartGeometry([0; 44]);
         let read = |i: usize| {
             let mut address = [0];
-            if k::rg_neighbour(p, self.field(), i as u32, &mut address).unwrap() {
+            if k::rg_neighbour(p, self.field(), u32::try_from(i).unwrap(), &mut address).unwrap() {
                 self.read(address[0])
             } else {
                 0
@@ -129,7 +129,7 @@ impl Pages<'_> {
                 if !k::rg_inside(&grid.words(), p).unwrap() {
                     return None;
                 }
-                k::rg_cell(
+                match k::rg_cell(
                     p,
                     f.bits(),
                     &grid.words(),
@@ -137,6 +137,13 @@ impl Pages<'_> {
                     &mut g.0,
                 )
                 .unwrap()
+                {
+                    0 => false,
+                    1 => true,
+                    6 => panic!("a receipt holds every sample of its grid"),
+                    7 => panic!("a receipt's grid lines are finite"),
+                    _ => unreachable!(),
+                }
             }
             Self::Tiles(_) => k::rg_tile(
                 p,
@@ -163,6 +170,7 @@ impl Pages<'_> {
                 first: cell(b[0]),
                 last: cell(b[1]),
             }),
+            7 => panic!("a receipt's grid lines are finite"),
             _ => Err(SourceError::Window { owner }),
         }
     }
@@ -204,9 +212,12 @@ macro_rules! accepted {
             fn extent(&self) -> Option<Window> {
                 let [lo, hi] = self.span_words();
                 let mut b = [0; 6];
-                k::rg_extent(&self.pages().grid(), lo, hi, &mut b)
-                    .unwrap()
-                    .then(|| window(&b))
+                match k::rg_extent(&self.pages().grid(), lo, hi, &mut b).unwrap() {
+                    0 => None,
+                    1 => Some(window(&b)),
+                    7 => panic!("a receipt's grid lines are finite"),
+                    _ => unreachable!(),
+                }
             }
             fn part(
                 &self,
@@ -233,6 +244,9 @@ macro_rules! accepted {
                     &mut b,
                 )
                 .unwrap();
+                if status == 9 {
+                    panic!("attempt to subtract with overflow")
+                }
                 budget.used[0] = b[0];
                 if status != 1 {
                     let mut listed = 0;

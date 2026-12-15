@@ -28,8 +28,9 @@ impl TileReceipt {
     }
 }
 fn distinct(a: &mut Vec<u64>) {
+    check_rows(a.len(), 1);
     let n = k::rg_unique(a).unwrap();
-    a.truncate(n as usize)
+    a.truncate(index(n))
 }
 struct Attempt<'a> {
     now: Pages<'a>,
@@ -51,7 +52,7 @@ impl Attempt<'_> {
             old.is_some().into(),
             old.map_or(0, |v| entity(v.owner)),
             self.since,
-            self.writes.len() as u64,
+            count(self.writes.len()),
             old.map_or(0, |v| v.version),
             old.map_or(0, |v| v.tally),
             self.tally,
@@ -68,6 +69,13 @@ impl Attempt<'_> {
         let mut changes = vec![];
         let code = self.drive(&a, &mut b, budget.faults, &mut changes);
         let code = k::rg_finish(&a, code, &mut b).unwrap();
+        match code {
+            6 => panic!("a receipt holds every sample of its grid"),
+            8 => panic!("packed row count exceeds the K slice limit"),
+            9 => panic!("attempt to subtract with overflow"),
+            10 => panic!("attempt to add with overflow"),
+            _ => {}
+        }
         budget.used = [b[0], b[1]];
         match code {
             0 => Ok((b, changes)),
@@ -103,7 +111,7 @@ impl Attempt<'_> {
             return 0;
         }
         let before = prior.unwrap();
-        let mut writes: Vec<_> = self.writes[b[6] as usize..]
+        let mut writes: Vec<_> = self.writes[index(b[6])..]
             .iter()
             .copied()
             .map(key)
@@ -123,7 +131,7 @@ impl Attempt<'_> {
         for p in writes {
             let mut tmp = [0; 64];
             let n = k::rg_dirty(p, f.bits(), now.field(), &mut tmp).unwrap();
-            candidates.extend_from_slice(&tmp[..n as usize])
+            candidates.extend_from_slice(&tmp[..index(n)])
         }
         if b[12] != 0 {
             match (before, now) {

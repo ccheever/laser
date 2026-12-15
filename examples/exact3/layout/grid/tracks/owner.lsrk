@@ -30,13 +30,16 @@ owner GdTrackSession:
 		return true
 
 	fn begin(first, end, stage: u32, target, gap: i32, flexible: bool, group: u32) -> bool:
-		if states.len!=0: return false
+		if states.len!=0 or first>end or end>4096: return false
 		let range=GdRange(start: first, end:)
 		return states.push(gd_spread_new(range:, stage:, target:, gap:, flexible:, group:, slot: 0))
 
-	fn requested() -> u32:
+	fn requested(count: u32) -> u32:
 		let s=states.at(0)
-		if gd_spread_needs_track(s): return s.first+s.cursor
+		if gd_spread_needs_track(s):
+			let index=s.first+s.cursor
+			if index>=count: return 4294967294
+			return index
 		return 4294967295
 
 	fn advance(row: Slice[u64], edit dst: Slice[u64]) -> bool:

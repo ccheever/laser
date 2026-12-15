@@ -9,18 +9,21 @@ import tempfile
 from tree import orphan_source
 
 modules = {
-    (1,): ["vendor/layout/api/shared", "types", "templates"],
+    (1,20): ["vendor/layout/api/shared", "types", "templates","oracle/columns_replay"],
     (2, 3): ["table"],
     (4, 5, 6, 7): ["leaf", "terminal", "inline", "modal"],
     (8,): ["math"],
     (9, 10): ["vendor/base/003/text", "text_edit", "oracle/text_replay"],
-    tuple(range(11, 20)): ["vendor/layout/api/shared", "vendor/layout/api/core/budget",
-        "lib", "undo", "unmount", "state", "convert", "leaf/reservation", "leaf/select",
+    (18,22): ["vendor/base/003/text","leaf/reservation","oracle/reservation_replay"],
+    (19,21): ["vendor/base/003/text","leaf/select","oracle/select_replay"],
+    (14,23): ["undo","oracle/undo_replay"],
+    (11,12,13,15,16,17): ["vendor/layout/api/shared", "vendor/layout/api/core/budget",
+        "lib", "unmount", "state", "convert",
         "observations", "flush", "oracle/turn_replay"],
 }
 
 
-def suite(name):
+def suite(name, selected=None):
     ops, files = next((ops, files) for ops, files in modules.items() if name in files)
     body = "\n".join(Path(f+".lsrk").read_text() for f in files)
     if 11 in ops:
@@ -40,7 +43,7 @@ def suite(name):
             body += "pub fn test_cl_"+guard
     for index,line in enumerate(Path("oracle/vectors.txt").read_text().splitlines()):
         row = list(map(int,line.split()))
-        if row[0] in ops:
+        if row[0] in ops and (selected is None or row[0] in selected):
             data = struct.pack("<"+"I"*len(row),*row)
             literal = "".join(f"\\x{x:02x}" for x in data)
             body += f'\npub fn test_cl_{index}() -> bool:\n\tfacets fuel\n\treturn cl_case(b"{literal}")\n'
@@ -53,5 +56,5 @@ if __name__ == "__main__":
         path.write_text(suite(sys.argv[1]))
         wasm = path.with_suffix(".wasm")
         subprocess.run([os.environ["LASER"],"build",path,"--target=wasm32",
-                        "--release","--lean","-o",wasm],check=True,stdout=subprocess.DEVNULL)
+                        "--release","--lean","--wasm-ld-arg","-z","--wasm-ld-arg","stack-size=1048576","-o",wasm],check=True,stdout=subprocess.DEVNULL)
         subprocess.run(["node","oracle/wasm.cjs",wasm],check=True,timeout=6)

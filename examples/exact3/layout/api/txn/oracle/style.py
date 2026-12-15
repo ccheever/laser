@@ -69,8 +69,8 @@ def suite(capture,flags=""):
     assert "7 passed; 0 failed" in p.stdout
     return dict(command=" ".join(cmd),passed=7)
 
-def vectors():
-    data=(out/"style.bin").read_bytes()
+def vectors(path=out/"style.bin"):
+    data=path.read_bytes()
     pos=0
     records=[]
     while pos<len(data):

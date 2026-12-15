@@ -7,30 +7,8 @@ use std::io::Write;
 include!(env!("CORE_PRIVATE_MODULES"));
 mod codec_vectors;
 
-// Only Pages is used from slot.rs. The compiled but unreachable slot
-// allocator references a journal. Make a journal impossible to construct.
-mod journal {
-    use super::*;
-    pub enum Undo {
-        MetaPage(u32),
-    }
-    pub enum TxnJournal {}
-    pub struct DedupStamp(pub u64);
-    impl TxnJournal {
-        pub fn reserve_one(&mut self) -> Result<(), CoreFault> {
-            match *self {}
-        }
-        pub fn record(&mut self, _: Undo) {
-            match *self {}
-        }
-        pub fn before_meta(&mut self, _: u32, _: slot::Meta) -> Result<(), CoreFault> {
-            match *self {}
-        }
-        pub fn before_heads(&mut self, _: slot::Heads) -> Result<(), CoreFault> {
-            match *self {}
-        }
-    }
-}
+#[path = "../../oracle/journal.rs"]
+mod journal;
 mod stepped {
     thread_local! {
         pub static STEPS: std::cell::RefCell<Vec<u64>> = const { std::cell::RefCell::new(Vec::new()) };

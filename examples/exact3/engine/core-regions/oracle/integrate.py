@@ -2,16 +2,18 @@ import os
 import re
 from pathlib import Path
 from adapter.overlay import apply
+import runtime
 
 def integrate(run, section, abi, ws, work):
     # Bundle the archive into the generated binding crate.
+    observed,exports=runtime.instrument(abi)
     binding=abi/"libregions_k.rlib"
     run("rustc","--edition=2021","--crate-name","regions_k","--crate-type","rlib",
-        abi/"regions.rs","-L",abi,"-lstatic=regions","-o",binding,cwd=ws)
+        observed,"-L",abi,"-lstatic=regions","-o",binding,cwd=ws)
     os.environ.update(REGIONS_RLIB=str(binding),
                       REGIONS_BINDING=str(abi/"regions.rs"),
                       RUSTC_WORKSPACE_WRAPPER=str(Path("oracle/adapter/compiler.py").resolve()))
-    os.environ["RUSTDOCFLAGS"]="-Ldependency="+str(abi)+" --extern=regions_k="+str(binding)
+    os.environ["CARGO_ENCODED_RUSTDOCFLAGS"]="\x1f".join(["-Ldependency="+str(abi),"--extern=regions_k="+str(binding)])
     for file in ("vectors.rs","bench.rs"):
         (ws/"engine/core-regions/examples"/file).unlink(missing_ok=True)
     apply(ws/"engine/core-regions/src")
@@ -19,7 +21,9 @@ def integrate(run, section, abi, ws, work):
         args=["cargo","test","--offline","--locked","-p",pkg]
         if pkg=="exact-core-plan":
             args+=["--lib"]
+        hits=runtime.begin(ws,pkg)
         result=run(*args,cwd=ws)
+        runtime.record(section,hits)
         (work/(pkg+".log")).write_text(result)
         passed=sum(int(n) for n in re.findall(r"test result: ok. (\d+) passed",result))
         assert passed>0
@@ -28,12 +32,15 @@ def integrate(run, section, abi, ws, work):
     # Compare the full generated stream, not just the number of cases.
     import shutil
     examples=ws/"engine/core-regions/examples"
-    source=work/"reference/engine/core-regions/examples"
+    source=ws.parent/"reference/engine/core-regions/examples"
     shutil.copyfile(source/"vectors.rs",examples/"vectors.rs")
     shutil.copytree(source/"harvest",examples/"harvest",dirs_exist_ok=True)
     run("cargo","build","--offline","--locked","-p","exact-core-regions",
         "--features","app-modules","--example","vectors",cwd=ws)
+    hits=runtime.begin(ws,"app-modules")
     adapted=run(Path(os.environ["CARGO_TARGET_DIR"])/"debug/examples/vectors")
     (work/"adapted.lsrk").write_text(adapted)
     assert adapted==(work/"vectors.lsrk").read_text()
     section["adapter_oracle_comparisons"]=adapted.count("if ")
+    runtime.record(section,hits)
+    runtime.summarize(section,exports)

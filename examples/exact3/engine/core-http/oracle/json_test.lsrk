@@ -1,4 +1,8 @@
 pub fn test_http_json_boundaries() -> bool:
+	if not http_string_poll(consumed: 0, limit: 0): return false
+	if not http_string_poll(consumed: 7, limit: 8): return false
+	if http_string_poll(consumed: 8, limit: 8): return false
+	if http_string_poll(consumed: 9, limit: 8): return false
 	if not http_space(c: 32) or not http_space(c: 9): return false
 	if not http_space(c: 10) or not http_space(c: 13) or http_space(c: 12): return false
 	var st: FixedArray[u64,10]=fixed_new()

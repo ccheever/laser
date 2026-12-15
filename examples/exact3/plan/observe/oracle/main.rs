@@ -6,6 +6,8 @@ fn hex(b: &[u8]) -> String {
     b.iter().map(|v| format!("{v:02x}")).collect()
 }
 fn main() {
+    assert_eq!(wire::width(u32::MAX as usize), Some(u32::MAX));
+    assert_eq!(wire::width(u32::MAX as usize + 1), None);
     println!("limits {PERSIST_LIMIT} {OBSERVED_MAX_BYTES} {OBSERVED_MAX_VALUES}");
     more();
     let mut seed = 71u32;
@@ -38,6 +40,9 @@ fn more() {
         br#""\uD83D\uDE80""#,
         br#""\uDC00""#,
         br#""\u+041""#,
+        br#""\u+fff""#,
+        br#""\u+Zzz""#,
+        br#"xhello""#,
         b" \"a\" \t",
         b"\"\xff\"",
         b"\"\"x",
@@ -69,7 +74,7 @@ fn more() {
     }
     deep.slot("nested", t, Default::default());
     let p = deep.plan();
-    let columns = wire::Columns::read(p);
+    let columns = wire::Columns::read(p).unwrap();
     assert_eq!(
         state_schema(p).unwrap_err(),
         "state schema exceeds 64 levels; simplify the state type"
@@ -98,7 +103,7 @@ fn more() {
     b.slot("state", rec, Default::default());
     b.slot("same", rec, Default::default());
     for p in [&Plan::default(), b.plan()] {
-        let c = wire::Columns::read(p);
+        let c = wire::Columns::read(p).unwrap();
         println!(
             "schema {} {} {} {} {}",
             words(&c.types),
@@ -109,7 +114,7 @@ fn more() {
         );
     }
     let p = b.plan();
-    let c = wire::Columns::read(p);
+    let c = wire::Columns::read(p).unwrap();
     println!(
         "plan {} {} {}",
         words(&c.types),
@@ -124,6 +129,7 @@ fn more() {
         (rec, "[]"),
         (list, "1]"),
         (n, r#""-Nan""#),
+        (n, r#""NotANumb""#),
         (s, r#""bad""#),
         (plain, r#""open""#),
         (yes, "false"),
@@ -164,7 +170,7 @@ fn more() {
             };
             let (mut rows, mut text) = (vec![], vec![]);
             if let Some(v) = v {
-                wire::pack(&v, &mut rows, &mut text)
+                wire::pack(&v, &mut rows, &mut text).unwrap()
             }
             println!(
                 "read {} {obs} {} {at} {} {}",
@@ -177,6 +183,7 @@ fn more() {
     }
     for v in [
         Value::str("hello\n\"world\""),
+        Value::list(vec![]),
         Value::Number(f64::INFINITY),
         Value::Number(f64::NEG_INFINITY),
         Value::Number(f64::NAN),
@@ -187,7 +194,7 @@ fn more() {
         ]),
     ] {
         let (mut rows, mut text, mut out) = (vec![], vec![], String::new());
-        wire::pack(&v, &mut rows, &mut text);
+        wire::pack(&v, &mut rows, &mut text).unwrap();
         encode(&v, &mut out);
         println!(
             "write {} {} {}",

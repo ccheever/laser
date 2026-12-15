@@ -1,4 +1,4 @@
-shadows	standard	b"performanceNow formatTime	b"performanceXow formatTime
+shadows	standard	b"performanceNow\x00formatTime	b"performanceXow\x00formatTime
 shadows	existing	if i>=existing and not ct_shadow_standard	if not ct_shadow_standard
 shadows	duplicate	if lo<used and ct_shadow_order	if false and ct_shadow_order
 shadows	sorted	b: p)<0:	b: p)>0:
@@ -8,3 +8,4 @@ shadows	global	if present==0:	if present==1:
 shadows	line	as_u64(rows[p+6])	as_u64(rows[p+5])
 shadows	size	if need>as_u64(dst.len)	if need>=as_u64(dst.len)
 shadows	invalid	if existing>n or	if existing>=n or
+shadows	vocabulary	by_name: true	by_name: false

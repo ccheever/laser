@@ -19,7 +19,7 @@ and makes zero hull calls. The work unit and Cairn exercise this library.
 
 ## Reproduction
 
-Scaffolding has 443 harness lines (check.sh, Python, JS, Rust
+Scaffolding has 554 harness lines (check.sh, Python, JS, Rust
 observers, benchmark and K test helpers) and 80 Rust adapter lines.
 The vector transcript, vendor code, generated bindings and data files are
 excluded from both counts. None of the scaffolding counts as ported code.

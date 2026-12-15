@@ -74,7 +74,12 @@ vectors = pathlib.Path("vectors.lsrk").read_text()
 for old,new in [
     ("for i in 8..<text.len:", "for i in 9..<text.len:"),
     ("if tag==2: limit=", "if tag>=2: limit="),
+    ("nx>=-1.0", "nx>-1.0"),
+    ("nx<=1.0", "nx<1.0"),
+    ("ny>=-1.0", "ny>-1.0"),
+    ("ny<=1.0", "ny<1.0"),
     ("depth>=0.0", "depth>0.0"),
+    ("depth<=1.0", "depth<1.0"),
     ("gh_finite(v:) and v>=0.0", "v>=0.0"),
     ("pixels[4*i+2]=r","pixels[4*i+2]=0"),
     ("GH_MAX_POST_BYTES: u64=65536","GH_MAX_POST_BYTES: u64=65535"),

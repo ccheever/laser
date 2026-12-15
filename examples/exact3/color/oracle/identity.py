@@ -4,6 +4,7 @@ import json
 import os
 from pathlib import Path
 import subprocess
+import re
 
 
 def digest(path):
@@ -11,7 +12,7 @@ def digest(path):
 
 
 def rust_files(tree):
-    files = [tree/name for name in ("Cargo.lock", "Cargo.toml")]
+    files = [tree/name for name in ("Cargo.lock", "Cargo.toml", "rust-toolchain.toml")]
     for crate in ["color", "num", "motion"]:
         files.extend(p for p in (tree/crate).rglob("*") if p.is_file() and
                      "target" not in p.relative_to(tree).parts)
@@ -30,6 +31,11 @@ def identify(tree):
         head = subprocess.check_output(["git","-C",tree,"rev-parse","HEAD"],text=True).strip()
         if head != known["rust"]:
             raise ValueError("Rust HEAD mismatch " + head)
+    channel = re.search(r'^channel\s*=\s*"([^"]+)"', (tree/"rust-toolchain.toml").read_text(), re.M)[1]
+    for tool in ("rustc", "cargo"):
+        version = subprocess.check_output([tool,"--version"], text=True).strip()
+        if version.split()[1] != channel:
+            raise ValueError(f"{version} differs from pinned toolchain {channel}")
     return dict(rust_pin=known["rust"], source_sha256=actual, **tools())
 
 
@@ -40,7 +46,9 @@ def tools():
         wanted = os.getenv(key+"_SHA256")
         if wanted and wanted != value:
             raise ValueError("tool hash mismatch for " + key)
-    declared = os.getenv("LASER_PIN")
+    declared = os.getenv("K_PIN") or os.environ["LASER_PIN"]
+    if os.getenv("LASER_PIN", declared) != declared:
+        raise ValueError("conflicting compiler pins")
     if os.getenv("KPORT"):
         path = Path(os.environ["KPORT"])/"compiler-pin"
         if path.exists():
@@ -55,6 +63,6 @@ def tools():
         raise ValueError("mismatched compiler and checker pair")
     # A second host can use a separately built compiler. Do not claim that
     # its source revision was verified from an unrelated checkout's HEAD.
-    return dict(compiler_pin=known["compiler"] if same else declared or "sha256:"+hashes["LASER"],
+    return dict(compiler_pin=declared,
                 compiler_identity="matched binary pair" if same else "different build, SHA256 only",
                 tool_sha256=hashes)

@@ -50,7 +50,7 @@ impl<L: TileLook> PictureTiles<L> {
     }
     #[cfg(debug_assertions)]
     pub fn seed_cells_unchecked(&mut self) {
-        self.tiles.flags |= 64
+        self.tiles.flags = k::gt_unchecked(self.tiles.flags).unwrap()
     }
 }
 impl<L: TileLook> Producer for PictureTiles<L> {

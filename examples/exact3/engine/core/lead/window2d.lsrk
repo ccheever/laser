@@ -165,7 +165,7 @@ fn core_view_step(edit w: CoreViewport, edit live, edit stage: Arena[u64], r0, r
 	next.entered=0
 	next.left=0
 	// Count arrivals before changing the delta if the ID space is tight.
-	if count>18446744073709551615-w.next_id:
+	if core_view_needs_scan(count:, next_id: w.next_id):
 		var available=18446744073709551615-w.next_id
 		for i in 0..<n:
 			let xy=core_view_coord(w: next, i:)
@@ -206,3 +206,9 @@ fn core_view_step(edit w: CoreViewport, edit live, edit stage: Arena[u64], r0, r
 	next.version+=1
 	w=next
 	return CORE_OK
+
+// When all cells can receive fresh IDs, capacity refusal must not
+// require a scan of a potentially unallocatable viewport.
+fn core_view_needs_scan(count, next_id: u64) -> bool:
+	facets no_gc
+	return count>18446744073709551615-next_id
