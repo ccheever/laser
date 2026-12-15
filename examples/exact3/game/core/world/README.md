@@ -50,7 +50,7 @@ for a whole subtree. K scans free slots in index order and permanently
 retires the terminal generation.
 
 Run ./check.sh with the same environment as the [crate check](../README.md#reproduction).
-Its 12,530 lines of oracle code include the Rust observers, K replay driver,
+Its 12,731 lines of oracle code include the Rust observers, K replay driver,
 mutation runner and evidence writer. The two unchanged game/data files
 under oracle/vendor are test dependencies from c1d03708. The retained
 vectors and test dependencies are excluded from that count. Only the registered
@@ -718,3 +718,14 @@ the entity, liveness and type name after a miss. Rust unwinds with the
 returned string. The release Wasm host keeps its numeric error path.
 The [replay](oracle/missing/replay.lsrk) compares ten messages,
 including an old generation after reuse and the maximum handle.
+
+## The ignored scratch assertion
+
+The [isolated check](oracle/attribution/record.sh) runs the ignored
+scratch test explicitly after the ordinary run. It fails on the
+pinned Rust tree. The assertion asks for Leaking alone. The actual
+API returns Buffer and Leaking in that order. K reruns Example with
+retained and fresh scratch, finds the first mismatch at tick one,
+collects both names and compares the entire diagnostic. The other
+[proof replay](oracle/proof/games.lsrk) compares all three histories
+separately. Replaying the ignored input leaves its assertion failing.

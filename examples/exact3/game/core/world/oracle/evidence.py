@@ -307,6 +307,20 @@ assert f'Wasm matched {resource_text_size} refusal trace bytes' in Path('resourc
 resource_text_edits = [line.split()[1] for line in Path('resource_text/mutations.log').read_text().splitlines()
                   if line.startswith('rejected ')]
 assert len(set(resource_text_edits)) == len(resource_text_edits) == 12
+attribution = Path('attribution/observed.txt')
+assert attribution.read_bytes() == (root/'oracle/attribution/observed.txt').read_bytes()
+buffer_name, leak_name, tick, used, rendered = attribution.read_text().splitlines()
+assert tick == '1' and used.split(',') == [buffer_name, leak_name]
+assert '6 passed; 0 failed; 1 ignored' in Path('attribution/rust.log').read_text()
+ignored = Path('attribution/ignored.log').read_text()
+assert '0 passed; 1 failed' in ignored
+assert 'left: ' + json.dumps([buffer_name, leak_name]) in ignored
+assert 'right: ' + json.dumps([leak_name]) in ignored
+assert 'Wasm matched 207 attribution bytes' in Path('attribution/wasm.log').read_text()
+assert Path('attribution/fault.bin').stat().st_size == 207
+attribution_edits = [line.split()[1] for line in Path('attribution/mutations.log').read_text().splitlines()
+                     if line.startswith('rejected ')]
+assert len(set(attribution_edits)) == len(attribution_edits) == 8
 message_trace = Path('diagnostics/message.bin')
 message_size = message_trace.stat().st_size
 assert message_trace.read_bytes() == (root/'oracle/diagnostics/message.bin').read_bytes()
@@ -429,6 +443,7 @@ mutations += [f'map_{name}' for name in map_edits]
 mutations += [f'anchor_{name}' for name in anchor_edits]
 mutations += [f'guard_{name}' for name in guard_edits]
 mutations += [f'cow_{name}' for name in cow_edits]
+mutations += [f'attribution_{name}' for name in attribution_edits]
 mutations += [f'missing_{name}' for name in missing_edits]
 mutations += [f'resource_text_{name}' for name in resource_text_edits]
 mutations += [f'emission_{name}' for name in emission_edits]
@@ -445,7 +460,7 @@ assert tests and tests[1] == tests[2]
 # Include the separate order controls. Keep the per-log counts in the
 # receipt so adding a suite cannot silently change the meaning of the sum.
 native_tests = {}
-for path in ('tests', 'res-tests', 'lend-tests', 'dense/dense-tests', 'interrupt/tests', 'readers/tests', 'checkpoints/tests', 'checkpoints/wire-tests', 'checkpoints/load-tests', 'diagnostics/tests', 'emission/tests', 'resource_text/tests', 'missing/tests', 'order/tests',
+for path in ('tests', 'res-tests', 'lend-tests', 'dense/dense-tests', 'interrupt/tests', 'readers/tests', 'checkpoints/tests', 'checkpoints/wire-tests', 'checkpoints/load-tests', 'diagnostics/tests', 'attribution/tests', 'emission/tests', 'resource_text/tests', 'missing/tests', 'order/tests',
              'order/control', 'fallback/fallback-tests', 'fallback/cost-tests', 'cow/tests', 'cow/large', 'entities/tests', 'entities/wide', 'notes/tests', 'transform/tests', 'transform_guard/tests', 'drift/tests', 'drift/frame-tests', 'anchors/tests', 'guards/tests', 'maps/map-tests', 'owned/tests',
              'callbacks/tests', 'construct/tests', 'capabilities/tests', 'difference/tests', 'games-tests', 'scratch_restore/tests', 'scratch_edges/tests', 'stage_frames_check/tests', 'proof-tests', 'hash-tests', 'restore-tests', 'columns-tests',
              'writes-tests', 'directory-tests'):
@@ -489,7 +504,7 @@ evidence = {
                            'laser build joined.lsrk --lean --release --target=wasm32 -o joined.wasm']},
         '2': {'files': ['game/core/src/world.rs', 'game/core/src/staged.rs', 'game/core/tests/staged.rs', 'game/core/tests/boundary.rs', 'game/core/tests/lending.rs', 'game/core/src/scratch.rs', 'game/core/src/resources.rs', 'game/core/examples/dense_digest.rs', 'game/core/tests/dense/twins.rs', 'game/core/tests/cow_paging_020.rs', 'game/core/tests/dense.rs', 'game/core/tests/miri.rs', 'game/core/tests/scratch.rs', 'game/core/tests/scratch_boundaries.rs'],
               'scope': 'empty bundles, Transform staging, direct edits, required reads and writes, guards, first-write marks and queries, saved column selection, leaf removal, breaks, scratch loans, proof scheduling, Example and Delay scratch callbacks and their simulation hashes, retained resize and caught clear or callback failures, Counter resource transactions, hash dispatch, registered slot bindings and lookup, resource write stamps, release order, capture seals and ordered restore, clock, capability boundaries and ordered type searches, Value lending, a copy-on-write Hot column, EntityMap resource round trip and generation pruning, Anchor guard conflicts, checkpoint and fork Body rows, Loose and Fragile page ownership, small PagedMap forks, u64 row updates, set and poison windows, Summing traversal order, WorldPose fallback and parentless counters, and the dense digest example',
-              'partial': ['game/core/src/world.rs', 'game/core/src/staged.rs', 'game/core/src/scratch.rs', 'game/core/src/resources.rs', 'game/core/tests/dense/twins.rs', 'game/core/tests/dense.rs', 'game/core/tests/miri.rs', 'game/core/tests/scratch.rs'],
+              'partial': ['game/core/src/world.rs', 'game/core/src/staged.rs', 'game/core/src/scratch.rs', 'game/core/src/resources.rs', 'game/core/tests/dense/twins.rs', 'game/core/tests/dense.rs', 'game/core/tests/miri.rs'],
               'callback_events': callback_events, 'callback_sha256': digest('callbacks.bin'),
               'callback_rust': {'passed': 9, 'ignored': 1},
               'construction': construction, 'construction_sha256': digest('construct/construct.bin'),
@@ -544,13 +559,17 @@ evidence = {
               'resource_refusals': len(reasons), 'resource_refusals_sha256': digest('resource_text/reasons.bin'),
               'emission_requests': {'operations': len(emissions), 'messages': int(counts[1]),
                                     'cues': int(counts[2]), 'mutations': len(emission_edits)},
+              'scratch_attribution': {'tick': int(tick), 'types': used.split(','),
+                                      'diagnostic': rendered, 'sha256': digest('attribution/fault.bin'),
+                                      'ignored_test': 'a_failed_proof_names_only_scratch_whose_reset_changes_the_hash',
+                                      'explicit_rust_failures': 1, 'assertion_expected': [leak_name]},
               'scratch_diagnostics': {'scalars': scalar_count, 'trace_bytes': message_size,
                                       'mutations': len(message_edits)},
               'scratch_type_requests': sum(t['events'].get('take', 0) for t in loans.values()),
               'scratch_traces': loans, 'staging_events': sum(sum(row.values()) for row in traces.values()),
               'resource_events': resources, 'resource_vectors_sha256': digest('resources.bin'),
               'lending_traversals': lending, 'lending_vectors_sha256': digest('lending.bin'),
-              'events_per_arm': len(stage_rows) + stage_count + len(edge_rows) + len(history_rows) + len(missing) + len(reasons) + len(emissions) + change_rows + fallback_rows + fallback_costs + transform_rows + drift_rows + 12 + 2 + 2 + diff_count + wide_rows + len(notes_hashes) + 1 + construction['opens'] + construction['calls'] + capabilities['searches'] + sum(entities.values()) + sum(proof.values()) + sum(owned.values()) + directory['binding'] + directory['lookup'] + sum(writes.values()) + column_events + map_events + restores['capture'] + restores['restore'] + sum(hash_actions.values()) + order['ticks'] + callback_events + guard_events + 4 + cow['snapshots'] + sum(dense['three_arm'].values()) + sum(lending.values()) + sum(resources.values()) + loan_events + sum(sum(row.values()) for row in traces.values()),
+              'events_per_arm': len(stage_rows) + stage_count + len(edge_rows) + len(history_rows) + 1 + len(missing) + len(reasons) + len(emissions) + change_rows + fallback_rows + fallback_costs + transform_rows + drift_rows + 12 + 2 + 2 + diff_count + wide_rows + len(notes_hashes) + 1 + construction['opens'] + construction['calls'] + capabilities['searches'] + sum(entities.values()) + sum(proof.values()) + sum(owned.values()) + directory['binding'] + directory['lookup'] + sum(writes.values()) + column_events + map_events + restores['capture'] + restores['restore'] + sum(hash_actions.values()) + order['ticks'] + callback_events + guard_events + 4 + cow['snapshots'] + sum(dense['three_arm'].values()) + sum(lending.values()) + sum(resources.values()) + loan_events + sum(sum(row.values()) for row in traces.values()),
               'staging_cases': len(traces)-1, 'boundary_cases': 3, 'lending_cases': 3, 'seeded_worlds': traces['seeded']['0'],
               'generated_native_staging': generated_rows,
               'counts_by_operation': traces, 'vectors_sha256': digest('staging.bin'),
@@ -623,7 +642,7 @@ evidence = {
                            'laser build restore_driver.lsrk --lean --release --target=wasm32 -o restore.wasm',
                            'python3 oracle/mutate.py restore', 'bash oracle/hash/check.sh $out', 'laser test hash_test.lsrk --target=native64',
                            'laser build hash_driver.lsrk --lean --release --target=wasm32 -o hash.wasm',
-                           'python3 oracle/hash/mutate.py', 'bash oracle/order/check.sh $out', 'bash oracle/diagnostics/check.sh $out', 'bash oracle/emission/check.sh $out', 'bash oracle/resource_text/check.sh $out', 'bash oracle/missing/check.sh $out', 'laser test tests.lsrk --target=native64 (order)',
+                           'python3 oracle/hash/mutate.py', 'bash oracle/order/check.sh $out', 'bash oracle/diagnostics/check.sh $out', 'bash oracle/attribution/check.sh $out', 'bash oracle/emission/check.sh $out', 'bash oracle/resource_text/check.sh $out', 'bash oracle/missing/check.sh $out', 'laser test tests.lsrk --target=native64 (order)',
                            'node oracle/order/wasm.mjs', 'python3 oracle/order/mutate.py',
                            'bash oracle/cow/check.sh $out', 'laser test tests.lsrk --target=native64 (cow)',
                            'laser test large.lsrk --target=native64 (cow)',

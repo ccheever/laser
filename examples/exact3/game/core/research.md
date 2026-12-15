@@ -1104,3 +1104,13 @@ The native adapter passed 27 tests with one upstream ignore and
 rejected all 44 individual bypasses. The release Wasm host keeps
 its numeric error path. This is focused evidence pending the next
 complete World run.
+
+[observed] The isolated ignored scratch assertion fails at tick
+one. Rust names Buffer and Leaking and the assertion expects only
+Leaking. The ordinary run passed five original cases and an extra
+observer with the original ignore. The explicit run failed its one
+assertion. K matched the actual list and complete message on three
+arms and Wasm, 207 trace bytes. Eight targeted edits were refused,
+including dropping Buffer to return only the apparent cause. This
+tests the observed behavior. Exact attribution remains unresolved
+upstream.

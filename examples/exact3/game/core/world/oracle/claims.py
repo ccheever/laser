@@ -127,6 +127,11 @@ if 'scratch_restore' in proof['2']:
     paths, notes = changes['tests/scratch.rs']
     changes['tests/scratch.rs'] = (paths + ' oracle/scratch_restore/replay.lsrk',
         notes.replace('Rust supplies', 'K writes and loads Example and rewinds its checkpoint. Rust supplies'))
+if 'scratch_attribution' in proof['2']:
+    paths, notes = changes['tests/scratch.rs']
+    changes['tests/scratch.rs'] = (paths + ' oracle/attribution/replay.lsrk scratch_text.lsrk',
+        notes.replace('The exact attribution ignore remains.',
+                      'The isolated ignored assertion fails upstream. K reproduces both actual type names and the message.'))
 if 'stage_frames' in proof['2']:
     changes['tests/staged.rs'] = ('oracle/columns/replay.lsrk oracle/stage_frames/replay.lsrk oracle/stage_frames/digest.lsrk oracle/stage_frames/frame.lsrk',
         'Four original cases including the panic. K compares all six hashes and both saves after real staging, cancellation and independent spawns.')
@@ -144,6 +149,11 @@ for row in rows:
     path = row['rust_path']
     row['rung'] = '3' if path in proof['3']['files'] else '2'
     name = path.removeprefix('game/core/')
+    if (name == 'tests/scratch.rs' and 'scratch_restore' in proof['2']
+            and 'computed_scratch_hashes' in proof['2'] and proof['2']['callback_events'] == 193
+            and proof['2'].get('scratch_attribution', {}).get('explicit_rust_failures') == 1
+            and path not in proof['2']['partial']):
+        row['status'] = 'replayed'
     if (name == 'tests/scratch_boundaries.rs' and 'scratch_edges' in proof['2']
             and proof['2']['callback_events'] == 193 and path not in proof['2']['partial']):
         row['status'] = 'replayed'
