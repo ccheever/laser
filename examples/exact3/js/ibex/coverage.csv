@@ -3,7 +3,7 @@ js/ibex/src/actor.rs,228,src,partial,3,actor.lsrk origins.lsrk,K timer slots and
 js/ibex/src/capsec.rs,1040,src,partial,3,capsec.lsrk,K usage debit and turn reset. Rust lease and grant ledger
 js/ibex/src/capsec_carriers.rs,728,src,partial,3,capsec_carriers.lsrk response.lsrk,K response cursor and address and redirect and header checks. Rust owns transport and URL and grants
 js/ibex/src/carrier.rs,242,src,partial,3,carrier.lsrk,K app source selection. Rust PlanShapes and exports and worker
-js/ibex/src/carrier/local.rs,268,src,partial,3,local.lsrk,K operation and argument policy. Rust pending IDs and realm
+js/ibex/src/carrier/local.rs,268,src,partial,3,local.lsrk,K request policy and pending IDs and completion frames. Rust projects Shapes and realm
 js/ibex/src/host.rs,618,src,partial,3,host.lsrk,K stream and digest and entropy copy and log allowance. Rust VM bindings and OS
 js/ibex/src/intl.rs,769,src,partial,3,intl.lsrk,K style and currency and numeric checks. Rust catalogue and guest options
 js/ibex/src/lib.rs,1444,src,partial,3,lib.lsrk,K section end and messages plus limits and exception priority. Rust header verifier and VM

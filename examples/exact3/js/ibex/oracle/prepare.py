@@ -227,3 +227,24 @@ def dispatch():
                 array_get(vm,entry,LISTENER_ONCE)==Value::TRUE).unwrap();
             if action==0 { continue; }'''),
         ('if array_get(vm, entry, LISTENER_ONCE) == Value::TRUE {','if action==2 {')])
+    change("carrier/local", [
+        ("pending: BTreeMap<u64, Shape>,","pending: Vec<Option<Shape>>,"),
+        ("next: u64,", "ids: Vec<u64>,"),
+        ("let mut host = Host::default();","let mut host = Host{ids:vec![0,0],..Host::default()};"),
+        ("""        self.next += 1;
+        let id = self.next;
+        self.pending.insert(id, result.clone());""",
+         """        let id=self.issue(result.clone())?;"""),
+        ("""        let shape = host
+            .pending
+            .remove(&id)
+            .ok_or("unknown or duplicate provider completion")?;""",
+         """        let shape=host.consume(id)?;"""),
+        ("""        host.response = Some(match payload {
+            Ok(json) => format!("{id}:+{json}"),
+            Err(msg) => format!("{id}:-{msg}"),
+        });""","        host.frame(id,payload);"),
+        ("if !self.host.borrow().pending.is_empty() =>",
+         "if crate::k::ibx_local_wait(&self.host.borrow().ids,true).unwrap() =>")])
+    with (src/"carrier/local.rs").open("a") as f:
+        print(Path("oracle/adapter/local.rs").read_text(),file=f)
