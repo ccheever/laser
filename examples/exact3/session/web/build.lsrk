@@ -1,0 +1,27 @@
+// Publication receipts accept mixed case. Installed browser pins require lowercase.
+pub fn sw_key(value: Slice[u8], pin: bool) -> bool:
+	facets no_gc, fuel
+	if value.len!=64: return false
+	for i in 0..<value.len:
+		let c=value[i]
+		if c>=48 and c<=57: continue
+		if c>=97 and c<=102: continue
+		if not pin and c>=65 and c<=70: continue
+		return false
+	return true
+
+const SW_NO_KEY: Slice[u8]=b"the publication has no input key; rebuild the development publication"
+
+// Return 64 for success, a negative message length for refusal and zero
+// for insufficient storage. No bytes are published on insufficient space.
+pub fn sw_receipt(value: Slice[u8], edit dst: Slice[u8]) -> i32:
+	facets no_gc, fuel
+	if sw_key(value:, pin: false):
+		if dst.len<64: return 0
+		for i in 0..<64:
+			dst[i]=value[i]
+		return 64
+	if dst.len<SW_NO_KEY.len: return 0
+	for i in 0..<SW_NO_KEY.len:
+		dst[i]=SW_NO_KEY[i]
+	return 0-as_i32(SW_NO_KEY.len)

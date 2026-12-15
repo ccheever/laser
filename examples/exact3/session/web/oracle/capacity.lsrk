@@ -1,0 +1,11 @@
+pub fn test_sw_capacity() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,96]=fixed_new()
+	buf[0]=7
+	let key=b"123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0"
+	if sw_receipt(value: key, edit dst: buf.as_mut_slice().take_mut(63))!=0: return false
+	if sw_receipt(value: b"", edit dst: buf.as_mut_slice().take_mut(SW_NO_KEY.len-1))!=0: return false
+	if buf[0]!=7: return false
+	if sw_receipt(value: key, edit dst: buf.as_mut_slice().take_mut(64))!=64: return false
+	let n=sw_receipt(value: b"", edit dst: buf.as_mut_slice().take_mut(SW_NO_KEY.len))
+	return n == (0-as_i32(SW_NO_KEY.len))
