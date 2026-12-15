@@ -58,6 +58,7 @@ def test(code, vectors):
 
 code = Path("vendor/base/codec.lsrk").read_text()+Path("vendor/base/radix.lsrk").read_text()+Path("vendor/base/table.lsrk").read_text()+Path("vendor/base/text.lsrk").read_text()+"\n"+"\n".join(f.read_text() for f in sorted(Path(".").glob("*.lsrk")))
 code="\n".join(f.read_text() for f in sorted(Path("vendor/text/tables").glob("*.lsrk")))+"\n"+code
+code=Path("vendor/width/data.lsrk").read_text()+"\n"+code
 if mode=="replay":
     print(test(code, committed.read_text()))
     sys.exit()
@@ -95,6 +96,22 @@ if mode=="bench":
     print(samples)
     Path("oracle/bench.csv").write_text(samples)
     sys.exit()
+if mode in ("width","check","record"):
+    output=run("cargo","build","--offline","--locked","-p","unicode-width","--message-format=json",cwd=tree)
+    package=next(json.loads(line) for line in output.splitlines() if '"manifest_path"' in line and json.loads(line).get("target",{}).get("name")=="unicode_width")
+    width=crate/"examples/width"
+    shutil.copytree(Path(package["manifest_path"]).parent/"src",width)
+    with (width/"width_info.rs").open("a") as f:
+        f.write("\nimpl WidthInfo {pub fn bits(self)->u16{self.0}}\n")
+    shutil.copyfile("oracle/width_table.rs",crate/"examples/width_table.rs")
+    cargo("rustc","--features","png-images","--example","width_table","--","-Copt-level=3")
+    table=run(Path(env["CARGO_TARGET_DIR"])/"debug/examples/width_table")
+    committed_width=Path("vendor/width/data.lsrk")
+    if mode=="width":
+        committed_width.write_text(table)
+        sys.exit()
+    assert table==committed_width.read_text()
+    (crate/"examples/width_table.rs").unlink()
 env["TERM_VECTORS"] = str(work/"vectors.txt")
 shutil.copyfile("oracle/harvest.rs",crate/"examples/harvest.rs")
 def original(module,begin,end):
@@ -102,6 +119,8 @@ def original(module,begin,end):
     start=s.index(begin)
     return s[start:s.index(end,start)]
 
+offer=original("measure","let preserve_ws = matches!", "let mut max_w_cols")
+(crate/"examples/offer.inc").write_text("{"+offer+"(max_cols,preserve_ws)}")
 scroll=original("host","let max_off = (content_h - ph).max(0.0);\n                    let desired", "if (next - cur)")
 paste=original("input","let clean: String", "self.edit_field(node, self.caret..")
 queries=original("vt","let queries = out.matches", "if queries > 0")
@@ -134,7 +153,7 @@ if mode!="harvest":
     counts=run(Path(env["CARGO_TARGET_DIR"])/"debug/examples/generated")
     print(counts,flush=True)
     evidence["generated"]={op:int(n) for op,n in map(str.split,counts.splitlines())}
-    assert set(evidence["generated"])==set("decoder parse chord format fit mode link paste query cluster header osc color protocol grapheme".split())
+    assert set(evidence["generated"])==set("decoder parse chord format fit mode link paste query cluster header osc color protocol grapheme width rows glyph".split())
     assert min(evidence["generated"].values())>=1_000_000
     (crate/"examples/generated.rs").unlink()
     if mode=="generated": sys.exit()

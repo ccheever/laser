@@ -19,6 +19,9 @@ def replay(vectors):
         elif op=="axis":
             a,w,b,t,x,y=v
             expr=f'term_grid_intersect_axis(a: {a},w: {w},b: {b},v: {t})=={((int(x)&0xffffffff)<<32)+int(y)}'
+        elif op=="offer":
+            space,kind,w,expected=v
+            expr=f'term_measure_offer(space: {space},kind: {kind},width: f32_from_bits({w}))=={expected}'
         elif op=="columns":
             a,n=v
             expr=f'term_measure_columns(f32_from_bits({a}))=={n}'
@@ -88,7 +91,7 @@ def batch(op,rows):
     layout,condition={
         "protocol":("hbhhu","term_image_protocol(request: a,mux: b,term: c,program: d)==e"),
         "emit":("uuh","term_check_protocol(protocol: a,len: b,expected: c)"),
-        "cluster":("hxu","term_measure_cluster_cols(g: a,natural: b)==c"),
+        "cluster":("hxu","term_measure_natural(a)==b and term_measure_cluster_cols(a)==c"),
         "fit":("iiuuuuuh","term_check_fit(w: a,h: b,sw: c,sh: d,fit: e,cw: f,ch: g,answer: h)"),
         "screen":("uuuhhbuh","term_check_screen(mode: a,w: b,h: c,data: d,prev: e,prior: f,at: g,expected: h)"),
         "field":("hhhubbh","term_check_field(text: a,offsets: b,widths: c,limit: d,multi: e,secure: f,answer: g)"),

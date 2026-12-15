@@ -127,6 +127,47 @@ fn chord(key: &Key) -> String {
     dst.truncate(n as usize);
     String::from_utf8(dst).unwrap()
 }
+use exact_terminal::{COLUMN, ROW};
+#[allow(dead_code)]
+#[path = "../src/measure.rs"]
+mod measure;
+
+fn rows(i: usize, name: &str) {
+    let s = name.as_bytes();
+    let mut ends = vec![0; s.len()];
+    let n = k::term_measure_boundaries(s, true, &mut ends).unwrap();
+    ends.truncate(n as usize);
+    let mut at = 0;
+    let mut widths = vec![];
+    for &end in &ends {
+        let g = &name[at..end as usize];
+        let v = k::term_measure_glyph(g.as_bytes()).unwrap();
+        let actual = measure::glyphs(at, g).next();
+        assert_eq!(
+            actual.as_ref().map_or(0, |g| g.cols),
+            v as usize & 255,
+            "glyph {i} {g:?}"
+        );
+        if let Some(glyph) = actual {
+            assert_eq!(
+                glyph.text.as_str(),
+                if v & 256 != 0 { "    " } else { g },
+                "glyph {i} {g:?}"
+            );
+        }
+        widths.push(v as u8);
+        at = end as usize;
+    }
+    let wrap = i % 7 != 0;
+    let preserve = i % 2 == 0;
+    let max = (i % 13) as u32;
+    let mut words = vec![0; 3 * (s.len() + 1)];
+    let n = k::term_measure_rows(s, &ends, &widths, max, wrap, preserve, &mut words).unwrap();
+    let expected = measure::rows(name, wrap.then_some(max as usize), preserve)
+        .flat_map(|(a, g, w)| [a as u32, (a + g.len()) as u32, w as u32])
+        .collect::<Vec<_>>();
+    assert_eq!(expected, &words[..3 * n as usize], "rows {i} {name:?}");
+}
 fn texts(count: usize) {
     let mut seed = Seed(0x17cd900d);
     let mut tried = 0;
@@ -191,6 +232,7 @@ fn texts(count: usize) {
             name.push_str(&"x".repeat(65536));
         }
         let s = name.as_bytes();
+        rows(i, &name);
         let key = Key::parse(&name);
         assert_eq!(key, decoder::parse(&name), "parse {i} {name:?}");
         assert_eq!(key.chord(), chord(&key), "chord {i} {name:?}");
@@ -233,14 +275,20 @@ fn texts(count: usize) {
         );
         let width = unicode_width::UnicodeWidthStr::width(name.as_str());
         assert_eq!(
+            width as u64,
+            k::term_measure_natural(s).unwrap(),
+            "width {i} {name:?}"
+        );
+        assert_eq!(
             exact_terminal::measure::cluster_cols(&name) as u32,
-            k::term_measure_cluster_cols(s, width as u64).unwrap(),
+            k::term_measure_cluster_cols(s).unwrap(),
             "cluster {i} {name:?}"
         );
         tried += 1;
     }
     for entry in [
-        "parse", "chord", "format", "fit", "mode", "link", "paste", "query", "cluster",
+        "parse", "chord", "format", "fit", "mode", "link", "paste", "query", "cluster", "width",
+        "rows", "glyph",
     ] {
         println!("{entry} {tried}");
     }

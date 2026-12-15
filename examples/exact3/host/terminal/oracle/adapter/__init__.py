@@ -212,6 +212,7 @@ fn plane(rects: impl Iterator<Item=CellRect>) -> Vec<i32> {
             let n=crate::k::term_input_paste(pasted.as_bytes(),multiline,&mut bytes).unwrap();
             let clean=std::str::from_utf8(&bytes[..n as usize]).unwrap();
             """+text[text.index("self.edit_field(node, self.caret.."):])
+    swap("input","value.replace_range(start..end, replacement);","drop(boundaries); value.replace_range(start..end, replacement);")
     body("input","fn move_focus(", """
         let ids=self.focusable_order();
         let allowed:Vec<_>=ids.iter().map(|n|u8::from(self.allows_traversal(*n))).collect();
@@ -336,7 +337,24 @@ fn plane(rects: impl Iterator<Item=CellRect>) -> Vec<i32> {
         let n=crate::k::term_grid_sgr(before.map_or(1<<56,style),style(s),colors as u32,&mut buf).unwrap();
         out.push_str(std::str::from_utf8(&buf[..n as usize]).unwrap());""",0)
     body("measure","pub fn cluster_cols(", """
-        crate::k::term_measure_cluster_cols(g.as_bytes(),UnicodeWidthStr::width(g) as u64).unwrap() as usize""",0)
+        crate::k::term_measure_cluster_cols(g.as_bytes()).unwrap() as usize""",0)
+    body("measure","pub fn cols(", """
+        let widths:Vec<_>=self.glyphs.iter().map(|g|g.cols as u64).collect();
+        crate::k::term_measure_line(&widths).unwrap() as usize""")
+    section("measure","let cols = cluster_cols(g);","byte_start: start + i,",r"""
+        let glyph=crate::k::term_measure_glyph(g.as_bytes()).unwrap();
+        (glyph!=0).then(|| Glyph {
+            text: if glyph&256!=0 {"    ".into()} else {g.into()},
+            cols: (glyph&255) as usize,
+            """)
+    section("measure","let preserve_ws = matches!", "let mut max_w_cols = 0;", """
+        use exact_scene::text::WhiteSpace;
+        let space=match request.paragraph.white_space {WhiteSpace::Pre=>1,WhiteSpace::PreWrap=>2,WhiteSpace::Nowrap=>3,_=>0};
+        let (kind,width)=match request.width {AxisOffer::Definite(w)=>(2,w),AxisOffer::MinContent=>(1,0.0),AxisOffer::MaxContent=>(0,0.0)};
+        let v=crate::k::term_measure_offer(space,kind,width).unwrap();
+        let preserve_ws=v&0x200000000!=0;
+        let max_cols=(v&0x100000000!=0).then_some(v as u32 as usize);
+        """)
     section("measure","let mut max_w_cols = 0;", "\n    }\n}", """
         let words=rows(&joined,max_cols,preserve_ws)
             .flat_map(|(start,line,w)|[start as u32,(start+line.len()) as u32,w as u32])

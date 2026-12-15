@@ -789,6 +789,18 @@ use exact_terminal::{COLUMN, ROW};
 #[path = "../src/measure.rs"]
 mod measure;
 fn wraps(f: &mut std::fs::File) {
+    use exact_scene::text::{AxisOffer,WhiteSpace};
+    use measure::columns;
+    struct Para{white_space: WhiteSpace}
+    struct Req{paragraph:Para,width:AxisOffer}
+    for (space,white_space) in [WhiteSpace::Normal,WhiteSpace::Pre,WhiteSpace::PreWrap,WhiteSpace::Nowrap].into_iter().enumerate() {
+        for (kind,w) in [(0,0.0),(1,0.0),(2,-1.0),(2,0.0),(2,7.99),(2,40.0),(2,f32::INFINITY)] {
+            let request=Req{paragraph:Para{white_space},width:match kind {0=>AxisOffer::MaxContent,1=>AxisOffer::MinContent,_=>AxisOffer::Definite(w)}};
+            let (max,pre)=include!("offer.inc");
+            let flags=(pre as u64)<<33 | (max.is_some() as u64)<<32 | max.unwrap_or(0).min(u32::MAX as usize) as u64;
+            writeln!(f,"offer {space} {kind} {} {flags}",w.to_bits()).unwrap();
+        }
+    }
     for g in [
         "",
         "a",
@@ -823,6 +835,10 @@ fn wraps(f: &mut std::fs::File) {
         "ab cd",
         " ab",
         "a\u{301}z",
+        "क्\u{200d}क\u{1100}\u{1161}\u{11a8}",
+        "🇬🇧🇺🇸🇪",
+        "👩\u{200d}💻👍🏽",
+        "\u{600}ab\u{fe0f}",
         "\n\n\r",
         "    ",
         "a  b c \n  y",

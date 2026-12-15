@@ -88,7 +88,7 @@ pub fn test_term_bad_metrics() -> bool:
 	if term_measure_metrics(triples: t.as_slice().take(5),edit dims: dims.as_mut_slice()): return false
 	if not term_measure_metrics(triples: t.as_slice(),edit dims: dims.as_mut_slice()): return false
 	if f32_to_f64(dims[0])!=56.0 or f32_to_f64(dims[1])!=32.0 or f32_to_f64(dims[2])!=16.0: return false
-	return term_measure_cluster_cols(g: b"\xff",natural: 0)==0xffffffff
+	return term_measure_cluster_cols(b"\xff")==0xffffffff
 
 fn term_check_fit(w,h: i32,sw,sh,fit,cw,ch: u32,answer: Slice[u8]) -> bool:
 	var r: FixedArray[i32,4]=fixed_new()
@@ -127,7 +127,7 @@ fn term_check_field(text,offsets,widths: Slice[u8],limit: u32,multi,secure: bool
 	var ends: FixedArray[u32,16]=fixed_new()
 	var cells: FixedArray[u32,68]=fixed_new()
 	var stops: FixedArray[i32,34]=fixed_new()
-	if term_measure_boundaries(text:,paragraph: true,edit ends: ends.as_mut_slice())!=offsets.len: return false
+	if term_measure_boundaries(text:,paragraph: false,edit ends: ends.as_mut_slice())!=offsets.len: return false
 	for i in 0..<offsets.len:
 		if ends[i]!=as_u32(offsets[i]): return false
 	if not term_paint_field(text:,ends: ends.as_slice().take(offsets.len),widths:,limit:,multi:,secure:,edit cells: cells.as_mut_slice()): return false
