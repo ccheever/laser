@@ -38,7 +38,7 @@ def literal(b):
     return 'b"'+''.join('\\x%02x'%v for v in b)+'"'
 
 ex=workspace(stock)
-src='\n'.join(Path(f+'.lsrk').read_text() for f in 'vendor/base/002/digest vendor/collection-api/lib vendor/collection-api/digest storage layout checkpoint vendor/base/002/text coverage window_run origin_records served_page space job engine reclaim'.split())
+src='\n'.join(Path(f+'.lsrk').read_text() for f in 'vendor/base/002/digest vendor/collection-api/lib vendor/collection-api/digest storage layout checkpoint vendor/base/002/text coverage window_run origin_records served_page space job engine reclaim window window_read window_origin origin pages'.split())
 module=s/'col.lsrk'
 module.write_text(src)
 run(laser,'build',module,'--release','--lean','--target=native64','--emit-abi',s/'native','--static-lib',s/'native/libcol.a',log='native.log')
@@ -135,11 +135,41 @@ seeds.extend([("src[0]>1: return 0","src[0]>2: return 0"),("src.len<=8: return f
 seeds.extend([("if a!=b: return 0","if a!=b: return 1"),("dst[6]=11","dst[6]=12"),("charge+32>4096","charge+32>2048"),("state[1]>=1000","state[1]>=999"),("charge+17+","charge+18+")])
 seeds.extend([('version>=generation or displaced','version>generation or displaced'),('words[0]>=generation','words[0]>generation'),('if tag>5: return false','if tag>4: return false'),('dst[at]=as_u8(tag)','dst[at]=as_u8(tag+1)')])
 seeds.extend([('if seq<=head:', 'if seq<head:'),('if needs_strict and not strict','if needs_strict and strict'),('if completion==1 or owed','if completion==1 and owed'),('if completion==2: flags','if completion==1: flags'),('complete or steps==9','complete and steps==9'),('if reply==1 and not pressured','if reply==1 and pressured'),('if plan[0]!=0 or','if plan[0]==0 or'),('if prefix>plan[4]', 'if prefix<plan[4]'),('if found[0]>version','if found[0]>=version')])
-for i,(before,after) in enumerate(seeds):
-    assert src.count(before)==1
-    mutant=s/'mutant.lsrk'
-    mutant.write_text(src.replace(before,after)+test)
-    run(laser,'test',mutant,'--target=native64',log=f'mutant{i}.log',mutant=True)
+seeds.extend([('repaired or base==prior','repaired and base==prior'),('if superseded and not refresh','if superseded and refresh'),('return a>0 and b>0','return a>=0 and b>0'),('dst[family.len]=0','dst[family.len]=1'),('count>=limit: return false','count>limit: return false'),('id!=bound: return 1','id==bound: return 1'),('at: 16)==counter','at: 16)!=counter'),('count<1 or count>8','count<1 or count>7'),('a: at,b: hi)<0','a: at,b: hi)<=0'),('stamp<=capture and','stamp<capture and')])
+# Compile independent copies of the changed definitions and their callers
+# together. Each copy must fail its own named test on the real vectors.
+targets=('key key key key read start start start start start start rank declaration digest '
+    'cover cover trim trim shape origin paged paged bounds space slice slice slice '
+    'job job job job delivery delivery committed committed reclaim reclaim reclaim reclaim cut '
+    'credit credit near projection projection origin_edit origin_edit origin_edit page_rules page_rules').split()
+assert len(targets)==len(seeds)
+decls=list(re.finditer(r'^(?:@export_abi\n)?(?:(?:pub )?fn |const )(\w+)',src+test,re.M))
+blocks={m[1]:(src+test)[m.start():decls[i+1].start() if i+1<len(decls) else None] for i,m in enumerate(decls)}
+dependencies={k:set(re.findall(r'\b\w+\b',body))&blocks.keys()-{k} for k,body in blocks.items()}
+def variant(i):
+    before,after=seeds[i]
+    assert src.count(before)==1,before
+    changed,=[k for k,v in blocks.items() if before in v]
+    target='test_col_'+targets[i]
+    def reaches(k):
+        return k==changed or any(reaches(d) for d in dependencies[k])
+    names=set()
+    def visit(k):
+        if k in names or not reaches(k):return
+        names.add(k)
+        for d in dependencies[k]: visit(d)
+    visit(target)
+    assert changed in names,(changed,target)
+    renamed={k:f'{k}_seed{i}' for k in names}
+    body='\n'.join(v.replace(before,after) for k,v in blocks.items() if k in names)
+    return renamed[target],re.sub(r'\b\w+\b',lambda m:renamed.get(m[0],m[0]),body)
+for i in range(0,len(seeds),8):
+    group=[variant(j) for j in range(i,min(i+8,len(seeds)))]
+    mutant=s/f'mutants{i}.lsrk'
+    mutant.write_text(src+test[:test.index('@export_abi\npub fn test_col_')]+'\n'.join(body for _,body in group))
+    log=f'mutants{i}.log'
+    run(laser,'test',mutant,'--target=native64',log=log,mutant=True)
+    assert set(re.findall(r'FAIL (test_col_\w+):',(s/log).read_text()))=={k for k,_ in group},log
 r2=commands[:]
 commands.clear()
 from adapter.build import setup

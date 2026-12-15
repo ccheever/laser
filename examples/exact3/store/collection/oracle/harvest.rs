@@ -33,6 +33,7 @@ mod coverage {
 }
 fn main() {
     commands();
+    private::more();
     private::decisions();
     jobs::cases();
     space_cases();

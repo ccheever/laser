@@ -118,3 +118,15 @@ step rollover and version checks are integrated. The script verifies
 request order and publication but does not compare all failed payloads.
 49 mutations refused, 313 + 16 passing in the integrated suites. Stock
 file-host collection and collection_probe passed 322 + 14, with 44 ignored.
+
+### Window, page and origin decisions
+
+2,748 vectors. 59 mutations failed as expected. To keep the mutation
+run practical, each seed now has a private copy of the changed function
+and every caller up to its named test. Groups of up to eight independent
+mutants share the unchanged definitions. All named tests must fail.
+The oracle extracts the original private predicates with local input
+carriers. The first Rust probe failed E0382 by moving a cut in a loop.
+Borrowing the cut as the original reader does fixed the probe.
+Rust still owns leases, row sets, page staging and store calls. Origin
+edit admission uses encoded full heads, including operation identity.

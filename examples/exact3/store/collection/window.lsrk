@@ -1,0 +1,18 @@
+// A zero command keeps the flight. Otherwise bit 0 returns the credit,
+// bit 1 accepts the revision, bit 2 repairs it and bit 3 supersedes it.
+// The remaining bits request a fresh view, reuse and stationary reading.
+@export_abi
+pub fn col_credit(revision, generation, current, base, prior: u64, repaired, refresh: bool) -> u32:
+	let superseded=generation!=current
+	let accepted=revision==base and not superseded
+	if not accepted and not superseded and (repaired or base==prior): return 0
+	let repair=not accepted and base!=prior
+	var command: u32=1
+	if accepted: command=command|2
+	if repair: command=command|4
+	if superseded: command=command|8
+	if refresh or superseded or repair:
+		command=command|16
+		if superseded and not refresh: command=command|32
+		if not superseded: command=command|64
+	return command
