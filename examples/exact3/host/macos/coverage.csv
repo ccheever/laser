@@ -1,0 +1,46 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+host/macos/src/admit.rs,200,src,untouched,0,,Pending
+host/macos/src/admit_tests.rs,23,test,untouched,0,,Pending
+host/macos/src/build.rs,1494,build,untouched,0,,Pending
+host/macos/src/build_tests.rs,143,test,untouched,0,,Pending
+host/macos/src/calls.rs,248,src,untouched,0,,Pending
+host/macos/src/launch.rs,79,src,untouched,0,,Pending
+host/macos/src/lib.rs,406,src,untouched,0,,Pending
+host/macos/src/links.rs,1482,src,untouched,0,,Pending
+host/macos/src/links_desktop.rs,1237,src,untouched,0,,Pending
+host/macos/src/links_optional.rs,1337,src,untouched,0,,Pending
+host/macos/src/native_views.rs,42,src,untouched,0,,Pending
+host/macos/src/package.rs,296,src,untouched,0,,Pending
+host/macos/src/plist.rs,233,src,untouched,0,,Pending
+host/macos/src/prebuilt.rs,128,src,untouched,0,,Pending
+host/macos/src/publish.rs,181,src,untouched,0,,Pending
+host/macos/src/reader.rs,204,src,untouched,0,,Pending
+host/macos/src/resources.rs,412,src,untouched,0,,Pending
+host/macos/src/resources_tests.rs,176,test,untouched,0,,Pending
+host/macos/src/select.rs,832,src,untouched,0,,Pending
+host/macos/src/updates.rs,74,src,untouched,0,,Pending
+host/macos/src/workspace.rs,101,src,untouched,0,,Pending
+host/macos/tests/app_modules.rs,161,test,untouched,0,,Pending
+host/macos/tests/appkit_hardware.rs,1491,test,untouched,0,,UI and hardware fixtures
+host/macos/tests/buttons/mod.rs,346,test,untouched,0,,UI and hardware fixtures
+host/macos/tests/fieldbook.rs,934,test,untouched,0,,Pending
+host/macos/tests/hostless.rs,1500,test,untouched,0,,Pending
+host/macos/tests/ibex.rs,453,test,untouched,0,,Pending
+host/macos/tests/mail/clipboard.rs,71,test,untouched,0,,Pending
+host/macos/tests/mail/load/mod.rs,83,test,untouched,0,,UI and hardware fixtures
+host/macos/tests/mail/mod.rs,1058,test,untouched,0,,UI and hardware fixtures
+host/macos/tests/mail/network.rs,127,test,untouched,0,,Pending
+host/macos/tests/mail/store.rs,61,test,untouched,0,,Pending
+host/macos/tests/menus/mod.rs,351,test,untouched,0,,UI and hardware fixtures
+host/macos/tests/motion_admission.rs,122,test,untouched,0,,Pending
+host/macos/tests/navigation_insets.rs,148,test,untouched,0,,Pending
+host/macos/tests/package/mod.rs,336,test,untouched,0,,UI and hardware fixtures
+host/macos/tests/reader.rs,161,test,untouched,0,,Pending
+host/macos/tests/reader/mod.rs,91,test,untouched,0,,UI and hardware fixtures
+host/macos/tests/select.rs,331,test,untouched,0,,Pending
+host/macos/tests/select/mod.rs,14,test,untouched,0,,UI and hardware fixtures
+host/macos/tests/tabs/mod.rs,16,test,untouched,0,,UI and hardware fixtures
+host/macos/tests/tabs/selection.rs,67,test,untouched,0,,Pending
+host/macos/tests/updates.rs,119,test,untouched,0,,Pending
+host/macos/tests/worker.rs,1043,test,untouched,0,,Pending
+host/macos/tests/workspace.rs,183,test,untouched,0,,Pending
