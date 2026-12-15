@@ -136,3 +136,62 @@ pub fn gw_stage(tags: Slice[u8]) -> bool:
 		let tag=as_u32(tags[i])
 		if tag<=gd_Command_CreateRenderPipeline or tag==gd_Command_CreateMipTexture or tag==gd_Command_CreateComputePipeline or tag==gd_Command_CreateTextureViewMip or tag==gd_Command_CreateAnisotropicSampler: return true
 	return false
+
+// Live clock requests. Read health before time, read due ticks only if
+// inputs were queued, skip a zero-tick drive, publish after rest.
+@export_abi
+pub fn gw_live(completed: u32, failed, valid, queued: bool, ticks: u32) -> u32:
+	if failed: return 10
+	if completed==0: return 1
+	if completed==1: return 2
+	if completed==2:
+		if not valid: return 9
+		if queued: return 4
+		return 3
+	if completed==4:
+		if ticks!=0: return 5
+		return 6
+	if completed==5: return 6
+	if completed==3 or completed==6: return 7
+	if completed==7: return 8
+	return 0
+
+// 0 explicit advance, 1 save, 2 load, 3 load supplied, 4 frame,
+// 5 frame with a post hook. Completed is the preceding request.
+// 1 flush, 2 advance, 3 save, 4 clear stamp, 5 obtain content,
+// 6 load, 7 clear queue, 8 frame, 9 post, 10 encode, 11 publish save.
+@export_abi
+pub fn gw_effect(op, completed: u32, failed: bool) -> u32:
+	if failed: return 12
+	if completed==0:
+		if op<2: return 1
+		if op<4: return 4
+		return 8
+	if completed==1:
+		if op==0: return 2
+		return 3
+	if completed==3: return 11
+	if completed==4:
+		if op==3: return 5
+		return 6
+	if completed==5: return 6
+	if completed==6: return 7
+	if completed==8:
+		if op==5: return 9
+		return 10
+	if completed==9: return 10
+	return 0
+
+// Typed callback handles never cross this interface. The loan is
+// consumed only after a dispatch request.
+@export_abi
+pub fn gw_delivery(deferred, has_next: bool) -> u32:
+	if deferred: return 2
+	if has_next: return 1
+	return 0
+
+@export_abi
+pub fn gw_inspection(unguarded, healthy: bool) -> u32:
+	if not unguarded: return 1
+	if healthy: return 2
+	return 3

@@ -130,3 +130,16 @@ payload_reason tables|+5|+4
 physical physical|return 5|return 4
 bindings physical|return 6|return 5
 device physical|return 4|return 3
+batch batch|return 128|return 64
+retain batch|!=0|==0
+message batch|return 2|return 1
+room batch|65536|65535
+commit batch|return 4|return 3
+live runtime|return 10|return 8
+effect runtime|return 12|return 11
+delivery runtime|return 2|return 1
+inspection runtime|return 3|return 2
+start exports|return 1|return 2
+warmup exports|return 3|return 2
+message_slot exports|return 2|return 1
+message_code exports|E0001|E0002

@@ -34,10 +34,11 @@ fn write(s: &mut Session, queue: &mut VecDeque<HostRecord>, held: &mut Held) -> 
     let mut count = 0;
     let mut used = 4;
     s.output.clear();
-    if queue.is_empty() {
+    let room = k::gw_room(0, 0, queue.len() as u32).unwrap() as usize;
+    if room == 0 {
         return 0;
     }
-    s.output.resize(65536, 0);
+    s.output.resize(room, 0);
     while let Some(mut row) = queue.pop_front() {
         let n = held.0.len() as u32;
         let name = row.name.as_bytes();
@@ -57,8 +58,8 @@ fn write(s: &mut Session, queue: &mut VecDeque<HostRecord>, held: &mut Held) -> 
             held.2.push(row.name.clone());
         }
         if flags & 3 != 0 {
-            row.kind = 4;
-            row.payload.resize(17, 0);
+            row.kind = k::gw_commit(row.kind, flags).unwrap();
+            row.payload.resize(k::gw_room(2, 0, 0).unwrap() as usize, 0);
             k::gw_reject(
                 &mut row.payload,
                 flags,
@@ -76,7 +77,8 @@ fn write(s: &mut Session, queue: &mut VecDeque<HostRecord>, held: &mut Held) -> 
         held.3 |= flags & 512 != 0;
         held.1 = (plan >> 32) as usize;
         if matches!(row.kind, 0 | 3) {
-            held.0.resize(n as usize + 8 + name.len(), 0);
+            held.0
+                .resize(k::gw_room(1, n, name.len() as u32).unwrap() as usize, 0);
             let end = k::gw_held(&mut held.0, n, name, row.kind.into(), size).unwrap();
             assert_ne!(end, u32::MAX);
             held.0.truncate(end as usize);
@@ -86,7 +88,7 @@ fn write(s: &mut Session, queue: &mut VecDeque<HostRecord>, held: &mut Held) -> 
         count += 1;
     }
     s.output
-        .truncate(if count == 0 { 0 } else { used as usize });
+        .truncate(k::gw_room(3, used, count).unwrap() as usize);
     0
 }
 type TakeMessages = fn(&mut Session, &Reader, &mut Vec<HostRecord>) -> u32;
@@ -105,7 +107,9 @@ pub struct Bridge {
 }
 impl Bridge {
     fn offer(&mut self, rows: &mut Vec<HostRecord>, name: &str, value: Option<&Publish>) {
-        self.held.2.retain(|waiting| waiting != name);
+        self.held
+            .2
+            .retain(|waiting| k::gw_retain(waiting.as_bytes(), name.as_bytes()).unwrap());
         let n = self.omitted.len() as u32;
         let omitted = k::gw_held(&mut self.omitted, n, name.as_bytes(), 1, 0).unwrap() != 0;
         let kind = k::gw_offer(
@@ -127,7 +131,10 @@ impl Bridge {
     pub fn omit(&mut self, s: &mut Session) -> u32 {
         let done = data::decode::<String>(&s.bytes).map(|name| {
             let at = self.omitted.len();
-            self.omitted.resize(at + 8 + name.len(), 0);
+            self.omitted.resize(
+                k::gw_room(1, at as u32, name.len() as u32).unwrap() as usize,
+                0,
+            );
             let n = k::gw_held(&mut self.omitted, at as u32, name.as_bytes(), 0, 1).unwrap();
             assert_ne!(n, u32::MAX);
             self.omitted.truncate(n as usize)
@@ -161,46 +168,51 @@ impl Bridge {
         )
         .unwrap();
         self.epoch = epoch;
-        if flags & 1 != 0 {
-            self.pending.clear();
-            self.held = Default::default();
-        }
-        if flags & 2 != 0 {
-            return write(s, &mut self.pending, &mut self.held);
-        }
         let mut rows = Vec::new();
-        if flags & 4 != 0 {
-            let mut reader = self.publications.take().unwrap();
-            let done = s.shared().take_publications(&mut reader, &mut |p| {
-                self.offer(&mut rows, p.name(), p.value());
-            });
-            self.publications = Some(reader);
-            if done.is_err() {
-                return s.done(done);
-            }
-        }
-        if flags & 8 != 0 {
-            self.held.3 = false;
-            live(s.shared().read(|sim| {
-                for name in std::mem::take(&mut self.held.2) {
-                    if let Some(value) = sim.looks().publication(&name) {
-                        self.offer(&mut rows, &name, Some(value));
-                    }
+        let mut step = 0;
+        let mut failure = None;
+        let mut code = 0;
+        loop {
+            step = k::gw_batch(flags, step, failure.is_some() || code != 0).unwrap();
+            match step {
+                1 => {
+                    self.pending.clear();
+                    self.held = Default::default();
                 }
-            }));
-        }
-        if flags & 16 != 0 {
-            let (reader, take) = self.messages.as_ref().unwrap();
-            let code = take(s, reader, &mut rows);
-            if code != 0 {
-                return code;
+                2 => return write(s, &mut self.pending, &mut self.held),
+                4 => {
+                    let mut reader = self.publications.take().unwrap();
+                    failure = s
+                        .shared()
+                        .take_publications(&mut reader, &mut |p| {
+                            self.offer(&mut rows, p.name(), p.value())
+                        })
+                        .err();
+                    self.publications = Some(reader);
+                }
+                8 => {
+                    self.held.3 = false;
+                    live(s.shared().read(|sim| {
+                        for name in std::mem::take(&mut self.held.2) {
+                            if let Some(value) = sim.looks().publication(&name) {
+                                self.offer(&mut rows, &name, Some(value));
+                            }
+                        }
+                    }));
+                }
+                16 => {
+                    let (reader, take) = self.messages.as_ref().unwrap();
+                    code = take(s, reader, &mut rows);
+                }
+                32 => rows.push(HostRecord::new(5, "", &[])),
+                64 => {
+                    self.pending.extend(rows);
+                    return write(s, &mut self.pending, &mut self.held);
+                }
+                128 => return failure.map_or(code, |e| s.done(Err(e))),
+                _ => unreachable!(),
             }
         }
-        if flags & 32 != 0 {
-            rows.push(HostRecord::new(5, "", &[]));
-        }
-        self.pending.extend(rows);
-        write(s, &mut self.pending, &mut self.held)
     }
 }
 /// Attaches confirmed events. A publication-only export never links this function.
@@ -210,18 +222,24 @@ pub fn bridge_messages(s: &mut Session, bridge: &mut Bridge) -> u32 {
 }
 fn take_messages(s: &mut Session, reader: &Reader, rows: &mut Vec<HostRecord>) -> u32 {
     s.take(reader, &mut |_, unread| {
-        if unread.lost != 0 {
+        let header = k::gw_message(true, unread.lost, false).unwrap();
+        if header != 0 {
             let mut bytes = [0; 8];
             k::gw_word(&mut bytes, 0, 8, unread.lost).unwrap();
-            rows.push(HostRecord::new(2, "", &bytes));
+            rows.push(HostRecord::new(header, "", &bytes));
         }
         for entry in unread.entries {
-            if let Entry::Out {
-                out: Outbound::Message(m),
-                ..
-            } = entry
-            {
-                rows.push(HostRecord::new(1, &m.topic, &m.payload));
+            let msg = match entry {
+                Entry::Out {
+                    out: Outbound::Message(m),
+                    ..
+                } => Some(m),
+                _ => None,
+            };
+            let kind = k::gw_message(false, 0, msg.is_some()).unwrap();
+            if kind != 0 {
+                let m = msg.unwrap();
+                rows.push(HostRecord::new(kind, &m.topic, &m.payload));
             }
         }
     })
