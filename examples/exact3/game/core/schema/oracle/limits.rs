@@ -27,7 +27,57 @@ type Opt65 = Option<Opt64>;
 struct Deep64 {
     v: Opt64,
 }
-components! { saved: [TwoStr, BigRow, Deep64] }
+#[derive(Clone, Data)]
+struct Ledger {
+    entries: PagedMap<u32, u32>,
+}
+
+#[derive(Clone, Copy)]
+struct Limit(u32);
+impl data::SavedField for Limit {
+    const INLINE: bool = true;
+}
+impl Data for Limit {
+    fn shape() -> data::Shape {
+        u32::shape()
+    }
+    fn encode(&self, out: &mut Writer) {
+        self.0.encode(out);
+    }
+    fn decode(r: &mut data::Reader) -> Result<Self, DecodeError> {
+        let at = r.position();
+        let value = u32::decode(r)?;
+        if value > 1000 {
+            return Err(DecodeError::Invalid { at, what: "a limit of at most 1000" });
+        }
+        Ok(Self(value & !1))
+    }
+}
+#[derive(Clone, Copy, Data)]
+struct Holder {
+    v: Limit,
+}
+
+fn custom_rows(reg: &Registration) {
+    for (id, count, input) in [
+        (Ledger::ID, 1, vec![2u32, 1, 10, 2, 20]),
+        (Ledger::ID, 1, vec![2, 2, 20, 1, 10]),
+        (Ledger::ID, 1, vec![2, 5, 1, 5, 2]),
+        (Holder::ID, 1, vec![1001]),
+        (Holder::ID, 1, vec![7]),
+        (Holder::ID, 1, vec![6]),
+        (Holder::ID, 1, vec![1000]),
+        (Holder::ID, 2, vec![7, 1001]),
+        (Holder::ID, 2, vec![1001, 7, 6]),
+    ] {
+        let bytes: Vec<_> = input.iter().flat_map(|x| x.to_le_bytes()).collect();
+        let mut dst = Writer::new();
+        dst.raw(&[99]);
+        let result = reg.read_rows(id, count, &bytes, &mut dst).unwrap();
+        println!("custom {input:?} {result:?} {:?}", dst.as_bytes());
+    }
+}
+components! { saved: [TwoStr, BigRow, Deep64, Ledger, Holder] }
 
 #[cfg(schema_compare)]
 fn compare(
@@ -103,6 +153,7 @@ fn main() {
     assert_eq!(cache.0, 2);
     println!("cache {}", cache.0);
     let reg = Registration::new().list(list());
+    custom_rows(&reg);
     #[cfg(schema_compare)]
     let mut ok = true;
     for (id, n, src) in [
