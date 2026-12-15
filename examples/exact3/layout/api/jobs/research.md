@@ -55,3 +55,11 @@ Host counts use a checked conversion through K. The one-based u64 result represe
 The stock suites skip several cold, checkpoint and synchronous shaping requests. Supplemental tests run separately on both library copies after the original suites. Runtime evidence lists each export reached through a successful generated binding call. Static reachability from the two K test joins checks for unused functions, but cannot establish which internal branches ran. The observed Rust calls and K-only tests cover different parts of the driver.
 
 The final ledger gives shaping and retirement complete rung 3 and the main and cold drivers partial rung 3. Pair is replayed at rung 2. The mixed driver exercises all cases in jobs.rs and frame_stack.rs. Their replay rows stay partial until the solver, observation and receipt transfers run against one live owner. In particular, an external solver can add a fragment during a step or initiate a nested cold call. The driver must observe the new graph holds and mutations before it processes the response. The negative examples under oracle/repro show why direct callbacks and stored slices were replaced by messages and indices. A common provider bridge remains necessary for the rest of the driver.
+
+## Verification at 65eb8a066
+
+The full check and the Rust-free build each ran from a separate git archive on macOS arm64. Both preserved the content and modification times of 23,572 regular files. Their focused and combined sources and Wasm test modules matched byte for byte. The parent build produced the identical combined source. Linux x86-64 was unavailable for execution.
+
+The focused native64 and wasm32 libraries each approved 930 Lean sites and retained 766. The 2,402-declaration join approved 6,498 with 4,861 residual per target. All 288 focused and eight joined tests passed on optimized native, ASan/UBSan, Pilot and Node Wasm. The two test joins have all 152 jobs functions in their static call closure.
+
+The original release suites passed 112 layout and 22 columns cases with ignored tests included. Their combined trace reached 63 of 77 jobs exports. The five supplemental cases passed on each side and reached the other 14 exports, including the synchronous shaper, line visitor and cold attempt paths. The [run evidence](evidence.json) lists each suite separately.
