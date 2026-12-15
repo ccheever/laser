@@ -1,9 +1,9 @@
 """Replace only the payload module in a disposable copy of the pinned workspace."""
-import os, pathlib, shutil, subprocess, sys, re, json
+import os, shutil, subprocess, sys, re, json
 from pathlib import Path
 work = Path.cwd()
 original = Path(os.environ['RUST_TREE']).resolve()
-tree = work/'integration'
+tree = work/('overlay-'+sys.argv[1])
 here = Path(__file__).resolve().parent
 if not tree.exists():
     shutil.copytree(original, tree, symlinks=True, ignore=shutil.ignore_patterns('.git','target','__pycache__'))
@@ -28,12 +28,15 @@ env['XTC_LIB']=str(work)
 env.setdefault('CARGO_HOME',str(Path.home()/'.cargo'))
 env.setdefault('RUSTUP_HOME',str(Path.home()/'.rustup'))
 env['HOME']=str(work/'tmp')
-env['RUST_TEST_THREADS']='2'
 status=0
-for crate,extra in [('exact-toolchain',[]),('exact-static-web',['--features','packed-toolchain'])]:
+dependent=sys.argv[1]
+assert dependent in ('exact-cli','exact-static-web')
+for crate in ['exact-toolchain',dependent]:
+    extra=['--features','packed-toolchain'] if crate=='exact-static-web' else []
     calls=work/(crate+'.calls')
     calls.write_text('')
     env['XTC_CALLS']=str(calls)
+    env['RUST_TEST_THREADS']='1' if crate=='exact-cli' else '2'
     cmd=['cargo','test','--offline','--locked','--no-fail-fast','-p',crate]+extra
     log=work/(crate+'.log')
     with log.open('w') as stream:
@@ -46,8 +49,11 @@ for crate,extra in [('exact-toolchain',[]),('exact-static-web',['--features','pa
                  ignored=sum(int(t[2]) for t in tests),calls=len(hits),
                  payload_cases=sorted(set(t for t in hits if 'payload_tests::' in t)),
                  failures=[line for line in text.splitlines() if ' ... FAILED' in line])
-    if result.returncode: summary['output']=text[-1500:]
+    if result.returncode:
+        summary['output']=text[-1500:]
+        summary['sample']=[line[:400] for line in text.splitlines()
+                           if 'panicked at' in line or line.startswith('error')][:6]
     print(json.dumps(summary), flush=True)
-    if result.returncode or not tests or (crate=='exact-toolchain' and not hits):
+    if result.returncode or not tests or (crate=='exact-toolchain' and (not hits or len(summary['payload_cases'])<8)):
         status=1
 sys.exit(status)

@@ -26,7 +26,7 @@ pub fn test_xtc_{i}() -> bool:
     return ''.join(out)
 
 def tree_packets(rows):
-    import struct
+    import struct, stat
     def u32(x):
         return struct.pack('<I',x)
     packets=[]
@@ -67,7 +67,8 @@ def tree_packets(rows):
             for i,child in enumerate(sorted(names)):
                 at=names[child]
                 mode,data=dirs[path][child]
-                emit(4,at,0,mode)
+                filetype={1:stat.S_IFLNK,2:stat.S_IFDIR,3:stat.S_IFREG}[mode&7]
+                emit(4,at,0,filetype | (0o755 if mode&8 else 0o644))
                 if mode==2: walk(child,at,remaining+len(names)-1-i)
                 elif mode&7==3: emit(8,at,0,0,put(data))
         walk('',0,0)

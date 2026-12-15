@@ -1,6 +1,6 @@
 // Scratch bridge. The generated bindings are compiled once in crate::xtc.
 use crate::{xtc, Component, Refusal, Result};
-use std::{ffi::OsStr, fs, io, os::unix::ffi::OsStrExt, os::unix::fs::PermissionsExt, path::Path};
+use std::{ffi::OsStr, fs, io, os::unix::ffi::OsStrExt, os::unix::fs::MetadataExt, path::Path};
 
 fn observe() {
     if let Some(path) = std::env::var_os("XTC_CALLS") {
@@ -99,17 +99,7 @@ fn perform(
         3 => drop(dir.take()),
         4 => {
             let meta = fs::symlink_metadata(&path)?;
-            let file = meta.file_type();
-            reply[3] = if file.is_symlink() {
-                1
-            } else if file.is_dir() {
-                2
-            } else if file.is_file() {
-                3
-            } else {
-                0
-            };
-            reply[3] |= u64::from(meta.permissions().mode() & 0o111 != 0) << 3;
+            reply[3] = u64::from(meta.mode());
             reply[4] = meta.len();
         }
         8 => reply[7] = put(bytes, &fs::read(&path)?),

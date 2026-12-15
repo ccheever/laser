@@ -9,19 +9,21 @@ target=Path(os.environ['CARGO_TARGET_DIR']).resolve()
 work=target/'xtc'
 laser=os.environ['LASER']
 mode=sys.argv[1:] or ['full']
-assert mode in [['full'],['bench'],['build'],['replay'],['harvest'],['mutate']]
-if mode==['mutate']:
+assert mode in [['full'],['bench'],['build'],['replay'],['harvest'],['mutate'],['differential'],['web'],['integration'],['seeds']]
+if mode in [['mutate'],['seeds']]:
     temporary=tempfile.TemporaryDirectory(dir=work/'tmp')
     work=Path(temporary.name)
 source=assemble(root,work)
 sha=lambda data: hashlib.sha256(data).hexdigest()
 rungs={str(i):{'commands':[]} for i in range(1,4)}
-report={'scope':'payload binary checks only','host':platform.platform(),
+report={'scope':'payload format, target, and directory checks on Unix','host':platform.platform(),
         'compiler':os.getenv('K_PIN') or os.environ['LASER_PIN'],
         'compiler_sha256':sha(Path(shutil.which(laser)).read_bytes()),
-        'source_sha256':sha(source.encode()),'rungs':rungs}
+        'source_sha256':sha(source.encode()),'rungs':rungs,
+        'modules':{name:sha((work/name).read_bytes()) for name in sorted(
+            {'xtc.lsrk','fields.lsrk'} | set(re.findall(r'from "([^"]+)" import',source)))}}
 def record():
-    if mode==['full']:
+    if mode in [['full'],['differential']]:
         info=dict(report)
         if info.get('sdk'): info['sdk']=Path(info['sdk']).name
         encoded=json.dumps(info,indent=2)
@@ -71,15 +73,52 @@ def prepare(rows):
     rungs['2']['binaries']=len(rows)
     rungs['2']['private_tests']=1
 
+def faults(wasm):
+    seeds=json.loads((oracle/'seeds.json').read_text())
+    counts=rungs['2']
+    counts['mutations_refused']=0
+    counts['mutations_sha256']=sha((oracle/'seeds.json').read_bytes())
+    for i,(old,new) in enumerate(seeds):
+        assert source.count(old)==1,old
+        changed=source.replace(old,new)
+        if wasm:
+            (work/'fault.lsrk').write_text(changed+trial)
+            run(1,laser,'build','fault.lsrk','--release','--lean','--target=wasm32','-o','fault.wasm')
+            # An error at build time or in the harness cannot count as a kill.
+            r=subprocess.run(['node','wasm.js','fault.wasm'],cwd=work,capture_output=True,text=True)
+            mismatch=re.search(r'Error: (wrong result at [0-9]+|directory [0-9]+|private protocol checks)',r.stderr)
+            entry=dict(command='node wasm.js fault.wasm',seed=i,exit=r.returncode)
+            counts['commands'].append(entry)
+            if not r.returncode or not mismatch:
+                raise RuntimeError(f'seed {i} {old} did not fail at comparison: '+r.stderr[-650:])
+            entry['expected']=mismatch.group(1)
+        else:
+            tests(changed,f'seed_{i}',True)
+        counts['mutations_refused']+=1
+        print(f'seed {i} refused',flush=True)
+
+def integration(which):
+    cmd=[sys.executable,'-B',str(oracle/'adapter/run.py'),which]
+    r=subprocess.run(cmd,cwd=work,stdout=subprocess.PIPE,text=True)
+    entries=[json.loads(line) for line in r.stdout.splitlines()]
+    rungs['3']['commands'].extend(entries)
+    for item in entries:
+        print(item['command'],item['passed'],'passed',item['failed'],'failed',item['calls'],'K calls',flush=True)
+    if r.returncode or not entries:
+        rungs['3']['status']='failed'
+        raise RuntimeError('integration failed, see '+str(work))
+    rungs['3']['status']='payload overlay only'
+
 def check():
     global checks,count
-    if mode==['mutate']:
+    if mode in [['mutate'],['seeds']]:
         prepare([json.loads(x) for x in (oracle/'vectors.jsonl').read_bytes().splitlines()])
         for name in ['vectors.jsonl','wasm.js']:
             shutil.copyfile(oracle/name,work/name)
         run(1,laser,'build','probe.lsrk','--release','--lean','--target=wasm32','-o','xtc.wasm')
         result=run(2,'node','wasm.js')
         assert 'directory comparisons' in result
+        if mode==['seeds']: faults(True)
         return
     if mode==['replay']:
         rows=[json.loads(x) for x in (oracle/'vectors.jsonl').read_text().splitlines()]
@@ -93,8 +132,13 @@ def check():
     rungs['1'].update(approved=n,residual=total-n)
     print('Lean',n,total-n,'residual',flush=True)
     if mode==['build']: return
+    if mode in [['web'],['integration']]:
+        integration('exact-static-web' if mode==['web'] else 'exact-cli')
+        return
     tree=Path(os.environ['RUST_TREE']).resolve()
     report['rust']=os.environ['EXACT3_PIN']
+    from scope import scope
+    report['inventory']=scope(root,tree)
     report['rustc']=run(2,'rustc','--version').strip()
     fixtures(tree,work)
     for f in ['Cargo.lock','main.rs','directories.rs','wasm.js']:
@@ -121,7 +165,7 @@ def check():
     rows=[json.loads(x) for x in answers.splitlines()]
     assert rows
     prepare(rows)
-    rungs['2'].update(vectors=count,sha256=sha(answers))
+    rungs['2'].update(vectors=count,sha256=sha(answers),directories_sha256=sha(directories))
     tests(source)
     rungs['2']['three_arm']=count
     if shutil.which('wasm-ld') and shutil.which('node'):
@@ -131,16 +175,18 @@ def check():
         rungs['2']['wasm32']=count
     else:
         rungs['2']['wasm_skip']='missing wasm-ld or node'
-    seeds=json.loads((oracle/'seeds.json').read_text())
-    rungs['2']['mutations_refused']=0
-    for i,(old,new) in enumerate(seeds):
-        assert source.count(old)==1,old
-        tests(source.replace(old,new),f'seed_{i}',True)
-        rungs['2']['mutations_refused']+=1
-    print(len(seeds),'mutations refused')
+    faults('wasm32' in rungs['2'])
+    print(rungs['2']['mutations_refused'],'mutations refused',flush=True)
+    rungs['2']['passed']=True
     rungs['3']['status']='pending'
+    if mode==['full']: integration('exact-cli')
+
 try:
     check()
     report['passed']=True
+except BaseException as exc:
+    report['passed']=False
+    report['error']=str(exc)[-1600:]
+    raise
 finally:
     record()

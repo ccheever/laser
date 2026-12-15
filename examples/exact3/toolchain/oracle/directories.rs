@@ -43,7 +43,7 @@ pub fn emit(macho: &[u8], sim: &[u8], elf: &[u8], pe: &[u8], dll: &[u8]) {
         println!("{}", json!([component as u8, target, strict, data, result]));
         fs::remove_dir_all(root).unwrap();
     };
-    run(ManagedRust, win, true, &[("rust/bin/cargo.exe",3,dll)]);
+    run(ManagedRust, win, true, &[("rust/bin/cargo.exe", 3, dll)]);
     run(AndroidHost, android, true, &[]);
     run(
         AndroidHost,
@@ -152,6 +152,13 @@ pub fn emit(macho: &[u8], sim: &[u8], elf: &[u8], pe: &[u8], dll: &[u8]) {
         &[("apple/App.app/App", 3, sim)],
     );
     run(IosDevHost, ios, true, &[("a/_CodeSignature", 2, b"")]);
+    run(IosSimHost, simulator, true, &[("a/_CodeSignature", 2, b"")]);
+    run(Core, mac, true, &[("a/_CodeSignature", 2, b"")]);
+    run(Core, "aarch64-unknown-linux-gnu", true, &[]);
+    run(Core, "aarch64-unknown-linux-gnuX", true, &[]);
+    run(ManagedRust, linux, true, &[("rust/bin/rustc", 3, b"")]);
+    run(ManagedRust, linux, true, &[("rust/bin/rustc", 11, b"")]);
+    run(WebBake, mac, true, &[("libexec/exact-web-bake", 11, macho)]);
     run(IosDevHost, ios, true, &[("_CodeSignature", 3, b"")]);
     run(IosSimHost, simulator, true, &[("_CodeSignature", 3, b"")]);
     run(IosDevHost, ios, true, &[("pkginfo", 3, b"")]);

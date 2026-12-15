@@ -1,5 +1,5 @@
 const fs = require('node:fs')
-const m = new WebAssembly.Instance(new WebAssembly.Module(fs.readFileSync('xtc.wasm'))).exports
+const m = new WebAssembly.Instance(new WebAssembly.Module(fs.readFileSync(process.argv[2] || 'xtc.wasm'))).exports
 m.memory.grow(4)
 const base = m.__heap_base.value
 const mem = Buffer.from(m.memory.buffer)

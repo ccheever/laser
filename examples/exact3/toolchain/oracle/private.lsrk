@@ -24,6 +24,12 @@ fn xtc_interrupted(which: u32) -> bool:
 	if xtc_tick(action: 1, edit job: j.as_mut_slice(), reply: r.as_slice())!=12: return false
 	if j[2]!=17: return false
 	r[0]=2
+	// A malformed name descriptor leaves the pending next-entry ticket live.
+	r[1]=1
+	r[7]=0xffffffff
+	if xtc_tick(action: 1, edit job: j.as_mut_slice(), reply: r.as_slice())!=255: return false
+	if j[0]!=12 or j[1]!=2 or j[22]!=32: return false
+	r[7]=0
 	r[1]=0
 	if which==72: r[2]=5
 	if which==73 or which==79 or which==78:
@@ -46,20 +52,52 @@ fn xtc_interrupted(which: u32) -> bool:
 	if next!=4 or j[4]!=4: return false
 	r[0]=j[1]
 	if which==73: r[2]=2
-	if which==79: r[3]=3
+	if which==79: r[3]=0x8000
 	let stat=xtc_tick(action: 1, edit job: j.as_mut_slice(), reply: r.as_slice())
 	if which==79:
 		if stat!=8: return false
 		r[0]=j[1]
+		r[7]=0xffffffffffffffff
+		if xtc_tick(action: 1, edit job: j.as_mut_slice(), reply: r.as_slice())!=255: return false
+		if j[0]!=8 or j[1]!=r[0]: return false
+		r[7]=0
 		r[2]=13
 		if xtc_tick(action: 1, edit job: j.as_mut_slice(), reply: r.as_slice())!=0: return false
 	else:
 		if stat!=0: return false
 	return j[10]==1 and j[15]==as_u64(which) and j[16]==4 and j[12]==0 and j[2]==0
 
+fn xtc_capacity(cancel: bool) -> bool:
+	facets no_gc, fuel
+	var j: FixedArray[u64, 32]=fixed_new()
+	var r: FixedArray[u64, 8]=fixed_new()
+	if xtc_tick(action: 0, edit job: j.as_mut_slice(), reply: r.as_slice())!=2: return false
+	r[0]=1
+	r[1]=17
+	if xtc_tick(action: 1, edit job: j.as_mut_slice(), reply: r.as_slice())!=1: return false
+	if j[3]!=64 or j[2]!=17: return false
+	r[0]=2
+	r[2]=12
+	var action: u32=1
+	if cancel: action=2
+	if xtc_tick(action:, edit job: j.as_mut_slice(), reply: r.as_slice())!=3: return false
+	if xtc_tick(action: 2, edit job: j.as_mut_slice(), reply: r.as_slice())!=3: return false
+	if j[1]!=3 or j[2]!=17: return false
+	r[0]=3
+	r[2]=0
+	if xtc_tick(action: 1, edit job: j.as_mut_slice(), reply: r.as_slice())!=0: return false
+	if j[2]!=0 or j[12]!=0: return false
+	if xtc_tick(action: 1, edit job: j.as_mut_slice(), reply: r.as_slice())!=255: return false
+	if cancel: return j[15]==99 and j[10]==2
+	return j[15]==98 and j[10]==1
+
 @export_abi
 pub fn xtc_private() -> bool:
 	facets no_gc, fuel
+	if not xtc_capacity(false) or not xtc_capacity(true): return false
+	if xtc_slot(b: b"abc", id: 0) or xtc_slot(b: b"abcd", id: 0xffffffffffffffff): return false
+	if xtc_slot(b: b"\x01\x00\x00\x00", id: 0): return false
+	if xtc_target(b"aarch64-unknown-linux-gnu")!=1 or xtc_target(b"aarch64-unknown-linux-gnuX")!=8: return false
 	var small: FixedArray[u64, 3]=fixed_new()
 	if xtc_payload(kind: 0, data: b"", edit detail: small.as_mut_slice())!=255: return false
 	var detail: FixedArray[u64, 4]=fixed_new()

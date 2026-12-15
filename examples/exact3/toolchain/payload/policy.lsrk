@@ -2,8 +2,9 @@
 // writer have one definition. Ordinals match the API's tag decoder.
 pub fn xtc_target(s: Slice[u8]) -> u32:
 	facets no_gc, fuel
-	if s.len>32: return 8
-	var row: FixedArray[u32, 37]=fixed_new()
+	// The longest supported spelling is aarch64-unknown-linux-gnu.
+	if s.len>25: return 8
+	var row: FixedArray[u32, 30]=fixed_new()
 	row[0]=5
 	row[1]=s.len+5
 	row[2]=s.len
