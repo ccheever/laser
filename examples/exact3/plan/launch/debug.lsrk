@@ -1,0 +1,178 @@
+// Rust's derived Debug text of (rows, refused), for the differential
+// check and for a host that logs the set. Terms render through an
+// explicit task stack.
+
+record PlanLaunchTask:
+	op: u8
+	x: u32
+
+const PLAN_LAUNCH_DO_TERM: u8=0
+const PLAN_LAUNCH_DO_COMMA: u8=1
+const PLAN_LAUNCH_DO_CLOSE: u8=2
+const PLAN_LAUNCH_DO_LIST: u8=3
+const PLAN_LAUNCH_DO_FIELD: u8=4
+
+// str's Debug: the escapes of plan_strings_quote over a plain slice.
+// str's Debug, as plan_strings_quote writes it, over text the set owns.
+fn plan_launch_quote(edit dst: Arena[u8], text: Arena[u8], t: PlanText) -> bool:
+	facets no_gc, fuel
+	if t.offset>text.len or t.len>text.len-t.offset: return false
+	if not dst.push(34): return false
+	var i: u32=0
+	while i<t.len:
+		let start=i
+		let first=text.at(t.offset+i)
+		i+=1
+		var code=as_u32(first)
+		if code>=128:
+			var size: u32=1
+			if first>=224: size=2
+			if first>=240: size=3
+			code=code&(63>>size)
+			for j in 0..<size:
+				if i>=t.len: return false
+				code=(code<<6)|(as_u32(text.at(t.offset+i))&63)
+				i+=1
+		var short: u8=0
+		if code==0: short=48
+		if code==9: short=116
+		if code==10: short=110
+		if code==13: short=114
+		if code==34 or code==92: short=first
+		if short!=0:
+			if not dst.push(92): return false
+			if not dst.push(short): return false
+		else:
+			if plan_strings_escape(code):
+				if not plan_strings_escape_code(edit dst:, code:): return false
+			else:
+				for j in start..<i:
+					if not dst.push(text.at(t.offset+j)): return false
+	return dst.push(34)
+
+fn plan_launch_put(edit dst: Arena[u8], s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return plan_writer_bytes(edit dst:, b: s)
+
+fn plan_launch_debug_term(nodes: Arena[PlanLaunch], children: Arena[u32], names: Arena[PlanText], vslots: Arena[PlanValuesSlot], vcells: Arena[PlanValue], text: Arena[u8], root: u32, edit dst: Arena[u8]) -> bool:
+	facets no_gc, fuel
+	var work: Arena[PlanLaunchTask]=arena_new(0)
+	if not work.push(PlanLaunchTask(op: PLAN_LAUNCH_DO_TERM, x: root)): return false
+	while work.len>0:
+		let task=work.at(work.len-1)
+		work.pop()
+		if task.op==PLAN_LAUNCH_DO_COMMA:
+			if not plan_launch_put(edit dst:, s: b", "): return false
+			continue
+		if task.op==PLAN_LAUNCH_DO_CLOSE:
+			if not dst.push(41): return false
+			continue
+		if task.op==PLAN_LAUNCH_DO_LIST:
+			if not plan_launch_put(edit dst:, s: b"])"): return false
+			continue
+		if task.op==PLAN_LAUNCH_DO_FIELD:
+			if not dst.push(40): return false
+			if not plan_launch_quote(edit dst:, text:, t: names.at(task.x)): return false
+			if not plan_launch_put(edit dst:, s: b", "): return false
+			if not work.push(PlanLaunchTask(op: PLAN_LAUNCH_DO_CLOSE, x: 0)): return false
+			if not work.push(PlanLaunchTask(op: PLAN_LAUNCH_DO_TERM, x: children.at(task.x))): return false
+			continue
+		let t=nodes.at(task.x)
+		let r=t.children
+		if t.kind==PLAN_LAUNCH_LITERAL:
+			if not plan_launch_put(edit dst:, s: b"Literal("): return false
+			if not plan_value_debug(slots: vslots, cells: vcells, v: t.literal, pretty: false, edit dst:): return false
+			if not dst.push(41): return false
+		else if t.kind==PLAN_LAUNCH_ROUTE_NAME:
+			if not plan_launch_put(edit dst:, s: b"RouteName"): return false
+		else if t.kind==PLAN_LAUNCH_PARAM:
+			if not plan_launch_put(edit dst:, s: b"Param("): return false
+			if not plan_values_decimal(edit dst:, n: t.param): return false
+			if not dst.push(41): return false
+		else if t.kind==PLAN_LAUNCH_QUERY:
+			if not plan_launch_put(edit dst:, s: b"Query("): return false
+			if not plan_launch_quote(edit dst:, text:, t: t.query): return false
+			if not dst.push(41): return false
+		else if t.kind==PLAN_LAUNCH_RECORD:
+			if not plan_launch_put(edit dst:, s: b"Record(["): return false
+			if not work.push(PlanLaunchTask(op: PLAN_LAUNCH_DO_LIST, x: 0)): return false
+			var i=r.len
+			while i>0:
+				i-=1
+				if not work.push(PlanLaunchTask(op: PLAN_LAUNCH_DO_FIELD, x: r.start+i)): return false
+				if i>0 and not work.push(PlanLaunchTask(op: PLAN_LAUNCH_DO_COMMA, x: 0)): return false
+		else:
+			if t.kind==PLAN_LAUNCH_EQ and not plan_launch_put(edit dst:, s: b"Eq("): return false
+			if t.kind==PLAN_LAUNCH_NOT and not plan_launch_put(edit dst:, s: b"Not("): return false
+			if t.kind==PLAN_LAUNCH_IF and not plan_launch_put(edit dst:, s: b"If("): return false
+			if t.kind==PLAN_LAUNCH_SOME and not plan_launch_put(edit dst:, s: b"OptSome("): return false
+			if not work.push(PlanLaunchTask(op: PLAN_LAUNCH_DO_CLOSE, x: 0)): return false
+			var i=r.len
+			while i>0:
+				i-=1
+				if not work.push(PlanLaunchTask(op: PLAN_LAUNCH_DO_TERM, x: children.at(r.start+i))): return false
+				if i>0 and not work.push(PlanLaunchTask(op: PLAN_LAUNCH_DO_COMMA, x: 0)): return false
+	return true
+
+fn plan_launch_field_text(edit dst: Arena[u8], label: Slice[u8], text: Arena[u8], b: PlanText) -> bool:
+	facets no_gc, fuel
+	if not plan_launch_put(edit dst:, s: label): return false
+	return plan_launch_quote(edit dst:, text:, t: b)
+
+pub fn plan_launch_debug(nodes: Arena[PlanLaunch], children: Arena[u32], names: Arena[PlanText], vslots: Arena[PlanValuesSlot], vcells: Arena[PlanValue], text: Arena[u8], rows: Arena[PlanLaunchRow], headers: Arena[PlanLaunchHeader], refused: Arena[PlanLaunchRefusal], set: PlanLaunchSet, edit dst: Arena[u8]) -> bool:
+	facets no_gc, fuel
+	if not plan_launch_put(edit dst:, s: b"(["): return false
+	let rs=set.rows
+	let rn=rs.len
+	for i in 0..<rn:
+		let w=rows.at(rs.start+i)
+		if i>0 and not plan_launch_put(edit dst:, s: b", "): return false
+		if not plan_launch_field_text(edit dst:, label: b"LaunchRow { resource: ", text:, b: w.resource): return false
+		if not plan_launch_field_text(edit dst:, label: b", source: ", text:, b: w.source): return false
+		if not plan_launch_field_text(edit dst:, label: b", method: ", text:, b: w.method): return false
+		if not plan_launch_field_text(edit dst:, label: b", url: ", text:, b: w.url): return false
+		if not plan_launch_field_text(edit dst:, label: b", origin: ", text:, b: w.origin): return false
+		if not plan_launch_put(edit dst:, s: b", headers: ["): return false
+		let hs=w.headers
+		let hn=hs.len
+		for h in 0..<hn:
+			let pair=headers.at(hs.start+h)
+			if h>0 and not plan_launch_put(edit dst:, s: b", "): return false
+			if not plan_launch_field_text(edit dst:, label: b"(", text:, b: pair.name): return false
+			if not plan_launch_field_text(edit dst:, label: b", ", text:, b: pair.value): return false
+			if not dst.push(41): return false
+		if not plan_launch_put(edit dst:, s: b"], body: "): return false
+		let body=w.body
+		if body.kind==PLAN_LAUNCH_EMPTY and not plan_launch_put(edit dst:, s: b"Empty"): return false
+		if body.kind==PLAN_LAUNCH_JSON and not plan_launch_put(edit dst:, s: b"Json"): return false
+		if body.kind==PLAN_LAUNCH_GRAPHQL:
+			if not plan_launch_field_text(edit dst:, label: b"Graphql(", text:, b: body.document): return false
+			if not dst.push(41): return false
+		if not plan_launch_put(edit dst:, s: b", gate: "): return false
+		if not plan_launch_debug_term(nodes:, children:, names:, vslots:, vcells:, text:, root: w.gate, edit dst:): return false
+		if not plan_launch_put(edit dst:, s: b", args: ["): return false
+		let span=w.args
+		let an=span.len
+		for a in 0..<an:
+			if a>0 and not plan_launch_put(edit dst:, s: b", "): return false
+			if not plan_launch_field_text(edit dst:, label: b"(", text:, b: names.at(span.start+a)): return false
+			if not plan_launch_put(edit dst:, s: b", "): return false
+			if not plan_launch_debug_term(nodes:, children:, names:, vslots:, vcells:, text:, root: children.at(span.start+a), edit dst:): return false
+			if not dst.push(41): return false
+		if not plan_launch_put(edit dst:, s: b"] }"): return false
+	if not plan_launch_put(edit dst:, s: b"], ["): return false
+	let fs=set.refused
+	let refusals=fs.len
+	for i in 0..<refusals:
+		let r=refused.at(fs.start+i)
+		if i>0 and not plan_launch_put(edit dst:, s: b", "): return false
+		if not plan_launch_field_text(edit dst:, label: b"(", text:, b: r.name): return false
+		if not plan_launch_put(edit dst:, s: b", "): return false
+		if not plan_launch_put_reason(edit dst:, why: r.why): return false
+		if r.gate==PLAN_NONE:
+			if not plan_launch_put(edit dst:, s: b", None)"): return false
+		else:
+			if not plan_launch_put(edit dst:, s: b", Some("): return false
+			if not plan_launch_debug_term(nodes:, children:, names:, vslots:, vcells:, text:, root: r.gate, edit dst:): return false
+			if not plan_launch_put(edit dst:, s: b"))"): return false
+	return plan_launch_put(edit dst:, s: b"])")

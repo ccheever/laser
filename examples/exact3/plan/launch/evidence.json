@@ -1,0 +1,411 @@
+{
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "rungs": {
+    "1": [
+      {
+        "command": "$LASER verify api.lsrk --target=native64 --lean --json",
+        "cwd": "$WORK",
+        "exit": 0,
+        "approved": 743,
+        "sites": 1169,
+        "residual": 426
+      }
+    ],
+    "2": [
+      {
+        "command": "cargo test --offline --locked --release -p exact-plan --test launch_set",
+        "cwd": "$RUST_TREE",
+        "exit": 0,
+        "passed": 20
+      },
+      {
+        "command": "python3 $PLAN_SRC/oracle/format_inputs.py launch",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test launch.lsrk --target=native64 --pilot-fuel 200000000 --json",
+        "cwd": "$WORK",
+        "exit": 0,
+        "passed": 152,
+        "failed": 0,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "pilot_fuel": 200000000,
+        "fuel_exhausted": 0
+      },
+      {
+        "command": "$LASER test launch_steps.lsrk --target=native64 --pilot-fuel 200000000 --json",
+        "cwd": "$WORK",
+        "exit": 1,
+        "passed": 145,
+        "failed": 7,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "pilot_fuel": 200000000,
+        "fuel_exhausted": 0,
+        "mutation": [
+          "if spent.steps>1024:",
+          "if spent.steps>1025:"
+        ]
+      },
+      {
+        "command": "$LASER test launch_nodes.lsrk --target=native64 --pilot-fuel 200000000 --json",
+        "cwd": "$WORK",
+        "exit": 1,
+        "passed": 150,
+        "failed": 2,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "pilot_fuel": 200000000,
+        "fuel_exhausted": 0,
+        "mutation": [
+          "if spent.nodes>256:",
+          "if spent.nodes>257:"
+        ]
+      },
+      {
+        "command": "$LASER test launch_bytes.lsrk --target=native64 --pilot-fuel 200000000 --json",
+        "cwd": "$WORK",
+        "exit": 1,
+        "passed": 150,
+        "failed": 2,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "pilot_fuel": 200000000,
+        "fuel_exhausted": 0,
+        "mutation": [
+          "if spent.bytes>4096:",
+          "if spent.bytes>4097:"
+        ]
+      },
+      {
+        "command": "$LASER test launch_mutation.lsrk --target=native64 --pilot-fuel 200000000 --json",
+        "cwd": "$WORK",
+        "exit": 1,
+        "passed": 151,
+        "failed": 1,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "pilot_fuel": 200000000,
+        "fuel_exhausted": 0,
+        "mutation": [
+          "if name.len==8 and name.eq_at(0,b\"mutation\"): return false",
+          "if false: return false"
+        ]
+      },
+      {
+        "command": "$LASER test launch_escape.lsrk --target=native64 --pilot-fuel 200000000 --json",
+        "cwd": "$WORK",
+        "exit": 1,
+        "passed": 149,
+        "failed": 3,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "pilot_fuel": 200000000,
+        "fuel_exhausted": 0,
+        "mutation": [
+          "doc[i]==92 and doc[i+1]==34 and doc[i+2]==34 and doc[i+3]==34",
+          "doc[i]==93 and doc[i+1]==34 and doc[i+2]==34 and doc[i+3]==34"
+        ]
+      },
+      {
+        "command": "$LASER test launch_sources.lsrk --target=native64 --pilot-fuel 200000000 --json",
+        "cwd": "$WORK",
+        "exit": 1,
+        "passed": 8,
+        "failed": 144,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "pilot_fuel": 200000000,
+        "fuel_exhausted": 0,
+        "mutation": [
+          "\tvisits.sources+=1\n",
+          "\tvisits.sources+=0\n"
+        ]
+      },
+      {
+        "command": "$LASER test launch_headers.lsrk --target=native64 --pilot-fuel 200000000 --json",
+        "cwd": "$WORK",
+        "exit": 1,
+        "passed": 126,
+        "failed": 26,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "pilot_fuel": 200000000,
+        "fuel_exhausted": 0,
+        "mutation": [
+          "visits.headers+=f.headers.len",
+          "visits.headers+=0"
+        ]
+      },
+      {
+        "command": "$LASER test launch_tokens.lsrk --target=native64 --pilot-fuel 200000000 --json",
+        "cwd": "$WORK",
+        "exit": 1,
+        "passed": 146,
+        "failed": 6,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "pilot_fuel": 200000000,
+        "fuel_exhausted": 0,
+        "mutation": [
+          "visits.tokens+=1",
+          "visits.tokens+=0"
+        ]
+      },
+      {
+        "command": "$LASER test launch_first.lsrk --target=native64 --pilot-fuel 200000000 --json",
+        "cwd": "$WORK",
+        "exit": 1,
+        "passed": 151,
+        "failed": 1,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "pilot_fuel": 200000000,
+        "fuel_exhausted": 0,
+        "mutation": [
+          "if store.at(start+pos)==0: store[start+pos]=i+1",
+          "store[start+pos]=i+1"
+        ]
+      },
+      {
+        "command": "$LASER test launch_shared.lsrk --target=native64 --pilot-fuel 200000000 --json",
+        "cwd": "$WORK",
+        "exit": 1,
+        "passed": 150,
+        "failed": 2,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "pilot_fuel": 200000000,
+        "fuel_exhausted": 0,
+        "mutation": [
+          "else if asks.at(r.source.index)>1:",
+          "else if asks.at(r.source.index)>2:"
+        ]
+      },
+      {
+        "command": "$LASER test launch_rows.lsrk --target=native64 --pilot-fuel 200000000 --json",
+        "cwd": "$WORK",
+        "exit": 1,
+        "passed": 150,
+        "failed": 2,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "pilot_fuel": 200000000,
+        "fuel_exhausted": 0,
+        "mutation": [
+          "if rows.len==PLAN_LAUNCH_ROWS or over.len>0:",
+          "if rows.len==PLAN_LAUNCH_ROWS+1 or over.len>0:"
+        ]
+      },
+      {
+        "command": "$LASER test launch_accept.lsrk --target=native64 --pilot-fuel 200000000 --json",
+        "cwd": "$WORK",
+        "exit": 1,
+        "passed": 150,
+        "failed": 2,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "pilot_fuel": 200000000,
+        "fuel_exhausted": 0,
+        "mutation": [
+          "lower: b\"accept\"): seen=seen|1",
+          "lower: b\"accepts\"): seen=seen|1"
+        ]
+      },
+      {
+        "command": "$LASER test launch_if.lsrk --target=native64 --pilot-fuel 200000000 --json",
+        "cwd": "$WORK",
+        "exit": 1,
+        "passed": 135,
+        "failed": 17,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "pilot_fuel": 200000000,
+        "fuel_exhausted": 0,
+        "mutation": [
+          "a: w.cond, b: w.yes, c: v)",
+          "a: w.cond, b: v, c: w.yes)"
+        ]
+      },
+      {
+        "command": "$LASER test launch_scan.lsrk --target=native64 --pilot-fuel 200000000 --json",
+        "cwd": "$WORK",
+        "exit": 1,
+        "passed": 150,
+        "failed": 2,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "pilot_fuel": 200000000,
+        "fuel_exhausted": 0,
+        "mutation": [
+          "if (seeds&PLAN_LAUNCH_SCAN_SOURCES)!=0:",
+          "if false:"
+        ]
+      },
+      {
+        "command": "$LASER test launch_theme.lsrk --target=native64 --pilot-fuel 200000000 --json",
+        "cwd": "$WORK",
+        "exit": 1,
+        "passed": 150,
+        "failed": 2,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "pilot_fuel": 200000000,
+        "fuel_exhausted": 0,
+        "mutation": [
+          "if (seeds&PLAN_LAUNCH_SCAN_THEME)==0:",
+          "if true:"
+        ]
+      },
+      {
+        "command": "$LASER test launch_early.lsrk --target=native64 --pilot-fuel 200000000 --json",
+        "cwd": "$WORK",
+        "exit": 1,
+        "passed": 150,
+        "failed": 2,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "pilot_fuel": 200000000,
+        "fuel_exhausted": 0,
+        "mutation": [
+          "if found!=PLAN_NONE and (seeds&PLAN_LAUNCH_EARLY_HEADERS)!=0:",
+          "if false:"
+        ]
+      }
+    ]
+  },
+  "files": {
+    "plan/src/launch_set.rs": 2,
+    "plan/tests/launch_set.rs": 2
+  },
+  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "compiler_sha256": "f6fc6201a7929e4bb081d61aedc31f8ed9d14e48a2cbc25bdbbf844c15048cb4",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "fixtures": {
+    "counts": {
+      "seeded": 6,
+      "launch": 144,
+      "readonly": 8
+    },
+    "ledger": {
+      "launch_set::a_gate_kept_by_an_argument_refusal_is_built_once": {
+        "launch": 2
+      },
+      "launch_set::a_get_with_a_body_derives_no_row": {
+        "launch": 1
+      },
+      "launch_set::a_literal_too_long_to_read_at_launch_is_not_kept": {
+        "launch": 10
+      },
+      "launch_set::a_patch_derives_no_row_and_the_seed_is_refused": {
+        "launch": 1
+      },
+      "launch_set::a_placeholder_row_derives_no_row": {
+        "launch": 1
+      },
+      "launch_set::a_query_parameter_and_a_branch_argument_derive_a_row": {
+        "launch": 1
+      },
+      "launch_set::a_query_read_otherwise_and_a_branch_of_two_kinds_derive_no_row": {
+        "launch": 6
+      },
+      "launch_set::a_refused_resource_keeps_a_gate_it_decided": {
+        "launch": 1
+      },
+      "launch_set::a_refused_resource_keeps_no_gate_past_the_bound": {
+        "launch": 2
+      },
+      "launch_set::a_set_over_its_cap_stops_at_the_ninth_row": {
+        "launch": 1
+      },
+      "launch_set::a_sources_headers_are_text_of_its_row": {
+        "launch": 21
+      },
+      "launch_set::a_state_gate_derives_no_row_and_the_seed_is_refused": {
+        "launch": 1
+      },
+      "launch_set::a_term_is_charged_the_text_it_holds": {
+        "launch": 10
+      },
+      "launch_set::an_over_long_literal_is_refused_before_it_is_copied": {
+        "launch": 9
+      },
+      "launch_set::deriving_is_within_its_law_and_each_unindexed_seed_is_refused": {
+        "launch": 35
+      },
+      "launch_set::each_resource_has_its_own_allowance_of_text": {
+        "launch": 2
+      },
+      "launch_set::every_term_node_is_charged_where_it_is_made": {
+        "launch": 6
+      },
+      "launch_set::graphql_readonly_document_refuses_unclosed_strings_and_escaped_block_string_bypass_1240_004": {
+        "launch": 8
+      },
+      "launch_set::lead_bounds_headers_and_first_fetch": {
+        "launch": 22
+      },
+      "launch_set::nine_rows_derive_none_and_the_seed_is_refused": {
+        "launch": 11
+      },
+      "launch_set::notes_derives_its_list_and_its_gated_detail": {
+        "launch": 1
+      }
+    }
+  },
+  "ok": true
+}
