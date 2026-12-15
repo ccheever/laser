@@ -1,0 +1,127 @@
+#[cfg(linked)]
+extern crate exact_static_web;
+use std::hint::black_box;
+use std::time::Instant;
+
+include!(env!("REFERENCE"));
+mod k {
+    include!(env!("BINDINGS"));
+}
+
+fn span(i: usize, j: usize) -> u64 {
+    (i as u64) << 32 | j as u64
+}
+fn reference(kind: u32, raw: &[u8]) -> u64 {
+    let Ok(s) = std::str::from_utf8(raw) else {
+        return 6;
+    };
+    let borrowed = |part: &str| {
+        let at = part.as_ptr() as usize - s.as_ptr() as usize;
+        span(at, at + part.len())
+    };
+    match kind {
+        0 => extract_tx_script(s)
+            .map(borrowed)
+            .unwrap_or_else(|e| match e.as_str() {
+                "Missing tx boot marker in cold document" => 1,
+                "Missing inline script opener before tx boot marker" => 2,
+                "Missing inline script closer after tx boot marker" => 3,
+                _ => panic!("{e}"),
+            }),
+        1 => find_tx_script_span(s).map_or(0, |(_, i, j, _)| span(i, j)),
+        2 => find_main_iife_span(s).map_or(0, |(_, i, j, _)| span(i, j)),
+        3 => find_nav_init_span(s).map_or(0, |n| {
+            assert_eq!(n.wrapped_shape, s.as_bytes()[n.expr_start] == b'r');
+            span(n.expr_start, n.expr_end)
+        }),
+        4 => extract_scope_key(s)
+            .map(borrowed)
+            .unwrap_or_else(|e| match e.as_str() {
+                "defer_nav: missing scopeKey" => 4,
+                "defer_nav: unterminated scopeKey" => 5,
+                _ => panic!("{e}"),
+            }),
+        _ => 7,
+    }
+}
+fn actual(kind: u32, s: &[u8]) -> u64 {
+    k::web_transaction_span(kind, s).unwrap()
+}
+fn sample(f: fn(u32, &[u8]) -> u64, s: &[u8]) -> u128 {
+    let t = Instant::now();
+    for _ in 0..2000 {
+        black_box(f(black_box(2), black_box(s)));
+    }
+    t.elapsed().as_nanos()
+}
+fn main() {
+    let mode = std::env::args().nth(1).unwrap();
+    if mode == "bench" {
+        let s = "<script>(()=>{const r=0;})();</script>".repeat(100);
+        let b = s.as_bytes();
+        assert_eq!(actual(2, b), reference(2, b));
+        println!("longest-iife 2000 scans of {} bytes, borrowed input and 8-byte output, no heap workspace",b.len());
+        println!("first rust_ns k_ns");
+        for i in 0..8 {
+            if i % 2 == 0 {
+                println!("rust {} {}", sample(reference, b), sample(actual, b));
+            } else {
+                let a = sample(actual, b);
+                println!("k {} {}", sample(reference, b), a);
+            }
+        }
+        return;
+    }
+    let mut seed = 314159265u32;
+    let tokens: &[&[u8]] = &[
+        b"<script>(()=>{",
+        b"})();</script>",
+        b"/*tx.region.boot*/",
+        b"const regionViews=new Map(",
+        b"let nav=",
+        b"routeShape({",
+        b"})",
+        b";if(start.router",
+        b"const scopeKey=",
+        b";",
+        b"\xff",
+        b"{",
+        b"}",
+        b"",
+        b"\0",
+        b"\r\n",
+        "é".as_bytes(),
+        b"{}",
+        b"routeShape({})",
+        b"let nav={};if(start.router",
+    ];
+    let mut cases: Vec<Vec<u8>> = include!(env!("FIXTURES"));
+    let count = if mode == "fuzz" { 1000000 } else { 40 };
+    for _ in 0..count {
+        let mut s = vec![];
+        for _ in 0..(seed % 12 + 1) {
+            seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
+            s.extend(tokens[(seed >> 12) as usize % tokens.len()]);
+        }
+        if mode == "fuzz" {
+            for kind in 0..5 {
+                assert_eq!(actual(kind, &s), reference(kind, &s), "{kind} {s:?}");
+            }
+        } else {
+            cases.push(s)
+        }
+    }
+    if mode == "fuzz" {
+        println!("{}", count * 5);
+        return;
+    }
+    for s in cases {
+        for x in &s {
+            print!("{x:02x}");
+        }
+        for kind in 0..6 {
+            print!("\t{}", reference(kind, &s));
+        }
+        println!();
+    }
+}

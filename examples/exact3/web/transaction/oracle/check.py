@@ -1,0 +1,97 @@
+from pathlib import Path
+import os, platform, re, subprocess, json, sys, shutil, shlex
+
+env=os.environ
+work=Path(env['TMPDIR']).resolve()
+laser=env['LASER']
+mode=sys.argv[1] if len(sys.argv)>1 else 'check'
+data=dict(host=platform.platform(),compiler_pin=env['K_PIN'],rust_pin=env['EXACT3_PIN'])
+stage=data['rung1']=dict(commands=[])
+
+def run(*args, **kw):
+    label=shlex.join(list(map(str,args)))
+    for k in ['LASER','TMPDIR','RUST_TREE','CARGO_TARGET_DIR','HOME']:
+        if env.get(k): label=label.replace(env[k],'$'+k)
+    stage['commands'].append(label)
+    print(label[:120],flush=True)
+    p=subprocess.run(args,capture_output=True,text=True,**kw)
+    if p.returncode:
+        raise SystemExit((p.stdout+p.stderr)[-4000:])
+    return p.stdout
+
+def oracle():
+    rust=Path(env['RUST_TREE']).resolve()
+    src=rust/'web/src'
+    parts=[re.search(r'(?m)^pub.*const TX_BOOT_MARK:.*$',(src/'region_tx.rs').read_text())[0]]
+    for name,items in [('region_tx',['fn extract_tx_script']),('tx_lazy',['struct NavSpan','fn find_nav_init_span','fn find_main_iife_span']),('tx_wake',['fn find_tx_script_span']),('tx_opt',['fn extract_scope_key'])]:
+        text=(src/(name+'.rs')).read_text()
+        for item in items: parts.append(re.search('(?ms)^'+item+r'\b.*?^}',text)[0])
+    (work/'ref.rs').write_text('\n'.join(parts))
+    cases=['','/*tx.region.boot*/','<script>(()=>{/*tx.region.boot*/','<script>(()=>{/*tx.region.boot*/})();</script>','<script>(()=>{const regionViews=new Map(})();</script>', 'let nav={};if(start.router','let nav=routeShape({});if(start.router','let nav=routeShape({});if(start.routerlet nav=', 'let nav=;if(start.router','let nav={;if(start.router','let nav=routeShape({});if(start.router','const scopeKey=', 'const scopeKey=;', 'xconst scopeKey="abc";y', '<script>(()=>{x})();</script><script>(()=>{y})();</script>','<script>(()=>{})();</script><script>(()=>{zz})();</script>','<script>(()=>{})();</script>','<script>(()=>{<script>(()=>{/*tx.region.boot*/})();</script>','const regionViews=new Map(','<script>(()=>{const regionViews=new Map(']
+    for file in ['tx_opt_tests','tx_lazy','region_tx','tx_patch']:
+        tests=(src/(file+'.rs')).read_text().split('#[test]',1)[1]
+        cases+=re.findall(r'"([^"\n]*?(?:<script>|let nav=|scopeKey|regionViews)[^"\n]*?)"',tests)
+    stage['fixture_count']=len(cases)
+    (work/'fixtures.rs').write_text('vec!['+','.join('b'+json.dumps(s)+'.to_vec()' for s in cases)+']')
+    args=[]
+    if mode not in ('dev','bench'):
+        logs=run('cargo','build','--release','--locked','--offline','--manifest-path',rust/'Cargo.toml','-p','exact-static-web','--message-format=json')
+        dirs=set()
+        for line in logs.splitlines():
+            row=json.loads(line)
+            for f in row.get('filenames',[]):
+                if f.endswith(('.rlib','.so','.dylib')):
+                    dirs.add(Path(f).parent)
+                    if row['target']['name']=='exact_static_web': lib=f
+        for d in sorted(dirs):args+=['-L',d]
+        args+=['--extern','exact_static_web='+lib,'--cfg','linked']
+    run('rustc','--edition=2021','-O','oracle/harvest.rs','-L',work,'-lstatic=transaction',*args,'-o',work/'oracle',env=dict(env,REFERENCE=str(work/'ref.rs'),BINDINGS=str(work/'transaction.rs'),FIXTURES=str(work/'fixtures.rs')))
+    if mode=='bench':
+        samples=run(work/'oracle','bench')
+        print(samples)
+        Path('baseline.txt').write_text(samples)
+        sys.exit()
+    vectors=run(work/'oracle','vectors')
+    if mode in ('dev','harvest'): Path('oracle/vectors.tsv').write_text(vectors)
+    assert vectors==Path('oracle/vectors.tsv').read_text()
+
+def replay():
+    rows=Path('oracle/vectors.tsv').read_text().splitlines()
+    tests=[]
+    for i,row in enumerate(rows):
+        raw,*answers=row.split('\t')
+        lit=''.join('\\x%02x'%x for x in bytes.fromhex(raw))
+        tests.append(f'pub fn test_web_transaction_span_{i}() -> bool:\n\tfacets fuel')
+        for op,a in enumerate(answers):
+            tests.append(f'\tif web_transaction_span(kind: {op}, s: b"{lit}")!={a}: return false')
+        tests.append('\treturn true')
+    p=work/'replay.lsrk'
+    p.write_text(source+'\n'+'\n'.join(tests)+'\n')
+    result=json.loads(run(laser,'test',p,'--pilot-fuel','200000000','--json'))
+    print(result)
+    assert result['ok'] and result['passed']==len(rows)
+    assert result['arms']==['native-o3','native-asan-ubsan','pilot']
+    stage.update(tests=result['passed'],arms=result['arms'],span_vectors=sum(r.count('\t') for r in rows))
+
+for path in [Path('../types.lsrk'),*Path('vendor/base').glob('*.lsrk')]:
+    shutil.copyfile(path,work/path.name)
+source='\n'.join(p.read_text() for p in sorted(Path('.').glob('*.lsrk')))
+src=work/'transaction.lsrk'
+src.write_text(source)
+if mode=='replay':
+    replay()
+    sys.exit()
+print(run('python3','../../base/refresh.py','vendor/base'))
+data['rustc']=run('rustc','--version').strip()
+for target,flags in [('native64',['--emit-abi',work,'--static-lib',work/'libtransaction.a']),('wasm32',['--target=wasm32','-o',work/'tx.wasm'])]:
+    log=run(laser,'build',src,'--release','--lean',*flags)
+    print(log,flush=True)
+    a,t=map(int,re.search(r'LEAN (\d+)/(\d+)',log).groups())
+    stage[target]=dict(approved=a,residual=t-a)
+stage=data['rung2']=dict(commands=[])
+oracle()
+replay()
+stage['generated_comparisons']=int(run(work/'oracle','fuzz'))
+data['rung3']=dict(commands=[],tests=0)
+data['mode']=mode
+Path('evidence.json').write_text(json.dumps(data,indent=2)+'\n')
