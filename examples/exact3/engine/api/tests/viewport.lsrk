@@ -1,0 +1,64 @@
+pub fn test_ea_viewport() -> bool:
+	facets no_gc
+	var v=ea_sample(ea_default_viewport())
+	let plain=ea_viewport(v)
+	if plain.width!=390.0 or plain.height!=844.0 or plain.font!=17.0 or ea_validate_sample(v)!=0: return false
+	let base=ea_default_env()
+	if base.width!=0.0 or base.regions.present or base.fold.cols!=1: return false
+	var f=ea_continuous()
+	let bad=ea_rect(x: 1.0, y: 0.0, width: -1.0, height: 2.0)
+	f.d=bad
+	if ea_validate_fold(f)!=0: return false
+	f.cols=2
+	f.rows=2
+	f.segment_count=4
+	if ea_validate_fold(f)!=11: return false
+	var rect=ea_zero_rect()
+	if not ea_segment(f:, x: 1, y: 1, edit rect:) or rect.width!=-1.0: return false
+	if ea_segment(f:, x: 2, y: 0, edit rect:) or rect.width!=-1.0: return false
+	f.d=ea_rect(x: -2.0, y: -5.0, width: 455.5, height: 1.0)
+	f.hinge_x=-3.0
+	v.fold=f
+	let z=ea_zero_edges()
+	let edge=EaSafeAreaInsets(top: -2.0, right: 0.0, bottom: 1.0, left: 3.0)
+	v.regions=ea_regions(a: z, b: z, c: z, d: z, e: edge)
+	let env=ea_layout_env(v)
+	let last=ea_edges_or(regions: env.regions, region: 4, safe_area: z)
+	let fallback=ea_edges_or(regions: env.regions, region: 5, safe_area: edge)
+	if ea_validate_sample(v)!=0 or last.top!=-2.0 or fallback.left!=3.0: return false
+	v.safe_area=edge
+	if ea_validate_sample(v)!=2: return false
+	v.font=0.0
+	return ea_validate_sample(v)==1
+
+@export_abi
+pub fn ea_sample_probe(packed: u32, field: u32, bits: u32, x, y: u8) -> u32:
+	facets no_gc
+	var s=ea_sample(ea_default_viewport())
+	var f=ea_continuous()
+	f.posture=as_u8(packed)
+	f.cols=as_u8(packed>>8)
+	f.rows=as_u8(packed>>16)
+	f.segment_count=as_u8(packed>>24)
+	let v=f32_from_bits(bits)
+	if field==0: s.width=v
+	if field==1: s.safe_area=EaSafeAreaInsets(top: 0.0, right: v, bottom: 0.0, left: 0.0)
+	if field==2: s.keyboard_height=v
+	if field==3:
+		var z=ea_zero_edges()
+		z.left=v
+		s.regions=ea_regions(a: z, b: z, c: z, d: z, e: z)
+	if field==4: f.hinge_w=v
+	if field==5: f.hinge_y=v
+	f.a=ea_rect(x: 1.0, y: 0.0, width: 5.0, height: 5.0)
+	f.b=ea_rect(x: 2.0, y: 0.0, width: 5.0, height: 5.0)
+	f.c=ea_rect(x: 3.0, y: 0.0, width: 5.0, height: 5.0)
+	f.d=ea_rect(x: 4.0, y: 0.0, width: 5.0, height: v)
+	s.fold=f
+	var staged=ea_sample(ea_default_viewport())
+	let code=ea_resize_with_sample(edit staged:, sample: s)
+	if code!=0 and staged.width!=390.0: return 99
+	var rect=ea_zero_rect()
+	if ea_segment(f:, x:, y:, edit rect:):
+		return code|(f32_to_bits(rect.x)&0xffffff00)
+	return code

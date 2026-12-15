@@ -1,0 +1,92 @@
+@export_abi
+fn test_tt_line_break_and_width() -> bool:
+	if tt_line_break_class(65)!=TT_LB_AL: return false
+	if tt_line_break_class(32)!=TT_LB_SP: return false
+	if tt_line_break_class(0x2010)!=TT_LB_HH: return false
+	if tt_line_break_class(0x20cf)!=TT_LB_PR: return false
+	if tt_line_break_class(0x1f80c)!=TT_LB_XX: return false
+	if tt_line_break_class(0x3fffd)!=TT_LB_ID: return false
+	if tt_line_break_class(0x3fffe)!=TT_LB_XX: return false
+	if tt_line_break_class(0xe01)!=TT_LB_SA: return false
+	if tt_east_asian_width(65)!=TT_EA_Na: return false
+	if tt_east_asian_width(0xe9)!=TT_EA_A: return false
+	if tt_east_asian_width(0x754c)!=TT_EA_W: return false
+	if tt_east_asian_width(0x3fffd)!=TT_EA_W: return false
+	return tt_east_asian_width(0x3fffe)==TT_EA_N
+
+@export_abi
+fn test_tt_version_and_table_budget() -> bool:
+	let bytes=tt_total_table_bytes()
+	if bytes<1 or bytes>60000: return false
+	let expected=b"18.0.0"
+	for i in 0..<expected.len:
+		if tt_unicode_version_byte(i)!=as_u32(expected[i]): return false
+	return tt_unicode_version_byte(expected.len)==TT_INVALID
+
+@export_abi
+fn test_tt_bidi_defaults_and_mappings() -> bool:
+	if tt_bidi_class(65)!=TT_BC_L: return false
+	if tt_bidi_class(0x627)!=TT_BC_AL: return false
+	if tt_bidi_class(0x5d0)!=TT_BC_R: return false
+	if tt_bidi_class(0x590)!=TT_BC_R: return false
+	if tt_bidi_class(0x7bf)!=TT_BC_AL: return false
+	if tt_bidi_class(0x20cf)!=TT_BC_ET: return false
+	if tt_bidi_bracket(40)!=((41<<2)|TT_BRACKET_Open): return false
+	if tt_bidi_bracket(41)!=((40<<2)|TT_BRACKET_Close): return false
+	if tt_bidi_bracket(0x298d)!=((0x2990<<2)|TT_BRACKET_Open): return false
+	if tt_bidi_mirroring_glyph(60)!=62: return false
+	if tt_bidi_bracket(60)!=0: return false
+	return tt_bidi_mirroring_glyph(65)==0
+
+@export_abi
+fn test_tt_grapheme_and_category_values() -> bool:
+	if tt_grapheme_break_class(0xe9)!=TT_GCB_Other: return false
+	if tt_grapheme_break_class(0x301)!=TT_GCB_Extend: return false
+	if tt_grapheme_break_class(0x200d)!=TT_GCB_ZWJ: return false
+	if not tt_is_extended_pictographic(0x1f469): return false
+	if not tt_is_extended_pictographic(0x1f4bb): return false
+	if tt_is_extended_pictographic(0x200d): return false
+	if tt_grapheme_break_class(0x1f1e6)!=TT_GCB_RegionalIndicator: return false
+	if tt_line_break_class(0x1f1e6)!=TT_LB_RI: return false
+	if tt_is_extended_pictographic(0x1f1e6): return false
+	if tt_indic_conjunct_break(0x915)!=TT_INCB_Consonant: return false
+	if tt_indic_conjunct_break(0x94d)!=TT_INCB_Linker: return false
+	if tt_indic_conjunct_break(0x200d)!=TT_INCB_Extend: return false
+	if tt_indic_conjunct_break(65)!=TT_INCB_None: return false
+	if not tt_is_unassigned_cn(0x378): return false
+	if not tt_is_unassigned_cn(0x3fffd): return false
+	if tt_is_unassigned_cn(0xe000): return false
+	if not tt_is_pi_or_pf(0x201c): return false
+	if not tt_is_pi_or_pf(0x201d): return false
+	if tt_is_pi_or_pf(34): return false
+	if not tt_is_mn_or_mc(0x301): return false
+	if not tt_is_mn_or_mc(0x93e): return false
+	return not tt_is_mn_or_mc(65)
+
+@export_abi
+fn test_tt_script_and_extensions() -> bool:
+	if tt_script(97)!=TT_SC_Latin: return false
+	if tt_script(0xe9)!=TT_SC_Latin: return false
+	if tt_script(0x627)!=TT_SC_Arabic: return false
+	if tt_script(0x5d0)!=TT_SC_Hebrew: return false
+	if tt_script(0x915)!=TT_SC_Devanagari: return false
+	if tt_script(0xe01)!=TT_SC_Thai: return false
+	if tt_script(0x754c)!=TT_SC_Han: return false
+	if tt_script(0x30fc)!=TT_SC_Common: return false
+	if tt_script_extensions_len(0x30fc)!=2: return false
+	if tt_script_extension(cp: 0x30fc, i: 0)!=TT_SC_Hiragana: return false
+	if tt_script_extension(cp: 0x30fc, i: 1)!=TT_SC_Katakana: return false
+	if tt_script_extensions_len(97)!=1: return false
+	if tt_script_extension(cp: 97, i: 0)!=TT_SC_Latin: return false
+	if tt_script_extensions_len(0x378)!=1: return false
+	return tt_script_extension(cp: 0x378, i: 0)==TT_SC_Unknown
+
+@export_abi
+fn test_tt_boundaries() -> bool:
+	if tt_is_scalar(0xd800) or tt_is_scalar(0xdfff) or tt_is_scalar(0x110000): return false
+	if not tt_is_scalar(0xd7ff) or not tt_is_scalar(0xe000) or not tt_is_scalar(0x10ffff): return false
+	if tt_script_extensions_len(0xd800)!=0 or tt_line_break_class(0xffffffff)!=TT_INVALID: return false
+	if tt_script_extension(cp: 97, i: 1)!=TT_INVALID: return false
+	if tt_script_extension(cp: 0x30fc, i: 2)!=TT_INVALID: return false
+	if tt_script_extension(cp: 0x30fc, i: 0xffffffff)!=TT_INVALID: return false
+	return tt_total_table_bytes()==46591

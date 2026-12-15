@@ -1,0 +1,13 @@
+pub fn test_ja_keys_and_targets() -> bool:
+  facets no_gc, fuel
+  var t: FixedArray[u32, 1600]=fixed_new()
+  var buf: FixedArray[u8, 80]=fixed_new()
+  var cur=JaCursor(pos:0,line:1,used:0,count:0)
+  let err=ja_tokenize(s:b"Math?.[('ra'+`n${'d'}om`)]; ({a:{window}}=x); x[i>>>0]",edit cur:,edit buf:buf.as_mut_slice(),edit t:t.as_mut_slice())
+  if err!=0: return false
+  let rows=t.as_slice()
+  let key=ja_static(t:rows,buf:buf.as_slice(),i:0)
+  if key.state!=JA_VALUE or not ja_equal(buf:buf.as_slice(),lo:key.lo,hi:key.hi,word:b"random"): return false
+  let site=key.close+7
+  if ja_kind(t:rows,i:site)!=JA_window or not ja_target(t:rows,start:site,end:site+1): return false
+  return ja_numeric(t:rows,i:cur.count-7,close:cur.count-1)
