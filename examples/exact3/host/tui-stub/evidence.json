@@ -1,0 +1,59 @@
+{
+  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "commands": [
+    {
+      "command": "rustc --version",
+      "exit": 0
+    },
+    {
+      "command": "laser build $TMPDIR/tui.lsrk --release --lean --emit-abi $TMPDIR --static-lib $TMPDIR/libtui.a --json",
+      "exit": 0
+    },
+    {
+      "command": "cargo run --locked --offline -p exact-tui-stub --quiet --example harvest",
+      "exit": 0
+    },
+    {
+      "command": "laser test $TMPDIR/cases.lsrk --json",
+      "exit": 0
+    },
+    {
+      "command": "laser build $TMPDIR/cases.lsrk --release --lean --target=wasm32 -o $TMPDIR/tui.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node oracle/wasm.js $TMPDIR/tui.wasm",
+      "exit": 0
+    },
+    {
+      "command": "laser test $TMPDIR/mutant.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "laser test $TMPDIR/mutant.lsrk",
+      "exit": 1
+    }
+  ],
+  "rung3": {
+    "dependent": "none at pin",
+    "claimed": false
+  },
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "rung1": {
+    "approved": 10,
+    "residual": 11
+  },
+  "rung2": {
+    "tests_per_arm": 6,
+    "arms": [
+      "native O3",
+      "ASan/UBSan",
+      "Pilot"
+    ],
+    "wasm": 6,
+    "vectors": 250,
+    "mutations_refused": 2
+  }
+}

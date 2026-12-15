@@ -1,4 +1,4 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 host/tui-stub/src/lib.rs,29,src,untouched,0,,Rust module gates and public reexports
-host/tui-stub/src/reload.rs,1290,src,untouched,0,,Rust hot reload and generation ring
+host/tui-stub/src/reload.rs,1290,src,partial,2,reload/ring.lsrk,K selects generation history slots. Rust owns artifacts and hot API.
 host/tui-stub/src/wake.rs,50,src,untouched,0,,Rust wake self-pipe
