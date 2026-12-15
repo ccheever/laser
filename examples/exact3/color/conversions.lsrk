@@ -60,12 +60,6 @@ fn color_linear_to_srgb(c: f64) -> f64:
 	let t=ColorTriple(x: c,y: 0.0,z: 0.0)
 	return color_from_linear_srgb(space: COLOR_SRGB,v: t).x
 
-record ColorOptional:
-	x: f64
-	y: f64
-	z: f64
-	valid: u32
-
 @export_abi
 fn color_rec2100_from_linear_srgb(space: u32,v: ColorTriple) -> ColorOptional:
 	if not color_is_hdr(space): return ColorOptional(x: 0.0,y: 0.0,z: 0.0,valid: 0)
