@@ -194,6 +194,8 @@ The runner also checks for that version in the user's versioned Bun directory.
   registration entry with stock Rust on custom and PagedMap rows.
   [The observation program](oracle/effects.rs) checks which caller
   outputs change after each K binding returns an altered result.
+  The check removes the private observation helpers before running the
+  full suites so the original public API inventory still applies.
   The scratch store exposes one additional getter for the payload offset.
   The overlay checks the original test files byte for byte. The differential harvest
   instruments separate copies. All logs stay in the printed build directory.
@@ -212,8 +214,8 @@ including both signs of zero.
 ### Scaffolding
 
 Physical line counts exclude generated artifacts and data vectors.
-The production group has 989 K lines. The oracle has 2,064 Rust lines
+The production group has 989 K lines. The oracle has 2,089 Rust lines
 (including the benchmark), 969 Python lines, 545 K lines of private
-checks and 15 JavaScript lines. The adapter adds 482 Rust lines and
-428 Python lines. The shell entry has 16 lines. Shared source files
+checks and 15 JavaScript lines. The adapter adds 490 Rust lines and
+443 Python lines. The shell entry has 16 lines. Shared source files
 in the adapter count once. No scaffolding earns source coverage.

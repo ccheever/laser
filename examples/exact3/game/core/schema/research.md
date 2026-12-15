@@ -440,3 +440,42 @@ The combined core join also verified and built on 49a000de2 with
 The refreshed bench used the release profile with Cargo LTO disabled
 for the external rustc link. Timing on this shared host varied between
 rounds. The samples do not establish a compiler performance trend.
+
+### Clean checkout and factory checks
+
+The first whole run stopped at the source inventory checks in
+hier::reads. The two failures were
+`every_free_function_of_the_crate_that_takes_a_world_takes_a_key`
+and `seeded_a_free_function_that_reads_a_world_with_no_key_is_refused`.
+The actual function list ended with the two extra entries
+`("schema_marks", true), ("schema_observe", false)`. The observer
+now adds its helpers only for the comparison example. Its finally
+block restores lib.rs byte for byte and removes the example before
+Cargo builds the unmodified tests. The focused run passed nine
+with one ignored. No tests or API expectations were edited.
+
+I stopped the next run after the six generated comparisons to
+include an additional caller-side probe. A counting kind factory
+gave the following answers for a saved column.
+
+| Input | Stock | First repair | With lazy store construction |
+|---|---:|---:|---:|
+| Zero rows and no bytes | 1 | 2 | 1 |
+| Zero rows and a trailing byte | 1 | 2 | 1 |
+| One row without its bytes | 2 | 2 | 2 |
+
+The saved-column lookup asks for a kind to obtain its shape. The
+first repair also created a kind for the planner on an empty run.
+The adapter now creates the scratch store only when n is nonzero.
+It reads payload and offset from that store before passing them to
+K. The stock and integrated probes matched including all errors.
+
+The shared build on a subsequent integration revision, 74a884c05,
+failed before compilation in core/oracle/join.py at line 80.
+
+```
+ValueError: duplicate gc_twin_present in world/dense/ordinary.lsrk and world/dense/readers.lsrk
+```
+
+The two declarations are at lines 59 and 21. Neither file belongs
+to schema. The issue is recorded in [the lead notes](NOTES.md).

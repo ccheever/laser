@@ -36,6 +36,11 @@ The production group needs no additional frozen declarations.
 
 ## For the lead
 
+The combined build at 74a884c05 stops before compilation. World
+declares gc_twin_present in dense/ordinary.lsrk at line 59 and
+dense/readers.lsrk at line 21. Please coordinate a rename in World
+and its callers. The previous joined build at 49a000de2 passed.
+
 The typed gameplay surface remains open. K hooks are indices, so a
 closed game needs a generated dispatch owner for maker, boundary, kind,
 decode and rebuild calls. Current integration still invokes the real

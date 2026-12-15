@@ -40,6 +40,12 @@ through the public API in both executables. It checks each result,
 error location and message, output bytes and input, and reports the
 first differing line. The seed is 0x375d4e31.
 
+An additional factory counter in aa8edbc70 exposed two calls for
+zero rows where stock Rust calls the factory once. The empty case
+now creates the kind for lookup only. A nonempty run creates a
+second kind with its store before checking limits. Both zero-row
+outcomes and the nonempty refusal match the reference.
+
 ### F2. Derived columns may read resources
 
 [The private replay](oracle/private.lsrk) uses the audit's exact LRD
@@ -71,7 +77,9 @@ two-row tests preserve the first error on both paths.
 The [binding controls](oracle/adapter/calls.py) compare the ordinary
 output of the same program in the original and overlaid libraries.
 A small [observation bridge](oracle/adapter/observe.rs) exposes private
-calls in both builds. A separate run for each binding alters one
+calls in both builds. The check restores the integrated library
+and removes the example before testing the core public API.
+A separate run for each binding alters one
 successful return after the generated ABI status check. The program
 must exit successfully and the corresponding caller output must
 change. A panic or missing observation fails the check. This covers
