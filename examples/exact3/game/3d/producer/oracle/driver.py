@@ -213,4 +213,8 @@ mutations += [
  ('state[5]>0xffffffff/28','state[5]>=0xffffffff/28'),
  ('v.len/7>state[5]','v.len/7>=state[5]'),
  ('ix.len>state[4]','ix.len>=state[4]'),
+ ('shape>=0x1000000 or at.len<6','shape>0x1000000 or at.len<6'),
+ ('cls>31 or shape>=0x1000000','cls>31 and shape>=0x1000000'),
+ ('at.len<6 or held.len<4: return q','at.len<6 and held.len<4: return q'),
+ ('before.len<3 or now.len<3: return GD_NONE','before.len<3 or now.len<3: return 0'),
 ]

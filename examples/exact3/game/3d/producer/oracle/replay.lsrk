@@ -204,6 +204,8 @@ pub fn test_g3_solids_geometry() -> bool:
 	scale[0]=0xbf800000
 	if g3_solids_handed(key: 9, scale: scale.as_slice(), enabled: true)!=0x400000000000009: return false
 	if g3_solids_handed(key: 0x400000000000009, scale: scale.as_slice(), enabled: false)!=9: return false
+	if g3_solids_cross(before: scale.as_slice().take(2), now: other.as_slice(), flags: 0)!=GD_NONE: return false
+	if g3_solids_cross(before: scale.as_slice(), now: other.as_slice().take(2), flags: 0)!=GD_NONE: return false
 	if g3_solids_cross(before: scale.as_slice(), now: other.as_slice(), flags: 0)!=1: return false
 	if g3_solids_cross(before: scale.as_slice(), now: other.as_slice(), flags: 4194304)!=2: return false
 	scale[1]=0xbf800000
@@ -562,3 +564,25 @@ pub fn test_g3_solids_fit_key_types() -> bool:
 	key[20]=0x7fc00000
 	if g3_solids_fit(view: 1, key: key.as_slice(), again: false, edit fits: fits.as_mut_slice()).completed!=1: return false
 	return g3_solids_fit(view: 1, key: key.as_slice(), again: false, edit fits: fits.as_mut_slice()).completed==0
+
+@export_abi
+pub fn test_g3_solids_batch_bounds() -> bool:
+	facets fuel
+	var at: FixedArray[u32,6]=fixed_new()
+	var held: FixedArray[u32,4]=fixed_new()
+	for i in 0..<7:
+		var cls: u32=0
+		var shape: u32=0xffffff
+		var sun: u32=0
+		var lit: u32=0
+		var bases: u32=6
+		var run: u32=4
+		if i==1: shape+=1
+		if i==2: cls=32
+		if i==3: bases-=1
+		if i==4: run-=1
+		if i==5: lit=2
+		if i==6: sun=2
+		let q=g3_solids_batch(key: 0, flags: 0, cls:, shape:, sun:, lit:, colour: true, atlas: false, at: at.as_slice().take(bases), held: held.as_slice().take(run))
+		if (q.op==1)!=(i==0): return false
+	return true

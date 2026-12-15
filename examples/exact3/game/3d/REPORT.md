@@ -1400,3 +1400,13 @@ both possible operand positions for equal limits. An invalid fit
 count with a matching first row detects a missing guard without
 depending on a trap. The complete native library rejected all 438
 early returns in the separate binding check.
+
+The initial core sweep caught 37 of 40. The new cases pass a short
+scale loan on each side independently, then vary one draw parameter
+at a time. Shape 0xffffff is the last accepted index. The following
+value, class 32, either pass selector 2, a short base table and a
+short index descriptor each have to issue no draw request.
+
+At the 12:45 merge origin still pointed at b6a8643bd. All 336 provider
+copies were unchanged. There were no group requests. The 55 selected
+development tests passed with the retained K mesh and material banks.
