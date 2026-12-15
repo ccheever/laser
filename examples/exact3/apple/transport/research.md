@@ -10,10 +10,14 @@ The inputs package uses a path include. Its captured configuration omits the sta
 
 Transfer order now runs through at_transfer. All 22 Verdict::ALL names are compared to the pinned engine at run time. A compiled fixture also checks actual launch requests, including the NULs between header fields, app-scheme stripping, a bad plan and a non-UTF-8 URL. The loader still resolves requests. The host keeps their opaque payloads. The first debug mutation pass missed short output, exact capacity and the false arm. The second valid pass refused all three.
 
-Argument spans and path bases now come from K. Above 8,192 bytes the host appends template pieces selected by K. This avoids passing large strings through a single loan. The carrier now asks K to assemble the failed-open diagnostic from borrowed URL and engine Debug bytes. A live comparison checks the complete error. See [the audit response](AUDIT-RESPONSE.md) for the controls.
+Argument spans and path bases now come from K. Above 8,192 bytes K writes the template literals and copies the prefix in bounded pieces. This avoids passing large strings through a single loan. The carrier now asks K to assemble the failed-open diagnostic from borrowed URL and engine Debug bytes. A live comparison checks the complete error. See [the audit response](AUDIT-RESPONSE.md) for the controls.
+
+## Update 6
+
+The poll shim consumes the original loader vectors directly. The exported C ABI takes runtime callbacks. K accepts a private function parameter with a concrete target, which does not represent this ABI. K determines when each callback fires. at_window chooses the binding path. The direct worker case and window edges, short writes and individual omissions have separate tests.
 
 ## Measured baseline
 
-On macOS arm64 with Laser 91ed8193, 32 tests passed on each of four executions. The 15 paired K/Rust ratios had median 9.24 and range 6.95 to 21.02. The Rust repeat divided by the first Rust sample ranged from 0.77 to 1.34. These are extrema on a shared machine. They do not establish parity. Keep shipping Rust.
+On macOS arm64 with Laser 335a4d45, 33 tests passed in each of four executions. The 15 paired K/Rust ratios had median 7.15 and range 0.31 to 9.28. The Rust repeat divided by the first Rust sample ranged from 0.04 to 1.07. These are extrema on a shared machine. They do not establish parity. Keep shipping Rust.
 
-Peak test process RSS in MiB, including fixtures and linked code, was 24.72 stock and 24.64 mixed for the inputs suite. The mixed integration binaries include observation code. Integrated latency and marginal allocation costs remain unmeasured.
+Peak test process RSS in MiB, including fixtures and linked code, was 24.92 stock and 25.02 mixed for the inputs suite. The mixed integration binaries include observation code. Integrated latency and marginal allocation costs remain unmeasured.

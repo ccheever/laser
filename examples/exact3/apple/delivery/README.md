@@ -27,6 +27,6 @@ See [the audit response](AUDIT-RESPONSE.md) for the boundary checks, mutation re
 
 Adapter total 505 physical lines. `lib.rs` (505).
 
-Harness and tests total 589 physical lines. `check.sh` (6), `check.py` (198), `integration.py` (58), `probe.rs` (207), `tests.lsrk` (106), `wasm.js` (14).
+Harness and tests total 660 physical lines. `check.sh` (6), `check.py` (213), `integration.py` (58), `open.rs` (56), `probe.rs` (207), `tests.lsrk` (106), `wasm.js` (14).
 
 The driver records each test binary’s peak resident set in bytes. This includes the harness, fixtures and linked dependencies. It excludes the separate compiler processes. The mutation samples are separate runs. Repeat the command above for each top-level implementation. The full check verifies the sample rows against the source and reruns the faults in `oracle/faults`.
