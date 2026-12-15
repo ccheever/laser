@@ -27,8 +27,8 @@ def prepare(work,run):
     thread_local! { static FIRST: std::cell::Cell<bool> = const { std::cell::Cell::new(true) }; }
     if FIRST.with(|flag| flag.replace(false)) {
         use std::io::Write;
-        let path=std::env::var_os("ASH_CALLS").unwrap();
-        std::fs::OpenOptions::new().create(true).append(true).open(path).unwrap()
+        let mut sink=trace_file();
+        sink
             .write_all(format!("{}\\tNAME\\n",std::thread::current().name().unwrap_or("-")).as_bytes()).unwrap();
     }
 """.replace('NAME',m[1])
@@ -37,7 +37,13 @@ def prepare(work,run):
     pattern = r'(?ms)^pub fn (ash_\w+)\([^\n]+\{\n(?:(?!^\}).)*?LaserError::from_status\(st\)\?;'
     traced,n = re.subn(pattern, mark, bindings)
     assert n == len(re.findall(r'(?m)^pub fn ash_',bindings)) and n
-    (abi/'lib.rs').write_text(traced)
+    (abi/'lib.rs').write_text(traced+"""
+fn trace_file()->&'static std::fs::File {
+    static FILE:std::sync::OnceLock<std::fs::File>=std::sync::OnceLock::new();
+    FILE.get_or_init(|| std::fs::OpenOptions::new().create(true).append(true)
+        .open(std::env::var_os("ASH_CALLS").unwrap()).unwrap())
+}
+""")
     shutil.copy(work/'libash.a',abi)
     (abi/'build.rs').write_text('''fn main() {
     println!("cargo:rustc-link-search=native={}", env!("CARGO_MANIFEST_DIR"));
@@ -253,19 +259,8 @@ def patch_crossing(src,adapter):
     data=data.replace('        if !id.end.timed_out.swap(true, Ordering::Relaxed) {','        let charged=id.end.timed_out.swap(true,Ordering::Relaxed);\n        if ash::ash_wait(true,true,false,true,false,charged).unwrap()==4 {')
     path.write_text(data)
     path=src/'crossing/publication.rs'
-    data=replace(path.read_text(),'            if let Some(receipt) = pending.receipt(&current) {','            let mut next =','''            let receipt=pending.receipt(&current);
-            let active=self.pending_activity();
-            match ash::ash_help(receipt.is_some(),active.as_ref().is_some_and(|v|Arc::ptr_eq(v,pending))).unwrap() {
-                0=>return None,
-                1=>return receipt.cloned(),
-                _=>{}
-            }
-''')
-    data=data.replace('Break(value) if Arc::ptr_eq(&self.state.load(), &current) => return value,',
-        'Break(value) if ash::ash_exchange(false,Arc::ptr_eq(&self.state.load(), &current),false).unwrap()==1 => return value,')
-    data=data.replace('if self.exchange(&current, next) {\n                        if wake {',
-        'let action=ash::ash_exchange(true,self.exchange(&current,next),wake).unwrap();\n                    if action!=0 {\n                        if action==3 {')
-    path.write_text(data)
+    from . import publication
+    path.write_text(publication.patch(path.read_text(),replace))
 
 def patch_moves(src,adapter):
     path=src/'input.rs'

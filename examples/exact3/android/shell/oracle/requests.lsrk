@@ -389,3 +389,15 @@ pub fn test_ash_handoff() -> bool:
 	b[2]=0x7fc00000
 	a[2]=0x7fc00000
 	return not ash_same_facts(a: a.as_slice(), b: b.as_slice())
+
+pub fn test_ash_offer() -> bool:
+	if ash_pending_source(waking: false, helping: true)!=2: return false
+	if ash_pending_source(waking: true, helping: false)!=2: return false
+	if ash_pending_source(waking: true, helping: true)!=1: return false
+	if ash_needs_help(pending: false, received: false) or ash_needs_help(pending: true, received: true): return false
+	if not ash_needs_help(pending: true, received: false): return false
+	if ash_candidate(helper: false, changed: false)!=1 or ash_candidate(helper: false, changed: true)!=2: return false
+	if ash_candidate(helper: true, changed: false)!=3 or ash_candidate(helper: true, changed: true)!=4: return false
+	if ash_offer(0)!=1 or ash_offer(1)!=2 or ash_offer(2)!=3 or ash_offer(3)!=4: return false
+	if ash_offer(4)!=5 or ash_offer(5)!=6 or ash_offer(6)!=7 or ash_offer(7)!=0: return false
+	return not ash_attempt(tried: 5, budget: 3)

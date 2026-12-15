@@ -70,3 +70,8 @@ ash_same_facts
 ash_staged_slot
 ash_handoff
 ash_windows_empty
+ash_pending_source
+ash_needs_help
+ash_candidate
+ash_attempt
+ash_offer

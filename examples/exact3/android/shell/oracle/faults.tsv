@@ -86,3 +86,7 @@ post	if q[1]>128	if q[1]>=128
 windows	(step/2)*256+1+step%2	(step/2)*256+1
 windows	if not local: return 0	if local: return 0
 windows	else if a[i]!=b[i]	else if a[i]==b[i]
+publication	tried<budget	tried<=budget
+publication	waking and helping	waking or helping
+publication	if step==5: return 6	if step==5: return 7
+publication	if changed: return 4	if changed: return 3

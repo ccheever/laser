@@ -19,7 +19,7 @@ android/shell/src/crossing/diagnostics.rs,130,src,partial,2,platform.lsrk,K rend
 android/shell/src/crossing/diagnostics/tests.rs,852,test,untouched,0,,"Linux worker, fd replacement and SIGPIPE fixture excluded on macOS."
 android/shell/src/crossing/lifecycle.rs,156,src,complete,2,lifecycle.lsrk,K manages pending and applied slots including overflow and prefix transfers. Host pins immutable typed stamps.
 android/shell/src/crossing/lifecycle/tests.rs,127,test,partial,2,lifecycle.lsrk,Refused losses and seeded mask. Not every private scenario replayed.
-android/shell/src/crossing/publication.rs,204,src,partial,1,crossing.lsrk,K selects exchange and helper actions. ArcSwap and closures retained.
+android/shell/src/crossing/publication.rs,204,src,complete,2,publication.lsrk crossing.lsrk,K schedules optimistic attempts and helper exchanges through receipt retirement. Host performs atomic operations and invokes the pinned writer.
 android/shell/src/crossing/tests.rs,1076,test,partial,2,windows.lsrk crossing.lsrk,"Replacement, end stamps, repeated timeout and late completion sampled. Thread schedules stay in the mixed tests."
 android/shell/src/crossing/tests/publication.rs,607,test,partial,1,crossing.lsrk,Helper decisions and stable exchanges tested privately. Simultaneous writers retain Rust ArcSwap.
 android/shell/src/crossing/tests/queues.rs,1433,test,partial,2,input.lsrk moves.lsrk planning.lsrk contacts.lsrk,"Rank, links and key admission vectors. Merge credit, first priority and original injected failures exercised. Shared chain remains Rust."

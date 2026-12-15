@@ -227,6 +227,46 @@ post.lsrk	108	1	step==1	false	refused	3	if step==1: return 2
 post.lsrk	108	1	step==1	true	refused	2	if step==1: return 2
 post.lsrk	109	1	step==2 and wake	false	refused	3	if step==2 and wake: return 3
 post.lsrk	109	1	and	or	refused	1	if step==2 and wake: return 3
+publication.lsrk	6	1	waking and helping	true	refused	1	if waking and helping: return 1
+publication.lsrk	6	1	waking and helping	false	refused	1	if waking and helping: return 1
+publication.lsrk	6	1	and	or	refused	1	if waking and helping: return 1
+publication.lsrk	7	3	2	3	refused	1	return 2
+publication.lsrk	11	1	not	(removed)	refused	1	return pending and not received
+publication.lsrk	11	1	and	or	refused	1	return pending and not received
+publication.lsrk	17	1	helper	true	refused	1	if helper:
+publication.lsrk	17	1	helper	false	refused	1	if helper:
+publication.lsrk	18	1	changed	false	refused	1	if changed: return 4
+publication.lsrk	18	1	changed	true	refused	1	if changed: return 4
+publication.lsrk	20	1	changed	true	refused	1	if changed: return 2
+publication.lsrk	20	1	changed	false	refused	1	if changed: return 2
+publication.lsrk	21	3	1	0	refused	1	return 1
+publication.lsrk	25	1	<	<=	refused	1	return tried<budget
+publication.lsrk	31	1	step==0	true	refused	1	if step==0: return 1
+publication.lsrk	31	1	==	!=	refused	1	if step==0: return 1
+publication.lsrk	31	1	step==0	false	refused	1	if step==0: return 1
+publication.lsrk	32	1	step==1	false	refused	1	if step==1: return 2
+publication.lsrk	32	1	==	!=	refused	1	if step==1: return 2
+publication.lsrk	32	1	step==1	true	refused	1	if step==1: return 2
+publication.lsrk	33	1	==	!=	refused	1	if step==2: return 3
+publication.lsrk	33	1	step==2	true	refused	1	if step==2: return 3
+publication.lsrk	33	1	step==2	false	refused	1	if step==2: return 3
+publication.lsrk	33	3	2	3	refused	1	if step==2: return 3
+publication.lsrk	34	1	step==3	false	refused	1	if step==3: return 4
+publication.lsrk	34	1	step==3	true	refused	1	if step==3: return 4
+publication.lsrk	34	1	==	!=	refused	1	if step==3: return 4
+publication.lsrk	34	3	4	5	refused	1	if step==3: return 4
+publication.lsrk	35	1	step==4	true	refused	1	if step==4: return 5
+publication.lsrk	35	1	step==4	false	refused	1	if step==4: return 5
+publication.lsrk	35	1	==	!=	refused	1	if step==4: return 5
+publication.lsrk	36	1	step==5	false	refused	1	if step==5: return 6
+publication.lsrk	36	1	==	!=	refused	1	if step==5: return 6
+publication.lsrk	36	1	step==5	true	refused	1	if step==5: return 6
+publication.lsrk	36	3	5	4	refused	1	if step==5: return 6
+publication.lsrk	37	1	step==6	true	refused	1	if step==6: return 7
+publication.lsrk	37	1	==	!=	refused	1	if step==6: return 7
+publication.lsrk	37	1	step==6	false	refused	1	if step==6: return 7
+publication.lsrk	37	3	7	6	refused	1	if step==6: return 7
+publication.lsrk	38	3	0	1	refused	1	return 0
 view.lsrk	4	1	b>a	false	refused	1	if b>a: return b
 view.lsrk	4	1	b>a	true	refused	1	if b>a: return b
 view.lsrk	4	1	>	>=	SURVIVED	1	if b>a: return b

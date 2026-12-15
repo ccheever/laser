@@ -247,3 +247,17 @@ pub fn test_ash_message() -> bool:
 	if ash_message(thermal: true, bits: 0x000000007fffffff, edit dest: line.as_mut_slice())!=52: return false
 	if not line.as_slice().take(52).eq_at(0,b"Unregister the Android thermal listener: 2147483647\x0a"): return false
 	return true
+pub fn test_ash_writer() -> bool:
+	if ash_attempt(tried: 0, budget: 0)!=false: return false
+	if ash_attempt(tried: 0, budget: 1)!=true: return false
+	if ash_attempt(tried: 1, budget: 1)!=false: return false
+	if ash_attempt(tried: 0, budget: 3)!=true: return false
+	if ash_attempt(tried: 1, budget: 3)!=true: return false
+	if ash_attempt(tried: 2, budget: 3)!=true: return false
+	if ash_attempt(tried: 3, budget: 3)!=false: return false
+	if ash_attempt(tried: 0, budget: 4)!=true: return false
+	if ash_attempt(tried: 1, budget: 4)!=true: return false
+	if ash_attempt(tried: 2, budget: 4)!=true: return false
+	if ash_attempt(tried: 3, budget: 4)!=true: return false
+	if ash_attempt(tried: 4, budget: 4)!=false: return false
+	return true
