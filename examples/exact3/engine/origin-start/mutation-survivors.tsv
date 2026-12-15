@@ -1,0 +1,2 @@
+file	line	was	became	reason
+refused.lsrk	62	>	>=	Only equality differs. Adding the remaining room returns u64::MAX, exactly the early saturation result. All later nonnegative terms keep the sum at that same maximum.

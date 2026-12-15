@@ -16,6 +16,8 @@ struct Engine {
     released: Vec<CollectionWork<u32>>,
     seen: Vec<u32>,
     closed: usize,
+    opened: bool,
+    delay: bool,
 }
 fn op() -> OperationId {
     OperationId {
@@ -34,6 +36,9 @@ fn edit() -> CollectionOp {
 impl Collection for Engine {
     type Capability = u32;
     fn opening(&mut self) -> Option<CollectionWork<u32>> {
+        if self.opened {
+            return None;
+        }
         Some(CollectionWork {
             capability: 0,
             op: CollectionOp::Open {
@@ -46,6 +51,9 @@ impl Collection for Engine {
         std::mem::take(&mut self.released)
     }
     fn deliver_collection(&mut self, cap: &u32, r: CollectionReply) -> Verdict {
+        if self.delay {
+            std::thread::sleep(Duration::from_millis(2));
+        }
         let tag = match r {
             CollectionReply::Edited(EditDelivery::Answer(EditReply::Refused {
                 op: id,
@@ -410,5 +418,155 @@ fn selected_directory() {
         .err()
         .unwrap();
         assert_eq!(error, expected);
+    }
+}
+
+#[test]
+fn product() {
+    use exact_origin_start::Why;
+    assert_eq!(
+        Why::product_links("diary"),
+        Why::Store(Refused::Partition(OriginRefusal::ProductLinks {
+            name: "diary".into()
+        }))
+    );
+}
+
+fn begin(
+    path: std::path::PathBuf,
+    signal: &Arc<support::Signal>,
+    opened: bool,
+) -> exact_origin_start::Starting<Engine> {
+    let plan = exact_plan::collection::CollectionPlan::decode(
+        support::envelope(),
+        exact_plan::collection::Admission::Open,
+    )
+    .unwrap();
+    let name = plan.declaration().name.clone();
+    exact_origin_start::start(
+        CollectionLinks::FLAT,
+        support::envelope(),
+        path,
+        support::native,
+        exact_engine_origin::descriptor,
+        support::BOUND,
+        support::waker(signal),
+        move |launch, _| {
+            Ok(Engine {
+                app: launch.app_id,
+                name,
+                opened,
+                ..Default::default()
+            })
+        },
+    )
+    .unwrap()
+}
+
+#[test]
+fn start_sites() {
+    let (_root, path) = support::directory();
+    let signal = Arc::new(support::Signal::default());
+    let now = std::time::Instant::now();
+    let start = begin(path, &signal, true).joining();
+    assert!(start.deadline() >= now + support::BOUND);
+    let Progress::Refused(e) = support::drive(start, &signal).0 else {
+        panic!("expected refusal")
+    };
+    assert_eq!(
+        e.why,
+        exact_origin_start::Why::Engine("the engine was opened before its start".into())
+    );
+}
+
+#[test]
+fn single_answer() {
+    for count in 0..=1 {
+        let (_root, path) = support::directory();
+        let signal = Arc::new(support::Signal::default());
+        let Progress::Ready(started) = support::drive(begin(path, &signal, false), &signal).0
+        else {
+            panic!("launch")
+        };
+        let mut c = started.with_door(|w| TestDoor(w, true));
+        let v = Verdict::Accepted as u32;
+        if count == 1 {
+            c.engine.released.push(CollectionWork {
+                capability: v,
+                op: edit(),
+            });
+            c.post_released();
+            c.answers()
+                .send(Report::Answered(Answer::Origin {
+                    capability: v,
+                    reply: refusal(0),
+                }))
+                .unwrap();
+            // Delay delivery inside end so even a prequeued report consumes measurable time.
+            c.engine.delay = true;
+        }
+        assert_eq!(c.outstanding, count);
+        let began = std::time::Instant::now();
+        let end = c.end(support::BOUND);
+        assert_eq!(end.waited.is_zero(), count == 0);
+        assert!(end.waited <= began.elapsed());
+        assert_eq!(c.outstanding, 0);
+        assert_eq!(c.engine.seen.len(), count);
+    }
+}
+
+#[test]
+fn wide_path() {
+    use exact_origin_start::{account_directory, Why};
+    use std::path::Path;
+    let key = "a".repeat(64);
+    for n in [65535, 65536, 65537, 131073] {
+        let raw = format!("/{}", "b".repeat(n - 1));
+        for base in [&raw, &format!("{raw}/")] {
+            let path = Path::new(base);
+            assert_eq!(
+                account_directory(path, &key).unwrap().as_os_str(),
+                path.join("Accounts").join(&key).join("Origin").as_os_str()
+            );
+            assert_eq!(
+                account_directory(path, &format!("G{}", &key[1..]))
+                    .unwrap_err()
+                    .why,
+                Why::AccountKey
+            );
+        }
+        let rel = "x".repeat(n);
+        assert_eq!(
+            account_directory(Path::new(&rel), "").unwrap_err().why,
+            Why::Relative
+        );
+    }
+}
+
+#[test]
+fn wide_message() {
+    use exact_origin_start::{StartRefused, Why};
+    for n in [65535, 65536, 65537, 131073] {
+        let text = format!("{}📦\x01\x02\x03", "z".repeat(n));
+        let msg = |why| {
+            StartRefused {
+                name: text.clone(),
+                path: Default::default(),
+                why,
+            }
+            .message()
+        };
+        assert_eq!(
+            msg(Why::Envelope(text.clone())),
+            format!("the app's collection envelope does not open: {text}")
+        );
+        assert_eq!(msg(Why::OtherApp{name:"stored".into(),app:text.as_str().into()}),
+            format!("the rows of the collection `{text}` are the collection `stored` of the app with id `{text}`"));
+        let denied = |s: String| {
+            msg(Why::Store(Refused::Store(
+                exact_store_api::Refusal::AccessDenied(s),
+            )))
+        };
+        assert_eq!(denied(text.clone()), denied(String::new()));
     }
 }

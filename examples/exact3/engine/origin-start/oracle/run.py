@@ -86,7 +86,7 @@ def observe(label):
     (S/"cases.txt").write_text(cases)
     commands[-1]["provider"]=label
     compare(O/"cases.txt",cases.encode())
-    tests=["boundaries","selected_directory"]
+    tests=["boundaries","product","selected_directory","single_answer","start_sites","wide_message","wide_path"]
     result=run(2,["cargo","test","--locked","--offline","-p","exact-origin-start","--test","state",
                   "--","--exact",*tests],tree)
     assert test_results(result)==[(name,"ok") for name in tests]
@@ -196,16 +196,24 @@ def integrated():
 
 def mutations():
     report=[]
+    def identity(row):
+        return tuple(row[k] for k in ("file","line","was","became"))
+    with Path("mutation-survivors.tsv").open() as ledger:
+        equivalents={identity(r):r["reason"] for r in csv.DictReader(ledger,delimiter="\t")}
     for name in files:
         path=S/(name+".tsv")
         info=run(2,["kmutate",name+".lsrk","--root",".","--run","./check.sh mutant",
                     "--max","40","--seed","1","--jobs","2","--out",path])
         print(info[-700:],flush=True)
         rows=list(csv.DictReader(path.open(),delimiter="\t"))
-        assert len(rows)==40 and all(r["result"]=="refused" for r in rows),info
-        commands[-1]["refused"]=len(rows)
+        assert len(rows)==40,info
+        refused=sum(row["result"]=="refused" for row in rows)
         for row in rows:
+            if row["result"]!="refused":
+                assert row["result"]=="SURVIVED" and equivalents.pop(identity(row),None),row
             report.append("\t".join(row[k] for k in ("file","line","was","became","result")))
+        commands[-1].update(refused=refused,equivalent=len(rows)-refused)
+    assert not equivalents,equivalents
     (S/"mutation-results.tsv").write_text("file\tline\twas\tbecame\tresult\n"+"\n".join(report)+"\n")
 
 

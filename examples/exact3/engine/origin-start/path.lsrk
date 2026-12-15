@@ -2,6 +2,10 @@
 // K requests exact capacity, including a separator only when needed.
 // The small results cannot alias a path (at least 81 bytes).
 @export_abi
+pub fn ost_absolute(base: Slice[u8]) -> bool:
+	return base.len!=0 and base[0]==47
+
+@export_abi
 pub fn ost_path_header(absolute: bool, key_bytes: u64) -> u32:
 	if not absolute: return 10
 	if key_bytes!=64: return 11
@@ -10,14 +14,20 @@ pub fn ost_path_header(absolute: bool, key_bytes: u64) -> u32:
 @export_abi
 pub fn ost_path_size(base, key: Slice[u8]) -> u32:
 	facets no_gc, fuel
-	let header=ost_path_header(absolute: base.len!=0 and base[0]==47, key_bytes: as_u64(key.len))
+	let header=ost_path_header(absolute: ost_absolute(base), key_bytes: as_u64(key.len))
 	if header!=0: return header
+	let suffix=ost_suffix_size(last: base[base.len-1], key:)
+	if suffix==11: return 11
+	return ost_width(as_u64(base.len)+as_u64(suffix))
+
+fn ost_suffix_size(last: u8, key: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if key.len!=64: return 11
 	for i in 0..<key.len:
 		let c=key[i]
 		if (c<48 or c>57) and (c<97 or c>102): return 11
-	var n=as_u64(base.len)+80
-	if base[base.len-1]!=47: n+=1
-	return ost_width(n)
+	if last==47: return 80
+	return 81
 
 @export_abi
 pub fn ost_width(n: u64) -> u32:
@@ -30,10 +40,35 @@ pub fn ost_path(base, key: Slice[u8], edit dst: Slice[u8]) -> u32:
 	let size=ost_path_size(base:, key:)
 	if size<=11: return size
 	if dst.len<size: return 2
-	var n=sapi_copy(edit dst:, pos: 0, src: base)
-	if base[base.len-1]!=47:
+	let n=sapi_copy(edit dst:, pos: 0, src: base)
+	return ost_append(last: base[base.len-1], key:, pos: n, edit dst:)
+
+fn ost_append(last: u8, key: Slice[u8], pos: u32, edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var n=pos
+	if last!=47:
 		dst[n]=47
 		n+=1
 	n=sapi_copy(edit dst:, pos: n, src: b"Accounts/")
 	n=sapi_copy(edit dst:, pos: n, src: key)
 	return sapi_copy(edit dst:, pos: n, src: b"/Origin")
+
+// Use bounded loans well before a Unix path or message reaches the u32
+// slice ceiling. The same transport handles a split inside a UTF-8 scalar.
+@export_abi
+pub fn ost_segmented(n: u64) -> bool:
+	return n>65536
+
+@export_abi
+pub fn ost_chunk(src: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if dst.len<src.len: return 0
+	return sapi_copy(edit dst:, pos: 0, src:)
+
+@export_abi
+pub fn ost_suffix(last: u8, key: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let n=ost_suffix_size(last:, key:)
+	if n==11: return 11
+	if dst.len<n: return 2
+	return ost_append(last:, key:, pos: 0, edit dst:)
