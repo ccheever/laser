@@ -1,0 +1,60 @@
+// 1 starts a fresh map scope. 2 inherits one. Both reserve a bare id.
+@export_abi
+pub fn gw_scope(name: Slice[u8], inside: bool) -> u32:
+	if name.len==8 and name.eq_at(0,b"PagedMap"): return 1
+	if inside and name.len==5 and name.eq_at(0,b"Entry"): return 2
+	return 0
+
+@export_abi
+pub fn gw_key(edit dst: Slice[u8], owner: Slice[u8], id: u64, variant: bool) -> u32:
+	facets fuel
+	var p: u32=0
+	if owner.len>0:
+		if not gd_utf8(owner): return GW_BAD
+		p=gd_copy(edit dst:, at: p, src: owner)
+		p=gd_copy(edit dst:, at: p, src: b"/")
+	if not variant: p=gd_copy(edit dst:, at: p, src: b"0x")
+	return gw_num(edit dst:, pos: p, x: id, hex: not variant)
+
+// The sorted permutation refers to rows in the host's shape loan. Each
+// new key is appended to the byte store, even if a collision reuses a row.
+// Return the previously registered handle, or GW_BAD on insertion.
+@export_abi
+pub fn gw_index(keys: Slice[u8], ends: Slice[u32], edit sorted: Slice[u32], count, row: u32) -> u32:
+	facets fuel
+	if count>=sorted.len or row>=ends.len or row==0: return GW_BAD-1
+	let start=ends[row-1]
+	let end=ends[row]
+	if end>keys.len or start>end: return GW_BAD-1
+	let name=keys.tail(start).take(end-start)
+	var l: u32=0
+	var r=count
+	while l<r:
+		let mid=l+(r-l)/2
+		let at=sorted[mid]
+		if at==0 or at>=ends.len: return GW_BAD-1
+		let a=ends[at-1]
+		let b=ends[at]
+		if a>b or b>keys.len: return GW_BAD-1
+		let cmp=base_compare(a: keys.tail(a).take(b-a), b: name)
+		if cmp==0: return at
+		if cmp<0: l=mid+1
+		else: r=mid
+	var i=count
+	while i>l:
+		sorted[i]=sorted[i-1]
+		i=i-1
+	sorted[l]=row
+	return GW_BAD
+
+@export_abi
+pub fn gw_collision(old, name: Slice[u8], was, has, equal: bool) -> u32:
+	facets fuel
+	if base_compare(a: old, b: name)!=0: return 1
+	if was and has and not equal: return 2
+	if not was and has: return 3
+	return 0
+
+@export_abi
+pub fn gw_include(compact: bool, maps: u32, scoped, record_value: bool, name: Slice[u8]) -> bool:
+	return not compact or maps>1 or not scoped or not record_value or gw_scope(name:, inside: true)==0

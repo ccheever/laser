@@ -77,3 +77,16 @@ pub fn test_ea_location_tables() -> bool:
 	if a[0]==0 or loc_get(a: a.as_slice(), p: 0, i: 0)!=0: return false
 	let full=loc_alloc(edit a: a.as_mut_slice(), n: 512)
 	return full==0 and a[1]==1
+
+pub fn test_ea_location_limits() -> bool:
+	facets no_gc, fuel
+	if loc_hex(72)!=16 or ea_loc_width(b"\xf0\x90\x80\x80")!=4: return false
+	if not loc_escape_byte(c: 35, mode: 4) or loc_escape_byte(c: 33, mode: 4): return false
+	var a: FixedArray[u32,256]=fixed_new()
+	a[0]=5
+	if loc_room(edit a: a.as_mut_slice().take_mut(12), n: 2, mult: 3)!=5 or a[0]!=12: return false
+	let http=loc_lit(edit a: a.as_mut_slice(), b: b"HTTP://Example/a")
+	let https=loc_lit(edit a: a.as_mut_slice(), b: b"HTTPS://Example/b")
+	let x=loc_location_of(edit a: a.as_mut_slice(), raw: http)
+	let y=loc_location_of(edit a: a.as_mut_slice(), raw: https)
+	return loc_is(a: a.as_slice(), s: x, b: b"/a") and loc_is(a: a.as_slice(), s: y, b: b"/b")

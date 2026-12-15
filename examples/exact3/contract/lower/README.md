@@ -369,22 +369,45 @@ ABI. Expression identity travels with the opaque Rust span, recovered
 by the returned source ordinal. Rust owns the exchange buffers, converts
 the argument and result types, calls the overflow message closure when
 requested and projects the two K constant tables into static references.
-Only the four foundation modules are replaced. All other lowering,
-assembly, host calls and plan storage still run in Rust.
+The integrated adapter also removes the tag, valued attribute, role and
+spelling implementations. Other lowerer modules, expression assembly,
+class resolution, overflow analysis and plan storage still run in Rust.
 
 The oracle links the reference and compiles the three modules with
 private helpers verbatim beside the driver. It reads the inline operand
 and warning fixtures, every style declaration and the missing-name test.
 Vectors include full output bytes, target IDs and ordered diagnostic
 indices. The integrated suites exercise the rest of the crate in context.
-A trace after the first successful K style call checks that each default
-suite reaches the library. The dependent is exact-engine-origin, whose
+The adapter records successful K calls in each suite. The stock tests
+do not request spelling suggestions on this pin. A separate scratch
+probe calls both spelling entry points after all stock tests finish. The dependent is exact-engine-origin, whose
 tests call lower_with_collection_port. See [evidence](evidence.json)
 for commands and counts, and [research](research.md) for two additional
 dependent suites with failures at the pin.
 
-Excluded scaffolding by line count is 572 Rust, 303 Python, 192 K,
-23 JavaScript and 8 shell lines for the harness and timing driver.
-The adapter adds 212 Rust and 100 Python lines. Counts exclude data,
-generated bindings and generated constant projections. No test-only
-Rust file receives coverage for exercising a mixed implementation.
+## Joined build
+
+The check discovers group drivers in [manifest order](GROUPS.tsv),
+runs each one, constructs all frozen records through a native import,
+and builds a single library for the adapter. The four foundation modules
+and four modules in [tags](tags/README.md) use that library. The original
+tag match patterns remain input data for the unported Rust build script.
+A copy named patterns.txt in the scratch overlay keeps them outside the
+Rust module graph. K builds without the Rust tree. A projection of
+constant storage supplies static slices to Rust. K selects descriptors,
+checks the tree, decides roles and publishes recipient keys at runtime.
+
+Run `./check.sh joined` for the group drivers, import probes and joined
+build alone. `python3 -B oracle/coverage.py` lists stronger rows in group
+ledgers. After reviewing their evidence run it with `--write` to retain
+the pinned aggregate counts and promote those rows. Then rerun the root
+check. A group's physical line count may exclude the last empty segment.
+
+Excluded scaffolding at this checkpoint includes 581 Rust, 533 Python,
+220 K, 23 JavaScript and 23 shell lines in the root driver and oracle.
+The root adapter adds 212 Rust and 110 Python lines. The tag harness has
+850 Rust, 272 Python, 201 K, 13 JavaScript and 22 shell lines. Its adapter
+directory holds 582 Rust and 80 Python lines, including projections
+shared with the oracle and a separate probe. Counts exclude data,
+generated bindings and constant projections. No test-only Rust file
+receives coverage for exercising a mixed implementation.

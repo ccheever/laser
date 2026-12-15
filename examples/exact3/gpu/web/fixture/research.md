@@ -1,5 +1,10 @@
 # Port study
 
+The pre-audit rerun and pinned benchmark below give the current results.
+Earlier checkpoints record how the implementation changed.
+
+## Earlier checkpoints
+
 The first differential runs Rust-generated tests on Pilot and both native
 builds, then checks each export on Wasm. A single mutation checks the
 initial slice. See evidence.json for counts. The oracle builds in scratch
@@ -18,12 +23,12 @@ including every recorded byte across the full surface work and variants.
 Nine mutations were caught. Lean approved 431 sites with 290 checks left.
 The Rust shape conversion uses device decode. Both integrated tests and
 104 dependent tests passed with two ignored. Only local headless execution
-was exercised. Native K uses release slot arithmetic. A debug Rust overflow
+was exercised. The first K version used release slot arithmetic. A debug Rust overflow
 on an invalid slot and uploads exceeding the u32 slice limit are outside
 the comparison. The WGPU tests use a CPU-capable host, without proof of
 hardware coverage.
 
-The eight alternating 2,500-scene pairs in oracle/bench.csv include output
+The initial eight alternating 2,500-scene pairs included output
 allocation and equality on both sides. K writes the encoded frame directly,
 Rust builds and encodes it. K lost all eight pairs. Joint peak RSS was
 2,296 KiB. The shift halfway through the run and the unmeasured adapter
@@ -48,4 +53,19 @@ zero. The new nonzero case rejects it. A u64 capacity calculation and
 two boundary tests replace the old doubling guard. See
 [mutation equivalents](mutation-survivors.tsv) for the unused storage
 and redundant web validation changes. The first pass and the later
-resampling of replies used 40 seeds per file.
+resampling of replies used 40 seeds per file. The current
+[sample](oracle/kmutate.tsv) counts 77 initial refusals, one rejection
+after adding the upload case and two equivalent changes at lines 23
+and 28. The two other storage-size explanations at lines 20 and 21
+belong to the earlier sample. The current slot guard matches debug
+Rust on overflow. It does not replicate optimized wrapping there.
+
+## Pinned benchmark
+
+[Eight pairs](oracle/bench.csv) of 2,500 scene encodings per side
+gave a Rust median of 54.97 ms (35.13–66.67) and a K median of
+57.10 ms (35.80–65.29). K won 2 pairs. The paired child process
+peaked at 25,060 KiB RSS according to wait4. This number can include
+the process launch footprint. It cannot distinguish implementations.
+Other jobs were running on this machine. These samples replace the
+earlier timing file and do not establish integrated performance parity.

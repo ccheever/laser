@@ -33,5 +33,4 @@ def bench(command,core,folder,rust):
     for i in range(7):
         order=['rust','k'] if i%2==0 else ['k','rust']
         row={key:sample(folder,key) for key in order+['control']}
-        os.chdir(folder)
-    print('normalize_512_sweeps',i,row['rust'],row['k'],row['control'],sep=',')
+        print('normalize_512_sweeps',i,row['rust'],row['k'],row['control'],sep=',')

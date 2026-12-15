@@ -32,7 +32,7 @@ pub fn plan_schema_vocabulary(names, query: Slice[u8], wire: u32, by_name: bool)
 @export_abi
 pub fn plan_schema_call(params, defaults, given: u32, localized: bool, mode: u32) -> u32:
 	facets no_gc
-	if defaults>params: return 4294967295
+	if defaults>params or mode>2 or (mode==0 and localized and params==4294967295): return 4294967295
 	let min=params-defaults
 	if mode==0:
 		if localized: return params+1

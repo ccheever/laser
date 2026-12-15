@@ -1,5 +1,6 @@
 {
-  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "compiler_pin": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "Linux-7.0.0-44-generic-x86_64-with-glibc2.43",
   "rungs": {
@@ -11,21 +12,22 @@
         "node oracle/wasm.js ce.wasm",
         "source oracle/redirect.sh"
       ],
-      "approved": 2406,
-      "residual": 1429,
+      "approved": 2630,
+      "residual": 1428,
       "redirect": {
-        "approved": 2214,
+        "approved": 2220,
         "residual": 341,
-        "wasm": "built redirect (wasm32 freestanding, -O3, 157601 bytes, 4288.37 ms, elided=180, emitted=341, LEAN 2214/2555)",
-        "tests": 2
+        "wasm": "built redirect (wasm32 freestanding, -O3, 158023 bytes, 6115.52 ms, elided=184, emitted=341, LEAN 2220/2561)",
+        "tests": 3
       },
-      "wasm": "built ce (wasm32 freestanding, -O3, 336403 bytes, 12200.90 ms, elided=829, emitted=1399, LEAN 2406/3835)",
-      "wasm_tests": 12
+      "wasm": "built ce (wasm32 freestanding, -O3, 357555 bytes, 18936.31 ms, elided=902, emitted=1398, LEAN 2630/4058)",
+      "wasm_tests": 35
     },
     "2": {
       "commands": [
         "laser test redirect.lsrk --target=native64",
         "source oracle/collect.sh",
+        "python3 oracle/corpus.py",
         "cargo test --offline --locked --tests",
         "source oracle/run.sh",
         "laser test ce.lsrk --target=native64",
@@ -33,7 +35,7 @@
         "laser test replay.lsrk --target=native64",
         "python3 -u oracle/mutate.py"
       ],
-      "rust_tests": 21,
+      "rust_tests": 24,
       "direct": [
         "14252 formatter vectors, 0 differences",
         "4105 numeric inputs x 4 modes",
@@ -89,9 +91,9 @@
         "fmt-zh": 448
       },
       "total_vectors": 26824,
-      "three_arm_redirect": 2,
-      "three_arm_core": 12,
-      "three_arm_tests": 413,
+      "three_arm_redirect": 3,
+      "three_arm_core": 35,
+      "three_arm_tests": 436,
       "mutations": 39,
       "refused": [
         "refused vec_fmt-en days+719468",
@@ -140,6 +142,7 @@
         "source oracle/adapter/run.sh",
         "cargo test --workspace --offline --locked -- --test-threads=1"
       ],
+      "runtime_vectors": 26824,
       "linked_literals": 880,
       "tests": {
         "core-data": 10,
@@ -147,7 +150,7 @@
         "format_locales": 6,
         "record": 2,
         "untrusted": 5,
-        "abi": 8
+        "abi": 11
       }
     }
   }

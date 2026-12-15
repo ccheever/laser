@@ -14,6 +14,7 @@ n=int(re.search(r'(\d+)/\1 passed',(work/'test.log').read_text())[1])
 assert n>0
 sys.dont_write_bytecode=True
 from witness import mutations
+from private import regressions
 refused=mutations(src,work,k)
 evidence={'crate':crate,'exact3_pin':'fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f',
  'compiler_pin':os.environ['PIN'],'rustc':subprocess.check_output(['rustc','--version'],text=True).strip(),
@@ -33,4 +34,5 @@ for package in ['exact-'+crate,os.environ['DEPENDENT']]:
   integration[state][package]=sum(map(int,re.findall(r'test result: ok\..*?([0-9]+) '+state,log)))
  assert integration['passed'][package]>0 and 'test result: FAILED' not in log
 evidence['rungs']['3']=integration
+evidence['private_regressions']=regressions(src,work,k)
 (src/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')

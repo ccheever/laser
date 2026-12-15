@@ -199,3 +199,17 @@ pub fn test_plan_pool_store() -> bool:
 	for i in 0..<4:
 		if not plan_probe_pool_invariant(i): return false
 	return true
+
+// The first three-byte UTF-8 scalar starts with E0. Leave room for two
+// bytes of that scalar after the opening quote. The caller owns rollback.
+pub fn test_plan_pool_short_quote() -> bool:
+	facets no_gc, fuel
+	let text=PlanText(offset: 1, len: 3, lent: true)
+	let data=b"x\xe0\xa0\x80"
+	var owned: Arena[u8]=arena_new(0)
+	var short: Arena[u8]=arena_new(3)
+	if plan_strings_quote(edit dst: short, text:, owned:, data:): return false
+	if short.len!=3 or short.at(0)!=34 or short.at(1)!=224 or short.at(2)!=160: return false
+	var exact: Arena[u8]=arena_new(5)
+	if not plan_strings_quote(edit dst: exact, text:, owned:, data:): return false
+	return exact.len==5 and exact.at(3)==128 and exact.at(4)==34

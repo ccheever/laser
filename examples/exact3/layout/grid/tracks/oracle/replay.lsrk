@@ -255,3 +255,68 @@ pub fn test_gd_track_retry() -> bool:
 	if not gd_planned_tracks_ensure_len(edit plan:, len: 4096, edit cells:): return false
 	if cells.len!=4096: return false
 	return retry.status==1 and s.cursor==1 and entries.len==1 and plan.dirty_count==0
+
+pub fn test_gd_share_refusals() -> bool:
+	facets fuel
+	let z=gd_track_wide(0)
+	let one=gd_track_wide(1)
+	let minus=gd_track_from_i64(-1)
+	let high=GdWide(lo: 0, hi: 4611686018427387904)
+	let maximum=GdWide(lo: 0xffffffffffffffff, hi: LU_SUM_MAX)
+	if gd_share_refusal(total: 2147483647, weight: gd_track_wide(0x7fffffffffffffff), denominator: z, checked: true)!=0: return false
+	if gd_share_refusal(total: 2147483648, weight: one, denominator: z, checked: true)!=2: return false
+	if gd_share_refusal(total: 1, weight: gd_track_wide(0x8000000000000000), denominator: z, checked: true)!=2: return false
+	if gd_share_refusal(total: 2, weight: high, denominator: minus, checked: true)!=1: return false
+	if gd_share_refusal(total: 2, weight: high, denominator: minus, checked: false)!=3: return false
+	if gd_share_refusal(total: -2, weight: high, denominator: minus, checked: true)!=3: return false
+	if gd_share_refusal(total: -2, weight: high, denominator: one, checked: true)!=0: return false
+	if gd_share_refusal(total: 4, weight: maximum, denominator: z, checked: true)!=1: return false
+	if gd_share_refusal(total: 4, weight: maximum, denominator: z, checked: false)!=2: return false
+	if gd_share_refusal(total: 1, weight: maximum, denominator: one, checked: true)!=0: return false
+	if gd_share_refusal(total: 3, weight: GdWide(lo: 0x5555555555555556, hi: 0x5555555555555555), denominator: one, checked: true)!=1: return false
+	return gd_share(total: 4, weight: maximum, denominator: gd_track_wide(3))== -1
+
+pub fn test_gd_track_slots() -> bool:
+	facets fuel
+	var sizes: Arena[LaGridTrackSize]=arena_new(0)
+	let basis=LaOptionalUnit(present: false, raw: 0)
+	let none=GdTrackIndex(present: 0, repeated: 0, index: 0)
+	let bad=GdTrackIndex(present: 1, repeated: 0, index: 1)
+	let good=GdTrackIndex(present: 1, repeated: 0, index: 0)
+	let over=LaSpan(start: 0, count: 4294967295)
+	var data: FixedArray[u32, 7]=fixed_new()
+	let calc=data.as_slice().take(0)
+	var t=gd_track_auto()
+	t.tag=LA_GRID_TRACK_SIZE_MAX_CONTENT
+	if not sizes.push(t): return false
+	let a=gd_track_new(index: 0, count: 1, explicit: good, implicit: over, basis:, calc:, comparisons: false, sizes:)
+	let at=a.track
+	if a.diagnostic!=0 or at.min_tag!=GD_MAX_CONTENT: return false
+	let b=gd_track_new(index: 0, count: 1, explicit: bad, implicit: LaSpan(start: 0, count: 1), basis:, calc:, comparisons: false, sizes:)
+	if b.diagnostic!=5: return false
+	let c=gd_track_new(index: 0, count: 1, explicit: none, implicit: over, basis:, calc:, comparisons: false, sizes:)
+	if c.diagnostic!=5: return false
+	let d=gd_track_new(index: 0, count: 1, explicit: none, implicit: LaSpan(start: 2, count: 1), basis:, calc:, comparisons: false, sizes:)
+	if d.diagnostic!=5: return false
+	let e=gd_track_new(index: 0, count: 1, explicit: none, implicit: LaSpan(start: 1, count: 1), basis:, calc:, comparisons: false, sizes:)
+	if e.diagnostic!=5: return false
+	let f=gd_track_new(index: 0, count: 1, explicit: none, implicit: LaSpan(start: 1, count: 0), basis:, calc:, comparisons: false, sizes:)
+	let ft=f.track
+	if f.diagnostic!=0 or ft.min_tag!=GD_AUTO or ft.max_tag!=GD_AUTO: return false
+	t.tag=LA_GRID_TRACK_SIZE_MIN_MAX
+	t.min_max=LaIndexPair(first: 0, second: 1)
+	let g=gd_track_lookup(track: t, basis:, calc:, comparisons: false, sizes:)
+	if g.diagnostic!=5: return false
+	t.min_max=LaIndexPair(first: 1, second: 0)
+	let h=gd_track_lookup(track: t, basis:, calc:, comparisons: false, sizes:)
+	if h.diagnostic!=5: return false
+	var missing=gd_track_auto()
+	missing.tag=LA_GRID_TRACK_SIZE_LENGTH
+	let v=la_host_length(tag: LA_LENGTH_VALUE_CALC, word: 0)
+	missing.lengths=LaLengthPair(first: v, second: v)
+	var nan=gd_track_auto()
+	nan.tag=LA_GRID_TRACK_SIZE_FR
+	nan.fr=f32_from_bits(0x7fc00000)
+	let left=gd_track_resolve(spec: t, lower: missing, upper: nan, basis:, calc:, comparisons: true)
+	let right=gd_track_resolve(spec: t, lower: nan, upper: missing, basis:, calc:, comparisons: true)
+	return left.diagnostic==5 and right.diagnostic==1

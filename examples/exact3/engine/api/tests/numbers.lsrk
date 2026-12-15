@@ -28,3 +28,16 @@ pub fn test_ea_decimal_paths() -> bool:
 	if base_float(s: b"987654321012345679e16", single: false, edit dst: w.as_mut_slice())!=0 or w[0]!=0x46fe6f3804674d48: return false
 	if base_float(s: b"987654321012345679e23", single: false, edit dst: w.as_mut_slice())!=0 or w[0]!=0x487223eda50bec9e: return false
 	return true
+
+pub fn test_ea_round_to_even_zero() -> bool:
+	facets no_gc, fuel
+	var w: FixedArray[u64,1]=fixed_new()
+	if base_float(s: b"7.00649232162408535461864791644958065640130970938257885878534141944895541342930300743319094181060791015625E-46", single: true, edit dst: w.as_mut_slice())!=0 or w[0]!=0: return false
+	if base_float(s: b"0.1e309", single: false, edit dst: w.as_mut_slice())!=0 or w[0]!=0x7fe1ccf385ebc8a0: return false
+	// Leading zeroes must not consume the significant-digit budget.
+	var digits: FixedArray[u8,810]=fixed_new()
+	for i in 0..<809:
+		digits[i]=48
+	digits[809]=49
+	if base_float(s: digits.as_slice(), single: false, edit dst: w.as_mut_slice())!=0: return false
+	return w[0]==0x3ff0000000000000

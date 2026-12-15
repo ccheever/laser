@@ -159,7 +159,9 @@ fn ea_begin(edit state: EaDispatch, table: Slice[u32], request: EaEngineRequest,
 			let next=ea_default_dispatch(request)
 			if next.method==method: return EA_IDLE
 			method=next.method
-			if method>=table.len or table[method]==0: return EA_APP_REFUSED
+			// Both real fallbacks use the preceding slot. ea_route already
+			// proved that the original method fits in the table.
+			if method==4294967295 or table[method]==0: return EA_APP_REFUSED
 		EaRoute.Host:
 			method=request.method
 	state=EaDispatch(serial: state.serial+1, outstanding: true, method:, receiver: table[method], payload:)

@@ -3,6 +3,7 @@ Select the transitive callees of tests involving a changed function.
 This keeps unrelated subsystems out of the expensive sanitizer builds.
 """
 import re, subprocess
+from concurrent.futures import ThreadPoolExecutor
 
 def declarations(source):
     pattern = r'(?m)^(?:@export_abi\n)?(?:pub )?(?:fn|const|record) (\w+)'
@@ -27,19 +28,23 @@ def mutate(src, tests, laser, s, rows):
             todo.extend(graph[name]-found)
         return found
     paths=[closure(k) for k in names if k.startswith('test_')]
-    killed=[]
-    for line in rows:
+    def attempt(item):
+        index,line=item
+        case=s/("mutation-%d" % index)
+        case.mkdir(exist_ok=True)
         name,old,new=line.split('\t')
         changed=next(k for k,v in declarations_by_name.items() if old in v)
         needed=set().union(*(p for p in paths if changed in p))
         assert changed in needed, name
         body=''.join(v for k,v in declarations_by_name.items() if k in needed)
-        (s/'fault.lsrk').write_text(body.replace(old,new,1))
-        p=subprocess.run([laser,'test','fault.lsrk'],cwd=s,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
+        (case/'fault.lsrk').write_text(body.replace(old,new,1))
+        p=subprocess.run([laser,'test','fault.lsrk'],cwd=case,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
         if p.returncode and 'FAIL' in p.stdout and 'test_' in p.stdout:
             print('refused',name,flush=True)
-            killed.append(name)
+            return name
         else:
             print('not confirmed',name,p.stdout[-600:],flush=True)
-    assert len(killed)==len(rows)
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        killed=list(pool.map(attempt,enumerate(rows)))
+    assert all(killed) and len(killed)==len(rows)
     return killed

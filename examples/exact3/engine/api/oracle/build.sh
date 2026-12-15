@@ -15,7 +15,8 @@ python3 oracle/audit.py "$s/api.lsrk"
 if [[ ${1:-} == replay ]]; then
     cat "$s/api.lsrk" oracle/replay.lsrk "$s/replay.lsrk" > "$s/replay_all.lsrk"
 else
-    cp "$s/api.lsrk" "$s/replay_all.lsrk"
+    python3 oracle/pack.py --committed
+    cat "$s/api.lsrk" oracle/replay.lsrk "$s/stock.lsrk" > "$s/replay_all.lsrk"
 fi
 python3 oracle/audit.py "$s/replay_all.lsrk"
 "$LASER" test "$s/replay_all.lsrk" --target=native64

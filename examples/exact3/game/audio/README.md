@@ -9,7 +9,9 @@ Experimental port of exact-game-audio at Exact3 fa6a2bcc. See the
 Use Bash with LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR and an absolute
 CARGO_TARGET_DIR set. The check uses the existing Clang, LLVM ar, rustc,
 Cargo, Node and Python tools. Set RUST_TREE to the pinned Exact3 root
-containing game/audio. The lane environment supplies defaults. No K
+containing game/audio. Use RUSTUP_TOOLCHAIN=1.100.1 and point LASER at
+the built executable in its Git checkout. If the reference is an
+unversioned copy, set EXACT3_PIN to the original revision. No K
 source is generated from the Rust tree at build time.
 
 * `./check.sh build` builds the K library for native64 and wasm32 with
@@ -18,9 +20,55 @@ source is generated from the Rust tree at build time.
   bytes, runs three-arm differential tests and mutations, executes the Wasm
   exports, compares the native example and tests the disposable Cargo
   overlay. The overlay and logs stay in CARGO_TARGET_DIR/game-audio.
-  Only a successful run replaces evidence.json.
+  A successful run writes `$CARGO_TARGET_DIR/game-audio/evidence.json`.
+  The committed copy records a prior run. No tracked file is updated
+  by the check.
 * `./check.sh bench` prints nine alternating pairs for the reverse stereo
   window. The workload checks output equality between timed samples.
+
+## Repeating the fault sweep
+
+Run `python3 oracle/sweep.py "$CARGO_TARGET_DIR/new-audio-sweep"` with
+a fresh output directory. It invokes kmutate on every local implementation
+including the replay and both example exports, using the default seed and
+40 edits per file where available. It prints the counts on stdout and
+checks the identities of all survivors against
+[the equivalence notes](mutation-survivors.tsv). It reports timeouts
+separately. The regular check runs its own targeted mutations.
+
+For one module, use
+`kmutate mixer.lsrk --root . --run 'bash oracle/seed.sh'`.
+Each invocation uses the files in its temporary copy. The default runner
+uses laser test. Set AUDIO_WASM=1 to include both full example digests
+in Node. The sweep selects this mode for oracle/digest.lsrk.
+
+To repeat the faster Pilot sweep, set AUDIO_PILOT to the absolute path
+of an executable built from oracle/runpilot.rs. This optional driver
+needs the compiler checkout's release rlibs and their matching rustc.
+For the recorded build these were made by the installed stable toolchain.
+The Rust reference stays on 1.100.1. From the crate directory in Bash run
+
+```bash
+d="$(dirname "$LASER")/deps"
+args=()
+for name in ir pilot syntax; do
+  for file in "$d"/liblaser_"$name"-*.rlib; do
+    args+=(--extern "laser_$name=$file")
+  done
+done
+export AUDIO_PILOT="$CARGO_TARGET_DIR/audio-pilot"
+rustc +stable --edition 2021 -L "dependency=$d" "${args[@]}" oracle/runpilot.rs -o "$AUDIO_PILOT"
+python3 oracle/sweep.py --jobs 3 "$CARGO_TARGET_DIR/new-audio-pilot-sweep"
+```
+
+## Function entry coverage
+
+After the check, `python3 oracle/entries.py` uses the same optional
+compiler rlibs and matching stable rustc. The driver emits checked C
+for the joined suite and adds a flag at each local function entry in
+scratch. It runs every test and verifies both full-length digests. Any
+untouched local function fails this separate audit. The flags measure
+function entries only. The main check runs uninstrumented code.
 
 ## Public interface
 
@@ -56,7 +104,7 @@ and reverse and root reexports use the same entries.
 | MaterialProfile::Terracotta, Wood, Stone, Glass, Metal, modes, ModalMode | tags 0 through 4, mode_bank, mode, GaMode | Immutable coefficient table |
 | ModalImpact::new, synthesize_modal_impact, estimate_zero_crossing_hz | impact_defaults, impact, modal_finish, synthesize, crossings | Synthesizer releases scratch after publishing mono PCM |
 | SoundKey::Voice, OneShot, Span, Late, Level | key words, span, close, levels, report rows | Mixer appends timeline, dropped keys, lateness and per-tick levels |
-| Rendered::bus, master, digest | bus_match, digest | Published render owns samples and reports, digest reads in order |
+| Rendered::bus, master, digest | bus_query, named, digest | Published render owns samples and reports, digest reads in order |
 | Mixer::new, plain, seeded, make_room, queued, frames_mixed, filter_reads | mixer with plain and seed, room, queue_room, count | Mixer owns queue, slots, active order, filter memory, bus ramps, work counters and spare storage |
 | Mixer::push, shift, render, render_unclamped | push, shift, reserve, render_finish, render with clamp flag | Validate before clock commit, reserve before rendering, exchange output on success |
 | AudioFacts::from_rendered, check, AudioExpect::clean_audible | master_index, facts, check, findings, clean_audible | Snapshot owns aggregates, check publishes ordered failures |
@@ -100,19 +148,19 @@ calls still require a single compilation unit.
 
 ## Size and evidence
 
-The crate has 3,081 lines of audio K including the generated math
-expansion. The two examples and replay add 47 lines including fixture
-literals. The differential harness has 220 K, 932 Rust, 254 Python,
-49 shell and 22 JavaScript lines. The adapter has 1,598 Rust, 120
-Python and 22 shell lines. The top-level check adds 58 lines and the
-Clang wrapper 7. Generated ABI files, vendor copies and all harness and
-adapter code are excluded from ported source totals.
+By newline count there are 3,136 lines of audio K, including the math
+expansion. The examples, replay and fixture literals add 47 lines. The
+differential harness contains 2,905 K, 1,091 Rust, 419 Python, 83 shell
+and 22 JavaScript lines. The adapter contains 1,646 Rust, 132 Python and
+21 shell lines. The top-level check adds 56 lines and the Clang wrapper
+six. Generated ABI files, vendor copies, tests and scaffolding are
+excluded from ported source totals.
 
 All 12 sources and both examples are complete under the caller-lent
 storage convention. Ten test files are replayed. All 24 rows have
-rung 3 evidence. The unchanged Cargo tests and the detailed traces
-run natively. Three-arm and Wasm checks use bounded vectors. The
-96,000-frame streams run on native and Wasm. Pilot cannot replay
+rung 3 evidence across 10,199 Rust lines by wc -l. The unchanged Cargo
+tests and the detailed traces run natively. Three-arm and Wasm checks use
+bounded vectors. The 96,000-frame streams run on native and Wasm. Pilot cannot replay
 each full stream in one test. The verifier reports one precondition
 violation on a direct call to a private core helper. See research.md
 for the input and the production-path regression.

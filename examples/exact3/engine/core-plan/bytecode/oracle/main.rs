@@ -1,3 +1,4 @@
+mod tables {include!("adapter/tables.rs");}
 extern crate alloc;
 use exact_core_plan::{clipboard_identity, direct, vocab, DISPLAY_TOGGLE, GUARD_CALLS, OPTIONAL_DISPLAY, PAGINATED};
 use exact_plan::{Opcode, Operand};
