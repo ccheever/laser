@@ -10,18 +10,25 @@ import json
 import os
 import re
 import shutil
-import tomllib
+import subprocess
 
 source = Path(os.environ["RUST_TREE"])
 root = Path(os.environ["TMPDIR"]) / "integrated"
 shutil.copytree(source, root, symlinks=True)
 game = root / "game"
 manifest = game / "Cargo.toml"
-workspace = tomllib.loads(manifest.read_text())["workspace"]
-members = {}
-for path in workspace["members"]:
-    cargo = game / path / "Cargo.toml"
-    members[tomllib.loads(cargo.read_text())["package"]["name"]] = path
+# Use the game's pinned Bun (the audit Mac ships Python 3.9).
+read_graph = """
+import {readFileSync} from "node:fs";
+const read = path => Bun.TOML.parse(readFileSync(path,"utf8"));
+const paths = read("Cargo.toml").workspace.members;
+const crates = paths.map(p => [p, read(p+"/Cargo.toml")]);
+console.log(JSON.stringify([crates, read("Cargo.lock").package]));
+"""
+crates, packages = json.loads(subprocess.check_output(
+    [os.environ.get("BUN") or "bun", "-e", read_graph], cwd=game))
+members = {pkg["package"]["name"]: path for path, pkg in crates}
+manifests = dict(crates)
 
 roots = {"exact-game-core", "exact-game-camera"}
 todo = list(roots)
@@ -35,10 +42,11 @@ while todo:
     if name not in roots:
         text = re.sub(r"(?ms)^\[(?:target\.[^\n]*\.)?dev-dependencies\]\n.*?(?=^\[|\Z)", "", text)
         cargo.write_text(text)
-    package = tomllib.loads(text)
+    package = manifests[members[name]]
     assert package["package"]["name"] == name
     deps[name] = {dep for group in [package, *package.get("target", {}).values()]
                   for kind in ("dependencies", "dev-dependencies", "build-dependencies")
+                  if name in roots or kind != "dev-dependencies"
                   for dep in group.get(kind, {})}
     todo.extend(deps[name] & members.keys())
 
@@ -46,7 +54,6 @@ paths = sorted(members[name] for name in deps)
 manifest.write_text(re.sub(r"(?m)^members = .*", "members = " + json.dumps(paths), manifest.read_text()))
 lock = game / "Cargo.lock"
 header, *blocks = lock.read_text().split("[[package]]\n")
-packages = tomllib.loads(lock.read_text())["package"]
 assert len(blocks) == len(packages)
 index = {}
 for package, block in zip(packages, blocks):
