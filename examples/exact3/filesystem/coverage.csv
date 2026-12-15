@@ -1,7 +1,7 @@
 rust_path,rust_lines,status,k_paths,evidence,notes
-filesystem/src/directory.rs,396,untouched,,,Unix backend
+filesystem/src/directory.rs,396,partial,directory.lsrk tests.lsrk,laser test,Write and lock pending. Host executes syscalls
 filesystem/src/directory_windows.rs,632,untouched,,,NT backend
-filesystem/src/lib.rs,46,untouched,,,Kind and visitor
-filesystem/src/main.rs,543,partial,guard.lsrk,oracle/slice.sh,Only put spelling guard in K
+filesystem/src/lib.rs,46,partial,directory.lsrk,laser verify,Kind only. Visitor pending
+filesystem/src/main.rs,543,partial,guard.lsrk bytes.lsrk codec.lsrk json.lsrk,oracle/slice.sh tests.lsrk,CLI effects and operations pending
 filesystem/src/tests.rs,692,partial,guard_tests.lsrk,oracle/slice.sh,Case variants only
 filesystem/src/windows_tests.rs,373,untouched,,,13 Windows tests
