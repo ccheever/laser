@@ -206,3 +206,11 @@ Running the benchmark originally removed the staged replay file because
 both modes used one assembly directory. The benchmark now stages its
 assembly under a separate subdirectory. The compiled archive matched
 the corresponding replay archive byte for byte.
+
+The adapter traced six ordinary publication tests, two browser exports
+and four Rust evaluator fixtures. Each of the 12 tests in the original
+publication file passed. Both controls with no source recorded the K
+no-source branch. The direct literal comparison recorded a Count parse.
+The 12 names and result counts are under the app-data, browser-fixtures
+and rust-fixtures entries of rung3. These establish replay only. The
+checks still use Rust for settlement and document publication.

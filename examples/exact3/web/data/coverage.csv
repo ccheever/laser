@@ -1,7 +1,7 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 web/src/app_data.rs,402,src,partial,1,count.lsrk entry.lsrk fold.lsrk,Count and resource reads and bytecode remap. Rust owns builder and page key rebuild
 web/src/app_data_esm.rs,1330,src,partial,1,esm.lsrk wire.lsrk runtime.lsrk arguments.lsrk assets.lsrk selection.lsrk,Rules edits hashing argument emission and runtime. Rust owns OXC import graph and tool driver
-web/src/app_data_publication_tests.rs,522,test,untouched,0,,All cases exercised in the linked suite. Source-free controls have no proven data call
+web/src/app_data_publication_tests.rs,522,test,replayed,1,entry.lsrk count.lsrk,All 12 tests with traced K calls including source-free controls and optional evaluator fixtures
 web/src/app_data_rust.rs,153,src,partial,1,protocol.lsrk,Tool routing and success frame. Rust handles process transport and diagnostic objects
 web/src/app_data_rust_plan.rs,414,src,partial,1,entry.lsrk evaluate.lsrk fold.lsrk,Selection request cache and order checks. Rust owns settlement and value conformance
 web/src/app_data_tests.rs,428,test,untouched,0,,Linked suite includes browser fixture. Live-reply rejection remains in another group
