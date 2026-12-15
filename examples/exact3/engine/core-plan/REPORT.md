@@ -10,7 +10,7 @@ and mutable arena loans still require a join. See BLOCKERS.md.
 ## Coverage
 
 All 115 paths remain in their original groups. The lead owns index
-and session, 1,409 and 1,161 production K lines respectively. All twenty
+and session, 1,514 and 1,161 production K lines respectively. All twenty
 other groups can start from the published interfaces and linked slices.
 Eight collaborator directories have landed through aa1a78cb3. The
 lead answered their notes without changing the shared layout. All
@@ -29,7 +29,7 @@ Run `python3 -B oracle/ledger.py --all` for all physical counts at the pin.
 The Rust line totals include the unported portions of every partial
 file. The K index owns its tree, keys, generations, edit journal,
 window calculations, previews, anchors and work counts. The caller can interleave sparse preview loans over a
-read-only tree. Host preview handles, test-only accounting across owners, some other
+read-only tree. Native handles now support those same loans. Test-only accounting across owners, some other
 refusal charges and allocation refusal parity remain open.
 The session owner stores clocks, attachments, modal order, command
 and journal queues, host frames and dense or sparse root tables. K can stage direct
@@ -43,17 +43,17 @@ layout turns still use Rust. See the two group READMEs.
 | Check | Result | Scope |
 |---|---|---|
 | Index scalars | 1/1 and Node | 54 Rust vectors |
-| Index owner | 24/24 | 1,541 operations in 22 traces plus two private tests |
-| Native index surface | 51 membership operations and two refused replacements matched | Original indexed, splice, resize and anchor observations |
+| Index owner | 25/25 | 1,541 operations in 22 traces plus three private tests |
+| Native index surface | 51 membership operations, 12 preview edits and two refused replacements matched | Original indexed, splice, resize and anchor observations |
 | Session owner | 52/52 | 1,281 operations in 36 traces plus 16 private tests |
 | Session portable subset | Node passed | 74 launch and modal cases |
 | Native session adapter | 1,281/1,281 stock operations matched | Mounted plan, batch commands, timers, geometry, names, write sites and numeric actions |
-| Joined graph | 9/9 | All ten landed groups, through the overflow anchor changes |
+| Joined graph | 9/9 | All ten landed groups, through the end-buffer change |
 | Repository gate | Passed | 22/22 budget tests, issue checks and 1,673 references in 271 LLP documents |
 
-Lean certified 488/1,010 sites on the index trace, 972/1,557 on the
-session trace and 4,629/9,149 on the joined helpers. The join predates
-the end-buffer change. Focused replay evidence is separate from the
+Lean certified 543/1,087 sites on the index trace, 972/1,557 on the
+session trace and 4,629/9,151 on the joined helpers. The join predates
+the native preview pool. Focused replay evidence is separate from the
 older full evidence. Seven targeted mutations for replacement and
 splice work and four more for the end buffers and resize failed as expected. The earlier 1,059-call command slice
 caught all 87 seeded mutations. The new mounted harness observed 17

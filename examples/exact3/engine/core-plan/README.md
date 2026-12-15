@@ -94,9 +94,9 @@ clears the pending table.
 
 `index/owner.lsrk` exports CpSizeIndex. One host session slot creates,
 owns and releases all nodes, key bytes, generations, journal preimages and
-segment storage. Send operation 0 once before use. The joined implementation
-has the same entry point, cp_index_message, for K callers with private
-storage. See oracle/trace.py for source order. The names in the public
+segment storage, plus a pool of sparse preview trees. Send operation 0 once before use. The joined implementation
+uses cp_index_message for K callers with private storage and
+cp_index_host for callers sharing a preview pool. See oracle/trace.py for source order. The names in the public
 inventory are the logical operations. Use the entries below to invoke them.
 The owner dispatches `send(op, key, ends, edit msg)`. The first nine u64
 words of msg transport arguments and results, with raw f64 bits, 0xffffffff
@@ -124,6 +124,7 @@ disarm or rollback. The caller rolls back an armed turn on refusal.
 | 33–35 | window_led, indexed segment of last window, raw tree projection |
 | 36 and order | required bytes and key count, copy a snapshot into caller-owned bytes and ends |
 | 42 | replace_keys_indexed with key bytes and explicit position pairs |
+| 43–46 | open a preview, set a row height, read its raw total, release it |
 | format_error | required byte count, write IndexError text only when space suffices |
 
 The window shorthand supplies the viewport as both leads to operation
@@ -142,7 +143,7 @@ It exposes the subset used by this workspace's tests. The stock crate
 continues to supply the remaining plan and session behavior.
 
 Scaffolding counts exclude TSV vectors and generated bindings. The
-root oracle has 2,661 lines and the index Rust adapter has 423. The
+root oracle has 2,765 lines and the index Rust adapter has 465. The
 session oracle has 2,421 lines and its adapter has 489 lines of Rust
 and 255 lines of Python. Shell launchers are separate. These counts
 earn no source coverage.

@@ -155,3 +155,18 @@ fn cp_index_message(edit s: CpIndexState, edit saved: CpIndexState, edit nodes: 
 	if op==13 or op==15 or op==16 or op==33: msg[8]=s.visits
 	msg[9]=s.entries
 	return status
+
+// The native owner enforces the same exclusive-write rule as a K
+// caller borrowing the source arenas for the duration of a preview.
+fn cp_index_host(edit s: CpIndexState, edit saved: CpIndexState, edit nodes: Arena[CpIndexNode], edit bytes: Arena[u8], edit undo: Arena[CpIndexUndo], edit ranges: Arena[u64], edit pool: CpPreviewPool, edit view: Arena[CpIndexPreview], op: u32, key: Slice[u8], ends: Slice[u32], edit msg: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if msg.len!=10: return 8
+	msg[9]=0
+	if op>=43 and op<=46:
+		s.entries=0
+		let status=cp_preview_request(edit s:, nodes:, edit pool:, edit view:, op:, edit msg:)
+		msg[9]=s.entries
+		return status
+	if pool.live!=0:
+		if op<=9 or (op>=20 and op<=26) or op==29 or op==42: return 8
+	return cp_index_message(edit s:, edit saved:, edit nodes:, edit bytes:, edit undo:, edit ranges:, op:, key:, ends:, edit msg:)

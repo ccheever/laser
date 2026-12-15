@@ -640,3 +640,29 @@ the three runners. Lean checked 488/1,010 sites. The native wrapper
 replayed 51 membership operations and two anchor overflow observations.
 The four targeted changes to duplicate flattening, resize flattening,
 the root read and the checkpoint charge each caused a test failure.
+
+## Native height preview lifetime
+
+The original op 27 borrowed a complete edit list for one answer. A
+native HeightPreview can now keep a separate sparse overlay across
+calls. One K pool holds all the preview headers and paths. The slot in
+the token's low word identifies a header. A reserved marker
+distinguishes a header from a branch, even if a leaf's height bits
+coincide with a token. Generation exhaustion refuses a new handle.
+The host entry point prevents mutation while any preview is live.
+
+Reservation walks the free list without overwriting its links, then
+extends the arena if needed. Refusal restores the free head and drops
+any extension. Publication links the complete path only after all
+slots are available. Closing a loan walks its edited nodes with a
+bounded stack and returns them to the free list. The pool retains its
+peak capacity for reuse until the owner closes.
+
+The four-slot test forces two headers to compete for a three-node
+path. It checks the failed edit, releases one loan, retries the other
+and reuses the slots. It checks a stale generation, a duplicate close
+and the mutation guard. The Rust harness sends all twelve interleaved
+edits from parallel_previews through generated bindings. It compares
+both totals, the unchanged source and entry deltas after every edit,
+then drops both borrows and reopens a loan. The focused run passed
+25/25 with 543/1,087 Lean approvals.

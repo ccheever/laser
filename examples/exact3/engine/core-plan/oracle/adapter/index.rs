@@ -421,3 +421,45 @@ impl SizeIndex {
         format!("{rows:?} {state:?} {tree:?}")
     }
 }
+
+// A borrow keeps the source alive and read-only. K owns all changed
+// nodes and validates the handle on each call.
+pub(crate) struct HeightPreview<'a> {
+    index: &'a SizeIndex,
+    handle: u64,
+}
+
+impl SizeIndex {
+    pub(crate) fn preview_heights(&self) -> HeightPreview<'_> {
+        HeightPreview {
+            index: self,
+            handle: self.call(43, 0)[0],
+        }
+    }
+}
+
+impl HeightPreview<'_> {
+    pub(crate) fn set_height(&mut self, position: usize, height: f64) {
+        let mut msg = word(self.handle);
+        msg[1] = number(position);
+        msg[2] = height.to_bits();
+        self.index.send(44, &[], &[], msg).unwrap();
+    }
+
+    pub fn total_height(&self) -> f64 {
+        f64::from_bits(self.index.call(45, self.handle)[0])
+    }
+}
+
+impl Drop for HeightPreview<'_> {
+    fn drop(&mut self) {
+        let result = self
+            .index
+            .owner
+            .borrow_mut()
+            .send(0, 46, &[], &[], &mut word(self.handle));
+        if !std::thread::panicking() {
+            assert_eq!(result.expect("K preview release trapped"), 0);
+        }
+    }
+}

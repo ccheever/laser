@@ -54,6 +54,7 @@ fn main() {
     }
     assert!(cases > 0);
     println!("{cases} refused replacements matched");
+    println!("{} interleaved previews matched", replay_previews());
     let membership = ["indexed", "indexed_overflow", "refused_ends"].map(replay_membership);
     assert!(membership.iter().all(|n| *n != 0));
     println!(
@@ -173,5 +174,49 @@ fn replay_membership(trace: &str) -> usize {
         }
         cases += 1;
     }
+    cases
+}
+
+fn replay_previews() -> usize {
+    let mut lines = include_str!("vectors.tsv")
+        .lines()
+        .filter(|line| line.starts_with("trace\tparallel_previews\t"))
+        .map(|line| line.split('\t').collect::<Vec<_>>());
+    let launch = lines.next().unwrap();
+    let mut index = SizeIndex::new(f64::from_bits(numbers(launch[5])[0])).unwrap();
+    let replace = lines.next().unwrap();
+    let data: Vec<u8> = replace[3]
+        .as_bytes()
+        .chunks_exact(2)
+        .map(|pair| u8::from_str_radix(core::str::from_utf8(pair).unwrap(), 16).unwrap())
+        .collect();
+    index
+        .replace_keys(keys(&data, &numbers(replace[4]), 1), None)
+        .unwrap();
+    let mut views = [index.preview_heights(), index.preview_heights()];
+    let mut cases = 0;
+    for row in lines {
+        let args = numbers(row[5]);
+        let id = row[2].parse::<usize>().unwrap() - 38;
+        let before = work::entries();
+        views[id].set_height(args[0] as usize, f64::from_bits(args[1]));
+        let observed = [
+            views[0].total_height().to_bits(),
+            views[1].total_height().to_bits(),
+            index.total_height().to_bits(),
+            work::entries() - before,
+        ];
+        assert_eq!(observed.as_slice(), numbers(row[7]));
+        cases += 1;
+    }
+    drop(views);
+    assert!(cases > 0);
+    // New previews must see the unchanged tree even after slot reuse.
+    let mut again = index.preview_heights();
+    assert_eq!(again.total_height(), index.total_height());
+    again.set_height(0, 0.);
+    drop(again);
+    index.push_back(Rc::from("new")).unwrap();
+    assert!(index.pop_back().unwrap());
     cases
 }

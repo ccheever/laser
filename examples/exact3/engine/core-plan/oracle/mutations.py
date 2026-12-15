@@ -46,7 +46,7 @@ EDITS={
     'tree_visits':('msg[8]=s.visits','msg[8]=0'),
     'negative_zero':('if height==0.0: msg[3]=0','if height==0.0: msg[3]=msg[3]'),
     'read_work':('s.entries+=1\n\treturn nodes.at(s.start+at)','s.entries+=2\n\treturn nodes.at(s.start+at)'),
-    'work_output':('msg[9]=s.entries','msg[9]=0'),
+    'work_output':('msg[9]=s.entries\n\treturn status','msg[9]=0\n\treturn status'),
     'keyed_token':('if row.measured==s.epoch: msg[3]=1','if row.measured==s.epoch: msg[3]=0'),
     'keyed_measure':('if op==29: return cp_index_measure','if op==29 and at!=CP_MISS: return cp_index_measure'),
     'order':('ends[i]=offset','ends[i]=0'),
@@ -122,4 +122,12 @@ EDITS.update({
     "ends_resize": ("s.entries=next.entries\n\t\ts.front=0", "s.entries=next.entries\n\t\ts.front=1"),
     "resize_root": ("next.entries+=1+as_u64(n)*2", "next.entries+=as_u64(n)*2"),
     "resize_whole": ("s.entries+=copied", "s.entries+=0"),
+})
+
+EDITS.update({
+    "loan_token": ("or header.bits!=msg[0]", "or false"),
+    "loan_borrow": ("if pool.live!=0:", "if false:"),
+    "loan_reclaim": ("if at!=handle and node.right!=CP_MISS:", "if false:"),
+    "loan_root": ("if status==0: view[handle].left=pool.root", "if status==0: view[handle].left=CP_MISS"),
+    "loan_exhaustion": ("if pool.generation==CP_MISS: return 7", "if pool.generation==CP_MISS: return 6"),
 })

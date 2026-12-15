@@ -56,6 +56,10 @@ Rollback an armed turn on refusal. A trap invalidates the owner.
 | 35 | Raw node number | Sum and minimum epoch for testing |
 | 36 | None | Total live key bytes and number of keys |
 | 42 | UTF-8 bytes and pairs of exclusive byte end and target position | Indexed replacement in target order, without retargeting an anchor |
+| 43 | None | Native preview token |
+| 44 | Token, row position, height bits | Replace one preview leaf |
+| 45 | Token | Raw root bits, without gap adjustment |
+| 46 | Token | Release preview and all edited paths |
 
 Use read_key after 12 or order after 36 with caller storage for the
 reported sizes. Order returns concatenated key bytes and exclusive u32
@@ -78,6 +82,22 @@ the index. A refused edit leaves the preview and source unchanged.
 The host batch interface (27) uses a single temporary arena. It never
 overwrites the live tree. Test frames 38 and 39 drive two separate
 previews against the same source.
+
+For a native caller use operations 43–46 via send. The token belongs
+to its owner. Keep its full 64 bits and release it once. Each token
+holds a separate sparse tree in a shared pool. While any token is live
+the owner refuses changes to the source with status 8. Other reads and
+preview operations can interleave. A stale token or missing row also
+returns 8. A path allocation failure returns 6 and leaves the previous
+preview intact. Failure to allocate a new generation returns 7.
+Closing the owner frees the pool. Releasing an individual token makes
+its slots reusable. The Rust wrapper holds a source borrow and sends
+46 when dropped.
+
+Same-source callers wanting these handles can use cp_index_host with
+an additional CpPreviewPool from cp_preview_empty and an initially
+empty Arena[CpIndexPreview] after the segment arena. Keep using that
+entry point for all calls while a handle is live.
 
 Word 8 reports node visits for operations 13, 15, 16 and 33. This
 per-call count includes branches pruned in positive range collection.
