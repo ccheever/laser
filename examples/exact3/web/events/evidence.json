@@ -3,18 +3,19 @@
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
   "rung1": {
+    "base": "$LANE_ROOT/laser/examples/exact3/web/events/vendor/base: 6 files match 006, copied 0",
     "native64": {
-      "approved": 336,
-      "residual": 93
+      "approved": 642,
+      "residual": 198
     },
     "wasm32": {
-      "approved": 336,
-      "residual": 93
+      "approved": 642,
+      "residual": 198
     }
   },
   "rung2": {
     "ok": true,
-    "passed": 1110,
+    "passed": 1793,
     "failed": 0,
     "pilot_fuel": 200000000,
     "fuel_exhausted": 0,
@@ -24,26 +25,197 @@
       "pilot"
     ],
     "failures": [],
-    "elapsed_ms": 3789.821,
-    "vectors": 1108,
-    "wasm": 1110,
-    "refused": [
-      "if kind==0: return 3 "
+    "elapsed_ms": 19552.936,
+    "vectors": 1769,
+    "wasm": 1793,
+    "binding_bypasses_refused": [
+      "web_commands_browser",
+      "web_commands_call",
+      "web_commands_emit",
+      "web_commands_enabled",
+      "web_commands_helper",
+      "web_commands_ordered",
+      "web_commands_transactional",
+      "web_commands_turn",
+      "web_events_argument",
+      "web_events_click",
+      "web_events_control",
+      "web_events_extended",
+      "web_events_field",
+      "web_events_haptic",
+      "web_events_install",
+      "web_events_keyboard",
+      "web_events_lower",
+      "web_events_press_rows",
+      "web_events_replace",
+      "web_events_retirement",
+      "web_events_row",
+      "web_events_runtime",
+      "web_events_shortcuts",
+      "web_events_stylesheet",
+      "web_events_text",
+      "web_events_tooltip",
+      "web_focus_emit"
     ],
-    "rust_reproduced": true
+    "generated": {
+      "rounds_per_entry": 1000000,
+      "bypass_refused": [
+        "web_events_replace",
+        "web_commands_target",
+        "web_commands_path",
+        "web_focus_row"
+      ]
+    },
+    "rust_reproduced": true,
+    "mutations": {
+      "arguments.lsrk": {
+        "seeded": 40,
+        "refused": 37,
+        "equivalent": 3,
+        "unresolved": []
+      },
+      "bytes.lsrk": {
+        "seeded": 16,
+        "refused": 16,
+        "equivalent": 0,
+        "unresolved": []
+      },
+      "commands.lsrk": {
+        "seeded": 40,
+        "refused": 40,
+        "equivalent": 0,
+        "unresolved": []
+      },
+      "destructive.lsrk": {
+        "seeded": 40,
+        "refused": 40,
+        "equivalent": 0,
+        "unresolved": []
+      },
+      "edits.lsrk": {
+        "seeded": 40,
+        "refused": 38,
+        "equivalent": 2,
+        "unresolved": []
+      },
+      "encoding.lsrk": {
+        "seeded": 40,
+        "refused": 39,
+        "equivalent": 1,
+        "unresolved": []
+      },
+      "events.lsrk": {
+        "seeded": 40,
+        "refused": 40,
+        "equivalent": 0,
+        "unresolved": []
+      },
+      "focus.lsrk": {
+        "seeded": 40,
+        "refused": 40,
+        "equivalent": 0,
+        "unresolved": []
+      },
+      "policy.lsrk": {
+        "seeded": 40,
+        "refused": 40,
+        "equivalent": 0,
+        "unresolved": []
+      },
+      "press_haptic.lsrk": {
+        "seeded": 40,
+        "refused": 40,
+        "equivalent": 0,
+        "unresolved": []
+      },
+      "press_rows.lsrk": {
+        "seeded": 40,
+        "refused": 40,
+        "equivalent": 0,
+        "unresolved": []
+      },
+      "runtime.lsrk": {
+        "seeded": 40,
+        "refused": 40,
+        "equivalent": 0,
+        "unresolved": []
+      },
+      "scheme.lsrk": {
+        "seeded": 40,
+        "refused": 39,
+        "equivalent": 1,
+        "unresolved": []
+      },
+      "selection.lsrk": {
+        "seeded": 40,
+        "refused": 40,
+        "equivalent": 0,
+        "unresolved": []
+      },
+      "shortcuts.lsrk": {
+        "seeded": 40,
+        "refused": 39,
+        "equivalent": 1,
+        "unresolved": []
+      },
+      "tooltip.lsrk": {
+        "seeded": 40,
+        "refused": 40,
+        "equivalent": 0,
+        "unresolved": []
+      }
+    },
+    "audit": "oracle/audit.sh"
   },
   "rung3": {},
   "commands": [
     "rustc --version",
+    "rustc --version",
     "python3 ../../base/refresh.py vendor/base",
-    "$LASER test $TMPDIR/replay.lsrk --json --pilot-fuel 200000000",
-    "$LASER verify $TMPDIR/webevents.lsrk --lean --target=native64 --json",
-    "$LASER verify $TMPDIR/webevents.lsrk --lean --target=wasm32 --json",
-    "$LASER build $TMPDIR/webevents.lsrk --lean --release --emit-abi $TMPDIR --static-lib $TMPDIR/libwebevents.a",
-    "$LASER build $TMPDIR/replay.lsrk --lean --release --target=wasm32 -o $TMPDIR/replay.wasm",
-    "node oracle/wasm.mjs $TMPDIR/replay.wasm",
-    "$LASER test $TMPDIR/replay.lsrk --json --pilot-fuel 200000000",
+    "$LASER test $TMPDIR/proof/replay.lsrk --json --pilot-fuel 200000000",
+    "$LASER verify $TMPDIR/proof/webevents.lsrk --lean --target=native64 --json",
+    "$LASER verify $TMPDIR/proof/webevents.lsrk --lean --target=wasm32 --json",
+    "$LASER build $TMPDIR/proof/webevents.lsrk --lean --release --emit-abi $TMPDIR/proof --static-lib $TMPDIR/proof/libwebevents.a",
+    "$LASER build $TMPDIR/proof/replay.lsrk --lean --release --target=wasm32 -o $TMPDIR/proof/replay.wasm",
+    "node oracle/wasm.mjs $TMPDIR/proof/replay.wasm",
+    "rustc --edition=2021 -O $TMPDIR/proof/probes.rs -L $TMPDIR/proof -lstatic=webevents -o $TMPDIR/proof/probes",
+    "$TMPDIR/proof/probes",
+    "env SKIP_BINDING=web_events_row $TMPDIR/proof/probes",
+    "env SKIP_BINDING=web_events_lower $TMPDIR/proof/probes",
+    "env SKIP_BINDING=web_events_text $TMPDIR/proof/probes",
+    "env SKIP_BINDING=web_events_field $TMPDIR/proof/probes",
+    "env SKIP_BINDING=web_events_extended $TMPDIR/proof/probes",
+    "env SKIP_BINDING=web_events_control $TMPDIR/proof/probes",
+    "env SKIP_BINDING=web_events_keyboard $TMPDIR/proof/probes",
+    "env SKIP_BINDING=web_events_argument $TMPDIR/proof/probes",
+    "env SKIP_BINDING=web_events_replace $TMPDIR/proof/probes",
+    "env SKIP_BINDING=web_events_retirement $TMPDIR/proof/probes",
+    "env SKIP_BINDING=web_events_click $TMPDIR/proof/probes",
+    "env SKIP_BINDING=web_events_runtime $TMPDIR/proof/probes",
+    "env SKIP_BINDING=web_commands_emit $TMPDIR/proof/probes",
+    "env SKIP_BINDING=web_commands_enabled $TMPDIR/proof/probes",
+    "env SKIP_BINDING=web_commands_browser $TMPDIR/proof/probes",
+    "env SKIP_BINDING=web_commands_transactional $TMPDIR/proof/probes",
+    "env SKIP_BINDING=web_commands_turn $TMPDIR/proof/probes",
+    "env SKIP_BINDING=web_commands_ordered $TMPDIR/proof/probes",
+    "env SKIP_BINDING=web_commands_helper $TMPDIR/proof/probes",
+    "env SKIP_BINDING=web_commands_call $TMPDIR/proof/probes",
+    "env SKIP_BINDING=web_events_press_rows $TMPDIR/proof/probes",
+    "env SKIP_BINDING=web_events_tooltip $TMPDIR/proof/probes",
+    "env SKIP_BINDING=web_events_shortcuts $TMPDIR/proof/probes",
+    "env SKIP_BINDING=web_focus_emit $TMPDIR/proof/probes",
+    "env SKIP_BINDING=web_events_install $TMPDIR/proof/probes",
+    "env SKIP_BINDING=web_events_haptic $TMPDIR/proof/probes",
+    "env SKIP_BINDING=web_events_stylesheet $TMPDIR/proof/probes",
+    "rustc --edition=2021 -O $TMPDIR/proof/generated.rs --extern serde_json=$CARGO_TARGET_DIR/debug/build/serde_json/44d21a1b722b70e5/out/libserde_json-44d21a1b722b70e5.rlib @$TMPDIR/proof/deps.rsp -L $TMPDIR/proof -lstatic=webevents -o $TMPDIR/proof/generated",
+    "$TMPDIR/proof/generated",
+    "env EVENT_SKIP=web_events_replace $TMPDIR/proof/generated",
+    "env EVENT_SKIP=web_commands_target $TMPDIR/proof/generated",
+    "env EVENT_SKIP=web_commands_path $TMPDIR/proof/generated",
+    "env EVENT_SKIP=web_focus_row $TMPDIR/proof/generated",
+    "rustc --version",
     "cargo test --offline --locked -p exact-static-web --lib -- --exact event_oracle::harvest_web_events"
   ],
+  "source_sha256": "a00557c165cad8bbda21759dfc220999dd43ddb1f8e29b6d4a943c1eda6ffbe9",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)"
 }

@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
-events.lsrk	8	1	==	!=	refused	1	if kind==0: return 3 // press
-events.lsrk	9	1	kind==1	false	refused	0	if kind==1: return 513 // change
-events.lsrk	11	1	kind==3	true	refused	1	if kind==3: return 1 // focus
-events.lsrk	15	1	kind==7	true	refused	1	if kind==7: return 1 // load
-events.lsrk	22	1	kind==14	true	refused	1	if kind==14: return 658689 // heightrelease
-events.lsrk	28	1	==	!=	refused	1	if kind==20: return 1 // loadedmetadata
-events.lsrk	31	1	kind==23	true	refused	1	if kind==23: return 1 // play
-events.lsrk	33	1	kind==25	false	refused	1	if kind==25: return 1 // pause
-events.lsrk	34	1	kind==26	false	refused	1	if kind==26: return 1 // ended
-events.lsrk	36	1	==	!=	refused	1	if kind==28: return 1 // seeking
-events.lsrk	38	1	kind==30	true	refused	1	if kind==30: return 1 // ratechange
-events.lsrk	39	1	kind==31	true	refused	1	if kind==31: return 1 // volumechange
-events.lsrk	39	1	kind==31	false	refused	1	if kind==31: return 1 // volumechange
-events.lsrk	44	1	==	!=	refused	1	if kind==38: return 1 // cancel
-events.lsrk	44	1	kind==38	true	refused	1	if kind==38: return 1 // cancel
-events.lsrk	52	1	==	!=	refused	1	if kind==58: return 1281 // keyup
-events.lsrk	55	1	==	!=	refused	0	if kind==61: return 1 // focusin
-events.lsrk	61	1	kind==91	false	refused	1	if kind==91: return 720897 // pancancel
+events.lsrk	11	1	kind==3	false	refused	1	if kind==3: return 1 // focus
+events.lsrk	16	1	kind==8	true	refused	2	if kind==8: return 6145 // message
+events.lsrk	20	1	kind==12	false	refused	2	if kind==12: return 263937 // scroll
+events.lsrk	23	1	kind==15	true	refused	1	if kind==15: return 790529 // transformgeometry
+events.lsrk	27	1	kind==19	true	refused	1	if kind==19: return 393217 // reachend
+events.lsrk	44	1	kind==38	true	refused	2	if kind==38: return 1 // cancel
+events.lsrk	46	1	kind==40	true	refused	2	if kind==40: return 199169 // pointerdown
+events.lsrk	47	1	kind==41	false	refused	1	if kind==41: return 199169 // pointerup
+events.lsrk	48	1	kind==42	false	refused	1	if kind==42: return 199169 // pointermove
+events.lsrk	52	1	==	!=	refused	2	if kind==58: return 1281 // keyup
+events.lsrk	57	1	==	!=	refused	1	if kind==63: return 1 // close
 events.lsrk	75	1	==	!=	refused	1	if kind==60: return web_events_copy(s: b"intersect needs a row inside an admitted windowed list", edit dst:)
-events.lsrk	79	1	kind==3	true	refused	1	if kind==3: return web_events_copy(s: b"focus", edit dst:)
-events.lsrk	79	1	==	!=	refused	1	if kind==3: return web_events_copy(s: b"focus", edit dst:)
-events.lsrk	82	1	kind==6	false	refused	1	if kind==6: return web_events_copy(s: b"submit", edit dst:)
-events.lsrk	85	1	==	!=	refused	0	if kind==9: return web_events_copy(s: b"contextmenu", edit dst:)
-events.lsrk	92	1	kind==16	true	refused	1	if kind==16: return web_events_copy(s: b"transformrelease", edit dst:)
-events.lsrk	96	1	==	!=	refused	0	if kind==20: return web_events_copy(s: b"loadedmetadata", edit dst:)
-events.lsrk	99	1	kind==23	true	refused	0	if kind==23: return web_events_copy(s: b"play", edit dst:)
-events.lsrk	104	1	kind==28	false	refused	0	if kind==28: return web_events_copy(s: b"seeking", edit dst:)
-events.lsrk	107	1	kind==31	false	refused	1	if kind==31: return web_events_copy(s: b"volumechange", edit dst:)
-events.lsrk	109	1	==	!=	refused	1	if kind==33: return web_events_copy(s: b"canplay", edit dst:)
-events.lsrk	110	1	kind==34	false	refused	1	if kind==34: return web_events_copy(s: b"pan", edit dst:)
-events.lsrk	118	1	kind==42	true	refused	1	if kind==42: return web_events_copy(s: b"pointermove", edit dst:)
-events.lsrk	119	1	kind==43	false	refused	1	if kind==43: return web_events_copy(s: b"copy needs its own web delivery mechanism", edit dst:)
-events.lsrk	122	1	kind==46	false	refused	1	if kind==46: return web_events_copy(s: b"selectionchange needs its own web delivery mechanism", edit dst:)
-events.lsrk	132	1	kind==56	false	refused	1	if kind==56: return web_events_copy(s: b"stop needs its own web delivery mechanism", edit dst:)
-events.lsrk	136	1	kind==60	true	refused	0	if kind==60: return web_events_copy(s: b"intersect", edit dst:)
-events.lsrk	137	1	==	!=	refused	1	if kind==61: return web_events_copy(s: b"focusin", edit dst:)
-events.lsrk	144	1	==	!=	refused	0	if kind==68: return web_events_copy(s: b"dragenter needs its own web delivery mechanism", edit dst:)
-events.lsrk	147	1	kind==71	true	refused	1	if kind==71: return web_events_copy(s: b"navigatesuccess needs its own web delivery mechanism", edit dst:)
-events.lsrk	154	1	kind==78	false	refused	0	if kind==78: return web_events_copy(s: b"enterpictureinpicture needs its own web delivery mechanism", edit dst:)
-events.lsrk	160	1	kind==84	false	refused	1	if kind==84: return web_events_copy(s: b"scrolldragend needs its own web delivery mechanism", edit dst:)
+events.lsrk	76	1	kind==0	false	refused	1	if kind==0: return web_events_copy(s: b"click", edit dst:)
+events.lsrk	78	1	==	!=	refused	1	if kind==2: return web_events_copy(s: b"pointerenter", edit dst:)
+events.lsrk	79	1	==	!=	refused	2	if kind==3: return web_events_copy(s: b"focus", edit dst:)
+events.lsrk	82	1	kind==6	false	refused	2	if kind==6: return web_events_copy(s: b"submit", edit dst:)
+events.lsrk	86	1	kind==10	false	refused	2	if kind==10: return web_events_copy(s: b"dblclick", edit dst:)
+events.lsrk	87	1	kind==11	false	refused	2	if kind==11: return web_events_copy(s: b"swiperight", edit dst:)
+events.lsrk	89	1	kind==13	true	refused	1	if kind==13: return web_events_copy(s: b"navigate", edit dst:)
+events.lsrk	94	1	==	!=	refused	1	if kind==18: return web_events_copy(s: b"reachstart", edit dst:)
+events.lsrk	94	1	kind==18	false	refused	1	if kind==18: return web_events_copy(s: b"reachstart", edit dst:)
+events.lsrk	103	1	kind==27	false	refused	2	if kind==27: return web_events_copy(s: b"waiting", edit dst:)
+events.lsrk	105	1	==	!=	refused	1	if kind==29: return web_events_copy(s: b"seeked", edit dst:)
+events.lsrk	114	1	==	!=	refused	1	if kind==38: return web_events_copy(s: b"cancel", edit dst:)
+events.lsrk	118	1	kind==42	false	refused	2	if kind==42: return web_events_copy(s: b"pointermove", edit dst:)
+events.lsrk	122	1	kind==46	true	refused	1	if kind==46: return web_events_copy(s: b"selectionchange needs its own web delivery mechanism", edit dst:)
+events.lsrk	134	1	kind==58	false	refused	1	if kind==58: return web_events_copy(s: b"keyup", edit dst:)
+events.lsrk	156	1	kind==80	false	refused	4	if kind==80: return web_events_copy(s: b"pictureinpictureerror needs its own web delivery mechanism", edit dst:)
+events.lsrk	162	1	kind==86	false	refused	1	if kind==86: return web_events_copy(s: b"longpress", edit dst:)
+events.lsrk	166	1	kind==90	false	refused	1	if kind==90: return web_events_copy(s: b"dragover needs a web drag source", edit dst:)
+events.lsrk	178	1	!=	==	refused	1	if carried!=1 and carried!=2: return carried
+events.lsrk	193	1	and	or	refused	1	return kind==9 and params>args
+events.lsrk	199	1	counts[i]>1	false	refused	2	if counts[i]>1: return true
+events.lsrk	205	1	true	false	refused	1	if web_events_multiple(counts): return true
+events.lsrk	208	1	==	!=	refused	2	if k==6 or k==48 or k==50 or k==40 or k==41 or k==42: return true
+events.lsrk	209	1	false	true	refused	1	return false
+events.lsrk	222	1	kinds[i]==kind	true	refused	1	if kinds[i]==kind: return true
+events.lsrk	223	1	false	true	refused	2	return false
+events.lsrk	228	1	!=	==	refused	1	return text_input!=0 and web_events_has(kinds:, kind: 6)
+events.lsrk	241	1	==	!=	refused	2	return dataset==1 and declared==1

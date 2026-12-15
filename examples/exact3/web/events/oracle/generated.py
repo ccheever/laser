@@ -17,8 +17,9 @@ def generated(root, work, run):
     debug=Path(os.environ['CARGO_TARGET_DIR'])/'debug'
     paths=sorted({f.parent for f in debug.glob('build/*/*/out/*.rlib')} | {debug/'deps'})
     serde=next(f for p in paths for f in p.glob('libserde_json-*.rlib'))
-    run('rustc','--edition=2021','-O',work/'generated.rs','--extern','serde_json='+str(serde),
-        *['-Ldependency='+str(p) for p in paths],'-L',work,'-lstatic=webevents','-o',work/'generated')
+    (work/'deps.rsp').write_text(''.join('-Ldependency='+str(p)+'\n' for p in paths))
+    run('rustc' ,'--edition=2021','-O',work/'generated.rs','--extern','serde_json='+str(serde),
+        '@'+str(work/'deps.rsp'),'-L',work,'-lstatic=webevents','-o',work/'generated')
     os.environ.pop('EVENT_SKIP',None)
     rounds=int(run(work/'generated'))
     assert rounds>=1000000

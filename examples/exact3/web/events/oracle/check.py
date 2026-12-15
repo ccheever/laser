@@ -1,4 +1,4 @@
-import os, sys, json, shutil, platform, subprocess, shlex, re
+import hashlib, os, sys, json, shutil, platform, subprocess, shlex, re
 from pathlib import Path as P
 
 env = os.environ
@@ -7,6 +7,17 @@ laser = env['LASER']
 report = dict(host=platform.platform(), rust_pin=env['EXACT3_PIN'], compiler_pin=env['K_PIN'],
               rung1={}, rung2={}, rung3={}, commands=[])
 mode = sys.argv[1] if len(sys.argv)>1 else 'check'
+if mode=='proof':
+    work=work/'proof'
+    work.mkdir(exist_ok=True)
+if mode not in ('prepare','test','proof','bench','harvest','check','quick','linked','integration','report','mutations','differential','controls'):
+    sys.exit('unknown check '+mode)
+
+def fingerprint():
+    files=sorted([*P('.').glob('*.lsrk'),*P('vendor').rglob('*.lsrk'),P('../types.lsrk'),
+                  *P('oracle/adapter').glob('*.rs'),P('oracle/vectors.jsonl')])
+    return hashlib.sha256(b''.join(p.read_bytes() for p in files)).hexdigest()
+report['source_sha256']=fingerprint()
 
 def clean(s):
     for key in ('LASER','RUST_TREE','TMPDIR','CARGO_TARGET_DIR','LANE_ROOT','HOME'):
@@ -38,13 +49,10 @@ def harvest():
         path=src/(name+'.rs')
         if not path.exists() or path.read_text()!=code: path.write_text(code)
     env['EVENT_VECTORS']=str(work/'actual.jsonl')
-    run('cargo','test','--offline','--locked','-p','exact-static-web','--lib','--',
+    (work/'actual.jsonl').unlink(missing_ok=True)
+    output=run('cargo','test','--offline','--locked','-p','exact-static-web','--lib','--',
         '--exact','event_oracle::harvest_web_events',cwd=tree)
-    assert (work/'actual.jsonl').stat().st_size
-
-if mode=='harvest':
-    harvest()
-    sys.exit()
+    assert '1 passed' in output and (work/'actual.jsonl').stat().st_size
 
 def literal(s):
     return 'b"'+''.join(chr(c) if 32<=c<127 and c not in (34,92) else f'\\x{c:02x}' for c in s.encode())+'"'
@@ -105,11 +113,42 @@ def stage():
 
 def check():
     report['rustc']=run('rustc','--version').strip()
-    if mode in ('quick','integration'):
+    root=P(env['RUST_TREE']) if 'RUST_TREE' in env else None
+    if mode in ('quick','integration','linked'):
+        if mode=='linked': assert (work/'webevents.lsrk').read_text()==stage()
         from integrate import integration
         return integration(work,P(env['RUST_TREE']),run,report,clean,mode)
     vectors=P('oracle/vectors.jsonl')
-    if mode=='check': run('python3','../../base/refresh.py','vendor/base')
+    if mode=='controls':
+        from integrate import compare_runs
+        return compare_runs(work,root,report,clean)
+    if mode in ('report','differential'):
+        parts=['proof','harvest']
+        if mode=='report':parts.append('integration')
+        for name in parts:
+            part=json.loads(P(name+'.json').read_text())
+            for key in ('host','rust_pin','compiler_pin','source_sha256','rustc'): assert part[key]==report[key],key
+            report['commands']+=part['commands']
+            for key in ('rung1','rung2','rung3'):report[key].update(part[key])
+            for key in ('controls','calls'):
+                if key in part:report[key]=part[key]
+        return conclude()
+    if mode=='harvest':
+        harvest()
+        assert (work/'actual.jsonl').read_bytes()==vectors.read_bytes()
+        report['rung2']['rust_reproduced']=True
+        return
+    if mode=='mutations':
+        run('oracle/audit.sh')
+        return conclude()
+    if mode in ('proof','check'):
+        refresh=run('python3','../../base/refresh.py','vendor/base')
+        print(refresh,flush=True)
+        report['rung1']['base']=clean(refresh.splitlines()[-1])
+        loc=P('vendor/web_events_location.lsrk').read_bytes()
+        for part in ('store','url'):
+            orig=P('vendor/location/events_location_'+part+'.lsrk').read_bytes()
+            assert orig in loc
     body=stage()
     if mode=='bench':
         from bench import bench
@@ -142,18 +181,33 @@ def check():
     count=int(run('node','oracle/wasm.mjs',work/'replay.wasm'))
     assert count==result['passed']
     report['rung2']['wasm']=count
-    refused=[]
-    for before,after in [('if kind==0: return 3 ','if kind==0: return 1 ')]:
-        assert body.count(before)==1
-        replay.write_text(body.replace(before,after)+tests)
-        mutant=json.loads(run(*args,fail=True))
-        assert mutant['failed'] and not mutant['ok']
-        refused.append(before)
-    report['rung2']['refused']=refused
+    replay.write_text(body+tests)
+    from probes import probes
+    report['rung2']['binding_bypasses_refused']=probes(work,run)
     if mode=='check':
         harvest()
         assert (work/'actual.jsonl').read_bytes()==vectors.read_bytes()
         report['rung2']['rust_reproduced']=True
+    from generated import generated
+    report['rung2']['generated']=generated(root,work,run)
+    if mode=='check':
+        run('oracle/audit.sh')
+        from integrate import integration
+        try:
+            integration(work,root,run,report,clean,mode)
+        finally:
+            conclude()
+
+def conclude():
+    from status import mutations
+    summary=mutations()
+    report['rung2']['mutations']=summary
+    report['rung2']['audit']='oracle/audit.sh'
+    assert all(row['refused'] and not row['unresolved'] for row in summary.values())
+    if mode=='mutations':return
+    assert report['rung2']['rust_reproduced']
+    failed=[k for k,v in report['rung3'].items() if v['exit']]
+    if failed:raise RuntimeError('Integration failed '+str(failed))
 
 try:
     check()
@@ -161,5 +215,6 @@ except Exception as e:
     report['error']=clean(str(e) or repr(e))
     raise
 finally:
-    if mode=='check':
-        P('evidence.json').write_text(json.dumps(report,indent=2)+'\n')
+    if mode in ('proof','harvest','report','check','differential'):
+        out=mode if mode in ('proof','harvest') else 'evidence'
+        P(out+'.json').write_text(json.dumps(report,indent=2)+'\n')

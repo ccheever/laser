@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+selection.lsrk	5	1	base_validate(name)!=as_u64(name.len)	true	refused	1	if base_validate(name)!=as_u64(name.len): return 0xffffffff
+selection.lsrk	11	1	name.len==9 and name.eq_at(0,b"showModal")	false	refused	1	if name.len==9 and name.eq_at(0,b"showModal"): return 6
+selection.lsrk	29	1	==	!=	refused	1	return not (tag==1 or tag==2 or tag==12 or tag==6 or tag==7 or tag==11 or tag==10)
+selection.lsrk	29	1	not	(removed)	refused	1	return not (tag==1 or tag==2 or tag==12 or tag==6 or tag==7 or tag==11 or tag==10)
+selection.lsrk	29	1	or	and	refused	1	return not (tag==1 or tag==2 or tag==12 or tag==6 or tag==7 or tag==11 or tag==10)
+selection.lsrk	43	1	tag==3	false	refused	1	if tag==3: return 16384
+selection.lsrk	46	1	!=	==	refused	1	if module_cmd!=0: return 1025
+selection.lsrk	46	1	module_cmd!=0	false	refused	1	if module_cmd!=0: return 1025
+selection.lsrk	48	1	tag==7	true	refused	1	if tag==7: return 7
+selection.lsrk	48	1	==	!=	refused	1	if tag==7: return 7
+selection.lsrk	49	1	==	!=	refused	2	if tag==8: return 17
+selection.lsrk	51	1	tag==10	true	refused	2	if tag==10: return 81
+selection.lsrk	51	1	tag==10	false	refused	1	if tag==10: return 81
+selection.lsrk	53	1	tag==12	false	refused	1	if tag==12: return 4097
+selection.lsrk	53	1	==	!=	refused	1	if tag==12: return 4097
+selection.lsrk	60	1	and	or	refused	1	if close!=0 or (shows!=0 and stores!=0): return 8
+selection.lsrk	60	1	or	and	refused	1	if close!=0 or (shows!=0 and stores!=0): return 8
+selection.lsrk	65	1	or	and	refused	2	return web_events_keyboard(kind) and (record_arg!=0 or event_cmd!=0)
+selection.lsrk	65	1	!=	==	refused	4	return web_events_keyboard(kind) and (record_arg!=0 or event_cmd!=0)
+selection.lsrk	88	1	and	or	refused	1	return (bits&2)!=0 and handlers!=0 and repeated!=0 and dialog!=0
+selection.lsrk	101	1	tag==1	false	refused	1	if tag==1:
+selection.lsrk	107	1	tag==5	true	refused	1	if tag==5: return tag
+selection.lsrk	111	1	module_result==0	true	refused	1	if module_result==0: return 30
+selection.lsrk	114	1	==	!=	refused	1	if (tag==13 or tag==14) and argc==0:
+selection.lsrk	115	1	web_events_keyboard(event) or event==9	false	refused	1	if web_events_keyboard(event) or event==9: return tag
+selection.lsrk	115	1	web_events_keyboard(event) or event==9	true	refused	1	if web_events_keyboard(event) or event==9: return tag
+selection.lsrk	117	1	tag==10 and argc==4	false	refused	1	if tag==10 and argc==4: return tag
+selection.lsrk	118	1	tag==8 or tag==9	true	refused	3	if tag==8 or tag==9:
+selection.lsrk	118	1	==	!=	refused	1	if tag==8 or tag==9:
+selection.lsrk	123	1	argc>1	false	refused	1	if argc>1: return 26
+selection.lsrk	123	1	>	>=	refused	2	if argc>1: return 26
+selection.lsrk	125	1	not	(removed)	refused	1	if not web_commands_dialog(tag): return 27
+selection.lsrk	179	1	op==13 or op==14	true	refused	1	else if op==13 or op==14:
+selection.lsrk	179	1	or	and	refused	1	else if op==13 or op==14:
+selection.lsrk	179	1	op==13 or op==14	false	refused	1	else if op==13 or op==14:
+selection.lsrk	183	1	op==10	false	refused	1	else if op==10:
+selection.lsrk	193	1	op==8 or op==9	true	refused	1	else if op==8 or op==9:
+selection.lsrk	193	1	==	!=	refused	2	else if op==8 or op==9:
+selection.lsrk	209	1	op==6 or op==7	false	refused	1	else if op==6 or op==7:
+selection.lsrk	210	1	scoped==0 and ordered==0	false	refused	1	if scoped==0 and ordered==0:

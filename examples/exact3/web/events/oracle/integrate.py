@@ -9,7 +9,12 @@ def install(work,root,run):
     (tree/"target").mkdir(exist_ok=True)
     src=tree/'web/src'
     base=root/'web/src'
-    os.environ['BINDINGS']=str(work/'webevents.rs')
+    bindings=(work/'webevents.rs').read_text()
+    observed,n=re.subn(r'(pub fn (web_\w+)\(.*?\) -> Result<\w+, LaserError> \{)',
+        lambda m:m[1]+'crate::record_event_call("'+m[2]+'");',bindings)
+    assert n
+    (work/'observed.rs').write_text(observed+'\n'+P('oracle/observe.rs').read_text())
+    os.environ['BINDINGS']=str(work/'observed.rs')
     os.environ['EVENT_LIB_DIR']=str(work)
     run('rustc','--edition=2021','--crate-type=rlib','--crate-name','event_bindings','-O',
         adapter/'lib.rs','-L',work,'-lstatic=webevents','-o',work/'libevent_bindings.rlib')
@@ -31,8 +36,14 @@ def install(work,root,run):
     return tree
 
 def integration(work,root,run,report,clean,mode):
+    from status import totals
     tree=install(work,root,run)
+    for name in ('tests/events','tests/draft','tests/dynamic_controls','tests/dialog_commands','src/dialog_popover_tests'):
+        path='web/'+name+'.rs'
+        assert (tree/path).read_bytes()==(root/path).read_bytes()
+    assert (root/'web/src/commands.rs').read_text().split('#[path = "dialog_popover_tests.rs"]')[1] in (tree/'web/src/commands.rs').read_text()
     env=os.environ.copy()
+    env["CARGO_TARGET_DIR"]=str(work/"linked-build")
     env['EXACT_ROOT_PUBLICATIONS']=str(tree/'web/tests/control-differential/published-release.json')
     env['NODE_OPTIONS']='--require="'+str(P('../oracle/tempdir.cjs').resolve())+'"'
     failures=[]
@@ -41,18 +52,26 @@ def integration(work,root,run,report,clean,mode):
         print(label,cmd,flush=True)
         report['commands'].append(' '.join(cmd))
         log=work/(label+'.log')
+        trace=work/('calls-'+label)
+        if label in ('assigned','dialogs'):
+            if trace.exists():shutil.rmtree(trace)
+            trace.mkdir()
+            env['EVENT_CALLS']=str(trace)
         with log.open('w') as f:
             result=subprocess.run(cmd,cwd=tree,stdout=f,stderr=subprocess.STDOUT,env=env)
         text=log.read_text()
-        counts=[0,0,0]
-        for block in re.split(r'(?m)(?=^ +(?:Running [^\n]+\.rs \(|Doc-tests ))',text):
-            matches=re.findall(r'(?m)^test result: \w+\. (\d+) passed; (\d+) failed; (\d+) ignored',block)
-            if matches:counts=[x+int(y) for x,y in zip(counts,matches[-1])]
-        row=dict(zip(['passed','failed','ignored'],counts))
+        row=totals(text)
+        if env.pop('EVENT_CALLS',None):
+            calls={}
+            for path in sorted(trace.iterdir()):
+                for line in path.read_text().splitlines():
+                    case,fn=line.split('\t')
+                    calls.setdefault(case,set()).add(fn)
+            report.setdefault('calls',{})[label]={k:sorted(calls[k]) for k in sorted(calls)}
         row['exit']=result.returncode
         report['rung3'][label]=row
         print(label,row,flush=True)
-        if result.returncode or not counts[0]:
+        if result.returncode or not row['passed']:
             failures.append(label)
             path=P('oracle/failures')/(label+'.txt')
             detail=re.sub(r'(?m)^test .* \.\.\. (?:ok|ignored.*)\n','',clean(text))
@@ -60,12 +79,44 @@ def integration(work,root,run,report,clean,mode):
             row['output']=str(path)
     web='exact-static-web'
     selected=['--test','events','--test','draft','--test','dialog_commands','--test','dynamic_controls']
-    if mode=='quick':
-        cargo('assigned',web,selected+['--','--include-ignored'])
-        cargo('dialogs',web,['--lib','commands::'])
-    else:
+    if mode!='quick':
         cargo('dependent','exact-web-routes-check',[])
+    if mode not in ('quick','linked'):
         cargo('web',web,[])
         cargo('hourly',web,selected+['--','--ignored'])
+    cargo('assigned',web,selected+['--','--include-ignored'])
+    cargo('dialogs',web,['--lib','commands::','--','--include-ignored'])
+    if mode=='linked':
+        P('linked.json').write_text(json.dumps(report,indent=2)+chr(10))
+        if failures:raise RuntimeError('Linked tests failed '+str(failures))
+        return
     P('integration.json').write_text(json.dumps(report,indent=2)+'\n')
+    if mode!='quick':
+        from controls import controls
+        controls(root,work,report,clean)
+        P('integration.json').write_text(json.dumps(report,indent=2)+'\n')
     if failures:raise RuntimeError('Integration failed '+str(failures))
+
+def compare_runs(work,root,report,clean):
+    """Consolidate a complete web run and an isolated dependent retest."""
+    from status import totals
+    from controls import controls
+    old=json.loads(P('integration.json').read_text())
+    fresh=json.loads(P('linked.json').read_text())
+    for name in ('rust_pin','compiler_pin','rustc','host'):
+        assert fresh[name]==old[name]==report[name]
+    assert fresh['source_sha256']==report['source_sha256']
+    for path in adapter.glob('*.rs'):
+        if path.stem!='lib':assert path.read_bytes() in (work/'linked/web/src'/path.name).read_bytes()
+    for part,labels in [(old,['web','hourly']),(fresh,['dependent','assigned','dialogs'])]:
+        for label in labels:
+            text=(work/(label+'.log')).read_text()
+            row=part['rung3'][label]
+            assert all(row[k]==v for k,v in totals(text).items())
+            report['rung3'][label]=row
+        report['commands']+=[s for s in part['commands'] if s not in report['commands']]
+    report['calls']=fresh['calls']
+    controls(root,work,report,clean)
+    P('integration.json').write_text(json.dumps(report,indent=2)+chr(10))
+    if any(row['exit'] for row in report['rung3'].values()):
+        raise RuntimeError('Integration remains red')
