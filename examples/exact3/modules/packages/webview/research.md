@@ -27,3 +27,19 @@ including randomized ASCII case, termination and empty input. Five
 mutations failed. Lean retained 49 of 120 sites. The first Wasm link
 failed with "posix_spawn failed: No such file or directory". Clang
 requests a versioned wasm-ld. A scratch symlink to rust-lld resolved it.
+
+## Artifact controls
+
+260 comparisons passed per arm and on Wasm. The first-occurrence CSP
+mask, Unicode whitespace, bracket and port handling, crash paths,
+unsafe Android settings and resize clock all have differential cases.
+34 edits failed the oracle. The public controller still uses Rust
+collections to project the caller's writable fields. A policy decision
+is a K result, including the next event count and f32 height bits.
+
+The initial 100,000 four-URL batches took a median 13,989,496 ns in
+Rust and 63,123,124 ns in K. Process RSS medians were 2,367,488 and
+2,342,912 bytes. K revalidates UTF-8 on each call and returns a code.
+The Rust caller already has str and error values allocate. This small
+sample is inconclusive for deployment and shows a regression in time.
+See oracle/baseline.json for all pairs.
