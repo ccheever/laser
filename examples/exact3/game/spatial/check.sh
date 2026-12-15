@@ -18,10 +18,12 @@ if [[ ${1:-} == bench ]]; then driver=bench; fi
 (cd "$LANE_ROOT/rust/game"; rustc --edition 2021 -O -C overflow-checks=yes "${deps[@]}" "$here/oracle/$driver.rs" -L "native=$dir" -l static=spatial -o "$dir/$driver")
 if [[ $driver == bench ]]; then /usr/bin/time -l "$dir/bench"; exit; fi
 "$dir/main" "$dir/vectors" | tee "$dir/oracle.log"
+source oracle/examples.sh
+source oracle/large.sh
 python3 oracle/replay.py "$dir/vectors" queries >"$dir/vectors.lsrk"
 cat oracle/graph.lsrk >"$dir/graph-test.lsrk"
 python3 oracle/replay.py "$dir/vectors" graph >>"$dir/graph-test.lsrk"
-# Split disjoint worlds between two workers. A third replays the script.
+# Split disjoint worlds between two workers. Two more replay the script.
 for part in 0 1; do
   cat "$src" oracle/replay.lsrk >"$dir/group$part.lsrk"
   if [[ $part == 0 ]]; then cat "$dir/graph-test.lsrk" >>"$dir/group$part.lsrk"; fi
@@ -35,7 +37,11 @@ failed=0
 for pid in "${workers[@]}"; do wait "$pid" || failed=1; done
 cat "$dir/group0.log" "$dir/group1.log" | tee "$dir/replay.log"
 if [[ $failed != 0 ]]; then exit 1; fi
-bash -eu -o pipefail oracle/portable.sh
-bash -eu -o pipefail oracle/mutations.sh
+bash -eu -o pipefail oracle/extra.sh &
+supplement=$!
+status=0
+bash -eu -o pipefail oracle/portable.sh && bash -eu -o pipefail oracle/mutations.sh || status=1
+wait "$supplement" || status=1
+if [[ $status != 0 ]]; then exit 1; fi
 bash -eu -o pipefail oracle/integrate.sh 2>&1 | tee "$dir/integration.log"
 python3 oracle/evidence.py "$dir"

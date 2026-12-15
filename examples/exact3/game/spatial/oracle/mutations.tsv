@@ -13,3 +13,6 @@ overlap.lsrk	if edge.a==id or edge.b==id: continue	if edge.a==id and edge.b==id:
 cells.lsrk	return dense.at(as_u32(at))	return 0
 world.lsrk	if row.id==id: return at	if row.id!=id: return at
 components.lsrk	if offsets: offset=c.offset	if not offsets: offset=c.offset
+digest.lsrk	return gd_digest(data: words)	return gd_digest(data: words)^1
+examples.lsrk	let three: f32=0.3	let three: f32=0.35
+examples.lsrk	b>1.1 or l>1.1	b>1.5 or l>1.5

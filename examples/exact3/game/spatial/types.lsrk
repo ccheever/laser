@@ -161,3 +161,11 @@ record SpaceColumns:
 	x: SpacePoint3
 	y: SpacePoint3
 	z: SpacePoint3
+
+record SpaceReading:
+	base: f64
+	last: f64
+	base_ratio: f64
+	last_ratio: f64
+	slower: bool
+	found: bool

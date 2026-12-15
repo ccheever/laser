@@ -34,6 +34,12 @@ e['rungs']['2']['commands'].append('bash oracle/digest.sh')
 e['rungs']['2']['script']=dict(ticks=parity('ticks.log'),hash=parity('hash.log'),inputs=read('script.log').strip(),pinned_digest='0xb69420f927aa4289')
 w=json.loads(read('digest.json'))
 e['rungs']['1']['digest_wasm']=dict(checks=int(read('digest-wasm.log').split()[0]),approved=w['lean_approved'],total=w['lean_total'],residual=w['lean_total']-w['lean_approved'])
+e['rungs']['2']['commands']+=['bash oracle/extra.sh','source oracle/examples.sh']
+e['rungs']['2']['extra_cases']=counts('extra-harvest.log')
+e['rungs']['2']['extra_checks']=parity('extra.log')
+e['rungs']['1']['example_lean']=lean('examples')
+e['rungs']['2']['example_checks']=parity('example.log')
+e['native_only']={'commands':['source oracle/large.sh'],'rust_tests':counts('large-harvest.log'),'answers':read('large-native.log').splitlines()[0]}
 assert counts('integration.log')==188
 e['rungs']['3']={'commands':['bash oracle/integrate.sh','cargo test --offline --locked --no-fail-fast -p exact-game-spatial -p exact-game-steer','cargo run --release --offline --locked -p exact-game-spatial --example geometry'],
                  'scope':'shape and grid arithmetic only. Rust maintains the ECS, index and traversal in this adapter.',
