@@ -5,6 +5,6 @@ layout/api/examples/seeded_leaf_storage.rs,22,example,untouched,0,,txn group. Ru
 layout/api/examples/with_leaf.rs,18,example,untouched,0,,txn group. Rust owns the file.
 layout/api/src/incremental.rs,1224,src,untouched,0,shared.lsrk,txn group. Shared declarations only. Rust owns behavior.
 layout/api/src/incremental/revalidate.rs,448,src,untouched,0,,txn group. Rust owns the file.
-layout/api/src/incremental/rollback.rs,622,src,untouched,0,,txn group. Rust owns the file.
+layout/api/src/incremental/rollback.rs,622,src,partial,2,rollback.lsrk,End scheduling on repeated field edits. Tree restore and release queues still external.
 layout/api/tests/paid_by_use.rs,74,test,untouched,0,,txn group. Rust owns the file.
 layout/api/tests/style_forms.rs,354,test,untouched,0,,txn group. Rust owns the file.

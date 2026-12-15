@@ -1,0 +1,46 @@
+{
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "source_sha256": "f06cbb69d52f4744ff65470cc67d7f7dac31207039afc3e7e386f0285551fda8",
+  "rung1": {
+    "commands": [
+      "laser verify txn.lsrk --target={native64,wasm32} --lean --json",
+      "laser build txn.lsrk --target=native64 --release --lean --static-lib libtxn.a --emit-abi . --json",
+      "laser build txn.lsrk --target=wasm32 --release --lean -o txn.wasm --json"
+    ],
+    "native64": {
+      "approved": 454,
+      "total": 734,
+      "residual": 280
+    },
+    "wasm32": {
+      "approved": 454,
+      "total": 734,
+      "residual": 280
+    }
+  },
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "laser": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "rung2": {
+    "commands": [
+      "cargo build --offline --locked --release -p exact-layout (LTO off)",
+      "rustc --edition=2024 -Copt-level=3 -Cpanic=abort -Ccodegen-units=1 --extern exact_layout=... oracle/turns.rs -o turns",
+      "turns compared with oracle/turns.txt",
+      "laser test replay.lsrk --json",
+      "laser test seed.lsrk --json"
+    ],
+    "vectors": 138,
+    "tests": {
+      "ok": true,
+      "passed": 44,
+      "failed": 0,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "elapsed_ms": 1687.048
+    },
+    "mutations_rejected": 1
+  }
+}
