@@ -28,11 +28,12 @@ def replace(module,bindings):
     path.write_text(content)
 replace('params','names')
 path=lower/'params.rs'
-method=(adapter/'resolve.rs').read_text().replace('{','{\n        cl_ffi::trace_once!("params::Resolver::resolve");',1)
-text,n=re.subn(r'(?ms)^    pub fn resolve\(&self,.*?^    }',lambda _:method,path.read_text())
+replace('params','entries')
+method=(adapter/'resolve.rs').read_text()
+text,n=re.subn(r"(?ms)^pub struct Resolver<'a> .*?^impl<'a> Resolver<'a> .*?^}",lambda _:method,path.read_text())
 assert n==1
 path.write_text(text)
-replaced.append("params::Resolver::resolve")
+replaced.extend("params::Resolver::"+name for name in ["new","resolve","names_a_param","lines"])
 replace('params/rewrite','word')
 # Keep the Rust AST visitor and replace only the reachability computation.
 path=lower/'params/rewrite.rs'

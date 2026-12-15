@@ -1,0 +1,48 @@
+// One four-word record per entry in source order. Status 0 gives the
+// first line, 1 an unknown name, 3 ambiguity and 4 a duplicate. The
+// remaining words are declaration ordinal and two diagnostic byte ends.
+// An entry ordinal retains the original source coordinates in the AST.
+@export_abi
+pub fn cl_params_entries(data, entries: Slice[u8], slots: Slice[u32], edit rows: Slice[u32], edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if not cl_params_table(data) or not cl_params_table(entries): return 5
+  var pos: u32=0
+  var i: u32=0
+  var n: u32=0
+  var meta: FixedArray[u32,3]=fixed_new()
+  while pos<entries.len:
+    if rows.len-i<4: return 2
+    let line=cl_params_pair(data: entries, pos:)
+    pos=line.end
+    let name=entries.tail(line.key).take(line.value-line.key)
+    var code=cl_params_resolver_resolve(data:, slots:, name:, edit meta: meta.as_mut_slice(), edit dst: dst.tail_mut(n))
+    if code==2 or code==5: return code
+    let id=meta[0]
+    rows[i+1]=id
+    rows[i+2]=n
+    if code==0:
+      for j in 0..<i/4:
+        if rows[4*j+1]==id:
+          code=4
+          break
+    if code==3:
+      n=n+meta[1]
+    else if code!=0:
+      n=cl_put(edit dst:, pos: n, part: b"`")
+      n=cl_put(edit dst:, pos: n, part: name)
+      if code==1:
+        n=cl_put(edit dst:, pos: n, part: b"` in the design's `params` block names no param of this app, so its value applies to nothing: was its declaring file moved or renamed (a new identity, D15)?")
+      else:
+        var offset: u32=0
+        for k in 0..<id:
+          let before=cl_params_pair(data:, pos: offset)
+          offset=before.end
+        let original=cl_params_pair(data:, pos: offset)
+        n=cl_put(edit dst:, pos: n, part: b"`: the design's `params` block already gives `")
+        n=cl_put(edit dst:, pos: n, part: data.tail(original.key).take(original.value-original.key))
+        n=cl_put(edit dst:, pos: n, part: b"` a value; one line a param (its `when` lines under it)")
+      if n==CL_NONE: return 2
+    rows[i]=code
+    rows[i+3]=n
+    i=i+4
+  return 0

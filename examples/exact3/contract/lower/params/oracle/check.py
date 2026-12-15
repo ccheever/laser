@@ -5,7 +5,7 @@ import os, platform, subprocess, re, sys, json, hashlib, collections, shutil
 env = os.environ
 tree = Path(env['RUST_TREE']).resolve()
 target = Path(env['CARGO_TARGET_DIR']).resolve()
-work = target/'cl_params'
+work = target/('cl_params_'+sys.argv[1] if __name__=='__main__' and sys.argv[1:] else 'cl_params')
 work.mkdir(exist_ok=True, parents=True)
 env['TMPDIR']=str(work)
 laser=env['LASER']
@@ -32,17 +32,17 @@ def rust(name,*flags):
 def lit(s):
     return 'b"'+''.join(chr(b) if 32<=b<127 and b not in (34,92) else f'\\x{b:02x}' for b in bytes.fromhex(s))+'"'
 
-def replay(raw):
+def replay(raw,template=None):
     cases=collections.defaultdict(list)
     for line in raw.splitlines():
         tag,*vals=line.split('\t')
-        labels={'identity':'data _flag a b','tokens':'data msg want','filter':'data want','uses':'data s want','declared':'full kind attrs msg want','resolve':'data name _status _ordinal msg _known','warning':'s _count msg',
+        labels={'entries':'data entries want msg','identity':'data _flag a b','tokens':'data msg want','filter':'data want','uses':'data s want','declared':'full kind attrs msg want','resolve':'data name _status _ordinal msg _known','warning':'s _count msg',
                 'layout':'s supported msg','template':'data names _ok want','size':'_index value','scale':'s data value','px':'_bits value',
                 'range':'_present s _status want why','number':'_tag bits s _status want','shown':'s data value','collision':'data value want','rewrite':'s data value bad','names':'id p token full','motion':'s data _flags value want','found':'s _flags want','row':'s _yes','var':'s data _flags _status _quote value reason notes _owner whole _fb'}[tag].split()
         assert len(labels)==len(vals)
         args=', '.join(k.lstrip('_')+': '+(v if k.startswith('_') else lit(v)) for k,v in zip(labels,vals))
         cases[tag].append('  if not cl_params_test_'+tag+'('+args+'): return false\n')
-    body=(oracle/'replay.lsrk').read_text()
+    body=template if template is not None else (oracle/'replay.lsrk').read_text()
     for tag,group in cases.items():
         for i in range(0,len(group),8):
             body+=f'\npub fn test_cl_params_{tag}_{i}() -> bool:\n  facets no_gc, fuel\n'
@@ -97,7 +97,8 @@ if __name__=='__main__':
         sys.exit()
     evidence['rung1']=dict(commands=cmds,approved=approved,residual=total-approved)
     cmds=rust_commands
-    tests,counts=replay(raw)
+    template=(oracle/'replay.lsrk').read_text()
+    tests,counts=replay(raw,template)
     result=parity('parity',source+tests)
     print(result,flush=True)
     passed,total=map(int,re.search(r'(\d+)/(\d+) passed',result).groups())
@@ -110,6 +111,10 @@ if __name__=='__main__':
         adapter=subprocess.Popen(['python3','-B',oracle/'adapter/run.py'],cwd=work,stdout=log,stderr=subprocess.STDOUT)
     mutations=[('0x01000193','0x01000191'),('pos: n, part: param)\n','pos: n, part: b"x")\n')]
     mutations.extend([
+        ('meta[0]=slots[at+3]', 'meta[0]=slots[at+3]+1'),
+        ('if domain==3: continue', 'if domain==4: continue'),
+        ('if rows[4*j+1]==id:', 'if rows[4*j+1]!=id:'),
+        ("block names no param", "block names one param"),
         ('if present[i]==1:', 'if present[i]==0:'),
         ('rows[n+2]=at\n    at=at+token', 'rows[n+2]=at+1\n    at=at+token'),
         ('if cl_same(a: kind, b: b"duration")', 'if cl_same(a: kind, b: b"delay")'),
@@ -143,7 +148,7 @@ if __name__=='__main__':
     ])
     # A seed tests one behavior. Keep the original assertions and the
     # corresponding Rust vectors on all three engines.
-    groups='names names identity tokens filter filter filter uses declared declared declared resolve template warning layout collision shown found rewrite motion row var var var var scale scale scale px range number'.split()
+    groups='names names resolve resolve entries entries identity tokens filter filter filter uses declared declared declared resolve template warning layout collision shown found rewrite motion row var var var var scale scale scale px range number'.split()
     assert len(groups)==len(mutations)
     failures=[]
     for i,(before,after) in enumerate(mutations):
@@ -152,7 +157,7 @@ if __name__=='__main__':
         subset=''.join(line for line in raw.splitlines(True) if line.startswith(tag+'\t'))
         assert subset
         try:
-            parity('mut'+str(i),source.replace(before,after,1)+replay(subset)[0],True)
+            parity('mut'+str(i),source.replace(before,after,1)+replay(subset,template)[0],True)
         except SystemExit as err:
             failures.append(str(err))
             print(err,flush=True)

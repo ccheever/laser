@@ -134,6 +134,12 @@ fn cl_params_test_resolve(data, name: Slice[u8], status, ordinal: u32, msg: Slic
   var meta: FixedArray[u32,3]=fixed_new()
   let r=cl_params_resolve(data:, name:, edit meta: meta.as_mut_slice(), edit dst: dst.as_mut_slice())
   if r!=status or meta[0]!=ordinal or meta[2]!=known: return false
+  if meta[1]!=msg.len or not dst.as_slice().eq_at(0, msg): return false
+  var slots: FixedArray[u32,320]=fixed_new()
+  if cl_params_resolver_new(data:, edit slots: slots.as_mut_slice())!=0: return false
+  if cl_params_resolver_names_a_param(data:, slots: slots.as_slice(), name:)!=(known==1): return false
+  let result=cl_params_resolver_resolve(data:, slots: slots.as_slice(), name:, edit meta: meta.as_mut_slice(), edit dst: dst.as_mut_slice())
+  if result!=status or meta[0]!=ordinal or meta[2]!=known: return false
   return meta[1]==msg.len and dst.as_slice().eq_at(0, msg)
 
 fn cl_params_test_warning(s: Slice[u8], count: u32, msg: Slice[u8]) -> bool:
@@ -259,3 +265,26 @@ pub fn test_cl_params_token_capacity() -> bool:
   if cl_params_tokens(data: pair, edit rows: rows.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(21))!=CL_NONE: return false
   let count=cl_params_tokens(data: pair, edit rows: rows.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(22))
   return count==1 and rows[3]==19 and rows[4]==22
+
+fn cl_params_test_entries(data, entries, want, msg: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,2048]=fixed_new()
+  var rows: FixedArray[u32,64]=fixed_new()
+  var slots: FixedArray[u32,320]=fixed_new()
+  if cl_params_resolver_new(data:, edit slots: slots.as_mut_slice())!=0: return false
+  if cl_params_entries(data:, entries:, slots: slots.as_slice(), edit rows: rows.as_mut_slice(), edit dst: dst.as_mut_slice())!=0: return false
+  if not cl_params_test_words(words: rows.as_slice(), count: want.len/4, want:): return false
+  return dst.as_slice().eq_at(0, msg)
+
+pub fn test_cl_params_entries_failure() -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,32]=fixed_new()
+  var rows: FixedArray[u32,4]=fixed_new()
+  let entries=b"\x01\x00\x00\x00\x00\x00\x00\x00x"
+  var slots: FixedArray[u32,5]=fixed_new()
+  if cl_params_resolver_new(data: b"x", edit slots: slots.as_mut_slice())!=5: return false
+  if cl_params_resolver_new(data: entries, edit slots: slots.as_mut_slice().take_mut(4))!=2: return false
+  if cl_params_entries(data: b"x", entries: b"", slots: slots.as_slice(), edit rows: rows.as_mut_slice(), edit dst: dst.as_mut_slice())!=5: return false
+  if cl_params_entries(data: b"x", entries:, slots: slots.as_slice(), edit rows: rows.as_mut_slice(), edit dst: dst.as_mut_slice())!=5: return false
+  if cl_params_entries(data: b"", entries:, slots: slots.as_slice(), edit rows: rows.as_mut_slice().take_mut(3), edit dst: dst.as_mut_slice())!=2: return false
+  return cl_params_entries(data: b"", entries:, slots: slots.as_slice(), edit rows: rows.as_mut_slice(), edit dst: dst.as_mut_slice())==2
