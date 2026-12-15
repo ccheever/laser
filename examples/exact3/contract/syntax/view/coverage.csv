@@ -1,10 +1,10 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-contract/syntax/src/parser/anatomy.rs,41,src,partial,1,view/anatomy.lsrk view/base.lsrk view/entry.lsrk,Native differential passed. Pending three-arm replay and mutation checks.
-contract/syntax/src/parser/color_profile.rs,35,src,partial,1,view/color_profile.lsrk view/base.lsrk view/entry.lsrk,Native differential passed. Pending three-arm replay and mutation checks.
-contract/syntax/src/parser/decorations.rs,58,src,partial,1,view/decorations.lsrk view/base.lsrk view/entry.lsrk,Native differential passed. Pending three-arm replay and mutation checks.
-contract/syntax/src/parser/keyframes.rs,101,src,partial,1,view/keyframes.lsrk view/base.lsrk view/entry.lsrk,Native differential passed. Pending three-arm replay and mutation checks.
-contract/syntax/src/parser/parts.rs,94,src,partial,1,view/parts.lsrk view/base.lsrk view/entry.lsrk view/blocks.lsrk,Native differential passed. Pending three-arm replay and mutation checks.
-contract/syntax/src/parser/states.rs,120,src,partial,1,view/states.lsrk view/base.lsrk view/entry.lsrk view/blocks.lsrk,Native differential passed. Pending three-arm replay and mutation checks.
-contract/syntax/src/parser/theme.rs,52,src,partial,1,view/theme.lsrk view/base.lsrk view/entry.lsrk,Native differential passed. Pending three-arm replay and mutation checks.
-contract/syntax/src/parser/view.rs,504,src,partial,1,view/view.lsrk view/regions.lsrk view/extent.lsrk view/entry.lsrk,All region and element requests built. Extent parity. Adapter comparison passed.
-contract/syntax/src/parser/vnext_decls.rs,1229,src,partial,1,view/imports.lsrk view/members.lsrk view/entry.lsrk view/function.lsrk view/assertions.lsrk view/api.lsrk view/style.lsrk,All requests pass native differential and integrated tests. Three-arm replay pending.
+contract/syntax/src/parser/anatomy.rs,41,src,complete,3,view/anatomy.lsrk view/base.lsrk view/entry.lsrk,Part groups and ordered validation. Group adapter bypasses all nine modules.
+contract/syntax/src/parser/color_profile.rs,35,src,complete,3,view/color_profile.lsrk view/base.lsrk view/entry.lsrk,Profile names and duplicate checks. Group adapter bypasses all nine modules.
+contract/syntax/src/parser/decorations.rs,58,src,complete,3,view/decorations.lsrk view/base.lsrk view/entry.lsrk,Decoration and atom rows with a no-progress guard. Group adapter bypasses all nine modules.
+contract/syntax/src/parser/keyframes.rs,101,src,complete,3,view/keyframes.lsrk view/base.lsrk view/entry.lsrk,Selector offsets and constant rows. Group adapter bypasses all nine modules.
+contract/syntax/src/parser/parts.rs,94,src,complete,3,view/parts.lsrk view/base.lsrk view/entry.lsrk view/blocks.lsrk,Part validation and row remapping. Group adapter bypasses all nine modules.
+contract/syntax/src/parser/states.rs,120,src,complete,3,view/states.lsrk view/base.lsrk view/entry.lsrk view/blocks.lsrk,State validation and part combinations. Group adapter bypasses all nine modules.
+contract/syntax/src/parser/theme.rs,52,src,complete,3,view/theme.lsrk view/base.lsrk view/entry.lsrk,String entries and duplicate checks. Group adapter bypasses all nine modules.
+contract/syntax/src/parser/view.rs,504,src,complete,3,view/view.lsrk view/regions.lsrk view/extent.lsrk view/entry.lsrk view/base.lsrk,Elements and regions including match arms and extents. Group adapter bypasses all nine modules.
+contract/syntax/src/parser/vnext_decls.rs,1229,src,complete,3,view/imports.lsrk view/members.lsrk view/entry.lsrk view/function.lsrk view/assertions.lsrk view/api.lsrk view/style.lsrk view/base.lsrk,Declarations and lowering including queries and shared API rows. Group adapter bypasses all nine modules.

@@ -13,7 +13,7 @@
         "laser build joined.lsrk --release --lean --target=native64 --emit-abi abi --static-lib libview.a",
         "laser build joined.lsrk --release --lean --target=wasm32 --wasm-export laser_cs_view_end --wasm-export laser_cs_view_step --wasm-export laser_cs_view_probe"
       ],
-      "approved": 3133,
+      "approved": 3138,
       "residual": 1979,
       "builds": 2
     },
@@ -23,6 +23,7 @@
         "cargo build --offline --locked --release -p contract-syntax",
         "./vectors",
         "source oracle/compare.sh",
+        "python3 oracle/edges.py",
         "node oracle/wasm.js",
         "laser test tests.lsrk",
         "laser test requests.lsrk",
@@ -35,7 +36,28 @@
       "extent_vectors": 224,
       "harvested_raw": 13142,
       "extra_raw_and_cst": 447,
-      "three_arm_checks": 3905,
+      "additional_raw": 7737,
+      "rust_without_result": [
+        "memory allocation of 100663296 bytes failed",
+        "timeout after 1 second",
+        "timeout after 1 second",
+        "timeout after 1 second",
+        "timeout after 1 second",
+        "timeout after 1 second",
+        "timeout after 1 second",
+        "timeout after 1 second",
+        "timeout after 1 second",
+        "timeout after 1 second",
+        "timeout after 1 second",
+        "timeout after 1 second",
+        "timeout after 1 second",
+        "timeout after 1 second",
+        "timeout after 1 second",
+        "timeout after 1 second",
+        "timeout after 1 second",
+        "timeout after 1 second"
+      ],
+      "three_arm_checks": 3906,
       "wasm": [
         "224 wasm extents passed",
         "3886 wasm requests passed"
@@ -89,8 +111,8 @@
         },
         {
           "file": "base.lsrk",
-          "line": "109",
-          "was": "head.status!=CS_OK",
+          "line": "111",
+          "was": "name.status!=CS_OK",
           "became": "true"
         },
         {
@@ -218,7 +240,7 @@
     }
   },
   "sha256": {
-    "joined.lsrk": "34b9cb4be10f291f1eb1117b58b31f14d35dda3e1da0b9ed0b68ccdca6cdbe56",
+    "joined.lsrk": "cec62856cbff3bcd56aa6caea40b9e7ee0d048507f0ab8ea9c390abf7c3a7430",
     "extents.txt": "550b040c5d1a8ac9cce9b5c02637e599a4ba1991bb064d8cae1fad5b898cb242",
     "inputs.bin": "47548298b30fb502723735617ab944d7d2cbccfcaadfa4e2ec9e6f9f1821d8c7",
     "stock.out": "ddf41ecf925e3bd446046a4581eca2567012f11a5486299ae33f2d40693cb9f0",
