@@ -224,3 +224,49 @@ pub fn test_cl_col_path_merge() -> bool:
   if cl_col_paths(text: b"bacd", fields: fields.as_slice(), edit keys: keys.as_mut_slice(), edit idx: idx.as_mut_slice(), edit order: order.as_mut_slice())!=CL_NONE: return false
   fields[3]=2
   return cl_col_paths(text: b"bacd", fields: fields.as_slice(), edit keys: keys.as_mut_slice(), edit idx: idx.as_mut_slice(), edit order: order.as_mut_slice())==0
+
+pub fn test_cl_col_path_ranges() -> bool:
+  facets no_gc, fuel
+  var fields: FixedArray[u32,4]=fixed_new()
+  var keys: FixedArray[u32,4]=fixed_new()
+  var idx: FixedArray[u32,2]=fixed_new()
+  var order: FixedArray[u32,2]=fixed_new()
+  fields[1]=2
+  fields[2]=1
+  if cl_col_paths(text: b"/ab", fields: fields.as_slice(), edit keys: keys.as_mut_slice(), edit idx: idx.as_mut_slice(), edit order: order.as_mut_slice())!=CL_NONE: return false
+  if cl_col_paths(text: b"", fields: fields.as_slice().take(0), edit keys: keys.as_mut_slice(), edit idx: idx.as_mut_slice(), edit order: order.as_mut_slice())!=0: return false
+  if cl_col_graphql(b"/1") or cl_col_graphql(b"//") or cl_col_graphql(b""): return false
+  var row: FixedArray[u32,7]=fixed_new()
+  row[0]=1
+  row[3]=5
+  row[4]=2
+  if cl_col_served(source: 0, shape: 2, argc: 0, rows: row.as_slice(), text: b"")!=2: return false
+  if cl_col_served(source: 1, shape: 2, argc: 0, rows: row.as_slice(), text: b"")!=0: return false
+  row[2]=1
+  if cl_col_served(source: 1, shape: 2, argc: 0, rows: row.as_slice(), text: b"")!=4: return false
+  row[1]=1
+  return cl_col_served(source: 1, shape: 2, argc: 0, rows: row.as_slice(), text: b"")==3
+
+pub fn test_cl_col_window_state() -> bool:
+  facets no_gc, fuel
+  var state: FixedArray[u32,6]=fixed_new()
+  var estimates: FixedArray[u32,6]=fixed_new()
+  estimates[3]=1
+  estimates[4]=19
+  estimates[5]=20
+  if not cl_origin_list_pitch(edit state: state.as_mut_slice(), window: true, estimates: estimates.as_slice()): return false
+  if state[1]!=1 or state[2]!=19 or state[3]!=20: return false
+  if not cl_origin_list_pitch(edit state: state.as_mut_slice(), window: true, estimates: estimates.as_slice().take(0)): return false
+  if state[1]!=0: return false
+  var rows: FixedArray[u32,12]=fixed_new()
+  var key: FixedArray[u32,4]=fixed_new()
+  rows[6]=9
+  key[0]=9
+  if cl_origin_has_write(table: rows.as_slice(), at: key.as_slice())!=1: return false
+  key[0]=8
+  if cl_origin_has_write(table: rows.as_slice(), at: key.as_slice())!=CL_NONE: return false
+  var w: FixedArray[u64,9]=fixed_new()
+  var stack: FixedArray[u32,3]=fixed_new()
+  var slots: FixedArray[u32,3]=fixed_new()
+  key[0]=7
+  return cl_declare_origin(events: key.as_slice().take(2), spans: rows.as_slice(), writes: rows.as_slice().take(0), edit stack: stack.as_mut_slice(), edit slots: slots.as_mut_slice(), edit work: w.as_mut_slice())==5

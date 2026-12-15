@@ -178,7 +178,10 @@ pub fn cl_col_read_index(reads: Slice[u32], edit index: Slice[u32]) -> bool:
     index[i]=0
   for i in 0..<count:
     var slot=cl_col_read_hash(words: reads, p: i*4)%index.len
+    var probes: u32=0
     while index[slot]!=0:
+      if probes==index.len: return false
+      probes+=1
       if cl_col_equal_read(words: reads, p: (index[slot]-1)*4, at: reads, q: i*4): break
       slot+=1
       if slot==index.len: slot=0
