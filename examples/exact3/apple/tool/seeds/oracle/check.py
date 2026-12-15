@@ -1,7 +1,7 @@
 from pathlib import Path
 import ast, hashlib, json, lzma, os, platform, re, shutil, subprocess, sys
 from bootstrap import prepare, tree, w
-from bench import benchmark
+from bench import benchmark, prepare_benchmark
 from join import join
 from mutant import program
 from bypass import bypass
@@ -39,6 +39,10 @@ def build():
 def reference():
     if not tree.is_dir():
         shutil.copytree(rust,tree,symlinks=True,ignore=shutil.ignore_patterns('.git','target'))
+    # The source archive has no .git. The prebuilt stamp test enumerates
+    # cached and untracked inputs with git ls-files in the workspace.
+    if not (tree/'.git').exists():
+        subprocess.run(['git','init','--quiet'],cwd=tree,check=True)
     tool=tree/'apple/tool'
     assert not (rust/'apple/tool/build.rs').exists()
     for p in ['build.rs','src/build/wire.rs']:
@@ -87,8 +91,7 @@ def extended():
     names=bypass()
     save(w/'bypass.json',names)
     # Compile the checked-in original module on the same optimized path as the benchmark.
-    benchmark_project=w/'bench'
-    if not benchmark_project.exists(): benchmark(rust)
+    benchmark_project=prepare_benchmark(rust)
     shutil.copyfile('oracle/fuzz.rs',benchmark_project/'src/main.rs')
     shutil.copyfile('oracle/adapter/wire.rs',benchmark_project/'src/wire.rs')
     args=['cargo','rustc','--locked','--offline','--release','--manifest-path','bench/Cargo.toml',
@@ -100,12 +103,13 @@ def extended():
     return result
 
 def mutation_results():
-    original=dict(env)
+    original=env.get("SDKROOT")
     try:
         env.update(kenv)
         return mutations()
     finally:
-        env.update(original)
+        if original is None: env.pop("SDKROOT",None)
+        else: env["SDKROOT"]=original
 
 def main():
     proof=build()
@@ -122,6 +126,7 @@ def main():
     import local
     local.run()
     mutation_results()
+    save(w/'rust-ratchet.json',integration.reference_ratchet())
     integration.overlay()
     binaries=integration.binaries()
     save(w/'libraries.json',integration.libraries())

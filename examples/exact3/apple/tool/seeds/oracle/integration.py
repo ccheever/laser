@@ -15,26 +15,30 @@ def suite(cmd,env,name):
         result.update(dict(zip(['passed','failed','ignored','filtered'],map(int,results[-1]))))
     if not results or run.returncode:
         result['output']=data[-2600:].replace(str(w.parent),'$CARGO_TARGET_DIR')
+        result['failures']=[line for line in data.splitlines() if line.endswith(' ... FAILED')]
     print(result,flush=True)
     return result
 
 def environment():
     env=dict(os.environ,SEEDS_WORK=str(w),CLANG_MODULE_CACHE_PATH=str(w/'clang'),SWIFT_MODULECACHE_PATH=str(w/'swift'))
+    # Socket fixtures on macOS have a short sockaddr_un path budget.
+    if env.get('LANE_ROOT'):
+        env['TMPDIR']=str(Path(env['LANE_ROOT'])/'scratch')
     return env
 
 def wave_runs(binaries=None):
     env=environment()
     if platform.system()!='Darwin' or not shutil.which('xcrun'):
         return {'skip':'requires macOS, Xcode and iOS Simulator'}
-    sim=Path(os.environ.get('SEEDS_SIM',w/'sim'))
+    sim=w/'sim'
     sim.mkdir(exist_ok=True)
     waves.configure(w,env,sim)
     def ctl(*args):
         return subprocess.check_output(['xcrun','simctl','--set',sim,*args],text=True).strip()
     pin=json.loads((tree/'apple/tool/simulator-pin.json').read_text())
-    device=os.environ.get('SEEDS_OWN_DEVICE') or ctl('create','iPhone Seed Replay',pin['device_type'],pin['runtime'])
+    device=ctl('create','iPhone Seed Replay',pin['device_type'],pin['runtime'])
     try:
-        if not os.environ.get('SEEDS_OWN_DEVICE'): ctl('bootstatus',device,'-b')
+        ctl('bootstatus',device,'-b')
         results={}
         log=w/'wave/inputs.jsonl'
         start=0
@@ -48,9 +52,8 @@ def wave_runs(binaries=None):
             start=len(rows)
         return results
     finally:
-        if not os.environ.get('SEEDS_OWN_DEVICE'):
-            try: ctl('shutdown',device)
-            finally: ctl('delete',device)
+        try: ctl('shutdown',device)
+        finally: ctl('delete',device)
 
 def overlay():
     tool=tree/'apple/tool'
@@ -59,6 +62,12 @@ def overlay():
     shutil.copyfile('oracle/adapter/build.rs',tool/'build.rs')
     for name in ['src/build/seed_patches_tests.rs','tests/wave1_host_fixes.rs','tests/wave2_host_fixes.rs']:
         assert (tool/name).read_bytes()==(Path(os.environ['RUST_TREE'])/'apple/tool'/name).read_bytes()
+
+ratchet='ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result'
+
+def reference_ratchet():
+    return suite(['cargo','test','--locked','--offline','-p','exact-apple-tool','--lib',
+                  '--','--exact',ratchet],environment(),'rust-ratchet')
 
 def libraries():
     env=environment()

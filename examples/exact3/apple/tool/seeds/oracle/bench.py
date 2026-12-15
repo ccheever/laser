@@ -2,7 +2,7 @@ import json, os, random, re, shutil, statistics, subprocess
 from bootstrap import w
 from pathlib import Path
 
-def benchmark(rust):
+def prepare_benchmark(rust):
     project=w/'bench'
     shutil.copytree('oracle/bench',project,dirs_exist_ok=True)
     src=project/'src'
@@ -15,6 +15,10 @@ def benchmark(rust):
     shutil.copyfile('oracle/bench.rs',src/'main.rs')
     (src/'seed_patches.rs').write_text(Path('oracle/adapter/seed_patches.rs').read_text().replace('mod native {','pub(crate) mod native {'))
     shutil.copyfile('oracle/adapter/wire.rs',src/'wire.rs')
+    return project
+
+def benchmark(rust):
+    prepare_benchmark(rust)
     env=dict(os.environ,SEEDS_WORK=str(w),CARGO_TARGET_DIR=str(w/'quick'))
     subprocess.run(['cargo','rustc','--locked','--offline','--release','--manifest-path','bench/Cargo.toml',
                     '--bin','exact-apple-tool','--','-L',f'native={w}','-l','static=seeds'],cwd=w,env=env,check=True)

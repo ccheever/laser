@@ -1,4 +1,4 @@
-import ast, json
+import json
 from pathlib import Path
 from join import join
 
@@ -46,8 +46,3 @@ pub fn test_registry() -> bool:
     text=(w/'seeds.lsrk').read_text()
     text+=''.join(f'\nconst {name}: Slice[u8]={lit(s)}' for s,name in constants.items())
     return text+'\n'+''.join(tests)
-
-if __name__=='__main__':
-    from bootstrap import w
-    import sys
-    (w/'replay.lsrk').write_text(replay(w,w/'quick.jsonl','small' in sys.argv))

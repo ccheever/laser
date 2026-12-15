@@ -44,5 +44,11 @@ pub fn test_wave_{len(seen)}() -> bool:
     result=json.loads(subprocess.check_output([env['LASER'],*command],cwd=w,env=env))
     assert result['ok'] and result['passed']==len(seen) and len(result['arms'])==3
     result['command']='laser '+' '.join(command)
+    wasm=['build','swift_portable.lsrk','--release','--lean','--target=wasm32','--wasm-ld-arg=-zstack-size=2097152','-o','swift.wasm']
+    (w/'swift_portable.lsrk').write_text(source.replace('\npub fn test_', '\n@export_abi\npub fn test_'))
+    subprocess.run([env['LASER'],*wasm],env=env,cwd=w,check=True)
+    ran=int(subprocess.check_output(['node',Path('oracle/wasm.js').resolve(),'swift.wasm',str(len(seen))],cwd=w,text=True))
+    assert ran==len(seen)
+    result['wasm']=dict(command='laser '+' '.join(wasm)+' && node oracle/wasm.js swift.wasm '+str(ran),passed=ran)
     (w/'wave-tests.json').write_text(json.dumps(result,indent=2))
     return result

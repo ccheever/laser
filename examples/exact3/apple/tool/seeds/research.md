@@ -103,3 +103,45 @@ bounded and cannot certify all possible edits. The first sweep missed
 a wrong parent name of the correct length and lost anchor-error status.
 Both now have direct tests. The two redundant rejection paths are in
 [the survivor table](mutation-survivors.tsv).
+
+[observed] Two independent runs of the integrated comparison moved
+the paired median from 1.16 to 0.93 times Rust. Both bootstrap intervals
+cross one. The first samples are in bench.json at dc0e9431b. The second
+run measured 3.28 times prepared Rust for the pure matcher. This is a
+regression. The comparison against Rust loading the registry each time
+favors K, and does not justify replacing a reused registry. The two
+versions of this experiment used the same production K.
+
+[observed] The live wave suites passed 9 and 7 cases without simulator
+skips. The compiler proxy observed 58 and 152 Swift files, with 14 and
+36 edited hunks respectively. [The recording](oracle/swift.json.xz)
+preserves 89 distinct input and output pairs, including already
+assembled probe inputs. All 89 passed the native three-arm and Wasm
+replays. The portable recording covers the inputs the host actually
+selected. Runtime-conditional branches for different SDKs could select
+other inputs.
+
+[observed] On the lead's combined graph, 205 source files built into one
+archive with 7,421 Lean approvals and 4,462 residual checks. Run the
+lead's combined.build on the groups returned by combined.manifest that
+have source files. This result describes the integration checkout at
+dc0e9431b. The standalone group uses the same immutable types.lsrk.
+
+## Integration limit
+
+[observed] The first unfiltered Apple library run reported 423 passes,
+43 ignored and two failures. The archive lacked a Git directory.
+Initializing Git in the disposable copy let the unchanged stamp test
+enumerate apple/images and pass. The checker now does this before
+running the suite. The remaining failure is independent of the seed
+implementation. The original Rust and K-linked executables both failed
+the same ratchet at 23,066 lines of Swift against a ceiling of 23,000.
+The gate remains in place. No line in the Swift sources or their budget
+belongs to this group. Keep the four coverage rows at rung 2.
+
+[observed] The K port shares AtSpan through a sibling import and uses
+the lead's AtSeedRegistry, AtSeedPatch and AtSeedSelection field
+declarations. The scratch join gives private helpers access to each
+other. No Exact3 dependency needed a local replacement. The template
+data and escaped scalar ranges are K literals. A change to the pinned
+table or the Rust Unicode tables needs a new comparison.

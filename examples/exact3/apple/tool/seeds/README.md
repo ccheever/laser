@@ -15,9 +15,8 @@ Swift compiler and UIKit remain external. The Rust tests remain the oracle.
 | stage_sources, stage_development_sources | at_stage_sources, at_stage_development_sources | Build retains the list. Each completed entry commits in order. K owns filtering, directory names, cursor and stop decisions. |
 | emit_release_session_stubs, emit_release_image_stub | at_emit_release_session_stubs, at_emit_release_image_stub | K owns Swift literals and checks room before writing into the build's append window. |
 
-Run ./check.sh with the port environment and RUST_TREE set. The benchmark
-will time matched batches of ordered patch replacements, alternating Rust
-and K, checking the same bytes and reporting raw elapsed time and memory.
+The benchmark rotates matched batches of Rust and K, checks the returned
+bytes and reports elapsed time and process memory.
 
 The benchmark uses Head.swift with All, 40 full owned results per
 sample, two warmups and eleven rotated pairs. Compare median paired
@@ -91,3 +90,35 @@ charge is unknown. Never retry a committed effect. The OS owns each
 primitive and its error text. The Rust shim converts Rust fields, lends
 storage and adopts published values. The mutable Swift source list stays
 with the caller.
+
+## Limits and evidence
+
+The K data table represents the only embedded JSON input. Every registry
+field is compared against the original crate. Registry cloning is ordinary
+value copying. The bridge reconstructs the Rust public field types and
+accepts edited values on later calls. It does not expose general-purpose
+Serde Deserialize implementations for arbitrary third-party formats.
+There is no Rust registry parser in the adapter. The Apple command, build
+and prebuilt callers remain the responsibility of their groups.
+
+The wave tests implement their own patching. Their unmodified Rust
+binaries pass Swift inputs through the checker's xcrun proxy to K, then
+compile the resulting bytes with the real Swift compiler. Each test
+retains its original assertions. The proxy records the ordered edits and
+all compiler input bytes. The committed Swift recording deduplicates
+identical before-and-after pairs for portable replay. See
+[research](research.md) for the boundaries of this evidence.
+
+
+## Scope of the counts
+
+The five production K files total 473 lines, including a four-line table
+of byte literals. The oracle has 1,243 top-level lines of Python, Rust, K
+and JavaScript. The Rust adapter adds 348 lines. These counts exclude
+fixtures, manifests, generated bindings and the unchanged base 006 text
+module. Only the original Rust rows count toward coverage.
+
+The default check writes the evidence even when a library test fails,
+then returns a failure. At this pin the Apple Swift line limit fails in
+the original Rust as well. See [the lane report](REPORT.md). The K build,
+portable replay and benchmark do not depend on changing the limit.

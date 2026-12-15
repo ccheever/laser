@@ -24,7 +24,7 @@ def mutations():
         tally[name]=dict(seeded=len(rows),refused=len(rows)-len(kept),equivalent=kept)
     return tally
 
-def record(proof,reference):
+def record(proof,reference,*,diagnostics=None):
     env=os.environ
     tests=read('tested.json')
     skipped=read('bypass.json')
@@ -42,10 +42,17 @@ def record(proof,reference):
         mutations=dict(command="kmutate FILE --root . --max 5 --run 'python3 -B oracle/mutant.py'",
                        files=mutations(),targeted=named),
         bypass=dict(command='python3 oracle/bypass.py via check.sh',refused=skipped)),
-        rung3=dict(libraries=libraries,waves=waves,build='cargo test --locked --offline --no-run --message-format=json -p exact-apple-tool --test wave1_host_fixes --test wave2_host_fixes'))
+        rung3=dict(libraries=libraries,waves=waves,rust_control=read('rust-ratchet.json'),
+                   build='cargo test --locked --offline --no-run --message-format=json -p exact-apple-tool --test wave1_host_fixes --test wave2_host_fixes'))
+    if diagnostics:
+        data['rung3']['diagnostics']=diagnostics
     Path('evidence.json').write_text(json.dumps(data,indent=2)+'\n')
     for name,suite in list(libraries.items())+list(waves.items()):
         if name=='skip': continue
+        if name.startswith('wave') and (not suite['swift_inputs'] or not suite['hunks']):
+            raise RuntimeError(f'{name} did not exercise K Swift compilation inputs')
         if suite['exit'] or not suite.get('passed') or suite['skipped_simulator']:
             raise RuntimeError(f'{name} incomplete, see evidence.json')
+    if 'skip' in waves:
+        raise RuntimeError(waves['skip'])
     print('seed evidence saved',flush=True)
