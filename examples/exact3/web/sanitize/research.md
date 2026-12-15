@@ -138,3 +138,11 @@ the session digest, process ID and timestamp exceeded the Unix socket
 path limit. The harness now places the temporary files directly under
 the Cargo target for this package. The initial diagnostics stay in
 [the original log](oracle/failures/exact-session-web.txt).
+
+For each failed target I restored the pinned checkout and ran the
+original failures with the same options. The [web controls](oracle/failures/stock-exact-static-web.txt)
+failed all 50 cases and the [session controls](oracle/failures/stock-exact-session-web.txt)
+failed all 74. The sets of names and the file, line and column of
+each panic matched the linked runs. This isolates existing failures
+in this environment. It gives no evidence about code after a panic
+or skipped tests.
