@@ -450,3 +450,36 @@ and a compile-fail doctest. The integrated copy byte-compares test files
 and checks embedded test modules before compiling. Only the harvesting
 workspace adds observation points. Runtime counts, pin strings, parser
 counts, refusal details and bypass drivers are in the evidence files.
+
+### Secondary checks on Update 3
+
+A local probe passed an anonymous read-only zero mapping to both stock
+data::decode and the compiled adapter. A 36-byte empty Drive succeeded.
+At lengths 37, 4,294,967,295, 4,294,967,296 and 4,294,967,297 both returned
+`offset 36 does not hold the end of the value`. The probe read the header
+and checked remaining length, using 2,228,224 bytes peak RSS. This
+exercised the actual dispatch across the slice boundary. It did not
+materialize a 4 GiB argument vector. The committed window tests cover
+large absolute positions independently.
+
+I repeated the original 98 percent f32 reproducer against Update 3.
+It passed 1/1 on all three arms. The old failure remains in the lane's
+blocker history. The repository check passed 22/22 budget tests, issue
+format and 1,673 references in 271 LLP documents with no unchecked refs.
+
+The initial sweep exposed missing checks on merge run changes, empty
+workers, rectangle selection and flags, bad source tags, window sizes
+and invalid drive tags. After the writer changed, the fresh sweep
+reported `drive.lsrk: 40 seeded, 33 refused, 0 timed out, 7 SURVIVED`.
+Three added tests check mismatched columns, invalid phases, exact and
+short windows, positions beyond the source and a short writer buffer.
+The repeated drive run gave `40 seeded, 40 refused, 0 timed out, 0 SURVIVED`.
+I compared the selected K test sources before and after the new cases.
+Only the drive join changed.
+
+The two less-than comparisons on sweep.lsrk line 156 have different
+effects. In separate Wasm builds the original and the change from
+`left < n` to `left <= n` passed all 11 selected tests. Extending the
+left run by one instead gave `Error: laser_test_sc_extra_merge`.
+The first comparison is redundant at equality. The final shortened
+run has no right input and the pass already ended on its last write.
