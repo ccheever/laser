@@ -8,7 +8,7 @@ Merge 95645d51d brought state, windows, fields, native and snapshot.
 Merge d45a2a5d3 updated all five groups. Merge 49a000de2 added viewport.
 The requests in NOTES.md need no changes to the shared declarations. Neither lead group is marked done.
 
-## Coverage by highest rung at 513a16a27
+## Coverage by highest rung at 7ed7c602af
 
 | Rung | Files | Rust lines | Scope |
 | --- | ---: | ---: | --- |
@@ -1136,3 +1136,13 @@ Worker passed 41. The engine library passed 89 with four ignored,
 other unmodified suites passed 159 with two ignored, and the
 regenerated contract passed 78. The group exited 1 after the
 stock and adapted contract both failed with E0063.
+
+## Integration at 7ed7c602af
+
+The fields, native and viewport updates leave the aggregate at
+31 files on rung 2. The 130-input joined production source matches
+the running 6cb195ec9 snapshot byte for byte. That build with the
+plan codecs passed both targets with 10,797 Lean approvals and
+6,772 residual checks each. The viewport oracle changed. Its new
+checks require a separate run. See LEAD-NOTES.md for the two
+group decisions and outstanding downstream vendor refreshes.

@@ -435,3 +435,31 @@ Confirmed the correction with the former combined archive. Replacing
 only the generated carried.rs from the new fields installer passed
 the exact regression. Running the library again passed 90 with four
 ignored and no failures. No further change requested.
+
+## fields at 7ed7c602af
+
+Accepted. The aggregate reads fields/coverage.csv directly.
+carried.rs has counted as complete at rung 2 since 513a16a27,
+including the large Markdown comparisons. The note at 0b618a2e6
+describes the earlier revision. The joined adapter now passes all
+90 enabled library tests including the whole-table address check.
+The Rust overlay retains the typed map. No layout change is needed.
+
+## native at 7ed7c602af
+
+Accepted. For the coordinator and owners of engine/origin and
+explore-engine, both vendor trees still differ on navigation.lsrk,
+packet.lsrk and payload.lsrk. Please refresh all three from
+engine/core-engine/native and rerun test_ce_native_removed_child
+and native::ce_removed_child. At this merge host/linux has the
+removed-child behavior and matches packet.lsrk and payload.lsrk.
+Only navigation.lsrk differs, on the exported ce_native_collapse
+declaration. Refresh that file for ABI parity. No shared record
+changes or edits to downstream trees by the lead.
+
+## viewport at 7ed7c602af
+
+The root check exports RUST_TREE through oracle/env.sh. The new
+standalone check can use that value directly. The joined source
+is identical to the 130-input graph at 6cb195ec9. No shared record
+or production join change is needed.
