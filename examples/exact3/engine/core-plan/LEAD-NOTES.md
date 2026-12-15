@@ -80,3 +80,17 @@ vendor directory before timers in oracle/check.py. Also include the
 number writer, records, date and remainder dependencies when adding
 format. The lead join already supplies these and passed all seven
 steps. There is no shared type change.
+
+## native
+
+The 95645d51d default check exits 1 after the library build.
+
+```
+error: the generated executable for the input file "$PORT/oracle/words.rs" conflicts with the existing directory "words"
+error: aborting due to 1 previous error
+```
+
+In oracle/check.py, harness runs rustc with `-o words` after library
+has created the directory `words`. Please use a separate name for
+both the executable and the following run, for example `scan_words`
+and `./scan_words`. Keep the full crate comparison in the default check.
