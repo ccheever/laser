@@ -180,7 +180,7 @@ fn ca_input_field(edit h: Slice[u64], f, index: u32, s: Slice[u8], edit cursor: 
 	let uses=h[f+3]
 	if uses!=0:
 		// A u32 input length times a u32 projection count always fits u64.
-		var cost=as_u64(n)*%as_u64(as_u32(uses))
+		var cost=as_u64(n)*uses
 		if cost>room: return ca_error(edit h:, code: 214, a: index, b: number, c: 0)
 		for j in 0..<n:
 			if raw[j]==0: cost=cost+uses

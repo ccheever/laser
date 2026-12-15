@@ -70,7 +70,7 @@
       "shared.lsrk": "b3c2d672389077c9d9d20b073587090662dea85ddf25359fd7478bad5322c86b",
       "core/join.txt": "8c13ce26b997464e809a58702505d41ceaadc3b93b55b426d8859b5bdf7e187c",
       "oracle/vectors": "80b309328e316bca188cb4f163cc0de7be3198dbe078464f6b354970bfc1ba31",
-      "vendor/base/005/radix.lsrk": "d1193e86af5c48dc55f7fa4576c3ce52613eba2e3ed18fd2210115e3f79273d4",
+      "vendor/base/006/radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
       "vendor/device/table.lsrk": "04bcb40cfe13acda2680853a6c11f38a8c65b360cd379dec2a5702e1dcba46aa",
       "core/convert.lsrk": "8251dc8c5b26eb7a6deca0c484bc2beba4cdbba21dcd58971d306dd2fa9dcb4a",
       "core/profile.lsrk": "b307dc26548266599db162c7749d42d6325b95662e036fea1a91588650290dae",
@@ -98,7 +98,7 @@
       "exit": 0
     },
     {
-      "command": "rustc --edition=2024 --crate-type=rlib --crate-name gv_bridge $S/bridge.rs -L native=$S -l static=gv -l static=gvslots -o $S/libgv_bridge-64ce722ed76f9f98.rlib",
+      "command": "rustc --edition=2024 --crate-type=rlib --crate-name gv_bridge $S/bridge.rs -L native=$S -l static=gv -l static=gvslots -o $S/libgv_bridge-ed55101630732414.rlib",
       "exit": 0
     },
     {
@@ -171,6 +171,62 @@
     },
     {
       "command": "cargo test --offline --locked -p exact-gpu-vulkan --manifest-path $S/overlay/gpu/Cargo.toml --test gv_core --features surface-tests",
+      "exit": 0
+    },
+    {
+      "command": "cargo test --offline --locked -p exact-gpu-vulkan --manifest-path $S/overlay/gpu/Cargo.toml --test gv_core --features surface-tests --no-run --message-format=json",
+      "exit": 0
+    },
+    {
+      "command": "GV_BYPASS=gv_buffer_usage $S/overlay-target/debug/build/exact-gpu-vulkan/ebf09af33162a2ca/out/gv_core-ebf09af33162a2ca --test-threads=1",
+      "exit": 0
+    },
+    {
+      "command": "GV_BYPASS=gv_clamp_anisotropy $S/overlay-target/debug/build/exact-gpu-vulkan/ebf09af33162a2ca/out/gv_core-ebf09af33162a2ca --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_BYPASS=gv_convert $S/overlay-target/debug/build/exact-gpu-vulkan/ebf09af33162a2ca/out/gv_core-ebf09af33162a2ca --test-threads=1",
+      "exit": 0
+    },
+    {
+      "command": "GV_BYPASS=gv_grant $S/overlay-target/debug/build/exact-gpu-vulkan/ebf09af33162a2ca/out/gv_core-ebf09af33162a2ca --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_BYPASS=gv_profile_names $S/overlay-target/debug/build/exact-gpu-vulkan/ebf09af33162a2ca/out/gv_core-ebf09af33162a2ca --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_BYPASS=gv_profile_refusal $S/overlay-target/debug/build/exact-gpu-vulkan/ebf09af33162a2ca/out/gv_core-ebf09af33162a2ca --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_BYPASS=gv_profile_select $S/overlay-target/debug/build/exact-gpu-vulkan/ebf09af33162a2ca/out/gv_core-ebf09af33162a2ca --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_BYPASS=gv_supported_capabilities $S/overlay-target/debug/build/exact-gpu-vulkan/ebf09af33162a2ca/out/gv_core-ebf09af33162a2ca --test-threads=1",
+      "exit": 0
+    },
+    {
+      "command": "GV_BYPASS=gv_texture_usage $S/overlay-target/debug/build/exact-gpu-vulkan/ebf09af33162a2ca/out/gv_core-ebf09af33162a2ca --test-threads=1",
+      "exit": 0
+    },
+    {
+      "command": "GV_BYPASS=gv_timing_step $S/overlay-target/debug/build/exact-gpu-vulkan/ebf09af33162a2ca/out/gv_core-ebf09af33162a2ca --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_BYPASS=slots_find $S/overlay-target/debug/build/exact-gpu-vulkan/ebf09af33162a2ca/out/gv_core-ebf09af33162a2ca --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_BYPASS=slots_set $S/overlay-target/debug/build/exact-gpu-vulkan/ebf09af33162a2ca/out/gv_core-ebf09af33162a2ca --test-threads=1",
+      "exit": 0
+    },
+    {
+      "command": "GV_BYPASS=slots_word $S/overlay-target/debug/build/exact-gpu-vulkan/ebf09af33162a2ca/out/gv_core-ebf09af33162a2ca --test-threads=1",
       "exit": 0
     },
     {
@@ -275,10 +331,10 @@
   ],
   "rung1": {
     "owner": "GvSlots",
-    "approved": 193,
-    "total": 270,
+    "approved": 196,
+    "total": 273,
     "unapproved": 77,
-    "checks_elided": 118,
+    "checks_elided": 120,
     "residual": 77
   },
   "rung2": {
@@ -396,6 +452,21 @@
         "timing::tests::seeded_zero_actual_present_time_is_a_shown_time",
         "timing::tests::the_eleventh_picture_evicts_the_oldest"
       ]
+    },
+    "early_returns_refused": {
+      "gv_buffer_usage": "differing vectors",
+      "gv_clamp_anisotropy": "failed assertion",
+      "gv_convert": "differing vectors",
+      "gv_grant": "failed assertion",
+      "gv_profile_names": "failed assertion",
+      "gv_profile_refusal": "failed assertion",
+      "gv_profile_select": "failed assertion",
+      "gv_supported_capabilities": "differing vectors",
+      "gv_texture_usage": "differing vectors",
+      "gv_timing_step": "failed assertion",
+      "slots_find": "failed assertion",
+      "slots_set": "differing vectors",
+      "slots_word": "differing vectors"
     },
     "adapters": [
       "convert.rs",

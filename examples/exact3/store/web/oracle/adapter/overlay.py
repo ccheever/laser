@@ -383,6 +383,10 @@ def install(lane,work):
     shutil.copytree(lane/"rust/store/web/src",src,dirs_exist_ok=True)
     path=src/"lib.rs"
     text=path.read_text()+"\n"+(here/"codec.rs").read_text()
+    from adapter.lease import change_directory
+    text=change_directory(text,replace,forward)
+    from adapter.directory import open_store
+    text=open_store(text,forward)
     text=replace(text,"admit", """let runs=options.list_runs;
         #[cfg(test)]
         let runs=if defect==checks::Defect::ListOfSeven && runs==7 {6} else {runs};
@@ -409,5 +413,25 @@ def install(lane,work):
     change_group(src)
     from adapter.index import change_run
     change_run(src,forward,replace)
+    from adapter.space import change_space
+    change_space(src,replace)
+    from adapter.policy import change_policy
+    change_policy(src,forward)
+    from adapter.reads import change_reads
+    change_reads(src,forward)
+    from adapter.native_jobs import change_native_jobs
+    change_native_jobs(src,forward)
+    from adapter.pins import change_pins
+    change_pins(src,forward,replace)
+    from adapter.blocks import change_blocks
+    change_blocks(src,forward,replace)
+    from adapter.values import change_values
+    change_values(src,forward,replace)
+    from adapter.walk import change_walk
+    change_walk(src,forward,replace)
+    from adapter.observe import change_observe
+    change_observe(src,forward,replace)
+    from adapter.file_list import change_list
+    change_list(src,forward,replace)
     shutil.copyfile(here/"rows.rs",src/"rows.rs")
     return tree

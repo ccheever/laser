@@ -1,9 +1,9 @@
 impl Parser<'_> {
     pub(super) fn parse_indented_fn_body(&mut self) -> R<Expr> {
-        let mut l = Loan::new(self);
+        let mut l = Loan::new(self)?;
         let mut stack = vec![];
         loop {
-            let (s, k) = l.step(self, 25);
+            let (s, k) = l.step(self, 25)?;
             match s {
                 0 => return Ok(stack.pop().unwrap()),
                 101 => stack.push(self.expr()?),
@@ -28,7 +28,7 @@ impl Parser<'_> {
         }
     }
     pub(super) fn parse_assert_decl(&mut self) -> R<()> {
-        let mut l = Loan::new(self);
+        let mut l = Loan::new(self)?;
         let mut steps = vec![];
         let mut args = vec![];
         let mut positional = vec![];
@@ -37,7 +37,7 @@ impl Parser<'_> {
         let mut rhs = None;
         let span = self.peek().span;
         loop {
-            let (s, k) = l.step(self, 26);
+            let (s, k) = l.step(self, 26)?;
             match (s, k) {
                 (0, 94) => {
                     self.names.vnext_mut().asserts.push(AssertDecl {
@@ -61,7 +61,7 @@ impl Parser<'_> {
                 }
                 (112, _) => {
                     self.parse_paren_element_args(&l.name(k), &mut positional, &mut args)?;
-                    l.f[5] = positional.len() as u32;
+                    l.f[5] = view_index(positional.len());
                 }
                 (101, _) | (113, _) => {
                     let child = |p: &mut Self| {
@@ -108,12 +108,12 @@ impl Parser<'_> {
         }
     }
     pub(super) fn parse_preview_decl(&mut self) -> R<()> {
-        let mut l = Loan::new(self);
+        let mut l = Loan::new(self)?;
         let mut options = vec![];
         let mut provides = vec![];
         let mut body = vec![];
         loop {
-            let (s, k) = l.step(self, 27);
+            let (s, k) = l.step(self, 27)?;
             match s {
                 112 => self.parse_paren_element_args(&l.name(k), &mut vec![], &mut options)?,
                 101 => {

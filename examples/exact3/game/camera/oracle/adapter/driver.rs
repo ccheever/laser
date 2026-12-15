@@ -21,7 +21,11 @@ pub fn command(state: &Words, op: u32, a: &Args, points: &[u32]) -> (u32, Words)
     (status, dst)
 }
 pub fn wide(n: u64) -> [u32; 2] {
-    [n as u32, (n >> 32) as u32]
+    let [a, b, c, d, e, f, g, h] = n.to_le_bytes();
+    [
+        u32::from_le_bytes([a, b, c, d]),
+        u32::from_le_bytes([e, f, g, h]),
+    ]
 }
 pub fn input(a: &mut Args, at: RigTick, previous: Option<Shot>) {
     let r = at.safe;
@@ -239,12 +243,12 @@ impl Batch {
         loop {
             let result = ffi::cam_collect(&mut self.data, self.used, row).unwrap();
             assert_ne!(result, u64::MAX, "camera query exceeds the ABI word limit");
-            self.used = result as u32;
-            let requested = (result >> 32) as usize;
+            let [used, requested] = wide(result);
+            self.used = used;
             if requested == 0 {
                 return;
             }
-            self.data.resize(requested, 0);
+            self.data.resize(requested as usize, 0);
         }
     }
     pub fn finish(mut self) -> Vec<u32> {

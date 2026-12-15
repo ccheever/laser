@@ -25,3 +25,10 @@ read_order	requests: op==12	requests: op!=12	201
 schema	v: DG_SCHEMA	v: DG_TABLE	151
 lookup	while row!=found:	while row==found:	206
 entry	if op==9 and metadata.len!=0:	if op==9 and metadata.len==1:	207
+quote_tab	else if x==9:	else if x==11:	242
+surrogate_end	y>57343:	y>=57343:	243
+lossy_ed	x==237 and y>=160	x==237 and y>160	247
+crlf	if current==13 and	if current==12 and	225
+consequence_depth	if json and not p.typed and depth>=128:	if json and depth>=128:	234
+render_depth	p.typed=op==3 or	p.typed=op==4 or	233
+multiline	if s[i]==10: i+=1	if s[i]==13: i+=1	test_dg_multiline_open

@@ -59,9 +59,9 @@ pub fn mcp_publish(edit st: Slice[u64], tag: u32, committed: bool, rows, fields:
 	if (tag&32)!=0 and st[4]<st[0]: st[4]+=1
 	st[11]+=as_u64(entries)
 	if committed:
-		st[5]+=1
-		st[6]+=rows
-		st[7]+=fields
+		st[5]=mcp_saturate(value: st[5], amount: 1)
+		st[6]=mcp_saturate(value: st[6], amount: rows)
+		st[7]=mcp_saturate(value: st[7], amount: fields)
 		if st[8]!=0xffffffffffffffff: st[8]+=1
 	return 1
 
@@ -242,3 +242,9 @@ pub fn mcp_entry(s: Slice[u8], line: Slice[u8], seq: u64, edit dst: Slice[u8]) -
 	n=mcp_put(edit dst:, at: n, text: b",")
 	n=mcp_put(edit dst:, at: n, text: line)
 	return mcp_put(edit dst:, at: n, text: b"]")
+
+// Public ABI callers can publish a completion without first asking the
+// session to authorize it. Match Rust saturating_add even at that boundary.
+fn mcp_saturate(value, amount: u64) -> u64:
+	if amount>0xffffffffffffffff-value: return 0xffffffffffffffff
+	return value+amount

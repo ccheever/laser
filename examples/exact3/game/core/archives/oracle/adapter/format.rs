@@ -7,7 +7,7 @@ impl DeltaWriter {
         Self(b)
     }
     pub(super) fn push_span(&mut self, raw: &[u8]) -> (u32, u32, u64) {
-        let pos = self.0.len() as u32;
+        let pos = u32::try_from(self.0.len()).unwrap();
         self.0.resize(self.0.len() + 5 + raw.len(), 0);
         let end = gc::gc_archives_push(raw, &mut self.0, pos).unwrap();
         self.0.truncate(end as usize);

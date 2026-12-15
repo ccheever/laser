@@ -21,7 +21,6 @@ fn positions(names: &[&str], states: Option<usize>) -> Vec<u32> {
         cl_ffi::cl_root_names_first(&data, &ends, &mut slots, &mut indices)
     }
     .unwrap();
-    crate::pack::reached("root_names");
     assert_ne!(count, u32::MAX);
     indices.truncate(count as usize);
     indices
@@ -52,7 +51,7 @@ pub(crate) fn slots(root: &contract_syntax::Component) -> HashMap<&str, Result<u
                 if v >> 32 == 0 {
                     Ok(v as usize)
                 } else {
-                    Err(v as u32 as usize)
+                    Err((v & 0xffff_ffff) as usize)
                 },
             )
         })

@@ -1,5 +1,5 @@
 use super::{Calls, Host, Http};
-use crate::{k, Keys};
+use crate::k;
 use exact_core_engine::{CoreEngine, DataPath};
 use exact_scene::flag;
 
@@ -65,7 +65,7 @@ where
             match k::lx_activate(
                 self.enabled(node),
                 self.editable(node),
-                matches!(self.keys, Keys::Keypad(_)),
+                k::lx_pad(&self.session).unwrap(),
                 self.pressable(node),
             )
             .unwrap()

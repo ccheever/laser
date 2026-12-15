@@ -1,0 +1,126 @@
+"""Differentials against Rust and deliberately bypassed scratch adapters."""
+import os, shutil
+from pathlib import Path
+
+
+def math(s,run,e):
+    run("rustc","--edition=2024","-O","oracle/unicode.rs","-o",s/"unicode")
+    generated=run(s/"unicode")
+    assert generated==Path("tables/debug.lsrk").read_text(), "Unicode table differs"
+    saved=os.environ.get('CARGO_ENCODED_RUSTFLAGS')
+    try:
+        os.environ['CARGO_ENCODED_RUSTFLAGS']='-Lnative='+str(s)
+        manifest="oracle/math/Cargo.toml"
+        e["math_reference"]=run("cargo","tree","--locked","--offline","--manifest-path",manifest,"-p","libm").strip()
+        out=run("cargo","run","--locked","--offline","--release","--manifest-path",manifest)
+    finally:
+        if saved is None: os.environ.pop('CARGO_ENCODED_RUSTFLAGS',None)
+        else: os.environ['CARGO_ENCODED_RUSTFLAGS']=saved
+    stats={}
+    for row in out.splitlines():
+        name,*numbers=row.split()
+        if name=='unicode':
+            e['unicode_scalars']=int(numbers[0])
+            continue
+        total,diffs,ulp,classes=map(int,numbers)
+        stats[name]=dict(inputs=total,libm_differences=0,std_differences=diffs,
+                         max_ulp=ulp,std_nan_class_differences=classes)
+    assert stats.keys()=={'sqrtf','sqrt','hypot','sinf','cosf','fmaf','rem_euclid'}
+    assert e['unicode_scalars']>1_000_000
+    e['math']=stats
+    print(out,flush=True)
+
+
+def probes(s,flags,run,e):
+    run('python3','oracle/adapter/overlay.py')
+    root=s/'integrated/canvas-painter/src'
+    def build(name,src,oracle):
+        lib=s/('lib'+name+'.rlib')
+        run("rustc",*flags,"--crate-type=rlib","--crate-name",name,src/"lib.rs","-o",lib)
+        run("rustc",*flags,"--extern",f"k_painter={lib}",f"oracle/{oracle}.rs","-o",s/oracle)
+    build('k_painter',root,'generated')
+    # Exercise the same extra recordings through the real Rust binding,
+    # including the conic centre and overflow pixels from the audit.
+    kflags=[f"exact_canvas_painter={s}/libk_painter.rlib"
+            if str(flag).startswith("exact_canvas_painter=") else flag for flag in flags]
+    run("rustc",*kflags,"oracle/scenes.rs","-o",s/"bound_scenes")
+    trace=s/"bound.bin"
+    trace.unlink(missing_ok=True)
+    os.environ["CP_TRACE"]=str(trace)
+    run(s/"bound_scenes")
+    del os.environ["CP_TRACE"]
+    assert trace.read_bytes()==Path("oracle/scenes.bin").read_bytes()
+    e["bound_scene_bytes"]=trace.stat().st_size
+    out=run(s/'generated')
+    lists,bad_lists,callbacks,bad_callbacks,images,invalid=map(int,out.split())
+    assert min(lists,callbacks,images)>=1_000_000
+    assert 0<bad_lists<lists and 0<bad_callbacks<callbacks and 0<invalid<images
+    e['generated']=dict(seed='bd272dc587ab4123',canvas_list=lists,list_refusals=bad_lists,
+        translate=callbacks,callback_refusals=bad_callbacks,image_names=images,invalid_utf8=invalid)
+    print('generated',e['generated'],flush=True)
+    skip(s,root,run,e,build)
+
+
+def skip(s,root,run,e,build):
+    # The ordinary adapter has no bypasses. Compile a separate copy whose
+    # explicit second command-line argument selects just one early return.
+    copy=s/'bypasses'
+    shutil.copytree(root,copy,dirs_exist_ok=True)
+    faults={
+        'new':('translate','Err(CanvasError::Malformed(String::new()))'),
+        'with_dashes':('translate','self'),
+        'size':('translate','[0,0]'),
+        'add_image':('translate','Err(CanvasError::Malformed(String::new()))'),
+        'translate':('translate','Ok(PaintList(vec![]))'),
+        'canvas_list':('lib','Ok(exact_gpu_painter::PaintList(vec![]))'),
+        'again':('dashes','Ok(Self::default())'),
+        'from':('dashes','Self::Transitions'),
+        'fmt':('errors','Ok(())'),
+    }
+    for name,(module,answer) in faults.items():
+        p=copy/(module+'.rs')
+        text=p.read_text()
+        key='fn '+name+'('
+        assert text.count(key)==1,(module,name)
+        start=text.index('{',text.index(key))+1
+        branch=f'if std::env::args().nth(2).as_deref()==Some("{name}") {{return {answer};}}'
+        p.write_text(text[:start]+branch+text[start:])
+    build('bypass',copy,'skip')
+    e['bypass_rejected']=[]
+    for name in faults:
+        run(s/'skip',name)
+        run(s/'skip',name,name,reject=True)
+        e['runs'][-1]['expect_failure']=True
+        e['bypass_rejected'].append(name)
+    print('bypasses rejected',e['bypass_rejected'],flush=True)
+
+
+def reference(s,r):
+    """Use portable math for the answer stream. Run stock tests separately."""
+    out=s/'reference'
+    if not out.exists():
+        shutil.copytree(r,out,ignore=shutil.ignore_patterns('.git','target'))
+    def replace(file,changes):
+        text=(r/file).read_text()
+        for before,after in changes:
+            assert text.count(before)==1,(file,before)
+            text=text.replace(before,after)
+        (out/file).write_text(text)
+    replace('canvas-painter/Cargo.toml',[('[dependencies]', '[dependencies]\nlibm = "=0.2.16"')])
+    lock=(r/'Cargo.lock').read_text()
+    pos=lock.index('\n]',lock.index('dependencies = [',lock.index('name = "exact-canvas-painter"')))
+    (out/'Cargo.lock').write_text(lock[:pos]+'\n "libm",'+lock[pos:])
+    replace('canvas-painter/src/gradient.rs',[
+        ('dx.hypot(dy)','libm::hypot(dx, dy)'),
+        ('(dx * dx + dy * dy).sqrt()', 'libm::sqrtf(dx * dx + dy * dy)'),
+        ('px.mul_add(u, py.mul_add(v, w))', 'libm::fmaf(px, u, libm::fmaf(py, v, w))'),
+        ('(angle as f32).sin_cos()', 'libm::sincosf(angle as f32)'),
+        ('(b * b - 4. * a * c).sqrt()', 'libm::sqrt(b * b - 4. * a * c)'),
+    ])
+    replace('canvas-painter/src/image.rs',[
+        ('at[k].rem_euclid(size[k])',
+         '{ let r = libm::fmod(at[k], size[k]); if r < 0. { r + size[k] } else { r } }'),
+    ])
+    # A prior observation run may have left hooks in this scratch file.
+    shutil.copyfile(r/'canvas-painter/src/translate.rs',out/'canvas-painter/src/translate.rs')
+    return out

@@ -25,7 +25,7 @@ fn words(p: &Plan) -> (Vec<u8>, Vec<u64>) {
 }
 
 pub(super) fn design<'a>(p: &Plan, next: &'a Plan) -> Option<Cow<'a, Plan>> {
-    let (structure, mask) = p.structure_parts();
+    let (structure, mask) = codec_k::image(p, true);
     let values: Vec<_> = mask.into_iter().map(u8::from).collect();
     let (old, left) = words(p);
     let (new, right) = words(next);
@@ -41,7 +41,7 @@ pub(super) fn design<'a>(p: &Plan, next: &'a Plan) -> Option<Cow<'a, Plan>> {
     let mut strings = vec![u64::MAX; left.len() + ids0.len()];
     match k::plan_with_design(
         &structure,
-        &next.structure(),
+        &codec_k::image(next, true).0,
         &p.code,
         &next.code,
         &old,

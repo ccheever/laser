@@ -1,0 +1,288 @@
+// Projection of the borrowed out-of-flow entry, its container and the
+// length properties used for sizing. All physical side orders are TRBL.
+fn lb_pw(row: Slice[u8],i: u32) -> u32:
+	return row.read_u32_le(i*4)
+
+fn lb_pi(row: Slice[u8],i: u32) -> i32:
+	return as_i32(lb_pw(row:,i:))
+
+fn lb_p_writing(row: Slice[u8],i: u32) -> LaWriting:
+	return LaWriting(mode: lb_pw(row:,i:),direction: lb_pw(row:,i: i+1))
+
+fn lb_p_container(row: Slice[u8],i: u32) -> LaPositioningContainer:
+	let rect=LaLayoutRect(x: lb_pi(row:,i:),y: lb_pi(row:,i: i+1),width: lb_pi(row:,i: i+2),height: lb_pi(row:,i: i+3))
+	return LaPositioningContainer(padding_box: rect,writing: lb_p_writing(row:,i: i+4))
+
+fn lb_p_entry(row: Slice[u8]) -> LaOutOfFlow:
+	let pos=LaLayoutPoint(x: lb_pi(row:,i: 1),y: lb_pi(row:,i: 2))
+	let size=LaLayoutSize(width: lb_pi(row:,i: 6),height: lb_pi(row:,i: 7))
+	let align=LaIndexPair(first: lb_pw(row:,i: 8),second: lb_pw(row:,i: 9))
+	let rect=LaStaticPositionRect(size:,align:)
+	return LaOutOfFlow(node: LaNodeKey(index: 0,generation: 0),static_position: pos,static_writing: lb_p_writing(row:,i: 3),has_static_rect: lb_pw(row:,i: 5)!=0,static_rect: rect,has_containing_block: lb_pw(row:,i: 10)!=0,containing_block: lb_p_container(row:,i: 11))
+
+fn lb_p_alignment(row: Slice[u8],axis: u32) -> u32:
+	if axis==0: return lb_pw(row:,i: 28)
+	let own=lb_pw(row:,i: 29)
+	if own!=LA_ALIGN_SELF_AUTO: return own
+	return lb_pw(row:,i: 30)
+
+fn lb_p_axis(mode: u32) -> u32:
+	return lb_flow_bit(la_writing_mode_is_vertical(mode))
+
+fn lb_p_low(axis: u32) -> u32:
+	if axis==0: return 3
+	return 0
+
+fn lb_p_dim(rect: LaLayoutRect,axis: u32) -> i32:
+	if axis==0: return rect.width
+	return rect.height
+
+fn lb_p_origin(rect: LaLayoutRect,axis: u32) -> i32:
+	if axis==0: return rect.x
+	return rect.y
+
+fn lb_p_has_keyword(s: LbSizing,axis: u32) -> bool:
+	return lb_intrinsic(lb_axis_length(pair: s.size,axis:)) or lb_intrinsic(lb_axis_length(pair: s.minimum,axis:)) or lb_intrinsic(lb_axis_length(pair: s.maximum,axis:))
+
+fn lb_p_stretch(s: LbSizing,axis,align: u32,replaced,inline_fixed: bool) -> bool:
+	if align==LA_ALIGN_SELF_STRETCH: return true
+	return align<=LA_ALIGN_SELF_NORMAL and axis==1 and not replaced and not (s.has_ratio and inline_fixed)
+
+fn lb_p_limit(s: LbSizing,length: LaLengthValue,axis: u32,basis,edges,fallback: i32,calc: Slice[u8]) -> LuResult:
+	facets no_gc, fuel
+	let r=lb_resolve(l: length,basis: lb_some(basis),calc:)
+	if not r.ok: return LuResult(raw: 0,diagnostic: r.diagnostic)
+	if not r.value.present: return LuResult(raw: fallback,diagnostic: 0)
+	let border=la_box_style_specified_border_size(style: lb_scroll_style(s),length: r.value.raw,axis:,edges:)
+	return LuResult(raw: border,diagnostic: 0)
+
+fn lb_p_fixed(s: LbSizing,axis,physical: u32,basis,inline_basis,fill: i32,calc: Slice[u8]) -> LuResult:
+	facets no_gc, fuel
+	let lo=lb_p_low(physical)
+	let hi=physical+1
+	let b=la_box_style_padding_edge_inset(lb_scroll_style(s))
+	var first: i32=0
+	var last: i32=0
+	for i in 0..<4:
+		let p=lb_resolve(l: lb_length_side(s: s.padding,i:),basis: lb_some(inline_basis),calc:)
+		if not p.ok: return LuResult(raw: 0,diagnostic: p.diagnostic)
+		if i==lo: first=p.value.raw
+		if i==hi: last=p.value.raw
+	let edges=lu_add(a: lu_add(a: lu_add(a: first,b: last),b: lb_side(s: b,i: as_i32(lo))),b: lb_side(s: b,i: as_i32(hi)))
+	let low=lb_p_limit(s:,length: lb_axis_length(pair: s.minimum,axis:),axis:,basis:,edges:,fallback: edges,calc:)
+	if low.diagnostic!=0: return low
+	let high=lb_p_limit(s:,length: lb_axis_length(pair: s.maximum,axis:),axis:,basis:,edges:,fallback: LU_MAX,calc:)
+	if high.diagnostic!=0: return high
+	return LuResult(raw: lb_max(a: low.raw,b: lb_min(a: high.raw,b: fill)),diagnostic: 0)
+
+fn lb_p_fill(bound,start,end,first,last: i32) -> i32:
+	return lu_sub(a: lu_sub(a: lu_sub(a: lu_sub(a: bound,b: start),b: end),b: first),b: last)
+
+fn lb_p_write_cb(c: LaPositioningContainer,edit dst: Slice[u32]) -> void:
+	dst[1]=as_u32(c.padding_box.x)
+	dst[2]=as_u32(c.padding_box.y)
+	dst[3]=as_u32(c.padding_box.width)
+	dst[4]=as_u32(c.padding_box.height)
+	dst[5]=c.writing.mode
+	dst[6]=c.writing.direction
+
+fn lb_positioned_box_new_with_clearance(row: Slice[u8],s: LbSizing,flow: LaOutOfFlow,edit dst: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	var c=lb_p_container(row:,i: 17)
+	if flow.has_containing_block: c=flow.containing_block
+	let _=lb_p_write_cb(c:,edit dst:)
+	let r=c.padding_box
+	let inline=lb_p_axis(s.mode)
+	let main=lb_p_dim(rect: r,axis: inline)
+	let calc=row.tail(704)
+	let inset=lb_wire_sides(data: row,w: 51)
+	let credit=lb_pw(row:,i: 27)
+	for i in 0..<4:
+		var basis=r.height
+		if i%2!=0: basis=r.width
+		let v=lb_resolve(l: lb_length_side(s: inset,i:),basis: lb_some(basis),calc:)
+		if not v.ok: return v.diagnostic
+		if v.value.present:
+			var raw=v.value.raw
+			let cl=lb_pi(row:,i: 23+i)
+			if (credit & (1<<i))!=0 and cl>0: raw=lb_max(a: 0,b: lu_sub(a: raw,b: cl))
+			dst[7+2*i]=1
+			dst[8+2*i]=as_u32(raw)
+	for i in 0..<4:
+		let v=lb_resolve(l: lb_length_side(s: s.margin,i:),basis: lb_some(main),calc:)
+		if not v.ok: return v.diagnostic
+		dst[15+i]=as_u32(v.value.raw)
+	dst[19]=inline
+	dst[31]=1
+	let replaced=lb_pw(row:,i: 32)!=0
+	for axis in 0..<2:
+		let physical=axis ^ inline
+		let bound=lb_p_dim(rect: r,axis: physical)
+		dst[20+axis]=as_u32(bound)
+		dst[22+axis]=as_u32(bound)
+		let lo=lb_p_low(physical)
+		let hi=physical+1
+		if dst[7+lo*2]!=0 and dst[7+hi*2]!=0:
+			let span=lb_p_fill(bound:,start: as_i32(dst[8+lo*2]),end: as_i32(dst[8+hi*2]),first: as_i32(dst[15+lo]),last: as_i32(dst[15+hi]))
+			let fill=lb_max(a: 0,b: span)
+			let auto=lb_axis_length(pair: s.size,axis:).tag==LA_LENGTH_VALUE_AUTO
+			if auto or lb_p_has_keyword(s:,axis:): dst[22+axis]=as_u32(fill)
+			let align=lb_p_alignment(row:,axis: physical ^ lb_p_axis(c.writing.mode))
+			if auto and lb_p_stretch(s:,axis:,align:,replaced:,inline_fixed: dst[24]!=0):
+				if replaced:
+					dst[24+axis*2]=1
+					dst[25+axis*2]=as_u32(fill)
+				else if not lb_p_has_keyword(s:,axis:):
+					let fixed=lb_p_fixed(s:,axis:,physical:,basis: bound,inline_basis: main,fill:,calc:)
+					if fixed.diagnostic!=0: return fixed.diagnostic
+					dst[24+axis*2]=1
+					dst[25+axis*2]=as_u32(fixed.raw)
+	return 0
+
+fn lb_abspos_alignment_shift(tag,axis: u32,spare: i32,cb,child: LaWriting) -> i32:
+	let reverse=la_ends_low(axis:,writing: cb)
+	let same=reverse==la_ends_low(axis:,writing: child)
+	let edge=tag%16
+	var shift: i32=0
+	if edge<=LA_ALIGN_SELF_STRETCH or (tag>=16 and spare<0):
+		if reverse: return spare
+		return 0
+	if edge==LA_ALIGN_SELF_CENTER: shift=spare/2
+	if edge==LA_ALIGN_SELF_END or edge==LA_ALIGN_SELF_FLEX_END or edge==LA_ALIGN_SELF_LAST_BASELINE: shift=spare
+	if (edge==10 and not same) or (edge==11 and same) or (edge==12 and reverse) or (edge==13 and not reverse): shift=spare
+	if reverse: return lu_sub(a: spare,b: shift)
+	return shift
+
+fn lb_static_container(e: LaOutOfFlow,c: LaPositioningContainer,seed: bool) -> LaPositioningContainer:
+	if not seed: return c
+	let far: i32=268435456
+	let at=e.static_position
+	let size=e.static_rect.size
+	let box=LaLayoutRect(x: lu_sub(a: at.x,b: far),y: lu_sub(a: at.y,b: far),width: lu_add(a: far+far,b: size.width),height: lu_add(a: far+far,b: size.height))
+	return LaPositioningContainer(padding_box: box,writing: e.static_writing)
+
+fn lb_p_offset(row: Slice[u8],axis: u32,extent: i32,s: LbSizing,e: LaOutOfFlow,c: LaPositioningContainer) -> i32:
+	let r=c.padding_box
+	let lo=lb_p_low(axis)
+	let hi=axis+1
+	let origin=lb_p_origin(rect: r,axis:)
+	let bound=lb_p_dim(rect: r,axis:)
+	let first=lb_pi(row:,i: 41+lo)
+	let last=lb_pi(row:,i: 41+hi)
+	let start=lb_pi(row:,i: 34+lo*2)
+	let end=lb_pi(row:,i: 34+hi*2)
+	let has_start=lb_pw(row:,i: 33+lo*2)!=0
+	let has_end=lb_pw(row:,i: 33+hi*2)!=0
+	if not has_start and not has_end:
+		let m=lb_wire_insets(x: row,w: 41)
+		let containing=lb_static_container(e:,c:,seed: lb_pw(row:,i: 47)!=0)
+		return la_out_of_flow_static_offset(flow: e,axis:,extent:,margins: m,containing:)
+	if not has_start: return lu_sub(a: lu_sub(a: lu_sub(a: lu_add(a: origin,b: bound),b: end),b: extent),b: last)
+	let base=lu_add(a: lu_add(a: origin,b: start),b: first)
+	if not has_end: return base
+	let spare=lu_sub(a: lb_p_fill(bound:,start:,end:,first: extent,last: first),b: last)
+	let cb_axis=axis ^ lb_p_axis(c.writing.mode)
+	let auto_low=lb_length_side(s: s.margin,i: lo).tag==LA_LENGTH_VALUE_AUTO
+	let auto_high=lb_length_side(s: s.margin,i: hi).tag==LA_LENGTH_VALUE_AUTO
+	var shift: i32=0
+	if auto_low:
+		if auto_high and (cb_axis==1 or spare>=0):
+			shift=spare/2
+		else if not auto_high or la_ends_low(axis:,writing: c.writing):
+			shift=spare
+	else if not auto_high:
+		let child=LaWriting(mode: s.mode,direction: lb_pw(row:,i: 31))
+		shift=lb_abspos_alignment_shift(tag: lb_p_alignment(row:,axis: cb_axis),axis:,spare:,cb: c.writing,child:)
+	return lu_add(a: base,b: shift)
+
+fn lb_p_inline_offer(row: Slice[u8],inline: u32,e: LaOutOfFlow,c: LaPositioningContainer) -> i32:
+	let lo=lb_p_low(inline)
+	let hi=inline+1
+	let bound=lb_p_dim(rect: c.padding_box,axis: inline)
+	let origin=lb_p_origin(rect: c.padding_box,axis: inline)
+	let margins=lu_add(a: lb_pi(row:,i: 41+lo),b: lb_pi(row:,i: 41+hi))
+	var offer=lu_sub(a: lu_sub(a: bound,b: lb_pi(row:,i: 34+lo*2)),b: lb_pi(row:,i: 34+hi*2))
+	if lb_pw(row:,i: 33+lo*2)==0 and lb_pw(row:,i: 33+hi*2)==0:
+		offer=la_out_of_flow_static_offer(flow: e,axis: inline,origin:,size: bound)
+	return lu_sub(a: offer,b: margins)
+
+// Stage 1 asks for intrinsic sizes, 2 asks for layout, 3 places the answer.
+fn lb_positioned_box_step(row: Slice[u8],op: u32,s: LbSizing,e: LaOutOfFlow,edit dst: Slice[u32]) -> void:
+	facets no_gc, fuel
+	let c=lb_p_container(row:,i: 17)
+	let inline=lb_p_axis(s.mode)
+	if op==3:
+		dst[28]=3
+		dst[29]=as_u32(lb_p_offset(row:,axis: 0,extent: lb_pi(row:,i: 45),s:,e:,c:))
+		dst[30]=as_u32(lb_p_offset(row:,axis: 1,extent: lb_pi(row:,i: 46),s:,e:,c:))
+		return
+	let offer=lb_p_inline_offer(row:,inline:,e:,c:)
+	dst[28]=2
+	if op==2:
+		dst[22]=as_u32(lb_max(a: lb_pi(row:,i: 45),b: lb_min(a: offer,b: lb_pi(row:,i: 46))))
+		return
+	let auto=s.size.first.tag==LA_LENGTH_VALUE_AUTO
+	let replaced=lb_pw(row:,i: 32)!=0
+	let align=lb_p_alignment(row:,axis: inline ^ lb_p_axis(c.writing.mode))
+	let open=lb_pw(row:,i: 33+lb_p_low(inline)*2)==0 or lb_pw(row:,i: 33+(inline+1)*2)==0
+	dst[22]=lb_pw(row:,i: 23)
+	if auto and not replaced and not lb_intrinsic(s.minimum.first) and not lb_intrinsic(s.maximum.first) and (open or align>LA_ALIGN_SELF_STRETCH):
+		dst[28]=1
+	else if (replaced and auto) or lb_p_has_keyword(s:,axis: 0):
+		dst[22]=as_u32(lb_max(a: 0,b: offer))
+
+fn lb_seed_safe_start(align: u32,reverse: bool) -> u32:
+	if align!=LA_STATIC_ALIGNMENT_SAFE_SPACE_START: return align
+	if reverse: return LA_STATIC_ALIGNMENT_FAR
+	return LA_STATIC_ALIGNMENT_NEAR
+
+fn lb_seeded_static_entry(row: Slice[u8],e: LaOutOfFlow,edit dst: Slice[u32]) -> void:
+	let c=lb_p_container(row:,i: 17)
+	let reverse=la_writing_reversed_physical_axes(e.static_writing)
+	let rect=e.static_rect
+	var x=e.static_position.x
+	var dir=e.static_writing.direction
+	var a=rect.align.first
+	var b=rect.align.second
+	if e.has_static_rect:
+		if lb_pw(row:,i: 48)==0 and a==LA_STATIC_ALIGNMENT_SAFE_SPACE_CENTER:
+			let origin=c.padding_box.x
+			var half=rect.size.width/2
+			if reverse.x: half=lu_sub(a: rect.size.width,b: half)
+			let midpoint=lu_add(a: x,b: half)
+			let reach=lb_min(a: lu_sub(a: midpoint,b: origin),b: lu_sub(a: lu_add(a: origin,b: c.padding_box.width),b: midpoint))
+			if reach<0:
+				if la_ends_low(axis: 0,writing: c.writing):
+					x=lu_add(a: x,b: reach)
+				else:
+					x=lu_sub(a: x,b: reach)
+		if lb_pw(row:,i: 49)==0:
+			a=lb_seed_safe_start(align: a,reverse: reverse.x)
+			b=lb_seed_safe_start(align: b,reverse: reverse.y)
+		if lb_pw(row:,i: 50)==0 and dir==LA_DIRECTION_RTL:
+			dir=LA_DIRECTION_LTR
+			if a==LA_STATIC_ALIGNMENT_FAR: a=LA_STATIC_ALIGNMENT_NEAR
+	dst[1]=as_u32(x)
+	dst[2]=dir
+	dst[3]=a
+	dst[4]=b
+
+// Normalize the intrinsic question using the same dependency bits as
+// the graph. Neither the shrink offer nor fixed axes belong to its key.
+fn lb_p_intrinsic(row: Slice[u8],edit dst: Slice[u32]) -> void:
+	let writing=lb_p_writing(row:,i: 1)
+	var space=lb_empty_space(writing:,env: 0)
+	space.percent_basis=LaBasis(first: lb_some(lb_pi(row:,i: 3)),second: lb_some(lb_pi(row:,i: 4)))
+	space.fixed_inline=LaFixed(present: lb_pw(row:,i: 5)!=0,raw: 0,definite: true)
+	let p=LaCounts(first: row.read_u64_le(40),second: row.read_u64_le(48))
+	let calc=LaCounts(first: row.read_u64_le(56),second: row.read_u64_le(64))
+	let deps=LaSubtreeDeps(percentage: p,calc:,available_block: 0,viewport: 0,clearance: 0,nan_lengths: 0)
+	let hints=LaSubtreeHints(unproven_natural_height: 0,intrinsic_depends_on_block: 0,node_flags: as_u8(lb_pw(row:,i: 9)))
+	let normalized=la_constraint_space_normalize_for(value: space,deps:,hints:)
+	dst[0]=lb_flow_bit(normalized.percent_basis.first.present)
+	dst[1]=as_u32(normalized.percent_basis.first.raw)
+	dst[2]=lb_flow_bit(normalized.percent_basis.second.present)
+	dst[3]=as_u32(normalized.percent_basis.second.raw)
+	if lb_pw(row:,i: 6)!=0 and lb_pw(row:,i: 7)!=0:
+		dst[4]=1
+		dst[5]=lb_pw(row:,i: 8)

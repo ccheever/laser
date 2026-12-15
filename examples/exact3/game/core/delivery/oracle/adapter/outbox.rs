@@ -21,19 +21,31 @@ fn checked(r: gc::GDReader) -> Result<gc::GDReader, DecodeError> {
             ty: r.ty,
             tag: r.tag,
         }),
-        6 => Err(DecodeError::TooLong { capacity: at, len: r.why as usize }),
+        6 => Err(DecodeError::TooLong {
+            capacity: at,
+            len: r.why as usize,
+        }),
         code => panic!("delivery status {code}"),
     }
 }
 
 fn materialize<T: Data>(payload: &[u8], cue: bool) -> Result<T, DecodeError> {
     let mut shape = data::Writer::new();
-    let schema = T::shape();
+    // A growing unit list has a decoder but its Shape builder asserts
+    // positive element width in debug. Supply the missing declaration
+    // explicitly. K checks both the prefix and the progress condition.
+    let schema = if std::any::type_name::<T>() == std::any::type_name::<Vec<()>>() {
+        data::Shape::Seq(Box::new(<()>::shape()), data::Cap::NONE)
+    } else {
+        T::shape()
+    };
     let mut caps = Vec::new();
     capacities(&schema, &mut caps);
     schema.encode(&mut shape);
     let shape = shape.as_bytes();
-    let words = u32::try_from(shape.len()).ok().and_then(|n| n.checked_mul(8))
+    let words = u32::try_from(shape.len())
+        .ok()
+        .and_then(|n| n.checked_mul(8))
         .expect("delivery shape exceeds the portable node budget");
     let mut nodes = vec![0; words as usize];
     let read = if cue {
@@ -50,6 +62,50 @@ fn materialize<T: Data>(payload: &[u8], cue: bool) -> Result<T, DecodeError> {
 struct Stream {
     data: Vec<u8>,
     rows: Vec<u32>,
+}
+
+fn project_messages(src: &[u8], count: u32) -> Vec<Message> {
+    let mut at = 4;
+    let rows = (0..count)
+        .map(|_| {
+            let r = gc::gc_delivery_row(src, at, false).unwrap();
+            at = r.end;
+            Message {
+                tick: Tick(r.tick),
+                topic: String::from_utf8(
+                    src[r.topic as usize..(r.topic + r.length) as usize].to_vec(),
+                )
+                .unwrap(),
+                payload: src[r.payload as usize..r.end as usize].to_vec(),
+            }
+        })
+        .collect();
+    assert_eq!(at as usize, src.len());
+    rows
+}
+
+fn project_cues(src: &[u8], count: u32) -> Vec<Cue> {
+    let mut at = 4;
+    let rows = (0..count)
+        .map(|_| {
+            let r = gc::gc_delivery_row(src, at, true).unwrap();
+            at = r.end;
+            Cue {
+                key: CueKey {
+                    tick: Tick(r.tick),
+                    kind: r.kind,
+                    n: r.n,
+                    source: (r.present != 0).then_some(Entity {
+                        index: r.index,
+                        generation: r.generation,
+                    }),
+                },
+                payload: src[r.payload as usize..r.end as usize].to_vec(),
+            }
+        })
+        .collect();
+    assert_eq!(at as usize, src.len());
+    rows
 }
 
 impl Stream {
@@ -216,7 +272,10 @@ impl Outbox {
         )
         .unwrap();
         assert_eq!(self.s.status, 0);
-        (data::decode(&m).unwrap(), data::decode(&c).unwrap())
+        (
+            project_messages(&m, cut.messages),
+            project_cues(&c, cut.cues),
+        )
     }
     pub fn discard(&mut self, confirmed: u64) {
         self.s = gc::gc_outbox_discard(
@@ -230,10 +289,13 @@ impl Outbox {
         .unwrap();
     }
     pub fn messages(&self) -> Vec<Message> {
-        data::decode(&self.m.bytes(self.s.messages, self.s.message_end)).unwrap()
+        project_messages(
+            &self.m.bytes(self.s.messages, self.s.message_end),
+            self.s.messages,
+        )
     }
     pub fn cues(&self) -> Vec<Cue> {
-        data::decode(&self.c.bytes(self.s.cues, self.s.cue_end)).unwrap()
+        project_cues(&self.c.bytes(self.s.cues, self.s.cue_end), self.s.cues)
     }
     pub fn open(&mut self, messages: &[u8], cues: &[u8], digest: u64) -> Result<(), DecodeError> {
         let (m, mr) = Stream::open(messages, false)?;

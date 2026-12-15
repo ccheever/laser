@@ -15,7 +15,7 @@ pub fn test_cd_beat_edges() -> bool:
 	return cd_beat_after(start: 0, period: CD_INF+1, cutoff: 0)==CD_INF
 
 pub fn test_cd_poll_find_due() -> bool:
-	var resources: FixedArray[u32, 3]=fixed_new()
+	var resources: FixedArray[u64, 3]=fixed_new()
 	resources[0]=1
 	resources[1]=1
 	if cd_poll_find(resources: resources.as_slice(), resource: 1)!=0: return false
@@ -33,7 +33,7 @@ pub fn test_cd_poll_find_due() -> bool:
 	return cd_poll_next(times.as_slice())==1
 
 pub fn test_cd_poll_failed_step() -> bool:
-	var words: FixedArray[u64, 5]=fixed_new()
+	var words: FixedArray[u64, 6]=fixed_new()
 	var types: FixedArray[u32, 6]=fixed_new()
 	var dst: FixedArray[u8, 5]=fixed_new()
 	words[0]=f64_to_bits(10.0)
@@ -71,7 +71,7 @@ pub fn test_cd_poll_table_edges() -> bool:
 	var dst: FixedArray[u8, 32]=fixed_new()
 	var types: FixedArray[u32, 12]=fixed_new()
 	var fields: FixedArray[u32, 2]=fixed_new()
-	var words: FixedArray[u64, 5]=fixed_new()
+	var words: FixedArray[u64, 6]=fixed_new()
 	let modtext=b"{\"poll\":{\"default\":10}}"
 	if cd_step_poll(edit entries: rows, index: 0, now: 0, nominal: 0, cutoff: 0, live: true, types: types.as_slice(), fields: fields.as_slice(), names: b"", edit dst: dst.as_mut_slice())!=0: return false
 	if cd_open_poll(text: modtext, resource: 1, ty: 0, edit entries: rows, types: types.as_slice(), fields: fields.as_slice(), names: b"", edit dst: dst.as_mut_slice())!=0: return false

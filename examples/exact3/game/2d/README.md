@@ -161,8 +161,8 @@ private renderer fields and const-call limitations in [BLOCKERS.md](BLOCKERS.md)
 Pass the work directory printed by the full run to
 `python3 repro/held.py WORK` to count retained source lines.
 
-The latest sample per module is [steer-sweep.tsv](oracle/steer-sweep.tsv).
-Run `python3 oracle/retry.py oracle/steer-sweep.tsv` to repeat the
-non-equivalent survivor checks. [steer-recheck.tsv](oracle/steer-recheck.tsv)
+The latest sample per module is [audit-sweep.tsv](oracle/audit-sweep.tsv).
+Run `python3 oracle/retry.py oracle/audit-sweep.tsv` to repeat the
+non-equivalent survivor checks. [audit-recheck.tsv](oracle/audit-recheck.tsv)
 records the actual first failing Wasm test by source location. Historical
 sweeps use older line numbers and belong with their original revisions.

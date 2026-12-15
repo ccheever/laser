@@ -15,14 +15,14 @@ def install(src, folder, method):
         }}
         n.as_deref{'_mut' if mutable else ''}().unwrap()""")
     s=method(s,'retire_slot',start=start,body="""
-        let action=tree_k::la_tree_close_action(self.slots.len() as u32,
+        let action=tree_k::la_tree_close_action(tree_count(self.slots.len()),
             self.slots.last().is_some_and(|p|p.1.is_some()),self.leaves.is_some(),false).unwrap();
         match action {
             0=>false,
             1|2=>{
                 let (generation,_)=self.slots.pop().unwrap();
                 if action==2 {
-                    self.leaves.as_mut().unwrap().set(NodeKey{index:self.slots.len() as u32,generation},None);
+                    self.leaves.as_mut().unwrap().set(NodeKey{index:tree_count(self.slots.len()),generation},None);
                 }
                 true
             },
@@ -56,7 +56,7 @@ def install(src, folder, method):
         match (p.parent,p.v[0]) { (false,_)=>None, (true,0)=>p.n.parent, _=>Some(k.owner()) }""",
         "style":"self.k_read(k).style()",
         "text_style":"&self.k_read(k).n.text_style",
-        "paragraph_limit":"core::num::NonZeroU32::new(self.k_read(k).v[9] as u32)",
+        "paragraph_limit":"core::num::NonZeroU32::new(self.k_read(k).v[9].try_into().unwrap())",
         "text":"self.k_read(k).text()",
         "text_source":"""
         let p=self.k_read(k);

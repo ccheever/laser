@@ -1,3 +1,6 @@
+fn dash_same_float(a,b: u32) -> bool:
+	return a==b or ((a&0x7fffffff)>0x7f800000 and (b&0x7fffffff)>0x7f800000)
+
 fn dash_compare(words: Arena[u64],data: Slice[u8],base: u32) -> u32:
 	facets no_gc, fuel
 	var run=base+4
@@ -15,7 +18,10 @@ fn dash_compare(words: Arena[u64],data: Slice[u8],base: u32) -> u32:
 		i+=2
 		let end=i+n
 		while i<end:
-			if pos>=data.len or data.read_u64_le(pos)!=words.at(i): return i+100
+			if pos>=data.len: return i+100
+			let packed=words.at(i)
+			if not dash_same_float(a: data.read_u32_le(pos),b: as_u32(packed&0xffffffff)): return i+100
+			if not dash_same_float(a: data.read_u32_le(pos+4),b: as_u32(packed>>32)): return i+100
 			pos+=8
 			i+=1
 		if flag==2: dot=pos
@@ -66,7 +72,10 @@ fn dash_check(data: Slice[u8],src: Slice[u32],input,q: Slice[u64],edit dst: Slic
 			size=dash_inspect(op: which,src:,args: args.as_slice(),q:,edit trace: trace.as_mut_slice(),edit dst:)
 		if size!=n: return 2
 		for i in 0..<n:
-			if dst[i]!=data.read_u32_le(base+4*i): return 100+i
+			let want=data.read_u32_le(base+4*i)
+			if op>=4 or (op==3 and i==1):
+				if not dash_same_float(a: dst[i],b: want): return 100+i
+			else if dst[i]!=want: return 100+i
 	if status!=expected: return 3
 	for i in 0..<4:
 		if trace[i]!=data.read_u64_le(48+8*i): return 4+i

@@ -16,8 +16,15 @@ def generate(trace, which=None):
 	var dst: FixedArray[u32, {n}]=fixed_new()
 	let shape=eo_shape_id(schema)
 	if shape!=want.read_u32_le(4): return false
+	if eo_layout(schema)!={n}: return false
+	if eo_position(schema)!={int.from_bytes(dst[12:16],"little") if int.from_bytes(schema[:4],"little")&4 else 0}: return false
 	let size=eo_catalog(s: schema, app:, shape:, edit dst: dst.as_mut_slice())
 	if size!={n}: return false
+	for i in 0..<{n}:
+		if dst[i]!=want.read_u32_le(i*4): return false
+		dst[i]=0
+	let written=eo_descriptor(s: schema, app:, edit dst: dst.as_mut_slice())
+	if written!={n}: return false
 	for i in 0..<{n}:
 		if dst[i]!=want.read_u32_le(i*4): return false
 	return true

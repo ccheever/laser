@@ -1,0 +1,122 @@
+use ash::vk;
+#[cfg(test)]
+use exact_gpu_manifest::sha256;
+#[cfg(test)]
+const MAGIC: &[u8; 8] = b"EXVKPC01";
+#[cfg(test)]
+const KEY: usize = 32;
+#[cfg(test)]
+const DIGEST: usize = 32;
+pub const PIPELINE_CACHE_LIMIT: usize = 64 << 20;
+
+fn text(issue: u32, full: bool, a: u64, b: u64, code: i32, detail: &str) -> String {
+    let mut bytes = vec![0; 256 + detail.len()];
+    let n = worker_bridge::gv_cache_message(
+        issue,
+        full.into(),
+        a,
+        b,
+        code,
+        detail.as_bytes(),
+        &mut bytes,
+    )
+    .unwrap();
+    String::from_utf8(bytes[..n as usize].to_vec()).unwrap()
+}
+pub(super) fn room(limit: usize) -> usize {
+    worker_bridge::gv_cache_room(limit as u64).unwrap() as usize
+}
+pub(super) fn too_long_to_save(native: usize, limit: usize) -> String {
+    text(6, true, native as _, limit as _, 0, "")
+}
+pub(super) fn refused_by_driver(result: vk::Result) -> String {
+    text(7, true, 0, 0, result.as_raw(), "")
+}
+fn words(p: &vk::PhysicalDeviceProperties) -> [u32; 4] {
+    [p.vendor_id, p.device_id, p.driver_version, p.api_version]
+}
+pub(super) fn seal(native: &[u8], p: &vk::PhysicalDeviceProperties) -> Vec<u8> {
+    let mut bytes = vec![0; native.len() + 72];
+    let n = worker_bridge::gv_cache_seal(native, &words(p), &p.pipeline_cache_uuid, &mut bytes)
+        .unwrap();
+    assert_eq!(n as usize, bytes.len());
+    bytes
+}
+pub(super) fn open<'a>(
+    saved: &'a [u8],
+    p: &vk::PhysicalDeviceProperties,
+) -> Result<&'a [u8], String> {
+    match worker_bridge::gv_cache_open(saved, &words(p), &p.pipeline_cache_uuid).unwrap() {
+        0 => Ok(&saved[40..saved.len() - 32]),
+        issue => Err(text(issue, true, 0, 0, 0, "")),
+    }
+}
+pub fn read_saved_pipeline_cache(file: &std::fs::File) -> Result<Vec<u8>, String> {
+    load(
+        file,
+        || file.metadata().map(|m| m.len()),
+        PIPELINE_CACHE_LIMIT as u64,
+        true,
+    )
+}
+#[cfg(test)]
+fn read_within(file: impl std::io::Read, length: u64, limit: u64) -> Result<Vec<u8>, String> {
+    load(file, || Ok(length), limit, false)
+}
+fn load(
+    mut file: impl std::io::Read,
+    metadata: impl Fn() -> std::io::Result<u64>,
+    limit: u64,
+    full: bool,
+) -> Result<Vec<u8>, String> {
+    let mut state = [0; 5];
+    let mut out = Vec::new();
+    let mut buffer = [0u8; 8192];
+    let mut length = 0;
+    let mut error = String::new();
+    let mut action = worker_bridge::gv_cache_read(&mut state, 0, limit).unwrap();
+    loop {
+        let (event, value) = match action {
+            0 => return Ok(out),
+            1 => match metadata() {
+                Ok(len) => {
+                    length = len;
+                    (1, len)
+                }
+                Err(e) => {
+                    error = e.to_string();
+                    (2, 0)
+                }
+            },
+            2 | 3 => {
+                if out.capacity() == 0 {
+                    out.reserve(state[3] as usize);
+                }
+                match file.read(&mut buffer[..state[4] as usize]) {
+                    Ok(n) => {
+                        if action == 2 {
+                            out.extend_from_slice(&buffer[..n]);
+                        }
+                        (3, n as u64)
+                    }
+                    Err(e) if e.kind() == std::io::ErrorKind::Interrupted => (4, 0),
+                    Err(e) if e.kind() == std::io::ErrorKind::UnexpectedEof && action == 3 => {
+                        (5, 0)
+                    }
+                    Err(e) => {
+                        error = e.to_string();
+                        (2, 0)
+                    }
+                }
+            }
+            8..=10 => return Err(text(action, full, length, limit, 0, &error)),
+            _ => panic!("invalid cache request {action}"),
+        };
+        action = worker_bridge::gv_cache_read(&mut state, event, value).unwrap();
+    }
+}
+impl PipelineCacheReport {
+    pub fn warm(&self) -> bool {
+        worker_bridge::gv_cache_warm(self.loaded.into(), self.created, self.hits).unwrap() != 0
+    }
+}

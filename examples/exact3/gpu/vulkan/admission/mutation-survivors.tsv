@@ -1,0 +1,2 @@
+line	was	became	source	reason
+20	<	<=	if align<256: align=256	At equality the additional assignment writes the existing value 256.

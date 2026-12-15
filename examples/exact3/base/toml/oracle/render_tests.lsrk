@@ -1,0 +1,19 @@
+fn bw_verify(s, inline_text, document, child: Slice[u8], result: i64) -> bool:
+	facets fuel
+	var e: FixedArray[u32, 768]=fixed_new()
+	var t: FixedArray[u8, 1024]=fixed_new()
+	var buf: FixedArray[u8, 2048]=fixed_new()
+	if base_toml_sorted(s:, edit events: e.as_mut_slice(), edit text: t.as_mut_slice())<=0: return false
+	let a=base_toml_get(events: e.as_slice(), text: t.as_slice(), parent: 0, key: b"a")
+	if a==0: return false
+	if base_toml_render(events: e.as_slice(), text: t.as_slice(), node: 0, document: false, edit dst: buf.as_mut_slice())!=as_i64(inline_text.len): return false
+	for j in 0..<inline_text.len:
+		if buf[j]!=inline_text[j]: return false
+	if base_toml_render(events: e.as_slice(), text: t.as_slice(), node: 0, document: true, edit dst: buf.as_mut_slice().take_mut(0))!=as_i64(document.len): return false
+	if base_toml_render(events: e.as_slice(), text: t.as_slice(), node: 0, document: true, edit dst: buf.as_mut_slice().take_mut(document.len))!=as_i64(document.len): return false
+	for j in 0..<document.len:
+		if buf[j]!=document[j]: return false
+	if base_toml_render(events: e.as_slice(), text: t.as_slice(), node: a, document: true, edit dst: buf.as_mut_slice())!=result: return false
+	for j in 0..<child.len:
+		if buf[j]!=child[j]: return false
+	return true

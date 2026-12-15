@@ -50,3 +50,33 @@ pub fn test_del_head_order() -> bool:
   if del_head(done: 0,failed: false,length: 2,expected: 3,target: b"a",host: b"b")!=5: return false
   if del_head(done: 1,failed: false,length: 2,expected: 2,target: b"a",host: b"b")!=6: return false
   return del_head(done: 1,failed: false,length: 2,expected: 2,target: b"a",host: b"ab")==6
+
+@export_abi
+pub fn test_del_contract_index() -> bool:
+  facets no_gc, fuel
+  var packet: FixedArray[u8,24]=fixed_new()
+  var order: FixedArray[u32,2]=fixed_new()
+  var sizes: FixedArray[u64,2]=fixed_new()
+  var hashes: FixedArray[u8,64]=fixed_new()
+  if del_envelope(s: packet.as_slice(),abi: 0,host_abi: 0,plan: 0,host_plan: 0,low: 0,high: 0,written: 0,floor: 0,contract: true,requirements: false,edit detail: order.as_mut_slice())!=7: return false
+  if del_envelope(s: packet.as_slice(),abi: 0,host_abi: 0,plan: 0,host_plan: 0,low: 0,high: 0,written: 0,floor: 0,contract: true,requirements: true,edit detail: order.as_mut_slice())!=8: return false
+  if del_insert(digests: b"",sizes: sizes.as_slice(),edit order: order.as_mut_slice(),count: 0)!=3: return false
+  hashes[63]=1
+  if del_insert(digests: hashes.as_slice(),sizes: sizes.as_slice(),edit order: order.as_mut_slice(),count: 1)!=0: return false
+  return order[0]==0 and order[1]==1
+
+@export_abi
+pub fn test_del_fallback_and_commit() -> bool:
+  facets no_gc, fuel
+  var ranges: FixedArray[u32,12]=fixed_new()
+  if del_migrate(ranges: ranges.as_slice(),available: 6,current: 0,floor: 0,done: 0,intact: false)!=2: return false
+  if del_migrate(ranges: ranges.as_slice(),available: 7,current: 0,floor: 0,done: 1,intact: false)!=2: return false
+  if del_migrate(ranges: ranges.as_slice(),available: 7,current: 0,floor: 0,done: 1,intact: true)!=4: return false
+  var f: FixedArray[u64,2]=fixed_new()
+  f[1]=7
+  if del_accept(edit floors: f.as_mut_slice(),root: 0,targets: 7,done: 0,changed: false,failed: false)!=3: return false
+  if del_accept(edit floors: f.as_mut_slice(),root: 1,targets: 6,done: 1,changed: true,failed: false)!=2 or f[1]!=7: return false
+  if del_accept(edit floors: f.as_mut_slice(),root: 2,targets: 8,done: 2,changed: true,failed: false)!=3: return false
+  if del_recovery(activation: 7,before: 7,active: true,healthy: true,stable: false,was_stable: true): return false
+  if not del_recovery(activation: 7,before: 7,active: true,healthy: true,stable: true,was_stable: true): return false
+  return del_verify_recovery(done: 5,failed: false,missing: false)==6

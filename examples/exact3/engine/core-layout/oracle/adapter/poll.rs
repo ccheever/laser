@@ -16,6 +16,11 @@ impl TextEdit {
         });
         #[cfg(not(debug_assertions))]
         let identity = (true, true);
+        if value.len() > u32::MAX as usize || previous.is_some_and(|s| s.len() > u32::MAX as usize)
+        {
+            *pending = None;
+            return Err(CoreFault::IntegerOverflow);
+        }
         let answer = cl_abi::cl_edit_poll(
             value.as_bytes(),
             previous.map_or(&[][..], |s| s.as_bytes()),
@@ -38,7 +43,9 @@ impl TextEdit {
             2 => return Ok(Poll::Ready(Some(DriverText::default()))),
             3 => {
                 let mut copy = TextCopy::new(value.len(), false)?;
-                assert!(copy.advance(value));
+                if !copy.advance(value)? {
+                    return Err(CoreFault::IntegerOverflow);
+                }
                 return Ok(Poll::Ready(Some(copy.finish())));
             }
             7 => {
@@ -77,8 +84,13 @@ impl TextEdit {
             6 => (),
             _ => unreachable!(),
         }
-        if !edit.copy.as_mut().unwrap().advance(value) {
-            return Ok(Poll::Pending);
+        match edit.copy.as_mut().unwrap().advance(value) {
+            Ok(false) => return Ok(Poll::Pending),
+            Ok(true) => (),
+            Err(e) => {
+                *pending = None;
+                return Err(e);
+            }
         }
         Ok(Poll::Ready(Some(
             pending.take().unwrap().copy.unwrap().finish(),
@@ -155,7 +167,7 @@ impl CoreLayoutDriver {
                     done = copy
                         .as_mut()
                         .unwrap()
-                        .advance(&self.nodes.find(&slot_key(id)).unwrap().text)
+                        .advance(&self.nodes.find(&slot_key(id)).unwrap().text)?
                 }
                 5 => (),
                 6 => return Err(CoreFault::StaleSlot),

@@ -1,5 +1,5 @@
 """Replay committed vectors in the temporary tree supplied by kmutate."""
-import gzip, hashlib, os, subprocess, sys
+import csv, gzip, hashlib, json, os, subprocess, sys
 from pathlib import Path
 
 def check_copy():
@@ -15,6 +15,7 @@ def check_copy():
     if Path('oracle/audit.lsrk').exists():
         with p.open('ab') as target:
             target.write(b'\n'+Path('oracle/audit.lsrk').read_bytes())
+            target.write(b'\n'+Path('oracle/witness.lsrk').read_bytes())
     digest=hashlib.sha256(p.read_bytes()+env['CA_PIN'].encode()+Path(env['LASER']).read_bytes()).hexdigest()
     wasm=out/(digest+'.wasm')
     log=out/(digest+'.log')
@@ -27,9 +28,21 @@ def check_copy():
 def sweep():
     out=Path(os.environ['S'])/'audit'
     out.mkdir(exist_ok=True)
+    digest=hashlib.sha256(os.environ['CA_PIN'].encode()+Path(os.environ['LASER']).read_bytes())
+    for file in sorted([*Path('.').rglob('*.lsrk'),Path('oracle/order'),Path('oracle/vectors.gz'),
+                        Path('oracle/replay.py'),Path('oracle/wasm.js'),Path(__file__)]):
+        digest.update(file.read_bytes())
+    stamp=out/'summary.json'
+    if '--resume' in sys.argv and stamp.exists():
+        saved=json.loads(stamp.read_text())
+        if saved['inputs']==digest.hexdigest():
+            print('Reusing successful per-file audit of identical inputs')
+            return
+    selected=[x for x in sys.argv[1:] if x!='--resume']
+    results={}
     for path in sorted(Path('.').glob('*.lsrk')):
         if path.stem.endswith('_tests'):continue
-        if len(sys.argv)>1 and path.name not in sys.argv[1:]:continue
+        if selected and path.name not in selected:continue
         print(path.name,flush=True)
         env=dict(os.environ,CA_FILE=path.name)
         command=['kmutate',path.name,'--root','.','--run','python3 oracle/audit.py',
@@ -39,6 +52,15 @@ def sweep():
         (out/(path.stem+'.txt')).write_text(log)
         print(log[-600:],flush=True)
         if p.returncode and 'SURVIVED' not in log: p.check_returncode()
+        with (out/(path.stem+'.tsv')).open() as report:
+            rows=list(csv.DictReader(report,delimiter='\t'))
+        assert len(rows)==1 or (not rows and '0 possible faults' in log)
+        results[path.name]=[{k:v for k,v in r.items() if k not in ('file','seconds','source')} for r in rows]
+    assert results
+    failures=[name for name,rows in results.items() if any(r['result']!='refused' for r in rows)]
+    assert not failures,failures
+    if not selected:
+        stamp.write_text(json.dumps(dict(inputs=digest.hexdigest(),results=results,seed=1,max_per_file=1)))
 
 if __name__=='__main__':
     if 'KMUTATE_ROOT' in os.environ: check_copy()

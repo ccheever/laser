@@ -1,0 +1,62 @@
+fn lci_words(data: Slice[u8], begin: u32, array: Slice[u32], n: u32) -> bool:
+	facets fuel
+	for i in 0..<n:
+		if data.read_u32_le(begin+4*i)!=array[i]: return false
+	return true
+
+fn lci_columns(group, first: u32, data: Slice[u8]) -> bool:
+	facets fuel
+	var nodes: FixedArray[u32, 176]=fixed_new()
+	var children: FixedArray[u32, 16]=fixed_new()
+	var props: FixedArray[u32, 96]=fixed_new()
+	var text: FixedArray[u8, 128]=fixed_new()
+	var sizes: FixedArray[u32, 5]=fixed_new()
+	var entry: FixedArray[u32, 3]=fixed_new()
+	var index=first
+	var at: u32=0
+	while at<data.len:
+		let nn=data.read_u32_le(at)*11
+		let nc=data.read_u32_le(at+4)
+		let np=data.read_u32_le(at+8)*6
+		let nb=data.read_u32_le(at+16)
+		if lc_inline_tree(group:, index:, edit nodes: nodes.as_mut_slice().take_mut(nn), edit children: children.as_mut_slice().take_mut(nc), edit props: props.as_mut_slice().take_mut(np), edit text: text.as_mut_slice().take_mut(nb), edit sizes: sizes.as_mut_slice(), edit entry: entry.as_mut_slice())!=1: return false
+		if not lci_words(data:, begin: at, array: sizes.as_slice(), n: 5): return false
+		if not lci_words(data:, begin: at+20, array: entry.as_slice(), n: 3): return false
+		at+=32
+		if not lci_words(data:, begin: at, array: nodes.as_slice(), n: nn): return false
+		at+=4*nn
+		if not lci_words(data:, begin: at, array: children.as_slice(), n: nc): return false
+		at+=4*nc
+		if not lci_words(data:, begin: at, array: props.as_slice(), n: np): return false
+		at+=4*np
+		for i in 0..<nb:
+			if data.read_u32_le(at)!=as_u32(text[i]): return false
+			at+=4
+		index+=1
+	return true
+
+pub fn test_lc_tree_capacity() -> bool:
+	facets fuel
+	var nodes: FixedArray[u32, 176]=fixed_new()
+	var children: FixedArray[u32, 16]=fixed_new()
+	var props: FixedArray[u32, 96]=fixed_new()
+	var text: FixedArray[u8, 128]=fixed_new()
+	var limits: FixedArray[u32, 6]=fixed_new()
+	var sizes: FixedArray[u32, 5]=fixed_new()
+	var entry: FixedArray[u32, 3]=fixed_new()
+	if lc_inline_tree(group: 0, index: 0, edit nodes: nodes.as_mut_slice(), edit children: children.as_mut_slice(), edit props: props.as_mut_slice(), edit text: text.as_mut_slice(), edit sizes: sizes.as_mut_slice(), edit entry: entry.as_mut_slice())!=1: return false
+	limits[0]=sizes[0]*11
+	limits[1]=sizes[1]
+	limits[2]=sizes[2]*6
+	limits[3]=sizes[4]
+	limits[4]=5
+	limits[5]=3
+	for i in 0..<6:
+		limits[i]-=1
+		nodes[0]=7
+		sizes[0]=7
+		entry[0]=7
+		if lc_inline_tree(group: 0, index: 0, edit nodes: nodes.as_mut_slice().take_mut(limits[0]), edit children: children.as_mut_slice().take_mut(limits[1]), edit props: props.as_mut_slice().take_mut(limits[2]), edit text: text.as_mut_slice().take_mut(limits[3]), edit sizes: sizes.as_mut_slice().take_mut(limits[4]), edit entry: entry.as_mut_slice().take_mut(limits[5]))!= -1: return false
+		if nodes[0]!=7 or sizes[0]!=7 or entry[0]!=7: return false
+		limits[i]+=1
+	return lc_inline_tree(group: 0, index: 44, edit nodes: nodes.as_mut_slice(), edit children: children.as_mut_slice(), edit props: props.as_mut_slice(), edit text: text.as_mut_slice(), edit sizes: sizes.as_mut_slice(), edit entry: entry.as_mut_slice())==0

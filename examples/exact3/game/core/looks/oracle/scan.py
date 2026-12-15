@@ -48,7 +48,7 @@ for file in sys.argv[2:] or modules:
     (root/name).write_bytes((group/name).read_bytes())
     (root/'check.txt').write_text(join(file))
     command='cat '+name+' check.txt > run.lsrk && "$LASER" test run.lsrk'
-    if os.getenv('LANE_ROOT'): command='. "$LANE_ROOT/lane-env.sh" && '+command
+    if os.getenv('K_CHECK_ENV'): command='. "$K_CHECK_ENV" && '+command
     print('scanning',file,flush=True)
     (work/(file+'.tsv')).unlink(missing_ok=True)
     p=subprocess.run(['kmutate',name,'--root','.', '--out',str(work/(file+'.tsv')),'--run',command],

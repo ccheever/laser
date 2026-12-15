@@ -1,3 +1,5 @@
+mod limits;
+use limits::width;
 mod k {
     include!(env!("APP_BINDINGS"));
 }
@@ -89,12 +91,16 @@ pub fn markdown_to_blocks(s: &str) -> Vec<Block> {
     let mut result = vec![];
     for (tag, label, body) in markdown::segments(s) {
         let mut widths = vec![0; body.len() + 1];
-        let mut b = vec![0; 256 + 40 * body.len() + label.len()];
+        let mut b = vec![
+            0;
+            (256 + 40 * width(body.len()) as usize + width(label.len()) as usize)
+                .min(1 << 20)
+        ];
         loop {
             let n =
                 k::ha_blocks(tag, label.as_bytes(), body.as_bytes(), &mut widths, &mut b).unwrap();
             if n == 0 {
-                b.resize(b.len() * 2, 0);
+                b.resize(width(b.len() * 2) as usize, 0);
                 continue;
             }
             result.extend_from_slice(&b[1..n as usize - 1]);
@@ -176,7 +182,7 @@ impl Session {
             if n > 0 {
                 return read(&mut &b[..n as usize]);
             }
-            b.resize(b.len() * 2, 0)
+            b.resize(width(b.len() * 2) as usize, 0)
         }
     }
     fn advance(&mut self, printed: &str, seq: i64, kind: &str, a: &str, arg: &str, notice: bool) {
@@ -190,10 +196,10 @@ impl Session {
         let mut cap = 1;
         let mut next = loop {
             let mut v = self.store.clone();
-            v.m.resize(v.m.len() * cap, 0);
-            v.bytes.resize(v.bytes.len() * cap, 0);
-            v.toast.resize(v.toast.len() * cap, 0);
-            v.queue.resize(v.queue.len() * cap, 0);
+            v.m.resize(width(v.m.len() * cap) as usize, 0);
+            v.bytes.resize(width(v.bytes.len() * cap) as usize, 0);
+            v.toast.resize(width(v.toast.len() * cap) as usize, 0);
+            v.queue.resize(width(v.queue.len() * cap) as usize, 0);
             if k::ha_session(
                 &mut v.m,
                 &mut v.bytes,
@@ -304,7 +310,7 @@ impl HarnessData {
             loop {
                 let n = k::ha_models(&s.store.m, &mut b).unwrap();
                 if n == 0 {
-                    b.resize(b.len() * 2, 0);
+                    b.resize(width(b.len() * 2) as usize, 0);
                     continue;
                 }
                 let Value::List(entries) = read(&mut &b[..n as usize]) else {

@@ -57,3 +57,50 @@ fn mix_float_classes() {
     assert!(dst[2].is_nan() && dst[3].is_nan());
     assert_eq!(&dst[4..], &[1., 1.]);
 }
+
+fn constant(track: usize, frames: usize) -> Vec<u8> {
+    encode_exm1(&vec![(track+1) as f32 * 0.15; frames*2],
+        TrackMeta { channels:2, sample_rate:48000, loop_start_frame:0,
+                    loop_end_frame:frames as u64, frames_per_bar:800 }).unwrap()
+}
+
+#[test]
+fn end_seek_and_exact_credit() {
+    let blob=constant(0,4096);
+    let mut q=StreamQueue::new(parse_exm1_header(&blob).unwrap(),2);
+    for pos in [4094,4095,4096,4097] {
+        q.seek(pos);
+        assert_eq!(q.cursor_frame(),pos.min(4095));
+    }
+    let blob=constant(0,2048);
+    let h=parse_exm1_header(&blob).unwrap();
+    let mut q=StreamQueue::new(h,2);
+    assert_eq!(q.feed_from_blob(&blob),Ok(2));
+    assert_eq!(q.credits_available(),0);
+    q.render_add(1024,1.,&mut [0.;2048]);
+    assert_eq!(q.credits_available(),1);
+    assert_eq!(q.push_block(q.generation(),0,h.block_slice(&blob,0).unwrap()),Ok(true));
+}
+
+#[test]
+fn first_minimum_eviction() {
+    let blobs:Vec<_>=(0..5).map(|i|constant(i,16384)).collect();
+    let make=|i:usize|StreamQueue::new(parse_exm1_header(&blobs[i]).unwrap(),4);
+    let mut s=MusicScheduler::new(48000,60);
+    let mut tick=0;
+    let mut out=Vec::new();
+    for (track,ticks) in [0,5,6,5,1].into_iter().enumerate() {
+        s.schedule(MusicCommand::Play{track, transition:Transition::Now,
+                   fade_ticks:if track==0 {0} else {10},gain:1.},make);
+        for _ in 0..ticks {
+            out.clear();
+            s.feed_with(|i|&blobs[i]);
+            assert_eq!(s.render_tick(Tick(tick),&mut out,make),800);
+            tick+=1;
+        }
+    }
+    let mut kept=Vec::new();
+    s.feed_with(|i| {kept.push(i); &blobs[i]});
+    assert_eq!(kept,[1,2,3,4]);
+    assert_eq!(out[0].to_bits(),0.4649843f32.to_bits());
+}

@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
-request.lsrk	7	1	n<0	false	refused	6	if n<0: return FETCH_NONE
-request.lsrk	11	1	at>=dst.len	false	refused	11	if at>=dst.len: return FETCH_NONE
-request.lsrk	17	1	w[v]==FETCH_BOOL	true	refused	8	if w[v]==FETCH_BOOL:
+request.lsrk	7	1	n<0	false	refused	2	if n<0: return FETCH_NONE
+request.lsrk	11	1	at>=dst.len	false	refused	2	if at>=dst.len: return FETCH_NONE
+request.lsrk	17	1	w[v]==FETCH_BOOL	true	refused	2	if w[v]==FETCH_BOOL:
 request.lsrk	46	1	<	<=	refused	1	for j in 0..<count:
-request.lsrk	53	1	len==FETCH_NONE	true	refused	6	if len==FETCH_NONE: return FETCH_NONE
-request.lsrk	72	1	false	true	refused	7	var done=false
-request.lsrk	74	1	n>=dst.len	false	refused	6	if n>=dst.len: return FETCH_NONE
-request.lsrk	75	1	done	false	refused	5	if done:
-request.lsrk	83	1	w[parent]==FETCH_REC	false	refused	8	if w[parent]==FETCH_REC: dst[n]=125
-request.lsrk	96	1	==	!=	refused	7	if (prev==0 or fetch_before(b:, w:, x: prev, y: f)) and (key==0 or fetch_before(b:, w:, x: f, y: key)):
-request.lsrk	96	1	and	or	refused	8	if (prev==0 or fetch_before(b:, w:, x: prev, y: f)) and (key==0 or fetch_before(b:, w:, x: f, y: key)):
-request.lsrk	106	1	top==4	false	refused	5	if top==4: t[6]=index
-request.lsrk	106	1	==	!=	refused	8	if top==4: t[6]=index
-request.lsrk	113	1	==	!=	refused	6	if ty==0 or w[ty]!=w[v]: return FETCH_NONE-1
-request.lsrk	115	1	==	!=	refused	8	if tag==FETCH_NUM and (w[v+2]&0x7ff00000)==0x7ff00000: return FETCH_NONE-2
-request.lsrk	115	1	tag==FETCH_NUM and (w[v+2]&0x7ff00000)==0x7ff00000	false	refused	8	if tag==FETCH_NUM and (w[v+2]&0x7ff00000)==0x7ff00000: return FETCH_NONE-2
-request.lsrk	116	1	tag==FETCH_OPT and w[v+1]!=0	true	refused	8	if tag==FETCH_OPT and w[v+1]!=0:
-request.lsrk	121	1	top==272	true	refused	6	if top==272: return FETCH_NONE-1
-request.lsrk	121	1	top==272	false	refused	8	if top==272: return FETCH_NONE-1
-request.lsrk	122	1	tag==FETCH_REC and w[ty+2]!=w[v+2]	true	refused	8	if tag==FETCH_REC and w[ty+2]!=w[v+2]:
-request.lsrk	122	1	!=	==	refused	6	if tag==FETCH_REC and w[ty+2]!=w[v+2]:
-request.lsrk	135	1	true	false	refused	8	n=fetch_print(b:, w:, v:, json: true, edit dst:, at: n)
-request.lsrk	152	1	w.len<21 or t.len<18 or w[17]>(t.len-18)/4 or base_validate(b)!=as_u64(b.len)	false	refused	10	if w.len<21 or t.len<18 or w[17]>(t.len-18)/4 or base_validate(b)!=as_u64(b.len): return 1
-request.lsrk	152	1	or	and	refused	4	if w.len<21 or t.len<18 or w[17]>(t.len-18)/4 or base_validate(b)!=as_u64(b.len): return 1
-request.lsrk	156	1	n==FETCH_NONE	true	refused	6	if n==FETCH_NONE: return 1
-request.lsrk	163	1	<	<=	refused	2	for i in 0..<count:
-request.lsrk	183	1	fetch_ci(s: key, pat: b"accept")	false	refused	9	if fetch_ci(s: key, pat: b"accept"): accept=true
-request.lsrk	184	1	fetch_ci(s: key, pat: b"content-type")	true	refused	10	if fetch_ci(s: key, pat: b"content-type"): content=true
-request.lsrk	184	1	true	false	refused	9	if fetch_ci(s: key, pat: b"content-type"): content=true
-request.lsrk	186	1	and	or	refused	6	if w[11]!=0 and not content: n=fetch_header_pair(key: b"Content-Type", value: b"application/json", edit dst:, edit t:, at: n)
-request.lsrk	187	1	==	!=	refused	7	if n==FETCH_NONE: return 1
-request.lsrk	191	1	graph	true	refused	6	if graph:
-request.lsrk	196	1	n==FETCH_NONE-1	true	refused	7	if n==FETCH_NONE-1: return 6
-request.lsrk	196	1	n==FETCH_NONE-1	false	refused	7	if n==FETCH_NONE-1: return 6
-request.lsrk	197	1	n==FETCH_NONE-2	false	refused	5	if n==FETCH_NONE-2: return 7
-request.lsrk	200	1	n==FETCH_NONE	false	refused	11	if n==FETCH_NONE: return 1
-request.lsrk	200	1	==	!=	refused	5	if n==FETCH_NONE: return 1
-request.lsrk	205	1	at>=dst.len	true	refused	6	if at>=dst.len: return FETCH_NONE
-request.lsrk	207	1	<	<=	SURVIVED	5	if n<0: return FETCH_NONE
-request.lsrk	215	1	code==2	true	refused	7	if code==2:
+request.lsrk	53	1	len==FETCH_NONE	true	refused	2	if len==FETCH_NONE: return FETCH_NONE
+request.lsrk	72	1	false	true	refused	4	var done=false
+request.lsrk	74	1	n>=dst.len	false	refused	4	if n>=dst.len: return FETCH_NONE
+request.lsrk	75	1	done	false	refused	3	if done:
+request.lsrk	83	1	w[parent]==FETCH_REC	false	refused	2	if w[parent]==FETCH_REC: dst[n]=125
+request.lsrk	96	1	==	!=	refused	4	if (prev==0 or fetch_before(b:, w:, x: prev, y: f)) and (key==0 or fetch_before(b:, w:, x: f, y: key)):
+request.lsrk	96	1	and	or	refused	4	if (prev==0 or fetch_before(b:, w:, x: prev, y: f)) and (key==0 or fetch_before(b:, w:, x: f, y: key)):
+request.lsrk	106	1	top==4	false	refused	2	if top==4: t[6]=index
+request.lsrk	106	1	==	!=	refused	3	if top==4: t[6]=index
+request.lsrk	113	1	==	!=	refused	3	if ty==0 or w[ty]!=w[v]: return FETCH_NONE-1
+request.lsrk	115	1	==	!=	refused	3	if tag==FETCH_NUM and (w[v+2]&0x7ff00000)==0x7ff00000: return FETCH_NONE-2
+request.lsrk	115	1	tag==FETCH_NUM and (w[v+2]&0x7ff00000)==0x7ff00000	false	refused	2	if tag==FETCH_NUM and (w[v+2]&0x7ff00000)==0x7ff00000: return FETCH_NONE-2
+request.lsrk	116	1	tag==FETCH_OPT and w[v+1]!=0	true	refused	2	if tag==FETCH_OPT and w[v+1]!=0:
+request.lsrk	121	1	top==272	true	refused	2	if top==272: return FETCH_NONE-1
+request.lsrk	121	1	top==272	false	refused	3	if top==272: return FETCH_NONE-1
+request.lsrk	122	1	tag==FETCH_REC and w[ty+2]!=w[v+2]	true	refused	4	if tag==FETCH_REC and w[ty+2]!=w[v+2]:
+request.lsrk	122	1	!=	==	refused	2	if tag==FETCH_REC and w[ty+2]!=w[v+2]:
+request.lsrk	135	1	true	false	refused	3	n=fetch_print(b:, w:, v:, json: true, edit dst:, at: n)
+request.lsrk	152	1	w.len<21 or t.len<18 or w[17]>(t.len-18)/4 or base_validate(b)!=as_u64(b.len)	false	refused	3	if w.len<21 or t.len<18 or w[17]>(t.len-18)/4 or base_validate(b)!=as_u64(b.len): return 1
+request.lsrk	152	1	or	and	refused	3	if w.len<21 or t.len<18 or w[17]>(t.len-18)/4 or base_validate(b)!=as_u64(b.len): return 1
+request.lsrk	156	1	n==FETCH_NONE	true	refused	3	if n==FETCH_NONE: return 1
+request.lsrk	163	1	<	<=	refused	1	for i in 0..<count:
+request.lsrk	183	1	fetch_ci(s: key, pat: b"accept")	false	refused	2	if fetch_ci(s: key, pat: b"accept"): accept=true
+request.lsrk	184	1	fetch_ci(s: key, pat: b"content-type")	true	refused	2	if fetch_ci(s: key, pat: b"content-type"): content=true
+request.lsrk	184	1	true	false	refused	4	if fetch_ci(s: key, pat: b"content-type"): content=true
+request.lsrk	186	1	and	or	refused	2	if w[11]!=0 and not content: n=fetch_header_pair(key: b"Content-Type", value: b"application/json", edit dst:, edit t:, at: n)
+request.lsrk	187	1	==	!=	refused	2	if n==FETCH_NONE: return 1
+request.lsrk	191	1	graph	true	refused	2	if graph:
+request.lsrk	196	1	n==FETCH_NONE-1	true	refused	4	if n==FETCH_NONE-1: return 6
+request.lsrk	196	1	n==FETCH_NONE-1	false	refused	3	if n==FETCH_NONE-1: return 6
+request.lsrk	197	1	n==FETCH_NONE-2	false	refused	3	if n==FETCH_NONE-2: return 7
+request.lsrk	200	1	n==FETCH_NONE	false	refused	2	if n==FETCH_NONE: return 1
+request.lsrk	200	1	==	!=	refused	4	if n==FETCH_NONE: return 1
+request.lsrk	205	1	at>=dst.len	true	refused	2	if at>=dst.len: return FETCH_NONE
+request.lsrk	207	1	<	<=	SURVIVED	2	if n<0: return FETCH_NONE
+request.lsrk	215	1	code==2	true	refused	2	if code==2:

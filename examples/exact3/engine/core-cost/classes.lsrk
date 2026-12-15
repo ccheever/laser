@@ -107,3 +107,35 @@ pub fn cc_point(x, w: f32, i: u32) -> f32:
 	if i==4: return x+w-unit_size
 	if i==5: return x+w
 	return x+w+unit_size
+
+// Accumulate absolute control origins in table order. Each pending entry
+// stores the raw id and its parent's index plus one, or zero for a root.
+@export_abi
+pub fn cc_origins(roots, items, children: Slice[u32], xy: Slice[f32], edit index: Slice[u64], edit stack: Slice[u64], edit dst: Slice[f32]) -> bool:
+	facets fuel
+	let n=items.len/3
+	if items.len%3!=0 or xy.len!=2*n or dst.len<xy.len or stack.len<roots.len: return false
+	for i in 0..<index.len: index[i]=0
+	for i in 0..<n:
+		if base_map64(edit slots: index, key: as_u64(items[3*i]), op: 1, value: i)!=0x200000000: return false
+	var top=roots.len
+	for i in 0..<top: stack[i]=as_u64(roots[i])
+	for visit in 0..<n:
+		if top==0: return false
+		top=top-1
+		let entry=stack[top]
+		let parent=as_u32(entry>>32)
+		let slot=base_map64(edit slots: index, key: entry&0xffffffff, op: 2, value: 0)
+		if (slot>>32)!=1: return false
+		let i=as_u32(slot)
+		for j in 0..<2:
+			var start: f32=0.0
+			if parent!=0: start=dst[2*(parent-1)+j]
+			dst[2*i+j]=start+xy[2*i+j]
+		let at=items[3*i+1]
+		let len=items[3*i+2]
+		if at>children.len or len>children.len-at or len>stack.len-top: return false
+		for j in 0..<len:
+			stack[top]=(as_u64(i+1)<<32)|as_u64(children[at+j])
+			top+=1
+	return top==0

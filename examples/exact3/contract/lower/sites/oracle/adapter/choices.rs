@@ -118,10 +118,12 @@ impl Choice {
         let mut dst = vec![0; tree.words.len()];
         let split = yes.candidates.len();
         let spans: Vec<_> = yes.candidates.into_iter().chain(no.candidates).collect();
-        let ids: Vec<_> = (0..spans.len() as u32).collect();
+        let ids: Vec<_> =
+            (0..u32::try_from(spans.len()).expect("projection exceeds u32")).collect();
         let inputs_split = yes.inputs.len();
         let mut conditions: Vec<_> = yes.inputs.into_iter().chain(no.inputs).collect();
-        let refs: Vec<_> = (0..conditions.len() as u32).collect();
+        let refs: Vec<_> =
+            (0..u32::try_from(conditions.len()).expect("projection exceeds u32")).collect();
         let mut candidates = vec![0; ids.len()];
         let mut inputs = vec![0; refs.len() + 1];
         assert_eq!(
@@ -130,7 +132,7 @@ impl Choice {
                 &ids[split..],
                 &refs[..inputs_split],
                 &refs[inputs_split..],
-                refs.len() as u32,
+                u32::try_from(refs.len()).expect("projection exceeds u32"),
                 &tree.words,
                 &mut candidates,
                 &mut inputs,
@@ -166,7 +168,9 @@ impl<'a> Lowerer<'a> {
         plan: &Plan,
         file: &'a File,
     ) -> Result<(), LowerError> {
-        let pending = self.sites.as_ref().map_or(0, |s| s.pending.len() as u32);
+        let pending = self.sites.as_ref().map_or(0, |s| {
+            u32::try_from(s.pending.len()).expect("projection exceeds u32")
+        });
         let mapped = self.sites.is_some();
         let request =
             |done, phase| cl_ffi::cl_selection_program(mapped, pending, done, phase).unwrap();
@@ -184,7 +188,7 @@ impl<'a> Lowerer<'a> {
         let index = Authored::new(file);
         let mut selections = vec![];
         loop {
-            let done = selections.len() as u32;
+            let done = u32::try_from(selections.len()).expect("projection exceeds u32");
             match request(done, 1) {
                 2 => {
                     let p = rows.next().unwrap();
@@ -239,12 +243,12 @@ impl<'a> Lowerer<'a> {
         let mut dst = vec![0; tree.words.len()];
         for cursor in 0..=u32::MAX {
             let op = cl_ffi::cl_selection_step(
-                p.choice.candidates.len() as u32,
-                p.choice.inputs.len() as u32,
+                u32::try_from(p.choice.candidates.len()).expect("projection exceeds u32"),
+                u32::try_from(p.choice.inputs.len()).expect("projection exceeds u32"),
                 cursor,
             )
             .unwrap();
-            let i = op as u32;
+            let i = u32::try_from(op & u64::from(u32::MAX)).unwrap();
             match op >> 32 {
                 0 => break,
                 1 => winner = Some(compile(self, &p.choice.value)?),
@@ -268,11 +272,15 @@ impl<'a> Lowerer<'a> {
                     let s = input.condition.span();
                     let extent = self.sites.as_ref().unwrap().extents.get(&s).copied();
                     let spans = [range.map(|x| x.0), range.map(|x| x.1), Some(s), extent];
-                    let id = |i: usize| spans[i].map_or(ABSENT, |_| i as u32);
+                    let id = |i: usize| {
+                        spans[i].map_or(ABSENT, |_| {
+                            u32::try_from(i).expect("projection exceeds u32")
+                        })
+                    };
                     let pair = cl_ffi::cl_selection_range(id(0), id(1), id(2), id(3)).unwrap();
                     let range = (
                         spans[(pair >> 32) as usize].unwrap(),
-                        spans[pair as u32 as usize].unwrap(),
+                        spans[usize::try_from(pair & u64::from(u32::MAX)).unwrap()].unwrap(),
                     );
                     inputs.push((input.name, range, compile(self, &input.condition)?));
                 }

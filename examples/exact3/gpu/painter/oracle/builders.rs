@@ -64,7 +64,7 @@ pub fn cases() {
             &[3, angle.to_bits()],
             0,
             0,
-            Some(Transform::rotate(angle).0.map(f32::to_bits).to_vec()),
+            Some({let (s,c)=painter_math_reference::sincosf(angle); [c,s,-s,c,0.,0.].map(f32::to_bits).to_vec()}),
         );
     }
     let a = Transform::translate(1., -5.);

@@ -1,0 +1,30 @@
+fn gs_replay_guardops(data: Slice[u8]) -> bool:
+	for k in 0..<2:
+		if gs_guard_action(operation: 2, written: k==1, hold: 4294967295)!=4: return false
+		if gs_guard_action(operation: 2, written: k==1, hold: 4294967294)!=3: return false
+	let n=data.len/24
+	for i in 0..<n:
+		let p=i*24
+		let mask=data.read_u32_le(p)
+		var row: u32=1
+		var reads: u32=0
+		var writes: u32=0
+		var copied: u32=0
+		var cached=false
+		for j in 0..<5:
+			let read=gs_guard_action(operation: 0, written: cached, hold: i)
+			if (cached and read!=0) or (not cached and read!=1): return false
+			if ((mask>>j)&1)!=0:
+				let action=gs_guard_action(operation: 1, written: cached, hold: i)
+				if action==2:
+					copied+=1
+					cached=true
+				else if action!=0 or not cached: return false
+				row=j+2
+				writes+=1
+			reads=reads*8+row
+		if gs_guard_action(operation: 2, written: cached, hold: i)!=3: return false
+		if reads!=data.read_u32_le(p+4) or writes!=data.read_u32_le(p+8): return false
+		if copied!=data.read_u32_le(p+12) or copied!=data.read_u32_le(p+16): return false
+		if row!=data.read_u32_le(p+20): return false
+	return true

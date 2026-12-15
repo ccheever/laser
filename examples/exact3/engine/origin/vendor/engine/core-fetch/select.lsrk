@@ -81,6 +81,8 @@ fn fetch_prepare(edit w: Slice[u32], edit r: FetchWork, edit a: FetchNext, kind:
 					a.mode=3
 					r.want=0
 				r.failed_row=false
+	// A page charges the reached leaf even if its value is missing or malformed.
+	if kind==0: return false
 	if a.mode==2:
 		while w[a.ty]==FETCH_OPT and kind!=FETCH_UNIT:
 			let slot=fetch_alloc(edit r:, cap: w.len, n: 2)
@@ -317,12 +319,13 @@ fn fetch_document(s: Slice[u8], edit w: Slice[u32], edit b: Slice[u8], edit r: F
 	while true:
 		r.at=base_space(s:, start: r.at)
 		if complete and p==0: return r.at==s.len
-		if r.at==s.len: return false
 		var value: u32=0
-		var kind=fetch_kind(s[r.at])
+		var kind: u32=0
+		if r.at<s.len: kind=fetch_kind(s[r.at])
 		var wrap: u32=0
 		var projected=false
 		if complete:
+			if r.at==s.len: return false
 			var end: u8=93
 			if w[p+1]==FETCH_REC: end=125
 			if s[r.at]!=end:
@@ -347,7 +350,7 @@ fn fetch_document(s: Slice[u8], edit w: Slice[u32], edit b: Slice[u8], edit r: F
 			if mode==0 or mode==7: r.top=p
 			p=w[p]
 		else:
-			if kind==0 or not fetch_prepare(edit w:, edit r:, edit a:, kind:): return false
+			if not fetch_prepare(edit w:, edit r:, edit a:, kind:): return false
 			if kind==FETCH_LIST or kind==FETCH_REC:
 				if depth>=127: return false
 				depth+=1

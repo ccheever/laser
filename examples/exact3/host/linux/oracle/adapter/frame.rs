@@ -40,14 +40,18 @@ impl Rect {
         k::lx_empty(self.w, self.h).unwrap()
     }
     pub fn contains(self, x: i32, y: i32) -> bool {
-        k::lx_contains(self.x, self.y, self.w, self.h, x, y).unwrap()
+        match k::lx_contains_status(self.x, self.y, self.w, self.h, x, y).unwrap() {
+            0 => false,
+            1 => true,
+            _ => panic!("rectangle edge overflow"),
+        }
     }
 }
 pub fn opaque(rgba: u32) -> u32 {
     k::lx_opaque(rgba).unwrap()
 }
 pub fn faded(rgba: u32, alpha: u32) -> u32 {
-    k::lx_faded(rgba, alpha).unwrap()
+    u32::try_from(k::lx_fade_checked(rgba, alpha).unwrap()).expect("alpha overflow")
 }
 pub type Radii = [(i32, i32); 4];
 pub const SQUARE: Radii = [(0, 0); 4];
@@ -125,6 +129,7 @@ impl Frame {
     }
     pub fn pixel(&self, x: i32, y: i32) -> Option<u32> {
         let p = k::lx_pixel(&self.pixels, self.width, self.height, x, y).unwrap();
+        assert_ne!(p, 1 << 33, "pixel outside backing storage");
         (p != 0).then_some(p as u32)
     }
     fn draw(&mut self, op: u32, s: [i32; 33], colours: [u32; 4]) {
@@ -173,13 +178,15 @@ impl Frame {
         .unwrap());
     }
     pub fn scaled(&self, scale: u32) -> Self {
-        let width = k::lx_scaled_size(self.width, scale).unwrap();
-        let height = k::lx_scaled_size(self.height, scale).unwrap();
-        let mut pixels = vec![
-            0;
-            u32::try_from(k::lx_scaled_count(self.pixels.len().try_into().unwrap(), scale).unwrap())
-                .unwrap() as usize
-        ];
+        let count = u32::try_from(
+            k::lx_scaled_count(self.pixels.len().try_into().unwrap(), scale).unwrap(),
+        )
+        .expect("scaled frame capacity");
+        let width = u32::try_from(k::lx_scaled_size(self.width, scale).unwrap())
+            .expect("scaled frame width");
+        let height = u32::try_from(k::lx_scaled_size(self.height, scale).unwrap())
+            .expect("scaled frame height");
+        let mut pixels = vec![0; count as usize];
         assert!(k::lx_scaled(&self.pixels, self.width, self.height, scale, &mut pixels).unwrap());
         Self {
             width,
@@ -188,8 +195,11 @@ impl Frame {
         }
     }
     pub fn ppm(&self) -> Vec<u8> {
-        let mut dst =
-            vec![0; k::lx_ppm_room(self.pixels.len().try_into().unwrap()).unwrap() as usize];
+        let mut dst = vec![
+            0;
+            u32::try_from(k::lx_ppm_room(self.pixels.len().try_into().unwrap()).unwrap())
+                .expect("PPM capacity") as usize
+        ];
         let n = k::lx_ppm(&self.pixels, self.width, self.height, &mut dst).unwrap();
         assert!(n > 0);
         dst.truncate(n as usize);

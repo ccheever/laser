@@ -10,15 +10,8 @@ fn record(src: &[u32], dst: &[u32]) {
         w.write_all(&x.to_le_bytes()).unwrap();
     }
 }
-fn percent(p: AuthoredPercentage) -> [u32; 3] {
-    let s = format!("{p:?}");
-    let v: Vec<_> = s
-        .split(": ")
-        .skip(1)
-        .map(|x| x.split([',', ' ']).next().unwrap().parse::<i64>().unwrap() as u32)
-        .collect();
-    v.try_into().unwrap()
-}
+mod decimal;
+use decimal::percent;
 fn main() {
     if std::env::args().nth(1).as_deref() == Some("--selection") {
         return selection();
@@ -128,8 +121,14 @@ fn arithmetic() {
                 .unwrap(),
         );
     }
+    // With a 10^19 denominator these remainders straddle the unsigned
+    // conversion at 2^63. The third pair produces 2^63 + 1.
+    let boundary = terms.len();
+    terms.push("1e-17".parse().unwrap());
     for (i, p) in terms.iter().copied().enumerate() {
-        let pairs = if i < 30 {
+        let pairs = if i == boundary {
+            vec![(1, i64::MAX), (-1, i64::MIN), (3, 3074457345618258603)]
+        } else if i < 30 {
             vec![
                 (0, 1),
                 (1, -1),

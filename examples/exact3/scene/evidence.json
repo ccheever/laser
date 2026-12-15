@@ -271,7 +271,45 @@
         }
       }
     ],
-    "3": []
+    "3": [
+      {
+        "stage": "integration",
+        "argv": [
+          "bash",
+          "$src/oracle/adapter/run.sh"
+        ],
+        "exit": 101,
+        "log": "scene-integration.log",
+        "failure": "t snapshot::apply_refusal_tests::receipt_publication_refuses_removal_of_an_entry_node_or_outlet ... ok\ntest snapshot::apply_refusal_tests::seeded_skipping_ahead_validation_for_one_table_fails_refusal_check ... ok\ntest snapshot::apply_refusal_tests::seeded_stale_outlet_top_fails_the_rebuild_comparison ... ok\ntest snapshot::apply_tests::apply_10_row_change_cost_is_independent_of_retained_scene_size ... ok\ntest snapshot::apply_tests::clone_reference_counts_incoming_rows_without_installing_an_index ... ok\ntest snapshot::apply_tests::measuring_a_snapshot_clone_keeps_the_other_sample_independent ... ok\ntest snapshot::apply_tests::vector_hit_target_updates_and_removals_keep_their_table_identity ... ok\ntest snapshot::pixel_grid::tests::adjacent_edges_use_the_absolute_layout_position ... ok\ntest snapshot::pixel_grid::tests::delta_frames_match_the_absolute_edges_of_a_fresh_tree ... ok\ntest snapshot::pixel_grid::tests::only_moves_that_change_a_parent_fraction_revisit_its_descendants ... ok\ntest snapshot::tests::an_effect_only_apply_copies_no_retained_rows ... ok\ntest snapshot::tests::modal_group_covers_all_split_columns_and_keeps_descendant_and_fullscreen_in_modals ... ok\ntest snapshot::tests::split_column_resize_delta_updates_coverage_and_matches_reference ... ok\n\ntest result: ok. 37 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 20.27s\n\nerror: 3 targets failed:\n    `-p exact-painted --test pixels`\n    `-p exact-scene --lib`\n    `-p exact-scene --test cfg_matrix`\n",
+        "counts": {
+          "passed": 180,
+          "failed": 5,
+          "ignored": 5
+        },
+        "failures": [
+          "display_lists_draw_exact2s_pixels",
+          "tests::appkit_host_inherits_uikit_and_presents_desktop_controls_while_uikit_refuses",
+          "tests::schema_owns_tiering_roles_and_debug_fields",
+          "seeded_std_leak_in_ios_no_std_crate_is_refused",
+          "shipping_ios_no_std_session_and_apple_tool_compile_without_warnings"
+        ],
+        "diagnostics": [
+          "panicked at painted/tests/pixels.rs:280:5:\nhidden@1x holds; remove its AWAITED entry\nhidden@2x holds; remove its AWAITED entry\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n",
+          "panicked at scene/src/tests.rs:218:5:\nassertion failed: Kind::Switch.presented(Host::Appkit)\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n",
+          "panicked at scene/src/tests.rs:48:5:\nassertion failed: SWIFT.contains(\"case .`switch`: return []\")\n",
+          "panicked at scene/tests/cfg_matrix.rs:147:5:\nexpected unresolved std error, got:\nerror[E0463]: can't find crate for `core`\n  |\n  = note: the `aarch64-apple-ios` target may not be installed\n",
+          "panicked at scene/tests/cfg_matrix.rs:63:5:\naarch64-apple-ios target must be installed to verify the shipping no_std cell (fail-closed, never skip)\n"
+        ],
+        "native_cargo": "RUSTFLAGS='--cfg exact_native --cfg exact_typography' cargo test --locked --offline -p exact-scene --lib presented_stack::",
+        "native_tabs": "RUSTFLAGS='--cfg exact_native --cfg exact_typography' cargo test --locked --offline -p exact-scene --test unbound_tabs",
+        "packages": [
+          "exact-scene",
+          "exact-scene-images",
+          "exact-painted"
+        ],
+        "cargo": "cargo test --locked --offline --no-fail-fast -p exact-scene -p exact-scene-images -p exact-painted --lib --tests"
+      }
+    ]
   },
   "audited_declarations": 302,
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",

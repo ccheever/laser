@@ -1,0 +1,7 @@
+file	line	change	reason
+execute.lsrk	50	< to <=	Equal candidate starts return the same integer on either branch.
+upload.lsrk	13	< to <=	When remaining equals room both returns equal room.
+upload.lsrk	69	> to >=	At exactly WG_FREE the assignment writes the existing free count.
+submit.lsrk	77	< to <=	With six pipelines and more than six workers both branches return six.
+directory.lsrk	23	< to <=	Equality returns the found slot immediately above this comparison.
+diagnostic.lsrk	85	< to <=	The last line ends at the Unicode-trimmed limit. It cannot end with a carriage return. Earlier lines take the same branch.

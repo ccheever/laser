@@ -1,0 +1,73 @@
+@export_abi
+pub fn gc_transform_guard_replay(input: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if input.len%96!=0: return 1
+	var storage: FixedArray[u32, 176]=fixed_new()
+	let store=storage.as_mut_slice()
+	if not gc_world_new(edit store:): return 1
+	var holds: FixedArray[u32, 37]=fixed_new()
+	var columns: FixedArray[u32, 1]=fixed_new()
+	var serial: FixedArray[u64, 5]=fixed_new()
+	var stamps: FixedArray[u64, 11]=fixed_new()
+	let stack=holds.as_mut_slice()
+	let terms=columns.as_mut_slice()
+	let tickets=serial.as_mut_slice()
+	let marks=stamps.as_mut_slice()
+	var arg: FixedArray[u32, 10]=fixed_new()
+	var read=gc_guard_refused(1)
+	var write=gc_guard_refused(1)
+	for i in 0..<(input.len/96):
+		let at=i*96
+		let op=input.read_u32_le(at)
+		let e=GcEntity(index: input.read_u32_le(at+4), generation: input.read_u32_le(at+8))
+		var answer: u32=1
+		var check=gc_guard_refused(1)
+		if op==0 or op==1:
+			var width: u32=0
+			if op==0: width=40
+			let made=gc_world_spawn(edit store:, bytes: input.tail(at+16).take(width))
+			if made.index!=e.index or made.generation!=e.generation: return at+5
+			if op==1:
+				let absent=gc_world_get_mut(store:, edit stack:, edit terms:, edit tickets:, entity: e)
+				if absent.status!=1: return at+13
+				answer=0
+		else if op==2:
+			read=gc_world_ref(store:, edit stack:, edit terms:, edit tickets:, entity: e)
+			check=read
+		else if op==3:
+			write=gc_world_get_mut(store:, edit stack:, edit terms:, edit tickets:, entity: e)
+			check=write
+		else if op==4 or op==8:
+			for j in 0..<10:
+				arg[j]=input.read_u32_le(at+16+4*j)
+			answer=gc_transform_change(edit store:, stack:, tickets:, edit marks:, loan: write, row: arg.as_slice(), compare: op==4)
+			check=write
+		else if op==5 or op==6:
+			var attempt=gc_guard_refused(1)
+			if op==5:
+				attempt=gc_world_ref(store:, edit stack:, edit terms:, edit tickets:, entity: e)
+			else:
+				attempt=gc_world_get_mut(store:, edit stack:, edit terms:, edit tickets:, entity: e)
+			if attempt.status==0:
+				if not gc_guard_release(edit stack:, edit terms:, edit tickets:, loan: attempt): return at+1
+				answer=0
+			else if attempt.status!=2:
+				return at+13
+		else if op==7:
+			check=read
+		else if op==9:
+			check=write
+		else if op==10:
+			if stack[0]!=0 or terms[0]!=0: return at+1
+			answer=as_u32(marks[0])
+		else:
+			return at+1
+		if answer!=input.read_u32_le(at+12): return at+13
+		if op==2 or op==3 or op==4 or op==7 or op==8 or op==9:
+			if check.row!=e.index or not gc_guard_live(stack:, tickets:, loan: check): return at+5
+			for j in 0..<10:
+				let pos=at+56+4*j
+				if store[gc_world_slot(check.row)+3+j]!=input.read_u32_le(pos): return pos+1
+		if op==7 or op==9:
+			if not gc_guard_release(edit stack:, edit terms:, edit tickets:, loan: check): return at+1
+	return 0

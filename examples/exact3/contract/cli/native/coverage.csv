@@ -1,0 +1,6 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+contract/cli/src/native.rs,769,src,untouched,0,,native
+contract/cli/src/native/packages.rs,372,src,untouched,0,,native
+contract/cli/src/native/slot.rs,156,src,untouched,0,,native
+contract/cli/tests/it/window_commands.rs,81,test,untouched,0,,native
+contract/cli/tests/it/windows_shortcuts.rs,145,test,untouched,0,,native

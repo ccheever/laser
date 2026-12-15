@@ -14,7 +14,7 @@ run_phase() {
     echo "stage $1 failed" >&2
     exit 1
   fi
-  grep -E 'passed|LEAN |vector operations|mutation refused|verifier|generated metadata sets' "$log" || true
+  grep -E 'passed|LEAN |vector operations|mutation refused|verifier|generated metadata sets|matched Rust on|public 2\^32' "$log" || true
   python3 "$shared/evidence.py" trust "$1" "sh $2" "$log"
 }
 if [ "${1:-}" = bench ]; then
@@ -22,7 +22,7 @@ if [ "${1:-}" = bench ]; then
   sh oracle/run.sh bench
   exit
 fi
-run_phase reference "$shared/reference.sh"
+run_phase reference ../data/crypto/oracle/reference.sh
 run_phase build oracle/run.sh
 run_phase mutate oracle/mutate.sh
 run_phase integrate oracle/integrate.sh

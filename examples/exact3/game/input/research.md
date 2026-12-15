@@ -222,7 +222,7 @@ game/math's x.sqrt() and explicit grid rounding. There is no
 platform trigonometric function or hypot call in this crate.
 Game input calls the shared byte comparison and UTF-8 functions and
 uses its own ASCII-only name folding. It uses no Unicode versioned
-case mapping in its algorithms. The shared snapshot stays at 002.
+case mapping in its algorithms. Round 2 used the shared snapshot 002.
 
 [observed] The mutation sweep used the compiler crates matching the
 pin. The initial scratch driver needed Some(PointerWidth::W64) to
@@ -287,3 +287,48 @@ and matched 100,012 scalar cases. Both original and adapter builds
 passed 88 debug, 43 release and nine conditional or additional cases
 per side. The dependent passed 46 with its timing test ignored.
 No new performance campaign or macOS result is claimed.
+
+## Third audit before repair
+
+[observed] The new Rust histories gave 44/48 with the old gi_wheel
+on Laser 2f0700f0. Traces 236, 237, 241 and 242 each reported
+`pilot=Ok(0)` and both native arms printed `0 0`. They combine a
+wheel action and a stick on the same target under AcceptAmbiguous.
+Ordinary quantization passed. WrongStep and SkipQuantize exposed
+a raw negative zero in the target's first component.
+
+[observed] The sign mask changed that replay to 48/48. Reinstating
+the old guard failed trace 236. The three previously undetected
+mutations failed traces 230, 229 and 227. Operation 30 in the recorder
+keeps the original binding calls when an axis has a literal negative
+zero dead zone. Serializing to canonical text loses that sign.
+
+[observed] The parser now uses the shared Unicode table in snapshot
+006 for non-ASCII separators. Number conversion still uses 002. The
+check regenerates the tables with the game compiler and compares the
+constant definitions byte for byte. The first scalar driver reported
+`whitespace '\n'`, `left: false`, `right: true`. Its expected result
+used is_whitespace even though a line feed terminates a binding. The
+corrected driver submits the same document to the Rust parser and K.
+
+[observed] The initial skip test reported unrefused skips for gi_axis,
+gi_axis_config, gi_control, gi_each, gi_has_contact, gi_holding,
+gi_let_go_contact, gi_ordinal, gi_player_of and gi_validate. A first
+surface probe failed with `left: None` and
+`right: Some(AxisConfig { dead_zone: 0.0, scale: 1.0 })`.
+The Rust axis_config lookup returns only relative and composite
+rows. The probe now queries PointerMotion for config and uses a held
+stick to check axis and holding. All 47 simulated missing calls then
+failed a test. The skip runs exercise the native Rust boundary.
+The K test arms and Wasm run the fixed vectors independently.
+
+[observed] The first parser screen exposed missing cases for a bad
+prefix, blank lines, the first error and its line number. Traces
+244 through 247 cover them. The revised count of completed lines
+eliminates the redundant final increment guard. The new sample also
+required a bad digit and an invalid verb with four key arguments.
+test_gi_player_and_verb pairs both with accepted input. The shared
+text tests now cover exact-size output, short split loans, the
+surrogate endpoint, the last Unicode scalar and case mappings.
+test_gi_tag_loans checks a prefilled high byte and an even invalid
+ordinal, detecting a short write and a changed refusal tag.

@@ -1,3 +1,5 @@
+vendor/api/store.lsrk
+vendor/base/text.lsrk
 vendor/collection-api/types.lsrk
 vendor/collection-api/store.lsrk
 vendor/collection-api/lib.lsrk

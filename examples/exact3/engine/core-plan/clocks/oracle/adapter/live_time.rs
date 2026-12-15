@@ -175,10 +175,11 @@ impl LiveTimes {
                 TimeWrite::Datetime(v) => (1, v.is_some(), v.unwrap_or_default().to_bits(), ""),
                 TimeWrite::Format(s) => (2, s.is_some(), 0, s.unwrap_or_default()),
             };
-            result = dispatch(k::cp_live_times_write(
+            result = dispatch(k::cp_live_times_observe(
                 &mut rows,
                 &mut bytes,
                 bits(id),
+                turn.is_live(id),
                 op,
                 has,
                 raw,

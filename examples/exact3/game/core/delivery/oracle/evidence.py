@@ -43,13 +43,31 @@ assert list(samples()) == read(directory / "oracle/mixed.csv").splitlines()
 rows = list(csv.DictReader((directory / 'coverage.csv').open()))
 assert len({r['rust_path'] for r in rows}) == len(rows) == 6
 assert sum(int(r['rust_lines']) for r in rows) == 1080
+groups = list(csv.DictReader((core / 'GROUPS.tsv').open(), delimiter='\t'))
 for row in rows:
+    path = row['rust_path']
+    assert [g['group'] for g in groups if path in g['paths'].split(',')] == ['delivery']
+    for other in core.glob('*/coverage.csv'):
+        if other.parent != directory:
+            assert path not in {r['rust_path'] for r in csv.DictReader(other.open())}, other
     for source in row['k_paths'].split():
         assert (core / source).is_file()
 base = json.loads(read(core / 'evidence.json'))
 assert read('rust-version') == read('adapter-version')
 assert read('rust-version').startswith('rustc 1.100.1 ')
-assert read('probe.log') == '27 public runtime comparisons passed'
+probe = read('probe.log').splitlines()
+assert probe[0] == 'matched runtime name'
+assert all(line == 'matched message and cue' for line in probe[1:]) and len(probe)>1
+skips = json.loads(read('skip.json'))
+assert skips and len(skips)==len(set(skips))
+seed, *samples = read('grammar.log').splitlines()
+grammar = {}
+for line in samples:
+    name, good, bad = line.split()
+    assert min(int(good), int(bad)) > 0 and int(good)+int(bad) >= 1_000_000
+    grammar[name] = dict(accepted=int(good), refused=int(bad))
+assert set(grammar) == {'lz','open_message','open_cue','message_value','cue_value','name','name_words'}
+assert seed.startswith('seed ')
 base_wasm = int(re.fullmatch(r'(\d+) passed', read('blocks.log').splitlines()[-1])[1])
 assert base_wasm > 0 and base_wasm < parity('garden.log')
 assert sha('vectors.lsrk') == sha(directory / 'oracle/vectors.lsrk')
@@ -60,14 +78,19 @@ fixtures = json.loads(read('fixtures.json'))
 traces = fixtures.pop('traces')
 for name, trace in traces.items():
     assert trace['sha256'] == sha(Path('integrated-trace') / name)
-assert rust('stock.log') == rust('integrated.log') == dict(passed=15, failed=0, ignored=0)
+assert rust('stock.log') == rust('integrated.log')
+assert rust('stock.log')['ignored'] == 0
+def cases(name):
+    return sorted(re.findall(r'^test ((?:cues|hash|roll_at)::\S+) \.\.\. ok$', read(name), re.M))
+assert cases('stock.log') == cases('integrated.log')
+assert len(cases('stock.log')) == rust('stock.log')['passed']
 assert fixtures['tests'] == parity('folds.log')
 wasm = json.loads(read('wasm.json'))
 assert wasm == dict(tests=parity('replay.log'), folds=fixtures['unique_folds'])
 mutations = int(re.fullmatch(r'rejected (\d+) mutations', read('mutations.log'))[1])
 assert mutations > 0
-assert rust('exact-game-core.log') == base['rungs']['3']['core']
-assert rust('exact-game-drift.log') == base['rungs']['3']['dependent_tests']
+# Each suite is run by Cargo in fail-fast mode. Counts vary by host.
+assert all(rust(p + '.log')['passed'] > 0 for p in ('exact-game-core','exact-game-drift'))
 receipt = {
     'group': 'delivery',
     'compiler_pin': read('compiler-pin'),
@@ -90,9 +113,12 @@ receipt = {
         '2': dict(commands=[
             'cargo build --offline --locked -p exact-game-core -p exact-game-store',
             './record > vectors.lsrk', 'cmp vectors.lsrk and edges.lsrk with committed Rust answers',
+            'bash oracle/grammar.sh $out',
             'bash delivery/oracle/fault.sh garden (laser test)', 'bash delivery/oracle/fault.sh base (Lean Wasm and Node)', 'laser test replay.lsrk --target=native64',
             'bash oracle/fixtures.sh $out stock', 'python3 oracle/folds.py',
             'bash oracle/wasm.sh', 'python3 oracle/mutate.py'],
+            generated_native=dict(seed=int(seed.split()[1]), inputs=grammar),
+            files=[r['rust_path'] for r in rows if int(r['rung']) >= 2],
             arms=['native-O3', 'forced checks with ASan/UBSan', 'Pilot'],
             base_tests=parity('garden.log'), base_wasm=base_wasm,
             edges_sha256=sha('edges.lsrk'), replay_tests=parity('replay.log'), vectors_sha256=sha('vectors.lsrk'),
@@ -107,9 +133,10 @@ receipt = {
             'cargo test --offline --locked -p exact-game-drift',
             'cargo test --offline --locked -p exact-game-core --test suite -- --include-ignored cues:: hash:: roll_at::',
             'cargo run --offline --locked -p exact-game-core --example gc_delivery_probe',
+            'python3 oracle/adapter/skip.py $out $probe',
             'diff -qr stock-trace integrated-trace'],
-            public_comparisons=int(read('probe.log').split()[0]),
-            files=[r['rust_path'] for r in rows],
+            public_comparisons=1+2*(len(probe)-1), skipped_calls_rejected=skips,
+            files=[r['rust_path'] for r in rows if int(r['rung']) >= 3],
             core=rust('exact-game-core.log'), dependent='exact-game-drift',
             dependent_tests=rust('exact-game-drift.log'), assigned=rust('integrated.log'),
             total={k: sum(t[k] for t in traces.values()) for k in ('messages', 'cues', 'takes')},

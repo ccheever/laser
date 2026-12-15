@@ -1,0 +1,10 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+contract/cli/tests/behavior.rs,57,test,untouched,0,,runtime_cases
+contract/cli/tests/behavior/conditional_attribute_selection.rs,358,test,untouched,0,,runtime_cases
+contract/cli/tests/behavior/duo_lab.rs,69,test,untouched,0,,runtime_cases
+contract/cli/tests/it/calls.rs,1394,test,untouched,0,,runtime_cases
+contract/cli/tests/it/calls/values.rs,187,test,untouched,0,,runtime_cases
+contract/cli/tests/it/fns.rs,257,test,untouched,0,,runtime_cases
+contract/cli/tests/it/function_graph.rs,45,test,untouched,0,,runtime_cases
+contract/cli/tests/support/core_runner.rs,1357,test,untouched,0,,runtime_cases
+contract/cli/tests/support/test_kernel.rs,240,test,untouched,0,,runtime_cases

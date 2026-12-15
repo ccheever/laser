@@ -3,7 +3,12 @@ fn encode<T: Serialize + ?Sized>(v: &T) -> Vec<u8> {
     serde_json::to_vec(v).unwrap()
 }
 fn decode<T: serde::de::DeserializeOwned>(op: u32, a: &[u8], z: &[u8]) -> T {
-    serde_json::from_slice(&run(op, a, z).unwrap()).unwrap()
+    let data = run(op, a, z).expect("K rejected builder input");
+    let mut wire = serde_json::Deserializer::from_slice(&data);
+    wire.disable_recursion_limit();
+    let result = T::deserialize(&mut wire).unwrap();
+    wire.end().unwrap();
+    result
 }
 impl Id {
     pub fn doc(&self) -> String {

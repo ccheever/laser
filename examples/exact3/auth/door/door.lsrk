@@ -1,0 +1,143 @@
+// Stage tags use the public Phase order with a private sixth stage for a
+// released partition that this door may retry. Only a shown engine is lent.
+const AD_OUTSIDE: u32=0
+const AD_STARTING: u32=1
+const AD_INSIDE: u32=2
+const AD_CLOSING: u32=3
+const AD_FAILED: u32=4
+const AD_RETRYING: u32=5
+
+@export_abi
+pub fn ad_phase(stage: u32) -> u32:
+	if stage==AD_RETRYING: return AD_STARTING
+	return stage
+
+@export_abi
+pub fn ad_partition(stage: u32) -> bool:
+	return stage==AD_STARTING or stage==AD_RETRYING or stage==AD_INSIDE
+
+@export_abi
+pub fn ad_landed(stage: u32, outstanding: u64) -> bool:
+	return stage==AD_INSIDE and outstanding==0
+
+@export_abi
+pub fn ad_settled(stage: u32, outstanding: u64, busy, waiting: bool) -> bool:
+	if busy or waiting: return false
+	return stage==AD_OUTSIDE or stage==AD_FAILED or ad_landed(stage:, outstanding:)
+
+@export_abi
+pub fn ad_live(hi, lo, generation, login, verified, opened, issued_hi, issued_lo, issued_generation, issued_login: u64) -> bool:
+	return issued_hi==hi and issued_lo==lo and issued_generation==generation and issued_login==login and verified==opened
+
+@export_abi
+pub fn ad_follow(busy, unchanged: bool, verified, opened: u64) -> bool:
+	return not busy and (not unchanged or verified!=opened)
+
+@export_abi
+pub fn ad_moving(stage, state, previous: u32, refused: bool, generation, login, opened, verified: u64, key, wanted, error, prior: Slice[u8]) -> bool:
+	facets fuel
+	if stage==AD_CLOSING: return false
+	if stage==AD_FAILED or opened!=verified or generation!=login: return true
+	if ad_partition(stage:): return state!=1 or base_compare(a: key, b: wanted)!=0
+	if state!=previous: return true
+	if refused: return false
+	return state==1 or base_compare(a: error, b: prior)!=0
+
+@export_abi
+pub fn ad_retry_ms() -> u64:
+	return 20
+
+// Return positive attempt number, -1 to clear the released key, or 0
+// to publish an unrelated refusal outside the partition.
+@export_abi
+pub fn ad_refused(busy, released: bool, key, previous: Slice[u8], retries: u32) -> i32:
+	facets fuel
+	if not busy or not released or base_compare(a: key, b: previous)!=0: return 0
+	if retries>=100: return -1
+	return as_i32(retries+1)
+
+@export_abi
+pub fn ad_source(name: Slice[u8]) -> u32:
+	if name.len==12 and name.eq_at(0, b"exactAccount"): return 1
+	if name.len==11 and name.eq_at(0, b"exactSignIn"): return 2
+	if name.len==12 and name.eq_at(0, b"exactSignOut"): return 3
+	return 0
+
+@export_abi
+pub fn ad_take(issued, current: u64) -> bool:
+	return issued==current
+
+@export_abi
+pub fn ad_deliver(held, busy, pending: bool) -> u32:
+	if held: return 1
+	if busy and pending: return 2
+	return 3
+
+// Call only after consuming the preceding effect. While handling replies
+// the iterator is a snapshot: a delayed reply belongs to the next pump.
+// 1 follow, 2 take replies, 3 hand one, 4 restore suffix and land,
+// 5 retry, 6 advance, 7 collect, 8 answer, 9 pump inside, 10 refuse outside,
+// 11 advance, 12 refresh, 13 advance and stop, 0 done.
+@export_abi
+pub fn ad_pump(last, stage: u32, busy, pending, due, answered: bool) -> u32:
+	if last==0: return 1
+	if last==1:
+		if busy: return 13
+		return 2
+	if last==2 or last==3:
+		if pending and not busy: return 3
+		return 4
+	if last==4:
+		if busy: return 13
+		if due: return 5
+		return 6
+	if last==5: return 6
+	if last==6: return 7
+	if last==7: return 8
+	if last==8:
+		if answered: return 7
+		if stage==AD_INSIDE: return 9
+		if stage==AD_OUTSIDE: return 10
+		return 11
+	if last==9 or last==10: return 11
+	if last==11: return 12
+	return 0
+
+// The host retains Instant values and reports ordering. 0 means no
+// deadline, 1 contended, 2 retry, 3 refresh, 4 start bound.
+@export_abi
+pub fn ad_deadline(busy, retry, refresh, refresh_first, bound, bound_first: bool) -> u32:
+	var chosen: u32=0
+	if busy:
+		chosen=1
+	else:
+		if retry: chosen=2
+		if refresh and (not retry or refresh_first): chosen=3
+	if bound and (chosen==0 or bound_first): return 4
+	return chosen
+
+// Retire before releasing a writer. Only an in-flight close survives
+// a second retirement. Remember a dropped start's key until it closes.
+@export_abi
+pub fn ad_leave(stage: u32) -> u32:
+	if stage==AD_INSIDE: return 1
+	if stage==AD_CLOSING: return 2
+	if stage==AD_STARTING or stage==AD_RETRYING: return 3
+	return 4
+
+// 0 stable, 1 pump start, 2 pump close, 3 install, 4 refuse,
+// 5 release close result and immediately enter the new login.
+@export_abi
+pub fn ad_advance(stage, completion: u32) -> u32:
+	if stage==AD_STARTING:
+		if completion==0: return 1
+		if completion==2: return 3
+		if completion==3: return 4
+	if stage==AD_CLOSING:
+		if completion==0: return 2
+		if completion==2: return 5
+	return 0
+
+@export_abi
+pub fn ad_enter(state: u32) -> bool:
+	return state==1

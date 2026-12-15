@@ -1,3 +1,6 @@
+fn p2_row_key(rows: Slice[u32], k: u32) -> P2RowKey:
+	return P2RowKey(a: rows[k], b: rows[k+1], bucket: rows[k+2], low: rows[k+3], lowgen: rows[k+4], high: rows[k+5], highgen: rows[k+6], part0: rows[k+7], part1: rows[k+8], joint: rows[k+9], entity: rows[k+10], generation: rows[k+11])
+
 fn p2_root(edit roots: Slice[u32], id: u32) -> u32:
 	facets fuel
 	var i=id
@@ -91,8 +94,9 @@ pub fn p2_schedule(rows, sweeps, dynamic: Slice[u32], room: u64, forced, rolls: 
 	var single=true
 	for i in 0..<n:
 		let k=i*12
-		let a=rows[k]
-		let b=rows[k+1]
+		let key=p2_row_key(rows:, k:)
+		let a=key.a
+		let b=key.b
 		if a>=bodies or b>=bodies:
 			plan.status=1
 			return plan
@@ -102,15 +106,20 @@ pub fn p2_schedule(rows, sweeps, dynamic: Slice[u32], room: u64, forced, rolls: 
 			plan.status=1
 			return plan
 		if i>0 and island!=keys[0]: single=false
-		let bucket=rows[k+2]^0x80000000
+		let bucket=key.bucket^0x80000000
 		if bucket<low: low=bucket
 		if bucket>high: high=bucket
 		keys[k]=island
-		keys[k+1]=rows[k+9]
+		keys[k+1]=key.joint
 		keys[k+2]=bucket
-		for j in 3..<9: keys[k+j]=rows[k+j]
-		keys[k+9]=rows[k+10]
-		keys[k+10]=rows[k+11]
+		keys[k+3]=key.low
+		keys[k+4]=key.lowgen
+		keys[k+5]=key.high
+		keys[k+6]=key.highgen
+		keys[k+7]=key.part0
+		keys[k+8]=key.part1
+		keys[k+9]=key.entity
+		keys[k+10]=key.generation
 		keys[k+11]=i
 	let span=as_u64(high)-as_u64(low)+1
 	let used=pc_counting_bytes(span:, bodies: as_u64(bodies), rows: as_u64(n), islands: not single)

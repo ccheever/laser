@@ -86,6 +86,15 @@ for group in text('checks').splitlines():
     path = g / group / 'evidence.json'
     if path.is_file():
         groups[group] = {'evidence': str(path.relative_to(g)), 'sha256': digest(path)}
+probes = {}
+if 'delivery' in groups:
+    result = re.fullmatch(r'(\d+) public runtime comparisons passed', text('joined-delivery.log'))
+    assert result and int(result[1]) > 0
+    probes['delivery'] = {
+        'command': 'cargo run --offline --locked -p exact-game-core --example gc_delivery_probe',
+        'public_runtime_comparisons': int(result[1]),
+        'bridge_sha256': digest(g/'delivery/oracle/adapter/names.rs'),
+    }
 receipt = {
     'crate': 'exact-game-core',
     'group': 'base',
@@ -97,7 +106,7 @@ receipt = {
         'commands': ['./check.sh build', 'bash check.sh (from each listed group)'],
         'group_checks_passed': text('checks').splitlines(),
         'group_receipts': groups,
-        'native_imports': read('imports.json'),
+        'native_imports': read('imports.json'), 'runtime_probes': probes,
     },
     'exact3_pin': text('exact3-pin'),
     'compiler_pin': text('compiler-pin'),

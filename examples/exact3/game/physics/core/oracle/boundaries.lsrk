@@ -33,6 +33,13 @@ pub fn test_extra_batches() -> bool:
 	return true
 
 pub fn test_extra_boundary() -> bool:
+	var heap=pc_heap_begin(6)
+	if pc_heap_advance(edit h: heap, less: false)!=2 or heap.a!=2 or heap.b!=5: return false
+	if pc_counting_bytes(span: 2, bodies: 3, rows: 1, islands: true)!=20: return false
+	var word: FixedArray[u32, 1]=fixed_new()
+	var scratch: FixedArray[u32, 1]=fixed_new()
+	if pc_merge_rows(edit data: word.as_mut_slice(), edit tmp: scratch.as_mut_slice(), n: 1, width: 1, key: 2): return false
+	if pc_merge_rows(edit data: word.as_mut_slice(), edit tmp: scratch.as_mut_slice(), n: 2, width: 1, key: 1): return false
 	var keys: FixedArray[u32, 2]=fixed_new()
 	var src: FixedArray[u32, 2]=fixed_new()
 	var counts: FixedArray[u32, 2]=fixed_new()
@@ -52,6 +59,12 @@ pub fn test_extra_work() -> bool:
 	return taken.joint_visits==0 and v.joint_visits==0
 
 pub fn test_extra_owed() -> bool:
+	var short: FixedArray[u8, 8]=fixed_new()
+	var counts: FixedArray[u32, 1]=fixed_new()
+	let empty=counts.as_slice().take(0)
+	if pc_save(fresh: true, edited: empty, targeted: empty, edit dst: short.as_mut_slice())!=0xffffffff: return false
+	if short[0]!=0: return false
+	if pc_owed_space(fresh: false, edited: 0xffffffff, targeted: 0xffffffff)!=34359738369: return false
 	if not pc_boundary_checks(): return false
 	if pc_checkpoint_cost(header: 32, fresh: false, edited: 1, targeted: 0)!=36: return false
 	if pc_checkpoint_cost(header: 32, fresh: false, edited: 0, targeted: 0)!=0: return false
@@ -59,6 +72,9 @@ pub fn test_extra_owed() -> bool:
 	return not r.initialised and r.reopened and not r.invalidate
 
 pub fn test_extra_tier_query() -> bool:
+	if not pc_query_empty(budget: 0, layers: 1) or not pc_query_empty(budget: 1, layers: 0): return false
+	if pc_query_empty(budget: 1, layers: 1): return false
+	if pc_query_closer(found: true, best: 1.0, travel: 1.0): return false
 	if not pc_query_current(full: false, reopened: false, since: true): return false
 	if pc_query_current(full: false, reopened: true, since: true): return false
 	if not pc_query_outlying(has_collider: true, edited: false, contained: false): return false
@@ -76,6 +92,17 @@ pub fn test_extra_tier_query() -> bool:
 	return pc_query_closer(found: false, best: 0.0, travel: 1.0)
 
 pub fn test_extra_tier_authoring() -> bool:
+	if pc_motion(2)!=2 or pc_motion(4)!=3: return false
+	if pc_initial_velocity(motion: 2, still: false)!=0: return false
+	if f32_to_bits(pc_reciprocal(f32_from_bits(0x80000000)))!=0x7f800000: return false
+	if not pc_wake(flags: 1, quiet: 0) or not pc_wake(flags: 0, quiet: 1) or pc_wake(flags: 0, quiet: 0): return false
+	if pc_asleep(0) or not pc_asleep(PC_FLAG_ASLEEP): return false
+	if pc_rolling(registered: false, arm: f32_from_bits(0x7fc00000), any_part: false)!=1: return false
+	if pc_rolling(registered: true, arm: -1.0, any_part: false)!=3: return false
+	if pc_rolling(registered: true, arm: 0.0, any_part: false)!=4: return false
+	if pc_rolling(registered: true, arm: 0.0, any_part: true)!=0: return false
+	if pc_replace_shape(shape_changed: false, mass_changed: false)!=0 or pc_replace_shape(shape_changed: true, mass_changed: false)!=5: return false
+	if pc_set_motion(old: 2, next: 1, target: false, velocity: true, force: false)!=5: return false
 	if pc_initial_velocity(motion: 0, still: false)!=2 or pc_initial_velocity(motion: 1, still: false)!=1: return false
 	if pc_set_motion(old: 2, next: 2, target: true, velocity: true, force: true)!=0: return false
 	if pc_set_motion(old: 2, next: 0, target: true, velocity: true, force: true)!=15: return false
@@ -98,6 +125,10 @@ pub fn test_extra_tier_inputs() -> bool:
 	return not pc_same_input(root: true, row: PC_ROW_MASSPROPS2D, now: row.take(0), prior: row)
 
 pub fn test_extra_tier_kinematic() -> bool:
+	if pc_kinematic_root(has_row: true, motion: 1, parent: true) or pc_kinematic_root(has_row: false, motion: 1, parent: false): return false
+	if not pc_kinematic_root(has_row: true, motion: 1, parent: false): return false
+	if pc_kinematic_dt(present: false, dt: 0.0)!=1 or pc_kinematic_dt(present: true, dt: 0.0)!=2: return false
+	if pc_kinematic_dt(present: true, dt: 1.0)!=0 or pc_kinematic_dt(present: true, dt: f32_from_bits(0x7f800000))!=2: return false
 	if pc_push_request(watching: false, cursor: 0)!=2 or pc_push_request(watching: false, cursor: 1)!=0: return false
 	for i in 0..<4:
 		if pc_push_request(watching: true, cursor: i)!=((i+%1)&3): return false
@@ -107,6 +138,8 @@ pub fn test_extra_tier_kinematic() -> bool:
 	var perm: FixedArray[u32, 2]=fixed_new()
 	var movers: FixedArray[u64, 2]=fixed_new()
 	keys[0]=3
+	keys[1]=4
+	if pc_movers(keys: keys.as_slice(), edit perm: perm.as_mut_slice(), edit movers: movers.as_mut_slice().take_mut(1))!=0xffffffff: return false
 	keys[1]=3
 	if pc_movers(keys: keys.as_slice(), edit perm: perm.as_mut_slice(), edit movers: movers.as_mut_slice())!=1: return false
 	var pairs: FixedArray[u64, 3]=fixed_new()
@@ -116,12 +149,19 @@ pub fn test_extra_tier_kinematic() -> bool:
 	pairs[1]=4
 	pairs[2]=2
 	let selected=movers.as_slice()
+	pairs[0]=5
+	if pc_pushes(movers: selected.take(1), pairs: pairs.as_slice(), edit dst: dst.as_mut_slice(), edit tmp: tmp.as_mut_slice())!=0: return false
 	pairs[0]=2
 	if pc_pushes(movers: selected.take(1), pairs: pairs.as_slice(), edit dst: dst.as_mut_slice(), edit tmp: tmp.as_mut_slice())!=0: return false
 	pairs[0]=3
 	return pc_pushes(movers: selected.take(1), pairs: pairs.as_slice(), edit dst: dst.as_mut_slice(), edit tmp: tmp.as_mut_slice())==1
 
 pub fn test_extra_tier_sweep_paths() -> bool:
+	if pc_strikes(support: 0, normal_speed: -1.0, sleep: 1.0, threshold: 0.0): return false
+	if pc_owes_impact(speed: -1.0, moving: false, restitution: 0.0, threshold: 0.0): return false
+	if f32_to_bits(pc_grant(clock: 0.01, elapsed: 0.0, endpoint: 1.0))!=0x3f7d70a4: return false
+	if pc_path_source(own: 3, carrier: 0xffffffffffffffff, fixed_by: 7)!=7: return false
+	if pc_path_refusal(a: 1, b: 1, first: 1, second: 1).tag!=PC_INVALID: return false
 	let e=pc_path_refusal(a: 10, b: 3, first: 10, second: 7)
 	if e.tag!=5 or e.low!=3 or e.high!=10 or e.left_source!=7 or e.right_source!=10: return false
 	if pc_path_source(own: 1, carrier: 7, fixed_by: 3)!=7: return false
@@ -131,6 +171,20 @@ pub fn test_extra_tier_sweep_paths() -> bool:
 	let x=gm_v3_x()
 	let a=PcStraight(origin: z, p: z, offset: z, clamped: false, swept: false, target: false, velocity: z, start: z, carried: false, carry: pc_point_zero(), at: 0.0)
 	let b=PcStraight(origin: z, p: z, offset: z, clamped: false, swept: false, target: false, velocity: x, start: x, carried: false, carry: pc_point_zero(), at: 0.0)
+	if pc_drift_error(origin: x, centre: x, offset: z, linear: z, normal: x, swept: false, rate: 0.0, reach: 4.0, h: 1.0)!=f32_from_bits(0x34800000): return false
+	var face=pc_closing_new()
+	if not pc_closing_add(edit face:, speed: -1.0, a: x, b: z, touching: true, share: true): return false
+	if not pc_closing_add(edit face:, speed: -2.0, a: x, b: z, touching: true, share: true) or face.high!=(-1.0): return false
+	var moved=b
+	moved.target=true
+	moved.p=GMV3(x: 33554432.0, y: 0.0, z: 0.0)
+	moved.offset=x
+	moved.velocity=gm_v3_neg(moved.p)
+	if pc_place(r: moved, normal: x, time: 1.0).x!=0.0: return false
+	moved=b
+	moved.start=GMV3(x: 2.0, y: 0.0, z: 0.0)
+	if pc_interval(a:, b: moved, n: x, sigma: 0.0, start: 1.0, lo: 1.0, hi: 2.0)!=0.0: return false
+	if f32_to_bits(pc_straight_advance(a:, b: a, n: x, sigma: 0.0, terminal: 0.0, clock: 0.0, elapsed: 0.0, end: 1.0))!=0x7f800000: return false
 	var carried=a
 	carried.carried=true
 	carried.carry=pc_point_from(x)
@@ -143,13 +197,31 @@ pub fn test_extra_profile() -> bool:
 	return not pc_profile_contact(edit data: d.as_mut_slice(), points: 5, supporting: 1)
 
 pub fn test_extra_cold() -> bool:
+	if pc_observation(pending: true, next: false)!=2 or pc_observation(pending: false, next: true)!=0: return false
+	var ids: FixedArray[u32, 2]=fixed_new()
+	ids[0]=2
+	ids[1]=4
+	if pc_cold_seek(ids: ids.as_slice(), high: 5)!=2 or pc_cold_seek(ids: ids.as_slice(), high: 4)!=1: return false
 	let k=pc_key(low: 1, high: 2, i: 0, j: 3)
 	let r=pc_cold_begin(pending: true, cursor: k, quota: 1)
 	let a=pc_cold_step(c: r, found: true, low: 1, high: 0, rows: 0, columns: 0, following: false, index: 0)
 	let b=pc_cold_step(c: a, found: true, low: 1, high: 2, rows: 2, columns: 3, following: false, index: 0)
+	let d=pc_cold_step(c: a, found: true, low: 1, high: 3, rows: 2, columns: 3, following: false, index: 0)
+	if d.request.i!=0 or d.request.j!=0: return false
 	return b.action==3 and b.request.i==1 and b.request.j==0
 
 pub fn test_extra_held() -> bool:
+	var flags: FixedArray[u32, 1]=fixed_new()
+	var edge: FixedArray[u32, 4]=fixed_new()
+	var work: FixedArray[u32, 6]=fixed_new()
+	edge[0]=1
+	if pc_held_init(flags: flags.as_slice(), edges: edge.as_slice(), edit work: work.as_mut_slice()): return false
+	edge[0]=0
+	edge[1]=1
+	if pc_held_init(flags: flags.as_slice(), edges: edge.as_slice(), edit work: work.as_mut_slice()): return false
+	let huge=GMV3(x: f32_from_bits(0x7f7fffff), y: 0.0, z: 0.0)
+	if pc_clamp_pair(a: huge, b: gm_v3_zero(), normal: gm_v3_x(), inv_a: 0.5, inv_b: 0.0, edit dst: work.as_mut_slice())!=1: return false
+	if pc_incident(id: 0, peer: 2, partner: 1, used: 0, axis: gm_v3_x(), edit planes: work.as_mut_slice())!=0: return false
 	var v: FixedArray[u32, 12]=fixed_new()
 	let x=gm_v3_x()
 	let a=pc_incident(id: 0, peer: 1, partner: 0, used: 0, axis: x, edit planes: v.as_mut_slice())
@@ -157,6 +229,31 @@ pub fn test_extra_held() -> bool:
 	return a==1 and b==1
 
 pub fn test_extra_turning() -> bool:
+	let zero=gm_v3_zero()
+	let axis=GMV3(x: 0.0, y: 0.0, z: 1.0)
+	if not pc_turn_safe(n: axis, a0: zero, a1: zero, z0: axis, z1: zero, start: 1.0, depth: 0.0, snap: 0.0, speed: 0.0, dt: 1.0, radius: 0.0): return false
+	var last=pc_turn_begin(clock: 0.0, elapsed: 0.0, end: f32_from_bits(1), depth: 1.0)
+	last.hi=last.end
+	if pc_turn_step(c: last, safe: false, endpoint: 0.0, start: 0.0).action!=0: return false
+	last.action=3
+	last.bad=1.0
+	if pc_turn_step(c: last, safe: false, endpoint: -1.0, start: 2.0).result!=1.0: return false
+	if pc_turn_step(c: last, safe: false, endpoint: 0.0, start: 1.0).result!=0.0: return false
+	let tiny=pc_end_begin(first: 0.0, end: f32_from_bits(1), error: 1.0)
+	if tiny.limit!=0 or pc_end_begin(first: 0.0, end: 1.0, error: f32_from_bits(0x7f800000)).action!=0: return false
+	let terminal=pc_end_begin(first: 0.0, end: 1.0, error: 1.0)
+	if pc_end_step(c: terminal, room: 1.0, snap_negative: true).ok: return false
+	let band=pc_end_step(c: terminal, room: 0.0, snap_negative: false)
+	if band.action!=2: return false
+	var step=pc_end_step(c: band, room: 1.0, snap_negative: false)
+	if step.action!=3: return false
+	step.clock=step.limit
+	if pc_end_step(c: step, room: 0.0, snap_negative: false).action!=0: return false
+	var left: FixedArray[u32, 7]=fixed_new()
+	var right: FixedArray[u32, 7]=fixed_new()
+	if pc_path_less(a: left.as_slice(), b: right.as_slice()): return false
+	left[6]=0xbf800000
+	if not pc_path_less(a: left.as_slice(), b: right.as_slice()): return false
 	let c=pc_end_begin(first: 0.0, end: 1.0, error: 1.0)
 	let r=pc_end_step(c:, room: 1.0, snap_negative: false)
 	if not r.ok or r.action!=0: return false
@@ -241,6 +338,9 @@ pub fn test_extra_mod() -> bool:
 	return pc_query_shape(q)==17 and pc_query_filter_all().except==0
 
 pub fn test_extra_request() -> bool:
+	var none: FixedArray[u64, 1]=fixed_new()
+	var index: FixedArray[u32, 1]=fixed_new()
+	if pc_hit_order(keys: none.as_slice().take(0), distance: 1, collider: 1, budget: 0xffffffffffffffff, edit order: index.as_mut_slice())!=1: return false
 	var words: FixedArray[u64, 8]=fixed_new()
 	var dst: FixedArray[u64, 8]=fixed_new()
 	var tiny: FixedArray[u64, 4]=fixed_new()
@@ -347,6 +447,14 @@ fn pc_profile_private() -> bool:
 	return d[131]==12 and d[132]==1
 
 pub fn test_extra_state() -> bool:
+	if not pc_list_checks(): return false
+	var before: FixedArray[u64, 2]=fixed_new()
+	var after: FixedArray[u64, 2]=fixed_new()
+	var changes: FixedArray[u64, 6]=fixed_new()
+	before[1]=3
+	after[1]=2
+	if pc_contacts(before: before.as_slice(), after: after.as_slice(), edit events: changes.as_mut_slice())!=2: return false
+	if changes[1]!=2 or changes[2]!=0 or changes[4]!=3 or changes[5]!=1: return false
 	var a: FixedArray[u32, 12]=fixed_new()
 	var out_rows: FixedArray[u32, 12]=fixed_new()
 	var tmp: FixedArray[u32, 12]=fixed_new()
@@ -402,6 +510,30 @@ pub fn test_extra_authoring() -> bool:
 	return s.kind==3 and s.table_kind==7 and s.ordinal==11 and gm_v3_eq(a: s.extent, b: gm_v3_zero())
 
 pub fn test_extra_tier_sweep_paths_clamp() -> bool:
+	if pc_projection_words(n: 0xffffffff, p: 1)!=0xffffffff or pc_projection_words(n: 0xffffffff, p: 0)!=0: return false
+	if pc_projection_rounds(63)!=0x8000000000000000 or pc_projection_rounds(64)!=0xffffffffffffffff: return false
+	if pc_projection_pending(0) or not pc_projection_pending(1): return false
+	var source: FixedArray[u64, 9]=fixed_new()
+	var solution: FixedArray[u64, 9]=fixed_new()
+	var inv: FixedArray[u64, 3]=fixed_new()
+	var constraints: FixedArray[u64, 10]=fixed_new()
+	var scratch: FixedArray[u64, 32]=fixed_new()
+	source[0]=f64_to_bits(2.0)
+	source[3]=f64_to_bits(1.0)
+	constraints[1]=1
+	constraints[2]=f64_to_bits(1.0)
+	constraints[6]=2
+	constraints[7]=f64_to_bits(1.0)
+	inv[0]=f64_to_bits(1.0)
+	inv[1]=inv[0]
+	if pc_enter(used: 1, stride: 14, planes: constraints.as_slice(), best: source.as_slice(), s: scratch.as_slice())!=1: return false
+	scratch[0]=f64_to_bits(1.0)
+	scratch[5]=f64_to_bits(1.0)
+	if pc_pivot(enter: 1, used: 1, p: 2, stride: 14, dependent: true, edit s: scratch.as_mut_slice())!=2: return false
+	scratch[6]=f64_to_bits(-1.0)
+	if pc_pivot(enter: 1, used: 1, p: 2, stride: 14, dependent: false, edit s: scratch.as_mut_slice())!=0 or scratch[1]!=0: return false
+	if pc_project(src: source.as_slice(), planes: constraints.as_slice(), inv: inv.as_slice(), edit s: scratch.as_mut_slice(), edit best: solution.as_mut_slice())!=0: return false
+	if f64_from_bits(solution[0])!=0.0 or solution[3]!=source[3]: return false
 	var v: FixedArray[u64, 3]=fixed_new()
 	var answer: FixedArray[u64, 3]=fixed_new()
 	var plane: FixedArray[u64, 5]=fixed_new()
@@ -414,3 +546,56 @@ pub fn test_extra_tier_sweep_paths_clamp() -> bool:
 	if pc_clamp_inverse(dynamic: true, clamped: true, inverse: 2.0)!=0.0: return false
 	if pc_clamp_speed(carried: true, clamped: true)!=1: return false
 	return pc_clamp_speed(carried: false, clamped: true)==2 and pc_clamp_speed(carried: false, clamped: false)==0
+
+fn pc_list_checks() -> bool:
+	var bytes: FixedArray[u8, 100]=fixed_new()
+	var w: FixedArray[u32, 24]=fixed_new()
+	var r: FixedArray[u32, 24]=fixed_new()
+	var t: FixedArray[u32, 24]=fixed_new()
+	let check0=pc_impact_read(src: bytes.as_slice().take(0), edit words: w.as_mut_slice().take_mut(24), edit rows: r.as_mut_slice().take_mut(24), edit tmp: t.as_mut_slice().take_mut(24))
+	if check0.code!=1 or check0.pos!=0 or check0.at!=0: return false
+	let check1=pc_impact_read(src: bytes.as_slice().take(4), edit words: w.as_mut_slice().take_mut(24), edit rows: r.as_mut_slice().take_mut(24), edit tmp: t.as_mut_slice().take_mut(24))
+	if check1.code!=0 or check1.pos!=4 or check1.at!=0: return false
+	bytes[0]=2
+	let check2=pc_impact_read(src: bytes.as_slice().take(5), edit words: w.as_mut_slice().take_mut(24), edit rows: r.as_mut_slice().take_mut(24), edit tmp: t.as_mut_slice().take_mut(24))
+	if check2.code!=2 or check2.pos!=4 or check2.at!=0: return false
+	let check3=pc_impact_read(src: bytes.as_slice().take(6), edit words: w.as_mut_slice().take_mut(24), edit rows: r.as_mut_slice().take_mut(24), edit tmp: t.as_mut_slice().take_mut(24))
+	if check3.code!=1 or check3.pos!=4 or check3.at!=6: return false
+	let check4=pc_impact_read(src: bytes.as_slice().take(53), edit words: w.as_mut_slice().take_mut(24), edit rows: r.as_mut_slice().take_mut(24), edit tmp: t.as_mut_slice().take_mut(24))
+	if check4.code!=1 or check4.pos!=52 or check4.at!=53: return false
+	bytes[52]=1
+	w[12]=73
+	if pc_impact_read(src: bytes.as_slice().take(56), edit words: w.as_mut_slice(), edit rows: r.as_mut_slice(), edit tmp: t.as_mut_slice()).code!=1: return false
+	if w[12]!=73: return false
+	bytes[52]=0
+	bytes[51]=128
+	let check5=pc_impact_read(src: bytes.as_slice().take(53), edit words: w.as_mut_slice().take_mut(24), edit rows: r.as_mut_slice().take_mut(24), edit tmp: t.as_mut_slice().take_mut(24))
+	if check5.code!=3 or check5.pos!=52 or check5.at!=4: return false
+	bytes[51]=0
+	let check6=pc_impact_read(src: bytes.as_slice().take(100), edit words: w.as_mut_slice().take_mut(24), edit rows: r.as_mut_slice().take_mut(24), edit tmp: t.as_mut_slice().take_mut(24))
+	if check6.code!=4 or check6.pos!=100 or check6.at!=0: return false
+	bytes[20]=1
+	bytes[68]=1
+	bytes[50]=128
+	bytes[51]=63
+	bytes[98]=128
+	bytes[99]=63
+	let check7=pc_impact_read(src: bytes.as_slice().take(100), edit words: w.as_mut_slice().take_mut(24), edit rows: r.as_mut_slice().take_mut(24), edit tmp: t.as_mut_slice().take_mut(24))
+	if check7.code!=4 or check7.pos!=100 or check7.at!=0: return false
+	bytes[56]=1
+	if pc_impact_read(src: bytes.as_slice(), edit words: w.as_mut_slice(), edit rows: r.as_mut_slice(), edit tmp: t.as_mut_slice()).code!=0: return false
+	bytes[56]=0
+	bytes[52]=1
+	let check8=pc_impact_read(src: bytes.as_slice().take(100), edit words: w.as_mut_slice().take_mut(23), edit rows: r.as_mut_slice().take_mut(24), edit tmp: t.as_mut_slice().take_mut(24))
+	if check8.code!=5 or check8.pos!=4 or check8.at!=0: return false
+	let check9=pc_impact_read(src: bytes.as_slice().take(100), edit words: w.as_mut_slice().take_mut(24), edit rows: r.as_mut_slice().take_mut(23), edit tmp: t.as_mut_slice().take_mut(24))
+	if check9.code!=5 or check9.pos!=4 or check9.at!=0: return false
+	let check10=pc_impact_read(src: bytes.as_slice().take(100), edit words: w.as_mut_slice().take_mut(24), edit rows: r.as_mut_slice().take_mut(24), edit tmp: t.as_mut_slice().take_mut(23))
+	if check10.code!=5 or check10.pos!=4 or check10.at!=0: return false
+	let check11=pc_impact_read(src: bytes.as_slice().take(100), edit words: w.as_mut_slice().take_mut(24), edit rows: r.as_mut_slice().take_mut(24), edit tmp: t.as_mut_slice().take_mut(24))
+	if check11.code!=0 or check11.pos!=100 or check11.at!=0: return false
+	if r[12]!=1 or r[23]!=0x3f800000: return false
+	bytes[0]=1
+	let check12=pc_impact_read(src: bytes.as_slice().take(100), edit words: w.as_mut_slice().take_mut(12), edit rows: r.as_mut_slice().take_mut(12), edit tmp: t.as_mut_slice().take_mut(12))
+	if check12.code!=0 or check12.pos!=52 or check12.at!=0: return false
+	return true
