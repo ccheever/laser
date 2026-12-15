@@ -85,7 +85,9 @@ unset. Run them from this directory.
   oracle/kmutate.tsv has the per-file totals (2,777 seeded, 2,663
   refused, 114 equivalent); mutation-survivors.tsv gives the reason for
   each equivalent change, and oracle/regmut.py, run by the check, refuses
-  the six faults only a provider-level driver can see.
+  the six faults only a provider-level driver can see. The sweep ran
+  under compiler 91ed8193 (update 5) on implementation files unchanged
+  since; update 6 (335a4d45) keeps that result for unchanged files.
 
 The production manifest contains 1,485 K lines. The adapter has 1,151 Rust
 lines and 69 script lines. Other oracle sources, including vector literals,

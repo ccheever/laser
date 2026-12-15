@@ -275,3 +275,14 @@ bound of 60 over 2,000 to 20,000 attempts failed in the clean check at
 70.7 while the cargo suites ran in parallel. Wall time on a shared
 machine needs a wide range or a step count; K exposes no step counter
 to a native caller.
+
+Compiler update 6 (335a4d45). [observed] After `origin/port/exact3` was
+merged, the clean check was run again from a `git archive` of HEAD. It
+produced an `evidence.json` byte-identical to the one from the
+pre-merge run on the same compiler: Lean 745 approved, 658 residual on
+both targets, and every count the same. Update 6's shared records,
+function parameters and borrowed arenas would not change any row here.
+Archives has no duplicated record and no exploded parameter list that
+costs anything, so no workaround was removed. The kmutate sweep was not
+repeated. It ran under 91ed8193 on K files that are unchanged since,
+which update 6 allows.

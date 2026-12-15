@@ -160,7 +160,21 @@ what the host keeps.
 
 ## Compiler
 
-The check ran on the compiler `env.sh` pins (`K_PIN`, update 5,
-`91ed8193`, after update 4 `9d7587d8` that STEER names), with
-`origin/port/exact3` merged so that the checkout's `crates/` match it.
-Lean approval counts in `evidence.json` are from that compiler.
+The committed `evidence.json` is from the clean check on compiler update 6
+(`K_PIN` 335a4d45, `laser_sha256` 3e9bb2f9...). `origin/port/exact3`, which
+holds 335a4d45, is merged (merge commit after 413ccdf2). The check was then
+rerun from a `git archive` of the merged HEAD under a path containing a
+space. It exited 0 and wrote an `evidence.json` byte-identical to the
+committed one. Lean approves 745 checks with 658 residual on both native64
+and wasm32. Update 6 adds no source change this lane needs. Archives
+declares no record twice and concatenates no sources to share a type, and
+every source row is already `complete`, so nothing was rewritten.
+
+The exhaustive `kmutate` sweep (`oracle/kmutate.tsv`) ran under update 5
+(91ed8193). No implementation `.lsrk` file has changed since commit
+25a7cf07, which predates the sweep. Update 6 keeps a sweep result for
+unchanged files, so it was not repeated. Under 335a4d45 the check
+measures two things again. The vectors and tests added for survivors pass
+on unmodified K, and the 45 `mutate.py` faults and 6 `regmut.py` faults
+are refused. The other 2,612 sweep refusals were not measured again under
+this compiler.
