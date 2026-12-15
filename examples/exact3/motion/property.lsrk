@@ -79,7 +79,7 @@ fn motion_property_from_wire(p: u8) -> u32:
 	if i<MOTION_PROPERTY_COUNT: return as_u32(MOTION_PROPERTY_ALL[i])
 	return MOTION_NONE
 
-// @ref LLP 0040#motion — property ordinals and classifiers from the first trial.
+// @ref LLP 0040#motion-values — property ordinals and classifiers from the first trial.
 @export_abi
 fn motion_property_is_color(p: u32) -> bool:
 	return (p>=7 and p<=10) or (p>=17 and p<=21) or p==23
