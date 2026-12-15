@@ -11,6 +11,8 @@ for name in ['EXACT_RM_RESOURCE','EXACT_RM_SHAPE']:
     val=ast.literal_eval(re.search('^const CS_'+name+': .*?=(.*)$',rom,re.M)[1]).decode()
     s+='\n/// Name reserved for reduced motion.\npub const '+name+': &str='+json.dumps(val)+';\n'
 entry=(here/'entry.rs').read_text()
-if sys.argv[1:]==['skip']:
-    entry=entry[:entry.index('{')+1]+'Ok(())}\n'
+# The fault exists only in this scratch overlay. The normal case calls
+# the unmodified FFI and the other returns early without touching File.
+entry=entry.replace('    let mut w = Input::default();','''    if std::env::var_os("NORM_SKIP").is_some(){return Ok(());}
+    let mut w = Input::default();''')
 (src/'normalize_vnext.rs').write_text(s+entry)

@@ -73,4 +73,5 @@ impl Wire for Span {{
         code.append('impl Wire for '+name+'{fn write(&self,w:&mut Input)->u64{match self{'+',\n'.join(enc)+'}}\nfn read(d:&Output,id:u64)->Self{'+head+'match tag{'+',\n'.join(dec)+',_=>unreachable!()}}}')
     return '\n'.join(code)
 if __name__=='__main__':
-    Path('codec.rs').write_text(generate(False))
+    from ids import ids
+    Path('codec.rs').write_text(generate(False)+ids()+(here/'wire_io.rs').read_text())

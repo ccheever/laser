@@ -84,6 +84,9 @@ def prepare():
             vectors.append((i,d,b))
     Path('hashes.txt').write_text('\n'.join(hashes)+'\n')
     print(len(vectors),'document comparisons')
+    count=int(Path("extra.count").read_text())
+    replay(Path("extras.lsrk"),vectors[-count:])
+    vectors=vectors[:-count]
     group=[]
     size=0
     batch=0

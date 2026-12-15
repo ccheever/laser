@@ -2,6 +2,7 @@
 include!(concat!(env!("here"), "/codec.rs"));
 include!("adapter/call.rs");
 include!("fixtures.rs");
+include!("extra.rs");
 fn pair(f: &File) -> (Input, Input, u32, u32) {
     let mut w = Input::default();
     f.write(&mut w);
@@ -79,6 +80,11 @@ fn main() {
     while !b.is_empty() {
         let w = Input::unpack(&mut b);
         run(File::read(&w.document(), (w.nr - 1).into()));
+    }
+    let extras = extra();
+    std::fs::write("extra.count", extras.len().to_string()).unwrap();
+    for f in extras {
+        run(f);
     }
     println!("cases {cases} changed {changed} errors {errors} mismatches {mismatches}");
     assert_eq!(mismatches, 0);

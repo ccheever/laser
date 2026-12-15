@@ -48,6 +48,8 @@ static int compare(const unsigned char *p) {
     return 0;
 }
 int main(int argc,char **argv){
+    _Bool passed=0;
+    if(laser_test_cs_norm_limits(&passed) || !passed) return 1;
     FILE *f=fopen(argv[1],"rb");
     uint32_t n=0, count=0;
     while(fread(&n,4,1,f)){
