@@ -41,7 +41,7 @@ u32 IDs, using optimized builds and a checksum. Report alternating raw pairs
 and peak memory, with no adoption inference. The host owns ABI transport.
 An unexpected trap invalidates unpublished outputs and leaves charge unknown.
 
-Harness 2866 lines including bench and driver. Adapter 1617 lines.
+Harness 3123 lines including bench and driver. Adapter 1733 lines.
 
 ## Persistent state
 
@@ -53,3 +53,9 @@ a larger loan with the original bytes preserved. A failed batch drops the
 journal. The private unit test reads a projection of the committed index.
 The adapter uses collection-api Wire to transport a ticket without its
 last eight nonce bytes, and passes the nonce separately.
+
+Layout preparation uses layout_begin, layout_value and layout_step.
+K selects the access method, ranges, probe order, writes and errors.
+The adapter supplies catalog words and store replies. It translates
+the admitted entries back into a Store batch. A layout session ends
+on a terminal response or by discarding its unpublished heap.

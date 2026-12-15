@@ -37,6 +37,7 @@ fn main() {
     records::cases();
     positions::cases();
     visits::cases();
+    layout_cases::cases();
     probe::cases();
     tickets::cases();
     private::changes();
@@ -261,6 +262,7 @@ fn intervals() {
 }
 
 mod storage {
+    pub(crate) use crate::original::{family_key,marker};
     pub use exact_collection::storage::collection_prefix;
 }
 use exact_collection_api::store_refusal;
@@ -517,3 +519,5 @@ mod positions {
     include!("positions.inc");
 }
 #[allow(dead_code)] mod visits{include!("visits.inc");}
+#[path="../src/layout.rs"] mod layouts;
+mod layout_cases {include!("layout.inc");}

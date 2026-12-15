@@ -295,3 +295,5 @@ path="lib.rs"
         collection.fields.get(col_boundary::col_marker(marks).unwrap() as usize).and_then(|f|f.apart.as_ref())''')
     segment('storage','/// Every field inline.', 'pub fn collection_prefix','')
     segment('storage','const MAX_RECORD_NAME:', 'pub(crate) fn named_record_key','')
+    path=p/'layout.rs'
+    path.write_text(path.read_text().split('pub(crate) fn prepare')[0]+Path('oracle/adapter/layout.rs').read_text())

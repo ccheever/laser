@@ -43,7 +43,10 @@ def join_wire():
     apart=(api_dir/'apart.lsrk').read_text()
     origin=(api_dir/'origin.lsrk').read_text()
     clone=origin[origin.index('fn ca_clone_row('):origin.index('fn ca_row_bytes(')]
-    return '\n'.join((api_dir/(name+'.lsrk')).read_text() for name in ['types','lib','wire','records','store','schema','descriptor'])+'\n'+clone+apart[apart.index('fn ca_encode_apart('):apart.index('fn ca_same(')]+apart[apart.index('fn ca_summary('):apart.index('fn ca_push(')]+apart[apart.index('fn ca_apart_value('):apart.index('fn ca_complete(')]
+    layout=(api_dir/'layout.lsrk').read_text()
+    layout=layout[:layout.index('fn ca_apart_rows(')]+layout[layout.index('fn ca_open_layouts('):]
+    layout+=apart[apart.index('fn ca_push('):apart.index('fn ca_stored(')]
+    return '\n'.join((api_dir/(name+'.lsrk')).read_text() for name in ['types','lib','wire','records','store','schema','descriptor'])+'\n'+clone+apart[apart.index('fn ca_encode_apart('):apart.index('fn ca_same(')]+apart[apart.index('fn ca_summary('):apart.index('fn ca_push(')]+apart[apart.index('fn ca_apart_value('):apart.index('fn ca_complete(')]+layout
 ex=workspace(stock)
 src=join_wire()+'\n'+'\n'.join(Path(f+'.lsrk').read_text() for f in 'vendor/base/003/digest vendor/collection-api/digest storage layout checkpoint vendor/base/003/text vendor/base/003/radix coverage window_run origin_records served_page space job engine reclaim window window_read window_origin origin pages window_change tickets probe_rows probe_store probe_drive probe_output primary positions'.split())
 module=s/'col.lsrk'
@@ -180,12 +183,22 @@ seeds.extend([('hi[n-1]=hi[n-1]+1','hi[n-1]=hi[n-1]+2'),
 seeds.extend([('count==0 or h[as_u32(h[c+5])]','count!=0 or h[as_u32(h[c+5])]'),
     ('h[7]+=as_u64(n)','h[7]+=as_u64(n)+1')])
 seeds.extend([('limit=1020','limit=1024'),('limit: room)\n\tif part==0 or','limit: room+1)\n\tif part==0 or')])
+seeds.extend([('if not marked: a.phase=5','if marked: a.phase=5'),
+    ('if phase==5:\n\t\tif h[a.stored]', 'if phase==2:\n\t\tif h[a.stored]'),
+    ('if found: return ca_error(edit h:,code: 113','if not found: return ca_error(edit h:,code: 113'),
+    ('if ca_is_paged(h:,bytes: stored)','if not ca_is_paged(h:,bytes: stored)'),
+    ('if a.first>4294967295','if a.first<4294967295'),
+    ('if phase==4: family=6','if phase==4: family=5'),
+    ('h[values]!=h[a.keys] or h[cs]!=h[values]','h[values]==h[a.keys] or h[cs]!=h[values]'),
+    ('if phase==3: return ca_probe_layout','if phase==2: return ca_probe_layout'),
+    ('why: ca_store_refusal(code: failure-1))\n\tif phase==5','why: 17)\n\tif phase==5'),
+    ('if n!=0 or local:', 'if n!=0 and local:')])
 # Compile independent copies of the changed definitions and their callers
 # together. Each copy must fail its own named test on the real vectors.
 targets=('key key key key read start start start start start start rank declaration digest '
     'cover cover trim trim shape origin paged paged bounds space slice slice slice '
     'job job job job delivery delivery committed committed reclaim reclaim reclaim reclaim cut '
-    'credit credit near projection projection origin_edit origin_edit origin_edit page_rules page_rules diff diff diff diff').split()+['ticket']*10+['probe_row']*6+['probe_drive']*3+['probe_counts']*4+['visible']*2+['space_scan']*4+['primary']*4+['decode']*3+['start']*2+['range','range','locator','cut_read','cut_read','locator','cut_read','keys','keys','checked','checked','checked','visit','visit','head','keys','keys','width','width']
+    'credit credit near projection projection origin_edit origin_edit origin_edit page_rules page_rules diff diff diff diff').split()+['ticket']*10+['probe_row']*6+['probe_drive']*3+['probe_counts']*4+['visible']*2+['space_scan']*4+['primary']*4+['decode']*3+['start']*2+['range','range','locator','cut_read','cut_read','locator','cut_read','keys','keys','checked','checked','checked','visit','visit','head','keys','keys','width','width']+['layout']*10
 assert len(targets)==len(seeds)
 decls=list(re.finditer(r'^(?:@export_abi\n)?(?:(?:pub )?fn |const )(\w+)',src+test,re.M))
 blocks={m[1]:(src+test)[m.start():decls[i+1].start() if i+1<len(decls) else None] for i,m in enumerate(decls)}

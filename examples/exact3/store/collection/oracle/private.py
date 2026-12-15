@@ -58,3 +58,4 @@ use super::vector;
     (ex/'positions.inc').write_text(open('oracle/ordered.rs').read()+open('oracle/adapter/spec.rs').read()+open('oracle/adapter/record_loan.rs').read())
     visits=section('storage','const ORDER:', 'pub fn primary_key(')+section('storage','pub(crate) fn visit_order(')
     (ex/'visits.inc').write_text(open('oracle/visits.rs').read().replace('/*storage*/',visits))
+    (ex/'layout.inc').write_text(open('oracle/layout.rs').read())

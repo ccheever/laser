@@ -484,17 +484,20 @@ fn col_case_keys(b: Slice[u8]) -> bool:
 	let blobs=tail.take(size)
 	let pk=tail.tail(size).take(p)
 	let order=tail.tail(size+p)
+	return col_compare_keys(spec: spec.as_slice().take(n),meta: meta.as_slice().take(count),blobs:,pk:,order:)
+
+fn col_compare_keys(spec: Slice[u32],meta: Slice[u64],blobs,pk,order: Slice[u8]) -> bool:
 	var h: FixedArray[u64,1536]=fixed_new()
 	var dst: FixedArray[u8,1024]=fixed_new()
-	let len=col_database_key(spec: spec.as_slice().take(n),meta: meta.as_slice().take(count),bytes: blobs,ordered: true,generation: 123,edit h: h.as_mut_slice(),edit dst: dst.as_mut_slice())
+	let len=col_database_key(spec:,meta: meta,bytes: blobs,ordered: true,generation: 123,edit h: h.as_mut_slice(),edit dst: dst.as_mut_slice())
 	if len==0 or not col_eq(a: order,b: dst.as_slice().take(len)): return false
 	var offset: u32=0
 	let width=as_u32(meta[0])
 	for i in 0..<width:
 		if meta[1+i*2]>=5: offset+=as_u32(meta[2+i*2])
-	let m=col_database_key(spec: spec.as_slice().take(n),meta: meta.as_slice().take(count).tail(1+2*width),bytes: blobs.tail(offset),ordered: false,generation: 0,edit h: h.as_mut_slice(),edit dst: dst.as_mut_slice())
+	let m=col_database_key(spec:,meta: meta.tail(1+2*width),bytes: blobs.tail(offset),ordered: false,generation: 0,edit h: h.as_mut_slice(),edit dst: dst.as_mut_slice())
 	if m==0 or not col_eq(a: pk,b: dst.as_slice().take(m)): return false
-	return col_check_stream(spec: spec.as_slice().take(n),primary: meta.as_slice().tail(1+2*width),blobs: blobs.tail(offset),pk:)
+	return col_check_stream(spec:,primary: meta.tail(1+2*width),blobs: blobs.tail(offset),pk:)
 
 fn col_check_stream(spec: Slice[u32],primary: Slice[u64],blobs,pk: Slice[u8]) -> bool:
 	var h: FixedArray[u64,1536]=fixed_new()
@@ -602,3 +605,69 @@ fn col_case_width(b: Slice[u8]) -> bool:
 	let ok=col_primary_push(edit h: h.as_mut_slice(),tag: 5,bits: 0,data: data.as_slice().take(zeros+as_u32(body[4])),edit dst: dst.as_mut_slice())
 	if not ok: return body.len==5
 	return col_eq(a: body.tail(5),b: dst.as_slice().take(as_u32(h[7])))
+
+fn col_match_blob(h: Slice[u64],p: u64,b: Slice[u8],edit at: u32) -> bool:
+	let n=as_u32(b[at])
+	at+=1
+	if n==0: return p==0
+	if p==0 or h[as_u32(p)]!=as_u64(n-1): return false
+	for i in 0..<n-1:
+		if ca_byte(h:,p: as_u32(p),i:)!=b[at+i]: return false
+	at+=n-1
+	return true
+
+fn col_layout_request(h: Slice[u64],phase: u32,b: Slice[u8],edit at: u32) -> bool:
+	let mode=as_u32(b[at])
+	let n=as_u32(b[at+1])
+	at+=2
+	let keys=as_u32(h[11])
+	if mode==2:
+		if phase<2 or phase>4 or n!=2: return false
+		if not col_match_blob(h:,p: h[14],b:,edit at:): return false
+		return col_match_blob(h:,p: h[15],b:,edit at:)
+	if phase!=mode: return false
+	if phase==5:
+		return n==1 and col_match_blob(h:,p: h[keys+1+as_u32(h[13])],b:,edit at:)
+	if phase!=1 or as_u64(n)!=h[keys]: return false
+	for i in 0..<n:
+		if not col_match_blob(h:,p: h[keys+i+1],b:,edit at:): return false
+	return true
+
+fn col_layout_response(edit h: Slice[u64],b: Slice[u8],edit at: u32) -> u32:
+	let refusal=as_u32(b[at])
+	let found=b[at+1]!=0
+	let n=as_u32(b[at+2])
+	at+=3
+	for i in 0..<n:
+		let m=as_u32(b[at])
+		at+=1
+		var len: u32=0
+		if m!=0: len=m-1
+		if not col_layout_value(edit h:,present: m!=0,bytes: b.tail(at).take(len)): return CA_NONE
+		at+=len
+	return col_layout_step(edit h:,failure: refusal,found:)
+
+fn col_layout_terminal(h: Slice[u64],b: Slice[u8]) -> bool:
+	if b.len<15 or b[0]!=0 or h[1]!=as_u64(b[1]): return false
+	if h[1]!=0: return h[3]==as_u64(b[2]) and h[2]==as_u64(col_u32(src: b,at: 3))
+	if h[17]!=col_u64(src: b,at: 7): return false
+	let w=as_u32(h[18])
+	let n=as_u32(h[w])
+	var at: u32=15
+	for i in 0..<n:
+		let pair=as_u32(h[w+i+1])
+		if not col_match_blob(h:,p: h[pair],b:,edit at:): return false
+		if not col_match_blob(h:,p: h[pair+1],b:,edit at:): return false
+	return at==b.len
+
+fn col_case_layout(b: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var spec: FixedArray[u32,256]=fixed_new()
+	let n=col_spec(b:,edit dst: spec.as_mut_slice())
+	var h: FixedArray[u64,2048]=fixed_new()
+	var at=2+4*n
+	var phase=col_layout_begin(spec: spec.as_slice().take(n),local: b[at-1]!=0,edit h: h.as_mut_slice())
+	while phase!=0:
+		if not col_layout_request(h: h.as_slice(),phase:,b:,edit at:): return false
+		phase=col_layout_response(edit h: h.as_mut_slice(),b:,edit at:)
+	return col_layout_terminal(h: h.as_slice(),b: b.tail(at))

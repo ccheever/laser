@@ -223,3 +223,21 @@ The expanded replay failed with `wasm32 Lean certify gate failed
 (2249/4396 sites Lean-certified)`. Verifying the module joined to the
 replay helpers without generated vector literals isolated col_case_keys.
 I split the streaming comparison from the two batch projections.
+
+### Opening a layout
+
+K builds the entire catalog from borrowed descriptor words. It selects
+a batched read for marked layouts and issues one read per collection
+otherwise. Each store completion advances the access state in the K
+heap. A failure suppresses later requests. The original collection-api
+layout code handles marked changes and probes. The local driver uses
+the same checks for unmarked adoption and adds the batch charge.
+The adapter submits exactly the requested keys and reconstructs the
+final typed batch after admission. A scripted StoreRead records every
+request and response while the pinned layout module executes. The
+60 traces include short reads, ownership changes, paged records, malformed
+layouts, busy reads, failed visits, occupied families and successful
+adoption. The order of the descriptor fixture matches batch key order.
+Extra vectors with a different permutation would improve coverage.
+The compiler rejected a replay variable named `fail` with
+`expected binding name`. Renaming it to refusal resolved this.
