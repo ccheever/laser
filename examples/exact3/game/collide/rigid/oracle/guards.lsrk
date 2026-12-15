@@ -8,9 +8,9 @@ fn rg_guard_pages() -> bool:
 	var dst: FixedArray[u64,44]=fixed_new()
 	var h: FixedArray[u64,16]=fixed_new()
 	if rg_sample(grid: grid.as_slice(),index: 4,edit dst: dst.as_mut_slice()): return false
-	if rg_cell(p: grid[5],flags: 0,grid: grid.as_slice(),h: h.as_slice(),edit g: dst.as_mut_slice()): return false
+	if rg_cell(p: grid[5],flags: 0,grid: grid.as_slice(),h: h.as_slice(),edit g: dst.as_mut_slice())!=0: return false
 	grid[5]=grid[4]
-	if rg_extent(grid: grid.as_slice(),a: 0,b: 0,edit dst: dst.as_mut_slice()): return false
+	if rg_extent(grid: grid.as_slice(),a: 0,b: 0,edit dst: dst.as_mut_slice())!=0: return false
 	if rg_neighbour(p: 0,field: true,i: 0,edit dst: dst.as_mut_slice()): return false
 	if rg_neighbour(p: RG_MAX,field: false,i: 8,edit dst: dst.as_mut_slice()): return false
 	// At a corner a second failure can hide a missing single-axis check.
@@ -38,11 +38,14 @@ fn rg_guard_pages() -> bool:
 fn rg_guard_budget() -> bool:
 	facets fuel
 	var dst: FixedArray[u64,4]=fixed_new()
+	if not rg_budget(visits: 3,retained: 4,edit dst: dst.as_mut_slice()): return false
+	if dst[0]!=3 or dst[1]!=4 or dst[2]!=0 or dst[3]!=0: return false
+	if not rg_planar(false) or rg_planar(true): return false
 	let seed=rg_seed(bits: 0,index: 18)
 	if rg_flags(bits: seed,debug: false)!=0 or rg_flags(bits: seed,debug: true)!=seed: return false
-	if not rg_charge(limit: 5,used: 2,needed: 4,overflow: 0,flags: seed,edit dst: dst.as_mut_slice()): return false
+	if rg_charge(limit: 5,used: 2,needed: 4,overflow: 0,flags: seed,edit dst: dst.as_mut_slice())!=1: return false
 	if dst[0]!=5 or dst[1]!=6: return false
-	if rg_charge(limit: 5,used: 2,needed: 4,overflow: 0,flags: 0,edit dst: dst.as_mut_slice()): return false
+	if rg_charge(limit: 5,used: 2,needed: 4,overflow: 0,flags: 0,edit dst: dst.as_mut_slice())!=0: return false
 	if dst[0]!=3 or dst[1]!=2: return false
 	var pair: FixedArray[u64,2]=fixed_new()
 	let flags=rg_seed(bits: 0,index: 26)
@@ -102,6 +105,7 @@ fn rg_guard_tile() -> bool:
 
 pub fn test_rg_guards() -> bool:
 	facets fuel
+	if not rg_guard_lengths() or not rg_guard_bad_receipt() or not rg_guard_precedence(): return false
 	if not rg_guard_tile() or not rg_guard_receipt(): return false
 	if not rg_guard_pages() or not rg_guard_budget() or not rg_guard_math(): return false
 	var old: FixedArray[u64,44]=fixed_new()
@@ -119,3 +123,76 @@ fn rg_test_wide(a: Slice[u64],edit b: Slice[u64]) -> u64:
 	if not rg_dyadic(op: as_u32(a[0]),a: a.tail(1),b: a.tail(5),edit dst: b): return 0
 	if a[0]==4: return 1
 	return 4
+
+fn rg_guard_lengths() -> bool:
+	facets fuel
+	if rg_room(rows: 0,stride: 0): return false
+	if not rg_room(rows: 4294967295,stride: 1) or rg_room(rows: 4294967296,stride: 1): return false
+	if not rg_room(rows: 2147483647,stride: 2) or rg_room(rows: 2147483648,stride: 2): return false
+	var dst: FixedArray[u64,66]=fixed_new()
+	if not rg_version(since: RG_MAX-1,pending: 1,edit dst: dst.as_mut_slice()) or dst[0]!=RG_MAX: return false
+	if rg_version(since: RG_MAX,pending: 1,edit dst: dst.as_mut_slice()) or dst[0]!=RG_MAX: return false
+	if rg_charge(limit: 1,used: 2,needed: 1,overflow: 0,flags: 0,edit dst: dst.as_mut_slice())!=2: return false
+	var a: FixedArray[u64,64]=fixed_new()
+	if rg_list(flags: 0,chunks: 0,r: a.as_slice(),limit: 1,used: 2,edit dst: dst.as_mut_slice())!=9: return false
+	dst[65]=RG_MAX
+	if rg_chunk(key: 0,prior: a.as_slice(),now: a.as_slice(),edit dst: dst.as_mut_slice())!=65: return false
+	a[8]=1
+	a[9]=RG_MAX
+	if rg_observe(op: 3,flags: 0,a: a.as_slice(),edit dst: dst.as_mut_slice())!=7: return false
+	a[0]=1
+	a[7]=RG_MAX
+	if rg_observe(op: 3,flags: 0,a: a.as_slice(),edit dst: dst.as_mut_slice())!=7: return false
+	return true
+
+fn rg_guard_bad_receipt() -> bool:
+	facets fuel
+	var g: FixedArray[u64,6]=fixed_new()
+	g[3]=rg_bits(1.0)
+	let p=rg_pair(x: 0,y: 0)
+	g[4]=p
+	g[5]=rg_pair(x: 1,y: 1)
+	var h: FixedArray[u64,16]=fixed_new()
+	var dst: FixedArray[u64,44]=fixed_new()
+	h[5]=RG_MAX
+	if rg_cell(p:,flags: 0,grid: g.as_slice(),h: h.as_slice(),edit g: dst.as_mut_slice())!=6: return false
+	h[5]=0
+	dst[5]=1
+	if rg_accept(grid: g.as_slice(),flags: 0,p:,old: RG_MAX,now: 0,edit b: dst.as_mut_slice())!=6: return false
+	if rg_accept(grid: g.as_slice(),flags: 0,p:,old: RG_MAX,now: RG_MAX,edit b: dst.as_mut_slice())!=4: return false
+	g[3]=0x7f7fffff
+	for i in 0..<2:
+		g[2*i]=0x7f7fffff
+		if rg_cell(p:,flags: 0,grid: g.as_slice(),h: h.as_slice(),edit g: dst.as_mut_slice())!=7: return false
+		if rg_extent(grid: g.as_slice(),a: 0,b: 0,edit dst: dst.as_mut_slice())!=7: return false
+		if rg_window(grid: g.as_slice(),w: h.as_slice(),flags: 0,edit dst: dst.as_mut_slice())!=7: return false
+		h[0]=0x7f800000
+		if rg_window(grid: g.as_slice(),w: h.as_slice(),flags: 0,edit dst: dst.as_mut_slice())!=1: return false
+		h[0]=0
+		g[2*i]=0
+	return true
+
+fn rg_guard_precedence() -> bool:
+	facets fuel
+	var a: FixedArray[u64,17]=fixed_new()
+	var b: FixedArray[u64,14]=fixed_new()
+	var grid: FixedArray[u64,6]=fixed_new()
+	let empty=grid.as_slice().take(0)
+	a[4]=RG_MAX
+	a[5]=1
+	if rg_revise(a: a.as_slice(),grid: grid.as_slice(),prior: empty,edit b: b.as_mut_slice())!=2: return false
+	if rg_revise(a: a.as_slice(),grid: empty,prior: empty,edit b: b.as_mut_slice())!=5: return false
+	a[14]=1
+	if rg_revise(a: a.as_slice(),grid: empty,prior: empty,edit b: b.as_mut_slice())!=10: return false
+	a[4]=0
+	a[5]=RG_MAX
+	a[12]=RG_MAX
+	if rg_revise(a: a.as_slice(),grid: empty,prior: empty,edit b: b.as_mut_slice())!=3 or b[2]!=RG_MAX: return false
+	a[5]=4294967296
+	if rg_revise(a: a.as_slice(),grid: empty,prior: empty,edit b: b.as_mut_slice())!=8: return false
+	a[5]=0
+	a[13]=0
+	a[11]=1
+	let s=rg_revise(a: a.as_slice(),grid: empty,prior: empty,edit b: b.as_mut_slice())
+	if rg_finish(a: a.as_slice(),status: s,edit b: b.as_mut_slice())!=9: return false
+	return true

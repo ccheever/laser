@@ -81,3 +81,19 @@ pub fn test_loader_cache_reuse() -> bool:
 	b[2]=1
 	b[5]=20
 	return not loader_cache_ok(b.as_slice())
+
+pub fn test_loader_cache_refusals() -> bool:
+	facets no_gc, fuel
+	var b: FixedArray[u64, 20]=fixed_new()
+	b[2]=1
+	b[3]=1
+	if loader_cache_check(b.as_slice())!=1: return false
+	b[4]=8
+	if loader_cache_check(b.as_slice())!=2: return false
+	b[11]=1
+	b[5]=8
+	if loader_cache_check(b.as_slice())!=3: return false
+	b[12]=1
+	if loader_cache_check(b.as_slice())!=0: return false
+	b[4]=4294967304
+	return loader_cache_check(b.as_slice())==2

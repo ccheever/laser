@@ -11,7 +11,7 @@ test=Path(sys.argv[2])
 root=Path.cwd()
 if group=='storage':
     sys.path.insert(0,str(root/'oracle'))
-    from providers import pose_math
+    from providers import pose_math,index_data
     names=(root/group/'sources.order').read_text().split()
     production='storage.lsrk'
 else:
@@ -23,6 +23,7 @@ suite=(test/'tests.lsrk').read_text()
 assert suite.startswith(reference)
 src=(root/'types.lsrk').read_text()
 for name in names:
+    if name=='index.lsrk': src+='\n'+index_data()
     if name=='endpoints.lsrk': src+='\n'+pose_math()
     src+='\n'+re.sub(r'^from .*','',(root/group/name).read_text(),flags=re.M)
 with tempfile.TemporaryDirectory(dir=os.environ['CARGO_TARGET_DIR']) as d:

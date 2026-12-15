@@ -206,3 +206,37 @@ pub fn mcp_log(seq: u64, index, used, commits: u32, committed: bool, edit plan: 
 		if mcp_audit(len: commits, commits: true): flags+=4
 	plan[1]=flags
 	return true
+
+// Each history has two words, head and count. The host lends independent
+// byte slots selected by K. A borrowed public view is materialized on demand.
+@export_abi
+pub fn mcp_history_index(queue: Slice[u32], commits: bool, ordinal: u32) -> u32:
+	var cap=MCP_AUDIT_CAP
+	if commits: cap=MCP_COMMIT_AUDIT_CAP
+	if queue.len<2 or ordinal>=queue[1] or queue[0]>=cap or queue[1]>cap: return 0
+	return (queue[0]+ordinal)%cap+1
+
+@export_abi
+pub fn mcp_enqueue(edit queue: Slice[u32], commits: bool, flags: u64) -> u32:
+	var cap=MCP_AUDIT_CAP
+	if commits: cap=MCP_COMMIT_AUDIT_CAP
+	if queue.len<2 or queue[0]>=cap or queue[1]>cap: return 0
+	if commits and (flags&2)==0: return 0
+	let slot=(queue[0]+queue[1])%cap
+	if (commits and (flags&4)!=0) or (not commits and (flags&1)!=0):
+		queue[0]=(queue[0]+1)%cap
+	else:
+		queue[1]+=1
+	return slot+1
+
+// The immutable audit row is stored as [sequence, delegate, event].
+@export_abi
+pub fn mcp_entry(s: Slice[u8], line: Slice[u8], seq: u64, edit dst: Slice[u8]) -> u32:
+	let delegate=mcp_get(s:, p: 1, key: b"d")
+	var n=mcp_put(edit dst:, at: 0, text: b"[")
+	n=mcp_num(edit dst:, at: n, v: seq)
+	n=mcp_put(edit dst:, at: n, text: b",")
+	n=mcp_copy(edit dst:, at: n, s:, p: delegate)
+	n=mcp_put(edit dst:, at: n, text: b",")
+	n=mcp_put(edit dst:, at: n, text: line)
+	return mcp_put(edit dst:, at: n, text: b"]")

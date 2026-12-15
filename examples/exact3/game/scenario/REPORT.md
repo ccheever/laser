@@ -22,13 +22,20 @@ game callbacks, scoped threads, filesystem operations and Wasm addresses.
 The first-return census records which tests ran K. It does not make
 every method called by those tests a K implementation.
 
+K now retains the 19 line variants as indexed words and bytes, schedules
+read-only predicate effects, freezes the origin and content directory,
+and builds the report display store directly. The runner requests startup,
+preflight, line dispatch, event admission and final publication. These
+changes reduced the affected ranges. Standalone Rust values and live
+engine resources keep the four mixed files at rung 2.
+
 ## Checks
 
 The source-only build passed on native64 and wasm32. Both Lean runs
-approved 1,094 sites and left 508 runtime checks. The full suite used
-687 stock vectors in 44 batches and 29 private tests. All 73 passed per
+approved 1,245 sites and left 528 runtime checks. The full suite used
+687 stock vectors in 44 batches and 48 private tests. All 92 passed per
 build on optimized native, ASan/UBSan, Pilot and standalone Wasm. Source
-and suite joins passed the silent-result audit. All 82 vendor files
+and suite joins passed the silent-result audit. All 160 vendor files
 matched the integration checkout byte for byte.
 
 The reference and overlay each passed 68 scenario checks. The overlay
@@ -36,7 +43,7 @@ reached K in all 59 integration cases and all eight unit tests. The
 compile-fail doctest has no runtime result. The harvesting workspace
 passed 74 tests, including extra fixtures, and supplied 93 report frames.
 The playtest dependent passed 19 checks. Two called K directly. The
-runtime census observed 80 distinct native scenario bindings and four
+runtime census observed 91 distinct native scenario bindings and four
 playtest bindings. Twelve CLI comparisons agreed on files, output streams
 and exit status.
 
@@ -47,9 +54,19 @@ JS seeds were detected. The installed Bun 1.4.2 is below the 1.4.5 pin.
 Node executed the upstream assertions and seed loop with the offline
 Cargo build hook. The link used the generated C and freestanding clang.
 
-All 34 unmodified mutation controls passed. Each of 151 individual
-K substitutions failed its intended test family. The repository check
-passed 22 regression cases, budgets, issue format and LLP validation.
+All 37 control groups passed. All 159 manual substitutions failed
+their intended test family. The separate kmutate sweep ran on all 17
+K files, including the four partial files. It refused 613 of 627
+changes with no timeouts. The remaining 14 equivalent changes are
+explained in mutation-survivors.tsv. The full sweep control passed
+97 tests on each of the three compiler paths and standalone Wasm.
+The automated sweep includes compile refusals. The manual suite requires
+a named failing test for each change. Of the 467 changes to the files
+behind complete rows, 460 were refused and seven were equivalent.
+
+The repository check passed all 22 budget regression cases, the issue
+check and LLP validation with zero errors and zero unchecked references.
+See evidence.json and mutation-evidence.json for the two suites.
 
 ## Remaining ownership
 
@@ -61,9 +78,9 @@ in full. They measure affected lines, not the fraction of tests passing.
 |---|---:|---|
 | lib.rs | 44/44 (100%) | Reexport the public Rust module graph and conditional generic API. |
 | report.rs | 118/448 (26.3%) | Own publicly mutable typed collections of line, pin and journal values. |
-| run.rs | 296/761 (38.9%) | Own a registered game, Sim and renderer session. The dependency snapshots lack the live engine. |
-| run/types.rs | 280/464 (60.3%) | Retain typed step and expectation payloads with caller-defined read-only predicates. |
-| start.rs | 131/232 (56.5%) | Freeze arbitrary caller-defined Data arguments and nested saved values. |
+| run.rs | 184/761 (24.2%) | Own a registered game, Sim and renderer session. The dependency snapshots lack the live engine. |
+| run/types.rs | 255/464 (55.0%) | Expose standalone cloneable constructors with arbitrary read-only predicates. |
+| start.rs | 98/232 (42.2%) | Expose a publicly mutable typed Start graph with caller-defined Data schemas. |
 
 The next integration work is replacing these specific backing types and
 live engine operations as their K interfaces become available. The K
@@ -72,17 +89,17 @@ tag tables, request sequences and checked byte windows are in use now.
 ## Timing and reproducibility
 
 Ten alternating history-600k pairs gave equal checksums. K took
-8.71–10.52 ms and Rust 0.60–0.90 ms. Combined peak RSS was 2,146,304
+8.063–8.982 ms and Rust 0.580–0.715 ms. Combined peak RSS was 2,129,920
 bytes. This parser workload regressed in K. The K measurement includes
 its ABI and UTF-8 checks. Neither result measures a complete scenario.
 
-The Laser integration base was a4758abd. The compiler pin was
+The Laser integration base was ff3c572c6. The compiler pin was
 378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe. Exact3 was
 fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f with Rust 1.100.1. See
 laser/examples/exact3/game/scenario for check.sh, evidence.json, the
 paired timings and research.md. Earlier failed checks, including the
 lost allocation reason and Lean readback cutpoint, are recorded with
-their corrections in research.md and BLOCKERS.md. The only whitespace
-warnings against the integration base are inherited blank lines in the
-unchanged vendor/core/delivery/reader.lsrk and vendor/core/pose/math.lsrk.
-No compiler changes or push were made.
+their corrections in research.md and BLOCKERS.md. The one whitespace warning
+against the integration base is an inherited trailing blank line in
+vendor/core/tree/index_types.lsrk. The private Rust overlay also emits
+unused import and mutability warnings. No compiler changes or push were made.

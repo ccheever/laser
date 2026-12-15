@@ -210,3 +210,98 @@ processes. A per-process CPU limit now contains runaway copies. The
 runner counts a nonzero exit as refusal, including traps or resource
 limits. The manual mutations in the default check require failed test
 counts as well.
+
+## Session and aggregate coverage
+
+At ff3c572c6 the two lead owners have ten partial files. Their combined
+build includes the imported core-eval instruction reader for numeric
+actions. It selects the original function and its three constants in
+scratch. All 311 vendored K files matched their published sources,
+including the base 004 snapshot. See [session/research.md](session/research.md)
+for the local Constraints conversion and the limits on supported actions.
+The second unmodified integration run installed clock, mount, sampling,
+sub-arena and geometry paths alongside the index. Both complete suites
+had the same outcomes as the original runs, including the census failure.
+Later adapters also route the action id and arity decision and modal
+bounds proposal. The root evidence records the exact commands.
+
+The second combined process had loaded the older join recipe before
+numeric action development. Its final step read the newer source and
+failed to build the helper library and both owners with these errors.
+
+```
+[LSR0102] unknown K function `ce_instruction`
+[LSR0102] unknown identifier `CE_BAD`
+```
+
+The committed recipe joins the actual vendor reader and its three
+constants. A fresh `./check.sh joined` passed all seven build, import,
+verification and link steps with 445 certified and 477 residual sites
+in the joined helpers. Keep the source fixed for the whole combined
+run. A diff check of the dependency refresh reported a trailing blank
+line in each of plan/semantics/base.lsrk, topology.lsrk and
+validate.lsrk. They match their upstream files byte for byte.
+
+## First group landing at 95645d51d
+
+The ledger now uses physical input lines. The 115 files all have a
+trailing newline, giving 57,398 lines instead of the brief's 57,513
+split fields. This changes no assignment. Coverage includes the
+partial implementation rows of the six additional writers, with
+their own conservative evidence levels. Display published its
+interface only. Bytecode and session use the same wire decoder.
+Clocks and native use the original math, num and UTF-8 sources.
+All 320 K files in the lead vendor snapshot were compared byte for
+byte. Removed the upstream-deleted ordinals and omitted diagnostic
+reproducers. No conversion corresponding to Constraints::from_points
+has landed.
+
+Before the incremental preview work the nine-directory graph passed
+all seven stages with 742 certified and 585 residual helper sites.
+The clocks standalone check did not include two dependencies. See
+LEAD-NOTES.md for the exact error and requested correction.
+
+The standalone catalogue check passed 1/1 on 28 vectors. Bytecode
+passed 8/8 on 74 and refused both mutations. Links passed 8/8 on
+85 and refused two mutations. Sites passed 1/1 on 113 and refused
+one mutation. No display test or K file had landed. Native's default
+check built the K archive then failed before replay.
+
+```
+error: the generated executable for the input file "$PORT/oracle/words.rs" conflicts with the existing directory "words"
+error: aborting due to 1 previous error
+```
+
+The separate native `./check.sh slice` passed 16/16 on 113 vectors,
+refused seven mutations and verified with 203 approved sites and 38
+residuals. As a separate diagnostic, building the unmodified
+native/oracle/words.rs against the full stock exact-core-plan rlib with
+rustc --edition=2024 and a distinct output name scan_words produced
+the identical 113 rows. The default command remains red. No writer's
+check or coverage was edited and the native claim remains at rung 1.
+
+## Interleaved index previews
+
+The earlier batch-only preview wrote the live sums and restored
+ancestors in reverse. The new preview keeps an independent sparse
+tree for each reader. An edit follows at most 30 edges. It reserves a
+missing path before linking it and returns status 6 on refusal.
+No-op updates allocate nothing. The committed nodes stay read-only.
+The K caller must discard all preview storage before mutating its tree.
+There is no host protocol to keep an arbitrary number of preview loans
+across sends.
+
+The pinned Rust harness produced 1,102 operations over 14 traces.
+It compared 290 logical work deltas and 308 tree visit deltas. One
+trace simultaneously retained two previews, changed them in alternation
+and checked both totals and the source after every edit. A 64-byte
+arena in the private case refused a partially allocated path, kept the
+previous total and accepted a retry. The stateful replay passed 15/15
+with 410 certified sites and 430 residual checks. All six preview and
+visit mutations failed. Four additional kmutate changes in each of
+the five modified production files were refused, with no timeout.
+
+The first combined frame interpreter passed native, sanitizer and Pilot
+but verification rejected its loop cutpoint. Generating a separate
+straight-line K trace for the two live loans keeps verification and
+the original frame interpreter independent.

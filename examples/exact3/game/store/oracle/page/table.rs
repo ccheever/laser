@@ -176,3 +176,77 @@ pub fn markers() {
         }
     }
 }
+
+fn addresses<T: Copy + 'static>(rows: usize) {
+    let kind = Rc::new(Kind::derived::<T>(4, "visit", rows));
+    let mut table = Table::new(kind.clone());
+    let slot = kind.alloc(&Work::default());
+    table.slots.push(Cell::new(slot));
+    for row in [0, 1, 31, 62, 63, 64, 65, 255, 510, 511] {
+        if row >= rows { continue; }
+        // SAFETY: the table still owns the page. Only the address is observed.
+        let at = unsafe { kind.row(slot.ptr, row).offset_from(slot.ptr) };
+        super::emit("address", &[row as u64, rows as u64, kind.offset as u64,
+                                kind.size as u64, kind.offset as u64 + kind.page_bytes(), at as u64]);
+    }
+}
+
+// Record real backing bits and the first refusal. An absent row in the
+// first run must take precedence over an invalid second header.
+pub fn windows() {
+    const LEN: u32 = 1024;
+    for rows in [64, 512] {
+        addresses::<()>(rows);
+        addresses::<u8>(rows);
+        addresses::<[u8; 13]>(rows);
+        addresses::<u64>(rows);
+        addresses::<Aligned>(rows);
+        addresses::<Empty>(rows);
+        for backing in [64, 512] {
+            for gap in [1u32, 63, 64, 65, 127, 255, 511, 512, 513, 1022, 1024] {
+                let work = Work::default();
+                let base = Rc::new(Kind::saved::<()>(1, "alive", backing));
+                let mut columns = vec![1, 0, gap];
+                if gap < LEN {
+                    columns[0] = 2;
+                    columns.extend([gap + 1, LEN - gap - 1]);
+                }
+                let mut wire: Vec<_> = columns.into_iter().flat_map(u32::to_le_bytes).collect();
+                wire.resize(wire.len() + 32, 0);
+                let of = Table::decode(&base, &mut Reader::new(&wire), LEN, None, None, &work).unwrap();
+                let mut present = [0u64; 16];
+                for i in 0..LEN {
+                    if of.has(i) { present[i as usize / 64] |= 1 << (i % 64); }
+                }
+                for [a, b, c, d] in [
+                    [0u32, 1, 1, 1], [1, 62, 63, 2], [0, 64, 64, 448],
+                    [0, 511, 511, 513], [63, 2, 127, 500], [63, 450, 1023, 1],
+                    [1, 700, 801, 50], [0, 1, 1023, 1], [1, 512, 0, 1],
+                    [0, 0, 64, 1], [0, 1, 512, 513], [0, 2, u32::MAX, 1],
+                ] {
+                    let kind = Rc::new(Kind::saved::<()>(2, "tag", rows));
+                    let input: Vec<_> = [2, a, b, c, d].into_iter().flat_map(u32::to_le_bytes).collect();
+                    let mut reader = Reader::new(&input);
+                    work.reset();
+                    let result = Table::decode(&kind, &mut reader, LEN, Some((&of, "outside")), None, &work);
+                    let (code, error, slots, live, mut bitmap) = match &result {
+                        Ok(t) => (0, 0, t.slots.len(), t.len(), [0u64; 16]),
+                        Err(DecodeError::Invalid { at, what: "outside" }) => (6, *at, 0, 0, [0; 16]),
+                        Err(DecodeError::Invalid { at, what: "runs of rows in order, within the entities ever made" }) =>
+                            (5, *at, 0, 0, [0; 16]),
+                        Err(e) => panic!("{e:?}"),
+                    };
+                    if let Ok(t) = result {
+                        for i in 0..LEN {
+                            if t.has(i) { bitmap[i as usize / 64] |= 1 << (i % 64); }
+                        }
+                    }
+                    print!("windows,{rows},{backing},{a},{b},{c},{d},{code},{error},{},{slots},{live},{}",
+                           reader.position(), work.counters().pages_allocated());
+                    for bits in present.iter().chain(&bitmap) { print!(",{},{}", *bits as u32, bits >> 32); }
+                    println!();
+                }
+            }
+        }
+    }
+}

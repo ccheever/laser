@@ -28,32 +28,47 @@ fn refusal(tag: u32, s: &[u8], m: &[u32]) -> String {
     } else {
         String::new()
     };
+    diagnostic(tag, m[2].into(), &quoted)
+}
+fn diagnostic(tag: u32, n: u64, quoted: &str) -> String {
     let mut dst = vec![0; 96 + quoted.len()];
-    let len = loader_exls_message(tag, m[2], quoted.as_bytes(), &mut dst).unwrap();
+    let len = loader_exls_message(tag, n, quoted.as_bytes(), &mut dst).unwrap();
     dst.truncate(len as usize);
     String::from_utf8(dst).unwrap()
+}
+fn checked(op: u32, n: usize) -> Result<u32, String> {
+    let status = loader_exls_limit(op, n as u64).unwrap();
+    if status != 0 {
+        return Err(diagnostic(status, n as u64, ""));
+    }
+    u32::try_from(n).map_err(|_| diagnostic(23, 0, ""))
 }
 pub fn encode(manifest: &ExlsManifest) -> Result<Vec<u8>, String> {
     let mut m = vec![
         manifest.flags as u32,
-        manifest.pre_url_rows.len() as u32,
+        checked(2, manifest.pre_url_rows.len())?,
         0,
         0,
     ];
     let mut s = vec![];
     for row in &manifest.pre_url_rows {
-        m.push(row.headers.len() as u32);
-        let mut push = |b: &[u8]| {
-            m.extend([s.len() as u32, b.len() as u32]);
+        m.push(checked(3, row.headers.len())?);
+        let mut push = |b: &[u8]| -> Result<(), String> {
+            checked(3, s.len() + b.len())?;
+            m.extend([
+                u32::try_from(s.len()).expect("length exceeds K slice width"),
+                u32::try_from(b.len()).expect("length exceeds K slice width"),
+            ]);
             s.extend(b);
+            Ok(())
         };
-        push(row.method.as_bytes());
-        push(row.url.as_bytes());
+        push(row.method.as_bytes())?;
+        push(row.url.as_bytes())?;
         for (k, v) in &row.headers {
-            push(k.as_bytes());
-            push(v.as_bytes());
+            push(k.as_bytes())?;
+            push(v.as_bytes())?;
         }
-        push(&row.body);
+        push(&row.body)?;
     }
     let mut dst = vec![0; EXLS_MAX_BYTES];
     let status = loader_encode(
@@ -70,6 +85,8 @@ pub fn encode(manifest: &ExlsManifest) -> Result<Vec<u8>, String> {
     Ok(dst)
 }
 pub fn decode(bytes: &[u8], expected: Option<&[u8]>, clear: bool) -> Result<ExlsManifest, String> {
+    checked(1, bytes.len())?;
+    checked(3, expected.unwrap_or_default().len())?;
     let mut m = [0; 572];
     let status = loader_decode(
         bytes,
@@ -105,7 +122,7 @@ pub fn decode(bytes: &[u8], expected: Option<&[u8]>, clear: bool) -> Result<Exls
         });
     }
     Ok(ExlsManifest {
-        flags: m[0] as u16,
+        flags: u16::try_from(m[0]).map_err(|_| "invalid flags")?,
         plan_sha256_prefix: bytes[8..16].try_into().unwrap(),
         pre_url_rows: rows,
     })

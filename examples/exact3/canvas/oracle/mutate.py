@@ -16,6 +16,8 @@ with tempfile.TemporaryDirectory() as directory:
     (work / 'vectors.tsv').write_bytes(data)
     subprocess.run([sys.executable, 'oracle/join.py', crate, '.', directory], check=True)
     source = (work / (crate + '.lsrk')).read_text()
+    cut = source.index("@export_abi\nfn test_canvas_vectors_0()")
+    source = source[:cut] + Path("oracle/private.lsrk").read_text() + "\n" + source[cut:]
     kinds = sys.argv[1:]
     extra = re.findall(r'^fn (test_canvas_private_\w+)\(', source, re.M)
     extra = [name for name in extra if name.split('_')[3] in kinds]

@@ -13,6 +13,10 @@ rust = Path(os.environ["RUST_TREE"])
 
 
 def pin(name):
+    if name == "compiler":
+        supplied = os.environ.get("K_PIN") or os.environ.get("LASER_PIN")
+        if supplied:
+            return supplied
     key = name.upper() + "_PIN"
     if os.environ.get("KPORT"):
         path = Path(os.environ["KPORT"]) / (name + "-pin")
@@ -113,7 +117,7 @@ rows = list(csv.DictReader((host / "coverage.csv").open()))
 assert {row["rust_path"] for row in rows} == {
     str(p.relative_to(rust)) for p in (rust / "game/host").rglob("*.rs")}
 for row in rows:
-    assert len((rust / row["rust_path"]).read_bytes().split(b"\n")) == int(row["rust_lines"])
+    assert (rust / row["rust_path"]).read_bytes().count(b"\n") == int(row["rust_lines"])
     assert all((host / p).is_file() for p in row["k_paths"].split())
     assert int(row["rung"]) <= 3 and (row["status"] == "untouched") == (row["rung"] == "0")
 

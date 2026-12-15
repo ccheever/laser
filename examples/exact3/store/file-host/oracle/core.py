@@ -7,26 +7,25 @@ def harvest(work, workspace, run):
     root=work/"observations"
     package=workspace(root)
     paths=[]
-    for name,src in [("fault","fault.rs"),("names","native/names.rs")]:
-        with (package/"src"/src).open("a") as out:
-            out.write("\n"+Path("core/oracle",name+".rs").read_text())
-        trace=root/(name+".txt")
+    observers=[
+        ("fault", "fault.rs", "fault"),
+        ("names", "native/names.rs", "names"),
+        ("publish", "native/names.rs", None),
+        ("write", "native/names.rs", "writes"),
+        ("made", "native/names.rs", "made"),
+        ("account", "native/names.rs", "account"),
+    ]
+    for key,target,source in observers:
+        if source:
+            with (package/"src"/target).open("a") as out:
+                out.write("\n"+Path("core/oracle",source+".rs").read_text())
+        trace=root/(key+".txt")
         trace.unlink(missing_ok=True)
-        os.environ["FH_"+name.upper()+"_TRACE"]=str(trace)
+        os.environ["FH_"+key.upper()+"_TRACE"]=str(trace)
         paths.append(trace)
-    published=root/"publish.txt"
-    published.unlink(missing_ok=True)
-    os.environ["FH_PUBLISH_TRACE"]=str(published)
-    paths.append(published)
-    with (package/"src/native/names.rs").open("a") as out:
-        out.write("\n"+Path("core/oracle/writes.rs").read_text())
-    writes=root/"writes.txt"
-    writes.unlink(missing_ok=True)
-    os.environ["FH_WRITE_TRACE"]=str(writes)
-    paths.append(writes)
     output=run("rung2","cargo","test","--offline","--locked","--release",
                "-p","exact-store-file-host","--features","observe","--lib","fh_core_","--","--test-threads=1",cwd=root)
-    assert "4 passed; 0 failed; 0 ignored" in output, output
+    assert "6 passed; 0 failed; 0 ignored" in output, output
     return "".join(path.read_text() for path in paths)
 
 
@@ -43,11 +42,28 @@ def adapt(package):
 
     names=package/"src/native/names.rs"
     src=splice(names.read_text(),"#[inline(always)]\npub(super) fn tally(","/// The file operations counted")
-    src=splice(src,"    /// Every file operation answers","    /// Reader-invisible work")
-    src=splice(src,"    /// A failure stops the writer","    pub fn armed(")
+    src=splice(src,"    /// Every file operation answers","    pub fn armed(")
+    src=splice(src,"    pub fn check(&self)", "    pub fn fresh(")
     src=splice(src,"    /// A call begins:","    /// Every sync,")
     src=splice(src,"    /// Syncs the descriptor that wrote","    /// Random bits from the kernel")
     src=splice(src,"    /// Random bits from the kernel", "    /// A file's or a session's")
     assert src.count("file.write_all_at(b, at)")==1
     src=src.replace("file.write_all_at(b, at)","fh_positioned(file, at, b)")
+    for old,new in [
+        ("_n.io.renames += 1;", "_n.fh_work(11, 0, 0);"),
+        ("_n.io.unlinks += 1;", "_n.fh_work(9, 0, 0);"),
+        ("_n.io.directory_syncs += 1;", "_n.fh_work(22, 0, 0);"),
+        ("self.io.sync_calls += 1;", "self.fh_work(17, 0, 0);"),
+        ("self.io.fill_log_bytes += bytes;", "self.fh_work(103, at, bytes);"),
+        ("self.io.write_calls += 1;\n            self.io.write_bytes += b.len() as u64;",
+         "self.fh_work(13, at, b.len() as u64);"),
+        ("_n.io.run_allocations += 1;\n                _n.io.run_allocated_bytes += end - from;",
+         "_n.fh_work(23, from, end);"),
+        ("_n.made.push(path.to_owned());", "_n.fh_changed(2, &[path]);"),
+        ("_n.made.retain(|p| p != name);", "_n.fh_changed(9, &[name]);"),
+        ("for made in _n.made.iter_mut().filter(|p| *p == from) {\n                made.clone_from(to);\n            }",
+         "_n.fh_changed(11, &[from, to]);"),
+    ]:
+        assert src.count(old) == 1, old
+        src=src.replace(old,new)
     names.write_text(src+"\n"+Path("core/oracle/adapter/names.rs").read_text())

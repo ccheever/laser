@@ -1,0 +1,26 @@
+"""Run after check.sh. Replay the complete original captures for each fault."""
+import os, subprocess, sys
+from pathlib import Path
+from shlex import quote
+
+out = Path(os.environ['CARGO_TARGET_DIR']).resolve() / 'music-run'
+files = sys.argv[1:] or sorted(p.stem for p in Path('.').glob('*.lsrk') if not p.stem.endswith('_tests'))
+status = 0
+for name in files:
+    module = Path(name + '.lsrk')
+    folder = out / 'sweep' / name
+    folder.mkdir(parents=True, exist_ok=True)
+    replay = (out / 'replay.lsrk').read_text()
+    source = module.read_text()
+    assert replay.count(source) == 1, 'Run check.sh again with this source'
+    before, after = replay.split(source)
+    (folder / 'before').write_text(before)
+    (folder / 'after').write_text(after)
+    cmd = ('export PATH="$PWD/oracle:$PATH"; '
+           f'cat {quote(str(folder / "before"))} {quote(module.name)} {quote(str(folder / "after"))} '
+           'oracle/boundaries.lsrk >probe.lsrk && '
+           '"$LASER" test probe.lsrk --target=native64 >probe.log 2>&1')
+    result = subprocess.run(['kmutate',module,'--root','.', '--max','3','--seed','1',
+                             '--run',cmd,'--out',folder / 'result.tsv'])
+    status |= result.returncode
+sys.exit(status)

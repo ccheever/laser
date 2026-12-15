@@ -21,7 +21,7 @@ keep the driver's required test_ prefix.
 | op.load_resource, pending_resource, failure_resource, failed_resource, current_resource, has_more_resource, capped_resource, pending_more_resource, failed_more_resource, failure_more_resource, refresh, more, retry, pending_mutation, failed_mutation, failure_mutation, send, command | ce_dispatch with resource or mutation tag. Frame validates operands and depth before effects. |
 | op.bind, local, drop_local, map, filter | ce_callback, ce_begin, ce_resume. Frame owns suspended caller, local floor, index and unpublished list. |
 | op.unit, boolean, param, index, item, bound, field, concat, add, mul, div, neg, equal, jump, conditional, none, some, record, list, greater, not, if_none, pop, unwrap, sub, rem, less, at_most, at_least | ce_expression by opcode. Frame owns operands and next instruction. |
-| calls.supports, handler | ce_roster checks arity and ce_lower packs the dispatch tag. |
+| calls.supports, handler | ce_roster checks arity, ce_handler selects the symbol at runtime and ce_lower packs its dispatch tag. |
 | calls.top, push, go, select, stack, open, back, search_param, replace, reset, depth, params, fragment, encode_route_segment, encode_uri_component | ce_call routing and encoding cases. Scope owns refusal and reset observations. |
 | calls.performance_now, frame, measure | ce_call scope capability reads. |
 | calls.to_fixed, format_time, format_decimal, format_date, format_number, format_day, calendar_diff | ce_call formatter cases. K owns temporary digits and date fields. |
@@ -40,26 +40,43 @@ oracle/ are test scaffolding and do not implement evaluator behavior.
 
 ## Running the checks
 
-Set LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR and CARGO_TARGET_DIR.
-For oracle runs also set RUST_TREE to the pinned Exact3 checkout. The
-compiler revision for the evidence defaults to oracle/compiler-pin.
-Use COMPILER_PIN to label a run with another revision. The environment
-needs Bash, Python 3, Node, Clang, Cargo, rustc and the Wasm linker.
-From this directory run
+Set `LASER`, `LASER_LEAN_CHECK`, `LASER_CACHE_DIR`, `CARGO_TARGET_DIR`
+and `RUSTUP_TOOLCHAIN=1.100.1`. For oracle runs also set `RUST_TREE` to
+the Exact3 checkout at fa6a2bcc. The build reads the compiler commit
+with Git in the compiler's directory. For a detached executable, set
+`LASER_SOURCE` to the checkout that produced it. Installations need
+Bash, Git, Python 3, Node, Clang, Cargo, rustc, the Wasm linker and the
+pinned Cargo dependencies available offline.
 
 ```bash
 ./check.sh build    # native and Wasm K builds without the Rust source tree
 ./check.sh          # full evidence run including the pinned Rust oracle
 ```
 
-The script regenerates the Rust input corpus, builds the joined K sources
-in `modules` order, runs the native oracle, verifies with Lean, builds
-and runs Wasm, replays the corpus under `laser test`, tries the edits in
-`oracle/mutate.py` and tests the Rust adapter. It writes `evidence.json`
-only after all commands succeed. Intermediate files, binaries, generated
-Rust bindings, vector files and logs live under CARGO_TARGET_DIR/ce-check. The three
-panic-hook messages in harvest.log come from the reference's deliberately
+The script joins the K sources in `modules` order, verifies with Lean
+and runs both Wasm modules. It regenerates the reference corpus and
+checks it against `oracle/vectors.gz`. For the remainder operation only,
+all NaN results compare equal. It runs the native differential, replays
+the corpus under `laser test`, checks the deliberate faults in
+`oracle/mutate.py`, runs the original tests through the Rust adapter
+and compares every observation from a second execution through K.
+
+The final step writes `$CARGO_TARGET_DIR/ce-check/work/evidence.json`.
+The checked-in report is a snapshot of a successful run. Binaries,
+scratch manifests, bindings, vectors and logs stay in the target tree.
+Expected panic-hook messages in harvest.log come from the deliberately
 unchecked string lookup. Its test catches and counts them.
+
+To repeat the independent seed sample, run `bash oracle/campaign.sh`
+with `kmutate` on PATH. The script runs seed 1 with up to eight faults
+per local implementation file and the modified route codec, using
+three workers. `KMUTATE_MAX` and `KMUTATE_JOBS` override these values.
+For each copy, `oracle/km.py` compiles the joined code in that copy
+and runs the embedded K tests. The evaluator also replays every
+committed reference row. The independent redirect module has its
+own embedded plan and expected URLs. See `mutation-results.tsv` for
+the counts and `mutation-survivors.tsv` for equivalence arguments.
+The detailed reports are under `$CARGO_TARGET_DIR/ce-check/work/campaign`.
 
 `./check.sh bench` runs only the named UTF-16 comparison workload after
 building the reference and K libraries. See research.md for the single
@@ -70,7 +87,10 @@ recorded run. Use a separate target directory for concurrent jobs.
 - Pass one dispatch word and one operand per lowered instruction. The
   high half of the dispatch word holds the byte offset. The low bytes
   identify the opcode and call, with the next two bytes reserved for
-  outer markers. K checks jumps and table references.
+  outer markers. K checks jumps and table references. Each step PC
+  uses binary search in the sorted marker array. Code 32767 in the
+  15-bit index field tells the adapter to ask K for the full index
+  by PC when resuming the marker callback.
 - Text is counted UTF-8. A number holds its eight raw little-endian
   bytes. Each record or list carries a u32 count and consecutive tagged
   children. Values at the public boundary have to end exactly at the
@@ -109,8 +129,8 @@ recorded run. Use a separate target directory for concurrent jobs.
 
 ## Accounting
 
-All 11 source files have K counterparts. The three Rust test files
-are replayed. All 14 rows have rung 3 integration evidence. See
+All 11 source files (4,575 lines) have K counterparts. The three Rust
+test files (610 lines) are replayed. Counts follow `wc -l`. All 14 rows have rung 3 integration evidence. See
 coverage.csv and evidence.json for the per-file and per-run detail.
 
 The adapter projects private fields from a scratch copy of the route
@@ -119,8 +139,8 @@ unmodified dependency. The evaluator adapter forwards operations to
 K and provides Rust symbols for existing linked literals. The shim
 owns borrowed buffers, values and the host’s Scope implementations.
 
-The oracle has 1,345 script, source, manifest and pin lines. The adapter
-has 1,598 lines, including supplemental tests. check.sh adds 24 lines.
-The two lockfiles add 1,608 and 1,627 lines. These wc -l counts exclude
-generated files and the copied original test bodies. All scaffolding
+The oracle has 1,455 script, source and manifest lines. The adapter
+has 1,810 lines, including supplemental tests. check.sh adds 27 lines.
+The two lockfiles add 1,608 and 1,627 lines. These `wc -l` counts exclude
+the 274,786-byte compressed corpus, generated files and the copied original test bodies. All scaffolding
 is excluded from the ported source count.

@@ -6,7 +6,9 @@ fn cell_ids(cells: &BTreeSet<usize>) -> Vec<u64> {
 
 fn replay_reads(cells: &mut BTreeSet<usize>, mine: &[u64]) {
     let prior = cell_ids(cells);
-    let mut merged = vec![0; prior.len() + mine.len()];
+    let extra = count32(prior.len()).expect("prior reads exceed K capacity");
+    let size = extent(mine.len(), 1, extra).expect("merged reads exceed K capacity");
+    let mut merged = vec![0; size as usize];
     let n = regions_k::ffi::cr_merge_reads(&prior, mine, &mut merged).unwrap();
     *cells = merged[..n as usize].iter().map(|&id| id as usize).collect();
 }

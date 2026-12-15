@@ -144,7 +144,7 @@ pub fn gr_publish_chunk(edit chunks: Slice[u64], tick, offset: u64, data: Slice[
 
 @export_abi
 pub fn gr_in_span(tick, start, end: u64) -> bool:
-	return tick>=start and tick<end
+	return tick<end and tick>=start
 
 @export_abi
 pub fn gr_history_at(start, end, tick: u64) -> u32:

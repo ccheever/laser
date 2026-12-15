@@ -2,7 +2,7 @@
 import hashlib, os, re
 from pathlib import Path
 
-def mixed(run, rust, work, compare):
+def mixed(run, rust, work):
     results=[]
     for tree,folder in [(rust,"reference-target"),(work/"overlay","integrated-target")]:
         log=run("cargo","test","--offline","--locked","-p","exact-layout-block",
@@ -15,6 +15,6 @@ def mixed(run, rust, work, compare):
         assert len(details)==2
         results.append("\n".join(details)+"\n")
     assert results[0]==results[1]
-    compare("oracle/uncached-seed-1.txt",results[0])
+    assert Path("oracle/uncached-seed-1.txt").read_bytes()==results[0].encode()
     return dict(passed_each=1,failed_each=1,failed="insertion_reuse_without_origin_and_incremental_equals_fresh",
                 assertion="uncached seed 1",identical_tree_output=hashlib.sha256(results[0].encode()).hexdigest())

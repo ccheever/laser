@@ -15,6 +15,8 @@ fn main() {
     }
     println!("\treturn true");
     hulls();
+    #[cfg(hull_libm)]
+    exact_game_physics_hulls::math::report();
 }
 use exact_game_data::{Data, Reader};
 use exact_game_math::Vec3 as V;

@@ -71,18 +71,42 @@ multiply and the original `n<4` bound suffice. The first joined build
 approved 56/75 sites. Local upper bounds raised this to 75/75. With
 the composed builder the current result is 81/81.
 
+
+### Provider node bounds
+
+On 378c10b8 the game-data gd_height helper expects its caller to
+supply a valid six-word node or GD_NONE. The smallest version of
+this in the render-core pose directory is below.
+
+```text
+pub fn rc_height(nodes: Slice[u64], p: u32) -> u64:
+	if p==0xffffffff: return 0
+	return nodes[p+4]
+```
+
+The Lean run approved zero of two sites. It could not prove
+`-nodes.len + p <= -5` or `p <= 4294967291`. A checked loan of
+a six-word node could carry its extent to the field access. The
+unchanged provider in the production join retains runtime checks
+at all 77 residual sites, including the non-linear pack and casts.
+Do not remove them. The render-core side guards the returned node
+before reading a payload id.
+
 ## Integration dependencies
 
-Eleven other groups own the remaining 115 files. At e1c90be60
+Eleven other groups own the remaining 115 files. At ff3c572c6
 their directories and requests were absent. The outstanding groups
 are values (8), keys (10), spatial (10), assets (6), records (10),
 producer (12), device (13), arrival (7), sync (12), passes (9)
 and frame (18). Do not duplicate their implementations. The
 temporary RC_SCREEN_DEPTH mirrors view.rs until values lands.
-The order adapter still stores Rust owner vectors and supplies
-adjacent entries. The pose adapter retains map indexing and the
-callback protocol. The live provider subset for pose math is
-now joined. The maximum backing loan remains u32::MAX bytes.
+The order fixture directly constructs Rust chunks and mutates
+entries in tests/unit/span_bounds.rs. Observer callbacks accept
+borrowed slices of the real owner values. K selects their locations,
+while the adapter retains and moves the Rust payloads. The pose
+adapter still routes outer calls to those buffers. The K tree from
+game-data owns all three map indexes. The records group owns Users.
+The live provider subsets for pose math and indexes are joined. The maximum backing loan remains u32::MAX bytes.
 
 ## Compile-time Rust builders
 

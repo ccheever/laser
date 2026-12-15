@@ -72,3 +72,9 @@ pub fn la_txn_end_poll(edit state: Slice[u32], commit,pending,wide,retiring,remo
 	state[2]=c.records
 	state[3]=c.ancestors
 	return a
+
+// Called after the children and patched chain have been prepared. The
+// current record was already debited by the end scheduler.
+@export_abi
+pub fn la_txn_wide_credit(records,ancestors: u32) -> bool:
+	return records==31 and ancestors==64

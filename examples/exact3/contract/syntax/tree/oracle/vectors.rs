@@ -55,12 +55,51 @@ fn state_calls(cases: &mut BTreeSet<String>) {
     cases.insert(format!("base_compare(a: CS_PLACEHOLDER_COLOR, b: {})==0",lit(cs::PLACEHOLDER_COLOR)));
     cases.insert(format!("base_compare(a: CS_STATES, b: {})==0",lit(state::STATES.join("\0")+"\0")));
 }
+include!("controls.rs");
 fn main() {
     let mut cases = BTreeSet::new();
     state_calls(&mut cases);
+    spelling(&mut cases);
+    control_vectors(&mut cases);
     for (i,batch) in cases.into_iter().collect::<Vec<_>>().chunks(24).enumerate() {
         println!("pub fn test_cs_tree_vector_{i}() -> bool:");
         for expr in batch { println!("  if not ({expr}): return false"); }
         println!("  return true");
+    }
+}
+fn spelling(cases: &mut BTreeSet<String>) {
+    let mut add = |a:&[u8], b:&[u8]| {
+        cases.insert(format!("cs_one_spelling_edit(a: {}, b: {})=={}",lit(a),lit(b),cs::one_spelling_edit(a,b)));
+    };
+    for (a,b) in [("", ""), ("","a"),("ab",""),("ab","abc"),("ab","ab"),("ab","aXb"),("ab","ba"),("abc","bax"),("abc","acd"),("abc","acb"),("abc","cab"),("abc","adc"),("abc","aecb"),("abc","AbC"),("@","`"),("a\0","a"),("é","e"),("a\u{7f}","ax")] {
+        add(a.as_bytes(),b.as_bytes()); add(b.as_bytes(),a.as_bytes());
+    }
+    for n in 63..=65 {
+        for m in 63..=65 {
+            let mut a=vec![b'a';n];
+            if n==m {a[0]=b'b';}
+            add(&a,&vec![b'a';m]);
+        }
+    }
+    add(&[128],&[0]); add(&[0],&[128]);
+    let mut seed=0x5eed_u32;
+    for _ in 0..64 {
+        seed=seed.wrapping_mul(1664525).wrapping_add(1013904223);
+        let mut a=seed.to_le_bytes().map(|x|b'a'+x%4);
+        let b=a;
+        a.swap((seed%4) as usize, (seed>>30) as usize);
+        add(&a,&b);
+    }
+    for (name,items) in [
+        ("",vec![]),("x",vec![""]),("cat",vec!["cat"]),("cat",vec!["cut","cut"]),
+        ("cat",vec!["Cat","CaT","bat"]),("cat",vec!["cut","Cat","Cat"]),
+        ("cat",vec!["cat","cut","bat"]),("ab",vec!["ba"]),("ab",vec!["bb","a"]),
+        ("éA",vec!["éa"]),("ABC",vec!["abc","abc"]),("@",vec!["`","x"]),
+        ("a",vec!["a","ab"]),("z",vec!["Z"]),("az",vec!["AZ","az"]),
+    ] {
+        let expected = cs::suggestion(name,items.iter().copied())
+            .map_or(u32::MAX,|word|items.iter().rposition(|&s|s==word).unwrap() as u32);
+        let sizes=items.iter().map(|s|s.len() as u8).collect::<Vec<_>>();
+        cases.insert(format!("cs_tree_test_suggestion(name: {}, text: {}, lengths: {}, expected: {expected})",lit(name),lit(items.concat()),lit(sizes)));
     }
 }

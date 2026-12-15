@@ -49,16 +49,20 @@ impl LaneItemList {
         self.state[1] as usize
     }
     pub fn is_empty(&self) -> bool {
-        self.len() == 0
+        la_lists_lane_empty(&self.state).unwrap()
     }
     pub fn push(&mut self, item: LaneItemRecord) {
         self.call(2, 0, item)
     }
     pub fn set(&mut self, i: usize, item: LaneItemRecord) {
-        self.call(3, i, item)
+        if u32::try_from(i).is_ok() {
+            self.call(3, i, item)
+        }
     }
     pub fn truncate(&mut self, n: usize) {
-        self.call(4, n.min(u32::MAX as usize), Default::default())
+        if u32::try_from(n).is_ok() {
+            self.call(4, n, Default::default())
+        }
     }
     pub fn get(&self, i: usize) -> Option<LaneItemRecord> {
         let mut d = [0; 4];
@@ -104,10 +108,13 @@ impl core::fmt::Debug for LaneItemList {
 fn key(n: NodeKey) -> u64 {
     (u64::from(n.generation) << 32) | u64::from(n.index)
 }
+fn word_count(n: usize) -> u64 {
+    u64::from(u32::try_from(n).expect("lane snapshot exhausted"))
+}
 fn span(a: &mut Vec<u64>, iter: impl IntoIterator<Item = u64>) -> u64 {
     let start = a.len();
     a.extend(iter);
-    start as u64 | (((a.len() - start) as u64) << 32)
+    word_count(start) | (word_count(a.len() - start) << 32)
 }
 fn wire(v: &LanesRecord) -> Vec<u64> {
     let raw = |u: LayoutUnit| u.raw() as u32 as u64;
@@ -152,9 +159,9 @@ fn wire(v: &LanesRecord) -> Vec<u64> {
     let mut checks = vec![];
     for c in &v.checkpoints {
         let run = span(&mut a, c.running_pos.iter().map(|&x| x as u64));
-        checks.extend([c.item_idx as u64, c.cursor.into(), run, c.has_item]);
+        checks.extend([word_count(c.item_idx), c.cursor.into(), run, c.has_item]);
     }
-    a[30] = a.len() as u64 | ((v.checkpoints.len() as u64) << 32);
+    a[30] = word_count(a.len()) | (word_count(v.checkpoints.len()) << 32);
     a.extend(checks);
     a[31] = span(&mut a, v.tail_running_pos.iter().map(|&x| x as u64));
     a[32] = span(&mut a, v.items.mem.borrow().iter().copied());

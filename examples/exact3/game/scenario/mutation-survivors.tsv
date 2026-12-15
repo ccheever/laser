@@ -1,0 +1,15 @@
+file	line	was	became	reason
+example.lsrk	21	68	69	The counter encodes 68 bytes in either scratch array. Only those bytes are read.
+example.lsrk	23	68	69	The fixed counter always encodes 68 bytes. Neither greater-than guard fires and at >= size still rejects byte 68.
+plan.lsrk	34	<	<=	Only Step tag 7 emits command 8. The tag is rejected before queue expansion.
+run/replay.lsrk	11	<	<=	When both ticks are equal either selection stores the same u64.
+run/replay.lsrk	26	phase==0	false	For phase zero the final phase<8 branch returns 0+1. None of the intervening checks match zero.
+sweep.lsrk	27	<=	<	Only 2^53-1 changes path. Its high 41 bits are all ones. Both paths round to 2^53 at binary32 precision.
+sweep.lsrk	50	>	>=	At equality returning n and returning threads are identical.
+start.lsrk	8	<	<=	Only signed zero changes branch. Both +0.5 and -0.5 truncate to integer zero.
+start.lsrk	67	origin.tag==0	true	Each other admitted tag overwrites the initial request in a later independent if before publication.
+start.lsrk	86	not gd_utf8(name)	false	Every stored name is validated by sc_end. Malformed UTF-8 cannot equal a validated byte sequence and the search returns false.
+run/types.lsrk	48	>=	>	At the only differing position, adding one yields SC_NONE. Further text or slot writes also return SC_NONE. No bytes of a refused caption are published.
+report.lsrk	15	>=	>	At equality pos + src.len is exactly the refusal sentinel. Both return SC_NONE and no refused buffer is published.
+report.lsrk	66	<	<=	With exactly nine bytes only the tag and position fit. The two length words are missing so sc_end fails and the row is refused either way.
+report.lsrk	237	>=	>	At equality the following bound for text.len is zero and text.len >= 0 always rejects before a write.
