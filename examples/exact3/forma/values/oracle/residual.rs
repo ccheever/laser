@@ -67,7 +67,7 @@ fn residuals(){
             if v!=0. {make(6,data,v.to_bits(),r.over(v));}
         }
     }
-    for args in [vec![],vec![md()],vec![md(),md()],vec![md(),lg()],vec![R::px(2.),R::px(1.)],
+    for args in [vec![],vec![md()],vec![md(),md()],vec![md(),md().times(2.)],vec![md(),md().plus(R::px(1.),1.)],vec![md(),lg()],vec![R::px(2.),R::px(1.)],
         vec![md(),R::px(20.),R::px(10.),md()],vec![R::px(5.),lg(),md(),R::px(8.)],vec![big.clone(),R::px(20.)],
         vec![nan.clone(),R::px(20.)],vec![md().times(2.),R::px(4.)],vec![pick.clone(),pick.clone(),lg()]]{
         for max in [false,true]{

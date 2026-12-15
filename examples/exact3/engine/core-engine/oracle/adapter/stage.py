@@ -1,6 +1,8 @@
 """Run group transforms on private source copies, independent of their Cargo edits."""
 from pathlib import Path
+import json
 import shutil
+import subprocess
 import sys
 
 group = Path.cwd().name
@@ -21,14 +23,18 @@ def binding(name):
 if group == 'fields':
     from adapter.run import overlay
     binding('fields')
-    (work / 'overlay').symlink_to(tree, target_is_directory=True)
+    from adapter import scene
+    messages = subprocess.check_output([
+        'cargo', 'build', '--offline', '--locked', '-p', 'exact-core-engine',
+        '--message-format=json'], cwd=stock, text=True)
+    scene.declarations(map(json.loads, messages.splitlines()), work)
+    (work / 'stock').symlink_to(tree, target_is_directory=True)
     overlay(stock, work, work)
 elif group == 'native':
     from adapter.install import install
     binding('ce_native')
     (work / 'libce_native.a').symlink_to(abi / 'libcombined.a')
     install(tree, work)
-    shutil.copy('oracle/adapter/packet.rs', src / 'ce_packet.rs')
 elif group == 'snapshot':
     from adapter.install import install
     parts = 'index code helpers viewport builder harness snapshot'.split()

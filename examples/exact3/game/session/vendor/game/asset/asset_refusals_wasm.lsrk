@@ -60,11 +60,25 @@ fn ga_model_verdicts(rows: Slice[u8]) -> u64:
 
 // Four immutable cases. Check every count at its wire offset before admission.
 fn ga_motion_counts(rows: Slice[u8]) -> u32:
-	let size=rows.len/4
-	if size<40 or rows.len%4!=0: return 0
+	let size=ga_motion_width(rows.len)
+	if size==0: return 0
+	let at=ga_motion_offset(rows.take(size))
+	if at==0: return 0
+	return ga_motion_changes(rows:, size:, at:)
+
+fn ga_motion_offset(rows: Slice[u8]) -> u32:
 	var spans: FixedArray[u32,15]=fixed_new()
-	if ga_animation(b: rows.take(size), edit spans: spans.as_mut_slice())!=0: return 0
-	let at=40+rows.read_u32_le(8)+64*56*2+24+8+4
+	if ga_animation(b: rows, edit spans: spans.as_mut_slice())!=0: return 0
+	let offset=40+as_u64(rows.read_u32_le(8))+64*56*2+24+8+4
+	if offset+4>as_u64(rows.len): return 0
+	return as_u32(offset)
+
+fn ga_motion_width(bytes: u32) -> u32:
+	if bytes/4<40 or bytes%4!=0: return 0
+	return bytes/4
+
+fn ga_motion_changes(rows: Slice[u8], size, at: u32) -> u32:
+	var spans: FixedArray[u32,15]=fixed_new()
 	var total: u32=0
 	for i in 0..<3:
 		var value=GA_NONE

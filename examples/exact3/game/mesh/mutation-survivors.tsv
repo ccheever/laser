@@ -1,0 +1,2 @@
+file	line	change	equivalence
+owners.lsrk	17	j<at to j<=at	If a key has no earlier match the added iteration compares the key at at with itself and breaks before advancing j. Earlier matches break at the same offset.

@@ -159,3 +159,103 @@ pub(super) fn number_action(
     }
     true
 }
+
+// Marshal the borrowed UTF-8 pool. Only K decides which source
+// indices survive this commit. Move the original strings into order.
+pub(super) fn journal(mut lines: Vec<String>) -> Result<Vec<String>, super::CoreFault> {
+    use super::CoreFault::AllocationRefused;
+    let mut text = Vec::new();
+    let mut ends = Vec::new();
+    let mut ids = Vec::new();
+    ends.try_reserve_exact(lines.len())
+        .map_err(|_| AllocationRefused)?;
+    ids.try_reserve_exact(lines.len())
+        .map_err(|_| AllocationRefused)?;
+    ids.resize(lines.len(), 0);
+    for line in &lines {
+        text.try_reserve(line.len())
+            .map_err(|_| AllocationRefused)?;
+        text.extend_from_slice(line.as_bytes());
+        ends.push(text.len() as u64);
+    }
+    let answer =
+        native::ffi::cp_session_once(&text, &ends, &mut ids).map_err(|_| AllocationRefused)?;
+    match answer >> 32 {
+        0 => (),
+        6 => return Err(AllocationRefused),
+        code => panic!("journal status {code}"),
+    }
+    let count = answer as usize;
+    #[cfg(not(exact_core_no_std))]
+    if !lines.is_empty() && std::env::var_os("CP_TRACE_NUMBERS").is_some() {
+        std::eprintln!("K journal {} lines {}", lines.len(), count);
+    }
+    for (dst, &src) in ids[..count].iter().enumerate() {
+        lines.swap(dst, src as usize);
+    }
+    lines.truncate(count);
+    Ok(lines)
+}
+
+#[cfg(not(exact_core_no_std))]
+impl Port {
+    pub(super) fn set_frames(&self, frames: super::BTreeMap<String, [f64; 4]>) {
+        let mut keys = String::new();
+        let mut data = Vec::new();
+        for (key, coords) in frames {
+            keys.push_str(&key);
+            data.push(keys.len() as u64);
+            data.extend(coords.map(f64::to_bits));
+        }
+        let status = self
+            .0
+            .borrow_mut()
+            .send(0, 27, keys.as_bytes(), &data, &mut [0; 10])
+            .unwrap();
+        assert_eq!(status, 0);
+    }
+
+    pub(super) fn geometry(
+        &self,
+        op: exact_plan::Stdlib,
+        args: &[super::Value],
+        pc: usize,
+    ) -> Result<super::Value, super::Trap> {
+        use super::{Opcode, Trap, Value};
+        let key = args.first().and_then(Value::as_str);
+        let mut msg = [0; 10];
+        msg[0] = match op {
+            exact_plan::Stdlib::Frame => 0,
+            exact_plan::Stdlib::Measure => 1,
+            _ => 2,
+        };
+        msg[1] = key.is_some() as u64;
+        let status = self
+            .0
+            .borrow_mut()
+            .send(0, 28, key.unwrap_or_default().as_bytes(), &[], &mut msg)
+            .unwrap();
+        if std::env::var_os("CP_TRACE_NUMBERS").is_some() {
+            std::eprintln!("K geometry {status} missing {}", msg[5]);
+        }
+        match status {
+            0 => Ok(Value::record(vec![
+                Value::Number(f64::from_bits(msg[0])),
+                Value::Number(f64::from_bits(msg[1])),
+                Value::Number(f64::from_bits(msg[2])),
+                Value::Number(f64::from_bits(msg[3])),
+                Value::Bool(msg[4] != 0),
+                Value::Bool(msg[5] != 0),
+            ])),
+            15 => Err(Trap::TypeMismatch {
+                pc,
+                op: Opcode::Call,
+            }),
+            16 => Err(Trap::MissingCapability {
+                pc,
+                capability: "geometry",
+            }),
+            code => panic!("geometry status {code}"),
+        }
+    }
+}

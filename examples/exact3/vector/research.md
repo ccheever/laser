@@ -192,3 +192,12 @@ Limiting each borrow to one call fixed it. The scaled arc test checks
 the intermediate radius as well as the number of segments. A first
 attempt to repeat a seed mutation replaced letters inside vector_utf8.
 Replacing the operator alone produced a test failure.
+
+The final archive at 3e37beb67 ran all 2,735 Rust vectors in 254 tests
+per native arm and on Wasm. Lean approved 4,561 sites with 854 residual
+on each width. All 42 named mutations produced test failures. The 33
+active vector tests and 17 host tests passed with two original ignores.
+For the new sample set, 30 focused mutations failed tests after adding
+the missing cases. The remaining polyline refusal has the same published
+result and is documented in mutation-survivors.tsv. The counts in
+oracle/kmutate.tsv describe the sampled runs before follow-up.

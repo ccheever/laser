@@ -60,6 +60,37 @@ impl<'a, 'b> FnElab<'a, 'b> {
         id
     }
 
+    fn capture_bound(&mut self, value: PureExpr, out: &mut Vec<IrStmt>) -> PureExpr {
+        let ty = value.ty();
+        let span = value.span();
+        let dst = self.fresh_tmp(ty, span);
+        out.push(IrStmt::Let { dst, value, span });
+        PureExpr::Local(dst, ty, span)
+    }
+
+    // @ref LLP 0041#counted-loop-expressions — preserve the existing
+    // linear guard for stable bounds. Direct record reads are handled by
+    // field_reads after we know which earlier guards can be reused.
+    fn capture_end(end: &PureExpr, body: &[IrStmt]) -> bool {
+        match end {
+            PureExpr::Local(id, ..) | PureExpr::SliceLen { slice: id, .. }
+            | PureExpr::ContainerLen { container: id, .. } => {
+                let mut changed = false;
+                crate::visit_loop_writes(body, &mut |dst| changed |= *id == dst);
+                changed
+            }
+            PureExpr::Int(..) => false,
+            PureExpr::FieldGet { base, .. } => !matches!(**base, PureExpr::Local(..)),
+            PureExpr::Binary { op: BinOp::Add | BinOp::Sub, lhs, rhs, .. } => {
+                matches!(**lhs, PureExpr::FieldGet { .. })
+                    || matches!(**rhs, PureExpr::FieldGet { .. })
+                    || Self::capture_end(lhs, body)
+                    || Self::capture_end(rhs, body)
+            }
+            _ => true,
+        }
+    }
+
     pub(crate) fn lookup(&self, name: &str) -> Option<LocalId> {
         for scope in self.scopes.iter().rev() {
             if let Some(&id) = scope.get(name) {
@@ -332,8 +363,10 @@ impl<'a, 'b> FnElab<'a, 'b> {
                 body,
                 span,
             } => {
-                let s = self.lower_expr_to_pure(start, Some(Ty::Scalar(ScalarTy::U32)), out);
-                let e = self.lower_expr_to_pure(end, Some(Ty::Scalar(ScalarTy::U32)), out);
+                let ty = Ty::Scalar(ScalarTy::U32);
+                let mut s = self.lower_expr_to_pure(start, Some(ty), out);
+                let mut prelude = Vec::new();
+                let mut e = self.lower_expr_to_pure(end, Some(ty), &mut prelude);
                 self.scopes.push(BTreeMap::new());
                 let iv = self.alloc_local(
                     var.clone(),
@@ -346,13 +379,25 @@ impl<'a, 'b> FnElab<'a, 'b> {
                 );
                 let invs = invariants
                     .iter()
-                    .map(|ie| self.lower_contract_expr(ie, false))
+                    .map(|ie| self.lower_predicate(ie, false))
                     .collect();
                 let mut lbody = Vec::new();
                 for bs in &body.stmts {
                     self.lower_stmt(bs, &mut lbody);
                 }
                 self.scopes.pop();
+                let capture = e.ty() == ty && Self::capture_end(&e, &lbody);
+                // A checked start can trap, and a call in the end can change
+                // what the start reads. Evaluate them once in source order.
+                let simple = matches!(s, PureExpr::Local(..) | PureExpr::SliceLen { .. }
+                    | PureExpr::ContainerLen { .. });
+                if !matches!(s, PureExpr::Int(..)) && (!prelude.is_empty() || (capture && !simple)) {
+                    s = self.capture_bound(s, out);
+                }
+                out.append(&mut prelude);
+                if capture {
+                    e = self.capture_bound(e, out);
+                }
                 out.push(IrStmt::ForCounted {
                     iv,
                     start: s,
@@ -373,10 +418,11 @@ impl<'a, 'b> FnElab<'a, 'b> {
                 let mut c = self.lower_condition(cond, &mut prelude);
                 let invs = invariants
                     .iter()
-                    .map(|ie| self.lower_contract_expr(ie, false))
+                    .map(|ie| self.lower_predicate(ie, false))
                     .collect();
                 let dec = decreases.as_ref().map(|d| self.lower_contract_expr(d, false));
                 let mut lbody = self.lower_block(body);
+                let mut guard_len = 0;
                 if !prelude.is_empty() {
                     // @ref LLP 0034.007#short-circuit-guards — evaluate the
                     // guard on every visit, including after continue.
@@ -387,12 +433,16 @@ impl<'a, 'b> FnElab<'a, 'b> {
                         else_body: vec![IrStmt::Break(site)],
                         span: site,
                     });
+                    if !invariants.is_empty() {
+                        guard_len = prelude.len();
+                    }
                     prelude.append(&mut lbody);
                     lbody = prelude;
                     c = PureExpr::Bool(true, site);
                 }
                 out.push(IrStmt::While {
                     cond: c,
+                    guard_len,
                     invariants: invs,
                     decreases: dec,
                     body: lbody,
@@ -795,12 +845,35 @@ impl<'a, 'b> FnElab<'a, 'b> {
         callee: &str,
         param: Option<&(String, ParamMode, Ty, bool)>,
     ) -> PureExpr {
-        match param {
-            Some((name, _, ty, _)) => self.check_type_at(expr, *ty, || {
-                format!("argument `{name}` of `{callee}`")
-            }),
-            None => expr, // Arity error has already been reported.
+        let Some((name, mode, ty, _)) = param else {
+            return expr; // Arity error has already been reported.
+        };
+        let arg = self.check_type_at(expr, *ty, || format!("argument `{name}` of `{callee}`"));
+        // @ref LLP 0041#writeback-for-edit-arguments — a mutable slice
+        // writes through its descriptor. A value needs a writable local
+        // that both Pilot and the native call will update on success.
+        if self.elab.k_imports
+            && matches!(mode, ParamMode::InOut | ParamMode::Out)
+            && !matches!(ty, Ty::Slice { writable: true, .. } | Ty::RowEdit(_))
+            && !matches!(arg, PureExpr::ErrorWrap { .. } | PureExpr::Hole { .. })
+        {
+            let writable = match &arg {
+                PureExpr::Local(id, ..) => {
+                    let local = &self.locals[id.0 as usize];
+                    local.is_mut && !local.is_temp
+                }
+                _ => false,
+            };
+            if !writable {
+                self.elab.err(
+                    "LSR1003",
+                    arg.span(),
+                    format!("edit argument `{name}` of `{callee}` needs a writable variable"),
+                    Some("Use a var or edit parameter. To change a field, edit a local copy and assign it back after the call."),
+                );
+            }
         }
+        arg
     }
 
     pub(crate) fn check_type(&mut self, expr: PureExpr, expected: Ty) -> PureExpr {

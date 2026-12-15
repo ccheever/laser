@@ -5,13 +5,13 @@ def dep(part):
     def read(name):
         return Path('vendor/'+name+'.lsrk').read_text()
     if part=='helpers':
-        text=read('base/004/text').split('// Low word is')[1].split('// Case data')[0]
-        quote=read('base/004/json')
+        text=read('base/005/text').split('// Low word is')[1].split('// Case data')[0]
+        quote=read('base/005/json')
         return ('// Low word is'+text+quote[quote.index('const BASE_JSON_HEX'):quote.index('// Decode one')]+
                 quote[quote.index('fn base_escape'):quote.index('fn base_bad')]+
                 ''.join(read('num/'+name)+'\n' for name in 'records decimal writer lib digits text utf8'.split()))
     if part=="viewport":
-        text=read("base/004/text").split("// Low word is")[1].split("// Case data")[0]
+        text=read("base/005/text").split("// Low word is")[1].split("// Case data")[0]
         lib=read('analysis/lib')
         return ('// Low word is'+text+read('plan/types')+read('plan/reader')+
                 read('analysis/common')+read('analysis/plan').split('fn pa_code(')[0]+

@@ -26,7 +26,11 @@ fn ca_write(x: Slice[u8], edit w: Slice[u32], c,i,prefix,depth: u32, suggest: bo
 	facets no_gc, fuel
 	if suggest:
 		let slot=ca_slot(x:, c:, key: i)
-		if slot==0 or ca_find(x:, root: 1, tag: CA_SLOT, key: slot)!=0: return true
+		if slot==0: return true
+		if ca_tag(x:, i: slot)==CA_STATE:
+			let index=ca_index(x:, node: slot)
+			let owner=ca_nth(x:, root: 1, t: CA_SLOT, index:)
+			if owner==0 or ca_tag(x:, i: ca_child(x:, i: owner))==CA_ARM: return true
 	if ca_add(x:, edit w:, set: 1, item: i) and not suggest:
 		return ca_save_chain(edit w:, prefix:, depth:, slot: i, cycle: 0)
 	return true

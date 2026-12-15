@@ -72,3 +72,13 @@ The blocked walk is the test seed. Expire a route inspector before the
 native walk or delta. The latter freezes even an absent revision before
 returning. A failed operation ends the call immediately. The publisher
 owns the scene and its revision and the adapter transports the loans.
+
+## Posted viewport admission
+
+ce_lifecycle_admit_viewport checks raw sample words before asking the
+wrapped engine for its pending count. A refusal leaves the queue
+unchanged. ce_lifecycle_post_viewport rechecks the loan at insertion.
+Dimensions use the windows group's binary32 point check. The body font
+must be positive and no larger than 3,355,443 points. The pinned core's
+range includes subnormal positive values. Invalid input wins even when
+sixteen accepted samples already occupy the queue.

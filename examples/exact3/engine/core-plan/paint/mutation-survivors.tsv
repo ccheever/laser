@@ -1,0 +1,2 @@
+file	line	change	reason
+motion.lsrk	46	start>data.len to >=	Equality leaves zero bytes so the next guard data.len-start<4 returns the same 0 without reading.

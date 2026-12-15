@@ -1,0 +1,61 @@
+// Stable total order for finite nonnegative distances. Candidate results
+// expose only identity, including ray candidates.
+fn game_space_before(a, b: SpacePick, distance: bool) -> bool:
+	facets no_gc
+	if distance and a.near!=b.near: return a.near<b.near
+	return a.id<b.id
+
+fn game_space_choose(edit picks: Arena[SpacePick], pick: SpacePick, cap: u32, distance: bool) -> bool:
+	facets no_gc, fuel
+	if cap==0: return true
+	var at=picks.len
+	if at==cap:
+		at-=1
+		if not game_space_before(a: pick, b: picks.at(at), distance:): return true
+	else:
+		if not picks.push(pick): return false
+	while at>0:
+		let prev=picks.at(at-1)
+		if not game_space_before(a: pick, b: prev, distance:): break
+		picks[at]=prev
+		at-=1
+	picks[at]=pick
+	return true
+
+fn game_space_far(edit far: Arena[f64], value: f64, k: u32) -> bool:
+	facets no_gc, fuel
+	if k==0: return true
+	var at=far.len
+	if at==k:
+		at-=1
+		if value>=far.at(at): return true
+	else:
+		if not far.push(value): return false
+	while at>0:
+		let previous=far.at(at-1)
+		if previous<=value: break
+		far[at]=previous
+		at-=1
+	far[at]=value
+	return true
+
+fn game_space_limit(q: SpaceRequest, picks: Arena[SpacePick]) -> f64:
+	facets no_gc
+	if q.kind==2 and q.k!=0 and picks.len==q.k:
+		let last=picks.at(q.k-1)
+		return last.near
+	return q.maximum*q.maximum
+
+fn game_space_axis_gap(key: i32, size, p: f64) -> f64:
+	facets no_gc
+	let lo=i32_to_f64(key)*size
+	let margin=(game_space_abs64(x: lo)+size+game_space_abs64(x: p))*game_space_slack()
+	return game_space_bigger(a: 0.0, b: game_space_bigger(a: lo-margin-p, b: p-(lo+size+margin)))
+
+fn game_space_beyond(key: SpaceGridKey, p: SpaceWide3, size, limit: f64) -> bool:
+	facets no_gc
+	let x=game_space_axis_gap(key: key.x, size:, p: p.x)
+	let y=game_space_axis_gap(key: key.y, size:, p: p.y)
+	let z=game_space_axis_gap(key: key.z, size:, p: p.z)
+	let bound=(x*x+y*y+z*z)*(1.0-game_space_slack())
+	return bound>limit and bound>1.0e-270
