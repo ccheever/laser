@@ -40,3 +40,15 @@ exact-plan and store API snapshots. Their entire source files are retained
 under vendor. The plan's general value store uses Arena, which has no Wasm
 ABI here. This projection writes only the narrow record, bool and string
 wire forms. It reuses the plan field lookup and bool constructor.
+
+## Headers
+
+A five-word continuation preserves partially written output and the pending
+name across grant, read and growth. A response is consumed before scanning
+the next literal run. Growth after this transition must never repeat a
+credential read. The private short-buffer test copies six bytes into an
+eight-byte loan to force this case. The direct harness checks callback names
+and order as well as the precise error text. The native generator compares
+one million two-header lists and one million projections of each record kind
+against stock Rust. Rust still owns the outer Vec, allocation and callback
+objects. It receives the size request and discards the draft on refusal.

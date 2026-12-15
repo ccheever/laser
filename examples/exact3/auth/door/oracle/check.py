@@ -19,7 +19,7 @@ def save():
 
 def run(*args, cwd=work, reject=False):
     args = list(map(str,args))
-    label = ' '.join(args).replace(laser,'$LASER').replace(str(work),'$WORK').replace(str(root),'.')
+    label = ' '.join(args).replace(str(work.parent/'debug/examples'),'$CARGO_TARGET_DIR/debug/examples').replace(laser,'$LASER').replace(str(work),'$WORK').replace(str(root),'.')
     print(label, flush=True)
     ctx = dict(env)
     if sys.platform=='darwin' and args[0]==laser:
@@ -57,6 +57,10 @@ def replay(vectors):
     tests=[]
     for i,line in enumerate(vectors.splitlines()):
         kind,*args=line.split('\t')
+        if kind=='header':
+            from headers import header
+            tests.append(header(i,args,lit))
+            continue
         if kind=='record':
             names,outcome,state,a,b,ok,retryable,n,expected=args
             tests.append(f'''pub fn test_ad_{i}() -> bool:
@@ -121,6 +125,17 @@ def integrate():
         evidence['integration']=results
         save()
     del env['AD_TRACE']
+def generated():
+    env.update(AD_ABI=str(abi),AD_SOURCE=str(root/'oracle/adapter'))
+    shutil.copy('oracle/generate.rs',door/'examples/door_generate.rs')
+    run('cargo','rustc','--offline','--locked','-p','exact-auth-door','--example','door_generate','--','-O','-L',abi,'-lstatic=door',cwd=tree)
+    counts=json.loads(run(work.parent/'debug/examples/door_generate'))
+    assert min(counts)>=1000000
+    evidence['generated']=dict(zip(['fill','account_value','outcome_value'],counts))
+    save()
+if mode==['generate']:
+    generated()
+    sys.exit()
 if mode==['integrate']:
     integrate()
     sys.exit()
@@ -128,7 +143,7 @@ vectors=run('cargo','run','--offline','--locked','-p','exact-auth-door','--examp
 gold=Path('oracle/vectors.tsv')
 if mode==['record']: gold.write_text(vectors)
 assert vectors==gold.read_text()
-suite=source+replay(vectors)
+suite=source+Path('oracle/private.lsrk').read_text()+replay(vectors)
 (work/'replay.lsrk').write_text(suite)
 t=json.loads(run(laser,'test','replay.lsrk','--json'))
 assert t['ok'] and len(t['arms'])==3 and t['passed']>0
@@ -141,4 +156,6 @@ run(laser,'build','replay.lsrk','--target=wasm32','--lean','--release','-o','rep
 evidence['wasm']=int(run('node',root/'oracle/wasm.cjs','replay.wasm'))
 assert evidence['wasm']==t['passed']
 save()
-if not mode: integrate()
+if not mode:
+    generated()
+    integrate()

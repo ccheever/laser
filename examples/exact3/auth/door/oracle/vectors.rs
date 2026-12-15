@@ -5,6 +5,7 @@ fn hex(bytes: &[u8]) -> String {
     bytes.iter().map(|x| format!("{x:02x}")).collect()
 }
 fn main() {
+    headers();
     let mut seed = 0x975ab31u32;
     let names = [
         "state",
@@ -101,5 +102,81 @@ fn main() {
                 );
             }
         }
+    }
+}
+
+fn headers() {
+    use exact_auth_door::fill;
+    use exact_auth_oauth::AuthError;
+    use std::cell::RefCell;
+    let seal = "0123456789abcdef0123456789abcdef";
+    let handle = format!("\x01{seal}auth.access_token\x01");
+    let bad = format!("\x01{seal}other\x01");
+    let wrong = format!("\x01{}auth.access_token\x01", "f".repeat(32));
+    let mut cases = vec![
+        ("Accept", "application/json".to_string(), seal, 1, ""),
+        (
+            "Authorization",
+            format!("Bearer {handle}"),
+            seal,
+            1,
+            "token-of-auth.access_token",
+        ),
+        ("Authorization", bad.clone(), seal, 1, "v"),
+        ("Authorization", wrong, seal, 1, "v"),
+        ("Authorization", handle.clone(), "", 1, "v"),
+        ("Authorization", handle.clone(), seal, 0, ""),
+        ("Authorization", handle.clone(), seal, 2, ""),
+        ("X", format!("π{handle}{handle}終"), seal, 1, "a"),
+        ("X", format!("{handle}{bad}"), seal, 1, "a"),
+        ("X", format!("\x01{seal}\x01"), seal, 1, ""),
+        ("X", format!("\x01{seal}x"), seal, 1, ""),
+        ("X", format!("\x01{seal}"), seal, 1, ""),
+        ("X", "\x01".into(), seal, 1, ""),
+        ("X", String::new(), seal, 1, ""),
+    ];
+    for s in ["", "a\nb", "\r", "\0", "\x01", "a\tb", "世界"] {
+        cases.push(("Authorization", handle.clone(), seal, 1, s));
+    }
+    for (header, value, seal, reply, answer) in cases {
+        let calls = RefCell::new(Vec::new());
+        let result = fill(
+            vec![(header.into(), value.clone())],
+            seal,
+            |name| {
+                calls
+                    .borrow_mut()
+                    .push(format!("1{}", hex(name.as_bytes())));
+                name == "auth.access_token"
+            },
+            |name| {
+                calls
+                    .borrow_mut()
+                    .push(format!("2{}", hex(name.as_bytes())));
+                match reply {
+                    0 => Ok(None),
+                    1 => Ok(Some(answer.into())),
+                    _ => Err(AuthError::Locked),
+                }
+            },
+        );
+        let (status, bytes) = match result {
+            Ok(h) => (3, h[0].1.clone()),
+            Err(e) => (5, e),
+        };
+        let text = if reply == 2 {
+            AuthError::Locked.to_string()
+        } else {
+            answer.to_string()
+        };
+        println!(
+            "header\t{}\t{}\t{}\t{reply}\t{}\t{}\t{status}\t{}",
+            hex(header.as_bytes()),
+            hex(value.as_bytes()),
+            hex(seal.as_bytes()),
+            hex(text.as_bytes()),
+            calls.into_inner().join(","),
+            hex(bytes.as_bytes())
+        );
     }
 }

@@ -29,6 +29,14 @@
       "exit": 0
     },
     {
+      "command": "cargo rustc --offline --locked -p exact-auth-door --example door_generate -- -O -L $WORK/abi -lstatic=door",
+      "exit": 0
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/debug/examples/door_generate",
+      "exit": 0
+    },
+    {
       "command": "cargo test --offline --locked --no-fail-fast -p exact-auth-door",
       "exit": 0
     },
@@ -38,33 +46,40 @@
     }
   ],
   "rung1": {
-    "approved": 91,
-    "residual": 39
+    "approved": 145,
+    "residual": 65
   },
   "rung2": {
-    "tests": 117,
+    "tests": 139,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "vectors": 116,
+    "vectors": 137,
     "refused": 1
   },
-  "wasm": 117,
+  "wasm": 139,
+  "generated": {
+    "fill": 1000000,
+    "account_value": 1000000,
+    "outcome_value": 1000000
+  },
   "integration": {
     "exact-auth-door": {
       "passed": 65,
       "ignored": 0,
       "functions": [
+        "ad_fill",
         "ad_record"
       ],
-      "threads": 57
+      "threads": 59
     },
     "exact-apple-account-origin": {
       "passed": 43,
       "ignored": 3,
       "functions": [
+        "ad_fill",
         "ad_record"
       ],
       "threads": 32

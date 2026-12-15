@@ -1,0 +1,14 @@
+fn ad_check_name(value: Slice[u8], at: u32, name: Slice[u8]) -> bool:
+	return value.eq_at(at, name)
+
+pub fn test_ad_resume_after_growth() -> bool:
+	var job: FixedArray[u32, 5]=fixed_new()
+	var small: FixedArray[u8, 6]=fixed_new()
+	var dst: FixedArray[u8, 8]=fixed_new()
+	if ad_fill(header: b"X", value: b"\x01sa\x01xy", seal: b"s", reply: 0, answer: b"", edit job: job.as_mut_slice(), edit dst: dst.as_mut_slice())!=1: return false
+	if ad_fill(header: b"X", value: b"\x01sa\x01xy", seal: b"s", reply: 1, answer: b"", edit job: job.as_mut_slice(), edit dst: dst.as_mut_slice())!=2: return false
+	if ad_fill(header: b"X", value: b"\x01sa\x01xy", seal: b"s", reply: 1, answer: b"123456", edit job: job.as_mut_slice(), edit dst: small.as_mut_slice())!=4: return false
+	for i in 0..<6:
+		dst[i]=small[i]
+	if ad_fill(header: b"X", value: b"\x01sa\x01xy", seal: b"s", reply: 1, answer: b"123456", edit job: job.as_mut_slice(), edit dst: dst.as_mut_slice())!=3: return false
+	return dst.as_slice().eq_at(0, b"123456xy")
