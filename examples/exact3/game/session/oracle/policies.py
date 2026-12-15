@@ -39,6 +39,7 @@ def harvest(src,w):
     driver=body(file('hosted/native'),'    pub fn rebuild_for(').replace('crate::Renderer','Renderer').replace('generation, rebuild)?','generation, rebuild).map_err(|e|e.to_string())?')
     (w/'rebuild.rs').write_text('impl World {\n'+body(lib,'    pub(crate) fn rebuild_inner(')+body(file('hosted'),'    pub fn rebuild(')+driver+'}\n')
     pubs=file('publications')
+    (w/'publication.rs').write_text('impl Reader {\n'+body(pubs,'    fn accept(')+body(pubs,'    pub fn retained(')+'}\n')
     code+='impl History{\n'+body(pubs,'    fn history(')+'}\n'
     code+='fn changed(reset:bool,held:Value,value:Value)->bool{!('+span(pubs,'!reset && held.born()', ' {')+')}\n'
     tape=file('tape')
@@ -98,6 +99,16 @@ def replay(op,args):
                     code+=finish()
                 code+=check(8)+'\topened=state.gate!=0\n'
         return op,code+f'\treturn generation=={final} and pending!={cleared} and opened=={gate}\n'
+    if op=='publication':
+        stated,found,changed,at,count,expected,n,size=args
+        double=int(size)-int(n)*2
+        code=f'''	let action=gs_publication_edit(stated: {stated}, found: {found}, changed: {changed}, at: {at}, count: {count})
+	if action!={expected}: return false
+	var sizes: FixedArray[u64, 4]=fixed_new()
+	for i in 0..<{n}: sizes[i]=2
+'''
+        if double:code+=f'\tsizes[{at}]=3\n'
+        return op,code+f'\treturn gs_retained(sizes.as_slice().take({n}))=={size}\n'
     if op=='check':
         name,v,*args=args
         src='\n'.join(P(f).read_text() for f in P('join').read_text().split() if 'vendor/' not in f)

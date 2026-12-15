@@ -153,11 +153,7 @@ impl<V: crate::ViewStorage> crate::Session<V> {
 }
 ''')
 shutil.copyfile('oracle/adapter/keys.rs',src/'keys.rs')
-replace('publications.rs','if !reset && held.born() == value.born() && held.bytes() == value.bytes() {',
-    'if !crate::ffi::gs_changed(reset,held.born(),value.born(),held.bytes(),value.bytes()).unwrap() {')
-replace('publications.rs','if lifetime_changed || self.reset != sim.looks().reset_serial() {',
-    'let epoch=crate::ffi::gs_history(self.epoch,self.reset,sim.looks().reset_serial(),lifetime_changed).unwrap(); if self.epoch!=epoch {')
-replace('publications.rs','self.epoch = self.epoch.wrapping_add(1);','self.epoch=epoch;')
+section('publications.rs','use crate::{Refusal, Session};','impl<V: crate::ViewStorage> Session<V>',Path('oracle/adapter/publications.rs').read_text())
 section('tape.rs','        let holds = self.taped', '            let anchor = match slot','''
         let action=crate::ffi::gs_queue(p.phase==PointerPhase::Move,next,self.taped.is_some(),
             self.seeded(Seed::CoalesceOnlyTaped),self.supplied,self.seeded(Seed::FlushEveryContact)).unwrap();

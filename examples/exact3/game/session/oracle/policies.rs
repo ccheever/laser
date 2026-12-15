@@ -169,6 +169,7 @@ fn hex(b: &[u8]) -> String {
 }
 pub fn record(w: &mut impl Write) {
     key_rows(w);
+    publication::cases(w);
     rebuild_trace::record(w);
     for (hz, cap) in [(0, 0), (0, 2), (1, 0), (1, 1), (u32::MAX, u64::MAX)] {
         let valid = std::panic::catch_unwind(|| exact_game_session::Clock::live(hz, cap)).is_ok();
@@ -562,6 +563,96 @@ mod rebuild_trace {
                         write!(w, " {event}").unwrap();
                     }
                     writeln!(w).unwrap();
+                }
+            }
+        }
+    }
+}
+mod publication {
+    use exact_game_core::publish::Names;
+    use std::io::Write;
+    #[derive(Clone)]
+    struct Publish(&'static str, u64, &'static [u8]);
+    impl Publish {
+        fn born(&self) -> u64 {
+            self.1
+        }
+        fn name(&self) -> &'static str {
+            self.0
+        }
+        fn bytes(&self) -> &[u8] {
+            self.2
+        }
+    }
+    struct PublicationChange(&'static str, Option<Publish>);
+    impl PublicationChange {
+        fn value(&self) -> Option<&Publish> {
+            self.1.as_ref()
+        }
+        fn name(&self) -> &'static str {
+            self.0
+        }
+    }
+    #[derive(Default)]
+    struct Work;
+    impl Work {
+        fn accept(&mut self) {}
+        fn callback(&mut self) {}
+    }
+    #[derive(Default)]
+    struct Reader {
+        values: Vec<Publish>,
+        names: Names,
+        work: Work,
+    }
+    include!("publication.rs");
+    pub fn cases(w: &mut impl Write) {
+        for length in 0..4 {
+            for index in 0..=length {
+                for (state, changed, reset) in [
+                    (false, false, false),
+                    (true, false, false),
+                    (true, false, true),
+                    (true, true, false),
+                ] {
+                    let mut r = Reader::default();
+                    let labels = ["b", "a", "c", "d"];
+                    for name in &labels[..length] {
+                        r.accept(
+                            &PublicationChange(name, Some(Publish(name, 2, b"ab"))),
+                            false,
+                            &mut |_| {},
+                        );
+                    }
+                    let name = labels[index];
+                    let mut called = false;
+                    let update =
+                        state.then_some(Publish(name, 2, if changed { b"abc" } else { b"ab" }));
+                    r.accept(&PublicationChange(name, update), reset, &mut |_| {
+                        called = true
+                    });
+                    let (n, size) = r.retained();
+                    let action = if !called {
+                        0
+                    } else if n > length {
+                        1
+                    } else if n == length {
+                        2
+                    } else if n == index {
+                        3
+                    } else {
+                        4
+                    };
+                    for (j, v) in r.values.iter().enumerate() {
+                        assert_eq!(r.names.get(v.name()), Some(j));
+                    }
+                    writeln!(
+                        w,
+                        "publication {state} {} {} {index} {length} {action} {n} {size}",
+                        index < length,
+                        reset || changed
+                    )
+                    .unwrap();
                 }
             }
         }

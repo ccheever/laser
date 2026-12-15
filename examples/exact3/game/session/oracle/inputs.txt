@@ -842,6 +842,46 @@ key_request 0 true true 257 x
 key_request 1 true true 261 x7368616465722073656c656374696f6e7320617265207265636f726465642066726f6d206265666f7265206d616b653b206669783a2061736b20666f72207468656d206265666f72652074686520776f726c64206973206d616465
 key_request 2 true true 259 x
 key_request 3 true true 260 x
+publication false false false 0 0 0 0 0
+publication true false false 0 0 1 1 2
+publication true false true 0 0 1 1 2
+publication true false true 0 0 1 1 3
+publication false true false 0 1 3 0 0
+publication true true false 0 1 0 1 2
+publication true true true 0 1 2 1 2
+publication true true true 0 1 2 1 3
+publication false false false 1 1 0 1 2
+publication true false false 1 1 1 2 4
+publication true false true 1 1 1 2 4
+publication true false true 1 1 1 2 5
+publication false true false 0 2 4 1 2
+publication true true false 0 2 0 2 4
+publication true true true 0 2 2 2 4
+publication true true true 0 2 2 2 5
+publication false true false 1 2 3 1 2
+publication true true false 1 2 0 2 4
+publication true true true 1 2 2 2 4
+publication true true true 1 2 2 2 5
+publication false false false 2 2 0 2 4
+publication true false false 2 2 1 3 6
+publication true false true 2 2 1 3 6
+publication true false true 2 2 1 3 7
+publication false true false 0 3 4 2 4
+publication true true false 0 3 0 3 6
+publication true true true 0 3 2 3 6
+publication true true true 0 3 2 3 7
+publication false true false 1 3 4 2 4
+publication true true false 1 3 0 3 6
+publication true true true 1 3 2 3 6
+publication true true true 1 3 2 3 7
+publication false true false 2 3 3 2 4
+publication true true false 2 3 0 3 6
+publication true true true 2 3 2 3 6
+publication true true true 2 3 2 3 7
+publication false false false 3 3 0 3 6
+publication true false false 3 3 1 4 8
+publication true false true 3 3 1 4 8
+publication true false true 3 3 1 4 9
 rebuild_trace 16 1 false false false false false false false true 17 false false
 rebuild_trace 16 1 true false false false false false false true 17 false false
 rebuild_trace 16 1 true true false false false false false true 17 false false

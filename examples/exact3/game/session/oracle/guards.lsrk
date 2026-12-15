@@ -287,3 +287,24 @@ pub fn test_gs_delivery_retention() -> bool:
 	let live=gs_unread(numbers: readers.as_slice(), readers: readers.as_slice(), index: 0, first: 1, same: true, unowned: false, lost_only: true)
 	return live.valid==1 and live.lost==0 and live.start==0
 
+pub fn test_gs_publication_scan() -> bool:
+	var p=gs_publication_open(epoch: 18446744073709551615, serial: 2, reset: 3, current: 3, changed: true, snapshot: false)
+	if p.epoch!=0 or p.serial!=2 or p.reset!=3 or p.snapshot!=1 or p.effect!=1 or p.at!=0: return false
+	if gs_publication_close(edit p:, serial: 10): return false
+	if gs_publication_scan(edit p:, count: 2, over: false, present: false)!=2: return false
+	if gs_publication_close(edit p:, serial: 10): return false
+	if gs_publication_scan(edit p:, count: 1, over: false, present: false)!=2 or p.at!=0: return false
+	if gs_publication_scan(edit p:, count: 1, over: false, present: true)!=3 or p.at!=1: return false
+	if not gs_publication_close(edit p:, serial: 7) or p.serial!=7 or p.snapshot!=0 or p.effect!=5: return false
+	if gs_publication_close(edit p:, serial: 7): return false
+	var live=gs_publication_open(epoch: 2, serial: 4, reset: 5, current: 5, changed: false, snapshot: false)
+	if live.epoch!=2 or live.effect!=0: return false
+	if gs_publication_scan(edit p: live, count: 1, over: false, present: false)!=4: return false
+	if not gs_publication_close(edit p: live, serial: 11) or live.serial!=11: return false
+	var stale=gs_publication_open(epoch: 2, serial: 4, reset: 5, current: 5, changed: false, snapshot: false)
+	if gs_publication_scan(edit p: stale, count: 0, over: true, present: false)!=3: return false
+	let again=gs_publication_open(epoch: 2, serial: 4, reset: 5, current: 5, changed: false, snapshot: true)
+	if again.snapshot!=1 or again.effect!=0: return false
+	let revised=gs_publication_open(epoch: 2, serial: 4, reset: 5, current: 6, changed: false, snapshot: false)
+	if revised.snapshot!=1 or revised.reset!=6 or revised.epoch!=3 or revised.effect!=0: return false
+	return gs_publication_edit(stated: true, found: true, changed: true, at: 1, count: 1)==5

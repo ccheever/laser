@@ -430,3 +430,13 @@ callback. K rejects an out-of-range subscription. The seeded unowned path
 retains the Rust bounds panic. An injected nonshrinking search in the first
 sample ran indefinitely. The new search halves a u32 interval at most 32
 times, including the full range with no spare sentinel.
+
+## Publications
+
+The vendored core looks name table owns sorted UTF-8 keys, positions
+and exact comparison and move counts. K chooses overwrite, insertion,
+swap removal and reindexing. It advances a reset scan only after a
+retained name and publishes the serial after callbacks. Rust lends the
+Looks iterators and Publish handles. A Rust fixture exercises the original
+accept and retained methods across 40 combinations. The unchanged reader
+work and seeded regression tests pass in the mixed workspace.
