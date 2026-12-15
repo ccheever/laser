@@ -447,3 +447,26 @@ Rust execution and allocation costs in every integrated sample. Detecting
 a skipped export establishes that the differential tests observe that
 call. It cannot prove the adapter has no remaining policy, establish
 complete branch coverage or substitute for independent ownership review.
+
+## The regular integration failures
+
+[Stock observations](oracle/stock.json) cover the unmodified verifier
+and the failing dependent fixture. Run Cargo offline and locked with
+`test --no-fail-fast -p exact-session-verify` and with
+`test -p exact-cli --test fixtures -- --exact every_cli_id_is_produced_by_its_fixture`
+in the reference workspace. Build the debug exact binaries first. The
+counts on stock Rust include all regular verifier targets. The dependent
+stock observation covers only the one failing fixture.
+
+* Notes returns nine held and one unknown. Two expectations still use
+  eight held and two unknown. The save case splits the source at an
+  absent action and another test cannot locate the save guard to edit.
+* The closed-static inventory assigns ACCOUNT_SOURCES to origin_hooks.rs.
+  The definition is now in core-link/src/development.rs at line 14.
+* The property measurement reaches the retired boolean operator
+  `or` before it can drive the remaining certifier inputs.
+* The CLI diagnostic for push.evolution-refused says “compatibility
+  check”. Its fixture expects “persisted-state compatibility check”.
+
+Keep both the expectations and production behavior intact in the lane.
+Rung 3 requires both complete suites to pass, including those cases.
