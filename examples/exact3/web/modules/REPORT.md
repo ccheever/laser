@@ -28,8 +28,8 @@ frozen web types are unchanged.
   sites and retained 1,194 dynamic checks.
 - All 180 replay tests passed separately on native O3, ASan/UBSan,
   Pilot and wasm32. That is 164 Rust vectors and 16 private cases.
-  The negative wiring control, 19 directed Wasm changes and one
-  kmutate sample per implementation file are separate gates. Sampling
+  The suite refused the wiring control, 19 directed Wasm changes and
+  12 kmutate edits, one per implementation file. Sampling
   leaves untested faults. See mutation-results.tsv.
 - The additional comparison in oracle/origins.tsv failed on six
   of eight inputs. Four normalized domains were refused. Two invalid
@@ -51,13 +51,37 @@ adapter. Do not attribute the other 41 failures to stock Rust without
 a matched control. Some fixtures need the absent playwright-core.
 The lane forbids installing it.
 
+The expanded adapter ran the original library, pinned_modules, products
+and static_data_pages including support/app_imports.rs. The stock and
+linked runs agreed by test name and status. Each passed 478, failed two
+and ignored 117. The library passed 455 with 117 ignored, pinned_modules
+passed two and static_data_pages passed 13. Products passed eight and
+failed products_documents_are_snapshots_without_script and
+seeded_products_zero_ceiling at products.rs line 152. Both builds measured
+300 Brotli bytes against a 294-byte ceiling. The two unmodified local
+cases passed. Traces include seven local bundles, eight world bundles,
+four send calls and 21 package calls. See integration.json and
+oracle/linked-failures.txt. This expanded adapter has no full-crate pass.
+
 The earlier linked dependent passed 86, failed five and ignored 21.
 Its first stock control passed 84, failed seven and ignored 21.
 Two additional errors at routes/check.rs lines 696 and 945 were writes
 to the missing workspace target directory. See the initial diagnostics
 in oracle/stock-no-target-failures.txt. A scratch stock copy with an
-empty target directory provides the matched comparison. A full pin
-checkout is never required to provide a writable output directory.
+empty target directory provides the matched comparison.
+The expanded adapter and the matched stock control agreed on all 112
+dependent test statuses. Both passed 86, failed five and ignored 21.
+The two output files appeared under the scratch workspace target.
+Two awaited cases lack the same region record. The other failures cover
+a release split byte delta, a keyboard seed and the route source line
+ceiling. See oracle/dependent-failures.txt and
+oracle/stock-dependent-failures.txt. Integrated checks exit nonzero.
+
+The default check stages those tests in scratch. These results were
+collected in stages, with the earlier full suite and the more recent
+selected comparison stored separately. Raw logs are under scratch.
+Obsolete test executables and the private linked build cache were
+removed to free space after the tests finished.
 
 ## Repository checks
 

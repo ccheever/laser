@@ -164,3 +164,21 @@ spellings would fail to provide the original guarantee. There is no
 IDNA implementation in the shared base snapshot. Keep the pinned url
 parser in the shipping path. No language change is needed to express
 this work.
+
+## Final replay
+
+[observed] The optimized, sanitized, Pilot and wasm32 runs agreed on
+164 harvested cases and 16 checks of private behavior. All 19 directed
+Wasm changes, the separate wire edit and 12 deterministic samples were
+refused. The separate URL probe still failed. The K-linked selected
+crate tests and stock Rust agreed on all 597 statuses. Two product
+tests exceeded the shipping Brotli ceiling. In the route control the
+first two additional stock failures were writes to an absent target
+directory. Creating the directory in a copy under scratch removed
+both errors. All 112 dependent test statuses then agreed, with five
+failures. Neither comparison passed the integration gate.
+
+[inferred] Keep the distinction between agreement on a known failure
+and a passing prerequisite. The full earlier suite failed in 23 targets.
+The selected run covers more K entry points, but cannot resolve the
+remaining full-suite failures. Retain Rust throughout this group.
