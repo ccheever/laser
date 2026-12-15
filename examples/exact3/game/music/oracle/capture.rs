@@ -47,7 +47,7 @@ fn seeded_vectors() {
         bytes.extend(t.to_le_bytes());
         bytes.extend(rate.to_le_bytes());
         bytes.extend(hz.to_le_bytes());
-        bytes.extend((tick_frame_count(Tick(t),rate,hz) as u32).to_le_bytes());
+        bytes.extend((u32::try_from(tick_frame_count(Tick(t),rate,hz)).unwrap()).to_le_bytes());
     }
     std::fs::write("intervals",bytes).unwrap();
 }

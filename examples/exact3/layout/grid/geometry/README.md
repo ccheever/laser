@@ -30,7 +30,8 @@ discards its draft and a trap discards the call with unknown charge.
 
 See [coverage](../coverage.csv) for the live adapter boundary. The six
 files in SOURCES build in both checks. Run ./check.sh for the Rust
-harvest, three native test arms, Wasm replay and mutation checks.
+harvest, byte comparison through the native adapter, three test arms,
+Wasm replay and mutation checks.
 Run ./check.sh bench for alignment and a full grid solve.
 
 The earlier geometry lane captured 449 style inputs in oracle/vectors.bin.

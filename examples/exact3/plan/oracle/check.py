@@ -35,7 +35,7 @@ def input_digest():
     # associate its new coverage ledger with tests from the older sources.
     digest = hashlib.sha256()
     folders = ['oracle','generated','vendor',*groups.landed()]
-    paths = list(src.glob('*.lsrk'))+[src/'check.sh',src/'coverage.csv']
+    paths = list(src.glob('*.lsrk'))+[src/'check.sh',src/'coverage.csv',src/'aggregate.csv',src/'GROUPS.tsv']
     for folder in folders:
         paths.extend(p for p in (src/folder).rglob('*') if p.is_file()
                      and p.name!='evidence.json' and p.suffix not in ('.md','.pyc'))
@@ -199,9 +199,7 @@ def combined():
             assert r['compiler_pin']==evidence['compiler_pin'],g
             if 'compiler_sha256' in r['evidence']:
                 assert r['compiler_sha256']==r['evidence']['compiler_sha256'],g
-            if r['evidence']['compiler_pin']!=r['compiler_pin']:
-                r['writer_pin_stale']=True
-                assert g in ('schema','code','values','semantics'),g
+            assert r['evidence']['compiler_pin']==r['compiler_pin'],g
     return results
 
 def fixtures():
@@ -301,7 +299,7 @@ def main():
         generated.append(dict(name=name,bytes=actual[0].stat().st_size,
                               sha256=hashlib.sha256(actual[0].read_bytes()).hexdigest()))
     evidence['adapter']['generated']=generated
-    staged = work/'coverage.csv'
+    staged = work/'aggregate.csv'
     groups.aggregate(results,evidence['files'],staged)
     with staged.open() as f:
         rows = list(csv.DictReader(f))
@@ -313,7 +311,7 @@ def main():
     assert evidence['compiler_pin'] == (pins/'compiler-pin').read_text().strip(), 'Compiler changed during run'
     assert tool_digest()==evidence['compiler_sha256'], 'Compiler binary changed during run'
     assert initial==input_digest(), 'Sources changed during run'
-    publish(src/'coverage.csv',staged.read_text())
+    publish(src/'aggregate.csv',staged.read_text())
     publish(src/'envelopes/evidence.json',json.dumps(results['envelopes']['evidence'],indent=2)+'\n')
     evidence['ok'] = True
 

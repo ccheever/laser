@@ -56,3 +56,11 @@ pub fn pc_pushes(movers, pairs: Slice[u64], edit dst: Slice[u32], edit tmp: Slic
 					dst[j+%3]=as_u32(b&0xffffffff)
 					count=count+%1
 	return pc_sort_unique_pairs(edit data: dst, edit tmp:, n: count)
+
+// Capture must be cleared even when the step refused.
+pub fn pc_push_request(watching: bool, cursor: u32) -> u32:
+	if not watching:
+		if cursor==0: return 2
+		return 0
+	if cursor<3: return cursor+%1
+	return 0

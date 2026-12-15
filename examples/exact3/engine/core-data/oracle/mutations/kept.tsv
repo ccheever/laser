@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+kept.lsrk	16	1	c==CE_BAD	true	refused	4	if c==CE_BAD: return 0
+kept.lsrk	18	1	not cd_white(c)	false	refused	5	if not cd_white(c):
+kept.lsrk	38	1	<=	<	refused	4	if c>=65 and c<=90: c+=32
+kept.lsrk	39	1	c!=word[j]	true	refused	7	if c!=word[j]: return false
+kept.lsrk	43	1	<	<=	refused	0	for i in start..<end:
+kept.lsrk	53	1	not	(removed)	refused	4	if not control and not vary: return 0
+kept.lsrk	70	1	not ce_valid(name) or offsets.len!=2 or value.len>CD_NONE-base	false	refused	4	if not ce_valid(name) or offsets.len!=2 or value.len>CD_NONE-base: return false
+kept.lsrk	70	1	or	and	refused	4	if not ce_valid(name) or offsets.len!=2 or value.len>CD_NONE-base: return false
+kept.lsrk	76	1	==	!=	refused	5	if bounds!=0 and offsets[slot]==0:
+kept.lsrk	82	1	and	or	SURVIVED	5	return keep and not transient and each==0 and fetch
+kept.lsrk	86	1	<	<=	refused	0	for i in 0..<header.len:
+kept.lsrk	96	1	account.len!=0	false	refused	4	if account.len!=0: count+=1
+kept.lsrk	98	1	false	true	SURVIVED	4	if not ce_byte(edit dst: scratch, edit w:, b: 6): return false
+kept.lsrk	99	1	not	(removed)	refused	7	if not ce_word(edit dst: scratch, edit w:, u: count): return false
+kept.lsrk	102	1	not cd_str(edit dst: scratch, edit w:, text: account)	false	refused	4	if not cd_str(edit dst: scratch, edit w:, text: account): return false
+kept.lsrk	104	1	==	!=	refused	6	return base_sha256(s: written, edit dst: key)==32
+kept.lsrk	121	1	not cd_write16(edit dst:, edit w:, n: 3)	true	refused	4	if not cd_write16(edit dst:, edit w:, n: 3): return 0
+kept.lsrk	125	1	not	(removed)	refused	4	if not cd_write16(edit dst:, edit w:, n: 0): return 0
+kept.lsrk	132	1	key.len!=32 or pos>dst.len or count_at>pos or pos-count_at<2	true	refused	4	if key.len!=32 or pos>dst.len or count_at>pos or pos-count_at<2: return 0
+kept.lsrk	132	1	or	and	SURVIVED	4	if key.len!=32 or pos>dst.len or count_at>pos or pos-count_at<2: return 0
+kept.lsrk	137	1	size>dst.len-pos	false	SURVIVED	4	if size>dst.len-pos: return 0
+kept.lsrk	141	1	not ce_put(edit dst:, edit w:, s: key)	true	refused	4	if not ce_put(edit dst:, edit w:, s: key): return 0
+kept.lsrk	141	1	not	(removed)	refused	4	if not ce_put(edit dst:, edit w:, s: key): return 0
+kept.lsrk	142	1	not cd_short_text(edit dst:, edit w:, text: etag)	false	refused	5	if not cd_short_text(edit dst:, edit w:, text: etag): return 0
+kept.lsrk	143	1	not cd_short_text(edit dst:, edit w:, text: modified)	false	refused	4	if not cd_short_text(edit dst:, edit w:, text: modified): return 0
+kept.lsrk	145	1	not ce_put(edit dst:, edit w:, s: value)	false	refused	5	if not ce_put(edit dst:, edit w:, s: value): return 0
+kept.lsrk	147	1	<	<=	SURVIVED	4	if n<65535:
+kept.lsrk	156	1	p>s.len or s.len-p<2	false	SURVIVED	4	if p>s.len or s.len-p<2: return CD_NONE
+kept.lsrk	156	1	p>s.len or s.len-p<2	true	refused	4	if p>s.len or s.len-p<2: return CD_NONE
+kept.lsrk	161	1	not ce_valid(text)	false	SURVIVED	4	if not ce_valid(text): return CD_NONE
+kept.lsrk	167	1	or	and	SURVIVED	4	if s.len<8 or as_u64(s.len)>CD_KEPT_IMAGE_BYTES or not s.eq_at(0, b"EXKP"): return CD_NONE
+kept.lsrk	169	1	version==0 or version>4	true	refused	3	if version==0 or version>4: return CD_NONE
+kept.lsrk	169	1	==	!=	refused	4	if version==0 or version>4: return CD_NONE
+kept.lsrk	170	1	scoped!=((version&1)==0)	false	SURVIVED	5	if scoped!=((version&1)==0): return CD_NONE
+kept.lsrk	178	1	not cd_eq(a: name, b: account)	false	SURVIVED	6	if not cd_eq(a: name, b: account): return CD_NONE
+kept.lsrk	179	1	s.len-p<2	true	refused	5	if s.len-p<2: return CD_NONE
+kept.lsrk	194	1	cd_eq(a: old, b: name)	false	SURVIVED	4	if cd_eq(a: old, b: name): return CD_NONE
+kept.lsrk	202	1	==	!=	refused	5	if p==CD_NONE: return CD_NONE
+kept.lsrk	202	1	p==CD_NONE	false	SURVIVED	6	if p==CD_NONE: return CD_NONE
+kept.lsrk	205	1	p==CD_NONE	false	SURVIVED	4	if p==CD_NONE: return CD_NONE

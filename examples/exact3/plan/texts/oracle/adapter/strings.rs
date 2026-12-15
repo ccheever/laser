@@ -1,7 +1,7 @@
 //! Rust representation of the K strings interface.
 use crate::{Plan, PlanError};
-pub(crate) mod wire;
 pub(crate) mod wasm;
+pub(crate) mod wire;
 use wire::*;
 
 pub(crate) fn call(op: u32, data: &[u8]) -> Vec<u8> {
@@ -21,27 +21,6 @@ pub(crate) fn text(v: Vec<u8>) -> String {
 }
 pub(crate) fn number(b: &[u8]) -> usize {
     u32::from_le_bytes(b[..4].try_into().unwrap()) as usize
-}
-pub(crate) fn callbacks<'v>(
-    op: u32,
-    mut x: Vec<u8>,
-    value: impl Fn(&str) -> Option<&'v str>,
-) -> Option<String> {
-    loop {
-        let mut v = call(op, &x);
-        match v.remove(0) {
-            0 => return None,
-            1 => return Some(text(v)),
-            2 => match value(&text(v)) {
-                Some(val) => {
-                    x.push(1);
-                    string(&mut x, val)
-                }
-                None => x.push(0),
-            },
-            _ => unreachable!(),
-        }
-    }
 }
 /// Validate one message.
 pub fn validate_message(s: &str) -> Result<(), String> {
@@ -64,7 +43,35 @@ pub fn placeholders(s: &str) -> impl Iterator<Item = &str> {
 pub fn fill<'v>(s: &str, value: impl Fn(&str) -> Option<&'v str>, limit: usize) -> Option<String> {
     let mut x = input(s);
     x.extend((limit as u64).to_le_bytes());
-    callbacks(4, x, value)
+    let mut state = [0, limit as u64, 0, 0, 0];
+    let mut pending: Option<&str> = None;
+    loop {
+        let reply = pending.map_or(u64::MAX, |v| v.len() as u64);
+        let tag = plan_k::plan_texts_next(s.as_bytes(), reply, &mut state).unwrap();
+        if tag == 0 {
+            return None;
+        }
+        // Never copy a replacement that K has refused for exceeding the limit.
+        if let Some(v) = pending {
+            string(&mut x, v);
+        }
+        match tag {
+            1 => break,
+            2 => {
+                let start = state[3] as usize;
+                let name = &s[start..start + state[4] as usize];
+                pending = value(name);
+                x.push(pending.is_some() as u8);
+            }
+            _ => unreachable!(),
+        }
+    }
+    // K computed the exact output size. Materialize once with all replies.
+    let mut out = vec![0; 1 + (limit - state[1] as usize)];
+    let n = plan_k::plan_texts_call(4, &x, &mut out).unwrap();
+    assert_eq!(n as usize, out.len());
+    assert_eq!(out.remove(0), 1);
+    Some(text(out))
 }
 fn cycle(c: u8) -> Option<&'static str> {
     match c {

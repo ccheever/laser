@@ -50,3 +50,56 @@ pub fn test_sa_defaults_and_capacity() -> bool:
 	if batch.status!=SA_FULL or batch.used!=0 or batch.remaining!=SA_MAX_BATCH_BYTES: return false
 	let r=sa_empty_many(keys: b"\x01\x00\x00\x00a\x01\x00\x00\x00b", edit dst: tiny.as_mut_slice())
 	return r.status==SA_FULL and not sa_utf8(b"\xc0\x80")
+
+pub fn test_sa_scalar_edges() -> bool:
+	facets no_gc, fuel
+	if sa_utf8(b"\xed\xa0\x80") or sa_utf8(b"\xf4\x90\x80\x80"): return false
+	if sa_utf8(b"\xe0\x9f\xbf") or sa_utf8(b"\xf0\x8f\xbf\xbf"): return false
+	if sa_utf8(b"\xf5\x80\x80\x80") or sa_utf8(b"\xc2") or sa_utf8(b"\x80"): return false
+	return sa_utf8(b"\xe0\xa0\x80\xed\x9f\xbf\xf0\x90\x80\x80\xf4\x8f\xbf\xbf")
+// At the compiler's maximum fixed byte array size exercise the full
+// row writer. Four chunks plus the tail carry a 4 MiB less header value.
+pub fn test_sa_large_copy() -> bool:
+	facets no_gc, fuel
+	var data: FixedArray[u8, 1048576]=fixed_new()
+	var src: FixedArray[u8, 1048569]=fixed_new()
+	var left: u32=4194297
+	for i in 0..<5:
+		var n=src.len
+		if left<n: n=left
+		src[0]=as_u8(i+1)
+		src[n/2]=61
+		src[n-1]=251
+		var batch=sa_batch()
+		if sa_submit(edit batch:, edit data: data.as_mut_slice(), key: b"k", value: src.as_slice().take(n), deleted: false)!=0: return false
+		if batch.used!=n+7 or data.at(7)!=as_u8(i+1): return false
+		if data.at(7+n/2)!=61 or data.at(6+n)!=251: return false
+		left=left-n
+	return left==0
+
+pub fn test_sa_provider_contract() -> bool:
+	facets no_gc, fuel
+	var words: FixedArray[u64, 7]=fixed_new()
+	words[0]=31
+	words[1]=17
+	for i in 1..<14:
+		let req=sa_request(op: i, words: words.as_slice())
+		if req.token!=31 or req.argument!=17: return false
+		if sa_reader(req)!=(i>=8 and i<=12): return false
+	if sa_admit(edit words: words.as_mut_slice(), decision: SA_ACCEPT): return false
+	words[3]=1
+	if not sa_admit(edit words: words.as_mut_slice(), decision: SA_REJECT): return false
+	words[3]=2
+	if sa_admit(edit words: words.as_mut_slice(), decision: 3): return false
+	if not sa_admit(edit words: words.as_mut_slice(), decision: SA_COMMIT): return false
+	return words.at(4)==2
+
+pub fn test_sa_owner_sizes() -> bool:
+	facets no_gc, fuel
+	var meta: FixedArray[u64, 3]=fixed_new()
+	var sizes: FixedArray[u32, 3]=fixed_new()
+	meta[0]=7
+	if sa_plan(meta: meta.as_slice(), op: 0, x: 1, y: 100, edit sizes: sizes.as_mut_slice())!=0 or sizes.at(0)!=114: return false
+	if sa_plan(meta: meta.as_slice(), op: 0, x: 1, y: 4194304, edit sizes: sizes.as_mut_slice())!=0 or sizes.at(0)!=4194304: return false
+	if sa_plan(meta: meta.as_slice(), op: 0, x: 1, y: 4294967296, edit sizes: sizes.as_mut_slice())!=SA_BATCH: return false
+	return sa_plan(meta: meta.as_slice(), op: 0, x: 4294967296, y: 1, edit sizes: sizes.as_mut_slice())==SA_KEY

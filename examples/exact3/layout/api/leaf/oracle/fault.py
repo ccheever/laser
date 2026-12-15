@@ -16,6 +16,8 @@ def sources(base):
 def join(api, core, group, compact=False):
     paths = [api / p for p in core]
     for name in ("lengths", "lists", "tree", "graph"):
+        if name == "tree":
+            paths.append(api / "tree/vendor/base/002/text.lsrk")
         paths.extend(sources(api / name))
     dependencies = "\n".join(p.read_text() for p in paths)
     local = "\n".join(p.read_text() for p in [

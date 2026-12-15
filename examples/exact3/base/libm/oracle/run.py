@@ -1,3 +1,4 @@
+import socket
 import csv, hashlib, json, os, platform, re, shutil, subprocess as sp, sys, tempfile
 from pathlib import Path
 
@@ -14,22 +15,19 @@ if platform.system()=="Darwin":
     (work/"clang").chmod(0o755)
     os.environ["PATH"]=str(work)+os.pathsep+os.environ["PATH"]
 laser = os.environ.get('LASER','laser')
-pin = os.environ.get('LASER_PIN')
+pin = os.environ.get('K_PIN') or os.environ.get('LASER_PIN')
 if mode!='platform':
-    if not pin and 'KPORT' in os.environ:
-        pin=(Path(os.environ['KPORT'])/'compiler-pin').read_text().strip()
     if not pin:
-        pin='dc92ac9bdf9c69cb80b57c2959c232341494323a'  # Required checkout pin
+        sys.exit('Set K_PIN or LASER_PIN to the compiler commit')
     assert 'name = "libm"\nversion = "0.2.16"' in (tree/'Cargo.lock').read_text()
-if (target.parent/'fetch/registry').exists():
-    os.environ.setdefault('LIBM_TEST_HOME',str(target.parent/'fetch'))
 rows = list(csv.DictReader(open('coverage.csv')))
 names = [r['rust_path'].split('::')[-1]+('f' if 'f32::' in r['rust_path'] else '') for r in rows]
 source = '\n'.join(p.read_text() for p in sorted(root.glob('*.lsrk')))
 enabled = [i for i,n in enumerate(names) if 'pub fn base_'+n+'(' in source]
 assert len(enabled)==len(names)==len(set(names))
 assert all(names[i+1]==names[i]+'f' for i in range(0,len(names),2))
-evidence = dict(rust_pin='fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f',compiler_pin=pin,
+evidence = dict(rust_pin=os.environ.get('EXACT3_PIN'),compiler_pin=pin,
+    rustc=sp.check_output(['rustc','--version'],text=True).strip(),nan_comparison='class',
     libm='0.2.16',host=platform.platform(),sha256=hashlib.sha256(source.encode()).hexdigest())
 commands=[]
 def run(*args,fail=False,**kw):
@@ -113,7 +111,7 @@ def build():
             lib=Path(run('clang','-print-resource-dir').strip())/'lib/darwin'
             extra.extend(['-L'+str(lib),'-ldylib=clang_rt.asan_osx_dynamic','-Clink-arg=-Wl,-rpath,'+str(lib)])
         batch=work/'batch.lsrk'
-        code=[source]
+        code=[source,WORD]
         for i in enabled:
             f,labels,w=signature(i)
             args=[]
@@ -130,7 +128,7 @@ pub fn batch_{names[i]}(data: Slice[u64]) -> u32:
 	for i in 0..<n:
 		let off=i*%4
 		let answer=base_{names[i]}({', '.join(args)})
-		if as_u64(answer)!=data[off+%3]: return i+%1
+		if not replay_equal_{w}(actual: answer,expected: as_u{w}(data[off+%3])): return i+%1
 	return 0
 """)
         batch.write_text('\n'.join(code))
@@ -139,7 +137,7 @@ pub fn batch_{names[i]}(data: Slice[u64]) -> u32:
     shutil.copy2(target/'release/scalar-oracle',binary)
 
 binary=work/'driver'
-from replay import replay
+from replay import replay, WORD, audit_mutations
 
 if mode=='platform':
     dispatch()
@@ -148,9 +146,10 @@ if mode=='platform':
     shutil.copy2(target/'release/scalar-oracle',binary)
 else:
     print(work,flush=True)
+    (work/'identity.json').write_text(json.dumps(evidence))
     build()
 from adapter import overlay
-if mode in ('check','integrate','harvest'):
+if mode in ('check','integrate','harvest','freeze'):
     commands=[]
     cap=overlay.overlay(run,work,rows,names,signature,True)
     evidence['harvest']=overlay.test(run,cap,True)
@@ -166,12 +165,17 @@ def integration():
     color=overlay.dependent(run,work,tree)
     game=overlay.game(run,work,tree)
     exhaustive=overlay.exhaustive_sqrt(run,work)
-    assert tests==115 and color>=22 and game>=18
+    assert tests==evidence["harvest"]["tests"] and tests>=115 and color>=22 and game>=18
     evidence['rung3']=dict(commands=commands,libm=tests,libm_doctests=1,exact_color=color,exact_game_math=game,game_sqrt_patterns=exhaustive,public_adapter=public)
     print(evidence['rung3'],flush=True)
 
 if mode=='integrate':
     integration()
+elif mode=='freeze':
+    import mutate
+    for name in names:
+        (work/(name+'.txt')).write_text(run(binary,'vectors',name))
+    print('Froze',mutate.freeze(work),'vectors')
 elif mode=='harvest':
     for i in enabled:sp.run([binary,'edges',names[i]],check=True)
 elif mode in ('volume','platform'):
@@ -185,8 +189,21 @@ elif mode in ('volume','platform'):
             if not rows[i]['rust_path'].startswith('libm::'): continue
             print(run(binary,mode,name,count),end='',flush=True)
             continue
-        with sp.Popen([binary,mode,name,count],stdout=sp.PIPE) as proc:
-            print(run('node','oracle/stream.js',work/'batch.wasm',name,count,stdin=proc.stdout),flush=True)
+        # A socket pair keeps the two heavy processes local and allows
+        # larger buffered writes than the Darwin pipe under contention.
+        rx, tx = socket.socketpair()
+        with rx, tx:
+            for sock, opt in [(tx,socket.SO_SNDBUF),(rx,socket.SO_RCVBUF)]:
+                try:
+                    sock.setsockopt(socket.SOL_SOCKET,opt,4<<20)
+                except OSError:
+                    pass  # OS buffer limit, keep its default
+            with sp.Popen([binary,mode,name,count],stdout=tx) as proc:
+                tx.close()
+                try:
+                    print(run('node','oracle/stream.js',work/'batch.wasm',name,count,stdin=rx),flush=True)
+                finally:
+                    rx.close()
         assert proc.returncode==0
 elif mode=='pilot':
     from replay import pilot
@@ -208,6 +225,11 @@ else:
     for j in range(0,len(enabled),12):
         replay(enabled[j:j+12],names,signature,source,run,work,binary,laser,evidence['rung2'])
     evidence['rung2']['sqrtf']['optimized_all_bits'] = 1 << 32
+    import guards
+    frozen = run('python3','oracle/mutate.py')
+    evidence['frozen_vectors']=int(re.search(r'Passed (\d+) frozen vectors',frozen)[1])
+    evidence['guards']=guards.verify(source,run,work,laser)
+    evidence['audit_mutations']=audit_mutations(names,signature,source,run,work,laser)
     integration()
     assert all(evidence['rung2'][n]['refused'] and evidence['rung2'][n]['wasm'] for n in names)
     assert all(r['status']=='complete' and r['rung']==('3' if r['rust_path'].startswith('libm::') else '2') for r in rows)

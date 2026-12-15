@@ -48,11 +48,12 @@ fn replay(row: &[u32]) {
         i += 2;
     }
     loop {
-        let at = s.requested(0, end).unwrap();
+        let at = s.requested_in(0, end).unwrap();
+        assert_eq!(s.requested(0).unwrap(), at);
         let mut t = [0; 9];
         if at != u32::MAX {
             assert!((first..end).contains(&at));
-            assert_eq!(s.requested(0, at).unwrap(), u32::MAX - 1);
+            assert_eq!(s.requested_in(0, at).unwrap(), u32::MAX - 1);
             let j = 7 + (at - first) as usize * 12;
             let v = &row[j..j + 12];
             t = [
@@ -87,12 +88,33 @@ fn replay(row: &[u32]) {
     assert!(plan.empty(0).unwrap());
     assert_eq!(i, row.len());
 }
+// The last allowed scan must publish its visit before the round can finish.
+// Dropping the in-progress span must also permit reuse of its owner slot.
+fn scan_capacity() {
+    let mut s = fresh();
+    assert!(s.empty(0).unwrap());
+    assert!(s.begin(0, 0, 4096, 4, 0, 0, false, 1).unwrap());
+    let mut action = [0; 5];
+    for index in 0..4096 {
+        assert_eq!(s.requested_in(0, 4096).unwrap(), index);
+        assert!(!s.advance(0, &[0; 9], &mut action).unwrap());
+        assert_eq!(action, [1, 1, 0, u64::from(index), 0]);
+    }
+    assert_eq!(s.requested(0).unwrap(), u32::MAX);
+    s.destroy(0).unwrap();
+    assert!(s.empty(0).is_err());
+    s.create(0).unwrap();
+    assert!(s.begin(0, 1, 2, 0, 7, 0, false, 1).unwrap());
+    assert_eq!(s.requested(0).unwrap(), 1);
+}
+
 fn main() {
+    scan_capacity();
     let mut s = fresh();
     assert!(!s.begin(0, 2, 1, 0, 8, 1, false, 0).unwrap());
     assert!(!s.begin(0, 0, 4097, 0, 8, 1, false, 0).unwrap());
     assert!(s.begin(0, 4096, 4096, 0, 8, 1, false, 0).unwrap());
-    assert_eq!(s.requested(0, 0).unwrap(), u32::MAX);
+    assert_eq!(s.requested_in(0, 0).unwrap(), u32::MAX);
     assert!(s.advance(0, &[0; 9], &mut [0; 5]).unwrap());
     let mut p = fresh();
     assert!(p.init_plan(0).unwrap());

@@ -60,17 +60,10 @@ SEEDS = [
 def narrow(code,group):
     # Minimize only the compiled dependency closure. Keep each called
     # function verbatim and use the exact same test as in the full replay.
-    pattern=r"(?m)^(?:@export_abi\n)?(?:pub )?fn (\w+)\([^\n]*\n(?:\t[^\n]*\n|\n)*"
-    bodies={m[1]:m[0] for m in re.finditer(pattern,code)}
-    todo=[n for n in bodies if re.fullmatch("test_la_graph_"+group+"(?:_[0-9]+)?",n)]
+    from mutant import closure
+    todo=re.findall(r"(?m)^pub fn (test_la_graph_"+group+r"(?:_[0-9]+)?)\(",code)
     assert todo,group
-    seen=set()
-    while todo:
-        n=todo.pop()
-        if n in seen: continue
-        seen.add(n)
-        todo.extend(re.findall(r"\b((?:test_)?la_\w+)\(",bodies[n]))
-    return re.sub(pattern,lambda m:m[0] if m[1] in seen else "",code)
+    return closure(code,todo)
 
 def mutate(laser,code,out):
     killed=[]

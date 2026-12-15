@@ -15,6 +15,7 @@ replace('    let key = Sha256','    Ok(target','''    let mut hash=CacheKey::def
 s=s.replace('{key:x}','{key}')
 replace('fn build_cached(', '/// Locate the unit',(here/'cache.inc').read_text())
 replace('fn source(lib:', '/// The tree', '''fn source(lib:&str)->Result<String,String>{
+    crate::extent(lib.len(),1,0)?;
     let mut span=[0;2];
     let n=ffi::ec_source(lib.as_bytes(),&mut span).unwrap();
     match n{
@@ -32,7 +33,7 @@ replace('/// The package a manifest names.', 'fn source(lib:', '')
 replace('/// The tree', '#[allow(clippy::too_many_arguments)]', '')
 replace('/// Local path dependencies', 'struct CacheKey(', '')
 replace('fn hash_crate_graph(', 'struct CacheKey(', (here/'graph.inc').read_text())
-replace('        let serve = if drawing', '        for kept in', '''        let mut main=vec![0;source.len()+96];
+replace('        let serve = if drawing', '        for kept in', '''        let mut main=vec![0;crate::extent(source.len(),1,96)?];
         let n=ffi::ec_main(drawing,source.as_bytes(),&mut main).unwrap();
         write("main.rs",std::str::from_utf8(&main[..n as usize]).unwrap())?;''')
 replace('        if !output.status.success()', 'fn manifest_part(', (here/'cargo.inc').read_text())

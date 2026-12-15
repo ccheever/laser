@@ -11,6 +11,7 @@ src = rust / 'engine/core-engine/src'
 abi = scratch / 'abi'
 laser = os.environ['LASER']
 commands = []
+stack=['--wasm-ld-arg','-z','--wasm-ld-arg','stack-size=1048576']
 evidence = dict(host=platform.platform(), commands=commands, rungs={}, passed=False)
 
 
@@ -31,9 +32,24 @@ def run(*cmd, cwd=None, reject=False):
     return p.stdout
 
 
+def unicode_tables():
+    for key,source in [('md','integration/unicode.lsrk'),('base',join.text+'.lsrk')]:
+        binary=scratch/(key+'_unicode')
+        run('rustc','--edition=2021','-O','oracle/'+key+'_unicode.rs','-o',binary)
+        output=run(binary)
+        data=Path(source).read_text()
+        if key=='base':
+            data=''.join(line for line in data.splitlines(True) if line.startswith('const BASE_'))
+        assert output==data,source
+        evidence.setdefault('unicode',{})[key]=dict(scalars=0x110000-0x800,
+            sha256=hashlib.sha256(output.encode()).hexdigest())
+
+
 def compile_reference():
     artifacts = run('cargo', 'build', '--locked', '--offline', '-p', 'exact-core-engine',
                     '--message-format=json', cwd=rust)
+    from adapter import scene
+    scene.declarations(map(json.loads,artifacts.splitlines()),scratch)
     paths = {}
     search = set()
     for line in artifacts.splitlines():
@@ -74,6 +90,12 @@ def compile_reference():
         '-o', scratch/'reference')
 
 
+def equal_bits(a,b):
+    def nan(n):
+        return (n & 0x7fffffffffffffff)>0x7ff0000000000000
+    return a==b or (nan(int(a)) and nan(int(b)))
+
+
 def check_math(actual):
     stats={key:dict(calls=0,differing=0,max_ulp=0) for key in ('range','floor','round')}
     observed=iter(run(scratch/'math',scratch/'vectors.tsv').splitlines())
@@ -86,14 +108,17 @@ def check_math(actual):
                 if key=='range':
                     std=row.split('\t')[-1]
                     value=bits[0]
+                    if (int(value)&0x7fffffffffffffff)>0x7ff0000000000000:
+                        value=str(0x7ff8000000000000)
                     row=row.rsplit('\t',1)[0]+'\t'+value
                 else:
                     x,value,std=bits
-                    tests.append(f'if base_{key}({x})!={value}: return false')
+                    condition=carried_tests.differs(f'base_{key}({x})',value)
+                    tests.append(f'if {condition}: return false')
                 stat=stats[key]
                 stat['calls']+=1
-                stat['differing']+=int(value!=std)
-                stat['max_ulp']=max(stat['max_ulp'],abs(int(value)-int(std)))
+                stat['differing']+=int(not equal_bits(value,std))
+                stat['max_ulp']=max(stat['max_ulp'],0 if equal_bits(value,std) else abs(int(value)-int(std)))
                 if key=='range': break
         converted.append(row)
     assert not list(observed)
@@ -105,7 +130,16 @@ def read(name):
     return Path(name+'.lsrk').read_text()+'\n'
 
 
+def audit(code):
+    from collections import Counter
+    names=Counter(re.findall(r'^(?:pub )?(?:fn|const|record|sum|owner) +(\w+)',code,re.M))
+    duplicates=[k for k,v in names.items() if v>1]
+    assert not duplicates,duplicates
+    return len(names)
+
+
 def build(code):
+    evidence['unique_symbols']=audit(code)
     path = scratch/'fields.lsrk'
     path.write_text(code)
     info = {}
@@ -115,7 +149,7 @@ def build(code):
         assert stats['ok'] and stats['lean_certify_ok'] and stats['verification_mode']=='lean4'
         n = stats['lean_approved_sites']
         info[target] = dict(approved=n, residual=stats['lean_total_sites']-n)
-        output = ['-o',scratch/'fields.wasm'] if target=='wasm32' else [
+        output = ['-o',scratch/'fields.wasm'] +stack if target=='wasm32' else [
             '--emit-abi',abi,'--static-lib',abi/'libfields.a']
         run(laser,'build',path,*flags,'--release',*output)
     evidence['rungs'][1] = info
@@ -133,6 +167,7 @@ def video_tests(rows):
 
 
 def replay(name, code, tests, count, faults, quick=False):
+    audit(code+tests)
     path = scratch/(name+('_quick' if quick else '_tests')+'.lsrk')
     path.write_text(code+tests)
     log = run(laser,'test',path)
@@ -140,7 +175,7 @@ def replay(name, code, tests, count, faults, quick=False):
     assert a==b and a>0 and '3-arm parity' in log
     if quick: return
     wasm = path.with_suffix('.wasm')
-    run(laser,'build',path,'--lean','--release','--target=wasm32','-o',wasm)
+    run(laser,'build',path,'--lean','--release','--target=wasm32','-o',wasm,*stack)
     assert int(run('node','oracle/wasm.js',wasm))==a
     for old,new in faults:
         assert code.count(old)==1,old
@@ -154,12 +189,15 @@ def replay(name, code, tests, count, faults, quick=False):
 
 seeds={
     'carried':[('flags=flags|16','flags=flags|32'),('if b==58: return i==0','if b==58: return i!=0'),
-               ('dst[first]=123','dst[first]=125'),('span.a<span.b','span.a<=span.b')],
+               ('dst[first]=123','dst[first]=125'),('span.a<span.b','span.a<=span.b'),
+               ('pool.eq_at(at,target)','not pool.eq_at(at,target)')],
     'controls':[('hi=lo\n','hi=0.0\n'),('million: f32=1000000.0','million: f32=100000.0')],
-    'effects':[('if c<r: spacing=c','if c>r: spacing=c')],
+    'effects':[('if c<r: spacing=c','if c>r: spacing=c'),
+               ('entry[5]|(entry[6]<<1)','entry[6]|(entry[5]<<1)')],
     'projection':[('dst[at]=101\n\tat+=1\n\tlet digits=base_digits','dst[at]=69\n\tat+=1\n\tlet digits=base_digits')],
     'markdown':[('return as_i64(used)','return as_i64(used)+1')],
-    'sides':[('compared+=1','compared+=2'),('rows[p+2]=handle','rows[p+2]=0')]
+    'sides':[('compared+=1','compared+=2'),('rows[p+2]=handle','rows[p+2]=0'),
+             ('not before.eq_at(0,after)','before.eq_at(0,after)')]
 }
 
 
@@ -171,7 +209,7 @@ def main(mode):
     vectors = Path('oracle/vectors.tsv')
     if mode!='quick':
         evidence.update(rustc=run('rustc','--version').strip(), exact3=os.environ['EXACT3_PIN'],
-                        compiler=os.getenv('COMPILER_PIN') or run('cat', Path(os.environ['KPORT'])/'compiler-pin').strip(),
+                        compiler=os.getenv('K_PIN') or os.environ['LASER_PIN'],
                         binary_sha256=hashlib.sha256(Path(laser).read_bytes()).hexdigest())
         files = list(csv.DictReader(open('coverage.csv')))
         digest = hashlib.sha256()
@@ -182,6 +220,7 @@ def main(mode):
         evidence['source_sha256'] = digest.hexdigest()
         assert digest.hexdigest()=='f8708af15f801729cc8c2d9367a8c78c2a60a9257f005c2c369670cd637474c3'
         build(join.engine())
+        unicode_tables()
         compile_reference()
         if mode=='bench':
             print(run(scratch/'reference','bench'),end='')

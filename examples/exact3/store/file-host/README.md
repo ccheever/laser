@@ -67,23 +67,37 @@ K now selects numbered fault positions and refusals, computes the
 torn prefix, classifies names and accounts for observed work. It advances
 seeded identity words, latches the first failure and issues the ordered
 publication requests in [core/NOTES.md](core/NOTES.md). K also derives
-the staging name from Unix bytes and handles interrupted, short and
-zero-length positioned writes. K decides when optional work may start,
+the staging name and parent directory from raw Unix paths. K handles
+interrupted, short and zero-length positioned writes. It decides when
+optional work may start,
 which created names remain after a rename or unlink, and how many bytes
-and operations to charge even on failure. Rust still owns
-the trace vectors, file model callbacks, temporary path storage, raw
-host calls, error text and the surrounding
-store and disk. The native names and fault files are partial.
+and operations to charge even on failure.
 
-The 747 lines of core K use the frozen 349-line shared schema.
+K issues open, read and close requests for whole metadata files and
+16-byte kernel identities. It owns loan growth, the cursor, retries and
+the EOF decision. The host retains the descriptor and initialized byte
+buffer. A file filling the largest u32 loan leaves no room to check for
+EOF. The reader then closes and reports FileTooLarge.
+
+K requests the name observer before metadata lookup or an observed
+read. It separates missing files from failed callbacks and latches the
+first read failure. Rust retains metadata objects and error text.
+
+For numbered faults K rebuilds the file images from a history of calls
+and computes the last reply. The adapter compares every callback with
+an independent Rust model and returns K's answer. Rust owns the trace
+vectors, test schedules, temporary paths, host calls, error text and the
+surrounding store and disk. The native names and fault files are partial.
+
+The 934 lines of core K use the frozen 349-line shared schema.
 Scaffolding counts exclude fixtures, manifests, bindings and vendored code.
 
 | Scaffolding | Lines |
 |---|---:|
-| Rust observer, oracle and benchmark | 1,110 |
-| Rust adapter and constant exporter | 656 |
-| K replay decoder and tests | 438 |
-| Python capture, replay, integration, measurement and runner | 755 |
+| Rust observer, oracle and benchmark | 1,489 |
+| Rust adapter and constant exporter | 958 |
+| K replay decoder and tests | 678 |
+| Python capture, replay, integration, measurement and runner | 836 |
 | Darwin compiler driver | 8 |
 | Shell entry points | 23 |
 
@@ -92,7 +106,9 @@ Scaffolding counts exclude fixtures, manifests, bindings and vendored code.
 [GROUPS.tsv](GROUPS.tsv) is the launch order. Core includes the former A
 and B groups. Start each subsequent group on the shared types and loans
 in PLAN.md. Run checks in the group directory and commit that group's
-own coverage. Read [LEAD-NOTES.md](LEAD-NOTES.md) for merge decisions.
+own coverage. The root ledger covers core and keeps placeholders for
+paths still waiting for their group's ledger. The combined check reads
+the union of these files. Read [LEAD-NOTES.md](LEAD-NOTES.md) for merge decisions.
 The root check validates all paths, compiles the shared schema import
 probe, verifies and builds the joined production source, then runs the
 available group scripts in dependency order. Other writers' checks run
@@ -115,7 +131,9 @@ toolchain. On macOS it also uses xcrun for the system linker.
 * `./check.sh` rebuilds, checks the captured answers, runs all three K
   test builds and the mutations, then runs the unmodified file-host and
   SQLite suites through the adapter. It also runs the normally ignored
-  hourly service and error exploration cases. See [evidence.json](evidence.json).
+  hourly service and error exploration cases. A separate copy tests
+  observer errors against the 45 Rust answers in core/oracle/lookup.txt.
+  See [evidence.json](evidence.json).
 * `./check.sh bench` validates each admission, prints paired release
   samples and records the process high-water marks in
   [benchmark.json](benchmark.json).
@@ -129,7 +147,7 @@ pool.rs and selected methods of fault.rs and native/names.rs. See
 
 ## Additional mutation audit
 
-Run the following once for each file in core/join.txt from this directory.
+Run the following once for each local file in core/join.txt from this directory.
 The mutation command replays the committed Rust fixtures and boundary
 vectors and the private-state checks on all three arms in an isolated copy.
 

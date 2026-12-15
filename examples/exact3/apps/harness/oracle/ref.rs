@@ -1,4 +1,5 @@
 fn main() {
+    key_edges();
     examples();
     extra();
     completions();
@@ -59,6 +60,7 @@ fn examples() {
     std::fs::create_dir_all(&dir).unwrap();
     for old in [
         "# note\nexport X='abc'\nY=1\nX=2",
+        "other\r\nX=old\nX=again",
         "X=3\r\n# X=4\n",
         "",
         "\n",
@@ -199,6 +201,7 @@ fn extra() {
             " ",
         ),
         ("OPENAI_API_KEY=value1", " value2 "),
+        ("OPENAI_API_KEY=\"fixture\"\nOPENAI_API_KEY=  ", ""),
         ("# comment", ""),
     ] {
         std::fs::write(dir.join("keys"), file).unwrap();
@@ -289,6 +292,60 @@ fn completions() {
         println!(
             "ha_blockcase(s: b\"{}\",expected: b\"{expected}\")",
             bytes(s)
+        );
+    }
+}
+
+fn key_edges() {
+    for (i, key) in keys::NAMES.iter().enumerate() {
+        println!("ha_namecase(id: {},expected: b\"{key}\")", i + 1);
+    }
+    let old = std::env::var_os("HOME");
+    for h in ["", "/", "/example", "with slash/"] {
+        std::env::set_var("HOME", h);
+        let dir = keys::default_dir().unwrap_or_default();
+        println!(
+            "ha_homecase(home: b\"{h}\",expected: b\"{}\")",
+            dir.display()
+        );
+    }
+    if let Some(h) = old {
+        std::env::set_var("HOME", h);
+    } else {
+        std::env::remove_var("HOME");
+    }
+    for (status, path, dir) in [
+        (21, "fixture-file", "fixture-file"),
+        (22, "fixture-dir/keys", "fixture-dir"),
+    ] {
+        if status == 21 {
+            std::fs::write(path, "").unwrap();
+        } else {
+            std::fs::create_dir_all(path).unwrap();
+        }
+        let mut m = keys::Keys::load(Some(dir.into()));
+        let msg = m.set("A", "fixture").unwrap_err();
+        assert!(m.has("A"));
+        let reason = msg.split_once(": ").unwrap().1;
+        println!(
+            "ha_errorcase(status: {status},path: b\"{path}\",reason: b\"{}\",expected: b\"{}\")",
+            bytes(reason),
+            bytes(&msg)
+        );
+    }
+    for (s, k) in [("xyxyxy", "xy"), ("a", "a"), ("noop", ""), ("éé", "é")] {
+        let keys = vec![k.to_string(), "redacted".into()];
+        let mut b = vec![];
+        for secret in &keys {
+            b.push(1);
+            b.extend((secret.len() as u32).to_le_bytes());
+            b.extend(secret.as_bytes());
+        }
+        let encoded = b.iter().map(|x| format!("\\x{x:02x}")).collect::<String>();
+        println!(
+            "ha_manycase(s: b\"{}\",keys: b\"{encoded}\",expected: b\"{}\")",
+            bytes(s),
+            bytes(&keys::scrub(s, &keys))
         );
     }
 }

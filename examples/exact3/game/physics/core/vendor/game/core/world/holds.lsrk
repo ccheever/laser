@@ -1,0 +1,186 @@
+// A stack of GsHold values in a caller loan. The first u32 of each loan
+// holds the occupied length. An entry has the nine scalar fields of GsHold,
+// including its shape. Only the owner may initialize or reuse a slot.
+fn gs_stack_get(stack: Slice[u32], slot: u32) -> GsHold:
+	facets no_gc
+	certify no_alloc
+	let i=1+slot*9
+	let terms=GsSpan(first: stack[i+4], count: stack[i+5])
+	let shape=GsShape(terms:, excluded: stack[i+6], fell: stack[i+7])
+	return GsHold(row: stack[i], mutable: stack[i+1], live: stack[i+2], at: stack[i+3], shape:, via: stack[i+8])
+
+fn gs_stack_set(edit stack: Slice[u32], slot: u32, h: GsHold) -> bool:
+	facets no_gc
+	certify no_alloc
+	let i=1+slot*9
+	stack[i]=h.row
+	stack[i+1]=h.mutable
+	stack[i+2]=h.live
+	stack[i+3]=h.at
+	stack[i+4]=h.shape.terms.first
+	stack[i+5]=h.shape.terms.count
+	stack[i+6]=h.shape.excluded
+	stack[i+7]=h.shape.fell
+	stack[i+8]=h.via
+	return true
+
+fn gs_stack_push(edit stack: Slice[u32], h: GsHold) -> bool:
+	facets no_gc
+	certify no_alloc
+	if stack.len==0: return false
+	let n=stack[0]
+	if n>=(stack.len-1)/9: return false
+	let stored=gs_stack_set(edit stack:, slot: n, h:)
+	stack[0]=n+1
+	return stored
+
+fn gs_terms_push(edit terms: Slice[u32], value: u32) -> bool:
+	facets no_gc
+	certify no_alloc
+	if terms.len==0: return false
+	let n=terms[0]
+	if n>=terms.len-1: return false
+	terms[n+1]=value
+	terms[0]=n+1
+	return true
+
+// The low word names a stable stack slot. The high word says what the
+// caller must do. A presence loan lasts only for one requested test.
+// 0 acquired/found, 1 clash, 2 probe incoming shape, 3 probe prior shape,
+// 4 writer probe, 5 writer absent, 6 invalid or full. Never publish a
+// pending hold. A failed acquisition rolls back its term suffix.
+const GS_HOLD_ERROR: u64=25769803776
+const GS_NO_WRITER: u64=21474836480
+
+fn gs_shape_disjoint(terms: Slice[u32], a, b: GsShape) -> bool:
+	facets no_gc, fuel
+	certify no_alloc
+	let na=a.terms.count
+	let nb=b.terms.count
+	for i in 0..<na:
+		let column=terms[1+a.terms.first+i]
+		for j in 0..<nb:
+			if terms[1+b.terms.first+j]!=column: continue
+			if ((a.excluded>>i)&1)!=((b.excluded>>j)&1): return true
+	return false
+
+fn gs_truncate(edit terms: Slice[u32], n: u32) -> bool:
+	facets no_gc, fuel
+	if terms[0]>n: terms[0]=n
+	return true
+
+fn gs_holds_release(edit stack: Slice[u32], edit terms: Slice[u32], slot: u32) -> u32:
+	facets no_gc, fuel
+	certify no_alloc
+	if slot>=stack[0]: return GS_NONE
+	var h=gs_stack_get(stack:, slot: slot)
+	if h.live==0: return GS_NONE
+	h.live=0
+	let stored=gs_stack_set(edit stack:, slot: slot, h: h)
+	while stack[0]!=0:
+		let last=gs_stack_get(stack:, slot: stack[0]-1)
+		if last.live!=0: break
+		let trim=gs_truncate(edit terms:, n: last.shape.terms.first)
+		stack[0]-=1
+	return stack[0]
+
+fn gs_lends(h: GsHold) -> bool:
+	return h.mutable!=0 and h.row==GS_NONE and h.shape.terms.count==0
+
+// A faulted acquire first searches normally and discards the result,
+// then checks again for mandatory whole-column exclusions. Both searches
+// perform their presence reads in order, including the failed probes.
+fn gs_scan(edit stack: Slice[u32], edit terms: Slice[u32], start, phase, answer: u32) -> u64:
+	facets no_gc, fuel
+	if stack[0]==0 or start>=stack[0]: return GS_HOLD_ERROR
+	let end=stack[0]-1
+	var incoming=gs_stack_get(stack:, slot: end)
+	if incoming.live!=2: return GS_HOLD_ERROR
+	var pass=phase
+	var slot=start
+	var response=answer
+	while slot<=end:
+		if slot==end:
+			if pass==1:
+				slot=0
+				pass=2
+				continue
+			incoming.live=1
+			let stored=gs_stack_set(edit stack:, slot: end, h: incoming)
+			return as_u64(end)
+		let held=gs_stack_get(stack:, slot: slot)
+		var clash=false
+		if held.live!=0 and (incoming.mutable!=0 or held.mutable!=0):
+			if incoming.row==GS_NONE and held.row==GS_NONE:
+				clash=not gs_shape_disjoint(terms:, a: incoming.shape, b: held.shape)
+			else if incoming.row!=GS_NONE and held.row!=GS_NONE:
+				clash=incoming.row==held.row
+			else:
+				if response==0:
+					var request: u32=2
+					if held.row==GS_NONE: request=3
+					return (as_u64(request+pass*8)<<32)|as_u64(slot)
+				clash=response==2
+		response=0
+		if clash:
+			if pass==1:
+				slot=0
+				pass=2
+				continue
+			if pass==0 or gs_lends(held) or gs_lends(incoming):
+				let rollback=gs_holds_release(edit stack:, edit terms:, slot: end)
+				return 4294967296|as_u64(slot)
+		slot+=1
+	return GS_HOLD_ERROR
+
+fn gs_holds_acquire(edit stack: Slice[u32], edit terms: Slice[u32], row: u32, mutable, check: bool, columns: Slice[u32], excluded, fell: u32) -> u64:
+	facets no_gc, fuel
+	let n=columns.len
+	if n>GS_TERMS+GS_FILTERS: return GS_HOLD_ERROR
+	if stack[0]>0:
+		let top=gs_stack_get(stack:, slot: stack[0]-1)
+		if top.live==2: return GS_HOLD_ERROR
+	let first=terms[0]
+	let start=stack[0]
+	for i in 0..<n:
+		if not gs_terms_push(edit terms:, value: columns[i]):
+			let reset=gs_truncate(edit terms:, n: first)
+			return GS_HOLD_ERROR
+	let shape=GsShape(terms: GsSpan(first:, count: n), excluded:, fell:)
+	var writes: u32=0
+	if mutable: writes=1
+	// at and via are host metadata tokens in the same stable slot.
+	let pending=GsHold(row:, mutable: writes, live: 2, at: start, shape:, via: start)
+	if not gs_stack_push(edit stack:, h: pending):
+		let reset=gs_truncate(edit terms:, n: first)
+		return GS_HOLD_ERROR
+	var phase: u32=0
+	if not check: phase=1
+	return gs_scan(edit stack:, edit terms:, start: 0, phase:, answer: 0)
+
+fn gs_holds_writer(stack: Slice[u32], row, before: u32) -> u64:
+	facets no_gc, fuel
+	var cursor=before
+	if cursor>stack[0]: cursor=stack[0]
+	while cursor!=0:
+		cursor-=1
+		let h=gs_stack_get(stack:, slot: cursor)
+		if h.live!=1 or h.mutable==0: continue
+		if h.row==row: return as_u64(cursor)
+		if h.row==GS_NONE: return 17179869184|as_u64(cursor)
+	return GS_NO_WRITER
+
+// Resolver states match the order of Column.has probes. Result 0 rejects,
+// 1 accepts, 2 requests the primary bit, 3 requests its fallback.
+// The upper bits name the next term or zero on either terminal state.
+fn gs_shape_next(n, excluded, fell, request, answer: u32) -> u32:
+	if n>10: return 0
+	if request==0:
+		if n==0: return 1
+		return 2
+	let i=request>>2
+	if i>=n: return 0
+	if (request&3)==2 and answer==0 and ((fell>>i)&1)!=0: return request+1
+	if answer==((excluded>>i)&1): return 0
+	if i+1==n: return 1
+	return ((i+1)<<2)|2

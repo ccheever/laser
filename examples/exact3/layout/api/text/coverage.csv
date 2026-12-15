@@ -1,4 +1,4 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-layout/api/src/lines.rs,579,src,complete,3,lines.lsrk index.lsrk intern.lsrk,Bounded hashing and lookup. Readers and release intents. Cache dispatch.
-layout/api/src/shaper.rs,461,src,complete,3,paragraph.lsrk debug.lsrk shaper.lsrk vendor/base/text.lsrk,Paragraph COW and Debug. Shaper protocols and deterministic provider. Rust adapter preserves external provider callbacks.
-layout/api/tests/line_records.rs,233,test,replayed,3,oracle/records.lsrk oracle/replay.py,Four cases including foreign arena. Canonical bytes read by a test-only K consumer.
+layout/api/src/lines.rs,578,src,complete,3,lines.lsrk index.lsrk intern.lsrk,Bounded hashing and lookup. Readers and release intents. Cache dispatch.
+layout/api/src/shaper.rs,460,src,complete,3,paragraph.lsrk debug.lsrk shaper.lsrk vendor/base/text.lsrk,Paragraph COW and Debug. Shaper protocols and deterministic provider. Rust adapter preserves external provider callbacks.
+layout/api/tests/line_records.rs,232,test,replayed,3,oracle/records.lsrk oracle/replay.py,Four cases including foreign arena. Canonical bytes read by a test-only K consumer.

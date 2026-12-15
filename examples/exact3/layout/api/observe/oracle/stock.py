@@ -4,12 +4,13 @@ def stock():
     w=workspace('stock')
     cmd=['cargo','build','--offline','--locked','-p','exact-layout','--message-format=json']
     log=run(*cmd,cwd=w,env=dict(os.environ,CARGO_TARGET_DIR=str(OUT/'build-stock')))
-    libs=[Path(f) for line in log.splitlines() if line.startswith('{')
-          for item in [json.loads(line)] if item.get('target',{}).get('name')=='exact_layout'
+    artifacts=[json.loads(line) for line in log.splitlines() if line.startswith('{')]
+    artifacts=[x for x in artifacts if x.get('reason')=='compiler-artifact']
+    libs=[Path(f) for item in artifacts if item['target']['name']=='exact_layout'
           for f in item.get('filenames',[]) if f.endswith('.rlib')]
     lib,=libs
-    paths={Path(f).parent for line in log.splitlines() if line.startswith('{')
-           for f in json.loads(line).get('filenames',[]) if f.endswith('.rlib')}
+    paths={Path(f).parent for item in artifacts
+           for f in item.get('filenames',[]) if f.endswith('.rlib')}
     run('rustc','--edition=2024',ROOT/'oracle/public.rs','--extern',f'exact_layout={lib}',
         *(f'-Ldependency={p}' for p in sorted(paths)),'-o','public')
     answer=run(OUT/'public').encode()

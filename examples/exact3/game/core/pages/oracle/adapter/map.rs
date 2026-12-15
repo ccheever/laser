@@ -16,6 +16,8 @@ pub(crate) type PagedOps = (u64, PagedHash, PagedDiff, PagedCheck);
 type PagedCheck = fn(&Registration) -> Result<(), crate::SimError>;
 pub(crate) type PagedHash = fn(&dyn crate::AnyResource, bool) -> u64;
 use crate::pages_abi::*;
+mod blocks;
+use blocks::Blocks;
 impl Registration {
     pub fn paged<R: PagedResource>(mut self) -> Self {
         let install = gc_pages_hook(R::ID, R::ID, 1, false).unwrap();
@@ -57,7 +59,7 @@ fn check(registration: &Registration) -> Result<(), crate::SimError> {
 pub struct PagedMap<K: Data + Copy + Ord + 'static, V: Data + Copy + 'static> {
     state: GcPagesControl,
     index: Index<K>,
-    rows: Option<PagedVec<Entry<K, V>>>,
+    rows: Option<Blocks<Entry<K, V>>>,
     unit: Option<V>,
 }
 /// Structural faults retained by the paged map checks.
@@ -97,7 +99,7 @@ impl<K: Data + Copy + Ord + 'static, V: Data + Copy + 'static> PartialEq for Pag
         match gc_pages_equivalence(self.state, self.len() as u32, other.len() as u32).unwrap() {
             0 => false,
             2 => self.rows == other.rows,
-            _ => self.first_changed(other).is_none(),
+            _ => self.walk_changes(other, |_| {}).is_none(),
         }
     }
 }
@@ -108,14 +110,14 @@ impl<K: Data + Copy + Ord + 'static, V: Data + Copy + 'static> PagedMap<K, V> {
         Self {
             state,
             index: Index::new(),
-            rows: gc_pages_uses_rows(state).unwrap().then(PagedVec::keyed),
+            rows: gc_pages_uses_rows(state).unwrap().then(Blocks::keyed),
             unit: None,
         }
     }
-    fn rows(&self) -> &PagedVec<Entry<K, V>> {
+    fn rows(&self) -> &Blocks<Entry<K, V>> {
         self.rows.as_ref().unwrap()
     }
-    fn rows_mut(&mut self) -> &mut PagedVec<Entry<K, V>> {
+    fn rows_mut(&mut self) -> &mut Blocks<Entry<K, V>> {
         self.rows.as_mut().unwrap()
     }
     fn at<'a>(&'a self, key: &'a K, slot: u32) -> (&'a K, &'a V) {
@@ -137,15 +139,11 @@ impl<K: Data + Copy + Ord + 'static, V: Data + Copy + 'static> PagedMap<K, V> {
     }
     #[cfg(debug_assertions)]
     pub fn inject(&mut self, fault: MapFault) {
-        use exact_game_store::PagedFault;
         self.state = gc_paged_map_inject(self.state, fault as u32).unwrap();
-        let kind = match gc_pages_store_fault(self.state).unwrap() {
-            1 => PagedFault::IdentityEq,
-            2 => PagedFault::MarkChanges,
-            3 => PagedFault::WalkAll,
-            _ => return,
-        };
-        self.rows_mut().inject(kind)
+        let state = self.state;
+        if gc_pages_store_fault(state).unwrap() != 0 {
+            self.rows_mut().inject(state);
+        }
     }
     #[cfg(debug_assertions)]
     pub fn storage_rows(&self) -> u32 {
@@ -187,7 +185,7 @@ impl<K: Data + Copy + Ord + 'static, V: Data + Copy + 'static> PagedMap<K, V> {
         mut accept: Option<&mut dyn FnMut(&K) -> bool>,
     ) -> (bool, Option<(K, V)>) {
         let mut t =
-            gc_pages_begin(self.state, op, self.rows.as_ref().map_or(0, PagedVec::len)).unwrap();
+            gc_pages_begin(self.state, op, self.rows.as_ref().map_or(0, Blocks::len)).unwrap();
         let mut old = None;
         let mut moved = None;
         loop {
@@ -204,7 +202,7 @@ impl<K: Data + Copy + Ord + 'static, V: Data + Copy + 'static> PagedMap<K, V> {
                 }
                 2 => {
                     value = Some(init.take().unwrap()());
-                    slot = self.rows.as_ref().map_or(0, PagedVec::len)
+                    slot = self.rows.as_ref().map_or(0, Blocks::len)
                 }
                 3 => {
                     if let Some(i) = self.index.insert_if_absent(key.unwrap(), t.slot) {
@@ -360,12 +358,13 @@ impl<K: Data + Copy + Ord + 'static, V: Data + Copy + 'static> PagedMap<K, V> {
     }
     fn entries(&self, from: Option<&K>) -> impl Iterator<Item = (&K, &V)> {
         self.check();
+        let plan = gc_pages_range_plan(self.state, from.is_some()).unwrap();
         self.index
-            .range(from, self.fault_is(9))
+            .range(from.filter(|_| plan.bound != 0), plan.reseek != 0)
             .map(|(k, i)| self.at(k, i))
     }
     pub fn range(&self, from: &K) -> impl Iterator<Item = (&K, &V)> + '_ {
-        self.entries((!self.fault_is(8)).then_some(from))
+        self.entries(Some(from))
     }
     pub fn digest(&self, cached: bool) -> u64 {
         self.check();
@@ -383,7 +382,15 @@ impl<K: Data + Copy + Ord + 'static, V: Data + Copy + 'static> PagedMap<K, V> {
             gc_pages_entry_digest(bytes.as_bytes()).unwrap()
         })
     }
-    pub fn changes(&self, before: &Self, mut visit: impl FnMut(K)) {
+    pub fn changes(&self, before: &Self, visit: impl FnMut(K)) {
+        self.walk_changes(before, visit);
+    }
+    fn walk_changes(
+        &self,
+        before: &Self,
+        mut visit: impl FnMut(K),
+    ) -> Option<(K, GcPagesObservation)> {
+        let mut first = None;
         self.check();
         before.check();
         let (mut a, mut b) = (Writer::new(), Writer::new());
@@ -394,65 +401,86 @@ impl<K: Data + Copy + Ord + 'static, V: Data + Copy + 'static> PagedMap<K, V> {
             b.clear();
             now.encode(&mut a);
             was.encode(&mut b);
-            match gc_pages_notify(self.state, a.as_bytes(), b.as_bytes(), now.is_some()).unwrap() {
-                0 => (),
-                1 => visit(now.unwrap().key),
-                2 => visit(was.unwrap().key),
+            let reply = gc_pages_observe(
+                self.state,
+                a.as_bytes(),
+                b.as_bytes(),
+                now.is_some(),
+                was.is_some(),
+                first.is_some(),
+            )
+            .unwrap();
+            let key = match reply.visit {
+                0 => return,
+                1 => now.unwrap().key,
+                2 => was.unwrap().key,
                 _ => unreachable!(),
+            };
+            if reply.left != 0 {
+                first = Some((key, reply));
             }
+            visit(key);
         };
-        if gc_pages_uses_rows(self.state).unwrap() {
-            let mut candidates = Index::new();
-            self.rows().changes(before.rows(), |i| {
-                for row in [self.rows().get(i), before.rows().get(i)]
-                    .into_iter()
-                    .flatten()
-                {
-                    candidates.insert_if_absent(row.key, 0);
+        let stream = gc_pages_diff_stream(
+            self.state,
+            before.state,
+            self.depth() as u32,
+            before.depth() as u32,
+        )
+        .unwrap();
+        match stream {
+            1 => {
+                let mut candidates = Index::new();
+                self.rows().changes(before.rows(), |i| {
+                    let mut request = 1;
+                    let mut row = None;
+                    while request != 0 {
+                        match request {
+                            1 => row = self.rows().get(i),
+                            2 => row = before.rows().get(i),
+                            3 | 4 => {
+                                candidates.insert_if_absent(row.take().unwrap().key, 0);
+                            }
+                            _ => unreachable!(),
+                        }
+                        request = gc_pages_borrow_key(request, row.is_some()).unwrap();
+                    }
+                });
+                for (key, _) in candidates.range(None, false) {
+                    compare(self.stored(key), before.stored(key))
                 }
-            });
-            for (key, _) in candidates.range(None, false) {
-                compare(self.stored(key), before.stored(key))
             }
-        } else {
-            let skip =
-                gc_pages_skip(self.state, self.depth() as u32, before.depth() as u32).unwrap();
-            self.index.changes(&before.index, skip, &mut |now, was| {
-                compare(
-                    now.map(|key| Entry {
-                        key,
-                        value: self.unit.unwrap(),
-                    }),
-                    was.map(|key| Entry {
-                        key,
-                        value: before.unit.unwrap(),
-                    }),
-                )
-            });
+            2 | 3 => {
+                let skip = stream == 2;
+                self.index.changes(&before.index, skip, &mut |now, was| {
+                    compare(
+                        now.map(|key| Entry {
+                            key,
+                            value: self.unit.unwrap(),
+                        }),
+                        was.map(|key| Entry {
+                            key,
+                            value: before.unit.unwrap(),
+                        }),
+                    )
+                });
+            }
+            _ => unreachable!(),
         }
-    }
-    fn first_changed(&self, other: &Self) -> Option<K> {
-        let mut first = None;
-        self.changes(other, |key| {
-            if gc_pages_first(if first.is_some() { 0 } else { u32::MAX }, 1).unwrap() == 1 {
-                first = Some(key)
-            }
-        });
         first
     }
     pub fn first_difference(&self, other: &Self, field: Vec<u32>) -> Option<PagedDifference> {
-        let key = self.first_changed(other)?;
+        let (key, reply) = self.walk_changes(other, |_| {})?;
         let (a, b) = (self.stored(&key), other.stored(&key));
+        let source = |side| match side {
+            1 => &a.as_ref().unwrap().key,
+            2 => &b.as_ref().unwrap().key,
+            _ => unreachable!(),
+        };
         Some(PagedDifference::keyed(
             field,
-            (
-                a.as_ref().map_or(&key, |e| &e.key),
-                a.as_ref().map(|e| &e.value),
-            ),
-            (
-                b.as_ref().map_or(&key, |e| &e.key),
-                b.as_ref().map(|e| &e.value),
-            ),
+            (source(reply.left), a.as_ref().map(|e| &e.value)),
+            (source(reply.right), b.as_ref().map(|e| &e.value)),
         ))
     }
     pub fn depth(&self) -> usize {
@@ -560,11 +588,9 @@ impl<K: Data + Copy + Ord + 'static, V: Data + Copy + 'static> Data for PagedMap
     }
 }
 impl<K: Data + Copy + Ord + 'static, V: Data + Copy + 'static> SavedField for PagedMap<K, V> {
-    const INLINE: bool = false;
+    const INLINE: bool = MAP_INLINE;
 }
-pub(crate) const MAP_ID: u64 = crate::data::fnv1a(b"exact.paged.map");
-const ENTRY_ID: u64 = crate::data::fnv1a(b"exact.paged.entry");
-pub(crate) const SHARED_IDS: [u64; 2] = [MAP_ID, ENTRY_ID];
+include!(env!("PAGES_CONSTANTS"));
 #[derive(Clone, Copy)]
 struct Entry<K, V> {
     key: K,

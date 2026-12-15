@@ -12,10 +12,10 @@ pub fn test_vl_values_refusal() -> bool:
 	facets no_gc, fuel
 	var h: FixedArray[u32, 82]=fixed_new()
 	h[1]=82
-	h[80]=1
-	h[81]=0
+	h[80]=0
+	h[32]=99
 	let v=vl_values(edit h: h.as_mut_slice(), xs: 80)
-	return h[2]==1 and v==0 and h[32]==0
+	return h[2]==1 and v==0 and h[32]==99
 
 pub fn test_vl_switch_sharing() -> bool:
 	facets no_gc, fuel
@@ -27,3 +27,162 @@ pub fn test_vl_switch_sharing() -> bool:
 	let shared=vl_leaf(edit h: h.as_mut_slice(), tag: 5, x: 7)
 	let again=vl_leaf(edit h: h.as_mut_slice(), tag: 5, x: 7)
 	return first!=shared and shared==again and h[5]==2
+
+// A failure at each allocation stage must stop before the next stage.
+fn vl_probe_body(cursor: u32, decode: bool) -> bool:
+	facets no_gc, fuel
+	var h: FixedArray[u32, 512]=fixed_new()
+	var d: FixedArray[u8, 128]=fixed_new()
+	h[1]=cursor
+	h[65]=1
+	h[81]=82
+	h[82]=4
+	let n=vl_body(t: b"", edit h: h.as_mut_slice(), edit d: d.as_mut_slice(), pos: 0, src: 80, row: 88, action: false)
+	if n!=4294967295 or h[2]!=1: return false
+	if cursor==450: return h[1]==cursor
+	return (h[16]!=0)==decode
+
+pub fn test_vl_body_stages() -> bool:
+	facets no_gc, fuel
+	return vl_probe_body(cursor: 450, decode: false) and vl_probe_body(cursor: 255, decode: false) and vl_probe_body(cursor: 215, decode: true)
+
+pub fn test_vl_prior_ast_error() -> bool:
+	facets no_gc, fuel
+	var h: FixedArray[u32, 640]=fixed_new()
+	var d: FixedArray[u8, 128]=fixed_new()
+	h[1]=96
+	h[65]=1
+	h[81]=82
+	h[82]=16
+	let n=vl_body(t: b"", edit h: h.as_mut_slice(), edit d: d.as_mut_slice(), pos: 0, src: 80, row: 88, action: false)
+	return n<128 and d[0]==2 and h[16]==0
+
+pub fn test_vl_missing_entries() -> bool:
+	facets no_gc, fuel
+	var h: FixedArray[u32, 640]=fixed_new()
+	var d: FixedArray[u8, 128]=fixed_new()
+	var t: FixedArray[u8, 352]=fixed_new()
+	let a=vl_word(edit d: t.as_mut_slice(), pos: 0, x: 88)
+	let b=vl_word(edit d: t.as_mut_slice(), pos: 252, x: 352)
+	let c=vl_word(edit d: t.as_mut_slice(), pos: 292, x: 80)
+	let e=vl_word(edit d: t.as_mut_slice(), pos: 320, x: 1)
+	let f=vl_word(edit d: t.as_mut_slice(), pos: 324, x: 82)
+	return vl_run(t: t.as_slice(), edit h: h.as_mut_slice(), edit d: d.as_mut_slice())==0
+
+fn vl_probe_refs(cursor: u32) -> bool:
+	facets no_gc, fuel
+	var h: FixedArray[u32, 100]=fixed_new()
+	h[1]=cursor
+	h[4]=1
+	h[80]=1
+	h[81]=2
+	if cursor==100:
+		h[6]=84
+		h[88]=2
+	let a=vl_refs(edit h: h.as_mut_slice(), ids: 80)
+	return h[2]==1 and a==0
+
+pub fn test_vl_ref_refusal() -> bool:
+	facets no_gc, fuel
+	return vl_probe_refs(100) and vl_probe_refs(98)
+
+pub fn test_vl_unshared_bad_child() -> bool:
+	facets no_gc, fuel
+	var h: FixedArray[u32, 512]=fixed_new()
+	var d: FixedArray[u8, 128]=fixed_new()
+	h[1]=100
+	h[66]=80
+	h[80]=1
+	h[81]=82
+	h[83]=86
+	h[86]=9
+	h[89]=90
+	h[90]=1
+	h[91]=99
+	let n=vl_arena(edit h: h.as_mut_slice(), edit d: d.as_mut_slice())
+	return n==4294967294 and h[7]==0
+
+pub fn test_vl_resume_and_read() -> bool:
+	facets no_gc, fuel
+	var h: FixedArray[u32, 800]=fixed_new()
+	var d: FixedArray[u8, 128]=fixed_new()
+	h[1]=100
+	h[65]=1
+	h[66]=80
+	h[80]=1
+	h[81]=82
+	h[83]=86
+	h[86]=4
+	let n=vl_arena(edit h: h.as_mut_slice(), edit d: d.as_mut_slice())
+	if n!=28: return false
+	h[67]=h[5]
+	h[82]=4
+	h[83]=0
+	let size=vl_arena(edit h: h.as_mut_slice(), edit d: d.as_mut_slice())
+	return size==12 and h[7]==1 and d[0]==0
+
+pub fn test_vl_store_limits() -> bool:
+	facets no_gc, fuel
+	var h: FixedArray[u32, 80]=fixed_new()
+	var t: FixedArray[u8, 320]=fixed_new()
+	let a=vl_word(edit d: t.as_mut_slice(), pos: 0, x: 80)
+	let b=vl_word(edit d: t.as_mut_slice(), pos: 252, x: 320)
+	if not vl_load(t: t.as_slice(), edit h: h.as_mut_slice()): return false
+	let bad=vl_cat(edit h: h.as_mut_slice(), a: 0, b: 0)
+	return bad==0 and h[2]==1 and h[1]==80
+
+pub fn test_vl_order_and_equality() -> bool:
+	facets no_gc, fuel
+	var h: FixedArray[u32, 128]=fixed_new()
+	h[1]=80
+	let a=vl_str(edit h: h.as_mut_slice(), t: b"a")
+	// The next cell after a is not part of the name.
+	h[a+2]=122
+	h[110]=2
+	h[111]=97
+	h[112]=97
+	h[114]=2
+	h[115]=97
+	h[116]=98
+	if not vl_eq(h: h.as_slice(), a:, b: a): return false
+	if vl_eq(h: h.as_slice(), a:, b: 110): return false
+	if vl_less(h: h.as_slice(), a: 110, b: a): return false
+	return vl_less(h: h.as_slice(), a: 110, b: 114) and not vl_less(h: h.as_slice(), a: 114, b: 110)
+
+pub fn test_vl_output_limits() -> bool:
+	facets no_gc, fuel
+	var h: FixedArray[u32, 8]=fixed_new()
+	var d: FixedArray[u8, 6]=fixed_new()
+	h[1]=2
+	h[2]=65
+	h[3]=66
+	if vl_word(edit d: d.as_mut_slice(), pos: 3, x: 1)!=4294967295: return false
+	if vl_text(h: h.as_slice(), edit d: d.as_mut_slice(), pos: 1, a: 1)!=4294967295: return false
+	let n=vl_text(h: h.as_slice(), edit d: d.as_mut_slice(), pos: 0, a: 1)
+	return n==6 and d[4]==65 and d[5]==66
+
+pub fn test_vl_instruction_space() -> bool:
+	facets no_gc, fuel
+	var h: FixedArray[u32, 100]=fixed_new()
+	h[1]=96
+	let n=vl_decode(edit h: h.as_mut_slice(), data: b"(")
+	return n==0 and h[2]==1 and h[32]==0 and h[33]==0
+
+pub fn test_vl_vm_guards() -> bool:
+	facets no_gc, fuel
+	var h: FixedArray[u32, 200]=fixed_new()
+	h[1]=96
+	h[13]=80
+	h[80]=2
+	h[81]=7
+	h[82]=3
+	if vl_allowed(h: h.as_slice(), slot: 2): return false
+	h[15]=1
+	h[14]=84
+	h[84]=90
+	h[87]=34
+	h[88]=3
+	let v=vl_step(edit h: h.as_mut_slice(), i: 86, pc: 0)
+	if h[15]!=1 or h[14]!=0: return false
+	let xs=vl_pop_n(edit h: h.as_mut_slice(), n: 1)
+	return xs==0 and h[3]!=0

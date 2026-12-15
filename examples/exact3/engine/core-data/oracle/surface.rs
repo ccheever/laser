@@ -5,9 +5,9 @@ fn tables(plan: &Plan) -> (Vec<u32>, Vec<u32>, Vec<u8>) {
     let mut offsets = std::collections::BTreeMap::new();
     let mut name = |id: exact_plan::StrId| {
         *offsets.entry(id.0).or_insert_with(|| {
-            let at = names.len() as u32;
+            let at = u32::try_from(names.len()).unwrap();
             let text = plan.str(id);
-            names.extend((text.len() as u32).to_le_bytes());
+            names.extend((u32::try_from(text.len()).unwrap()).to_le_bytes());
             names.extend(text.as_bytes());
             at
         })
@@ -19,7 +19,7 @@ fn tables(plan: &Plan) -> (Vec<u32>, Vec<u32>, Vec<u8>) {
             t.elem.map_or(u32::MAX, |e| e.0),
             t.fields.start,
             t.fields.len,
-            plan.list_maximum(TypesId(i as u32)).map_or(0, |v| v.get()),
+            plan.list_maximum(TypesId(u32::try_from(i).unwrap())).map_or(0, |v| v.get()),
         ]);
     }
     for f in &plan.fields {
@@ -120,11 +120,11 @@ fn selectors(){
     let r=&p.resources[0];
     let code=p.code(p.arg(r.args.iter().next().unwrap()).expr);
     let index=u32::from_le_bytes(code[1..5].try_into().unwrap()) as usize;
-    let selectors=[names.len() as u32,r.each.len,r.args.len,0,code.len() as u32,r.ty.0];
+    let selectors=[u32::try_from(names.len()).unwrap(),r.each.len,r.args.len,0,u32::try_from(code.len()).unwrap(),r.ty.0];
     names.extend(12u32.to_le_bytes());
     names.extend(b"exactSurface");
     let mut strings=vec![0u32;index+1];
-    strings[index]=names.len() as u32;
+    strings[index]=u32::try_from(names.len()).unwrap();
     names.extend(4u32.to_le_bytes());
     names.extend(b"host");
     let init=array("types",&types)+&array("fields",&fields)+&array("selectors",&selectors)+&array("strings",&strings);

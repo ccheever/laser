@@ -12,6 +12,9 @@ and [the game study](../../../../llp/0040.001-game-workspace.research.md#scope-a
 The brief excludes other agents, reviewers and remote work. Astra 6.3, Fable
 and Neon seats remain open. All assessments here are the author's.
 
+The first handoff records the earlier experiment. See [Update 2](#update-2-audit)
+for the subsequent work and the final section for the current decision.
+
 ## Timing rule
 
 Clock workload, 500,000 readings of a 60 Hz cap-four clock per sample with
@@ -231,9 +234,9 @@ check all five checksums. Repeat contact, pixel, wheel and settings pairs
 on the final sources. These are baselines while other builds share the
 machine. No change in adoption policy.
 
-## Final paired observations
+## First handoff measurements
 
-[observed] On the final K source, Apple silicon, release K with Lean and
+[observed] On the first handoff source, Apple silicon, release K with Lean and
 optimized rustc 1.100.1, every pair matched checksums. Values below are the
 median and third through thirteenth order statistics of 15 paired time changes.
 Positive means slower. The last column repeats the shipping Rust program.
@@ -267,7 +270,7 @@ mutable simulation internals. A portable owned list is still a requirement
 for replacing the persistent host vectors. A native-only arena cannot
 substitute for the target-independent session.
 
-## Remaining ownership
+## First handoff ownership
 
 [observed] The [core ledger](../core/coverage.csv) still lists Sim, View,
 Looks, Content, publish, save and around as untouched at ff3c572c6.
@@ -296,7 +299,7 @@ three-arm harness covers extracted inputs, no-space and misuse probes and
 seeded faults. It cannot establish full-crate equivalence. Stand-ins are
 confined to probes and the projections named above.
 
-## Handoff
+## First handoff
 
 [observed] Final check on Exact3 fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f
 and the environment's dc92ac9bdf9c69cb80b57c2959c232341494323a compiler
@@ -381,3 +384,235 @@ all four methods on a recording renderer and without a renderer, checks
 the payload passed through and captures messages including the panic.
 The first mutation sample found that a tiny destination made a spurious
 message invisible. Retest absent and invalid tags with ample room.
+
+## Rebuilding a device
+
+The page method and its native companion share one K transition record.
+A stale generation emits no renderer request. A native refusal skips all
+normal publication. The early-commit fault is observable even on failure.
+The original Rust transaction drives a renderer and view fixture in 60
+cases with zero, one or three views. The K replay checks request tags,
+generation arguments, target indices, clearing, invalidation, the optional
+forget request and arrival gate. The wider Session still owns its call
+boundary, renderer and seats.
+
+## Control data
+
+The session now uses the shared K data digest for binding rows. The host
+lends strings and input objects. K owns control identity, connection
+indices, press state, contact replay phase, hub query selection, resume
+validation, normalized negative zero and shape packing. Rust checks
+ordinary payload equality for the foreign pointer and input types.
+The collision test uses a pad number that is also a view number. Their
+namespaces are separate. The Rust test adapter preserves its public
+enums and converts them at the call boundary.
+
+## Wheel travel
+
+A native reading is normalized in K before the first write. Two-word
+factor keys select expansion slots. The owner lends storage per slot and
+per axis. K folds scaled, native and distance-change terms in order,
+selects admission, step, lock and capture effects and consumes the
+source tables on flush. The bridge grows expansion loans for a worst
+case of five new words per input term. Its capacity cost warrants a
+separate integrated measurement. Rust samples include extreme distances
+and signed zero. A fault that classified every remainder as a step
+produced a timeout in the first sample. Each input reduced by fmod
+contributes less than one step, so the replacement loop budgets one
+subtraction per input plus a final read. The private test also sums five
+near-whole remainders.
+
+## Delivery readers
+
+The reader token pairs an owner with an index. K decides subscription,
+delivery number, history transitions, replacement and retained entry
+order, eligibility for early cues, checkpoint requests and acknowledgements.
+A provider lends the lifetime, simulation, checkpoint and opaque Outbound
+payloads. The host executes the supplied Keep predicate and the reader
+callback. K rejects an out-of-range subscription. The seeded unowned path
+retains the Rust bounds panic. An injected nonshrinking search in the first
+sample ran indefinitely. The new search halves a u32 interval at most 32
+times, including the full range with no spare sentinel.
+
+## Publications
+
+The vendored core looks name table owns sorted UTF-8 keys, positions
+and exact comparison and move counts. K chooses overwrite, insertion,
+swap removal and reindexing. It advances a reset scan only after a
+retained name and publishes the serial after callbacks. Rust lends the
+Looks iterators and Publish handles. A Rust fixture exercises the original
+accept and retained methods across 40 combinations. The unchanged reader
+work and seeded regression tests pass in the mixed workspace.
+
+## Origin
+
+K walks a bounded little-endian argument or save table with one leased
+row. The original Reader supplies 90 cases including short keys, short
+lengths, empty payloads, the maximum key and trailing arguments. K drives
+the content, decode, construction, inspection, save and load requests.
+The registry and typed game function addresses live in the host adapter.
+The provider implements actual Content.add, Sim calls and typed argument
+decoding. Whole-world inspection and decoding remain upstream costs.
+
+## Tape
+
+K chooses contact release order, retry position, admission destination,
+deferred and grouped tick effects and install, reattach, suspend and
+detach transitions. Tape callbacks and borrowed game, renderer and
+device handles stay with their providers. A fallible fixture records the
+original Rust tape and untape methods with a prior recorder, factory
+failure, failed reattachment, supplied inputs, blindness and poisoning.
+The failed reattachment must win over the earlier construction error.
+
+## Live operations
+
+Clock and advance drive both split and combined turns. K gives the
+resume callback priority, checks draw and report phases, preserves the
+arrival gate and issues a wall-clock sample request only for the debug
+fault. The renderer owns the opaque frame and view loans. The original
+frame and report checks run over 160 cases, including NaN, signed zero
+and an adjacent value above 1. Both advance and live have independent
+copied-tree mutation runs. K uses a typed single-precision denominator
+for the clock conversion. A mismatched argument label failed LSR0109
+and was corrected before any run was accepted.
+
+## Report ordering and bytes
+
+[observed] The report adapter lends eight u32 words per input, an order
+and merge buffer, six u64 words per tree slot, a two-word result per tint
+and a packed u64 depth plane. That is 128 bytes per seen object plus eight
+per pixel, before the host objects, Vec headers and encoding buffers.
+The seen objects move by stable token. K orders by overlay then signed
+layer, adds binary32 perimeters and counts painted pixels, including the
+initial transparent colour when present. It owns both colour indexes,
+including the deliberately quadratic sorted-vector seed. The shared
+game/data modules supply the stable merge and normal ordered index.
+The adapter still materializes the renderer records and their output
+buffers. Returning a nonzero byte count is the publication point.
+
+[observed] Four compact Rust fixtures compare the full order, table,
+native JSON bytes and binary bytes on optimized native, sanitizers and
+Pilot. They include duplicate tints, tied layers, signs, a transparent
+background, the exponent boundaries, subnormals and non-finite values.
+K uses base snapshot 004 for shortest decimal digits, then implements
+rectangle Debug notation and Display notation for the other fields.
+The formatter uses 350 bytes of local digit storage and the shared
+arithmetic has fixed 120-word and 144-word scratch arrays. The earlier
+20-byte maximum applied before this join. The wasm32 library builds.
+Only the clock runs under Node. Binary report replay runs on the three
+K test arms using Rust's wasm encoder body selected on the native host.
+
+[observed] The first endian negative control produced “mutation survived
+or failed to compile” and “4/4 passed”. Every tick was within three of
+u64::MAX, so shifting by 31 also supplied an all-ones high word. A mixed
+0x12345678abcdef01 now separates the encodings. A first attempt to compile
+the oracle used an unsuffixed tint and rustc rejected 0xffaabbff as i32.
+The corrected fixture uses u32.
+
+[observed] The two original tests construct real 1 by 1 renderer reports
+and submit 1,024 and 8,192 descending tints. The seed stops at 1,024.
+The reference readings are in [report-law.json](oracle/report-law.json).
+An exploratory giant-array Pilot replay was stopped after six minutes
+without output. The Pilot copies slice arguments at each call. In line
+with workaround 13 the original full sizes run through the native ABI.
+Both projects use the same per-test bounds of four N log2 N comparisons
+and two N log2 N moves. They must reject the seeded index for moves.
+Internal operation counts depend on the index and are recorded separately.
+
+## Final provider handoff
+
+[observed] The local merge at 57ddbe47c supplied 317 files for the pinned
+snapshots. The queue group added input recording checks. The views group
+added gc_views_pixels, now the normal conversion in gs_side. The fault
+still truncates in session. Upstream input changed quantization, axis,
+event and Hub modules plus the Hub adapter. The integration reruns on a
+new workspace with that provider. No changed provider declarations or
+alternate implementations of its types are in the join.
+
+[observed] Shared records that contain loans, flags, nested records or
+sum tags still need the private join. The native import form works for
+the two plain base records, but the same join must build for wasm32.
+The loader only resolves the exact fields import after checking its
+position and leaves the vendored files intact. The normal K build
+needs no Rust source. No new language syntax is proposed here.
+
+[observed] Remaining local representations are the event and payload
+tokens, projected request state and minimal oracle fixtures. These give
+the pure decisions their inputs. They cannot replace the private
+simulation transaction, a checked resolver for GcLoadFailure.detail,
+or renderer-owned target lifetimes. Core's gc_looks_changes is present.
+A live Sim still has to supply its Looks. The queue, views and saves
+groups have no gc_sim_input, gc_view_new or gc_sim_adopt_save at this
+handoff. The renderer assignments for assets, sync and frame remain
+open. The exact missing call and the unchanged-line estimate for each
+partial file are recorded in the lane's BLOCKERS.md. The mixed tests
+use the Rust providers at these boundaries.
+
+## Current measurements
+
+[observed] The final session join and the input snapshot use the pinned
+378c10b8 compiler and Rust 1.100.1. After two warmups per workload,
+15 rotating paired measurements agreed on their checksums. Positive
+percentages mean more time. The middle value is the median paired time
+change, with the third and thirteenth sorted pairs in parentheses.
+These ranges describe the shared machine during the run. The Rust
+repeat is a second execution of the shipping comparator. The arithmetic
+division reference is specific to the clock.
+
+| Workload and arm | Comparator | Change | Rust repeat |
+|---|---|---|---|
+| [clock](oracle/clock-update2.csv), K | shipping | +28.9% (+12.9 to +86.5%) | -0.8% (-24.6 to +0.9%) |
+| [clock](oracle/clock-update2.csv), K | Rust division | +77.2% (+62.4 to +91.6%) | same shipping control |
+| [clock](oracle/clock-update2.csv), adapter | shipping | +35.5% (+21.5 to +78.4%) | -0.8% (-24.6 to +0.9%) |
+| [clock](oracle/clock-update2.csv), adapter | Rust division | +88.4% (+70.3 to +227.7%) | same shipping control |
+| [moves](oracle/moves-update2.csv), K | shipping | +368.9% (+336.8 to +465.1%) | +1.5% (-12.2 to +21.3%) |
+| [pixels](oracle/moves-update2.csv), K | shipping | -93.4% (-95.1 to -91.2%) | -0.1% (-11.5 to +9.9%) |
+| [travel](oracle/stages-update2.csv), K | shipping | +55.1% (+46.5 to +280.5%) | +1.5% (-21.6 to +117.1%) |
+| [volumes](oracle/stages-update2.csv), K | shipping | -29.7% (-44.7 to +20.7%) | -6.5% (-35.4 to +12.7%) |
+
+[observed] Shipping clock, division clock and the public bridge each
+take 40 bytes. The K clock takes 32. Each InputEvent is 72 bytes.
+Short contact publication lends 1,548 bytes of key, order and optional
+event arrays, excluding padding between locals, live events and call
+frames. More than 16 existing moves can allocate extra storage. The
+original warm-path allocator tests still pass. The wheel stage costs
+184 versus 64 bytes, including capacity and temporary storage. The
+volume stage costs 658 versus 642 bytes of output and payload.
+Checksums cover the operations described in the timing plan. In
+particular, target-size validation remains an unequal-work comparison
+and a volume-only loop cannot price a complete settings restore.
+
+[observed] Report work under the original descending-colour tests follows.
+A seed that moves more than 20,480 slots must be rejected at 1,024.
+
+| Implementation | Tints | Comparisons | Moves | Total |
+|---|---:|---:|---:|---:|
+| Rust | 1,024 | 18,445 | 8,158 | 26,603 |
+| Rust | 8,192 | 196,624 | 65,496 | 262,120 |
+| K | 1,024 | 18,445 | 3,050 | 21,495 |
+| K | 8,192 | 196,624 | 24,548 | 221,172 |
+
+The seed moved 529,908 slots in Rust and
+523,776 in K. Both crossed the refusal threshold.
+All public result comparisons use the original tests. The smaller
+fixtures compare every returned byte.
+
+## Decision
+
+[observed] Fifteen source files are complete. Seven source files and
+two examples are partial. Two test files have full case coverage,
+including the full-size native report law. The 25 other tests and
+helpers remain uncredited for independent replay. The [receipt](evidence.json)
+separates Lean sites, three-arm results, Wasm clock rows, named witnesses,
+sampled faults and unmodified integration counts. All 18 local
+implementation samples are accounted for. One identical source-line
+comparison edit occurs twice in the sample.
+
+[inferred] Keep shipping Rust. The event adapter now drains and
+republishes all selected payloads. Its time and the clock and wheel
+regressions rule out adoption. First measure shared event storage,
+reusable wheel scratch and combined clock calls in the integrated
+system, preserving the order, refusal and allocation tests. Recheck
+the same worlds against equivalent optimized Rust and shipping Rust
+on a quiet machine. The incomplete providers prevent a whole-session
+parity result. These measurements support no language change.

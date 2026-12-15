@@ -246,8 +246,21 @@ static inline uint32_t laser_u64_sub_checked(uint64_t a, uint64_t b, uint64_t *o
     return LASER_OK;
 }
 static inline uint32_t laser_u64_mul_checked(uint64_t a, uint64_t b, uint64_t *out) {
+#if defined(__wasm32__) && defined(LASER_FREESTANDING)
+    /* @ref LLP 0041#exact3-correctness-reports — LLVM lowers the usual
+     * quotient test to __multi3 on Wasm. Two nonzero high halves cannot
+     * fit. Otherwise one cross product is zero and the other plus carry
+     * fits in 64 bits, even with all low bits set. */
+    uint64_t ah = a >> 32, bh = b >> 32;
+    if (ah && bh) return LASER_TRAP_OVERFLOW;
+    uint64_t lo = (uint64_t)(uint32_t)a * (uint32_t)b;
+    uint64_t hi = ah * (uint32_t)b + bh * (uint32_t)a + (lo >> 32);
+    if (hi > UINT32_MAX) return LASER_TRAP_OVERFLOW;
+    *out = (hi << 32) | (uint32_t)lo;
+#else
     if (a != 0u && b > UINT64_MAX / a) return LASER_TRAP_OVERFLOW;
     *out = a * b;
+#endif
     return LASER_OK;
 }
 static inline uint32_t laser_u64_div_checked(uint64_t a, uint64_t b, uint64_t *out) {

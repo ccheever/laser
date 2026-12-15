@@ -1,0 +1,173 @@
+// Catalog input is a counted list of collections followed by sources.
+// Each collection has id, holding, shape, version, prefix length, then
+// counted lists of field quadruples, primary numbers and order pairs.
+fn ca_table(edit h: Slice[u64], spec: Slice[u32], edit cursor: u32, width: u32) -> u32:
+	if cursor>=spec.len: return ca_fail(edit h:, code: CA_LENGTH)
+	let n=spec[cursor]
+	cursor+=1
+	if n>(spec.len-cursor)/width: return ca_fail(edit h:, code: CA_LENGTH)
+	let v=ca_vec(edit h:, n:)
+	if v==0: return 0
+	for i in 0..<n:
+		if width==1:
+			h[v+1+i]=as_u64(spec[cursor])
+		else:
+			let p=ca_alloc(edit h:, n: width)
+			if p==0: return 0
+			for j in 0..<width: h[p+j]=as_u64(spec[cursor+j])
+			if width==4 and (h[p+1]<1 or h[p+1]>6 or h[p+2]>1 or h[p+3]>1): return ca_fail(edit h:, code: CA_TAG)
+			if width==2 and h[p+1]>1: return ca_fail(edit h:, code: CA_TAG)
+			h[v+1+i]=as_u64(p)
+		cursor+=width
+	return v
+
+fn ca_catalog(edit h: Slice[u64], spec: Slice[u32]) -> u32:
+	if spec.len<2: return ca_fail(edit h:, code: CA_LENGTH)
+	var cursor: u32=1
+	let n=spec[0]
+	let cs=ca_vec(edit h:, n:)
+	if cs==0: return 0
+	for i in 0..<n:
+		if spec.len-cursor<5: return ca_fail(edit h:, code: CA_LENGTH)
+		let p=ca_alloc(edit h:, n: 8)
+		if p==0: return 0
+		for j in 0..<4: h[p+j]=as_u64(spec[cursor+j])
+		h[p+7]=as_u64(spec[cursor+4])
+		cursor+=5
+		let fields=ca_table(edit h:, spec:, edit cursor:, width: 4)
+		let primary=ca_table(edit h:, spec:, edit cursor:, width: 1)
+		let order=ca_table(edit h:, spec:, edit cursor:, width: 2)
+		if h[1]!=0: return 0
+		h[p+4]=as_u64(fields)
+		h[p+5]=as_u64(primary)
+		h[p+6]=as_u64(order)
+		h[cs+1+i]=as_u64(p)
+	if cursor>=spec.len: return ca_fail(edit h:, code: CA_LENGTH)
+	let m=spec[cursor]
+	cursor+=1
+	let ss=ca_vec(edit h:, n: m)
+	if ss==0: return 0
+	for i in 0..<m:
+		if cursor>=spec.len: return ca_fail(edit h:, code: CA_LENGTH)
+		let id=spec[cursor]
+		cursor+=1
+		let ids=ca_table(edit h:, spec:, edit cursor:, width: 1)
+		let p=ca_pair(edit h:, a: as_u64(id), b: as_u64(ids))
+		if p==0: return 0
+		h[ss+1+i]=as_u64(p)
+	if cursor!=spec.len: return ca_fail(edit h:, code: CA_TRAILING)
+	return ca_pair(edit h:, a: as_u64(ss), b: as_u64(cs))
+
+fn ca_slot(h: Slice[u64], list, id: u32) -> u32:
+	let n=as_u32(h[list])
+	for i in 0..<n:
+		let p=as_u32(h[list+1+i])
+		if h[p]==as_u64(id): return i
+	return CA_NONE
+
+fn ca_named(h: Slice[u64], list, id: u32) -> u32:
+	let i=ca_slot(h:, list:, id:)
+	if i==CA_NONE: return 0
+	return as_u32(h[list+1+i])
+
+fn ca_has(h: Slice[u64], list, id: u32) -> bool:
+	let n=as_u32(h[list])
+	for i in 0..<n:
+		if h[list+1+i]==as_u64(id): return true
+	return false
+
+fn ca_collection(edit h: Slice[u64], d, id: u32) -> u32:
+	let c=ca_named(h:, list: as_u32(h[d+1]), id:)
+	if c==0: return ca_fail(edit h:, code: CA_COLLECTION)
+	return c
+
+fn ca_bound(edit h: Slice[u64], d, source, id: u32) -> u32:
+	let p=ca_named(h:, list: as_u32(h[d]), id: source)
+	if p==0: return ca_fail(edit h:, code: CA_SOURCE)
+	if not ca_has(h:, list: as_u32(h[p+1]), id:): return ca_fail(edit h:, code: CA_COLLECTION)
+	return ca_collection(edit h:, d:, id:)
+
+fn ca_owner(h: Slice[u64], d, id: u32) -> u32:
+	let ss=as_u32(h[d])
+	let n=as_u32(h[ss])
+	for i in 0..<n:
+		let p=as_u32(h[ss+1+i])
+		if ca_has(h:, list: as_u32(h[p+1]), id:): return p
+	return 0
+
+fn ca_validate_apart(edit h: Slice[u64], c: u32) -> u32:
+	let fields=as_u32(h[c+4])
+	let order=as_u32(h[c+6])
+	let n=as_u32(h[fields])
+	var count: u32=0
+	for i in 0..<n:
+		let p=as_u32(h[fields+1+i])
+		if h[p+3]==0: continue
+		let id=as_u32(h[p])
+		if h[p+1]<5 or ca_has(h:, list: as_u32(h[c+5]), id:) or ca_named(h:, list: order, id:)!=0:
+			return ca_error(edit h:, code: 106, a: as_u32(h[c]), b: id, c: 0)
+		count+=1
+	if count>CA_MAX_APART: return ca_error(edit h:, code: 107, a: as_u32(h[c]), b: 0, c: 0)
+	return 1
+
+fn ca_schema(edit h: Slice[u64], d: u32, local: bool) -> u32:
+	let cs=as_u32(h[d+1])
+	let n=as_u32(h[cs])
+	for i in 0..<n:
+		let c=as_u32(h[cs+1+i])
+		let id=as_u32(h[c])
+		if ca_slot(h:, list: cs, id:)!=i: return ca_error(edit h:, code: 102, a: id, b: 0, c: 0)
+		let fields=as_u32(h[c+4])
+		let key=as_u32(h[c+5])
+		let order=as_u32(h[c+6])
+		let m=as_u32(h[fields])
+		for j in 0..<m:
+			let p=as_u32(h[fields+1+j])
+			let num=as_u32(h[p])
+			if ca_slot(h:, list: fields, id: num)!=j: return ca_error(edit h:, code: 103, a: id, b: num, c: 0)
+		if h[key]==0: return ca_error(edit h:, code: 108, a: id, b: 0, c: 0)
+		if h[c+7]>h[order]: return ca_error(edit h:, code: 109, a: id, b: 0, c: 0)
+		let total=as_u32(h[key]+h[order])
+		for j in 0..<total:
+			var number: u32=0
+			if j<as_u32(h[key]):
+				number=as_u32(h[key+1+j])
+			else:
+				let proj=as_u32(h[order+1+j-as_u32(h[key])])
+				number=as_u32(h[proj])
+			let f=ca_named(h:, list: fields, id: number)
+			if f==0: return ca_error(edit h:, code: 104, a: id, b: number, c: 0)
+			if h[f+2]!=0: return ca_error(edit h:, code: 105, a: id, b: number, c: 0)
+	for i in 0..<n:
+		if ca_validate_apart(edit h:, c: as_u32(h[cs+1+i]))==0: return 0
+	let sources=as_u32(h[d])
+	let size=as_u32(h[sources])
+	for i in 0..<size:
+		let src=as_u32(h[sources+1+i])
+		let source=as_u32(h[src])
+		if ca_slot(h:, list: sources, id: source)!=i: return ca_error(edit h:, code: 101, a: source, b: 0, c: 0)
+		let ids=as_u32(h[src+1])
+		let count=as_u32(h[ids])
+		for j in 0..<count:
+			let id=as_u32(h[ids+1+j])
+			if ca_named(h:, list: cs, id:)==0: return ca_error(edit h:, code: 110, a: source, b: id, c: 0)
+			let first=ca_owner(h:, d:, id:)
+			var duplicate=first!=src
+			for k in 0..<j:
+				if h[ids+1+k]==as_u64(id): duplicate=true
+			if duplicate: return ca_error(edit h:, code: 111, a: id, b: as_u32(h[first]), c: source)
+	var missing: u64=4294967296
+	for i in 0..<n:
+		let c=as_u32(h[cs+1+i])
+		if local and h[c+1]==0: continue
+		if h[c]<missing and ca_owner(h:, d:, id: as_u32(h[c]))==0: missing=h[c]
+	if missing<4294967296: return ca_error(edit h:, code: 112, a: as_u32(missing), b: 0, c: 0)
+	return 1
+
+@export_abi
+fn ca_validate_schema(spec: Slice[u32], local: bool, edit h: Slice[u64]) -> u32:
+	if not ca_init(edit h:): return CA_FULL
+	let d=ca_catalog(edit h:, spec:)
+	if d!=0:
+		let ok=ca_schema(edit h:, d:, local:)
+	return as_u32(h[1])

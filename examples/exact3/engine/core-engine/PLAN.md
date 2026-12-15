@@ -10,8 +10,9 @@ including fixtures in src and tests/support. Group dependencies order the
 integrated build. Independent writers can use the frozen interface now.
 All production groups can start against these declarations. In particular
 the engine lead can check lifecycle decisions independently of input and
-publish. Needs gives integration order. The four test-only groups await
-an executable engine slice. Published file assignments stay fixed.
+publish. Needs gives integration order. The four test-only groups can now exercise the
+partial engine through oracle/exercise.py. The native library includes
+all landed K owners and the Rust bridge still supplies missing bodies. Published file assignments stay fixed.
 
 ## Frozen interface
 

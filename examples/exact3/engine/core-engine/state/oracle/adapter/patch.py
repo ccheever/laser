@@ -40,10 +40,94 @@ def state(code):
         #[cfg(not(exact_native))]
         let flags=(false,false);
         state_k::ce_delta_allowed(allowed,full,flags.0,flags.1,self.status.recovering()).unwrap()''')
-    code=re.sub(r'(self\.(?:insets\[\d\]|viewport\.\w+)) as f32 / 64\.0',r'f32::from_bits(state_k::ce_state_points(\1).unwrap())',code)
+    for group in ['WindowState','HostConfig']:
+        a=code.index('impl '+group+' {')
+        b=code.index('\n}',a)+2
+        code=code[:a]+code[b:]
+    code+='\n'+Path('oracle/adapter/settings.rs').read_text()
+    code=replace(code,'reset(','''        let mut r=[(!self.refusals.is_empty()) as u32,self.keep_finished.get() as u32,
+            self.settled.get() as u32,self.ticket_visits.get() as u32,0];
+        assert_eq!(state_k::ce_state_reset(&mut r).unwrap(),0);
+        if r[4]!=0 {self.refusals.clear();}
+        self.settled.set(r[2] as usize);''')
+    code=replace(code,'is_active_modal_slot(','''        let node=self.numbers.held(slot);
+        let mut sides=Vec::new();
+        if let Some(last)=self.last.as_ref(){
+            for (e,_) in last.tables.sides.entries.values(){
+                sides.extend([e.node as u64,e.modal_group as u64,e.presentation as u64]);
+            }
+        }
+        let key=reader.and_then(|r|r.get(slot)).and_then(|r|
+             r.properties.owned(exact_core::scene_delta::StringProperty::NavigationKey).ok().flatten());
+        let mut entries=Vec::new();
+        for (id,(e,_)) in &self.entries.rows {
+            entries.extend([*id,e.modal_group as u64,e.presentation as u64]);
+        }
+        state_k::ce_is_active_modal_slot(node.is_some(),node.unwrap_or_default() as u64,&sides,
+            key.as_deref().unwrap_or_default().as_bytes(),&entries,exact_scene::Presentation::Sheet as u64).unwrap()''')
+    code=replace(code,'slot_disabled(','''        let flag=exact_core_plan::vocab::PropId::Disabled as u16;
+        let f=reader.get(slot).map_or(0,|r|1|(((r.properties.flag(flag)==Some(true)) as u8)<<3));
+        state_k::ce_slot_disabled(SELECT,0,&[f]).unwrap()''')
+    code=replace(code,'slot_inert(','''        let flag=exact_core_plan::vocab::PropId::Inert as u16;
+        let mut id=slot;
+        loop {
+            let row=reader.get(id);
+            let parent=row.as_ref().and_then(|r|r.layout.and_then(|l|l.parent));
+            let inert=row.as_ref().is_some_and(|r|r.properties.flag(flag)==Some(true));
+            match state_k::ce_state_ancestor(SELECT,row.is_some(),inert,
+                    self.is_active_modal_slot(Some(reader),id),parent.is_some()).unwrap() {
+                0=>return false,
+                1=>return true,
+                2=>id=parent.unwrap(),
+                _=>unreachable!(),
+            }
+        }''')
+    code=code.replace('        release_room(&mut self.', '        state_release_room(&mut self.')
+    code=replace(code,'action_refusal(','''        let reason=self.reason(turn)?;
+        let tag=match reason {refusal::Reason::Named(_)=>0,refusal::Reason::Message(_)=>1,refusal::Reason::Action(_)=>2};
+        if state_k::ce_state_diagnostic(true,tag,1).unwrap()==0{return None;}
+        let refusal::Reason::Action(action)=reason else {unreachable!()};
+        Some(action)''')
+    code=replace(code,'resize_refusal(','''        let slot=state_k::ce_state_diagnostic(false,0,self.resize_refused.is_some() as u32).unwrap();
+        self.resize_refused.filter(|_|slot!=0).map(layout_refusal)''')
+    a=code.index('        Self {',code.index('fn new(scene:'))
+    code=code[:a]+'''        let mut row=[0;15];
+        assert_eq!(state_k::ce_state_publication(1,generation,1,&mut row).unwrap(),0);
+        assert_eq!((row[0],row[2],&row[3..]),(1,1,&[0;12][..]));
+        let generation=row[1] as u32;
+'''+code[a:]
+    a=code.index('        let change = based')
+    b=code.index('        let keyed',a)
+    code=code[:a]+'''        let change=match state_k::ce_state_projection_request(based,EDITS).unwrap(){
+            0=>None,
+            1=>core.pending_updates().map(|updated|exact_core::scene_delta::PendingChange{updated,..Default::default()}),
+            2=>core.pending_change(),
+            _=>unreachable!()
+        };
+'''+code[b:]
+    a=code.index('        let keyed = |row:')
+    b=code.index('        let stacking = ',a)
+    code=code[:a]+'''        let mut flags=Vec::new();
+        let mut shape=[false;3];
+        if let Some(c)=change.as_ref(){
+            shape=[!c.created.is_empty(),!c.removed.is_empty(),!c.parents.is_empty()];
+            for row in &c.updated {
+                let id=row.properties.string(exact_core::scene_delta::StringProperty::Id).is_some();
+                let nav=publication::navigates(row);
+                let held=numbers.held(row.id).is_some_and(|n|self.last.as_ref().is_some_and(|p|p.keyed.holds(n)));
+                flags.push(id as u8|((nav as u8)<<2)|((held as u8)<<4));
+            }
+        }
+        let kind=state_k::ce_pending_projection(based,EDITS,change.is_some(),shape[0],shape[1],shape[2],
+            self.status.routed(),self.sites.back_guards,!self.entries.rows.is_empty(),self.last.is_some(),&flags).unwrap();
+        let structural=kind>=2;
+'''+code[b:].replace('if structural =>','if kind==3 =>',1)
     return code
 
 def clock(code):
+    code=code.replace('use exact_core_plan::MAX_CLOCK;', '')
+    code=code.replace('pub(super) struct ClockArm {','pub(super) struct ClockArm {\n    request:[u64;5],')
+    code+='\n'+Path('oracle/adapter/clock.rs').read_text()
     code=code.replace('if (floor..=MAX_CLOCK).contains(&sample) {\n        sample\n    } else {\n        floor\n    }','state_k::ce_clamp_clock(sample,floor).unwrap()')
     code+="\nfn order_id(order:PostedOrder)->u32 {match order {PostedOrder::Arrival=>0,PostedOrder::Worker(_)=>1,PostedOrder::Untimed=>2,PostedOrder::Replay=>3}}\n"
     for name,body in CLOCK.items():
@@ -60,7 +144,9 @@ def install(rust,tmp):
     copyif(tmp/'state_k.rs',dep/'lib.rs')
     (dep/'build.rs').write_text('fn main(){println!("cargo:rustc-link-search=native={}",env!("CE_STATE_ABI"));println!("cargo:rustc-link-lib=static=state_k");println!("cargo:rerun-if-changed={}/libstate_k.a",env!("CE_STATE_ABI"));}')
     m=package/'Cargo.toml'
-    m.write_text(m.read_text().replace('[dependencies]','[dependencies]\nstate-k={path="state-k"}',1))
+    # Project the dependency enums without using Rust Debug as a formatter.
+    manifest=m.read_text().replace('"dep:exact-core-eval", ', '').replace('exact-core-eval = { path = "../core-eval", optional = true }','exact-core-eval = { path = "../core-eval" }')
+    m.write_text(manifest.replace('[dependencies]','[dependencies]\nstate-k={path="state-k"}\nexact-core-regions={path="../core-regions"}',1))
     lock=root/'Cargo.lock'
     data=lock.read_text()
     at=data.index('dependencies = [',data.index('name = "exact-core-engine"'))+len('dependencies = [')
@@ -75,21 +161,15 @@ def install(rust,tmp):
     return root
 
 CLOCK={
-'lease(':'''        self.serial=state_k::ce_state_lease(self.serial,self.active).unwrap();
-        assert_ne!(self.serial,0,"clock arm identities exhausted");
-        self.active=true;
-        self.serial''',
+'lease(':'''        self.transition(2,true,false,false)[5]''',
 'commit_arrival(':'''        let bits=state_k::ce_state_max_arrival(self.last_arrival.map_or(0,|x|!x.to_bits()),arrival.map_or(0,|a|!a.ms().to_bits())).unwrap();
         self.last_arrival=(bits!=0).then(||f64::from_bits(!bits));''',
-'set_captured_mode(':'''        self.timing.arm.selected=false;
-        self.timing.arm.mode=[ClockMode::Default,ClockMode::Plain,ClockMode::Captured,ClockMode::Disabled][state_k::ce_state_mode(clock,shown).unwrap() as usize];
-        self.receiver.captured=false;''',
+'set_captured_mode(':'''        self.receiver.captured=self.timing.arm.transition(4,clock,shown,self.receiver.captured)[4]!=0;''',
 'clock_selected(':'''        state_k::ce_clock_selected(self.timing.arm.selected,self.timing.clock.is_some()).unwrap()''',
 'turns_from_mut(':'''        let start=state_k::ce_since(self.log.forgotten,from,self.log.turns.len().try_into().unwrap()).unwrap();
         &mut self.log.turns[start as usize..]''',
 'refuses_raw_clock(':'''        state_k::ce_refuses_raw_clock(self.timing.arm.mode as u8,self.timing.arm.selected,self.timing.clock.is_some(),matches!(event,Event::Clock{..})).unwrap()''',
-'capture_arm(':'''        if !state_k::ce_state_armed_mode(self.timing.arm.mode as u8).unwrap(){return None;}
-        self.timing.arm.selected=true;
+'capture_arm(':'''        if self.timing.arm.transition(5,false,false,false)[5]==0{return None;}
         self.internal_arm()''',
 'check_wake(':'''        let status=self.receiver.epoch.check_construction(self.view.scene.session(),&arm.construction,|_|true).err().unwrap_or(Verdict::Accepted);
         let now=self.session.as_ref().map(Session::now);
@@ -137,14 +217,25 @@ CLOCK.update({
         #[cfg(exact_native)]
         let secure=_secure || self.secure(&event);
         let mut arrival_ms=None;
-        if policy==2 {arrival_ms=self.timing.clock.as_mut().map(|sample|sample());}
+        if policy==2 {arrival_ms=self.state_sample(2,false,0);}
         if policy==1 || policy==3 {
-            let sample=if policy==1 {self.timing.clock.as_mut().unwrap()()} else {0.};
+            let sample=if policy==1 {self.read_live_now().unwrap()} else {0.};
             let bits=state_k::ce_state_stamp_value(policy,sample,self.session.as_ref().map_or(0.,Session::now),self.clock_floor()).unwrap();
             arrival=Arrival::try_from(f64::from_bits(!bits)).ok();
         }
-        self.queue.push_back(QueuedInput{arrival_ms,event,#[cfg(exact_native)] secure,captured,wake:None,arrival,order});
-        Verdict::Queued''',
+        #[cfg(not(exact_native))]
+        let secure=false;
+        let mut q=state_queue(self.queue.len());
+        let worker=match order{PostedOrder::Worker(ms)=>ms.to_bits(),_=>0};
+        let v=state_k::ce_state_enqueue(&mut q,arrival_ms.map_or(0,f64::to_bits),arrival_ms.is_some(),secure,captured,
+            arrival.map_or(0,|x|!x.ms().to_bits()),arrival.and_then(|x|x.observed_ms()).map_or(0,|x|!x.to_bits()),order_id(order),worker).unwrap();
+        if v!=Verdict::Queued as u32{return Verdict::ALL[v as usize];}
+        let p=3+self.queue.len()*10;
+        assert_eq!(q[p+1],self.queue.len() as u64+1);
+        self.queue.push_back(QueuedInput{arrival_ms:(q[p+2]!=0).then(||f64::from_bits(q[p])),event,
+            #[cfg(exact_native)] secure:q[p+3]!=0,captured:q[p+4]!=0,wake:None,arrival,
+            order:[PostedOrder::Arrival,PostedOrder::Worker(f64::from_bits(q[p+9])),PostedOrder::Untimed,PostedOrder::Replay][(q[p+8]>>32) as usize]});
+        Verdict::ALL[v as usize]''',
 'refuse_posted(':'''        let shown=matches!(event,Event::Shown{..});
         #[cfg(exact_native)]
         let shown=shown || matches!(event,Event::Native{..});
@@ -171,7 +262,7 @@ CLOCK.update({
         }
         verdict''',
 'settle_timed_arrival(':'''        let mut plan=[0;5];
-        let sample=if arrival.is_some() && order!=PostedOrder::Replay {self.timing.clock.as_mut().map(|sample|sample())}else{None};
+        let sample=self.state_sample(3,arrival.is_some(),order_id(order));
         let worker=match order {PostedOrder::Worker(ms)=>ms,_=>0.};
         let code=state_k::ce_settle_timed_arrival(arrival.map_or(0,|a|!a.ms().to_bits()),
             arrival.and_then(|a|a.observed_ms()).map_or(0,|v|!v.to_bits()),order_id(order),worker,sample.is_some(),
@@ -259,10 +350,59 @@ CLOCK.update({
                 .map(|r|(r[0],(r[1]!=0).then_some(r[2]))));
         }
         Ok(())''',
-'clock_floor(':'''        let now=self.session.as_ref().map_or(0.,Session::now);
-        let mut bits=state_k::ce_state_max_arrival(!now.to_bits(),self.timing.arm.last_arrival.map_or(0,|v|!v.to_bits())).unwrap();
+'clock_floor(':'''        let mut q=state_queue(self.queue.len());
+        let mut rows=q[3..].chunks_exact_mut(10);
         for item in &self.queue {
-            bits=state_k::ce_state_max_arrival(bits,item.arrival.map_or(0,|a|!a.ms().to_bits())).unwrap();
+            rows.next().unwrap()[6]=item.arrival.map_or(0,|a|!a.ms().to_bits());
         }
-        f64::from_bits(!bits)''',
+        state_k::ce_state_floor(self.session.as_ref().map_or(0.,Session::now),
+            self.timing.arm.last_arrival.map_or(0,|a|!a.to_bits()),&q).unwrap()''',
 })
+
+CLOCK['len(']='''        state_k::ce_posted_inputs_len(&state_queue(self.items.len())).unwrap() as usize'''
+
+CLOCK['is_empty(']='''        state_k::ce_posted_inputs_is_empty(&state_queue(self.items.len())).unwrap()'''
+
+CLOCK['posted_len(']='''        state_k::ce_posted_len(&state_queue(self.queue.len())).unwrap() as usize'''
+
+CLOCK['posted_is_empty(']='''        state_k::ce_posted_is_empty(&state_queue(self.queue.len())).unwrap()'''
+
+CLOCK['retire(']='''        self.transition(1,false,false,false);'''
+
+CLOCK['owner(']='''        let mut r=self.fields(false);
+        assert_eq!(state_k::ce_state_arm_change(&mut r,0,false,false).unwrap(),0);
+        (r[5]!=0).then_some(r[5])'''
+
+CLOCK['set_plain_clock(']='''        self.timing.arm.transition(3,false,false,false);'''
+
+CLOCK['internal_arm(']='''        let time=self.issued_deadline();
+        let owner=self.timing.arm.transition(2,time.is_some(),false,false)[5];
+        time.map(|time| ArmedDeadline{time,construction:self.receiver.epoch.construction(self.view.scene.session()),owner})'''
+
+CLOCK['queued_wake_owner(']='''        let mut q=state_queue(self.queue.len());
+        if let Some((arm,_))=self.queue.front().and_then(|item|item.wake){
+            q[8]=1;
+            q[12]=arm.owner;
+        }
+        let id=state_k::ce_queued_wake_owner(&q).unwrap();
+        (id!=0).then_some(id)'''
+
+CLOCK['install_before_open_clock(']='''        self.bind_source(None);'''
+
+CLOCK['lend_clock(']='''        self.bind_source(Some(clock));
+        Verdict::Accepted'''
+
+CLOCK['read_live_now(']='''        self.state_sample(1,false,0)'''
+
+CLOCK['queue_deadline(']='''        let mut q=state_queue(self.queue.len());
+        let status=self.check_wake(&arm,now_ms).err().unwrap_or(Verdict::Accepted);
+        let v=state_k::ce_queue_deadline(&mut q,status as u32,1,1,arm.owner,now_ms).unwrap();
+        if v!=Verdict::Queued as u32{return Verdict::ALL[v as usize];}
+        let p=3+self.queue.len()*10;
+        self.queue.push_back(QueuedInput{
+            arrival_ms:None, event:Event::Clock{by_ms:None},
+            #[cfg(exact_native)] secure:q[p+3]!=0,
+            captured:q[p+4]!=0,
+            wake:(q[p+5]!=0).then_some((arm,now_ms)),
+            arrival:Arrival::try_from(f64::from_bits(!q[p+6])).ok(),order:PostedOrder::Arrival});
+        Verdict::Queued'''

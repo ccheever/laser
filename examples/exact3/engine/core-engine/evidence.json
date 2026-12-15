@@ -1,10 +1,26 @@
 {
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "compiler": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "passed": false,
   "rungs": {
     "1": {
+      "combined": {
+        "commands": [
+          "laser verify combined.lsrk --lean --target=native64 --json",
+          "laser build combined.lsrk --lean --target=native64 --release --emit-abi abi --static-lib abi/libcombined.a",
+          "laser verify combined.lsrk --lean --target=wasm32 --json",
+          "laser build combined.lsrk --lean --target=wasm32 --release -o combined.wasm"
+        ],
+        "native64": {
+          "approved": 636,
+          "residual": 452
+        },
+        "wasm32": {
+          "approved": 636,
+          "residual": 452
+        }
+      },
       "paint": {
         "commands": [
           "laser verify paint.lsrk --lean --target=native64 --json",
@@ -51,7 +67,7 @@
           "inset exhaustive",
           "node oracle/wasm.js paint.wasm"
         ],
-        "tests": 17,
+        "tests": 18,
         "arms": [
           "Native -O3",
           "forced ASan/UBSan",
@@ -68,7 +84,7 @@
           "scale",
           "dark"
         ],
-        "wasm_tests": 17,
+        "wasm_tests": 18,
         "vectors": 264,
         "native_comparisons": 33554432,
         "wasm": 264
@@ -114,7 +130,7 @@
           "node oracle/wasm_test.js sides_test.wasm",
           "rustc build.rs and oracle/adapter/build.rs then compare effects in oracle/sides.py"
         ],
-        "tests": 26,
+        "tests": 30,
         "arms": [
           "Native -O3",
           "forced ASan/UBSan",
@@ -133,8 +149,8 @@
           "short buffer",
           "cancel"
         ],
-        "wasm_tests": 26,
-        "synthetic_catalogues": 22,
+        "wasm_tests": 30,
+        "synthetic_catalogues": 25,
         "full_catalogue_flag_combinations": 8,
         "host_failures": 4,
         "full_catalogue_output_bytes": 7683
@@ -154,6 +170,7 @@
           "Pilot"
         ],
         "refused": [
+          "empty symbol suffix",
           "opacity binding",
           "property binding",
           "view sentinel",
@@ -210,13 +227,16 @@
           "rustc palette.rs --cfg exact_canvas_images --cfg feature=\"development\" with and without --cfg exact_no_scene_colours",
           "repeat both builds with adapter/border.rs and generated paint bindings"
         ],
-        "tests": 26,
+        "tests": 27,
         "arms": [
           "Native -O3",
           "forced ASan/UBSan",
           "Pilot"
         ],
         "refused": [
+          "invalid tag",
+          "one parent",
+          "absent fill",
           "current colour",
           "current pair",
           "fill",
@@ -229,7 +249,7 @@
           "development property",
           "string lookup"
         ],
-        "wasm_tests": 26,
+        "wasm_tests": 27,
         "vectors": 199,
         "kinds": {
           "tint": 50,
@@ -241,6 +261,7 @@
     },
     "3": {
       "commands": [
+        "cargo run --offline --locked -p exact-core-engine --example ce_capture",
         "cargo test --offline --locked -p exact-engine-worker",
         "cargo test --offline --locked -p exact-core-engine",
         "stock cargo test --offline --locked -p exact-core-engine --test contract",
@@ -263,13 +284,181 @@
         }
       },
       "passed": false,
+      "engine_trace_rows": 235,
       "stock_exit": 101,
       "engine_exit": 101,
       "blocked": "error[E0063]: missing field `clipboard` in initializer of `Links`\n --> engine/core-engine/tests/../../core-link/tests/fixtures/body.expr:1:1\n  |\n1 | exact_core_plan::Links {\n  | ^^^^^^^^^^^^^^^^^^^^^^ missing `clipboard`"
     }
   },
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "compiler_sha256": "d8c911b22d5a7ea2a6d8d7197db041f5b35aeaa6051439f45d4c5231b563f1f4",
+  "commands": [
+    "rustc --version",
+    "read compiler-pin and exact3-pin",
+    "sha256sum $LASER"
+  ],
   "source_sha256": "579d3f9fa765317c1731ea69e321018d612f4702db58ff56cf3e490d8a3993e3",
   "files": 116,
+  "combined": {
+    "order": [
+      "vendor/kernel/schema/types.lsrk",
+      "vendor/base/002/text.lsrk",
+      "vendor/kernel/schema/common.lsrk",
+      "vendor/base/002/number.lsrk",
+      "vendor/kernel/schema/numbers.lsrk",
+      "vendor/kernel/schema/build/json.lsrk",
+      "vendor/kernel/schema/node.lsrk",
+      "vendor/kernel/schema/paint_order.lsrk",
+      "types.lsrk",
+      "paint/sides.lsrk",
+      "paint/packing.lsrk",
+      "paint/stacking.lsrk",
+      "paint/stacking_absent.lsrk",
+      "paint/linear.lsrk",
+      "paint/inset.lsrk",
+      "paint/border.lsrk",
+      "engine/lib.lsrk",
+      "engine/lifecycle.lsrk",
+      "engine/queue.lsrk",
+      "engine/launch.lsrk",
+      "engine/run.lsrk"
+    ],
+    "groups": {
+      "engine": {
+        "command": "cd engine && bash check.sh",
+        "exit": 0,
+        "passed": true,
+        "evidence": {
+          "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+          "compiler": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+          "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+          "passed": true,
+          "rungs": {
+            "1": {
+              "lifecycle": {
+                "commands": [
+                  "laser verify lifecycle.lsrk --lean --target=native64 --json",
+                  "laser build lifecycle.lsrk --lean --target=native64 --release --emit-abi abi --static-lib abi/liblifecycle.a",
+                  "laser verify lifecycle.lsrk --lean --target=wasm32 --json",
+                  "laser build lifecycle.lsrk --lean --target=wasm32 --release -o lifecycle.wasm"
+                ],
+                "native64": {
+                  "approved": 235,
+                  "residual": 182
+                },
+                "wasm32": {
+                  "approved": 235,
+                  "residual": 182
+                }
+              }
+            },
+            "2": {
+              "lifecycle": {
+                "commands": [
+                  "laser test lifecycle_test.lsrk",
+                  "repeat for each source mutation",
+                  "laser build lifecycle_test.lsrk --lean --target=wasm32 --release -o lifecycle_test.wasm",
+                  "node oracle/wasm_test.js lifecycle_test.wasm",
+                  "cargo test --offline --locked -p exact-core-engine --lib --no-run --message-format=json",
+                  "rustc --edition=2021 engine/oracle/capture.rs against the reported artifacts"
+                ],
+                "tests": 15,
+                "arms": [
+                  "Native -O3",
+                  "forced ASan/UBSan",
+                  "Pilot"
+                ],
+                "refused": [
+                  "idle",
+                  "ended clock",
+                  "due precedence",
+                  "redaction order",
+                  "query drain",
+                  "development",
+                  "no decode on empty",
+                  "fresh image",
+                  "root byte",
+                  "routed session",
+                  "unscoped",
+                  "decoded launch",
+                  "account refusal",
+                  "one shot",
+                  "queue bound",
+                  "FIFO wrap",
+                  "FIFO read",
+                  "slot grant",
+                  "submit bypass",
+                  "presented storage",
+                  "regions",
+                  "router",
+                  "tab selection",
+                  "retirement detaches",
+                  "poll yield",
+                  "captured",
+                  "nested submit",
+                  "fence",
+                  "admission",
+                  "duplicate",
+                  "suspension",
+                  "limit",
+                  "invalid sample",
+                  "events ahead",
+                  "dequeue",
+                  "progress",
+                  "wake owner",
+                  "scheduled",
+                  "commit refusal"
+                ],
+                "wasm_tests": 15,
+                "operations": 119,
+                "queue": 99,
+                "opens": 6,
+                "kept": 6,
+                "selections": 4,
+                "retirement": "observed public trace and private order tests"
+              }
+            }
+          },
+          "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+          "compiler_sha256": "d8c911b22d5a7ea2a6d8d7197db041f5b35aeaa6051439f45d4c5231b563f1f4",
+          "commands": [
+            "rustc --version",
+            "read compiler-pin and exact3-pin",
+            "sha256sum $LASER"
+          ],
+          "source_sha256": "579d3f9fa765317c1731ea69e321018d612f4702db58ff56cf3e490d8a3993e3",
+          "files": 116
+        }
+      }
+    },
+    "passed": true,
+    "imports": {
+      "command": "laser test app.lsrk",
+      "records": 68,
+      "fields": 323,
+      "consumers": 2,
+      "native": {
+        "command": "laser build app.lsrk --release --lean --emit-abi abi --static-lib abi/libapp.a",
+        "log": "built 3 modules (-O3, 3/3 CAS hits, 178.69 ms, elided=8, emitted=0, cache=12060 KiB, LEAN 8/8)"
+      },
+      "native64": {
+        "command": "laser build app.lsrk --lean --release --target=native64 --emit-abi abi --static-lib abi/libapp.a",
+        "exit": 2,
+        "output": "--target requires a standalone K or Beam source file"
+      },
+      "wasm32": {
+        "command": "laser build app.lsrk --lean --release --target=wasm32 -o app.wasm",
+        "exit": 2,
+        "output": "--target requires a standalone K or Beam source file"
+      }
+    },
+    "sha256": "97d8e65cf556e49fdadebb73769e4b9150661ccf3a6d12b35e0dc3cc71c8b965",
+    "threshold": {
+      "command": "rustc -O oracle/threshold.rs && ./threshold",
+      "colours": 16777216,
+      "equal": 0
+    }
+  },
   "sibling": {
     "command": "laser test import_test.lsrk",
     "tests": 1

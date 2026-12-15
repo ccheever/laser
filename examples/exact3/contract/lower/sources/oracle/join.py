@@ -2,8 +2,8 @@
 import sys, runpy
 from pathlib import Path
 src = Path(__file__).resolve().parents[1]
-parts = ['root_names','fetches']
-vendor = ['base/table','types/shared','types/url']
+parts = [Path(p).stem for p in (src/'sources.txt').read_text().splitlines()]
+vendor = ['base/number','base/table','types/shared','types/url']
 def read(p):
     return ''.join(line for line in (src/(p+'.lsrk')).read_text().splitlines(True)
                    if not line.startswith('from ')).expandtabs(2)+'\n'

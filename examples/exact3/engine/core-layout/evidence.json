@@ -1,11 +1,19 @@
 {
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "laser": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "laser": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "compiler": {
+    "environment": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+    "sha256": "eef968f6c544805048be16bf42d0bb0e38aef63bc918c52cd56539f281a60e2e",
+    "deployment_note": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe"
+  },
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "macOS-27.2.1-arm64-arm-64bit",
-  "k_sha256": "877cf2783652b6f3cf9e62a457accb6ae3514ad3c4adf7ade8dafd081f708d11",
+  "k_sha256": "8aa7c0869299f06887782e5c01c45b2d929b520f670e87654d121508997273a4",
   "rungs": {
     "1": {
       "commands": [
+        "laser check undeclared.lsrk (expect LSR0102)",
+        "git rev-parse --verify 378c10b8^{commit}",
         "rustc --version",
         "laser verify cl.lsrk --target=native64 --lean",
         "laser verify cl.lsrk --target=wasm32 --lean",
@@ -14,12 +22,12 @@
       ],
       "lean": {
         "native64": {
-          "approved": 219,
-          "residual": 176
+          "approved": 291,
+          "residual": 276
         },
         "wasm32": {
-          "approved": 219,
-          "residual": 176
+          "approved": 291,
+          "residual": 276
         }
       }
     },
@@ -28,9 +36,9 @@
         "cargo rustc --offline --locked --release -p exact-core-layout --bin record -- --extern cl_abi=$work/abi/libcl_abi.rlib": 1,
         "$CARGO_TARGET_DIR/release/record": 1,
         "laser test replay.lsrk --target=native64 --json": 1,
-        "laser build replay.lsrk --target=wasm32 --release --lean -o replay.wasm": 1,
+        "laser build replay.lsrk --target=wasm32 --release --lean --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o replay.wasm": 1,
         "node ./oracle/wasm.cjs replay.wasm": 1,
-        "laser test bad.lsrk --target=native64 --json": 144
+        "laser test bad.lsrk --target=native64 --json": 220
       },
       "vectors": {
         "1": 34,
@@ -39,7 +47,7 @@
         "4": 35,
         "5": 24,
         "6": 10,
-        "7": 30,
+        "7": 32,
         "8": 75,
         "9": 10,
         "10": 5,
@@ -51,11 +59,16 @@
         "16": 6,
         "17": 16,
         "18": 20,
-        "19": 8
+        "19": 8,
+        "20": 48,
+        "21": 160,
+        "22": 6,
+        "23": 8,
+        "24": 60
       },
       "tests": {
         "ok": true,
-        "passed": 410,
+        "passed": 702,
         "failed": 0,
         "arms": [
           "native-o3",
@@ -63,91 +76,8 @@
           "pilot"
         ]
       },
-      "wasm": 410,
-      "replay_sha256": "420cbee335f9e82c07f7a0ab6d889166b027fab7dee84b91c44a72e406c0c645",
-      "kmutate": {
-        "commands": [
-          "MAX_FAULTS=12 ./oracle/audit.sh convert.lsrk",
-          "MAX_FAULTS=12 ./oracle/audit.sh flush.lsrk",
-          "MAX_FAULTS=12 ./oracle/audit.sh inline.lsrk",
-          "MAX_FAULTS=12 ./oracle/audit.sh leaf.lsrk",
-          "MAX_FAULTS=40 ./oracle/audit.sh lib.lsrk",
-          "MAX_FAULTS=12 ./oracle/audit.sh math.lsrk",
-          "MAX_FAULTS=12 ./oracle/audit.sh modal.lsrk",
-          "MAX_FAULTS=12 ./oracle/audit.sh observations.lsrk",
-          "MAX_FAULTS=12 ./oracle/audit.sh state.lsrk",
-          "MAX_FAULTS=12 ./oracle/audit.sh table.lsrk",
-          "MAX_FAULTS=12 ./oracle/audit.sh templates.lsrk",
-          "MAX_FAULTS=12 ./oracle/audit.sh terminal.lsrk",
-          "MAX_FAULTS=12 ./oracle/audit.sh text_edit.lsrk",
-          "MAX_FAULTS=12 ./oracle/audit.sh undo.lsrk",
-          "MAX_FAULTS=12 ./oracle/audit.sh unmount.lsrk",
-          "MAX_FAULTS=12 ./oracle/audit.sh leaf/reservation.lsrk",
-          "MAX_FAULTS=12 ./oracle/audit.sh leaf/select.lsrk"
-        ],
-        "counts": {
-          "convert.lsrk": {
-            "refused": 12
-          },
-          "flush.lsrk": {
-            "refused": 12
-          },
-          "inline.lsrk": {
-            "refused": 12
-          },
-          "leaf.lsrk": {
-            "refused": 12
-          },
-          "lib.lsrk": {
-            "refused": 30,
-            "SURVIVED": 1
-          },
-          "math.lsrk": {
-            "refused": 12
-          },
-          "modal.lsrk": {
-            "refused": 10,
-            "SURVIVED": 2
-          },
-          "observations.lsrk": {
-            "refused": 9,
-            "SURVIVED": 3
-          },
-          "state.lsrk": {
-            "refused": 11,
-            "SURVIVED": 1
-          },
-          "table.lsrk": {
-            "SURVIVED": 5,
-            "refused": 7
-          },
-          "templates.lsrk": {
-            "refused": 12
-          },
-          "terminal.lsrk": {
-            "refused": 12
-          },
-          "text_edit.lsrk": {
-            "refused": 11,
-            "SURVIVED": 1
-          },
-          "undo.lsrk": {
-            "refused": 12
-          },
-          "unmount.lsrk": {
-            "refused": 9,
-            "SURVIVED": 2
-          },
-          "leaf/reservation.lsrk": {
-            "refused": 12
-          },
-          "leaf/select.lsrk": {
-            "refused": 9,
-            "SURVIVED": 3
-          }
-        },
-        "equivalent": 18
-      },
+      "wasm": 702,
+      "replay_sha256": "6917e154b5367346940d6e21a1985235c700c63aa958af72128145b80fd6dfda",
       "rejected_mutations": [
         "rem",
         "fit",
@@ -292,12 +222,175 @@
         "refresh",
         "select padding",
         "select minimum",
-        "select saturation"
-      ]
+        "select saturation",
+        "template admission",
+        "directory sort",
+        "directory shape",
+        "directory length",
+        "directory offset",
+        "directory lower bound",
+        "unknown key",
+        "directory position",
+        "directory output",
+        "directory bounds",
+        "directory end",
+        "select availability",
+        "select role",
+        "select mode",
+        "select matched",
+        "select alternative",
+        "select value",
+        "select newline",
+        "select label",
+        "select append",
+        "select bytes",
+        "select loans",
+        "select stale",
+        "select refresh",
+        "select parent",
+        "select hit",
+        "select fault",
+        "select miss",
+        "select cache",
+        "reservation stale generation",
+        "reservation length",
+        "reservation invalid length",
+        "reservation first snapshot",
+        "reservation conditional",
+        "reservation equality",
+        "reservation copy prefix",
+        "reservation copy text",
+        "reservation suffix",
+        "reservation capacity",
+        "reservation UTF8",
+        "reservation cleared",
+        "reservation upper bound",
+        "reservation entry bound",
+        "undo invalid insert",
+        "undo invalid removal",
+        "undo invalid solver",
+        "undo invalid variant",
+        "undo chunk size",
+        "undo full chunk",
+        "undo empty chunk",
+        "undo retire limit",
+        "undo ordinal",
+        "undo pop index",
+        "undo store",
+        "undo load",
+        "undo poisoned slot",
+        "undo hold",
+        "undo settlement",
+        "undo settlement refusal",
+        "edit short bound",
+        "edit short equal",
+        "edit short empty",
+        "edit short absent",
+        "edit resumed",
+        "edit call identity",
+        "edit allocate and yield",
+        "edit invalid cursor",
+        "edit retirement",
+        "edit measurement",
+        "edit owned",
+        "edit summary",
+        "edit charge",
+        "edit caption",
+        "edit final copy",
+        "edit stale",
+        "edit loop"
+      ],
+      "kmutate": {
+        "commands": [
+          "MAX_FAULTS=12 ./oracle/audit.sh convert.lsrk",
+          "MAX_FAULTS=12 ./oracle/audit.sh flush.lsrk",
+          "MAX_FAULTS=12 ./oracle/audit.sh inline.lsrk",
+          "MAX_FAULTS=12 ./oracle/audit.sh leaf.lsrk",
+          "MAX_FAULTS=40 ./oracle/audit.sh lib.lsrk",
+          "MAX_FAULTS=12 ./oracle/audit.sh math.lsrk",
+          "MAX_FAULTS=12 ./oracle/audit.sh modal.lsrk",
+          "MAX_FAULTS=12 ./oracle/audit.sh observations.lsrk",
+          "MAX_FAULTS=12 ./oracle/audit.sh state.lsrk",
+          "MAX_FAULTS=12 ./oracle/audit.sh table.lsrk",
+          "MAX_FAULTS=40 ./oracle/audit.sh templates.lsrk",
+          "MAX_FAULTS=12 ./oracle/audit.sh terminal.lsrk",
+          "MAX_FAULTS=40 ./oracle/audit.sh text_edit.lsrk",
+          "MAX_FAULTS=40 ./oracle/audit.sh undo.lsrk",
+          "MAX_FAULTS=12 ./oracle/audit.sh unmount.lsrk",
+          "MAX_FAULTS=40 ./oracle/audit.sh leaf/reservation.lsrk",
+          "MAX_FAULTS=40 ./oracle/audit.sh leaf/select.lsrk"
+        ],
+        "counts": {
+          "convert.lsrk": {
+            "refused": 12
+          },
+          "flush.lsrk": {
+            "refused": 12
+          },
+          "inline.lsrk": {
+            "refused": 12
+          },
+          "leaf.lsrk": {
+            "refused": 12
+          },
+          "lib.lsrk": {
+            "refused": 30,
+            "SURVIVED": 1
+          },
+          "math.lsrk": {
+            "refused": 12
+          },
+          "modal.lsrk": {
+            "refused": 10,
+            "SURVIVED": 2
+          },
+          "observations.lsrk": {
+            "refused": 9,
+            "SURVIVED": 3
+          },
+          "state.lsrk": {
+            "refused": 11,
+            "SURVIVED": 1
+          },
+          "table.lsrk": {
+            "SURVIVED": 5,
+            "refused": 7
+          },
+          "templates.lsrk": {
+            "refused": 40
+          },
+          "terminal.lsrk": {
+            "refused": 12
+          },
+          "text_edit.lsrk": {
+            "refused": 39,
+            "SURVIVED": 1
+          },
+          "undo.lsrk": {
+            "refused": 40
+          },
+          "unmount.lsrk": {
+            "refused": 9,
+            "SURVIVED": 2
+          },
+          "leaf/reservation.lsrk": {
+            "refused": 38,
+            "SURVIVED": 2
+          },
+          "leaf/select.lsrk": {
+            "refused": 40
+          }
+        },
+        "equivalent": 17
+      }
     },
     "3": {
       "command": "python3 oracle/integrate.py",
       "packages": {
+        "select_build": {
+          "command": "cargo rustc --offline --locked -p exact-core-layout --lib -- --cfg exact_select_control",
+          "exit": 0
+        },
         "exact-core-layout": {
           "command": "cargo test --offline --locked --no-fail-fast -p exact-core-layout",
           "exit": 101,
@@ -345,6 +438,5 @@
       },
       "complete": false
     }
-  },
-  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)"
+  }
 }

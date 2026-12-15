@@ -127,6 +127,7 @@ fn pc_impact_test(src: Slice[u8], n: u32, valid: bool, expected: Slice[u8]) -> b
 	for i in 0..<words: xs[i]=src.read_u32_le(i*4)
 	let read=pc_impacts(src: xs.as_slice(), count:, decoding: true, edit rows: ys.as_mut_slice(), edit tmp: tmp.as_mut_slice())
 	if (read==count)!=valid: return false
+	if valid and count>1 and tmp[4]!=0: return false
 	let result=pc_impacts(src: xs.as_slice(), count:, decoding: false, edit rows: ys.as_mut_slice(), edit tmp: tmp.as_mut_slice())
 	if result!=n: return false
 	let m=expected.len/4
@@ -317,6 +318,7 @@ fn pc_schema_test(row: u32, src, expected: Slice[u8], code: u32) -> bool:
 
 fn pc_definition_test(motion: u32, sleep: bool, gravity, damping, friction, restitution, density: f32, swept: bool, mode: u32) -> bool:
 	let b=pc_body_new(motion:, pose: gm_pose_identity())
+	if b.swept or b.mass_row!=0 or b.angular_damping!=damping: return false
 	if b.motion!=motion or b.sleep_allowed!=sleep or b.gravity_scale!=gravity or b.linear_damping!=damping: return false
 	if b.friction!=friction or b.restitution!=restitution or b.explicit_mass or b.density!=density: return false
 	return pc_ccd_mode(swept)==mode
@@ -329,7 +331,7 @@ fn pc_joint_test(rest, hertz, ratio: f32) -> bool:
 fn pc_shape_test(i: u32, custom: bool, kind: u32, extent: GMV3, layers, touches: u32, sensor: bool, table, ordinal: u32) -> bool:
 	var src=pc_shape_source(terrain: i==1, ordinal: 4)
 	if i>=2:
-		src=PcShape(kind: i-2, extent:, table_kind: 0, ordinal: 0)
+		src=pc_shape_from(primitive: true, kind: i-2, extent:, table: 0, ordinal: 0)
 	var s=pc_body_shape_new(src)
 	if custom:
 		s.layers=7
@@ -508,3 +510,53 @@ fn pc_terminal_test(start, limit: f32, work: u64, ok: bool) -> bool:
 fn pc_all_test(layers: u32, sensors, has_except: bool) -> bool:
 	let a=pc_query_filter_all()
 	return a.layers==layers and a.include_sensors==sensors and a.has_except==has_except
+
+fn pc_input_collider(kind, change: u32, same: bool) -> bool:
+	var s=PcShape(kind:, extent: gm_v3_x(), table_kind: 0, ordinal: 0)
+	var extent=s.extent
+	if kind==1: extent.y=2.0
+	s.extent=extent
+	let old=pc_body_shape_rows(pc_body_shape_new(s))
+	var now=old
+	if change==1: now.sensor=true
+	if change==2: now.layers=2
+	if change==3: now.touches=2
+	if change==4: now.offset=GMV3(x: 0.0, y: 1.0, z: 0.0)
+	if change==5:
+		now.kind=0
+		now.extent=GMV3(x: 2.0, y: 0.0, z: 0.0)
+	if change==6: now.offset=GMV3(x: -0.0, y: 0.0, z: 0.0)
+	if change==7: now.offset=GMV3(x: f32_from_bits(0x7fc00000), y: 0.0, z: 0.0)
+	return pc_same_collider(present: change!=8, stored: true, a: now, b: old)==same
+
+fn pc_heap_test(input, trace, expected: Slice[u8]) -> bool:
+	facets fuel, no_gc
+	var data: FixedArray[u32, 14]=fixed_new()
+	let n=input.len/4
+	for i in 0..<n: data[i]=input.read_u32_le(i*4)
+	var h=pc_heap_begin(as_u64(n))
+	var less=false
+	var at: u32=0
+	while true:
+		let op=pc_heap_advance(edit h:, less:)
+		if op==0: break
+		let a=as_u32(h.a)
+		let b=as_u32(h.b)
+		let x=data[a]
+		let y=data[b]
+		if op<=2:
+			if at>=trace.len or x!=trace.read_u32_le(at) or y!=trace.read_u32_le(at+4): return false
+			at+=8
+			less=x<y
+		else:
+			data[a]=y
+			data[b]=x
+	if at!=trace.len: return false
+	var kept: u32=0
+	for i in 0..<n:
+		let next=as_u32(pc_unique_next(kept: as_u64(kept), equal: kept>0 and data[kept-1]==data[i]))
+		if next!=kept:
+			if data[i]!=expected.read_u32_le(kept*4): return false
+			data[kept]=data[i]
+		kept=next
+	return kept*4==expected.len

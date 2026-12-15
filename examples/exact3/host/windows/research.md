@@ -35,3 +35,25 @@ including adapter versus 0.80–1.03 ms in Rust. Both use the same test
 process and host, with opt-level 3 on exact-windows and release K.
 Peak RSS was 44,452 KiB for the combined process. This does not isolate
 memory by arm or measure painting. Keep the shipping Rust.
+
+## Compiler update 2
+
+The joined declaration scan found no collisions, and the compiler
+accepted all call sites. There is no eq_at, i64 slice, arena, f32
+literal arithmetic or large local buffer here. The largest fixed local
+in a replay is 512 bytes. The compiler pin exported by the run environment
+and the version printed by rustc now enter evidence at run time.
+
+The first independent sample refused 39/40 dispatch and 32/40 startup
+changes. Missing cases were short storage, unknown diagnostics, the
+text services message and the exact message buffer allowance. The
+private tests now pin those contracts. Repeating the same samples
+refused 40/40 in both files. The process-level tests retain the seven
+reference results and the simulated window completion described above.
+
+The negative probe in repro/window_callback.lsrk is separate from the
+build. A procedure name cannot be passed as a system callback address.
+Requests can delegate this operation to a real Windows host. Registering
+and owning that callback, window handles, threads, and pixel presentation
+is the platform interface left in win32.rs. A workspace search at the
+pin still finds no Cargo dependent of exact-windows.

@@ -24,8 +24,11 @@ for name,marker in [("identity",None),("error","#[cfg(test)]"),("warning_rank","
     assert f.read_text().endswith(tests)
 
 sys.path.insert(0,str(adapter.parents[1]/'tags/oracle/adapter'))
-from install import install
+from install import install, constant
 install(lower)
+sys.path.insert(0,str(adapter.parents[1]/'styles/oracle/adapter'))
+from install_styles import install_styles
+install_styles(lower,constant('tables','TAGS_DATA'))
 ffi=work/"libcl_ffi.rlib"
 subprocess.run(["rustc","--edition=2024","--crate-type=rlib","--crate-name","cl_ffi",
                 work/"combined_abi/combined.rs","-O","-L",work,"-l","static=combined","-o",ffi],
@@ -51,8 +54,8 @@ def suite(name, args):
     reached=trace.read_text() if trace.exists() else None
     markers=sorted(f.read_text() for f in work.glob(name+".trace.*"))
     print("K calls",markers,flush=True)
-    if name in ("dependent","integrated") and not {"tag","attr","valued","rows","roles"}.issubset(markers):
-        sys.exit(f"{name} did not reach K tag functions")
+    if name in ("dependent","integrated") and not {"tag","attr","valued","rows","roles","sides","sides_literal","computed_list"}.issubset(markers):
+        sys.exit(f"{name} did not reach K tag and shorthand functions")
     return dict(command=" ".join(cmd),passed=passed,failed=failed,ignored=ignored,style_trace=reached,tag_traces=markers)
 checks={}
 checks["lower"]=suite("integrated",["contract-lower"])

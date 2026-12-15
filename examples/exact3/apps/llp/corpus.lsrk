@@ -191,3 +191,50 @@ pub fn llp_root(found: bool, parent: bool) -> u32:
 	if found: return 1
 	if parent: return 2
 	return 0
+
+// Scan driver. The caller retains the directory handle until close.
+// Completion 0 means EOF, 1 means success, 2 means an I/O failure.
+// Requests 1 open, 2 next, 3 stat, 4 read, 5 accept, 6 accept empty,
+// 7 close, 8 sort and publish, 9 close on cancellation, 10 discard.
+@export_abi
+pub fn llp_directory(step,result: u32, name: Slice[u8], cancel: bool) -> u32:
+	facets no_gc, fuel
+	if step==9 or step==10: return 10
+	if cancel:
+		if (step==1 and result==1) or (step>=2 and step<=6): return 9
+		return 10
+	if step==0: return 1
+	if step==1:
+		if result!=1: return 8
+		return 2
+	if step==2:
+		if result==0: return 7
+		if result!=1: return 2
+		return 3
+	if step==3:
+		if result==1 and llp_scan(s: name): return 4
+		return 2
+	if step==4:
+		if result==1: return 5
+		return 6
+	if step==5 or step==6: return 2
+	if step==7 or step==8: return 8
+	return 10
+
+// Append one accepted file to the sort table. Only the four words
+// of a complete row publish the supplied offsets and lengths.
+@export_abi
+pub fn llp_append(name: Slice[u8], key: Slice[u32], rp,kp,np: u32, edit row: Slice[u32], edit keys: Slice[u32], edit names: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if rp>row.len or row.len-rp<4: return false
+	if kp>keys.len or np>names.len: return false
+	if key.len>keys.len-kp or name.len>names.len-np: return false
+	for i in 0..<key.len:
+		keys[kp+i]=key[i]
+	for i in 0..<name.len:
+		names[np+i]=name[i]
+	row[rp+0]=kp
+	row[rp+1]=key.len
+	row[rp+2]=np
+	row[rp+3]=name.len
+	return true

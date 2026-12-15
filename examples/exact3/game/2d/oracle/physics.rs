@@ -73,7 +73,10 @@ fn physics(seed: &mut u32) {
             -0.,
             0.5,
             0.999999,
+            f32::from_bits(0x3f7fffff),
             1.,
+            f32::from_bits(0x3f800001),
+            f32::from_bits(0x7f800001),
             1.25,
             -1.,
             f32::INFINITY,
@@ -135,21 +138,22 @@ fn physics(seed: &mut u32) {
             }
         }
         row("arrived", &words);
-        let enabled = i & 1 != 0;
         let flags = random(seed);
         let mut rgba = [255u8; 12];
         rgba[i % 12] = 0;
-        row(
-            "lib",
-            &[
-                enabled as u32,
-                flags,
-                i as u32,
-                fault(enabled, flags, i as u32) as u32,
-                cutout(enabled, &rgba) as u32,
-                i as u32 % 12,
-            ],
-        );
+        for enabled in [false, true] {
+            row(
+                "lib",
+                &[
+                    enabled as u32,
+                    flags,
+                    i as u32,
+                    fault(enabled, flags, i as u32) as u32,
+                    cutout(enabled, &rgba) as u32,
+                    i as u32 % 12,
+                ],
+            );
+        }
     }
 }
 

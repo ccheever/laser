@@ -1,0 +1,75 @@
+fn cl_assets_reason(edit dst: Slice[u8], before: Slice[u8], value: u32, after: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  var n=cl_put(edit dst:,pos: 0,part: before)
+  if n==CL_NONE: return CL_NONE
+  n=cl_decimal(edit dst:,pos: n,value:)
+  return cl_put(edit dst:,pos: n,part: after)
+
+// Return 0 for ClWav, byte length for a diagnostic and CL_NONE for capacity.
+@export_abi
+pub fn cl_sounds_parse(s: Slice[u8], edit wav: Slice[u32], edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if wav.len<3: return CL_NONE
+  if s.len<12 or not s.eq_at(0,b"RIFF") or not s.eq_at(8,b"WAVE"):
+    return cl_put(edit dst:,pos: 0,part: b"is not a WAV file (no RIFF/WAVE header)")
+  var code: u32=CL_NONE
+  var channels: u32=0
+  var rate: u32=0
+  var block: u32=0
+  var bits: u32=0
+  var at: u32=12
+  while s.len-at>=8:
+    let size=s.read_u32_le(at+4)
+    let body=at+8
+    var length=size
+    if length>s.len-body: length=s.len-body
+    if s.eq_at(at,b"fmt "):
+      if length<16: return cl_put(edit dst:,pos: 0,part: b"has a `fmt ` chunk too short to read")
+      code=s.read_u16_le(body)
+      if code==65534:
+        if length<40: return cl_put(edit dst:,pos: 0,part: b"has an extensible `fmt ` chunk too short to read")
+        code=s.read_u16_le(body+24)
+      bits=s.read_u16_le(body+14)
+      channels=s.read_u16_le(body+2)
+      rate=s.read_u32_le(body+4)
+      block=s.read_u16_le(body+12)
+    else if s.eq_at(at,b"data"):
+      if code==CL_NONE: return cl_put(edit dst:,pos: 0,part: b"has its `data` before its `fmt ` chunk")
+      if code==1:
+        if bits!=16: return cl_assets_reason(edit dst:,before: b"is ",value: bits,after: b"-bit integer PCM")
+      else if code==3:
+        if bits!=32: return cl_assets_reason(edit dst:,before: b"is ",value: bits,after: b"-bit float PCM")
+      else:
+        return cl_assets_reason(edit dst:,before: b"is encoded with WAV format ",value: code,after: b", not PCM")
+      if channels<1 or channels>2: return cl_assets_reason(edit dst:,before: b"has ",value: channels,after: b" channels")
+      if rate<8000 or rate>96000: return cl_assets_reason(edit dst:,before: b"is sampled at ",value: rate,after: b" Hz")
+      if block!=channels*(bits/8): return cl_put(edit dst:,pos: 0,part: b"has a block size its channels and bits do not make")
+      wav[0]=length/block
+      wav[1]=rate
+      wav[2]=channels
+      return 0
+    if size>=s.len-body: break
+    at=body+size+(size&1)
+  return cl_put(edit dst:,pos: 0,part: b"has no `data` chunk")
+
+@export_abi
+pub fn cl_sounds_path(s: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if not plan_is_portable_asset_path(s): return 1
+  if cl_same(a: s,b: b"assets") or cl_assets_prefix(s:,p: b"assets/"): return 0
+  return 2
+
+// One admitted source. Publish the digest only for an accepted short clip.
+@export_abi
+pub fn cl_declare_sounds(s: Slice[u8], edit wav: Slice[u32], edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  let rc=cl_sounds_parse(s:,edit wav:,edit dst:)
+  if rc!=0: return rc
+  if wav[0]>wav[1]*10: return CL_NONE-1
+  if dst.len<64: return CL_NONE
+  let h=sha256_digest(s)
+  for i in 0..<32:
+    let b=as_u32(h[i])
+    dst[i*2]=base_hex_digit(n: b>>4,upper: false)
+    dst[i*2+1]=base_hex_digit(n: b&15,upper: false)
+  return 0

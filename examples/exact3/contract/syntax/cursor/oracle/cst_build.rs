@@ -3,7 +3,7 @@ use crate::cst::{CstChild, CstNode, CstToken, SyntaxKind};
 use crate::lex_raw::RawToken;
 use crate::parser::blocks::CstEvent;
 
-fn kind(n: u32) -> SyntaxKind {
+pub(crate) fn kind(n: u32) -> SyntaxKind {
     use SyntaxKind::*;
     [
         Root,
@@ -66,7 +66,7 @@ pub(crate) fn raw_to_cst_token(src: &str, rt: RawToken) -> CstToken {
     }
 }
 
-pub(crate) fn build_cst(src: &str, raw: &[RawToken], events: Vec<CstEvent>) -> CstNode {
+pub(crate) fn build_rows(src: &str, raw: &[RawToken], events: Vec<CstEvent>) -> Vec<u32> {
     let capacity = raw.len() + events.len();
     let rows = raw
         .iter()
@@ -90,9 +90,15 @@ pub(crate) fn build_cst(src: &str, raw: &[RawToken], events: Vec<CstEvent>) -> C
     .unwrap();
     assert_eq!(result.status, 0);
     nodes.truncate(9 * result.value as usize);
-    let mut buffer = vec![0; 4 + 11 * result.value as usize];
-    let mut built = vec![None; result.value as usize];
-    for id in (0..result.value as usize).rev() {
+    nodes
+}
+
+pub(crate) fn build_cst(src: &str, raw: &[RawToken], events: Vec<CstEvent>) -> CstNode {
+    let nodes = build_rows(src, raw, events);
+    let count = nodes.len() / 9;
+    let mut buffer = vec![0; 4 + 11 * count];
+    let mut built = vec![None; count];
+    for id in (0..count).rev() {
         let row = &nodes[id * 9..][..9];
         let n = syntax_ffi::cs_cst_address(&nodes, id as u32, &mut buffer).unwrap();
         let address = std::str::from_utf8(&buffer[..n as usize]).unwrap().into();

@@ -29,8 +29,9 @@ def audit(files):
         assert path.is_file() and path.suffix == '.lsrk' and not path.is_absolute()
         assert path.resolve().is_relative_to(Path.cwd())
         target = scratch/(str(path.with_suffix('')).replace('/', '_')+'.tsv')
-        cmd = ('source "$LANE_ROOT/lane-env.sh" && python3 -B oracle/mutation.py '
-               + shlex.quote(file))
+        cmd = 'python3 -B oracle/mutation.py ' + shlex.quote(file)
+        if (lane/'lane-env.sh').is_file():
+            cmd = 'source "$LANE_ROOT/lane-env.sh" && ' + cmd
         args = ['kmutate', file, '--root', str(Path.cwd()), '--run', cmd, '--jobs', '1',
                 '--timeout', '45', '--seed', '1', '--max', '40', '--out', str(target)]
         target.unlink(missing_ok=True)

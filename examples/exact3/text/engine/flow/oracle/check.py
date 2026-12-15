@@ -132,6 +132,10 @@ def main():
         oracle / "owner.rs", "-o", "flow_owner")
     proof["cancellations"] = int(run("./flow_owner"))
     assert proof["cancellations"] == 11
+    run("rustc", "--edition=2021", "-O", "-L", "native=.", "-l", "static=paragraph",
+        oracle / "pages.rs", "-o", "project_pages")
+    proof["page_replays"] = run("./project_pages").splitlines()
+    assert len(proof["page_replays"]) == 8
     wasm = 0
     for unit in ("flow_tests.lsrk","index_cases.lsrk"):
         run(laser, "build", unit, "--target=wasm32", "--lean", "--release", "-o", "replay.wasm")
@@ -159,9 +163,11 @@ def main():
     ):
         assert item_owner.count(old)==1, key
         refused[key] = test(item_owner.replace(old,new)+item_vectors, key, True)
+    short_views, _ = paragraph.cases(literal, short=True, views=True)
     for key, old, new in paragraph.view_mutations():
         assert paragraph.source().count(old)==1, key
-        refused[key] = test(paragraph.source().replace(old, new)+views, key, True)
+        data = views if key=="view_index" else short_views
+        refused[key] = test(paragraph.source().replace(old, new)+data, key, True)
     small, _ = paragraph.cases(literal, short=True)
     for key, old, new in paragraph.mutations():
         assert paragraph.source().count(old)==1, key

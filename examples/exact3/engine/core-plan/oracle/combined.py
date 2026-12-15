@@ -68,14 +68,14 @@ def joined(landed):
     fragments = [("index", join())]
     if "session" in landed or "bytecode" in landed:
         sys.path.insert(0, str(Path.cwd()))
-        from session.oracle.source import instruction
-        fragments.append(("vendor/engine/core-eval/wire.lsrk", instruction()))
+        from session.oracle.source import evaluator
+        fragments.append(("vendor/engine/core-eval", evaluator()))
     if "clocks" in landed:
         for rel in ("base/005/libm/integral", "base/005/libm/remainder",
                     "num/records", "num/writer", "num/date"):
             path = Path("vendor", rel + ".lsrk")
             fragments.append((str(path), path.read_text()))
-    if "native" in landed:
+    if {"native", "links", "display"}.intersection(landed):
         path = Path("vendor/base/004/text.lsrk")
         text = path.read_text()
         fragments.append((str(path), text[text.index("pub fn base_whitespace("):]))
@@ -105,11 +105,16 @@ def joined(landed):
                 text = head
             fragments.append((str(path), text))
     body, spans = "", []
+    symbols = {}
     for name, text in fragments:
+        # Duplicate constants can silently mask a different dependency snapshot.
+        for symbol in re.findall(r"^(?:pub )?(?:fn|record|sum|const) (\w+)", text, re.M):
+            if symbol in symbols:
+                raise ValueError(f"{symbol} defined in both {symbols[symbol]} and {name}")
+            symbols[symbol] = name
         start = body.count("\n") + 1
         body += text + "\n"
         spans.append([name, start, body.count("\n")])
-    symbols = set(re.findall(r"^(?:pub )?(?:fn|record|sum|const) (\w+)", body, re.M))
     for path, name in imports:
         if name not in symbols:
             raise ValueError(f"{path}: imported symbol {name} has no joined definition")

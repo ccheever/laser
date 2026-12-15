@@ -1,0 +1,95 @@
+// One entry per distinct reason. Fixes have independent identity, so two
+// reasons (stroke and a missing fill) can share a single correction.
+record ClAssetsNotes:
+  count: u32
+  used: u32
+  fixes: u32
+  mask: u32
+
+fn cl_assets_fix(id: u32, edit dst: Slice[u8], n: u32) -> u32:
+  facets no_gc, fuel
+  if id==0: return cl_put(edit dst:,pos: n,part: b"remove it: a template is plain SVG, its elements and attributes unprefixed in the root's default namespace (`xmlns=\x22http://www.w3.org/2000/svg\x22`), with no CDATA or DOCTYPE")
+  if id==1: return cl_put(edit dst:,pos: n,part: b"write the paint as attributes (`fill=\x22currentColor\x22`, `fill-rule=\x22evenodd\x22`) and drop the `style` attribute or the `<style>` block: a template reads neither")
+  if id==2: return cl_put(edit dst:,pos: n,part: b"remove `color`: a template is drawn in the host's colour; write `fill=\x22currentColor\x22`")
+  if id==3: return cl_put(edit dst:,pos: n,part: b"write `fill` as `currentColor`, `none`, `#rgb` or `#rrggbb`, and `fill-rule` as `nonzero` or `evenodd`, exactly")
+  if id==4: return cl_put(edit dst:,pos: n,part: b"apply the transform to the path's coordinates and remove it (an editor's Object to Path, or SVGO's `convertTransform`, does)")
+  if id==5: return cl_put(edit dst:,pos: n,part: b"write `nonzero` or `evenodd`, the same on every path: a template fills its paths by one rule (for nonzero, a hole is drawn in the opposite direction to its outline; an editor's path union or Combine makes it so)")
+  if id==6: return cl_put(edit dst:,pos: n,part: b"remove it: the host paints the shape opaque, in the text's colour")
+  if id==7: return cl_put(edit dst:,pos: n,part: b"remove it, cutting the shape itself instead (an editor's Intersect or Difference)")
+  if id==8: return cl_put(edit dst:,pos: n,part: b"delete the hidden element")
+  if id==9: return cl_put(edit dst:,pos: n,part: b"move the inner `<svg>`'s paths into the outer one, in the outer viewBox's coordinates")
+  if id==10: return cl_put(edit dst:,pos: n,part: b"fill every path with `fill=\x22currentColor\x22`: the host paints it in the text's colour")
+  if id==11: return cl_put(edit dst:,pos: n,part: b"fill with `fill=\x22currentColor\x22`: the host paints it in the text's colour, opaque")
+  if id==12: return cl_put(edit dst:,pos: n,part: b"outline the stroke into a filled path and remove the `stroke` (Inkscape's Path > Stroke to Path, Figma's and Illustrator's Outline Stroke)")
+  if id==13: return cl_put(edit dst:,pos: n,part: b"fill every path in the same colour: the host paints the whole shape in one")
+  if id==14: return cl_put(edit dst:,pos: n,part: b"convert it to a `<path>` (an editor's Object to Path; `<rect x=\x222\x22 y=\x222\x22 width=\x2220\x22 height=\x2220\x22/>` is `<path d=\x22M2 2h20v20H2Z\x22/>`)")
+  return cl_put(edit dst:,pos: n,part: b"give every path the same `fill-rule`, or none (nonzero): a template fills its paths by one rule")
+
+fn cl_assets_note(edit q: ClAssetsNotes, edit ranges: Slice[u64], edit why: Slice[u8], edit fix: Slice[u8], id: u32, reason: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  for i in 0..<q.count:
+    let r=ranges[i]
+    let a=as_u32(r>>32)
+    if as_u32(r)-a==reason.len and why.eq_at(a,reason): return true
+  if q.count>=ranges.len: return false
+  var start=q.used
+  if start!=0: start=cl_put(edit dst: why,pos: start,part: b"; ")
+  let end=cl_put(edit dst: why,pos: start,part: reason)
+  if end==CL_NONE: return false
+  ranges[q.count]=cl_assets_span(a: start,b: end)
+  q.used=end
+  q.count+=1
+  let bit=as_u32(1)<<id
+  if (q.mask&bit)==0:
+    var n=q.fixes
+    if n!=0: n=cl_put(edit dst: fix,pos: n,part: b"; ")
+    q.fixes=cl_assets_fix(id:,edit dst: fix,n:)
+    if q.fixes==CL_NONE: return false
+    q.mask=q.mask|bit
+  return true
+
+fn cl_assets_detail(edit buf: Slice[u8], tag,key,value: Slice[u8], kind: u32) -> u32:
+  facets no_gc, fuel
+  if kind==14:
+    var a=cl_put(edit dst: buf,pos: 0,part: b"it has a `<")
+    a=cl_put(edit dst: buf,pos: a,part: tag)
+    return cl_put(edit dst: buf,pos: a,part: b">`, not only paths")
+  var n=cl_put(edit dst: buf,pos: 0,part: b"its `<")
+  n=cl_put(edit dst: buf,pos: n,part: tag)
+  if kind==16: return cl_put(edit dst: buf,pos: n,part: b">` has a namespace prefix")
+  if kind==17:
+    n=cl_put(edit dst: buf,pos: n,part: b">` declares `")
+  else if kind==18 or kind==2 or kind==3:
+    n=cl_put(edit dst: buf,pos: n,part: b">` has `")
+  else:
+    n=cl_put(edit dst: buf,pos: n,part: b">` has a `")
+  n=cl_put(edit dst: buf,pos: n,part: key)
+  if kind==18: return cl_put(edit dst: buf,pos: n,part: b"`, a namespaced attribute")
+  if kind==2 or kind==3 or kind==17:
+    n=cl_put(edit dst: buf,pos: n,part: b"=\x22")
+    n=cl_put(edit dst: buf,pos: n,part: value)
+    n=cl_put(edit dst: buf,pos: n,part: b"\x22")
+  if kind==3: return cl_put(edit dst: buf,pos: n,part: b"`, not a value a template reads")
+  return cl_put(edit dst: buf,pos: n,part: b"`")
+
+fn cl_assets_describe(edit q: ClAssetsNotes, edit ranges: Slice[u64], edit why: Slice[u8], edit fix: Slice[u8], edit buf: Slice[u8], tag,key,value: Slice[u8], kind: u32) -> bool:
+  facets no_gc, fuel
+  let n=cl_assets_detail(edit buf:,tag:,key:,value:,kind:)
+  if n==CL_NONE: return false
+  var id=kind
+  if kind>=16: id=0
+  return cl_assets_note(edit q:,edit ranges:,edit why:,edit fix:,id:,reason: buf.take(n))
+
+fn cl_assets_mixed(rules: Slice[u8], edit buf: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  var n=cl_put(edit dst: buf,pos: 0,part: b"its paths mix fill rules (evenodd: drawn path ")
+  for pass in 0..<2:
+    if pass==1: n=cl_put(edit dst: buf,pos: n,part: b"; nonzero: drawn path ")
+    var first=true
+    for i in 0..<rules.len:
+      if as_u32(rules[i])==pass: continue
+      if not first: n=cl_put(edit dst: buf,pos: n,part: b", ")
+      if n==CL_NONE: return n
+      n=cl_decimal(edit dst: buf,pos: n,value: i+1)
+      first=false
+  return cl_put(edit dst: buf,pos: n,part: b")")

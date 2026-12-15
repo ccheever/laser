@@ -7,6 +7,7 @@ record SaVisit:
 	written: u32
 
 fn sa_id(row: Slice[u8], i: u32) -> u32:
+	if row[i]==65: return 100+(as_u32(row[i+1])-48)
 	return (as_u32(row[i])-48)*10+(as_u32(row[i+1])-48)
 
 fn sa_key(row: Slice[u8], i, end: u32, edit dst: Slice[u8], at: u32) -> u32:
@@ -16,6 +17,13 @@ fn sa_key(row: Slice[u8], i, end: u32, edit dst: Slice[u8], at: u32) -> u32:
 
 // 0 closes a value, 1 descends, 2 rejects the shape. The caller checks
 // capacity independently so a full buffer cannot publish a valid prefix.
+fn sa_position(s: Slice[u8], p: u32, row: Slice[u8], start: u32) -> u32:
+	facets no_gc, fuel
+	var field=sa_first(s:, p:)
+	for j in 0..<start:
+		if row[j]==32: field=sa_next_item(s:, p: field)
+	return field
+
 fn sa_member(s: Slice[u8], p: u32, row: Slice[u8], edit v: SaVisit, edit dst: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	if p>=s.len: return 2
@@ -69,9 +77,7 @@ fn sa_member(s: Slice[u8], p: u32, row: Slice[u8], edit v: SaVisit, edit dst: Sl
 			if field>=s.len or sa_next_item(s:, p: field)!=s.len: return 2
 		else:
 			if positional:
-				field=sa_first(s:, p:)
-				for j in 0..<start:
-					if row[j]==32: field=sa_next_item(s:, p: field)
+				field=sa_position(s:, p:, row:, start:)
 				if field==s.len and mode!=33: return 2
 				if i>=row.len and field!=s.len and sa_next_item(s:, p: field)!=s.len: return 2
 			else:
@@ -101,7 +107,8 @@ fn sa_leaf(s: Slice[u8], p, kind: u32, edit dst: Slice[u8], at: u32) -> i64:
 		if p<s.len and s[p]!=110: return -2
 		return as_i64(sa_put(edit dst:, at:, text: b"null"))
 	if p>=s.len: return -2
-	if kind==1:
+	if kind==9 and s[p]==110: return as_i64(sa_put(edit dst:, at:, text: b"null"))
+	if kind==1 or kind==9:
 		if s[p]!=34: return -2
 		let word=base_string(s:, start: p, edit dst:, at:)
 		if word.status!=0: return word.status
@@ -159,3 +166,25 @@ pub fn sa_encode(kind: u32, s: Slice[u8], edit tape: Slice[u32], edit nodes: Sli
 		id=stack[depth+1]
 		v.cursor=stack[depth+2]
 	return -2
+
+
+// Stated.written is a tuple of different types, with no trailing items.
+fn sa_pair(s: Slice[u8], p: u32, edit v: SaVisit, edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if p>=s.len or s[p]!=91: return 2
+	if v.cursor==0:
+		v.child=sa_first(s:, p:)
+		v.kind=70
+		v.written=sa_byte(edit dst:, at: v.written, c: 91)
+	else:
+		let next=sa_next_item(s:, p: v.cursor)
+		if sa_first(s:, p:)!=v.cursor:
+			if next!=s.len: return 2
+			v.written=sa_byte(edit dst:, at: v.written, c: 93)
+			return 0
+		v.child=next
+		v.kind=59
+		v.written=sa_byte(edit dst:, at: v.written, c: 44)
+	if v.child>=s.len: return 2
+	v.cursor=v.child
+	return 1

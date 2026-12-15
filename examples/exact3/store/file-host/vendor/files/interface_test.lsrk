@@ -69,3 +69,33 @@ pub fn test_sfl_provider_fields() -> bool:
 	if bad.status!=6 or sfl_utf8(b"\xe0\x9f\xbf") or sfl_utf8(b"\xf4\x90\x80\x80"): return false
 	if sfl_utf8(b"\xf0\x8f\xbf\xbf") or sfl_utf8(b"\xe0\xa0"): return false
 	return sfl_utf8(b"\xe0\xa0\x80\xed\x9f\xbf\xf0\x90\x80\x80\xf4\x8f\xbf\xbf")
+
+pub fn test_sfl_protocol_bounds() -> bool:
+	facets no_gc, fuel
+	let bad=sfl_reply(status: 6, length: 88, reason: b"")
+	let denied=sfl_reply(status: SFL_ACCESS_DENIED, length: 3, reason: b"ok")
+	if bad.status!=6 or bad.length!=0 or denied.status!=5 or denied.length!=3: return false
+	if sfl_equal(a: 4, b: 4, x: b"\x80", y: b"\x80"): return false
+	var src: FixedArray[u32, 2]=fixed_new()
+	var dst: FixedArray[u32, 1]=fixed_new()
+	if sfl_present(files: src.as_slice(), edit dst: dst.as_mut_slice()): return false
+	let end=sfl_resume(action: sfl_retire_name(7), failed: true, error: 32)
+	let again=sfl_resume(action: end, failed: false, error: 0)
+	if not again.failed or again.op!=0 or again.error!=32: return false
+	if sfl_utf8(b"\x80") or sfl_utf8(b"\xc1\x80") or sfl_utf8(b"\xf5\x80\x80\x80"): return false
+	if sfl_utf8(b"\xe1\x80\xc0") or sfl_utf8(b"\xc2\x7f") or sfl_utf8(b"\xff"): return false
+	return sfl_utf8(b"\x7f\xc2\x80\xdf\xbf\xe0\xa0\x80\xed\x9f\xbf\xf0\x90\x80\x80\xf4\x8f\xbf\xbf")
+
+pub fn test_sfl_name_driver() -> bool:
+	for i in 0..<2:
+		let retire=i==1
+		var first: u32=1
+		if retire: first=4
+		if sfl_step(retire:, previous: 0, failed: false)!=256+first: return false
+		if sfl_step(retire:, previous: first, failed: true)!=255: return false
+		if sfl_step(retire:, previous: 3, failed: true)!=255: return false
+		if sfl_step(retire:, previous: 3, failed: false)%256!=0: return false
+	if sfl_step(retire: true, previous: 4, failed: false)!=259: return false
+	if sfl_step(retire: false, previous: 1, failed: false)!=258: return false
+	if sfl_step(retire: false, previous: 2, failed: true)!=255: return false
+	return sfl_step(retire: false, previous: 2, failed: false)==515

@@ -103,15 +103,34 @@ rc_poses_finish control rotation, pending copies and identity writes.
 rc_pose_read resolves the visible endpoint before settlement. The
 adapter transports the writer callback and directory loans. rc_pose_use,
 rc_pose_next and rc_pose_named validate reference and generation tokens.
-The adapter retains physical payloads, handles entity versus instance
-routing and forwards callback loans. The native differential harness also hashes
+The adapter retains physical owner payloads and forwards callback
+loans. rc_pose_route selects entities, instance endpoints and the
+freshness check. rc_pose_extent and rc_pose_copy resolve the longer
+mirror and the opposite endpoint. rc_scope_pack and rc_scope_unpack
+use game-data for the view and world key representations. The native differential harness also hashes
 512 frames of churn and checks stale range tokens and reference release.
+
+## Sparse ownership
+
+rc_sparse_need publishes the two backing lengths. rc_sparse_apply
+checks those lengths before editing. Code 12 asks for a larger loan
+and code 7 rejects invalid state. The update crosses page boundaries
+inside K and returns live, changed, read and write counts. A reset
+calls rc_sparse_forget to drop only the entity prefix. A reused page
+is cleared before use. Each page uses six directory words and 65
+payload words, including its population. rc_sparse_first lends the
+next run without consuming it. The host transports the reservation
+and issues the deletion through the same K update.
+
+Run `./check.sh profile` here for calls and process peak RSS for
+each of the five workload families in separate instrumented builds.
+Use `./check.sh bench` for uninstrumented paired times.
 
 ## Scaffolding counts
 
 | Source | Lines |
 |---|---:|
-| Rust adapter | 1151 |
-| Rust oracle and benchmark sources | 1057 |
-| K replay | 957 |
-| Driver and scripts | 410 |
+| Rust adapter | 1254 |
+| Rust oracle and benchmark sources | 1100 |
+| K replay | 1065 |
+| Driver and scripts | 507 |

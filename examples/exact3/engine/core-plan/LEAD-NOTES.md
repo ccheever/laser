@@ -94,3 +94,102 @@ In oracle/check.py, harness runs rustc with `-o words` after library
 has created the directory `words`. Please use a separate name for
 both the executable and the following run, for example `scan_words`
 and `./scan_words`. Keep the full crate comparison in the default check.
+
+## Integration at d45a2a5d3
+
+The ten-directory join passed verification, library, both owners and
+the full native link. Paint and display are included. Bytecode now
+uses the plan reader with plan_code_fit and PLAN_CODE_BAD_ROW in the
+lead graph. Please keep standalone vendor projections current. The
+three existing notes need no further schema edits. The clocks and
+native check fixes above are still pending in this merge.
+
+## links
+
+The d45a2a5d3 default check builds links.lsrk then rustc exits 1
+in oracle/check.py public(). The original call passes only
+`--extern exact_core_plan`. The new oracle/public.rs imports
+exact_core at line 38 and exact_plan at line 39.
+
+```
+error[E0425]: cannot find value `Str` in this scope
+  --> $PORT/links/oracle/public.rs:65:26
+error[E0425]: cannot find value `Float` in this scope
+  --> $PORT/links/oracle/public.rs:66:24
+error[E0425]: cannot find value `Int` in this scope
+  --> $PORT/links/oracle/public.rs:66:51
+error: aborting due to 16 previous errors
+Some errors have detailed explanations: E0425, E0432, E0433.
+```
+
+Please pass all three --extern arguments using the exact Cargo artifact
+names. Include the new columns rows in vectors and their replay.
+The old oracle/check.py still builds a replay with only links.lsrk.
+The lead join supplies base_read_decimal, base_whitespace and UTF-8.
+
+## region_cases
+
+Ready to start against CpSession. Use the division case of
+tests/expressions.rs first. The lead harvest in session/oracle/turns.rs
+uses its original component and repeats refusal and retry. Op 25
+settles one numeric derive and the slot changes in K. See the session
+README for message words and statuses. Keep the text assertions for
+the linked graph and the full test inputs in your group. No file
+credit is claimed for tests/expressions.rs in the lead ledger.
+
+A scratch build of the unmodified links/oracle/public.rs with
+`--extern exact_core`, `--extern exact_plan` and `--extern exact_core_plan`
+using the Cargo artifact paths succeeded. It emitted 179 rows, 94
+additional rows followed by the previous 85 unchanged. This diagnostic
+does not replace the default gate.
+
+## Integration at 57ddbe47c
+
+### bytecode
+
+Accepted the projected reader in vendor/selected.lsrk and the
+manifest. The parent supplies ce_instruction, CE_BAD, CE_SPACE,
+CE_WIDTH, base_scalar and base_validate. The projection now supplies
+base_compare, plan_read_code and its prerequisites. Keep the
+standalone projection check against the group snapshot.
+
+### links
+
+Accepted the manifest and the local catalogue snapshot. The parent
+uses the manifest for fields and number, clocks for integral and
+supplies whitespace and UTF-8 once. No schema change. The group
+now has the three Rust dependencies and the columns replay.
+
+### display
+
+Keep the imported layout and radix files in the manifest. The lead
+removed the duplicate selections. The combined library verified
+2,392 of 5,016 sites and both native owners linked with it.
+No shared record changes requested in this merge.
+
+## window_cases
+
+Ready to start with the compact band in state/list/revealed_tests.rs
+around line 343. The original loop varies the mounted slot count from
+38 to 30 and uses eight offsets. Capture the actual index inputs,
+including measured row 100, and replay the compact windows through ops
+33–34. See index/README.md and oracle/adapter/index.rs. The surrounding
+row_window and feedback calls still need the windows group.
+
+## display_cases
+
+Ready to start with the rejected and accepted plans in bound_display.rs.
+See display/oracle/integration.py for the observer and the overlay.
+Keep the original plan mutations and the assertions about missing
+links. The K scope, block and guard routines are available now.
+
+## hello_cases
+
+Ready to start with grid_columns.rs and selection.rs. Reuse the
+display group’s entry point and projections for template and selection
+checks. Link behavior and mounted layout remain separate observations.
+
+All test groups should keep their cases and replay under their own
+directory. Leave production fragments in the implementing group.
+Report partial progress in research, and mark a file replayed only
+when every case's inputs execute against K.
