@@ -27,6 +27,9 @@ assert wasm==rect+rig
 assert int((w/'wasm.rows').read_text().splitlines()[1].split()[0])==len((w/'results').read_text().splitlines())
 pin=os.environ['LASER_PIN']
 bypass=json.loads((w/'bypass.json').read_text())
+generated,rect_errors,look_errors=map(int,(w/'generated.log').read_text().split())
+assert generated>=1_000_000 and 0<rect_errors<generated and 0<look_errors<generated
+errors=sum(len((w/(name+'.errors')).read_text().splitlines()) for name in ['rect','rigs'])
 data=dict(compiler=pin,rust=os.environ['EXACT3_PIN'],host=platform.platform(),
     compiler_sha256=hashlib.sha256(Path(os.environ['LASER']).read_bytes()).hexdigest(),
     rustc=subprocess.check_output(['rustc','--version'],text=True).strip(),
@@ -44,5 +47,8 @@ data=dict(compiler=pin,rust=os.environ['EXACT3_PIN'],host=platform.platform(),
     rung3=dict(command='bash oracle/integrate.sh; cargo test --offline --locked --no-fail-fast -p exact-game-PACKAGE',
         camera=counts('camera'),session=counts('session'),
         typed_command='rustc --test --cfg exact_camera_delivery_refusals; run refusal::tests:: frame::tests::',
-        typed=counts('typed'),skip_entrypoints=bypass,skips_refused=len(bypass)))
+        generated_command='rustc -O oracle/generated.rs with the pinned camera and adapter rlibs',
+        safe_rect_inputs=generated,safe_rect_refusals=rect_errors,
+        look_rotation_inputs=generated,look_rotation_refusals=look_errors,
+        exact_panic_messages=errors,typed=counts('typed'),skip_entrypoints=bypass,skips_refused=len(bypass)))
 (w/'evidence.json').write_text(json.dumps(data,indent=2)+'\n')

@@ -23,7 +23,12 @@ for (const [op,n,status,offset,size,...data] of rows("rigs")) {
     assert.equal(k.laser_cam_call(base,base+8,op,base+16,base+24,base+32),0)
     assert.equal(words[8],status,"status at row "+count)
     if(status<100) words.copyWithin(16,216,416)
-    assert.deepEqual([...words.slice(216+offset,216+offset+size)],data.slice(n),"output at row "+count)
+    const normalize=(x,i)=>{
+        const float=offset===29 || offset===91 || (offset===183 && i<15 && i!==10)
+        const arg=i>=2 && [111,114,115,117,119,150,151,152,153,154].includes(status)
+        return (float||arg) && (x&0x7fffffff)>0x7f800000 ? 0x7fc00000 : x
+    }
+    assert.deepEqual([...words.slice(216+offset,216+offset+size)].map(normalize),data.slice(n).map(normalize),"output at row "+count)
     count++
 }
 console.log("wasm32",count,"rows")

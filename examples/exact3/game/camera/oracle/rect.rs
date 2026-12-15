@@ -11,6 +11,7 @@ fn emit(s: Size, i: Insets) {
         }
         Err(e) => {
             let text = e.downcast_ref::<String>().unwrap();
+            eprintln!("{text}");
             if text.starts_with("view size") {
                 1
             } else {
@@ -29,6 +30,18 @@ fn main() {
     for (s, i) in include!(env!("VIEWS")) {
         emit(s, i);
     }
+    emit(
+        Size {
+            width: -1.,
+            height: 0.,
+        },
+        Insets {
+            left: f32::NAN,
+            top: 0.,
+            bottom: 0.,
+            right: 0.,
+        },
+    );
     let mut seed = 41u32;
     for _ in 0..32 {
         let mut next = || {

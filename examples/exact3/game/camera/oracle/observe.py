@@ -24,6 +24,18 @@ os.environ[var]=str(w)
 link=['-dynamiclib','-Wl,-install_name,@rpath/'+lib] if sys.platform=='darwin' else ['-shared']
 run('clang','-O1','-ffp-contract=off','-fPIC',*link,w/'abi/camera.c','-o',w/lib)
 rustc(w/'overlay/game/camera/src/lib.rs','--crate-type=rlib','--crate-name=camera_port',*common,'-o',port,'-Lnative='+str(w),'-ldylib=camera')
+rustc('oracle/generated.rs','-O',*common,'--extern','stock='+str(library('exact_game_camera')),
+      '--extern','adapter='+str(port), '-Lnative='+str(w),'-o',w/'generated')
+with (w/'generated.log').open('w') as log:
+    run(w/'generated',stdout=log)
+os.environ['VIEWS']=str(w/'views.rs')
+for name in ['rect','rigs']:
+    adapter=w/(name+'-adapter')
+    rustc(w/(name+'.rs'),*common,'--extern','exact_game_camera='+str(port),'-Lnative='+str(w),'-o',adapter)
+    with (w/(name+'.actual')).open('wb') as rows, (w/(name+'.actual-errors')).open('wb') as errors:
+        run(adapter,stdout=rows,stderr=errors)
+    run('cmp',w/(name+'.tsv'),w/(name+'.actual'))
+    run('cmp',w/(name+'.errors'),w/(name+'.actual-errors'))
 # The delivery configuration changes only how the adapter raises a refusal.
 delivery=w/'typed'
 rustc(w/'overlay/game/camera/src/lib.rs','--test','--cfg','exact_camera_delivery_refusals',*common,'-o',delivery,'-Lnative='+str(w),'-lstatic=camera')
