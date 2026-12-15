@@ -13,3 +13,8 @@ clock1	if s[1]!=0 and s[i]==0	if s[i]==0
 clock0	if s[3]!=0: return 1	if s[3]!=0: return 0
 change	b"network-change"	b"net-change"
 events	op==1: published[1]+=1	op==1: published[1]+=0
+suspended	if not ready: return 0	if ready: return 0
+limits	if n==0: return 1	if true: return 1
+limits	if v<0.0: return 0.0	if v<=0.0: return 0.0
+limits	if op==4: return s[3]	if false: return s[3]
+limits	if op==5 or op==6:	if true:
