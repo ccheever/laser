@@ -34,6 +34,12 @@ remain with the color group. Rust's const token API remains in the
 integrated build because const evaluation rejects calls through the ABI.
 
 The expression machine keeps an explicit operator frame per nested call.
+The caller lends 260 u32 words for up to 32 frames and four cursor
+fields. On a request K leaves completed operands in the pool. The
+caller appends one reply and returns the same loans to K. On shortage
+the adapter clears the frames, grows storage and supplies all earlier
+replies again. K resumes the expression at the first unread reply.
+The replay drives this same entry one response at a time.
 A residual stores subtree byte lengths, atom tags, coefficients and name
 bytes. K can walk it iteratively and return base offsets into a pinned
 input. The first-use order matters both for evaluation and for dependency
@@ -60,7 +66,7 @@ through this group covers the K readers and projections used by those
 tests. The kernel's own parser remains the test's external judge.
 
 Scaffolding is excluded from coverage. The Rust adapter files and four
-shared projection files total 697 lines, plus the shared residual packet
+shared projection files total 709 lines, plus the shared residual packet
 encoder. Some projections are included in more than one scratch module.
 Replaying long response prefixes costs extra work, and the calls allocate
 Rust vectors at the API boundary. The core benchmark does not measure it.

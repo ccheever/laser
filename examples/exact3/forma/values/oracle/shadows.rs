@@ -89,7 +89,7 @@ fn shadows(){
             let v=shadow::fold(&text,kind,&mut Resolver);
             let mut out=vec![];
             match &v{
-                Ok(_) if text=="shade"=>u(&mut out,16),
+                Ok(_) if text=="shade" || text=="caption"=>u(&mut out,16),
                 Ok(rows)=>{
                     u(&mut out,0);u(&mut out,rows.list.len());
                     for row in &rows.list{

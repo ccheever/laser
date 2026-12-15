@@ -56,3 +56,4 @@ shadow_fold	shadow_type	if text==(answer==11)	if text!=(answer==11)
 shadow_view	shadow_space	s: b", "	s: b","
 shadow_view	shadow_name	if not forma_sprior	if forma_sprior
 shadow_view	column	if x.read_u32_le(at)==0	if x.read_u32_le(at)==1
+quantity	frame_room	f.len<260	f.len<=260

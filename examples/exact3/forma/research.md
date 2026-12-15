@@ -407,3 +407,18 @@ for the Rust control, with a median peak of 2,162,688 bytes for each.
 The median paired K/Rust ratio was 0.493, range 0.339 to 0.702. The
 control/Rust ratio ranged from 0.508 to 1.637. Shared machine load
 makes the ratios noisy. They describe the name predicate only.
+
+### Wide sums and callback progress
+
+The first integration with the entire values adapter returned the
+expected size refusal, but the original two-second wide-sum test
+measured 2.667265709 seconds. It generates 200 tokens with 60 min
+expressions per token, then sums their names. Replaying the prefix
+at each nested request repeatedly combined the same residual terms.
+The K quantity entry now retains its 32 operator frames, input offset,
+reply offset, pool cursor and stack depth. After the final addition
+of an argument it clears the pending operator before requesting guard
+release. A short loan restarts with the known replies, without repeating
+external calls. The unchanged isolated test passed three times at 0.12,
+0.13 and 0.11 seconds. This is a regression check on a shared machine.
+The suite still enforces its original limit.

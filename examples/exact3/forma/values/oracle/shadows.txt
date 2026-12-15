@@ -46,3 +46,4 @@ calc(1px) calc(0)
 0 0 rgb(1,2,3)
 0 0 #abc,0 0 r blue
 space.md space.md space.lg #abc
+caption
