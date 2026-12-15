@@ -1,0 +1,121 @@
+// Session-local slots hold pressed, active, id, down coordinates, target,
+// pan flag, scroller, last y, slop. Node options use the high presence bit.
+@export_abi
+pub fn lx_contact_boot(edit state: Slice[u64]) -> bool:
+  if state.len!=10: return false
+  for i in 0..<state.len:
+    state[i]=0
+  let slop: f32=8.0
+  state[9]=as_u64(f32_to_bits(slop))
+  return true
+
+fn lx_floor(x: f32) -> i32:
+  return f64_to_i32_sat(f32_to_f64(f32_from_bits(base_floorf(f32_to_bits(x)))))
+
+@export_abi
+pub fn lx_hit(x,y: f32,controls: Slice[i32]) -> u64:
+  facets fuel
+  let a=lx_floor(x)
+  let b=lx_floor(y)
+  var i=controls.len
+  while i>=9:
+    i-=9
+    let r=lx_intersection(a: lx_read(s: controls,i: i+1),b: lx_read(s: controls,i: i+5))
+    if lx_contains(l: r.x,t: r.y,w: r.w,h: r.h,x: a,y: b): return 4294967296+as_u64(as_u32(controls[i]))
+  return 0
+
+// One row per presented scroller with its current room in this direction.
+@export_abi
+pub fn lx_scroller(x,y: f32,ports: Slice[i32],fallback: bool) -> u64:
+  facets fuel
+  let a=lx_floor(x)
+  let b=lx_floor(y)
+  var i=ports.len
+  var first: u64=0
+  while i>=6:
+    i-=6
+    let r=lx_read(s: ports,i: i+1)
+    if lx_contains(l: r.x,t: r.y,w: r.w,h: r.h,x: a,y: b):
+      let node=4294967296+as_u64(as_u32(ports[i]))
+      if ports[i+5]!=0: return node
+      if first==0 and fallback: first=node
+  return first
+
+// Actions 0 idle, 1 settle, 2 aim, 3 activate, 4 aim and activate,
+// 5 choose scroller, 6 scroll. Output slots carry node and delta bits.
+@export_abi
+pub fn lx_pointer(edit state: Slice[u64],event: u32,id: i32,x,y: f32,hit: u64,edit reply: Slice[u64]) -> u32:
+  if state.len<10 or reply.len<2: return 0
+  if event==9:
+    if hit==0: return 1
+    reply[0]=hit
+    reply[1]=as_u64(f32_to_bits(y))
+    return 6
+  if event==0:
+    state[0]=hit
+    reply[0]=hit
+    return 2
+  if event==1 or event==2:
+    let pressed=state[0]
+    state[0]=0
+    if event==1 and hit!=0 and hit==pressed:
+      reply[0]=hit
+      return 3
+    return 0
+  if event==3:
+    if state[1]!=0: return 0
+    state[1]=1
+    state[2]=as_u64(as_u32(id))
+    state[3]=as_u64(f32_to_bits(x))
+    state[4]=as_u64(f32_to_bits(y))
+    state[5]=hit
+    state[6]=0
+    return 0
+  if event==6:
+    state[1]=0
+    return 0
+  if event==7:
+    state[9]=as_u64(f32_to_bits(x))
+    return 0
+  if state[1]==0 or state[2]!=as_u64(as_u32(id)): return 0
+  if event==5:
+    state[1]=0
+    if state[6]!=0: return 0
+    reply[0]=state[5]
+    if state[5]==0: return 2
+    return 4
+  if event==8:
+    state[6]=1
+    state[7]=hit
+    state[8]=as_u64(f32_to_bits(y))
+    return 1
+  if event!=4: return 0
+  if state[6]==0:
+    let dx=x-f32_from_bits(as_u32(state[3]))
+    let dy=y-f32_from_bits(as_u32(state[4]))
+    let distance=f32_from_bits(base_hypotf(x: f32_to_bits(dx),y: f32_to_bits(dy)))
+    if distance<=f32_from_bits(as_u32(state[9])): return 0
+    reply[0]=state[3]|(state[4]<<32)
+    reply[1]=as_u64(f32_to_bits(-dy))
+    return 5
+  let last=f32_from_bits(as_u32(state[8]))
+  state[8]=as_u64(f32_to_bits(y))
+  reply[0]=state[7]
+  reply[1]=as_u64(f32_to_bits(last-y))
+  if state[7]==0: return 1
+  return 6
+
+@export_abi
+pub fn lx_aim(target: u64,disabled,takes: bool) -> u64:
+  if target!=0 and disabled: return 8589934592
+  if takes: return target
+  return 0
+
+@export_abi
+pub fn lx_activate(enabled,editable,keypad,pressable: bool) -> u32:
+  if not enabled: return 0
+  if editable:
+    if keypad: return 1
+    return 0
+  if pressable: return 2
+  return 0
