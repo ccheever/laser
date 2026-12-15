@@ -97,18 +97,23 @@ It handles up to 256 root slots and 512 parameter and declared-write
 words. Before evaluation K checks typed parameters and capture rules
 against the declared plan schema. The same evaluator checks writes, derives
 and replies before publication. K selects the last submitted value for
-each slot and finds the proposed router. Hooks, mixed action bodies and graph settlement
+each slot and finds the proposed router. Op 112 evaluates bounded
+mixed actions, including record construction, and reports original
+input loans for unchanged stores. K tracks the active action and
+last write PCs. Hook callbacks, larger actions and graph settlement
 still use Rust. The reharvest counts K evaluations and stores. The adapter
 selects journal lines at mount, settlement and list feedback through
 cp_session_once. The owner reserves and publishes the selected
 UTF-8 lines and exposes the stored bytes to Rust for borrowed journal
 views. K stores host geometry and answers frame and measure
 during action evaluation. For overload drains it orders the commands
-using the answers from the host callback. Pending direct writes
-use K indices over Rust value loans. Only an accepted publication
-clears the pending table. The owner resolves resource names and
+using the answers from the host callback. K stores pending primitive
+bits and owns a plan value pool for bounded strings and aggregates.
+A borrowed Rust view supplies references and exceptional loans.
+Submission order survives failed publication. Only an accepted
+publication clears the pending table. The owner resolves resource names and
 checks settled value visibility, including retained results during
-a refresh. The graph supplies cells and complex value equality.
+a refresh. The graph supplies cells. K compares structural values through the evaluator.
 
 In the scratch copy of exact-core-regions, the default check replaces
 the static site map with the upstream K trie and its adapter. The upstream Rust 2021 binding is a separate library. This also
@@ -890,7 +895,7 @@ earn no source coverage.
 | `Session::anchored_sub_arena` | `CpSession.send` 4 | session |
 | `Session::unanchor_sub_arena` | `CpSession.send` 5 | session |
 | `Session::row_fields` | `cp_session_row_fields` | session |
-| `Session::slot` | `CpSession.send` 23 for numbers, 31 for pending graph values | session |
+| `Session::slot` | `CpSession.send` 23 for numbers, 31 for the borrowed pending view, 117 and 119 at settlement | session |
 | `Session::derive` | `cp_session_derive` | session |
 | `Session::role` | `cp_session_role` | session |
 | `Session::journal` | `CpSession.send` 10 or 50 | session |
@@ -931,7 +936,7 @@ earn no source coverage.
 
 | Rust item | K destination | Writer |
 |---|---|---|
-| `Session::action` | `CpSession.send` 24 for numeric bodies, cp_session_scalars for numeric and Boolean actions | session |
+| `Session::action` | `CpSession.send` 24 for numeric bodies, cp_session_scalars and cp_session_values for mounted actions, 113–115 for active sites | session |
 
 ### `src/state/boot.rs`
 
@@ -1037,7 +1042,7 @@ earn no source coverage.
 | `Session::enable_accounts` | `cp_session_enable_accounts` | session |
 | `Session::account_seal` | `cp_session_account_seal` | session |
 | `Session::write_slots` | `CpSession.send` 22 for numbers | session |
-| `Session::set_slots_direct` | `CpSession.send` 21 for numbers, 30 for sparse slots | session |
+| `Session::set_slots_direct` | `CpSession.send` 21 for dense numbers, 116 and 118 for sparse primitives and pooled values | session |
 | `Session::push_log` | `CpSession.send` 9 | session |
 | `Session::journal_lines` | `CpSession.send` 10 or 50 | session |
 | `Session::site_of` | `cp_session_site mode 1` | session |
