@@ -790,11 +790,12 @@ def integrated(work, rust, target, records):
                 print(output[-1200:], flush=True)
     if all(r["passed"] for r in records):
         adapted_session(work, dest, env, records)
-        from faults import settings_faults, image_faults, run_faults, timer_faults, style_faults
+        from faults import settings_faults, image_faults, run_faults, timer_faults, style_faults, region_faults
         settings_faults(work, dest, env, records)
         image_faults(work, dest, env, records)
         run_faults(work, dest, env, records)
         timer_faults(work, dest, env, records)
         style_faults(work, dest, env, records)
+        region_faults(work, dest, env, records)
     if totals:
         raise RuntimeError(f"{totals} integration runs failed or diverged. See rung 3.")

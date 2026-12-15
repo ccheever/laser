@@ -56,7 +56,7 @@ and clock faults ran before both compiler changes.
 | Native index surface | seven fingerprints, 18 thread samples, 187 membership operations, 505 measurement and geometry calls, 12 preview edits, two refused replacements and nine error displays matched | Original indexed, splice, resize and anchor observations |
 | Session owner | 412/412 native and wasm32 | 11,240 operations in 329 traces, 82 private tests and one provider test |
 | Session portable subset | Node passed | 293 portable cases before the timer store split |
-| Native session adapter | 10,660/10,660 stock operations matched | Mounted plan, batch commands, timers, geometry, names, write sites and scalar actions |
+| Native session adapter | 11,240/11,240 stock operations matched | Mounted plan, batch commands, timers, geometry, names, write sites and scalar actions |
 | Joined graph | 39/39 | Eleven groups through op 141 on base 007 with the upstream static site archive |
 | Repository gate | Passed | 22/22 budget tests, issue checks and 2,233 references in 328 LLP documents |
 
@@ -1363,3 +1363,16 @@ key copy failure on carry and the empty candidate. Separate width
 helpers check the largest representable count without trying to
 allocate billions of slots. The 406-fault sweep was restarted
 against this source and the stock timer traces.
+
+### Mounted region adoption
+
+All 11,240 mounted operations matched the stock trace with hash
+a3e648d19af3d687f8c76ba5ec79f13f5bbe4d42f38144b25b3eb9238346e05d.
+The dependent components passed 2/2 and the allocation and retained
+order tests passed 1/1 each. Seven controls passed. All 19 injected
+faults failed at the intended original assertions. Skipping region
+registration and replacing its result separately both caused
+`core boot refused: Refused(Fault(InvalidPlan))` in the original
+state/list/work_tests.rs:554 boot assertion. The seam is adopted
+across 4,649 overlapping lines. All four callers still have other
+work. The wider package run is pending.

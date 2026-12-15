@@ -142,3 +142,10 @@ def check_style_calls(log, item):
     if {kind for kind, token in retained.values()} != {1, 2} or any(counts[b]!=3 for b in retained):
         raise RuntimeError(f"incomplete style applications {retained} {counts}")
     item.update(style_applications=sum(counts.values()), style_bindings=len(retained))
+
+
+def region_faults(work, dest, env, records):
+    exercise(work, dest, env, records,
+             "state::list::work_tests::a_replacement_in_the_kept_order_changes_its_rows_in_place",
+             "CP_REGION_FAULT", dict(skip="InvalidPlan", reply="InvalidPlan"),
+             location="state/list/work_tests.rs")
