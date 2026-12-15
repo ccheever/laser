@@ -152,6 +152,7 @@ def main(d):
     (result["adapter_bypasses_refused"],result["adapter_rust_bypasses_refused"],
      result["adapter_corrupt_results_refused"],result["generated_ratchets"])=integrate.adapter_probe(d,rust,libs)
     assert result["generated_ratchets"]>=1000000
+    result["scale_us_rust_then_adapter"]=integrate.generate(d,rust,libs,"scale")
     result["generated_per_policy_entry"]=integrate.generate(d,rust,libs)
     assert result["generated_per_policy_entry"]>=1000000
     result["generated_per_closure_entry"]=integrate.generate_js(d,rust,libs)

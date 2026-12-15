@@ -121,7 +121,9 @@ pub fn web_inline_scripts(html: Slice[u8], edit spans: Slice[u32]) -> i64:
 	var info: FixedArray[u32,3]=fixed_new()
 	let rc=web_chunks_read(html:, offset: 0, edit scripts:, edit info: info.as_mut_slice())
 	if rc!=0: return rc
-	if scripts.len>spans.len/2: return -1
+	if scripts.len>spans.len/2:
+		if spans.len>0: spans[0]=scripts.len
+		return -1
 	for i in 0..<scripts.len:
 		let item=scripts.at(i)
 		spans[i*2]=item.start

@@ -40,14 +40,15 @@ def suite(d,tree,opts,log):
     return dict(command=" ".join(cmd),code=r.returncode,suites=len(counts),
                 **{k:sum(int(x[i]) for x in counts) for i,k in enumerate(("passed","failed","ignored"))})
 
-def generate(d,tree,libs):
+def generate(d,tree,libs,name="generate"):
+    import json
     from link import compile_rs
     src=tree/"web/src"
     text=f'#[path="{src}/chunk_policy.rs"] mod policy;\n'
     text+='mod adapted {use super::policy::{DocumentCspPolicy,ChunkCapabilities,CspError,ImportMap};\n'
-    text+=(adapter/"policy.rs").read_text()+"}\n"+Path("oracle/generate.rs").read_text()
-    binary=compile_rs(d,tree,libs,"generate",text,["--extern",f"chunks={d}/libchecked.rlib"])
-    return int(sp.check_output([binary]))
+    text+=(adapter/"policy.rs").read_text()+"}\n"+Path(f"oracle/{name}.rs").read_text()
+    binary=compile_rs(d,tree,libs,name,text,["--extern",f"chunks={d}/libchecked.rlib"])
+    return json.loads(sp.check_output([binary]))
 
 def integrated(d,tree,work):
     # The disposable copy keeps every test, fixture, dependency and manifest.

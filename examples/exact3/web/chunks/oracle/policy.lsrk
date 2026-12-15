@@ -60,3 +60,11 @@ pub fn test_web_chunks_missing_file() -> bool:
 	if web_policies(store: b"", rows: rows.as_slice(), verified: 0, wasm: 0, edit dst: dst.as_mut_slice(), edit index: index.as_mut_slice(), edit info: info.as_mut_slice())!=-4: return false
 	if info[0]!=0: return false
 	return web_policies(store: b"", rows: rows.as_slice().tail(9), verified: 0, wasm: 0, edit dst: dst.as_mut_slice(), edit index: index.as_mut_slice(), edit info: info.as_mut_slice())==-13
+
+pub fn test_web_chunks_span_retry() -> bool:
+	var words: FixedArray[u32,4]=fixed_new()
+	let html=b"<script>a</script><script>b</script>"
+	if web_inline_scripts(html:, edit spans: words.as_mut_slice().take_mut(0))!=-1: return false
+	if web_inline_scripts(html:, edit spans: words.as_mut_slice().take_mut(1))!=-1 or words[0]!=2: return false
+	if web_inline_scripts(html:, edit spans: words.as_mut_slice().take_mut(3))!=-1 or words[0]!=2: return false
+	return web_inline_scripts(html:, edit spans: words.as_mut_slice())==2 and words[0]==8 and words[1]==1 and words[2]==26 and words[3]==1
