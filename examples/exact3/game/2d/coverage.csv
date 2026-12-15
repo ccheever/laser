@@ -14,7 +14,7 @@ game/2d/src/late.rs,157,src,partial,3,late.lsrk,"K wait, table lookup and mutati
 game/2d/src/layers.rs,729,src,partial,3,layers.lsrk,Allocation sizing and array placement and sample. Rust owns shelf and texture storage
 game/2d/src/lib.rs,747,src,partial,3,lib.lsrk,"K fault, cutout, closed kind order, slot choice and draw requests. Host retains registration and producer lifetime"
 game/2d/src/numbers.rs,156,src,partial,3,numbers.lsrk,Digit metrics and placement. Rust owns Number and record lifetime
-game/2d/src/particle_report.rs,158,src,partial,3,particle_report.lsrk,Display clock. Rust owns particle evaluation and projection
+game/2d/src/particle_report.rs,158,src,partial,3,particle_report.lsrk,Display clock. K frame style and rotated corners pending integration. Host retains generation and FX reading
 game/2d/src/particles.rs,672,src,partial,3,particles.lsrk,"Install, generation, admission, payload, deadline and writes. Rust retains scope and history"
 game/2d/src/pictures.rs,419,src,partial,3,pictures.lsrk,Pending frame cursor and bytes. Rust owns shelf and glyph pictures
 game/2d/src/pixel.rs,180,src,complete,2,pixel.lsrk,"K grid and layer rules, camera bytes, registration requests, projection and reporting. Host performs renderer calls"

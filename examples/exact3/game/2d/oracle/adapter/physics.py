@@ -97,3 +97,24 @@ def patch(src):
         let (old_key,old)=record.map_or((0,[0;2]),|r|(r.sort,r.words));
         if crate::g2::g2_particle_update(fresh,record.is_some(),look.order_y,old_key,sort,
             old[0],words[0],old[1],words[1]).unwrap(){''')
+    replace('particle_report','let pivot = if REGIONS','if let Some(place) = placed','''
+        let framed=REGIONS && matches!(self.table.rows()[held.look.effect.0 as usize].0.definition,Definition::Framed(..));
+        let mut style=[0;3];
+        match crate::g2::g2_frame_style(framed,held.look.effect.0,particle.frame as u32,
+            u32::from_le_bytes(particle.colour),self.payloads.as_flattened(),&mut style).unwrap(){
+            1=>continue,
+            2=>{},
+            _=>panic!("invalid retained frame"),
+        }
+        let pivot=[f32::from_bits(style[0]),f32::from_bits(style[1])];
+        particle.colour=style[2].to_le_bytes();''')
+    report=src/'particle_report.rs'
+    body=report.read_text().replace('use exact_game_core::math::{atan2, sin_cos};','')
+    report.write_text(body[:body.index('    let speed = (particle.velocity')] + '''
+        let p=[particle.position.x,particle.position.y,particle.velocity.x,particle.velocity.y,
+            particle.spin,particle.stretch,particle.size,pivot[0],pivot[1]];
+        let mut points=[0;10];
+        assert!(crate::g2::g2_particle_quad(&p.map(f32::to_bits),&mut points).unwrap());
+        crate::report::project(points,|p|view.project(Vec3::new(p.x,p.y,particle.position.z)),layer,particle.colour)
+    }
+''')
