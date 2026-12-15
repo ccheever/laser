@@ -69,6 +69,7 @@ Import `shared/strings.lsrk` for `observe.rs`, `oracle.rs`. Use push and next fo
 * For `observe.rs`, replace `observe::CoreRunner` with `DtCoreRunner` via `shared/runner.lsrk`. Use `dt_core_runner_` with add, find, set. Track each linked session, host queues, persisted map, held input and optional trace.
 * For `observe.rs`, replace `observe::DeliveryError` with `DtDeliveryError` via `shared/runner.lsrk`. Use `dt_delivery_error_` with add, find, set. Distinguish a runner error from HeldInputLimit.
 * For `observe.rs`, replace `observe::HeldInput` with `DtHeldInput` via `shared/runner.lsrk`. Use `dt_held_input_` with add, find, set. Retain the target generation, optional value, clock bits and remaining fire budget across calls.
+* For `observe.rs`, replace `observe::ObserveError` with `DtObserveError` via `shared/runner.lsrk`. Use `dt_observe_error_` with add, find, set. Keep the 16 observation error variants and their original payload order.
 
 ### scripts
 

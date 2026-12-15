@@ -81,3 +81,4 @@ beside each source shows exact call labels and imports.
 | `observe::CoreRunner` | [runner](shared/runner.lsrk) | `DtCoreRunner` | `dt_core_runner_` | add, find, set | Track each linked session, host queues, persisted map, held input and optional trace. |
 | `observe::DeliveryError` | [runner](shared/runner.lsrk) | `DtDeliveryError` | `dt_delivery_error_` | add, find, set | Distinguish a runner error from HeldInputLimit. |
 | `observe::HeldInput` | [runner](shared/runner.lsrk) | `DtHeldInput` | `dt_held_input_` | add, find, set | Retain the target generation, optional value, clock bits and remaining fire budget across calls. |
+| `observe::ObserveError` | [runner](shared/runner.lsrk) | `DtObserveError` | `dt_observe_error_` | add, find, set | Keep the 16 observation error variants and their original payload order. |

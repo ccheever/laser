@@ -1,4 +1,4 @@
-from "shared.lsrk" import DtDriver, DtControl, DtCoreRunner
+from "shared.lsrk" import DtDriver, DtControl, DtCoreRunner, DtObserveError
 
 // observe::Driver. Keep plan, optional live runner, oracle and current step together.
 pub fn dt_driver_row_find(rows: Arena[DtDriver], plan_id: u32, start: u32) -> u32:
@@ -150,5 +150,28 @@ pub fn dt_held_input_add(edit rows: Arena[DtHeldInput], value: DtHeldInput, limi
 
 pub fn dt_held_input_set(edit rows: Arena[DtHeldInput], id: u32, value: DtHeldInput) -> bool:
 	requires id<rows.len
+	rows[id]=value
+	return true
+
+// observe::ObserveError. Keep the 16 observation error variants and their original payload order.
+pub fn dt_observe_error_find(rows: Arena[DtObserveError], tag: u32, start: u32) -> u32:
+	requires start<=rows.len
+	for i in start..<rows.len:
+		let row=rows.at(i)
+		if row.tag==tag: return i
+	return 0xffffffff
+
+pub fn dt_observe_error_add(edit rows: Arena[DtObserveError], value: DtObserveError, limit: u32) -> u32:
+	facets no_gc, fuel
+	requires rows.len<=limit
+	if value.tag>=16: return 0xffffffff
+	let id=rows.len
+	if id==limit: return 0xffffffff
+	if not rows.push(value): return 0xffffffff
+	return id
+
+pub fn dt_observe_error_set(edit rows: Arena[DtObserveError], id: u32, value: DtObserveError) -> bool:
+	requires id<rows.len
+	if value.tag>=16: return false
 	rows[id]=value
 	return true

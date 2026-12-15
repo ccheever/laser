@@ -41,7 +41,7 @@ CoreRunner.trace_commits	callback	semantics/difftest/src/observe.rs	1268	publish
 observe::CoreRunner	object	semantics/difftest/src/observe.rs	1268	published
 observe::DeliveryError	payload	semantics/difftest/src/observe.rs	1268	published
 observe::HeldInput	payload	semantics/difftest/src/observe.rs	1268	published
-observe::ObserveError	payload	semantics/difftest/src/observe.rs	1268	open
+observe::ObserveError	payload	semantics/difftest/src/observe.rs	1268	published
 observe::Stepped	payload	semantics/difftest/src/observe.rs	1268	open
 receipt::Delivery	payload	semantics/difftest/src/receipt.rs,semantics/difftest/src/verify.rs	1231	open
 receipt::Identity	payload	semantics/difftest/src/receipt.rs,semantics/difftest/src/verify.rs	1231	open
