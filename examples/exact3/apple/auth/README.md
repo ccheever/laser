@@ -34,3 +34,14 @@ and an empty callback. Alternate optimized implementations in paired runs,
 check the same outputs and report elapsed time and allocation counts.
 Keep a repeated Rust control. This microbenchmark cannot establish
 end-to-end performance.
+
+## Reproduction
+
+Run `./check.sh` with LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR,
+CARGO_TARGET_DIR, K_PIN, EXACT3_PIN, RUSTUP_TOOLCHAIN and RUST_TREE
+pointing to the pinned tools and reference. When working in the lane,
+source its environment first and the driver defaults to the lane's
+disposable Rust copy. The runner stages copies in
+`$CARGO_TARGET_DIR/apple_auth` (called WORK in evidence), keeps compiled
+bindings there and compares regenerated Rust answers with committed K
+calls. `./check.sh bench` prints raw pairs without changing evidence.
