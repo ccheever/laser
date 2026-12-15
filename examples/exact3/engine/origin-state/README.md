@@ -108,7 +108,7 @@ suite. Native builds use growable arenas.
 ## Code counted separately
 
 There are 2,118 lines of authored production K. The test and recording
-harness has 1,737 lines of Rust, Python, K and JavaScript in `oracle/`,
+harness has 1,742 lines of Rust, Python, K and JavaScript in `oracle/`,
 including the join and integration drivers. The Rust adapter has 1,207
 more lines under `oracle/adapter/`, including 263 for private test
 fixtures. These counts exclude manifests, shell entry point, lockfiles,

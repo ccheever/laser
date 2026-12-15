@@ -7,7 +7,12 @@ T=S/'tree'
 D=T/'engine/origin-state'
 I=S/'int'
 def create():
-    shutil.copytree(R,T,symlinks=True,dirs_exist_ok=True,ignore=shutil.ignore_patterns('.git','target'))
+    # Rebuild only our disposable integration copy. Reusing the directory
+    # would collide with symlinks and could leave stale adapter modules.
+    assert T==Path(os.environ['CARGO_TARGET_DIR'])/'origin-state-work'/'tree'
+    if T.exists():
+        shutil.rmtree(T)
+    shutil.copytree(R,T,symlinks=True,ignore=shutil.ignore_patterns('.git','target'))
     I.mkdir(exist_ok=True)
     for name in ['Cargo.toml','Cargo.lock','build.rs']:shutil.copy(A/name,I)
     shutil.copy(A/'build.rs',D)
