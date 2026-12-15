@@ -1,7 +1,7 @@
 # Layout corpus lead report
 
 The coordinator assigned the remaining open groups to the lead, one at
-a time in dependency order. Frames, inline, styles, generator, engine, captures and computed have differential
+a time in dependency order. Frames, inline, styles, generator, engine, captures, computed and ledger have differential
 coverage. Remaining groups will be taken after the preceding merge and
 root check. The upstream corpus failure prevents rung 3.
 The record declarations were frozen in 5f1f9f83f before the plan in
@@ -9,20 +9,29 @@ The record declarations were frozen in 5f1f9f83f before the plan in
 
 | Highest rung | Files | Rust lines |
 |---|---:|---:|
-| 0 | 70 | 18,160 |
+| 0 | 64 | 16,174 |
 | 1 | 0 | 0 |
-| 2 | 32 | 11,782 |
+| 2 | 38 | 13,768 |
 | 3 | 0 | 0 |
 | 4 | 0 | 0 |
 | Total | 102 | 29,942 |
 
-Coverage by status includes 16 complete (3,780 lines), 15 partial (7,715 lines), 1 replayed (287 lines), 70 untouched (18,160 lines).
+Coverage by status includes 17 complete (3,838 lines), 20 partial (9,643 lines), 1 replayed (287 lines), 64 untouched (16,174 lines).
 
 Each source or test appears in one group only. The root coverage table
 contains frames. Every other table is under the named directory. Rung 2
 on a partial row applies to the described behavior only.
 
 ## Group results
+
+### Ledger
+
+K reproduced all three shape renderings across 19,000 seeds and the
+ordered candidate lists for 405 documents. Of a million generated floor
+inputs, 438,970 were accepted and 561,030 were refused. All command,
+line comparison, row and UTF-8 results matched. Rust still drives live
+reduction and retains the representative HTML parser and outcome summary.
+See [ledger research](ledger/research.md) for the full split.
 
 ### Computed values
 

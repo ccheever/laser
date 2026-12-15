@@ -230,3 +230,9 @@ Root checks of different commits use separate output slots, including
 the integrated Cargo target for each slot. The original scratch root
 shared Cargo's build lock with unrelated recorder builds. Each slot
 keeps the same two-job limit, test selections and locked dependency tree.
+
+[Ledgers and reductions](ledger/research.md) share a K traversal with
+the shape-key builder. The matched-seed floor uses flags relative to the
+corpus seed interval. It accepts out-of-order development rows, while the
+held-out format rejects overlapping ranges. The offline reducer harness
+tests the original ledger and source binding against the original inputs.
