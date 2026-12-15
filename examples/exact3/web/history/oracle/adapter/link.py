@@ -20,25 +20,16 @@ def install(work, rust, run):
     for mod,name,body in zip(parts[1::3],parts[2::3],parts[3::3]):
         file=mod+'.rs'
         text=changed.get(file,(original/file).read_text())
-        start=text.index('{',text.index('fn '+name+'('))+1
-        end=text.index('\n    }' if mod=='web_settings' else '\n}',start)
+        start=text.index('{',re.search(r'fn '+name+r'(?:<[^>]+>)?\(',text).start())+1
+        end=text.index('\n    }' if mod=='web_settings' or mod=='route_kept' and name in ('select','keeps','kept_depth') else '\n}',start)
         changed[file]=text[:start]+'\nuse crate::{history_input::Input,history_ffi::ffi};\n'+body+text[end:]
-    key='route_instances.rs'
-    text=changed[key]
-    a=text.index('    let mut depths =')
-    b=text.index('    if !plan.facts.flat_view.get()')
-    text=text[:a]+"""    let depth_row=crate::history_input::Input::depths(plan,slots,enabled(plan))
-        .bytes(crate::history_ffi::ffi::web_instance_depths,"instance_depths");
-    let framed_slots=depth_row[0]!=0;
-    let depths=std::str::from_utf8(&depth_row[2..]).unwrap();
-"""+text[b:]
-    a=text.index('    let locals =')
-    b=text.index('    if locals {')
-    changed[key]=text[:a]+"    let locals=depth_row[1]!=0;\n"+text[b:].replace('json!(depths)','depths')
+    changed['route_kept.rs']+='\n'+Path('oracle/adapter/kept.rs').read_text()
+    changed['route_instances.rs']+='\n'+Path('oracle/adapter/instances.rs').read_text()
     for f,text in changed.items():
         (src/f).write_text(text)
     (src/'web_settings.rs').write_text(changed['web_settings.rs']+'\n'+Path('oracle/adapter/settings.rs').read_text())
     with (src/'route_scroll.rs').open('a') as f: f.write('\n'+Path('oracle/adapter/scroll.rs').read_text()+Path('oracle/adapter/svg.rs').read_text())
+    with (src/'route_split.rs').open('a') as f: f.write('\n'+Path('oracle/adapter/split.rs').read_text())
     glue='\n'.join(Path('oracle/adapter',s+'.rs').read_text() for s in ['input','forward'])
     (src/'lib.rs').write_text((original/'lib.rs').read_text()+'\nextern crate history_ffi;\nmod history_input {\n'+glue+'\n}\n')
     run('rustc','--edition=2021','--crate-type=rlib','--crate-name','history_ffi','-O','-L','native='+str(work),'-l','static=history',work/'history.rs','-o',work/'libhistory_ffi.rlib')
@@ -47,6 +38,15 @@ def install(work, rust, run):
     println!("cargo:rustc-link-search={}", env!("HISTORY_LIB"));
     println!("cargo:rerun-if-changed={}/libhistory_ffi.rlib", env!("HISTORY_LIB"));'''))
     return dest
+
+def count_calls(path):
+    calls,threads=Counter(),Counter()
+    with path.open() as stream:
+        for line in stream:
+            thread,entry=line.rstrip('\n').rsplit('\t',1)
+            calls[entry]+=1
+            threads[thread]+=1
+    return calls,threads
 
 def integrate(work,rust,run,phase,clean,focused=False):
     dest=install(work,rust,run)
@@ -67,11 +67,10 @@ def integrate(work,rust,run,phase,clean,focused=False):
             p=subprocess.run(args,cwd=dest,env=dict(env,HISTORY_CALLS=str(trace)),stdout=f,stderr=subprocess.STDOUT)
         text=path.read_text()
         counts=summarize(text)
-        calls=Counter(line.split('\t')[-1] for line in trace.read_text().splitlines())
+        calls,traces=count_calls(trace)
         phase[pkg]=dict(exit=p.returncode,calls=calls,**counts)
         if pkg=='exact-static-web':
             probe=re.findall(r'^fn (\w+)\(', (rust/'web/tests/back_hint.rs').read_text(),re.M)
-            traces=Counter(line.split('\t')[0] for line in trace.read_text().splitlines())
             phase['back_hint']={name:traces[name] for name in probe}
         print(pkg,phase[pkg],flush=True)
         if p.returncode or not calls or not counts.get('passed'):
@@ -96,7 +95,7 @@ def integrate(work,rust,run,phase,clean,focused=False):
         phase['commands'].append(' '.join(args))
         log=run(*args,cwd=dest,env=env)
         assert '1 passed' in log and (kind=='journeys' or calls.stat().st_size)
-        phase['routed'].append(dict(kind=kind,batch=shape,log=clean(log),calls=len(calls.read_text().splitlines())))
+        phase['routed'].append(dict(kind=kind,batch=shape,log=clean(log),calls=sum(count_calls(calls)[0].values())))
     if failures: raise RuntimeError('linked tests failed: '+str(failures))
 
 

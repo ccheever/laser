@@ -51,6 +51,16 @@ def comparison(r):
         lines.extend([call(1,2,m=n-1),call(1,2,m=n+1),call(1,2,cap=n-1),call(1,2,roots=n-1),
                      "node_parents.len--;"+call(1,3)+"node_parents.len++;",
                      "display_rows_buf[1]--;"+call(1,3)+"display_rows_buf[1]++;"])
+    if not n:
+        lines.append(call(1,0,m=1))
+    reserve=r.get("reserve")
+    if reserve is not None:
+        if reserve:
+            lines.append(call(1,2,size=reserve-1))
+            lines.append(f"for(uint32_t z=0;z<{d};z++)promotions[z]=3;")
+            lines.append(call(1,0,size=reserve))
+        elif not any(bytes.fromhex(r['glyph'][1])):
+            lines.append(call(1,0,stack=0))
     if any(b&2 for b in bytes.fromhex(r["glyph"][1])):
         lines.append(call(1,2,stack=0))
     for mode in [0,1,0]:

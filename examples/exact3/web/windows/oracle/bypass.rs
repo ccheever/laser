@@ -3,6 +3,34 @@
 include!(env!("CHECKED_BINDINGS"));
 use ffi::*;
 fn main() {
+    assert_eq!(web_height_selection(&[1, 0], false).unwrap(), 1);
+    assert_eq!(web_window_literal(b"\x01\x01(", &mut [0]).unwrap(), 2);
+    let mut bodies = [0; 2];
+    assert_eq!(
+        web_grouped_bodies(&[1, 3, 8, 1, 3, 8], &mut bodies).unwrap(),
+        0
+    );
+    assert_eq!(bodies, [1, 1]);
+    assert_eq!(web_grouped_decode(b"(", &mut [0; 3]).unwrap(), 3);
+    let none = u32::MAX;
+    let mut rows = [0; 16];
+    let mut ids = [0; 8];
+    let mut out = [0; 3];
+    let regions = [0, none, 0, 1, none];
+    assert_eq!(
+        web_window_index(&[none, none, none, 0, 1, 0, 0, none], &[0], &mut rows).unwrap(),
+        16
+    );
+    assert_eq!(
+        web_window_root(0, none, &rows, &regions, &[0], &mut ids, &mut out).unwrap(),
+        1
+    );
+    assert_eq!(out, [0, 0, 1]);
+    assert_eq!(
+        web_window_walk(1, 0, &rows, &regions, &[0], &mut ids, &mut out).unwrap(),
+        2
+    );
+    assert_eq!(&out[..2], &[2, 0]);
     let mut bytes = [0u8; 65536];
     let mut words = [0u32; 16];
     let mut state = [0u64; 4];

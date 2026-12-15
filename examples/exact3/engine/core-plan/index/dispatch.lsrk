@@ -184,6 +184,13 @@ fn cp_index_host(edit s: CpIndexState, edit saved: CpIndexState, edit nodes: Are
 	facets no_gc, fuel
 	if msg.len!=10: return 8
 	msg[9]=0
+	// Test observers have a dedicated handle without a tree. Keep
+	// this thread's total across all the indices that report to it.
+	if op==52:
+		if s.base!=0: return 8
+		s.entries+=msg[0]
+		msg[0]=s.entries
+		return 0
 	if op>=43 and op<=46:
 		s.entries=0
 		let status=cp_preview_request(edit s:, nodes:, edit pool:, edit view:, op:, edit msg:)

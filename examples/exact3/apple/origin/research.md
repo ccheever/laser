@@ -75,7 +75,7 @@ isolation of a second owner and tests destruction and reuse. The portable
 helper also runs with a one-byte row budget. A late refusal saves the
 first error and does not cancel the tail. The Rust adapter continues
 to allocate transient Vec and String carriers on both sides of the
-queue, copy event bytes and render some engine diagnostics. That is extra traffic.
+queue, copy event bytes and render provider names for K message assembly. That is extra traffic.
 The native owner and the portable helper use the same push/pop bodies.
 No timing comparison establishes a queue win.
 
@@ -134,9 +134,9 @@ The f32 conversions in the provider use typed inputs. The audit found
 no affected f32 literal arithmetic. The pinned compiler resolved calls.
 Clean builds without a Rust tree succeeded for all three K archives.
 
-The portable suite combines 211 observations from Rust and 23 private
-boundary tests. All 234 passed on optimized native, ASan/UBSan, Pilot
-and Node Wasm. Lean approved 479 sites with 292 residual for the main
+The portable suite combines 219 observations from Rust and 30 private
+boundary tests. All 249 passed on optimized native, ASan/UBSan, Pilot
+and Node Wasm. Lean approved 486 sites with 293 residual for the main
 library, 10 with 20 residual for the owner and 202 with 83 residual for
 the provider. These builds overlap. Residual checks stay enabled. A NaN
 midpoint exercises class comparison. Finite clock values and signed zero
@@ -150,7 +150,7 @@ the diagnostic bytes. The test uses the original session and file-host
 dependencies and standard Rust text conversions. These are native tests.
 The scope excludes the external collection plan decoder.
 
-The 53 named changes yielded 140 test failures. The separate
+The 55 named changes yielded 152 test failures. The live
 [kmutate sweep](mutation-sweep.tsv) refused 401 of 403 sampled changes
 across 11 files. Both [survivors](mutation-survivors.tsv) only request a
 signed rendering of a 32-bit quantity widened into a nonnegative u64.
@@ -162,8 +162,8 @@ failed directly after the correction.
 
 The [trace](oracle/cases.tsv) records 126 original unit runs on each side
 across five feature selections. Every original test thread completed a K
-call. Five stock doctests and one adapter doctest passed. Twelve extra
-adapter probes matched all 211 observations. An additional native-images
+call. Five stock doctests and one adapter doctest passed. Thirteen extra
+adapter probes matched all 219 observations. An additional native-images
 probe checked valid and invalid event tags and image source loans.
 The adapter must observe the attempt methods during the probes and a
 specified set of operations during the original tests. A skipped boot
@@ -172,6 +172,29 @@ value failed separately at 49 generated local entries and eight owner
 methods. Those controls check boundary sensitivity and add no Rust
 vectors. No UIKit application ran. The reverse dependency search listed
 only exact-apple-origin. No file qualifies for rung 3.
+
+## Independent audit follow-up
+
+[observed] The audit found no mismatch in the original K and found a
+checked-arithmetic change that survived replay. Eight Rust durations now
+straddle the 2^64 ns boundary. With both operators made checked, five
+replays trapped. The unmodified public budget stays at two seconds.
+The gate independently faults multiplication and addition. See the
+[audit response](AUDIT-RESPONSE.md) for the control design and cold run.
+
+[observed] The installed adapter now receives a changed answer from
+one successful K binding per child. Twenty-two changes altered an
+observation and 39 were rejected by the consumer. The checks cover every
+binding observed in the five original selections and the probes. The
+separate dialog fixture covers the two forwarded and three ignored
+actions. Each witness proves sensitivity at one use site. It cannot
+exclude an independent calculation elsewhere in the same entry.
+
+[observed] The selected, flat and projected products now share the K
+mask for typed reader and writer binding. K assembles the native event,
+clock, verdict, dialog and image diagnostics. Debug spelling of an opaque
+provider verdict and stable error storage remain Rust responsibilities.
+The thread probe stays an unmodified Rust instrumentation fixture.
 
 ## Friction and design
 
@@ -212,20 +235,21 @@ The minimal syntax failures are under [repro](repro).
 
 ## Results and decision
 
-[observed] On update 4 the [boot samples](bench.json) took median
-472,291 ns for Rust and 605,500 ns through K per 500,000 calls. Paired
-overhead was 28.09% [28.00%, 28.36%]. The Rust control was −0.01%
-[−0.02%, 0.00%]. The joined archive occupied 49,520 bytes excluding
-the owner and startup provider. Neither valid scalar path allocates
-on the heap by inspection.
+[observed] After the audit the [boot samples](bench.json) took a
+median 480,959 ns for Rust and 707,125 ns through K per 500,000 calls.
+Paired overhead was 47.01% [46.93%, 47.10%]. The Rust control was
++0.01% [−0.02%, +0.03%]. The main archive occupied 52,384 bytes,
+excluding the owner and startup provider. Neither valid scalar path
+allocates on the heap by inspection.
 
 [observed] The [timer samples](integrated.json) gave a paired change of
-−22.85% [−29.77%, +6.20%]. The Rust control changed by +0.66%
-[−20.09%, +9.57%]. Median peak RSS was 48,005,120 bytes for stock,
-48,054,272 for mixed and 47,988,736 for the control. The 49,152-byte
-difference covers the whole process. Scheduling and launch noise leave
-parity unresolved. The earlier comparison at 1661fe8e9 had a positive
-timer median and also crossed zero. No causal speedup follows.
++3.80% [−24.26%, +9.26%]. The Rust control changed by +2.04%
+[−13.80%, +16.44%]. Median peak RSS was 48,119,808 bytes for stock,
+48,316,416 for mixed and 48,054,272 for the control. The difference
+of 196,608 bytes covers the whole process. The pre-audit run at
+501d621ca had +28.09% boot overhead and a −22.85% timer median.
+Both timer intervals cross zero. Scheduling and process launch noise
+preclude a causal speedup claim.
 
 [inferred] Keep shipping Rust. The scalar path regressed and an optimized
 shipping application comparison is still missing. In a separate integrated

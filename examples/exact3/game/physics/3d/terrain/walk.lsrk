@@ -1,0 +1,95 @@
+// Ordinal is the index in the row-major product. The host only resumes
+// an iterator after the previous batch was consumed.
+@export_abi
+fn p3_all_parts(rows, cols: u32, active: bool, first: u64, edit dst: Slice[u32]) -> u32:
+	facets fuel
+	if not active or cols==0: return 0
+	let end=as_u64(rows)*as_u64(cols)
+	if first>=end: return 0
+	var n: u32=0
+	for k in 0..<dst.len/2:
+		if as_u64(k)>=end-first: break
+		let at=first+as_u64(k)
+		dst[2*k]=as_u32(at/as_u64(cols))
+		dst[2*k+1]=as_u32(at%as_u64(cols))
+		n=n+1
+	return n
+
+// A single field and a single convex partner imply that one coordinate
+// of every selected pair is zero. The other is a saved cluster ordinal.
+@export_abi
+fn p3_window_unique(edit ids: Slice[u32]) -> u32:
+	facets fuel
+	return p3_tree_unique(edit s: ids, n: ids.len)
+
+@export_abi
+fn p3_window_cold(ids: Slice[u32], field_low: bool, at: P3PartPair) -> u32:
+	facets fuel
+	var left: u32=0
+	var right=ids.len
+	while left<right:
+		let mid=left+(right-left)/2
+		var i=ids[mid]
+		var j: u32=0
+		if not field_low:
+			j=i
+			i=0
+		if i<at.i or (i==at.i and j<at.j): left=mid+1
+		else: right=mid
+	return left
+
+@export_abi
+fn p3_window_accept(frame: P3ConvexFrame, s: Slice[u32], id: u64, bound: P3Box, slop: f32) -> bool:
+	let m=p3_mesh_view(s)
+	if id>=as_u64(m.clusters.count): return false
+	return p3_mesh_intersects(s:, m:, g: p3_geometry(frame), cluster: as_u32(id), other: bound, slop:)
+
+// Path storage consists of an entity index followed by six AABB words.
+// Union all retries for the same mover before another window lookup.
+fn p3_path_swap(edit paths: Slice[u32], a, b: u32) -> u32:
+	facets fuel
+	for i in 0..<7:
+		let tmp=paths[7*a+i]
+		paths[7*a+i]=paths[7*b+i]
+		paths[7*b+i]=tmp
+	return b
+
+fn p3_path_sift(edit paths: Slice[u32], start, end: u32) -> u32:
+	facets fuel
+	var i=start
+	while i<end/2:
+		var child=2*i+1
+		if child+1<end and paths[7*child]<paths[7*(child+1)]: child=child+1
+		if paths[7*i]>=paths[7*child]: break
+		i=p3_path_swap(edit paths:, a: i, b: child)
+	return i
+
+fn p3_path_box(paths: Slice[u32], at: u32) -> P3Box:
+	return P3Box(lo: p3_mesh_vec(s: paths, at: 7*at+1), hi: p3_mesh_vec(s: paths, at: 7*at+4))
+
+@export_abi
+fn p3_window_record(edit paths: Slice[u32], keep: u32, indexed: bool) -> u32:
+	facets fuel
+	if paths.len%7!=0 or keep>paths.len/7: return 0xffffffff
+	let n=paths.len/7
+	if not indexed or keep==n: return keep
+	var at=n/2
+	while at>0:
+		at=at-1
+		let placed=p3_path_sift(edit paths:, start: at, end: n)
+	var end=n
+	while end>1:
+		end=end-1
+		let last=p3_path_swap(edit paths:, a: 0, b: end)
+		let placed=p3_path_sift(edit paths:, start: 0, end: last)
+	var count: u32=0
+	for i in 0..<n:
+		let id=paths[7*i]
+		var area=p3_path_box(paths:, at: i)
+		if count>0 and paths[7*(count-1)]==id:
+			count=count-1
+			area=p3_tree_union(a: p3_path_box(paths:, at: count), b: area)
+		paths[7*count]=id
+		let wrote=p3_tree_store(edit s: paths, at: 7*count+1, box: area)
+		count=count+1
+	return count

@@ -96,13 +96,3 @@ pub fn cli_typescript_exporting(p: Slice[u8], edit tape: Slice[u32], edit dst: S
 pub fn cli_typescript(p: Slice[u8], edit tape: Slice[u32], edit dst: Slice[u8]) -> i64:
 	facets fuel
 	return cli_typescript_exporting(p:, edit tape:, edit dst:)
-
-@export_abi
-pub fn cli_emit_invalid(p: Slice[u8], edit dst: Slice[u8]) -> i64:
-	facets fuel
-	if base_validate(p)!=as_u64(p.len): return -2
-	if dst.len==0: return -1
-	var w=CliEmitWriter(pos: 1, status: 1)
-	let _=cli_emit_put(edit w:, edit dst:, s: b"invalid plan: ")
-	let _=cli_emit_put(edit w:, edit dst:, s: p)
-	return cli_emit_finish(w:, edit dst:)

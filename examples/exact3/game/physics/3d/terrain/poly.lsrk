@@ -1,0 +1,56 @@
+// Keep only witnesses with the selected response normal. An original
+// incident vertex is identifiable even after a coarse world translation.
+record P3SourceHits:
+	selected: GMV3
+	nearest: f32
+	count: u32
+
+fn p3_source_short(best: P3SourceHits) -> P3SourceHits:
+	var state=best
+	state.count=0xffffffff
+	return state
+
+fn p3_source_poly(best: P3SourceHits, c: P3GeoCarrier, s: Slice[u32], i: u32, other: P3Geometry, points: Slice[u32], edit poly: Slice[u32], edit buffer: Slice[u32], edit hits: Slice[u32]) -> P3SourceHits:
+	facets fuel
+	var state=best
+	let inc=p3_convex_incident(g: other, s: points, n: c.n)
+	let n=p3_convex_face_len(g: other, s: points, face: inc)
+	if n>poly.len/3: return p3_source_short(state)
+	for j in 0..<n:
+		let q=p3_clip_corner(g: other, s: points, face: inc, j:)
+		let done=p3_convex_store(edit dst: poly, at: 3*j, v: q)
+	let t=p3_geo_triangle(g: c.g, s:, m: c.m, i:)
+	var size=n
+	for j in 0..<3:
+		let a=p3_geo_tri_corner(t:, j:)
+		let b=p3_geo_tri_corner(t:, j: (j+1)%3)
+		let inward=gm_cross(a: c.n, b: gm_v3_sub(a: b, b: a))
+		size=p3_clip_plane(src: poly.take(3*size), origin: a, inward:, edit dst: buffer)
+		if size>poly.len/3: return p3_source_short(state)
+		for k in 0..<3*size: poly[k]=buffer[k]
+	for k in 0..<size:
+		let q=p3_convex_vec(s: poly, at: k*3)
+		let p=p3_mesh_project(p: q, n: c.n, origin: t.a)
+		let feature=p3_geo_tri_feature(t:, p:)
+		var own: u32=0xffffffff
+		for j in 0..<n:
+			if gm_v3_eq(a: p3_clip_corner(g: other, s: points, face: inc, j:), b: q):
+				own=p3_convex_face(g: other, s: points, face: inc, j:)
+				break
+		if own==0xffffffff: own=p3_clip_feature(g: other, s: points, face: inc, p: q)
+		if feature<6 and (s[c.m.interior.start+i]&(1<<feature))!=0 and own>=0x40000000: continue
+		var dir=c.n
+		if feature<6 and (s[c.m.interior.start+i]&(1<<feature))==0:
+			let fit=p3_source_normal(s:, tri: i, feature:, request: c.normal)
+			if not fit.found: continue
+			dir=p3_convex_vector(g: c.g, v: fit.dir)
+		let depth=gm_v3_dot(a: dir, b: gm_v3_sub(a: q, b: p))
+		if not gm_v3_eq(a: state.selected, b: dir):
+			if depth>=state.nearest: continue
+			state.selected=dir
+			state.count=0
+		state.nearest=gm_min(a: state.nearest, b: depth)
+		let id=p3_mesh_canonical(s:, m: c.m, cluster: c.cluster, feature: i*7+feature)
+		state.count=p3_geo_add_hit(edit hits:, count: state.count, hit: P3Witness(a: p, b: q, i: id, j: own))
+		if state.count==0xffffffff: return state
+	return state
