@@ -173,3 +173,13 @@ Filtering by match-arm indentation includes all 43 known labels and
 five unknowns. The 11 additional masks compare against both the public
 const methods and actual observed facts. Five focused tests and both
 integrated suites passed.
+
+## ID pass
+
+The refreshed ID code now runs in the playtest library. Validation,
+rasterization, depth, transparent coverage and pick run through the
+unchanged id-pass files. The host supplies triangles and accesses a
+producer record by ID. The 16 by 16 interop scene compares all pixels
+plus right and bottom refusals. The K ABI bounds each RGBA surface at
+u32::MAX bytes. Larger surfaces are refused before allocation. The
+focused comparison and both integrated suites passed.

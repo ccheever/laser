@@ -285,3 +285,5 @@ def overlay(src):
         self.scheduled(7,Player(0),None,&[],&[],[0.;2],0,Some(data::encode(args)))
     }''')
     f.write_text(code)
+    code=splice(stdio.read_text(),'        let buffer = rasterize_geometry_id(', '    /// Exports the current simulation', (here/'pick.rs').read_text())
+    stdio.write_text(code.replace('use exact_game_id_pass::rasterize_geometry_id;',''))

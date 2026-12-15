@@ -122,3 +122,5 @@ dispatch	if domain==3: return pt_word	if domain==7: return pt_word
 mask	return (mask&44)!=0	return (mask&40)!=0
 mask	if (mask&6)!=0: requests=	if (mask&2)!=0: requests=
 mask	return (mask&part)==part	return (mask&part)!=part
+pixel	return x<w and y<h	return x<=w and y<h
+pixel	if rows.at(slot*4+1)==0	if rows.at(slot*4+1)!=0

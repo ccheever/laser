@@ -472,3 +472,31 @@ fn pt_check_mask(v: Slice[u8]) -> bool:
 	if pt_contains(mask:,part: 2)!=(v[5]!=0): return false
 	if pt_union(a: mask,b: 32)!=v.read_u32_le(6): return false
 	return ((pt_channels(mask)&128)!=0)==(v[10]!=0)
+
+fn pt_check_pixel(v: Slice[u8]) -> bool:
+	var vertices: FixedArray[f32,20]=fixed_new()
+	var matrix: FixedArray[f32,16]=fixed_new()
+	var indices: FixedArray[u32,6]=fixed_new()
+	for i in 0..<20:
+		vertices[i]=f32_from_bits(v.read_u32_le(i*4))
+	for i in 0..<16:
+		matrix[i]=f32_from_bits(v.read_u32_le(80+i*4))
+	for i in 0..<6:
+		indices[i]=v.read_u32_le(144+i*4)
+	var depth: FixedArray[f32,256]=fixed_new()
+	var rgba: FixedArray[u8,1024]=fixed_new()
+	let mask=IdpMask(w: 0,h: 0,cutoff: 0)
+	let err=idp_validate(id: 1,vertices: vertices.as_slice(),mvp: matrix.as_slice(),indices: indices.as_slice(),mask:,bytes: 0,limit: 4294967295,present: false)
+	if err!=0: return false
+	let _=idp_rasterize_geometry_id(width: 16,height: 16,id: 1,vertices: vertices.as_slice(),matrix: matrix.as_slice(),indices: indices.as_slice(),mask:,alpha: b"",edit depth: depth.as_mut_slice(),edit rgba: rgba.as_mut_slice())
+	var rows: FixedArray[u32,4]=fixed_new()
+	rows[0]=1
+	rows[1]=1
+	for i in 0..<289:
+		let x=i%17
+		let y=i/17
+		var value: u64=255
+		if pt_pick(x:,y:,w: 16,h: 16):
+			value=idp_pick(rgba: rgba.as_slice(),rows: rows.as_slice(),width: 16,height: 16,x:,y:)
+		if value!=as_u64(v[168+i]): return false
+	return true

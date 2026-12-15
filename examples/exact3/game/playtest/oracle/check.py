@@ -34,9 +34,9 @@ def run(*args, cwd=here, negative=False, env=None):
     return p.stdout
 
 def rust():
-    crates=['playtest','core','data']
+    crates=['playtest','core','data','id_pass','replay']
     run('cargo','build','--offline','--locked','--release',
-        *sum((['-p','exact-game-'+c] for c in crates),[]), cwd=game)
+        *sum((['-p','exact-game-'+c.replace('_','-')] for c in crates),[]), cwd=game)
     d=target/'release'
     args=['rustc','--edition=2021','-O','-Coverflow-checks=yes','-L',f'dependency={d}/deps']
     # Cargo's build-dir layout depends on the toolchain.
@@ -46,6 +46,8 @@ def rust():
         args+=['--extern',f'exact_game_{c}={d}/libexact_game_{c}.rlib']
     os.environ['PLAYTEST']=str(game/'playtest')
     src=game/"playtest/src"
+    scene=(src.parent/"tests/stdio_and_interop.rs").read_text().split("#[test]")[0]
+    (work/"pixel.rs").write_text(scene[scene.index("use exact_game_core"):])
     obs=(src/'session/observe.rs').read_text()
     holding=obs[obs.index("        let mut held_actions"):obs.index("        let checkpoints:")].replace('self.sim.holding()', 'events')
     selection=obs[obs.index("                if let Some(ref want)"):obs.index("                snap\n")]
@@ -117,7 +119,7 @@ def integrated():
     # Counters outside the test and library sources tie runtime K calls
     # to the name of the unmodified Rust test that made each call.
     binding=work/'abi/pt.rs'
-    code=re.sub(r'(?m)^pub fn ((?:base|pt)_\w+)\(.*?\{\s*$',
+    code=re.sub(r'(?m)^pub fn ((?:base|pt|idp|gr|gd)_\w+)\(.*?\{\s*$',
                 lambda m:m[0]+'\n    crate::trace("'+m[1]+'");',binding.read_text())
     binding.write_text(code+"""
 fn trace(name:&'static str) {
