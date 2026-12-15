@@ -34,5 +34,16 @@
     "joined.lsrk": "9ba09e5c107957a3d0fbb928e3393f010dc7b428f70957cd1e17ded3262ed07c",
     "extents.txt": "550b040c5d1a8ac9cce9b5c02637e599a4ba1991bb064d8cae1fad5b898cb242",
     "inputs.bin": "47548298b30fb502723735617ab944d7d2cbccfcaadfa4e2ec9e6f9f1821d8c7"
+  },
+  "first_native_widening": {
+    "commands": [
+      "laser build joined.lsrk --release --lean --target=native64 --emit-abi abi --static-lib libview.a",
+      "source oracle/compare.sh"
+    ],
+    "approved": 2303,
+    "residual": 1498,
+    "raw_comparisons": 13355,
+    "cst_comparisons": 213,
+    "scope": "first seven modules and extent search. Previous parity and wasm counts are extent only."
   }
 }

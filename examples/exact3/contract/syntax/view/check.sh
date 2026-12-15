@@ -9,7 +9,7 @@ mkdir -p "$TMPDIR"
 here=$(mktemp -d "$TMPDIR/run.XXXXXXXX")
 cd "$here"
 echo "$here"
-python3 "$src/oracle/join.py" "$here" lex members cursor view
+python3 "$src/oracle/join.py" "$here" lex tree members cursor view
 "$LASER" verify joined.lsrk --lean --target=native64 > verify.log
 grep "LEAN " verify.log
 "$LASER" build joined.lsrk --release --lean --target=native64 --emit-abi "$here/abi" --static-lib "$here/libview.a" > native.log
@@ -42,3 +42,5 @@ sed 's/if k<CS_T_NEWLINE: return i/if k<=CS_T_NEWLINE: return i/' tests.lsrk > m
 if "$LASER" test mutant.lsrk > mutant.log 2>&1; then exit 1; fi
 grep -q 'FAIL test_cs_view_extent' mutant.log
 python3 "$view/oracle/evidence.py"
+source "$view/oracle/adapter/run.sh"
+source "$view/oracle/compare.sh"

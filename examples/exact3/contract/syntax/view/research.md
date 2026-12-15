@@ -14,3 +14,20 @@ generated ABI in the K path. Process peak RSS was 2,496 KiB for the combined
 driver. Both searches borrow the same token storage with no heap allocation
 inside the search. These samples cover neither a shipping parser nor
 independent per-language RSS. Keep the reference.
+
+## Literal rows, named parts and states
+
+The first native integration matched all 13,142 harvested sources and 213
+additional inputs byte for byte in the raw parser's Debug projection. The
+additional cases compare CSTs too. No diagnostic or AST normalization occurs
+in the comparator. The equality check includes child order, spans, hidden
+names and partial errors. Derived Debug omits expression occurrence numbers
+on spans. The separate extent comparison covers just token positions.
+
+The seven modules borrow cursor, tree and member declarations directly.
+Child requests still reach the stock expression, physical unit, literal
+line and computed attribute parsers outside the assigned modules. K decides
+when to request a child, which result kinds are admissible, how to combine
+rows and which token a refusal names. Slashdash isolation applies to parser
+side tables. The local attribute vector in the original closure can still
+receive rows, a detail exercised by disabled literal and computed lines.
