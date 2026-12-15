@@ -38,6 +38,7 @@ for package in ['exact-game-'+name,dependent]:
     totals=re.findall(r'test result: ok. (\d+) passed; (\d+) failed; (\d+) ignored',log)
     assert totals
     stats[package]=dict(command=' '.join(cmd),passed=sum(int(t[0]) for t in totals),ignored=sum(int(t[2]) for t in totals))
+exec(Path("oracle/adapter/examples.py").read_text())
 exec(Path("oracle/adapter/delivery.py").read_text())
 invoke('diff','-r',root/'rust/game'/name/'tests',game/name/'tests')
 print(json.dumps(stats))

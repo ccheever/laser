@@ -27,3 +27,13 @@ weights. Delivery builds use an additional package-specific cfg.
 The typed argument encoder, debug text, unwind and caller tracking remain
 Rust. K has no panic or unwinding and the current data module exposes
 only a limited set of typed diagnostic shapes.
+
+## Provider and optional runs
+
+Removed the initial interpolation stand-in. The build invokes the vendored
+math expander for mix.def and pose.def with the data UTF-8 helper, then
+joins its generated K definitions with the unchanged mix and vector files.
+Both opt-in school measurements pass. The original native example printed
+0x266073a91a09ee08. The entry point and the game itself remain Rust. Only
+the isolated K replays run in wasm32. The 300-entity example needs Sim,
+registration, component derives, transforms, hashing and the spatial view.

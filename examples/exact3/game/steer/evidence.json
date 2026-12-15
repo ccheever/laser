@@ -8,6 +8,14 @@
       "exit": 0
     },
     {
+      "command": "/Users/ccheever/k-port/tools/laser/target/release/laser build /Users/ccheever/k-port/lanes/game-collide-steer/scratch/steer/expand.lsrk --lean --release --target=wasm32 -o /Users/ccheever/k-port/lanes/game-collide-steer/scratch/steer/expand.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node oracle/expand.mjs",
+      "exit": 0
+    },
+    {
       "command": "/Users/ccheever/k-port/tools/laser/target/release/laser verify /Users/ccheever/k-port/lanes/game-collide-steer/scratch/steer/port.lsrk --lean --target=native64 --json",
       "exit": 0
     },
@@ -120,16 +128,16 @@
       "exit": 0
     }
   ],
-  "source_sha256": "48a05ff2bf4ebb4cca963c3da8942d64b03d8089ac54664ee5882e8c9a29d9ee",
+  "source_sha256": "60a2591389f1e3c3cac1a3a6c21587aff0e623f408378b9831fc9833c82677f7",
   "native64": {
-    "lean_approved_sites": 611,
-    "lean_total_sites": 644,
-    "residual": 33
+    "lean_approved_sites": 682,
+    "lean_total_sites": 751,
+    "residual": 69
   },
   "wasm32": {
-    "lean_approved_sites": 611,
-    "lean_total_sites": 644,
-    "residual": 33
+    "lean_approved_sites": 682,
+    "lean_total_sites": 751,
+    "residual": 69
   },
   "vectors": 145,
   "three_arm_passed": 145,
@@ -231,6 +239,16 @@
       "command": "cargo test --offline --locked -p exact-game-lantern-field",
       "passed": 25,
       "ignored": 2
+    },
+    "school_measurements": {
+      "command": "cargo test --offline --locked -p exact-game-steer --test steer -- --ignored --test-threads=1",
+      "passed": 2,
+      "ignored": 0
+    },
+    "native_digest": {
+      "command": "cargo run --offline --locked -p exact-game-steer --example steer_digest",
+      "passed": 1,
+      "ignored": 0
     },
     "delivery": {
       "command": "RUSTFLAGS=\"-Ldependency=/Users/ccheever/k-port/lanes/game-collide-steer/scratch/steer --extern port_ffi=/Users/ccheever/k-port/lanes/game-collide-steer/scratch/steer/libport_ffi.rlib --cfg exact_steer_delivery_refusals\" cargo test --offline --locked -p exact-game-steer --test delivery_refusals",
