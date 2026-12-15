@@ -1,15 +1,19 @@
 {
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "compiler_pin": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
   "host": "macOS-27.0.1-arm64-arm-64bit",
   "setup": [
+    "rustc --version",
     "cargo tree --offline",
     "cargo run --offline --locked --quiet -p exact-module-receipts --example vectors"
   ],
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "compiler_sha256": "eef968f6c544805048be16bf42d0bb0e38aef63bc918c52cd56539f281a60e2e",
   "source_sha256": "b857a571d9941cf7faee6810962544b6fc48e71ce8f8d504e009d23ff58c42b1",
   "rung2": {
     "vectors": 47,
-    "sha256": "ae0d3234158937efc5f6d5a54d292f71b043a62bc0571a0785b415b0476842c6",
+    "private": 2,
+    "sha256": "662d34d733b1f564661c86a47f5c5283a091df9996d8ac8b7863202d8f5abd4c",
     "commands": [
       "$LASER test $SCRATCH/receipts/replay.lsrk --json",
       "$LASER test $SCRATCH/receipts/mutant.lsrk --json",
@@ -46,7 +50,7 @@
       "native-asan-ubsan",
       "pilot"
     ],
-    "passed": 47
+    "passed": 49
   },
   "rung1": {
     "commands": [
@@ -64,7 +68,7 @@
       "approved": 333,
       "residual": 190
     },
-    "wasm_tests": 47
+    "wasm_tests": 49
   },
   "rung3": {
     "commands": [
@@ -82,20 +86,20 @@
     },
     "crate": [
       "beta_roster::beta_roster_tests::seeded_decentralized_digest_pin_refuses_tampered_or_malformed_sha256",
-      "tests::seeded_release_link_map_scanner_rejects_doubles_fixtures_agent_types_and_fixture_media",
       "beta_roster::beta_roster_tests::locked_13_package_beta_roster_passes_with_six_attended_and_seven_unattended",
       "beta_roster::beta_roster_tests::seeded_unwaived_extra_package_or_missing_web_refusal_is_refused",
+      "tests::seeded_release_link_map_scanner_rejects_doubles_fixtures_agent_types_and_fixture_media",
       "tests::seeded_unverified_signer_or_non_baked_receipt_holds_head_promotion",
       "tests::b1_promotion_verifies_unattended_and_attended_digests_without_mutating_support_table"
     ],
     "crate_passed": 6,
     "crate_ignored": [],
     "dependent": [
-      "tests::ios_router_join_leave_and_delegate_install_run_on_the_main_actor",
-      "tests::seeded_refuses_invalid_triggers_bad_vapid_and_post_destroy_calls",
-      "tests::seeded_tap_url_bypass_and_malformed_urls_are_refused",
-      "tests::android_manifest_declares_the_kotlin_delivery_receiver_unexported",
       "tests::android_destroy_cancels_every_posted_tag_and_fences_in_flight_alarms",
+      "tests::seeded_refuses_invalid_triggers_bad_vapid_and_post_destroy_calls",
+      "tests::android_manifest_declares_the_kotlin_delivery_receiver_unexported",
+      "tests::ios_router_join_leave_and_delegate_install_run_on_the_main_actor",
+      "tests::seeded_tap_url_bypass_and_malformed_urls_are_refused",
       "tests::local_only_links_zero_push_entitlements_and_remote_tap_without_navigate_is_preserved",
       "tests::local_slice_ships_its_receiver_manifest_into_the_assembled_app_manifest",
       "tests::regression_tap_url_encoded_traversal_ipv6_ports_and_fifo_wake_order",

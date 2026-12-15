@@ -1,0 +1,17 @@
+file	line	class	was	became	first	final	source
+lib.lsrk	21	1	op==5	false	refused	refused	if op==5:
+lib.lsrk	61	1	==	!=	refused	refused	"if base_compare(a: name, b: b""scheduleLocal"")==0: return 1"
+lib.lsrk	62	1	==	!=	refused	refused	"if base_compare(a: name, b: b""subscribePush"")==0:"
+lib.lsrk	79	1	scheduled.len>2	false	refused	refused	"if scheduled.len>2: p=nt_append(edit dst:, p:, value: b"","")"
+native.lsrk	36	1	true	false	SURVIVED	refused	if host and nt_bare(a: value, b: item): return true
+native.lsrk	49	1	!=	==	refused	refused	if base_validate(buf.as_slice().take(used))!=as_u64(used): return false
+native.lsrk	57	1	==	!=	refused	refused	if s[pos+1]==43: a=0
+native.lsrk	61	1	==	!=	refused	refused	if c==47 or c==92: return false
+table.lsrk	27	1	op==6	false	refused	refused	if op==6: return nt_text(s: item, edit dst:)
+table.lsrk	28	1	==	!=	refused	refused	if op==2 and cmp==0: return nt_text(s: old.tail(data+4).take(m), edit dst:)
+table.lsrk	43	1	==	!=	refused	refused	if op==4 or op==7 or (op==0 and not inserted):
+table.lsrk	43	1	or	and	SURVIVED	refused	if op==4 or op==7 or (op==0 and not inserted):
+wire.lsrk	8	1	p<s.len	false	SURVIVED	refused	while p<s.len:
+wire.lsrk	27	1	false	true	SURVIVED	refused	if at>=s.len: return false
+wire.lsrk	27	1	>=	>	SURVIVED	refused	if at>=s.len: return false
+wire.lsrk	100	1	p>dst.len or value.len>dst.len-p	false	SURVIVED	refused	if p>dst.len or value.len>dst.len-p: return NT_FULL

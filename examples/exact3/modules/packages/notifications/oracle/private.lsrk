@@ -1,0 +1,14 @@
+pub fn test_nt_truncated() -> bool:
+  var dst: FixedArray[u8, 8]=fixed_new()
+  return nt_table(op: 0, old: b"\x00", key: b"", value: b"", edit dst: dst.as_mut_slice())==-2
+
+pub fn test_nt_fifo_append() -> bool:
+  var dst: FixedArray[u8, 12]=fixed_new()
+  if nt_table(op: 4, old: b"", key: b"a", value: b"b", edit dst: dst.as_mut_slice())!=10: return false
+  return nt_table(op: 7, old: b"", key: b"", value: b"c", edit dst: dst.as_mut_slice())==9
+
+pub fn test_nt_wire_bounds() -> bool:
+  var dst: FixedArray[u8, 1]=fixed_new()
+  if nt_valid(b"\x01"): return false
+  if nt_is(s: b"", at: 0, word: b""): return false
+  return nt_case(edit dst: dst.as_mut_slice(), p: 0, value: b"AB")==NT_FULL
