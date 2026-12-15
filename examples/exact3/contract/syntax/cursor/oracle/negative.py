@@ -378,5 +378,13 @@ seeds=[
     ('import_line_resume', 'p.pos=after\n    r=cs_p_use_tail', 'p.pos=after-1\n    r=cs_p_use_tail', 'cursor_import_resume'),
     ('import_line_bounds', 'after>=count or after<=start+1', 'after>=count or after<start+1', 'cursor_import_resume'),
     ('import_line_group', 'r.status!=CS_OK and r.status!=CS_P_GROUPED', 'r.status!=CS_OK', 'cursor_import_resume'),
+    ('decl_result_failed', 'if failed!=0: status=CS_P_DECLARATION', 'if failed==0: status=CS_P_DECLARATION', 'cursor_decl_result'),
+    ('decl_result_recover', 'p.recover=recover!=0', 'p.recover=recover==0', 'cursor_decl_result'),
+    ('decl_result_children', 'p.recovered=recovered', 'p.recovered=0', 'cursor_decl_result'),
+    ('decl_result_prior', 'p.first_refused=first!=0', 'p.first_refused=false', 'cursor_decl_result'),
+    ('decl_result_skip', 'state[0]=p.pos\n  state[1]=p.hidden', 'state[0]=pos\n  state[1]=p.hidden', 'cursor_decl_result'),
+    ('decl_result_first', 'if p.first_refused: state[2]=1', 'if p.first_refused: state[2]=0', 'cursor_decl_result'),
+    ('decl_result_capacity', 'if r.status==CS_TOKEN_FULL or r.status==CS_OVERFLOW: return invalid', 'if r.status==CS_OVERFLOW: return invalid', 'cursor_decl_result'),
+    ('decl_result_empty', 'no_components: empty!=0, edit hidden:', 'no_components: empty==0, edit hidden:', 'cursor_decl_result'),
 ]
 run(tests,seeds)

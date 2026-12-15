@@ -158,3 +158,25 @@ replace("parser.rs", "    fn literal_line(", "    fn action(", (adapter / "liter
 replace("parser.rs", "    fn attr_value(&mut self)", "    fn call_args(&mut self)", (adapter / "attributes.rs").read_text())
 replace("parser.rs", "    fn call_args(&mut self)", "}\n\nfn describe(",
         (adapter / "calls.rs").read_text())
+
+replace("parser.rs", "            errors.append(&mut self.recovered);",
+        "                    let declared = |name:", """            let result = self.declaration_result(
+                start, declared.is_err(), errors.len(), file.components.is_empty(),
+            );
+            errors.append(&mut self.recovered);
+            if let Err(error) = declared { errors.push(error); }
+            assert_eq!(result.value as usize, errors.len());
+            match result.status {
+                0 => continue,
+                23 => return Err(self.partial(None, errors)),
+                24 => {
+""")
+replace("parser.rs", "                Err(e) => {\n                    errors.push(e);",
+        "    fn partial(&mut self,", """                _ => panic!("unexpected declaration result"),
+            }
+        }
+    }
+
+""")
+replace("parser.rs", "    /// What the declaration refused", "    /// One top-level declaration",
+        (adapter / "recover.rs").read_text() + "\n")

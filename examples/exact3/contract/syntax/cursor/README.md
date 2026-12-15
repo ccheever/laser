@@ -719,3 +719,16 @@ new cursor, the result count or offending token, and the first name
 token to enter in the source map. The last can be present even on
 error. CS_NONE as the result status leaves state unchanged. Replace
 short output loans and retry from the original position.
+
+## Completing a declaration
+
+After the typed child returns, give cs_p_decl_result its starting
+and current token indices, failure and recovery flags, prior and child
+refusal counts, and whether the file has no components yet and its
+first component was refused. The result count includes all refusals
+from the child and the current error. Status 0 continues, 23 stops
+without a file and 24 closes the file. The state words are the next
+cursor, number of hidden name pairs and first-component refusal bit.
+Each pair contains keyword and name token indices. Retry CS_NONE
+with more pair storage after checking the token and state loans.
+Only the published count makes hidden names visible.

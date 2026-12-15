@@ -1287,3 +1287,16 @@ entry list differed from their expected values. The third test,
 a_template_location_names_its_path, expected a refusal and received
 a plan on both sides. The matched failures remain excluded from
 the adapter's passing integration counts.
+
+## Declaration recovery on base 006
+
+K decides when to stop after child errors, which names a rejected
+declaration hides and where to resume. The Rust adapter appends
+the already captured errors and moves the selected names into typed
+storage. Its independent capture compares the cursor, kept file flag,
+diagnostics, hidden names, event rows and accepted declarations.
+
+All 140 captures matched. The 79 parity tests, eight new mutations
+and 168 integration tests passed. Wasm covered 320 combinations
+and 24 short loans. Both targets approved 1,805 of 2,954 sites
+with 1,149 residual.

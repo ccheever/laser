@@ -25,7 +25,7 @@ assert sites==approved+residual and approved and "LEAN CHECKED" in Path("verify.
 assert (approved,sites)==read("wasm.log",r"LEAN (\d+)/(\d+)")
 vectors,=read("vectors.log",r"(\d+) reference CST vectors")
 tests,total=read("parity.log",r"(\d+)/(\d+) passed")
-assert tests==total and tests>=78
+assert tests==total and tests>=79
 blocks,errors=read('control.log',r'(\d+) block vectors, (\d+) diagnostic vectors')
 uses,=read('control.log',r'(\d+) use vectors')
 assert (uses,)==read("installed-matches.log",r"(\d+) use vectors")
@@ -35,6 +35,9 @@ names,=read("control.log",r"(\d+) name vectors")
 expected,=read("control.log",r"(\d+) expectation vectors")
 duplicates,=read("control.log",r"(\d+) duplicate vectors")
 declarations,=read("control.log",r"(\d+) declaration vectors")
+assert (declarations,)==read("installed-matches.log",r"(\d+) declaration vectors")
+assert (320,24)==read("wasm.log",r"(\d+) Wasm declaration completions, (\d+) short loans matched")
+assert Path("declarations.bin").read_bytes()==Path("match_probe/declarations.bin").read_bytes()
 args,=read("control.log",r"(\d+) argument vectors")
 after_else,=read("control.log",r"(\d+) else vectors")
 margins,multiline=read("control.log",r"(\d+) margin vectors, (\d+) multiline")
@@ -48,7 +51,7 @@ assert blocks==78 and errors==65 and uses==99 and names==120
 repairs={name:read("repairs.log",rf"(\d+) {name} vectors")[0] for name in ("method","number","hint")}
 assert repairs=={"method":36,"number":38,"hint":21}
 negative=Path("negative.log").read_text().splitlines()
-assert len(negative)>=372 and all(x.endswith(" rejected") for x in negative)
+assert len(negative)>=380 and all(x.endswith(" rejected") for x in negative)
 deployed=Path("work/contract/syntax/src")
 assert (64,48,110)==read("projections.log",r"(\d+) coordinate pairs, (\d+) event selections, (\d+) type displays matched")
 assert (deployed/"cst_build.rs").read_bytes()==(group/"oracle/cst_build.rs").read_bytes()
@@ -113,6 +116,7 @@ assert (group/"oracle/repair_adapter.rs").read_text() in repair
 for call in ("cs_p_optional_pass","cs_p_recovery_result","cs_p_attribute_boundary"):
     assert "syntax_ffi::"+call+"(" in repair
 assert (group/"oracle/attributes.rs").read_text() in (deployed/"parser.rs").read_text()
+assert (group/"oracle/recover.rs").read_text() in (deployed/"parser.rs").read_text()
 assert (group/"oracle/imports.rs").read_text() in (deployed/"parser.rs").read_text()
 assert (group/"oracle/elements.rs").read_text() in (deployed/"parser.rs").read_text()
 assert (64,)==read("installed-matches.log",r"(\d+) element lines matched")
@@ -145,7 +149,7 @@ assert "syntax_ffi::cs_is_reserved(" in (deployed/"parser/names.rs").read_text()
 assert "syntax_ffi::cs_p_property_errors(" in (deployed/"parser.rs").read_text()
 assert "ordered_errors(Some(n), rows)" in (deployed/"parser/migration.rs").read_text()
 result={
- "scope":"cursor. K builds CST intervals, projects leaves, queries edited trees and measures edit geometry, dispatches view nodes and statement heads and conditional suffixes, checks item ends, checks names and property placement, produces source repairs, and orders file and lexer diagnostics. Rust still parses the full grammar.",
+ "scope":"cursor. K builds CST intervals, projects leaves, queries edited trees and measures edit geometry, dispatches view nodes and statement heads and conditional suffixes, checks item ends, checks names and property placement, handles import rows, call arguments, literal and element lines, recovers from rejected declarations, produces source repairs, and orders file and lexer diagnostics. Rust still parses the full grammar.",
  "host":platform.platform(),"rustc":Path("rustc").read_text().strip(),"compiler_pin":pin("compiler-pin","K_PIN"),"exact3_pin":pin("exact3-pin","EXACT3_PIN"),
  "module_sha256":sha256(Path("syntax.lsrk").read_bytes()).hexdigest(),
  "vectors_sha256":{file:sha256(Path(file).read_bytes()).hexdigest() for file in ("trees.bin","edited.bin","digits.bin","methods.bin","hints.bin","blocks.bin","errors.bin","uses.bin","names.bin","expected.bin","dups.bin","declarations.bin","args.bin","after_else.bin","margins.bin","retired.bin","resolve.bin","closing.bin","literals.bin","signatures.bin","nodes.bin","statements.bin","branches.bin","matches.bin","intervals.bin")},
@@ -155,8 +159,12 @@ result={
  "2":{"commands":["cargo build --offline --locked --release -p contract-syntax","./trees","./repairs","./control","python3 oracle/pack.py","laser test cursor_tests.lsrk","python3 oracle/negative.py"],
       "tests":tests,"cst_vectors":vectors,"public_queries":edited,"geometry_vectors":vectors,"repair_vectors":repairs,"block_vectors":blocks,"diagnostics":errors,"file_close":closed,"literal_lines":literals,"node_requests":requests,"statements":statements,"branches":branches,"matches":matches,"intervals":intervals,"emitted":emitted,"signatures":signatures,"use_declarations":uses,"names":names,"expectations":expected,"duplicate_messages":duplicates,"declarations":declarations,"arguments":args,"after_else":after_else,"margins":margins,"multiline_margins":multiline,"retired_views":retired,"resolved_calls":resolved,"mutations_rejected":len(negative)},
  "3":{"commands":["python3 ../oracle/adapter/install.py","python3 oracle/install.py","cargo test --offline --locked -j 1 -p contract-syntax -p contract-validate","source ../oracle/adapter/compare.sh","source oracle/check_matches.sh"],
+      "installed_imports":uses,"installed_declarations":declarations,"installed_literals":literals,"installed_elements":64,"numeric_attributes":70,
       "installed_match_vectors":matches,"installed_branch_vectors":branches,"installed_argument_lists":args,"installed_else":after_else,"optional":10,"attribute_ends":108,"coordinate_pairs":64,"event_selections":48,"type_displays":110,"contract-syntax":167,"contract-validate":1}},
- "wasm":{"commands":["laser build syntax.lsrk --release --lean --target=wasm32 --wasm-export laser_cs_p_import_line --wasm-export laser_cs_p_element_next --wasm-export laser_cs_p_element_name --wasm-export laser_cs_p_literal_step --wasm-export laser_cs_p_attr_fold --wasm-export laser_cs_p_attr_unit --wasm-export laser_cs_p_call_step --wasm-export laser_cs_p_optional_pass --wasm-export laser_cs_p_recovery_result --wasm-export laser_cs_p_attribute_boundary --wasm-export laser_cs_p_position --wasm-export laser_cs_p_lookahead --wasm-export laser_cs_p_word --wasm-export laser_cs_p_side_frame --wasm-export laser_cs_p_if_return --wasm-export laser_cs_p_if_chain --wasm-export laser_cs_p_if_then --wasm-export laser_cs_p_body_step --wasm-export laser_cs_cst_query --wasm-export laser_cs_p_source_text --wasm-export laser_cs_p_method_plan --wasm-export laser_cs_p_view_plan --wasm-export laser_cs_p_name_policy --wasm-export laser_cs_p_read_key --wasm-export laser_cs_p_named_row --wasm-export laser_cs_is_platform --wasm-export laser_cs_timer_hint --wasm-export laser_cs_unique_attrs --wasm-export laser_cs_p_duplicate_attr --wasm-export laser_cs_section_hint --wasm-export laser_cs_reserved_message --wasm-export laser_cs_p_consume --wasm-export laser_cs_p_line --wasm-export laser_cs_p_option_binder --wasm-export laser_cs_p_if_suffix --wasm-export laser_cs_p_interval_mark --wasm-export laser_cs_p_interval_end --wasm-export laser_cs_p_merge_refusals --wasm-export laser_cs_p_file_refusals --wasm-export laser_cs_p_property_errors --wasm-export laser_cs_is_reserved --wasm-export laser_cs_build_cst --wasm-export laser_cs_cst_address --wasm-export laser_cs_p_statement --wasm-export laser_cs_p_statement_close --wasm-export laser_cs_p_node --wasm-export laser_cs_lex --wasm-export laser_cs_lex_cst --wasm-export laser_cs_measure_edit_geometry --wasm-export laser_cs_wrap_diff_lines --wasm-export laser_cs_scan_raw","node oracle/wasm.js"],
+ "wasm":{"commands":["laser build syntax.lsrk --release --lean --target=wasm32 --wasm-export laser_cs_p_decl_result --wasm-export laser_cs_p_import_line --wasm-export laser_cs_p_element_next --wasm-export laser_cs_p_element_name --wasm-export laser_cs_p_literal_step --wasm-export laser_cs_p_attr_fold --wasm-export laser_cs_p_attr_unit --wasm-export laser_cs_p_call_step --wasm-export laser_cs_p_optional_pass --wasm-export laser_cs_p_recovery_result --wasm-export laser_cs_p_attribute_boundary --wasm-export laser_cs_p_position --wasm-export laser_cs_p_lookahead --wasm-export laser_cs_p_word --wasm-export laser_cs_p_side_frame --wasm-export laser_cs_p_if_return --wasm-export laser_cs_p_if_chain --wasm-export laser_cs_p_if_then --wasm-export laser_cs_p_body_step --wasm-export laser_cs_cst_query --wasm-export laser_cs_p_source_text --wasm-export laser_cs_p_method_plan --wasm-export laser_cs_p_view_plan --wasm-export laser_cs_p_name_policy --wasm-export laser_cs_p_read_key --wasm-export laser_cs_p_named_row --wasm-export laser_cs_is_platform --wasm-export laser_cs_timer_hint --wasm-export laser_cs_unique_attrs --wasm-export laser_cs_p_duplicate_attr --wasm-export laser_cs_section_hint --wasm-export laser_cs_reserved_message --wasm-export laser_cs_p_consume --wasm-export laser_cs_p_line --wasm-export laser_cs_p_option_binder --wasm-export laser_cs_p_if_suffix --wasm-export laser_cs_p_interval_mark --wasm-export laser_cs_p_interval_end --wasm-export laser_cs_p_merge_refusals --wasm-export laser_cs_p_file_refusals --wasm-export laser_cs_p_property_errors --wasm-export laser_cs_is_reserved --wasm-export laser_cs_build_cst --wasm-export laser_cs_cst_address --wasm-export laser_cs_p_statement --wasm-export laser_cs_p_statement_close --wasm-export laser_cs_p_node --wasm-export laser_cs_lex --wasm-export laser_cs_lex_cst --wasm-export laser_cs_measure_edit_geometry --wasm-export laser_cs_wrap_diff_lines --wasm-export laser_cs_scan_raw","node oracle/wasm.js"],
+         "declaration_completions":320,"short_declarations":24,"imports":uses,"import_names":63,"short_imports":99,
+         "element_requests":36,"element_names":28,"short_elements":42,"literal_lines":literals,"literal_rows":76,"short_literals":114,
+         "numeric_folds":48,"unit_checks":20,"short_units":5,"argument_lists":args,"argument_count":171,"short_arguments":144,
          "blocks":78,"short_blocks":11,"discarded_items":56,"edited":edited,"spelling_cases":38,"numbers":74,"margins":60,"retired_views":6,"methods":36,"name_cases":120,"short_names":65,"token_expectations":100,"short_tokens":93,"line_modes":14,"binder_ids":9,"suffixes":12,"intervals":intervals,"emitted":emitted,"statement_requests":statements,"statement_closes":53,"cancelled":1,"node_requests":requests,"trees":wasm,"nodes":nodes,"geometry":vectors,"file_close":closed,"diagnostics":errors}}
 (group/'evidence.json').write_text(json.dumps(result,indent=2)+'\n')
 print(f"{tests} parity checks, {vectors} trees, {len(negative)} mutations, {approved}/{sites} Lean sites, 168 integrated tests")

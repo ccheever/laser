@@ -1052,3 +1052,41 @@ const importCases=repairCases("uses",(u32,bytes,span)=>{
   }
 })
 console.log(importCases,"Wasm import lines,",importPairs,"names,",importShort,"short loans matched")
+
+{
+  const sample="use A as B from x\ncomponent X\n"
+  mem.write(sample,source)
+  assert.equal(api.laser_cs_lex(pair(0,source,sample.length),1,1,7,0,
+    pair(1,raw,8192),pair(2,leaves,8192),pair(3,nodes,140),
+    pair(4,order,65536),pair(5,stack,8192),out),0)
+  assert.equal(words[24],0)
+  assert.equal(words[27],11)
+  const rows=pair(0,leaves,11*words[27]), text=pair(1,order,words[29])
+  const state=new Uint32Array(mem.buffer,events,3)
+  const names=new Uint32Array(mem.buffer,stack,4)
+  let cases=0, short=0
+  for(const [start,pos,end,hidden] of [[0,5,7,[0,1,0,3]],[7,7,10,[7,8]],[7,8,10,[7,8]],[10,10,10,[]]]) {
+    for(const first of [0,1]) for(const empty of [0,1]) for(const recover of [0,1]) {
+      for(const failed of [0,1]) for(const previous of [0,16,17,18,19]) {
+        const run=cap=>api.laser_cs_p_decl_result(start,pos,failed,recover,previous,2,empty,first,
+          rows,text,pair(2,events,3),pair(3,stack,cap),out)
+        const count=previous+2+failed
+        const status=!failed && start===10 ? 24 : count>=20 || (failed && !recover) ? 23 : 0
+        const skip=failed && !status
+        if(skip && hidden.length) {
+          state.set([91,92,93])
+          assert.equal(run(hidden.length-1),0)
+          assert.equal(words[24],0xffffffff)
+          assert.deepEqual([...state],[91,92,93])
+          short++
+        }
+        assert.equal(run(4),0)
+        assert.deepEqual([words[24],words[25]],[status,count])
+        assert.deepEqual([...state],[skip ? end : pos,skip ? hidden.length/2 : 0,Number(first || (skip && empty && start===7))])
+        if(skip) assert.deepEqual([...names.slice(0,hidden.length)],hidden)
+        cases++
+      }
+    }
+  }
+  console.log(cases,"Wasm declaration completions,",short,"short loans matched")
+}
