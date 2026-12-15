@@ -1,0 +1,55 @@
+{
+  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "command": "Focused comparisons from admission/oracle/check.py using offline release artifacts and the native K archive",
+  "native": {
+    "approved": 5297,
+    "residual": 3150,
+    "modules": 13
+  },
+  "compiled_contexts": 264,
+  "requests": 259,
+  "admission": 308,
+  "stream": 130,
+  "reports": 336,
+  "paths": 1737,
+  "generated_paths": 1000000,
+  "adapter_refusals": [
+    "skip_requests",
+    "replace_requests",
+    "skip_ranges",
+    "replace_ranges",
+    "skip_locale",
+    "replace_locale",
+    "skip_next",
+    "replace_next"
+  ],
+  "sha256": {
+    "admission/context.lsrk": "98b8081d5276f1065756b90c5a6c4e7b58bc9bb6df9d2364ced548a99775fc1e",
+    "shared/admission_context.lsrk": "9cf4cade5970bca1d9b5e31582b927e04a81ae947077043d509ecc3791cb1b7f",
+    "shared/admission_ranges.lsrk": "d5618d2da4dd3fffe2c8ef8ae734edf590913568bc7290a251745f3a3c7ba680",
+    "admission/oracle/context-inputs.json": "94e72a253594a199164e14b66229832b58ff1d1398ab6464de6c0ab2fde8ee1b",
+    "admission/oracle/context.jsonl": "d1f1271b4c0ef8cd44ff77442488dea73153cb580a3591a17417c47be31dd058",
+    "admission/oracle/adapter/context.rs": "2cb4e6e5350696542a0a30ea2fad5ab9ccc2db59c2549a8671b8703d365b757a",
+    "admission/oracle/adapter/admit.rs": "2be1fcd75fa65a42de6f914f6107ebcd1a44843e85ec369d1f9411ab1e7fe772"
+  },
+  "tests": {
+    "ok": true,
+    "passed": 3282,
+    "failed": 0,
+    "pilot_fuel": 200000000,
+    "fuel_exhausted": 0,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "failures": [],
+    "elapsed_ms": 142977.163
+  },
+  "wasm32": {
+    "approved": 5302,
+    "residual": 3150,
+    "calls": 18559
+  }
+}

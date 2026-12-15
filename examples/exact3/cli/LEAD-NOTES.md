@@ -98,9 +98,11 @@ The caller supplies provider ordinals in load order and receives point
 and text ordinals. Preserve the ordered mode for tool names and
 translation calls. See `admission/context.lsrk` for the joined consumer.
 
-This removes the context dependency from `cli/src/ops/check_admit.rs`
-(426) and `cli/src/ops/check.rs` (417) once the consumer lands. Source
-lookup and result materialization need their own checks.
+The consumer in admission/context.lsrk removes the context dependency from `cli/src/ops/check_admit.rs`
+(426) and `cli/src/ops/check.rs` (417). The consumer passed
+264 whole-plan cases and eight skip or replacement checks. See the
+focused results in admission/context-comparison.json. The group still
+owns callback collection in check.rs.
 
 ## release
 

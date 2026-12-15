@@ -22,3 +22,4 @@ against a punctuation name, the final source tie breaker, and partial
 file rows. A malformed row initially also failed because it removed the
 last referenced source. The final case references only the first source
 so it isolates the shape check.
+The final range sweep rejected all 40 seeded faults without a timeout.

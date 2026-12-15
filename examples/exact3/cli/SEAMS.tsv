@@ -1,8 +1,8 @@
 seam	kind	rows waiting	lines waiting	state
-check_admit::AdmissionContext	object	cli/src/ops/check_admit.rs,cli/src/ops/check.rs,cli/src/ops/release.rs	1999	published
-check_admit::compiled_sources	map	cli/src/ops/check_admit.rs,cli/src/ops/check.rs,cli/src/ops/release.rs	1999	published
-check_admit::authored_ranges	storage	cli/src/ops/check_admit.rs,cli/src/ops/check.rs,cli/src/ops/release.rs	1999	published
-check_admit::site_match	callback	cli/src/ops/check_admit.rs,cli/src/ops/check.rs,cli/src/ops/release.rs	1999	published
+check_admit::AdmissionContext	object	cli/src/ops/check_admit.rs,cli/src/ops/check.rs,cli/src/ops/release.rs	1999	adopted
+check_admit::compiled_sources	map	cli/src/ops/check_admit.rs,cli/src/ops/check.rs,cli/src/ops/release.rs	1999	adopted
+check_admit::authored_ranges	storage	cli/src/ops/check_admit.rs,cli/src/ops/check.rs,cli/src/ops/release.rs	1999	adopted
+check_admit::site_match	callback	cli/src/ops/check_admit.rs,cli/src/ops/check.rs,cli/src/ops/release.rs	1999	adopted
 contract::CompileSession	object	cli/src/ops/check.rs,cli/src/ops/check_overlays.rs,cli/src/ops/release.rs	1610	open
 release::Receipt	payload	cli/src/ops/release.rs	1156	open
 release::host_pack_selection	payload	cli/src/ops/release.rs	1156	open

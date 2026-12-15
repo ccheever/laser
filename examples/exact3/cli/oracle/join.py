@@ -65,9 +65,13 @@ def stitch(work, rows, root=root):
             seen_schema=True
         if item['group']=='admission' and (folder/'vendor/schema').is_dir():
             from module_schema import select
-            for provider in ['keys']:
+            for provider in ['keys','bytecode']:
                 directory=folder/'vendor'/provider
                 if not directory.is_dir(): continue
+                if provider=='bytecode':
+                    src=directory/'types.lsrk'
+                    paths[src.resolve()]=None
+                    shutil.copyfile(src,work/'cp_types.lsrk')
                 modules,functions=select(directory)
                 for path in modules:
                     paths[path.resolve()]=None

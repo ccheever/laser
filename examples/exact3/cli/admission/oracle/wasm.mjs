@@ -456,4 +456,5 @@ for(const [a,b] of [[0,16],[16,12]]){
 }
 admitBool(k.laser_xcli_admit_duplicate(loan(0,'color'),loan(1,'style.color'),loan(2,'x'),loan(3,'x'),1,base+128),false)
 assert.equal(call(k.laser_xcli_check_overlay(loan(0,''),loan(1,'ab'),2,slice(3,1),slice(9,64),base+128)),-1)
-console.log(calls)
+import {contextCalls} from "./context_wasm.mjs"
+console.log(calls+await contextCalls())

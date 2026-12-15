@@ -1,0 +1,96 @@
+// The first six entry tables are contiguous in the projection. Mutation
+// continuations follow sequence completions, regardless of plan row order.
+fn cp_native_action_entries(p: Slice[u32], edit w: Slice[u32], edit dst: Slice[u64]) -> bool:
+	facets fuel
+	let n=(p[7]-p[6])/4
+	if w.len<n: return false
+	for i in 0..<n:
+		w[i]=0
+	for table in 13..<20:
+		var at=p[table]
+		var end=p[table+1]
+		var step: u32=1
+		if table==13: step=2
+		if table==19:
+			at=p[11]+1
+			end=p[12]
+			step=3
+		while at<end:
+			let action=p[at]
+			at+=step
+			if action==CP_BC_NONE: continue
+			if action>=n: return false
+			if w[action]!=0: continue
+			w[action]=1
+			if not cp_bytecode_append(edit dst:, value: as_u64(action)): return false
+	return true
+
+fn cp_clipboard_module(p: Slice[u32], text: Slice[u8], row: u32) -> bool:
+	if p[row+4]!=1 or p[row+5]!=0: return false
+	if not cp_bytecode_word(p:, text:, id: p[row+2], word: b"@exact/clipboard"): return false
+	if not cp_bytecode_word(p:, text:, id: p[row+1], word: b"clipboard"): return false
+	if not cp_bytecode_word(p:, text:, id: p[row+3], word: b"writeText"): return false
+	if p[row+6]>=(p[1]-p[0])/2 or p[row]>=(p[20]-p[19])/4: return false
+	let request=p[0]+p[row+6]*2
+	if p[request+1]<12 or not text.eq_at(p[request],b"schema:core:"): return false
+	let source=p[19]+4*p[row]
+	if p[source+2]!=1 or p[p[3]+4*p[source+3]]!=3: return false
+	let param=p[3]+4*p[p[20]+p[source+1]]
+	if p[param]!=6 or p[param+3]!=1: return false
+	let field=p[4]+2*p[param+2]
+	return cp_bytecode_word(p:, text:, id: p[field], word: b"text") and p[p[3]+4*p[field+1]]==2
+
+fn cp_clipboard_command(p: Slice[u32], text, name: Slice[u8], packages: bool) -> bool:
+	facets fuel
+	var row=p[21]
+	while row<p[22]:
+		if cp_bytecode_word(p:, text:, id: p[p[19]+p[row]*4], word: name):
+			return packages and cp_clipboard_module(p:, text:, row:)
+		row+=7
+	return name.len==8 and name.eq_at(0,b"copyText")
+
+fn cp_clipboard_writer_required(p: Slice[u32], text, pool: Slice[u8], packages: bool, edit w: Slice[u32], edit dst: Slice[u64]) -> bool:
+	facets fuel
+	if p[21]==p[22]:
+		var found=false
+		let n=(p[1]-p[0])/2
+		for i in 0..<n:
+			if cp_bytecode_word(p:, text:, id: i, word: b"copyText"): found=true
+		if not found: return false
+	if not cp_native_action_entries(p:, edit w:, edit dst:): return false
+	let size=as_u32(dst[0])
+	dst[0]=0
+	for j in 0..<size:
+		let row=cp_bytecode_read(p:, pool:, expr: p[6]+4*as_u32(dst[j+1]))
+		let body=pool.tail(p[row])
+		var pc: u32=0
+		var ins=cp_bytecode_empty()
+		while pc<p[row+1]:
+			pc=cp_bytecode_step(code: body.take(p[row+1]), pc:, edit ins:)
+			if pc==CE_BAD: return false
+			if ins.op==35:
+				let at=p[0]+2*ins.string_id
+				let tail=text.tail(p[at])
+				if cp_clipboard_command(p:, text:, name: tail.take(p[at+1]), packages:): return true
+	return false
+
+// Cache states 0 unknown, 1 not needed, 2 required. Linked and unrecognized
+// sites leave it alone. The result word is independent of the cache.
+fn cp_admit_clipboard(p: Slice[u32], text, pool: Slice[u8], flags, cache: u32, edit w: Slice[u32], edit dst: Slice[u64]) -> bool:
+	facets fuel
+	let packages=(flags&1)!=0
+	let site=CpClipboardSite(tag: as_u8((flags>>2)&1), row_or_name: 45)
+	var recognized=false
+	if site.tag==0:
+		recognized=packages and cp_clipboard_module(p:, text:, row: site.row_or_name)
+	else:
+		let tail=text.tail(p[56])
+		recognized=cp_clipboard_command(p:, text:, name: tail.take(p[57]), packages:)
+	var state=cache
+	let linked=(flags&2)!=0
+	if recognized and not linked and state==0:
+		state=1
+		if cp_clipboard_writer_required(p:, text:, pool:, packages:, edit w:, edit dst:): state=2
+	dst[0]=1
+	dst[1]=as_u64(state)
+	return recognized and (linked or state==1)
