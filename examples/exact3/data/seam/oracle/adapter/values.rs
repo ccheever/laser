@@ -171,3 +171,35 @@ pub fn take_value(b: &mut &[u8]) -> V {
         _ => unreachable!(),
     }
 }
+
+pub fn plan_value(b: &mut Vec<u8>, v: &V) {
+    match v {
+        V::Number(n) => {
+            le_word(b, 0);
+            b.extend(n.to_le_bytes())
+        }
+        V::Bool(x) => {
+            le_word(b, 1);
+            le_word(b, *x as usize)
+        }
+        V::Unit => le_word(b, 4),
+        V::Option(o) => {
+            if let Some(x) = o {
+                plan_value(b, x)
+            }
+            le_word(b, 5);
+            le_word(b, o.is_some() as usize)
+        }
+        V::List(a) | V::Record(a) => {
+            for x in a {
+                plan_value(b, x)
+            }
+            le_word(b, if matches!(v, V::List(_)) { 6 } else { 7 });
+            le_word(b, a.len())
+        }
+        _ => {
+            le_word(b, 3);
+            blob(b, v.text())
+        }
+    }
+}

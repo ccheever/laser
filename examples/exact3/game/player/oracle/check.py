@@ -103,6 +103,14 @@ for line in Path('oracle/mutations.tsv').read_text().splitlines():
     e['mutations'].append([before,after,r['failed']])
 tests.write_text(body+'\n'+suite)
 if Path('oracle/adapter/run.py').exists():
+    from adapter.audio import audio_source
+    joint=s/'joined_audio.lsrk'
+    joined=audio_source(body)
+    joint.write_text(joined)
+    e['audio_audit']=audit(joined)
+    e['audio_sha256']=hashlib.sha256(joined.encode()).hexdigest()
+    run(laser,'build',joint,'--release','--lean','--target=native64','--emit-abi',s/'audioabi',cwd=s)
+    run('clang','-O3','-std=c11','-ffp-contract=off','-c',s/'audioabi/joined_audio.c','-o',s/'joined_audio.o')
     result=run('python3','oracle/adapter/run.py')
     print(result[-1000:])
     e['integration']=json.loads(result.splitlines()[-1])

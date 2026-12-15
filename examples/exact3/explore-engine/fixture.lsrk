@@ -1,0 +1,72 @@
+const EE_INJECT: Slice[u8]=b"  action injectfalsefalse(v: string)\n    match parseNumber(v)\n      case some(n)\n        configure(n, false, false)\n      case none\n        configure(0, false, true)\n  action injectfalsetrue(v: string)\n    match parseNumber(v)\n      case some(n)\n        configure(n, false, true)\n      case none\n        configure(0, false, true)\n  action injecttruefalse(v: string)\n    match parseNumber(v)\n      case some(n)\n        configure(n, true, false)\n      case none\n        configure(0, true, true)\n  action injecttruetrue(v: string)\n    match parseNumber(v)\n      case some(n)\n        configure(n, true, true)\n      case none\n        configure(0, true, true)\n"
+const EE_INPUTS: Slice[u8]=b"      input value=\"\" input=injectfalsefalse testId=\"timer-false-false\" aria-label=\"timer-false-false\"\n      input value=\"\" input=injectfalsetrue testId=\"timer-false-true\" aria-label=\"timer-false-true\"\n      input value=\"\" input=injecttruefalse testId=\"timer-true-false\" aria-label=\"timer-true-false\"\n      input value=\"\" input=injecttruetrue testId=\"timer-true-true\" aria-label=\"timer-true-true\"\n"
+
+fn ee_append(edit dst: Slice[u8], pos: u32, s: Slice[u8]) -> u32:
+	if pos<=dst.len:
+		let size=ee_copy(edit dst: dst.tail_mut(pos), text: s)
+	return pos+s.len
+
+fn ee_numbered(name: Slice[u8]) -> bool:
+	if name.len<2 or name[0]!=97: return false
+	var pos: u32=1
+	if name[1]==43: pos=2
+	if pos==name.len: return false
+	var value: u32=0
+	for i in pos..<name.len:
+		if name[i]<48 or name[i]>57: return false
+		value=value*10+as_u32(name[i])-48
+		if value>65535: return false
+	return true
+
+fn ee_control(name: Slice[u8]) -> bool:
+	if base_compare(a: name, b: b"activate")==0: return true
+	if base_compare(a: name, b: b"retire")==0: return true
+	if base_compare(a: name, b: b"cancelPrimary")==0: return true
+	if base_compare(a: name, b: b"cancelSecondary")==0: return true
+	if base_compare(a: name, b: b"cancelAgain")==0: return true
+	return base_compare(a: name, b: b"disarm")==0
+
+fn ee_button(edit dst: Slice[u8], pos: u32, name, suffix, argument: Slice[u8]) -> u32:
+	var p=ee_append(edit dst:, pos:, s: b"      button \"")
+	p=ee_append(edit dst:, pos: p, s: name)
+	p=ee_append(edit dst:, pos: p, s: suffix)
+	p=ee_append(edit dst:, pos: p, s: b"\" press=")
+	p=ee_append(edit dst:, pos: p, s: name)
+	p=ee_append(edit dst:, pos: p, s: argument)
+	p=ee_append(edit dst:, pos: p, s: b" testId=\"")
+	p=ee_append(edit dst:, pos: p, s: name)
+	p=ee_append(edit dst:, pos: p, s: suffix)
+	return ee_append(edit dst:, pos: p, s: b"\"\n")
+
+// The parser supplies identifiers in declaration order, each NUL terminated.
+@export_abi
+pub fn ee_controls(app: u32, names: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if base_validate(names)!=as_u64(names.len): return 0
+	var p=ee_append(edit dst:, pos: 0, s: b"component Controls\n")
+	if app==5: p=ee_append(edit dst:, pos: p, s: EE_INJECT)
+	p=ee_append(edit dst:, pos: p, s: b"  view\n    column\n")
+	var start: u32=0
+	for i in 0..<names.len:
+		if names[i]!=0: continue
+		let name=names.tail(start).take(i-start)
+		if ee_numbered(name):
+			p=ee_button(edit dst:, pos: p, name:, suffix: b"-false", argument: b"(false)")
+			p=ee_button(edit dst:, pos: p, name:, suffix: b"-true", argument: b"(true)")
+		else:
+			if ee_control(name):
+				p=ee_button(edit dst:, pos: p, name:, suffix: b"", argument: b"")
+		start=i+1
+	if start!=names.len: return 0
+	if app==5: p=ee_append(edit dst:, pos: p, s: EE_INPUTS)
+	return p
+
+@export_abi
+pub fn ee_measure(text: Slice[u8], size: f32) -> f32:
+	facets no_gc, fuel
+	if base_validate(text)!=as_u64(text.len): return -1.0
+	var count: u32=0
+	for i in 0..<text.len:
+		if (text[i]&192)!=128: count+=1
+	let scalars=f64_to_f32(u32_to_f64(count))
+	return scalars*size

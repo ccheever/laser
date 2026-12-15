@@ -339,12 +339,12 @@
       "log": "fitted_camera"
     },
     {
-      "command": "rustc --edition=2021 -O --crate-type=rlib --crate-name rc_ffi_63276b0e9df6630c $work/joined-abi/joined.rs -Lnative=$work -lstatic=joined -o $CARGO_TARGET_DIR/rc-ffi/librc_ffi_63276b0e9df6630c.rlib",
+      "command": "rustc --edition=2021 -O --crate-type=rlib --crate-name rc_ffi_3498d89c19962b05 $work/joined-abi/joined.rs -Lnative=$work -lstatic=joined -o $CARGO_TARGET_DIR/rc-ffi/librc_ffi_3498d89c19962b05.rlib",
       "exit": 0,
       "log": "log67"
     },
     {
-      "command": "rustc --edition=2021 --extern k=$CARGO_TARGET_DIR/rc-ffi/librc_ffi_63276b0e9df6630c.rlib $work/constant.rs -o $work/constant",
+      "command": "rustc --edition=2021 --extern k=$CARGO_TARGET_DIR/rc-ffi/librc_ffi_3498d89c19962b05.rlib $work/constant.rs -o $work/constant",
       "exit": 0,
       "log": "log68"
     },
@@ -403,6 +403,11 @@
         "view_matrix_matches_view_pass_globals_across_phases"
       ],
       "post_baseline_readback": 3,
+      "order_queries": [
+        "complete_and_partial_chunks_preserve_the_exact_order",
+        "prefixes_skip_repeated_records_across_chunks",
+        "seeded_full_chunk_search_is_refused"
+      ],
       "exact_game_post_selected": 1,
       "packages": {
         "exact_game_render_core": {
@@ -417,7 +422,7 @@
       "passed": 736,
       "ignored": 10,
       "programs": 38,
-      "archive_sha256": "f77a36789a2b9a36875f5c3ba794d027ec97b1c25187d8fb9ef61a4475e01a03"
+      "archive_sha256": "a8fcfbf4c91647cb63c5cc03e91b9ffd609e6360c4fc481e818ce341c3c3d5e2"
     }
   },
   "native_tests": 9,
@@ -429,19 +434,20 @@
       "schedule/projection.lsrk",
       "schedule/depth_fit.lsrk",
       "storage/dirty.lsrk",
-      "storage/mirror.lsrk"
+      "storage/mirror.lsrk",
+      "storage/query.lsrk"
     ],
-    "sha256": "b17c453e4082790f9a6d865d248d9bcbe4a0765f69b55e39e6613c08805b83d3",
+    "sha256": "acffd73e913b4184b22f71c4c6037303bea025d65323fe5d527ae68297890c36",
     "native64": {
-      "verified_fns": 47,
-      "lean_approved_sites": 175,
-      "lean_total_sites": 175,
+      "verified_fns": 54,
+      "lean_approved_sites": 301,
+      "lean_total_sites": 301,
       "residual_sites": 0
     },
     "wasm32": {
-      "verified_fns": 47,
-      "lean_approved_sites": 175,
-      "lean_total_sites": 175,
+      "verified_fns": 54,
+      "lean_approved_sites": 301,
+      "lean_total_sites": 301,
       "residual_sites": 0
     },
     "group_checks": [

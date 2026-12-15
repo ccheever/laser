@@ -142,3 +142,30 @@ flattening decoder on reads. The private tests exercise every request
 and a failed completion at each step. The first concurrent mutation run
 used a dash in a module filename. The C emitter copied it into a symbol
 and Clang refused the program. The runner now uses underscores.
+
+[observed] The first full audit of the new path passed 250 cases,
+94 mutation checks, Wasm and the two crate checks. All 14 dependent
+tests failed opening sockets before exercising the implementation.
+The path under exact3-proofs/host exceeded SUN_LEN. Trying the target root
+itself also exceeded the limit on this machine. A scratch run
+with a shorter path passed all 14 but its rustdoc process reported
+E0463 for exact_session after overlapping builds in the same target.
+The host overlay uses a separate disposable source copy. Use a distinct
+CARGO_TARGET_DIR for parallel audits to isolate Cargo artifacts.
+
+[observed] A string timestamp originally gave an integer diagnostic.
+Nine more Rust examples exercise strings and escaping, boolean, map,
+sequence, overflow, exponent, negative zero and malformed value.
+All 268 cases agreed on the three K arms in the next checkpoint.
+One further negative comparison, kept under repro in the lane root,
+demonstrates the outstanding serde diagnostic gap for a lone high
+surrogate. Unknown values nested past the base validator's 127 levels
+can also be accepted by the original deserializer's ignored-field walk.
+
+[observed] Setting TMPDIR to the scratch root instead produced 2
+host passes, 14 host-engine passes and 253 matching overlay vectors.
+The fallback with TMPDIR set to the current disposable directory also
+passed all 16 tests and the same 253 answers. The check serializes
+Cargo operations across the three crates again. It uses the caller's
+short socket directory or a path relative to the disposable crate.
+The nested proof directory still holds K artifacts.

@@ -1,0 +1,27 @@
+fn game_space_line_checks(data: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var p: u32=0
+	var dst: FixedArray[u8, 1400]=fixed_new()
+	while p<data.len:
+		let n=data.read_u32_le(p)
+		let cell: Slice[u8]=data.tail(p+4).take(n)
+		p+=n+4
+		let ms=f64_from_bits(data.read_u64_le(p))
+		let header=data.read_u32_le(p+8)!=0
+		let length=data.read_u32_le(p+12)
+		p+=16
+		dst[0]=255
+		let need=game_space_readout(cell:, ms:, header:, edit dst: dst.as_mut_slice().take_mut(length-1))
+		if need!=length or dst[0]!=255: return p
+		let written=game_space_readout(cell:, ms:, header:, edit dst: dst.as_mut_slice().take_mut(length))
+		if written!=length: return p+1
+		for j in 0..<length:
+			if dst[j]!=data[p+j]: return p+j+2
+		p+=length
+	return 0
+
+pub fn test_space_bad_cell() -> u32:
+	facets no_gc
+	var dst: FixedArray[u8, 2]=fixed_new()
+	if game_space_readout(cell: b"\xff", ms: 0.0, header: false, edit dst: dst.as_mut_slice())!=0xffffffff: return 1
+	return 0
