@@ -643,7 +643,13 @@ pub fn test_cl_params_file_buckets() -> bool:
   var dst: FixedArray[u8,160]=fixed_new()
   if cl_params_file_hash(b"d")%4!=3 or cl_params_file_hash(b"h")%4!=3: return false
   if cl_params_collisions(ids: data, edit rows: rows.as_mut_slice(), edit dst: dst.as_mut_slice())!=0: return false
-  return rows[0]==1 and rows[3]==0
+  if rows[0]!=1 or rows[3]!=0: return false
+  // A different collision starts at bucket one. This probe must advance
+  // to bucket two without wrapping or crossing into the owner records.
+  let mid=b"\x03\x00\x00\x00\x00\x00\x00\x00b#C\x03\x00\x00\x00\x00\x00\x00\x00f#C"
+  if cl_params_file_hash(b"b")%4!=1 or cl_params_file_hash(b"f")%4!=1: return false
+  if cl_params_collisions(ids: mid, edit rows: rows.as_mut_slice(), edit dst: dst.as_mut_slice())!=0: return false
+  return rows[1]==0 and rows[2]==1 and rows[0]==CL_NONE
 
 pub fn test_cl_params_duplicate_workspace() -> bool:
   facets no_gc, fuel
