@@ -1,7 +1,7 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 engine/style/src/core_tests.rs,98,test,replayed,3,oracle/adapter/lib.rs,Two fixtures through linked K
-engine/style/src/lib.rs,275,src,partial,3,property.lsrk trace.lsrk requests.lsrk,K searches schema ROM and requests sites and ancestor steps. Rust supplies engine snapshots and computed row JSON.
-engine/style/src/omitted.rs,79,src,partial,2,omitted.lsrk diagnostics.lsrk table.lsrk,K projects typed cells. Duplicate refusals and error precedence under review. Rust projects public fields.
+engine/style/src/lib.rs,275,src,partial,3,property.lsrk trace.lsrk requests.lsrk,K requests sites and ancestors and searches the schema. Rust compiles maps and supplies snapshots and computed row_json plus trace assembly.
+engine/style/src/omitted.rs,79,src,partial,2,omitted.lsrk diagnostics.lsrk table.lsrk vendor/kernel_style/debug.lsrk,K checks map order and typed cells and deferred diagnostics and visits. Rust owns the backing Vecs and seed_scan flag and projects OmittedReader and raises overflow panics.
 engine/style/src/omitted_tests.rs,117,test,replayed,3,oracle/adapter/table.rs,All five cases including seeded scan and corruption
-engine/style/src/selection.rs,80,src,partial,2,selection.lsrk table.lsrk diagnostics.lsrk,K resolves bytecode. Program diagnostics under review. Rust runs eval_at and projects errors.
-engine/style/src/table.rs,118,src,partial,2,table.lsrk selection.lsrk requests.lsrk,K installs and indexes tables. Numeric admission under review. Rust supplies JSON views and Plan and contract checks.
+engine/style/src/selection.rs,80,src,partial,2,selection.lsrk table.lsrk diagnostics.lsrk,K drives guard and input evaluation and formats selection errors. Rust runs DevStyleSnapshot::eval_at and projects Plan values and SelectedDeclaration.
+engine/style/src/table.rs,118,src,partial,2,table.lsrk selection.lsrk requests.lsrk diagnostics.lsrk,K checks numeric admission and catalogue digest and byte programs and ranges. Rust supplies contract locations and serde_json views and Plan::decode and plan names.
