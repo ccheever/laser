@@ -78,6 +78,12 @@ import auth
 auth.install(replace)
 import fetch
 fetch.install(replace)
+import drawing
+drawing.install(replace)
+path=src/'store.rs'
+text=path.read_text()
+pos=text.index("impl Store {")
+path.write_text(text[:pos]+(adapter/'store.rs').read_text()+text[pos:])
 # EXTENSIONS
 subprocess.run(['cargo','metadata','--offline','--format-version=1'],cwd=root,check=True,stdout=subprocess.DEVNULL)
 for f in (rust/'data/seam').rglob('*.rs'):

@@ -1,0 +1,105 @@
+// A path set has two orders: discovery for dependency traversal, byte
+// order for reproducible hashing. The host retains opaque paths by id.
+// words [count, bytes, read, sorted read] followed by triples
+// [start offset, length, id at this rank]. IDs start at one.
+// op 0 intern, 1 read FIFO, 2 read sorted, 3 pop ancestor, 4 probe.
+// Zero means exhausted or duplicate. STYLE_BAD requests a larger loan.
+@export_abi
+fn ec_path(op: u32, name: Slice[u8], edit words: Slice[u32], edit bytes: Slice[u8]) -> u32:
+	facets fuel
+	if words.len<4: return STYLE_BAD
+	let count=words[0]
+	let p=words[1]
+	if op==1:
+		if words[2]>=count: return 0
+		words[2]+=1
+		return words[2]
+	if op==2:
+		if words[3]>=count: return 0
+		let rank=words[3]
+		words[3]+=1
+		return words[6+rank*3]
+	if op==3:
+		if count==0: return 0
+		var j: u32=0
+		while j<count and words[6+j*3]!=count: j+=1
+		while j+1<count:
+			words[6+j*3]=words[9+j*3]
+			j+=1
+		words[0]=count-1
+		words[1]=words[4+(count-1)*3]
+		return count
+	var lo: u32=0
+	var hi=count
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		let slot=4+(words[6+mid*3]-1)*3
+		let cmp=base_compare(a: bytes.tail(words[slot]).take(words[slot+1]), b: name)
+		if cmp==0:
+			if op==4: return words[6+mid*3]
+			return 0
+		if cmp<0: lo=mid+1
+		else: hi=mid
+	if op==4: return 0
+	if count>=(words.len-4)/3 or p>bytes.len or name.len>bytes.len-p: return STYLE_BAD
+	for i in 0..<name.len:
+		bytes[p+i]=name[i]
+	var j=count
+	while j>lo:
+		words[6+j*3]=words[3+j*3]
+		j-=1
+	words[6+lo*3]=count+1
+	words[4+count*3]=p
+	words[5+count*3]=name.len
+	words[0]=count+1
+	words[1]=p+name.len
+	return count+1
+
+// The owner selects frames. Zero skips an unrelated file, one
+// descends, two reads bytes, three follows a link, four canonicalizes.
+@export_abi
+fn ec_follow(kind: u32, symlink, cycle: bool) -> u32:
+	if kind==3: return 3
+	if kind==1 and symlink:
+		if cycle: return 0
+		return 4
+	return kind
+
+@export_abi
+fn ec_main(drawing: bool, source: Slice[u8], edit dst: Slice[u8]) -> u32:
+	var p=style_write(edit dst:, p: 0, s: b"fn main() {\n    exact_engine_carrier::serve")
+	if drawing: p=style_write(edit dst:, p:, s: b"_drawing")
+	p=style_write(edit dst:, p:, s: b"(app_data::")
+	p=style_write(edit dst:, p:, s: source)
+	return style_write(edit dst:, p:, s: b");\n}\n")
+
+@export_abi
+fn ec_artifact(s: Slice[u8], edit b: Slice[u8], edit t: Slice[u32], edit dst: Slice[u8]) -> u32:
+	if style_parse(s:, edit buf: b, edit t: t)==0: return STYLE_BAD
+	let reason=ec_get(b:, t:, a: 4, key: b"reason")
+	if not style_is(b:, t:, a: reason, key: b"\"compiler-artifact\""): return STYLE_BAD
+	let target=ec_get(b:, t:, a: 4, key: b"target")
+	let name=ec_get(b:, t:, a: target, key: b"name")
+	if not style_is(b:, t:, a: name, key: b"\"exact-carrier\""): return STYLE_BAD
+	let exe=ec_get(b:, t:, a: 4, key: b"executable")
+	return ec_unquote(b:, t:, a: exe, edit dst:)
+
+@export_abi
+fn ec_stderr(s: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets fuel
+	var end=s.len
+	if end!=0 and s[end-1]==10: end-=1
+	var start=end
+	var lines: u32=0
+	while start>0:
+		if s[start-1]==10:
+			lines+=1
+			if lines==20: break
+		start-=1
+	var p=style_write(edit dst:, p: 0, s: b"the data crate did not build:\n")
+	for i in start..<end:
+		if s[i]==13 and i+1<s.len and s[i+1]==10: continue
+		if p>=dst.len: return STYLE_BAD
+		dst[p]=s[i]
+		p+=1
+	return p

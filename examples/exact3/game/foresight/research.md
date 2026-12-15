@@ -38,23 +38,14 @@ Cairn's press_at helper and the original stable sort and due condition supply
 four tied and unsorted schedules. Recomputed CRCs isolate invalid magic,
 version and payload length. All previous damaged inputs remain in the suite.
 
+## Final integration
+
+K owns the carry request and completion transitions. It selects checkpoint slots by tick, and the host retains the leases. Both branch loops pass a ten-word state to fs_resume. K requests an input, step or sample, processes success or refusal and stops on the corresponding budget boundary. The host drives actual game forks, threads, closures and generic comparisons. K orders worker results. fs_decode now requests capacity and copies the validated save into the caller's buffer. Private tests exercise refusal, missing samples and carry transitions. The 11 original local and seven Chronobounce tests passed.
+
+The checks scan joined declarations and calls, literal byte comparisons, integer slices and fixed local arrays. Floating-point arithmetic was reviewed separately. Both K targets also built with the Rust source path absent. The shared input is merge a4758abd. The module list names the exact files used. Snapshot 002 and the provider files are copied unchanged where used. There is no local game engine substitute.
+
 ## Final measurements
 
-The hitstop_10000 workload produced 11 paired samples with
-matching checksums. Median elapsed nanoseconds were 291,500 for Rust
-and 288,875 for K including the native boundary. Maximum resident
-size was 2,129,920 bytes for the combined process. No per-language memory
-or whole-game speed comparison follows. See [raw samples](oracle/bench.txt).
+The final check ran 84 Rust vectors on optimized native, sanitizer, Pilot and Wasm. The first three arms passed 86 tests including private checks. All 26 seeded changes were detected. Lean approved 228 of 360 sites per target under entry assumptions. The other 132 sites retain runtime checks. The integration runs exercise additional cases beyond the vector corpus.
 
-The final overlay used 84 Rust differential vectors, 84 three-arm tests,
-84 Wasm replays and 19 detected K mutations. Lean approved
-191 of 316 sites on each target, leaving 125 residual.
-Approval is conditional on entry assumptions. The remaining sites retain
-runtime checks. Only the vector subset runs on all builds. File-level
-replay uses the native overlay and preserves the original Rust assertions.
-The mixed package is not a standalone K implementation.
-
-The shared refresh is from local merge d0361425. Provider sources live
-under vendor/game. The fixed module list defines the actual build inputs.
-Base files use snapshot 002. Native integer record imports cannot remove
-the join on both targets. No other lane's source or compiler was patched.
+For hitstop_10000, 11 paired release samples had matching checksums. Rust took a median 286,542 ns and K including the ABI took 287,375 ns. Joint peak RSS was 2,129,920 bytes. These samples cannot isolate per-language memory or predict frame times. See [raw samples](oracle/bench.txt).

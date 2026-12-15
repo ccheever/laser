@@ -1,6 +1,7 @@
 """Rebuild immutable Rust answers, then run K, mutation and overlay checks."""
 from pathlib import Path
 from layouts import consumers
+from schema import provider as schema_provider, prepare_generator, generator_vectors
 from groups import prepare, declared
 from integrate import benchmark, overlay, suites
 import csv, hashlib, json, os, platform, re, shlex, shutil, subprocess, sys
@@ -57,6 +58,7 @@ def cargo(folder, action, *args, env=None):
 
 def harvest():
     w = workspace("stock")
+    prepare_generator(w)
     examples = w/"kernel/style/examples"
     examples.mkdir(exist_ok=True)
     shutil.copy(oracle/"harvest.rs", examples)
@@ -67,6 +69,10 @@ def harvest():
     data = cargo("stock","run","-p","exact-kernel-style","--example","harvest")
     stage["vector_sha256"] = hashlib.sha256(data.encode()).hexdigest()
     assert data and data == (oracle/"vectors.txt").read_text(), "Rust vector drift"
+    generated = cargo("stock","run","-p","exact-kernel-style","--example","generator")
+    assert generated and generated==(oracle/"schema_vectors.txt").read_text(), "Rust schema drift"
+    stage["schema_vector_sha256"] = hashlib.sha256(generated.encode()).hexdigest()
+    data+=generated
     groups = {}
     for row in data.splitlines():
         group, raw = row.split()
@@ -74,6 +80,9 @@ def harvest():
     stage["vectors"] = {key:len(rows) for key,rows in groups.items()}
     tests = {}
     for key, rows in groups.items():
+        if key in ("validate","rowcode","codec","defaults"):
+            tests[key] = generator_vectors(key,rows)
+            continue
         payload = "".join("\\x%02x"%b for b in b"".join(rows))
         tests[key] = f'const KS_{key.upper()}: Slice[u8]=b"{payload}"\n'+(oracle/(key+".lsrk")).read_text()
     return tests
@@ -84,11 +93,11 @@ def source(files):
     for f in files:
         text = Path(f+".lsrk").read_text()
         if f==base_text:
-            # Link only the three required unmodified definitions. Full native
+            # Link only the required unmodified definitions. Full native
             # import builds also compile the unrelated Unicode casing tables.
             text = "\n".join(re.search(
                 r"(?m)^@export_abi\npub fn "+name+r"\(.*\n(?:\t.*\n)+",text)[0]
-                for name in ("base_scalar","base_validate","base_whitespace"))
+                for name in ("base_compare","base_scalar","base_validate","base_whitespace"))
         parts.append(re.sub('^from .* import .*$', '', text, flags=re.M))
     return "\n".join(parts)+"\n"
 
@@ -112,7 +121,7 @@ def replay(body, cases):
     stage.update(arms=arms,passed=result["passed"],refused=[])
     for group,name,before,after in csv.reader(open(oracle/"mutations.tsv"),delimiter="\t"):
         unit = {"tactic":"position_try","attempts":"position_try","pretty":"position_try","ratio":"ratio",
-                "basis":"style_viewport","length":"style_viewport","diagnostic":"lib"}[group]
+                "basis":"style_viewport","length":"style_viewport","diagnostic":"lib","validate":"build_validate","rowcode":"build_codec","codec":"build_codec","defaults":"build_defaults","debug":"debug"}[group]
         original = source([unit])
         assert original.count(before)==1 and before!=after, (name,before)
         mutant = work/(group+"_"+name+".lsrk")
@@ -124,7 +133,7 @@ def replay(body, cases):
         else:
             test_body = body.replace(original,changed)
             assert test_body!=body
-        mutant.write_text(test_body+cases[group])
+        mutant.write_text(test_body+cases["defaults" if group=="debug" else group])
         result = json.loads(run(laser,"test",mutant,"--json",rejected=True))
         assert result["failed"]>0 and result["arms"]==arms and not result["ok"]
         stage["refused"].append(group+"/"+name)
@@ -140,7 +149,20 @@ def adapter_replay(env):
     shutil.copy(oracle/"adapter/pixel.rs",examples/"pixel.inc")
     text = cargo("integrated","run","-p","exact-kernel-style","--example","harvest",env=env)
     assert text==(oracle/"vectors.txt").read_text(), "Rust overlay vector drift"
-    return dict(stderr_outputs=report["setup"]["vectors"]["diagnostic"],
+    generated = cargo("integrated","run","-p","exact-kernel-style","--example","generator",env=env)
+    assert generated==(oracle/"schema_vectors.txt").read_text(), "adapter generator drift"
+    def generated_source(folder):
+        log = cargo(folder,"build","-p","exact-kernel-style","--message-format=json",
+                    env=env if folder=="integrated" else None)
+        events = [json.loads(line) for line in log.splitlines()]
+        artifacts = [Path(item["out_dir"])/"schema.rs" for item in events
+                     if item["reason"]=="build-script-executed" and "exact-kernel-style" in item["package_id"]]
+        assert len(artifacts)==1, artifacts
+        return artifacts[0].read_bytes()
+    code = generated_source("stock")
+    assert code==generated_source("integrated") and b"fn validate_domain(" in code
+    return dict(generated_bytes=len(code),schema_sha256=hashlib.sha256(code).hexdigest(),
+                generator_cases=len(generated.splitlines()),stderr_outputs=report["setup"]["vectors"]["diagnostic"],
                 broken_stream=int(os.name=="posix"), lines=len(text.splitlines()),
                 private_pixel_adapter=report["setup"]["vectors"]["length"])
 
@@ -154,7 +176,8 @@ def check():
     landed = prepare(work, writers, not (standalone or bench))
     errors = [name for name,item in writers.items() if item["check"]=="failed"]
     numeric = ["vendor/num/"+f for f in ["records","decimal","writer","lib","digits","text","utf8"]]
-    body = source([base_text]+numeric+["types","words","position_try","ratio","style_viewport"]+landed+["lib"])
+    body = source([base_text]+numeric+["types","words","position_try","ratio","style_viewport"])
+    body += schema_provider()+source(["build_validate","build_codec","debug_data","debug","build_defaults"]+landed+["lib"])
     stage = report["rung1"]
     src = work/"style.lsrk"
     declared(body)
@@ -217,11 +240,13 @@ def check():
         stage["tests"]=json.loads(run("node",oracle/"wasm.mjs",work/"replay.wasm"))
         assert len(stage["tests"])==report["rung2"]["passed"]
     stage = report["rung3"]
-    overlay(workspace("integrated"),not bench)
+    integrated = workspace("integrated")
+    prepare_generator(integrated)
+    overlay(integrated,not bench)
     if bench:
         benchmark(work,cargo,env,report)
     else:
-        stage["files"] = ["src/position_try.rs","src/ratio.rs","src/style/viewport.rs","src/style.rs (parse_pixel_length)"]
+        stage["files"] = ["build/validate.rs","build/codec.rs","build/rare.rs (at and copy)","build/cold.rs (copy and inherited colors)","src/position_try.rs","src/ratio.rs","src/style/viewport.rs","src/style.rs (parse_pixel_length)"]
         stage["stock"]=suites(cargo,"stock",None,{})
         stage["parse_calls"]={}
         stage["overlay"]=suites(cargo,"integrated",env,stage["parse_calls"])

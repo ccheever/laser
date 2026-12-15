@@ -4,6 +4,7 @@ include!("example.rs");
 include!("text.rs");
 include!("error_vectors.rs");
 include!("state.rs");
+include!("capsule.rs");
 include!("search.rs");
 include!("keeper.rs");
 #[allow(dead_code)]
@@ -83,9 +84,11 @@ fn main() {
             envelope(&data);
         }
     }
+    view_vectors();
     pins();
     slots();
     claim::sample();
+    sampled_rules::sample();
     attempt::sample();
     records(&cases::valid());
     records(&Capsule::decode(&old).unwrap());

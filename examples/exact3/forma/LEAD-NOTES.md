@@ -11,3 +11,37 @@ Keep test-only functions out of the production join.
 At the first merge, a4758abd, no group checks or requests had landed.
 The native import probe passed for all 104 records. Only import the
 ones a file uses. Layout revision 1a stands.
+
+## Core
+
+The lead runner includes the grammar after conditions and the formatter
+after grammar. The [parser wire format](README.md#parsing-and-formatting)
+and [Rust reader](oracle/adapter/syntax.rs) describe the transfer of a
+complete design or diagnostics. The K formatter takes a scratch tape
+loan in addition to its output. Use the K sources once in this order
+for joined consumers.
+
+```text
+types.lsrk
+base_scalar and base_validate from vendor/base/text.lsrk
+base_digits from vendor/base/number.lsrk
+core/name.lsrk
+core/selectors.lsrk
+core/lex.lsrk
+core/budget.lsrk
+core/conditions.lsrk
+core/grammar.lsrk
+core/fmt.lsrk
+```
+
+The function `library()` in oracle/check.py returns that exact source
+from the crate root. Keep conditional key comparisons pair-based.
+Missing and empty exports and kinds are distinct.
+
+## Compiler 378c10b8
+
+Both sibling consumers still import every shared declaration. Retain
+the explicit length guard before any eq_at comparison. The updated
+compiler checks undefined calls. Test the full joined closure when a
+file uses private helpers from another provider. System ar now works.
+The lead's six production substitutions passed the original suites.

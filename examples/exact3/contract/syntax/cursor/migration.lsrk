@@ -69,3 +69,38 @@ fn cs_p_method_edits(p: CsParser, tokens: Slice[u32], text: Slice[u8], start: u3
   edits[last+1]=0
   edits[last+2]=end
   return CsResult(status: CS_OK, value: n)
+
+// Input is a prefix of lexical refusals followed by the parser stream.
+// Three words per row hold line, column and the migration predicate.
+// Preserve the original records and their messages, publishing only
+// ordered row IDs. With no lexer errors the parser order is final.
+fn cs_p_merge_refusals(lexed: u32, rows: Slice[u32], edit order: Slice[u32]) -> CsResult:
+  facets no_gc, fuel
+  let total=rows.len/3
+  let full=CsResult(status: CS_ERRORS_FULL, value: 0)
+  if rows.len%3!=0 or lexed>total: return full
+  var n: u32=0
+  var retired=false
+  for i in 0..<total:
+    let line=rows[i*3]
+    let col=rows[i*3+1]
+    var suppress=false
+    if i>=lexed:
+      for j in 0..<lexed:
+        if line==rows[j*3]:
+          suppress=true
+          break
+    if suppress: continue
+    if n==order.len: return full
+    if rows[i*3+2]!=0: retired=true
+    var at=n
+    while lexed!=0 and at>0:
+      let prev=order[at-1]
+      let l=rows[prev*3]
+      if l<line or (l==line and rows[prev*3+1]<=col): break
+      order[at]=prev
+      at-=1
+    order[at]=i
+    n+=1
+  if lexed!=0 and not retired and n>CS_MAX_REFUSALS: n=CS_MAX_REFUSALS
+  return CsResult(status: CS_OK, value: n)
