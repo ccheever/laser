@@ -16,7 +16,7 @@ game/2d/src/lib.rs,747,src,partial,3,lib.lsrk,"K fault, cutout, closed kind orde
 game/2d/src/numbers.rs,156,src,complete,2,numbers.lsrk,"K number builders, registration plan, validation, formatting, digit placement and removal requests. Host executes records"
 game/2d/src/particle_report.rs,158,src,partial,3,particle_report.lsrk,Display clock. K frame style and rotated corners pending integration. Host retains generation and FX reading
 game/2d/src/particles.rs,672,src,partial,3,particles.lsrk,"Install, generation, admission, payload, deadline and writes. Rust retains scope and history"
-game/2d/src/pictures.rs,419,src,partial,3,pictures.lsrk,Pending frame cursor and bytes. Rust owns shelf and glyph pictures
+game/2d/src/pictures.rs,419,src,partial,3,pictures.lsrk,"K pending cursor. Shelf plan, picture set validation and packing, region dispatch and payload pending integration. Host keeps catalogue and custom set identities"
 game/2d/src/pixel.rs,180,src,complete,3,pixel.lsrk,"K grid and layer rules, camera bytes, registration requests, projection and reporting. Host performs renderer calls"
 game/2d/src/refusal.rs,77,src,partial,3,refusal.lsrk,Delivery codes and typed arguments. Rust retains formatting and raising
 game/2d/src/report.rs,251,src,complete,3,report.lsrk,"K decodes reports and handles samples, bounds, projection requests, cancellation and digest. Renderer supplies projections"

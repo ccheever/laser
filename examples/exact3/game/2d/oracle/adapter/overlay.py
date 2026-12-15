@@ -54,6 +54,8 @@ def patch(src,constants):
         s[s.index('pub(crate) struct ShapesState'):s.index('pub(super) fn geometry')]+
         (here/'geometry.rs').read_text()+(here/'shape_plan.rs').read_text())
 
+    from . import pictures as picture_adapter
+    picture_adapter.patch(src)
     pictures=src/'pictures.rs'
     p=pictures.read_text()
     pictures.write_text(p[:p.index('pub(crate) fn pending_particle')]+(here/'pending.rs').read_text()+p[p.index('#[cfg(all(test, debug_assertions))]'):])
