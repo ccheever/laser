@@ -34,7 +34,7 @@ WorkerConfig	payload	host/tui-stub/src/bin/exact_tui_stub.rs,host/tui-stub/src/w
 SourceSignature	payload	host/tui-stub/src/wire.rs,host/tui-stub/src/worker.rs	1731	published
 AotBootSpec	payload	host/tui-stub/src/worker.rs	1455	published
 CoalescerState	map	host/tui-stub/src/worker.rs	1455	published
-PromiseContext	map	host/tui-stub/src/worker.rs	1455	open
+PromiseContext	map	host/tui-stub/src/worker.rs	1455	published
 PromiseHook	callback	host/tui-stub/src/worker.rs	1455	open
 SettledReply	payload	host/tui-stub/src/worker.rs	1455	open
 SourceSets	map	host/tui-stub/src/worker.rs	1455	open

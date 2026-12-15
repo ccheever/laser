@@ -84,3 +84,4 @@ The VM or platform supplies the actual completion.
 | source_signature.lsrk | TuiSourceSignatureRow | tui_source_signature_create, tui_source_signature_find, tui_source_signature_edit | TuiSignature |
 | aot_boot_spec.lsrk | TuiAotBootSpecRow | tui_aot_boot_spec_create, tui_aot_boot_spec_find, tui_aot_boot_spec_edit | TuiAot |
 | coalescer_state.lsrk | TuiCoalescerStateRow | tui_coalescer_state_create, tui_coalescer_state_find, tui_coalescer_state_edit | source, dirty, dirty_all, trailing, trailing_all, in_flight, tickets |
+| promise_context.lsrk | TuiPromiseContextRow | tui_promise_context_create, tui_promise_context_find, tui_promise_context_edit | plan, capability, source, return_type, pending_replies, next_id, reply_tx, failures, wake |
