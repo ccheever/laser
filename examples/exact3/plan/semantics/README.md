@@ -43,3 +43,7 @@ CARGO_TARGET_DIR from the lane environment. Use ./check.sh bench for the
 portable asset path workload. Compare alternating optimized calls on the
 same corpus, including a repeat Rust control, paired median and quartiles.
 Retain shipping Rust on a loss or unresolved comparison.
+
+The first slice uses ../vendor/base/text.lsrk (snapshot 002).
+Scaffolding initially comprises 21 Rust oracle lines, 104 Python driver
+lines and a separate benchmark. No adapter yet.

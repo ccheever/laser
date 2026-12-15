@@ -1,0 +1,78 @@
+{
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "rungs": {
+    "1": [
+      {
+        "command": "$LASER verify narrow.lsrk --lean --json",
+        "cwd": "$WORK",
+        "exit": 0,
+        "approved": 50,
+        "residual": 34
+      },
+      {
+        "command": "$LASER build narrow.lsrk --release --lean --emit-abi narrowabi --static-lib libnarrow.a",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "$LASER build narrow.lsrk --release --lean --target=wasm32 -o narrow.wasm",
+        "cwd": "$WORK",
+        "exit": 0
+      }
+    ],
+    "2": [
+      {
+        "command": "cargo build --offline --locked --release -p exact-plan",
+        "cwd": "$RUST_TREE",
+        "exit": 0
+      },
+      {
+        "command": "rustc --edition=2021 -Copt-level=3 -Clto=thin -Ccodegen-units=1 -Cpanic=abort $WORK/paths.rs --extern exact_plan=$CARGO_TARGET_DIR/release/libexact_plan.rlib -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/arcstr/c4eb76d8dd133997/out -Ldependency=$CARGO_TARGET_DIR/release/build/block-buffer/a5e6a86a6f1a7da3/out -Ldependency=$CARGO_TARGET_DIR/release/build/cfg-if/f43712d7c3fa481a/out -Ldependency=$CARGO_TARGET_DIR/release/build/cpufeatures/b0337e59aa0ba0c6/out -Ldependency=$CARGO_TARGET_DIR/release/build/crypto-common/f33c346bdcc69dde/out -Ldependency=$CARGO_TARGET_DIR/release/build/digest/4877efe74a4b343d/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-num/352f0a224b7a148d/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-plan/1691adce896d29af/out -Ldependency=$CARGO_TARGET_DIR/release/build/form_urlencoded/c187150573766aee/out -Ldependency=$CARGO_TARGET_DIR/release/build/generic-array/27df5956f3cf0a40/out -Ldependency=$CARGO_TARGET_DIR/release/build/itoa/109d90c86aaeb853/out -Ldependency=$CARGO_TARGET_DIR/release/build/libc/70bc89a0fe2cf917/out -Ldependency=$CARGO_TARGET_DIR/release/build/memchr/7a4fa31c9d70b0e3/out -Ldependency=$CARGO_TARGET_DIR/release/build/percent-encoding/dfd04e7126adef9b/out -Ldependency=$CARGO_TARGET_DIR/release/build/proc-macro2/3cc0d0e47947ad90/out -Ldependency=$CARGO_TARGET_DIR/release/build/quote/6629ff850b6c2a59/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde/9efbb1dee3d9a58b/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_core/3bb0d17b600a7b1f/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_json/b50c80a2e938698e/out -Ldependency=$CARGO_TARGET_DIR/release/build/sha2/ff82d2b63a24e671/out -Ldependency=$CARGO_TARGET_DIR/release/build/syn/1c6930c2aa440fc5/out -Ldependency=$CARGO_TARGET_DIR/release/build/triomphe/2de55fd08ba65a69/out -Ldependency=$CARGO_TARGET_DIR/release/build/typenum/07bf689b89602535/out -Ldependency=$CARGO_TARGET_DIR/release/build/unicode-ident/76bf4ef1cf3f939f/out -Ldependency=$CARGO_TARGET_DIR/release/build/version_check/4902ca3d525390fc/out -Ldependency=$CARGO_TARGET_DIR/release/build/zmij/71004e2288cc996a/out -o $WORK/paths",
+        "cwd": "$RUST_TREE",
+        "exit": 0
+      },
+      {
+        "command": "./paths",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test pathstest.lsrk --json",
+        "cwd": "$WORK",
+        "exit": 0,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "passed": 84
+      },
+      {
+        "command": "$LASER test pathsmut0.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "refused": "FAIL test_plan_path_12: pilot=Ok(0) arm1=`test_plan_path_12 0 0` arm2=`test_plan_path_12 0 0`",
+        "edit": [
+          "b==37",
+          "b==1"
+        ]
+      },
+      {
+        "command": "$LASER test pathsmut1.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "refused": "FAIL test_plan_path_6: pilot=Ok(0) arm1=`test_plan_path_6 0 0` arm2=`test_plan_path_6 0 0`",
+        "edit": [
+          "source.len!=2",
+          "source.len!=1"
+        ]
+      }
+    ],
+    "3": []
+  },
+  "ok": true,
+  "paths": 84,
+  "paths_sha256": "1fa9941e5a82fd827ed39ced367c1a190e289c43c4ad3065aa6ddd1abf42a5f1"
+}
