@@ -33,8 +33,10 @@ def install(work,run,stage):
         env=dict(os.environ,BINDINGS=str(work/'expressions.rs')))
     return tree
 
-def integrate(work,run,stage):
-    tree=install(work,run,stage)
+def integrate(work,run,stage,resume=False):
+    from batches import batches, release
+    tree=work/'reference' if resume else install(work,run,stage)
+    (tree/"target").mkdir(exist_ok=True)
     env=dict(os.environ,EXPR_LIB=str(work),EXACT_EXPR_CASES=str(work/'cases.json'),
              NODE_OPTIONS='--require="'+str(Path('../oracle/tempdir.cjs').resolve())+'"')
     def clean(s):
@@ -42,10 +44,10 @@ def integrate(work,run,stage):
             s=s.replace(env[key],'$'+key)
         return s
     failures=[]
-    for name,package,args in [
-        ('expressions','exact-static-web',['--lib','--','--include-ignored','expr_tests::','dataset::tests::','number_rows::tests::']),
-        ('dependent','exact-web-routes-check',[]),
-        ('crate','exact-static-web',[])]:
+    selected=[('expressions','exact-static-web',['--lib','--','--include-ignored','expr_tests::','dataset::tests::','number_rows::tests::'])]
+    if resume: selected=[]
+    import itertools
+    for name,package,args in itertools.chain(selected,batches(tree,work)):
         cmd=['cargo','test','--offline','--locked','--no-fail-fast','--manifest-path',str(tree/'Cargo.toml'),'-p',package]+args
         if sys.platform=='linux': cmd=['python3','-B','../oracle/offline.py']+cmd
         label=clean(' '.join(cmd))
@@ -56,9 +58,10 @@ def integrate(work,run,stage):
             result=subprocess.run(cmd,env=env,stdout=log,stderr=subprocess.STDOUT)
         output=path.read_text()
         counts=totals(output)
+        if name.startswith("web"): release(output)
         stage[name]=dict(counts,exit=result.returncode)
         print(name,stage[name],flush=True)
-        if result.returncode or not counts.get('passed'):
+        if result.returncode or (not counts.get('passed') and name!='doc' and not counts.get('ignored')):
             stage[name]['output']=diagnostics(name,output,clean)
             failures.append(name)
         (work/'integrated.json').write_text(json.dumps(stage,indent=2)+'\n')

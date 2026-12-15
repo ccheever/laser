@@ -14,3 +14,47 @@ pub fn test_web_expressions_wire_misuse() -> bool:
 	var buf: FixedArray[u8, 8]=fixed_new()
 	if web_number_rows(flags: 8, src: b"", diagnose: false, edit dst: buf.as_mut_slice())!=-3: return false
 	return web_number_rows(flags: 0, src: b"\xff", diagnose: false, edit dst: buf.as_mut_slice())==-2
+
+fn web_expressions_test_dataset(native: bool, data, expected: Slice[u8], error: bool) -> bool:
+	facets fuel
+	var buf: FixedArray[u8,4096]=fixed_new()
+	var meta: FixedArray[u32,2]=fixed_new()
+	var n=web_dataset_emit(native:, fields: data, edit meta: meta.as_mut_slice(), edit dst: buf.as_mut_slice())
+	if error:
+		if n>=0: return false
+		let key=web_expressions_span(data:, index: meta[1]*3)
+		n=web_dataset_error(native:, reason: n, name: data.tail(key.start).take(key.count), edit dst: buf.as_mut_slice())
+	if n!=as_i64(expected.len) or not buf.as_slice().eq_at(0,expected): return false
+	if error: return true
+	if web_dataset_emit(native:, fields: data, edit meta: meta.as_mut_slice(), edit dst: buf.as_mut_slice().take_mut(expected.len))!=n: return false
+	return web_dataset_emit(native:, fields: data, edit meta: meta.as_mut_slice(), edit dst: buf.as_mut_slice().take_mut(expected.len-1))==-1
+
+fn web_expressions_test_read(code, facts, frames, expected: Slice[u8], failure: i64) -> bool:
+	facets fuel
+	var buf: FixedArray[u8,4096]=fixed_new()
+	var scratch: FixedArray[u8,16384]=fixed_new()
+	var meta: FixedArray[u32,3]=fixed_new()
+	let n=web_expr_read(code:, facts:, frames:, flags: 0, shift: 0, edit scratch: scratch.as_mut_slice(), edit meta: meta.as_mut_slice(), edit dst: buf.as_mut_slice().take_mut(expected.len))
+	if failure!=0: return n==failure
+	return n==as_i64(expected.len) and buf.as_slice().eq_at(0,expected)
+
+fn web_expressions_test_runtime(runtime: Slice[u8], resources: u32, gated, reads: bool, expected: Slice[u8], error: bool) -> bool:
+	facets fuel
+	var first: FixedArray[u8,8192]=fixed_new()
+	var second: FixedArray[u8,8192]=fixed_new()
+	var dst: FixedArray[u8,8192]=fixed_new()
+	var n=web_dataset_guard_runtime(runtime:, resources:, gated:, reads_status: reads, edit first: first.as_mut_slice(), edit second: second.as_mut_slice(), edit dst: dst.as_mut_slice())
+	if error:
+		if n>=0: return false
+		n=web_dataset_turn_error(reason: n, edit dst: dst.as_mut_slice())
+	return n==as_i64(expected.len) and dst.as_slice().eq_at(0,expected)
+
+pub fn test_web_expressions_script_inputs() -> bool:
+	facets fuel
+	var buf: FixedArray[u8,64]=fixed_new()
+	let start=b"<script>(()=>{"
+	if web_expr_script(script: start, head: b"\xff", helpers: b"", encoder: b"", edit dst: buf.as_mut_slice())!=-2: return false
+	if web_expr_script(script: start, head: b"", helpers: b"\xff", encoder: b"", edit dst: buf.as_mut_slice())!=-2: return false
+	if web_expr_script(script: start, head: b"", helpers: b"", encoder: b"\xff", edit dst: buf.as_mut_slice())!=-2: return false
+	if web_expr_script(script: b"bad", head: b"", helpers: b"", encoder: b"", edit dst: buf.as_mut_slice())!=-3: return false
+	return web_expr_script(script: start, head: b"A", helpers: b"B", encoder: b"C", edit dst: buf.as_mut_slice())==17 and buf.as_slice().eq_at(14,b"ABC")

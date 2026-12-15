@@ -22,7 +22,7 @@ def run(stage, *cmd, reject=False, **options):
     return p.stdout
 
 def tree_copy():
-    tree = work/'reference'
+    tree = work/'stock'
     if tree.exists(): shutil.rmtree(tree)
     shutil.copytree(env['RUST_TREE'],tree,symlinks=True,ignore=shutil.ignore_patterns('.git','target'))
     return tree
@@ -31,6 +31,9 @@ def harvest():
     tree=tree_copy()
     src=tree/'web/src'
     shutil.copyfile('oracle/harvest.rs',src/'web_harvest.rs')
+    shutil.copyfile('oracle/read.rs',src/'read_harvest.rs')
+    with (src/'dataset.rs').open('a') as f: f.write('\n'+Path('oracle/dataset.rs').read_text())
+    with (src/'expr.rs').open('a') as f: f.write('\n#[cfg(test)] #[path="read_harvest.rs"] mod read_harvest;\n')
     with (src/'expr.rs').open('a') as f:
         f.write('\n#[cfg(test)] #[path="web_harvest.rs"] mod web_harvest;\n')
     path=work/'vectors.tsv'
@@ -45,6 +48,17 @@ from join import join
 
 def main():
     report['rustc']=run(two,'rustc','--version').strip()
+    if mode in ['turn','check','harvest','vectors']:
+        from turn import turns
+        turns(work,run,two,mode in ['turn','harvest'])
+    if mode=='turn': return
+    if mode=='mutate':
+        from audit import sweep
+        from join import files
+        return sweep(work,sys.argv[2:] or files)
+    if mode=='batches':
+        from integration import integrate
+        return integrate(work,run,json.loads((work/'integrated.json').read_text()),True)
     if mode=='integrate':
         from integration import integrate
         return integrate(work,run,report.setdefault('rung3',dict(commands=[])))

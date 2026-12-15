@@ -1,3 +1,4 @@
+from "types.lsrk" import WebSpan
 // Strings in a variable argument list carry little endian byte lengths.
 fn web_expressions_span(data: Slice[u8], index: u32) -> WebSpan:
 	facets no_gc, fuel

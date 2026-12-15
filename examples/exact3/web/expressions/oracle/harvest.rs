@@ -5,7 +5,7 @@ fn hex(bytes: &[u8]) -> String {
     bytes.iter().map(|b| format!("{b:02x}")).collect()
 }
 
-fn emit(dst: &mut std::fs::File, kind: &str, tag: u64, args: &[&str], answer: Result<String,String>) {
+pub(super) fn emit(dst: &mut std::fs::File, kind: &str, tag: u64, args: &[&str], answer: Result<String,String>) {
     let mut input = vec![];
     for arg in args {
         input.extend_from_slice(&(arg.len() as u32).to_le_bytes());
@@ -85,6 +85,8 @@ fn web_expressions_harvest() {
     }
     let plan=Plan::new(&empty);
     let census=crate::census::Census::default();
+    dataset::harvest(dst,&plan);
+    super::read_harvest::harvest(dst);
     for flag in [false,true] {
         plan.facts.expr_finite.set(flag);
         emit(dst,"finite",flag as u64,&[],Ok(finite_helper(&plan).to_string()));

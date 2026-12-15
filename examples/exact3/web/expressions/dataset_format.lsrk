@@ -1,3 +1,4 @@
+from "number.lsrk" import base_display
 // Tags 0..7 are Unit, Bool, Number, Text, List, Record, None and Some.
 // wrapped means one outer Some. A second option is never a scalar.
 @export_abi
