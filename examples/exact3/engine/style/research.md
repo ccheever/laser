@@ -112,9 +112,15 @@ counts do not represent an exhaustive mutation score.
 
 ## Baseline
 
-The [nine pairs](oracle/timing.txt) alternate the order of optimized
-Rust and K on 50,000 valid schema hits. Medians were 4.19 ms and
-25.43 ms respectively with identical checksums. The K arm includes a
-binding call and UTF-8 validation. Combined process peak RSS was
-2,097,152 bytes from macOS time -l. The samples measure schema lookup
-and cannot attribute memory to either arm.
+The [nine alternating pairs](oracle/timing.txt) cover 50,000
+valid style_property hits. Median elapsed time was 4.41 ms for Rust and
+78.60 ms for K. Checksums matched. Combined peak RSS
+was 2,195,456 bytes in macOS time -l. Both implementations ran
+in one process, so the measurement cannot separate per-arm memory.
+
+The repeat above ran after repository checks completed. A first run
+[overlapping repository checks](oracle/timing-shared.txt) measured
+6.30 ms Rust and 122.63 ms K. The shared machine showed noticeable
+variance. Schema lookup now walks the full vendored schema rows.
+The measurements establish a regression on this workload and do not
+separate schema traversal from FFI or validation cost.
