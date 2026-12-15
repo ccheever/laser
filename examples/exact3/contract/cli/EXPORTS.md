@@ -33,3 +33,23 @@ appending the next one to the same arena.
 The producer owns its dictionaries. For an example with two warning
 IDs, a borrowed syntax span table and message bytes generated in K,
 see [the grants publisher](grants/publish_warnings.lsrk).
+
+## Compile context
+
+[context.lsrk](shared/context.lsrk) uses `CliCompileCx` from shared.lsrk.
+The producer interns raw and canonical paths by Unix path equality. A
+failed canonicalization supplies the key selected by cx.rs, including
+the verified missing-leaf fallback. Keep all referenced text live.
+
+| Record or operation | Contract |
+| --- | --- |
+| `CliOverlay` | Four u32 fields for store, raw path, canonical key and text. |
+| `CliDesignOverlay` | Two u32 fields for key and text. |
+| `cli_context_empty(store)` | Bind the empty context to a fresh map. All optional fields start absent. |
+| `cli_overlay_set(edit overlays, store, raw, key, text)` | One append updates both keys atomically. |
+| `cli_held_contract_text(overlays, store, key)` | Last assignment of this spelling in this map, or absent. |
+| `cli_contract_text(overlays, cx, key, raw)` | Look up the canonical key, then the authored spelling on a miss. |
+| `cli_design_set(edit designs, edit cx, key, text)` | Append a revision and publish its ID in the context. |
+| `cli_design_text(designs, cx, key)` | Exact match or absent. A stale revision yields absent. |
+| `cli_advance_design_text(edit designs, edit cx, key, text)` | Require an existing matching revision. False leaves the current selection unchanged. |
+| `cli_verification_edit(cx, app)` | Test the authored verification entry. |

@@ -17,16 +17,16 @@
         "cwd": "$WORK",
         "command": "$LASER build cli_shared_test.lsrk --lean --release --static-lib libcli_shared.a",
         "exit": 0,
-        "approved": 23,
-        "residual": 14
+        "approved": 25,
+        "residual": 19
       },
       {
         "name": "wasm_join",
         "cwd": "$WORK",
-        "command": "$LASER build cli_shared_test.lsrk --lean --release --target=wasm32 --wasm-export laser_test_cli_diagnostic_order --wasm-export laser_test_cli_diagnostic_suffix --wasm-export laser_test_cli_diagnostic_invalid --wasm-export laser_test_cli_diagnostic_growth -o cli_shared.wasm",
+        "command": "$LASER build cli_shared_test.lsrk --lean --release --target=wasm32 --wasm-export laser_test_cli_canonical_or_authored --wasm-export laser_test_cli_design_revision --wasm-export laser_test_cli_overlay_isolation --wasm-export laser_test_cli_overlay_budget --wasm-export laser_test_cli_diagnostic_order --wasm-export laser_test_cli_diagnostic_suffix --wasm-export laser_test_cli_diagnostic_invalid --wasm-export laser_test_cli_diagnostic_growth -o cli_shared.wasm",
         "exit": 0,
-        "approved": 23,
-        "residual": 14
+        "approved": 25,
+        "residual": 19
       }
     ],
     "2": [
@@ -37,19 +37,51 @@
         "exit": 0
       },
       {
+        "name": "context_methods",
+        "cwd": "$WORK",
+        "command": "python3 $SHARED/oracle/context.py",
+        "exit": 0
+      },
+      {
+        "name": "context_compile",
+        "cwd": "$WORK",
+        "command": "rustc --edition=2024 context.rs -o context",
+        "exit": 0
+      },
+      {
+        "name": "context_observations",
+        "cwd": "$WORK",
+        "command": "./context",
+        "exit": 0,
+        "observations": 13
+      },
+      {
         "name": "native_tests",
         "cwd": "$WORK",
         "command": "$LASER test cli_shared_test.lsrk",
         "exit": 0,
-        "passed": 4,
-        "tests": 4
+        "passed": 8,
+        "tests": 8
       },
       {
         "name": "wasm_tests",
         "cwd": "$WORK",
-        "command": "node $SHARED/oracle/wasm.js cli_shared.wasm test_cli_diagnostic_order test_cli_diagnostic_suffix test_cli_diagnostic_invalid test_cli_diagnostic_growth",
+        "command": "node $SHARED/oracle/wasm.js cli_shared.wasm test_cli_canonical_or_authored test_cli_design_revision test_cli_overlay_isolation test_cli_overlay_budget test_cli_diagnostic_order test_cli_diagnostic_suffix test_cli_diagnostic_invalid test_cli_diagnostic_growth",
         "exit": 0,
-        "passed": 4
+        "passed": 8
+      },
+      {
+        "name": "audit_context",
+        "cwd": "$WORK/audit",
+        "command": "kmutate context.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/context-audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec \"$LASER\" test context_test.lsrk'",
+        "exit": 0,
+        "audit_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "inputs_sha256": "33861292f6906d5b051b615c00066acf69e27858f027e6b2f7c67b197cacc7b2",
+        "possible": 91,
+        "seeded": 40,
+        "refused": 40,
+        "survivors": [],
+        "timeouts": []
       },
       {
         "name": "audit_diagnostics",
@@ -74,9 +106,14 @@
   },
   "rustc_version": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "modules": [
+    "context",
     "diagnostics"
   ],
   "tests": [
+    "test_cli_canonical_or_authored",
+    "test_cli_design_revision",
+    "test_cli_overlay_isolation",
+    "test_cli_overlay_budget",
     "test_cli_diagnostic_order",
     "test_cli_diagnostic_suffix",
     "test_cli_diagnostic_invalid",

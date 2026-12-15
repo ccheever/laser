@@ -40,6 +40,12 @@ operations. See `oracle/app.py` for both skipped and replaced calls.
 
 ## assertions
 
+Import `CliCompileCx` from `shared.lsrk` and the overlay operations from
+`shared/context.lsrk`. In `src/vnext.rs`, wire requests 4 and 5 of
+`cli_why_step` to `cli_held_contract_text` with the canonical key and
+then the authored path. Use the same overlay store for recovery on
+requests 9 to 12. Do not retry the authored lookup on a canonical hit.
+
 In `src/assert_scenarios.rs`, replace the `assert_err` construction at
 the refusal return of `oracle/adapter/turns.rs` with a one-row batch.
 Use the ID and message returned by `cli_turn_error` and the failing
@@ -62,6 +68,12 @@ journal failures and auth and hatch providers remain open.
 
 ## proof
 
+Import `CliCompileCx` from `shared.lsrk` and the overlay operations from
+`shared/context.lsrk`. For `src/lean.rs`, make a fresh `cli_context_empty`
+for each file build. Call `cli_contract_text` before a filesystem
+read in the loader, passing the canonical and raw keys in that order.
+Keep the context through `compile_path_source` and string loading.
+
 In `src/lean.rs` replace `refuse` with a one-row batch holding the
 lean phase and lean-unexpanded ID, failing span, absent file and empty
 related list. For `app_root` and `read` use the original path and the
@@ -69,6 +81,15 @@ use phase. Preserve the first-error selection when resolving checked
 input. The emitter still needs checked terms and its record cache.
 
 ## forma_edit
+
+Import `CliCompileCx` from `shared.lsrk` and the overlay operations from
+`shared/context.lsrk`. For `src/forma_contract.rs::plan` call
+`cli_overlay_set` for every changed path, with the original spelling
+and its canonical key in the same row. Add the design with
+`cli_design_set`. Replace the replay mutation with
+`cli_advance_design_text`, rejecting an unmatched key. Carry this loan
+through the path compiler in all five assigned integration files,
+including calls to retention_build and compile_path_source_all.
 
 In `src/forma_contract.rs::plan` consume the session's diagnostic batch
 in order. Resolve each row's ID and message before applying the unread
@@ -79,6 +100,12 @@ is `cli_history_compare` to avoid the agent comparator name.
 
 ## emit
 
+Import `CliCompileCx` from `shared.lsrk` and the overlay operations from
+`shared/context.lsrk`. For `tests/it/typescript.rs` use `cli_contract_text`
+at `cli_emit_resume` request 21 and preserve the context for requests
+22 through 25. Request 27 reads `cli_design_text` before a disk read.
+This supplies the overlay selection required by the driver.
+
 Supply the ordered diagnostic batch of `compile_path_source_all` before
 the writer call in `tests/it/typescript.rs`. Use the first refusal's
 ID and message for the unknown-handler case. The documentation-only
@@ -86,11 +113,28 @@ case and compiler driver still need separate evidence.
 
 ## profiles
 
+Import `CliCompileCx` from `shared.lsrk` and the overlay operations from
+`shared/context.lsrk`. For `tests/it/control_roles.rs`, create a fresh
+`cli_context_empty` for the watched compile and use
+`cli_contract_text` before reading the entry for request 25.
+Pass the returned source ID to the warned compiler.
+
 Replace the Rust warning push in `oracle/adapter/run.rs` with the
 diagnostic constructor and append the lowering warnings in their
 original order. Keep warning and fatal lists separate when calling
 `compile_path_all_warned` for `tests/it/control_roles.rs`. Replay all
 12 inputs once the design-row producer is available.
+
+## session
+
+Import `shared/context.lsrk` for cx.rs. Replace `empty` with
+`cli_context_empty`, both Contract lookups with
+`cli_held_contract_text` and `cli_contract_text`, the design presence
+and read checks with `cli_design_text`, replay with
+`cli_advance_design_text` and capture matching with
+`cli_verification_edit`. The mutable cache and policy root still need
+their owning providers. Never reuse a cleared store ID while its
+overlay log is live.
 
 ## Verification
 
@@ -100,3 +144,9 @@ mutator rejected 40 of 40 changes. Full commands and Lean counts are
 in [shared/evidence.json](shared/evidence.json). The grants adoption
 has a separate adapter and integration gate. The original CLI suite
 already had 116 failures on this compiler.
+
+The context join on 335a4d45 matched 13 observations from the pinned
+Rust methods, including an alias whose target changed. All eight K
+cases passed on the three native arms and on Wasm. All 40 context
+mutations were refused. The capacity tests exercise both a rejected
+initial write and an update that must leave the previous version live.

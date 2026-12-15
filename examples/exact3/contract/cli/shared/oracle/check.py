@@ -14,6 +14,14 @@ def main():
     evidence['rustc_version']=version
     assert version.split()[1]==re.search(r'channel = "([^"]+)"',(rust/'rust-toolchain.toml').read_text())[1]
     shutil.copyfile(repo.parent/'shared.lsrk',work/'shared.lsrk')
+    run(2,'context_methods',['python3',oracle/'context.py'])
+    shutil.copyfile(oracle/'context.rs',work/'context.rs')
+    run(2,'context_compile',['rustc','--edition=2024','context.rs','-o','context'])
+    trace=run(2,'context_observations',['./context'])
+    answers=[line for line in (repo/'context_test.lsrk').read_text().splitlines()
+             if line.startswith('const CLI_CX_')]
+    assert answers and trace.splitlines()==answers
+    evidence['rungs']['2'][-1]['observations']=len(answers)
     imports=defaultdict(set)
     bodies=[]
     modules=[]
