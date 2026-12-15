@@ -14,6 +14,7 @@ export TMPDIR="$CARGO_TARGET_DIR"
 here=$(mktemp -d "$TMPDIR/cs_expr.XXXXXXXX")
 cd "$here"
 echo "$here"
+source "$g/oracle/base.sh"
 if [[ ${1:-} == mutate ]]; then source "$g/oracle/sweep.sh"; fi
 python3 "$src/oracle/join.py" . lex tree members cursor expr
 "$LASER" verify joined.lsrk --lean --target=native64 >verify.log || { tail -30 verify.log; exit 1; }

@@ -1,9 +1,9 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-game/2d/examples/lantern_sparks_wasm.rs,24,example,complete,3,examples.lsrk,"K selects frame, preparation, measurement and digest requests. Host runs lantern fixture and holds page memory"
-game/2d/examples/layered_wasm.rs,26,example,complete,3,examples.lsrk,K chooses hostile or bounded fixture and writes packet. Host runs scene and retains page allocation
-game/2d/examples/particles_wasm.rs,26,example,complete,3,examples.lsrk,"K requests frames or count at fixed phase, sizes and writes packet. Fixture and page memory are external"
+game/2d/examples/lantern_sparks_wasm.rs,24,example,partial,3,examples.lsrk,"K selects frame, preparation, measurement and digest requests. Host runs lantern fixture and holds page memory. Pending audit regression checks"
+game/2d/examples/layered_wasm.rs,26,example,partial,3,examples.lsrk,K chooses hostile or bounded fixture and writes packet. Host runs scene and retains page allocation. Pending audit regression checks
+game/2d/examples/particles_wasm.rs,26,example,partial,3,examples.lsrk,"K requests frames or count at fixed phase, sizes and writes packet. Fixture and page memory are external. Pending audit regression checks"
 game/2d/examples/picture_wait_wasm.rs,86,example,partial,3,examples.lsrk,"K stage values, RGBA bytes, request sequence, completion, tint and count. Host builds game, shelf and renderer"
-game/2d/examples/text_layout_hash.rs,3,example,complete,3,examples.lsrk,K computes digest and console line. Host prints
+game/2d/examples/text_layout_hash.rs,3,example,partial,3,examples.lsrk,K computes digest and console line. Host prints. Pending audit regression checks
 game/2d/examples/text_layout_hash_wasm.rs,4,example,complete,3,examples.lsrk,"K computes exported digest, checked alongside original export in both page configurations"
 game/2d/src/atlas.rs,254,src,complete,3,atlas.lsrk,"K tagged Sprite builders and edits, byte-count overflow and grid precedence, flat bytes, bounds and pixel lookup. Rust lends pixels and projects types"
 game/2d/src/encode.rs,71,src,complete,3,encode.lsrk,Quad UV and payload bytes
@@ -18,11 +18,11 @@ game/2d/src/particle_report.rs,158,src,partial,3,particle_report.lsrk,"K generat
 game/2d/src/particles.rs,672,src,partial,3,particles.lsrk,"K install, generation, admission, payload, deadline, writes, history and arrival. Host retains scopes and FX rings"
 game/2d/src/pictures.rs,419,src,partial,3,pictures.lsrk,"Shelf plan, picture set validation and packing, region dispatch and payload, pending cursor. Rust keeps catalogue and custom set identities"
 game/2d/src/pixel.rs,180,src,complete,3,pixel.lsrk,"K grid and layer rules, camera bytes, registration requests, projection and reporting. Host performs renderer calls"
-game/2d/src/refusal.rs,77,src,complete,3,refusal.lsrk,"K typed signatures, codes, seeded delivery, messages, integer and shortest f32 rendering. Host raises"
-game/2d/src/report.rs,251,src,complete,3,report.lsrk,"K decodes reports and handles samples, bounds, projection requests, cancellation and digest. Renderer supplies projections"
+game/2d/src/refusal.rs,77,src,partial,3,refusal.lsrk,"K typed signatures, codes, seeded delivery, messages, integer and shortest f32 rendering. Host raises. Pending audit regression checks"
+game/2d/src/report.rs,251,src,partial,3,report.lsrk,"K decodes reports and handles samples, bounds, projection requests, cancellation and digest. Renderer supplies projections. Pending audit regression checks"
 game/2d/src/shader.rs,428,src,complete,3,shader.lsrk,"K Parts flags, WGSL, sizing, assembly requests and completion in producer order. Host lends strings and invokes callbacks"
 game/2d/src/shapes.rs,280,src,complete,3,shapes.lsrk,"Tagged builders, geometry, admission order, shape and rim actions. Host supplies typed look and Records calls"
-game/2d/src/sort.rs,55,src,complete,3,sort.lsrk,Y and explicit order plus ranges and refusal
+game/2d/src/sort.rs,55,src,partial,3,sort.lsrk,Y and explicit order plus ranges and refusal. Pending audit regression checks
 game/2d/src/sync.rs,460,src,partial,3,sync.lsrk encode.lsrk,"K cache and order, sprite fallback, pose flags, batching and payload inputs. Rust retains Records and owner enumeration"
 game/2d/src/text.rs,768,src,partial,3,text.lsrk,"K inline, validation, packing, layout, indexed parts, records and setters. Rust retains const constructors and custom set handles"
 game/2d/tests/common/mod.rs,198,test,untouched,0,,Shared fixture code. No standalone test cases or independent replay claim

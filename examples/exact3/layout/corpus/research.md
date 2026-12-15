@@ -217,3 +217,16 @@ K uses one frame representation across the three groups that read it.
 The Rust ABI adapters make temporary copies of that representation. The
 original benchmark measures frame comparison, so it does not establish
 the cost of rendering and generating a complete capture set.
+
+The [computed group](computed/research.md) normalizes 72 comparison
+rows with four additional border styles. In the reference suite the
+computed module is test-only. The comparison harness supplies raw values,
+including malformed repetitions, to exercise that boundary without a
+running browser. The single-repetition fault exposed an empty-only case
+in the first vectors. The replay now distinguishes it from an omitted
+nonempty track.
+
+Root checks of different commits use separate output slots, including
+the integrated Cargo target for each slot. The original scratch root
+shared Cargo's build lock with unrelated recorder builds. Each slot
+keeps the same two-job limit, test selections and locked dependency tree.

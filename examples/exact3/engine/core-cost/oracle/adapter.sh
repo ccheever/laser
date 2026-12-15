@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
 set -eu
-if [[ -f ${LANE_ROOT:-.}/lane-env.sh ]]; then source "$LANE_ROOT/lane-env.sh"; fi
 export CC_WORK="$CARGO_TARGET_DIR/cc-audit"
 w=$CC_WORK
 python3 oracle/work.py adapter

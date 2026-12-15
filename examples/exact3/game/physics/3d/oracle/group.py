@@ -24,7 +24,7 @@ def sample(adapter=None,skip=False):
         for row in readers.read_text().splitlines():
             path,fun=row.split("\t")
             source=(crate/path).read_text()
-            i=source.index("fn "+fun+"(")
+            i=source.index(fun if fun.startswith("struct ") else "fn "+fun+"(")
             observer+="\n"+source[i:source.index("\n}",i)+2]+"\n"
     target.parent.joinpath("probe.rs").write_text(observer)
     with target.open("a") as f:
@@ -35,6 +35,11 @@ def sample(adapter=None,skip=False):
     with (src/"lib.rs").open("a") as f:
         f.write('\npub fn run_observer() { '+module+'::observe_for_k() }\n')
     if adapter: adapter.install(src,skip)
+    if (harness/"inspect.rs").exists():
+        lane=src/"solver/lanes.rs"
+        lane.write_text(lane.read_text().replace("#[cfg(any(test, physics_lanes_check))]","")+"\n"+(harness/"inspect.rs").read_text())
+        with (src/"solver/lanes/check.rs").open("a") as f:
+            f.write("\n"+(harness/"shadow.rs").read_text())
     cmd=rust(True)
     if adapter: cmd+=["-Ldependency=.","--extern","group_bridge=libgroup_bridge.rlib"]
     run("env","CARGO_PKG_NAME=exact-game-physics-3d",*cmd,"-Copt-level=0","-Cdebug-assertions=no","--crate-name=observed","--crate-type=rlib",src/"lib.rs","-o","libobserved.rlib")
@@ -85,13 +90,17 @@ def start():
 def wasm(code,negative=False):
     label="mutant" if negative else "replay"
     (build/(label+".lsrk")).write_text(code)
-    run(laser,"build",label+".lsrk","--lean","--target=wasm32","--dev" if negative else "--release","-o",label+".wasm")
+    stack=["--wasm-ld-arg","-zstack-size=524288"] if name=="packs" else []
+    run(laser,"build",label+".lsrk","--lean","--target=wasm32",*stack,"--dev" if negative else "--release","-o",label+".wasm")
     return run("node",root/"oracle/group.mjs",label+".wasm",vectors.resolve(),entry,reject=negative)
 
 def check():
     from collections import Counter
     assert sys.argv[2:] in ([],["audit"],["cases"])
     probe=(harness/"replay.lsrk").read_text()
+    if name=="packs":
+        helper=Path("rows/oracle/replay.lsrk").read_text()
+        probe=helper[:helper.index("@export_abi")]+probe
     groups=[name]
     if (harness/"providers").is_file():
         groups=(harness/"providers").read_text().split()+groups
@@ -133,12 +142,26 @@ def check():
     evidence["rust_vectors"]=len(lines)
     if (harness/"project.py").exists(): project()
     evidence["rejected"]=[]
+    survivors=[]
     for row in (harness/"mutations.tsv").read_text().splitlines():
         label,before,after=row.split("\t")
-        assert production.count(before)==1 and code.count(before)==1,(label,before)
-        wasm(code.replace(before,after),True)
+        if "@" in label:
+            label,module=label.split("@")
+            original=(group/(module+".lsrk")).read_text()
+            assert original.count(before)==1,(label,before)
+            after=original.replace(before,after)
+            before=original
+        assert before!=after and production.count(before)==1 and code.count(before)==1,label
+        try:
+            wasm(code.replace(before,after),True)
+        except RuntimeError:
+            if evidence["commands"][-1]["exit"]!=0: raise
+            print("SURVIVED",label,flush=True)
+            survivors.append(label)
+            continue
         evidence["rejected"].append(label)
         print("refused",label,flush=True)
+    assert not survivors,survivors
     (group/"evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")
 
 if __name__=="__main__": start()

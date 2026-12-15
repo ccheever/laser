@@ -11,8 +11,7 @@ export TMPDIR="$P3_BUILD"
 mkdir -p "$P3_BUILD"
 if [[ "${1:-}" == integrated ]]; then
     python3 -B oracle/group.py "$name"
-    python3 -B convex/oracle/integrate.py
-    cp "$P3_BUILD/integration.json" convex/integration.json
+    python3 -B oracle/projected.py "$name"
     exit 0
 fi
 exec python3 -B oracle/group.py "$name" "$@"

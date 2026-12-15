@@ -102,3 +102,9 @@ pub fn test_aw_projection_guards() -> bool:
 	let silent=aw_absence(state: s, kind: 2, at: 100, told: false, forget: false)
 	let forget=aw_absence(state: s, kind: 2, at: 100, told: true, forget: true)
 	return silent.away==9 and forget.away==9
+
+pub fn test_aw_forced_on_time() -> bool:
+	facets fuel
+	if aw_object(b"x}") or aw_object(b" } }"): return false
+	let t=aw_ticks(initial: true, has: true, owed: true, steps: 1, last: 1, target: 17000001, hz: 60, single: false)
+	return t.count==1 and t.remain==0 and t.began==16666667 and t.mark==16666667

@@ -1,0 +1,29 @@
+first	first and start	first or start
+offset	7113472399480571277	7113472399480571276
+upper_offset	7809847782465536322	7809847782465536323
+domain	exact.account.v1	exact.account.v2
+domain_size	count=16	count=15
+domain_flag	begin and account	begin or account
+length	count=8	count=7
+frame	first or account	first and account
+continue	1 and start	1 or start
+endian	as_u64(i)*8	as_u64(i)*7
+bytes	lo^value	lo+%value
+mask	4294967295	4294967294
+high	hi*%315	hi*%316
+low	lo=mixed*%315	lo=mixed*%314
+multiply	(mixed>>32)*%315	(mixed>>32)*%314
+carry	bottom>>32	bottom>>31
+middle	mixed<<24	mixed<<23
+overflow	top>>32	top>>31
+limb	if upper:	if not upper:
+stage	count>=6	count>38
+suffix	count-6,b".stage"	count-6,b".stagi"
+selector	count==8	count!=8
+incarnation	leaf.take(count)	leaf.take(0)
+forbidden	leaf.len>=6	leaf.len>6
+publish	not fresh and	fresh and
+seed	not parent_only	parent_only
+marker	fresh or republished	fresh and republished
+judge	early!=removing	early==removing
+directory	directory and	directory or

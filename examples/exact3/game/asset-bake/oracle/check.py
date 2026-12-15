@@ -86,6 +86,9 @@ def replay(line):
     if kind=="pack":
         enc,w,h,px,answer=args
         return f'return ab_pack_case(px:{raw(px)}, enc:{enc}, w:{w}, h:{h}, expected:{raw(answer)})'
+    if kind=="disk":
+        scenario,seed,trace,obs=args
+        return f'return ab_disk_case(scenario:{scenario}, seed:{seed}, trace:{raw(trace)}, obs:{raw(obs)})'
     if kind=="resample":
         w,h,size,srgb,src,expected=args
         return f'return ab_resample_case(src:{raw(src)}, expected:{raw(expected)}, w:{w}, h:{h}, size:{size}, srgb:{srgb})'
@@ -108,6 +111,7 @@ def rust(name):
     lib = target / profile
     shutil.copy(root / "tests/common/encode.rs", d)
     shutil.copy("oracle/zlib.rs",d)
+    shutil.copy("oracle/disk.rs",d)
     for part in ["gltf_json","gltf_document","gltf_accessor"]:
         shutil.copy(root/f"src/{part}.rs",d)
     shutil.copy("oracle/document.rs",d)
@@ -241,6 +245,7 @@ wasm = int(run("node", "oracle/wasm.mjs", d / "suite.wasm"))
 assert wasm == a
 mutants = []
 for group, before, after in [
+        ("disk","s[3]+=1","s[3]+=2"),
         ("settings","h[10]=t[0]", "h[10]=t[0]+1"),
         ("manifest","h[3]>16384","h[3]>=16384"),
         ("resample","let weight=wx*wy","let weight=wx*wy*0.5"),

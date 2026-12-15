@@ -1,6 +1,6 @@
 // Slab adapter protocol. Bytes and layout are scoped loans. For a string
-// read, return offsets into the caller's original slab. Reopening the view
-// for each accessor keeps the UTF-16 index private to K.
+// read, return offsets into the caller's original slab. The view keeps the index
+// as a private immutable loan for repeated queries on those bytes.
 fn jv_describe_layout(spec: Slice[u8], layout: JvLayout, cols: Arena[JvColumn], edit buf: Arena[u8]) -> bool:
 	if not jv_le(edit buf:, x: layout.schema, width: 8): return false
 	if not jv_put(edit buf:, x: layout.stride) or not jv_put(edit buf:, x: layout.options): return false
@@ -27,6 +27,10 @@ fn jv_slab_call(op, row, col: u32, spec, s: Slice[u8], edit buf: Arena[u8], edit
 		if not jv_put(edit buf:, x: view.count) or not jv_put(edit buf:, x: view.flags): return false
 		if not jv_put(edit buf:, x: view.units): return false
 		return jv_bit(edit buf:, flag: (view.flags&JV_FLAG_STR_OFFS_UTF16)!=0)
+	var empty: FixedArray[u32, 1]=fixed_new()
+	return jv_cells(op:, row:, col:, s:, layout:, cols:, index:, table: empty.as_slice().take(0), view:, edit buf:, edit why:)
+
+fn jv_cells(op, row, col: u32, s: Slice[u8], layout: JvLayout, cols: Arena[JvColumn], index: Arena[u32], table: Slice[u32], view: JvView, edit buf: Arena[u8], edit why: Arena[u8]) -> bool:
 	if op==4:
 		var info=JvMeta(key_hash: 0, row_rev: 0, flags: 0)
 		if not jv_meta(s:, view:, row:, edit info:): return jv_cell_error(edit buf: why, code: 5)
@@ -35,17 +39,17 @@ fn jv_slab_call(op, row, col: u32, spec, s: Slice[u8], edit buf: Arena[u8], edit
 		return jv_put(edit buf:, x: info.flags)
 	if op<=8:
 		var cell=jv_empty_cell()
-		let code=jv_cell(s:, layout:, cols:, index:, view:, row:, col:, request: op-4, edit cell:)
+		let code=jv_cell(s:, layout:, cols:, index:, table:, view:, row:, col:, request: op-4, edit cell:)
 		if code!=0: return jv_cell_error(edit buf: why, code:)
 		if not jv_bit(edit buf:, flag: cell.null) or not jv_le(edit buf:, x: cell.bits, width: 8): return false
 		if not jv_put(edit buf:, x: cell.start): return false
 		return jv_put(edit buf:, x: cell.size)
-	if op==9: return jv_decode_row(s:, layout:, cols:, index:, view:, row:, edit buf:, edit why:)
+	if op==9: return jv_decode_row(s:, layout:, cols:, index:, table:, view:, row:, edit buf:, edit why:)
 	let n=view.count
 	for i in 0..<n:
 		let off=buf.len
 		if not jv_put(edit buf:, x: 0): return false
-		if not jv_decode_row(s:, layout:, cols:, index:, view:, row: i, edit buf:, edit why:): return false
+		if not jv_decode_row(s:, layout:, cols:, index:, table:, view:, row: i, edit buf:, edit why:): return false
 		if why.len!=0: return true
 		let size=buf.len-off-4
 		for j in 0..<4:
@@ -75,3 +79,44 @@ fn jv_from_text(spec, s: Slice[u8], edit dst: Slice[u8]) -> u32:
 	if not jv_decode_text(spec:, s:, envelope: false, lazy: false, projection: false, edit dst: buf): return JV_END
 	if buf.len>dst.len: return buf.len
 	return jv_flush(buf:, edit dst:)
+
+// The first call returns the required entry count. Only non-ASCII
+// UTF-16 pools need storage. The host retries once with the exact size.
+@export_abi
+fn jv_open_loan(spec, s: Slice[u8], edit table: Slice[u32], edit dst: Slice[u8]) -> u32:
+	var cols: Arena[JvColumn]=arena_new(0)
+	var layout=jv_layout_empty()
+	var why: Arena[u8]=arena_new(0)
+	var index: Arena[u32]=arena_new(0)
+	var view=jv_view()
+	if not jv_layout(s: spec, compile: false, edit cols:, edit layout:, edit why:): return JV_END
+	if why.len==0 and not jv_open(s:, layout:, edit view:, edit index:, edit why:): return JV_END
+	if why.len!=0: return jv_publish(dst_in: why, status: 1, edit dst:)
+	var buf: Arena[u8]=arena_new(0)
+	if not jv_le(edit buf:, x: view.id, width: 8): return JV_END
+	if not jv_put(edit buf:, x: view.count) or not jv_put(edit buf:, x: view.flags): return JV_END
+	if not jv_put(edit buf:, x: view.units): return JV_END
+	if not jv_bit(edit buf:, flag: (view.flags&JV_FLAG_STR_OFFS_UTF16)!=0): return JV_END
+	if not jv_put(edit buf:, x: index.len): return JV_END
+	if table.len>=index.len:
+		for i in 0..<index.len:
+			let value=index[i]
+			table[i]=value
+	return jv_publish(dst_in: buf, status: 0, edit dst:)
+
+// Recheck the bounded frame before any dereference. The private host
+// view binds the exact original s, layout and table for its lifetime.
+@export_abi
+fn jv_read_loan(op, row, col: u32, spec, s: Slice[u8], table: Slice[u32], edit dst: Slice[u8]) -> u32:
+	var cols: Arena[JvColumn]=arena_new(0)
+	var layout=jv_layout_empty()
+	var why: Arena[u8]=arena_new(0)
+	var index: Arena[u32]=arena_new(0)
+	var view=jv_view()
+	var buf: Arena[u8]=arena_new(0)
+	if not jv_layout(s: spec, compile: false, edit cols:, edit layout:, edit why:): return JV_END
+	if why.len==0 and not jv_header(s:, layout:, edit view:, edit why:): return JV_END
+	if why.len==0:
+		if not jv_cells(op:, row:, col:, s:, layout:, cols:, index:, table:, view:, edit buf:, edit why:): return JV_END
+	if why.len!=0: return jv_publish(dst_in: why, status: 1, edit dst:)
+	return jv_publish(dst_in: buf, status: 0, edit dst:)

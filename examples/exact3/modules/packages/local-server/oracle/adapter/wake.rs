@@ -170,7 +170,7 @@ impl<S: std::os::fd::AsRawFd> WakeReceiver<S> {
             let n = unsafe {
                 libc::poll(
                     fds.as_mut_ptr(),
-                    fds.len() as libc::nfds_t,
+                    fds.len().try_into().unwrap(),
                     ls_wake_arg(0).unwrap(),
                 )
             };
@@ -219,7 +219,13 @@ impl<S: std::os::windows::io::AsRawSocket> WakeReceiver<S> {
         loop {
             // SAFETY: `fds` is a live array of two initialized `WSAPOLLFD`s whose length
             // is passed with it; both sockets stay open for the call's duration.
-            let n = unsafe { WSAPoll(fds.as_mut_ptr(), fds.len() as u32, ls_wake_arg(0).unwrap()) };
+            let n = unsafe {
+                WSAPoll(
+                    fds.as_mut_ptr(),
+                    fds.len().try_into().unwrap(),
+                    ls_wake_arg(0).unwrap(),
+                )
+            };
             let e = if n == SOCKET_ERROR {
                 Some(io::Error::from_raw_os_error(unsafe { WSAGetLastError() }))
             } else {

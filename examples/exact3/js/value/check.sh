@@ -4,14 +4,21 @@ ulimit -c 0
 absolute() { python3 -c 'import sys, pathlib; print(pathlib.Path(sys.argv[1]).resolve())' "$1"; }
 if [[ $LASER == */* ]]; then export LASER="$(absolute "$LASER")"; fi
 if [[ $LASER_LEAN_CHECK == */* ]]; then export LASER_LEAN_CHECK="$(absolute "$LASER_LEAN_CHECK")"; fi
-export CARGO_TARGET_DIR="$(absolute "${CARGO_TARGET_DIR:?}")"
+if [[ -z ${CARGO_TARGET_DIR:-} ]]; then
+    CARGO_TARGET_DIR="$(mktemp -d)"
+    echo "Temporary build directory $CARGO_TARGET_DIR"
+fi
+export CARGO_TARGET_DIR="$(absolute "$CARGO_TARGET_DIR")"
+export LASER_CACHE_DIR="${LASER_CACHE_DIR:-$CARGO_TARGET_DIR/laser-cache}"
 export LASER_CACHE_DIR="$(absolute "${LASER_CACHE_DIR:?}")"
+if [[ ${1:-} != build && -z ${RUST_TREE:-} ]]; then export RUST_TREE="${EXACT3_BASE:-}"; fi
 if [[ -n ${RUST_TREE:-} ]]; then export RUST_TREE="$(absolute "$RUST_TREE")"; fi
 cd "$(dirname "$0")"
 export JV_OUT="$CARGO_TARGET_DIR/js-value"
 d="$JV_OUT"
 mkdir -p "$d" "$LASER_CACHE_DIR"
 export TMPDIR="$d" PYTHONDONTWRITEBYTECODE=1
+python3 oracle/snapshot.py
 python3 oracle/join.py "$d/value.lsrk"
 python3 oracle/audit.py "$d/value.lsrk" oracle/abi.lsrk
 build_native() {

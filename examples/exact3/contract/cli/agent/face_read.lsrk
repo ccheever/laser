@@ -1,0 +1,83 @@
+from "pull.lsrk" import base_pull
+from "json.lsrk" import base_unquote
+from "exports.lsrk" import cli_json_error
+
+// Only completed siblings can be duplicates. Erase the previous subtree
+// before adding its replacement. All open ancestors lie before the gap.
+fn cli_replace(parent, end: u32, buf: Slice[u8], key, stop: u32, edit rows: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	var i=parent+6
+	while i<end:
+		let next=rows[i+5]
+		if rows[i+2]-rows[i+1]==stop-key and buf.eq_at(rows[i+1],buf.tail(key).take(stop-key)):
+			let gap=next-i
+			var j=next
+			while j<end:
+				for k in 0..<5:
+					rows[j-gap+k]=rows[j+k]
+				rows[j-gap+5]=rows[j+5]-gap
+				j+=6
+			return end-gap
+		i=next
+	return end
+
+// Decode a face as serde_json::Value. base_pull supplies the exact
+// integer or float bits, depth limit, refusal code and byte offset.
+// A negative error length publishes only the diagnostic loan.
+@export_abi
+pub fn cli_face_value(s: Slice[u8], edit rows: Slice[u32], edit buf: Slice[u8], edit err: Slice[u8], edit used: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	if used.len<2: return -2
+	if buf.len<s.len: return -1
+	var state: FixedArray[u32, 135]=fixed_new()
+	var next: FixedArray[u32, 1]=fixed_new()
+	var parents: FixedArray[u32, 127]=fixed_new()
+	var depth: u32=0
+	var key: u32=0
+	var at: u32=0
+	var pos: u32=0
+	while true:
+		let event=base_pull(s:, edit state: state.as_mut_slice())
+		if event>=16: return cli_json_error(s:, code: event, cursor: state[0], edit dst: err)
+		if event==0:
+			used[0]=at
+			used[1]=pos
+			return as_i64(at)
+		if event==2 or event==4:
+			depth-=1
+			rows[parents[depth]+5]=at
+			continue
+		var tag: u32=0
+		var a=pos
+		var b=pos
+		if event==5 or event==6:
+			let amount=base_unquote(s:, start: state[3], edit next: next.as_mut_slice(), edit dst: buf.tail_mut(pos))
+			if amount<0: return -2
+			pos+=as_u32(amount)
+			if event==5:
+				key=a
+				at=cli_replace(parent: parents[depth-1], end: at, buf:, key:, stop: pos, edit rows:)
+				continue
+			tag=6
+			b=pos
+		if rows.len-at<6: return -1
+		rows[at+1]=key
+		rows[at+2]=a
+		if event==8: tag=2
+		if event==12: tag=1
+		if event>=9 and event<=11:
+			tag=event-6
+			a=state[5]
+			b=state[6]
+		if event==1 or event==3:
+			tag=7
+			if event==3: tag=8
+			parents[depth]=at
+			depth+=1
+		rows[at]=tag
+		rows[at+3]=a
+		rows[at+4]=b
+		rows[at+5]=at+6
+		key=pos
+		at+=6
+	return -2

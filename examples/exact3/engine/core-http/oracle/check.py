@@ -58,6 +58,12 @@ def join():
             code=re.sub('^(from .*|@export_abi)$','',code,flags=re.M)
         parts.append(code)
     return '\n'.join(parts)
+if 'mutate' not in sys.argv:
+    snapshots=sorted((here.parents[1]/'base/snapshot').glob('[0-9]*'))
+    for f in sorted(Path('vendor/base').rglob('*.lsrk')):
+        matches=[s.name for s in snapshots if (s/f.name).is_file() and (s/f.name).read_bytes()==f.read_bytes()]
+        print(f,'equals snapshots',matches,flush=True)
+        assert snapshots and snapshots[-1].name in matches,f
 code=join()
 src=d/'port.lsrk'
 audit(code)
@@ -85,8 +91,13 @@ if 'mutate' in sys.argv:
     except subprocess.TimeoutExpired:
         sys.exit('K replay did not terminate')
     sys.exit(p.returncode)
+wasm=bool(shutil.which('wasm-ld'))
+if not wasm: print('wasm-ld unavailable. wasm32 Lean verification only. Wasm execution not run.')
 if 'build' in sys.argv:
     for target in ('native64','wasm32'):
+        if target=='wasm32' and not wasm:
+            run(laser,'verify',src,'--lean','--target='+target)
+            continue
         run(laser,'build',src,'--lean','--release','--target='+target,*(['--emit-abi',d] if target=='native64' else ['-o',d/'port.wasm']))
     sys.exit()
 if 'dev' in sys.argv:
@@ -94,13 +105,10 @@ if 'dev' in sys.argv:
     sys.exit()
 if not os.getenv('RUST_TREE') or not (rust/rel/'Cargo.toml').is_file(): sys.exit('Set RUST_TREE to the Exact3 checkout')
 os.environ['RUST_TREE']=str(rust)
-# Use the actual compiler checkout. The environment pin can predate an
-# upgrade. A standalone distribution may supply its build revision.
-compiler_root=Path(shutil.which(laser)).resolve().parent
+pin=os.getenv('K_PIN') or os.environ['LASER_PIN']
+compiler_root=Path(laser).parent
 if any((p/'.git').exists() for p in compiler_root.parents):
-    pin=run('git','--no-optional-locks','rev-parse','HEAD',cwd=compiler_root).strip()
-else:
-    pin=os.environ['LASER_PIN']
+    assert run('git','--no-optional-locks','rev-parse','HEAD',cwd=compiler_root).strip()==pin
 assert re.fullmatch('[a-f0-9]{40}',pin)
 rustc=run('rustc','--version',cwd=rust).strip()
 if (rust/'.git').exists():
@@ -124,6 +132,12 @@ if 'cost' in sys.argv:
 deps=stock()
 def compile_rs(name,extra=[]):
     run('rustc','--edition=2021','-O',here/f'oracle/{name}.rs',*deps,*extra,'-o',d/name,cwd=rust)
+import grammar
+if 'generated' in sys.argv:
+    run(laser,'build',src,'--target=native64','--lean','--release','--emit-abi',d)
+    integrate.link(d,run)
+    grammar.compare(d,rust,deps,run)
+    sys.exit()
 def bench():
     integrate.link(d,run)
     run('rustc','--edition=2021','-O','--crate-type=rlib',d/'port.rs','-Lnative='+str(d),'-lstatic=port','--out-dir',d,cwd=rust)
@@ -158,6 +172,7 @@ for target in ['native64','wasm32']:
     v=json.loads(run(laser,'verify',src,'--target='+target,'--lean','--json'))
     assert v['ok'] and v['lean_certify_ok']
     lean[target]=dict(approved=v['lean_approved_sites'],residual=v['lean_total_sites']-v['lean_approved_sites'])
+    if target=='wasm32' and not wasm: continue
     run(laser,'build',src,'--target='+target,'--lean','--release',*(['--emit-abi',d] if target=='native64' else ['-o',d/'port.wasm']))
 seeds=Path('seeds').read_text().splitlines()
 killed=[]
@@ -171,17 +186,23 @@ for seed in seeds:
     print(result[-230:])
 evidence=dict(reference=reference,compiler=pin,rustc=rustc,compiler_sha256=hashlib.sha256(Path(shutil.which(laser)).read_bytes()).hexdigest(),host=platform.platform(),rung1=lean,rung2=dict(vectors=len(vectors.splitlines()),tests=test_count,seeds=len(seeds),killed=killed),commands=commands)
 integrate.link(d,run)
-run(laser,'build',test,'--release','--lean','--target=wasm32','-o',d/'suite.wasm')
-evidence['wasm']=int(run('node','oracle/wasm.js',d/'suite.wasm'))
-assert evidence['wasm']==test_count
+evidence['generated']=grammar.compare(d,rust,deps,run)
+if wasm:
+    run(laser,'build',test,'--release','--lean','--target=wasm32','-o',d/'suite.wasm')
+    evidence['wasm']=int(run('node','oracle/wasm.js',d/'suite.wasm'))
+    assert evidence['wasm']==test_count
+else: evidence['wasm']='not run (missing wasm-ld)'
 evidence["rung3"]=integrate.integrate(d,rust,rel,pkg,"exact-core-fetch",run)
 w=d/'workspace'
 release=run('cargo','test','--offline','--locked','--release','--no-fail-fast','-p',pkg,cwd=w)
 evidence['release_passed']=sum(map(int,re.findall(r'test result: ok\. (\d+) passed',release)))
-run('cargo','run','--offline','--locked','--release','-p',pkg,'--example','http_decoder_size',cwd=w)
 shutil.copyfile('oracle/probe.rs',w/rel/'examples/k_http_decoder_size.rs')
-run('cargo','run','--offline','--locked','--release','-p',pkg,'--example','k_http_decoder_size',cwd=w)
-evidence['examples']=2
+examples=[]
+for name in ('http_decoder_size','k_http_decoder_size'):
+    run('cargo','run','--offline','--locked','--release','-p',pkg,'--example',name,cwd=w)
+    examples.append(name)
+evidence['examples']=len(examples)
 evidence['cost_comparisons']=integrate.cost_inputs(d,rust,rel,pkg,run)
+evidence['zero_credit']=integrate.zero_credit(d,rust,rel,pkg,run)
 (d/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
 assert all(r.get('passed') and not r['failed'] and not r['errors'] for r in evidence['rung3'].values())

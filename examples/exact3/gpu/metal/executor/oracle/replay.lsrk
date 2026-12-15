@@ -1,0 +1,18 @@
+from "gm_executor.lsrk" import gm_executor_period, gm_executor_expiry, gm_executor_seconds, gm_executor_rate, gm_executor_wait
+fn gm_test_seconds(bits: u64, ok: bool, n: u64) -> bool:
+	var s: FixedArray[u64, 1]=fixed_new()
+	let accepted=gm_executor_seconds(bits:, edit result: s.as_mut_slice())
+	return ok==accepted and s[0]==n
+
+fn gm_test_period(minimum: u64, held: bool, target, base, measured: u64) -> bool:
+	var s: FixedArray[u64, 1]=fixed_new()
+	s[0]=9
+	if gm_executor_period(minimum:, target:, measure: false, held:, edit previous: s.as_mut_slice())!=base: return false
+	let p=gm_executor_period(minimum:, target:, measure: true, held:, edit previous: s.as_mut_slice())
+	return measured==p and s[0]==target
+
+fn gm_test_wait(mode: u32, now, bound, deadline: u64, interrupted, kept, fault, paused, pending, resizing: bool, updated, resumed: u64, code: u32, forecast, park, target: u64) -> bool:
+	var s: FixedArray[u64, 3]=fixed_new()
+	if kept: s[0]=20
+	let r=gm_executor_wait(edit state: s.as_mut_slice(), mode:, call: 10, now:, bound:, period: 16666667, deadline:, timed: deadline!=0, interrupted:, kept:, fault:, paused:, pending:, resizing:, updated:, resumed:)
+	return r==code and s[0]==forecast and s[1]==park and s[2]==target

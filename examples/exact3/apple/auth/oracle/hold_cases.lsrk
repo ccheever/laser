@@ -1,0 +1,109 @@
+// Completion tags: 0 success, 1 generic error, 2 permission denied,
+// 3 already exists, 4 contention, 5 missing, 6 duplicate, 7 locked.
+// Return 100 for a retained guard, 101 busy, 102 replacement exhaustion,
+// 103 ordinary I/O, 104 before first unlock.
+fn aa_lease_case(flight: bool, stop, event, probe, session, want: u32) -> bool:
+	var s: FixedArray[u64,8]=fixed_new()
+	var phase: u32=0
+	var code: u32=0
+	for i in 0..<64:
+		phase=aa_hold(flight:, phase:, result_code: code, dev: 12, ino: 34, remaining: 0, edit state: s.as_mut_slice())
+		if phase>=100: return phase==want
+		code=0
+		if phase==stop: code=event
+		if phase==16: code=probe
+		if phase==17: code=session
+	return false
+
+pub fn test_aa_lease_failure() -> bool:
+	for i in 1..<10:
+		if i==6: continue
+		if i==7: continue
+		if not aa_lease_case(flight: false, stop: i, event: 1, probe: 7, session: 7, want: 103): return false
+		if i==5: continue
+		if not aa_lease_case(flight: false, stop: i, event: 2, probe: 7, session: 0, want: 104): return false
+		if not aa_lease_case(flight: false, stop: i, event: 2, probe: 5, session: 7, want: 104): return false
+		if not aa_lease_case(flight: false, stop: i, event: 2, probe: 5, session: 0, want: 103): return false
+	for i in 1..<6:
+		if i==2: continue
+		if not aa_lease_case(flight: true, stop: i, event: 1, probe: 0, session: 0, want: 103): return false
+		if i==5: continue
+		if not aa_lease_case(flight: true, stop: i, event: 2, probe: 7, session: 0, want: 104): return false
+	return true
+
+pub fn test_aa_replaced() -> bool:
+	for j in 0..<2:
+		let flight=j==1
+		if not aa_lease_case(flight:, stop: 5, event: 4, probe: 0, session: 0, want: 101): return false
+		for i in 6..<8:
+			if not aa_lease_case(flight:, stop: i, event: 1, probe: 0, session: 0, want: 102): return false
+		var s: FixedArray[u64,8]=fixed_new()
+		var phase: u32=0
+		var tries: u32=0
+		for i in 0..<64:
+			var dev: u64=42
+			var ino: u64=63
+			if phase==7:
+				if tries==1: dev=0
+				if tries==2: ino=0
+				if tries==3: ino=64
+			phase=aa_hold(flight:, phase:, result_code: 0, dev:, ino:, remaining: 0, edit state: s.as_mut_slice())
+			if phase==1: tries+=1
+			if phase>=100: break
+		if tries!=4 or phase!=100: return false
+	return true
+
+pub fn test_aa_probe_mark() -> bool:
+	var s: FixedArray[u64,8]=fixed_new()
+	for i in 0..<8:
+		let p=aa_hold(flight: false,phase: 12,result_code: i,dev: 0,ino: 0,remaining: 0,edit state: s.as_mut_slice())
+		if i==5:
+			if p!=13: return false
+		else:
+			if p!=14 or (s[5]!=0)!=(i==0): return false
+		let q=aa_hold(flight: false,phase: 13,result_code: i,dev: 0,ino: 0,remaining: 0,edit state: s.as_mut_slice())
+		if q!=14 or (s[5]!=0)!=(i==0 or i==6): return false
+		let r=aa_hold(flight: false,phase: 11,result_code: 0,dev: 0,ino: 0,remaining: 0,edit state: s.as_mut_slice())
+		if s[5]==0 and r!=12: return false
+		if s[5]==1 and r!=100: return false
+	if aa_probe(ok: true,status: -25308)!=0 or aa_probe(ok: false,status: 0)!=1: return false
+	if aa_probe(ok: false,status: -25308)!=7 or aa_probe(ok: false,status: -25300)!=5: return false
+	return aa_probe(ok: false,status: -25299)==6
+
+pub fn test_aa_lock_wait() -> bool:
+	var s: FixedArray[u64,8]=fixed_new()
+	if aa_deadline(true)!=2000000000 or aa_deadline(false)!=0: return false
+	for i in 0..<3:
+		let ns=as_u64(i)+9999999
+		if aa_hold(flight: false,phase: 5,result_code: 4,dev: 0,ino: 0,remaining: ns,edit state: s.as_mut_slice())!=15: return false
+		if s[3]>10000000 or (i==0 and s[3]!=9999999) or (i!=0 and s[3]!=10000000): return false
+		if aa_hold(flight: false,phase: 15,result_code: 0,dev: 0,ino: 0,remaining: 0,edit state: s.as_mut_slice())!=5: return false
+	return aa_hold(flight: true,phase: 5,result_code: 4,dev: 0,ino: 0,remaining: 1,edit state: s.as_mut_slice())==101
+
+pub fn test_aa_private_modes() -> bool:
+	var s: FixedArray[u64,8]=fixed_new()
+	if aa_hold(flight: false,phase: 0,result_code: 0,dev: 0,ino: 0,remaining: 0,edit state: s.as_mut_slice())!=1: return false
+	if s[6]!=448 or s[7]!=384: return false
+	if aa_hold(flight: false,phase: 0,result_code: 0,dev: 0,ino: 0,remaining: 0,edit state: s.as_mut_slice().take_mut(7))!=105: return false
+	if aa_hold(flight: false,phase: 19,result_code: 0,dev: 0,ino: 0,remaining: 0,edit state: s.as_mut_slice())!=105: return false
+	if aa_namespace(app: b"a",service: b"x",home: false)!=24: return false
+	if aa_namespace(app: b"\xff",service: b"x",home: true)!=30: return false
+	for i in 1..<3:
+		if not aa_lease_case(flight: false,stop: i,event: 3,probe: 0,session: 0,want: 100): return false
+	if aa_protection(field: 1,rc: 0,err: 0,unsupported: 1,invalid: 2,tty: 3)!=64: return false
+	if aa_protection(field: 2,rc: 0,err: 0,unsupported: 1,invalid: 2,tty: 3)!=4: return false
+	for i in 0..<5:
+		let n=aa_protection(field: 0,rc: -1,err: as_i32(i),unsupported: 1,invalid: 2,tty: 3)
+		if (n!=0)!=(i==0 or i==4): return false
+	return aa_protection(field: 0,rc: 0,err: 4,unsupported: 1,invalid: 2,tty: 3)==0
+
+pub fn test_aa_query() -> bool:
+	var tags: FixedArray[u8,6]=fixed_new()
+	if aa_security(kind: 1,edit tags: tags.as_mut_slice())!=6 or not tags.as_slice().eq_at(0,b"\x01\x02\x03\x04\x07\x08"): return false
+	if aa_security(kind: 2,edit tags: tags.as_mut_slice())!=6 or not tags.as_slice().eq_at(0,b"\x01\x02\x03\x04\x05\x06"): return false
+	if aa_security(kind: 3,edit tags: tags.as_mut_slice())!=4 or not tags.as_slice().eq_at(0,b"\x01\x02\x03\x04"): return false
+	if aa_security(kind: 4,edit tags: tags.as_mut_slice())!=2 or not tags.as_slice().eq_at(0,b"\x05\x06"): return false
+	if aa_security(kind: 5,edit tags: tags.as_mut_slice())!=4 or not tags.as_slice().eq_at(0,b"\x01\x02\x03\x04"): return false
+	if aa_security(kind: 6,edit tags: tags.as_mut_slice())!=gr_NONE: return false
+	if aa_security(kind: 1,edit tags: tags.as_mut_slice().take_mut(5))!=gr_NONE: return false
+	return aa_sec_success(0) and not aa_sec_success(-1) and not aa_sec_success(1)

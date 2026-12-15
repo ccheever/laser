@@ -1,0 +1,221 @@
+gm_resources_bytes(h: 0, data: b"")==0
+gm_resources_word(h: 0, value: 203147938)==428919338785522762
+gm_resources_bytes(h: 1, data: b"")==1
+gm_resources_word(h: 1, value: 4106950071)==8791804180744992483
+gm_resources_bytes(h: 18446744073709551615, data: b"")==18446744073709551615
+gm_resources_word(h: 18446744073709551615, value: 3790147164)==5331719943957316063
+gm_resources_bytes(h: 11958846457607471392, data: b"")==11958846457607471392
+gm_resources_word(h: 11958846457607471392, value: 153275200)==891475400875480036
+gm_resources_bytes(h: 0, data: b"\x61")==16160435425421689461
+gm_resources_word(h: 16160435425421689461, value: 559654891)==7212518732347356579
+gm_resources_bytes(h: 1, data: b"\x61")==12730883952469127125
+gm_resources_word(h: 12730883952469127125, value: 2781186660)==5585849173613076026
+gm_resources_bytes(h: 18446744073709551615, data: b"\x61")==14861271715433411318
+gm_resources_word(h: 14861271715433411318, value: 2554337392)==12366446968932907613
+gm_resources_bytes(h: 430165077032066774, data: b"\x61")==17242124243275254197
+gm_resources_word(h: 17242124243275254197, value: 1123583040)==8785666405054615361
+gm_resources_bytes(h: 0, data: b"\x61\x62\x00")==11393937691972816320
+gm_resources_word(h: 11393937691972816320, value: 3786981250)==15483777028229370213
+gm_resources_bytes(h: 1, data: b"\x61\x62\x00")==3813392593189430912
+gm_resources_word(h: 3813392593189430912, value: 593391229)==7110100063150386071
+gm_resources_bytes(h: 18446744073709551615, data: b"\x61\x62\x00")==15900560693772073224
+gm_resources_word(h: 15900560693772073224, value: 344911329)==13278980986206032258
+gm_resources_bytes(h: 18195523618187011400, data: b"\x61\x62\x00")==17039744208323329840
+gm_resources_word(h: 17039744208323329840, value: 3360991354)==14890122072633812979
+gm_resources_bytes(h: 0, data: b"\xff\x81\x61\x62")==15211017786061694042
+gm_resources_word(h: 15211017786061694042, value: 1819320213)==3754723927696224891
+gm_resources_bytes(h: 1, data: b"\xff\x81\x61\x62")==12235546854811723341
+gm_resources_word(h: 12235546854811723341, value: 2427010026)==14811243912501118795
+gm_resources_bytes(h: 18446744073709551615, data: b"\xff\x81\x61\x62")==1622715922484560232
+gm_resources_word(h: 1622715922484560232, value: 511824669)==1575152760233664011
+gm_resources_bytes(h: 2221850189188390826, data: b"\xff\x81\x61\x62")==8090074996524967480
+gm_resources_word(h: 8090074996524967480, value: 257800187)==9469321599001448601
+gm_resources_bytes(h: 0, data: b"\x61\x62\x63\x64\x65\x66\x67\x68")==9406130330687629310
+gm_resources_word(h: 9406130330687629310, value: 3164566640)==12859113058238497824
+gm_resources_bytes(h: 1, data: b"\x61\x62\x63\x64\x65\x66\x67\x68")==13861256276318048440
+gm_resources_word(h: 13861256276318048440, value: 696604312)==10809778287301107584
+gm_resources_bytes(h: 18446744073709551615, data: b"\x61\x62\x63\x64\x65\x66\x67\x68")==9537497933453146959
+gm_resources_word(h: 9537497933453146959, value: 1077606965)==1803448595994031017
+gm_resources_bytes(h: 9798739007360307796, data: b"\x61\x62\x63\x64\x65\x66\x67\x68")==17831463148028793374
+gm_resources_word(h: 17831463148028793374, value: 3393233537)==3495324556020212299
+gm_test_round(bytes: 18446744073709547519, code: 3, needed: 18446744073709547520)
+gm_test_round(bytes: 18446744073709547520, code: 3, needed: 18446744073709547520)
+gm_test_round(bytes: 18446744073709547521, code: 5, needed: 0)
+gm_test_round(bytes: 18446744073709551615, code: 5, needed: 0)
+gm_resources_limit(wide: true, size: 0)==0
+gm_resources_limit(wide: true, size: 1)==0
+gm_resources_limit(wide: true, size: 2)==0
+gm_resources_limit(wide: true, size: 3)==0
+gm_resources_limit(wide: true, size: 4)==1
+gm_resources_limit(wide: true, size: 5)==1
+gm_resources_limit(wide: true, size: 8589934590)==2147483647
+gm_resources_limit(wide: true, size: 8589934592)==2147483648
+gm_resources_limit(wide: true, size: 17179869180)==4294967295
+gm_resources_limit(wide: true, size: 17179869184)==4294967295
+gm_resources_limit(wide: true, size: 18446744073709551615)==4294967295
+gm_resources_limit(wide: false, size: 0)==0
+gm_resources_limit(wide: false, size: 1)==0
+gm_resources_limit(wide: false, size: 2)==1
+gm_resources_limit(wide: false, size: 3)==1
+gm_resources_limit(wide: false, size: 4)==2
+gm_resources_limit(wide: false, size: 5)==2
+gm_resources_limit(wide: false, size: 8589934590)==4294967295
+gm_resources_limit(wide: false, size: 8589934592)==4294967295
+gm_resources_limit(wide: false, size: 17179869180)==4294967295
+gm_resources_limit(wide: false, size: 17179869184)==4294967295
+gm_resources_limit(wide: false, size: 18446744073709551615)==4294967295
+gm_test_reserve(n: 0, cursor: 0, cap: 0, a: 0, bytes: 0, base: 0, next: 0)
+gm_test_reserve(n: 1, cursor: 0, cap: 0, a: 2, bytes: 20, base: 0, next: 20)
+gm_test_reserve(n: 1, cursor: 0, cap: 19, a: 2, bytes: 20, base: 0, next: 20)
+gm_test_reserve(n: 1, cursor: 0, cap: 20, a: 1, bytes: 20, base: 0, next: 20)
+gm_test_reserve(n: 2, cursor: 8, cap: 48, a: 1, bytes: 40, base: 8, next: 48)
+gm_test_reserve(n: 2, cursor: 8, cap: 49, a: 1, bytes: 40, base: 8, next: 48)
+gm_test_reserve(n: 2, cursor: 8, cap: 47, a: 2, bytes: 40, base: 0, next: 40)
+gm_test_reserve(n: 1, cursor: 21, cap: 20, a: 2, bytes: 20, base: 0, next: 20)
+gm_test_reserve(n: 1, cursor: 18446744073709551615, cap: 18446744073709551615, a: 2, bytes: 20, base: 0, next: 20)
+gm_test_reserve(n: 922337203685477580, cursor: 0, cap: 18446744073709551615, a: 1, bytes: 18446744073709551600, base: 0, next: 18446744073709551600)
+gm_test_reserve(n: 922337203685477581, cursor: 0, cap: 0, a: 3, bytes: 0, base: 0, next: 0)
+gm_test_pool(x: 4096, y: 8192, z: 4096, count: 0, bytes: 0, selected: 3, needed: 4096, pos: 3)
+gm_test_pool(x: 4096, y: 8192, z: 4096, count: 0, bytes: 1, selected: 3, needed: 4096, pos: 3)
+gm_test_pool(x: 4096, y: 8192, z: 4096, count: 0, bytes: 4095, selected: 3, needed: 4096, pos: 3)
+gm_test_pool(x: 4096, y: 8192, z: 4096, count: 0, bytes: 4096, selected: 3, needed: 4096, pos: 3)
+gm_test_pool(x: 4096, y: 8192, z: 4096, count: 0, bytes: 4097, selected: 3, needed: 8192, pos: 3)
+gm_test_pool(x: 4096, y: 8192, z: 4096, count: 0, bytes: 8192, selected: 3, needed: 8192, pos: 3)
+gm_test_pool(x: 4096, y: 8192, z: 4096, count: 0, bytes: 8193, selected: 3, needed: 12288, pos: 3)
+gm_test_pool(x: 4096, y: 8192, z: 4096, count: 0, bytes: 12288, selected: 3, needed: 12288, pos: 3)
+gm_test_pool(x: 4096, y: 8192, z: 4096, count: 0, bytes: 12289, selected: 3, needed: 16384, pos: 3)
+gm_test_pool(x: 4096, y: 8192, z: 4096, count: 1, bytes: 0, selected: 0, needed: 4096, pos: 3)
+gm_test_pool(x: 4096, y: 8192, z: 4096, count: 1, bytes: 1, selected: 0, needed: 4096, pos: 3)
+gm_test_pool(x: 4096, y: 8192, z: 4096, count: 1, bytes: 4095, selected: 0, needed: 4096, pos: 3)
+gm_test_pool(x: 4096, y: 8192, z: 4096, count: 1, bytes: 4096, selected: 0, needed: 4096, pos: 3)
+gm_test_pool(x: 4096, y: 8192, z: 4096, count: 1, bytes: 4097, selected: 3, needed: 8192, pos: 3)
+gm_test_pool(x: 4096, y: 8192, z: 4096, count: 1, bytes: 8192, selected: 3, needed: 8192, pos: 3)
+gm_test_pool(x: 4096, y: 8192, z: 4096, count: 1, bytes: 8193, selected: 3, needed: 12288, pos: 3)
+gm_test_pool(x: 4096, y: 8192, z: 4096, count: 1, bytes: 12288, selected: 3, needed: 12288, pos: 3)
+gm_test_pool(x: 4096, y: 8192, z: 4096, count: 1, bytes: 12289, selected: 3, needed: 16384, pos: 3)
+gm_test_pool(x: 4096, y: 8192, z: 4096, count: 2, bytes: 0, selected: 0, needed: 4096, pos: 3)
+gm_test_pool(x: 4096, y: 8192, z: 4096, count: 2, bytes: 1, selected: 0, needed: 4096, pos: 3)
+gm_test_pool(x: 4096, y: 8192, z: 4096, count: 2, bytes: 4095, selected: 0, needed: 4096, pos: 3)
+gm_test_pool(x: 4096, y: 8192, z: 4096, count: 2, bytes: 4096, selected: 0, needed: 4096, pos: 3)
+gm_test_pool(x: 4096, y: 8192, z: 4096, count: 2, bytes: 4097, selected: 1, needed: 8192, pos: 3)
+gm_test_pool(x: 4096, y: 8192, z: 4096, count: 2, bytes: 8192, selected: 1, needed: 8192, pos: 3)
+gm_test_pool(x: 4096, y: 8192, z: 4096, count: 2, bytes: 8193, selected: 3, needed: 12288, pos: 3)
+gm_test_pool(x: 4096, y: 8192, z: 4096, count: 2, bytes: 12288, selected: 3, needed: 12288, pos: 3)
+gm_test_pool(x: 4096, y: 8192, z: 4096, count: 2, bytes: 12289, selected: 3, needed: 16384, pos: 3)
+gm_test_pool(x: 4096, y: 8192, z: 4096, count: 3, bytes: 0, selected: 0, needed: 4096, pos: 4)
+gm_test_pool(x: 4096, y: 8192, z: 4096, count: 3, bytes: 1, selected: 0, needed: 4096, pos: 4)
+gm_test_pool(x: 4096, y: 8192, z: 4096, count: 3, bytes: 4095, selected: 0, needed: 4096, pos: 4)
+gm_test_pool(x: 4096, y: 8192, z: 4096, count: 3, bytes: 4096, selected: 0, needed: 4096, pos: 4)
+gm_test_pool(x: 4096, y: 8192, z: 4096, count: 3, bytes: 4097, selected: 1, needed: 8192, pos: 0)
+gm_test_pool(x: 4096, y: 8192, z: 4096, count: 3, bytes: 8192, selected: 1, needed: 8192, pos: 0)
+gm_test_pool(x: 4096, y: 8192, z: 4096, count: 3, bytes: 8193, selected: 3, needed: 12288, pos: 0)
+gm_test_pool(x: 4096, y: 8192, z: 4096, count: 3, bytes: 12288, selected: 3, needed: 12288, pos: 0)
+gm_test_pool(x: 4096, y: 8192, z: 4096, count: 3, bytes: 12289, selected: 3, needed: 16384, pos: 0)
+gm_test_pool(x: 4096, y: 4096, z: 8192, count: 0, bytes: 0, selected: 3, needed: 4096, pos: 3)
+gm_test_pool(x: 4096, y: 4096, z: 8192, count: 0, bytes: 1, selected: 3, needed: 4096, pos: 3)
+gm_test_pool(x: 4096, y: 4096, z: 8192, count: 0, bytes: 4095, selected: 3, needed: 4096, pos: 3)
+gm_test_pool(x: 4096, y: 4096, z: 8192, count: 0, bytes: 4096, selected: 3, needed: 4096, pos: 3)
+gm_test_pool(x: 4096, y: 4096, z: 8192, count: 0, bytes: 4097, selected: 3, needed: 8192, pos: 3)
+gm_test_pool(x: 4096, y: 4096, z: 8192, count: 0, bytes: 8192, selected: 3, needed: 8192, pos: 3)
+gm_test_pool(x: 4096, y: 4096, z: 8192, count: 0, bytes: 8193, selected: 3, needed: 12288, pos: 3)
+gm_test_pool(x: 4096, y: 4096, z: 8192, count: 0, bytes: 12288, selected: 3, needed: 12288, pos: 3)
+gm_test_pool(x: 4096, y: 4096, z: 8192, count: 0, bytes: 12289, selected: 3, needed: 16384, pos: 3)
+gm_test_pool(x: 4096, y: 4096, z: 8192, count: 1, bytes: 0, selected: 0, needed: 4096, pos: 3)
+gm_test_pool(x: 4096, y: 4096, z: 8192, count: 1, bytes: 1, selected: 0, needed: 4096, pos: 3)
+gm_test_pool(x: 4096, y: 4096, z: 8192, count: 1, bytes: 4095, selected: 0, needed: 4096, pos: 3)
+gm_test_pool(x: 4096, y: 4096, z: 8192, count: 1, bytes: 4096, selected: 0, needed: 4096, pos: 3)
+gm_test_pool(x: 4096, y: 4096, z: 8192, count: 1, bytes: 4097, selected: 3, needed: 8192, pos: 3)
+gm_test_pool(x: 4096, y: 4096, z: 8192, count: 1, bytes: 8192, selected: 3, needed: 8192, pos: 3)
+gm_test_pool(x: 4096, y: 4096, z: 8192, count: 1, bytes: 8193, selected: 3, needed: 12288, pos: 3)
+gm_test_pool(x: 4096, y: 4096, z: 8192, count: 1, bytes: 12288, selected: 3, needed: 12288, pos: 3)
+gm_test_pool(x: 4096, y: 4096, z: 8192, count: 1, bytes: 12289, selected: 3, needed: 16384, pos: 3)
+gm_test_pool(x: 4096, y: 4096, z: 8192, count: 2, bytes: 0, selected: 0, needed: 4096, pos: 3)
+gm_test_pool(x: 4096, y: 4096, z: 8192, count: 2, bytes: 1, selected: 0, needed: 4096, pos: 3)
+gm_test_pool(x: 4096, y: 4096, z: 8192, count: 2, bytes: 4095, selected: 0, needed: 4096, pos: 3)
+gm_test_pool(x: 4096, y: 4096, z: 8192, count: 2, bytes: 4096, selected: 0, needed: 4096, pos: 3)
+gm_test_pool(x: 4096, y: 4096, z: 8192, count: 2, bytes: 4097, selected: 3, needed: 8192, pos: 3)
+gm_test_pool(x: 4096, y: 4096, z: 8192, count: 2, bytes: 8192, selected: 3, needed: 8192, pos: 3)
+gm_test_pool(x: 4096, y: 4096, z: 8192, count: 2, bytes: 8193, selected: 3, needed: 12288, pos: 3)
+gm_test_pool(x: 4096, y: 4096, z: 8192, count: 2, bytes: 12288, selected: 3, needed: 12288, pos: 3)
+gm_test_pool(x: 4096, y: 4096, z: 8192, count: 2, bytes: 12289, selected: 3, needed: 16384, pos: 3)
+gm_test_pool(x: 4096, y: 4096, z: 8192, count: 3, bytes: 0, selected: 0, needed: 4096, pos: 4)
+gm_test_pool(x: 4096, y: 4096, z: 8192, count: 3, bytes: 1, selected: 0, needed: 4096, pos: 4)
+gm_test_pool(x: 4096, y: 4096, z: 8192, count: 3, bytes: 4095, selected: 0, needed: 4096, pos: 4)
+gm_test_pool(x: 4096, y: 4096, z: 8192, count: 3, bytes: 4096, selected: 0, needed: 4096, pos: 4)
+gm_test_pool(x: 4096, y: 4096, z: 8192, count: 3, bytes: 4097, selected: 2, needed: 8192, pos: 0)
+gm_test_pool(x: 4096, y: 4096, z: 8192, count: 3, bytes: 8192, selected: 2, needed: 8192, pos: 0)
+gm_test_pool(x: 4096, y: 4096, z: 8192, count: 3, bytes: 8193, selected: 3, needed: 12288, pos: 0)
+gm_test_pool(x: 4096, y: 4096, z: 8192, count: 3, bytes: 12288, selected: 3, needed: 12288, pos: 0)
+gm_test_pool(x: 4096, y: 4096, z: 8192, count: 3, bytes: 12289, selected: 3, needed: 16384, pos: 0)
+gm_test_pool(x: 8192, y: 4096, z: 12288, count: 0, bytes: 0, selected: 3, needed: 4096, pos: 3)
+gm_test_pool(x: 8192, y: 4096, z: 12288, count: 0, bytes: 1, selected: 3, needed: 4096, pos: 3)
+gm_test_pool(x: 8192, y: 4096, z: 12288, count: 0, bytes: 4095, selected: 3, needed: 4096, pos: 3)
+gm_test_pool(x: 8192, y: 4096, z: 12288, count: 0, bytes: 4096, selected: 3, needed: 4096, pos: 3)
+gm_test_pool(x: 8192, y: 4096, z: 12288, count: 0, bytes: 4097, selected: 3, needed: 8192, pos: 3)
+gm_test_pool(x: 8192, y: 4096, z: 12288, count: 0, bytes: 8192, selected: 3, needed: 8192, pos: 3)
+gm_test_pool(x: 8192, y: 4096, z: 12288, count: 0, bytes: 8193, selected: 3, needed: 12288, pos: 3)
+gm_test_pool(x: 8192, y: 4096, z: 12288, count: 0, bytes: 12288, selected: 3, needed: 12288, pos: 3)
+gm_test_pool(x: 8192, y: 4096, z: 12288, count: 0, bytes: 12289, selected: 3, needed: 16384, pos: 3)
+gm_test_pool(x: 8192, y: 4096, z: 12288, count: 1, bytes: 0, selected: 0, needed: 4096, pos: 3)
+gm_test_pool(x: 8192, y: 4096, z: 12288, count: 1, bytes: 1, selected: 0, needed: 4096, pos: 3)
+gm_test_pool(x: 8192, y: 4096, z: 12288, count: 1, bytes: 4095, selected: 0, needed: 4096, pos: 3)
+gm_test_pool(x: 8192, y: 4096, z: 12288, count: 1, bytes: 4096, selected: 0, needed: 4096, pos: 3)
+gm_test_pool(x: 8192, y: 4096, z: 12288, count: 1, bytes: 4097, selected: 0, needed: 8192, pos: 3)
+gm_test_pool(x: 8192, y: 4096, z: 12288, count: 1, bytes: 8192, selected: 0, needed: 8192, pos: 3)
+gm_test_pool(x: 8192, y: 4096, z: 12288, count: 1, bytes: 8193, selected: 3, needed: 12288, pos: 3)
+gm_test_pool(x: 8192, y: 4096, z: 12288, count: 1, bytes: 12288, selected: 3, needed: 12288, pos: 3)
+gm_test_pool(x: 8192, y: 4096, z: 12288, count: 1, bytes: 12289, selected: 3, needed: 16384, pos: 3)
+gm_test_pool(x: 8192, y: 4096, z: 12288, count: 2, bytes: 0, selected: 0, needed: 4096, pos: 3)
+gm_test_pool(x: 8192, y: 4096, z: 12288, count: 2, bytes: 1, selected: 0, needed: 4096, pos: 3)
+gm_test_pool(x: 8192, y: 4096, z: 12288, count: 2, bytes: 4095, selected: 0, needed: 4096, pos: 3)
+gm_test_pool(x: 8192, y: 4096, z: 12288, count: 2, bytes: 4096, selected: 0, needed: 4096, pos: 3)
+gm_test_pool(x: 8192, y: 4096, z: 12288, count: 2, bytes: 4097, selected: 0, needed: 8192, pos: 3)
+gm_test_pool(x: 8192, y: 4096, z: 12288, count: 2, bytes: 8192, selected: 0, needed: 8192, pos: 3)
+gm_test_pool(x: 8192, y: 4096, z: 12288, count: 2, bytes: 8193, selected: 3, needed: 12288, pos: 3)
+gm_test_pool(x: 8192, y: 4096, z: 12288, count: 2, bytes: 12288, selected: 3, needed: 12288, pos: 3)
+gm_test_pool(x: 8192, y: 4096, z: 12288, count: 2, bytes: 12289, selected: 3, needed: 16384, pos: 3)
+gm_test_pool(x: 8192, y: 4096, z: 12288, count: 3, bytes: 0, selected: 0, needed: 4096, pos: 4)
+gm_test_pool(x: 8192, y: 4096, z: 12288, count: 3, bytes: 1, selected: 0, needed: 4096, pos: 4)
+gm_test_pool(x: 8192, y: 4096, z: 12288, count: 3, bytes: 4095, selected: 0, needed: 4096, pos: 4)
+gm_test_pool(x: 8192, y: 4096, z: 12288, count: 3, bytes: 4096, selected: 0, needed: 4096, pos: 4)
+gm_test_pool(x: 8192, y: 4096, z: 12288, count: 3, bytes: 4097, selected: 0, needed: 8192, pos: 1)
+gm_test_pool(x: 8192, y: 4096, z: 12288, count: 3, bytes: 8192, selected: 0, needed: 8192, pos: 1)
+gm_test_pool(x: 8192, y: 4096, z: 12288, count: 3, bytes: 8193, selected: 2, needed: 12288, pos: 1)
+gm_test_pool(x: 8192, y: 4096, z: 12288, count: 3, bytes: 12288, selected: 2, needed: 12288, pos: 1)
+gm_test_pool(x: 8192, y: 4096, z: 12288, count: 3, bytes: 12289, selected: 3, needed: 16384, pos: 1)
+gm_test_pool(x: 12288, y: 8192, z: 4096, count: 0, bytes: 0, selected: 3, needed: 4096, pos: 3)
+gm_test_pool(x: 12288, y: 8192, z: 4096, count: 0, bytes: 1, selected: 3, needed: 4096, pos: 3)
+gm_test_pool(x: 12288, y: 8192, z: 4096, count: 0, bytes: 4095, selected: 3, needed: 4096, pos: 3)
+gm_test_pool(x: 12288, y: 8192, z: 4096, count: 0, bytes: 4096, selected: 3, needed: 4096, pos: 3)
+gm_test_pool(x: 12288, y: 8192, z: 4096, count: 0, bytes: 4097, selected: 3, needed: 8192, pos: 3)
+gm_test_pool(x: 12288, y: 8192, z: 4096, count: 0, bytes: 8192, selected: 3, needed: 8192, pos: 3)
+gm_test_pool(x: 12288, y: 8192, z: 4096, count: 0, bytes: 8193, selected: 3, needed: 12288, pos: 3)
+gm_test_pool(x: 12288, y: 8192, z: 4096, count: 0, bytes: 12288, selected: 3, needed: 12288, pos: 3)
+gm_test_pool(x: 12288, y: 8192, z: 4096, count: 0, bytes: 12289, selected: 3, needed: 16384, pos: 3)
+gm_test_pool(x: 12288, y: 8192, z: 4096, count: 1, bytes: 0, selected: 0, needed: 4096, pos: 3)
+gm_test_pool(x: 12288, y: 8192, z: 4096, count: 1, bytes: 1, selected: 0, needed: 4096, pos: 3)
+gm_test_pool(x: 12288, y: 8192, z: 4096, count: 1, bytes: 4095, selected: 0, needed: 4096, pos: 3)
+gm_test_pool(x: 12288, y: 8192, z: 4096, count: 1, bytes: 4096, selected: 0, needed: 4096, pos: 3)
+gm_test_pool(x: 12288, y: 8192, z: 4096, count: 1, bytes: 4097, selected: 0, needed: 8192, pos: 3)
+gm_test_pool(x: 12288, y: 8192, z: 4096, count: 1, bytes: 8192, selected: 0, needed: 8192, pos: 3)
+gm_test_pool(x: 12288, y: 8192, z: 4096, count: 1, bytes: 8193, selected: 0, needed: 12288, pos: 3)
+gm_test_pool(x: 12288, y: 8192, z: 4096, count: 1, bytes: 12288, selected: 0, needed: 12288, pos: 3)
+gm_test_pool(x: 12288, y: 8192, z: 4096, count: 1, bytes: 12289, selected: 3, needed: 16384, pos: 3)
+gm_test_pool(x: 12288, y: 8192, z: 4096, count: 2, bytes: 0, selected: 0, needed: 4096, pos: 3)
+gm_test_pool(x: 12288, y: 8192, z: 4096, count: 2, bytes: 1, selected: 0, needed: 4096, pos: 3)
+gm_test_pool(x: 12288, y: 8192, z: 4096, count: 2, bytes: 4095, selected: 0, needed: 4096, pos: 3)
+gm_test_pool(x: 12288, y: 8192, z: 4096, count: 2, bytes: 4096, selected: 0, needed: 4096, pos: 3)
+gm_test_pool(x: 12288, y: 8192, z: 4096, count: 2, bytes: 4097, selected: 0, needed: 8192, pos: 3)
+gm_test_pool(x: 12288, y: 8192, z: 4096, count: 2, bytes: 8192, selected: 0, needed: 8192, pos: 3)
+gm_test_pool(x: 12288, y: 8192, z: 4096, count: 2, bytes: 8193, selected: 0, needed: 12288, pos: 3)
+gm_test_pool(x: 12288, y: 8192, z: 4096, count: 2, bytes: 12288, selected: 0, needed: 12288, pos: 3)
+gm_test_pool(x: 12288, y: 8192, z: 4096, count: 2, bytes: 12289, selected: 3, needed: 16384, pos: 3)
+gm_test_pool(x: 12288, y: 8192, z: 4096, count: 3, bytes: 0, selected: 0, needed: 4096, pos: 4)
+gm_test_pool(x: 12288, y: 8192, z: 4096, count: 3, bytes: 1, selected: 0, needed: 4096, pos: 4)
+gm_test_pool(x: 12288, y: 8192, z: 4096, count: 3, bytes: 4095, selected: 0, needed: 4096, pos: 4)
+gm_test_pool(x: 12288, y: 8192, z: 4096, count: 3, bytes: 4096, selected: 0, needed: 4096, pos: 4)
+gm_test_pool(x: 12288, y: 8192, z: 4096, count: 3, bytes: 4097, selected: 0, needed: 8192, pos: 2)
+gm_test_pool(x: 12288, y: 8192, z: 4096, count: 3, bytes: 8192, selected: 0, needed: 8192, pos: 2)
+gm_test_pool(x: 12288, y: 8192, z: 4096, count: 3, bytes: 8193, selected: 0, needed: 12288, pos: 2)
+gm_test_pool(x: 12288, y: 8192, z: 4096, count: 3, bytes: 12288, selected: 0, needed: 12288, pos: 2)
+gm_test_pool(x: 12288, y: 8192, z: 4096, count: 3, bytes: 12289, selected: 3, needed: 16384, pos: 2)

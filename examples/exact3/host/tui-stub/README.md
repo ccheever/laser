@@ -9,7 +9,7 @@ Coverage and evidence determine which bodies actually run in K.
 
 ## Lead scope and current ownership
 
-The lead implemented the reload group. The other six groups are open for
+The lead owns reload and [surface](surface/README.md). Five groups are open for
 one writer each under the coordinator. A rung applies to the behavior
 covered in that file. See [evidence.json](evidence.json) and
 [research.md](research.md) for what the checks establish.

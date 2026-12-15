@@ -1,5 +1,7 @@
 #[allow(dead_code, unused_imports)]
 mod poison;
+#[allow(dead_code, unused_imports)]
+mod loaded;
 #[path = "physics_baseline.rs"]
 mod physics;
 
@@ -8,6 +10,7 @@ fn main() {
         return poison::adapter_scenario();
     }
     harvest();
+    loaded::record_loaded();
     let hook = std::panic::take_hook();
     std::panic::set_hook(Box::new(|_| {}));
     transactions();
