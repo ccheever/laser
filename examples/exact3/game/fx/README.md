@@ -51,13 +51,17 @@ audit disposition are in AUDIT-RESPONSE.md.
 
 The admission permutation follows the pinned Rust unstable sort for
 Candidate. Tied costs can change the accepted prefix. The check compares
-every output index with Rust across 2,680 seeded lists. Shader assembly
+every output index with Rust across 2,680 seeded lists. The portable
+suite replays ten more lists around the sort thresholds, comparing
+the admitted count and every position in the refused suffix too. Shader assembly
 uses caller storage and a twelve-byte identifier prefix. Longer words
 stream directly to the destination.
 
 ## Reproduction
 
-Use the pinned compiler, Lean checker, Python 3, Node, Clang and ar.
+Use the pinned compiler, Lean checker, Python 3, Node, Clang, ar and
+wasm-ld. Building the shader expander requires a Wasm linker even
+for the native adapter.
 Set LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR, CARGO_TARGET_DIR and
 RUST_TREE (the Exact3 checkout containing game). Supply LASER_PIN or K_PIN
 with the compiler commit when running outside the pinned environment. Cargo uses the pinned
@@ -76,7 +80,8 @@ toolchain and runs offline with the lockfile. Run from this directory.
 
 The full run takes several minutes. Its scratch directory defaults to
 `$CARGO_TARGET_DIR/fx-work`. Set FX_WORK to isolate another run and
-FX_SERIAL=1 to finish portable checks before starting Cargo integration.
+FX_SERIAL=1 to run portable checks, Rust tests and adapter tests in
+sequence.
 The full run writes `$FX_WORK/evidence.json` there. Copy that result to
 the crate to update the committed evidence after checking the run.
 No mode of check.sh writes to the checkout. The build and reading modes
@@ -90,7 +95,13 @@ a fresh report, pass its path to `python3 oracle/recheck.py`.
 The default check compares every Unicode scalar in both cases against
 Rust, checks all vendored base files against the newest snapshot,
 generates a million shader and prefix inputs per entry point and
-attempts another 50,000 malformed UTF-8 compact calls. A second Cargo pass replaces runtime K calls with neutral
+attempts another 50,000 malformed UTF-8 compact calls. It compares
+the public const text implementation on the same strings and prefixes.
+A compiled declaration probe checks Rust constants against native K.
+An additional Cargo example counts native motion entries across 180
+readings. A scratch adapter returning Rust answers must match every
+reading and fail the call count. A separate Cargo pass replaces runtime
+K calls with neutral
 results in scratch. It requires a verdict for every FX test and a
 failure in the emitter history test. It restores
 the generated files afterwards. Cargo compilation errors cannot satisfy
@@ -142,8 +153,8 @@ four fragments produced by the vendored K shader expander.
   nonfinite values are checked by refusal or transported as raw bits.
   No test depends on the payload of an arithmetic NaN.
 
-The differential harness has 2,694 source lines under oracle/ outside
-adapter (Rust, Python, K, JS and shell). The adapter has 1,609 lines including
+The differential harness has 3,014 source lines under oracle/ outside
+adapter (Rust, Python, K, JS and shell). The adapter has 1,624 lines including
 1,526 Rust lines of declarations, macros, conversions, views and forwarding
-and 83 Python lines of const lowering. Counts exclude data, generated
+and 98 Python lines of const lowering. Counts exclude data, generated
 bindings and the two example hosts. None of these counts is port credit.

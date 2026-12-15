@@ -1,5 +1,82 @@
 # Response to the independent game/fx audit
 
+The review of 3b5476346 found six gaps. It reproduced the native
+results and found no differing answer. The current checks use compiler
+9d7587d8 with the same pinned Rust 1.100.1 oracle. The three partial
+rows remain partial. The stable const-call limitation reproduced on
+this compiler.
+
+## G1. Wasm and file sweeps
+
+The clean Linux archive at 721d518a2 had wasm-ld 18.1.3. With RUST_TREE
+unset, ./check.sh reading ran the shader expander and both example
+targets. Native and Wasm returned 89cfa4cc9ce34682. The full check
+compared the four frame results with Rust. All 40 groups passed on
+optimized native, ASan/UBSan, Pilot and freestanding Wasm. The linker
+is documented in README.md. A missing linker stops the build.
+
+## G2. Sort edits accepted by laser test
+
+oracle/vectors.rs runs Rust admit at a slot budget of 25, using a
+distinct ring cost as the original position. The new sort_edges.bin
+contains ten records. test_fx_sort_edges checks the count and every
+index, including those after the first refusal. I ran laser test
+separately on each of the three edits against the joined module.
+The control passed 40 groups. Each edit passed 39 and failed this
+group on all three arms. oracle/mutations.tsv also seeds the edits
+for the Wasm run.
+
+| Edit | Inputs | Original Rust answer |
+|---|---|---|
+| M9, insertion cutoff 32 to 31 | Reverse mod 6, lengths 31, 32, 33 | At 32 the index at position 6 is 0 |
+| M10, depth increment 2 to 1 | Reverse mod 6, lengths 216, 217, 218 | At 217 the index at position 89 is 106 |
+| M11, suppress the equal partition | One smaller middle key at lengths 34, 35, 36 and all equal at 35 | At 35 the one-smaller list admits 4 and the all-equal control admits 6 |
+
+## G3. Frame validation in constants
+
+coverage.csv now distinguishes native span validation, requests and
+completions from generated Rust fx_run_valid and fx_frame_valid in
+Constants::new and Named::checked. The constant translator follows
+calls from the Rust adapter. Its output no longer contains fx_region
+or fx_regions. K calls fx_region from fx_request. The adapter calls
+fx_regions directly and supplies each resolved frame at K’s request.
+
+## G4. Vendor provenance
+
+The three data files match the complete files at game/data revision
+ede7efbc8fc1d0a9eb7586fef93d7287c5e04a85. I checked each with git
+show and cmp. This is the snapshot game/math vendors for the shader
+expander. vendor/data/SNAPSHOT now records that revision. The asset
+file was the full 99709b1ee revision and has been refreshed to the
+full f426f6ccb revision. FX uses the opaque handle only. The build
+requires byte equality with the math dependency snapshot and the
+integrated asset file and records their hashes. Base text matches
+snapshots 005 and 006. The check requires the newest one, currently
+006. The old 003 entry in STALE-BASE.tsv is historical.
+
+## G5. Adapter returning the Rust answer
+
+oracle/integrate.py links a scratch native object with a counter on
+laser_fx_motion. oracle/attribution.rs calls the public adapter. The
+control matched all 180 records and entered K 180 times. In the
+second build only the motion wrapper delegates to a copy of the
+unmodified Rust definition. It still matched all 180 answers but
+entered K zero times and failed the count assertion. The harness
+requires the matching output and a failing exit. It restores the
+adapter, link script and example directory before the separate
+neutral-binding run.
+
+## G6. A monotone constant reading
+
+The original regression stays unchanged. test_fx_motion_switches
+checks all 136 switch readings in motion.bin against their Rust
+bits. Each of the eight 17-reading sweeps must be nondecreasing and
+end strictly above its first value. Returning zero from fx_motion
+failed this group and four others in laser test. The targeted
+mutation checks this group directly on Wasm.
+
+# Earlier review of f871cbfb9
+
 The review of f871cbfb9 refuted the original complete-coverage claim.
 I reproduced the four output differences with oracle/audit.rs and
 the original native object before changing the K. The assertion failed

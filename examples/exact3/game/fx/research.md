@@ -73,7 +73,7 @@ gd_utf8 and gm_matches directly. Its numeric intrinsics map to Rust
 operations. Compile-time fixtures and runtime native rows are compared by
 the unmodified constant_content tests. Single-field projections, macro
 syntax, component registration and construction of the constant arrays
-stay in the adapter. The direct minify inclusion now goes through native K. The
+stay in the adapter. The direct minify inclusion goes through native K. The
 constant module is retained for game/2d declarations. The two
 Compiled methods which return reach and payload have a runtime-only
 interface in the adapter. Exact Rust const API parity is unresolved.
@@ -126,7 +126,7 @@ the portable vectors use 32-bit hashes, with exact comparisons in the
 original tests. The full digest is checked against Rust on native K and
 Wasm. The two small example frames also run under Pilot.
 
-The 125 K edits exercise clocks, forces, drawing, interval selection,
+The 129 targeted K edits exercise clocks, forces, drawing, interval selection,
 finite checks, atlas bounds, field packing, shader selection, generation
 and history transitions. A false result must come from the same replay
 as a passing control. There is no claim of exhaustive mutation coverage.
@@ -173,9 +173,9 @@ the final period cap cannot be exceeded by an otherwise valid row.
 
 oracle/bench.csv contains ten alternating pairs for each optimized
 workload. Both checksums agreed in every pair. Median paired K/Rust
-elapsed ratios were 1.000 on 200,000 division calls and 1.742 on the
-2,880-slot frame. Frame times ranged from 0.96 to 1.00 ms for Rust
-and 1.66 to 1.72 ms for K. The shared benchmark child peaked at
+elapsed ratios were 1.245 on 200,000 division calls and 2.788 on the
+2,880-slot frame. Frame times ranged from 1.31 to 4.35 ms for Rust
+and 2.22 to 8.93 ms for K. The shared benchmark child peaked at
 10,752 KiB through getrusage, including possible launcher overhead.
 The collector takes Linux KiB directly and converts bytes on macOS.
 The measure cannot separate the two languages or workloads.
@@ -184,9 +184,9 @@ Median reversed admission times in microseconds on the same host
 
 | Rows | Rust | K |
 |---:|---:|---:|
-| 1,000 | 3.81 | 4.97 |
-| 5,000 | 17.64 | 22.13 |
-| 10,000 | 35.34 | 44.53 |
+| 1,000 | 5.97 | 7.57 |
+| 5,000 | 25.66 | 31.14 |
+| 10,000 | 55.44 | 71.31 |
 
 These samples exclude constructing the inputs and verifying the result.
 The K call returns a permutation and prefix count. Rust returns a mask
@@ -202,8 +202,8 @@ change or speedup claim follows from these measurements.
 
 ## Checked result on the current pin
 
-Compiler 2f0700f0 verified the portable module with 1,280 Lean-approved
-sites and 607 residual sites. All 38 groups matched in optimized native, forced-check
+Compiler 9d7587d8 verified the portable module with 1,280 Lean-approved
+sites and 607 residual sites. All 40 groups matched in optimized native, forced-check
 ASan/UBSan, Pilot and freestanding Wasm. They include 184 pairs of
 quotient and remainder answers, 36 density, 180 motion, 96 draw, eight
 compaction, 2,312 content, 104 state transitions and 80 particle cases,
@@ -288,8 +288,11 @@ allocation failure independently of machine memory pressure.
 
 The math expander is the unchanged snapshot at ac9080144. The shader
 parser matches game/math/shader_fns.lsrk at f871cbfb9. A decimal literal
-at byte zero is refused. The asset excerpt matches the upstream file at
-99709b1ee. It is included for the handle boundary only. The core
+at byte zero is refused. The complete asset file matches upstream at
+f426f6ccb. It is included for the handle boundary only. The three data
+files are the unmodified game/math dependencies at the game/data
+revision in vendor/data/SNAPSHOT. The build compares these files to
+their sources in this checkout and records their SHA-256 digests. The core
 sampling and type files match the integrated checkout. Base 006 supplies
 base_compare. The check compares the exported base_case
 on the entire Unicode scalar range with pinned Rust, including the 41
@@ -316,6 +319,30 @@ negative control in the disposable workspace returns neutral scalars
 from generated K bindings, leaving constants and integration tests in
 place. The check requires a verdict for every FX test and specifically
 rejects a bypass that still passes the emitter history test.
+
+## Compiler update 4 and the second audit
+
+The original switch regression allows equal consecutive values. A
+neutral implementation therefore passed it. The portable probe reads
+the exact 136 original phase results in motion.bin, checks each bit
+pattern and requires each 17-reading interval to advance. The scratch
+attribution example separately checks 180 readings against the native
+entry counter, including a run with the actual Rust implementation
+substituted behind the same public function.
+
+The three sort mutations the native comparator already detected now fail
+the portable test as well. Ten lists in sort_edges.bin preserve every
+original index, including those past the accepted prefix. The 217-row failure tests
+the recursion depth limit. The limit controls when heapsort takes over.
+
+The public const boundary remains partial. The additional declaration
+probe compiles constants with unmodified Rust, then builds the same
+values through native K. It compares style and trail words, seven
+metadata words, all 192 packed bytes, three reach components, both
+emitter generations and Trail::of. The text generator checks the
+generated const adapter on the same inputs as the native K comparison.
+The const translator now follows calls from the adapter so unused
+region, lookup and restore-depth functions are absent.
 
 ## File mutation audit
 
