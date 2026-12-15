@@ -50,7 +50,7 @@ def prepare():
     run(1,'vendor',['python3','../../../base/refresh.py','vendor/base'],root)
     for p in (root/'vendor/base').glob('*.lsrk'):
         shutil.copyfile(p,work/p.name)
-    for p in ('replay.py','pages_test.lsrk','values_test.lsrk','scenario_test.lsrk','harvest_scenarios.rs','wasm.js','harvest.rs','harvest_pages.rs','harvest_values.rs','adapter/value.rs'):
+    for p in ('replay.py','pages_test.lsrk','values_test.lsrk','scenario_test.lsrk','preview_test.lsrk','why_test.lsrk','harvest_scenarios.rs','harvest_preview.rs','harvest_why.rs','adapter/edges.rs','adapter/preview_input.rs','wasm.js','harvest.rs','harvest_pages.rs','harvest_values.rs','adapter/value.rs'):
         shutil.copyfile(root/'oracle'/p,work/Path(p).name)
     for name in modules:
         (work/name).parent.mkdir(exist_ok=True,parents=True)
@@ -79,6 +79,7 @@ use contract_syntax::{Expr,Component,Span};
 use contract::CompileError;
 """
     original+=vn[vn.index('pub(crate) fn assert_err'):vn.index('/// Evaluate all top-level')]
+    original+=vn[vn.index('fn collect_action_footprint('):]
     original+=scenario[scenario.index('const MAX_ASSERT'):scenario.index('/// Evaluate every')]
     original+=scenario[scenario.index('fn check_expr_purity'):scenario.index('fn stmts_use_route')]
     original+=scenario[scenario.index('fn find_lifted_action'):scenario.index('fn snapshot_slots')]
@@ -87,6 +88,10 @@ use contract::CompileError;
     suite=(cli/'tests/vnext/llp1223_002.rs').read_text()
     for name,var in [('nan','nan_eq'),('mismatch','mismatch')]:
         (work/(name+'.contract')).write_text(suite.split('let '+var+' = r#"',1)[1].split('"#;',1)[0])
+    pv=(cli/'tests/vnext/main.rs').read_text().split('fn compile_assert_holes_previews_capabilities()',1)[1]
+    base=pv.split('let base = r#"',1)[1].split('"#;',1)[0]
+    template=pv.split('let with_assert_preview_app = format!(',1)[1].split('r#"',1)[1].split('"#',1)[0]
+    (work/'preview.contract').write_text(template.replace('{base}',base))
     cases=(cli/'tests/it/static_data_pages.rs').read_text()
     bad,fmt=re.search(r'for bad in (\[.*\]) \{\s+let src = format!\(\s+(".*")',cases).groups()
     (work/'original.rs').write_text(original+'\nconst BAD: &[&str] = &'+bad+';\n')

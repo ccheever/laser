@@ -5,12 +5,14 @@ import shutil
 def audit(root,work,run,report,modules):
     stage=work/'audit'
     stage.mkdir(exist_ok=True)
+    for p in (root/'vendor/base').glob('*.lsrk'):
+        shutil.copyfile(p,stage/p.name)
     for name in ['text.lsrk','vectors.tsv','replay.py']:
         shutil.copyfile(work/name,stage/name)
     for name in modules:
         (stage/name).parent.mkdir(exist_ok=True,parents=True)
         shutil.copyfile(root/name,stage/name)
-    for name in ['audit_run.py','pages_test.lsrk','values_test.lsrk','scenario_test.lsrk','join.py']:
+    for name in ['audit_run.py','pages_test.lsrk','values_test.lsrk','scenario_test.lsrk','preview_test.lsrk','why_test.lsrk','join.py']:
         shutil.copyfile(root/'oracle'/name,stage/name)
     known=set()
     with (root/'mutation-survivors.tsv').open() as f:

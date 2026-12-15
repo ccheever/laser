@@ -1,1 +1,2 @@
 file	line	was	became	reason
+assert_scenarios.lsrk	66	>	>=	Phase 3 has already returned the old slot on the preceding line. Both guards reject every reachable phase above 3.

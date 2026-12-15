@@ -75,3 +75,16 @@ pub fn test_cli_state_bounds() -> bool:
 	if cli_assert_refinement(s: b"\x0d\x00\x00\x00\x00",kind: 2,low: 0,high: 0)!=0: return false
 	if cli_assert_refinement(s: b"\x04",kind: 1,low: 0,high: 0)!=0: return false
 	return cli_assert_refinement(s: b"\x05\x00\x00\x00\x00\x00\x00\x00\xf0\x7f",kind: 0,low: 0,high: 0)==1
+
+pub fn test_cli_scenario_exact_size() -> bool:
+	facets no_gc, fuel
+	var h: FixedArray[u32,4]=fixed_new()
+	var allowed: FixedArray[u32,1]=fixed_new()
+	if cli_assert_lifted(name: b"act#\xff",orig: b"act",owned: false)!=0: return false
+	if not cli_scenario_begin(n: 0,allowed: allowed.as_slice().take(0),edit state: h.as_mut_slice().take_mut(2)): return false
+	if cli_scenario_resume(ok: true,edit state: h.as_mut_slice().take_mut(2))!=1: return false
+	if cli_scenario_resume(ok: true,edit state: h.as_mut_slice().take_mut(2))!=2: return false
+	if cli_scenario_resume(ok: false,edit state: h.as_mut_slice())!=0xffffffff: return false
+	if not cli_scenario_begin(n: 1,allowed: allowed.as_slice(),edit state: h.as_mut_slice()): return false
+	if cli_scenario_store(slot: 0,edit state: h.as_mut_slice())!=1: return false
+	return cli_scenario_store(slot: 1,edit state: h.as_mut_slice())==0xfffffffe

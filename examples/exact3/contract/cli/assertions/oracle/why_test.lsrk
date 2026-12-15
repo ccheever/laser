@@ -1,0 +1,33 @@
+fn cli_check_blast(comp, target, edges, expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var seen: FixedArray[u8,1024]=fixed_new()
+	var key: FixedArray[u8,128]=fixed_new()
+	var dst: FixedArray[u8,1024]=fixed_new()
+	let n=cli_why_blast(comp:,target:,edges:,edit seen: seen.as_mut_slice().take_mut(edges.len),edit key: key.as_mut_slice(),edit dst: dst.as_mut_slice().take_mut(expected.len))
+	if n!=as_i64(expected.len) or not dst.as_slice().eq_at(0,expected): return false
+	if expected.len==0: return true
+	return cli_why_blast(comp:,target:,edges:,edit seen: seen.as_mut_slice(),edit key: key.as_mut_slice(),edit dst: dst.as_mut_slice().take_mut(expected.len-1))==-1
+
+fn cli_why_bad(comp, target, edges: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var seen: FixedArray[u8,12]=fixed_new()
+	var key: FixedArray[u8,6]=fixed_new()
+	var dst: FixedArray[u8,64]=fixed_new()
+	return cli_why_blast(comp:,target:,edges:,edit seen: seen.as_mut_slice(),edit key: key.as_mut_slice(),edit dst: dst.as_mut_slice())
+
+pub fn test_cli_blast_refusal() -> bool:
+	facets no_gc, fuel
+	if cli_why_bad(comp: b"x",target: b"a",edges: b"\x05a\x00\x00")!=-1: return false
+	if cli_why_bad(comp: b"",target: b"a",edges: b"\x05a\x00\x00")!=6: return false
+	if cli_why_bad(comp: b"",target: b"a",edges: b"\x01aaaaaaaaaaaaaa")!=-1: return false
+	if cli_why_bad(comp: b"\xff",target: b"a",edges: b"")!=-2: return false
+	if cli_why_bad(comp: b"",target: b"\xff",edges: b"")!=-2: return false
+	if cli_why_bad(comp: b"",target: b"a",edges: b"\xff")!=-2: return false
+	if cli_why_bad(comp: b"\x00",target: b"a",edges: b"")!=-2: return false
+	if cli_why_bad(comp: b"",target: b"\x00",edges: b"")!=-2: return false
+	if cli_why_bad(comp: b"",target: b"a",edges: b"\x00a\x00\x00")!=-2: return false
+	if cli_why_bad(comp: b"",target: b"a",edges: b"\x06a\x00\x00")!=-2: return false
+	if cli_why_bad(comp: b"",target: b"a",edges: b"\x01a")!=-2: return false
+	if cli_why_bad(comp: b"",target: b"a",edges: b"\x01a\x00")!=-2: return false
+	if cli_why_bad(comp: b"",target: b"a",edges: b"\x01b\x00\x00\x01")!=-2: return false
+	return cli_why_bad(comp: b"",target: b"a",edges: b"\x01b\x00\x00\x01c\x00")==-2

@@ -14,7 +14,7 @@ evaluator={
     'expressions': [('fn ce_compare(', 'pub fn ce_same(')],
 }
 core=['vendor/core_eval/'+name+'.lsrk' for name in evaluator]
-modules=pages+numbers+core+['vnext.lsrk','assert_scenarios.lsrk']
+modules=pages+numbers+core+['vnext.lsrk','assert_scenarios.lsrk','previews.lsrk','why.lsrk']
 
 def join(directory,selected=None):
     def tabs(m):
@@ -27,4 +27,5 @@ def join(directory,selected=None):
             if ranges:
                 text='\n'.join(text[text.index(first):text.index(end,text.index(first))] for first,end in ranges)
         src.append(re.sub('^ +',tabs,text,flags=re.M))
-    return '\n'.join(src)
+    whole='\n'.join(src)
+    return '\n'.join([x for x in whole.splitlines() if x.startswith('from ')]+[x for x in whole.splitlines() if not x.startswith('from ')])+'\n'

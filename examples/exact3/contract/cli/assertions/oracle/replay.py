@@ -5,10 +5,12 @@ def lit(s):
     return 'b"'+''.join(f'\\x{x:02x}' for x in bytes.fromhex(s))+'"'
 
 def generate(subject=None):
-    families={'segment.lsrk':['segment'],'route_pages.lsrk':['typed','credit','path'],
+    families={'why.lsrk':['blast'],'previews.lsrk':['preview'],'segment.lsrk':['segment'],'route_pages.lsrk':['typed','credit','path'],
               'vnext.lsrk':['assert','compare','format','derive','slot'],
               'assert_scenarios.lsrk':['finite','effect','turn','lift','snapshot']}
     lines=[]
+    if subject in (None,'why.lsrk'): lines.append(Path('why_test.lsrk').read_text())
+    if subject in (None,'previews.lsrk'): lines.append(Path('preview_test.lsrk').read_text())
     if subject in (None,'route_pages.lsrk'): lines.append(Path('pages_test.lsrk').read_text())
     if subject in (None,'vnext.lsrk'): lines.append(Path('values_test.lsrk').read_text())
     if subject in (None,'assert_scenarios.lsrk'): lines.append(Path('scenario_test.lsrk').read_text())
@@ -23,6 +25,12 @@ def generate(subject=None):
             paths.append(f'\tif not cli_check_page(mode: {mode},owner: {owner},pattern: {lit(pattern)},raw: {lit(raw)},url: {lit(url)},key: {lit(key)},other: {other},status: {want},edit h: words.as_mut_slice()): return false')
             continue
         lines += [f'pub fn test_cli_{kind}_{i}() -> bool:', '\tfacets no_gc, fuel']
+        if kind=='blast':
+            lines.append(f'\treturn cli_check_blast(comp: {lit(args[0])},target: {lit(args[1])},edges: {lit(args[2])},expected: {lit(want)})')
+            continue
+        if kind=='preview':
+            lines.append(f'\treturn cli_preview_check(rows: {lit(args[0])},text: {lit(args[1])},expected: {lit(want)})')
+            continue
         if kind in ('format','assert'):
             rhs=lit(args[1] if len(args)>1 else '')
             lines.append(f'\treturn cli_check_value(lhs: {lit(args[0])},rhs: {rhs},expected: {lit(want)},format: {str(kind=="format").lower()})')

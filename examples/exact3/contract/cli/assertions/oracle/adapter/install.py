@@ -56,6 +56,10 @@ def install(work,rust):
         }
     }
 ''' +vn[j:]
+    vn=splice(vn,'pub fn previews_json','/// Answer','preview.rs')
+    vn+='\n'+(here/'preview_input.rs').read_text()
+    vn=splice(vn,'fn component_blast_radius','fn collect_ident_refs','why.rs')
+    vn+='\n'+(here/'edges.rs').read_text()
     write('vnext',vn)
     sc=read('assert_scenarios')
     sc=sc.replace("write_slots: Option<&'a mut [Value]>,","transaction: Option<(&'a mut [u32], &'a mut [Value])>,")

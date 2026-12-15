@@ -83,3 +83,23 @@ guard made native execution stop advancing. Terminated the specific
 stuck test children and added a CPU bound to new mutation runs. A
 surviving NaN comparison warranted new differential vectors for every
 value paired with infinity.
+
+## Previews and dependencies
+
+The preview writer uses base 006 JSON string quoting and decimal output.
+The syntax adapter lends a header, option and node sequence. K checks
+ranges, applies last-wins replacement, sorts keys by UTF-8 bytes and
+selects components in walk order. Rust retains the syntax walk and
+fallback expression debug text. It also decodes the JSON result into
+the serde_json return type. The pinned preview fixture, empty document,
+mixed options and repeated key are differential cases. The parser
+rejects repeated options in source, so the duplicate case edits the
+parsed fixture before calling both sides.
+
+For why queries, the adapter extracts identifiers and view hits from
+Rust syntax. K walks a reader graph to a fixed point, propagates
+providers to injectors and maintains a sorted unique output. Eighteen
+targets cover the pinned fixture and a synthetic graph with cycles,
+fan-in, resources and multiple injectors. The original component reader
+function is the oracle. The enclosing why queries and their spans,
+caller searches, recovery and JSON assembly are still Rust.
