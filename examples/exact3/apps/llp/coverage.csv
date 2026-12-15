@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 apps/llp/build.rs,18,build,untouched,0,,Cargo Contract and generated links
-apps/llp/src/corpus.rs,142,src,partial,2,corpus.lsrk text.lsrk,K drives enumeration and owns sort rows. Pending integration replay
+apps/llp/src/corpus.rs,142,src,complete,2,corpus.lsrk text.lsrk,K drives enumeration and owns sort rows. Rust supplies path and file operations. No dependent
 apps/llp/src/lib.rs,454,src,partial,2,lib.lsrk blocks.lsrk wire.lsrk corpus.lsrk reader.lsrk,K sequences document reads and link resolution. Host adapts generated terminal links
 apps/llp/src/main.rs,35,src,untouched,0,,Terminal boot host
 apps/llp/tests/reader.rs,206,test,replayed,2,lib.lsrk corpus.lsrk blocks.lsrk,Three real corpus VT cases. No dependent
