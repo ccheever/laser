@@ -649,7 +649,7 @@ pub(crate) fn route(
     run: impl FnOnce(u32, &str, u64, &'static str, &'static str, bool) -> Result<Option<Vec<u8>>>,
 ) -> Result<Option<Vec<u8>>> {
     let object = name(kind, value)?;
-    let mut job = [0; 7];
+    let mut job = [0; 11];
     let step = |action, job: &mut [u64], reply: &[u64]| {
         xtc::xtc_transport_route(
             action,

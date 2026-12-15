@@ -98,7 +98,7 @@
  ["job[3]=536870912","job[3]=536870911"],
  ["job[3]=65536","job[3]=65535"],
  ["if kind==3 or kind==4:","if kind==0 or kind==4:"],
- ["if op==2: op=6","if op==1: op=6"],
+ ["op: request)","op: request+1)"],
  ["job[5]=4\n\t\t\t\tjob[6]=1","job[5]=5\n\t\t\t\tjob[6]=1"],
  ["if op==5 and job[6]!=0","if op==5 and job[6]==0"],
  ["reply[2]!=job[3]: return xtc_http_done(edit job:,tag: 2)","reply[2]==job[3]: return xtc_http_done(edit job:,tag: 2)"],

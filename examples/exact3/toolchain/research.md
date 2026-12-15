@@ -1871,3 +1871,24 @@ sentinel. The six edits to each deadline file were rejected, as were
 the three new targeted edits to the ABI. The joined native build
 reported 6,261 approved and 3,001 residual checks. The joined Wasm
 replay also passed with the Rust source unset.
+
+### Origin
+
+The XtcOrigin row now chooses local head, optional metadata, record
+and archive requests or their remote equivalents. Its binding refers
+to the single borrowed location and deadline slots for this route.
+The caller still owns the actual URL, directory and HTTP policy.
+The route retains the origin kind and requested object, size and
+exactness between calls. The private replay rejects a completion
+that changes any one of them even if the ticket is current.
+
+Four bad-call controls, a three-arm test, Wasm, all 850 transport
+cases and all twelve sampled changes to the shared module and route
+driver passed. The changed route edit was caught by the original
+assertion 406. The joined native build reported 6,271 approved and
+3,001 residual checks. Joined Wasm replay passed with no Rust tree.
+The first combined run passed each group and the joined comparison,
+then failed integration. The original 96 tests called 124 of the
+140 bindings in that build. The CLI passed 166 and failed one fixture.
+That run started before the new transport and sync checks landed.
+A new full run is required to bind these sources to fresh evidence.

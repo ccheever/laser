@@ -47,12 +47,12 @@ transport/archives.lsrk	27	1	op==0 or op>6 or job[5]!=as_u64(parts) or job[6]!=a
 transport/archives.lsrk	27	1	==	!=	refused	3	if op==0 or op>6 or job[5]!=as_u64(parts) or job[6]!=as_u64(usage): return 255
 transport/archives.lsrk	27	1	or	and	refused	4	if op==0 or op>6 or job[5]!=as_u64(parts) or job[6]!=as_u64(usage): return 255
 transport/archives.lsrk	39	1	==	!=	refused	4	if op==4 or op==5:
-transport/route.lsrk	22	1	==	!=	refused	4	else if kind==5:
-transport/route.lsrk	44	1	action!=1 or reply.len!=3 or reply[0]!=job[1]	false	refused	4	if action!=1 or reply.len!=3 or reply[0]!=job[1]: return 255
-transport/route.lsrk	46	1	==	!=	refused	4	if reply[1]==2:
-transport/route.lsrk	49	1	!=	==	refused	4	if reply[1]!=0: return 255
-transport/route.lsrk	50	1	op==5 and job[6]!=0 and reply[2]!=job[3]	false	refused	4	if op==5 and job[6]!=0 and reply[2]!=job[3]: return xtc_http_done(edit job:,tag: 2)
-transport/route.lsrk	68	1	present	true	refused	4	if present: return 3
+transport/route.lsrk	24	1	exact	true	refused	4	if exact: job[10]=1
+transport/route.lsrk	29	1	==	!=	refused	4	else if kind==3 or kind==4:
+transport/route.lsrk	29	1	or	and	refused	4	else if kind==3 or kind==4:
+transport/route.lsrk	41	1	exact	true	refused	4	if exact:
+transport/route.lsrk	54	1	and	or	refused	4	if op!=2 and op!=6: return 255
+transport/route.lsrk	57	1	==	!=	refused	4	if op==5 and job[6]!=0 and reply[2]!=job[3]: return xtc_http_done(edit job:,tag: 2)
 transport/errors.lsrk	4	1	or	and	refused	4	if kind==0 or kind==6 or kind==7: return 8
 transport/errors.lsrk	5	1	==	!=	refused	4	if kind==1 or kind==12: return 9
 transport/errors.lsrk	7	1	(kind>=3 and kind<=5) or (kind>=8 and kind<=11)	true	refused	4	if (kind>=3 and kind<=5) or (kind>=8 and kind<=11): return 19

@@ -465,3 +465,32 @@ and unpack. The system clock remains a host input.
 In src/update.rs lend the same deadline through all release requests.
 Use the remaining pair for the next host timeout and check again
 after delivery, before publishing the result.
+
+## Directory and URL origins
+
+Use XtcOrigin from types.lsrk and xtc_origin_new, xtc_origin_bind,
+xtc_origin_route_op and xtc_origin_release from shared/origin/xtc_origin.lsrk.
+
+### transport
+
+The src/fetch.rs request driver now binds the directory or URL loan,
+selects the required or optional operation in K and checks the origin
+kind, object, limit and exactness on completion. A request holds a
+single location and deadline. The Rust handle still retains the actual
+directory or URL and download policy.
+
+### catalog
+
+Use object 4 for the optional page lookup in src/catalog.rs. Preserve
+the digest check before issuing the operation.
+
+### archive
+
+Use objects 0, 5 and 6 for the head, record and blob reads in src/lib.rs.
+Release the loans after callbacks have returned.
+
+### client
+
+Use object 3 for src/trust_bridge.rs metadata. Carry the same binding
+through src/update.rs. Confirmed absence is special only on optional
+requests. Keep the trust and receipt state outside the origin row.

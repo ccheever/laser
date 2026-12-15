@@ -92,6 +92,8 @@ def check():
         report['commit_sha256']=sha((root/'shared/commit/evidence.json').read_bytes())
         run(2,[root/'shared/deadline/check.sh'])
         report['deadline_sha256']=sha((root/'shared/deadline/evidence.json').read_bytes())
+        run(2,[root/'shared/origin/check.sh'])
+        report['origin_sha256']=sha((root/'shared/origin/evidence.json').read_bytes())
         data=harvest()
         if mode=='harvest':
             (oracle/'vectors.jsonl').write_bytes(data)

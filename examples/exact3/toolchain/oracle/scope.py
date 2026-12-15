@@ -1,6 +1,7 @@
 """Check the shared ownership map and input inventory before harvesting."""
 import csv
 import hashlib
+from pathlib import Path
 import re
 
 def scope(root, tree):
@@ -68,6 +69,36 @@ def scope(root, tree):
     return dict(files=len(rows),sources=nsrc,lines=nlines,groups=groups,coverage=levels,ledger_rows=len(claims),sha256=inputs.hexdigest())
 
 
+# Shared modules run as part of the consuming group. Every nested report
+# must match the same checkout, including its standalone K probe.
+def check_shared(group, data):
+    import json
+    suites = {'transport': ('commit', 'deadline', 'origin'),
+              'origin': ('prepared', 'sync'),
+              'publish': ('paths', 'checkpoint')}
+    root = group.parent
+    for name in suites.get(group.name, ()):
+        folder = root/'shared'/name
+        raw = (folder/'evidence.json').read_bytes()
+        if data.get(name+'_sha256') != hashlib.sha256(raw).hexdigest():
+            raise ValueError(f'{group.name} missing or stale shared report for {name}')
+        report = json.loads(raw)
+        if not (report['passed'] and report['three_arm'] and report['wasm32']):
+            raise ValueError(f'{name} missing shared target results')
+        if any(report[k] != data[k] for k in ('compiler','rust','rustc','host')):
+            raise ValueError(f'{name} used different tools')
+        modules = report['modules']
+        if not all(str(p.relative_to(root)) in modules for p in folder.glob('*.lsrk')):
+            raise ValueError(f'{name} missing shared inputs')
+        for path, digest in modules.items():
+            if hashlib.sha256((root/path).read_bytes()).hexdigest() != digest:
+                raise ValueError(f'{name} checked a different {path}')
+            if path.endswith('/probe.lsrk') or path.startswith('publish/'):
+                continue
+            if data['modules'].get(Path(path).name) != digest:
+                raise ValueError(f'{group.name} did not link the tested {path}')
+
+
 def check_receipt(group, before, compiler, rust, expected):
     """A successful child must have repeated its own differential and fault tests."""
     import json
@@ -77,6 +108,7 @@ def check_receipt(group, before, compiler, rust, expected):
     data=json.loads(file.read_bytes())
     if (data['compiler'],data['rust'])!=(compiler,rust) or not data['rustc'] or data['passed'] is not True:
         raise ValueError(f'{group.name} failed or used different tools')
+    check_shared(group, data)
     two=data['rungs']['2']
     if not two['three_arm'] or two['wasm32']!=two['three_arm']:
         raise ValueError(f'{group.name} incomplete replay')

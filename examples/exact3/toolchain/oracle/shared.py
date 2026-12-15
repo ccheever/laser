@@ -17,7 +17,7 @@ root = Path.cwd()
 suite = sys.argv[1] if len(sys.argv)>1 and not sys.argv[1].startswith('--') else 'lease'
 folder = root/'shared' if suite=='lease' else root/'shared'/suite
 sources = list(folder.glob('*.lsrk'))
-if suite in ('checkpoint','prepared','commit'):
+if suite in ('checkpoint','prepared','commit','origin'):
     sources.append(root/'types.lsrk')
 if suite=='paths':
     sources.append(root/'publish/record_path.lsrk')
@@ -38,6 +38,15 @@ def run(*args):
         raise RuntimeError(output[-1800:])
     return output
 
+
+invalid = {
+    'checkpoint': [[0, 3, 64], [0, 5, 96], [0, 4, 63], [0, 4, 65], [0, 4, 95], [0, 4, 97], [1, 4, 0], [2, 3, 0]],
+    'prepared': [[8, 0, 2], [9, 0, 2], [1, 16, 2], [1, 17, 2], [4, 1, 0], [4, 1, 1], [4, 1, 6], [4, 1, 7]],
+    'commit': [[0, 69, 0], [0, 0, 0], [1, 69, 1], [1, 70, 12], [1, 70, 13], [2, 70, 9], [2, 70, 11], [3, 70, 14], [3, 70, 16], [4, 70, 69]],
+    'sync': [[0, 5], [0, 6], [1, 5], [1, 6]],
+    'deadline': [[0, 1000000000], [1, 1000000000], [2, 1000000000], [3, 1000000000], [4, 0], [4, 1], [4, 3]],
+    'origin': [[0, 0, 1], [0, 1, 4], [0, 1, 5], [1, 0, 0]],
+}
 
 with tempfile.TemporaryDirectory() as tmp:
     work = Path(tmp)
@@ -73,61 +82,21 @@ for (const op of [0,1,2,3]) {
 }
 console.log(refused)
 """
-        if suite=='checkpoint':
-            js += """let refused = 0
-for (const [op,n,h] of [[0,3,64],[0,5,96],[0,4,63],[0,4,65],[0,4,95],[0,4,97],[1,4,0],[2,3,0]]) {
+        if suite in invalid:
+            js += 'const invalid = '+json.dumps(invalid[suite])+'\n'
+            js += 'const contract = m.laser_xtc_'+suite+'_contract\n'
+            js += """for (const args of invalid) {
   v.setUint32(p,0xdeadbeef,true)
-  const status=m.laser_xtc_checkpoint_contract(op,n,h,p)
-  if (!status || v.getUint32(p,true)!==0xdeadbeef) throw Error('contract '+[op,n,h,status])
-  refused++
+  const status=contract(...args,p)
+  if (!status || v.getUint32(p,true)!==0xdeadbeef) throw Error('contract '+[...args,status])
 }
-console.log(refused)
-"""
-        if suite=='prepared':
-            js += """let refused = 0
-for (const [flags,held,op] of [[8,0,2],[9,0,2],[1,16,2],[1,17,2],[4,1,0],[4,1,1],[4,1,6],[4,1,7]]) {
-  v.setUint32(p,0xdeadbeef,true)
-  const status=m.laser_xtc_prepared_contract(flags,held,op,p)
-  if (!status || v.getUint32(p,true)!==0xdeadbeef) throw Error('contract '+[flags,held,op,status])
-  refused++
-}
-console.log(refused)
-"""
-        if suite=='commit':
-            js += """let refused = 0
-for (const [op,n,id] of [[0,69,0],[0,0,0],[1,69,1],[1,70,12],[1,70,13],[2,70,9],[2,70,11],[3,70,14],[3,70,16],[4,70,69]]) {
-  v.setUint32(p,0xdeadbeef,true)
-  const status=m.laser_xtc_commit_contract(op,n,id,p)
-  if (!status || v.getUint32(p,true)!==0xdeadbeef) throw Error('contract '+[op,n,id,status])
-  refused++
-}
-console.log(refused)
-"""
-        if suite=='sync':
-            js += """let refused = 0
-for (const [op,site] of [[0,5],[0,6],[1,5],[1,6]]) {
-  v.setUint32(p,0xdeadbeef,true)
-  const status=m.laser_xtc_sync_contract(op,site,p)
-  if (!status || v.getUint32(p,true)!==0xdeadbeef) throw Error('contract '+[op,site,status])
-  refused++
-}
-console.log(refused)
-"""
-        if suite=='deadline':
-            js += """let refused = 0
-for (const [op,n] of [[0,1e9],[1,1e9],[2,1e9],[3,1e9],[4,0],[4,1],[4,3]]) {
-  v.setUint32(p,0xdeadbeef,true)
-  const status=m.laser_xtc_deadline_contract(op,n,p)
-  if (!status || v.getUint32(p,true)!==0xdeadbeef) throw Error('contract '+[op,n,status])
-  refused++
-}
-console.log(refused)
+console.log(invalid.length)
 """
         (work/'probe.js').write_text(js)
         output=run('node','probe.js')
-        if suite in ('lease','checkpoint','prepared','commit','sync','deadline'):
+        if suite=='lease' or suite in invalid:
             meta['contract_refusals'] = int(output)
-            assert meta['contract_refusals'] == {'lease':7,'checkpoint':8,'prepared':8,'commit':10,'sync':4,'deadline':7}[suite]
+            assert meta['contract_refusals'] == (7 if suite=='lease' else len(invalid[suite]))
         meta.update(wasm32=True, passed=True)
         print('Shared records:', tests, 'three-arm tests and Wasm passed')
     finally:

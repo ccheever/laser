@@ -134,3 +134,19 @@ for both instants. The current sample must be at or after that origin.
 | `xtc_deadline_remaining(end, now, sub, edit left)` | Require normalized fractions and two result words. Return seconds and nanoseconds. Equality succeeds with zero time left. Expiration returns false and preserves both words. |
 
 Run `./shared/deadline/check.sh` for native and Wasm.
+
+## shared/origin/xtc_origin.lsrk
+
+Import XtcOrigin from types.lsrk. The caller lends a directory or URL
+slot and a deadline slot for the duration of the request. IDs are local
+to the job. The low two policy bits mean loopback and development CA
+permission. Neither bit grants access on its own.
+
+| Operation | Caller contract and result |
+|---|---|
+| `xtc_origin_new()` | Create an idle origin. |
+| `xtc_origin_bind(edit row, remote, location, deadline, policy)` | Require a nonzero location and a policy below 4. Reject rebinding or a zero deadline ID without edits. |
+| `xtc_origin_route_op(row, object)` | Object 0 selects the head, 3 and 4 optional metadata, 5 a record and 6 a blob. Return the local request 1 through 4 or remote request 5 or 6. Unknown or idle inputs return 255. |
+| `xtc_origin_release(edit row, location, deadline)` | Require a positive location. Reset only the matching binding. |
+
+Run `./shared/origin/check.sh` for native and Wasm.
