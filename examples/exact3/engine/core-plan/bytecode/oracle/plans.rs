@@ -502,12 +502,44 @@ fn plans() {
         &[29, 6, 0, 0, 0, 40],
         &[30, 6, 0, 0, 0, 37, 40],
         &[37, 40, 39],
+        &[37, 38, 1, 0, 39, 40],
+        &[37, 37, 38, 1, 0, 39, 39, 40],
+        &[37, 37, 38, 2, 0, 39, 39, 40],
+        &[37, 39, 40],
+        &[29, 6, 0, 0, 0, 39, 40],
+        &[31, 6, 0, 0, 0, 39, 40],
+        &[48, 7, 0, 0, 0, 37, 39, 40],
+        &[48, 6, 0, 0, 0, 37, 40],
+        &[49, 6, 0, 0, 0, 36, 40],
+        &[48, 12, 0, 0, 0, 30, 11, 0, 0, 0, 37, 36, 40],
+        &[48, 12, 0, 0, 0, 30, 11, 0, 0, 0, 36, 36, 40],
+        &[48, 12, 0, 0, 0, 49, 11, 0, 0, 0, 36, 36, 40],
     ] {
         dump("flow", bytes, &[code::valid_guard_flow(bytes) as u64]);
     }
+    for (kind, op, f) in [
+        (BindingKind::Prop, Opcode::Call, 22),
+        (BindingKind::Style, Opcode::Return, 22),
+        (BindingKind::Style, Opcode::Call, 0),
+        (BindingKind::Style, Opcode::Call, 255),
+    ] {
+        b.id = 31;
+        b.kind = kind;
+        dump(
+            "guard",
+            &[],
+            &[
+                kind as u64,
+                31,
+                op as u64,
+                f,
+                code::guard_call(&b, op, f) as u64,
+            ],
+        );
+    }
     for &(style, f) in support::GUARD_CALLS {
         b.kind = BindingKind::Style;
-        for id in [style, style + 1] {
+        for id in [style - 1, style, style + 1] {
             b.id = id;
             dump(
                 "guard",
