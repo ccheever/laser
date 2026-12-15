@@ -58,3 +58,28 @@ def execute(work,tree,env,runner,stage):
         output=output.replace(str(Path.cwd().parent),'$WEB').replace(str(Path.home()),'$HOME')
         output=re.sub(r'(?m)^test [^\n]+ \.\.\. (?:ok|ignored[^\n]*)\n','',output)
         Path('oracle/failures/crate.txt').write_text('\n'.join(line.rstrip() for line in output.splitlines())+'\n')
+    compare_stock(stage)
+
+def panic_sites(report):
+    """Pair outer libtest case names with panic locations, ignoring thread IDs."""
+    sites={}
+    for case,body in re.findall(r'(?ms)^---- ([^\n]+) stdout ----\n(.*?)(?=^---- [^\n]+ stdout ----|^failures:\n|\Z)',report):
+        match=re.search(r"(?m)^thread '[^\n]+' \(\d+\) panicked at ([^\n]+)",body)
+        if match:
+            sites[case]=match[1]
+    return sites
+
+def compare_stock(stage):
+    # A common location does not imply the same message or cause.
+    for label,package in [('crate','exact-static-web'),('dependent','exact-web-routes-check')]:
+        reference=Path('../oracle/failures/stock-'+package+'.txt')
+        subject=Path('oracle/failures/'+label+'.txt')
+        suite=stage.get(label,{})
+        if not suite.get('failed') or not reference.exists() or not subject.exists():continue
+        stock=panic_sites(reference.read_text())
+        linked=panic_sites(subject.read_text())
+        common=set(stock)&set(linked)
+        suite['stock_panics']=dict(path=str(reference),matching_names=len(common),
+            matching_locations=sum(stock[c]==linked[c] for c in common),
+            different_locations={c:[stock[c],linked[c]] for c in sorted(common) if stock[c]!=linked[c]},
+            additional=sorted(set(linked)-set(stock)))

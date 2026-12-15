@@ -12,12 +12,16 @@ def stock(work,stage):
     for package,name,args in [
         ('exact-static-web','grouped_list',['--ignored']),
         ('exact-static-web','keyed-stack',['--ignored']),
-        ('exact-painted','pixels',['--exact','display_lists_draw_exact2s_pixels'])]:
+        ('exact-painted','pixels',['--exact','display_lists_draw_exact2s_pixels']),
+        ('exact-web-routes-check','routes',['--exact','declared_split::declared_split_byte_record'])]:
         cmd=runner+['cargo','test','--offline','--locked','--manifest-path',str(rust/'Cargo.toml'),
               '-p',package,'--test',name,'--']+args
         path=work/('stock-'+name+'.log')
         with path.open('w') as log:
-            result=subprocess.run(cmd,env=env,stdout=log,stderr=subprocess.STDOUT)
+            case_env=env
+            if name=='routes':
+                case_env=dict(env,NODE_OPTIONS='--require='+str(Path('../oracle/tempdir.cjs').resolve()))
+            result=subprocess.run(cmd,env=case_env,stdout=log,stderr=subprocess.STDOUT)
         data=path.read_text(errors='replace')
         summary=re.findall(r'(?m)^test result: .*',data)
         print('stock',name,summary[-1:] or data[-400:],flush=True)

@@ -122,8 +122,8 @@ claimed for those operations. The median cold-count observations were
 peak RSS. They are host observations from one run.
 
 [observed] The repository aggregate hit its 60-second cap. Its four
-components passed separately, including 22 caps cases and 2,028 references
-in 299 LLP documents. The instructions for this fallback are in the
+components passed separately, including 22 caps cases and 2,167 references
+in 328 LLP documents. The instructions for this fallback are in the
 compiler notes. A shell already reading check.sh reported an unmatched
 quote when I edited the script during that run. The unchanged final
 file passed bash -n and a fresh check.sh k run including 251 test cases.
@@ -165,7 +165,7 @@ The original fixture cost remains a Rust test.
 [observed] Before updating color, 91ed8193 verified 4,441
 of 5,754 sites. The 1,313 residual sites keep their checks. The previous
 build on 9d7587d8 included fewer selection fields, so those totals are
-not a controlled compiler comparison. The mutation sample archived in
+not a controlled compiler comparison. The earlier mutation sample in
 oracle/kmutate.tsv ran again under 91ed8193. The named seeds and bypasses
 ran again on 91ed8193. The unchanged motion dependency supplied the
 numeric files. The shared NumSegment declaration in num/records.lsrk
@@ -211,7 +211,7 @@ the skip over an easing's unused spring slots. The test now places
 the too-stiff spring from the Rust refusal case in a timing slot, then
 changes the tag to easing while leaving that data in place. The same
 fault is refused. See oracle/failures/height-mutant.txt for the first
-pass. All 18 entries in oracle/kmutate.tsv have a refusal on this pin.
+pass. The rerun refused all 18 faults on that pin.
 
 
 ## Upstream color refresh
@@ -232,3 +232,45 @@ of 5,562 sites apiece. The 1,215 residual checks remain active.
 All 251 replay tests passed. The 39-group unit containing windows
 assembled with 497 source entries. Both targets passed laser verify
 with Lean. The three omissions and reason for each are in NOTES.md.
+
+## Integration results
+
+[observed] At b6a8643bd7 the 39-group check described above passed
+again with Lean on both targets. Compiler 335a4d45 produced the same
+native archive and wasm bytes as the 91ed8193 builds used by the
+focused overlay at 85f0fd5757. The two SHA-256 sums are in evidence.json.
+The 251 tests passed on native-o3, ASan/UBSan and Pilot. All 125 wasm
+checks passed. The native harness compared four sets of one million
+inputs, including 79,346 accepted transitions in the transition set.
+It also rejected 63 binding bypasses. The K tests caught 22 named
+mutations. The host kept all residual checks.
+
+[observed] The complete Cargo inventory ran separately at ed326df46
+with 9d7587d8. That overlay predates the facts child index, grouped
+body table, drag selection and companion rows. It ran the library, 86
+integration targets and doctests. Of those tests 1,033 passed, 51
+failed and 250 were ignored. The enclosing result lines exclude a
+second libtest transcript printed by a failing browser test. The 21
+focused passes and the separate publisher run overlap this inventory.
+
+[observed] Fifty failures matched the name and panic location in
+the lead's stock web log. This comparison cannot establish equal
+causes. The remaining authored-data parser failure also reproduced
+locally on stock. The failures include missing esbuild and
+rolldown/parseAst, blocked Internet sockets, two git ls-files calls
+in a source snapshot without .git, browser and hostless comparisons,
+publication hash and byte limits, missing fixture anchors, legacy
+syntax, diagnostics and style expectations. The exact outputs are in
+oracle/failures/crate.txt. No recorded product or limit was updated
+to clear a failure.
+
+[observed] The route dependent through K passed 85 tests, failed six
+and ignored 21. Five panic locations matched stock. The shared stock
+split test reached a release byte delta assertion on line 92. The
+linked test stopped earlier at line 114 during the Bun import. Two
+other failures report missing and stale region records. The remaining
+three involve a keyboard seed, a refused server socket and a source
+line ceiling. Painted passed 53 tests, failed one and ignored one.
+Both stock and linked runs report that the hidden pixel cases at
+both resolutions now pass despite their AWAITED entries. Neither
+dependent satisfies rung 3.

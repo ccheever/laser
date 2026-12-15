@@ -16,7 +16,7 @@ color/platform.lsrk, color/common.lsrk, color/parse.lsrk and num/utf8.lsrk
 as edits. The new color code also takes the upstream num/js.lsrk.
 All color and num K files in this group match their upstream modules.
 
-At 7ed7c602af the 39-group join including windows verified on native64
+At b6a8643bd7 the 39-group join including windows verified on native64
 and wasm32 with Lean. Use oracle.join.assemble with GROUPS.tsv order,
 omitting styles, modules and css. The latter imports styles/escape.lsrk,
 so dropping styles alone brings it back through the peer resolver.
