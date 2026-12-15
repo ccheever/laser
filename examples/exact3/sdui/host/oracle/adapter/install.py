@@ -121,15 +121,21 @@ transform(remote,'        if skeleton_id != snap.skeleton_id','        Ok(texts)
         self.publish(session,arenas,self.next_local_revision(),c,&w)?;
         let texts=self.projected.visible_texts();''')
 replace(remote,'node_display_text','child(idx,node,slot_values)')
-transform(remote,'        if node.kind != NodeKind::ComponentIsland','        for attr in','', 'fn reconcile_islands_pure(')
-transform(remote,'                if registered_components.contains(component_id)','                    inst.remote_children_texts','''
-                let key=(component_id.clone(),slot_name.clone());
-                let op=k::sh_island(node.kind as _,registered_components.contains(component_id),existing.contains_key(&key)).unwrap();
-                if op==0 {continue;}
-                if op!=1 {
-                    let mut inst=if op==2 {existing[&key].clone()} else {ClientIslandInstance{
-                        component_id:component_id.clone(),slot_name:slot_name.clone(),local_state:BTreeMap::new(),remote_children_texts:Vec::new()}};
-''','fn reconcile_islands_pure(')
+replace(remote,'reconcile_islands_pure',(adapter/'islands.rs').read_text())
+replace(remote,'set_island_local_state','''
+    let row=self.island_index(component_id,slot_name).ok_or(WireError::InvalidTag)?;
+    self.islands.values_mut().nth(row).unwrap().local_state.insert(key.into(),value);
+    Ok(())
+''')
+replace(remote,'resume_cursor','''
+    let c=self.committed();
+    (c[0]!=0,c[1],c[2],c[3])
+''')
+replace(remote,'save_keep_snapshot','''
+    let c=self.committed();
+    KeepSnapshot{envelope_digest:c[4],canonical_url:self.canonical_url.clone(),skeleton_id:c[2],
+        skeleton_bytes:self.skeleton_bytes.clone(),last_seq:c[3],slot_values:self.slot_values.clone()}
+''')
 transform(remote,'                local_rev = local_rev.wrapping_add(1);','                local_rev\n','                local_rev=k::sh_revision(local_rev).unwrap();')
 replace('ffi','wire_err_code','crate::k::sh_wire_error(err as u32+1).unwrap()')
 transform('ffi','        let height = if viewport_height_px','        Box::into_raw','        let height=crate::k::sh_viewport(viewport_height_px).unwrap();')
@@ -205,7 +211,10 @@ binding=src/'k.rs'
 def observe(m):
     return m[0]+'\n    crate::k::observed("'+m[1]+'");'
 text,count=re.subn(r'(?ms)^pub fn (sh_\w+)\(.*?LaserError::from_status\(st\)\?;',observe,binding.read_text())
-assert count>30,count
+def skip(m):
+    return m[0]+'\n    if crate::k::skip("'+m[1]+'"){return Err(LaserError::Fail(8711));}'
+text,guards=re.subn(r'(?m)^pub fn (sh_\w+)\([^\n]+\{',skip,text)
+assert count==guards>0,(count,guards)
 binding.write_text(text+'\n'+(adapter/'trace.rs').read_text())
 
 runtime=src/'runtime.rs'

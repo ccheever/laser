@@ -13,6 +13,6 @@ if a[25]==1:	if a[25]==2:	test_sh_projection
 if done==7 and not (remount and same and prior): return 9	if done==7 and not (remount and same and prior): return 8	test_sh_widget
 if done==2 or done==5:	if done==2 or done==6:	test_sh_widget
 if s[8]!=id: return 4	if s[8]==id: return 4	test_sh_push
-if same[i]==0: dirty=1	if same[i]==0: dirty=0	test_sh_push
+row: i)): dirty=1	row: i)): dirty=0	test_sh_push
 if keys[mid]<id: left=mid+1	if keys[mid]<=id: left=mid+1	test_sh_handles
 if b[p+17]!=0: t[4*i+3]=1	if b[p+17]!=0: t[4*i+3]=0	test_sh_ledger

@@ -110,14 +110,18 @@ impl RemoteRegion {
     }
 }
 fn patch(c:&mut StagedColdSync,patches:Vec<(u16,ScalarValue)>)->Result<bool,WireError>{
-    let keys:Vec<_>=patches.iter().map(|(i,_)|*i as u32).collect();
     let kinds:Vec<_>=c.nodes.iter().map(|n|n.kind as u8).collect();
     let mut idx=vec![0;c.nodes.len()];
-    let same:Vec<_>=patches.iter().enumerate().map(|(j,(k,v))|{
-        let old=patches[..j].iter().rev().find(|x|x.0==*k).map(|x|&x.1).or_else(||c.slot_values.get(k));
-        (old==Some(v)) as u8
+    let mut bytes=vec![];
+    let table:Vec<_>=c.slot_values.iter().chain(patches.iter().map(|(key,v)|(key,v))).flat_map(|(key,v)|{
+        let (tag,value)=match v{
+            ScalarValue::Number(x)=>(0,x.to_bits()),
+            ScalarValue::Bool(b)=>(1,*b as u64),
+            ScalarValue::Str(s)=>(2,bridge::put(&mut bytes,s.as_bytes()))
+        };
+        [*key as u64,tag,value]
     }).collect();
-    let result=k::sh_patches(&keys,&kinds,&same,&mut idx).unwrap();
+    let result=k::sh_patches(&table,c.slot_values.len() as _,&kinds,&bytes,&mut idx).unwrap();
     bridge::error(result&255)?;
     for (key,&i) in idx.iter().enumerate(){
         if i!=0{c.slot_values.insert(key as _,patches[i as usize-1].1.clone());}
@@ -135,4 +139,19 @@ fn child(idx:usize,node:&WireNode,values:&BTreeMap<u16,ScalarValue>)->Option<Str
     }
     let s=k::sh_child(node.kind as _,slot,&tape).unwrap();
     (s!=u64::MAX).then(||String::from_utf8(bridge::span(&bytes,s).to_vec()).unwrap())
+}
+
+impl RemoteRegion {
+    fn committed(&self)->[u64;5] {
+        let mut out=[0;5];
+        k::sh_cursor(&self.cursor_words(),&mut out).unwrap();
+        out
+    }
+    pub(crate) fn island_index(&self,component:&str,slot:&str)->Option<usize>{
+        let mut bytes=vec![];
+        let keys:Vec<_>=self.islands.keys().flat_map(|(a,b)|
+            [bridge::put(&mut bytes,a.as_bytes()),bridge::put(&mut bytes,b.as_bytes())]).collect();
+        let row=k::sh_find(&bytes,&keys,component.as_bytes(),slot.as_bytes()).unwrap();
+        row.checked_sub(1).map(|i|i as usize)
+    }
 }

@@ -318,12 +318,30 @@ pub fn test_sh_push() -> bool:
 	if sh_frame(mode: 1,op: 5,gen: 11,id: 0,arg: 0,count: 0,edit s: s.as_mut_slice())!=27 or s[11]!=0: return false
 	if sh_snapshot(skeleton: 8,expected: 9,edit s: s.as_mut_slice())!=4: return false
 	if sh_snapshot(skeleton: 8,expected: 8,edit s: s.as_mut_slice())!=0 or s[5]!=0 or s[6]!=0: return false
-	var keys: FixedArray[u32,3]=fixed_new()
+	var rows: FixedArray[u64,15]=fixed_new()
 	var index: FixedArray[u32,3]=fixed_new()
-	keys[1]=1
-	if sh_patches(keys: keys.as_slice(),kinds: b"\x04\x81",same: b"\x01\x00\x01",edit index: index.as_mut_slice())!=256: return false
+	rows[2]=0x8000000000000000
+	rows[3]=1
+	rows[4]=2
+	rows[5]=sw_span(p: 0,n: 1)
+	rows[9]=1
+	rows[10]=2
+	rows[11]=sw_span(p: 1,n: 1)
+	if sh_patches(t: rows.as_slice(),old: 2,kinds: b"\x04\x81",data: b"aa",edit index: index.as_mut_slice())!=0: return false
 	if index[0]!=3 or index[1]!=2: return false
-	if sh_patches(keys: keys.as_slice(),kinds: b"\x04\x80",same: b"\x01\x01\x01",edit index: index.as_mut_slice())!=4: return false
+	if sh_patches(t: rows.as_slice(),old: 2,kinds: b"\x04\x80",data: b"ab",edit index: index.as_mut_slice())!=4: return false
+	if sh_patches(t: rows.as_slice(),old: 2,kinds: b"\x04\x81",data: b"ab",edit index: index.as_mut_slice())!=256: return false
+	rows[8]=0x3ff0000000000000
+	if sh_patches(t: rows.as_slice(),old: 2,kinds: b"\x04\x81",data: b"aa",edit index: index.as_mut_slice())!=256: return false
+	var parents: FixedArray[u32,3]=fixed_new()
+	parents[1]=65535
+	if sh_children(parent: 0,parents: parents.as_slice(),edit rows: index.as_mut_slice())!=2 or index[0]!=0 or index[1]!=2: return false
+	var cursor: FixedArray[u64,5]=fixed_new()
+	s[5]=17
+	s[6]=18
+	s[13]=99
+	sh_cursor(s: s.as_slice(),edit cursor: cursor.as_mut_slice())
+	if cursor[0]!=s[0] or cursor[1]!=17 or cursor[2]!=s[1] or cursor[3]!=s[3] or cursor[4]!=99: return false
 	if sh_island(kind: 128,known: true,found: false)!=3 or sh_island(kind: 128,known: false,found: true)!=1: return false
 	return sh_island(kind: 128,known: true,found: true)==2
 

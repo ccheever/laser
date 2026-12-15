@@ -135,15 +135,47 @@ pub fn sh_advance(mode: u32,changed: bool,edit s: Slice[u64]) -> u32:
 
 // Last patch wins, including duplicate indices in one frame. The boolean
 // result remembers intermediate changes even if the final value reverted.
-pub fn sh_patches(keys: Slice[u32],kinds: Slice[u8],same: Slice[u8],edit index: Slice[u32]) -> u32:
-	for i in 0..<keys.len:
-		let key=keys[i]
+// Input triples are slot, scalar tag and raw value or UTF-8 span. Old
+// and incoming rows occupy disjoint ranges. References are one-based.
+fn sh_scalar(t: Slice[u64],row: u32) -> SwValue:
+	let p=3*row
+	return SwValue(k: as_u32(t[p+1]),x: t[p+2])
+
+pub fn sh_patches(t: Slice[u64],old: u32,kinds,data: Slice[u8],edit index: Slice[u32]) -> u32:
+	let n=t.len/3
+	for i in old..<n:
+		let key=as_u32(t[i*3])
 		if key>=kinds.len or sh_patchable(as_u32(kinds[key]))!=0: return 4
 	var dirty: u32=0
-	for i in 0..<keys.len:
-		if same[i]==0: dirty=1
-		index[keys[i]]=i+1
+	for i in 0..<n:
+		let key=as_u32(t[i*3])
+		if key>=index.len: continue
+		let last=index[key]
+		if i>=old:
+			if last==0 or not sw_value_equal(mem: data,a: sh_scalar(t:,row: last-1),b: sh_scalar(t:,row: i)): dirty=1
+		index[key]=i+1
+	for i in 0..<index.len:
+		if index[i]<=old: index[i]=0
+		else: index[i]-=old
 	return dirty<<8
+
+pub fn sh_children(parent: u32,parents: Slice[u32],edit rows: Slice[u32]) -> u32:
+	var n: u32=0
+	for i in 0..<parents.len:
+		if parents[i]!=(parent&65535): continue
+		rows[n]=i
+		n+=1
+	return n
+
+// Keep only the committed skeleton, cursor and local identity. None of
+// the pending cold sync or uncommitted epoch participates in reconnect.
+pub fn sh_cursor(s: Slice[u64],edit cursor: Slice[u64]) -> unit:
+	cursor[0]=s[0]
+	cursor[1]=s[5]
+	cursor[2]=s[1]
+	cursor[3]=s[3]
+	cursor[4]=s[13]
+	return
 
 pub fn sh_child(kind: u32,slot: u64,labels: Slice[u64]) -> u64:
 	if sh_patchable(kind)==0 and slot!=SH_ABSENT: return slot

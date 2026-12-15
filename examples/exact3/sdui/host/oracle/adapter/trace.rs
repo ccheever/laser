@@ -11,5 +11,14 @@ fn observed(symbol:&'static str) {
         let line=format!("{}\t{}\n",std::thread::current().name().unwrap_or("unnamed"),symbol);
         out.write_all(line.as_bytes()).unwrap();
     }
-    if std::env::var("SH_REFUSE").ok().as_deref()==Some(symbol) {panic!("negative control refused {symbol}")}
+}
+fn skip(symbol:&'static str)->bool{
+    thread_local!{
+        static SKIP:Option<String>=std::env::var("SH_SKIP").ok();
+    }
+    if SKIP.with(|which|which.as_deref()==Some(symbol)){
+        eprintln!("skipped before K {symbol}");
+        return true
+    }
+    false
 }
