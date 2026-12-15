@@ -73,7 +73,8 @@ schema files and both location files byte for byte.
 
 ### Finding 9. Evidence
 
-Compiler Update 4 supersedes the old pin. The full check collects its
+Commit f0a9df6bc records the full rerun with compiler Update 4.
+Update 5 then arrived during integration. The full check collects its
 own verification counts, compiler digest, test totals, generated cases,
 mutation results and integrated failures. The lead assembly uses the
 sibling sources available at verification time. [REPORT.md](REPORT.md)
@@ -107,7 +108,7 @@ The audit reviewed five paths at 57ddbe47c. This response covers the same
 paths. The implementation and regression suite are in this group.
 [Evidence](evidence.json) records the commands and actual counts.
 
-## 1. Three surviving mutations
+### 1. Three surviving mutations
 
 The default check and `./check.sh mutations` now inject the three
 reported changes separately. Each must fail its named test under
@@ -146,7 +147,7 @@ SC_SHORT at the exact end of the destination. The digit writer cannot
 return zero. The runner rejects an unlisted survivor, an unused ledger
 entry, a timeout or a failed unmutated copy. This remains a sample.
 
-## 2. Gradient rounding
+### 2. Gradient rounding
 
 Compiler 2f0700f0 fixes the literal promotion in Update 3. I kept
 gradient.lsrk byte-identical to the shared schema and verified that the
@@ -155,7 +156,7 @@ The check compares sc_line directly with exact_schema::gradient::line
 for subnormals, signed zeros, large values, maximum finite inputs and
 both corner modes. It compares NaNs by class and other results by bits.
 
-## 3. Child removed before parent update
+### 3. Child removed before parent update
 
 I first added the audit packet with node 10 and child 99. Before the fix
 test_ce_native_removed_child failed on all three arms, with Pilot returning
@@ -171,9 +172,9 @@ unrelated subtree in the original implementation. The adapter probe
 repeats that edit against K. Both require successful publication and
 empty chrome tables. Neither probe edits the assigned Rust tests.
 
-## 4. Evidence and execution
+### 4. Evidence and execution
 
-The rerun uses compiler Update 3, rustc 1.100.1 and the lead and fields
+The first round used compiler Update 3, rustc 1.100.1 and the lead and fields
 sources at aa1a78cb3. The runner measures the join sizes, Lean sites,
 Rust results and K test counts. [REPORT.md](REPORT.md) gives the
 results for this host and distinguishes the stock and diagnostic runs.
@@ -190,7 +191,7 @@ compares results and refusals, with separate long-input and invalid-byte
 checks. The adapter uses no serde decoder. The K stage reads committed
 K and vectors without requiring the Rust checkout.
 
-## 5. Shared coverage and sources
+### 5. Shared coverage and sources
 
 The lead removed the five duplicate rows before this merge. I recorded
 the original overlap and the resolution in [NOTES.md](NOTES.md). The
