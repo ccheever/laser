@@ -1,8 +1,4 @@
 // Code point and width. Zero width denotes invalid UTF-8.
-record WirePoint:
-	cp: u32
-	width: u32
-
 fn wire_point(s: Slice[u8], i: u32) -> WirePoint:
 	let bad=WirePoint(cp: 0, width: 0)
 	if i>=s.len: return bad

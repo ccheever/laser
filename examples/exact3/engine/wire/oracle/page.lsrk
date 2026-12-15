@@ -1,0 +1,7 @@
+fn wire_page(table,expected: Slice[u8]) -> bool:
+	var dst: FixedArray[u8, 20000]=fixed_new()
+	let n=wire_generate(s: table, js: true, edit dst: dst.as_mut_slice())
+	if n!=expected.len: return false
+	for i in 0..<n:
+		if dst[i]!=expected[i]: return false
+	return true
