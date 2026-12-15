@@ -76,6 +76,26 @@ def run(c, group, body, tests, passed):
     with open(group / 'oracle/mutations.tsv') as handle:
         rows = list(csv.reader(handle, delimiter='\t'))
     assert rows and len(set(row[1] for row in rows)) == len(rows)
+    # A mutation that removes an arity guard can trap before returning
+    # a Boolean. Exercise the literal, single-fault program under laser
+    # test, as in the core gate. Never turn a compiler error into credit.
+    standalone = group / "oracle/standalone.txt"
+    separate = set(standalone.read_text().split()) if standalone.exists() else set()
+    assert separate <= set(r[1] for r in rows)
+    for source, label, before, after in rows:
+        if label not in separate:
+            continue
+        part = (group / (source + ".lsrk")).read_text()
+        assert body.count(part) == 1 and part.count(before) == 1 and before != after
+        path = c.work / (label + ".lsrk")
+        c.write(path, body.replace(part, part.replace(before, after)) + tests)
+        result = json.loads(c.run(c.laser, "test", path, "--json", reject=True))
+        assert not result["ok"] and result["arms"] == c.arms and result["failed"] > 0
+        assert result["passed"] + result["failed"] == passed
+        c.stage.setdefault("standalone_mutations", {})[label] = result["failed"]
+        c.stage["refused"].append(label)
+        print("refused", label, flush=True)
+    rows = [r for r in rows if r[1] not in separate]
     c.stage['mutation_batches'] = []
     for start in range(0, len(rows), 8):
         batch = rows[start:start+8]

@@ -116,3 +116,14 @@ consumes the answer sequence and stops at the next request. The
 adapter invokes each callback once. The reference records every prefix
 and the next requested key. K must agree on the request, the final
 typed payload or diagnostic and, for successful types, both renderings.
+
+## Mutation execution
+
+The group check gives every fault a distinct name. Related builds share
+the immutable vector data. Each generated function uses an independent
+copy of the changed code and all callers on paths to a test. Each must
+find a disagreement on every arm after the unmodified control succeeds.
+The two-argument clamp mutant reaches a bounds trap before it can return
+a comparison. It runs as a separate full replay. The check requires a
+test failure and a result for every test on all three arms. A compile
+error fails the check.
