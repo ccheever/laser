@@ -302,6 +302,36 @@
         "command": "python3 ./oracle/overlay.py",
         "exit": 0,
         "counts": []
+      },
+      {
+        "command": "cargo test --offline --locked --no-fail-fast -p exact-agent-mcp -- --test-threads=1",
+        "exit": 0,
+        "cwd": "$WORK/overlay",
+        "counts": [
+          "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished",
+          "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished",
+          "test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished",
+          "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished",
+          "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished",
+          "test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished",
+          "test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished",
+          "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished"
+        ]
+      },
+      {
+        "command": "python3 ./oracle/process.py matched",
+        "exit": 0,
+        "counts": [
+          "matched 21 process cases"
+        ]
+      },
+      {
+        "command": "cargo test --offline --locked -p exact-cli --test dev_preflight -- --test-threads=1",
+        "exit": 0,
+        "cwd": "$WORK/overlay",
+        "counts": [
+          "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished"
+        ]
       }
     ]
   },
@@ -322,5 +352,9 @@
     "supplemental": 69,
     "replayed": 750
   },
-  "mutations": 36
+  "mutations": 36,
+  "live": {
+    "compared": 750,
+    "step_calls": 1805
+  }
 }

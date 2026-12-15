@@ -156,3 +156,29 @@ use, peak live bytes, RSS, compiler caches and startup are excluded.
 The atomic counters also run inside the timed loop. Repeated parsing
 and rebuilding the packet are likely costs. No profile separates those
 from generated code, FFI and allocation. Keep shipping Rust in place.
+
+## Result on the pinned tree
+
+[Evidence](evidence.json) records native and wasm32 builds and 2,206
+Lean-approved sites out of 2,780 in the joined MCP source. The other
+574 remain residual. Of 167 functions, 72 are fully verified. This
+includes vendored helpers used in the join.
+
+All 789 tests passed on Native -O3, ASan/UBSan, Pilot and Wasm. The
+count comprises 750 session outputs, 21 malformed inputs, 12 error
+displays, five private checks and one grouped comparison over 94
+boundaries and seeded values. Four separate limit mutants and 32
+independent variants were refused. The batch reports 5/37 passed,
+meaning the five unmodified controls succeeded and all 32 variants
+returned false on each arm. The gate requires the exact failed names
+and outcomes. It returned success.
+
+The native overlay ran 19 original tests (8 development, 1 evaluation,
+6 hardening and reads, 4 MCP), one supplemental test, 21 process
+comparisons and both exact-cli delegation tests. Live replay matched
+750 terminal responses across 1,805 steps. The unmodified source files
+and test links were checked against the selected Rust tree. All ten
+[coverage rows](coverage.csv) have rung 3 evidence. The three complete
+source rows cover 1,819 lines. Contract services and Rust storage account
+for the partial status of the other three source rows (1,747 lines).
+Four Rust test rows cover 2,975 lines. No independent review was run.
