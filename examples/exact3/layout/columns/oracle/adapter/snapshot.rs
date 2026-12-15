@@ -1,4 +1,20 @@
 use super::*;
+
+// Counts occupy signed row words. Identifiers and the track advance
+// use all 32 bits and are decoded by as_u32 in K.
+pub(super) fn count(n: usize) -> Result<u32, LayoutRefusal> {
+    let n = i32::try_from(n).map_err(|_| LayoutRefusal::UnsupportedSpace)?;
+    Ok(n.cast_unsigned())
+}
+fn extent(base: u32, n: usize) -> Result<u32, LayoutRefusal> {
+    base.checked_add(count(n)?)
+        .filter(|&v| v <= i32::MAX.cast_unsigned())
+        .ok_or(LayoutRefusal::UnsupportedSpace)
+}
+fn accepted(ok: bool) -> Result<(), LayoutRefusal> {
+    ok.then_some(()).ok_or(LayoutRefusal::UnsupportedSpace)
+}
+
 fn display(s: &BoxStyle) -> i32 {
     match s.display {
         Display::Block => 1,
@@ -49,13 +65,14 @@ impl Bridge {
                 let col = s.column_style();
                 let first = nodes.len();
                 if i != 0 {
+                    extent(count(first)?, t.children(node).len())?;
                     nodes.extend(t.children(node).iter().copied().map(Some))
                 }
                 row = [
                     node.index as i32,
                     node.generation as i32,
-                    first as i32,
-                    (nodes.len() - first) as i32,
+                    count(first)?.cast_signed(),
+                    count(nodes.len() - first)?.cast_signed(),
                     display(s),
                     position(s),
                     (s.leaf_sizing == LeafSizing::Button) as i32,
@@ -76,7 +93,7 @@ impl Bridge {
                     s.align_items as i32,
                 ];
             }
-            assert!(self.session.style(0, &row).unwrap());
+            accepted(self.session.style(0, &row).unwrap())?;
             i += 1;
         }
         let tag = self
@@ -88,13 +105,19 @@ impl Bridge {
         }
         Ok(())
     }
-    pub(super) fn initialize(&mut self, c: &StepContext<'_>, tracks: [u64; 3]) {
+    pub(super) fn initialize(
+        &mut self,
+        c: &StepContext<'_>,
+        tracks: [u64; 3],
+    ) -> Result<(), LayoutRefusal> {
         let m = &self.metrics;
         let s = c.tree.style(c.node);
         let d = [
-            tracks[0] as i32,
-            tracks[1] as i32,
-            tracks[2] as i32,
+            i32::try_from(tracks[0]).map_err(|_| LayoutRefusal::UnsupportedSpace)?,
+            i32::try_from(tracks[1]).map_err(|_| LayoutRefusal::UnsupportedSpace)?,
+            u32::try_from(tracks[2])
+                .map_err(|_| LayoutRefusal::UnsupportedSpace)?
+                .cast_signed(),
             m.inner(0).unwrap().raw(),
             m.start.x.raw(),
             m.start.y.raw(),
@@ -112,13 +135,14 @@ impl Bridge {
             (s.position != Position::Static) as i32,
             0,
         ];
-        assert!(self.session.init(0, &d).unwrap());
+        accepted(self.session.init(0, &d).unwrap())
     }
-    fn send(&mut self, d: &[i32]) -> u32 {
+    fn send(&mut self, d: &[i32]) -> Result<u32, LayoutRefusal> {
         let id = self.boxes;
-        assert!(self.session.fragment(0, d).unwrap());
-        self.boxes += 1;
-        id
+        let end = extent(id, 1)?;
+        accepted(self.session.fragment(0, d).unwrap())?;
+        self.boxes = end;
+        Ok(id)
     }
     fn row(
         &mut self,
@@ -129,7 +153,7 @@ impl Bridge {
         basis: U,
         collapsed: U,
         old: bool,
-    ) -> u32 {
+    ) -> Result<u32, LayoutRefusal> {
         let f = c.arena.get(p.fragment);
         let mut d = [0; 80];
         let r = f.overflow;
@@ -139,7 +163,7 @@ impl Bridge {
             p.fragment.0 as i32,
             parent as i32,
             first as i32,
-            f.children.len() as i32,
+            count(f.children.len())?.cast_signed(),
             p.offset.x.raw(),
             p.offset.y.raw(),
             f.size.width.raw(),
@@ -174,7 +198,7 @@ impl Bridge {
         if let Some(lines) = f.lines {
             for line in c.arena.lines(lines).iter() {
                 let b = line.bounds();
-                assert!(
+                accepted(
                     self.session
                         .line(
                             0,
@@ -185,12 +209,12 @@ impl Bridge {
                                 b.x.raw(),
                                 b.y.raw(),
                                 b.width.raw(),
-                                b.height.raw()
-                            ]
+                                b.height.raw(),
+                            ],
                         )
-                        .unwrap()
-                );
-                self.lines += 1;
+                        .unwrap(),
+                )?;
+                self.lines = extent(self.lines, 1)?;
                 d[28] += 1;
             }
         }
@@ -209,10 +233,15 @@ impl Bridge {
             .ok()
             .flatten()
             .is_some_and(|v| v > ZERO) as i32;
-        self.style(c, f.node, &mut d);
+        self.style(c, f.node, &mut d)?;
         self.send(&d)
     }
-    fn style(&self, c: &StepContext<'_>, node: NodeKey, d: &mut [i32]) {
+    fn style(
+        &self,
+        c: &StepContext<'_>,
+        node: NodeKey,
+        d: &mut [i32],
+    ) -> Result<(), LayoutRefusal> {
         let t = c.tree;
         let s = t.style(node);
         let text = t.text_style(node);
@@ -250,7 +279,7 @@ impl Bridge {
             s.leaf_sizing.is_replaced() as i32,
             t.has_measured_leaf(node) as i32,
             (!t.text(node).is_empty()) as i32,
-            t.children(node).len() as i32,
+            count(t.children(node).len())?.cast_signed(),
         ]);
         d[43..59].copy_from_slice(&[
             col.breaks[0] as i32,
@@ -288,8 +317,13 @@ impl Bridge {
             .any(|&n| block::positioned(t.style(n))) as i32;
         d[76] = p.is_some_and(|s| matches!(s.display, Display::Flex | Display::Grid)) as i32;
         d[79] = p.is_some_and(|s| s.display == Display::Flex) as i32;
+        Ok(())
     }
-    pub(super) fn project(&mut self, c: &StepContext<'_>, id: FragmentId) -> u32 {
+    pub(super) fn project(
+        &mut self,
+        c: &StepContext<'_>,
+        id: FragmentId,
+    ) -> Result<u32, LayoutRefusal> {
         let base = self.boxes;
         let mut q = vec![(
             PlacedChild {
@@ -304,7 +338,8 @@ impl Bridge {
         while i < q.len() {
             let (p, parent, w, w2) = q[i];
             let f = c.arena.get(p.fragment);
-            let index = self.row(c, p, parent, base + q.len() as u32, w, w2, false);
+            let index = self.row(c, p, parent, extent(base, q.len())?, w, w2, false)?;
+            extent(extent(base, q.len())?, f.children.len())?;
             let width = f.size.width - f.padding.left - f.padding.right;
             q.extend(
                 f.children
@@ -313,24 +348,25 @@ impl Bridge {
             );
             i += 1;
         }
-        base
+        Ok(base)
     }
-    pub(super) fn snapshot(&mut self, c: &StepContext<'_>) {
-        self.project(c, self.content);
+    pub(super) fn snapshot(&mut self, c: &StepContext<'_>) -> Result<(), LayoutRefusal> {
+        self.project(c, self.content)?;
+        count(c.arena.get(self.content).out_of_flow.len())?;
         let t = c.tree;
         for (i, e) in c.arena.get(self.content).out_of_flow.iter().enumerate() {
             let node = e.node;
             let p = t.parent(node);
             let mut d = [0; 80];
-            self.style(c, node, &mut d);
-            let source = self.send(&d);
-            assert!(
+            self.style(c, node, &mut d)?;
+            let source = self.send(&d)?;
+            accepted(
                 self.session
                     .flow(
                         0,
                         &[
                             source as i32,
-                            i as i32,
+                            count(i)?.cast_signed(),
                             e.static_position.x.raw(),
                             e.static_position.y.raw(),
                             e.containing_block.is_some() as i32,
@@ -338,11 +374,11 @@ impl Bridge {
                             p.is_some_and(|p| t.style(p).display == Display::Block) as i32,
                             p.is_some_and(|p| t.style(p).establishes_columns()) as i32,
                             0,
-                            (p == Some(c.node)) as i32
-                        ]
+                            (p == Some(c.node)) as i32,
+                        ],
                     )
-                    .unwrap()
-            );
+                    .unwrap(),
+            )?;
         }
         for child in c.arena.get(self.content).children.iter() {
             let f = c.arena.get(child.fragment);
@@ -372,13 +408,13 @@ impl Bridge {
                     offset: LayoutPoint::default(),
                 },
                 u32::MAX,
-                old + 1,
+                extent(old, 1)?,
                 ZERO,
                 ZERO,
                 true,
-            );
+            )?;
             for &p in c.arena.get(record.content).children.iter() {
-                self.row(c, p, old, 0, ZERO, ZERO, true);
+                self.row(c, p, old, 0, ZERO, ZERO, true)?;
             }
             self.session
                 .prior(
@@ -388,35 +424,38 @@ impl Bridge {
                     record.block_size.raw() as u32,
                 )
                 .unwrap();
+            count(record.columns.len())?;
             for col in &record.columns {
+                count(col.next.as_deref().unwrap_or_default().len())?;
                 let base = self.boxes;
                 // Keep the roots contiguous for reuse, followed by their
                 // children. K compares those ids before replacing a parent.
-                let mut first = base + col.pieces.len() as u32;
+                let mut first = extent(base, col.pieces.len())?;
                 for &p in &col.pieces {
-                    let n = c.arena.get(p.fragment).children.len() as u32;
-                    self.row(c, p, old, if n == 0 { 0 } else { first }, ZERO, ZERO, true);
-                    first += n;
+                    let n = c.arena.get(p.fragment).children.len();
+                    self.row(c, p, old, if n == 0 { 0 } else { first }, ZERO, ZERO, true)?;
+                    first = extent(first, n)?;
                 }
                 for (i, p) in col.pieces.iter().enumerate() {
                     for &child in c.arena.get(p.fragment).children.iter() {
-                        self.row(c, child, base + i as u32, 0, ZERO, ZERO, true);
+                        self.row(c, child, extent(base, i)?, 0, ZERO, ZERO, true)?;
                     }
                 }
-                assert!(
+                accepted(
                     self.session
                         .recorded(
                             0,
                             col.start.raw() as u32,
                             col.reach.raw() as u32,
                             base,
-                            col.pieces.len() as u32,
+                            count(col.pieces.len())?,
                             col.next.is_some(),
-                            col.next.as_deref().unwrap_or_default()
+                            col.next.as_deref().unwrap_or_default(),
                         )
-                        .unwrap()
-                );
+                        .unwrap(),
+                )?;
             }
         }
+        Ok(())
     }
 }

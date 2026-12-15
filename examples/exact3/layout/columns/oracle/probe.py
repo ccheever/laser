@@ -92,7 +92,12 @@ def host(d):
     os.environ['COLUMNS_BINDINGS'] = str(d/'probe.rs')
     opts = json.loads((cache/'opts.json').read_text())
     body = (rust/'layout/columns/tests/hostile.rs').read_text() + '\n' + Path('oracle/cases.rs').read_text()
-    (d/'host.rs').write_text(body + f'\n#[path="{Path("oracle/adapter/lib.rs").resolve()}"] mod exact_layout_columns;\n')
+    # Add test-only calls for boundary values that need no giant allocation.
+    import shutil
+    shutil.copytree('oracle/adapter', d/'adapter')
+    with (d/'adapter/snapshot.rs').open('a') as f:
+        f.write(Path('oracle/protocol.rs').read_text())
+    (d/'host.rs').write_text(body + f'\n#[path="{d/"adapter/lib.rs"}"] mod exact_layout_columns;\n')
     command('rustc', '--test', *opts, d/'host.rs', '-C', 'link-arg='+str(d/'probe.o'),
             '-o', d/'host', cwd=rust)
     command(d/'host', '--test-threads=1', timeout=60)

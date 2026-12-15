@@ -128,3 +128,102 @@ fn test_lc_parallel() -> bool:
 	f.position=2
 	boxes[0]=f
 	return not lc_parallel_items(boxes:,f: row)
+
+fn test_lc_limits() -> bool:
+	facets no_gc, fuel
+	if lc_record_bytes(0)!=28 or lc_record_bytes(178956968)!=2147483644: return false
+	if lc_record_bytes(178956969)!=LC_NONE or lc_record_bytes(LC_NONE)!=LC_NONE: return false
+	if lc_more(column: LC_NONE,more: true)!=904 or lc_more(column: LC_NONE,more: false)!=0 or lc_more(column: 4294967294,more: true)!=0: return false
+	var d: FixedArray[i32,80]=fixed_new()
+	var frame=lc_load_frame(d.as_slice())
+	var boxes: Arena[LcBox]=arena_new(0)
+	var lines: Arena[LcLine]=arena_new(0)
+	var runs: Arena[LcRun]=arena_new(0)
+	if lc_first_height(boxes:,lines:,edit frame:,edit runs:)!=905: return false
+	var bytes: FixedArray[u8,28]=fixed_new()
+	var opened: Arena[LcOpen]=arena_new(0)
+	var r=lc_default()
+	if not lc_encode(at: r,opened:,edit bytes: bytes.as_mut_slice()): return false
+	r.length=LC_NONE
+	if lc_encode(at: r,opened:,edit bytes: bytes.as_mut_slice()): return false
+	r.length=1
+	if lc_encode(at: r,opened:,edit bytes: bytes.as_mut_slice()): return false
+	for i in 0..<4:
+		let layout=i==2
+		let sizes=i==1 or i==3
+		if (lc_host_check(action: 20,reply: i,valid: false)==0)!=sizes: return false
+		if (lc_host_check(action: 3,reply: i,valid: true)==0)!=layout: return false
+		if (lc_host_check(action: 15,reply: i,valid: false)==0)!=layout: return false
+		if (lc_host_check(action: 2,reply: i,valid: true)==0)!=(i==1): return false
+		if lc_host_check(action: 2,reply: i,valid: false)!=901: return false
+		if lc_host_check(action: 0,reply: i,valid: false)!=0: return false
+	if lc_host_check(action: 20,reply: 2,valid: true)!=900: return false
+	if lc_host_check(action: 21,reply: 1,valid: false)!=902 or lc_host_check(action: 22,reply: 1,valid: false)!=903: return false
+	if lc_host_check(action: 21,reply: 1,valid: true)!=0 or lc_host_check(action: 22,reply: 1,valid: true)!=0: return false
+	return true
+
+fn test_lc_precedence() -> bool:
+	facets no_gc, fuel
+	var d: FixedArray[i32,80]=fixed_new()
+	var root=lc_load_box(d.as_slice())
+	var f=root
+	f.spans=true
+	f.parent=1
+	f.position=1
+	if lc_fragment_child(root:,p: root,f:)!=112: return false
+	f.position=2
+	if lc_fragment_child(root:,p: root,f:)!=111: return false
+	f.button=true
+	f.nested_button=true
+	f.height=2
+	f.display=3
+	if lc_fragment_child(root:,p: root,f:)!=154: return false
+	f.parent=0
+	f.before=2
+	f.text=true
+	root.auto_fill=true
+	root.block_parent_flex=true
+	if lc_fragment_child(root:,p: root,f:)!=152: return false
+	var boxes: Arena[LcBox]=arena_new(0)
+	var cut=lc_new_cut(at: lc_default(),limit: 100,left: 0,right: 1,purpose: 2,begin: 0)
+	f.floating=true
+	f.columns=true
+	if lc_crossing(boxes:,cut:,f:,continues: false)!=102: return false
+	f.floating=false
+	if lc_crossing(boxes:,cut:,f:,continues: false)!=103: return false
+	f.columns=false
+	f.clone_edges=true
+	f.percent_h=true
+	f.display=2
+	if not boxes.push(root): return false
+	if lc_divisible(boxes:,cut:,f:,top: 0,bottom: 100,continues: true,has_open: false)!=131: return false
+	var tree: Arena[LcStyle]=arena_new(0)
+	var parent=lc_style(d.as_slice())
+	parent.display=2
+	parent.button=true
+	parent.direction=2
+	var s=lc_style(d.as_slice())
+	s.first=2
+	s.n=2
+	s.scroll=true
+	s.auto_fill=true
+	s.align=6
+	var c=lc_style(d.as_slice())
+	c.first=3
+	c.n=1
+	c.button=true
+	c.percent_h=true
+	c.height=1
+	c.width=2
+	c.clamp=true
+	var child=lc_style(d.as_slice())
+	child.height=2
+	if not tree.push(parent) or not tree.push(s) or not tree.push(c) or not tree.push(child): return false
+	if lc_column_item(tree:,fragmented: true)!=150: return false
+	c.button=false
+	tree[2]=c
+	if lc_column_item(tree:,fragmented: true)!=151: return false
+	s.scroll=false
+	tree[1]=s
+	if lc_column_item(tree:,fragmented: true)!=139: return false
+	return lc_column_item(tree:,fragmented: false)==140
