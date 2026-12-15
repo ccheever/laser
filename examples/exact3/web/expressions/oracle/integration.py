@@ -40,6 +40,8 @@ fn status_text(plan:&Plan,code:Code)->bool {
     (src/'script_start.txt').write_text(start)
     s=(orig/'expr.rs').read_text()
     s=s[:s.index('const ACTION')]+(adapter/'disposition.rs').read_text()+s[s.index('#[path = "expr_helpers.rs"]'):]
+    s=s[:s.index('    pub(crate) fn frame_region')]+s[s.index('    fn record_outer_item_read'):]
+    s=s[:s.index('    pub(crate) fn owner(')]+(adapter/'frames.rs').read_text()+s[s.index('    pub(crate) fn slot('):]
     s=s[:s.index('    let ordered = scope.page')]+(adapter/'schedule.rs').read_text()+s[s.index('    let materialize ='):]
     s=s[:s.rindex('    if !choices.is_empty() || !joins.is_empty()')]+(adapter/'finish.rs').read_text()
     (src/'expr.rs').write_text(s)
@@ -66,7 +68,7 @@ fn status_text(plan:&Plan,code:Code)->bool {
     if 'commands' in stage:
         binding=work/'observed.rs'
         def trace(m):
-            return m[0]+'\n    if trace_enabled(){eprintln!("EXPR_CALL {} '+m[1]+'",std::thread::current().name().unwrap_or("-"));}'
+            return m[0]+'\n    if super::trace_enabled(){eprintln!("EXPR_CALL {} '+m[1]+'",std::thread::current().name().unwrap_or("-"));}'
         binding.write_text(re.sub(r'(?m)^pub fn (web_\w+)\([^\n]+\{',trace,(work/'expressions.rs').read_text())+'''
 fn trace_enabled()->bool {
     static ENABLED:std::sync::OnceLock<bool>=std::sync::OnceLock::new();
