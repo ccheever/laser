@@ -11,7 +11,7 @@ game/3d/tests/cluster_pixels.rs,222,test,replayed,3,projection.lsrk grid.lsrk,Al
 game/3d/tests/cluster_rank.rs,104,test,replayed,3,projection.lsrk grid.lsrk,All 3 development cases entered the K grid. Captured writes and work counts matched Rust
 game/3d/tests/cluster_reference.rs,159,test,replayed,3,projection.lsrk grid.lsrk,All 3 development cases entered the K grid. Captured writes and work counts matched Rust
 game/3d/tests/cluster_revision.rs,143,test,untouched,0,,Six grid calls. The negative-range refusal still needed K admission in the combined run
-game/3d/tests/cluster_slack.rs,218,test,untouched,0,,One test reached the grid. Two tests use only independent arithmetic
+game/3d/tests/cluster_slack.rs,218,test,untouched,0,,One live grid test plus 185 light cases in Wasm. Awaiting combined receipt
 game/3d/tests/cluster_slices.rs,139,test,replayed,3,projection.lsrk grid.lsrk,All 3 development cases entered the K grid. Captured writes and work counts matched Rust
 game/3d/tests/clusters.rs,236,test,replayed,3,projection.lsrk grid.lsrk,All 10 development cases entered the K grid. Captured writes and work counts matched Rust
 game/3d/tests/grid_scene/buffers.rs,61,test,untouched,0,,Awaiting local light implementation

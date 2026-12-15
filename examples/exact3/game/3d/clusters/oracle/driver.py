@@ -15,8 +15,28 @@ def harvest(run,work,src,flags,update):
     if update: path.write_text(''.join(rows[i:i+80].hex()+'\n' for i in range(0,len(rows),80)))
     assert rows==bytes.fromhex(path.read_text()),'stock illuminance drift'
 
+    slack_reference(run,work,src,flags,update)
     grid_reference(run,work,src,flags,update)
     batch_reference(run,work,src,flags,update)
+
+def slack_reference(run,work,src,flags,update):
+    tests=src.parent/'tests'
+    stock=(tests/'cluster_slack.rs').read_text()
+    body=stock[stock.index("/// f32's unit roundoff."):stock.index('/// The submitted shader text')]
+    body+=stock[stock.index('fn short('):].split('#[test]')[0]
+    # Observe the input to each law, and every call the original floating
+    # point test makes, including the first failing seeded sample.
+    body=body.replace('let e = tolerance(eye, p, r);','let e = tolerance(eye, p, r); record(eye,p,r,e);')
+    body=body.replace('let lost = window(p, r, world) as f64;', 'let lost = window(p, r, world) as f64; sample(lost as f32,at,r);')
+    (work/'original_slack.rs').write_text(body)
+    shutil.copy(tests/'grid_scene/slices.rs',work)
+    shutil.copy(base/'slack.rs',work)
+    run('rustc','--edition=2021','-O','-C','overflow-checks=yes',*flags,'slack.rs','-o','slack')
+    run('./slack')
+    raw=(work/'slack.bin').read_bytes()
+    path=base/'slack.hex'
+    if update: path.write_text(''.join(raw[i:i+128].hex()+'\n' for i in range(0,len(raw),128)))
+    assert raw==bytes.fromhex(path.read_text()),'stock tolerance drift'
 
 def grid_reference(run,work,src,flags,update):
     grid=(src/'clusters.rs').read_text()
@@ -106,6 +126,10 @@ pub fn test_g3_pose_{i}() -> bool:
         code+='\n'+literal(name,raw)
     code+=(base/'manager.lsrk').read_text()
     info['vectors'].update(registration=1,reports=64,view_edits=11,lamp_counters=8,local_shaders=8)
+    raw=bytes.fromhex((base/'slack.hex').read_text())
+    assert len(raw)==185*128
+    info['vectors'].update(slack_lights=185,slack_samples=183*21+1)
+    code+='\n'+literal('G3_LOSS',raw)+(base/'slack.lsrk').read_text()
     return code
 
 mutations=[
@@ -257,3 +281,5 @@ mutations.extend([
     ('if seed.tag==6:', 'if seed.tag==7:'),
     ('l.colour.w * l.colour.w * weight")','l.colour.w * weight")'),
 ])
+
+mutations.append(('return g3_cluster_max(a: one-ratio*ratio, b: zero)', 'return g3_cluster_max(a: one-ratio, b: zero)'))

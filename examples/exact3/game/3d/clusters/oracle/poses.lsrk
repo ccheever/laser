@@ -65,3 +65,30 @@ pub fn test_g3_lamp_atlas() -> bool:
 	if g3_lamp_socket(response: 0, matrix: tiles.as_slice(), edit light: light.as_mut_slice().take_mut(15))!=0: return false
 	if g3_lamp_pose(pair: tiles.as_slice().take(19), phase: 0, tick: false, edit dst: light.as_mut_slice())!=0: return false
 	return g3_lamp_pose(pair: tiles.as_slice(), phase: 0, tick: false, edit dst: light.as_mut_slice().take_mut(9))==0
+
+fn g3_test_tile_loan(edit bank: Slice[u32], edit pool: Slice[u8], edit light: Slice[u32]) -> bool:
+	var empty: FixedArray[u32, 1]=fixed_new()
+	return g3_lamp_tile(edit bank:, edit pool:, slot: 0, tiles: empty.as_slice().take(0), keys: b"", edit light:)
+
+@export_abi
+pub fn test_g3_atlas_loans() -> bool:
+	facets fuel
+	var bank: FixedArray[u32, 21]=fixed_new()
+	var pool: FixedArray[u8, 1]=fixed_new()
+	var light: FixedArray[u32, 16]=fixed_new()
+	bank[3]=1
+	if g3_test_tile_loan(edit bank: bank.as_mut_slice(), edit pool: pool.as_mut_slice(), edit light: light.as_mut_slice()): return false
+	bank[0]=1
+	if g3_test_tile_loan(edit bank: bank.as_mut_slice().take_mut(20), edit pool: pool.as_mut_slice(), edit light: light.as_mut_slice()): return false
+	if g3_test_tile_loan(edit bank: bank.as_mut_slice(), edit pool: pool.as_mut_slice(), edit light: light.as_mut_slice().take_mut(15)): return false
+	bank[3]=0
+	if g3_test_tile_loan(edit bank: bank.as_mut_slice(), edit pool: pool.as_mut_slice(), edit light: light.as_mut_slice()): return false
+	bank[3]=1
+	bank[9]=1
+	if not g3_test_tile_loan(edit bank: bank.as_mut_slice(), edit pool: pool.as_mut_slice(), edit light: light.as_mut_slice()): return false
+	bank[10]=1
+	if g3_test_tile_loan(edit bank: bank.as_mut_slice(), edit pool: pool.as_mut_slice(), edit light: light.as_mut_slice()): return false
+	bank[9]=0
+	if not g3_test_tile_loan(edit bank: bank.as_mut_slice(), edit pool: pool.as_mut_slice(), edit light: light.as_mut_slice()): return false
+	bank[9]=2
+	return not g3_test_tile_loan(edit bank: bank.as_mut_slice(), edit pool: pool.as_mut_slice(), edit light: light.as_mut_slice())

@@ -213,3 +213,16 @@ The K report uses the published render-core projection. Shader edits
 use the game-data replace implementation. The adapter still dispatches
 typed registration requests, links borrowed pose pairs and binds the
 K-owned view slots to their grid storage.
+
+The two independent cluster slack tests do not enter the production
+renderer. The oracle observes the exact inputs to the tolerance and
+window expressions in addition to running all three tests unchanged.
+The positive corpus has 138 boundary and 45 envelope rows, with 21
+samples per row. The millimetre case stops before sampling. The short
+window fails at the first sample. Replay checks the 3,844 f32 results
+bit for bit and uses the original f64 bound rounded to f32 for the
+negative control. The gap to that control is larger than one ulp.
+
+The first independent frame sweep missed five mutations of the tile
+loan checks. The new tests isolate the live slot, physical row capacity,
+zero token, light capacity, pool end and valid empty key boundaries.
