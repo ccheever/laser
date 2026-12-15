@@ -2,12 +2,12 @@ rust_path,rust_lines,kind,status,rung,k_paths,notes
 gpu/painter/examples/bake_measurements.rs,67,example,untouched,0,,
 gpu/painter/examples/matched_painter.rs,57,example,untouched,0,,
 gpu/painter/src/blur.rs,250,src,complete,2,blur.lsrk types.lsrk path.lsrk raster.lsrk,Kernel charge crop and both filter regimes. Valid precharged jobs
-gpu/painter/src/clip.rs,204,src,partial,2,clip.lsrk types.lsrk,Mask crop intersection and outside. Rust still retains saved Rc states
-gpu/painter/src/destination.rs,328,src,partial,2,destination.lsrk,reads_destination only
+gpu/painter/src/clip.rs,204,src,complete,2,clip.lsrk types.lsrk,Scissors and masks plus save and restore by value
+gpu/painter/src/destination.rs,328,src,partial,2,destination.lsrk copies.lsrk encode.lsrk,Tile splitting and copy planner. Fragment names and error text remain
 gpu/painter/src/encode.rs,649,src,partial,2,encode.lsrk,Staging checks and instance packing. Host drains queues and emits commands
-gpu/painter/src/glyph.rs,1145,src,partial,2,glyph.lsrk vendor/base/001/text.lsrk,EXGL v1 through v3 decode and v3 encode. Atlas and raster callbacks remain
+gpu/painter/src/glyph.rs,1145,src,partial,2,glyph.lsrk atlas.lsrk color.lsrk vendor/base/001/text.lsrk,EXGL v1 through v3 decode and v3 encode. Placement and padding in K. Raster callbacks and positioned runs remain
 gpu/painter/src/gpu.rs,1308,src,partial,2,gpu.lsrk,Flight slots and reply state. Rust still builds replay batches and drives executor
-gpu/painter/src/gpu_blur.rs,827,src,partial,2,gpu_blur.lsrk clip.lsrk raster.lsrk,Weights tile planner and uniforms. Straight tint conversion remains
+gpu/painter/src/gpu_blur.rs,827,src,complete,2,color.lsrk gpu_blur.lsrk clip.lsrk raster.lsrk,Weights tile planner tint and uniforms
 gpu/painter/src/gpu_tests.rs,1495,test,untouched,0,,
 gpu/painter/src/lib.rs,215,src,partial,2,lib.lsrk,unbounded only
 gpu/painter/src/path.rs,419,src,partial,2,types.lsrk path.lsrk,Flattening and clipping plus allowance. Rust builders and rotate

@@ -77,12 +77,32 @@ def overlay(src):
                 Ok(Event::Shown {
                     revision: snapshot.header.revision,
                     generation: result[1],""")
+    src+='\nmod obs {include!(env!("SLICE_OBSERVE"));}\n'
+    for old,new in [
+        ("verdicts.iter().all(|v|v==want)","k::slice_every(&obs::list(&verdicts),want.as_bytes()).unwrap()"),
+        ("s.tokens == *tokens","obs::same(&obs::pairs(s.tokens.iter().map(|(k,v)|(k,v))),&obs::pairs(tokens.iter().map(|(k,v)|(k,v))))"),
+        ("if d == want","if obs::same(&obs::list(d),&obs::list(want))"),
+        ("if t == want","if obs::same(&obs::list(t),&obs::list(want))"),
+        ("if engine.url() != *step.url.as_ref().unwrap_or(&before)","if !obs::same(engine.url().as_bytes(),step.url.as_ref().unwrap_or(&before).as_bytes())"),
+        ("cancelled.sort();","obs::sort(&mut cancelled);"),
+        ("if cancelled != step.cancelled","if !obs::same(&obs::list(&cancelled),&obs::list(&step.cancelled))"),
+        ("if seen != step.work","if !obs::same(&obs::work(&seen),&obs::work(&step.work))"),
+        ("if seen != want.iter().map(|w| (&w.slot, &w.value)).collect::<Vec<_>>()","if !obs::same(&obs::pairs(seen.iter().copied()),&obs::pairs(want.iter().map(|w|(&w.slot,&w.value))))"),
+        ("if seen != want.iter().map(|w| w.source.clone()).collect::<Vec<_>>()","if !obs::same(&obs::sources(seen.iter().map(Option::as_deref)),&obs::sources(want.iter().map(|w|w.source.as_deref())))"),
+        ("!step.reads.iter().all(|r| seen.contains(r))","!k::slice_observed(&obs::list(&seen),&obs::list(&step.reads),true).unwrap()"),
+        ("read(f).ok().as_ref() != kept.get(f)","!read(f).is_ok_and(|bytes|obs::same(&bytes,&kept[f]))"),
+        ("if step.root_width.is_some() && width != step.root_width","if !k::slice_width(step.root_width.is_some(),width.is_some(),step.root_width.unwrap_or_default(),width.unwrap_or_default()).unwrap()"),
+        ("text.get(s.start as usize..s.end as usize)?.to_string()","{if !k::slice_extent(text.as_bytes(),s.start,s.end).unwrap(){return None}text[s.start as usize..s.end as usize].to_string()}"),
+    ]:
+        assert old in src,old
+        src=src.replace(old,new)
     return src
 
 def integrate(cargo,workspace,lane,crate,dest,report):
     orig=lane/"rust"/crate
     target=workspace/crate
     os.environ["LANE_ABI"]=str(dest/"slice.rs")
+    os.environ["SLICE_OBSERVE"]=str(Path("oracle/adapter/observe.rs").resolve())
     os.environ["SLICE_LABELS"]=str(Path("oracle/adapter/labels.rs").resolve())
     os.environ["SLICE_INPUT"]=str(Path("oracle/adapter/input.rs").resolve())
     try:

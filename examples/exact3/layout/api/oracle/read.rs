@@ -5,6 +5,7 @@ mod k {
 }
 
 fn main() {
+    if let Some(path)=std::env::args().nth(2) { replay_marks(path); }
     let mut f = std::fs::File::open(std::env::args().nth(1).unwrap()).unwrap();
     let n = f.metadata().unwrap().len();
     assert!(n > 0 && n % 516 == 0);
@@ -20,4 +21,19 @@ fn main() {
         assert_eq!(actual, &data[65..], "case {i} input {:?}", &data[..64]);
     }
     println!("native matches Rust on {} cases", n / 516);
+}
+
+fn replay_marks(path: String) {
+    let blob=std::fs::read(path).unwrap();
+    let mut rest=blob.as_slice();
+    let mut operations=0;
+    while !rest.is_empty() {
+        let n=u32::from_le_bytes(rest[..4].try_into().unwrap()) as usize;
+        let mut buf=vec![0;2+6*n];
+        let offset=k::la_mark_replay(&mut buf,&rest[4..4+n*20]).unwrap();
+        assert_eq!(offset,0,"case {operations} input marks");
+        rest=&rest[4+n*20..];
+        operations+=n;
+    }
+    println!("native matches Rust on {operations} mark operations");
 }

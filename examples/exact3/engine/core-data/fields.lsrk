@@ -1,0 +1,68 @@
+// A projected record schema begins with a u32 count. Each field has a
+// u8 plan kind, counted name and a count of permitted UTF-8 spellings.
+// The input plan has already resolved the record and list element IDs.
+fn cd_eq(a, b: Slice[u8]) -> bool:
+	if a.len!=b.len: return false
+	for i in 0..<a.len:
+		if a[i]!=b[i]: return false
+	return true
+
+fn cd_record(edit dst: Slice[u8], edit w: CeWriter, fields: u32) -> bool:
+	if not ce_byte(edit dst:, edit w:, b: 7): return false
+	return ce_word(edit dst:, edit w:, u: fields)
+
+fn cd_number(edit dst: Slice[u8], edit w: CeWriter, kind: u32, value: f64) -> bool:
+	if kind!=0 or not cd_is_finite(value): return false
+	return ce_value_number(edit dst:, edit w:, raw: f64_to_bits(value))
+
+fn cd_unsigned(n: u64) -> f64:
+	if n<=9223372036854775807: return i64_to_f64(as_i64(n))
+	// Sticky bit preserves ties when dropping the first low bit.
+	return i64_to_f64(as_i64((n>>1)|(n&1)))*2.0
+
+fn cd_bool(edit dst: Slice[u8], edit w: CeWriter, kind: u32, value: bool) -> bool:
+	if kind!=1: return false
+	if not ce_byte(edit dst:, edit w:, b: 1): return false
+	var bit: u32=0
+	if value: bit=1
+	return ce_byte(edit dst:, edit w:, b: bit)
+
+fn cd_label(schema: Slice[u8], field: CdField, edit dst: Slice[u8], edit w: CeWriter, value: Slice[u8]) -> bool:
+	if field.kind!=2: return false
+	var p=field.choices
+	var allowed=p==field.end
+	while p<field.end:
+		let n=schema.read_u32_le(p)
+		p+=4
+		let tail=schema.tail(p)
+		let option=tail.take(n)
+		if cd_eq(a: option, b: value): allowed=true
+		p+=n
+	if not allowed: return false
+	return cd_str(edit dst:, edit w:, text: value)
+
+fn cd_field(schema: Slice[u8], at: u32, edit field: CdField) -> bool:
+	if at>schema.len or schema.len-at<9: return false
+	let n=schema.read_u32_le(at+1)
+	if n>schema.len-at-9: return false
+	let start=at+5
+	let tail=schema.tail(start)
+	let name=tail.take(n)
+	if not ce_valid(name): return false
+	let count=schema.read_u32_le(start+n)
+	let choices=start+n+4
+	var p=choices
+	for i in 0..<count:
+		if schema.len-p<4: return false
+		let size=schema.read_u32_le(p)
+		p+=4
+		if size>schema.len-p: return false
+		let rest=schema.tail(p)
+		let text=rest.take(size)
+		if not ce_valid(text): return false
+		p+=size
+	field=CdField(kind: as_u32(schema[at]), start:, size: n, choices:, end: p)
+	return true
+
+fn cd_empty_field() -> CdField:
+	return CdField(kind: 0, start: 0, size: 0, choices: 0, end: 0)

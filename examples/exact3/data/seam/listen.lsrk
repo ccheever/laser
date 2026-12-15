@@ -1,0 +1,108 @@
+
+@export_abi
+pub fn seam_listen_end_parse(s: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if gr_eq(a: s,b: b"peer"): return 1
+	if gr_eq(a: s,b: b"app"): return 2
+	if gr_eq(a: s,b: b"timeout"): return 3
+	if gr_eq(a: s,b: b"overflow"): return 4
+	return 0
+
+@export_abi
+pub fn seam_listen_end_name(id: u32,edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if id==1: return gr_put(edit dst:,p: 0,s: b"peer")
+	if id==2: return gr_put(edit dst:,p: 0,s: b"app")
+	if id==3: return gr_put(edit dst:,p: 0,s: b"timeout")
+	if id==4: return gr_put(edit dst:,p: 0,s: b"overflow")
+	return SEAM_NONE
+
+@export_abi
+pub fn seam_listen_standing_parse(s: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if gr_eq(a: s,b: b"binding"): return 1
+	if gr_eq(a: s,b: b"waiting"): return 2
+	if gr_eq(a: s,b: b"listening"): return 3
+	if gr_eq(a: s,b: b"displaced"): return 4
+	return 0
+
+@export_abi
+pub fn seam_listen_standing_name(id: u32,edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if id==1: return gr_put(edit dst:,p: 0,s: b"binding")
+	if id==2: return gr_put(edit dst:,p: 0,s: b"waiting")
+	if id==3: return gr_put(edit dst:,p: 0,s: b"listening")
+	if id==4: return gr_put(edit dst:,p: 0,s: b"displaced")
+	return SEAM_NONE
+
+const SEAM_LISTEN_STATUS: Slice[u8]=b"exact:listen"
+fn seam_listen_default() -> SeamListen:
+	return SeamListen(takeover: false,timed: false,timeout: 0,line_bytes: 65536,connections: 16)
+
+@export_abi
+pub fn seam_listen_refusal(timed: bool,ms,bytes,connections: u32) -> u32:
+	if timed and (ms==0 or ms>600000): return 1
+	if bytes==0 or bytes>1048576: return 2
+	if connections==0 or connections>64: return 3
+	return 0
+
+@export_abi
+pub fn seam_listen_unix_path(address: Slice[u8],sun_path: u32) -> u32:
+	facets no_gc, fuel
+	if not gr_utf8(address) or not gr_starts(s: address,p: b"unix:"): return 1
+	let path=address.tail(5)
+	if path.len==0 or path[0]!=47: return 2
+	if gr_find(s: path,c: 0)<path.len: return 3
+	if path.len>=sun_path: return 4
+	if path[path.len-1]==47 or not seam_segments(path): return 5
+	return 0
+
+// Packed offset and length. Zero is no match. An empty prefix still
+// has a positive offset, so it can admit every path.
+@export_abi
+pub fn seam_listen_grant_prefix(line: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	let w=gr_words(line)
+	if w.e!=line.len or not gr_eq(a: line.take(w.b).tail(w.a),b: b"net.listen"): return 0
+	if not gr_starts(s: line.take(w.d).tail(w.c),p: b"unix:"): return 0
+	return (as_u64(w.c+5)<<32)|as_u64(w.d-w.c-5)
+
+@export_abi
+pub fn seam_listen_grant_refusal(line: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let v=seam_listen_grant_prefix(line)
+	if v==0: return true
+	let prefix=line.tail(as_u32(v>>32)).take(as_u32(v))
+	return prefix.len>0 and (prefix[0]!=47 or gr_find(s: prefix,c: 0)<prefix.len)
+
+@export_abi
+pub fn seam_listen_under(path,prefix: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var n=prefix.len
+	while n>0 and prefix[n-1]==47:
+		n-=1
+	if n==0: return true
+	return gr_starts(s: path,p: prefix.take(n)) and (n==path.len or path[n]==47)
+
+// Scan until refusal/end (0), admission (1), or one resolver request (2).
+// cursor = next, line start, line length, prefix start, prefix length.
+// Resume a requested resolution exactly once with its completion.
+@export_abi
+pub fn seam_listen_admitting(spec,scope,path: Slice[u8],scoped,completed: bool,resolved: Slice[u8],edit cursor: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if cursor.len<5: return 0
+	if scoped and not seam_subset(admitted: spec,scope:): return 0
+	if completed and seam_listen_under(path:,prefix: resolved): return 1
+	var pos=cursor[0]
+	while pos<scope.len:
+		let line=seam_line(s: scope,edit pos:)
+		let p=seam_listen_grant_prefix(scope.take(line.end).tail(line.start))
+		if p==0: continue
+		cursor[0]=pos
+		cursor[1]=line.start
+		cursor[2]=line.end-line.start
+		cursor[3]=line.start+as_u32(p>>32)
+		cursor[4]=as_u32(p)
+		if as_u32(p)==0: return 1
+		return 2
+	return 0

@@ -1,0 +1,136 @@
+// The pool serves variable-width slot arrays and the directory's dense
+// chunks. Offset zero is absent. Nine bins recycle blocks of 1..256 words.
+fn la_pg_capacity(order: u32) -> u32:
+	facets no_gc
+	let one: u32=1
+	return one<<order
+
+fn la_pg_order(at: u32) -> u32:
+	facets no_gc, fuel
+	var order: u32=0
+	while la_pg_capacity(order)<=at:
+		order=order+1
+	return order
+
+fn la_pg_top(meta: Slice[u64]) -> u32:
+	facets no_gc
+	if meta[LA_PG_TOP]==0: return 1
+	return as_u32(meta[LA_PG_TOP])
+
+fn la_pg_free(edit meta: Slice[u64], edit pool: Slice[u64], offset, order: u32) -> void:
+	facets no_gc
+	let bin=LA_PG_FREE+order
+	pool[offset]=meta[bin]
+	meta[bin]=as_u64(offset)
+
+fn la_pg_alloc(edit meta: Slice[u64], edit pool: Slice[u64], order: u32) -> u32:
+	facets no_gc, fuel
+	let bin=LA_PG_FREE+order
+	let size=la_pg_capacity(order)
+	var offset=as_u32(meta[bin])
+	if offset==0:
+		offset=la_pg_top(meta)
+		meta[LA_PG_TOP]=as_u64(offset+size)
+	else:
+		meta[bin]=pool[offset]
+	for i in 0..<size:
+		pool[offset+i]=0
+	return offset
+
+fn la_pg_chunk(number: u64) -> u32:
+	facets no_gc
+	return LA_PG_RING+as_u32((number>>8)&63)
+
+fn la_pg_dense(meta: Slice[u64], key: LaPageKey) -> bool:
+	facets no_gc
+	if key.hi!=0: return false
+	let number=key.lo>>8
+	return (number>>8)>=meta[LA_PG_BASE] and number<meta[LA_PG_END]
+
+// Whether an insertion goes to a new or previously released dense chunk.
+fn la_pg_needs_chunk(meta: Slice[u64], key: LaPageKey) -> bool:
+	facets no_gc
+	if key.hi!=0: return false
+	let number=key.lo>>8
+	if number==meta[LA_PG_END] and (number&255)==0: return true
+	if number>meta[LA_PG_END] or (number>>8)<meta[LA_PG_BASE]: return false
+	return meta[la_pg_chunk(number)]==0
+
+fn la_pg_find(meta, pool: Slice[u64], key: LaPageKey) -> u32:
+	facets no_gc, fuel
+	if meta.len<LA_PG_HEADER or meta[LA_PG_PAGES]==0: return 0
+	if not la_pg_dense(meta:, key:): return la_pg_sparse_get(meta:, key:)
+	let number=key.lo>>8
+	let offset=as_u32(meta[la_pg_chunk(number)])
+	if offset==0: return 0
+	return as_u32(pool[offset+as_u32(number&255)])
+
+fn la_pg_drop_front(edit meta: Slice[u64]) -> void:
+	facets no_gc, fuel
+	var first=meta[LA_PG_BASE]
+	let end=(meta[LA_PG_END]+255)>>8
+	while first<end:
+		if meta[LA_PG_RING+as_u32(first&63)]!=0: break
+		first=first+1
+	meta[LA_PG_BASE]=first
+
+fn la_pg_demote(edit meta: Slice[u64], edit pool: Slice[u64]) -> void:
+	facets no_gc, fuel
+	let first=meta[LA_PG_BASE]
+	let chunk=LA_PG_RING+as_u32(first&63)
+	let offset=as_u32(meta[chunk])
+	for i in 0..<256:
+		let page=as_u32(pool[offset+i])
+		if page!=0:
+			let key=la_pg_key(meta:, page:)
+			let _=la_pg_sparse_insert(edit meta:, key:, page:)
+	meta[chunk]=0
+	let _=la_pg_free(edit meta:, edit pool:, offset:, order: 8)
+	meta[LA_PG_BASE]=first+1
+	let _=la_pg_drop_front(edit meta:)
+
+// The ring advances on consecutive page numbers only. A hole before
+// the first retained chunk goes through the sparse tree, even on reinsertion.
+fn la_pg_publish(edit meta: Slice[u64], edit pool: Slice[u64], key: LaPageKey, page: u32) -> void:
+	facets no_gc, fuel
+	let number=key.lo>>8
+	let append=key.hi==0 and number==meta[LA_PG_END]
+	if append or la_pg_dense(meta:, key:):
+		let chunk=la_pg_chunk(number)
+		if append:
+			if (number>>8)-meta[LA_PG_BASE]==64:
+				let _=la_pg_demote(edit meta:, edit pool:)
+			meta[LA_PG_END]=number+1
+		var offset=as_u32(meta[chunk])
+		if offset==0:
+			offset=la_pg_alloc(edit meta:, edit pool:, order: 8)
+			meta[chunk]=as_u64(offset)
+		pool[offset+as_u32(number&255)]=as_u64(page)
+		meta[chunk]=meta[chunk]+0x100000000
+	else:
+		let _=la_pg_sparse_insert(edit meta:, key:, page:)
+
+fn la_pg_unlink(edit meta: Slice[u64], edit pool: Slice[u64], key: LaPageKey) -> void:
+	facets no_gc, fuel
+	if not la_pg_dense(meta:, key:):
+		let _=la_pg_sparse_remove(edit meta:, key:)
+	else:
+		let number=key.lo>>8
+		let chunk=la_pg_chunk(number)
+		let offset=as_u32(meta[chunk])
+		pool[offset+as_u32(number&255)]=0
+		meta[chunk]=meta[chunk]-0x100000000
+		if (meta[chunk]>>32)==0 and (number>>8)<(meta[LA_PG_END]>>8):
+			let _=la_pg_free(edit meta:, edit pool:, offset:, order: 8)
+			meta[chunk]=0
+			let _=la_pg_drop_front(edit meta:)
+
+fn la_pg_redirect(edit meta: Slice[u64], edit pool: Slice[u64], key: LaPageKey, page: u32) -> void:
+	facets no_gc, fuel
+	if la_pg_dense(meta:, key:):
+		let number=key.lo>>8
+		let offset=as_u32(meta[la_pg_chunk(number)])
+		pool[offset+as_u32(number&255)]=as_u64(page)
+	else:
+		let edge=la_pg_edge(meta:, key:, stop: 0)
+		meta[edge]=LA_PG_LEAF|as_u64(page)

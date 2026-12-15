@@ -28,3 +28,16 @@ replace("pub fn baseline_shift(raw:","#[cfg(test)]","")
 s=s[:s.rindex("}",0,s.index("#[cfg(test)]"))+1]+"\n"+s[s.index("#[cfg(test)]"):]
 replace("impl Font {","/// One run to measure:",Path(__file__).with_name("font.rs").read_text())
 p.write_text(s)
+p=p.with_name("geom.rs")
+s=p.read_text()
+replace("    /// "+chr(96)+"self × m", "    /// The six list operands.", "")
+replace("/// The end angle Chrome", "/// One "+chr(96)+"roundRect", "")
+# Preserve the radius type and the complete cfg(test) section.
+start=s.index("pub struct Radius")
+end=s.index("}",start)+1
+s=s[:end]+"\n"+Path(__file__).with_name("geom.rs").read_text()+s[s.index("#[cfg(test)]"):]
+p.write_text(s)
+p=p.with_name("path2d.rs")
+s=p.read_text()
+replace("struct Scan<","#[cfg(test)]",Path(__file__).with_name("svg.rs").read_text())
+p.write_text(s)

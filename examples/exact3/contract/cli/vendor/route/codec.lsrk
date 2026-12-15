@@ -1,0 +1,250 @@
+fn rtHex(c: u32) -> u32:
+  facets no_gc, fuel
+  if c>=48 and c<=57: return c-48
+  if c>=65 and c<=70: return c-55
+  if c>=97 and c<=102: return c-87
+  return 16
+
+fn rtDigit(n: u32) -> u32:
+  facets no_gc, fuel
+  if n<10: return 48+n
+  return 55+n
+
+fn rtCode(a, c: u32, edit h: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  if c<128: return rtAdd(a: a, v: c, edit h: h)
+  if c<2048:
+    let ignored40=rtAdd(a: a, v: 192+c/64, edit h: h)
+  else:
+    if c<65536:
+      let ignored43=rtAdd(a: a, v: 224+c/4096, edit h: h)
+    else:
+      let ignored45=rtAdd(a: a, v: 240+c/262144, edit h: h)
+      let ignored46=rtAdd(a: a, v: 128+(c/4096)%64, edit h: h)
+    let ignored47=rtAdd(a: a, v: 128+(c/64)%64, edit h: h)
+  return rtAdd(a: a, v: 128+c%64, edit h: h)
+
+fn rtQuad(src: Slice[u8], pos: u32) -> u32:
+  facets no_gc, fuel
+  if src.len-pos<4: return RT_NONE
+  var n: u32=0
+  for i in 0..<4:
+    let d=rtHex(c: as_u32(src[pos+i]))
+    if d==16: return RT_NONE
+    n=n*16+d
+  return n
+
+fn rtQuoted(src: Slice[u8], edit pos: u32, edit h: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  let a=rtNew(kind: RT_TEXT, edit h: h)
+  pos+=1
+  while pos<src.len:
+    invariant pos<=src.len
+    let c=as_u32(src[pos])
+    pos+=1
+    if c==34:
+      return a
+    if c<32: return 0
+    if c!=92:
+      let ignored71=rtAdd(a: a, v: c, edit h: h)
+      continue
+    if pos>=src.len: return 0
+    var d=as_u32(src[pos])
+    pos+=1
+    if d==117:
+      d=rtQuad(src: src, pos: pos)
+      if d==RT_NONE: return 0
+      pos+=4
+      if d>=55296 and d<=56319:
+        if src.len-pos<6 or src[pos]!=92 or src[pos+1]!=117: return 0
+        let low=rtQuad(src: src, pos: pos+2)
+        if low<56320 or low>57343: return 0
+        pos+=6
+        d=65536+(d-55296)*1024+(low-56320)
+      else:
+        if d>=56320 and d<=57343: return 0
+    else:
+      if d!=34 and d!=47 and d!=92:
+        if d!=98 and d!=102 and d!=110 and d!=114 and d!=116: return 0
+        if d==98: d=8
+        if d==102: d=12
+        if d==110: d=10
+        if d==114: d=13
+        if d==116: d=9
+    let ignored96=rtCode(a: a, c: d, edit h: h)
+  return 0
+
+fn rtSpace(src: Slice[u8], start: u32) -> u32:
+  facets no_gc, fuel
+  for i in start..<src.len:
+    let c=src[i]
+    if c!=32 and c!=9 and c!=10 and c!=13: return i
+  return src.len
+
+fn rtToken(src: Slice[u8], pos: u32, s: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  if src.len-pos<s.len: return false
+  for i in 0..<s.len:
+    if src[pos+i]!=s[i]: return false
+  return true
+
+// The route schema uses only nonnegative integers. Containers use a
+// bounded traversal stack so even malicious nesting cannot recurse.
+fn rtParse(src: Slice[u8], edit h: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  if base_validate(s: src)!=as_u64(src.len): return 0
+  var parents: FixedArray[u32, 128]=fixed_new()
+  var depth: u32=0
+  var pos: u32=0
+  var root: u32=0
+  var done=false
+  while pos<=src.len:
+    invariant pos<=src.len
+    pos=rtSpace(src: src, start: pos)
+    if done and depth==0:
+      if pos==src.len: return root
+      return 0
+    if pos>=src.len or h[5]!=0: return 0
+    var parent: u32=0
+    if depth>0:
+      parent=parents[depth-1]
+      let c=src[pos]
+      if (h[parent]==RT_LIST and c==93) or (h[parent]==RT_MAP and c==125):
+        depth=depth-1
+        pos+=1
+        done=true
+        continue
+      if done:
+        if c!=44: return 0
+        pos=rtSpace(src: src, start: pos+1)
+        if pos>=src.len: return 0
+      if h[parent]==RT_MAP:
+        if src[pos]!=34: return 0
+        let key=rtQuoted(src: src, edit pos: pos, edit h: h)
+        if key==0: return 0
+        let ignored143=rtAdd(a: parent, v: key, edit h: h)
+        pos=rtSpace(src: src, start: pos)
+        if pos>=src.len or src[pos]!=58: return 0
+        pos=rtSpace(src: src, start: pos+1)
+        if pos>=src.len: return 0
+    let c=src[pos]
+    var v: u32=0
+    done=true
+    if c==91 or c==123:
+      if depth>=128: return 0
+      var kind=RT_MAP
+      if c==91: kind=RT_LIST
+      v=rtNew(kind: kind, edit h: h)
+      parents[depth]=v
+      depth+=1
+      pos+=1
+      done=false
+    else if c==34:
+      v=rtQuoted(src: src, edit pos: pos, edit h: h)
+      if v==0: return 0
+    else if c>=48 and c<=57:
+      var n: u64=0
+      while pos<src.len:
+        invariant pos<=src.len
+        let b=src[pos]
+        if b<48 or b>57: break
+        if n>1844674407370955161 or (n==1844674407370955161 and b>53): return 0
+        n=n*10+as_u64(b-48)
+        pos+=1
+        if n==0: break
+      v=rtNum(n: n, edit h: h)
+    else if rtToken(src: src, pos: pos, s: b"null"):
+      pos+=4
+    else if rtToken(src: src, pos: pos, s: b"true"):
+      v=rtNew(kind: RT_YES, edit h: h)
+      pos+=4
+    else if rtToken(src: src, pos: pos, s: b"false"):
+      v=rtNew(kind: RT_NO, edit h: h)
+      pos+=5
+    else:
+      return 0
+    if parent==0:
+      root=v
+    else:
+      let ignored187=rtAdd(a: parent, v: v, edit h: h)
+  return 0
+
+fn rtDecimal(dst: u32, n: u64, edit h: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  var divisor: u64=1
+  while divisor<=n/10:
+    invariant divisor>=1
+    divisor=divisor*10
+  while divisor>0:
+    invariant divisor>=0
+    let ignored197=rtAdd(a: dst, v: 48+as_u32((n/divisor)%10), edit h: h)
+    divisor=divisor/10
+  return dst
+
+fn rtQuote(dst, a: u32, edit h: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  let ignored202=rtAdd(a: dst, v: 34, edit h: h)
+  let limit203=rtLen(a: a, h: h)
+  for i in 0..<limit203:
+    let c=rtAt(a: a, i: i, h: h)
+    if c<32:
+      let ignored206=rtWrite(dst: dst, s: b"\\u00", edit h: h)
+      let ignored207=rtAdd(a: dst, v: rtDigit(n: c/16), edit h: h)
+      let ignored208=rtAdd(a: dst, v: rtDigit(n: c%16), edit h: h)
+    else:
+      if c==34 or c==92:
+        let ignored211=rtAdd(a: dst, v: 92, edit h: h)
+      let ignored212=rtAdd(a: dst, v: c, edit h: h)
+  return rtAdd(a: dst, v: 34, edit h: h)
+
+fn rtJson(root: u32, edit h: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  let dst=rtNew(kind: RT_TEXT, edit h: h)
+  var stack: FixedArray[u32, 128]=fixed_new()
+  var cursors: FixedArray[u32, 128]=fixed_new()
+  var depth: u32=0
+  var v=root
+  var emit=true
+  while h[5]==0:
+    invariant depth<=128
+    if emit:
+      let k=h[v]
+      if k==RT_LIST or k==RT_MAP:
+        if depth>=128: return 0
+        stack[depth]=v
+        cursors[depth]=0
+        depth+=1
+        if k==RT_LIST:
+          let ignored232=rtAdd(a: dst, v: 91, edit h: h)
+        else:
+          let ignored234=rtAdd(a: dst, v: 123, edit h: h)
+      else if k==RT_TEXT:
+        let ignored236=rtQuote(dst: dst, a: v, edit h: h)
+      else if k==RT_NUM:
+        let ignored238=rtDecimal(dst: dst, n: rtU(a: v, h: h), edit h: h)
+      else if k==RT_YES:
+        let ignored240=rtWrite(dst: dst, s: b"true", edit h: h)
+      else if k==RT_NO:
+        let ignored242=rtWrite(dst: dst, s: b"false", edit h: h)
+      else:
+        let ignored244=rtWrite(dst: dst, s: b"null", edit h: h)
+    if depth==0: return dst
+    let p=stack[depth-1]
+    let i=cursors[depth-1]
+    emit=false
+    if i>=rtLen(a: p, h: h):
+      if h[p]==RT_LIST:
+        let ignored251=rtAdd(a: dst, v: 93, edit h: h)
+      else:
+        let ignored253=rtAdd(a: dst, v: 125, edit h: h)
+      depth=depth-1
+    else:
+      if i>0:
+        if h[p]==RT_MAP and i%2==1:
+          let ignored258=rtAdd(a: dst, v: 58, edit h: h)
+        else:
+          let ignored260=rtAdd(a: dst, v: 44, edit h: h)
+      v=rtAt(a: p, i: i, h: h)
+      cursors[depth-1]=i+1
+      emit=true
+  return 0

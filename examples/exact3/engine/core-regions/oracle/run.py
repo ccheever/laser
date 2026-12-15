@@ -77,6 +77,9 @@ reset()
 original=(rust/"engine/core-regions/src/template/delivered.rs").read_text()
 body=original[original.index("    fn body("):original.index("    /// Each instruction")]
 install(Path("oracle/adapter/projection.rs"),crate/"examples/harvest/projection.rs")
+install(Path("oracle/adapter/plan.rs"),crate/"examples/harvest/plan.rs")
+template=(rust/"engine/core-regions/src/template.rs").read_text()
+(crate/"examples/harvest/predicates.rs").write_text(template[template.index("fn is_literal_code("):template.index("/// The panel link")])
 (crate/"examples/harvest").mkdir(exist_ok=True)
 (crate/"examples/harvest/body.rs").write_text(body)
 raw = join()
@@ -102,13 +105,16 @@ assert verdict["ok"] and verdict["passed"]==suite.count("pub fn test_")>0
 assert set(verdict["arms"])=={"native-o3","native-asan-ubsan","pilot"}
 section.update(tests=verdict["passed"],arms=verdict["arms"],rejected=[])
 for line in Path("oracle/mutations.tsv").read_text().splitlines():
-    old,new=line.split("\t")
+    case,old,new=line.split("\t")
     assert old in raw,old
     mutant=work/"mutant.lsrk"
-    mutant.write_text(raw.replace(old,new,1)+suite)
+    chunks = re.split(r"(?m)(?=^(?:pub )?fn )",suite)
+    subset="".join(f for f in chunks if not f.startswith("pub fn test_") or f.startswith("pub fn test_cr_"+case+"("))
+    assert subset.count("pub fn test_")==1
+    mutant.write_text(raw.replace(old,new,1)+subset)
     result=json.loads(run(laser,"test",mutant,"--json",reject=True))
     assert result["failed"]
-    section["rejected"].append([old,new,result["failed"]])
+    section["rejected"].append([case,old,new,result["failed"]])
 section=report["rung1"]={}
 proof=json.loads(run(laser,"verify",src,"--lean","--json"))
 assert proof["ok"] and proof["lean_certify_ok"]

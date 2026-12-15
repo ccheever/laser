@@ -16,27 +16,7 @@ const GD_CONTENT_BYTES: u32=268435456
 
 @export_abi
 pub fn gd_utf8(src: Slice[u8]) -> bool:
-	var need: u32=0
-	var lo: u8=128
-	var hi: u8=191
-	for i in 0..<src.len:
-		let b=src[i]
-		if need>0:
-			if b<lo or b>hi: return false
-			lo=128
-			hi=191
-			need-=1
-			continue
-		if b<128: continue
-		if b<194 or b>244: return false
-		need=1
-		if b>=224: need=2
-		if b>=240: need=3
-		if b==224: lo=160
-		if b==237: hi=159
-		if b==240: lo=144
-		if b==244: hi=143
-	return need==0
+	return base_validate(src)==as_u64(src.len)
 
 fn gd_digits(edit dst: Slice[u8], magnitude: u64, negative: bool) -> u32:
 	var tmp: FixedArray[u8, 20]=fixed_new()
@@ -91,10 +71,9 @@ fn gd_match(src, pat: Slice[u8], at: u32) -> bool:
 @export_abi
 pub fn gd_find(src, pat: Slice[u8]) -> u32:
 	if not gd_utf8(src) or not gd_utf8(pat): return GD_NONE
-	if pat.len==0: return 0
-	for i in 0..<src.len:
-		if gd_match(src:, pat:, at: i): return i
-	return GD_NONE
+	let found=base_find(s: src, needle: pat, start: 0)
+	if found<0: return GD_NONE
+	return as_u32(found)
 
 // Empty patterns match before each scalar and once after the last.
 @export_abi

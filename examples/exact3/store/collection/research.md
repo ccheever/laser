@@ -52,3 +52,57 @@ marks fixture cuts match, including the embedded zero. Three endpoint
 mutations fail. Native integration passed both suites. Wasm arena emission
 failed with `use of undeclared identifier 'LaserArena'`. The standalone
 portable runner deliberately excludes this owner. No 32-bit owner claim.
+
+## Window and metadata
+
+The window trimmer uses a shrinking right edge to find the largest
+contiguous visible suggestion. It reports row overflow before byte
+overflow, then spends optional overscan in the velocity direction.
+The adapter copies two usize arrays to u64. Private pure reference
+functions are compiled verbatim from the pin in a scratch example.
+The corpus now includes 16 trim cases, malformed page and origin heads,
+catalog tags, generation numbers and cover states. 683 vectors passed,
+including the span sequence. 25 mutations failed. Checks include no
+complete host transaction translated to K yet.
+
+## Page spaces
+
+The store adapter asks K to classify ranges before visiting them and
+feeds each retired key length to the K slice budget. K decides stop,
+oversize, cursor put, job delete and fallback prefix length. Empty and
+nonempty jobs in space zero and a named space cover 140 cases, including
+delete-only fallback, exact budgets and 1,001 offered keys. The log is
+the reload fixture store. K does not yet own the shown-space cell,
+visitor's logical key projection or batch construction. Rust still
+selects the two ranges. A failed assertion locating the LEAD constant
+in the private oracle generator was corrected to match its visibility.
+
+## Pending writes
+
+The native ColWrites owner holds copied keys and values in a byte log,
+a sorted directory, remaining visit credit and two different byte counts.
+Replaced writes remain charged to submission except when collapsing a
+mark. Successful rekey transfers that debt. Rejection after an attempted
+write preserves the charge through discard. The Rust adapter maps the
+directory back to StoreBatch and maps codes to refusal variants. A
+96-step differential trace compares all entries, order, amounts, credit
+and results, including deletes, duplicates, bounded visits and oversize.
+Each of six mutations failed. The experiment retains superseded payloads
+until drop and copies current entries at finalization. Rust allocator
+instrumentation cannot see K's C arena allocation.
+
+An eager owner failed container_cost. Exact assertions were
+`largest allocation for a 1048576-byte component ... left: 2240 right: 0`
+and `left: [(1, 2240), (4, 2268)] right: [(0, 0), (4, 2268)]`.
+The adapter now creates an unmetered session only on first storage use.
+Both tests passed unchanged. A scratch driver temporarily shadowed the
+adapter package (`'adapter' is not a package`), fixed by renaming it.
+
+### Reclaim log
+
+The cursor oracle extracts private Rust definitions verbatim into a scratch
+example. Job framing, lengths, search states, optional fields and generation
+checks now replay through K. Rust owns the ordered job map and materializes
+cursor values for the caller. The initial extraction failed with E0364 for
+split_version visibility. The scratch re-export now has crate visibility.
+1,717 vectors, 40 rejected mutants and the same 313 + 16 integrated passes.
