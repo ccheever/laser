@@ -6,3 +6,11 @@ Both the strict comparison and dropped direction faults fail. The
 paired crossing loop in oracle/baseline.txt includes scalar ABI
 overhead, uses a shared input vector and needs no per-call allocation.
 It says little about a whole sweep. Keep shipping Rust.
+
+K stores a sorted directory with inline chunks in caller storage as a
+stand-in for the missing core PagedMap implementation. Insertion can
+move the suffix, and a shared write may copy the whole backing store.
+This is a cost regression risk against persistent paths. The differential
+checks the 64 by 24 fixture, CRLF and non-BMP text with unchanged base
+003 scalar functions, and reads back edits at both signed limits.
+It does not establish save layout or iterator behaviour on its own.

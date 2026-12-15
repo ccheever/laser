@@ -31,8 +31,9 @@ run('rustc','--edition=2021','-O','-C','overflow-checks=yes',Path('oracle/main.r
 if mode=='bench':
     print(run('./oracle','bench'),end='')
     sys.exit()
-vectors=run('./oracle')
+vectors=run(s/'oracle',cwd=game)
 Path('oracle/vectors.lsrk').write_text(vectors)
+vectors=Path('oracle/replay.lsrk').read_text()+'\n'+vectors
 tests=re.findall(r'pub fn (test_\w+)\(',vectors)
 suite=src+'\n'+vectors
 (s/'suite.lsrk').write_text(suite)

@@ -7,9 +7,9 @@
       "laser verify tiles.lsrk --lean --json",
       "laser build tiles.lsrk --release --lean --emit-abi abi --static-lib libtiles.a"
     ],
-    "functions": 1,
-    "approved": 0,
-    "residual": 0
+    "functions": 36,
+    "approved": 172,
+    "residual": 103
   },
   "rung2": {
     "commands": [
@@ -22,12 +22,41 @@
       "node oracle/wasm.mjs"
     ],
     "tests": [
+      "test_refusals",
+      "test_text_0",
+      "test_text_1",
+      "test_text_2",
+      "test_text_3",
+      "test_text_4",
+      "test_text_5",
+      "test_text_6",
+      "test_text_7",
+      "test_text_8",
+      "test_text_9",
+      "test_text_10",
+      "test_text_11",
+      "test_text_12",
+      "test_text_13",
+      "test_text_14",
+      "test_text_15",
+      "test_edits",
       "test_crossings"
     ],
     "refused": [
       "tolerance",
-      "direction"
+      "direction",
+      "negative chunk",
+      "solid",
+      "one way",
+      "space",
+      "flag limit",
+      "duplicate",
+      "extent",
+      "ragged",
+      "unknown",
+      "CRLF",
+      "write order"
     ],
-    "wasm": 1
+    "wasm": 19
   }
 }

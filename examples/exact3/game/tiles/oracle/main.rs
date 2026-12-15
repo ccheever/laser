@@ -1,3 +1,4 @@
+mod layer;
 use exact_game_tiles::*;
 use std::hint::black_box;
 mod k { include!(env!("TILES_ABI")); }
@@ -41,6 +42,7 @@ fn bench() {
 }
 fn main() {
     if std::env::args().nth(1).is_some() {return bench()}
+    layer::vectors();
     println!("pub fn test_crossings() -> bool:");
     for (down,b,t) in crossings() {
         println!("\tif gt_crosses_top(down: {down}, bottom: f64_from_bits({}), top: f64_from_bits({}))!={}: return false",b.to_bits(),t.to_bits(),crosses_top(down,b,t));
