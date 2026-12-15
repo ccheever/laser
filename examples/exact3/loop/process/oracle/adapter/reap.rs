@@ -4,6 +4,7 @@
     let mut state=[0u64;48];
     let mut bytes=vec![0u8;65536];
     let mut start=Instant::now();
+    let mut pending=Vec::new();
     let mut op=k::ffi::lo_process_step(0,3,&input,&mut state,&mut bytes,&[]).unwrap();
     while op!=0 {
         let s=&state;
@@ -34,12 +35,21 @@
             65|68=>r[1]=start.elapsed().as_nanos() as u64,
             67=>r[2]=std::fs::remove_file(path).is_err() as u64,
             69=>std::thread::sleep(Duration::from_millis(s[6])),
+            70|71=>{
+                let need=s[6] as usize;
+                if bytes.try_reserve(need-bytes.len()).is_err() {r[2]=1;}
+                else {
+                    bytes.resize(need,0);
+                    if s[4]==70 {payload=std::mem::take(&mut pending);}
+                }
+            }
             _=>unreachable!(),
         }
         r[5]=payload.len() as u64;
         if r[5]<=s[10] {
             bytes[s[9] as usize..][..payload.len()].copy_from_slice(&payload);
         }
+        if matches!(s[4],60|61|64) {pending=payload;}
         op=k::ffi::lo_process_step(1,3,&input,&mut state,&mut bytes,&r).unwrap();
     }
     match state[15] {

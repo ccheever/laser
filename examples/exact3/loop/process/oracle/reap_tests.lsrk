@@ -73,3 +73,26 @@ pub fn test_lo_process_lossy_identity() -> bool:
 	if lo_process_identity(ps:, token: b"never", started: b"now")!=1: return false
 	if lo_process_identity(ps:, token: b"\xef\xbf\xbd", started: b"now")!=2: return false
 	return lo_process_identity(ps: b"\xe2\x82", token: b"", started: b"") == 2
+
+pub fn test_lo_process_reap_grows_once() -> u32:
+	facets no_gc, fuel
+	var state: FixedArray[u64,48]=fixed_new()
+	var bytes: FixedArray[u8,16]=fixed_new()
+	var r: FixedArray[u64,6]=fixed_new()
+	let s=state.as_mut_slice()
+	s[4]=60
+	s[10]=16
+	r[5]=5
+	if lo_process_reap(edit s:, edit b: bytes.as_mut_slice(), r: r.as_slice())!=1: return 1
+	if s[6]!=17 or s[4]!=70: return 2
+	var grown: FixedArray[u8,17]=fixed_new()
+	grown[0]=1
+	grown[4]=55
+	if lo_process_reap(edit s:, edit b: grown.as_mut_slice(), r: r.as_slice())!=3: return 3
+	if s[4]!=61 or s[9]!=17 or s[10]!=0: return 4
+	r[5]=1
+	if lo_process_reap(edit s:, edit b: grown.as_mut_slice(), r: r.as_slice())!=1: return 5
+	if s[6]!=30: return 6
+	r[2]=1
+	if lo_process_reap(edit s:, edit b: grown.as_mut_slice(), r: r.as_slice())!=0 or s[15]!=61: return 7
+	return 0
