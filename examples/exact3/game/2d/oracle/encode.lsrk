@@ -43,3 +43,9 @@ fn g2_check_captured(s: Slice[u8]) -> bool:
 	for i in 0..<48:
 		if bytes[i]!=s[i+48]: return false
 	return true
+
+@export_abi
+pub fn test_g2_kind_end() -> bool:
+	if g2_kind(index: 5, builder: 0, pos: 0)!=0: return false
+	if g2_kind(index: 3, builder: 1, pos: 10)!=0: return false
+	return g2_kind(index: 0, builder: 0, pos: 56)==0

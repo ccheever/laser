@@ -235,3 +235,8 @@ install	kind!=1 and world	kind==1 and world
 install	bytes[132+i]	bytes[131+i]
 install	bytes[136+i]	bytes[135+i]
 install	in 0..<192: bytes[i]=0	in 0..<191: bytes[i]=0
+wait	if next and not ready	if next or not ready
+wait	count==1: return actions|12	count==2: return actions|12
+wait	if removed: actions=1	if removed: actions=0
+encode	w>0xffffffff-x	w>=0xffffffff-x
+encode	h>0xffffffff-y	h>=0xffffffff-y

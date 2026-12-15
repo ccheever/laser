@@ -1,0 +1,4 @@
+file	line	was	became	equivalence
+sort.lsrk	13	>=	>	Only negative zero differs in comparison. The preceding magnitude-zero return handles it.
+sort.lsrk	13	0x80000000	0x7fffffff	Only the positive NaN 0x7fffffff changes branch. The preceding nonfinite check already refused it.
+sort.lsrk	21	low==G2_REJECT	false	G2_REJECT has every bit set. OR with any band, layer and mode returns exactly G2_REJECT.

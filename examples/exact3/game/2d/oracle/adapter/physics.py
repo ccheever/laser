@@ -83,6 +83,7 @@ def patch(src):
     replace('sync','self.slots\n            .iter()\n            .flat_map','    }\n}', '''
         self.slots.iter().fold(0,|h,(_,bytes)|crate::g2::g2_cache_hash(h,bytes).unwrap())''')
     from pathlib import Path
+    replace('late','// Freed holes','\n    }\n    fn sync(&self, pictures',Path(__file__).with_name('wait.rs').read_text())
     particles=src/'particles.rs'
     text=particles.read_text()
     text=text.replace('fresh || previous[at] != bytes','crate::g2::g2_particle_write(fresh,&previous[at],&bytes).unwrap()')

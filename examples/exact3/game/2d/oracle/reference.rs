@@ -55,6 +55,7 @@ fn main() {
     examples();
     report::checks();
     generations();
+    wait_probe::cases();
     clip_cases();
     set_cases();
     let mut state = 705;
@@ -118,9 +119,19 @@ fn encodings(seed: &mut u32) {
             row("kind", &v);
         }
     }
-    for i in 0..48 {
-        let rect = [i, 7, 2, 4];
-        let dims = [if i == 47 { u32::MAX } else { 51 }, 13];
+    let mut edge_seed = *seed;
+    for i in 0..49 {
+        let seed = if i == 48 { &mut edge_seed } else { &mut *seed };
+        let rect = if i == 48 {
+            [1, 2, u32::MAX - 1, u32::MAX - 2]
+        } else {
+            [i, 7, 2, 4]
+        };
+        let dims = if i == 48 {
+            [u32::MAX; 2]
+        } else {
+            [if i == 47 { u32::MAX } else { 51 }, 13]
+        };
         let flip = [i & 1 != 0, i & 2 != 0];
         let mut words = rect.to_vec();
         words.extend(dims);

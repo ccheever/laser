@@ -43,7 +43,7 @@ def collect(work,log,timing):
             names=visited.get((exe,test),set())
             counts[group+'_cases']+=1
             counts[group+'_visits']+=bool(names)
-            rows.append('\t'.join([group,path,test,','.join(sorted(names))]))
+            rows.append('\t'.join([group,path,test,','.join(sorted(names)) or '-']))
             if (exe,test) in first:
                 inputs.append((group,path,test,first[exe,test]))
     assert counts['2d_visits'] and counts['tiles_visits'] and inputs,counts

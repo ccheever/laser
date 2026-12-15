@@ -83,6 +83,9 @@ def harvest():
     inventory=(crate/'tests/inventory.rs').read_text()
     modules+='use exact_game_core::math;\n'+inventory[inventory.index('fn sample('):inventory.index('#[derive')]
     from physics import fragments, record_fragments, clip_fragments, generation_fragments, example_fragments, hud_fragments
+    late=(crate/'src/late.rs').read_text()
+    replacement=late[late.index('// Freed holes'):late.index('\n    }\n    fn sync(&self, pictures')]
+    modules+=(oracle/'wait.rs').read_text().replace('// pinned replace',replacement)
     modules+=fragments(crate)+(oracle/'physics.rs').read_text()
     modules+=record_fragments(crate)+(oracle/"records.rs").read_text()
     modules+=clip_fragments(crate)+(oracle/"clips.rs").read_text()
