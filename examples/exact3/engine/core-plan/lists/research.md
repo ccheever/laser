@@ -32,3 +32,53 @@ in the native replay and the three-arm suite. These are distinct
 snapshots, not a count of all calls. The public oracle needs the Cargo
 artifact directories of procedural macro libraries as well as rlibs.
 Omitting them caused E0463 for exact_core_plan on the first attempt.
+
+## Ownership and the two Rust harnesses
+
+The admission observer records plan tables at inspection, including
+literal results, the provider's possible values, per-instruction scope
+facts, CSS classifications, region ownership, fill and handler ids,
+and style and host settings. It asks Rust for the complete ordered
+response of each applicable operation and observes the private cell
+program selected by cells::select. Rust still provides the original
+plan and non-list services in integration. The independent replay
+runs on byte strings in K. The standalone K build can run from
+source.py without an Exact3 tree. All three original list modules
+are replaced together for the adapted Cargo run.
+
+The caller supplies output buffers and keeps the original erased
+program. K computes the program layout and field masks, checks the
+link kind on each callback and determines which successful results
+get implied fields. Rust lends the tree in preorder and converts
+K field descriptors back to Exact3 values. The test bridge also
+forwards the opaque predicate supplied by another Rust module for
+every_value. K chooses the literal or domain path. Site lookup,
+bytecode enumeration and the original renderer are provider calls.
+The final combined owner still needs those producers linked in K.
+There is no claim of a standalone replacement for Session.
+
+## Costs and misses
+
+The initial bridge projected every node and binding at every call.
+Two grid tests ran for minutes on 4,097 children. I interrupted the
+hello test binary and switched declaration-local requests to a small
+view with an optional layout parent. The full graph is still projected
+for list admission, arm discovery and cell program selection. This
+projection is test overhead. The dense cell mask trades predictable
+access for storage proportional to all declarations, even with few
+cell rows. The benchmark excludes both costs.
+
+Seven alternating pairs of 370,000 calls each gave matching checksums.
+Median elapsed nanoseconds were 93,509,086 for Rust and 379,552,541
+for K. Both median peak RSS values were 11,648 KiB on this Linux
+host. Each run includes process startup in the RSS high-water mark.
+The launcher's own memory can obscure small differences. The samples
+are noisy and do not estimate the cost of a mounted list.
+
+The Lean gate rejected the direct substring loop upper bound. Naming
+the bound before the loop worked. A slice alias held across edits in
+a negative test also failed with LSR1003. Borrowing at each call
+made the intended lifetime explicit. The first combined build had two
+definitions of num_is_css_number. The parent now gets the native
+definition once. The standalone build still selects the same grammar
+from the vendored num source.

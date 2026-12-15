@@ -120,3 +120,75 @@ pub fn test_cp_lists_tables() -> u32:
 		if cp_lists_valid(d:d.as_slice(),s:b""): return 5
 		d[i]=0
 	return 0
+
+@export_abi
+pub fn test_cp_lists_request_boundaries() -> u32:
+	var d:FixedArray[u32,46]=fixed_new()
+	var dst:FixedArray[u32,64]=fixed_new()
+	d[0]=1
+	d[1]=1
+	d[18]=4
+	for i in 19..<23: d[i]=CP_LISTS_VIEW
+	d[24]=1
+	d[25]=45
+	d[26]=1
+	d[28]=CP_LISTS_VIRTUALIZED
+	d[30]=40
+	d[37]=40
+	d[40]=3
+	d[41]=1
+	d[45]=18
+	for i in 1..<11:
+		if cp_lists_query(d:d.as_slice(),s:b"",op:i,id:0,arg:0,edit dst:dst.as_mut_slice().take_mut(0))!=CP_LISTS_VIEW: return i
+	if cp_lists_query(d:d.as_slice(),s:b"",op:9,id:0,arg:0,edit dst:dst.as_mut_slice())!=4: return 11
+	if dst[0]!=1 or dst[1]!=1 or dst[2]!=0 or dst[3]!=0: return 12
+	d[18]=0
+	if cp_lists_query(d:d.as_slice(),s:b"",op:9,id:0,arg:0,edit dst:dst.as_mut_slice())!=7: return 13
+	if dst[0]!=2 or dst[1]!=30 or dst[2]!=1 or dst[3]!=0 or dst[4]!=24 or dst[5]!=0 or dst[6]!=0: return 14
+	for i in 7..<10:
+		d[i]=2
+		if cp_lists_valid(d:d.as_slice(),s:b""): return 15
+		d[i]=0
+	for i in 13..<18:
+		d[i]=2
+		if cp_lists_valid(d:d.as_slice(),s:b""): return 16
+		d[i]=0
+	for i in 19..<23:
+		d[i]=1
+		if cp_lists_valid(d:d.as_slice(),s:b""): return 17
+		d[i]=CP_LISTS_VIEW
+	for i in 23..<28:
+		let old=d[i]
+		d[i]=CP_LISTS_VIEW
+		if cp_lists_valid(d:d.as_slice(),s:b""): return 18
+		d[i]=old
+	d[28]=131072
+	if cp_lists_valid(d:d.as_slice(),s:b""): return 19
+	d[28]=0
+	for i in 30..<38:
+		let old=d[i]
+		d[i]=47
+		if i!=31 and i!=33 and i!=35 and i!=36 and cp_lists_valid(d:d.as_slice(),s:b""): return 20
+		d[i]=old
+	d[38]=46
+	d[39]=1
+	if cp_lists_valid(d:d.as_slice(),s:b""): return 21
+	d[0]=0
+	d[1]=0
+	d[2]=1
+	d[3]=1
+	d[4]=1
+	d[18]=CP_LISTS_VIEW
+	d[19]=0
+	d[20]=2
+	d[21]=0
+	d[22]=1
+	d[23]=CP_LISTS_VIEW
+	d[24]=0
+	if not cp_lists_valid(d:d.as_slice(),s:b""): return 22
+	for i in 18..<25:
+		let old=d[i]
+		d[i]=3
+		if cp_lists_valid(d:d.as_slice(),s:b""): return 23
+		d[i]=old
+	return 0

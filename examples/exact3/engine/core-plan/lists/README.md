@@ -86,7 +86,7 @@ test files stay unchanged.
 The handwritten Rust adapter is 643 lines across lists, facts, cells
 and margin, including 242 lines of provider projection shared with
 the observer. The oracle has 634 additional Rust lines, 29 Rust lines
-in adapter/audit.rs for skipped-call controls, 479 Python lines,
-175 K test lines, 14 JavaScript lines and four check.sh lines.
+in adapter/audit.rs for skipped-call controls, 480 Python lines,
+247 K test lines, 14 JavaScript lines and four check.sh lines.
 Generated bindings, test literals and vectors are excluded from these
 counts. None of the scaffolding earns coverage.
