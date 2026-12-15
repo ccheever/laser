@@ -138,3 +138,10 @@ pub fn test_ce_viewport_unboxed() -> bool:
 		if ce_viewport_continuous(s.as_slice()): return false
 		s[i]=0
 	return ce_viewport_continuous(s.as_slice())
+
+@export_abi
+pub fn test_ce_viewport_inset_rounding() -> bool:
+	if ce_viewport_inset(0x80000000)!=0 or ce_viewport_inset(0x80000001)!=4294967295: return false
+	if ce_viewport_inset(0x3bffffff)!=0 or ce_viewport_inset(0x3c000000)!=1 or ce_viewport_inset(0x3c000001)!=1: return false
+	if ce_viewport_inset(0x4bffffff)!=2147483520 or ce_viewport_inset(0x4c000000)!=4294967295: return false
+	return ce_viewport_inset(0x7f800000)==4294967295 and ce_viewport_inset(0x7fc00001)==4294967295

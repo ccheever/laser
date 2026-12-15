@@ -30,8 +30,8 @@ def build():
     global stage
     stage=report['rungs'][1]={}
     latest=max(p for p in P('../../../base/snapshot').iterdir() if p.name.isdigit())
-    for file in P('vendor/base').rglob('*.lsrk'):
-        assert file.read_bytes()==(latest/file.name).read_bytes(),file
+    for file in sorted(P('vendor/base').rglob('*.lsrk')):
+        assert file.read_bytes()==(latest/file.relative_to('vendor/base/006')).read_bytes(),file
         print(file,'matches',latest,flush=True)
         stage.setdefault('base',{})[str(file)]=latest.name
     import link
@@ -54,6 +54,7 @@ def build():
 
 def samples(bench=False):
     cargo=run('cargo','build','--offline','--locked','--release','-p','exact-core','-p','exact-engine-api','-p','exact-schema','--message-format=json',cwd=rust)
+    cargo+=run('cargo','build','--offline','--locked','--release','-p','libm','--message-format=json',cwd=rust)
     libs={}
     for line in cargo.splitlines():
         if line.startswith('{'):
@@ -78,7 +79,7 @@ def samples(bench=False):
     args=[]
     for parent in sorted(set(p.parent for p in libs.values())):
         args+=['-L','dependency='+str(parent)]
-    for name in ['exact_core','exact_engine_api','exact_schema']:
+    for name in ['exact_core','exact_engine_api','exact_schema','libm']:
         args+=['--extern',name+'='+str(libs[name])]
     run('rustc','--edition=2021','-O','-Cpanic=abort','sample.rs','-L','abi','-lstatic=viewport',*args,cwd=work)
     if bench:
@@ -87,6 +88,9 @@ def samples(bench=False):
         print('calls rust_ns k_ns checksum')
         print(output,end='')
         return
+    n,diff=map(int,run(work/'sample','insets').split())
+    assert n>=1000000
+    stage['insets']=dict(libm='0.2.16',matched=n,platform_differences=diff)
     n,bad=map(int,run(work/'sample','strings').split())
     assert n>=1000000 and bad>0
     stage['strings']=dict(per_entry=n,invalid_utf8=bad,entries=['keyboard_policy','dismissal','shown','layout_refusal'])

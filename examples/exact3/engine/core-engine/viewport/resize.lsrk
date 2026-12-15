@@ -68,13 +68,24 @@ pub fn ce_viewport_sample(w:Slice[u32],edit dst:Slice[u32]) -> bool:
 	for i in 14..<55: dst[i]=0
 	return true
 
+// The inset-only method rounds scaled points to nearest, ties away.
+// State already supplies the shared libm primitive. The input check
+// excludes NaNs and infinities before rounding, including on no_std.
+@export_abi
+pub fn ce_viewport_inset(bits:u32) -> u32:
+	if not core_env_dimension(bits): return 4294967295
+	let scaled=f32_to_f64(f32_from_bits(bits))*64.0
+	let units=f64_from_bits(base_m_integral(x:f64_to_bits(scaled),p:52,bias:1023,mode:3,sign:0x8000000000000000))
+	if units>2147483647.0: return 4294967295
+	return as_u32(f64_to_i32_sat(units))
+
 fn ce_viewport_stage(old,s:Slice[u32],gap:u32,full,insets:bool,edit draft:Slice[u32]) -> u32:
 	if old.len<64 or s.len!=55 or draft.len<68: return CE_VIEWPORT_SHORT
 	if full and (not core_env_dimension(gap) or ea_sample_status(w:s,part:0)!=0): return 16
 	var values:FixedArray[u32,4]=fixed_new()
 	if insets:
 		for i in 0..<4:
-			let value=core_env_units(s[10+i])
+			let value=ce_viewport_inset(s[10+i])
 			if value>2147483647: return 16
 			values[i]=value
 	var size:FixedArray[u32,3]=fixed_new()

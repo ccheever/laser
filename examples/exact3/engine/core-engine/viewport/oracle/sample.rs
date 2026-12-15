@@ -53,7 +53,28 @@ fn gaps() {
     }
     println!("{count}");
 }
+fn insets() {
+    fn units(points:f32, rounded:f64)->u32 {
+        if points<0. || !(0. ..=f64::from(i32::MAX)).contains(&rounded) {u32::MAX}
+        else {rounded as u32}
+    }
+    let edges=[0,0x80000000,1,0x80000001,0x3bffffff,0x3c000000,0x3c000001,
+        0x4bffffff,0x4c000000,0x7f800000,0xff800000,0x7f800001,0x7fc00000];
+    let mut seed=0x65b02f75u32;
+    let mut diff=0;
+    for i in 0..1_000_000 {
+        seed=seed.wrapping_mul(1664525).wrapping_add(1013904223);
+        let bits=edges.get(i).copied().unwrap_or(seed);
+        let points=f32::from_bits(bits);
+        let value=f64::from(points)*64.;
+        let expected=units(points,libm::round(value));
+        assert_eq!(ce_viewport_inset(bits).unwrap(),expected,"points={bits:x}");
+        diff+=usize::from(units(points,value.round())!=expected);
+    }
+    println!("1000000 {diff}");
+}
 fn main(){
+    if std::env::args().nth(1).as_deref()==Some("insets"){return insets()}
     if std::env::args().nth(1).as_deref()==Some("observations"){return observations()}
     if std::env::args().nth(1).as_deref()==Some("gaps"){return gaps()}
     if std::env::args().nth(1).as_deref()==Some("strings"){return strings()}
