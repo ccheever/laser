@@ -1,0 +1,51 @@
+{
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "package": "exact-core-regions",
+  "rung2": {
+    "commands": [
+      "cargo build --offline --locked -p exact-core-regions --example vectors",
+      "$LANE_ROOT/scratch/target/debug/examples/vectors",
+      "$LASER test $LANE_ROOT/scratch/regions/test.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/regions/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/regions/mutant.lsrk --json"
+    ],
+    "vectors_sha256": "bd2f1fb4b83558680ea75ac8519704aee10cab23f153cdae38b831bdf8f5365e",
+    "comparisons": 83,
+    "tests": 2,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "rejected": [
+      [
+        "dst[end]=58",
+        "dst[end]=59",
+        1
+      ],
+      [
+        "if pos==first: return 0",
+        "if pos==first: return 1",
+        1
+      ]
+    ]
+  },
+  "source_sha256": "5344818a94242db7dcc3780c1d598df6a90524033b4a4879497c9863df4218b4",
+  "rung1": {
+    "commands": [
+      "$LASER verify $LANE_ROOT/scratch/regions/regions.lsrk --lean --json",
+      "$LASER build $LANE_ROOT/scratch/regions/regions.lsrk --release --lean --emit-abi $LANE_ROOT/scratch/regions/abi --static-lib $LANE_ROOT/scratch/regions/abi/libregions.a"
+    ],
+    "approved": 25,
+    "residual": 37
+  },
+  "wasm32": {
+    "commands": [
+      "$LASER build $LANE_ROOT/scratch/regions/test.lsrk --target=wasm32 --lean --release -o $LANE_ROOT/scratch/regions/regions.wasm",
+      "node oracle/wasm.js $LANE_ROOT/scratch/regions/regions.wasm"
+    ],
+    "passed": 2
+  }
+}

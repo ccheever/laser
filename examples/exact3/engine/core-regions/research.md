@@ -1,0 +1,30 @@
+# Core regions experiment
+
+**Type:** Research  
+**Status:** Draft  
+**Systems:** Language, Exact3, Interop  
+**Author:** Codex  
+**Date:** 2026-12-15
+
+Local extension of [LLP 0042](../../../../llp/0042-parallel-exact3-port.research.md).
+BRIEF.md restricts this lane to one author and local commands. Astra 6.3,
+Fable and Neon seats remain open. No adoption decision.
+
+## Address round trip
+
+[observed] The Rust address test has three examples and seven additional
+counts, including usize::MAX. The first replay added malformed addresses,
+UTF-8 boundaries, seeded lengths and short-buffer retry. All 83 comparisons
+passed on three arms and Wasm. Two mutants failed. Lean approved 25 sites
+and left 37 checked. See [evidence](evidence.json). The fixed-width count
+uses base snapshot 002 digits and plan_utf8. K owns offsets and formatting.
+The caller owns the byte allocation, publishes the prefix and drops it.
+No new syntax needed for borrowed byte spans.
+
+[inferred] Measure address creation and scanning together on 100,000
+calls per sample. Compare shipping release Rust, a second identical Rust
+run for noise, Rust validating the same UTF-8 boundaries and K via its
+safe bindings. Require identical sums and compare paired medians and
+middle halves over 15 alternating rounds. Include allocation in both
+paths. Treat these as baselines only. Retain Rust pending integrated
+timings and memory evidence.

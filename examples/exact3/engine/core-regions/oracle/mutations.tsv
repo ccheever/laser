@@ -1,0 +1,2 @@
+dst[end]=58	dst[end]=59
+if pos==first: return 0	if pos==first: return 1
