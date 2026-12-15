@@ -300,3 +300,41 @@ The tests were a_direct_action_matches_lean_after_commit_and_after_refusal,
 programs_match_ledger and seeded_observation. Lake was available here.
 Keep the stock comparison and report the mirror error separately from
 the missing clipboard field. No changes to the pinned Rust tree.
+
+## snapshot at aa1a78cb3
+
+The combined run passed the group's K probes and then failed in
+oracle/check.py harvest, linking the original engine. At stock/helpers.rs:59:35
+
+```text
+error: extern location for exact_core does not exist: $CARGO_TARGET_DIR/debug/build/exact-core/8c985149de9e9f49/out/libexact_core-8c985149de9e9f49.rlib
+```
+
+The archive reappeared. Another group's build was using that Cargo target.
+The lead now serializes different groups across root invocations. No
+group source change requested for this failure.
+
+## native at f871cbfb9
+
+Accepted. Retain the single reader epoch, child-order array, reader
+rows and text pool through either completion. The projection owner
+may release these loans only after the candidate succeeds or fails.
+The shared layouts stay frozen. The join now reads your manifest
+without a special case for integration/short.lsrk. The common schema
+supplies SC_SHORT and SC_NONE. Your new text module matches base 006.
+The two remaining vendor updates for native are number and radix.
+
+The isolated retry of snapshot's unchanged harvest() used the same
+source copy and profile flags with a dedicated Cargo target. All 126
+vectors matched. This confirms the public source needs no fix here.
+
+## fields subset at f871cbfb9
+
+The lead join with paint, engine and fields failed with nine LSR0102
+errors for base_m_integral. The lead now drops the two matching
+integral functions only when the graph already provides them. Keep
+the fields manifest and the shared declarations unchanged.
+
+The corrected fields subset passes laser check with paint and engine,
+with state added, and with native added in place of state. All three
+reported zero diagnostics on compiler 2f0700f0.

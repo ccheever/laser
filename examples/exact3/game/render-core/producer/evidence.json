@@ -307,7 +307,7 @@
       }
     },
     "3": {
-      "archive_sha256": "71d5e28c639933fb19a0541bb100bfa9136df03d561fb741ee32f11a0992ba40",
+      "archive_sha256": "512d3926343ec845eb658923b78f33ebc36a8e21ffceedc546f8009600444695",
       "programs": 38,
       "packages": {
         "exact_game_render_core": {
@@ -323,8 +323,8 @@
       "cases": {
         "changed_looks": [
           "a_changed_look_in_its_place_is_one_record_write",
-          "seeded_an_entity_record_searched_by_key_is_refused",
           "seeded_a_changed_look_searched_by_key_is_refused",
+          "seeded_an_entity_record_searched_by_key_is_refused",
           "seeded_an_unchanged_payload_counted_again_is_refused"
         ],
         "displayed_tick": [
@@ -342,11 +342,11 @@
           "cached_owner_reads_current_without_a_record",
           "removed_owner_reads_current_when_its_record_returns",
           "restored_page_counts_each_absence",
-          "seeded_generation_bypass_is_refused",
           "seeded_missing_work_is_refused",
           "seeded_unconditional_cache_read_is_refused",
-          "uncached_owner_reads_count_pending_membership",
-          "unsubscribed_owner_reads_pending_settlement"
+          "seeded_generation_bypass_is_refused",
+          "unsubscribed_owner_reads_pending_settlement",
+          "uncached_owner_reads_count_pending_membership"
         ],
         "producer_time": [
           "ordinary_empty_layout_keeps_one_vertex_buffer_descriptor",

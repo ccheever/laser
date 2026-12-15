@@ -1,0 +1,16 @@
+// Seven IEEE binary32 fields. Preserve signed zeros of the two baselines.
+@export_abi
+pub fn lc_engine_face_metrics(bits: u32, edit dst: Slice[u32]) -> bool:
+	if dst.len<7: return false
+	let em=f32_from_bits(bits)
+	let size=f32_to_f64(em)
+	let ascent=base_round(f64_to_bits(0.8*size))
+	let descent=base_round(f64_to_bits(0.2*size))
+	dst[0]=f32_to_bits(f64_to_f32(f64_from_bits(ascent)))
+	dst[1]=f32_to_bits(f64_to_f32(f64_from_bits(descent)))
+	dst[2]=0
+	dst[3]=f32_to_bits(f32_from_bits(0x3f4ccccd)*em)
+	dst[4]=0
+	dst[5]=dst[1]^0x80000000
+	dst[6]=dst[0]
+	return true

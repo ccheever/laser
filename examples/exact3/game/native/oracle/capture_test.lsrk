@@ -1,0 +1,28 @@
+pub fn test_gn_loss_requires_arrival() -> bool:
+	let path=b"\x01\x02\x03\x04\x01\x02\x05\x01\x02\x03\x06"
+	let replies=b"\x00\x01\x01\x03\x00\x01\x00\x00\x01\x01\x01"
+	var step: u32=0
+	for i in 0..<path.len:
+		step=gn_held_draw(request: step,reply: as_u32(replies[i]),events: true,skip: false)
+		if step!=as_u32(path[i]): return false
+	if gn_held_draw(request: 3,reply: 2,events: false,skip: true)!=7: return false
+	if gn_held_draw(request: 5,reply: 1,events: true,skip: true)!=8: return false
+	if gn_held_draw(request: 1,reply: 1,events: false,skip: true)!=3: return false
+	return gn_held_draw(request: 1,reply: 0,events: true,skip: false)==7
+
+pub fn test_gn_capture_credit() -> bool:
+	var s: FixedArray[u64, 5]=fixed_new()
+	s[0]=5
+	s[1]=17
+	s[2]=13
+	if gn_capture(request: 0,has_line: true,consumer: false,quiet: false,edit s: s.as_mut_slice())!=2 or s[4]!=8: return false
+	if gn_capture(request: 2,has_line: true,consumer: false,quiet: false,edit s: s.as_mut_slice())!=3: return false
+	if gn_capture(request: 3,has_line: true,consumer: false,quiet: false,edit s: s.as_mut_slice())!=8: return false
+	if gn_capture(request: 3,has_line: true,consumer: false,quiet: true,edit s: s.as_mut_slice())!=9: return false
+	if gn_capture(request: 0,has_line: true,consumer: true,quiet: false,edit s: s.as_mut_slice())!=2 or s[4]!=1: return false
+	s[0]=13
+	if gn_capture(request: 3,has_line: true,consumer: false,quiet: false,edit s: s.as_mut_slice())!=1: return false
+	s[0]=17
+	for step in 4..<8:
+		if gn_capture(request: step-1,has_line: false,consumer: false,quiet: false,edit s: s.as_mut_slice())!=step: return false
+	return true

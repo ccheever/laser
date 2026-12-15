@@ -31,7 +31,10 @@ impl AuthoredPercentage {
                 return CalcId((chunk*1024+id as usize).try_into().expect("calc table exhausted"));
             }
         }
-        self.tree.calc.insert(expr)
+        let id=CalcId(table.len().try_into().expect("calc table exhausted"));
+        let px=f64::from_bits(txn_k::la_txn_calc_px(expr.px.to_bits(),expr.fraction.to_bits()).unwrap());
+        self.tree.calc.expressions.push(CalcExpression {px,..expr});
+        id
 """)
     s=method(s,"receive",body="""
         let reserve=txn_k::la_txn_receipt_reserve(self.receipts.len().try_into().unwrap(),

@@ -1,5 +1,13 @@
 use base64::{Engine, engine::general_purpose::STANDARD};
 fn main() {
+    for token in [b"aaA=", b"aaB=", b"aaC=", b"aaD="] {
+        let mut dst = [0; 2];
+        let n = base_decode64(token, &mut dst).unwrap();
+        match STANDARD.decode(token) {
+            Ok(expected) => assert_eq!((n, &dst[..]), (2, expected.as_slice())),
+            Err(_) => assert_eq!(n, -2, "{token:?}"),
+        }
+    }
     let mut g = Seed(48574513);
     for i in 0..4096 {
         let a = g.bytes(i % 257);

@@ -1,0 +1,4 @@
+// A failing completion is representable. Catching an actual component
+// panic during stack unwinding has no corresponding primitive.
+fn interrupted() -> bool:
+	return catch_unwind()

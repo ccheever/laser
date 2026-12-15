@@ -355,3 +355,64 @@ with zero timeouts. Eight initial survivors in the dependency snapshots
 were refused after the new turn, text and digest cases. No snapshot
 implementation changed. This sample is separate from the 52 deliberate
 runtime mutations and does not exhaust all possible edits.
+
+## Independent review and compiler update 3
+
+The reviewer saw exit +0 in the Rust slab calculation and −0 in the K
+adapter on Linux x86-64. The new regression first produced the following
+diagnostic with the old target selection.
+
+```
+FAIL test_space_slab_signed_zero: pilot=Ok(1) arm1=`test_space_slab_signed_zero 0 1` arm2=`test_space_slab_signed_zero 0 1`
+```
+
+The target selection now covers x86-64 as well as Wasm. Arm64 keeps the
+negative sign. The Darwin comparison observed tie mask 0xee and zero
+sign differences. The integrated run matched 300,000 placements and
+100,000 geometry and grid inputs. The supplemental test compares each
+policy on the audit example without changing the host. Linux still
+needs independent confirmation.
+
+The original persistent graph discarded the supplied grid parameters
+and retained abandoned adjacency segments. The implementation now
+hashes fine memberships, chains oversized rows, filters hash collisions
+and orders hits in K. Rehashing occurs when the directory grows.
+Refitting an existing leaf unlinks its old memberships, and growing
+an edge list returns its old segment for reuse. A preflight simulates
+each grant in the same order as publication. The neighbor trace still
+matches the pinned Rust capture byte for byte.
+
+The first version appended a coarse pass to a u32 range of fine cells.
+For a request covering 65,535 by 65,537 cells this raised
+`integer overflow: 4294967296 outside Scalar(U32) [0, 4294967295]`.
+Scanning when a query has more cells than the directory plus the
+entire row table fixes the bound. The graph suite checks the high-water
+mark, reuse, remote misses, coarse rows, duplicate suppression, short
+loans, generation replacement and this largest span.
+
+The script uses the same math code as music and the current data tree.
+The shared helper definitions selected by `oracle/base.py` come from
+the committed K snapshots. The seed 2 sweep included all 33 first-party,
+math and data implementation or type files, with three attempts where
+possible. Two contain only declarations. The first 93 edits left 18
+survivors. Sixteen were rejected on targeted replay after adding tests.
+Two are equivalent, as explained in `mutation-survivors.tsv`. A separate
+three edits to the active shared definitions were all rejected.
+
+One membership mutation made a traversal loop. I stopped the two
+executables of that mutant and excluded that interruption as evidence.
+The direct test for removing a non-head link now catches it on all three
+arms. Another test proves that coarse links do not count as occupied
+fine cells. I repeated all nine sampled edits in the changed persistent
+graph, nearest and query files and all three in the selected base sources.
+All twelve failed without a timeout. Some exploratory launches with
+pre-update replay files stopped at `Run check.sh again with this source`.
+Only the rebuilt, matching joins count. A draft regression also used
+the reserved binding name `out`. It was renamed before running the suite.
+
+The current Rust ABI generator labels the arena probe C-only. This
+supersedes the old mismatched pointer declaration. The borrowed-field
+restriction, missing freestanding Arena, open generic reader and full
+selection fuel limit reproduced. Live engine dependencies remain in
+the partial rows. See [the response](AUDIT-RESPONSE.md) for check details
+and [the evidence](evidence.json) for the measured counts.

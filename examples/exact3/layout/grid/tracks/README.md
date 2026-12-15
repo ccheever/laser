@@ -81,6 +81,6 @@ The assigned source has 679 lines in the pinned checkout, one fewer
 than the assignment inventory. SOURCES contains 698 lines of K. The
 native session adds 79 K lines. The adapter has 455 Rust lines and
 shares 59 transport lines with the harness. Other oracle code totals
-2,506 lines of Rust, Python, K and JavaScript. The shell launcher adds
+2,508 lines of Rust, Python, K and JavaScript. The shell launcher adds
 eight lines. These counts exclude generated bindings, data and vendor files.
 See [research.md](research.md) for scope and costs.

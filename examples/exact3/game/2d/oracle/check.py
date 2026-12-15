@@ -42,7 +42,20 @@ names=(root/'modules').read_text().split()
 def join(paths):
     return '\n'.join(p.read_text() for p in paths)
 # Retain the unedited provider. Include just the UTF-8 functions in the join.
-base=(root/'vendor/base/005/text.lsrk').read_text()
+snapshots=root.parents[1]/'base/snapshot'
+evidence['base']={}
+for path in sorted((root/'vendor/base').rglob('*.lsrk')):
+    data=path.read_bytes()
+    if mode=='mutant' and not snapshots.is_dir():
+        # kmutate copies only this crate. Preserve the published digest there.
+        assert path.name=='text.lsrk' and hashlib.sha256(data).hexdigest()=='dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866'
+        continue
+    versions=sorted(s for s in snapshots.iterdir() if s.is_dir() and s.name.isdigit())
+    matching=[s.name for s in versions if (s/path.name).is_file() and (s/path.name).read_bytes()==data]
+    print('Base',path.name,'matches',matching,flush=True)
+    assert matching and versions[-1].name in matching,path
+    evidence['base'][str(path.relative_to(root))]=matching
+base=(root/'vendor/base/006/text.lsrk').read_text()
 utf8=base[base.index('pub fn base_scalar'):base.index('// Case data')]
 math=(root/'vendor/game/math/scalar.lsrk').read_text()
 scalar=math[:math.index('fn gm_signed')]+math[math.index('pub fn gm_sqrt'):math.index('// Round the magnitude')]

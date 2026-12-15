@@ -6,7 +6,7 @@ fn emit_spec(
     fn emit_all(f: &mut impl FnMut(u32), v: impl IntoIterator<Item = u32>) {
         v.into_iter().for_each(f)
     }
-    emit(collections.len() as u32);
+    emit(u32::try_from(collections.len()).expect("collection ABI range"));
     for c in collections {
         emit_all(
             &mut emit,
@@ -15,8 +15,8 @@ fn emit_spec(
                 c.holding as u32,
                 c.shape,
                 c.version,
-                c.prefix_len as u32,
-                c.fields.len() as u32,
+                u32::try_from(c.prefix_len).expect("collection ABI range"),
+                u32::try_from(c.fields.len()).expect("collection ABI range"),
             ],
         );
         for field in c.fields {
@@ -30,16 +30,16 @@ fn emit_spec(
                 ],
             );
         }
-        emit(c.primary.len() as u32);
+        emit(u32::try_from(c.primary.len()).expect("collection ABI range"));
         c.primary.iter().copied().for_each(&mut emit);
-        emit(c.order.len() as u32);
+        emit(u32::try_from(c.order.len()).expect("collection ABI range"));
         for item in c.order {
             emit_all(&mut emit, [item.field, item.descending.into()]);
         }
     }
-    emit(sources.len() as u32);
+    emit(u32::try_from(sources.len()).expect("collection ABI range"));
     for source in sources {
-        emit_all(&mut emit, [source.id, source.collections.len() as u32]);
+        emit_all(&mut emit, [source.id, u32::try_from(source.collections.len()).expect("collection ABI range")]);
         source.collections.iter().copied().for_each(&mut emit);
     }
 }

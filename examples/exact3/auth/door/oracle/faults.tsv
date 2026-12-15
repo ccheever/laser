@@ -21,3 +21,10 @@ fence.lsrk	reason[1]=epoch	reason[1]=0
 work.lsrk	if width==name.len and grants.eq_at(pos, name)	if width==name.len or grants.eq_at(pos, name)
 refresh.lsrk	if held and (not present or busy)	if held and (not present and busy)
 sign_in.lsrk	if record: return 1	if record: return 2
+door.lsrk	if last==9:	if last==19:
+door.lsrk	stamp[2]=stamp[1]	stamp[2]=value
+refresh.lsrk	if alive and not retiring	if alive or not retiring
+shared.lsrk	if capacity>4294967295 or used>capacity	if capacity>=4294967295 or used>capacity
+headers.lsrk	if current>=4294967295 or minimum>4294967295	if current>4294967295 or minimum>4294967295
+sign_in.lsrk	if state[0]==18446744073709551615: return false	if state[0]>=18446744073709551614: return false
+refresh.lsrk	if state[3]==18446744073709551615: return 4	if state[3]>=18446744073709551614: return 4

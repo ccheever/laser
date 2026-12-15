@@ -1,18 +1,3 @@
-// Ground without a provider has no pending work. The same predicates take
-// the provider's observations when terrain is installed.
-@export_abi
-pub fn ps_ground(invalid, moving: bool) -> bool:
-	return invalid or moving
-
-@export_abi
-pub fn ps_depth(platform: bool, depth: f32) -> f32:
-	if platform: return 0.0
-	return depth
-
-@export_abi
-pub fn ps_persistent(prescribed: bool) -> bool:
-	return not prescribed
-
 @export_abi
 pub fn ps_resolve(low, high, side, local: u32) -> u64:
 	var a=low
@@ -128,3 +113,83 @@ pub fn ps_unique(edit ids: Slice[u32]) -> u32:
 		ids[lo]=id
 		n=n+1
 	return n
+
+// Each row carries the two entity keys of a canonical pair. The same
+// order applies to candidates, prescribed meetings and invalidations.
+fn ps_precedes(rows: Slice[u64], i: u32, low, high: u64) -> bool:
+	return rows[i*2]<low or (rows[i*2]==low and rows[i*2+1]<high)
+
+@export_abi
+pub fn ps_pair_index(rows: Slice[u64], low, high: u64) -> u32:
+	facets fuel
+	var lo: u32=0
+	var hi=rows.len/2
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		if ps_precedes(rows:, i: mid, low:, high:): lo=mid+1
+		else: hi=mid
+	if lo<rows.len/2 and rows[lo*2]==low and rows[lo*2+1]==high: return lo
+	return rows.len/2
+
+// The caller applies these swaps in increasing row order to its opaque
+// payloads. Keys are reordered here, independently of payload width.
+@export_abi
+pub fn ps_pair_swaps(edit rows: Slice[u64], edit swaps: Slice[u32]) -> u32:
+	facets fuel
+	let n=rows.len/2
+	for i in 0..<n:
+		var j=i
+		while j>0 and ps_precedes(rows:, i: j, low: rows[j*2-2], high: rows[j*2-1]):
+			let a=rows[j*2]
+			let b=rows[j*2+1]
+			rows[j*2]=rows[j*2-2]
+			rows[j*2+1]=rows[j*2-1]
+			rows[j*2-2]=a
+			rows[j*2-1]=b
+			j=j-1
+		swaps[i]=j
+	return n
+
+@export_abi
+pub fn ps_reopen(frontier: Slice[u32], before: u32, edit dst: Slice[u32]) -> u32:
+	facets fuel
+	for i in before..<frontier.len: dst[i-before]=frontier[i]
+	return frontier.len-before
+
+@export_abi
+pub fn ps_retire(low_subshape: u32, holds: bool) -> bool:
+	return low_subshape<0xfffffffe and holds
+
+// Path growth requests one retry, consumed before solving again.
+@export_abi
+pub fn ps_retry(edit grew: Slice[u32]) -> bool:
+	let active=grew[0]!=0
+	grew[0]=0
+	return active
+
+@export_abi
+pub fn ps_first(ids: Slice[u32], id: u32) -> u32:
+	facets fuel
+	for i in 0..<ids.len:
+		if ids[i]==id: return i
+	return ids.len
+
+// The first pair of ends is the only published support for a nonempty
+// meeting. Additional pieces remain addressable by subshape.
+@export_abi
+pub fn ps_supports(count: u64, low, high: u32, edit required: Slice[u32]) -> u32:
+	if count==0: return 0
+	required[0]=low
+	required[1]=high
+	return 2
+
+@export_abi
+pub fn ps_polygon(count: u64, low: bool, edit data: Slice[u32]) -> bool:
+	if count>0xffffffff: return false
+	data[0]=as_u32(count)
+	data[1]=0
+	data[2]=1
+	if not low:
+		data[1]=1
+		data[2]=0
+	return true

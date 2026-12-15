@@ -39,7 +39,7 @@ presence bit so even node 0 and the largest u32 remain available.
 | wayland::run | platform boundary | Wayland owns seat, protocol, buffers, file descriptors and poll loop |
 | GTK trial desktop::run, main, session::drive, Input::{Press,Edit,Resize,Close}, Face {id,rect,kind,enabled,name,text,placeholder,secure}, Page {pixels,size,faces,edited,shown} | platform trial | GTK owns widgets, channels and display acknowledgements |
 
-Use the pinned environment and set `RUST_TREE` to the Exact3 checkout.
+Use the pinned environment with the Exact3 reference checkout.
 Run `./check.sh` for checks and `./check.sh bench` for raw pairs.
 The first workload is Held::bit on mixed key codes, alternating order,
 comparing checksums and recording elapsed nanoseconds. No adoption decision
@@ -80,7 +80,7 @@ named in that row. The complete session and platform have no such claim.
   or cancellation on give and drop. It streams the plan wire bytes from
   borrowed nodes and drives a FIFO, including the unlock before wake.
   Rust holds Arc, mutex guards, opaque payloads and the wake closure.
-  The joined build uses base 005 and the unchanged PlanValue, plan_value_tag
+  The joined build uses base 006 and the unchanged PlanValue, plan_value_tag
   and plan_values_wire_tag declarations from the pinned plan snapshot.
 * The BDF build reads through a host request. K parses, indexes and
   formats the glyph table. Cargo invokes the statically linked build
@@ -90,15 +90,33 @@ named in that row. The complete session and platform have no such claim.
 
 ## Reproducing the evidence
 
-The driver needs the environment in [PORTING.md](../../PORTING.md), the
-two pin variables K_PIN and EXACT3_PIN, the pinned Rust toolchain with
-its offline dependencies, Python 3, Clang and Node. The target directory
-must be disposable. The driver resets only its own linux-check copy of
-the host. It never patches the reference or the test files. The default
-check refreshes the evidence without timing. Add the bench argument to
-include timings. The replay argument runs only the saved comparisons
-without the reference sources. The smaller probe argument is for sampling
-mutations. It does not establish a rung.
+Use the environment in [PORTING.md](../../PORTING.md) with the
+compiler pin, Exact3 pin, pinned Rust toolchain, offline Cargo registry,
+Python 3, Clang and Node. The default Rust source is EXACT3_BASE. To
+use another checkout set RUST_TREE. The default target is a newly
+created temporary directory if CARGO_TARGET_DIR is absent.
+
+| Invocation | Work |
+|---|---|
+| `./check.sh` | Compare stock and adapted tests, K replays, negative cases, generated inputs and binding failures |
+| `./check.sh bench` | Also run ten pairs of modifier lookup measurements |
+| `./check.sh standalone` | Build the optimized K library and bindings with Lean, without a Rust checkout |
+| `./check.sh replay` | Run the committed vectors and private tests without a Rust checkout |
+| `./check.sh probe` | Sample the corpus for development |
+
+Before compiling, the driver checks all 17 vendored base sources against
+the snapshot 006 hashes in vendor/SHA256SUMS. In a full checkout it
+also compares the bytes with the published snapshot under base/snapshot.
+It prints the matching snapshot for each file.
+
+The driver refreshes a disposable Rust workspace in
+`$CARGO_TARGET_DIR/linux-check/tree`. It prints the location of the new
+`linux-check/evidence.json` and puts benchmark samples in
+`linux-check/oracle/bench.txt`. The copies checked into this directory
+are publication snapshots. A run leaves them and all other sources
+unchanged. The math harness compares NaNs by class and all other
+results by bits, including signed zero. Wire encoding preserves the
+original number bits, including NaN payloads.
 
 The source order lives in oracle/check.py. It joins the records before
 their consumers, removes the redundant fields import in base number and
@@ -117,8 +135,8 @@ for results, timeouts, counterexamples and limits. The intentionally
 rejected inputs under repro/ are separate from the library and tests.
 
 Scaffolding is excluded from the port count. The eight handwritten
-adapter modules contain 750 lines. The installer adds 345 and the
-Cargo file driver adds 49. The rest of the harness, including check.sh,
-the generated-input driver, mutation probes and K checks, contains 2,306
+adapter modules contain 779 lines. The installer adds 355 and the
+Cargo file driver adds 52. The rest of the harness, including check.sh,
+the generated-input driver, mutation probes and K checks, contains 2,804
 lines. These are wc -l counts excluding vectors, results, raw timings,
 vendored sources, reproducers and generated bindings.

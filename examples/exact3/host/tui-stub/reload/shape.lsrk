@@ -1,0 +1,77 @@
+// The first 14 codes are VM dispatch opcodes. The rest select fields of
+// the borrowed Rust values. Order is observable through Object.keys.
+// For each object, capacity is also the number of candidate requests.
+const TUI_API_FIELDS: Slice[u8]=b"\x0f\x10\x01\x02\x03\x04\x05\x06\x0c\x07\x08\x0d\x0e"
+const TUI_STATUS_FIELDS: Slice[u8]=b"\x0f\x10\x11\x12\x13\x14\x15\x16\x17\x18"
+const TUI_DIAG_FIELDS: Slice[u8]=b"\x19\x1a\x1b\x1c\x1d\x1e"
+const TUI_RESULT_FIELDS: Slice[u8]=b"\x1f\x10\x20\x21\x22\x23\x24"
+const TUI_METRIC_FIELDS: Slice[u8]=b"\x25\x26\x10\x27\x18"
+
+@export_abi
+pub fn tui_capacity(kind: u32) -> u32:
+	if kind==0: return TUI_API_FIELDS.len
+	if kind==1: return TUI_STATUS_FIELDS.len
+	if kind==2: return TUI_DIAG_FIELDS.len
+	if kind==3: return TUI_RESULT_FIELDS.len
+	if kind==4: return TUI_METRIC_FIELDS.len
+	return 0
+
+fn tui_field(code: u32, name: Slice[u8], edit dst: Slice[u8]) -> u64:
+	facets fuel
+	if dst.len<name.len: return 0xffffffffffffffff
+	for i in 0..<name.len: dst[i]=name[i]
+	return (as_u64(code)<<32)|as_u64(name.len)
+
+// High word selects the operand. The low word counts the name bytes.
+// Zero skips a missing optional field. Refuse an invalid cursor or short
+// loan before publishing any part of the name.
+@export_abi
+pub fn tui_shape(kind, mask, cursor: u32, edit dst: Slice[u8]) -> u64:
+	facets fuel
+	if cursor>=tui_capacity(kind): return 0xffffffffffffffff
+	var code: u32=0
+	if kind==0: code=as_u32(TUI_API_FIELDS[cursor])
+	if kind==1: code=as_u32(TUI_STATUS_FIELDS[cursor])
+	if kind==2:
+		if cursor<3 and (mask&(1<<cursor))==0: return 0
+		if cursor==5 and (mask&8)==0: return 0
+		code=as_u32(TUI_DIAG_FIELDS[cursor])
+	if kind==3: code=as_u32(TUI_RESULT_FIELDS[cursor])
+	if kind==4: code=as_u32(TUI_METRIC_FIELDS[cursor])
+	if code==1: return tui_field(code:, name: b"state", edit dst:)
+	if code==2: return tui_field(code:, name: b"onCommit", edit dst:)
+	if code==3: return tui_field(code:, name: b"dispose", edit dst:)
+	if code==4: return tui_field(code:, name: b"status", edit dst:)
+	if code==5: return tui_field(code:, name: b"onStatus", edit dst:)
+	if code==6: return tui_field(code:, name: b"setAutoReload", edit dst:)
+	if code==7: return tui_field(code:, name: b"apply", edit dst:)
+	if code==8: return tui_field(code:, name: b"rollback", edit dst:)
+	if code==12: return tui_field(code:, name: b"setOverlay", edit dst:)
+	if code==13: return tui_field(code:, name: b"kernels", edit dst:)
+	if code==14: return tui_field(code:, name: b"resetKernel", edit dst:)
+	if code==15: return tui_field(code:, name: b"enabled", edit dst:)
+	if code==16: return tui_field(code:, name: b"generation", edit dst:)
+	if code==17: return tui_field(code:, name: b"autoReload", edit dst:)
+	if code==18: return tui_field(code:, name: b"overlay", edit dst:)
+	if code==19: return tui_field(code:, name: b"phase", edit dst:)
+	if code==20: return tui_field(code:, name: b"pendingContract", edit dst:)
+	if code==21: return tui_field(code:, name: b"pendingTs", edit dst:)
+	if code==22: return tui_field(code:, name: b"canRollback", edit dst:)
+	if code==23: return tui_field(code:, name: b"reloadsInVm", edit dst:)
+	if code==24: return tui_field(code:, name: b"lastError", edit dst:)
+	if code==25: return tui_field(code:, name: b"file", edit dst:)
+	if code==26: return tui_field(code:, name: b"line", edit dst:)
+	if code==27: return tui_field(code:, name: b"column", edit dst:)
+	if code==28: return tui_field(code:, name: b"id", edit dst:)
+	if code==29: return tui_field(code:, name: b"message", edit dst:)
+	if code==30: return tui_field(code:, name: b"fix", edit dst:)
+	if code==31: return tui_field(code:, name: b"ok", edit dst:)
+	if code==32: return tui_field(code:, name: b"rolledBack", edit dst:)
+	if code==33: return tui_field(code:, name: b"resetSlots", edit dst:)
+	if code==34: return tui_field(code:, name: b"routeReset", edit dst:)
+	if code==35: return tui_field(code:, name: b"durationMs", edit dst:)
+	if code==36: return tui_field(code:, name: b"diagnostics", edit dst:)
+	if code==37: return tui_field(code:, name: b"name", edit dst:)
+	if code==38: return tui_field(code:, name: b"mode", edit dst:)
+	if code==39: return tui_field(code:, name: b"lastMs", edit dst:)
+	return 0xffffffffffffffff

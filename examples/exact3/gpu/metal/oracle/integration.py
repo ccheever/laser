@@ -4,6 +4,18 @@ import re
 import shutil
 
 
+def adapters():
+    import importlib.util
+    from join import groups
+    for row, folder in groups():
+        module = folder / "oracle/overlay.py"
+        if module.is_file():
+            spec = importlib.util.spec_from_file_location("gm_"+folder.name+"_overlay",module)
+            adapter = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(adapter)
+            yield adapter
+
+
 def overlay(tree, modules):
     metal = tree / "metal"
     for path in Path("oracle/adapter").glob("*.rs"):
@@ -24,6 +36,8 @@ def overlay(tree, modules):
             dst.write_text(dst.read_text().split("fn object(")[0] + path.read_text())
         else:
             shutil.copyfile(path, dst)
+    for group in adapters():
+        group.overlay(tree)
     link(tree,modules)
 
 
@@ -112,6 +126,9 @@ def bypass(tree, cargo, run):
         log = run(cargo(tree, "--test", "indexed_indirect", name), "bypass-probe.log",
                   expected_failure=True)
         assert name+" ... FAILED" in log and "Metal timestamp counter set unavailable" in log
-        return names + [name, "probe: " + name]
+        names.extend([name, "probe: " + name])
     finally:
         host.write_text(src)
+    for group in adapters():
+        names.extend(group.bypass(tree, cargo, run))
+    return names

@@ -157,12 +157,14 @@ fn projection_data() {
     std::fs::write("projection.bin", out).unwrap();
 }
 include!("live.rs");
+include!("poses.rs");
 fn main() {
     if let Some(path) = std::env::args().nth(1) {
         return live(&path);
     }
     projection_data();
     grid_data();
+    pose_data();
 }
 
 // The transport records the bytes requested by Grid, before any device

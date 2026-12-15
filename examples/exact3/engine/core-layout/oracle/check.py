@@ -65,6 +65,9 @@ assert out.returncode and "LSR0102" in out.stdout+out.stderr
 commands[rung].append("laser check undeclared.lsrk (expect LSR0102)")
 compiler = dict(environment=env["K_PIN"], sha256=hashlib.sha256(Path(shutil.which(laser)).read_bytes()).hexdigest())
 rustc = run("rustc","--version").strip()
+dependency_check=run("python3","repro/check.py",cwd=root)
+(work/"dependencies.log").write_text(dependency_check)
+
 proof = {}
 for target in ("native64", "wasm32"):
     output = run(laser,"verify","cl.lsrk","--target="+target,"--lean")
@@ -136,7 +139,7 @@ from compare import compare
 compare("".join(line for line in committed.splitlines(True) if native_row(line)),vectors)
 native_rows=len(vectors.splitlines())
 (work/"bridge.json").unlink(missing_ok=True)
-run(sys.executable,"oracle/integrate.py","bridge",cwd=root)
+run("python3","oracle/integrate.py","bridge",cwd=root)
 bridge=json.loads((work/"bridge.json").read_text())
 assert bridge["compared"]==native_rows
 vectors=committed
@@ -187,7 +190,7 @@ for line in (root/"oracle/mutations.txt").read_text().splitlines():
 del tests["elapsed_ms"]
 result=dict(rust=env["EXACT3_PIN"],laser=env["K_PIN"],compiler=compiler,rustc=rustc,host=platform.platform(),
             k_sha256=hashlib.sha256(production.encode()).hexdigest(),
-            rungs={"1":dict(commands=commands["1"],lean=proof),
+            rungs={"1":dict(commands=commands["1"],lean=proof,dependencies=dependency_check.splitlines()),
                    "2":dict(commands=dict(collections.Counter(commands["2"])),vectors=counts,native_rows=native_rows,tests=tests,
                             wasm=wasm,generated=generated,adapter=bridge,replay_sha256=hashlib.sha256(suite.encode()).hexdigest(),
                             rejected_mutations=list(mutations)),

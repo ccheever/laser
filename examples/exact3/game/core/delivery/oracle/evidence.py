@@ -55,18 +55,20 @@ for row in rows:
 base = json.loads(read(core / 'evidence.json'))
 assert read('rust-version') == read('adapter-version')
 assert read('rust-version').startswith('rustc 1.100.1 ')
-probe = read('probe.log').splitlines()
-assert probe[0] == 'matched runtime name'
-assert all(line == 'matched message and cue' for line in probe[1:]) and len(probe)>1
+probe = re.fullmatch(r'(\d+) public runtime comparisons passed', read('probe.log'))
+assert probe and int(probe[1]) > 1
 skips = json.loads(read('skip.json'))
 assert skips and len(skips)==len(set(skips))
+controls = json.loads(read('directions.json'))
+assert set(controls) <= set(skips)
+assert sorted(controls.values()) == ['compress'] * 2 + ['decompress'] * 3
 seed, *samples = read('grammar.log').splitlines()
 grammar = {}
 for line in samples:
     name, good, bad = line.split()
     assert min(int(good), int(bad)) > 0 and int(good)+int(bad) >= 1_000_000
     grammar[name] = dict(accepted=int(good), refused=int(bad))
-assert set(grammar) == {'lz','open_message','open_cue','message_value','cue_value','name','name_words'}
+assert set(grammar) == {'lz','open_message','open_cue','message_value','cue_value','name','name_words','message_read','cue_read'}
 assert seed.startswith('seed ')
 base_wasm = int(re.fullmatch(r'(\d+) passed', read('blocks.log').splitlines()[-1])[1])
 assert base_wasm > 0 and base_wasm < parity('garden.log')
@@ -126,7 +128,7 @@ receipt = {
             fixture_tests=rust('stock.log'), folds=fixtures, fold_sha256=sha('folds.bin'),
             wasm=wasm, mutations_rejected=mutations, mutations_survived=0),
         '3': dict(commands=[
-            'bash oracle/adapter/test.sh $out',
+            'bash oracle/adapter/test.sh $out', 'bash oracle/adapter/directions.sh $out',
             'cargo build --offline --locked -p exact-game-data',
             'RUSTC_BOOTSTRAP=gc_names rustc --edition 2021 --crate-name gc_names --crate-type rlib oracle/adapter/names.rs (adapter only)',
             'cargo test --offline --locked -p exact-game-core',
@@ -135,7 +137,8 @@ receipt = {
             'cargo run --offline --locked -p exact-game-core --example gc_delivery_probe',
             'python3 oracle/adapter/skip.py $out $probe',
             'diff -qr stock-trace integrated-trace'],
-            public_comparisons=1+2*(len(probe)-1), skipped_calls_rejected=skips,
+            public_comparisons=int(probe[1]), skipped_calls_rejected=skips,
+            one_sided_rust_controls=controls,
             files=[r['rust_path'] for r in rows if int(r['rung']) >= 3],
             core=rust('exact-game-core.log'), dependent='exact-game-drift',
             dependent_tests=rust('exact-game-drift.log'), assigned=rust('integrated.log'),

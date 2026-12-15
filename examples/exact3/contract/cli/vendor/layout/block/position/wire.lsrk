@@ -1,0 +1,37 @@
+// Public wire for stepping the enclosing frame's exclusive position loan.
+@export_abi
+pub fn lb_position_call(row: Slice[u8],edit dst: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if row.len<4 or dst.len!=32: return false
+	for j in 0..<32: dst[j]=0
+	let op=lb_pw(row:,i: 0)
+	if op==5 or op==6:
+		if row.len<260: return false
+		if op==5:
+			let _=lb_position_step(row:,edit dst:)
+		else:
+			let _=lb_publish(row:,edit dst:)
+		return true
+	if op==7:
+		if row.len<148: return false
+		let _=lb_place_positioned(row:,edit dst:)
+		return true
+	if op==8:
+		if row.len!=72: return false
+		let _=lb_p_intrinsic(row:,edit dst:)
+		return true
+	if op==4:
+		if row.len<284: return false
+		let _=lb_seeded_static_entry(row:,e: lb_p_entry(row),edit dst:)
+		return true
+	if row.len<712 or op>3: return false
+	let style=lb_wire_style(row.tail(284))
+	let entry=lb_p_entry(row)
+	if op==0:
+		let diagnostic=lb_positioned_box_new_with_clearance(row:,s: style,flow: entry,edit dst:)
+		if diagnostic!=0:
+			for j in 0..<32: dst[j]=0
+			dst[0]=diagnostic
+	else:
+		let _=lb_positioned_box_step(row:,op:,s: style,e: entry,edit dst:)
+	return true

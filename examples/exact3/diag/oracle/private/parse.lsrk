@@ -1,6 +1,17 @@
 pub fn test_dg_numeric_limits() -> bool:
 	facets no_gc, fuel
 	var p=dg_state()
+	if dg_integer(edit p:, s: b"-9223372036854775808", json: false)!=9223372036854775808 or p.err!=0: return false
+	p=dg_state()
+	if dg_integer(edit p:, s: b"0o17", json: false)!=15 or p.i!=4: return false
+	p=dg_state()
+	if dg_integer(edit p:, s: b"1_2", json: false)!=12 or p.i!=3: return false
+	p=dg_state()
+	let bad=dg_integer(edit p:, s: b"1__2", json: false)
+	if p.err==0: return false
+	p=dg_state()
+	if dg_integer(edit p:, s: b"1_2", json: true)!=1 or p.i!=1: return false
+	p=dg_state()
 	if dg_eat(edit p:, s: b"", x: 1): return false
 	if dg_integer(edit p:, s: b"18446744073709551615", json: true)!=~as_u64(0) or p.err!=0: return false
 	p=dg_state()

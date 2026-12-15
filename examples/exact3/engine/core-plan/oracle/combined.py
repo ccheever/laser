@@ -22,6 +22,21 @@ TARGET.mkdir(parents=True, exist_ok=True)
 LASER = os.environ["LASER"]
 
 
+def evidence_text(data, work):
+    # A group's compiler diagnostics can include its scratch build
+    # script directory, including paths under the unexpanded symlink.
+    text = json.dumps(data, indent=2)
+    roots = {str(work): "$BUILD", str(TARGET): "$CARGO_TARGET_DIR",
+             os.environ["CARGO_TARGET_DIR"]: "$CARGO_TARGET_DIR",
+             str(ROOT): "$PORT", LASER: "$LASER"}
+    if os.environ.get("RUST_TREE"):
+        rust = Path(os.environ["RUST_TREE"])
+        roots.update({str(rust): "$RUST_TREE", str(rust.resolve()): "$RUST_TREE"})
+    for path in sorted(roots, key=len, reverse=True):
+        text = text.replace(json.dumps(path)[1:-1], roots[path])
+    return text + "\n"
+
+
 def groups():
     with Path("GROUPS.tsv").open() as stream:
         table = csv.DictReader(stream, delimiter="\t")
@@ -74,6 +89,20 @@ def provider(path, names):
     return str(source), "\n".join(selected)
 
 
+def schema_projection(path, text):
+    """Elide only whole, identical declarations shared by standalone projections."""
+    for name in ("SC_NONE", "sc_flag"):
+        expected = provider("kernel/schema/common", name)[1].rstrip()
+        pattern = rf"^(?:pub )?(?:const|fn) {name}\b[^\n]*(?:\n[ \t]+[^\n]*)*"
+        matches = list(re.finditer(pattern, text, re.M))
+        if not matches:
+            continue
+        if len(matches) != 1 or matches[0][0] != expected:
+            raise ValueError(f"{path}: schema disagrees on {name}")
+        text = text[:matches[0].start()] + text[matches[0].end():]
+    return text
+
+
 def joined(landed):
     # The index join supplies types once plus the base UTF-8 functions.
     fragments = [("index", join())]
@@ -81,6 +110,9 @@ def joined(landed):
         sys.path.insert(0, str(Path.cwd()))
         from session.oracle.source import evaluator
         fragments.append(("vendor/engine/core-eval", evaluator()))
+    if "session" in landed:
+        from session.oracle.source import region_handler
+        fragments.append(("vendor/engine/core-regions/mounted.lsrk", region_handler()))
     if "clocks" in landed:
         for rel in ("base/005/libm/integral", "base/005/libm/remainder",
                     "num/records", "num/writer", "num/date"):
@@ -101,6 +133,8 @@ def joined(landed):
             text = path.read_text()
             if path.name == "types.lsrk" and text == Path("types.lsrk").read_text():
                 continue
+            if group in {"sites", "native"} and path.parts[1] == "vendor":
+                text = schema_projection(path, text)
             lines = []
             for line in text.splitlines():
                 match = re.fullmatch(r'from "[^"]+" import ([\w, ]+)', line)
@@ -134,6 +168,28 @@ def joined(landed):
     return body, owners, spans
 
 
+def mutation_totals(faults):
+    """Some groups emit one record per sample, others one per mutant."""
+    tried = refused = 0
+    batches = []
+    for row in faults:
+        count = row.get("tried", 1)
+        result = row.get("mutation_refused", row.get("refused", False))
+        if type(count) is not int or count < 0 or not isinstance(result, int) or not 0 <= result <= count:
+            raise ValueError("invalid mutation totals")
+        if "tried" in row:
+            if type(result) is not int:
+                raise ValueError("expected mutation refusal count")
+            batches.append({k: row[k] for k in ("mutation", "tried", "refused", "survivors",
+                            "all_survivors_explained") if k in row})
+        tried += count
+        refused += int(result)
+    totals = dict(mutations=tried, refused=refused)
+    if batches:
+        totals["mutation_batches"] = batches
+    return totals
+
+
 def execute(log, label, command, cwd, **details):
     env = dict(os.environ, CARGO_NET_OFFLINE="true", PYTHONDONTWRITEBYTECODE="1")
     if label.endswith("/check.sh"):
@@ -144,6 +200,12 @@ def execute(log, label, command, cwd, **details):
     if group:
         # Only the disposable replica may lose its previous evidence.
         assert cwd.is_relative_to(Path(env["TMPDIR"]) / "port")
+        # Groups patch different workspaces with the same package names.
+        # A target from another copy can select a stale build script or
+        # replace an rlib while rustdoc is still reading its dependencies.
+        target = Path(env["TMPDIR"]) / "cargo" / label.split("/")[0]
+        target.mkdir(parents=True, exist_ok=True)
+        env["CARGO_TARGET_DIR"] = str(target)
         proof.unlink(missing_ok=True)
         print("Running", label, flush=True)
     with logfile.open("wb") as stream:
@@ -174,10 +236,12 @@ def execute(log, label, command, cwd, **details):
             item.update(
                 verified=[t for t in rungs.get("1", []) if "lean_approved" in t or "approved" in t],
                 replays=[t for t in positive if "passed" in t or "vectors" in t],
-                mutations=len(faults),
-                refused=sum(bool(t.get("mutation_refused", t.get("refused"))) for t in faults),
                 integration=rungs.get("3", []),
             )
+            try:
+                item.update(mutation_totals(faults))
+            except ValueError as err:
+                item.update(exit=proc.returncode or 1, failure=str(err))
             if "failure" in data:
                 item["failure"] = str(data["failure"]).replace(os.environ["CARGO_TARGET_DIR"], "$CARGO_TARGET_DIR").replace(str(TARGET), "$CARGO_TARGET_DIR")[:240]
         if proc.returncode:
@@ -189,7 +253,7 @@ def execute(log, label, command, cwd, **details):
         if proc.returncode and not item.get("integration"):
             print(output[-1800:], flush=True)
         return
-    match = re.search(r"(\d+)/(\d+) sites Lean-certified|LEAN (\d+)/(\d+)", output)
+    match = re.search(r"(\d+)/(\d+) (?:sites Lean-certified|CheckIr sites approved by Lean)|LEAN (\d+)/(\d+)", output)
     if match:
         good, total = [int(x) for x in match.groups() if x]
         item.update(lean_approved=good, lean_residual=total-good)
@@ -219,6 +283,13 @@ def build(records, work, landed):
             groups=landed, sha256=hashlib.sha256(body.encode()).hexdigest())
     execute(records, "library", [LASER, "build", "joined.lsrk", "--release", "--lean",
             "--emit-abi", "lib", "--static-lib", "lib/libplan.a"], work)
+    # Compile the actual static-site provider separately. Its public gen
+    # arguments are accepted by the standalone Rust 2021 adapter.
+    import regions
+    (work / "regions.lsrk").write_text(regions.source())
+    execute(records, "regions", [LASER, "build", "regions.lsrk", "--release", "--lean",
+            "--symbol-prefix", "cpr_", "--emit-abi", "regions_abi", "--static-lib",
+            "regions_abi/libregions.a"], work)
     for i, (path, name, text) in enumerate(owners):
         src, abi = f"joined_{i}.lsrk", f"abi_{i}"
         (work / src).write_text(body + "\n" + text)
@@ -227,9 +298,9 @@ def build(records, work, landed):
                 work, source=path)
     # Force every object into a single link. Archive builds alone cannot
     # detect duplicate symbols between two standalone native owners.
-    if all(r["exit"] == 0 for r in records if "source" in r or r["step"] == "library"):
+    if all(r["exit"] == 0 for r in records if "source" in r or r["step"] in ("library", "regions")):
         (work / "link.c").write_text("int main(void) { return 0; }\n")
-        libs = ["lib/libplan.a"] + [f"abi_{i}/lib{name}.a" for i, (_, name, _) in enumerate(owners)]
+        libs = ["lib/libplan.a", "regions_abi/libregions.a"] + [f"abi_{i}/lib{name}.a" for i, (_, name, _) in enumerate(owners)]
         if sys.platform == "darwin":
             link = ["-Wl,-all_load", *libs]
         else:
@@ -278,7 +349,7 @@ def main():
     finally:
         os.chdir(ROOT)
         output = "joined-evidence.json" if args else "combined-evidence.json"
-        Path(output).write_text(json.dumps(report, indent=2) + "\n")
+        Path(output).write_text(evidence_text(report, work))
         if not args and checks:
             # Preserve the original index evidence and its failures. Include
             # the session replay and joined checks in the crate-level proof.
@@ -289,7 +360,7 @@ def main():
                 index = {k: v for k, v in report.items() if k != "checks"}
                 index.update(rungs={}, failure=checks[0]["failure"])
             index["combined"] = report
-            top.write_text(json.dumps(index, indent=2) + "\n")
+            top.write_text(evidence_text(index, work))
         if "failure" in report or any(r["exit"] for r in checks):
             print("Logs and joined sources retained at", work)
         else:

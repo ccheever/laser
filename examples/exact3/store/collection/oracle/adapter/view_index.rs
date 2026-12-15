@@ -37,7 +37,7 @@ impl<T> Index<T> {
                 &mut self.data,
                 key,
                 mode,
-                self.values.len() as u32,
+                u32::try_from(self.values.len()).expect("collection ABI range"),
             )
             .unwrap()
             {

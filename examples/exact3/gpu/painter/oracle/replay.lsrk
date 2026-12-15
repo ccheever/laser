@@ -19,6 +19,43 @@ fn gp_replay(mode: u32,src: Slice[u32],credit,left: u64,answer: Slice[u8],refuse
 		dst[0]=f32_to_bits(gp_ramp(a: u,b: v,pixel: 0))
 		dst[1]=f32_to_bits(gp_partial(sign:,u:,v:,x: 0))
 		size=2
+	if mode==19:
+		var count: u64=0
+		let ok=gp_blur_samples(src: src.tail(3),sigma: f32_from_bits(src[2]),w: src[0],h: src[1],edit count:)
+		return ok!=refused and (refused or count==left)
+	if mode==20:
+		size=gp_stroke(src:,edit credit: remaining.as_mut_slice(),edit dst: dst.as_mut_slice())
+	if mode==21:
+		var initial: FixedArray[u32,1]=fixed_new()
+		size=gp_push_clip(current: initial.as_slice(),src:,rule: 0,w: 4,h: 4,debug: false,edit dst: dst.as_mut_slice())
+	if mode==22:
+		var weights: FixedArray[u32,36]=fixed_new()
+		let radius=gp_gaussian_weights(sigma: f32_from_bits(src[0]),edit dst: weights.as_mut_slice())
+		if radius!=answer.read_u32_le(0): return false
+		for i in 0..<36:
+			if weights[i]!=answer.read_u32_le(i*4+4): return false
+		return true
+	if mode==23:
+		if not gp_map_point(matrix: src.take(6),x: src[6],y: src[7],edit dst: dst.as_mut_slice().tail_mut(32766)): return false
+		return dst[32766]==answer.read_u32_le(0) and dst[32767]==answer.read_u32_le(4)
+	if mode==24:
+		size=gp_device_points(matrix: src.take(6),src: src.tail(6),edit dst: dst.as_mut_slice())
+	if mode==25:
+		var line: FixedArray[u32,2]=fixed_new()
+		var steps: u64=0
+		for i in 0..<4:
+			dst[i]=src[i]
+		if not gp_box_pass(edit pixels: dst.as_mut_slice(),edit line: line.as_mut_slice(),base: 1,stride: 2,left: 1,right: 0,debug: false,edit steps:): return false
+		if steps!=left: return false
+		size=4
+	if mode==26:
+		let next=gp_lookup_step(lo: 0,hi: 1,x: src[0],y: src[1],sx: src[2],sy: src[3],width: src[4])
+		var bytes: FixedArray[u8,2]=fixed_new()
+		bytes[0]=as_u8(src[5])
+		bytes[1]=as_u8(src[6])
+		dst[0]=0
+		if (next>>32)==0: dst[0]=as_u32(gp_lookup_byte(x: src[0],y: src[1],sx: src[2],sy: src[3],bytes: bytes.as_slice()))
+		size=1
 	if mode==16:
 		var keys: FixedArray[u32,16]=fixed_new()
 		var pt: FixedArray[u32,2]=fixed_new()

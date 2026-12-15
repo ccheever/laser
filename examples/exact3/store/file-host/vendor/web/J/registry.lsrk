@@ -1,0 +1,52 @@
+// Stage descriptors stay private until the host returns identities.
+// The array has one number and kind pair for each requested spare.
+@export_abi
+pub fn sw_stage_requests(plan: Slice[u32], edit wanted: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if plan.len!=10 or plan[1]>8 or wanted.len<plan[1]*2 or plan[1]>plan[0]: return SW_NONE
+	let first=plan[0]-plan[1]
+	for i in 0..<plan[1]:
+		wanted[2*i]=first+i
+		wanted[2*i+1]=0
+		if plan[i+2]>=6: wanted[2*i+1]=1
+	return plan[1]
+
+// Counts are creations, stagings, first uses and four stream totals.
+@export_abi
+pub fn sw_stage_charges(plan: Slice[u32], installed: u32, edit counts: Slice[u64]) -> u64:
+	facets no_gc, fuel
+	if counts.len!=7 or plan.len!=10 or installed>8 or installed>plan[1]: return 0
+	counts[1]+=1
+	for i in 0..<installed:
+		let stream=plan[2+i]/2
+		if stream>=4: return 0
+		counts[0]+=1
+		counts[3+stream]+=1
+	return as_u64(SW_RUN_HEADER)
+
+// File projection is number, identity, header end, references, value flag.
+@export_abi
+pub fn sw_stage_first(edit slots: Slice[u64], number, stream: u32, edit counts: Slice[u64], edit file: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if slots.len!=6 or counts.len!=7 or file.len!=5 or stream>=4: return false
+	var id: FixedArray[u64,1]=fixed_new()
+	if not sw_spare_take(edit slots:, number:, edit id: id.as_mut_slice()): return false
+	file[0]=as_u64(number)
+	file[1]=id[0]
+	file[2]=as_u64(SW_RUN_HEADER)
+	file[3]=0
+	file[4]=0
+	if stream==3: file[4]=1
+	counts[2]+=1
+	return true
+
+@export_abi
+pub fn sw_native_full(available: bool, rows, limit: u32) -> bool:
+	return available and rows>=limit
+
+// A missing number is outside u32, preserving a staged u32::MAX.
+@export_abi
+pub fn sw_stage_number(slots: Slice[u64], index: u32) -> u64:
+	facets no_gc, fuel
+	if slots.len!=6 or index>=2 or slots[3*index]==0: return SW_LIMIT
+	return slots[3*index+1]

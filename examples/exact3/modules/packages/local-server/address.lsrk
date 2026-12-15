@@ -18,7 +18,7 @@ fn ls_alnum(c: u8) -> bool:
 pub fn ls_pipe(s: Slice[u8]) -> u32:
 	facets fuel
 	let prefix=b"\x5c\x5c.\x5cpipe\x5cexact-"
-	if s.len<prefix.len or not s.eq_at(0,prefix): return 1
+	if s.len<prefix.len or base_compare(a: s.take(prefix.len), b: prefix)!=0: return 1
 	let name=s.tail(prefix.len)
 	if name.len==0 or name.len>128: return 2
 	var dot=false

@@ -20,11 +20,11 @@ Session owns the Reader. Its slot is private to the producer.
 
 ## Reproduction
 
-The recorded run used Laser `378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe`,
+The recorded run used Laser `2f0700f0c59dbe568fb89bcc0548a577065dcede`,
 Exact3 `fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f` and
 `rustc 1.100.1 (20ddd0171 2026-11-25)`.
 
-Scaffolding has 545 harness lines (check.sh, Python, JS, Rust
+Scaffolding has 602 harness lines (check.sh, Python, JS, Rust
 observers, benchmark and K test helpers) and 173 Rust adapter lines.
 The vector transcript, vendor code, generated bindings and data files are
 excluded from both counts. None of the scaffolding counts as ported code.
@@ -44,7 +44,12 @@ answers with oracle/vectors.txt, runs laser test and Node, checks the
 faults in oracle/mutations.tsv and tests a temporary Cargo overlay.
 A separate diagnostic build traces function entries in the generated C
 during the replay. It observed all 13 local K implementation functions.
-The Rust overlay uses the original uninstrumented library. Floating point
+The Rust overlay uses the original uninstrumented library. The vector
+observers separately record successful calls in scratch bindings. Every
+entry listed in oracle/config.json must be reached. A second run per
+entry returns a default before calling K. The check rejects missing calls
+even if the returned bytes happen to match. See `adapter_controls` in
+evidence.json for each outcome. Floating point
 results compare NaNs by class and all other values by bits, including
 signed zeros. Packed data keeps its original bytes.
 

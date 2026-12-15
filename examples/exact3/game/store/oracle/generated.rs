@@ -121,6 +121,8 @@ fn main() {
     let (mut entities, mut tables, mut entity_ok, mut table_ok) = (0, 0, 0, 0);
     let mut bytes_seed = Stream(SEED ^ 0x1193_0003);
     let (mut messages, mut receipts, mut byte_cases) = (0, 0, 0);
+    let mut pair = [Writer::new(), Writer::new()];
+    let mut differences = 0;
     for case in 0..n {
         let state = random.0;
         let offset = (random.next() % 8) as usize;
@@ -229,11 +231,46 @@ fn main() {
         let (text, receipt) = bytes::compare(case, &mut bytes_seed, &bytes);
         messages += u32::from(text);
         receipts += u32::from(receipt);
+        // Independent of the table's result. Include missing zero-size
+        // values and mutate either end of otherwise identical byte strings.
+        let both = [true, true];
+        let present = match case % 10 {
+            0 => [false, false],
+            1 => [false, true],
+            2 => [true, false],
+            _ => both,
+        };
+        for (side, w) in pair.iter_mut().enumerate() {
+            w.clear();
+            if present[side] && case % 10 > 2 {
+                w.raw(&bytes);
+            }
+        }
+        match case % 10 {
+            3 => pair[0].u8(case as u8),
+            4 => pair[1].u8(case as u8),
+            5 | 6 if !bytes.is_empty() => {
+                let at = if case % 10 == 5 { 0 } else { bytes.len() - 1 };
+                pair[1].clear();
+                pair[1].raw(&bytes[..at]);
+                pair[1].u8(bytes[at] ^ 1);
+                pair[1].raw(&bytes[at + 1..]);
+            }
+            _ => {}
+        }
+        let (a, b) = (pair[0].as_bytes(), pair[1].as_bytes());
+        let actual = k::gs_paged_different(a, b, present[0], present[1]).unwrap();
+        assert_eq!(
+            stock_diff(&pair, present),
+            actual,
+            "Paged case={case} state={state} present={present:?} a={a:?} b={b:?}"
+        );
+        differences += u32::from(actual);
         byte_cases += 1;
         tables += 1;
         table_ok += u32::from(lhs.1.is_ok());
     }
     println!(
-        "{SEED},{entities},{entity_ok},{tables},{table_ok},{byte_cases},{messages},{receipts}"
+        "{SEED},{entities},{entity_ok},{tables},{table_ok},{byte_cases},{messages},{receipts},{differences}"
     );
 }

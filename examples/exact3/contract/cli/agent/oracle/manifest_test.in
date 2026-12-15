@@ -1,0 +1,49 @@
+from "routes.lsrk" import cli_manifest_start
+from "agent_manifest.lsrk" import cli_prepare_face, cli_append_tool, cli_manifest_finish
+from "values.lsrk" import cli_canonical
+
+fn cli_manifest_case(packed, text, app, r, q, m, columns: Slice[u8], success: bool, answer: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var words: FixedArray[u32, 1024]=fixed_new()
+	var route_words: FixedArray[u32, 128]=fixed_new()
+	var query_words: FixedArray[u32, 64]=fixed_new()
+	var max_words: FixedArray[u32, 128]=fixed_new()
+	let pn=cli_unpack_words(raw: packed, edit words: words.as_mut_slice())
+	let rn=cli_unpack_words(raw: r, edit words: route_words.as_mut_slice())
+	let qn=cli_unpack_words(raw: q, edit words: query_words.as_mut_slice())
+	let mn=cli_unpack_words(raw: m, edit words: max_words.as_mut_slice())
+	let plan=words.as_slice().take(pn)
+	let routes=route_words.as_slice().take(rn)
+	let queries=query_words.as_slice().take(qn)
+	let maxima=max_words.as_slice().take(mn)
+	var rows: FixedArray[u32, 6144]=fixed_new()
+	var buf: FixedArray[u8, 12288]=fixed_new()
+	var work: FixedArray[u32, 1024]=fixed_new()
+	var frames: FixedArray[u32, 4096]=fixed_new()
+	var tmp: FixedArray[u8, 16384]=fixed_new()
+	var used: FixedArray[u32, 5]=fixed_new()
+	let nt=cli_manifest_start(plan:, text:, app:, routes:, queries:, maxima:, edit work: work.as_mut_slice(), edit frames: frames.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit used: used.as_mut_slice(), edit rows: rows.as_mut_slice(), edit buf: buf.as_mut_slice())
+	if nt<0: return false
+	var scan: FixedArray[u8, 4096]=fixed_new()
+	if columns.len>scan.len: return false
+	for i in 0..<columns.len:
+		scan[i]=columns[i]
+	var face: FixedArray[u32, 512]=fixed_new()
+	var data: FixedArray[u8, 1024]=fixed_new()
+	var meta: FixedArray[u32, 2]=fixed_new()
+	var sig: FixedArray[u32, 512]=fixed_new()
+	var fields: FixedArray[u8, 2048]=fixed_new()
+	var order: FixedArray[u32, 1024]=fixed_new()
+	var digest: FixedArray[u8, 64]=fixed_new()
+	var err: FixedArray[u8, 1024]=fixed_new()
+	for i in 0..<as_u32(nt):
+		if i!=used[4]: return false
+		let d=cli_prepare_face(plan:, text:, used: used.as_slice(), edit face: face.as_mut_slice(), edit data: data.as_mut_slice(), edit meta: meta.as_mut_slice(), edit sig: sig.as_mut_slice(), edit fields: fields.as_mut_slice(), edit frames: frames.as_mut_slice(), edit order: order.as_mut_slice(), edit aux: work.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit digest: digest.as_mut_slice(), edit err: err.as_mut_slice())
+		if d<0: return not success and d==-10-as_i64(answer.len) and err.as_slice().eq_at(0,answer)
+		let appended=cli_append_tool(plan:, text:, maxima:, face: face.as_slice().take(meta[0]), data: data.as_slice().take(meta[1]), digest: digest.as_slice().take(as_u32(d)), edit scan: scan.as_mut_slice().take_mut(columns.len), edit frames: frames.as_mut_slice(), edit used: used.as_mut_slice(), edit rows: rows.as_mut_slice(), edit buf: buf.as_mut_slice())
+		if appended<0: return false
+	if not success: return false
+	let finished=cli_manifest_finish(plan:, used: used.as_slice(), edit rows: rows.as_mut_slice())
+	if finished!=as_i64(used[0]): return false
+	let size=cli_canonical(skip_digest: false, rows: rows.as_slice().take(used[0]), buf: buf.as_slice().take(used[1]), edit stack: frames.as_mut_slice(), edit order: order.as_mut_slice(), edit tmp: work.as_mut_slice(), edit dst: tmp.as_mut_slice())
+	return size==as_i64(answer.len) and tmp.as_slice().eq_at(0,answer)

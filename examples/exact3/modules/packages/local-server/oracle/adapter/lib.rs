@@ -115,11 +115,15 @@ pub fn websocket_accept_key(client_key: &str) -> String {
     let n = ls_websocket(client_key.as_bytes(), &mut dst).unwrap();
     string(&dst[..n as usize])
 }
+fn issued(id: u64) -> u64 {
+    if id == 0 {
+        panic!("attempt to add with overflow");
+    }
+    id
+}
 fn capacity(kind: u32, n: usize) -> usize {
-    ls_capacity(kind, n.try_into().unwrap())
-        .unwrap()
-        .try_into()
-        .unwrap()
+    let size = ls_capacity(kind, n.try_into().unwrap()).unwrap();
+    u32::try_from(size).expect("workspace exceeds K slice limit") as usize
 }
 
 fn bind_socket(
@@ -228,7 +232,7 @@ impl LocalServerSession {
     ) -> Result<(u64, SocketAddr), LocalServerError> {
         self.live()?;
         let (listener, addr) = bind_socket(host.ip(), port, false)?;
-        let id = ls_session(&mut self.state, 1, 0, 0).unwrap();
+        let id = issued(ls_session(&mut self.state, 1, 0, 0).unwrap());
         self.tcp.put(id, (listener, addr));
         Ok((id, addr))
     }
@@ -236,15 +240,27 @@ impl LocalServerSession {
         self.tcp.get(id).map(|r| r.1)
     }
     pub fn close_listener(&mut self, id: u64) -> bool {
-        if self.tcp.take(id).is_some() {
-            return true;
-        }
+        let mut phase = 0;
+        let mut tcp = false;
         #[cfg(unix)]
-        if let Some((_, p)) = self.unix.take(id) {
-            let _ = std::fs::remove_file(p);
-            return true;
+        let mut path = None;
+        #[cfg(not(unix))]
+        let path: Option<()> = None;
+        loop {
+            phase = ls_close(phase, cfg!(unix), tcp, path.is_some()).unwrap();
+            match phase {
+                1 => tcp = self.tcp.take(id).is_some(),
+                #[cfg(unix)]
+                2 => path = self.unix.take(id).map(|(_, p)| p),
+                #[cfg(unix)]
+                3 => {
+                    let _ = std::fs::remove_file(path.as_ref().unwrap());
+                }
+                4 => return true,
+                5 => return false,
+                _ => unreachable!(),
+            }
         }
-        false
     }
     fn counts(&self, op: u32) -> u64 {
         #[cfg(unix)]
@@ -306,7 +322,8 @@ impl LocalServerSession {
                 }
                 3 => {
                     let mut name = [0; 64];
-                    let n = ls_stage(std::process::id().into(), self.counts(4), &mut name).unwrap();
+                    let n = ls_stage(std::process::id().into(), issued(self.counts(4)), &mut name)
+                        .unwrap();
                     stage = path.parent().unwrap().join(string(&name[..n as usize]));
                     staged = stage.join(path.file_name().unwrap());
                     let _ = fs::remove_dir_all(&stage);
@@ -345,7 +362,7 @@ impl LocalServerSession {
                     continue;
                 }
                 10 => {
-                    let id = ls_session(&mut self.state, 1, 0, 0).unwrap();
+                    let id = issued(ls_session(&mut self.state, 1, 0, 0).unwrap());
                     self.unix.put(id, (bound.unwrap(), path.to_owned()));
                     return Ok(id);
                 }
@@ -416,35 +433,49 @@ impl LocalServerSession {
             9 => return Err(io("HTTP request head too large")),
             _ => return Err(io(e.unwrap())),
         }
-        let req = parse(&head, addr.port())?;
-        let (status, headers, body) = responder(&req);
-        let mut resp = vec![];
-        let mut part = |tag, k: &str, v: &str| -> Result<(), LocalServerError> {
-            let mut dst = vec![0; capacity(5, k.len() + v.len())];
-            let n = ls_response(
-                tag,
-                status.into(),
-                k.as_bytes(),
-                v.as_bytes(),
-                body.len() as u64,
-                &mut dst,
-            )
-            .unwrap();
-            if n == 0 {
-                return Err(LocalServerError::InvalidArgument(
-                    "HTTP response header contains forbidden CR/LF or control characters".into(),
-                ));
+        let request = parse(&head, addr.port());
+        let mut callback = Some(responder);
+        let mut job = [0; 2];
+        let mut failure = request.as_ref().err().cloned();
+        let mut response = Vec::new();
+        let (mut status, mut headers, mut body) = (0u16, Vec::new(), Vec::new());
+        loop {
+            let phase = ls_serve(&mut job, headers.len() as u64, failure.is_some()).unwrap();
+            match phase {
+                1 => (status, headers, body) = callback.take().unwrap()(request.as_ref().unwrap()),
+                2..=4 => {
+                    let (k, v) = match phase {
+                        3 => {
+                            let (key, value) = &headers[job[1] as usize - 1];
+                            (key.as_str(), value.as_str())
+                        }
+                        _ => ("", ""),
+                    };
+                    let mut dst = vec![0; capacity(5, k.len() + v.len())];
+                    let n = ls_response(
+                        phase - 2,
+                        status.into(),
+                        k.as_bytes(),
+                        v.as_bytes(),
+                        body.len() as u64,
+                        &mut dst,
+                    )
+                    .unwrap();
+                    if n == 0 {
+                        failure = Some(LocalServerError::InvalidArgument(
+                            "HTTP response header contains forbidden CR/LF or control characters"
+                                .into(),
+                        ));
+                    } else {
+                        response.extend_from_slice(&dst[..n as usize]);
+                    }
+                }
+                5 => failure = send(&mut stream, deadline, false, &response, &body).err(),
+                6 => return request,
+                7 => return Err(failure.unwrap()),
+                _ => unreachable!(),
             }
-            resp.extend_from_slice(&dst[..n as usize]);
-            Ok(())
-        };
-        part(0, "", "")?;
-        for (k, v) in headers {
-            part(1, &k, &v)?
         }
-        part(2, "", "")?;
-        send(&mut stream, deadline, false, &resp, &body)?;
-        Ok(req)
     }
 }
 
@@ -494,8 +525,8 @@ fn read(
             oauth,
             shutdown.load(Ordering::SeqCst),
             time.is_zero(),
-            used as u32,
-            n as u32,
+            used.try_into().unwrap(),
+            n.try_into().unwrap(),
             &buf,
         )
         .unwrap();
@@ -634,8 +665,10 @@ impl L1Reducer for LocalServerReducer {
             .unwrap();
             let reply = match tag {
                 1 => {
-                    let addr =
-                        loopback_origin(SocketAddr::new(ip(result[0] as u32), result[1] as u16));
+                    let addr = loopback_origin(SocketAddr::new(
+                        ip(result[0].try_into().unwrap()),
+                        result[1].try_into().unwrap(),
+                    ));
                     next.session["nextId"] = json!(result[2]);
                     next.session["listeners"][id.to_string()] = json!(addr);
                     Ok(json!({"listenerId":id,"address":addr}))
@@ -652,6 +685,7 @@ impl L1Reducer for LocalServerReducer {
                         .is_some()))
                 }
                 3 => Err("NON_LOOPBACK_REFUSED".into()),
+                4 | 5 => panic!("attempt to add with overflow"),
                 _ => return (next, effects),
             };
             effects.push(ReducerEffect::Reply {

@@ -1,0 +1,2 @@
+{"op":"validate","table":{"routes":[{"name":"r","pattern":"/:x","parent":null,"tab":true,"notfound":true}]},"router":{"tab":"r","tabs":[{"name":"r","stack":[{"id":0,"name":"r","url":"/b","tab":"r","params":{}}]}],"next":1}}	null
+{"op":"validate","table":{"routes":[{"name":"r","pattern":"/a/../b","parent":null,"tab":true,"notfound":false}]},"router":{"tab":"r","tabs":[{"name":"r","stack":[{"id":0,"name":"r","url":"/b","tab":"r","params":{}}]}],"next":1}}	{"message":"restored visit url matches no route"}

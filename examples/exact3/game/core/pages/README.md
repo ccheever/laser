@@ -1,8 +1,8 @@
 # Paged resources
 
 This is the pages group of [game core](../PLAN.md). [Coverage](coverage.csv)
-records two complete sources, one partial source and ten replayed test
-files. The current receipt stops at rung 2. The full core suites fail
+records one complete source, two partial sources and ten replayed test
+files. See [the audit response](AUDIT-RESPONSE.md) for the repairs. The current receipt stops at rung 2. The full core suites fail
 outside the assigned paths. See [REPORT](REPORT.md) for the failures.
 Run `./check.sh` with RUST_TREE pointing at Exact3, LASER and
 LASER_LEAN_CHECK on the pinned tools, and CARGO_TARGET_DIR and
@@ -100,10 +100,15 @@ The scratch build replaces all three modules. The [typed map
 driver](oracle/adapter/map.rs) lends concrete type storage, answers
 user-defined Ord, Data and callback requests and applies K's commands to
 store guards. Rust owns the game-defined traits, shape values, typed
-resource hooks, callback lifetimes and unwinding. The generic backing
-holds a reference-counted key buffer. It can copy in full on the first
-structural edit after a fork. This cost is outside the directory page
-count.
+resource hooks, callback lifetimes and unwinding. A [typed backing table](oracle/adapter/loans.rs) lends each opaque
+key at the ticket K allocates and recycles. Rust backs each 32-bit
+address with eight four-bit steps. Each edit detaches at most eight
+16-cell chunks per changed address. The original flat vector copied
+all keys after a fork. The backing for open-ended key types is still
+handwritten Rust, so paged_index.rs stays partial. K owns directory
+allocation and the comparisons apart from the game's Ord response.
+The directory page counter excludes the typed backing. The retained
+client measures allocation traffic across both.
 
 For an open payload, [blocks.lsrk](blocks.lsrk) owns a second root
 and a 32-way tree. It chooses 512 rows up to 128 bytes per row and
@@ -111,18 +116,23 @@ and a 32-way tree. It chooses 512 rows up to 128 bytes per row and
 writing, detaches shared leaves, trims the tail, retires pages and
 caches sums. A paired walk suspends only for unshared leaf pairs.
 The [cell driver](oracle/adapter/blocks.rs) binds the requested
-numbers to typed arrays. The first edit after a fork can copy a vector
-of bindings. Only requested leaves copy their payloads. The map does
+numbers to typed arrays through the same bounded chunks. Only
+requested leaves copy their payloads. The map does
 not use Rust PagedVec as its backing store. Separate store reexport
 tests use the [store overlay](oracle/adapter/store.py) for comparisons
 and supported text. The open typed field loan still needs handwritten
 Rust, so the map remains partial. See [the probe](repro/entry.lsrk).
 
-The oracle has 2,023 source lines, including K tests and measurement
-code. The adapter has 1,370 lines including scripts. These counts
-exclude vectors and generated ABI files. Production K has 1,775 lines
+The oracle has 2,448 source lines, including K tests and measurement
+code. The adapter has 1,580 lines including scripts. These counts
+exclude vectors and generated ABI files. Production K has 1,791 lines
 before the lead's prelude. Only the Rust paths in the ledger count
 towards coverage.
+
+The public word loan has a u32 length. A pool also refuses to publish
+a new root when all nonzero u32 serials are spent. Reusing one would
+make a stale handle valid. The caller can enlarge a short loan up to
+the ABI limit. No equivalence claim extends beyond these limits.
 
 ## Reproduction
 
@@ -145,6 +155,24 @@ use a separate three-arm replay. The map compares canonical encodings,
 including stored NaNs and signed zeros. There is no floating-point
 arithmetic producing a platform NaN in this code. Read [evidence](evidence.json) and
 [research](research.md) for what each run establishes.
+
+The [seeded decoder comparison](oracle/decode.rs) runs 1.2 million
+direct calls per numeric layout against the original Rust decoder.
+It compares accepted prefixes and digests, all three refusal kinds,
+public text, byte offsets and pool cleanup. Regenerated K replay inputs
+must match [the committed vectors](oracle/vectors.lsrk) and
+[store vectors](oracle/store_vectors.lsrk).
+
+The scratch bindings log only successful K returns for the additional
+paging run and the small client. The original test run must reach
+[these exports](oracle/adapter/probe.txt). The release client must
+reach the [operation-specific returns](oracle/adapter/dispatch.txt)
+and produce the same answers as a second executable built against stock
+Rust. Replacing a trace segment with the corresponding stock execution
+must fail that operation's check. The separate retained client measures
+allocation traffic on the same two libraries with tracing disabled.
+Its clock readings are diagnostic. The allocation check compares the
+median bytes per edit at 64,000 and 1,000 entries for maps and sets.
 
 To repeat the separate sampled mutation sweep, run the following from
 this directory with TMPDIR in the scratch area. The command uses the

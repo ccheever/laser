@@ -1,2 +1,4 @@
 file	line	was	became	reason
 values.lsrk	57	>	>=	The only different branch is equality. The preceding guard requires a present value. Reconstructing it with raw equal to height preserves both fields.
+cache.lsrk	156	epoch==0	false	No unsigned epoch precedes zero. The full eviction walk counts no holds, reserves zero queue entries, clears nothing and succeeds just like the fast path.
+records.lsrk	66	>=	>	Only slot 4 changes branch. A valid flag payload has four two-bit fields, so shifting right by eight returns the same unknown value zero. The public debug shift diagnostic precedes this helper.

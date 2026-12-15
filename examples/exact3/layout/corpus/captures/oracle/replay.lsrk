@@ -1,0 +1,98 @@
+fn lcc_render_check(rows: Slice[i32], compared: bool, expected: Slice[u8]) -> bool:
+	facets fuel
+	var dst: FixedArray[u8, 4096]=fixed_new()
+	let n=lc_captures_render_frames(rows:, compared:, edit dst: dst.as_mut_slice())
+	return n==as_i64(expected.len) and dst.as_slice().eq_at(0, expected)
+
+fn lcc_error(n: i64, browser: bool, key: Slice[u8], rows: Slice[i32], error: Slice[u8]) -> bool:
+	facets fuel
+	var message: FixedArray[u8, 256]=fixed_new()
+	let size=lc_captures_diagnostic(code: n, browser:, seed: 7, data: key, detail: rows, edit dst: message.as_mut_slice())
+	return size==as_i64(error.len) and message.as_slice().eq_at(0, error)
+
+fn lcc_check(s, offsets: Slice[u8], browser: bool, full, compared, error: Slice[u8]) -> bool:
+	facets fuel
+	var dst: FixedArray[i32, 2048]=fixed_new()
+	var key: FixedArray[u8, 256]=fixed_new()
+	var tape: FixedArray[u32, 256]=fixed_new()
+	var n: i64=0
+	if browser:
+		n=lc_browser_frame(s:, edit tape: tape.as_mut_slice(), edit key: key.as_mut_slice(), edit dst: dst.as_mut_slice())
+		if n<0: return lcc_error(n:, browser:, key: key.as_slice(), rows: dst.as_slice(), error:)
+	else:
+		for i in 0..<offsets.len/4: tape[i]=offsets.read_u32_le(4*i)
+		n=lc_captures_parse_frames(s:, ends: tape.as_slice().take(offsets.len/4), edit dst: dst.as_mut_slice())
+		if n<0: return lcc_error(n:, browser:, key: s, rows: dst.as_slice(), error:)
+	if error.len!=0: return false
+	return lcc_render_check(rows: dst.as_slice().take(as_u32(n)), compared: false, expected: full) and lcc_render_check(rows: dst.as_slice().take(as_u32(n)), compared: true, expected: compared)
+
+fn lcc_hash(a, b, c: Slice[u8], kind: u32, expected: Slice[u8]) -> bool:
+	facets fuel
+	var dst: FixedArray[u8, 32]=fixed_new()
+	var work: FixedArray[u8, 128]=fixed_new()
+	if kind==0:
+		if not lc_captures_hex(bytes: a, edit dst: dst.as_mut_slice()): return false
+	else:
+		if not lc_captures_digest(first: a, observation: b, last: c, host: kind==2, edit work: work.as_mut_slice(), edit dst: dst.as_mut_slice()): return false
+	return dst.as_slice().eq_at(0, expected)
+
+fn lcc_sample(corpus, set_id: u32, rotation: u64, expected: Slice[u8]) -> bool:
+	facets fuel
+	var v: FixedArray[u64, 96]=fixed_new()
+	let n=lc_captures_sample(corpus:, set_id:, rotation:, edit dst: v.as_mut_slice())
+	if n!=as_i64(expected.len/4): return false
+	for i in 0..<expected.len/4:
+		if v[i]!=as_u64(expected.read_u32_le(i*4)): return false
+	return true
+
+fn lcc_pair(corpus: u32, dev, held, expected: Slice[u8]) -> bool:
+	facets fuel
+	var work: FixedArray[u8, 128]=fixed_new()
+	var identity: FixedArray[u8, 32]=fixed_new()
+	var offsets: FixedArray[u32, 2]=fixed_new()
+	if lc_captures_pair(corpus:, dev:, held:, edit work: work.as_mut_slice(), edit identity: identity.as_mut_slice(), edit offsets: offsets.as_mut_slice())!=0: return false
+	if offsets[0]+7!=dev.len or offsets[1]+3!=held.len or not identity.as_slice().eq_at(0, expected): return false
+	if lc_captures_pair(corpus:, dev:, held: b"\x0a\xc3\xa9\x09", edit work: work.as_mut_slice(), edit identity: identity.as_mut_slice(), edit offsets: offsets.as_mut_slice())!= -5: return false
+	if lc_captures_pair(corpus:, dev: b"\x0a", held:, edit work: work.as_mut_slice(), edit identity: identity.as_mut_slice(), edit offsets: offsets.as_mut_slice())!= -4: return false
+	return lc_captures_pair(corpus:, dev:, held: b"", edit work: work.as_mut_slice(), edit identity: identity.as_mut_slice(), edit offsets: offsets.as_mut_slice())== -3
+
+pub fn test_lc_frame_tail() -> bool:
+	facets fuel
+	let s=b"0,0,0,0,0,0,0,0,-1,0"
+	var ends: FixedArray[u32, 1]=fixed_new()
+	var dst: FixedArray[i32, 18]=fixed_new()
+	ends[0]=s.len
+	if lc_captures_parse_frames(s:, ends: ends.as_slice(), edit dst: dst.as_mut_slice())!= -6: return false
+	ends[0]+=1
+	if lc_captures_parse_frames(s:, ends: ends.as_slice(), edit dst: dst.as_mut_slice())!= -2: return false
+	if lc_captures_parse_frames(s: b"\xff", ends: ends.as_slice(), edit dst: dst.as_mut_slice())!= -10: return false
+	if lc_captures_parse_frames(s: b"", ends: ends.as_slice().take(0), edit dst: dst.as_mut_slice())!=1: return false
+	return lc_captures_parse_frames(s: b"", ends: ends.as_slice(), edit dst: dst.as_mut_slice().take_mut(17))== -1
+
+pub fn test_lc_bad_json() -> bool:
+	facets fuel
+	var tape: FixedArray[u32, 24]=fixed_new()
+	var dst: FixedArray[i32, 18]=fixed_new()
+	var key: FixedArray[u8, 24]=fixed_new()
+	if lc_browser_frame(s: b"null ", edit tape: tape.as_mut_slice(), edit key: key.as_mut_slice(), edit dst: dst.as_mut_slice())!=18: return false
+	if lc_browser_frame(s: b"null 1", edit tape: tape.as_mut_slice(), edit key: key.as_mut_slice(), edit dst: dst.as_mut_slice())!= -2: return false
+	if lc_browser_frame(s: b"null", edit tape: tape.as_mut_slice().take_mut(3), edit key: key.as_mut_slice(), edit dst: dst.as_mut_slice())!= -1: return false
+	return lc_browser_frame(s: b"[[]", edit tape: tape.as_mut_slice(), edit key: key.as_mut_slice(), edit dst: dst.as_mut_slice())== -2
+
+pub fn test_lc_capture_limits() -> bool:
+	facets fuel
+	var dst: FixedArray[u8, 31]=fixed_new()
+	var ids: FixedArray[u64, 15]=fixed_new()
+	if lc_captures_sample(corpus: 0, set_id: 2, rotation: 0, edit dst: ids.as_mut_slice())!= -2: return false
+	if lc_captures_sample(corpus: 1, set_id: 0, rotation: 0, edit dst: ids.as_mut_slice())!= -1: return false
+	if lc_captures_header(corpus: 1, set_id: 0, identity: b"", edit dst: dst.as_mut_slice())!= -1: return false
+	return not lc_captures_hex(bytes: b"", edit dst: dst.as_mut_slice())
+
+pub fn test_lc_pair_limits() -> bool:
+	facets fuel
+	var work: FixedArray[u8, 1]=fixed_new()
+	var identity: FixedArray[u8, 32]=fixed_new()
+	var offsets: FixedArray[u32, 2]=fixed_new()
+	if lc_captures_pair(corpus: 1, dev: b"\x0a", held: b"\x0a", edit work: work.as_mut_slice(), edit identity: identity.as_mut_slice(), edit offsets: offsets.as_mut_slice().take_mut(1))!= -1: return false
+	if lc_captures_pair(corpus: 1, dev: b"\x0a", held: b"\x0a", edit work: work.as_mut_slice(), edit identity: identity.as_mut_slice().take_mut(31), edit offsets: offsets.as_mut_slice())!= -1: return false
+	return lc_captures_pair(corpus: 0, dev: b"\x0aA", held: b"\x0a", edit work: work.as_mut_slice(), edit identity: identity.as_mut_slice(), edit offsets: offsets.as_mut_slice())== -1

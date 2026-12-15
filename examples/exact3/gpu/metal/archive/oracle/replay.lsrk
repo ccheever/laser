@@ -1,0 +1,37 @@
+from "gm_archive.lsrk" import gm_archive_key, gm_archive_seal, gm_archive_payload, gm_archive_io
+
+fn gm_test_key(build, gpu: Slice[u8], families: u32, seals, expected: Slice[u8]) -> bool:
+	facets fuel
+	var key: FixedArray[u8, 32]=fixed_new()
+	var buf: FixedArray[u8, 180]=fixed_new()
+	let n=74+seals.len
+	if gm_archive_key(build:, gpu:, families:, seals:, edit record: buf.as_mut_slice().take_mut(n-1), edit key: key.as_mut_slice())!=n: return false
+	if gm_archive_key(build:, gpu:, families:, seals:, edit record: buf.as_mut_slice(), edit key: key.as_mut_slice().take_mut(31))!=n: return false
+	if buf[0]!=0 or key[0]!=0: return false
+	if gm_archive_key(build:, gpu:, families:, seals:, edit record: buf.as_mut_slice().take_mut(n), edit key: key.as_mut_slice())!=n: return false
+	for i in 0..<32:
+		if key[i]!=expected[i]: return false
+	return true
+
+fn gm_test_seal(key, data, expected: Slice[u8]) -> bool:
+	facets fuel
+	var buf: FixedArray[u8, 100]=fixed_new()
+	if gm_archive_seal(key:, data:, edit output: buf.as_mut_slice().take_mut(expected.len-1))!=expected.len or buf[0]!=0: return false
+	if gm_archive_seal(key:, data:, edit output: buf.as_mut_slice().take_mut(expected.len))!=expected.len: return false
+	for i in 0..<expected.len:
+		if buf[i]!=expected[i]: return false
+	return true
+
+fn gm_test_io(start, a, b, c: u32, d, i, expected: u64) -> bool:
+	facets fuel
+	var trace: u64=0
+	var op=start
+	var reply: u32=0
+	for j in 0..<4:
+		op=gm_archive_io(previous: op, reply:, dev: 17, ino: 43, nowdev: d, nowino: i)
+		trace=trace*100+as_u64(op)
+		if op==0 or op>10: return trace==expected
+		reply=c
+		if j==0: reply=a
+		if j==1: reply=b
+	return false

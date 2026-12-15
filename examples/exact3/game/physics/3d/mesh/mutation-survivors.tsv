@@ -7,3 +7,11 @@ mesh/order.lsrk	32	<	<=	compare ordinal tie breaks	The merge compares different 
 mesh/order.lsrk	55	<	<=	merge once more at a power of two	The sole remaining run has an empty right half so the pass copies the same permutation.
 mesh/order.lsrk	59	>	>=	clamp mid at equality	Assigning end when mid equals end leaves mid unchanged.
 mesh/order.lsrk	61	>	>=	clamp hi at equality	Assigning end when hi equals end leaves hi unchanged.
+mesh/crossing.lsrk	30	tail!=0.0	true	keep exact zero	The sixty terms each consume at most one additional slot. Including zero terms makes no change to the sum starting at positive zero.
+mesh/crossing.lsrk	144	<	<=	reject on zero before and negative after	The next branch clips leave to zero for this same case. Since enter is nonnegative this returns the unchanged state immediately.
+mesh/crossing.lsrk	164	false	true	initialize concavity	Both arms of the immediately following if assign concavity before its first use.
+mesh/crossing.lsrk	176	<	<=	take equal arrival	Arrival is an interior positive time and equal finite positive times have identical bits.
+mesh/region.lsrk	34	>	>=	clamp exact one	The new branch only replaces a positive one by the same positive one.
+mesh/codec.lsrk	66	list==1	false	read only kind 9	The gd_read implementation consumes four identical raw bytes for kinds 3 and 9. Canonicalization happens in the writer.
+mesh/codec.lsrk	66	==	!=	exchange kinds 9 and 3	The two kinds have the same width and return identical low bits. The only value check in gd_read applies to kind 0.
+mesh/codec.lsrk	66	list==1	true	read only kind 3	The gd_read implementation consumes four identical raw bytes for kinds 3 and 9. Canonicalization happens in the writer.

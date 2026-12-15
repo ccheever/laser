@@ -14,9 +14,9 @@ own check.sh, oracle, evidence and coverage for the assigned rows.
 The lead runs the names group from the crate root. Its production work
 is done. The repeat-count assertion in repeated_lines.rs uses the
 place implementation in the root overlay. The first published file assignments are fixed.
-The lead owns geometry, place, lanes, support and lane_updates. Tracks and sizing delivered
+The lead owns geometry, place, lanes, support, lane_updates, patch, position and simple. Tracks and sizing delivered
 their native adapters and handoff reports. Names, tracks, place, sizing,
-lanes, support and lane_updates have passed the joined native tests. A new writer needs a state
+lanes, support, lane_updates, patch and position have passed the joined native tests. A new writer needs a state
 change before starting work.
 
 ## Frozen values and linking
@@ -79,12 +79,12 @@ Use LaRefusal for solver errors. The table names the exchange values.
 | tracks | tracks | API lengths and unit | gd_counting_breadth, gd_unit, gd_share, gd_add_fr_weight, gd_fr_remainder_expand, GdBreadth and GdTrack constructors, GdContribution, intrinsic stage methods, GdPlannedTracks and GdSpread step over track arenas. |
 | place (lead) | repeat, placement | geometry, tracks | GD_MAX_GRID_TRACKS=4096. gd_auto_repeat_count, GdRepeatPlan step/count/fit_range/track returning GdTrackIndex. GdPlacement new/step/retire, gd_item_range, positioned_lines. Publish bounds, GdItem order, OOF keys and coverage. |
 | sizing | sizing, tests/grid_solver/fractional_tracks.rs | tracks, place, geometry | GdAxisSizing new/step returns GdProgress, contribution_need (None, MinOnly, Full), contribution, area returning GdArea, track_span, positioned_edge, definite-pass checks and gd_finalize_simple_tracks. |
-| position | position | geometry | GdPositioned new, needs_intrinsic, shrink, static_entry returning LaOutOfFlow, offset returning LaLayoutPoint. |
+| [position](position/README.md) (lead) | position | geometry | GdPositioned new, needs_intrinsic, shrink, static_entry returning LaOutOfFlow, offset returning LaLayoutPoint. |
 | lanes (lead) | lanes, tests/grid_lanes.rs | geometry, tracks, place | GdLanesFrame new/step/can_bookmark. Supply gd_pick_lane returning GdLanePick, tolerance, span, cursor, bitset, extent, geometry, child_solver and definite tracks helpers to lane_updates. Test incremental paths when linked. |
 | support (lead) | simple_inline/support, tests/grid_solver/empty_baseline.rs | geometry | GdPrebuilt and GdChildFragments guard operations, GdColPlace parsing, GdPlacedGridItem, edge/min/intrinsic helpers, empty and leaf solve, pool reset on GdFrame. |
 | lane_updates (lead) | lanes/incremental | lanes, support | gd_try_answer_cold_grid_lanes returns GdColdResult. Read LaLanesRecord, stage checkpoints, observations and child replacements, publish after a complete append, patch or cold solve. |
-| patch | simple_inline/patch_env, simple_inline/patch, tests/grid_solver/incremental_patch.rs | geometry, tracks, sizing, support | GdCell placement, gd_try_patch_prev_grid returns GdColdResult. Own validation, dense/sparse patch and rollback. |
-| simple | simple_inline | support, sizing, lane_updates, patch | gd_try_answer_cold_grid takes question, context, cold state and edited LaBudget. Return GdColdResult with observation rollback on decline/refusal. |
+| [patch](patch/README.md) (lead) | simple_inline/patch_env, simple_inline/patch, tests/grid_solver/incremental_patch.rs | geometry, tracks, sizing, support | GdCell placement, gd_try_patch_prev_grid returns GdColdResult. Own validation, dense/sparse patch and rollback. |
+| [simple](simple/README.md) (lead) | simple_inline | support, sizing, lane_updates, patch | gd_try_answer_cold_grid takes question, context, cold state and edited LaBudget. Return GdColdResult with observation rollback on decline/refusal. |
 | frame | lib, oof, tests/grid_solver.rs | all solver groups | GdFrame, gd_register_grid, gd_register_measured_grid, gd_frame_new, step returning LaStepResult, finished_children, pooling, release and cold hooks. Own OOF queue, position_next, ask_positioned, place_child and publish. |
 
 The repeat count case consumes place but no solver depends on names. The

@@ -70,3 +70,31 @@ fn walk_bound(b:Bound<&[u8]>)->(u32,&[u8]){
         self.max_key=state[7] as usize;
 """+s[end:]
     path.write_text(s)
+    from pathlib import Path
+    here=Path(__file__).parent
+    s=forward(s,{
+        "place":(here/"place.rs").read_text(),
+        "placed":"""let mut state=self.words();
+        state[0]=file.into();
+        state[1]=at;
+        let mut loan=[0;3];
+        let mut overflow;
+        let names=if self.touched.len()<=loan.len(){&mut loan[..self.touched.len()]}
+            else{overflow=vec![0;self.touched.len()];&mut overflow[..]};
+        for (out,&(number,_)) in names.iter_mut().zip(&self.touched){*out=number;}
+        let index=crate::k::sw_append_done(&mut state,names,cause as u32,length).unwrap() as usize;
+        self.restore(state);
+        if index==self.touched.len(){self.touched.push((file,self.end));}
+        else{self.touched[index].1=self.end;}""",
+        "total":"""crate::k::sw_append_total(&self.written,self.apart.as_ref().map_or(0,|a|a.total())).unwrap()""",
+        "of":"""let mut used=[self.used as u64];
+            let charge=crate::k::sw_append_cost(&mut used,key.len() as u64,value.map_or(0,|v|v.len() as u64)).unwrap();
+            self.used=used[0] as usize;
+            charge""",
+        "start":"""#[cfg(any(test,feature="observe"))]
+            let below=self.seed==super::Seed::AppendBelowEnd;
+            #[cfg(not(any(test,feature="observe")))]
+            let below=false;
+            crate::k::sw_append_start(end,below).unwrap()"""
+    })
+    path.write_text(s+(here/"appends.rs").read_text())
