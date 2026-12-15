@@ -64,3 +64,10 @@ if tag<2: return true	if tag<1: return true
 return size<=CD_MAX_SURFACE_BYTES	return true
 for i in 0..<34:	for i in 0..<33:
 if maximum!=0 and n>maximum: return 0	if maximum!=0 and n>=maximum: return 0
+if maximum!=0 and n>maximum: return 12884901888+pc	if maximum!=0 and n>=maximum: return 12884901888+pc
+if kind!=5 or types[ty*6+2]==CD_NONE: return 0	if kind!=5: return 0
+if depth>32: return false	if depth>=32: return false
+if task.depth>32: return 0	if task.depth>=32: return 0
+(conform or not absent_node)	(not absent_node)
+if not window and types[root*6]!=6: return 0	if types[root*6]!=6: return 0
+maximum==0 or limit<maximum	maximum==0 or limit>maximum
