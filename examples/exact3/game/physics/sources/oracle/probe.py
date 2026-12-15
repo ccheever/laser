@@ -20,6 +20,11 @@ def probe(run):
     passed,refused=map(int,totals.groups())
     assert passed and refused and passed+refused==1_000_000
     names=('n','order','pair_swaps','unique','intern','valid')
-    times=[dict(zip(names,map(int,row.split()[1:]),strict=True)) for row in output.splitlines() if row.startswith('scaling_ns ')]
+    times=[]
+    for row in output.splitlines():
+        if row.startswith('scaling_ns '):
+            fields=row.split()[1:]
+            assert len(fields)==len(names)
+            times.append(dict(zip(names,map(int,fields))))
     assert [r['n'] for r in times]==[200,1000,4000,16000]
     return dict(scaling_ns=times,accepted=passed,refused=refused,seed='0x511cb072')

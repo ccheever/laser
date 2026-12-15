@@ -21,14 +21,14 @@ records and tags live in types.lsrk.
 | Refusal::{Source,Physics,Binding,Domain,PatchSlots,Embedded}, From<SourceError>, From<StepError> | PsRefusal, ps_failure, owner and body keys and a payload index | The driver projects a tagged result and resolves foreign errors and reason strings by index. |
 | Receipt::{Tiles,Heights}, Accepted::{extent,owner,planar,cells,list,part} | ps_kind, ps_provenance, ps_domain | The accepted producer owns geometry and forwards these calls in Rust. |
 | LastBinding::{collider,root,on,touches,friction,restitution}, From<Binding> | ps_check_binding, ps_root, ps_ancestor, ps_agrees | Rust copies the saved fields and borrows the root and target from World. |
-| Kept::{receipt,binding,motion,slots}, Data::{shape,encode,decode} | ps_field, ps_validate, ps_saved, ps_valid | Rust owns schema functions, generic receipt codecs and saved rows. |
+| Kept::{receipt,binding,motion,slots}, Data::{shape,encode,decode} | ps_seek, ps_field, ps_validate, ps_saved, ps_valid | Rust owns schema functions, generic receipt codecs and saved rows. |
 | Records::{new,entries,register}, Obstacles, TileObstacles, HeightObstacles, each receipt and iter | ps_lookup, ps_saved | The registered Rust resource owns the ordered generation, iteration and storage. |
 | SourceKind::{Store,TILES,HEIGHTS,revise_input,settle_input} for all three receipts | ps_kind, ps_open, ps_answer, ps_provenance, ps_settle | The driver performs the requested dependency call on the selected loan. |
 | Slots::{default,rows,get,patches,valid,retire_contact,contact} | ps_rows, ps_get, ps_patches, ps_valid, ps_contact, ps_replace, ps_refs, ps_update | Rust stores three PagedMaps and applies the K edit sequence. |
-| Names::{default,after_patches,patch,feature} | ps_high, ps_intern, ps_assign, ps_feature, ps_remember | The driver lends space for one extra row and holds the typed reverse list. |
+| Names::{default,after_patches,patch,feature} | ps_high, ps_intern, ps_feature, ps_remember | The driver lends space for the live projection, added rows and growing directory. It retains typed reverse names. |
 | check_binding (revise::binding) | ps_check_binding, ps_root, ps_ancestor, ps_agrees | The Rust driver supplies liveness, kind callbacks and links. |
 | Changed::{wake,bounds}, Revision::{kept,previous,changes,replaced,material_changed,names} | ps_stale, ps_revision, ps_continuous | Rust stages receipt clones, geometry loans and owning vectors. |
-| Attempt::{revisions,removed,budget,dirty,revise,commit} | ps_order, ps_begin, ps_revise, ps_change, ps_stage, ps_finish, ps_omitted, ps_publish, ps_commit | Rust applies provider effects to a temporary budget, swaps the store and returns credit on success. |
+| Attempt::{revisions,removed,budget,dirty,revise,commit} | ps_sort, ps_order, ps_begin, ps_revise, ps_change, ps_stage, ps_finish, ps_omitted, ps_publish, ps_commit | Rust applies provider effects to a temporary budget, swaps the store and returns credit on success. |
 | union, windows, at_end, private section | ps_bounds dispatches to ps_union, ps_windows and ps_at_end. ps_project uses ps_section. | The bridge marshals words and calls the visitor once per emitted window. |
 | Scratch::{default,reset,used,add} | ps_scratch, pc_limits_scratch_bytes | The driver stores the limit and running charge and resets at gather boundaries. |
 | Triangle::{points,features,neighbors,fans}, Faces::{platform,patch,segments,triangles}, group | ps_tile, ps_facet, ps_fan, ps_fan_action, ps_group | Rust reads vertices and holds variable-size grouped geometry. |
@@ -37,7 +37,7 @@ records and tags live in types.lsrk.
 | tier::{register,Kind,register_tiles,register_kind,step}, Kernel | ps_register, ps_install, ps_kernel, ps_tick, ps_step | The driver installs the selected typed capability and performs World and solver requests. |
 | Ground::{pending,depth,persistent,wake,resolve,map_rows,invalid}, Terrain::{new,attempt,error} | ps_ground, ps_depth, ps_persistent, ps_wake, ps_mark, ps_resolve, ps_map, ps_invalid | Rust holds World loans, invalidations, terrain lifetimes and errors. |
 | Ground::{reopened,shapes,reserve_roots,base,root,select,parts,discover,scratch,swept,paths,retry,logical,merge,name,surface_end,discontinuous,retire} | ps_empty, ps_ends, ps_reopen, ps_retire, ps_path, ps_resolve, ps_peer, ps_moving, ps_unique | The driver projects selected iterator and proxy loans. The terrain override still owns the live solver walk. |
-| Candidates::{prepare,paths,retry,root,base,region,patch,logical,merge,surface_pair,keys,list} | ps_candidate, ps_region, ps_path, ps_retry, ps_first, ps_peer, ps_unique, ps_pair_index, ps_pair_swaps, ps_lowest, ps_resolve | Rust walks the spatial index, keeps proxies and key lists, and runs narrow geometry. |
+| Candidates::{prepare,paths,retry,root,base,region,patch,logical,merge,surface_pair,keys,list} | ps_prepare_one, ps_prepared, ps_candidate, ps_region, ps_path, ps_retry, ps_first, ps_peer, ps_unique, ps_pair_index, ps_pair_swaps, ps_lowest, ps_resolve | Rust walks the spatial index, keeps proxies and key lists, and runs narrow geometry. |
 | SurfacePair::{ends,subshapes,surface}, Prescribed::{clear,part,keys,publish,native,sources} | ps_meeting, ps_polygon, ps_supports, ps_prescribed, ps_closed, ps_moving | Rust holds cloned proxies and publishes the ordered meetings. |
 
 ## Running the audit
@@ -52,7 +52,12 @@ On macOS the launcher selects the SDK linker for native tests.
 * `./check.sh` builds K, replays committed vectors, regenerates them from
   Rust, checks the named mutations, probes the adapter and runs the
   full stock and adapted dependent suites plus the wide terrain cases.
-  It writes evidence.json and propagates failures even if both runs agree.
+  It propagates failures even if both runs agree. Use
+  `./check.sh --evidence path/to/result.json` to choose an output file.
+  Relative paths start at the calling directory. The default is
+  `$CARGO_TARGET_DIR/target/ps_audit/evidence.json`. Set `EVIDENCE_PATH`
+  to choose a default outside that directory. Only an explicit request
+  to write to the tracked file replaces it.
   Look under target/ps_audit for stock.log, adapter.log, sources.log and wide.log.
 * `./check.sh k-only` runs Lean, native, sanitizer, Pilot and WebAssembly
   using the committed inputs. It does not need RUST_TREE.
@@ -71,13 +76,11 @@ limitations and the observed test failures.
 
 ## Size and evidence
 
-The ten top-level K files have 1,127 physical lines, excluding vendor.
-The oracle has 902 lines of Rust including the benchmark and probe, 1,689
-lines of K checks and generated vectors, 793 lines of Python including the
-overlay installers and their embedded Rust, and 26 lines of JavaScript.
-The eleven Rust adapter fragments add 787 lines. The slot replacement is
-substantial scaffolding. No harness, adapter, original Rust, or generated
-binding lines count toward the K implementation.
+The twelve top-level K files contain 1,315 physical lines, excluding
+vendor. The Python overlay and Rust adapter hold typed storage and carry
+out callbacks. Their code and generated bindings are excluded from the
+implementation count. The slot replacement still relies on three typed
+PagedMaps and the Rust Data derives.
 
 The complete private suite also runs in Node. Compiler and reference pins,
 commands, approved and residual sites, outcomes and operand fingerprints
@@ -85,8 +88,8 @@ live in evidence.json. The current compiler's benchmark samples are in
 oracle/baseline-current.txt.
 
 Use `./check.sh mutations` for the complete portable suite and named
-faults without Rust. This and the differential mode write replay.json
-in target/ps_audit. The default command also replays one million generated
+faults without Rust. Both this and differential mode accept the same
+evidence option. The default command also replays one million generated
 ordered-index cases against the original Rust decoder. K validates
 decoded fields. The Data byte codec and schema remain Rust.
 The standalone examples under repro/ deliberately fail verification
@@ -97,7 +100,10 @@ and are excluded from the production join.
 The window probe bypasses each public operation and the internal planar
 projection. In the consumer binaries the harness skips one generated K
 entry at a time and requires a failed test after a passing control run.
-Two default ground methods also have a direct driver. Terrain cases alone
-did not detect either omission. See the skip records in evidence.json.
+Two default ground methods also have a direct driver. The public binding
+and scratch probe compares the same example on stock Rust and the bridge,
+then bypasses each entry separately. It compares the exact refusals,
+required byte counts and remaining charge. See the skip records in
+evidence.json and the per-finding checks in AUDIT-RESPONSE.md.
 The harness leaves Cargo failures visible even when the same assertion
 failed with both implementations.

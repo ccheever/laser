@@ -61,13 +61,14 @@ def harvest():
     tiers=['-p','exact-game-physics-2d','-p','exact-game-physics-3d']
     cargo(*tiers,'--test','source_ground','--','--include-ignored','--test-threads=2')
     cargo(*tiers,'--lib','--','harvest::boundaries','sources::mutations::','sources::port_defaults','--test-threads=2')
+    evidence['kernel_tests']=evidence['hook_tests']=0
     for dim in (2,3):
         raw=(work/f'defaults{dim}.lsrk').read_text()
         kernel,hooks=raw.split('pub fn test_ps_hooks_',1)
         assert kernel==(root/f'extra/kernel{dim}.lsrk').read_text()
         assert 'pub fn test_ps_hooks_'+hooks==(root/f'extra/hooks{dim}.lsrk').read_text()
-    evidence['kernel_tests']=2
-    evidence['hook_tests']=2
+        evidence['kernel_tests']+=kernel.count('pub fn test_')
+        evidence['hook_tests']+=raw.count('pub fn test_ps_hooks_')
     attempt()
     run('cargo','run','--profile','test','--offline','--locked','-p','exact-game-physics-3d','--example','attempt',cwd=game)
     private()
