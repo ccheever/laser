@@ -5,19 +5,31 @@ const {instance} = await WebAssembly.instantiate(readFileSync("emit.wasm"));
 const k = instance.exports;
 // Host and arenas each own only pages they grow themselves.
 const frame = k.memory.grow(1) * 65536;
-const src = frame + 32, dst = src + 4096, ret = frame + 16;
+const src = frame + 128, dst = src + 16384, ret = frame + 64;
 let count = 0;
 function compare(key, input, answer) {
     const fn = k["laser_cli_" + key];
     const raw = Buffer.from(input, 'hex');
     const expected = Buffer.from(answer, 'hex');
-    const words = key === 'kept' || key.endsWith('_run');
+    const words = key === 'kept' || key === 'fe_evict' || key.endsWith('_run');
     const cap = key.endsWith('_run') ? 4 : expected.length;
-    assert(raw.length <= 4096 && cap < 4096);
+    assert(raw.length <= 16384 && cap < 8192);
     new Uint8Array(k.memory.buffer, src, raw.length).set(raw);
     const view = new DataView(k.memory.buffer);
-    [src, raw.length, dst, cap].forEach((v, i) => view.setUint32(frame+i*4,v,true));
-    const status = key === 'marks' ? k.laser_cli_forma_marks_only(...raw, ret) : fn(frame, frame+8, ret);
+    const args = [src, raw.length];
+    if (key === "fe_cascade") {
+        const n = raw.length+1;
+        assert(n*28 <= 32768);
+        let at = frame+32768;
+        for (const len of [n,n,n,4*n]) {
+            new Uint32Array(k.memory.buffer,at,len).fill(0);
+            args.push(at,len);
+            at += 4*len;
+        }
+    }
+    args.push(dst,cap);
+    args.forEach((v, i) => view.setUint32(frame+i*4,v,true));
+    const status = key === 'marks' ? k.laser_cli_forma_marks_only(...raw, ret) : fn(...Array.from({length:args.length/2},(_,i)=>frame+i*8),ret);
     assert.equal(status, 0, key);
     const after = new DataView(k.memory.buffer);
     if (key === 'marks') {

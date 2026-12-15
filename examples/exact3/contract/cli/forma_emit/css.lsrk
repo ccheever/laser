@@ -92,12 +92,15 @@ fn cli_fe_prelude(s: Slice[u8]) -> u32:
 pub fn cli_fe_scope(s: Slice[u8], edit dst: Slice[u8]) -> i64:
 	facets fuel
 	if not cli_fe_valid(s): return -2
-	let n=s.read_u32_le(0)
+	return cli_fe_scope_at(s:, first: 0, n: s.read_u32_le(0), edit dst:)
+
+fn cli_fe_scope_at(s: Slice[u8], first, n: u32, edit dst: Slice[u8]) -> i64:
+	facets fuel
 	var dark=false
 	var specificity: u32=0
 	var switched=false
 	var invalid=false
-	for i in 0..<n:
+	for i in first..<first+n:
 		let part=s.tail(cli_fe_start(s:, i:)).take(cli_fe_size(s:, i:))
 		let kind=cli_fe_prelude(part)
 		if kind==0: invalid=true
@@ -113,8 +116,8 @@ pub fn cli_fe_scope(s: Slice[u8], edit dst: Slice[u8]) -> i64:
 		return 2
 	var p: i64=0
 	p=cli_fe_put(edit dst:, p:, s: b"E\x60")
-	for i in 0..<n:
-		if i>0:
+	for i in first..<first+n:
+		if i>first:
 			p=cli_fe_put(edit dst:, p:, s: b" { ")
 		p=cli_fe_write(edit dst:, p:, s:, i: i, quote: false)
 	for i in 1..<n:

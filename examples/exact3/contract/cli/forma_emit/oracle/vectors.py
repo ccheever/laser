@@ -39,17 +39,23 @@ def replay(root,lit,report,select=None):
                 a,b,c,d=bytes.fromhex(data)
                 yield f'pub fn test_cli_fe_marks_{i}() -> bool:\n\treturn cli_forma_marks_only(marks: {a}, source: {b}, sources: {c}, baseline: {d})=={expected.decode()}'
                 continue
-            if key=='kept':
-                yield f'pub fn test_cli_fe_kept_{i}() -> bool:\n\tfacets fuel\n\tvar ids: FixedArray[u32,{max(1,n)}]=fixed_new()'
-                yield f'\tif cli_kept(s: {payload}, edit ids: ids.as_mut_slice())!={n}: return false'
+            if key in ('kept','fe_evict'):
+                yield f'pub fn test_cli_fe_{key}_{i}() -> bool:\n\tfacets fuel\n\tvar ids: FixedArray[u32,{max(1,n)}]=fixed_new()'
+                yield f'\tif cli_{key}(s: {payload}, edit ids: ids.as_mut_slice())!={n}: return false'
                 for j,index in enumerate(expected):
                     yield f'\tif ids[{j}]!={index}: return false'
                 if n:
-                    yield f'\tif cli_kept(s: {payload}, edit ids: ids.as_mut_slice().take_mut({n-1}))!=-1: return false'
+                    yield f'\tif cli_{key}(s: {payload}, edit ids: ids.as_mut_slice().take_mut({n-1}))!=-1: return false'
                 yield '\treturn true'
                 continue
-            call=f'cli_{key}(s: {payload}, edit dst: buf.as_mut_slice()'
             yield f'pub fn test_cli_fe_{group}_{key}_{i}() -> bool:\n\tfacets fuel\n\tvar buf: FixedArray[u8,{max(n,1)}]=fixed_new()'
+            scratch=''
+            if key=='fe_cascade':
+                words=len(bytes.fromhex(data))+1 if data!='-' else 1
+                for name,k in [('lines',1),('marks',1),('decl',1),('deep',4)]:
+                    yield f'\tvar {name}: FixedArray[u32,{words*k}]=fixed_new()'
+                    scratch+=f'edit {name}: {name}.as_mut_slice(), '
+            call=f'cli_{key}(s: {payload}, {scratch}edit dst: buf.as_mut_slice()'
             yield f'\tif {call}.take_mut({n}))!={n}: return false'
             if n:
                 yield f'\tif not buf.as_slice().eq_at(0,{lit(expected)}): return false'

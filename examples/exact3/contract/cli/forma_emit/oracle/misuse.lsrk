@@ -60,3 +60,12 @@ pub fn test_cli_fe_bad_selected() -> bool:
 	var dst: FixedArray[u8,8]=fixed_new()
 	if cli_fe_selected(s: b"", edit dst: dst.as_mut_slice())!=-2: return false
 	return cli_fe_selected(s: b"\x00\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00", edit dst: dst.as_mut_slice())==-2
+
+pub fn test_cli_fe_bad_sheet() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,16]=fixed_new()
+	var a: FixedArray[u32,2]=fixed_new()
+	var b: FixedArray[u32,2]=fixed_new()
+	var c: FixedArray[u32,2]=fixed_new()
+	var d: FixedArray[u32,8]=fixed_new()
+	return cli_fe_cascade(s: b"\xff", edit lines: a.as_mut_slice(), edit marks: b.as_mut_slice(), edit decl: c.as_mut_slice(), edit deep: d.as_mut_slice(), edit dst: dst.as_mut_slice())==-2

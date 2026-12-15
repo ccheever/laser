@@ -24,3 +24,13 @@ def stage(work):
               section('names','fn forma_key_size','fn forma_binding'),
               section('public','fn forma_spelled','// Lookup packets')]
     (work/'spelling.lsrk').write_text('\n'.join(spelling))
+    shutil.copyfile('cascade_rows.lsrk',work/'cascade_rows.lsrk')
+
+    exchange=['from "text.lsrk" import base_validate, base_whitespace, base_scalar',
+        section('lex','fn forma_white','// 0 stops'),
+        section('grammar','const FORMA_SHORT','fn forma_equal'),
+        section('css','const FORMA_VALUE_BYTES','fn forma_vdigit'),
+        section('css','fn forma_vdepth','fn forma_vclose'),
+        section('comments','// Replace a comment'),
+        section('blocks','// Diagnostic lists')]
+    (work/'exchange.lsrk').write_text('\n'.join(exchange))

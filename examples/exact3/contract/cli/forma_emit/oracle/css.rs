@@ -95,5 +95,53 @@ fn capture_fe_css() {
             Err(reason)=>rows.push(("fe_without",data,format!("E{reason}"))),
         }
     }
+    cascade_cases(&mut rows);
     crate::fe::save("css.json", rows);
+}
+
+fn cascade_answer(css: &str) -> String {
+    let (tokens, refused) = read(css);
+    let mut result = String::new();
+    let mut row = |tag: u8, key: &str, value: &str| {
+        result.push(tag as char);
+        result.push_str(&crate::fe::width(key.len()));
+        result.push_str(&crate::fe::width(value.len()));
+        result.push_str(key);
+        result.push_str(value);
+    };
+    for (key, why) in refused {
+        row(4, &key, &why);
+    }
+    for token in tokens {
+        row(
+            token.note.is_some() as u8 + 2 * token.fixed as u8,
+            &token.name,
+            &token.value,
+        );
+    }
+    result
+}
+
+fn cascade_cases(rows: &mut Vec<(&str, Vec<u8>, String)>) {
+    let deep = format!(
+        "{}:root{{--ink: red;}}{}",
+        "a{\n".repeat(65),
+        "}".repeat(65)
+    );
+    for css in [
+        "",":root{}", "html{--first: red; --second: blue; --first: black}",
+        ":root{--a:1;} html{--a:2;--b:3} :root{--a:4}",
+        ":root{--a:red;--b:blue!important} html{--a:black ! IMPORTANT;--b:purple}",
+        "body{--ab:1;--cd:2} .dark{--a:#333} :root {--1: #fff; --bad.:1; --a: ;--b:var(--a) + 2}",
+        "@media(prefers-color-scheme:dark){:root{--a:1;}}",
+        "@media (prefers-color-scheme:dark){:root{--a:1;--b:2;}}",
+        ":root{--a:red;--b:green;--c:blue} @media (prefers-color-scheme: dark){:root{--a:red;--b:black;--c:var(--a, gray)}}",
+        ":root{--a: 1 !important; --b: 2; --c:var(--a); --d:var(--b, green); --e:light-dark(x, y)} @media (prefers-color-scheme:dark){html{--a:2;--b:0!important}}",
+        ":root{--a:blue;--b:green} @media (prefers-color-scheme:dark){:root{--a:var(--bad.) ;--b:var(--a) + 1}}",
+        ":root{--b:var(--a,red);--a:red;--x:var(--a)} @media (prefers-color-scheme: dark){:root{--b:var(--a);--x:var(--a,blue)}}",
+        ":root {\r\n--x:blue;--x: !important;--x: red;\n--a: 'x;y';--b: url(/* hi */); }",
+        &deep
+    ] {
+        rows.push(("fe_cascade",css.as_bytes().to_vec(),cascade_answer(css)));
+    }
 }

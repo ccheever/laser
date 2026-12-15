@@ -50,7 +50,7 @@ def capture():
     designs.extend(['forma app\n','forma t\n\naxes\n  a = p | q\n  b = l | r\n\ntheme\n  ink = #123\n    when a=p: #234\n  paper = #777\n    when b=r: #345\n'])
     (dest/'designs.json').write_text(json.dumps(designs))
     (dest/'main.rs').open('a').write('\nmod fe;\n')
-    append('fe','adapter/packet.rs','capture.rs')
+    append('fe','adapter/packet.rs','adapter/width.rs','capture.rs')
     append('forma_gen','adapter/design.rs','adapter/folding.rs','generate.rs')
     append('forma_export','adapter/entries.rs','export.rs')
     append('forma_import','adapter/op.rs','import.rs')
@@ -75,7 +75,7 @@ def install():
     println!("cargo:rerun-if-changed={lib}/libemit.a");
 }''')
     shutil.copyfile(work/'abi/emit.rs',dest/'emit.rs')
-    append('fe','adapter/packet.rs','adapter/call.rs')
+    append('fe','adapter/packet.rs','adapter/width.rs','adapter/pairs.rs','adapter/call.rs','adapter/sheet.rs')
     replace('forma_gen','use std::fmt::Write;', 'use std::path','')
     replace('forma_gen','pub fn camel','/// A length, a type token','')
     replace('forma_gen','/// A value as CSS outside','pub fn run','')
@@ -108,10 +108,10 @@ def install():
         }]));
     }''')
     append('forma_import','adapter/op.rs','adapter/import.rs')
-    replace('forma_import_css','/// A declaration\'s value without','/// The source\'s name','')
+    replace('forma_import_css','/// One custom property declaration read','/// The source\'s name','')
     replace('forma_import_css','fn without_block','/// A token\'s mark','')
     replace('forma_import_css','/// The indent of the',None,'')
-    append('forma_import_css','adapter/markers.rs','adapter/css.rs')
+    append('forma_import_css','adapter/markers.rs','adapter/css.rs','adapter/read.rs')
     append('fe','adapter/args.rs')
     for mod,(stop,bindings) in commands.items():
         body='''pub fn run(args: &[String]) -> ExitCode {
