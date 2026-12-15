@@ -11,10 +11,10 @@ env['TMPDIR']=str(work)
 laser=env['LASER']
 oracle=root/'oracle'
 cmds=[]
-def run(label, *args, cwd=work, fail=False):
+def run(label, *args, cwd=None, fail=False):
     cmds.append(' '.join(map(str,args)).replace(str(work),'$WORK').replace(str(target),'$CARGO_TARGET_DIR')
                 .replace(str(oracle),'oracle').replace(laser,'$LASER'))
-    result=subprocess.run(args,cwd=cwd,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
+    result=subprocess.run(args,cwd=cwd or work,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
     (work/(label+'.log')).write_text(result.stdout)
     if bool(result.returncode)!=fail or (fail and 'FAIL test_cl_' not in result.stdout):
         sys.exit(f'{label} exit {result.returncode}\n'+result.stdout[:3000]+result.stdout[-600:])
@@ -36,7 +36,7 @@ def replay(raw):
     cases=collections.defaultdict(list)
     for line in raw.splitlines():
         tag,*vals=line.split('\t')
-        labels={'names':'id p token full'}[tag].split()
+        labels={'names':'id p token full','motion':'s data _flags value want','found':'s _flags want','row':'s _yes','var':'s data _flags _status _quote value reason notes _owner whole _fb'}[tag].split()
         assert len(labels)==len(vals)
         args=', '.join(k.lstrip('_')+': '+(v if k.startswith('_') else lit(v)) for k,v in zip(labels,vals))
         cases[tag].append('  if not cl_params_test_'+tag+'('+args+'): return false\n')
@@ -65,6 +65,8 @@ if __name__=='__main__':
     assert mode in [[],['bench'],['harvest']]
     run('cargo','cargo','build','--offline','--locked','--release','-p','contract-lower',
         '-p','contract-syntax','-p','exact-kernel-style',cwd=tree)
+    from private import prepare
+    prepare(tree,work)
     rust('vectors')
     raw=run('vectors','./vectors')
     if mode==['harvest']:

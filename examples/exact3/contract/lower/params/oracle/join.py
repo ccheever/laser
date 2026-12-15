@@ -4,7 +4,7 @@ import sys
 import runpy
 
 root = Path(__file__).resolve().parents[1]
-parts = ['params']
+parts = ['params','text','rewrite','motion','var_tokens']
 
 def body():
     return '\n'.join((root / (p+'.lsrk')).read_text() for p in parts)
