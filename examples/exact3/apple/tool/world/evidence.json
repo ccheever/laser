@@ -7,26 +7,26 @@
   "rung1": [
     {
       "command": "laser build world.lsrk --release --lean --static-lib libworld.a --emit-abi abi",
-      "approved": 2,
-      "residual": 3
+      "approved": 1312,
+      "residual": 813
     },
     {
-      "command": "laser build portable.lsrk --release --lean --target=wasm32 -o world.wasm",
-      "approved": 52,
-      "residual": 3
+      "command": "laser build portable.lsrk --release --lean --target=wasm32 --wasm-ld-arg=-zstack-size=2097152 -o world.wasm",
+      "approved": 1589,
+      "residual": 813
     }
   ],
   "rung2": {
     "commands": [
-      "cargo build --release --offline --locked -p toml -p serde_json --message-format=json",
-      "rustc --edition=2021 -O -Cpanic=abort reference.rs (Cargo dependencies)",
+      "cargo build --release --offline --locked -p tempfile -p toml -p serde_json --message-format=json",
+      "rustc --edition=2021 -O --test reference.rs (Cargo dependencies)",
       "./reference",
       "laser test test.lsrk",
       "node oracle/wasm.js world.wasm",
       "laser test test.lsrk for each mutant"
     ],
-    "vectors": 50,
-    "passed_per_arm": 50,
+    "vectors": 151,
+    "passed_per_arm": 151,
     "arms": [
       "optimized",
       "sanitized",
@@ -43,8 +43,40 @@
         "return false"
       ],
       [
-        "return 3",
-        "return 0"
+        "b\"aarch64-apple-darwin\"): return 3",
+        "b\"aarch64-apple-darwin\"): return 0"
+      ],
+      [
+        "a<ranges.read",
+        "a<=ranges.read"
+      ],
+      [
+        "hits==8",
+        "hits==7"
+      ],
+      [
+        "if not mount or not close",
+        "if mount or not close"
+      ],
+      [
+        "if found.len==0",
+        "if found.len==1"
+      ],
+      [
+        "stop-start<=10",
+        "stop-start<10"
+      ],
+      [
+        "var baked=found",
+        "var baked=false"
+      ],
+      [
+        "c==12 or c==13",
+        "c==11 or c==13"
+      ],
+      [
+        "s: b\".assets\"",
+        "s: b\".shaders\""
       ]
     ]
   },

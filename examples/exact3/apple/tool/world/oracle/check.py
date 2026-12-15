@@ -15,7 +15,7 @@ def run(args,cwd=work,environment=env,fail=False):
     return p.stdout+p.stderr
 
 def source():
-    return '\n'.join(Path(x).read_text() for x in Path('order').read_text().splitlines())+'\n'
+    return re.sub(r'^from .*import .*', "", "\n".join(Path(x).read_text() for x in Path("order").read_text().splitlines()), flags=re.M)+"\n"
 
 def lit(data):
     if isinstance(data,str): data=data.encode()
@@ -23,11 +23,25 @@ def lit(data):
 
 def replay(rows):
     tests=''
-    for i,row in enumerate(rows):
-        op,x,y,*rest=row
-        arg=str(x).lower() if isinstance(x,bool) else lit(x)
-        body=f'return at_world_{op}({arg})=={str(y).lower()}'
-        tests+=f'pub fn test_at_world_{i}() -> bool:\n\tfacets no_gc, fuel\n\t{body}\n\n'
+    src=source()
+    for i,(op,args,want,bad) in enumerate(rows):
+        sig=re.search(r'pub fn at_world_'+op+r'\((.*)\) -> i64:',src)[1]
+        params=[part.strip().split(':')[0] for part in sig.split(',')]
+        call=[]
+        body=''
+        for k,v in zip(params,args):
+            arg=str(v).lower() if isinstance(v,int) else lit(v)
+            call.append(k+': '+arg)
+        if 'edit e' in params:
+            size=len(args[0].encode()) if isinstance(args[0],str) else len(args[0])
+            body+=f'\tvar e: FixedArray[u32,{16*(2+size)}]=fixed_new()\n\tvar t: FixedArray[u8,{max(1,size)}]=fixed_new()\n'
+            call.extend(['edit e: e.as_mut_slice()','edit t: t.as_mut_slice()'])
+        call.append('edit d: d.as_mut_slice()')
+        body+=f'\tvar d: FixedArray[u8,{max(1,len(want))}]=fixed_new()\n'
+        body+=f'\tlet r=at_world_{op}('+', '.join(call)+')\n'
+        body+=f'\treturn r=={len(want)+(int(bad)<<32)}'
+        if want: body+=f' and d.as_slice().eq_at(0,{lit(want)})'
+        tests+=f'pub fn test_at_world_{op}_{i}() -> bool:\n\tfacets no_gc, fuel\n{body}\n\n'
     return tests
 
 def compile_k(file,*extra):
@@ -48,8 +62,9 @@ def test(program,n,mutant=False):
     print(result[-240:],flush=True)
 
 def rust():
+    env["CARGO_PROFILE_RELEASE_PANIC"]="unwind"
     root=Path(env['RUST_TREE']).resolve()
-    args=['cargo','build','--release','--offline','--locked','-p','toml','-p','serde_json','--message-format=json']
+    args=['cargo','build','--release','--offline','--locked','-p','tempfile','-p','toml','-p','serde_json','--message-format=json']
     log=run(args,root)
     libs={}
     for line in log.splitlines():
@@ -59,12 +74,29 @@ def rust():
             if name.endswith('.rlib'): libs[entry['target']['name']]=Path(name)
     if not (work/'build').exists(): (work/'build').symlink_to(root/'apple/tool/src/build')
     (work/'reference.rs').write_bytes(Path('oracle/reference.rs').read_bytes())
-    cmd=['rustc','--edition=2021','-O','-Cpanic=abort','reference.rs']
+    (work/'harvest.rs').write_bytes(Path('oracle/harvest.rs').read_bytes())
+    env['CARGO_MANIFEST_DIR']=str(root/'apple/tool')
+    (work/'bench.rs').write_bytes(Path('oracle/bench.rs').read_bytes())
+    cmd=['rustc','-L','native=.', '-l','static=world','--edition=2021','-O','--test','reference.rs']
     for lib in libs.values(): cmd+=["-L","dependency="+str(lib.parent)]
-    for name in ['toml','serde_json']:
+    for name in ['toml','serde_json','tempfile']:
         cmd+=['-L','dependency='+str(libs[name].parent),'--extern',name+'='+str(libs[name])]
     run(cmd)
-    return run(['./reference']),[' '.join(args),'rustc --edition=2021 -O -Cpanic=abort reference.rs (Cargo dependencies)','./reference']
+    if mode==['bench']:
+        import resource
+        out=run(['./reference','bench::','--nocapture','--test-threads=1'])
+        samples=[json.loads(x.split('PAIR',1)[1]) for x in out.splitlines() if 'PAIR' in x]
+        assert len(samples)==9
+        result=dict(workload='100000 mixed asset admissions with error formatting',samples=samples,
+            max_child_rss=resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss,
+            memory_scope='maximum of build and benchmark children in host getrusage units',k_output_bytes=128)
+        print(json.dumps(result))
+        Path('bench.json').write_text(json.dumps(result,indent=2)+'\n')
+        sys.exit()
+    out=run(['./reference' ,'harvest::','--nocapture','--test-threads=1'])
+    print(out[out.rindex('test result:'):])
+    rows=[x.split('VECTOR',1)[1] for x in out.splitlines() if 'VECTOR' in x]
+    return '\n'.join(sorted(rows))+'\n',[' '.join(args),'rustc --edition=2021 -O --test reference.rs (Cargo dependencies)','./reference']
 
 def main():
     src=source()
@@ -78,14 +110,15 @@ def main():
     if mode==['build']: return
     raw,commands=rust()
     (work/'actual.jsonl').write_text(raw)
+    if mode==['harvest']: return
     if raw!=path.read_text(): raise ValueError('reference differs from committed vectors')
     rows=list(map(json.loads,raw.splitlines()))
     tests=replay(rows)
     test(src+tests,len(rows))
     (work/'portable.lsrk').write_text(src+tests.replace('pub fn test_', '@export_abi\npub fn test_'))
-    wasm=compile_k('portable.lsrk','--target=wasm32','-o','world.wasm')
+    wasm=compile_k('portable.lsrk','--target=wasm32','--wasm-ld-arg=-zstack-size=2097152','-o','world.wasm')
     print(run(['node',Path('oracle/wasm.js').resolve(),'world.wasm',str(len(rows))]))
-    mutations=[('>=13','>13'),('return ok','return false'),('return 3','return 0')]
+    mutations=[('>=13','>13'),('return ok','return false'),('b"aarch64-apple-darwin"): return 3','b"aarch64-apple-darwin"): return 0'),('a<ranges.read','a<=ranges.read'),('hits==8','hits==7'),('if not mount or not close','if mount or not close'),('if found.len==0','if found.len==1'),('stop-start<=10','stop-start<10'),('var baked=found','var baked=false'),('c==12 or c==13','c==11 or c==13'),('s: b".assets"','s: b".shaders"')]
     for a,b in mutations:
         assert a in src
         test(src.replace(a,b,1)+tests,len(rows),True)
