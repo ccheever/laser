@@ -82,7 +82,7 @@ pub fn vfy_eval(op,left,right: u32,x,y: u64,a,b: Slice[u8],edit value: Slice[u64
   else if op==9: value[0]=f64_to_bits(p-q)
   else if op==10: value[0]=f64_to_bits(p*q)
   else if op==11: value[0]=f64_to_bits(p/q)
-  else if op==12: value[0]=f64_to_bits(f64_fmod(p,q))
+  else if op==12: value[0]=base_fmod(x:,y:)
   else: return 36
   return 1
 

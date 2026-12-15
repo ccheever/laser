@@ -43,7 +43,8 @@ groups['call_ordering']=groups['scene']+['call_ordering.lsrk']
 
 groups['results']=groups['replay']+['call_ordering.lsrk','results.lsrk']
 
-groups['properties']=groups['child']+groups['replay']+['properties.lsrk']
+math_sources=sorted(str(p) for p in Path('vendor/base/libm').glob('*.lsrk'))
+groups['properties']=groups['child']+groups['replay']+math_sources+['properties.lsrk']
 
 groups['facts']=groups['child']+['requests.lsrk','facts.lsrk']
 

@@ -1,0 +1,13 @@
+[package]
+name = "verifier-math-control"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[workspace]
+
+[lib]
+path = "control.rs"
+
+[dependencies]
+libm = "=0.2.16"

@@ -49,6 +49,16 @@ for line in log.splitlines():
             paths.add(str(path.parent))
         if path.suffix == '.rlib':
             deps[name] = path
+math = subprocess.check_output(['cargo','build','--offline','--locked','--release',
+    '--manifest-path','oracle/math/Cargo.toml','--message-format=json-render-diagnostics'],text=True)
+for line in math.splitlines():
+    event=json.loads(line)
+    if event['reason']=='compiler-artifact':
+        for path in map(Path,event['filenames']):
+            if path.suffix=='.rlib':
+                paths.add(str(path.parent))
+                deps[event['target']['name']]=path
+
 def compile_rs(*args):
     subprocess.run(['rustc','--edition=2021','-O',*args], check=True)
 link = ['-Lnative='+str(out),'-lstatic=vfy']
@@ -107,7 +117,7 @@ for suffix in ['', '_skip']:
     compile_rs('--crate-type=rlib','--crate-name=vfy',src,'-o',rlib)
     for name in ['reference','extended']:
         compile_rs(f'oracle/{name}.rs','--extern','vfy='+str(rlib),*link,'-o',out/(name+suffix))
-    compile_rs(private/'lib.rs','--crate-name=vfy_private','--extern','vfy='+str(rlib),*link,'-o',out/('private'+suffix))
+    compile_rs(private/'lib.rs','--crate-name=vfy_private','--extern','math_control='+str(deps['verifier_math_control']),'--extern','vfy='+str(rlib),*link,'-o',out/('private'+suffix))
 
 from integrate import adapters
 dst=out/'overlay'
