@@ -23,6 +23,13 @@ def extra(name):
                 'var strip: Arena[gp_Edge]=arena_new(0)','var strip: Arena[gp_Edge]=arena_new(1)')
             tests+='\n'+body.replace('gp_rasterize','gp_two_edges').replace(
                 'var strip: Arena[gp_Edge]=arena_new(0)','var strip: Arena[gp_Edge]=arena_new(40)')
+    if name=='blur':
+        # Observe admission at n+right == u32::MAX without running the
+        # four billion iterations that follow it. Keep every guard intact.
+        src=m.read(name)
+        start=src.index('pub fn gp_box_pass(')
+        prefix=src[start:src.index('\tfor i in 0..<n:',start)]
+        tests+='\n'+prefix.replace('gp_box_pass','gp_line_admitted')+'\treturn true\n'
     if name=='path':
         src=m.read(name)
         body=src[src.index('fn gp_subdivide('):src.index('fn gp_arc(')]

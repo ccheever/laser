@@ -43,3 +43,21 @@ pub fn test_gp_exgl_error_loans() -> bool:
 	if gp_exgl_error(code: 1,edit dst: dst.as_mut_slice().tail_mut(1))!=17 or dst[1]!=0: return false
 	if gp_exgl_error(code: 1,edit dst: dst.as_mut_slice())!=17: return false
 	return dst.as_slice().eq_at(0,b"short output loan")
+
+pub fn test_gp_exgl_last_word() -> bool:
+	facets no_gc, fuel
+	var words: FixedArray[u32,22]=fixed_new()
+	var dst: FixedArray[u32,22]=fixed_new()
+	var data: FixedArray[u8,79]=fixed_new()
+	if gp_encode_exgl_v3(doc: words.as_slice().take(5),edit dst: data.as_mut_slice())!=16: return false
+	if gp_decode_exgl(src: data.as_slice().take(16),edit dst: dst.as_mut_slice().tail_mut(17))!=5: return false
+	words[4]=1
+	words[10]=1
+	if gp_encode_exgl_v3(doc: words.as_slice().take(16),edit dst: data.as_mut_slice())!=57: return false
+	data[8]=2
+	if gp_decode_exgl(src: data.as_slice().take(77),edit dst: dst.as_mut_slice())!=-5: return false
+	data[75]=128
+	data[76]=127
+	if gp_decode_exgl(src: data.as_slice().take(77),edit dst: dst.as_mut_slice())!=-9: return false
+	if gp_exgl_error(code: 9,edit dst: data.as_mut_slice())!=21: return false
+	return data.as_slice().eq_at(0,b"non-finite exgl float")

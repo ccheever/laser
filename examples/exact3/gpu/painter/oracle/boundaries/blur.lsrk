@@ -76,3 +76,11 @@ pub fn test_gp_blur_overflow() -> bool:
 	for i in 0..<2:
 		if not src.push(gp_Span(x: i*65535,y: i*65535,width: 1,offset: gp_solid)): return false
 	return not gp_shadow(src:,bytes:,w: 65536,h: 65536,d: 0,r: 0,sigma: gp_zero,edit spans:,edit data:,edit stats:)
+
+pub fn test_gp_line_range() -> bool:
+	facets no_gc, fuel
+	var pixels: FixedArray[u32,2]=fixed_new()
+	var line: FixedArray[u32,2]=fixed_new()
+	var steps: u64=0
+	if not gp_line_admitted(edit pixels: pixels.as_mut_slice(),edit line: line.as_mut_slice(),base: 0,stride: 1,left: 0,right: 4294967293,debug: true,edit steps:): return false
+	return not gp_box_pass(edit pixels: pixels.as_mut_slice(),edit line: line.as_mut_slice(),base: 0,stride: 1,left: 0,right: 4294967294,debug: true,edit steps:)
