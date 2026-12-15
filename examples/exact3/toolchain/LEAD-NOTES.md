@@ -423,3 +423,17 @@ bind must not replace the last good view.
 In src/update.rs borrow the accepted record across component
 installation. Keep the receipt and trust outcome separate from
 the archive indices. The outer transaction still needs a durable job.
+
+## Origin sync callback
+
+### origin
+
+Import XtcSync, xtc_sync_open and xtc_sync_complete from
+shared/sync/xtc_sync.lsrk. In src/trust_publish_install.rs, finish.lsrk
+now chooses the stage and origin sync operations and selects either
+the next observer or normal cleanup. Rust still calls the filesystem
+and test hooks. Use site 3 in src/trust_publish_floor.rs, only after
+setting the witness replacement bit. Use site 4 in
+src/trust_publish_origin.rs after the immutable root has been exposed
+or the existing file synced. A failed sync never reverses either
+publication. Preserve the original failure for forward recovery.

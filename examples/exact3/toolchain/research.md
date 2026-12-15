@@ -1820,3 +1820,34 @@ The full transport run passed 850 comparisons on the three native
 arms and Wasm, ten million generated comparisons and 185 targeted
 mutation refusals. Rust still projects the table to an owned map when
 the surrounding API requires it.
+
+### Origin sync callback
+
+XtcSync carries the pending operation, site, ticket, observer choice
+and the operation that failed. A private sum and match decode the
+persistent site. A private function parameter specializes the success
+continuation for ordinary or observed installation. Host I/O and test
+hooks remain calls requested by K. The stage and origin paths use the
+new operations. The witness and immutable-root calls still need their
+outer Rust transactions to move.
+
+The five sites, both observer modes and both host outcomes passed on
+the three native arms and Wasm. Each case also tried a stale ticket,
+a different pending operation and a duplicate completion. Four invalid
+site calls preserved the sentinel. All six edits to the callback and
+all six to the origin finish driver were refused. All 1,528 origin
+cases replayed, and the seven adjusted mutation selectors were each
+rejected by the same pinned case as before.
+
+The joined native build approved 6,256 checks and retained 2,997
+runtime checks. Wasm replay passed with the Rust source unset.
+
+The complete origin run then found a missed edit. The existing
+failure assignment now only handles non-sync calls, but its pinned
+case failed during sync. The check now mutates both assignments.
+Assertion 373 catches the lost rename failure. The original assertion
+413 still catches the lost origin directory sync failure. The two
+separate controls raise the origin manifest to 220 entries.
+
+The rerun passed all 220 targeted edits, 1,528 fixed comparisons
+and 10 million generated comparisons with the updated sync handler.

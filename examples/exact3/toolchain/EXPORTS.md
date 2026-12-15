@@ -97,3 +97,26 @@ A string occupies start and length words. Each archive occupies a name
 span, hash span and byte count. Decode and validate the final occurrence
 of each part before lending the view. The bind operation checks storage
 bounds only. Run `./shared/commit/check.sh` for both targets.
+
+## shared/sync/xtc_sync.lsrk
+
+XtcSync holds the site, pending operation, u64 ticket, observer flag and
+failed operation. The caller retains the directory and object name.
+Use `xtc_sync_open(site, ticket, observed)` for a site below 5.
+Pass the returned pending operation to the host, then call
+`xtc_sync_complete(edit row, op, ticket, ok)`. Completion requires the
+original valid site. A duplicate, mismatched operation or stale ticket
+returns 255 without consuming the request. Failure records the operation
+and returns zero. The host cannot choose the success continuation.
+
+| Site | Directory and name | Request | On observed success | On ordinary success |
+|---|---|---:|---:|---:|
+| 0 or 1 | Trust directory and renamed targets or timestamp | 4 | 5 | 0 |
+| 2 | Origin directory and trust subdirectory | 6 | 7 | 8 |
+| 3 | Trust directory and checkpoint witness | 13 | 14 | 0 |
+| 4 | Trust directory and immutable root | 15 | 16 | 0 |
+
+Zero ends the step and 8 starts stale cleanup. Other success results
+are observer requests. Witness and root routes are available for use
+when the corresponding installation drivers move to K. Exercise all
+routes with `./shared/sync/check.sh`.
