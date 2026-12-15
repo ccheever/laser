@@ -294,3 +294,36 @@ pub fn dt_observed_value_set(edit rows: Arena[DtObservedValue], id: u32, value: 
 	if value.tag>=4: return false
 	rows[id]=value
 	return true
+
+// Precision.dropped. Replace the count for a ranked rule name without creating another entry.
+pub record DtDropCount:
+	rule: u32
+	count: u64
+
+pub fn dt_drop_count_find(rows: Arena[DtDropCount], rule: u32, start: u32) -> u32:
+	requires start<=rows.len
+	for i in start..<rows.len:
+		let row=rows.at(i)
+		if row.rule==rule: return i
+	return 0xffffffff
+
+pub fn dt_drop_count_put(edit rows: Arena[DtDropCount], value: DtDropCount, limit: u32) -> u32:
+	facets no_gc, fuel
+	requires rows.len<=limit
+	var at=rows.len
+	for i in 0..<rows.len:
+		let row=rows.at(i)
+		if row.rule==value.rule:
+			rows[i]=value
+			return i
+		if (row.rule>value.rule):
+			at=i
+			break
+	let count=rows.len
+	if count==limit: return 0xffffffff
+	if not rows.push(value): return 0xffffffff
+	for j in 0..<count-at:
+		let prev=rows.at(count-j-1)
+		rows[count-j]=prev
+	rows[at]=value
+	return at

@@ -113,6 +113,7 @@ Import `shared/strings.lsrk` for `property.rs`, `suggest.rs`, `finding.rs`. Use 
 * For `finding.rs`, replace `BTreeSet<Predicate>` with `DtPredicate` via `shared/property_rows.lsrk`. Use `dt_pred_` with insert, rank. Order by variant and tuple, placing absent actions first. Duplicate insertions return the existing rank.
 * For `finding.rs`, replace `finding::Predicate` with `DtPredicate` via `shared/property_rows.lsrk`. Use `dt_finding_predicate_` with add, find, set. Distinguish property and refusal identities and retain optional action.
 * For `property.rs`, replace `property::ObsVal` with `DtObservedValue` via `shared/property_rows.lsrk`. Use `dt_observed_value_` with add, find, set. Distinguish numbers, booleans, decoded strings and raw observations.
+* For `suggest.rs`, replace `Precision.dropped` with `DtDropCount` via `shared/property_rows.lsrk`. Use `dt_drop_count_` with put, find. Replace the count for a ranked rule name without creating another entry.
 
 ### semantics
 
