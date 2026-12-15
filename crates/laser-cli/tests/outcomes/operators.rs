@@ -102,3 +102,118 @@ for (const size of [8,32,64]) {
     let log = t.run(LASER, &["verify", "neg.lsrk", "--lean"], false);
     assert!(log.contains("no_trap"), "{log}");
 }
+
+// @ref LLP 0043.007#bounded-trial — check count arithmetic before masking.
+#[test]
+fn shift_counts_use_the_literal_peer_without_retyping_existing_counts() {
+    use laser_pilot::{ExecOutcome, PilotState, PilotTrap, Val};
+    use std::fmt::Write;
+    let t = Trial::new("shift-counts");
+    let src = r#"
+const ONE:u32=1
+@export_abi
+pub fn sh(v:u64,n:u32) -> u64:
+  return v>>(8*(n))
+@export_abi
+pub fn left(v:u64,n:u32) -> u64:
+  return v<<(64-n)
+@export_abi
+pub fn signed(v:u8,n:i32) -> u8:
+  return v<<(0-n)
+pub fn nested(v:u64,n:u32) -> u64:
+  return v<<((1<<40)>>n)
+pub fn wide(v:u64) -> u64:
+  return v>>(4294967295+1)
+pub fn named(v:u64) -> u64:
+  return v>>(4294967295+ONE)
+pub fn test_counts() -> bool:
+  if nested(v:1,n:40)!=2 or wide(17)!=17: return false
+  if sh(v:65280,n:1)!=255 or signed(v:1,n:1)!=128: return false
+  return left(v:7,n:0)==7
+@export_abi
+pub fn guarded(v:u64,n:u32) -> u64:
+  requires (v<<(64-n))==v
+  return v
+"#;
+    t.build(src, true);
+    t.run(LASER, &["test", "decision.lsrk", "--json"], true);
+    let beam = laser_syntax::compact::lower(src).unwrap();
+    let m = laser_ir::elaborate_k("decision", &beam, &[], None).0;
+    assert!(!m.has_errors(), "{:?}", m.diagnostics);
+    let mut pilot = PilotState::new(&m, 1_000_000);
+    let mut native = String::from(
+        r#"#include "decision.h"
+#include <assert.h>
+int main(void){
+  uint64_t v;
+  uint8_t b;
+  assert(laser_named(7,&v)==LASER_TRAP_OVERFLOW);
+  assert(laser_guarded(0,65,&v)==LASER_TRAP_CONTRACT);
+  assert(laser_signed(1,1,&b)==0 && b==128);
+  assert(laser_signed(1,INT32_MIN,&b)==LASER_TRAP_OVERFLOW);
+  assert(laser_nested(1,40,&v)==0 && v==2);
+  assert(laser_wide(17,&v)==0 && v==17);
+"#,
+    );
+    let mut wasm = String::from(
+        r#"const assert=require("node:assert/strict");
+const k=new WebAssembly.Instance(new WebAssembly.Module(require("node:fs").readFileSync("test.wasm"))).exports;
+const p=k.memory.grow(1)*65536;
+const u=new BigUint64Array(k.memory.buffer,p,1);
+assert.equal(k.laser_named(7n,p),2);
+assert.equal(k.laser_guarded(0n,65,p),4);
+assert.equal(k.laser_signed(1,1,p),0);
+assert.equal(new Uint8Array(k.memory.buffer)[p],128);
+assert.equal(k.laser_signed(1,-2147483648,p),2);
+assert.equal(k.laser_nested(1n,40,p),0);
+assert.equal(u[0],2n);
+assert.equal(k.laser_wide(17n,p),0);
+assert.equal(u[0],17n);
+"#,
+    );
+    let x = 0xf1e2d3c4b5a69788u64;
+    for n in (0u32..=65).chain([u32::MAX / 8, u32::MAX / 8 + 1, u32::MAX]) {
+        for (name, expected) in [
+            ("sh", 8u32.checked_mul(n).map(|c| x.wrapping_shr(c))),
+            ("left", 64u32.checked_sub(n).map(|c| x.wrapping_shl(c))),
+        ] {
+            let got = pilot.eval_fn(name, &mut [Val::Int(x.into()), Val::Int(n.into())]);
+            let status = if expected.is_some() { 0 } else { 2 };
+            writeln!(native, "assert(laser_{name}({x}ull,{n}u,&v)=={status});").unwrap();
+            writeln!(wasm, "assert.equal(k.laser_{name}({x}n,{n},p),{status});").unwrap();
+            if let Some(y) = expected {
+                assert_eq!(got, ExecOutcome::Return(Val::Int(y.into())));
+                writeln!(native, "assert(v=={y}ull);").unwrap();
+                writeln!(wasm, "assert.equal(u[0],{y}n);").unwrap();
+            } else {
+                assert!(matches!(got, ExecOutcome::Trap(PilotTrap::Overflow { .. })));
+            }
+        }
+    }
+    native.push_str("}\n");
+    t.write("check.c", &native);
+    t.run("cc", &["check.c", "libdecision.a", "-o", "check"], true);
+    t.run("./check", &[], true);
+    t.run(
+        LASER,
+        &[
+            "build",
+            "decision.lsrk",
+            "--release",
+            "--lean",
+            "--target=wasm32",
+            "-o",
+            "test.wasm",
+        ],
+        true,
+    );
+    t.write("run.cjs", &wasm);
+    t.run("node", &["run.cjs"], true);
+    for expr in ["8+n+v", "n+v", "4294967296+n"] {
+        t.write(
+            "bad.lsrk",
+            &format!("pub fn f(v:u64,n:u32) -> u64:\n  return v>>({expr})\n"),
+        );
+        t.run(LASER, &["check", "bad.lsrk"], false);
+    }
+}

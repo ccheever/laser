@@ -31,6 +31,46 @@ fn literal_operand(expr: &Expr) -> bool {
 }
 
 impl<'a, 'b> FnElab<'a, 'b> {
+    // @ref LLP 0043.007#bounded-trial — remove the outer shift's
+    // context only for a previously mismatched arithmetic pair. The
+    // ordinary rule then types the literal from its peer, once.
+    fn count_has_integer_peer(&self, expr: &Expr, outer: Ty) -> bool {
+        fn bare(mut e: &Expr) -> &Expr {
+            while let Expr::Paren(inner, _) = e {
+                e = inner;
+            }
+            e
+        }
+        if !self.elab.k_imports || !outer.is_int() || outer.is_size() {
+            return false;
+        }
+        let Expr::Binary {
+            op:
+                BinOp::Add
+                | BinOp::Sub
+                | BinOp::Mul
+                | BinOp::Div
+                | BinOp::Rem
+                | BinOp::WrapAdd
+                | BinOp::WrapSub
+                | BinOp::WrapMul,
+            lhs,
+            rhs,
+            ..
+        } = bare(expr)
+        else {
+            return false;
+        };
+        let (Expr::Int(..), Expr::Ident(name, _)) = (bare(lhs), bare(rhs)) else {
+            return false;
+        };
+        let peer = match self.binding(name) {
+            Some(local) => local.map(|id| self.locals[id.0 as usize].ty),
+            None => self.elab.const_by_name.get(name).map(|def| def.1),
+        };
+        peer.is_some_and(|ty| ty != outer && ty.is_int() && !ty.is_size())
+    }
+
     // @ref LLP 0034.007#mixed-integer-widths — Pilot truncates at the IR
     // result width, while C promotes the operands of a nested bitwise op.
     // Choose one width before verification, including in contract clauses.
@@ -49,7 +89,11 @@ impl<'a, 'b> FnElab<'a, 'b> {
             (l, r)
         } else {
             let l = lower(self, lhs, expected);
-            let count = shift && (l.ty().is_size() || matches!(rhs, Expr::Ident(..))) && !literal_operand(rhs);
+            let count = shift
+                && (l.ty().is_size()
+                    || matches!(rhs, Expr::Ident(..))
+                    || self.count_has_integer_peer(rhs, l.ty()))
+                && !literal_operand(rhs);
             let r = lower(self, rhs, (!count).then_some(l.ty()));
             (l, r)
         };
