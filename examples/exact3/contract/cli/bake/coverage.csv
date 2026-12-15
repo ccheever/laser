@@ -1,11 +1,11 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 contract/cli/src/activities.rs,49,src,complete,2,plan.lsrk activities.lsrk,nested activity types and first diagnostic
 contract/cli/src/bake/facts.rs,386,src,complete,2,clock.lsrk deps.lsrk facts.lsrk surface.lsrk,clock action writes page and host answers
-contract/cli/src/bake/layout.rs,631,src,partial,1,layout.lsrk,leaf metrics from fixed sizes and host-monospaced measurements
+contract/cli/src/bake/layout.rs,631,src,partial,2,layout.lsrk,K leaf metrics. Rust shapes text and lowers styles and runs the solver
 contract/cli/src/bake/mod.rs,1421,src,partial,2,deps.lsrk clock.lsrk settle.lsrk walk.lsrk,resource scheduling and finite args in K. Rust evaluates and answers
-contract/cli/src/bake/tree.rs,419,src,partial,1,tree.lsrk,stable child buckets and region and slot indices
-contract/cli/src/bake_lint.rs,151,src,complete,1,lint.lsrk walk.lsrk,K requests root layouts and evaluates the ordered lint including errors
+contract/cli/src/bake/tree.rs,419,src,partial,2,tree.lsrk,K stable child and slot indices. Rust expands frames and emits style operations
+contract/cli/src/bake_lint.rs,151,src,complete,2,lint.lsrk walk.lsrk,K requests root layouts and evaluates the ordered lint including errors
 contract/cli/src/midi.rs,64,src,complete,2,plan.lsrk midi.lsrk,first shape error with full diagnostic
-contract/cli/tests/it/baked_release.rs,208,test,untouched,0,,bake
-contract/cli/tests/it/midi.rs,219,test,untouched,0,,bake
-contract/cli/tests/it/refreshes.rs,368,test,untouched,0,,bake
+contract/cli/tests/it/baked_release.rs,208,test,untouched,0,,Plan inputs sampled. Rust runner owns adoption and release
+contract/cli/tests/it/midi.rs,219,test,untouched,0,,Sent-shape inputs replayed. Rust compiles commands and tests grants and JSON
+contract/cli/tests/it/refreshes.rs,368,test,untouched,0,,Plan inputs sampled. Rust runner owns requests and overlays

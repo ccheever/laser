@@ -95,6 +95,6 @@ some operations have moved.
 
 Scaffolding counts exclude vectors and logs. The harness and audits
 under oracle/ have 1,361 lines of Rust, Python, JavaScript and shell,
-with another 768 lines under oracle/adapter/ for marshalling and
+with another 767 lines under oracle/adapter/ for marshalling and
 installation. check.sh and join.py add 44 lines of build glue.
 None of these lines counts as K implementation.

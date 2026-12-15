@@ -48,4 +48,3 @@ fn measured(s: &[u8]) -> LeafMetrics {
         ratio: (d[32] != 0).then(|| f64::from_le_bytes(d[36..44].try_into().unwrap())),
     }
 }
-
