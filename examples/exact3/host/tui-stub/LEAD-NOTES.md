@@ -96,12 +96,27 @@ the active swap commits or rolls back.
 ## Shared row imports
 
 Import the named module from shared/. Each prefix below exposes
-_create, _find and _edit. A callback also exposes _request. The
+`_create`, `_find` and `_edit`. A callback also exposes `_request`. The
 field list and tag order are in EXPORTS.md. These replace the listed
-Rust storage and routing operations. Publishing a type alone does
-not free the rest of a source file.
+Rust storage and routing operations. Each table lists the original
+consumers. The instructions below describe how to adopt the remaining
+published owners. Only the coverage tables credit a whole source file.
+
+Use `_create` to append a version at insertion, `_find` to resolve the
+newest version for the owner and token, and `_edit` to update a known
+slot after checking the lookup succeeded. Before releasing an arena,
+retire every outstanding use of its indices. The callback request
+selects a dispatch operation. The host still performs the requested
+effect. Never turn a declined operation into a callback.
 
 ### reload
+
+Use GenerationRing rows for the GenerationEntry storage behind the
+GenerationTuple projection. The plan and bytecode indices refer to
+the borrowed artifact's spans. The existing ring function decides
+which slot to retire. For KernelOverrideSnapshot use the registry's
+name and entry references, then read the entry and convert last_us
+with tui_metric_ms. The owner still serializes the snapshot.
 
 | Rust owner | Module | Operations prefix | Waiting rows |
 | --- | --- | --- | --- |
@@ -122,6 +137,12 @@ not free the rest of a source file.
 
 ### surface
 
+Use ValueTraversal in wire.rs for the traversal stack. Save the
+parent index and the next child before a VM request. Keep the
+RootFrame live when resuming the parent. SurfaceListener selects
+the callback. SurfaceBytes identifies its frame storage. The
+terminal provider must release a frame after the last reader.
+
 | Rust owner | Module | Operations prefix | Waiting rows |
 | --- | --- | --- | --- |
 | RootFrame | root_frame.lsrk | tui_root_frame | wire.rs, surface_js.rs |
@@ -135,6 +156,16 @@ not free the rest of a source file.
 | ValueTraversal | value_traversal.lsrk | tui_value_traversal | wire.rs |
 
 ### serve
+
+For RuntimeCmd use the ListenerCommands kind and the fields of
+StartListenerCmd. Store IngressPolicy in UpgradeConfig.ingress.
+PendingRequest.upgrade indexes the configuration for PendingUpgrade.
+Use the socket ID as the token of the configuration and the matching
+LatestBinarySlot. That slot carries LatestBinaryState. UpgradePrep
+borrows the request's server and address and gets the two handler
+targets from the session. A pending upgrade becomes an ActiveSocket
+only after successful publication. The existing helper controller
+already handles the temporary roots in helpers.rs.
 
 | Rust owner | Module | Operations prefix | Waiting rows |
 | --- | --- | --- | --- |
@@ -156,6 +187,12 @@ not free the rest of a source file.
 
 ### kernel
 
+Use KernelActorCmd for the mailbox entry, with params and reply
+as provider handles. On completion, look up the KernelVmState for
+that lifetime before reusing a rooted result. Keep the input and
+output buffer lifetimes separate. A missed deadline must still
+retire the request and its retained roots.
+
 | Rust owner | Module | Operations prefix | Waiting rows |
 | --- | --- | --- | --- |
 | ArtifactBytes | artifact.lsrk | tui_artifact | kernel_override.rs |
@@ -169,6 +206,12 @@ not free the rest of a source file.
 | KernelVmState | kernel_vm_state.lsrk | tui_kernel_vm_state | kernel_override.rs |
 
 ### build
+
+Use the ControlMsg and WireHeader rows for the two projections of
+the same control frame. Associate diagnostics by WireDiag indices.
+ReloadSocket holds the descriptor and queue references. Retain the
+ReloadSocketBuffers head and offset across partial writes. The
+artifact ranges are valid only until the receiving arena resets.
 
 | Rust owner | Module | Operations prefix | Waiting rows |
 | --- | --- | --- | --- |
@@ -186,6 +229,14 @@ not free the rest of a source file.
 | WireHeader | wire_header.lsrk | tui_wire_header | ipc.rs |
 
 ### worker
+
+For TsWorkerBridge, carry WorkerCmd, WorkerReloadEvent and
+SettledReply rows across their respective queues. Use the promise
+ID as the PromiseContext token. Its capability, source and return
+type fields hold PendingPromise. Resolve the token before dispatch
+through PromiseHook and retire it on delivery or cancellation.
+CoalescerState holds the per-source dirty and trailing flags.
+Do not reset an arena with an outstanding ticket.
 
 | Rust owner | Module | Operations prefix | Waiting rows |
 | --- | --- | --- | --- |
@@ -215,6 +266,12 @@ not free the rest of a source file.
 | WorkerCmd | worker_cmd.lsrk | tui_worker_cmd | worker.rs |
 
 ### driver
+
+Use DriverState for DevReloadDriver's active phase and PendingSwap
+for a proposed transaction. Carry the staged and effective plan
+handles separately. Keep the previous KernelHistory entry reachable
+through UndoTarget until commit. At rollback, restore the previous
+artifact before releasing the staged bytes.
 
 | Rust owner | Module | Operations prefix | Waiting rows |
 | --- | --- | --- | --- |
