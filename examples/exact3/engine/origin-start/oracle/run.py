@@ -86,7 +86,7 @@ def observe(label):
     (S/"cases.txt").write_text(cases)
     commands[-1]["provider"]=label
     compare(O/"cases.txt",cases.encode())
-    tests=["boundaries","selected_directory"]
+    tests=["boundaries","product","selected_directory","single_answer","start_sites","wide_message","wide_path"]
     result=run(2,["cargo","test","--locked","--offline","-p","exact-origin-start","--test","state",
                   "--","--exact",*tests],tree)
     assert test_results(result)==[(name,"ok") for name in tests]

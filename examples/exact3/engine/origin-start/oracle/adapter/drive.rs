@@ -145,7 +145,7 @@ impl<E: Collection, D: Door<E::Capability>> Started<E, D> {
                 }
                 14 => {
                     if let Err(not) = self.door.post(Posted::Origin(batch.next().unwrap())) {
-                        let Posted::Origin(work) = not.work else {
+                        let Posted::Origin(work) = &not.work else {
                             unreachable!()
                         };
                         a = match work.op {
@@ -157,11 +157,13 @@ impl<E: Collection, D: Door<E::Capability>> Started<E, D> {
                         };
                         b = matches!(not.why, Refused::Ended) as u64;
                         c = cfg!(debug_assertions) as u64;
-                        returned = Some(work);
+                        returned = Some(not);
                     }
                 }
                 15..=19 => {
-                    let work = returned.take().unwrap();
+                    let Posted::Origin(work) = returned.take().unwrap().work else {
+                        unreachable!()
+                    };
                     let recover = OriginRefusal::RecoveryRequired;
                     let reply = match step {
                         15 => CollectionReply::Opened(Err(recover)),
@@ -228,7 +230,7 @@ impl<E: Collection, D: Door<E::Capability>> Started<E, D> {
                 }
                 96 => panic!("attempt to subtract with overflow"),
                 97 => panic!("attempt to add with overflow"),
-                98 => panic!("the writer gave back a post"),
+                98 => panic!("the writer gave back a post: {:?}", returned.unwrap()),
                 _ => unreachable!("unexpected report"),
             }
             step = k::ost_run(&mut self.frame, step, a, b, c).unwrap();
