@@ -22,10 +22,10 @@ android/shell/src/crossing/lifecycle/tests.rs,127,test,partial,2,lifecycle.lsrk,
 android/shell/src/crossing/publication.rs,204,src,complete,2,publication.lsrk crossing.lsrk,K schedules optimistic attempts and helper exchanges through receipt retirement. Host performs atomic operations and invokes the pinned writer.
 android/shell/src/crossing/tests.rs,1076,test,partial,2,windows.lsrk crossing.lsrk,"Replacement, end stamps, repeated timeout and late completion sampled. Thread schedules stay in the mixed tests."
 android/shell/src/crossing/tests/publication.rs,607,test,partial,1,crossing.lsrk,Helper decisions and stable exchanges tested privately. Simultaneous writers retain Rust ArcSwap.
-android/shell/src/crossing/tests/queues.rs,1433,test,partial,2,input.lsrk moves.lsrk planning.lsrk contacts.lsrk,"Rank, links and key admission vectors. Merge credit, first priority and original injected failures exercised. Shared chain remains Rust."
+android/shell/src/crossing/tests/queues.rs,1433,test,partial,2,input.lsrk moves.lsrk planning.lsrk contacts.lsrk,"Rank, links and key admission vectors. Merge credit, first priority and original injected failures exercised. Host retains typed pins for address checks."
 android/shell/src/crossing/tests/release_order.rs,221,test,partial,1,crossing.lsrk lifecycle.lsrk,Wait clamp and save policy. Private state manipulation and drain scheduling require the Rust owner.
 android/shell/src/crossing/windows.rs,346,src,complete,2,windows.lsrk,K issues slot and owner transfers including drop before signal. Host pins owners and services atomic requests.
-android/shell/src/input.rs,884,src,partial,2,input.lsrk moves.lsrk contacts.lsrk planning.lsrk,"K owns ranking, links, batch credit, key contacts, pad table and projection. Rust retains shared settled records, samples and cancellation iteration."
+android/shell/src/input.rs,884,src,complete,2,input.lsrk moves.lsrk contacts.lsrk planning.lsrk queue.lsrk,K controls admission and cancellation plus settled slots and move links. Host pins typed records and lends samples.
 android/shell/src/lib.rs,44,src,untouched,0,,Platform cfg and Rust reexports only. K exports are in the individual module files.
 android/shell/src/post.rs,369,src,complete,2,post.lsrk,K owns queue credit and timestamps plus lock and notification requests. Host pins boxed strings and wake handles.
 android/shell/src/view.rs,66,src,complete,3,view.lsrk,"K owns union, extent and projection. Both packages execute ash_derive, including its internal union calls."

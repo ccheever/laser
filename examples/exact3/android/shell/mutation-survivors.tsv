@@ -3,3 +3,10 @@ platform.lsrk	35	>=	>	Only delay 500 changes branches. Both branches then set th
 view.lsrk	4	>	>=	Only equal unsigned operands switch branches and both return exactly the same word.
 post.lsrk	69	<	<=	On equality room already equals limit and is at most 32. Narrowing that same value to u32 leaves room unchanged.
 post.lsrk	70	>	>=	On equality the number of whole cues is already room. Assigning that number changes no state.
+input.lsrk	8	<	<=	At 2147483647.5 the lower path rounds up to the same out-of-range sentinel 2147483648 returned by the guard.
+input.lsrk	88	>	>=	The extra iteration at pos copies word pos-1 into pos+1. The unconditional write of next to pos+1 immediately overwrites it. pos starts at 2.
+input.lsrk	109	>=	>	At 64 used slots the subtraction returns the same zero as the early return.
+queue.lsrk	5	>=	>	Changing the first comparison only adds the moves==64 case to the second check, where the remaining credit is zero so any unsigned queue count refuses.
+queue.lsrk	23	<	<=	When the two stamps are equal either return gives the same word.
+queue.lsrk	56	>=	>	Only ID 32 reaches the cast instead of the sentinel. Its cast is 32, the same sentinel.
+planning.lsrk	24	true	false	For seed 3 every action runs in the same pass. Moving the whole batch from pass zero to pass one preserves order and credit, since the unused pass does no work.

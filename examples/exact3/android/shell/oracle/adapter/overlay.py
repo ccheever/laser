@@ -27,7 +27,7 @@ def prepare(work,run):
     thread_local! { static FIRST: std::cell::Cell<bool> = const { std::cell::Cell::new(true) }; }
     if FIRST.with(|flag| flag.replace(false)) {
         use std::io::Write;
-        let mut sink=trace_file();
+        let mut sink=crate::trace_file();
         sink
             .write_all(format!("{}\\tNAME\\n",std::thread::current().name().unwrap_or("-")).as_bytes()).unwrap();
     }
@@ -318,4 +318,5 @@ def patch_moves(src,adapter):
             1=>{
 ''')
     s=s.replace('Phase::Up | Phase::Cancel if held.is_some() => {','2|4 => {').replace('Phase::Move if held.is_some() => {','3 => {').replace('_ if canceled => return CanceledPrevious,','5 => return CanceledPrevious,')
-    path.write_text(s)
+    from . import queue
+    path.write_text(queue.patch(s,adapter,replace))

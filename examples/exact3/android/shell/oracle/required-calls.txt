@@ -76,3 +76,11 @@ ash_candidate
 ash_attempt
 ash_offer
 ash_moment
+ash_settle
+ash_record
+ash_input_len
+ash_dispatch
+ash_primary
+ash_pad_stamp
+ash_cancel
+ash_pointer_id
