@@ -1128,3 +1128,18 @@ RuntimeError: Missing or inconsistent compiler pins: {'91ed8193ec878057442a32463
 
 Keep the refusal. Source lane-env.sh again before starting a
 fresh check. The next queued combined runs reload it on launch.
+
+### Frames
+
+The 12:38 run passed both sets of 58 and 49 cases on three arms
+and Wasm, rejected 31 mutations, passed Core 887 with 19 ignored,
+Drift 16 and three timing cases. The final gate in
+frames/oracle/run.py line 250 refused the mixed run.
+
+```text
+    assert compiler==(Path(env['KPORT'])/'compiler-pin').read_text().strip()
+AssertionError
+```
+
+This process inherited 9d7587d8. Keep the gate and regenerate
+with the 91ed8193 pair before publishing those results.
