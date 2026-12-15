@@ -193,11 +193,15 @@ def main():
     suites=e['rung3']['suites']
     assert suites[0]['passed']==e['stock']['passed'] and suites[1]['passed']>0 and not any(s['ignored'] for s in suites)
     from adapter.overlay import bindings
-    exe=generator('check',out/'adapter',env={**os.environ,**bindings()},flags=('--target-dir',out/'target-adapter'),link=[f'-Ldependency={out}'])
+    flags=bindings()
+    exe=generator('check',out/'adapter',env={**os.environ,**flags},flags=('--target-dir',out/'target-adapter'),link=[f'-Ldependency={out}'])
     assert run(exe,out/'inputs')==(out/'stock.bin').read_bytes()
     assert run(exe,'--selection')==(out/'selection.bin').read_bytes()
     e['rung3']['selection_matched_libm']=True
     e['rung3']['public_generator_matched']=True
+    from adapter.bypass import check as bypass
+    e['rung3']['bypass']=bypass(ws,generator,run,flags)
+    e['rung3']['commands'].append('rerun $OUT/bypass with LENGTHS_SKIP empty and then each binding name')
     assert binary_hash()==e['compiler_sha256'], 'compiler executable changed during check'
     e['passed']=True
 

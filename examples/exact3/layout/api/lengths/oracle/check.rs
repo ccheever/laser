@@ -121,8 +121,14 @@ fn arithmetic() {
                 .unwrap(),
         );
     }
+    // With a 10^19 denominator these remainders straddle the unsigned
+    // conversion at 2^63. The third pair produces 2^63 + 1.
+    let boundary = terms.len();
+    terms.push("1e-17".parse().unwrap());
     for (i, p) in terms.iter().copied().enumerate() {
-        let pairs = if i < 30 {
+        let pairs = if i == boundary {
+            vec![(1, i64::MAX), (-1, i64::MIN), (3, 3074457345618258603)]
+        } else if i < 30 {
             vec![
                 (0, 1),
                 (1, -1),
