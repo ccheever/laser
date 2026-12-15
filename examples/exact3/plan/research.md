@@ -633,3 +633,29 @@ position on one million cases per mode. Both owned and borrowed modes
 accepted 262,483 pools with empty pools permitted and 158,334 under
 the nonempty policy. The owned string reader accepted 652,742 cases.
 The remaining calls returned the same error and cursor as Rust.
+
+## Codec integration and invalid typed IDs
+
+The scratch Cargo adapter using K encoding, decoding and validation
+passed all 164 active tests with three ignored. There were seven
+processes reporting image results, six reporting decoded carriers
+and nine reporting validation status. The 18 contract-lower attr_cuts
+tests passed with both image and validation markers. This trial still
+used Rust to generate the table_id module. A separate control forced
+the generated bindings for masks, images, decoding and validation to
+return before entering K. Each comparison failed as expected.
+
+The standard projection of an optional reference as a u32 loses
+information before validation. Some(u32::MAX) has the same row bytes
+as None, but Rust still checks it against the referenced table. In
+a header the corresponding mask bit is set and the four bytes appear
+in the encoded plan. The distinction matters for the first reported
+field when several references are invalid. The K options entries take
+a presence column from typed callers. Normal decoded plans omit this
+column. No shared type or wire layout changes.
+
+The Rust structure generator directly writes table counts while the
+regular encoder checks the 24-bit row bound. The K writer now applies
+that refusal only in the latter path. Oversize structures can include
+high count bits in a table ID, exactly as with the original operation.
+No over-limit table allocation has been tested here.
