@@ -23,3 +23,5 @@ h.point=x.core.p	h.point=co_zero()
 return x*x+y*y+z*z+w*w	return x*x+y*y+z*z
 pos: p,tag:,bits:,data: b""	pos: p,tag:,bits: 0,data: b""
 slot==0 and arity==	slot==99 and arity==
+if kind!=1: return 2	if kind==1: return 2
+if kind==0: return 1	if kind==0: return 0

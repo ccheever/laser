@@ -22,6 +22,6 @@ game/collide/tests/collide/reference.rs,447,test,replayed,3,near.lsrk pair.lsrk,
 game/collide/tests/collide/shapes.rs,599,test,replayed,3,near.lsrk placed.lsrk pair.lsrk,Original geometry comparisons including tiny and translated shapes
 game/collide/tests/collide/versions.rs,304,test,replayed,3,terrain.lsrk,"Original window, overflow and digest cases plus opt-in timings"
 game/collide/tests/collide/work.rs,145,test,replayed,3,world.lsrk pair.lsrk,Work tests use K filter and narrow phase
-game/collide/tests/delivery_refusals.rs,286,test,partial,3,refusal.lsrk oracle/adapter,Five gated tests and ten direct wire vectors. Any downcast controls stay Rust
+game/collide/tests/delivery_refusals.rs,286,test,replayed,3,refusal.lsrk oracle/adapter oracle/vectors.rs,"All gated tests plus direct receipt and tagged payload replays. Rust inspects Any and K distinguishes missing, shared and wrong-type payloads."
 game/collide/tests/fallback_contract.rs,367,test,replayed,3,placed.lsrk oracle/replay.lsrk,All original runs. Harvested three fixture rotations for direct bitwise length checks
 game/collide/tests/unit/triangles.rs,39,test,replayed,3,pair.lsrk,Original inside-crate test crosses both K dispatch paths.

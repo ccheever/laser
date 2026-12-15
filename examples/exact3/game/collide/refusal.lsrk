@@ -65,3 +65,14 @@ pub fn co_diagnostic(slot,arity: u32) -> u32:
 	if slot==16 and arity==1: return 313 // unplaced_size
 	if slot==17 and arity==4: return 315 // unplaced_stretched
 	return 0
+
+// The host classifies an opaque panic as absent, shared Refusal, or other.
+// Never accept a raw byte vector as a Refusal, even for identical bytes.
+@export_abi
+pub fn co_payload(kind: u32,got,want: Slice[u8]) -> u32:
+	if kind==0: return 1
+	if kind!=1: return 2
+	if got.len!=want.len: return 3
+	for i in 0..<got.len:
+		if got[i]!=want[i]: return 3
+	return 0
