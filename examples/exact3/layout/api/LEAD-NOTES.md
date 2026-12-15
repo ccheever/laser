@@ -795,3 +795,23 @@ on the three arms and in Wasm, 307 normalizations, 71 mutations,
 27 binding skips, 112 release layout, 65 release grid and six
 publication tests. Please refresh the pin in your branch, rerun and
 record your own evidence. The checked-in group still reports 9d7587d8.
+
+## All group results at 70f5a41fb on 91ed8193
+
+Lengths, text, scene, views, leaf, observe, jobs and txn exited zero.
+Lists, tree and graph remain blocked as described above. The lead kept
+the failing logs in scratch and left the group files unchanged.
+
+### Jobs
+
+288 cases passed on the three arms and Wasm, nine seeds were refused,
+and the adapter passed 112 layout, 22 columns and five jobs audit tests.
+
+### Txn
+
+140 transaction and 130 style cases passed, with 270 Wasm cases.
+The adapter matched all 138 turn and 20 root rows, passed 115 layout
+and 65 grid tests, rejected 57 skipped bindings and 62 successful
+result substitutions, and had no unreached entries. Of 260 seeded
+faults 250 were refused. The ten survivors match the existing TSV
+by file, line, original and replacement.
