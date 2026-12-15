@@ -97,6 +97,7 @@ fn loc_same_identity(edit a: Slice[u32], x: u32, y: u32) -> bool:
 
 fn loc_destination(edit a: Slice[u32], row: u32, params: u32) -> u32:
   facets no_gc, fuel
+  if loc_row(a: a, name: loc_rname(a: a, row: row))==0: return loc_missing_row(edit a: a, k: loc_rname(a: a, row: row))
   var p=loc_head(a: a, xs: params)
   while p!=0:
     let k=loc_key(a: a, e: p)
@@ -182,8 +183,8 @@ fn loc_validate_node(edit a: Slice[u32], v: u32) -> u32:
 fn loc_validate(edit a: Slice[u32], nodes: u32) -> u32:
   facets no_gc, fuel
   var count: u32=0
-  let bound184=loc_len(a: a, s: nodes)
-  for i in 0..<bound184:
+  let bound185=loc_len(a: a, s: nodes)
+  for i in 0..<bound185:
     let v=loc_byte(a: a, s: nodes, i: i)
     if loc_owner(a: a, v: v)!=0 and not loc_has(a: a, xs: loc_allowed(a: a, row: loc_route_of(a: a, v: loc_owner(a: a, v: v))), k: loc_edge(a: a, v: v)):
       return loc_refuse(edit a: a, code: 10, detail: loc_edge(a: a, v: v), fix: b"declare this outlet on its owning destination")

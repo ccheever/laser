@@ -94,3 +94,15 @@ pub fn test_loc_outlet() -> bool:
   if not loc_case(config: LOC_DESIGN, op: 13, raw: b"/documents/a%5Cb", code: 9, want: b""): return false
   if not loc_case(config: LOC_DESIGN, op: 13, raw: b"/documents/a?preview=1", code: 9, want: b""): return false
   return true
+
+pub fn test_loc_restore() -> bool:
+  facets no_gc, fuel
+  if not loc_case(config: LOC_DESIGN, op: 18, raw: b"/documents/a", code: 0, want: b"/documents/a"): return false
+  if not loc_case(config: LOC_DESIGN, op: 18, raw: b"/documents/a?_outlet.secondary=%2Fdocuments%2Fb", code: 0, want: b"/documents/a?_outlet.secondary=%2Fdocuments%2Fb"): return false
+  if not loc_case(config: LOC_DESIGN, op: 18, raw: b"/documents/a#hello%20world", code: 0, want: b"/documents/a#hello%20world"): return false
+  return true
+
+pub fn test_loc_restore_safe() -> bool:
+  facets no_gc, fuel
+  if not loc_case(config: LOC_NOTES, op: 18, raw: b"/notes/9007199254740991?offset=-9007199254740991", code: 0, want: b"/notes/9007199254740991?offset=-9007199254740991"): return false
+  return true

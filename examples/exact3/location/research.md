@@ -29,3 +29,10 @@ states, 11 representative values, 18 refusals and 1,024 seeded integers.
 Fixture extraction changes private field reads to equivalent public getters
 in the scratch test module. The Rust crate itself is unmodified. Eleven
 three-arm tests passed, taking 31.7 seconds. Lean approved 1,240/1,364 sites.
+
+All 1,862 values matched on serialization, restoration, reserialization,
+full projections and cold Back at both widths. The trace carries exact pane
+counts, addresses and every typed destination in pop order. The independent
+reader comparisons include 667 edits, truncations and version changes.
+The writer consumes a contiguous tail. The reader defers route checks until
+the binary structure is complete and traverses restored children in sorted order.

@@ -15,6 +15,7 @@ fn main() {
     println!("10000 policy conversions matched");
     urls();
     trials::check();
+    trials::trees();
 }
 
 type Answer = Result<Option<String>, (u32, String, String)>;
