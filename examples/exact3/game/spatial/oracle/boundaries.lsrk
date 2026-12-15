@@ -558,3 +558,11 @@ pub fn test_space_variant_names() -> bool:
 pub fn test_turn_reduction_limb_edges() -> bool:
 	facets no_gc
 	return gm_limb(i: 2)==0x1529fc and gm_limb(i: 3)==0x2757d1 and gm_limb(i: 4)==0xf534dd and gm_limb(i: 8)==0xfe5163 and gm_limb(i: 9)==0xabdebb and gm_limb(i: 10)==0xc561b7
+
+pub fn test_space_late_filter() -> bool:
+	facets no_gc
+	if not game_space_kept(late: false, present: false, layers: 0, mask: 1, every: false, excluded: false): return false
+	if not game_space_kept(late: true, present: true, layers: 0, mask: 1, every: true, excluded: false): return false
+	if not game_space_kept(late: true, present: true, layers: 1, mask: 1, every: false, excluded: false): return false
+	if game_space_kept(late: true, present: true, layers: 0, mask: 1, every: false, excluded: false): return false
+	return not game_space_kept(late: false, present: true, layers: 1, mask: 1, every: true, excluded: true)

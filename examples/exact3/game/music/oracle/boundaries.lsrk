@@ -379,3 +379,25 @@ pub fn test_music_level_error_before_mix() -> bool:
 pub fn test_turn_reduction_limb_edges() -> bool:
 	facets no_gc
 	return gm_limb(i: 2)==0x1529fc and gm_limb(i: 3)==0x2757d1 and gm_limb(i: 4)==0xf534dd and gm_limb(i: 8)==0xfe5163 and gm_limb(i: 9)==0xabdebb and gm_limb(i: 10)==0xc561b7
+
+pub fn test_music_duration_and_ramp_edges() -> bool:
+	facets no_gc
+	if game_music_duration(ticks: 3, rate: 5, hz: 0)!=0: return false
+	if game_music_duration(ticks: 3, rate: 5, hz: 1)!=15: return false
+	if game_music_ramp(start: 1, target: 3, elapsed: 6, total: 3)!=3: return false
+	if game_music_ramp(start: 65537, target: 0, elapsed: 0, total: 1)!=65537: return false
+	if game_music_ramp(start: 65537, target: 65538, elapsed: 0, total: 1)!=65537: return false
+	if game_music_ramp(start: 65535, target: 65537, elapsed: 1, total: 2)!=65536: return false
+	return game_music_ramp(start: 65535, target: 65539, elapsed: 1, total: 2)==65536
+
+pub fn test_music_commit_guards() -> bool:
+	facets no_gc
+	var tags: FixedArray[u64, 1]=fixed_new()
+	var q=game_music_new()
+	let past=game_music_commit(q:, edit tags: tags.as_mut_slice(), tail: 1, block: 4, frames: 1)
+	q.head=1
+	let bad=game_music_commit(q:, edit tags: tags.as_mut_slice(), tail: 0, block: 4, frames: 1)
+	q.head=0
+	let one=game_music_commit(q:, edit tags: tags.as_mut_slice(), tail: 0, block: 4, frames: 1024)
+	let full=game_music_commit(q: one, edit tags: tags.as_mut_slice(), tail: 0, block: 5, frames: 1024)
+	return past.error==1 and bad.error==1 and one.error==0 and full.error==1 and full.used==1 and tags[0]==0x40000000004
