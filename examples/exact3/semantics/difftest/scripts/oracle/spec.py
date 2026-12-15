@@ -89,3 +89,5 @@ faults=[('s.len!=17','s.len!=16'),('s[1]==43','s[1]==45'),('d==16','d==15'),('mo
 ('b"ExpectMediaSessionAction"','b"ExpectMediaSessionActioN"'),('end-start>=12','end-start>12'),
 ('steps>=16','steps>=15'),('requests>cursor','requests>=cursor'),('cursor=requests','cursor=old'),
 ('key[n+2]=67','key[n+2]=68'),('if same: return k+1','if same: return k+2')]
+faults.extend([('end<start or end>values.len','end<start and end>values.len'),
+               ('if ends[0]>values.len: return false','if ends[0]>values.len: return true')])

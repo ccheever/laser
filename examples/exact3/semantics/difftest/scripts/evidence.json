@@ -40,6 +40,10 @@
     "$LASER build $BUILD/test.lsrk --target=wasm32 --release --lean -o $BUILD/test.wasm --json",
     "node oracle/wasm.js $BUILD/test.wasm",
     "$LASER build $BUILD/test.lsrk --target=wasm32 --release --lean -o $BUILD/test.wasm --json",
+    "node oracle/wasm.js $BUILD/test.wasm",
+    "$LASER build $BUILD/test.lsrk --target=wasm32 --release --lean -o $BUILD/test.wasm --json",
+    "node oracle/wasm.js $BUILD/test.wasm",
+    "$LASER build $BUILD/test.lsrk --target=wasm32 --release --lean -o $BUILD/test.wasm --json",
     "node oracle/wasm.js $BUILD/test.wasm"
   ],
   "approved": 62,
@@ -63,8 +67,8 @@
   ],
   "vectors": 317,
   "vectors_sha256": "369a9a89666d2a73cb04e1ab8b6dd7220a1725caed856fcd59e60eb122378688",
-  "wasm": 40,
-  "tests": 40,
+  "wasm": 41,
+  "tests": 41,
   "arms": [
     "native-o3",
     "native-asan-ubsan",
@@ -122,6 +126,14 @@
     [
       "if same: return k+1",
       "if same: return k+2"
+    ],
+    [
+      "end<start or end>values.len",
+      "end<start and end>values.len"
+    ],
+    [
+      "if ends[0]>values.len: return false",
+      "if ends[0]>values.len: return true"
     ]
   ]
 }
