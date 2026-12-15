@@ -156,7 +156,7 @@ fn capacity() {
     let mut words = [0; 8];
     let mut costs = [0.; 6];
     let mut ends = [77; 2];
-    for g in [&[3, 3][..], &[4, 3], &[3], &[]] {
+    for g in [&[4, 4][..], &[4, 3], &[3], &[]] {
         assert_eq!(
             k::balance_new(5, g, 0, 2, &mut words, &mut costs)
                 .unwrap()

@@ -1,2 +1,2 @@
-rust_path,rust_lines,status,k_paths,evidence,notes
-text/balance/src/lib.rs,261,partial,layout.lsrk tests.lsrk,oracle/check.sh,Fit rule only. Rust still owns search and polling.
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+text/balance/src/lib.rs,261,src,complete,1,layout.lsrk search.lsrk,K owns search and publication. Vector replay and integrated adapter pending.
