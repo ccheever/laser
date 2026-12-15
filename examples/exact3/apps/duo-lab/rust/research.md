@@ -14,7 +14,9 @@ The production loan is selected by query. A feed now requests 64 KiB instead of 
 
 An early writer field named short conflicted with a C keyword. The small probe now compiles. Large replay frames needed an explicit Wasm stack. Mutation testing exposed unobserved writer flags and exact-fit boundaries. The added tests exercise rejected writes, decimal sections, the last word and its period. The corpus is entirely immutable data and offered no mutation sites.
 
-[Evidence](evidence.json) records compiler `91ed8193ec878057442a32463ff2c33e4a7b57be` and `rustc 1.100.1 (20ddd0171 2026-11-25)`. All 39 replay cases passed under native optimization, sanitizers, Pilot and Wasm. The original suite and adapter each passed 5 tests. The check rejected 4 skipped adapter entries and 24 deliberate K faults. [Additional mutations](oracle/kmutate.tsv) use the default sample of up to 40 faults per implementation file. The sample establishes no guarantee about untested changes. No real downstream suite exists for rung 3.
+[Evidence](evidence.json) records compiler `335a4d4504eec71fe52b2eec6c4cfcbad0c7b039` and `rustc 1.100.1 (20ddd0171 2026-11-25)`. All 41 replay cases passed under native optimization, sanitizers, Pilot and Wasm. The original suite and adapter each passed 5 tests. The application build approved 189 of 294 Lean sites and retained 105 runtime checks. The integration approved 1323/1640 sites.
+
+The full check rejected 4 skipped entries, one selective Rust substitution and 27 deliberate K faults. The [audit response](AUDIT-RESPONSE.md) explains how the checks distinguish a correct answer from a completed K invocation on the observed paths. [Additional mutations](oracle/kmutate.tsv) use the default sample of up to 40 faults per implementation file. The sample establishes no guarantee about untested changes. No real downstream suite exists for rung 3.
 
 ## Paired measurements
 
@@ -22,9 +24,9 @@ An early writer field named short conflicted with a C keyword. The small probe n
 
 | Workload | Rust ns/call | K ns/call | Paired change | Median interval | Control noise | Rust calls / bytes | K calls / bytes |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| feed | 129,530.0 | 149,085.0 | +14.4% | +4.7% to +19.4% | 15.5% | 3,140 / 192,558 | 408 / 126,129 |
-| wire | 160,921.7 | 44,924.2 | -77.3% | -81.0% to -71.2% | 16.0% | 3,154 / 334,864 | 1 / 65,536 |
+| feed | 163,477.5 | 189,793.3 | +10.6% | +2.4% to +32.2% | 26.4% | 3,140 / 192,558 | 408 / 126,129 |
+| wire | 205,056.7 | 48,646.7 | -72.7% | -75.7% to -69.1% | 29.0% | 3,154 / 334,864 | 1 / 65,536 |
 
 Times are marginal medians. Change is the median of the 39 within-pair percentage changes, with negative values favoring K. The interval uses the 13th and 27th ordered changes, about 97.6% coverage for independent continuous samples. Control noise is the median absolute percentage difference between the Rust timing and its repeat. Shared-machine contention and correlated samples limit the interval's interpretation.
 
-The feed comparison returns a structured Value on both sides. The wire comparison returns exactly the same ordered bytes. Shipping Rust constructs the Value and serializes it for that comparison. The direct K writer avoids the tree, but the existing application boundary still demands a Value. K reduces allocation traffic and is faster on wire output. Publication through the current boundary regresses. Keep Rust. A profile of the combined ABI should isolate serialization and projection before any proposal to change the writer interface.
+The feed comparison returns a structured Value on both sides. The wire comparison returns exactly the same ordered bytes. Shipping Rust constructs the Value and serializes it for that comparison. The direct K writer avoids the tree, but the existing application boundary still demands a Value. Direct wire output reduces paired median time by 72.7% and uses a single allocation. The current Value boundary is 10.6% slower at the paired median. High Rust control variation limits the precision of that estimate. Keep Rust. A profile of the combined ABI should isolate serialization and projection before any proposal to change the writer interface.

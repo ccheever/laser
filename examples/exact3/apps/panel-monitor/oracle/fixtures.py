@@ -19,13 +19,14 @@ for name,directory in [('original',src/'src'),('port',adapter)]:
     (work/(name+'.rs')).write_text(body)
     (work/(name+'_flipper.rs')).write_text(socket)
 (work/'generated.rs').write_bytes(Path('oracle/generated.rs').read_bytes())
-rust('generated','generated.rs',link=True)
+traced_rust('panel_call','generated','generated.rs',link=True)
 data['generated']={}
 for line in run('./generated').splitlines():
     entry,*counts=line.split()
     data['generated'][entry]=list(map(int,counts))
     assert sum(data['generated'][entry])>=1_000_000
 assert data['generated']
+reject_substitution('generated','panel_call')
 for entry in ('panel_call','panel_dimensions','panel_file','panel_read','panel_stats',
               'panel_slot','panel_picture','panel_host','panel_message','panel_encode',
               'panel_field','panel_request','panel_reply','panel_post','panel_callback'):

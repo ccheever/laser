@@ -178,6 +178,32 @@ fn main() {
         std::fs::write(dir.join("sys/class/thermal/thermal_zone0/temp"), deg).unwrap();
         stats(i + 6, dir.clone());
     }
+    // Keep the first, empty key ahead of the duplicate. Lower and upper
+    // neighbors cover the minimum prefix lengths and actual line starts.
+    let dir = PathBuf::from("boundaries");
+    std::fs::create_dir_all(dir.join("proc")).unwrap();
+    for (i, (cpu, load, key)) in [
+        ("processor\nmodel name\t: processor\n", "1", "MemAvailable:"),
+        ("processor\nprocessor\n", "1", "MemAvailable"),
+        ("processor\n processorX\n", "-0", "MemAvailable: "),
+        (
+            "processor\nprocessorX\n",
+            "\x0c1\x0c2",
+            "MemAvailable: 512 kB",
+        ),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        std::fs::write(dir.join("proc/cpuinfo"), cpu).unwrap();
+        std::fs::write(dir.join("proc/loadavg"), load).unwrap();
+        std::fs::write(
+            dir.join("proc/meminfo"),
+            format!("MemTotal: 2048 kB\n{key}\nMemAvailable: 1024 kB\n"),
+        )
+        .unwrap();
+        stats(i + 10, dir.clone());
+    }
     let mut h = History::default();
     let mut seed = 42u32;
     let mut rows = vec![];

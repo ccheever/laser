@@ -28,7 +28,7 @@ work.mkdir(parents=True, exist_ok=True)
 bench = sys.argv[1:] == ['bench']
 env.update(TMPDIR=str(target), CARGO_MANIFEST_DIR=str(src), K_ABI=str(work/'app.rs'))
 data = dict(rust=env['EXACT3_PIN'],compiler=env.get('K_PIN') or env['LASER_PIN'],
-            rustc=subprocess.check_output(['rustc','--version'],text=True).strip(),
+            rustc=None if portable else subprocess.check_output(['rustc','--version'],text=True).strip(),
             host=platform.platform(), package=package, commands=[],
             rung3=dict(dependents=0, status='open'))
 def run(*args, cwd=work, quiet=False, refusal=False):

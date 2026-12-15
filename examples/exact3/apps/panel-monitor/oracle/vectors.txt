@@ -308,6 +308,130 @@ pub fn test_pic_9_1() -> bool:
 	var h: u32=0
 	for i in 0..<6240: h=(h*%16777619)^p[i]
 	return h==2299920816 and panel_picture(edit ring: r.as_mut_slice(), source: b"memory-history", edit pixels: p.as_mut_slice())==0
+pub fn test_stats_10() -> bool:
+	var r: FixedArray[u64, 243]=fixed_new()
+	var b: FixedArray[u8, 1024]=fixed_new()
+	var f: FixedArray[u64, 9]=fixed_new()
+	if not panel_stats(cpu: b"\x70\x72\x6f\x63\x65\x73\x73\x6f\x72\x0a\x6d\x6f\x64\x65\x6c\x20\x6e\x61\x6d\x65\x09\x3a\x20\x70\x72\x6f\x63\x65\x73\x73\x6f\x72\x0a", load: b"\x31", total_file: b"\x4d\x65\x6d\x54\x6f\x74\x61\x6c\x3a\x20\x32\x30\x34\x38\x20\x6b\x42\x0a\x4d\x65\x6d\x41\x76\x61\x69\x6c\x61\x62\x6c\x65\x3a\x0a\x4d\x65\x6d\x41\x76\x61\x69\x6c\x61\x62\x6c\x65\x3a\x20\x31\x30\x32\x34\x20\x6b\x42\x0a", available_file: b"\x4d\x65\x6d\x54\x6f\x74\x61\x6c\x3a\x20\x32\x30\x34\x38\x20\x6b\x42\x0a\x4d\x65\x6d\x41\x76\x61\x69\x6c\x61\x62\x6c\x65\x3a\x0a\x4d\x65\x6d\x41\x76\x61\x69\x6c\x61\x62\x6c\x65\x3a\x20\x31\x30\x32\x34\x20\x6b\x42\x0a", uptime: b"", thermal: b"", hostname: b"", edit ring: r.as_mut_slice(), edit dst: b.as_mut_slice(), edit fields: f.as_mut_slice()): return false
+	if f[0]!=0: return false
+	if f[1]!=1: return false
+	if f[2]!=5: return false
+	if f[3]!=9: return false
+	if f[4]!=13: return false
+	if f[5]!=17: return false
+	if f[6]!=4607182418800017408: return false
+	if f[7]!=4607182418800017408: return false
+	if f[8]!=4607182418800017408: return false
+	return base_compare(a: b.as_slice().take(17), b: b"\x31\x32\x20\x4d\x42\x32\x20\x4d\x42\x30\x3a\x30\x30\x6e\x6f\x6e\x65")==0 and r[3]==f[7] and r[4]==f[8]
+pub fn test_pic_10_0() -> bool:
+	var r: FixedArray[u64, 243]=fixed_new()
+	var p: FixedArray[u32, 6240]=fixed_new()
+	if not panel_add(edit ring: r.as_mut_slice(), busy: 4607182418800017408, full: 4607182418800017408): return false
+	if panel_picture(edit ring: r.as_mut_slice(), source: b"load-history", edit pixels: p.as_mut_slice())!=6240: return false
+	var h: u32=0
+	for i in 0..<6240: h=(h*%16777619)^p[i]
+	return h==1705346162 and panel_picture(edit ring: r.as_mut_slice(), source: b"load-history", edit pixels: p.as_mut_slice())==0
+pub fn test_pic_10_1() -> bool:
+	var r: FixedArray[u64, 243]=fixed_new()
+	var p: FixedArray[u32, 6240]=fixed_new()
+	if not panel_add(edit ring: r.as_mut_slice(), busy: 4607182418800017408, full: 4607182418800017408): return false
+	if panel_picture(edit ring: r.as_mut_slice(), source: b"memory-history", edit pixels: p.as_mut_slice())!=6240: return false
+	var h: u32=0
+	for i in 0..<6240: h=(h*%16777619)^p[i]
+	return h==1705346162 and panel_picture(edit ring: r.as_mut_slice(), source: b"memory-history", edit pixels: p.as_mut_slice())==0
+pub fn test_stats_11() -> bool:
+	var r: FixedArray[u64, 243]=fixed_new()
+	var b: FixedArray[u8, 1024]=fixed_new()
+	var f: FixedArray[u64, 9]=fixed_new()
+	if not panel_stats(cpu: b"\x70\x72\x6f\x63\x65\x73\x73\x6f\x72\x0a\x70\x72\x6f\x63\x65\x73\x73\x6f\x72\x0a", load: b"\x31", total_file: b"\x4d\x65\x6d\x54\x6f\x74\x61\x6c\x3a\x20\x32\x30\x34\x38\x20\x6b\x42\x0a\x4d\x65\x6d\x41\x76\x61\x69\x6c\x61\x62\x6c\x65\x0a\x4d\x65\x6d\x41\x76\x61\x69\x6c\x61\x62\x6c\x65\x3a\x20\x31\x30\x32\x34\x20\x6b\x42\x0a", available_file: b"\x4d\x65\x6d\x54\x6f\x74\x61\x6c\x3a\x20\x32\x30\x34\x38\x20\x6b\x42\x0a\x4d\x65\x6d\x41\x76\x61\x69\x6c\x61\x62\x6c\x65\x0a\x4d\x65\x6d\x41\x76\x61\x69\x6c\x61\x62\x6c\x65\x3a\x20\x31\x30\x32\x34\x20\x6b\x42\x0a", uptime: b"", thermal: b"", hostname: b"", edit ring: r.as_mut_slice(), edit dst: b.as_mut_slice(), edit fields: f.as_mut_slice()): return false
+	if f[0]!=0: return false
+	if f[1]!=1: return false
+	if f[2]!=5: return false
+	if f[3]!=9: return false
+	if f[4]!=13: return false
+	if f[5]!=17: return false
+	if f[6]!=4611686018427387904: return false
+	if f[7]!=4602678819172646912: return false
+	if f[8]!=4602678819172646912: return false
+	return base_compare(a: b.as_slice().take(17), b: b"\x31\x31\x20\x4d\x42\x32\x20\x4d\x42\x30\x3a\x30\x30\x6e\x6f\x6e\x65")==0 and r[3]==f[7] and r[4]==f[8]
+pub fn test_pic_11_0() -> bool:
+	var r: FixedArray[u64, 243]=fixed_new()
+	var p: FixedArray[u32, 6240]=fixed_new()
+	if not panel_add(edit ring: r.as_mut_slice(), busy: 4602678819172646912, full: 4602678819172646912): return false
+	if panel_picture(edit ring: r.as_mut_slice(), source: b"load-history", edit pixels: p.as_mut_slice())!=6240: return false
+	var h: u32=0
+	for i in 0..<6240: h=(h*%16777619)^p[i]
+	return h==1622001306 and panel_picture(edit ring: r.as_mut_slice(), source: b"load-history", edit pixels: p.as_mut_slice())==0
+pub fn test_pic_11_1() -> bool:
+	var r: FixedArray[u64, 243]=fixed_new()
+	var p: FixedArray[u32, 6240]=fixed_new()
+	if not panel_add(edit ring: r.as_mut_slice(), busy: 4602678819172646912, full: 4602678819172646912): return false
+	if panel_picture(edit ring: r.as_mut_slice(), source: b"memory-history", edit pixels: p.as_mut_slice())!=6240: return false
+	var h: u32=0
+	for i in 0..<6240: h=(h*%16777619)^p[i]
+	return h==1622001306 and panel_picture(edit ring: r.as_mut_slice(), source: b"memory-history", edit pixels: p.as_mut_slice())==0
+pub fn test_stats_12() -> bool:
+	var r: FixedArray[u64, 243]=fixed_new()
+	var b: FixedArray[u8, 1024]=fixed_new()
+	var f: FixedArray[u64, 9]=fixed_new()
+	if not panel_stats(cpu: b"\x70\x72\x6f\x63\x65\x73\x73\x6f\x72\x0a\x20\x70\x72\x6f\x63\x65\x73\x73\x6f\x72\x58\x0a", load: b"\x2d\x30", total_file: b"\x4d\x65\x6d\x54\x6f\x74\x61\x6c\x3a\x20\x32\x30\x34\x38\x20\x6b\x42\x0a\x4d\x65\x6d\x41\x76\x61\x69\x6c\x61\x62\x6c\x65\x3a\x20\x0a\x4d\x65\x6d\x41\x76\x61\x69\x6c\x61\x62\x6c\x65\x3a\x20\x31\x30\x32\x34\x20\x6b\x42\x0a", available_file: b"\x4d\x65\x6d\x54\x6f\x74\x61\x6c\x3a\x20\x32\x30\x34\x38\x20\x6b\x42\x0a\x4d\x65\x6d\x41\x76\x61\x69\x6c\x61\x62\x6c\x65\x3a\x20\x0a\x4d\x65\x6d\x41\x76\x61\x69\x6c\x61\x62\x6c\x65\x3a\x20\x31\x30\x32\x34\x20\x6b\x42\x0a", uptime: b"", thermal: b"", hostname: b"", edit ring: r.as_mut_slice(), edit dst: b.as_mut_slice(), edit fields: f.as_mut_slice()): return false
+	if f[0]!=0: return false
+	if f[1]!=2: return false
+	if f[2]!=6: return false
+	if f[3]!=10: return false
+	if f[4]!=14: return false
+	if f[5]!=18: return false
+	if f[6]!=4607182418800017408: return false
+	if f[7]!=9223372036854775808: return false
+	if f[8]!=4607182418800017408: return false
+	return base_compare(a: b.as_slice().take(18), b: b"\x2d\x30\x32\x20\x4d\x42\x32\x20\x4d\x42\x30\x3a\x30\x30\x6e\x6f\x6e\x65")==0 and r[3]==f[7] and r[4]==f[8]
+pub fn test_pic_12_0() -> bool:
+	var r: FixedArray[u64, 243]=fixed_new()
+	var p: FixedArray[u32, 6240]=fixed_new()
+	if not panel_add(edit ring: r.as_mut_slice(), busy: 9223372036854775808, full: 4607182418800017408): return false
+	if panel_picture(edit ring: r.as_mut_slice(), source: b"load-history", edit pixels: p.as_mut_slice())!=6240: return false
+	var h: u32=0
+	for i in 0..<6240: h=(h*%16777619)^p[i]
+	return h==2299920816 and panel_picture(edit ring: r.as_mut_slice(), source: b"load-history", edit pixels: p.as_mut_slice())==0
+pub fn test_pic_12_1() -> bool:
+	var r: FixedArray[u64, 243]=fixed_new()
+	var p: FixedArray[u32, 6240]=fixed_new()
+	if not panel_add(edit ring: r.as_mut_slice(), busy: 9223372036854775808, full: 4607182418800017408): return false
+	if panel_picture(edit ring: r.as_mut_slice(), source: b"memory-history", edit pixels: p.as_mut_slice())!=6240: return false
+	var h: u32=0
+	for i in 0..<6240: h=(h*%16777619)^p[i]
+	return h==1705346162 and panel_picture(edit ring: r.as_mut_slice(), source: b"memory-history", edit pixels: p.as_mut_slice())==0
+pub fn test_stats_13() -> bool:
+	var r: FixedArray[u64, 243]=fixed_new()
+	var b: FixedArray[u8, 1024]=fixed_new()
+	var f: FixedArray[u64, 9]=fixed_new()
+	if not panel_stats(cpu: b"\x70\x72\x6f\x63\x65\x73\x73\x6f\x72\x0a\x70\x72\x6f\x63\x65\x73\x73\x6f\x72\x58\x0a", load: b"\x0c\x31\x0c\x32", total_file: b"\x4d\x65\x6d\x54\x6f\x74\x61\x6c\x3a\x20\x32\x30\x34\x38\x20\x6b\x42\x0a\x4d\x65\x6d\x41\x76\x61\x69\x6c\x61\x62\x6c\x65\x3a\x20\x35\x31\x32\x20\x6b\x42\x0a\x4d\x65\x6d\x41\x76\x61\x69\x6c\x61\x62\x6c\x65\x3a\x20\x31\x30\x32\x34\x20\x6b\x42\x0a", available_file: b"\x4d\x65\x6d\x54\x6f\x74\x61\x6c\x3a\x20\x32\x30\x34\x38\x20\x6b\x42\x0a\x4d\x65\x6d\x41\x76\x61\x69\x6c\x61\x62\x6c\x65\x3a\x20\x35\x31\x32\x20\x6b\x42\x0a\x4d\x65\x6d\x41\x76\x61\x69\x6c\x61\x62\x6c\x65\x3a\x20\x31\x30\x32\x34\x20\x6b\x42\x0a", uptime: b"", thermal: b"", hostname: b"", edit ring: r.as_mut_slice(), edit dst: b.as_mut_slice(), edit fields: f.as_mut_slice()): return false
+	if f[0]!=0: return false
+	if f[1]!=1: return false
+	if f[2]!=5: return false
+	if f[3]!=9: return false
+	if f[4]!=13: return false
+	if f[5]!=17: return false
+	if f[6]!=4611686018427387904: return false
+	if f[7]!=4602678819172646912: return false
+	if f[8]!=4604930618986332160: return false
+	return base_compare(a: b.as_slice().take(17), b: b"\x31\x32\x20\x4d\x42\x32\x20\x4d\x42\x30\x3a\x30\x30\x6e\x6f\x6e\x65")==0 and r[3]==f[7] and r[4]==f[8]
+pub fn test_pic_13_0() -> bool:
+	var r: FixedArray[u64, 243]=fixed_new()
+	var p: FixedArray[u32, 6240]=fixed_new()
+	if not panel_add(edit ring: r.as_mut_slice(), busy: 4602678819172646912, full: 4604930618986332160): return false
+	if panel_picture(edit ring: r.as_mut_slice(), source: b"load-history", edit pixels: p.as_mut_slice())!=6240: return false
+	var h: u32=0
+	for i in 0..<6240: h=(h*%16777619)^p[i]
+	return h==1622001306 and panel_picture(edit ring: r.as_mut_slice(), source: b"load-history", edit pixels: p.as_mut_slice())==0
+pub fn test_pic_13_1() -> bool:
+	var r: FixedArray[u64, 243]=fixed_new()
+	var p: FixedArray[u32, 6240]=fixed_new()
+	if not panel_add(edit ring: r.as_mut_slice(), busy: 4602678819172646912, full: 4604930618986332160): return false
+	if panel_picture(edit ring: r.as_mut_slice(), source: b"memory-history", edit pixels: p.as_mut_slice())!=6240: return false
+	var h: u32=0
+	for i in 0..<6240: h=(h*%16777619)^p[i]
+	return h==2824518278 and panel_picture(edit ring: r.as_mut_slice(), source: b"memory-history", edit pixels: p.as_mut_slice())==0
 pub fn test_wrap() -> bool:
 	var r: FixedArray[u64, 243]=fixed_new()
 	var p: FixedArray[u32, 6240]=fixed_new()

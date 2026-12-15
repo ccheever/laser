@@ -28,7 +28,7 @@ work.mkdir(parents=True, exist_ok=True)
 bench = sys.argv[1:] == ['bench']
 env.update(TMPDIR=str(target), CARGO_MANIFEST_DIR=str(src), K_ABI=str(work/'app.rs'))
 data = dict(rust=env['EXACT3_PIN'],compiler=env.get('K_PIN') or env['LASER_PIN'],
-            rustc=subprocess.check_output(['rustc','--version'],text=True).strip(),
+            rustc=None if portable else subprocess.check_output(['rustc','--version'],text=True).strip(),
             host=platform.platform(), package=package, commands=[],
             rung3=dict(dependents=0, status='open'))
 def run(*args, cwd=work, quiet=False, refusal=False):
@@ -156,14 +156,17 @@ if bench:
     rust('bench',root/'oracle/bench.rs',link=True)
     print(run('./bench',quiet=True),end='')
 else:
-    rust('generated',root/'oracle/generated.rs',link=True)
+    exec(Path('oracle/controls.py').read_text())
+    controls()
+    traced_rust('cal_measure cal_chunk','generated',root/'oracle/generated.rs',link=True)
     data['generated']={}
     for line in run('./generated').splitlines():
         entry,*counts=line.split()
         data['generated'][entry]=list(map(int,counts))
         assert sum(data['generated'][entry])>=1_000_000
     assert data['generated']
-    exec(Path('oracle/controls.py').read_text())
+    reject_substitution('generated','cal_measure')
+    reject('cal_chunk','generated')
     exec(Path('oracle/cases.py').read_text())
     entries=set(re.findall(r'k::((?:duo|cal|panel)_\w+)\(', ''.join(f.read_text() for f in Path('oracle/adapter').glob('*.rs'))))
     assert entries==set(data['bypass']), entries.symmetric_difference(data['bypass'])

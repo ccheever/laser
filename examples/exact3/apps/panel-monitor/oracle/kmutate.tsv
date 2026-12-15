@@ -1,161 +1,161 @@
 file	line	class	was	became	result	seconds	source
-build.lsrk	6	1	not ok	false	refused	3	if not ok:
-build.lsrk	6	1	not ok	true	refused	3	if not ok:
-build.lsrk	6	1	not	(removed)	refused	4	if not ok:
+build.lsrk	6	1	not ok	false	refused	13	if not ok:
+build.lsrk	6	1	not ok	true	refused	4	if not ok:
+build.lsrk	6	1	not	(removed)	refused	3	if not ok:
 build.lsrk	7	1	step==2	false	refused	3	if step==2: n=panel_copy(edit dst:, pos: 0, text: b"panel.contract does not compile: ")
 build.lsrk	7	1	==	!=	refused	3	if step==2: n=panel_copy(edit dst:, pos: 0, text: b"panel.contract does not compile: ")
-build.lsrk	7	1	step==2	true	refused	4	if step==2: n=panel_copy(edit dst:, pos: 0, text: b"panel.contract does not compile: ")
-build.lsrk	7	3	0	1	refused	6	if step==2: n=panel_copy(edit dst:, pos: 0, text: b"panel.contract does not compile: ")
-build.lsrk	8	1	==	!=	refused	3	if step==3: n=panel_copy(edit dst:, pos: 0, text: b"OUT_DIR")
+build.lsrk	7	1	step==2	true	refused	3	if step==2: n=panel_copy(edit dst:, pos: 0, text: b"panel.contract does not compile: ")
+build.lsrk	7	3	0	1	refused	2	if step==2: n=panel_copy(edit dst:, pos: 0, text: b"panel.contract does not compile: ")
+build.lsrk	8	1	==	!=	refused	8	if step==3: n=panel_copy(edit dst:, pos: 0, text: b"OUT_DIR")
 build.lsrk	8	1	step==3	true	refused	3	if step==3: n=panel_copy(edit dst:, pos: 0, text: b"OUT_DIR")
-build.lsrk	8	1	step==3	false	refused	5	if step==3: n=panel_copy(edit dst:, pos: 0, text: b"OUT_DIR")
-build.lsrk	9	1	step==4	true	refused	3	if step==4: n=panel_copy(edit dst:, pos: 0, text: b"write panel.plan: ")
+build.lsrk	8	1	step==3	false	refused	4	if step==3: n=panel_copy(edit dst:, pos: 0, text: b"OUT_DIR")
+build.lsrk	9	1	step==4	true	refused	5	if step==4: n=panel_copy(edit dst:, pos: 0, text: b"write panel.plan: ")
 build.lsrk	9	1	step==4	false	refused	3	if step==4: n=panel_copy(edit dst:, pos: 0, text: b"write panel.plan: ")
 build.lsrk	9	1	==	!=	refused	3	if step==4: n=panel_copy(edit dst:, pos: 0, text: b"write panel.plan: ")
-build.lsrk	10	1	>	>=	refused	3	if n>dst.len: return 5
+build.lsrk	10	1	>	>=	refused	5	if n>dst.len: return 5
 build.lsrk	10	1	n>dst.len	false	refused	4	if n>dst.len: return 5
-build.lsrk	10	1	n>dst.len	true	refused	7	if n>dst.len: return 5
-build.lsrk	11	2	<<	>>	refused	5	return (n<<8)+5
+build.lsrk	10	1	n>dst.len	true	refused	3	if n>dst.len: return 5
+build.lsrk	11	2	<<	>>	refused	4	return (n<<8)+5
 build.lsrk	11	2	+	-	refused	5	return (n<<8)+5
-build.lsrk	11	3	8	9	refused	6	return (n<<8)+5
+build.lsrk	11	3	8	9	refused	3	return (n<<8)+5
 build.lsrk	12	1	step==0	true	refused	3	if step==0: n=panel_copy(edit dst:, pos: 0, text: b"cargo:rerun-if-changed=panel.contract")
-build.lsrk	12	1	step==0	false	refused	3	if step==0: n=panel_copy(edit dst:, pos: 0, text: b"cargo:rerun-if-changed=panel.contract")
+build.lsrk	12	1	step==0	false	refused	4	if step==0: n=panel_copy(edit dst:, pos: 0, text: b"cargo:rerun-if-changed=panel.contract")
 build.lsrk	12	1	==	!=	refused	3	if step==0: n=panel_copy(edit dst:, pos: 0, text: b"cargo:rerun-if-changed=panel.contract")
-build.lsrk	13	1	step==1	false	refused	4	else if step==1: n=panel_copy(edit dst:, pos: 0, text: b"panel.contract")
-build.lsrk	13	1	step==1	true	refused	3	else if step==1: n=panel_copy(edit dst:, pos: 0, text: b"panel.contract")
+build.lsrk	13	1	step==1	false	refused	5	else if step==1: n=panel_copy(edit dst:, pos: 0, text: b"panel.contract")
+build.lsrk	13	1	step==1	true	refused	4	else if step==1: n=panel_copy(edit dst:, pos: 0, text: b"panel.contract")
 build.lsrk	13	1	==	!=	refused	3	else if step==1: n=panel_copy(edit dst:, pos: 0, text: b"panel.contract")
-build.lsrk	13	3	1	2	refused	6	else if step==1: n=panel_copy(edit dst:, pos: 0, text: b"panel.contract")
-build.lsrk	14	1	==	!=	refused	3	else if step==2: n=panel_copy(edit dst:, pos: 0, text: b"OUT_DIR")
-build.lsrk	14	1	step==2	true	refused	5	else if step==2: n=panel_copy(edit dst:, pos: 0, text: b"OUT_DIR")
-build.lsrk	14	1	step==2	false	refused	3	else if step==2: n=panel_copy(edit dst:, pos: 0, text: b"OUT_DIR")
-build.lsrk	15	1	step==3	true	refused	3	else if step==3: n=panel_copy(edit dst:, pos: 0, text: b"panel.plan")
-build.lsrk	15	1	==	!=	refused	3	else if step==3: n=panel_copy(edit dst:, pos: 0, text: b"panel.plan")
-build.lsrk	15	1	step==3	false	refused	6	else if step==3: n=panel_copy(edit dst:, pos: 0, text: b"panel.plan")
-build.lsrk	17	1	n>dst.len	false	refused	3	if n>dst.len: return 5
+build.lsrk	13	3	1	2	refused	3	else if step==1: n=panel_copy(edit dst:, pos: 0, text: b"panel.contract")
+build.lsrk	14	1	==	!=	refused	7	else if step==2: n=panel_copy(edit dst:, pos: 0, text: b"OUT_DIR")
+build.lsrk	14	1	step==2	true	refused	3	else if step==2: n=panel_copy(edit dst:, pos: 0, text: b"OUT_DIR")
+build.lsrk	14	1	step==2	false	refused	4	else if step==2: n=panel_copy(edit dst:, pos: 0, text: b"OUT_DIR")
+build.lsrk	15	1	step==3	true	refused	13	else if step==3: n=panel_copy(edit dst:, pos: 0, text: b"panel.plan")
+build.lsrk	15	1	==	!=	refused	4	else if step==3: n=panel_copy(edit dst:, pos: 0, text: b"panel.plan")
+build.lsrk	15	1	step==3	false	refused	3	else if step==3: n=panel_copy(edit dst:, pos: 0, text: b"panel.plan")
+build.lsrk	17	1	n>dst.len	false	refused	6	if n>dst.len: return 5
 build.lsrk	17	1	n>dst.len	true	refused	3	if n>dst.len: return 5
-build.lsrk	17	1	>	>=	refused	5	if n>dst.len: return 5
-build.lsrk	17	3	5	6	refused	7	if n>dst.len: return 5
-build.lsrk	18	2	+	-	refused	3	return (n<<8)+(step+1)
-build.lsrk	18	2	+	-	refused	4	return (n<<8)+(step+1)
-build.lsrk	18	2	<<	>>	refused	5	return (n<<8)+(step+1)
-build.lsrk	18	3	8	9	refused	4	return (n<<8)+(step+1)
+build.lsrk	17	1	>	>=	refused	3	if n>dst.len: return 5
+build.lsrk	17	3	5	6	refused	3	if n>dst.len: return 5
+build.lsrk	18	2	+	-	refused	6	return (n<<8)+(step+1)
+build.lsrk	18	2	+	-	refused	5	return (n<<8)+(step+1)
+build.lsrk	18	2	<<	>>	refused	4	return (n<<8)+(step+1)
+build.lsrk	18	3	8	9	refused	3	return (n<<8)+(step+1)
 main.lsrk	5	1	not ok	true	refused	3	if not ok: return 11
 main.lsrk	5	1	not	(removed)	refused	3	if not ok: return 11
 main.lsrk	5	1	not ok	false	refused	4	if not ok: return 11
-main.lsrk	6	1	step<4	false	refused	3	if step<4: return step+1
-main.lsrk	6	1	<	<=	refused	6	if step<4: return step+1
-main.lsrk	6	1	step<4	true	refused	3	if step<4: return step+1
-main.lsrk	7	1	step==4	true	refused	4	if step==4:
+main.lsrk	6	1	step<4	false	refused	4	if step<4: return step+1
+main.lsrk	6	1	<	<=	refused	2	if step<4: return step+1
+main.lsrk	6	1	step<4	true	refused	4	if step<4: return step+1
+main.lsrk	7	1	step==4	true	refused	3	if step==4:
 main.lsrk	7	1	step==4	false	refused	4	if step==4:
-main.lsrk	7	1	==	!=	refused	4	if step==4:
-main.lsrk	8	1	and	or	refused	7	if arg.len==7 and arg.eq_at(0,b"--frame"):
+main.lsrk	7	1	==	!=	refused	2	if step==4:
+main.lsrk	8	1	and	or	refused	4	if arg.len==7 and arg.eq_at(0,b"--frame"):
 main.lsrk	8	1	==	!=	refused	4	if arg.len==7 and arg.eq_at(0,b"--frame"):
-main.lsrk	8	1	arg.len==7 and arg.eq_at(0,b"--frame")	true	refused	4	if arg.len==7 and arg.eq_at(0,b"--frame"):
-main.lsrk	8	1	arg.len==7 and arg.eq_at(0,b"--frame")	false	refused	4	if arg.len==7 and arg.eq_at(0,b"--frame"):
-main.lsrk	9	1	not file	false	refused	4	if not file: return 9
-main.lsrk	9	1	not file	true	refused	6	if not file: return 9
-main.lsrk	9	1	not	(removed)	refused	3	if not file: return 9
-main.lsrk	11	1	linux_host	false	refused	3	if linux_host: return 7
-main.lsrk	11	1	linux_host	true	refused	6	if linux_host: return 7
-main.lsrk	13	1	==	!=	refused	2	if step==5: return 6
-main.lsrk	13	1	step==5	false	refused	4	if step==5: return 6
+main.lsrk	8	1	arg.len==7 and arg.eq_at(0,b"--frame")	true	refused	3	if arg.len==7 and arg.eq_at(0,b"--frame"):
+main.lsrk	8	1	arg.len==7 and arg.eq_at(0,b"--frame")	false	refused	3	if arg.len==7 and arg.eq_at(0,b"--frame"):
+main.lsrk	9	1	not file	false	refused	3	if not file: return 9
+main.lsrk	9	1	not file	true	refused	3	if not file: return 9
+main.lsrk	9	1	not	(removed)	refused	8	if not file: return 9
+main.lsrk	11	1	linux_host	false	refused	4	if linux_host: return 7
+main.lsrk	11	1	linux_host	true	refused	4	if linux_host: return 7
+main.lsrk	13	1	==	!=	refused	4	if step==5: return 6
+main.lsrk	13	1	step==5	false	refused	3	if step==5: return 6
 main.lsrk	13	1	step==5	true	refused	3	if step==5: return 6
-main.lsrk	14	1	==	!=	refused	4	if step==7: return 8
+main.lsrk	14	1	==	!=	refused	5	if step==7: return 8
 main.lsrk	14	1	step==7	false	refused	3	if step==7: return 8
-main.lsrk	14	1	step==7	true	refused	3	if step==7: return 8
-main.lsrk	20	1	code==9	true	refused	3	if code==9: return panel_copy(edit dst:, pos: 0, text: b"--frame needs the file to write")
-main.lsrk	20	1	code==9	false	refused	4	if code==9: return panel_copy(edit dst:, pos: 0, text: b"--frame needs the file to write")
-main.lsrk	20	1	==	!=	refused	3	if code==9: return panel_copy(edit dst:, pos: 0, text: b"--frame needs the file to write")
+main.lsrk	14	1	step==7	true	refused	4	if step==7: return 8
+main.lsrk	20	1	code==9	true	refused	4	if code==9: return panel_copy(edit dst:, pos: 0, text: b"--frame needs the file to write")
+main.lsrk	20	1	code==9	false	refused	5	if code==9: return panel_copy(edit dst:, pos: 0, text: b"--frame needs the file to write")
+main.lsrk	20	1	==	!=	refused	9	if code==9: return panel_copy(edit dst:, pos: 0, text: b"--frame needs the file to write")
 main.lsrk	21	1	code==10	false	refused	4	if code==10: return panel_copy(edit dst:, pos: 0, text: b"a display needs Linux and Wayland; on this machine use --frame FILE")
-main.lsrk	21	1	==	!=	refused	7	if code==10: return panel_copy(edit dst:, pos: 0, text: b"a display needs Linux and Wayland; on this machine use --frame FILE")
+main.lsrk	21	1	==	!=	refused	4	if code==10: return panel_copy(edit dst:, pos: 0, text: b"a display needs Linux and Wayland; on this machine use --frame FILE")
 main.lsrk	21	1	code==10	true	refused	4	if code==10: return panel_copy(edit dst:, pos: 0, text: b"a display needs Linux and Wayland; on this machine use --frame FILE")
-main.lsrk	28	1	step==12	true	refused	4	if step==12: return panel_copy(edit dst:, pos: 0, text: b"/")
-main.lsrk	28	1	step==12	false	refused	3	if step==12: return panel_copy(edit dst:, pos: 0, text: b"/")
-main.lsrk	28	1	==	!=	refused	4	if step==12: return panel_copy(edit dst:, pos: 0, text: b"/")
-main.lsrk	29	1	step==18	false	refused	5	if step==18: return panel_copy(edit dst:, pos: 0, text: b"panel-monitor")
-main.lsrk	29	1	==	!=	refused	3	if step==18: return panel_copy(edit dst:, pos: 0, text: b"panel-monitor")
+main.lsrk	28	1	step==12	true	refused	3	if step==12: return panel_copy(edit dst:, pos: 0, text: b"/")
+main.lsrk	28	1	step==12	false	refused	2	if step==12: return panel_copy(edit dst:, pos: 0, text: b"/")
+main.lsrk	28	1	==	!=	refused	5	if step==12: return panel_copy(edit dst:, pos: 0, text: b"/")
+main.lsrk	29	1	step==18	false	refused	4	if step==18: return panel_copy(edit dst:, pos: 0, text: b"panel-monitor")
+main.lsrk	29	1	==	!=	refused	4	if step==18: return panel_copy(edit dst:, pos: 0, text: b"panel-monitor")
 main.lsrk	31	1	step==1	false	refused	3	if step==1: p=panel_copy(edit dst:, pos: 0, text: b"panel.plan does not decode: ")
-main.lsrk	31	1	step==1	true	refused	6	if step==1: p=panel_copy(edit dst:, pos: 0, text: b"panel.plan does not decode: ")
+main.lsrk	31	1	step==1	true	refused	4	if step==1: p=panel_copy(edit dst:, pos: 0, text: b"panel.plan does not decode: ")
 main.lsrk	32	1	==	!=	refused	4	if step==6:
-main.lsrk	32	1	step==6	true	refused	5	if step==6:
-main.lsrk	32	1	step==6	false	refused	5	if step==6:
-flipper.lsrk	6	1	!=	==	refused	6	if as_u64(dst.len)<3*as_u64(s.len) and base_validate(s)!=as_u64(s.len): return -2
-flipper.lsrk	11	1	and	or	refused	4	if b>=128 and i>=checked:
-flipper.lsrk	11	1	>=	>	refused	4	if b>=128 and i>=checked:
-flipper.lsrk	11	1	>=	>	refused	4	if b>=128 and i>=checked:
-flipper.lsrk	13	1	as_u32(decoded)==0xffffffff	true	refused	6	if as_u32(decoded)==0xffffffff: return -2
+main.lsrk	32	1	step==6	true	refused	3	if step==6:
+main.lsrk	32	1	step==6	false	refused	3	if step==6:
+flipper.lsrk	6	1	!=	==	refused	3	if as_u64(dst.len)<3*as_u64(s.len) and base_validate(s)!=as_u64(s.len): return -2
+flipper.lsrk	11	1	and	or	refused	3	if b>=128 and i>=checked:
+flipper.lsrk	11	1	>=	>	refused	7	if b>=128 and i>=checked:
+flipper.lsrk	11	1	>=	>	refused	6	if b>=128 and i>=checked:
+flipper.lsrk	13	1	as_u32(decoded)==0xffffffff	true	refused	4	if as_u32(decoded)==0xffffffff: return -2
+flipper.lsrk	15	1	or	and	refused	4	if (b>=65 and b<=90) or (b>=97 and b<=122) or (b>=48 and b<=57) or b==45 or b==46 or b==95 or b==126:
 flipper.lsrk	15	1	or	and	refused	3	if (b>=65 and b<=90) or (b>=97 and b<=122) or (b>=48 and b<=57) or b==45 or b==46 or b==95 or b==126:
-flipper.lsrk	15	1	or	and	refused	4	if (b>=65 and b<=90) or (b>=97 and b<=122) or (b>=48 and b<=57) or b==45 or b==46 or b==95 or b==126:
-flipper.lsrk	15	1	or	and	refused	4	if (b>=65 and b<=90) or (b>=97 and b<=122) or (b>=48 and b<=57) or b==45 or b==46 or b==95 or b==126:
-flipper.lsrk	15	1	(b>=65 and b<=90) or (b>=97 and b<=122) or (b>=48 and b<=57) or b==45 or b==46 or b==95 or b==126	false	refused	4	if (b>=65 and b<=90) or (b>=97 and b<=122) or (b>=48 and b<=57) or b==45 or b==46 or b==95 or b==126:
-flipper.lsrk	34	1	body[i]!=34	false	refused	4	if body[i]!=34: continue
-flipper.lsrk	37	1	!=	==	refused	3	if base_compare(a: tail.take(key.len), b: key)!=0: continue
+flipper.lsrk	15	1	or	and	refused	5	if (b>=65 and b<=90) or (b>=97 and b<=122) or (b>=48 and b<=57) or b==45 or b==46 or b==95 or b==126:
+flipper.lsrk	15	1	(b>=65 and b<=90) or (b>=97 and b<=122) or (b>=48 and b<=57) or b==45 or b==46 or b==95 or b==126	false	refused	6	if (b>=65 and b<=90) or (b>=97 and b<=122) or (b>=48 and b<=57) or b==45 or b==46 or b==95 or b==126:
+flipper.lsrk	34	1	body[i]!=34	false	refused	6	if body[i]!=34: continue
+flipper.lsrk	37	1	!=	==	refused	5	if base_compare(a: tail.take(key.len), b: key)!=0: continue
 flipper.lsrk	38	1	tail[key.len]!=34 or tail[key.len+1]!=58	true	refused	4	if tail[key.len]!=34 or tail[key.len+1]!=58: continue
 flipper.lsrk	38	1	!=	==	refused	4	if tail[key.len]!=34 or tail[key.len+1]!=58: continue
-flipper.lsrk	53	1	==	!=	refused	3	if p==dst.len: return -3
-flipper.lsrk	64	1	keyboard	false	refused	3	if keyboard:
+flipper.lsrk	53	1	==	!=	refused	7	if p==dst.len: return -3
+flipper.lsrk	64	1	keyboard	false	refused	110	if keyboard:
 flipper.lsrk	66	1	>	>=	refused	3	if p>dst.len: return -1
-flipper.lsrk	77	1	==	!=	refused	5	if p==0xffffffff: return -1
-flipper.lsrk	77	1	p==0xffffffff	false	refused	4	if p==0xffffffff: return -1
+flipper.lsrk	77	1	==	!=	refused	3	if p==0xffffffff: return -1
+flipper.lsrk	77	1	p==0xffffffff	false	refused	5	if p==0xffffffff: return -1
 flipper.lsrk	84	1	not ok	true	refused	4	if not ok: return 7
-flipper.lsrk	86	1	==	!=	refused	4	if step==4 and panel_trim(line).n!=0: return 4
-flipper.lsrk	86	1	!=	==	refused	3	if step==4 and panel_trim(line).n!=0: return 4
+flipper.lsrk	86	1	==	!=	refused	6	if step==4 and panel_trim(line).n!=0: return 4
+flipper.lsrk	86	1	!=	==	refused	6	if step==4 and panel_trim(line).n!=0: return 4
 flipper.lsrk	87	1	<=	<	refused	4	if step>=1 and step<=5: return step+1
-flipper.lsrk	93	1	!=	==	refused	5	if base_validate(status)!=as_u64(status.len) or base_validate(body)!=as_u64(body.len): return -4
+flipper.lsrk	93	1	!=	==	refused	4	if base_validate(status)!=as_u64(status.len) or base_validate(body)!=as_u64(body.len): return -4
 flipper.lsrk	93	1	!=	==	refused	4	if base_validate(status)!=as_u64(status.len) or base_validate(body)!=as_u64(body.len): return -4
 flipper.lsrk	93	1	base_validate(status)!=as_u64(status.len) or base_validate(body)!=as_u64(body.len)	true	refused	5	if base_validate(status)!=as_u64(status.len) or base_validate(body)!=as_u64(body.len): return -4
-flipper.lsrk	97	1	or	and	refused	3	if code.len<3 or not code.eq_at(0,b"200") or (code.len>3 and code[3]!=32): return -5
-flipper.lsrk	103	1	i==0	false	refused	3	if i==0: return 256
-flipper.lsrk	108	1	i>=15	false	refused	7	if i>=15: return 0
-flipper.lsrk	108	1	i>=15	true	refused	4	if i>=15: return 0
-flipper.lsrk	116	1	step==4	false	refused	4	if step==4:
-flipper.lsrk	116	1	==	!=	refused	3	if step==4:
-flipper.lsrk	128	1	ok	true	refused	2	if ok: return 3
-flipper.lsrk	128	1	ok	false	refused	5	if ok: return 3
-flipper.lsrk	138	1	==	!=	refused	3	if code==1: return panel_copy(edit dst:, pos: 0, text: b"FLIPCTL_SOCKET is not set: the app runs outside the system interface")
-flipper.lsrk	141	1	==	!=	refused	4	if code==5:
-flipper.lsrk	141	1	code==5	false	refused	5	if code==5:
+flipper.lsrk	97	1	or	and	refused	4	if code.len<3 or not code.eq_at(0,b"200") or (code.len>3 and code[3]!=32): return -5
+flipper.lsrk	103	1	i==0	false	refused	6	if i==0: return 256
+flipper.lsrk	108	1	i>=15	false	refused	3	if i>=15: return 0
+flipper.lsrk	108	1	i>=15	true	refused	10	if i>=15: return 0
+flipper.lsrk	116	1	step==4	false	refused	5	if step==4:
+flipper.lsrk	116	1	==	!=	refused	4	if step==4:
+flipper.lsrk	128	1	ok	true	refused	4	if ok: return 3
+flipper.lsrk	128	1	ok	false	refused	6	if ok: return 3
+flipper.lsrk	138	1	==	!=	refused	5	if code==1: return panel_copy(edit dst:, pos: 0, text: b"FLIPCTL_SOCKET is not set: the app runs outside the system interface")
+flipper.lsrk	141	1	==	!=	refused	3	if code==5:
+flipper.lsrk	141	1	code==5	false	refused	4	if code==5:
 flipper.lsrk	145	1	==	!=	refused	4	if code==4:
-flipper.lsrk	145	1	code==4	true	refused	3	if code==4:
+flipper.lsrk	145	1	code==4	true	refused	4	if code==4:
 flipper.lsrk	151	1	code!=2 and code!=3	true	refused	7	if code!=2 and code!=3: return 0xffffffff
 flipper.lsrk	151	1	!=	==	refused	5	if code!=2 and code!=3: return 0xffffffff
-lib.lsrk	11	1	ring[1]<120	true	refused	3	if ring[1]<120: ring[1]+=1
-lib.lsrk	25	1	source.len==14 and source.eq_at(0,b"memory-history")	false	refused	7	if source.len==14 and source.eq_at(0,b"memory-history"): graph=1
+lib.lsrk	11	1	ring[1]<120	true	refused	4	if ring[1]<120: ring[1]+=1
+lib.lsrk	25	1	source.len==14 and source.eq_at(0,b"memory-history")	false	refused	6	if source.len==14 and source.eq_at(0,b"memory-history"): graph=1
 lib.lsrk	26	1	source.len!=12 or not source.eq_at(0,b"load-history")	true	refused	4	else if source.len!=12 or not source.eq_at(0,b"load-history"): return 0
-lib.lsrk	29	1	pixels.len<6240	false	refused	3	if pixels.len<6240: return -1
-lib.lsrk	39	1	x-u32_to_f64(height)>=0.5	true	refused	6	if x-u32_to_f64(height)>=0.5: height+=1
-lib.lsrk	57	1	at<s.len	false	refused	4	while at<s.len:
-lib.lsrk	60	1	not base_whitespace(as_u32(v))	false	refused	9	if not base_whitespace(as_u32(v)):
-lib.lsrk	72	1	<	<=	refused	5	while at<s.len and panel_space(s[at]): at+=1
-lib.lsrk	75	1	and	or	refused	3	while at<s.len and panel_space(s[at]): at+=1
+lib.lsrk	29	1	pixels.len<6240	false	refused	4	if pixels.len<6240: return -1
+lib.lsrk	39	1	x-u32_to_f64(height)>=0.5	true	refused	5	if x-u32_to_f64(height)>=0.5: height+=1
+lib.lsrk	57	1	at<s.len	false	refused	5	while at<s.len:
+lib.lsrk	60	1	not base_whitespace(as_u32(v))	false	refused	7	if not base_whitespace(as_u32(v)):
+lib.lsrk	72	1	<	<=	refused	8	while at<s.len and panel_space(s[at]): at+=1
+lib.lsrk	75	1	and	or	refused	4	while at<s.len and panel_space(s[at]): at+=1
 lib.lsrk	89	1	start<s.len	false	refused	5	while start<s.len:
-lib.lsrk	92	1	n<tail.len and tail[n]!=10	false	refused	4	while n<tail.len and tail[n]!=10: n+=1
+lib.lsrk	92	1	n<tail.len and tail[n]!=10	false	refused	5	while n<tail.len and tail[n]!=10: n+=1
 lib.lsrk	92	1	<	<=	refused	4	while n<tail.len and tail[n]!=10: n+=1
 lib.lsrk	104	1	(i==0 or s[i-1]==10) and s.len-i>=9 and s.eq_at(i,b"processor")	false	refused	5	if (i==0 or s[i-1]==10) and s.len-i>=9 and s.eq_at(i,b"processor"): n+=1
-lib.lsrk	105	1	n==0	true	refused	3	if n==0: return 1.0
-lib.lsrk	105	1	n==0	false	refused	8	if n==0: return 1.0
-lib.lsrk	110	1	>	>=	refused	5	if pos>dst.len or text.len>dst.len-pos: return 0xffffffff
-lib.lsrk	110	1	pos>dst.len or text.len>dst.len-pos	true	refused	3	if pos>dst.len or text.len>dst.len-pos: return 0xffffffff
+lib.lsrk	105	1	n==0	true	refused	4	if n==0: return 1.0
+lib.lsrk	105	1	n==0	false	refused	5	if n==0: return 1.0
+lib.lsrk	110	1	>	>=	refused	10	if pos>dst.len or text.len>dst.len-pos: return 0xffffffff
+lib.lsrk	110	1	pos>dst.len or text.len>dst.len-pos	true	refused	6	if pos>dst.len or text.len>dst.len-pos: return 0xffffffff
 lib.lsrk	111	1	<	<=	refused	1	for i in 0..<text.len: dst[pos+i]=text[i]
-lib.lsrk	117	1	end<0	false	SURVIVED	3	if end<0: return 0xffffffff
-lib.lsrk	128	1	mag==0x7ff0000000000000	true	refused	5	if mag==0x7ff0000000000000: return panel_copy(edit dst:, pos: p, text: b"inf")
-lib.lsrk	133	1	==	!=	refused	3	if rem>0.5 or (rem==0.5 and n%2==1): n+=1
-lib.lsrk	133	1	and	or	refused	4	if rem>0.5 or (rem==0.5 and n%2==1): n+=1
+lib.lsrk	117	1	end<0	false	SURVIVED	5	if end<0: return 0xffffffff
+lib.lsrk	128	1	mag==0x7ff0000000000000	true	refused	4	if mag==0x7ff0000000000000: return panel_copy(edit dst:, pos: p, text: b"inf")
+lib.lsrk	133	1	==	!=	refused	8	if rem>0.5 or (rem==0.5 and n%2==1): n+=1
+lib.lsrk	133	1	and	or	refused	5	if rem>0.5 or (rem==0.5 and n%2==1): n+=1
 lib.lsrk	133	1	rem>0.5 or (rem==0.5 and n%2==1)	true	refused	3	if rem>0.5 or (rem==0.5 and n%2==1): n+=1
-lib.lsrk	155	1	p>dst.len or dst.len-p<n	false	refused	8	if p>dst.len or dst.len-p<n: return 0xffffffff
-lib.lsrk	162	1	x>=18446744073709551616.0	false	SURVIVED	3	if x>=18446744073709551616.0: return 0xffffffffffffffff
+lib.lsrk	155	1	p>dst.len or dst.len-p<n	false	refused	6	if p>dst.len or dst.len-p<n: return 0xffffffff
+lib.lsrk	162	1	x>=18446744073709551616.0	false	SURVIVED	9	if x>=18446744073709551616.0: return 0xffffffffffffffff
 lib.lsrk	169	1	seconds>=86400	false	refused	5	if seconds>=86400:
-lib.lsrk	180	1	==	!=	refused	4	if i==1: return panel_copy(edit dst:, pos: 0, text: b"proc/loadavg")
-lib.lsrk	181	1	==	!=	refused	3	if i==2 or i==3: return panel_copy(edit dst:, pos: 0, text: b"proc/meminfo")
-lib.lsrk	181	1	==	!=	refused	10	if i==2 or i==3: return panel_copy(edit dst:, pos: 0, text: b"proc/meminfo")
-lib.lsrk	181	1	or	and	refused	3	if i==2 or i==3: return panel_copy(edit dst:, pos: 0, text: b"proc/meminfo")
-lib.lsrk	192	1	<	<=	refused	3	if fields.len<9: return false
+lib.lsrk	180	1	==	!=	refused	5	if i==1: return panel_copy(edit dst:, pos: 0, text: b"proc/loadavg")
+lib.lsrk	181	1	==	!=	refused	4	if i==2 or i==3: return panel_copy(edit dst:, pos: 0, text: b"proc/meminfo")
+lib.lsrk	181	1	==	!=	refused	4	if i==2 or i==3: return panel_copy(edit dst:, pos: 0, text: b"proc/meminfo")
+lib.lsrk	181	1	or	and	refused	4	if i==2 or i==3: return panel_copy(edit dst:, pos: 0, text: b"proc/meminfo")
+lib.lsrk	192	1	<	<=	refused	5	if fields.len<9: return false
 lib.lsrk	193	1	or	and	refused	6	if base_validate(cpu)!=as_u64(cpu.len) or base_validate(load)!=as_u64(load.len): return false
 lib.lsrk	193	1	!=	==	refused	4	if base_validate(cpu)!=as_u64(cpu.len) or base_validate(load)!=as_u64(load.len): return false
 lib.lsrk	195	1	!=	==	refused	3	if base_validate(uptime)!=as_u64(uptime.len) or base_validate(thermal)!=as_u64(thermal.len) or base_validate(hostname)!=as_u64(hostname.len): return false
 lib.lsrk	202	1	total>0.0	false	refused	4	if total>0.0: full=used/total
-lib.lsrk	202	1	total>0.0	true	refused	3	if total>0.0: full=used/total
-lib.lsrk	206	1	word.n==0	true	refused	4	if word.n==0: p=panel_copy(edit dst:, pos: p, text: b"0.00")
-lib.lsrk	220	1	false	true	refused	3	if base_float(s: thermal.tail(heat.at).take(heat.n), single: false, edit dst: parsed.as_mut_slice())==0:
-lib.lsrk	239	1	p==0xffffffff	false	refused	4	if p==0xffffffff: return -1
-lib.lsrk	246	1	>=	>	refused	4	if index>=7: return 0
+lib.lsrk	202	1	total>0.0	true	refused	8	if total>0.0: full=used/total
+lib.lsrk	206	1	word.n==0	true	refused	6	if word.n==0: p=panel_copy(edit dst:, pos: p, text: b"0.00")
+lib.lsrk	220	1	false	true	refused	4	if base_float(s: thermal.tail(heat.at).take(heat.n), single: false, edit dst: parsed.as_mut_slice())==0:
+lib.lsrk	239	1	p==0xffffffff	false	refused	5	if p==0xffffffff: return -1
+lib.lsrk	246	1	>=	>	refused	8	if index>=7: return 0
