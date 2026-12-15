@@ -100,24 +100,7 @@ replace_ordered(p,here)
 replace_between(origin,'impl fmt::Display for OriginRefusal','impl std::error','')
 replace_between(origin,'impl fmt::Display for StoreWhy','/// Rows at the head','')
 origin.write_text(origin.read_text().split('/// Check the origin declaration')[0].replace('use std::{collections::BTreeMap, fmt};','use std::fmt;').replace('{Epoch, MAX_BATCH_BYTES}','Epoch')+(here/'origin.rs').read_text())
-# Instrument the generated ABI only in the scratch adapter. A selected
-# entry returns a neutral result without touching K or the output lease.
-import re,json
-calls=set()
-for file in p.rglob('*.rs'):
-    calls.update(re.findall(r'ca_boundary::ffi::(ca_\w+)\(',file.read_text()))
-binding=boundary/'lib.rs'
-text=binding.read_text()
-for call in sorted(calls):
-    signature=re.search(r'pub fn '+call+r'\(.*?\) -> Result<(\w+), LaserError> \{',text)
-    assert signature,call
-    value={'bool':'false','u32':'0','u64':'0'}[signature[1]]
-    insertion=signature.end()
-    text=text[:insertion]+f'''
-static BYPASS: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-if *BYPASS.get_or_init(|| std::env::var("CA_SKIP").as_deref()==Ok("{call}")) {{
-    return Ok({value});
-}}
-'''+text[insertion:]
-binding.write_text(text)
-(s/'entries.json').write_text(json.dumps(sorted(calls)))
+# Mark each invocation in the assembled adapter, including calls shared
+# between functions. The checked-in inventory is independent of the build.
+from sites import instrument
+instrument(p, boundary/'lib.rs', s)
