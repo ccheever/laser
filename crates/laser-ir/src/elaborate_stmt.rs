@@ -320,6 +320,20 @@ impl<'a, 'b> FnElab<'a, 'b> {
                 }
             }
             Stmt::Expr { expr, span } => {
+                if self.elab.k_imports && Self::direct_call(expr) {
+                    if self
+                        .call_result(expr, out)
+                        .is_some_and(|v| v.ty() != Ty::Hole)
+                    {
+                        self.elab.err(
+                            "LSR0105",
+                            *span,
+                            "a call statement must return unit",
+                            Some("Use the result in an expression or bind it with let."),
+                        );
+                    }
+                    return;
+                }
                 let value = self.lower_expr_to_pure(expr, None, out);
                 // Even a discarded field/ident read must observe use-after-move.
                 if matches!(

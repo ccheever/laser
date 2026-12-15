@@ -183,3 +183,53 @@ fn imported_return_type_is_rechecked_on_a_warm_build() {
         }
     }
 }
+
+#[test]
+fn only_an_entire_unit_call_can_be_a_statement() {
+    let t = Trial::new("call-statement");
+    let src = "fn mark(edit s:Slice[u8]) -> unit:
+  if s.len>0: s[0]+=1
+  return
+pub fn test_mark() -> bool:
+  var a:FixedArray[u8,4]=fixed_new()
+  mark(edit s:a.as_mut_slice())
+  if true: mark(edit s:a.as_mut_slice())
+  if false: mark(edit s:a.as_mut_slice())
+  return a[0]==2
+";
+    t.write("mark.lsrk", src);
+    t.run(LASER, &["test", "mark.lsrk", "--json"], true);
+    for statement in [
+        "mark()",
+        "unknown()",
+        "mark(edit s:a.as_mut_slice())+mark(edit s:a.as_mut_slice())",
+        "mark(edit s:a.as_mut_slice())(1)",
+    ] {
+        t.write(
+            "mark.lsrk",
+            &src.replacen("mark(edit s:a.as_mut_slice())", statement, 1),
+        );
+        t.run(LASER, &["check", "mark.lsrk"], false);
+    }
+    let status = src
+        .replace("-> unit", "-> bool")
+        .replace("  return\n", "  return true\n");
+    t.write("mark.lsrk", &status);
+    let log = t.run(LASER, &["check", "mark.lsrk"], false);
+    assert!(log.contains("a call statement must return unit"), "{log}");
+    let client = "from \"provider.lsrk\" import done\n@export_abi\npub fn ok() -> bool:\n  done()\n  return true\n";
+    for valid in [true, false, true] {
+        t.write(
+            "provider.lsrk",
+            if valid {
+                "pub fn done() -> unit:\n  return\n"
+            } else {
+                "pub fn done() -> bool:\n  return false\n"
+            },
+        );
+        let log = t.build(client, valid);
+        if !valid {
+            assert!(log.contains("a call statement must return unit"), "{log}");
+        }
+    }
+}

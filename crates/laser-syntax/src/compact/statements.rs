@@ -214,6 +214,9 @@ impl<'a> Emitter<'a> {
             ["return"] => "return".into(),
             ["return", rhs @ ..] => format!("return {}", self.value(rhs)?),
             ["invariant", rhs @ ..] => format!("invariant {}", expr(rhs)?),
+            // @ref LLP 0043.005#revised-call-proposal — the entire statement
+            // is a named call. Only resolution can decide whether it returns a value.
+            [id, "(", .., ")"] if name(id) && close(&t[1..])? + 2 == t.len() => expr(t)?,
             ["break"] | ["continue"] => t[0].into(),
             [s, ".", op @ ("clear" | "pop"), "(", ")"] if name(s) => format!("{s}.{op}()"),
             [s, ".", "update", "(", .., ")"] if name(s) => expr(t)?,
