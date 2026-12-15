@@ -45,6 +45,7 @@ deps+=(--extern "exact_$crate=$rlib")
 if [[ ${1:-} != bench ]]; then
 export SEEDS="$work/seeds.rs"
 export LOWER="$work/lower.rs"
+export CONSTANT="$work/constant.rs"
 export SHAPES="$work/shapes.rs"
 export CASES="$work/inputs.rs" CARGO_MANIFEST_DIR="$PWD/$crate"
 python3 "$src/oracle/prepare.py" "$CASES"

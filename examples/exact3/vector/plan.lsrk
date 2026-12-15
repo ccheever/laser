@@ -1,0 +1,94 @@
+// A constant is exactly one instruction and a Return (40). Strings are
+// indices in the borrowed plan, never copies of the plan's string table.
+// The result tag is bound, number, bool, or string. Payloads are bits.
+@export_abi
+fn vector_constant(code: Slice[u8],edit value: Slice[u64]) -> u32:
+	if value.len==0 or code.len<3 or code[code.len-1]!=40: return 0
+	if code[0]==0 and code.len==10:
+		value[0]=as_u64(code.read_u32_le(1))|(as_u64(code.read_u32_le(5))<<32)
+		return 1
+	if code[0]==1 and code.len==3:
+		value[0]=0
+		if code[1]!=0: value[0]=1
+		return 2
+	if code[0]==2 and code.len==6:
+		value[0]=as_u64(code.read_u32_le(1))
+		return 3
+	return 0
+
+// Three words per plan node, in site order (parent or MAX, order, type).
+// Group siblings by parent and sort each group by (order, site). Using
+// a stable merge keeps ties in source order without quadratic insertions.
+@export_abi
+fn vector_plan_index(nodes: Slice[u32],edit offsets: Slice[u32],edit children: Slice[u32],edit roots: Slice[u32],edit tmp: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let n=nodes.len/3
+	if nodes.len%3!=0 or offsets.len<=n or children.len<n or roots.len<n or tmp.len<n: return 0xffffffff
+	let size=n+1
+	for i in 0..<size:
+		offsets[i]=0
+	var count=0
+	for i in 0..<n:
+		let parent=nodes[3*i]
+		if parent<n: offsets[parent+1]+=1
+		else if parent!=0xffffffff: return 0xffffffff
+		if nodes[3*i+2]==7:
+			roots[count]=i
+			count+=1
+	for i in 0..<n:
+		offsets[i+1]+=offsets[i]
+		tmp[i]=offsets[i]
+	for i in 0..<n:
+		let parent=nodes[3*i]
+		if parent<n:
+			children[tmp[parent]]=i
+			tmp[parent]+=1
+	for i in 0..<n:
+		let start=offsets[i]
+		let end=offsets[i+1]
+		let _=vector_sort(nodes:,start:,end:,edit sites: children,edit tmp:)
+	return count
+
+// Each root starts with zero slots. A stored value is row index plus
+// one. 65535 is reserved, even for a new binding on a known site.
+// High bits encode existing, append, first refusal, or later refusal.
+@export_abi
+fn vector_dynamic_row(site,kind,count: u32,refused: bool,edit slots: Slice[u32]) -> u32:
+	if site>=slots.len/3 or kind>=3: return 0xffffffff
+	let key=site*3+kind
+	if slots[key]!=0: return slots[key]-1
+	if count>=65535:
+		if refused: return 0x30000
+		return 0x20000
+	slots[key]=count+1
+	return 0x10000|count
+
+fn vector_sort(nodes: Slice[u32],start,end: u32,edit sites: Slice[u32],edit tmp: Slice[u32]) -> unit:
+	facets no_gc, fuel
+	var width=1
+	while width<end-start:
+		var left=start
+		while left<end:
+			var mid=left+width
+			if mid>end: mid=end
+			var right=mid+width
+			if right>end: right=end
+			let _=vector_merge(nodes:,children: sites,left:,mid:,right:,edit tmp:)
+			left=right
+		for j in start..<end:
+			sites[j]=tmp[j]
+		width=width*2
+	return
+
+fn vector_merge(nodes,children: Slice[u32],left,mid,right: u32,edit tmp: Slice[u32]) -> unit:
+	facets no_gc, fuel
+	var a=left
+	var b=mid
+	for j in left..<right:
+		if b==right or (a<mid and nodes[3*children[a]+1]<=nodes[3*children[b]+1]):
+			tmp[j]=children[a]
+			a+=1
+		else:
+			tmp[j]=children[b]
+			b+=1
+	return
