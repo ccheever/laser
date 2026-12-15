@@ -75,7 +75,7 @@ def build_reference():
 
 def rustc(reference,name,*args):
     plan,deps=reference
-    run(2,env["PLAN_RUSTC"],"--edition=2021","-Copt-level=3","-Cpanic=abort","-Ccodegen-units=1","-Clto=thin",
+    run(2,env["PLAN_RUSTC"],"--edition=2021","-Copt-level=3","-Cpanic=abort","-Ccodegen-units=1",
         oracle/(name+".rs"),"--extern","exact_plan="+str(plan),
         *["-Ldependency="+str(d) for d in deps],*args,"-o",name)
 
