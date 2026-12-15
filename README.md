@@ -190,7 +190,23 @@ pub fn test_choice() -> bool:
 	return choose(Selection(span: p, active: true))==2
 ```
 
-Run `laser test selected.lsrk`. Ordinary K files can also share
+Run `laser test selected.lsrk`. To include another file's tests,
+name both files, for example `laser test selected.lsrk geometry.lsrk --json`.
+Each file runs its own `test_` functions, including private ones. An import
+makes a function callable. Only an explicit file argument selects its tests.
+A test takes no arguments and passes by returning true or an integer zero.
+Rename parameterized helpers that start with `test_`. A file with no tests
+now fails, and a failing entry does not stop the remaining files.
+
+In [test report version 2](llp/0043.026.000-test-selection.rfc.md#final-contract),
+check `ok` and the process exit status. The `entries` list gives each path,
+the tests found and their outcomes. A missing file or an incomplete
+native run can leave `failed` at zero with `entry_errors` positive.
+Pilot gets five million steps per test by default. The native executable
+for each file and optimization mode has a five-minute limit.
+Use `--pilot-fuel 8000000` or `--native-timeout-ms 600000` to raise them.
+
+Ordinary K files can also share
 [functions that edit their arguments](llp/0043.019-cross-file-edits.rfc.md#edited-arguments).
 For example, add this function to selection.lsrk.
 
