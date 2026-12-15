@@ -69,3 +69,25 @@ pub fn test_ce_fields_markdown_pages() -> bool:
 	if ce_fields_markdown_cut(text:b"a|b\n\nabc")!=0: return false
 	if ce_fields_markdown_cut(text:b"a \n\nabc")!=0: return false
 	return ce_fields_markdown_cut(text:b"```\n\nabc")==0
+
+@export_abi
+pub fn test_ce_fields_markdown_cut_edges() -> bool:
+	if ce_fields_markdown_cut(text:b"\n\nA")!=0: return false
+	if ce_fields_markdown_cut(text:b"a\nbA")!=0: return false
+	if ce_fields_markdown_cut(text:b"a\n\nA")!=1: return false
+	if ce_fields_markdown_cut(text:b"a\n\nZ")!=1: return false
+	if ce_fields_markdown_cut(text:b"a\n\na")!=1: return false
+	if ce_fields_markdown_cut(text:b"a\n\nz")!=1: return false
+	if ce_fields_markdown_cut(text:b"a\n\n@")!=0: return false
+	if ce_fields_markdown_cut(text:b"a\n\n[")!=0: return false
+	if ce_fields_markdown_cut(text:b"a\n\n`")!=0: return false
+	if ce_fields_markdown_cut(text:b"a\n\n{")!=0: return false
+	if ce_fields_markdown_cut(text:b"a\n\n!")!=0: return false
+	if ce_fields_markdown_cut(text:b"a\n\n\xc2\x80")!=0: return false
+	if ce_fields_markdown_cut(text:b"\xc2\x80\n\na")!=0: return false
+	if ce_fields_markdown_cut(text:b"\x7f\n\na")!=1: return false
+	if ce_fields_markdown_cut(text:b"!\n\na")!=1: return false
+	if ce_fields_markdown_cut(text:b"\t\n\na")!=0: return false
+	if ce_fields_markdown_edges(first:b"**a",last:b"b**")!=2: return false
+	if ce_fields_markdown_edges(first:b"a**",last:b"**b")!=0: return false
+	return ce_fields_markdown_cut(text:b"x\n\nA\n\nB\n\nC")==7

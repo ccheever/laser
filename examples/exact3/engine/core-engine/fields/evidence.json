@@ -190,8 +190,8 @@
         ]
       },
       "markdown": {
-        "tests": 32,
-        "wasm_tests": 32,
+        "tests": 33,
+        "wasm_tests": 33,
         "vectors": 26,
         "refused": [
           [
@@ -251,8 +251,8 @@
         ]
       },
       "sites": {
-        "tests": 75,
-        "wasm_tests": 75,
+        "tests": 76,
+        "wasm_tests": 76,
         "vectors": 68,
         "refused": [
           [
@@ -626,7 +626,7 @@
   },
   "stock_native_rows": 42,
   "generated": {
-    "markdown_limits": 10,
+    "markdown_limits": 39314,
     "seed": 130668527167453069,
     "unicode": 1112064,
     "rounds": 1000000,

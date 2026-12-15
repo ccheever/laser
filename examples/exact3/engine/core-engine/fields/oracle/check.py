@@ -100,7 +100,7 @@ def generated():
     count=1_000_000
     report={}
     report['markdown_limits']=int(run(scratch/'reference','limits').strip())
-    assert report['markdown_limits']>0
+    assert report['markdown_limits']==10+34**3
     timing=[]
     for line in run(scratch/'reference','generate',str(count)).splitlines():
         kind,n,*times=line.split()
