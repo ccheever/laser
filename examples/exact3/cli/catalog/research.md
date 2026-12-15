@@ -86,3 +86,15 @@ Output construction still takes multiple passes over nested objects.
 A profile of an integrated listing should separate those passes from
 allocation and conversion. Four intervals show regressions and the
 listing interval includes a regression. Retain Rust for all five.
+
+## Mutation results through the schemas
+
+[observed] The first 96 automatic seeds rejected 84, left 11
+survivors and timed out once. The timeout at output.lsrk line 34
+replaced the end-of-input break with false. The loop consumed 600
+seconds. It is excluded from the detection count. The initial
+survivors were replayed with exact-capacity help scratch and direct
+failure tests for quoted fields. Five more were detected. The six
+remaining cases are listed in mutation-survivors.tsv. The first
+retest tried to replace the letters or inside record and failed to
+compile. The corrected replay replaces the operator token.

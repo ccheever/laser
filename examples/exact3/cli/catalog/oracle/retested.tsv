@@ -1,0 +1,12 @@
+file	line	was	became	result	seconds
+catalog/version.lsrk	5	20	19	SURVIVED	2.9
+catalog/version.lsrk	6	false	true	SURVIVED	2.6
+catalog/version.lsrk	11	>	>=	SURVIVED	3.0
+catalog/version.lsrk	13	<	<=	SURVIVED	3.0
+catalog/version.lsrk	13	false	true	refused	2.9
+catalog/version.lsrk	13	n<0	false	refused	2.7
+catalog/version.lsrk	13	0	1	SURVIVED	3.2
+catalog/help.lsrk	20	>	>=	refused	2.8
+catalog/input.lsrk	77	false	true	refused	3.0
+catalog/input.lsrk	102	false	true	refused	3.8
+catalog/output.lsrk	71	or	and	SURVIVED	5.6

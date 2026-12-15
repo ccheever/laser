@@ -1,0 +1,97 @@
+file	line	class	was	became	result	seconds	source
+catalog/version.lsrk	5	3	20	19	SURVIVED	5	var tmp: FixedArray[u8, 20]=fixed_new()
+catalog/version.lsrk	6	1	false	true	SURVIVED	4	let n=base_digits(bits: as_u64(x), is_signed: false, edit dst: tmp.as_mut_slice())
+catalog/version.lsrk	11	1	false	true	refused	3	if p>d.len: return false
+catalog/version.lsrk	11	1	p>d.len	true	refused	4	if p>d.len: return false
+catalog/version.lsrk	11	1	>	>=	SURVIVED	5	if p>d.len: return false
+catalog/version.lsrk	11	1	p>d.len	false	refused	5	if p>d.len: return false
+catalog/version.lsrk	13	1	n<0	true	refused	7	if n<0: return false
+catalog/version.lsrk	13	1	<	<=	SURVIVED	3	if n<0: return false
+catalog/version.lsrk	13	1	false	true	SURVIVED	6	if n<0: return false
+catalog/version.lsrk	13	1	n<0	false	SURVIVED	12	if n<0: return false
+catalog/version.lsrk	13	3	0	1	SURVIVED	7	if n<0: return false
+catalog/version.lsrk	15	1	true	false	refused	5	return true
+catalog/version.lsrk	20	3	4	5	refused	5	let verbs=g.read_u32_le(g.read_u32_le(4))
+catalog/version.lsrk	24	3	4	3	refused	6	p+=4
+catalog/version.lsrk	32	1	not	(removed)	refused	5	if not xcli_c_quoted(edit d: dst, edit p:, s: version): return -1
+catalog/version.lsrk	32	1	not xcli_c_quoted(edit d: dst, edit p:, s: version)	true	refused	6	if not xcli_c_quoted(edit d: dst, edit p:, s: version): return -1
+catalog/version.lsrk	32	1	not xcli_c_quoted(edit d: dst, edit p:, s: version)	false	refused	6	if not xcli_c_quoted(edit d: dst, edit p:, s: version): return -1
+catalog/version.lsrk	32	2	-	+	refused	1	if not xcli_c_quoted(edit d: dst, edit p:, s: version): return -1
+catalog/version.lsrk	32	3	1	0	refused	4	if not xcli_c_quoted(edit d: dst, edit p:, s: version): return -1
+catalog/version.lsrk	36	3	4	5	refused	6	p+=4
+catalog/version.lsrk	47	1	>	>=	refused	5	if p>dst.len: return -1
+catalog/version.lsrk	47	1	p>dst.len	true	refused	3	if p>dst.len: return -1
+catalog/version.lsrk	47	1	p>dst.len	false	refused	5	if p>dst.len: return -1
+catalog/version.lsrk	47	2	-	+	refused	6	if p>dst.len: return -1
+catalog/help.lsrk	7	1	not xcli_p_unknown(edit d: dst, edit p:, g:, line:, local_flags: 0, verb: 0, at:, flag: false, edit row:)	false	refused	7	if not xcli_p_unknown(edit d: dst, edit p:, g:, line:, local_flags: 0, verb: 0, at:, flag: false, edit row:): return -1
+catalog/help.lsrk	7	1	false	true	refused	4	if not xcli_p_unknown(edit d: dst, edit p:, g:, line:, local_flags: 0, verb: 0, at:, flag: false, edit row:): return -1
+catalog/help.lsrk	7	1	not xcli_p_unknown(edit d: dst, edit p:, g:, line:, local_flags: 0, verb: 0, at:, flag: false, edit row:)	true	refused	2	if not xcli_p_unknown(edit d: dst, edit p:, g:, line:, local_flags: 0, verb: 0, at:, flag: false, edit row:): return -1
+catalog/help.lsrk	8	1	p>dst.len	false	refused	4	if p>dst.len: return -1
+catalog/help.lsrk	8	1	p>dst.len	true	refused	4	if p>dst.len: return -1
+catalog/help.lsrk	8	1	>	>=	refused	4	if p>dst.len: return -1
+catalog/help.lsrk	15	1	present	false	refused	6	if present:
+catalog/help.lsrk	15	1	present	true	refused	4	if present:
+catalog/help.lsrk	17	1	==	!=	refused	5	if op==0: return xcli_c_unknown(g:, line:, target:, edit row:, edit dst:)
+catalog/help.lsrk	17	1	op==0	true	refused	3	if op==0: return xcli_c_unknown(g:, line:, target:, edit row:, edit dst:)
+catalog/help.lsrk	17	1	op==0	false	refused	3	if op==0: return xcli_c_unknown(g:, line:, target:, edit row:, edit dst:)
+catalog/help.lsrk	20	1	size>as_u64(text.len)	false	refused	23	if size>as_u64(text.len): return -1
+catalog/help.lsrk	20	1	size>as_u64(text.len)	true	refused	6	if size>as_u64(text.len): return -1
+catalog/help.lsrk	20	1	>	>=	SURVIVED	3	if size>as_u64(text.len): return -1
+catalog/help.lsrk	27	1	not	(removed)	refused	4	if not xcli_c_quoted(edit d: dst, edit p:, s: text.take(n)): return -1
+catalog/help.lsrk	27	1	not xcli_c_quoted(edit d: dst, edit p:, s: text.take(n))	false	refused	6	if not xcli_c_quoted(edit d: dst, edit p:, s: text.take(n)): return -1
+catalog/help.lsrk	29	1	present	false	refused	5	if present:
+catalog/help.lsrk	29	1	present	true	refused	3	if present:
+catalog/help.lsrk	30	1	not xcli_c_quoted(edit d: dst, edit p:, s: target)	false	refused	11	if not xcli_c_quoted(edit d: dst, edit p:, s: target): return -1
+catalog/help.lsrk	30	1	not xcli_c_quoted(edit d: dst, edit p:, s: target)	true	refused	4	if not xcli_c_quoted(edit d: dst, edit p:, s: target): return -1
+catalog/help.lsrk	30	1	not	(removed)	refused	5	if not xcli_c_quoted(edit d: dst, edit p:, s: target): return -1
+catalog/help.lsrk	35	1	p>dst.len	true	refused	5	if p>dst.len: return -1
+catalog/help.lsrk	35	1	p>dst.len	false	refused	4	if p>dst.len: return -1
+catalog/help.lsrk	35	1	>	>=	refused	3	if p>dst.len: return -1
+catalog/input.lsrk	18	1	!=	==	refused	3	if after!=0 and xcli_ci_cmp(g:, a: name, b: after)<=0: continue
+catalog/input.lsrk	18	1	after!=0 and xcli_ci_cmp(g:, a: name, b: after)<=0	false	refused	3	if after!=0 and xcli_ci_cmp(g:, a: name, b: after)<=0: continue
+catalog/input.lsrk	30	1	not xcli_ci_q(g:, ref:, edit d:, edit p:)	false	refused	3	if not xcli_ci_q(g:, ref:, edit d:, edit p:): return false
+catalog/input.lsrk	33	1	output	true	refused	3	if output: xcli_p_b(edit d:, edit p:, s: b": output\x22")
+catalog/input.lsrk	38	1	not required	true	refused	2	if not required: xcli_p_b(edit d:, edit p:, s: b"[")
+catalog/input.lsrk	39	1	integer	true	refused	9	if integer: xcli_p_b(edit d:, edit p:, s: b"\x22integer\x22")
+catalog/input.lsrk	41	1	not required	false	refused	3	if not required: xcli_p_b(edit d:, edit p:, s: b",\x22null\x22]")
+catalog/input.lsrk	56	1	not xcli_ci_q(g:, ref: g.read_u32_le(row+4), edit d:, edit p:)	false	refused	3	if not xcli_ci_q(g:, ref: g.read_u32_le(row+4), edit d:, edit p:): return false
+catalog/input.lsrk	61	1	arg.bounds!=0	true	refused	4	if arg.bounds!=0:
+catalog/input.lsrk	74	1	row==0	true	refused	3	if row==0: break
+catalog/input.lsrk	74	1	==	!=	refused	3	if row==0: break
+catalog/input.lsrk	75	1	prev!=0	false	refused	3	if prev!=0: xcli_p_b(edit d:, edit p:, s: b",")
+catalog/input.lsrk	77	1	false	true	SURVIVED	3	if not xcli_ci_q(g:, ref: prev, edit d:, edit p:): return false
+catalog/input.lsrk	80	1	<	<=	refused	0	for i in 0..<n:
+catalog/input.lsrk	83	1	not xcli_ci_q(g:, ref: g.read_u32_le(row), edit d:, edit p:)	true	refused	4	if not xcli_ci_q(g:, ref: g.read_u32_le(row), edit d:, edit p:): return false
+catalog/input.lsrk	90	1	!=	==	refused	4	let optional=op.engine!=0 or op.host_optional!=0
+catalog/input.lsrk	91	1	op.engine!=0	true	refused	3	if op.engine!=0:
+catalog/input.lsrk	94	1	optional	false	refused	3	else if optional:
+catalog/input.lsrk	101	1	i!=0	true	refused	6	if i!=0: xcli_p_b(edit d:, edit p:, s: b",")
+catalog/input.lsrk	102	1	false	true	SURVIVED	4	if not xcli_ci_q(g:, ref: xcli_elem(data: g, list: op.hosts, i:), edit d:, edit p:): return false
+catalog/input.lsrk	112	1	false	true	refused	3	if not xcli_ci_object(g:, global: 0, local: op.args, edit d:, edit p:): return false
+catalog/input.lsrk	114	1	not xcli_ci_object(g:, global: g.read_u32_le(12), local: op.flags, edit d:, edit p:)	true	refused	3	if not xcli_ci_object(g:, global: g.read_u32_le(12), local: op.flags, edit d:, edit p:): return false
+catalog/input.lsrk	124	1	!=	==	refused	3	xcli_ci_type(integer: false, required: target.required!=0, edit d:, edit p:)
+catalog/input.lsrk	134	1	not xcli_ci_input(g:, op: xcli_op(data: g, row:), root: true, edit d: dst, edit p:)	true	refused	2	if not xcli_ci_input(g:, op: xcli_op(data: g, row:), root: true, edit d: dst, edit p:): return -1
+catalog/output.lsrk	13	1	active	false	refused	6	if active:
+catalog/output.lsrk	16	1	==	!=	refused	4	else if event==5 and state[1]==1:
+catalog/output.lsrk	18	1	n==key.len and s.eq_at(state[3]+1,key)	true	refused	3	if n==key.len and s.eq_at(state[3]+1,key): active=true
+catalog/output.lsrk	18	1	true	false	refused	4	if n==key.len and s.eq_at(state[3]+1,key): active=true
+catalog/output.lsrk	18	1	==	!=	refused	4	if n==key.len and s.eq_at(state[3]+1,key): active=true
+catalog/output.lsrk	34	1	event==0	false	timeout	600	if event==0: break
+catalog/output.lsrk	36	1	==	!=	refused	5	if event==5 and state[1]==1:
+catalog/output.lsrk	36	1	==	!=	refused	7	if event==5 and state[1]==1:
+catalog/output.lsrk	36	1	event==5 and state[1]==1	false	refused	4	if event==5 and state[1]==1:
+catalog/output.lsrk	38	1	xcli_co_find(s: record, key: own.tail(state[3]+1).take(n))!=0	true	refused	4	if xcli_co_find(s: record, key: own.tail(state[3]+1).take(n))!=0: return true
+catalog/output.lsrk	47	1	a<end	false	refused	4	if a<end:
+catalog/output.lsrk	59	1	end<s.len and s[end]==44	false	refused	4	if end<s.len and s[end]==44: end+=1
+catalog/output.lsrk	60	1	a>1	false	refused	4	else if a>1: a-=1
+catalog/output.lsrk	60	1	a>1	true	refused	3	else if a>1: a-=1
+catalog/output.lsrk	71	1	==	!=	refused	3	if record==0 or props==0 or receipt==0 or fields==0: return -5
+catalog/output.lsrk	71	1	==	!=	refused	3	if record==0 or props==0 or receipt==0 or fields==0: return -5
+catalog/output.lsrk	71	1	or	and	SURVIVED	4	if record==0 or props==0 or receipt==0 or fields==0: return -5
+catalog/output.lsrk	77	1	defs!=0 and s[as_u32(defs>>32)]==123	true	refused	5	if defs!=0 and s[as_u32(defs>>32)]==123:
+catalog/output.lsrk	77	1	and	or	refused	7	if defs!=0 and s[as_u32(defs>>32)]==123:
+catalog/output.lsrk	83	1	not	(removed)	refused	4	if not xcli_ci_input(g:, op:, root: false, edit d:, edit p:): return -1
+catalog/output.lsrk	89	1	not xcli_ci_q(g:, ref: op.verb, edit d:, edit p:)	true	refused	4	if not xcli_ci_q(g:, ref: op.verb, edit d:, edit p:): return -1
+catalog/output.lsrk	92	1	!=	==	refused	6	if op.refused!=0:
+catalog/output.lsrk	100	1	true	false	refused	4	xcli_co_members(s: XCLI_ENVELOPE, pair: fields, open: true, edit d:, edit p:)
+catalog/output.lsrk	102	1	p>d.len	true	refused	4	if p>d.len: return -1

@@ -1,0 +1,7 @@
+file	line	was	became	reason
+catalog/version.lsrk	5	20	19	The decimal expansion of any u32 takes at most ten bytes.
+catalog/version.lsrk	6	false	true	The u32 input is zero extended to u64 and the sign bit is always clear.
+catalog/version.lsrk	11	>	>=	An empty tail leaves no space for opening and closing quotes. base_quote refuses with no output.
+catalog/version.lsrk	13	<	<=	base_quote never returns zero. The shortest encoded value is two quotes.
+catalog/version.lsrk	13	0	1	base_quote returns negative failure codes or at least two on success.
+catalog/output.lsrk	71	or	and	The immutable envelope and record always include the required fields. Both offsets are nonzero. Their exact bytes are checked against the original definitions.

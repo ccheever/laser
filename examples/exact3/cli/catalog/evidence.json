@@ -36,7 +36,7 @@
       "exit": 0
     },
     {
-      "cmd": "$LASER build manual.lsrk --release --lean --target=wasm32 --wasm-export laser_xcli_version --wasm-export laser_xcli_line --wasm-export laser_xcli_help --wasm-export laser_xcli_input --wasm-export laser_xcli_output --wasm-export laser_xcli_quote_probe --json",
+      "cmd": "$LASER build manual.lsrk --release --lean --target=wasm32 --wasm-export laser_xcli_version --wasm-export laser_xcli_line --wasm-export laser_xcli_help --wasm-export laser_xcli_input --wasm-export laser_xcli_output --wasm-export laser_xcli_quote_probe --wasm-export laser_xcli_row --wasm-export laser_xcli_operations --wasm-export laser_xcli_field_probe --json",
       "exit": 0
     },
     {
@@ -102,12 +102,36 @@
     {
       "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
       "exit": 1
+    },
+    {
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
+      "exit": 1
+    },
+    {
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
+      "exit": 1
+    },
+    {
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
+      "exit": 1
+    },
+    {
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
+      "exit": 1
+    },
+    {
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
+      "exit": 1
+    },
+    {
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
+      "exit": 1
     }
   ],
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "tests": {
     "ok": true,
-    "passed": 167,
+    "passed": 227,
     "failed": 0,
     "pilot_fuel": 200000000,
     "fuel_exhausted": 0,
@@ -117,19 +141,20 @@
       "pilot"
     ],
     "failures": [],
-    "elapsed_ms": 19083.858
+    "elapsed_ms": 19699.594
   },
   "lean": {
-    "approved": 1489,
-    "residual": 949,
+    "approved": 1608,
+    "residual": 975,
     "modules": 8
   },
   "wasm32": {
-    "approved": 1491,
-    "residual": 949,
-    "calls": 697
+    "approved": 1615,
+    "residual": 976,
+    "calls": 1043
   },
-  "adapter_calls": 63,
+  "adapter_calls": 123,
+  "row_calls": 52,
   "schema_calls": 104,
   "mutations": [
     "tool",
@@ -144,6 +169,12 @@
     "bounds",
     "verb title",
     "refused result",
-    "nested draft"
+    "nested draft",
+    "selected op",
+    "width",
+    "engine",
+    "row fields",
+    "budget",
+    "unknown op"
   ]
 }
