@@ -870,6 +870,34 @@ pub fn test_picture_5() -> bool:
 	if groups[6]!= 1116471296: return false
 	if groups[7]!= 1115684864: return false
 	return gt_replay_picture(x: 0,tile: 1,visible: 2)
+pub fn test_kept_false() -> bool:
+	var kept: FixedArray[u64,2]=fixed_new()
+	if not gt_kept(texture: 10,wait: false,edit kept: kept.as_mut_slice()) or kept[0]!=10: return false
+	var syncs: u32=0
+	var step: u32=0
+	for i in 0..<5:
+		step=gt_arrival(wait: kept[1]==2,completed: step,ok: true)
+		if step==5: break
+		if step==1 or step==4:
+			let write=gt_sync(mode: kept[1],flags: 0,completed: 0,ok: true)
+			if write!=2 or gt_sync(mode: kept[1],flags: 0,completed: write,ok: true)!=3: return false
+			syncs+=1
+	if step!=5 or syncs!=1: return false
+	return gt_replay_picture(x: 0,tile: 1,visible: gt_arrived(tint: b"\x28\xb4\x3c\xff",count: 2))
+pub fn test_kept_true() -> bool:
+	var kept: FixedArray[u64,2]=fixed_new()
+	if not gt_kept(texture: 10,wait: true,edit kept: kept.as_mut_slice()) or kept[0]!=10: return false
+	var syncs: u32=0
+	var step: u32=0
+	for i in 0..<5:
+		step=gt_arrival(wait: kept[1]==2,completed: step,ok: true)
+		if step==5: break
+		if step==1 or step==4:
+			let write=gt_sync(mode: kept[1],flags: 0,completed: 0,ok: true)
+			if write!=2 or gt_sync(mode: kept[1],flags: 0,completed: write,ok: true)!=3: return false
+			syncs+=1
+	if step!=5 or syncs!=2: return false
+	return gt_replay_picture(x: 0,tile: 1,visible: gt_arrived(tint: b"\x28\xb4\x3c\xff",count: 2))
 pub fn test_asset_bytes() -> bool:
 	var image: FixedArray[u8,40]=fixed_new()
 	var cat: FixedArray[u8,92]=fixed_new()
