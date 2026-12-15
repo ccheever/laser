@@ -100,3 +100,11 @@ pub fn test_oa_host_requests() -> bool:
   if oa_redact(tag: 0, edit dst: dst.as_mut_slice())!=-2: return false
   if oa_redact(tag: 14, edit dst: dst.as_mut_slice())<=0: return false
   return oa_is(s: dst.as_slice(), at: 0, word: b"RevocationFailed")
+
+pub fn test_oa_missing_refresh_payload() -> bool:
+  var bad: FixedArray[u8, 21]=fixed_new()
+  var buffer: FixedArray[u8, 4]=fixed_new()
+  var state: FixedArray[u64, 13]=fixed_new()
+  bad[0]=1
+  if oa_refresh_token(image: bad.as_slice(), edit dst: buffer.as_mut_slice())!=-2: return false
+  return oa_host(edit state: state.as_mut_slice(), op: 1, completed: 2, failed: false)==3
