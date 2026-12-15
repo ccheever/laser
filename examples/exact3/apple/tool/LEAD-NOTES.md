@@ -82,3 +82,22 @@ canvas and all-controls bits. See selection/README.md for their inputs.
 Both pan cases pass with at_selection_pan_conflict and
 at_selection_gesture_carried_style. Selection still owns the remaining
 work to compose the final style refusals.
+
+## diagnostics
+
+Accepted the indentation request on merge 49a000de2. The joined build
+reproduced “mixed indentation” at line 3029. It now converts each
+leading pair of spaces to a tab in scratch. All 100 production sources
+built together. The shared layouts and vendor bytes remain unchanged.
+The AtFailure tag remains the input to at_failure_class.
+
+## distribution
+
+The diagnostics slice has landed. This group can start with the frozen
+job records, at_failure_class and at_failure_outcome_of. Report any
+missing command or receipt operation in NOTES.md.
+
+## symbols
+
+The names, I/O and v0 sources built with the other three groups.
+The reader can keep importing the frozen declarations by name.

@@ -71,7 +71,10 @@ def graph(groups):
                 raise ValueError(f"{path.relative_to(ROOT)} cannot resolve {name}")
             add(dep, group)
         paths.append(str(path.relative_to(ROOT)))
-        pieces.append("\n".join(body))
+        # The compiler chooses one indentation convention per file.
+        # Convert only complete indentation levels in the scratch unit.
+        pieces.append(re.sub(r"^(?:  )+", lambda m: "\t"*(len(m[0])//2),
+                             "\n".join(body), flags=re.M))
     for group in groups:
         for path in sources(group):
             add(path, group)
@@ -175,8 +178,6 @@ def main():
             if group in groups and mode != ["build"]:
                 print("Missing checker for", group, flush=True)
                 failures.append(group)
-            continue
-        if mode == ["build"] and group not in ("controls", "selection"):
             continue
         args = mode if group == "controls" or mode == ["build"] else []
         print("Checking", group, flush=True)

@@ -18,14 +18,20 @@ Three source files are complete at rung 2. They cover control_hooks.rs,
 gesture_hooks.rs and selection/fields.rs. Selection.rs and selection/canvas.rs
 are partial at rung 2. Counting the full file length does not imply all its code has
 moved. The lead has 17 paths and 5,775 lines across two tables. The
-other 257 paths and 111,891 lines are assigned to 32 open groups, 12
-ready to start. The crate-wide totals are 263 paths at rung 0 and 11
-at rung 2. All six cases of image_hit_selection_tests.rs and both
+other 257 paths and 111,891 lines are assigned to 32 open groups, 13
+ready to start. The first diagnostics and symbols slices have landed.
+Counting their coverage, the crate has 260 paths at rung 0, two at rung 1
+and 12 at rung 2. All six cases of image_hit_selection_tests.rs and both
 cases of registry_selection_tests.rs are replayed. Both account tests
 and the six border inputs ran through K in the joined archive. All six
 suspension inputs were replayed with the baseline failure below.
 
 ## Checks
+
+The first four-group join failed at line 3029 with “mixed indentation”.
+The scratch join now converts leading pairs of spaces to tabs. The
+100-source native archive built with 3,115 Lean approvals and 1,748
+residual checks. Both new groups also passed their own build commands.
 
 Compiler 9d7587d8 passed the 87-source build, controls, shared imports,
 targeted selection replays and joined library checks below. The latest complete
