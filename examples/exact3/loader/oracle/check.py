@@ -42,15 +42,15 @@ def replay(name, tests, mutations):
         assert json.loads(result)["failed"] > 0,result[:500]
     return dict(arms=json.loads(out)["arms"]+["wasm32"],tests=tests.count("pub fn test_"),vectors_sha256=hashlib.sha256(tests.encode()).hexdigest(),refused=[m[0] for m in mutations])
 run("cargo","build","--offline","--locked","--release","-p","exact-loader","--lib",cwd=rust)
-lib=library("loader",["vendor/base/digest.lsrk","digest.lsrk"])
+lib=library("loader",["vendor/base/text.lsrk","vendor/base/digest.lsrk","common.lsrk","digest.lsrk","exls.lsrk"])
 if bench:
     build_rs("bench","-L",f"native={d}","-lstatic=loader")
     print(run(d/"bench"))
     sys.exit()
 build_rs("vectors")
-tests=run(d/"vectors")
+tests=Path("oracle/round.lsrk").read_text()+run(d/"vectors")
 (d/"vectors.lsrk").write_text(tests)
 ev={"exact3":"fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f","laser":(root.parent.parent/"COMPILER.md").read_text().split("Current pin: ")[1].split()[0],
     "host":platform.platform(),"rung1":{"command":"laser build --release --lean --target=native64 and --target=wasm32","loader":lib},
-    "rung2":{"command":"cargo build --offline --locked --release -p exact-loader --lib; oracle/vectors.rs; laser test --target=native64 --json","loader":replay("loader",tests,[("read_u64_le(0)","read_u64_le(1)"),("base_sha256(s: data","base_sha256(s: b\"\"")])}}
+    "rung2":{"command":"cargo build --offline --locked --release -p exact-loader --lib; oracle/vectors.rs; laser test --target=native64 --json","loader":replay("loader",tests,[("if clear or loader_ci","if true or loader_ci"),("dst[16]=as_u8(count)","dst[16]=0"),("read_u64_le(0)","read_u64_le(1)"),("base_sha256(s: data","base_sha256(s: b\"\"")])}}
 Path("evidence.json").write_text(json.dumps(ev,indent=2)+"\n")

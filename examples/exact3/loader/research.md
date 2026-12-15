@@ -19,3 +19,9 @@ and 344 bytes for base SHA-256. No parity or integrated cost claim.
 Vendored plan (including frozen types), num, model, route and location
 sources are unchanged from 471fed02. The plan lane still lists launch_set
 as untouched. Engine API has no K implementation here.
+
+EXLS validates the row after reading its binary shape so truncated
+input wins over method and URL refusals. The writer measures and checks
+all rows before publishing the first byte. 199 more vectors compare
+error categories or successful wire bytes. A column descriptor avoids
+persistent borrowed strings. The full manifest still needs plan selection.
