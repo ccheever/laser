@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+if [[ -n ${LANE_ROOT:-} ]]; then source "$LANE_ROOT/lane-env.sh"; fi
 set -euo pipefail
 cd "$(dirname "$0")"
 : "${LASER:?}" "${LASER_LEAN_CHECK:?}" "${CARGO_TARGET_DIR:?}" "${LASER_CACHE_DIR:?}"

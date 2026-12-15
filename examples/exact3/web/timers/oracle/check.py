@@ -1,97 +1,163 @@
-import os, json, platform, shlex, shutil, subprocess, sys
+"""Rebuild the timers group and check the actual private Rust entry points."""
+from collections import Counter
 from pathlib import Path
+import hashlib
+import json
+import os
+import platform
+import re
+import shlex
+import shutil
+import subprocess
+import sys
+
+from replay import replay
 
 env = os.environ
 work = Path(env["TMPDIR"]).resolve()
 laser = env["LASER"]
-mode = sys.argv[1] if len(sys.argv) > 1 else "check"
+mode = sys.argv[1] if len(sys.argv)>1 else "check"
 evidence = dict(compiler_pin=env["K_PIN"], rust_pin=env["EXACT3_PIN"], host=platform.platform())
 stage = evidence["rung1"] = dict(commands=[])
+parts = ["turn_work","clock","wall_time","writer"]
+
 
 def clean(s):
-    for k in ("LASER", "TMPDIR", "RUST_TREE", "CARGO_TARGET_DIR", "HOME"):
-        if env.get(k):
-            s = s.replace(env[k], "$"+k)
+    for key in ("LASER","TMPDIR","RUST_TREE","CARGO_TARGET_DIR","HOME"):
+        if env.get(key):
+            s = s.replace(env[key],"$"+key)
     return s
 
+
 def run(*args, **opts):
-    name = clean(shlex.join(list(map(str, args))))
+    name = clean(shlex.join(list(map(str,args))))
     stage["commands"].append(name)
-    print(name[:150], flush=True)
-    p = subprocess.run(args, text=True, capture_output=True, **opts)
+    print(name[:160],flush=True)
+    p = subprocess.run(args,text=True,capture_output=True,**opts)
     if p.returncode:
-        raise RuntimeError(clean((p.stdout+p.stderr)[-2500:]))
+        raise RuntimeError(clean((p.stdout+p.stderr)[-4000:]))
     return p.stdout
+
+
+def build():
+    print(run("python3","../../base/refresh.py","vendor/base"))
+    shutil.copyfile("vendor/base/text.lsrk",work/"text.lsrk")
+    shutil.copyfile("../types.lsrk",work/"types.lsrk")
+    src = work/"timers.lsrk"
+    src.write_text("\n".join(Path(f).read_text() for f in Path("order").read_text().splitlines()))
+    stage["sha256"] = hashlib.sha256(src.read_bytes()).hexdigest()
+    for target in ["native64","wasm32"]:
+        result = json.loads(run(laser,"verify",src,"--target="+target,"--lean","--json"))
+        assert result["ok"] and result["lean_certify_ok"] and result["verification_mode"]=="lean4"
+        a = result["lean_approved_sites"]
+        stage[target] = dict(approved=a,residual=result["lean_total_sites"]-a)
+        args = (["--target=wasm32","-o",work/"timers.wasm"] if target=="wasm32"
+                else ["--static-lib",work/"libtimers.a","--emit-abi",work])
+        log = run(laser,"build",src,"--release","--lean",*args)
+        a,t = map(int,re.search(r"LEAN (\d+)/(\d+)",log).groups())
+        stage[target]["graph"]=dict(approved=a,residual=t-a)
+    return src
+
 
 def stage_turn():
     src = Path(env["RUST_TREE"])/"web/src"
-    shutil.copyfile(src/"turn_work.rs", work/"turn_work.rs")
+    shutil.copyfile(src/"turn_work.rs",work/"turn_work.rs")
     events = (src/"events.rs").read_text()
     i = events.index("pub(crate) fn replace_once(")
-    (work/"replace.rs").write_text(events[i:events.index("\n}", i)+2])
-    shutil.copyfile("oracle/turn.rs", work/"turn.rs")
+    (work/"replace.rs").write_text(events[i:events.index("\n}",i)+2])
+
+
 def harvest():
-    stage_turn()
-    run("rustc", "--edition=2021", work/"turn.rs", "-o", work/"turn")
     from stage import oracle
+    stage_turn()
+    shutil.copyfile("oracle/turn.rs",work/"turn.rs")
+    run("rustc","--edition=2021",work/"turn.rs","-o",work/"turn")
     return run(work/"turn")+oracle(work,run)
 
-from replay import replay
+
+def bench():
+    stage_turn()
+    shutil.copyfile("oracle/bench.rs",work/"bench.rs")
+    shutil.copyfile(Path(env["RUST_TREE"])/"web/src/mutation.js",work/"mutation.js")
+    run("rustc","--edition=2021","-O",work/"bench.rs","-L",work,"-lstatic=timers","-o",work/"bench")
+    raw = run(work/"bench")
+    print(raw)
+    lines = [list(map(int,line.split())) for line in raw.splitlines()]
+    evidence["workload"]="turn hook insertion in mutation.js, 2000 allocated and compared outputs per arm"
+    evidence["bytes_input_output_rust_capacity_k_capacity"]=lines[0]
+    evidence["rust_k_ns"]=lines[1:]
+    evidence["rustc"]=run("rustc","--version").strip()
+    Path("baseline.json").write_text(json.dumps(evidence,indent=2)+"\n")
+
+
+def differential(src):
+    path=Path("oracle/vectors.tsv")
+    if mode in ("check","harvest"):
+        vectors=harvest()
+        if mode=="harvest":
+            path.write_text(vectors)
+        assert path.read_text()==vectors, "Rust answers changed"
+    cases=path.read_text()
+    stage["vectors"]=dict(Counter(line.split("\t")[0] for line in cases.splitlines()))
+    stage["sha256"]=hashlib.sha256(path.read_bytes()).hexdigest()
+    test=work/"replay.lsrk"
+    test.write_text(src.read_text()+"\n"+replay(cases))
+    result=json.loads(run(laser,"test",test,"--json"))
+    assert result["ok"] and result["passed"]==len(cases.splitlines())
+    assert result["arms"]==["native-o3","native-asan-ubsan","pilot"]
+    stage.update(arms=result["arms"],passed=result["passed"])
+    print(result,flush=True)
+    stage["wasm"]=json.loads(run("node","oracle/wasm.mjs",work/"timers.wasm"))
+    assert stage["wasm"]["calls"]==result["passed"]
+
 
 def main():
     global stage
+    from audit_timers import audit
+    from seeds import seeds
+    from stage import generated
+    from integrate import integrate
     if mode=="audit":
-        from audit_timers import audit
-        audit(work,stage,sys.argv[2:] or ["turn_work","clock","wall_time","writer"])
+        audit(work,stage,sys.argv[2:] or parts)
         return
-    if mode != "mutant":
-        print(run("python3", "../../base/refresh.py", "vendor/base"))
-    shutil.copyfile("vendor/base/text.lsrk", work/"text.lsrk")
-    src = work/"timers.lsrk"
-    src.write_text("\n".join(Path(f+".lsrk").read_text() for f in ["writer", "turn_work", "clock", "wall_time"]))
-    if mode not in ("harvest", "mutant", "short", "integrate"):
-        for target in ["native64", "wasm32"]:
-            result = json.loads(run(laser,"verify",src,"--target="+target,"--lean","--json"))
-            assert result["ok"] and result["lean_certify_ok"]
-            a = result["lean_approved_sites"]
-            stage[target] = dict(approved=a, residual=result["lean_total_sites"]-a)
-        run(laser,"build",src,"--release","--lean","--static-lib",work/"libtimers.a","--emit-abi",work)
-        run(laser,"build",src,"--release","--lean","--target=wasm32","-o",work/"timers.wasm")
-    stage = evidence["rung2"] = dict(commands=[])
-    path = Path("oracle/vectors.tsv")
-    if mode in ("integrate","short"):
-        from integrate import integrate
-        stage=evidence["rung3"]=dict(commands=[])
-        integrate(work,run,stage,clean,mode=="short")
+    if mode=="seeds":
+        seeds(work,stage,clean)
+        (work/"seeds.json").write_text(json.dumps(stage,indent=2))
         return
-    if mode=="bench":
-        stage_turn()
-        shutil.copyfile("oracle/bench.rs",work/"bench.rs")
-        shutil.copyfile(Path(env["RUST_TREE"])/"web/src/mutation.js",work/"mutation.js")
-        run("rustc","--edition=2021","-O",work/"bench.rs","-L",work,"-lstatic=timers","-o",work/"bench")
-        raw=run(work/"bench")
-        print(raw)
-        lines=[list(map(int,line.split())) for line in raw.splitlines()]
-        evidence["workload"]="turn hook insertion in mutation.js, 2000 allocated and compared outputs per arm"
-        evidence["bytes_input_output_rust_capacity_k_capacity"]=lines[0]
-        evidence["rust_k_ns"]=lines[1:]
-        evidence["rustc"]=run("rustc","--version").strip()
-        Path("baseline.json").write_text(json.dumps(evidence,indent=2)+"\n")
-        return
+    if mode not in ("check","bench","k","build","harvest","integrate","generated"):
+        raise SystemExit("usage: check.sh [check|bench|k|build|harvest|audit|seeds|integrate|generated]")
+    src=build()
     if mode=="build": return
-    if mode not in ("k", "mutant"):
-        evidence["rustc"] = run("rustc","--version").strip()
-        vectors = harvest()
-        if mode == "harvest": path.write_text(vectors)
-        assert path.read_text()==vectors, "Rust answers changed"
-    cases = path.read_text()
-    test = work/"replay.lsrk"
-    test.write_text(src.read_text()+"\n"+replay(cases))
-    result = json.loads(run(laser,"test",test,"--json"))
-    assert result["ok"] and result["passed"]==len(cases.splitlines())
-    stage.update(arms=result["arms"], passed=result["passed"])
-    print(result)
+    stage=evidence["rung2"]=dict(commands=[])
+    if mode=="bench": return bench()
+    if mode!="k":
+        evidence["rustc"]=run("rustc","--version").strip()
+        channel=re.search(r'channel = "(.*?)"',(Path(env["RUST_TREE"])/"rust-toolchain.toml").read_text())[1]
+        assert evidence["rustc"].split()[1]==channel
+    if mode in ("check","k","harvest"):
+        differential(src)
+        if mode=="k":
+            (work/"replayed.json").write_text(json.dumps(evidence,indent=2))
+            return
+        if mode=="harvest": return
+    if mode in ("check","generated"):
+        stage["generated"]=generated(work,run)
+        (work/"generation.json").write_text(json.dumps(stage,indent=2))
+        if mode=="generated": return
+    if mode=="check":
+        seeds(work,stage.setdefault("mutations",dict(commands=[])),clean)
+        audit(work,stage["mutations"],parts)
+    stage=evidence["rung3"]=dict(commands=[])
+    integrate(work,run,stage,clean)
+    if any(stage[key]["exit"] for key in ("assigned","exact-session-web","exact-static-web")):
+        raise SystemExit("Integration failed. See oracle/failures and evidence.json.")
 
-main()
-if mode=="check":
-    Path("evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")
+
+try:
+    main()
+except Exception as error:
+    evidence["failure"]=clean(str(error) or repr(error))
+    raise
+finally:
+    if mode=="check":
+        Path("evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")

@@ -1,0 +1,79 @@
+{
+  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
+  "rung1": {
+    "commands": [
+      "python3 ../../base/refresh.py vendor/base",
+      "$LASER verify $TMPDIR/timers.lsrk --target=native64 --lean --json",
+      "$LASER verify $TMPDIR/timers.lsrk --target=wasm32 --lean --json",
+      "$LASER build $TMPDIR/timers.lsrk --release --lean --static-lib $TMPDIR/libtimers.a --emit-abi $TMPDIR",
+      "$LASER build $TMPDIR/timers.lsrk --release --lean --target=wasm32 -o $TMPDIR/timers.wasm"
+    ],
+    "native64": {
+      "approved": 425,
+      "residual": 143
+    },
+    "wasm32": {
+      "approved": 425,
+      "residual": 143
+    }
+  },
+  "rung2": {
+    "commands": [
+      "rustc --edition=2021 -O $TMPDIR/bench.rs -L $TMPDIR -lstatic=timers -o $TMPDIR/bench",
+      "$TMPDIR/bench",
+      "rustc --version"
+    ]
+  },
+  "workload": "turn hook insertion in mutation.js, 2000 allocated and compared outputs per arm",
+  "bytes_input_output_rust_capacity_k_capacity": [
+    10186,
+    10200,
+    10638,
+    10218
+  ],
+  "rust_k_ns": [
+    [
+      5821580,
+      89632631
+    ],
+    [
+      6275074,
+      95923944
+    ],
+    [
+      6158514,
+      98032981
+    ],
+    [
+      9053409,
+      99382059
+    ],
+    [
+      7093654,
+      102511966
+    ],
+    [
+      6030333,
+      95237022
+    ],
+    [
+      6026706,
+      91911156
+    ],
+    [
+      5864642,
+      93246819
+    ],
+    [
+      5944492,
+      92636370
+    ],
+    [
+      5754314,
+      89898571
+    ]
+  ],
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)"
+}

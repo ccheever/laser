@@ -16,4 +16,4 @@ joined=root/'mutated.lsrk'
 joined.write_text(deps+'\n'+re.sub('^from .*','',src))
 wasm=root/'mutated.wasm'
 subprocess.run([os.environ['LASER'],'build',joined,'--release','--lean','--target=wasm32','-o',wasm],check=True)
-subprocess.run(['node','oracle/wasm.mjs',wasm,entries[part]],check=True,timeout=90)
+subprocess.run(['node','oracle/wasm.mjs',wasm,os.environ.get('TIMER_CASE',entries[part])],check=True,timeout=90)

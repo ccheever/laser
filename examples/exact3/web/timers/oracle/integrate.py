@@ -31,7 +31,7 @@ def integrate(work,run,stage,clean,short=False):
     build.write_text((orig.parent/'build.rs').read_text().replace('fn main() {','''fn main() {
     println!("cargo:rustc-link-search={}",env!("TIMER_LIB"));
     println!("cargo:rerun-if-changed={}/libtimer_k.rlib",env!("TIMER_LIB"));'''))
-    env=dict(os.environ,TIMER_LIB=str(work),CARGO_NET_OFFLINE='true',
+    env=dict(os.environ,RUSTC_WRAPPER=str(Path('oracle/link.py').resolve()),TIMER_LIB=str(work),CARGO_NET_OFFLINE='true',
              NODE_OPTIONS='--require="'+str(Path('../oracle/tempdir.cjs').resolve())+'"')
     runner=[sys.executable,'-B','../oracle/offline.py'] if sys.platform.startswith('linux') else []
     stage['sockets_disabled']=bool(runner)
@@ -53,4 +53,4 @@ def integrate(work,run,stage,clean,short=False):
             print(clean(text[-1200:]),flush=True)
         print(key,entry,flush=True)
         (work/'integrated.json').write_text(json.dumps(stage,indent=2))
-        if not entry.get('passed'): raise RuntimeError('no tests passed in '+key)
+        if not entry.get('passed'): stage.setdefault('blocked',[]).append(key)

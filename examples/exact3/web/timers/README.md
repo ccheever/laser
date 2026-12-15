@@ -33,4 +33,4 @@ queue, visibility listeners and time samples at execution.
 Run `RUST_TREE=/path/to/exact3 ./check.sh` with the port environment sourced.
 The baseline workload will splice one turn counter into a runtime, comparing
 complete output bytes and timing alternating optimized pairs including result
-allocation. Record peak storage separately. No shipping change is proposed.
+allocation. Record retained output capacity separately. No shipping change is proposed.
