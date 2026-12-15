@@ -414,3 +414,21 @@ bytes for each arm. Raw samples are in oracle/baseline.json. This measures
 the naming loop and includes the executable, allocator and runtime in RSS.
 The filesystem replay and repeated scans for sorted views can be expensive
 on larger inputs. No crate-wide performance inference follows.
+
+## Steering audit on 378c10b8
+
+After merging 95645d51d, the silent-findings entry for schema was still
+classified as a false alarm. The generated needle is literal. The joined
+implementation has 32 literal comparisons and no dynamic needle, duplicate
+declaration, f32, Slice[i64] or arena. Laser check accepted every call.
+Largest declared local arrays summed to 8,256 bytes per library function
+and 51,552 in the largest replay. Request a 1 MiB Wasm stack explicitly.
+The pinned Rust range generator agreed byte-for-byte. The linked Debug
+writer also matched Rust for all 1,112,064 Unicode scalar values.
+
+The check accepts a fresh scratch directory and the common tool environment
+without a lane checkout. Cargo resolves the oracle as examples. Pins come
+from the supplied environment and rustc. No function here compares NaN bit
+patterns or calls the platform math library. Inputs to ordered response
+predicates must be finite. Snapshot 005's TOML reader and position files
+compare byte-for-byte with the copies used by this crate.
