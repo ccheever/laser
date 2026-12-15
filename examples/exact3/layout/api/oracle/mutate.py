@@ -89,8 +89,13 @@ directory = [
 ]
 maps = [
     ("map probe", "if head==0: return 0", "if true: return 0"),
-    ("collision resume", "if next==0: return 0", "if true: return 0"),
+    ("collision resume", "let next=meta[id*3+2]\n\tif next==0: return 0", "let next=meta[id*3+2]\n\tif true: return 0"),
     ("key equality", "if equal!=0: return LA_MAP_FOUND", "if true: return LA_MAP_FOUND"),
+    ("map iterator count", "return as_u64(la_map_len(meta))<<32", "return (as_u64(la_map_len(meta))+1)<<32"),
+    ("map iterator exhaustion", "if left==0: return 0", "if left==0: return 1"),
+    ("map iterator consumption", "((left-1)<<32)|as_u64(next)", "(left<<32)|as_u64(next)"),
+    ("map equality", "if after!=0 and matched==0: return 0", "if false: return 0"),
+    ("map length mismatch", "if la_map_len(meta)!=other: return 0", "if false: return 0"),
     ("map length", "return as_u32(meta[0])", "return 0"),
     ("map empty", "if la_map_len(meta)==0: return 1", "if la_map_len(meta)==0: return 0"),
     ("map enumeration", "if la_map_live(meta:, id:): return id", "if false: return id"),
@@ -99,6 +104,12 @@ maps = [
     ("map head promotion", "if next==0: op=2", "if true: op=2"),
 ]
 private = [
+    ("map stale capacity","if (head>>32)>2: return LA_MAP_BAD","if false: return LA_MAP_BAD"),
+    ("mark stop","for i in 0..<58:\n\t\tif nodes[at]<=stop","for i in 0..<57:\n\t\tif nodes[at]<=stop"),
+    ("last mark split","for i in 0..<57:\n\t\t\tif (diff&split)","for i in 0..<56:\n\t\t\tif (diff&split)"),
+    ("absent padding", "if length.tag==LA_LENGTH_VALUE_AUTO or not reply.value.present: return 0", "if length.tag==LA_LENGTH_VALUE_AUTO: return 0"),
+    ("auto padding", "if length.tag==LA_LENGTH_VALUE_AUTO or not reply.value.present: return 0", "if not reply.value.present: return 0"),
+    ("stale padding", "if length.tag==LA_LENGTH_VALUE_AUTO or not reply.value.present: return 0", "if false: return 0"),
     ("node cursor index", "reply[1]=low&0xffffffff", "reply[1]=low&0x7fffffff"),
     ("node cursor generation", "reply[2]=low>>32", "reply[2]=low>>31"),
     ("mark first chunk", "if op==10: return 770<<32", "if op==10: return 769<<32"),

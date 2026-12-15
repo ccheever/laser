@@ -1,7 +1,7 @@
 mod game;
 use exact_game_core::*;
 use exact_game_web::{k, schema::Bridge, WebGame};
-use game::{Sprite, Walk, ACTIONS, SEED, SPRITE, SPRITE_NAME};
+use game::{Sprite, Walk, ACTIONS, SEED, SPRITE};
 
 fn replay() -> (Sprite, u64) {
     let (mut sim, mut sprite, mut hash) = (None, None, None);
@@ -38,7 +38,10 @@ fn replay() -> (Sprite, u64) {
                 sim.as_mut().unwrap().present(&Settings::default());
             }
             6 => {
-                let value = sim.as_ref().unwrap().looks().publication(SPRITE_NAME);
+                let mut bytes = [0; 32];
+                let end = k::gw_label(2, &mut bytes).unwrap();
+                let name = std::str::from_utf8(&bytes[..end as usize]).unwrap();
+                let value = sim.as_ref().unwrap().looks().publication(name);
                 match value.map(|p| data::decode(p.bytes())) {
                     Some(Ok(s)) => sprite = Some(s),
                     other => error = Some(format!("{other:?}")),

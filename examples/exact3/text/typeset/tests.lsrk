@@ -137,3 +137,81 @@ fn test_typeset_misuse() -> bool:
 	let rejected=typeset_rest(reason: 42)
 	let misuse=typeset_collect(state: rejected, handle: 1, reason: 0, edit slots:)
 	return misuse.action==9 and slots[0]==0 and typeset_add(x: 0x80000000, y: 0xffffffff)== -2147483648
+
+@export_abi
+fn test_typeset_edges() -> bool:
+	if not typeset_orders(c: 0xfdff) or not typeset_orders(c: 0x10fff): return false
+	if typeset_visible(c: 0x202e) or typeset_visible(c: 0x2069): return false
+	if typeset_alone(kind: 4, c: 0x2069): return false
+	var a: FixedArray[u32, 8]=fixed_new()
+	var b: FixedArray[u32, 6]=fixed_new()
+	a[0]=2
+	a[5]=1
+	let v: Slice[u32]=a.as_slice()
+	let work: MutSlice[u32]=b.as_mut_slice()
+	work[1]=1
+	work[3]=2
+	if not typeset_ordered(v:, edit work:, n: 2, wide: false): return false
+	if typeset_less(v:, work:, n: 2, a: 0, b: 0, wide: false): return false
+	return not typeset_ordered(v:, edit work:, n: 2, wide: true)
+
+@export_abi
+fn test_typeset_escape_codes() -> bool:
+	facets no_gc, fuel
+	var a: FixedArray[u8, 4]=fixed_new()
+	let dst: MutSlice[u8]=a.as_mut_slice()
+	for i in 0..<6:
+		var x=0
+		var code=48
+		if i==1:
+			x=9
+			code=116
+		if i==2:
+			x=10
+			code=110
+		if i==3:
+			x=13
+			code=114
+		if i==4:
+			x=39
+			code=39
+		if i==5:
+			x=92
+			code=92
+		let n=typeset_quote(edit dst:, at: 0, x:)
+		if n!=4 or dst[0]!=39 or dst[1]!=92 or as_u32(dst[2])!=code or dst[3]!=39: return false
+	return true
+
+@export_abi
+fn test_typeset_unicode_bounds() -> bool:
+	facets no_gc, fuel
+	if base_scalar(s: b"a", at: 1)!=0xffffffff: return false
+	if base_scalar(s: b"\xc1\x80", at: 0)!=0x1ffffffff: return false
+	var bytes: FixedArray[u8, 3]=fixed_new()
+	let dst: MutSlice[u8]=bytes.as_mut_slice()
+	let n=base_emit(edit dst:, at: 0, x: 0x800)
+	return n==3 and dst[0]==224 and dst[1]==160 and dst[2]==128
+
+@export_abi
+fn test_typeset_packet_boundaries() -> bool:
+	facets no_gc, fuel
+	var a: FixedArray[u32, 25]=fixed_new()
+	var b: FixedArray[u32, 16]=fixed_new()
+	var c: FixedArray[u32, 8]=fixed_new()
+	var d: FixedArray[u32, 1]=fixed_new()
+	let work: MutSlice[u32]=d.as_mut_slice()
+	// Empty extended packet, followed by two spaces on different lines.
+	c[0]=2
+	let empty=typeset_check(text: b"", v: c.as_slice(), edit work:)
+	if empty.code!=0: return false
+	b[9]=32
+	b[15]=32
+	if typeset_leading(v: b.as_slice(), first: 4, end: 10)!=10: return false
+	// A synthetic LRM has empty source and needs no interval.
+	a[2]=1
+	a[3]=1
+	a[7]=4
+	a[9]=0x200e
+	a[11]=3
+	let mark=typeset_check(text: b"\xe2\x80\x8e", v: a.as_slice(), edit work:)
+	return mark.code==0

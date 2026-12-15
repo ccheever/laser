@@ -7,14 +7,13 @@ laser=os.environ['LASER']
 target=Path(os.environ['CARGO_TARGET_DIR'])/'release'
 bench=sys.argv[1:]==['bench']
 log=[]
-evidence=dict(exact3='fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f',
+evidence=dict(exact3=os.environ['EXACT3_PIN'],
     host=platform.platform(),commands=log,rungs={})
 def run(*cmd,cwd=None,negative=False):
     cmd=list(map(str,cmd))
-    p=subprocess.run(cmd,cwd=cwd,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
+    p=subprocess.run(cmd,cwd=cwd,stdout=subprocess.PIPE,stderr=subprocess.PIPE if '--message-format=json' in cmd else subprocess.STDOUT,text=True)
+    if p.stderr and p.returncode: p.stdout+=p.stderr
     command=' '.join(cmd).replace(str(s),'$S').replace(str(r),'$R').replace(str(target),'$RELEASE').replace(laser,'$LASER')
-    command=command.replace(str(Path(laser).resolve().parent),'$LASER_DIR')
-    command=re.sub(r'(-L dependency=\$RELEASE/build/[^ ]+ )+',r'-L dependency=$RELEASE/build/*/*/out (each) ',command)
     entry=dict(cmd=command,status=p.returncode)
     log.append(entry)
     if p.returncode and not negative: (s/"failure.log").write_text(p.stdout)
@@ -26,7 +25,8 @@ def run(*cmd,cwd=None,negative=False):
 
 def generate():
     sys.path.insert(0,"oracle")
-    run('cargo','build','--offline','--locked','--release','-p','exact-game-replay','-p','exact-game-core','-p','exact-game-data',cwd=r)
+    from artifacts import libraries
+    messages=run('cargo','build','--offline','--locked','--release','--message-format=json','-p','exact-game-replay','-p','exact-game-core','-p','exact-game-data',cwd=r)
     shutil.copy(r/'src/keeper.rs',s/'original.rs')
     for name in ['tests','examples']: (s/name).symlink_to(r/name)
     for f in ['malformed/cases.rs','fixtures/legacy-input.capsule.hex']:
@@ -35,21 +35,19 @@ def generate():
         shutil.copy(file,s)
     from errors import prepare
     prepare(r,s)
-    args=['rustc','--edition=2021','-O','-Coverflow-checks=yes','-L',f'dependency={target}/deps']
-    for d in sorted(target.glob('build/*/*/out')): args+=['-L',f'dependency={d}']
-    for k in ['data','core','replay']:
-        args+=['--extern',f'exact_game_{k}={target}/libexact_game_{k}.rlib']
+    deps=libraries(messages)
+    args=['rustc','--edition=2021','-O','-Coverflow-checks=yes',*deps]
     if bench: args+=['--cfg','bench','-L',s,'-lstatic=gr']
     os.environ["CARGO_PKG_NAME"]="exact-game-replay"
     run(*args,s/'stock.rs','-o',s/'stock',cwd=r)
     raw=run(s/'stock')
     if bench:
         print(raw,end='')
-        Path('oracle/bench.csv').write_text(raw)
+        (s/'bench.csv').write_text(raw)
         return
     (s/'vectors.txt').write_text(raw)
     assert raw==Path('oracle/vectors.txt').read_text(), 'stock replay vectors changed'
-    return batches(raw)
+    return batches(raw),deps
 
 def batches(raw):
     groups=collections.defaultdict(list)
@@ -111,7 +109,7 @@ def main():
     if not 'build' in sys.argv:
         evidence['rustc']=run('rustc','--version').strip()
         assert evidence['rustc'].startswith('rustc 1.100.1 ')
-    evidence['laser']=run('git','-C',Path(laser).resolve().parent,'rev-parse','HEAD').strip()
+    evidence['laser']=os.environ.get('K_PIN') or os.environ['LASER_PIN']
     evidence['laser_sha256']=hashlib.sha256(Path(laser).read_bytes()).hexdigest()
     controls()
     body=joined()
@@ -128,8 +126,9 @@ def main():
     print(verified,flush=True)
     run(laser,'build',src,'--lean','--release','--emit-abi',s/'abi','--static-lib',s/'libgr.a')
     if "build" in sys.argv: return
-    tests=generate()
+    result=generate()
     if bench: return
+    tests,deps=result
     replay=Path('oracle/replay.lsrk').read_text()
     suite=s/'suite.lsrk'
     replay+=Path('oracle/pins.lsrk').read_text()
@@ -149,7 +148,7 @@ def main():
     with ThreadPoolExecutor(max_workers=1) as worker:
         if "slice" not in sys.argv:
             from adapter.run import integrate
-            integration=worker.submit(integrate,s,r,run,evidence)
+            integration=worker.submit(integrate,s,r,run,evidence,deps)
         mutations(body,replay,tests,wasm)
         if "slice" not in sys.argv:
             integration.result()
@@ -179,4 +178,4 @@ if __name__=='__main__':
         evidence['passed']=True
     finally:
         if not bench and "build" not in sys.argv:
-            Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
+            (s/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')

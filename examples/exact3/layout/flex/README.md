@@ -1,7 +1,9 @@
 # Experimental Exact3 flex layout
 
 The [plan](PLAN.md) fixes the interfaces and sole writer of each source file.
-[Coverage](coverage.csv) records implemented behavior. The table below specifies
+The [core table](coverage.csv) and the per-group tables named by
+[GROUPS.tsv](GROUPS.tsv) partition the 22 original files. See the
+[item mapping](item/README.md) and its [comparison](item/research.md). The table below specifies
 the target API, including unfinished calls. Paths are relative to layout/flex.
 
 | Public Rust surface | K counterpart | Owner |
@@ -94,6 +96,6 @@ Clang, llvm-ar, Node and Bun.
   [the study](research.md) for workloads, uncertainty and limitations.
 
 Scratch outputs live under CARGO_TARGET_DIR/layout-flex. The oracle,
-including replay, mutation and timing drivers, has 3,250 source lines
-directly under oracle/ and 696 lines in oracle/adapter/. Counts exclude
+including replay, mutation and timing drivers, has 3,551 source lines
+directly under oracle/ and 697 lines in oracle/adapter/. Counts exclude
 generated bindings, inputs, samples and the shell entry point.

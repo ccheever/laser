@@ -7,7 +7,17 @@ const gd_start: u32=128
 fn gd_alloc(edit w: Slice[u32], n: u32) -> u32:
 	facets no_gc, fuel
 	let p=w[0]
-	if p>w.len or n>w.len-p: return 0
+	let reserved=w[54]
+	if reserved>w.len: return 0
+	let limit=w.len-reserved
+	if p>limit or n>limit-p: return 0
+	// A grown loan has the old image at its start. The pending queue
+	// uses relative offsets, so it can move as a unit, back to front.
+	if reserved!=0 and w[55]!=w.len:
+		let end=w[55]
+		for i in 0..<reserved:
+			w[w.len-i-1]=w[end-i-1]
+		w[55]=w.len
 	w[0]=p+n
 	return p
 
@@ -28,10 +38,7 @@ fn gd_put(edit dst: Slice[u8], p, n: u32, x: u64) -> bool:
 
 pub fn gd_checksum(src: Slice[u8], n: u32) -> u64:
 	facets no_gc, fuel
-	var h: u64=0xcbf29ce484222325
-	for i in 0..<n:
-		h=(h^as_u64(src[i]))*%0x100000001b3
-	return h
+	return base_fnv64(prior: 0xcbf29ce484222325, s: src.take(n))
 
 // UTF-8 lead bytes put a tighter interval on the first continuation
 // for overlong, surrogate and out-of-range sequences.
@@ -147,7 +154,7 @@ fn gd_tree(edit w: Slice[u32], src: Slice[u8], edit dst: Slice[u8], root, cell, 
 	var ix=ordinal
 	var enter=true
 	while true:
-		invariant sp<=192
+		if sp>192: return 10
 		if enter:
 			enter=false
 			let k=as_u32(gd_meta[t*10])

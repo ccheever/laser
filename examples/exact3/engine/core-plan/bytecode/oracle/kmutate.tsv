@@ -1,0 +1,31 @@
+file	line	class	was	became	result	seconds	source
+branch.lsrk	41	1	and	or	refused	22	if tag==2 and cp_bytecode_same(p:, text:, a: as_u32(bits), b: as_u32(dst[i+1])): return true
+branch.lsrk	56	1	and	or	refused	20	if (op<=28 and op!=4) or op==32 or (op>=36 and op<=39) or (op>=43 and op<=45) or op==47 or op==51 or op==53 or (op>=56 and op<=60): continue
+branch.lsrk	137	1	==	!=	refused	24	if ins.op==0 and join-next==1 and body[next]==20:
+choices.lsrk	38	1	ty!=CP_BC_NONE and (p[row+3]!=0 or p[row+2]!=CP_BC_NONE)	true	refused	20	if ty!=CP_BC_NONE and (p[row+3]!=0 or p[row+2]!=CP_BC_NONE): return false
+choices.lsrk	58	1	!=	==	refused	23	if p[slot+2]!=CP_BC_NONE or p[slot+3]!=0 or id==cp_bytecode_hold(p): return false
+choices.lsrk	90	1	false	true	refused	23	let ok=cp_binding_values(p:, text:, pool:, b:, flags: 0, identical: false, strict: false, numbers: false, edit w:, edit dst:)
+clipboard.lsrk	30	1	not	(removed)	refused	25	if not cp_bytecode_word(p:, text:, id: p[row+2], word: b"@exact/clipboard"): return false
+clipboard.lsrk	37	1	!=	==	refused	21	if p[source+2]!=1 or p[p[3]+4*p[source+3]]!=3: return false
+clipboard.lsrk	75	1	false	true	refused	25	return false
+dispatch.lsrk	10	1	not	(removed)	refused	15	if not cp_bytecode_valid(p:, text:, pool:): return 2
+dispatch.lsrk	33	1	<=	<	SURVIVED	22	if op>=10 and op<=21:
+dispatch.lsrk	36	1	op==11	true	refused	19	if op==11: return cp_bytecode_status(cp_binding_closed_values(p:, text:, pool:, b:, edit w:, edit dst:))
+domains.lsrk	36	1	p[row+2]==p[b+2] and p[row+3]==p[b+3] and p[row+4]==p[b+4]	false	SURVIVED	18	if p[row+2]==p[b+2] and p[row+3]==p[b+3] and p[row+4]==p[b+4]: return true
+domains.lsrk	63	1	or	and	refused	17	if s.read_u32_le(1)!=slot or s.read_u32_le(32)!=slot or s.read_u32_le(12)!=26 or s.read_u32_le(22)!=31: return false
+domains.lsrk	174	1	false	true	refused	19	if p[b]!=1 or p[b+1]!=166: return false
+flow.lsrk	37	1	top!=base	true	refused	18	if top!=base: return false
+flow.lsrk	58	1	f==16	false	refused	19	if f==16: return id==31 or id==75 or id==64
+flow.lsrk	60	1	==	!=	refused	20	return id==31 and (f==4 or f==40 or f==35 or f==23 or f==3 or f==2)
+orders.lsrk	45	1	mode==1 and d<2	true	refused	16	if mode==1 and d<2: count=d
+orders.lsrk	66	1	!=	==	SURVIVED	19	if mode!=0 or (flags&524288)!=0:
+orders.lsrk	88	1	w[4*i+2]==0	true	refused	21	if w[4*i+2]==0:
+queries.lsrk	13	1	false	true	SURVIVED	14	if cursor>(p[27]-p[26])/2: return false
+queries.lsrk	44	1	==	!=	refused	18	if id==69 or id==45 or id==46 or id==238: return true
+queries.lsrk	73	1	cp_bytecode_source(p:, text:, id:, modules: true)!=CP_BC_NONE	false	refused	18	if cp_bytecode_source(p:, text:, id:, modules: true)!=CP_BC_NONE: continue
+scan.lsrk	34	1	<	<=	refused	23	while pc<code.len:
+scan.lsrk	37	1	next==CE_BAD	false	refused	20	if next==CE_BAD: return 2
+scan.lsrk	78	1	==	!=	refused	19	if bad==CP_BC_NONE: return 1
+tables.lsrk	59	1	alias==PLAN_NONE	false	refused	20	if alias==PLAN_NONE: return expr
+tables.lsrk	109	1	op==1 or (op==4 and (flags&4)==0)	true	refused	20	if op==1 or (op==4 and (flags&4)==0):
+tables.lsrk	180	1	<=	<	SURVIVED	22	return needed<=as_u64(capacity)

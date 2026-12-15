@@ -1,7 +1,7 @@
 use super::attrs::Stream;
 use contract_syntax::{Attr, Span};
 
-fn diagnostic(
+pub(crate) fn diagnostic(
     code: u64,
     mut bytes: Vec<u8>,
     stream: &Stream,
@@ -28,6 +28,8 @@ fn diagnostic(
         "lower-list-virtualized",
         "lower-attr-value",
         "lower-attr-tag",
+        "lower-atom-field",
+        "lower-decoration-field",
     ]
     .into_iter()
     .find(|&key| key == id)

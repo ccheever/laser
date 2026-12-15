@@ -53,3 +53,27 @@ pub fn test_ce_fields_projection_capacity() -> bool:
 	if ce_journal_lines(session:true,lines:lines.as_slice(),edit dst:one.as_mut_slice())!=-1: return false
 	if ce_fields_debug_float(bits:5357498594607601382,edit dst:dot.as_mut_slice())!=-1: return false
 	return ce_fields_debug_float(bits:4532020583610935537,edit dst:small.as_mut_slice())==-1
+
+@export_abi
+pub fn test_ce_fields_fallback() -> bool:
+	var dst: FixedArray[u64,1]=fixed_new()
+	if ce_fields_slot(session:false,numbered:true,host_key:7,resolved:true,found:true,reader_key:8,edit dst:dst.as_mut_slice())!=5: return false
+	if ce_fields_slot(session:true,numbered:false,host_key:7,resolved:false,found:false,reader_key:8,edit dst:dst.as_mut_slice())!=3: return false
+	if ce_fields_slot(session:true,numbered:false,host_key:7,resolved:true,found:false,reader_key:8,edit dst:dst.as_mut_slice())!=5: return false
+	if ce_fields_slot(session:true,numbered:false,host_key:7,resolved:true,found:true,reader_key:8,edit dst:dst.as_mut_slice())!=0 or dst[0]!=8: return false
+	return ce_fields_slot(session:true,numbered:true,host_key:0,resolved:true,found:true,reader_key:8,edit dst:dst.as_mut_slice())==0 and dst[0]==0
+
+@export_abi
+pub fn test_ce_fields_projection_bounds() -> bool:
+	var small: FixedArray[u8,3]=fixed_new()
+	var row: FixedArray[u64,4]=fixed_new()
+	var ids: FixedArray[u32,4]=fixed_new()
+	var dst: FixedArray[u32,4]=fixed_new()
+	if ce_journal_lines(session:true,lines:ids.as_slice(),edit dst:dst.as_mut_slice())!=4: return false
+	if ce_fields_debug_float(bits:0x3ff8000000000000,edit dst:small.as_mut_slice())!=3 or not small.as_slice().eq_at(0,b"1.5"): return false
+	if ce_fields_show(kind:1,bits:0,text:b"",edit dst:small.as_mut_slice())!=-1: return false
+	if ce_fields_show(kind:0,bits:0,text:b"\xff",edit dst:small.as_mut_slice())!=-2: return false
+	if ce_carried(rows:row.as_slice(),text:b"",edit shown:dst.as_mut_slice(),edit dst:small.as_mut_slice())!=-2: return false
+	if ce_windowed_children(node:0,present:31,declaration:0xffffffff,list:0,key:b"gap/18446744073709551615",edit result:row.as_mut_slice())!=2: return false
+	if ce_windowed_children(node:0,present:31,declaration:0xffffffff,list:0,key:b"gap/18446744073709551616",edit result:row.as_mut_slice())!=5: return false
+	return ce_windowed_children(node:0,present:31,declaration:0xffffffff,list:0,key:b"gap/0",edit result:row.as_mut_slice())==0 and row[3]==1

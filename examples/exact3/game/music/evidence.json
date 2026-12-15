@@ -14,16 +14,16 @@
         "node oracle/wasm.mjs"
       ],
       "native64": {
-        "approved": 422,
-        "residual": 77,
-        "total": 499,
-        "functions": 81
+        "approved": 427,
+        "residual": 78,
+        "total": 505,
+        "functions": 83
       },
-      "wasm_checks": 14,
+      "wasm_checks": 15,
       "wasm_lean": {
-        "approved": 455,
-        "total": 536,
-        "residual": 81
+        "approved": 460,
+        "total": 542,
+        "residual": 82
       },
       "wasm_scope": "Bounded codec, queue and session. Dynamic arena ownership is native only."
     },
@@ -37,25 +37,27 @@
         "laser test boundaries.lsrk --target=native64"
       ],
       "harvest_checks": 5,
-      "three_arm_tests": 16,
-      "runtime_mutations_rejected": 11,
+      "three_arm_tests": 17,
+      "runtime_mutations_rejected": 12,
       "native_comparisons": [
         "100000 tick intervals matched",
         "24 full tracks, 1200 header probes and 7 invalid metadata inputs matched",
         "5120 queue operations matched",
         "2400 scheduler ticks and mixes matched"
       ],
-      "additional_boundary_tests": 7,
-      "total_three_arm_tests_excluding_controls": 23
+      "additional_boundary_tests": 12,
+      "total_three_arm_tests_excluding_controls": 29
     },
     "3": {
       "commands": [
         "bash oracle/integrate.sh",
-        "cargo test --release --offline --locked -p exact-game-music -p exact-game-audio-player --features music"
+        "cargo test --release --offline --locked -p exact-game-music -p exact-game-audio-player --features music",
+        "cargo test --release --locked --offline -p exact-game-music --test port_refusals"
       ],
-      "passed": 30,
+      "passed": 34,
       "music": 4,
       "audio_player": 26,
+      "supplementary_refusals": 4,
       "adapter": "oracle/adapter/lib.rs"
     }
   }

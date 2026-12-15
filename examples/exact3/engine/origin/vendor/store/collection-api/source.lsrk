@@ -1,0 +1,245 @@
+const CA_NUMBER_KEY_MAX: u64=9007199254740991
+
+// A plan copies field definitions and resolves all primary slots. It can
+// therefore be used after the source descriptor loan ends.
+fn ca_plan(edit h: Slice[u64], c: u32, served: bool, number: u32) -> u32:
+	let fields=as_u32(h[c+4])
+	let key=as_u32(h[c+5])
+	let order=as_u32(h[c+6])
+	let n=as_u32(h[fields])
+	let meta=ca_vec(edit h:, n:)
+	if meta==0: return 0
+	for i in 0..<n:
+		let f=as_u32(h[fields+1+i])
+		if h[f+1]==6: return ca_error(edit h:, code: 201, a: as_u32(h[f]), b: 0, c: 0)
+		let item=ca_alloc(edit h:, n: 5)
+		if item==0: return 0
+		h[item]=h[f]
+		h[item+1]=h[f+1]
+		h[item+2]=h[f+2]
+		h[item+3]=0
+		h[item+4]=18446744073709551615
+		h[meta+1+i]=as_u64(item)
+	if h[key]==0: return ca_error(edit h:, code: 202, a: 0, b: 0, c: 0)
+	if h[c+7]>h[order]: return ca_error(edit h:, code: 205, a: 0, b: 0, c: 0)
+	let slots=ca_vec(edit h:, n: as_u32(h[key]))
+	if slots==0: return 0
+	var room: u64=1003
+	let total=as_u32(h[order]+h[key])
+	let m=as_u32(h[order])
+	for j in 0..<total:
+		var id: u32=0
+		if j<m:
+			id=as_u32(h[as_u32(h[order+1+j])])
+		else:
+			id=as_u32(h[key+1+(j-m)])
+		let slot=ca_slot(h:, list: meta, id:)
+		if slot==CA_NONE: return ca_error(edit h:, code: 203, a: id, b: 0, c: 0)
+		let f=as_u32(h[meta+1+slot])
+		if h[f+2]!=0: return ca_error(edit h:, code: 204, a: id, b: 0, c: 0)
+		var cost: u64=8
+		if h[f+1]==4: cost=1
+		if h[f+1]==5:
+			h[f+3]=h[f+3]+1
+			cost=0
+		if cost>room: return ca_error(edit h:, code: 206, a: id, b: 0, c: 0)
+		room=room-cost
+		if j>=m: h[slots+1+(j-m)]=as_u64(slot)
+	for i in 0..<n:
+		let f=as_u32(h[meta+1+i])
+		let cost=h[f+3]*2
+		if cost>room: return ca_error(edit h:, code: 206, a: as_u32(h[f]), b: 0, c: 0)
+		room=room-cost
+	var position=CA_NONE
+	if served:
+		position=ca_slot(h:, list: meta, id: number)
+		if position==CA_NONE: return ca_error(edit h:, code: 203, a: number, b: 0, c: 0)
+		let f=as_u32(h[meta+1+position])
+		if h[f+2]!=0 or h[f+1]!=1 or ca_has(h:, list: slots, id: position): return ca_error(edit h:, code: 203, a: number, b: 0, c: 0)
+	let p=ca_alloc(edit h:, n: 6)
+	if p==0: return 0
+	h[p]=h[c+2]
+	h[p+1]=h[c+3]
+	h[p+2]=as_u64(meta)
+	h[p+3]=as_u64(slots)
+	h[p+4]=as_u64(position)
+	h[p+5]=room
+	return p
+
+fn ca_bound_numbers(edit h: Slice[u64], plan: u32) -> bool:
+	let meta=as_u32(h[plan+2])
+	let slots=as_u32(h[plan+3])
+	let n=as_u32(h[slots])
+	for i in 0..<n:
+		let f=as_u32(h[meta+1+as_u32(h[slots+1+i])])
+		h[f+4]=CA_NUMBER_KEY_MAX
+	return true
+
+fn ca_primary_equal(h: Slice[u64], slots, a, b: u32) -> bool:
+	let n=as_u32(h[slots])
+	for i in 0..<n:
+		let j=as_u32(h[slots+1+i])
+		if not ca_val_equal(h:, a: as_u32(h[a+1+j]), b: as_u32(h[b+1+j])): return false
+	return true
+
+// Chains store field-vector handles. Equal hashes always compare the
+// complete key, including text and every slot of composite keys.
+fn ca_remember(edit h: Slice[u64], table, slots, fields: u32) -> bool:
+	facets fuel
+	let n=as_u32(h[slots])
+	var hash: u64=0xcbf29ce484222325
+	for i in 0..<n:
+		let j=as_u32(h[slots+1+i])
+		let v=as_u32(h[fields+1+j])
+		let payload=h[v+1]
+		if h[v]>=5:
+			let p=as_u32(payload)
+			let len=as_u32(h[p])
+			for k in 0..<len:
+				let octet=(h[p+1+(k>>3)]>>((k&7)*8))&255
+				hash=(hash^octet)*%1099511628211
+		else:
+			hash=(hash^payload)*%1099511628211
+	let index=table+1+as_u32((hash^(hash>>32))%h[table])
+	var link=as_u32(h[index])
+	while link!=0:
+		if ca_primary_equal(h:, slots:, a: as_u32(h[link]), b: fields): return false
+		link=as_u32(h[link+1])
+	let item=ca_pair(edit h:, a: as_u64(fields), b: h[index])
+	if item==0: return false
+	h[index]=as_u64(item)
+	return true
+
+fn ca_table_empty(edit h: Slice[u64], count: u32) -> u32:
+	var n=count
+	if n>256: n=256
+	if n==0: n=1
+	let p=ca_vec(edit h:, n:)
+	if p!=0:
+		for i in 0..<n: h[p+1+i]=0
+	return p
+
+fn ca_served_window(edit h: Slice[u64], plan, collection, run: u32) -> bool:
+	let position=as_u32(h[plan+4])
+	if position==CA_NONE: return false
+	let n=as_u32(h[run])
+	let table=ca_table_empty(edit h:, count: n)
+	if table==0: return false
+	let slots=as_u32(h[plan+3])
+	let size=as_u32(h[slots])
+	var last: u64=0
+	for i in 0..<n:
+		let p=as_u32(h[run+1+i])
+		let at=as_u32(h[p])
+		let row=as_u32(h[p+1])
+		let fields=as_u32(h[row+2])
+		if h[fields]!=h[as_u32(h[plan+2])]: return false
+		let v=as_u32(h[fields+1+position])
+		if h[v]!=1 or (i>0 and h[v+1]<=last): return false
+		last=h[v+1]
+		let id=as_u32(h[at])
+		let pos=as_u32(h[at+1])
+		let order=as_u32(h[pos])
+		let key=as_u32(h[id+1])
+		if h[order]!=1 or not ca_val_equal(h:, a: v, b: as_u32(h[order+1])): return false
+		if h[id]!=as_u64(collection) or h[key]!=h[slots] or not ca_key_same(h:, a: key, b: as_u32(h[pos+1])): return false
+		for j in 0..<size:
+			let x=as_u32(h[fields+1+as_u32(h[slots+1+j])])
+			if h[x]!=5 and h[x]!=2: return false
+			if not ca_val_equal(h:, a: x, b: as_u32(h[key+1+j])): return false
+		if not ca_remember(edit h:, table:, slots:, fields:): return false
+	return true
+
+// View tags: list 1, record 2, none 3, some 4, text 5, false 6,
+// true 7. A counted record lets arity failure precede field failures.
+fn ca_input_field(edit h: Slice[u64], f, index: u32, s: Slice[u8], edit cursor: u32, edit room: u64) -> u32:
+	let number=as_u32(h[f])
+	if cursor>=s.len: return ca_fail(edit h:, code: CA_LENGTH)
+	var tag=as_u32(s[cursor])
+	cursor+=1
+	if h[f+2]!=0:
+		if tag==3: return ca_pair(edit h:, a: 0, b: 0)
+		if tag!=4: return ca_error(edit h:, code: 211, a: index, b: number, c: 0)
+		if cursor>=s.len: return ca_fail(edit h:, code: CA_LENGTH)
+		tag=as_u32(s[cursor])
+		cursor+=1
+	let scalar=h[f+1]
+	if scalar==4 and (tag==6 or tag==7): return ca_pair(edit h:, a: 4, b: as_u64(tag-6))
+	if scalar==4 or tag!=5: return ca_error(edit h:, code: 211, a: index, b: number, c: 0)
+	if s.len-cursor<4: return ca_fail(edit h:, code: CA_LENGTH)
+	let n=s.read_u32_le(cursor)
+	cursor+=4
+	if n>s.len-cursor: return ca_fail(edit h:, code: CA_LENGTH)
+	let rest=s.tail(cursor)
+	let raw=rest.take(n)
+	cursor+=n
+	if scalar!=5:
+		let value=ca_convert_number(s: raw, scalar: as_u32(scalar), maximum: h[f+4])
+		if value.status!=0: return ca_error(edit h:, code: 212, a: index, b: number, c: 0)
+		return ca_pair(edit h:, a: scalar, b: value.bits)
+	let uses=h[f+3]
+	if uses!=0:
+		// A u32 input length times a u32 projection count always fits u64.
+		var cost=as_u64(n)*%as_u64(as_u32(uses))
+		if cost>room: return ca_error(edit h:, code: 214, a: index, b: number, c: 0)
+		for j in 0..<n:
+			if raw[j]==0: cost=cost+uses
+		if cost>room: return ca_error(edit h:, code: 214, a: index, b: number, c: 0)
+		room=room-cost
+	if not ca_utf8(raw): return ca_fail(edit h:, code: CA_TEXT)
+	let p=ca_bytes(edit h:, s: raw)
+	return ca_pair(edit h:, a: 5, b: as_u64(p))
+
+fn ca_convert_rows(edit h: Slice[u64], plan: u32, s: Slice[u8], flat: bool) -> u32:
+	if s.len==0 or s[0]!=1: return ca_error(edit h:, code: 211, a: CA_NONE, b: CA_NONE, c: 0)
+	if s.len<5: return ca_fail(edit h:, code: CA_LENGTH)
+	let count=s.read_u32_le(1)
+	let meta=as_u32(h[plan+2])
+	let slots=as_u32(h[plan+3])
+	let n=as_u32(h[meta])
+	var position=as_u32(h[plan+4])
+	if flat: position=CA_NONE
+	var arity=n
+	if position!=CA_NONE: arity-=1
+	var cursor: u32=5
+	var link: u32=0
+	var table: u32=0
+	for index in 0..<count:
+		if cursor>=s.len or s[cursor]!=2: return ca_error(edit h:, code: 211, a: index, b: CA_NONE, c: 0)
+		if s.len-cursor<5: return ca_fail(edit h:, code: CA_LENGTH)
+		if s.read_u32_le(cursor+1)!=arity: return ca_error(edit h:, code: 211, a: index, b: CA_NONE, c: 0)
+		cursor+=5
+		let fields=ca_vec(edit h:, n:)
+		if fields==0: return 0
+		var room=h[plan+5]
+		for i in 0..<n:
+			var value: u32=0
+			if i==position:
+				value=ca_pair(edit h:, a: 1, b: as_u64(index))
+			else:
+				value=ca_input_field(edit h:, f: as_u32(h[meta+1+i]), index:, s:, edit cursor:, edit room:)
+			if value==0: return 0
+			h[fields+1+i]=as_u64(value)
+		if index==1:
+			table=ca_table_empty(edit h:, count:)
+			if table==0: return 0
+			let first=as_u32(h[link])
+			if not ca_remember(edit h:, table:, slots:, fields: as_u32(h[first+2])): return 0
+		if index!=0 and not ca_remember(edit h:, table:, slots:, fields:):
+			let first=as_u32(h[meta+1+as_u32(h[slots+1])])
+			return ca_error(edit h:, code: 213, a: index, b: as_u32(h[first]), c: 0)
+		let row=ca_alloc(edit h:, n: 3)
+		if row==0: return 0
+		h[row]=h[plan]
+		h[row+1]=h[plan+1]
+		h[row+2]=as_u64(fields)
+		link=ca_pair(edit h:, a: as_u64(row), b: as_u64(link))
+		if link==0: return 0
+	if cursor!=s.len: return ca_fail(edit h:, code: CA_TRAILING)
+	return as_u32(ca_flatten(edit h:, n: count, last: link))
+
+fn ca_convert(edit h: Slice[u64], plan: u32, s: Slice[u8], flat: bool) -> u32:
+	let mark=h[0]
+	let rows=ca_convert_rows(edit h:, plan:, s:, flat:)
+	if rows==0: h[0]=mark
+	return rows

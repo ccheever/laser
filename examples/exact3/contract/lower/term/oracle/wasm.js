@@ -1,0 +1,89 @@
+const fs = require("node:fs");
+const assert = require("node:assert/strict");
+const api = new WebAssembly.Instance(new WebAssembly.Module(fs.readFileSync(process.argv[2]))).exports;
+const start = api.memory.buffer.byteLength;
+api.memory.grow(160);
+const raw = new Uint8Array(api.memory.buffer);
+const mem = new DataView(raw.buffer);
+let cursor;
+function slice(data, width) {
+    const at = cursor;
+    cursor += 8;
+    mem.setUint32(at, cursor, true);
+    mem.setUint32(at + 4, data.length / width, true);
+    raw.set(data, cursor);
+    cursor += (data.length + 7) & ~7;
+    return at;
+}
+function verify(fn, ...args) {
+    assert.equal(fn(...args, start), 0);
+    assert.equal(mem.getUint32(start,true), 0);
+}
+let total = 0;
+for (const line of fs.readFileSync("plans.txt","utf8").trim().split("\n")) {
+    const [name,mode,...fields] = line.split(" ");
+    const [plan,text,code,d,spans,w] = fields.map(hex => Buffer.from(hex,"hex"));
+    cursor = start + 8;
+    const m = slice(Buffer.alloc(8*600000), 8);
+    const b = slice(Buffer.alloc(2*w.length+1024), 1);
+    const p = slice(plan,4), t = slice(text,1), c = slice(code,1), s = slice(spans,4);
+    const cell = i => mem.getBigUint64(m+8+i*8,true);
+    const u = i => Number(cell(i));
+    // Pass::run does not request iteration-site tracking.
+    verify(api.laser_cl_termination_check,m,p,t,c,0,0);
+    assert.equal(u(38),0,name);
+    verify(api.laser_cl_termination_check,m,p,t,c,Number(mode),0);
+    if(name==="target") assert.equal(u(44),0,"both jumps use one target");
+    let off=0;
+    function word(n) {
+        assert.equal(BigInt(n),d.readBigUInt64LE(off),name+" at "+off);
+        off+=8;
+    }
+    word(u(38)); word(u(50)); word(u(33));
+    total += u(33);
+    for(let i=0;i<14;i++){word(u(64+i));word(u(80+i));}
+    for(let at=u(31);at;at=u(at)){
+        word(u(at+1));word(u(at+2));word(u(at+3));
+        for(let j=4;j<6;j++){
+            const q=u(at+j), root=u(q+6);
+            if(!root){word(0);word(cell(q+5));}
+            else if(!u(root)){word(1);word(cell(root+2));}
+            else{
+                word(2);word(u(root+5));
+                for(let i=0;i<u(root+5);i++)word(cell(u(root+4)+i));
+            }
+        }
+    }
+    assert.equal(off,d.length);
+    let pos=0;
+    for (const rows of [0, Number(spans.length!==0)]) {
+        if(pos) verify(api.laser_cl_termination_check,m,p,t,c,Number(mode),0);
+        verify(api.laser_cl_termination_check_warnings,m,b,p,t,s,rows,0);
+        assert.equal(u(55),w.readUInt32LE(pos),name);
+        pos+=4;
+        for(let at=u(53);at;at=u(at)){
+            const span=u(at+3);
+            for(let i=0;i<4;i++){
+                assert.equal(span?spans.readUInt32LE((span+i)*4):0,w.readUInt32LE(pos));
+                pos+=4;
+            }
+            const id=u(at+2)?"unbounded-render-rows":"lower-termination-bound";
+            const range=cell(at+4), begin=b+8+Number(range>>32n), len=Number(range&0xffffffffn);
+            assert.equal(id.length,w.readUInt32LE(pos));
+            assert.equal(len,w.readUInt32LE(pos+4));
+            pos+=8;
+            assert.equal(id,w.toString("utf8",pos,pos+id.length));pos+=id.length;
+            assert.equal(Buffer.compare(raw.subarray(begin,begin+len),w.subarray(pos,pos+len)),0,name);
+            pos+=len;
+        }
+    }
+    assert.equal(pos,w.length);
+}
+console.log(total,"Wasm sites");
+if (process.argv[3]) {
+    for(const line of fs.readFileSync(process.argv[3],"utf8").trim().split("\n")){
+        const [tag,n,yes]=line.split(" ");
+        assert.equal(api.laser_cl_termination_site_bound_holds_for_all_admitted_values(Number(tag),BigInt(n),start),0);
+        assert.equal(raw[start],Number(yes==="true"));
+    }
+}

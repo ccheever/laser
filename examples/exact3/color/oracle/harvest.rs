@@ -360,6 +360,96 @@ fn extra() {
         parse(&format!("color(srgb {} {} {})", v[0], v[1], v[2]));
         a.trace_css();
     }
+    method_parse(&["in", "hsl", "bogus", "hue"]);
+    let how = Interpolation { space: Hsl, hue: HueMethod::Shorter };
+    let red = Wide::new(Space::Hsl, [0., 90., 50.], 0.375);
+    let cyan = Wide::new(Space::Hsl, [180.0000001, 80., 50.], 1.);
+    let gray = Wide::new(Space::Srgb, [0.5; 3], 1.);
+    let blue = Wide::new(Space::Srgb, [0., 0., 1.], 1.);
+    for (x, y) in [(red, cyan), (cyan, red), (gray, cyan), (cyan, gray), (gray, blue)] {
+        mix(&x, &y, 0.375, how);
+    }
+    red.trace_display_p3_8();
+    red.trace_srgb8();
+    for space in spaces {
+        let mut w = Wide::new(space.own(), [0.25, 0.5, 0.75], 1.);
+        for i in 0..4 {
+            w.missing = [false; 4];
+            w.missing[i] = true;
+            w.trace_css();
+        }
+    }
+    for i in 0..3 {
+        for edge in [-0.0001_f64, 1.0001] {
+            for x in [edge.next_down(), edge, edge.next_up()] {
+                let mut v = [0.5; 3];
+                v[i] = x;
+                Wide::new(Space::SrgbLinear, v, 1.).trace_in_srgb();
+            }
+        }
+    }
+    kernel_edges();
+    for h in [360., -720., 1095., f64::NAN, f64::INFINITY] {
+        Hsl.trace_to_linear_srgb([h, 80., 30.]);
+        for w in [50_f64.next_down(), 50., 50_f64.next_up()] {
+            Hwb.trace_to_linear_srgb([h, w, 50.]);
+        }
+    }
+    let y = f64::from_bits(0x3fdc000000000026);
+    Row::new(26).f(y).f(1.).f(libm::atan2(y, 1.)).emit();
+    for bits in [0x4314e17f1d0f1d8d_u64, 0x42bcbf5b965b6990, 0xc2e6a5750d637d24] {
+        Wide::new(Space::Lab, [f64::from_bits(bits), 0., 0.], 1.).trace_css();
+    }
+    for exponent in [-55, -44, -36, -35, -34, -33, -32, -25, -24, 58, 64, 65, 66] {
+        let x = f64::from_bits(((1023 + exponent) as u64) << 52);
+        Wide::new(Space::Lab, [x, x.next_up(), x.next_down()], 1.).trace_css();
+    }
+    for n in [0., -0., 1., 1e-7, 1e-6, 1e20, 1e21, f64::MAX, f64::MIN_POSITIVE,
+              f64::from_bits(1), f64::from_bits(0x000fffffffffffff), f64::NAN,
+              f64::INFINITY, f64::NEG_INFINITY, 1e-307, 9.999999999999998, 1e23] {
+        Wide::new(Space::Lab, [n, 0., 0.], 1.).trace_css();
+    }
+    for exponent in -29..=29 {
+        number(&format!("123456789123456789e{exponent}"));
+    }
+    for s in ["1e-400", "1e309", "-1e-999999999999999", "1.7976931348623157e308",
+              "1.7976931348623159e308", "2.2250738585072014e-308", "5e-324",
+              "1.00000000000000011102230246251565404236316680908203125",
+              "9007199254740993.0", "1e+03", "1e", "+", ".", "", "-0"] {
+        number(s);
+    }
+    number(&format!("1.{}1", "0".repeat(805)));
+    // Non-keywords sharing the dispatch hash of real CSS keywords.
+    for s in ["c8ure", "d/sque", "a0imson", "b'rkblue", "b'rkmagenta", "b'rkorange",
+              "j/ghtsteelblue", "o#roon", "n?legoldenrod"] {
+        parse(s);
+    }
+    for name in include_str!("names.txt").lines() {
+        parse(name);
+        parse(&name.to_ascii_uppercase());
+        parse(&format!("{name}x"));
+    }
+    // The MixSpace discriminant is distinct from Space from Lab onward.
+    for space in spaces {
+        Row::new(28).u(space as u32).u(space.own() as u32).emit();
+    }
+    let n = f64::NAN;
+    for v in [[f64::INFINITY, f64::NEG_INFINITY, n], [n, -n, 0.]] {
+        DisplayP3.trace_from_linear_srgb(v);
+        Hsl.trace_to_linear_srgb(v);
+    }
+    Hsl.trace_to_linear_srgb([n, n, 50.]);
+    for s in [
+        "hsl(3.grad 50% 20%)", "hsl(2rad 100% 50%)", "lab(30% 25% -75%)",
+        "color(--Ink/Spot 1 2)", "rgb(,1,2)", "rgb(n%,2,3)", "rgb(1%,2,3,10%)",
+        "rgb (1 2 3x", "hsl(60,100%,20%,)", "rgb(1 2/3 .5)", "rgb(1 2 3/.5/2)",
+        "color(--)", "color(-)", "color(--x 1 2 3 1e999)", "rgb(1e999 2 3)",
+        "rgb(1 1e999 3)", "rgb(1 2 1e999)", "rgb(1 2 3 / 1e999)",
+    ] {
+        parse(s);
+        parse_profiled(s);
+        refusal(s);
+    }
 }
 
 fn audit_edges() {
@@ -410,15 +500,14 @@ fn audit_edges() {
             }
         }
     }
-    // Preserve input and output payloads here. K's floating bitcast canonicalizes
-    // NaNs, so the native and wasm runners inspect these rows at the ABI too.
+    // Keep every input bit. NaN results compare by class on every target.
     let raw = |op: u32, v: [f64; 3], answer: [f64; 3]| {
         let mut r = Row::new(27);
         r.u(op);
-        for x in v.into_iter().chain(answer) {
+        for x in v {
             r.0.extend(x.to_bits().to_le_bytes());
         }
-        r.emit();
+        r.t(answer).emit();
     };
     for bits in [
         0x7ff8000000000001u64,
@@ -445,4 +534,72 @@ fn audit_edges() {
     }
     let hsl = std::hint::black_box([1.0000000000000002e-300, f64::NAN, 4503599627370496.0]);
     raw(1, hsl, Hsl.from_linear_srgb(hsl));
+}
+
+// Pinned libm supplies the answers for the private kernels. Use both sides
+// of the high-word cutoffs, including inputs unlikely to occur randomly.
+fn kernel_edges() {
+    for h in [-180., -179.9999999, -180.0000001, -180.000001, -179.999999] {
+        for hue in [HueMethod::Shorter, HueMethod::Longer, HueMethod::Increasing, HueMethod::Decreasing] {
+            Row::new(24).f(h).u(hue as u32).u(0).f(exact_color::hue_arc(0., h, hue, false)).emit();
+        }
+    }
+    let inf = f64::INFINITY;
+    let min = f64::MIN_POSITIVE;
+    let tiny = f64::from_bits(1);
+    for x in [
+        0., -0., 1., -1., 3.375, 8., 27., 0.125, tiny, -tiny, min.next_down(), min,
+        min.next_up(), f64::MAX, inf, -inf, f64::NAN, 1e-300, 1e300,
+    ] {
+        for p in [2.4, 1. / 2.4, 1.8, 32. / 2523.] {
+            Row::new(29).f(x).f(p).f(libm::pow(x, p)).f(libm::cbrt(x)).emit();
+        }
+    }
+    // Rounded log2(x)*p hits the limit while the low word puts the
+    // true result just inside the last finite double or first subnormal.
+    for bits in [0x5a9965fea53d6e84_u64, 0x23f0f38f92d97931] {
+        let x = f64::from_bits(bits);
+        Row::new(29).f(x).f(2.4).f(libm::pow(x, 2.4)).f(libm::cbrt(x)).emit();
+    }
+    for z in [1024., -1075.] {
+        let p = 2.4;
+        let x = libm::exp2(z / p);
+        for i in -256_i64..=256 {
+            if i.abs() > 5 && i % 32 != 0 { continue; }
+            let x = f64::from_bits(x.to_bits().wrapping_add_signed(i));
+            Row::new(29).f(x).f(p).f(libm::pow(x, p)).f(libm::cbrt(x)).emit();
+        }
+    }
+    for x in [-0.33_f64, 0., 0.34657359027997264, 1.0397207708399179,
+              709.782712893384, 710., 1000., inf, f64::NAN] {
+        for v in [x.next_down(), x, x.next_up()] {
+            let y = if v > 0. { v } else { 1. };
+            Row::new(30).f(v).f(y).f(libm::exp(v)).f(libm::log(y)).emit();
+        }
+    }
+    for y in [0., -0., 1., -1., tiny, inf, -inf, f64::NAN] {
+        for x in [0., -0., 1., -1., tiny, inf, -inf, f64::NAN] {
+            Row::new(26).f(y).f(x).f(libm::atan2(y, x)).emit();
+        }
+    }
+    let mut angles = vec![0., -0., inf, -inf, f64::NAN, f64::MAX, min, tiny];
+    for word in [0x3e400000_u64, 0x3e500000, 0x3e46a09e, 0x3fdc0000, 0x3fe60000,
+                 0x3fe921fb, 0x3ff30000, 0x40038000, 0x4002d97c, 0x400f6a7a, 0x4012d97c,
+                 0x401921fb, 0x4015fdbc, 0x401c463b, 0x413921fb, 0x44100000] {
+        for bits in [(word << 32) - 1, word << 32, (word << 32) + 0xffffffff, (word + 1) << 32] {
+            let y = f64::from_bits(bits);
+            Row::new(26).f(y).f(1.).f(libm::atan2(y, 1.)).emit();
+            angles.push(y);
+        }
+    }
+    for i in [1., 2., 3., 4., 300., 1e6, 1e30, 1e100, 1e300] {
+        let a = std::f64::consts::FRAC_PI_2 * i;
+        angles.extend([a.next_down(), a, a.next_up()]);
+    }
+    for e in 20..=72 {
+        angles.push(f64::from_bits((1023 + e) << 52));
+    }
+    for a in angles {
+        Row::new(31).f(a).f(libm::cos(a)).f(libm::sin(a)).emit();
+    }
 }

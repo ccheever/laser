@@ -1,3 +1,12 @@
+fn la_jobs_observe_sequence(edit c: LaColdContext, staged: Slice[u64], snap: LaJobObservation, input: LaIntrinsicInput, edit row: Slice[u64], edit ops: Slice[u64]) -> bool:
+	facets fuel
+	for i in 0..<6:
+		let yes=la_job_observe_cold(edit c:, staged: staged, action: i, snapshot: snap, input:, measure: 3, edit row: row, edit ops: ops)
+		if yes!=(i>=2 and i<=4): return false
+		if i==2 and (ops[2]!=0 or row[10]!=1 or row[23]!=la_graph_xy(x: -3, y: 20)): return false
+		if i==3 and (ops[2]!=2 or row[10]!=2 or row[26]!=3): return false
+	return true
+
 fn la_jobs_fallback(edit slots: Slice[u32], cache, spaces: Slice[u64], value: LaConstraintSpace) -> bool:
 	facets fuel
 	for i in 0..<4:
@@ -206,11 +215,7 @@ pub fn test_la_jobs_observations() -> bool:
 	var row: FixedArray[u64, 74]=fixed_new()
 	var ops: FixedArray[u64, 19]=fixed_new()
 	if not la_cold_context_record_obs(edit c:, edit rows: staged.as_mut_slice(), obs: rec): return false
-	for i in 0..<6:
-		let yes=la_job_observe_cold(edit c:, staged: staged.as_slice(), action: i, snapshot: snap, input:, measure: 3, edit row: row.as_mut_slice(), edit ops: ops.as_mut_slice())
-		if yes!=(i>=2 and i<=4): return false
-		if i==2 and (ops[2]!=0 or row[10]!=1 or row[23]!=la_graph_xy(x: -3, y: 20)): return false
-		if i==3 and (ops[2]!=2 or row[10]!=2 or row[26]!=3): return false
+	if not la_jobs_observe_sequence(edit c:, staged: staged.as_slice(), snap:, input:, edit row: row.as_mut_slice(), edit ops: ops.as_mut_slice()): return false
 	if row[1]!=la_cold_key(parent) or row[2]!=8 or row[3]!=11 or row[4]!=6 or row[8]!=0 or row[10]!=3: return false
 	if row[13]!=LA_OBS_SOME or row[34]!=1 or row[36]!=7 or ops[2]!=3 or c.pass_serial!=8: return false
 	if ops[3]!=8589934592 or ops[4]!=4294967303 or ops[5]!=8589934592: return false
@@ -266,3 +271,14 @@ pub fn test_la_jobs_isolated() -> bool:
 	if q.action!=LA_TXN_RELEASE or not q.isolated or slots[7]!=2 or counts.nodes_revalidated!=1: return false
 	if not la_fragment_arena_release(edit slots: slots.as_mut_slice(), edit fifo: fifo.as_mut_slice(), id: as_u32(answers[0])): return false
 	return la_txn_release_answer(edit q:) and q.action==LA_TXN_ESCALATE and slots[7]==1
+
+pub fn test_la_jobs_release_prefix() -> bool:
+	facets fuel
+	let r=la_job_invalid_length(27)
+	if r.detail!=27 or r.name.count!=0 or la_jobs_refusal(r.tag)!=8: return false
+	var rows: FixedArray[u64, 8]=fixed_new()
+	for i in 0..<8:
+		rows[i]=as_u64(i)+1
+	let _=la_session_order(edit answers: rows.as_mut_slice(), n: 4, prefix: 3)
+	if rows[0]!=3 or rows[1]!=2 or rows[2]!=1 or rows[3]!=4: return false
+	return rows[4]==7 and rows[5]==6 and rows[6]==5 and rows[7]==8

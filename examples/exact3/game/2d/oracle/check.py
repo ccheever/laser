@@ -13,11 +13,13 @@ laser=os.environ['LASER']
 mode=sys.argv[1]
 assert mode in ('check','build','bench','quick','mutant')
 commands=[]
-pin=Path(os.environ.get('KPORT','.'))/'compiler-pin'
+pin=os.environ.get('K_PIN') or os.environ['LASER_PIN']
+assert re.fullmatch('[0-9a-f]{40}',pin),pin
+stack=['--wasm-ld-arg','-z','--wasm-ld-arg','stack-size=1048576']
 evidence=dict(compiler_sha256=hashlib.sha256(Path(laser).read_bytes()).hexdigest(),
               rustc=subprocess.check_output(['rustc','--version'],text=True).strip(),
-              exact3=os.environ.get('EXACT3_PIN','fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f'),
-              compiler=pin.read_text().strip() if pin.exists() else os.environ.get('K_PIN','378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe'),
+              exact3=os.environ['EXACT3_PIN'],
+              compiler=pin,
               host=platform.platform(),commands=commands,rungs={})
 def run(*args,cwd=work,negative=False):
     cmd=list(map(str,args))
@@ -37,12 +39,18 @@ names=(root/'modules').read_text().split()
 def join(paths):
     return '\n'.join(p.read_text() for p in paths)
 # Retain the unedited provider. Include just the UTF-8 functions in the join.
-base=(root/'vendor/base/004/text.lsrk').read_text()
+base=(root/'vendor/base/005/text.lsrk').read_text()
 utf8=base[base.index('pub fn base_scalar'):base.index('// Case data')]
 math=(root/'vendor/game/math/scalar.lsrk').read_text()
 scalar=math[:math.index('fn gm_signed')]+math[math.index('pub fn gm_sqrt'):math.index('// Round the magnitude')]
 from providers import dependencies
 src=utf8+scalar+dependencies(root)+join([root/(m+'.lsrk') for m in names])
+def audit(program):
+    names=re.findall(r'^(?:pub )?(?:fn|const|owner|record|sum) (\w+)',program,re.M)
+    duplicates=[n for n,c in collections.Counter(names).items() if c>1]
+    assert not duplicates,duplicates
+    return len(names)
+evidence['unique_declarations']=audit(src)
 (work/'g2.lsrk').write_text(src)
 def build():
     out=run(laser,'build','g2.lsrk','--lean','--release','--emit-abi','abi','--static-lib','libg2.a')
@@ -91,6 +99,8 @@ def harvest():
     modules+=clip_fragments(crate)+(oracle/"clips.rs").read_text()
     modules+=generation_fragments(crate,oracle)
     modules+=example_fragments(crate)
+    from physics import projection_fragments,particle_quad_fragments
+    modules+=projection_fragments(crate)+particle_quad_fragments(crate)
     shutil.copytree(crate/'src',work/'src')
     with (work/'src/layers.rs').open('a') as f:
         f.write('\n'+(oracle/'layers.rs').read_text())
@@ -117,13 +127,20 @@ def harvest():
     if mode=='bench': return run('./reference')
     from delivery import delivery
     extra=delivery(run,work,crate,flags)
-    evidence['delivery']={'unmodified_test':1,'seeded_test':1,'calls':38,'harvested':15}
+    run('rustc','--edition=2021','-O','--extern','k=libg2_native.rlib',oracle/'floats.rs','-o','floats')
+    count=int(run('./floats'))
+    assert count==19456
+    evidence['delivery']={'floats':count,'sentences':38,'unmodified_test':1,'seeded_test':1,'calls':38,'harvested':15}
     lib=(crate/'src/lib.rs').read_text()
     i=lib.index('pub enum LayerDepthSeed')
     (work/'depth.rs').write_text(lib[i:lib.index('}',i)+1])
-    shutil.copy(oracle/'shader.rs',work)
+    pictures=(crate/'src/pictures.rs').read_text()
+    debug=pictures[pictures.index('pub(crate) fn pending_particle()'):pictures.index('pub(crate) fn resolve_pending(')]
+    (work/'shader.rs').write_text(debug+(oracle/'shader.rs').read_text())
     run('rustc','--edition=2021','-C','debug-assertions=yes',*flags,'shader.rs','-o','shader')
-    shaders=run('./shader')
+    debug_row,shaders=run('./shader').split('\n',1)
+    assert debug_row.startswith('placeholder_debug ')
+    extra+=debug_row+'\n'
     (work/'shaders').write_text(shaders)
     run('rustc','--edition=2021','--extern','k=libg2_native.rlib',oracle/'shader_bytes.rs','-o','shader_bytes')
     run('./shader_bytes')
@@ -146,6 +163,7 @@ def replay(vectors,supplement=False):
             if i%16==15 or i+1==len(values): cases.append('\treturn true\n')
         tests[label]=''.join(cases)
     suite=checks+''.join(tests.values())
+    audit(src+suite)
     if supplement:
         (work/'main-tests.lsrk').write_bytes((work/'tests.lsrk').read_bytes())
         (work/'main-tests.wasm').write_bytes((work/'tests.wasm').read_bytes())
@@ -154,7 +172,7 @@ def replay(vectors,supplement=False):
         from focus import focus
         subset,expected=focus((root/os.environ['G2_MODULE']).read_text(),src+suite)
         (work/'tests.lsrk').write_text(subset)
-        run(laser,'build','tests.lsrk','--lean','--release','--target=wasm32')
+        run(laser,'build','tests.lsrk','--lean','--release','--target=wasm32',*stack)
         count=int(run('node',oracle/'wasm.mjs'))
         assert count==expected>0
         return
@@ -162,18 +180,18 @@ def replay(vectors,supplement=False):
     print(result,flush=True)
     passed,total=map(int,re.search(r'(\d+)/(\d+) passed',result).groups())
     assert passed==total>0
-    run(laser,'build','tests.lsrk','--lean','--target=wasm32','--release')
+    run(laser,'build','tests.lsrk','--lean','--target=wasm32','--release',*stack)
     assert int(run('node',oracle/'wasm.mjs'))==passed
     if supplement:
         evidence['captured']=dict(tests=passed,wasm=passed,vectors=len(rows['captured']))
         (oracle/'captured.txt').write_text(vectors)
         shutil.copy(work/'visits.tsv',oracle)
         return
+    (work/'vectors.txt').write_text(vectors)
     if mode=='quick': return
     from mutate import mutants
     killed=mutants(run,work,laser,src,checks,tests)
     evidence['rungs'][2]=dict(tests=passed,wasm=passed,vectors={k:len(v) for k,v in rows.items()},refused=killed)
-    (work/'vectors.txt').write_text(vectors)
 
 def bench(samples):
     print(samples)
@@ -188,6 +206,9 @@ def bench(samples):
 if mode=='mutant':
     replay((oracle/'vectors.txt').read_text()+(oracle/'captured.txt').read_text())
     sys.exit()
+if mode=='check':
+    shutil.copytree(oracle/'adapter',work/'adapter')
+    sys.path.insert(0,str(work))
 build()
 if mode=='build': sys.exit()
 with (root/'coverage.csv').open() as f:
@@ -210,6 +231,17 @@ if mode=='check':
     from adapter.overlay import integrate
     evidence['rungs'][3]=integrate(run,work,target,tree)
     replay(run('./reference'),True)
+    # Repeat the large-frame reproducer with the entire vector corpus at -O0.
+    primary=(work/'main-tests.lsrk').read_text()
+    secondary=(work/'tests.lsrk').read_text()
+    assert secondary.startswith(src+checks)
+    both=primary+secondary[len(src+checks):]
+    audit(both)
+    (work/'tests.lsrk').write_text(both)
+    run(laser,'build','tests.lsrk','--lean','--target=wasm32',*stack)
+    count=int(run('node',oracle/'wasm.mjs'))
+    assert count==both.count('pub fn test_g2_')>0
+    evidence['unoptimized_wasm']=dict(tests=count,stack_bytes=1048576)
     shutil.copy(work/'vectors.txt',oracle)
     evidence['files']={filename:hashlib.sha256((oracle/filename).read_bytes()).hexdigest()
                        for filename in ('vectors.txt','captured.txt','visits.tsv','mutations.tsv')}

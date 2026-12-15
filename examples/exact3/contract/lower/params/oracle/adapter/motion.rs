@@ -38,3 +38,14 @@ fn text(
         return Some((cl_ffi::string(dst, code as u32), names));
     }
 }
+
+pub(crate) fn layout_property_refusal(property: &str, supported: &str) -> Option<String> {
+    let mut dst = vec![0; 1024 + supported.len()];
+    let n = cl_ffi::cl_motion_layout_property_refusal(
+        property.as_bytes(),
+        supported.as_bytes(),
+        &mut dst,
+    )
+    .unwrap();
+    (n != 0).then(|| cl_ffi::string(dst, n))
+}

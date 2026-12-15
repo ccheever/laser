@@ -1,4 +1,5 @@
 """Build a scratch overlay. No test file or original checkout is edited."""
+import hashlib
 import sys
 import shutil
 from pathlib import Path
@@ -10,26 +11,37 @@ prepare()
 # Keep generated unsafe FFI in its own package. The API retains forbid(unsafe_code).
 bridge = root / 'engine/api/ea-k'
 bridge.mkdir(exist_ok=True)
-(bridge/'Cargo.toml').write_text("""[package]
+# Cargo can reuse a build script (and its previous link-search output)
+# across scratch overlays sharing a target dir. Give the bridge a distinct
+# package identity for each location, native object and binding source.
+lib = scratch/'libengine_k.a'
+bindings = scratch/'abi/api.rs'
+digest = hashlib.sha256(lib.read_bytes())
+name = 'engine_k_' + digest.hexdigest()[:24]
+digest.update(bindings.read_bytes())
+digest.update(bytes(bridge.resolve()))
+version = '0.1.0-k' + digest.hexdigest()[:24]
+(bridge/'Cargo.toml').write_text(f"""[package]
 name = "ea-k"
-version = "0.1.0"
+version = "{version}"
 edition = "2021"
 [lib]
 path = "api.rs"
 """)
+shutil.copyfile(lib, bridge/f'lib{name}.a')
 (bridge/'build.rs').write_text("""fn main() {
-    println!("cargo:rustc-link-search=native={}",env!("CARGO_MANIFEST_DIR"));
-    println!("cargo:rustc-link-lib=static=engine_k");
-    println!("cargo:rerun-if-changed=libengine_k.a");
+    let here = std::env::var("CARGO_MANIFEST_DIR").unwrap();
+    println!("cargo:rustc-link-search=native={}", here);
+    println!("cargo:rustc-link-lib=static=K_LIBRARY");
+    println!("cargo:rerun-if-changed=libK_LIBRARY.a");
 }
-""")
-shutil.copy2(scratch/'abi/api.rs',bridge/'api.rs')
-shutil.copy2(scratch/'libengine_k.a',bridge/'libengine_k.a')
+""".replace("K_LIBRARY", name))
+shutil.copyfile(bindings,bridge/'api.rs')
 manifest = (stock.parent/'Cargo.toml').read_text()
 (api.parent/'Cargo.toml').write_text(manifest.replace('[dependencies]', '[dependencies]\nea-k = { path = "ea-k" }'))
 lock = (reference/'Cargo.lock').read_text()
 at = lock.index('dependencies = [\n',lock.index('name = "exact-engine-api"'))+len('dependencies = [\n')
-(root/'Cargo.lock').write_text(lock[:at]+' "ea-k",\n'+lock[at:]+'\n[[package]]\nname = "ea-k"\nversion = "0.1.0"\n')
+(root/'Cargo.lock').write_text(lock[:at]+' "ea-k",\n'+lock[at:]+f'\n[[package]]\nname = "ea-k"\nversion = "{version}"\n')
 
 lib = (stock/'lib.rs').read_text()
 lib = splice(lib,'fn try_from(ms: f64)',"""

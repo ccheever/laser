@@ -1,0 +1,34 @@
+pub fn test_gc_guard_ownership() -> bool:
+	facets no_gc, fuel
+	for n in 0..<3:
+		let strong=as_u64(n)
+		let first=gc_resource_touch(written: false, strong:, weak: 0)
+		let again=gc_resource_touch(written: true, strong:, weak: 0)
+		if n==0 and (first!=3 or again!=3): return false
+		if n==1 and (first!=1 or again!=0): return false
+		if n==2 and (first!=2 or again!=3): return false
+	if gc_resource_touch(written: false, strong: 1, weak: 1)!=2: return false
+	if gc_resource_touch(written: true, strong: 1, weak: 1)!=3: return false
+	return gc_resource_touch(written: false, strong: 18446744073709551615, weak: 1)==2
+
+pub fn test_gc_stamp_boundaries() -> bool:
+	facets no_gc
+	let top: u64=18446744073709551615
+	if gc_resource_marked(revision: 0, since: 1): return false
+	if gc_resource_marked(revision: top, since: top): return false
+	if not gc_resource_marked(revision: top, since: top-1): return false
+	let hit=gc_resource_stamp(revision: 0, known: true, digest: top)
+	let zero=gc_resource_stamp(revision: 1, known: true, digest: 0)
+	let miss=gc_resource_stamp(revision: top, known: false, digest: 7)
+	if hit.pending or not hit.known or hit.digest!=top or hit.revision!=0: return false
+	if zero.pending or not zero.known or zero.digest!=0 or zero.revision!=1: return false
+	return not miss.pending and not miss.known and miss.digest==0 and miss.revision==top
+
+pub fn test_gc_exchange_resume() -> bool:
+	facets no_gc
+	let early=gc_resource_exchange(revision: 9, first: true, occupied: true)
+	let resumed=gc_resource_exchange(revision: 9, first: true, occupied: false)
+	let normal=gc_resource_exchange(revision: 9, first: false, occupied: true)
+	if not early.pending or early.known or early.revision!=0 or early.digest!=0: return false
+	if resumed.pending or resumed.known or resumed.revision!=9 or resumed.digest!=0: return false
+	return not normal.pending and not normal.known and normal.revision==9 and normal.digest==0

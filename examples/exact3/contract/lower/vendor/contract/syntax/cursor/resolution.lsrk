@@ -1,0 +1,77 @@
+// One plan per free call, then per method. The input index keeps the
+// original span, error, name, in-block bit and edit range together.
+const CS_CALL_SKIP: u32=0
+const CS_CALL_FORM: u32=1
+const CS_CALL_SHADOW: u32=2
+const CS_CALL_FREE_LATER: u32=3
+const CS_CALL_METHOD_LATER: u32=4
+
+fn cs_p_name_present(name, text: Slice[u8], keys: Slice[u32]) -> bool:
+  facets no_gc, fuel
+  let count=keys.len/2
+  for i in 0..<count:
+    let start=keys[i*2]
+    if keys[i*2+1]-start==name.len and cs_matches(data: text, pos: start, word: name):
+      return true
+  return false
+
+// All ranges refer to published text. Each five-word call is a name
+// range, an in-block bit and an edit range. Declared and hidden keys
+// are byte-range pairs, including actions across all local components.
+// Edit IDs append to the pre-existing edit order. On exhaustion the
+// input cursors still describe the original loans and may be retried.
+fn cs_p_finish_calls(edit p: CsParser, text: Slice[u8], declared, hidden, calls: Slice[u32], host: bool, edit plans: Slice[u32], edit order: Slice[u32]) -> CsResult:
+  facets no_gc, fuel
+  let full=CsResult(status: CS_TOKEN_FULL, value: 0)
+  if p.free>calls.len/5 or p.methods>calls.len/5-p.free: return full
+  let n=p.free+p.methods
+  if n>plans.len or p.edits>order.len: return full
+  var written=p.edits
+  for i in 0..<n:
+    let j=i*5
+    let start=calls[j]
+    let rest=text.tail(start)
+    let name=rest.take(calls[j+1]-start)
+    let later=host or calls[j+2]!=0
+    let known=cs_p_name_present(name:, text:, keys: declared)
+    plans[i]=CS_CALL_SKIP
+    if i<p.free:
+      if known or cs_p_name_present(name:, text:, keys: hidden): continue
+      if later:
+        plans[i]=CS_CALL_FREE_LATER
+        continue
+      plans[i]=CS_CALL_FORM
+      let lo=calls[j+3]
+      let hi=calls[j+4]
+      if lo>hi or hi-lo>order.len-written: return full
+      for k in lo..<hi:
+        order[written]=k
+        written+=1
+    else if known:
+      plans[i]=CS_CALL_SHADOW
+    else if later:
+      plans[i]=CS_CALL_METHOD_LATER
+  p.free=0
+  p.methods=0
+  p.edits=written
+  return CsResult(status: CS_OK, value: n)
+
+// Free calls retain the diagnostic captured by the expression parser.
+fn cs_p_shadow_message(name: Slice[u8], plan: u32, edit dst: Slice[u8]) -> u32:
+  var n: u32=0
+  if plan==CS_CALL_METHOD_LATER:
+    n=cs_bytes(edit dst:, pos: 0, src: b"rename the action \x60")
+    n=cs_bytes(edit dst:, pos: n, src: name)
+    n=cs_bytes(edit dst:, pos: n, src: b"\x60, which another of this component's files declares: \x60.")
+  else if plan==CS_CALL_SHADOW:
+    n=cs_bytes(edit dst:, pos: 0, src: b"rename this file's \x60")
+    n=cs_bytes(edit dst:, pos: n, src: name)
+    n=cs_bytes(edit dst:, pos: n, src: b"\x60: \x60.")
+  else:
+    return CS_NONE
+  n=cs_bytes(edit dst:, pos: n, src: name)
+  if name.len!=6 or not cs_matches(data: name, pos: 0, word: b"length"):
+    n=cs_bytes(edit dst:, pos: n, src: b"(\xe2\x80\xa6)")
+  n=cs_bytes(edit dst:, pos: n, src: b"\x60 is the built-in method, as in TypeScript, where a function named \x60")
+  n=cs_bytes(edit dst:, pos: n, src: name)
+  return cs_bytes(edit dst:, pos: n, src: b"\x60 never replaces it")

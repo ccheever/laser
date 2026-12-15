@@ -17,8 +17,8 @@ impl Paths {
             if r != u32::MAX {
                 return r;
             }
-            self.words.resize(self.words.len() * 2, 0);
-            self.bytes.resize(self.bytes.len() * 2 + s.len(), 0);
+            self.words.resize(crate::extent(self.words.len(),2,0).expect("path count"), 0);
+            self.bytes.resize(crate::extent(self.bytes.len(),2,u32::try_from(s.len()).unwrap()).expect("path length"), 0);
         }
     }
     fn add(&mut self, path: PathBuf) -> bool {
@@ -94,7 +94,7 @@ fn hash_dir(root: &Path, hash: &mut CacheKey, ancestors: &mut Paths) -> Result<(
         .unwrap();
         let fail = |e: std::io::Error| format!("{}: {e}", path.display());
         match op {
-            u32::MAX => state.resize(state.len() * 2, 0),
+            u32::MAX => state.resize(crate::extent(state.len(),2,0)?, 0),
             1 => {
                 let (dir, names) = frames.last_mut().unwrap();
                 for entry in std::fs::read_dir(&dir).map_err(fail)? {

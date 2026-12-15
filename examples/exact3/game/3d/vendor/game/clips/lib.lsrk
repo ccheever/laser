@@ -1,0 +1,17 @@
+// Registration slots are in the order of components! in the crate root.
+// Registration itself is performed by the World owner.
+@export_abi
+pub fn gcx_component(slot: u32) -> u64:
+	if slot==0: return gd_fnv1a(b"clips.Playing")
+	if slot==1: return gd_fnv1a(b"clips.Fading")
+	if slot==2: return gd_fnv1a(b"clips.Blending")
+	if slot==3: return gd_fnv1a(b"clips.Library")
+	return 0
+
+@export_abi
+pub fn gcx_resource(slot: u32) -> bool:
+	return slot==3
+
+@export_abi
+pub fn gcx_seeded(held, requested: u32, development: bool) -> bool:
+	return development and requested<=20 and held==requested

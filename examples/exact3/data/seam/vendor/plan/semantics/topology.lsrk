@@ -138,9 +138,12 @@ fn plan_owner_region(tables: Arena[PlanTable], cells: Arena[u64], data: Slice[u8
 	return a.region
 
 fn plan_validate_mutation_slot(tables: Arena[PlanTable], cells: Arena[u64], data: Slice[u8], mutation: u32) -> PlanError:
+	if mutation>=tables.at(PLAN_TABLE_MUTATIONS).rows: return plan_semantics_issue(tag: PLAN_INVALID, row: mutation, x: 0, y: 0)
 	let m=plan_mutations_read(t: tables.at(PLAN_TABLE_MUTATIONS), cells:, data:, id: mutation)
+	if m.slot>=tables.at(PLAN_TABLE_SLOTS).rows: return plan_semantics_issue(tag: PLAN_INVALID, row: mutation, x: 0, y: 0)
 	let slot=plan_slots_read(t: tables.at(PLAN_TABLE_SLOTS), cells:, data:, id: m.slot)
 	if slot.owner!=PLAN_NONE: return plan_semantics_issue(tag: PLAN_MUTATION_SLOT_OWNED, row: mutation, x: as_u64(m.slot), y: 0)
+	if slot.ty>=tables.at(PLAN_TABLE_TYPES).rows: return plan_semantics_issue(tag: PLAN_INVALID, row: mutation, x: 0, y: 0)
 	let t=plan_types_read(t: tables.at(PLAN_TABLE_TYPES), cells:, data:, id: slot.ty)
 	if t.kind.wire!=4 or t.elem!=m.ty: return plan_semantics_issue(tag: PLAN_MUTATION_SLOT_TYPE, row: mutation, x: as_u64(m.slot), y: 0)
 	return plan_semantics_ok()
@@ -191,4 +194,3 @@ fn plan_semantics_regions(tables: Arena[PlanTable], cells: Arena[u64], data: Sli
 		let e=plan_validate_mutation_slot(tables:, cells:, data:, mutation: i)
 		if e.tag!=0: return e
 	return plan_semantics_ok()
-

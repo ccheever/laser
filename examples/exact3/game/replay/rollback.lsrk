@@ -176,3 +176,55 @@ pub fn gr_confirmed(state: GrConfirmation, refused: u32) -> GrConfirmation:
 		q.request=5
 		if (q.flags&2)!=0: q.request=6
 	return q
+
+// One directory for each kind of retained object. Readers may borrow the
+// same tree at once. Search modes are exact, strict predecessor and first.
+@export_abi
+pub fn gr_timeline_find(tree: GDTree, nodes: Slice[u64], tick: u64, mode: u32) -> GrTickSlot:
+	var reader=tree
+	var p=GD_NONE
+	if mode==2:
+		p=gd_first(nodes:, root: tree.root)
+	else:
+		p=gd_lookup(edit t: reader, nodes:, key: tick, mode: mode*2)
+	if p==GD_NONE: return GrTickSlot(tick: 0, index: GD_NONE)
+	return GrTickSlot(tick: nodes[p], index: as_u32(nodes[p+1]))
+
+// The old field hands a slot to the caller for install or retirement.
+// A two-child erase moves a successor into the erased node. Keep the
+// released object index on the actual free node, independently of its key.
+@export_abi
+pub fn gr_timeline_change(tree: GDTree, edit nodes: Slice[u64], tick: u64, op: u32) -> GDTree:
+	var t=tree
+	t.code=0
+	t.found=false
+	t.old=0
+	if op==0:
+		var slot=as_u64(t.len)
+		if t.free!=GD_NONE: slot=nodes[t.free+1]
+		let p=gd_insert(edit t:, edit nodes:, key: tick, value: slot)
+		if t.code!=0: return t
+		if t.found:
+			nodes[p+1]=t.old
+		else:
+			t.old=slot
+		return t
+	// 1 erases a key. 2 retires a speculative suffix, 3 evicts expired
+	// ticks and 4 releases confirmed ticks, one loan per completion.
+	var key=tick
+	if op==2:
+		let after=gd_lookup(edit t:, nodes:, key: tick, mode: 3)
+		if after==GD_NONE: return t
+		key=nodes[after]
+	if op==3 or op==4:
+		let first=gd_first(nodes:, root: t.root)
+		if first==GD_NONE: return t
+		key=nodes[first]
+		if key>tick or (op==3 and key==tick): return t
+	let removed=gd_remove(edit t:, edit nodes:, key:)
+	if t.found: nodes[t.free+1]=t.old
+	return t
+
+@export_abi
+pub fn gr_window_valid(window: u64) -> bool:
+	return window!=0

@@ -1,7 +1,7 @@
 {
   "crate": "exact-layout-unit",
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "compiler_pin": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
   "host": {
     "os": "Darwin",
     "release": "27.0.0",
@@ -20,13 +20,13 @@
       ],
       "sites": {
         "lib": {
-          "approved": 160,
-          "total": 176,
+          "approved": 167,
+          "total": 183,
           "residual": 16
         },
         "check": {
-          "approved": 423,
-          "total": 458,
+          "approved": 465,
+          "total": 500,
           "residual": 35
         },
         "audit": {
@@ -35,8 +35,8 @@
           "residual": 186
         },
         "wasm": {
-          "approved": 442,
-          "total": 462,
+          "approved": 480,
+          "total": 500,
           "residual": 20
         }
       }
@@ -62,20 +62,20 @@
         "ignored": 3
       },
       "rust_vectors": {
-        "calls": 274260,
-        "distinct": 141840,
+        "calls": 274330,
+        "distinct": 141852,
         "blocks": 70,
         "seed": 1
       },
       "sha256": {
-        "arithmetic.bin": "405793c3018486d70689fc318611e2ea362dc12a00c2550b04019f39ab83a727",
-        "edges.bin": "c009ab9875eb319a8d772ab8bcb52d43a19ec8f3dbd1be7432b4b7b8b887242c",
+        "arithmetic.bin": "49c5ae6c874a55d489bf1228fda83f70d6f1619701723b8c773719610bcdf0dd",
+        "edges.bin": "43bae9d33bc1e535083309d2d31304e895cbaadd924efc958bd23acb4be12bc4",
         "seed.txt": "94431731d5d6f20b9668095e651000a803c5ba08d2287c70e6a4394e8c767af0",
-        "audit.bin": "6db923e6acb0111a21ea62fce73e3313383b46f99f856394691897da239e8f69"
+        "audit.bin": "5de77857ea6494866799d7020d63557ea1d43b46a1ed543fab53ad0a0c21c957"
       },
       "laser_test": {
         "tests": {
-          "passed": 20,
+          "passed": 24,
           "failed": 0,
           "arms": [
             "native-o3",
@@ -84,7 +84,7 @@
           ]
         },
         "replayed": {
-          "passed": 72,
+          "passed": 73,
           "failed": 0,
           "arms": [
             "native-o3",
@@ -93,7 +93,7 @@
           ]
         },
         "audit_tests": {
-          "passed": 80,
+          "passed": 94,
           "failed": 0,
           "arms": [
             "native-o3",
@@ -108,7 +108,8 @@
       ],
       "allocation_refusals": "3 allocation failures released storage, preserved output and allowed retry",
       "utf8_package_probes": 29,
-      "mutants_refused": 66,
+      "duplicate_file_refused": true,
+      "mutants_refused": 68,
       "mutations": [
         "m01 positive threshold",
         "m02 negative threshold",
@@ -124,6 +125,7 @@
         "m30 span underflow",
         "m32 stale violation",
         "m34 upper factor weight",
+        "m36 one past maximum",
         "m36 maximum bound",
         "signed order",
         "value equality",
@@ -160,6 +162,7 @@
         "freeze",
         "short destination",
         "seeded example",
+        "n6 twice-listed file",
         "alias closure",
         "test filtering",
         "gate",
@@ -182,9 +185,15 @@
     "3": {
       "commands": [
         "bash oracle/adapter/run.sh",
+        "bash oracle/traits.sh",
         "cargo test --offline --locked --release -p $package"
       ],
       "adapter": "oracle/adapter",
+      "trait_comparisons": {
+        "passed": 9,
+        "failed": 0,
+        "ignored": 0
+      },
       "packages": {
         "exact-layout-unit": {
           "passed": 18,
@@ -208,7 +217,7 @@
   },
   "wasm": {
     "command": "bash oracle/wasm.sh",
-    "tests": 20,
+    "tests": 24,
     "boundary_checks": 20,
     "tested_lengths": [
       0,
@@ -219,7 +228,7 @@
     ],
     "refusal": true,
     "row_limit": 4096,
-    "bytes": 22931
+    "bytes": 25349
   },
   "ignored_audit": {
     "commands": [

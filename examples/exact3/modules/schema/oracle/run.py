@@ -141,6 +141,7 @@ if not bench:
     (examples/"rows.inc").write_text(rows.replace(text_loan,
         "row(b, 1, |b| b.extend_from_slice(crate::fixture_text(self).as_bytes()))"))
     shutil.copyfile('oracle/vectors.rs',examples/'vectors.rs')
+    shutil.copyfile('oracle/vectors_toml.inc',examples/'vectors_toml.inc')
     shutil.copyfile("oracle/surface.rs",examples/"surface.rs")
     surface=cargo('run','-q','-p','exact-module-schema','--example','surface')
     raw=cargo('run','-q','-p','exact-module-schema','--example','vectors')

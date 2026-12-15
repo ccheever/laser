@@ -1,12 +1,14 @@
 # Paged resources
 
-This is the pages group of [game core](../PLAN.md). The table is the
-interface plan. [Coverage](coverage.csv) records the verified subset.
+This is the pages group of [game core](../PLAN.md). [Coverage](coverage.csv)
+records two complete sources, one partial source and ten replayed test
+files. The current receipt stops at rung 2. The full core suites fail
+outside the assigned paths. See [REPORT](REPORT.md) for the failures.
 Run `./check.sh` with RUST_TREE pointing at Exact3, LASER and
 LASER_LEAN_CHECK on the pinned tools, and CARGO_TARGET_DIR and
 LASER_CACHE_DIR pointing at disposable storage. Use `build` for K alone,
-`bench` for paired timings. The production join follows ../base/join and
-then [join](join).
+`bench` for paired timings. The standalone join uses ../base/join followed by [join](join).
+The lead includes the shared codec prelude once for the full core build.
 
 ## Ownership and interface
 
@@ -60,6 +62,21 @@ and validates it before opening a simulation.
 | Index, Node, Range | `gc_pages_*` path, edit, seek, step, digest and changes | directory | paged_index.rs |
 | PagedDifference, PagedMut, PagedPage, PagedVec | store reexports | game/store | paged.rs |
 
+The typed adapter uses gc_pages_begin and gc_pages_resume for insert,
+remove, pop, update, upsert and hinted fallback. gc_pages_select and
+gc_pages_selected stage retain decisions. gc_pages_wire and
+gc_pages_field_done drive Entry and PagedMap encoding and decoding.
+gc_pages_field describes both shapes. gc_pages_notify selects the stored
+key for a changed row and gc_pages_first retains the earliest difference.
+gc_pages_hook identifies a registration, hash or difference request.
+gc_pages_range_plan selects the initial bound and reseek policy.
+gc_pages_diff_stream selects a retained directory walk or a paired
+row traversal. gc_pages_borrow_key enumerates candidate sides.
+gc_pages_observe decides which stored keys identify the first pair.
+gc_pages_inline and gc_paged_map_shape supply Rust associated constants.
+Only the constant bindings run ahead of time. Each instance asks K to
+interpret its actual row, stream, codec and comparison requests.
+
 The debug faults cover poison, vacancies, allocation, row sharing,
 slot identity, row marks, full walks, range start and reseeks, and
 different tree heights. Test code may seed faults. Keep the Rust
@@ -79,40 +96,64 @@ presence, old slot, copies and any storage request. A rejected decode
 drops its temporary map. A predicate loan supplies decisions for all
 entries before a filtered copy can replace the original.
 
-In the scratch build the two Rust modules for the index and stream are
-replaced. The driver lends word storage and typed references, answers
-Ord and Data requests, forwards work to the engine and applies K's
-commands to the actual store guards. An opaque key buffer may copy in
-full when a retained snapshot is first edited. This overhead is outside
-K's directory page counter. The original map still supplies generic trait
-implementations, callback and panic mechanics, schema construction,
-wire types, typed resource hooks, and parts of the store orchestration.
-The overlay sends the validation, edit policy, poison state, comparisons,
-candidate ordering and stream decisions through K. See
-[the substitutions](oracle/adapter/map.py). The map source is partial.
+The scratch build replaces all three modules. The [typed map
+driver](oracle/adapter/map.rs) lends concrete type storage, answers
+user-defined Ord, Data and callback requests and applies K's commands to
+store guards. Rust owns the game-defined traits, shape values, typed
+resource hooks, callback lifetimes and unwinding. The generic backing
+holds a reference-counted key buffer. It can copy in full on the first
+structural edit after a fork. This cost is outside the directory page
+count.
 
-The oracle has 1,013 source lines including K replays and measurement
-code. The adapter has 471 lines including the scratch overlay scripts.
-The overlay retains 532 lines in its mixed Rust map module, including
-declarations, documentation and unchanged code. Generated bindings and
-all of this scaffolding are excluded from port counts. Production K has
-1,198 lines before the lead's prelude.
+For an open payload, [blocks.lsrk](blocks.lsrk) owns a second root
+and a 32-way tree. It chooses 512 rows up to 128 bytes per row and
+64 rows above that, computes each block and offset, reserves before
+writing, detaches shared leaves, trims the tail, retires pages and
+caches sums. A paired walk suspends only for unshared leaf pairs.
+The [cell driver](oracle/adapter/blocks.rs) binds the requested
+numbers to typed arrays. The first edit after a fork can copy a vector
+of bindings. Only requested leaves copy their payloads. The map does
+not use Rust PagedVec as its backing store. Separate store reexport
+tests use the [store overlay](oracle/adapter/store.py) for comparisons
+and supported text. The open typed field loan still needs handwritten
+Rust, so the map remains partial. See [the probe](repro/entry.lsrk).
+
+The oracle has 2,023 source lines, including K tests and measurement
+code. The adapter has 1,370 lines including scripts. These counts
+exclude vectors and generated ABI files. Production K has 1,775 lines
+before the lead's prelude. Only the Rust paths in the ledger count
+towards coverage.
 
 ## Reproduction
 
 Run `./check.sh build` without Rust or `./check.sh` for the whole
-receipt. The latter requires the reference Cargo cache, Node, and the
-Bun version named by Exact3 or a newer one. A scratch workspace holds
+receipt. The check records development and release outcomes separately
+and exits nonzero if either suite fails. The full run needs the reference
+Cargo cache, Node, and the Bun version named by Exact3 or a newer one. A scratch workspace holds
 the integration build. The harness fingerprints the ten source files
 and save fixture, runs the nine public test modules against stock Rust,
 collects scalar vectors, rejects runtime mutations and compares the test
 inventory with the original suite in the linked build. Internal
 registration tests run inside game core. A native comparison of the
 standalone numeric map with stock Rust exercises 34,815 operations
-and a signed-key round trip. A separate three-arm trace checks the
+and a signed-key round trip. The independent typed replay compares
+36,876 writes and removals at both page widths with stock PagedVec.
+Wasm exercises 18,438 typed edits in addition to the directory replay.
+A separate three-arm trace checks the
 direction and sequence of 685 calls to the comparator. The two store-only projections
-use a separate three-arm replay. Read [evidence](evidence.json) and
+use a separate three-arm replay. The map compares canonical encodings,
+including stored NaNs and signed zeros. There is no floating-point
+arithmetic producing a platform NaN in this code. Read [evidence](evidence.json) and
 [research](research.md) for what each run establishes.
+
+To repeat the separate sampled mutation sweep, run the following from
+this directory with TMPDIR in the scratch area. The command uses the
+committed vectors and native execution. An equivalent mutant can remain
+in the output. See [the explanations](mutation-survivors.tsv).
+
+```sh
+bash oracle/sweep.sh "$TMPDIR/sweep" $(sed 's/[.]lsrk$//' join) store
+```
 
 ## Measurement rule
 

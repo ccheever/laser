@@ -1,0 +1,275 @@
+// The immutable directory stores child ranges by root, node and arm.
+// Row layout is tag, id, arm bucket, arm count, definition, slot bucket.
+// Tags are Node, When, Match, Each, Use, Slot. For a List, word 2 is the
+// one-based ordered position of its first Each edge (zero for ordinary nodes).
+// Results are published together on success. Frame links are one-based.
+// Stack fields: cursor, limit, parent, frame, remaining repeats, start,
+// row ordinal, Each region, repeat flag, current row frame.
+fn ce_snapshot_push(edit stack: Slice[u32], at: u32, directory: Slice[u32], bucket, parent, frame: u32) -> u32:
+	if directory.len<2 or bucket>directory.len-2: return 2
+	if at>stack.len or stack.len-at<10: return 1
+	stack[at]=directory[bucket]
+	stack[at+1]=directory[bucket+1]
+	stack[at+2]=parent
+	stack[at+3]=frame
+	stack[at+4]=0
+	stack[at+5]=directory[bucket]
+	stack[at+6]=0
+	stack[at+7]=0
+	stack[at+8]=0
+	stack[at+9]=0
+	return 0
+
+// Lexical frame: variant, previous, region, index/arm, definition, slot,
+// caller use. A slot resumes the caller's chain outside the matched use.
+fn ce_snapshot_frame(edit frames: Slice[u32], count, tag, prev, region, value, def_id, slot, caller: u32) -> u32:
+	let p=count*7
+	frames[p]=tag
+	frames[p+1]=prev
+	frames[p+2]=region
+	frames[p+3]=value
+	frames[p+4]=def_id
+	frames[p+5]=slot
+	frames[p+6]=caller
+	return count+1
+
+// Select one arm. The absent sentinel also covers a trapped subject.
+@export_abi
+pub fn ce_snapshot_arm(tag, subject: u32) -> u32:
+	if subject==0 or subject>6: return 4294967295
+	if tag==1:
+		if subject==1: return 0
+		return 1
+	if tag==2:
+		if subject==3: return 0
+		if subject==4: return 1
+	return 4294967295
+
+@export_abi
+pub fn ce_snapshot_list_cap(take: u32) -> u32:
+	if take>32: return 32
+	return take
+
+// Subject tags: trap, true, false, some, none, list, other.
+// Output sites are [site, parent view, frame, collection?, count].
+// Progress words hold views, frames, consumed subjects, reserved.
+// A partial candidate may be thrown away and retried with a longer loan.
+@export_abi
+pub fn ce_snapshot_build_roots(directory, rows, subjects: Slice[u32], edit stack: Slice[u32], edit sites: Slice[u32], edit frames: Slice[u32], edit progress: Slice[u32]) -> u32:
+	facets fuel
+	if rows.len%6!=0 or subjects.len%2!=0: return 2
+	if progress.len<4: return 1
+	for i in 0..<4: progress[i]=0
+	let initial=ce_snapshot_push(edit stack:, at: 0, directory:, bucket: 0, parent: 0, frame: 0)
+	if initial!=0: return initial
+	var depth: u32=1
+	var used: u32=0
+	var views: u32=0
+	var next: u32=0
+	while depth!=0:
+		let top=(depth-1)*10
+		let parent=stack[top+2]
+		var frame=stack[top+3]
+		if stack[top+8]!=0:
+			if stack[top+4]==0:
+				depth=depth-1
+				continue
+			if used>=frames.len/7: return 1
+			let index=stack[top+6]
+			used=ce_snapshot_frame(edit frames:, count: used, tag: 1, prev: frame, region: stack[top+7], value: index, def_id: 0, slot: 0, caller: 0)
+			progress[1]=used
+			stack[top+6]=index+1
+			stack[top+4]=stack[top+4]-1
+			stack[top+8]=0
+			stack[top]=stack[top+5]
+		if stack[top+6]!=0:
+			// The current row survives the allocation of child frames.
+			if stack[top]==stack[top+5]: stack[top+9]=used
+			frame=stack[top+9]
+		let pos=stack[top]
+		if pos>=stack[top+1]:
+			if stack[top+4]!=0: stack[top+8]=1
+			else: depth=depth-1
+			continue
+		if pos>=rows.len/6: return 2
+		stack[top]=pos+1
+		let p=pos*6
+		let tag=rows[p]
+		let id=rows[p+1]
+		let arm=rows[p+2]
+		let count=rows[p+3]
+		let base=depth*10
+		var bucket=arm
+		var child_parent=parent
+		if tag==0:
+			if views>=sites.len/5: return 1
+			if id==4294967295: return 2
+			let at=views*5
+			sites[at]=id
+			sites[at+1]=parent
+			sites[at+2]=frame
+			sites[at+3]=0
+			sites[at+4]=0
+			views+=1
+			progress[0]=views
+			child_parent=views
+			bucket=id+1
+			if arm!=0:
+				if arm>rows.len/6 or rows[(arm-1)*6]!=3: return 2
+				sites[at+3]=1
+				let check=ce_snapshot_push(edit stack:, at: base, directory:, bucket:, parent: views, frame:)
+				if check!=0: return check
+				stack[base]=arm-1
+				stack[base+1]=arm
+				depth+=1
+				continue
+		else if tag<=3:
+			if next>=subjects.len/2: return 3
+			let subject=subjects[next*2]
+			let length=subjects[next*2+1]
+			next+=1
+			progress[2]=next
+			if subject>6: return 2
+			if subject==0: continue
+			if tag==3:
+				if subject!=5: continue
+				var take=length
+				if parent!=0 and sites[(parent-1)*5+3]!=0:
+					sites[(parent-1)*5+4]=length
+					take=ce_snapshot_list_cap(take:)
+				if count==0 or take==0: continue
+				let check=ce_snapshot_push(edit stack:, at: base, directory:, bucket:, parent:, frame:)
+				if check!=0: return check
+				stack[base+4]=take
+				stack[base+7]=id
+				stack[base+8]=1
+				depth+=1
+				continue
+			let selected=ce_snapshot_arm(tag:, subject:)
+			var variant: u32=0
+			if tag==2 and selected==0: variant=2
+			if selected>=count: continue
+			if used>=frames.len/7: return 1
+			if arm>=directory.len: return 2
+			bucket=arm+selected
+			used=ce_snapshot_frame(edit frames:, count: used, tag: variant, prev: frame, region: id, value: selected, def_id: 0, slot: 0, caller: 0)
+			frame=used
+		else if tag==4:
+			if used>=frames.len/7: return 1
+			used=ce_snapshot_frame(edit frames:, count: used, tag: 3, prev: frame, region: count, value: 0, def_id: rows[p+4], slot: rows[p+5], caller: id)
+			frame=used
+		else if tag==5:
+			bucket=0
+			while frame!=0:
+				let link=(frame-1)*7
+				frame=frames[link+1]
+				if frames[link]==3 and frames[link+4]==rows[p+4]:
+					bucket=frames[link+5]
+					break
+			if bucket==0: continue
+		else: return 2
+		progress[1]=used
+		let status=ce_snapshot_push(edit stack:, at: base, directory:, bucket:, parent: child_parent, frame:)
+		if status!=0: return status
+		depth+=1
+	return 0
+
+// Each visible collection row points at the first child root. Nested
+// regions can contribute more than one sibling with the same row frame.
+@export_abi
+pub fn ce_snapshot_collection_rows(sites, frames: Slice[u32], parent, region: u32, edit pairs: Slice[u32]) -> i64:
+	facets fuel
+	var n: u32=0
+	var previous: u32=0
+	let count=sites.len/5
+	for i in 0..<count:
+		if sites[i*5+1]!=parent: continue
+		var frame=sites[i*5+2]
+		while frame!=0:
+			if frame>frames.len/7: return -2
+			let p=(frame-1)*7
+			if frames[p]==1 and frames[p+2]==region:
+				if frame!=previous:
+					if n>=pairs.len/2: return -1
+					pairs[n*2]=frames[p+3]
+					pairs[n*2+1]=i+1
+					previous=frame
+					n+=1
+				break
+			if frames[p+1]>=frame: return -2
+			frame=frames[p+1]
+	return as_i64(n)
+
+// First pass evaluates Mode bindings against the parent tuple. The
+// second visits *all* bindings, including those Mode expressions, under
+// the final pinned tuple. Each input row is (kind, property/style id).
+// Each output is (operation, binding ordinal). Operation 0 enters theme,
+// 1 evaluates a pin, 2 visits a property and 3 visits a style.
+@export_abi
+pub fn ce_snapshot_binding_schedule(rows: Slice[u32], mode_id: u32, edit schedule: Slice[u32]) -> i64:
+	if rows.len%2!=0: return -2
+	let n=rows.len/2
+	var count: u32=0
+	for i in 0..<n:
+		let kind=rows[2*i]
+		if kind>1: return -2
+		if kind==1 and rows[2*i+1]==mode_id:
+			if count>=schedule.len/2: return -1
+			schedule[2*count]=1
+			schedule[2*count+1]=i
+			count+=1
+	if count>=schedule.len/2 or n>=schedule.len/2-count: return -1
+	schedule[2*count]=0
+	schedule[2*count+1]=0
+	count+=1
+	for i in 0..<n:
+		schedule[2*count]=2+rows[i*2]
+		schedule[2*count+1]=i
+		count+=1
+	return as_i64(count)
+
+// Trapped expressions and invalid props have distinct journal entries.
+// Failed styles emit nothing. A successful style that touched tokens
+// stores authored text in preference to the first recorded name.
+@export_abi
+pub fn ce_snapshot_binding_result(prop, evaluated, accepted, named, authored: bool) -> u32:
+	if not evaluated: return 1
+	if prop:
+		if accepted: return 2
+		return 3
+	if not accepted: return 0
+	if not named: return 4
+	if authored: return 5
+	return 6
+
+// TextColor reset, animation, exit animation, SetStyle. A mode boundary
+// alone can require SetStyle even when no style evaluation succeeded.
+@export_abi
+pub fn ce_snapshot_finish_patch(parent, tuple: u32, written, styled, animation, exit_animation: bool) -> u32:
+	var effects: u32=0
+	if tuple!=parent and not written: effects=1
+	if not styled and effects==0: return 0
+	if animation: effects=effects|2
+	if exit_animation: effects=effects|4
+	return effects|8
+
+// Key code runs under a temporary row frame. A trap uses the same
+// decimal index as a row with no key. A successful key uses the plan's
+// untyped value formatter and retains its typed value as well.
+@export_abi
+pub fn ce_snapshot_row_key(length, ordinal: u32, completed, accepted: bool, edit text: Slice[u8]) -> i64:
+	facets fuel
+	if length!=0:
+		if not completed: return -3
+		if accepted: return 0
+	var digits: u32=1
+	var remaining=ordinal
+	while remaining>=10:
+		digits+=1
+		remaining=remaining/10
+	if text.len<digits: return -1
+	remaining=ordinal
+	for i in 0..<digits:
+		text[digits-i-1]=as_u8(48+remaining%10)
+		remaining=remaining/10
+	return as_i64(digits)

@@ -183,11 +183,18 @@ impl MeshBuilder {
         s.tip = u32::from_le_bytes(tip);
         self.solid(s)
     }
+    fn import(&mut self, s: Spec, shape: &Shape, paint: &mut dyn FnMut() -> Vec<u32>) -> &mut Self {
+        let n = u64::try_from(shape.vertices.len()).unwrap();
+        let m = u64::try_from(shape.indices.len()).unwrap();
+        if k::mg_import(&s, &mut self.state, n, m).unwrap() != 0 {
+            return self;
+        }
+        self.append(s, &pack(shape), &shape.indices, paint)
+    }
     pub fn add_shape(&mut self, shape: &Shape, offset: V, rot: Quat, col: [u8; 4]) -> &mut Self {
-        self.append(
+        self.import(
             spec(7, offset, V::ZERO, [rot.x, rot.y, rot.z, rot.w], 0, 0, col),
-            &pack(shape),
-            &shape.indices,
+            shape,
             &mut Vec::new,
         )
     }
@@ -201,13 +208,12 @@ impl MeshBuilder {
         mut colour: impl FnMut(f32, f32, f32) -> [u8; 4],
     ) -> &mut Self {
         match Shape::try_heightfield_bounds(min, max, sx, sz, 1e-5, height) {
-            Ok(grid) => self.append(
+            Ok(grid) => self.import(
                 Spec {
                     kind: 8,
                     ..Default::default()
                 },
-                &pack(&grid),
-                &grid.indices,
+                &grid,
                 &mut || {
                     grid.vertices
                         .iter()

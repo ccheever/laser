@@ -1,0 +1,22 @@
+@export_abi
+pub fn test_g2_kinds() -> bool:
+	if g2_kind_slot(mask: 0, tag: 4, unique: false)!=0: return false
+	if g2_draw(single: false, key: 1)!=0x030201: return false
+	if g2_draw(single: true, key: 0x1ffffffffffff)!=1: return false
+	if g2_draw(single: true, key: 0x2000000000000)!=2: return false
+	for m in 0..<16:
+		var all=g2_kinds(mask: m, sync: false)
+		var sync=g2_kinds(mask: m, sync: true)
+		for i in 0..<4:
+			if g2_kind_slot(mask: m, tag: i, unique: false)!=i+1: return false
+			let slot=g2_kind_slot(mask: m, tag: i, unique: true)
+			if (m&(1<<i))==0:
+				if slot!=i+1: return false
+			else:
+				if slot!=0 or (all&255)!=i+1: return false
+				all=all>>8
+				if i>0:
+					if (sync&255)!=i+1: return false
+					sync=sync>>8
+		if all!=0 or sync!=0: return false
+	return true

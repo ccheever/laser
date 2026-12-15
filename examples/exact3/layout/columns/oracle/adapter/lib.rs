@@ -92,7 +92,7 @@ impl Gap {
             _ => Err(LayoutRefusal::InvalidLength(UnitDiagnostic::NanInput)),
         }
     }
-    fn sum(&self, count: i64) -> i32 {
+    fn sum(&self, count: i64) -> i64 {
         let (whole, part) = self.0.percent.sum_against(self.1, count);
         k::lc_gap_sum(
             self.0.px,
@@ -104,6 +104,10 @@ impl Gap {
             part,
         )
         .unwrap()
+        .into()
+    }
+    fn units(&self, count: i64) -> Result<i32, LayoutRefusal> {
+        i32::try_from(self.sum(count)).map_err(|_| LayoutRefusal::UnsupportedSpace)
     }
 }
 pub fn register_columns(r: &mut SolverRegistry) {
@@ -237,7 +241,7 @@ impl Probe {
         let cols = style.column_style();
         let n = k::lc_intrinsic_count(cols.count.map_or(0, |v| u32::from(v.get()))).unwrap();
         let gaps = Gap::new(cols.gap, c.tree.text_style(c.node).font.size, ZERO, calc)?
-            .sum(i64::from(n) - 1);
+            .units(i64::from(n) - 1)?;
         let mut d = [0; 2];
         if !k::lc_intrinsic_finish(
             answer.min_content.raw(),
@@ -326,7 +330,7 @@ impl Bridge {
         let gap = Gap::new(cols.gap, c.tree.text_style(c.node).font.size, w, calc)?;
         let count = k::lc_count(
             w.raw(),
-            gap.sum(1),
+            gap.units(1)?,
             cols.width.unwrap_or_default().raw(),
             cols.width.is_some(),
             cols.count.map_or(0, |c| c.get().into()),
@@ -337,7 +341,7 @@ impl Bridge {
         }
         let mut tracks = [0; 3];
         let n = i64::from(count);
-        if !k::lc_tracks(w.raw(), gap.sum(n - 1), gap.sum(n), count, &mut tracks).unwrap() {
+        if !k::lc_tracks(w.raw(), gap.units(n - 1)?, gap.units(n)?, count, &mut tracks).unwrap() {
             return Err(LayoutRefusal::UnsupportedSpace);
         }
         self.width =

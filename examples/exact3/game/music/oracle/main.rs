@@ -217,7 +217,7 @@ fn queue(blob: &[u8], cap: usize, z: &mut u64) {
                 let r = a.feed_from_blob(bytes);
                 b = k::game_music_feed(&h, &b, &mut tags, &mut pcm, bytes).unwrap();
                 match r {
-                    Ok(n) => assert_eq!((b.used - old, b.error), (n as u32, 0)),
+                    Ok(n) => assert_eq!((b.used - old, b.error), (u32::try_from(n).unwrap(), 0)),
                     Err(e) => assert_eq!(error(e), b.error),
                 }
             }
@@ -243,7 +243,7 @@ fn queue(blob: &[u8], cap: usize, z: &mut u64) {
                     &tags,
                     &pcm,
                     &mut y,
-                    frames as u32,
+                    u32::try_from(frames).unwrap(),
                     -0.6,
                     h.start,
                     h.end,
@@ -312,10 +312,10 @@ fn scheduler(tracks: &[Vec<u8>], z: &mut u64) {
             };
             a.schedule(cmd, make);
             let c = k::MusicCommand {
-                track: i as u32,
+                track: u32::try_from(i).unwrap(),
                 transition: tr,
-                offset: if i == 0 { 0 } else { tracks[0].len() as u32 },
-                bytes: tracks[i].len() as u32,
+                offset: if i == 0 { 0 } else { u32::try_from(tracks[0].len()).unwrap() },
+                bytes: u32::try_from(tracks[i].len()).unwrap(),
                 fade,
                 gain,
                 stop,
@@ -323,7 +323,7 @@ fn scheduler(tracks: &[Vec<u8>], z: &mut u64) {
             b = k::game_music_schedule(&b, &c, &bank, &mut tags, &mut pcm).unwrap();
             assert_eq!(
                 (b.error, b.count, b.fired),
-                (0, a.active_layers() as u32, a.transitions_fired())
+                (0, u32::try_from(a.active_layers()).unwrap(), a.transitions_fired())
             );
         }
         if t % 7 != 0 {
@@ -338,7 +338,7 @@ fn scheduler(tracks: &[Vec<u8>], z: &mut u64) {
             (b.error, b.count, b.fired, b.now),
             (
                 0,
-                a.active_layers() as u32,
+                u32::try_from(a.active_layers()).unwrap(),
                 a.transitions_fired(),
                 a.rendered_frames()
             )

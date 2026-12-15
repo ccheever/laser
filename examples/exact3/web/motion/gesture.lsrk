@@ -385,6 +385,11 @@ fn wm_pointer(edit s: Slice[u64],a: Slice[u64],edit b: Slice[u64]) -> u32:
 				if s[g+63]!=s[node]: continue
 				if s[g]==0: continue
 				if s[g+61]!=0 and s[g+117]==0: continue
+				var latched=false
+				for k in 0..<programs:
+					let peer=wm_program(s:,i: k)
+					if s[peer+61]==s[g] and s[peer+118]!=0: latched=true
+				if latched: continue
 				if s[g+1]==7 and s[g+42]==1 and f64_from_bits(a[6])<=20.0: continue
 				if (s[g+1]==3 or s[g+1]==4) and s[g+37]!=0 and s[g+64]==0 and s[g+38]!=a[1]:
 					let q=wm_slot(node:,p: 0)
@@ -395,6 +400,7 @@ fn wm_pointer(edit s: Slice[u64],a: Slice[u64],edit b: Slice[u64]) -> u32:
 				if s[g+37]==3: s[g+37]=0
 				if s[g+37]!=0: continue
 				s[g+37]=1
+				s[g+114]=as_u64(j)
 				s[g+38]=a[1]
 				s[g+39]=a[4]
 				s[g+40]=a[5]
@@ -413,6 +419,7 @@ fn wm_pointer(edit s: Slice[u64],a: Slice[u64],edit b: Slice[u64]) -> u32:
 		if (s[g+1]==5 or s[g+1]==6) and s[g+37]!=0 and s[g+38]==a[1]:
 			let result=wm_tap(edit s:,g:,a:,edit b:)
 			if result>1: return result
+	var published=triggered
 	let time=color_larger(a: now,b: wm_f(s:,i: 2))
 	let n=as_u32(s[0])
 	for j in 0..<n:
@@ -453,6 +460,8 @@ fn wm_pointer(edit s: Slice[u64],a: Slice[u64],edit b: Slice[u64]) -> u32:
 				if (horizontal and dy>dx+1.0e-9) or (vertical and dx>dy+1.0e-9):
 					s[g+37]=0
 					continue
+				if s[g+117]!=0 and s[g+118]==0: continue
+				if not wm_compete(edit s:,g:,x:,y:): continue
 				if s[g+1]==7: s[q]=1
 				if s[q]==0:
 					s[g+37]=0
@@ -464,7 +473,10 @@ fn wm_pointer(edit s: Slice[u64],a: Slice[u64],edit b: Slice[u64]) -> u32:
 				b[0]=2
 				return 1
 			if s[g+1]==3 or s[g+1]==4: return wm_photo(edit s:,node:,g:,q:,a:,now: time,edit b:)
-			if s[g+1]==7: return wm_recognized_pan(edit s:,node:,g:,q:,a:,now: time,edit b:)
+			if s[g+1]==7:
+				let extra=wm_recognized_pan(edit s:,node:,g:,q:,a:,now: time,edit b: b.tail_mut(published-1))
+				published+=extra-1
+				continue
 			if phase==1:
 				s[g+51]=a[4]
 				s[g+52]=a[5]
@@ -474,7 +486,7 @@ fn wm_pointer(edit s: Slice[u64],a: Slice[u64],edit b: Slice[u64]) -> u32:
 				let end=wm_end_drag(edit s:,node:,g:,q:,now: time,cancel: false,edit b: b.tail_mut(pos-1))
 				return pos+end-1
 			return wm_end_drag(edit s:,node:,g:,q:,now: time,cancel: phase!=2,edit b:)
-	return triggered
+	return published
 
 fn wm_gesture(edit s: Slice[u64],node: u32,a: Slice[u64],text: Slice[u8],edit b: Slice[u64]) -> u32:
 	let op=a[0]

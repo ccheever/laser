@@ -86,3 +86,41 @@ pub fn test_ce_handles() -> bool:
 	if ce_origin(state: s, mem: h, at: 35)!=6: return false
 	if ce_origin(state: s, mem: h, at: 36)!=20: return false
 	return ce_origin(state: s, mem: h, at: 38)==38
+
+pub fn test_ce_route_depth() -> bool:
+	var h: FixedArray[u32, 4096]=fixed_new()
+	if not rtInit(edit h: h.as_mut_slice()): return false
+	var root=rtNew(kind: RT_LIST, edit h: h.as_mut_slice())
+	for i in 1..<128:
+		let parent=rtNew(kind: RT_LIST, edit h: h.as_mut_slice())
+		if rtAdd(a: parent, v: root, edit h: h.as_mut_slice())==0: return false
+		root=parent
+	let ok=rtJson(root:, edit h: h.as_mut_slice())
+	if ok==0 or rtLen(a: ok, h: h.as_slice())!=256: return false
+	let outer=rtNew(kind: RT_LIST, edit h: h.as_mut_slice())
+	if rtAdd(a: outer, v: root, edit h: h.as_mut_slice())==0: return false
+	return rtJson(root: outer, edit h: h.as_mut_slice())==0 and h[5]==0
+
+pub fn test_ce_refusals() -> bool:
+	if ce_access(value: 4294967295, count: 4294967296)!=0: return false
+	if ce_access(value: 4294967296, count: 0)!=CE_SPACE: return false
+	if ce_access(value: 3, count: 3)!=CE_BAD or ce_access(value: 2, count: 3)!=0: return false
+	var parent: FixedArray[u64, 5]=fixed_new()
+	var child: FixedArray[u64, 5]=fixed_new()
+	parent[0]=16777215
+	parent[1]=67108863
+	child[0]=1
+	child[1]=1
+	child[2]=63
+	if ce_budget_add(edit state: parent.as_mut_slice(), child: child.as_slice())!=0: return false
+	if ce_budget_left(parent.as_slice())!=0 or parent[3]!=0 or parent[4]!=0: return false
+	child[2]=64
+	if ce_budget_add(edit state: parent.as_mut_slice(), child: child.as_slice())!=13: return false
+	if ce_budget_left(parent.as_slice())!=12: return false
+	parent[0]=1
+	parent[2]=0
+	child[2]=0
+	if ce_budget_add(edit state: parent.as_mut_slice(), child: child.as_slice())!=12: return false
+	if ce_budget_left(parent.as_slice())!=12: return false
+	parent[2]=4294967296
+	return ce_budget_add(edit state: parent.as_mut_slice(), child: child.as_slice())==CE_BAD

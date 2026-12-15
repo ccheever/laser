@@ -1,6 +1,5 @@
 """Resolve group order and join only production files, without Rust."""
 import csv
-from collections import Counter
 import json
 from pathlib import Path
 import re
@@ -10,10 +9,33 @@ src = Path(__file__).resolve().parents[1]
 with (src/"GROUPS.tsv").open() as f:
     groups = list(csv.DictReader(f, delimiter="\t"))
 owned = [name for row in groups for name in row["paths"].split(",")]
-with (src/"coverage.csv").open() as f:
-    assert Counter(owned)==Counter(row["rust_path"] for row in csv.DictReader(f))
 assert len(owned)==len(set(owned))==93
 out = Path(sys.argv[1])
+# R6 gives each row one writer. A group can still be waiting for its
+# first merge. Keep those paths in the inventory without claiming work.
+lead = {"lex","cursor"}
+owners = {path:g["group"] for g in groups for path in g["paths"].split(",")}
+claims = {}
+for group in [".",*(g["group"] for g in groups if g["group"] not in lead)]:
+    ledger = src/group/"coverage.csv"
+    wanted = {p for p,g in owners.items() if (g in lead if group=="." else g==group)}
+    if group!="." and not ledger.exists():
+        continue
+    with ledger.open(newline="") as f:
+        for claim in csv.DictReader(f):
+            path = claim["rust_path"]
+            if path not in wanted:
+                # The initial decl ledger also listed inline/routes.rs.
+                # Never credit a foreign row, even before its owner lands.
+                if path in owners and claim["rung"]=="0" and claim["status"]=="untouched":
+                    print(f"{group}: ignoring unowned placeholder {path}",file=sys.stderr)
+                    continue
+                raise SystemExit(f"{ledger}: unassigned path {path}")
+            assert path not in claims, f"duplicate row for {path}"
+            claims[path] = claim
+    assert wanted<=claims.keys(), (group, wanted-claims.keys())
+assert set(claims)<=owners.keys()
+(out/"claims.json").write_text(json.dumps(claims,sort_keys=True))
 files = [src/"vendor/base"/name for name in ("fields.lsrk","text.lsrk","radix.lsrk","number.lsrk")]
 files.append(src/"shared.lsrk")
 seen = set()
@@ -34,6 +56,20 @@ for row in groups:
                  if s.strip() and not s.lstrip().startswith("#")]
     else:
         paths = sorted(p for p in group.glob("*.lsrk") if p.stem not in ("test","tests"))
+    # A merge can carry a new implementation and its coverage row
+    # before the manifest update. Retain the declared order and include
+    # only additional production files explicitly owned by this group.
+    for rust_path in row["paths"].split(","):
+        claim = claims.get(rust_path)
+        if not claim or claim["rung"]=="0":
+            continue
+        for item in claim["k_paths"].split():
+            path = src/item
+            if path.parent!=group or path.suffix!=".lsrk" or path.stem in ("test","tests"):
+                continue
+            if path not in paths:
+                print(f"{name}: adding {path.name} from coverage.csv, missing in sources.txt",file=sys.stderr)
+                paths.append(path)
     for path in paths:
         assert path.resolve().is_relative_to(group) and path.suffix==".lsrk" and path.is_file(),path
         files.append(path)

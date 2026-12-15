@@ -10,6 +10,19 @@ fn position(p:Pose)->Vec3{p.translation}
 include!(concat!(env!("S"),"/predicates.rs"));
 fn key(index:u32)->EntityKey{EntityKey{index,generation:1}}
 pub fn cases(){
+    for (kind,shape) in [Shape::Sphere{radius:1.},Shape::Capsule{radius:1.,half_height:2.},Shape::Box{half:Vec3::X}].into_iter().enumerate(){
+        for change in 0..9{
+            let old=Collider::new(shape);
+            let mut now=old;
+            match change{
+                1=>now.sensor=true, 2=>now.on=2, 3=>now.touches=2,
+                4=>now.offset=Vec3::Y, 5=>now.shape=Shape::Sphere{radius:2.},
+                6=>now.offset.x=-0., 7=>now.offset.x=f32::NAN,_=>()
+            }
+            let same=Some(old)==(change!=8).then_some(now);
+            println!("pc_input_collider(kind: {kind}, change: {change}, same: {same})");
+        }
+    }
     let base=Pose::IDENTITY;
     let raw=Pose{rotation:Quat{x:0.,y:-0.,z:0.,w:-1.},..base};
     let mut p=Proxy{id:key(1),body:Body{id:key(2),pose:base},inputs:Inputs{pose:Some(raw)}};

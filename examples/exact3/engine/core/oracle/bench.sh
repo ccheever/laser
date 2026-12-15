@@ -15,8 +15,12 @@ args=(--edition 2021 -C opt-level=3 -C codegen-units=1 -C panic=abort
       --extern exact_core="$CARGO_TARGET_DIR/release/libexact_core.rlib"
       -C link-arg="$out/scroll.o" "$src/oracle/bench.rs")
 "$compiler" "${args[@]}" -o run
-"$compiler" "${args[@]}" --cfg memory -C link-arg="$out/heap.o" \
-    -C link-arg=-Wl,--wrap=malloc,--wrap=calloc,--wrap=realloc,--wrap=free -o heap
 uptime
 ./run
+if [[ $(uname -s) == Darwin ]]; then
+    echo "Heap probe skipped on Darwin. It requires the GNU linker --wrap option."
+    exit 0
+fi
+"$compiler" "${args[@]}" --cfg memory -C link-arg="$out/heap.o" \
+    -C link-arg=-Wl,--wrap=malloc,--wrap=calloc,--wrap=realloc,--wrap=free -o heap
 ./heap

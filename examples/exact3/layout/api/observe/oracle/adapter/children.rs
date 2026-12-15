@@ -22,23 +22,26 @@ impl SavedChildren<'_> {
         let arena=&self.state.arena;
         let children=self.tree.children(self.node);
         let mark=self.mark;
-        let mut saved:Box<Saved>=if let Some(c)=self.read.take(){c.downcast().unwrap()} else {
+        let pending=self.read.take();
+        check_frame(false,false,true,pending.is_some(),pending.as_ref().is_some_and(|c|c.is::<Saved>()));
+        let mut saved:Box<Saved>=if let Some(c)=pending{c.downcast().unwrap()} else {
             let obs=self.state.caches.observation(&self.node)?;
             let accepted=row(Some(obs))[13];
             // The fragment loan is valid only after checking the observation.
             let mut c=[0;8];
             if !k::la_saved_children_begin(&mut c,accepted,obs.run_serial,mark.fragment.0,mark.serial,
-                self.space.0,self.space.0,mark.first as u32,mark.end as u32,children.len() as u32,0).unwrap(){return None;}
+                self.space.0,self.space.0,bound(mark.first),bound(mark.end),count(children.len()),0).unwrap(){return None;}
             let old=arena.get(mark.fragment);
             if !k::la_saved_children_begin(&mut c,accepted,obs.run_serial,mark.fragment.0,mark.serial,
-                old.key.0.0,self.space.0,mark.first as u32,mark.end as u32,children.len() as u32,old.children.len() as u32).unwrap(){return None;}
-            let list=if k::la_obs_clone_list(children.len() as u32,old.children.len() as u32).unwrap(){old.children.clone()}else{old.children.prefix(arena,c[2] as usize)};
+                old.key.0.0,self.space.0,bound(mark.first),bound(mark.end),count(children.len()),count(old.children.len())).unwrap(){return None;}
+            let list=if k::la_obs_clone_list(count(children.len()),count(old.children.len())).unwrap(){old.children.clone()}else{old.children.prefix(arena,c[2] as usize)};
             Box::new(Saved{children:list,cursor:c})
         };
         loop {
             match k::la_saved_children_placements(&mut saved.cursor,&mark.ordered).unwrap() {
                 0=>return Some(ChildResume{tree:self.tree,arena,node:self.node,children:saved.children,first:saved.cursor[0] as usize,end:saved.cursor[1] as usize}),
                 1=>{self.read.set(Some(saved));return None;}
+                8589934592=>return None,
                 x=>{
                     let i=x as u32 as usize;
                     let placed=arena.with(mark.fragment,|f|f.children.get(i).copied());
@@ -57,8 +60,18 @@ impl SavedChildren<'_> {
         }
     }
 }
+fn check_frame(entering:bool,waiting:bool,frame:bool,reading:bool,typed:bool) {
+    match k::la_obs_frame_refusal(entering,waiting,frame,reading,typed).unwrap() {
+        0=>(),
+        1=>panic!("a frame to enter"),
+        2=>panic!("a frame that waits"),
+        3=>panic!("placements being read"),
+        _=>unreachable!(),
+    }
+}
 impl crate::job::JobState {
     pub(crate) fn enter(&mut self,tree:&dyn LayoutTree,work:&mut crate::job::Work) {
+        check_frame(true,false,!work.stack.is_empty(),false,false);
         let frame=work.stack.last_mut().unwrap();
         let node=frame.node;
         let mark=self.bookmarks.get(&node);
@@ -85,6 +98,7 @@ impl crate::job::JobState {
         let mut work=self.current.take();
         let waiting=work.as_mut().is_some_and(|w|w.resuming.get_mut().is_some());
         if k::la_job_state_abandoned(work.is_some(),waiting).unwrap()==2 {
+            check_frame(false,true,work.as_ref().is_some_and(|w|!w.stack.is_empty()),false,false);
             self.bookmarks.remove(&self.arena,&work.as_ref().unwrap().stack.last().unwrap().node);
         }
         work
@@ -144,8 +158,11 @@ impl LayoutJob {
         let empty=self.state.bookmarks.is_empty();
         let mark=p.and_then(|n|self.state.bookmarks.get_mut(&n));
         if k::la_layout_job_child_changed(empty,live,p.is_some(),mark.is_some()).unwrap() {
-            let i=self.tree.child_index(child).unwrap();
-            mark.unwrap().changed(i,i+1);
+            let i=self.tree.child_index(child);
+            let range=k::la_obs_child_range(i.is_some(),i.unwrap_or_default() as u64).unwrap();
+            assert_ne!(range,0,"missing or oversized child index");
+            let (first,end)=unpack(range);
+            mark.unwrap().changed(first,end);
         }
     }
 }

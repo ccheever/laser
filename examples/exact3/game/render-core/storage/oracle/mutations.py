@@ -158,3 +158,27 @@ edits.extend([
     ('owner_hit','if cmp==0: return 0x100000000|as_u64(at)', 'if cmp==0: return 0x100000000'),
     ('owner_swap','if count==1: return 0x100000000','if count!=1: return 0x100000000'),
 ])
+edits.extend([
+    ('sparse_request','as_u64(rows*%65)','as_u64(rows*%64)'),
+    ('sparse_addr','let base=as_u32(id)*%65','let base=as_u32(id)*%64'),
+    ('sparse_slot','slot>>12,first: false','slot>>13,first: false'),
+    ('sparse_read','return rc_page_has(words: page.take(64),slot:)','return false'),
+    ('sparse_raw','let initial=counts[0]','let initial: u64=0'),
+    ('sparse_fresh','data[fresh+j]=0','data[fresh+j]=1'),
+    ('sparse_delta','delta=delta+%changed','delta=changed'),
+    ('sparse_purge','if key>=524288: break','if key>524288: break'),
+    ('sparse_forget','live-=used','live+=used'),
+    ('sparse_release','if (op>>32)==2:', 'if (op>>32)==3:'),
+    ('sparse_data','page[64]=(op>>16)&65535','page[64]=op&65535'),
+    ('sparse_missing','if pair==0xffffffffffffffff and add:', 'if pair==0xffffffffffffffff:'),
+])
+edits.extend([
+    ('scope_world','if present: flag=1','if present: flag=0'),
+    ('scope_tag','return (tag<<32)|(id&0xffffffff)','return id&0xffffffff'),
+    ('route_slot','if slot<0x80000000: return 0','if slot<=0x80000000: return 0'),
+    ('route_latest','if latest: return 2','if latest: return 1'),
+    ('route_extent','if second>first: high=second','if second<first: high=second'),
+    ('route_copy','let source=((dst^1)<<31)|start','let source=(dst<<31)|start'),
+    ('route_limit','count>0x80000000-start','count>=0x80000000-start'),
+    ('route_conversion','if run: return (as_u64(holes)<<32)|2','if run: return 2'),
+])

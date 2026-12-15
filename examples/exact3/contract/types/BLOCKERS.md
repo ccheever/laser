@@ -288,6 +288,24 @@ passes. The nested loop would have kept the one-use scan inline.
 The first unchanged audit copy correctly failed before any change
 was seeded.
 
+### Syntax indentation
+
+The upstream syntax provider uses two spaces. Inserting its functions
+after tab-indented lead code gave `K line 25: mixed indentation. Use
+one tab or two spaces per level throughout the file`. This reduction
+illustrates the two otherwise valid units.
+
+```
+fn ct_prior() -> u32:
+	return 1
+fn cs_next() -> u32:
+  return 2
+```
+
+A joined build would ideally respect indentation per module. For now
+the staging helper replaces pairs of leading spaces with tabs only in
+scratch. Both native and Wasm build the selected declarations.
+
 ## Compiler update
 
 At 378c10b8 system ar can build static libraries. The solver still
@@ -306,13 +324,11 @@ The production code was unchanged.
 
 ## Group integration
 
-The coordinator reserves the following groups for separate writers.
-At 95645d51d none of their implementations, checks or requests is in
-the merge. This blocks the remaining 57 files and the full crate run.
-Every group can start from the frozen schema. See GROUPS.tsv for exact
-Rust paths and PLAN.md for the required K functions.
+The lead is working through the following groups in dependency
+order under the updated lane instructions. Group sizes are totals,
+including finished files. See each coverage table for progress.
 
-| Missing group | Files | Rust lines | Needed from the writer |
+| Pending group | Files | Rust lines | Needed from the writer |
 |---|---:|---:|---|
 | algebra | 7 | 1,937 | Type operations, bounds, enums and list checks |
 | events | 11 | 1,781 | Payloads, event checks and handler admission |
@@ -328,16 +344,16 @@ Rust paths and PLAN.md for the required K functions.
 | driver | 3 | 2,343 | Check publication, scope and integration tests |
 
 The driver needs syntax expansion and hygiene and the remaining Plan
-value operations. The lead still has local syntax argument helpers
-and spelling suggestions. Replace them when callable providers land.
-Plan now searches the checked-in standard-name roster. The record and frame helpers now share a
-field index. No lead source needs a local copy of a shared type.
+value operations. Syntax now supplies the argument renderer and
+spelling comparisons. Plan searches the checked-in standard-name
+roster. The record and frame helpers share a field index.
+No lead source needs a local copy of a shared type.
 
 ## Adoption
 
-The adapter lost time on the nine section measurements and the
-integrated checker. The checker took 36.30% longer, with a paired 95%
-interval of +19.07% to +37.72%. Requested bytes rose from 166,300 to
-211,060 per check. See research.md for repeat controls, workload
-limits and the [paired samples](oracle/bench-lead.txt). Keep Rust.
+Nine workloads regressed. Warm field positions and type lookups
+remain unresolved. The integrated checker took 40.46% longer, with
+a paired 95% interval of +35.28% to +41.68%. Requested bytes rose
+from 166,300 to 211,060 per check. See research.md for controls and
+limitations and [the raw samples](oracle/bench-syntax.txt). Keep Rust.
 The lane brief excludes reviewers. The coordinator owns rung 4.

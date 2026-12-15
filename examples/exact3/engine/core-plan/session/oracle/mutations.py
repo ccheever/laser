@@ -36,8 +36,8 @@ EDITS.update({
     "arity": ("if actual!=expected:", "if actual>expected:"),
     "snapshot": ("value=cp_session_snapshot(roots.at(as_u32(arg)))", "value=roots.at(as_u32(arg)).value"),
     "declared": ("if not declared:", "if false:"),
-    "pc": ("(action<<32)|as_u64(pc)", "(action<<32)|as_u64(next)"),
-    "literal": ("if op==0: value=arg", "if op==0: value=0"),
+    "pc": ("(action<<32)|as_u64(pc)", "(action<<32)|as_u64(frame.next)"),
+    "literal": ("steps: steps.as_slice(), arg:)", "steps: steps.as_slice(), arg: 0)"),
     "direct": ("slot.pending=value", "slot.pending=0"),
     "clear": ("slot.has_pending=false", "slot.has_pending=true"),
     "signed_zero": ("f64_from_bits(slot.candidate)!=f64_from_bits(slot.value)", "slot.candidate!=slot.value"),
@@ -56,3 +56,53 @@ EDITS.update({
     "modal_boundary": ("s.modal_end=rows.len-commands", "s.modal_end=rows.len"),
     "journal_boundary": ("s.modal_end+=width", "s.modal_end+=0"),
 })
+
+EDITS.update({
+    "param_index": ("value=args[as_u32(arg)]", "value=args[0]"),
+    "local": ("if op>=37 and op<=39:", "if op>=38 and op<=39:"),
+    "jump": ("and op!=29 and op!=30", "and op!=29"),
+    "math": ("if op>1 and (op<15", "if op>1 and (op<16"),
+    "nonfinite_pc": ("invalid=arg", "return 10"),
+    "store_limit": ("written>=intents.len/3", "written+1>=intents.len/3"),
+    "store_pc": ("intents[3*written+2]=slot.last_pc", "intents[3*written+2]=0"),
+    "step_limit": ("as_u32(lowered>>32)==CE_SPACE: return 6", "as_u32(lowered>>32)==CE_SPACE: return 8"),
+})
+
+EDITS.update({
+    "derive_input": ("value=roots.at(as_u32(arg)).candidate", "value=roots.at(as_u32(arg)).value"),
+    "derive_reject": ("if not cp_session_finite(result):", "if false:"),
+    "derive_commit": ("if derived!=0: return derived", "if derived!=0: return 0"),
+    "derive_atomic": ("if mode==CP_ACTION_STAGE: return 0", "if mode==CP_ACTION_STAGE: return cp_session_publish(edit roots:, report: false, edit msg:)"),
+})
+
+EDITS.update({
+    "derive_stack": ("if frame.sp!=1: return 12", "if frame.sp==0: return 12"),
+    "root_bound": ("if arg>=as_u64(roots.len): return 8", "if arg>=as_u64(roots.len): return 12"),
+})
+
+EDITS.update({
+    "lines_collision": ("and text.eq_at(prior,line)", "and true"),
+    "lines_order": ("chosen.push(i)", "chosen.push(0)"),
+    "lines_utf8": ("if base_validate(text.tail(start).take(width))!=as_u64(width)", "if false"),
+    "lines_tail": ("if start!=text.len: return 8", "if false: return 8"),
+    "lines_space": ("if n>ids.len:", "if n>=ids.len:"),
+    "lines_credit": ("if msg[0]==0:\n\t\treturn 7", "if false:\n\t\treturn 7"),
+    "lines_suffix": ("s.modal_end=s.modal_end+width", "s.modal_end=width"),
+    "lines_rollback": ("at: s.journal_end, width:): return 6", "at: s.journal_end, width:): return 0"),
+})
+
+EDITS.update({
+    "frames_order": ("base_compare(a: before, b: id)>=0", "base_compare(a: before, b: id)>0"),
+    "frames_utf8": ("if base_validate(id)!=as_u64(width):", "if false:"),
+    "frames_tail": ("if first!=keys.len: return 8", "if false: return 8"),
+    "frames_size": ("args.len%5!=0", "args.len%5==0"),
+    "frames_grow": ("at: old, width: end-old): return 6", "at: old, width: end-old): return 0"),
+    "frames_shrink": ("let word=rows.at(old+i)", "let word=rows.at(end+i)"),
+    "frames_coordinates": ("msg[i]=rows.at(coords+i)", "msg[i]=rows.at(coords)"),
+    "frames_missing": ("if s.frame_end==0: return 0", "if s.frame_end==0: return 8"),
+    "frames_key": ("if n<key.len: return -1", "if n<key.len: return 0"),
+    "frames_argument": ("if msg[1]==0: return 15", "if msg[1]==0: return 16"),
+    "frames_capability": ("if msg[0]>1: return 16", "if msg[0]>1: return 15"),
+})
+
+EDITS["queue_offset_limit"] = ("if offset<as_u64(width):", "if true:")

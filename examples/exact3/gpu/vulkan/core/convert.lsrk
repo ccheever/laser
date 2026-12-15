@@ -1,0 +1,17 @@
+// Vulkan image usage. Wire formats and usage bits follow gpu/device.
+@export_abi
+pub fn gv_texture_usage(fmt, samples, usage, presentation: u32) -> u32:
+	var attachment: u32=16
+	if fmt==4: attachment=32
+	if (usage&16)!=0: return attachment|64
+	var flags: u32=2
+	if (fmt==0 or fmt==2) and samples==1:
+		if presentation!=0 and (usage&8)!=0:
+			flags=flags|5
+		else:
+			if (usage&1)!=0: flags=flags|4
+	if (usage&1)!=0: flags=flags|1
+	if (usage&4)!=0: flags=flags|4
+	if (usage&32)!=0: flags=flags|8
+	if (usage&8)!=0: flags=flags|attachment
+	return flags

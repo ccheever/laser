@@ -1,0 +1,215 @@
+// Entry order is the side table's iteration order. A modal can exclude
+// content from discovery but cannot supply the primary outlet.
+fn ce_native_outlet(entries: Slice[u32]) -> u32:
+	var fallback: u32=0
+	let count=entries.len/4
+	for k in 0..<count:
+		let i=k*4
+		if entries[i+2]!=0 or entries[i+1]==0: continue
+		if entries[i+3]!=0: return entries[i+1]
+		if fallback==0: fallback=entries[i+1]
+	return fallback
+
+fn ce_native_entry(entries: Slice[u32],node: u32) -> bool:
+	if node==0: return false
+	let count=entries.len/4
+	for k in 0..<count:
+		if entries[k*4]==node: return true
+	return false
+
+fn ce_native_token(pool: Slice[u8],h: u32,token: Slice[u8]) -> bool:
+	if h<2: return false
+	return sc_rel_has(rel:pool.tail(h+4).take(pool.read_u32_le(h)),token:)
+
+fn ce_native_trim(pool: Slice[u8],h: u32) -> ScSpan:
+	if h<2: return ScSpan(a:0,b:0)
+	let t=sc_trim(pool.tail(h+4).take(pool.read_u32_le(h)))
+	return ScSpan(a:h+4+t.a,b:h+4+t.b)
+
+fn ce_native_badge(r,e: Slice[u32],pool: Slice[u8],root: u32,edit work: Slice[u32]) -> u32:
+	facets fuel
+	var top: u32=1
+	work[0]=root
+	var left=r.len/32
+	while top!=0:
+		if left==0: return SC_NONE
+		left-=1
+		top-=1
+		let i=work[top]
+		if r[i+2]!=0 and r[i+3]!=0: continue
+		let span=ce_native_trim(pool:,h:r[i+14])
+		if span.a!=span.b: return r[i+14]
+		if r[i+4]==0: continue
+		let n=r[i+6]
+		if n>work.len-top: return SC_NONE
+		for j in 0..<n:
+			work[top]=e[r[i+5]+n-1-j]
+			top+=1
+	return 0
+
+// The variable length Apple name may be entirely authored. Reserve its
+// largest decimal prefix, then compact the bytes into place.
+fn ce_native_symbol(pool: Slice[u8],h,pos: u32,edit buf: Slice[u8]) -> u32:
+	if h<2: return 0
+	let s=pool.tail(h+4).take(pool.read_u32_le(h))
+	if s.len<7 or not s.eq_at(0,b"symbol:"): return 0
+	if pos>buf.len or buf.len-pos<11: return SC_SHORT
+	let n=sc_symbol(s:s.tail(7),platform:0,op:0,edit dst:buf.tail_mut(pos+11))
+	if n==0 or n>=SC_SHORT: return n
+	let end=base_padded(x:as_u64(n),hex:false,upper:false,width:0,at:pos,edit dst:buf)
+	if end<0: return SC_SHORT
+	let at=as_u32(end)
+	buf[at]=58
+	for j in 0..<n: buf[at+1+j]=buf[pos+11+j]
+	return at+1+n
+
+fn ce_native_tab_spec(r,e: Slice[u32],pool: Slice[u8],i,pos: u32,edit work: Slice[u32],edit buf: Slice[u8]) -> u32:
+	if r[i+4]==0: return 0
+	let start=r[i+5]
+	let end=start+r[i+6]
+	var title=ScSpan(a:0,b:0)
+	var badge: u32=0
+	for j in start..<end:
+		let c=e[j]
+		if r[c+4]==0: continue
+		if r[c+2]!=0 and (r[c+3]!=0 or r[c+13]>=2): continue
+		if r[c+14]>=2:
+			if title.a==title.b: title=ce_native_trim(pool:,h:r[c+14])
+		else if r[c+6]!=0 and badge==0:
+			badge=ce_native_badge(r:,e:,pool:,root:c,edit work:)
+			if badge==SC_NONE: return SC_NONE
+	if title.a==title.b: title=ce_native_trim(pool:,h:r[i+15])
+	if title.a==title.b: return 0
+	let p=ce_native_append(s:pool.tail(title.a).take(title.b-title.a),pos:,edit dst:buf)
+	if p==SC_NONE: return SC_SHORT
+	for j in start..<end:
+		let c=e[j]
+		if r[c+4]==0 or r[c+2]==0 or r[c+3]!=0: continue
+		let q=ce_native_symbol(pool:,h:r[c+13],pos:p,edit buf:)
+		if q>=SC_SHORT: return q
+		if q==0: continue
+		let t=ce_native_trim(pool:,h:badge)
+		let b=ce_native_append(s:pool.tail(t.a).take(t.b-t.a),pos:q,edit dst:buf)
+		if b==SC_NONE: return SC_SHORT
+		return b
+	return 0
+
+// Results from a rejected list remain private. Only rows marked with
+// the winning list slot belong to the output.
+fn ce_native_tabs(r,e: Slice[u32],pool: Slice[u8],bar: u32,edit work: Slice[u32],edit dst: Slice[u32],edit buf: Slice[u8]) -> u32:
+	var n: u32=0
+	var pos: u32=0
+	var selected=SC_NONE
+	let start=r[bar+5]
+	let end=start+r[bar+6]
+	for j in start..<end:
+		let i=e[j]
+		if r[i+2]==0: return 0
+		if r[i+3]!=0: continue
+		if not ce_native_token(pool:,h:r[i+8],token:b"tab"): return 0
+		let next=ce_native_tab_spec(r:,e:,pool:,i:,pos:,edit work:,edit buf:)
+		if next==0 or next>=SC_SHORT: return next
+		if selected==SC_NONE and r[i+10]!=0: selected=n
+		let search=ce_native_token(pool:,h:r[i+12],token:b"search")
+		dst[i]=bar
+		dst[i+1]=n
+		dst[i+2]=r[i+10]|(r[i+11]<<1)|sc_flag(on:search,mask:4)
+		dst[i+3]=pos
+		dst[i+4]=next-pos
+		pos=next
+		n+=1
+	if n<2: return 0
+	if selected==SC_NONE: selected=0
+	dst[4]=selected
+	dst[5]=n
+	dst[7]=pos
+	return n
+
+fn ce_native_accessory(r: Slice[u32],pool: Slice[u8],i: u32) -> bool:
+	return r[i+2]!=0 and r[i+3]==0 and ce_native_word(pool:,h:r[i+16],s:b"tab-accessory")
+
+fn ce_native_push(nodes: Slice[u32],parent,hidden,top: u32,edit stack: Slice[u32]) -> u32:
+	if nodes.len>(stack.len-top)/3: return SC_NONE
+	var n=top
+	for j in 0..<nodes.len:
+		stack[n]=nodes[nodes.len-1-j]
+		stack[n+1]=parent
+		stack[n+2]=hidden
+		n+=3
+	return n
+
+fn ce_native_find_bar(r,e,roots,entries: Slice[u32],pool: Slice[u8],edit stack: Slice[u32],edit work: Slice[u32],edit dst: Slice[u32],edit buf: Slice[u8]) -> u32:
+	facets fuel
+	for pass in 0..<2:
+		var top=ce_native_push(nodes:roots,parent:0,hidden:0,top:0,edit stack:)
+		var remaining=r.len/32
+		while top!=0:
+			if top==SC_NONE: return 1
+			if remaining==0: return 2
+			remaining-=1
+			top-=3
+			let i=stack[top]
+			let parent=stack[top+1]
+			let ancestor=stack[top+2]
+			if ce_native_entry(entries:,node:r[i]): continue
+			var hidden=ancestor
+			if r[i+2]!=0 and r[i+3]!=0: hidden=1
+			if pass==1:
+				if hidden!=0: continue
+				if ce_native_accessory(r:,pool:,i:):
+					dst[2]=r[i]
+					return 0
+			else:
+				if r[i+4]==0 or r[i+2]==0: continue
+				if ce_native_token(pool:,h:r[i+8],token:b"tablist"):
+					if (r[i+7]&11)==10 or ce_native_ci(pool:,h:r[i+9],s:b"vertical"): continue
+					let n=ce_native_tabs(r:,e:,pool:,bar:i,edit work:,edit dst:,edit buf:)
+					if n==SC_SHORT: return 1
+					if n==SC_NONE: return 2
+					if n==0: continue
+					dst[0]=i
+					dst[3]=hidden
+					if parent!=0 and ancestor==0:
+						let end=r[parent+5]+r[parent+6]
+						for j in r[parent+5]..<end:
+							let c=e[j]
+							if ce_native_accessory(r:,pool:,i:c):
+								dst[2]=r[c]
+								return 0
+					break
+			if r[i+4]!=0:
+				top=ce_native_push(nodes:e.tail(r[i+5]).take(r[i+6]),parent:i,hidden:,top:,edit stack:)
+		if dst[0]==0: break
+	return 0
+
+@export_abi
+pub fn ce_publish_tab_bars(r,e,roots,entries,routes: Slice[u32],pool: Slice[u8],images,portable: bool,edit stack: Slice[u32],edit work: Slice[u32],edit dst: Slice[u32],edit buf: Slice[u8]) -> u32:
+	if entries.len%4!=0 or not ce_native_validate(r:,e:): return 2
+	if dst.len<r.len or work.len<r.len/32: return 1
+	for j in 0..<r.len: dst[j]=0
+	var tabs: u32=0
+	for j in 0..<routes.len:
+		if routes[j]!=0: tabs+=1
+	if tabs<2: return 0
+	let primary=ce_native_outlet(entries)
+	if primary==0: return 0
+	for j in 0..<roots.len:
+		if roots[j]==0 or not ce_native_slot(r:,i:roots[j]): return 2
+	let count=r.len/32
+	for k in 1..<count:
+		let i=k*32
+		if r[i+10]>1 or r[i+11]>1: return 2
+		for j in 8..<17:
+			if j==10 or j==11: continue
+			if not ce_native_valid(pool:,h:r[i+j]): return 2
+	let status=ce_native_find_bar(r:,e:,roots:,entries:,pool:,edit stack:,edit work:,edit dst:,edit buf:)
+	if status!=0: return status
+	let bar=dst[0]
+	if bar!=0:
+		dst[1]=primary
+		if not images or not portable: dst[6]=1
+	for k in 1..<count:
+		let i=k*32
+		if dst[i]!=bar:
+			for j in 0..<5: dst[i+j]=0
+	return 0

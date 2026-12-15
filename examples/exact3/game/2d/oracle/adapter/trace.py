@@ -13,7 +13,7 @@ def bindings(work):
         names.append(n)
         return m[0]+f'\n    super::g2_visit({len(names)-1},"{n}",{words});'
     code=re.sub(r'^pub fn (g2_\w+)\(.*?LaserError> \{',inject,source,flags=re.M)
-    assert 0<len(names)<128 and 'g2_encode_payload' in names
+    assert 0<len(names)<=256 and 'g2_encode_payload' in names
     (work/'visits').mkdir()
     os.environ['G2_VISITS']=str(work/'visits')
     (work/'observed.rs').write_text(code+'\n'+notes)

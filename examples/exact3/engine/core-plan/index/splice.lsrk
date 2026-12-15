@@ -7,6 +7,7 @@ fn cp_index_splice_rows(edit s: CpIndexState, edit nodes: Arena[CpIndexNode], ed
 	let end=as_u32(msg[1])
 	let count=moves.len/2
 	let n=s.length-(end-start)+count
+	if s.armed: s.journal_work+=cp_index_copy_cost(s)
 	var next=s
 	if not cp_index_allocate(edit s: next, edit nodes:, n:): return 6
 	next.front=0
