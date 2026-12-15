@@ -168,6 +168,7 @@ not free the rest of a source file.
 | DevSupervisorOpts | dev_supervisor_opts.lsrk | tui_dev_supervisor_opts | supervisor.rs, bin/exact_tui_build.rs |
 | ExportNames | export_names.lsrk | tui_export_names | supervisor.rs, bin/exact_tui_build.rs |
 | CompiledTs | compiled_ts.lsrk | tui_compiled_ts | supervisor.rs |
+| DigestCache | digest_cache.lsrk | tui_digest_cache | supervisor.rs |
 
 ### worker
 

@@ -49,3 +49,4 @@ KernelStageOutcome	kernel_stage_outcome	TuiKernelStageOutcomeRow
 PendingSwap	pending_swap	TuiPendingSwapRow
 UndoTarget	undo_target	TuiUndoTargetRow
 CompiledTs	compiled_ts	TuiCompiledTsRow
+DigestCache	digest_cache	TuiDigestCacheRow
