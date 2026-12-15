@@ -13,6 +13,7 @@ resource.setrlimit(resource.RLIMIT_CPU,(20,21))
 source='\n'.join(Path(p).read_text() for p in Path('join.txt').read_text().split('vendor/base/digest.lsrk')[0].splitlines())
 if len(sys.argv)>1 and sys.argv[1]=='tree':
     source+='\n'+Path('tree.lsrk').read_text()
+source+='\n'+Path('oracle/replay.lsrk').read_text().replace('pub fn test_lc_inline_span','@export_abi\npub fn test_lc_inline_span')
 with tempfile.TemporaryDirectory(dir=os.environ['TMPDIR']) as root:
     path=Path(root)/'mutated.lsrk'
     path.write_text(source)
@@ -23,6 +24,8 @@ with tempfile.TemporaryDirectory(dir=os.environ['TMPDIR']) as root:
           '-shared','-Wl,--whole-archive',lib,'-Wl,--no-whole-archive']
     subprocess.run(['clang',*opts,'-o',shared],check=True)
     api=c.CDLL(str(shared))
+    ok=c.c_uint8()
+    assert api.laser_test_lc_inline_span(c.byref(ok))==0 and ok.value==1
     class Slice(c.Structure):
         _fields_=[('ptr',c.POINTER(c.c_int32)),('len',c.c_uint32)]
     words=(c.c_int32*512)()

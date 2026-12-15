@@ -115,12 +115,16 @@ fn lci_pick(i, a, b, c: i32) -> i32:
 	if i==1: return b
 	return c
 
+fn lci_span_fits(bytes, words: u32) -> bool:
+	if bytes>2147483640: return false
+	return words>=bytes+7
+
 // Public span constructor for callers outside this finite collection.
 // Its Rust str input is already UTF-8, and the caller owns the output.
 @export_abi
 pub fn lc_controls_inline_span(text: Slice[u8], edit dst: Slice[i32]) -> i32:
 	facets fuel
-	if text.len>2147483640 or dst.len<text.len+7: return -1
+	if not lci_span_fits(bytes: text.len, words: dst.len): return -1
 	dst[0]=3
 	dst[1]=0
 	dst[2]=0

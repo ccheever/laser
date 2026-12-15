@@ -3,7 +3,14 @@ fn lci_digest_check(family, page, extra, html, expected: Slice[u8]) -> bool:
 	var work: FixedArray[u8, 16384]=fixed_new()
 	var dst: FixedArray[u8, 32]=fixed_new()
 	if lc_controls_inline_control_digest(family:, page:, extra:, html:, edit work: work.as_mut_slice().take_mut(0), edit dst: dst.as_mut_slice()): return false
-	if not lc_controls_inline_control_digest(family:, page:, extra:, html:, edit work: work.as_mut_slice(), edit dst: dst.as_mut_slice()): return false
+	var required=page.len+html.len+2
+	if lc_inline_paragraph(family:):
+		required+=32
+	else:
+		required+=extra.len
+	if lc_controls_inline_control_digest(family:, page:, extra:, html:, edit work: work.as_mut_slice().take_mut(required-1), edit dst: dst.as_mut_slice()): return false
+	if lc_controls_inline_control_digest(family:, page:, extra:, html:, edit work: work.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(31)): return false
+	if not lc_controls_inline_control_digest(family:, page:, extra:, html:, edit work: work.as_mut_slice().take_mut(required), edit dst: dst.as_mut_slice()): return false
 	return lci_same(a: dst.as_slice(), b: expected)
 
 pub fn test_lc_inline_header() -> bool:
@@ -35,6 +42,8 @@ pub fn test_lc_inline_kept() -> bool:
 	if lc_controls_inline_matches_kept(kept: a, current: b, refresh: false, edit report: dst.as_mut_slice())!=1: return false
 	if dst[0]!=2 or dst[1]!=2 or dst[2]!=3 or dst[3]!=6 or dst[4]!=7: return false
 	if dst[41]!=1 or dst[42]!=0 or dst[43]!=1: return false
+	if lc_controls_inline_matches_kept(kept: b"a", current: b"aa", refresh: false, edit report: dst.as_mut_slice())!=1: return false
+	if dst[0]!=1 or dst[41]!=1: return false
 	let long=b"z\ny\nx\nw\nv\nu\nt\ns\nr\nq\np\no\nn\nm\nl\nk\nj\ni\nh\ng\nf\ne\nd\nc\nb\na\na\n"
 	if lc_controls_inline_matches_kept(kept: b"", current: long, refresh: false, edit report: dst.as_mut_slice())!=1: return false
 	if dst[0]!=26 or dst[41]!=0: return false

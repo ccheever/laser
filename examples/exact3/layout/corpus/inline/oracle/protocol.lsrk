@@ -56,6 +56,7 @@ pub fn test_lc_lost_order() -> bool:
 	b[1]=2
 	b[2]=3
 	b[3]=6
+	if lc_controls_seeds_lost(omitted: a.as_slice(), applied: a.as_slice(), readable: true)!=0: return false
 	if lc_controls_seeds_lost(omitted: a.as_slice(), applied: b.as_slice(), readable: true)!=2: return false
 	if lc_controls_seeds_lost(omitted: a.as_slice(), applied: b.as_slice(), readable: false)!=0: return false
 	if lc_controls_seeds_lost(omitted: a.as_slice(), applied: b.as_slice().take(0), readable: true)!=4: return false

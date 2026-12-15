@@ -2,6 +2,7 @@
 from check import test
 
 FAULTS=[
+    (0,'skipped generation','if as_u32(n)>dst.len:', 'if n>0: return 0\n\tif as_u32(n)>dst.len:'),
     (0,'nested edge','padding=900','padding=899'),
     (1,'space remainder','extra=387','extra=386'),
     (2,'first height','if i>=12:', 'if i>=13:'),
@@ -60,7 +61,7 @@ def trace_challenge(comparisons,flow,columns):
         (core,flow,'row continuation','row[1]=begin','row[1]=at'),
         (tree,sample,'column offset','nodes[p+5]=pos/6','nodes[p+5]=pos/3'),
         (tree,sample,'node count','sizes[0]=count','sizes[0]=count+1'),
-        (tree,sample,'span end','text.len+7: return -1','text.len+8: return -1'),
+        (tree,sample,'span end','words>=bytes+7','words>bytes+7'),
     ]:
         if name=='span end':
             suite=Path('oracle/replay.lsrk').read_text()

@@ -124,13 +124,14 @@ fn lci_row_order(a: Slice[u8], start, end: u32, b: Slice[u8], lo, hi: u32) -> i3
 
 fn lci_contains(a: Slice[u8], begin, end: u32, b: Slice[u8]) -> bool:
 	facets fuel
-	var at: u32=0
-	while at<b.len:
+	// Include the virtual delimiter beyond the last row without u32 wrap.
+	var cursor: u64=0
+	while cursor<as_u64(b.len):
+		let at=as_u32(cursor)
 		let stop=lci_scan(s: b, start: at, delim: 10)
 		let hi=lci_eol(s: b, begin: at, stop:)
 		if lci_row_order(a:, start: begin, end:, b:, lo: at, hi:)==0: return true
-		if stop==b.len: return false
-		at=stop+1
+		cursor=as_u64(stop)+1
 	return false
 
 // Keep the smallest twenty distinct new rows and count every new row.
