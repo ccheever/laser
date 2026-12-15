@@ -2,6 +2,8 @@ use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine as _};
 use exact_auth_test_idp::IdpConfig;
 use sha2::{Digest, Sha256};
 fn main() {
+    wire_cases();
+    cli_cases();
     traces();
     let _config = IdpConfig::default();
     let test = include_str!("../tests/protocol.rs");
@@ -402,4 +404,193 @@ fn traces() {
     t.step("POST", "/oauth/token", None, "");
     t.post(&[("grant_type", "other")]);
     t.end();
+    for (i, uris) in [
+        "notes://host/a/b/../c",
+        "notes:/a/../",
+        "notes:a/../b",
+        "notes://",
+        "notes://@x/",
+        "notes://:@x/",
+        "notes:///./abc",
+        "notes://[::ffff:1.2.3.4]/",
+        "notes://λ/🚀",
+        "notes://x:/",
+        "notes:/a/..//b",
+        "notes:/..",
+        "notes://host",
+        "notes://host?",
+        "notes://host?from=f&",
+        "notes:foo bar",
+        "notes:foo bar?x=1",
+        "notes:/a^b",
+        "notes:/a|b",
+        "notes://x/a%20b",
+        "notes://x:0",
+        "notes://x:0000",
+        "notes:/  x/",
+        "notes://:123/x",
+        "notes://[]/",
+        "notes://x[::]/",
+        "notes:",
+        "notes:?",
+        "http://LOCALHOST:80",
+        "http://localhost?q=1",
+        "http://localhost/../a?x='",
+        "notes:/a/%2E%2e/q",
+        "notes://[::1::]/",
+        "notes://[1:0:0:4:5:0:0:8]/",
+        "notes:/abc ",
+        "notes:/z/./t?from=xx",
+    ]
+    .chunks(8)
+    .enumerate()
+    {
+        let mut t = Trace::new(16 + i, Default::default(), 0);
+        for uri in uris {
+            t.authorize(uri, Some("alice"));
+        }
+        t.end();
+    }
+}
+
+fn streams() -> (std::net::TcpStream, std::net::TcpStream) {
+    let socket = std::net::TcpListener::bind(("127.0.0.1", 0)).unwrap();
+    let a = std::net::TcpStream::connect(socket.local_addr().unwrap()).unwrap();
+    (a, socket.accept().unwrap().0)
+}
+fn wire_cases() {
+    use std::io::{Read, Write};
+    let mut requests=vec![
+        "GET /fixture/log HTTP/1.1\r\nHost: x\r\n\r\n".to_string(),
+        "GET /api/me HTTP/1.0\r\nAuthorization: Bearer abc\r\n\r\n".into(),
+        "POST /oauth/token?a HTTP/1.1\r\nContent-Type: Application/X-Www-form-urlencoded ; charset=utf-8\r\nCONTENT-Length: 3\r\n\r\nx=2".into(),
+        "GET / HTTP/1.1\r\nContent-Length: 0\r\nContent-Length: 0\r\n\r\n".into(),
+        "POST / HTTP/1.1\r\nTransfer-Encoding: chunked\r\n\r\n".into(),
+        "GET / HTTP/1.1\n\n".into(),
+        "POST / HTTP/1.1\r\nContent-Length: 16385\r\n\r\n".into(),
+        "POST / HTTP/1.1\r\nContent-Length: 3\r\n\r\nxy".into(),
+        "GET / HTTP/1.2\r\n\r\n".into(),
+        "GET / HTTP/1.1\r\nInvalid Name: x\r\n\r\n".into(),
+    ];
+    for count in [32, 33] {
+        requests.push(format!(
+            "GET / HTTP/1.1\r\n{}\r\n",
+            "X: 0\r\n".repeat(count)
+        ))
+    }
+    for (i, text) in requests.iter().enumerate() {
+        let (mut a, b) = streams();
+        a.write_all(text.as_bytes()).unwrap();
+        a.shutdown(std::net::Shutdown::Write).unwrap();
+        let reply = wire::read(&b).unwrap();
+        println!("pub fn test_id_read_{i}() -> bool:\n\tvar ix: FixedArray[u32, 10]=fixed_new()\n\tlet s={}\n\tif id_read(s: s.take(3), edit spans: ix.as_mut_slice(), eof: false, timeouts: true)<=0: return false\n\tlet r=id_read(s:, edit spans: ix.as_mut_slice(), eof: true, timeouts: true)",lit(text.as_bytes()));
+        if let Some(req) = reply {
+            println!(
+                "\tif r!=0 or ix[8]!={}: return false",
+                u32::from(req.form.is_some()) * 256
+            );
+            for (index, data) in [
+                (0, Some(req.method.into_bytes())),
+                (2, Some(req.target.into_bytes())),
+                (4, req.bearer.map(String::into_bytes)),
+                (6, req.form),
+            ] {
+                if let Some(data) = data {
+                    println!(
+                        "\tif ix[{}]-ix[{index}]!={} or not s.eq_at(ix[{index}],{}): return false",
+                        index + 1,
+                        data.len(),
+                        lit(&data)
+                    );
+                }
+            }
+            println!("\treturn true")
+        } else {
+            println!("\treturn r== -1")
+        }
+    }
+    for (i, reply) in [
+        wire::bad_request(),
+        wire::Response::Redirect("notes://login/callback".into()),
+        wire::Response::Content("200 OK", "text/html; charset=utf-8", "λ".into()),
+        wire::Response::Content("408 Request Timeout", "application/json", "{}".into()),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let (mut a, b) = streams();
+        let call=match &reply{
+            _ if i==0=>"id_bad(edit dst: dst.as_mut_slice())".into(),
+            wire::Response::Redirect(v)=>format!("id_write(code: 302, kind: 2, custom: b\"\", payload: {}, edit dst: dst.as_mut_slice())",lit(v.as_bytes())),
+            wire::Response::Content(line,_,s)=>format!("id_write(code: {}, kind: {}, custom: {}, payload: {}, edit dst: dst.as_mut_slice())",reply.code(),if i==2{1}else{3},lit(line.as_bytes()),lit(s.as_bytes())),
+        };
+        wire::write(b, reply);
+        let mut bytes = vec![];
+        a.read_to_end(&mut bytes).unwrap();
+        println!("pub fn test_id_write_{i}() -> bool:\n\tvar dst: FixedArray[u8, 1024]=fixed_new()\n\tlet n={call}\n\treturn n=={} and dst.as_slice().eq_at(0,{})",bytes.len(),lit(&bytes));
+    }
+}
+fn cli_cases() {
+    let bin = std::path::PathBuf::from(std::env::var_os("CARGO_TARGET_DIR").unwrap())
+        .join("debug/exact-auth-idp");
+    for (i, args) in [
+        vec!["--port"],
+        vec!["--account"],
+        vec!["--port", "-1"],
+        vec!["--port", "65536"],
+        vec!["--port", "abc"],
+        vec!["--what"],
+        vec!["--port", "+80", "--bad"],
+    ]
+    .iter()
+    .enumerate()
+    {
+        let output = std::process::Command::new(&bin)
+            .args(args)
+            .output()
+            .unwrap();
+        assert!(!output.status.success());
+        let err = String::from_utf8(output.stderr).unwrap();
+        let reason = err.split('"').nth(1).unwrap();
+        println!("pub fn test_id_cli_{i}() -> bool:\n\tvar state: FixedArray[u32, 3]=fixed_new()\n\tvar d: FixedArray[u8, 128]=fixed_new()\n\tvar r: u32=0");
+        for arg in args {
+            println!(
+                "\tr=id_arg(edit state: state.as_mut_slice(), arg: {}, done: false)",
+                lit(arg.as_bytes())
+            );
+        }
+        println!("\tif r==0: r=id_arg(edit state: state.as_mut_slice(), arg: b\"\", done: true)\n\tlet n=id_diagnostic(reason: r, pending: state[0], arg: {}, edit dst: d.as_mut_slice())\n\treturn r>=3 and n=={} and d.as_slice().eq_at(0,{})",lit(args.last().unwrap().as_bytes()),reason.len(),lit(reason.as_bytes()));
+    }
+    let src = include_str!("../src/bin/exact-auth-idp.rs");
+    let config = include_str!("../src/lib.rs")
+        .split("pub struct FaultConfig {")
+        .nth(1)
+        .unwrap();
+    let fields: Vec<_> = config
+        .lines()
+        .take_while(|s| *s != "}")
+        .filter(|s| s.contains(": bool,"))
+        .map(|s| {
+            s.trim()
+                .strip_prefix("pub ")
+                .unwrap()
+                .split(':')
+                .next()
+                .unwrap()
+        })
+        .collect();
+    println!("pub fn test_id_cli_options() -> bool:\n\tvar state: FixedArray[u32, 3]=fixed_new()");
+    for line in src.lines().filter(|s| s.contains("config.faults.")) {
+        let flag = line.split('"').nth(1).unwrap();
+        let field = line
+            .split("config.faults.")
+            .nth(1)
+            .unwrap()
+            .split(' ')
+            .next()
+            .unwrap();
+        let bit = fields.iter().position(|x| *x == field).unwrap();
+        println!("\tstate[2]=0\n\tif id_arg(edit state: state.as_mut_slice(), arg: {}, done: false)!=0 or state[2]!={}: return false",lit(flag.as_bytes()),1u32<<bit);
+    }
+    println!("\tif id_arg(edit state: state.as_mut_slice(), arg: b\"--port\", done: false)!=0: return false\n\tif id_arg(edit state: state.as_mut_slice(), arg: b\"65535\", done: false)!=0 or state[1]!=65535: return false\n\tif id_arg(edit state: state.as_mut_slice(), arg: b\"--account\", done: false)!=0: return false\n\tif id_arg(edit state: state.as_mut_slice(), arg: b\"alice\", done: false)!=1: return false\n\treturn id_arg(edit state: state.as_mut_slice(), arg: b\"\", done: true)==2");
 }

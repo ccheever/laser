@@ -9,3 +9,6 @@ fields.lsrk
 store.lsrk
 redirect.lsrk
 protocol.lsrk
+wire.lsrk
+service.lsrk
+cli.lsrk
