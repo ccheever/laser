@@ -76,3 +76,10 @@ completion. Both unmodified test packages passed. The table representation
 does not cover all legal TOML inputs such as dotted keys or serde's error
 text. The reader still constructs Step values and the Engine adapter
 retains open associated capability payloads and the outer loop.
+
+[observed] Compiler refresh to 378c10b8 with Rust 1.100.1. Both
+targets built with the stricter name checks and the detached program
+matched the source hash. The only arithmetic-literal candidate is a
+vendored f64 operation. All 291 cases passed four ways. All 38 mutations
+were refused, and the overlay matched all 286 answers and passed 5
+slice and 41 worker tests. Updated the timing and peak RSS samples.

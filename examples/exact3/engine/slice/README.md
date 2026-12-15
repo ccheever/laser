@@ -32,7 +32,7 @@ checks UTF-8 source ranges and tests read membership. Caller-owned buffers grow 
 A parse refusal returns -2 and discards uncommitted records. No Rust test
 is changed. See research.md for unsupported input forms.
 
-The driver in oracle/run.py is 195 lines. The Wasm runner is 11 lines.
+The driver in oracle/run.py is 203 lines. The Wasm runner is 11 lines.
 The replay and private checks add 103 K lines. All counts exclude
 generated bindings and generated vectors. The two counts in a label
 table are its published entry count and UTF-8 byte count. Rebinding
