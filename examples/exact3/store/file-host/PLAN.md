@@ -33,8 +33,9 @@ at its head. For a standalone replay or target requiring one file prepend
 types.lsrk once instead. Never redeclare imported types. Use unchanged
 vendor/api, files, faults, reader, sqlite and web modules as needed.
 Join the private/nested types of each dependency once before its functions.
-At ff3c572c6 the API provider is vendor/api/store.lsrk, including all
-Sa records. For native file actions use vendor/files/types.lsrk,
+At 57ddbe47c the API provider is vendor/api/store.lsrk, including all
+Sapi records. Use the SAPI_ constants and sapi_ functions.
+For native file actions use vendor/files/types.lsrk,
 vendor/files/utf8.lsrk and vendor/files/files.lsrk in that order. The
 records are SflRequest, SflReply and SflAction. The function prefix is
 sfl_. Core uses constants from API and web. It joins the unchanged

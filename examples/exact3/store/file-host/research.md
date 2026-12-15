@@ -501,3 +501,14 @@ probe, with no extra test. Those names matched the stock suite after
 accounting for the single ` - should panic` annotation that appears
 in execution output and is absent from the list. The full check now
 also rejects any observer case in the default file-host suite.
+
+## Store API names at 57ddbe47c
+
+After refreshing the provider files, verification found
+`[LSR0114] invalid constant FH_SAVED. expression does not match the declared constant type`
+and the same error for FH_MAX_RECORD at core/request.lsrk lines 11 and
+12. Line 77 reported `` [LSR0102] unknown identifier `SA_BATCH` ``.
+The provider now uses Sapi, SAPI_ and sapi_. Each of the five constants
+used by core has the same type and value after the rename. Updating the
+callers and the targeted mutations restored the 14-source native build.
+All 67 vendored files match their providers.

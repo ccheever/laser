@@ -29,10 +29,14 @@ prefix of the original Unix path. Zero is a valid empty relative
 parent. A result of u32::MAX indicates no parent. See core/NOTES.md
 for the numbered file history and the two faults provider modules.
 
-## Shared providers at ff3c572c6
+## Shared providers at 57ddbe47c
 
 API merged its public types and implementations in vendor/api/store.lsrk.
 Use that file once and remove the five former modules from your join.
+The latest upstream rename uses Sapi for records, SAPI_ for constants
+and sapi_ for functions. Using the previous SA_ constants now produces
+LSR0102 in the integrated build. The five constants consumed by core
+have unchanged types and values.
 The files provider now prefixes records with Sfl and functions with
 sfl_. List vendor/files/types.lsrk, vendor/files/utf8.lsrk and
 vendor/files/files.lsrk in order. Keep file-host records in the shared
