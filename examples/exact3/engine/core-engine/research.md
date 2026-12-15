@@ -651,3 +651,12 @@ selector in the fields, native and state directories gave the same
 source hash per subset. The full graph is byte-identical to the
 96-input source before this fix. The independent graphs have 50 and
 51 inputs. Assembly alone does not establish a successful build.
+
+[observed] Retrying with that iterator and the same 95-input archive
+passed 94 development library tests with four ignored, all eight
+multi_window_1212 cases and all nine audit_p2p3_regressions cases.
+The three suites include overlapping subjects. The command log and
+source hash are in oracle/adapter/development.json. The file retains
+passed=false for the whole crate because these selected suites cannot
+establish the full gate. Adding cp_tabs made 96 inputs, 6,531 approved
+sites and 7,284 residual checks for each target.

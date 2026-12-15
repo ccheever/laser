@@ -42,8 +42,14 @@ three arms and Wasm, with 200 approvals and 167 residuals per target.
 All 68 targeted faults failed value tests. The standalone evidence
 has the earlier inventory because the run began before 9a723f226.
 The 95-input graph built on both targets with 6,527 approvals and
-7,278 residuals each. Adapter checks and the renewed full gate are pending.
-Next replace the local tab query with the new core-plan provider.
+7,278 residuals each. The first adapter compile failed with
+E0277 in clock_floor. The lead made the clock read grants through
+InputQueue::iter. The retry passed 94 development library cases
+with four ignored, eight multi-window cases and nine regressions.
+The subsequent 96-input build with cp_tabs passed on both targets
+with 6,531 approved sites and 7,284 residuals each. Five tab faults
+were rejected. The independent group checks are still running.
+Next widen the catalogue comparison and check declaration bindings.
 
 ## Earlier runs at 57ddbe47c
 
