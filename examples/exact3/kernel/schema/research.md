@@ -67,3 +67,16 @@ The earlier seven-file rung 3 claim overstated the adapter's coverage. The curre
 [observed] The build driver used to quote the image. K now owns that step too. It emits a provisional module for validation and the final checked-in rom.lsrk. The full gate compares regeneration byte for byte. The library joins committed K alone. The Rust sources read for digest compatibility are opaque data to the build tool. An exported codec variant name gets a Rust replay for each of the 43 variants. Type paths and error spellings have weaker coverage. Regeneration remains specialized to this schema.
 
 [observed] The relocated benchmark ran on macOS with wait4 after removing the Darwin-only time invocation. Each arm used 2,097,152 decisions. The control took 3,591,292 ns. Rust then K took 3,293,209 and 3,938,625 ns. K then Rust took 3,995,542 and 4,374,583 ns. Every non-control checksum was 403,968 and all processes reported 2,179,072 bytes peak RSS. The order changed which arm finished sooner. Process-level RSS and the large control cost limit interpretation. Linux conversion from KiB has not been exercised here.
+
+## Verified follow-up result
+
+[observed] A fresh archive of 5803f482 in a path containing spaces ran ./check.sh with the lane variables removed and rustc 1.100.1 (20ddd0171). All executable inputs and the coverage manifest matched the handoff tree byte for byte. The run matched 1,793 Rust predicates in 47 groups, passed 6 reader, 9 audit and 246 runtime tests on three arms, and ran 243 schema exports on Wasm. All 67 seeded wrong answers were refused. The separate checked hash probe observed overflow on all three arms. The integrated counts were 12 passed and 37 passed with one existing ignored iOS cost test. The trace in AUDIT-RESPONSE.md is a separate reachability measurement.
+
+| Module | Lean approved | Residual |
+|---|---:|---:|
+| Reader and source emitter, native | 348 of 576 | 228 |
+| Schema audit, native | 1,331 of 1,827 | 496 |
+| Standalone library, each width | 1,280 of 1,869 | 589 |
+| Runtime with replay, each width | 3,313 of 3,967 | 654 |
+
+Residual sites retain runtime checks. A minimal projection of a literal byte string returned false on both native arms and a Pilot operand mismatch. Binding the literal first passed 1/1. The lane blocker log contains both forms.
