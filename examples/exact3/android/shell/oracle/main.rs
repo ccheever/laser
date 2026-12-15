@@ -1,4 +1,5 @@
+mod view;
 mod clock;
 fn main() {
-    clock::emit();
+    clock::emit(); view::emit();
 }

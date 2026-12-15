@@ -12,7 +12,7 @@ android/shell/src/boundary/handlers.rs,342,src,untouched,0,,Pending
 android/shell/src/boundary/handlers/tests.rs,1375,test,untouched,0,,Pending
 android/shell/src/boundary/handlers/tests/events.rs,1278,test,untouched,0,,Pending
 android/shell/src/boundary/handlers/tests/holders.rs,699,test,untouched,0,,Pending
-android/shell/src/clock.rs,52,src,partial,2,clock.lsrk,Offset and requests tested. Platform sampling pending.
+android/shell/src/clock.rs,52,src,complete,2,clock.lsrk,Offset and requests tested. Host reads clocks on Linux or Android.
 android/shell/src/clock/tests.rs,38,test,partial,2,clock.lsrk,Recreation and shared seed replayed. Linux clock test unavailable.
 android/shell/src/crossing.rs,890,src,untouched,0,,Pending
 android/shell/src/crossing/diagnostics.rs,130,src,untouched,0,,Pending
@@ -28,7 +28,7 @@ android/shell/src/crossing/windows.rs,346,src,untouched,0,,Pending
 android/shell/src/input.rs,884,src,untouched,0,,Pending
 android/shell/src/lib.rs,44,src,untouched,0,,Pending
 android/shell/src/post.rs,369,src,untouched,0,,Pending
-android/shell/src/view.rs,66,src,untouched,0,,Pending
+android/shell/src/view.rs,66,src,complete,1,view.lsrk,K owns all validation and projection. Mixed integration passed shell.
 android/shell/tests/boundary.rs,200,test,untouched,0,,Pending
 android/shell/tests/crossing.rs,843,test,untouched,0,,Pending
 android/shell/tests/diagnostics/mod.rs,98,test,untouched,0,,Pending

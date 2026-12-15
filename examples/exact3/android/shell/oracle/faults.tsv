@@ -3,3 +3,9 @@ clock	real<boot	real<=boot
 clock	offset+%boot	offset-%boot
 clock	seconds*1000000000	seconds*1000000001
 clock	step>=2	step>2
+view	w<=8192	w<8192
+view	h>=1	h>1
+view	bits==0	bits==1
+view	if b>a	if b<a
+view	/density	*density
+view	if not ash_finite(side)	if ash_finite(side)

@@ -7,3 +7,15 @@ pub fn test_ash_requests() -> bool:
 	if ash_clock_request(launch: true, step: 2)!=0: return false
 	if ash_clock_request(launch: false, step: 3)!=0: return false
 	return ash_nanos(seconds: 2, nanos: 7)==2000000007
+
+pub fn test_ash_view_loans() -> bool:
+	var r: FixedArray[u32, 17]=fixed_new()
+	var d: FixedArray[u32, 10]=fixed_new()
+	d[0]=47
+	if ash_derive(w: 1, h: 1, bits: 1065353216, rects: r.as_slice(), edit dest: d.as_mut_slice().take_mut(9)): return false
+	if ash_derive(w: 1, h: 1, bits: 1065353216, rects: r.as_slice().take(16), edit dest: d.as_mut_slice()): return false
+	if ash_derive(w: 1, h: 1, bits: 1, rects: r.as_slice().take(16), edit dest: d.as_mut_slice().take_mut(9)): return false
+	if ash_rounds_to(back: 1.5, n: 1.0): return false
+	if ash_rounds_to(back: 0.25, n: 1.0): return false
+	if not ash_rounds_to(back: 0.5, n: 1.0): return false
+	return d[0]==47

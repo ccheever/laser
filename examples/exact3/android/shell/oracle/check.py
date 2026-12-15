@@ -1,3 +1,4 @@
+from adapter.overlay import integrate
 import json, os, platform, subprocess, sys, tempfile
 from pathlib import Path
 
@@ -5,7 +6,7 @@ env = os.environ
 laser = env['LASER']
 work = Path(tempfile.mkdtemp(dir=env['TMPDIR']))
 mode = (sys.argv[1:] or ['check'])[0]
-modules = ['clock']
+modules = ['clock','view']
 vectors = Path('oracle/vectors.txt')
 records = []
 
@@ -76,12 +77,18 @@ def main():
         return
     args = stock()
     lean = build()
+    if mode=='integrate':
+        print(integrate(work,run))
+        return
     if mode=='bench':
         env['ASH_ABI'] = str(work/'abi')
         run(*args,'oracle/bench.rs','-L',work,'-lstatic=ash','-o',work/'bench')
         print(run(work/'bench'))
         return
-    run(*args,'oracle/main.rs','-o',work/'oracle')
+    env['ASH_ABI'] = str(work/'abi')
+    fixture = (Path(env['RUST_TREE'])/'android/shell/tests/crossing.rs').read_text()
+    (work/'abi/raw.rs').write_text(fixture[fixture.index('fn raw('):fixture.index('struct Owner')])
+    run(*args,'oracle/main.rs' ,'-o',work/'oracle')
     answer = run(work/'oracle')
     if mode=='capture':
         vectors.write_text(answer)
@@ -94,7 +101,8 @@ def main():
     count = int(run('node','oracle/wasm.js',work/'shell.wasm'))
     assert count == result['passed']
     refused = faults()
-    evidence = dict(mutations_refused=refused,exact3=env['EXACT3_PIN'], compiler=env['LASER_PIN'], host=platform.platform(),
+    mixed = integrate(work,run)
+    evidence = dict(mixed_integration=mixed,mutations_refused=refused,exact3=env['EXACT3_PIN'], compiler=env['LASER_PIN'], host=platform.platform(),
                     rustc=run('rustc','--version').strip(), rung1=lean, rung2=result, wasm=count,
                     commands=records)
     print(evidence)
