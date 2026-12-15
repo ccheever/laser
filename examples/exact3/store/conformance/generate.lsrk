@@ -8,3 +8,138 @@ fn sc_pick(edit stream: ScStream, width: u32) -> u32:
 	z=(z^(z>>30))*%0xbf58476d1ce4e5b9
 	z=(z^(z>>27))*%0x94d049bb133111eb
 	return as_u32((z^(z>>31))%as_u64(width))
+
+// A pool starts with 277 offsets into length-prefixed key bytes.
+// At most 1108 + 1108 + 1030 + 112 + 256 bytes are used.
+@export_abi
+pub fn sc_init(seed: u64, edit pool: Slice[u8], edit state: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if pool.len<4096 or state.len!=1: return false
+	var stream=ScStream(state: seed)
+	var pos: u32=1108
+	for i in 0..<277:
+		let next=sa_word(edit dst: pool, pos: i*4, n: pos)
+		var n: u32=1
+		if i==1 or i==4: n=2
+		if i==3: n=as_u32(SA_MAX_KEY_BYTES)
+		if i>=5 and i<21: n=2+sc_pick(edit stream:, width: 6)
+		pos=sa_word(edit dst: pool, pos:, n:)
+		for j in 0..<n:
+			var b: u8=0
+			if i==2 or i==3 or (i==4 and j==0): b=255
+			if i>=21: b=as_u8(i-21)
+			if i>=5 and i<21:
+				let choice=sc_pick(edit stream:, width: 4)
+				if choice==1: b=255
+				if choice==2: b=1
+				if choice==3: b=128
+			pool[pos+j]=b
+		pos+=n
+	state[0]=stream.state
+	return true
+
+fn sc_index(edit stream: ScStream) -> u32:
+	if sc_pick(edit stream:, width: 4)==0: return sc_pick(edit stream:, width: 21)
+	return sc_pick(edit stream:, width: 277)
+
+fn sc_key(pool: Slice[u8], index: u32, edit dst: Slice[u8], pos: u32) -> u32:
+	facets no_gc, fuel
+	let start=pool.read_u32_le(index*4)
+	let tail=pool.tail(start)
+	let n=tail.read_u32_le(0)
+	if n>1024: return 0
+	return sa_copy(edit dst:, pos:, src: tail.take(n+4))
+
+fn sc_value(edit stream: ScStream, edit dst: Slice[u8], pos, length: u32) -> u32:
+	facets no_gc, fuel
+	let start=sa_word(edit dst:, pos:, n: length)
+	for i in 0..<length:
+		dst[start+i]=as_u8(sc_pick(edit stream:, width: 256))
+	return start+length
+
+// Tag, durability, lower/upper bound tags, limit, reverse, visitor limit
+// (zero encodes unlimited). The end offset delimits the sequence of entries.
+// An all-ones value length indicates deletion. Pool is the loan from sc_init.
+@export_abi
+pub fn sc_next(pool: Slice[u8], edit state: Slice[u64], step: u64, word: u32, edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if pool.len<4096 or state.len!=1 or (word!=4 and word!=8): return 0
+	if dst.len<8192 or (step==0 and dst.len<112000): return 0
+	var stream=ScStream(state: state[0])
+	var pos: u32=7
+	for i in 0..<7: dst[i]=0
+	if step==0:
+		dst[0]=1
+		let page=sc_pick(edit stream:, width: 256)
+		let long=(page+1+sc_pick(edit stream:, width: 255))%256
+		for i in 0..<279:
+			var index=i
+			var n: u32=4
+			if i==277:
+				index=21+page
+				n=5003
+			if i==278:
+				index=21+long
+				n=99987
+			pos=sc_key(pool:, index:, edit dst:, pos:)
+			pos=sc_value(edit stream:, edit dst:, pos:, length: n)
+		state[0]=stream.state
+		return pos
+	if step==1:
+		dst[0]=3
+		for i in 0..<277:
+			pos=sc_key(pool:, index: 276-i, edit dst:, pos:)
+		return pos
+	if step%64==31:
+		dst[0]=6
+		return pos
+	if step%64==63:
+		dst[0]=7
+		for i in 0..<2:
+			pos=sa_word(edit dst:, pos:, n: 13+word)
+			for j in 0..<12: dst[pos+j]=128
+			for j in 0..<word: dst[pos+12+j]=as_u8(step>>((word-1-j)*8))
+			dst[pos+12+word]=as_u8(i)
+			pos=sc_value(edit stream:, edit dst:, pos: pos+13+word, length: 4)
+		state[0]=stream.state
+		return pos
+	let tag=sc_pick(edit stream:, width: 8)
+	if tag<=2:
+		dst[0]=1
+		let count=1+sc_pick(edit stream:, width: 5)
+		var first: u32=0
+		for i in 0..<count:
+			let index=sc_index(edit stream:)
+			if i==0: first=index
+			pos=sc_key(pool:, index:, edit dst:, pos:)
+			if sc_pick(edit stream:, width: 3)==0:
+				pos=sa_word(edit dst:, pos:, n: 4294967295)
+			else:
+				let n=sc_pick(edit stream:, width: 8)
+				pos=sc_value(edit stream:, edit dst:, pos:, length: n)
+		if sc_pick(edit stream:, width: 4)==0:
+			pos=sc_key(pool:, index: first, edit dst:, pos:)
+			pos=sc_value(edit stream:, edit dst:, pos:, length: 4)
+		if sc_pick(edit stream:, width: 32)!=0: dst[1]=1
+	if tag==3 or tag==4:
+		var count: u32=1
+		dst[0]=2
+		if tag==4:
+			dst[0]=3
+			count=sc_pick(edit stream:, width: 8)
+		for i in 0..<count:
+			let index=sc_index(edit stream:)
+			pos=sc_key(pool:, index:, edit dst:, pos:)
+	if tag==5 or tag==6:
+		dst[0]=4
+		dst[2]=as_u8(sc_pick(edit stream:, width: 3))
+		dst[3]=as_u8(sc_pick(edit stream:, width: 3))
+		for i in 0..<2:
+			let index=sc_index(edit stream:)
+			if dst[2+i]!=0: pos=sc_key(pool:, index:, edit dst:, pos:)
+		dst[4]=as_u8(sc_pick(edit stream:, width: 10))
+		dst[5]=as_u8(sc_pick(edit stream:, width: 2))
+		if sc_pick(edit stream:, width: 4)==0: dst[6]=as_u8(1+sc_pick(edit stream:, width: 4))
+	if tag==7: dst[0]=5
+	state[0]=stream.state
+	return pos
