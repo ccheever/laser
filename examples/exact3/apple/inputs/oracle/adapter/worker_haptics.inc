@@ -8,11 +8,11 @@ let count = m.haptics.len();
 let op = crate::k::ai_batch(true,m.closed,count as u64,extra).unwrap();
 if op==0 {return false}
 let total = crate::k::ai_queue_size(m.closed,count as u64,extra).unwrap();
-m.haptics.resize(total as usize,0);
+m.haptics.resize(usize::try_from(total).unwrap(),0);
 let mut dst = &mut m.haptics[count..];
 let mut src = &cues[..];
 loop {
-    let len = crate::k::ai_byte_loan(src.len() as u64).unwrap() as usize;
+    let len = usize::try_from(crate::k::ai_byte_loan(src.len() as u64).unwrap()).unwrap();
     if len==0 {return op==2}
     let (out,rest) = dst.split_at_mut(len);
     let (part,more) = src.split_at(len);
@@ -28,6 +28,6 @@ let mut slot = 0;
 loop {
     slot = crate::k::ai_next(slot,cues.len() as u64).unwrap();
     if slot==0 {return}
-    let code = crate::k::ai_emit(&cues[slot as usize-1..slot as usize],0).unwrap();
+    let code = crate::k::ai_emit(&cues[usize::try_from(slot).unwrap()-1..usize::try_from(slot).unwrap()],0).unwrap();
     emit.unwrap()(context,u8::try_from(code).unwrap());
 }

@@ -16,7 +16,7 @@ def patch(dst):
             if !crate::k::ai_answer(&mut p.state,&mut p.live,id,finish,body.is_some(),&mut slot).unwrap(){
                 return false
             }
-            let stamp=&mut p.stamps[slot[0] as usize];
+            let stamp=&mut p.stamps[usize::try_from(slot[0]).unwrap()];
             if finish {stamp.take().unwrap()} else {stamp.as_ref().unwrap().clone()}
         };
 """+s[b:]
@@ -71,7 +71,7 @@ def patch(dst):
                 '''+s[b:]
     s=s.replace('match worker.post_reserving_slot(event) {','''let result=worker.post_reserving_slot(event);
         let count=crate::k::ai_signal((identities.len()-1) as u64,result.is_ok()).unwrap();
-        identities.truncate(count as usize);
+        identities.truncate(usize::try_from(count).unwrap());
         match result {''').replace('identities.pop_back();','')
     for old,new in [
         ('scroll_observation(', 'crate::session_k::scroll('),

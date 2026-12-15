@@ -75,6 +75,7 @@ def check_calls(pkg,tests,hits,identity):
         assert 'ai_location' in hits[url],hits[url]
     else:
         assert direct,'no dependent test called the input library'
+        assert any('ai_session' in names for names in hits.values()),hits
     return len(direct)
 
 def integrated(run,tree,root):
@@ -185,7 +186,17 @@ def integrated(run,tree,root):
         feature['direct']=check_calls(inputs,actual,calls(logs),feature_identity)
     print('feature unit tests',feature,flush=True)
     producer=producer_traces(run,tree,root)
-    return dict(identity=identity,feature_identity=feature_identity,producer=producer,features=feature,feature_cargo=reference,stock=stock,mixed=mixed,dependent=vectors,called=hits,forced_refusal=fail_case,
+    seen=set().union(*(set(names) for group in [*hits.values(),identity['calls']]
+                       for names in group.values()))
+    entries={p.name:sorted(re.findall(r'^pub fn (ai_\w+)',p.read_text(),re.M))
+             for p in sorted(Path('.').glob('*.lsrk'))}
+    observed={name:sorted(seen.intersection(names)) for name,names in entries.items()}
+    outside={name:sorted(set(names)-seen) for name,names in entries.items()}
+    for file in ['worker_commands.lsrk','worker_haptics.lsrk']:
+        assert observed[file] and not outside[file],outside
+    cost='ignored by Rust' if mac else 'not run (requires macOS)'
+    return dict(runtime_exports=observed,outside_integration=outside,scroll_window_cost=cost,
+                identity=identity,feature_identity=feature_identity,producer=producer,features=feature,feature_cargo=reference,stock=stock,mixed=mixed,dependent=vectors,called=hits,forced_refusal=fail_case,
                 with_worker_k=combined,worker_ops=opcodes,scope='partial body replacement only')
 
 def producer_traces(run,tree,root):

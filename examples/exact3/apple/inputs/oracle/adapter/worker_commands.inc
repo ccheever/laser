@@ -57,6 +57,6 @@ let mut slot = 0;
 loop {
     slot = crate::k::ai_next(slot,writes.len() as u64).unwrap();
     if slot==0 {return}
-    let text = &writes[slot as usize-1];
+    let text = &writes[usize::try_from(slot).unwrap()-1];
     emit.unwrap()(context,text.as_ptr(),text.len());
 }

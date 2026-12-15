@@ -14,6 +14,12 @@ def prepare(tree, work):
     (work/'reference.rs').write_text('#[derive(Clone, Copy)]\n'+deadline+'\n'+arm+'\n')
     (work/'arm.rs').write_text(Path('oracle/arm.rs').read_text())
 
+def expected(field,bits):
+    # Sign and payload of a NaN are target-dependent.
+    if int(bits)&0x7fffffffffffffff>0x7ff0000000000000:
+        return f'({field}&0x7fffffffffffffff)>0x7ff0000000000000'
+    return f'{field}=={bits}'
+
 def replay():
     cases=Path('oracle/arm.tsv').read_text().splitlines()
     output=[]
@@ -24,7 +30,7 @@ def replay():
 	timing[0]=17
 	timing[1]=23
 	let present=ai_arm(present: {p}, at: f64_from_bits({a}), tolerance: f64_from_bits({t}), now: f64_from_bits({n}), edit timing: timing.as_mut_slice())
-	return present=={ok} and timing[0]=={x} and timing[1]=={y}
+	return present=={ok} and {expected('timing[0]',x)} and {expected('timing[1]',y)}
 ''')
     return ''.join(output)+'''pub fn test_ai_short_loan() -> bool:
 	var timing: FixedArray[u64, 1]=fixed_new()

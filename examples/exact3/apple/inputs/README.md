@@ -20,6 +20,12 @@ may coalesce the tap and timer. Both builds therefore compare six
 deadline identities against stock Rust in a separate executable, and
 require the ai_same_arm trace there. That log adds no test-thread credit.
 
+The evidence fields `runtime_exports` and `outside_integration` group local
+public K functions by file. The former requires a call in the ordinary
+mixed runs or the separately linked token check. The latter earns no
+integration credit. A public entry with only a K-side check stays at rung
+1. The mixed tests still use Rust for the resources listed in coverage.csv.
+
 ## Current boundary
 
 The build joins the first library in the sequence in `order`. Its exports
@@ -132,14 +138,24 @@ The following table omits the exact_worker_ prefix on C exports.
 Use the pinned Rust toolchain with a locked offline Cargo cache. Supply
 RUST_TREE, LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR, CARGO_TARGET_DIR,
 EXACT3_PIN and K_PIN. The driver also uses Python 3, Node, kmutate and
-the platform linker. The checkout and scratch directory must be writable.
+the platform linker. Only scratch and the compiler cache need to be
+writable. The driver writes `$CARGO_TARGET_DIR/inputs-check-$K_PIN/evidence.json`.
+Publishing that file into the repository is a separate step. The Rust
+version comes from `rustc --version` and the compiler commit from `K_PIN`.
+Deadline NaN results compare by class. Other results compare bit for bit,
+including both signs of zero. The local K modules use f64 for time and
+pass f32 measurements as raw u32 words.
 
 - `./check.sh` runs the build, all differential and seeded checks, then
   stock and mixed suites. It writes evidence after successful completion.
 - `./check.sh build` builds both libraries without the Rust tree.
 - `./check.sh verify` compares the isolated bodies and vectors on native
   optimized, ASan/UBSan, Pilot and wasm32. It updates portable evidence.
-- `./check.sh seeds` uses the default 40 faults each for commands and haptics and four per remaining local file, in up to three independent copies.
+- `./check.sh seeds` runs kmutate at its default limit for each local
+  implementation file, in up to three independent copies. Each copy builds
+  the changed module with the declarations its tests need. The unchanged
+  copy must pass first. The replay uses committed vectors and checks all
+  Wasm test exports that depend on that module.
   `./check.sh local` combines verification with those mutations.
 - `./check.sh integrate` combines verification with linked and mixed checks.
   The adapter changes a scratch copy of implementation bodies. It checks

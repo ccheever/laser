@@ -24,7 +24,7 @@ fn debug_cases() {
             let mut ends=Vec::new();
             for s in [&w.method,&w.target,&w.url].into_iter().chain(w.headers.iter().flat_map(|(k,v)|[k,v])) {
                 text.extend_from_slice(s.as_bytes());
-                ends.push(text.len() as u32);
+                ends.push(u32::try_from(text.len()).unwrap());
             }
             let mut dst=vec![0u8;expected.len()];
             let mut encode=|n| json_k::ffi::ai_debug(w.info.ticket,w.info.session,w.info.generation,w.info.owner,
