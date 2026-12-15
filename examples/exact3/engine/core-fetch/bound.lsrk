@@ -1,4 +1,4 @@
-// Accumulate the bounded significand as in base snapshot 003, stopping
+// Accumulate the bounded significand as in base snapshot 004, stopping
 // before overflow. A selected spelled number only needs grammar checks.
 fn fetch_number(s: Slice[u8], edit r: FetchWork, convert: bool) -> u64:
 	let neg=s[r.at]==45
@@ -55,10 +55,10 @@ fn fetch_number(s: Slice[u8], edit r: FetchWork, convert: bool) -> u64:
 		else:
 			f=i64_to_f64(as_i64((value>>1)|(value&1)))*2.0
 		while scale< -308:
-			f=f/base_power10(308)
+			f=f/base_jpower(308)
 			scale+=308
-		if scale<0: f=f/base_power10(as_u32(0-scale))
-		if scale>0: f=f*base_power10(as_u32(scale))
+		if scale<0: f=f/base_jpower(as_u32(0-scale))
+		if scale>0: f=f*base_jpower(as_u32(scale))
 	let bits=f64_to_bits(f)
 	if bits>=0x7ff0000000000000: r.err=1
 	if neg: return bits|0x8000000000000000

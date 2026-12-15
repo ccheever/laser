@@ -1,0 +1,9 @@
+@export_abi
+pub fn test_fetch_number_end() -> bool:
+	var a=fetch_work(top: 0, end: 0, flags: 0, nodes: 0, bytes: 0)
+	if fetch_number(s: b"1", edit r: a, convert: true)!=0x3ff0000000000000 or a.at!=1: return false
+	a.at=0
+	if fetch_number(s: b"1e1", edit r: a, convert: true)!=0x4024000000000000 or a.at!=3: return false
+	a.at=0
+	if fetch_number(s: b"1E", edit r: a, convert: true)!=0 or a.err!=1: return false
+	return fetch_kind(c: 43)==0 and fetch_kind(c: 45)==FETCH_NUM
