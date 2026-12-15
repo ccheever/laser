@@ -522,3 +522,87 @@ Pascal slugs took a median 34,214,708 ns in Rust and 16,546,292 ns in K.
 Both arms measured 2,179,072 bytes median peak process RSS. The raw pairs
 are in oracle/baseline.json. This microbenchmark measures one naming loop.
 It says little about end-to-end parsing, release planning or code generation.
+
+## Clean checkout audit after d45a2a5d3
+
+The integrated checkout supplied the published 005 text routines and
+updated Contract lexer and cursor files. The vendored K files compare
+byte-for-byte with their shared sources. The silent-findings scan lists
+a generator for this crate. Its helper emits a byte literal in each
+test. The joined implementation has no f32 arithmetic. Rust and K
+return status and bytes here. A NaN input tests a predicate refusal.
+There is no exposed NaN result whose bit pattern could serve as an oracle.
+
+The previous full comparison passed on the pinned toolchain, yet a new
+probe found 23 disagreements in 72 TOML documents. In particular, Rust
+accepted 9223372036854775808 for a floating maximum. K had retained the
+classification of the integer and lost the magnitude during reparsing.
+It now restores both halves of the u64 and rounds to f64 via a shifted
+magnitude with a sticky low bit. A second class involved nested tagged
+values. A u32 range error after buffering carries the outer tag span.
+Failure during buffering itself keeps the offending scalar's span.
+The 80 regression cases exercise string and list limits and integer and
+float bounds through both module readers.
+
+The Rust parser slices the package ID only after the module header.
+The Android assembler checks fragments before slicing the base manifest.
+A bad header or fragment can therefore prevent a panic. The tests
+compare both orders, including a UTF-8 continuation byte at the slice
+boundary. Three panic outcomes are encoded as null. K refuses these
+calls and the adapter raises a panic on the refusal. The surface
+comparison catches the panic and checks the competing fragment error.
+Preflight exercises 511, 512 and 513 bytes for each of seven targets.
+The adapter checks loan and output sizes before conversion. K checks
+the complete ordinal or variant before interpreting its low word.
+
+### Checking runtime coverage
+
+The static traversal found all 432 schema functions. A separate trace
+of the first 1,696 native calls entered just 430. The direct alias tests
+missed the provider walk that recognizes framework links and forwards
+I/O errors. The filesystem fixture now walks real version links and
+framework-root aliases with valid and invalid destinations. It also
+visits files at depths 63 and 64. With these inputs the trace reaches
+all 432 functions. The native Rust dispatch table comes from the emitted
+signatures and each call uses the run-time input from the JSONL file.
+The trace uses a separate copy of the C output with an entry flag for
+each schema definition. It checks every status and byte string again.
+Function entry alone cannot establish full branch coverage.
+
+The first archived mutation campaign reported
+`SURVIVED rows.lsrk:39  e-p!=6 or s[p+5]>1 -> false`. The earlier row
+tests used legal boolean loans throughout. The boundary test now
+accepts both allowed values, rejects 2, rejects short and long payloads,
+and checks null, text, tag and nested framing. The targeted replay
+refused the original fault. No mutation settings changed.
+
+### TOML diagnostics found by mutation
+
+The next archive, d3f8f0342, caught the boolean fault. It reported
+`SURVIVED toml_decode.lsrk:327  < -> <=` on a check for bytes below 128.
+A test with U+0100 puts byte 0x80 inside the highlighted span. The
+unchanged code then failed 17 of the first 24 new comparisons. It
+counted code points in the span and could report a missing field
+before an invalid value. Rust's column counts characters for a valid
+UTF-8 prefix, while the underline counts bytes. Rust also retains a
+carriage return in the displayed line.
+
+Reversing malformed keys exposed four further mismatches in 18 cases.
+The pinned TOML map visits keys in sorted order. Serde checks required
+fields after the present entries. K now uses the output schema's order
+for the successful write and rewalks a failed map in key order, checking
+for missing fields last. The expanded group has 50 new comparisons,
+including reversed field order, nested values and mixed-width text.
+The former byte classification is gone. A named seed shortens a byte
+span by one. The new sample on the decoder removed the missing-field
+refusal and failed the replay.
+
+### Build and measurement
+
+An archive of 0939623df ran with the lane variables unset. The standalone
+build also removed both Rust source variables, the Rust pin and the Rust
+toolchain selector. The joined library had the same SHA-256 in both runs.
+The largest explicit replay arrays total 229,668 bytes in a deep directory
+case. The Wasm stack reservation is 1 MiB. The check emits fresh fixtures,
+measurements and evidence outside the source tree. Host-specific directory
+orders are replayed alongside the committed records when they differ.
