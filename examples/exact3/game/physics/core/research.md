@@ -353,10 +353,11 @@ pc_row_encode and pc_row_decode, including the reader's error position.
 The same unmodified case now records both calls. Its negative import
 doctest remains a compile-time check.
 
-The core run showed 30 test threads crossing into K. Three page-class
-cases use Rust storage, two sibling tests exercise other packages,
+The core run showed 31 test threads crossing into K. The page-copy
+test reaches pc_row_encode. Two page sizing tests stay in Rust,
+two sibling tests exercise other packages,
 one case checks the collide-owned Contacts codec and one doctest
-expects compilation to fail. None of these seven is counted as runtime
+expects compilation to fail. None of these six is counted as runtime
 proof. A file with even one Rust-only case stays uncredited. In the
 shared query oracle, two spatial-only tests return immediately in 2D.
 The 3D run supplies the actual inputs for both.
