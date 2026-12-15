@@ -1,0 +1,343 @@
+// Compiled inside a fresh copy of the Rust rows module, with the original
+// controls, inheritance, row logic and tags. K gets only projections.
+use super::super::inherit;
+use super::*;
+use crate::{control_roles as roles, dr_ffi as k, dr_view::View, icons::Target};
+use contract_syntax::Node;
+
+fn count(n: usize) -> u32 {
+    n.try_into().unwrap()
+}
+
+fn sample(
+    i: u32,
+    seed: u32,
+    file: &mut contract_syntax::File,
+    cx: &mut LowerCx,
+    declared: &Arc<Declared>,
+) {
+    use forma::Kind::*;
+    let kind = [
+        Color, Length, Number, BoxShadow, TextShadow, Duration, Easing, Type, Family,
+    ][(i % 9) as usize];
+    let span = Span::at(seed, 1, 7, 0);
+    let select = |s: &[&'static str], shift: u32| s[((seed >> shift) as usize) % s.len()];
+    let sep = select(
+        &[
+            "", " ", "\r\n", "\t", "\u{a0}", "\u{2003}", "\0", "\u{1f}", "é", "()", ".", "-", "_",
+            "💡",
+        ],
+        9,
+    );
+    let token = select(&["A", "B", "a.b", "x-3", "", "A_B", "é", "0"], 1);
+    let text = if i % 65536 == 0 {
+        "A".repeat(65535)
+    } else {
+        format!(
+            "{token}{sep}{}{}",
+            seed % 1009,
+            select(&["A", " B", "", "\nA", "_a"], 14)
+        )
+    };
+    let read = if seed & 1 == 0 { token } else { text.as_str() };
+    let name = select(
+        &[
+            "padding",
+            "border",
+            "flex",
+            "color",
+            "font-weight",
+            "font",
+            "font-style",
+            "font-family",
+            "animation",
+            "transition",
+            "opacity",
+            "text-shadow",
+            "line-height",
+            "font-size",
+            "id",
+            "",
+        ],
+        4,
+    );
+    let attr = |n: &str, v: Expr| Attr {
+        name: n.into(),
+        value: v,
+        span,
+        written: true,
+    };
+    let s = |t: &str| Expr::Str(t.into(), span);
+    let a = attr(name, s(read));
+    let ids: Vec<u8> = crate::tags::rows(&a).iter().map(|r| *r as u8).collect();
+    let ds = [(text.clone(), kind), ("A".into(), Length)];
+    let mut data = text.clone();
+    data.push('A');
+    let table = [
+        0,
+        count(text.len()),
+        kind as u32,
+        count(text.len()),
+        1,
+        Length as u32,
+    ];
+    let answer = inherit::unsaid(&ds, &a, &[]);
+    let mut w = [0; 5];
+    assert_eq!(
+        k::cl_theme_inherit(data.as_bytes(), &table, true, read.as_bytes(), &ids, &mut w).unwrap(),
+        u32::from(answer)
+    );
+    assert_eq!(
+        k::cl_theme_inherit_kind(kind as u32, &ids).unwrap(),
+        inherit::unsaid_kind(kind, &a)
+    );
+    let mode = i % 3;
+    let descriptors = [count(data.len()), count(read.len()), 0, count(ids.len())];
+    data.push_str(read);
+    let mut kept_ids = [u32::MAX];
+    let mut omitted = [u32::MAX];
+    let status = k::cl_theme_inherit_partition(
+        data.as_bytes(),
+        &table,
+        &descriptors,
+        &ids,
+        mode,
+        &mut kept_ids,
+        &mut omitted,
+        &mut w,
+    )
+    .unwrap();
+    assert_eq!(status, if mode == 0 && !answer { 3 } else { 0 });
+    assert_eq!(kept_ids[0] == 0, mode != 0 && !answer);
+    assert_eq!(omitted[0] == 0, mode == 2 && answer);
+    let target = match crate::tags::attr_valued(name, &a.value) {
+        Some(crate::tags::AttrTarget::Flex) => 4,
+        Some(crate::tags::AttrTarget::Shorthand) => 5,
+        _ => 0,
+    };
+    let n = name.as_bytes();
+    let expansion = expanded(&a).is_some();
+    assert_eq!(k::cl_rows_font_row(n).unwrap(), font_row(name));
+    let fonts = Fonts::of(file, std::slice::from_ref(&a), false, declared).unwrap();
+    assert_eq!(k::cl_rows_fonts_of(n).unwrap(), !fonts.attrs.is_empty());
+    assert_eq!(k::cl_rows_expanded(n, target).unwrap(), expansion);
+    assert_eq!(
+        k::cl_rows_kept(n, target, &ids, &[2]).unwrap(),
+        kept(&a).map_or(0, |b| 1 + u32::from(b))
+    );
+    let whole = expansion || matches!(name, "font" | "font-family");
+    assert_eq!(k::cl_rows_whole(n, target, false).unwrap(), whole);
+    let mut occurrence = [u32::MAX; 2];
+    assert_eq!(
+        k::cl_rows_occurrences(n, target, false, &[2], &mut occurrence).unwrap(),
+        1
+    );
+    assert_eq!(occurrence, [0, if whole { 0 } else { 2 }]);
+    let op = if expansion { 4 } else { 7 };
+    assert_eq!(
+        k::cl_rows_judge(n, target, false, false, false, false, false).unwrap(),
+        op
+    );
+    assert_eq!(
+        k::cl_rows_service(n, target, 0, 0, false, false, false, false, 1).unwrap(),
+        op
+    );
+    let bytes = format!("{token}{text}");
+    let mut words = vec![0; text.len() + 1];
+    let mut picked = [u32::MAX];
+    let length = k::cl_rows_select(
+        bytes.as_bytes(),
+        &[count(token.len()), count(bytes.len())],
+        1,
+        0,
+        false,
+        &[],
+        &[0, 0, 2],
+        &mut [0],
+        &mut [0],
+        &mut words,
+        &mut picked,
+    )
+    .unwrap();
+    let hit = scan::words(&text).any(|w| w == token);
+    assert_eq!(length, u32::from(hit));
+    assert_eq!(picked[0] == 0, hit);
+    let cond = |yes, no| {
+        Expr::Ternary(
+            Box::new(Expr::Bool(false, span)),
+            Box::new(yes),
+            Box::new(no),
+            span,
+        )
+    };
+    let v = &mut file.components[0].view;
+    let Node::Element {
+        tag,
+        attrs,
+        span: at,
+        ..
+    } = &mut v[0]
+    else {
+        unreachable!()
+    };
+    *at = span;
+    *tag = select(
+        &[
+            "input", "input", "button", "select", "progress", "textarea", "column",
+        ],
+        7,
+    )
+    .to_owned();
+    attrs.clear();
+    let class = format!("A{sep}B");
+    let mut e = s(&class);
+    if i % 5 == 0 {
+        e = cond(e, Expr::Ident(token.into(), span))
+    }
+    if i % 11 == 0 {
+        e = cond(Expr::None(span), e)
+    }
+    attrs.push(attr("class", e));
+    let key = match tag.as_str() {
+        "button" => "buttonStyle",
+        "input" => "type",
+        "progress" => "start",
+        _ => "appearance",
+    };
+    attrs.push(attr(
+        key,
+        s(select(
+            &[
+                "checkbox",
+                "radio",
+                "range",
+                "text",
+                "filled",
+                "NONE",
+                "search",
+                "prominent-glass",
+                "",
+            ],
+            10,
+        )),
+    ));
+    if seed & 512 != 0 {
+        attrs.push(attr("disabled", Expr::Bool(seed & 16 != 0, span)))
+    }
+    if seed & 8192 != 0 {
+        attrs.push(attr(
+            "accent-color",
+            cond(
+                s("auto"),
+                if i % 3 == 0 {
+                    Expr::None(span)
+                } else {
+                    s(token)
+                },
+            ),
+        ))
+    }
+    let mut view = View::new(&file.styles);
+    let [lo, hi] = view.attributes(attrs);
+    let expected = roles::Rows::of(attrs, &file.styles);
+    let mut all = [0; 32];
+    let len = k::cl_control_roles_all(
+        view.text.as_bytes(),
+        &view.attrs,
+        &view.expr,
+        &view.classes,
+        lo,
+        hi,
+        &mut all,
+    )
+    .unwrap();
+    let mut seen = 0;
+    for (j, a) in expected.all().enumerate() {
+        assert!(std::ptr::eq(a, view.refs[all[j] as usize]));
+        seen += 1;
+    }
+    assert_eq!(seen, len);
+    cx.targets.clear();
+    if seed & 8 != 0 {
+        cx.targets.push(Target {
+            name: select(
+                &[
+                    "ios", "web", "macos", "android", "linux", "windows", "terminal",
+                ],
+                16,
+            )
+            .into(),
+            from: vec![],
+        })
+    }
+    let r = f64::from_bits((u64::from(seed) << 32) | u64::from(i));
+    let dark = i % 2 == 1;
+    roles::note_accent(cx, Some((r, dark)));
+    let mut ink = [0; 3];
+    assert!(k::cl_control_roles_note_accent(true, r.to_bits(), dark, &mut ink).unwrap());
+    assert_eq!(
+        ink,
+        [1, cx.accent_ink.unwrap().0.to_bits(), u64::from(dark)]
+    );
+    let mut warnings = vec![];
+    roles::unreachable(cx, v, &file.styles, &mut warnings);
+    let mut view = View::new(&file.styles);
+    view.pack(cx, v);
+    let mut out = [0; 48];
+    let mut buf = [0; 4096];
+    let len = k::cl_control_roles(
+        view.text.as_bytes(),
+        &view.attrs,
+        &view.expr,
+        &view.classes,
+        &view.nodes,
+        &view.targets,
+        &view.roles,
+        r,
+        dark,
+        &mut out,
+        &mut buf,
+    )
+    .unwrap();
+    assert_eq!(len, count(warnings.len()));
+    let mut start = 0;
+    for (j, w) in warnings.iter().enumerate() {
+        let end = out[3 * j + 2] as usize;
+        assert_eq!(
+            w.id,
+            match out[3 * j] {
+                1 => "forma-contrast",
+                2 => "forma-unreachable",
+                _ => panic!(),
+            }
+        );
+        assert_eq!(w.span, view.spans[out[3 * j + 1] as usize]);
+        assert_eq!(w.message, std::str::from_utf8(&buf[start..end]).unwrap());
+        start = end;
+    }
+}
+
+#[test]
+fn text_inputs() {
+    let mut file=contract_syntax::parse("style A\n  role=\"switch\"\nstyle B\n  appearance=\"none\"\ncomponent App\n  view\n    input\n").unwrap();
+    let mut cx = LowerCx::default();
+    cx.roles.push(("AccentColor".into(), Span::at(1, 1, 1, 0)));
+    cx.roles.push(("Field".into(), Span::at(2, 1, 1, 0)));
+    let declared = Arc::new(Declared::default());
+    let mut seed = 71u32;
+    let mut tested = 0;
+    for i in 0..1_000_000 {
+        seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
+        if let Err(p) = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            sample(i, seed, &mut file, &mut cx, &declared)
+        })) {
+            eprintln!(
+                "first differing input ordinal {i}, generator word {seed}, {:?}",
+                file.components[0].view
+            );
+            std::panic::resume_unwind(p);
+        }
+        tested += 1;
+    }
+    println!("design_rows generated {tested} seed 71");
+}

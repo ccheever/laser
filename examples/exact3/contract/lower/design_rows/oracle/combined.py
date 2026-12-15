@@ -13,7 +13,7 @@ try:
 except ValueError as error:
     failure=str(error).replace(str(parent)+'/', '')
     report=dict(initial,command='./check.sh joined',parent_exit=1,failure=failure,checks={})
-    (root/'joined.json').write_text(json.dumps(report,indent=2)+'\n')
+    (work/'joined.json').write_text(json.dumps(report,indent=2)+'\n')
     raise
 source_text=import_records(body)
 (folder/'combined.lsrk').write_text(source_text)
@@ -37,5 +37,5 @@ runner=subprocess.run(['python3','-B',str(stage/'oracle/adapter/run.py')],cwd=fo
                       text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
 print(runner.stdout,flush=True)
 require_unchanged(initial,'design rows joined')
-record(root,folder,initial,paths,built+'\n'+runner.stdout,runner.returncode)
+record(work,folder,initial,paths,built+'\n'+runner.stdout,runner.returncode)
 sys.exit(runner.returncode)

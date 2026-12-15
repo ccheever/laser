@@ -38,6 +38,19 @@ def harvest(target,tree):
 
 def integrated(run,work,target,tree):
     from adapter.install import install
+    import re
+    def cases(log):
+        names=sorted(re.findall(r'^test (.+?) \.\.\. ok$',log,re.M))
+        total=sum(map(int,re.findall(r'test result: ok\. (\d+) passed',log)))
+        assert len(names)==total and total>0,(len(names),total)
+        return names
+    # Compare every successful test name with the original packages
+    # on this host. Keep duplicates when different targets reuse a name.
+    control=target/'dr_stock'
+    overlay(control,tree)
+    packages=['contract-lower','exact-core-eval']
+    stock={p:cases(run('cargo','test','--offline','--locked','-p',p,cwd=control)) for p in packages}
+    print('Rust stock', {p:len(v) for p,v in stock.items()},flush=True)
     folder=target/'dr_integrated'
     src=overlay(folder,tree)
     install(src,'dr_ffi')
@@ -50,21 +63,21 @@ def integrated(run,work,target,tree):
     os.environ['DR_WITNESS']=str(witness)
     (work/'observed.rs').write_text(bypass.instrument(observe((work/'abi/rows.rs').read_text())))
     run("rustc","--edition=2024","--crate-type=rlib","--crate-name","dr_ffi","observed.rs","-O","-L",".","-l","static=rows")
-    flags=f"-L dependency={work} --extern dr_ffi={work}/libdr_ffi.rlib"
-    os.environ["RUSTFLAGS"]=flags
-    os.environ["RUSTDOCFLAGS"]=flags
+    flags=['-L',f'dependency={work}','--extern',f'dr_ffi={work}/libdr_ffi.rlib']
+    os.environ['CARGO_ENCODED_RUSTFLAGS']='\x1f'.join(flags)
+    os.environ['CARGO_ENCODED_RUSTDOCFLAGS']='\x1f'.join(flags)
     counts={'observed':{}}
-    for package in ['contract-lower','exact-core-eval']:
+    for package in packages:
         if package!='contract-lower': os.environ.pop('DR_WITNESS',None)
         trace=work/('trace-'+package)
         if trace.exists():shutil.rmtree(trace)
         trace.mkdir()
         os.environ['CL_JOIN_TRACE']=str(trace)
         log=run('cargo','test','--offline','--locked','-p',package,cwd=folder)
-        import re
-        counts[package]=sum(map(int,re.findall(r'test result: ok. (\d+) passed',log)))
-        print(package,counts[package],flush=True)
-        assert counts[package]=={'contract-lower':205,'exact-core-eval':25}[package]
+        actual=cases(log)
+        assert actual==stock[package],(package,sorted(set(actual)^set(stock[package])))
+        counts[package]=len(actual)
+        print(package,len(actual),flush=True)
         counts['observed'][package]=sorted(f.name for f in trace.iterdir())
         assert counts['observed'][package],package
     os.environ['DR_WITNESS']=str(witness)
@@ -80,10 +93,13 @@ def integrated(run,work,target,tree):
     counts['observed']['supplemental']=sorted(f.name for f in trace.iterdir())
     required={'cl_rows_component','cl_rows_calls','cl_rows_capture','cl_rows_first_failing','cl_control_roles_all'}
     assert required.issubset(counts['observed']['supplemental'])
-    counts['supplemental']=1
+    counts['supplemental']=len(cases(log))
     print('Supplemental retained output matched Rust',flush=True)
     counts['bypasses']=bypass.check(work,folder,counts['observed'])
     print(len(counts['bypasses']),'binding bypasses rejected',flush=True)
+    for key in ('DR_WITNESS','CL_JOIN_TRACE','DR_REPLY'):
+        os.environ.pop(key,None)
+    counts['generated']=generated(run,work,target,tree)
     return counts
 
 def observe(src):
@@ -142,3 +158,21 @@ def observe(src):
 }
 fn dr_original_literal_ty(e: &Expr) -> contract_types::Ty {''')
     p.write_text(raw)
+
+def generated(run,work,target,tree):
+    """Run the same-process differential against untouched Rust functions."""
+    import re
+    folder=target/'dr_generated'
+    src=overlay(folder,tree)
+    shutil.copyfile(here/'adapter/view.rs',src/'dr_view.rs')
+    with (src/'lib.rs').open('a') as f:
+        f.write('\n#[cfg(test)] mod dr_view;\n#[cfg(test)] extern crate dr_ffi;\n')
+    with (src/'theme/rows.rs').open('a') as f:
+        f.write('\n#[cfg(test)] mod dr_generated {\n'+(here/'generated.rs').read_text()+'\n}\n')
+    log=run('cargo','test','--offline','--locked','-p','contract-lower','--lib',
+            '--config','profile.dev.package.contract-lower.opt-level=1',
+            '--','theme::rows::dr_generated::text_inputs','--exact','--nocapture',cwd=folder)
+    match=re.search(r'design_rows generated (\d+) seed (\d+)',log)
+    assert match and '1 passed' in log and int(match[1])>=1_000_000
+    print(match[0],flush=True)
+    return dict(inputs=int(match[1]),seed=int(match[2]))

@@ -15,12 +15,14 @@ target=Path(env['CARGO_TARGET_DIR']).resolve()
 work=target/'design_rows'
 work.mkdir(exist_ok=True,parents=True)
 env['TMPDIR']=str(work)
-tree=Path(env['RUST_TREE']).resolve()
+tree=Path(env['RUST_TREE']).resolve() if env.get('RUST_TREE') else None
 commands=[]
 initial=identity()
 def run(*args,cwd=work):
     args=list(map(str,args))
-    commands.append(' '.join(args).replace(str(work),'$WORK').replace(laser,'$LASER'))
+    command=' '.join(args).replace(str(work),'$WORK').replace(str(target),'$TARGET').replace(laser,'$LASER')
+    if tree: command=command.replace(str(tree),'$RUST_TREE')
+    commands.append(command)
     p=subprocess.run(args,cwd=cwd,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
     (cwd/f'log{len(commands)}' if 'KMUTATE_ROOT' in env else work/f'log{len(commands)}').write_text(p.stdout)
     if p.returncode:
@@ -46,15 +48,35 @@ def oracle():
     log=run('cargo','test','--offline','--locked','-p','contract-lower','--lib','--','--test-threads=1',cwd=ref)
     rows=sorted(set(live.read_text().splitlines()))
     tests=sorted(set(r.split('\t')[0] for r in rows))
-    for name in re.findall(r'test (theme::(?:rows|inherit)::tests::\w+) \.\.\. ok',log):
-        assert name in tests,name
-    assert len(tests)==9
+    expected=re.findall(r'test (theme::(?:rows|inherit)::tests::\w+) \.\.\. ok',log)
+    embedded=sum((tree/'contract/lower/src/theme'/name).read_text().count('#[test]')
+                 for name in ('inherit.rs','rows.rs'))
+    assert len(tests)==embedded and tests==sorted(expected)
     global live_tests, harvested
     harvested=int(re.search(r"test result: ok. (\d+) passed",log)[1])
     live_tests=tests
     return raw.read_text()+''.join(r.split('\t')[1]+'\n' for r in rows)
 
+def snapshot():
+    snapshots=parent.parents[1]/'base/snapshot'
+    newest=max(d for d in snapshots.iterdir() if d.name.isdigit())
+    files={}
+    for name in ['fields','text','checksum','radix','cursor','number','table']:
+        path=parent/'vendor/base'/(name+'.lsrk')
+        raw=path.read_bytes()
+        assert raw==(newest/path.name).read_bytes(),path
+        files[path.name]=hashlib.sha256(raw).hexdigest()
+    print('base snapshot',newest.name,', '.join(files),flush=True)
+    return dict(snapshot=newest.name,files=files)
+
+
 def main():
+    version=run(laser,'--version').strip()
+    commit=re.search(r'git=([a-f0-9]{40})',version)[1]
+    assert commit==initial['pins']['laser']==env.get('K_PIN',commit),version
+    initial['pins']['laser']=commit
+    base=snapshot()
+    print(version,flush=True)
     shutil.copyfile(parent/'types.lsrk',work/'types.lsrk')
     k=source()
     (work/'rows.lsrk').write_text(k)
@@ -62,9 +84,15 @@ def main():
         from bench import bench
         run(laser,'build','rows.lsrk','--release','--lean','--static-lib','librows.a','--emit-abi','abi')
         return bench(run,tree,target,work,here)
+    if sys.argv[1:]==['k']:
+        result=run(laser,'build','rows.lsrk','--release','--lean','--static-lib','librows.a','--emit-abi','abi')
+        print(result,flush=True)
+        require_unchanged(initial,'design rows K only')
+        return
     committed=here/'vectors.jsonl'
     data=oracle()
-    if sys.argv[1:]==['harvest']: committed.write_text(data)
+    (work/'vectors.jsonl').write_text(data)
+    if sys.argv[1:]==['harvest']: print('Fresh Rust records in',work/'vectors.jsonl')
     assert data==committed.read_text(),'Rust results drifted'
     tests=emit(k,data)+'\n'+(here/'negative.lsrk').read_text()
     tests+='\n'+(here/'storage.lsrk').read_text()
@@ -92,13 +120,19 @@ def main():
     counts=integrated(run,work,target,tree)
     from samples import sample
     sweep=sample(root,work,sys.argv[1:]==['sweep'])
-    report=dict(initial,rung3=counts,host=platform.platform(),rustc=run('rustc','--version').strip(),
+    report=dict(initial,laser_version=version,base=base,rung3=counts,host=platform.platform(),rustc=run('rustc','--version').strip(),
         rung1=dict(approved=good,residual=total-good,sha256=digest(k)),
         rung2=dict(oracle_tests=harvested,embedded_tests=live_tests,
                    refused=mutations,kmutate=sweep,suite_sha256=digest(k+tests),
                    vectors=len(data.splitlines()),sha256=digest(data),three_arm=all_tests,wasm=count),
         commands=commands)
     require_unchanged(initial,'design rows')
-    (root/'evidence.json').write_text(json.dumps(report,indent=2)+'\n')
+    encoded=json.dumps(report,indent=2)+'\n'
+    (work/'evidence.json').write_text(encoded)
+    print('Evidence in',work/'evidence.json')
+    # The parent removes this file in its staged group before invoking us.
+    # An existing evidence snapshot is immutable in a checkout or archive.
+    if not (root/'evidence.json').exists():
+        with (root/'evidence.json').open('x') as out: out.write(encoded)
 
 if __name__=='__main__': main()
