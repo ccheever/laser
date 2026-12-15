@@ -18,3 +18,11 @@ The CLI hardcodes 5 million units. A separate public K entry keeps the
 million-byte test intact. oracle/pilot.sh runs the same interpreter with
 2 billion units. Its first harness compared Bool(true) with Int(1),
 then passed after checking the boolean type. No compiler edits.
+
+[observed] After the lane rule change, oracle/record.sh linked the
+pinned Rust library in a separate executable. A scratch test harness
+forwards the unchanged test functions to it, preserving test names in
+the binary stream. Three private probes use source extracted from the
+same pin (MD5, Metal library functions and the Metal digest). The initial
+capture had 1,640 calls from 23 tests and extra cases across 30 operations.
+The GPU workspace needed a single locked Cargo fetch for missing dependencies.
