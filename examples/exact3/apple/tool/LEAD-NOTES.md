@@ -143,6 +143,17 @@ The 189-line seed_patches.rs remains partial at rung 1.
 
 ## diagnostics
 
+At 7ed7c602a the revised process and outcome files joined with all
+four other writers. The graph has 235 files and Lean approved 8,218
+of 13,152 sites. No record change is needed. The label fixtures now
+call all six selection stages including the catalogue and theme.
+The join takes whole base JSON before the smaller projections.
+The launcher preserves Cargo's default SDK. The earlier stock and
+overlay Swift results are in merge-collection-update5.json, including
+the typed registry rerun. The aggregate now reflects the revised notes
+for lib.rs and lib_tests.rs.
+
+
 The 513a16a27 retry passed the label checks. The root checker now
 resolves its group directory before invoking Cargo. With the same
 physical Swift module cache, all 128 macOS tests passed and the linked
