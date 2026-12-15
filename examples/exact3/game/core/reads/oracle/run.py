@@ -1,4 +1,4 @@
-"""Rebuild in scratch. Only evidence is written to the source directory."""
+"""Rebuild in scratch. The checkout remains read-only."""
 from concurrent.futures import ThreadPoolExecutor
 import hashlib
 import json
@@ -9,7 +9,7 @@ import re
 import subprocess
 import sys
 
-from vectors import assemble
+from vectors import assemble, sources
 from receipt import integration, results, transcript
 from mutate import edits
 
@@ -36,27 +36,24 @@ def run(args, rung, cwd=None, log=None):
     return p.stdout
 
 
-def pin(name, default):
-    path = Path(env.get('KPORT', '.')) / (name + '-pin')
-    return path.read_text().strip() if path.exists() else env.get(name.upper() + '_PIN', default)
+def pin(name):
+    keys = ('K_PIN', 'LASER_PIN', 'COMPILER_PIN') if name == 'compiler' else ('EXACT3_PIN',)
+    values = {env[key] for key in keys if env.get(key)}
+    if env.get('KPORT'):
+        path = Path(env['KPORT']) / (name + '-pin')
+        if path.is_file():
+            values.add(path.read_text().strip())
+    if len(values) != 1:
+        raise RuntimeError(f'Missing or inconsistent {name} pins: {values}')
+    return values.pop()
 
 
 def digest(path):
     return hashlib.sha256(Path(path).read_bytes()).hexdigest()
 
 
-def sources():
-    files = [home.parent / 'types.lsrk']
-    world = home.parent / 'world'
-    providers = (world / 'join').read_text().splitlines()
-    files += [world / f for f in providers[:providers.index('staged.lsrk')+1]]
-    files.append(home.parent / 'tree/api.lsrk')
-    files += [home / f for f in (home / 'join').read_text().splitlines()]
-    return '\n'.join(f.read_text() for f in files)
-
-
 def build():
-    Path('reads.lsrk').write_text(sources())
+    Path('reads.lsrk').write_text(sources(home.parent))
     lean = {}
     for arch in ['native64', 'wasm32']:
         target = '--target=' + arch
@@ -74,12 +71,13 @@ def clock():
     game = Path(env['RUST_TREE']) / 'game'
     artifacts = run(['cargo', 'build', '--offline', '--locked', '--release', '-p', 'exact-game-core', '--message-format=json'], 2, game)
     libs = sorted({f'-Ldependency={Path(f).parent}' for row in artifacts.splitlines() for f in json.loads(row).get('filenames', [])})
-    release = Path(env['CARGO_TARGET_DIR']) / 'release'
+    core, = [f for row in artifacts.splitlines() for f in json.loads(row).get('filenames', [])
+             if Path(f).name.startswith('libexact_game_core') and f.endswith('.rlib')]
     Path('clock.rs').write_text((game / 'core/tests/before.rs').read_text() + '\n' +
                                 (home / 'oracle/clock.rs').read_text())
     env['CARGO_PKG_NAME'] = 'exact-game-core'
     rustc = ['rustc', '--edition=2021', '-O', '-Coverflow-checks=yes', '-Ccodegen-units=1',
-             '-Adead_code', '--extern', f'exact_game_core={release}/libexact_game_core.rlib',
+             '-Adead_code', '--extern', f'exact_game_core={core}',
              *libs, str(Path.cwd() / 'clock.rs')]
     run(rustc + ['-o', str(Path.cwd() / 'reference')], 2, game)
     vectors = run(['./reference'], 2, log='clock.txt')
@@ -90,17 +88,24 @@ def clock():
     del env['CARGO_PKG_NAME']
     if mode == 'bench':
         print('before,420000 calls per arm\nround,rust_ns,k_ns,count', flush=True)
-        run(['/usr/bin/time', '-f', 'peak_rss_kib=%M', './paired', 'bench'], 2)
+        with subprocess.Popen(['./paired', 'bench'], stdout=subprocess.DEVNULL) as child:
+            _, status, usage = os.wait4(child.pid, 0)
+            child.returncode = os.waitstatus_to_exitcode(status)
+            if child.returncode:
+                raise SystemExit(child.returncode)
+        rss = usage.ru_maxrss
+        print('peak_rss_kib=' + str(rss // 1024 if sys.platform == 'darwin' else rss))
         sys.exit()
     assert vectors == (home / 'oracle/clock.txt').read_text()
     return vectors.splitlines()
 
 
 def replay(rows):
-    assemble(sources(), rows)
+    program = assemble(sources(home.parent), rows)
     result = run([laser, 'test', 'tests.lsrk', '--target=native64'], 2, log='tests.log')
     count, total = re.search(r'(\d+)/(\d+) passed', result).groups()
-    assert count == total and int(count) >= 35
+    expected = len(re.findall(r'^pub fn test_', program, re.M))
+    assert int(count) == int(total) == expected and expected > 0
     print(result, flush=True)
     run([laser, 'build', 'driver.lsrk', '--target=wasm32', '--release', '--lean',
          '-o', 'driver.wasm'], 2, log='driver.log')
@@ -111,7 +116,8 @@ def replay(rows):
     assert rejected == list(edits)
     print(f'{len(rejected)} mutations rejected', flush=True)
     return dict(clock_vectors=len(rows), clock_sha256=digest('clock.txt'), tests=int(count),
-                snapshots=len(Path('trace.txt').read_text().splitlines()), batches=11,
+                snapshots=len(Path('trace.txt').read_text().splitlines()), batches=len(list(Path('.').glob('batch*.bin'))),
+                boundary_sha256=digest('boundary.txt'),
                 snapshots_sha256=digest('trace.txt'), cases_sha256=digest('stock.txt'),
                 arms=['native-O3', 'ASan/UBSan forced checks', 'Pilot', 'wasm32 replay'],
                 mutations_rejected=len(rejected), refused=rejected)
@@ -126,13 +132,15 @@ def harvest():
     ])
     assert results('stock-lib') == {'passed': 9, 'ignored': 0}
     assert results('stock-suite') == {'passed': 16, 'ignored': 2}
+    assert Path('boundary.txt').read_bytes() == (home/'oracle/boundary.txt').read_bytes()
     assert Path('trace.txt').read_bytes() == (home/'oracle/trace.txt').read_bytes()
     text = transcript('stock-lib.log', 'stock-suite.log')
     Path('stock.txt').write_text(text)
     assert text == (home/'oracle/cases.txt').read_text()
 
 
-compiler = pin('compiler', digest(laser))
+compiler = pin('compiler')
+binary = digest(laser)
 lean = build()
 if mode == 'build':
     sys.exit()
@@ -146,13 +154,14 @@ with ThreadPoolExecutor(max_workers=1) as pool:
     data = replay(clock_rows)
     adapter.result()
 integrated = integration()
-assert compiler == pin('compiler', digest(laser))
+assert compiler == pin('compiler') and binary == digest(laser)
 evidence = dict(group='reads', compiler_pin=compiler,
-                exact3_pin=pin('exact3', 'fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f'),
+                exact3_pin=pin('exact3'), compiler_sha256=binary,
                 host=[platform.system(), platform.release(), platform.machine(), subprocess.check_output(
-                    ['rustc', '-V'], cwd=Path(env['RUST_TREE']) / 'game', text=True).strip()],
+                    ['rustc', '--version'], cwd=Path(env['RUST_TREE']) / 'game', text=True).strip()],
                 library_sha256=digest('reads.lsrk'),
                 rungs={'1': dict(**lean, commands=commands['1']), '2': dict(**data, commands=commands['2']),
                        '3': integrated})
-(home / 'evidence.json').write_text(json.dumps(evidence, indent=2) + '\n')
+Path('evidence.json').write_text(json.dumps(evidence, indent=2) + '\n')
 print(integrated)
+print('Evidence in', Path.cwd()/'evidence.json')
