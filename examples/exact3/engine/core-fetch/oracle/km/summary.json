@@ -1,15 +1,16 @@
 {
   "command": "oracle/mutate.sh",
   "seed": 1,
+  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
   "files": {
     "bound.lsrk": {
-      "sha256": "d9f493b0dbb938631f0ed49105ca0910014a2a53cacbe97a29b30ac88a69145f",
+      "sha256": "f4fae0752d2051d7c67a20dc560ac2b3f3746001f75ec930ff2a2119987e86c1",
       "sampled": 40,
       "refused": 37,
       "equivalent": 3
     },
     "failure.lsrk": {
-      "sha256": "f2172bb4718bb4344b718214d57c48ce12d7ba9a98998e2b32ae2631ba7a9fdc",
+      "sha256": "8c7159bbc1a5bc994a8e3ad5ab98c7dc908ef3a6f666912956eb590e9c080351",
       "sampled": 40,
       "refused": 40,
       "equivalent": 0
@@ -35,8 +36,8 @@
     "listed.lsrk": {
       "sha256": "755421977ebea3b9aa9c2fa5555e3140ee188ec8e2a1a962394058622a63e972",
       "sampled": 40,
-      "refused": 38,
-      "equivalent": 2
+      "refused": 39,
+      "equivalent": 1
     },
     "paged.lsrk": {
       "sha256": "089b55222f8ac5bb0022035262ab9d27615b37211464efe503f7d9a1d2196e5f",
@@ -70,6 +71,6 @@
     }
   },
   "sampled": 440,
-  "refused": 431,
-  "equivalent": 9
+  "refused": 432,
+  "equivalent": 8
 }
