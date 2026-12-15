@@ -5,7 +5,7 @@ import platform
 import sys
 
 here = Path.cwd()
-sys.path.insert(0,str(here.parent/"oracle"))
+sys.path.insert(1,str(here.parent/"oracle"))
 from run import LASER, RUST, SOURCES, build, join, run, rust, verify
 from groups import production, names
 
@@ -23,9 +23,19 @@ src.write_text(prod)
 for target in ("native64","wasm32"):
     e.setdefault("rung1",{})[target] = verify(src,target)
 e["rung1"]["commands"]=["laser verify scene.lsrk --target={native64,wasm32} --lean --json"]
+from compile import library
+bindings=library(src,out,build,run,RUST)
 if sys.argv[1:]==["build"]:
     sys.exit(0)
+from integrate import integrate
+if sys.argv[1:]==["adapter"]:
+    integrate(out,bindings,True)
+    sys.exit(0)
 flags=rust()
+if sys.argv[1:]==["bench"]:
+    from bench import bench
+    bench(out,bindings,run,RUST,flags)
+    sys.exit(0)
 trace=out/"trace.rs"
 trace.write_text((RUST/"layout/api/tests/interim.rs").read_text().replace("#[test]","").replace("ConstraintSpace::root(","observe(")+Path("oracle/root.rs").read_text())
 run("rustc",*flags,trace,"-o",out/"trace",cwd=RUST)
