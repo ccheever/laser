@@ -71,7 +71,8 @@ def tests(data):
 def portable(data):
     # Scalar projection of the same launches and modal requests. There
     # is no arena in the standalone wasm module.
-    source = Path("clock.lsrk").read_text() + Path("turns.lsrk").read_text()
+    source = ('from "clock.lsrk" import cp_session_launchable, cp_session_mount\n'
+              'from "turns.lsrk" import cp_session_bounds\n')
     lines = ["pub fn test_cp_portable() -> bool:", "\tfacets no_gc, fuel",
              "\tvar msg: FixedArray[u64,10]=fixed_new()"]
     mounted = {}

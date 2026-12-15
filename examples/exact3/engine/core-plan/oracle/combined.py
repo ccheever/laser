@@ -63,6 +63,17 @@ def sources(group):
             yield path
 
 
+def provider(path, names):
+    """Use whole declarations from the pinned vendor, including private helpers."""
+    source = Path("vendor", path + ".lsrk")
+    blocks = re.split(r"(?=^(?:pub )?(?:const|record|fn) )", source.read_text(), flags=re.M)
+    selected = []
+    for name in names.split():
+        block, = [b for b in blocks if re.match(r"(?:pub )?(?:const|record|fn) " + name + r"\b", b)]
+        selected.append(block.replace("@export_abi\n", ""))
+    return str(source), "\n".join(selected)
+
+
 def joined(landed):
     # The index join supplies types once plus the base UTF-8 functions.
     fragments = [("index", join())]
@@ -75,6 +86,15 @@ def joined(landed):
                     "num/records", "num/writer", "num/date"):
             path = Path("vendor", rel + ".lsrk")
             fragments.append((str(path), path.read_text()))
+    if "display" in landed:
+        fragments.extend([
+            provider("base/004/radix", "base_hex_digit base_padded"),
+            provider("plan/code/layout", "PLAN_CODE_LAYOUT"),
+        ])
+    if "links" in landed:
+        fragments.append(provider("base/004/fields", "base_Decimal base_Width"))
+        path = Path("vendor/base/004/number.lsrk")
+        fragments.append((str(path), path.read_text().split("@export_abi")[0].split("\n", 1)[1]))
     if {"native", "links", "display"}.intersection(landed):
         path = Path("vendor/base/004/text.lsrk")
         text = path.read_text()
@@ -88,6 +108,16 @@ def joined(landed):
             text = path.read_text()
             if path.name == "types.lsrk" and text == Path("types.lsrk").read_text():
                 continue
+            if str(path) == "native/vendor/join0.lsrk" and "sites" in landed:
+                # These projections use the same schema. Remove only
+                # declarations that match the other provider verbatim.
+                peer = Path("sites/vendor/schema/selected.lsrk").read_text()
+                for symbol in ("SC_NONE", "sc_flag"):
+                    pattern = rf"^(?:fn|const) {symbol}\b[^\n]*(?:\n\t[^\n]*)*"
+                    prior, = re.findall(pattern, peer, re.M)
+                    if text.count(prior + "\n") != 1:
+                        raise ValueError(f"{path}: schema disagrees on {symbol}")
+                    text = text.replace(prior + "\n", "")
             lines = []
             for line in text.splitlines():
                 match = re.fullmatch(r'from "[^"]+" import ([\w, ]+)', line)
@@ -195,6 +225,10 @@ def build(records, work, landed):
     execute(records, "types", [LASER, "build", "client.lsrk", "--release", "--lean",
             "--emit-abi", "abi", "--static-lib", "abi/libschema.a"], probe, **counts)
     execute(records, "imports", [LASER, "test", "client.lsrk"], probe, **counts)
+    execute(records, "types_wasm", [LASER, "build", "client.lsrk", "--release", "--lean",
+            "--target=wasm32", "-o", "schema.wasm"], probe, **counts)
+    shutil.copyfile("oracle/wasm.js", probe / "wasm.js")
+    execute(records, "imports_wasm", ["node", "wasm.js", "schema.wasm", "test_cp_imports"], probe, **counts)
     body, owners, spans = joined(landed)
     (work / "joined.lsrk").write_text(body)
     (work / "sources.json").write_text(json.dumps(spans, indent=2))

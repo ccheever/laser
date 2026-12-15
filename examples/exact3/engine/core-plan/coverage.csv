@@ -1,13 +1,13 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-engine/core-plan/build.rs,390,build,untouched,0,,
+engine/core-plan/build.rs,390,build,partial,1,catalogue/schema.lsrk;catalogue/build.lsrk;catalogue/features.lsrk,Pinned schema and selectors
 engine/core-plan/src/admission_support.rs,91,src,untouched,0,,admission
-engine/core-plan/src/baked.rs,382,src,untouched,0,,paint
-engine/core-plan/src/catalog.rs,46,src,partial,1,catalogue/catalog.lsrk,Host and viewport only
+engine/core-plan/src/baked.rs,382,src,partial,0,paint/baked.lsrk,typed and clear table from binding facts; linked parsing external
+engine/core-plan/src/catalog.rs,46,src,partial,1,catalogue/catalog.lsrk;catalogue/text.lsrk,Host and sorted id search
 engine/core-plan/src/code.rs,1000,src,complete,2,bytecode/scan.lsrk;bytecode/flow.lsrk;bytecode/tables.lsrk;bytecode/clipboard.lsrk;bytecode/orders.lsrk;bytecode/branch.lsrk;bytecode/domains.lsrk;bytecode/choices.lsrk;bytecode/dispatch.lsrk,K owns scans domains clipboard and order within borrowed Plan storage. Pinned census blocks rung 3
-engine/core-plan/src/columns.rs,300,src,partial,2,links/catalogue.lsrk;links/columns.lsrk,K owns lookup scan publication admission order flags and state. Core owns staged storage. Rust binds callbacks and applies map changes.
+engine/core-plan/src/columns.rs,300,src,partial,2,links/catalogue.lsrk;links/columns.lsrk,K owns link dispatch lookup CpLower scan write protocol admission flags and state. Core and admission own the borrowed stores. Pending final audit.
 engine/core-plan/src/columns_tests.rs,85,test,replayed,2,links/oracle/probes.rs;links/oracle/vectors.tsv,Both Contract cases replay all nine mounted property sets.
 engine/core-plan/src/computed.rs,898,src,untouched,0,,styles
-engine/core-plan/src/display_scope.rs,441,src,complete,1,display/frames.lsrk;display/scope.lsrk,Scope work loan and frame guards
+engine/core-plan/src/display_scope.rs,441,src,complete,2,display/common.lsrk;display/frames.lsrk;display/scope.lsrk;display/entry.lsrk,Frame paths and readiness over borrowed plan facts. Stock census blocks integration.
 engine/core-plan/src/field.rs,153,src,untouched,0,,styles
 engine/core-plan/src/inspection.rs,1460,src,untouched,0,,admission
 engine/core-plan/src/lib.rs,468,src,untouched,0,,admission
@@ -18,18 +18,18 @@ engine/core-plan/src/lists/index/geometry.rs,1177,src,partial,2,index/units.lsrk
 engine/core-plan/src/lists/index/sum_tree.rs,371,src,partial,2,index/units.lsrk;index/storage.lsrk;index/geometry.lsrk;index/membership.lsrk;index/updates.lsrk;index/preview.lsrk;index/splice.lsrk,"K owns sums, epoch minima, sparse preview loans, positive ranges and per-call visits. No cumulative visit lifetime or allocator equivalence."
 engine/core-plan/src/lists/index/work.rs,91,src,partial,2,index/storage.lsrk;index/dispatch.lsrk;index/geometry.lsrk,K counts logical work. Rust aggregates per thread. Armed and committed copy charges verified. Slice accounting remains partial.
 engine/core-plan/src/lists/margin.rs,51,src,untouched,0,,lists
-engine/core-plan/src/live_time.rs,558,src,partial,0,clocks/format.lsrk,Formatting. Full harness pending.
-engine/core-plan/src/motion.rs,105,src,untouched,0,,paint
-engine/core-plan/src/native_tables.rs,798,src,partial,1,native/words.lsrk,Settings and popover predicates. Isolated Rust replay.
-engine/core-plan/src/paint.rs,1341,src,untouched,0,,paint
+engine/core-plan/src/live_time.rs,558,src,partial,0,clocks/format.lsrk;clocks/live_time.lsrk,Staged snapshot and effects under test.
+engine/core-plan/src/motion.rs,105,src,complete,2,paint/motion.lsrk,press predicates and retained animation lists
+engine/core-plan/src/native_tables.rs,798,src,partial,1,native/words.lsrk;native/tables.lsrk;native/targets.lsrk;native/admit.lsrk;native/readers.lsrk;native/scroll.lsrk,Staged readers and domain checks. Scene insertion and property projection outside K.
+engine/core-plan/src/paint.rs,1341,src,partial,0,paint/paint.lsrk;paint/rows.lsrk,constructors and table projection from supplied plan facts
 engine/core-plan/src/paint_field.rs,142,src,complete,2,paint/paint_field.lsrk,40 names plus open scalar classification
-engine/core-plan/src/panels.rs,60,src,untouched,0,,sites
-engine/core-plan/src/presentation.rs,524,src,untouched,0,,Interface only
+engine/core-plan/src/panels.rs,60,src,complete,1,sites/panels.lsrk;sites/facts.lsrk;sites/query.lsrk,all bindings and nearest navigation key
+engine/core-plan/src/presentation.rs,524,src,partial,1,native/presentation.lsrk;native/nodes.lsrk;native/tables.lsrk,Timing and resolution on projected facts. Integration pending.
 engine/core-plan/src/queries.rs,209,src,complete,2,bytecode/queries.lsrk;bytecode/dispatch.lsrk,K owns command batches source filters scheduling and resource reads. Pinned census blocks rung 3
-engine/core-plan/src/regions.rs,242,src,partial,2,links/regions.lsrk,K owns membership and binding and shape selection. Template creation and field materialization still run via Rust.
-engine/core-plan/src/rows.rs,130,src,untouched,0,,
-engine/core-plan/src/shadows.rs,44,src,untouched,0,,paint
-engine/core-plan/src/sites.rs,812,src,partial,1,sites/clock.lsrk,clock_minutes only
+engine/core-plan/src/regions.rs,242,src,partial,2,links/regions.lsrk,K owns membership shape and tagged field construction. Rust binds const callbacks and the external template.
+engine/core-plan/src/rows.rs,130,src,partial,1,catalogue/rows.lsrk,Dispatch and sources awaiting replay
+engine/core-plan/src/shadows.rs,44,src,complete,2,paint/shadows.lsrk,retained ordered layers and reader slots
+engine/core-plan/src/sites.rs,812,src,partial,1,sites/clock.lsrk;sites/facts.lsrk;sites/sites.lsrk;sites/overflow.lsrk;sites/query.lsrk,link completions pending integration
 engine/core-plan/src/state.rs,1458,src,partial,2,session/clock.lsrk;session/state.lsrk;session/queues.lsrk;session/commands.lsrk;session/journal.lsrk;session/frames.lsrk;session/dispatch.lsrk;session/owner.lsrk,"Clock, attachments, close, geometry lookup, per-commit line deduplication, queue order and stable named, arity and predicate drains in K. Graph and arbitrary Value payloads remain Rust."
 engine/core-plan/src/state/actions.rs,118,src,partial,2,session/actions.lsrk;session/settlement.lsrk;session/dispatch.lsrk;session/owner.lsrk,"Id, arity, numeric arguments and numeric roots with arithmetic, branches, locals and ordered intents. Mixed values, calls and hooks remain Rust."
 engine/core-plan/src/state/append.rs,128,src,untouched,0,,rows
@@ -71,22 +71,22 @@ engine/core-plan/src/state/settings_tests.rs,90,test,untouched,0,,session_cases
 engine/core-plan/src/state/settlement.rs,969,src,partial,2,session/settlement.lsrk;session/journal.lsrk;session/dispatch.lsrk;session/owner.lsrk,"Pending direct numeric writes, last-write fold, changed ids, a candidate numeric derive and journal batch reservation. Core turn, readers, effects, replies and layout remain Rust."
 engine/core-plan/src/state/splits.rs,536,src,untouched,0,,styles
 engine/core-plan/src/state/terminal_reload.rs,346,src,untouched,0,,data
-engine/core-plan/src/state/timers.rs,515,src,partial,1,clocks/timers.lsrk,Frame only. Isolated private Rust function replay.
+engine/core-plan/src/state/timers.rs,515,src,partial,1,clocks/timers.lsrk,Timer transitions under test.
 engine/core-plan/src/state/turns.rs,603,src,partial,2,session/turns.lsrk;session/dispatch.lsrk;session/owner.lsrk,"Modal bounds conversion and change decision. Split styles, layout and host facts remain Rust."
 engine/core-plan/src/state_work_tests.rs,1379,test,untouched,0,,session_cases
-engine/core-plan/src/style_selection.rs,841,src,partial,1,display/selection.lsrk;display/styles.lsrk;display/grid.lsrk;display/blocks.lsrk;display/offsets.lsrk;display/position.lsrk,Testing linked reply projections
-engine/core-plan/src/support.rs,138,src,untouched,0,,
+engine/core-plan/src/style_selection.rs,841,src,complete,2,display/common.lsrk;display/frames.lsrk;display/selection.lsrk;display/styles.lsrk;display/grid.lsrk;display/blocks.lsrk;display/offsets.lsrk;display/position.lsrk;display/entry.lsrk,Selection and layout proofs consume linked provider replies. Stock census blocks integration.
+engine/core-plan/src/support.rs,138,src,partial,1,catalogue/support.lsrk;catalogue/build.lsrk,Lookup and lowerings
 engine/core-plan/src/tabs.rs,1346,src,untouched,0,,tabs
 engine/core-plan/src/tabs/windows.rs,120,src,untouched,0,,tabs
 engine/core-plan/src/tabs_tests.rs,1043,test,untouched,0,,tabs
-engine/core-plan/src/tags.rs,224,src,untouched,0,,sites
-engine/core-plan/src/terminal.rs,56,src,untouched,0,,
+engine/core-plan/src/tags.rs,224,src,partial,1,sites/tags.lsrk;sites/facts.lsrk;sites/query.lsrk,inspection and mount requests pending integration
+engine/core-plan/src/terminal.rs,56,src,partial,1,catalogue/terminal.lsrk,Projection awaiting replay
 engine/core-plan/src/tests.rs,1072,test,untouched,0,,region_cases
 engine/core-plan/src/theme.rs,389,src,untouched,0,,styles
-engine/core-plan/src/tier2.rs,168,src,complete,2,display/common.lsrk;display/tier2.lsrk;display/promotions.lsrk;display/diagnostic.lsrk,Ordered plan scan and diagnostic
+engine/core-plan/src/tier2.rs,168,src,complete,2,display/common.lsrk;display/tier2.lsrk;display/promotions.lsrk;display/diagnostic.lsrk;display/entry.lsrk,Carried styles and ordered promotions with diagnostics. Stock census blocks integration.
 engine/core-plan/src/translate.rs,501,src,untouched,0,,styles
-engine/core-plan/src/visibility.rs,68,src,untouched,0,,sites
-engine/core-plan/src/vocab.rs,59,src,untouched,0,,
+engine/core-plan/src/visibility.rs,68,src,complete,1,sites/visibility.lsrk;sites/facts.lsrk;sites/query.lsrk,hidden labels and census keys
+engine/core-plan/src/vocab.rs,59,src,complete,1,catalogue/vocab.lsrk,Schema reexports belong to provider
 engine/core-plan/tests/census.rs,372,test,untouched,0,,admission
 engine/core-plan/tests/census/audit.rs,129,test,untouched,0,,admission
 engine/core-plan/tests/container_link.rs,265,test,untouched,0,,admission
