@@ -20,7 +20,7 @@ def run(*args,cwd=work,reject=False,binary=False,record=None):
     p=subprocess.run(args,cwd=cwd,stdout=subprocess.PIPE,stderr=subprocess.PIPE)
     if '--owner' in args and p.returncode==0:
         note=(p.stdout+p.stderr).decode()
-        section['limited_build' if 'limited.lsrk' in args else 'owner_build']=note.replace(str(work),'$TMPDIR').strip()
+        section[{'store':'owner_build','limited':'limited_build','row_limit':'row_limit_build'}[args[-1]]]=note.replace(str(work),'$TMPDIR').strip()
     if bool(p.returncode)!=reject:
         (work/"failure.log").write_bytes(p.stderr+p.stdout)
         print(p.stderr.decode()[-4000:],p.stdout[:2000].decode(errors='replace'))
@@ -85,7 +85,7 @@ if sys.argv[1:]==['reading']:
     sys.exit()
 from owner import probe
 probe(run,root,work,laser)
-section['owner_probes']=2
+section['owner_probes']=sum(cmd.startswith(('./owner_test','./limited_test')) for cmd in section['commands'])
 if sys.argv[1:]==['integration']:
     from integrate import integrated
     section=report['rung3']={}
@@ -151,8 +151,16 @@ def replay(source,bad=False):
     if bad: return verdict['failed']>0
     else:
         assert verdict['ok'] and verdict['passed'] and len(verdict['arms'])==3
-        section.update(tests=verdict['passed'],arms=verdict['arms'])
+        assert verdict['test_report_version']==2 and verdict['entry_errors']==0
+        entry,=verdict['entries']
+        assert entry['path']=='test.lsrk' and entry['status']=='complete'
+        assert len(entry['tests'])==verdict['passed'] and all(t['status']=='passed' for t in entry['tests'])
+        section.update(tests=verdict['passed'],arms=verdict['arms'],native_tests=[t['name'] for t in entry['tests']])
 run('clang','-std=c11','-ffp-contract=off','-O3','-c','native/fx.c','-o','fx.o')
+compile_rs('float_edges','-C',f'link-arg={work}/fx.o','-C',f'link-arg={work}/owner_probe.o')
+accepted,refused,reach=map(int,run('./float_edges').split())
+assert min(accepted,refused,reach)>0
+section['float_edges']=dict(accepted=accepted,refused=refused,reach_axes=reach)
 compile_rs('declarations','-C',f'link-arg={work}/fx.o')
 words,payload,axes=map(int,run('./declarations').split())
 assert (words,payload,axes)==(7,192,3)
@@ -182,6 +190,7 @@ names=re.findall(r'pub fn (test_fx_\w+)\(',tests)
 run(laser,'build','mut.lsrk','--lean','--release','--target=wasm32','-o','mut.wasm')
 answers=run('node',root/'oracle/mutate.mjs',*names).splitlines()
 assert answers==['true']*len(names),list(zip(names,answers))
+assert sorted(names)==sorted(section['native_tests'])
 section['wasm']=names
 print('validated',names,values,flush=True)
 if sys.argv[1:]==['dev']: sys.exit()
