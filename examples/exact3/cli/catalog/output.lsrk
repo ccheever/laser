@@ -1,0 +1,113 @@
+// Find a top-level member. The two immutable sources have plain keys.
+// The user-supplied result is canonicalized before key comparisons, so
+// duplicate and escaped keys already have serde_json::Value semantics.
+// A successful result packs the value's start and exclusive end.
+fn xcli_co_find(s, key: Slice[u8]) -> u64:
+	facets fuel
+	var state: FixedArray[u32, 135]=fixed_new()
+	var active=false
+	var start: u32=0
+	while true:
+		let event=base_pull(s:, edit state: state.as_mut_slice())
+		if event==0 or event>=16: break
+		if active:
+			if start==0: start=state[3]
+			if state[1]==1: return (as_u64(start)<<32)|as_u64(state[4])
+		else if event==5 and state[1]==1:
+			let n=state[4]-state[3]-2
+			if n==key.len and s.eq_at(state[3]+1,key): active=true
+	return 0
+
+fn xcli_co_child(s: Slice[u8], parent: u64, key: Slice[u8]) -> u64:
+	facets fuel
+	if parent==0: return 0
+	let start=as_u32(parent>>32)
+	let pair=xcli_co_find(s: s.tail(start).take(as_u32(parent)-start), key:)
+	if pair==0: return 0
+	return pair+(as_u64(start)<<32)+as_u64(start)
+
+fn xcli_co_collision(record, own: Slice[u8]) -> bool:
+	facets fuel
+	var state: FixedArray[u32, 135]=fixed_new()
+	while true:
+		let event=base_pull(s: own, edit state: state.as_mut_slice())
+		if event==0: break
+		if event>=16: return true
+		if event==5 and state[1]==1:
+			let n=state[4]-state[3]-2
+			if xcli_co_find(s: record, key: own.tail(state[3]+1).take(n))!=0: return true
+	return false
+
+// Copy the object through its last member. Later overrides are resolved
+// by base_json after the full document has been assembled.
+fn xcli_co_members(s: Slice[u8], pair: u64, open: bool, edit d: Slice[u8], edit p: u32) -> unit:
+	let a=as_u32(pair>>32)+1
+	let end=as_u32(pair)-1
+	if open: xcli_p_b(edit d:, edit p:, s: b"{")
+	if a<end:
+		xcli_p_b(edit d:, edit p:, s: s.tail(a).take(end-a))
+		xcli_p_b(edit d:, edit p:, s: b",")
+
+fn xcli_co_result(s: Slice[u8], defs: u64, edit d: Slice[u8], edit p: u32) -> unit:
+	if defs==0:
+		xcli_p_b(edit d:, edit p:, s:)
+		return
+	// The canonical key and colon are eight bytes. Drop exactly one
+	// separator if siblings precede or follow the removed member.
+	var a=as_u32(defs>>32)-8
+	var end=as_u32(defs)
+	if end<s.len and s[end]==44: end+=1
+	else if a>1: a-=1
+	xcli_p_b(edit d:, edit p:, s: s.take(a))
+	xcli_p_b(edit d:, edit p:, s: s.tail(end))
+
+fn xcli_co_join(g: Slice[u8], op: XcliOp, s: Slice[u8], edit d: Slice[u8]) -> i64:
+	facets fuel
+	let root=as_u64(XCLI_ENVELOPE.len-1)
+	let props=xcli_co_find(s: XCLI_ENVELOPE, key: b"properties")
+	let receipt=xcli_co_child(s: XCLI_ENVELOPE, parent: props, key: b"receipt")
+	let fields=xcli_co_child(s: XCLI_ENVELOPE, parent: receipt, key: b"properties")
+	let record=xcli_co_find(s: DG_SCHEMA, key: b"$defs")
+	if record==0 or props==0 or receipt==0 or fields==0: return -5
+	let defs=xcli_co_find(s:, key: b"$defs")
+	var p: u32=0
+	xcli_co_members(s: XCLI_ENVELOPE, pair: root, open: true, edit d:, edit p:)
+	xcli_p_b(edit d:, edit p:, s: b"\x22$defs\x22:")
+	xcli_co_members(s: DG_SCHEMA, pair: record, open: true, edit d:, edit p:)
+	if defs!=0 and s[as_u32(defs>>32)]==123:
+		let a=as_u32(record>>32)
+		let b=as_u32(defs>>32)
+		if xcli_co_collision(record: DG_SCHEMA.tail(a).take(as_u32(record)-a), own: s.tail(b).take(as_u32(defs)-b)): return -3
+		xcli_co_members(s:, pair: defs, open: false, edit d:, edit p:)
+	xcli_p_b(edit d:, edit p:, s: b"\x22input\x22:")
+	if not xcli_ci_input(g:, op:, root: false, edit d:, edit p:): return -1
+	xcli_p_b(edit d:, edit p:, s: b"},\x22title\x22:")
+	if not xcli_ci_title(g:, ref: op.verb, output: true, edit d:, edit p:): return -1
+	xcli_p_b(edit d:, edit p:, s: b",\x22properties\x22:")
+	xcli_co_members(s: XCLI_ENVELOPE, pair: props, open: true, edit d:, edit p:)
+	xcli_p_b(edit d:, edit p:, s: b"\x22verb\x22:{\x22const\x22:")
+	if not xcli_ci_q(g:, ref: op.verb, edit d:, edit p:): return -1
+	xcli_p_b(edit d:, edit p:, s: b"},\x22result\x22:{\x22anyOf\x22:[{\x22type\x22:\x22null\x22},")
+	xcli_co_result(s:, defs:, edit d:, edit p:)
+	if op.refused!=0:
+		let length=g.read_u32_le(op.refused)
+		if not base_accept(s: g.tail(op.refused+4).take(length)): return -4
+		xcli_p_b(edit d:, edit p:, s: b",")
+		xcli_p_r(edit d:, edit p:, g:, ref: op.refused)
+	xcli_p_b(edit d:, edit p:, s: b"]},\x22receipt\x22:")
+	xcli_co_members(s: XCLI_ENVELOPE, pair: receipt, open: true, edit d:, edit p:)
+	xcli_p_b(edit d:, edit p:, s: b"\x22properties\x22:")
+	xcli_co_members(s: XCLI_ENVELOPE, pair: fields, open: true, edit d:, edit p:)
+	xcli_p_b(edit d:, edit p:, s: b"\x22input\x22:{\x22anyOf\x22:[{\x22type\x22:\x22null\x22},{\x22$ref\x22:\x22#/$defs/input\x22}]}}}}}")
+	if p>d.len: return -1
+	return as_i64(p)
+
+@export_abi
+pub fn xcli_output(g: Slice[u8], row: u32, edit tape: Slice[u32], edit result: Slice[u8], edit doc: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	let op=xcli_op(data: g, row:)
+	let n=base_json(s: g.tail(op.output+4).take(g.read_u32_le(op.output)), edit tape:, edit dst: result)
+	if n<0: return n
+	let used=xcli_co_join(g:, op:, s: result.take(as_u32(n)), edit d: doc)
+	if used<0: return used
+	return base_json(s: doc.take(as_u32(used)), edit tape:, edit dst:)

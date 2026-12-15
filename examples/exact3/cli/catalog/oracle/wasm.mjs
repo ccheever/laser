@@ -60,4 +60,66 @@ for(const item of read('cases.jsonl').toString().trim().split('\n')){
     }
     assert.deepEqual(mem.subarray(start(6),start(6)+expected.length),Buffer.from(expected))
 }
+const table=mem.readUInt32LE(start(0)+4)
+const rowAt=i=>mem.readUInt32LE(start(0)+table+4+i*4)
+for(const name of ['input','output']){
+    const cases=read(name+'.jsonl').toString().trimEnd().split('\n')
+    assert.equal(cases.length,verbs)
+    for(const [i,expected] of cases.entries()){
+        const row=rowAt(i)
+        const p=[g,row]
+        if(name==='output') p.push(slice(1,32768),slice(2,16384),slice(3,32768))
+        const want=Buffer.from(expected)
+        const size=invoke(name,...p,slice(6,16384))
+        if(size!==want.length || !mem.subarray(start(6),start(6)+size).equals(want)){
+            if(size>0){
+                const actual=mem.subarray(start(6),start(6)+size)
+                let at=0
+                while(at<size&&actual[at]===want[at])at++
+                console.error('diff',at,actual.subarray(Math.max(0,at-20),at+70).toString(),want.subarray(Math.max(0,at-20),at+70).toString())
+            }
+            assert.fail('schema '+name+' '+i+' got '+size+' expected '+want.length)
+        }
+        for(const n of [0,want.length-1]) assert.equal(invoke(name,...p,slice(6,n)),-1)
+    }
+}
+// Project alternate typed row schemas without changing the shared table.
+const original=read('../../oracle/grammar.bin')
+const firstRow=rowAt(0)
+const override=(output,refused)=>{
+    const raw=Buffer.concat([original,Buffer.alloc(1024)])
+    let at=original.length
+    for(const [slot,t] of [[56,output],[60,refused]]){
+        raw.writeUInt32LE(t===null?0:at,firstRow+slot)
+        if(t===null)continue
+        const bytes=Buffer.from(t)
+        raw.writeUInt32LE(bytes.length,at)
+        bytes.copy(raw,at+4)
+        at+=4+bytes.length
+    }
+    return loan(0,raw.subarray(0,at))
+}
+const generate=(output,refused=null,tape=32768,result=16384,doc=32768)=>
+    invoke('output',override(output,refused),firstRow,slice(1,tape),slice(2,result),slice(3,doc),slice(6,16384))
+assert.equal(generate('{'),-2)
+assert.equal(generate('{}','['),-4)
+assert.equal(generate('{"$defs":{"record":{}}}'),-3)
+assert.equal(generate('{"$defs":{"range":{}}}'),-3)
+assert.equal(generate('{"$defs":{"fix":{}}}'),-3)
+assert.equal(generate('{}',null,0),-1)
+assert.equal(generate('{}',null,32768,1),-1)
+assert.equal(generate('{}',null,32768,4,0),-1)
+for(const [s,want] of [
+    ['false',false],['null',null],['[1]',[1]],['{"$defs":3}',{}],
+    ['{"$defs":{},"x":2}',{x:2}],['{"$comment":0,"$defs":{}}',{$comment:0}],
+    ['{"$defs":{},"a":3,"a":4}',{a:4}],
+    ['{"$defs":{"input":false,"custom":true}}',{}]
+]){
+    const size=generate(s)
+    assert(size>0,s)
+    const schema=JSON.parse(mem.subarray(start(6),start(6)+size))
+    assert.deepEqual(schema.properties.result.anyOf,[{type:"null"},want])
+    assert.equal(schema.$defs.input.type,"object")
+    if(s.includes('custom'))assert.equal(schema.$defs.custom,true)
+}
 console.log(calls)

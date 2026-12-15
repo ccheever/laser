@@ -1,2 +1,6 @@
 version.lsrk
 help.lsrk
+input.lsrk
+vendor/diag/data.lsrk
+envelope.lsrk
+output.lsrk

@@ -36,3 +36,26 @@ three help buffers are plausible costs. Timings include all three.
 A direct typed result for use by the final K renderer would avoid the
 Rust conversion. That requires its own ownership and error checks.
 No new language construct is needed for these two functions.
+
+## Schemas
+
+[observed] The K parser uses base 006 for scalar JSON conversion, key
+comparison, string escaping and the final canonical document. The
+diagnostic schema is the original data file from diag. The immutable
+envelope is a quoted K byte constant checked against the pinned
+source. Neither schema builder looks up a saved answer. All 52 input
+and 52 output schemas matched the original functions on the three
+arms. Wasm also exercised short destinations, invalid JSON, escaped
+and duplicate object keys, alternate result types and collisions with
+the definitions of record, range and fix.
+
+[inferred] The field cursor is a packed pair of byte positions.
+A checked lookup of a short-lived subslice would simplify the code,
+as in the parser. Keys in this use come either from an immutable
+schema or from K's canonical representation. The final sorted writer
+keeps the last value for a repeated key. The temporary document can
+therefore override the template at the same nesting level. The
+approach pays for another pass over the whole envelope. Measure
+that cost separately from the help renderer. No language change
+is proposed. Invalid input from synthetic specs still needs an
+exact comparison of the panic messages at the Rust boundary.

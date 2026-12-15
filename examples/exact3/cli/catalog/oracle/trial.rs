@@ -11,9 +11,15 @@ mod parse;
 mod catalog {
     include!(concat!(env!("XCLI_BUILD"), "/catalog.rs"));
 }
+#[path = "adapter/schema.rs"]
+mod schema;
 fn main() {
     let g = exact_cli::grammar();
     let method = std::env::args().nth(1).unwrap_or("check".into());
+    for op in g.ops {
+        assert_eq!(schema::input(op), exact_cli::schema::input(op));
+        assert_eq!(schema::output(op), exact_cli::schema::output(op));
+    }
     let mut rows = vec![];
     for s in include_str!("cases.jsonl").lines() {
         let (verb, args, _, _): (String, Vec<String>, Option<String>, Vec<u8>) =

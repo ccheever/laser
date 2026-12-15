@@ -1,1 +1,4 @@
 json.lsrk base_quote
+text.lsrk base_compare
+pull.lsrk base_pull
+json.lsrk base_json base_accept

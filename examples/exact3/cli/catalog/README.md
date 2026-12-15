@@ -17,3 +17,20 @@ uses the same ordered diagnostic transfer as the parser.
 
 This table specifies the boundary. Only entries with evidence in the
 CLI coverage sheet count as implemented. The fixture test remains Rust.
+
+## Schema loans
+
+The input and output builders take the grammar and a row offset.
+They borrow the row for a single call, including its global flags.
+xcli_input writes compact JSON with sorted object keys. Its required
+argument list preserves declaration order, including duplicates.
+xcli_output also borrows a u32 parsing tape and two private byte buffers.
+It uses the envelope in envelope.lsrk and the original diag data in
+vendor/diag/data.lsrk. The check compares both constants to Rust.
+
+A successful call returns the written length. Discard all bytes on a
+negative result. Grow the output and scratch on −1. The remaining
+codes indicate invalid output JSON (−2), a record definition collision
+(−3), invalid refused JSON (−4) or missing immutable fields (−5).
+The adapter turns these last four codes into Rust panics. It does
+not reproduce every parser-specific panic string.

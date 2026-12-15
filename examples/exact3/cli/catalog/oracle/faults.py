@@ -18,3 +18,34 @@ def mutations(run,body,tests):
         results.append(name)
         print('Refused',name,flush=True)
     return results
+
+
+def schema_mutations(run,body,oracle):
+    from schema_cases import inputs,outputs
+    import json
+    request=inputs(oracle)
+    result=outputs(oracle)
+    rows=list(map(json.loads,(oracle/'input.jsonl').read_text().splitlines()))
+    limits=next(i for i,row in enumerate(rows) if 'maximum' in str(row))
+    alternatives=list(map(json.loads,(oracle/'output.jsonl').read_text().splitlines()))
+    refused=next(i for i,row in enumerate(alternatives) if len(row['properties']['result']['anyOf'])==3)
+    changed=[
+        ('draft','2020-12/schema','2020-10/schema',False,0),
+        ('bounds','bits: xcli_p_wide(g:, i: arg.bounds+8)','bits: xcli_p_wide(g:, i: arg.bounds)',False,limits),
+        ('verb title','b": output\\x22"','b": out\\x22"',True,0),
+        ('refused result','if op.refused!=0:', 'if op.refused==0 and op.refused!=0:',True,refused),
+        ('nested draft','op:, root: false, edit d:', 'op:, root: true, edit d:',True,0),
+    ]
+    results=[]
+    for label,before,after,is_output,index in changed:
+        prefix='pub fn test_xcli_'+('output_' if is_output else 'input_')
+        parts=(result if is_output else request).split(prefix)
+        test=parts[0]+prefix+parts[index+1]
+        if label=='draft':
+            before='b"\\x22$schema\\x22:\\x22https://json-schema.org/draft/'+before
+            after=before.replace('2020-12','2020-10')
+        assert body.count(before)==1,(label,before,body.count(before))
+        assert run.replay(body.replace(before,after),test,True)['failed']==1
+        results.append(label)
+        print('Refused',label,flush=True)
+    return results

@@ -1,0 +1,135 @@
+// Enumerate the members of a Rust JSON map in UTF-8 key order. A later
+// declaration of the same key replaces its value. Lists preserve order.
+fn xcli_ci_cmp(g: Slice[u8], a, b: u32) -> i32:
+	facets fuel
+	return base_compare(a: g.tail(a+4).take(g.read_u32_le(a)), b: g.tail(b+4).take(g.read_u32_le(b)))
+
+fn xcli_ci_next(g: Slice[u8], global, local, after: u32) -> u32:
+	facets fuel
+	var result: u32=0
+	for pass in 0..<2:
+		var list=global
+		if pass==1: list=local
+		if list==0: continue
+		let n=g.read_u32_le(list)
+		for i in 0..<n:
+			let row=xcli_elem(data: g, list:, i:)
+			let name=g.read_u32_le(row)
+			if after!=0 and xcli_ci_cmp(g:, a: name, b: after)<=0: continue
+			if result==0 or xcli_ci_cmp(g:, a: name, b: g.read_u32_le(result))<=0: result=row
+	return result
+
+fn xcli_ci_q(g: Slice[u8], ref: u32, edit d: Slice[u8], edit p: u32) -> bool:
+	facets fuel
+	return xcli_c_quoted(edit d:, edit p:, s: g.tail(ref+4).take(g.read_u32_le(ref)))
+
+fn xcli_ci_title(g: Slice[u8], ref: u32, output: bool, edit d: Slice[u8], edit p: u32) -> bool:
+	facets fuel
+	xcli_p_b(edit d:, edit p:, s: b"\x22exact")
+	let space=p
+	if not xcli_ci_q(g:, ref:, edit d:, edit p:): return false
+	d[space]=32
+	p-=1
+	if output: xcli_p_b(edit d:, edit p:, s: b": output\x22")
+	else: xcli_p_b(edit d:, edit p:, s: b": input\x22")
+	return true
+
+fn xcli_ci_type(integer, required: bool, edit d: Slice[u8], edit p: u32) -> unit:
+	if not required: xcli_p_b(edit d:, edit p:, s: b"[")
+	if integer: xcli_p_b(edit d:, edit p:, s: b"\x22integer\x22")
+	else: xcli_p_b(edit d:, edit p:, s: b"\x22string\x22")
+	if not required: xcli_p_b(edit d:, edit p:, s: b",\x22null\x22]")
+
+fn xcli_ci_object(g: Slice[u8], global, local: u32, edit d: Slice[u8], edit p: u32) -> bool:
+	facets fuel
+	let flags=global!=0
+	xcli_p_b(edit d:, edit p:, s: b"{\x22additionalProperties\x22:false,\x22properties\x22:{")
+	var prev: u32=0
+	while true:
+		let row=xcli_ci_next(g:, global:, local:, after: prev)
+		if row==0: break
+		if prev!=0: xcli_p_b(edit d:, edit p:, s: b",")
+		prev=g.read_u32_le(row)
+		if not xcli_ci_q(g:, ref: prev, edit d:, edit p:): return false
+		xcli_p_b(edit d:, edit p:, s: b":{\x22description\x22:")
+		if flags:
+			if not xcli_ci_q(g:, ref: g.read_u32_le(row+4), edit d:, edit p:): return false
+			xcli_p_b(edit d:, edit p:, s: b",\x22type\x22:\x22boolean\x22")
+		else:
+			let arg=xcli_arg(data: g, row:)
+			if not xcli_ci_q(g:, ref: arg.help, edit d:, edit p:): return false
+			if arg.bounds!=0:
+				xcli_p_b(edit d:, edit p:, s: b",\x22maximum\x22:")
+				xcli_p_decimal(edit d:, edit p:, bits: xcli_p_wide(g:, i: arg.bounds+8))
+				xcli_p_b(edit d:, edit p:, s: b",\x22minimum\x22:")
+				xcli_p_decimal(edit d:, edit p:, bits: xcli_p_wide(g:, i: arg.bounds))
+			xcli_p_b(edit d:, edit p:, s: b",\x22type\x22:")
+			xcli_ci_type(integer: arg.kind==2, required: arg.required!=0, edit d:, edit p:)
+		xcli_p_b(edit d:, edit p:, s: b"}")
+	xcli_p_b(edit d:, edit p:, s: b"},\x22required\x22:[")
+	if flags:
+		prev=0
+		while true:
+			let row=xcli_ci_next(g:, global:, local:, after: prev)
+			if row==0: break
+			if prev!=0: xcli_p_b(edit d:, edit p:, s: b",")
+			prev=g.read_u32_le(row)
+			if not xcli_ci_q(g:, ref: prev, edit d:, edit p:): return false
+	else:
+		let n=g.read_u32_le(local)
+		for i in 0..<n:
+			if i!=0: xcli_p_b(edit d:, edit p:, s: b",")
+			let row=xcli_elem(data: g, list: local, i:)
+			if not xcli_ci_q(g:, ref: g.read_u32_le(row), edit d:, edit p:): return false
+	xcli_p_b(edit d:, edit p:, s: b"],\x22type\x22:\x22object\x22}")
+	return true
+
+fn xcli_ci_host(g: Slice[u8], op: XcliOp, edit d: Slice[u8], edit p: u32) -> bool:
+	facets fuel
+	let n=g.read_u32_le(op.hosts)
+	let optional=op.engine!=0 or op.host_optional!=0
+	if op.engine!=0:
+		xcli_p_b(edit d:, edit p:, s: b"\x22description\x22:\x22None: the session's engine.\x22,")
+	else if n==0: xcli_p_b(edit d:, edit p:, s: b"\x22description\x22:\x22It takes no host.\x22,")
+	else if optional:
+		xcli_p_b(edit d:, edit p:, s: b"\x22description\x22:\x22Optional host to launch immediately; null starts the interactive launcher.\x22,")
+	if n==0:
+		xcli_p_b(edit d:, edit p:, s: b"\x22type\x22:\x22null\x22")
+		return true
+	xcli_p_b(edit d:, edit p:, s: b"\x22enum\x22:[")
+	for i in 0..<n:
+		if i!=0: xcli_p_b(edit d:, edit p:, s: b",")
+		if not xcli_ci_q(g:, ref: xcli_elem(data: g, list: op.hosts, i:), edit d:, edit p:): return false
+	if optional: xcli_p_b(edit d:, edit p:, s: b",null")
+	xcli_p_b(edit d:, edit p:, s: b"]")
+	return true
+
+fn xcli_ci_input(g: Slice[u8], op: XcliOp, root: bool, edit d: Slice[u8], edit p: u32) -> bool:
+	facets fuel
+	xcli_p_b(edit d:, edit p:, s: b"{")
+	if root: xcli_p_b(edit d:, edit p:, s: b"\x22$schema\x22:\x22https://json-schema.org/draft/2020-12/schema\x22,")
+	xcli_p_b(edit d:, edit p:, s: b"\x22additionalProperties\x22:false,\x22properties\x22:{\x22args\x22:")
+	if not xcli_ci_object(g:, global: 0, local: op.args, edit d:, edit p:): return false
+	xcli_p_b(edit d:, edit p:, s: b",\x22flags\x22:")
+	if not xcli_ci_object(g:, global: g.read_u32_le(12), local: op.flags, edit d:, edit p:): return false
+	xcli_p_b(edit d:, edit p:, s: b",\x22host\x22:{")
+	if not xcli_ci_host(g:, op:, edit d:, edit p:): return false
+	xcli_p_b(edit d:, edit p:, s: b"},\x22target\x22:{\x22description\x22:")
+	if op.target==0:
+		xcli_p_b(edit d:, edit p:, s: b"\x22It takes no target.\x22,\x22type\x22:\x22null\x22")
+	else:
+		let target=xcli_target(data: g, row: op.target)
+		if not xcli_ci_q(g:, ref: target.help, edit d:, edit p:): return false
+		xcli_p_b(edit d:, edit p:, s: b",\x22type\x22:")
+		xcli_ci_type(integer: false, required: target.required!=0, edit d:, edit p:)
+	xcli_p_b(edit d:, edit p:, s: b"}},\x22required\x22:[\x22host\x22,\x22target\x22,\x22flags\x22,\x22args\x22],\x22title\x22:")
+	if not xcli_ci_title(g:, ref: op.verb, output: false, edit d:, edit p:): return false
+	xcli_p_b(edit d:, edit p:, s: b",\x22type\x22:\x22object\x22}")
+	return p<=d.len
+
+@export_abi
+pub fn xcli_input(g: Slice[u8], row: u32, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var p: u32=0
+	if not xcli_ci_input(g:, op: xcli_op(data: g, row:), root: true, edit d: dst, edit p:): return -1
+	return as_i64(p)
