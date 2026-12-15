@@ -815,11 +815,13 @@ needs more than numbers and Booleans. Supply the selected id,
 number of actions, arity, argument count, slot count and declared
 write count in six words. Begin the rows with the declared slots.
 On status 15, word zero names the next read. Its high word gives
-the opcode for string literal (2), root slot (6) or argument (9).
-Its low word gives the index. Word one gives the instruction PC.
-Append the canonical Value to the loan, append the read key and
-the cumulative end offset to the rows, restore the header and
-retry against the same snapshot.
+the opcode for string literal (2), root slot (6), argument (9)
+or record constructor (13). Its low word gives the index. Word one
+gives the instruction PC. For a constructor, append the key and
+the named type's field count to the rows. For other reads append
+the canonical Value to the loan and the key and cumulative byte
+offset to the rows. Restore the header and retry on the same
+snapshot.
 
 Only publish on status 0. Read the store count and byte count from
 the first two words. Each store has a slot, cumulative canonical

@@ -1489,3 +1489,9 @@ First submission fixes the validation position even if a write site
 already existed. The Rust borrowed view no longer stores slot ids.
 K provides the ordered prefix used by both data mutations and
 the final write fold. Arbitrary nested values still arrive on loan.
+
+The bounded interpreter can now construct nested records using
+the vendored evaluator. It requests a type width before consuming
+children on the stack. The width is an integer reply and consumes
+no value bytes. An input read following construction therefore
+resumes at the previous byte offset.

@@ -689,7 +689,7 @@ EDITS.update({
     'region_rows': ('if rows and program: return 1', 'if rows or program: return 1'),
     'value_request': ('msg[0]=key\n\t\t\t\tmsg[1]=as_u64(pc)', 'msg[0]=arg\n\t\t\t\tmsg[1]=as_u64(pc)'),
     'value_position': ('msg[0]=key\n\t\t\t\tmsg[1]=as_u64(pc)', 'msg[0]=key\n\t\t\t\tmsg[1]=as_u64(frame.next)'),
-    'value_missing': ('if cursor==args.len:', 'if cursor!=args.len:'),
+    'value_missing': ('if cursor==args.len:\n\t\t\t\tmsg[0]=key\n\t\t\t\tmsg[1]=as_u64(pc)', 'if cursor!=args.len:\n\t\t\t\tmsg[0]=key\n\t\t\t\tmsg[1]=as_u64(pc)'),
     'value_expected': ('if args[cursor]!=key or args[cursor+1]>as_u64(tags.len):','if args[cursor]==key or args[cursor+1]>as_u64(tags.len):'),
     'value_site': ('intents[3*written+2]=(action<<32)|frame.pc','intents[3*written+2]=frame.pc'),
     'value_offset': ('intents[3*written+1]=as_u64(used)','intents[3*written+1]=as_u64(size)'),
@@ -715,4 +715,12 @@ EDITS.update({
     'prefix_order': ('let at=1+2*as_u32(row.candidate)','let at=1+2*i'),
     'prefix_tag': ('msg[at]=(row.value<<32)|as_u64(row.id)','msg[at]=(row.value<<31)|as_u64(row.id)'),
     'prefix_data': ('msg[at+1]=row.pending','msg[at+1]=row.value'),
+})
+
+EDITS.update({
+    'record_request': ('msg[1]=frame.pc\n\t\t\t\treturn 15','msg[1]=as_u64(frame.next)\n\t\t\t\treturn 15'),
+    'record_type': ('if args[cursor]!=key or args[cursor+1]>0xffffffff:', 'if args[cursor]==key or args[cursor+1]>0xffffffff:'),
+    'record_bound': ('or args[cursor+1]>0xffffffff: return 8', 'or args[cursor+1]>0x100000001: return 8'),
+    'record_fields': ('let width=as_u32(args[cursor+1])','let width=as_u32(args[cursor])'),
+    'record_value': ('count: width, t: 13)', 'count: width, t: 14)'),
 })

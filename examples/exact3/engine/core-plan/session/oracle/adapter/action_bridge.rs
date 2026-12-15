@@ -227,6 +227,13 @@ pub(super) fn value_action(
             let key=msg[0];
             let index=key as u32;
             let literal;
+            if key>>32==13 {
+                let Some(ty)=plan.types.get(index as usize) else {return false};
+                keys[used]=key;
+                keys[used+1]=ty.fields.len.into();
+                used+=2;
+                continue;
+            }
             let v=match key>>32 {
                 2=>{
                     let Some(text)=plan.strings.get(index as usize) else {return false};

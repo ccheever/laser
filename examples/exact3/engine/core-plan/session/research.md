@@ -1328,3 +1328,20 @@ new stock turn checks signed zero, a string, bool, unit and none,
 publication refusal and replacement. The 1,000,000 call comparison
 with seed da7a55c01501 included 41,793 clears, 98,827 replacements,
 317,819 new submissions and 291,406 reads with 2,217,522 values.
+
+## Constructing records
+
+The record opcode carries a plan type id. The evaluator provider's
+collection routine takes a field count. Op 112 now requests that
+count on the executed path and checks the corresponding key before
+consuming it. The reply consumes no bytes from the value stream.
+The action can build a record, read another value and then build
+a parent. A mismatched key or width above u32 fails as malformed.
+Insufficient stack depth leaves the adapter on the generic path.
+
+The projected Rust case copies a field from the committed model
+and then builds a new nested model. Five inputs include empty,
+embedded zero and multibyte text. Seed da7a55c01502 compared
+1,000,000 bodies with exact_core_eval::run, 1,500,000 constructors
+and 20,383,789 canonical bytes. The earlier eight-shape sample
+still emitted 10,374,421 bytes across a million bodies.

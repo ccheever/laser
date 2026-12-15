@@ -152,7 +152,19 @@ fn cp_session_evaluate(edit roots: Arena[CpSessionNumber], code, tags: Slice[u8]
 			roots[id]=slot
 			continue
 		var err: u32=0
-		if values and (op==2 or op==6 or op==9):
+		if values and op==13:
+			// The lowered operand is a plan type id. Record construction
+			// takes its field count, independently of the borrowed bytes.
+			let key=(as_u64(op)<<32)|arg
+			if cursor==args.len:
+				msg[0]=key
+				msg[1]=frame.pc
+				return 15
+			if args[cursor]!=key or args[cursor+1]>0xffffffff: return 8
+			let width=as_u32(args[cursor+1])
+			cursor+=2
+			err=ce_collect(edit f: frame, edit mem: mem.as_mut_slice(), edit h: heap.as_mut_slice(), edit w: writer, count: width, t: 13)
+		else if values and (op==2 or op==6 or op==9):
 			if op==6 and arg>=as_u64(limit): return 8
 			if op==9 and arg>=as_u64(count): return 8
 			let key=(as_u64(op)<<32)|arg

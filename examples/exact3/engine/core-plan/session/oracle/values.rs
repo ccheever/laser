@@ -20,6 +20,12 @@ fn value_actions() {
             let pc=reader.position() as u64;
             let (op,operands)=exact_core_eval::instruction(&mut reader).unwrap();
             let arg=operands[0] as u32;
+            if op as u8==13 {
+                let key=(13u64<<32)|u64::from(arg);
+                record_bytes(trace,112,&bytes,&args,&control,15,&[key,pc]);
+                args.extend([key,u64::from(plan.types[arg as usize].fields.len)]);
+                continue;
+            }
             let literal;
             let value=match op as u8 {
                 2=>{literal=Value::str(plan.str(exact_plan::StrId(arg))); &literal}
@@ -71,5 +77,24 @@ fn value_actions() {
         run(&p,2,&[Value::str(text)]);
     }
     run(&p,1,&[]);
+    let nested=contract::compile(r#"type Label = {
+  name: string,
+}
+type Entry = {
+  label: Label,
+  seen: bool,
+}
+component App:
+  state model = Entry(label=Label(name="first"), seen=false)
+  state copy = Label(name="initial")
+  action replace(input: string):
+    copy = Label(name=model.label.name)
+    model = Entry(label=Label(name=input), seen=true)
+  view:
+    text model.label.name
+"#).unwrap();
+    for text in ["","second","café","zero\0byte","before 😀 after"] {
+        run(&nested,0,&[Value::str(text)]);
+    }
     if std::env::var_os("CP_TRACE_NUMBERS").is_some() {eprintln!("K value finish");}
 }

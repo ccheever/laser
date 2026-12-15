@@ -609,7 +609,7 @@ def adapted_session(work, dest, env, records):
                 raise RuntimeError("incomplete scalar store sequence")
             requested.extend((str(int(slot)&0xffffffff), "1") for slot in words[1::3])
     item["write_site_reads"] = len(sites)
-    if len(projected)!=19 or projected!=wanted_values or value_sites!=28:
+    if len(projected)!=24 or projected!=wanted_values or value_sites!=38:
         raise RuntimeError(f"unexpected value actions {len(projected)} or stores {value_sites}")
     item.update(value_actions=len(projected), value_stores=value_sites)
     if len(requested) != 116+value_sites or sites != requested:

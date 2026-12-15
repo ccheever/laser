@@ -1117,6 +1117,57 @@ fn differential_values() {
             total+=1;
         }
     }
+    let records=contract::compile(r#"type Label = { name: string }
+type Entry = { label: Label, seen: bool }
+component App:
+  state model = Entry(label=Label(name="first"), seen=false)
+  state copy = Label(name="initial")
+  view:
+    text model.label.name
+"#).unwrap();
+    let mut rng=Seed(0xda7a55c01502);
+    let mut constructed=0;
+    let mut wire=0;
+    let mut count=0;
+    for nested in [false,true] {
+        let mut code=vec![9,0,0,13];
+        let label=records.slots[1].ty.0;
+        let entry=records.slots[0].ty.0;
+        code.extend(label.to_le_bytes());
+        if nested {
+            code.extend([6,0,0,0,0,13]);
+            code.extend(entry.to_le_bytes());
+        }
+        code.extend([34,1,0,0,0,40]);
+        let body=exact_core_eval::lower(&code).unwrap();
+        let kind=|id:u32| (13u64<<32)|u64::from(id);
+        for trial in 0..500_000 {
+            let param=rng.value(3);
+            let root=rng.value(2);
+            let mut input=param.to_bytes();
+            let mut keys=vec![1,0x900000000,input.len() as u64,kind(label),1];
+            if nested {
+                input.extend(root.to_bytes());
+                keys.extend([0x600000000,input.len() as u64,kind(entry),2]);
+            }
+            let mut scope=Snapshot {param,root,stored:None};
+            exact_core_eval::run(&body,&records,&mut scope).unwrap();
+            let (slot,value,pc)=scope.stored.unwrap();
+            let mut stores=[0;3];
+            let mut output=[0;2310];
+            let mut msg=[7,8,1,1,2,1];
+            assert_eq!(ffi::cp_session_values(&code,&input,&keys,&mut msg,&mut stores,&mut output).unwrap(),0,
+                       "record nested {nested} trial {trial}");
+            let expected=value.to_bytes();
+            assert_eq!(&msg[..2],&[1,expected.len() as u64]);
+            assert_eq!(stores,[slot.0 as u64,msg[1],(7u64<<32)|pc as u64]);
+            assert_eq!(&output[..expected.len()],&expected,"record nested {nested} trial {trial}");
+            wire+=expected.len();
+            constructed+=1+usize::from(nested);
+            count+=1;
+        }
+    }
+    print!("{count} {constructed} {wire} ");
     print!("{total} {pair} {bytes} ");
 }
 

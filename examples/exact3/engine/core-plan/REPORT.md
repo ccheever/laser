@@ -11,7 +11,7 @@ join. A mutable arena loan across ordinary modules now works. See BLOCKERS.md.
 ## Coverage
 
 All 115 paths remain in their original groups. The lead owns index
-and session, 1,770 and 2,846 production K lines respectively. All twenty
+and session, 1,770 and 2,858 production K lines respectively. All twenty
 other groups can start from the published interfaces and linked slices.
 Nine collaborator directories have landed through b6a8643bd7. The
 lead answered their notes without changing the shared layout. All
@@ -783,3 +783,15 @@ The repository gate initially failed cap:lines on session.rs at
 publication adapters left 1,220 lines. The rerun passed, including
 22/22 caps tests, issue formatting and 2,169 references in 328
 LLP documents, with zero unchecked references.
+
+The op 112 constructor extension passed 343/343 native and wasm32
+with 8,266 operations. The wasm build certified 4,920/7,880 sites.
+An initial nested-record fixture failed analyze-read-after-assign
+on model. It now copies the original field before assigning model.
+The two million generated actions agreed, including 1,500,000
+record constructors. The mounted adapter has yet to exercise
+these additions. The current stock cost run held 149,396 bytes
+at one row and 81,677,684 at 10,000 rows. The stock plan census
+still hashes to 7158f7fd9ec1f0291dd2eee8151f9d7bc5ff4577443726eaf55cad303ecdc904.
+I released this run's finished stock Cargo profile once the
+overlay build started. Shared free space was then below 2 GB.

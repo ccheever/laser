@@ -1421,3 +1421,27 @@ pub fn test_cp_session_prefix_order() -> bool:
 	if cp_session_prefix(roots:, edit msg: msg.as_mut_slice().take_mut(4))!=8 or msg[0]!=9: return false
 	if cp_session_prefix(roots:, edit msg: msg.as_mut_slice().take_mut(5))!=0: return false
 	return msg[0]==2 and msg[1]==0x200000009 and msg[2]==1 and msg[3]==0x100000007 and msg[4]==0x7ff8000000000032
+
+pub fn test_cp_record_requests() -> bool:
+	facets no_gc, fuel
+	let code=b"\x04\x0d\x07\x00\x00\x00\x22\x00\x00\x00\x00\x28"
+	var msg: FixedArray[u64,6]=fixed_new()
+	var args: FixedArray[u64,3]=fixed_new()
+	var audit: FixedArray[u64,3]=fixed_new()
+	var dst: FixedArray[u8,16]=fixed_new()
+	msg[1]=1
+	msg[4]=1
+	msg[5]=1
+	for i in 0..<4:
+		args[1]=0xd00000007
+		args[2]=1
+		var expected: u32=8
+		if i==0: args[1]=0xd00000006
+		if i==1: args[2]=0x100000001
+		if i==2:
+			args[2]=2
+			expected=12
+		if i==3: expected=0
+		let status=cp_session_values(code:, loans: b"", rows: args.as_slice(), edit msg: msg.as_mut_slice(), edit stores: audit.as_mut_slice(), edit output: dst.as_mut_slice())
+		if status!=expected: return false
+	return msg[0]==1 and msg[1]==6 and dst.as_slice().eq_at(0,b"\x07\x01\x00\x00\x00\x03")
