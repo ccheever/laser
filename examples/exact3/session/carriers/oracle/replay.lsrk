@@ -42,6 +42,13 @@ fn ses_c_trace(data: Slice[u8]) -> bool:
 				epoch=epoch-%1
 			let cell=ses_carrier_put(edit h:, epoch:, tag:, key:)
 			if cell>=16: action=1
+		if op==9:
+			let epoch=h[8]
+			let rounds=as_u32(key)
+			for j in 0..<rounds:
+				let one=ses_carrier_put(edit h:, epoch:, tag: 0, key: 1)
+				if (one!=0)!=(j==0): return false
+				if ses_carrier_put(edit h:, epoch:, tag: 0, key: 999)!=0: return false
 		if op==6:
 			let cell=ses_carrier_receive(edit h:, within: false)
 			if cell!=0:

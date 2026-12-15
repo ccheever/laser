@@ -29,22 +29,22 @@
       "./wake",
       "rustc -Awarnings --edition=2021 trace.rs -o trace",
       "./trace",
-      "$LASER test tests.lsrk --json",
+      "$LASER test tests.lsrk --pilot-fuel 200000000 --json",
       "$LASER build tests.lsrk --lean --release --target=wasm32 -o tests.wasm",
       "node $GROUP/oracle/wasm.js tests.wasm",
       "rustc --edition=2021 -O compare.rs -L. -lstatic=carrier -o compare",
       "./compare",
-      "$LASER test seed.lsrk --json"
+      "$LASER test seed.lsrk --pilot-fuel 200000000 --json"
     ],
     "wake_vectors": 224,
-    "events": 971,
-    "passed": 19,
+    "events": 997,
+    "passed": 21,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "wasm": 19,
+    "wasm": 21,
     "generated": {
       "valid": 534673,
       "invalid": 465327
