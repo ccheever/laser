@@ -44,7 +44,7 @@ fn run_edit(
         result = match op {
             1 => {
                 let trim = st_k::st_trim(value.as_bytes()).unwrap();
-                new = &value[trim as u32 as usize..(trim >> 32) as usize];
+                new = &value[(trim & u64::from(u32::MAX)) as usize..(trim >> 32) as usize];
                 u32::from(!alone(new))
             }
             2 => match canonical_path(path) {

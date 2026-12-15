@@ -7,6 +7,7 @@
             let mut faults=vec![0;info.uses.len()];
             let flags=self.seeds.has(Seed::IncludeDepthUnchecked) as u32 | ((self.seeds.has(Seed::ExpansionUnchecked) as u32)<<1);
             let count=st_k::st_expand(info.entities,&edges,flags,&mut summary,&mut faults).unwrap();
+            assert_ne!(count,u32::MAX,"invalid include projection");
             self.nodes.set(self.nodes.get()+summary[4]);
             let made=summary[1];
             for &u in &faults[..count as usize]{

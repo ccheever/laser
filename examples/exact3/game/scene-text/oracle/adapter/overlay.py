@@ -50,7 +50,7 @@ def integrate(here, out, root, run, env, timings=False):
     replace('desc','    pub fn type_name(', '    /// Fields as', 'type')
     replace('desc','    pub fn fills(', '\n}\n\n/// Under the seed', 'fit')
     desc=src/'desc.rs'
-    desc.write_text(desc.read_text().replace('if !well_formed(&description) {','let result=structure(&description); assert_ne!(result,-2); if result<0 {').replace('let depth = deepest(&description);','let depth=result as u32;'))
+    desc.write_text(desc.read_text().replace('if !well_formed(&description) {','let result=structure(&description); assert_ne!(result,-2); if result<0 {').replace('let depth = deepest(&description);','let depth=u32::try_from(result).expect("invalid graph depth");'))
     desc.write_text(desc.read_text().replace('description\n            .check_command_extents()', 'Commands(&description).check_command_extents()'))
     replace('desc','        let Some(split) = bytes.len()', '        let description: Description')
     replace('desc','            let past = t.path.match_indices', '            if past.is_some()', 'path')

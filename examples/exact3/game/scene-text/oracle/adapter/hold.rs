@@ -1,6 +1,6 @@
             }
             let info=&mut self.infos[i];
-            info.depth=summary[0] as u32;
+            info.depth=u32::try_from(summary[0]).expect("unchecked include depth");
             info.made=summary[1];
             info.refused=summary[2]!=0;
             let info=&self.infos[i];
