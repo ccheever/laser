@@ -8,8 +8,8 @@ Rust cases that have no evidence for every input remain uncredited.
 |---|---:|---:|
 | 0 | 72 | 33,389 |
 | 1 | 0 | 0 |
-| 2 | 7 | 4,755 |
-| 3 | 31 | 12,308 |
+| 2 | 5 | 4,280 |
+| 3 | 33 | 12,783 |
 | 4 | 0 | 0 |
 | Total | 110 | 50,452 |
 
@@ -164,7 +164,8 @@ Linux and Android room size and both seeded and ordinary minima.
 
 Rust still owns the mutable log, the window storage, the stream and
 barriers, selection of candidate maintenance writes, fill scheduling
-and the writes and allocation themselves.## Volume
+and the writes and allocation themselves.
+## Volume
 
 K checks the log and run filename grammar, including canonical decimal
 notation and u32 bounds. The caller supplies one Unix leaf. The
