@@ -43,8 +43,24 @@ u32 IDs, using optimized builds and a checksum. Report alternating raw pairs
 and peak memory, with no adoption inference. The host owns ABI transport.
 An unexpected trap invalidates unpublished outputs and leaves charge unknown.
 
-The adapter is substantial. The item table maps K entry points. The
-row notes in coverage.csv limit each claim to the logic K executes.
+The item table maps K entry points. The row notes in coverage.csv limit
+each claim to the logic K executes. Source counts below use newline
+bytes and exclude generated bindings, recorded vectors and evidence.
+
+| Source | Lines |
+| --- | ---: |
+| Local implementation and declarations in K | 6,349 |
+| Vendored K | 5,542 |
+| Adapter Rust fragments | 6,653 |
+| Python adapter generator | 691 |
+| Oracle Rust outside the adapter | 6,508 |
+| K replay and guard tests | 4,268 |
+| Oracle Python outside the adapter | 1,913 |
+| Wasm runner in JavaScript | 14 |
+| Shell entry point | 30 |
+
+The adapter and oracle are test infrastructure. Only the pinned Rust
+inventory in coverage.csv contributes to the ported-line counts.
 
 ## Persistent state
 
