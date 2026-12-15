@@ -663,3 +663,24 @@ raw path suffixes. Keep key bytes out of the K loan. Slot 3 supplies
 the ledger for src/backup.rs. Slot 4 supplies the floor used by both
 src/trust_ledger.rs and the backup receipt. Bind backup only after
 those slots exist. The key owner and ledger codecs remain prerequisites.
+
+## App configuration
+
+Import XtcApp, xtc_app_new, xtc_app_read, xtc_app_pin and xtc_app_stamp
+from shared/app/xtc_app.lsrk and preserve the original byte loan.
+
+### client
+
+The enrollment path in src/trust_bridge.rs uses xtc_enroll_app in
+place of the Value parse, pin lookup and migration check. Use
+xtc_enroll_stamp after validation to get the complete pretty document
+and final newline. Reuse the index for src/update.rs only after
+separating the typed SavedRelease duplicate-field rules from Value
+lookup. That row still needs the receipt and update writers.
+
+### archive
+
+The pin in src/lib.rs may use xtc_app_pin on the original bytes.
+Its public errors include the serde_json parse cursor, and it must
+accept an unrelated nonboolean migration field. Keep that contract
+separate from enrollment, which rejects the field after pin validation.

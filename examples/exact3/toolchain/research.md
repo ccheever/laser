@@ -2032,3 +2032,16 @@ cases. Both standalone targets passed. Six invalid contracts and
 twelve sampled changes were refused. Joined native reported 6,373
 approved checks and 3,079 residuals. Joined Wasm passed. The full
 combined gate remains pending.
+
+### Enrollment app JSON
+
+The new shared index borrows the original document through the stamp
+request. The publisher of the JSON primitives remains base. One million
+generated trials checked complete errors and stamped bytes against the
+pinned pin_from and enrollment fragments. Three extra comparisons
+straddled the 1 MiB cap. The client reproduced all 874 vectors with
+10 million generated comparisons. The first sample exposed missing
+negative tests for the prefix and length. All twelve final changes
+were refused. The shared check passed with four invalid contracts.
+Joined native reported 6,408 approved checks and 3,098 residuals.
+Joined Wasm passed. The other readers retain distinct error contracts.

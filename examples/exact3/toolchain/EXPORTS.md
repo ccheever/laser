@@ -290,3 +290,18 @@ that order. The signing owner retains the private key throughout.
 Result 9 publishes the signer. Code 10 forwards a host error. Codes
 11 through 13 refuse an unnamed file, invalid key or wrong public key.
 On failure release the host slots. Run `./shared/signer/check.sh`.
+
+## shared/app/xtc_app.lsrk
+
+XtcApp retains source length, the closing brace and quoted pin
+offsets, and the migration bit. Keep its original bytes immutable.
+The module imports pull and json from the unmodified base snapshot.
+
+| Operation | Caller contract and result |
+|---|---|
+| `xtc_app_new()` | Create an empty index. |
+| `xtc_app_read(edit row, s)` | Read all bytes, keeping the last decoded occurrence of each key. Zero publishes a valid row. Codes 1, 2 and 3 mean malformed JSON, bad pin and nonboolean migration respectively. Keep the previous row on refusal. |
+| `xtc_app_pin(row, s, edit hash)` | Supply exactly 64 bytes of output. Copy the validated lowercase hex digest. |
+| `xtc_app_stamp(row, s, edit raw, edit tape, edit dst)` | Provide the same source and valid closing offset. Allow source length plus 32 scratch bytes and as many tape words. Return the pretty length including newline, −1 for short storage or −2 for invalid input. Discard provisional output on failure. |
+
+Run `./shared/app/check.sh` on the native and Wasm targets.

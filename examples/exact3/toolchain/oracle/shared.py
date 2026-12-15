@@ -19,6 +19,8 @@ folder = root/'shared' if suite=='lease' else root/'shared'/suite
 sources = list(folder.glob('*.lsrk'))
 if suite in ('checkpoint','prepared','commit','origin','archive','floor','pages','places','signer'):
     sources.append(root/'types.lsrk')
+if suite=='app':
+    sources.extend(root/'vendor/base'/(name+'.lsrk') for name in ('json','fields','number','pull','radix','text'))
 if suite=='paths':
     sources.append(root/'publish/record_path.lsrk')
 env = dict(os.environ)
@@ -40,6 +42,7 @@ def run(*args):
 
 
 invalid = {
+    'app': [[0,63],[0,65],[1,2],[2,1]],
     'signer': [[0,0,1],[0,6,1],[1,0,1],[1,6,1],[1,1,0],[2,9,1]],
     'places': [[0, 2], [1, 2], [2, 2], [3, 1], [3, 3]],
     'reader': [[0, 63], [0, 65], [1, 64], [2, 64], [3, 64]],

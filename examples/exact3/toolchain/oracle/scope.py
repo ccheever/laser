@@ -76,6 +76,7 @@ def check_shared(group, data):
     suites = {'storage': ('places',),
               'catalog': ('signatures',),
               'archive': ('parts',),
+              'client': ('app',),
               'transport': ('commit', 'deadline', 'origin', 'archive'),
               'origin': ('prepared', 'sync', 'floor', 'chain'),
               'publish': ('paths', 'checkpoint', 'pages', 'reader', 'signer')}
