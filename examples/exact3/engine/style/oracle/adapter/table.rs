@@ -20,6 +20,13 @@ impl std::ops::Deref for SelectionTable {
     }
 }
 const INVALID: &str = "development sites: corrupt table; rebuild the development bundle";
+fn omitted_error(buf: &[u8], t: &[u32], r: u64) -> String {
+    let mut bytes = vec![0; buf.len() + 256];
+    let n = ffi::es_omitted_error(buf, t, r, &mut bytes).unwrap();
+    assert_ne!(n, u32::MAX);
+    bytes.truncate(n as usize);
+    String::from_utf8(bytes).unwrap()
+}
 impl Tape {
     fn json(&self, at: u32) -> Json {
         if at == 0 {
@@ -78,10 +85,7 @@ impl Tape {
                 count: (r >> 32) as u32,
                 rows: vec![OnceLock::new(); n as usize / 4],
             }),
-            1 => Err("invalid selection payload; rebuild development sites".into()),
-            2 => Err("invalid omitted table; rebuild development sites".into()),
-            3 => Err("invalid omitted key; rebuild development sites".into()),
-            4 => Err("invalid omitted refusal; rebuild development sites".into()),
+            1..=4 => Err(omitted_error(&buf, &t, r)),
             _ => Err(INVALID.into()),
         }
     }
@@ -128,13 +132,15 @@ impl SelectionTable {
         visits: &mut usize,
     ) -> Result<Option<OmittedReader>, String> {
         let t = &self.2;
-        let scan = if cfg!(test) && self.1["seed_scan"] == true {
-            t.count
-        } else {
-            0
-        };
         let mut v = [*visits as u64];
-        let r = ffi::es_omitted(&t.index, key, scan, &mut v).unwrap();
+        let r = ffi::es_counted(
+            &t.index,
+            key,
+            cfg!(test) && self.1["seed_scan"] == true,
+            t.count,
+            &mut v,
+        )
+        .unwrap();
         *visits = v[0] as usize;
         let a = (r >> 32) as u32;
         match r as u32 {
@@ -151,16 +157,7 @@ impl SelectionTable {
                     declaration: t.range(&c[18..]),
                 }))
             }
-            1 => Err(t.string(a)),
-            2 => Err("invalid omitted chain; rebuild development sites".into()),
-            k @ 3..=9 => {
-                let field=["alias","token","applying","dial","declaration","kind","value"][k as usize-3];
-                Err(format!("invalid omitted chain: missing field `{field}`; rebuild development sites"))
-            }
-            k => Err(format!(
-                "invalid omitted chain: unknown field `{}`, expected one of `token`, `applying`, `alias`, `dial`, `declaration`, `kind`, `value`; rebuild development sites",
-                t.string(k-32)
-            )),
+            _ => Err(omitted_error(&t.buf, &t.t, r)),
         }
     }
     pub fn selection_reads(plan: &Plan, mut code: exact_plan::Code) -> Result<Vec<String>, String> {

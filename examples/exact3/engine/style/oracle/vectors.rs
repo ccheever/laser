@@ -148,6 +148,10 @@ fn more() {
         bytes.extend_from_slice(&input);
         bytes.extend_from_slice(&Sha256::digest(&bytes));
         let mut visits = 0;
+        let result = SelectionTable::read(&bytes, &plan).and_then(|t| t.omitted(key));
+        if let Err(reason) = result {
+            println!("pub fn test_es_diagnostic_{i}() -> bool:\n\treturn es_record_error(s: {}, key: {key}, expected: {})",literal(&input),literal(reason.as_bytes()));
+        }
         let status = match SelectionTable::read(&bytes, &plan) {
             Err(e) if e.starts_with("invalid selection") => 11,
             Err(e) if e.starts_with("invalid omitted table") => 12,

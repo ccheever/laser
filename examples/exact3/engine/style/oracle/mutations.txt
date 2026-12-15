@@ -31,3 +31,12 @@ offset>4294967295 or size>4294967295 => offset>=4294967295 or size>4294967295
 if state.len<9: return 9 => if false: return 9
 if name!=0 and b[t[name]]==34 => if name!=0 or b[t[name]]==34
 if not found: return 17 => if found: return 17
+if size==0: return STYLE_BAD => if false: return STYLE_BAD
+else if b[t[a]]!=91 or style_nth(t:, a:, i: 7)!=0 => else if true
+if raw==0 or b[t[raw]]==110 => if raw==0 and b[t[raw]]==110
+if raw==0 or b[t[raw]]==110 => if false
+if error==0: => if true:
+if error==0: => if error!=0:
+if slot==STYLE_BAD: return 5 => if false: return 5
+if index[slot+1]==0: count+=1 => if index[slot+1]!=0: count+=1
+if index[slot+1]==0: count+=1 => if false: count+=1
