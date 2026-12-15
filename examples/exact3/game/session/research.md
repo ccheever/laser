@@ -381,3 +381,82 @@ all four methods on a recording renderer and without a renderer, checks
 the payload passed through and captures messages including the panic.
 The first mutation sample found that a tiny destination made a spurious
 message invisible. Retest absent and invalid tags with ample room.
+
+## Rebuilding a device
+
+The page method and its native companion share one K transition record.
+A stale generation emits no renderer request. A native refusal skips all
+normal publication. The early-commit fault is observable even on failure.
+The original Rust transaction drives a renderer and view fixture in 60
+cases with zero, one or three views. The K replay checks request tags,
+generation arguments, target indices, clearing, invalidation, the optional
+forget request and arrival gate. The wider Session still owns its call
+boundary, renderer and seats.
+
+## Control data
+
+The session now uses the shared K data digest for binding rows. The host
+lends strings and input objects. K owns control identity, connection
+indices, press state, contact replay phase, hub query selection, resume
+validation, normalized negative zero and shape packing. Rust checks
+ordinary payload equality for the foreign pointer and input types.
+The collision test uses a pad number that is also a view number. Their
+namespaces are separate. The Rust test adapter preserves its public
+enums and converts them at the call boundary.
+
+## Wheel travel
+
+A native reading is normalized in K before the first write. Two-word
+factor keys select expansion slots. The owner lends storage per slot and
+per axis. K folds scaled, native and distance-change terms in order,
+selects admission, step, lock and capture effects and consumes the
+source tables on flush. The bridge grows expansion loans for a worst
+case of five new words per input term. Its capacity cost warrants a
+separate integrated measurement. Rust samples include extreme distances
+and signed zero. A fault that classified every remainder as a step
+produced a timeout in the first sample. Each input reduced by fmod
+contributes less than one step, so the replacement loop budgets one
+subtraction per input plus a final read. The private test also sums five
+near-whole remainders.
+
+## Delivery readers
+
+The reader token pairs an owner with an index. K decides subscription,
+delivery number, history transitions, replacement and retained entry
+order, eligibility for early cues, checkpoint requests and acknowledgements.
+A provider lends the lifetime, simulation, checkpoint and opaque Outbound
+payloads. The host executes the supplied Keep predicate and the reader
+callback. K rejects an out-of-range subscription. The seeded unowned path
+retains the Rust bounds panic. An injected nonshrinking search in the first
+sample ran indefinitely. The new search halves a u32 interval at most 32
+times, including the full range with no spare sentinel.
+
+## Publications
+
+The vendored core looks name table owns sorted UTF-8 keys, positions
+and exact comparison and move counts. K chooses overwrite, insertion,
+swap removal and reindexing. It advances a reset scan only after a
+retained name and publishes the serial after callbacks. Rust lends the
+Looks iterators and Publish handles. A Rust fixture exercises the original
+accept and retained methods across 40 combinations. The unchanged reader
+work and seeded regression tests pass in the mixed workspace.
+
+## Origin
+
+K walks a bounded little-endian argument or save table with one leased
+row. The original Reader supplies 90 cases including short keys, short
+lengths, empty payloads, the maximum key and trailing arguments. K drives
+the content, decode, construction, inspection, save and load requests.
+The registry and typed game function addresses live in the host adapter.
+The provider implements actual Content.add, Sim calls and typed argument
+decoding. Whole-world inspection and decoding remain upstream costs.
+
+## Tape
+
+K chooses contact release order, retry position, admission destination,
+deferred and grouped tick effects and install, reattach, suspend and
+detach transitions. Tape callbacks and borrowed game, renderer and
+device handles stay with their providers. A fallible fixture records the
+original Rust tape and untape methods with a prior recorder, factory
+failure, failed reattachment, supplied inputs, blindness and poisoning.
+The failed reattachment must win over the earlier construction error.
