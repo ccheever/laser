@@ -64,3 +64,57 @@ pub fn test_ee_bad_text_key_loan() -> bool:
 	if ee_state_key(inputs: b"a\x00b\x00", edit dst: b.as_mut_slice().take_mut(2))!=3 or b[0]!=99: return false
 	if ee_state_key(inputs: b"a\x00b\x00", edit dst: b.as_mut_slice())!=3: return false
 	return b.as_slice().eq_at(0,b"a\nb")
+
+pub fn test_ee_audit_key() -> bool:
+	var b: FixedArray[u8, 4]=fixed_new()
+	b[0]=99
+	if ee_state_key(inputs: b"abc", edit dst: b.as_mut_slice())!=0 or b[0]!=99: return false
+	return ee_state_key(inputs: b"abc\x00", edit dst: b.as_mut_slice())==3 and b.as_slice().eq_at(0,b"abc")
+
+pub fn test_ee_audit_end() -> bool:
+	var r: FixedArray[u64, 1]=fixed_new()
+	if ee_end(edit rows: r.as_mut_slice().take_mut(0), policy: 0): return false
+	return ee_end(edit rows: r.as_mut_slice(), policy: 0)
+
+pub fn test_ee_audit_activity() -> bool:
+	var c: FixedArray[u64, 4]=fixed_new()
+	for i in 0..<4:
+		if ee_activity(edit clock: c.as_mut_slice().take_mut(i), suspended: true, verdict: 0) or c[0]!=0: return false
+	return ee_activity(edit clock: c.as_mut_slice(), suspended: true, verdict: 0)
+
+pub fn test_ee_audit_timer() -> bool:
+	var c: FixedArray[u64, 4]=fixed_new()
+	for i in 0..<4:
+		if ee_timer(edit clock: c.as_mut_slice().take_mut(i), present: true, due: 1, serial: 2) or c[1]!=0: return false
+	return ee_timer(edit clock: c.as_mut_slice(), present: true, due: 1, serial: 2)
+
+pub fn test_ee_audit_toml() -> bool:
+	var s: FixedArray[u8, 600]=fixed_new()
+	var b: FixedArray[u8, 8]=fixed_new()
+	s[0]=35
+	for i in 1..<600:
+		s[i]=97
+	let suffix=b"\n[[finding]]\nname='alpha'\nhost='keep'\nschedule='A'\ncontrol='B'\n"
+	let n=ee_copy(edit dst: s.as_mut_slice().tail_mut(600-suffix.len), text: suffix)
+	return ee_findings(s: s.as_slice(), row: 0, field: 0, edit dst: b.as_mut_slice())==5 and b.as_slice().eq_at(0,b"alpha")
+
+pub fn test_ee_audit_error() -> bool:
+	var m: FixedArray[u64, 512]=fixed_new()
+	var d: FixedArray[u64, 16]=fixed_new()
+	if ee_decode_schedule(s: b"bad", edit scratch: m.as_mut_slice(), edit dst: d.as_mut_slice())>=0: return false
+	let msg=b"Unsupported schedule; use exact-schedule 2."
+	if m[6]!=as_u64(msg.len): return false
+	for i in 0..<msg.len:
+		if m[as_u32(m[5])+i]!=as_u64(msg[i]): return false
+	return true
+
+pub fn test_ee_audit_restore() -> bool:
+	var m: FixedArray[u64, 2048]=fixed_new()
+	var d: FixedArray[u64, 16]=fixed_new()
+	let image=b"65786163742d64757261626c65203220313030203120310a3020370a0a363537383631363337343264373236353731373536353733373437333230333230610a"
+	let input=b"exact-schedule 2 9 42\nrestore-from 65786163742d64757261626c65203220313030203120310a3020370a0a363537383631363337343264373236353731373536353733373437333230333230610a\ndrain\n"
+	if ee_decode_schedule(s: input, edit scratch: m.as_mut_slice(), edit dst: d.as_mut_slice())!=14: return false
+	if d[0]!=9 or d[1]!=42 or d[2]!=15 or d[8]!=1 or d[4]!=as_u64(image.len): return false
+	for i in 0..<image.len:
+		if m[as_u32(d[3])+i]!=as_u64(image[i]): return false
+	return true
