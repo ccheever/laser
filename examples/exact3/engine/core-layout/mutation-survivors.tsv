@@ -23,3 +23,4 @@ terminal.lsrk	13	<	<=	For raw zero rounded is zero and its integer negation is z
 terminal.lsrk	14	>	>=	Clamping an exact maximum yields that same integer.
 terminal.lsrk	18	>=	>	Infinity divided by either finite cell width still meets the ratio cap and returns the input bits.
 terminal.lsrk	21	>=	>	Exactly 2^52 round-trips through i64 and multiplication by the power-of-two cell size.
+text_edit.lsrk	27	*%	*	F11 is checked separately. mid <= 92681, so mid * (mid + 1) <= 8589860442 and the u64 product cannot wrap.

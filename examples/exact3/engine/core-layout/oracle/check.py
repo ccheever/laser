@@ -45,7 +45,7 @@ def join(paths):
     return "\n".join((root/p).read_text() for p in paths)
 
 
-production = join(["vendor/layout/api/shared.lsrk", "types.lsrk", "templates.lsrk", "table.lsrk","leaf.lsrk","modal.lsrk","inline.lsrk","terminal.lsrk","math.lsrk","vendor/base/text.lsrk","text_edit.lsrk",
+production = join(["vendor/layout/api/shared.lsrk", "types.lsrk", "templates.lsrk", "table.lsrk","leaf.lsrk","modal.lsrk","inline.lsrk","terminal.lsrk","math.lsrk","vendor/base/text.lsrk","text_edit.lsrk","windows.lsrk",
     "vendor/layout/api/core/budget.lsrk","lib.lsrk","undo.lsrk","unmount.lsrk","state.lsrk",
     "convert.lsrk","leaf/reservation.lsrk","leaf/select.lsrk","observations.lsrk","flush.lsrk"])
 def unique_names(k):
@@ -136,6 +136,7 @@ if bench:
 generated=json.loads(run(exe,"generated"))
 assert generated["per_entry"]>=1_000_000 and generated["index_operations"]>=1_000_000
 generated["entries"]=["cl_compare_edit","cl_edit_poll","cl_copy_edit","cl_option_labels",
+                      "cl_copy_window","cl_edit_window","cl_window_slots",
                       "cl_reservation_at","cl_reservation_write","cl_res_change"]
 (work/"generated.json").write_text(json.dumps(generated))
 vectors = run(exe)
@@ -171,6 +172,12 @@ assert tests["ok"] and len(tests["arms"])==3 and tests["passed"]>sum(counts.valu
 run(laser,"build","replay.lsrk","--target=wasm32","--release","--lean","--wasm-ld-arg","-zstack-size=1048576","-o","replay.wasm")
 wasm=int(run("node",root/"oracle/wasm.cjs","replay.wasm"))
 assert wasm==tests["passed"]
+# F11 is an equivalent mutation. Recheck it separately from the sampled sweep.
+equiv=audit.suite("text_edit")
+assert equiv.count("as_u64(mid)*%")==1
+(work/"f11.lsrk").write_text(equiv.replace("as_u64(mid)*%","as_u64(mid)*"))
+f11=json.loads(run(laser,"test","f11.lsrk","--target=native64","--json"))
+assert f11["ok"] and f11["passed"]==equiv.count("pub fn test_cl_")
 mutations={}
 # One mutation test, one wasm build and at most two Cargo jobs.
 pool=ThreadPoolExecutor(max_workers=2)
@@ -186,11 +193,12 @@ for line in (root/"oracle/mutations.txt").read_text().splitlines():
         continue
     name,a,b=line.split(" | ")
     # Shared predicates in the packed and live representations are faulted separately.
-    if name in ("reservation conditional", "reservation cleared"):
+    if name in ("reservation conditional", "reservation cleared", "line length",
+                "edit resumed", "edit call identity", "window finished"):
         assert production.count(a)==common.count(a)==2
     else:
         assert production.count(a)==common.count(a)==1,(name,a)
-    mutant=common.replace(a,b,1)
+    mutant=b.join(common.rsplit(a,1)) if name=="window finished" else common.replace(a,b,1)
     (work/"bad.lsrk").write_text(mutant)
     bad=json.loads(run(laser,"test","bad.lsrk","--target=native64","--json",reject=True))
     assert bad["failed"]>0 and bad["failed"]+bad["passed"]==mutant.count("pub fn test_cl_")
@@ -204,7 +212,7 @@ result=dict(rust=env["EXACT3_PIN"],laser=env["K_PIN"],compiler=compiler,rustc=ru
             rungs={"1":dict(commands=commands["1"],lean=proof,base=base_versions,dependencies=dependency_check.splitlines()),
                    "2":dict(commands=dict(collections.Counter(commands["2"])),vectors=counts,native_rows=native_rows,tests=tests,
                             wasm=wasm,generated=generated,adapter=bridge,replay_sha256=hashlib.sha256(suite.encode()).hexdigest(),
-                            rejected_mutations=list(mutations)),
+                            equivalent_F11=f11['passed'],rejected_mutations=list(mutations)),
                    "3":dict(commands=[],passed=0)})
 pool.shutdown()
 sweep_run.result().check_returncode()

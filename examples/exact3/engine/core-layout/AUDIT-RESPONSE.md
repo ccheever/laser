@@ -1,9 +1,55 @@
 # Core layout response to the independent audit
 
+## Findings from the second audit
+
+The independent review of 72ca79aa7 verified the five complete source
+rows and found no new wrong answer. These are the remaining findings
+and their regression checks.
+
+* **G1, deepest path.** Insert zero, then each of 32 one-bit keys in
+  each half of a slot and generation pair. The replay counts 64
+  branches, checks every leaf, both misses and deletion. The original
+  36 tests in the enlarged reservation slice passed. Shortening the
+  descent to 64 iterations (F8) failed one. The reference map also
+  checks the 65 keys in the generated run. For F11, 92,681 times
+  92,682 fits in u64. The check replays the checked multiplication
+  separately, including both sides of the last triangular threshold
+  and the last two u32 lengths. The equivalence is in the ledger.
+* **G2, discarded answer.** Each instrumented binding gets separate
+  runs with a skipped call and a changed successful answer. Changing
+  ASCII bytes in the labels must change operation 21 output while
+  keeping the recorder successful. This changed 36 rows. A scratch
+  adapter that called K with empty inputs and rebuilt the original
+  Rust labels failed that assertion. The recorded effects on other
+  entries range from changed rows to rejection of an invalid result.
+  These probes establish a dependency on each tested answer. They do
+  not prove that every bit or every path is used.
+* **G3, stock failures.** The check runs all four packages on the
+  original tree and the substituted tree on the same machine. It
+  compares command, exit, totals, target count and failing names.
+  A matching failure still prevents rung 3. The earlier Linux host
+  has no retroactive control run.
+* **G4, base.** All three vendored base directories are checked
+  against snapshot 006 by the repository refresh tool. The check
+  records the matching versions and refuses a stale or edited copy.
+* **G5, large values.** The adapter passes at most 4,097 input bytes
+  per copy and 4,096 per comparison. K retains u64 offsets, line keys,
+  counts and collapsed widths. Grid fixtures resume a logical string
+  crossing 2^32, checking the final length, repeated empty lines,
+  compaction and output bytes. Small and windowed paths both run on
+  the generated corpus. The undo cursor, drain and settlement now use
+  64-bit lengths. Push and pop cross the old 2^26-chunk limit. These
+  are state-boundary tests without a multi-gigabyte allocation.
+  Actual allocation failure is still reported. The first window sweep
+  missed a full loan, a non-grid final call, exactly 128 entries and
+  the poll shape guard. The four targeted faults now fail.
+
+## First audit and earlier fixes
+
 The audit of 57ddbe47c found wrong answers in font evaluation and
 empty grid copying. It also exposed six missed mutations, a quadratic
 update path, failure handling gaps and an unreliable compiler receipt.
-The review applies to the earlier commit. A new audit is pending.
+The review applies to the earlier commit.
 The experimental port stays at rung 2 or below.
 
 ## Reproduction and scope
@@ -62,7 +108,7 @@ edit. Compilation errors alone do not count.
 | M13, huge cell | Point payload 1e20 above the signed conversion range |
 | M14, absent option | Absent row with a nonzero reservation length and zero title length |
 
-The per-file sweep uses up to 40 faults in each of the 17 implementation
+The per-file sweep uses up to 40 faults in each of the 18 implementation
 files. It builds the copied source with its relevant committed vectors
 and private guards. It checks source lines, attempted counts, results
 and the multiplicity of survivors against
@@ -99,11 +145,11 @@ regressed.
 | Finding | Change and verification |
 |---|---|
 | Histogram state traps | `test_cl_bad_hist_state` replays both corrupt cursors. The copy checks compacted versus distinct counts and available pairs before subtraction or indexing. It returns 3. `test_cl_partial_state` also covers inconsistent partial copies. |
-| Grid length and allocation | `TextCopy::new` checks the grid u32 maximum before allocation. The adapter probe requires IntegerOverflow for that case and for a length above u32. Histogram allocation and typed pair growth use try_reserve_exact. Poll clears unpublished work on failure. |
+| Grid length and allocation | The previous u32 limit is superseded by G5. The probe checks a refused usize::MAX allocation. Histogram allocation and typed pair growth use try_reserve_exact. Poll clears unpublished work on failure. |
 | Keyboard depth overflow | Compare the i64 offset with both interval endpoints before subtracting. `test_cl_extreme_offset` checks both extremes. The direct out-of-domain case now returns the bounded geometric result instead of trapping. |
 | Narrowed undo positions | Removal tags 2 and 4 use words 3 and 6 for the high and low halves. Operation 23 transports positions above 2^32 through both pop and retirement. Typed Rust conversion and metadata holds remain in the adapter. |
 | Unmerged active spans | The K row sweep coalesces adjacent equal-expiry spans and drops covered spans. Tagged tail links reuse the same scratch loan. The group guard inspects merged links, different expiries and expiration at equality. The Rust differential includes 4,096 generated groups. |
-| Compiler identity | The receipt takes K_PIN from the environment, hashes the executable and records rustc --version. It never infers the executable from compiler notes. Both targets run with Update 3 and a single 1 MiB Wasm stack option for replay. |
+| Compiler identity | The receipt takes K_PIN from the environment, hashes the executable and records rustc --version. It never infers the executable from compiler notes. Both targets run with Update 4 and a single 1 MiB Wasm stack option for replay. |
 
 ## Runtime and generated checks
 
@@ -111,11 +157,11 @@ The control recorder uses the original Rust bodies. A second recorder
 uses the real substitutions, matches the native rows and checks a fixed
 list of adapter bindings. The check injects an early error before each
 native call in isolation. The trace must show that skip, omit the
-completed call and fail. The combined set covers 33 adapter entries and
+completed call and fail. The combined set covers the live adapter entries and
 the standalone track resolver. The Cargo integration uses uninstrumented
 bindings. The adapter has no serde decoder or parser derive.
 
-The generator compares seven byte-oriented functions on a million
+The generator compares ten text and reservation functions on a million
 inputs each. It reports the seed, case and input on a mismatch. It
 also exercises byte tags, UTF-8 refusals, empty text, line breaks,
 controls and scalar boundaries around a 4,096-byte split. Malformed

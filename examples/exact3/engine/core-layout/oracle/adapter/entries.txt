@@ -1,9 +1,11 @@
 cl_columns_install
 cl_columns_query
 cl_copy_edit
+cl_copy_window
 cl_delta_frame
 cl_drain_undo
 cl_edit_poll
+cl_edit_window
 cl_eval_font_ops
 cl_face_font_id
 cl_form_group
@@ -31,3 +33,4 @@ cl_text_work
 cl_undo_cursor
 cl_undo_settle
 cl_undo_transfer
+cl_window_slots

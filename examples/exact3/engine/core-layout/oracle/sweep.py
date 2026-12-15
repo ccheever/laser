@@ -19,7 +19,13 @@ def sweep(run=True):
     commands = []
     results = {}
     with open("mutation-survivors.tsv") as src:
-        expected = Counter(key(r) for r in csv.DictReader(src, delimiter="\t") if r['reason'])
+        reviewed = list(csv.DictReader(src, delimiter="\t"))
+        expected = Counter(key(r) for r in reviewed if r['reason'])
+        # The independently supplied F11 is exercised separately in check.py.
+        f11 = [key(r) for r in reviewed if r["reason"].startswith("F11 ")]
+        assert f11 == [("text_edit.lsrk","27","*%","*")]
+        expected.subtract(f11)
+        expected = +expected
     actual = Counter()
     for file in files:
         path = out/(file[:-5].replace("/", "_")+".tsv")

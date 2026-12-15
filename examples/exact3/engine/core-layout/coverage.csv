@@ -14,7 +14,7 @@ engine/core-layout/src/state.rs,202,src,partial,2,state.lsrk,Root presence and f
 engine/core-layout/src/table.rs,1314,src,partial,2,table.lsrk,Sparse spans including coalescing and line placement. Rust owns DOM traversal, group ordering and the solver.
 engine/core-layout/src/templates.rs,100,src,complete,2,templates.lsrk types.lsrk,Installation and immutable ID directory with resolver. Adapter lends storage and converts typed values.
 engine/core-layout/src/terminal.rs,278,src,partial,2,terminal.lsrk,Style snapping and kind mapping. Rust owns wrapping and dispatch.
-engine/core-layout/src/text_edit.rs,310,src,complete,2,text_edit.lsrk,"K owns edit decisions, copied bytes, histogram, compaction and summary checkpoints. Host supplies typed storage, identity comparisons, grid service and publication."
+engine/core-layout/src/text_edit.rs,310,src,complete,2,text_edit.lsrk windows.lsrk,"K owns edit decisions, copied bytes, histogram, compaction and summary checkpoints. Host supplies typed storage, identity comparisons, grid service and publication."
 engine/core-layout/src/text_edit/tests.rs,486,test,untouched,0,,Rust oracle
 engine/core-layout/src/undo.rs,86,src,complete,2,undo.lsrk,"K owns tagged chunks, hold indices, LIFO and chronological transfer and directory release. Rust converts typed variants, lends storage and holds NodeMeta."
 engine/core-layout/src/unmount.rs,160,src,partial,2,unmount.lsrk,"Orphan quota. Rust owns enumeration, key moves, retirement and rollback."

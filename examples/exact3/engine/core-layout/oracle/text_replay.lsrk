@@ -15,13 +15,17 @@ fn cl_copy_trace(src: Slice[u32], edit dst: Slice[u32]) -> u32:
 			for j in 2..<src.len:
 				bytes[len]=as_u8(src[j])
 				len+=1
+	return cl_trace_bytes(src: src, bytes: bytes.as_slice(), len: len, edit dst:)
+
+fn cl_trace_bytes(src: Slice[u32], bytes: Slice[u8], len: u32, edit dst: Slice[u32]) -> u32:
+	facets fuel
 	var state: FixedArray[u32, 6]=fixed_new()
 	var hist: FixedArray[u32, 512]=fixed_new()
 	var part: FixedArray[u8, 4096]=fixed_new()
 	var pos: u32=0
 	while true:
 		let start=state[0]
-		let status=cl_copy_edit(value: bytes.as_slice().take(len), grid: src[0]!=0, edit state: state.as_mut_slice(), edit hist: hist.as_mut_slice(), edit part: part.as_mut_slice())
+		let status=cl_copy_edit(value: bytes.take(len), grid: src[0]!=0, edit state: state.as_mut_slice(), edit hist: hist.as_mut_slice(), edit part: part.as_mut_slice())
 		if status>1: return status
 		let end=state[0]
 		if end-start>4096: return 5
@@ -36,6 +40,32 @@ fn cl_copy_trace(src: Slice[u32], edit dst: Slice[u32]) -> u32:
 	let words=state[4]*2
 	if pos+1+words!=dst.len: return 7
 	for j in 0..<words: dst[pos+1+j]=hist[j]
+	return cl_check_window(grid: src[0]!=0, bytes: bytes.take(len), expected: dst)
+
+fn cl_check_window(grid: bool, bytes: Slice[u8], expected: Slice[u32]) -> u32:
+	facets fuel
+	var wide: FixedArray[u64, 6]=fixed_new()
+	var keys: FixedArray[u64, 256]=fixed_new()
+	var counts: FixedArray[u64, 256]=fixed_new()
+	var other: FixedArray[u8, 4096]=fixed_new()
+	var pos: u32=0
+	let len=bytes.len
+	let slots=cl_window_slots(as_u64(len))
+	while true:
+		let start=as_u32(wide[0])
+		var size=len-start
+		if size>4097: size=4097
+		let actual=cl_copy_window(block: bytes.tail(start).take(size), total: as_u64(len), grid:, edit state: wide.as_mut_slice(), edit keys: keys.as_mut_slice().take_mut(slots), edit totals: counts.as_mut_slice().take_mut(slots), edit part: other.as_mut_slice())
+		if actual!=expected[pos] or wide[0]!=as_u64(expected[pos+1]) or wide[5]!=as_u64(expected[pos+2]): return 8
+		let end=as_u32(wide[0])
+		for k in start..<end:
+			if other[k-start]!=bytes[k]: return 9
+		pos+=3
+		if actual==1: break
+	if wide[2]!=as_u64(expected[pos]): return 10
+	if pos+1+as_u32(wide[4])*2!=expected.len: return 11
+	for j in 0..<as_u32(wide[4]):
+		if keys[j]!=as_u64(expected[pos+1+2*j]) or counts[j]!=as_u64(expected[pos+2+2*j]): return 12
 	return 0
 
 fn cl_compare_trace(src: Slice[u32], edit dst: Slice[u32]) -> u32:
@@ -99,7 +129,8 @@ pub fn test_cl_histogram_edges() -> bool:
 	if cl_hist_words(0)!=2 or cl_hist_words(1)!=4: return false
 	if cl_hist_words(2)!=4 or cl_hist_words(3)!=6: return false
 	if cl_hist_words(5)!=6 or cl_hist_words(6)!=8: return false
-	if cl_hist_words(4294967295)!=185364: return false
+	if cl_hist_words(4294930220)!=185362 or cl_hist_words(4294930221)!=185364: return false
+	if cl_hist_words(4294967294)!=185364 or cl_hist_words(4294967295)!=185364: return false
 	var state: FixedArray[u32, 6]=fixed_new()
 	var hist: FixedArray[u32, 8]=fixed_new()
 	var part: FixedArray[u8, 4]=fixed_new()
@@ -140,3 +171,87 @@ pub fn test_cl_partial_state() -> bool:
 	if cl_copy_edit(value: b"abc", grid: true, edit state: state.as_mut_slice(), edit hist: hist.as_mut_slice(), edit part: part.as_mut_slice())!=3: return false
 	state[5]=0
 	return cl_copy_edit(value: b"abc", grid: false, edit state: state.as_mut_slice(), edit hist: hist.as_mut_slice(), edit part: part.as_mut_slice())==3
+
+pub fn test_cl_large_offsets() -> bool:
+	facets fuel
+	if cl_window_slots(0)!=1 or cl_window_slots(1)!=2: return false
+	if cl_window_slots(3)!=2 or cl_window_slots(4)!=3: return false
+	if cl_window_slots(7)!=3 or cl_window_slots(8)!=4: return false
+	if cl_window_slots(4294967296)!=92681: return false
+	if cl_window_slots(9223372036854775807)!=4294967295: return false
+	if cl_window_slots(as_u64(1)<<63)!=0: return false
+	var st: FixedArray[u64, 6]=fixed_new()
+	var keys: FixedArray[u64, 4]=fixed_new()
+	var counts: FixedArray[u64, 4]=fixed_new()
+	var part: FixedArray[u8, 8]=fixed_new()
+	st[0]=4294967295
+	if cl_copy_window(block: b"ab", total: 4294967297, grid: false, edit state: st.as_mut_slice(), edit keys: keys.as_mut_slice(), edit totals: counts.as_mut_slice(), edit part: part.as_mut_slice())!=1: return false
+	if st[0]!=4294967297 or part[0]!=97 or part[1]!=98: return false
+	st[0]=4294967295
+	if cl_edit_window(block: b"ab", prior: b"ab", total: 4294967297, previous_len: 4294967297, present: true, pending: true, copying: false, same_call: true, same_arguments: true, edit compared: st.as_mut_slice().take_mut(1))!=1: return false
+	if st[0]!=4294967297: return false
+	counts[0]=4294967295
+	keys[0]=4294967296
+	if cl_window_line(edit keys: keys.as_mut_slice(), edit totals: counts.as_mut_slice(), used: 1, length: 4294967296)!=1: return false
+	if counts[0]!=4294967296: return false
+	counts[0]=18446744073709551615
+	return cl_window_line(edit keys: keys.as_mut_slice(), edit totals: counts.as_mut_slice(), used: 1, length: 4294967296)==0
+
+fn cl_probe_window(block: Slice[u8], total: u64, grid: bool, edit st: Slice[u64], k, t: u32) -> u32:
+	facets fuel
+	var keys: FixedArray[u64, 4]=fixed_new()
+	var counts: FixedArray[u64, 4]=fixed_new()
+	var part: FixedArray[u8, 4]=fixed_new()
+	return cl_copy_window(block:, total:, grid:, edit state: st, edit keys: keys.as_mut_slice().take_mut(k), edit totals: counts.as_mut_slice().take_mut(t), edit part: part.as_mut_slice())
+
+pub fn test_cl_window_refusals() -> bool:
+	facets fuel
+	var st: FixedArray[u64, 6]=fixed_new()
+	if cl_probe_window(block: b"x", total: 1, grid: true, edit st: st.as_mut_slice().take_mut(5), k: 2, t: 2)!=2: return false
+	if cl_probe_window(block: b"x", total: 1, grid: true, edit st: st.as_mut_slice(), k: 2, t: 1)!=2: return false
+	if cl_probe_window(block: b"x", total: 1, grid: true, edit st: st.as_mut_slice(), k: 1, t: 1)!=2: return false
+	if cl_probe_window(block: b"x", total: 2, grid: true, edit st: st.as_mut_slice(), k: 2, t: 2)!=2: return false
+	if cl_probe_window(block: b"", total: 0, grid: false, edit st: st.as_mut_slice(), k: 0, t: 0)!=3: return false
+	if cl_probe_window(block: b"", total: as_u64(1)<<63, grid: false, edit st: st.as_mut_slice(), k: 0, t: 0)!=3: return false
+	if cl_probe_window(block: b"\xff", total: 1, grid: true, edit st: st.as_mut_slice(), k: 2, t: 2)!=3: return false
+	if cl_probe_window(block: b"abcde", total: 5, grid: false, edit st: st.as_mut_slice(), k: 0, t: 0)!=2: return false
+	for i in 0..<6:
+		st[i]=3
+		if cl_probe_window(block: b"x", total: 1, grid: true, edit st: st.as_mut_slice(), k: 2, t: 2)!=3: return false
+		st[i]=0
+	st[4]=1
+	if cl_probe_window(block: b"x", total: 1, grid: true, edit st: st.as_mut_slice(), k: 2, t: 2)!=3: return false
+	st[0]=1
+	if cl_probe_window(block: b"x", total: 2, grid: false, edit st: st.as_mut_slice(), k: 2, t: 2)!=3: return false
+	st[5]=1
+	return cl_probe_window(block: b"x", total: 2, grid: true, edit st: st.as_mut_slice(), k: 2, t: 2)==3
+
+pub fn test_cl_window_poll_guards() -> bool:
+	facets fuel
+	var pos: FixedArray[u64, 1]=fixed_new()
+	if cl_edit_window(block: b"x", prior: b"x", total: 1, previous_len: 1, present: true, pending: true, copying: false, same_call: true, same_arguments: true, edit compared: pos.as_mut_slice().take_mut(0))!=7: return false
+	if cl_edit_window(block: b"x", prior: b"x", total: 1, previous_len: 1, present: true, pending: true, copying: true, same_call: false, same_arguments: true, edit compared: pos.as_mut_slice())!=7: return false
+	if cl_edit_window(block: b"x", prior: b"x", total: 1, previous_len: 1, present: true, pending: true, copying: false, same_call: true, same_arguments: false, edit compared: pos.as_mut_slice())!=7: return false
+	if cl_edit_window(block: b"x", prior: b"x", total: 1, previous_len: 1, present: true, pending: false, copying: true, same_call: true, same_arguments: true, edit compared: pos.as_mut_slice())!=7: return false
+	if cl_edit_window(block: b"x", prior: b"", total: 1, previous_len: 1, present: true, pending: true, copying: false, same_call: true, same_arguments: true, edit compared: pos.as_mut_slice())!=7: return false
+	if cl_edit_window(block: b"", prior: b"x", total: 1, previous_len: 1, present: true, pending: true, copying: false, same_call: true, same_arguments: true, edit compared: pos.as_mut_slice())!=7: return false
+	if cl_edit_window(block: b"", prior: b"", total: 9223372036854775808, previous_len: 9223372036854775808, present: true, pending: true, copying: false, same_call: true, same_arguments: true, edit compared: pos.as_mut_slice())!=7: return false
+	pos[0]=1
+	if cl_edit_window(block: b"", prior: b"", total: 0, previous_len: 0, present: true, pending: true, copying: false, same_call: true, same_arguments: true, edit compared: pos.as_mut_slice())!=7: return false
+	return pos[0]==1
+
+pub fn test_cl_window_full() -> bool:
+	facets fuel
+	var st: FixedArray[u64, 6]=fixed_new()
+	var keys: FixedArray[u64, 129]=fixed_new()
+	var totals: FixedArray[u64, 129]=fixed_new()
+	var part: FixedArray[u8, 1]=fixed_new()
+	if cl_window_line(edit keys: keys.as_mut_slice().take_mut(0), edit totals: totals.as_mut_slice().take_mut(0), used: 0, length: 1)!=0: return false
+	st[0]=8384
+	st[4]=128
+	if cl_copy_window(block: b"", total: 8384, grid: true, edit state: st.as_mut_slice(), edit keys: keys.as_mut_slice(), edit totals: totals.as_mut_slice(), edit part: part.as_mut_slice())!=1: return false
+	if st[5]!=128: return false
+	st[4]=129
+	st[5]=0
+	if cl_copy_window(block: b"", total: 8384, grid: true, edit state: st.as_mut_slice(), edit keys: keys.as_mut_slice(), edit totals: totals.as_mut_slice(), edit part: part.as_mut_slice())!=0: return false
+	return st[5]==128

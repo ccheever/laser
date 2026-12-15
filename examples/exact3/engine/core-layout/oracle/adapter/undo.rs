@@ -51,13 +51,9 @@ pub(super) struct UndoLog {
 impl UndoLog {
     fn cursor(&self, op: u32) -> (u32, [u64; 3]) {
         let mut result = [0; 3];
-        let action = cl_abi::cl_undo_cursor(
-            self.full.len() as u64,
-            self.last.used,
-            op,
-            &mut result,
-        )
-        .unwrap();
+        let action =
+            cl_abi::cl_undo_cursor(self.full.len() as u64, self.last.used, op, &mut result)
+                .unwrap();
         assert!(action < 4);
         (action, result)
     }

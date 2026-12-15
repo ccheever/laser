@@ -18,12 +18,37 @@ mod generated {
         let mut state = [0; 6];
         let mut trace = vec![];
         let expected = copy_trace(value, grid);
+        let total = b.len() as u64;
+        let slots = cl_window_slots(total).unwrap() as usize;
+        let mut keys = vec![0; slots];
+        let mut totals = vec![0; slots];
+        let mut wide = [0; 6];
+        let mut other = [0; 4096];
         loop {
             let start = state[0] as usize;
             let status = cl_copy_edit(b, grid, &mut state, &mut hist, &mut part).unwrap();
             assert!(status <= 1 && trace.len() < expected.len());
             let end = state[0] as usize;
             assert_eq!(&b[start..end], &part[..end - start]);
+            let actual = cl_copy_window(
+                &b[start..b.len().min(start + 4097)],
+                total,
+                grid,
+                &mut wide,
+                &mut keys,
+                &mut totals,
+                &mut other,
+            )
+            .unwrap();
+            assert_eq!(actual, status);
+            assert_eq!(wide, state.map(u64::from));
+            assert_eq!(&other[..end - start], &b[start..end]);
+            for i in 0..state[4] as usize {
+                assert_eq!(
+                    (keys[i], totals[i]),
+                    (hist[2 * i] as u64, hist[2 * i + 1] as u64)
+                );
+            }
             trace.extend([status, state[0], state[5]]);
             if status == 1 {
                 break;
@@ -56,7 +81,25 @@ mod generated {
             )
             .unwrap();
             let action = r >> 32;
+            let mut pos = [offset as u64];
+            let start = offset as usize;
+            let prior = prev.get(start..).unwrap_or_default();
+            let wide = cl_edit_window(
+                &b[start..b.len().min(start + 4096)],
+                &prior[..prior.len().min(4096)],
+                b.len() as u64,
+                prev.len() as u64,
+                old.is_some(),
+                !trace.is_empty(),
+                copying,
+                true,
+                true,
+                &mut pos,
+            )
+            .unwrap();
+            assert_eq!(action, wide as u64);
             offset = r as u32;
+            assert_eq!(offset as u64, pos[0]);
             assert!(action <= 6);
             copying |= action >= 3;
             let mut status = if action == 1 || action == 2 {
@@ -164,6 +207,19 @@ mod generated {
         }
         let mut out = [99; 128];
         assert_eq!(
+            cl_copy_window(
+                raw,
+                raw.len() as u64,
+                true,
+                &mut [0; 6],
+                &mut [0; 32],
+                &mut [0; 32],
+                &mut out
+            )
+            .unwrap(),
+            3
+        );
+        assert_eq!(
             cl_copy_edit(raw, true, &mut [0; 6], &mut [0; 64], &mut out).unwrap(),
             3
         );
@@ -186,6 +242,51 @@ mod generated {
         );
         assert_eq!(cl_res_change(1, 168, 2, false, b"", raw).unwrap(), 5);
         assert_eq!(out, [99; 128]);
+    }
+    fn wide_cursor() {
+        // Resume at the last byte of a virtual run of 2^32 ASCII letters.
+        let n = 1u64 << 32;
+        let slots = cl_window_slots(n + 1).unwrap() as usize;
+        let mut keys = vec![0; slots];
+        let mut totals = vec![0; slots];
+        let mut state = [n - 1, n - 1, n - 1, 1, 0, 0];
+        let mut part = [0; 2];
+        for (data, status) in [(&b"x\n"[..], 0), (&b""[..], 1)] {
+            assert_eq!(
+                cl_copy_window(
+                    data,
+                    n + 1,
+                    true,
+                    &mut state,
+                    &mut keys,
+                    &mut totals,
+                    &mut part
+                )
+                .unwrap(),
+                status
+            );
+        }
+        assert_eq!(part, *b"x\n");
+        assert_eq!(state, [n + 1, 0, n, 0, 2, 2]);
+        assert_eq!(&keys[..2], &[0, n]);
+        assert_eq!(&totals[..2], &[1, 1]);
+        // n newlines produce n+1 empty lines, including the trailing one.
+        state = [n - 1, 0, 0, 0, 1, 0];
+        totals[0] = n - 1;
+        assert_eq!(
+            cl_copy_window(
+                b"\n",
+                n,
+                true,
+                &mut state,
+                &mut keys,
+                &mut totals,
+                &mut part
+            )
+            .unwrap(),
+            0
+        );
+        assert_eq!(totals[0], n + 1);
     }
     fn deepest_index() -> usize {
         let mut tree = vec![0; 390];
@@ -289,6 +390,7 @@ mod generated {
     }
     pub fn run() {
         let groups = tables();
+        wide_cursor();
         let deep = deepest_index();
         for tag in 2..=255 {
             assert_eq!(

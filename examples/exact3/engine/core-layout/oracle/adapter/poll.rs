@@ -16,25 +16,43 @@ impl TextEdit {
         });
         #[cfg(not(debug_assertions))]
         let identity = (true, true);
-        if value.len() > u32::MAX as usize || previous.is_some_and(|s| s.len() > u32::MAX as usize)
-        {
-            *pending = None;
-            return Err(CoreFault::IntegerOverflow);
-        }
-        let answer = cl_abi::cl_edit_poll(
-            value.as_bytes(),
-            previous.map_or(&[][..], |s| s.as_bytes()),
-            previous.is_some(),
-            pending.is_some(),
-            pending.as_ref().is_some_and(|p| p.copy.is_some()),
-            identity.0,
-            identity.1,
-            pending
-                .as_ref()
-                .map_or(0, |p| p.compared.try_into().unwrap()),
-        )
-        .unwrap();
-        let action = answer >> 32;
+        let prior = previous.map_or(&[][..], |s| s.as_bytes());
+        let offset = pending.as_ref().map_or(0, |p| p.compared);
+        let mut compared = [offset as u64];
+        let copying = pending.as_ref().is_some_and(|p| p.copy.is_some());
+        let action = if value.len() <= BYTES_PER_EDIT && prior.len() <= BYTES_PER_EDIT {
+            let answer = cl_abi::cl_edit_poll(
+                value.as_bytes(),
+                prior,
+                previous.is_some(),
+                pending.is_some(),
+                copying,
+                identity.0,
+                identity.1,
+                offset as u32,
+            )
+            .unwrap();
+            compared[0] = u64::from(answer as u32);
+            (answer >> 32) as u32
+        } else {
+            fn window(bytes: &[u8], offset: usize) -> &[u8] {
+                let rest = bytes.get(offset..).unwrap_or_default();
+                &rest[..rest.len().min(BYTES_PER_EDIT)]
+            }
+            cl_abi::cl_edit_window(
+                window(value.as_bytes(), offset),
+                window(prior, offset),
+                value.len() as u64,
+                prior.len() as u64,
+                previous.is_some(),
+                pending.is_some(),
+                copying,
+                identity.0,
+                identity.1,
+                &mut compared,
+            )
+            .unwrap()
+        };
         match action {
             1 => {
                 *pending = None;
@@ -66,7 +84,7 @@ impl TextEdit {
             compared: 0,
             copy: None,
         });
-        edit.compared = answer as u32 as usize;
+        edit.compared = compared[0] as usize;
         match action {
             0 => return Ok(Poll::Pending),
             4 | 5 => {
@@ -107,7 +125,13 @@ impl TextEdit {
         )
         .unwrap()
         {
-            arena.retire_values(self.copy.unwrap().histogram.unwrap().pending);
+            match self.copy.unwrap().histogram.unwrap().pending {
+                PendingLines::Single(rows) => arena.retire_values(rows),
+                PendingLines::Windows { keys, totals } => {
+                    arena.retire_values(keys);
+                    arena.retire_values(totals);
+                }
+            }
         }
     }
 }

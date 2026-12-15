@@ -64,7 +64,7 @@ save("leaf.rs",substitute(leaf,"    fn natural_block_is_final","    fn measure("
 save("math.rs",substitute(source("math.rs"),"pub fn eval_font_ops(","impl MathTable", (adapter/"font.rs").read_text().replace("pub fn","fn")+"\n"+(adapter/"eval.rs").read_text()))
 text=substitute(source("text_edit.rs"),"struct TextCopy {","impl TextEdit {",(adapter/"text.rs").read_text())
 text=text.replace("use alloc::collections::BTreeMap;","").replace("use exact_core::layout_seam::Collapsed;","")
-text=text.replace("if value.is_empty() {","if !cl_abi::cl_text_work(0,value.len().try_into().unwrap(),0,true,false).unwrap() {")
+text=text.replace("if value.is_empty() {","if !cl_abi::cl_text_work(0,value.len() as u64,0,true,false).unwrap() {")
 text=substitute(text,"    async fn summarize(","    /// The hostless grid", "")
 text=substitute(text,"        let data = self.0.as_ref().filter", "        // d distinct", """
         if !cl_abi::cl_text_work(1,0,self.0.as_ref().map_or(0,|d| d.lengths.len().try_into().unwrap()),
