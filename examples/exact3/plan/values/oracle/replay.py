@@ -22,8 +22,8 @@ parts.append(src/'oracle/adapter/owner.lsrk')
 source='\n'.join(p.read_text() for p in parts)
 tests=re.findall(r'(?m)^pub fn (test_plan_\w+)\(\)',source)
 
-def run(*argv, timeout=300):
-    result=subprocess.run(argv,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,timeout=timeout)
+def run(*argv):
+    result=subprocess.run(argv,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
     if result.returncode:
         print(result.stdout[-1500:],file=sys.stderr)
         sys.exit(1)
@@ -72,12 +72,19 @@ def replay():
     for test in tests:
         main.append(f'if (laser_{test}(&ok) || !ok) {{ fprintf(stderr,"failed {test}\\n"); return 1; }}')
     if '--trace' in sys.argv:
-        # Only the diagnostic pass adds counters. Mutations use untouched generated C.
+        # Coverage counts use only the original generated function bodies.
         for i,name in enumerate(names):
             c,n=re.subn(r'(?m)^((?:static )?uint32_t laser_'+name+r'\([^\n]*\) \{)',r'\1 hits['+str(i)+']++;',c)
             assert n==1,(name,n)
             main.append(f'printf("{name} %llu\\n",hits[{i}]);')
         c=f'static unsigned long long hits[{len(names)}];\n'+c
+    else:
+        # A mutant can stop advancing a cursor. Bound visits to each loop
+        # across this fixed corpus. Leave wall-clock timeouts to kmutate.
+        guard = (' static unsigned long visits; if (++visits > 1000000UL) '
+                 '{ fprintf(stderr, "loop limit in %s at %d\\n", __func__, __LINE__); exit(1); }')
+        c, loops = re.subn(r'(?m)^ +while \(1\) \{', lambda m: m[0]+guard, c)
+        assert loops > 0
     main.append('return 0; }')
     Path('run.c').write_text('#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\n'+c+'\n'+'\n'.join(main))
     run(*shlex.split(os.environ.get('CC','cc')),'-std=c11','-O0','-ffp-contract=off','-Iabi','run.c','-lm','-o','runner')
