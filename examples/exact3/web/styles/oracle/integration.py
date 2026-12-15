@@ -1,6 +1,6 @@
 """Install forwarding functions in a disposable copy. Test sources stay untouched."""
 from pathlib import Path as P
-import shutil, os, re, subprocess, sys
+import shutil, os, re, subprocess, sys, json, hashlib
 from collections import Counter
 
 def replace(s, name, replacement=''):
@@ -110,7 +110,7 @@ def suite(work,stage,tree,label,package,args):
     cmd=['cargo','test','--offline','--locked','--no-fail-fast','-p',package,*args]
     if sys.platform.startswith('linux'):
         cmd=[sys.executable,'-B',str(P('../oracle/offline.py').resolve()),*cmd]
-    stage['commands'].append(' '.join(cmd).replace(str(P('..').resolve()),'$WEB'))
+    stage['commands'].append(' '.join(cmd).replace(str(P('..').resolve()),'$WEB').replace(sys.executable,'python3'))
     log=work/(label+'.log')
     with log.open('w') as stream:
         r=subprocess.run(cmd,cwd=tree,env=env,stdout=stream,stderr=subprocess.STDOUT)
@@ -124,8 +124,8 @@ def suite(work,stage,tree,label,package,args):
     if r.returncode:
         dest=P('oracle/failures')/(label+'.txt')
         output=re.sub(r'(?m)^test [^\n]+ \.\.\. (?:ok|ignored[^\n]*)\n','',output)
-        for directory,key in [(str(work),'$WORK'),(str(work.parent),'$CARGO_TARGET_DIR'),(env['HOME'],'$HOME')]:
-            output=output.replace(directory,key)
+        for directory,key in [(str(work),'$WORK'),(env['CARGO_TARGET_DIR'],'$CARGO_TARGET_DIR'),(env['LANE_ROOT'] if 'LANE_ROOT' in env else env['HOME'],'$LANE'),(env['HOME'],'$HOME')]:
+            output=output.replace(directory,key).replace(str(P(directory).resolve()),key)
         dest.write_text('\n'.join(line.rstrip() for line in output.splitlines())+'\n')
         stage[label]['log']=str(dest)
     print(label,stage[label],flush=True)
@@ -137,7 +137,19 @@ def integrate(work,stage,run,scope=False):
 
 def exercise(work,stage,tree,scope):
     ok=suite(work,stage,tree,'styles-tests','exact-static-web',['--lib','styles_tests::','--','--include-ignored'])
+    if ok:
+        data=(work/'cases.json').read_bytes()
+        rows=json.loads(data)
+        digest=hashlib.sha256(data).hexdigest()
+        match=digest==P('oracle/stock-cases.sha256').read_text().strip()
+        stage['browser_fixture']=dict(sha256=digest,stock_match=match,
+            cases=len(rows['cases']),seeds=len(rows['seeds']),unprinted=len(rows['unprinted']))
+        ok=ok and match
     ok=suite(work,stage,tree,'scoped','exact-static-web',['--test','dimensions','--test','inherited_dials','--test','value_projections']) and ok
+    def hashes(path):
+        return sorted(re.findall(r'(?m)^  left: (\{.*\})$',path.read_text()))
+    observed=hashes(work/'scoped.log')
+    stage['stock_dimension_maps_equal']=len(observed)==2 and observed==hashes(P('oracle/failures/stock.txt'))
     if not scope:
         for package in ['exact-web-routes-check','exact-static-web']:
             ok=suite(work,stage,tree,package,package,[]) and ok

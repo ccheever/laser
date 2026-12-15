@@ -105,3 +105,25 @@ pub fn test_web_styles_value_limits() -> bool:
 	let expected=b"translate:0.1px 0.1px;"
 	if web_styles_print(id: 60, present: true, motion: false, kind: 2, x: tenth, y: tenth, text: b"", edit dst: dst.as_mut_slice())!=as_i64(expected.len): return false
 	return dst.as_slice().eq_at(0,expected)
+
+pub fn test_web_styles_signed_translation() -> bool:
+	facets fuel
+	var dst: FixedArray[u8, 24]=fixed_new()
+	let n=web_styles_print(id: 60, present: true, motion: false, kind: 2, x: 0x8000000000000000, y: 0, text: b"", edit dst: dst.as_mut_slice())
+	return n==19 and dst.as_slice().eq_at(0,b"translate:-0px 0px;")
+
+pub fn test_web_styles_value_kinds() -> bool:
+	facets fuel
+	var dst: FixedArray[u8, 64]=fixed_new()
+	if web_styles_text_edge(word: b"ex-alphabetic", edit dst: dst.as_mut_slice())!=13: return false
+	if not dst.as_slice().eq_at(0,b"ex alphabetic"): return false
+	if web_styles_value(id: 1, printer: 4, present: false, kind: 0, bits: 0, text: b"1px", edit dst: dst.as_mut_slice())!=5: return false
+	if not dst.as_slice().eq_at(0,b"unset"): return false
+	if web_styles_value(id: 166, printer: 0, present: false, kind: 0, bits: 0, text: b"", edit dst: dst.as_mut_slice())!=4: return false
+	if not dst.as_slice().eq_at(0,b"none"): return false
+	if web_styles_value(id: 180, printer: 2, present: true, kind: 2, bits: 0, text: b"auto", edit dst: dst.as_mut_slice())!=4: return false
+	if web_styles_value(id: 180, printer: 3, present: true, kind: 1, bits: 0, text: b"", edit dst: dst.as_mut_slice())!=3: return false
+	if not dst.as_slice().eq_at(0,b"0px"): return false
+	let tenth=f64_to_bits(f32_to_f64(f64_to_f32(0.1)))
+	if web_styles_value(id: 62, printer: 7, present: true, kind: 1, bits: tenth, text: b"x", edit dst: dst.as_mut_slice())!=8: return false
+	return dst.as_slice().eq_at(0,b"x 0.1deg")

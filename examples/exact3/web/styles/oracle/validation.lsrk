@@ -32,6 +32,8 @@ pub fn test_web_styles_failure_tags() -> bool:
 	if web_styles_error(id: 256, kind: 1, text: b"", edit dst: dst.as_mut_slice())!= -3: return false
 	if web_styles_error(id: 1, kind: 4, text: b"", edit dst: dst.as_mut_slice())!= -3: return false
 	if web_styles_error(id: 1, kind: 2, text: b"\xff", edit dst: dst.as_mut_slice())!= -2: return false
+	if web_styles_error(id: 3, kind: 0, text: b"", edit dst: dst.as_mut_slice())!=33: return false
+	if not dst.as_slice().eq_at(0,b"style min_height value projection"): return false
 	if not web_styles_failure_case(kind: 0, want: b"style width value projection"): return false
 	if not web_styles_failure_case(kind: 1, want: b"relative style width projection"): return false
 	if not web_styles_failure_case(kind: 2, want: b"style width value 1 has no CSS"): return false

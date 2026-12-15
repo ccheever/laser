@@ -12,7 +12,7 @@ warning: function `fmt_css_num` is never used
 
 warning: `exact-static-web` (lib) generated 1 warning
     Finished `test` profile [unoptimized] target(s) in 27.71s
-     Running tests/dimensions.rs ($HOME/k-port/lanes/web-g-styles/scratch/target/debug/build/exact-static-web/6d877b5c900ec709/out/dimensions-6d877b5c900ec709)
+     Running tests/dimensions.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/6d877b5c900ec709/out/dimensions-6d877b5c900ec709)
 
 running 20 tests
 
@@ -60,13 +60,13 @@ failures:
 test result: FAILED. 18 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 40.46s
 
 error: test failed, to rerun pass `-p exact-static-web --test dimensions`
-     Running tests/inherited_dials.rs ($HOME/k-port/lanes/web-g-styles/scratch/target/debug/build/exact-static-web/6269f2fe84b270c3/out/inherited_dials-6269f2fe84b270c3)
+     Running tests/inherited_dials.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/6269f2fe84b270c3/out/inherited_dials-6269f2fe84b270c3)
 
 running 2 tests
 
 test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
 
-     Running tests/value_projections.rs ($HOME/k-port/lanes/web-g-styles/scratch/target/debug/build/exact-static-web/428d690d87d0f28e/out/value_projections-428d690d87d0f28e)
+     Running tests/value_projections.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/428d690d87d0f28e/out/value_projections-428d690d87d0f28e)
 
 running 3 tests
 

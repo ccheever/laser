@@ -71,3 +71,13 @@ pub fn test_web_styles_control_boundaries() -> bool:
 		if dst.as_slice().eq_at(target.len,canvas)!=(i==0): return false
 		if (base_find(s: dst.as_slice().take(as_u32(n)), needle: b":is(:focus-visible", start: 0)>=0)!=(i!=3): return false
 	return true
+
+pub fn test_web_styles_projection_inputs() -> bool:
+	facets fuel
+	var dst: FixedArray[u8, 256]=fixed_new()
+	if web_styles_gaps(row: b"bad-gap:1", column: b"column-gap:1", edit dst: dst.as_mut_slice())!=21: return false
+	if web_styles_gaps(row: b"row-gap:1", column: b"broken-gap:1", edit dst: dst.as_mut_slice())!=21: return false
+	if web_styles_gaps(row: b"row-gap:", column: b"", edit dst: dst.as_mut_slice())!=8: return false
+	if web_styles_faces(name: b"\xff", authored: b"a", url: b"b", found: true, weight: 1, high: 1, stretch: 1, wide: 1, italic: false, edit dst: dst.as_mut_slice())!= -2: return false
+	if web_styles_faces(name: b"a", authored: b"\xff", url: b"b", found: true, weight: 1, high: 1, stretch: 1, wide: 1, italic: false, edit dst: dst.as_mut_slice())!= -2: return false
+	return web_styles_faces(name: b"a", authored: b"b", url: b"\xff", found: true, weight: 1, high: 1, stretch: 1, wide: 1, italic: false, edit dst: dst.as_mut_slice())== -2

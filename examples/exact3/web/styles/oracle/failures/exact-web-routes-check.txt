@@ -12,7 +12,7 @@ warning: `exact-static-web` (lib) generated 1 warning
    Compiling syn v2.0.119
    Compiling exact-web-routes-check v0.1.0 ($WORK/reference/web/tests/routes)
     Finished `test` profile [unoptimized] target(s) in 15.55s
-     Running check.rs ($HOME/k-port/lanes/web-g-styles/scratch/target/debug/build/exact-web-routes-check/96fbeb30f645d60d/out/routes-96fbeb30f645d60d)
+     Running check.rs ($CARGO_TARGET_DIR/debug/build/exact-web-routes-check/96fbeb30f645d60d/out/routes-96fbeb30f645d60d)
 
 running 112 tests
 test awaited::seeded_routes_awaited_stale_missing_and_wrong_reason ... FAILED

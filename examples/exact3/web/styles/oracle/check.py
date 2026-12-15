@@ -39,6 +39,16 @@ def harvest():
               'harvest_styles_vectors',cwd=tree,
               env=dict(env,STYLE_FRAMES=str(work/'frames.jsonl'),STYLE_OPTIONS=str(work/'options.jsonl'),STYLE_VECTORS=str(work/'vectors.jsonl'),STYLE_TABLE=str(work/'table.jsonl')))
     assert '2 passed' in log
+    fixture=work/'stock-cases.json'
+    log=run('cargo','test','--offline','--locked','-p','exact-static-web','--lib',
+            'styles_cases_for_the_browser','--','--include-ignored',cwd=tree,
+            env=dict(env,EXACT_STYLES_CASES=str(fixture)))
+    assert '1 passed' in log
+    digest=hashlib.sha256(fixture.read_bytes()).hexdigest()
+    stock=P('oracle/stock-cases.sha256')
+    if mode=='harvest': stock.write_text(digest+'\n')
+    assert digest==stock.read_text().strip()
+    stage['stock_browser_sha256']=digest
     for name in ['vectors.jsonl','table.jsonl','options.jsonl','frames.jsonl','styles.jsonl','layout.jsonl','aux.jsonl','lengths.jsonl','fonts.jsonl','controls.jsonl']:
         data = (work/name).read_bytes()
         dest = P('oracle')/name
@@ -105,10 +115,36 @@ def test(source):
         assert bad['failed']>0
         stage['refused'].append(a)
 
+def save():
+    P('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
+
+def run_integration():
+    from integration import integrate
+    global stage
+    stage=evidence['rung3']=dict(commands=[])
+    passed=integrate(work,stage,run,scope=mode=='scoped')
+    stage['passed']=passed and mode!='scoped'
+    save()
+    return passed
+
+from audit import audit,sources
+if mode=='mutations':
+    audit(dict(commands=[]),work,sources())
+    sys.exit(0)
+if mode not in ('k','harvest','bench','vectors','check','integrate','scoped'):
+    sys.exit('usage: ./check.sh [k|harvest|bench|vectors|mutations|integrate|scoped]')
+
 stage=evidence['rung1']=dict(commands=[])
 evidence['rustc']=run('rustc','--version').strip()
 source=stage_source()
+evidence['source_sha256']=hashlib.sha256(source.encode()).hexdigest()
 if mode!='harvest': verify(source)
+if mode in ('integrate','scoped'):
+    prior=json.loads(P('evidence.json').read_text())
+    for key in ('compiler_pin','rust_pin','rustc','source_sha256','host'):
+        assert prior[key]==evidence[key], 'run ./check.sh vectors before linking'
+    evidence['rung2']=prior['rung2']
+    sys.exit(0 if run_integration() else 1)
 stage=evidence['rung2']=dict(commands=[])
 from bench import compare
 if mode in ('check','bench','vectors'):
@@ -118,8 +154,9 @@ if mode in ('check','bench','vectors'):
 if mode!='k': harvest()
 if mode=='harvest': sys.exit(0)
 test(source)
+if mode=='k': sys.exit(0)
+save()
 if mode=='check':
-    from audit import audit
-    audit(stage,work,['escape.lsrk','option_color.lsrk'])
-if mode in ('check','vectors'):
-    P('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
+    audit(stage,work,sources())
+    save()
+    sys.exit(0 if run_integration() else 1)

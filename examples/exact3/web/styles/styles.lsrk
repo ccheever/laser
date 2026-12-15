@@ -83,6 +83,12 @@ pub fn web_styles_value(id, printer: u32, present: bool, kind: u32, bits: u64, t
 	if printer==7 and id==62: return web_styles_put(edit dst:, pos: n, s: b"deg")
 	return -3
 
+// Translate prints raw f32 components, preserving the sign of zero.
+fn web_styles_pixel(bits: u64, pos: i64, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if bits==0x8000000000000000: return web_styles_put(edit dst:, pos:, s: b"-0")
+	return web_styles_number(v: f64_from_bits(bits), pos:, compact: true, edit dst:)
+
 @export_abi
 pub fn web_styles_print(id: u32, present, motion: bool, kind: u32, x, y: u64, text: Slice[u8], edit dst: Slice[u8]) -> i64:
 	facets fuel
@@ -94,9 +100,9 @@ pub fn web_styles_print(id: u32, present, motion: bool, kind: u32, x, y: u64, te
 		if id==60:
 			if kind!=2: return web_styles_put(edit dst:, pos: 0, s: b"translate:0px 0px;")
 			var n=web_styles_put(edit dst:, pos: 0, s: b"translate:")
-			n=web_styles_number(v: f64_from_bits(x), pos: n, compact: true, edit dst:)
+			n=web_styles_pixel(bits: x, pos: n, edit dst:)
 			n=web_styles_put(edit dst:, pos: n, s: b"px ")
-			n=web_styles_number(v: f64_from_bits(y), pos: n, compact: true, edit dst:)
+			n=web_styles_pixel(bits: y, pos: n, edit dst:)
 			return web_styles_put(edit dst:, pos: n, s: b"px;")
 		if id==179 and (motion or (kind==2 and f64_from_bits(x)==0.0 and f64_from_bits(y)==0.0)): return 0
 		if id==158 and (motion or (kind==1 and f64_from_bits(x)==0.0)): return 0
