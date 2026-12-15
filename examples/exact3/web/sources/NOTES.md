@@ -1,26 +1,38 @@
 ## For the lead
 
-No shared changes requested. Use lexical order and WebSpan. Import the
-base 006 text and JSON closure. The source writers live in the web join.
-The isolated plan ABI in oracle/plan.py takes the declaration closure of
-plan_code_project and plan_code_decode. Keep that closure outside the web
-join when linking the existing plan library.
+No shared type changes requested. Use lexical order and WebSpan. Import
+the base 006 text and JSON closure. The source writers live in the web
+join. Keep the dependency ABI separate. oracle/plan.py stages definitions
+from plan, plan analysis, core-plan and core-eval. It keeps base_validate
+and base_scalar private in that library because the web library exports
+the same names.
 
-Call web_sources_emit before the platform and mutation guards. The caller
-then orders pages_emit, graphql, development log, spent and finish. Collect
-reply marks even on a domain refusal. Give each writer distinct output
-and scratch slices. Only the successful prefix transfers. For the viewport
-rewrite pass sorted distinct byte positions under the accepted map.
+Drive web_sources_wire_step, web_sources_member_step and
+web_sources_page_step with the tag of the last successful completion.
+Start at zero. Dispatch one request at a time and propagate the first
+failure. The page flow checks the element before requesting a gate. Pass
+gate presence separately to distinguish no gate from an empty expression.
+Collect the decode mark even on refusal. It records each completed
+list-limit request, including in a successful sibling of a failing field.
 
-The resource quote, transaction probe, independent turn query and slot
-selector are connected. The bridge still needs a shared plan and census
-for expression lowering, placeholder lookup, stage ordering and commit.
+Give each writer distinct output and scratch slices. Only the successful
+prefix transfers. Pass raw instruction positions to web_sources_positions
+with one mark byte per code byte before web_sources_rewrite. The plan
+owner publishes the map. For placeholders, give web_sources_placeholder
+the prefix returned by pa_placeholder, with a zero-length prefix for an
+unrepresentable value. cp_orders mode 2 takes the derive, resource, arg
+and page columns in the core-plan bytecode layout.
 
-For a partial lead join, name expressions and routing before resources
-and sources. Automatic peer selection finds draw/bytes.lsrk before
-routing/bytes.lsrk and then reports missing web_routing_select. Explicit
-order assembles 80 files including sanitize. On 91ed8193 the resulting
-native Lean check reports cutpoint failures in web_expressions_copy,
+The group adapter still crosses the ABI for each owner request. A shared
+generation for plan and census tables would avoid rebuilding those columns.
+The resource quote, transaction probe, turn query and slot selector are
+connected.
+
+For a partial lead join, include expressions and routing before resources
+and sources. Automatic peer selection found draw/bytes.lsrk before
+routing/bytes.lsrk and reported missing web_routing_select. Explicit
+order assembled 84 files including sanitize on the latest run. Native Lean
+reported failed cutpoints 233, 234, 237 and 271 in web_expressions_copy,
 web_expressions_render, web_expressions_read and web_dataset_program.
 The isolated consumer with the resource and sanitize closure verifies on
 both targets. No changes to the other groups were made.

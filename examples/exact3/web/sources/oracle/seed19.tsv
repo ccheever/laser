@@ -1,14 +1,18 @@
 file	line	class	was	became	result	seconds	source
-append.lsrk	100	1	and	or	refused	15	while last>first and (s[last]&192)==128:
+append.lsrk	86	1	<	<=	refused	22	if a<0: return err
 carrier.lsrk	11	1	dst.len<WEB_SOURCES_SECRET.len	false	refused	14	if dst.len<WEB_SOURCES_SECRET.len: return -1
-decode.lsrk	14	1	false	true	refused	15	if fields[i]>=count: return false
-encode.lsrk	39	1	<	<=	refused	35	if n<0: return n
-errors.lsrk	8	1	==	!=	refused	15	if code==-16: return web_sources_put(edit dst:, n: 0, s: b"event attachment needs exactly one \"else if(r.enabled!==before[index]||forced.has(index))\" hook; restore the DOM attachment seam")
-facts.lsrk	5	1	gates[i]!=0	false	refused	15	if gates[i]!=0: return true
-gates.lsrk	22	1	not web_sources_valid(runtime)	true	refused	24	if not web_sources_valid(runtime): return -2
-keyed.lsrk	40	1	not app	false	refused	33	if not app:
-pages.lsrk	109	1	true	false	refused	20	duplicate=true
-replies.lsrk	97	1	keyed==1	false	refused	28	if keyed==1: k=web_sources_put(edit dst: tmp, n: k, s: b"row.family??")
-request.lsrk	23	1	count>0	false	refused	16	if count>0: n=web_sources_put(edit dst:, n:, s: b",")
-spent.lsrk	60	1	n<0	true	refused	27	if n<0: return n
-state.lsrk	105	1	==	!=	refused	20	else if tag==4:
+decode.lsrk	165	1	==	!=	refused	17	if strict==0 and structured==1:
+encode.lsrk	39	1	<	<=	refused	16	if n<0: return n
+errors.lsrk	8	1	==	!=	refused	18	if code==-16: return web_sources_put(edit dst:, n: 0, s: b"event attachment needs exactly one \"else if(r.enabled!==before[index]||forced.has(index))\" hook; restore the DOM attachment seam")
+expand.lsrk	4	1	not	(removed)	refused	22	if not web_sources_valid(text) or not web_sources_table(data: names, offsets:): return -2
+facts.lsrk	5	1	gates[i]!=0	false	refused	21	if gates[i]!=0: return true
+flow.lsrk	111	1	marks[i]!=0	false	refused	15	if marks[i]!=0:
+gates.lsrk	22	1	not web_sources_valid(runtime)	true	refused	17	if not web_sources_valid(runtime): return -2
+keyed.lsrk	40	1	not app	false	refused	17	if not app:
+page_flow.lsrk	27	1	true	false	refused	49	if order[i]!=i: return true
+pages.lsrk	61	1	hook.len==45	false	refused	16	if hook.len==45: return -23
+placeholder.lsrk	24	1	data[pc]!=0	false	refused	22	if data[pc]!=0: bits[n]=1
+replies.lsrk	97	1	keyed==1	false	refused	19	if keyed==1: k=web_sources_put(edit dst: tmp, n: k, s: b"row.family??")
+request.lsrk	23	1	count>0	false	refused	32	if count>0: n=web_sources_put(edit dst:, n:, s: b",")
+spent.lsrk	60	1	n<0	true	refused	21	if n<0: return n
+state.lsrk	105	1	==	!=	refused	77	else if tag==4:
