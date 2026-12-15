@@ -1,32 +1,46 @@
-# Render core lead handoff
+# Render core lead integration
 
-The lead assignment is complete for the schedule group. The whole
-crate remains experimental and incomplete. Keep production Rust.
-
-The schema was frozen in 5e03c9cd. PLAN.md landed in 55adc112 within
-the first hour. The README maps public items. GROUPS.tsv lists every
-Rust path once, with integration dependencies. The coordinator can
-dispatch all groups except schedule. The last local integration base
-was 4c2a6677. All work is on lane/game-render-core-lead.
+The schema was frozen in 5e03c9cd. The original plan landed in
+55adc112. GROUPS.tsv now partitions all 128 files among 13 groups of
+850 to 5,670 Rust lines. Schedule is done. The lead owns storage.
+The eleven remaining seats are coordinator assignments. Read
+LEAD-NOTES.md for group requests and integration decisions. Keep
+shipping Rust. The whole renderer is incomplete.
 
 ## Coverage at the Exact3 pin
 
 | Highest rung | Sources | Tests and fixtures | Files | Rust lines |
 |---|---:|---:|---:|---:|
-| 0 untouched | 51 | 74 | 125 | 40,639 |
+| 0 | 50 | 73 | 123 | 40,371 |
 | 1 | 0 | 0 | 0 | 0 |
 | 2 | 0 | 0 | 0 | 0 |
-| 3 complete or replayed | 2 | 1 | 3 | 777 |
+| 3 | 3 | 2 | 5 | 1,045 |
 | 4 | 0 | 0 | 0 | 0 |
 | Total | 53 | 75 | 128 | 41,416 |
 
-The two completed sources are schedule.rs (300) and depth_fit.rs (109).
-The four cases in lit_scheduled.rs (368) ran through the adapter.
-Rust still owns the rest of the renderer and frame lifecycle. No other
-test files count as replayed. The schema and all 57 vendored files
-match their frozen or provider versions. Scaffolding is excluded.
+The completed sources are schedule.rs, depth_fit.rs and mirror.rs.
+The four lit_scheduled and three post_baseline cases ran through the
+adapter. The three baseline cases were also rerun with visible output
+to verify the Metal readback. They count only once. K owns generation
+of dirty ranges, storage size requests, fill and retryable publication.
+The adapter supplies backing storage up to the u32 slice limit.
 
-## Checks
+## Latest joined run
+
+At integration base a4758abd the native64 and Wasm builds passed
+175/175 sites each for schedule and mirror. The shared declaration
+probe passed 98/98 native imports and three-arm tests using all 484
+fields. Schedule passed nine replay tests and refused 54 mutations.
+Mirror passed five tests and refused 33 mutations across 118 Rust
+cases. The joined overlay passed 500 render-core tests and 236
+exact-game-2d tests with ten ignored. One selected post test passed.
+The first order query slice is under test. Group results live in the
+group directory. The root evidence records the last successful join.
+
+The first mirror comparison is in storage/research.md. The K boundary
+regresses versus stock. Continue implementing storage with Rust retained.
+
+## Schedule handoff checks
 
 * `./check.sh build` passed with LANE_ROOT, RUST_TREE and KPORT unset.
   It built the native units with shared imports, the joined release
@@ -53,9 +67,9 @@ match their frozen or provider versions. Scaffolding is excluded.
 
 ## Blockers and next integration
 
-* The other eleven groups have exclusive assignments. Their 125 rows
-  await values, keys, storage, spatial, assets, records, producer,
-  device, sync, passes and frame. Coverage identifies each pending
+* The eleven other groups have exclusive assignments. Outstanding rows
+  await values, keys, spatial, assets, records, producer, device,
+  arrival, sync, passes and frame. Coverage identifies each pending
   path. Rejoin them in PLAN.md order. Replace RC_SCREEN_DEPTH when
   values supplies the view constant. No other temporary dependency
   implementation is used.
@@ -100,3 +114,17 @@ rerun after fixes. Absolute scratch prefixes are omitted.
   Six core doc tests failed and seven passed. Copy package.json and
   include the work directory in the binding identity. The full reruns
   passed without changing the test cases.
+
+## Storage attempts
+
+* The initial K sorter used elif and failed with
+  `use an explicit return, binding or assignment`. Use else if.
+* The first storage replay hit `[LSR0010] mixing operator precedence classes requires explicit parentheses`.
+  Parenthesizing the packed-word shifts fixed it.
+* The first Wasm test harness failed with
+  `error: wasm32 Lean certify gate failed (151/238 sites Lean-certified)`.
+  A second attempt reported 169/239. Separating updates from snapshot
+  comparison passed the full gate and the resulting Wasm ran in Node.
+* An adjacency mutation survived the initial check with 5/5 passing.
+  Added touching intervals to both ends in the stock Rust oracle.
+  The expanded trace refuses that change and all 32 others.
