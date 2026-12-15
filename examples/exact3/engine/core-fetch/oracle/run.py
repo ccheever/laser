@@ -28,7 +28,7 @@ def urls():
         tests+=f'\n@export_abi\npub fn test_fetch_url_{i}() -> bool:\n\tvar buf: FixedArray[u8, 256]=fixed_new()\n\tlet n=fetch_normalize(s: {lit(s)}, edit dst: buf.as_mut_slice())\n\treturn n=={len(t.encode())} and buf.as_slice().eq_at(0, {lit(t)})\n'
     return tests,len(lines)
 import re, hashlib
-import stage, harvest, replay, extra, mutations
+import stage, harvest, replay, extra, mutations, compact
 from join import joined, diagnostic
 
 def invoke(label, args, cwd=None, **changes):
@@ -69,9 +69,24 @@ def parity(name,src,flags=()):
     print(name,total,'three-arm cases')
     return dict(command='laser '+' '.join(args),passed=ok)
 
+def audit(source):
+    names=re.findall(r'(?m)^(?:pub )?(?:fn|record|sum|const) (\w+)',source)
+    assert len(set(names))==len(names)
+    for line in source.splitlines():
+        if '.eq_at(' in line:
+            for needle in line.split('.eq_at(')[1:]:
+                assert re.match(r'[^,]+,\s*b"',needle),line[:100]
+    assert 'Slice[i64]' not in source
+    return len(names)
+
 def full(src):
     native=['--target=native64']
     diag=diagnostic()
+    compiler=env['K_PIN']
+    assert compiler==env.get('LASER_PIN',compiler)
+    version=run('rustc','--version',cwd=tree).strip()
+    assert version.startswith('rustc 1.100.1 ')
+    binary=hashlib.sha256(Path(laser).read_bytes()).hexdigest()
     builds={'main':library('fetch',src,'abi'),'diagnostic':library('diagnose',diag,'diag',native)}
     control=cargo('control','exact-core-fetch',tree)
     tests,nu=urls()
@@ -80,18 +95,23 @@ def full(src):
     other,msg=extra.generate()
     combined=src+'\n'+Path('oracle/replay.lsrk').read_text()
     cases=vectors+tests+other+Path('oracle/refusal.lsrk').read_text()
-    three=parity('three',combined+cases)
-    messages=parity('messages',diag+msg,native)
-    assert three['passed']==k+nu+other.count('@export_abi')+1
-    assert messages['passed']==msg.count('@export_abi')+2
+    probes=sorted(Path('oracle/probes').glob('*.lsrk'))
+    portable_tests=''.join('\n'+f.read_text() for f in probes if f.stem!='failure')
+    native_tests='\n'+Path('oracle/probes/failure.lsrk').read_text()
+    counts=[audit(combined+cases+portable_tests),audit(diag+msg+native_tests)]
+    three=parity('three',combined+cases+portable_tests)
+    messages=parity('messages',diag+msg+native_tests,native)
+    assert three['passed']==k+nu+other.count('@export_abi')+1+portable_tests.count('@export_abi')
+    assert messages['passed']==msg.count('@export_abi')+2+native_tests.count('@export_abi')
+    compact.save()
     builds['replay']=library('replay',combined,'testabi')
     invoke('driver',['rustc','--edition=2021','-O','oracle/native.rs','-L',work,'-lstatic=replay','-o',work/'native'],BINDINGS=str(work/'testabi/replay.rs'))
     assert int(invoke('native',[work/'native',work/'packed.bin']))==n
-    portable='build fetch.lsrk --target=wasm32 --release --lean -o fetch.wasm'
+    portable='build fetch.lsrk --target=wasm32 --release --lean --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o fetch.wasm'
     main_wasm=invoke('portable',[laser,*portable.split()],work)
     approved,all_sites=map(int,re.search(r'LEAN (\d+)/(\d+)',main_wasm).groups())
     builds['portable']=dict(command='laser '+portable,approved=approved,sites=all_sites,residual=all_sites-approved)
-    cmd='build replay.lsrk --target=wasm32 --release --lean -o replay.wasm'
+    cmd='build replay.lsrk --target=wasm32 --release --lean --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o replay.wasm'
     wasm=invoke('wasm',[laser,*cmd.split()],work)
     ok,sites=map(int,re.search(r'LEAN (\d+)/(\d+)',wasm).groups())
     log=invoke('node',['node','oracle/wasm.js',work])
@@ -104,18 +124,20 @@ def full(src):
     integrated={p:cargo(p,p,mirror,**tests_env) for p in ('exact-core-fetch','exact-engine-origin')}
     assert integrated['exact-core-fetch']['passed']==control['passed']==32
     assert integrated['exact-engine-origin']['passed']==177
-    evidence=dict(rust='fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f',compiler='dc92ac9bdf9c69cb80b57c2959c232341494323a',
-        host=platform.platform(),rustc=run('rustc','--version',cwd=tree).strip(),entry='./check.sh',rung1=builds,
+    assert hashlib.sha256(Path(laser).read_bytes()).hexdigest()==binary
+    evidence=dict(rust=env['EXACT3_PIN'],compiler=compiler,compiler_sha256=binary,
+        audited_declarations=counts,host=platform.platform(),rustc=version,entry='./check.sh',rung1=builds,
         rung2=dict(control=control,harvest='cargo test --offline --locked -p exact-core-fetch --lib -- --test-threads=1 (observer copy)',
             harvest_tests=33,urls=nu,three=three,messages=messages,compact_selection=k,
             continuation=other.count('@export_abi')-35,requests=35,page_messages=msg.count('fn test_fetch_diagnostic_'),failure_records=msg.count('fn test_fetch_failure_'),capacity_retry=1,vendor_tests=2,
+            portable_probes=portable_tests.count('@export_abi'),native_probes=native_tests.count('@export_abi'),
             native=dict(command='rustc --edition=2021 -O oracle/native.rs -L . -lstatic=replay && ./native packed.bin',passed=n),
             wasm=dict(command='laser '+cmd+' && node oracle/wasm.js .',approved=ok,sites=sites,residual=sites-ok,passed=n),
             mutations=dict(command='laser test mutants.lsrk && laser test diag_mutants.lsrk --target=native64 (both expect failures)',refused=len(refused),tests=refused)),
         rung3=integrated,
         limits=['Pilot covers compact distinct projections. Native and Wasm include oversized and duplicate projections.',
                 'Arena diagnostics are native64 only. wasm32 clang reports unknown type name LaserArena.',
-                'Rust supplies plan shapes and callbacks, private policy probes, ABI packing and final Value allocations.'])
+                'Rust transports plan rows, invokes external callbacks, binds const function pointers and materializes indexed Values.'])
     Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
 
 source=joined()
