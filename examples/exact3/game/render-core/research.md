@@ -619,3 +619,21 @@ opposite ranking for owner updates reinforces the need to compare
 both. The schedule, mirror, settlement and full frame results rule
 out adopting the port. No independent review was possible in this
 lane.
+
+## What the final trace can establish
+
+[observed] A panic-expected test called rc_layout before raising the
+expected diagnostic. The same happened for rc_refusal_name. Returning
+an error before the call could also panic. Counting those two runs as
+successful fault detections would therefore overstate the evidence.
+The [direct probe](oracle/adapter/direct.rs) checks all ten expected
+names by length and contents before refusing each early return in a
+fresh process. These two comparisons cover the name encoders. The
+public refusal enum, sink callback and panic delivery remain Rust.
+
+[observed] The combined frame build and the refreshed provider build
+produced the same K source and static archive. The six supplemental
+packets from the latter build matched the Rust packets and the prior
+[recorded hashes](oracle/adapter/readbacks.json). This checks the
+device outputs for the selected cases. It does not transfer ownership
+of the host queues, borrowed handles or callback lifetimes.
