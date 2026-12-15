@@ -1,3 +1,10 @@
+pub fn source(bytes:&[u8],start:u32,count:u32)->Option<&str>{
+    crate::k::ai_image(bytes,start,count).unwrap().then(||{
+        let i=start as usize;
+        std::str::from_utf8(&bytes[i..i+count as usize]).unwrap()
+    })
+}
+
 #[cfg(not(any(exact_apple_canvas,exact_core_product)))]
 pub fn select(links:&mut crate::captured::ArchiveRegistry,action:u32) {
     let old=(u32::from(links.lists)<<4)|(u32::from(links.list_seek)<<5);

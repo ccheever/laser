@@ -7,8 +7,10 @@ def stage(root):
     lines=(Path('fixture.lsrk').read_text()+'\n'+Path('debug.lsrk').read_text()).splitlines()
     api=Path('vendor/engine/api')
     lines.append('from "number.lsrk" import base_display')
-    for name in ['types','model','scene']:
+    for name in ['types','model','scene','arrival']:
         lines.extend((api/(name+'.lsrk')).read_text().splitlines())
+    for name in ['capacity','state','mailbox']:
+        lines.extend(Path('vendor/engine/worker',name+'.lsrk').read_text().splitlines())
     bindings=(api/'bindings.lsrk').read_text()
     links=Path('vendor/apple/links.lsrk').read_text()
     lines.extend(links[links.index('@export_abi'):links.index('@export_abi\npub fn apple_links_grid')].splitlines())
@@ -91,7 +93,7 @@ def replay(root,laser,run,mutating=False):
         print(output,flush=True)
         assert f'{n}/{n} passed' in output
     wasm=root/'fixture.wasm'
-    run(laser,'build',src,'--target=wasm32','--lean','--release','-o',wasm)
+    run(laser,'build',src,'--target=wasm32','--lean','--dev' if mutating else '--release','-o',wasm)
     count=int(run('node','oracle/wasm.js',wasm).split()[0])
     assert count==n
     return dict(three_arm=n,wasm=count)

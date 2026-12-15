@@ -233,3 +233,44 @@ pub fn test_ai_invalid_completion_buffers() -> bool:
 	if ai_answer(edit state: state.as_mut_slice().take_mut(1), edit live: live.as_mut_slice(), id: 19, finish: true, body: true, edit stamp: stamp.as_mut_slice()): return false
 	if ai_answer(edit state: state.as_mut_slice(), edit live: live.as_mut_slice(), id: 19, finish: true, body: true, edit stamp: stamp.as_mut_slice().take_mut(0)): return false
 	return state[0]==1
+
+pub fn test_ai_module_drain() -> bool:
+	facets fuel
+	var state: FixedArray[u32,2]=fixed_new()
+	var live: FixedArray[u64,6]=fixed_new()
+	var notices: FixedArray[u64,6]=fixed_new()
+	if ai_modules(edit state: state.as_mut_slice(), edit live: live.as_mut_slice(), edit notices: notices.as_mut_slice(), id: 0, stamp: 33, payload: 5, start: true, stream: true)!=0: return false
+	if ai_modules(edit state: state.as_mut_slice(), edit live: live.as_mut_slice(), edit notices: notices.as_mut_slice(), id: 1, stamp: 44, payload: 6, start: true, stream: false)!=1: return false
+	if ai_module_take(edit state: state.as_mut_slice(), count: 1): return false
+	if not ai_module_take(edit state: state.as_mut_slice(), count: 2): return false
+	if ai_settled(state: state.as_slice(), live: live.as_slice()): return false
+	if ai_modules(edit state: state.as_mut_slice(), edit live: live.as_mut_slice(), edit notices: notices.as_mut_slice(), id: 1, stamp: 0, payload: 0, start: false, stream: false)!=0: return false
+	if ai_module_live(state: state.as_slice(), live: live.as_slice(), id: 1): return false
+	if not ai_module_live(state: state.as_slice(), live: live.as_slice(), id: 0): return false
+	if not ai_module_take(edit state: state.as_mut_slice(), count: 1): return false
+	return ai_settled(state: state.as_slice(), live: live.as_slice())
+
+pub fn test_ai_readiness_gate() -> bool:
+	facets fuel
+	for i in 0..<9:
+		if ai_ready(error: i==0, replies: i==1, settled: i!=2, modules_settled: i!=3, calls: i==4, updates: i==5, closed: i==6, failed: i==7, pending: i==8): return false
+	if ai_reader(session: 7, owner: 7, revision: 1, since: 2, latest: 3, generation: 1, current: 1): return false
+	if ai_reader(session: 7, owner: 7, revision: 2, since: 2, latest: 3, generation: 0, current: 1): return false
+	if ai_reader_since(same_generation: false, same_number: true, same_source: true, since: 7, revision: 8)!=8: return false
+	if ai_reader_since(same_generation: true, same_number: true, same_source: false, since: 7, revision: 8)!=8: return false
+	return ai_projection(count: 0, previous: 2, matched: 0, same_session: true)==0
+
+pub fn test_ai_module_replacement() -> bool:
+	facets fuel
+	var state: FixedArray[u32,2]=fixed_new()
+	var live: FixedArray[u64,3]=fixed_new()
+	var notices: FixedArray[u64,6]=fixed_new()
+	var stamp: FixedArray[u64,1]=fixed_new()
+	if ai_modules(edit state: state.as_mut_slice(), edit live: live.as_mut_slice(), edit notices: notices.as_mut_slice(), id: 5, stamp: 33, payload: 8, start: true, stream: true)!=0: return false
+	if ai_modules(edit state: state.as_mut_slice(), edit live: live.as_mut_slice(), edit notices: notices.as_mut_slice(), id: 5, stamp: 44, payload: 9, start: true, stream: false)!=1: return false
+	if live[2]!=0 or notices[2]!=8 or notices[5]!=9 or state[0]!=1 or state[1]!=2: return false
+	if ai_modules(edit state: state.as_mut_slice(), edit live: live.as_mut_slice(), edit notices: notices.as_mut_slice(), id: 8, stamp: 0, payload: 9, start: false, stream: false)!=-1: return false
+	if not ai_answer(edit state: state.as_mut_slice(), edit live: live.as_mut_slice(), id: 5, finish: false, body: true, edit stamp: stamp.as_mut_slice()): return false
+	if stamp[0]!=44: return false
+	if ai_modules(edit state: state.as_mut_slice(), edit live: live.as_mut_slice(), edit notices: notices.as_mut_slice(), id: 5, stamp: 0, payload: 8, start: false, stream: false)!=0: return false
+	return state[0]==0 and state[1]==1 and notices[2]==9

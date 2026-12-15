@@ -69,7 +69,8 @@ def main():
     if mode=='replay':
         with tempfile.TemporaryDirectory(dir=root) as d:
             return replay(Path(d))
-    for name in Path('vendor').rglob('*.lsrk'):
+    for name in sorted(Path('vendor').rglob('*')):
+        if name.suffix not in ('.lsrk','.rs','.py'): continue
         path=name.relative_to('vendor')
         if path.parts[0]=='base':
             snapshots=sorted(Path('../../base/snapshot').glob('[0-9]*'))

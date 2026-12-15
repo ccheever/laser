@@ -6,18 +6,15 @@ def instrument(source,target):
     def mark(m):
         name=m[1]
         code='''
-    static HIT: std::sync::Once = std::sync::Once::new();
-    HIT.call_once(|| {
-        if let Some(dir)=std::env::var_os("INPUTS_CALL_LOG") {
-            std::fs::write(std::path::PathBuf::from(dir).join("NAME"), []).unwrap();
-        }
-    });'''.replace('NAME',name)
+    crate::bindings::record("NAME");'''.replace('NAME',name)
         if name=='ai_arm':
             code+='\n    if std::env::var_os("INPUTS_FAIL_ARM").is_some() {return Ok(false)}'
         return m[0]+code
     pattern=r'pub fn (ai_\w+|ea_scroll|apple_links_\w+)\(.*?LaserError::from_status\(st\)\?;'
     output,n=re.subn(pattern,mark,source.read_text(),flags=re.S)
     assert n
+    if target.name=='bindings.rs':
+        output+=Path('oracle/adapter/trace.rs').read_text()
     target.write_text(output)
 
 def replace(text, name, body):

@@ -112,3 +112,36 @@ The initial worker mutation run reported `SURVIVED worker.lsrk:119
 kind==2 -> false` for the maximum-content width. The added measure
 case covers all three width variants. The JSON build stages sibling
 modules under the build root because repository-relative imports fail.
+
+## Apple session and worker integration
+
+The shared branch gained a partial Apple dependency during this trial.
+The original oracle has test-only stand-ins for SessionLoader, Engine,
+Notice and CapabilityInfo. They control completion traces without
+executing user code. The mixed pass uses the real Rust types. The new
+dependency supersedes the absence noted above. Its unchanged link
+selectors now choose registry opening and list flags. Rust installs the
+row matcher. The formatter and header construction come from the K
+engine API. Engine worker has its own port. A second pass uses its K
+queue and unmodified host driver. The first keeps the Rust dependency
+to isolate input changes.
+
+The fixture stage initially failed with
+`TypeError: 'NoneType' object is not subscriptable` because I searched
+for a closing brace in a K function. Both JSON mutation runs consequently
+printed `the command does not pass on the unchanged copy`. The extractor
+now stops at the block separator. The update also caused
+`AssertionError: vendor/engine/worker/capacity.lsrk` until the new worker
+sources were copied unchanged. The first module fault run reported
+`SURVIVED worker_modules.lsrk:71 or -> and`. The added short state and
+empty stamp checks reject that fault. Separate queue tests cover drains,
+live stream stamps, multiple starts and cancellation before delivery.
+
+The Mac projection compares complete identifier sequences in borrowed
+buffers. This preserves prefix and Arc reuse decisions but copies even
+a fully shared sequence. The module adapter uses triples for live rows
+and notices and moves typed capabilities into the order selected by K.
+Compaction is linear, including stamp relocation. The original stores
+live IDs in a BTreeMap. These choices favor a simple testable ABI and
+may regress allocation cost. Time and memory were measured only for
+the deadline workload. No measurements cover an interactive window.
