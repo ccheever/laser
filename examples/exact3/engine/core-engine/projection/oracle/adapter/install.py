@@ -42,6 +42,7 @@ def read(name):
     return (P(__file__).parent/(name+'.rs')).read_text()
 
 def images(src):
+    from .gallery import gallery
     state=src/'state.rs'
     state.write_text(state.read_text().replace('image_intrinsics: alloc::collections::BTreeMap<u32, (u32, (f32, f32))>',
                                                'image_intrinsics: crate::image_sizes::Intrinsics'))
@@ -79,16 +80,19 @@ def images(src):
             self.report_scroll(record,s,&mut writes)
         } else { Verdict::Dropped };
 ''')
-    path.write_text(text+'\n'+read('intrinsics'))
+    path.write_text(gallery(text)+'\n'+read('intrinsics'))
 
 def publication(src):
+    from .walker import walker
+    from .publication import adapt
     path=src/'publication.rs'
     text=path.read_text()
     text=replace(text,'        let rtl = matches!(kind,','        #[cfg(exact_native)]\n        let (flags, preview)',
                  read('flags')+'        let flags=ce_bindings::ce_projection_flags(&facts).unwrap();\n')
-    path.write_text(text)
+    path.write_text(walker(adapt(text)))
 
 def structure(src):
+    from .structure import adapt
     path=src/'publication/structure.rs'
     text=body(path.read_text(),'heaviest_increasing','''
     let p=values.iter().map(|v|v.map_or(0,|x|u32::try_from(x+1).unwrap())).collect::<Vec<_>>();
@@ -96,7 +100,7 @@ def structure(src):
     let mut result=vec![0;values.len()];
     assert_eq!(ce_bindings::ce_projection_stays(n.try_into().unwrap(),&p,&weights,&mut result).unwrap(),0);
     result.into_iter().map(|x|x!=0).collect()''',0)
-    path.write_text(text)
+    path.write_text(adapt(text))
 
 def install(src):
     images(src)

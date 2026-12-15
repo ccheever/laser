@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+if [[ -n ${LANE_ROOT:-} ]]; then source "$LANE_ROOT/lane-env.sh"; fi
+set -eu
+cd "$(dirname "$0")/.."
+export TMPDIR="$CARGO_TARGET_DIR/ce-projection/sweep"
+mkdir -p "$TMPDIR/bin"
+ln -sfn "$(rustc --print target-libdir)/../bin/rust-lld" "$TMPDIR/bin/wasm-ld-$(clang -dumpversion | cut -d. -f1)"
+export PATH="$TMPDIR/bin:$PATH"
+for name in "$@"; do
+    kmutate --timeout 25 "$name.lsrk" --root . --run "python3 -B oracle/sweep.py $name" --out "$TMPDIR/$name.tsv" || test -s "$TMPDIR/$name.tsv"
+done

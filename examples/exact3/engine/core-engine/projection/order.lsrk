@@ -39,8 +39,7 @@ pub fn ce_projection_stays(n: u32, places: Slice[u32], weights: Slice[u64], edit
 			let held=tree.at(j)
 			if w>held.weight: tree[j]=here
 			let step=j&(0-%j)
-			if step>n-j: break
-			j+=step
+			j=ce_projection_next(j:, step:, n:)
 	for i in 0..<places.len: keep[i]=0
 	var current=best.link
 	while current!=0:
@@ -48,3 +47,8 @@ pub fn ce_projection_stays(n: u32, places: Slice[u32], weights: Slice[u64], edit
 		keep[index]=1
 		current=prev.at(index)
 	return 0
+
+// Check before advancing. The next Fenwick position can be 2^32.
+fn ce_projection_next(j,step,n: u32) -> u32:
+	if step>n-j: return n+1
+	return j+step

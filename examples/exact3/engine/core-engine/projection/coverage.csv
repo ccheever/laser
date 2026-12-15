@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 engine/core-engine/src/image_sizes.rs,674,src,partial,0,projection/image_sizes.lsrk projection/intrinsics.lsrk,Image decisions and index in K. Rust snapshot and reader loans. Verification underway
-engine/core-engine/src/publication.rs,1497,src,partial,0,projection/publication.lsrk,Flags only. Verification underway
-engine/core-engine/src/publication/structure.rs,1372,src,partial,1,projection/order.lsrk,Weighted increasing run in K. Private differential pending linked crate
+engine/core-engine/src/publication.rs,1497,src,partial,0,projection/publication.lsrk projection/walk.lsrk,Roots preorder outlet selection and flags. Typed scene rows still Rust
+engine/core-engine/src/publication/structure.rs,1372,src,partial,1,projection/order.lsrk projection/structure.lsrk,Weighted child order and splice plan. Typed install still Rust
 engine/core-engine/tests/native_views.rs,1092,test,untouched,0,,Rust
 engine/core-engine/tests/wave2_image_sizes.rs,295,test,untouched,0,,Rust

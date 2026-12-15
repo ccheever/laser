@@ -83,6 +83,7 @@ def replay(name, text, cases, changes, quick=False):
     run(laser,'build',path,'--lean','--release','--target=wasm32','-o',wasm)
     assert int(run('node','oracle/wasm.js',wasm))==total
     for label,(old,new) in changes.items():
+        print('seeding',name,label,flush=True)
         assert text.count(old)==1, old
         path.write_text(text.replace(old,new)+'\n'+cases)
         run(laser,'test',path,fail=True)
@@ -113,14 +114,46 @@ def flag_tests():
         text+=test('flag_'+str(i),array('f',facts)+f'\treturn ce_projection_flags(f.as_slice())=={answer}\n')
     return text
 
+def structure_tests():
+    text=P('oracle/structure_test.lsrk').read_text()
+    for i,(slots,p,h) in enumerate(rows('splice')):
+        body=array('slots',slots)+array('parts',[0]*len(slots))+array('held',[0]*len(slots))
+        body+=f'\tlet size=ce_projection_splice(slots: slots.as_slice().take({len(slots)}), edit parts: parts.as_mut_slice(), edit held: held.as_mut_slice())\n'
+        body+=f'\tif size!={len(p)+(len(h)<<32)}: return false\n'
+        for name,values in [('parts',p),('held',h)]:
+            body+=''.join(f'\tif {name}[{j}]!={x}: return false\n' for j,x in enumerate(values))
+        text+=test('splice_'+str(i),body+'\treturn true\n')
+    for i,(u,s,h,f,n,order) in enumerate(rows('change')):
+        body=array('u',u)+array('s',s)+array('h',h)+array('f',f)+array('o',[0]*len(order))
+        body+=f'\tif ce_projection_change(updates: u.as_slice().take({len(u)}), starts: s.as_slice().take({len(s)}), index: h.as_slice().take({len(h)}), fresh: f.as_slice().take({len(f)}), count: {n}, edit order: o.as_mut_slice())!=0: return false\n'
+        body+=''.join(f'\tif o[{j}]!={x}: return false\n' for j,x in enumerate(order))
+        text+=test('change_'+str(i),body+'\treturn true\n')
+    return text
+
+def walk_tests():
+    text=P('oracle/walk_test.lsrk').read_text()
+    for i,(nodes,edges,roots,nav,order) in enumerate(rows('walk')):
+        assert len(nodes)<=768 and max(len(edges),len(roots))<=128
+        text+=test('walk_'+str(i),f'\treturn ce_projection_replay_walk(a: {words(nodes)}, b: {words(edges)}, c: {words(roots)}, nav: {str(nav).lower()}, want: {words(order)})\n')
+    return text
+
 def suites():
+    yield 'walk',P('walk.lsrk').read_text(),walk_tests(),{
+        'reverse':('pending.push(children[i])','pending.push(children[children.len-1-i])'),
+        'stage':('or held!=mounted','or held==mounted'),
+        'placeholder':('if (visits[k]>>63)==0','if (visits[k]>>63)!=0')}
+    yield 'structure',P('vendor/base/007/text.lsrk').read_text()+'\n'+P('structure.lsrk').read_text(),structure_tests(),{
+        'coalesce':('parts[p-1]==a','parts[p-1]!=a'),
+        'holder':('i>=index[j+1]','i>index[j+1]'),
+        'depth':('spans[j-2]<=spans[j+1]','spans[j-2]<spans[j+1]'),
+        'shift':('pos+=width','pos+=0')}
     yield 'order',P('order.lsrk').read_text(),order_tests(),{
         'tie':('w>best.weight','w>=best.weight'),'weight':('q.weight+%weights[i]','weights[i]')}
     yield 'publication',P('publication.lsrk').read_text(),flag_tests(),{
         'editor':('flags=flags|facts[2]','flags=flags|facts[1]')}
     yield 'intrinsics',P('intrinsics.lsrk').read_text(),P('oracle/intrinsics_test.lsrk').read_text(),{
         'retire':('if op==2:', 'if op==3:')}
-    yield 'image_sizes',P('vendor/base/006/text.lsrk').read_text()+'\n'+P('image_sizes.lsrk').read_text(),images_tests(),{
+    yield 'image_sizes',P('vendor/base/007/text.lsrk').read_text()+'\n'+P('image_sizes.lsrk').read_text(),images_tests(),{
         'future':('row[1]>header[2]','row[1]>=header[2]'),
         'caption':('row[13]==0','row[13]!=0'),
         'source':('if not ce_projection_same(pool:, a: name','if ce_projection_same(pool:, a: name'),
@@ -129,7 +162,7 @@ def suites():
 def main():
     quick='quick' in sys.argv
     k_only='k' in sys.argv
-    base=P('vendor/base/006/text.lsrk')
+    base=P('vendor/base/007/text.lsrk')
     if not quick:
         newest=sorted(P('../../../base/snapshot').iterdir())[-1]
         assert base.read_bytes()==(newest/'text.lsrk').read_bytes()
@@ -142,19 +175,32 @@ def main():
                   host=platform.platform(),rustc=run('rustc','--version').strip(),commands=commands,
                   rungs={1:{},2:{},3:{}})
     if not k_only:
+        from concurrent.futures import ThreadPoolExecutor
+        import integrate
         from harvest import trace
         harvest()
-        results=trace()
-        assert all(not r['exit'] and r['passed'] for r in results), results
-        report['harvest']=results
-        for name in ['image','flags']:
-            check_vector(name,(work/name).read_text())
+        def oracle():
+            original=integrate.reference()
+            results=trace()
+            assert all(not r['exit'] and r['passed'] for r in results), results
+            for name in ['image','flags','splice','change','walk']:
+                check_vector(name,(work/name).read_text())
+            return original,results
+        runner=ThreadPoolExecutor(max_workers=1)
+        reference=runner.submit(oracle)
     build(source(),report['rungs'][1])
-    report['vectors']={name:len(rows(name)) for name in ['order','flags','image']}
+    shutil.copy('oracle/generated.rs',work)
+    run('rustc','--edition=2021','-Awarnings','-O','generated.rs','-L','abi','-lstatic=projection','-o','generated',cwd=work)
+    count=int(run('./generated',cwd=work))
+    assert count>=1000000
+    report['byte_ranges_per_entry']=count
+    report['vectors']={name:len(rows(name)) for name in ['order','flags','image','splice','change','walk']}
     for name,impl,cases,mutations in suites():
         report['rungs'][2][name]=replay(name,impl,cases,mutations)
     if not k_only:
-        import integrate
+        report['stock_contract'],report['harvest']=reference.result()
+        runner.shutdown()
+        P("evidence.json").write_text(json.dumps(report,indent=2)+"\n")
         report['rungs'][3]=integrate.run()
         P('evidence.json').write_text(json.dumps(report,indent=2)+'\n')
         if any(x['exit'] for x in report['rungs'][3]['results'].values()): sys.exit(1)

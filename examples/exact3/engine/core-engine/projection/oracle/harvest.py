@@ -32,7 +32,7 @@ def cargo(name,*args):
 
 def trace():
     prepare()
-    for name in ['image','flags']:
+    for name in ['image','flags','splice','change','walk']:
         env['CE_'+name.upper()]=str(work/name)
         (work/name).write_text('')
     path=src/'image_sizes.rs'
@@ -69,7 +69,28 @@ def trace():
             writeln!(f,"[{:?},{}]",facts,flags).unwrap();
         }
 '''+code[at:])
+    code=path.read_text()
+    at=code.index('        for record in numbers.walk')
+    code=code[:at]+"""
+        let (packet,children,roots,_)=projection_inputs(&reader,&self.roots,!entries.rows.is_empty())?;
+        let mut observed=Vec::<u32>::new();
+"""+code[at:]
+    code=code.replace('            let host = record.map_err(fault)?;',"""
+            let host = record.map_err(fault)?;
+            let index=packet.chunks_exact(6).position(|r|r[0]==ce_slot_bits(host.row.id)).unwrap();
+            observed.extend([index as u32,host.node,host.outlet.unwrap_or(0)]);
+""",1)
+    at=code.index("        if self.back_guards && !tables.sides.entries.is_empty()")
+    path.write_text(code[:at]+"""
+        {
+            use std::io::Write as _;
+            let mut f=std::fs::OpenOptions::new().append(true).open(std::env::var("CE_WALK").unwrap()).unwrap();
+            writeln!(f,"[{:?},{:?},{:?},{},{:?}]",packet,children,roots,!entries.rows.is_empty(),observed).unwrap();
+        }
+"""+code[at:]+'\n'+P('oracle/adapter/reader.rs').read_text())
     path=src/'publication/structure.rs'
+    path.write_text(path.read_text().replace('    fn new(at:',P('oracle/splice.rs').read_text()+'    fn original_new(at:',1)
+                    .replace('    fn ordered_items(',P('oracle/change.rs').read_text()+'    fn original_ordered_items(',1))
     with path.open('a') as f:
         f.write('\n#[cfg(test)] mod projection_oracle { use super::*;\n'+P('oracle/order.rs').read_text()+'''
         #[test] fn compare_order(){assert_eq!(cases(),include_str!("projection_order.jsonl"));}
