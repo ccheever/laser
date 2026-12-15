@@ -401,3 +401,39 @@ pub fn test_music_commit_guards() -> bool:
 	let one=game_music_commit(q:, edit tags: tags.as_mut_slice(), tail: 0, block: 4, frames: 1024)
 	let full=game_music_commit(q: one, edit tags: tags.as_mut_slice(), tail: 0, block: 5, frames: 1024)
 	return past.error==1 and bad.error==1 and one.error==0 and full.error==1 and full.used==1 and tags[0]==0x40000000004
+
+// At the second tick, 2*tick is one past the largest u64 product.
+// The exact floors differ by one on both sides of that boundary.
+pub fn test_music_tick_product_carry() -> bool:
+	facets no_gc
+	return game_music_tick(tick: 0x7fffffffffffffff, rate: 2, hz: 3)==1 and game_music_tick(tick: 0x8000000000000000, rate: 2, hz: 3)==1 and game_music_tick(tick: 0x8000000000000001, rate: 2, hz: 3)==0
+
+pub fn test_music_stereo_nibbles() -> u32:
+	facets no_gc
+	var block: FixedArray[u8, 1031]=fixed_new()
+	var pcm: FixedArray[f32, 4]=fixed_new()
+	for i in 0..<2:
+		block[8]=0x91
+		if i==1: block[8]=0x19
+		if game_music_decode(src: block.as_slice(), edit dst: pcm.as_mut_slice(), channels: 2, valid: 2)!=0: return 1
+		var expected: f32=0.000030517578125
+		if i==1: expected= -expected
+		if pcm[2]!=expected or pcm[3]!= -expected: return 2
+	return 0
+
+pub fn test_music_lookahead_excludes_head() -> bool:
+	facets no_gc
+	var tags: FixedArray[u64, 2]=fixed_new()
+	tags[1]=11
+	tags[0]=12
+	var q=game_music_new()
+	q.head=1
+	q.used=2
+	if game_music_later(q:, tags: tags.as_slice(), wanted: 11): return false
+	if not game_music_later(q:, tags: tags.as_slice(), wanted: 12): return false
+	q.used=1
+	return not game_music_later(q:, tags: tags.as_slice(), wanted: 12)
+
+pub fn test_music_capacity_endpoints() -> bool:
+	facets no_gc
+	return game_music_capacity(request: 0)==1 and game_music_capacity(request: 1)==1 and game_music_capacity(request: 2)==2 and game_music_capacity(request: 93)==93 and game_music_capacity(request: 94)==94 and game_music_capacity(request: 95)==94 and game_music_capacity(request: 0xffffffffffffffff)==94

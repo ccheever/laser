@@ -8,3 +8,8 @@ stream.lsrk	if present and first!=wanted:	if present:	test_music_short_loop
 schedule.lsrk	else if sum< -one:	else if sum<= -one:	test_music_clip_edges
 schedule.lsrk	if sum>one:	if sum>=one:	test_music_clip_edges
 exm1.lsrk	for i in 0..<88:	for i in 0..<87:	test_music_top_steps
+tick.lsrk	((tick%d)*%r)%d	(tick*%r)%d	test_music_tick_product_carry
+exm1.lsrk	prev: a, code: byte&15	prev: a, code: byte>>4	test_music_stereo_nibbles
+exm1.lsrk	else if rate==0:	else if rate==1:	test_music_metadata_order
+stream.lsrk	for i in 1..<used:	for i in 0..<used:	test_music_lookahead_excludes_head
+stream.lsrk	if request==0: return 1	if request==0: return 2	test_music_capacity_endpoints
