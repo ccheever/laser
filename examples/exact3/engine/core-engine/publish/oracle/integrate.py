@@ -59,13 +59,19 @@ def check(rust,work,abi):
     os.environ['CE_TRACE']=str(path)
     args=['-p','exact-core-engine','--test','ce_publisher_capture']
     info={}
+    bits=path.with_suffix('.geometry')
+    bits.unlink(missing_ok=True)
     info['stock']=suite(tree,work,'reference',args)
     original=path.read_text() if path.exists() else None
+    reference=bits.read_bytes() if bits.exists() else None
+    bits.unlink(missing_ok=True)
     info['stock_contract']=suite(tree,work,'stock_contract',['-p','exact-core-engine','--test','contract'])
     install(rust,tree,abi)
     path.unlink(missing_ok=True)
     info['comparison']=suite(tree,work,'comparison',args)
     info['equal']=bool(original and path.exists() and path.read_text()==original==P('oracle/deltas.txt').read_text())
+    info['geometry_equal']=bool(reference and bits.exists() and bits.read_bytes()==reference==P('oracle/geometry.txt').read_bytes())
+    info['equal'] &= info['geometry_equal']
     if info['equal']:
         info['vectors']=original.splitlines()
     tests.unlink()

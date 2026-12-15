@@ -1,6 +1,10 @@
 """Batch independent single-function edits into one three-arm build."""
 import re
 faults=[
+    ('node_equal','if old[i]!=fresh[i]','if false','fields'),
+    ('float_equal','a>4294967295','false','fields'),
+    ('put','index[lo]=row','index[lo]=found','map'),
+    ('pack','words.push(as_u64(text[at+i]))','words.push(0)','map'),
     ('encode','children>4294967295','children>=4294967295','invalid_layout'),
     ('encode','or n>4294967295','or n>=4294967295','invalid_layout'),
     ('item','key:,node:true','key:,node:false','placed'),

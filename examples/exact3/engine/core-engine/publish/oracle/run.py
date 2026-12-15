@@ -60,15 +60,17 @@ def build(source):
         n=data['lean_approved_sites']
         info[target]=dict(approved=n,residual=data['lean_total_sites']-n)
         out=['--emit-abi',abi,'--static-lib',abi/'libpublish.a'] if target=='native64' else ['-o',work/'publish.wasm']
-        run(laser,'build',src,*flags,'--release',*out)
+        build_flags=['--owner','CePublishQueue','--lean'] if target=='native64' else flags
+        run(laser,'build',src,*build_flags,'--release',*out)
     return info
 
 def source_code():
-    return '\n'.join(P(p).read_text() for p in P('join.list').read_text().splitlines())
+    return '\n'.join(re.sub(r'^from "rows.lsrk" import .*\n','',P(p).read_text())
+                     for p in P('join.list').read_text().splitlines())
 
 def main():
     source=source_code()
-    import pairs, mutations, deltas, audit
+    import pairs, mutations, deltas, audit, geometry
     copies=audit.vendor() if 'k' not in sys.argv else {}
     info=build(source) if "k" not in sys.argv else {}
     vectors=P('oracle/receipts.txt')
@@ -81,7 +83,7 @@ def main():
         if 'record' in sys.argv: vectors.write_text(values)
         assert vectors.read_text()==values
         assert P('oracle/pairs.txt').read_text()==pairs.harvest(engine,work,run)
-    tests=source+replays(vectors.read_text())+pairs.tests(P('oracle/pairs.txt').read_text())+deltas.tests()+P('oracle/limits.lsrk').read_text()
+    tests=source+replays(vectors.read_text())+pairs.tests(P('oracle/pairs.txt').read_text())+deltas.tests()+geometry.tests()+P('oracle/limits.lsrk').read_text()
     path=work/'tests.lsrk'
     path.write_text(tests)
     result=run(laser,'test',path)
@@ -91,7 +93,7 @@ def main():
     if 'k' in sys.argv: return
     wasm=work/'tests.wasm'
     run(laser,'build',path,'--lean','--target=wasm32','--release','-o',wasm)
-    assert int(run('node','../oracle/wasm_test.js',wasm))==n
+    assert int(run('node','oracle/wasm_test.js',wasm))==n
     bad=work/'mutant.lsrk'
     packet,denied=mutations.generate(tests)
     bad.write_text(packet)
@@ -100,7 +102,7 @@ def main():
     report=dict(base=copies,host=platform.platform(),compiler=run(laser,'--version').strip(),
         rustc=run('rustc','--version').strip(),exact3=os.environ['EXACT3_PIN'],
         sha256=hashlib.sha256(source.encode()).hexdigest(),
-        rungs={1:info,2:dict(tests=n,wasm=n,mutants=len(denied),faults=mutations.faults)},commands=commands)
+        rungs={1:info,2:dict(geometry=len(P("oracle/geometry.txt").read_text().splitlines()),tests=n,wasm=n,mutants=len(denied),faults=mutations.faults)},commands=commands)
     P('evidence.json').write_text(json.dumps(report,indent=2)+'\n')
 
     if 'unit' not in sys.argv:

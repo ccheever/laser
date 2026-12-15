@@ -203,3 +203,26 @@ include the K base, walk, stage, direct installation and covered-header
 decisions. The ten native cases are configuration repeats. The Cargo
 dependent passed 21 cases. The 15:05 Pacific local integration refresh
 brought no additional projection source or shared declarations.
+
+## Update 6, retained publisher
+
+[observed] The pre-edit rerun on 335a4d45 reproduced 163 checks, 46
+seeded refusals, 249 default engine cases, 21 dependent and ten native
+cases. The stock and adapted contract builds still failed on clipboard.
+The queue now owns a K word arena, part descriptors and two ordered
+event indexes. It copies spans and validates UTF-8 before publishing
+a part. It rolls back a failed append and seals the index while the
+scene supplies requested held keys. A read emits a single merged packet
+or a part for the scene owner. The Rust adapter holds the generated
+session rather than Vec<Revision> and an Events<T> payload pool.
+The original debug check compares the merge against applying each
+part to a clone. The seeded missing generation removal still fails.
+
+[observed] The new 96 comparisons exercise each Node geometry coordinate
+against the unmodified Rust Publisher::compared. Inputs include negative
+zero, both infinities, two subnormals, NaN and generated bit patterns.
+K compares geometry with Rust equality and preserves the exact payload
+of each emitted field. A retained owner made Wasm memory grow. The
+lead's test driver reported "Cannot perform DataView.prototype.getUint8
+on a detached ArrayBuffer". The local copy refreshes the view for every
+read and write, with the same import, status, count and result checks.

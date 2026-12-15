@@ -26,3 +26,15 @@ The adapter's optional observe.rs is solely for call attribution on
 the individual test binaries. The benchmark omits it. The K text and
 child decoders consume bounded arrays and fill caller storage only
 after checking the complete span.
+
+## Update 6
+
+The K owner CePublishQueue now holds the pending parts, payload words
+and two fold maps between calls. Its numeric row definitions are local
+to publish/rows.lsrk. Select --owner CePublishQueue in the standalone
+native build. Use the same declarations and an ordinary local instance
+for the Wasm test. The bridge uses the generated host::Session. The
+retained Snapshot is still the scene owner's table. We need a scene
+loan with item(id), entry(visit), apply(revision) and typed equality for
+every Side in the selected catalogue. Please provide these operations
+with the projection table descriptor when that provider lands.

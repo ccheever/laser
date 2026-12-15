@@ -21,6 +21,8 @@ def bindings(abi):
         return match[0]+'\n    crate::observe("'+match[1]+'");'
     observed,n=re.subn(r'(?ms)^pub fn (ce_\w+)\([^}]*?\) -> [^\n]+? \{\n.*?LaserError::from_status\(st\)\?;',observe,source)
     assert n>0 and n==source.count('pub fn ce_')
+    observed,n=re.subn(r'(?ms)^    pub fn r#(\w+)\(.*?status\(\(pair >> 32\) as u32\)\?;',lambda m:m[0]+'\n        crate::observe("queue_'+m[1]+'");',observed)
+    assert n==source.count('pub fn r#') and n>0
     return observed+part('observe')
 
 def install(rust,tree,abi):
@@ -61,15 +63,13 @@ def patch(name,text):
     if name=='publish':
         return publish(text)
     text=text.replace('use alloc::collections::BTreeMap;','').replace("/// Deltas published and not yet applied to the shown snapshot, at most.\nconst BEHIND: usize = 64;", "")
-    text=section(text,'#[derive(Default)]\nstruct Folded','impl Folded',part('fold'))
-    text=replace(text,'fold',part('decode'))
-    text=section(text,'        let mut removals = Vec::new();','        let header = Header',part('fold_emit'))
-    text=text.replace('            items,\n            rows,','            items:items.iter().collect(),\n            rows,',1)
+    text=section(text,'#[derive(Default)]\nstruct Behind','        #[cfg(debug_assertions)]\n        {\n            let named',part('queue'))
     change=text[text.index('pub(super) struct Change'):text.index('impl Publisher')]
     text=section(text,'pub(super) struct Publisher','    /// The revision the comparison',change+part('header'))
     text=section(text,'    /// A change against','/// The part of a revision','}')
     text=text.replace('let kept = |t: u32| t == node || t == entry;', 'let kept = |t:u32| k::ce_publish_kept(t,node,entry).unwrap();')
     text=text.replace('part.header.tables &= 1 << node | 1 << entry;', 'part.header.tables=k::ce_publish_shown(part.header.tables,node,entry).unwrap();')
+    text=text.replace('if held == tables {','if same_tables(held,tables) {')
     text=section(text,'fn compare<','struct Count<',part('diff'))
     text=section(text,'fn encode(','#[cfg(test)]\nmod tests',part('encode'))
     return text
