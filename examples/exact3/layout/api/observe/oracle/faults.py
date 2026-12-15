@@ -1,5 +1,10 @@
 from work import *
 seeds=[
+    ('radix prefix','((sample^key)>>1)>=mask','((sample^key)>>1)>mask'),
+    ('parent wrapper','b"Some(")\n\t\tlet _=la_obs_node_text','b"none(")\n\t\tlet _=la_obs_node_text'),
+    ('intrinsic wrapper','b"Intrinsic(IntrinsicAnswer { input: "','b"Intrinsic(Answer { input: "'),
+    ('wide suffix','c[8]==0 and','c[8]!=0 and'),
+    ('owner sort','mask: u32=2147483648','mask: u32=1073741824'),
     ('overlay chunk width','let chunk=i/32','let chunk=i/64'),
     ('reference order','counts[item*2-2]>=counts[item*2]','counts[item*2-2]>counts[item*2]'),
     ('overlapping retained ranges','phase==0 and (at==values.len','c[0]<=c[3] and phase==0 and (at==values.len'),

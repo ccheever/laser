@@ -36,8 +36,12 @@ def integrated():
     flags=bindings()
     env={'CARGO_ENCODED_RUSTFLAGS':'\x1f'.join(flags),'CARGO_ENCODED_RUSTDOCFLAGS':'\x1f'.join(flags)}
     suites=[suite(work,name,env) for name in ['exact-layout','exact-layout-grid']]
+    from collect import effects
+    effects(src)
     # Repeat the private fixtures on the K adapter and compare to the same oracle.
-    with (src/'obs_wire.rs').open('a') as f:
+    wire=src/'obs_wire.rs'
+    wire.write_text(wire.read_text().replace('job.state.pass_serial=ops[1];','crate::fragment::begin_actions(); job.state.pass_serial=ops[1];'))
+    with wire.open('a') as f:
         for name in ['log','scenarios','compare_cases']:
             f.write('\n'+Path('oracle/'+name+'.rs').read_text())
     with (src/'children.rs').open('a') as f:f.write('\n'+Path('oracle/children_cases.rs').read_text())
