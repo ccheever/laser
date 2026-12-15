@@ -1,8 +1,11 @@
 """A red stock suite can still distinguish a regression from a matching run."""
 from copy import deepcopy
 from parity import compare
+from results import suite
 
 def check():
+    parsed=suite("test theme::unbound - should panic ... FAILED\ntest checked - should panic ... ok\n")
+    assert parsed['failures']==['theme::unbound'] and parsed['tests']['ok']==1
     base=dict(suite='stock',exit=101,errors=['it'],aborts=['SIGABRT'],
               recovery={'aborted':['depth']},dependent={'ok':1,'FAILED':0},
               groups={x:{'ok':1,'FAILED':0} for x in ['forma_gen','forma_cli','forma_export','forma_import']},

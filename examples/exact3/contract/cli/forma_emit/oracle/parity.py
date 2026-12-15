@@ -3,7 +3,7 @@ from collections import Counter
 import hashlib, re, subprocess
 import stage
 
-case=re.compile(r'^test (\S+) \.\.\. (ok|FAILED|ignored)',re.M)
+from results import case
 it=re.compile(r'Running tests/it/main\.rs \((.*?)\)')
 target=re.compile(r'^\s*Running (.+?) \((.*?)\)\s*$',re.M)
 
