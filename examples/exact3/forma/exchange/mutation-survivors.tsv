@@ -1,0 +1,5 @@
+file	line	was	became	reason
+exchange/index.lsrk	22	>	>=	For the first comparison equality means no words remain. The second comparison rejects that capacity for every index including an empty one because count is at least one.
+exchange/reconcile.lsrk	76	p==FORMA_SHORT	false	An exhausted destination passes the same sentinel to the next token. Each write returns that sentinel and no token resets its cursor. The loop returns the identical refusal.
+exchange/aliases.lsrk	90	<	<=	For the first comparison a 522-word memo has zero variable slots. The second guard rejects it whenever a winning slot exists. With no declarations no caller has a slot to resolve.
+exchange/assemble.lsrk	107	p==FORMA_SHORT	false	After a short fate write every remaining write at that cursor returns FORMA_SHORT. The call returns the final cursor and no later write changes a byte.

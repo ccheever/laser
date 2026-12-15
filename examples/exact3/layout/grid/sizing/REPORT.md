@@ -1,67 +1,82 @@
-# Grid sizing audit
+# Grid sizing results
 
-Both assigned files reached native rung 3. The 1,015 source lines in
-sizing.rs are complete. All 57 test lines in fractional_tracks.rs are
-replayed. This is 1,072 lines by wc -l, with zero files at any other
-highest rung. The original assignment counted two extra lines.
+| Highest rung | Rust files | Lines by wc -l | Status |
+|---|---:|---:|---|
+| 3 | 1 | 1,015 | sizing.rs complete |
+| 3 | 1 | 57 | fractional_tracks.rs replayed |
 
-## Seven checks
+Both assigned files reached native rung 3, totaling 1,072 lines.
+No file has a different highest rung. The assignment's two larger
+counts each included one extra line. A new independent review is pending.
 
-1. Laser 378c10b8 and 2f0700f0 both passed the updated join with rustc 1.100.1. All sizing f32 literals have explicit types. The grid silent findings belong to geometry.
-2. The check ran in a git archive on Linux x86-64 with unchanged sizing file hashes. macOS arm64 has a separate time measurement path and was unavailable here.
-3. The archived native owner built and the layout join verified with RUST_TREE, LANE_ROOT and EXACT3_PIN unset.
-4. The overlay replaces only sizing.rs at run time. Both the generated owner and the complete Rust adapter replayed all 64 reference traces.
-5. The coverage rows use wc -l and mark the tests replayed. See the [requested pin](oracle/evidence-378c10b8.json) and [updated pin](evidence.json) for tool revisions and hashes.
-6. The session passed 96 lifecycle rounds plus invalid span, count, exhaustion, refusal priority and retry tests. K checks bounds before narrowing.
-7. On 378c10b8 across six files kmutate tried 240 faults. Tests initially rejected 227 and now reject nine more. The four equivalent changes are listed in [mutation-survivors.tsv](mutation-survivors.tsv).
+[The audit response](AUDIT-RESPONSE.md) addresses G1 through G6.
+[The evidence](evidence.json) records the commands, pins, source hashes
+and results from an unmodified check in a clean Git archive on Linux
+x86-64. The run left the sizing directory unchanged. The archive also
+built the K owner with RUST_TREE, LANE_ROOT and EXACT3_PIN unset.
 
-## Results
+## Checks
 
-The owner build has 377 Lean-approved sites and 152 residual checks.
-The joined layout verification has 621 approved and 190 residual.
-The three execution modes passed 81 tests covering eight original
-width vectors, 64 axis traces with 3,885 steps and nine private tests.
-All 57 seeded regressions failed their designated test. Bounded Wasm
-passed the 64 traces in Node.
+* The optimized owner had 380 Lean approvals and 153 residual checks.
+  The extended layout join had 624 approvals and 191 residual checks.
+* Native optimization, ASan/UBSan and Pilot each passed 89 tests.
+  They cover eight width vectors from both original tests, 64 axes
+  with 3,885 progress calls and 17 private state and boundary tests.
+  Both arena and fixed-array Wasm modules passed the 64 axes in Node.
+* The generated owner completed 96 lifecycle rounds, invalid input and
+  allocation refusal probes and 64 reference traces. The Rust adapter
+  matched the same traces, plus 87 edge output rows per build profile.
+  The call checks detected a stock Rust fallback for all ten operations
+  and a separate bypass of just the finalizer.
+* All 76 targeted mutations failed the expected K test. In the separate
+  240-fault sample, 230 were rejected immediately and eight after adding
+  tests. Two were [equivalent](mutation-survivors.tsv).
+* Grid passed 65 tests including the ignored cases. The default block
+  suite passed 181 with 4 ignored. The test sources were unchanged.
+* The lead's staged tests passed 104 replay cases and 96 owner rounds.
+  The full grid join built 58 sources from 11 groups with 3,863 Lean
+  approvals and 2,112 residual checks. The grid inventory verified all
+  22 assigned Rust paths and their line counts.
+  A supplemental comparison matched 2,048 traces and 132,399 calls.
+  See [research.md](research.md) for reproduction and the benchmark.
+* The offline repository check passed 22 cap tests, issue formatting and
+  LLP validation. During the original port npm's notifier made a metadata
+  request despite the offline restriction. No package was installed.
+  Subsequent runs used offline mode with the notifier disabled.
 
-On both compiler pins the lead's staged checks passed 96 replay cases and 96
-owner cycles. A supplemental 32-seed run matched 2,048 traces and
-132,399 calls byte for byte. Its reproduction command is in research.md.
+## Measurements and limits
 
-The unmodified grid suite passed 65 tests including ignored cases.
-The default dependent block suite passed 181 with four ignored. Two
-ignored tests ran separately on both trees. Cancellation passed.
-Reuse failed identically on both. The million-line clamp and link-map
-tests kept their default ignored status.
+The eleven paired rounds of 2,000 jobs measured a median time change
+of +17.84% for K. The repeated Rust control changed by +17.37%.
+All samples reported 2,359,296 bytes peak RSS. The host variation
+precludes a speed or memory advantage claim.
 
-The eleven-pair benchmarks saw median K slowdowns of 61.38% on
-378c10b8 and 35.21% on 2f0700f0. Rust controls varied substantially.
-Peak RSS was 2,359,296 bytes for each sample. Keep shipping Rust. See [research.md](research.md)
-for raw samples, comparisons, initial build errors and corrections.
+K owns the sizing draft and operations. Rust supplies style, repeat,
+coverage and track resolution from sibling modules. The native arena
+accepts up to 2,147,483,646 tracks with a prefix row or 2,147,483,647
+in simple layout. Rust's usize can describe larger axes. Tests check
+the construction threshold without allocating billions of tracks.
+Checked overflow follows debug assertions in the adapter. Custom Rust
+profiles that set overflow checks independently were not tested.
+macOS arm64 was unavailable.
 
-The offline repository check passed 22 cap tests, issue formatting and
-LLP validation. An earlier run during the initial port allowed npm's
-notifier to request metadata despite the offline restriction. No
-package was installed. Subsequent runs disabled the notifier.
-
-## Remaining limits
-
-The arena storage used by the native owner fails on wasm32 with `unknown type name 'LaserArena'`.
-The Wasm test replaces arena storage with 32 rows per array. The native
-owner uses u64 bits for a signed line loan because a signed slice in
-an owner reports `unsupported owner slice or mode`. Joined sources
-remain necessary for record calls. No native sizing row is blocked.
+The parent grid mutation sample has eight obsolete sizing locations.
+[NOTES.md](NOTES.md) identifies the affected files and asks the lead
+to refresh those entries and the parent evidence on integration.
 
 ## Supplemental failure
 
+The extra ignored block run produced the same failure on the reference
+and the overlay.
+
 ```text
-test insertion_reuse_without_origin_and_incremental_equals_fresh ... FAILED
 test bounded_runs_and_cancelled_restart ... ok
+test insertion_reuse_without_origin_and_incremental_equals_fresh ... FAILED
 assertion `left == right` failed: uncached seed 1
 test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 3 filtered out
 ```
 
-The stock and overlay outputs first differ internally at the key for
-node 5. Both have SpaceId(11) on the left and SpaceId(0) on the right.
-Their matching output digest is in evidence.json. This is separate
-from the enabled dependent suite. No independent review ran.
+The left and right tree dumps match byte for byte between the builds.
+The first internal discrepancy in both is the key at node 5, SpaceId(11)
+versus SpaceId(0). The common digest is in the supplemental evidence.
+The million-line clamp and link-map tests retain their ignored status.

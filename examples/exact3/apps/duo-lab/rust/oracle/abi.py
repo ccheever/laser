@@ -19,6 +19,7 @@ data['integrated_lean']=re.search(r'(\d+/\d+) CheckIr sites approved',log)[1]
 run('clang','-O3','-ffp-contract=off','-c','combined.c','-o','app.o',quiet=True)
 env.update(LABI_BINDINGS=str(work/'combined.rs'),LABI_OWNER=str(work/'owner/state.rs'),
            K_ABI=str(work/'combined.rs'))
+controls()
 original_deps=deps
 deps='exact_data_seam exact_plan'
 rust('libexact_logic_abi.rlib',folder/'adapter/lib.rs',
@@ -37,3 +38,7 @@ assert offset==len(expected) and count
 data['export_requests']=count
 data['session_bytes']=len(expected)
 data['session_sha256']=hashlib.sha256(expected).hexdigest()
+
+baseline=expected
+for entry in ('duo_loan','duo_answer','duo_bad_arguments'):
+    reject(entry,'module',artifact=work/'session.bytes')

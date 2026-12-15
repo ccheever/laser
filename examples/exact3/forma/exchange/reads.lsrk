@@ -1,0 +1,145 @@
+fn forma_ldesign(s,key: Slice[u8],tab: Slice[u32]) -> u32:
+	let id=forma_xlookup(s:,key:,tab:,start: tab[5],count: 2*tab[4]+1)
+	if id==0: return 0
+	return forma_entry(s:,field: 12,i: id-1)
+
+fn forma_lmapped(s,key: Slice[u8],tab: Slice[u32]) -> u32:
+	let id=forma_xlookup(s:,key:,tab:,start: tab[6],count: 2*tab[3]+1)
+	if id==0 or tab[8*id+1]!=0: return 0
+	return id
+
+// A mapped default and branches precede the kept design branches.
+// Zero skips a removed branch. All ones terminates the iterator.
+fn forma_lfield(s: Slice[u8],m,d,i: u32) -> u32:
+	if m==0:
+		if d==0 or i>forma_count(s:,field: d+28): return FORMA_SHORT
+		return forma_xvalue(s:,row: d,i:)
+	let row=forma_entry(s:,field: 48,i: m-1)
+	let n=forma_count(s:,field: row+28)
+	if i<=n: return forma_xvalue(s:,row:,i:)
+	if d==0 or i-n>forma_count(s:,field: d+28): return FORMA_SHORT
+	let w=forma_xvalue(s:,row: d,i: i-n)
+	if not forma_xkept(s:,w:,row:,both: false): return 0
+	return w
+
+fn forma_ltake(edit tab: Slice[u32],id: u32) -> bool:
+	if id==0 or tab[id*8+2]!=0: return false
+	let h=tab[1]
+	tab[id*8+2]=1
+	tab[tab[h+3]+tab[h+13]]=id-1
+	tab[h+13]+=1
+	return true
+
+// The word stack grows from the end of the loan. A failed placement
+// retries the whole read before committing its work charge.
+fn forma_lpush(s: Slice[u8],field,min,top: u32,edit buf: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let text=s.tail(s.read_u32_le(field)+4).take(forma_count(s:,field: field))
+	var at: u32=0
+	var p=top
+	while at<text.len:
+		let span=forma_lword(s: text,at:)
+		if span==0: break
+		if p-min<2: return FORMA_SHORT
+		let a=as_u32(span)
+		at=as_u32(span>>32)
+		p-=2
+		buf[p]=s.read_u32_le(field)+4+a
+		buf[p+1]=at-a
+	return p
+
+fn forma_lfollow(s: Slice[u8],m,d,min,top: u32,edit buf: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	var p=top
+	var i: u32=0
+	while true:
+		let field=forma_lfield(s:,m:,d:,i:)
+		if field==FORMA_SHORT: break
+		i+=1
+		if field==0: continue
+		p=forma_lpush(s:,field:,min:,top: p,edit buf:)
+		if p==FORMA_SHORT: return p
+	return p
+
+fn forma_lread(s: Slice[u8],field: u32,edit tab: Slice[u32],edit buf: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	let count=buf.len/5
+	if count==0: return false
+	for i in 0..<count: buf[3*i+2]=0
+	var top=forma_lpush(s:,field:,min: 3*count,top: buf.len,edit buf:)
+	if top==FORMA_SHORT: return false
+	let h=tab[1]
+	while top<buf.len:
+		let off=buf[top]
+		let size=buf[top+1]
+		let key=s.tail(off).take(size)
+		top+=2
+		let slot=forma_bucket(data: s,key:,table: buf,start: 0,count:)
+		if slot==FORMA_SHORT: return false
+		if buf[slot+2]!=0: continue
+		let set=forma_bucket_set(edit table: buf,p: slot,off:,size:,value: 1)
+		tab[h+21]+=1
+		let m=forma_lmapped(s:,key:,tab:)
+		let d=forma_ldesign(s:,key:,tab:)
+		let seen=forma_ltake(edit tab:,id: m)
+		top=forma_lfollow(s:,m:,d:,min: 3*count,top:,edit buf:)
+		if top==FORMA_SHORT: return false
+	return true
+
+fn forma_lcandidates(s: Slice[u8],own,branch: u32,edit tab: Slice[u32],edit buf: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	let h=tab[1]
+	let n=tab[3]
+	for i in 0..<n:
+		tab[8+8*i+2]=0
+		tab[8+8*i+3]=0
+	tab[h+13]=0
+	tab[h+21]=1
+	let m=forma_lmapped(s:,key: s.tail(s.read_u32_le(own)+4).take(forma_count(s:,field: own)),tab:)
+	let d=forma_ldesign(s:,key: s.tail(s.read_u32_le(own)+4).take(forma_count(s:,field: own)),tab:)
+	let first=forma_ltake(edit tab:,id: m)
+	if branch!=0:
+		if not forma_lread(s:,field: branch,edit tab:,edit buf:): return false
+		let field=forma_lfield(s:,m:,d:,i: 0)
+		if not forma_lread(s:,field:,edit tab:,edit buf:): return false
+		if m==0 and not forma_lread(s:,field: own+12,edit tab:,edit buf:): return false
+		return true
+	var i: u32=0
+	while true:
+		let field=forma_lfield(s:,m:,d:,i:)
+		if field==FORMA_SHORT: break
+		i+=1
+		if field!=0 and not forma_lread(s:,field:,edit tab:,edit buf:): return false
+	return true
+
+fn forma_ldial_read(s,key: Slice[u8],row: u32) -> bool:
+	facets no_gc, fuel
+	let n=forma_count(s:,field: row+28)
+	for i in 0..<n+1:
+		let field=forma_xvalue(s:,row:,i:)
+		let text=s.tail(s.read_u32_le(field)+4).take(forma_count(s:,field: field))
+		var at: u32=0
+		while at<text.len:
+			let span=forma_lword(s: text,at:)
+			if span==0: break
+			let a=as_u32(span)
+			at=as_u32(span>>32)
+			if forma_equal(a: key,b: text.tail(a).take(at-a)): return true
+	return false
+
+fn forma_ldial_blame(s: Slice[u8],dial,field: u32,edit tab: Slice[u32],edit buf: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	let n=tab[3]
+	let d=tab[4]
+	if d>buf.len: return false
+	for i in 0..<d: buf[i]=0
+	for i in 0..<d:
+		let row=forma_entry(s:,field: 12,i:)
+		if not forma_ldial_read(s:,key: s.tail(s.read_u32_le(dial)+4).take(forma_count(s:,field: dial)),row:): continue
+		let id=forma_xlookup(s:,key: s.tail(s.read_u32_le(row)+4).take(forma_count(s:,field: row)),tab:,start: tab[5],count: 2*d+1)
+		buf[id-1]=1
+	for i in 0..<n:
+		let row=forma_entry(s:,field: 48,i:)
+		let id=forma_xlookup(s:,key: s.tail(s.read_u32_le(row)+4).take(forma_count(s:,field: row)),tab:,start: tab[5],count: 2*d+1)
+		if id!=0 and buf[id-1]!=0 and forma_lreason(edit tab:,i:,tag: 6,field:,arg: dial): tab[tab[1]+9]=1
+	return true

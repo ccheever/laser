@@ -82,11 +82,21 @@ def overlay(dest, trace):
 def suites(cargo, folder, env, counts, row_counts=None):
     results = {}
     for package in ["exact-kernel-style","exact-svg-file"]:
-        log = cargo(folder,"test","-p",package,"--","--nocapture",env=env)
+        options = env
+        if env:
+            trace = Path(os.environ["CARGO_TARGET_DIR"])/("trace_"+package)
+            trace.write_text("")
+            options = dict(env,KS_TRACE_PATH=str(trace))
+        log = cargo(folder,"test","-p",package,"--","--nocapture",env=options)
         if env:
             row_counts[package] = {key:log.count("ks-entry-"+key+"!") for key in row_entries}
             counts[package] = {key:log.count("ks-entry-"+key+"!") for key in
                                ("position_try","ratio","style/viewport","style","generated")}
+            # OnceLock records each new parser binding once per test process.
+            calls = trace.read_text().splitlines()
+            for key in ("ks_len_route","ks_len_parse","ks_len_plain"):
+                counts[package][key] = calls.count(key)
+                assert counts[package][key]>0,(package,key,calls)
         rows = re.findall(r"test result: ok\. (\d+) passed; (\d+) failed; (\d+) ignored; .*? (\d+) filtered out",log)
         assert rows and all(a==b==c=="0" for _,a,b,c in rows),log
         results[package] = sum(int(n) for n,*_ in rows)
