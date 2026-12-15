@@ -175,3 +175,10 @@ K inputs and Wasm build are unchanged. On Linux, Clang's -### dry run
 changed from ld.lld to ld under the override. The Apple SDK remains
 unverified. The test gate now also checks report version 2, the exact
 entry path, complete status, no entry errors and every test status.
+
+The additional sweep has 42 sampled changes across 21 files. Each
+line in oracle/audit.tsv carries the compiler that ran it. The two
+survivors in mutation-survivors.tsv are equal-value assignments or an
+unreachable free-list equality. The three newly exposed behavioral
+changes were refused after adding the float, orphan-walk and formatter
+length tests. The last of these includes both short and excess inputs.

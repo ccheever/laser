@@ -27,10 +27,18 @@ if not os.environ.get("KMUTATE_ROOT"):
     data["limits"]["repeated"]=1
     data["limits"]["txn_peer_tests"]=peer_count
     data["limits"]["command"]=tree.evidence["commands"][0]
+    # Regenerate the non-ASCII property using the oracle toolchain.
+    # unicode.rs independently compares the writer on every scalar.
+    tree.run("rustc","--edition=2024",tree.here/"oracle/escape_table.rs","-o",tree.out/"escape_table",cwd=tree.rust)
+    table=tree.run("./escape_table")
+    assert table.strip() and Path("state.lsrk").read_text().count(table)==1
+    data["limits"]["escape_table"]={"commands":tree.evidence["commands"][1:],
+        "sha256":tree.hashlib.sha256(table.encode()).hexdigest(),"transitions":table.count("\\x")//4-1}
     from reach import measure
+    first=len(tree.evidence["commands"])
     data["direct_replay"]=measure()
     assert not data["direct_replay"]["absent"],data["direct_replay"]
-    data["direct_replay"]["commands"]=tree.evidence["commands"][1:]
+    data["direct_replay"]["commands"]=tree.evidence["commands"][first:]
     assert data["compiler_sha256"]==tree.digest()
     report=json.dumps(data,indent=2)+"\n"
     path.write_text(report)
