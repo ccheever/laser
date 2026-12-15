@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+node_features.lsrk	15	1	id==tags[5]	true	refused	8	if id==tags[5]: field=1
+node_features.lsrk	22	1	==	!=	refused	7	if kind==tags[1] and id==tags[6]: field=2
+node_features.lsrk	31	1	!=	==	refused	7	if body.len<5 or body[0]!=2: return PLAN_NONE
+node_features.lsrk	37	1	==	!=	refused	8	if resolved==PLAN_NONE: return mac_form_string(body)
+node_features.lsrk	63	1	sid==PLAN_NONE	false	refused	10	if sid==PLAN_NONE:
+node_features.lsrk	99	1	and	or	refused	7	if as_u32(types[i])==tags[13] and not node.excluded: result=result|8
+node_features.lsrk	100	1	as_u32(types[i])==tags[14] and node.control	false	refused	7	if as_u32(types[i])==tags[14] and node.control: result=result|16
+node_features.lsrk	101	1	==	!=	refused	8	if tabs==1 and mac_has_prop(bindings:,prop:tags[0],wanted:tags[11]): result=result|1

@@ -15,8 +15,7 @@ fn seam_test_pointer(raw,path: Slice[u8],graphql,ok: bool,want: Slice[u8]) -> bo
 	facets no_gc, fuel
 	var t: Arena[JvNode]=arena_new(0)
 	var pool: Arena[u8]=arena_new(0)
-	var c=JvCursor(native: true,at: 0,back: 0)
-	if jv_parse(s: raw,edit t:,edit pool:,edit c:)!=0: return false
+	if not jv_import(s: raw,edit t:,edit pool:): return false
 	var packed: FixedArray[u8,512]=fixed_new()
 	let answer=seam_fetch_template_lookup(raw:,path:,graphql:,edit dst: packed.as_mut_slice())
 	if not ok: return answer==18446744073709551615

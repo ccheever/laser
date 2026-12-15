@@ -1,0 +1,19 @@
+running 1 test
+test counter_closure_ratchet ... FAILED
+
+failures:
+
+---- counter_closure_ratchet stdout ----
+counter document: 1262 raw, 495 Brotli
+
+thread 'counter_closure_ratchet' (1026459644) panicked at web/tests/browser_fixture.rs:827:9:
+counter.brotli = 495
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    counter_closure_ratchet
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 10 filtered out; finished in 0.16s
+
+error: test failed, to rerun pass `-p exact-static-web --test browser_fixture`

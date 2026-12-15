@@ -85,7 +85,14 @@ pub fn test_web_mutation_action_bytes() -> bool:
 	var error: FixedArray[u8, 64]=fixed_new()
 	let code=b"\x22\x00\x00\x00\x00\x29\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\xff"
 	ends[0]=5
+	ends[1]=17
+	if web_mutation_actions(code: code.take(16), ends: ends.as_slice(), slots: slots.as_slice(), exports: slots.as_slice(), edit ops: ops.as_mut_slice(), edit first: first.as_mut_slice(), edit second: second.as_mut_slice(), edit error: error.as_mut_slice())!= -3: return false
+	ends[1]=4
+	if web_mutation_actions(code: code.take(16), ends: ends.as_slice(), slots: slots.as_slice(), exports: slots.as_slice(), edit ops: ops.as_mut_slice(), edit first: first.as_mut_slice(), edit second: second.as_mut_slice(), edit error: error.as_mut_slice())!= -3: return false
 	ends[1]=16
+	if web_mutation_actions(code: code.take(16), ends: ends.as_slice(), slots: slots.as_slice(), exports: slots.as_slice(), edit ops: ops.as_mut_slice().take_mut(0), edit first: first.as_mut_slice(), edit second: second.as_mut_slice(), edit error: error.as_mut_slice())!= -1: return false
+	if web_mutation_actions(code: code.take(16), ends: ends.as_slice(), slots: slots.as_slice(), exports: slots.as_slice(), edit ops: ops.as_mut_slice(), edit first: first.as_mut_slice().take_mut(0), edit second: second.as_mut_slice(), edit error: error.as_mut_slice())!= -1: return false
+	if web_mutation_actions(code: code.take(16), ends: ends.as_slice(), slots: slots.as_slice(), exports: slots.as_slice(), edit ops: ops.as_mut_slice(), edit first: first.as_mut_slice(), edit second: second.as_mut_slice().take_mut(0), edit error: error.as_mut_slice())!= -1: return false
 	if web_mutation_actions(code: code.take(16), ends: ends.as_slice(), slots: slots.as_slice(), exports: slots.as_slice(), edit ops: ops.as_mut_slice(), edit first: first.as_mut_slice(), edit second: second.as_mut_slice(), edit error: error.as_mut_slice())!=3: return false
 	ends[0]=16
 	if web_mutation_actions(code: code.take(16), ends: ends.as_slice(), slots: slots.as_slice(), exports: slots.as_slice(), edit ops: ops.as_mut_slice(), edit first: first.as_mut_slice(), edit second: second.as_mut_slice(), edit error: error.as_mut_slice())!= -33: return false
@@ -200,6 +207,18 @@ pub fn test_web_mutation_walk_closure() -> bool:
 	let code=b"\x07\x00\x00\x00\x00\x08\x00\x00\x00\x00\x07\x00\x00\x00\x00\x0f"
 	var marks: FixedArray[u8, 3]=fixed_new()
 	var stack: FixedArray[u32, 3]=fixed_new()
+	if web_mutation_walk(code:, rows: rows.as_slice(), mode: 5, router: 0, edit marks: marks.as_mut_slice(), edit stack: stack.as_mut_slice())!= -3: return false
+	if web_mutation_walk(code:, rows: rows.as_slice().take(11), mode: 0, router: 0, edit marks: marks.as_mut_slice(), edit stack: stack.as_mut_slice())!= -3: return false
+	if web_mutation_walk(code:, rows: rows.as_slice(), mode: 0, router: 0, edit marks: marks.as_mut_slice(), edit stack: stack.as_mut_slice().take_mut(2))!= -1: return false
+	rows[0]=7
+	if web_mutation_walk(code:, rows: rows.as_slice(), mode: 0, router: 0, edit marks: marks.as_mut_slice(), edit stack: stack.as_mut_slice())!= -3: return false
+	rows[0]=0
+	rows[2]=17
+	if web_mutation_walk(code:, rows: rows.as_slice(), mode: 0, router: 0, edit marks: marks.as_mut_slice(), edit stack: stack.as_mut_slice())!= -3: return false
+	rows[2]=0
+	rows[3]=17
+	if web_mutation_walk(code:, rows: rows.as_slice(), mode: 0, router: 0, edit marks: marks.as_mut_slice(), edit stack: stack.as_mut_slice())!= -3: return false
+	rows[3]=5
 	if web_mutation_walk(code:, rows: rows.as_slice(), mode: 0, router: 0, edit marks: marks.as_mut_slice(), edit stack: stack.as_mut_slice())!=1: return false
 	if web_mutation_walk(code:, rows: rows.as_slice(), mode: 2, router: 0, edit marks: marks.as_mut_slice(), edit stack: stack.as_mut_slice())!=0: return false
 	if web_mutation_walk(code:, rows: rows.as_slice(), mode: 3, router: 0, edit marks: marks.as_mut_slice(), edit stack: stack.as_mut_slice())!=1: return false
@@ -232,6 +251,62 @@ pub fn test_web_mutation_slot_map() -> bool:
 	let base=b"const read=()=>[],restore=v=>{[]=v};"
 	if web_mutation_slots(reached: reached.as_slice().take(0), slots: slots.as_slice().take(0), edit dst: dst.as_mut_slice())!=as_i64(base.len): return false
 	if not dst.as_slice().eq_at(0,base): return false
+	let initial=b"let s0=x;"
+	if web_mutation_declare(index: 0, init: b"x", resumed: 0, edit dst: dst.as_mut_slice())!=as_i64(initial.len): return false
+	if not dst.as_slice().eq_at(0,initial): return false
 	let decl=b"let s10=Object.hasOwn(regionState.slots,10)?regionState.slots[10]:init();"
+	if web_mutation_declare(index: 10, init: b"init()", resumed: 2, edit dst: dst.as_mut_slice())!= -3: return false
+	if web_mutation_declare(index: 10, init: b"\xff", resumed: 1, edit dst: dst.as_mut_slice())!= -2: return false
+	if web_mutation_declare(index: 10, init: b"init()", resumed: 1, edit dst: dst.as_mut_slice().take_mut(2))!= -1: return false
 	if web_mutation_declare(index: 10, init: b"init()", resumed: 1, edit dst: dst.as_mut_slice())!=as_i64(decl.len): return false
 	return dst.as_slice().eq_at(0,decl)
+
+pub fn test_web_mutation_request_extents() -> bool:
+	facets fuel
+	var ends: FixedArray[u32, 2]=fixed_new()
+	var buf: FixedArray[u8, 512]=fixed_new()
+	var scratch: FixedArray[u8, 20]=fixed_new()
+	let bad=b"\xff"
+	let method=b"GET"
+	let url=b"/{a}"
+	let names=b"ab"
+	ends[0]=2
+	ends[1]=1
+	if web_mutation_request(method:, url:, names:, ends: ends.as_slice(), body: 1, edit scratch: scratch.as_mut_slice(), edit dst: buf.as_mut_slice())!= -3: return false
+	ends[0]=1
+	if web_mutation_request(method:, url:, names:, ends: ends.as_slice(), body: 1, edit scratch: scratch.as_mut_slice(), edit dst: buf.as_mut_slice())!= -3: return false
+	ends[1]=3
+	if web_mutation_request(method:, url:, names:, ends: ends.as_slice(), body: 1, edit scratch: scratch.as_mut_slice(), edit dst: buf.as_mut_slice())!= -3: return false
+	ends[1]=2
+	if web_mutation_request(method:, url:, names:, ends: ends.as_slice(), body: 2, edit scratch: scratch.as_mut_slice(), edit dst: buf.as_mut_slice())!= -3: return false
+	if web_mutation_request(method: bad, url:, names:, ends: ends.as_slice(), body: 1, edit scratch: scratch.as_mut_slice(), edit dst: buf.as_mut_slice())!= -2: return false
+	if web_mutation_request(method:, url: bad, names:, ends: ends.as_slice(), body: 1, edit scratch: scratch.as_mut_slice(), edit dst: buf.as_mut_slice())!= -2: return false
+	if web_mutation_request(method:, url:, names: b"\xc3\xa9", ends: ends.as_slice(), body: 0, edit scratch: scratch.as_mut_slice(), edit dst: buf.as_mut_slice())!= -2: return false
+	if web_mutation_request(method:, url:, names:, ends: ends.as_slice(), body: 1, edit scratch: scratch.as_mut_slice().take_mut(5), edit dst: buf.as_mut_slice())!= -1: return false
+	let n=web_mutation_request(method:, url:, names:, ends: ends.as_slice(), body: 1, edit scratch: scratch.as_mut_slice(), edit dst: buf.as_mut_slice())
+	if n<=0: return false
+	for i in 0..<as_u32(n):
+		if web_mutation_request(method:, url:, names:, ends: ends.as_slice(), body: 1, edit scratch: scratch.as_mut_slice(), edit dst: buf.as_mut_slice().take_mut(i))!= -1: return false
+	return web_mutation_request(method:, url:, names:, ends: ends.as_slice(), body: 1, edit scratch: scratch.as_mut_slice(), edit dst: buf.as_mut_slice().take_mut(as_u32(n)))==n
+
+pub fn test_web_mutation_local_precedence() -> bool:
+	facets fuel
+	var buf: FixedArray[u8, 128]=fixed_new()
+	let fetch=b"first"
+	let resource=b"second"
+	let mutation=b"third"
+	let bad=b"\xff"
+	if web_mutation_local_rows(present: 8, fetch:, resource:, mutation:, edit dst: buf.as_mut_slice())!= -3: return false
+	if web_mutation_local_rows(present: 7, fetch: bad, resource:, mutation:, edit dst: buf.as_mut_slice())!= -2: return false
+	if web_mutation_local_rows(present: 6, fetch:, resource: bad, mutation:, edit dst: buf.as_mut_slice())!= -2: return false
+	if web_mutation_local_rows(present: 4, fetch:, resource:, mutation: bad, edit dst: buf.as_mut_slice())!= -2: return false
+	if web_mutation_local_rows(present: 0, fetch:, resource:, mutation:, edit dst: buf.as_mut_slice())!=0: return false
+	for i in 1..<8:
+		let n=web_mutation_local_rows(present: as_u8(i), fetch:, resource:, mutation:, edit dst: buf.as_mut_slice())
+		if n<=0: return false
+		if (i&1)!=0:
+			if not buf.as_slice().eq_at(46,fetch): return false
+		else if (i&2)!=0:
+			if not buf.as_slice().eq_at(46,resource): return false
+		else if not buf.as_slice().eq_at(46,mutation): return false
+	return true

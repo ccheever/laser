@@ -1,0 +1,103 @@
+// The inputs distinguish a missing asset (kind zero), a declaration
+// (kind 1..5) and a picture kept whole by its producer.
+@export_abi
+pub fn ab_declaration(kind: u32) -> u32:
+	if kind<1: return 1
+	if kind>5: return 5
+	return kind
+
+@export_abi
+pub fn ab_setting_for(kind: u32, pack,ase,grid,rects,filter,whole: bool, group: Slice[u8]) -> u32:
+	if pack and kind!=2: return 1
+	if (kind==2 or kind==5) and (ase or grid or rects or filter or whole): return 2
+	if kind==2 and (group.len!=5 or not group.eq_at(0,b"start")): return 3
+	if ase and (grid or rects or whole): return 4
+	return 0
+
+@export_abi
+pub fn ab_fact_for(kind: u32, code: bool, name: Slice[u8]) -> u32:
+	let k=ab_declaration(kind)
+	let ticks=name.len==5 and name.eq_at(0,b"ticks")
+	let frames=name.len==6 and name.eq_at(0,b"frames")
+	let size=name.len==4 and name.eq_at(0,b"size")
+	if not ticks and not frames and not size: return 1
+	if ticks!=(k==2) or code or k==3 or k==5: return 2
+	return 0
+
+@export_abi
+pub fn ab_name_for(want,have: u32, whole,skip_missing,skip_kind,skip_whole: bool) -> u32:
+	if have==0:
+		if skip_missing: return 0
+		return 1
+	if have!=want and not (have==1 and want==4) and not skip_kind: return 2
+	if skip_whole: return 0
+	if want==1 and whole: return 3
+	if want==4 and not whole: return 4
+	return 0
+
+@export_abi
+pub fn ab_rect_split(text: Slice[u8]) -> u32:
+	for i in 0..<text.len:
+		let j=text.len-1-i
+		if text[j]==35: return j
+	return GA_NONE
+
+// Return the earliest conflicting name, or a missing rectangle code.
+@export_abi
+pub fn ab_rect_name(text,names: Slice[u8], offsets: Slice[u32], skip_ids,skip_rect: bool) -> u32:
+	if offsets.len==0: return GA_NONE
+	let n=offsets.len-1
+	var found=false
+	for i in 0..<n:
+		let a=names.tail(offsets[i]).take(offsets[i+1]-offsets[i])
+		if a.len==text.len and a.eq_at(0,text): found=true
+		if skip_ids: continue
+		let key=ga_key(gd_fnv1a(a))
+		for j in i+1..<n:
+			let b=names.tail(offsets[j]).take(offsets[j+1]-offsets[j])
+			if a.len==b.len and a.eq_at(0,b): continue
+			if ga_key(gd_fnv1a(b))==key: return i+1
+	if found or skip_rect: return 0
+	return GA_NONE
+
+fn ab_name_equal(text: Slice[u8], spans: Slice[u32], i,j: u32) -> bool:
+	let p=i*3
+	let q=j*3
+	let n=spans[p+1]-spans[p]
+	return n==spans[q+1]-spans[q] and text.eq_at(spans[p],text.tail(spans[q]).take(n))
+
+// Name spans carry start, end and flags (1 for code, 2 for rectangle).
+// Accumulate a first source per handle. Repeated pairs are reported
+// once, in input order, including file names after all declarations.
+@export_abi
+pub fn ab_collisions(text: Slice[u8], spans: Slice[u32], ignore_code,unchecked: bool, edit hashes: Slice[u64], edit order: Slice[u32], edit tmp: Slice[u32], edit prior: Slice[u32]) -> u32:
+	let n=spans.len/3
+	if hashes.len!=n or order.len<n or tmp.len<n or prior.len<n: return GA_NONE
+	for i in 0..<n:
+		prior[i]=GA_NONE
+		let p=i*3
+		hashes[i]=gd_fnv1a(text.tail(spans[p]).take(spans[p+1]-spans[p]))
+	if unchecked: return 0
+	if ab_order_rows(data:hashes, stride:1, second:false, edit order:, edit temp:tmp)!=0: return GA_NONE
+	var first=GA_NONE
+	var at: u32=0
+	var count: u32=0
+	for i in 0..<n:
+		let j=order[i]
+		let flags=spans[j*3+2]
+		if flags>=2 or (flags==1 and ignore_code): continue
+		if first==GA_NONE or hashes[j]!=hashes[first]:
+			first=j
+			at=i
+			continue
+		if flags==spans[first*3+2] and ab_name_equal(text:, spans:, i:j, j:first): continue
+		var repeated=false
+		for k in at+1..<i:
+			let old=order[k]
+			if prior[old]!=GA_NONE and ab_name_equal(text:, spans:, i:j, j:old):
+				repeated=true
+				break
+		if repeated: continue
+		prior[j]=first
+		count+=1
+	return count

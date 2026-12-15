@@ -1,0 +1,421 @@
+{
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "reference": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "commands": [
+    "rustc --version",
+    "$LASER test $TMPDIR/replay.lsrk --json",
+    "$LASER build $TMPDIR/output.lsrk --lean --release --static-lib $TMPDIR/liboutput.a --emit-abi $TMPDIR",
+    "$LASER build $TMPDIR/output.lsrk --lean --release --target=wasm32 -o $TMPDIR/output.wasm",
+    "$LASER build $TMPDIR/webtests.lsrk --lean --release --target=wasm32 -o $TMPDIR/webtests.wasm",
+    "node oracle/wasm.cjs $TMPDIR/webtests.wasm",
+    "cargo run --offline --locked --profile test -p exact-static-web --example output_harvest",
+    "cargo run --offline --locked --profile test -p exact-static-web --example output_unicode",
+    "python3 -B oracle/adapter/contract.py",
+    "python3 -B oracle/adapter/bootstrap.py",
+    "python3 -B oracle/join_check.py",
+    "python3 -B oracle/skip.py",
+    "python3 -B oracle/supplement.py",
+    "kmutate FILE.lsrk --root . --max 3 --run ./check.sh replay (using isolated environment, see oracle/sweep.py)",
+    "cargo run --offline --locked --profile test -p exact-static-web --example output_harvest",
+    "cargo run --offline --locked --profile test -p exact-static-web --example output_harvest",
+    "cargo test --offline --locked -p exact-static-web --test authored_data -- --exact snapshot_constant_data_preserves_delivery",
+    "cargo test --offline --locked -p exact-static-web --test browser_fixture -- --exact counter_closure_ratchet",
+    "python3 -B oracle/publication_bench.py \"$STOCK\" \"$MIXED\"",
+    "cargo test --offline --locked -p exact-static-web --lib -- --test-threads=2 output:: agent_manifest_tests::",
+    "cargo test --offline --locked --no-fail-fast -p exact-static-web -- --test-threads=2",
+    "cargo test --offline --locked --no-fail-fast -p exact-web-routes-check -- --test-threads=2"
+  ],
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "vectors": 248,
+  "test": {
+    "ok": true,
+    "passed": 258,
+    "failed": 0,
+    "pilot_fuel": 5000000,
+    "fuel_exhausted": 0,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "failures": [],
+    "elapsed_ms": 14156.35
+  },
+  "native64": {
+    "approved": 1029,
+    "residual": 676
+  },
+  "wasm32": {
+    "approved": 1029,
+    "residual": 676
+  },
+  "wasm_passed": 258,
+  "provenance": "Stages run individually. check.sh repeats the pipeline in one invocation.",
+  "harvest": "All 248 vectors and all ICU scalar tables reharvested via Cargo against the original Rust workspace. Three invocations of output_harvest with distinct harnesses.",
+  "baselines": [
+    "initial.json",
+    "baseline-91ed.json",
+    "oracle/91ed/publication-baseline.json"
+  ],
+  "stock_controls": [
+    "oracle/stock-authored-data.txt",
+    "oracle/stock-controls-2.json",
+    "oracle/stock-controls-2.txt",
+    "oracle/stock-controls-3.json",
+    "oracle/stock-controls-3.txt",
+    "oracle/stock-controls-4.json",
+    "oracle/stock-controls-4.txt",
+    "oracle/stock-controls-5.json",
+    "oracle/stock-controls-5.txt",
+    "oracle/stock-controls-6.json",
+    "oracle/stock-controls-6.txt",
+    "oracle/stock-controls.json",
+    "oracle/stock-controls.txt",
+    "oracle/stock-counter.txt"
+  ],
+  "retry": {
+    "outputs": [
+      "oracle/guard.txt",
+      "oracle/guard2.txt",
+      "oracle/guard3.txt"
+    ],
+    "passed": 12,
+    "failed": 0,
+    "calls": 678,
+    "command": "exact_static_web --test-threads=1 output:: agent_manifest_tests:: publisher_lint_has_zero"
+  },
+  "unicode": "all scalar mappings compared",
+  "vector_types": {
+    "local": 64,
+    "fold": 24,
+    "script": 4,
+    "css": 2,
+    "scheme": 8,
+    "sheet": 8,
+    "sha": 8,
+    "document": 16,
+    "config": 4,
+    "html": 73,
+    "paths": 25,
+    "schedule": 12
+  },
+  "joined": {
+    "groups": [
+      "chunks",
+      "sanitize",
+      "images",
+      "records",
+      "output"
+    ],
+    "sources": 62,
+    "sha256": "f47c427e1ca3a75d0924373521ef1a2cc71a50bd2058299d0cdbcad056ae38bf"
+  },
+  "native_fuzz": {
+    "local": 1000000,
+    "html": 1000000,
+    "module_bytes": 59218
+  },
+  "refused_bypasses": [
+    "web_build_with_agent_manifest",
+    "web_build_recorded_with_agent_manifest",
+    "web_output_agent_attach",
+    "web_output_config",
+    "web_delivery_attach_prepared",
+    "web_output_delivery_file",
+    "web_delivery_prepare",
+    "web_delivery_prepare_for_build",
+    "web_is_tabpanel",
+    "web_plan_has_tabpanel",
+    "web_covering_css",
+    "web_covering_script_if",
+    "web_append_scheme",
+    "web_document_sheet",
+    "web_open_document",
+    "web_output_folded",
+    "web_local_delivery_check",
+    "web_output_revision",
+    "web_brotli_bytes",
+    "web_measure_brotli_parallel",
+    "web_check_document_assets",
+    "web_output_conflict",
+    "web_output_write"
+  ],
+  "mutations": {
+    "counts": {
+      "agent_manifest": {
+        "refused": 3
+      },
+      "config": {
+        "refused": 3
+      },
+      "delivery": {
+        "refused": 2,
+        "SURVIVED": 1
+      },
+      "document": {
+        "refused": 3
+      },
+      "folded": {
+        "refused": 3
+      },
+      "local_delivery": {
+        "refused": 3
+      },
+      "measure": {
+        "refused": 3
+      },
+      "paths": {
+        "refused": 3
+      },
+      "publish": {
+        "refused": 3
+      }
+    },
+    "unexplained": []
+  },
+  "earlier_attempts": [
+    {
+      "stage": "Contract overlay",
+      "exit": 101,
+      "output": "oracle/initial-build.txt",
+      "resolution": "documented web_bytes and rebuilt"
+    },
+    {
+      "package": "exact-session-web",
+      "exit": 101,
+      "output": "oracle/exact-session-web.txt",
+      "summary": "sandbox denied ps and loopback. Interrupted nested exact-cli builds without offline and locked flags."
+    }
+  ],
+  "dependencies": [
+    "contract/cli agent",
+    "delivery startup",
+    "trust"
+  ],
+  "gates": {
+    "npm run check": "timeout 60s, oracle/gate.txt",
+    "components": [
+      "caps 0",
+      "caps tests 0",
+      "issues 0",
+      "ref 0"
+    ],
+    "second_attempt": {
+      "npm run check": "timeout 60s, oracle/gate-latest.txt",
+      "ref-check": "ref-check: ok \u2014 310 LLP docs, 2122 refs in 49194 files, 0 errors, 0 unchecked"
+    }
+  },
+  "focused": {
+    "passed": 11,
+    "failed": 0,
+    "calls_by_thread": {
+      "agent_manifest_tests::seeded_agent_manifest_sidecar_is_opt_in_and_zero_js": 83,
+      "-": 41,
+      "output::list_maximum_tests::a_generated_route_cannot_replace_a_referenced_asset": 18,
+      "output::list_maximum_tests::a_route_directory_cannot_overlap_a_referenced_file": 45,
+      "output::list_maximum_tests::folded_names_ignore_case_and_canonical_equivalence_only": 10,
+      "output::list_maximum_tests::reply_only_list_maximum_stays_within_its_brotli_ceiling": 147,
+      "output::list_maximum_tests::unicode_case_aliases_cannot_replace_referenced_assets": 156,
+      "output::tests::hello_and_notes_build_without_a_runtime_on_path": 121,
+      "output::tests::identical_artifacts_share_brotli_measurement": 26,
+      "output::tests::parallel_measure_matches_sequential": 13,
+      "output::tests::unmeasured_publication_compresses_nothing": 18
+    }
+  },
+  "integrated": {
+    "exact-static-web": {
+      "passed": 1035,
+      "failed": 48,
+      "ignored": 250,
+      "exit": 101,
+      "targets": 87,
+      "calls": {
+        "web_append_scheme": 100,
+        "web_brotli_bytes": 20311,
+        "web_build_with_agent_manifest": 2,
+        "web_check_document_assets": 15179,
+        "web_covering_css": 1315,
+        "web_covering_script_if": 7995,
+        "web_delivery_attach_prepared": 55,
+        "web_delivery_prepare": 25174,
+        "web_delivery_prepare_for_build": 8,
+        "web_document_sheet": 8,
+        "web_is_tabpanel": 126,
+        "web_local_delivery_check": 77,
+        "web_measure_brotli_parallel": 6826,
+        "web_open_document": 109708,
+        "web_output_agent_attach": 1,
+        "web_output_config": 8,
+        "web_output_conflict": 13,
+        "web_output_delivery_file": 26,
+        "web_output_folded": 35162,
+        "web_output_revision": 21663,
+        "web_output_write": 106242,
+        "web_plan_has_tabpanel": 9374
+      },
+      "reached_names": 691,
+      "output": "oracle/91ed/exact-static-web.txt",
+      "selected_tests": {
+        "agent_manifest_tests::seeded_agent_manifest_sidecar_is_opt_in_and_zero_js": {
+          "web_delivery_prepare": 9,
+          "web_output_folded": 13,
+          "web_check_document_assets": 4,
+          "web_open_document": 12,
+          "web_output_write": 33,
+          "web_output_revision": 7,
+          "web_measure_brotli_parallel": 2,
+          "web_build_with_agent_manifest": 2,
+          "web_output_agent_attach": 1
+        },
+        "output::list_maximum_tests::a_generated_route_cannot_replace_a_referenced_asset": {
+          "web_delivery_prepare": 6,
+          "web_output_folded": 8,
+          "web_check_document_assets": 2,
+          "web_output_conflict": 2
+        },
+        "output::list_maximum_tests::a_route_directory_cannot_overlap_a_referenced_file": {
+          "web_delivery_prepare": 15,
+          "web_output_folded": 20,
+          "web_check_document_assets": 5,
+          "web_output_conflict": 5
+        },
+        "output::list_maximum_tests::folded_names_ignore_case_and_canonical_equivalence_only": {
+          "web_output_folded": 10
+        },
+        "output::list_maximum_tests::reply_only_list_maximum_stays_within_its_brotli_ceiling": {
+          "web_delivery_prepare": 12,
+          "web_output_folded": 14,
+          "web_check_document_assets": 8,
+          "web_open_document": 37,
+          "web_output_write": 54,
+          "web_output_revision": 10,
+          "web_measure_brotli_parallel": 4,
+          "web_brotli_bytes": 8
+        },
+        "output::list_maximum_tests::unicode_case_aliases_cannot_replace_referenced_assets": {
+          "web_delivery_prepare": 18,
+          "web_output_folded": 60,
+          "web_check_document_assets": 12,
+          "web_plan_has_tabpanel": 6,
+          "web_covering_script_if": 6,
+          "web_open_document": 48,
+          "web_output_conflict": 6
+        },
+        "output::tests::hello_and_notes_build_without_a_runtime_on_path": {
+          "web_delivery_prepare": 6,
+          "web_output_folded": 14,
+          "web_check_document_assets": 4,
+          "web_open_document": 31,
+          "web_output_write": 42,
+          "web_output_revision": 10,
+          "web_measure_brotli_parallel": 2,
+          "web_plan_has_tabpanel": 6,
+          "web_covering_script_if": 4,
+          "web_covering_css": 2
+        },
+        "output::tests::identical_artifacts_share_brotli_measurement": {
+          "web_output_folded": 3,
+          "web_check_document_assets": 1,
+          "web_output_write": 15,
+          "web_output_revision": 3,
+          "web_measure_brotli_parallel": 1,
+          "web_brotli_bytes": 3
+        },
+        "output::tests::parallel_measure_matches_sequential": {
+          "web_brotli_bytes": 12,
+          "web_measure_brotli_parallel": 1
+        },
+        "output::tests::unmeasured_publication_compresses_nothing": {
+          "web_output_folded": 2,
+          "web_check_document_assets": 1,
+          "web_output_write": 12,
+          "web_output_revision": 2,
+          "web_measure_brotli_parallel": 1
+        },
+        "hello_without_delivery_config_emits_zero_delivery_bytes": {
+          "web_delivery_prepare": 3,
+          "web_output_folded": 3,
+          "web_check_document_assets": 2,
+          "web_open_document": 4,
+          "web_output_write": 12,
+          "web_output_revision": 2,
+          "web_measure_brotli_parallel": 1
+        },
+        "opt_in_web_delivery_integrates_into_prepare_and_passes_webcrypto_rollback_suite": {
+          "web_delivery_prepare": 13,
+          "web_output_folded": 31,
+          "web_check_document_assets": 6,
+          "web_plan_has_tabpanel": 18,
+          "web_covering_script_if": 14,
+          "web_open_document": 54,
+          "web_covering_css": 4,
+          "web_output_write": 84,
+          "web_output_revision": 22,
+          "web_measure_brotli_parallel": 3,
+          "web_output_config": 4,
+          "web_delivery_prepare_for_build": 4,
+          "web_delivery_attach_prepared": 51,
+          "web_output_delivery_file": 13
+        },
+        "p9_comparison_refuses_a_changed_byte_and_an_extra_file": {
+          "web_delivery_prepare": 6,
+          "web_output_folded": 8,
+          "web_check_document_assets": 4,
+          "web_open_document": 8,
+          "web_output_write": 30,
+          "web_output_revision": 6,
+          "web_measure_brotli_parallel": 2,
+          "web_output_config": 4,
+          "web_delivery_prepare_for_build": 4,
+          "web_delivery_attach_prepared": 4,
+          "web_output_delivery_file": 13
+        },
+        "every_mechanism_and_pair_publishes": {
+          "web_delivery_prepare": 8082,
+          "web_output_folded": 11536,
+          "web_check_document_assets": 5388,
+          "web_open_document": 35460,
+          "web_output_write": 37749,
+          "web_output_revision": 7195,
+          "web_measure_brotli_parallel": 2694,
+          "web_plan_has_tabpanel": 1974,
+          "web_covering_script_if": 1966,
+          "web_is_tabpanel": 40,
+          "web_covering_css": 8
+        }
+      },
+      "doctests": "rustdoc E0463 finding dependencies during overlapping workspace builds"
+    },
+    "exact-web-routes-check": {
+      "passed": 85,
+      "failed": 6,
+      "ignored": 21,
+      "exit": 101,
+      "targets": 1,
+      "calls": {
+        "web_brotli_bytes": 635,
+        "web_check_document_assets": 224,
+        "web_covering_css": 82,
+        "web_covering_script_if": 541,
+        "web_delivery_prepare": 348,
+        "web_is_tabpanel": 4,
+        "web_measure_brotli_parallel": 112,
+        "web_open_document": 3251,
+        "web_output_folded": 994,
+        "web_output_revision": 637,
+        "web_output_write": 2583,
+        "web_plan_has_tabpanel": 623
+      },
+      "reached_names": 49,
+      "output": "oracle/91ed/exact-web-routes-check.txt"
+    }
+  },
+  "network": "IP sockets denied",
+  "rung3": false,
+  "normalized_controls": "oracle/91ed/control-comparison.json",
+  "shadow_retries": [
+    "oracle/shadow-both.txt",
+    "oracle/shadow-retries.txt"
+  ]
+}

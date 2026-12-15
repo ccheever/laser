@@ -11,7 +11,7 @@ reported by Cargo. The gate records rustc from the reference workspace.
 
 K owns the paragraph allocation directory, slot reuse and byte storage within
 a loan, construction, validation, size tags, scalar hashes, request comparison,
-deterministic shaping and fallback. Snapshot 002 text.lsrk is unchanged.
+deterministic shaping and fallback. Snapshot 006 text.lsrk is unchanged.
 The session provides memory. A full or fragmented loan can refuse and the
 caller can grow it before retry. Provider dispatch uses explicit actions.
 K writes Debug quoting to a caller-provided slice. User-defined shapers are
@@ -23,7 +23,7 @@ paragraph 10,000 times including backing allocation, after one warm-up pair.
 Rust from &str reserves 352 bytes plus Rc and String metadata. K receives
 352 zeroed bytes and uses three u32 directory words plus local temporaries.
 Both paths check the same accumulated hash. The Rust control repeats the
-Rust side after each pair. The median was 9.74 ms Rust and 15.32 ms K.
+Rust side after each pair. The medians were 23.06 ms Rust, 28.75 ms K and 24.22 ms Rust control.
 K pays for UTF-8 validation, zero fill and the binding. No attribution
 or adoption claim follows from seven pairs on a shared machine.
 
@@ -43,8 +43,12 @@ prepare-before-publish rule follow examples/layout_graph.lsrk. Each path
 tests at most 96 bits. Six-word nodes can be recycled independently of IDs.
 One offered block occupies seven metadata words and a variable payload.
 The header occupies 19 words and glyph, text and atomic rows take 10, 6
-and 8. The first-fit block allocator may retain slack and can refuse a
-fragmented loan. It prepares the input outside the charged loop.
+and 8. A native range with nonzero high bits doubles the affected
+record, storing high words at the same offsets in the second plane.
+The append path uses the high-water mark. At capacity, K merges free
+neighbors, splits usable remainders and reclaims the tail. It prepares
+the input outside the charged loop. Interleaved live blocks still
+limit the largest available region.
 
 The joined graph check uses the actual graph producer including refused
 publication, a retained ID zero, the Space and Lines requests in order,
@@ -107,87 +111,111 @@ Rust adapter additionally reproduces the complete public vector file.
 The benchmark measures paragraph construction only. It gives no evidence
 for integrated performance or for replacing shipping Rust.
 
-## Audit corrections
+## Independent audit corrections
 
-Compiler 378c10b8 rejected a graph call to
-`la_constraint_space_normalize_for` that was missing from the test join.
-Including lists resolved the call. The intermediate tree join supplied
-base text a second time and Clang rejected the duplicate constant
-`laser_rom_replay_BASE_PAIRS`. The current tree manifest omits that copy.
-The graph test still checks the entire handoff.
+See [AUDIT-RESPONSE.md](AUDIT-RESPONSE.md) for each finding. Before
+repair, the width driver caught false for three valid glyph checks
+and panics for ranges and capacity hints. Stock Rust answered. The
+new wide fixture checks 49 answers, including the values immediately
+above and below 2^32. The K header loop compares both planes only
+after the low header establishes equal sizes. A forced collision checks
+that a difference in a high word survives even with identical low words.
 
-The extra debug driver catches the same panics in the stock and adapted
-workspaces. It checks that a shaper may slice a valid target even if the
-wider context ends inside a scalar, while is_valid rejects that context.
-It also checks an exhausted cursor, a stale glyph position, a wrong hash,
-a type mismatch and a missing line ID. A previously redundant as_any_mut
-probe called a provider twice. The adapter now hands K one downcast result
-per callback. A counter on that callback checks the order. The overlay's
-extra case exercises sizes wider than the store can address.
+I tried four scratch overlays with the real gate. Skipping the shaper
+lost 42 required observations. Skipping lines lost 22. Restoring both
+stock modules initially lost only 22 because Cargo reused the newer
+shaper artifact when the source timestamp moved backwards. Touching
+both modules after installation made Cargo rebuild and all 64 calls
+were absent. The combined bypass with a single added width conversion
+failed the wide fixture. The committed gate also compares the stock and
+adapted traces one entry at a time. This complements the independent
+fixed-vector and generated-value comparisons.
 
-The mutation command builds a checked Wasm module in each copy. Node
-replays the public vectors. Generated K tests compare intermediate hashes,
-wire bytes and drain counts with those same vectors. Private cases probe
-the directory, read loans, cache and service states. Exact hits in the
-collision directory missed the search for an absent ID inside a run of
-equal hashes. A new test checks all eight queries for a run of four even
-IDs interleaved with four keys of another hash. Each lookup must return
-the least qualifying ID or report exhaustion.
+The debug driver checks context boundaries, a stale glyph cursor,
+wrong hash, missing line ID, a cache mismatch, unwinding initialization
+and append workloads. The cache uses opaque type tokens. K determines
+whether a projected table matches before Rust obtains the typed borrow.
+The counter in the callback detects a second projection. The glyph hash
+probe records the actual Hasher writes and the final digest.
 
-One search for debug-formatting mutations overlapped edits to the test
-file. I discarded its results and ran all 40 again from a fixed copy.
-Changing the binary search condition from `lo < hi` to `lo <= hi` makes
-the equal-index case repeat forever when the midpoint exceeds the
-scalar. I stopped that Node process after 182 seconds. The command
-now enforces 180 seconds for Node. Although kmutate classifies the
-nonzero exit as refused, the totals count that one as a timeout.
-Four short-buffer changes required tests of the unpublished prefix.
+## Mutation search on the updated sources
 
-Two more mutations, both at intern.lsrk line 183, bypassed discovery
-of the next hash candidate and stopped consuming comparison credit.
-Both reached the Node timeout. The final gate retains the production
-checks and adds direct tests of dormant header words, the last atomic
-word, and carry from the low to the high reference count word.
+The search used the kmutate default seed and 40 changes per local
+implementation. It ran the vector and private Wasm checks in isolated
+API copies. The published counts include only finished searches with
+a passing unmodified control. I restarted interrupted debug and shaper
+runs. An initial line test held a shared view across a mutation. I
+ended that loan before rerunning both searches.
 
-### Mutation search
+| File | Rejected by command | New test needed | Equivalent |
+|---|---:|---:|---:|
+| index.lsrk | 38 | 0 | 2 |
+| paragraph.lsrk | 31 | 8 | 1 |
+| shaper.lsrk | 36 | 4 | 0 |
+| debug.lsrk | 40 | 0 | 0 |
+| lines.lsrk | 36 | 4 | 0 |
+| intern.lsrk | 33 | 7 | 0 |
+| Total | 214 | 23 | 3 |
 
-The default seed was 1 and the limit was 40 per local source. Counts
-exclude the discarded debug trial. Timeouts are separate from refusals.
-The compiler installation advanced from 378c10b8 to 2f0700f0 during
-the search. The final gate rebuilds the tests and the changed paths on
-the compiler identified in evidence.json.
+The command counts any nonzero exit, including compile errors. Its 214
+include one confirmed Node timeout. Changing the Debug binary search
+to include the upper bound can repeat the midpoint forever. The
+mutated command took 39 seconds with a 30-second Node limit. kmutate
+itself reported zero outer timeouts. Its suppressed output cannot
+independently classify every exit. I reran that change and both slow index
+mutants separately. The Debug change hit the Node timeout. Flipping
+node!=0 at index line 63 caused a vector assertion. Changing the
+range operator on line 86 to ..<= failed to compile with
+`expected exclusive upper bound '..<'`.
 
-| File | Initially refused | Timed out | New test | Equivalent |
-|---|---:|---:|---:|---:|
-| index.lsrk | 29 | 0 | 9 | 2 |
-| paragraph.lsrk | 25 | 0 | 13 | 2 |
-| shaper.lsrk | 40 | 0 | 0 | 0 |
-| debug.lsrk | 35 | 1 | 4 | 0 |
-| lines.lsrk | 27 | 0 | 12 | 1 |
-| intern.lsrk | 35 | 2 | 3 | 0 |
-| Total | 191 | 3 | 41 | 5 |
+The [changed paths](oracle/witnesses.tsv) replay all 23 distinguishable
+survivors with fresh Wasm instances. They also cover both possible
+equality operators on the inactive extension line, M3, M10, G and the
+41 earlier regression witnesses. After adding the dense-prefix cache,
+treating an exact fit as an extension would erase the hint. A further
+witness now rejects that previously equivalent change. For three accessor preconditions the
+original must return a contract violation and the mutant must actually
+read the next record. Other paths require an original success followed
+by a changed answer or a trap. The [equivalences](mutation-survivors.tsv)
+include two from earlier searches. This is a sample of possible edits.
 
-The [changed paths](oracle/witnesses.tsv) include enough surrounding
-source to disambiguate repeated operators on one line. The runner
-compiles an independent copy of the affected call path per change,
-then checks the original and changed functions in fresh Wasm instances.
-The [five equivalent changes](mutation-survivors.tsv) have a reason
-each. The search samples possible edits and gives no exhaustive proof.
+The paragraph allocator uses a cached contiguous end for sequential
+allocations. Its fragmented path orders occupied slots in an Arena
+min-heap, with O(S log S) worst-case work and O(S) temporary storage
+for S slots. The adapter now appends a scalar suffix and uses the
+target byte count for shape output. The scratch line store grows
+geometrically to avoid copying on every append. Repeated isolated
+holes can still require a scan or a larger loan.
+
+## Boundaries for handoff
+
+The integration experiment keeps the Rust-visible value types, Rc
+views, graph steps, trait metadata and caller callbacks. Shared
+LaRange values stay u32. Use la_line_native_index for wider sources.
+No individual physical slice can exceed u32 elements. Constructing
+large combined text, Debug or glyph buffers may reach that limit
+before the original paragraph does. This rules out claiming complete
+source ownership or unrestricted parity. The new width cases concern
+indices, without requiring equally large initialized buffers.
 
 ## Final archive
 
-The isolated check at dd7f5f132 ran under compiler 2f0700f0 and
-rustc 1.100.1 (20ddd0171 2026-11-25). The archive of HEAD was extracted
-under scratch. LANE_ROOT and KPORT were unset. Hashes of the API files
-and their paths were identical before and after the full check. The
-subsequent build also unset RUST_TREE. Native64 verification reported
-1,131 of 2,089 sites approved and 958 residual. Wasm32 reported
-1,131 of 2,089 sites approved and 958 residual. Release builds passed on both targets.
+The group check ran from a fresh archive of revision 421055b54 on
+Linux-6.8.0-149-generic-x86_64-with-glibc2.39 with LANE_ROOT and KPORT unset, compiler
+91ed8193 and rustc 1.100.1 (20ddd0171 2026-11-25). It used a fresh Cargo
+target and checked that every API path and file digest remained
+unchanged. The next build unset RUST_TREE as well. Native64 and
+Wasm32 each had 1,235 of 2,298 Lean sites approved and
+1,063 residual checks. Both release builds passed.
 
-All 558 text tests and the graph transfer test passed on optimized
-native, ASan/UBSan and Pilot. The suite rejected 50 original mutations
-and 41 new changed paths. The original and adapted layout suites each
-passed 115 tests, and the original and adapted typesetter suites each
-passed 12. The refusal driver passed three shared cases and one extra
-adapter-only case. This run used Linux x86-64. The macOS arm64 path
-has not been exercised on this machine.
+Optimized native, ASan/UBSan and Pilot each passed 571 text tests
+and 1 graph handoff. The gate rejected 50 seeded changes and
+69 targeted changes. Wasm and the adapted release executable
+matched 498 stock vectors. Both Rust workspaces passed
+115 layout tests, 12 typesetter tests and 5 additional
+refusal and workload tests. The wide driver compared 49 outcomes
+and the trace check rejected 64 stock-only substitutions.
+The generated comparison covered 1,112,064 scalar values,
+2,048 surrogates, 1,200,000 generated valid inputs and
+1,200,000 malformed strings. See [evidence.json](evidence.json)
+for both pins, commands, digests and per-entry results.

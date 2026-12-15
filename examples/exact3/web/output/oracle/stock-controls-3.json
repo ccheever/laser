@@ -1,0 +1,39 @@
+{
+  "passed": 0,
+  "failed": 5,
+  "ignored": 0,
+  "targets": 3,
+  "exit": 101,
+  "command": [
+    "cargo",
+    "test",
+    "--offline",
+    "--locked",
+    "--no-fail-fast",
+    "-p",
+    "exact-static-web",
+    "--test",
+    "omitted",
+    "--test",
+    "paint_edits",
+    "--test",
+    "products",
+    "--",
+    "--test-threads=1",
+    "--exact",
+    "accepted::a_signed_literal_expansion_keeps_printed_css_on_full_preparation",
+    "products_documents_are_snapshots_without_script",
+    "release_publications_keep_every_byte",
+    "release_recorder_changes_only_selected_rows",
+    "seeded_products_zero_ceiling"
+  ],
+  "same": [
+    "omitted/release_publications_keep_every_byte",
+    "omitted/release_recorder_changes_only_selected_rows",
+    "paint_edits/accepted::a_signed_literal_expansion_keeps_printed_css_on_full_preparation",
+    "products/products_documents_are_snapshots_without_script",
+    "products/seeded_products_zero_ceiling"
+  ],
+  "different": [],
+  "missing": []
+}

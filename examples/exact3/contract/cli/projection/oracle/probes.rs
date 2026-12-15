@@ -75,8 +75,7 @@ fn alias(mode: u32) {
         8 => {
             probe = derive(id);
             probe.push(40);
-            p.strings
-                .set(p.derives[id as usize].name.0 as usize, "x:y");
+            p.strings.set(p.derives[id as usize].name.0 as usize, "x:y");
         }
         9 => {
             probe = derive(id);
@@ -163,4 +162,108 @@ pub fn cases() {
         p.bindings.to_mut()[0].expr = code;
         mount(&p)
     }
+}
+
+// The native harness can also exercise the full derive and alias budgets
+// without increasing the size of the Pilot's fixed vector reader.
+pub fn limits() {
+    let p = compile_at_tier(include_str!("badge.contract"), ComponentTier::Defs).unwrap();
+    let prop = p.component_defs[0].props.start;
+    let call = Some(ComponentUsesId(0));
+    let views = reference::resolved_use::UseViews::new(&p);
+    let site = views.nodes().find(|n| n.use_id == call).unwrap().node;
+    let mut cases = 0;
+    for unsettled in [false, true] {
+        for visible in [false, true] {
+            for links in [62, 63, 64, 65, 319, 320, 321] {
+                let mut p = p.clone();
+                let mut body = derive(prop);
+                body.push(40);
+                for _ in 0..links {
+                    let mut d = p.derives[prop as usize].clone();
+                    d.owner = visible.then_some(p.component_defs[0].arm);
+                    d.unsettled = unsettled;
+                    d.body = append(&mut p, &body);
+                    body = derive(p.derives.len() as u32);
+                    body.push(40);
+                    p.derives.push(d);
+                }
+                let code = append(&mut p, &body);
+                let views = reference::resolved_use::UseViews::new(&p);
+                let n = views.resolve(site, call).unwrap();
+                let k = resolved_use::UseViews::new(&p);
+                let node = k.resolve(site, call).unwrap();
+                let want = n.argument_alias(code);
+                assert_eq!(want.is_some(), links <= 320);
+                assert_eq!(node.argument_alias(code), want);
+                if visible {
+                    assert_eq!(
+                        n.literal_value(code).is_some(),
+                        links < 64,
+                        "prop at depth {links} unsettled {unsettled}"
+                    );
+                }
+                assert_eq!(
+                    node.literal_value(code),
+                    n.literal_value(code),
+                    "links {links} unsettled {unsettled}"
+                );
+                cases += 1;
+            }
+        }
+        // A binary tree with sixteen levels charges 65,535 derives.
+        let mut p = p.clone();
+        let mut body = vec![1, 1, 40];
+        let leaf = p.derives.len() as u32;
+        for _ in 0..16 {
+            let mut d = p.derives[prop as usize].clone();
+            d.owner = None;
+            d.unsettled = unsettled;
+            d.body = append(&mut p, &body);
+            let id = p.derives.len() as u32;
+            p.derives.push(d);
+            body = derive(id);
+            body.push(36);
+            body.extend(derive(id));
+            body.push(40);
+        }
+        let mut root = derive(leaf + 15);
+        for extra in 0..=2 {
+            root.push(40);
+            let code = append(&mut p, &root);
+            let views = reference::resolved_use::UseViews::new(&p);
+            let n = views.resolve(site, call).unwrap();
+            let k = resolved_use::UseViews::new(&p);
+            let node = k.resolve(site, call).unwrap();
+            let want = n.literal_value(code);
+            assert_eq!(want.is_some(), extra < 2);
+            assert_eq!(
+                node.literal_value(code),
+                want,
+                "extra {extra} unsettled {unsettled}"
+            );
+            cases += 1;
+            root.pop();
+            root.push(36);
+            root.extend(derive(leaf));
+        }
+    }
+    println!("limits {cases} matched");
+}
+
+pub fn sites() {
+    let path = std::env::current_dir().unwrap().join("badge.contract");
+    let (plan, map) = reference::compile_path_mapped(&path).unwrap();
+    let views = reference::resolved_use::UseViews::new(&plan);
+    let packed = resolved_use::UseViews::new(&plan);
+    let mut mounted = 0;
+    for n in views.nodes() {
+        let k = packed.resolve(n.node, n.use_id).unwrap();
+        let site = n.use_source(&map);
+        assert_eq!(site, k.use_source(&map));
+        if site.is_some() {
+            mounted += 1;
+        }
+    }
+    assert!(mounted > 0, "expected a mapped call");
 }

@@ -16,7 +16,7 @@ def solver(src):
     row('normal','k::unpack(k::p2_normal(k::v(self.diag),self.off,k::v(rhs),k::v(old),enabled[0],enabled[1],joint).unwrap())')
     row('refresh_contact_axes','''let [[a,b],[c,d]]=anchors;
         let r=k::p2_refresh(k::v(a),k::v(b),k::v(c),k::v(d),k::v(vec2(disc_radius)),
-            k::v(pa),k::v(rota),k::v(pz),k::v(rotz),k::v(n),k::v(t),im_sum,iia,iiz,count>1,swept,thin,slop,
+            k::v(pa),k::v(rota),k::v(pz),k::v(rotz),k::v(n),k::v(t),im_sum,iia,iiz,count.try_into().unwrap(),swept,thin,slop,
             start,*touching,closing_gap[0],closing_gap[1],false,0.).unwrap();
         *touching=r.touching;
         (k::unpack(r.gap),k::unpack(r.geom),unpack(r.normal),unpack(r.tangent))''')
@@ -27,17 +27,17 @@ def solver(src):
             k::v(n),k::v(vec2(arm)),k_diag,rest,approach,geom_gap).unwrap();
         for (dst,v) in [(va,r.pair.a),(vz,r.pair.b)] { dst.v=k::unpack(v.v); dst.spin=v.spin; }
         r.accepted''')
-    row('apply','''let [a,z]=self.ids.map(|i|k::endpoint(&b[i]));
-        let [na,nb]=self.normal.arm.map(k::v);
-        let [ta,tb]=self.tangent.arm.map(k::v);
-        let pair=k::p2_apply(&a,&z,k::v(self.n),na,nb,ta,tb,k::v(j),k::v(t)).unwrap();
-        k::velocities(b,self.ids,pair);''')
+    row('apply','''let mut state=*self;
+        state.j=j;
+        state.t=t;
+        let (ids,pair)=transition(&mut state,b,5,k::P2Config::default(),false).unwrap();
+        k::velocities(b,ids,pair);''')
     row('width','k::p2_width(self.count.try_into().unwrap(),self.joint.is_some()).unwrap()')
     row('bears_load','''k::p2_bears_load(self.swept,self.joint.is_some(),self.count.try_into().unwrap(),
         k::v(self.j),k::v(self.geometric_gap),self.depth).unwrap()''')
-    row('refresh','transition(self,b,0,k::P2Config{slop,..Default::default()},start);')
-    row('capture','transition(self,b,1,k::P2Config{h,threshold,..Default::default()},false);')
+    row('refresh','let _=transition(self,b,0,k::P2Config{slop,..Default::default()},start);')
+    row('capture','let _=transition(self,b,1,k::P2Config{h,threshold,..Default::default()},false);')
     for method,op,config in [('warm',2,'k::P2Config::default()'),('solve_inner',3,'k::settings(c,h,relax)'),
                              ('bounce',4,'k::settings(c,0.,false)')]:
-        row(method,f'''let pair=transition(self,b,{op},{config},false);
-        k::velocities(b,self.ids,pair);''')
+        row(method,f'''let Some((ids,pair))=transition(self,b,{op},{config},false) else {{return}};
+        k::velocities(b,ids,pair);''')

@@ -1,0 +1,111 @@
+// Map, sort and merge guards a kmutate fault survived. PackKey values
+// are Rust's: i32 flips the sign bit of the u32, Option<u32> is 0 or
+// x+1, [u8; 4] is the big-endian u32 of the bytes.
+@export_abi
+pub fn test_gd_km_pack_kinds() -> bool:
+	if gd_pack(kind: 1, a: 4294967295, b: 0)!=0x7fffffff or gd_pack(kind: 1, a: 0, b: 0)!=0x80000000: return false
+	if gd_pack(kind: 2, a: 0, b: 0)!=0x8000000000000000: return false
+	if gd_pack(kind: 3, a: 7, b: 11)!=30064771083: return false
+	if gd_pack(kind: 4, a: 5, b: 1)!=6 or gd_pack(kind: 4, a: 5, b: 0)!=0: return false
+	if gd_pack(kind: 5, a: 0x04030201, b: 9)!=0x01020304: return false
+	if gd_pack(kind: 0, a: 77, b: 9)!=77: return false
+	if gd_unpack(kind: 4, raw: 6, second: false)!=5 or gd_unpack(kind: 4, raw: 6, second: true)!=1: return false
+	if gd_unpack(kind: 4, raw: 0, second: true)!=0: return false
+	return gd_unpack(kind: 1, raw: 0x7fffffff, second: false)==4294967295
+
+fn gd_km_tree(edit nodes: Slice[u64], keys: Slice[u64]) -> GDTree:
+	var t=gd_tree(nodes.len/6)
+	var got: FixedArray[u64, 1]=fixed_new()
+	for i in 0..<keys.len:
+		t=gd_op(tree: t, edit nodes:, edit result: got.as_mut_slice(), op: 0, key: keys[i], value: keys[i]*10)
+	return t
+
+@export_abi
+pub fn test_gd_km_tree_reads() -> bool:
+	var nodes: FixedArray[u64, 24]=fixed_new()
+	var keys: FixedArray[u64, 3]=fixed_new()
+	keys[0]=5
+	keys[1]=7
+	keys[2]=3
+	let t=gd_km_tree(edit nodes: nodes.as_mut_slice(), keys: keys.as_slice())
+	var got: FixedArray[u64, 1]=fixed_new()
+	let exact=gd_op(tree: t, edit nodes: nodes.as_mut_slice(), edit result: got.as_mut_slice(), op: 2, key: 7, value: 0)
+	if not exact.found or exact.old!=70 or got.at(0)!=7: return false
+	let first=gd_op(tree: t, edit nodes: nodes.as_mut_slice(), edit result: got.as_mut_slice(), op: 6, key: 7, value: 0)
+	if not first.found or got.at(0)!=3: return false
+	let after=gd_op(tree: t, edit nodes: nodes.as_mut_slice(), edit result: got.as_mut_slice(), op: 5, key: 5, value: 0)
+	if not after.found or got.at(0)!=7: return false
+	let low=gd_op(tree: t, edit nodes: nodes.as_mut_slice(), edit result: got.as_mut_slice(), op: 3, key: 5, value: 0)
+	if not low.found or got.at(0)!=5: return false
+	let before=gd_op(tree: t, edit nodes: nodes.as_mut_slice(), edit result: got.as_mut_slice(), op: 4, key: 5, value: 0)
+	return before.found and got.at(0)==3
+
+@export_abi
+pub fn test_gd_km_remove_left_child() -> bool:
+	var nodes: FixedArray[u64, 12]=fixed_new()
+	var keys: FixedArray[u64, 2]=fixed_new()
+	keys[0]=5
+	keys[1]=3
+	let t=gd_km_tree(edit nodes: nodes.as_mut_slice(), keys: keys.as_slice())
+	var got: FixedArray[u64, 1]=fixed_new()
+	let gone=gd_op(tree: t, edit nodes: nodes.as_mut_slice(), edit result: got.as_mut_slice(), op: 1, key: 5, value: 0)
+	if not gone.found or gone.old!=50 or gone.len!=1: return false
+	var pairs: FixedArray[u64, 4]=fixed_new()
+	let walked=gd_walk(tree: gone, nodes: nodes.as_slice(), edit dst: pairs.as_mut_slice(), ranged: false, low: 0, high: 0)
+	return walked.old==1 and pairs.at(0)==3 and pairs.at(1)==30
+
+@export_abi
+pub fn test_gd_km_sort_shapes() -> bool:
+	var odd: FixedArray[u64, 3]=fixed_new()
+	var scratch: FixedArray[u64, 6]=fixed_new()
+	if gd_sort(edit values: odd.as_mut_slice(), edit scratch: scratch.as_mut_slice(), reverse_equal: false): return false
+	var three: FixedArray[u64, 6]=fixed_new()
+	three[0]=9
+	three[1]=0
+	three[2]=4
+	three[3]=1
+	three[4]=6
+	three[5]=2
+	if not gd_sort(edit values: three.as_mut_slice(), edit scratch: scratch.as_mut_slice(), reverse_equal: false): return false
+	return three.at(0)==4 and three.at(2)==6 and three.at(4)==9 and three.at(5)==0
+
+fn gd_km_merge(dst_len: u32, edit held: Slice[u64], arrivals: Slice[u64], keys: Slice[u64]) -> GDTree:
+	let source=gd_km_tree(edit nodes: held, keys:)
+	var dst: FixedArray[u64, 36]=fixed_new()
+	var bounds: FixedArray[u32, 4]=fixed_new()
+	return gd_merge(source:, held: held, arrivals:, edit dst: dst.as_mut_slice().take_mut(dst_len), edit bounds: bounds.as_mut_slice())
+
+@export_abi
+pub fn test_gd_km_merge_limits() -> bool:
+	var held: FixedArray[u64, 18]=fixed_new()
+	var keys: FixedArray[u64, 3]=fixed_new()
+	keys[0]=2
+	keys[1]=4
+	keys[2]=6
+	var arrivals: FixedArray[u64, 2]=fixed_new()
+	arrivals[0]=3
+	arrivals[1]=30
+	if gd_km_merge(dst_len: 24, edit held: held.as_mut_slice(), arrivals: arrivals.as_slice(), keys: keys.as_slice()).code!=0: return false
+	if gd_km_merge(dst_len: 18, edit held: held.as_mut_slice(), arrivals: arrivals.as_slice(), keys: keys.as_slice()).code!=12: return false
+	arrivals[0]=7
+	if gd_km_merge(dst_len: 24, edit held: held.as_mut_slice(), arrivals: arrivals.as_slice(), keys: keys.as_slice()).code!=0: return false
+	if gd_km_merge(dst_len: 18, edit held: held.as_mut_slice(), arrivals: arrivals.as_slice(), keys: keys.as_slice()).code!=12: return false
+	if gd_km_merge(dst_len: 12, edit held: held.as_mut_slice(), arrivals: arrivals.as_slice(), keys: keys.as_slice()).code!=12: return false
+	arrivals[0]=5
+	if gd_km_merge(dst_len: 12, edit held: held.as_mut_slice(), arrivals: arrivals.as_slice(), keys: keys.as_slice()).code!=12: return false
+	arrivals[0]=1
+	if gd_km_merge(dst_len: 18, edit held: held.as_mut_slice(), arrivals: arrivals.as_slice(), keys: keys.as_slice()).code!=12: return false
+	if gd_km_merge(dst_len: 18, edit held: held.as_mut_slice(), arrivals: arrivals.as_slice().take(0), keys: keys.as_slice()).code!=0: return false
+	return gd_km_merge(dst_len: 17, edit held: held.as_mut_slice(), arrivals: arrivals.as_slice().take(0), keys: keys.as_slice()).code==12
+
+@export_abi
+pub fn test_gd_km_sort_step_guards() -> bool:
+	var order: FixedArray[u32, 2]=fixed_new()
+	var work: FixedArray[u32, 2]=fixed_new()
+	var s=GDOrder(width: 0, start: 0, a: 0, b: 0, at: 0, left: 0, right: 0, request: 0)
+	if gd_sort_step(state: s, edit order: order.as_mut_slice(), edit work: work.as_mut_slice(), n: 2, answer: 0, reverse: false).request==3: return false
+	if gd_sort_step(state: s, edit order: order.as_mut_slice(), edit work: work.as_mut_slice(), n: 2, answer: 3, reverse: false).request!=3: return false
+	if gd_sort_step(state: s, edit order: order.as_mut_slice().take_mut(1), edit work: work.as_mut_slice(), n: 2, answer: 0, reverse: false).request!=3: return false
+	if gd_sort_step(state: s, edit order: order.as_mut_slice(), edit work: work.as_mut_slice().take_mut(1), n: 2, answer: 0, reverse: false).request!=3: return false
+	s.request=2
+	return gd_sort_step(state: s, edit order: order.as_mut_slice(), edit work: work.as_mut_slice(), n: 2, answer: 0, reverse: false).request==3

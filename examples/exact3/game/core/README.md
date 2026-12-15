@@ -31,16 +31,18 @@ unported methods. The individual ledger includes the World run at b7979ac57,
 including all cases in scratch_boundaries.rs.
 The 17:58 merge restored registry.rs to rung 3 after Schema
 exercised the typed reader route. The file remains partial.
+The 19:18 merge moved read.rs back to partial after the Reads audit
+found wide slot panics, Wasm omissions and missing tests.
 Delivery, Schema, Pages, Content, Looks, Queue, Frames, History,
 Views and World have 9d7587d8 receipts. Seven groups report
-2f0700f0. The current compiler is 91ed8193. The highest rungs
+2f0700f0. The current compiler is 335a4d45. The highest rungs
 from zero through three contain 12, 0, 53 and 101 files respectively.
 The full combined rerun is pending. See [the merge notes](LEAD-NOTES.md).
 
 | Status | Files | Assigned Rust lines |
 |---|---:|---:|
-| Complete | 25 | 4,804 |
-| Partial | 50 | 24,429 |
+| Complete | 24 | 4,378 |
+| Partial | 51 | 24,855 |
 | Replayed | 79 | 20,775 |
 | Adapter | 0 | 0 |
 | Untouched | 12 | 5,073 |
@@ -53,7 +55,10 @@ assignment counts in each file.
 The last combined receipt covers seven earlier groups at its own pin.
 
 The [frozen shared declarations](types.lsrk) and [base join](base/join)
-are ready for other writers. The base implementation covers
+are ready for other writers. The [import recipe](PLAN.md#native-imports-and-portable-builds)
+covers 37 shared layouts on 335a4d45. Keep the checked phase private.
+Twelve other records depend on sums and still require the join.
+The base implementation covers
 addressed chance, World's four roll projections and compact save blocks.
 K constructs keys, validates strings, mixes addresses and owns the
 section hash table, byte ranges, validation, error offsets and commit
@@ -64,7 +69,24 @@ files are vendored unchanged for gd_utf8 and gd_fnv1a.
 The integration adapter links the joined production library. The
 root check starts from the [Schema overlay](schema/oracle/adapter)
 and installs World and [Delivery](delivery/oracle/adapter) in the same
-scratch tree. All three use a single generated ABI and archive.
+scratch tree. All three use the joined ABI and archive.
+World also links generated bindings for seven native K owners. The
+[owner build](oracle/adapter/owner.py) uses the same implementation
+sources as the portable replays.
+
+| K owner | Retained state | Release or reuse |
+|---|---|---|
+| [Pending pose breaks](world/break_owner.lsrk) | Entity handles on a page | Drain consumes the page. A later append reuses it. |
+| [Staged keys](world/stage_owner.lsrk) | Occupied ordinals per column | Commit or drop the staging. |
+| [Saved columns](world/column_owner.lsrk) | Ids, slots and writer flags | Release the immutable schema. |
+| [Scratch loans](world/scratch_owner.lsrk) | Epochs, tickets and clear charges | Return the ticket on drop. Retain the slot across ticks. |
+| [Resource lists](world/list_owner.lsrk) | List ids and bases in registration order | Release the World. |
+| [Resource guards](world/guard_owner.lsrk) | Readers, writer and content flags | Return a hold on drop. Retain the slot for the World. |
+| [Resource cells](world/cell_owner.lsrk) | Revision, presence and cached digest | Release with the last slot of the World. |
+
+Rust keeps the session handles, the break page directory, typed
+payloads and the callbacks that operate on them.
+
 Only Delivery's separate names helper uses RUSTC_BOOTSTRAP=gc_names
 for const_eval_select. Its runtime constructors call K. The game,
 Cargo tests and rustdoc use their normal settings. World still has
@@ -88,9 +110,13 @@ The [constructor](world/construct.lsrk) selects the next factory and
 its optional list key, discards the prefix on panic and supplies the
 initial clock, seed, pose revision and simulation key at publication.
 Rust invokes the selected factory and holds each returned box.
+The [pose cursor](world/propagation.lsrk) captures the revision
+before the hierarchy runs and publishes it only after success.
+Restore and rebuild adopt the resulting revision directly.
 A missing required component uses the [K formatter](world/missing.lsrk)
-on the native host. Rust supplies the type name and the liveness of
-the exact handle. The release Wasm host keeps its numeric refusal.
+on the native host. Rust supplies the type name and an optional
+allocator row. [K checks the handle generation](world/vendor/game/store/store/allocator.lsrk).
+The release Wasm host keeps its numeric refusal.
 The [capability search](world/capabilities.lsrk) asks for type
 comparisons through the first match. The adapter supplies the game's
 as_any answers and performs the selected downcast.
@@ -108,7 +134,10 @@ K maps the registered list and ordinal to a slot. The
 [reason writer](world/resource_text.lsrk) formats guard failures
 around the borrowed resource name. The resource
 [directory](world/directory.lsrk) chooses whether each slot is sealed
-and which typed operation to use for a paged value.
+and which typed operation to use for a paged value. The
+[seal check](world/seals.lsrk) admits ordinary inserts and decoded
+values, refuses writes to content and reads a sealed digest. A
+missing digest produces the same owned panic text on both paths.
 The [resource admission code](world/access.lsrk) tracks readers and the
 exclusive writer for each slot, including conflicts with host borrows.
 A guard drop returns the slot to K even on unwind.
@@ -390,7 +419,7 @@ out of the corresponding delivery builds.
 | function `Staging::commit` | `gc_staging_commit` | world | src/staged.rs#103 |
 | struct `World` | `GcWorld` | world | src/world.rs#28 |
 | function `World::try_resource` | `gc_world_try_resource` | world | src/world.rs#118 |
-| function `World::propagate` | `gc_world_propagate` | world | src/world.rs#126 |
+| function `World::propagate` | `gc_world_begin_pose`, `gc_world_finish_pose`, `gc_world_adopt_pose` | world | src/world.rs#126 |
 | function `World::spawn` | `gc_world_spawn` | world | src/world.rs#154 |
 | function `World::despawn` | `gc_world_despawn` | world | src/world.rs#164 |
 | function `World::insert` | `gc_world_insert` | world | src/world.rs#170 |
@@ -979,8 +1008,10 @@ supplementary to the three-arm and Wasm counts.
 
 The [adapter audit](oracle/adapter/bypass.py) compiles a separate
 test executable against the same native archive. Each lead binding
-records the first test to reach a successful K call. The check runs
-that test again with an early error on the first invocation of
+records the first test to reach it. A second executable preserves
+the packed queue and staging controls alongside both live owners.
+The audit runs the first test or a dedicated observer again with
+an early error on the first invocation of
 the binding, requires the omission marker and a failed test, and
 records the test name. Any unexercised binding fails the audit.
 The full Cargo suites use uninstrumented bindings. The
@@ -988,12 +1019,12 @@ The full Cargo suites use uninstrumented bindings. The
 joined archive in a separate target with Delivery's probes and
 skip controls. It restores the private exposures after the run.
 
-The 1,506 lines of oracle/base code and 1,206 lines of oracle/adapter
-code are scaffolding, excluded from Rust coverage. Of the latter, 715
-lines bridge Rust calls, 67 exercise the adapter and 424 prepare
+The 1,573 lines of oracle/base code and 2,066 lines of oracle/adapter
+code are scaffolding, excluded from Rust coverage. Of the latter, 1,219
+lines bridge Rust calls, 108 exercise the adapter and 739 prepare
 and run the overlay and bypass checks.
-Another 299 lines in oracle/ build and diagnose the join, probe imports,
-verify the tools and count scaffolding. The 173 lines in oracle/ledger.py
+Another 394 lines in oracle/ build and diagnose the join, probe imports,
+verify the tools and count scaffolding. The 175 lines in oracle/ledger.py
 validate group coverage against receipts and print a new aggregate CSV.
 The combined check emits coverage.csv in its output directory. The
 root coverage.csv contains the 12 untouched Tools and Integration
@@ -1005,7 +1036,8 @@ awaiting a matching aggregate receipt and prints its compiler pin to
 standard error. Exact3 must match throughout. During the rollout,
 this individual summary accepts
 the last combined pin, Update 2 (378c10b8), Update 3 (2f0700f0),
-Update 4 (9d7587d8) and the current pin. Before the root check writes a new receipt,
+Update 4 (9d7587d8), Update 5 (91ed8193), Update 6 (335a4d45)
+and the active pin. Before the root check writes a new receipt,
 [the collector](oracle/base/receipts.py) requires a receipt for each
 executed group with the same compiler and Exact3 revision. The
 root check verifies the active compiler and checker before each

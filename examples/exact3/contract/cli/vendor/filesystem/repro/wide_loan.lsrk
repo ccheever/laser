@@ -1,0 +1,4 @@
+// read_bounded accepts a 64-bit maximum on 64-bit Unix.
+pub fn last_byte(data: Slice[u8], count: u64) -> u8:
+	if count==0: return 0
+	return data[count-1]

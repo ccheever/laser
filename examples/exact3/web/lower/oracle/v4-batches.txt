@@ -8,3 +8,13 @@ web5 {'passed': 36, 'failed': 3, 'ignored': 5, 'exit': 101}
 web6 {'passed': 13, 'failed': 1, 'ignored': 5, 'exit': 101}
 web7 {'passed': 24, 'failed': 4, 'ignored': 2, 'exit': 101}
 Pin 9d7587d8. Stopped the driver during web8 to restart the full run under 91ed8193.
+The already running web8 cargo process finished independently. Its output follows.
+     Running tests/llp1184_web_p1.rs
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.80s
+     Running tests/llp1184_web_p2.rs
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.39s
+     Running tests/mechanism_matrix.rs
+test every_mechanism_and_pair_publishes ... ok
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5835.52s
+     Running tests/modal_derive.rs
+test result: ok. 1 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 2.56s

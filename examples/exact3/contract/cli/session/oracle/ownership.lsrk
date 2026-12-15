@@ -1,0 +1,172 @@
+fn cli_empty_storage() -> CliStore:
+	return CliStore(generation: 0, rows: 0, cells: 0, edges: 0, bytes: 0, root: 0)
+
+pub fn test_cli_observation_owner() -> bool:
+	var s=cli_empty_storage()
+	var ids: FixedArray[u32, 3]=fixed_new()
+	var ends: FixedArray[u32, 4]=fixed_new()
+	var bytes: FixedArray[u8, 3]=fixed_new()
+	if cli_watch_append(edit s:, edit ids: ids.as_mut_slice(), edit ends: ends.as_mut_slice(), edit bytes: bytes.as_mut_slice(), path: b"q").progress!=0: return false
+	let outer=cli_watch_begin(edit s:)
+	if cli_watch_append(edit s:, edit ids: ids.as_mut_slice(), edit ends: ends.as_mut_slice(), edit bytes: bytes.as_mut_slice(), path: b"z").progress!=1: return false
+	let inner=cli_watch_begin(edit s:)
+	if cli_watch_append(edit s:, edit ids: ids.as_mut_slice(), edit ends: ends.as_mut_slice(), edit bytes: bytes.as_mut_slice(), path: b"aaa").status!=2: return false
+	if s.bytes!=1 or s.rows!=1 or s.edges!=1: return false
+	for i in 0..<2:
+		if cli_watch_append(edit s:, edit ids: ids.as_mut_slice(), edit ends: ends.as_mut_slice(), edit bytes: bytes.as_mut_slice(), path: b"a").status!=0: return false
+	if cli_watch_append(edit s:, edit ids: ids.as_mut_slice(), edit ends: ends.as_mut_slice(), edit bytes: bytes.as_mut_slice(), path: b"").status!=2: return false
+	if cli_watch_end(edit s:, frame: outer, edit ids: ids.as_mut_slice(), ends: ends.as_slice(), bytes: bytes.as_slice())!=CLI_SESSION_NONE: return false
+	if cli_watch_end(edit s:, frame: inner, edit ids: ids.as_mut_slice(), ends: ends.as_slice(), bytes: bytes.as_slice())!=2: return false
+	if s.generation!=1 or s.rows!=3 or s.edges!=2 or inner.start!=1 or ids[1]!=1: return false
+	if cli_watch_end(edit s:, frame: outer, edit ids: ids.as_mut_slice(), ends: ends.as_slice(), bytes: bytes.as_slice())!=2: return false
+	if ids[0]!=1 or ids[1]!=0 or s.rows!=0 or s.edges!=0 or s.bytes!=0 or s.generation!=0: return false
+	if cli_watch_end(edit s:, frame: outer, edit ids: ids.as_mut_slice(), ends: ends.as_slice(), bytes: bytes.as_slice())!=CLI_SESSION_NONE: return false
+	s.generation=CLI_SESSION_NONE
+	return cli_watch_begin(edit s:).start==CLI_SESSION_NONE
+
+pub fn test_cli_retention_owner() -> bool:
+	let n=CLI_SESSION_NONE
+	var s=cli_retention_build(offered: 2, capture: 3, paths: 4)
+	if cli_retention_next(s:, count: 2, done: 0, accepted: true)!=0: return false
+	if cli_retention_next(s:, count: 2, done: 1, accepted: true)!=1: return false
+	if cli_retention_next(s:, count: 2, done: 2, accepted: true)!=n: return false
+	if cli_retention_next(s:, count: 2, done: 2, accepted: false)!=CLI_CACHE_INVALID: return false
+	if cli_retention_next(s:, count: 2, done: 3, accepted: true)!=CLI_CACHE_INVALID: return false
+	s.offered=n
+	if cli_retention_next(s:, count: 0, done: 0, accepted: true)!=CLI_CACHE_INVALID: return false
+	if cli_retention_result(s:, count: 0).first!=n or cli_retention_result(s:, count: 2).first!=0: return false
+	if not cli_retention_verify_bytes(edit state: s, fresh: b"x", reused: b"x", expanded_equal: true): return false
+	if cli_retention_verify_bytes(edit state: s, fresh: b"xx", reused: b"x", expanded_equal: true) or s.stale!=1: return false
+	var store=cli_empty_storage()
+	store.rows=2
+	store.bytes=19
+	store.edges=3
+	if not cli_retention_paths(edit state: s, edit storage: store): return false
+	if store.rows!=0 or store.edges!=0 or store.bytes!=0 or store.generation!=1 or s.paths!=0: return false
+	s.keep=0
+	return not cli_retention_paths(edit state: s, edit storage: store)
+
+pub fn test_cli_loan_owner() -> bool:
+	var stats: FixedArray[u64, 7]=fixed_new()
+	var table: FixedArray[u64, 21]=fixed_new()
+	var ends: FixedArray[u32, 4]=fixed_new()
+	var data_ends: FixedArray[u32, 3]=fixed_new()
+	var pool: FixedArray[u8, 2]=fixed_new()
+	stats[6]=5
+	var load=cli_cache_start(stats: stats.as_slice())
+	stats[6]=6
+	table[1]=1
+	table[3]=1
+	if cli_cache_acquire_at(edit stats: stats.as_mut_slice(), edit table: table.as_mut_slice(), edit load:, edit pool: pool.as_mut_slice(), edit ends: ends.as_mut_slice(), path: b"x", src: b"a", files: true, limit: 1)!=CLI_CACHE_BUSY: return false
+	if table[1]!=1 or load.evicted!=CLI_SESSION_NONE: return false
+	table[3]=0
+	if cli_cache_acquire_at(edit stats: stats.as_mut_slice(), edit table: table.as_mut_slice(), edit load:, edit pool: pool.as_mut_slice(), edit ends: ends.as_mut_slice(), path: b"xyz", src: b"a", files: true, limit: 1)!=CLI_PATH_GROW: return false
+	if stats[1]!=0 or table[1]!=0 or load.evicted!=0 or table[2]!=5: return false
+	if cli_cache_acquire_at(edit stats: stats.as_mut_slice(), edit table: table.as_mut_slice(), edit load:, edit pool: pool.as_mut_slice(), edit ends: ends.as_mut_slice(), path: b"x", src: b"a", files: true, limit: 1)!=CLI_SESSION_NONE: return false
+	if cli_cache_settle(edit stats: stats.as_mut_slice(), edit table: table.as_mut_slice(), limit: 1, clean: true)!=0: return false
+	table[2]=7
+	if cli_cache_acquire_at(edit stats: stats.as_mut_slice(), edit table: table.as_mut_slice(), edit load:, edit pool: pool.as_mut_slice(), edit ends: ends.as_mut_slice(), path: b"x", src: b"a", files: true, limit: 1)!=0 or table[2]!=7: return false
+	if not cli_session_cache_clear(edit table: table.as_mut_slice()): return false
+	for i in 0..<2:
+		let action=cli_cache_acquire_at(edit stats: stats.as_mut_slice(), edit table: table.as_mut_slice(), edit load:, edit pool: pool.as_mut_slice(), edit ends: data_ends.as_mut_slice(), path: b"d", src: b"k", files: false, limit: 1)
+		let r=cli_cache_transfer(action:)
+		if r.value!=0 or r.progress!=1-i or r.status!=0: return false
+	if cli_cache_acquire_at(edit stats: stats.as_mut_slice(), edit table: table.as_mut_slice(), edit load:, edit pool: pool.as_mut_slice(), edit ends: data_ends.as_mut_slice(), path: b"d", src: b"\xff", files: false, limit: 1)!=CLI_CACHE_INVALID: return false
+	for i in 0..<2:
+		let r=cli_cache_transfer(action: 7+1027*4096+i*16777216)
+		if r.status!=i+1 or r.value!=7 or r.remaining!=2 or r.progress!=0: return false
+	return stats[4]==1 and stats[5]==2
+
+fn cli_key_expect(kind, phase, answer: u32, raw, reply: Slice[u8], status, op: u32, expected: Slice[u8]) -> bool:
+	var dst: FixedArray[u8, 16]=fixed_new()
+	let r=cli_cx_key_step(kind:, phase:, answer:, raw:, reply:, edit dst: dst.as_mut_slice())
+	return r.status==status and r.value==op and r.progress==expected.len and dst.as_slice().eq_at(0,expected)
+
+pub fn test_cli_key_transitions() -> bool:
+	let x=b"x"
+	for mode in 0..<3:
+		if not cli_key_expect(kind: mode,phase: 0,answer: 0,raw: b"leaf",reply: b"",status: 4,op: 1+mode%2,expected: b"leaf"): return false
+		var absent: u32=0
+		if mode==1: absent=1
+		for error in 0..<3:
+			if mode!=1:
+				if error==0:
+					if not cli_key_expect(kind: mode,phase: 1,answer: error,raw: b"x",reply: b"/x",status: 0,op: 0,expected: b"/x"): return false
+				else if mode==2:
+					if not cli_key_expect(kind: mode,phase: 1,answer: error,raw: b"x",reply: b"",status: 4,op: 3,expected: b""): return false
+				else if error==1:
+					if not cli_key_expect(kind: mode,phase: 1,answer: error,raw: b"x",reply: b"",status: 4,op: 2,expected: b"x"): return false
+				else if not cli_key_expect(kind: mode,phase: 1,answer: error,raw: b"x",reply: b"",status: 0,op: 0,expected: b"x"): return false
+			if mode!=2:
+				if error==1:
+					if not cli_key_expect(kind: mode,phase: 2,answer: error,raw: b"x",reply: b"",status: 4,op: 3,expected: b"."): return false
+					if not cli_key_expect(kind: mode,phase: 2,answer: error,raw: b"a/./b///.",reply: b"",status: 4,op: 3,expected: b"a"): return false
+				else if not cli_key_expect(kind: mode,phase: 2,answer: error,raw: b"x",reply: b"",status: absent,op: 0,expected: x.take(1-absent)): return false
+				if error==0:
+					if not cli_key_expect(kind: mode,phase: 3,answer: error,raw: b"x",reply: b"/p",status: 4,op: 4,expected: b"/p"): return false
+					if not cli_key_expect(kind: mode,phase: 4,answer: error,raw: b"x",reply: b"/p",status: 0,op: 0,expected: b"/p/x"): return false
+				else if not cli_key_expect(kind: mode,phase: 4,answer: error,raw: b"x",reply: b"/p",status: absent,op: 0,expected: x.take(1-absent)): return false
+			if error!=0 and not cli_key_expect(kind: mode,phase: 3,answer: error,raw: b"x",reply: b"",status: absent,op: 0,expected: x.take(1-absent)): return false
+	if not cli_key_expect(kind: 2,phase: 3,answer: 0,raw: b"p/x",reply: b"/",status: 0,op: 0,expected: b"/x"): return false
+	if not cli_key_expect(kind: 2,phase: 3,answer: 0,raw: b"p/x",reply: b"",status: 0,op: 0,expected: b"x"): return false
+	if not cli_key_expect(kind: 2,phase: 1,answer: 2,raw: b"p/x",reply: b"",status: 4,op: 3,expected: b"p"): return false
+	if not cli_key_expect(kind: 2,phase: 1,answer: 2,raw: b"./",reply: b"",status: 0,op: 0,expected: b"./"): return false
+	if not cli_key_expect(kind: 0,phase: 2,answer: 1,raw: b"a/..",reply: b"",status: 0,op: 0,expected: b"a/.."): return false
+	if not cli_key_expect(kind: 1,phase: 2,answer: 1,raw: b"/",reply: b"",status: 1,op: 0,expected: b""): return false
+	if not cli_key_expect(kind: 1,phase: 2,answer: 1,raw: b".",reply: b"",status: 1,op: 0,expected: b""): return false
+	if not cli_key_expect(kind: 1,phase: 2,answer: 1,raw: b"...",reply: b"",status: 4,op: 3,expected: b"."): return false
+	if not cli_key_expect(kind: 0,phase: 2,answer: 1,raw: b"/x",reply: b"",status: 4,op: 3,expected: b"/"): return false
+	if not cli_key_expect(kind: 0,phase: 2,answer: 1,raw: b"./xy",reply: b"",status: 4,op: 3,expected: b"."): return false
+	if not cli_key_expect(kind: 3,phase: 0,answer: 0,raw: b"",reply: b"",status: 6,op: 0,expected: b""): return false
+	if not cli_key_expect(kind: 0,phase: 5,answer: 0,raw: b"",reply: b"",status: 6,op: 0,expected: b""): return false
+	if not cli_key_expect(kind: 0,phase: 0,answer: 3,raw: b"",reply: b"",status: 6,op: 0,expected: b""): return false
+	if not cli_key_expect(kind: 1,phase: 1,answer: 1,raw: b"",reply: b"",status: 6,op: 0,expected: b""): return false
+	if not cli_key_expect(kind: 2,phase: 2,answer: 1,raw: b"",reply: b"",status: 6,op: 0,expected: b""): return false
+	if not cli_key_expect(kind: 2,phase: 4,answer: 0,raw: b"",reply: b"",status: 6,op: 0,expected: b""): return false
+	var dst: FixedArray[u8, 3]=fixed_new()
+	if cli_cx_key_step(kind: 0,phase: 0,answer: 0,raw: b"abcd",reply: b"",edit dst: dst.as_mut_slice()).remaining!=4: return false
+	if cli_cx_key_step(kind: 0,phase: 0,answer: 0,raw: b"abc",reply: b"",edit dst: dst.as_mut_slice()).progress!=3: return false
+	if cli_cx_key_step(kind: 0,phase: 4,answer: 0,raw: b"x",reply: b"/p",edit dst: dst.as_mut_slice()).remaining!=4: return false
+	return cli_cx_key_step(kind: 0,phase: 4,answer: 0,raw: b"xy",reply: b"/",edit dst: dst.as_mut_slice()).progress==3
+
+pub fn test_cli_watch_limits() -> bool:
+	var s=cli_empty_storage()
+	var ids: FixedArray[u32, 1]=fixed_new()
+	var ends: FixedArray[u32, 3]=fixed_new()
+	var bytes: FixedArray[u8, 5]=fixed_new()
+	let frame=cli_watch_begin(edit s:)
+	s.rows=4294967294
+	if cli_watch_append(edit s:, edit ids: ids.as_mut_slice(), edit ends: ends.as_mut_slice(), edit bytes: bytes.as_mut_slice(), path: b"").status!=7: return false
+	s.rows=4294967293
+	if cli_watch_append(edit s:, edit ids: ids.as_mut_slice(), edit ends: ends.as_mut_slice(), edit bytes: bytes.as_mut_slice(), path: b"").status!=2: return false
+	s.rows=0
+	s.bytes=4294967295
+	if cli_watch_append(edit s:, edit ids: ids.as_mut_slice(), edit ends: ends.as_mut_slice(), edit bytes: bytes.as_mut_slice(), path: b"x").status!=7: return false
+	if cli_watch_append(edit s:, edit ids: ids.as_mut_slice(), edit ends: ends.as_mut_slice(), edit bytes: bytes.as_mut_slice(), path: b"").status!=2: return false
+	s.bytes=0
+	if cli_watch_append(edit s:, edit ids: ids.as_mut_slice(), edit ends: ends.as_mut_slice(), edit bytes: bytes.as_mut_slice(), path: b"abc").remaining!=2: return false
+	if not bytes.as_slice().eq_at(0,b"abc"): return false
+	if cli_watch_append(edit s:, edit ids: ids.as_mut_slice(), edit ends: ends.as_mut_slice(), edit bytes: bytes.as_mut_slice(), path: b"").status!=2: return false
+	ends[1]=6
+	if cli_watch_end(edit s:, frame:, edit ids: ids.as_mut_slice(), ends: ends.as_slice(), bytes: bytes.as_slice())!=CLI_SESSION_NONE: return false
+	return s.generation==1 and s.edges==1
+
+// Reach the private limit parameter from Wasm with deliberately short loans.
+@export_abi
+pub fn cli_probe_cache_size(edit stats: Slice[u64], edit table: Slice[u64]) -> u32:
+	var pool: FixedArray[u8, 1]=fixed_new()
+	var ends: FixedArray[u32, 4]=fixed_new()
+	var load=CliFileLoad(before: 0, evicted: 0)
+	return cli_cache_acquire_at(edit stats:, edit table:, edit load:, edit pool: pool.as_mut_slice(), edit ends: ends.as_mut_slice(), path: b"", src: b"", files: true, limit: 1)
+
+pub fn test_cli_borrowed_keys() -> bool:
+	var ends: FixedArray[u32, 4]=fixed_new()
+	ends[1]=1
+	ends[2]=3
+	ends[3]=6
+	let bytes=b"abbccc"
+	if cli_cx_loan_index(ends: ends.as_slice(), bytes:, raw: b"a", canonical: b"bb/")!=1: return false
+	if cli_cx_loan_index(ends: ends.as_slice(), bytes:, raw: b"ccc", canonical: b"a")!=0: return false
+	if cli_cx_loan_index(ends: ends.as_slice(), bytes:, raw: b"ccc/", canonical: b"c")!=2: return false
+	if cli_cx_loan_index(ends: ends.as_slice(), bytes:, raw: b"c", canonical: b"b")!=CLI_SESSION_NONE: return false
+	return cli_cx_loan_index(ends: ends.as_slice().take(1), bytes: b"", raw: b"", canonical: b"")==CLI_SESSION_NONE

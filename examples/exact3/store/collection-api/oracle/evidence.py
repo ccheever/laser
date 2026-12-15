@@ -99,22 +99,32 @@ entries=json.loads(get('entries.json'))
 bypasses=json.loads(get('bypass.json'))
 assert entries==sorted(bypasses)==Path('oracle/adapter/entries.txt').read_text().splitlines()
 assert entries and set(bypasses.values())<={'mismatch','failed'}
+sites=json.loads(get('sites.json'))
+site_skips=json.loads(get('site-bypass.json'))
+assert sites==sorted(site_skips)==Path('oracle/adapter/sites.txt').read_text().splitlines()
+assert sites and set(site_skips.values())<={'mismatch','failed'}
+assert {name.split(':')[2] for name in sites}==set(entries)
+fallback=json.loads(get('fallback.json'))
+assert fallback['entry']!='survived' and fallback['site']=='survived'
+reviewed=json.loads(get('reviewer/results.json'))
+for name,seed in reviewed.items():
+    assert 'FAIL '+seed['rejected_by']+':' in get('reviewer/'+name+'.log')
 wasm_tests=list(map(int,re.findall(r'(\d+) Wasm tests',build)))
 assert len(wasm_tests)==2 and all(wasm_tests)
 other_commands=['python3 oracle/'+p+'.py' for p in ['replay','packets','traces','large','lexemes','oversize','pages','limit','retained']]
 commands=['rustc -O oracle/unicode.rs -o "$S/unicode"', '"$S/unicode" > "$S/unicode.table"',
-          'source oracle/stock.sh','source oracle/harvest.sh',*other_commands,'python3 oracle/preflight.py','python3 oracle/suites.py','python3 oracle/owner.py',
+          'source oracle/stock.sh','source oracle/harvest.sh',*other_commands,'python3 oracle/preflight.py','python3 oracle/suites.py','python3 oracle/owner.py','python3 oracle/reviewer.py',
           *['laser test '+name+'.lsrk --target=native64 --pilot-fuel 200000000' for name in suites],'python3 oracle/mutate.py','python3 oracle/ordered_seeds.py']
 audit=json.loads(get('audit/summary.json'))
 assert set(audit['results'])=={p.name for p in Path('.').glob('*.lsrk') if not p.stem.endswith('_tests')}
 audit['counts']=Counter(r['result'] for file in audit['results'].values() for r in file)
 assert set(audit['counts'])<={'refused','equivalent'}
-commands+=['gzip -dc oracle/vectors.gz | cmp - "$S/vectors"', 'cmp oracle/witness.lsrk "$S/witness.lsrk"',
-           'python3 oracle/audit.py', 'kmutate FILE --root . --run '+shlex.quote(RUN)+' --max 1 --seed 1 --jobs 1 --timeout 600']
+commands+=['gzip -dc oracle/vectors.gz | cmp - "$S/vectors"', 'cmp oracle/witness.lsrk "$S/witness.lsrk"', 'cmp oracle/guards/source.lsrk "$S/served.lsrk"',
+           'python3 oracle/audit.py', 'kmutate FILE --root . --run '+shlex.quote(RUN)+' --max 2 --seed 1 --jobs 1 --timeout 600']
 evidence=dict(rust_pin=os.environ["EXACT3_PIN"],
     compiler_pin=os.environ["CA_PIN"],
     rustc=subprocess.check_output(["rustc","-V"],text=True).strip(),
-    host=platform.platform(),snapshots=json.loads(get('snapshots.json')),
+    host=platform.platform(),stack_kib=get('stack-kib').strip(),snapshots=json.loads(get('snapshots.json')),
     coverage=dict(files=len(coverage),lines=sum(pinned.values()),by_status=Counter(r['status'] for r in coverage),
                   by_rung=Counter(r['rung'] for r in coverage)),rungs={
     1:dict(commands=["source oracle/check.sh","laser verify --lean","laser build --release --lean","node oracle/wasm.js"],
@@ -124,7 +134,8 @@ evidence=dict(rust_pin=os.environ["EXACT3_PIN"],
            harvested=harvested,required=required,distinct_replayed=replayed,missing_three_arm=required-replayed,
            vector_sha256=digest(s/'vectors'),suites=runs,
            three_arm_tests=sum(r['tests'] for r in runs.values())+verify('owner'),
-           audit=audit,extra_rust_vectors=Path('oracle/witness.lsrk').read_text().count('pub fn test_ca_'),
+           audit=audit,reviewer_seeds=reviewed,
+           extra_rust_vectors=sum(Path(f).read_text().count('pub fn test_ca_') for f in ('oracle/witness.lsrk','oracle/guards/source.lsrk')),
            owner_tests=verify('owner'),owner_sha256=digest(s/'owner.lsrk'),
            mutations=one(r'(\d+) mutants killed','mutations.log')+len(owner_faults)+len(work_faults),
            work_seed_sizes=work_faults,lease_seeds=owner_faults,
@@ -134,7 +145,7 @@ evidence=dict(rust_pin=os.environ["EXACT3_PIN"],
              "Suite test counts include shared K tests in each compiled module."]),
     3:dict(commands=["source oracle/adapter/run.sh",
       "cargo test --release --offline --locked --no-fail-fast -p exact-collection-api -p exact-collection"],
-      integrated=entries,abi_bypasses=bypasses,probe_command='python3 oracle/adapter/bypass.py',
+      integrated=entries,abi_bypasses=bypasses,site_bypasses=site_skips,reads_fallback=fallback,probe_command='python3 oracle/adapter/bypass.py',
       generated={name:views for name in ['Plan.convert','Plan.convert_flat','Vec<Option<Value>>::read','Option<Value>::read']},
       dependent='exact-collection',
       api_passed=api,dependent_passed=dep,ignored=ignored)})

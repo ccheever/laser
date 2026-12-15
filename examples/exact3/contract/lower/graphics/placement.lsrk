@@ -1,0 +1,137 @@
+// Owner order doubles as the order of suggestions.
+fn cl_graphics_owners(attr: Slice[u8], edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if cl_graphics_has(s: attr,words: b"viewBox preserveAspectRatio"): return cl_put(edit dst:,pos: 0,part: b"svg symbol marker pattern")
+  if cl_graphics_has(s: attr,words: b"markerWidth markerHeight refX refY orient markerUnits"): return cl_put(edit dst:,pos: 0,part: b"marker")
+  if cl_graphics_eq(s: attr,t: b"points"): return cl_put(edit dst:,pos: 0,part: b"polyline polygon")
+  if cl_graphics_eq(s: attr,t: b"d"): return cl_put(edit dst:,pos: 0,part: b"path")
+  if cl_graphics_has(s: attr,words: b"pathLength vector-effect"): return cl_put(edit dst:,pos: 0,part: b"path polyline polygon circle ellipse line rect")
+  if cl_graphics_has(s: attr,words: b"x y"): return cl_put(edit dst:,pos: 0,part: b"rect svg use mask pattern foreignObject filter feBlend feColorMatrix feComponentTransfer feComposite feConvolveMatrix feDiffuseLighting feDisplacementMap feDropShadow feFlood feGaussianBlur feMerge feMorphology feOffset feSpecularLighting feTile feTurbulence")
+  if cl_graphics_has(s: attr,words: b"filterUnits primitiveUnits"): return cl_put(edit dst:,pos: 0,part: b"filter")
+  if cl_graphics_has(s: attr,words: b"rx ry"): return cl_put(edit dst:,pos: 0,part: b"rect ellipse")
+  if cl_graphics_has(s: attr,words: b"x1 y1 x2 y2"): return cl_put(edit dst:,pos: 0,part: b"line linearGradient")
+  if cl_graphics_has(s: attr,words: b"cx cy"): return cl_put(edit dst:,pos: 0,part: b"circle ellipse radialGradient")
+  if cl_graphics_eq(s: attr,t: b"r"): return cl_put(edit dst:,pos: 0,part: b"circle radialGradient")
+  if cl_graphics_has(s: attr,words: b"fx fy fr"): return cl_put(edit dst:,pos: 0,part: b"radialGradient")
+  if cl_graphics_has(s: attr,words: b"gradientUnits gradientTransform spreadMethod"): return cl_put(edit dst:,pos: 0,part: b"linearGradient radialGradient")
+  if cl_graphics_has(s: attr,words: b"stop-color stop-opacity"): return cl_put(edit dst:,pos: 0,part: b"stop")
+  if cl_graphics_eq(s: attr,t: b"offset"): return cl_put(edit dst:,pos: 0,part: b"stop feFuncR feFuncG feFuncB feFuncA")
+  if cl_graphics_eq(s: attr,t: b"clipPathUnits"): return cl_put(edit dst:,pos: 0,part: b"clipPath")
+  if cl_graphics_has(s: attr,words: b"maskUnits maskContentUnits mask-type"): return cl_put(edit dst:,pos: 0,part: b"mask")
+  if cl_graphics_has(s: attr,words: b"patternUnits patternContentUnits patternTransform"): return cl_put(edit dst:,pos: 0,part: b"pattern")
+  if cl_graphics_has(s: attr,words: b"textX textY textDx textDy text-anchor dominant-baseline"): return cl_put(edit dst:,pos: 0,part: b"text tspan")
+  return 0
+
+@export_abi
+pub fn cl_svg_only_prop(attr: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  if cl_tags_kind(cl_tags_attr(attr))!=1: return false
+  var words: FixedArray[u8,320]=fixed_new()
+  return cl_svg_is_length_prop(attr) or cl_graphics_owners(attr:,edit dst: words.as_mut_slice())!=0
+
+@export_abi
+pub fn cl_svg_refused_tag(tag: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if cl_graphics_eq(s: tag,t: b"textPath"): return 1
+  if cl_graphics_eq(s: tag,t: b"feImage"): return 2
+  if cl_graphics_has(s: tag,words: b"hatch hatchpath mesh meshgradient solidcolor"): return 3
+  if cl_graphics_has(s: tag,words: b"animate animateTransform animateMotion set"): return 4
+  return 0
+
+@export_abi
+pub fn cl_svg_content_error(tag: Slice[u8], inside, present: bool, parent: Slice[u8], edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  let kind=cl_svg_content(tag:,inside:,present:,parent:)
+  if kind==0: return 0
+  if kind==3:
+    var at=cl_put(edit dst:,pos: 0,part: b"an `svg` or `g` holds SVG elements (svg, g, path, polyline, polygon, circle, ellipse, line, rect), not `")
+    at=cl_put(edit dst:,pos: at,part: tag)
+    return cl_put(edit dst:,pos: at,part: b"`")
+  var n=cl_put(edit dst:,pos: 0,part: b"`")
+  if kind==1:
+    n=cl_put(edit dst:,pos: n,part: parent)
+    n=cl_put(edit dst:,pos: n,part: b"` does not hold `")
+    n=cl_put(edit dst:,pos: n,part: tag)
+    return cl_put(edit dst:,pos: n,part: b"`")
+  n=cl_put(edit dst:,pos: n,part: tag)
+  return cl_put(edit dst:,pos: n,part: b"` is an SVG element: it goes inside an `svg` or a `g`")
+
+const CL_GRAPHICS_SHARED: Slice[u8]=b"fill stroke stroke-width stroke-linecap stroke-linejoin stroke-miterlimit stroke-dasharray stroke-dashoffset fill-opacity stroke-opacity fill-rule opacity color transform transform-origin transform-box translate rotate scale visibility display paint-order clip-path clip-rule mask filter flood-color flood-opacity lighting-color color-interpolation-filters mix-blend-mode isolation font-size font-weight font-style font-family letter-spacing text-anchor dominant-baseline pointer-events marker marker-start marker-mid marker-end animation -exact-animation-trigger transition testId id"
+
+fn cl_graphics_other(tag, name: Slice[u8], handler: bool) -> u32:
+  facets no_gc, fuel
+  if cl_graphics_has(s: name,words: CL_GRAPHICS_SHARED): return 0
+  let target=cl_tags_attr(name)
+  if cl_tags_kind(target)==3:
+    var d: FixedArray[u8,512]=fixed_new()
+    if cl_tags_entry(ordinal: target,edit dst: d.as_mut_slice())==6 and d.as_slice().eq_at(1,b"press"):
+      if cl_graphics_fe(tag) or cl_graphics_has(s: tag,words: b"defs linearGradient radialGradient stop symbol clipPath marker mask pattern filter tspan"): return 1
+      return 0
+  if cl_graphics_has(s: name,words: b"width height") and (cl_graphics_has(s: tag,words: b"rect svg use mask pattern foreignObject filter") or cl_graphics_primitive(tag)): return 0
+  if cl_graphics_eq(s: name,t: b"href") and cl_graphics_has(s: tag,words: b"use linearGradient radialGradient pattern"): return 0
+  if cl_graphics_eq(s: tag,t: b"svg") and cl_graphics_has(s: name,words: b"overflow overflow-x overflow-y"): return 0
+  if cl_graphics_fe(tag) and (cl_svg_is_length_prop(name) or cl_graphics_eq(s: name,t: b"type")): return 0
+  if handler: return 2
+  return 3
+
+fn cl_graphics_reason(tag, name, owners: Slice[u8], reason: u32, edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  var n=cl_put(edit dst:,pos: 0,part: b"`")
+  n=cl_put(edit dst:,pos: n,part: name)
+  if reason==4:
+    n=cl_put(edit dst:,pos: n,part: b"` belongs to ")
+    var start: u32=0
+    for i in 0..<owners.len:
+      if owners[i]!=32: continue
+      n=cl_put(edit dst:,pos: n,part: owners.take(i).tail(start))
+      n=cl_put(edit dst:,pos: n,part: b" or ")
+      start=i+1
+    n=cl_put(edit dst:,pos: n,part: owners.tail(start))
+    n=cl_put(edit dst:,pos: n,part: b", not `")
+    n=cl_put(edit dst:,pos: n,part: tag)
+    return cl_put(edit dst:,pos: n,part: b"`")
+  n=cl_put(edit dst:,pos: n,part: b"` on `")
+  n=cl_put(edit dst:,pos: n,part: tag)
+  if reason==1: return cl_put(edit dst:,pos: n,part: b"`: a definition handles no events: it renders only where it is referenced (LLP 1055.000 D17)")
+  if reason==2: return cl_put(edit dst:,pos: n,part: b"`: an SVG element takes `press` so far; its other handlers are a later stage (LLP 1055.000 D17)")
+  return cl_put(edit dst:,pos: n,part: b"`: it does not apply to an SVG element")
+
+fn cl_graphics_status(kind, n: u32) -> u64:
+  if n==CL_NONE: return 0xffffffffffffffff
+  return (as_u64(kind)<<32)|as_u64(n)
+
+// One row at a time so the caller can discharge length and animation
+// requests before a later placement refusal.
+@export_abi
+pub fn cl_svg(tag: Slice[u8], inside: bool, name, literal: Slice[u8], handler: bool, edit dst: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  if not cl_text(tag) or not cl_text(name) or not cl_text(literal): return 0xffffffffffffffff
+  if cl_native_leftover(tag:,name:): return cl_graphics_status(kind: 4,n: 0)
+  let element=cl_svg_is_element(tag) or (inside and cl_graphics_has(s: tag,words: b"svg text"))
+  if element and cl_graphics_has(s: tag,words: b"text tspan") and cl_graphics_eq(s: name,t: b"rotate"):
+    return cl_graphics_status(kind: 1,n: cl_put(edit dst:,pos: 0,part: b"per-glyph `rotate` on SVG text is a later stage (LLP 1055.000 \xc2\xa74); rotate the `text` with `transform`"))
+  if not element and cl_graphics_has(s: name,words: b"mix-blend-mode isolation"):
+    var n=cl_put(edit dst:,pos: 0,part: b"`")
+    n=cl_put(edit dst:,pos: n,part: name)
+    return cl_graphics_status(kind: 2,n: cl_put(edit dst:,pos: n,part: b"` applies to SVG elements (LLP 1055.000 D19); boxes do not blend yet"))
+  if not element and cl_graphics_eq(s: name,t: b"clip-path"):
+    let start=as_u32(cl_tags_trim(literal)>>32)
+    if svg_at(s: literal,p: start,t: b"url("):
+      return cl_graphics_status(kind: 3,n: cl_put(edit dst:,pos: 0,part: b"`clip-path: url(#\xe2\x80\xa6)` clips SVG elements; use a basic shape or `path()` on a box"))
+  var targets: FixedArray[u8,320]=fixed_new()
+  let size=cl_graphics_owners(attr: name,edit dst: targets.as_mut_slice())
+  let owners=targets.as_slice().take(size)
+  if size!=0:
+    if not cl_graphics_has(s: tag,words: owners):
+      return cl_graphics_status(kind: 2,n: cl_graphics_reason(tag:,name:,owners:,reason: 4,edit dst:))
+  else if element:
+    let reason=cl_graphics_other(tag:,name:,handler:)
+    if reason!=0: return cl_graphics_status(kind: 1,n: cl_graphics_reason(tag:,name:,owners:,reason:,edit dst:))
+  if element:
+    if cl_graphics_eq(s: name,t: b"textX"): return cl_graphics_status(kind: 5,n: cl_put(edit dst:,pos: 0,part: b"x"))
+    if cl_graphics_eq(s: name,t: b"textY"): return cl_graphics_status(kind: 5,n: cl_put(edit dst:,pos: 0,part: b"y"))
+    if cl_graphics_eq(s: name,t: b"textDx"): return cl_graphics_status(kind: 5,n: cl_put(edit dst:,pos: 0,part: b"dx"))
+    if cl_graphics_eq(s: name,t: b"textDy"): return cl_graphics_status(kind: 5,n: cl_put(edit dst:,pos: 0,part: b"dy"))
+    if cl_graphics_has(s: name,words: b"x1 y1 x2 y2 fx fy fr markerWidth markerHeight refX refY"):
+      return cl_graphics_status(kind: 5,n: cl_put(edit dst:,pos: 0,part: name))
+  return 0

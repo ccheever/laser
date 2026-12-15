@@ -163,6 +163,9 @@ fn host_cases() {
         "res/foo/x.ogg",
         "res/foo/a.json",
         "res/raw/a.wav",
+        "assets/a.png", "abcdx/f.png", "res/abc", "res/a-b", "res/drawable0/a.png", "res/a9/b.png",
+        "res/a:/b.png", "res/a/b:.png", "res/a.b/c.png", "res/a@/c.png", "res/a/b.jpg", "res/a/b.jpeg",
+        "res/a/b.webp", "res/a/b.gif", "res/a/b.txt", "res/0/1.png", "res/a/0.9.png", "res/a/b/", "res/",
     ] {
         let ok = resource_permitted(name);
         emit(

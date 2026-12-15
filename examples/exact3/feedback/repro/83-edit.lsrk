@@ -1,0 +1,10 @@
+fn cli_emit_probe(edit a: Slice[u32]) -> u32:
+	return a.len
+
+@export_abi
+pub fn cli_emit_trial(n: u32) -> u32:
+	facets fuel
+	var a: Arena[u32]=arena_new(0)
+	for i in 0..<n:
+		if not a.push(0): return 0
+	return cli_emit_probe(edit a: a.as_mut_slice())

@@ -1,0 +1,72 @@
+// Retained, same-key rows in increasing physical slot order. Input triples
+// are (slot, birth, immutable token). A changed token transfers one claim
+// on commit. Equal tokens refer to the current claim. Never acquire a new
+// claim for a kept value. On refusal the caller still owns every new token.
+record GcFramesWarm:
+	status: u32
+	changed: u32
+	kept: u32
+	releases: u32
+	probes: u32
+
+// Status 1 requests the general path, 2 needs scratch, 3 is malformed.
+// Partial scratch is private. Consume descriptors only after success.
+@export_abi
+pub fn gc_frames_warm(rows: Slice[u64], slots: u32, hints: Slice[u64], edit edits: Slice[u64]) -> GcFramesWarm:
+	facets fuel
+	var result=GcFramesWarm(status: 3, changed: 0, kept: 0, releases: 0, probes: 0)
+	if slots>rows.len/GC_LOOKS_ROW or hints.len%3!=0: return result
+	var prev: u64=0
+	for i in 0..<hints.len/3:
+		let from_ix=i*3
+		let slot=hints[from_ix]
+		let born=hints[from_ix+1]
+		let token=hints[from_ix+2]
+		if token==0: return result
+		if slot>=as_u64(slots) or (i!=0 and slot<=prev):
+			result.status=1
+			return result
+		prev=slot
+		let at=as_u32(slot)*GC_LOOKS_ROW
+		result.probes+=1
+		if born==0 or rows[at+4]!=born:
+			result.status=1
+			return result
+		if rows[at+7]==token:
+			result.kept+=1
+			continue
+		let drops=rows[at+9]
+		if drops>1: return result
+		if result.changed>=edits.len/GC_LOOKS_EDIT:
+			result.status=2
+			return result
+		let dest=result.changed*GC_LOOKS_EDIT
+		for j in 0..<4: edits[dest+j]=rows[at+j]
+		edits[dest+4]=2
+		edits[dest+5]=slot
+		edits[dest+6]=born
+		edits[dest+7]=rows[at+6]
+		edits[dest+8]=token
+		edits[dest+9]=drops
+		result.releases+=as_u32(drops)
+		result.changed+=1
+	result.status=0
+	return result
+
+// Change-only Looks batch. There is no insertion, removal or key search.
+// Publish through a local header so refusal preserves even the old epoch.
+fn gc_frames_refresh(edit looks: GcLooks, hints: Slice[u64], edit rows, edit edits: Slice[u64], edit order, edit free_slots: Slice[u32], edit log, edit retired: Slice[u64], breaks: GcSpan) -> GcFramesWarm:
+	var plan=gc_frames_warm(rows:, slots: looks.slots, hints:, edit edits:)
+	if plan.status!=0: return plan
+	var candidate=looks
+	if not gc_looks_prepare(edit s: candidate):
+		plan.status=3
+		return plan
+	candidate.staged=plan.changed
+	candidate.logging=plan.changed
+	candidate.releases=plan.releases
+	if not gc_looks_publish(edit s: candidate, edit rows:, edit order:, edit free_slots:, keys: b"", edits:, edit log:, edit retired:, breaks:):
+		plan.status=2
+		return plan
+	looks=candidate
+	return plan

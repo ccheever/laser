@@ -31,3 +31,9 @@ fn scene_layout_record(edit row: SceneRecordLayout, names: Slice[u8], start, len
 	row.padding=padding
 	row.padding_count=pads
 	return true
+
+@export_abi
+fn test_scene_bad_record_name() -> bool:
+	facets no_gc, fuel
+	var row=SceneRecordLayout(name: 0, name_len: 0, stride: 0, align: 0, fields: 0, field_count: 0, padding: 0, padding_count: 0)
+	return not scene_layout_record(edit row:, names: b"A", start: 1, len: 1, fields: 0, count: 0, padding: 0, pads: 0, stride: 8, align: 8)

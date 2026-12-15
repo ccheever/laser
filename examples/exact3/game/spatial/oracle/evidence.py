@@ -103,7 +103,9 @@ assert all('FAIL test_space_'+case in read('face_mutant.log') for case in ('shar
 assert parity('table.log')==read('table_check.lsrk').count('pub fn test_') and 'FAIL test_space_table' in read('table_mutant.log')
 checks['commands']+=['bash oracle/graph_store.sh','bash oracle/table.sh']
 checks['cell_table']=dict(three_arm_tests=parity('table.log'),mutations_rejected=1)
-checks['persistent_graph']=dict(three_arm_tests=parity('persistent.log'),mutations_rejected=3)
+assert 'FAIL test_space_sparse_graph_ids' in read('slot_mutant.log')
+assert 'FAIL test_space_graph_corner_order' in read('corner_mutant.log')
+checks['persistent_graph']=dict(three_arm_tests=parity('persistent.log'),mutations_rejected=5)
 assert parity('rounds.log')==read('rounds_check.lsrk').count('pub fn test_')
 for mutant,name in [('stretches','stretch_width'),('budget','job_bounds'),('speed','rounds_true'),('shell','rounds_false')]:
     assert 'FAIL test_space_'+name in read(mutant+'_mutant.log')
@@ -154,7 +156,15 @@ checks['commands'].append('bash oracle/refused_query.sh')
 checks['fault_injection_controls']=parity('refused.log')
 checks['refused_query_mutant_rejected']=2
 checks['cycle_mutant_rejected']=1
-checks['total_three_arm_tests_excluding_controls']=sum([checks['additional_boundary_tests'],
+assert 'FAIL test_space_selection_64000_16_0_1' in read('selection_mutant.log')
+assert 'selection::seeded_an_exact_distance_an_entry_is_refused' in read('selection-harvest.log')
+selection=parity('selection.log')
+assert selection==read('selection_check.lsrk').count('pub fn test_space_selection_')
+work=re.findall(r'(\d+ at \d+ a cell, batch (?:false|true): \d+ exact of \d+ entries, \d+ cells, bound \d+)',read('selection-harvest.log'))
+assert len(work)==selection and any('batch true' in row for row in work)
+checks['commands'].append('bash oracle/selection.sh')
+checks['selection']=dict(three_arm_tests=selection,harvest=counts('selection-harvest.log'),work=work,mutations_rejected=1)
+checks['total_three_arm_tests_excluding_controls']=sum([selection,checks['additional_boundary_tests'],
     checks['three_arm_tests'],checks['portable_three_arm_tests'],checks['script']['ticks'],
     checks['script']['hash'],checks['extra_checks'],checks['example_checks'],
     checks['members']['grouped'],checks['narrowing']['three_arm_tests'],checks['persistent_graph']['three_arm_tests'],checks['cell_table']['three_arm_tests'],checks['search']['three_arm_tests'],checks['front']['three_arm_tests'],checks['meter']['three_arm_tests'],checks['exact']['three_arm_tests'],checks['swarm']['three_arm_tests'],checks['policy']['three_arm_tests'],checks['laws']['three_arm_tests']])
@@ -166,7 +176,7 @@ repeated=test_names('portable') & (test_names('group0') | test_names('group1'))
 assert 'test_space_answers_every0' in repeated
 checks['portable_repeats']=sorted(repeated)
 checks['total_three_arm_tests_excluding_controls']-=len(repeated)
-checks['total_mutations_rejected']=sum([checks['refused_query_mutant_rejected'],checks['cycle_mutant_rejected'],checks['runtime_mutations_rejected'],
+checks['total_mutations_rejected']=sum([checks['selection']['mutations_rejected'],checks['refused_query_mutant_rejected'],checks['cycle_mutant_rejected'],checks['runtime_mutations_rejected'],
     checks['members']['mutations_rejected'],checks['narrowing']['mutations_rejected'],checks['persistent_graph']['mutations_rejected'],checks['cell_table']['mutations_rejected'],checks['search']['mutations_rejected'],checks['format_mutants'],checks['front']['mutations_rejected'],checks['meter']['mutations_rejected'],checks['exact']['mutations_rejected'],checks['swarm']['mutations_rejected'],checks['policy']['mutations_rejected'],checks['laws']['mutations_rejected']])
 assert checks['three_arm_tests']==sum(read(f'group{n}.lsrk').count('pub fn test_') for n in (0,1))
 assert checks['script']['ticks']==sum(read(f'ticks{n}.lsrk').count('pub fn test_') for n in (0,1))
@@ -180,7 +190,11 @@ for name,prefix in [('exact','extremes'),('swarm','digest')]:
 assert read('digest-abi.txt')==read('digest-stock.txt')=='0xb69420f927aa4289\n'
 assert read('swarm-hash.log').strip()=='script 0xb69420f927aa4289, AxisBox 0x6ee0e6856dc113b2'
 checks['swarm'].update(spawns=830,chases=1200,moves=2400,hashes=read('swarm-hash.log').strip())
-secondary=sum(counts(n+'.log') for n in ('graph-integration','meter-work','exact-integration','swarm-integration'))
+assert 'test graph_edges::query_diagnostics ... ok' in read('graph-reference.log')
+for name in ('query_diagnostics','sparse_ids'):
+    assert f'test graph_edges::{name} ... ok' in read('graph-edges.log')
+checks['persistent_graph'].update(reference_diagnostics=counts('graph-reference.log'),adapter_edge_cases=counts('graph-edges.log'))
+secondary=sum(counts(n+'.log') for n in ('graph-edges','graph-integration','meter-work','exact-integration','swarm-integration'))
 assert counts('integration.log')==sum(primary.values())+secondary+(counts('physics.log') if os.getenv('CHECK_PHYSICS')=='1' else 0)
 e['rungs']['3']={'commands':['PORT_SKIP_K=1 capture::graph (expected failure)','bash oracle/integrate.sh','bash oracle/graph_integrate.sh','cargo run --release --offline --locked -p exact-game-spatial --example digest_abi','cargo test --offline --locked --no-fail-fast -p exact-game-spatial -p exact-game-steer','cargo run --release --offline --locked -p exact-game-spatial --example check_readings -- lines.bin','cargo run --release --offline --locked -p exact-game-spatial --example geometry'],
                  'scope':'Shape, grid arithmetic and persistent overlap graph, cell tables, membership runs, shared query jobs, nearest frontiers and ray traversal. Also mask filters, packed ordering, revision and row action decisions, simulated swarm and formatting. Rust maintains the ECS, index and query callbacks.',
