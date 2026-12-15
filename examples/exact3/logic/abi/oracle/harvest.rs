@@ -2,6 +2,8 @@
 // available because this harness is a child module in the scratch build.
 use super::*;
 mod fields;
+mod expected;
+use expected::Expected;
 use fields::Fields;
 #[path="../tests.rs"]
 mod tests;
@@ -30,6 +32,7 @@ fn read_result(r:&mut Reader<'_>)->Result<Result<Answer,DataError>,String>{
     let b=r.clone().bytes(r.remaining()).unwrap();
     let a=super::read_result(r);
     record("D",7,Fields::default(),b,a.as_ref().err().map_or("",String::as_str));
+    if let Ok(answer)=&a {let mut e=Expected::default();e.answer(answer);e.record(7)}
     record("R",7,Fields::default(),&[],&format!("{a:?} {}",r.position()));
     a
 }
@@ -37,6 +40,7 @@ fn read_outcome(r:&mut Reader<'_>)->Result<Outcome,String>{
     let b=r.clone().bytes(r.remaining()).unwrap();
     let a=super::read_outcome(r);
     record("D",8,Fields::default(),b,a.as_ref().err().map_or("",String::as_str));
+    if let Ok(o)=&a {let mut e=Expected::default();e.outcome(o);e.record(8)}
     record("R",8,Fields::default(),&[],&format!("{a:?} {}",r.position()));
     a
 }
@@ -61,6 +65,10 @@ fn encode_outcome(w:&mut Writer,o:&Outcome){
 fn call_request(t:Option<Target>,s:&Store,n:&str,v:&[Value],o:Option<&Outcome>)->Result<Vec<u8>,String>{
     let r=super::call_request(t,s,n,v,o);
     encoded(0,Fields::call(t,s,n,v,o),&r);
+    if let Ok(b)=&r{
+        record("D",0,Fields::default(),b,"");
+        Expected::request(t,s,n,v,o);
+    }
     r
 }
 fn call_reply(b:&[u8],s:&mut Store)->Result<Answer,DataError>{
@@ -70,15 +78,17 @@ fn call_reply(b:&[u8],s:&mut Store)->Result<Answer,DataError>{
     if let Err(DataError::Unavailable(e))=&r{
         let mut w=Writer::default();
         super::encode_result(&mut w,r.clone());
-        if !b.ends_with(&w.into_vec()){why=e}
+        if !e.starts_with("InvalidStateError:") && !b.ends_with(&w.into_vec()){why=e}
     }
     record("D",4,keys,b,why);
+    if why.is_empty() && !matches!(&r,Err(DataError::Unavailable(m)) if m.starts_with("InvalidStateError:")) {let mut e=Expected::default();e.answer(&r);e.record(4)}
     record("R",4,Fields::default(),&[],&format!("{r:?} {} {} {:?}",s.reads(),s.entropy_draws(),s.staged_sockets()));
     r
 }
 fn metadata_reply(b:&[u8])->Result<(String,String),String>{
     let r=super::metadata_reply(b);
     record("D",2,Fields::default(),b,r.as_ref().err().map_or("",String::as_str));
+    if let Ok((id,g))=&r{let mut e=Expected::default();e.text(id);e.text(g);e.record(2)}
     r
 }
 fn unit_reply(b:&[u8])->Result<(),String>{
@@ -95,6 +105,13 @@ fn overlay_reply(b:&[u8])->Result<Option<Overlaid>,DataError>{
     let r=super::overlay_reply(b);
     let why=match &r{Err(DataError::Interface(e))=>e.as_str(),_=>""};
     record("D",5,Fields::default(),b,why);
+    if why.is_empty(){let mut e=Expected::default();match &r{
+            Ok(None)=>e.number(0),
+            Ok(Some(o))=>{e.number(1);e.value(&o.value);e.number(o.keep.len() as u64);for id in &o.keep{e.number(*id)}},
+            Err(DataError::Unavailable(s))=>{e.number(2);e.text(s)},
+            Err(DataError::UnknownSource(s))=>{e.number(3);e.text(s)},
+            _=>unreachable!(),
+        }e.record(5)}
     record("R",5,Fields::default(),&[],&format!("{r:?}"));
     r
 }
@@ -121,11 +138,16 @@ mod draw{
     pub fn draw_request(req:&exact_data_seam::DrawRequest<'_>)->Result<Vec<u8>,String>{
         let r=crate::draw::draw_request(req);
         encoded(1,Fields::draw(req),&r);
+        if let Ok(b)=&r{
+            record("D",1,Fields::default(),b,"");
+            Expected::draw(req);
+        }
         r
     }
     pub fn read_draw_reply(b:&[u8])->Result<exact_data_seam::DrawReply,String>{
         let r=crate::draw::read_draw_reply(b);
         record("D",6,Fields::default(),b,r.as_ref().err().map_or("",String::as_str));
+    if let Ok(d)=&r{let mut e=Expected::default();e.number(d.lists.len() as u64);for list in &d.lists{e.text(list)}e.number(d.wants_frame.into());e.optional(d.error.as_deref());e.record(6)}
         r
     }
 }

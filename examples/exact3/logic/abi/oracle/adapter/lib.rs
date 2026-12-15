@@ -99,10 +99,10 @@ impl<D:DataSource> Session<D>{
                     self.data.bind(&plan);
                     Ok(())
                 }else{self.data.activate()};
-                a.answer(&r.map(|_|Answer::Now(Value::Unit)));
+                if let Err(e)=r{a.answer(&Err(e))}
                 self.publish(3,a)
             }
-            3|4=>{
+            3|4|6|7=>{
                 let source=v.text();
                 let Value::List(args)=v.args() else {unreachable!()};
                 let target=match v.word(){
@@ -114,13 +114,14 @@ impl<D:DataSource> Session<D>{
                 let scope=v.scope();
                 let snapshot=(0..v.word()).map(|_|(v.string(),v.bytes().into())).collect();
                 let mut store=Store::module_mirror(self.data.grants(),snapshot);
-                let outcome=(op==4).then(||v.outcome());
+                let outcome=matches!(op,4|7).then(||v.outcome());
                 v.turn(&mut store);
-                let answer=store.with_grants(&scope,|s|match (target,outcome){
-                    (None,None)=>self.data.answer(s,source,&args),
-                    (Some(t),None)=>self.data.answer_for(t,s,source,&args),
-                    (None,Some(o))=>self.data.parse(s,source,&args,o),
-                    (Some(t),Some(o))=>self.data.parse_for(t,s,source,&args,o),
+                let answer=store.with_grants(&scope,|s|match op{
+                    3=>self.data.answer(s,source,&args),
+                    6=>self.data.answer_for(target.unwrap(),s,source,&args),
+                    4=>self.data.parse(s,source,&args,outcome.unwrap()),
+                    7=>self.data.parse_for(target.unwrap(),s,source,&args,outcome.unwrap()),
+                    _=>unreachable!()
                 });
                 self.publish(4,Fields::effects(&mut store,&answer))
             }

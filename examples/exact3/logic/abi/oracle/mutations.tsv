@@ -2,7 +2,7 @@ header.lsrk	size=9+data.len	size=8+data.len
 header.lsrk	return n<=LABI_MAX	return n<LABI_MAX
 session.lsrk	prior.generation==generation	prior.generation!=generation
 session.lsrk	output.len>=limit	output.len>limit
-decode.lsrk	r.pos!=b.len	r.pos>b.len
+decode.lsrk	not labi_end(b.len-r.pos)	labi_end(b.len-r.pos)
 dispatch.lsrk	if target>3	if target>4
 dispatch.lsrk	prefix: b"exact.kept."	prefix: b"exact.keep."
 write.lsrk	if held:	if not held:

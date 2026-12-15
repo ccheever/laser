@@ -72,7 +72,7 @@ def simple():
     return '\n'.join(k+['\treturn true',''])
 
 def main():
-    from prepare import harness
+    from prepare import harness, install, capture, pair
     from embed import embed
     parts={name:(src/(name+'.lsrk')).read_text() for name in (src/'order').read_text().split()}
     code='\n'.join(parts.values())
@@ -93,13 +93,29 @@ def main():
         print(samples)
         (oracle/'bench.csv').write_text(samples)
         return
+    stock=run(2,'cargo','test','--offline','--locked','-p','exact-logic-abi',cwd=tree)
+    assert '31 passed; 0 failed' in stock
     header=simple()
     harness(oracle,abi)
     env['LABI_LOG']=str(work/'vectors.txt')
     (work/'vectors.txt').write_text('')
     run(2,'cargo','test','--offline','--locked','-p','exact-logic-abi','--lib','--','--test-threads=1',cwd=tree)
     trace=(work/'vectors.txt').read_text()
+    install(oracle,abi,work)
+    harness(oracle,abi)
+    capture(abi)
+    env['LABI_LOG']=str(work/'projection.txt')
+    (work/'projection.txt').write_text('')
+    run(2,'cargo','test','--offline','--locked','-p','exact-logic-abi','--lib','--','--test-threads=1',cwd=tree)
+    extra=pair(trace,(work/'projection.txt').read_text())
+    report['paired_trace_rows']=len(trace.splitlines())
+    report['completions']=len(extra)
+    wire=[line for line in trace.splitlines() if line.split()[1]!='R']
+    results=[line for line in trace.splitlines() if line.split()[1]=='R']
+    (oracle/'results.txt').write_text('\n'.join(results)+'\n')
+    trace='\n'.join(wire+extra)+'\n'
     (oracle/'vectors.txt').write_text(trace)
+    (work/'vectors.txt').write_text(trace)
     replay,n,large=embed(trace)
     tests=code+'\n'+state+'\n'+header+'\n'+replay
     (work/'test.lsrk').write_text(tests)
@@ -109,6 +125,7 @@ def main():
     matched=int(run(2,'node',oracle/'wasm.js'))
     assert matched==n
     report['wasm_vectors']=matched
+    failures=[]
     for i,line in enumerate((oracle/'mutations.tsv').read_text().splitlines()):
         file,old,new=line.split('\t')
         body=(src/file).read_text()
@@ -117,8 +134,19 @@ def main():
         assert mutant!=tests
         name=f'mutant{i}.lsrk'
         (work/name).write_text(mutant)
-        run(2,laser,'test',name,'--json',mutation=True)
+        try:
+            run(2,laser,'test',name,'--json',mutation=True)
+        except RuntimeError:
+            failures.append(line)
     report['mutations']=i+1
+    install(oracle,abi,work)
+    for file in ['tests.rs','socket_tests.rs']:
+        assert (abi/'src'/file).read_bytes()==(rust/'logic/abi/src'/file).read_bytes()
+    checked=run(3,'cargo','test','--offline','--locked','-p','exact-logic-abi',cwd=tree)
+    assert '31 passed; 0 failed' in checked
+    dep=run(3,'cargo','test','--offline','--locked','--config',"build.rustflags=['--cfg','exact_canvas_draw']",'-p','exact-engine-carrier',cwd=tree)
+    assert 'the_carrier_posts_typed_draw_results_from_the_abi ... ok' in dep
+    assert not failures,failures
     report['ok']=True
 
 try:

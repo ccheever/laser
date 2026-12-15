@@ -45,7 +45,7 @@ impl Fields {
             Some(Target::Sent(i,n))=>a.f.extend([3,i as u64,n]),
         }
         a.strings(store.granted());
-        let snapshot=store.call_snapshot(store.granted());
+        let snapshot=store.snapshot();
         a.word(snapshot.len() as u64);
         for (name,data) in snapshot{a.bytes(name);a.bytes(data)}
         if let Some(o)=outcome{a.outcome(o)}

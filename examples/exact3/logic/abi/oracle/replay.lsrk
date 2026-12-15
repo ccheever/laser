@@ -13,7 +13,9 @@ fn labi_replay(data: Slice[u8]) -> u32:
 		let error=data.read_u32_le(p+20)
 		let x=data.read_u32_le(p+24)
 		let y=data.read_u32_le(p+28)
-		p+=32
+		let expected=data.read_u32_le(p+32)
+		let blob_len=data.read_u32_le(p+36)
+		p+=40
 		for i in 0..<count:
 			f[i]=data.read_u64_le(p)
 			p+=8
@@ -35,6 +37,21 @@ fn labi_replay(data: Slice[u8]) -> u32:
 			if error==1 or error==10 or error==16:
 				if fields[1]!=as_u64(x) or fields[2]!=as_u64(y): return id
 			if error==0 and mode<7 and fields[0]!=as_u64(size): return id
+			if expected!=0:
+				let end=as_u32(decoded)
+				if end<expected+3: return id
+				if mode!=4 and end!=expected+3: return id
+				let first=end-expected
+				let values=p+expected
+				let source=data.tail(values+expected*8).take(blob_len)
+				for i in 0..<expected:
+					let want=data.read_u64_le(values+i*8)
+					let got=fields[first+i]
+					if data[p+i]==0:
+						if got!=want: return id
+					else:
+						if not labi_equal(a: wire,s: got,b: source,t: want): return id
+				p=values+expected*8+blob_len
 	return 0
 
 // These are private state and capacity observations. Large payloads

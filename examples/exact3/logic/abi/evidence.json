@@ -21,9 +21,9 @@
         "command": "$LASER verify logic.lsrk --lean --json",
         "cwd": ".",
         "exit": 0,
-        "approved": 734,
-        "sites": 821,
-        "residual": 87
+        "approved": 756,
+        "sites": 853,
+        "residual": 97
       },
       {
         "command": "$LASER build logic.lsrk --lean --release --emit-abi bindings --static-lib liblogic.a",
@@ -33,6 +33,13 @@
     ],
     "2": [
       {
+        "command": "cargo test --offline --locked -p exact-logic-abi",
+        "cwd": "tree",
+        "exit": 0,
+        "passed": 31,
+        "ignored": 0
+      },
+      {
         "command": "cargo run --quiet --offline --locked -p exact-logic-abi --example simple",
         "cwd": "tree",
         "exit": 0
@@ -41,14 +48,21 @@
         "command": "cargo test --offline --locked -p exact-logic-abi --lib -- --test-threads=1",
         "cwd": "tree",
         "exit": 0,
-        "passed": 33,
+        "passed": 40,
+        "ignored": 0
+      },
+      {
+        "command": "cargo test --offline --locked -p exact-logic-abi --lib -- --test-threads=1",
+        "cwd": "tree",
+        "exit": 0,
+        "passed": 40,
         "ignored": 0
       },
       {
         "command": "$LASER test test.lsrk --json",
         "cwd": ".",
         "exit": 0,
-        "passed": 14,
+        "passed": 24,
         "arms": [
           "native-o3",
           "native-asan-ubsan",
@@ -98,18 +112,89 @@
       {
         "command": "$LASER test mutant5.lsrk --json",
         "cwd": ".",
-        "exit": 0,
-        "refused": false,
-        "error": "{\"ok\":true,\"passed\":14,\"failed\":0,\"arms\":[\"native-o3\",\"native-asan-ubsan\",\"pilot\"],\"elapsed_ms\":2754.183}\n"
+        "exit": 1,
+        "refused": true
+      },
+      {
+        "command": "$LASER test mutant6.lsrk --json",
+        "cwd": ".",
+        "exit": 1,
+        "refused": true
+      },
+      {
+        "command": "$LASER test mutant7.lsrk --json",
+        "cwd": ".",
+        "exit": 1,
+        "refused": true
+      },
+      {
+        "command": "$LASER test mutant8.lsrk --json",
+        "cwd": ".",
+        "exit": 1,
+        "refused": true
+      },
+      {
+        "command": "$LASER test mutant9.lsrk --json",
+        "cwd": ".",
+        "exit": 1,
+        "refused": true
+      },
+      {
+        "command": "$LASER test mutant10.lsrk --json",
+        "cwd": ".",
+        "exit": 1,
+        "refused": true
+      },
+      {
+        "command": "$LASER test mutant11.lsrk --json",
+        "cwd": ".",
+        "exit": 1,
+        "refused": true
+      },
+      {
+        "command": "$LASER test mutant12.lsrk --json",
+        "cwd": ".",
+        "exit": 1,
+        "refused": true
+      },
+      {
+        "command": "$LASER test mutant13.lsrk --json",
+        "cwd": ".",
+        "exit": 1,
+        "refused": true
+      },
+      {
+        "command": "$LASER test mutant14.lsrk --json",
+        "cwd": ".",
+        "exit": 1,
+        "refused": true
       }
     ],
-    "3": []
+    "3": [
+      {
+        "command": "cargo test --offline --locked -p exact-logic-abi",
+        "cwd": "tree",
+        "exit": 0,
+        "passed": 31,
+        "ignored": 0
+      },
+      {
+        "command": "cargo test --offline --locked --config 'build.rustflags=['\"'\"'--cfg'\"'\"','\"'\"'exact_canvas_draw'\"'\"']' -p exact-engine-carrier",
+        "cwd": "tree",
+        "exit": 0,
+        "passed": 22,
+        "ignored": 2
+      }
+    ]
   },
-  "ok": false,
+  "ok": true,
+  "paired_trace_rows": 1770,
+  "completions": 69,
   "vectors": {
     "simple": 15,
-    "codec": 627,
+    "codec": 977,
     "large_native": 3
   },
-  "wasm_vectors": 627
+  "wasm_vectors": 977,
+  "mutations": 15
 }
