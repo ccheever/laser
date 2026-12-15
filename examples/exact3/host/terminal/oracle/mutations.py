@@ -30,5 +30,6 @@ seeds.update({
     "keys_invalid": ("return (as_u64(i)<<32)|as_u64(repl)", "return (as_u64(i+1)<<32)|as_u64(repl)"),
     "measure_control": ("and g[0]==9", "and g[0]==8"),
     "raster_cover": ("if width/height>aspect:", "if width/height<aspect:"),
+    "surface_error": ('b" Rgb24)"','b" Rgb32)"'),
     "surface_length": ("if count>available:", "if count>=available:"),
 })

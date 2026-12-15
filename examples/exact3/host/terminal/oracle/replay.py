@@ -30,8 +30,8 @@ def replay(vectors):
             s=lit(name)
             expr=f'term_surface_pixel_format_parse({s})=={a} and term_surface_raster_mode_parse({s})=={b} and term_surface_scale_fit_parse({s})=={c}'
         elif op=="frame":
-            w,h,d,n,status,need=v
-            expr=f'term_check_frame(w: {w},h: {h},d: {d},n: {n},status: {status},need: {need})'
+            w,h,d,n,status,need,error=v
+            expr=f'term_check_frame_message(w: {w},h: {h},d: {d},n: {n},status: {status},need: {need},error: {lit(error)})'
         elif op=="slot":
             op,node,a,b,t,g,y,w,h,m,f,gen,ack,sub,pres,flush=v
             events.append(f'\tif term_surface_transition(edit slot: slot.as_mut_slice(),op: {op},node: {node},a: {a},b: {b},token: {t},guarded: {g})!={y}: return false')

@@ -278,7 +278,7 @@ fn surface(f: &mut std::fs::File) {
                 };
                 PixelFrame::new(w, h, fmt, RasterMode::Sextant, ScaleFit::Contain, data).err()
             };
-            let (status, need) = match error {
+            let (status, need) = match &error {
                 None => (0, n.min(w as usize * h as usize * stride) as u64),
                 Some(e) if e.ends_with("overflow") => (1, 0),
                 Some(e) if e.ends_with("> 0") => (2, 0),
@@ -294,7 +294,7 @@ fn surface(f: &mut std::fs::File) {
                         .unwrap(),
                 ),
             };
-            writeln!(f, "frame {w} {h} {stride} {n} {status} {need}").unwrap();
+            writeln!(f, "frame {w} {h} {stride} {n} {status} {need} _{}",hex(error.as_deref().unwrap_or("").as_bytes())).unwrap();
         }
     }
     let store = SurfaceStore::new();

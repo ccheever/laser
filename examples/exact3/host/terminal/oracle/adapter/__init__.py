@@ -136,13 +136,15 @@ fn plane(rects: impl Iterator<Item=CellRect>) -> Vec<i32> {
     for name,first,params in [("pixel","(width as usize)","width.into(),height.into(),format.stride() as u32"),("cell","cols","cols as u64,rows as u64,CELL_STRIDE as u32")]:
         text=path.read_text()
         start=text.index("let needed = "+first)
-        end=text.index("if data.len() < needed",start)
-        path.write_text(text[:start]+f'''let mut size=[0];
+        end=text.index("Ok(Self",start)
+        path.write_text(text[:start]+f"""let mut size=[0];
         let status=crate::k::term_surface_frame({params},data.len() as u64,&mut size).unwrap();
-        let needed=size[0];
-        if status==1 {{return Err("{name} frame dimensions overflow".into());}}
-        if status==2 {{return Err("pixel frame width and height must be > 0".into());}}
-        if status==3'''+text[end+len("if data.len() < needed"):])
+        if status!=0 {{
+            let mut dst=[0;192];
+            let n=crate::k::term_surface_error({params},data.len() as u64,size[0],status,&mut dst).unwrap();
+            return Err(std::str::from_utf8(&dst[..n as usize]).unwrap().into());
+        }}
+        """+text[end:])
     body("image","pub fn at(", """
         let [_,r,g,b]=crate::k::term_image_decoded_at(&self.rgba,self.width,self.height,x,y).unwrap().to_be_bytes();
         Rgb(r,g,b)""")

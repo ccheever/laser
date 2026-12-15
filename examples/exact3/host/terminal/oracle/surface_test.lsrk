@@ -11,3 +11,10 @@ pub fn test_term_refusals() -> bool:
 	if term_surface_frame(w: 1,h: 1,stride: 3,available: 3,edit needed: short.as_mut_slice().take_mut(0))!=4: return false
 	if not term_check_frame(w: 1,h: 1,d: 5,n: 10,status: 4,need: 0): return false
 	return term_check_frame(w: 0xffffffffffffffff,h: 2,d: 12,n: 0,status: 1,need: 0)
+
+fn term_check_frame_message(w,h: u64,d: u32,n: u64,status: u32,need: u64,error: Slice[u8]) -> bool:
+	facets fuel
+	if not term_check_frame(w:,h:,d:,n:,status:,need:): return false
+	var dst: FixedArray[u8,192]=fixed_new()
+	let len=term_surface_error(w:,h:,stride: d,available: n,need:,status:,edit dst: dst.as_mut_slice())
+	return len==error.len and dst.as_slice().eq_at(0,error)
