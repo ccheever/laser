@@ -1,4 +1,4 @@
-import hashlib, json, os, platform, shlex, subprocess, sys
+import struct, hashlib, json, os, platform, shlex, subprocess, sys
 from pathlib import Path
 
 env = os.environ
@@ -15,6 +15,8 @@ receipt = dict(compiler_pin=(pins/'compiler-pin').read_text().strip(),
 
 def run(rung, *args, cwd=work, expect_fail=None):
     args = list(map(str, args))
+    if args[0]==laser and '--target=native64' in args and Path(args[2]).read_text().startswith('from '):
+        args.remove('--target=native64')
     name = shlex.join(args).replace(str(root), '$LANE_ROOT')
     print(name,flush=True)
     p = subprocess.run(args, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
@@ -72,6 +74,25 @@ def mutate(name,body,edits):
         path.write_text(body.replace(old,new))
         run(2,laser,'test',path,'--target=native64',expect_fail=name)
 
+def batches(name,body,runner):
+    data=Path(name+'.bin').read_bytes()
+    start=i=count=0
+    test=body
+    while i<len(data):
+        i+=4+struct.unpack_from('<I',data,i)[0]
+        count+=1
+        if i-start>=24000 or i==len(data):
+            block=''.join(f'\\x{x:02x}' for x in data[start:i])
+            test+=f'\npub fn test_plan_{name}_{count}() -> bool:\n\tfacets no_gc, fuel\n\treturn {runner}(b"{block}")\n'
+            start=i
+    assert i==len(data)
+    path=Path(name+'_test.lsrk')
+    path.write_text(test)
+    receipt['vectors'][name]=dict(count=count,sha256=hashlib.sha256(data).hexdigest())
+    print(name,count,flush=True)
+    run(2,laser,'test',path,'--json')
+    return test
+
 def integrate(name):
     import re
     from adapter.prepare import prepare
@@ -91,10 +112,15 @@ def integrate(name):
 def main():
     run(2,'cargo','build','--release','--offline','--locked','-p','exact-plan',cwd=root/'rust')
     page=join('../types','../entry','../reader','scalar','page')
+    Path('slots.lsrk').write_text((src/'slots.lsrk').read_text())
+    core='from "slots.lsrk" import PlanValuesSlot\n'+join('../types','../entry','../reader','../writer','scalar','page','shared','text','value','encode')
     if sys.argv[1:]==['bench']:
         build('page',page)
         env['PLAN_BINDINGS']=str(work/'pageabi/page.rs')
         print(rust('bench','-L.','-lstatic=page'))
+        build('wire',core)
+        env['PLAN_BINDINGS']=str(work/'wireabi/wire.rs')
+        print(rust('wirebench','-L.','-lstatic=wire'))
         return
     rust('harvest')
     page_test=replay('page',page,290)
@@ -103,8 +129,18 @@ def main():
     run(1,laser,'verify','page.lsrk','--target=wasm32','--lean','--json')
     run(1,laser,'build','page.lsrk','--target=wasm32','--release','--lean','-o','page.wasm')
     assert int(run(2,'node',src/'oracle/page.js'))==290
-    integrate('page')
-    receipt['files']={'plan/src/page.rs':3}
+    build('wire',core)
+    rust('codec')
+    rust('texts')
+    tests=core+join('oracle/codec','oracle/store')
+    codec=batches('codec',tests,'plan_values_codecs')
+    batches('utf',core+join('oracle/codec'),'plan_values_codecs')
+    texts=batches('texts',core+join('oracle/codec','oracle/texts'),'plan_values_texts')
+    mutate('texts',texts,[('inline','s.len<=PLAN_INLINE_CAP: return plan_values_inline(s)\n\treturn plan_values_text_block(edit slots:, edit cells:, s:)\n\nfn plan_value_text_len','s.len<PLAN_INLINE_CAP: return plan_values_inline(s)\n\treturn plan_values_text_block(edit slots:, edit cells:, s:)\n\nfn plan_value_text_len'),('hash','return h|1','return h|3')])
+    mutate('codec',codec,[('budget','if budget.nodes==0','if budget.nodes<=1'),('depth','frames.len>PLAN_MAX_VALUE_DEPTH','frames.len>=PLAN_MAX_VALUE_DEPTH'),('canonical','if t==4: return 3','if t==4: return 4'),('cache','budget.objects<64','budget.objects<8192'),('string_cache','budget.strings<64','budget.strings<4096')])
+    mutate('values',tests,[('generation','old.generation+=1','old.generation+=0'),('retain','s.refs+=1','s.refs+=2'),('rollback','return plan_writer_rollback(edit dst:, mark:)\n\nfn plan_value_to_bytes','return false\n\nfn plan_value_to_bytes')])
+    integrate('wire')
+    receipt['files']={'plan/src/page.rs':3,'plan/src/shared.rs':2,'plan/src/value.rs':2}
     receipt['ok']=True
 
 try:
