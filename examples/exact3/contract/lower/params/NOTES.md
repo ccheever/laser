@@ -17,6 +17,15 @@ parent projection with this call so new sites stay synchronized.
   creation of replacement tables and a checked laid design with
   profile stand-ins, tuple values and icons. The handles alone cannot
   perform folded_in or materialize the replacement values.
+* var_tokens.rs now registers original and expanded visits in separate
+  scopes and owns the noted design cache and carried-row decisions.
+  The remaining inputs needed are an ordered Element/Attr visitor
+  over the original file and Checked expansion, the expression children
+  including let values, role and kind lookup, and an attribute writer
+  with fallback span storage. cl_expansion_carried consumes span IDs
+  after that traversal. It cannot acquire the original File or publish
+  a changed Checked root. Rust still supplies those projections and
+  holds the FileTokens buffers and per-file lazy initialization.
 
 
 R6 is resolved. The lead ledger now contains just the four foundation

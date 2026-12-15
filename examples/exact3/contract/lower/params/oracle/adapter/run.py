@@ -123,6 +123,40 @@ def install(lower,tree,overlay,log=None):
     replaced.extend(["motion::tokens selection","motion::tokens_and_var_tokens policy"])
     path=lower/'var_tokens.rs'
     s=path.read_text()
+    s=s.replace('    tokens: Option<Tokens>,','    job: [u32;7],\n    tables: Vec<Tokens>,',1)
+    s=s.replace('    cx.var_design = Some(Noted {','''    cx.var_design = Some(Noted {
+        job:note_sources(design.is_some(),!file.package_designs.is_empty(),file.theme.is_some()),''',1)
+    s=s.replace('        tokens: None,','        tables: Vec::new(),',1)
+    begin=s.index('    let tokens = noted.tokens')
+    end=s.index('    let (mut out, mut refused)',begin)
+    s=s[:begin]+'    let tokens=noted_names(noted);\n'+s[end:]
+    begin=s.index('fn is_carried_candidate(')
+    end=s.index('/// Rewrite carried',begin)
+    s=s[:begin]+(adapter/'storage.rs').read_text()+'\n'+(adapter/'carry.rs').read_text()+'\n'+s[end:]
+    for view in ['view','&checked.expanded.root.view']:
+        begin=s.index('    let has_candidate = Node::walk('+view+')')
+        end=s.index('    if !has_candidate {',begin)
+        s=s[:begin]+f'''    let selected=carried_visits({view},own);
+    let mut visits=selected.iter().copied().peekable();
+    let mut ordinal=0u32;
+    if selected.is_empty() {{'''+s[end+len('    if !has_candidate {'):]
+    s=s.replace('for a in attrs.iter_mut().filter(|a| is_carried_candidate(a, own)) {','''for a in attrs.iter_mut() {
+            let current=ordinal;
+            ordinal+=1;
+            if visits.peek()!=Some(&current) {continue;}
+            visits.next();''')
+    s=s.replace('std::collections::BTreeSet<Span>', 'Vec<Span>')
+    begin=s.index('            let fresh: Vec<_> = out')
+    end=s.index('            said.extend',begin)
+    s=s[:begin]+'''            let extra=out.fallbacks.iter().map(|x|x.0).collect::<Vec<_>>();
+            let rows=(1..=extra.len()).flat_map(|i|{
+                let end=u32::try_from(own.len()+i).unwrap();
+                [1,end,end]
+            }).collect::<Vec<_>>();
+            let fresh=carried_ids(own,&extra,&rows).into_iter().map(|i|out.fallbacks[i as usize].clone())
+                .filter(|(span,_)|!said.contains(span)).collect::<Vec<_>>();
+''' + s[end:]
+    replaced.extend(['var_tokens::note and lazy publication','var_tokens::carry and carry_view membership'])
     begin=s.index('            let names = folding')
     end=s.index('            return Tokens',begin)
     s=s[:begin]+"""

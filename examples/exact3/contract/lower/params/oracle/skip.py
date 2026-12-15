@@ -26,6 +26,8 @@ def required(adapter):
 
 
 altered={
+    "cl_var_tokens_cache":"job[0] ^= 1;",
+    "cl_var_tokens_carried":"selected[0] ^= 1;",
     "cl_params_probe":"plan[0] ^= 1;",
     "cl_params_stem":"dst[0] ^= 1;",
 }

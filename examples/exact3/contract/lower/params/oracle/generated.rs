@@ -506,7 +506,7 @@ fn main() {
         assert!(OBSERVED[i].get().is_some(), "missing K receipt for {name}");
     }
     println!("invalid_utf8 {invalid}");
-    for entry in "probe_stem probe_tables variable_selection motion_selection unused expanded place found written param_words call_name helper_literal grouped scoped source symbolic motion_text motion_template folded row layout var_text refusal whole_var reads_owner host_property completed scale_substitute scale_shadow columns ranged unfolded shadow_columns scale_refusal values px token_name full_name shown shown_index resolve names_a_param identities tokens declared unknown collisions folds fallback_warning number range byte_tag".split_whitespace(){
+    for entry in "variable_cache carried_ids probe_stem probe_tables variable_selection motion_selection unused expanded place found written param_words call_name helper_literal grouped scoped source symbolic motion_text motion_template folded row layout var_text refusal whole_var reads_owner host_property completed scale_substitute scale_shadow columns ranged unfolded shadow_columns scale_refusal values px token_name full_name shown shown_index resolve names_a_param identities tokens declared unknown collisions folds fallback_warning number range byte_tag".split_whitespace(){
  println!("{entry} {count}");
  }
 }
@@ -812,6 +812,27 @@ fn declarations(
     );
 }
 
+mod storage {
+    use crate::{cl_ffi,Span};
+    include!(concat!(env!("CL_ADAPTER"),"/storage.rs"));
+    pub fn compare(i:usize) {
+        let (app,packages,theme,ok)=(i&1!=0,i&2!=0,i&4!=0,i&8!=0);
+        let mut job=note_sources(app,packages,theme);
+        assert_eq!(job[0],if app {0} else {u32::MAX});
+        assert_eq!(cache_step(&mut job,1,[false;3],false),1);
+        assert_eq!(cache_step(&mut job,2,[false;3],ok),2);
+        assert_eq!(cache_step(&mut job,1,[false;3],false),2);
+        assert_eq!(&job[4..],&[0,(app||packages||theme) as u32,(!app||ok) as u32]);
+        let a=Span::at(1,2,3,4);
+        let b=Span::at(1,2,3,5);
+        let c=Span::at(1,2,4,4);
+        let own=[a,a,if app {b} else {a}];
+        let extra=[c,b,if theme {b} else {a}];
+        let mut expected=vec![0];
+        if packages && !own.contains(&b) && own.contains(&extra[2]) {expected.push(1);}
+        assert_eq!(carried_ids(&own,&extra,&[1,4,4,packages as u32,5,6]),expected,"{i}");
+    }
+}
 mod probes {
     use crate::cl_ffi;
     include!(concat!(env!("CL_ADAPTER"), "/probe.rs"));
@@ -830,6 +851,7 @@ mod probes {
 }
 fn selections(s: &str, i: usize) {
     probes::compare(s,i);
+    storage::compare(i);
     let declarations = [s, "param.x", "ink", "duration.fast"];
     let table = cl_ffi::pairs(declarations.iter().map(|&n| (n, "")));
     let mut rows = [0; 8];

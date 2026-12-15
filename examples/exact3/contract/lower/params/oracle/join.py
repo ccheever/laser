@@ -4,7 +4,7 @@ import os, runpy, sys
 root = Path(__file__).resolve().parents[1]
 parts = (root/'sources.txt').read_text().splitlines()
 vendored = (root/'vendor.txt').read_text().splitlines()
-services = ['design']
+services = ['design','occurrences','expansion']
 def body(standalone=False):
     files = vendored+parts if standalone else parts
     return '\n'.join((root / p).read_text().expandtabs(2) for p in files)
