@@ -755,3 +755,11 @@ new ce_detail_size uses schema sc_fits and tests the combined limit
 directly without a four-gigabyte allocation. All 50 engine tests
 passed per arm and Wasm. Both targeted mutations were rejected. See
 engine/oracle/capacity-comparison.json. A new random sample is pending.
+
+The new compiler sample at 3094322dc also refused all 40 lib changes
+and all 40 lifecycle changes. Of the 160 sampled changes to lib, run,
+resources and lifecycle, 159 were refused and one is equivalent.
+The direct audit initially lacked RUST_TREE. With oracle/env.sh loaded
+the check of these four files passed. The previous three lifecycle
+equivalences moved to research.md because they were absent from this
+sample. The larger frozen audit still uses its initial survivor table.

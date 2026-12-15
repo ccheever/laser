@@ -1217,3 +1217,16 @@ parents, absent numbers and empty parent lists. The replay compares
 The current adapter copies the held scene into the packet. Its cost
 still scales with all held rows, even for an indexed lookup. The
 index and number directory are Rust loans owned by projection.
+
+## Earlier lifecycle equivalences
+
+The 3094322dc run sampled a different set of 40 lifecycle changes,
+all rejected. Three equivalences from the previous sample are retained
+here for comparison if selected again.
+
+* In ce_life_remove the assignment at equality preserves the current
+  outstanding count.
+* When left reaches zero, scanning the remaining entries subtracts
+  zero, leaving the result and all words unchanged.
+* When the previous and current pending counts are equal, removing
+  zero returns success with no write visible to the caller.
