@@ -49,7 +49,7 @@ def install(src):
     replace("pages.rs","capped: more && count == self.max","capped: flags==2")
     shutil.copyfile("oracle/adapter/sweeps.rs",src/"members/sweeps.rs")
     shutil.copyfile("oracle/adapter/due.rs",src/"mutations/due.rs")
-    body("polls.rs","beat_after",'''f64::from_bits(crate::k::cd_beat_after(nominal.to_bits(),period.to_bits(),cutoff.to_bits()).unwrap())''')
+    section("polls.rs","fn find_number","#[cfg(test)]",Path("oracle/adapter/polls.rs").read_text()+"\n")
     replace("mutations.rs","!parallel || seq >= self.concluded","crate::k::cd_conclude(parallel,seq,self.concluded).unwrap()")
     replace("mutations.rs",'''*count = count
                     .checked_add_signed(delta)
@@ -181,15 +181,15 @@ def integrated(run,work,crate,reference,scratch):
         finally:
             probe.unlink()
         # Compare internal probes separately. They do not count toward either suite.
-        for file,probe in [("mutations/due.rs","due"),("members/sweeps.rs","order"),("lib.rs","reload")]:
+        for file,probe in [("mutations/due.rs","due"),("members/sweeps.rs","order"),("lib.rs","reload"),("polls.rs","modules")]:
             with (src/file).open("a") as f:
                 f.write(Path("oracle/"+probe+".rs").read_text())
         log=run("cargo","test","--offline","--locked","-p","exact-core-data","--lib","cd_trace_","--","--nocapture","--test-threads=1",cwd=work)
         probes=re.findall(r'CDV ([^\n]+)',log)
-        expected=[l for l in Path("oracle/state.txt").read_text().splitlines() if l.split()[0] in ("due","order","reload")]
+        expected=[l for l in Path("oracle/state.txt").read_text().splitlines() if l.split()[0] in ("due","order","reload","schema","poll","nopoll")]
         assert sorted(probes)==sorted(expected) and expected,(probes,expected)
         calls["additional_probes"]=sorted(set(re.findall(r"CD_ENTER (\w+)",log)))
-        assert {"cd_extract_settled_resources","cd_reload_snapshot","cd_reload_flags","cd_drain_live_tickets","cd_set_initial_terminal_surface","cd_queued_work_count","cd_viewport_from_env","cd_order","owner_open","owner_first_kind","owner_first_at","owner_set"}<=set(calls["additional_probes"]),calls
+        assert {"cd_poll_event","cd_poll_next","cd_poll_find","cd_extract_settled_resources","cd_reload_snapshot","cd_reload_flags","cd_drain_live_tickets","cd_set_initial_terminal_surface","cd_queued_work_count","cd_viewport_from_env","cd_order","owner_open","owner_first_kind","owner_first_at","owner_set"}<=set(calls["additional_probes"]),calls
     finally:
         (crate/"build.rs").unlink(missing_ok=True)
         shutil.copytree(reference/"src",src,dirs_exist_ok=True)

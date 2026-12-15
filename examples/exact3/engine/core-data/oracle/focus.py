@@ -34,6 +34,10 @@ def focused(program, targets):
     return ''.join(body for name,body in units.items() if name in keep)
 
 if __name__=='__main__':
+    # A seeded broken loop can otherwise spend hours walking one tick
+    # at a time. Limit CPU (not elapsed time) of each test subprocess.
+    import resource
+    resource.setrlimit(resource.RLIMIT_CPU,(12,16))
     raw=join(join(['order','hosted']).split())
     vectors=join(['oracle/vectors.lsrk','oracle/schemas.lsrk'])+replay(Path('oracle/state.txt').read_text().splitlines())
     targets=set(re.findall(r'(?m)^(?:pub )?fn (\w+)',join(sys.argv[1:])))

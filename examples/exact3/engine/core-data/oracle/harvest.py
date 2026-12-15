@@ -70,4 +70,6 @@ def replay(traces):
     page_trace.generate(traces,case)
     modules.generate(traces,case)
     modules.printed(traces,case)
-    return Path("oracle/reload.lsrk").read_text()+"\n"+Path("oracle/viewport.lsrk").read_text()+"\n"+Path("oracle/sweeps.lsrk").read_text()+"\n"+Path("oracle/boundaries.lsrk").read_text()+"\n"+Path("oracle/family.lsrk").read_text()+"\n"+Path("oracle/queue.lsrk").read_text()+"\n"+Path("oracle/tickets.lsrk").read_text()+"\n"+Path("oracle/pages.lsrk").read_text()+"\n"+Path("oracle/state.lsrk").read_text()+"\n"+"".join(out)
+    helpers=["polls","reload","viewport","sweeps","boundaries","family",
+             "queue","tickets","pages","state"]
+    return "".join(Path(f"oracle/{name}.lsrk").read_text()+"\n" for name in helpers)+"".join(out)
