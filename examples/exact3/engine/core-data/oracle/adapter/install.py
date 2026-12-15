@@ -46,11 +46,11 @@ def install(src):
     body("lib.rs","new",'''let mut dst=vec![0;20+code.len()+message.len()+2*reason.len()];
         let n=k::cd_failure_new(code.as_bytes(),message.as_bytes(),reason.as_bytes(),&mut dst).unwrap();
         Self(Cause::Report(Value::from_bytes(&dst[..n as usize]).expect("K report")))''')
-    body("pages/projection.rs","within_steps","crate::k::cd_within_steps(pages.try_into().unwrap(),items.try_into().unwrap()).unwrap()")
-    body("pages/projection.rs","length_index","crate::k::cd_length_index(field.is_some(),field.unwrap_or(0).try_into().unwrap()).unwrap() as usize")
-    body("pages/projection.rs","resource_at",'''let v=crate::k::cd_resource_at(local_slots.try_into().ok()?,cell.try_into().ok()?).unwrap();
-        (v!=u32::MAX).then_some(v as usize)''')
-    body("pages.rs","cell","crate::k::cd_cell(slots.try_into().unwrap(),resources.try_into().unwrap(),0,ordinal.try_into().unwrap(),part as u32).unwrap() as usize")
+    body("pages/projection.rs","within_steps","crate::k::cd_within_steps(pages as u64,items as u64).unwrap()")
+    body("pages/projection.rs","length_index","crate::k::cd_length_index(field.is_some(),field.unwrap_or(0) as u64).unwrap() as usize")
+    body("pages/projection.rs","resource_at",'''let v=crate::k::cd_resource_at(local_slots as u64,cell as u64).unwrap();
+        (v!=u64::MAX).then_some(v as usize)''')
+    body("pages.rs","cell","crate::k::cd_cell(slots as u64,resources as u64,0,ordinal as u64,part as u32).unwrap() as usize")
     replace("pages.rs","let more = state.continuation().is_some();","let flags=crate::k::cd_page_flags(state.continuation().is_some(),count.try_into().unwrap(),self.max.try_into().unwrap()).unwrap();")
     replace("pages.rs","has_more: more && count < self.max","has_more: flags==1")
     replace("pages.rs","capped: more && count == self.max","capped: flags==2")

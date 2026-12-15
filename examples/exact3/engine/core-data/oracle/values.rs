@@ -44,7 +44,7 @@ fn values() {
         );
     }
     for (i, cell) in [0, 1, 2, 4, 5, 9, 20].into_iter().enumerate() {
-        println!("pub fn test_cd_cell_{i}() -> bool:\n\treturn cd_resource_at(slots: 1, cell: {cell})=={} and cd_length_index(has_field: true, field: {cell})=={}",resource_at(1,cell).unwrap_or(u32::MAX as usize),length_index(Some(cell)));
+        println!("pub fn test_cd_cell_{i}() -> bool:\n\treturn cd_resource_at(slots: 1, cell: {cell})=={} and cd_length_index(has_field: true, field: {cell})=={}",resource_at(1,cell).map_or(u64::MAX, |v|v as u64),length_index(Some(cell)));
     }
 }
 fn questions() {

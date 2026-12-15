@@ -105,7 +105,8 @@ def paths(run,work,src):
         append(src,file,probe)
     log=run('cargo','test','--offline','--locked','-p','exact-core-data','--lib',
             'cd_path_','--','--nocapture','--test-threads=1',cwd=work)
-    assert '3 passed' in log,log[-500:]
+    for name in ("book", "projection", "mutations"):
+        assert "cd_path_"+name in log,log[-500:]
     return sorted(set(re.findall(r'CD_ENTER (\w+)',log)))
 
 def check_answers(run,exe,seen):

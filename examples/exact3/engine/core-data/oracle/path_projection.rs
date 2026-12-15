@@ -6,6 +6,16 @@ fn cd_path_projection() {
     assert!(!within_steps(2, 65533));
     let part = ResourcePart::HasMore;
     assert_eq!(super::cell(10, 2, 1, part), 18 + super::PAGE_CELLS + (part as usize - 4));
+    #[cfg(target_pointer_width = "64")]
+    {
+        let n = 1usize << 32;
+        assert!(!within_steps(n, 1));
+        assert!(!within_steps(0, n));
+        assert_eq!(length_index(Some(n)), n + 1);
+        assert_eq!(resource_at(n, n + 4), Some(1));
+        assert_eq!(resource_at(0, (n - 1) * 4), Some(n - 1));
+        assert_eq!(super::cell(n, 2, 0, part), n + 8);
+    }
     let mut b = PlanBuilder::new(0, 0);
     let n = b.primitive(TypeKind::Number);
     b.source("load", &[], n);

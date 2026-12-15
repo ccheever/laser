@@ -158,11 +158,9 @@ def check():
     run(laser,"build",test,"--target=wasm32","--release","--lean","-o",wasm)
     n=int(run("node","oracle/wasm.js",wasm))
     assert n==portable_vectors.count("pub fn test_cd_")
-    # The store rejection test deliberately supplies a 262145-byte local
-    # buffer. Give the test module enough stack without changing library limits.
     hosted=scratch/"replay.wasm"
     run(laser,"build",scratch/"replay.lsrk","--target=wasm32","--release","--lean",
-        "--wasm-ld-arg=-zstack-size=524288","-o",hosted)
+        "-o",hosted)
     total=int(run("node","oracle/wasm.js",hosted,"all"))
     assert total==verdict["passed"]
     report["wasm32"]=dict(commands=commands.copy(),passed=n,full_replay=total)
