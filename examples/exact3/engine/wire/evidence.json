@@ -2,6 +2,7 @@
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "compiler_pin": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "compiler_sha256": "eef968f6c544805048be16bf42d0bb0e38aef63bc918c52cd56539f281a60e2e",
   "host": "Darwin 27.0.0 arm64",
   "rungs": {
     "1": {
@@ -13,37 +14,54 @@
       "modules": {
         "wire": {
           "native64": {
-            "approved": 424,
-            "residual": 85
+            "approved": 432,
+            "residual": 86
           },
           "wasm32": {
-            "approved": 424,
-            "residual": 85
+            "approved": 432,
+            "residual": 86
           },
-          "tests": 20,
+          "tests": 21,
           "arms": [
             "native-o3",
             "native-asan-ubsan",
             "pilot"
           ],
-          "wasm_tests": 20
+          "wasm_tests": 21
         },
         "generator": {
           "native64": {
-            "approved": 328,
-            "residual": 69
+            "approved": 455,
+            "residual": 169
           },
           "wasm32": {
-            "approved": 328,
-            "residual": 69
+            "approved": 455,
+            "residual": 169
           },
-          "tests": 17,
+          "tests": 34,
           "arms": [
             "native-o3",
             "native-asan-ubsan",
             "pilot"
           ],
-          "wasm_tests": 17
+          "wasm_tests": 34
+        },
+        "wide": {
+          "native64": {
+            "approved": 189,
+            "residual": 78
+          },
+          "wasm32": {
+            "approved": 189,
+            "residual": 78
+          },
+          "tests": 8,
+          "arms": [
+            "native-o3",
+            "native-asan-ubsan",
+            "pilot"
+          ],
+          "wasm_tests": 8
         }
       }
     },
@@ -55,11 +73,12 @@
         "bash $driver/compare.sh wire",
         "bun ../generator/page.mjs",
         "python3 $driver/mutate.py wire",
-        "python3 $driver/mutate.py generator"
+        "python3 $driver/mutate.py generator",
+        "python3 $driver/mutate.py wide"
       ],
       "vectors": 91,
       "sha256": "a706f6334efc1540b26699d0f97571bc19ecf57bfb5b77797d545b931737f8a7",
-      "mutations": 29,
+      "mutations": 30,
       "native": [
         "30000 charge, refusal and retry snapshots matched",
         "32000 frame results and 1024 enum results matched",
@@ -88,5 +107,5 @@
       ]
     }
   },
-  "table_vectors": 12
+  "table_vectors": 21
 }
