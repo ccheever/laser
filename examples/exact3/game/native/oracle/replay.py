@@ -169,6 +169,27 @@ def replay(line):
         yield f'return GN_WHARF_WIDTH=={row[0]} and GN_WHARF_HEIGHT=={row[1]}'
     elif op=='pin':
         yield f'return gn_wharf_pin(manifest: {literal(row[0])},pin: {literal(row[2])},present: {row[1]})=={row[-1]}'
+    elif op=='fixture':
+        game,seed,x,y,moths,producers,title=row
+        yield 'var p: FixedArray[u64, 4]=fixed_new()'
+        yield 'var b: FixedArray[u8, 13]=fixed_new()'
+        yield f'if gn_fixture(game: {game},drift: {seed if game=="0" else 0},width: 960,height: 540,edit plan: p.as_mut_slice(),edit dst: b.as_mut_slice())!={len(title)//2}: return false'
+        yield f'if not b.as_slice().eq_at(0,{literal(title)}): return false'
+        for i,v in enumerate([seed,x,y,moths]):yield f'if p[{i}]!={v}: return false'
+        for i,code in enumerate(producers):yield f'if gn_register(game: {game},index: {i})!={code}: return false'
+        yield f'return gn_register(game: {game},index: {len(producers)})==0'
+    elif op=='launch':
+        game,baked,case,trace=row
+        yield 'var b: FixedArray[u8, 13]=fixed_new()'
+        prev='0'
+        for step in trace:
+            reply=([0,2,1,1][int(case)] if prev=='2' else 2 if case=='3' else 1) if prev in '23' else 0
+            yield f'if gn_fixture_next(game: {game},baked: {baked},previous: {prev},reply: {reply},edit name: b.as_mut_slice())!={step}: return false'
+            if step=='2':
+                name=['drift.shaders','wharf.shaders'][int(game)]
+                yield f'if not b.as_slice().eq_at(0,b"{name}"): return false'
+            prev=step
+        yield 'return true'
     elif op=='shader':
         start,case,trace,status,name,reason,msg=row
         first='0' if trace.startswith('1') else '1'

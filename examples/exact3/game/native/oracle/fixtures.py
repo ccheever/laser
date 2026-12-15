@@ -42,3 +42,15 @@ def bundle(src):
     raw=(src.parent/'examples/support/bundle.rs').read_text()
     raw=raw[raw.index('use std::path::Path;'):]
     return raw.replace('std::env::current_exe()', 'executable()').replace('std::fs::read(path)', 'load(path)')+Path('oracle/bundle.rs').read_text()
+
+def launch(src):
+    drift=(src.parents[1]/'fixtures/drift/src/lib.rs').read_text()
+    seed=re.search(r'pub const SEED: u64 = [^;]+;',drift)[0]
+    bodies=[]
+    for index,path in enumerate(('drift','wharf','lantern-field','support/drift_baked','support/wharf_baked')):
+        raw=(src.parent/'examples'/(path+'.rs')).read_text()
+        body=raw[min(p for p in (raw.find('fn producers('),raw.find('pub fn main('),raw.find('fn main(')) if p>=0):]
+        body=body.replace('pub fn main(', 'fn main(').replace('fn main(', 'pub(super) fn main(')
+        body=body.replace('Options<WharfGame>','Options')
+        bodies.append('mod e'+str(index)+' { use super::*;\n'+body+'}\n')
+    return Path('oracle/launch.rs').read_text().replace('// SEED',seed).replace('// BODIES',''.join(bodies))

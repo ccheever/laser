@@ -50,17 +50,7 @@ fn sheet(red:bool)->Vec<u8>{page(true,red)}
         2=>Err("Metal manifest differs from this build's pin; fix: supply the manifest from Wharf's validated shader bake".into()),
         _=>unreachable!()
     }''')
-    for name,game in [('drift.rs',0),('support/drift_baked.rs',0),('wharf.rs',1),('support/wharf_baked.rs',1),('lantern-field.rs',2)]:
-        drift='exact_game_drift::SEED' if game==0 else '0'
-        dims='keys::SIZE[0] as u32,keys::SIZE[1] as u32' if game==1 else '0,0'
-        first='let args = Args {' if game==2 else 'let start = Start::new'
-        edit(name,first,f'''let mut plan=[0;4];
-    assert!(gn::gn_example({game},{drift},{dims},&mut plan).unwrap());
-    {first}''')
-        edit(name,['.seed(exact_game_drift::SEED)','.seed(1)','.seed(0x1a17_3f13)'][game],'.seed(plan[0])')
-        edit(name,['size: [544.0, 544.0]','size: keys::SIZE','let size = [960.0, 640.0]'][game],
-             ('let size = ' if game==2 else 'size: ')+'[plan[1] as f32,plan[2] as f32]')
-        if game==2: edit(name,'moths: 200','moths: plan[3] as _')
+    launcher(root/'drift.rs', 0, False)
     for example in ('drift-metal','drift-vulkan','wharf-vulkan','wharf-metal'):
         metal=str(example.endswith('metal')).lower()
         start='fn main() -> std::process::ExitCode {'
@@ -71,3 +61,38 @@ fn sheet(red:bool)->Vec<u8>{page(true,red)}
     if !gn::gn_example_platform({metal},cfg!(target_os="macos"),cfg!(target_os="linux")).unwrap() {{
         return std::process::ExitCode::FAILURE;
     }}'''+s[i:])
+
+def launcher(path, game, baked):
+    from pathlib import Path
+    raw=path.read_text()
+    prefix=raw[:min(i for i in (raw.find('fn producers('),raw.find('pub fn main('),raw.find('fn main(')) if i>=0)]
+    if game==1: prefix=prefix.replace('::{producers, Args', '::{Args')
+    code=Path('oracle/adapter/launcher.rs').read_text()
+    if baked:
+        sig=raw[raw.index('pub fn main('):].split(' {',1)[0]
+        code=code.replace('fn main() -> std::process::ExitCode',sig)
+        code=code.replace('// HANDLES','let (mut failure, mut bundle_bytes) = (None, None);')
+        tasks=Path('oracle/adapter/baked.rs').read_text()
+        if game==1:
+            tasks=tasks.replace('// ADMIT','''3 => {
+                reply = match admit(bundle_bytes.take().unwrap()) {
+                    Ok(bytes) => { bundle_bytes = Some(bytes); 1 }
+                    Err(error) => { failure = Some(error); 2 }
+                };
+            }''')
+        code=code.replace('// BUNDLE',tasks)
+    else:
+        code=code.replace('let mut reply =','let reply =')
+    substitutions={
+        'GAME_INDEX':str(game),'BAKED':str(baked).lower(),
+        'GAME_TYPE':['Drift','WharfGame','LanternField'][game],
+        'ARGS':'Args { moths: plan[3] as _, ..Args::default() }' if game==2 else 'Args::default()',
+        'DIMENSIONS':'keys::SIZE[0] as u32, keys::SIZE[1] as u32' if game==1 else '0, 0',
+        'DRIFT_SEED':'exact_game_drift::SEED' if game==0 else '0',
+        'BINDINGS':['exact_game_drift::bindings()','keys::bindings()','bindings()'][game],
+        'RUN':('screen::' if baked and game==0 else '')+'run'+('' if baked and game==1 else '::<'+['Drift','WharfGame','LanternField'][game]+'>'),
+        '// REGISTER':['1 => renderer.add(exact_game_drift::sprites()),\n            2 => renderer.add(exact_game_drift::meshes()),',
+                       '3 => exact_game_wharf::producers(renderer),','1 => renderer.add(sprites()),'][game]
+    }
+    for key,value in substitutions.items():code=code.replace(key,value)
+    path.write_text(prefix+code)
