@@ -173,7 +173,18 @@ pub fn run() {
         "", "\n", "\t", "\u{a0}", "\u{b}", "INPUT", "section", "widget", "bUtToN", "x", "roow",
         "none", "MENu", "\0", "\u{2003}",
     ];
-    let mut counts = [0usize; 6];
+    use contract_lower::tags::PropTy;
+    for prop in exact_kernel_style::PropId::ALL {
+        let want = match tags::prop_ty(prop) {
+            PropTy::Str => 0,
+            PropTy::Bool => 1,
+            PropTy::Int => 2,
+            PropTy::Float => 3,
+        };
+        assert_eq!(k::cl_tags_prop_ty(prop as u32).unwrap(), want);
+    }
+    let mut trees = 0x7eef_1081_2f07_u64;
+    let mut counts = [0usize; 7];
     for i in 0..1_000_000 {
         CASE.store(i as u64, Relaxed);
         STATE.store(seed, Relaxed);
@@ -335,6 +346,8 @@ pub fn run() {
             "{bad:?}"
         );
         counts[5] += 1;
+        tree_case(&mut trees, &name);
+        counts[6] += 1;
     }
     for (name, n) in [
         "descriptors",
@@ -343,10 +356,119 @@ pub fn run() {
         "roles",
         "validation",
         "invalid",
+        "trees",
     ]
     .into_iter()
     .zip(counts)
     {
         println!("{name} {n}");
     }
+}
+
+fn tree_case(seed: &mut u64, extra: &str) {
+    let at = Span::point(1, 1);
+    let id = || Expr::Ident("v".into(), at);
+    let lit = |s: &str| Expr::Str(s.into(), at);
+    let element = |tag: &str, line, items: &[(&str, Expr)], children| Node::Element {
+        tag: tag.to_owned(),
+        positional: vec![],
+        attrs: packet(items).1,
+        children,
+        span: Span::point(line, 1),
+        instance: line % 3,
+    };
+    let mut children = vec![];
+    for _ in 0..draw(seed) % 5 {
+        let name = ["text", "strong", "em", "image", "row", "view", extra][draw(seed) % 7];
+        let key = ["id", "contextTarget", "other"][draw(seed) % 3];
+        let target = match draw(seed) % 3 {
+            0 => id(),
+            1 => lit("test"),
+            _ => lit(extra),
+        };
+        let mut node = element(name, 1 + (draw(seed) % 7) as u32, &[(key, target)], vec![]);
+        if draw(seed) % 3 == 0 {
+            node = Node::When {
+                tag: 1,
+                cond: id(),
+                then: vec![node],
+                otherwise: vec![],
+                span: at,
+            };
+        }
+        children.push(node);
+    }
+    let tag = ["text", "link", extra][draw(seed) % 3];
+    let parent = ["p", "paragraph", "row", extra][draw(seed) % 4];
+    let terminal = draw(seed) % 2 == 0;
+    let mut items = vec![];
+    for _ in 0..draw(seed) % 4 {
+        let key = ["href", "role", "href", extra][draw(seed) % 4];
+        let value = match draw(seed) % 6 {
+            0 => lit(""),
+            1 => lit(extra),
+            2 => id(),
+            3 => Expr::Call("path".into(), vec![], at),
+            4 => Expr::Template(
+                vec![TemplatePart::Text(extra.into()), TemplatePart::Expr(id())],
+                at,
+            ),
+            _ => Expr::Call("other".into(), vec![], at),
+        };
+        items.push((key, value));
+    }
+    let (mut lower, stream, attrs, want) = link_answer(tag, parent, &items, &children, terminal);
+    let trace = tree::tree(&children, None);
+    let choice = k::cl_tags_link_colour(
+        tag.as_bytes(),
+        parent.as_bytes(),
+        &stream.data,
+        &trace.data,
+        &trace.rows,
+        terminal,
+    )
+    .unwrap();
+    assert_eq!(choice, want, "{tag:?} {parent:?} {items:?} {children:?}");
+    let scope = Scope(draw(seed) % 2 == 0);
+    let mut rows = vec![];
+    lower.link_color(tag, Some(parent), &attrs, &children, &scope, 0, &mut rows);
+    let request = k::cl_tags_link_color(choice as u32, 0).unwrap();
+    assert_eq!(request, if want == 0 { u32::MAX } else { want as u32 });
+    if request == u32::MAX {
+        assert!(rows.is_empty());
+    } else {
+        let completion = if request == 1 || scope.0 { 1 } else { 2 };
+        let row = k::cl_tags_link_color(choice as u32, completion).unwrap();
+        assert_eq!(
+            rows,
+            (row != u32::MAX)
+                .then_some((row, request))
+                .into_iter()
+                .collect::<Vec<_>>()
+        );
+    }
+
+    let panel = ["view", "dialog", "row", extra][draw(seed) % 4];
+    let pos = ["absolute", "relative", extra][draw(seed) % 3];
+    let overflow = ["auto", "scroll", "visible", extra][draw(seed) % 4];
+    let source = element("view", 11, &[("id", lit("test"))], vec![]);
+    let panel = element(panel, 9, &[("position", lit(pos))], children);
+    let nodes = [element(
+        "view",
+        10,
+        &[("overflow", lit(overflow))],
+        vec![source, panel],
+    )];
+    let trace = tree::tree(&nodes, Some(&lower));
+    let mut boxes = vec![0; 7 * trace.keys.len()];
+    let mut dst = vec![0; trace.keys.len()];
+    let count =
+        k::cl_tags_host_transform_recipients(&trace.data, &trace.rows, &mut boxes, &mut dst)
+            .unwrap();
+    let got = dst[..count as usize]
+        .iter()
+        .map(|&i| trace.keys[i as usize])
+        .collect::<Vec<_>>();
+    let want = private::host_transform_recipients(&lower, &nodes);
+    assert!(got.into_iter().eq(want), "{nodes:?}");
 }

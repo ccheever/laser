@@ -81,7 +81,7 @@ See the plan for storage, rollback and release rules.
 | Shapes::enum_variant_offset | ct_ag_variant | shape store |
 | Shapes::field | ct_records_field | shape store |
 | Shapes::member | ct_shapes_member | shape store |
-| Shapes::named_origin_add | ct_shapes_named_origin_add | shape store |
+| Shapes::named_origin_add | ct_collections_lookup | shape store |
 | Shapes::page_cursor | ct_ev_pages | shape store |
 | Shapes::prints_id_to_string | ct_ag_mark | shape store |
 | Shapes::reads_length_field | ct_ag_mark | shape store |
@@ -89,7 +89,7 @@ See the plan for storage, rollback and release rules.
 | Shapes::resolve | ct_shapes_resolve | shape store |
 | Shapes::resolve_value | ct_ag_hold | shape store |
 | Shapes::tracks_list_maxima | ct_shapes_tracks_list_maxima | shape store |
-| Shapes::write_id_site | ct_shapes_write_id_site | shape store |
+| Shapes::write_id_site | ct_collections_lookup | shape store |
 | Strings::base_table | ct_strings_base_table | string table |
 | Ty::concatenated | ct_ag_combine | type store |
 | Ty::contains_enum | ct_ty_contains_enum | type store |
@@ -110,7 +110,7 @@ See the plan for storage, rollback and release rules.
 | check_all_for_verification | ct_check_all_for_verification | check result |
 | check_all_with_holes | ct_check_all_with_holes | check result |
 | check_declarations | ct_check_declarations | check result |
-| collection_count_error | ct_collection_count_error | inference result |
+| collection_count_error | ct_collections_count | inference result |
 | event_record | ct_ev_record | event roster or output |
 | handler_accepts | ct_ev_handler | event roster or output |
 | handler_arity | ct_ev_handler | event roster or output |

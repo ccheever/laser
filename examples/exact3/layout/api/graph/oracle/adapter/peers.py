@@ -70,7 +70,7 @@ def fixtures(work,env,out):
     stock=refusal_probe(RUST,os.environ.copy(),out,False)
     joined=refusal_probe(work,env,out,True)
     assert stock==joined, (stock,joined)
-    assert stock==Path("oracle/refusals.txt").read_text()
+    assert stock==(Path(__file__).resolve().parents[1]/"refusals.txt").read_text()
     crate,deps=libraries(work,env)
     flags=["--edition=2024",*deps,f"-Ldependency={out}",f"--extern=graph_k={out}/libgraph_k.rlib"]
     shim=out/"libgraph_fixture.rlib"

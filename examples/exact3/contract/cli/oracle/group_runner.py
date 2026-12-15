@@ -99,19 +99,21 @@ def audit(module):
     path.unlink(missing_ok=True)
     command = ('if [ -n "${LANE_ROOT:-}" ]; then . "$LANE_ROOT/lane-env.sh"; fi; '
                'exec "$LASER" test '+module+'_test.lsrk')
-    run(2,'audit_'+module,['kmutate',module+'.lsrk','--root','.', '--jobs','2',
+    output=run(2,'audit_'+module,['kmutate',module+'.lsrk','--root','.', '--jobs','2',
         '--max','40','--seed','1','--timeout','180','--out',path,'--run',command],
         cwd=directory,exits=(0,1))
+    sample=re.search(r'(\d+) possible faults, trying (\d+)',output)
+    assert sample and int(sample[2])==min(40,int(sample[1])) and int(sample[2])>0
     found = list(csv.DictReader(path.open(),delimiter='\t'))
     refused = sum(r['result']=='refused' for r in found)
     survivors = [r for r in found if r['result']=='SURVIVED']
     entry = evidence['rungs']['2'][-1]
-    entry.update(seeded=len(found), refused=refused, survivors=survivors,
+    entry.update(possible=int(sample[1]), seeded=len(found), refused=refused, survivors=survivors,
                  timeouts=[r for r in found if r['result']=='timeout'])
     with (repo/'mutation-survivors.tsv').open() as stream:
         known = {tuple(r[:4]) for r in list(csv.reader(stream,delimiter='\t'))[1:] if r[4] and r[0]==module+'.lsrk'}
     got = {(r['file'],r['line'],r['was'],r['became']) for r in survivors}
-    if known!=got or refused+len(survivors)!=len(found) or len(found)!=40:
+    if known!=got or refused+len(survivors)!=len(found) or len(found)!=int(sample[2]):
         failures.append('audit_'+module)
 
 

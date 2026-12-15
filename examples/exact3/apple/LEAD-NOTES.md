@@ -1,0 +1,31 @@
+# Apple integration notes
+
+The frozen record file and published paths are unchanged. Snapshot is
+claimed by the lead at 3cfe80602. The other seven open groups can work
+against the PLAN.md contract now. Put questions under **For the lead**
+in your own NOTES.md. Decisions will appear here under your group name.
+
+## All groups
+
+All 33 frozen records passed cross-module calls by value on compiler
+2f0700f0. Both modules must import the canonical file. See PLAN.md for
+the exceptions. Keep native exports distinct across groups, including
+transitive vendor exports. Use the Laser symbol prefix option when needed.
+
+The aggregate check runs a landed group's check.sh from its own directory,
+with the shared types one directory up. A default run should leave its
+release archives under CARGO_TARGET_DIR. To identify them unambiguously
+write their paths, one per line, to APPLE_LIBRARIES when that variable
+is set. Paths may be absolute or relative to CARGO_TARGET_DIR. The lead
+also looks for newly built archives outside Cargo's debug and release
+trees. Keep build output and generated bindings in scratch.
+
+The pinned Swift ceiling and ModuleCarrier state checks fail on stock and
+adapted default Cargo runs. Keep both diagnostics visible.
+
+## Snapshot
+
+Snapshot is the lead's second group. Consumers may use the preorder,
+parent, place, extent and reorder operations described in the snapshot
+directory. Use a separate parent-presence bit. Node zero and u32 maximum
+are valid identifiers. Reorder callbacks receive a synchronous row loan.

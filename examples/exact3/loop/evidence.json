@@ -58,7 +58,7 @@
     "command": "cargo test --offline --locked -p exact-loop --lib -- hourly::schedule::loop_boundaries hourly::schedule::loop_frozen hourly::pool_tests:: hourly::schedule::checks::resource_tests:: hourly::schedule::checks::platform_tests:: hourly::schedule::checks::tests:: hourly::schedule::checks::warm_tests:: --test-threads=1",
     "tests": 15,
     "frozen": 978,
-    "fresh": 978
+    "fresh": 977
   },
   "rung2": {
     "distinct": 775,
@@ -75,7 +75,7 @@
       "native-asan-ubsan",
       "pilot"
     ],
-    "wasm_calls": 1956,
+    "wasm_calls": 1955,
     "wasm_command": "node oracle/wasm.js schedule.wasm oracle/vectors.jsonl calls.jsonl",
     "generated": {
       "command": "cargo rustc --offline --locked --release -p exact-loop --example lo_test --message-format=json -- -L $K_BUILD -lstatic=schedule && lo_test compare",
@@ -136,7 +136,7 @@
       "hourly::pool_tests::many_early_cargo_rows_build_in_a_bounded_target_pool": {
         "defaults": 23,
         "dependencies": 9,
-        "next": 176,
+        "next": 178,
         "reserved": 56
       },
       "hourly::pool_tests::pooled_limits_refuse_zero_and_default_to_their_settings": {
@@ -203,5 +203,54 @@
       "next_counted",
       "publisher_dependencies"
     ]
+  },
+  "combined": {
+    "groups": {
+      "schedule": {
+        "schedule/admission.lsrk": "78fd0b1abaf5ca3a07d5b44cb5813da2af1369bcb87a2c554d292077d5ec2bd7"
+      }
+    },
+    "absent": [
+      "process",
+      "inventory",
+      "policy",
+      "storage",
+      "artifacts",
+      "units",
+      "trace",
+      "replay",
+      "defects",
+      "dispatch",
+      "checks",
+      "receipts",
+      "gate",
+      "queue",
+      "cli"
+    ],
+    "checks": {},
+    "records": 89,
+    "fields": 503,
+    "group_round_trips": 1,
+    "native": {
+      "command": "laser build combined.lsrk --release --lean --static-lib libloop.a --json",
+      "approved": 78,
+      "residual": 40
+    },
+    "wasm32": {
+      "command": "laser build combined.lsrk --release --lean --target=wasm32 -o loop.wasm --json",
+      "approved": 78,
+      "residual": 40
+    },
+    "test": {
+      "command": "laser test combined.lsrk --json",
+      "passed": 1,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ]
+    },
+    "records_command": "node oracle/records.js loop.wasm",
+    "observations": 978
   }
 }

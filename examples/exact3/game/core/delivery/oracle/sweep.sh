@@ -10,7 +10,7 @@ cd "$(dirname "$0")/../.."
 here=$PWD/delivery/oracle
 full=$#
 if [[ $# == 0 ]]; then
-    set -- delivery/{kinds,state,counts,drain,values,policy,loan}.lsrk base/{chance,world_chance,lz,lz_decode,sections,roll_at}.lsrk
+    set -- delivery/{kinds,state,counts,drain,values,policy,loan,cursor}.lsrk base/{chance,world_chance,lz,lz_decode,sections,roll_at}.lsrk
 fi
 # Copy only the actual inputs. A full core checkout includes unrelated
 # group fixtures and their size grows with each integration merge.

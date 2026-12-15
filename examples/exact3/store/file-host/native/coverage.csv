@@ -1,0 +1,13 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+store/file-host/src/native/create_tests.rs,278,test,untouched,0,,No complete replay claim while integration runs.
+store/file-host/src/native/explore_tests/readers_tests/head_sync_tests/r4_tests.rs,329,test,untouched,0,,No complete replay claim while integration runs.
+store/file-host/src/native/explore_tests/readers_tests/head_sync_tests/r4_tests/admission_tests.rs,255,test,untouched,0,,No complete replay claim while integration runs.
+store/file-host/src/native/explore_tests/readers_tests/head_sync_tests/r4_tests/families.rs,265,src,untouched,0,,No complete replay claim while integration runs.
+store/file-host/src/native/explore_tests/readers_tests/head_sync_tests/r4_tests/frontiers.rs,651,src,untouched,0,,No complete replay claim while integration runs.
+store/file-host/src/native/explore_tests/readers_tests/head_sync_tests/r4_tests/host_edges.rs,739,src,untouched,0,,No complete replay claim while integration runs.
+store/file-host/src/native/explore_tests/readers_tests/head_sync_tests/r4_tests/resume_cuts.rs,158,src,untouched,0,,No complete replay claim while integration runs.
+store/file-host/src/native/mod.rs,1056,src,partial,2,native.lsrk,"K hashes collection and account partitions, checks name grammar and governs republication and resume judgment. Rust lends ordered segments and retains selector and lease state, web initialization, callbacks, filesystem and failure payloads."
+store/file-host/tests/native/mod.rs,1161,test,untouched,0,,No complete replay claim while integration runs.
+store/file-host/tests/native_collection.rs,21,test,untouched,0,,No complete replay claim while integration runs.
+store/file-host/tests/native_conformance.rs,103,test,untouched,0,,No complete replay claim while integration runs.
+store/file-host/tests/partition/mod.rs,49,test,untouched,0,,No complete replay claim while integration runs.

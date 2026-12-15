@@ -58,6 +58,7 @@ impl TypeDefs<'_> {
             Ty::Pool(r) => format!("Pool[{}]", record(r)),
             Ty::Ptr32(r) => format!("Ptr32[{}]", record(r)),
             Ty::RootSlot(r) => format!("RootSlot[{}]", record(r)),
+            Ty::FixedRows { row, len } => format!("FixedArray[{}, {len}]", record(row)),
             Ty::FixedArray { elem, len } => format!("FixedArray[{}, {len}]", scalar(elem)),
             Ty::OwnByteBuf => "Own[ByteBuf]".into(),
             Ty::V128U8 => "v128".into(),

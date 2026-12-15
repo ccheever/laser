@@ -36,3 +36,12 @@ publish.lsrk	55	<	<=
 publish.lsrk	55	and	or
 publish.lsrk	136	rows[at+4]==0	false
 publish.lsrk	176	rows[at+4]==0	false
+publish.lsrk	29	action>7	action>8
+targets.lsrk	55	cross or whole or member or force	false
+targets.lsrk	55	or	and
+targets.lsrk	55	false	true
+targets.lsrk	82	count==GC_FRAMES_WORLD	false
+present.lsrk	38	count>breaks.len	false
+present.lsrk	59	live	true
+publish.lsrk	140	key.instance	true
+scopes.lsrk	70	or p.entries	and p.entries
