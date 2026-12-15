@@ -133,3 +133,29 @@ impl<T> BatchQueue<T>{
             2=>{},
             _=>unreachable!()
         }''')
+    file=src/'gpu.rs'
+    replace(file,'pub(crate) fn sample(&self, x: u32, y: u32)', '''let (tag,words)=match self {
+            Self::Solid(c)=>(0,c.map(f32::to_bits)),
+            Self::Shaded(_)=>(1,[0;4]),
+            Self::Floored(c)=>(2,c.map(u32::from)),
+        };
+        let mut dst=[0;4];
+        match gp_engine::gp_sample_ink(tag,&words,&mut dst).unwrap(){
+            0=>dst.map(f32::from_bits),
+            1=>{let Self::Shaded(s)=self else{unreachable!()};s.sample(x,y)},
+            _=>unreachable!()
+        }''')
+    replace(file,'fn transparent(&self)', '''let (tag,alpha)=match self{
+            Self::Solid(c)=>(0,c[3].to_bits()),
+            Self::Shaded(_)=>(1,0),
+            Self::Floored(c)=>(2,c[3].into()),
+        };
+        gp_engine::gp_transparent(tag,alpha).unwrap()''')
+    code=file.read_text().replace('Ink::Solid(c.map(|v| f32::from(v) / 255.))','Ink::Solid(Ink::Floored(c).sample(0,0))')
+    for feature in ['uses_glyphs','uses_blur']:
+        code=code.replace('let mut '+feature+' = false;', '').replace(feature+' = true;', '')
+    file.write_text(code)
+    splice(file,'        let reads = batches.iter().any','        Self {','''        let rows: Vec<_>=batches.iter().flat_map(|b|
+            [b.pipeline,b.glyphs.is_some() as u32,b.blur_tiles.is_some() as u32]).collect();
+        let flags=gp_engine::gp_features(&rows).unwrap();
+        let (reads,uses_glyphs,uses_blur)=(flags&1!=0,flags&2!=0,flags&4!=0);''')

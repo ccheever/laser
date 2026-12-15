@@ -350,3 +350,10 @@ adjacent draws, handles copy and blur barriers and refuses short buffers
 before publishing. Instance, coverage and uniform uploads all use gp_bytes
 to populate caller-provided storage. The typed Step conversion supplies
 device requests with the original Rust types.
+
+### Replay resources
+
+K interprets the ink tag, converts floored channels, decides transparency
+and requests samples for opaque shader loans. It folds emitted batch
+descriptors after clipping to determine which resources the executor must
+create. The bridge still has typed batch construction and storage.
