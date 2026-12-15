@@ -1,18 +1,72 @@
 // Compile the original module with debug seeds enabled.
 include!("depth.rs");
-#[path="src/shader.rs"]
+#[path = "src/shader.rs"]
 mod shader;
-fn main(){
+fn main() {
     use LayerDepthSeed::*;
-    for (parts,op) in [(0u32,0u32),(1,0),(3,0),(7,0),(8,0),(9,0),(11,0),(24,0),(40,0),(72,0),(136,0),
-        (0,1),(8,2),(9,3),(11,4),(0,5),(0,6),(0,7),(0,8),(0,9)]{
-        let mut a=shader::Parts::default();
-        if parts&8!=0 {shader::shapes(&mut a,parts&16!=0,parts&32!=0,parts&64!=0,parts&128!=0);}
-        if parts&1!=0 {shader::numbers(&mut a,parts&2!=0,parts&4!=0);}
-        let seed=match op{5=>Some(Omitted),6=>Some(Reversed),7=>Some(Unclamped),8=>Some(Fine),9=>Some(PastPlane),_=>None};
-        let text=shader::assemble(a,op==4,seed,|s|match op{1=>shader::patch_text(s),2|3=>shader::patch_pixel(s,op==3),_=>s},|s|s);
-        let h=text.bytes().fold(0u64,|h,c|(h^u64::from(c)).wrapping_mul(0x100000001b3));
-        println!("shader {parts} {op} {} {} {}",text.len(),h as u32,h>>32);
-        std::fs::write(format!("shader-{parts}-{op}.wgsl"),text).unwrap();
+    for (parts, op) in [
+        (0u32, 0u32),
+        (1, 0),
+        (3, 0),
+        (7, 0),
+        (8, 0),
+        (9, 0),
+        (11, 0),
+        (24, 0),
+        (40, 0),
+        (72, 0),
+        (136, 0),
+        (0, 1),
+        (8, 2),
+        (9, 3),
+        (11, 4),
+        (0, 5),
+        (0, 6),
+        (0, 7),
+        (0, 8),
+        (0, 9),
+    ] {
+        let mut a = shader::Parts::default();
+        if parts & 8 != 0 {
+            shader::shapes(
+                &mut a,
+                parts & 16 != 0,
+                parts & 32 != 0,
+                parts & 64 != 0,
+                parts & 128 != 0,
+            );
+        }
+        if parts & 1 != 0 {
+            shader::numbers(&mut a, parts & 2 != 0, parts & 4 != 0);
+        }
+        let seed = match op {
+            5 => Some(Omitted),
+            6 => Some(Reversed),
+            7 => Some(Unclamped),
+            8 => Some(Fine),
+            9 => Some(PastPlane),
+            _ => None,
+        };
+        let text = shader::assemble(
+            a,
+            op == 4,
+            seed,
+            |s| match op {
+                1 => shader::patch_text(s),
+                2 | 3 => shader::patch_pixel(s, op == 3),
+                _ => s,
+            },
+            |s| s,
+        );
+        let h = text
+            .bytes()
+            .fold(0u64, |h, c| (h ^ u64::from(c)).wrapping_mul(0x100000001b3));
+        println!(
+            "shader {parts} {op} {} {} {}",
+            text.len(),
+            h as u32,
+            h >> 32
+        );
+        std::fs::write(format!("shader-{parts}-{op}.wgsl"), text).unwrap();
     }
 }

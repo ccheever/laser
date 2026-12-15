@@ -18,7 +18,7 @@ def bindings(work):
     os.environ['G2_VISITS']=str(work/'visits')
     (work/'observed.rs').write_text(code+'\n'+notes)
 
-def collect(work,log):
+def collect(work,log,timing):
     visited=defaultdict(set)
     first={}
     for p in (work/'visits').iterdir():
@@ -31,7 +31,8 @@ def collect(work,log):
     rows=['package\tfile\ttest\tbindings']
     counts=Counter()
     inputs=[]
-    for line in log.splitlines():
+    for line in (log+'\nG2_TIMINGS\n'+timing).splitlines():
+        if line=='G2_TIMINGS': group='2d'
         if 'Running unittests' in line:
             group='2d' if 'exact_game_2d' in line else 'tiles'
         if 'Running ' in line and '.rs (' in line:

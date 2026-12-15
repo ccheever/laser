@@ -1,6 +1,6 @@
 """Build only in a private directory. Keep the pin, commands and counts together."""
 from pathlib import Path
-import collections, hashlib, json, os, platform, random, re, shutil, statistics, struct, subprocess, sys
+import csv, collections, hashlib, json, os, platform, random, re, shutil, statistics, struct, subprocess, sys
 
 root=Path.cwd()
 oracle=root/'oracle'
@@ -47,7 +47,7 @@ src=utf8+scalar+dependencies(root)+join([root/(m+'.lsrk') for m in names])
 def build():
     out=run(laser,'build','g2.lsrk','--lean','--release','--emit-abi','abi','--static-lib','libg2.a')
     a,t=map(int,re.search(r'(\d+)/(\d+) CheckIr sites approved',out).groups())
-    evidence['rungs'][1]=dict(approved=a,residual=t-a,functions=src.count('fn g2_'))
+    evidence['rungs'][1]=dict(approved=a,residual=t-a,functions=src.count('fn g2_'),source_sha256=hashlib.sha256(src.encode()).hexdigest())
     print(evidence['rungs'][1],flush=True)
     run(laser,'build','g2.lsrk','--lean','--release','--target=wasm32')
     run('rustc','--edition=2021','-O','--crate-type=rlib','--crate-name','g2_native',
@@ -101,6 +101,8 @@ def harvest():
     probe=probe.replace('fn describe(', 'fn read_description(').replace('fn describe_text(', 'fn read_text(').replace('fn local_bounds<','fn read_bounds<')
     with (work/'src/report.rs').open('a') as f:
         f.write('\n'+probe+(oracle/'report.rs').read_text())
+    from install.probes import append
+    append(work,crate)
     with (work/'src/hud.rs').open('a') as hud:
         hud.write('\n'+(oracle/'hud.rs').read_text()+hud_fragments(crate))
     with (work/'src/lib.rs').open('a') as f:
@@ -125,12 +127,12 @@ def harvest():
     evidence['shader_byte_comparisons']=len(shaders.splitlines())
     return run('./reference')+extra+shaders
 
+checks=join(sorted(oracle.glob('*.lsrk'))+[oracle/'install/check.lsrk'])
 def replay(vectors,supplement=False):
     rows=collections.defaultdict(list)
     for line in vectors.splitlines():
         label,*words=line.split()
         rows[label].append(b''.join(struct.pack('<I',int(w)) for w in words))
-    checks=join(sorted(oracle.glob('*.lsrk')))
     tests={}
     for label,values in rows.items():
         cases=[]
@@ -141,6 +143,9 @@ def replay(vectors,supplement=False):
             if i%16==15 or i+1==len(values): cases.append('\treturn true\n')
         tests[label]=''.join(cases)
     suite=checks+''.join(tests.values())
+    if supplement:
+        (work/'main-tests.lsrk').write_bytes((work/'tests.lsrk').read_bytes())
+        (work/'main-tests.wasm').write_bytes((work/'tests.wasm').read_bytes())
     (work/'tests.lsrk').write_text(src+suite)
     result=run(laser,'test','tests.lsrk')
     print(result,flush=True)
@@ -157,7 +162,7 @@ def replay(vectors,supplement=False):
     from mutate import mutants
     killed=mutants(run,work,laser,src,checks,tests)
     evidence['rungs'][2]=dict(tests=passed,wasm=passed,vectors={k:len(v) for k,v in rows.items()},refused=killed)
-    (oracle/'vectors.txt').write_text(vectors)
+    (work/'vectors.txt').write_text(vectors)
 
 def bench(samples):
     print(samples)
@@ -171,6 +176,17 @@ def bench(samples):
 
 build()
 if mode=='build': sys.exit()
+with (root/'coverage.csv').open() as f:
+    rows=list(csv.DictReader(f))
+assert len(rows)==len({r['rust_path'] for r in rows})==69
+rust_files={str(p.relative_to(tree)) for p in crate.rglob('*.rs')}
+assert rust_files=={r['rust_path'] for r in rows}
+inputs=hashlib.sha256()
+for r in rows:
+    data=(tree/r['rust_path']).read_bytes()
+    assert len(data.splitlines())==int(r['rust_lines']),r['rust_path']
+    inputs.update(data)
+evidence['rust_inputs']={'files':len(rows),'lines':sum(int(r['rust_lines']) for r in rows),'sha256':inputs.hexdigest()}
 results=harvest()
 if mode=='bench':
     bench(results)
@@ -180,4 +196,7 @@ if mode=='check':
     from adapter.overlay import integrate
     evidence['rungs'][3]=integrate(run,work,target,tree)
     replay(run('./reference'),True)
+    shutil.copy(work/'vectors.txt',oracle)
+    evidence['files']={filename:hashlib.sha256((oracle/filename).read_bytes()).hexdigest()
+                       for filename in ('vectors.txt','captured.txt','visits.tsv','mutations.tsv')}
     (root/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')

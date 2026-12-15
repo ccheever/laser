@@ -224,3 +224,14 @@ hudlayout	g2_float(line)*height	g2_float(line)+height
 hudlayout	if ch==32: continue	if ch==33: continue
 hudlayout	ascii: u32=31	ascii: u32=30
 hudlayout	if count==256: return count	if count==255: return count
+inline	text.len>128: return 280	text.len>=128: return 280
+inline	bytes[i]=text[i]	bytes[i]=0
+inline	bytes[i]=as_u8(0)	bytes[i]=255
+predicate	if hook:	if not hook:
+predicate	if particle_only:	if not particle_only:
+predicate	end=i+14	end=i+13
+install	kind==2 and not regions	kind==2 and regions
+install	kind!=1 and world	kind==1 and world
+install	bytes[132+i]	bytes[131+i]
+install	bytes[136+i]	bytes[135+i]
+install	in 0..<192: bytes[i]=0	in 0..<191: bytes[i]=0

@@ -6,6 +6,8 @@ here=Path(__file__).resolve().parent
 def patch(src,constants):
     from . import physics
     physics.patch(src)
+    from . import install
+    install.patch(src)
     path=src/'refusal.rs'
     path.write_text(path.read_text().replace('raise($code, vec!', 'deliver(stringify!($name), vec!')+(here/'refusal.rs').read_text())
     bands,rest=constants.split('// quad')
@@ -100,4 +102,7 @@ def integrate(run,work,target,tree):
             counts[package]['ignored']+=int(match[2])
     assert all(c['passed'] for c in counts.values())
     print(counts)
-    return dict(packages=counts,archive_sha256=digest,visits=collect(work,log))
+    timing=run('cargo','test','--offline','--locked','--no-fail-fast','-p','exact-game-2d',
+               '--test','lantern_sparks','--test','particle_timing','--','--ignored','--test-threads=1',cwd=overlay/'game')
+    assert timing.count('1 passed; 0 failed')==2
+    return dict(packages=counts,timing_passed=2,archive_sha256=digest,visits=collect(work,log,timing))
