@@ -26,9 +26,10 @@ pub fn wb_error(code: u32, x, y: u64, edit dst: Slice[u8]) -> u32:
 	facets fuel
 	if code==1: return wb_put(edit dst:, at: 0, s: b"Invalid bake WebAssembly: malformed or unsupported module")
 	if code==2:
-		for i in 0..<dst.len:
-			if dst[i]==0: return i
-		return 0xffffffff
+		if dst.len<4: return 0xffffffff
+		let len=dst.read_u32_le(dst.len-4)
+		if len>dst.len-4: return 0xffffffff
+		return len
 	if code==3: return wb_put(edit dst:, at: 0, s: b"An explicit start function is present")
 	if code==4: return wb_put(edit dst:, at: 0, s: b"Expected one private 32-bit memory with a declared maximum of at most 64 MiB")
 	if code==5: return wb_put(edit dst:, at: 0, s: b"Tables need a declared maximum each, totalling at most 1,048,576 elements")

@@ -16,7 +16,7 @@ fn wb_json(s: Slice[u8], edit tokens: Arena[WbToken]) -> bool:
 	facets fuel
 	var st: FixedArray[u32,135]=fixed_new()
 	var groups: Arena[u32]=arena_new(0)
-	while true:
+	while tokens.len<=s.len:
 		let event=base_pull(s:, edit state: st.as_mut_slice())
 		if event==0: return tokens.len!=0
 		if event>=16: return false

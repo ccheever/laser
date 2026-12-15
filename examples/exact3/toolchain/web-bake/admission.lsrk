@@ -90,8 +90,8 @@ fn wb_imports(s: Slice[u8], edit msg: Slice[u8]) -> u32:
 		if p==WB_BAD: return 1
 	if p!=s.len: return 1
 	if count==0: return 0
-	if n>=msg.len: return 99
-	msg[n]=0
+	if msg.len<4 or n>msg.len-4: return 99
+	for j in 0..<4: msg[msg.len-4+j]=as_u8(n>>(j*8))
 	return 2
 
 // Read the binary sections in order. The returned code preserves the

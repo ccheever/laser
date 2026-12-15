@@ -98,3 +98,14 @@ pub fn wb_refusal(id, detail, source: Slice[u8], present: bool, mode: u32, edit 
 	else:
 		if mode==2: n=wb_put(edit dst:, at: n, s: b",\"source\":null")
 	return wb_put(edit dst:, at: n, s: b"}")
+
+// Field numbers refer to the three borrowed fields in declaration order.
+// A foreign serializer consumes this sequence, including source omission.
+@export_abi
+pub fn wb_fields(present: bool, edit fields: Slice[u8]) -> u32:
+	if fields.len<3: return 0
+	fields[0]=0
+	fields[1]=1
+	if not present: return 2
+	fields[2]=2
+	return 3

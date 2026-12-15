@@ -33,3 +33,10 @@ pub fn test_wb_quoted_boundary() -> bool:
 pub fn test_wb_empty_append() -> bool:
 	var a: FixedArray[u8,1]=fixed_new()
 	return wb_put(edit dst: a.as_mut_slice(), at: 1, s: b"")==1
+
+pub fn test_wb_field_order() -> bool:
+	var a: FixedArray[u8,3]=fixed_new()
+	if wb_fields(present: true, edit fields: a.as_mut_slice().take_mut(2))!=0: return false
+	if wb_fields(present: false, edit fields: a.as_mut_slice())!=2: return false
+	if wb_fields(present: true, edit fields: a.as_mut_slice())!=3: return false
+	return a.as_slice().eq_at(0,b"\x00\x01\x02")

@@ -2,6 +2,8 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 : "${LASER:?}" "${LASER_LEAN_CHECK:?}" "${CARGO_TARGET_DIR:?}" "${LASER_CACHE_DIR:?}"
+if [[ ${1:-} != build ]]; then : "${RUST_TREE:?}"; fi
+export CARGO_PROFILE_RELEASE_LTO=false
 export TMPDIR="$CARGO_TARGET_DIR/wb-scratch" CARGO_NET_OFFLINE=true PYTHONDONTWRITEBYTECODE=1
 mkdir -p "$TMPDIR" "$LASER_CACHE_DIR"
 if ! command -v wasm-ld >/dev/null; then

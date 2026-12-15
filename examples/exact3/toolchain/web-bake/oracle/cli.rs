@@ -98,12 +98,10 @@ fn main() {
     let dir = only_dir(cache.clone());
     let selected = fs::read(dir.join("selected.rs")).unwrap();
     let name = cache.file_name().unwrap().to_str().unwrap();
-    let wasm = fs::read(
-        target
-            .join("wasm32-unknown-unknown/release")
-            .join(format!("{name}.wasm")),
-    )
-    .unwrap();
+    let wasm_path = target
+        .join("wasm32-unknown-unknown/release")
+        .join(format!("{name}.wasm"));
+    let wasm = fs::read(&wasm_path).unwrap();
     let digest = format!("{:x}", Sha256::digest(&wasm));
     let plan = root.join("plan").canonicalize().unwrap();
     let text = fs::read_to_string(dir.join("Cargo.toml"))
@@ -120,6 +118,23 @@ fn main() {
         let reference = run(&stock, app, &target, &["plan", pkg], &input);
         let adapted = run(&k, app, &other, &["plan", pkg], &input);
         assert_eq!(&reference[..67], format!("\"{digest}\"\n").as_bytes());
+        let artifacts = fs::read_dir(other.join("wasm32-unknown-unknown/release")).unwrap();
+        let guest = artifacts
+            .filter_map(Result::ok)
+            .map(|f| f.path())
+            .find(|path| {
+                path.extension().is_some_and(|ext| ext == "wasm")
+                    && format!("\"{:x}\"\n", Sha256::digest(fs::read(path).unwrap())).as_bytes()
+                        == &adapted[..67]
+            })
+            .unwrap();
+        assert!(Command::new("node")
+            .args(["-e", include_str!("guest.js")])
+            .arg(&wasm_path)
+            .arg(guest)
+            .status()
+            .unwrap()
+            .success());
         assert_eq!(&reference[67..], &adapted[67..]);
         let bytes = &reference[67..];
         println!(

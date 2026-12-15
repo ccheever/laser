@@ -62,3 +62,74 @@ pub fn test_wb_guest_transfers() -> bool:
 	if wb_answer(b"")!=0: return false
 	if wb_answer(b"\x07\x02\x00\x00\x00\x02\x01\x00\x00\x00x\x06\x00\x00\x00\x00")!=0x10000000a: return false
 	return wb_answer(b"\x07\x02\x00\x00\x00\x02\x01\x00\x00\x00x\x07\x00\x00\x00\x00")==0
+
+pub fn test_wb_token_boundaries() -> bool:
+	facets fuel
+	for i in 0..<8:
+		if wb_token_end(s: b"==!=<=>=+=-=*=/=", i: i*2)!=i*2+2: return false
+	var ts: Arena[WbToken]=arena_new(0)
+	if not wb_lex(s: b"//ignore\nfoo// end", edit ts:): return false
+	return ts.len==1
+
+pub fn test_wb_guarded_arm() -> bool:
+	facets fuel
+	var ts: Arena[WbToken]=arena_new(0)
+	let s=b"{ \"x\" if flag => a, _ => b }"
+	if not wb_lex(s:, edit ts:): return false
+	var dst: FixedArray[u8,100]=fixed_new()
+	var info: FixedArray[u32,4]=fixed_new()
+	return wb_arms(s:, ts:, names: b"x\x00", edit dst: dst.as_mut_slice(), edit info: info.as_mut_slice())==15
+
+pub fn test_wb_target_search() -> bool:
+	facets fuel
+	let s=b"{\"packages\":[{\"name\":\"app\",\"targets\":[{\"kind\":[\"bin\",\"cdylib\"],\"src_path\":\"lib\"}],\"edition\":\"2021\",\"dependencies\":[{\"rename\":\"new-alias\",\"name\":\"original\",\"path\":\"here\"}]}]}"
+	var a: FixedArray[u8,16]=fixed_new()
+	var b: FixedArray[u8,16]=fixed_new()
+	var l: FixedArray[u32,2]=fixed_new()
+	if wb_metadata(s:, name: b"app", alias: b"new_alias", mode: 2, edit a: a.as_mut_slice(), edit b: b.as_mut_slice(), edit lengths: l.as_mut_slice())!=0: return false
+	if l[0]!=8 or l[1]!=4 or not a.as_slice().eq_at(0,b"original") or not b.as_slice().eq_at(0,b"here"): return false
+	if wb_metadata(s:, name: b"app", alias: b"", mode: 0, edit a: a.as_mut_slice(), edit b: b.as_mut_slice(), edit lengths: l.as_mut_slice())!=0: return false
+	if l[0]!=3 or l[1]!=4 or not a.as_slice().eq_at(0,b"lib") or not b.as_slice().eq_at(0,b"2021"): return false
+	return wb_metadata(s:, name: b"app", alias: b"", mode: 0, edit a: a.as_mut_slice(), edit b: b.as_mut_slice().take_mut(3), edit lengths: l.as_mut_slice())==1
+
+pub fn test_wb_cache_terminal() -> bool:
+	if wb_build(step: 11, packed: true, failed: false)!=11: return false
+	if wb_relative(root: b"", path: b"/a")!=0: return false
+	if wb_relative(root: b"app", path: b"a")!=0: return false
+	if wb_relative(root: b"app", path: b"lib/lib")!=0: return false
+	if wb_relative(root: b"app/", path: b"app/x")!=4: return false
+	return wb_relative(root: b"app", path: b"app")==3
+
+pub fn test_wb_trace_capacity() -> bool:
+	facets fuel
+	var buf: FixedArray[u8,66]=fixed_new()
+	if wb_line(wasm: b"x", edit dst: buf.as_mut_slice()): return false
+	let n=wb_trace_module(names: b"a\x00b\x00", size: 7, edit dst: buf.as_mut_slice())
+	let expected=b"{\"sources\":[\"a\",\"b\"],\"wasm\":7}"
+	if n!=expected.len or not buf.as_slice().eq_at(0,expected): return false
+	let m=wb_trace_tuple(tuple: b"x", size: 2, edit dst: buf.as_mut_slice())
+	let pair=b"{\"answer_bytes\":2,\"tuple\":\"x\"}"
+	if m!=pair.len or not buf.as_slice().eq_at(0,pair): return false
+	var bank: FixedArray[u64,3]=fixed_new()
+	let w=wb_trace_work(bank: bank.as_slice(), elapsed: 4, edit dst: buf.as_mut_slice())
+	let trace=b"{\"elapsed_us\":4,\"work\":[0,0,0]}"
+	return w==trace.len and buf.as_slice().eq_at(0,trace)
+
+pub fn test_wb_guest_empty_name() -> bool:
+	if wb_answer(b"\x07\x02\x00\x00\x00\x02\x00\x00\x00\x00\x06\x00\x00\x00\x00")!=10: return false
+	return wb_answer(b"\x07\x02\x00\x00\x00\x02\x01\x00\x00\x00\xff\x06\x00\x00\x00\x00")==0
+
+pub fn test_wb_marker_priority() -> bool:
+	var spans: FixedArray[u32,4]=fixed_new()
+	if wb_export_type(s: b"exact_logic_abi::export!(T,Other,invalid);", edit spans: spans.as_mut_slice())!=4: return false
+	if wb_export_type(s: b"exact_logic_abi::export!(T,Other,stateless);", edit spans: spans.as_mut_slice())!=5: return false
+	return wb_export_type(s: b"exact_logic_abi::export!(T,T,stateless);", edit spans: spans.as_mut_slice())==0
+
+pub fn test_wb_publication_failure() -> bool:
+	if wb_build_args(0)!=5 or wb_build_args(1)!=1 or wb_build_args(2)!=5 or wb_build_args(3)!=2: return false
+	for step in 0..<8:
+		if wb_publish(step:, trace: true, failed: true)!=9: return false
+		if wb_publish(step:, trace: true, failed: false)!=step+1: return false
+		if step!=2 and wb_publish(step:, trace: false, failed: false)!=step+1: return false
+	if wb_publish(step: 2, trace: false, failed: false)!=4: return false
+	return wb_publish(step: 8, trace: true, failed: false)==8

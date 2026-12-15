@@ -56,6 +56,7 @@ fn wb_lex(s: Slice[u8], edit ts: Arena[WbToken]) -> bool:
 			p+=1
 			continue
 		if s.len-p>=2 and s.eq_at(p,b"//"):
+			p+=2
 			while p<s.len and s[p]!=10: p+=1
 			continue
 		if s.len-p>=2 and s.eq_at(p,b"/*"):
@@ -127,6 +128,18 @@ fn wb_macro(s: Slice[u8], ts: Arena[WbToken], i: u32, name: Slice[u8]) -> bool:
 
 // Return the alias and constructor as two byte ranges. The alias is
 // empty when the implementation belongs to the local cdylib.
+fn wb_path(s: Slice[u8], ts: Arena[WbToken], start, end: u32) -> u32:
+	facets fuel
+	var i=start
+	while i<end and ts.at(i).kind!=44:
+		if (i-start)%2==1:
+			if not wb_is(s:, ts:, i:, word: b"::"): return WB_BAD
+		else:
+			if not wb_ident(as_u8(ts.at(i).kind)): return WB_BAD
+		i+=1
+	if (i-start)%2==0: return WB_BAD
+	return i
+
 @export_abi
 pub fn wb_export_type(s: Slice[u8], edit spans: Slice[u32]) -> u32:
 	facets fuel
@@ -143,20 +156,16 @@ pub fn wb_export_type(s: Slice[u8], edit spans: Slice[u32]) -> u32:
 	if found>=ts.len or ts.at(found).next<=found+2: return 4
 	let end=ts.at(found).next-1
 	let start=found+1
-	i=start
-	while i<end and ts.at(i).kind!=44: i+=1
+	i=wb_path(s:, ts:, start:, end:)
+	if i>=end: return 4
 	let n=i-start
-	if n==0 or n%2==0 or i+n>=end: return 4
+	let tail=wb_path(s:, ts:, start: i+1, end:)
+	if tail==WB_BAD: return 4
+	let ctor=tail-i-1
+	if tail!=end and tail+1!=end and (tail+2!=end or not wb_is(s:, ts:, i: tail+1, word: b"stateless")): return 4
+	if n!=ctor: return 5
 	for j in 0..<n:
-		if j%2==1:
-			if not wb_is(s:, ts:, i: start+j, word: b"::"): return 4
-		else:
-			if not wb_ident(as_u8(ts.at(start+j).kind)): return 4
 		if not wb_eq(s:, ts:, a: start+j, b: i+1+j): return 5
-	let tail=i+1+n
-	if tail!=end:
-		if ts.at(tail).kind!=44: return 5
-		if tail+1!=end and (tail+2!=end or not wb_is(s:, ts:, i: tail+1, word: b"stateless")): return 4
 	if n>3: return 6
 	spans[0]=0
 	spans[1]=0

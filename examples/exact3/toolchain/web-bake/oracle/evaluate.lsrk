@@ -132,3 +132,9 @@ pub fn test_wb_signed_remainder() -> bool:
 	if wb_cmp(op: 73, a: 0, b: 0)!=0: return false
 	let r=wb_binary(code: 111, a: 0x80000000, b: 0xfffffffd, bits: 32)
 	return wb_unsigned(x: r, narrow: true)==0xfffffffe
+
+pub fn test_wb_next_body_is_not_a_label() -> bool:
+	facets fuel
+	var idx: FixedArray[u32,32]=fixed_new()
+	if wb_body(s: b"\x00\x02\x40\x0b", edit index: idx.as_mut_slice(), ends: 16, start: 0, stop: 3): return false
+	return idx[19]==0

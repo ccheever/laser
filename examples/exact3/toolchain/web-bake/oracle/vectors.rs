@@ -145,6 +145,7 @@ fn module_cases(tests: &str, reply: &str) {
         "(module (memory 1 1)(memory 1 1))",
         "(module (memory 1 1)(table 0 1048576 funcref))",
         "(module (memory 1 1)(table 0 1048576 funcref)(table 0 1 funcref))",
+        r#"(module (import "a\00b" "x\00" (func)))"#,
         "(module (import \"a\" \"x\" (func))(import \"b\" \"y\" (memory 1)))",
     ] {
         case(wat, None);
@@ -194,7 +195,7 @@ fn module_cases(tests: &str, reply: &str) {
         "i32.const 1 i32.const 65535 i32.extend16_s i32.const 20 i32.shr_u i32.store8 i64.const 8589934592",
     ] {case(&reply.replace("BODY",body),Some(&req));}
     let indirect=reply.replace("(table 1 1 funcref)", "(type $t (func (result i64))) (table 1 1 funcref) (elem (i32.const 0) $f) (func $f (type $t) i64.const 8589934592)").replace("BODY","i32.const 0 call_indirect (type $t)");
-    case(&indirect,Some(&req));
+    case(&indirect, Some(&req));
     for b in [
         vec![],
         vec![0],

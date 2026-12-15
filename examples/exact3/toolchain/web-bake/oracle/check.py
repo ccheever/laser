@@ -93,12 +93,17 @@ run(1,'clang','--target=wasm32-unknown-unknown','-ffreestanding','-ffp-contract=
 if mode==['build']: sys.exit()
 evidence['rustc']=run(2,'rustc','--version').strip()
 libs,paths=libraries()
+if mode in (['check'],['harvest']):
+    stock=run(2,'cargo','test','--offline','--locked','-p','exact-web-bake','--','--test-threads=1',cwd=rust)
+    evidence['tests']['stock']=sum(map(int,re.findall(r'test result: ok. (\d+) passed',stock)))
 env['WB_DIR']=str(work)
 env['CARGO_MANIFEST_DIR']=str(crate)
 env['CARGO_BIN_EXE_exact-web-bake']=str(work/'bake')
 env['CARGO_TARGET_TMPDIR']=str(work)
-def adapter():
+def constants():
     Path('constants.rs').write_text(run(3,'node',oracle/'limits.js'))
+def adapter():
+    constants()
     compile_rs('libexact_web_bake.rlib',oracle/'adapter/lib.rs','serde',['--crate-name','exact_web_bake','--crate-type','rlib','-L.','-lstatic=wb'],3)
     libs['exact_web_bake']=str(work/'libexact_web_bake.rlib')
     for name,deps in [('refusals','exact_web_bake exact_plan wat wasmparser contract serde_json tempfile'),('cargo_reuse','exact_plan contract serde_json tempfile')]:
@@ -115,14 +120,45 @@ def adapter():
     compile_rs('bake','main.rs',deps,[],3)
     compile_rs('unit','main.rs',deps,['--test'],3)
 
+def probe():
+    # A separate, instrumented facade can skip exactly one binding call.
+    # The production test binaries never link this library.
+    constants()
+    bindings=Path('abi/wb.rs').read_text()
+    hooks=dict(work='false',built='true',count='true',counts='true',new='true',at='true',
+               fields='0',refusal='0',compile='1',batch='2',request='10',evaluate='8',
+               replay='0',step='2',finish='5',id='0',error='0')
+    for function,value in hooks.items():
+        bindings,n=re.subn(r'(pub fn wb_'+function+r'\(.*?\) -> .*?\{)',lambda m:m[0]+
+            '\n if std::env::var("SKIP").as_deref()==Ok("'+function+'"){return Ok('+value+');}',bindings)
+        assert n==1,function
+    Path('skip.rs').write_text(bindings)
+    Path('instrumented.rs').write_text((oracle/'adapter/lib.rs').read_text().replace('/abi/wb.rs','/skip.rs'))
+    compile_rs('libinstrumented.rlib','instrumented.rs','serde',['--crate-name','exact_web_bake','--crate-type','rlib','-L.','-lstatic=wb'],3)
+    original=libs['exact_web_bake']
+    libs['exact_web_bake']=str(work/'libinstrumented.rlib')
+    compile_rs('skip',oracle/'probe.rs','exact_web_bake exact_plan serde_json wat',[],3)
+    libs['exact_web_bake']=original
+    reference=run(2,'./reference')
+    assert reference==run(3,'./skip',extra={'SKIP':''})
+    for function in hooks:
+        p=subprocess.run(['./skip'],env={**env,'SKIP':function},capture_output=True,text=True)
+        if p.returncode==0 and p.stdout==reference:
+            raise SystemExit('adapter bypass survived '+function)
+        evidence['commands'].append(dict(rung=3,command='SKIP='+function+' ./skip',exit=p.returncode))
+    evidence['bypasses_refused']=list(hooks)
+
 def integrated():
     for name in ['unit','refusals','cargo_reuse']:
         log=run(3,'./'+name,'--nocapture')
         evidence['tests'][name]=int(re.search(r'test result: ok. (\d+) passed',log).group(1))
+    if 'stock' in evidence['tests']:
+        assert evidence['tests']['stock']==sum(evidence['tests'][group] for group in ('unit','refusals','cargo_reuse'))
     product=tempfile.mkdtemp(dir=work)
     log=run(3,'cargo','test','--offline','--locked','-p','exact-static-web','--lib','--','--ignored','--test-threads=1','rust_app_data','--nocapture',cwd=rust,extra={'EXACT_WEB_BAKE':str(work/'bake'),'EXACT_APP_DATA_PRODUCT':product})
     evidence['tests']['publisher']=int(re.search(r'test result: ok. (\d+) passed',log).group(1))
-    assert evidence['tests']['publisher']>=3
+    expected=re.findall(r'^fn .*rust_app_data.*\(', (rust/'web/src/app_data_publication_tests.rs').read_text(),re.M)
+    assert expected and evidence['tests']['publisher']==len(expected)
 if mode==['integrate']:
     adapter()
     integrated()
@@ -139,17 +175,27 @@ if mode==['bench']:
     (root/'bench.csv').write_text('pair,rust_ns,k_ns,length,rust_buffer,k_buffer\n'+log)
     print(log)
     sys.exit()
+compile_rs('debug_table',root/'../../plan/oracle/debug_table.rs','',['-O'])
+assert run(2,'./debug_table',quiet=True)==(root/'vendor/plan/debug.lsrk').read_text()
+compile_rs('generate',oracle/'generate.rs','exact_web_bake exact_plan serde_json',['-O','-L.','-lstatic=wb'])
+compile_rs('selection_inputs',oracle/'selection_inputs.rs','exact_web_bake exact_plan quote serde serde_json syn sha2',['-O','-L.','-lstatic=wb'])
+evidence['generated']=dict.fromkeys(['value','memory','package','metadata','export','project','refusal','guest'])
+totals=json.loads(run(2,'./generate'))+json.loads(run(2,'./selection_inputs'))
+for i,key in enumerate(evidence['generated']):
+    evidence['generated'][key]=dict(ok=totals[2*i],err=totals[2*i+1])
+compile_rs('reference',oracle/'probe.rs','exact_web_bake exact_plan serde_json wat')
+probe()
 compile_rs('vectors',oracle/'vectors.rs','exact_web_bake exact_plan wat serde_json exact_static_web')
 tests=join(sections['work'])+join(['oracle/work'])+vectors('counts')
 evidence["tests"]["wasm"]=int(run(2,"node",oracle/"wasm.js",oracle/"counts.lsrk"))
 replay('work',tests,[('bank[op]+=1','bank[op]+=2'),('WB_VALUE: u64=16777216','WB_VALUE: u64=16777215')])
 fmt=join(sections['refusal']+['oracle/format'])+vectors('errors','refusal')
-replay('refusal',fmt,[('if present:', 'if not present:'),('fields[2]=1','fields[2]=0')])
+replay('refusal',fmt,[('if present:', 'if not present:'),('fields[2]=1','fields[2]=0'),('fields[1]=1','fields[1]=0')])
 vm=join(sections['interp']+['oracle/evaluate'])+vectors('modules','vm')
 replay('vm',vm,[('high>WB_TABLE-elements','high>=WB_TABLE-elements'),('if tag==8:', 'if tag==15:'),('return 18','return 0'),('if code==106:', 'if code==107:')])
 adapter()
 compile_rs('cli_oracle',oracle/'cli.rs','sha2 tempfile contract')
 cli=join(sections['cli']+['oracle/cli_cases'])+vectors('publication')
-replay('cli',cli,[('if mode==0: return 1','if mode==0: return 2'),('if len>input.len-15','if len>=input.len-15'),('if fallback!=1','if fallback==1'),('if step==6 and packed','if step==5 and packed')])
+replay('cli',cli,[('if step==2 and not trace','if step==2 and trace'),('if mode==0: return 1','if mode==0: return 2'),('if len>input.len-15','if len>=input.len-15'),('if fallback!=1','if fallback==1'),('if step==6 and packed','if step==5 and packed')])
 integrated()
 (root/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')

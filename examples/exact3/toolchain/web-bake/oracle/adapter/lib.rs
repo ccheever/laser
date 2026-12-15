@@ -43,8 +43,8 @@ impl Refusal {
         assert!(k::wb_new(id.as_bytes(), detail.as_bytes(), &mut fields).unwrap());
         Self {
             id: &id[..fields[0] as usize],
-            detail,
-            source: None,
+            detail: detail[..fields[1] as usize].into(),
+            source: (fields[2] != 0).then(String::new),
         }
     }
     pub fn at(mut self, source: &str) -> Self {
@@ -77,11 +77,16 @@ impl std::fmt::Debug for Refusal {
 impl serde::Serialize for Refusal {
     fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
         use serde::ser::SerializeStruct;
-        let mut obj = s.serialize_struct("Refusal", 2 + usize::from(self.source.is_some()))?;
-        obj.serialize_field("id", self.id)?;
-        obj.serialize_field("detail", &self.detail)?;
-        if let Some(src) = &self.source {
-            obj.serialize_field("source", src)?;
+        let mut order = [0; 3];
+        let n = k::wb_fields(self.source.is_some(), &mut order).unwrap() as usize;
+        let mut obj = s.serialize_struct("Refusal", n)?;
+        for field in &order[..n] {
+            match field {
+                0 => obj.serialize_field("id", self.id)?,
+                1 => obj.serialize_field("detail", &self.detail)?,
+                2 => obj.serialize_field("source", &self.source)?,
+                _ => unreachable!(),
+            }
         }
         obj.end()
     }

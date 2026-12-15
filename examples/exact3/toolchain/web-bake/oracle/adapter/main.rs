@@ -32,14 +32,14 @@ fn build_app(
     mut compile: impl FnMut(&Path, bool) -> Result<Plan, RustBakeRefusal>,
     mut build: impl FnMut(&Path, &str, &BTreeSet<String>) -> Result<(), RustBakeRefusal>,
 ) -> Result<(), RustBakeRefusal> {
-    let path = args.next().ok_or_else(|| usage(5))?;
+    let mut args = args.by_ref().collect::<Vec<_>>().into_iter();
+    let action = k::wb_build_args(args.len() as u32).unwrap();
+    let path = args.next().ok_or_else(|| usage(action))?;
     let app = Path::new(&path).canonicalize().map_err(protocol)?;
-    if let Some(package) = args.next() {
-        let names: BTreeSet<_> = args.collect();
-        if names.is_empty() {
-            return Err(usage(5));
-        }
-        return build(&app, &package, &names);
+    match action {
+        1 => {}
+        2 => return build(&app, &args.next().unwrap(), &args.collect()),
+        code => return Err(usage(code)),
     }
     let json = fs::read(app.join("app.json")).map_err(protocol)?;
     let mut dst = vec![0; json.len()];
@@ -93,43 +93,68 @@ fn plan(app: &Path, package: &str, stdout: &mut impl Write) -> Result<(), RustBa
         let n = k::wb_trace_module(&list, wasm.len() as u64, &mut buf).unwrap();
         trace_buf(&buf, n);
     }
-    let mut batch = module.batch(&work);
-    let baked = entry.evaluate(|input| {
-        let reply = batch.evaluate(input).map_err(convert)?;
-        if trace {
-            let tuple = format!(
-                "{:?}",
-                Value::from_bytes(input).map_err(|e| protocol(format!("{e:?}")))?
-            );
-            let mut buf = vec![0; 128 + tuple.len() * 10];
-            let n = k::wb_trace_tuple(tuple.as_bytes(), reply.len() as u64, &mut buf).unwrap();
-            trace_buf(&buf, n);
+    let mut batch = Some(module.batch(&work));
+    let mut baked = None;
+    let mut folded = None;
+    let mut step = k::wb_publish(0, trace, false).unwrap();
+    loop {
+        let result = match step {
+            1 => entry
+                .evaluate(|input| {
+                    let reply = batch.as_mut().unwrap().evaluate(input).map_err(convert)?;
+                    if trace {
+                        let tuple = format!(
+                            "{:?}",
+                            Value::from_bytes(input).map_err(|e| protocol(format!("{e:?}")))?
+                        );
+                        let mut buf = vec![0; 128 + tuple.len() * 10];
+                        let n = k::wb_trace_tuple(tuple.as_bytes(), reply.len() as u64, &mut buf)
+                            .unwrap();
+                        trace_buf(&buf, n);
+                    }
+                    Value::from_bytes(&reply).map_err(|e| {
+                        RustBakeRefusal::new(
+                            "web.rust-bake-reply",
+                            format!("Expected exactly one plan value: {e:?}"),
+                        )
+                    })
+                })
+                .map(|plan| baked = Some(plan)),
+            2 => batch.take().unwrap().finish().map_err(convert),
+            3 => {
+                #[cfg(debug_assertions)]
+                if trace {
+                    let mut buf = [0; 256];
+                    let n = k::wb_trace_work(
+                        &work.counts().map(|n| n as u64),
+                        start.elapsed().as_micros() as u64,
+                        &mut buf,
+                    )
+                    .unwrap();
+                    trace_buf(&buf, n);
+                }
+                Ok(())
+            }
+            4 => entry
+                .fold(baked.take().unwrap())
+                .map(|plan| folded = Some(plan)),
+            5 => {
+                let mut line = [0; 67];
+                assert!(k::wb_line(&wasm, &mut line).unwrap());
+                stdout.write_all(&line).map_err(protocol)
+            }
+            6 => stdout
+                .write_all(&folded.take().unwrap().encode())
+                .map_err(protocol),
+            7 => stdout.flush().map_err(protocol),
+            8 => return Ok(()),
+            _ => unreachable!(),
+        };
+        step = k::wb_publish(step, trace, result.is_err()).unwrap();
+        if step == 9 {
+            return result;
         }
-        Value::from_bytes(&reply).map_err(|e| {
-            RustBakeRefusal::new(
-                "web.rust-bake-reply",
-                format!("Expected exactly one plan value: {e:?}"),
-            )
-        })
-    })?;
-    batch.finish().map_err(convert)?;
-    #[cfg(debug_assertions)]
-    if trace {
-        let mut buf = [0; 256];
-        let n = k::wb_trace_work(
-            &work.counts().map(|n| n as u64),
-            start.elapsed().as_micros() as u64,
-            &mut buf,
-        )
-        .unwrap();
-        trace_buf(&buf, n);
     }
-    let plan = entry.fold(baked)?;
-    let mut line = [0; 67];
-    assert!(k::wb_line(&wasm, &mut line).unwrap());
-    stdout.write_all(&line).map_err(protocol)?;
-    stdout.write_all(&plan.encode()).map_err(protocol)?;
-    stdout.flush().map_err(protocol)
 }
 fn main() -> std::process::ExitCode {
     let mut args = std::env::args().skip(1);
