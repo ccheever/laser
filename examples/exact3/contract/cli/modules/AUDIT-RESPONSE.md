@@ -44,6 +44,10 @@ each mutation to its changed line and observed result, separating
 compiler rejections from failed replays. The unchanged copy must pass.
 Any survivor outside [the equivalence table](mutation-survivors.tsv)
 fails the check. This sampling does not establish exhaustive coverage.
+In the final run, 81 of 90 sampled changes failed a replay, seven
+broke compilation and two were equivalent. The nested-view mutation
+failed on test_cli_modules_bind_240. All 30 separate targeted faults
+failed named tests on the three-arm replay.
 A ten-second watchdog around a single mutated Wasm export reports the
 test name on nontermination.
 
@@ -102,7 +106,7 @@ schema text have independent native and K replays. The ordinary adapter
 requires no trace library or file access.
 
 [The suite comparison](oracle/suites.py) records added and removed
-failures, separating the known time-budget test from other differences.
+failures, separating time-budget assertions from other differences.
 Both Cargo runs must still succeed. The stock failures outside this
 group block rung 3. [The report](REPORT.md) records the current counts.
 

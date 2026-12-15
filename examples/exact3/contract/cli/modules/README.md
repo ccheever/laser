@@ -94,7 +94,7 @@ No operation returns a computed floating-point value. Numeric literals
 in an ordinary Rust syntax file are finite.
 
 The group implementation has 1,747 K lines. Scaffolding excluded from
-coverage includes 2,297 oracle lines (Rust, K, Python and JavaScript)
+coverage includes 2,313 oracle lines (Rust, K, Python and JavaScript)
 and 817 adapter lines (779 Rust and 38 Python), counted with `wc -l`
 without vectors, generated bindings, the shell entry point or shared
 lead helpers. See the [study](research.md) and [report](REPORT.md).

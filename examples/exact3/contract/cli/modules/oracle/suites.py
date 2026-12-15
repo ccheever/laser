@@ -17,6 +17,28 @@ def summary(output):
     focus=sorted(re.findall(r'^test ((?:modules|module_events|shape_cycles|shape_schema)::.*?) \.\.\. ok$',contract,re.M))
     return dict(contract=counts(contract),dependent=counts(dep),failed=rows,assigned=focus)
 
+def compare_failures(w,evidence):
+    # Classify the actual panic message. A different assertion in one
+    # of these tests is still an ordinary added or removed failure.
+    failures=[]
+    timing={}
+    for entry in evidence['rungs']['3']:
+        output=(w/(entry['name']+'.log')).read_text(errors='replace')
+        assert all(entry[k]==v for k,v in summary(output).items())
+        failures.append(set(entry['failed']))
+        for name,block in re.findall(r'^---- (.*?) stdout ----\n(.*?)(?=\n\n---- |\n\nfailures:)',output,re.M|re.S):
+            message=block.strip().split("\n")[-1]
+            if ((name.endswith('::a_worst_case_write_is_checked_within_the_budget')
+                 and re.search(r'\d+(?:\.\d+)?(?:ms|µs|ns|s)$',message)) or
+                message.startswith('hostless preview verification should take < ')):
+                timing[name]=message
+    a,b=failures
+    evidence['new_failures']=sorted(b-a)
+    evidence['removed_failures']=sorted(a-b)
+    evidence['timing_delta']=sorted((a^b) & timing.keys())
+    evidence['timing_messages']={name:timing[name] for name in evidence['timing_delta']}
+    evidence['other_delta']=sorted((a^b) - timing.keys())
+
 def records_probe(w,oracle,env,entry):
     # Use the pinned test's module declaration for both builds. Stage a
     # separate crate root so the test sources and counts remain untouched.
@@ -87,13 +109,7 @@ def integrate(w,oracle,target,evidence,clean):
     probed=records_probe(w,oracle,env,entry)
     print('Installed records match stock and called K',probed,flush=True)
     a,b=records
-    evidence['new_failures']=sorted(set(b['failed'])-set(a['failed']))
-    evidence['removed_failures']=sorted(set(a['failed'])-set(b['failed']))
-    # Attribute timing changes separately without ever accepting a failed suite.
-    timing={'forma_rows_check::a_worst_case_write_is_checked_within_the_budget'}
-    delta=set(a['failed'])^set(b['failed'])
-    evidence['timing_delta']=sorted(delta & timing)
-    evidence['other_delta']=sorted(delta - timing)
+    compare_failures(w,evidence)
     return (probed and not entry['missing_operations'] and a['assigned']==b['assigned']
             and not any(x['exit'] or x['failed'] for x in evidence['rungs']['3'])
             and a['contract']==b['contract'] and a['dependent']==b['dependent'])
