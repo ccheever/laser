@@ -28,7 +28,7 @@ function call(name, args, capacity, expected, helperBits, flags) {
         ptr=(ptr+3)&~3
         a.copy(ram, ptr)
         const addr=slice(a.length)
-        if ((name==="dataset_collect" && (idx===3 || idx===4)) || (name==="expr_finish" && idx===6) || (name==="expr_merge" && idx===8) || (name==="expr_read" && idx===6) || (name==="dataset_emit" && idx===2) || ((name==="dataset_constant" || name==="expr_arguments") && idx===4)) ram.writeUInt32LE(a.length/4,addr+4)
+        if ((name==="dataset_program" && (idx===9 || idx===10)) || (name==="dataset_collect" && (idx===3 || idx===4)) || (name==="expr_finish" && idx===6) || (name==="expr_merge" && idx===8) || (name==="expr_read" && idx===6) || (name==="dataset_emit" && idx===2) || ((name==="dataset_constant" || name==="expr_arguments") && idx===4)) ram.writeUInt32LE(a.length/4,addr+4)
         return addr
     })
     const start = ptr
@@ -45,7 +45,7 @@ function call(name, args, capacity, expected, helperBits, flags) {
     if (flags!==undefined) assert.equal(ram.readUInt32LE(ram.readUInt32LE(inputs[6])+4),flags)
     if (helperBits!==undefined) assert.equal(ram.readUInt32LE(ram.readUInt32LE(inputs[6])),helperBits)
     calls++
-    if(name==="dataset_collect")return inputs.map(addr=>ram.readUInt32LE(addr))
+    if(name==="dataset_collect" || name==="dataset_program")return inputs.map(addr=>ram.readUInt32LE(addr))
 }
 
 for (const row of (readFileSync("oracle/vectors.tsv","utf8")+readFileSync("oracle/turn.tsv","utf8")).split("\n").filter(Boolean)) {
@@ -329,11 +329,14 @@ if(k.laser_web_expr_frames){
     }
 }
 if (k.laser_web_dataset_collect) {
-    const rows=readFileSync("oracle/paint.tsv","utf8").trimEnd().split("\n").values()
+    const corpus=readFileSync("oracle/paint.tsv","utf8").trimEnd().split("\n")
+    const original=corpus.filter(x=>x.startsWith("paint\t")).values()
+    const rows=corpus.concat(readFileSync("oracle/program.tsv","utf8").trimEnd().split("\n")).values()
     for (const line of rows) {
         const [kind,count,data,status,text]=line.split("\t")
-        assert.equal(kind,"paint")
-        const fields=Buffer.from(data,"hex")
+        assert(["paint","program"].includes(kind))
+        const plan=kind==="program"
+        const fields=Buffer.from(plan?original.next().value.split("\t")[2]:data,"hex")
         const expected=Buffer.from(text,"hex")
         const parts=[]
         for(let p=0;p<fields.length;) {
@@ -343,7 +346,15 @@ if (k.laser_web_dataset_collect) {
         }
         const args=[fields,Buffer.alloc(parts.length/3),Buffer.alloc(8192),Buffer.alloc(128),Buffer.alloc(16)]
         const failure=expected.toString().startsWith("invalid ")?-10:expected.includes("reserved")?-8:-5
-        const ptr=call("dataset_collect",args,512,status==="1"?failure:expected)
+        function exercise(params,cap,want) {
+            if(!plan) return call("dataset_collect",params,cap,want)
+            const input=Buffer.from(data,"hex")
+            const stop=4+input.readUInt32LE(0)
+            const code=Buffer.from(input.toString("ascii",4,stop),"hex")
+            const program=[code,input.subarray(stop),empty,0,0,params[1],Buffer.alloc(1024),Buffer.alloc(1024),...params.slice(2)]
+            return call("dataset_program",program,cap,want).slice(6)
+        }
+        const ptr=exercise(args,512,status==="1"?failure:expected)
         const ram=Buffer.from(k.memory.buffer)
         const meta=Array.from(new Uint32Array(k.memory.buffer,ptr[4],4))
         assert.equal(meta[2],Number(count))
@@ -359,10 +370,10 @@ if (k.laser_web_dataset_collect) {
             if (failure===-10) call("edits_invalid",[meta[3]],expected.length,expected)
             else call("dataset_error",[0,BigInt(failure),parts[3*meta[1]]],expected.length,expected)
         } else {
-            call("dataset_collect",args,expected.length-1,-1)
+            exercise(args,expected.length-1,-1)
             if(meta[2]){
-                call("dataset_collect",[...args.slice(0,2),empty,...args.slice(3)],512,-1)
-                call("dataset_collect",[...args.slice(0,3),Buffer.alloc(8*meta[2]-4),args[4]],512,-1)
+                exercise([...args.slice(0,2),empty,...args.slice(3)],512,-1)
+                exercise([...args.slice(0,3),Buffer.alloc(8*meta[2]-4),args[4]],512,-1)
             }
         }
     }

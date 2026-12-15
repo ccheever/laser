@@ -147,6 +147,7 @@ pub(super) fn harvest_groups(dst:&mut std::fs::File) {
 pub(super) fn harvest_paint(plan:&Plan) {
     use super::web_harvest::emit;
     let file=std::path::PathBuf::from(std::env::var("EXPR_VECTORS").unwrap()).with_extension("paint.tsv");
+    let mut programs=std::fs::File::create(file.with_extension("").with_extension("program.tsv")).unwrap();
     let mut out=std::fs::File::create(file).unwrap();
     let width="exact-slider-thumb-size";
     let color="exact-slider-track-color";
@@ -169,6 +170,32 @@ pub(super) fn harvest_paint(plan:&Plan) {
         for value in values { samples.push(vec![key,"0",value]); }
     }
     for fields in samples {
+        use exact_plan::{asm::Asm,builder::PlanBuilder};
+        let mut builder=PlanBuilder::new(0,1);
+        let mut asm=Asm::new();
+        for field in fields.chunks_exact(3) {
+            asm.str(builder.str(field[0]));
+            match field[1] {
+                "0"=>asm.str(builder.str(field[2])),
+                "1"=>asm.simple(Opcode::None),
+                _=>asm.load_param(0),
+            };
+        }
+        asm.native_props((fields.len()/3) as u32);
+        let code=builder.code(asm);
+        let compiled=builder.finish().unwrap();
+        let current=Plan::new(&compiled);
+        let mut args=vec![current.code(code).iter().map(|b|format!("{b:02x}")).collect::<String>()];
+        for op in exact_plan::bytecode::instructions(current.code(code)).flatten() {
+            args.push(if op.op==Opcode::Str {current.str(exact_plan::StrId(op.args[0] as u32)).into()}else{String::new()});
+        }
+        let scope=super::Scope{authored_data:Scope::Live,..Default::default()};
+        let result=lower_checked(&current,code,&scope,None,&mut false,None).map(|entry|entry.js);
+        let saved=current.facts.part_rules.borrow();
+        let args=args.iter().map(String::as_str).collect::<Vec<_>>();
+        emit(&mut programs,"program",saved.len() as u64,&args,result);
+        for rule in saved.iter() { emit(&mut programs,"rule",0,&[],Ok(rule.clone())); }
+
         plan.facts.part_rules.borrow_mut().clear();
         let mut pairs=Vec::new();
         for field in fields.chunks_exact(3) {

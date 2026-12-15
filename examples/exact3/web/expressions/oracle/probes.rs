@@ -6,6 +6,7 @@ fn web_expressions_controls() {
         .split_once(").unwrap()").unwrap().0;
     let full=contract::compile(&serde_json::from_str::<String>(fixture).unwrap()).unwrap();
     let p=Plan::new(&full);
+    dataset::compare_paint(&p,0x20371212,256);
     Helper::Parsed.require(&p);
     p.facts.expr_finite.set(true);
     let scope=Scope::default().with(Some("v".into()),None,false).in_region(2);

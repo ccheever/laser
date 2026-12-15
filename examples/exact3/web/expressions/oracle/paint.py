@@ -5,12 +5,14 @@ import json,os,subprocess
 
 def replay(dest,stage):
     code=(dest/'webjoined.lsrk').read_text()
-    rows=iter(Path('oracle/paint.tsv').read_text().splitlines())
+    original=Path('oracle/paint.tsv').read_text().splitlines()
+    triples=[bytes.fromhex(line.split('\t')[2]) for line in original if line.startswith('paint\t')]
+    rows=iter(original+Path('oracle/program.tsv').read_text().splitlines())
     tests=[]
     for i,row in enumerate(rows):
         op,count,raw,status,answer=row.split('\t')
-        assert op=='paint'
-        fields=bytes.fromhex(raw)
+        assert op in ('paint','program')
+        fields=triples[i%len(triples)]
         parsed=bytes(len(list(items(fields)))//3)
         want=bytes.fromhex(answer)
         body=[f'pub fn test_web_paint_{i}() -> bool:',
@@ -21,6 +23,14 @@ def replay(dest,stage):
               '  var dst: FixedArray[u8,512]=fixed_new()',
               f'  let n=web_dataset_collect(fields: {lit(fields)}, parsed: {lit(parsed)}, edit rules: rules.as_mut_slice(), edit marks: marks.as_mut_slice(), edit meta: meta.as_mut_slice(), edit dst: dst.as_mut_slice())',
               f'  if meta[2]!={count}: return false']
+        if op=='program':
+            data=bytes.fromhex(raw)
+            first=next(items(data))
+            program=bytes.fromhex(first.decode())
+            facts=data[len(first)+4:]
+            body[-2:-1]=['  var tmp: FixedArray[u8,1024]=fixed_new()',
+                         '  var packed: FixedArray[u8,1024]=fixed_new()',
+                         f'  let n=web_dataset_program(code: {lit(program)}, facts: {lit(facts)}, frames: b"", flags: 0, shift: 0, parsed: {lit(parsed)}, edit scratch: tmp.as_mut_slice(), edit fields: packed.as_mut_slice(), edit rules: rules.as_mut_slice(), edit marks: marks.as_mut_slice(), edit meta: meta.as_mut_slice(), edit dst: dst.as_mut_slice())']
         if status=='1':
             if want.startswith(b'invalid '):
                 body+=['  if n!=-10: return false',
@@ -39,6 +49,7 @@ def replay(dest,stage):
             css=bytes.fromhex(text)
             body+=[f'  if marks[{j*2+1}]!={len(css)} or not rules.as_slice().eq_at(marks[{j*2}],{lit(css)}): return false']
         tests.append('\n'.join(body+['  return true']))
+    assert len(tests)==2*len(triples)
     path=dest/'paint_tests.lsrk'
     path.write_text(code+'\n'+'\n\n'.join(tests)+'\n')
     cmd=[os.environ['LASER'],'test',path,'--json']

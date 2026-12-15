@@ -29,7 +29,7 @@ def combined(work,stage):
             raise RuntimeError(str(j.get('entry_diagnostics',[]))[:700]+str(j.get('certification_errors',[]))[:400])
         stage[target]=dict(approved=j['lean_approved_sites'],residual=j['lean_total_sites']-j['lean_approved_sites'])
         print(target,stage[target],flush=True)
-    for target,opts in [('native64',['--static-lib',dest/'libwebjoined.a']),
+    for target,opts in [('native64',['--emit-abi',dest,'--static-lib',dest/'libwebjoined.a']),
                         ('wasm32',['--target=wasm32','-o',dest/'webjoined.wasm'])]:
         output=subprocess.run([os.environ['LASER'],'build',src,'--release','--lean',*opts],
                               capture_output=True,text=True)

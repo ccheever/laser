@@ -48,9 +48,11 @@ def harvest():
     inject(src)
     path=work/'vectors.tsv'
     paint=path.with_suffix('.paint.tsv')
+    program=path.with_suffix('.program.tsv')
     if mode in ['controls','check']:
         from controls import controls
         controls(work,tree,run,two)
+        assert program.read_bytes()==Path('oracle/program.tsv').read_bytes()
         assert paint.read_bytes()==Path('oracle/paint.tsv').read_bytes()
         assert path.read_bytes()==vectors.read_bytes()
         (work/'controls.json').write_text(json.dumps(two,indent=2)+'\n')
@@ -61,6 +63,8 @@ def harvest():
     if mode=='harvest':
         shutil.copyfile(path,vectors)
         shutil.copyfile(paint,'oracle/paint.tsv')
+        shutil.copyfile(program,'oracle/program.tsv')
+    assert program.read_bytes()==Path('oracle/program.tsv').read_bytes()
     assert paint.read_bytes()==Path('oracle/paint.tsv').read_bytes()
     assert path.read_bytes()==vectors.read_bytes()
 
@@ -79,6 +83,13 @@ def main():
         two['generated']={'counts':{}}
         compare_turns(work,run,two)
         (work/'turn_comparison.json').write_text(json.dumps(two,indent=2)+'\n')
+        return
+    if mode=='controls-linked':
+        from controls import controls
+        controls(work,work/'quick',run,two,quick=True)
+        for name in ['vectors','vectors.paint','vectors.program']:
+            assert (work/(name+'.tsv')).read_bytes()==Path('oracle',name.split('.')[-1]+'.tsv').read_bytes()
+        (work/'linked.json').write_text(json.dumps(two,indent=2)+'\n')
         return
     if mode=='controls': return harvest()
     if mode=='focused':
@@ -137,6 +148,7 @@ def main():
     two.update(passed=log['passed'],arms=log['arms'])
     print(log,flush=True)
     two["wasm"]=json.loads(run(two,"node","oracle/wasm.mjs",work/"expressions.wasm"))
+    if mode=='k': (work/'k.json').write_text(json.dumps(report,indent=2)+'\n')
     if mode in ['fast','k','replay']: return
     from audit import sweep, summarize
     from join import files

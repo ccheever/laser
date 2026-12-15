@@ -75,3 +75,17 @@ pub fn web_dataset_collect(fields, parsed: Slice[u8], edit rules: Slice[u8], edi
 				used+=as_u32(size)
 			ordinal+=1
 	return web_dataset_emit(native: false, fields:, edit meta:, edit dst:)
+
+// Keep bytecode and the expression scratch private through rule admission.
+// A successful read yields field triples, never pre-rendered object bytes.
+@export_abi
+pub fn web_dataset_program(code, facts, frames: Slice[u8], flags, shift: u32, parsed: Slice[u8], edit scratch: Slice[u8], edit fields: Slice[u8], edit rules: Slice[u8], edit marks: Slice[u32], edit meta: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if flags>15: return -3
+	if meta.len<4: return -1
+	let n=web_expressions_read(code:, facts:, frames:, flags: flags+16, shift:, packed: true, edit scratch:, edit meta:, edit dst: fields)
+	if n<0: return n
+	let helpers=meta[0]
+	let result=web_dataset_collect(fields: fields.take(as_u32(n)), parsed:, edit rules:, edit marks:, edit meta:, edit dst:)
+	if result>=0: meta[0]=meta[0]|helpers
+	return result

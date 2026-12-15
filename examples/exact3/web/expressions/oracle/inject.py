@@ -19,4 +19,5 @@ def generate(src):
         f.write('\n'+Path('oracle/generated.rs').read_text())
         f.write(Path("oracle/probes.rs").read_text())
     with (src/'dataset.rs').open('a') as f:
+        f.write(Path('oracle/paint_generated.rs').read_text())
         f.write('\n#[cfg(test)] pub(super) fn oracle_status(plan:&Plan,c:Code)->bool {status_text(plan,c)}\n')

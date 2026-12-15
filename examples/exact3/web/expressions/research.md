@@ -14,9 +14,9 @@ startup costs and cannot attribute allocations by implementation.
 K validates UTF-8 before scanning every byte for the hook and has a
 separate output reservation. These costs warrant profiling. Keep Rust.
 
-The archive with shared frames and input traversal measured 14.458 ms
-in K and 0.690 ms in Rust per 500 rewrites by median, a factor of 20.9.
-The Rust control was 0.716 ms. Combined peak RSS was 12,156 KiB.
+The archive with shared frames and input traversal measured 13.100 ms
+in K and 0.677 ms in Rust per 500 rewrites by median, a factor of 19.3.
+The Rust control was 0.685 ms. Combined peak RSS was 12,208 KiB.
 baseline.json contains all seven raw triples. The shared machine and
 isolated helper make the comparison unsuitable as a whole-page estimate.
 
@@ -188,7 +188,7 @@ and rationale.
 Three small tests under the lane's repro directory still fail on all
 three K arms. They demonstrate the missing transaction owner for a
 Refresh, evaluator handles for a folded text length and the admission
-and publication of paint rules before attribute emission. Shared record
+of an attribute whose scalar value depends on evaluator results. Shared record
 imports fixed a representation issue. They cannot substitute for those
 providers. Rust remains required for these three partial files.
 
@@ -207,3 +207,18 @@ each example, runs the original lower function, then captures its JS
 or diagnostic and the complete ordered BTreeSet. K replays those on
 all three arms and Wasm. The corpus contains 95 rule strings. It
 does not claim registry lookups for arbitrary dynamic color tokens.
+
+A second path takes NativeProps bytecode. The shared reader emits the
+terminal stack as triples into scratch. web_dataset_program admits those
+through the same collector. The Rust reference assembles each of the
+92 cases with plan::asm and calls lower_checked on the compiled plan.
+The 184 fixed cases check diagnostics, JS and 190 CSS strings including
+duplicates across cases. The native generator uses a single literal pair
+with a fixed two-string program and a changing string table. One million
+values go through the original lower, web_dataset_collect and
+web_dataset_program. The comparison includes NUL, CSS escapes and
+refusals and compares every emitted rule. This generator does not cover
+arbitrary programs. Constant plan evaluation, full layout lowering and
+snapshot publication remain open. The expression adapter does not link
+the paint consumer into the original crate. The combined comparisons
+call its bindings directly.

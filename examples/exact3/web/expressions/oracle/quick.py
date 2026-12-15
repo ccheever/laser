@@ -4,6 +4,7 @@ env=os.environ
 import sys
 from inject import inject
 generated='generated' in sys.argv
+controls='controls' in sys.argv
 focused='focused' in sys.argv
 orig=Path(env['RUST_TREE']).resolve()
 work=Path(env['TMPDIR'])/'observed'
@@ -42,15 +43,16 @@ for _,name,_,h in json.loads(finger.read_text())['deps']:
  if len(matches)!=1:raise RuntimeError((name,matches))
  if matches:args.extend(['--extern',name+'='+str(matches[0])])
 env.update(OUT_DIR=str(out),CARGO_MANIFEST_DIR=str(src.parent),CARGO_PKG_VERSION='0.1.0',EXPR_VECTORS=str(d/'actual.tsv'))
-if generated:
+if generated or controls:
     from inject import generate
     generate(src)
-    work=Path(env['CARGO_TARGET_DIR'])/'webexpressions'
-    env.update(BINDINGS=str(work/'expressions.rs'), EXPR_COUNTS=str(work/'generated.json'))
-    subprocess.run(['rustc','--edition=2021','--crate-type=rlib','--crate-name','expr_k','-O',
-        '-L','native='+str(work),'-l','static=expressions','oracle/adapter/lib.rs','-o',work/'libexpr_k.rlib'],check=True)
-if focused or generated: args.extend(['--extern','expr_k='+str(work/'libexpr_k.rlib'),'-L','native='+str(work)])
+    work=Path(env['TMPDIR'])/'webjoin'
+    env.update(BINDINGS=str(work/'webjoined.rs'), EXPR_COUNTS=str(work/'generated.json'))
+    if generated: subprocess.run(['rustc','--edition=2021','--crate-type=rlib','--crate-name','expr_k','-O',
+        '-L','native='+str(work),'-l','static=webjoined','oracle/adapter/lib.rs','-o',work/'libexpr_k.rlib'],check=True)
+if focused or generated or controls: args.extend(['--extern','expr_k='+str(work/'libexpr_k.rlib'),'-L','native='+str(work)])
 subprocess.run(args,check=True,env=env)
+if controls: sys.exit(0)
 if focused:
     verify(d)
     sys.exit(0)

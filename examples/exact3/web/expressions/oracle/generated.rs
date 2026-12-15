@@ -198,6 +198,8 @@ fn web_expressions_generated() {
             progress+=1;
         }
     }
+    dataset::compare_paint(&plain,seed,1_000_000);
+    for name in ["web_dataset_collect","web_dataset_program"] {counts.insert(name,1_000_000);}
     std::fs::write(std::env::var("EXPR_COUNTS").unwrap(),
         serde_json::to_vec(&serde_json::json!({"seed":seed,"counts":counts})).unwrap()).unwrap();
 }
