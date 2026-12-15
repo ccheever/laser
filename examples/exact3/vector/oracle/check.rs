@@ -1,6 +1,9 @@
 include!(env!("BINDINGS"));
 use exact_vector::record::*;
 fn main() {
+    if let Some(mode) = std::env::args().nth(1) {
+        return bench(&mode);
+    }
     let mut seed = 0x12345u32;
     let mut count = 0;
     for x in [0., 100., 250., 500., 1000., f32::MAX, f32::INFINITY] {
@@ -31,100 +34,12 @@ fn main() {
     wire_cases();
 }
 
-fn fixture(i: u32) -> Record {
-    let geometry = match i % 3 {
-        0 => Geometry::Path(vec![
-            Seg::Move(0., 0.),
-            Seg::Line(100., 0.),
-            Seg::Cubic(12., 4., 7., 9., 22., -4.),
-            Seg::Close,
-        ]),
-        1 => Geometry::Rect {
-            x: -2.,
-            y: 5.,
-            w: 70.,
-            h: 15.,
-            rx: 3.,
-            ry: 4.,
-        },
-        _ => Geometry::Ellipse {
-            cx: 12.,
-            cy: 1.,
-            rx: 40.,
-            ry: 23.,
-        },
-    };
-    let shape = Shape {
-        geometry,
-        fill: Paint::Row(0),
-        fill_opacity: 0.5,
-        even_odd: true,
-        stroke: Paint::Color {
-            light: i,
-            dark: 777,
-        },
-        stroke_opacity: 0.8,
-        width: 2.,
-        cap: Cap::Square,
-        join: Join::Bevel,
-        miter: 4.,
-        dashes: vec![3., 5.],
-        dash_offset: -1.,
-    };
-    Record {
-        view_box: Some([0., 0., 100., 100.]),
-        align: Align::Fit(1, 1),
-        slice: true,
-        label: Some("A🙂é".into()),
-        nodes: vec![
-            Node {
-                parent: None,
-                transform: None,
-                opacity: 1.,
-                shape: None,
-            },
-            Node {
-                parent: Some(0),
-                transform: Some([1., 0., 0., 1., 20., 50.]),
-                opacity: 0.25,
-                shape: Some(shape),
-            },
-        ],
-        rows: vec![Row {
-            site: i,
-            what: Dynamic::Fill,
-        }],
-    }
-}
+include!("fixture.rs");
 fn wire_cases() {
     let swift = std::fs::read("apple/vectors/swift/VectorRecord.swift").unwrap();
     assert!(ffi::vector_swift_guards(&swift).unwrap());
     assert!(!ffi::vector_swift_guards(b"invalidParent").unwrap());
-    let errors = [
-        "",
-        "stroke-dasharray entry must be finite and non-negative",
-        "stroke-dasharray period must be finite",
-        "stroke-dasharray period is below minimum 0.25 user units",
-        "stroke-dasharray exceeds maximum 1,000 computed dashes",
-        "vector wire exceeds 64 KiB budget",
-        "truncated",
-        "non-finite float",
-        "coordinate out of [-1e5, 1e5] range",
-        "unknown alignment",
-        "node count exceeds 256 limit",
-        "invalid utf8 label",
-        "paint row index out of range",
-        "unknown paint tag",
-        "parent must precede child",
-        "parent must be a group",
-        "group nesting exceeds depth 8",
-        "stroke width exceeds 64 limit",
-        "miter limit out of [1, 10]",
-        "total segments exceed 2,048 limit",
-        "unknown path verb",
-        "unknown node kind",
-        "trailing bytes",
-    ];
+    let errors = ERRORS;
     let mut seed = 42u32;
     let mut ok = 0;
     let mut buf = vec![0u32; 131072];
@@ -158,4 +73,28 @@ fn wire_cases() {
         }
     }
     println!("20000 wire cases, {ok} canonical reencodings, Swift guards");
+}
+fn workload() -> Vec<u8> {
+    encode(&fixture(0))
+}
+fn reference(b: &[u8]) -> bool {
+    validate_runtime_wire(b).is_ok()
+}
+fn candidate(b: &[u8]) -> bool {
+    ffi::vector_validate_runtime_wire(b).unwrap() == 0
+}
+fn bench(mode: &str) {
+    use std::{hint::black_box, time::Instant};
+    let bytes = workload();
+    let start = Instant::now();
+    let mut ok = 0;
+    for _ in 0..100000 {
+        ok += if mode == "rust" {
+            reference(black_box(&bytes))
+        } else {
+            candidate(black_box(&bytes))
+        } as usize;
+    }
+    assert_eq!(ok, 100000);
+    println!("{mode} 100000 calls {} ns", start.elapsed().as_nanos());
 }

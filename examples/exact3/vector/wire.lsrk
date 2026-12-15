@@ -1,9 +1,5 @@
 // An encoder cursor reads the record tape and counts bytes even on a
 // short destination. Status 23 returns the required capacity for retry.
-record vector_Writer:
-	pos: u32
-	size: u64
-	err: u32
 
 fn vector_word(r: Slice[u32],edit w: vector_Writer) -> u32:
 	if w.pos>=r.len:

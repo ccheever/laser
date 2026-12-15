@@ -1,0 +1,3 @@
+fn canvas_replay_scan(s,want: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return canvas_draws_text(s)==(want[0]!=0)

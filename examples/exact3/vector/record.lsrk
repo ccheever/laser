@@ -26,10 +26,6 @@ const vector_RUNTIME_MAX_COORD: f32=100000.0
 const vector_RUNTIME_MAX_STROKE_WIDTH: f32=64.0
 const vector_RUNTIME_MAX_MITER_LIMIT: f32=10.0
 
-record vector_Cursor:
-	pos: u32
-	err: u32
-	used: u32
 
 fn vector_get(s: Slice[u8],edit c: vector_Cursor,n: u32) -> u32:
 	if c.err!=0: return 0
