@@ -2,3 +2,4 @@ file	line	was	became	equivalence
 wide.lsrk	80	rounded==0.0	false	In the upward branch rounded is strictly below x. If rounded is zero, x is positive, so the rounded bits are +0. The next raw+1 returns the same 1.
 wide.lsrk	81	<	<=	The preceding equality branch already returns for both signed zeros. Unordered values cannot pass the outer rounded<x comparison.
 pair.lsrk	5	c.kind==3	true	Only triangles read moved.r. Other tags read p, q or the box axes, and this temporary is never serialized. A triangle writes r in either version.
+near.lsrk	80	d!=0.0	true	With parallel motion the quotient is infinite or NaN. Neither is strictly inside (0,1), so both programs skip the cut. Now explicit in co_cut.
