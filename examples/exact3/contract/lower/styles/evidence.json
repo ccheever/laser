@@ -221,7 +221,8 @@
       "laser verify styles.lsrk --lean",
       "laser test suite.lsrk",
       "laser build portable.lsrk --target=wasm32 --release --lean -o suite.wasm --wasm-export laser_test_cl_styles_* (each test)",
-      "node oracle/wasm.js 302"
+      "node oracle/wasm.js 302",
+      "laser test mutant.lsrk (computed and possibilities seeds from oracle/mutations.py)"
     ],
     "approved": 1439,
     "residual": 930,
@@ -254,6 +255,7 @@
       "long": 16,
       "trim": 40,
       "axes": 9
-    }
+    },
+    "mutations_refused": 13
   }
 }

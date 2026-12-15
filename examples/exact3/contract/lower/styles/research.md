@@ -163,3 +163,9 @@ call chains, a recursive function, shadowing, interpolations, the 63, 64
 and 65 spelling boundary and products of independent branches. On the
 first bad-input probe, the checker reported LSR0105 for a read-only
 stack view. The probe now lends a bounded mutable view with take_mut.
+
+All 13 new computed-list seeds were refused by laser test. Both default
+Rust suites invoked computed_list, sides and sides_literal through the
+116-file library. The adapter now requires all three markers in each
+suite. The trailing tab on an accepted vector denotes the empty fifth
+field. It is included in the vector digest.
