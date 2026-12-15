@@ -1,0 +1,47 @@
+rust_path,rust_lines,status,k_paths,evidence,notes
+scene/build.rs,1161,untouched,,,Rust only
+scene/codegen_exgl.rs,995,untouched,,,Rust only
+scene/codegen_kotlin.rs,338,untouched,,,Rust only
+scene/codegen_layout.rs,127,untouched,,,Rust only
+scene/codegen_motion.rs,860,untouched,,,Rust only
+scene/codegen_shadow.rs,410,untouched,,,Rust only
+scene/native_build.rs,88,untouched,,,Rust only
+scene/src/apply_bench_tests.rs,121,untouched,,,Rust only
+scene/src/apply_growth_tests.rs,498,untouched,,,Rust only
+scene/src/apply_refusal_tests.rs,1060,untouched,,,Rust only
+scene/src/apply_tests.rs,748,untouched,,,Rust only
+scene/src/apply_work_tests.rs,129,untouched,,,Rust only
+scene/src/authored_inert_work.rs,60,untouched,,,Rust only
+scene/src/entry_index.rs,317,untouched,,,Rust only
+scene/src/headers.rs,15,untouched,,,Rust only
+scene/src/images.rs,86,untouched,,,Rust only
+scene/src/lib.rs,164,untouched,,,Rust only
+scene/src/pixel_grid.rs,131,partial,pixel_grid.lsrk,oracle/grid.rs,Grid math invalidation and restoration in K. Rust retains sparse snapshot slot ownership
+scene/src/pixel_grid_tests.rs,112,complete,pixel_grid_tests.lsrk,laser test,All three cases on K slot trees
+scene/src/presented_stack.rs,133,untouched,,,Rust only
+scene/src/producer.rs,411,untouched,,,Rust only
+scene/src/read.rs,781,untouched,,,Rust only
+scene/src/record_layout.rs,18,untouched,,,Rust only
+scene/src/reorder_payload.rs,192,complete,reorder_payload.lsrk,oracle/reorder.rs,Staged UTF-8 tuple parser and inline test
+scene/src/revision.rs,187,partial,revision.lsrk,oracle/main.rs,Mask key and order only. Rust retains table packing traits and presentation
+scene/src/row_pairs.rs,736,untouched,,,Rust only
+scene/src/row_pairs_tests.rs,467,untouched,,,Rust only
+scene/src/sides.rs,341,untouched,,,Rust only
+scene/src/snapshot.rs,1162,untouched,,,Rust only
+scene/src/snapshot_reference_tests.rs,149,untouched,,,Rust only
+scene/src/symbol.rs,42,untouched,,,Rust only
+scene/src/tests.rs,702,untouched,,,Rust only
+scene/src/text.rs,47,untouched,,,Rust only
+scene/src/walk_stub.rs,34,untouched,,,Rust only
+scene/tests/apply.rs,303,untouched,,,Rust only
+scene/tests/cfg_matrix.rs,149,untouched,,,Rust only
+scene/tests/exgl_wire.rs,424,untouched,,,Rust only
+scene/tests/kotlin_layout.rs,35,untouched,,,Rust only
+scene/tests/kotlin_layout/compiler.rs,131,untouched,,,Rust only
+scene/tests/kotlin_layout/drift.rs,305,untouched,,,Rust only
+scene/tests/kotlin_layout/jvm.rs,386,untouched,,,Rust only
+scene/tests/kotlin_layout/review.rs,98,untouched,,,Rust only
+scene/tests/kotlin_layout/tiers.rs,81,untouched,,,Rust only
+scene/tests/tier.rs,267,untouched,,,Rust only
+scene/tests/unbound_tabs.rs,38,untouched,,,Rust only
+scene/vector_build.rs,54,untouched,,,Rust only

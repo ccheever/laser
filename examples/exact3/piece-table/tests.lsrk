@@ -1,0 +1,14 @@
+pub fn test_pt_java() -> bool:
+	facets no_gc, fuel
+	if pt_lines(file: b"shell/java/Activity.java", text: b"class Activity {\n}\n")!=2: return false
+	if not pt_counted(b"shell/java/Activity.java"): return false
+	if pt_counted(b"shell/tests/jvm/Activity.java"): return false
+	return not pt_counted(b"shell/java/tests/Activity.java")
+
+pub fn test_pt_strings() -> bool:
+	facets no_gc, fuel
+	return pt_lines(file: b"p/src/lib.rs", text: b"/* nested /* block */\n */ fn first() {} // trailing comment\nconst RAW: &str = r##\"first\n/*\n\"# inside\n\"##;\nconst COOKED: &str = \"an escaped quote: \\\"\n// string data\n\";\nconst QUOTE: char = '\\\"'; // trailing comment\n// whole comment\n\nfn last() {}\n")==10
+
+pub fn test_pt_adjacent() -> bool:
+	facets no_gc, fuel
+	return pt_lines(file: b"p/src/lib.rs", text: b"macro_rules! accept { ($($tokens:tt)*) => {} }\naccept!('a'\"' /*\ninside\");\naccept!(r#r\"a\\\"\n/*\nclosing\");\nfn later() {}\n")==7

@@ -1,0 +1,366 @@
+# exact-canvas in Laser K
+
+## Interface plan at fa6a2bcc
+
+This table maps the intended surface. [Coverage](coverage.csv) tracks which parts actually run.
+K borrows input slices for one call. The named owner controls mutation, logical
+length, capacity checks, publication and release. A failed capacity check leaves
+the unpublished suffix invalid. Discard scratch on traps. Indices are u32 and
+byte totals are u64. Strings cross as validated UTF-8. Fields and variants keep
+their source names or occupy ordered slots with those meanings. Reexports
+refer to the defining row. Rust under oracle is test scaffolding only.
+
+The host supplies text metrics, image answers and environment values.
+The recorder retains successful calls before an exception. Handles must
+refer to the issuing session. List checking preserves IDs registered before
+failure. The color module alias and Rgba refer to the local canvas_color
+boundary for exact-motion CSS and exact-color values. DomException and
+DrawError render into caller bytes. From conversions select the error tag.
+Images methods operate on the image table, TextEngine.measure on a run.
+
+
+### src/context/image.rs
+
+| Rust | Planned K | State owner |
+|---|---|---|
+| `Images` | `canvas_images_Images` | image table, pixel buffer or recorder |
+| `Images::size` | `canvas_images_size` | image table, pixel buffer or recorder |
+| Images::take_requests, pending, answer, broken, release | canvas_images_take_requests, pending, answer, broken, release | image table |
+| `ImageSlot` | `canvas_ImageSlot` | image table, pixel buffer or recorder |
+| `images_in` | `canvas_images_in` | image table, pixel buffer or recorder |
+| `ImageTable` | `canvas_ImageTable` | image table, pixel buffer or recorder |
+| `ColorSpace` | `canvas_ColorSpace` | image table, pixel buffer or recorder |
+| `ImageData` | `canvas_ImageData` | image table, pixel buffer or recorder |
+| `ImageData::new_with_sw` | `canvas_imagedata_new_with_sw` | image table, pixel buffer or recorder |
+| `ImageData::new_with_u8_clamped_array_and_sh` | `canvas_imagedata_new_with_u8_clamped_array_and_sh` | image table, pixel buffer or recorder |
+| `ImageData::with_color_space` | `canvas_imagedata_with_color_space` | image table, pixel buffer or recorder |
+| `CanvasPattern` | `canvas_CanvasPattern` | image table, pixel buffer or recorder |
+| `CanvasPattern::set_transform` | `canvas_canvaspattern_set_transform` | image table, pixel buffer or recorder |
+| `Context2d::draw_image_with_image_handle` | `canvas_context2d_draw_image_with_image_handle` | image table, pixel buffer or recorder |
+| `Context2d::draw_image_with_image_handle_and_dw_and_dh` | `canvas_context2d_draw_image_with_image_handle_and_dw_and_dh` | image table, pixel buffer or recorder |
+| `Context2d::draw_image_with_image_handle_and_sw_and_sh_and_dx_and_dy_and_dw_and_dh` | `canvas_context2d_draw_image_with_image_handle_and_sw_and_sh_and_dx_and_dy_and_dw_and_dh` | image table, pixel buffer or recorder |
+| `Context2d::create_pattern_with_image_handle` | `canvas_context2d_create_pattern_with_image_handle` | image table, pixel buffer or recorder |
+| `Context2d::set_fill_style_canvas_pattern` | `canvas_context2d_set_fill_style_canvas_pattern` | image table, pixel buffer or recorder |
+| `Context2d::set_stroke_style_canvas_pattern` | `canvas_context2d_set_stroke_style_canvas_pattern` | image table, pixel buffer or recorder |
+| `Context2d::create_image_data_with_sw_and_sh` | `canvas_context2d_create_image_data_with_sw_and_sh` | image table, pixel buffer or recorder |
+| `Context2d::create_image_data_with_imagedata` | `canvas_context2d_create_image_data_with_imagedata` | image table, pixel buffer or recorder |
+| `Context2d::color_space` | `canvas_context2d_color_space` | image table, pixel buffer or recorder |
+| `Context2d::put_image_data` | `canvas_context2d_put_image_data` | image table, pixel buffer or recorder |
+| `Context2d::put_image_data_with_dirty_x_and_dirty_y_and_dirty_width_and_dirty_height` | `canvas_context2d_put_image_data_with_dirty_x_and_dirty_y_and_dirty_width_and_dirty_height` | image table, pixel buffer or recorder |
+| ImageTable | inner | image table, pixel buffer or recorder |
+| ColorSpace | Srgb, DisplayP3 | image table, pixel buffer or recorder |
+| ImageData | width, height, data, color_space | image table, pixel buffer or recorder |
+| CanvasPattern | pub, pub | image table, pixel buffer or recorder |
+
+### src/context/text.rs
+
+| Rust | Planned K | State owner |
+|---|---|---|
+| `Context2d::set_font` | `canvas_context2d_set_font` | recorder text state |
+| `Context2d::font` | `canvas_context2d_font` | recorder text state |
+| `Context2d::font_value` | `canvas_context2d_font_value` | recorder text state |
+| `Context2d::set_text_align` | `canvas_context2d_set_text_align` | recorder text state |
+| `Context2d::text_align` | `canvas_context2d_text_align` | recorder text state |
+| `Context2d::set_text_baseline` | `canvas_context2d_set_text_baseline` | recorder text state |
+| `Context2d::text_baseline` | `canvas_context2d_text_baseline` | recorder text state |
+| `Context2d::set_direction` | `canvas_context2d_set_direction` | recorder text state |
+| `Context2d::direction` | `canvas_context2d_direction` | recorder text state |
+| `Context2d::set_font_kerning` | `canvas_context2d_set_font_kerning` | recorder text state |
+| `Context2d::font_kerning` | `canvas_context2d_font_kerning` | recorder text state |
+| `Context2d::set_text_rendering` | `canvas_context2d_set_text_rendering` | recorder text state |
+| `Context2d::text_rendering` | `canvas_context2d_text_rendering` | recorder text state |
+| `Context2d::set_font_variant_caps` | `canvas_context2d_set_font_variant_caps` | recorder text state |
+| `Context2d::font_variant_caps` | `canvas_context2d_font_variant_caps` | recorder text state |
+| `Context2d::set_font_stretch` | `canvas_context2d_set_font_stretch` | recorder text state |
+| `Context2d::font_stretch` | `canvas_context2d_font_stretch` | recorder text state |
+| `Context2d::set_letter_spacing` | `canvas_context2d_set_letter_spacing` | recorder text state |
+| `Context2d::letter_spacing` | `canvas_context2d_letter_spacing` | recorder text state |
+| `Context2d::set_word_spacing` | `canvas_context2d_set_word_spacing` | recorder text state |
+| `Context2d::word_spacing` | `canvas_context2d_word_spacing` | recorder text state |
+| `Context2d::fill_text` | `canvas_context2d_fill_text` | recorder text state |
+| `Context2d::fill_text_with_max_width` | `canvas_context2d_fill_text_with_max_width` | recorder text state |
+| `Context2d::stroke_text` | `canvas_context2d_stroke_text` | recorder text state |
+| `Context2d::stroke_text_with_max_width` | `canvas_context2d_stroke_text_with_max_width` | recorder text state |
+| `Context2d::measure_text` | `canvas_context2d_measure_text` | recorder text state |
+
+### src/context.rs
+
+| Rust | Planned K | State owner |
+|---|---|---|
+| `DomException` | `canvas_DomException` | recorder session, shared object IDs and saved states |
+| `CanvasWindingRule` | `canvas_CanvasWindingRule` | recorder session, shared object IDs and saved states |
+| `Style` | `canvas_Style` | recorder session, shared object IDs and saved states |
+| `Env` | `canvas_Env` | recorder session, shared object IDs and saved states |
+| `DomMatrix` | `canvas_DomMatrix` | recorder session, shared object IDs and saved states |
+| `CanvasGradient` | `canvas_CanvasGradient` | recorder session, shared object IDs and saved states |
+| `CanvasGradient::add_color_stop` | `canvas_canvasgradient_add_color_stop` | recorder session, shared object IDs and saved states |
+| `CanvasGradient::add_color_stop_f64` | `canvas_canvasgradient_add_color_stop_f64` | recorder session, shared object IDs and saved states |
+| `Context2d` | `canvas_Context2d` | recorder session, shared object IDs and saved states |
+| `Context2d::new` | `canvas_context2d_new` | recorder session, shared object IDs and saved states |
+| `Context2d::set_env` | `canvas_context2d_set_env` | recorder session, shared object IDs and saved states |
+| `Context2d::env` | `canvas_context2d_env` | recorder session, shared object IDs and saved states |
+| `Context2d::take_lists` | `canvas_context2d_take_lists` | recorder session, shared object IDs and saved states |
+| `Context2d::take_notes` | `canvas_context2d_take_notes` | recorder session, shared object IDs and saved states |
+| `Context2d::save` | `canvas_context2d_save` | recorder session, shared object IDs and saved states |
+| `Context2d::restore` | `canvas_context2d_restore` | recorder session, shared object IDs and saved states |
+| `Context2d::reset` | `canvas_context2d_reset` | recorder session, shared object IDs and saved states |
+| `Context2d::translate` | `canvas_context2d_translate` | recorder session, shared object IDs and saved states |
+| `Context2d::rotate` | `canvas_context2d_rotate` | recorder session, shared object IDs and saved states |
+| `Context2d::scale` | `canvas_context2d_scale` | recorder session, shared object IDs and saved states |
+| `Context2d::transform` | `canvas_context2d_transform` | recorder session, shared object IDs and saved states |
+| `Context2d::set_transform` | `canvas_context2d_set_transform` | recorder session, shared object IDs and saved states |
+| `Context2d::set_transform_with_dom_matrix_2d_init` | `canvas_context2d_set_transform_with_dom_matrix_2d_init` | recorder session, shared object IDs and saved states |
+| `Context2d::reset_transform` | `canvas_context2d_reset_transform` | recorder session, shared object IDs and saved states |
+| `Context2d::get_transform` | `canvas_context2d_get_transform` | recorder session, shared object IDs and saved states |
+| `Context2d::begin_path` | `canvas_context2d_begin_path` | recorder session, shared object IDs and saved states |
+| `Context2d::move_to` | `canvas_context2d_move_to` | recorder session, shared object IDs and saved states |
+| `Context2d::line_to` | `canvas_context2d_line_to` | recorder session, shared object IDs and saved states |
+| `Context2d::quadratic_curve_to` | `canvas_context2d_quadratic_curve_to` | recorder session, shared object IDs and saved states |
+| `Context2d::bezier_curve_to` | `canvas_context2d_bezier_curve_to` | recorder session, shared object IDs and saved states |
+| `Context2d::close_path` | `canvas_context2d_close_path` | recorder session, shared object IDs and saved states |
+| `Context2d::rect` | `canvas_context2d_rect` | recorder session, shared object IDs and saved states |
+| `Context2d::arc` | `canvas_context2d_arc` | recorder session, shared object IDs and saved states |
+| `Context2d::arc_with_anticlockwise` | `canvas_context2d_arc_with_anticlockwise` | recorder session, shared object IDs and saved states |
+| `Context2d::ellipse` | `canvas_context2d_ellipse` | recorder session, shared object IDs and saved states |
+| `Context2d::ellipse_with_anticlockwise` | `canvas_context2d_ellipse_with_anticlockwise` | recorder session, shared object IDs and saved states |
+| `Context2d::arc_to` | `canvas_context2d_arc_to` | recorder session, shared object IDs and saved states |
+| `Context2d::round_rect` | `canvas_context2d_round_rect` | recorder session, shared object IDs and saved states |
+| `Context2d::round_rect_with_f64` | `canvas_context2d_round_rect_with_f64` | recorder session, shared object IDs and saved states |
+| `Context2d::round_rect_with_radii` | `canvas_context2d_round_rect_with_radii` | recorder session, shared object IDs and saved states |
+| `Context2d::fill` | `canvas_context2d_fill` | recorder session, shared object IDs and saved states |
+| `Context2d::fill_with_canvas_winding_rule` | `canvas_context2d_fill_with_canvas_winding_rule` | recorder session, shared object IDs and saved states |
+| `Context2d::stroke` | `canvas_context2d_stroke` | recorder session, shared object IDs and saved states |
+| `Context2d::clip` | `canvas_context2d_clip` | recorder session, shared object IDs and saved states |
+| `Context2d::clip_with_canvas_winding_rule` | `canvas_context2d_clip_with_canvas_winding_rule` | recorder session, shared object IDs and saved states |
+| `Context2d::fill_rect` | `canvas_context2d_fill_rect` | recorder session, shared object IDs and saved states |
+| `Context2d::stroke_rect` | `canvas_context2d_stroke_rect` | recorder session, shared object IDs and saved states |
+| `Context2d::clear_rect` | `canvas_context2d_clear_rect` | recorder session, shared object IDs and saved states |
+| `Context2d::set_line_width` | `canvas_context2d_set_line_width` | recorder session, shared object IDs and saved states |
+| `Context2d::line_width` | `canvas_context2d_line_width` | recorder session, shared object IDs and saved states |
+| `Context2d::set_line_cap` | `canvas_context2d_set_line_cap` | recorder session, shared object IDs and saved states |
+| `Context2d::line_cap` | `canvas_context2d_line_cap` | recorder session, shared object IDs and saved states |
+| `Context2d::set_line_join` | `canvas_context2d_set_line_join` | recorder session, shared object IDs and saved states |
+| `Context2d::line_join` | `canvas_context2d_line_join` | recorder session, shared object IDs and saved states |
+| `Context2d::set_miter_limit` | `canvas_context2d_set_miter_limit` | recorder session, shared object IDs and saved states |
+| `Context2d::miter_limit` | `canvas_context2d_miter_limit` | recorder session, shared object IDs and saved states |
+| `Context2d::set_line_dash` | `canvas_context2d_set_line_dash` | recorder session, shared object IDs and saved states |
+| `Context2d::get_line_dash` | `canvas_context2d_get_line_dash` | recorder session, shared object IDs and saved states |
+| `Context2d::set_line_dash_offset` | `canvas_context2d_set_line_dash_offset` | recorder session, shared object IDs and saved states |
+| `Context2d::line_dash_offset` | `canvas_context2d_line_dash_offset` | recorder session, shared object IDs and saved states |
+| `Context2d::set_fill_style_str` | `canvas_context2d_set_fill_style_str` | recorder session, shared object IDs and saved states |
+| `Context2d::set_fill_style_canvas_gradient` | `canvas_context2d_set_fill_style_canvas_gradient` | recorder session, shared object IDs and saved states |
+| `Context2d::fill_style` | `canvas_context2d_fill_style` | recorder session, shared object IDs and saved states |
+| `Context2d::set_stroke_style_str` | `canvas_context2d_set_stroke_style_str` | recorder session, shared object IDs and saved states |
+| `Context2d::set_stroke_style_canvas_gradient` | `canvas_context2d_set_stroke_style_canvas_gradient` | recorder session, shared object IDs and saved states |
+| `Context2d::stroke_style` | `canvas_context2d_stroke_style` | recorder session, shared object IDs and saved states |
+| `Context2d::create_linear_gradient` | `canvas_context2d_create_linear_gradient` | recorder session, shared object IDs and saved states |
+| `Context2d::create_radial_gradient` | `canvas_context2d_create_radial_gradient` | recorder session, shared object IDs and saved states |
+| `Context2d::create_conic_gradient` | `canvas_context2d_create_conic_gradient` | recorder session, shared object IDs and saved states |
+| `Context2d::set_global_alpha` | `canvas_context2d_set_global_alpha` | recorder session, shared object IDs and saved states |
+| `Context2d::global_alpha` | `canvas_context2d_global_alpha` | recorder session, shared object IDs and saved states |
+| `Context2d::set_global_composite_operation` | `canvas_context2d_set_global_composite_operation` | recorder session, shared object IDs and saved states |
+| `Context2d::global_composite_operation` | `canvas_context2d_global_composite_operation` | recorder session, shared object IDs and saved states |
+| `Context2d::set_shadow_color` | `canvas_context2d_set_shadow_color` | recorder session, shared object IDs and saved states |
+| `Context2d::shadow_color` | `canvas_context2d_shadow_color` | recorder session, shared object IDs and saved states |
+| `Context2d::set_shadow_blur` | `canvas_context2d_set_shadow_blur` | recorder session, shared object IDs and saved states |
+| `Context2d::shadow_blur` | `canvas_context2d_shadow_blur` | recorder session, shared object IDs and saved states |
+| `Context2d::set_shadow_offset_x` | `canvas_context2d_set_shadow_offset_x` | recorder session, shared object IDs and saved states |
+| `Context2d::shadow_offset_x` | `canvas_context2d_shadow_offset_x` | recorder session, shared object IDs and saved states |
+| `Context2d::set_shadow_offset_y` | `canvas_context2d_set_shadow_offset_y` | recorder session, shared object IDs and saved states |
+| `Context2d::shadow_offset_y` | `canvas_context2d_shadow_offset_y` | recorder session, shared object IDs and saved states |
+| `Context2d::set_image_smoothing_enabled` | `canvas_context2d_set_image_smoothing_enabled` | recorder session, shared object IDs and saved states |
+| `Context2d::image_smoothing_enabled` | `canvas_context2d_image_smoothing_enabled` | recorder session, shared object IDs and saved states |
+| `Context2d::set_image_smoothing_quality` | `canvas_context2d_set_image_smoothing_quality` | recorder session, shared object IDs and saved states |
+| `Context2d::image_smoothing_quality` | `canvas_context2d_image_smoothing_quality` | recorder session, shared object IDs and saved states |
+| DomException | name, message | recorder session, shared object IDs and saved states |
+| CanvasWindingRule | Nonzero, Evenodd | recorder session, shared object IDs and saved states |
+| Style | Color, Gradient, Pattern | recorder session, shared object IDs and saved states |
+| Env | canvas, text, images, current_color, rtl, p3 | recorder session, shared object IDs and saved states |
+| CanvasGradient | id, inner | recorder session, shared object IDs and saved states |
+| Context2d | pub | recorder session, shared object IDs and saved states |
+
+### src/font.rs
+
+| Rust | Planned K | State owner |
+|---|---|---|
+| `CAPS` | `canvas_CAPS` | font parser and run metrics |
+| `KERNING` | `canvas_KERNING` | font parser and run metrics |
+| `RENDERING` | `canvas_RENDERING` | font parser and run metrics |
+| `STRETCH` | `canvas_STRETCH` | font parser and run metrics |
+| `ALIGN` | `canvas_ALIGN` | font parser and run metrics |
+| `BASELINE` | `canvas_BASELINE` | font parser and run metrics |
+| `DIRECTION` | `canvas_DIRECTION` | font parser and run metrics |
+| `GENERIC` | `canvas_GENERIC` | font parser and run metrics |
+| `BASE_SIZE` | `canvas_BASE_SIZE` | font parser and run metrics |
+| `Font` | `canvas_Font` | font parser and run metrics |
+| `Font::serialize` | `canvas_font_serialize` | font parser and run metrics |
+| `Font::family_list` | `canvas_font_family_list` | font parser and run metrics |
+| `length_px` | `canvas_length_px` | font parser and run metrics |
+| `parse` | `canvas_parse` | font parser and run metrics |
+| `TextRun` | `canvas_TextRun` | font parser and run metrics |
+| `RawMetrics` | `canvas_RawMetrics` | font parser and run metrics |
+| `RawMetrics::to_array` | `canvas_rawmetrics_to_array` | font parser and run metrics |
+| `RawMetrics::from_slice` | `canvas_rawmetrics_from_slice` | font parser and run metrics |
+| `TextEngine` | `canvas_textengine_TextEngine` | font parser and run metrics |
+| `TextEngine::measure` | `canvas_textengine_measure` | font parser and run metrics |
+| `Estimate` | `canvas_Estimate` | font parser and run metrics |
+| `TextMetrics` | `canvas_TextMetrics` | font parser and run metrics |
+| `baseline_shift` | `canvas_baseline_shift` | font parser and run metrics |
+| `align_fraction` | `canvas_align_fraction` | font parser and run metrics |
+| `metrics` | `canvas_metrics` | font parser and run metrics |
+| `prepare` | `canvas_prepare` | font parser and run metrics |
+| Font | style, weight, stretch, caps, size, families | font parser and run metrics |
+| TextRun | font, text, rtl, letter_spacing, word_spacing, kerning | font parser and run metrics |
+| RawMetrics | width, left, right, ascent, descent, font_ascent, font_descent, em_ascent, em_descent, hanging, ideographic | font parser and run metrics |
+| TextMetrics | width, actual_bounding_box_left, actual_bounding_box_right, font_bounding_box_ascent, font_bounding_box_descent, actual_bounding_box_ascent, actual_bounding_box_descent, em_height_ascent, em_height_descent, hanging_baseline, alphabetic_baseline, ideographic_baseline | font parser and run metrics |
+
+### src/geom.rs
+
+| Rust | Planned K | State owner |
+|---|---|---|
+| `Matrix` | `canvas_Matrix` | caller value or segment buffer |
+| `Matrix::IDENTITY` | `canvas_matrix_IDENTITY` | caller value or segment buffer |
+| `Matrix::new` | `canvas_matrix_new` | caller value or segment buffer |
+| `Matrix::then` | `canvas_matrix_then` | caller value or segment buffer |
+| `Matrix::apply` | `canvas_matrix_apply` | caller value or segment buffer |
+| `Matrix::det` | `canvas_matrix_det` | caller value or segment buffer |
+| `Matrix::invertible` | `canvas_matrix_invertible` | caller value or segment buffer |
+| `Matrix::invert` | `canvas_matrix_invert` | caller value or segment buffer |
+| `Matrix::operands` | `canvas_matrix_operands` | caller value or segment buffer |
+| `Seg` | `canvas_Seg` | caller value or segment buffer |
+| `angles` | `canvas_angles` | caller value or segment buffer |
+| `ellipse` | `canvas_ellipse` | caller value or segment buffer |
+| `arc_to` | `canvas_arc_to` | caller value or segment buffer |
+| `Radius` | `canvas_Radius` | caller value or segment buffer |
+| `round_rect` | `canvas_round_rect` | caller value or segment buffer |
+| Matrix | a, b, c, d, e, f | caller value or segment buffer |
+| Seg | Line, Cubic | caller value or segment buffer |
+| Radius | x, y | caller value or segment buffer |
+
+### src/lib.rs
+
+| Rust | Planned K | State owner |
+|---|---|---|
+| `context` | `canvas_context` | caller frame and error values |
+| `font` | `canvas_font` | caller frame and error values |
+| `geom` | `canvas_geom` | caller frame and error values |
+| `list` | `canvas_list` | caller frame and error values |
+| `path2d` | `canvas_path2d` | caller frame and error values |
+| `seam` | `canvas_seam` | caller frame and error values |
+| `COMPOSITE` | `canvas_COMPOSITE` | caller frame and error values |
+| `composite_clips_extent` | `canvas_composite_clips_extent` | caller frame and error values |
+| `Causes` | `canvas_Causes` | caller frame and error values |
+| `Causes::MOUNT` | `canvas_causes_MOUNT` | caller frame and error values |
+| `Causes::ARGS` | `canvas_causes_ARGS` | caller frame and error values |
+| `Causes::SIZE` | `canvas_causes_SIZE` | caller frame and error values |
+| `Causes::FRAME` | `canvas_causes_FRAME` | caller frame and error values |
+| `Causes::IMAGE` | `canvas_causes_IMAGE` | caller frame and error values |
+| `Causes::FONT` | `canvas_causes_FONT` | caller frame and error values |
+| `Causes::STYLE` | `canvas_causes_STYLE` | caller frame and error values |
+| `Causes::has` | `canvas_causes_has` | caller frame and error values |
+| `Causes::with` | `canvas_causes_with` | caller frame and error values |
+| `Causes::is_empty` | `canvas_causes_is_empty` | caller frame and error values |
+| `Causes::primary` | `canvas_causes_primary` | caller frame and error values |
+| `Causes::names` | `canvas_causes_names` | caller frame and error values |
+| `Frame` | `canvas_Frame` | caller frame and error values |
+| `DrawError` | `canvas_DrawError` | caller frame and error values |
+| Frame | time, mounted, cause, width, height, pixel_width, pixel_height, scale | caller frame and error values |
+| DrawError | Dom, Message | caller frame and error values |
+
+### src/list.rs
+
+| Rust | Planned K | State owner |
+|---|---|---|
+| `MAGIC` | `canvas_MAGIC` | list writer or borrowing reader |
+| `VERSION` | `canvas_VERSION` | list writer or borrowing reader |
+| `HEADER` | `canvas_HEADER` | list writer or borrowing reader |
+| `SEAL_BYTES` | `canvas_SEAL_BYTES` | list writer or borrowing reader |
+| `Op` | `canvas_Op` | list writer or borrowing reader |
+| `from_code` | `canvas_from_code` | list writer or borrowing reader |
+| `arity` | `canvas_arity` | list writer or borrowing reader |
+| `name` | `canvas_name` | list writer or borrowing reader |
+| `text_operands` | `canvas_text_operands` | list writer or borrowing reader |
+| `text_at` | `canvas_text_at` | list writer or borrowing reader |
+| `Writer` | `canvas_Writer` | list writer or borrowing reader |
+| `Writer::new` | `canvas_writer_new` | list writer or borrowing reader |
+| `Writer::with_capacity` | `canvas_writer_with_capacity` | list writer or borrowing reader |
+| `Writer::op` | `canvas_writer_op` | list writer or borrowing reader |
+| `Writer::ops` | `canvas_writer_ops` | list writer or borrowing reader |
+| `Writer::len` | `canvas_writer_len` | list writer or borrowing reader |
+| `Writer::is_empty` | `canvas_writer_is_empty` | list writer or borrowing reader |
+| `Writer::finish` | `canvas_writer_finish` | list writer or borrowing reader |
+| `Record` | `canvas_Record` | list writer or borrowing reader |
+| `Record::at` | `canvas_record_at` | list writer or borrowing reader |
+| `Record::len` | `canvas_record_len` | list writer or borrowing reader |
+| `Record::is_empty` | `canvas_record_is_empty` | list writer or borrowing reader |
+| `Record::operands` | `canvas_record_operands` | list writer or borrowing reader |
+| `Malformed` | `canvas_Malformed` | list writer or borrowing reader |
+| `records` | `canvas_records` | list writer or borrowing reader |
+| `draws_text` | `canvas_draws_text` | list writer or borrowing reader |
+| `check` | `canvas_check` | list writer or borrowing reader |
+| `describe` | `canvas_describe` | list writer or borrowing reader |
+| Writer | bytes, ops | list writer or borrowing reader |
+| Record | op, raw | list writer or borrowing reader |
+| Op variants | Save, Restore, Reset, SetTransform, FillColor, FillGradient, StrokeColor, StrokeGradient, LineWidth, LineCap, LineJoin, MiterLimit, LineDash, LineDashOffset, GlobalAlpha, Composite, ShadowColor, ShadowBlur, ShadowOffset, ImageSmoothing, LinearGradient, RadialGradient, ColorStop, ConicGradient, Pattern, PatternTransform, FillPattern, StrokePattern, BeginPath, MoveTo, LineTo, QuadTo, CubicTo, ClosePath, AxisRectangle, Fill, Stroke, Clip, FillRect, StrokeRect, ClearRect, Font, FillText, StrokeText, Image, DrawImage, PutImageData, PathMoveTo, PathLineTo, PathQuadTo, PathCubicTo, PathClose, FillPath, StrokePath, ClipPath | immutable opcode table |
+
+### src/outline.rs
+
+| Rust | Planned K | State owner |
+|---|---|---|
+| `Outline::move_to` | `canvas_outline_move_to` | path owner |
+| `Outline::line_to` | `canvas_outline_line_to` | path owner |
+| `Outline::close` | `canvas_outline_close` | path owner |
+| `Outline::other` | `canvas_outline_other` | path owner |
+| `Outline::rect` | `canvas_outline_rect` | path owner |
+| `Outline::through` | `canvas_outline_through` | path owner |
+| `Outline::rectangle` | `canvas_outline_rectangle` | path owner |
+
+### src/path2d.rs
+
+| Rust | Planned K | State owner |
+|---|---|---|
+| `Path2d` | `canvas_Path2d` | path owner or recorder during replay |
+| `Path2d::new` | `canvas_path2d_new` | path owner or recorder during replay |
+| `Path2d::new_with_path_2d` | `canvas_path2d_new_with_path_2d` | path owner or recorder during replay |
+| `Path2d::new_with_path_string` | `canvas_path2d_new_with_path_string` | path owner or recorder during replay |
+| `Path2d::add_path` | `canvas_path2d_add_path` | path owner or recorder during replay |
+| `Path2d::add_path_with_transformation` | `canvas_path2d_add_path_with_transformation` | path owner or recorder during replay |
+| `Path2d::move_to` | `canvas_path2d_move_to` | path owner or recorder during replay |
+| `Path2d::line_to` | `canvas_path2d_line_to` | path owner or recorder during replay |
+| `Path2d::quadratic_curve_to` | `canvas_path2d_quadratic_curve_to` | path owner or recorder during replay |
+| `Path2d::bezier_curve_to` | `canvas_path2d_bezier_curve_to` | path owner or recorder during replay |
+| `Path2d::close_path` | `canvas_path2d_close_path` | path owner or recorder during replay |
+| `Path2d::rect` | `canvas_path2d_rect` | path owner or recorder during replay |
+| `Path2d::round_rect_with_radii` | `canvas_path2d_round_rect_with_radii` | path owner or recorder during replay |
+| `Path2d::arc_with_anticlockwise` | `canvas_path2d_arc_with_anticlockwise` | path owner or recorder during replay |
+| `Path2d::arc` | `canvas_path2d_arc` | path owner or recorder during replay |
+| `Path2d::ellipse_with_anticlockwise` | `canvas_path2d_ellipse_with_anticlockwise` | path owner or recorder during replay |
+| `Path2d::arc_to` | `canvas_path2d_arc_to` | path owner or recorder during replay |
+| `Context2d::fill_with_path_2d` | `canvas_context2d_fill_with_path_2d` | path owner or recorder during replay |
+| `Context2d::fill_with_path_2d_and_winding` | `canvas_context2d_fill_with_path_2d_and_winding` | path owner or recorder during replay |
+| `Context2d::stroke_with_path` | `canvas_context2d_stroke_with_path` | path owner or recorder during replay |
+| `Context2d::clip_with_path_2d` | `canvas_context2d_clip_with_path_2d` | path owner or recorder during replay |
+| `Context2d::clip_with_path_2d_and_winding` | `canvas_context2d_clip_with_path_2d_and_winding` | path owner or recorder during replay |
+| Path2d | data | path owner or recorder during replay |
+
+### src/seam.rs
+
+| Rust | Planned K | State owner |
+|---|---|---|
+| `SeamReply` | `canvas_SeamReply` | reply decoder and output spans |
+| `base64_decode` | `canvas_base64_decode` | reply decoder and output spans |
+| `reply` | `canvas_reply` | reply decoder and output spans |
+| SeamReply | lists, frame, error, notes | reply decoder and output spans |
+
+## Replay
+
+From this directory in the lane, after sourcing lane-env.sh, run
+
+```bash
+(cd "$LANE_ROOT/rust" && cargo build --locked --offline --release -p exact-canvas -p exact-vector)
+bash oracle/check.sh
+```
+
+The script joins K sources in filename order, runs native parity, verifies
+each target, executes the Wasm tests in Node and links the generated bindings
+with oracle/check.rs. The unmodified crate is the reference only.
