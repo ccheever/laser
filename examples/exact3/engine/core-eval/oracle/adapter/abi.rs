@@ -153,10 +153,14 @@ component Home
         Value::Number(1.)
     );
     for id in [31, 32] {
-        assert_eq!(
-            ce::run(&ce::lower(&[4, 33, id, 40]).unwrap(), &p, &mut host).unwrap(),
-            Value::Number(id as f64)
-        );
+        let mut steps = ce::lower(&[4, 33, id, 40]).unwrap();
+        for operand in [1, 1u64 << 32, u64::MAX] {
+            steps[1].operand = operand;
+            assert_eq!(
+                ce::run(&steps, &p, &mut host).unwrap(),
+                Value::Number(id as f64)
+            );
+        }
     }
     assert_eq!(
         ce::run(&ce::lower(&[33, 0, 40]).unwrap(), &p, &mut host).unwrap(),

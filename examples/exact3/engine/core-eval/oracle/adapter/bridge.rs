@@ -627,7 +627,7 @@ fn dispatch(
                 } else {
                     exact_plan::Stdlib::Measure
                 },
-                &args(operand() as usize),
+                &args(k::ce_roster(arg).unwrap() as usize),
                 pc,
             )?,
             134 => {
