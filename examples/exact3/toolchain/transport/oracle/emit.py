@@ -4,6 +4,13 @@ def lit(value):
 def flag(x):return str(x).lower()
 def check_case(row):
     kind,*args=row
+    if kind=='roots':
+        url,mac,explicit,env,status,probes,read,tag,reason,remedy=args
+        def presence(path):return 0 if path is None else 1 if not path else 2
+        path,object,fix=read or ('','',remedy or '')
+        if remedy:assert remedy==fix
+        variable=0 if tag==0 else 1 if explicit!=None else 2
+        return f'return xtc_roots_trial(url: {lit(url)},mac: {flag(mac)},path: {presence(explicit)},env: {presence(env)},probes: {probes},outcome: {status},tag: {tag},variable: {variable},file: {lit(path)},object: {lit(object)},remedy: {lit(fix)},reason: {lit(reason)})'
     if kind=='bundle':
         events,tag,text,detail=args
         assert len(text.encode())<330

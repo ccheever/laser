@@ -56,3 +56,13 @@ def extract(tree,work):
     i=fetch.index('    fn expired(')
     with (work/'bundle_reference.rs').open('a') as f:
         f.write('impl Deadline {\n'+fetch[i:fetch.index('    pub(crate) fn remaining(',i)]+'}\n')
+    cfg=body(http,'fn build_tls_config(')
+    cfg=cfg.replace('Result<ureq::tls::TlsConfig>','Result<Option<Vec<u8>>>')
+    cfg=cfg[:cfg.index('    #[cfg(')]+'''    let env_ca=if mac {
+        setting().map(|path|("SSL_CERT_FILE",path))
+    }else{None};
+'''+cfg[cfg.index('    let test_ca ='):]
+    cfg=cfg.replace('    deadline: Deadline,','    deadline: Deadline, mac: bool,')
+    cfg=cfg.replace('ureq::tls::RootCerts::Specific(Arc::new(certs))','Some(certs)').replace('ureq::tls::RootCerts::PlatformVerifier','None')
+    cfg=cfg[:cfg.index('    Ok(ureq::tls::TlsConfig::builder()')]+'    Ok(roots)\n}\n'
+    (work/'roots_reference.rs').write_text(limit+'\n'+body(http,'fn ca_refusal(')+cfg)

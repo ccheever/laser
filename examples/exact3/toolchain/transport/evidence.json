@@ -11,7 +11,7 @@
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "source_sha256": "028e22d57eb468cff1af7bf0e6279355bd026558ddd22091156ba784a92264b4",
+  "source_sha256": "e4e10dcd3ce50064075be6c66b5b2bd92b425cd03fc84ecc8ca1ee236edeb0f9",
   "rungs": {
     "1": {
       "commands": [
@@ -756,10 +756,65 @@
           "command": "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
           "exit": 0,
           "seed": 145
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+          "exit": 0,
+          "seed": 146
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+          "exit": 0,
+          "seed": 147
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+          "exit": 0,
+          "seed": 148
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+          "exit": 0,
+          "seed": 149
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+          "exit": 0,
+          "seed": 150
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+          "exit": 0,
+          "seed": 151
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+          "exit": 0,
+          "seed": 152
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+          "exit": 0,
+          "seed": 153
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+          "exit": 0,
+          "seed": 154
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+          "exit": 0,
+          "seed": 155
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+          "exit": 0,
+          "seed": 156
         }
       ],
-      "approved": 2445,
-      "residual": 1267
+      "approved": 2482,
+      "residual": 1272
     },
     "2": {
       "commands": [
@@ -790,97 +845,97 @@
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 472",
+          "expected": "transport assertion 544",
           "seed": 0
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 458",
+          "expected": "transport assertion 530",
           "seed": 1
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 338",
+          "expected": "transport assertion 410",
           "seed": 2
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 370",
+          "expected": "transport assertion 442",
           "seed": 3
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 293",
+          "expected": "transport assertion 365",
           "seed": 4
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 507",
+          "expected": "transport assertion 579",
           "seed": 5
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 370",
+          "expected": "transport assertion 442",
           "seed": 6
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 485",
+          "expected": "transport assertion 557",
           "seed": 7
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 503",
+          "expected": "transport assertion 575",
           "seed": 8
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 502",
+          "expected": "transport assertion 574",
           "seed": 9
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 501",
+          "expected": "transport assertion 573",
           "seed": 10
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 522",
+          "expected": "transport assertion 594",
           "seed": 11
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 478",
+          "expected": "transport assertion 550",
           "seed": 12
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 476",
+          "expected": "transport assertion 548",
           "seed": 13
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 546",
+          "expected": "transport assertion 618",
           "seed": 14
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 542",
+          "expected": "transport assertion 614",
           "seed": 15
         },
         {
@@ -892,37 +947,37 @@
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 551",
+          "expected": "transport assertion 623",
           "seed": 17
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 581",
+          "expected": "transport assertion 653",
           "seed": 18
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 593",
+          "expected": "transport assertion 665",
           "seed": 19
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 563",
+          "expected": "transport assertion 635",
           "seed": 20
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 539",
+          "expected": "transport assertion 611",
           "seed": 21
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 557",
+          "expected": "transport assertion 629",
           "seed": 22
         },
         {
@@ -940,19 +995,19 @@
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 559",
+          "expected": "transport assertion 631",
           "seed": 25
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 414",
+          "expected": "transport assertion 486",
           "seed": 26
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 416",
+          "expected": "transport assertion 488",
           "seed": 27
         },
         {
@@ -964,7 +1019,7 @@
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 417",
+          "expected": "transport assertion 489",
           "seed": 29
         },
         {
@@ -976,7 +1031,7 @@
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 444",
+          "expected": "transport assertion 516",
           "seed": 31
         },
         {
@@ -1000,175 +1055,175 @@
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 370",
+          "expected": "transport assertion 442",
           "seed": 35
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 370",
+          "expected": "transport assertion 442",
           "seed": 36
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 370",
+          "expected": "transport assertion 442",
           "seed": 37
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 382",
+          "expected": "transport assertion 454",
           "seed": 38
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 370",
+          "expected": "transport assertion 442",
           "seed": 39
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 370",
+          "expected": "transport assertion 442",
           "seed": 40
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 370",
+          "expected": "transport assertion 442",
           "seed": 41
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 370",
+          "expected": "transport assertion 442",
           "seed": 42
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 370",
+          "expected": "transport assertion 442",
           "seed": 43
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 370",
+          "expected": "transport assertion 442",
           "seed": 44
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 379",
+          "expected": "transport assertion 451",
           "seed": 45
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 293",
+          "expected": "transport assertion 365",
           "seed": 46
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 293",
+          "expected": "transport assertion 365",
           "seed": 47
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 293",
+          "expected": "transport assertion 365",
           "seed": 48
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 347",
+          "expected": "transport assertion 419",
           "seed": 49
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 313",
+          "expected": "transport assertion 385",
           "seed": 50
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 293",
+          "expected": "transport assertion 365",
           "seed": 51
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 354",
+          "expected": "transport assertion 426",
           "seed": 52
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 293",
+          "expected": "transport assertion 365",
           "seed": 53
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 304",
+          "expected": "transport assertion 376",
           "seed": 54
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 293",
+          "expected": "transport assertion 365",
           "seed": 55
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 336",
+          "expected": "transport assertion 408",
           "seed": 56
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 293",
+          "expected": "transport assertion 365",
           "seed": 57
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 339",
+          "expected": "transport assertion 411",
           "seed": 58
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 293",
+          "expected": "transport assertion 365",
           "seed": 59
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 328",
+          "expected": "transport assertion 400",
           "seed": 60
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 293",
+          "expected": "transport assertion 365",
           "seed": 61
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 276",
+          "expected": "transport assertion 348",
           "seed": 62
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 256",
+          "expected": "transport assertion 328",
           "seed": 63
         },
         {
@@ -1180,19 +1235,19 @@
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 259",
+          "expected": "transport assertion 331",
           "seed": 65
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 277",
+          "expected": "transport assertion 349",
           "seed": 66
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 276",
+          "expected": "transport assertion 348",
           "seed": 67
         },
         {
@@ -1246,175 +1301,175 @@
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 247",
+          "expected": "transport assertion 319",
           "seed": 76
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 254",
+          "expected": "transport assertion 326",
           "seed": 77
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 255",
+          "expected": "transport assertion 327",
           "seed": 78
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 222",
+          "expected": "transport assertion 294",
           "seed": 79
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 222",
+          "expected": "transport assertion 294",
           "seed": 80
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 222",
+          "expected": "transport assertion 294",
           "seed": 81
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 222",
+          "expected": "transport assertion 294",
           "seed": 82
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 222",
+          "expected": "transport assertion 294",
           "seed": 83
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 222",
+          "expected": "transport assertion 294",
           "seed": 84
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 236",
+          "expected": "transport assertion 308",
           "seed": 85
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 222",
+          "expected": "transport assertion 294",
           "seed": 86
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 222",
+          "expected": "transport assertion 294",
           "seed": 87
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 231",
+          "expected": "transport assertion 303",
           "seed": 88
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 233",
+          "expected": "transport assertion 305",
           "seed": 89
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 225",
+          "expected": "transport assertion 297",
           "seed": 90
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 226",
+          "expected": "transport assertion 298",
           "seed": 91
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 227",
+          "expected": "transport assertion 299",
           "seed": 92
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 228",
+          "expected": "transport assertion 300",
           "seed": 93
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 229",
+          "expected": "transport assertion 301",
           "seed": 94
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 174",
+          "expected": "transport assertion 246",
           "seed": 95
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 202",
+          "expected": "transport assertion 274",
           "seed": 96
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 200",
+          "expected": "transport assertion 272",
           "seed": 97
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 176",
+          "expected": "transport assertion 248",
           "seed": 98
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 192",
+          "expected": "transport assertion 264",
           "seed": 99
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 204",
+          "expected": "transport assertion 276",
           "seed": 100
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 192",
+          "expected": "transport assertion 264",
           "seed": 101
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 204",
+          "expected": "transport assertion 276",
           "seed": 102
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 210",
+          "expected": "transport assertion 282",
           "seed": 103
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 216",
+          "expected": "transport assertion 288",
           "seed": 104
         },
         {
@@ -1432,55 +1487,55 @@
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 119",
+          "expected": "transport assertion 191",
           "seed": 107
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 123",
+          "expected": "transport assertion 195",
           "seed": 108
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 125",
+          "expected": "transport assertion 197",
           "seed": 109
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 117",
+          "expected": "transport assertion 189",
           "seed": 110
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 128",
+          "expected": "transport assertion 200",
           "seed": 111
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 133",
+          "expected": "transport assertion 205",
           "seed": 112
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 131",
+          "expected": "transport assertion 203",
           "seed": 113
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 130",
+          "expected": "transport assertion 202",
           "seed": 114
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 133",
+          "expected": "transport assertion 205",
           "seed": 115
         },
         {
@@ -1582,31 +1637,31 @@
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 82",
+          "expected": "transport assertion 154",
           "seed": 132
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 81",
+          "expected": "transport assertion 153",
           "seed": 133
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 72",
+          "expected": "transport assertion 144",
           "seed": 134
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 85",
+          "expected": "transport assertion 157",
           "seed": 135
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 88",
+          "expected": "transport assertion 160",
           "seed": 136
         },
         {
@@ -1618,25 +1673,25 @@
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 91",
+          "expected": "transport assertion 163",
           "seed": 138
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 106",
+          "expected": "transport assertion 178",
           "seed": 139
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 94",
+          "expected": "transport assertion 166",
           "seed": 140
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 72",
+          "expected": "transport assertion 144",
           "seed": 141
         },
         {
@@ -1648,20 +1703,86 @@
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 71",
+          "expected": "transport assertion 143",
           "seed": 143
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 85",
+          "expected": "transport assertion 157",
           "seed": 144
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 83",
+          "expected": "transport assertion 155",
           "seed": 145
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "transport assertion 1",
+          "seed": 146
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "transport assertion 72",
+          "seed": 147
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "transport assertion 1",
+          "seed": 148
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "transport assertion 1",
+          "seed": 149
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "transport assertion 1",
+          "seed": 150
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "transport assertion 97",
+          "seed": 151
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "transport assertion 98",
+          "seed": 152
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "transport assertion 84",
+          "seed": 153
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "transport assertion 84",
+          "seed": 154
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "transport assertion 97",
+          "seed": 155
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "transport assertion 84",
+          "seed": 156
         }
       ],
       "generated": [
@@ -1726,13 +1847,13 @@
           "seed": 8390876182755700594
         }
       ],
-      "vectors": 609,
+      "vectors": 681,
       "private_tests": 1,
-      "sha256": "8aec724e1597707e1fed708ac2b3ebc8f326e27f1553fda10c617ae602ec3604",
-      "three_arm": 609,
-      "wasm32": 609,
-      "refused": 146,
-      "seeds_sha256": "5bfcee0eac84dfd30757819b660004b7d2de4c398a6e9702d250af888c1cc341"
+      "sha256": "645ea661323cf3563c15d80da386f071646a83fe38e543a13279894049809d5c",
+      "three_arm": 681,
+      "wasm32": 681,
+      "refused": 157,
+      "seeds_sha256": "9e9fb1e55383b73ff06c0136d5f2c4e8171f9e06ea47153f4d58d3de81778643"
     },
     "3": {
       "commands": [],

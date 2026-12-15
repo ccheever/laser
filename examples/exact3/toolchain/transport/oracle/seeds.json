@@ -22,7 +22,7 @@
  ["if n>limit: return xtc_http_done","if n>=limit: return xtc_http_done"],
  ["if job[5]>limit:","if job[5]>=limit:"],
  ["job[4]!=job[5]","job[4]==job[5]"],
- ["if reply[1]==2: return xtc_http_done","if reply[1]==1: return xtc_http_done"],
+ ["if reply[1]==2: return xtc_http_done(edit job:,tag: 8)","if reply[1]==1: return xtc_http_done(edit job:,tag: 8)"],
  ["if limit!=0xffffffffffffffff: room+=1","if limit!=0xffffffffffffffff: room+=0"],
  ["if room>8192: room=8192","if room>8192: room=8193"],
  ["if kind.len==4 and kind.eq_at","if kind.len==5 and kind.eq_at"],
@@ -144,5 +144,16 @@
  ["return xtc_bundle_close(edit job:,tag: 99)","return xtc_bundle_close(edit job:,tag: 0)"],
  ["b\"cannot open it (\"","b\"failed to open it (\""],
  ["b\"cannot read it (\"","b\"failed to read it (\""],
- ["b\"it is larger than 4194304 bytes\"","b\"it is larger than 4194303 bytes\""]
+ ["b\"it is larger than 4194304 bytes\"","b\"it is larger than 4194303 bytes\""],
+ ["if job[3]!=0: job[4]=1","if job[3]==0: job[4]=1"],
+ ["else if env!=0:","else if env==0:"],
+ ["if job[3]==1: return xtc_http_done(edit job:,tag: 2)","if job[3]==2: return xtc_http_done(edit job:,tag: 2)"],
+ ["url.len<8 or not url.eq_at","url.len<8 or url.eq_at"],
+ ["if mac: return xtc_http_request","if not mac: return xtc_http_request"],
+ ["if reply[1]==1: return xtc_http_done(edit job:,tag: 3)","if reply[1]==1: return xtc_http_done(edit job:,tag: 4)"],
+ ["if reply[1]==2: return xtc_http_done(edit job:,tag: 4)","if reply[1]==2: return xtc_http_done(edit job:,tag: 3)"],
+ ["b\"EXACT_TOOLCHAIN_CA_BUNDLE or CURL_CA_BUNDLE\"","b\"EXACT_TOOLCHAIN_CA_BUNDLE and CURL_CA_BUNDLE\""],
+ ["b\" is empty\"","b\" was empty\""],
+ ["b\": not read within the fetch deadline\"","b\": not read within the deadline\""],
+ ["b\" to a readable PEM file of at most 4194304 bytes, or unset it\"","b\" to a readable PEM file of at most 4194305 bytes, or unset it\""]
 ]

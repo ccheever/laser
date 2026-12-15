@@ -651,3 +651,20 @@ xtc_admit_step and xtc_release_read_reason remained unreached.
 The controls detected all 60 single omissions and a complete skip.
 The linked build approved 4,003 sites and retained 1,867. The CLI
 passed 166 tests and failed its same diagnostic fixture.
+
+## TLS root selection
+
+The 72 new cases cover both platform configurations and both URL
+schemes. An explicit path wins even if it is empty. On macOS, HTTPS
+still reads SSL_CERT_FILE first. A late read receives the selected
+variable's repair hint. An unrelated failure keeps the reader's own
+diagnostic. The reference extracts the pinned builder and records
+its environment and read operations, including the label and remedy.
+
+Three of six sampled changes survived by dropping parts of the
+output argument guard. New private tests reject invalid variable
+selectors, result tags and undersized length slices. All six changes
+failed on the rerun. The 681 fixed tests and private suite passed
+across the three K builds and Wasm. All 157 targeted changes and 76
+of 78 sampled changes failed. The same two equivalent edits remain.
+Lean approved 2,482 sites and retained 1,272 in transport.

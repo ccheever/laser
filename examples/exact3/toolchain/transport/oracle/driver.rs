@@ -872,3 +872,92 @@ pub(crate) fn bundle<R: Read>(
         }
     }
 }
+
+pub(crate) fn roots<T>(
+    url: &str,
+    label: &str,
+    explicit: Option<&std::path::Path>,
+    mac: bool,
+    mut env: impl FnMut() -> Option<std::path::PathBuf>,
+    mut read: impl FnMut(std::path::PathBuf, String, String) -> Result<T>,
+) -> Result<Option<T>> {
+    let presence = |p: Option<&std::path::Path>| match p {
+        None => 0,
+        Some(p) if p.as_os_str().is_empty() => 1,
+        Some(_) => 2u32,
+    };
+    let mut job = [0; 5];
+    let mut r = [0; 2];
+    let mut action = 0;
+    let mut setting = None;
+    let mut held: Option<Result<T>> = None;
+    loop {
+        let op = xtc::xtc_roots_step(
+            action,
+            presence(explicit),
+            url.as_bytes(),
+            mac,
+            &mut job,
+            &r,
+        )
+        .unwrap();
+        r[0] = job[1];
+        action = 1;
+        if op == 1 {
+            setting = env();
+            r[1] = presence(setting.as_deref()) as u64;
+            continue;
+        }
+        if op == 0 {
+            match job[2] {
+                0 => return Ok(None),
+                1 | 4 => return held.take().unwrap().map(Some),
+                2 | 3 => (),
+                _ => panic!("bad CA result"),
+            }
+        } else {
+            assert_eq!(op, 2);
+        }
+        let path = match job[4] {
+            1 => explicit.unwrap(),
+            2 => setting.as_deref().unwrap(),
+            _ => unreachable!(),
+        };
+        let display = path.as_os_str().to_string_lossy();
+        let mut sizes = [0; 2];
+        let mut object = vec![0; label.len() + display.len() + 128];
+        let mut remedy = vec![0; 128];
+        assert!(xtc::xtc_roots_text(
+            job[2],
+            job[4],
+            label.as_bytes(),
+            display.as_bytes(),
+            &mut object,
+            &mut remedy,
+            &mut sizes
+        )
+        .unwrap());
+        object.truncate(sizes[0] as usize);
+        remedy.truncate(sizes[1] as usize);
+        let text = String::from_utf8(object).unwrap();
+        let fix = String::from_utf8(remedy).unwrap();
+        if op == 0 {
+            return Err(Refusal {
+                code: if job[2] == 3 {
+                    "toolchain.origin-timeout"
+                } else {
+                    "toolchain.origin-tls"
+                },
+                reason: text,
+                remedy: Some(fix),
+            });
+        }
+        let result = read(path.to_owned(), text, fix);
+        r[1] = match &result {
+            Ok(_) => 0,
+            Err(e) if e.code == "toolchain.origin-timeout" => 1,
+            Err(_) => 2,
+        };
+        held = Some(result);
+    }
+}

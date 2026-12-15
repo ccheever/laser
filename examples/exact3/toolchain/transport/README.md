@@ -29,7 +29,7 @@ not accept a partial body.
 
 ## Evidence boundary
 
-609 fixed comparisons and a private protocol suite run in the native
+681 fixed comparisons and a private protocol suite run in the native
 optimized, native sanitizer, Pilot and Wasm builds. The generated check
 runs a million cases each for labels, URLs, timeout settings, two
 release hex decoders, commit names, HTTP response headers, release heads, commit records and PEM bundles. The
@@ -225,3 +225,23 @@ uses the Unix adapter. Native Windows reads remain untested.
 Each targeted change builds and runs the full Wasm replay in its
 own temporary directory. At most two workers run, bounded by
 CARGO_BUILD_JOBS. The report lists results in seed order.
+
+## Platform roots and explicit bundles
+
+Call xtc_roots_step with a validated URL, the macOS flag and a
+five-word job. Path states are 0 for absent, 1 for empty and 2 for
+present. Request 1 reads SSL_CERT_FILE and takes its path state as
+a completion. The explicit path takes priority, including an empty
+path. Word 4 selects either that path (1) or the environment (2).
+For request 2 give xtc_roots_text the selected path's display bytes
+and the object label. It returns the reader label and remedy. Issue
+the read through the worker deadline job. Reply with 0 for certificates,
+1 for a timeout or 2 for a retained error.
+
+Terminal tags 0 and 1 select the platform or a specific certificate
+set. Render an empty path (2) and a late read (3) through
+xtc_roots_text. Tag 4 keeps the original error. Cancellation drops any
+unpublished result. The standard library still presents the native
+path and ureq constructs its platform objects. The oracle replaces
+the environment and CA read with fixtures and checks lookup count,
+selected path, reader arguments, returned certificates and refusals.

@@ -69,7 +69,7 @@ pub fn test_xtc_transport_private() -> bool:
 	facets no_gc, fuel
 	for i in 1..<7:
 		if not xtc_bundle_cancel(target: i): return false
-	if not xtc_deadline_private() or not xtc_stage_guards(): return false
+	if not xtc_roots_private() or not xtc_deadline_private() or not xtc_stage_guards(): return false
 	if xtc_transport_policy(debug: true,located: true)!=7 or xtc_transport_policy(debug: false,located: true)!=4: return false
 	if xtc_transport_policy(debug: true,located: false)!=3 or xtc_transport_policy(debug: false,located: false)!=0: return false
 	for op in 1..<5:
@@ -520,3 +520,68 @@ fn xtc_bundle_cancel(target: u32) -> bool:
 		r[1]=0
 		if op==2 and (target==3 or target==4): r[1]=3
 	return false
+
+fn xtc_roots_words(tag, variable: u64, path, text, fix: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var a: FixedArray[u8, 192]=fixed_new()
+	var b: FixedArray[u8, 192]=fixed_new()
+	var n: FixedArray[u64, 2]=fixed_new()
+	a[text.len]=211
+	b[fix.len]=211
+	if not xtc_roots_text(tag:,variable:,label: b"label",path:,edit text: a.as_mut_slice().take_mut(text.len),edit fix: b.as_mut_slice().take_mut(fix.len),edit sizes: n.as_mut_slice()): return false
+	if not xtc_wire_check(actual: a.as_slice(),expected: text,length: n[0]): return false
+	return xtc_wire_check(actual: b.as_slice(),expected: fix,length: n[1])
+
+fn xtc_roots_trial(url: Slice[u8], mac: bool, path, env, probes, outcome: u32, tag, variable: u64, file, object, remedy, reason: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var j: FixedArray[u64, 5]=fixed_new()
+	var r: FixedArray[u64, 2]=fixed_new()
+	var op=xtc_roots_step(action: 0,path:,url:,mac:,edit job: j.as_mut_slice(),reply: r.as_slice())
+	if probes!=0:
+		if op!=1 or j[1]!=1: return false
+		r[0]=j[1]
+		r[1]=as_u64(env)
+		op=xtc_roots_step(action: 1,path:,url:,mac:,edit job: j.as_mut_slice(),reply: r.as_slice())
+	if object.len!=0:
+		if op!=2 or j[1]!=as_u64(probes+1) or j[4]!=variable: return false
+		if not xtc_roots_words(tag: 0,variable:,path: file,text: object,fix: remedy): return false
+		r[0]=j[1]
+		r[1]=as_u64(outcome)
+		op=xtc_roots_step(action: 1,path:,url:,mac:,edit job: j.as_mut_slice(),reply: r.as_slice())
+	if op!=0 or j[2]!=tag or j[4]!=variable: return false
+	if tag==2 or tag==3: return xtc_roots_words(tag:,variable:,path: file,text: reason,fix: remedy)
+	return true
+
+fn xtc_roots_private() -> bool:
+	facets no_gc, fuel
+	var j: FixedArray[u64, 5]=fixed_new()
+	var r: FixedArray[u64, 2]=fixed_new()
+	let url=b"https://h"
+	if xtc_roots_step(action: 0,path: 2,url:,mac: true,edit job: j.as_mut_slice().take_mut(4),reply: r.as_slice())!=255: return false
+	if xtc_roots_step(action: 0,path: 3,url:,mac: true,edit job: j.as_mut_slice(),reply: r.as_slice())!=255: return false
+	if xtc_roots_step(action: 0,path: 2,url:,mac: true,edit job: j.as_mut_slice(),reply: r.as_slice())!=1: return false
+	if xtc_roots_step(action: 0,path: 2,url:,mac: true,edit job: j.as_mut_slice(),reply: r.as_slice())!=255: return false
+	if xtc_roots_step(action: 1,path: 2,url:,mac: true,edit job: j.as_mut_slice(),reply: r.as_slice())!=255: return false
+	r[0]=1
+	r[1]=3
+	if xtc_roots_step(action: 1,path: 2,url:,mac: true,edit job: j.as_mut_slice(),reply: r.as_slice())!=255: return false
+	r[1]=0
+	if xtc_roots_step(action: 1,path: 2,url:,mac: true,edit job: j.as_mut_slice(),reply: r.as_slice())!=2: return false
+	if xtc_roots_step(action: 1,path: 2,url:,mac: true,edit job: j.as_mut_slice(),reply: r.as_slice())!=255: return false
+	if xtc_roots_step(action: 2,path: 2,url:,mac: true,edit job: j.as_mut_slice(),reply: r.as_slice())!=0 or j[2]!=99: return false
+	r[0]=2
+	if xtc_roots_step(action: 1,path: 2,url:,mac: true,edit job: j.as_mut_slice(),reply: r.as_slice())!=255: return false
+	var b: FixedArray[u8, 12]=fixed_new()
+	var a: FixedArray[u8, 128]=fixed_new()
+	var big: FixedArray[u8, 128]=fixed_new()
+	for i in 0..<3:
+		var variable: u64=0
+		var tag: u64=3
+		if i==1: variable=3
+		if i==2:
+			variable=2
+			tag=4
+		if xtc_roots_text(tag:,variable:,label: b"label",path: b"a",edit text: big.as_mut_slice(),edit fix: a.as_mut_slice(),edit sizes: r.as_mut_slice()): return false
+	if xtc_roots_text(tag: 3,variable: 2,label: b"",path: b"a",edit text: big.as_mut_slice(),edit fix: a.as_mut_slice(),edit sizes: r.as_mut_slice().take_mut(1)): return false
+	if xtc_roots_text(tag: 3,variable: 2,label: b"",path: b"a",edit text: b.as_mut_slice(),edit fix: a.as_mut_slice(),edit sizes: r.as_mut_slice()): return false
+	return r[0]>12 and r[1]>0

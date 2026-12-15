@@ -71,3 +71,9 @@ transport/bundle.lsrk	36	1	==	!=	refused	6	if state==2: return xtc_http_request(
 transport/bundle.lsrk	43	1	state==1	true	refused	6	if state==1: return xtc_bundle_close(edit job:,tag: 4)
 transport/bundle.lsrk	53	1	op==4	false	refused	6	if op==4: return xtc_bundle_read(edit job:)
 transport/bundle.lsrk	64	1	tag==5	false	refused	7	if tag==5: return xtc_wire_add(edit dst:,p:,s: detail)
+transport/roots.lsrk	19	1	>	>=	refused	7	if job[1]!=0 or path>2: return 255
+transport/roots.lsrk	25	1	op!=1 and op!=2	false	refused	6	if op!=1 and op!=2: return 255
+transport/roots.lsrk	41	1	or	and	refused	7	if sizes.len<2 or variable<1 or variable>2 or tag>3: return false
+transport/roots.lsrk	41	1	sizes.len<2 or variable<1 or variable>2 or tag>3	false	refused	7	if sizes.len<2 or variable<1 or variable>2 or tag>3: return false
+transport/roots.lsrk	41	1	or	and	refused	6	if sizes.len<2 or variable<1 or variable>2 or tag>3: return false
+transport/roots.lsrk	55	1	<=	<	refused	6	return sizes[0]<=as_u64(text.len) and sizes[1]<=as_u64(fix.len)

@@ -76,6 +76,22 @@ def install_transport(base,replace):
     a=s.index('    let named =',s.index('pub fn get_bounded_optional'))
     b=s.index('    let deadline =',a)
     s=s[:a]+s[b:]
+    a=s.index('fn build_tls_config(')
+    b=s.index('/// Validates an origin URL:',a)
+    s=s[:a]+s[b:]
+    a=s.index('    let tls = if url.starts_with(')
+    b=s.index('    let remaining = deadline.remaining(',a)
+    s=s[:a]+"""    let loaded=crate::xtc_transport::roots(url,path_label,dev_ca_bundle,cfg!(target_os="macos"),
+        ||std::env::var_os("SSL_CERT_FILE").map(PathBuf::from),|path,object,fix|{
+            let reader=object.clone();
+            deadline.run(&object,move ||read_ca_bundle(&path,&reader,&fix,deadline))
+        })?;
+    let roots=match loaded {
+        Some(certs)=>ureq::tls::RootCerts::Specific(Arc::new(certs)),
+        None=>ureq::tls::RootCerts::PlatformVerifier,
+    };
+    let tls=ureq::tls::TlsConfig::builder().root_certs(roots).build();
+"""+s[b:]
     a=s.index('    let status = response.status()')
     b=s.index('\n}',a)
     s=s[:a]+'''    let status=response.status().as_u16();

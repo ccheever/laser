@@ -7,6 +7,7 @@ mod archives;
 mod driver;
 mod errors;
 mod pem;
+mod roots;
 mod bundle;
 mod routes;
 #[allow(unused_imports, dead_code)]
@@ -90,6 +91,7 @@ fn response(status: u16, headers: &[Vec<u8>], body: &[u8], limit: u64, emit: boo
 }
 fn fixed() {
     pem::cases();
+    roots::cases();
     bundle::cases();
     errors::cases();
     routes::cases();
