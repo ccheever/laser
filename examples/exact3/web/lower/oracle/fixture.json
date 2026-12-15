@@ -1,0 +1,19 @@
+{
+  "commands": [
+    "rustc --edition=2021 -O --crate-type=rlib --crate-name lower_abi -L native=$TMPDIR -l static=weblower $TMPDIR/weblower.rs -o $TMPDIR/liblower_abi.rlib",
+    "/usr/bin/python3 -B $WEB/oracle/offline.py cargo test --offline --locked -p exact-static-web --test finite_values -- --ignored",
+    "/usr/bin/python3 -B $WEB/oracle/offline.py cargo test --offline --locked -p exact-static-web --test finite_values -- --ignored"
+  ],
+  "stock": {
+    "passed": 1,
+    "page_bytes": 7514
+  },
+  "finite": {
+    "passed": 1,
+    "page_bytes": 7514
+  },
+  "page_sha256": "a551d9d671f7677ad6cafca6b0c550d503ad54fe9f3b23dffd8ce36254e57528",
+  "rows": 9,
+  "choices": 3,
+  "unique": 8
+}

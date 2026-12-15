@@ -235,3 +235,34 @@ report hash and the compiler pin. A missing or changed report or input
 triggers a new sample. The two surviving comparisons for the renderer
 have the same equivalence arguments as before. Replaying the tests
 after appending the new cases at the end kept all 575 passes.
+
+## Final comparison on 335a4d45
+
+The complete web run again produced 1,033 passes, 51 failures and
+250 ignored, including the doc test. The routes dependent produced
+85 passes, six failures and 21 ignored. The separately invoked hourly
+case passed. The [fixture run](oracle/fixture.json) matched every byte
+of the original 7,514-byte page after nine calls to the K finite renderer.
+
+The [local web control](oracle/web-stock.txt) failed all seven selected
+cases, including the additional parser case. For each of the seven,
+the test name, file, line, column and panic message up to the next
+blank line matched the adapter run after replacing the scratch tree
+prefix and dropping the backtrace reminder. The same comparison
+matched all six [routes control](oracle/routes-stock.txt) failures.
+Together with the lead's stock run this accounts for the failure sites
+of all 51 web tests. This comparison does not establish equality of all
+intermediate values or excuse a failing integration gate. No assertion,
+expected publication, byte cap or ignored-test attribute was changed.
+
+The driver had loaded the old all-file sweep before the audit guidance
+changed. I stopped it at the durable checkpoint after both stock runs
+and the fixture comparison. The updated mutation command verified all
+14 reports and reran the changed file. The adapter probe was a separate
+command. Both results are in evidence.json. The current default driver
+includes both steps and exits unsuccessfully for integration failures.
+
+The latest repository command timed out in 60.02 seconds. Each of its
+four component commands passed separately. The reference checker read
+328 documents and 2,169 references across 49,106 files with zero errors
+and zero unchecked references. See [repository output](oracle/repository-checks.txt).
