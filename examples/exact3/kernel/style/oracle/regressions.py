@@ -12,7 +12,7 @@ def audit(cargo,run,work,env):
         'aspect_ratio_numbers_follow_css_number_grammar':'ks_aspect_ratio_parse',
         'deeply_nested_accent_var_is_refused_without_recursing':'ks_role',
         'font_stretch_percentage_is_one_css_token':'ks_fx_value',
-        'line_height_pixel_strings_use_css_numbers_and_case_insensitive_units':'ks_style_parse_pixel_length',
+        'line_height_pixel_strings_use_css_numbers_and_case_insensitive_units':'ks_rows_line',
         'repeated_url_paints_are_refused_without_recursing':'ks_svg_paint',
         'safe_area_keeps_the_native_region_and_alignment_bits':'ks_generated_safe_area_bits',
     }

@@ -1,0 +1,29 @@
+// Consume only active payloads. Tags 4 through 13 ask the owning
+// component for its recursive check. Scalar lists stay borrowed.
+@export_abi
+fn ks_rows_finite(tag: u32,a,b: u64,lanes: Slice[f32],child: bool) -> bool:
+	if tag==0: return true
+	if tag==1: return (a&0x7fffffffffffffff)<0x7ff0000000000000
+	if tag==2: return ks_rows_single(as_u32(a)) and ks_rows_single(as_u32(b))
+	if tag==3:
+		for i in 0..<lanes.len:
+			if not ks_rows_single(f32_to_bits(lanes[i])): return false
+		return true
+	if tag<=13: return child
+	return false
+
+fn ks_rows_single(bits: u32) -> bool:
+	return (bits&0x7fffffff)<0x7f800000
+
+@export_abi
+fn ks_rows_ids(words: Slice[u64],edit ids: Slice[u8]) -> u32:
+	facets fuel
+	if words.len!=4: return 257
+	var id=sc_next(words:,start: 0)
+	var n: u32=0
+	for slot in 0..<256:
+		if id>=256: break
+		if slot<ids.len: ids[slot]=as_u8(id)
+		n+=1
+		id=sc_next(words:,start: id+1)
+	return n

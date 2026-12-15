@@ -1193,3 +1193,12 @@ and distinguished all 251 skipped binding calls.
 The stock and integrated builds each passed 153 style tests
 and 30 SVG tests. Native had 5,666 approved and 2,538 residual
 sites. Wasm had 5,666 approved and 2,538 residual sites.
+
+### Rows and shorthands
+
+[observed] K scans shorthand values and top-level slashes across
+arbitrary byte boundaries. Tests include UTF-8, nested expressions
+and a cursor crossing 2^32. The [group findings](rows/research.md)
+cover CSS integer projection, signed zero in pointer extents,
+NaN comparison and the bounded schema iterator. The original mask
+sequence also runs directly against K in the generated comparison.

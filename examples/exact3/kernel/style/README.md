@@ -783,3 +783,9 @@ JSON formatting. Its [ABI](wire/NOTES.md) describes the
 committed cursor, shortfall, suffix requests and retry on
 short output. The [file table](wire/coverage.csv) identifies
 the borrowed and allocated Rust payloads still in use.
+
+The [rows group](rows/README.md) supplies box shorthand
+scanning and expansion, scalar conversion and projection,
+CSS output and ordered mask checks. The [calling convention](rows/NOTES.md)
+explains the u64 cursor and host requests. The [file table](rows/coverage.csv)
+lists the typed value, font and comparison handling still in Rust.
