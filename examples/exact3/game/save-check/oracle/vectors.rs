@@ -181,6 +181,37 @@ fn main() {
         };
         check::<Plain>(&[short], None).unwrap_err();
     }
+    // Distinguish the version interval from a truncated identity.
+    let mut cases = Vec::new();
+    for version in [2u32, 3, 4, 5, 6] {
+        let mut bytes = b"EXACT3GS".to_vec();
+        bytes.extend(version.to_le_bytes());
+        bytes.extend(13u64.to_le_bytes());
+        bytes.extend(29u64.to_le_bytes());
+        for len in [7, 8, 11, 12, 16, 27, 28] {
+            use exact_game_core::{data::DecodeError, LoadError};
+            let raw = &bytes[..len];
+            let (code, detail, logic, content) = match Sim::identity_of(raw) {
+                Ok(id) => (0u32, 0u32, id.logic, id.content),
+                Err(LoadError::NotASave) => (1, 0, 0, 0),
+                Err(LoadError::Version { saved }) => (2, saved, 0, 0),
+                Err(LoadError::Decode(DecodeError::End { at })) => {
+                    (3, u32::try_from(at).unwrap(), 0, 0)
+                }
+                other => panic!("{other:?}"),
+            };
+            cases.push(u8::try_from(len).unwrap());
+            cases.extend(code.to_le_bytes());
+            cases.extend(detail.to_le_bytes());
+            cases.extend(logic.to_le_bytes());
+            cases.extend(content.to_le_bytes());
+            cases.extend(raw);
+        }
+    }
+    println!(
+        "gsc_prefix 35 {}",
+        cases.iter().map(|b| format!("{b:02x}")).collect::<String>()
+    );
     harness::run();
     migrations::run();
     TRACE.with_borrow(|(n, v)| {

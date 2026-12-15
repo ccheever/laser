@@ -55,3 +55,17 @@ fn replay_gsc_trace(data: Slice[u8]) -> bool:
 				if head.logic!=a or head.content!=b: return false
 			next=gsc_check(edit s: state.as_mut_slice(), status:, a:, b:, x: ax.take(n), y: by.take(m), migrated: rows.as_slice())
 	return next==0 and gsc_faults()
+
+fn replay_gsc_prefix(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var i: u32=0
+	while i<data.len:
+		let row=data.tail(i)
+		let n=as_u32(row[0])
+		let raw=row.tail(25)
+		let h=gc_saves_head(raw.take(n))
+		if h.code!=row.read_u32_le(1) or h.logic!=row.read_u64_le(9) or h.content!=row.read_u64_le(17): return false
+		if h.code==2 and h.version!=row.read_u32_le(5): return false
+		if h.code==3 and h.at!=row.read_u32_le(5): return false
+		i+=25+n
+	return i==data.len
