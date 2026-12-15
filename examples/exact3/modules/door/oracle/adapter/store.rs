@@ -72,6 +72,27 @@ impl Store {
 }
 
 impl Store {
+    pub fn transfer(&self, dst: &Store, leases: bool) {
+        dst.call(if leases { 116 } else { 57 }, &[]);
+        let mut cursor = 0;
+        let mut words = [0; 12];
+        loop {
+            cursor = self
+                .session
+                .borrow_mut()
+                .xfer(0, leases, cursor, &mut words)
+                .unwrap();
+            if cursor == 0 {
+                break;
+            }
+            for id in &mut words[10..] {
+                if *id != 0 {
+                    *id = dst.name(&self.text(*id));
+                }
+            }
+            dst.call(139, &words);
+        }
+    }
     pub fn upload(&self, data: &[u8]) {
         assert!(self.session.borrow_mut().upload(0, data).unwrap());
     }

@@ -487,3 +487,14 @@ typed loan bytes and each truncated sample was refused. The focused run
 matched the 1,983 original lines and 742 new public observations. An
 initial misindented durable assignment gave “expected a single indent
 after a block opener” and was corrected before the comparison.
+
+### Update 6 — lease.rs
+
+The importer and exporter consume a fixed 12-word loan. The adapter holds
+the two exclusive native sessions and copies the spellings K requests.
+K orders coordinator and lease rows and resolves keys and parent IDs.
+An interleaved fixture with deliberately colliding IDs checks each row
+and edge. Initially the holder dispatch mutation fell through to a raw
+row insert. That produced identical rows for the fixture but returned a
+slot instead of zero. Checking the result now refuses all 40 mutations.
+The ordinary comparison still matched 1,983 lines and 742 observations.

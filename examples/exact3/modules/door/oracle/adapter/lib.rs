@@ -571,7 +571,7 @@ impl ModuleDoor {
     }
     pub fn issue_callback_authority(&self, request_id: u64) -> Option<CallbackAuthority> {
         self.import_fields();
-        self.leases.0.lend_leases(&self.session);
+        self.leases.0.transfer(&self.session, true);
         let k = &self.session;
         let found = k.call(109, &[request_id]) != 0;
         let lease = k.answer(6);
@@ -591,7 +591,7 @@ impl ModuleDoor {
         name: &str,
     ) -> Result<(), DoorError> {
         self.import_fields();
-        self.leases.0.lend_leases(&self.session);
+        self.leases.0.transfer(&self.session, true);
         let k = &self.session;
         let valid = k.call(
             110,

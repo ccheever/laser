@@ -223,3 +223,56 @@ def owner(lib, code):
     pred=packet(22,string(b'cpu'),packet(6,string(b'arm'),string(b'x86')))
     verify(load,0,packet(6,record(row,string(b'13'),packet(6,pred)),record(alt,packet(0),packet(6))))
     method('clear',None)(state)
+    # Deliberately interleave tags. K emits independent tables in
+    # dependency order, preserving insertion order inside a table.
+    method('begin',None)(state,2)
+    for i in [0,1]:
+        assert method('create')(state,i)==0
+    send=method('method9',c.c_uint64)
+    buf=(c.c_uint64*12)()
+    assert send(state,0,False,0,loan(buf))==0
+    key=call(0,6,101,102)
+    assert key==1 and call(1,6,21,22)==1
+    assert step0(50,key,2)==0 and step0(53,key,98)==0
+    def insert(tag,*fields):
+        return step0(116,*fields,*([0]*(8-len(fields))),tag)
+    assert insert(58,70)==4
+    parent=insert(54,80,40,50,103,1,2,3,4)
+    assert parent==5
+    assert insert(52,key,4,80)==6
+    assert step0(116,80,key,0,0,0,0,0,0,56,54)==7
+    assert step0(116,80,104,0,0,0,0,0,0,57,54)==8
+    assert insert(55,81,41,51,105)==9
+    assert insert(53,5,7)==10 and insert(58,72)==11
+    assert send(state,0,True,12,loan(buf))==0
+    for leases,order in [(False,[2,3]),(True,[6,10,5,9,7,8,4,11])]:
+        cursor=0
+        for expected in order:
+            cursor=send(state,0,leases,cursor,loan(buf))
+            assert cursor==expected,(cursor,expected)
+            tag=step0(0,cursor,8)
+            original=[step0(0,cursor,i) for i in range(9)]
+            if tag in (56,57): original[0]=80
+            assert list(buf[:9])==original
+            assert buf[9]==(54 if tag in (56,57) else 0)
+            assert list(buf[10:])=={50:[101,102],51:[101,102],52:[101,102],54:[103,0],
+                                   55:[105,0],56:[101,102],57:[104,0]}.get(tag,[0,0])
+            for i in [10,11]:
+                if buf[i]: buf[i]+=1000
+            result=call(1,139,*buf)
+            if tag in (50,51): assert result==0
+            else: assert result!=0
+        assert send(state,0,leases,cursor,loan(buf))==0
+    key2=call(1,3,6,1101,1102)
+    assert key2==2 and call(1,1,6)==2
+    assert call(1,51,key2)==2 and call(1,3,51,key2,98)!=0
+    resource=call(1,4,52,key2)
+    assert resource!=0 and call(1,0,resource,1)==4
+    active=call(1,4,54,80)
+    assert active!=parent and call(1,0,active,3)==1103
+    assert call(1,5,55,0,3)==1105 and call(1,5,53,0,1)==7
+    assert call(1,3,57,active,1104)!=0
+    edge=call(1,3,56,active,key2)
+    assert edge!=0 and call(1,0,edge,2)==resource
+    assert call(1,5,58,1,0)==72
+    method('clear',None)(state)

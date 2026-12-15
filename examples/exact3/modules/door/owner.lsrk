@@ -9,10 +9,7 @@ fn door_step(edit r: Arena[DoorRow], op: u32, x: Slice[u64]) -> u64:
 	if op==2: return as_u64(door_nth(r:,t: as_u32(x[0]),n: as_u32(x[1])))
 	if op==3: return as_u64(door_find(r:,t: as_u32(x[0]),a: x[1],b: x[2]))
 	if op==4: return as_u64(door_first(r:,t: as_u32(x[0]),a: x[1]))
-	if op==6:
-		let p=door_find(r:,t: 6,a: x[0],b: x[1])
-		if p!=0: return as_u64(p)
-		return as_u64(door_put(edit r:,v: door_row(t: 6,a: x[0],b: x[1])))
+	if op==6: return door_intern_key(edit rows: r,pkg: x[0],name: x[1])
 	r[0]=door_row(t: 0,a: 0,b: 0)
 	if op>=10 and op<=15: return door_handle(edit r:,op:,x:)
 	if op>=20 and op<=24: return door_latest(edit r:,op:,x:)
@@ -59,6 +56,7 @@ owner DoorStore:
 		facets no_gc, fuel
 		if x.len!=12: return 18446744073709551615
 		if op==7: return door_after(r: rows,tag: x[0],start: x[1],parent: x[2])
+		if op==139: return door_receive(edit rows:,words: x)
 		if op==137: return door_borrow(edit rows:,tag: x[0],key: x[1])
 		if op==138: return door_history(events:,pos: x[0],col: x[1])
 		if op==130 and x[0]!=0:
@@ -149,3 +147,7 @@ owner DoorStore:
 	fn upload(data: Slice[u8]) -> bool:
 		facets no_gc, fuel
 		return door_catalog(s: data,edit rows:,edit bytes: blob,edit text:)
+
+	fn xfer(leases: bool, cursor: u32, edit dst: Slice[u64]) -> u32:
+		facets no_gc, fuel
+		return door_send(rows:,leases:,cursor:,edit dst:)
