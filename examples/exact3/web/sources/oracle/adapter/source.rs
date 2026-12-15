@@ -709,7 +709,7 @@ pub(crate) fn value(v: &exact_plan::Value) -> Checked<String> {
                 values.extend(items.iter().rev());
                 (
                     if matches!(val, List(_)) { 6 } else { 7 },
-                    items.len() as u64,
+                    u64::try_from(items.len()).unwrap(),
                 )
             }
             _ => match val.as_str() {
@@ -717,7 +717,7 @@ pub(crate) fn value(v: &exact_plan::Value) -> Checked<String> {
                     words.push(text);
                     (
                         if matches!(val, HeapStr(_)) { 2 } else { 3 },
-                        (words.len() - 1) as u64,
+                        u64::try_from(words.len() - 1).unwrap(),
                     )
                 }
                 None => (255, 0),

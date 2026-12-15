@@ -28,7 +28,11 @@ struct Shape {
     fields: Fields,
     maximum: u32,
 }
+struct Resource {
+    ty: TypesId,
+}
 pub(super) struct Plan {
+    resources: [Resource; 1],
     types: Vec<Shape>,
     fields: Vec<Field>,
     pub(super) facts: Facts,
@@ -84,7 +88,7 @@ pub(super) fn trial(i: usize, bytes: &[u8], s: &str, out: &mut [u8], tmp: &mut [
         } else {
             Option
         };
-        let elem = (j < depth).then_some(TypesId(j as u32 + 1));
+        let elem = (j < depth).then_some(TypesId(u32::try_from(j).unwrap() + 1));
         let maximum = if kind == List && bytes[6 + j % 8] % 2 == 1 && depth < 10 {
             1 + bytes[12] as u32
         } else {
@@ -114,7 +118,7 @@ pub(super) fn trial(i: usize, bytes: &[u8], s: &str, out: &mut [u8], tmp: &mut [
     let mut ids = vec![];
     for j in 0..count as usize {
         let kind = [Number, String, Bool, Unit][bytes[15 + j] as usize % 4];
-        let id = types.len() as u32;
+        let id = u32::try_from(types.len()).unwrap();
         fields.push(Field {
             name: j,
             ty: TypesId(id),
@@ -129,6 +133,7 @@ pub(super) fn trial(i: usize, bytes: &[u8], s: &str, out: &mut [u8], tmp: &mut [
         });
     }
     let plan = Plan {
+        resources: [Resource { ty: TypesId(0) }],
         types,
         fields,
         facts: Facts {
@@ -138,6 +143,11 @@ pub(super) fn trial(i: usize, bytes: &[u8], s: &str, out: &mut [u8], tmp: &mut [
         strict,
         list_maxima: maxima,
     };
+    assert_eq!(
+        super::k::web_sources_has_record(0, &rows).unwrap(),
+        i32::from(has_record(&plan)),
+        "record case {i}: {rows:?}"
+    );
     let offsets = &[0u32, 1, 7, 8][..=count as usize];
     let names = &"xa\n💡\\".as_bytes()[..offsets[count as usize] as usize];
     let want = if page {

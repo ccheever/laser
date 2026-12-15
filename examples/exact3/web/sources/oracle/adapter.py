@@ -11,6 +11,7 @@ def shadow(root, work):
             if p.name in (exclude,'target','.git'): continue
             if folder=='web/src' and p.name in ('sources_pages.rs','sources.rs'): continue
             out=parent/p.name
+            if out.is_symlink() and os.readlink(out)!=str(p): out.unlink()
             if not out.is_symlink(): out.symlink_to(p)
     folder=dest/'web/src'
     shutil.copyfile('oracle/adapter/pages.rs',folder/'sources_pages.rs')
@@ -33,9 +34,9 @@ def shadow(root, work):
     code='\n'.join(declarations).replace('use crate::active::events::replace_once;', '')
     code=code.replace('use super::{quote, transactional, Checked};','use super::{quote, Checked};')
     assert 'fn wire(' not in code and 'fn request(' not in code
-    (folder/'sources.rs').write_text(code+'\n'+adapter+Path('oracle/adapter/input.rs').read_text())
+    (folder/'sources.rs').write_text(code+'\n'+adapter+Path('oracle/adapter/input.rs').read_text()+Path('oracle/limits.rs').read_text())
 
-def bindings(work,run,stage):
+def dependencies(work,run,stage):
     from plan import projection
     project=work/'planproject.lsrk'
     project.write_text(projection())
@@ -47,6 +48,9 @@ def bindings(work,run,stage):
         assert v['ok'] and v['lean_certify_ok']
         a,t=v['lean_approved_sites'],v['lean_total_sites']
         stage['plan_'+target]=dict(approved=a,residual=t-a)
+
+def bindings(work,run,stage):
+    dependencies(work,run,stage)
     bridge=work/'bridge.rs'
     # Observe successful calls at the ABI return site. Skipping a Rust
     # adapter entry cannot manufacture the corresponding K witness.
@@ -76,13 +80,17 @@ def integrate(root,work,run,stage):
              RUSTC_WRAPPER=str(Path('oracle/adapter/wrapper.py').resolve()))
     if not cfg.get("CHROME") and not (root/'node_modules/playwright-core').exists():
         cache=Path.home()/'Library/Caches/ms-playwright'
+        if cfg.get('PLAYWRIGHT_BROWSERS_PATH'):
+            cache=Path(cfg['PLAYWRIGHT_BROWSERS_PATH'])
         shells=sorted(p for c in (cache,Path.home()/'.cache/ms-playwright') for p in c.glob('chromium_headless_shell-*/*/chrome-headless-shell'))
+        if not shells and shutil.which('chromium'):
+            cfg['CHROME']=shutil.which('chromium')
         if shells:
             cfg['CHROME']=str(shells[-1])
             stage['browser']=shells[-1].parent.parent.name
     if not (root/'node_modules/playwright-core').exists():
         # Expose an existing local module to Bun. Never fetch a package.
-        cached=sorted((Path.home()/'.bun/install/cache').glob('playwright-core@*/index.js'))
+        cached=sorted(Path(cfg.get('BUN_INSTALL_CACHE_DIR',Path.home()/'.bun/install/cache')).glob('playwright-core@*/index.js'))
         if cached:
             modules=work/'js-deps'
             modules.mkdir(exist_ok=True)
@@ -92,10 +100,11 @@ def integrate(root,work,run,stage):
             cfg['NODE_PATH']=os.pathsep.join(filter(None,[str(modules),cfg.get('NODE_PATH')]))
             stage['playwright']=cached[-1].parent.name
     commands=[
-        ['-p','exact-static-web','--lib','--','resource::sources::','--include-ignored'],
+        ['-p','exact-static-web','--lib','--','resource::sources::','--include-ignored','--skip','capture_source_limits'],
         ['-p','exact-static-web','--test','sources','--test','sources-requests','--test','sources-status','--','--include-ignored'],
         ['-p','exact-painted','--test','browser','--','--include-ignored'],
-        ['-p','exact-sdui-server']]
+        ['-p','exact-sdui-server'],
+        ['-p','exact-static-web','--lib','capture_source_limits']]
     stage['passes']=[]
     stage['suites']=[]
     hits=work/'k-hits.txt'
@@ -140,9 +149,19 @@ def integrate(root,work,run,stage):
     required={'cp_orders','pa_placeholder','plan_code_decode','plan_code_project',
               'web_sources_wire_step','web_sources_member_step','web_sources_page_step',
               'web_sources_request','web_sources_decode','web_sources_placeholder'}
+    declared={name for path in Path('.').glob('*.lsrk')
+              for name in re.findall(r'^pub fn (web_sources_\w+)\(',path.read_text(),re.M)}
+    # expand exposes a private template helper to the differential driver.
+    # has_record is normally entered inside K through records.
+    required.update(declared-{'web_sources_expand','web_sources_has_record'})
+    stage['public_entries']=len(declared)
+    stage['linked_entries']=sorted(declared & reached)
     if required-reached: raise ValueError('No runtime calls to '+str(sorted(required-reached)))
 
 def harvest(root,work,run):
+    # Cargo does not fingerprint RUSTC_WRAPPER or its source redirection.
+    # Discard only this package's test products in the scratch target.
+    run('cargo','clean','--offline','--locked','--profile','test','-p','exact-static-web',cwd=root)
     work=work/'original'
     work.mkdir(exist_ok=True)
     shadow(root,work)
@@ -150,13 +169,14 @@ def harvest(root,work,run):
     shutil.copyfile(root/'web/src/sources_pages.rs',folder/'sources_pages.rs')
     (folder/'sources.rs').write_text((root/'web/src/sources.rs').read_text()+
         '\n#[cfg(test)] mod source_oracle {\n'+Path('oracle/fixtures.rs').read_text()+
-        Path('oracle/adapter/input.rs').read_text()+'\n}\n')
+        Path('oracle/adapter/input.rs').read_text()+'\n}\n'+Path('oracle/limits.rs').read_text())
     target=work/'vectors.jsonl'
     target.unlink(missing_ok=True)
     cfg=dict(os.environ,WEB_SOURCES_BUILD=str(work),WEB_SOURCES_VECTORS=str(target),
              RUSTC_WRAPPER=str(Path('oracle/adapter/wrapper.py').resolve()))
     out=run('cargo','test','--offline','--locked','--config',
         'profile.test.package.exact-static-web.codegen-units=30','-p','exact-static-web',
-        '--lib','capture_source_vectors',cwd=root,env=cfg)
+        '--lib','capture_source_',cwd=root,env=cfg)
+    assert 'capture_source_limits ... ok' in out and 'capture_source_vectors ... ok' in out,out
     assert target.stat().st_size>0
     return target.read_text()

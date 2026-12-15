@@ -1,12 +1,12 @@
 from pathlib import Path
-import pages, adapter, vectors as fixtures
+import pages, adapter, refusals, vectors as fixtures
 import json, os, platform, re, shlex, shutil, subprocess, sys
 
 env = os.environ
 work = Path(env['TMPDIR'])
 laser = env['LASER']
 mode = sys.argv[1] if len(sys.argv)>1 else 'check'
-info = dict(host=platform.platform(),compiler_pin=env['K_PIN'],rust_pin=env['EXACT3_PIN'],failures=[])
+info = dict(host=platform.platform(),failures=[])
 stage = info['rung1'] = {'commands':[]}
 
 def clean(s):
@@ -51,7 +51,7 @@ def rust():
         for key in ('carrier','page_helpers'):
             rows=info[key]['pairs']
             info[key]['paired_ns_per_batch']=sorted(k-r for r,k,*_ in rows)
-        Path('baseline.json').write_text(json.dumps(info,indent=2)+'\n')
+        (work/'baseline.json').write_text(json.dumps(info,indent=2)+'\n')
         return
     src=work/'reference.rs'
     src.write_text(body+Path('oracle/carrier.rs').read_text())
@@ -71,7 +71,7 @@ def cases():
 \tif web_sources_carrier_error(edit dst: buf.as_mut_slice())!={n}: return false
 \treturn buf.as_slice().eq_at(0,b"{msg}")""")
     lines.append('pub fn test_web_sources_invalid() -> bool:\n\treturn web_sources_carrier(8)==-3 and web_sources_carrier(255)==-3')
-    return '\n'.join(lines)+'\n'+pages.tests()+fixtures.tests()+Path('oracle/boundaries.lsrk').read_text()
+    return '\n'.join(lines)+'\n'+pages.tests()+fixtures.tests()+refusals.tests()+Path('oracle/boundaries.lsrk').read_text()
 
 def replay(code):
     p=work/'replay.lsrk'
@@ -88,6 +88,11 @@ def unique(code):
 
 def main():
     global stage
+    version=run(laser,'--version').strip()
+    info['compiler_pin']=re.search(r'\bgit=([0-9a-f]+)',version)[1]
+    if env.get("K_PIN"): assert info['compiler_pin']==env["K_PIN"]
+    if mode not in ('k','replay'):
+        info['rust_pin']=env['EXACT3_PIN']
     src=work/'websources.lsrk'
     code='\n'.join(f.read_text() for f in sorted(Path('.').glob('*.lsrk')))
     import resources
@@ -105,12 +110,12 @@ def main():
         return
     shutil.copyfile('../types.lsrk',work/'types.lsrk')
     if mode=='fixtures':
-        Path('oracle/vectors.jsonl').write_text(adapter.harvest(Path(env['RUST_TREE']),work,run))
+        (work/'vectors.jsonl').write_text(adapter.harvest(Path(env['RUST_TREE']),work,run))
         return
     if mode=='integrate':
         return adapter.integrate(Path(env['RUST_TREE']),work,run,stage)
     if mode=='pages':
-        Path('oracle/pages.tsv').write_text(pages.harvest(Path(env['RUST_TREE']),work,run))
+        (work/'pages.tsv').write_text(pages.harvest(Path(env['RUST_TREE']),work,run))
         return replay(code)
     for target,flags in [('native64',['--emit-abi',work,'--static-lib',work/'libwebsources.a']),
                           ('wasm32',['--target=wasm32','-o',work/'websources.wasm'])]:
@@ -130,13 +135,15 @@ def main():
         stage['page_vectors']=len(page_rows.splitlines())
         data=rust()
         if mode=='harvest':
-            vectors.write_text(data)
+            (work/'carrier.tsv').write_text(data)
         assert vectors.read_text()==data
         stage['carrier_vectors']=len(data.splitlines())
     replay(code)
     import faults
     stage['refused']=faults.check(code,cases(),run,laser,work)
-    if mode!='k':
+    if mode=='k':
+        adapter.dependencies(work,run,info['rung1'])
+    else:
         root=Path(env['RUST_TREE'])
         source_rows=adapter.harvest(root,work,run)
         assert source_rows==Path('oracle/vectors.jsonl').read_text()
@@ -145,7 +152,12 @@ def main():
         adapter.integrate(root,work,run,stage)
         import generated
         stage=info['rung2']
-        stage['generated']=generated.check(root,work,run)
+        stage['generated']=generated.check(root,work,run,stage)
+        linked=info['rung3']
+        entries=set(linked['linked_entries']) | set(stage['generated_entries'])
+        public=set(re.findall(r'^pub fn (web_sources_\w+)\(',code,re.M))
+        assert not public-entries,sorted(public-entries)
+        stage['observed_public_entries']=len(public & entries)
 
 try:
     main()
@@ -153,5 +165,6 @@ except Exception as e:
     info['failures'].append(clean(str(e) or repr(e)))
     raise
 finally:
-    if mode in ['check','harvest']:
-        Path('evidence.json').write_text(json.dumps(info,indent=2)+'\n')
+    if mode in ['check','harvest','k']:
+        (work/'evidence.json').write_text(json.dumps(info,indent=2)+'\n')
+    print('Scratch outputs in',work)

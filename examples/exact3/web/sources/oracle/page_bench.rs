@@ -7,7 +7,7 @@ fn main() {
         let mut bytes = vec![0; answer.len()];
         assert_eq!(
             web_sources_page_helpers(app as u8, &mut bytes).unwrap(),
-            answer.len() as i64
+            i64::try_from(answer.len()).unwrap()
         );
         assert_eq!(answer.as_bytes(), bytes);
         println!(

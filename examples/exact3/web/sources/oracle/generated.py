@@ -1,8 +1,27 @@
 """Use the exact direct Cargo dependencies selected for the Rust oracle."""
 from pathlib import Path
-import json
+import json,os
 
-def check(root,work,run):
+def diagnostics(root):
+    # Hook failures use the pinned replace_once/replace_section formatters.
+    # Other public errors are literal strings in the source owner.
+    text=''.join((root/'web/src'/f).read_text() for f in ['sources.rs','sources_pages.rs'])
+    rows=[]
+    for code,s in json.loads(Path('oracle/diagnostics.json').read_text()).items():
+        word=json.dumps(s)
+        if int(code) in (-19,-43):
+            for piece in s.split(';'):
+                assert piece.replace('/*clock.release*/','') in text,piece
+        else:
+            assert word[1:-1] in text or s in text,s
+        if int(code)<=-60 or code=='-22':
+            expr=word+'.to_string()'
+        else:
+            expr='replace_once("",'+word+',"").unwrap_err()'
+        rows.append('message('+code+','+expr+');')
+    return 'fn messages(){'+'\n'.join(rows)+'}'
+
+def check(root,work,run,stage=None):
     def block(file, start, end='\n}'):
         data=(root/'web/src'/file).read_text()
         pos=data.index(start)
@@ -27,6 +46,7 @@ def check(root,work,run):
         'mod shapes {',Path('oracle/shape_rows.rs').read_text(),
         block('sources.rs','pub(crate) enum Form'),
         block('sources.rs','pub(crate) const fn form('),
+        block('sources.rs','pub(crate) fn has_record('),
         block('sources.rs','pub(crate) fn decode('),
         block('sources.rs','fn decode_reply('),'}',
         'mod resource {pub(crate) use super::quote;}',
@@ -34,6 +54,7 @@ def check(root,work,run):
         block('list_maximum.rs','pub(crate) fn limit('),'}',
         block('sources.rs','pub(crate) fn value('),
         Path('oracle/value_inputs.rs').read_text(),
+        diagnostics(root),
         Path('oracle/generated.rs').read_text()
     ]))
     deps=json.loads((work/'original/deps.json').read_text())
@@ -41,7 +62,12 @@ def check(root,work,run):
     args.write_text('\n'.join(deps)+'\n')
     run('rustc','--edition=2021','-O',source,'@'+str(args),'--extern',
         'web_sources_abi='+str(work/'libweb_sources_abi.rlib'),'-L',work,'-o',work/'generated',cwd=root)
-    result=run(work/'generated')
+    hits=work/'generated-hits'
+    hits.unlink(missing_ok=True)
+    result=run(work/'generated',env=dict(os.environ,WEB_SOURCES_HIT=str(hits)))
+    entries=sorted({line.split()[1] for line in hits.read_text().splitlines()})
+    if stage is not None:
+        stage['generated_entries']=entries
     counts={key:int(n) for key,n in (line.split() for line in result.splitlines())}
     assert counts and min(counts.values())>=1_000_000
     print(counts,flush=True)

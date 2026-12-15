@@ -21,7 +21,7 @@ fn decode(data: &[u8]) {
     let mut pc = 0;
     for ins in plan_oracle::bytecode::instructions(data) {
         let mut row = [0; 6];
-        let rc = k::project::plan_code_decode(data, pc as u32, &mut row).unwrap();
+        let rc = k::project::plan_code_decode(data, u32::try_from(pc).unwrap(), &mut row).unwrap();
         match ins {
             Err(err) => {
                 assert!(
@@ -47,7 +47,48 @@ fn decode(data: &[u8]) {
     assert_eq!(pc, data.len(), "{data:?}");
 }
 
+fn message(code: i64, want: String) {
+    let mut dst = [0; 512];
+    let n = k::web_sources_error(code, &mut dst).unwrap();
+    assert_eq!(
+        &dst[..usize::try_from(n).unwrap()],
+        want.as_bytes(),
+        "{code}"
+    );
+    assert_eq!(
+        k::web_sources_error(code, &mut dst[..want.len() - 1]).unwrap(),
+        -1
+    );
+}
+
 fn main() {
+    messages();
+    message(-70, carrier(Carrier::SecretHeader).unwrap_err().to_owned());
+    for (base, start, end) in [
+        (
+            -11,
+            "const row=resources[index],enabled=f.gate(item)",
+            "\n        return index;",
+        ),
+        (-37, "function gates(){", "/*resource.gates.end*/"),
+        (-49, "function scalar(", "function snapshot("),
+    ] {
+        for (i, mut s) in [String::new(), start.to_owned(), format!("{end}{start}")]
+            .into_iter()
+            .enumerate()
+        {
+            message(
+                base - i64::try_from(i).unwrap(),
+                replace_section(&mut s, start, end, "").unwrap_err(),
+            );
+        }
+    }
+    for value in [0, u64::from(u32::MAX), u64::from(u32::MAX) + 1, u64::MAX] {
+        assert_eq!(
+            k::web_sources_count(value).unwrap(),
+            u32::try_from(value).map_or(-3, i64::from)
+        );
+    }
     let mut seed = 0x14900190_u64;
     let mut draw = |n: usize| {
         seed ^= seed << 13;
@@ -59,7 +100,7 @@ fn main() {
     let names = ["x", "κ", "", "x", "a\nb"];
     let mut offsets = vec![0];
     for name in names {
-        offsets.push(offsets.last().unwrap() + name.len() as u32);
+        offsets.push(offsets.last().unwrap() + u32::try_from(name.len()).unwrap());
     }
     let raw = names.concat();
     let parts = [
