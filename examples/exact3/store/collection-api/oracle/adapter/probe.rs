@@ -78,6 +78,16 @@ fn main() {
     println!("{:?}", Vec::<u8>::read(&mut &[0, 0, 0, 2, 1, 2][..]));
     println!("{:?}", Vec::<bool>::read(&mut &[0, 0, 0, 2, 2][..]));
     println!("{}", Layout::is_paged(&[0; 54]));
+    let mut map = ordered::Map::<u32, u32>::new();
+    for x in 0..80 {
+        map.insert(x, x * 3);
+    }
+    map.retain(|key, _| *key != 5);
+    println!(
+        "{:?}",
+        map.range((std::ops::Bound::Excluded(&3), std::ops::Bound::Included(&8)))
+            .collect::<Vec<_>>()
+    );
     source_client::exercise();
     ports_client::exercise();
 }

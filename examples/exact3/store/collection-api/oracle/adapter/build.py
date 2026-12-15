@@ -91,6 +91,9 @@ source=p/'source.rs'
 raw=source.read_text()
 source.write_text(raw[raw.index('/// A borrowed view'):raw.index('/// Owns the field layout')]+(here/'source.rs').read_text()+raw[raw.index('#[cfg(test)]\nmod tests'):])
 
+from ordered import replace_ordered
+replace_ordered(p,here)
+
 # Instrument the generated ABI only in the scratch adapter. A selected
 # entry returns a neutral result without touching K or the output lease.
 import re,json
