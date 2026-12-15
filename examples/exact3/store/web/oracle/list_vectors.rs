@@ -295,7 +295,7 @@ fn level_cases() {
                 2 * n + 9,
                 u32::MAX,
             ] {
-                println!("\tif sw_test_members(keys: listed, file: {target}, width: {width})!={}: return false",old.holds(target));
+                println!("\tif sw_test_list_members(keys: listed, file: {target}, width: {width})!={}: return false",old.holds(target));
             }
             println!(
                 "\treturn sw_list_parent(level: 0, pages: {})=={level}",

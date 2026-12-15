@@ -675,3 +675,9 @@ See scratch/uprobe1, umut1, mprobe1, mmut1, nprobe1, nmut1, nprobe2
 and nmut2 logs. Native and Wasm verification approved 3,583 sites
 of 5,794. Cargo check passed against both observed and ordinary
 test targets in scratch/nabi1.log. The full replay runs separately.
+
+[observed] The first full join at 5c6f9068 stopped before the
+compiler with `AssertionError: ['sw_test_members']`. The two
+recorders for part planning and file-list membership had given
+their helpers the same name. The list helper is now named
+sw_test_list_members. Both recorders stay in the join.

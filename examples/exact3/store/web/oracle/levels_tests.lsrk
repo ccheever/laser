@@ -1,4 +1,4 @@
-fn sw_test_members(keys: Slice[u32], file, width: u32) -> bool:
+fn sw_test_list_members(keys: Slice[u32], file, width: u32) -> bool:
 	facets no_gc, fuel
 	var c: FixedArray[u32,5]=fixed_new()
 	let count=(keys.len+width-1)/width
