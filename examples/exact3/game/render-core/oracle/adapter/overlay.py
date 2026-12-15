@@ -37,6 +37,25 @@ def rewrite(src, native, default):
     r.slots[slot].producer.fit(&at, &mut fitted);
     let cameras = crate::depth_fit::read_cameras(&raw_cameras);
 '''+s[b:]
+    # Compose the two depth builder chains in K. The phase's decisions,
+    # including clear fault injection and empty-atlas behavior, stay intact.
+    chains = [
+        ("""ScheduledPass::depth_only()
+                    .named(name)
+                    .target(PassTarget::Depth(name, depth.sizes[i]))
+                    .camera(camera.unwrap())""",
+         'ScheduledPass::fitted_pass(name, depth.sizes[i], camera.unwrap(), None, true)'),
+        ("""ScheduledPass::depth_only()
+                    .named(name)
+                    .target(target)
+                    .clear(None, emitted == 0 || clear_every_tile)
+                    .camera(tile.camera)
+                    .tile(tile.rect)""",
+         'ScheduledPass::fitted_pass(name, depth.sizes[i], tile.camera, Some(tile.rect), emitted == 0 || clear_every_tile)'),
+    ]
+    for old, new in chains:
+        assert s.count(old)==1
+        s=s.replace(old,new)
     assert s.count('tiles.iter().filter(')==1
     path.write_text(s.replace('tiles.iter().filter(', 'crate::depth_fit::read_tiles(&raw_tiles).filter('))
 
@@ -64,7 +83,7 @@ def prepare(run, work, rust, target, laser):
     for folder in ['game','gpu','apple/world','android/shell']:
         shutil.copytree(rust/folder,overlay/folder,symlinks=True,ignore=shutil.ignore_patterns('target','.git'))
     rewrite(overlay/'game/render-core/src',native,default)
-    for crate in ['render-core','2d']:
+    for crate in ['render-core','2d','post']:
         for path in (rust/'game'/crate/'tests').rglob('*'):
             if path.is_file():
                 assert path.read_bytes()==(overlay/path.relative_to(rust)).read_bytes()
@@ -88,7 +107,20 @@ def integrate(run, work, rust, target, laser):
     assert 'test result: ok. 1 passed' in extra
     seen = re.findall(r'test lit_scheduled::(\w+) \.\.\. ok',log)
     assert len(seen)==4,seen
+    # Cargo runs each package's test binaries after its unit tests. Parse
+    # those boundaries and the two separately reported doctest programs.
+    by_package = {p: {'passed': 0, 'ignored': 0} for p in ['exact_game_render_core','exact_game_2d']}
+    owner = None
+    for line in log.splitlines():
+        if 'Running unittests' in line or 'Doc-tests ' in line:
+            owner = next(p for p in by_package if p in line)
+        counts = re.match(r'test result: ok. (\d+) passed; 0 failed; (\d+) ignored', line)
+        if counts:
+            by_package[owner]['passed'] += int(counts[1])
+            by_package[owner]['ignored'] += int(counts[2])
+    assert sum(row['passed'] for row in by_package.values())==sum(int(x) for x,y in results)
+    assert all(row['passed']>0 for row in by_package.values())
     return dict(files=['schedule.rs','depth_fit.rs'],dependent='exact-game-2d',
-                lit_scheduled=seen,exact_game_post_selected=1,
+                lit_scheduled=seen,exact_game_post_selected=1,packages=by_package,
                 passed=sum(int(x) for x,y in results),ignored=sum(int(y) for x,y in results),
                 programs=len(results),archive_sha256=digest)

@@ -8,7 +8,7 @@ def profile(run, work, rust, target, laser, prepare, compile_frame, oracle):
     bindings = work / 'abi/rc.rs'
     text = bindings.read_text()
     names = re.findall(r'^pub fn (rc_\w+)\(', text, re.M)
-    assert len(names) == len(set(names)) == 26
+    assert len(names) == len(set(names)) == 27
     report = []
     for name in names:
         counter = 'COUNT_' + name.upper()
@@ -30,6 +30,6 @@ def profile(run, work, rust, target, laser, prepare, compile_frame, oracle):
     harness.write_text(main[:main.rindex('}')] + '    rc_profile_counts();\n}\n')
     compile_frame(overlay, 'profile', harness)
     rows = run('./profile').splitlines()
-    assert len(rows) == 27
+    assert len(rows) == len(names)+1
     print('function,calls_in_1011_frames_and_setup')
     print(*rows[1:], sep='\n')

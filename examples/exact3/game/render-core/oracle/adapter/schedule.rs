@@ -250,3 +250,57 @@ impl Pass<'_> {
             .map(crate::PipelineId)
     }
 }
+
+impl ScheduledPass {
+    pub(crate) fn fitted_pass(
+        name: &'static str,
+        [width, height]: [u32; 2],
+        matrix: [f32; 16],
+        tile: Option<[u32; 4]>,
+        clear: bool,
+    ) -> Self {
+        let [x, y, w, h] = tile.unwrap_or_default();
+        let p = k::rc_fitted_pass(
+            3,
+            0,
+            width,
+            height,
+            tile.is_some(),
+            clear,
+            k::RcTile {
+                x,
+                y,
+                width: w,
+                height: h,
+            },
+        )
+        .unwrap();
+        let names = ["", "color", "depth", name];
+        Self {
+            name: names[p.name as usize],
+            role: [Role::Color, Role::DepthOnly][p.role as usize],
+            camera: [
+                PassCamera::View,
+                PassCamera::Matrix([matrix][p.matrix as usize]),
+                PassCamera::Screen,
+            ][p.camera as usize],
+            target: PassTarget::read(
+                p.target,
+                1,
+                p.width,
+                p.height,
+                names[p.target_name as usize],
+            ),
+            clear_color: (p.has_color != 0)
+                .then(|| [p.red, p.green, p.blue, p.alpha].map(f32::from_bits)),
+            clear_depth: p.clear_depth != 0,
+            color_only: p.color_only != 0,
+            reads: &[],
+            post: None,
+            depth_from: None,
+            encoded_only: p.encoded_only != 0,
+            tile: (p.has_tile != 0).then_some([p.x, p.y, p.tile_width, p.tile_height]),
+            clear_only: p.clear_only != 0,
+        }
+    }
+}

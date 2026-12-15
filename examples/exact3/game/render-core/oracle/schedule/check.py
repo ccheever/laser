@@ -259,6 +259,12 @@ def check():
         ('bad_source','if target.tag>3: return false\n\tp.has_depth_from=', 'if target.tag>4: return false\n\tp.has_depth_from='),
         ('reads_count','p.read_count=count','p.read_count=first'),
     ]
+    edits += [
+        ('fitted_clear','if clear: depth=1','if clear: depth=0'),
+        ('fitted_rect','if tiled:', 'if not tiled:'),
+        ('fitted_target','RcPassTarget(tag: 1, name:, width:, height:)', 'RcPassTarget(tag: 2, name:, width:, height:)'),
+        ('fitted_camera','let moved=rc_scheduled_pass_camera(edit p:, matrix:)', 'let moved=rc_scheduled_pass_camera(edit p:, matrix: 0)'),
+    ]
     for name,old,new in edits:
         assert src.count(old)==1
         (work/'mutant.lsrk').write_text(tests.replace(old,new,1))

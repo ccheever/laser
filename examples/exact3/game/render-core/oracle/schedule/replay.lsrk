@@ -71,6 +71,9 @@ fn rc_replay_chain(v: Slice[u8]) -> bool:
 			if rc_scheduled_pass_step(edit p:, pipeline: id)!=r.read_u32_le(44): return false
 		if (mask&1024)!=0:
 			if not rc_scheduled_pass_effect(edit p:, ordinal: 17): return false
+		if (mask&2048)!=0:
+			let rect=RcTile(x: id, y: 33, width: 7, height: 8)
+			p=rc_fitted_pass(name: t.name, matrix: 43, width: t.width, height: t.height, tiled: (mask&64)!=0, clear: (mask&4096)!=0, rect:)
 		let index=rc_pass_camera_resolve(tag: p.camera, matrix: p.matrix, view: 41, screen: 42)
 		if index!=as_i64(r.read_u32_le(48)): return false
 		let size=rc_pass_target_extent(target: t, width: 80, height: 40)
