@@ -54,14 +54,26 @@ Run from the crate directory. Export LASER and LASER_LEAN_CHECK for the pinned b
 
 This joins the committed K modules and builds the native64 static library and wasm32 module with Lean. Neither a Rust tree nor an oracle run is needed. The files are in $CARGO_TARGET_DIR/exact-schema-k/native and $CARGO_TARGET_DIR/exact-schema-k/library.wasm.
 
-For the full check and benchmark, set RUST_TREE to the root of the pinned Exact3 tree and RUSTUP_TOOLCHAIN to 1.100.1. Supply K_PIN or the compiler-pin file under KPORT. The full check uses Node, rustup and the offline, locked Cargo dependencies. The compiler revision for this run is dc92ac9bdf9c69cb80b57c2959c232341494323a.
+For the full check and benchmark, set RUST_TREE to the root of the pinned Exact3 tree and RUSTUP_TOOLCHAIN to 1.100.1. Supply K_PIN or LASER_PIN for the compiler revision. The full check uses Node, rustup and the offline, locked Cargo dependencies. The compiler revision for this run is 378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe.
 
 ~~~sh
 ./check.sh
 ./check.sh bench
 ~~~
 
-The gate checks the SHA-256 of the 24 reference inputs in coverage order. It builds K with the reference environment removed, regenerates both oracle/vectors.tsv and rom.lsrk in scratch, compares them byte for byte with the committed files, then runs the replay, verification, native comparisons, Wasm tests, mutations and integration suites. It replaces evidence.json. The separate benchmark prints paired alert timings and process peak RSS in bytes.
+The gate syntax-checks both generated schema.h headers as C11. The Rust harness locates its libraries through Cargo compiler-artifact messages. The gate checks the SHA-256 of the 24 reference inputs in coverage order. It builds K with the reference environment removed, regenerates both oracle/vectors.tsv and rom.lsrk in scratch, compares them byte for byte with the committed files, then runs the replay, verification, native comparisons, Wasm tests, mutations and integration suites. It replaces evidence.json. The separate benchmark prints paired alert timings and process peak RSS in bytes.
+
+The arithmetic checks compare NaN results by class. They compare other values bit for bit, including the sign of zero. Raw byte and axis-word copies preserve their exact encoding. See oracle/round2.rs and oracle/replay.lsrk for the full six-column metric comparison and SVG length keyword tests. The native oracle also runs larger input sets independently.
+
+## Mutation checks
+
+The full gate runs 74 focused wrong-answer mutations. Each must return false on all three arms. Separate probes require the exact overflow or bounds trap on each arm for the checked hash, lower axis bound and mismatched children. The development sweep uses a faster native probe. It joins the copied implementation with the reader, audit and committed replay predicates, runs the exported tests and checks regeneration against rom.lsrk. From the crate directory with the full environment, run for example
+
+~~~sh
+kmutate fonts.lsrk --root "$PWD" --run 'bash oracle/probe.sh' --seed 1 --jobs 3 --max 12 --timeout 45 --out "$CARGO_TARGET_DIR/fonts.tsv"
+~~~
+
+The sampled sweep used 2fed80ea8 before the new tests. It included every implementation module in the root, build and vendor/base, excluding generated rom.lsrk. The first file, gradient.lsrk, used the default 40 attempts. The remaining files used a cap of 12 each. See mutation-survivors.tsv for the original lines and outcomes. Ordinals start at one per file. On lines with repeated operators the tool reports no column, so the follow-up checked each possible occurrence in the implementation. See AUDIT-RESPONSE.md for the limits of the sample.
 
 ## Generating the K source
 
@@ -74,7 +86,7 @@ bash -c 'source env.sh && python3 build/generate.py && cmp rom.lsrk "$S/rom.lsrk
 1. sc_compile indexes the JSON into tagged bytes. Zero means absent. The root starts at one. Array and object directories contain little-endian child offsets. Field order and literal UTF-8 survive indexing.
 2. sc_source in build/emit.lsrk writes a provisional K module with a zero digest. The K audit validates the indexed schema and the Markdown bindings in kernel/tables/scale-measured.md. K sorts keys, omits prose and excluded metadata, appends the production portions of the 12 pinned codec inputs in build.rs order, and hashes the canonical byte stream. These Rust sources are digest inputs during regeneration.
 3. sc_source escapes the image and writes the final K module with the computed decimal digest. Python supplies files, buffers and compiler calls. The source emitter test checks escaping, exact capacity and every shorter capacity for a mixed byte sample.
-4. join.py concatenates the local files named in modules, including the committed rom.lsrk. With --replay it appends the K harness and grouped test predicates. The Rust oracle alone uses the family list from oracle/record.sh. Shared base files match vendor/base/SNAPSHOT.
+4. join.py concatenates the local files named in modules, including the committed rom.lsrk. With --replay it appends the K harness and grouped test predicates. The Rust oracle alone uses the family list from oracle/record.sh. The number and text files come from shared snapshot 002. The three tests removed upstream remain in oracle/base_tests.lsrk, with the renamed is_signed label.
 5. K reads the indexed rows directly. Wire values and family bytes take the place of generated Rust types. Use table_find on metrics in place of generated metric indices. The runtime resolves roles, style flags, enum families, aliases and column fallbacks without a host callback.
 
 ## Calling conventions
@@ -94,4 +106,4 @@ The adapter compiles the five original embedded test modules and the real exact-
 
 Only confirmation and font_features are claimed at rung 3. K computes alert classification and text, feature parsing, error text, lookup and CSS. Other adapter calls cover parts of enum, node, metric, symbol and font variation handling. Those files remain at rung 2 because the integrated surface omits methods. See AUDIT-RESPONSE.md for the division of evidence. No separate test file occurs in the assigned source list.
 
-Scaffolding under oracle/ includes 1,299 lines of harness code, 219 lines of adapter code (174 Rust and 45 Python), 1,793 recorded predicates and 67 ordinary mutation definitions. The checked hash overflow probe is separate. Generated ABI bindings live in scratch. None of this scaffolding counts toward the 5,876 assigned Rust lines.
+Scaffolding under oracle/ includes 1,762 lines of harness code, 219 lines of adapter code (174 Rust and 45 Python), 3,878 recorded predicates and 74 ordinary mutation definitions. The three trap probes are separate. Generated ABI bindings live in scratch. None of this scaffolding counts toward the 5,876 assigned Rust lines.
