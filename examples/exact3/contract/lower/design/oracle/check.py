@@ -46,7 +46,7 @@ def check(source,rows):
     print(run('node',['node',oracle/'wasm.js',str(n)]),flush=True)
     return dict(vectors=len(rows),tests=n,wasm=n)
 
-def mutate(source,rows):
+def mutate(source,rows,selected=None):
     parts=(root/'sources.txt').read_text().split()
     body='\n'.join((root/p).read_text() for p in parts)
     assert source.endswith(body)
@@ -55,10 +55,14 @@ def mutate(source,rows):
     for name in parts+['types.lsrk']:
         shutil.copyfile((work if name=='types.lsrk' else root)/name,trial/name)
     (trial/'prefix').write_text(source[:-len(body)])
-    (trial/'tests').write_text(replay(rows))
+
     action='if [ -n "${LANE_ROOT:-}" ]; then . "$LANE_ROOT/lane-env.sh"; fi; cat prefix '+' '.join(parts)+' tests > trial.lsrk && "$LASER" test trial.lsrk'
     stats={}
-    for p in parts:
+    for p in selected or parts:
+        tag={'packages':'span base ns merge','retained':'retain','bind':'fold','scheme':'scheme','theme':'pins leaves kind number measure profile','scan':'words expr selected'}[Path(p).stem]
+        chosen=[row for row in rows if (json.loads(row)[0] in (tag or '').split() if row.startswith('[') else p=="packages.lsrk")]
+        assert chosen
+        (trial/'tests').write_text(replay(chosen))
         table=work/(p+'.tsv')
         run('mutate_'+p,['kmutate',p,'--root','.','--seed','1121','--max','4','--out',table,'--run',action],trial)
         cases=list(csv.DictReader(table.open(),delimiter='\t'))
@@ -69,28 +73,35 @@ def mutate(source,rows):
 mode=sys.argv[1:]
 source=build(work)
 verified=native(source)
+if mode==['integrate']:
+    from integrate import integrate
+    print(integrate(run))
+    sys.exit()
 if mode==['k-only']:
     print(verified)
     sys.exit()
 store=oracle/'vectors.tsv'
-if mode!=['replay']:
+if mode[:1] not in (['replay'],['mutate']):
     stage()
     if mode==['bench']:
         from bench import bench
         bench(run)
         sys.exit()
-    run('harvest',['cargo','run','--offline','--locked','-p','contract-lower','--example','design_harvest'],overlay)
-    log=(work/'harvest.log').read_text()
-    actual=''.join(s+'\n' for s in log.splitlines() if s[:2] in ('B ','L ','U '))
-    assert actual and actual==store.read_text(),'Rust answers drifted'
-rows=store.read_text().splitlines()
+    from harvest import harvest
+    harvest(run,'reference')
+rows=store.read_text().splitlines()+(oracle/'private.jsonl').read_text().splitlines()
 evidence=dict(pin,host=platform.platform(),rustc=run('rustc',['rustc','--version']).strip(),
     compiler=run('compiler',[laser,'--version']).strip(),commands=commands,
     source_sha256=hashlib.sha256(source.encode()).hexdigest(),
-    vectors_sha256=hashlib.sha256(store.read_bytes()).hexdigest(),rung1=verified)
+    vectors_sha256=hashlib.sha256(store.read_bytes()+(oracle/'private.jsonl').read_bytes()).hexdigest(),rung1=verified)
 assert pin['pins']['laser'] in evidence['compiler']
+if mode[:1]==['mutate']:
+    print(mutate(source,rows,mode[1:]))
+    sys.exit()
 evidence['rung2']=check(source,rows)
 if mode==['replay']: sys.exit()
 evidence['rung2']['mutations']=mutate(source,rows)
+from integrate import integrate
+evidence['rung3']=integrate(run)
 require_unchanged(pin,'design')
 (root/'evidence.json').write_text(json.dumps(evidence,indent=2).replace(str(work),'$WORK')+'\n')

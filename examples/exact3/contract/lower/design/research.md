@@ -29,3 +29,11 @@ preserves those bytes and still consumes all digits. The caller supplies
 the maximum length, and K never needs a second allocation. Explicit
 edit arguments and a checked output prefix fit this API. No language
 change proposed.
+
+[observed] On arm64 the first 13 [pairs](oracle/bench.csv) gave a median
+K/Rust ratio of 1.162 (range 0.861–1.356). Peak RSS was 2,621,440 bytes
+for K and 2,637,824 for Rust, measured by time -l on the same executable.
+The control varies substantially. No speed or memory win is established.
+The original 99-vector set missed the removal of decimal saturation.
+Input 4563402752 closes that hole. The enlarged 100-vector check rejects
+all four sampled faults.

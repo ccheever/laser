@@ -1,0 +1,39 @@
+const CL_DESIGN_SYNTHETIC: u32=1073741824
+
+// One failed Forma attempt. Keep the original list live while delivering
+// callbacks. Do not commit any drops on a non-synthetic diagnostic.
+@export_abi
+pub fn cl_theme_fold(strict: Slice[u8], lines: Slice[u32], edit said, edit kept: Slice[u32]) -> u64:
+  if said.len<lines.len or kept.len<strict.len: return 0xffffffffffffffff
+  var n: u32=0
+  var fatal=false
+  for i in 0..<strict.len:
+    kept[i]=i
+  for i in 0..<lines.len:
+    let line=lines[i]
+    if line<CL_DESIGN_SYNTHETIC:
+      fatal=true
+    else:
+      let j=line-CL_DESIGN_SYNTHETIC
+      if j>=strict.len: return 0xffffffffffffffff
+      kept[j]=CL_NONE
+      if strict[j]==0: continue
+    said[n]=i
+    n+=1
+  if fatal:
+    for i in 0..<strict.len: kept[i]=i
+    return (as_u64(n)<<32)|as_u64(CL_NONE)
+  var count: u32=0
+  for i in 0..<strict.len:
+    if kept[i]!=CL_NONE:
+      kept[count]=i
+      count+=1
+  return (as_u64(n)<<32)|as_u64(count)
+
+@export_abi
+pub fn cl_theme_synthetic(i: u32, edit text: Slice[u8]) -> u64:
+  if i>CL_NONE-CL_DESIGN_SYNTHETIC or text.len<2: return 0xffffffffffffffff
+  text[0]=126
+  let n=cl_decimal(edit dst: text, pos: 1, value: i)
+  if n==CL_NONE: return 0xffffffffffffffff
+  return (as_u64(CL_DESIGN_SYNTHETIC+i)<<32)|as_u64(n)

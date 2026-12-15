@@ -11,7 +11,10 @@ def build(work):
     base = '\n'.join(join.joined(root.parent/'vendor/base'/(p+'.lsrk')).expandtabs(2)
                      for p in ('fields','text','checksum','radix','cursor'))
     text = '\n'.join([base, join.joined(root.parent/'types.lsrk'),
-                      join.joined(root.parent/'foundation/bytes.lsrk'), body])
+                      join.joined(root.parent/'foundation/bytes.lsrk'),
+                      join.joined(root.parent/'vendor/forma/core/name.lsrk').expandtabs(2),
+                      join.joined(root.parent/'assets/vendor/kernel/style/words.lsrk').expandtabs(2),
+                      join.joined(root.parent/'params/text.lsrk'), body])
     return join.import_records(text)
 if __name__=='__main__':
     print(build(Path.cwd()))

@@ -1,7 +1,7 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-contract/lower/src/theme.rs,1227,src,untouched,0,,pending
-contract/lower/src/theme/bind.rs,459,src,untouched,0,,pending
-contract/lower/src/theme/packages.rs,492,src,partial,2,packages.lsrk,Banding inverse and message unbanding. Rust owns merge and references.
-contract/lower/src/theme/retained.rs,67,src,untouched,0,,pending
-contract/lower/src/theme/scan.rs,1303,src,untouched,0,,pending
-contract/lower/src/theme/scheme.rs,91,src,untouched,0,,pending
+contract/lower/src/theme.rs,1227,src,partial,1,theme.lsrk,Pins and lookup and leaf projections. Rust owns declaration lint and kernel integration.
+contract/lower/src/theme/bind.rs,459,src,partial,1,bind.lsrk,Retry and synthetic naming. Rust owns Forma invocation and profile and plan binding.
+contract/lower/src/theme/packages.rs,492,src,partial,1,packages.lsrk,Bands and merge decisions. Rust owns parse and row materialization and reference walk.
+contract/lower/src/theme/retained.rs,67,src,partial,1,retained.lsrk,Reuse and publication. Rust owns typed snapshots and scan calls.
+contract/lower/src/theme/scan.rs,1303,src,partial,1,scan.lsrk,Words and expression selection. Rust owns traversal and role resolution.
+contract/lower/src/theme/scheme.rs,91,src,partial,1,scheme.lsrk,Fixed closure and tuple selection. Rust supplies checked folding and role keys.
