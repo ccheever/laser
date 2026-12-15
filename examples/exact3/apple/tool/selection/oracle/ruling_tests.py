@@ -1,8 +1,8 @@
 """Replay classification requests, upstream replies and ordered product failures."""
 from roster_tests import c_bytes
 
-COLUMNS=("nodes","bindings","pool","spans","text","scope","pan","answers")
-TABLES=("jobs","handles","rulings")
+COLUMNS=("nodes","bindings","pool","spans","text","scope","pan","answers","providers","metrics")
+TABLES=("jobs","handles","rulings","sites")
 
 def test_lines(i,r,literal):
     n=len(r["jobs"])
@@ -15,6 +15,16 @@ def test_lines(i,r,literal):
         blob=b"".join(x.to_bytes(4,"little") for x in r[k])
         lines.extend([f"\tvar {k}: FixedArray[u32, {max(1,len(r[k]))}]=fixed_new()",
             f"\tif not at_test_words(raw: {literal(blob.hex())}, edit words: {k}.as_mut_slice()): return false"])
+    sl=len(r["sites"])
+    b=len(r["bindings"])//24
+    lines.extend([f"\tvar facts: FixedArray[u32, {sl+15*b}]=fixed_new()",
+        f"\tvar view: FixedArray[u32, {8+4*b}]=fixed_new()",
+        f"\tvar packed: FixedArray[u32, {max(1,b)}]=fixed_new()",
+        f"\tvar walk: FixedArray[u32, {2*sl+4}]=fixed_new()",
+        f"\tvar verdict: FixedArray[u8, {n//3+1}]=fixed_new()",
+        f"\tverdict[{n//3}]=86",
+        f"\tif at_selection_stamp_answers(nodes:, bindings:, pool:, spans:, text:, sites: sites.as_slice(), jobs: jobs.as_slice().take({n}), providers:, metrics:, edit facts: facts.as_mut_slice(), edit view: view.as_mut_slice(), edit packed: packed.as_mut_slice(), edit walk: walk.as_mut_slice(), edit dst: verdict.as_mut_slice())!={n//3}: return false",
+        f"\tif verdict[{n//3}]!=86 or not verdict.as_slice().eq_at(0,answers): return false"])
     lines.extend([f"\tvar requests: FixedArray[u32, {n+1}]=fixed_new()",
         f"\tvar dst: FixedArray[u32, {size+1}]=fixed_new()",
         f"\trequests[{n}]=92",f"\tdst[{size}]=71",
@@ -44,10 +54,27 @@ def comparison(r):
         return (f"if(laser_at_selection_style_rows(nodes,bindings,pool,spans,text,scope,pan,answers,"
                 f"(LaserSliceU32){{req,{count}}},(LaserSliceU32){{handles,{hsize}}},"
                 f"{int(r['tier'])},{int(r['canvas'])},(LaserMutSliceU32){{out,{cap}}},&id)||id!={expect})return 1;")
+    sl=len(r["sites"])
+    b=len(r["bindings"])//24
+    lines.append(f"uint32_t facts[{sl+15*b}],view[{8+4*b}],packed[{max(1,b)}],walk[{2*sl+4}];uint8_t verdict[{n//3+1}];verdict[{n//3}]=86;")
+    def verdict(expect="UINT32_MAX",jobs=n,cap=n//3,facts=sl+15*b,view=8+4*b,packed=b,walk=2*sl+4):
+        return (f"if(laser_at_selection_stamp_answers(nodes,bindings,pool,spans,text,(LaserSliceU32){{sites,{sl}}},(LaserSliceU32){{req,{jobs}}},"
+                f"providers,metrics,(LaserMutSliceU32){{facts,{facts}}},(LaserMutSliceU32){{view,{view}}},(LaserMutSliceU32){{packed,{packed}}},"
+                f"(LaserMutSliceU32){{walk,{walk}}},(LaserMutSliceU8){{verdict,{cap}}},&id)||id!={expect})return 1;")
     if n:
         lines.append(jobs(cap=n-1))
     lines.append(jobs(n))
     lines.append(f"if(req[{n}]!=92||memcmp(req,jobs,{n}*4))return 1;")
+    if n:
+        lines.extend([verdict(cap=n//3-1),verdict(jobs=n-1),verdict(facts=sl-1),
+                      verdict(facts=sl+15*b-1),verdict(view=7),verdict(packed=0),
+                      "providers.len--;"+verdict()+"providers.len++;"])
+        if r["metrics"]:
+            lines.append("metrics.len--;"+verdict()+"metrics.len++;")
+        if any((q&2)==0 and int.from_bytes(bytes.fromhex(r["bindings"])[j*12+1:j*12+3],"little")==201
+               for j,q in zip(r["jobs"][1::3],r["jobs"][2::3])):
+            lines.append(verdict(walk=0))
+    lines.extend([verdict(n//3),f"if(verdict[{n//3}]!=86||memcmp(verdict,answers.ptr,{n//3}))return 1;"])
     if r["scope"]:
         for k in ["scope","pan"]:
             lines.append(k+".len--;"+jobs()+call()+k+".len++;")

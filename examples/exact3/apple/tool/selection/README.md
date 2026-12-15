@@ -399,13 +399,26 @@ output words. PLAN_NONE rejects the loan without publishing a list.
 at_selection_style_requests consumes nodes, bindings and the site masks
 from at_selection_style_scope and at_selection_pan_conflict. It emits
 triples of site, binding index and flags. Bit 0 requests gesture handling
-and bit 1 supplies the glyph conflict. Lend one carried byte per triple
-from the stamp provider. at_selection_style_rows takes the requests,
+and bit 1 supplies the glyph conflict. Call at_selection_stamp_answers
+to produce one carried byte per triple. at_selection_style_rows takes the requests,
 answers, tier and product flags and the invalid-handle pairs. It emits
 ordered site and code pairs. Codes below 65536 are style IDs, 65536
 means pan and the two remaining codes are 65536 plus a handle property
 ID. Both calls return a word count or PLAN_NONE. Publish only the
 successful prefix. The adapter resolves names through the scene table.
+
+at_selection_stamp_answers receives plan columns, a sites table, the
+request triples and two columns of upstream observations. Per request,
+bits 0 through 4 are basic UIKit, heading-only, scene, presentation and
+planar rotation. Per string, bits 0 and 1 report a fixed theme value
+and a Web metric of unset. The K classifier reads the direct expression,
+written flag, gesture bit and conflict bit itself. Lend the site table
+length plus 15 words per binding for facts, 8 plus four words per binding
+for the display view, one word per binding for packed keys and an
+ancestor stack. Start with twice the site table length plus four words
+for the stack. PLAN_NONE on a validated request and correctly sized
+columns calls for a larger stack. Discard partial answers on retry.
+The adapter owns and releases the loans once the result is copied.
 
 ## Native catalogue
 

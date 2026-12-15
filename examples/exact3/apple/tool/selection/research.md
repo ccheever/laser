@@ -704,3 +704,23 @@ used an absent substring on its fifth item. The corrected replay requires
 each change to build and its native comparison to fail. All five failed
 as expected, including the resident and compile-only decisions, the
 tuple state, the diagnostic type and the colour gate.
+
+## UIKit classification
+
+The 111-source join uses the upstream K stamp predicates for presentation
+dispatch, row defaults, trimming, heading and final classification.
+Core-plan supplies visibility, selection, scale origin and the ancestor
+walk. A private scratch projection marks parents of nodes, regions,
+component uses and slots once per plan. The K classifier checks direct
+strings and written bindings itself. The Rust providers still supply
+the two catalogue entries, presentation policy, planar rotation, fixed
+theme membership and whether a Web metric resolves to unset.
+
+All 4,016 requests matched, including 2,842 carried styles and 398
+carried outside the basic catalogue. These answers are now outputs
+of the K comparison. The joined probe also requires the 1,380 final
+refusals in order and observed 560 classification calls. All 88 bypasses
+failed, 3,525 replays passed per target and the library filters passed
+125 and 13 cases. The first compile needed an explicit helper return
+type. A grouped edit qualifier applied only to the first loan, yielding
+LSR1003 on view and packed. Repeating edit for each slice fixed it.

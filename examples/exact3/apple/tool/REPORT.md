@@ -47,7 +47,7 @@ and 220 negative results. A synthetic Boolean initially used the numeric
 operand width and caused the oracle to report Malformed at pc 2.
 Separate Boolean and numeric inputs now exercise both widths.
 
-Compiler 9d7587d8 passed the 108-source build, controls, shared imports,
+Compiler 9d7587d8 passed the 111-source build, controls, shared imports,
 targeted selection replays and joined library checks below. The latest complete
 sweep on this compiler covered the 64-source archive. It passed 1,734
 selection replays per arm, rejected all nine directed mutations and
@@ -91,15 +91,20 @@ selection cases were rejected. The first scratch script requested a
 missing source fragment for the fifth change. The corrected script
 repeated all five and required each to compile before comparison.
 The repository checks also passed on the decoder commit.
+K now classifies all 4,016 style requests, matching 2,842 positive
+answers including 398 outside the basic UIKit catalogue. The joined
+probe called the classifier 560 times. The initial build reported
+a missing return type and then read-only slice writes. Explicit helper
+return types and an edit qualifier per mutable loan fixed both errors.
 
 * All 97 shared declarations and their 646 fields passed across modules
-  on three native arms and Wasm. The 108-file joined archive had 3,444
-  approved and 1,960 residual Lean sites. In that overlay, 125
+  on three native arms and Wasm. The 111-file joined archive had 3,559
+  approved and 2,110 residual Lean sites. In that overlay, 125
   Apple tool tests passed with 6 ignored and 13 macOS library tests
   passed with 1 ignored. The filters cover selection and Swift hooks.
 * Selection passed 3,520 differential vectors and five private checks
-  on each native arm and Wasm. Lean approved 1684 with 1528 residual in the
-  library and 61,244 with 5,747 residual in the Wasm tests. All 87 adapter
+  on each native arm and Wasm. Lean approved 1799 with 1678 residual in the
+  library and 60,239 with 8,697 residual in the Wasm tests. All 88 adapter
   bypasses were rejected. Four role queries agreed on a million generated
   expressions. The 378 style cases each exercise eleven queries. The standalone
   style sweep rejected all 271 changes. The grid sweep rejected 45 of 48
@@ -176,8 +181,9 @@ the complete sweep in selection/evidence.json.
   temporary directory fixed the iOS socket bind. Both reruns retained
   all original assertions.
 * Both pan inputs reach K, including the product-specific conflict check.
-  K requests UIKit classifications from the Rust stamp provider, applies
-  product and tier rules and emits the final style list in order.
+  K classifies UIKit styles and emits the list in product and tier order.
+  The Rust providers still supply catalogue flags, presentation policy,
+  theme classification and the Web metric value.
   The date-picker timezone case runs Swift alone. The other two test
   files depend on simulator XCTest or Swift with a live device.
 * K dispatches both Canvas entry paths. The carrier build is an upstream operation. No live worker build is claimed. The scene

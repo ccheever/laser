@@ -71,8 +71,9 @@ The K scanner exports at_selection_required_inputs. It accepts the
 validated nodes and timer count and returns a Boolean. This is enough
 to start the input and link cases. at_selection_native accepts a canonical
 name, nodes, bindings, derives, code and strings. Use at_selection_style_requests
-and at_selection_style_rows to compose product style refusals. The
-stamp provider supplies a classification per request.
+followed by at_selection_stamp_answers and at_selection_style_rows
+to compose product style refusals. See selection/README.md for the
+catalogue and presentation input columns.
 
 ## capture
 

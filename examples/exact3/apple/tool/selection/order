@@ -85,3 +85,6 @@ hints.lsrk
 ../vendor/base/number.lsrk
 ../vendor/engine/core_link/manifest.lsrk
 roster_error.lsrk
+../vendor/apple/stamp/lib.lsrk
+../vendor/engine/core_plan/sites/visibility.lsrk
+stamp.lsrk

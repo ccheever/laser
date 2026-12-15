@@ -11,6 +11,8 @@ fn ruling_record(p:&Plan) {
         let scope=style_scope(p,tier);
         let pan:Vec<_>=(0..p.nodes.len()).map(|i|pan_conflict(p,&v,&fields,i,canvas,&mut wire,&mut stack) as u8).collect();
         let jobs=style_jobs(p,&v,&scope,&pan);
+        let sites=views::sites(p);
+        let (providers,metrics)=views::stamp_inputs(p,&jobs);
         let mut names=std::collections::BTreeMap::new();
         names.extend([("pan",65536),("heightDragFor",65611),("transformDragFor",65612)]);
         let mut answers=vec![];
@@ -28,6 +30,7 @@ fn ruling_record(p:&Plan) {
             rows.extend([*i,names[name]]);
         }
         println!("{}",json!({"rulings":rows,"refused":refused,"jobs":jobs,"answers":hex(&answers),
+            "sites":sites,"providers":hex(&providers),"metrics":hex(&metrics),
             "handles":handles,"tier":tier,"canvas":canvas,"scope":hex(&scope),"pan":hex(&pan),
             "nodes":hex(&v.nodes),"bindings":hex(&v.bindings),"pool":hex(&p.code),
             "spans":hex(&v.spans),"text":hex(&v.text)}));
