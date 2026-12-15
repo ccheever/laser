@@ -33,29 +33,42 @@ demonstrated. The K closure functions never call it.
   Other domain failures are -9 for no session function and -10 for a
   context declaration. -12 is an unsupported or malformed module.
 
+Map offsets are independent prefix-end and suffix-start positions. Their
+ranges can overlap. A row flag of 3 denotes an absent file and returns
+-13 only if reached. For that result and an out-of-range slice the
+adapter reproduces the reference panic class. Earlier errors take priority.
+
 ## For the lead
 
-No change to the shared type file. The broader JavaScript dependency
-needs an ECMAScript parser and scope graph with Oxc-compatible diagnostics.
+Shared types and ordering are unchanged. The closure module needs an
+ECMAScript parser and scope graph with Oxc-compatible diagnostics.
+
+At 74a884c05 the lead's pair build verifies all 13 public chunk functions
+and 10 embed functions in the native archive and Wasm exports. The build
+with embed, chunks, sanitize, facts, images, draw and edits also passes
+unchanged. See [the recorded builds](oracle/joined.json).
+
+The 34-group assembly still stops at duplicate dg_boundary. The records
+group order now includes linked/private.lsrk and the lead's record_helpers
+also includes the definition in records/vendor/diag/record.lsrk. Omitting
+records stops at duplicate num_byte in modes/vendor/modes_join.lsrk and
+styles/support/printer.lsrk. Please coordinate the two shared definitions
+with these owners.
+
+## Earlier assembly at 49a000de2
 
 At the integration merge, the lead's build with embed and chunks passed
 for native and Wasm. The full assembly stopped at conflicting json.lsrk
 vendors including records/vendor/op and records/vendor/base. Omitting
 records stopped in sanitize/vendor/contract/url.lsrk with missing
-CtUrlRefusal from shared.lsrk. Please resolve the vendor names with
-those groups. No change to either dependency is made here.
-
-Map offsets are independent prefix-end and suffix-start positions. Their
-ranges can overlap. A row flag of 3 denotes an absent file and returns
--13 only if reached. For that result and an out-of-range slice the
-adapter reproduces the reference panic class. Earlier errors take priority.
+CtUrlRefusal from shared.lsrk. The newer join passes with sanitize.
 
 The follow-up at 49a000de2 also tried the eight groups left after
 excluding records and sanitize. The join reported "K line 5487: mixed
 indentation" at the first field of WebEditsShift in edits/paint_ranges.lsrk.
 A scratch-only conversion to two spaces exposed 12 Lean cutpoint failures
 in draw, including web_draw_difference and web_layout_from_contract.
-Please coordinate the indentation and proofs with edits and draw.
+Both groups pass the new seven-group build.
 
 From web, oracle/join.py build with the ordered list
 `["embed","chunks","facts","images","styles","modes"]` passed unchanged

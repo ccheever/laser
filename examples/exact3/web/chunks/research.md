@@ -215,3 +215,14 @@ equivalent because both the scaled byte count and denominator constant
 are multiples of 25. The other three entries in mutation-survivors.tsv
 describe earlier samples. Line numbers for the lexer were updated after
 its extension.
+
+## Integration refresh
+
+During the Cargo rerun the integration merge at 74a884c05 changed the
+lead's join script. No group K, shared types or Rust sources changed.
+The aggregate evidence records the two-group assembly it actually ran
+before that merge. [The latest join report](oracle/joined.json) records
+the new script's pair and seven-group checks. The new pair verifies
+1,100 sites and retains 736. The wider build approves 5,012 and retains
+2,546. Each native and Wasm export table contains the 13 chunk functions.
+The 34-group assembly still fails in other groups as documented in NOTES.
