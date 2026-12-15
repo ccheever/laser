@@ -14,6 +14,16 @@ function slice(bytes) {
   pos = (p + bytes.length + 7) & ~7
   return descriptor
 }
+function batchStatus(a,d,len) {
+  function loan(n,width){
+    const ptr=slice(Buffer.alloc(n*width))
+    data.setUint32(ptr+4,n,true)
+    return ptr
+  }
+  const n=Math.floor(len/32), m=Math.floor(len/4)
+  return w.laser_cli_bake_batch(a,d,loan(8*n,4),loan(m,4),loan(2*n,8),loan(2*n,8),
+                                loan(m,4),loan(n,4),loan(n,8),start)
+}
 for (const line of vectors) {
   const [kind, s, ans] = line.split("\t")
   const input = Buffer.from(s,"hex"), expected = Buffer.from(ans==="-"?"":ans,"hex")
@@ -23,8 +33,10 @@ for (const line of vectors) {
     data.setBigInt64(start,-999n,true)
     if(kind==="text_leaf"){
       assert.equal(textStatus(a,d,input.length-48,input.length-48),0)
+    }else if(kind==="batch"){
+      assert.equal(batchStatus(a,d,input.length),0)
     }else{
-      assert.equal(w["laser_cli_"+({catalog:"bake_catalog",fragments:"layout_fragments",members:"tree_members",memo:"bake_memo",turn:"bake_turn",live:"bake_live",projection:"bake_projection",leaf:"layout_leaf",slot:"tree_slot",resource:"bake_read",scope:"bake_scope",dimension:"layout_dimension",frames:"tree_frames",preorder:"bake_preorder_ids",request:"lint_request",finite:"bake_check_finite_args",schedule:"bake_schedule",closure:"bake_store_closure",measure:"layout_measure",tree:"tree_builder_new",lint:"lint_at",facts:"host_fact_answer",page:"page_answer",clock:"resources_reading_clock",store:"bake_reads_store",ready:"bake_deps_ready"}[kind]||kind+"_shape")](a,d,start),0)
+      assert.equal(w["laser_cli_"+({catalog:"bake_catalog",fragments:"layout_fragments",members:"tree_members",memo:"bake_memo",turn:"bake_turn",live:"bake_live",projection:"bake_projection",batch:"bake_batch",leaf:"layout_leaf",slot:"tree_slot",resource:"bake_read",scope:"bake_scope",dimension:"layout_dimension",frames:"tree_frames",preorder:"bake_preorder_ids",request:"lint_request",finite:"bake_check_finite_args",schedule:"bake_schedule",closure:"bake_store_closure",measure:"layout_measure",tree:"tree_builder_new",lint:"lint_at",facts:"host_fact_answer",page:"page_answer",clock:"resources_reading_clock",store:"bake_reads_store",ready:"bake_deps_ready"}[kind]||kind+"_shape")](a,d,start),0)
     }
     assert.equal(Number(data.getBigInt64(start,true)),n===expected.length?n:-1)
     if (n===expected.length) assert.deepEqual(Buffer.from(w.memory.buffer,d+8,n),expected)
@@ -646,4 +658,15 @@ for(const req of [[0,0,...stageRows],[1,none,0,0,0],[2,0,...stageRows],[2,2,...s
 }
 answer("bake_projection",words(3,1,...stageRows,0,0,1,1,0,0,1,1),words(23,...stageRows))
 answer("bake_projection",words(3,0,...stageRows,0,0,1,1,0,0,1,1),words(0,0,0,1,1,0,0,1,1))
+for(const [op,tag] of [[6,1],[8,2]]){
+  answer("bake_live",liveRequest(op,0,none,event(tag,31,42)),words(42))
+  answer("bake_live",liveRequest(op,0,none,event(0,31,42)),Buffer.alloc(0))
+}
+for(const input of [Buffer.alloc(0),Buffer.alloc(3),Buffer.alloc(5),words(1),words(none),
+  words(1,5,0,0,0,0,0,0,0),words(1,3,1,0,0,0,0,0,1)]){
+  pos=start+8
+  const a=slice(input),d=slice(Buffer.alloc(96))
+  assert.equal(batchStatus(a,d,input.length),0)
+  assert.equal(data.getBigInt64(start,true),-2n)
+}
 treeOverflow()

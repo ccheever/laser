@@ -105,6 +105,8 @@ def harness(bench=False):
         start=module.index('    pub(crate) fn set_viewport(')
         f.write('\nimpl BakedSession{\n'+module[start:module.index('    pub(crate) fn set_time(',start)]+'}\n')
         f.write((oracle/'probe_seams.rs').read_text())
+        f.write((oracle/'probe_batch.rs').read_text())
+    pre+=f'#[path="{oracle}/adapter/batch_loan.rs"] mod batch_loan;\n'
     body=(src/'bake/tree.rs').read_text()
     slot=body[body.index('                    let found = frames'):body.index('                    if let Some((use_idx, Some(fill_arm)))')]
     pre+=f'#[path="{oracle}/adapter/slot_loan.rs"] mod slot_loan;\n'
@@ -188,6 +190,13 @@ def replay(vectors):
             cap=max(len(s)//2-48,1)
             scratch=f'\tvar marks: FixedArray[u8,{cap}]=fixed_new()\n\tvar glyphs: FixedArray[f32,{cap}]=fixed_new()\n'
             args=', edit marks: marks.as_mut_slice(), edit glyphs: glyphs.as_mut_slice()'
+        elif kind=="batch":
+            count=len(s)//64
+            words=len(s)//8
+            for key,ty,cap in zip(('ops','kids','nodes','index','edges','roots','actions'),
+                                  (32,32,64,64,32,32,64),(8*count,words,2*count,2*count,words,count,count)):
+                scratch+=f'\tvar a_{key}: FixedArray[u{ty},{max(cap,1)}]=fixed_new()\n'
+                args+=f', edit {key}: a_{key}.as_mut_slice()'
         tests.append(f'''pub fn test_cli_bake_{kind}_{i}() -> bool:
 	facets fuel
 	let s={lit(s)}
@@ -234,7 +243,7 @@ def main():
     def fault(line):
         name,before,after=line.split('\t')
         assert source.count(before)==1,before
-        groups={"catalog":["catalog"],"fragments":["fragments"],"members":["members"],"memo":["memo"],"text_leaf":["text_leaf"],"turn":["turn"],"live":["live"],"projection":["projection"],"leaf":["leaf"],"slot":["slot"],"clock_back":["clock"],"clock_local":["clock"],"half_point":["lint"],"fraction":["lint"],
+        groups={"catalog":["catalog"],"fragments":["fragments"],"members":["members"],"memo":["memo"],"text_leaf":["text_leaf"],"turn":["turn"],"live":["live"],"projection":["projection"],"batch":["batch"],"leaf":["leaf"],"slot":["slot"],"clock_back":["clock"],"clock_local":["clock"],"half_point":["lint"],"fraction":["lint"],
                 "list_lint":["lint"],"field_wrap":[],"font_scale":["facts"],"resource":["resource"],"scope":["scope"],"calc_infinite":["dimension"],"dimension":["dimension"],"frames":["frames"],"preorder":["preorder"],"request":["request"],"finite":["finite"],"schedule":["schedule"],"closure":["closure"],"ratio":["measure"],"order_tie":["tree"],"scroll":["lint"],"zero":["lint"],"midi_grant":["facts"],"viewport":["facts"],"page":["page"],"surface":["facts"],"activity_token":["activities"],"sent":["midi"],"page_key":["clock","store","ready"],"clock_seed":["clock"],"readiness":["ready"]}[name]
         path='fault_'+name+'.lsrk'
         (work/path).write_text(source.replace(before,after)+replay('\n'.join(x for x in vectors.splitlines() if x.split('\t')[0] in groups)))

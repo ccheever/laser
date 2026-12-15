@@ -11,6 +11,7 @@ WRITERS = {
     "turn":"bake_turn",
     "live":"bake_live",
     "projection":"bake_projection",
+    "batch":"bake_batch",
     "leaf":"layout_leaf",
     "slot":"tree_slot",
     'resource':'bake_read',

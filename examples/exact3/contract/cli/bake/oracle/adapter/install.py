@@ -322,7 +322,7 @@ a=s.index('    fn alloc(')
 b=s.index('    pub(super) fn build_roots',a)
 s=s[:a]+s[b:]
 s=s.replace('let id = self.alloc();','let id=self.projection.edit(1,node_id.0,&[]);')
-s=s.replace('self.roots.push(root);','self.projection.edit(2,root,&[]);')
+s=s.replace('self.roots.push(root);','')
 s=s.replace('        self.sites.insert(id, node_id);','')
 tree_rs.write_text(s)
 
@@ -351,3 +351,6 @@ s=s.replace('self.roots.clone()', 'self.frames.request(5,0,&[]).chunks_exact(4).
 s=s.replace('self.sites.get(&view).copied()', '''let site=word(&self.frames.request(4,view,&[]),0);
         (site!=u32::MAX).then_some(NodesId(site))''')
 session.write_text(s.replace('use std::collections::{BTreeSet, HashMap};',''))
+loan('batch_loan')
+s=session.read_text().replace('tree.apply(&builder.ops)', 'tree.apply(&materialize(&mut builder).map_err(BakeRunError::Kernel)?)')
+session.write_text(s+'\n'+(here/'batch.rs').read_text())

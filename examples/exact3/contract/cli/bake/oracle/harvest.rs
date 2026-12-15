@@ -143,6 +143,7 @@ fn main() {
         let y=17*i+2;
         for op in 3..13 {bake::turn_case(&mut seams,x,y,op);}
         for op in 0..11 {bake::live_case(&mut seams,x,y,op);}
+        for case in 0..5 {bake::batch_case(x,y,case);}
         for op in 0..8 {bake::projection_case(&mut seams,x,y,op);}
     }
     for ok in [false,true] { bake::publish_case(&mut seams,ok); }

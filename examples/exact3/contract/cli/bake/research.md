@@ -593,3 +593,18 @@ against the original project method, including the old journal.
 The 29 entry points rejected 29 skips and 29 changed results in a
 short native run. All four inline test cases passed in the adapted
 scratch copy. No shared module or pinned Rust file changed.
+
+### Applying the kernel graph
+
+The style provider now exports a tree batch. Staging its unchanged
+`tree` module in vendor/style_api.lsrk lets K apply the fresh batch,
+reject unknown destinations, select the ordered root set, commit child
+lists and route payloads by operation ordinal. The probe compares the
+result with the Rust tree after apply, including duplicate roots, empty
+batches, both missing-ID messages and the full u32 ID range. Bake assigns
+each node a fresh view ID. The conversion relies on this invariant and
+does not support replacements of existing views across sessions.
+The typed Rust consumer still needs a StyleTree. Its private storage can
+only be constructed through apply. The adapter reconstructs that input
+from K's answer. It retains typed property and patch values by handle.
+Root-font installation is a separate missing provider.

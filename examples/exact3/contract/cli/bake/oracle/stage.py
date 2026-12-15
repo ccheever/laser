@@ -5,6 +5,7 @@ import shutil
 import sys
 
 def stage(root, dst):
+    shutil.copyfile(root / "vendor/style_api.lsrk", dst / "style_api.lsrk")
     cli = Path(os.environ.get("BAKE_CLI", root.parent))
     shutil.copyfile(cli / "shared.lsrk", dst / "shared.lsrk")
     for name in "layout_frames tree_builder view_sites bake_eval bake_frames bake_scope baked_session".split():
