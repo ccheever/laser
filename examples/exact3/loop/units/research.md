@@ -360,3 +360,10 @@ automatic sweep exited 1 after rejecting 298 of 299 mutations with
 no timeouts. Its one equivalent mutation starts the search for an
 equals sign after the initial hyphen. The branch requires that hyphen.
 The separate ten targeted changes all failed a comparison.
+
+The full group recorded 1,096 distinct lists in frozen and live
+replay. Each of the three execution modes passed 1,096 batches
+across the entire group. Wasm passed all 2,164 argument calls.
+The optimized adapter compared a million generated lists. All
+seven original cases and the contract passed. Each of the 19
+disabled adapter entries caused the contract to fail.
