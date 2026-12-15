@@ -954,3 +954,15 @@ pub fn test_col_point_effects() -> bool:
 	if col_point_count(edit counts: counters.as_mut_slice(),effect: 7): return false
 	if col_point_count(edit counts: counters.as_mut_slice().take_mut(5),effect: 1): return false
 	return col_point_count(edit counts: counters.as_mut_slice(),effect: 6) and counters[5]==1
+
+@export_abi
+pub fn test_col_origin_short() -> bool:
+	var h: FixedArray[u64,14]=fixed_new()
+	var dst: FixedArray[u64,3]=fixed_new()
+	if col_origin_gate(h: h.as_slice(),uncertain: false,opening: true,app: b"a",name: b"")!=304: return false
+	if col_origin_gate(h: h.as_slice(),uncertain: false,opening: true,app: b"",name: b"x")!=304: return false
+	if col_origin_gate(h: h.as_slice(),uncertain: false,opening: true,app: b"",name: b"")!=1: return false
+	if col_origin_reason(failure: 10)!=409 or col_origin_reason(failure: 11)!=409: return false
+	if col_recover(edit h: h.as_mut_slice().take_mut(13),expected: b"",catalog: b"",head: b"",has_catalog: false,has_head: false,layout_size: 0,count: 3,failure: 0,edit result: dst.as_mut_slice())!=307: return false
+	if col_origin_finish(edit h: h.as_mut_slice().take_mut(13),creating: true,failure: 0)!=307: return false
+	return not col_origin_checked(edit h: h.as_mut_slice().take_mut(13),damaged: true)
