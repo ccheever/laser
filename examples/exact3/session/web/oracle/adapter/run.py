@@ -36,4 +36,5 @@ def compare(work,src,args,run,expected):
     if got!=expected:
         import difflib
         raise AssertionError('\n'.join(difflib.unified_diff(expected.splitlines(),got.splitlines()))[:1800])
-    return len(got.splitlines())
+    from .elide import elide
+    return len(got.splitlines()),elide(overlay,work,args,run,expected)

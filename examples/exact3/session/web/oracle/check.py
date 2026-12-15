@@ -82,7 +82,7 @@ def rust(output):
     run(*args,work/'stock_main.rs','-o',work/'stock')
     stock=run(work/'stock').stdout
     from adapter.run import compare
-    report[phase]['adapter_rows']=compare(work,src,args,run,stock)
+    report[phase]['adapter_rows'],report[phase]['elision_differing_rows']=compare(work,src,args,run,stock)
     return result+stock
 
 
