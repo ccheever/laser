@@ -26,8 +26,9 @@ def install(work):
     dest=work/'integration'
     adapter=Path(__file__).resolve().parent
     lib=work/'libcli_proof_k.rlib'
+    (work/'abi/bridge.rs').write_text('include!("proof.rs");\npub mod queries;\n')
     subprocess.run(['rustc','--edition=2024','--crate-type=rlib','--crate-name','cli_proof_k',
-                    '-O','abi/proof.rs','-L','.','-lstatic=proof','-o',str(lib)],cwd=work,check=True)
+                    '-O','abi/bridge.rs','-L','.','-lstatic=queries','-lstatic=proof','-o',str(lib)],cwd=work,check=True)
     src=dest/'contract/cli/src'
     for f in ('components.rs','sharing.rs'):
         (src/'lean'/f).unlink(missing_ok=True)

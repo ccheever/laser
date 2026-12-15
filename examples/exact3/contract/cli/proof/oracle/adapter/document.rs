@@ -1,4 +1,4 @@
-use super::packet::Packet;
+use super::{packet::Packet, queries};
 use contract_syntax::{Component, Expr, Node, Owner, Param, Stmt, TypeExpr};
 use contract_types::{ComponentTypes, Ty};
 
@@ -16,7 +16,7 @@ impl Packet<'_> {
                         &[
                             self.s(name),
                             self.seq(
-                                contract_lower::expr::command_args(name, args)
+                                command_args(name, args)
                                     .iter()
                                     .map(|a| a.map_or(0, |e| self.expr(e))),
                             ),
@@ -78,13 +78,18 @@ impl Packet<'_> {
                             self.s(tag),
                             self.exprs(positional),
                             self.seq(attrs.iter().map(|a| {
-                                let event =
-                                    match contract_lower::tags::attr_valued(&a.name, &a.value) {
-                                        Some(contract_lower::tags::AttrTarget::Handler(e)) => {
-                                            self.s(e)
-                                        }
-                                        _ => 0,
-                                    };
+                                // Attribute target 3 carries the event name as bytes.
+                                let (text, nodes) = project_value(&a.value);
+                                let index =
+                                    queries::cl_tags_attr_valued(a.name.as_bytes(), &text, &nodes)
+                                        .unwrap();
+                                let mut data = [0; 256];
+                                let n = queries::cl_tags_entry(index, &mut data).unwrap();
+                                let event = if n != u32::MAX && n > 0 && data[0] == 3 {
+                                    self.s(std::str::from_utf8(&data[1..n as usize]).unwrap())
+                                } else {
+                                    0
+                                };
                                 self.at(
                                     self.row(57, &[self.s(&a.name), self.expr(&a.value), event]),
                                     a.span,
@@ -446,7 +451,7 @@ impl Packet<'_> {
                     self.s(n),
                     self.tys(ps),
                     self.ty(t),
-                    exact_plan::runner_owned_source(n) as u32,
+                    queries::plan_runner_owned_source(n.as_bytes()).unwrap() as u32,
                 ],
             )
         }));
@@ -481,4 +486,68 @@ impl Packet<'_> {
             ],
         ))
     }
+}
+
+// Adapt the lower group's commands.rs borrow projection.
+fn command_args<'e>(name: &str, args: &'e [Expr]) -> Vec<Option<&'e Expr>> {
+    let mut text = vec![];
+    let mut rows = vec![];
+    let mut refs = vec![];
+    for arg in args {
+        let i = u32::try_from(refs.len()).unwrap();
+        refs.push(arg);
+        if let Expr::NamedArg(key, value, _) = arg {
+            refs.push(value.as_ref());
+            rows.extend([
+                i,
+                i + 1,
+                u32::try_from(text.len()).unwrap(),
+                u32::try_from(key.len()).unwrap(),
+            ]);
+            text.extend(key.as_bytes());
+        } else {
+            rows.extend([i, i, u32::MAX, 0]);
+        }
+    }
+    let mut dst = vec![0; args.len() + 6];
+    let n = queries::cl_expr_command_args(name.as_bytes(), &text, &rows, &mut dst).unwrap();
+    dst[..n as usize]
+        .iter()
+        .map(|&i| refs.get(i as usize).copied())
+        .collect()
+}
+
+// Adapt the tags group's expression projection without the unused span loan.
+fn project_value(root: &Expr) -> (Vec<u8>, Vec<u32>) {
+    let mut text = Vec::new();
+    let mut nodes = Vec::new();
+    let mut pending = vec![root];
+    while let Some(expr) = pending.pop() {
+        let start = u32::try_from(text.len()).unwrap();
+        let kind = match expr {
+            Expr::None(_) => 0,
+            Expr::Str(word, _) => {
+                text.extend_from_slice(word.as_bytes());
+                1
+            }
+            Expr::Ident(..) => 2,
+            Expr::Call(..) => 3,
+            Expr::Ternary(_, yes, no, _)
+            | Expr::Match {
+                some: yes,
+                none: no,
+                ..
+            } => {
+                pending.extend([no.as_ref(), yes.as_ref()]);
+                4
+            }
+            Expr::Let { body, .. } => {
+                pending.push(body);
+                5
+            }
+            _ => 6,
+        };
+        nodes.extend([kind, start, u32::try_from(text.len()).unwrap()]);
+    }
+    (text, nodes)
 }

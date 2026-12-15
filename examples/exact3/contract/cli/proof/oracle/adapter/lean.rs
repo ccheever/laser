@@ -7,7 +7,7 @@ use std::{borrow::Cow, ffi::OsStr, os::unix::ffi::OsStrExt, path::Path};
 mod document;
 mod packet;
 mod ty;
-use cli_proof_k as k;
+use cli_proof_k::{self as k, queries};
 
 fn bytes(mut f: impl FnMut(&mut [u8]) -> Result<i64, k::ffi::LaserError>) -> Result<Vec<u8>, i64> {
     let mut dst = vec![0; 512];

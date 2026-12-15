@@ -4,6 +4,8 @@ mod document;
 mod k;
 #[path = "adapter/packet.rs"]
 mod packet;
+#[path = "abi/queries.rs"]
+mod queries;
 use contract::lean;
 use std::{fs, path::Path};
 

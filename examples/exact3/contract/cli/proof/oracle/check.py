@@ -3,6 +3,7 @@ from pathlib import Path
 from build import libraries
 from join import join
 from replay import vectors, checked, packed, unpack
+from queries import stage_queries
 from cases import cases
 from mutations import audit, semantic
 from concurrent.futures import ThreadPoolExecutor
@@ -72,11 +73,13 @@ def main():
         run(2,'compile_bench',rustc+['bench.rs','-L','.','-lstatic=proof'])
         print(run(2,'bench',['./bench']))
         return
+    stage_queries(root,work)
+    run(1,'queries',[laser,'build','queries.lsrk','--release','--lean','--emit-abi','abi','--static-lib','libqueries.a'])
     run(2,'link',rustc+['harvest.rs'])
     save('literals.tsv',run(2,'literals',['./harvest']))
     save('types.tsv',run(2,'types',['./harvest','types']))
     save('paths.tsv',run(2,'paths',['./harvest','paths']))
-    run(2,'link_compare',rustc+['compare.rs','-L','.','-lstatic=proof'])
+    run(2,'link_compare',rustc+['compare.rs','-L','.','-lstatic=queries','-lstatic=proof'])
     corpus=sorted((tree/'semantics/corpus').rglob('*.contract'))
     sweep=run(2,'sweep',['./compare',*corpus])
     commands[-1]['command']='./compare <all semantics/corpus/**/*.contract>'
