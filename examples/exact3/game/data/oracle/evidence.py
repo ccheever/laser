@@ -1,4 +1,4 @@
-import csv,hashlib,json,os,platform,re,sys
+import hashlib,json,os,platform,re,sys
 from pathlib import Path
 d=Path(os.environ['S'])
 root=Path(os.environ['KPORT'])
@@ -22,7 +22,7 @@ report=dict(rust=pin('exact3-pin'),compiler=read('compiler-pin').strip(),host=pl
                 '2':dict(commands=['bash oracle/vectors.sh','python3 oracle/replay.py','laser test suite.lsrk --target=native64','bash oracle/check.sh','python3 oracle/mutate.py'],
                      vectors=vectors,count=sum(vectors.values()),vector_sha256=hashlib.sha256(read('vectors.txt').encode()).hexdigest(),
                      native_tests=count('test.log',r': (\d+)/\d+ passed'),differential=count('diff.log',r'test result: ok. (\d+) passed'),
-                     mutants=read('mutants.log').count('refused ')),
+                     mutants=len(re.findall('^refused ',read('mutants.log'),re.MULTILINE))),
                 '3':dict(commands=['bash oracle/adapter/run.sh','cargo test --offline --locked -p exact-game-data','cargo test --offline --locked -p exact-game-input'],
                          data=count('exact-game-data.log',r'test result: ok. (\d+) passed'),dependent=count('exact-game-input.log',r'test result: ok. (\d+) passed'),
                          scope='runtime Sip, text, Str constructor, numeric Reader/Writer and float clamps only',complete=False),

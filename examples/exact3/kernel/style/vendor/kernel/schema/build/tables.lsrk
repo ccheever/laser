@@ -1,0 +1,90 @@
+// Text and scalar accessors keep the schema's row/column order. No
+// internal offset escapes as a public handle.
+fn sc_choice(p: u32,list: Slice[u8]) -> u32:
+	if sc_kind(p)!=34: return SC_NONE
+	return sc_word_index(list:,s:SC_ROM.tail(p+5).take(sc_len(p)))
+
+@export_abi
+fn sc_table_count(table: Slice[u8]) -> u32:
+	if not sc_utf8(table): return 0
+	let p=sc_group(table)
+	if sc_kind(p)!=91: return 0
+	return sc_len(p)
+
+@export_abi
+fn sc_table_find(table,key: Slice[u8]) -> u32:
+	if not sc_utf8(table) or not sc_utf8(key): return SC_NONE
+	let rows=sc_group(table)
+	if sc_kind(rows)!=91: return SC_NONE
+	if sc_kind(sc_child(p:rows,i:0))==34: return sc_locate(rows:,key:,col:SC_NONE)
+	return sc_locate(rows:,key:,col:0)
+
+@export_abi
+fn sc_table(table: Slice[u8],id,col: u32,edit dst: Slice[u8]) -> u32:
+	if not sc_utf8(table): return SC_NONE
+	let row=sc_row(key:table,i:id)
+	var p=row
+	if col!=SC_NONE: p=sc_child(p:row,i:col)
+	if sc_kind(p)!=34: return SC_NONE
+	return sc_output(p:,edit dst:)
+
+fn sc_hex_color(p: u32) -> u64:
+	let s=SC_ROM.tail(p+5).take(sc_len(p))
+	if (s.len!=7 and s.len!=9) or s[0]!=35: return 4294967296
+	var rgba: u64=0
+	for i in 1..<s.len:
+		let digit=sc_hex(s[i])
+		if digit>=16: return 4294967296
+		rgba=rgba*16+as_u64(digit)
+	if s.len==7: rgba=rgba*256+255
+	return rgba
+
+@export_abi
+fn sc_rgba(material: bool,id,col: u32) -> u64:
+	if material and col<2: return sc_hex_color(sc_child(p:sc_row(key:b"materials",i:id),i:5+col))
+	if not material and col<4: return sc_hex_color(sc_child(p:sc_row(key:b"colors",i:id),i:4+col))
+	return 4294967296
+
+// Modes 0 blur, 1 saturation, 2 body, 3 ramp, 4 text size,
+// 5 iOS pitch, 6 optional leading. NaN denotes an absent number.
+@export_abi
+fn sc_table_number(mode,id,col: u32) -> f32:
+	var p: u32=0
+	if mode<=1: p=sc_child(p:sc_row(key:b"materials",i:id),i:3+mode)
+	if mode==2: p=sc_row(key:b"textStyleBodies",i:id)
+	if mode==3: p=sc_child(p:sc_child(p:sc_row(key:b"lengthRamps",i:id),i:1),i:col)
+	let style=sc_row(key:b"textStyles",i:id)
+	if mode==4: p=sc_child(p:sc_child(p:style,i:5),i:col)
+	let leading=sc_child(p:style,i:6)
+	if mode==5: p=sc_child(p:sc_child(p:leading,i:1),i:col)
+	if mode==6 and col!=1: p=sc_child(p:leading,i:col)
+	return f64_to_f32(sc_num(p))
+
+@export_abi
+fn sc_control_host(id: u32,edit dst: Slice[u8]) -> u32:
+	return sc_nth(list:b"ios macos web linux windows terminal android",index:id,edit dst:)
+
+// 0 name, 1 optional state, 2 parameter, 3..9 host reasons.
+@export_abi
+fn sc_control_field(id,col: u32,edit dst: Slice[u8]) -> u32:
+	let p=sc_row(key:b"controls",i:id)
+	if p==0 or col>9: return SC_NONE
+	if col==2: return sc_output(p:sc_child(p:,i:1),edit dst:)
+	var index: u32=0
+	if col>2: index=col-1
+	let raw=sc_child(p:,i:index)
+	let s=SC_ROM.tail(raw+5).take(sc_len(raw))
+	let at=sc_delim(s:,pos:0,c:58)
+	if col==0: return sc_copy(edit dst:,pos:0,s:s.take(at))
+	if col==1:
+		if at==s.len: return SC_NONE
+		return sc_copy(edit dst:,pos:0,s:s.tail(at+1))
+	if at==s.len: return 0
+	return sc_copy(edit dst:,pos:0,s:s.tail(at+2))
+
+@export_abi
+fn sc_fidelity(id,host: u32) -> u32:
+	if host>=7: return SC_NONE
+	let raw=sc_child(p:sc_row(key:b"controls",i:id),i:2+host)
+	let s=SC_ROM.tail(raw+5).take(sc_len(raw))
+	return sc_word_index(list:b"exact best-effort none",s:s.take(sc_delim(s:,pos:0,c:58)))

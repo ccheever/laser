@@ -85,8 +85,16 @@ fn ca_replay(s: Slice[u8], edit h: Slice[u64], edit dst: Slice[u8]) -> u32:
 		let inputs=s.tail(at+13)
 		let outputs=inputs.tail(n)
 		count+=1
-		if op>=40 and op<=45:
+		if op>=40 and op<=47:
 			if not ca_origin_case(edit h:, edit o:, edit rows:, edit positions:, op:, x: inputs.take(n), y: outputs.take(m), e:, edit dst:): return count
+			at=at+13+n+m
+			continue
+		if op>=57 and op<=60:
+			if not ca_fixture_case(op:, x: inputs.take(n), y: outputs.take(m), e:, edit h:, edit dst:): return count
+			at=at+13+n+m
+			continue
+		if op==56:
+			if not ca_layout_case(x: inputs.take(n), y: outputs.take(m), e:, edit h:, edit dst:): return count
 			at=at+13+n+m
 			continue
 		if op==54 or op==55:

@@ -23,12 +23,25 @@ PY
 deps=()
 for dir in "$CARGO_TARGET_DIR"/release/build/*/*/out "$CARGO_TARGET_DIR/release/deps"; do deps+=(-L "dependency=$dir"); done
 deps+=(--extern "exact_$crate=$rlib")
+k="$work/$crate.lsrk"
+if [[ ${1:-} == bench ]]; then
+  mkdir -p "$work/bench"
+  k="$work/bench/$crate.lsrk"
+  LC_ALL=C python3 - "$src" "$k" <<'PYTHON'
+from pathlib import Path
+import sys
+p=Path(sys.argv[1])
+Path(sys.argv[2]).write_text('\n'.join(f.read_text() for f in sorted((p/'vendor/base').glob('*.lsrk'))+sorted(p.glob('*.lsrk'))))
+PYTHON
+else
 export SEEDS="$work/seeds.rs"
+export LOWER="$work/lower.rs"
 export CASES="$work/inputs.rs" CARGO_MANIFEST_DIR="$PWD/$crate"
 python3 "$src/oracle/prepare.py" "$CASES"
 rustc --edition 2021 -A dead_code -C opt-level=2 -C panic=abort -C lto=fat "${deps[@]}" "$src/oracle/vectors.rs" -o "$work/harvest"
 "$work/harvest" > "$work/vectors.tsv"
 source "$src/oracle/plans.sh"
+source "$src/oracle/boundaries.sh"
 if [[ ${1:-} == harvest ]]; then exit; fi
 python3 "$src/oracle/join.py" "$crate" "$src" "$work"
 k="$work/$crate.lsrk"
@@ -51,11 +64,13 @@ for(const [name,f] of Object.entries(e))if(name.startsWith("laser_test_")){
 if(!n)throw Error("missing tests")
 console.log(n,"Wasm tests")
 JS
+fi
 abi=$(mktemp -d "$work/abi.XXXXXX")
 "$LASER" build "$k" --release --lean --target=native64 --emit-abi "$abi" --static-lib "$abi/libport.a" > "$work/build.log"
 export BINDINGS="$abi/$crate.rs"
 rustc --edition 2021 -C opt-level=3 -C panic=abort -C lto=fat "${deps[@]}" -L "$abi" -l static=port "$src/oracle/check.rs" -o "$work/check"
 if [[ ${1:-} == bench ]]; then
+  echo "Validate one dashed vector path"
   for mode in rust k; do
     /usr/bin/time -f "$mode peak RSS %M KiB" "$work/check" "$mode"
   done

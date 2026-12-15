@@ -1,0 +1,6 @@
+const GR_HASH_INTERVAL_CEILING: u64=64
+
+@export_abi
+pub fn gr_digest(data: Slice[u8]) -> u64:
+	let v=gd_hash_bytes(v: gd_hasher(), data:, rounds: 1)
+	return gd_finish(v: v, rounds: 1, final_rounds: 3)

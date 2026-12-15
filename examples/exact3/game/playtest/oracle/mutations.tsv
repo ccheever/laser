@@ -1,0 +1,5 @@
+codec	size%4!=0	size%4==0
+codec	if quad[3]!=61: return -4	if quad[3]!=61: return -3
+codec	if a>=64 or b>=64: return -3	if a>=64 or b>=64: return -4
+codec	dst[n]=as_u8((c<<6)|d)	dst[n]=as_u8((c<<5)|d)
+codec	BASE_B64[v>>18]	BASE_B64[v>>19]

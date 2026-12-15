@@ -26,7 +26,7 @@ def run(stage,*cmd,cwd=s):
         rec["error"]=p.stdout[-2500:]
         save()
         sys.exit(rec["error"])
-    print(p.stdout[:300])
+    if stage!="bench":print(p.stdout[:300])
     save()
     return rec,p.stdout
 
@@ -47,6 +47,7 @@ if not bench:
     rec.update(passed=passed,total=total,arms=["optimized","forced checks ASan/UBSan","Pilot"])
     rec,out=run(2,"python3",root/"oracle/mutate.py")
     rec["refused"]=out.splitlines()
+    assert len(rec["refused"])==20
     rec,out=run(1,laser,"verify","production.lsrk","--lean","--target=native64")
     assert "PROVED" in out
     rec["verified"]=out.splitlines()[0]
@@ -57,8 +58,10 @@ cargo=["--offline","--locked","--release"]
 if bench:
     rec,out=run("bench","cargo","run",*cargo,"--bin","compare","--","bench",cwd=s/"ref")
     rec["workload"]="skeleton_id, 4096 calls on 4096 seeded bytes"
-    rec["samples"]=[line for line in out.splitlines() if line.startswith("paired")]
+    rec["samples"]=[line for line in out.splitlines() if line.startswith("paired ")]
     assert len(rec["samples"])==3
+    rec["shared_peak_rss"]=[x for x in out.splitlines() if x.startswith("paired_process ")]
+    print(*rec["samples"],*rec["shared_peak_rss"],sep="\n")
 else:
     rec,out=run(2,"cargo","test",*cargo,"--test","sdui_wire",cwd=s/"ref")
     rec["original_tests"]=int(re.search(r"ok. (\d+) passed",out)[1])

@@ -1,0 +1,9 @@
+@export_abi
+pub fn gcx_frame_at(length, pos, mode: u32, back, crossed: bool, rate: i32, phase: f32) -> u64:
+	let d=(gcx_fraction(phase)*%gcx_speed(rate))>>16
+	let run=gcx_after(pos: as_u64(pos), end: as_u64(length)<<16, mode:, ahead: rate>=0, back:, crossed:, lo: d, hi: 0)
+	return run.pos
+
+@export_abi
+pub fn gcx_moving(length, pos, mode: u32, crossed: bool, rate: i32) -> bool:
+	return rate!=0 and not gcx_done(pos: as_u64(pos), end: as_u64(length)<<16, mode:, ahead: rate>=0, crossed:)

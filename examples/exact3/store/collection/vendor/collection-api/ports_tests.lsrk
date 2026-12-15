@@ -1,0 +1,82 @@
+fn ca_matches(s: Slice[u8], tag, error: u32) -> bool:
+	var words: FixedArray[u64, 512]=fixed_new()
+	var dst: FixedArray[u8, 1024]=fixed_new()
+	let result=ca_roundtrip(s:, tag:, edit h: words.as_mut_slice(), edit dst: dst.as_mut_slice())
+	if error!=0: return result==as_u64(error)
+	if result!=(as_u64(s.len)<<32): return false
+	for i in 0..<s.len:
+		if dst[i]!=s[i]: return false
+	return true
+
+pub fn test_ca_refuses_trailing_byte() -> bool:
+	let s=b"\x01\x09\x00\x00\x00\x00\x00\x00\x00\x1d\x00\x00\x00\x02\x00\xff\x01\x00"
+	return ca_matches(s: s.take(17), tag: 9, error: 0) and ca_matches(s:, tag: 9, error: CA_TRAILING)
+
+pub fn test_ca_seeded_decoder_ignores_trailing_byte() -> bool:
+	let s=b"\x01\x09\x00\x00\x00\x00\x00\x00\x00\x1d\x00\x00\x00\x02\x00\xff\x00\x00"
+	return ca_matches(s: s.take(17), tag: 9, error: 0) and not ca_matches(s: s.take(17), tag: 9, error: CA_TRAILING)
+
+pub fn test_ca_delta_opcode_collection_and_payload_frame_match_the_wire() -> bool:
+	let s=b"\x01\x02\x01\x00\x00\x00\x09\x00\x00\x00\x12\x00\x00\x00\x02\x06\x00\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x01"
+	for i in 0..<s.len:
+		if not ca_matches(s: s.take(i), tag: 2, error: CA_LENGTH): return false
+	return ca_matches(s:, tag: 2, error: 0)
+
+pub fn test_ca_refusal_wire_bytes_are_stable() -> bool:
+	if not ca_matches(s: b"\x01\x07\x0f", tag: 7, error: 0): return false
+	let s=b"\x01\x07\x16\x00\x00\x00\x00\x00\x00\x07\xd0\x00\x00\x00\x00\x00\x00\x03\xe8\x00\x00\x00\x08\x00\x00\x00\x40"
+	return ca_matches(s:, tag: 7, error: 0)
+
+pub fn test_ca_all_numbering_refusals_and_acknowledgements_round_trip() -> bool:
+	var h: FixedArray[u64, 512]=fixed_new()
+	var buf: FixedArray[u8, 35]=fixed_new()
+	buf[0]=1
+	buf[1]=7
+	let ok=ca_init(edit h: h.as_mut_slice())
+	for i in 0..<29:
+		buf[2]=as_u8(i)
+		var n: u32=3
+		if i==0: n=11
+		if i==10: n=19
+		if i==22: n=27
+		var error: u32=0
+		if i==24 or i==25:
+			error=CA_TAG
+		else:
+			if ca_remedy(edit h: h.as_mut_slice(), tag: i)==0: return false
+		let raw=buf.as_slice()
+		if not ca_matches(s: raw.take(n), tag: 7, error:): return false
+	buf[1]=6
+	buf[2]=0
+	return ca_matches(s: buf.as_slice(), tag: 6, error: 0)
+
+pub fn test_ca_seeded_noncanonical_option_and_length_tags_are_refused() -> bool:
+	let s=b"\x01\x09\x00\x00\x00\x00\x00\x00\x00\x04\x00\x00\x00\x02\x08\x00\x02"
+	if not ca_matches(s:, tag: 9, error: CA_TAG): return false
+	var buf: FixedArray[u8, 17]=fixed_new()
+	for i in 0..<s.len: buf[i]=s[i]
+	buf[16]=0
+	buf[13]=1
+	if not ca_matches(s: buf.as_slice(), tag: 9, error: CA_TRAILING): return false
+	buf[13]=3
+	return ca_matches(s: buf.as_slice(), tag: 9, error: CA_LENGTH)
+
+pub fn test_ca_seeded_negative_zero_packet_is_noncanonical() -> bool:
+	var buf: FixedArray[u8, 27]=fixed_new()
+	buf[0]=1
+	buf[1]=5
+	if not ca_matches(s: buf.as_slice(), tag: 5, error: 0): return false
+	buf[19]=128
+	return ca_matches(s: buf.as_slice(), tag: 5, error: CA_NUMBER)
+
+pub fn test_ca_declared_count_exceeding_remaining_bytes_refuses_length_before_decoding_items() -> bool:
+	var buf: FixedArray[u8, 29]=fixed_new()
+	buf[0]=1
+	buf[1]=1
+	buf[17]=1
+	buf[20]=255
+	return ca_matches(s: buf.as_slice(), tag: 1, error: CA_LENGTH)
+
+pub fn test_ca_text_that_is_not_utf8_is_refused_as_text() -> bool:
+	let s=b"\x01\x02\x01\x00\x00\x00\x09\x00\x00\x00\x0a\x00\x00\x00\x01\x05\x00\x00\x00\x01\xff"
+	return ca_matches(s:, tag: 2, error: CA_TEXT)

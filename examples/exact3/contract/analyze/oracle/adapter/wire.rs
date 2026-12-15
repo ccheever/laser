@@ -1,0 +1,177 @@
+use contract_syntax::*;
+pub struct Doc {
+    pub data: Vec<u8>,
+    pub spans: Vec<Span>,
+    parent: u32,
+}
+impl Doc {
+    pub fn new() -> Self {
+        Self { data:vec![0], spans:vec![Span::point(1,1)],parent:0 }
+    }
+    pub fn open(&mut self,t:u8,s:&str,at:Span) {
+        let offset=u32::try_from(self.data.len()).unwrap();
+        let id=self.spans.iter().position(|v| *v==at).unwrap_or_else(||{
+            self.spans.push(at); self.spans.len()-1
+        });
+        self.data.push(t);
+        for n in [self.parent,0,id as u32,at.line,s.len().try_into().unwrap()] {
+            self.data.extend(n.to_le_bytes());
+        }
+        self.data.extend(s.as_bytes());
+        self.parent=offset;
+    }
+    pub fn close(&mut self) {
+        let size=u32::try_from(self.data.len()).unwrap();
+        let i=self.parent as usize+1;
+        self.data[i+4..i+8].copy_from_slice(&size.to_le_bytes());
+        self.parent=u32::from_le_bytes(self.data[i..i+4].try_into().unwrap());
+    }
+    pub fn leaf(&mut self,t:u8,s:&str,at:Span) {self.open(t,s,at);self.close()}
+    pub fn expr(&mut self,e:&Expr){
+        let at=e.span();
+        match e{
+            Expr::Number(n,_)=>self.open(T_NUMBER,&n.to_string(),at),
+            Expr::Bool(n,_)=>self.open(T_BOOL,&n.to_string(),at),
+            Expr::Str(s,_)=>self.open(T_STR,s,at),
+            Expr::Ident(s,_)=>self.open(T_IDENT,s,at),
+            Expr::Member(_,s,_)=>self.open(T_MEMBER,s,at),
+            Expr::RecordUpdate{..}=>self.open(T_UPDATE,"",at),
+            Expr::Call(s,..)=>self.open(T_INVOKE,s,at),
+            Expr::NamedArg(s,..)=>self.open(T_NAMED,s,at),
+            Expr::Let{name,..}=>self.open(T_LOCAL,name,at),
+            Expr::Ternary(..)=>self.open(T_TERNARY,"",at),
+            Expr::List(..)=>self.open(T_LIST,"",at),
+            Expr::Template(..)=>self.open(T_TEMPLATE,"",at),
+            Expr::Typed(..)=>self.open(T_TYPED,"",at),
+            Expr::Binary(op,..)=>self.open(match op{
+                BinOp::And=>T_AND,BinOp::Or=>T_OR,BinOp::Eq=>T_EQ,BinOp::Add=>T_ADD,BinOp::Sub=>T_SUB,
+                BinOp::Mul=>T_MUL,BinOp::Div=>T_DIV,BinOp::Rem=>T_MOD,_=>T_BINARY},"",at),
+            Expr::Unary(op,..)=>self.open(if *op==UnOp::Neg{T_NEG}else{T_UNARY},"",at),
+            _=>self.open(T_EXPR,"",at)
+        }
+        for (child,binds) in e.scoped_operands(){
+            if !binds.is_empty(){self.open(T_SCOPE,"",at);for n in binds.iter(){self.leaf(T_BIND,n,at)}}
+            self.expr(child);
+            if !binds.is_empty(){self.close()}
+        }
+        self.close()
+    }
+    pub fn stmts(&mut self,body:&[Stmt]){
+        for s in body {
+            let at=s.span();
+            match s {
+                Stmt::Let{name,expr,..}=>{self.open(T_LET,name,at);self.expr(expr)}
+                Stmt::Assign{target,expr,..}=>{self.open(T_ASSIGN,target,at);self.expr(expr)}
+                Stmt::Send{target,source,args,..}=>{self.open(T_SEND,target,at);self.leaf(T_SOURCE,source,at);for e in args{self.expr(e)}}
+                Stmt::Refresh{target,..}=>self.open(T_REFRESH,target,at),
+                Stmt::More{target,..}=>self.open(T_MORE,target,at),
+                Stmt::Retry{target,..}=>self.open(T_RETRY,target,at),
+                Stmt::Command{name,args,..}=>{self.open(T_COMMAND,name,at);for e in args{self.expr(e)}}
+                Stmt::Call{action,args,body,..}=>{
+                    self.open(T_CALL,action,at);self.open(T_ARGS,"",at);
+                    for e in args{self.expr(e)}self.close();self.stmts(body)
+                }
+                Stmt::If{cond,then,otherwise,..}=>{
+                    self.open(T_IF,"",at);self.expr(cond);
+                    for arm in [then,otherwise]{self.open(T_ARM,"",at);self.stmts(arm);self.close()}
+                }
+                Stmt::Match{subject,some,none,..}=>{
+                    self.open(T_MATCH,"",at);self.expr(subject);
+                    self.open(T_ARM,"",at);self.leaf(T_BIND,&some.0,at);self.stmts(&some.1);self.close();
+                    self.open(T_ARM,"",at);self.stmts(none);self.close()
+                }
+                Stmt::MatchArms{subject,outcome,arms,..}=>{
+                    self.open(T_ARMS,"",at);self.expr(subject);
+                    if let Some(g)=outcome.as_ref().and_then(|o|o.gate.as_ref()){self.expr(g)}
+                    for arm in arms{
+                        self.open(T_ARM,"",arm.span);
+                        for b in arm.pattern.bindings(){self.leaf(T_BIND,&b,arm.span)}
+                        self.stmts(&arm.body);self.close()
+                    }
+                }
+            }
+            self.close()
+        }
+    }
+    fn field(&mut self,t:u8,n:&str,e:&Expr){self.open(t,n,e.span());self.expr(e);self.close()}
+    fn params(&mut self,ps:&[Param]){
+        for p in ps {self.open(T_PARAM,&p.name,p.span);if let Some(t)=&p.ty{self.leaf(T_TYPE,&t.to_string(),p.span)} self.close()}
+    }
+    pub fn component(&mut self,t:u8,c:&Component){
+        self.open(t,&c.name,c.span);
+        for s in &c.states{self.field(T_STATE,&s.name,&s.expr)}
+        for s in &c.derives{self.field(T_DERIVE,&s.name,&s.expr)}
+        for m in &c.mutations {
+            self.open(T_MUTATION,&m.name,m.span);
+            if m.mode==MutationMode::Queue{self.leaf(T_QUEUE,"",m.span)}
+            if m.mode==MutationMode::Parallel{self.leaf(T_PARALLEL,"",m.span)}
+            if let Some((n,s))=&m.then{self.leaf(T_THEN,n,*s)}
+            for (n,s) in &m.refreshes{self.leaf(T_REFRESHES,n,*s)}
+            self.close()
+        }
+        for r in &c.resources {
+            self.open(T_RESOURCE,&r.name,r.span);
+            self.leaf(T_SOURCE,&r.source,r.span);
+            if r.keep {self.leaf(T_KEEP,"",r.span)}
+            self.open(T_ARGS,"",r.span);
+            if let Some(z)=&r.pages{self.leaf(T_BIND,&z.cursor,z.span)}
+            if let Some(z)=&r.each{self.leaf(T_BIND,&z.item,z.span)}
+            for a in &r.args{self.field(T_ARG,"",a)}self.close();
+            if let Some(e)=&r.gate{self.field(T_GATE,"gate",e)}
+            if let Some(z)=&r.pages{
+                self.open(T_PAGE,"",z.span);self.leaf(T_BIND,&z.page,z.span);
+                if let Some(n)=&z.prev{self.leaf(T_BIND,n,z.span)}self.expr(&z.next);self.close()
+            }
+            if let Some(z)=&r.each{
+                self.open(T_EACH,"",z.span);self.expr(&z.list);self.leaf(T_BIND,&z.item,z.span);
+                if let Some(k)=&z.key{self.expr(k)}self.close()
+            }
+            self.close()
+        }
+        for t in &c.tasks{
+            self.open(T_TASK,&t.name,t.span);
+            if t.kind==TaskKind::Change{self.leaf(T_CHANGE,"",t.span)}
+            self.leaf(T_TIMER,&t.timer.1,t.timer.2);
+            if let Some(e)=&t.gate{self.field(T_GATE,"gate",e)}
+            if let Some(e)=&t.key{self.field(T_GATE,"key",e)}
+            self.close()
+        }
+        for q in &c.sequences{
+            self.open(T_SEQUENCE,&q.name,q.span);
+            if let Some((n,s))=&q.ended{self.leaf(T_TIMER,n,*s)}
+            if let Some(e)=&q.gate{self.field(T_GATE,"gate",e)}
+            if let Some(e)=&q.key{self.field(T_GATE,"key",e)}
+            self.field(T_OPTION,"tracks",&q.tracks);
+            for (n,e,_) in &q.options{self.field(T_OPTION,n,e)}
+            self.close()
+        }
+        for a in &c.actions{
+            self.open(T_ACTION,&a.name,a.span);self.params(&a.params);
+            self.stmts(&a.body);self.close()
+        }
+        self.close()
+    }
+    pub fn start(f:&File)->Self {
+        let mut d=Self::new();
+        d.open(255,"",Span::point(1,1));
+        if let Some(r)=&f.routes {d.leaf(T_ROUTES,&r.slot,r.span)}
+        if let Some(r)=&f.theme {d.leaf(T_THEME,"",r.span)}
+        if let Some(r)=f.app_decl() {d.leaf(T_APP,&r.root,r.span)}
+        for fun in &f.fns{d.open(T_FUNCTION,&fun.name,fun.span);d.params(&fun.params);d.expr(&fun.body);d.close()}
+        for c in &f.components {d.component(T_COMPONENT,c)}
+        d
+    }
+    pub fn file(f:&File)->Self {let mut d=Self::start(f);d.close();d}
+    pub fn expanded(f:&File,e:&Expanded)->Self {
+        let mut d=Self::start(f);
+        d.component(T_ROOT,&e.root);
+        if !e.unexpanded.is_empty(){
+            let (called,_)=contract_syntax::inline::calls::expand_file(f);
+            for c in called.components.iter().skip(1){d.component(T_RETAINED,c)}
+            for n in &e.unexpanded{d.leaf(T_TARGET,n,Span::point(1,1))}
+        }
+        d.close();d
+    }
+}
+#[path="tags.rs"]mod tags;
+use tags::*;

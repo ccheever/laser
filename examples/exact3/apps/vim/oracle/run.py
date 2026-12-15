@@ -1,0 +1,84 @@
+from pathlib import Path
+import json, os, platform, subprocess, sys, re, shutil
+root = Path.cwd()
+name = root.name
+pkg = {'data':'caltrain-data','vim':'exact-vim','llp':'llp-terminal','harness':'harness-terminal'}[name]
+rust = Path(os.environ['RUST_TREE']).resolve()
+target = Path(os.environ['CARGO_TARGET_DIR']).resolve()
+work = target / ('app-' + pkg)
+work.mkdir(exist_ok=True)
+laser = os.environ['LASER']
+bench = 'bench' in sys.argv
+e = dict(compiler='dc92ac9bdf9c69cb80b57c2959c232341494323a',
+         exact3='fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f',
+         host=platform.platform(),rungs={'1':[], '2':[], '3':[]})
+def save():
+    if not bench:
+        Path('evidence.json').write_text(json.dumps(e,indent=2)+'\n')
+def run(level,*cmd,cwd=work,refuse=False):
+    cmd=list(map(str,cmd))
+    p=subprocess.run(cmd,cwd=cwd,text=True,capture_output=True)
+    log=p.stdout+p.stderr
+    short=' '.join(cmd).replace(laser,'laser').replace(str(root),'.').replace(str(work),'$WORK').replace(str(rust),'$RUST_TREE').replace(str(target),'$CARGO_TARGET_DIR')
+    row=dict(command=short,exit=p.returncode)
+    if refuse: row['expected']='test failure'
+    row['counts']=[x.split(' in ')[0] for x in log.splitlines() if x.startswith(('3-arm','test result:','matched ','replayed '))]
+    e['rungs'][str(level)].append(row)
+    ok=p.returncode==0 if not refuse else p.returncode!=0 and 'FAIL test_' in log
+    if not ok: row['output']=log[-1600:]
+    print(short[:95],*row['counts'],flush=True)
+    save()
+    if not ok: raise SystemExit(log[-3000:])
+    return p.stdout
+
+packages=['caltrain-data','caltrain','exact-vim','llp-terminal','harness-terminal']
+cargo=['cargo','test','--offline','--locked','--no-run','--message-format=json']
+for package in packages: cargo+=['-p',package]
+if bench: cargo+=['--config','profile.dev.package."'+pkg+'".opt-level=3']
+artifacts=[json.loads(line) for line in run(2,*cargo,cwd=rust).splitlines()]
+libs={}
+for a in artifacts:
+    for f in a.get('filenames',[]):
+        if f.endswith('.rlib'): libs[a['target']['name']]=f
+depdir=work/'deps'
+if depdir.exists(): shutil.rmtree(depdir)
+depdir.mkdir()
+for a in artifacts:
+    for f in a.get('filenames',[]):
+        if f.endswith(('.rlib','.so','.dylib')):
+            (depdir/Path(f).name).symlink_to(f)
+os.environ['RUSTUP_TOOLCHAIN']=subprocess.check_output(['rustup','show','active-toolchain'],cwd=rust,text=True).split()[0]
+def compile_rs(path,dest,crates,*args):
+    cmd=['rustc','--edition=2021','-O',path,'-L', 'dependency='+str(depdir),'-o',dest,*args]
+    for c in crates: cmd+=['--extern',c+'='+libs[c]]
+    run(3 if 'adapter' in str(path) or '--test' in args else 2,*cmd)
+deps=[pkg.replace('-','_')]+(['exact_data_seam'] if name=='data' else [])
+compile_rs(root/'oracle/ref.rs','reference',deps)
+vectors=run(2,'./reference')
+Path('oracle/vectors.txt').write_text(vectors)
+base=Path('vendor/base/002/text.lsrk').read_text()
+body='\n'.join(Path(x+'.lsrk').read_text() for x in Path('order').read_text().split())
+src=base+'\n'+body
+(work/'app.lsrk').write_text(src)
+v=json.loads(run(1,laser,'verify','app.lsrk','--lean','--json'))
+e['lean']=dict(approved=v['lean_approved_sites'],residual=v['lean_total_sites']-v['lean_approved_sites'],functions=v['verified_fns'])
+run(1,laser,'build','app.lsrk','--release','--lean','--emit-abi','abi','--static-lib','libapp.a')
+os.environ['APP_BINDINGS']=str(work/'abi/app.rs')
+if bench:
+    compile_rs(root/'oracle/bench.rs','bench',deps,'-L','.','-lstatic=app')
+    print(run(2,'./bench'))
+    sys.exit()
+test='\npub fn test_vectors() -> bool:\n'+''.join('\tif not ('+line+'): return false\n' for line in vectors.splitlines())+'\treturn true\n'
+e['vectors']=len(vectors.splitlines())
+if Path('oracle/test.lsrk').exists(): test+=Path('oracle/test.lsrk').read_text()
+(work/'tests.lsrk').write_text(src+test)
+run(2,laser,'test','tests.lsrk')
+run(2,laser,'build','tests.lsrk','--release','--lean','--target=wasm32','--wasm-export','laser_test_vectors')
+run(2,'node',root/'oracle/wasm.js')
+for line in Path('oracle/mutations').read_text().splitlines():
+    before,after=line.split('|')
+    assert before in body
+    (work/'mut.lsrk').write_text(base+'\n'+body.replace(before,after,1)+test)
+    run(2,laser,'test','mut.lsrk',refuse=True)
+e['mutations']=len(Path('oracle/mutations').read_text().splitlines())
+save()

@@ -1,0 +1,7 @@
+@export_abi
+pub fn gs_roll_kind() -> u64:
+	return as_u64(3)
+
+@export_abi
+pub fn gs_keyed(path: Slice[u8]) -> u64:
+	return gs_named(path)

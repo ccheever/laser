@@ -1,0 +1,134 @@
+// A rejected charge still reports its exact size when representable.
+// 0 accepted, 1 overflow, 2 capacity. Overflow leaves the slot alone.
+@export_abi
+pub fn pc_limits_scratch_bytes(limit: u32, used, count, stride: u64, edit total: Slice[u64]) -> u32:
+	facets no_gc
+	certify no_alloc
+	if count!=0:
+		if stride>((~as_u64(0))-used)/count: return 1
+	let required=used+%(count*%stride)
+	total[0]=required
+	if required>as_u64(limit): return 2
+	return 0
+
+const PC_SWEEP_MAX_RATE: f32=8388608.0
+const PC_SWEEP_MAX_COORDINATE: f32=2097152.0
+const PC_SWEEP_MAX_SUPPORT_COORDINATE: f32=134217728.0
+const PC_SWEEP_MIN_RADIUS: f32=0.00000095367431640625
+const PC_MAX_INVERSE_MASS: f32=1048576.0
+const PC_MIN_INVERSE_MASS: f32=0.00000095367431640625
+const PC_MAX_INVERSE_INERTIA: f32=1048576.0
+const PC_MAX_LEVER_ARM: f32=65536.0
+const PC_MAX_SPEED: f32=16384.0
+
+@export_abi
+pub fn pc_capacity(required, limit: u64) -> bool:
+	return required<=limit
+
+fn pc_sat(n: u64) -> u32:
+	if n>4294967295: return 4294967295
+	return as_u32(n)
+
+// Limits use the sixteen declaration-order u32 fields of the wire record.
+fn pc_limits_default(edit dst: Slice[u32]) -> u32:
+	for i in 0..<16: dst[i]=0
+	dst[6]=4
+	dst[7]=1
+	dst[8]=0xffffffff
+	dst[10]=16
+	dst[15]=1
+	return 0
+
+fn pc_limits_sized(bodies, contacts, swept: u32, edit dst: Slice[u32]) -> u32:
+	let b=as_u64(bodies)
+	let c=as_u64(contacts)
+	let pairs=pc_sat(b*%c)
+	let active=pc_sat(as_u64(pairs)*%2)
+	let rows=pc_sat(as_u64(pairs)*%12+%b)
+	let impacts=pc_sat(as_u64(swept)*%c)
+	let sweeps=pc_sat(as_u64(impacts)*%2+%1)
+	dst[0]=bodies
+	dst[1]=bodies
+	dst[2]=active
+	dst[3]=pairs
+	dst[4]=pairs
+	dst[5]=bodies
+	dst[6]=16
+	dst[7]=16
+	dst[8]=16
+	dst[9]=rows
+	dst[10]=16
+	dst[11]=impacts
+	dst[12]=pc_sat(as_u64(active)*%128+%b*%256+%as_u64(sweeps)*%64+%as_u64(rows)*%192)
+	dst[13]=1048576
+	dst[14]=pairs
+	dst[15]=64
+	return 0
+
+fn pc_physics_config_default(edit dst: Slice[u32]) -> u32:
+	dst[0]=0x3c888889
+	dst[1]=0x41f00000
+	dst[2]=0x3f800000
+	dst[3]=0x3ba3d70a
+	dst[4]=0x40400000
+	dst[5]=0x3f800000
+	dst[6]=0x3d4ccccd
+	dst[7]=0x3d4ccccd
+	dst[8]=4
+	dst[9]=1
+	dst[10]=1
+	dst[11]=30
+	return 0
+
+fn pc_limits_validate(src: Slice[u32]) -> u32:
+	if src[6]==0 or src[7]==0: return 10
+	if src[15]==0: return 11
+	return 0
+
+fn pc_excess(code, required, limit: u32, edit dst: Slice[u32]) -> u32:
+	dst[0]=required
+	dst[1]=limit
+	return code
+
+// Layout is Limits followed by PhysicsConfig. Refuse in field order.
+fn pc_physics_config_validate(src: Slice[u32], edit dst: Slice[u32]) -> u32:
+	facets fuel, no_gc
+	let zero: f32=0.0
+	let quarter: f32=0.25
+	let err=pc_limits_validate(src)
+	if err!=0: return err
+	let dt=pc_f(src:, i: 16)
+	if not gm_finite(dt) or dt<=zero: return 12
+	let sub=src[24]
+	if sub==0: return 13
+	if sub>src[6]: return pc_excess(code: 14, required: sub, limit: src[6], edit dst:)
+	let h=dt/f64_to_f32(u32_to_f64(sub))
+	if h==zero: return 15
+	var max_hz=quarter/h
+	if not gm_finite(max_hz): max_hz=f32_from_bits(0x7f7fffff)
+	let hz=pc_f(src:, i: 17)
+	if not gm_finite(hz) or hz<=zero or hz>max_hz:
+		dst[0]=f32_to_bits(max_hz)
+		return 16
+	for i in 18..<24:
+		let value=pc_f(src:, i:)
+		if not gm_finite(value) or value<zero: return i-1
+	if not pc_soft_finite(pc_soft_coeffs_compute(h:, hz:, damping: pc_f(src:, i: 18))): return 23
+	var n=src[25]
+	if n==0: return 24
+	let relaxed=src[26]
+	if relaxed>n: n=relaxed
+	if n>src[7]: return pc_excess(code: 25, required: n, limit: src[7], edit dst:)
+	if relaxed>src[8]: return pc_excess(code: 26, required: relaxed, limit: src[8], edit dst:)
+	if src[27]==0 or src[27]>65535: return 27
+	return 0
+
+@export_abi
+pub fn pc_settings(op: u32, src: Slice[u32], edit dst: Slice[u32]) -> u32:
+	facets fuel, no_gc
+	if op==20: return pc_limits_default(edit dst:)
+	if op==21: return pc_limits_sized(bodies: src[0], contacts: src[1], swept: src[2], edit dst:)
+	if op==22: return pc_physics_config_default(edit dst:)
+	if op==23: return pc_limits_validate(src)
+	if op==24: return pc_physics_config_validate(src:, edit dst:)
+	return 255
