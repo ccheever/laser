@@ -50,12 +50,21 @@ impl Dirty {
     fixture=(source.parent/'tests/unit/span_bounds.rs').read_text()
     (work/'span_bounds.rs').write_text(fixture+'\npub(super) fn fixture(n:u32, seed:bool)->List{list(n,seed)}\n')
     original=(source/'order.rs').read_text().replace('../tests/unit/span_bounds.rs','span_bounds.rs')
-    (work/'order.rs').write_text(original+(oracle/'queries.inc').read_text())
+    body=original+(oracle/'queries.inc').read_text()+(oracle/'exercise.inc').read_text()
+    (work/'order.rs').write_text(body)
     run('rustc',*flags,'-C','debug-assertions=yes','--cfg','test',work/'reference.rs','-o',work/'reference',cwd=game)
     results=collections.defaultdict(list)
     for row in run('./reference').splitlines():
         case,data=row.split(' ',1)
         results[case].append(data)
+    if mode=='check' or mode=='smoke':
+        from prepare import order_module
+        (work/'order.rs').write_text(order_module(body))
+        main=(work/'reference.rs').read_text().replace('mod mirror;', 'mod rc_native { include!("abi/storage.rs"); }\nmod mirror;')
+        (work/'adapted.rs').write_text(main)
+        run('rustc',*flags,'-C','debug-assertions=yes','--cfg','test',work/'adapted.rs',
+            '-Lnative='+str(work),'-lstatic=storage','-o',work/'adapted',cwd=game)
+        assert run('./adapted')==run('./reference'), 'native order trace mismatch'
     return {k:'\n'.join(v)+'\n' for k,v in results.items()}
 
 def build():
@@ -86,8 +95,9 @@ def check():
         run('rustc',*flags,work/'bench.rs','-Lnative='+str(work),'-lstatic=storage','-o',work/'bench',cwd=game)
         print(run('./bench'))
         return
-    tests=src+'\n'+(oracle/'replay.lsrk').read_text()
+    tests=src+'\n'+(oracle/'replay.lsrk').read_text()+(oracle/'ordered.lsrk').read_text()
     for k,rows in data.items():
+        if k=='stream': continue  # separately compared by both native programs
         raw=b''.join(int(n).to_bytes(4,'little') for n in rows.split())
         blob=''.join('\\x%02x'%n for n in raw)
         tests+=f'\npub fn test_rc_{k}() -> bool:\n\tfacets no_gc, fuel\n\treturn rc_replay_{k}(b"{blob}")\n'
@@ -117,7 +127,7 @@ def check():
         exact3='fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f',
         compiler=os.environ.get('LASER_PIN','dc92ac9bdf9c69cb80b57c2959c232341494323a'),
         rungs={1:{k:verify[k] for k in ['total_fns','verified_fns','lean_total_sites','lean_approved_sites','lean_residuals']},
-               2:dict(inputs={k:len(v.splitlines()) for k,v in data.items()},mutations=len(edits),wasm=wasm,native=wasm,arms=3)})
+               2:dict(inputs={k:len(v.splitlines()) for k,v in data.items() if k!='stream'},native_trace_operations=4000,mutations=len(edits),wasm=wasm,native=wasm,arms=3)})
     print(evidence['rungs'])
     (root/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
 
