@@ -75,6 +75,7 @@ fn main() {
     fact_cases();
     lint_cases();
     tree_cases();
+    bake::probe_measure();
 }
 
 fn activity_cases() {

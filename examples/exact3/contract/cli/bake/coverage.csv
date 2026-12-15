@@ -1,7 +1,7 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 contract/cli/src/activities.rs,49,src,complete,2,plan.lsrk activities.lsrk,nested activity types and first diagnostic
 contract/cli/src/bake/facts.rs,386,src,complete,2,clock.lsrk deps.lsrk facts.lsrk surface.lsrk,clock action writes page and host answers
-contract/cli/src/bake/layout.rs,631,src,untouched,0,,bake
+contract/cli/src/bake/layout.rs,631,src,partial,1,layout.lsrk,leaf metrics from fixed sizes and host-monospaced measurements
 contract/cli/src/bake/mod.rs,1421,src,partial,2,deps.lsrk clock.lsrk,resource readiness and store dependencies
 contract/cli/src/bake/tree.rs,419,src,partial,1,tree.lsrk,stable child buckets and region and slot indices
 contract/cli/src/bake_lint.rs,151,src,partial,1,lint.lsrk,frame lint and messages in K. Rust schedules roots

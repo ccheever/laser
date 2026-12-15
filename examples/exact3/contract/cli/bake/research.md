@@ -80,3 +80,10 @@ the per-parent each index and the ordered slot lists. The private
 probe reads Rust's actual maps, sorting only the unordered map keys
 for comparison. The 21 cases include matching authored orders,
 scrambled orders, duplicate regions and the in-module framed source.
+
+The layout pass borrows exact3/layout/unit types and lib unchanged
+at bcc4404d9. It selects nearest-away saturation and writes the size,
+ordered intrinsic contributions, baseline and optional unrounded
+aspect ratio. Fixed cases cover raw half units, NaN, infinities,
+saturation and known-size overrides. Text cases use the host's three
+Monospace measurements. The solver and text shaping remain in Rust.

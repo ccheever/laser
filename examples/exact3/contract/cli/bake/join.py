@@ -27,5 +27,7 @@ select('values_page','PLAN_PAGE_SOURCE PLAN_PAGE_FIELDS PLAN_PAGE_NAVIGATION_TYP
 select('page','pa_page_field')
 select('viewport','PA_VIEWPORT_SOURCE PA_VIEWPORT_FIELDS PA_CONTRAST PA_POINTER PA_HOVER PA_DISPLAY PA_POSTURE PA_SHIFTS PA_MASKS pa_preferences pa_keyword pa_field')
 print(read('vendor/analysis/canvas_performance'))
+select('unit_types','LuResult')
+select('units','LU_FIT_ALLOWANCE LU_FLOOR LU_CEIL LU_NEAREST LU_INVALID_MODE LU_NAN_INPUT LU_MAX LU_MIN LU_SATURATED lu_pixels lu_quantize lu_saturating')
 for name in (root/'order').read_text().split():
     print(read(name))

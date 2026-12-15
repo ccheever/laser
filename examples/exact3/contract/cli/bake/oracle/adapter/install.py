@@ -59,3 +59,7 @@ shutil.copyfile(here/'tree_loan.rs',src/'tree_loan.rs')
 with (src/'lib.rs').open('a') as f:
     f.write('mod tree_loan;\n')
 replace('bake/tree.rs','    pub(super) fn new(', '    fn alloc(', (here/'tree.rs').read_text())
+shutil.copyfile(here/'measure_loan.rs',src/'measure_loan.rs')
+with (src/'lib.rs').open('a') as f:
+    f.write('mod measure_loan;\n')
+replace('bake/layout.rs','        let size = [', 'fn lower_dim(', (here/'measure.rs').read_text())

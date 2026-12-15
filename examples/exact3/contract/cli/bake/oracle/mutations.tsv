@@ -10,3 +10,4 @@ surface	if pa_surface_name(s:, r:)==PA_FULL:	if pa_surface_name(s:, r:)!=PA_FULL
 scroll	delta<0.5	delta<0.0
 zero	if node!=6 and (node!=8	if node==6 and (node!=8
 order_tie	if a!=b: return a<b	if a!=b: return a>b
+ratio	f64_to_bits(w/h)	f64_to_bits(h/w)
