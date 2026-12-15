@@ -137,6 +137,7 @@ scaffolding are excluded from coverage.
 | shaping/oracle | 414 | 733 |
 | lines/oracle | 427 | 680 |
 | inline/oracle | 700 | 961 |
+| alignment/oracle | 94 | 238 |
 
 See [research](research.md) for results, limits and the separate corpus failure.
 

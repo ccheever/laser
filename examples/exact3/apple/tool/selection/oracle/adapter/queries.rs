@@ -445,3 +445,36 @@ pub(crate) fn press_haptics(plan: &exact_plan::Plan) -> bool {
         }
     }
 }
+
+pub(crate) fn kind_refusals(plan: &exact_plan::Plan, draws: bool) -> Vec<KindRefusal> {
+    let v = at_views::project(plan);
+    let mut kinds = vec![0; plan.nodes.len()];
+    let mut out = Vec::new();
+    loop {
+        let n = crate::at_bridge::at_selection_kind_refusals(&v.nodes, &v.bindings, &v.derives,
+            &plan.code, &v.spans, &v.text, draws, &mut kinds, &mut out).expect("K kind refusals");
+        if n < 0 {
+            assert_ne!(n, -1, "short kind projection");
+            out.resize((-n).try_into().unwrap(), 0);
+            continue;
+        }
+        let mut rows = Vec::new();
+        let mut rest = &out[..n as usize];
+        while !rest.is_empty() {
+            let mut field = || {
+                let end = rest.iter().position(|&b| b == 0).unwrap();
+                let value = std::str::from_utf8(&rest[..end]).unwrap().to_owned();
+                rest = &rest[end+1..];
+                value
+            };
+            let (key, description, guidance) = (field(), field(), field());
+            let count = u32::from_le_bytes(rest[..4].try_into().unwrap()) as usize;
+            let (ids, tail) = rest[4..].split_at(count * 4);
+            let nodes = ids.chunks_exact(4).map(|id|
+                exact_plan::NodesId(u32::from_le_bytes(id.try_into().unwrap()))).collect();
+            rows.push(KindRefusal { key, description, guidance, nodes });
+            rest = tail;
+        }
+        return rows;
+    }
+}

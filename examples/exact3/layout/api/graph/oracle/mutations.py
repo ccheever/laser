@@ -5,6 +5,10 @@ import subprocess
 from pathlib import Path
 
 SEEDS = [
+    ("M5 exact queue capacity","count: need-1","count: need","drain_exact"),
+    ("M6 second basis"," or data[at+4]!=la_graph_option(key.percent_basis.second)","","basis"),
+    ("M7 column content"," or rows[la_graph_offset(content)]!=la_graph_node(node)","","columns"),
+    ("M10 finished epoch"," or f.key.epoch!=key.epoch","","cache_epoch"),
     ("column separator","hi: 2, lo: column","hi: 1, lo: column","column_order"),
     ("terminal poll","if piece!=0: return 0","if piece==0: return 0","column_order"),
     ("column offset","cursor[1]=piece+1","cursor[1]=piece","column_order"),

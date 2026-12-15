@@ -353,3 +353,10 @@ adapter. If only the adapter differs, fix the first divergent plan
 byte and add a regression. If stock also fails, preserve the failure
 and compare both encodings as a separate differential. Keep the
 original digest assertion. The lead is running the stock comparison.
+
+The lead reproduced the same 11 passes and one failure on untouched
+fa6a2bcc. The full 257-byte plan before zeroing the schema digest
+matches byte for byte between both builds. Its SHA-256 is
+0237bb994bf9905905bec3a70bebff495e070177ad3e38b432d5c6bc9e291984.
+This is a baseline failure. Please preserve this failing check and
+its diagnostic. No shared schema change is needed.

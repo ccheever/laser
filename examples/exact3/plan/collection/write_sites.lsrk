@@ -70,3 +70,35 @@ fn plan_write_sites_equal(a, b: PlanWriteSites, edit work: Arena[u64], rows: Are
 		if l.argument.offset!=r.argument.offset or l.argument.len!=r.argument.len: return false
 		if l.result!=r.result or l.pending!=r.pending: return false
 	return true
+
+fn plan_write_sites_iter(sites: PlanWriteSites, edit work: Arena[u64], rows: Arena[PlanWriteSite]) -> PlanRowsIter:
+	facets no_gc
+	let span=plan_write_sites_access(sites:, edit work:)
+	return plan_range_iter(span:, limit: rows.len)
+
+// The caller may resize or reorder the private array between borrow
+// and publication. Only the borrow charges a site exposure. The work
+// index stays shared with existing clones even when the row run moves.
+fn plan_write_sites_edit(sites: PlanWriteSites, edit work: Arena[u64], rows: Arena[PlanWriteSite], edit candidate: Arena[PlanWriteSite]) -> bool:
+	facets no_gc, fuel
+	if candidate.len!=0: return false
+	let span=plan_write_sites_access(sites:, edit work:)
+	if span.start>rows.len or span.len>rows.len-span.start: return false
+	for i in 0..<span.len:
+		if not candidate.push(rows.at(span.start+i)):
+			candidate.clear()
+			return false
+	return true
+
+fn plan_write_sites_publish(edit sites: PlanWriteSites, edit rows: Arena[PlanWriteSite], edit candidate: Arena[PlanWriteSite]) -> bool:
+	facets no_gc, fuel
+	let mark=rows.len
+	if mark==PLAN_NONE or candidate.len>PLAN_NONE-mark: return false
+	for i in 0..<candidate.len:
+		if not rows.push(candidate.at(i)):
+			while rows.len>mark:
+				rows.pop()
+			return false
+	sites.rows=PlanRange(start: mark, len: candidate.len)
+	candidate.clear()
+	return true

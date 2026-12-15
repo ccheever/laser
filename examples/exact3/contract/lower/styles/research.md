@@ -679,3 +679,45 @@ kernel's classification for both names. The new comparison set has
 all eight written and metric flag combinations. The 149 focused tests
 including class_index and private probes passed. The two original
 mutations are unchanged for the next run.
+
+All 14 declaration validation faults were refused. The new covering
+decision passes 52 focused tests with 272 additional Rust cases from
+scroll_sheet and rows_mapped. The fixtures record calls to the grouped
+service and both side projections. Any explicit overflow row in any
+of the three streams disables scroll defaults. List coverage follows
+the grouped choice result. The class_rows adapter now requests the
+first class index from K before calling the inherited-row service.
+The release prefix built with 3,381 of 5,396 sites approved. Including
+the following range check in the stacks mutation selects the same
+site after the cover protocol introduced another identical reply test.
+
+The corrected metric corpus passed 1,431 three-arm and 1,431 Wasm
+tests over 22,008 answers. All 34 edits to merging, checking and
+indexing had failing tests, including both unchanged metric edits.
+The cover corpus passed 1,449 three-arm and 1,449 Wasm tests over
+22,280 answers. Its seven new mutations each failed at least one test.
+These batches validate the named edits at their own source hashes.
+The default lower suite exercised class_check, class_index and
+class_publish. The dependent also exercised class_index. Neither
+default suite exercised class_cover, which has separate oracle tests.
+
+The cover build also passed one million generated cases per entry
+and 499,968 malformed byte cases. The instrumented scratch library
+caught each of seven independent early returns. The word splitter
+uses one entry for both grammars. This check covers the seven named
+bindings in evidence.json, a subset of the full styles adapter.
+
+## Decoration paint
+
+The private Rust declaration method runs with a recording style
+validator, identity component service and a map of published row IDs.
+This isolates the five-name allowlist, tag and shorthand dispatch,
+literal classification, first diagnostic and duplicate detection.
+The adapter uses the real component and validator services. Rust
+retains the map and JSON representation. The K prefix verified with
+3,414 of 5,429 sites approved. Across 213 new requests, 49 focused
+three-arm tests passed including private probes. The first test build
+rejected an unparenthesized right shift with LSR0010. Parenthesizing
+the shift fixed it. The two duplicate diagnostics share a suffix.
+The class_index seed now includes the original return to distinguish
+its site.

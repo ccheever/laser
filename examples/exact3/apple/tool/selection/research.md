@@ -300,3 +300,25 @@ item on exhaustion. The other overwrote the next PC with the string
 ID. Both processes were stopped by PID. The interrupted results are
 excluded. The comparison now checks each item and exhaustion before
 calling fold_env. It preserves any stalled source and rejects the run.
+
+## Kind refusals
+
+The 61 plans exercise both drawing modes. They produced 21 groups
+without drawing and 17 with drawing. The original Select, Checkbox,
+Switch, prose and scene admission cases appear alongside all wire kinds,
+an unknown kind, mixed controls in both orders and a 258-site Canvas
+plan. The native comparison checks every byte of the published messages,
+counts and site IDs, both capacity failures and both trailing canaries.
+The first writer draft failed at the standalone helper call with
+"use an explicit return, binding or assignment". Each store now returns
+the next cursor. The join rejected 68 bypasses.
+
+Five changes to cursor positions or exhaustion in the initial viewport
+sweep led to stalls, including the two previously reported. I stopped
+the obsolete sweep. It has no claimed mutation count. The replacement
+tests terminal state before consuming the fold loop.
+
+The prior handoff copied the viewport Lean counts into the bytecode
+entry. The archived library and Wasm build logs give 822 of 1,628 and
+36,594 of 39,772 respectively. The corrected evidence keeps them
+separate from the later refusal builds.

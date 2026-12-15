@@ -88,7 +88,9 @@ fn grammar(i: usize, seed: &mut u64) -> String {
         "h3",
         "h4",
         "h5",
-    ][next(seed) % 11];
+        "h1 role=\"heading\" aria-level=2",
+        "h6 aria-level=1 role=\"banner\"",
+    ][next(seed) % 13];
     let block = ["", ":", " {", "\n", " "][next(seed) % 5];
     let mut s = match r % 21 {
         0 => format!("theme:\n  {name}={value}\n  {word}={value}"),

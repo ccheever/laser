@@ -1,0 +1,29 @@
+first	p.len<2: return 0	p.len<=2: return 0
+served	p[0]!=0 or p[1]!=0	p[0]!=0 and p[1]!=0
+name	remove `$c`	remove `$a`
+window	list virtualized=true	list virtualized=false
+shape	if p[1]==0: return ct_ag_msg(code: 1	if p[1]!=0: return ct_ag_msg(code: 1
+width	p[2]>65536	p[2]>=65536
+key	key==1 or key==2	key==1 or key==3
+secondary	i==1 and p[4]==0	i==1 and p[4]!=0
+primary	if p[3]!=1: return ct_ag_msg	if p[3]==1: return ct_ag_msg
+order	p[6]!=1 and p[6]!=2	p[6]!=1 and p[6]!=3
+optional	t>=6 and t<=8	t>=6 and t<8
+enum	if t==4 or t==5:	if t==4 and t==5:
+field	which served collection	which service collection
+foreign	p[r+2]!=source	p[r+2]==source
+action	kind==1 and p[row+4]==p[r+3]	kind!=1 and p[row+4]==p[r+3]
+local	choose a distinct local name	choose another local name
+site	if kind==2: offset=1	if kind==2: offset=0
+section	for section in 0..<7:	for section in 0..<6:
+double	if kind==3: offset=2	if kind==3: offset=1
+src	p[r+2]==src	p[r+2]!=src
+line	p[j+1]<=p[2]	p[j+1]<p[2]
+owner	p[j]!=owner	p[j]==owner
+name	p[j+1]!=1 or p[j+2]==0	p[j+1]!=1 or p[j+2]!=0
+write	if p[j]!=p[3]	if p[j]==p[3]
+foreign_site	if mode==2: return as_u64(as_u32(p[j+3]!=p[1]))	if mode==2: return as_u64(as_u32(p[j+3]==p[1]))
+id	if mode==5 and not ct_ag_eq	if mode==5 and ct_ag_eq
+lookup-status	p[j+4])*2+1	p[j+4])*2+2
+lookup-id	b: b"id"	b: b"ID"
+lookup-add	p[j+1]!=1 or p[j+2]==0	p[j+1]!=2 or p[j+2]==0

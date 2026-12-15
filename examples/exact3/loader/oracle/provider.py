@@ -13,6 +13,12 @@ def source():
     # No schema generator, catalog, encoder or adapter validation entry is linked.
     files=[vendor/p for p in Path("plan_modules").read_text().split()]
     entry=(adapter/"decode.lsrk").read_text().split("@export_abi\npub fn plan_adapter_validate")[0]
+    # Ops 8 and 9 take their two input loans directly. The shared wrapper's
+    # table and string-pool preamble is only used by its other operations.
+    lookup=(vendor/"semantics/oracle/adapter/edits.lsrk").read_text()
+    head=lookup[lookup.index("pub fn plan_semantics_lookup"):].splitlines()[0]
+    entry+="\n@export_abi\n"+head+"\n\tfacets no_gc, fuel\n"
+    entry+=lookup[lookup.index("\tif op==8:"):lookup.index("\tif op==10:")]+"\treturn PLAN_NONE\n"
     program="\n".join(re.sub(r"(?m)^from .* import .*\n","",f.read_text()) for f in files)+"\n"+entry
     blocks=re.split(r"(?m)(?=^(?:@export_abi\n)?(?:pub )?(?:fn|owner|const|record|sum) \w+)",program)
     definitions={}
@@ -28,7 +34,7 @@ def source():
         new=set(re.findall(r"\b\w+\b",body)).intersection(definitions)-used
         todo.extend(new)
         used.update(new)
-    return "\n".join(("@export_abi\n" if k=="plan_adapter_decode" else "")+v
+    return "\n".join(("@export_abi\n" if k in ("plan_adapter_decode","plan_semantics_lookup") else "")+v
                      for k,v in definitions.items() if k in used)
 
 def install(rust,work):
