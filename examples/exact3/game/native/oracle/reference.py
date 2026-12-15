@@ -180,3 +180,21 @@ def screen(src):
 def restore(src):
     s=(src/'start.rs').read_text()
     return Path('oracle/restore.rs').read_text().replace('// RESTORE',span(s,'    pub(crate) fn restore(', '\n}\n\n/// The default application-data'))
+
+def events(src):
+    w=(src/'world.rs').read_text()
+    s=(src/'window.rs').read_text()
+    return (Path('oracle/events.rs').read_text().replace('// APPLY',span(w,'    pub fn apply(', '    /// Starts a live window'))
+            .replace('// VISIBLE',span(w,'    fn visible(&self)', '\n}'))
+            .replace('// STOP',span(s,'pub(crate) fn stop_ends', '\n}')+'\n}\n'))
+
+def reload(src):
+    s=(src/'reload.rs').read_text()
+    return (span(s,'fn escape_json(', 'fn encode_hex(')+span(s,'fn json_str(', 'fn parse_held_list(')
+            +Path('oracle/reload.rs').read_text())
+
+def capture(src):
+    s=(src/'held.rs').read_text()
+    body='#[derive(Default)]\n'+span(s,'pub struct RenderWorkload {','/// The digest of a frame')
+    commands=span(s,'            pass(1),','        ];').replace('EndRenderPass,','')
+    return Path('oracle/capture.rs').read_text().replace('// WORK',body).replace('// FIXTURE',commands)

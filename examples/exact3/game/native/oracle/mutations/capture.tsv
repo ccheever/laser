@@ -1,0 +1,5 @@
+file	line	class	was	became	result	seconds	source
+capture.lsrk	27	1	s.len<5	true	refused	23	if s.len<5: return 10
+capture.lsrk	28	1	==	!=	refused	24	if request==2: return 3
+capture.lsrk	36	1	has_line and s[2]<s[0]	true	refused	23	if has_line and s[2]<s[0]: return 10
+capture.lsrk	53	1	kind==0	false	refused	26	if kind==0: return true

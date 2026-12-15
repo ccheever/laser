@@ -24,15 +24,22 @@ def overlay(root,work):
     bindings=(work/'abi/native.rs').read_text()
     def probe(m):
         return m[0]+"""
-    static HIT: std::sync::Once=std::sync::Once::new();
-    HIT.call_once(|| if let Some(dir)=std::env::var_os("GN_TRACE"){
-        std::fs::write(std::path::Path::new(&dir).join("%s"),b"").unwrap();
+    std::thread_local!{static SEEN:std::cell::Cell<bool>=const{std::cell::Cell::new(false)};}
+    SEEN.with(|seen| if !seen.replace(true){
+        if let Some(dir)=std::env::var_os("GN_TRACE"){
+            use std::io::Write;
+            let who=std::thread::current();
+            let row=format!("{}\\n",who.name().unwrap_or("<unnamed>"));
+            let mut log=std::fs::OpenOptions::new().append(true).create(true)
+                .open(std::path::Path::new(&dir).join("%s")).unwrap();
+            log.write_all(row.as_bytes()).unwrap();
+        }
     });
 """ % m[1]
     traced,n=re.subn(r'(?m)^pub fn (gn_\w+)\([^{}]+\{',probe,bindings)
     assert n>10
     (shim/'lib.rs').write_text(traced)
-    (shim/'build.rs').write_text('fn main(){println!("cargo:rustc-link-search=native={}", std::env::var("GN_LIB").unwrap());println!("cargo:rustc-link-lib=static=gn");}\n')
+    (shim/'build.rs').write_text('fn main(){println!("cargo:rerun-if-env-changed=GN_LIB");println!("cargo:rustc-link-search=native={}", std::env::var("GN_LIB").unwrap());println!("cargo:rustc-link-lib=static=gn");}\n')
     os.environ['GN_LIB']=str(work)
     with (native/'Cargo.toml').open('a') as f: f.write('\n[dependencies.gn]\npath="../gn"\n')
     lock=game/'Cargo.lock'
@@ -161,3 +168,69 @@ def install(src):
     let candidate=driver.map(|d|encode(row,d)).unwrap_or_default();
     let measured=gn::gn_vulkan_measured(driver.is_some(),&candidate,&population).unwrap();''')
     body('start.rs','        let mut session = sized(seed);','\n}\n\n/// The default application-data',P('oracle/adapter/restore.rs').read_text())
+    body('world.rs','    pub fn apply(&mut self, event:', '    /// Starts a live window',P('oracle/adapter/apply.rs').read_text())
+    body('world.rs','        if !self.takes {','                match event {','''        let epoch=if let Event::Captured(epoch,_)=&event {Some(*epoch)}else{None};
+        if !gn::gn_admit(self.takes,epoch.is_some(),epoch.unwrap_or(0),self.session.device_epoch()).unwrap(){
+            return Ok(())
+        }
+        let device=match event {
+            Event::Captured(_,event)=>{''')
+    body('world.rs','                let paced = !by_ticks', '                let until = [until', '''                let paced=!by_ticks && self.display.paced();
+                let now=time.now();
+                let (tag,delay)=match next{
+                    Next::Stop=>(0,Duration::ZERO),Next::Wait=>(1,Duration::ZERO),
+                    Next::Frame=>(2,Duration::ZERO),Next::Sleep(wait)=>(3,wait)
+                };
+                let until=match gn::gn_wait(tag,by_ticks,paced,unpaced).unwrap(){
+                    0=>return Ok(false),
+                    1=>None,
+                    2=>Some(now),
+                    3=>{timer=Some(next_deadline(timer,now,period));timer}
+                    4=>Some(now.saturating_add(delay)),
+                    _=>unreachable!()
+                };''')
+    body('world.rs','                let hidden = |on:', '                while std::mem::take(&mut acquires)', '''                let mut acquires=gn::gn_acquire(false,false,false,next==Next::Wait,
+                    self.session.nudged(),self.on.owed,self.on.closed,self.on.covered,self.on.minimised,
+                    self.is(Seed::WaitsAfterEncode),by_ticks).unwrap();''')
+    body('world.rs','                    acquires =\n', '                }\n                let frames', '''                    acquires=gn::gn_acquire(true,self.on.size.is_some(),stale,false,false,false,
+                        self.on.closed,self.on.covered,self.on.minimised,false,false).unwrap();''')
+    body('window.rs','    held || refused','\n}', '    gn::gn_stop_ends(held,refused).unwrap()')
+    body('lib.rs','    #[cfg(debug_assertions)]\n    if command.reload_stdio', '\n}', '''    #[cfg(debug_assertions)]let reload=command.reload_stdio;
+    #[cfg(not(debug_assertions))]let reload=false;
+    match gn::gn_launch(cfg!(debug_assertions),reload,command.held,command.window,command.offscreen).unwrap(){
+        #[cfg(debug_assertions)]
+        1=>reload::run_stdio::<E,G>(&options,&command),
+        2=>held::run_with::<E,G>(&options,&command)
+            .and_then(|(mut world,drawn)|held::write(&command,&mut world,&drawn))
+            .map(|out|print!("{out}")),
+        3=>offscreen::<E,G>(options,command,started),
+        4=>window::main_with_overlay::<E,G>(options,command,started,overlay),
+        _=>unreachable!()
+    }''')
+    quote_arg='''(text:&str)->String{
+    let size=gn::gn_quote(text.as_bytes(),&mut []).unwrap();
+    let mut buf=vec![0;size as usize];
+    assert_eq!(gn::gn_quote(text.as_bytes(),&mut buf).unwrap(),size);
+    String::from_utf8(buf).unwrap()
+}
+'''
+    body('held.rs','fn json_escape(', 'fn json_f32(', 'fn json_escape'+quote_arg)
+    body('reload.rs','fn escape_json(', 'fn encode_hex(', 'fn escape_json'+quote_arg)
+    body('reload.rs','fn json_str(', 'fn parse_held_list(',P('oracle/adapter/reload.rs').read_text())
+    path=src/'reload.rs'
+    s=path.read_text()
+    s=s.replace('let reply: Result<String, String> = (|| match op.as_str() {','''let action=gn::gn_reload_op(op.as_bytes(),held,session.is_staged()).unwrap();
+        let reply: Result<String, String> = (|| match action {
+            12=>Err("cannot step while held or staged".into()),
+            13=>Err("cannot enqueue live input while held or staged".into()),''')
+    for i,key in enumerate('warm start hold carry adopt draw show resume step input forked'.split(),1):
+        s=s.replace(f'"{key}" => {{',f'{i} => {{')
+    s=s.replace('"end" => {','14 => {').replace('other => Err(format!("unknown O14 op: {other}"))','_ => Err(format!("unknown O14 op: {op}"))')
+    s=re.sub('                if held \\|\\| session.is_staged\\(\\) \\{\\n                    Err[^\\n]+\\n                \\} else \\{','                {',s)
+    s=re.sub('                held = (true|false);','                held = gn::gn_reload_hold(action).unwrap();',s)
+    assert 'if held ||' not in s
+    path.write_text(s)
+    if 'pub fn gn_capture(' in (src.parents[1]/'gn/lib.rs').read_text():
+        body('held.rs','        // Two u32 spans can fill', '\n    }',P('oracle/adapter/work.rs').read_text())
+        body('held.rs','        while time.now() < deadline', '        Err("the frame was not shown',P('oracle/adapter/capture.rs').read_text())
+        body('held.rs','        loop {\n            while let Some((at, line))', '\n    };\n    let mut frames = vec![];',P('oracle/adapter/capture_loop.rs').read_text())

@@ -181,11 +181,37 @@ def replay(line):
     elif op=='restore':
         args=', '.join(k+': '+v for k,v in zip('store blob empty fault trace outcome'.split(),row))
         yield f'return gn_restore_case({args})'
+    elif op=='apply':
+        yield f'return gn_apply(flags: {row[0]},kind: {row[1]},w: {row[2]},h: 4,on: {row[3]},early: {row[4]},dropped: {row[5]})=={row[6]}'
+    elif op=='ends':
+        yield f'return gn_stop_ends(held: {row[0]},refused: {row[1]})=={row[2]}'
+    elif op=='quote':
+        size=len(row[1])//2
+        yield f'var dst: FixedArray[u8, {size}]=fixed_new()'
+        yield f'let s={literal(row[0])}'
+        yield f'if gn_quote(s:,edit dst: dst.as_mut_slice().take_mut({size-1}))!={size} or dst[0]!=0: return false'
+        yield f'return gn_quote(s:,edit dst: dst.as_mut_slice())=={size} and dst.as_slice().eq_at(0,{literal(row[1])})'
+    elif op=='field':
+        yield f'let s={literal(row[0])}'
+        yield 'var dst: FixedArray[u8, 48]=fixed_new()'
+        yield 'var bits: FixedArray[u64, 1]=fixed_new()'
+        for i,v in enumerate(row[2:],1):
+            yield f'if gn_json_value(s:,key: b"x",kind: {i},edit bits: bits.as_mut_slice())!={str(v!="-").lower()}: return false'
+            if v!='-':yield f'if bits[0]!={v}: return false'
+        yield 'let n=gn_json_string(s:,key: b"x",edit dst: dst.as_mut_slice())'
+        if row[1]=='null': yield 'return n<0'
+        else: yield f'return n=={len(row[1])//2} and dst.as_slice().eq_at(0,{literal(row[1])})'
+    elif op=='work':
+        yield 'var s: FixedArray[u64, 7]=fixed_new()'
+        for item in row[:-7]:
+            args=', '.join(k+': '+v for k,v in zip('kind a b c d'.split(),item.split(',')))
+            yield f'if not gn_work({args},edit s: s.as_mut_slice()): return false'
+        yield 'return '+' and '.join(f's[{i}]=={x}' for i,x in enumerate(row[-7:]))
     else:
         raise ValueError(op)
 
 def joined(files):
-    deps={'examples':['vendor/base/text','vendor/base/codec','vendor/gpu/manifest/bytes','vendor/gpu/manifest/hash'],'store':['vendor/base/text','vendor/game/durable/name'],'script':['vendor/base/fields','vendor/base/number','vendor/base/codec','vendor/base/text','vendor/game/input/control'],'shelf':['vendor/base/codec'],'names':['vendor/base/codec','vendor/game/durable/name'],'command':['vendor/base/fields','vendor/base/number'],'pacing':['types'],'png':['vendor/base/checksum']}
+    deps={'reload':['vendor/base/fields','vendor/base/number','vendor/base/codec','vendor/base/text'],'examples':['vendor/base/text','vendor/base/codec','vendor/gpu/manifest/bytes','vendor/gpu/manifest/hash'],'store':['vendor/base/text','vendor/game/durable/name'],'script':['vendor/base/fields','vendor/base/number','vendor/base/codec','vendor/base/text','vendor/game/input/control'],'shelf':['vendor/base/codec'],'names':['vendor/base/codec','vendor/game/durable/name'],'command':['vendor/base/fields','vendor/base/number'],'pacing':['types'],'png':['vendor/base/checksum']}
     names=list(dict.fromkeys(d for f in files for d in deps.get(f,[])))+files
     return ''.join(line+'\n' for f in names for line in Path(f+'.lsrk').read_text().splitlines() if not line.startswith('from '))
 

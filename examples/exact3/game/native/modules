@@ -15,3 +15,6 @@ atlas
 examples
 screen
 restore
+events
+reload
+capture
