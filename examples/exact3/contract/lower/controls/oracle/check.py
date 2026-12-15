@@ -14,7 +14,11 @@ laser=env['LASER']
 commands=collections.defaultdict(list)
 def run(key,*args,cwd=work,rung=2,refuse=False):
     print(key,flush=True)
-    commands[rung].append(' '.join(str(a).replace(str(here),'oracle').replace(str(work),'$WORK').replace(str(work.parent),'$CARGO_TARGET_DIR').replace(laser,'laser') for a in args))
+    if key=="wasm": commands[rung].append("laser build portable.lsrk --target=wasm32 --release --lean with one --wasm-export per test in oracle/portable.py")
+    if key.startswith("omit_"): commands[rung].append("CL_OMIT_OP="+key[5:]+" $PROBES controls_probes::")
+    if key=="probes": commands[rung].append("$PROBES controls_probes::")
+    if key not in ("wasm","probes") and not key.startswith("omit_"):
+        commands[rung].append(' '.join(str(a).replace(str(here),'oracle').replace(str(work),'$WORK').replace(str(work.parent),'$CARGO_TARGET_DIR').replace(laser,'laser') for a in args))
     p=subprocess.run(args,cwd=cwd,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
     (work/(key+'.log')).write_text(p.stdout)
     if (p.returncode!=0)!=refuse:
@@ -69,10 +73,51 @@ def benchmark():
     print(data,'combined peak KiB',rss)
     return dict(pairs=data.splitlines(),peak_KiB=rss)
 
+def compare(extra):
+    shutil.copy(here/'compare.rs',work)
+    run('link','rustc','--edition=2024','-O','compare.rs','-L','.','-l','static=controls')
+    print(run('compare','./compare',here/'vectors.tsv'))
+    rows=collections.Counter()
+    errors=collections.Counter()
+    for line in extra.splitlines():
+        op,packet,answer=line.split('\t')
+        rows[int(op)]+=1
+        if answer.startswith('ff') and len(answer)>10:
+            key=bytes.fromhex(answer)[5:].split(b'\0')[0]
+            if key.startswith(b'lower-'):errors[key.decode()]+=1
+    assert set(rows)==set(range(1,39))
+    return dict(packets_by_operation=dict(sorted(rows.items())),refusals=dict(sorted(errors.items())))
+
+def faults(code,raw,extra):
+    from faults import mutations,families
+    from harvest import packets
+    # Mutate each disjoint selector and the wildcard test. Keep one
+    # witness per selector in this extra negative build.
+    witnesses={}
+    for line in extra.splitlines():
+        op,packet,answer=line.split('\t')
+        if answer: witnesses.setdefault(int(op),line)
+    assert set(witnesses)==set(range(1,39))
+    start=code.index('pub fn cl_controls_run(')
+    changed=code[:start].replace('token[i]!=42','token[i]!=43')+re.sub(r'op==(\d+)',lambda m:'op=='+str(int(m[1])+100),code[start:])
+    Path('fault.lsrk').write_text(changed+replay(raw)+packets('\n'.join(witnesses.values())))
+    log=run('fault',laser,'test','fault.lsrk',refuse=True)
+    assert 'FAIL test_cl_controls_picker_' in log
+    failed={int(k) for k in re.findall(r'FAIL test_cl_controls_op_(\d+)_',log)}
+    assert failed==set(witnesses),failed
+    assert set(families)=={f.stem for f in sources(src) if f.parent==src}
+    by_file,survivors=mutations(families)
+    documented={tuple(line.split('\t')[:4]) for line in (src/'mutation-survivors.tsv').read_text().splitlines()[1:]}
+    assert set(survivors)==documented,survivors
+    return dict(wildcard=1,selectors=len(failed),kmutate_seed=41,
+        seeded=sum(v[0] for v in by_file.values()),refused=sum(v[1] for v in by_file.values()),
+        equivalent=len(survivors),seeded_and_refused_by_file=by_file)
+
 def main():
     sys.path.insert(0,str(here/'adapter'))
     from integrate import integrate,counts
     from harvest import harvest,packets
+    from portable import wasm
     code=program()
     os.chdir(work)
     Path('controls.lsrk').write_text(code)
@@ -88,26 +133,32 @@ def main():
         samples=benchmark()
         if 'bench' in sys.argv: return
         observed,stock=harvest(tree)
+        (work/'test.tsv').write_text(observed)
+        if 'harvest' in sys.argv: (here/'vectors.tsv').write_text(observed)
         assert observed==(here/'vectors.tsv').read_text(),'private harvest drift'
     raw=vector.read_text()
     extra=(here/'vectors.tsv').read_text()
+    if 'k-only' not in sys.argv: stats=compare(extra)
     suite=code+replay(raw)+packets(extra)
     Path('suite.lsrk').write_text(suite)
     result=run('parity',laser,'test','suite.lsrk')
     names=re.findall(r'^pub fn (test_cl_controls_\w+)\(',suite,re.M)
     print(result[-180:])
     assert f'{len(names)}/{len(names)} passed' in result and '3-arm' in result
+    wasm(suite,names)
     if 'k-only' in sys.argv: return
-    Path('fault.lsrk').write_text((code+replay(raw)).replace('token[i]!=42','token[i]!=43'))
-    assert 'FAIL test_cl_controls_' in run('fault',laser,'test','fault.lsrk',refuse=True)
     adapted=integrate(tree,work,run)
+    seeded=faults(code,raw,extra)
     version=subprocess.check_output([laser,'--version'],text=True).strip()
     assert env['K_PIN'] in version
     evidence=dict(host=platform.platform(),pins=dict(exact3=env['EXACT3_PIN'],laser=version),
         rust=subprocess.check_output(['rustc','--version'],text=True).strip(),
-        source_sha256=sha(code.encode()),vectors_sha256=sha((raw+extra).encode()),bench=samples,
+        command='bash check.sh',source_sha256=sha(code.encode()),types_sha256=sha(Path('types.lsrk').read_bytes()),
+        vectors_sha256=sha((raw+extra).encode()),bench=samples,
         rung1=dict(commands=commands[1],approved=ok,residual=total-ok),
-        rung2=dict(commands=commands[2],vectors=len(raw.splitlines())+len(extra.splitlines()),tests=len(names),mutations=1,harvest=counts(stock)),
+        rung2=dict(commands=commands[2],vectors=len(raw.splitlines())+len(extra.splitlines()),picker=len(raw.splitlines()),
+                   tests=len(names),wasm=len(names),parity=result.strip().splitlines()[-1],mutations=seeded,
+                   instrumented_reference=counts(stock),**stats),
         rung3=dict(commands=commands[3],suites=adapted))
     (src/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
 if __name__=='__main__':

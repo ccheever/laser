@@ -31,18 +31,18 @@ fn cl_controls_packets(raw: Slice[u8]) -> bool:
 
 pub fn test_cl_controls_admission() -> bool:
   facets no_gc, fuel
-  var out: FixedArray[u8,2]=fixed_new()
-  if cl_controls_run(op: 11, q: b"", edit dst: out.as_mut_slice())!=CL_NONE-1: return false
+  var output: FixedArray[u8,2]=fixed_new()
+  if cl_controls_run(op: 11, q: b"", edit dst: output.as_mut_slice())!=CL_NONE-1: return false
   var src: FixedArray[u8,28]=fixed_new()
   src[0]=28
   src[5]=1
   src[9]=255
   src[10]=19
   src[19]=28
-  if cl_controls_run(op: 11, q: src.as_slice(), edit dst: out.as_mut_slice())!=CL_NONE-1: return false
+  if cl_controls_run(op: 11, q: src.as_slice(), edit dst: output.as_mut_slice())!=CL_NONE-1: return false
   src[9]=97
-  if cl_controls_run(op: 11, q: src.as_slice(), edit dst: out.as_mut_slice())!=1: return false
-  if cl_controls_run(op: 100, q: src.as_slice(), edit dst: out.as_mut_slice())!=CL_NONE-1: return false
+  if cl_controls_run(op: 11, q: src.as_slice(), edit dst: output.as_mut_slice())!=1: return false
+  if cl_controls_run(op: 100, q: src.as_slice(), edit dst: output.as_mut_slice())!=CL_NONE-1: return false
   src[10]=30
   if cl_controls_valid(src.as_slice()): return false
   src[10]=19
@@ -54,3 +54,19 @@ pub fn test_cl_controls_admission() -> bool:
   let web=cl_fields_profile(false)
   let terminal=cl_fields_profile(true)
   return web.tag==0 and terminal.tag==1 and web.payload==CL_NONE and terminal.payload==CL_NONE
+
+pub fn test_cl_controls_reason_range() -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,512]=fixed_new()
+  return cl_controls_reason(edit dst: dst.as_mut_slice(), at: 0, code: 34, x: b"", y: b"")==CL_NONE
+
+pub fn test_cl_controls_child_end() -> bool:
+  facets no_gc, fuel
+  // The first grandchild crosses the end of its parent while still
+  // fitting inside the root.
+  var q: FixedArray[u8,36]=fixed_new()
+  q[0]=36
+  q[9]=27
+  q[18]=36
+  q[23]=9
+  return not cl_controls_valid(q.as_slice())

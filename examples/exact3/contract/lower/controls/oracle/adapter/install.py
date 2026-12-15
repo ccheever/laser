@@ -2,7 +2,7 @@ import os
 from pathlib import Path
 import re, shutil
 here=Path(__file__).resolve().parent
-def install(lower,capture,probes=True):
+def install(lower,capture=False,probes=False):
     wire=(here/'wire.rs').read_text()+(here/('capture.rs' if capture else 'call.rs')).read_text()
     def replace(module,name,body):
         path=lower/(module+'.rs')
@@ -65,7 +65,7 @@ def install(lower,capture,probes=True):
         let image=&attrs[p.attr_index(crate::controls_wire::u(&req))];
         let roles=crate::symbols::roles(cx,&image.value);
         crate::symbols::check(cx,roles.as_ref().unwrap_or(&image.value),image.span)''')
-    # MORE
+
     # Capture producer outputs only where the reference actually requested them.
     setup=packet('tag','(context.is_some() as u8)+2*(self.sites.is_some() as u8)','context.unwrap_or("")','&[]','span')+'''
         p.data.truncate(18+tag.len()+context.unwrap_or("").len());
@@ -250,14 +250,20 @@ def install(lower,capture,probes=True):
         bytes[..n].split(|b|*b==44).map(crate::controls_wire::text).collect()''')
         replace('controls','media_accept','cl_ffi::ffi::cl_controls_media_accept(token.as_bytes()).unwrap()')
     if not capture:
+        import sys
+        sys.path.insert(0,str(here))
+        from static_rows import retire
+        retire(lower,replace)
         words=set(re.findall(r'"(lower-[a-z0-9-]+)"',''.join((Path(os.environ['RUST_TREE'])/'contract/lower/src'/f.name).read_text() for f in lower.glob('*.rs') if (Path(os.environ['RUST_TREE'])/'contract/lower/src'/f.name).exists())))
         wire+='\nfn static_word(s:&[u8])->&\'static str{match s{'+''.join('b"'+w+'"=>"'+w+'",' for w in sorted(words))+'_=>panic!("unknown id {:?}",s)}}'
     (lower/'controls_wire.rs').write_text('#![allow(unused)]\n'+wire)
     with (lower/'lib.rs').open('a') as f:
         f.write('\nmod controls_wire;\n')
-        if probes:
-            f.write('#[cfg(test)] mod controls_probes;\n')
-            shutil.copy(here.parent/'probes.rs',lower/'controls_probes.rs')
-            ref=(lower/'asserts.rs').read_text()
-            setup=ref[ref.index('    let file = checked.file;'):ref.index('    if let Err(e) = l.declare_shapes')]
-            with (lower/'controls_probes.rs').open('a') as extra: extra.write((here.parent/'trees.rs').read_text().replace('// CONSTRUCT',setup))
+    if probes: add_probes(lower)
+def add_probes(lower):
+    with (lower/'lib.rs').open('a') as f:
+        f.write('#[cfg(test)] mod controls_probes;\n')
+        shutil.copy(here.parent/'probes.rs',lower/'controls_probes.rs')
+        ref=(lower/'asserts.rs').read_text()
+        setup=ref[ref.index('    let file = checked.file;'):ref.index('    if let Err(e) = l.declare_shapes')]
+        with (lower/'controls_probes.rs').open('a') as extra: extra.write((here.parent/'trees.rs').read_text().replace('// CONSTRUCT',setup))

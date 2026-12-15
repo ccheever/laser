@@ -1,4 +1,5 @@
 use crate::controls_wire::{Packet,u};
+let implied=|name:&str,value:&str,span|contract_syntax::Attr{name:name.into(),value:Expr::Str(value.into(),span),span,written:crate::IMPLIED};
 let mut p=Packet::new(tag,alert as u8,"",attrs,span);
 let class=self.class_rows(attrs).ok().flatten();
 if let Some((_,rows))=class{
