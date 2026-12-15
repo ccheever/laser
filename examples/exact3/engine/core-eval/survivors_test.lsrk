@@ -225,3 +225,40 @@ pub fn test_ce_codec_edges() -> bool:
 	if rtLen(a: t, h: h.as_slice())!=3 or rtAt(a: t, i: 1, h: h.as_slice())!=194 or rtAt(a: t, i: 2, h: h.as_slice())!=128: return false
 	let n=rtParse(src: b"17", edit h: h.as_mut_slice())
 	return n!=0 and rtU(a: n, h: h.as_slice())==17
+
+// ce_begin accepts a loan that leaves exactly two local words and refuses
+// one word less. A full stack check precedes the Collect pop.
+pub fn test_ce_callback_exact_words() -> bool:
+	var h: FixedArray[u8, 64]=fixed_new()
+	var mem: FixedArray[u32, 32]=fixed_new()
+	var w=ce_writer(64)
+	var f=ce_frame(n: 0, limit: 5, depth: 0)
+	f.cp=25
+	f.lp=8
+	if ce_begin(edit f:, edit mem: mem.as_mut_slice(), edit h: h.as_mut_slice(), edit w:)!=0 or f.lp!=10: return false
+	f.lp=9
+	if ce_begin(edit f:, edit mem: mem.as_mut_slice(), edit h: h.as_mut_slice(), edit w:)!=CE_WORDS or f.lp!=9: return false
+	var steps: FixedArray[u64, 2]=fixed_new()
+	var g=ce_frame(n: 1, limit: 2, depth: 0)
+	g.op=37
+	if ce_callback(edit f: g, edit mem: mem.as_mut_slice(), edit h: h.as_mut_slice(), edit w:, steps: steps.as_slice(), arg: 0)!=2: return false
+	return g.sp==0 and g.lp==2
+
+// A suspension needs exactly CE_CALLBACK_WORDS above the cursor.
+pub fn test_ce_callback_exact_frame() -> bool:
+	var h: FixedArray[u8, 64]=fixed_new()
+	h[0]=14
+	h[1]=1
+	h[5]=3
+	var fit: FixedArray[u32, 19]=fixed_new()
+	var short: FixedArray[u32, 18]=fixed_new()
+	var steps: FixedArray[u64, 2]=fixed_new()
+	var w=ce_writer(64)
+	w.pos=8
+	var f=ce_frame(n: 1, limit: 2, depth: 0)
+	f.op=48
+	f.sp=1
+	if ce_callback(edit f:, edit mem: short.as_mut_slice(), edit h: h.as_mut_slice(), edit w:, steps: steps.as_slice(), arg: 0)!=CE_WORDS: return false
+	if f.sp!=1 or f.cp!=4: return false
+	if ce_callback(edit f:, edit mem: fit.as_mut_slice(), edit h: h.as_mut_slice(), edit w:, steps: steps.as_slice(), arg: 0)!=0: return false
+	return f.cp==19 and f.sp==0 and f.lp==4 and fit[4]==0 and fit[9]==0 and fit[13]==48
