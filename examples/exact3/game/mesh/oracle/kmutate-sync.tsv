@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+sync.lsrk	2	1	<	<=	SURVIVED	13	return model<models.len/4 and part<models[model*4+3]
+sync.lsrk	2	1	<	<=	refused	14	return model<models.len/4 and part<models[model*4+3]
+sync.lsrk	22	1	<	<=	refused	0	for i in 0..<changes:
+sync.lsrk	24	1	>=	>	refused	14	if meshes[2*i+1]!=0 and id>=models.len/4:
+sync.lsrk	33	1	<	<=	refused	0	for i in 0..<n:
+sync.lsrk	38	1	not gmsh_held(models:, model:, part:)	false	refused	13	if not gmsh_held(models:, model:, part:): continue
+sync.lsrk	41	1	<	<=	SURVIVED	14	if work[slot]==0 or priority<work[slot]: work[slot]=priority
+sync.lsrk	48	1	>=	>	SURVIVED	14	if rows[r+5]==0 or rows[r+4]>=rank: continue
+sync.lsrk	49	1	work[slots+rows[r]]!=i+1	true	refused	15	if work[slots+rows[r]]!=i+1: continue
+sync.lsrk	49	1	!=	==	refused	15	if work[slots+rows[r]]!=i+1: continue
+sync.lsrk	56	1	==	!=	refused	13	if unique and (by==0 or (same and (by==rows[r] or gmsh_leaving(rows:, last: work[slots+by], model:, part:)))): continue
+sync.lsrk	56	1	or	and	refused	16	if unique and (by==0 or (same and (by==rows[r] or gmsh_leaving(rows:, last: work[slots+by], model:, part:)))): continue
+sync.lsrk	56	1	==	!=	refused	18	if unique and (by==0 or (same and (by==rows[r] or gmsh_leaving(rows:, last: work[slots+by], model:, part:)))): continue
+sync.lsrk	56	1	unique and (by==0 or (same and (by==rows[r] or gmsh_leaving(rows:, last: work[slots+by], model:, part:))))	false	refused	13	if unique and (by==0 or (same and (by==rows[r] or gmsh_leaving(rows:, last: work[slots+by], model:, part:)))): continue
+sync.lsrk	69	1	p[at+11]!=0	true	refused	13	if p[at+11]!=0:
+sync.lsrk	82	1	<	<=	refused	0	for j in 0..<slots:
+sync.lsrk	94	1	true	false	SURVIVED	15	if work[head]==0: return true
+sync.lsrk	94	1	work[head]==0	true	refused	14	if work[head]==0: return true
+sync.lsrk	118	1	(s[1]&32)==0	false	refused	13	if (s[1]&32)==0:
+sync.lsrk	118	1	==	!=	refused	16	if (s[1]&32)==0:
+sync.lsrk	120	1	status!=0	true	refused	13	if status!=0: return status
+sync.lsrk	122	1	count==0	false	SURVIVED	13	if count==0: return 0
+sync.lsrk	132	1	rows[i*6+5]!=0	true	refused	15	if rows[i*6+5]!=0:
+sync.lsrk	135	1	pass==1	false	refused	15	else if pass==1:
+sync.lsrk	139	1	pass==0 or early	true	refused	14	if pass==0 or early:
+sync.lsrk	139	1	==	!=	refused	14	if pass==0 or early:
+sync.lsrk	141	1	==	!=	refused	15	if pass==0 or at==GMSH_NONE: continue
+sync.lsrk	142	1	p[at+14]!=0 and (p[at+14]!=owner or not gmsh_same_scope(p: p.tail(0), at:, scope:))	true	refused	13	if p[at+14]!=0 and (p[at+14]!=owner or not gmsh_same_scope(p: p.tail(0), at:, scope:)):
+sync.lsrk	142	1	p[at+14]!=0 and (p[at+14]!=owner or not gmsh_same_scope(p: p.tail(0), at:, scope:))	false	refused	13	if p[at+14]!=0 and (p[at+14]!=owner or not gmsh_same_scope(p: p.tail(0), at:, scope:)):
+sync.lsrk	146	1	early and p[at+14]==0	true	SURVIVED	14	if early and p[at+14]==0:
+sync.lsrk	159	1	<	<=	SURVIVED	14	if i<3: word=p[at+15+i]
+sync.lsrk	170	1	and	or	refused	15	if old!=GMSH_NONE and (not show or (old>>16)!=model): counts[0]=models[(old>>16)*4+3]
+sync.lsrk	170	1	old!=GMSH_NONE and (not show or (old>>16)!=model)	true	refused	15	if old!=GMSH_NONE and (not show or (old>>16)!=model): counts[0]=models[(old>>16)*4+3]
+sync.lsrk	170	1	or	and	refused	13	if old!=GMSH_NONE and (not show or (old>>16)!=model): counts[0]=models[(old>>16)*4+3]
+sync.lsrk	170	1	old!=GMSH_NONE and (not show or (old>>16)!=model)	false	refused	13	if old!=GMSH_NONE and (not show or (old>>16)!=model): counts[0]=models[(old>>16)*4+3]
+sync.lsrk	172	1	true	false	refused	17	return true
+sync.lsrk	182	1	(s[1]&2)!=0	false	refused	14	if (s[1]&2)!=0:
+sync.lsrk	184	1	p[at+11]==0	true	refused	13	else if p[at+11]==0:
+sync.lsrk	184	1	p[at+11]==0	false	refused	14	else if p[at+11]==0:
+sync.lsrk	191	1	true	false	refused	14	return true
