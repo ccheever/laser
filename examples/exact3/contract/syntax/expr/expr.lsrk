@@ -167,6 +167,10 @@ const CS_EX_OPS: Slice[u8]=b"+\x00-\x00*\x00/\x00%\x00==\x00!=\x00<\x00<=\x00>\x
 const CS_EX_LEVEL: Slice[u8]=b"\x06\x06\x07\x07\x07\x04\x04\x05\x05\x05\x05\x03\x02"
 
 fn cs_p_binary(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x: CsEx, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], edit stk: Slice[u32], edit side: Slice[u32], edit events: Slice[u32], edit msg: Slice[u8], edit f: CsExFrame) -> u32:
+  // A unary operand must return to its prefix before binary diagnostics.
+  if f.prec==9:
+    f.state=CS_EX_DONE
+    return CS_EX_AGAIN
   let t=cs_p_peek(p:, tokens:)
   let at=t.span
   if f.prec<=4:
@@ -249,6 +253,11 @@ fn cs_ex_reduce(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x: C
     // A ternary is the complete expression. Its else operand may have
     // left a percent suffix for the enclosing attribute parser.
     return cs_ex_record(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit side:, edit f:, next: CS_EX_DONE)
-  if f.op==CS_NONE: f.left=cs_p_build_nullish_coalesce(edit p:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, lhs: f.left, rhs: child, at: site)
-  else: f.left=cs_ex_node(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, tag: 13, a: f.op, b: f.left, c: child, d: 0, at: site)
+  if f.op==CS_NONE:
+    // The right operand already finished binary parsing. Only another
+    // ?? or a ternary may follow. Leave a unit suffix for the caller.
+    f.left=cs_p_build_nullish_coalesce(edit p:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, lhs: f.left, rhs: child, at: site)
+    if not cs_p_record_expression(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit side:, start: f.start, id: f.left): return CS_NONE
+    return cs_p_ternary(edit p:, tokens:, text:, edit f:)
+  f.left=cs_ex_node(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, tag: 13, a: f.op, b: f.left, c: child, d: 0, at: site)
   return cs_ex_record(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit side:, edit f:, next: CS_EX_INFIX)

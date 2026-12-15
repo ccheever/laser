@@ -15,7 +15,8 @@ fn cs_ex_attr(edit x: CsEx, edit msg: Slice[u8], edit h: CsExFlow, arg: Slice[u8
   let name=arg.take(h.limit)
   let names=arg.tail(h.limit)
   h.value=0
-  if h.info==0 and base_compare(a: name, b: b"style")==0:
+  // Only an explicit, non-text assignment selects the style list.
+  if h.step==3 and h.info==0 and base_compare(a: name, b: b"style")==0:
     h.value=1
     return cs_ex_attr_unique(edit x:, edit msg:, edit h:, names:, name: b"\x40style-list")
   return cs_ex_attr_unique(edit x:, edit msg:, edit h:, names:, name:)
@@ -31,7 +32,7 @@ fn cs_ex_one_paren(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x
     let t=cs_p_next(edit p:, tokens:)
     if cs_token_word(t:, text:, word: b"autofocus"): return cs_ex_request(edit h:, op: 26, next: 4)
     if h.opt!=0 and (cs_token_word(t:, text:, word: b"document") or cs_token_word(t:, text:, word: b"switch") or cs_token_word(t:, text:, word: b"multiple")): return cs_ex_request(edit h:, op: 27, next: 4)
-    return cs_ex_request(edit h:, op: 23, next: 3)
+    return cs_ex_request(edit h:, op: 23, next: 8)
   return cs_ex_request(edit h:, op: 24, next: 4)
 
 fn cs_p_parse_paren_element_args(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x: CsEx, edit msg: Slice[u8], edit h: CsExFlow, arg: Slice[u8]) -> u32:
@@ -41,7 +42,7 @@ fn cs_p_parse_paren_element_args(edit p: CsParser, tokens: Slice[u32], text: Sli
     if cs_table_index(table: CS_EX_POSITIONAL, word: arg)!=CS_NONE: h.first=1
     if base_compare(a: arg, b: b"scroll")==0 or base_compare(a: arg, b: b"input")==0: h.opt=1
     h.step=1
-  if h.step==3: return cs_ex_attr(edit x:, edit msg:, edit h:, arg:)
+  if h.step==3 or h.step==8: return cs_ex_attr(edit x:, edit msg:, edit h:, arg:)
   if h.step==4:
     let m=h.base
     let _=cs_ex_cst(edit h:, mark: m, kind: 22)

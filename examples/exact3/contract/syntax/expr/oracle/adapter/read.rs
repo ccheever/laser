@@ -162,10 +162,13 @@ impl Read for (String, Vec<Node>) {
 }
 impl Parser<'_>{
     pub(super) fn suffix(&mut self,value:Expr)->R<Expr>{
-        let Expr::Number(n,mut at)=value else{return Ok(value)};
+        let (number,bits,mut at)=match &value{
+            Expr::Number(n,at)=>(true,n.to_bits(),*at),
+            _=>(false,0,value.span()),
+        };
         let stream=self.stream.get_or_init(||Stream::new(&self.tokens));
         let mut dst=[0;360];
-        let size=syntax_ffi::cs_ex_suffix(&stream.0,&stream.1,u32::try_from(self.pos).expect("syntax index limit"),n.to_bits(),at.line,at.col,at.end_col,&mut dst).unwrap();
+        let size=syntax_ffi::cs_ex_suffix(&stream.0,&stream.1,u32::try_from(self.pos).expect("syntax index limit"),number,bits,at.line,at.col,at.end_col,&mut dst).unwrap();
         if size==0{return Ok(value)}
         at.end_col=self.next().span.end_col;
         Ok(Expr::Str(String::from_utf8(dst[..size as usize].to_vec()).unwrap(),at))

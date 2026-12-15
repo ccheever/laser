@@ -295,10 +295,11 @@ pub fn test_cs_ex_identifier_units() -> bool:
   toks[7]=2
   toks[11]=CS_T_EOF
   var dst: FixedArray[u8, 3]=fixed_new()
-  if cs_ex_suffix(tokens: toks.as_slice(), text: b"pq", pos: 0, bits: 0, line: 7, col: 4, end_col: 5, edit dst: dst.as_mut_slice())!=0: return false
-  if cs_ex_suffix(tokens: toks.as_slice(), text: b"px", pos: 0, bits: 0, line: 7, col: 3, end_col: 4, edit dst: dst.as_mut_slice())!=0: return false
-  if cs_ex_suffix(tokens: toks.as_slice(), text: b"px", pos: 0, bits: 0, line: 6, col: 4, end_col: 5, edit dst: dst.as_mut_slice())!=0: return false
-  if cs_ex_suffix(tokens: toks.as_slice(), text: b"px", pos: 0, bits: 0, line: 7, col: 4, end_col: 5, edit dst: dst.as_mut_slice())!=3: return false
+  if cs_ex_suffix(tokens: toks.as_slice(), text: b"pq", pos: 0, number: true, bits: 0, line: 7, col: 4, end_col: 5, edit dst: dst.as_mut_slice())!=0: return false
+  if cs_ex_suffix(tokens: toks.as_slice(), text: b"px", pos: 0, number: true, bits: 0, line: 7, col: 3, end_col: 4, edit dst: dst.as_mut_slice())!=0: return false
+  if cs_ex_suffix(tokens: toks.as_slice(), text: b"px", pos: 0, number: true, bits: 0, line: 6, col: 4, end_col: 5, edit dst: dst.as_mut_slice())!=0: return false
+  if cs_ex_suffix(tokens: toks.as_slice(), text: b"px", pos: 0, number: false, bits: 0, line: 7, col: 4, end_col: 5, edit dst: dst.as_mut_slice())!=0: return false
+  if cs_ex_suffix(tokens: toks.as_slice(), text: b"px", pos: 0, number: true, bits: 0, line: 7, col: 4, end_col: 5, edit dst: dst.as_mut_slice())!=3: return false
   return base_compare(a: dst.as_slice(), b: b"0px")==0
 
 pub fn test_cs_ex_discard_checkpoint() -> bool:
