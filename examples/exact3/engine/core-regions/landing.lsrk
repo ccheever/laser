@@ -65,3 +65,37 @@ pub fn cr_fresh(runs: Slice[u32], old: u32, keys: Slice[u8], start: u32, edit sl
 	if not plan_utf8(data: keys, offset: start, len: keys.len-start): return false
 	let prev=base_map_bytes(edit slots:, data: keys, at: start, n: keys.len-start, op: 1, value: 1)
 	return prev==0x200000000
+
+// Admission requests: 1 mutation, 2 product link, 3 resource, 4 key,
+// 5 project landing fields, 6 prior unique length, 7 same list with runs,
+// 8 item-only predicate, 9 run validation, 10 same list without runs.
+// 11 and 12 begin the two place walks. Zero selects whole matching.
+// bits holds list tags for fields 0, 1 and 4. A non-list fifth field
+// still matches the shorter pattern, as does a sixth field.
+@export_abi
+pub fn cr_landing(phase: u32, ok: bool, fields, bits: u32) -> u32:
+	if phase==0: return 1
+	if not ok: return 0
+	if phase<5: return phase+1
+	if phase==5:
+		if fields<2 or (bits&3)!=3: return 0
+		if fields==5 and (bits&16)!=0: return 6
+		return 10
+	if phase<9: return phase+1
+	if phase==9: return 11
+	if phase==10: return 12
+	return 0
+
+// A missing number is never an index. Rust float casts saturate and
+// truncate, including NaN -> 0. All admitted plan lengths fit u32.
+@export_abi
+pub fn cr_place(number: bool, bits: u64) -> u32:
+	if not number: return CR_NONE
+	let value=f64_from_bits(bits)
+	if value!=value or value<=0.0: return 0
+	if value>=4294967295.0: return CR_NONE
+	return as_u32(f64_to_i64_sat(value))
+
+@export_abi
+pub fn cr_key_bytes(text: u64) -> u64:
+	return cr_charge(spent: text, bytes: 24)

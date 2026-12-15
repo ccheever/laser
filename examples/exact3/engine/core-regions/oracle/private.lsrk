@@ -166,3 +166,17 @@ pub fn test_cr_joined_json() -> bool:
 	let escaped=b"{\"exact:\\u0065vent\":\"\\u6D77\",\"args\":[],\"n\":0.125}"
 	if not cr_named_case(s: escaped, expected: 1): return false
 	return not base_accept(b"{\"n\":1e400}")
+
+pub fn test_cr_admission() -> bool:
+	for n in 1..<11:
+		if cr_landing(phase: n, ok: false, fields: 5, bits: 19)!=0: return false
+		if n<9 and cr_landing(phase: n, ok: true, fields: 5, bits: 19)!=n+1: return false
+	if cr_landing(phase: 5, ok: true, fields: 1, bits: 3)!=0: return false
+	if cr_landing(phase: 5, ok: true, fields: 5, bits: 17)!=0: return false
+	if cr_landing(phase: 5, ok: true, fields: 5, bits: 3)!=10: return false
+	if cr_landing(phase: 5, ok: true, fields: 6, bits: 19)!=10: return false
+	if cr_landing(phase: 10, ok: true, fields: 2, bits: 3)!=12: return false
+	if cr_place(number: false, bits: 0)!=CR_NONE: return false
+	if cr_place(number: true, bits: f64_to_bits(1.75))!=1: return false
+	if cr_place(number: true, bits: f64_to_bits(-1.0))!=0: return false
+	return cr_landing(phase: 9, ok: true, fields: 5, bits: 19)==11 and cr_key_bytes(6)==30

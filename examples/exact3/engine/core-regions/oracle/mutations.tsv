@@ -32,3 +32,6 @@ site_refusal	if rows.len-count<2: return CR_NONE	if rows.len-count<2: return 0
 named_capacity	if n>spans.len/2: return -3	if n>spans.len/2: return -1
 delivery_abort	if places[state[0]]>=size: return 0	if places[state[0]]>size: return 0
 limits	if pos>as_u64(dst.len): return -3	if pos>as_u64(dst.len): return -2
+admission	fields==5 and (bits&16)!=0	fields>=5 and (bits&16)!=0
+admission	if not ok: return 0	if not ok: return 1
+admission	if not number: return CR_NONE	if not number: return 0

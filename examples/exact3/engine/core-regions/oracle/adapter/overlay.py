@@ -47,7 +47,7 @@ def apply(src):
     fn code_reads_external(code:&[u8])->bool{
         regions_k::ffi::cr_external(code).unwrap()
     }""")
-    replace(src/"template/delivered.rs","        match &landing[..]", "#[cfg(test)]", snippet("landing"))
+    replace(src/"template/delivered.rs","impl Forest {", "#[cfg(test)]", snippet("landing"))
     code=mounted.read_text()
     mounted.write_text(code[:code.index("    use exact_js_value::")]+snippet("named"))
     delivered=src/"template/delivered.rs"
