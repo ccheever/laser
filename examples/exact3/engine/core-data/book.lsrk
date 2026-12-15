@@ -73,3 +73,38 @@ fn cd_prepare_batch(edit calls: Arena[u64], edit http: Arena[u64], edit released
 			cancelled[at]=ticket
 			retired[at]=ticket
 	return true
+
+// The registry owns contiguous ranges in the resource-index arena.
+// A replacement returns the previous snapshot ID for turn rollback.
+fn cd_link_sample(edit rows: Arena[u32], edit slot: CdSampleSlot, projector, initial: u32, resources: Slice[u32]) -> bool:
+	if slot.linked or projector==0 or initial==CD_NONE: return false
+	let first=rows.len
+	for i in 0..<resources.len:
+		if not rows.push(resources[i]):
+			while rows.len>first: rows.pop()
+			return false
+	slot=CdSampleSlot(linked: true, first:, count: resources.len, current: initial, projector:)
+	return true
+
+fn cd_replace_sample(edit slot: CdSampleSlot, next: u32) -> u32:
+	if not slot.linked or next==CD_NONE or slot.current==next: return CD_NONE
+	let previous=slot.current
+	slot.current=next
+	return previous
+
+// The host supplies the two entropy draws, as in RandomState::new.
+// AccountState retains the result instead of drawing a second seal.
+@export_abi
+pub fn cd_account_seal(a, b: u64, edit dst: Slice[u8]) -> bool:
+	if dst.len<32: return false
+	let hex=b"0123456789abcdef"
+	for i in 0..<32:
+		var word=a
+		if i>=16: word=b
+		let shift=as_u64(15-i%16)*4
+		dst[i]=hex[as_u32((word>>shift)&15)]
+	return true
+
+@export_abi
+pub fn cd_account_cache(enabled: bool, source: Slice[u8]) -> bool:
+	return enabled and cd_eq(a: source, b: b"exactAccount")

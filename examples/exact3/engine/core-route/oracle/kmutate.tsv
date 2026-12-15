@@ -1,161 +1,161 @@
 file	line	class	was	became	result	seconds	source
 declarations.lsrk	8	1	<	<=	refused	0	for i in 0..<n:
-declarations.lsrk	14	1	ty>=(p[34]-p[33])/5	true	refused	2	if ty>=(p[34]-p[33])/5: return CR_NONE
-declarations.lsrk	14	1	ty>=(p[34]-p[33])/5	false	refused	3	if ty>=(p[34]-p[33])/5: return CR_NONE
-declarations.lsrk	31	1	k==1	false	refused	3	if k==1: return 3
-declarations.lsrk	31	1	k==1	true	refused	3	if k==1: return 3
-declarations.lsrk	32	1	k==2	false	refused	3	if k==2: return 4
-declarations.lsrk	42	1	!=	==	refused	3	if p[t]!=index: continue
+declarations.lsrk	14	1	ty>=(p[34]-p[33])/5	true	refused	3	if ty>=(p[34]-p[33])/5: return CR_NONE
+declarations.lsrk	14	1	ty>=(p[34]-p[33])/5	false	refused	2	if ty>=(p[34]-p[33])/5: return CR_NONE
+declarations.lsrk	31	1	k==1	false	refused	2	if k==1: return 3
+declarations.lsrk	31	1	k==1	true	refused	2	if k==1: return 3
+declarations.lsrk	32	1	k==2	false	refused	2	if k==2: return 4
+declarations.lsrk	42	1	!=	==	refused	2	if p[t]!=index: continue
 declarations.lsrk	42	1	p[t]!=index	true	refused	2	if p[t]!=index: continue
-declarations.lsrk	45	1	==	!=	refused	3	if loc_len(a: p, s: def)==0: def=0
-declarations.lsrk	54	1	p[j]==index	false	refused	3	if p[j]==index: policy=loc_policy(p[j+1])
+declarations.lsrk	45	1	==	!=	refused	2	if loc_len(a: p, s: def)==0: def=0
+declarations.lsrk	54	1	p[j]==index	false	refused	2	if p[j]==index: policy=loc_policy(p[j+1])
 declarations.lsrk	54	1	==	!=	refused	2	if p[j]==index: policy=loc_policy(p[j+1])
-declarations.lsrk	60	1	patterns	true	refused	3	if patterns:
+declarations.lsrk	60	1	patterns	true	refused	2	if patterns:
 declarations.lsrk	63	1	p[p[36]+7*j]>=count	false	refused	2	if p[p[36]+7*j]>=count: return loc_undeclared(edit a:)
 declarations.lsrk	70	1	loc_failed(a)	true	refused	2	if loc_failed(a): return 0
-declarations.lsrk	78	1	p[r+3]!=0	false	refused	2	if p[r+3]!=0:
+declarations.lsrk	78	1	p[r+3]!=0	false	refused	5	if p[r+3]!=0:
 declarations.lsrk	81	1	p[r+4]!=0	false	refused	2	if p[r+4]!=0:
 declarations.lsrk	81	1	p[r+4]!=0	true	refused	2	if p[r+4]!=0:
-declarations.lsrk	86	1	pages!=0	false	refused	2	if pages!=0:
-declarations.lsrk	100	1	<	<=	SURVIVED	3	while start<n:
+declarations.lsrk	86	1	pages!=0	false	refused	1	if pages!=0:
+declarations.lsrk	100	1	<	<=	SURVIVED	1	while start<n:
 declarations.lsrk	100	1	start<n	false	refused	2	while start<n:
-declarations.lsrk	117	1	<	<=	refused	1	for i in 0..<n:
-declarations.lsrk	119	1	p[at]>=count	true	refused	3	if p[at]>=count: continue
-declarations.lsrk	134	1	or	and	refused	2	if a.len<32 or plan.len<48: return 0
+declarations.lsrk	117	1	<	<=	refused	0	for i in 0..<n:
+declarations.lsrk	119	1	p[at]>=count	true	refused	2	if p[at]>=count: continue
+declarations.lsrk	134	1	or	and	refused	3	if a.len<32 or plan.len<48: return 0
 declarations.lsrk	136	1	a.len<plan.len	true	refused	2	if a.len<plan.len:
-declarations.lsrk	141	1	==	!=	refused	3	if mode==6: return 0
-declarations.lsrk	143	1	not	(removed)	refused	3	if not loc_valid(a:, s:): return loc_error(edit a:, code: 4, detail: b"input", fix: b"encode valid UTF-8 text")
-declarations.lsrk	144	1	==	!=	refused	4	if mode==7 and plan[38]==plan[39]: return s
-declarations.lsrk	144	1	mode==7 and plan[38]==plan[39]	true	refused	3	if mode==7 and plan[38]==plan[39]: return s
+declarations.lsrk	141	1	==	!=	refused	2	if mode==6: return 0
+declarations.lsrk	143	1	not	(removed)	refused	1	if not loc_valid(a:, s:): return loc_error(edit a:, code: 4, detail: b"input", fix: b"encode valid UTF-8 text")
+declarations.lsrk	144	1	==	!=	refused	2	if mode==7 and plan[38]==plan[39]: return s
+declarations.lsrk	144	1	mode==7 and plan[38]==plan[39]	true	refused	2	if mode==7 and plan[38]==plan[39]: return s
 declarations.lsrk	148	1	<	<=	refused	0	for i in lo..<hi:
-declarations.lsrk	153	1	loc_failed(a)	true	refused	3	if loc_failed(a): return 0
-declarations.lsrk	154	1	mode==3	true	refused	3	if mode==3:
+declarations.lsrk	153	1	loc_failed(a)	true	refused	2	if loc_failed(a): return 0
+declarations.lsrk	154	1	mode==3	true	refused	4	if mode==3:
 declarations.lsrk	155	1	true	false	refused	2	let candidates=cr_routes(p: plan, patterns: true, edit a:)
-declarations.lsrk	156	1	loc_failed(a)	false	refused	3	if loc_failed(a): return 0
-declarations.lsrk	156	1	loc_failed(a)	true	refused	3	if loc_failed(a): return 0
+declarations.lsrk	156	1	loc_failed(a)	false	refused	2	if loc_failed(a): return 0
+declarations.lsrk	156	1	loc_failed(a)	true	refused	1	if loc_failed(a): return 0
 declarations.lsrk	162	1	false	true	refused	2	let rows=cr_routes(p: plan, patterns: false, edit a:)
-declarations.lsrk	165	1	loc_check_table(edit a:)==0	true	refused	3	if loc_check_table(edit a:)==0: return 0
-declarations.lsrk	170	1	==	!=	refused	3	if mode==4 or mode==5:
-declarations.lsrk	173	1	==	!=	refused	3	if mode==5: policy=1
-declarations.lsrk	173	1	mode==5	false	refused	2	if mode==5: policy=1
-declarations.lsrk	175	1	true	false	refused	2	return loc_canonical(edit a:, s:, frag: true, legacy: false)
-routes.lsrk	15	1	!=	==	refused	3	if p[j+5]!=3: continue
-routes.lsrk	17	1	not rtHas(a: keys, v: key, h:)	false	refused	4	if not rtHas(a: keys, v: key, h:):
-routes.lsrk	30	1	<	<=	refused	1	for j in p[40]..<end:
-routes.lsrk	36	1	and	or	refused	3	return ty<(p[34]-p[33])/5 and p[p[33]+ty*5]==kind
-routes.lsrk	39	1	not cr_type(p:, ty:, kind: 6)	false	refused	3	if not cr_type(p:, ty:, kind: 6): return false
-routes.lsrk	45	1	not	(removed)	refused	3	if not loc_is(a: p, s: p[f], b: name) or not cr_type(p:, ty: p[f+1], kind:): return CR_NONE
-routes.lsrk	45	1	not	(removed)	refused	7	if not loc_is(a: p, s: p[f], b: name) or not cr_type(p:, ty: p[f+1], kind:): return CR_NONE
-routes.lsrk	50	1	false	true	refused	4	if not cr_record(p:, ty: r, name: b"Router", count: 3): return false
-routes.lsrk	52	1	cr_at(p:, ty: r, i: 2, name: b"next", kind: 0)==CR_NONE	true	refused	3	if cr_at(p:, ty: r, i: 2, name: b"next", kind: 0)==CR_NONE: return false
-routes.lsrk	54	1	not	(removed)	refused	6	if not cr_record(p:, ty: tab, name: b"Tab", count: 2): return false
+declarations.lsrk	165	1	loc_check_table(edit a:)==0	true	refused	2	if loc_check_table(edit a:)==0: return 0
+declarations.lsrk	170	1	==	!=	refused	2	if mode==4 or mode==5:
+declarations.lsrk	173	1	==	!=	refused	2	if mode==5: policy=1
+declarations.lsrk	173	1	mode==5	false	refused	6	if mode==5: policy=1
+declarations.lsrk	175	1	true	false	refused	6	return loc_canonical(edit a:, s:, frag: true, legacy: false)
+routes.lsrk	15	1	!=	==	refused	1	if p[j+5]!=3: continue
+routes.lsrk	17	1	not rtHas(a: keys, v: key, h:)	false	refused	1	if not rtHas(a: keys, v: key, h:):
+routes.lsrk	30	1	<	<=	refused	0	for j in p[40]..<end:
+routes.lsrk	36	1	and	or	refused	1	return ty<(p[34]-p[33])/5 and p[p[33]+ty*5]==kind
+routes.lsrk	39	1	not cr_type(p:, ty:, kind: 6)	false	refused	4	if not cr_type(p:, ty:, kind: 6): return false
+routes.lsrk	45	1	not	(removed)	refused	2	if not loc_is(a: p, s: p[f], b: name) or not cr_type(p:, ty: p[f+1], kind:): return CR_NONE
+routes.lsrk	45	1	not	(removed)	refused	2	if not loc_is(a: p, s: p[f], b: name) or not cr_type(p:, ty: p[f+1], kind:): return CR_NONE
+routes.lsrk	50	1	false	true	refused	2	if not cr_record(p:, ty: r, name: b"Router", count: 3): return false
+routes.lsrk	52	1	cr_at(p:, ty: r, i: 2, name: b"next", kind: 0)==CR_NONE	true	refused	1	if cr_at(p:, ty: r, i: 2, name: b"next", kind: 0)==CR_NONE: return false
+routes.lsrk	54	1	not	(removed)	refused	1	if not cr_record(p:, ty: tab, name: b"Tab", count: 2): return false
 routes.lsrk	54	1	not cr_record(p:, ty: tab, name: b"Tab", count: 2)	true	refused	3	if not cr_record(p:, ty: tab, name: b"Tab", count: 2): return false
-routes.lsrk	54	1	not cr_record(p:, ty: tab, name: b"Tab", count: 2)	false	refused	6	if not cr_record(p:, ty: tab, name: b"Tab", count: 2): return false
+routes.lsrk	54	1	not cr_record(p:, ty: tab, name: b"Tab", count: 2)	false	refused	2	if not cr_record(p:, ty: tab, name: b"Tab", count: 2): return false
 routes.lsrk	55	1	==	!=	refused	2	if cr_at(p:, ty: tab, i: 0, name: b"name", kind: 2)==CR_NONE: return false
-routes.lsrk	57	1	false	true	refused	5	if not cr_record(p:, ty: e, name: b"Entry", count: 6): return false
-routes.lsrk	58	1	==	!=	refused	3	if cr_at(p:, ty: e, i: 0, name: b"id", kind: 0)==CR_NONE: return false
-routes.lsrk	60	1	cr_at(p:, ty: e, i: 2, name: b"url", kind: 2)==CR_NONE	false	refused	3	if cr_at(p:, ty: e, i: 2, name: b"url", kind: 2)==CR_NONE: return false
-routes.lsrk	60	1	false	true	refused	3	if cr_at(p:, ty: e, i: 2, name: b"url", kind: 2)==CR_NONE: return false
-routes.lsrk	60	1	cr_at(p:, ty: e, i: 2, name: b"url", kind: 2)==CR_NONE	true	refused	3	if cr_at(p:, ty: e, i: 2, name: b"url", kind: 2)==CR_NONE: return false
-routes.lsrk	61	1	false	true	refused	3	if cr_at(p:, ty: e, i: 3, name: b"tab", kind: 2)==CR_NONE: return false
-routes.lsrk	62	1	==	!=	refused	2	if cr_at(p:, ty: e, i: 5, name: b"fragment", kind: 2)==CR_NONE: return false
-routes.lsrk	62	1	cr_at(p:, ty: e, i: 5, name: b"fragment", kind: 2)==CR_NONE	true	refused	3	if cr_at(p:, ty: e, i: 5, name: b"fragment", kind: 2)==CR_NONE: return false
-routes.lsrk	62	1	false	true	refused	2	if cr_at(p:, ty: e, i: 5, name: b"fragment", kind: 2)==CR_NONE: return false
-routes.lsrk	62	1	cr_at(p:, ty: e, i: 5, name: b"fragment", kind: 2)==CR_NONE	false	refused	5	if cr_at(p:, ty: e, i: 5, name: b"fragment", kind: 2)==CR_NONE: return false
+routes.lsrk	57	1	false	true	refused	1	if not cr_record(p:, ty: e, name: b"Entry", count: 6): return false
+routes.lsrk	58	1	==	!=	refused	1	if cr_at(p:, ty: e, i: 0, name: b"id", kind: 0)==CR_NONE: return false
+routes.lsrk	60	1	cr_at(p:, ty: e, i: 2, name: b"url", kind: 2)==CR_NONE	false	refused	1	if cr_at(p:, ty: e, i: 2, name: b"url", kind: 2)==CR_NONE: return false
+routes.lsrk	60	1	false	true	refused	1	if cr_at(p:, ty: e, i: 2, name: b"url", kind: 2)==CR_NONE: return false
+routes.lsrk	60	1	cr_at(p:, ty: e, i: 2, name: b"url", kind: 2)==CR_NONE	true	refused	2	if cr_at(p:, ty: e, i: 2, name: b"url", kind: 2)==CR_NONE: return false
+routes.lsrk	61	1	false	true	refused	1	if cr_at(p:, ty: e, i: 3, name: b"tab", kind: 2)==CR_NONE: return false
+routes.lsrk	62	1	==	!=	refused	1	if cr_at(p:, ty: e, i: 5, name: b"fragment", kind: 2)==CR_NONE: return false
+routes.lsrk	62	1	cr_at(p:, ty: e, i: 5, name: b"fragment", kind: 2)==CR_NONE	true	refused	1	if cr_at(p:, ty: e, i: 5, name: b"fragment", kind: 2)==CR_NONE: return false
+routes.lsrk	62	1	false	true	refused	1	if cr_at(p:, ty: e, i: 5, name: b"fragment", kind: 2)==CR_NONE: return false
+routes.lsrk	62	1	cr_at(p:, ty: e, i: 5, name: b"fragment", kind: 2)==CR_NONE	false	refused	1	if cr_at(p:, ty: e, i: 5, name: b"fragment", kind: 2)==CR_NONE: return false
 routes.lsrk	66	1	not cr_record(p:, ty: params, name: b"Params", count:)	false	refused	3	if not cr_record(p:, ty: params, name: b"Params", count:): return false
-routes.lsrk	66	1	not cr_record(p:, ty: params, name: b"Params", count:)	true	refused	3	if not cr_record(p:, ty: params, name: b"Params", count:): return false
-routes.lsrk	67	1	<	<=	refused	1	for i in 0..<count:
-routes.lsrk	69	1	not	(removed)	refused	6	if not cr_type(p:, ty: p[j+1], kind: 2): return false
-routes.lsrk	69	1	not cr_type(p:, ty: p[j+1], kind: 2)	true	refused	3	if not cr_type(p:, ty: p[j+1], kind: 2): return false
-routes.lsrk	71	1	not rtEq(a: key, b: rtAt(a: names, i:, h:), h:)	true	refused	3	if not rtEq(a: key, b: rtAt(a: names, i:, h:), h:): return false
-routes.lsrk	71	1	not	(removed)	refused	3	if not rtEq(a: key, b: rtAt(a: names, i:, h:), h:): return false
+routes.lsrk	66	1	not cr_record(p:, ty: params, name: b"Params", count:)	true	refused	2	if not cr_record(p:, ty: params, name: b"Params", count:): return false
+routes.lsrk	67	1	<	<=	refused	0	for i in 0..<count:
+routes.lsrk	69	1	not	(removed)	refused	1	if not cr_type(p:, ty: p[j+1], kind: 2): return false
+routes.lsrk	69	1	not cr_type(p:, ty: p[j+1], kind: 2)	true	refused	2	if not cr_type(p:, ty: p[j+1], kind: 2): return false
+routes.lsrk	71	1	not rtEq(a: key, b: rtAt(a: names, i:, h:), h:)	true	refused	1	if not rtEq(a: key, b: rtAt(a: names, i:, h:), h:): return false
+routes.lsrk	71	1	not	(removed)	refused	2	if not rtEq(a: key, b: rtAt(a: names, i:, h:), h:): return false
 routes.lsrk	79	1	<	<=	refused	0	for i in 0..<nr:
-routes.lsrk	89	1	pages!=0	true	refused	3	if pages!=0:
+routes.lsrk	89	1	pages!=0	true	refused	2	if pages!=0:
 routes.lsrk	89	1	pages!=0	false	refused	3	if pages!=0:
-routes.lsrk	92	1	<	<=	refused	1	for k in 0..<size:
-routes.lsrk	103	1	not	(removed)	refused	3	if not rtInit(edit h:): return 0
-routes.lsrk	105	1	h[5]!=0	true	refused	3	if h[5]!=0: return 0
-routes.lsrk	109	1	err!=0	true	refused	2	if err!=0: return rtGet(a: err, key: b"message", h:)
-routes.lsrk	109	1	!=	==	refused	4	if err!=0: return rtGet(a: err, key: b"message", h:)
-routes.lsrk	110	1	not	(removed)	refused	3	if not cr_shape(p:, t:, edit h:):
-routes.lsrk	110	1	not cr_shape(p:, t:, edit h:)	false	refused	3	if not cr_shape(p:, t:, edit h:):
-selection.lsrk	8	1	or	and	refused	2	if h[name]!=RT_TEXT or h[tabs]!=RT_LIST: return 0
-selection.lsrk	15	1	and	or	refused	2	if rtFlag(a: row, key: b"tab", h:) and rtEq(a: rtName(row:, h:), b: name, h:):
-selection.lsrk	18	1	not	(removed)	refused	2	if not found: return 0
+routes.lsrk	92	1	<	<=	refused	0	for k in 0..<size:
+routes.lsrk	103	1	not	(removed)	refused	1	if not rtInit(edit h:): return 0
+routes.lsrk	105	1	h[5]!=0	true	refused	2	if h[5]!=0: return 0
+routes.lsrk	109	1	err!=0	true	refused	1	if err!=0: return rtGet(a: err, key: b"message", h:)
+routes.lsrk	109	1	!=	==	refused	1	if err!=0: return rtGet(a: err, key: b"message", h:)
+routes.lsrk	110	1	not	(removed)	refused	2	if not cr_shape(p:, t:, edit h:):
+routes.lsrk	110	1	not cr_shape(p:, t:, edit h:)	false	refused	2	if not cr_shape(p:, t:, edit h:):
+selection.lsrk	8	1	or	and	refused	1	if h[name]!=RT_TEXT or h[tabs]!=RT_LIST: return 0
+selection.lsrk	15	1	and	or	refused	1	if rtFlag(a: row, key: b"tab", h:) and rtEq(a: rtName(row:, h:), b: name, h:):
+selection.lsrk	18	1	not	(removed)	refused	1	if not found: return 0
 selection.lsrk	20	1	<	<=	refused	0	for i in 0..<n:
-selection.lsrk	24	1	!=	==	refused	2	if not cr_is(v: row, n: 2, h:) or h[tab]!=RT_TEXT or h[stack]!=RT_LIST:
+selection.lsrk	24	1	!=	==	refused	1	if not cr_is(v: row, n: 2, h:) or h[tab]!=RT_TEXT or h[stack]!=RT_LIST:
 selection.lsrk	24	1	or	and	refused	1	if not cr_is(v: row, n: 2, h:) or h[tab]!=RT_TEXT or h[stack]!=RT_LIST:
-selection.lsrk	25	1	declared	true	refused	3	if declared: return 0
-selection.lsrk	27	1	rtEq(a: tab, b: name, h:)	false	refused	2	if rtEq(a: tab, b: name, h:):
-selection.lsrk	34	1	rooted or rtLen(a: stack, h:)!=1	false	refused	2	if rooted or rtLen(a: stack, h:)!=1: return 0
-selection.lsrk	38	1	!=	==	refused	3	if h[name]!=RT_TEXT or h[tab]!=RT_TEXT or not rtEq(a: tab, b: name, h:): return 0
-selection.lsrk	38	1	not	(removed)	refused	2	if h[name]!=RT_TEXT or h[tab]!=RT_TEXT or not rtEq(a: tab, b: name, h:): return 0
-selection.lsrk	38	1	h[name]!=RT_TEXT or h[tab]!=RT_TEXT or not rtEq(a: tab, b: name, h:)	true	refused	2	if h[name]!=RT_TEXT or h[tab]!=RT_TEXT or not rtEq(a: tab, b: name, h:): return 0
-selection.lsrk	43	1	rtEq(a: rtName(row:, h:), b: tab, h:)	false	refused	2	if rtEq(a: rtName(row:, h:), b: tab, h:): return 0
-selection.lsrk	43	1	rtEq(a: rtName(row:, h:), b: tab, h:)	true	refused	3	if rtEq(a: rtName(row:, h:), b: tab, h:): return 0
+selection.lsrk	25	1	declared	true	refused	1	if declared: return 0
+selection.lsrk	27	1	rtEq(a: tab, b: name, h:)	false	refused	1	if rtEq(a: tab, b: name, h:):
+selection.lsrk	34	1	rooted or rtLen(a: stack, h:)!=1	false	refused	1	if rooted or rtLen(a: stack, h:)!=1: return 0
+selection.lsrk	38	1	!=	==	refused	1	if h[name]!=RT_TEXT or h[tab]!=RT_TEXT or not rtEq(a: tab, b: name, h:): return 0
+selection.lsrk	38	1	not	(removed)	refused	1	if h[name]!=RT_TEXT or h[tab]!=RT_TEXT or not rtEq(a: tab, b: name, h:): return 0
+selection.lsrk	38	1	h[name]!=RT_TEXT or h[tab]!=RT_TEXT or not rtEq(a: tab, b: name, h:)	true	refused	1	if h[name]!=RT_TEXT or h[tab]!=RT_TEXT or not rtEq(a: tab, b: name, h:): return 0
+selection.lsrk	43	1	rtEq(a: rtName(row:, h:), b: tab, h:)	false	refused	1	if rtEq(a: rtName(row:, h:), b: tab, h:): return 0
+selection.lsrk	43	1	rtEq(a: rtName(row:, h:), b: tab, h:)	true	refused	1	if rtEq(a: rtName(row:, h:), b: tab, h:): return 0
 selection.lsrk	51	1	<	<=	refused	0	for i in start..<n:
-selection.lsrk	53	1	id!=0	false	refused	3	if id!=0:
+selection.lsrk	53	1	id!=0	false	refused	23	if id!=0:
 selection.lsrk	53	1	!=	==	refused	1	if id!=0:
-selection.lsrk	58	1	order<as_u64(before) or order>=as_u64(before)+as_u64(rtLen(a: stack, h:))	true	refused	2	if order<as_u64(before) or order>=as_u64(before)+as_u64(rtLen(a: stack, h:)): return 0
-selection.lsrk	58	1	<	<=	refused	2	if order<as_u64(before) or order>=as_u64(before)+as_u64(rtLen(a: stack, h:)): return 0
-selection.lsrk	63	1	n<=1	true	refused	2	if n<=1: return 0
-selection.lsrk	67	1	and	or	refused	2	if id!=0 and rtU(a: id, h:)==root: return cr_suffix(stack:, start: n-i, edit h:)
-selection.lsrk	72	1	op==0	true	refused	3	if op==0: return cr_entry_value(e: v, edit h:)
-selection.lsrk	73	1	op==1	false	refused	2	if op==1: return cr_value(r: v, edit h:)
-selection.lsrk	73	1	op==1	true	refused	2	if op==1: return cr_value(r: v, edit h:)
-selection.lsrk	74	1	op==2	true	refused	2	if op==2: return cr_entry(v:, edit h:)
-selection.lsrk	74	1	op==2	false	refused	2	if op==2: return cr_entry(v:, edit h:)
-selection.lsrk	75	1	==	!=	refused	2	if op==3: return cr_router(v:, rooted: arg!=0, edit h:)
-selection.lsrk	76	1	op==6	true	refused	2	if op==6: return cr_over(stack: v, before: arg, order: id, edit h:)
-selection.lsrk	76	1	==	!=	refused	2	if op==6: return cr_over(stack: v, before: arg, order: id, edit h:)
-selection.lsrk	78	1	==	!=	refused	2	if op==4: return stack
-selection.lsrk	79	1	op==5	false	refused	2	if op==5: return cr_return(stack:, rooted: arg!=0, edit h:)
-selection.lsrk	89	1	==	!=	refused	2	if action==1:
-selection.lsrk	94	1	==	!=	refused	3	if same==0 or slot[0]==0: return 0
-selection.lsrk	94	1	==	!=	refused	2	if same==0 or slot[0]==0: return 0
-selection.lsrk	95	1	action==0	true	refused	2	if action==0: return 1
-selection.lsrk	96	1	slot[1]==0	true	refused	2	if slot[1]==0: return 0
-selection.lsrk	97	1	==	!=	refused	2	if action==2 and slot[2]==0: return 0
-selection.lsrk	97	1	action==2 and slot[2]==0	true	refused	2	if action==2 and slot[2]==0: return 0
-selection.lsrk	98	1	action==3	false	refused	3	if action==3: slot[2]=1
+selection.lsrk	58	1	order<as_u64(before) or order>=as_u64(before)+as_u64(rtLen(a: stack, h:))	true	refused	1	if order<as_u64(before) or order>=as_u64(before)+as_u64(rtLen(a: stack, h:)): return 0
+selection.lsrk	58	1	<	<=	refused	1	if order<as_u64(before) or order>=as_u64(before)+as_u64(rtLen(a: stack, h:)): return 0
+selection.lsrk	63	1	n<=1	true	refused	1	if n<=1: return 0
+selection.lsrk	67	1	and	or	refused	1	if id!=0 and rtU(a: id, h:)==root: return cr_suffix(stack:, start: n-i, edit h:)
+selection.lsrk	72	1	op==0	true	refused	1	if op==0: return cr_entry_value(e: v, edit h:)
+selection.lsrk	73	1	op==1	false	refused	1	if op==1: return cr_value(r: v, edit h:)
+selection.lsrk	73	1	op==1	true	refused	1	if op==1: return cr_value(r: v, edit h:)
+selection.lsrk	74	1	op==2	true	refused	1	if op==2: return cr_entry(v:, edit h:)
+selection.lsrk	74	1	op==2	false	refused	1	if op==2: return cr_entry(v:, edit h:)
+selection.lsrk	75	1	==	!=	refused	1	if op==3: return cr_router(v:, rooted: arg!=0, edit h:)
+selection.lsrk	76	1	op==6	true	refused	1	if op==6: return cr_over(stack: v, before: arg, order: id, edit h:)
+selection.lsrk	76	1	==	!=	refused	1	if op==6: return cr_over(stack: v, before: arg, order: id, edit h:)
+selection.lsrk	78	1	==	!=	refused	1	if op==4: return stack
+selection.lsrk	79	1	op==5	false	refused	1	if op==5: return cr_return(stack:, rooted: arg!=0, edit h:)
+selection.lsrk	89	1	==	!=	refused	1	if action==1:
+selection.lsrk	94	1	==	!=	refused	1	if same==0 or slot[0]==0: return 0
+selection.lsrk	94	1	==	!=	refused	1	if same==0 or slot[0]==0: return 0
+selection.lsrk	95	1	action==0	true	refused	1	if action==0: return 1
+selection.lsrk	96	1	slot[1]==0	true	refused	1	if slot[1]==0: return 0
+selection.lsrk	97	1	==	!=	refused	1	if action==2 and slot[2]==0: return 0
+selection.lsrk	97	1	action==2 and slot[2]==0	true	refused	1	if action==2 and slot[2]==0: return 0
+selection.lsrk	98	1	action==3	false	refused	1	if action==3: slot[2]=1
 selection.lsrk	98	1	==	!=	refused	1	if action==3: slot[2]=1
-values.lsrk	4	1	!=	==	refused	2	if h[v]!=RT_MAP: return 0
+values.lsrk	4	1	!=	==	refused	1	if h[v]!=RT_MAP: return 0
 values.lsrk	14	1	>	>=	refused	3	if e<1023 or e>1075: return RT_LIMIT+1
-values.lsrk	14	1	e<1023 or e>1075	false	refused	3	if e<1023 or e>1075: return RT_LIMIT+1
-values.lsrk	14	1	e<1023 or e>1075	true	refused	3	if e<1023 or e>1075: return RT_LIMIT+1
-values.lsrk	14	1	<	<=	refused	2	if e<1023 or e>1075: return RT_LIMIT+1
-values.lsrk	23	1	!=	==	refused	2	if h[id]!=RT_NUM or rtU(a: id, h:)>RT_LIMIT: return 0
-values.lsrk	38	1	v==0	true	refused	3	if v==0: v=empty
-values.lsrk	38	1	v==0	false	refused	2	if v==0: v=empty
-values.lsrk	42	1	==	!=	refused	3	if fragment==0: fragment=empty
-values.lsrk	42	1	fragment==0	true	refused	3	if fragment==0: fragment=empty
+values.lsrk	14	1	e<1023 or e>1075	false	refused	1	if e<1023 or e>1075: return RT_LIMIT+1
+values.lsrk	14	1	e<1023 or e>1075	true	refused	1	if e<1023 or e>1075: return RT_LIMIT+1
+values.lsrk	14	1	<	<=	refused	1	if e<1023 or e>1075: return RT_LIMIT+1
+values.lsrk	23	1	!=	==	refused	1	if h[id]!=RT_NUM or rtU(a: id, h:)>RT_LIMIT: return 0
+values.lsrk	38	1	v==0	true	refused	1	if v==0: v=empty
+values.lsrk	38	1	v==0	false	refused	1	if v==0: v=empty
+values.lsrk	42	1	==	!=	refused	1	if fragment==0: fragment=empty
+values.lsrk	42	1	fragment==0	true	refused	1	if fragment==0: fragment=empty
 values.lsrk	57	1	<	<=	refused	0	for j in 0..<depth:
-values.lsrk	73	1	or	and	refused	3	if id==0 or h[name]!=RT_TEXT or h[url]!=RT_TEXT or h[tab]!=RT_TEXT or h[frag]!=RT_TEXT: return 0
-values.lsrk	73	1	!=	==	refused	3	if id==0 or h[name]!=RT_TEXT or h[url]!=RT_TEXT or h[tab]!=RT_TEXT or h[frag]!=RT_TEXT: return 0
-values.lsrk	73	1	or	and	refused	2	if id==0 or h[name]!=RT_TEXT or h[url]!=RT_TEXT or h[tab]!=RT_TEXT or h[frag]!=RT_TEXT: return 0
-values.lsrk	73	1	==	!=	refused	2	if id==0 or h[name]!=RT_TEXT or h[url]!=RT_TEXT or h[tab]!=RT_TEXT or h[frag]!=RT_TEXT: return 0
-values.lsrk	76	1	not cr_is(v: fields, n:, h:)	false	refused	2	if not cr_is(v: fields, n:, h:): return 0
-values.lsrk	76	1	not cr_is(v: fields, n:, h:)	true	refused	2	if not cr_is(v: fields, n:, h:): return 0
-values.lsrk	80	1	!=	==	refused	2	if h[item]!=RT_TEXT: return 0
-values.lsrk	80	1	h[item]!=RT_TEXT	true	refused	3	if h[item]!=RT_TEXT: return 0
+values.lsrk	73	1	or	and	refused	1	if id==0 or h[name]!=RT_TEXT or h[url]!=RT_TEXT or h[tab]!=RT_TEXT or h[frag]!=RT_TEXT: return 0
+values.lsrk	73	1	!=	==	refused	1	if id==0 or h[name]!=RT_TEXT or h[url]!=RT_TEXT or h[tab]!=RT_TEXT or h[frag]!=RT_TEXT: return 0
+values.lsrk	73	1	or	and	refused	1	if id==0 or h[name]!=RT_TEXT or h[url]!=RT_TEXT or h[tab]!=RT_TEXT or h[frag]!=RT_TEXT: return 0
+values.lsrk	73	1	==	!=	refused	1	if id==0 or h[name]!=RT_TEXT or h[url]!=RT_TEXT or h[tab]!=RT_TEXT or h[frag]!=RT_TEXT: return 0
+values.lsrk	76	1	not cr_is(v: fields, n:, h:)	false	refused	1	if not cr_is(v: fields, n:, h:): return 0
+values.lsrk	76	1	not cr_is(v: fields, n:, h:)	true	refused	1	if not cr_is(v: fields, n:, h:): return 0
+values.lsrk	80	1	!=	==	refused	1	if h[item]!=RT_TEXT: return 0
+values.lsrk	80	1	h[item]!=RT_TEXT	true	refused	2	if h[item]!=RT_TEXT: return 0
 values.lsrk	90	1	>	>=	refused	2	if h[current]!=RT_TEXT or h[tabs]!=RT_LIST or h[next]!=RT_NUM or rtU(a: next, h:)>RT_LIMIT: return 0
-values.lsrk	90	1	!=	==	refused	2	if h[current]!=RT_TEXT or h[tabs]!=RT_LIST or h[next]!=RT_NUM or rtU(a: next, h:)>RT_LIMIT: return 0
-values.lsrk	90	1	h[current]!=RT_TEXT or h[tabs]!=RT_LIST or h[next]!=RT_NUM or rtU(a: next, h:)>RT_LIMIT	true	refused	2	if h[current]!=RT_TEXT or h[tabs]!=RT_LIST or h[next]!=RT_NUM or rtU(a: next, h:)>RT_LIMIT: return 0
-values.lsrk	90	1	!=	==	refused	3	if h[current]!=RT_TEXT or h[tabs]!=RT_LIST or h[next]!=RT_NUM or rtU(a: next, h:)>RT_LIMIT: return 0
-values.lsrk	95	1	<	<=	refused	1	for i in 0..<n:
-values.lsrk	97	1	not cr_is(v: row, n: 2, h:)	true	refused	2	if not cr_is(v: row, n: 2, h:): return 0
-values.lsrk	102	1	==	!=	refused	2	if depth==0: return 0
+values.lsrk	90	1	!=	==	refused	1	if h[current]!=RT_TEXT or h[tabs]!=RT_LIST or h[next]!=RT_NUM or rtU(a: next, h:)>RT_LIMIT: return 0
+values.lsrk	90	1	h[current]!=RT_TEXT or h[tabs]!=RT_LIST or h[next]!=RT_NUM or rtU(a: next, h:)>RT_LIMIT	true	refused	1	if h[current]!=RT_TEXT or h[tabs]!=RT_LIST or h[next]!=RT_NUM or rtU(a: next, h:)>RT_LIMIT: return 0
+values.lsrk	90	1	!=	==	refused	1	if h[current]!=RT_TEXT or h[tabs]!=RT_LIST or h[next]!=RT_NUM or rtU(a: next, h:)>RT_LIMIT: return 0
+values.lsrk	95	1	<	<=	refused	0	for i in 0..<n:
+values.lsrk	97	1	not cr_is(v: row, n: 2, h:)	true	refused	1	if not cr_is(v: row, n: 2, h:): return 0
+values.lsrk	102	1	==	!=	refused	1	if depth==0: return 0
 values.lsrk	104	1	<	<=	refused	0	for j in 0..<depth:
-values.lsrk	107	1	==	!=	refused	2	if e==0 or not rtEq(a: rtTab(r: e, h:), b: name, h:): return 0
-values.lsrk	107	1	e==0 or not rtEq(a: rtTab(r: e, h:), b: name, h:)	true	refused	3	if e==0 or not rtEq(a: rtTab(r: e, h:), b: name, h:): return 0
-values.lsrk	108	1	and	or	refused	3	if j==0 and not rooted and not rtEq(a: rtName(row: e, h:), b: name, h:): return 0
-values.lsrk	108	1	and	or	refused	2	if j==0 and not rooted and not rtEq(a: rtName(row: e, h:), b: name, h:): return 0
-values.lsrk	111	1	id>=rtU(a: next, h:) or count>=2147483648	false	refused	2	if id>=rtU(a: next, h:) or count>=2147483648: return 0
-values.lsrk	113	1	==	!=	refused	2	if rtU(a: rtAt(a: ids, i: k, h:), h:)==id: return 0
-values.lsrk	116	1	not rtEq(a: url, b: rtCanonical(a: url, edit h:), h:)	true	refused	3	if not rtEq(a: url, b: rtCanonical(a: url, edit h:), h:): return 0
-values.lsrk	118	1	==	!=	refused	2	if m==0 or not rtEq(a: rtName(row: e, h:), b: rtName(row: m, h:), h:): return 0
-values.lsrk	122	1	rtLen(a: rtSelected(r:, h:), h:)==0	true	refused	2	if rtLen(a: rtSelected(r:, h:), h:)==0: return 0
-values.lsrk	128	1	false	true	refused	2	let err=rtOpen(t: h[8], r:, url: rtCanonical(a: s, edit h:), frag: rtFragment(a: s, edit h:), rooted: rooted!=0, checked: false, edit h:)
-values.lsrk	129	1	err==0	true	refused	3	if err==0: return cr_value(r:, edit h:)
-values.lsrk	138	1	first!=0 or boot==0 or h[5]!=0	false	refused	3	if first!=0 or boot==0 or h[5]!=0: return first
-values.lsrk	138	1	or	and	refused	2	if first!=0 or boot==0 or h[5]!=0: return first
+values.lsrk	107	1	==	!=	refused	1	if e==0 or not rtEq(a: rtTab(r: e, h:), b: name, h:): return 0
+values.lsrk	107	1	e==0 or not rtEq(a: rtTab(r: e, h:), b: name, h:)	true	refused	1	if e==0 or not rtEq(a: rtTab(r: e, h:), b: name, h:): return 0
+values.lsrk	108	1	and	or	refused	1	if j==0 and not rooted and not rtEq(a: rtName(row: e, h:), b: name, h:): return 0
+values.lsrk	108	1	and	or	refused	1	if j==0 and not rooted and not rtEq(a: rtName(row: e, h:), b: name, h:): return 0
+values.lsrk	111	1	id>=rtU(a: next, h:) or count>=2147483648	false	refused	1	if id>=rtU(a: next, h:) or count>=2147483648: return 0
+values.lsrk	113	1	==	!=	refused	1	if rtU(a: rtAt(a: ids, i: k, h:), h:)==id: return 0
+values.lsrk	116	1	not rtEq(a: url, b: rtCanonical(a: url, edit h:), h:)	true	refused	1	if not rtEq(a: url, b: rtCanonical(a: url, edit h:), h:): return 0
+values.lsrk	118	1	==	!=	refused	1	if m==0 or not rtEq(a: rtName(row: e, h:), b: rtName(row: m, h:), h:): return 0
+values.lsrk	122	1	rtLen(a: rtSelected(r:, h:), h:)==0	true	refused	1	if rtLen(a: rtSelected(r:, h:), h:)==0: return 0
+values.lsrk	128	1	false	true	refused	1	let err=rtOpen(t: h[8], r:, url: rtCanonical(a: s, edit h:), frag: rtFragment(a: s, edit h:), rooted: rooted!=0, checked: false, edit h:)
+values.lsrk	129	1	err==0	true	refused	1	if err==0: return cr_value(r:, edit h:)
+values.lsrk	138	1	first!=0 or boot==0 or h[5]!=0	false	refused	1	if first!=0 or boot==0 or h[5]!=0: return first
+values.lsrk	138	1	or	and	refused	1	if first!=0 or boot==0 or h[5]!=0: return first

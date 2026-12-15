@@ -1,0 +1,28 @@
+// Cross a physical wrap in the lead's FIFO and a u64 wrap in the fence.
+pub fn test_ce_state_ring_transfer() -> bool:
+	var ring: FixedArray[u32, 2]=fixed_new()
+	var q: FixedArray[u64, 211]=fixed_new()
+	var batch: FixedArray[u64, 211]=fixed_new()
+	for i in 0..<15:
+		let id=ce_queue_push(edit q: ring.as_mut_slice())
+		if id!=i+1 or ce_queue_pop(edit q: ring.as_mut_slice())!=id: return false
+	let first=ce_queue_push(edit q: ring.as_mut_slice())
+	let second=ce_queue_push(edit q: ring.as_mut_slice())
+	if first!=16 or second!=1: return false
+	for i in 0..<2:
+		let slot=ce_queue_at(q: ring.as_slice(), index: i)
+		if ce_queue_deadline(edit q: q.as_mut_slice(), status: 0, event: slot, wake: 1, owner: 9, end: 1.0)!=1: return false
+	if ce_queue_len(ring.as_slice())!=ce_posted_len(q.as_slice()): return false
+	q[1]=1
+	q[163]=0
+	q[164]=1
+	q[165]=42
+	if ce_take_posted(edit q: q.as_mut_slice(), edit batch: batch.as_mut_slice(), base: 0xffffffffffffffff, epoch: 4)!=0: return false
+	for i in 0..<2:
+		if batch[4+10*i]!=as_u64(ce_queue_pop(edit q: ring.as_mut_slice())): return false
+	if ce_queue_len(ring.as_slice())!=0 or batch[163]!=1: return false
+	if ce_restore_posted(edit q: q.as_mut_slice(), edit batch: batch.as_mut_slice(), base: 77, current: 4, tracked: true)!=0: return false
+	for i in 0..<2:
+		let grant=ce_queue_push(edit q: ring.as_mut_slice())
+		if grant!=2+i or grant!=ce_queue_at(q: ring.as_slice(), index: i): return false
+	return ce_queue_len(ring.as_slice())==2 and q[4]==16 and q[14]==1 and q[163]==78 and q[165]==42

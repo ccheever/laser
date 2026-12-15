@@ -1,5 +1,6 @@
 pub fn test_dg_bad_files() -> bool:
 	facets no_gc, fuel
+	if not dg_refusal(op: 21, s: b"\x01\x00\x00\x00x", aux: b""): return false
 	if not dg_refusal(op: 21, s: b"x", aux: b""): return false
 	if not dg_refusal(op: 21, s: b"\x01\x00\x00\x00\xff\x00\x00\x00\x00", aux: b""): return false
 	let dup=b"\x01\x00\x00\x00a\x00\x00\x00\x00\x01\x00\x00\x00a\x00\x00\x00\x00"
@@ -23,4 +24,5 @@ pub fn test_dg_directories() -> bool:
 	if not dg_compile_case(op: 22, table:, s: b"\x03\x00\x00\x00z.b", status: 4294967296, want: b""): return false
 	if not dg_compile_case(op: 22, table:, s: b"\x00\x00\x00\x00", status: 4294967296, want: b""): return false
 	if not dg_compile_case(op: 22, table:, s: b"\x01\x00\x00\x00\xff", status: 4294967296, want: b""): return false
+	if not dg_compile_case(op: 22, table:, s: b"\x02\x00\x00\x00.\xff\x03\x00\x00\x00a.b", status: 4294967296, want: b""): return false
 	return dg_compile_case(op: 22, table:, s: b"\x00", status: 4294967296, want: b"")

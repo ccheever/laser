@@ -123,7 +123,7 @@ fn dag(p: &Plan, root: TypesId) {
     let mut memo = js::PlanShapes::new(p);
     let r = memo.shape(root);
     for i in 0..p.types.len() {
-        if let (Ok(a), Ok(b)) = (&r, Shape::from_plan(p, TypesId(i as u32))) {
+        if let (Ok(a), Ok(b)) = (&r, Shape::from_plan(p, TypesId(u32::try_from(i).unwrap()))) {
             let mut q = root.0.to_le_bytes().to_vec();
             put(&mut q, i);
             save(18, &plan::table(p), &q, &[u8::from(a == &b)]);
@@ -133,7 +133,12 @@ fn dag(p: &Plan, root: TypesId) {
         10,
         &b,
         &root.0.to_le_bytes(),
-        &result(&r, |_| (memo.constructions() as u32).to_le_bytes().to_vec()),
+        &result(&r, |_| {
+            u32::try_from(memo.constructions())
+                .unwrap()
+                .to_le_bytes()
+                .to_vec()
+        }),
     );
 }
 fn decode(s: &str, ty: &Shape) -> Result<Value, String> {
@@ -335,17 +340,24 @@ fn projects() {
         );
         let p = builder.plan();
         let row = &p.fetches[0];
-        dag(p, TypesId(p.types.len() as u32));
+        dag(p, TypesId(u32::try_from(p.types.len()).unwrap()));
         let mut bad = p.clone();
         bad.types[list.0 as usize].elem = Some(list);
         dag(&bad, list);
         bad.types[list.0 as usize].elem = None;
         dag(&bad, list);
+        bad.types[list.0 as usize].elem = Some(TypesId(u32::MAX));
+        dag(&bad, list);
+        let mut invalid_enum = p.clone();
+        invalid_enum.types[tags.0 as usize].fields.start = u32::MAX;
+        dag(&invalid_enum, tags);
         let mut missing = p.clone();
         missing.types[ty.0 as usize].fields.start = u32::MAX;
         dag(&missing, ty);
         let mut name = p.clone();
         name.fields[p.type_(ty).fields.start as usize].name.0 = u32::MAX;
+        dag(&name, ty);
+        name.fields[p.type_(ty).fields.start as usize].ty = TypesId(u32::MAX);
         dag(&name, ty);
         let missing_ty = TypesId(123456);
         let body = br#"{"result":[{}]}"#;
@@ -356,7 +368,32 @@ fn projects() {
         let mut want = vec![3];
         want.extend(message.bytes());
         save(17, &plan::source(p, row, missing_ty), body, &want);
+        let numbers = [
+            "-0",
+            "-0.0",
+            "0.1",
+            "-0.00001",
+            "1.2345678912345678923456",
+            "1e+22",
+            "1e23",
+            "1e-308",
+            "1e-309",
+            "1e-650",
+            "-1e-651",
+            "5e-324",
+            "1e308",
+            "1e309",
+            "1e-4294967296",
+            "18446744073709551615",
+            "18446744073709551616",
+            "184467440737095516151111e-22",
+        ];
+        let docs = numbers.map(|n| format!(r#"{{"result":[{{"n":{n},"tags":[]}}]}}"#));
         for s in [
+            r#"{"result":[{"n":2,"tags":["unknown"],"flag":"bad"}]}"#,
+            r#"{"result":[{"n":2,"tags":["ok","ok"]}]}"#,
+            r#"{"result":[{"n":2,"tags":["abcdefghijklmnopqrstuvwxyz0123456789abcd"]}]}"#,
+            r#"{"result":[{"n":2,"tags":["✶✶✶✶✶✶✶✶✶✶✶✶✶✶"]}]}"#,
             r#"{"result":[{"n":1.25,"tags":["ok"],"extra":false}]}"#,
             r#"{"result":[{"n":53502.14512882624,"tags":[]}]}"#,
             r#"{"result":[{"n":1.7976931348623158e308,"tags":[]}]}"#,
@@ -369,7 +406,10 @@ fn projects() {
             r#"{"errors":[{}]}"#,
             r#"{"result":[]}"#,
             "[1,]",
-        ] {
+        ]
+        .into_iter()
+        .chain(docs.iter().map(String::as_str))
+        {
             let mut w = vec![];
             match js::declared::project(p, row, ty, s.as_bytes()) {
                 Ok(v) => {
@@ -398,6 +438,52 @@ fn projects() {
 fn limits() {
     use ColumnKind::*;
     case("limits");
+    for n in [0, 12, -1, i64::MIN, i64::MAX] {
+        number(&Number::NegInt(n));
+    }
+    for n in [
+        0.0,
+        -0.0,
+        f64::MIN_POSITIVE,
+        f64::from_bits(1),
+        f64::MAX,
+        f64::NEG_INFINITY,
+        f64::INFINITY,
+        f64::NAN,
+    ] {
+        number(&Number::Float(n));
+    }
+    for s in [
+        "18446744073709551615",
+        "18446744073709551616",
+        "-9223372036854775808",
+        "-9223372036854775809",
+        "1e2147483647",
+        "1e2147483648",
+        "0e2147483648",
+        "1e-2147483649",
+        "0.1e2147483648",
+        "1e+",
+        "0E-",
+        "0.!",
+        "4e0!",
+        "[true,]",
+        "{",
+        "[",
+        "[[",
+        "null\n1",
+        "-a",
+        "0.00",
+        "0.0e99999999999",
+    ] {
+        let _ = parse(s.as_bytes());
+    }
+    for depth in [126, 127, 128, 129] {
+        let _ = parse(format!("{}0{}", "[".repeat(depth), "]".repeat(depth)).as_bytes());
+    }
+    for byte in 0..=255 {
+        let _ = parse(&[34, byte, 34]);
+    }
     let _ = encode(&Value::Unit, &Shape::Bool);
     let _ = encode(
         &Value::record(vec![]),
@@ -409,6 +495,16 @@ fn limits() {
         &Shape::option(Shape::Bool),
     );
     let _ = compile(&Shape::Bool);
+    let _ = layout(None, vec![("same".into(), Bool, false); 2]);
+    let _ = layout(None, vec![("same".into(), Bool, false); 65]);
+    let _ = compile(&Shape::record(vec![
+        ("bad".into(), Shape::list(Shape::Unit));
+        65
+    ]));
+    let _ = compile(&Shape::record(vec![(
+        "nested".into(),
+        Shape::option(Shape::option(Shape::Bool)),
+    )]));
     for n in [0, 1, 63, 64, 65] {
         let _ = layout(
             None,
@@ -442,8 +538,20 @@ fn limits() {
     let l = layout(None, vec![("text".into(), String, false)]).unwrap();
     let rows = vec![Value::record(vec![Value::str("a🍂")])];
     let _ = encode_rows_with_meta(&rows, Some(&[]), 0, &l, crate::Unit::Utf8Bytes);
+    let _ = encode_rows(&[Value::Unit], &l, crate::Unit::Utf8Bytes);
+    let _ = encode_rows_with_meta(&[Value::Unit], Some(&[]), 0, &l, crate::Unit::Utf8Bytes);
     for u in [crate::Unit::Utf8Bytes, crate::Unit::Utf16CodeUnits] {
         let bytes = encode_rows(&rows, &l, u).unwrap();
+        let view = open(&bytes, &l).unwrap();
+        assert_eq!(view.str_at(usize::MAX, usize::MAX), view.str_at(1, 1));
+        for end in [0, 1, 63, 64, 65, 87, 88, 95] {
+            let _ = open(&bytes[..end], &l);
+        }
+        let mut damaged = bytes.clone();
+        for i in [96, 56, 48, 44, 40, 36, 32, 8, 4, 0] {
+            damaged[i] = 255;
+            let _ = open(&damaged, &l);
+        }
         for (at, x) in [
             (4, 0u32),
             (32, 1),
@@ -474,6 +582,15 @@ fn limits() {
     dag(builder.plan(), root);
     let outer = builder.option(root);
     dag(builder.plan(), outer);
+    let mut beyond = builder.plan().clone();
+    let first = beyond
+        .types
+        .iter_mut()
+        .find(|t| t.kind == TypeKind::Option)
+        .unwrap();
+    first.elem = Some(TypesId(u32::MAX));
+    dag(&beyond, root);
+    dag(&beyond, outer);
     let mut memo = js::PlanShapes::new(builder.plan());
     assert!(memo.shape(root).is_ok());
     assert!(memo.shape(outer).is_err());
@@ -488,7 +605,11 @@ fn remember(body: &[String]) -> String {
     body.join(",")
 }
 
+mod refusals;
 fn main() {
+    if let Some(case) = std::env::args().nth(2) {
+        return refusals::probe(&case);
+    }
     VECTORS
         .set(Mutex::new(BufWriter::new(
             File::create(std::env::args().nth(1).unwrap()).unwrap(),

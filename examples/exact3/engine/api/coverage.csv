@@ -4,7 +4,7 @@ engine/api/src/drawing.rs,210,src,complete,3,types.lsrk drawing.lsrk bindings.ls
 engine/api/src/images.rs,22,src,complete,3,types.lsrk images.lsrk wire.lsrk,K owns image field schema and JSON and atomic batches. Caller lends storage and publishes scenes
 engine/api/src/lib.rs,902,src,partial,3,types.lsrk arrival.lsrk scene.lsrk engine.lsrk codec.lsrk dependencies.lsrk bindings.lsrk wire.lsrk,K owns arrival and capture and method routing with indexed payloads. Rust retains generic serde and typed callbacks
 engine/api/src/reply_authority.rs,319,src,complete,3,types.lsrk reply_authority.lsrk model.lsrk bindings.lsrk,K owns lock and callback order and minting and admissions. Host provides lock entropy and addressed lookup
-engine/api/src/viewport.rs,348,src,complete,3,types.lsrk viewport.lsrk bindings.lsrk,Layout belongs to receiver. Rust const constructors retained in adapter
+engine/api/src/viewport.rs,348,src,complete,3,types.lsrk viewport.lsrk bindings.lsrk,Layout belongs to receiver. Adapter calls K for constructors at runtime and drops const qualification
 engine/api/tests/completions.rs,295,test,replayed,3,oracle/matrix.lsrk oracle/replay.lsrk,All selected groups and comparison flags plus both drawing selections and matrix API calls. Rust verifies declarations
 engine/api/tests/completions/borrowing.rs,247,test,untouched,0,,Rust source or compile probe. No runtime K input
 engine/api/tests/completions/clock.rs,545,test,replayed,3,engine.lsrk oracle/replay.lsrk,12 cases with receiver and clock callback inputs. Rust implements scheduling

@@ -48,3 +48,33 @@ pub fn gt_arrival(wait: bool,completed: u32,ok: bool) -> u32:
 pub fn gt_arrived(tint: Slice[u8],count: u32) -> u32:
 	if count==0 or tint.len!=4 or not tint.eq_at(0,b"\x28\xb4\x3c\xff"): return 0
 	return count
+
+// Control words describe the two callbacks and the resources to create.
+// [x, y, tile, flags, lens, texture, bound, generation, identity, seed,
+//  view, width, height, scale, report fraction]. Floats use raw bits.
+@export_abi
+pub fn gt_stage(edit words: Slice[u32],edit name: Slice[u8]) -> u32:
+	if words.len<15 or name.len<7: return 0
+	words[0]=0
+	words[1]=0
+	words[2]=1
+	words[3]=0
+	words[4]=0x40800000
+	words[5]=10
+	words[6]=4096
+	words[7]=1
+	words[8]=1
+	words[9]=1
+	words[10]=0
+	words[11]=0x42000000
+	words[12]=0x42000000
+	words[13]=0x3f800000
+	words[14]=0x3f800000
+	return gd_copy(edit dst: name,at: 0,src: b"picture")
+
+// 1 open arrival, 2 add producer, 3 instantiate, 4 allocate view,
+// 5 present, 6 populate camera, 7 enter the waiting protocol.
+@export_abi
+pub fn gt_start(completed: u32,ok: bool) -> u32:
+	if not ok or completed>=7: return 0
+	return completed+1

@@ -1,9 +1,9 @@
 from pathlib import Path
 import hashlib, re, shlex, json, os, platform, shutil, subprocess, sys
 
-root = Path.cwd()
+from module import joined
 env = os.environ
-laser = env['LASER']
+laser = str(Path(shutil.which(env['LASER'])).resolve())
 def pin(name,checkout):
     if env.get("KPORT"):
         value=(Path(env["KPORT"])/(name+"-pin")).read_text().strip()
@@ -12,20 +12,16 @@ def pin(name,checkout):
     assert re.fullmatch("[0-9a-f]{40}",value)
     return value
 
-compiler_dir=Path(laser).resolve().parent
+compiler_dir=Path(laser).parent
 compiler_pin=pin("compiler",compiler_dir)
-rust = Path(env['RUST_TREE']).resolve()
-tmp = Path(env['CARGO_TARGET_DIR']).resolve() / ('bgbench' if sys.argv[1:]==['bench'] else 'background')
+compiler_hash=hashlib.sha256(Path(laser).read_bytes()).hexdigest()
+mode=sys.argv[1:]
+if mode not in ([], ['build'], ['bench']):
+    sys.exit('usage: check.sh [build|bench]')
+tmp = Path(env['CARGO_TARGET_DIR']).resolve() / ('background' + ('-'+mode[0] if mode else ''))
 tmp.mkdir(exist_ok=True, parents=True)
-tree = tmp / 'workspace'
-pkg = tree / 'modules/packages/background'
-if tree.exists(): shutil.rmtree(tree)
-shutil.copytree(rust, tree, dirs_exist_ok=True, symlinks=True, ignore=shutil.ignore_patterns(".git","target"))
-(pkg/'examples').mkdir(exist_ok=True)
-shutil.copyfile('oracle/vectors.rs',pkg/'examples/bg_vectors.rs')
-(pkg/'examples/doors').mkdir(exist_ok=True)
-shutil.copyfile('oracle/doors.rs',pkg/'examples/doors/mod.rs')
-cargo = ['cargo','run','--offline','--locked','-q','-p','exact-pkg-background','--example','bg_vectors']
+if not mode:
+    (tmp/'evidence.json').unlink(missing_ok=True)
 def lit(s):
     return 'b"' + ''.join(chr(x) if 32<=x<127 and x not in (34,92) else f'\\x{x:02x}' for x in (s if isinstance(s,bytes) else s.encode())) + '"'
 
@@ -79,9 +75,7 @@ def tests():
 	return base_compare(a: dst.as_slice().take(n), b: {lit(result)})==0
 """
 
-src = '\n'.join(line for p in Path("order").read_text().split() for line in Path(p+'.lsrk').read_text().split('\n') if not line.startswith("from "))
-bench_mode=sys.argv[1:]==['bench']
-assert bench_mode or len(sys.argv)==1
+src = joined()
 commands=[]
 def run(name, args, expect=True, cwd=tmp):
     commands.append(shlex.join(['$LASER' if a==laser else a for a in args]).replace("'$LASER'",'$LASER'))
@@ -98,27 +92,41 @@ def sha(s):
 
 declared=re.findall(r'^(?:pub )?(?:fn|const|record|sum|owner) +(\w+)',src,re.M)
 assert len(declared)==len(set(declared))
-if not bench_mode:
-    Path('evidence.json').unlink(missing_ok=True)
 (tmp/'background.lsrk').write_text(src)
 proof=json.loads(run("verify",[laser,"verify","background.lsrk","--lean","--json"]))
 assert proof["ok"] and proof["lean_certify_ok"]
 run('build',[laser,'build','background.lsrk','--release','--lean','--emit-abi','abi','--static-lib','libbg.a'])
-if bench_mode:
+if mode==['build']:
+    print(tmp/'libbg.a')
+    sys.exit()
+rust = Path(env['RUST_TREE']).resolve()
+tree = tmp / 'workspace'
+pkg = tree / 'modules/packages/background'
+if tree.exists(): shutil.rmtree(tree)
+shutil.copytree(rust, tree, dirs_exist_ok=True, symlinks=True, ignore=shutil.ignore_patterns(".git","target"))
+(pkg/'examples').mkdir(exist_ok=True)
+(pkg/'examples/bg_refusals').mkdir(exist_ok=True)
+shutil.copyfile('oracle/refusals.rs',pkg/'examples/bg_refusals/mod.rs')
+shutil.copyfile('oracle/vectors.rs',pkg/'examples/bg_vectors.rs')
+(pkg/'examples/doors').mkdir(exist_ok=True)
+shutil.copyfile('oracle/doors.rs',pkg/'examples/doors/mod.rs')
+cargo = ['cargo','run','--offline','--locked','-q','-p','exact-pkg-background','--example','bg_vectors']
+if mode==['bench']:
     from bench import bench
     bench(pkg,tmp.parent,tmp)
     sys.exit()
 
 evidence=dict(rust_pin=pin("exact3",rust),
     compiler_pin=compiler_pin,
-    compiler_sha256=sha(Path(laser).read_bytes()),source_sha256=sha(src.encode()),
+    compiler_sha256=compiler_hash,source_sha256=sha(src.encode()),
     lean_sha256=sha(Path(env['LASER_LEAN_CHECK']).read_bytes()),
     rustc=subprocess.check_output(['rustc','--version'],text=True).strip(),host=platform.platform(),
     rung1=dict(commands=commands,functions=proof['total_fns'],approved=proof["lean_approved_sites"],
         residual=proof["lean_total_sites"]-proof["lean_approved_sites"]))
 commands=[]
 vectors=run('oracle',cargo,cwd=tree)
-Path('oracle/vectors.jsonl').write_text(vectors)
+(tmp/'vectors.jsonl').write_text(vectors)
+assert vectors==Path('oracle/vectors.jsonl').read_text(), 'Rust oracle differs from committed vectors'
 rows=[json.loads(line) for line in vectors.split('\n') if line]
 cases=list(tests())
 private=['pub fn test_bg_'+piece for piece in Path('oracle/private.lsrk').read_text().split('pub fn test_bg_')[1:]]
@@ -137,10 +145,19 @@ evidence['rung2']=dict(commands=commands,vectors=len(rows),vector_sha256=sha(vec
     private=len(private),source_searches=source_count,passed_per_arm=source_count+len(cases),
     wasm_vectors=len(rows),refused_mutations=refused)
 commands=[]
+shutil.copyfile('oracle/adapter/limits.rs',tmp/'limits.rs')
+shutil.copyfile('oracle/limits_tests.rs',tmp/'limits_tests.rs')
+run('limits-build',['rustc','--edition=2021','--test','limits_tests.rs','-o','limits_tests'])
+limits=run('limits',['./limits_tests'])
+assert '4 passed; 0 failed' in limits
 from integration import integrated
 counts=integrated(rust,tree,pkg,tmp,run)
-evidence['rung3']=dict(commands=commands,crates=counts)
+from trace_calls import trace
+hits=trace(tmp,tree,src,run,cargo,vectors)
+evidence['rung3']=dict(commands=commands,crates=counts,limit_tests=4,adapter_vectors=len(rows),functions_hit=hits)
 assert compiler_pin==pin("compiler",compiler_dir)
+assert evidence["rust_pin"]==pin("exact3",rust)
 assert evidence["compiler_sha256"]==sha(Path(laser).read_bytes())
-Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
+(tmp/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
 print(json.dumps(counts))
+print(tmp/'evidence.json')

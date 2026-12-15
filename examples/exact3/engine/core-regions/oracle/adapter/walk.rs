@@ -3,7 +3,7 @@
         let mut parents: Vec<Node<Value>>=Vec::new();
         let root=GROUP;
         let initial=INSIDE;
-        let mut count=FOREST.tree.children(root).len() as u32;
+        let mut count=crate::count32(FOREST.tree.children(root).len())?;
         let mut child=0;
         let mut event=0;
         'walk: loop {
@@ -23,7 +23,7 @@
                 }
                 3=>{
                     if spill.is_empty(){spill.extend_from_slice(&inline);}
-                    spill.resize(spill.len()*2,0);
+                    spill.resize(crate::extent(spill.len(),2,0)? as usize,0);
                     continue
                 }
                 _=>unreachable!()

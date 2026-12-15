@@ -3,13 +3,13 @@ import shutil,re,os
 def copy_workspace(rust,w,run):
     # The output directory may itself sit inside the reference checkout.
     if w.exists(): return
-    if os.uname().sysname=='Darwin' and rust not in w.parents and not (rust/'target').exists():
-        run('cp','-cR',rust,w)
-    else:
-        shutil.copytree(rust,w,symlinks=True,ignore=shutil.ignore_patterns('target','.git'))
+    def ignore(root, names):
+        return [name for name in names if name in ('target','.git')
+                or (Path(root)/name).resolve()==Path(os.environ['CARGO_TARGET_DIR'])]
+    shutil.copytree(rust,w,symlinks=True,ignore=ignore)
 def link(d,run):
-    run('clang','-O3','-std=c11','-ffp-contract=off','-fstack-usage','-c',d/'port.c','-o',d/'port.o')
-    run('llvm-ar','rcsD',d/'libport.a',d/'port.o')
+    run('clang','-O3','-fPIC','-std=c11','-ffp-contract=off','-fstack-usage','-c',d/'port.c','-o',d/'port.o')
+    run(os.environ.get('AR','ar'),'rcs',d/'libport.a',d/'port.o')
 def integrate(d,rust,rel,pkg,dependent,run):
     w=d/'workspace'
     copy_workspace(rust,w,run)
@@ -47,5 +47,6 @@ def harvest(d,rust,rel,pkg,run):
     os.environ['ROUTE_VECTORS']=str(raw)
     log=run('cargo','test','--offline','--locked','-p',pkg,'--test','harvest','--','--test-threads=1',cwd=w)
     data=raw.read_bytes()
-    Path('oracle/harvested.txt.gz').write_bytes(gzip.compress(data,mtime=0))
+    with gzip.open('oracle/harvested.txt.gz','rb') as saved:
+        assert saved.read()==data, 'route capture changed'
     return dict(cases=int(re.search(r'(\d+) passed',log)[1]),calls=data.count(b'\nurl '),sha256=hashlib.sha256(data).hexdigest())

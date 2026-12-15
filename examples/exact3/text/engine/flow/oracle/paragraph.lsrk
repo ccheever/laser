@@ -41,6 +41,7 @@ fn te_flow_case(data: Slice[u8]) -> bool:
 			p+=4
 		if buffer[5]>=items: return false
 	var pair: FixedArray[u32, 2]=fixed_new()
+	if te_flow_read_edges(edges:, j:, start: edge_count, edit dst: pair.as_mut_slice()): return false
 	for i in 0..<edge_count:
 		if not te_flow_read_edges(edges:, j:, start: i, edit dst: pair.as_mut_slice()): return false
 		if pair[0]!=data.read_u32_le(p) or pair[1]!=data.read_u32_le(p+4): return false

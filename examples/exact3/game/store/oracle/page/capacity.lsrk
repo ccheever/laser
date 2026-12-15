@@ -1,0 +1,5 @@
+pub fn test_gs_header_space() -> bool:
+	var header: FixedArray[u64, 1]=fixed_new()
+	if gs_slab_push(edit slots: header.as_mut_slice().take_mut(0)): return false
+	if gs_slab_push(edit slots: header.as_mut_slice()): return false
+	return header.at(0)==0

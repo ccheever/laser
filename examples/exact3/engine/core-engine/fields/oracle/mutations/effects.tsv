@@ -1,0 +1,6 @@
+file	line	class	was	became	result	seconds	source
+effects.lsrk	98	1	opacity>one	false	refused	13	if opacity>one: opacity=one
+effects.lsrk	125	1	(present&1)!=0 and scene_finite(paint[5])	true	refused	13	if (present&1)!=0 and scene_finite(paint[5]): scale=f32_from_bits(paint[5])
+effects.lsrk	141	1	!=	==	refused	8	if v!=0.0: active=true
+effects.lsrk	142	1	not active	true	refused	8	if not active: return 5
+effects.lsrk	170	1	<	<=	refused	0	for j in 0..<7:

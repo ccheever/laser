@@ -1,10 +1,10 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-contract/syntax/src/anatomy.rs,120,src,untouched,0,,Interface only
-contract/syntax/src/idioms.rs,199,src,untouched,0,,Interface only
-contract/syntax/src/members.rs,120,src,untouched,0,,Interface only
-contract/syntax/src/midi.rs,46,src,untouched,0,,Interface only
-contract/syntax/src/params.rs,83,src,untouched,0,,Interface only
-contract/syntax/src/sequence.rs,38,src,untouched,0,,Interface only
-contract/syntax/src/tap.rs,49,src,untouched,0,,Interface only
-contract/syntax/src/test_steps.rs,633,src,untouched,0,,Interface only
-contract/syntax/src/tool.rs,69,src,partial,1,shared.lsrk members/tool.lsrk,Words and derives. Row builder pending
+contract/syntax/src/anatomy.rs,120,src,partial,1,shared.lsrk members/anatomy.lsrk members/payload.lsrk,Joined build verified. Differential pending
+contract/syntax/src/idioms.rs,199,src,partial,1,shared.lsrk members/idioms.lsrk members/payload.lsrk,Joined build verified. Differential pending
+contract/syntax/src/members.rs,120,src,partial,1,shared.lsrk members/members.lsrk members/payload.lsrk,Joined build verified. Differential pending
+contract/syntax/src/midi.rs,46,src,partial,1,shared.lsrk members/payload.lsrk,Joined build verified. Differential pending
+contract/syntax/src/params.rs,83,src,partial,1,shared.lsrk members/params.lsrk members/payload.lsrk,Joined build verified. Differential pending
+contract/syntax/src/sequence.rs,38,src,partial,1,shared.lsrk members/params.lsrk members/payload.lsrk,Joined build verified. Differential pending
+contract/syntax/src/tap.rs,49,src,partial,1,shared.lsrk members/payload.lsrk,Joined build verified. Differential pending
+contract/syntax/src/test_steps.rs,633,src,partial,1,shared.lsrk members/test_steps.lsrk members/payload.lsrk,Joined build verified. Differential pending
+contract/syntax/src/tool.rs,69,src,partial,1,shared.lsrk members/tool.lsrk members/payload.lsrk,Joined build verified. Differential pending

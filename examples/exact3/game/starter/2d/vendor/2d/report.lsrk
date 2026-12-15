@@ -1,0 +1,57 @@
+// The architecture fixture prepares the built-in atlas, then a supplied
+// 8x7 set in the same row. Coordinates include the built-in width.
+fn g2_fixture(edit glyphs: Slice[u32], edit pairs: Slice[u32]) -> bool:
+	if glyphs.len<24 or pairs.len<3: return false
+	for i in 0..<3:
+		let at=i*8
+		glyphs[at]=63
+		if i==1: glyphs[at]=65
+		if i==2: glyphs[at]=86
+		glyphs[at+1]=G2_ASCII_WIDTH+i*3
+		glyphs[at+2]=0
+		glyphs[at+3]=3
+		glyphs[at+4]=7
+		glyphs[at+5]=0x40800000
+		glyphs[at+6]=0
+		glyphs[at+7]=0
+	glyphs[19]=2
+	glyphs[21]=0x40400000
+	pairs[0]=65
+	pairs[1]=86
+	pairs[2]=0xbf800000
+	return true
+
+fn g2_fixture_layout(text: Slice[u8], custom, align: u32, edit dst: Slice[u32]) -> u32:
+	facets fuel
+	var table: FixedArray[u32, 760]=fixed_new()
+	var pairs: FixedArray[u32, 3]=fixed_new()
+	if custom==0:
+		if g2_ascii_set(edit words: table.as_mut_slice())!=95: return 1
+		return g2_layout(text:, size: 0x40e80000, gap: 0x3fc00000, align:, line_height: 0x41000000, baseline: 0x40e00000, replacement: 31, glyphs: table.as_slice(), pairs: pairs.as_slice().take(0), edit dst:)
+	if not g2_fixture(edit glyphs: table.as_mut_slice(), edit pairs: pairs.as_mut_slice()): return 1
+	return g2_layout(text:, size: 0x40e80000, gap: 0x3fc00000, align:, line_height: 0x41000000, baseline: 0x40e00000, replacement: 0, glyphs: table.as_slice().take(24), pairs: pairs.as_slice(), edit dst:)
+
+fn g2_feed(h: u64, word: u32) -> u64:
+	var v=h
+	for i in 0..<4: v=(v^as_u64((word>>(i*8))&255))*%0x100000001b3
+	return v
+
+@export_abi
+pub fn g2_text_layout_digest() -> u64:
+	facets fuel
+	var dst: FixedArray[u32, 79]=fixed_new()
+	var h: u64=0xcbf29ce484222325
+	for align in 0..<3:
+		let status=g2_fixture_layout(text: b"AV\x0aA?~", custom: align, align:, edit dst: dst.as_mut_slice())
+		if status!=0: return 0
+		for i in 0..<7: h=g2_feed(h:, word: dst[i])
+		let count=dst[5]
+		for n in 0..<count:
+			let at=7+n*12
+			h=g2_feed(h:, word: dst[at])
+			h=g2_feed(h:, word: dst[at+1])
+			h=g2_feed(h:, word: dst[at+9])
+			h=g2_feed(h:, word: dst[at+10])
+			for j in 0..<4: h=g2_feed(h:, word: dst[at+2+j])
+			h=g2_feed(h:, word: dst[at+11])
+	return h

@@ -207,3 +207,52 @@ pub fn reservation(kind: LayoutKind, same: bool, caption: bool, key: bool) -> u3
     while d.rollback().is_none() {}
     status
 }
+
+// Sample the live map and whether the transaction has saved its first version.
+pub fn reservation_trace(ops: &[u32]) -> Vec<u32> {
+    let mut driver = inspectable_driver();
+    let ids = [SlotId::initial(7), SlotId::initial(320), SlotId::initial(2)];
+    driver.begin();
+    for &id in &ids {
+        assert!(driver.mount(id,None,LayoutKind::Text,&ComputedStyle::default(),"",None).unwrap());
+    }
+    while !driver.commit() {}
+    let mut result = Vec::new();
+    driver.begin();
+    let mut rest = ops;
+    while !rest.is_empty() {
+        let id = SlotId::initial(rest[0]);
+        let op = rest[1];
+        let n = rest[2] as usize;
+        let bytes = rest[3..3+n].iter().map(|x| *x as u8).collect::<Vec<_>>();
+        let value = core::str::from_utf8(&bytes).unwrap();
+        rest = &rest[3+n..];
+        let prior = driver.releafed.len();
+        match op {
+            0 => driver.clear_reservation(id),
+            1 => driver.set_leaf_reservation(id,None).unwrap(),
+            2 => driver.set_leaf_reservation(id,Some(value)).unwrap(),
+            3 => {
+                while !driver.commit() {}
+                driver.begin();
+            }
+            4 => {
+                while driver.rollback().is_none() {}
+                driver.begin();
+            }
+            _ => unreachable!(),
+        }
+        result.push((driver.releafed.len()>prior) as u32);
+        result.push(driver.reservations_before.is_some() as u32);
+        for key in &ids {
+            if let Some(res) = driver.reservations.get(key) {
+                result.push(1+res.len() as u32);
+                result.extend(res.bytes().map(u32::from));
+            } else {
+                result.push(0);
+            }
+        }
+    }
+    while driver.rollback().is_none() {}
+    result
+}

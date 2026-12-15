@@ -14,7 +14,7 @@ compiler and checker. The lane environment supplies these settings
 and the Rust root defaults to `$LANE_ROOT/rust`. The compiler revision
 comes from the rollout file `$KPORT/compiler-pin` or the compiler
 checkout. For a detached binary set `LASER_COMMIT` to its build revision.
-The full audit needs kmutate on PATH, clang, llvm-ar, Python 3, Node,
+The full audit needs kmutate on PATH, clang, ar, Python 3.9+, Node,
 rustc, and the locked Cargo dependencies available offline.
 
 ```sh
@@ -22,21 +22,25 @@ rustc, and the locked Cargo dependencies available offline.
 ./check.sh bench
 ```
 
-The first command regenerates the oracle vectors and evidence. It runs
+Both commands leave the checkout unchanged. Outputs go to
+`$CARGO_TARGET_DIR/rigid-check`. The first command checks the regenerated
+vectors and trace index byte for byte against the committed files and
+writes a new `evidence.json` there after all checks pass. It runs
 native64 and wasm32 verification, builds the native library, compares
 the instrumented drivers, tests K on three arms, runs the wasm module
 in Node, seeds faults, and runs both profiles of the original tests in
 a scratch overlay. The second command writes paired count timings and
-combined process memory to [the raw log](oracle/bench.txt). It uses the
-macOS form of the time utility. The two commands share a scratch tree,
+combined process memory to `bench.txt` in that scratch directory.
+[The committed baseline](oracle/bench.txt) records a previous run.
+The benchmark reads the child's peak RSS with wait4 and converts
+Linux KiB or macOS bytes to bytes. The two commands share a scratch tree,
 so run them in sequence.
 
-To build K with no Rust tree, join the files in [modules](modules)
-in order with newlines between them and use `laser build rigid.lsrk
---release --lean --emit-abi abi` in a build directory. For a shorter
+To build K without a Rust checkout, run `./check.sh build`. It joins
+the files in [modules](modules) and emits both the C ABI and a
+freestanding wasm32 module. This mode needs no Cargo or rustc. For a shorter
 iteration `./check.sh quick` reuses the harvested test vectors and skips
-the trace, mutation checks and Cargo test suites. Only the full command
-writes evidence.
+the trace, mutation checks and Cargo test suites. Only the full command writes evidence.
 
 ## Interface and ownership
 

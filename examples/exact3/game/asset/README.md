@@ -60,8 +60,10 @@ and timing runs. The first output line names a fresh scratch directory.
 The first command builds the native K library and example exports without
 consulting the Rust checkout. The fixture bytes are in `example_inputs.lsrk`.
 The full run generates independent Rust answers and uses both targets.
-The main check writes [evidence.json](evidence.json) only after all gates
-succeed. [coverage.csv](coverage.csv) uses the brief's line counts and the
+The main check writes `evidence.json` in its scratch directory after all
+gates succeed. The [saved run](evidence.json) is a snapshot. Running the
+check leaves tracked files unchanged. [coverage.csv](coverage.csv) uses
+`wc -l` on the pinned Rust files and the
 highest demonstrated rung per file. The Rust tests remain the executable input source for the complete
 native run. The separate cross-build corpus is smaller. See
 [research.md](research.md) for the distinction and the open limits.
@@ -73,7 +75,9 @@ native run. The separate cross-build corpus is smaller. See
   local arrays.
   All dependency files in `vendor/` are unchanged copies.
 * `oracle/harvest.py`, `fixtures.rs`, `state.rs` and `vectors.rs` link
-  the original library. The generated `vectors` file pairs a group with
+  the original library. `limits.rs` adds corruption and length cases.
+  The full check compares the fresh reference output byte for byte with
+  decompressed `oracle/vectors.gz`. The generated `vectors` file pairs a group with
   hexadecimal bytes. The group defines the little-endian fields and lengths.
   `oracle/replay.py` packs length-prefixed pages for `laser test` and Node.
   Large cases run in separate pages. The three example exports contain only
@@ -81,6 +85,14 @@ native run. The separate cross-build corpus is smaller. See
 * `oracle/mutate.py` runs each substitution in isolation on the corresponding
   tests and their transitive function dependencies. Only an ordinary false
   result in all three arms counts as a kill.
+* Run `bash oracle/campaign.sh` for a separate mutation sweep. Optionally
+  pass file names such as `animation.lsrk`. The script invokes `kmutate`
+  with its default seed and limit, writing TSVs to a new scratch directory.
+  `oracle/fault.py` joins the copy, selects the relevant committed packets
+  and their callees and checks the result of `laser run`. This sweep counts
+  a nonzero exit as a refusal. The script continues across files and
+  retains a failing exit status if any mutation survives, including the
+  [equivalent programs](mutation-survivors.tsv).
 * `oracle/adapter/run.sh` makes a scratch copy, checks the asset test tree and
   clips tree against the pin and replaces asset implementations. The owner
   unit tests and sound doctest come from the pin. The separate native FFI
@@ -88,6 +100,9 @@ native run. The separate cross-build corpus is smaller. See
   lend little-endian PCM, repr(C) poses and transparent matrices. The
   asset crate still forbids unsafe code. `integrated.py` compares test names
   and outcomes, ignoring doctest line numbers and scheduling order.
+  `oracle/hits.py` instruments the generated native functions and requires
+  an entry for every asset body across tests, probes and example calls.
+  Entry counts provide no branch or path guarantee.
 * `oracle/adapter/probe.rs` runs on the stock and integrated crates. It
   compares saved values and shapes, field plans, reader positions after
   short reads, errors, constants, registration order and declarations.
@@ -141,9 +156,9 @@ facade depends on compiler internals and targets a little-endian native host.
 
 ## Line accounting
 
-The library contains 2,402 lines of K plus 86 lines for the example and
-its literal inputs. Scaffolding excluded from the port consists of 859
-Rust, 580 K, 263 Python and 27 JavaScript lines in the top level of
-`oracle/`, 1,949 Rust, 85 Python and 47 shell lines under `oracle/adapter/`,
-and the 56-line check script. These are physical lines. Generated sources,
+The library contains 2,495 lines of K plus 100 lines for the example and
+its literal inputs. Scaffolding excluded from the port consists of 941
+Rust, 1,121 K, 424 Python, 27 JavaScript, 15 shell and 13 C lines in the
+top level of `oracle/`, 2,101 Rust, 85 Python and 52 shell lines under
+`oracle/adapter/`, and the 60-line check script. These are physical lines. Generated sources,
 dependency copies, test logs and the saved timing samples are excluded.

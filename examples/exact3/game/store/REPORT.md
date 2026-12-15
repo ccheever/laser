@@ -63,3 +63,7 @@ Earlier failed probes and their resolutions are in BLOCKERS.md and research.md. 
 * Nested record imports and function arguments still require joining source text. The driver checks for duplicate declarations. Update 2 fixes native arena byte budgets. K enforces logical capacity separately.
 
 Use PLAN.md for writer boundaries, README.md for the public interface, coverage.csv for individual ownership and evidence.json for commands, counts and the dynamic Wasm diagnostics. BLOCKERS.md maps the open files to the missing capabilities. The scripts and reproduction files stay under the lane. No review rung was assigned.
+
+## Fourth merge and isolated rebuild
+
+The 02:00 Pacific merge was already up to date. The joined native library built 398 declarations. The 4,376 portable inputs passed 28 replay entries. The first adapted Rust run failed seven core doctests with `error[E0463]: can't find crate for exact_game_drift` and `test result: FAILED. 67 passed; 7 failed`. A concurrent scratch run had used the same Cargo target directory. That is a possible cause. The driver now isolates the adapted workspace's build products in scratch/store-integrated-target. My first separate retry omitted the generated binding path and stopped with `environment variable STORE_BINDINGS not defined at compile time`. The integrated phase now sets it explicitly. A full store and core retry uses the previously built K libraries.
