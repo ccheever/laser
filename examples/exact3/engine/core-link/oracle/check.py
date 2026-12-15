@@ -127,8 +127,16 @@ def snapshots():
         evidence['base'][key]=matches[-1]
     assert evidence['base']
 
+def compiler_version():
+    version=run(0,laser,'--version').strip()
+    if 'git='+evidence['compiler'] not in version.split():
+        raise RuntimeError('compiler differs from the environment pin: '+version)
+    return version
+
 def main():
     snapshots()
+    if mode in ('check','record'):
+        evidence['laser_version']=compiler_version()
     from providers import provider
     src=''
     for name in (root/'join.txt').read_text().splitlines():
@@ -203,6 +211,8 @@ def main():
         from regressions import regressions
         regressions(root,work,evidence)
         mutate(root,work,files,evidence)
+        if compiler_version()!=evidence['laser_version']:
+            raise RuntimeError('compiler changed during the run')
         if any(r.get('blocked') for r in evidence['rungs']['3']):
             print('Rung 3 blocked by unmodified Links fixtures. See evidence.json.')
             evidence['passed']=False
