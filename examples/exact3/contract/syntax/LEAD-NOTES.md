@@ -137,3 +137,12 @@ The unassigned placeholder for contract/syntax/src/inline/routes.rs
 is still present in decl/coverage.csv. Delete that row. The join
 warns and excludes this placeholder, and fails on a positive claim
 from a writer outside the assignment. Keep contract/syntax/src/routes.rs.
+
+### tree
+
+Marked done after replaying the ten integrated rows. The seventh
+snapshot matched 1,876 vectors from the tree oracle, passed 46
+three-arm checks and 46 Wasm checks, rejected 37 mutations and passed
+167 syntax tests and one dependent test. The complete checks run in
+the group adapter. This does not establish a single integrated AST
+pipeline across all groups.
