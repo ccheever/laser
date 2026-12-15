@@ -20,6 +20,7 @@ def harvest(tree,work,run):
     workspace,lower=stage(tree,work)
     (lower/'graphics_tree.rs').write_text((here/'adapter/tree.rs').read_text())
     shutil.copyfile(here/'adapter/projection.rs',lower/'graphics_projection.rs')
+    shutil.copyfile(here/'adapter/catalog.rs',lower/'graphics_catalog.rs')
     raw=(lower.parent/'tests/svg_conditions.rs').read_text().replace('contract_lower::','crate::')
     # Record after the owner-deletion fixture has modified the checked tree.
     raw=re.sub(r'(?m)^( +)(?=(?:match crate::lower_all|let (?:plan|error) = crate::lower\())',
@@ -27,7 +28,8 @@ def harvest(tree,work,run):
     assert raw.count('super::inspect')==4
     with (lower/'lib.rs').open('a') as f:
         f.write('\n#[cfg(test)] mod graphics_inputs;\n')
-    (lower/'graphics_inputs.rs').write_text((here/'trees.rs').read_text()+'\nmod colors {\n'+(here/'colors.rs').read_text()+'\n}'+'\nmod fixtures {\n'+raw+'\n}\n')
+    (lower/'graphics_inputs.rs').write_text((here/'trees.rs').read_text()+'\nmod colors {\n'+(here/'colors.rs').read_text()+(here/'roles.rs').read_text()+'\n}'+'\nmod fixtures {\n'+raw+'\n}\n')
+    add_svg(lower)
     log=run('capture','cargo','test','--offline','--locked','-p','contract-lower','--lib','graphics_inputs::','--','--nocapture','--test-threads=1',cwd=workspace)
     return re.findall('VECTOR ([^\n]+)',log)
 
@@ -52,3 +54,18 @@ def integrate(tree,work,run):
         results[package]=dict(passed=passed,failed=failed,ignored=ignored)
         print(package,results[package],flush=True)
     return results
+
+def add_svg(lower):
+    adapter=(here/'adapter/lengths.rs').read_text()
+    projection=adapter[adapter.index('fn project'):adapter.index('pub(crate) fn check_authored_names')]
+    with (lower/'graphics_inputs.rs').open('a') as f:
+        f.write('\nmod svg_probes {\n'+projection+(here/'svg.rs').read_text()+'\n}\n')
+    with (lower/'svg.rs').open('a') as f:
+        f.write('''
+#[cfg(test)]
+pub(crate) fn graphics_length(n:&str,t:&str)->Result<(),LowerError>{check_length_text(n,t,Span::default())}
+#[cfg(test)]
+pub(crate) fn graphics_attribute(tag:&str,inside:bool,a:&Attr,f:&dyn Fn(&Attr)->Result<(),LowerError>)->Result<(),LowerError>{
+    check_svg_attrs_with(tag,inside,std::slice::from_ref(a),f)
+}
+''')

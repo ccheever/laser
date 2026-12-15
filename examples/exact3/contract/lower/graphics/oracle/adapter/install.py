@@ -21,7 +21,25 @@ pub(crate) use hoist::{constant_children,hoist_conditional_svg};
     for name in ['hoist','tree']:
         shutil.copyfile(here/(name+'.rs'),lower/'svg'/('graphics_tree.rs' if name=='tree' else 'hoist.rs'))
     path=lower/'symbols.rs'
-    text=path.read_text().replace('use contract_syntax::{Expr, Span, TemplatePart};',(here/'projection.rs').read_text())
-    path.write_text(text)
+    path.write_text('\n'.join((here/f).read_text() for f in ['projection.rs','catalog.rs','symbols.rs']))
     for name in ['ink','tint']:
         shutil.copyfile(here/(name+'.rs'),lower/'symbols'/(name+'.rs'))
+    svg=lower/'svg.rs'
+    text=svg.read_text()
+    def replace(start,stop,body):
+        nonlocal text
+        a=text.index(start)
+        b=text.index(stop,a)
+        text=text[:a]+body+'\n'+text[b:]
+    replace('/// What an SVG container','/// SVG length attributes','')
+    replace('pub(crate) fn svg_only_prop','/// A named refusal','pub(crate) fn svg_only_prop(attr:&str)->bool{cl_ffi::cl_svg_only_prop(attr.as_bytes()).unwrap()}')
+    # The return type is a static borrow. Keep only the immutable strings.
+    before=text[text.index('pub(crate) fn refused_tag'):text.index('impl Lowerer')]
+    literals=re.findall(r'"(?:[^"\\]|\\.)*"',before,re.S)
+    reasons=[x for x in literals if len(x)>35]
+    assert len(reasons)==4
+    replace('pub(crate) fn refused_tag','impl Lowerer',
+        "pub(crate) fn refused_tag(tag:&str)->Option<&'static str>{let texts=["+','.join(reasons)+"];cl_ffi::cl_svg_refused_tag(tag.as_bytes()).unwrap().checked_sub(1).map(|id|texts[id as usize])}")
+    replace('/// Refuse an invalid SVG structure','fn timeline_bound','')
+    replace('fn check_length_text(', 'fn default_part(',(here/'lengths.rs').read_text())
+    svg.write_text(text)

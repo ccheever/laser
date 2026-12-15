@@ -2,3 +2,8 @@ tags.lsrk
 hoist.lsrk
 ink.lsrk
 tint.lsrk
+symbols.lsrk
+advice.lsrk
+placement.lsrk
+coerce.lsrk
+length.lsrk

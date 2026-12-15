@@ -28,7 +28,8 @@ sys.path.insert(0,str(root.parent/'oracle'))
 import join
 sys.path.pop(0)
 shutil.copyfile(root.parent/'types.lsrk',work/'types.lsrk')
-source=join.import_records(join.library()+'\n'+'\n'.join(join.joined(Path(f)) for f in parts))
+import deps
+source=join.import_records(deps.assemble(join,root,parts))
 native=work/'graphics.lsrk'
 native.write_text(source)
 log=run('build',laser,'build',native.name,'--release','--lean','--static-lib','libgraphics.a','--emit-abi','abi')

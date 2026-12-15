@@ -37,4 +37,34 @@ def suite(rows,cases):
     unique=list(map(json.loads,dict.fromkeys(rows)))
     for key,size in [('tree',3),('ink',10),('tint',6)]:
         result+=generate(key,[case(r) for r in unique if r[0]==key],size)
-    return result
+    return result+symbol_tests(unique)
+
+def symbol_tests(unique):
+    checks=[]
+    for r in unique:
+        if r[0]=='apple':
+            _,sf,index=r
+            checks.append(f'cl_symbols_apple({lit(sf)})=={index if index is not None else "CL_NONE"}')
+        if r[0]!='symbols':continue
+        _,text,e,data,cat,prior,changes,used,computed,lint,refusal,literals,constant=r
+        def check(op,expected,message,flag=prior):
+            return expr('cl_graphics_symbol_case',text=text,exprs=e,data=data,catalog=cat,op=op,prior=flag,expected=expected,message=message)
+        def effect(op,events):
+            answers=[]
+            msg=b''
+            for offset,kind,detail,value in events:
+                start=len(msg)
+                msg+=value.encode()
+                answers.extend([offset,kind,detail,start,len(msg)])
+            checks.append(check(op,answers,msg))
+        none=4294967295
+        changes=[(i,1,used[0] if used and v.startswith('symbol:icon|') else none,v) for i,v in changes]
+        if computed: changes.append((0,2,none,''))
+        effect(0,changes)
+        effect(1,[(i,k,none,v) for i,k,v in lint])
+        effect(2,[(none-1,5,none,refusal)] if refusal else [])
+        ids=[i for i in range(0,len(e),6) if e[i]==1] if e[0]!=2 else []
+        assert [text.encode()[e[i+2]:e[i+2]+e[i+3]].decode() for i in ids]==literals
+        checks.append(check(3,ids,''))
+        if e[0]==2: checks.append(check(4,[],constant or '',constant is None))
+    return Path('oracle/symbols.lsrk').read_text()+generate('symbols',checks,8)

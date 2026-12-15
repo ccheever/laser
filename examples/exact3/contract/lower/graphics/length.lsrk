@@ -1,0 +1,93 @@
+fn cl_graphics_alpha(c: u8) -> bool:
+  return (c>=65 and c<=90) or (c>=97 and c<=122)
+
+fn cl_graphics_keyword(name, word: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  if cl_graphics_eq(s: name,t: b"refX"): return cl_graphics_has(s: word,words: b"left center right")
+  if cl_graphics_eq(s: name,t: b"refY"): return cl_graphics_has(s: word,words: b"top center bottom")
+  return false
+
+fn cl_graphics_completes(unit, words: Slice[u8], left, right, keyword: bool) -> bool:
+  facets no_gc, fuel
+  var start: u32=0
+  let count=words.len+1
+  for i in 0..<count:
+    if i!=words.len and words[i]!=32: continue
+    let size=i-start
+    if size>=unit.len:
+      if size==unit.len and not keyword and sc_ci(a: unit,b: words.tail(start).take(size)): return true
+      if left or right:
+        let stop=i-unit.len+1
+        for j in start..<stop:
+          if not left and j!=start: continue
+          if not right and j!=stop-1: continue
+          if sc_ci(a: unit,b: words.tail(j).take(unit.len)): return true
+    start=i+1
+  return false
+
+fn cl_graphics_unit(name, fragment: Slice[u8], after, right: bool) -> u32:
+  facets no_gc, fuel
+  var start=fragment.len
+  while start!=0:
+    if not cl_graphics_alpha(fragment[start-1]): break
+    start-=1
+  if start==fragment.len: return 0
+  let unit=fragment.tail(start)
+  let left=after and start==0
+  if right and unit.len==1 and sc_lower(unit[0])==101:
+    if left or num_parse_f64(fragment.take(start)).status==0: return 0
+  if cl_graphics_completes(unit:,words: b"px in cm mm pt pc",left:,right:,keyword: false): return 0
+  if cl_graphics_eq(s: name,t: b"refX") and cl_graphics_completes(unit:,words: b"left center right",left:,right:,keyword: true): return 0
+  if cl_graphics_eq(s: name,t: b"refY") and cl_graphics_completes(unit:,words: b"top center bottom",left:,right:,keyword: true): return 0
+  return unit.len
+
+fn cl_graphics_bad_length(name, value: Slice[u8], call: bool, edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  var n=cl_put(edit dst:,pos: 0,part: b"`")
+  n=cl_put(edit dst:,pos: n,part: value)
+  if call: n=cl_put(edit dst:,pos: n,part: b"()")
+  n=cl_put(edit dst:,pos: n,part: b"` on SVG `")
+  n=cl_put(edit dst:,pos: n,part: name)
+  return cl_put(edit dst:,pos: n,part: b"` is refused (LLP 1055.000 D4): use user units (unitless), px, in, cm, mm, pt, pc or %")
+
+// A NUL is an unknown piece of an expression. Unit fragments on
+// either side must still have a possible completion.
+@export_abi
+pub fn cl_svg_length_text(name, text: Slice[u8], edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if not cl_text(text) or text.len==CL_NONE: return CL_NONE
+  var start=text.len
+  var stop=text.len
+  var i: u32=0
+  while i<text.len:
+    if text[i]==40:
+      let end=as_u32(cl_tags_trim(text.take(i)))
+      var p=end
+      while p>0:
+        let c=text[p-1]
+        if c!=45 and not cl_graphics_alpha(c): break
+        p-=1
+      return cl_graphics_bad_length(name:,value: text.take(end).tail(p),call: true,edit dst:)
+    let scalar=base_scalar(s: text,at: i)
+    let next=as_u32(scalar>>32)
+    if text[i]!=0 and not base_whitespace(as_u32(scalar)):
+      if start==text.len: start=i
+      stop=next
+    i=next
+  if cl_graphics_keyword(name:,word: text.take(stop).tail(start)): return 0
+  var a: u32=0
+  var after=false
+  let count=text.len+1
+  for j in 0..<count:
+    var right=false
+    if j<text.len:
+      let c=text[j]
+      right=c==0
+      if not right and c!=44 and not sc_space(c): continue
+    let length=cl_graphics_unit(name:,fragment: text.take(j).tail(a),after:,right:)
+    if length!=0:
+      return cl_graphics_bad_length(name:,value: text.take(j).tail(j-length),call: false,edit dst:)
+    if j==text.len: break
+    after=right
+    a=j+1
+  return 0
