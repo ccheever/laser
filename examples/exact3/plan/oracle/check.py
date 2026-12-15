@@ -22,7 +22,7 @@ work = Path(tempfile.mkdtemp(prefix="plan.", dir=env['TMPDIR']))
 print("Output in", work, flush=True)
 evidence = dict(exact3_pin=(pins/'exact3-pin').read_text().strip(),
                 compiler_pin=(pins/'compiler-pin').read_text().strip(),
-                host=platform.platform(), rungs={str(i): [] for i in range(1, 4)},
+                host=platform.platform(), rustc=env['PLAN_TOOLCHAIN'], rungs={str(i): [] for i in range(1, 4)},
                 files={}, ok=False)
 receipt = src/'evidence.json'
 

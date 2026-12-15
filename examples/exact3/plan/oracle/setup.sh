@@ -12,3 +12,11 @@ export KPORT="${KPORT:-$PLAN_SRC/oracle/pins}"
 cd "$RUST_TREE"
 export RUST_TREE="$PWD"
 export PLAN_RUSTC="$(rustup which rustc)"
+export PLAN_TOOLCHAIN="$("$PLAN_RUSTC" --version)"
+python3 - <<'PY'
+import os
+from pathlib import Path
+import re
+pin = re.search(r'(?m)^channel\s*=\s*"([^"]+)"', Path('rust-toolchain.toml').read_text())[1]
+assert os.environ['PLAN_TOOLCHAIN'].split()[1] == pin, (pin, os.environ['PLAN_TOOLCHAIN'])
+PY
