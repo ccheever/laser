@@ -1,0 +1,19 @@
+// 0..2 read, 3 write, SC_NONE usage. File paths are opaque OS strings.
+@export_abi
+pub fn sc_command(argc: u32, mode: Slice[u8]) -> u32:
+	if argc!=2: return SC_NONE
+	if base_compare(a: mode,b: b"write")==0: return 3
+	if base_compare(a: mode,b: b"run")==0: return 0
+	return sc_history(mode)
+
+@export_abi
+pub fn sc_print_pin(edit dst: Slice[u8], tick, world, emitted: u64) -> u32:
+	var hex: FixedArray[u8,16]=fixed_new()
+	var p=sc_number(edit dst:,pos: 0,value: tick)
+	p=sc_write(edit dst:,pos: p,src: b" 0x")
+	let a=gd_hex16(edit dst: hex.as_mut_slice(),n: world)
+	p=sc_write(edit dst:,pos: p,src: hex.as_slice())
+	p=sc_write(edit dst:,pos: p,src: b" 0x")
+	let b=gd_hex16(edit dst: hex.as_mut_slice(),n: emitted)
+	p=sc_write(edit dst:,pos: p,src: hex.as_slice())
+	return sc_write(edit dst:,pos: p,src: b"\n")

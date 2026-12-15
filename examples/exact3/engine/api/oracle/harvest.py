@@ -35,7 +35,11 @@ def splice(source, marker, replacement, start=0):
         depth += (source[right] == '{') - (source[right] == '}')
         right += 1
     body = source[left:right - 1]
-    return source[:left] + '\n' + replacement.replace('@body', body) + '\n' + source[right - 1:]
+    # Receiver discovery reads module-level closing braces from the source.
+    # Keep the original nesting of the method's closing brace.
+    line = source[source.rfind('\n',0,right-1)+1:right-1]
+    indent = line[:len(line)-len(line.lstrip())]
+    return source[:left] + '\n' + replacement.replace('@body', body) + '\n' + indent + source[right - 1:]
 
 
 def harvest():

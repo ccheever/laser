@@ -11,7 +11,7 @@ impl LockTable {
         Self(Mutex::new((vec![0; 2], Vec::new())))
     }
     pub fn len(&self) -> usize {
-        self.0.lock().unwrap().0[1] as usize
+        self.0.lock().unwrap_or_else(|e| e.into_inner()).0[1] as usize
     }
     pub fn is_empty(&self) -> bool {
         self.len() == 0
@@ -45,7 +45,7 @@ impl LockTable {
                 ms => std::thread::sleep(Duration::from_millis(ms as u64)),
             }
         }
-        let mut table = self.0.lock().unwrap();
+        let mut table = self.0.lock().unwrap_or_else(|e| e.into_inner());
         loop {
             let i = efs_locks(&mut table.0, 0, b"").unwrap() as usize;
             if i == 0 {
@@ -61,10 +61,14 @@ impl LockTable {
         }
     }
     fn remove(&self, id: &str) -> Result<File, String> {
-        let mut table = self.0.lock().unwrap();
+        let mut table = self.0.lock().unwrap_or_else(|e| e.into_inner());
         match efs_locks(&mut table.0, 1, id.as_bytes()).unwrap() {
-            0 => Err(format!("unlock: no lock {id}")),
-            1 => Err(format!("unlock: not a lock handle: {id}")),
+            why @ 0..=1 => {
+                let mut buf = vec![0; id.len() + 32];
+                let n = efs_unlock_error(why, id.as_bytes(), &mut buf).unwrap();
+                buf.truncate(n as usize);
+                Err(String::from_utf8(buf).unwrap())
+            }
             i => Ok(table.1[i as usize - 2].take().unwrap()),
         }
     }
@@ -86,4 +90,10 @@ impl Drop for LockTable {
             drop(table.1[i as usize - 2].take());
         }
     }
+}
+
+pub(crate) fn handle(id: u64) -> FsResult {
+    let mut buf = [0; 20];
+    let n = efs_handle(id, &mut buf).unwrap();
+    FsResult::Text(String::from_utf8(buf[..n as usize].to_vec()).unwrap())
 }

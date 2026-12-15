@@ -1,0 +1,1337 @@
+// Row handles are local to one publication. No reference survives reset.
+const CS_NONE: u32=4294967295
+const CS_MAX_REFUSALS: u32=20
+
+record CsRange:  // type 1
+  start: u32
+  end: u32
+
+record CsSpan:  // type 2
+  line: u32
+  col: u32
+  end_col: u32
+  source_id: u32
+  expression: u32
+
+record CsRow:  // type 3
+  type_id: u32
+  variant: u32
+  cells: CsRange
+
+record CsDocument:  // type 4
+  rows: u32
+  cells: u32
+  edges: u32
+  bytes: u32
+  root: u32
+
+record CsResult:  // type 5
+  status: u32
+  value: u32
+
+const CS_OK: u32=0
+const CS_UTF8: u32=1
+const CS_RAW_FULL: u32=2
+const CS_STACK_FULL: u32=3
+const CS_TOKEN_FULL: u32=4
+const CS_ERRORS_FULL: u32=5
+const CS_TEXT_FULL: u32=6
+const CS_OVERFLOW: u32=7
+
+record CsRawToken:  // type 6
+  kind: u32
+  start: u32
+  end: u32
+  line: u32
+  col: u32
+
+record CsRawResult:  // type 7
+  status: u32
+  progress: u32
+  count: u32
+  remaining: u32
+  lines: u32
+
+record CsToken:  // type 8
+  kind: u32
+  span: CsSpan
+  raw_idx: u32
+  text: CsRange
+  bits: u64
+  unit_id: u32
+
+record CsLexError:  // type 9
+  id: u32
+  span: CsSpan
+  message: CsRange
+
+record CsLexResult:  // type 10
+  status: u32
+  progress: u32
+  raw_count: u32
+  count: u32
+  errors: u32
+  bytes: u32
+  raw_left: u32
+  tokens_left: u32
+  errors_left: u32
+  text_left: u32
+
+// The two stacks grow inward. A recovery clears delimiters independently.
+record CsLexer:  // type 11
+  status: u32
+  progress: u32
+  count: u32
+  errors: u32
+  bytes: u32
+  indents: u32
+  delims: u32
+  braces: u32
+  continued: bool
+  current: u32
+  offset: u32
+  source_id: u32
+
+record CsEscape:  // type 12
+  refusal: u32
+  code: u32
+  next: u32
+
+// Payload cells follow the declaration order shown on each case.
+// A named type is a document-relative ID. Store f64 by bits.
+// Variant ordinals start at zero. Rows carry the producing type ID.
+
+record CsAnatomy:  // type 13
+  parts: u32  // Vec<PartDecl>
+  marks: u32  // Vec<Mark>
+
+record CsPartDecl:  // type 14
+  name: u32  // String
+  groups: u32  // Vec<(String, Span)>
+  span: u32  // Span
+
+record CsMark:  // type 15
+  part: u32  // String
+  span: u32  // Span
+  node: u32  // Span
+  own: bool
+
+record CsNameSpans:  // type 16
+  extents: u32  // BTreeMap<Span, Span>
+  names: u32  // BTreeMap<Span, Span>
+  sources: u32  // BTreeMap<Span, Span>
+  margin_values: u32  // BTreeMap<Span, (Span, Box<str>)>
+  expressions: u32  // ExpressionRanges
+  collections: u32  // Option<Box<CollectionSyntax>>
+  vnext: u32  // Option<Box<VNextSyntax>>
+
+record CsExpressionRanges:  // type 17
+  arg0: u32  // HashMap<u32, Vec<(Span, Span)>>
+
+record CsAuthoredAttribute:  // type 18
+  attribute: u32  // &Attr
+  ranges: u32  // &NameSpans
+
+record CsHidden:  // type 19
+  name: u32  // String
+  kind: u32  // String
+  component: u32  // Option<String>
+  lines: u32  // Option<(u32, u32)>
+
+record CsFile:  // type 20
+  names: u32  // NameSpans
+  routes: u32  // Option<RoutesDecl>
+  uses: u32  // Vec<UseDecl>
+  fonts: u32  // Vec<FontDecl>
+  sounds: u32  // Vec<SoundDecl>
+  shapes: u32  // Vec<ShapeDecl>
+  enums: u32  // Vec<EnumDecl>
+  styles: u32  // Vec<StyleDecl>
+  decorations: u32  // Vec<StyleDecl>
+  decoration_scopes: u32  // BTreeMap<u32, Vec<(String, String)>>
+  atoms: u32  // Vec<StyleDecl>
+  atom_scopes: u32  // BTreeMap<u32, Vec<(String, String)>>
+  keyframes: u32  // Vec<KeyframesDecl>
+  timelines: u32  // Vec<TimelineDecl>
+  color_profiles: u32  // Vec<ColorProfileDecl>
+  theme: u32  // Option<ThemeDecl>
+  design: u32  // Option<DesignSource>
+  package_designs: u32  // Vec<DesignSource>
+  library: u32  // Vec<String>
+  library_packages: u32  // Vec<String>
+  fns: u32  // Vec<FnDecl>
+  sources: u32  // Vec<SourceDecl>
+  modules: u32  // Vec<ModuleDecl>
+  tests: u32  // Vec<TestDecl>
+  properties: u32  // Vec<PropertyDecl>
+  launch: u32  // Vec<Step>
+  components: u32  // Vec<Component>
+  members: u32  // Option<Component>
+  deferred: u32  // Vec<Deferred>
+
+record CsFontDecl:  // type 21
+  name: u32  // String
+  faces: u32  // Vec<FontFaceDecl>
+  span: u32  // Span
+
+record CsSoundDecl:  // type 22
+  source: u32  // String
+  span: u32  // Span
+
+record CsFontFaceDecl:  // type 23
+  weight: u32  // Option<[u16 x 2]>
+  italic: bool
+  source: u32  // String
+  span: u32  // Span
+
+record CsFnDecl:  // type 24
+  name: u32  // String
+  params: u32  // Vec<Param>
+  ret: u32  // TypeExpr
+  body: u32  // Expr
+  span: u32  // Span
+
+record CsSourceDecl:  // type 25
+  name: u32  // String
+  params: u32  // Vec<Param>
+  profile: u32  // SourceProfile
+  shape: u32  // TypeExpr
+  lines: u32  // Vec<SourceLine>
+  span: u32  // Span
+
+record CsSourceLine:  // type 26
+  key: u32  // String
+  words: u32  // Vec<SourceWord>
+  span: u32  // Span
+
+record CsUseDecl:  // type 27
+  names: u32  // Vec<UseName>
+  path: u32  // String
+  span: u32  // Span
+
+record CsUseName:  // type 28
+  name: u32  // String
+  alias: u32  // Option<String>
+  span: u32  // Span
+
+record CsStyleDecl:  // type 29
+  name: u32  // String
+  base: u32  // Option<String>
+  params: u32  // Vec<Param>
+  attrs: u32  // Vec<Attr>
+  reduced_motion: u32  // Vec<Attr>
+  span: u32  // Span
+
+record CsKeyframesDecl:  // type 30
+  name: u32  // String
+  frames: u32  // Vec<KeyframeDecl>
+  span: u32  // Span
+
+record CsTimelineDecl:  // type 31
+  name: u32  // String
+  span: u32  // Span
+
+record CsKeyframeDecl:  // type 32
+  selectors: u32  // Vec<f64>
+  attrs: u32  // Vec<Attr>
+  span: u32  // Span
+
+record CsShapeDecl:  // type 33
+  name: u32  // String
+  fields: u32  // Vec<Field>
+  span: u32  // Span
+
+record CsEnumDecl:  // type 34
+  name: u32  // String
+  variants: u32  // Vec<VariantDecl>
+  span: u32  // Span
+
+record CsVariantDecl:  // type 35
+  name: u32  // String
+  fields: u32  // Vec<Field>
+  span: u32  // Span
+
+sum CsIdCarrier:  // type 36
+  String
+  Number
+
+record CsField:  // type 37
+  name: u32  // String
+  ty: u32  // TypeExpr
+  span: u32  // Span
+
+sum CsTypeExpr:  // type 38
+  Enum  // arg0 Vec<String>, arg1 Span
+  Id  // arg0 String, arg1 IdCarrier, arg2 Span
+  Named  // arg0 String, arg1 Span
+  Option  // arg0 Box<TypeExpr>, arg1 Span
+  List  // arg0 Box<TypeExpr>, arg1 Span
+  BoundedList  // arg0 Box<TypeExpr>, arg1 NonZeroU32, arg2 Span
+  Action  // arg0 Option<Vec<TypeExpr>>, arg1 Span
+  Infer  // arg0 Span
+
+record CsComponent:  // type 39
+  name: u32  // String
+  props: u32  // Vec<Param>
+  injects: u32  // Vec<Param>
+  provides: u32  // Vec<Binding>
+  slot: bool
+  states: u32  // Vec<Binding>
+  persist: u32  // Vec<Persist>
+  derives: u32  // Vec<Binding>
+  resources: u32  // Vec<ResourceDecl>
+  mutations: u32  // Vec<MutationDecl>
+  actions: u32  // Vec<Action>
+  tasks: u32  // Vec<Task>
+  sequences: u32  // Vec<Sequence>
+  tools: u32  // Vec<Tool>
+  requires_: u32  // Vec<RequiresClause>
+  properties: u32  // Vec<PropertyDecl>
+  view: u32  // Vec<Node>
+  params: u32  // Params
+  anatomy: u32  // Anatomy
+  members: u32  // Members
+  span: u32  // Span
+
+record CsPersist:  // type 40
+  name: u32  // String
+  span: u32  // Span
+
+record CsBinding:  // type 41
+  name: u32  // String
+  expr: u32  // Expr
+  span: u32  // Span
+
+record CsResourceDecl:  // type 42
+  name: u32  // String
+  source: u32  // String
+  args: u32  // Vec<Expr>
+  identity: u32  // Option<usize>
+  shape: u32  // TypeExpr
+  placeholder: u32  // Option<Placeholder>
+  each: u32  // Option<ResourceEach>
+  pages: u32  // Option<ResourcePages>
+  transient: bool
+  keep: bool
+  gate: u32  // Option<Expr>
+  span: u32  // Span
+
+record CsResourcePages:  // type 43
+  cursor: u32  // String
+  cursor_ty: u32  // TypeExpr
+  page: u32  // String
+  params: u32  // Vec<Span>
+  prev: u32  // Option<String>
+  next: u32  // Expr
+  max_pages: u32
+  span: u32  // Span
+
+record CsResourceEach:  // type 44
+  item: u32  // String
+  list: u32  // Expr
+  key: u32  // Option<Expr>
+  span: u32  // Span
+
+record CsPlaceholder:  // type 45
+  source: u32  // String
+  args: u32  // Vec<Expr>
+  span: u32  // Span
+
+record CsMutationDecl:  // type 46
+  name: u32  // String
+  shape: u32  // TypeExpr
+  mode: u32  // MutationMode
+  refreshes: u32  // Vec<(String, Span)>
+  then: u32  // Option<(String, Span)>
+  span: u32  // Span
+
+sum CsMutationMode:  // type 47
+  Newest
+  Queue
+  Parallel
+
+record CsParam:  // type 48
+  name: u32  // String
+  ty: u32  // Option<TypeExpr>
+  span: u32  // Span
+
+record CsAction:  // type 49
+  name: u32  // String
+  params: u32  // Vec<Param>
+  requires_: u32  // Vec<RequiresClause>
+  body: u32  // Vec<Stmt>
+  span: u32  // Span
+
+record CsEffect:  // type 50
+  target: u32  // &str
+  span: u32  // Span
+  send: bool
+  call: u32  // Option<(&str, Span)>
+
+sum CsStmt:  // type 51
+  Let  // name String, expr Expr, span Span
+  Assign  // target String, expr Expr, span Span
+  Command  // name String, args Vec<Expr>, span Span
+  Send  // target String, source String, args Vec<Expr>, span Span
+  Refresh  // target String, span Span
+  More  // target String, span Span
+  Retry  // target String, span Span
+  If  // cond Expr, then Vec<Stmt>, otherwise Vec<Stmt>, span Span
+  Match  // subject Expr, some (String, Vec<Stmt>), none Vec<Stmt>, span Span
+  MatchArms  // subject Expr, outcome Option<Box<OutcomeSubject>>, arms Vec<StmtMatchArm>, span Span
+  Call  // action String, args Vec<Expr>, body Vec<Stmt>, authored usize, curried usize, binding Option<Span>, span Span
+
+record CsTask:  // type 52
+  name: u32  // String
+  kind: u32  // TaskKind
+  gate: u32  // Option<Expr>
+  key: u32  // Option<Expr>
+  timer: u32  // (Expr, String, Span)
+  options: u32  // Vec<(String, Expr, Span)>
+  span: u32  // Span
+
+sum CsTaskKind:  // type 53
+  Every
+  After
+  Frame
+  Change
+
+sum CsNode:  // type 54
+  Element  // tag String, positional Vec<Expr>, attrs Vec<Attr>, children Vec<Node>, span Span, instance u32
+  Use  // name String, args Vec<Attr>, children Vec<Node>, span Span
+  Children  // span Span
+  When  // tag u32, cond Expr, then Vec<Node>, otherwise Vec<Node>, span Span
+  Each  // tag u32, var String, index Option<String>, list Expr, key Expr, body Vec<Node>, span Span
+  Match  // tag u32, subject Expr, some (String, Vec<Node>), none Vec<Node>, span Span
+  MatchArms  // tag u32, subject Expr, outcome Option<Box<OutcomeSubject>>, arms Vec<ViewMatchArm>, span Span
+  Empty  // arg0 Span
+  Hole  // arg0 Span
+  Let  // name String, value Expr, body Vec<Node>, span Span
+  WithStyle  // attrs Vec<Attr>, body Vec<Node>, span Span
+  Section  // name String, attrs Vec<Attr>, when Option<Expr>, body Vec<Node>, span Span
+  Slot  // name Option<String>, span Span
+
+record CsAttr:  // type 55
+  name: u32  // String
+  value: u32  // Expr
+  span: u32  // Span
+  written: bool
+
+sum CsBinOp:  // type 56
+  Add
+  Sub
+  Mul
+  Div
+  Rem
+  Eq
+  Ne
+  Lt
+  Le
+  Gt
+  Ge
+  And
+  Or
+
+sum CsUnOp:  // type 57
+  Neg
+  Not
+
+sum CsExpr:  // type 58
+  Number  // arg0 f64, arg1 Span
+  Str  // arg0 String, arg1 Span
+  Template  // arg0 Vec<TemplatePart>, arg1 Span
+  Bool  // arg0 bool, arg1 Span
+  None  // arg0 Span
+  List  // arg0 Vec<Expr>, arg1 Span
+  Some  // arg0 Box<Expr>, arg1 Span
+  Ident  // arg0 String, arg1 Span
+  Member  // arg0 Box<Expr>, arg1 String, arg2 Span
+  RecordUpdate  // base Box<Expr>, fields Vec<Expr>, span Span
+  Call  // arg0 String, arg1 Vec<Expr>, arg2 Span
+  NamedArg  // arg0 String, arg1 Box<Expr>, arg2 Span
+  Unary  // arg0 UnOp, arg1 Box<Expr>, arg2 Span
+  Binary  // arg0 BinOp, arg1 Box<Expr>, arg2 Box<Expr>, arg3 Span
+  Ternary  // arg0 Box<Expr>, arg1 Box<Expr>, arg2 Box<Expr>, arg3 Span
+  Match  // subject Box<Expr>, var String, some Box<Expr>, none Box<Expr>, span Span
+  ParseId  // entity String, carrier IdCarrier, expr Box<Expr>, span Span
+  EnumVariant  // enum_name String, variant String, args Vec<Expr>, span Span
+  EnumMatch  // subject Box<Expr>, outcome Option<Box<OutcomeSubject>>, arms Vec<EnumMatchArm>, span Span
+  Hole  // arg0 Span
+  OutcomeIs  // subject Box<Expr>, variant OutcomeVariant, span Span
+  Arrow  // params Vec<String>, body Box<Expr>, span Span
+  Let  // name String, value Box<Expr>, body Box<Expr>, span Span
+  Typed  // arg0 Box<Expr>, arg1 TypeExpr, arg2 Span
+
+sum CsTemplatePart:  // type 59
+  Text  // arg0 String
+  Expr  // arg0 Expr
+
+record CsCollectionSyntax:  // type 60
+  declarations: u32  // Vec<CollectionDecl>
+  writes: u32  // BTreeMap<Span, CollectionWrite>
+  reads: u32  // Vec<Span>
+
+sum CsCollectionForm:  // type 61
+  CompositeKey
+  ServedOrder
+  MappedField
+  AccountPartition
+
+sum CsSourceProfile:  // type 62
+  Shape
+  RemoteX3rs
+
+sum CsSourceWord:  // type 63
+  Bare  // arg0 String
+  Quoted  // arg0 String
+  Number  // arg0 String
+
+sum CsSourceForm:  // type 64
+  Paged
+
+record CsServedFrom:  // type 65
+  source: u32  // String
+  span: u32  // Span
+  arguments: u32  // Vec<Expr>
+
+record CsCollectionFieldPath:  // type 66
+  field: u32  // String
+  field_span: u32  // Span
+  pointer: u32  // String
+  pointer_span: u32  // Span
+
+record CsCollectionPartition:  // type 67
+  span: u32  // Span
+
+record CsCollectionDecl:  // type 68
+  name: u32  // String
+  shape: u32  // String
+  shape_span: u32  // Span
+  key: u32  // String
+  key_kw_span: u32  // Span
+  second_key: u32  // Option<(String, Span)>
+  order: u32  // String
+  descending: bool
+  order_served: bool
+  order_span: u32  // Span
+  span: u32  // Span
+  origin_span: u32  // Span
+  served: u32  // Option<ServedFrom>
+  partition: u32  // Option<CollectionPartition>
+  key_span: u32  // Span
+  field_paths: u32  // Vec<CollectionFieldPath>
+
+sum CsCollectionOp:  // type 69
+  Add
+  Put
+  Set
+  Remove
+
+record CsCollectionWrite:  // type 70
+  action: u32  // Span
+  target: u32  // String
+  target_span: u32  // Span
+  op: u32  // CollectionOp
+  op_span: u32  // Span
+  result: u32  // Option<(String, Span)>
+
+record CsPropertyDecl:  // type 71
+  span: u32  // Span
+  kind: u32  // PropertyKind
+  name: u32  // String
+  lines: u32  // Vec<PropertyLine>
+
+sum CsPropertyKind:  // type 72
+  Always
+  After  // arg0 String
+  Clock
+  NeverRefuses
+
+record CsPropertyLine:  // type 73
+  span: u32  // Span
+  form: u32  // PropertyForm
+
+sum CsPropertyForm:  // type 74
+  Hold  // name String, test PropertyTest
+  Expr  // arg0 Expr
+  OnlyWrites  // arg0 Vec<String>
+  Command  // name String, args Vec<PropertyValue>
+
+record CsRequiresClause:  // type 75
+  expr: u32  // Expr
+  span: u32  // Span
+
+sum CsPropertyValue:  // type 76
+  Number  // arg0 f64
+  String  // arg0 String
+  Bool  // arg0 bool
+  None
+  Some
+  EmptyList
+
+sum CsPropertyTest:  // type 77
+  Equal  // arg0 PropertyValue
+  Old
+  Add  // arg0 f64
+  Subtract  // arg0 f64
+  NotOld
+  In  // arg0 Vec<PropertyValue>
+  AtLeast  // arg0 f64
+  AtMost  // arg0 f64
+  Whole
+  Stays  // arg0 PropertyValue
+
+sum CsOutcomeVariant:  // type 78
+  Ok
+  Pending
+  Failed
+  Idle
+
+record CsOutcomeSubject:  // type 79
+  name: u32  // String
+  is_mutation: bool
+  gate: u32  // Option<Box<Expr>>
+
+sum CsMatchPattern:  // type 80
+  Variant  // qualifier Option<String>, variant String, bindings Vec<String>
+  StrLits  // arg0 Vec<String>
+  Wildcard
+
+record CsEnumMatchArm:  // type 81
+  pattern: u32  // MatchPattern
+  body: u32  // Expr
+  span: u32  // Span
+
+record CsViewMatchArm:  // type 82
+  pattern: u32  // MatchPattern
+  body: u32  // Vec<Node>
+  span: u32  // Span
+
+record CsStmtMatchArm:  // type 83
+  pattern: u32  // MatchPattern
+  body: u32  // Vec<Stmt>
+  span: u32  // Span
+
+record CsVNextSyntax:  // type 84
+  prop_defaults: u32  // BTreeMap<(String, String), Expr>
+  enum_vocabs: u32  // BTreeMap<String, EnumVocab>
+  refinements: u32  // Vec<ScalarRefinement>
+  fragments: u32  // BTreeMap<(String, String), FragmentDecl>
+  named_slots: u32  // BTreeMap<String, Vec<String>>
+  chrome: u32  // BTreeMap<String, ChromeDecl>
+  asserts: u32  // Vec<AssertDecl>
+  assert_scenarios: u32  // Vec<AssertScenarioDecl>
+  previews: u32  // Vec<PreviewDecl>
+  app: u32  // Option<AppDecl>
+  holes: u32  // Vec<Span>
+  api_aliases: u32  // BTreeMap<(String, String), String>
+  source_shapes: u32  // BTreeMap<String, TypeExpr>
+  data_decls: u32  // Vec<DataDecl>
+  route_static_pages: u32  // BTreeMap<String, Vec<String>>
+
+sum CsStaticDataFormat:  // type 85
+  Json
+  Text
+
+record CsLoadedDataFile:  // type 86
+  format: u32  // StaticDataFormat
+  display_path: u32  // String
+  text: u32  // Arc<str>
+
+record CsDataDecl:  // type 87
+  name: u32  // String
+  ty: u32  // TypeExpr
+  path: u32  // String
+  inline_expr: u32  // Option<Expr>
+  span: u32  // Span
+  path_span: u32  // Span
+  loaded: u32  // Option<LoadedDataFile>
+
+record CsEnumVocab:  // type 88
+  values: u32  // Vec<String>
+  default_: u32  // Option<String>
+  span: u32  // Span
+
+sum CsRefinementTarget:  // type 89
+  ShapeField  // shape String, field String
+  Prop  // component String, prop String
+  State  // component String, state String
+  FnParam  // func String, param String
+  FnRet  // func String
+  ActionParam  // component String, action String, param String
+  Data  // name String
+
+record CsScalarRefinement:  // type 90
+  target: u32  // RefinementTarget
+  kind: u32  // RefinementKind
+  span: u32  // Span
+
+sum CsRefinementKind:  // type 91
+  Range  // min f64, max f64
+  NonEmpty
+
+record CsFragmentDecl:  // type 92
+  name: u32  // String
+  params: u32  // Vec<Param>
+  body: u32  // Vec<Node>
+  span: u32  // Span
+
+record CsChromeDecl:  // type 93
+  title: u32  // Option<Expr>
+  tab_bar: u32  // Option<Expr>
+  bar: u32  // Option<Expr>
+  scroll_edge_primary: bool
+  span: u32  // Span
+
+record CsAssertDecl:  // type 94
+  lhs: u32  // Expr
+  rhs: u32  // Option<Expr>
+  span: u32  // Span
+
+sum CsAssertStep:  // type 95
+  Do  // action String, args Vec<Expr>, span Span
+  Expect  // lhs Expr, rhs Option<Expr>, span Span
+
+record CsAssertScenarioDecl:  // type 96
+  component: u32  // String
+  args: u32  // Vec<Attr>
+  steps: u32  // Vec<AssertStep>
+  span: u32  // Span
+
+record CsPreviewDecl:  // type 97
+  name: u32  // String
+  options: u32  // Vec<Attr>
+  provides: u32  // Vec<Binding>
+  body: u32  // Vec<Node>
+  span: u32  // Span
+
+record CsAppDecl:  // type 98
+  root: u32  // String
+  capabilities: u32  // Vec<AppCapability>
+  span: u32  // Span
+
+sum CsAppCapability:  // type 99
+  Http  // arg0 String, arg1 Span
+  Routes  // arg0 Span
+  Timers  // arg0 Span
+  Storage  // arg0 Span
+  Named  // arg0 String, arg1 Span
+
+sum CsRouteParamKindAst:  // type 100
+  Text
+  SafeUint
+  SafeInt
+  Bool
+  Enum  // arg0 String
+
+record CsRoutePathParamDecl:  // type 101
+  name: u32  // String
+  kind: u32  // RouteParamKindAst
+  span: u32  // Span
+
+record CsRouteQueryParamDecl:  // type 102
+  name: u32  // String
+  kind: u32  // RouteParamKindAst
+  default_value: u32  // Option<String>
+  identity: bool
+  span: u32  // Span
+
+record CsRouteRedirectDecl:  // type 103
+  from_pattern: u32  // String
+  typed_params: u32  // Vec<RoutePathParamDecl>
+  to_route: u32  // String
+  status: u32
+  span: u32  // Span
+
+record CsRouteGuardDecl:  // type 104
+  condition: u32  // Expr
+  redirect_to: u32  // String
+  span: u32  // Span
+
+record CsRoutesDecl:  // type 105
+  slot: u32  // String
+  fields: u32  // Vec<Attr>
+  rows: u32  // Vec<RouteDecl>
+  redirects: u32  // Vec<RouteRedirectDecl>
+  span: u32  // Span
+
+record CsRouteDecl:  // type 106
+  name: u32  // String
+  pattern: u32  // String
+  parent: u32  // Option<usize>
+  tab: bool
+  notfound: bool
+  split: bool
+  presentation: u32  // Option<String>
+  component: u32  // Option<String>
+  path_params: u32  // Vec<RoutePathParamDecl>
+  query_params: u32  // Vec<RouteQueryParamDecl>
+  guard: u32  // Option<RouteGuardDecl>
+  fields: u32  // Vec<Attr>
+  span: u32  // Span
+
+record CsColorProfileDecl:  // type 107
+  name: u32  // String
+  attrs: u32  // Vec<Attr>
+  span: u32  // Span
+
+record CsThemeDecl:  // type 108
+  entries: u32  // Vec<Attr>
+  span: u32  // Span
+
+record CsDesignSource:  // type 109
+  path: u32  // String
+  home: u32  // String
+  text: u32  // String
+  source_id: u32
+  bindable: bool
+  package: u32  // Option<String>
+  root: u32  // Option<String>
+
+sum CsSyntaxKind:  // type 110
+  Root
+  Block
+  BraceBlock
+  IndentBlock
+  ParenGroup
+  BracketGroup
+  BraceGroup
+  Line
+  SlashdashItem
+  ComponentDecl
+  StyleDecl
+  ApiDecl
+  AssertDecl
+  AssertScenario
+  PreviewDecl
+  AppDecl
+  DataDecl
+  FragmentDecl
+  QueryDecl
+  ChromeBlock
+  ElementNode
+  ParenArgs
+  Attr
+  StyleRow
+  StateBlock
+  PartBlock
+  MediaBlock
+  OptionalType
+  GenericArgs
+  UnitLiteral
+  TernaryExpr
+  HoleExpr
+  Whitespace
+  Newline
+  Comment
+  Slashdash
+  Ident
+  Number
+  Str
+  Template
+  HexColor
+  AtIdent
+  Punct
+  Error
+
+record CsCstToken:  // type 111
+  kind: u32  // SyntaxKind
+  text: u32  // String
+  start: u32  // usize
+  end: u32  // usize
+  line: u32
+  col: u32
+
+sum CsCstChild:  // type 112
+  Token  // arg0 CstToken
+  Node  // arg0 CstNode
+
+record CsCstNode:  // type 113
+  kind: u32  // SyntaxKind
+  address: u32  // String
+  children: u32  // Vec<CstChild>
+  start: u32  // usize
+  end: u32  // usize
+
+record CsEditGeometryReport:  // type 114
+  wrap_diff_lines: u32  // usize
+  silent_reparent_on_slip: bool
+  cst_roundtrip_exact: bool
+
+record CsExpanded:  // type 115
+  root: u32  // Component
+  thunks: u32  // Vec<Thunk>
+  owners: u32  // Vec<Owner>
+  instances: u32  // Vec<Instance>
+  body_instances: u32  // BTreeMap<String, Vec<Instance>>
+  state_instances: u32  // Vec<u32>
+  action_instances: u32  // Vec<u32>
+  curried_args: u32  // BTreeMap<String, (Expr, Owner)>
+  region_instances: u32  // BTreeMap<u32, u32>
+  owned: u32  // Vec<OwnedRow>
+  requests: u32  // BTreeMap<String, (Owner, u32)>
+  early: u32  // BTreeSet<usize>
+  unexpanded: u32  // BTreeSet<String>
+
+record CsOwnedRow:  // type 116
+  name: u32  // String
+  component: u32  // String
+  span: u32  // Span
+  shown: u32  // Option<Expr>
+
+record CsThunk:  // type 117
+  name: u32  // String
+  expr: u32  // Expr
+  owner_: u32  // Owner
+  instance: u32
+  span: u32  // Span
+
+sum CsOwner:  // type 118
+  Root
+  Instance
+  Arm  // tag u32, arm u8
+
+record CsInstance:  // type 119
+  component: u32  // String
+  parent: u32  // Option<u32>
+  span: u32  // Option<Span>
+
+record CsCtx:  // type 120
+  clock_readers: u32  // OnceCell<BTreeSet<Reader>>
+  file: u32  // &File
+  component_index: u32  // HashMap<&str, usize>
+  resolved_derives_cache: u32  // HashMap<&str, Rc<Vec<(&Binding, Expr)>>>
+  records: u32  // &BTreeSet<String>
+  discarded_slots: u32  // &BTreeSet<String>
+  counter: u32  // &u32
+  depth: u32
+  path: u32  // Vec<String>
+  site_depth: u32  // usize
+  provides: u32  // Vec<(String, Expr)>
+  fill: u32  // Option<Rc<Fill>>
+  arms: u32  // Vec<Owner>
+  gates: u32  // Vec<Option<Expr>>
+  binders: u32  // Vec<String>
+  tabs: bool
+  next_tag: u32
+  region_instances: u32  // BTreeMap<u32, u32>
+  extra_states: u32  // Vec<(Binding, Owner, u32)>
+  thunks: u32  // Vec<Thunk>
+  extra_actions: u32  // Vec<(Action, u32)>
+  curried_args: u32  // BTreeMap<String, (Expr, Owner)>
+  extra_resources: u32  // Vec<ResourceDecl>
+  extra_mutations: u32  // Vec<MutationDecl>
+  owned: u32  // Vec<OwnedRow>
+  requests: u32  // BTreeMap<String, (Owner, u32)>
+  route_entry: u32  // Option<RouteVisit>
+  instance: u32
+  capture_callers: bool
+  typed_props: bool
+  compiled: u32  // Option<&BTreeSet<String>>
+  compiled_sites: u32  // Option<&BTreeSet<(String, Span)>>
+  instances: u32  // Vec<Instance>
+  errors: u32  // Vec<SyntaxError>
+
+record CsRouteVisit:  // type 121
+  route: u32  // String
+  entry: u32  // String
+  parent_instance: u32
+  depth: u32  // usize
+
+record CsFill:  // type 122
+  nodes: u32  // Vec<Node>
+  named: u32  // BTreeMap<String, Vec<Node>>
+  subst: u32  // BTreeMap<String, Expr>
+  value_only: u32  // BTreeSet<String>
+  provider_depth: u32  // usize
+  outer: u32  // Option<Rc<Fill>>
+  instance: u32
+  path: u32  // Vec<String>
+
+sum CsAttrValue:  // type 123
+  ClassChoice  // arg0 &Expr, arg1 &Expr, arg2 &Expr, arg3 Span
+  AttributeCall  // arg0 &str, arg1 &[Expr], arg2 Span
+  Syntax
+  Value  // arg0 &Expr
+
+record CsAmbiguous:  // type 124
+  span: u32  // Span
+  name: u32  // String
+  what: u32  // &str
+  owner_: u32  // String
+  declared: u32  // Span
+
+record CsCallee:  // type 125
+  action: u32  // &Action
+  start: u32  // Option<usize>
+
+sum CsReplacement:  // type 126
+  Name  // arg0 &str
+  Expr  // arg0 &Expr
+
+record CsSubst:  // type 127
+  map: u32  // &BTreeMap<String, T>
+  free: u32  // OnceCell<BTreeSet<String>>
+  binders: u32  // Vec<(String, Option<String>)>
+  calls: bool
+  value_only: u32  // &BTreeSet<String>
+  records: u32  // &BTreeSet<String>
+  callee: u32  // Option<&BTreeMap<String, T>>
+  resources: u32  // Option<&BTreeMap<String, String>>
+
+record CsPrepared:  // type 128
+  view: u32  // Cow<[Node]>
+  subst: u32  // BTreeMap<String, Expr>
+  resources: u32  // BTreeMap<String, String>
+  value_only: u32  // BTreeSet<String>
+  fill: u32  // Option<Rc<Fill>>
+  instance: u32
+  provides: u32  // Vec<(String, Expr)>
+
+sum CsReader:  // type 129
+  Call  // arg0 &str
+  Derive  // arg0 &str
+
+sum CsRawKind:  // type 130
+  Bom
+  Whitespace
+  Newline
+  Comment
+  Slashdash
+  Ident
+  Number
+  UnitNumber
+  Str
+  Template
+  HexColor
+  Punct
+  Error
+
+sum CsTokenKind:  // type 131
+  Ident  // arg0 String
+  Number  // arg0 f64
+  Unit  // arg0 f64, arg1 &str
+  Str  // arg0 String
+  Template  // arg0 String
+  Punct  // arg0 &str
+  Newline
+  Indent
+  Dedent
+  Eof
+
+record CsMembersLine:  // type 132
+  path: u32  // String
+  at: u32  // Splice
+  span: u32  // Span
+
+record CsSplice:  // type 133
+  states: u32  // usize
+  persist: u32  // usize
+  derives: u32  // usize
+  resources: u32  // usize
+  mutations: u32  // usize
+  actions: u32  // usize
+  tasks: u32  // usize
+  sequences: u32  // usize
+
+record CsMembers:  // type 134
+  lines: u32  // Vec<MembersLine>
+  props: u32  // Vec<String>
+  outer: u32  // Vec<(String, bool)>
+
+record CsDeferred:  // type 135
+  name: u32  // String
+  if_action: bool
+  in_block: bool
+  error: u32  // SyntaxError
+
+sum CsMidiStep:  // type 136
+  Prefer  // state Option<String>, inputs Option<Vec<String>>, outputs Option<Vec<String>>
+  Tap  // input String, data Vec<u8>
+  TapClock  // input String, bpm f64, ms f64
+  Expect  // output String, data Vec<u8>, at Option<f64>, present bool
+
+record CsEdit:  // type 137
+  start: u32  // Span
+  end: u32  // Span
+  text: u32  // String
+
+sum CsModuleKind:  // type 138
+  Source
+  Send
+  Event
+
+record CsModuleDecl:  // type 139
+  name: u32  // String
+  declared: u32  // String
+  package: u32  // String
+  extension: u32  // String
+  kind: u32  // ModuleKind
+  options: u32  // Vec<Field>
+  words: u32  // Vec<PlatformWords>
+  answers: u32  // Option<TypeExpr>
+  args: u32  // Vec<TypeExpr>
+  raised: u32  // String
+  hold: u32
+  budget: u32
+  handler: u32  // Option<String>
+  live: bool
+  request: u32  // String
+  sync: u32  // Option<String>
+  data_only: bool
+  imported: bool
+  view_only: bool
+  substitute: u32  // String
+  span: u32  // Span
+
+record CsPlatformWords:  // type 140
+  platform: u32  // String
+  package: u32  // String
+  words: u32  // Vec<Field>
+
+record CsParams:  // type 141
+  identity: u32  // Option<String>
+  package: u32  // Option<String>
+  root: u32  // Option<String>
+  list: u32  // Vec<ComponentParam>
+
+record CsComponentParam:  // type 142
+  name: u32  // String
+  kind: u32  // String
+  default_: u32  // String
+  default_span: u32  // Span
+  attrs: u32  // Vec<ParamAttr>
+  span: u32  // Span
+
+record CsParamAttr:  // type 143
+  name: u32  // String
+  value: u32  // ParamValue
+  span: u32  // Span
+
+sum CsParamValue:  // type 144
+  Str  // arg0 String
+  Number  // arg0 f64
+
+record CsSyntaxError:  // type 145
+  id: u32  // &str
+  message: u32  // String
+  span: u32  // Span
+
+record CsPartial:  // type 146
+  file: u32  // Option<Box<File>>
+  errors: u32  // Vec<SyntaxError>
+  hidden: u32  // Vec<Hidden>
+
+record CsParser:  // type 147
+  source: u32  // &str
+  lines: u32  // Vec<&str>
+  tokens: u32  // Vec<Token>
+  pos: u32  // usize
+  names: u32  // NameSpans
+  margin_ranges: u32  // Vec<(Span, Span, Span)>
+  expression_ranges: u32  // Vec<(Span, Span)>
+  depth: u32
+  type_depth: u32  // usize
+  stmt_depth: u32  // usize
+  view_depth: u32  // usize
+  last: u32  // usize
+  free: u32  // Vec<(String, SyntaxError, Vec<Edit>, bool)>
+  retired: u32  // Vec<SyntaxError>
+  edits: u32  // Vec<Edit>
+  canonical_option_edits: u32  // Option<Vec<Edit>>
+  methods: u32  // Vec<(String, Span, bool)>
+  in_block: bool
+  recover: bool
+  recovered: u32  // Vec<SyntaxError>
+  hidden: u32  // Vec<Hidden>
+  first_refused: bool
+  opt_seq: u32
+  cst: u32  // Option<CstSink>
+  stop_before_strict_eq: bool
+
+record CsCstMark:  // type 148
+  arg0: u32
+
+record CsCstEvent:  // type 149
+  start_raw: u32
+  end_raw: u32
+  kind: u32  // SyntaxKind
+  seq: u32
+
+record CsCstSink:  // type 150
+  events: u32  // Vec<CstEvent>
+  seq: u32
+
+sum CsKind:  // type 151
+  Component
+  Call
+  Style
+  Decoration
+  Atom
+  Keyframes
+  Timeline
+
+record CsElsewhere:  // type 152
+  file: u32  // String
+  unit: u32  // usize
+  declared: u32  // String
+  declaring: u32  // Vec<usize>
+
+record CsMissing:  // type 153
+  kind: u32  // Kind
+  name: u32  // String
+  span: u32  // Span
+
+record CsScope:  // type 154
+  names: u32  // HashMap<(Kind, String), String>
+  unit: u32  // usize
+  elsewhere: u32  // Arc<HashMap<(Kind, String), Elsewhere>>
+  missing: u32  // RefCell<Vec<Missing>>
+  refused: u32  // RefCell<Vec<SyntaxError>>
+  roster: u32  // Option<predicate ID>
+  builtin_types: u32  // Arc<HashSet<String>>
+  shapes: u32  // Arc<HashSet<String>>
+  foreign_shapes: u32  // Arc<HashMap<String, Vec<(usize, String)>>>
+  modules: u32  // Arc<HashSet<String>>
+  data_bindings: u32  // Arc<HashSet<String>>
+
+record CsFileRefSummary:  // type 155
+  bound: u32  // HashSet<String>
+  members_bound: u32  // HashSet<String>
+  called: u32  // HashSet<String>
+  sources: u32  // HashSet<String>
+
+record CsSequence:  // type 156
+  name: u32  // String
+  gate: u32  // Option<Expr>
+  key: u32  // Option<Expr>
+  tracks: u32  // Expr
+  options: u32  // Vec<(String, Expr, Span)>
+  ended: u32  // Option<(String, Span)>
+  span: u32  // Span
+
+sum CsTapForm:  // type 157
+  Press
+  Hover
+  Dblclick
+  Contextmenu
+  Into  // arg0 String
+  History  // arg0 i32
+  Pinch  // scale f64, at Option<(f64, f64)>
+  Wheel  // dx f64, dy f64
+  MediaSession  // action String, seconds Option<f64>
+
+sum CsStateComparison:  // type 158
+  Equal
+  AtLeast
+  AtMost
+  In
+
+sum CsFetchFailure:  // type 159
+  Timeout
+  Refused
+  Status
+  Decode
+
+sum CsCallFailure:  // type 160
+  UnknownSource
+  BadArguments
+  Unavailable
+
+record CsTestDecl:  // type 161
+  name: u32  // String
+  hosts: u32  // Vec<String>
+  steps: u32  // Vec<Step>
+  span: u32  // Span
+
+sum CsLayoutOperand:  // type 162
+  Points  // arg0 f64
+  BoxMeasure  // target String, dimension String, offset Option<f64>
+
+sum CsStep:  // type 163
+  Tap  // target String, form TapForm, modifiers String, span Span
+  Drag  // target String, dx f64, dy f64, to Option<(String, Option<(f64, f64)>)>, from Option<(f64, f64)>, mouse bool, into Option<String>, press Option<f64>, over Option<f64>, hold Option<f64>, during Vec<String>, span Span
+  Size  // width f64, height f64, span Span
+  Epoch  // value String, span Span
+  TimeZone  // zone String, span Span
+  At  // location String, span Span
+  Locale  // tag String, span Span
+  Prefer  // name String, value String, span Span
+  BeforeData  // span Span
+  AnswerFetch  // prefix String, method Option<String>, status u16, headers Vec<(String, String)>, body String, span Span
+  FailFetch  // prefix String, kind Option<FetchFailure>, times Option<u32>, span Span
+  FailCall  // source String, kind CallFailure, times u32, span Span
+  PassFetch  // prefix String, span Span
+  Request  // method String, path String, body Option<String>, persona Option<String>, status Option<u16>, span Span
+  Fresh  // seed Option<String>, span Span
+  Seed  // seed f64, span Span
+  Type  // target String, text String, append bool, span Span
+  Key  // target String, key String, phase Option<String>, duration Option<f64>, span Span
+  Pick  // target String, paths Vec<String>, span Span
+  Authorize  // cancel bool, span Span
+  Clipboard  // target String, edit String, text String, span Span
+  Clock  // arg String, span Span
+  Rotate  // orientation String, span Span
+  Fold  // degrees f64, span Span
+  AwaitKeyboard  // overlap bool, span Span
+  Resize  // width f64, height f64, span Span
+  Screenshot  // path String, span Span
+  ExpectRefusal  // target String, span Span
+  ExpectTree  // target String, present bool, span Span
+  ExpectDisabled  // target String, disabled bool, span Span
+  ExpectFocused  // target String, span Span
+  ExpectLayout  // target String, dimension String, comparison StateComparison, value LayoutOperand, tolerance Option<f64>, span Span
+  ExpectText  // target String, value String, span Span
+  Reload  // span Span
+  Close  // span Span
+  Back  // span Span
+  ExpectState  // name String, comparison StateComparison, value Expr, span Span
+  ExpectMediaSession  // field String, value Option<String>, span Span
+  ExpectMediaSessionAction  // action String, present bool, span Span
+  ExpectSound  // src String, present bool, at Option<f64>, gain Option<f64>, ends Option<f64>, playback_rate Option<f64>, pan Option<f64>, by Option<String>, span Span
+  ExpectWakelock  // held bool, span Span
+  Midi  // step MidiStep, span Span
+  Perf  // steps Vec<Step>, span Span
+  ExpectPerf  // subject String, target String, at_most bool, value u32, span Span
+  ExpectRequest  // method String, url String, body Option<String>, span Span
+  ExpectNoRequests  // span Span
+  ExpectNoFailures  // span Span
+
+sum CsConsequence:  // type 164
+  Reads
+  Writes
+  Destroys
+
+record CsTool:  // type 165
+  name: u32  // String
+  consequence: u32  // Consequence
+  additive: bool
+  idempotent: bool
+  closed: bool
+  description: u32  // String
+  action: u32  // (String, Span)
+  returns: u32  // Option<Expr>
+  fails: u32  // Option<Expr>
+  available: u32  // Option<Expr>
+  span: u32  // Span
+
+record CsBinds:  // type 166
+  names: u32  // &[String]
+  index: u32  // Option<&String>
+
+sum CsScopedChildLists:  // type 167
+  Fixed  // items [(&[Node], Binds) x 2], front u8, back u8
+  Arms  // arg0 Iter<ViewMatchArm>
+
+sum CsScopedChildListsMut:  // type 168
+  Fixed  // first Option<(&[Node], Binds)>, second Option<(&[Node], Binds)>
+  Arms  // arg0 IterMut<ViewMatchArm>
+
+record CsChildLists:  // type 169
+  arg0: u32  // ScopedChildLists
+
+record CsChildListsMut:  // type 170
+  arg0: u32  // ScopedChildListsMut
+
+record CsWalk:  // type 171
+  stack: u32  // Vec<Iter<Node>>

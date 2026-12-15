@@ -4,7 +4,7 @@ source /Users/ccheever/k-port/lanes/game-data/lane-env.sh
 cd "$LANE_ROOT/laser/examples/exact3/game/data"
 for target in native64 wasm32; do
   "$LASER" verify "$S/gd.lsrk" --target="$target" --lean --json > "$S/$target.json"
-  python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); print(sys.argv[1],d["lean_approved_sites"],"approved of",d["lean_total_sites"])' "$S/$target.json"
+  python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); print(sys.argv[1],d["lean_approved_sites"],"approved of",d["lean_total_sites"]); assert d["lean_certify_ok"]' "$S/$target.json"
 done
 "$LASER" build "$S/suite.lsrk" --target=wasm32 --lean --release --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o "$S/suite.wasm"
 node oracle/wasm.mjs | tee "$S/wasm.log"

@@ -27,14 +27,9 @@ impl SpawnTarget {
         })
     }
     pub fn admits(&self, program: &str) -> bool {
-        let text = match self {
+        let s = match self {
             Self::Name(n) => format!("path:{n}"),
-            Self::Path(p) => p.to_string(),
-        };
-        let s = if text.starts_with('"') {
-            serde_json::from_str(&text).unwrap()
-        } else {
-            text
+            Self::Path(p) => crate::views::raw(p),
         };
         gr_admits(
             s.as_bytes(),

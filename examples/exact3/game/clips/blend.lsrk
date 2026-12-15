@@ -1,0 +1,20 @@
+@export_abi
+pub fn gcx_winner(a, b, c: f32) -> u32:
+	if b>a:
+		if c>b: return 2
+		return 1
+	if c>a: return 2
+	return 0
+
+// The Step comparison precedes conversion because adjacent counts above
+// 2^24 can round to the same f32.
+@export_abi
+pub fn gcx_fade_weight(elapsed, ticks, curve: u32, phase: f32) -> f32:
+	let one: f32=1.0
+	if elapsed>=ticks: return one
+	if curve==4: return 0.0
+	let a=f64_to_f32(u32_to_f64(elapsed))
+	let b=f64_to_f32(u32_to_f64(ticks))
+	let t=(a+phase)/b
+	if not (t<one): return one
+	return gm_exact_track_ease(curve:, t:)
