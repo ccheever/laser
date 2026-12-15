@@ -59,7 +59,8 @@ freestanding wasm checks. Cargo always uses its locked offline cache.
 
 | Command | Work |
 |---|---|
-| `./check.sh` | Verify, rebuild both targets, harvest and compare Rust vectors, run generation, replay, mutations, linked tests, stock controls, individual bypass checks and the negative link test. Write evidence.json and exit nonzero for failing suites. |
+| `./check.sh` | Verify, rebuild both targets, harvest and compare Rust vectors, run generation, replay, mutations, linked tests, stock controls, individual bypass checks and the negative link test. Write evidence.json and fail on any regression against live stock controls. |
+| `./check.sh strict` | Run the whole check and additionally require clean linked suites for rung 3. |
 | `./check.sh build` | Check shared imports, verify and build standalone K with no Exact3 source. Link generated bindings and exercise wasm shifts. |
 | `./check.sh replay` | Run committed vectors and private tests on native O3, ASan/UBSan and Pilot. |
 | `./check.sh repro` | Replay the complete signed-zero example and range vectors on three builds. |
@@ -67,6 +68,13 @@ freestanding wasm checks. Cargo always uses its locked offline cache.
 | `./check.sh focus NAME` | Replay tests that call the chosen implementation, including transitive callers. |
 | `./check.sh local` | Build and run the native range sweep, committed replay and wasm suite. Leave integration evidence untouched. |
 | `./check.sh bench` | Alternate optimized Rust and K on a Contract opacity replacement. Record nine raw pairs and combined peak RSS in baseline.json. |
+
+The default check requires a clean scoped run. It compares failing web
+cases with exact reruns in a fresh stock Rust mirror, and failing routes
+with a full stock run. A difference in target, name, panic location or
+diagnostic fails the comparison. See [the audit response](AUDIT-RESPONSE.md)
+for the exit policy and its negative tests. The raw suite exits and the
+separate strict verdict remain in evidence.json.
 
 To run an individual kmutate command from evidence.json, first export
 `WEB_TYPES="$PWD/../types.lsrk"` in this directory. The copy needs this
@@ -80,7 +88,7 @@ mirrors keep the original Rust tests intact and permit a separate private
 capture module. The runner blocks network access, including loopback.
 
 Handwritten scaffolding comprises 1,067 Rust adapter lines and 9 lines for
-the rustc wrapper, 507 Rust oracle lines, 904 Python driver lines, 50
-JavaScript lines and 733 K test lines plus a six-line
+the rustc wrapper, 507 Rust oracle lines, 1,028 Python driver lines, 50
+JavaScript lines and 788 K test lines plus a six-line
 reproducer. Generated bindings and replay
 functions live only in scratch. The thin-shell launcher is separate.
