@@ -192,3 +192,10 @@ pub fn g2_assembly(cutout: bool, depth: u32) -> u32:
 pub fn g2_patch(op: u32, src: Slice[u8], edit dst: Slice[u8]) -> u32:
 	facets fuel
 	return g2_patch_from(op:, offset: 0, src:, edit dst:)
+
+// A callback consumes the current string and returns its replacement.
+// Only the outstanding request can advance the plan.
+@export_abi
+pub fn g2_shader_next(plan, completed: u32) -> u32:
+	if plan==0 or (plan&255)!=completed: return 0xffffffff
+	return plan>>8
