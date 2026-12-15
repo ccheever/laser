@@ -141,6 +141,31 @@ AtPrepared with the archive and link steps in order. Keep acquired
 host and input locks separate. Record real provider completions for
 isolated tests until the corresponding exports are available.
 
+## Core archive handoff
+
+Core can test the product suffixes, archive admission, no-std selection,
+ordered Cargo arguments and artifact selection independently. The recipe
+takes a directory, AtCoreArchivePlan and an optional generated links path.
+A present empty path differs from absence. Preserve the source order of
+all arguments and configuration flags. The core job owns the argument
+spans and any generated links file through command completion.
+
+For an AtSelected input, packages lends AtPackages and its calls bit.
+Request at_packages_local_views and at_packages_can_reuse from that
+owner as needed, following packages/README.md. The selection owner lends
+the ordered registry and control decisions. Core owns the choice of
+archive options, including the separate stress-lab bit.
+
+For a build, pass the workspace root, build directory and ordered
+argument spans to catalogue for device Cargo setup. On success retain
+the returned command handle and adjusted arguments until the result
+has been read. Core supplies the optional Mac store and deployment
+overrides. Catalogue executes the request once and returns the full
+Cargo message bytes or the failure. Core keeps the first static library
+from each matching compiler artifact and returns the last such match.
+The command owner releases the handle on every terminal path. A recorded
+command reply exercises artifact selection only.
+
 ## State and publication
 
 | K owner | State, publication and release |

@@ -128,6 +128,21 @@ AtResidentInputs to prebuilt. The handle retains the observed Cargo
 configuration and the lock through verification or cancellation. See
 the prebuilt handoff in PLAN.md.
 
+For core archive builds return the configured command and adjusted
+arguments, then the raw Cargo output or error. Core selects the archive.
+
+## core
+
+Ready on the AtCoreArchivePlan handoff in PLAN.md. Recipe, admission,
+product suffix, no-std and artifact tests need no device or live package
+resolver. Keep compiler-artifact order and the optional link path intact.
+
+## packages
+
+Core uses the AtPackages calls bit and the at_packages_local_views
+and at_packages_can_reuse answers already named in packages/README.md.
+No new shared type is needed.
+
 ## prebuilt
 
 Ready for the independent registry, recipe, Swift flags, commit checks
