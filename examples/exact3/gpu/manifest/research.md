@@ -196,3 +196,16 @@ guard was also exercised outside the gate with a read-only anonymous
 mapping on Linux. A raw decode with slice lengths 4,294,967,295 and
 4,294,967,296 returned `manifest input exceeds portable slice limit`
 without touching the pages. This tests refusal only.
+
+## Post-audit results on Linux x86-64
+
+[observed] The final check at compiler dc92ac9b passed rungs 1 through
+3. Lean approved 761 of 1,281 sites on each target and left 520 runtime
+checks. Wasm occupied 98,349 bytes here. Native, forced ASan/UBSan and
+Wasm matched all 1,780 vectors. The 332 three-arm tests cover 1,779
+whole frames, 123 checkpoints for the remaining FIPS call and private
+checks. The Pilot driver passed the million-byte input in one call.
+All 105 mutations were refused. The integrated overlay passed 23 manifest
+tests including the 691 corruptions, 11 bake unit tests and 5 bake
+integration tests. These are Linux measurements. macOS arm64 remains
+unverified locally. See AUDIT-RESPONSE.md for ownership and test details.
