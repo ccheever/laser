@@ -603,3 +603,14 @@ including the reported tick positions, velocities, refusals and clamps.
 The initial repository check timed out in ref-check at 60 seconds.
 The four constituent checks passed separately and the combined retry
 passed in 16.31 seconds with 22 caps tests and 310 LLP documents.
+
+## Update 6 baseline before changing the solver
+
+On 335a4d4504eec71fe52b2eec6c4cfcbad0c7b039 I rebuilt both Lean targets,
+ran the stock, adapted, differential, isolated and benchmark stages and
+regenerated the report. All 2,415 vectors matched on the three arms and
+wasm. The native matrix matched on 51,350 inputs. The trace reached 249
+cases. All 16 comparisons agreed on assertions and case outcomes including
+the shared failures. The saved-world failure still prevents rung 3.
+The baseline evidence records the previous compiler for each of the
+20 unchanged mutation samples. The next run replaces only edited samples.
