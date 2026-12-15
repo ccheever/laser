@@ -13,9 +13,14 @@ impl ReplyWriter {
         let limit = self.limit_bytes;
         let refused =
             || ReplyDecodeErr::Fault(RuntimeFault::MemoryLimitExceeded { limit_bytes: limit });
+        // Even the shortest encoding of a slice this large exceeds MAX_COUNT.
+        // Reject it before the generated u32 ABI length conversion.
+        if u32::try_from(bytes.len()).is_err() {
+            return Err(refused());
+        }
         let size =
             crate::k::ibx_reservation(bytes, wide, limit.saturating_sub(self.out.len()) as u64)
-                .map_err(|_| refused())? as usize;
+                .expect("K reservation trap") as usize;
         if size == 0 {
             return Err(refused());
         }
@@ -28,7 +33,11 @@ impl ReplyWriter {
                 self.out.truncate(mark + n as usize);
                 Ok(())
             }
-            _ => {
+            Err(error) => {
+                self.out.truncate(mark);
+                panic!("K string trap: {error:?}");
+            }
+            Ok(_) => {
                 self.out.truncate(mark);
                 Err(refused())
             }

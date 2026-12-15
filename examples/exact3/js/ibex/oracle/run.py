@@ -26,6 +26,7 @@ report = dict(rust_pin=os.environ["EXACT3_PIN"],
               base=deps.base_snapshot(),
               compiler_pin=os.environ["K_PIN"],
               compiler_sha256=hashlib.sha256(Path(shutil.which(laser)).read_bytes()).hexdigest(),
+              wasm_linker=subprocess.check_output(["wasm-ld","--version"],text=True).strip(),
               host=platform.platform(), scope="Only the K paths named in coverage.csv")
 phase = report["rung1"] = dict(commands=[])
 cargo = ["cargo", "test", "--offline", "--locked", "-p", "exact-js-ibex"]
@@ -147,7 +148,7 @@ def strings(body):
     helper = Path("oracle/replay.lsrk").read_text()
     small = helper + ''.join(inputs[:12]+inputs[74:81]+inputs[83:85])
     mutations = [(a,b,small) for a,b in [
-        ("return 0xfffd","return 0xfffc"),("dst[start]=2","dst[start]=3"),
+        ("0xff80ff80ff80ff80","0xff00ff00ff00ff00"),("return 0xfffd","return 0xfffc"),("dst[start]=2","dst[start]=3"),
         ("as_u64(size)>left","as_u64(size)>=left"),("bound-=16","bound-=15"),("if not wide: return as_u32(raw[i])",
           "if not wide: return as_u32(raw[i])&127")]]
     if not subset: replay("text", body, helper+''.join(inputs), mutations)
@@ -178,7 +179,10 @@ def generated():
     assert all(sum(item.values())>=1_000_000 for item in compared.values())
     granted, denied = map(int, re.search(r"IBX_ORIGIN_GRANTS (\d+) (\d+)",log).groups())
     assert granted+denied==sum(compared["origin"].values())
-    phase["differential"]=dict(tests=totals(log)[0],comparisons=compared,
+    blocks = re.search(r"IBX_BLOCKS (\d+) (\d+)",log)
+    matched, short = map(int, blocks.groups())
+    assert matched == 2*short and short > 0
+    phase["differential"]=dict(utf16_blocks=dict(success=matched, refused=short),tests=totals(log)[0],comparisons=compared,
         grant_decisions=dict(granted=granted,denied=denied),
         header_refusals_before_k=int(re.search(r"IBX_HEADER_REFUSALS (\d+)",log)[1]),
         generator_sha256=sha(Path("oracle/generated.rs").read_bytes()),
@@ -213,12 +217,17 @@ def integration():
     supplemental=["intl","capsec_carriers"]
     prepare.extra_harvest(supplemental)
     prepare.local_trace(adapted=True)
+    observe.challenge(abi)
     os.environ['IBX_LOCAL_TRACE']=str(work/'local.adapted')
     (work/'local.adapted').unlink(missing_ok=True)
     for name in supplemental:
         os.environ['IBX_'+name.upper()]=str(work/(name+"_adapted.txt"))
         Path(os.environ['IBX_'+name.upper()]).unlink(missing_ok=True)
-    log=run(*cargo,"--all-features","--lib","harvest","--","--test-threads=1",cwd=overlay)
+    log=run(*cargo,"--all-features","--lib","harvest","--","--nocapture","--test-threads=1",cwd=overlay)
+    (work/"supplemental.log").write_text(log)
+    published,discarded,traps=map(int,re.search(r"IBX_PUBLICATION (\d+) (\d+) (\d+)",log).groups())
+    assert published and discarded and traps
+    phase["publication"]=dict(matched=published,discarded_rejected=discarded,traps_exposed=traps)
     for name in supplemental:
         assert (work/(name+"_adapted.txt")).read_bytes()==Path("oracle",name+"_cases.txt").read_bytes(),name
     assert (work/'local.stock').read_bytes()==(work/'local.adapted').read_bytes()
