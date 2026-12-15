@@ -1,4 +1,4 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 engine/core-engine/src/canonical.rs,120,src,untouched,0,,Interface only
-engine/core-engine/src/development/mod.rs,1266,src,untouched,0,,Interface only
+engine/core-engine/src/development/mod.rs,1266,src,partial,1,place.lsrk,Display only. Standalone replay of unchanged Rust fmt
 engine/core-engine/src/development/tests.rs,162,test,untouched,0,,Three cases

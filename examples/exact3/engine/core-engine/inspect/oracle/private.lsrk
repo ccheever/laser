@@ -1,0 +1,8 @@
+@export_abi
+pub fn test_ce_inspect_place_refusal() -> bool:
+	var dst: FixedArray[u8,4]=fixed_new()
+	dst[0]=77
+	if ce_place_fmt(file:b"x",line:0,col:0,edit dst:dst.as_mut_slice())!=-1: return false
+	if ce_place_fmt(file:b"12345",line:0,col:0,edit dst:dst.as_mut_slice())!=-1: return false
+	if ce_place_fmt(file:b"\xff",line:1,col:1,edit dst:dst.as_mut_slice())!=-2: return false
+	return dst[0]==77
