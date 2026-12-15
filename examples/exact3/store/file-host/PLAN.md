@@ -20,7 +20,10 @@ fixture with no test functions still needs its calling cases exercised.
 
 ## Composition
 
-On dc92ac9b, stage types.lsrk unchanged beside each native root and use
+On dc92ac9b, all 36 records and all 273 fields passed native import
+tests on three arms. Two modules importing the same FhRequest also
+passed a scalar call across the module boundary. Keep the declarations
+separate. Stage types.lsrk unchanged beside each native root and use
 `from "types.lsrk" import FhRequest, FhService` with the needed names.
 Scalar and slice calls can remain separate. Only flat public fixed-width
 integer declarations cross the boundary. Join record arguments and returns,

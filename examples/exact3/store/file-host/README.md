@@ -55,16 +55,16 @@ The powercut and probe binaries expose no library items.
 
 ## Implemented scope
 
-Group A owns request measurement, admission, the tear unit and worker
+The core pacing slice owns request measurement, admission, the tear unit and worker
 service in K. It uses the API and web constants from the vendored sources.
 The Rust adapter passes key and value lengths in windows, translates
 status codes and projects K state onto fields that callers still access.
 Only Rust constants come from a build-time query. All methods and the
 service initializer call K at run time. These operations require no heap
 or host effect. The store, handle orchestration, disk and platform code
-outside group A still run in Rust. The crate targets Unix.
+outside pacing still run in Rust. The crate targets Unix.
 
-The 309 lines of group A K use the frozen 349-line shared schema.
+The 309 lines of pacing K use the frozen 349-line shared schema.
 Scaffolding counts exclude fixtures, manifests, bindings and vendored code.
 
 | Scaffolding | Lines |
@@ -75,6 +75,18 @@ Scaffolding counts exclude fixtures, manifests, bindings and vendored code.
 | Python capture, replay, integration, measurement and runner | 370 |
 | Darwin compiler driver | 8 |
 | Shell entry point | 15 |
+
+## Joined check
+
+[GROUPS.tsv](GROUPS.tsv) is the launch order. Core includes the former A
+and B groups. Start each subsequent group on the shared types and loans
+in PLAN.md. Run checks in the group directory and commit that group's
+own coverage. Read [LEAD-NOTES.md](LEAD-NOTES.md) for merge decisions.
+The root check validates all paths, compiles the shared schema import
+probe, verifies and builds the joined production source, then runs the
+available group scripts in dependency order. Other writers' checks run
+in isolated copies in scratch. Group failures and the joined build are
+recorded separately. Missing groups stay pending.
 
 ## Running
 
@@ -97,5 +109,4 @@ toolchain. On macOS it also uses xcrun and llvm-ar.
 
 Each run uses a disposable store workspace with a projected lockfile.
 The source tree stays unchanged. The observer, answer oracle and
-integration adapter use separate copies. The evidence covers group A
-only. See [research.md](research.md) for limitations and failed trials.
+integration adapter use separate copies. The pacing adapter bypasses debt.rs and pool.rs. See [research.md](research.md) for limitations and failed trials.
