@@ -148,7 +148,11 @@ impl PlayerInput<'_> {
     pub fn pressed_within(&self, action: &str, ticks: u32) -> bool {
         let ps = &self.input.pending.presses;
         #[cfg(debug_assertions)]
-        let ps = self.input.volatile.as_ref().unwrap_or(ps);
+        let ps = if k::gc_events_press_index(self.input.volatile.is_some()).unwrap() == 1 {
+            self.input.volatile.as_ref().unwrap()
+        } else {
+            ps
+        };
         match k::gc_player_input_pressed_within(
             &encode(ps),
             &edges(&self.input.consumed.borrow()),

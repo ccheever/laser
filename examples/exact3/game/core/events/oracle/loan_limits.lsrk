@@ -30,3 +30,11 @@ pub fn test_gc_events_loan_move_changes() -> bool:
 	if bad.status!=11 or bad.length!=0: return false
 	let removed=gc_events_edit_moves(src:, event: b"", index: 0, insert: false, slots: false, edit dst: dst.as_mut_slice())
 	return removed.status==0 and gc_events_test_bytes(got: dst.as_slice(), want: empty, n: removed.length)
+
+pub fn test_gc_events_loan_resume() -> bool:
+	let a=gc_events_resume()
+	if a.used!=0 or a.visits!=0 or a.tick!=0 or a.fold or a.fault!=0 or a.args!=0: return false
+	let b=gc_events_pending_rows(count: 4294967295, forget: false)
+	let c=gc_events_pending_rows(count: 4294967295, forget: true)
+	if b.first!=0 or b.count!=4294967295 or c.first!=0 or c.count!=0: return false
+	return gc_events_press_index(false)==0 and gc_events_press_index(true)==1

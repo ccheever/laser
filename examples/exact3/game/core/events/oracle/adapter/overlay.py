@@ -225,3 +225,31 @@ replace('        f.debug_struct("Input")', '\n    }', '''        let mut fields=
         }
         debug.finish()''')
 p.write_text(s)
+
+# A checkpoint transfers Pending by ownership. Empty scratch containers
+# use Rust's default representation. K initializes the live tick state.
+replace('        Input {\n            pending,', '\n    }', '''        let state=k::gc_events_resume().unwrap();
+        Input {
+            pending,
+            tick: Tick(state.tick),
+            #[cfg(debug_assertions)]
+            fold_visits: state.visits.try_into().unwrap(),
+            ..Input::default()
+        }''')
+replace('        if let Some(v) = &mut self.volatile {', '\n    }', '''        if k::gc_events_press_index(self.volatile.is_some()).unwrap()==1 {
+            return self.volatile.as_mut().unwrap();
+        }
+        &mut self.pending.presses''')
+s=s.replace('let buffered = self.volatile.as_ref().unwrap_or(buffered);',
+            '''let buffered = if k::gc_events_press_index(self.volatile.is_some()).unwrap()==1 {
+            self.volatile.as_ref().unwrap()
+        } else { buffered };''')
+s=s.replace('        self.pending.queue.clear();', '''        let q=&mut self.pending.queue;
+        let span=k::gc_events_pending_rows(q.len().try_into().unwrap(),true).unwrap();
+        q.truncate(span.count as usize);''')
+s=s.replace('        self.queue.iter()\n    }', '''        let span=k::gc_events_pending_rows(self.queue.len().try_into().unwrap(),false).unwrap();
+        self.queue[span.first as usize..][..span.count as usize].iter()
+    }''')
+assert s.count('k::gc_events_pending_rows(')==2
+assert s.count('k::gc_events_press_index(')==3
+p.write_text(s)

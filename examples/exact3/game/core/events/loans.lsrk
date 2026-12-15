@@ -69,3 +69,20 @@ pub fn gc_events_edit_moves(src, event: Slice[u8], index: u32, insert, slots: bo
 	let t=gd_copy(edit dst:, at: q, src: event)
 	let result=gc_events_copy(edit dst:, at: t, src:, first: end, n: src.len-end)
 	return gc_events_result(r:, size: src.len, written: result)
+
+// A checkpoint restores the pending rows only. Tick-local state starts
+// empty. Forgetting the queue drops its live prefix without growing it.
+@export_abi
+pub fn gc_events_pending_rows(count: u32, forget: bool) -> GcSpan:
+	if forget: return GcSpan(first: 0, count: 0)
+	return GcSpan(first: 0, count:)
+
+@export_abi
+pub fn gc_events_resume() -> GcInput:
+	return GcInput(used: 0, visits: 0, tick: 0, fold: false, fault: 0, args: 0)
+
+// The unsaved-press fault redirects every access to the volatile buffer.
+@export_abi
+pub fn gc_events_press_index(has_volatile: bool) -> u32:
+	if has_volatile: return 1
+	return 0
