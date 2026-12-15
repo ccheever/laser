@@ -1,6 +1,6 @@
     let mut tape=Vec::new();
     for n in &self.nodes {
-        tape.extend([n.parent as u32,n.attrs.len() as u32]);
+        tape.extend([n.parent as u32,crate::bridge::count(n.attrs.len())?]);
         for attr in &n.attrs {
             tape.extend(match attr {
                 NodeAttr::Visibility(_)=>[1,0,0],
@@ -10,6 +10,7 @@
             });
         }
     }
+    crate::bridge::count(tape.len())?;
     let mut flags=vec![0;self.nodes.len()];
     let graph=self.graph.as_ref();
     let mut charts=vec![];
@@ -29,7 +30,7 @@
             }
             2=>{
                 let g=graph.unwrap();
-                let series=job[5] as u16;
+                let series=u16::try_from(job[5]).map_err(|_|WireError::BudgetExceeded)?;
                 let mark=ChartMark::from_u8(job[4] as _).unwrap();
                 let fmt=NumFmt::from_tag(job[6] as _).unwrap();
                 let result=g.series_points(series).ok_or(WireError::InvalidTag).and_then(|pts|

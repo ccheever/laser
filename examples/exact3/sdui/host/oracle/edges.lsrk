@@ -39,6 +39,11 @@ fn sh_compiler_edges(url,candidate: Slice[u8]) -> bool:
 	return f32_to_bits(x*bar)==0x3f3851ec and f32_to_bits(x*pie)==0x3f266666 and f32_to_bits(sh_offset(0x3f800000))==0x41100000
 
 pub fn test_sh_private_boundaries() -> bool:
+	if not sh_ledger_header_edges(): return false
+	if not sh_mount_faults(): return false
+	if not sh_completion_edges(): return false
+	if not sh_refusal_order(): return false
+	if not sh_extent_edges(): return false
 	if not sh_json_leading(): return false
 	if not sh_prj_revision_edges(): return false
 	if not sh_chart_guards(): return false
@@ -128,3 +133,81 @@ fn sh_json_leading() -> bool:
 		if test==2 and not dst.as_slice().eq_at(0,b"{\"island\":{\"component\":\"x\",\"slot\":\"\"},"): return false
 		if test==3 and not dst.as_slice().eq_at(0,b"{\"max\":1"): return false
 	return true
+
+fn sh_extent_edges() -> bool:
+	if sh_extent(offset: 0,extra: 0)!=0: return false
+	if sh_extent(offset: 0,extra: 0xffffffff)!=0: return false
+	if sh_extent(offset: 0,extra: 0x100000000)!=5: return false
+	if sh_extent(offset: 0xffffffff,extra: 0)!=0: return false
+	if sh_extent(offset: 0xffffffff,extra: 1)!=5: return false
+	if sh_extent(offset: 0x100000000,extra: 0)!=5: return false
+	if sh_extent(offset: 7,extra: 0xfffffff8)!=0: return false
+	if sh_extent(offset: 7,extra: 0xfffffff9)!=5: return false
+	if sh_extent(offset: 0xffffffffffffffff,extra: 1)!=5: return false
+	return sh_extent(offset: 1,extra: 0xffffffffffffffff)==5
+
+// Pair competing failures. A size refusal precedes graph lookup, the
+// gesture check precedes missing graph, and a missing action wins first.
+fn sh_refusal_order() -> bool:
+	if sh_edit_guard(size: 1025,exists: true,emit: false,gesture: false,graph: false)!=5: return false
+	if sh_edit_guard(size: 1024,exists: true,emit: false,gesture: false,graph: false)!=4: return false
+	if sh_edit_guard(size: 0,exists: false,emit: true,gesture: false,graph: true)!=4: return false
+	if sh_edit_guard(size: 0,exists: true,emit: true,gesture: false,graph: false)!=1: return false
+	if sh_edit_guard(size: 0,exists: true,emit: true,gesture: true,graph: false)!=4: return false
+	if sh_edit_guard(size: 0,exists: true,emit: true,gesture: true,graph: true)!=0: return false
+	// An unknown skeleton precedes the patch budget. Even duplicate
+	// sequence numbers cannot bypass that budget.
+	if sh_delta_gate(has: false,current: 1,expected: 1,seq: 2,last: 2,count: 65)!=4: return false
+	if sh_delta_gate(has: true,current: 1,expected: 2,seq: 2,last: 2,count: 65)!=4: return false
+	if sh_delta_gate(has: true,current: 1,expected: 1,seq: 2,last: 2,count: 65)!=5: return false
+	if sh_delta_gate(has: true,current: 1,expected: 1,seq: 2,last: 2,count: 64)!=17: return false
+	if sh_delta_gate(has: true,current: 1,expected: 1,seq: 3,last: 2,count: 64)!=0: return false
+	// On an undersized destination, size takes precedence over null.
+	if sh_copy(n: 2,capacity: 1,null_dst: true,event: false)!=-5: return false
+	if sh_copy(n: 2,capacity: 2,null_dst: true,event: false)!=-1: return false
+	if sh_copy(n: 2,capacity: 2,null_dst: false,event: false)!=0: return false
+	if sh_copy(n: 2,capacity: 2,null_dst: true,event: true)!=-5: return false
+	if sh_copy(n: 2,capacity: 2,null_dst: false,event: true)!=0: return false
+	if sh_copy(n: 0x100000000,capacity: 0xffffffff,null_dst: false,event: false)!=-5: return false
+	if sh_tally(0xfffffffe)!=0xfffffffe or sh_tally(0xffffffff)!=0xffffffff: return false
+	if sh_profile(occupied: true,actual: 1,want: 1)!=-2: return false
+	if sh_profile(occupied: false,actual: 2,want: 1)!=-2: return false
+	if sh_profile(occupied: false,actual: 1,want: 1)!=0: return false
+	return sh_profile(occupied: false,actual: 0,want: 1)==0
+
+fn sh_completion_edges() -> bool:
+	var seq: FixedArray[u64,1]=fixed_new()
+	if sh_ledger_step(done: 2,ok: false,edit state: seq.as_mut_slice())!=9: return false
+	if sh_ledger_step(done: 6,ok: true,edit state: seq.as_mut_slice())!=7: return false
+	if sh_ledger_step(done: 7,ok: false,edit state: seq.as_mut_slice())!=0: return false
+	if sh_ledger_step(done: 8,ok: true,edit state: seq.as_mut_slice())!=9: return false
+	if sh_ack(done: 1,ok: true,bless: true,pending: true)!=2: return false
+	if sh_ack(done: 3,ok: true,bless: true,pending: true)!=4: return false
+	if sh_ack(done: 3,ok: true,bless: false,pending: true)!=5: return false
+	if sh_ack(done: 4,ok: true,bless: true,pending: false)!=5: return false
+	if sh_ack(done: 5,ok: true,bless: true,pending: false)!=0: return false
+	if sh_ack(done: 5,ok: true,bless: true,pending: true)!=6: return false
+	if sh_ack(done: 6,ok: true,bless: true,pending: true)!=0: return false
+	if sh_release(done: 0,snapshot: true,live: false)!=2: return false
+	return sh_release(done: 0,snapshot: false,live: false)==2
+
+fn sh_ledger_header_edges() -> bool:
+	var rows: FixedArray[u64,4]=fixed_new()
+	let image=b"X3QP\x01\x01\x00\x00\x00abcdefghijklmnop\x03\x01"
+	if sh_ledger_read(b: image,edit t: rows.as_mut_slice())!=1: return false
+	if rows[0]!=0x6867666564636261 or rows[1]!=0x706f6e6d6c6b6a69 or rows[2]!=3 or rows[3]!=1: return false
+	for i in 0..<image.len:
+		if sh_ledger_read(b: image.take(i),edit t: rows.as_mut_slice())!=0: return false
+	if sh_ledger_read(b: b"Y3QP\x01\x01\x00\x00\x00abcdefghijklmnop\x03\x01",edit t: rows.as_mut_slice())!=0: return false
+	if sh_ledger_read(b: b"X3QP\x02\x01\x00\x00\x00abcdefghijklmnop\x03\x01",edit t: rows.as_mut_slice())!=0: return false
+	var short: FixedArray[u64,3]=fixed_new()
+	return sh_ledger_read(b: image,edit t: short.as_mut_slice())==0
+
+fn sh_mount_faults() -> bool:
+	var job: FixedArray[u32,2]=fixed_new()
+	if sh_mount(done: 4,rc: 13,remount: false,same: false,prior: false,edit job: job.as_mut_slice())!=12: return false
+	if job[0]!=4 or job[1]!=13: return false
+	if sh_mount(done: 10,rc: 4,remount: false,same: false,prior: false,edit job: job.as_mut_slice())!=12: return false
+	if job[0]!=10 or job[1]!=5: return false
+	if sh_mount(done: 10,rc: 4,remount: true,same: true,prior: true,edit job: job.as_mut_slice())!=12: return false
+	return job[0]==10 and job[1]==4

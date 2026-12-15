@@ -1,10 +1,10 @@
 fn render(op:u32,rc:u32,sk:u64,n:usize)->WidgetRenderState{
     let mut words=[0;3];
     let mut text=[0;96];
-    assert_eq!(crate::k::sh_render(op,rc,sk,n as _,&mut words,&mut text).unwrap(),0);
+    assert_eq!(crate::k::sh_render(op,rc,sk,u64::try_from(n).unwrap(),&mut words,&mut text).unwrap(),0);
     match words[0] {
         0=>WidgetRenderState::Streaming,
-        1=>WidgetRenderState::Mounted{skeleton_id:words[1],slots:words[2] as _},
+        1=>WidgetRenderState::Mounted{skeleton_id:words[1],slots:usize::try_from(words[2]).unwrap()},
         2=>WidgetRenderState::FallbackQuarantined{reason:String::from_utf8(text[..words[2] as usize].to_vec()).unwrap()},
         _=>unreachable!()
     }
@@ -113,7 +113,7 @@ impl WidgetRegion {
             (true,Some(NodeAction::Local{assignments,emit}))=>(assignments.as_slice(),emit.as_ref()),
             _=>(&[][..],None)
         };
-        crate::bridge::error(crate::k::sh_edit_guard(bytes as _,!press||a.is_some(),event.is_some(),gesture,self.graph.is_some()).unwrap())?;
+        crate::bridge::error(crate::k::sh_edit_guard(u64::try_from(bytes).unwrap(),!press||a.is_some(),event.is_some(),gesture,self.graph.is_some()).unwrap())?;
         let graph=self.graph.as_mut().unwrap();
         let (mut prev,mut projected,mut result,mut emitted)=(None,None,None,None);
         let mut rev=0;

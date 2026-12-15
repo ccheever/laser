@@ -21,7 +21,7 @@ mod projection {
         for (a,node) in t[5..].chunks_exact(29).zip(scene.nodes.iter()){
             let mut x=vec![];
             let mut bytes=vec![];
-            pack_node(node,&mut bytes,&mut x);
+            pack_node(node,&mut bytes,&mut x).unwrap();
             for j in 0..29 {
                 if j==5 {continue}
                 if matches!(j,7|8|9|12|13|18|19|27) && x[j]!=NIL {

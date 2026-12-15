@@ -142,11 +142,11 @@ transform('ffi','        let height = if viewport_height_px','        Box::into_
 path=src/'ffi.rs'
 s=path.read_text()
 # Only the platform performs raw pointer conversion and copying.
-s=s.replace('if bytes.len() > out_cap || out_ptr.is_null() {','if crate::k::sh_copy(bytes.len() as _,out_cap as _,out_ptr.is_null(),true).unwrap()!=0 {')
+s=s.replace('if bytes.len() > out_cap || out_ptr.is_null() {','if crate::k::sh_copy(u64::try_from(bytes.len()).unwrap(),u64::try_from(out_cap).unwrap(),out_ptr.is_null(),true).unwrap()!=0 {')
 def capacity(m):
     x,cap=m.groups()
     ptr='out_name_ptr' if cap=='out_name_cap' else 'out_ptr'
-    return f'''let status=crate::k::sh_copy({x}.len() as _,{cap} as _,{ptr}.is_null(),false).unwrap();
+    return f'''let status=crate::k::sh_copy(u64::try_from({x}.len()).unwrap(),u64::try_from({cap}).unwrap(),{ptr}.is_null(),false).unwrap();
         if status!=0 {{return status;}}'''
 s,n=re.subn(r'if ([\w.]+).len\(\) > (out_(?:name_)?cap) \{\s*return SDUI_ERR_BUFFER_TOO_SMALL;\s*\}',capacity,s)
 assert n==7,n
@@ -192,9 +192,9 @@ s=s.replace('h.artifact_ctl.dismiss_sheet();','h.artifact_ctl.set(None,false);')
 # The session allowed_actions set is shared by registrations and outbound dispatch.
 s=s.replace('h.artifact_ctl.allowed_actions.insert(name.to_owned());','')
 s=s.replace('BTreeMap<u32, ','Handles<').replace('BTreeMap::new()','Handles::new()')
-s=s.replace('applied > 0 && remote.revision != prev_rev','k::sh_changed(prev_rev,remote.revision,applied as _).unwrap()')
+s=s.replace('applied > 0 && remote.revision != prev_rev','k::sh_changed(prev_rev,remote.revision,u64::try_from(applied).unwrap()).unwrap()')
 s=re.sub(r'([.\w]+) != prev_rev',r'k::sh_changed(prev_rev,\1,1).unwrap()',s)
-s=re.sub(r'u32::try_from\((applied|keepalives)\).unwrap_or\(u32::MAX\)',r'k::sh_tally(\1 as _).unwrap()',s)
+s=re.sub(r'u32::try_from\((applied|keepalives)\).unwrap_or\(u32::MAX\)',r'k::sh_tally(u64::try_from(\1).unwrap()).unwrap()',s)
 path.write_text(s+'\n'+(adapter/'ffi.rs').read_text())
 transform('runtime','    pub fn new(session_id:', '    /// Construct a `WidgetHost` backed', '''
     pub fn new(session_id:u64)->Self {Self::start(session_id,None)}
@@ -221,7 +221,7 @@ s=path.read_text().replace("BTreeSet<String>", "Registry").replace("BTreeSet::ne
 for prop,flag in [('registered_components','false'),('allowed_actions','true')]:
     start=s.index(f'        h.{prop}.insert(')
     end=s.index('        SDUI_OK',start)
-    s=s[:start]+f'        h.register({flag},name);\n'+s[end:]
+    s=s[:start]+f'        if let Err(e)=h.register({flag},name){{return wire_err_code(e);}}\n'+s[end:]
     s=s.replace(f'self.{prop}.clone()',f'self.{prop}.names()')
 path.write_text(s)
 transform('ffi','        if let Some(existing) = h.widgets','    })','        h.mount(arena_id,message_id,widget_hash,frame,fallback)','fn exact_sdui_mount_x3wd_widget(')
@@ -241,7 +241,7 @@ transform('ffi','        let prev = self.projected_scenes','    }\n\n    fn ensu
 transform('ffi','        let node = h','        let bytes = match crate::leaf_scene','''
         let widget=h.widgets.get(&arena_id);
         let remote=h.remotes.get(&arena_id);
-        let node=match k::sh_select(node_idx as _,widget.map_or(0,|v|v.nodes.len() as _),remote.map_or(0,|v|v.nodes.len() as _)).unwrap(){
+        let node=match k::sh_select(node_idx as _,widget.map_or(0,|v|u64::try_from(v.nodes.len()).unwrap()),remote.map_or(0,|v|u64::try_from(v.nodes.len()).unwrap())).unwrap(){
             1=>&widget.unwrap().nodes[node_idx as usize],
             2=>&remote.unwrap().nodes[node_idx as usize],
             _=>return SDUI_ERR_INVALID_ARG

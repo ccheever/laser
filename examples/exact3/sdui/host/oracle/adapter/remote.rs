@@ -63,7 +63,7 @@ impl RemoteRegion {
             let (op,sk,arg,n)=match item.as_ref().map(|x|&x.0) {
                 Some(Frame::Init{envelope_digest,..})=>(1,*envelope_digest,0,0),
                 Some(Frame::Skeleton{skeleton_id,version,..})=>(2,*skeleton_id,*version as u64,0),
-                Some(Frame::SlotDelta{skeleton_id,seq,patches})=>(3,*skeleton_id,*seq,patches.len() as _),
+                Some(Frame::SlotDelta{skeleton_id,seq,patches})=>(3,*skeleton_id,*seq,u64::try_from(patches.len()).unwrap()),
                 Some(Frame::Done{skeleton_id})=>(4,*skeleton_id,0,0),
                 Some(_)=>(0,0,0,0),
                 None=>(5,0,0,0)
@@ -113,25 +113,26 @@ fn patch(c:&mut StagedColdSync,patches:Vec<(u16,ScalarValue)>)->Result<bool,Wire
     let kinds:Vec<_>=c.nodes.iter().map(|n|n.kind as u8).collect();
     let mut idx=vec![0;c.nodes.len()];
     let mut bytes=vec![];
-    let table:Vec<_>=c.slot_values.iter().chain(patches.iter().map(|(key,v)|(key,v))).flat_map(|(key,v)|{
+    let mut table=vec![];
+    for (key,v) in c.slot_values.iter().chain(patches.iter().map(|(key,v)|(key,v))){
         let (tag,value)=match v{
             ScalarValue::Number(x)=>(0,x.to_bits()),
             ScalarValue::Bool(b)=>(1,*b as u64),
-            ScalarValue::Str(s)=>(2,bridge::put(&mut bytes,s.as_bytes()))
+            ScalarValue::Str(s)=>(2,bridge::try_put(&mut bytes,s.as_bytes())?)
         };
-        [*key as u64,tag,value]
-    }).collect();
-    let result=k::sh_patches(&table,c.slot_values.len() as _,&kinds,&bytes,&mut idx).unwrap();
+        table.extend([*key as u64,tag,value]);
+    }
+    let result=k::sh_patches(&table,bridge::count(c.slot_values.len())?,&kinds,&bytes,&mut idx).unwrap();
     bridge::error(result&255)?;
     for (key,&i) in idx.iter().enumerate(){
-        if i!=0{c.slot_values.insert(key as _,patches[i as usize-1].1.clone());}
+        if i!=0{c.slot_values.insert(u16::try_from(key).map_err(|_|WireError::BudgetExceeded)?,patches[i as usize-1].1.clone());}
     }
     Ok(result!=0)
 }
 fn child(idx:usize,node:&WireNode,values:&BTreeMap<u16,ScalarValue>)->Option<String>{
     let mut bytes=vec![];
     let mut tape=vec![];
-    let slot=values.get(&(idx as u16)).map_or(u64::MAX,|s|bridge::put(&mut bytes,s.to_display().as_bytes()));
+    let slot=u16::try_from(idx).ok().and_then(|key|values.get(&key)).map_or(u64::MAX,|s|bridge::put(&mut bytes,s.to_display().as_bytes()));
     for a in &node.attrs {
         if let NodeAttr::TextSink{sink,expr:exact_sdui_wire::FormulaExpr::Lit(v)}=a{
             tape.extend([*sink as u64,bridge::put(&mut bytes,v.to_display().as_bytes())]);
