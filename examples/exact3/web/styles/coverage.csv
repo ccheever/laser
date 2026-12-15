@@ -1,7 +1,7 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 web/src/keyframes.rs,54,src,untouched,0,,Pending
 web/src/option_color.rs,112,src,untouched,0,,Pending
-web/src/styles.rs,945,src,untouched,0,,Pending
+web/src/styles.rs,945,src,partial,2,escape.lsrk,HTML sinks and quoted CSS only
 web/src/styles_tests.rs,777,test,untouched,0,,Pending
 web/tests/dimensions.rs,1494,test,untouched,0,,Pending
 web/tests/dimensions/regressions.rs,183,test,untouched,0,,Pending

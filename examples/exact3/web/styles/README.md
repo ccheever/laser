@@ -31,3 +31,10 @@ with a fresh buffer. Byte writer results follow the web PLAN.
 
 Run `./check.sh` with the port environment and RUST_TREE pointing at
 the reference checkout. See coverage.csv for implemented portions.
+
+The first differential slice covers html_css and quoted_css. The harness
+adds a test-only child beside the original functions in a scratch copy,
+then checks the committed bytes against the Rust results. Use
+`./check.sh k` to omit the Rust build and `./check.sh bench` for raw pairs.
+At this checkpoint the oracle has 447 lines of harness code and the
+adapter has 30 lines. Neither counts as a port.
