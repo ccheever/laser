@@ -21,3 +21,10 @@ Of 45 sampled mutations, 43 failed at first. The surviving omission
 of extension removal is now a selected fault with a matching Rust vector
 for a file whose extension alone names an area. The other survivor
 affects only the exact corpus directory prefix and is equivalent.
+
+Cargo discovered both src/main.rs and the explicit dt_impl/main.rs
+when the scratch manifest first redirected the binary. This ran two
+binary tests twice and yielded 103 passes. The overlay now disables
+automatic discovery and keeps the original named binary as the only
+explicit target. Both test modules are unchanged. The suite compares
+sorted test name hashes whenever it repeats a run on stock Rust.

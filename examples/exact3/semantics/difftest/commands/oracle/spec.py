@@ -22,7 +22,10 @@ def routing(src):
 
 def install(src,lib):
     cargo=src.parent/'Cargo.toml'
-    cargo.write_text(cargo.read_text().replace('path = "src/main.rs"','path = "dt_impl/main.rs"'))
+    # Keep src/main.rs available for the source digest. Cargo would
+    # discover it as a second binary and run its tests twice.
+    manifest=cargo.read_text().replace('[package]', '[package]\nautobins = false')
+    cargo.write_text(manifest.replace('path = "src/main.rs"','path = "dt_impl/main.rs"'))
     labels=routing(src)
     for name,old in list(pieces(src)):
         path=src/('main.rs' if name=='verify' else 'quick.rs')

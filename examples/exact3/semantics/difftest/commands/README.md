@@ -21,5 +21,5 @@ from saved vectors. Run the parent check for the real command binary.
   The comparisons use the pinned host with 64-bit usize.
 
 There are 50 Rust adapter lines plus the route expression installed by
-the 109-line Python driver, 95 Rust probe lines, 58 K replay lines,
+the 112-line Python driver, 95 Rust probe lines, 58 K replay lines,
 91 shared Python lines and 12 shell lines.

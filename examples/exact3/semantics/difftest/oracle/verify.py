@@ -151,6 +151,13 @@ def integrated(run,build):
         for i,k in enumerate(['passed','failed','ignored']):
             data[k]=sum(int(row[i]) for row in rows)
         data['failures']=re.findall(r'^test (.+?) \.\.\. FAILED$',text,re.M)
+        names=sorted(re.findall(r'^test (.+?) \.\.\. (?:ok|FAILED|ignored.*)$',text,re.M))
+        data['case_count']=len(names)
+        data['cases_sha256']=hashlib.sha256('\n'.join(names).encode()).hexdigest()
+        if arm=='stock':
+            reference=results['adapter'][key]
+            if reference['cases_sha256']!=data['cases_sha256'] or not names:
+                results['ok']=False
         if key.endswith('-ignored'):
             data['cases']=dict(re.findall(r'^test (.+?) \.\.\. (ok|FAILED)$',text,re.M))
         if package=='contract-difftest' and not extra:
