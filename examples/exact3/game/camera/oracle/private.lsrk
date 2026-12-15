@@ -7,6 +7,7 @@ pub fn cam_private() -> u32:
 	if not test_cam_message_guards(): return 91
 	if not test_cam_lens_refusal(): return 92
 	if not test_cam_unknown_kind(): return 93
+	if not test_cam_ops(): return 94
 	var words: FixedArray[u32, 200]=fixed_new()
 	words[198]=1
 	let load=cam_load(words.as_slice())
@@ -239,4 +240,28 @@ pub fn test_cam_unknown_kind() -> bool:
 		if i==1: state[0]=8
 		if i==2: state[0]=9
 		if cam_call(state: state.as_slice(), edit dst: dst.as_mut_slice(), op: 1, a: a.as_slice(), points: points.as_slice().take(0))!=255: return false
+	return true
+
+// Operations past 34 are malformed. Fault 19 asks the host to share a
+// clearance only for an Orbit that already has one.
+pub fn test_cam_ops() -> bool:
+	var state: FixedArray[u32, 200]=fixed_new()
+	var dst: FixedArray[u32, 200]=fixed_new()
+	var a: FixedArray[u32, 50]=fixed_new()
+	var points: FixedArray[u32, 1]=fixed_new()
+	state[0]=1
+	if cam_call(state: state.as_slice(), edit dst: dst.as_mut_slice(), op: 35, a: a.as_slice(), points: points.as_slice().take(0))!=255: return false
+	a[0]=19
+	if cam_call(state: state.as_slice(), edit dst: dst.as_mut_slice(), op: 8, a: a.as_slice(), points: points.as_slice().take(0))!=0: return false
+	state[0]=2
+	if cam_call(state: state.as_slice(), edit dst: dst.as_mut_slice(), op: 8, a: a.as_slice(), points: points.as_slice().take(0))!=0: return false
+	// Word 51 is the clearance flag.
+	state[51]=1
+	if cam_call(state: state.as_slice(), edit dst: dst.as_mut_slice(), op: 8, a: a.as_slice(), points: points.as_slice().take(0))!=24: return false
+	// Seeded first, a later clearance also asks to be shared.
+	state[51]=0
+	state[1]=19
+	if cam_call(state: state.as_slice(), edit dst: dst.as_mut_slice(), op: 19, a: a.as_slice(), points: points.as_slice().take(0))!=24: return false
+	state[1]=18
+	if cam_call(state: state.as_slice(), edit dst: dst.as_mut_slice(), op: 19, a: a.as_slice(), points: points.as_slice().take(0))!=0: return false
 	return true

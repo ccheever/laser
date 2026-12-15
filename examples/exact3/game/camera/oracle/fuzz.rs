@@ -135,6 +135,19 @@ fn follow(g: &mut Rng, hero: Entity) -> Follow {
     note(")");
     f
 }
+// A clearance with state: shared between copies only under
+// CloneSharesClearance, so sharing changes later answers.
+struct Counting(std::cell::Cell<u32>);
+impl Clearance for Counting {
+    fn clear(&self, _: &Read, _: Vec3, _: Vec3) -> f32 {
+        let n = self.0.get();
+        self.0.set(n + 1);
+        [1., 0.5, 0.8, 0.2][(n % 4) as usize]
+    }
+    fn clone_clearance(&self) -> Box<dyn Clearance> {
+        Box::new(Counting(std::cell::Cell::new(self.0.get())))
+    }
+}
 fn wall(w: &Read, _: Vec3, _: Vec3) -> f32 {
     w.resource::<Wall>().fraction
 }
@@ -155,10 +168,19 @@ fn orbit(g: &mut Rng, hero: Entity) -> Orbit {
         let lo = g.f(-1.5, 0.);
         o = o.pitch_limits(lo, g.f(lo, 1.5));
     }
+    // A fault may be seeded before or after the clearance is set.
+    let early = g.chance(30);
+    if early {
+        if let Some(x) = fault(g) {
+            o = o.seeded(x);
+        }
+    }
     if g.chance(40) {
         o = o.clearance(wall);
     } else if g.chance(20) {
         o = o.clearance(|_: &Read, _: Vec3, _: Vec3| 0.25);
+    } else if g.chance(30) {
+        o = o.clearance(Counting(std::cell::Cell::new(0)));
     } else if g.chance(30) {
         // Depends on the swept segment, so two sweeps can disagree.
         o = o.clearance(|_: &Read, from: Vec3, to: Vec3| {
@@ -170,8 +192,10 @@ fn orbit(g: &mut Rng, hero: Entity) -> Orbit {
         let s = g.pick(&[0., 1., 3.]);
         o = o.distance_half_lives(s, s + g.pick(&[0., 2., 10.]));
     }
-    if let Some(x) = fault(g) {
-        o = o.seeded(x);
+    if !early {
+        if let Some(x) = fault(g) {
+            o = o.seeded(x);
+        }
     }
     note(")");
     o

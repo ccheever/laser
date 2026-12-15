@@ -1368,11 +1368,12 @@ pub fn shake_reads() {
     completion[15] = 0;
     answer(1, &completion, shake.step(&w, &at));
     // 0.3 Hz is 19661 in 16.16 fixed point, so odd ticks set phase bit 0.
-    for tick in [1u64, 2] {
+    // 1e-6 Hz rounds to 0 and is raised to the smallest step, 1.
+    for (tick, hz) in [(1u64, 0.3), (2, 0.3), (40000, 1e-6)] {
         println!();
-        let mut shake = Shake::new::<Trauma>(FixedRig(child), hero, |t| t.0, 1).frequency(0.3);
+        let mut shake = Shake::new::<Trauma>(FixedRig(child), hero, |t| t.0, 1).frequency(hz);
         set(5, &[4, 1]);
-        set(26, &[b(0.3)]);
+        set(26, &[b(hz)]);
         let at = view(tick);
         let a = args(at);
         row(1, &a, 16, 3, &[0]);

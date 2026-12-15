@@ -82,6 +82,8 @@ for op,n,code,at,size,*data in rows('rigs'):
     if code>=100:
         assert text(list(dst))==next(errors),(op,code)
         delivered(list(dst),next(deliveries))
+# The crate's own unit tests, including the private blend helper (op 9).
+subprocess.run([w/'unit','--test-threads=1','--quiet'],check=True,timeout=120,stdout=subprocess.DEVNULL)
 # Random rig trees: the candidate must reproduce the stock transcript.
 fuzz=subprocess.run([w/'fuzz-port'],capture_output=True,timeout=300,env=dict(os.environ,CAM_FUZZ=os.environ.get('CAM_FUZZ','20000')))
 assert fuzz.returncode==0 and fuzz.stdout==(w/'fuzz.out').read_bytes(),'fuzz transcript differs'
