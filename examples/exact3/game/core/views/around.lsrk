@@ -52,3 +52,13 @@ pub fn gc_sim_advance_around(edit cursor: Slice[u64], effective, tick: u64, paus
 	if frame.rig: return gc_views_next(edit cursor:, effect: GC_VIEWS_RIGS)
 	if frame.last: return gc_views_next(edit cursor:, effect: GC_VIEWS_DONE)
 	return gc_views_iteration(edit cursor:, tick:, paused:)
+
+// Debug fault injection is part of the advance contract. The first
+// bit admits the reader and fallback, the second requests another
+// present and read on a paused multi-tick advance.
+@export_abi
+pub fn gc_views_readers(last, only_last, paused, duplicate: bool, effective: u64) -> u32:
+	var mask: u32=0
+	if last or not only_last: mask=1
+	if paused and effective>1 and duplicate: mask=mask|2
+	return mask

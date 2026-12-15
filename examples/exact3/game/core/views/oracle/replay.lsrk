@@ -102,3 +102,11 @@ fn gc_views_replay_audit(data: Slice[u8]) -> bool:
 		if metrics[1]!=as_u64(data.read_u32_le(at+56)) or metrics[2]!=as_u64(data.read_u32_le(at+60)): return false
 	return gc_sim_copy_audit(rows: 0, live: 0, allocated: 0, width: 0, pages: 0, copied: 0, writes: 0, subpages: 0, edit metrics: metrics.as_mut_slice().take_mut(2))==4
 
+
+pub fn test_gc_views_around_readers() -> bool:
+	if gc_views_readers(last: false, only_last: false, paused: false, duplicate: false, effective: 2)!=1: return false
+	if gc_views_readers(last: false, only_last: true, paused: false, duplicate: false, effective: 2)!=0: return false
+	if gc_views_readers(last: true, only_last: true, paused: true, duplicate: true, effective: 1)!=1: return false
+	if gc_views_readers(last: true, only_last: false, paused: true, duplicate: false, effective: 2)!=1: return false
+	if gc_views_readers(last: true, only_last: false, paused: false, duplicate: true, effective: 2)!=1: return false
+	return gc_views_readers(last: true, only_last: true, paused: true, duplicate: true, effective: 2)==3
