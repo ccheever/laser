@@ -65,3 +65,38 @@ on that volume and uses a valid accented resource. Volumes supporting
 the name exercise actual non-UTF-8 resource display. Input maps cover
 invalid UTF-8 on either host. The Debug escape table comes from the
 pinned toolchain and is regenerated and compared at every scalar.
+
+## Results and limits
+
+The final source includes the complete grammar, group classification,
+live spans, sorted charge and ledger rows, diagnostics, host continuations
+and rendering. The original sources remain the oracle. The two direct
+base dependencies are text and radix from snapshot 006. Local helpers
+replace Rust line splitting, lossy decoding over base_scalar, integer
+radix accumulation, ordered insertion, Debug formatting, Unix path
+comparison and the continuation stack. There is no missing Exact3
+library dependency. The Product caller supplies its bundle path.
+
+The latest seven pairs in bench.json have median times of 10.397 ms
+for Rust and 28.407 ms for K per 1,060,000 calls. The median paired
+ratio is 2.775. Both processes reported 1,900,544 bytes peak RSS.
+This short, shared-machine benchmark is noisy and measures the scanner
+only. It gives no basis for a replacement or an integrated speed claim.
+
+Two lessons from the trial concern ownership. The private parse stack
+makes the depth limit specific to references while allowing ordinary
+nesting to consume dynamic memory. Recording all roots separately from
+the charge also permits exact differential checks of the ignored
+instantiating crate. Scratch assembly of the full group graph first
+failed with "mixed indentation" at line 3029 in base_rotr32. Normalizing
+leading pairs of spaces in the joined string let all 104 sources build
+without changing any vendored dependency.
+
+The wider library's proxy test failed because the Swift source count is
+23,066 against 23,000. This happened with and without the adapter. A
+different test explicitly attempts termination of PID 1 and is excluded
+from both runs under the lane's process rule. The unmodified tests for the
+assigned files ran in full. The dependent's success establishes that it
+still builds and passes with the replacement installed. Its tests do not
+establish call coverage for all ledger entries. The bypass probes check
+that separately. No crate-wide rung 3 or independent review is claimed.
