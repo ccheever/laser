@@ -1,0 +1,152 @@
+from "pull.lsrk" import base_pull
+from "json.lsrk" import base_unquote
+from "text.lsrk" import base_scalar, base_whitespace, base_validate, base_control, base_compare
+from "number.lsrk" import base_digits, base_display
+
+// A container's next index skips all children. Text spans refer to a
+// separate byte arena, so a decoded key never changes a source offset.
+record AtHapticToken:
+	tag: u32
+	next: u32
+	start: u32
+	size: u32
+	bits: u64
+	value: f64
+
+fn at_haptics_space(c: u8) -> bool:
+	return c==32 or c==9 or c==10 or c==12 or c==13
+
+fn at_haptics_normalize(src: Slice[u8], edit dst: Slice[u8]) -> unit:
+	facets no_gc, fuel
+	var quoted=false
+	var escaped=false
+	var previous: u8=0
+	for i in 0..<src.len:
+		let c=src[i]
+		dst[i]=c
+		if quoted:
+			if not escaped and c==34: quoted=false
+			escaped=not escaped and c==92
+		else if c==34:
+			quoted=true
+		else if c==44 and previous!=91 and previous!=123 and previous!=44:
+			var j=i+1
+			while j<src.len and at_haptics_space(src[j]): j+=1
+			if j<src.len and (src[j]==93 or src[j]==125): dst[i]=32
+		if not at_haptics_space(c): previous=c
+
+fn at_haptics_num(tag: u32, bits: u64) -> f64:
+	if tag==11: return f64_from_bits(bits)
+	if tag==9 and (bits>>63)!=0:
+		return i64_to_f64(as_i64((bits>>1)|(bits&1)))*2.0
+	if tag==9 or tag==10: return i64_to_f64(as_i64(bits))
+	return 0.0
+
+fn at_haptics_parse(src: Slice[u8], edit text: Slice[u8], edit t: Arena[AtHapticToken], edit offset: u32) -> u32:
+	facets no_gc, fuel
+	var state: FixedArray[u32,135]=fixed_new()
+	var indexes: FixedArray[u32,128]=fixed_new()
+	var after: FixedArray[u32,1]=fixed_new()
+	if not t.push(AtHapticToken(tag: 0, next: 1, start: 0, size: 0, bits: 0, value: 0.0)): return 36
+	while true:
+		let tag=base_pull(s: src, edit state: state.as_mut_slice())
+		offset=state[0]
+		if tag==0 or tag>=16: return tag
+		if tag==2 or tag==4:
+			let open=indexes[state[1]]
+			var item=t.at(open)
+			item.next=t.len
+			t[open]=item
+			if open==1: return 0
+			continue
+		if tag==1 or tag==3: indexes[state[1]-1]=t.len
+		let start=state[3]
+		var size: u32=0
+		if tag==5 or tag==6:
+			let n=base_unquote(s: src, start:, edit next: after.as_mut_slice(), edit dst: text.tail_mut(start))
+			if n<0 or after[0]!=state[4]: return 36
+			size=as_u32(n)
+		let bits=as_u64(state[5])|(as_u64(state[6])<<32)
+		let item=AtHapticToken(tag:, next: t.len+1, start:, size:, bits:, value: at_haptics_num(tag:, bits:))
+		if not t.push(item): return 36
+		if t.len==2 and tag!=3: return 0
+	return 36
+
+fn at_haptics_is(text: Slice[u8], item: AtHapticToken, word: Slice[u8]) -> bool:
+	return item.size==word.len and text.eq_at(item.start,word)
+
+fn at_haptics_get(t: Arena[AtHapticToken], text: Slice[u8], obj: u32, key: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var i=obj+1
+	let end=t.at(obj).next
+	while i<end:
+		if at_haptics_is(text:, item: t.at(i), word: key): return i+1
+		i=t.at(i+1).next
+	return 0
+
+fn at_haptics_add(edit buf: Arena[u8], s: Slice[u8]) -> unit:
+	facets no_gc, fuel
+	for i in 0..<s.len:
+		if not buf.push(s[i]):
+			buf[0]=255
+			return
+
+fn at_haptics_string(edit buf: Arena[u8], text: Slice[u8], item: AtHapticToken) -> unit:
+	at_haptics_add(edit buf:, s: text.tail(item.start).take(item.size))
+
+fn at_haptics_digits(edit buf: Arena[u8], k: u32) -> unit:
+	var digits: FixedArray[u8,20]=fixed_new()
+	let n=base_digits(bits: as_u64(k), is_signed: false, edit dst: digits.as_mut_slice())
+	at_haptics_add(edit buf:, s: digits.as_slice().take(as_u32(n)))
+
+fn at_haptics_float(edit buf: Arena[u8], x: f64, json: bool) -> unit:
+	var digits: FixedArray[u8,350]=fixed_new()
+	let n=base_display(bits: f64_to_bits(x), single: false, json:, edit dst: digits.as_mut_slice())
+	at_haptics_add(edit buf:, s: digits.as_slice().take(as_u32(n)))
+
+fn at_haptics_escape(x: u32) -> bool:
+	facets no_gc, fuel
+	var lo: u32=0
+	var hi=AT_HAPTICS_ESCAPES.len/8
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		if x<AT_HAPTICS_ESCAPES.read_u32_le(mid*8):
+			hi=mid
+		else if x>=AT_HAPTICS_ESCAPES.read_u32_le(mid*8+4):
+			lo=mid+1
+		else:
+			return true
+	return false
+
+fn at_haptics_debug(edit buf: Arena[u8], s: Slice[u8]) -> unit:
+	facets no_gc, fuel
+	let hex=b"0123456789abcdef"
+	at_haptics_add(edit buf:, s: b"\"")
+	var i: u32=0
+	while i<s.len:
+		let scalar=base_scalar(s:, at: i)
+		let next=as_u32(scalar>>32)
+		let x=as_u32(scalar)
+		if x==0xffffffff: return
+		if x==0:
+			at_haptics_add(edit buf:, s: b"\\0")
+		else if x==9:
+			at_haptics_add(edit buf:, s: b"\\t")
+		else if x==10:
+			at_haptics_add(edit buf:, s: b"\\n")
+		else if x==13:
+			at_haptics_add(edit buf:, s: b"\\r")
+		else if at_haptics_escape(x):
+			at_haptics_add(edit buf:, s: b"\\u{")
+			var shift: u32=20
+			while (x>>shift)==0 and shift>0: shift-=4
+			while true:
+				at_haptics_add(edit buf:, s: hex.tail((x>>shift)&15).take(1))
+				if shift==0: break
+				shift-=4
+			at_haptics_add(edit buf:, s: b"}")
+		else:
+			if x==34 or x==92: at_haptics_add(edit buf:, s: b"\\")
+			at_haptics_add(edit buf:, s: s.tail(i).take(next-i))
+		i=next
+	at_haptics_add(edit buf:, s: b"\"")

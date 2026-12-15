@@ -13,7 +13,10 @@ impl Default for Forest {
 }
 impl Forest {
     fn stage(&self,r:&Revision) -> Result<Self,u32> {
-        let (wire,rects,roles,removed)=columns(r);
+        let (wire,rects,mut roles,removed)=columns(r);
+        for row in roles.chunks_exact_mut(2) {
+            row[1]=k::apple_snapshot_ordinal(row[1],exact_scene::Kind::Canvas as u32).unwrap();
+        }
         let cap=self.rows[5] as usize+r.nodes.len();
         let mut rows=vec![0;8+8*cap];
         let mut geom=vec![0;5*cap];
@@ -87,7 +90,8 @@ fn uikit_presentation(r:&Revision) -> Result<(), String> {
     let desktop=cfg!(exact_host_appkit);
     let (_,rects,roles,_)=columns(r);
     let result=k::apple_snapshot_presentation(&rects,&roles,desktop,
-        cfg!(any(exact_apple_canvas,exact_apple_world))).unwrap();
+        cfg!(any(exact_apple_canvas,exact_apple_world)),exact_scene::Kind::Canvas as u32,
+        cfg!(exact_native),cfg!(exact_scene_admission)).unwrap();
     if result==0 { return Ok(()); }
     let i=(result as u32-1) as usize;
     let (node,name)=if result>>32==0 {

@@ -1,0 +1,152 @@
+from "reply_fields.lsrk" import WebReplyStream
+
+fn web_active_reply_lower(keys: Arena[u64], key: u64) -> u32:
+	facets fuel
+	var lo: u32=0
+	var hi=keys.len
+	while lo<hi:
+		let i=lo+(hi-lo)/2
+		if keys.at(i)<key: lo=i+1
+		else: hi=i
+	return lo
+
+fn web_active_reply_has(keys: Arena[u64], key: u64) -> bool:
+	facets fuel
+	let pos=web_active_reply_lower(keys:, key:)
+	return pos<keys.len and keys.at(pos)==key
+
+fn web_active_reply_add(edit keys: Arena[u64], key: u64) -> bool:
+	facets fuel
+	let pos=web_active_reply_lower(keys:, key:)
+	var j=keys.len
+	if pos<j and keys.at(pos)==key: return true
+	if not keys.push(key): return false
+	while j>pos:
+		let prior=keys.at(j-1)
+		keys[j]=prior
+		j-=1
+	keys[pos]=key
+	return true
+
+fn web_active_stream_put(edit rows: Arena[WebReplyStream], row: WebReplyStream) -> bool:
+	facets fuel
+	var i: u32=0
+	var j=rows.len
+	while i<j:
+		let at=i+(j-i)/2
+		if rows.at(at).name<row.name: i=at+1
+		else: j=at
+	if i<rows.len and rows.at(i).name==row.name:
+		rows[i]=row
+		return true
+	j=rows.len
+	if not rows.push(row): return false
+	while j>i:
+		let prior=rows.at(j-1)
+		rows[j]=prior
+		j-=1
+	rows[i]=row
+	return true
+
+fn web_active_reply_key(offset, size: u32) -> u64:
+	return (as_u64(offset)<<32)|as_u64(size)
+
+fn web_active_action_code(id: i64, params, refresh: u32) -> i64:
+	if id<0: return id
+	if params!=0 or refresh!=0: return -19
+	return id
+
+// Names were resolved in source order. Delay committing until the first
+// missing, ambiguous or effectful callback has been identified.
+fn web_active_callbacks(ids: Slice[i64], params, refresh: Slice[u32], edit resolved: Slice[u32]) -> i64:
+	facets fuel
+	requires ids.len==3
+	requires params.len==3
+	requires refresh.len==3
+	requires resolved.len==3
+	for i in 0..<3:
+		resolved[i]=0
+		if i>0 and ids[i]==-1: continue
+		let code=web_active_action_code(id: ids[i], params: params[i], refresh: refresh[i])
+		if code<0:
+			resolved[0]=i
+			return code
+		if code>=4294967295: return -3
+		resolved[i]=as_u32(code)+1
+	return 0
+
+fn web_active_write_stream(r: WebReplyStream, edit dst: Slice[u32]) -> bool:
+	requires dst.len>=5
+	dst[0]=r.name
+	dst[1]=r.idle
+	dst[2]=r.event
+	dst[3]=r.opened
+	dst[4]=r.closed
+	return true
+
+owner WebReplyStore:
+	sites: Arena[u64]=arena_new(0)
+	inputs: Arena[u64]=arena_new(0)
+	streams: Arena[WebReplyStream]=arena_new(0)
+
+	fn select(site: u64, offset, size: u32) -> bool:
+		facets fuel
+		if not web_active_reply_add(edit keys: sites, key: site): return false
+		return web_active_reply_add(edit keys: inputs, key: web_active_reply_key(offset:, size:))
+
+	fn contains(site: u64) -> bool:
+		facets fuel
+		return web_active_reply_has(keys: sites, key: site)
+
+	fn reads(codes: Slice[u32]) -> bool:
+		facets fuel
+		for i in 0..<codes.len/2:
+			let key=web_active_reply_key(offset: codes[2*i], size: codes[2*i+1])
+			if web_active_reply_has(keys: inputs, key:): return true
+		return false
+
+	fn count(table: u32) -> u32:
+		if table==0: return sites.len
+		if table==1: return inputs.len
+		return streams.len
+
+	fn commit(name, idle: u32, ids: Slice[i64], params, refresh: Slice[u32], edit blame: Slice[u32]) -> i64:
+		facets fuel
+		if ids.len!=3 or params.len!=3 or refresh.len!=3 or blame.len!=1: return -3
+		if idle<100 or idle>3600000: return -3
+		var resolved: FixedArray[u32,3]=fixed_new()
+		let code=web_active_callbacks(ids:, params:, refresh:, edit resolved: resolved.as_mut_slice())
+		if code<0:
+			blame[0]=resolved[0]
+			return code
+		let row=WebReplyStream(name:, idle:, event: resolved[0], opened: resolved[1], closed: resolved[2])
+		if not web_active_stream_put(edit rows: streams, row:): return -1
+		return 0
+
+	fn rows(edit dst: Slice[u32]) -> bool:
+		facets fuel
+		if streams.len>dst.len/5: return false
+		for i in 0..<streams.len:
+			if not web_active_write_stream(r: streams.at(i), edit dst: dst.tail_mut(i*5)): return false
+		return true
+
+	fn save(edit nodes, edit codes: Slice[u64]) -> bool:
+		facets fuel
+		if nodes.len<sites.len or codes.len<inputs.len: return false
+		for i in 0..<sites.len: nodes[i]=sites.at(i)
+		for i in 0..<inputs.len: codes[i]=inputs.at(i)
+		return true
+
+	fn restore(nodes, codes: Slice[u64], rows: Slice[u32]) -> bool:
+		facets fuel
+		if sites.len!=0 or inputs.len!=0 or streams.len!=0 or rows.len%5!=0: return false
+		for i in 0..<nodes.len:
+			if not web_active_reply_add(edit keys: sites, key: nodes[i]): return false
+		for i in 0..<codes.len:
+			if not web_active_reply_add(edit keys: inputs, key: codes[i]): return false
+		for i in 0..<rows.len/5:
+			let j=i*5
+			let r=WebReplyStream(name: rows[j], idle: rows[j+1], event: rows[j+2], opened: rows[j+3], closed: rows[j+4])
+			if r.event==0 or r.idle<100 or r.idle>3600000: return false
+			if not web_active_stream_put(edit rows: streams, row: r): return false
+		return true

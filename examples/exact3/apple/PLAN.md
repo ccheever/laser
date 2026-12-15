@@ -25,31 +25,40 @@ handle means absent, while node, slot and offset zero are valid.
 
 Stage types.lsrk unchanged beside each consumer in scratch. Import the
 needed names in **both** the calling module and the defining module, for
-example `from "types.lsrk" import AppleRegistry`. Compiler 9d7587d8 supports
-read-only records as values across contract-free module calls, including
-record returns. Use imports for those calls instead of concatenating
-sources. The aggregate check generates a relay and a caller with reversed
-declaration imports, constructs and checks every field, and runs every
-record through native O3, checked ASan/UBSan, Pilot and wasm32. The
-experiment passed all 33 shared records and 165 fields without changing
-any public layout or name.
+example `from "types.lsrk" import AppleRegistry`. On compiler 335a4d45
+all 33 shared records and their 165 fields passed cross-module argument,
+return, edit and caller-owned arena tests. The generated relay reverses
+the import order in its caller. Each case checks the returned value, an
+edited record and an appended arena element on native O3, ASan/UBSan,
+Pilot and Wasm. Each numeric record also passed a native call with a
+read-only source slice and an editable destination slice. The driver
+checks empty slices and a guard row after the destination.
 
-The native owner driver still requires a standalone module. Join private
-owner methods, helpers with arena parameters or edited records, and
-private nested or sum declarations that cannot be imported. Flat
-numeric declarations can now contain floats. Keep our frozen bit fields. Put
-the unmodified shared declarations at the front once, followed by the
-private definitions in dependency order and tests last. Do not join
-another copy of imported records. Prefix functions apple_, types Apple
-and constants APPLE_. Private names include the group. Keep vendor
-declarations in their own namespace. An ABI projection carries a handle
-into the real dependency.
+Use these declarations directly. Keep the integer bit patterns of
+floating-point fields and every published layout and name. Nested public
+records also import successfully. Import each declaration directly from
+its defining file. Keep sums and checked constructors private.
+
+The AppleNames owner now imports AppleIdentifier and AppleCursor from
+types.lsrk. Concatenate only identifiers.lsrk and cursor.lsrk, in that
+order, after the import. The native owner accepts declaration-only
+dependencies. Importing an executable helper into an owner still fails.
+Portable replay imports AppleRegistry and both cursor records. Its
+private probes share a module with the functions they exercise. Ordinary
+sibling functions can accept edited records and arena loans. Keep
+private vendor helpers in dependency order and avoid duplicate exports.
 
 The root check builds the lead libraries first, then visits landed groups
 in dependency order, breaking ties by the published TSV order. A group
 can start against this contract while a provider has no landed files.
 The final native link force-loads the release archives together so even
 unused duplicate symbols and unresolved cross-group references fail.
+The gesture and motion archives are separate. Import AppleReorderRow,
+AppleGesture, AppleRequest, AppleCompletion and AppleProgress from the
+shared file. Use the applemotion prefix for motion. The native gesture
+profile stages the session snapshot producer, gesture facade and image
+consumer in one scratch workspace. Run both visitor tests and the image
+ABI test, then suppress each side of the session handoff separately.
 LEAD-NOTES.md describes archive discovery and pending group questions.
 
 ## Ownership and interfaces in build order

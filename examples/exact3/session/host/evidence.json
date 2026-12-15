@@ -1,16 +1,16 @@
 {
-  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
-  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "macOS-27.0.1-arm64-arm-64bit",
   "crate": "exact-session-host",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "setup": {
     "commands": [
       "python3 $EXACT3/base/refresh.py vendor/base/006"
     ]
   },
   "base": "7 files match 006, copied 0",
-  "sha256": "8dade5b8c19e0fdce324c5df4b9cabb0d7452fcdd12f5223bef58f9b1a3b57e4",
+  "sha256": "bce1bd229c43f24bf21790bbf394bea7c88b24764061ef993fee1791751fa0a1",
   "rung1": {
     "commands": [
       "$LASER verify $CARGO_TARGET_DIR/exact3-proofs/host/host.lsrk --lean --target=native64 --json",
@@ -21,11 +21,11 @@
     ],
     "native64": {
       "approved": 932,
-      "residual": 987
+      "residual": 988
     },
     "wasm32": {
       "approved": 932,
-      "residual": 987
+      "residual": 988
     }
   },
   "debug_table_sha256": "eddef24f4b4fec49317eed4664b2106ddfc9a9acefe9d628a295e16ae8cb268e",
@@ -33,8 +33,8 @@
     "commands": [
       "cargo run --offline --locked -q --release -p exact-session-host --example lane_host",
       "$LASER test $CARGO_TARGET_DIR/exact3-proofs/host/suite.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/host/mut_0.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/exact3-proofs/host/mut_1.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/host/mut_0.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/exact3-proofs/host/mut_2.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/exact3-proofs/host/mut_3.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/exact3-proofs/host/mut_4.lsrk --json",
@@ -134,11 +134,13 @@
       "$LASER test $CARGO_TARGET_DIR/exact3-proofs/host/mut_98.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/exact3-proofs/host/mut_99.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/exact3-proofs/host/mut_100.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/host/mut_101.lsrk --json"
+      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/host/mut_101.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/host/mut_102.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/host/mut_103.lsrk --json"
     ],
-    "vectors": 288,
-    "private": 17,
-    "vectors_sha256": "b30eedd78eefffec7a582bf0b68f670aca613bac37cb533860af45b0aca8c771",
+    "vectors": 305,
+    "private": 48,
+    "vectors_sha256": "6aa8823522f92a00731c3c19a082baef38fc49730d37856acc8b6b967d0d129b",
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -552,6 +554,14 @@
       [
         "if clear: return 0",
         "if clear: return 1"
+      ],
+      [
+        "if indent==4294967295: return 0",
+        "if false: return 0"
+      ],
+      [
+        "if end==size: return size",
+        "if false: return size"
       ]
     ]
   },
@@ -560,7 +570,7 @@
       "$LASER build $CARGO_TARGET_DIR/exact3-proofs/host/suite.lsrk --target=wasm32 --release --lean --wasm-ld-arg -zstack-size=1048576 -o $CARGO_TARGET_DIR/exact3-proofs/host/suite.wasm",
       "node oracle/wasm.js $CARGO_TARGET_DIR/exact3-proofs/host/suite.wasm"
     ],
-    "passed": 305
+    "passed": 353
   },
   "generated_inputs": {
     "commands": [
@@ -594,7 +604,7 @@
     ],
     "exact-session-host": 2,
     "exact-session-host-engine": 14,
-    "overlay_vectors": 288,
+    "overlay_vectors": 305,
     "skipped_k": {
       "start": "assertion or unwrap failed",
       "finish": "assertion or unwrap failed",

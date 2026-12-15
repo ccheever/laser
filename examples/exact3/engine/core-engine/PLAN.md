@@ -29,13 +29,18 @@ The standard dependency names and IDs come from unchanged vendor snapshots.
   test_ce_ for tests. Group-private helpers include the group name.
   Methods live with the Rust file that implements them. For example
   ce_inset_rgba(rgba, shadowed) returns a u32. Use the README names.
-* With 2f0700f0 import records directly for native64 and wasm32. In
+* With 335a4d45 import records directly for native64 and wasm32. In
   scratch place one unchanged types.lsrk beside the consumers. Use
   `from "types.lsrk" import CeStackInput` in each file that needs that
   name and import the provider's public functions by name. Keep the
   declarations and field order unchanged. The two independent consumers
   in oracle/records.py pass and return all 68 records and check all 323
-  fields. Use `laser test app.lsrk` and `laser build app.lsrk --lean
+  fields. The defining module also serves callers that keep a local
+  Arena[Row] and pass it to a sibling taking edit rows: Arena[Row].
+  Each of the 68 records passes that test. Use this for internal
+  transfers during one invocation. Keep opaque session payloads and
+  loans that outlive the invocation in the session owner.
+  Use `laser test app.lsrk` and `laser build app.lsrk --lean
   --release --target=wasm32 -o app.wasm` or the explicit native64 target.
   The public Rust ABI still uses scalar values, slices and checked handles.
 * Use a scratch join for private helpers and vendored internals shared

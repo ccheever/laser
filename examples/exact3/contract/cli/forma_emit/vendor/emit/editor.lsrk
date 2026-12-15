@@ -1,0 +1,57 @@
+// Table::node returns the same seven variants as Plan, plus two states
+// for an unrequested ID and an unprintable checked type. Unknown nodes
+// suspend the writer. The next attempt borrows one more completed row.
+// prior names are extra string IDs. Publish only newly discovered IDs.
+@export_abi
+pub fn cli_emit_editor(p: Slice[u8], body: bool, edit found: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if not cli_emit_valid_mode(p:, editor: true) or p.read_u32_le(12)==0: return -2
+	let root=cli_emit_type(p:, i: 0)
+	if root.kind==7: return -5
+	if body and root.kind!=6:
+		if found.len==0: return -1
+		found[0]=0
+		return -4
+	var w=CliEmitWriter(pos: 0, status: 0)
+	var noted: Arena[u32]=arena_new(0)
+	// An unavailable field retains the names noted before it. A pending
+	// lookup or a short destination instead discards the entire attempt.
+	if not cli_emit_inline(p:, edit w:, edit dst:, edit noted:, id: 0, body:) and w.status!=-4: return w.status
+	if found.len<=noted.len: return -1
+	var count: u32=0
+	for i in 0..<noted.len:
+		let id=noted.at(i)
+		let t=cli_emit_type(p:, i: id)
+		if cli_emit_extra_name(p:, id: t.name): continue
+		count+=1
+		found[count]=id
+	found[0]=count
+	if w.status==-4: return -4
+	return as_i64(w.pos)
+
+@export_abi
+pub fn cli_emit_utf8(s: Slice[u8]) -> bool:
+	facets fuel
+	return base_validate(s)==as_u64(s.len)
+
+// The parsed Forma list preserves empty entries and duplicates.
+@export_abi
+pub fn cli_emit_exports(pool: Slice[u8], offsets: Slice[u32], edit ids: Slice[u32]) -> i64:
+	facets fuel
+	if offsets.len==0 or offsets[0]!=0: return -2
+	let count=offsets.len-1
+	if offsets[count]!=pool.len: return -2
+	if ids.len<count: return -1
+	for i in 0..<count:
+		let a=offsets[i]
+		let b=offsets[i+1]
+		if b<a or b>pool.len: return -2
+		if not cli_emit_utf8(pool.tail(a).take(b-a)): return -2
+		ids[i]=i
+	return as_i64(count)
+
+@export_abi
+pub fn cli_emit_alias(rows: Slice[u32], pool, body: Slice[u8]) -> u32:
+	facets fuel
+	if rows.len%5!=0: return PLAN_CODE_BAD_ROW
+	return plan_read_code(rows:, pool:, body:)

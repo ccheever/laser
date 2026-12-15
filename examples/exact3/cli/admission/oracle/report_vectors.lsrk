@@ -1,0 +1,41 @@
+fn xcli_r_issue_test(id,msg,file,src,exp,hole: Slice[u8],line,col,end,warn,present,fixes: u32,expected: Slice[u8]) -> bool:
+	facets fuel
+	var info: FixedArray[u32,6]=fixed_new()
+	info[0]=line
+	info[1]=col
+	info[2]=end
+	info[3]=warn
+	info[4]=present
+	info[5]=fixes
+	var dst: FixedArray[u8,1024]=fixed_new()
+	let n=xcli_check_issue(id:,msg:,file:,src:,expected: exp,hole:,info: info.as_slice(),edit d: dst.as_mut_slice())
+	return n==as_i64(expected.len) and dst.as_slice().eq_at(0,expected)
+
+fn xcli_r_target_test(target,host,file,msg: Slice[u8],ranged,error: bool,line: u64,expected: Slice[u8]) -> bool:
+	facets fuel
+	var dst: FixedArray[u8,512]=fixed_new()
+	let n=xcli_check_target(target:,host:,file:,msg:,ranged:,error:,line:,edit d: dst.as_mut_slice())
+	return n==as_i64(expected.len) and dst.as_slice().eq_at(0,expected)
+
+fn xcli_r_final_test(target,host,holes,lines: Slice[u8],present,ok,findings: bool,errors: u64,expected: Slice[u8]) -> bool:
+	facets fuel
+	var dst: FixedArray[u8,1024]=fixed_new()
+	let n=xcli_check_report(target:,host:,holes:,lines:,present:,ok:,findings:,errors:,edit d: dst.as_mut_slice())
+	return n==as_i64(expected.len) and dst.as_slice().eq_at(0,expected)
+
+fn xcli_r_platform_test(host: Slice[u8],present,strict,ok: bool,expected: u32) -> bool:
+	return xcli_check_platform(host:,present:,strict:,ok:)==expected
+
+fn xcli_r_boundary(hole: Slice[u8]) -> i64:
+	facets fuel
+	var info: FixedArray[u32,6]=fixed_new()
+	var d: FixedArray[u8,256]=fixed_new()
+	return xcli_check_issue(id: b"x",msg: b"",file: b"",src: b"",expected: b"",hole:,info: info.as_slice(),edit d: d.as_mut_slice())
+
+pub fn test_xcli_report_short_object() -> bool:
+	facets fuel
+	return xcli_r_boundary(hole: b"{ }")==-2 and xcli_r_boundary(hole: b"{   }")==-2
+
+pub fn test_xcli_report_min_object() -> bool:
+	facets fuel
+	return xcli_r_boundary(hole: b"{\x22\x22:0}")>0

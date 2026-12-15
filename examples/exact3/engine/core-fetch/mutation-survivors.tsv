@@ -4,6 +4,16 @@ bound.lsrk	60	<	<=	The only added operation is division of a finite significand 
 bound.lsrk	61	>	>=	The only added operation is multiplication of a finite significand by base_jpower(0), exactly 1.
 fields.lsrk	20	>=	>	4294967295 casts to the sentinel FETCH_NONE. A following digit exceeds that limit even with the changed test, and a non-digit returns the sentinel too.
 fields.lsrk	110	true	false	The only caller discards the result of fetch_clear. Its slot writes are unchanged.
-request.lsrk	207	<	<=	base_digits starts size at one and returns either a positive digit count or -1. Zero is unreachable.
 listed.lsrk	59	held==0 or w[held+2]==0	false	For an absent or empty held list the old cursor and skipped count are zero. No candidate can match. The item helper returns zero, and no cursor or comparison charge changes.
-link.lsrk	49	n>tmp.len	false	The prefix of the canonical base fits base. If n exceeds tmp.len then fetch_append at zero returns FETCH_NONE without writing. The second append rejects that offset before writing and the following guard returns zero.
+request.lsrk	183	n==FETCH_NONE	false	FETCH_NONE absorbs: fetch_append, fetch_quote and fetch_print return FETCH_NONE for any offset past the buffer without writing, and every exit of fetch_json returns n or FETCH_NONE, so the next step returns the same FETCH_NONE.
+request.lsrk	222	n==FETCH_NONE	false	FETCH_NONE absorbs: fetch_append, fetch_quote and fetch_print return FETCH_NONE for any offset past the buffer without writing, and every exit of fetch_json returns n or FETCH_NONE, so the next step returns the same FETCH_NONE. With top zero the loop returns n itself.
+request.lsrk	243	n==FETCH_NONE	false	The status stays 1: each header expansion, or the Accept pair when there are no headers, starts at offset FETCH_NONE and returns FETCH_NONE without writing. Only t[0] differs, and a caller discards t and dst on status 1 and calls again.
+request.lsrk	291	>=	>	At an offset equal to the length the tail is empty, and base_digits returns -1 because every number needs at least one digit, so fetch_uint still returns FETCH_NONE.
+request.lsrk	292	false	true	The value is a u32 widened to u64, so its sign bit is clear and the signed path writes the same digits.
+request.lsrk	293	<	<=	base_digits starts size at one and returns either a positive digit count or -1. Zero is unreachable.
+url.lsrk	40	<	<=	A bracketed host of three bytes holds one character, which is never an IPv6 address. gr_ipv6_text returns 0 for it, so both programs refuse.
+url.lsrk	244	<	<=	With k equal to end there is no port: the digit loop starts past end and runs no step, value stays 0, and end>k+1 is false, so nothing is written.
+url.lsrk	316	p==FETCH_NONE	false	fetch_tail on a reference that starts with # appends # at the given offset first, and fetch_append at FETCH_NONE returns FETCH_NONE without writing, which fetch_tail returns.
+url.lsrk	376	>=	>	A special URL is written as scheme, //, a non-empty host and a root slash, so an https result has at least ten bytes and a result of exactly eight is never accepted by either program.
+vendor/engine/core-http/json.lsrk	207	base+depth>=64	base+depth>=63	Audit mutation m6. http_skip is vendored core-http code. Fetch calls only http_string from core-http, and neither the K sources nor the adapter call http_skip. The request shape depth limit is js/value plan.lsrk, crossed by the depth 61..67 regressions.
+vendor/engine/core-http/json.lsrk	258	base+stack[0]>=64	base+stack[0]>=65	Audit mutation m5. http_skip_gate is vendored core-http code that no fetch path calls, as for line 207.

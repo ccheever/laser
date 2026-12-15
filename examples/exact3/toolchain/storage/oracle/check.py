@@ -24,11 +24,11 @@ source=assemble(root,work,{'storage'})
 sha=lambda b:hashlib.sha256(b).hexdigest()
 report={'host':platform.platform(),'compiler':os.environ['K_PIN'],'rust':os.environ['EXACT3_PIN'],
         'source_sha256':sha(source.encode()),'rungs':{str(i):{'commands':[]} for i in range(1,4)}}
-def run(rung,args,refuse=False):
+def run(rung,args,refuse=False,directory=work,record=report['rungs']):
     args=list(map(str,args))
-    result=subprocess.run(args,cwd=work,capture_output=True,text=True)
+    result=subprocess.run(args,cwd=directory,capture_output=True,text=True)
     entry={'command':shlex.join(args),'exit':result.returncode}
-    report['rungs'][str(rung)]['commands'].append(entry)
+    record[str(rung)]['commands'].append(entry)
     log=result.stdout+result.stderr
     if refuse and result.returncode and re.search(r'Error: storage assertion [1-9][0-9]*', log):
         entry['expected']='storage assertion'
@@ -195,9 +195,9 @@ def trial(rows):
     for i,name in enumerate(tests):body+=f'\tif not {name}(): return {i+1}\n'
     return body+'\treturn 0\n'
 
-def wasm(code,refuse=False):
-    (work/'cases.lsrk').write_text(code)
-    (work/'run.js').write_text("""const {exports:m}=new WebAssembly.Instance(new WebAssembly.Module(require('fs').readFileSync('cases.wasm')))
+def wasm(code,refuse=False,directory=work,record=report['rungs']):
+    (directory/'cases.lsrk').write_text(code)
+    (directory/'run.js').write_text("""const {exports:m}=new WebAssembly.Instance(new WebAssembly.Module(require('fs').readFileSync('cases.wasm')))
 m.memory.grow(1)
 const p=m.__heap_base.value
 const st=m.laser_xtc_storage_tests(p)
@@ -205,8 +205,8 @@ if(st)throw Error('trap '+st)
 const failed=new DataView(m.memory.buffer).getUint32(p,true)
 if(failed)throw Error('storage assertion '+failed)
 """)
-    run(1,[laser,'build','cases.lsrk','--release','--lean','--target=wasm32','-o','cases.wasm'])
-    run(2,['node','run.js'],refuse)
+    run(1,[laser,'build','cases.lsrk','--release','--lean','--target=wasm32','-o','cases.wasm'],False,directory,record)
+    run(2,['node','run.js'],refuse,directory,record)
 
 def check():
     if mode not in ('mutate','replay'):
@@ -242,12 +242,9 @@ def check():
         counts['wasm_skip']='missing node or wasm-ld'
         if mode=='full':raise RuntimeError('Wasm mutation runner unavailable')
     if mode=='replay':return
-    seeds=json.loads((oracle/'seeds.json').read_text())
-    counts['refused']=0
-    for old,new in seeds:
-        assert source.count(old)==1,old
-        wasm(source.replace(old,new)+body,True)
-        counts['refused']+=1
+    from mutations import compare_seeds
+    compare_seeds(oracle, work, source, raw, body,
+                  None, wasm, report['rungs'])
     print('storage refused',counts['refused'],'mutations',flush=True)
     report['rungs']['3']['status']='see the combined overlay'
 try:

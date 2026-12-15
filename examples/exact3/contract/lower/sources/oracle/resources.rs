@@ -144,14 +144,31 @@ pub fn vectors() {
         Expr::Call("length".into(), vec![ident("missing")], span),
     ];
     cases.extend(PURE.iter().map(|n| call(n)));
+    // h2 through h8 plus doc consume exactly eight expansions. h1 needs nine.
+    let chain: Vec<_> = (1..=8)
+        .map(|i| {
+            let name = format!("h{i}");
+            let next = if i == 8 {
+                "doc".to_string()
+            } else {
+                format!("h{}", i + 1)
+            };
+            function(&name, call(&next))
+        })
+        .collect();
+    let mut extended = fns.clone();
+    extended.extend(chain.iter().map(|f| (f.name.as_str(), (f, &f.body))));
+    let boundary = cases.len();
+    cases.extend([call("h2"), call("h1")]);
     for (i, x) in cases.into_iter().enumerate() {
+        let fns = if i < boundary { &fns } else { &extended };
         for mode in 0..if i < 16 { 3 } else { 1 } {
             let mut walk = LaunchWalk {
                 root,
                 scope: &scope,
                 slots: &slots,
                 router: Some(slots[1]),
-                fns: &fns,
+                fns,
                 shapes: &shapes,
                 seen: vec![false; 2],
                 bound: vec![],
@@ -165,7 +182,7 @@ pub fn vectors() {
                 &scope,
                 &shapes,
                 &slots,
-                &fns,
+                fns,
                 if mode == 0 {
                     std::slice::from_ref(&x)
                 } else {

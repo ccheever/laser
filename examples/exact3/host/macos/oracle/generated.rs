@@ -40,7 +40,61 @@ fn manifest(i:usize, val:&str, q:&str, seed:usize)->String{
     format!("{{\n\"host\":{{\"macos\":{{{w}}}}}}}")
 }
 
+// Every list of zero to seven names, including duplicates in each heap
+// position. Use the original validator as the oracle, even for empty lists.
+fn launch_lists() -> (usize, usize) {
+    let mut total = 0;
+    let mut refused = 0;
+    for len in 0..=7 {
+        for mut n in 0..5usize.pow(len) {
+            let names: Vec<_> = (0..len).map(|_| {
+                let c = char::from(b'a' + (n % 5) as u8);
+                n /= 5;
+                c.to_string()
+            }).collect();
+            let valid = launch::validate(&names).is_ok();
+            assert_eq!(valid, k::mac_launch_valid(&pack(&names)).unwrap(), "{names:?}");
+            total += 1;
+            refused += usize::from(!valid);
+        }
+    }
+    (total, refused)
+}
+
+// A single control with a Type binding. The three string rows lend
+// button, progress and a non-special value. Exercise every first opcode,
+// short operand, exact five-byte prefix and trailing instructions.
+fn compare_form(i: usize, r: usize) -> bool {
+    use exact_plan::{bytes::Reader, Opcode};
+    let op = if i % 2 == 0 { Opcode::Str as u8 } else { (i / 2) as u8 };
+    let code = [op, (r % 3) as u8, 0, 0, 0, 40, (r >> 8) as u8, 0];
+    let body = &code[..(r >> 12) % (code.len() + 1)];
+    let mut reader = Reader::new(body);
+    let ty = match reader.u8().ok().and_then(Opcode::from_wire) {
+        Some(Opcode::Str) => reader.u32().ok().map(|id| ["button","progress","text"][id as usize]),
+        _ => None,
+    };
+    let expected = !matches!(ty, Some("button" | "progress"));
+    let mut p = [0u32; 30];
+    p[0] = 14;
+    p[1] = 20;
+    p[2] = 20;
+    p[5] = 20;
+    p[6] = 25;
+    p[12] = 25;
+    p[13] = 30;
+    p[14..20].copy_from_slice(&[0,6,6,8,14,4]);
+    p[20..25].copy_from_slice(&[10,18,0,body.len() as u32,0]);
+    p[27] = 1;
+    let tags = std::array::from_fn::<_,15,_>(|index| 10 + index as u32);
+    let actual = k::mac_node_features(&p, b"buttonprogresstext", body, &[24], &tags).unwrap();
+    assert_eq!(expected, actual & 16 != 0, "form {i} {body:?}");
+    expected
+}
+
 pub(super) fn compare(){
+    let mut forms = 0;
+    let (lists, duplicates) = launch_lists();
     let mut seed=0x1252_0041u64;
     let mut count=0;
     let mut invalid=0;
@@ -49,6 +103,7 @@ pub(super) fn compare(){
     for i in 0..1_000_000usize {
         seed=seed.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
         let r=(seed>>32) as usize;
+        forms += usize::from(compare_form(i,r));
         let atom=[""," ","\0","\u{2003}","é","e\u{301}","a","z","_","9","~",".","..","x.key","a:","a:: ","\n","a\\b","π","ß","🦀","a/b","\"","a#","app.json","Assets","foo.lproj","a.p8"][r%28];
         let name=match (r>>12)%8{
             0=>atom.to_owned(),1=>format!("a{r}"),2=>format!("{atom}{r}"),3=>format!("x{r}{atom}"),
@@ -139,5 +194,5 @@ pub(super) fn compare(){
         }
         count+=1;
     }
-    println!(r#"{{"seed":"0x12520041","per_entry":{count},"pack_refusals":{pack_refusals},"manifest_refusals":{refused},"invalid_utf8":{invalid}}}"#);
+    println!(r#"{{"seed":"0x12520041","per_entry":{count},"launch_lists":{lists},"duplicate_lists":{duplicates},"form_controls":{forms},"pack_refusals":{pack_refusals},"manifest_refusals":{refused},"invalid_utf8":{invalid}}}"#);
 }

@@ -1,0 +1,96 @@
+# Web regions audit response
+
+The independent review of 7ed7c602a refuted the loader row. The lane
+first lowered that row to partial at rung 1 in f3837ece5. The other
+seven source rows still depend on Rust. [Coverage](coverage.csv)
+identifies those dependencies and the five unchanged Rust test files.
+The results below are the lane's rerun. The coordinator's second audit
+is outstanding.
+
+## F1. A closing slash can also start a marker
+
+The old search used the position of the unique whole-source match to
+split the suffix. Rust counts non-overlapping matches in the complete
+source and independently splits the unconsumed text. The two searches
+can return different positions. The auditor found 169 mismatches in
+one million inputs.
+
+I added all four [Rust cases](oracle/vectors.rs) first. With the old K
+body, replay returned 1 with 714 passes and three failures on all three
+arms. Cases 104–106 failed and control 107 passed. For data D and kernel K
+the first reproducer now yields `D*region.kernel*K`. Turning redirects
+on names the missing redirects slot. The third yields
+`DK*region.source*S`.
+
+[The hook](loader.lsrk) retains the non-overlapping whole-source
+uniqueness check. If the first match precedes the cursor, it searches
+again starting at the cursor. The output remains a write-only destination
+throughout the search. [The generator](oracle/generate.rs) now includes
+marker fragments, line breaks, control bytes, Unicode and deliberate
+shared slashes at later slot positions. It compares all successful bytes
+and the diagnostic written by K on refusal. A deterministic fault
+disables the suffix search and must fail case 104.
+
+## F2. Kernel quote capacity
+
+A zero-byte kernel still needs two quotes. The previous corpus never
+forced that lower bound. The empty_kernel test exercises the frozen boot
+path. Changing the limit from six times the input length plus two to six
+times the length must fail. [The value stream](oracle/values.rs) now
+also generates an empty kernel every 4,096 iterations and compares the
+entire loader result with the original Rust function.
+
+## F3. Failure branches at the exported interface
+
+[The ownership cases](oracle/ownership.lsrk) supply a non-string key to
+the row encoder and an empty detail slice to loader_from. They require
+-3 and -1 respectively. The latter must return before writing the first
+word. Ordinary Rust values and the adapter's one-word detail buffer
+cannot generate these cases. Valid keys and normal detail storage remain
+in the positive cases. The count_before_capacity test distinguishes an
+impossible declared child count from a short destination. The nested
+marker case invokes the selector beyond the depth of the frozen inputs.
+
+[The fault harness](oracle/mutations.py) repeats M1–M12, including the
+two changes the audit judged equivalent for its inputs. It requires
+a failing execution of a witness that passed unmodified. Build errors,
+empty runs and fuel exhaustion do not qualify.
+
+## F4. Exit status, stale probes and shared directories
+
+Each [check](check.sh) creates a new work directory, reference tree
+and Cargo target. The default command runs the same broad tests first
+on unmodified Rust and then with the partial adapter. It rejects a
+missing suite, build error, different counts or changed failing names.
+The scoped tests, ignored loading publication and adapter observations
+must pass independently. [The comparison tests](oracle/test_gate.py)
+include equal counts with different failing names. Matching broad
+failures remain visible in both sets of results, keep rung3_passed
+false and fail `./check.sh strict`. This comparison cannot establish
+equal failure causes or earn rung 3.
+
+Deleting the entire loader section in a scratch copy made the default
+command return 1 with `Region bindings missing ['web_regions_loader']`.
+The inventory is checked again against the installed source. The runtime
+probe changes the compiled K hook, requires the unchanged Rust hook
+test to fail with the loader diagnostic and checks the restored control.
+[The bypass probe](oracle/bypass.py) returns early from one binding at
+a time. Both evidence.json and bypass.json receive that invocation's
+results. A standalone verification writes verify.json separately.
+
+## Ownership and limits
+
+The draft name table and probing now run in K using caller-lent bytes,
+offsets and cells. Later duplicate names replace earlier ones. K checks
+the press target rows. Rust still resolves URLs against compiled patterns
+and owns projection and publication. The loader bridge passes existing
+serde_json values as tags, number bits and byte ranges. K owns JSON text,
+escaping, template selection and diagnostics. There is no serialization
+derive in that bridge.
+
+The growth policy now permits a final non-power-of-two capacity up to the
+smaller of u32::MAX and the host isize::MAX. It stops at saturation and
+reports reservation errors separately from malformed slots. The stream
+tests the last growth and exhausted limit arithmetically. I did not
+allocate a four-GiB output. Inputs and outputs beyond the slice ABI
+remain outside the claim. The loader uses no platform libm functions.

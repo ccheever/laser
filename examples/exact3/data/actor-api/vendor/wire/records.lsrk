@@ -1,0 +1,28 @@
+record WireResult:
+	code: u32
+	value: u64
+	limit: u64
+
+record WireLimits:
+	bytes: u64
+	text: u64
+	alloc: u64
+	items: u64
+	depth: u64
+
+record WireTracker:
+	limits: WireLimits
+	max_strings: u64
+	bytes: u64
+	alloc: u64
+	items: u64
+	strings: u64
+	depth: u64
+
+record WireSpan:
+	lo: u32
+	hi: u32
+
+record WireEntry:
+	name: WireSpan
+	id: u32

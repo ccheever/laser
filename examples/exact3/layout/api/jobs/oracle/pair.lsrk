@@ -1,6 +1,4 @@
-// The only Pair consumer constructs immutable two-node chains with
-// default styles. Compare the public tree projections for every source
-// and its edited twin, including anonymous and stale-generation keys.
+// Pair::new projections from frame_stack. Block chains follow below.
 record LaJobsPair:
 	root: u32
 	child: u32
@@ -47,3 +45,43 @@ pub fn test_la_jobs_pair_refusal() -> bool:
 fn la_jobs_pair_display(key: LaNodeKey) -> u32:
 	if la_node_key_is_anonymous_text(key): return LA_DISPLAY_BLOCK
 	return LA_DISPLAY_INLINE
+
+fn la_jobs_mix(hash, value: u64) -> u64:
+	return hash*%257+%value
+
+fn la_jobs_bit(yes: bool) -> u64:
+	if yes: return 1
+	return 0
+
+fn la_jobs_chain(n, kind, display, size: u32, epoch: u64) -> u64:
+	facets fuel
+	var p=LaJobsPair(root: 0, child: 0, epoch:, reads: 0, styles: n)
+	var hash: u64=0
+	for i in 0..<n:
+		let last=i+1==n
+		for a in 0..<2:
+			var key=LaNodeKey(index: i, generation: 0)
+			if a==1: key=la_node_key_anonymous_text(key)
+			let anon=la_node_key_is_anonymous_text(key)
+			let owner=la_node_key_owner(key)
+			hash=la_jobs_mix(hash:, value: la_jobs_bit(owner.index<n and owner.generation==0))
+			let ok=la_jobs_pair_check(edit p:, key:, hidden: false, own: kind==2 and last, below: kind==2 and not last)
+			hash=la_jobs_mix(hash:, value: la_jobs_bit(not ok))
+			p.reads=p.reads+1
+			var child: u32=0
+			if not anon and not last: child=i+2
+			hash=la_jobs_mix(hash:, value: as_u64(child))
+			hash=la_jobs_mix(hash:, value: as_u64(la_jobs_pair_parent(key)))
+			var style=LA_DISPLAY_BLOCK
+			if i==0 and not anon: style=display
+			hash=la_jobs_mix(hash:, value: as_u64(style))
+			hash=la_jobs_mix(hash:, value: la_jobs_bit(last)*as_u64(size))
+			hash=la_jobs_mix(hash:, value: la_jobs_bit(kind==1))
+			let measured=la_jobs_bit(kind==1 and last and not anon)
+			hash=la_jobs_mix(hash:, value: measured)
+			hash=la_jobs_mix(hash:, value: measured)
+			hash=la_jobs_mix(hash:, value: p.epoch)
+			hash=la_jobs_mix(hash:, value: as_u64(p.reads))
+	for j in 0..<n+1:
+		hash=la_jobs_mix(hash:, value: la_jobs_bit(la_jobs_pair_drop(edit p:)))
+	return hash
