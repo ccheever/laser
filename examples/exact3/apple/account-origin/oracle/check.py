@@ -45,7 +45,7 @@ def overlay():
     (crate/'examples').mkdir(exist_ok=True)
     fixture=(crate/'src/launch.rs').read_text().split('    fn config() -> AuthConfig {',1)[1].split('    #[test]',1)[0]
     (crate/'examples/fixture.rs.inc').write_text('use exact_auth_oauth::AuthConfig; pub fn config() -> AuthConfig {'+fixture)
-    for name in ['vectors','bench','grammar']:
+    for name in (['bench'] if mode==['bench'] else ['vectors','grammar']):
         shutil.copy(root/f'oracle/{name}.rs',crate/f'examples/ao_{name}.rs')
 
 def cargo(*args):
@@ -54,8 +54,10 @@ def cargo(*args):
 def replay(source, vectors, reject=False):
     (work/'replay.lsrk').write_text(source+'\n'+''.join(p.read_text()+'\n' for p in sorted((root/'oracle').glob('*.lsrk')))+'\n'+vectors)
     out=run(laser,'test','replay.lsrk','--json',reject=reject)
-    if reject: return
     data=json.loads(out)
+    if reject:
+        assert not data['ok'] and data['failed']>0 and not data['fuel_exhausted']
+        return data
     assert data['ok'] and data['passed'] and len(data['arms'])==3
     return {k:data[k] for k in ['arms','passed','failed','fuel_exhausted']}
 
@@ -96,17 +98,41 @@ if mode in ([],['grammar']):
     if mode==['grammar']:
         print(report['grammar'])
         sys.exit()
+from audit import inspect
+report['kmutate_snapshot']=inspect(root)
+reference=cargo('test','--no-fail-fast','--lib','--tests')
+report['rust_cases']=sorted(re.findall(r'^test (\S+) \.\.\. ok$',reference,re.M))
+assert report['rust_cases']
 vectors=cargo('run','--example','ao_vectors')
-if mode==['record']: fixture.write_text(vectors)
-assert vectors==fixture.read_text()
+if mode==['record']:
+    assert sys.platform=='darwin'
+    fixture.write_text(vectors)
+if sys.platform!='darwin':
+    apple,portable=fixture.read_text().split('pub fn test_ao_encode_0',1)
+    assert vectors=='pub fn test_ao_encode_0'+portable
+    report['apple']='Apple callbacks replayed from macOS vectors only'
+else:
+    assert vectors==fixture.read_text()
+live_vectors=vectors
+vectors=fixture.read_text()
 report['rung2']=replay(source,vectors)
+report['rung2']['rust_vectors']=vectors.count('pub fn test_ao_')
 wasm=json.loads(run(laser,'build','replay.lsrk','--target=wasm32','--release','--lean','--json'))
 shutil.copy(root/'oracle/wasm.js',work)
 report['wasm']=int(run('node','wasm.js'))
 assert report['wasm']==report['rung2']['passed']
-replay(source.replace('or not present','or present'),vectors,True)
-report['rung2']['mutations_rejected']=1
-from integration import tests
+from seeds import negative
+report['rung2']['seeded_failures']=negative(replay,source,vectors)
+from integration import tests,swift,verify_entries,bypass
 report['integration']=tests(crate,work,cargo)
-report['rung3']='No Cargo dependent in the reference workspace.'
+assert sorted(report['integration']['calls'])==report['rust_cases']
+assert live_vectors==cargo('run','--example','ao_vectors')
+report['integration']['observed_including_vectors_and_workers']=verify_entries(work)
+if sys.platform=='darwin':
+    report['swift_doubles']=swift(work,cargo)
+else:
+    report['swift_doubles']='Skipped outside macOS'
+report['bypass']=bypass(crate,tree,run)
+report['rung3']='No Cargo dependent in the reference workspace. Partial overlay.'
 (root/'evidence.json').write_text(json.dumps(report,indent=2)+'\n')
+print('Passed',report['rung2']['passed'],'K tests and',report['integration']['passed'],'Rust tests')

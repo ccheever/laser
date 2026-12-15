@@ -16,3 +16,10 @@ pub fn test_ao_verdict_matrix() -> bool:
 		if ao_verdict(route: 2,verdict: i)!=(i==0 or i==2 or i==3): return false
 		if ao_verdict(route: 3,verdict: i)!=(i==0 or i==2): return false
 	return true
+
+// Deadline equality has two zero bit patterns. Preserve the reference
+// maximum across elapsed time and tolerance separately.
+pub fn test_ao_zero() -> bool:
+	let negative=f64_from_bits(9223372036854775808)
+	if f64_to_bits(ao_leeway(due_at: negative,now: 0.0,tolerance: -1.0))!=0: return false
+	return f64_to_bits(ao_leeway(due_at: 0.0,now: 0.0,tolerance: negative))==0

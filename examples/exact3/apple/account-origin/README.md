@@ -50,3 +50,62 @@ from the port environment. Run `./check.sh` to compare the committed vectors,
 `./check.sh replay` for K alone, or `./check.sh bench` for the wait workload.
 The benchmark prints Rust, K and Rust repeat per line in nanoseconds for
 512,000 calls. It discards three warmups and checks return checksums.
+
+## Current boundary
+
+Six source rows have differential evidence for part of their behavior.
+The Rust reexport module and all four test files have no rung. The
+Rust tests and Apple ABI remain in the scratch overlay. A name in the
+table above reserves the intended interface. Public constants, including
+`SERVICE`, `TOKEN_WAIT`, `RECORD`, `SILENT` and `SESSION`, still exist in
+Rust for public callers. K supplies the runtime token timeout and product
+defaults. The host still formats field errors using RECORD.
+
+* The pump lends a 12-word origin frame, a flat flight table and ten
+  request slots. K edits the frame and table and selects the order of
+  the typed operations. Only a successful dispatch consumes the next
+  number. Rust retains the callbacks, typed tickets, typed answer cache,
+  launch objects, C pointers and engine. The door is dropped before its
+  backing store. The carrier invokes callbacks outside the inbox lock.
+* K header and record code accepts borrowed bytes. Validate the enclosing
+  K record before passing its spans into validation and grant selection.
+  Treat all buffers as private until success. The host materializes the
+  public strings and vectors. Inputs and scratch must fit u32. A trap
+  invalidates the in-progress output.
+* The linked K dependencies are vendored unchanged from grants, secrets,
+  apple/auth, auth/oauth and base 006. [Join order](oracle/join.py) selects
+  the declarations used and normalizes indentation. K calls the OAuth
+  validator, grant-name policy and sheet conversion. No local dependency
+  stand-ins. The adapter still calls the Rust door, controller, backend,
+  plan, session, engine, scene and file host for typed operations.
+  The integration uses Keychain doubles and loopback fixtures.
+* The reference has zero Cargo dependents. The Swift harness provides its
+  own entries. Neither a named worker nor the header and link checks count
+  as evidence of calls from another crate. See [results](evidence.json)
+  for the per-test runtime trace and [research](research.md) for limits.
+
+## Audit
+
+The default check builds K without consulting Rust, stages a separate
+workspace in CARGO_TARGET_DIR, compares Rust outputs, tests the K and
+runs the original suite both ways. On macOS it also runs the three
+ignored Swift tests through a serialized xcrun queue. It requires each
+seeded implementation fault to cause a runtime mismatch and checks a
+scratch build that returns early from every generated origin binding.
+Non-Apple hosts use the recorded Apple completion vectors.
+
+For the longer mutation campaign, run the following from this directory.
+The first command uses a disposable copy per fault. The second collects
+the output after checking each survivor against mutation-survivors.tsv.
+The normal check verifies source hashes and the saved rows and reruns
+one runtime fault per implementation file.
+
+```sh
+./oracle/mutate.sh carrier ffi host launch startup view wait
+python3 -B oracle/audit.py
+```
+
+The handwritten K implementation is 469 lines. Test scaffolding includes
+627 Rust lines in the top-level oracle files, 437 Rust lines and 200
+Python lines in the adapter, plus the runners, generated vectors and
+private K tests. None is counted as a ported Rust source line.

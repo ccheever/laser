@@ -137,3 +137,39 @@ demonstrated timer performance win. Swift, raw pointer lifetimes,
 error buffers, input boxing, identifiers and revision transfer are
 host code. No new syntax needed for clock arithmetic. See the lane
 blocker for the failed use of the name when.
+
+## Negative controls and timing limits
+
+[observed] The final seeded campaigns are in [oracle/kmutate.tsv](oracle/kmutate.tsv).
+A scope write with no room used to survive because the ordinary scratch
+was always large enough. The four-byte loan for a one-byte scope catches
+the missing refusal. View comparisons at equal time and equal tolerance
+survived under value equality. A pinned rustc probe evaluated
+`(due_at-now).max(0.)` followed by `tolerance.max(wait/10.)` with
+negative zero separately in due_at and tolerance. Both results had
+positive zero bits here. Correcting the tolerance comparison and adding
+two bit assertions caught both edits. [One survivor](mutation-survivors.tsv)
+in wait has identical behavior for all u64 pairs. Each campaign sampled
+up to 40 sites, so untested substitutions remain possible.
+
+[observed] The integrated batch now requests the inbox drain, door pump,
+sign-in steps, refreshes, sends, canceled ticket snapshot, app refusals,
+two cancellation passes and mount follow in K order. An inline callback
+cannot be delivered within the same batch. The K flight table is still
+lent by the adapter. Rust executes capability dispatch, materializes
+requests, retains in-flight handles and formats app failures. One
+sign-out in the real loopback fixture canceled request 2 at generation
+change 1 to 2. Its late completion counted stale once. The replay uses
+the observed id, generations, cancellation count and stale count.
+
+[inferred] Keep the experimental overlay. The remaining typed work and
+a real dependent comparison are unresolved. The wait baseline includes
+the ABI and a mixed clock conversion. No result here supports replacing
+the whole crate or extrapolating the wait slowdown to actual app launch.
+
+## Proposed follow-up
+
+[inferred] [Checked host completion slots](host-handles.rfc.md) isolates
+the remaining ownership question. Test generated bindings over existing
+pools before adding language support. This is a local draft under the
+port fence. No change to Laser is authorized by this experiment.

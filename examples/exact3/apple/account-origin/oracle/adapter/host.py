@@ -25,22 +25,7 @@ def adapt(host,part):
         if k::ao_pump(false,unlocked.is_some(),self.door.is_some()).unwrap()==2 {
             let read=unlocked.unwrap();''')
     host=host.replace('        self.pump_door()','        k::ao_pump(false,false,self.door.is_some()).unwrap()==3 && self.pump_door()')
-    host=part(host,'        let Some(door) = self.door.as_mut() else {','            let verdict = match completion {','''        for completion in self.inbox.take() {
-            match &completion {
-                Completion::Authorized(..)=>{},
-                Completion::Exchanged(id,..)|Completion::Refreshed(id,..)|Completion::Answered(id,..)|Completion::Unsent(id)=>{self.retire(*id,false);}
-            }
-            let door=self.door.as_mut().unwrap();''')
-    host=host.replace('self.in_flight.remove(&id);','')
-    host=part(host,'            if verdict == Verdict::StaleGeneration', '        door.pump();','''            k::ao_verdict_stale(&mut self.frame,verdict==Verdict::StaleGeneration).unwrap();
-        }
-        let door=self.door.as_mut().unwrap();''')
-    host=host.replace('self.requests += 1;', '').replace('let id = self.requests + 1;', 'let id = k::ao_next(&self.frame).unwrap();').replace('let id = self.requests;', 'let id = k::ao_next(&self.frame).unwrap();').replace('self.requests = id;','')
-    host=host.replace('self.in_flight.insert(id, flight);','''self.rows.resize(self.rows.len()+2,0);
-                assert_eq!(k::ao_issue(&mut self.frame,&mut self.rows,flight.generation).unwrap(),id);
-                self.in_flight.push(flight);''')
-    host=part(host,'        self.cancel(|flight|', '        self.follow_engine()', '''        self.cancel(1,0,&cancelled,None);
-        self.cancel(2,0,&[],open.as_ref());''')
+    host=part(host,'    fn pump_door(', '    fn follow_engine(', (here/'pump.rs').read_text())
     flights=(here/'flights.rs').read_text()
     host=part(host,'    fn follow_engine(', '    pub fn cancelled(',flights)
     host=host.replace('self.cancel(|_| true);','self.cancel(4,0,&[],None);')

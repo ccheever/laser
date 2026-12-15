@@ -133,3 +133,33 @@ pub fn ao_cancel(reason: u32,gen,current: u64,ticket,attempt,same: bool) -> bool
 	if reason==2: return attempt and not same
 	if reason==3: return gen!=current
 	return true
+
+// One batch crosses the ABI per door turn. Each request drains one
+// typed source before the next. A synchronous send may land in the
+// inbox but cannot re-enter this batch. For the host's cancellation
+// snapshot to remain valid, take it before refusing app calls.
+const AO_DRAIN: u32=1
+const AO_PUMP: u32=2
+const AO_SIGN_IN: u32=3
+const AO_REFRESH: u32=4
+const AO_SEND: u32=5
+const AO_TICKETS: u32=6
+const AO_REFUSE_CALLS: u32=7
+const AO_RETIRE_CALLS: u32=8
+const AO_RETIRE_EXCHANGES: u32=9
+const AO_FOLLOW: u32=10
+
+@export_abi
+pub fn ao_batch(edit requests: Slice[u32]) -> u32:
+	if requests.len<10: return 0
+	requests[0]=AO_DRAIN
+	requests[1]=AO_PUMP
+	requests[2]=AO_SIGN_IN
+	requests[3]=AO_REFRESH
+	requests[4]=AO_SEND
+	requests[5]=AO_TICKETS
+	requests[6]=AO_REFUSE_CALLS
+	requests[7]=AO_RETIRE_CALLS
+	requests[8]=AO_RETIRE_EXCHANGES
+	requests[9]=AO_FOLLOW
+	return 10

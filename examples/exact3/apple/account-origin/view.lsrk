@@ -20,7 +20,7 @@ pub fn ao_leeway(due_at,now,tolerance: f64) -> f64:
 	let wait=due_at-now
 	var floor: f64=0.0
 	if wait>0.0: floor=wait/10.0
-	if tolerance>=floor: return tolerance
+	if tolerance>floor: return tolerance
 	return floor
 
 @export_abi

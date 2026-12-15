@@ -1,3 +1,49 @@
+pub fn test_ao_sheet_0() -> bool:
+	return ao_sheet(-1)==2
+pub fn test_ao_sheet_1() -> bool:
+	return ao_sheet(0)==0
+pub fn test_ao_sheet_2() -> bool:
+	return ao_sheet(1)==1
+pub fn test_ao_sheet_3() -> bool:
+	return ao_sheet(2)==2
+pub fn test_ao_sheet_4() -> bool:
+	return ao_sheet(3)==2
+pub fn test_ao_response_0_true() -> bool:
+	return ao_response(status: -4,valid: true)==4
+pub fn test_ao_response_0_false() -> bool:
+	return ao_response(status: -4,valid: false)==4
+pub fn test_ao_response_1_true() -> bool:
+	return ao_response(status: -3,valid: true)==3
+pub fn test_ao_response_1_false() -> bool:
+	return ao_response(status: -3,valid: false)==3
+pub fn test_ao_response_2_true() -> bool:
+	return ao_response(status: -2,valid: true)==2
+pub fn test_ao_response_2_false() -> bool:
+	return ao_response(status: -2,valid: false)==2
+pub fn test_ao_response_3_true() -> bool:
+	return ao_response(status: -1,valid: true)==4
+pub fn test_ao_response_3_false() -> bool:
+	return ao_response(status: -1,valid: false)==4
+pub fn test_ao_response_4_true() -> bool:
+	return ao_response(status: 0,valid: true)==0
+pub fn test_ao_response_4_false() -> bool:
+	return ao_response(status: 0,valid: false)==1
+pub fn test_ao_response_5_true() -> bool:
+	return ao_response(status: 200,valid: true)==0
+pub fn test_ao_response_5_false() -> bool:
+	return ao_response(status: 200,valid: false)==1
+pub fn test_ao_response_6_true() -> bool:
+	return ao_response(status: 307,valid: true)==0
+pub fn test_ao_response_6_false() -> bool:
+	return ao_response(status: 307,valid: false)==1
+pub fn test_ao_response_7_true() -> bool:
+	return ao_response(status: 65535,valid: true)==0
+pub fn test_ao_response_7_false() -> bool:
+	return ao_response(status: 65535,valid: false)==1
+pub fn test_ao_response_8_true() -> bool:
+	return ao_response(status: 65536,valid: true)==4
+pub fn test_ao_response_8_false() -> bool:
+	return ao_response(status: 65536,valid: false)==4
 pub fn test_ao_encode_0() -> bool:
 	var dst: FixedArray[u8,73]=fixed_new()
 	if ao_encode(s: b"\x58\x2d\x4e\x6f\x74\x65",edit dst: dst.as_mut_slice().tail_mut(0))!=10: return false

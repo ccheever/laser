@@ -74,3 +74,12 @@ pub fn test_ao_cancel() -> bool:
 	if ao_cancel(reason: 3,gen: 4,current: 4,ticket: true,attempt: true,same: false): return false
 	if not ao_cancel(reason: 3,gen: 4,current: 5,ticket: false,attempt: false,same: false): return false
 	return ao_cancel(reason: 4,gen: 4,current: 4,ticket: false,attempt: false,same: false)
+
+pub fn test_ao_batch() -> bool:
+	var ops: FixedArray[u32,10]=fixed_new()
+	if ao_batch(edit requests: ops.as_mut_slice().take_mut(9))!=0: return false
+	if ops[0]!=0 or ops[8]!=0: return false
+	if ao_batch(edit requests: ops.as_mut_slice())!=10: return false
+	for i in 0..<10:
+		if ops[i]!=i+1: return false
+	return true
