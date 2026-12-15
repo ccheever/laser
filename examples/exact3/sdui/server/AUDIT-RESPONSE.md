@@ -52,7 +52,13 @@ required observation, including the new probe calls.
 Instrumentation runs after each native call. A direct Rust return from
 either parser fails that test's trace even when it supplies the right
 answer. oracle/grammar.rs also checks the parse and error counters per
-generated input. The other probe exercises diagram labels, demo payloads,
+generated input. I tested the reviewer's bypass in two scratch copies.
+Replacing parse_formula with its Rust answer failed on
+`abs(-2012)&&65299` with 25 calls where 26 were expected. Replacing
+parse_interp alone failed on `{abs(-2012)&&65299}` with 26 where 27
+were expected. Both answers compared equal before the counter check.
+
+The other probe exercises diagram labels, demo payloads,
 math and URL refusals, push errors, styles, hints and preview diagnostics.
 The new probes are separate from the original test count and replay
 claims. Internal K helpers and example transport routines have direct
@@ -73,6 +79,9 @@ The runner isolates release artifacts under CARGO_TARGET_DIR/sdui-server,
 uses Cargo's reported artifact paths and disables release LTO for the
 standalone links. The original integration tests use a separate target.
 The compiler version must match K_PIN before and after the run.
+The complete check passed in about 46 minutes on this host. It still
+exceeded the earlier review's 15-minute budget. Both K libraries
+also built separately from an archive containing no Rust sources.
 
 ## Earlier F3 and later F4
 
