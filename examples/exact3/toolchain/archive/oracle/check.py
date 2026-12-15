@@ -62,20 +62,28 @@ def harvest():
     code=(src/'lib.rs').read_text()
     parts=code[code.index('pub(crate) const ALLOWED_PARTS:'):]
     (work/'reference.rs').write_text(parts[:parts.index('];')+2]+'\n'+''.join(body(code,n) for n in
-        ['refuse','io','hex','safe','archive_executable','compress_archive','gzip','pin_from','validate_windows_files','validate_manifest_structure','validate_manifest']))
+        ['refuse','io','hex','safe','archive_executable','compress_archive','gzip','unpack','pin_from','validate_windows_files','validate_manifest_structure','validate_manifest']))
     with (work/'reference.rs').open('a') as f:
         parts_code=(src/'parts.rs').read_text()
         f.write(body(code,'of_entry')+body(parts_code,'install_parts'))
         f.write(code[code.index('const OPEN:'):code.index('/// A cache refusal')])
-        f.write(code[code.index('const LIMIT:'):code.index('type Files =')])
+        f.write(code[code.index('const LIMIT:'):code.index('fn refuse(')])
     adapter=(oracle/'participants.rs').read_text()
     marker='        if op == 0 {'
     assert adapter.count(marker)==1
     (work/'participants.rs').write_text(adapter.replace(marker,
         '        transaction::record(name,&left,&right,&reply,&job,&reason);\n'+marker))
+    reader=(oracle/'unpack.rs').read_text()
+    point='        assert_ne!(op, 255,'
+    assert reader.count(point)==1
+    (work/'xtc_unpack.rs').write_text(reader.replace(point,
+        '        crate::extraction::record(name,data,pin,&reply,&self.0,&reason);\n'+point))
+    fixtures=(src.parent/'tests/archive.rs').read_text()
+    start=fixtures.index('fn archive(')
+    (work/'archive_fixture.rs').write_text(fixtures[start:fixtures.index('\n}',start)+2])
     from reference_boot import selector
     (work/'selectors.rs').write_text(selector((src/'main.rs').read_text()))
-    for name in ('main.rs','pin.rs','bootstrap.rs','transaction.rs','manifest.rs','driver.rs','generated.rs','Cargo.lock'):
+    for name in ('main.rs','extraction.rs','pin.rs','bootstrap.rs','transaction.rs','manifest.rs','driver.rs','generated.rs','Cargo.lock'):
         shutil.copyfile(oracle/name,work/name)
     (work/'Cargo.toml').write_text((oracle/'Cargo.toml').read_text().replace('reference/',str(tree)+'/'))
     report['rustc']=run(2,['rustc','--version']).strip()
@@ -86,6 +94,8 @@ def harvest():
     assert all(r['ok']+r['refused']>=1_000_000 for r in results)
     report['rungs']['2']['generated']=results
     print(sum(r['ok']+r['refused'] for r in results),'generated archive comparisons',flush=True)
+    assert run(2,[exe,'limits']).strip()=='3 exact entry-count comparisons'
+    report['rungs']['2']['entry_counts']=[4095,4096,4097]
     return run(2,[exe],trace=True).encode()
 
 def trial(rows,only=None):

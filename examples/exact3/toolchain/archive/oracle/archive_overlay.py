@@ -6,6 +6,7 @@ def install_archive(base,replace):
     src=base/'src'
     shutil.copyfile(Path(__file__).with_name('driver.rs'),src/'xtc_archive.rs')
     shutil.copyfile(Path(__file__).with_name('participants.rs'),src/'xtc_participants.rs')
+    shutil.copyfile(Path(__file__).with_name('unpack.rs'),src/'xtc_unpack.rs')
     lib=src/'lib.rs'
     code=lib.read_text()
     for name,body in {
@@ -13,6 +14,7 @@ def install_archive(base,replace):
         'validate_manifest_structure':'crate::xtc_archive::validate(m,None)',
         'validate_manifest':'crate::xtc_archive::validate(m,Some(target))',
         'pin_from':'crate::xtc_archive::pin(manifest)',
+        'unpack':'crate::xtc_unpack::run(bytes,expected,target)',
         'digest':'crate::xtc_archive::digest(bytes)',
         'hex':'crate::xtc::xtc_archive_hex(s.as_bytes(),n as u64).unwrap()',
         'safe':'crate::xtc::xtc_archive_safe(name.as_bytes()).unwrap()',
@@ -23,7 +25,7 @@ def install_archive(base,replace):
         'compress_archive':'crate::xtc_archive::compress(raw,limit,gzip)',
     }.items():
         code=replace(code,name,'    '+body)
-    lib.write_text(code+'\nmod xtc_archive;\nmod xtc_participants;\n')
+    lib.write_text(code+'\nmod xtc_archive;\nmod xtc_participants;\nmod xtc_unpack;\n')
     parts=src/'parts.rs'
     code=replace(parts.read_text(),'parts_for','    crate::xtc_archive::parts(usage)')
     code=replace(code,'part_directories','''    core.parts.iter().filter_map(|(name,p)| {

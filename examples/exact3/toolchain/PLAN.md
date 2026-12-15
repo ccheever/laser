@@ -182,3 +182,12 @@ and executes the commands in archive/README.md. Run xtc_bootstrap on
 the raw arguments before using any decoded flag or operand index.
 The app pin selector takes a decoded value view. Host filesystem
 operations and JSON input decoding remain open work.
+
+### Extraction
+
+xtc_unpack_step owns the next request, entry count and mode, the
+number of checked members, failure order and publication. The caller
+retains the byte buffers, decoded manifest and physical map until
+the terminal reply. Only a successful finish releases the result to
+the caller. Drop all transient storage on error or cancellation.
+The nine requests and their fields are in archive/README.md.

@@ -150,3 +150,40 @@ toolchain key and checks the prefix, hash length and lowercase digits.
 Zero writes 64 hash bytes. A short positive length gives the refusal
 message, and 255 signals an invalid loan. The host still decodes JSON
 and handles duplicate keys before this interface.
+
+## Reading a compressed archive
+
+Start `xtc_unpack_step` with the compressed bytes, expected hex
+digest, action 0, nine zeroed job words and a 64-byte reason loan.
+Reply with action 1, the ticket, success bit and four observation
+words. Use action 2 to discard a pending request. Each terminal
+response transfers the result or refusal and releases the reader,
+temporary bytes and map. The driver must discard unpublished work
+on a trap. Operation 255 reports a protocol error.
+
+| Op | Requested operation |
+|---|---|
+| 1 | Read gzip to the bounded length in job word 8 |
+| 2 | Read the next tar header and UTF-8 path, or report end |
+| 3 | Decode the mode |
+| 4 | Read the current member |
+| 5 | Store its bytes and the K-selected executable bit, reporting replacement |
+| 6 | Remove the manifest and report its presence |
+| 7 | Decode and validate the manifest and return the listed count |
+| 8 | Return the exact manifest bytes to the map with the executable bit clear |
+| 9 | Supply the next listed name, pin, size and mode and the corresponding map entry |
+
+Job words 0 and 1 give operation and ticket, 2 and 3 give refusal and
+message length. Word 4 is the executable bit. Words 5 through 7 are
+the entry count, declared count and number of verified members.
+K decides whether to continue at each step. Only completion with
+tag zero publishes the manifest and files. The adapter passes
+through a child error on tag 9. Tags 3 and 8 use the original
+member name. Cancellation returns 99.
+
+The native oracle compares the original unpack function with this
+driver, including every output byte, mode and exact error. The K
+replay checks the complete request and completion sequence. Gzip,
+tar header decoding, the physical map and JSON decoding remain in
+Rust. The 4,095 through 4,097 entry archives run in the native
+comparison. The replay has a separate boundary check on the counter.

@@ -974,3 +974,27 @@ The CLI reached seven functions over 25 calls, including three
 installation steps. It passed 166 tests and failed the same diagnostic
 at cli/tests/fixtures.rs:237. The overall result is failure. The
 earlier checker outage did not recur.
+
+### Extraction and member verification
+
+The decoder still uses Rust for gzip, reading individual tar fields
+and decoding JSON. A nine-word K job checks the compressed hash
+before requesting decompression, bounds the result, checks the final
+two blocks, evaluates names, types, modes and counts, requires one
+manifest and checks every listed SHA-256, size and executable bit.
+It aborts on the first mismatch or child failure. The Rust adapter
+retains the map and the reader until K releases them.
+
+The isolated oracle compared the exact output bytes, modes and errors
+for 55 additional compressed fixtures using the pinned archive helper.
+Seven succeeded and 48 returned refusals. The native boundary cases
+have 4,095, 4,096 and 4,097 entries. All 1,304 vectors and the private
+suite passed in three builds and Wasm, alongside nine million generated
+comparisons for the earlier functions. Lean approved 2,729 sites and
+retained 1,194. All 170 targeted edits were refused. The first sample
+missed cancellation after an invalid operation. Adding cancel after
+finish and after operation 10 brought the sample to 54 of 54.
+The standalone integration passed 96 tests with 71,388 calls to 83
+of 86 entries. Extraction accounted for 1,172 calls. The same three
+entries were missing. The aggregate evidence covers the preceding
+combined build until the next full check finishes.

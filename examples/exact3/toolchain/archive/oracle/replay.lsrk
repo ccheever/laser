@@ -78,6 +78,7 @@ pub fn test_xtc_archive_private() -> bool:
 	if xtc_archive_pins(component: 0,pins: b"",cuts: ends.as_slice().take(1),sizes: slots.as_slice().take(0)): return false
 	if xtc_archive_pins(component: 0,pins: b"",cuts: ends.as_slice(),sizes: slots.as_slice().take(0)): return false
 	if xtc_archive_pins(component: 0,pins: b"extra",cuts: ends.as_slice().take(0),sizes: slots.as_slice().take(0)): return false
+	if not xtc_test_unpack_protocol(): return false
 	if not xtc_test_pin_protocol(): return false
 	if not xtc_test_boot_protocol(): return false
 	if not xtc_test_part_protocol(): return false
@@ -232,3 +233,60 @@ fn xtc_test_pin_protocol() -> bool:
 	if xtc_archive_pin(data: b"",ends: ends.as_slice(),strings: b"\x00",edit dst: buf.as_mut_slice())!=255: return false
 	ends[1]=2
 	return xtc_archive_pin(data: b"x",ends: ends.as_slice(),strings: b"\x00",edit dst: buf.as_mut_slice())==255
+
+fn xtc_test_unpack(steps: u32,wire: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var job: FixedArray[u64,9]=fixed_new()
+	var reply: FixedArray[u64,6]=fixed_new()
+	var reason: FixedArray[u8,64]=fixed_new()
+	var action: u32=0
+	var at: u32=0
+	for k in 0..<steps:
+		if at>wire.len or wire.len-at<128: return false
+		for i in 0..<6:
+			reply[i]=wire.read_u64_le(at+8*i)
+		let sizes=wire.read_u64_le(at+120)
+		let a=as_u32(sizes&65535)
+		let b=as_u32((sizes>>16)&65535)
+		let c=as_u32((sizes>>32)&65535)
+		let d=as_u32(sizes>>48)
+		let base=at+128
+		if wire.len-base<a+b+c+d: return false
+		let op=xtc_unpack_step(action:,name: wire.tail(base).take(a),data: wire.tail(base+a).take(b),pin: wire.tail(base+a+b).take(c),edit job: job.as_mut_slice(),reply: reply.as_slice(),edit reason: reason.as_mut_slice())
+		if op==255 or job[0]!=as_u64(op): return false
+		for j in 0..<9:
+			if job[j]!=wire.read_u64_le(at+48+8*j): return false
+		if job[3]!=as_u64(d) or not reason.as_slice().eq_at(0,wire.tail(base+a+b+c).take(d)): return false
+		action=1
+		at=base+a+b+c+d
+	return job[0]==0 and at==wire.len
+
+fn xtc_test_unpack_protocol() -> bool:
+	facets no_gc, fuel
+	var tail: FixedArray[u8,1024]=fixed_new()
+	if not xtc_unpack_tail(n: 536870912,tail: tail.as_slice()): return false
+	if xtc_unpack_tail(n: 536871424,tail: tail.as_slice()): return false
+	if xtc_unpack_tail(n: 512,tail: tail.as_slice()): return false
+	if xtc_unpack_tail(n: 1024,tail: tail.as_slice().take(1023)): return false
+	var job: FixedArray[u64,9]=fixed_new()
+	var reply: FixedArray[u64,6]=fixed_new()
+	job[0]=4
+	job[1]=1
+	job[5]=4095
+	reply[1]=1
+	if xtc_unpack_step(action: 1,name: b"",data: b"",pin: b"",edit job: job.as_mut_slice(),reply: reply.as_slice(),edit reason: tail.as_mut_slice())!=255: return false
+	reply[0]=1
+	if xtc_unpack_step(action: 1,name: b"",data: b"",pin: b"",edit job: job.as_mut_slice(),reply: reply.as_slice(),edit reason: tail.as_mut_slice())!=5: return false
+	reply[0]=2
+	if xtc_unpack_step(action: 1,name: b"",data: b"",pin: b"",edit job: job.as_mut_slice(),reply: reply.as_slice(),edit reason: tail.as_mut_slice())!=2: return false
+	if job[5]!=4096: return false
+	job[0]=4
+	reply[0]=3
+	if xtc_unpack_step(action: 1,name: b"",data: b"",pin: b"",edit job: job.as_mut_slice(),reply: reply.as_slice(),edit reason: tail.as_mut_slice())!=0: return false
+	if job[2]!=5: return false
+	job[0]=2
+	if xtc_unpack_step(action: 2,name: b"",data: b"",pin: b"",edit job: job.as_mut_slice(),reply: reply.as_slice(),edit reason: tail.as_mut_slice())!=0: return false
+	if job[2]!=99 or job[5]!=4096: return false
+	if xtc_unpack_step(action: 2,name: b"",data: b"",pin: b"",edit job: job.as_mut_slice(),reply: reply.as_slice(),edit reason: tail.as_mut_slice())!=255: return false
+	job[0]=10
+	return xtc_unpack_step(action: 2,name: b"",data: b"",pin: b"",edit job: job.as_mut_slice(),reply: reply.as_slice(),edit reason: tail.as_mut_slice())==255

@@ -14,6 +14,15 @@ def check_case(row):
     if k=='entry':
         c,t,value=args
         return f'return xtc_test_entry(c: {c},target: {lit(t)},expected: {lit(value)})'
+    if k=='extract':
+        import struct
+        trace,result=args
+        data=bytearray()
+        for name,raw,pin,reply,job,reason in trace:
+            values=[name.encode(),bytes.fromhex(raw),pin.encode(),bytes.fromhex(reason)]
+            data.extend(struct.pack('<15Q4H',*reply,*job,*map(len,values)))
+            for part in values:data.extend(part)
+        return f'return xtc_test_unpack(steps: {len(trace)},wire: {lit(data)})'
     if k=='pin':
         fields,valid,text=args
         strings=[s.encode() for key,value in fields for s in [key,value or '']]
