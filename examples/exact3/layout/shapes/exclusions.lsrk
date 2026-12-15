@@ -1,0 +1,133 @@
+fn sh_px(n: i32) -> i32:
+	facets no_gc
+	return n*64
+
+fn sh_pair(a,b: i32) -> u64:
+	facets no_gc
+	return (as_u64(as_u32(a))<<32)|as_u64(as_u32(b))
+
+fn sh_span(a,b: i32) -> u64:
+	facets no_gc
+	return sh_pair(a: sh_px(a),b: sh_px(b))
+
+fn sh_circle(margin: i32) -> ShPlacedShape:
+	facets no_gc
+	var s=sh_new(SH_CIRCLE)
+	s.x=sh_px(20)
+	s.y=sh_px(20)
+	s.w=sh_px(5)
+	s.margin=sh_px(margin)
+	return s
+
+// No nonempty free span packs to zero.
+fn sh_expect(rows,points: Slice[i32],data: Slice[u8],top,bottom: i32,a,b,c: u64) -> bool:
+	facets no_gc, fuel
+	var work: FixedArray[u64,128]=fixed_new()
+	let n=sh_free_inline_segments(width: sh_px(40),top: sh_px(top),bottom: sh_px(bottom),shapes: rows,points:,data:,edit work: work.as_mut_slice())
+	if n>3: return false
+	if n==0: return a==0
+	if work[0]!=a: return false
+	if n==1: return b==0
+	if work[1]!=b: return false
+	if n==2: return c==0
+	return work[2]==c
+
+fn sh_free(s: ShPlacedShape,top,bottom: i32,a,b: u64) -> bool:
+	facets no_gc, fuel
+	var row: FixedArray[i32,17]=fixed_new()
+	if not sh_store(s:,edit rows: row.as_mut_slice(),at: 0): return false
+	return sh_expect(rows: row.as_slice(),points: row.as_slice(),data: b"",top:,bottom:,a:,b:,c: 0)
+
+fn sh_next(s: ShPlacedShape,y: i32,data: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var row: FixedArray[i32,17]=fixed_new()
+	if not sh_store(s:,edit rows: row.as_mut_slice(),at: 0): return SH_BAD_EDGE
+	return sh_next_band_y(y: sh_px(y),shapes: row.as_slice(),points: row.as_slice(),data:)
+
+@export_abi
+fn test_sh_shape_margin_expands_the_circle() -> bool:
+	facets no_gc, fuel
+	let a=sh_span(a: 0,b: 12)
+	let b=sh_span(a: 28,b: 40)
+	if not sh_free(s: sh_circle(3),top: 20,bottom: 21,a:,b:): return false
+	return not sh_free(s: sh_circle(0),top: 20,bottom: 21,a:,b:)
+
+@export_abi
+fn test_sh_circle_and_ellipse_project_the_widest_chord_over_the_band() -> bool:
+	facets no_gc, fuel
+	let c=sh_circle(0)
+	if not sh_free(s: c,top: 16,bottom: 17,a: sh_span(a: 0,b: 16),b: sh_span(a: 24,b: 40)): return false
+	if not sh_free(s: c,top: 23,bottom: 24,a: sh_span(a: 0,b: 16),b: sh_span(a: 24,b: 40)): return false
+	if not sh_free(s: c,top: 22,bottom: 25,a: sh_pair(a: 0,b: 986),b: sh_pair(a: 1574,b: sh_px(40))): return false
+	if not sh_free(s: c,top: 25,bottom: 30,a: sh_span(a: 0,b: 40),b: 0): return false
+	var e=sh_new(SH_ELLIPSE)
+	e.x=sh_px(20)
+	e.y=sh_px(20)
+	e.w=sh_px(10)
+	e.h=sh_px(5)
+	if not sh_free(s: e,top: 18,bottom: 21,a: sh_span(a: 0,b: 10),b: sh_span(a: 30,b: 40)): return false
+	if not sh_free(s: e,top: 23,bottom: 24,a: sh_span(a: 0,b: 12),b: sh_span(a: 28,b: 40)): return false
+	return sh_free(s: e,top: 24,bottom: 25,a: sh_span(a: 0,b: 14),b: sh_span(a: 26,b: 40))
+
+@export_abi
+fn test_sh_rounded_inset_projects_the_corners_and_middle() -> bool:
+	facets no_gc, fuel
+	var s=sh_new(SH_INSET)
+	s.x=sh_px(10)
+	s.y=sh_px(10)
+	s.w=sh_px(20)
+	s.h=sh_px(20)
+	s.ax=sh_px(5)
+	s.ay=sh_px(5)
+	s.bx=sh_px(5)
+	s.by=sh_px(5)
+	s.cx=sh_px(5)
+	s.cy=sh_px(5)
+	s.dx=sh_px(5)
+	s.dy=sh_px(5)
+	if not sh_free(s:,top: 10,bottom: 11,a: sh_span(a: 0,b: 12),b: sh_span(a: 28,b: 40)): return false
+	if not sh_free(s:,top: 14,bottom: 15,a: sh_span(a: 0,b: 10),b: sh_span(a: 30,b: 40)): return false
+	if not sh_free(s:,top: 20,bottom: 21,a: sh_span(a: 0,b: 10),b: sh_span(a: 30,b: 40)): return false
+	if not sh_free(s:,top: 29,bottom: 30,a: sh_span(a: 0,b: 12),b: sh_span(a: 28,b: 40)): return false
+	return sh_next(s:,y: 10,data: b"")==as_i64(sh_px(15))
+
+@export_abi
+fn test_sh_alpha_mask_uses_strict_threshold_runs_and_origin() -> bool:
+	facets no_gc, fuel
+	var s=sh_new(SH_MASK)
+	s.y=15
+	s.w=127
+	s.h=5
+	s.ay=3
+	s.ox=sh_px(2)
+	s.oy=sh_px(10)
+	let data=b"\x00\x80\xff\x00\x7f\x00\x00\xc8\x00\xff\x00\x00\x00\x00\x00"
+	var row: FixedArray[i32,17]=fixed_new()
+	if not sh_store(s:,edit rows: row.as_mut_slice(),at: 0): return false
+	let rows=row.as_slice()
+	if not sh_expect(rows:,points: rows,data:,top: 10,bottom: 11,a: sh_span(a: 0,b: 3),b: sh_span(a: 5,b: 40),c: 0): return false
+	if not sh_expect(rows:,points: rows,data:,top: 11,bottom: 12,a: sh_span(a: 0,b: 4),b: sh_span(a: 5,b: 6),c: sh_span(a: 7,b: 40)): return false
+	if not sh_expect(rows:,points: rows,data:,top: 10,bottom: 12,a: sh_span(a: 0,b: 3),b: sh_span(a: 5,b: 6),c: sh_span(a: 7,b: 40)): return false
+	if not sh_expect(rows:,points: rows,data:,top: 12,bottom: 13,a: sh_span(a: 0,b: 40),b: 0,c: 0): return false
+	if sh_next(s:,y: 11,data:)!=as_i64(sh_px(12)): return false
+	return sh_next(s:,y: 12,data:)==as_i64(SH_MIN_EDGE)
+
+@export_abi
+fn test_sh_overlapping_shapes_clip_and_union_with_wrap_flow() -> bool:
+	facets no_gc, fuel
+	var right=sh_circle(0)
+	right.ox=sh_px(7)
+	var rows: FixedArray[i32,34]=fixed_new()
+	if not sh_store(s: sh_circle(0),edit rows: rows.as_mut_slice(),at: 17): return false
+	for i in 0..<2:
+		if not sh_store(s: right,edit rows: rows.as_mut_slice(),at: 0): return false
+		var b=sh_span(a: 32,b: 40)
+		if i==1: b=0
+		if not sh_expect(rows: rows.as_slice(),points: rows.as_slice(),data: b"",top: 20,bottom: 21,a: sh_span(a: 0,b: 15),b:,c: 0): return false
+		right.flow=SH_START
+	right.flow=SH_END
+	if not sh_free(s: right,top: 20,bottom: 21,a: sh_span(a: 32,b: 40),b: 0): return false
+	right.flow=SH_CLEAR
+	if not sh_free(s: right,top: 20,bottom: 21,a: 0,b: 0): return false
+	if sh_next(s: right,y: 20,data: b"")!=as_i64(sh_px(25)): return false
+	return sh_next(s: sh_circle(3),y: 28,data: b"")==as_i64(SH_MIN_EDGE)
