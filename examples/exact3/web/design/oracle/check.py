@@ -52,6 +52,9 @@ def local():
         assert data and data==(root/f'oracle/{name}.tsv').read_bytes(),name
         counts[name]=len(data.splitlines())
     if mode=='bench': return bench()
+    if mode=='routes':
+        from route_bench import measure
+        return measure()
     sweep=int(run('./vectors','sweep'))
     scripts=int(run('./vectors','scripts'))
     assert min(sweep,scripts)>=1000000
@@ -87,7 +90,7 @@ def finish():
 if __name__=='__main__':
     if mode=='replay':
         replay()
-    elif mode in ['local','build','bench']:
+    elif mode in ['local','build','bench','routes']:
         local()
     elif mode=='audit':
         audit()
@@ -100,4 +103,4 @@ if __name__=='__main__':
         audit()
         finish()
     else:
-        raise SystemExit('use check, build, local, replay, bench, audit or report')
+        raise SystemExit('use check, build, local, replay, bench, routes, audit or report')

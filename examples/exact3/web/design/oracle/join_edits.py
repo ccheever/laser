@@ -6,7 +6,10 @@ def edits(extended=False):
     subprocess.run([sys.executable,'-B',f/'oracle/join.py',work/'editdep.lsrk'],check=True)
     with (work/'editdep.lsrk').open('a') as out:
         if extended: out.write(assembly())
-        for line in stage().splitlines():
+        # The broad driver uses exactly the first five design modules.
+        # Projection and the streaming table are exercised on the extended link.
+        exclude=() if extended else ('sources.lsrk','verdict.lsrk')
+        for line in stage(exclude).splitlines():
             if not line.startswith('from '):
                 out.write(line.expandtabs(2)+'\n')
     subprocess.run([os.environ['LASER'],'build','editdep.lsrk','--release','--lean','--emit-abi','editsabi','--static-lib','libeditdep.a'],cwd=work,check=True,stdout=(work/'editdep.log').open('w'))
