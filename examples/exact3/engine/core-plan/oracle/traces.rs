@@ -340,6 +340,23 @@ impl Trace {
             ]),
         );
     }
+    fn copy_armed(&self, key: &str) {
+        assert!(self.idx.journal.is_some());
+        let before = work::entries();
+        let mut copy = self.idx.clone();
+        let cost = work::entries() - before;
+        let mut out = vec![cost, bits(copy.total_height()), number(copy.position(key))];
+        copy.rollback();
+        out.extend([
+            bits(copy.total_height()),
+            number(copy.position(key)),
+            copy.len() as u64,
+            copy.epoch,
+            copy.next_generation,
+            bits(self.idx.total_height()),
+        ]);
+        self.record(41, key, &[], &[], Ok(out));
+    }
     fn inspect(&mut self) {
         let mut keys = String::new();
         let mut ends = vec![];
@@ -401,6 +418,29 @@ pub fn traces() {
     c.do_op(2, &[]);
     c.copy_committed("other");
     c.inspect();
+    let mut fork = Trace::new("armed_copy", 2.5);
+    fork.replace(&["a", "ø", "", "雪"], None);
+    fork.do_op(1, &[]);
+    fork.copy_armed("a");
+    fork.measure(1, 12.);
+    fork.measure(1, 11.);
+    fork.copy_armed("ø");
+    fork.step(5, "after", &[]);
+    fork.step(6, "before", &[]);
+    fork.copy_armed("before");
+    fork.replace(&["b", "d", "ø"], None);
+    fork.copy_armed("雪");
+    fork.splice(1, 2, &[("other", None)]);
+    fork.copy_armed("other");
+    fork.do_op(26, &[bits(4.), bits(0.5)]);
+    fork.copy_armed("ø");
+    fork.do_op(3, &[]);
+    fork.inspect();
+    fork.do_op(1, &[]);
+    fork.measure(3, 4.);
+    fork.copy_armed("雪");
+    fork.do_op(2, &[]);
+    fork.copy_committed("雪");
     let errors = Trace::new("errors", 0.);
     for err in [
         IndexError::InvalidHeight,

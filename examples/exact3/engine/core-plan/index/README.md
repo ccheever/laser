@@ -93,3 +93,15 @@ copy. Read the clone charge from the destination's entries field before
 the next message. A capacity refusal returns 6 and empties the new
 arenas. Status 8 rejects an active checkpoint, uninitialized source or
 nonempty destination. Private frame 40 tests the copy against Rust.
+
+## Copying an armed index
+
+Use `cp_index_copy_armed` to copy the live tree, checkpoint and journal
+together. Inputs are the state and saved state, nodes, key bytes and undo
+arena. Supply two initially empty state records followed by three fresh
+arenas in the same order. The new index has its own edits and the same
+rollback point. Never share either index's mutable stores. Use a fresh
+range arena for each. Status 8 rejects a missing checkpoint or busy
+destination. Status 6 empties all three destination arenas. Frame 41
+compares the clone charge, membership, total, generation and epoch
+before and after rolling back only the copy.

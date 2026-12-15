@@ -1,3 +1,24 @@
+fn cp_trace_armed(s, saved: CpIndexState, nodes: Arena[CpIndexNode], bytes: Arena[u8], undo: Arena[CpIndexUndo], key, expect: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var dst=cp_index_empty()
+	var checkpoint=cp_index_empty()
+	var tree: Arena[CpIndexNode]=arena_new(0)
+	var text: Arena[u8]=arena_new(0)
+	var journal: Arena[CpIndexUndo]=arena_new(0)
+	if cp_index_copy_armed(s:, saved:, nodes:, bytes:, undo:, edit dst:, edit checkpoint:, edit tree:, edit text:, edit log: journal)!=0: return false
+	if dst.entries!=expect.read_u64_le(0): return false
+	if f64_to_bits(cp_size_index_total_height(edit s: dst, nodes: tree))!=expect.read_u64_le(8): return false
+	let hash=cp_index_hash(key)
+	if as_u64(cp_index_lookup(s: dst, nodes: tree, bytes: text, key:, hash:))!=expect.read_u64_le(16): return false
+	if cp_index_rollback(edit s: dst, saved: checkpoint, edit nodes: tree, edit bytes: text, edit undo: journal)!=0: return false
+	if dst.armed or journal.len!=0: return false
+	if f64_to_bits(cp_size_index_total_height(edit s: dst, nodes: tree))!=expect.read_u64_le(24): return false
+	if as_u64(cp_index_lookup(s: dst, nodes: tree, bytes: text, key:, hash:))!=expect.read_u64_le(32): return false
+	if as_u64(dst.length)!=expect.read_u64_le(40) or dst.epoch!=expect.read_u64_le(48): return false
+	if dst.generation!=expect.read_u64_le(56): return false
+	var src=s
+	return f64_to_bits(cp_size_index_total_height(edit s: src, nodes:))==expect.read_u64_le(64)
+
 fn cp_trace_copy(s: CpIndexState, nodes: Arena[CpIndexNode], bytes: Arena[u8], key: Slice[u8], expect: Slice[u8]) -> bool:
 	facets no_gc, fuel
 	var dst=cp_index_empty()
@@ -80,6 +101,9 @@ fn cp_trace(data: Slice[u8]) -> u32:
 		for i in 0..<args:
 			msg[i]=data.read_u64_le(pos)
 			pos+=8
+		if op==41:
+			if not cp_trace_armed(s:, saved:, nodes:, bytes:, undo:, key: key.take(ends[0]), expect: key.tail(ends[0])): return step*100+81
+			continue
 		if op>=37:
 			if not cp_trace_private(s:, nodes:, bytes:, op:, key:, limit: ends[0], code: as_u32(msg[0])): return step*100+80
 			continue

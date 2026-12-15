@@ -57,6 +57,16 @@ pub fn test_cp_private() -> bool:
 	s.armed=true
 	if cp_index_copy_committed(s:, nodes:, bytes:, edit dst:, edit tree:, edit text:)!=8: return false
 	s.armed=false
+	var checkpoint=cp_index_empty()
+	var full: Arena[u8]=arena_new(0)
+	var limited: Arena[CpIndexUndo]=arena_new(56)
+	if cp_index_copy_armed(s:, saved:, nodes:, bytes:, undo:, edit dst:, edit checkpoint:, edit tree:, edit text: full, edit log: limited)!=8: return false
+	if cp_index_arm(edit s:, edit saved:)!=0: return false
+	if not cp_index_save_path(s:, nodes:, edit undo:, at: s.base+s.head): return false
+	if undo.len<2: return false
+	if cp_index_copy_armed(s:, saved:, nodes:, bytes:, undo:, edit dst:, edit checkpoint:, edit tree:, edit text: full, edit log: limited)!=6: return false
+	if tree.len!=0 or full.len!=0 or limited.len!=0 or dst.base!=0 or checkpoint.base!=0: return false
+	if cp_index_rollback(edit s:, saved:, edit nodes:, edit bytes:, edit undo:)!=0: return false
 	let mark=nodes.len
 	let largest=f64_from_bits(0x7fefffffffffffff)
 	if cp_index_resize(edit s:, edit nodes:, edit bytes:, estimate: largest, gap: 0.0, kept: ends.as_slice().take(0))!=5: return false

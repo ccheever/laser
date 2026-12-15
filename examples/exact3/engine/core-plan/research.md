@@ -363,3 +363,25 @@ session vectors through the adapted crate reproduced the same 724
 operations and SHA-256 d6b43aa1079ac7e073103626d9075ba93731a70c4e051a24ed5e0cd84b73fc15.
 The new kmutate samples refused all four storage changes and all 16
 changes across the four repacked session sources. No timeouts.
+
+## Armed copies
+
+The new same-source copy call preserves the saved metadata, the
+current and retired trees, accumulated UTF-8 buffers and every undo
+entry. It leaves both state records unpublished and all destination
+lengths zero on a short allocation. One u64 accounts for the logical
+Rust journal charge. Tree growth saves the two old tree arrays,
+replacement saves the previous membership and tree, and splice and
+resize note the whole preceding index. Simple row preimages carry
+no clone charge. This allows a physically different representation
+to report the pinned work on the measured paths.
+
+The replay compares clone charge, positions, total, length, epoch and
+generation across rollbacks of copies while the original stays armed.
+It also disarms an edited source and copies the committed result.
+17/17 passed on three arms over 1,191 operations in 16 traces plus
+the private checks. Verification certified 464 sites, retaining 466.
+The seven new mutations and the two adjusted seeds all failed replay.
+The previous commit mutation named an outdated source prefix and was
+retargeted to the inserted journal accounting field. Cross-owner host
+loans, cumulative visits and allocation parity remain open.
