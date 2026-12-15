@@ -31,6 +31,11 @@ def harvest(rust,adapted=False):
     parts=['pub use exact_session::api;']
     for module in (['wait_wire','wait_eval'] if adapted else [])+['condition','observed']:
         src=(rust/'session/src'/(module+'.rs')).read_text().replace('//!','//')
+        if module=='observed':
+            # Exercise the original private derive helper on a real Plan.
+            lookup=('let i=k::ses_wait_derive(&derives(p),name.as_bytes()).unwrap(); (i!=u32::MAX).then_some(i as usize)'
+                    if adapted else 'derive(p,name).ok()')
+            src+='\npub fn lookup(p:&exact_plan::Plan,name:&str)->Option<usize>{'+lookup+'}\n'
         if module=='condition':
             src+='\npub fn checked(app:&Path,x:&str,b:bool)->Result<Until,String>{compile_checked(app,x,b)}\n'
         parts.append('mod '+module+' {\n'+src+'\n}')
@@ -39,6 +44,9 @@ def harvest(rust,adapted=False):
     if adapted:
         parts.append(Path('oracle/damaged.rs').read_text())
         cases=cases.replace('fn main() {','fn main() {if std::env::var_os("WAIT_GENERATE").is_some(){damaged();return;}')
+    parts.append(Path('oracle/workload.rs').read_text())
+    mode='false' if adapted else 'true'
+    cases=cases.replace('fn main() {','fn main() {if let Ok(n)=std::env::var("WAIT_TRIALS"){generated_waits('+mode+',n.parse().unwrap());return;}')
     parts.append(cases)
     source=d/(a+'.rs')
     source.write_text('\n'.join(parts))
@@ -67,9 +75,18 @@ def generated(rust):
     flags=d/'generated.flags'
     flags.write_text('\n'.join(args)+'\n')
     run('rustc','@'+str(flags))
-    n=int(run(d/'generated'))
-    assert n==1000000
-    return n
+    counts=json.loads(run(d/'generated'))
+    assert set(counts)=={'operands','utf8','typed','table_checks','bytecode'}
+    assert min(counts.values())>=1000000
+    return counts
+
+def workload(w,adapted):
+    env['WAIT_TRIALS']='1000000'
+    try: result=json.loads(run(d/('adapter' if adapted else 'original'),cwd=w))
+    finally: del env['WAIT_TRIALS']
+    for name in ['derive','paths','observed']:
+        assert result[name]['trials']>=1000000
+    return result
 
 
 # Binding to observe and arguments for the real, original Rust substitution.

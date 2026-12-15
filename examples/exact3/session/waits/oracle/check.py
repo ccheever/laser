@@ -16,6 +16,7 @@ def run(*args, cwd=root, allow=False):
     for var in ['LASER','OUT_DIR','RUST_TREE','CARGO_TARGET_DIR']:
         if var in env:
             cmd = cmd.replace(env[var], '$'+var)
+    if 'WAIT_TRIALS' in env:cmd=cmd.replace('&& ', '&& WAIT_TRIALS='+env['WAIT_TRIALS']+' ')
     if 'WAIT_IMAGES' in env:cmd=cmd.replace('&& ', '&& WAIT_IMAGES=$OUT_DIR/'+Path(env['WAIT_IMAGES']).name+' ')
     if 'WAIT_GENERATE' in env:cmd=cmd.replace('&& ', '&& WAIT_GENERATE=1 ')
     if 'RUST_WAIT' in env: cmd=cmd.replace('&& ', '&& RUST_WAIT='+env['RUST_WAIT']+' ')
@@ -103,6 +104,7 @@ def runtime(rust,libs):
     expected=Path('oracle/cases.jsonl').read_text()
     assert reference.harvest(rust)==expected
     generated=reference.generated(rust)
+    original_calls=reference.workload(rust,False)
     w=integrate.install()
     assert reference.harvest(w,True)==expected
     import hashlib
@@ -114,16 +116,19 @@ def runtime(rust,libs):
         count+=1
     assert size==len(images)
     env['WAIT_GENERATE']='1'
-    try: trials,accepted=map(int,run(d/'adapter',cwd=w).split())
+    try: codec=json.loads(run(d/'adapter',cwd=w))
     finally: del env['WAIT_GENERATE']
-    assert trials==1000000 and 0<accepted<trials
+    assert sum(codec['by_image'])==codec['trials']>=1000000 and min(codec['by_image'])>0
+    assert codec['accepted']>0 and codec['refused']>0
     skipped,substitutions=reference.bypass()
+    calls=reference.workload(w,True)
+    assert calls==original_calls
     from collections import Counter
     counts=Counter(json.loads(l)[0] for l in expected.splitlines())
     counts['revisions']=len(v.splitlines())
-    diff=dict(native=counts,skips_refused=skipped,rust_substitutions_refused=substitutions,dependencies=libs,generated_operands=generated,generated_utf8=generated,
-              generated_typed=generated,generated_lookup=generated,generated_bytecode=generated,
-              generated_plans=dict(trials=trials,accepted=accepted),
+    diff=dict(native=counts,skips_refused=skipped,rust_substitutions_refused=substitutions,dependencies=libs,
+              generated_inputs=generated,generated_waits=calls,
+              generated_plans=codec,
               plan_images=dict(count=count,bytes=size,sha256=hashlib.sha256(images).hexdigest()),
               commands=commands.copy())
     (d/'native.json').write_text(json.dumps(diff,indent=2))
