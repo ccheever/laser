@@ -1,0 +1,29 @@
+{
+  "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "rung1": {
+    "command": "laser build chunks.lsrk --release --lean --static-lib libchunks.a --emit-abi abi",
+    "approved": 10,
+    "residual": 10,
+    "wasm32_bytes": 466
+  },
+  "rung2": {
+    "ok": true,
+    "passed": 74,
+    "failed": 0,
+    "pilot_fuel": 5000000,
+    "fuel_exhausted": 0,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "failures": [],
+    "elapsed_ms": 916.65,
+    "command": "laser test replay.lsrk --json",
+    "oracle": "rustc --edition=2021 oracle.rs",
+    "vectors": 73
+  }
+}

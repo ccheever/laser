@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-web/src/chunk_api.rs,99,src,untouched,0,,Interface only
+web/src/chunk_api.rs,99,src,complete,1,chunk_api.lsrk,Lean verified pending linked differential
 web/src/chunk_api_tests.rs,284,test,untouched,0,,Seven cases
 web/src/chunk_closure.rs,183,src,untouched,0,,Interface only
 web/src/chunk_policy.rs,347,src,untouched,0,,Interface only

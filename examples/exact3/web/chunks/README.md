@@ -32,3 +32,9 @@ Use the shared declarations in ../types.lsrk once. Each call borrows input
 and result storage until return. K releases private scratch on return. The
 caller publishes only a successful prefix, discards rejected scratch and
 can retry with more space. No operation suspends or retains a host address.
+
+Run `./check.sh` with the port environment and RUST_TREE pointing to the
+pinned Exact3 source. `./check.sh replay` needs no Rust. `./check.sh bench`
+prints the ratchets256 comparison. The first slice compiles the original
+ratchet definitions verbatim in a standalone harness (35 Rust lines plus
+29 benchmark lines). There is no adapter in this slice.
