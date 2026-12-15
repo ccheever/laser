@@ -188,10 +188,11 @@ def skip_k():
     # Alter only the disposable adapter after its positive control has passed.
     path=crate/'src'/'lib.rs'
     original=path.read_text()
-    call='let writes = if cfg!(debug_assertions)'
+    call='let mut writes = k::st_tick('
     assert original.count(call)==1
     try:
-        path.write_text(original.replace(call,'let writes = if true { Ok(0u32) } else if cfg!(debug_assertions)'))
+        end=original.index('.unwrap();',original.index(call))+len('.unwrap();')
+        path.write_text(original[:original.index(call)]+'let mut writes = 0u32;'+original[end:])
         run('cargo','test','--offline','--locked','-p',package,'--test','game',cwd=game,reject='skip')
         evidence['skip_k']={'replaced':call,'failed':evidence['commands'][-1]['failed_without_k']}
     finally:

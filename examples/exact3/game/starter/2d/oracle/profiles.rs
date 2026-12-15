@@ -56,20 +56,26 @@ fn check<const AT: i32, const TARGET: i32>(stride: u8, right: bool, expected: (i
     assert_eq!(x.to_bits(), (expected.0 as f32 / 64.0).to_bits());
 }
 
-#[test]
-#[cfg_attr(
-    debug_assertions,
-    should_panic(expected = "attempt to subtract with overflow")
-)]
-fn saved_subtraction() {
-    check::<{ i32::MIN }, 0>(4, false, (2147483644, 0));
+fn verify(operation: &str, tick: impl FnOnce() + std::panic::UnwindSafe) {
+    if std::env::var("PORT_OVERFLOW").unwrap() == "wrap" {
+        tick();
+    } else {
+        let panic = std::panic::catch_unwind(tick).expect_err("expected checked overflow");
+        let text = panic
+            .downcast_ref::<&str>()
+            .copied()
+            .or_else(|| panic.downcast_ref::<String>().map(String::as_str))
+            .unwrap();
+        assert_eq!(text, format!("attempt to {operation} with overflow"));
+    }
 }
-
 #[test]
-#[cfg_attr(
-    debug_assertions,
-    should_panic(expected = "attempt to add with overflow")
-)]
+fn saved_subtraction() {
+    verify("subtract", || {
+        check::<{ i32::MIN }, 0>(4, false, (2147483644, 0))
+    });
+}
+#[test]
 fn saved_addition() {
-    check::<0, { i32::MAX }>(1, true, (-4, -160));
+    verify("add", || check::<0, { i32::MAX }>(1, true, (-4, -160)));
 }
