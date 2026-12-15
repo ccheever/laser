@@ -2,16 +2,19 @@
 def body(code, name, replacement):
     index=code.index('fn '+name)
     start=code.index('{',index)
-    end=code.index('\n}',start)
+    indent=code[code.rfind("\n",0,index)+1:index]
+    end=code.index("\n"+" "*(len(indent)-len(indent.lstrip()))+"}",start)
     return code[:start+1]+'\n'+replacement+code[end:]
 
 
 def publication(code):
     code=body(code,'header_flags', '''
     let declaration=site.declaration;
-    let section=declaration!=exact_core_plan::lists::VIEW &&
-        exact_core_plan::Site::section_header(plan,exact_plan::NodesId(declaration));
-    fields_bindings::ce_header_flags(SELECT,row.layout.map_or(0, |l| l.appearance as u32),declaration,section).unwrap()''')
+    let appearance=row.layout.map_or(0, |l| l.appearance as u32);
+    let flags=fields_bindings::ce_header_flags(SELECT,appearance,declaration,true).unwrap();
+    if flags==0 { return 0; }
+    let section=exact_core_plan::Site::section_header(plan,exact_plan::NodesId(declaration));
+    fields_bindings::ce_header_flags(SELECT,appearance,declaration,section).unwrap()''')
     code=body(code,'editor_flags', '''
     let tag=row.properties.owned(StringProperty::SemanticTag).unwrap().unwrap_or_default();
     fields_bindings::ce_editor_flags(tag.as_bytes(),row.layout.map_or(0, |l| l.appearance as u32),cfg!(exact_host_appkit)).unwrap()''')
@@ -39,6 +42,7 @@ def publication(code):
 
 
 def carried(code):
+    code=columns(code)
     code=body(code,'button_policy', '''
     use exact_core::scene_delta::columns::Value;
     use exact_core_plan::vocab::PropId;
@@ -82,4 +86,80 @@ def carried(code):
     };
     let n=fields_bindings::ce_progress_valued_state(value.is_some(),value.as_deref().unwrap_or("").as_bytes(),max.as_bytes()).unwrap();
     Ok(u32::try_from(n).ok())''')
+    return code
+
+
+def columns(code):
+    from pathlib import Path
+    code+=Path('oracle/adapter/columns.rs').read_text()
+    code=body(code,'carried(','''
+        let Some(set)=self.properties(node).and_then(|props| props.carried()) else {
+            return Vec::new();
+        };
+        fields_carried(set.as_ref())''')
+    code=body(code,'video_props(','''
+    use exact_core::scene_delta::{columns::Value,StringProperty};
+    use exact_core_plan::vocab::PropId;
+    let set=properties.carried()?;
+    let tag=properties.owned(StringProperty::SemanticTag).ok().flatten().unwrap_or_default();
+    let src=match set.get(PropId::Src as u16) {
+        Some(Value::Str(s)) => s.try_string().ok()?, _ => String::new(),
+    };
+    let word=video_columns(set.as_ref());
+    let flags=u32::try_from(fields_bindings::ce_video_props(true,tag.as_bytes(),src.as_bytes(),word).unwrap()).ok()?;
+    Some(VideoRow{flags,src})''')
+    code=body(code,'native_view_payload(','''
+    use exact_core::scene_delta::columns::Value;
+    use exact_core_plan::vocab::PropId;
+    let set=properties.carried()?;
+    let read=|id| match set.get(id) {Some(Value::Str(s))=>s.try_string().ok(),_=>None};
+    let tag=read(PropId::NativeViewModuleName as u16)?;
+    let props=read(PropId::NativeViewProps as u16);
+    let bytes=props.as_deref().unwrap_or("").as_bytes();
+    let mut dst=vec![0;tag.len()+3+bytes.len()];
+    let n=fields_bindings::ce_native_view_payload(tag.as_bytes(),bytes,props.is_some(),&mut dst).unwrap();
+    if n==0 {return None}
+    dst.truncate(usize::try_from(n).unwrap());
+    Some(String::from_utf8(dst).unwrap())''')
+    code=body(code,'parse_keyboard_event(','''
+    use exact_plan::Value;
+    let mut row=[0;5];
+    if fields_bindings::ce_parse_keyboard_event(payload.as_bytes(),&mut row).unwrap()!=0 {return None}
+    let word=|i:usize| &payload[row[i] as usize..(row[i]+row[i+1]) as usize];
+    let flag=|mask:u32| Value::Bool(row[4]&mask!=0);
+    let record=Value::record(vec![Value::str(word(0)),flag(1),flag(2),flag(4),flag(8),
+        Value::str(word(2)),flag(16),flag(32)]);
+    Some((word(0).to_owned(),record))''')
+    code=body(code,'range_bounds_from_props(','''
+    use exact_core::scene_delta::columns::Value;
+    use exact_core_plan::vocab::PropId;
+    let mut texts=[String::new(),String::new(),String::new()];
+    let mut bits=[0;3];
+    let mut kinds=0;
+    let held=properties.carried();
+    for (i,id) in [PropId::Min,PropId::Max,PropId::Step].into_iter().enumerate() {
+        let kind=match held.as_ref().and_then(|s|s.get(id as u16)) {
+            Some(Value::Int(n))=>{bits[i]=*n as u64;2}
+            Some(Value::Float(b))=>{bits[i]=*b;3}
+            Some(Value::Str(s))=>{texts[i]=s.try_string().unwrap_or_default();0}
+            _=>1
+        };
+        kinds|=kind<<(i*2);
+    }
+    let mut out=[0;3];
+    let [a,b,c]=bits;
+    assert_eq!(fields_bindings::ce_range_bounds_from_props(texts[0].as_bytes(),
+        texts[1].as_bytes(),texts[2].as_bytes(),kinds,a,b,c,&mut out).unwrap(),0);
+    let [lo,hi,step]=out.map(f64::from_bits);
+    (lo,hi,(step!=0.0).then_some(step))''')
+    code=body(code,'sanitize_range_value(','''
+    f64::from_bits(fields_bindings::ce_sanitize_range_value(min.to_bits(),max.to_bits(),
+        step.unwrap_or(0.0).to_bits(),value.to_bits()).unwrap())''')
+    code=body(code,'shortcut_prop(','''
+    use exact_core::scene_delta::columns::Value;
+    use exact_core_plan::vocab::PropId;
+    let set=properties.carried()?;
+    let Value::Str(s)=set.get(PropId::AccessibilityKeyShortcuts as u16)? else {return None};
+    let word=s.try_string().ok()?;
+    fields_bindings::ce_shortcut_prop(word.as_bytes()).unwrap().then_some(word)''')
     return code

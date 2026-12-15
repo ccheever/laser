@@ -1,0 +1,6 @@
+file	line	class	was	became	result	seconds	source
+controls.lsrk	11	1	(d.bits&0x7ff0000000000000)==0x7ff0000000000000	true	refused	10	if (d.bits&0x7ff0000000000000)==0x7ff0000000000000: return bad
+controls.lsrk	52	1	whole==0.0 and x<0.0	false	refused	8	if whole==0.0 and x<0.0: return f64_from_bits(0x8000000000000000)
+controls.lsrk	83	1	s.len!=5 or s[2]!=58	true	refused	9	if s.len!=5 or s[2]!=58: return STDLIB_INVALID
+controls.lsrk	93	1	or	and	refused	10	if state.len<2 or row.len<5: return 1
+controls.lsrk	135	1	span>0.0	true	refused	8	if span>0.0:

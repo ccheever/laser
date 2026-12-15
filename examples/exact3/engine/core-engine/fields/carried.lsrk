@@ -104,6 +104,7 @@ fn ce_fields_settings(keys: Slice[u8]) -> bool:
 			p+=w
 			continue
 		let start=p
+		p+=1
 		while p<keys.len and sc_ws_width(s:keys,i:p)==0: p+=1
 		let word=keys.tail(start).take(p-start)
 		let at=sc_delim(s:word,pos:0,c:43)

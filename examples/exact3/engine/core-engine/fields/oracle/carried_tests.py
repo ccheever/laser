@@ -1,3 +1,4 @@
+from pathlib import Path
 from site_tests import lit
 import join
 
@@ -87,6 +88,8 @@ def group_cases(rows, group):
     tests=''
     for i,(kind,*r) in enumerate(include):
         tests+=f'\n@export_abi\npub fn test_ce_fields_{kind}_{i}() -> bool:\n'+test(kind,r)+'\treturn true\n'
+    extra=Path("oracle")/(group+"_test.lsrk")
+    if extra.exists(): tests+="\n"+extra.read_text()
     return tests,len(include)
 
 def side_test(row):

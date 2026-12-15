@@ -1,6 +1,8 @@
 """Rebuild the Rust reference, compare committed vectors, verify and replay K."""
 from pathlib import Path
+from concurrent.futures import ThreadPoolExecutor
 import join, carried_tests, site_tests, publication_tests
+from adapter.run import integrated
 import csv, hashlib, json, os, platform, re, subprocess, sys
 
 scratch = Path(os.environ['TMPDIR'])
@@ -14,7 +16,7 @@ evidence = dict(host=platform.platform(), commands=commands, rungs={}, passed=Fa
 
 def run(*cmd, cwd=None, reject=False):
     args = ' '.join(map(str, cmd))
-    for a, b in [(laser, 'laser'), (os.environ['KPORT']+'/compiler-pin', '$KPORT/compiler-pin'), (str(scratch), '$TMPDIR'), (str(rust), '$RUST_TREE'),
+    for a, b in [(laser, 'laser'), (os.getenv('KPORT','.')+'/compiler-pin', '$KPORT/compiler-pin'), (str(scratch), '$TMPDIR'), (str(rust), '$RUST_TREE'),
                  (os.environ['CARGO_TARGET_DIR'], '$CARGO_TARGET_DIR')]:
         args = args.replace(a, b)
     commands.append(args if not args.startswith('rustc -O') else 'rustc -O oracle/reference.rs (see compile_reference)')
@@ -98,7 +100,7 @@ def video_tests(rows):
 
 
 def replay(name, code, tests, count, faults, quick=False):
-    path = scratch/(name+'_tests.lsrk')
+    path = scratch/(name+('_quick' if quick else '_tests')+'.lsrk')
     path.write_text(code+tests)
     log = run(laser,'test',path)
     a,b = map(int,re.search(r'(\d+)/(\d+) passed',log).groups())
@@ -117,6 +119,17 @@ def replay(name, code, tests, count, faults, quick=False):
     print(name,entry,flush=True)
 
 
+seeds={
+    'carried':[('flags=flags|16','flags=flags|32'),('if b==58: return i==0','if b==58: return i!=0'),
+               ('dst[first]=123','dst[first]=125'),('span.a<span.b','span.a<=span.b')],
+    'controls':[('hi=lo\n','hi=0.0\n'),('million: f32=1000000.0','million: f32=100000.0')],
+    'effects':[('if c<r: spacing=c','if c>r: spacing=c')],
+    'projection':[('dst[at]=101\n\tat+=1\n\tlet digits=base_digits','dst[at]=69\n\tat+=1\n\tlet digits=base_digits')],
+    'markdown':[('return as_i64(used)','return as_i64(used)+1')],
+    'sides':[('compared+=1','compared+=2'),('rows[p+2]=handle','rows[p+2]=0')]
+}
+
+
 def main(mode):
     video = read('video')
     if mode=='build':
@@ -125,7 +138,7 @@ def main(mode):
     vectors = Path('oracle/vectors.tsv')
     if mode!='quick':
         evidence.update(rustc=run('rustc','--version').strip(), exact3=os.environ['EXACT3_PIN'],
-                        compiler=run('cat', Path(os.environ['KPORT'])/'compiler-pin').strip(),
+                        compiler=os.getenv('COMPILER_PIN') or run('cat', Path(os.environ['KPORT'])/'compiler-pin').strip(),
                         binary_sha256=hashlib.sha256(Path(laser).read_bytes()).hexdigest())
         files = list(csv.DictReader(open('coverage.csv')))
         digest = hashlib.sha256()
@@ -143,11 +156,13 @@ def main(mode):
         actual = run(scratch/'reference')
         (scratch/'vectors.tsv').write_text(actual)
         assert actual==vectors.read_text(), 'stale vectors'
+    if not mode:
+        task=pool.submit(integrated,rust,scratch,abi)
     rows = list(csv.reader(vectors.open(), delimiter='\t'))
     for group in carried_tests.names:
         if mode!='quick' or sys.argv[-1]==group:
             tests,count=carried_tests.group_cases(rows,group)
-            replay(group,carried_tests.source(group),tests,count,[],mode=='quick')
+            replay(group,carried_tests.source(group),tests,count,seeds[group],mode=='quick')
             if mode=='quick': return
     pub_rows=[r for r in rows if r[0] in ('key','nav','fault','extent','sort')]
     if mode!='quick' or sys.argv[-1]=='publication':
@@ -167,13 +182,23 @@ def main(mode):
     replay('video',video,video_tests(rows),len(rows),
            [('paused==2','paused==1'),(')!=8',')==8'),('==32','!=32'),('==128','!=128'),
             ('==512','!=512'),('if bundled','if not bundled'),('==2048','!=2048')],mode=='quick')
-    evidence['passed']=True
+    if mode=='quick': return
+    assert sum(batch['vectors'] for batch in evidence['rungs'][2].values())==len(vectors.read_text().splitlines())
+    evidence['differential_passed']=True
+    if mode=='differential': return
+    report=task.result()
+    evidence['rungs'][3]=report
+    evidence['passed']=all(case['exit']==0 for case in report.values())
+    if not evidence['passed']: raise SystemExit(1)
 
 
 if __name__=='__main__':
     mode = sys.argv[1] if len(sys.argv)>1 else ''
+    if mode not in ('build','quick','differential','bench',''): raise SystemExit('unknown check mode')
+    pool=ThreadPoolExecutor(max_workers=1)
     try:
         main(mode)
     finally:
+        pool.shutdown()
         if not mode:
             Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')

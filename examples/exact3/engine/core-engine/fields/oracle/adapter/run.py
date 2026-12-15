@@ -61,11 +61,16 @@ def integrated(rust, scratch, abi):
     bindings=root/'engine/core-engine/fields-bindings'
     if bindings.exists(): shutil.rmtree(bindings)
     report={}
+    # Run all other integration targets separately even when contract
+    # fails to compile. Keep the original full crate command as the gate.
+    others=[a for path in sorted((rust/'engine/core-engine/tests').glob('*.rs'))
+            if path.stem!='contract' for a in ('--test',path.stem)]
     for label, tree, package, args in [
         ('stock',root,'exact-core-engine',['--test','contract']),
         ('worker',root,'exact-engine-worker',[]),
         ('library',root,'exact-core-engine',['--lib']),
-        ('engine',root,'exact-core-engine',[])]:
+        ('engine',root,'exact-core-engine',[]),
+        ('other_tests',root,'exact-core-engine',others)]:
         if label=='worker': overlay(rust,scratch,abi)
         cmd=['cargo','test','--offline','--locked','-p',package,*args]
         print(label,*cmd,flush=True)
@@ -77,6 +82,8 @@ def integrated(rust, scratch, abi):
         report[label]=dict(command=' '.join(cmd),exit=result.returncode,
                            passed=sum(int(a) for a,b in counts),ignored=sum(int(b) for a,b in counts))
         if result.returncode:
-            report[label]['failure']=output[-1600:].replace(str(tree),'$TREE').replace(str(scratch),'$TMPDIR')
+            begin=output.find('error[')
+            error=output[begin:begin+1600] if begin>=0 else output[-1600:]
+            report[label]['failure']=error.replace(str(tree),'$TREE').replace(str(scratch),'$TMPDIR')
         print(report[label],flush=True)
     return report
