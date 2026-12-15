@@ -47,3 +47,11 @@ shaper.lsrk	40	<	<=	order_and_bounds
 shaper.lsrk	59	x.hash!=y.hash	false	order_and_bounds
 shaper.lsrk	139	not la_text_range(store:, p: req.paragraph, r: req.target)	false	order_and_bounds
 shaper.lsrk	211	count<=room	count<room	batch
+paragraph.lsrk	21	true	false	heap
+paragraph.lsrk	50	live.len!=0	false	heap
+paragraph.lsrk	53	pos>=start and pos-start>=capacity	true	heap
+paragraph.lsrk	57	live.len==0	false	heap
+paragraph.lsrk	61	and	or	heap
+paragraph.lsrk	68	dense and free+1<n	false	heap
+paragraph.lsrk	68	dense and free+1<n	true	heap
+paragraph.lsrk	93	slots[p.id]==0	false	heap

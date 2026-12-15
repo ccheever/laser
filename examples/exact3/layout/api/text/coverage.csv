@@ -1,4 +1,4 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-layout/api/src/lines.rs,578,src,partial,2,lines.lsrk index.lsrk intern.lsrk,K compares and hashes full endpoints. Rust owns typed views and trait callbacks. Bypass detection pending.
-layout/api/src/shaper.rs,460,src,partial,2,paragraph.lsrk debug.lsrk shaper.lsrk vendor/base/text.lsrk,K evaluates full range endpoints. Rust Rc transport and external callbacks. Bypass detection pending.
-layout/api/tests/line_records.rs,232,test,replayed,2,oracle/records.lsrk oracle/replay.py,Four cases replayed. Bypass detection pending.
+layout/api/src/lines.rs,578,src,partial,2,lines.lsrk index.lsrk intern.lsrk oracle/line_abi.lsrk,Rust owns Rc and Vec views plus type tokens and trait callbacks and graph Steps. Physical store and shared ranges use u32. Integrated rerun pending.
+layout/api/src/shaper.rs,460,src,partial,2,paragraph.lsrk debug.lsrk shaper.lsrk vendor/base/text.lsrk oracle/shape_abi.lsrk,Rust owns Rc and String storage plus formatter and external callbacks. Physical text and expanded outputs use u32 loans. Integrated rerun pending.
+layout/api/tests/line_records.rs,232,test,replayed,2,oracle/records.lsrk oracle/replay.py,Four cases replayed. Integrated rerun pending.

@@ -281,3 +281,20 @@ pub fn test_la_text_hasher() -> bool:
 	if dst[0]!=6 or dst[7]!=7 or dst[8]!=11 or dst[9]!=8 or dst[10]!=12: return false
 	if dst[11]!=9 or dst[12]!=10: return false
 	return dst[13]==0 and dst[14]==1 and dst[15]==2 and dst[16]==2 and dst[17]==3 and dst[18]==3
+
+// A narrow gap in a contiguous prefix forces the allocator to visit
+// three occupied intervals before reserving at the tail.
+pub fn test_la_text_heap() -> bool:
+	var slots: FixedArray[u32, 15]=fixed_new()
+	let a=la_shape_paragraph_with_capacity(edit slots: slots.as_mut_slice(), limit: 6, capacity: 1)
+	if not a.ok or slots[13]!=1 or slots[14]!=2: return false
+	let b=la_shape_paragraph_with_capacity(edit slots: slots.as_mut_slice(), limit: 6, capacity: 1)
+	let c=la_shape_paragraph_with_capacity(edit slots: slots.as_mut_slice(), limit: 6, capacity: 1)
+	let d=la_shape_paragraph_with_capacity(edit slots: slots.as_mut_slice(), limit: 6, capacity: 1)
+	if not b.ok or not c.ok or not d.ok or slots[14]!=5: return false
+	if not la_shape_paragraph_release(edit slots: slots.as_mut_slice(), p: b.value): return false
+	if slots[14]!=0: return false
+	let e=la_shape_paragraph_with_capacity(edit slots: slots.as_mut_slice(), limit: 6, capacity: 2)
+	if not e.ok or e.value.id!=3 or e.value.text.start!=4 or slots[14]!=0: return false
+	let f=la_shape_paragraph_with_capacity(edit slots: slots.as_mut_slice(), limit: 6, capacity: 1)
+	return f.ok and f.value.id==12 and f.value.text.start==1

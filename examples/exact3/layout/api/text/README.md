@@ -230,7 +230,7 @@ test instrumentation and do not enter the benchmark.
 | Python gate, replay generator and mutations | 394 |
 | K ABI bridges | 373 |
 | K differential helpers and graph tests | 734 |
-| Node Wasm replay and mutation checks and mutation checks and mutation checks and mutation checks | 98 |
+| Node Wasm replay and mutation checks | 98 |
 
 The counts exclude generated bindings, vectors, the shell entry point,
 and the unchanged snapshot 006 base text helper. Scaffolding earns

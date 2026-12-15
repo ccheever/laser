@@ -90,8 +90,8 @@ fn main() {
     );
     probe!("metrics", "call", 3, s.metrics(font));
     probe!("collector", "defaults", 0, s.collector().is_none());
-    probe!("poll_text", "defaults", 3, s.poll_text(&q));
-    probe!("poll_shape", "call", 14, s.poll_shape(&req));
+    let _ = probe!("poll_text", "defaults", 3, s.poll_text(&q));
+    let _ = probe!("poll_shape", "call", 14, s.poll_shape(&req));
     probe!("limit", "defaults", 1, s.fallback_window_limit());
     probe!("local", "call", 3, s.fallback_is_edit_local());
     let style = FontStyle::default();
