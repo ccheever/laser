@@ -21,13 +21,15 @@ def run(cmd, name, cwd=work, fail=False):
 
 def harvest():
     ref = work / 'reference'
-    if ref.exists():
-        shutil.rmtree(ref)
-    shutil.copytree(tree, ref, symlinks=True, ignore=shutil.ignore_patterns('.git','target'))
+    shutil.copytree(tree, ref, dirs_exist_ok=True, symlinks=True, ignore=shutil.ignore_patterns('.git','target'))
     src = ref / 'contract/lower/src'
     with (src/'lib.rs').open('a') as f:
         f.write('\n#[cfg(test)] mod vectors;\n')
     shutil.copyfile(oracle/'vectors.rs',src/'vectors.rs')
+    for path in [oracle/'typed.rs',oracle/'schema_cases.rs',oracle/'adapter/ty.rs',oracle/'adapter/schema.rs',oracle/'adapter/projection.rs']:
+        shutil.copyfile(path,src/path.name)
+    ctor=(src/'asserts.rs').read_text().split('let mut l = ',1)[1].split('\n    };',1)[0]
+    (src/'lowerer.rs').write_text(ctor+'\n}')
     tests = (src/'native.rs').read_text().split('fn the_admission_is_lowercase_pcen')[1]
     (src/'inputs.rs').write_text('['+','.join(re.findall(r'"[^"]*"',tests))+']')
     env['TRANSFORM_VECTORS'] = str(work/'vectors.tsv')
@@ -43,10 +45,19 @@ def replay(raw):
         tag,*a=line.split('\t')
         if tag=='tag':
             test=f'cl_is_module_tag({lit(a[0])})=={a[1]}'
+        elif tag=='type':
+            test=f'cl_native_typed_fits(decl: {lit(a[0])}, ty: {lit(a[1])})=={a[2]} and cl_native_typed_receives(ty: {lit(a[1])}, decl: {lit(a[0])})=={a[3]}'
+        elif tag=='case':
+            test=f'cl_native_typed_names_case(decl: {lit(a[0])}, value: {lit(a[1])})=={a[2]}'
+        elif tag=='schema':
+            test=f'cl_tx_replay_schema(data: {lit(a[0])}, words: {lit(a[1])}, depth: {a[2]}, expected: {lit(a[3])})'
+        elif tag in ('event','prop','used'):
+            labels,n={'prop':('data rows tag name index yes',4),'event':('data args params name action code expected',4),'used':('data rows tags expected',4)}[tag]
+            test='cl_tx_replay_'+tag+'('+', '.join(k+': '+(lit(x) if i<n or k=='expected' else x) for i,(k,x) in enumerate(zip(labels.split(),a)))+')'
         else:
             raise ValueError(line)
         cases[tag].append('  if not ('+test+'): return false\n')
-    tests=''
+    tests=(oracle/'replay.lsrk').read_text()
     for tag,group in cases.items():
         for i in range(0,len(group),12):
             tests+=f'\npub fn test_cl_transforms_{tag}_{i}() -> bool:\n  facets no_gc, fuel\n'
@@ -56,11 +67,15 @@ def replay(raw):
 def main():
     source = joined()
     (work/'transforms.lsrk').write_text(source)
-    raw = harvest()
+    raw = (oracle/'vectors.tsv').read_text() if sys.argv[1:]==['replay'] else harvest()
     if sys.argv[1:]==['record']:
         (oracle/'vectors.tsv').write_text(raw)
     assert raw==(oracle/'vectors.tsv').read_text(), 'Rust answers drifted'
     tests,counts = replay(raw)
+    if sys.argv[1:]==['replay']:
+        (work/'trial.lsrk').write_text(source+tests)
+        print(run([laser,'test','trial.lsrk'],'trial'))
+        return
     build = ['build','transforms.lsrk','--release','--lean','--static-lib','libtransforms.a','--emit-abi','abi']
     native = run([laser,*build],'build')
     approved,sites = map(int,re.search(r'(\d+)/(\d+) CheckIr sites approved by Lean',native).groups())
@@ -82,7 +97,7 @@ def main():
          *[x for f in exports for x in ('--wasm-export','laser_'+f)]],'wasm')
     run(['node',oracle/'wasm.js',str(total)],'node')
     port=Path(env['KPORT'])
-    ev=dict(pins={k:(port/(k+'-pin')).read_text().strip() for k in ('compiler','exact3')},
+    ev=dict(pins=dict(compiler=env['K_PIN'],exact3=(port/'exact3-pin').read_text().strip()),
             compiler_sha256=hashlib.sha256(Path(laser).read_bytes()).hexdigest(),
             rust=run(['rustc','--version'],'rust',tree).strip(),host=platform.platform(),
             joined_sha256=hashlib.sha256(source.encode()).hexdigest(),

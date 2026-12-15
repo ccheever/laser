@@ -29,5 +29,11 @@ fn harvest_transforms() {
         }
         tag(&s);
     }
+    typed(&mut vectors);
+    schema_cases(&mut vectors);
+    view_cases(&mut vectors);
     fs::write(env::var("TRANSFORM_VECTORS").unwrap(), vectors).unwrap();
 }
+
+include!("typed.rs");
+include!("schema_cases.rs");
