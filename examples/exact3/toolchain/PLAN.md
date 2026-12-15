@@ -269,3 +269,16 @@ second implementation of origin state. The scratch observer copies
 borrowed inputs before the call returns. The Rust tests own key creation,
 crash injection, file assertions and cleanup. See [rotation](rotation/README.md)
 for how fixed and newly generated inputs are compared.
+
+### Publisher command and signer ledger
+
+The Unix binary shares the generated K library with the crate. Pass UTF-8
+argument bytes and exclusive u32 ends to xtc_publish_step. Zero refuses.
+The other tags select a command, optional freshness, a repair pack and
+a trust bridge as described in [publish](publish/README.md). The binary
+borrows the resulting inputs until the selected effect returns.
+xtc_publish_clock selects the earlier bound for origin recovery.
+xtc_publish_floor checks the previous signer checkpoint against a
+candidate. Success permits signing. The old file stays authoritative
+until the rename and directory sync complete. A signer operation keeps
+exclusive access throughout. No record layout changed.

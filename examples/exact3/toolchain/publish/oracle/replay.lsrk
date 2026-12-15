@@ -1,0 +1,72 @@
+fn xtc_test_publish_freshness(raw: Slice[u8],expected: u32,seconds: u64) -> bool:
+	facets no_gc, fuel
+	var value: FixedArray[u64,1]=fixed_new()
+	value[0]=31
+	let kind=xtc_publish_freshness(raw:,edit seconds: value.as_mut_slice())
+	return kind==expected and value[0]==seconds
+
+fn xtc_test_publish_action(args,data: Slice[u8],expected: u32) -> bool:
+	facets no_gc, fuel
+	var ends: FixedArray[u32,12]=fixed_new()
+	for i in 0..<data.len/4:
+		ends[i]=data.read_u32_le(4*i)
+	return xtc_publish_step(args:,ends: ends.as_slice().take(data.len/4))==expected
+
+fn xtc_test_publish_name(id,expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var name_bytes: FixedArray[u8,42]=fixed_new()
+	name_bytes[41]=123
+	if not xtc_publish_name(id:,edit dst: name_bytes.as_mut_slice().take_mut(41)): return false
+	return name_bytes[41]==123 and name_bytes.as_slice().eq_at(0,expected)
+
+fn xtc_test_publish_backup(d,c,expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,159]=fixed_new()
+	var hash: FixedArray[u8,33]=fixed_new()
+	let n=d.len+1+c.len
+	hash[32]=99
+	buf[n]=111
+	buf[d.len]=31
+	if not xtc_publish_backup(domain: d,channel: c,edit scratch: buf.as_mut_slice().take_mut(n),edit digest: hash.as_mut_slice().take_mut(32)): return false
+	return hash[32]==99 and buf[n]==111 and hash.as_slice().eq_at(0,expected)
+
+fn xtc_test_publish_floor(d,c,e,k,v,h,i: Slice[u8],expected: u32) -> bool:
+	facets no_gc, fuel
+	var a: FixedArray[u64,4]=fixed_new()
+	var b: FixedArray[u64,4]=fixed_new()
+	for j in 0..<4:
+		a[j]=v.read_u64_le(8*j)
+		b[j]=v.read_u64_le(32+8*j)
+	return xtc_publish_floor(domain: d,channel: c,new_domain: e,new_channel: k,prev: a.as_slice(),next: b.as_slice(),old_hashes: h,new_hashes: i)==expected
+
+fn xtc_test_publish_main(unix,success: bool,code: u32,expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var reason: FixedArray[u8,64]=fixed_new()
+	reason[expected.len]=97
+	let tag=xtc_publish_main(unix:,success:,edit reason: reason.as_mut_slice().take_mut(expected.len))
+	return tag==expected.len*256+code and reason[expected.len]==97 and reason.as_slice().eq_at(0,expected)
+
+pub fn test_xtc_publish_private() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,96]=fixed_new()
+	var dst: FixedArray[u8,41]=fixed_new()
+	var a: FixedArray[u64,4]=fixed_new()
+	var ends: FixedArray[u32,2]=fixed_new()
+	ends[0]=2
+	ends[1]=1
+	if xtc_publish_step(args: b"x",ends: ends.as_slice())!=0: return false
+	if xtc_publish_step(args: b"",ends: ends.as_slice())!=0: return false
+	if xtc_publish_name(id: b"",edit dst: dst.as_mut_slice()): return false
+	if xtc_publish_name(id: buf.as_slice().take(16),edit dst: dst.as_mut_slice().take_mut(40)): return false
+	if xtc_publish_main(unix: false,success: false,edit reason: dst.as_mut_slice())!=255: return false
+	if xtc_publish_freshness(raw: b"",edit seconds: a.as_mut_slice())!=255: return false
+	if xtc_publish_backup(domain: b"x",channel: b"",edit scratch: buf.as_mut_slice().take_mut(1),edit digest: dst.as_mut_slice().take_mut(32)): return false
+	if xtc_publish_backup(domain: b"",channel: b"",edit scratch: buf.as_mut_slice().take_mut(2),edit digest: dst.as_mut_slice().take_mut(32)): return false
+	if xtc_publish_backup(domain: b"",channel: b"",edit scratch: buf.as_mut_slice().take_mut(1),edit digest: dst.as_mut_slice()): return false
+	if xtc_ledger_accept(rows: 0xffffffffffffffff,sequence: 0,prior: b"",target: b""): return false
+	let h=buf.as_slice()
+	let v=a.as_slice()
+	if xtc_publish_floor(domain: b"",channel: b"",new_domain: b"",new_channel: b"",prev: v.take(3),next: v,old_hashes: h,new_hashes: h)!=255: return false
+	if xtc_publish_floor(domain: b"",channel: b"",new_domain: b"",new_channel: b"",prev: v,next: v.take(3),old_hashes: h,new_hashes: h)!=255: return false
+	if xtc_publish_floor(domain: b"",channel: b"",new_domain: b"",new_channel: b"",prev: v,next: v,old_hashes: h.take(65),new_hashes: h)!=255: return false
+	return xtc_publish_floor(domain: b"",channel: b"",new_domain: b"",new_channel: b"",prev: v,next: v,old_hashes: h,new_hashes: h.take(65))==255

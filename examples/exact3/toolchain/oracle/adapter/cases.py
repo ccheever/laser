@@ -1,23 +1,27 @@
-"""Rerun each archive, target, origin, client, catalog and rotation case from the same Cargo build, one call log per case."""
-import hashlib,re,subprocess
+"""Rerun each archive, target, origin, client, catalog, rotation and publisher case from the same Cargo build, one call log per case."""
+import hashlib,os,re,subprocess
+from pathlib import Path
 from audit import audit
 
 ROTATION=[('trust_r38_edges',4),('trust_rotation_crash',3)]
+
+PUBLISH={'ledger_tests':('ledger::tests',1),'publish_tests':('tests',3),'qualification':('qualification::tests',2)}
 
 def collect(work,base,env,text,required,fingerprint,suites=None):
     folder=work/'case-logs'
     folder.mkdir(exist_ok=True)
     results={}
     if suites is None:
-        suites=[('archive',31),('targets',8),('trust_recovery_edges',8),('trust_publish_origin_tests',2),('confined_and_http',6),('trust_confined_paths',2),('catalog_tests',10),('catalog_anchor_tests',1)]+ROTATION
+        suites=[('archive',31),('targets',8),('trust_recovery_edges',8),('trust_publish_origin_tests',2),('confined_and_http',6),('trust_confined_paths',2),('catalog_tests',10),('catalog_anchor_tests',1)]+ROTATION+[(k,n) for k,(_,n) in PUBLISH.items()]
     for suite,number in suites:
         pattern=r'(?m)^ +Running tests/'+suite+r'\.rs \(([^\n]+)\)\s*$'
         unit=suite in ('trust_publish_origin_tests','catalog_tests','catalog_anchor_tests')
         if unit:pattern=r'(?m)^ +Running unittests src/lib\.rs \(([^\n]+)\)\s*$'
+        if suite in PUBLISH:pattern=r'(?m)^ +Running unittests src/publish_main\.rs \(([^\n]+)\)\s*$'
         found=re.findall(pattern,text)
         if len(found)!=1:raise ValueError('expected one test executable for '+suite)
         binary=base/found[0]
-        src=base/('src' if unit else 'tests')/(suite+'.rs')
+        src=base/('src' if unit or suite in PUBLISH else 'tests')/(suite+'.rs')
         suite_env=dict(env)
         for key in ['XTC_CALLS','XTC_STORAGE_CALLS','XTC_FETCH_SYMBOLS','XTC_COMPRESS_CALLS']:
             suite_env.pop(key,None)
@@ -26,7 +30,19 @@ def collect(work,base,env,text,required,fingerprint,suites=None):
         if unit:
             prefix={'trust_publish_origin_tests':'trust_publish_origin::tests','catalog_tests':'catalog::tests','catalog_anchor_tests':'catalog::anchor_tests'}[suite]
             tests=re.findall(r'^('+prefix+r'::[a-zA-Z0-9_]+): test$',listed.stdout,re.M)
+        if suite in PUBLISH:
+            prefix=PUBLISH[suite][0]
+            tests=re.findall(r'^('+prefix+r'::[a-zA-Z0-9_]+): test$',listed.stdout,re.M)
         assert len(tests)==number==src.read_text().count('#[test]'),(suite,tests)
+        if suite in PUBLISH:
+            original=(Path(os.environ['RUST_TREE'])/'toolchain/src'/src.name).read_bytes()
+            actual=src.read_bytes()
+            if suite=='qualification':
+                marker=b'#[cfg(test)]\nmod tests {'
+                assert original.count(marker)==actual.count(marker)==1
+                original=original[original.index(marker):]
+                actual=actual[actual.index(marker):]
+            assert original==actual,'changed tests in '+suite
         counts={}
         for test in tests:
             path=folder/(suite+'-'+test.replace('::','-'))
@@ -43,7 +59,13 @@ def collect(work,base,env,text,required,fingerprint,suites=None):
             for test,calls in counts.items():
                 if not any(k.startswith('xtc_origin_') for k in calls):
                     raise ValueError('no K origin operation for '+test)
+        if suite in PUBLISH:
+            for test,calls in counts.items():
+                if not any(k.startswith(('xtc_publish_','xtc_ledger_','xtc_qualify_')) for k in calls):
+                    raise ValueError('no K publishing operation for '+test)
         results[suite]=dict(source_sha256=hashlib.sha256(src.read_bytes()).hexdigest(),
             command='test-binary --exact <case> --test-threads=1',passed=len(counts),calls=counts,
             unreached_cases=sorted(k for k,v in counts.items() if not v))
+        if suite in PUBLISH:
+            results[suite]['test_source_sha256']=hashlib.sha256(actual).hexdigest()
     return results

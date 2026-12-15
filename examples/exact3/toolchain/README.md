@@ -4,7 +4,8 @@ Experimental port at Exact3 fa6a2bcc. [Coverage](coverage.csv) records the lead'
 payload and storage work. [Transport](transport/coverage.csv),
 [signing](signing/coverage.csv), [archive](archive/coverage.csv),
 [origin](origin/coverage.csv), [client](client/coverage.csv),
-[catalog](catalog/coverage.csv) and [rotation](rotation/coverage.csv) keep separate ledgers.
+[catalog](catalog/coverage.csv), [rotation](rotation/coverage.csv) and
+[publish](publish/coverage.csv) keep separate ledgers.
 [Inventory](oracle/inventory.csv) fixes the 46 inputs. The harness checks
 their ownership and totals every row, counting missing groups at zero. This table fixes the interface before implementation.
 A planned entry earns no port credit. See [PLAN.md](PLAN.md) for the shared
@@ -89,11 +90,12 @@ there. The CLI uses the caller's temporary directory for session work. The root 
 ledger excludes the nested API and vendored sources.
 
 Run `./storage/check.sh`, `./transport/check.sh`, `./signing/check.sh`,
-`./archive/check.sh`, `./origin/check.sh`, `./client/check.sh`, `./catalog/check.sh` or `./rotation/check.sh`
+`./archive/check.sh`, `./origin/check.sh`, `./client/check.sh`, `./catalog/check.sh`,
+`./rotation/check.sh` or `./publish/check.sh`
 for a single group. Use
 `./check.sh joined` for the record probes, group checks and linked build.
 The default `./check.sh` also replays payload and runs Cargo through the payload, storage,
-transport, signing, archive, origin, client and catalog adapters. The call audit reports K entries missing from the unmodified
+transport, signing, archive, origin, client, catalog and publish adapters. The call audit reports K entries missing from the unmodified
 crate tests, even when a separate oracle invokes those entries.
 The integration gate also compiles early-success copies of the generated
 bindings in scratch and verifies that the audit detects each omission. See
@@ -114,6 +116,9 @@ The [catalog audit](catalog/oracle/case-replay.json) includes all eleven
 catalog and anchor cases. See [catalog](catalog/README.md) for the read-only
 anchor, withdrawal intervals and release listing. The [rotation check](rotation/README.md)
 replays each of the seven rotation and crash cases through the same graph.
+The [publisher audit](publish/oracle/case-replay.json) includes the ledger
+test, the three publishing cases and both qualification cases. See
+[publish](publish/README.md) for the command tags and signer floor.
 
 The driver and byte layout are in [PLAN.md](PLAN.md). See the
 [study](research.md) for unported modules, host limits and test gaps.
@@ -129,7 +134,7 @@ credit.
 
 | Directory | Harness | Adapter |
 |---|---:|---:|
-| oracle | 1,963 | 485 |
+| oracle | 1,963 | 511 |
 | storage/oracle | 2,949 | 1,274 |
 | transport/oracle | 3,530 | 1,317 |
 | signing/oracle | 1,003 | 155 |
@@ -138,3 +143,4 @@ credit.
 | client/oracle | 1,239 | 325 |
 | catalog/oracle | 795 | 200 |
 | rotation/oracle | 254 | 0 |
+| publish/oracle | 866 | 205 |

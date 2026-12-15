@@ -1,0 +1,45 @@
+"""Lift the pinned predicates. Keep arm patterns and guards, replacing effects with tags."""
+import re
+
+def extract(src):
+    def body(text,name):
+        start=text.index('fn '+name+'(')
+        return text[start:text.index('\n}',start)+2]+'\n'
+    def read(n):return (src/(n+'.rs')).read_text()
+    p=read('publish')
+    ledger=read('ledger')
+    floor=read('trust_ledger')
+    q=read('qualification')
+    s=body(p,'refusal')+body(p,'parse_positive_canonical_u64')+body(p,'parse_freshness')
+    s+=body(ledger[ledger.index('fn next_sequence(sequence:'):],'next_sequence')+body(read('backup'),'domain_channel_sha256')+body(q,'hex')
+    s+=q[q.index('#[derive(Clone, Copy'):q.index('#[derive(Deserialize)]')]
+    s+=q[q.index('#[derive(Deserialize)]\nstruct Command'):q.index('fn hex(')]
+    s+='fn execution(row:&Command)->bool {\n'+q[q.index('                let execution_ok ='):q.index('                    && row.units.iter()')]+'}\n'
+    s+='fn floor(prev:&OriginCheckpoint,next:&OriginCheckpoint)->Result<()>{\n'
+    s+=floor[floor.index('            if prev.domain != next.domain'):floor.index('\n        }\n        let bytes = sign_signer_floor')]+'\nOk(())\n}\n'
+    # Preserve the original syntax, ordering, guards and withdrawal expression.
+    arms=body(p,'run_args')
+    patterns=re.findall(r'\n        (\[[^\]]+\](?:\s+if [^=]*?(?:==|!=|<=).*?)?)\s*=>',arms,re.S)
+    assert len(patterns)==10
+    assert arms.count('(pack != "--withdraw").then(')==2
+    s+='#[allow(unused_variables)]\nfn action(args:&[String])->u32 {\nmatch args {\n'
+    results=['1','2','3','4','5','6+pack.len() as u32','8','9','10+u32::from(!(pack != "--withdraw"))','12+u32::from(!(pack != "--withdraw"))']
+    s+=''.join(a+' => '+b+',\n' for a,b in zip(patterns,results))+'_=>0}}\n'
+    s+='fn line(bytes:&[u8])->Option<usize>{let invalid=||();\n'
+    i=ledger.index('        for line in bytes.split_inclusive')
+    j=ledger.index('            let head = verify_head',i)
+    s+='(move || -> std::result::Result<usize,()> {\n'+ledger[i:j]+'return Ok(line.len()+1);}\nErr(())})().ok()}\n'
+    s+='fn accept(heads:&[Head],head:Head)->bool { !('
+    i=ledger.index('if head.sequence')+3
+    s+=ledger[i:ledger.index('\n            {',i)]+')}\n'
+    text=read('origin')
+    i=text.index('let name = format!(".publish-')
+    s+='fn stage(id:[u8;16])->String {'+text[i:text.index(';',i)+1]+'name}\n'
+    windows=read('publish_main')
+    reason=re.search(r'"(Publish toolchain releases [^"]+)"',windows)[0]
+    code=re.search(r'std::process::exit\((\d+)\)',windows)[1]
+    assert 'std::process::exit('+code+')' in body(p,'main')
+    s+='const UNSUPPORTED:&str='+reason+';\nconst EXIT:u32='+code+';\n'
+    assert body(p,'prepare_trust_bridge').count('let bridge_now = now.max(head.signed_at);')==1
+    s+='fn clock(now:u64,signed_at:u64)->u64{now.max(signed_at)}\n'
+    return s

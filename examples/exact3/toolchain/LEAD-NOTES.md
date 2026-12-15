@@ -189,3 +189,11 @@ exercises both the marker and scan operations. This leaves the origin
 production ledger at partial. The lead claimed publish at b8c4aee66
 after checking the shared branch for a directory. All rows now have
 an owner. No group requested a shared declaration change.
+
+### Publisher integration
+
+All six publisher test cases reached the K command, qualification,
+ledger, bridge or signer operations in isolation. The ordinary Unix
+suite never opens a populated signing ledger, creates a publication
+stage through the publisher or calls binary main. Keep those missing
+calls in the aggregate audit. Windows startup remains a simulated path.

@@ -1248,3 +1248,33 @@ retries and a one-bit digest conflict. These are separate from the
 observations. The recorded run checked 77 distinct assertions with
 native release, sanitizers and Wasm. Each of seven Wasm edits failed
 an assertion. See [rotation evidence](rotation/evidence.json).
+
+## Publishing and signer floors
+
+The publisher binary reuses the same K archive and generated bindings
+as the library. The driver has no second dispatch table. It asks K for
+an arm and gives the original Rust effect the borrowed argument strings.
+The differential harness retains the pinned match patterns and guards
+and substitutes observable tags for effect bodies. It checks exact
+Rust refusal triples for the checked increment, policy and signer floor.
+
+One early run trapped on a freshness string shorter than the prefix.
+An explicit length guard before each eq_at fixed it. The first call
+audit also found that repair entered the origin implementation but
+no publishing operation. K now computes the lower time bound using
+the signed head before origin recovery. Both publisher cases with
+a trust bridge reached the new entry. The two in-file qualification
+tests are checked from their cfg(test) boundary. Their surrounding
+production source changes in scratch.
+
+On 91ed8193 the publisher alone certified 367 checks and retained
+195 residual checks. The three execution modes and Wasm agreed on
+672 vectors plus the private suite. Twelve million generated inputs
+agreed. Two early mutation attempts trapped on guard removal. The
+final 101 edits each failed an assertion. All 24 independently sampled
+edits were refused. The [individual runs](publish/oracle/case-replay.json)
+recorded 3 ledger calls, 4,241 total calls in the three publisher cases,
+and 235 total calls in the two qualification cases. All six entered a
+publisher operation. The full stock suite passed 96 cases with 108 of
+121 required entries called. Populated ledger input, stage naming and
+the binary entry point account for four new missing calls.

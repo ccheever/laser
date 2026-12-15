@@ -1,0 +1,69 @@
+from "number.lsrk" import base_integer
+from "digest.lsrk" import base_sha256
+from "radix.lsrk" import base_hex_digit
+
+@export_abi
+pub fn xtc_publish_age(raw: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if raw.len==0 or raw[0]<49 or raw[0]>57: return 0
+	var value: FixedArray[u64,1]=fixed_new()
+	if base_integer(s: raw,is_signed: false,edit dst: value.as_mut_slice())!=0: return 0
+	return value[0]
+
+// 0 is an unknown mode. For a known mode zero seconds is invalid.
+@export_abi
+pub fn xtc_publish_freshness(raw: Slice[u8],edit seconds: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if seconds.len!=1: return 255
+	if raw.len>=10 and raw.eq_at(0,b"automated:"):
+		seconds[0]=xtc_publish_age(raw: raw.tail(10))
+		return 1
+	if raw.len>=12 and raw.eq_at(0,b"signed-head:"):
+		seconds[0]=xtc_publish_age(raw: raw.tail(12))
+		return 2
+	seconds[0]=0
+	return 0
+
+@export_abi
+pub fn xtc_qualify_hex(value: Slice[u8],size: u64) -> bool:
+	facets no_gc, fuel
+	if as_u64(value.len)!=size: return false
+	for i in 0..<value.len:
+		let c=value[i]
+		if (c<48 or c>57) and (c<97 or c>102): return false
+	return true
+
+@export_abi
+pub fn xtc_qualify_command(command,status: Slice[u8],artifacts,has_exit,zero,has_digest: bool,digest: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if command.len==0 or status.len!=6 or not status.eq_at(0,b"passed"): return false
+	if artifacts:
+		if has_exit or not has_digest: return false
+	else:
+		if not has_exit or not zero: return false
+	return not has_digest or xtc_qualify_hex(value: digest,size: 64)
+
+// Workspace has one NUL byte between the two names, including empty names.
+@export_abi
+pub fn xtc_publish_backup(domain,channel: Slice[u8],edit scratch: Slice[u8],edit digest: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if scratch.len<=domain.len or scratch.len-domain.len-1!=channel.len or digest.len!=32: return false
+	for i in 0..<domain.len:
+		scratch[i]=domain[i]
+	scratch[domain.len]=0
+	for i in 0..<channel.len:
+		scratch[domain.len+1+i]=channel[i]
+	return base_sha256(s: scratch,edit dst: digest)==32
+
+@export_abi
+pub fn xtc_publish_name(id: Slice[u8],edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if id.len!=16 or dst.len!=41: return false
+	let prefix=b".publish-"
+	for i in 0..<prefix.len:
+		dst[i]=prefix[i]
+	for i in 0..<16:
+		let c=as_u32(id[i])
+		dst[9+2*i]=base_hex_digit(n: c>>4,upper: false)
+		dst[10+2*i]=base_hex_digit(n: c&15,upper: false)
+	return true

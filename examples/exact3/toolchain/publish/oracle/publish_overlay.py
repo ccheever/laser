@@ -1,0 +1,77 @@
+"""Install the publisher adapter only in the scratch test workspace."""
+from pathlib import Path
+import re,shutil
+
+def install_publish(base,replace):
+    src=base/'src'
+    shutil.copyfile(Path(__file__).with_name('driver.rs'),src/'xtc_publish.rs')
+    # The publisher is a second crate, sharing the one instrumented library.
+    lib=src/'lib.rs'
+    s=lib.read_text()
+    assert s.count('\nmod xtc;\n')==1
+    lib.write_text(s.replace('\nmod xtc;\n','\npub mod xtc;\n'))
+    file=src/'publish_main.rs'
+    file.write_text('use exact_toolchain::xtc;\n#[cfg(unix)]\nmod xtc_publish;\n'+
+        replace(file.read_text(),'main','''    let mut reason=[0;64];
+    let action=xtc::xtc_publish_main(false,false,&mut reason).unwrap();
+    let text=std::str::from_utf8(&reason[..(action>>8) as usize]).unwrap();
+    eprintln!("{}",exact_toolchain::Refusal::new("toolchain.unsupported-host",text));
+    std::process::exit((action&255) as i32);'''))
+    file=src/'publish.rs'
+    s=file.read_text()
+    s=s[:s.index('fn parse_positive_canonical_u64(')]+s[s.index('fn parse_freshness('):]
+    assert s.count('let bridge_now = now.max(head.signed_at);')==1
+    s=s.replace('let bridge_now = now.max(head.signed_at);','let bridge_now=xtc::xtc_publish_clock(now,head.signed_at).unwrap();')
+    s=replace(s,'parse_freshness','    xtc_publish::freshness(raw)')
+    s=replace(s,'main','''    let result=run();
+    let action=xtc::xtc_publish_main(true,result.is_ok(),&mut []).unwrap();
+    if action==0 { println!("{}",result.unwrap()); }
+    else { eprintln!("{}",result.unwrap_err());std::process::exit(action as i32); }''')
+    i=s.index('    match args {',s.index('fn run_args('))
+    j=s.index('\n        _ => Err(refusal(',i)
+    arms=s[i:j].split('    match args {')[1]
+    # Keep the original effect bodies. K chooses the arm and withdrawal mode.
+    patterns=[1,2,3,4,5,'6 | 7',8,9,'10 | 11','12 | 13']
+    def choose(m):
+        return '\n        ('+str(patterns.pop(0))+', '+m[1]+') =>'
+    arms=re.sub(r'\n        (\[[^\]]+\])(?:\s+if [^=]*?(?:==|!=|<=).*?)?\s*=>',choose,arms,flags=re.S)
+    assert not patterns and arms.count('pack != "--withdraw"')==2
+    arms=arms.replace('pack != "--withdraw"','action==10 || action==12')
+    file.write_text(s[:i]+'    let action=xtc_publish::action(args);\n    match (action,args) {'+arms+s[j:])
+    file=src/'ledger.rs'
+    s=file.read_text()
+    i=s.index('        for line in bytes.split_inclusive')
+    j=s.index('            heads.push(head);',i)
+    s=s[:i]+'''        let mut rest=bytes.as_slice();
+        while !rest.is_empty() {
+            let n=crate::xtc::xtc_ledger_line(&rest[..rest.len().min(513)]).unwrap() as usize;
+            if n==0 {return Err(invalid());}
+            let head=verify_head(&rest[..n-1],key).map_err(|_| invalid())?;
+            rest=&rest[n..];
+            let prev=heads.last().map_or("",|h|h.target.as_str());
+            if !crate::xtc::xtc_ledger_accept(heads.len() as u64,head.sequence,prev.as_bytes(),head.target.as_bytes()).unwrap() {
+                return Err(invalid());
+            }
+'''+s[j:]
+    i=s.index('\nfn next_sequence(sequence: u64)')
+    file.write_text(s[:i]+replace(s[i:],'next_sequence','    crate::xtc_publish::next(sequence)'))
+    file=src/'qualification.rs'
+    s=replace(file.read_text(),'hex','    crate::xtc::xtc_qualify_hex(value.as_bytes(),len as u64).unwrap()')
+    i=s.index('                // Commands producing artifacts')
+    j=s.index('                    && row.units.iter()',i)
+    file.write_text(s[:i]+'''                crate::xtc::xtc_qualify_command(row.command.as_bytes(),row.status.as_bytes(),
+                    row.execution==ExecutionKind::Artifacts,row.exit_code.is_some(),row.exit_code==Some(0),
+                    row.artifact_sha256.is_some(),row.artifact_sha256.as_deref().unwrap_or("").as_bytes()).unwrap()
+'''+s[j:])
+    file=src/'trust_ledger.rs'
+    s=file.read_text()
+    i=s.index('            if prev.domain != next.domain')
+    j=s.index('        let bytes = sign_signer_floor',i)
+    file.write_text(s[:i]+'            crate::xtc_publish::floor(prev,next)?;\n        }\n'+s[j:])
+    file=src/'backup.rs'
+    file.write_text(replace(file.read_text(),'domain_channel_sha256','    crate::xtc_publish::backup(domain,channel)'))
+    file=src/'origin.rs'
+    name='format!(".publish-{}", signature_hex(&id))'
+    s=file.read_text()
+    assert s.count(name)==1
+    file.write_text(s.replace(name,'crate::xtc_publish::name(&id)'))

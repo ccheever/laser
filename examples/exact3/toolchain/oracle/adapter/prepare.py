@@ -44,4 +44,7 @@ def prepare(original,tree,work):
     sys.path.insert(0,str(here.parent.parent/'catalog/oracle'))
     from catalog_overlay import install_catalog
     install_catalog(base,replace)
+    sys.path.insert(0,str(here.parent.parent/'publish/oracle'))
+    from publish_overlay import install_publish
+    install_publish(base,replace)
     return base

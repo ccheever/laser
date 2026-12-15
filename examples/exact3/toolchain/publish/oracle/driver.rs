@@ -1,0 +1,128 @@
+use crate::{refusal, xtc};
+use exact_toolchain::{trust_publish::OriginCheckpoint, Result};
+use exact_trust::FreshnessPolicy;
+
+pub fn next(n: u64) -> Result<u64> {
+    match xtc::xtc_ledger_next(n).unwrap() {
+        0 => Err(refusal(
+            "toolchain.sequence-exhausted",
+            "the signing sequence is exhausted; use a new stream",
+        )),
+        v => Ok(v),
+    }
+}
+pub fn name(id: &[u8; 16]) -> String {
+    let mut bytes = [0; 41];
+    assert!(xtc::xtc_publish_name(id, &mut bytes).unwrap());
+    String::from_utf8(bytes.to_vec()).unwrap()
+}
+pub fn backup(domain: &str, channel: &str) -> [u8; 32] {
+    let mut scratch = vec![0; domain.len() + 1 + channel.len()];
+    let mut out = [0; 32];
+    assert!(xtc::xtc_publish_backup(
+        domain.as_bytes(),
+        channel.as_bytes(),
+        &mut scratch,
+        &mut out
+    )
+    .unwrap());
+    out
+}
+pub fn freshness(raw: &str) -> Result<FreshnessPolicy> {
+    let mut seconds = [0];
+    let kind = xtc::xtc_publish_freshness(raw.as_bytes(), &mut seconds).unwrap();
+    let max_age_secs = seconds[0];
+    match (kind, max_age_secs) {
+        (0, _) => Err(refusal(
+            "toolchain.usage",
+            "freshness must be automated:<secs> or signed-head:<secs>",
+        )),
+        (1, 0) => Err(refusal(
+            "toolchain.usage",
+            "invalid automated freshness seconds",
+        )),
+        (2, 0) => Err(refusal(
+            "toolchain.usage",
+            "invalid signed-head freshness seconds",
+        )),
+        (1, _) => Ok(FreshnessPolicy::Automated { max_age_secs }),
+        (2, _) => Ok(FreshnessPolicy::SignedHead { max_age_secs }),
+        _ => unreachable!(),
+    }
+}
+pub fn action(args: &[String]) -> u32 {
+    let mut bytes = Vec::new();
+    let mut ends = Vec::with_capacity(args.len());
+    for s in args {
+        bytes.extend_from_slice(s.as_bytes());
+        ends.push(bytes.len().try_into().unwrap());
+    }
+    xtc::xtc_publish_step(&bytes, &ends).unwrap()
+}
+pub fn floor(prev: &OriginCheckpoint, next: &OriginCheckpoint) -> Result<()> {
+    fn counts(c: &OriginCheckpoint) -> [u64; 4] {
+        [
+            c.root_version,
+            c.targets_seq,
+            c.timestamp_seq_floor,
+            c.time_floor,
+        ]
+    }
+    fn hashes(c: &OriginCheckpoint) -> Vec<u8> {
+        let mut out = Vec::with_capacity(96);
+        out.extend_from_slice(&c.root_sha256);
+        out.extend_from_slice(&c.targets_sha256);
+        if let Some(h) = c.timestamp_sha256 {
+            out.extend_from_slice(&h);
+        }
+        out
+    }
+    let rollback = |s: String| refusal("toolchain.trust-refused", s);
+    let conflict = |s: String| refusal("toolchain.immutable-conflict", s);
+    Err(
+        match xtc::xtc_publish_floor(
+            prev.domain.as_bytes(),
+            prev.channel.as_bytes(),
+            next.domain.as_bytes(),
+            next.channel.as_bytes(),
+            &counts(prev),
+            &counts(next),
+            &hashes(prev),
+            &hashes(next),
+        )
+        .unwrap()
+        {
+            0 => return Ok(()),
+            1 => rollback("signer trust floor domain/channel mismatch".into()),
+            2 => rollback(format!(
+                "refusing signer root_version rollback from v{} to v{}",
+                prev.root_version, next.root_version
+            )),
+            3 => conflict(format!(
+                "refusing signer root equivocation at version v{}",
+                next.root_version
+            )),
+            4 => rollback(format!(
+                "refusing signer targets_seq rollback from {} to {}",
+                prev.targets_seq, next.targets_seq
+            )),
+            5 => conflict(format!(
+                "refusing signer targets equivocation at seq {}",
+                next.targets_seq
+            )),
+            6 => rollback(format!(
+                "refusing signer timestamp_seq_floor rollback from {} to {}",
+                prev.timestamp_seq_floor, next.timestamp_seq_floor
+            )),
+            7 => conflict(format!(
+                "refusing signer timestamp equivocation at seq {}",
+                next.timestamp_seq_floor
+            )),
+            8 => rollback(format!(
+                "refusing signer time_floor rollback from {} to {}",
+                prev.time_floor, next.time_floor
+            )),
+            _ => unreachable!(),
+        },
+    )
+}

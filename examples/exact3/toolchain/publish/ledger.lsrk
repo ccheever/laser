@@ -1,0 +1,22 @@
+// Zero is the refusal sentinel. The first valid sequence is one.
+@export_abi
+pub fn xtc_ledger_next(sequence: u64) -> u64:
+	if sequence==0xffffffffffffffff: return 0
+	return sequence+1
+
+// Pass the unconsumed prefix (up to 513 bytes is sufficient). The
+// returned count includes the newline. Zero means truncated or too long.
+@export_abi
+pub fn xtc_ledger_line(bytes: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	for i in 0..<bytes.len:
+		if i>512: return 0
+		if bytes[i]==10: return i+1
+	return 0
+
+@export_abi
+pub fn xtc_ledger_accept(rows,sequence: u64,prior,target: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if sequence==0 or sequence!=xtc_ledger_next(sequence: rows): return false
+	if rows==0: return true
+	return prior.len==target.len and prior.eq_at(0,target)
