@@ -51,6 +51,9 @@ def tests(raw):
         elif tag in ('counts','prune'):
             a,b,want=map(words,row)
             check=f'cl_components_test_graph(prune: {str(tag=="prune").lower()}, a: {a}, b: {b}, want: {want})'
+        elif tag=='derive':
+            a,b,c,d,w=map(words,row)
+            check=f'cl_components_test_derive(a: {a}, b: {b}, c: {c}, d: {d}, want: {w})'
         elif tag=='style':
             vals=', '.join(k+': '+words(v) for k,v in zip('abcde',row[:5]))
             check=f'cl_components_test_style({vals}, numeric: {str(row[5]=="1").lower()})'
@@ -78,6 +81,7 @@ def tests(raw):
         checks[tag].append(f'  if not {check}: return false\n')
     text=(root/'replay.lsrk').read_text()
     text+='\n'+(root/'arrays.lsrk').read_text()
+    if 'derive' in checks: text+='\n'+(root/'derive.lsrk').read_text()
     if 'style' in checks: text+='\n'+(root/'style.lsrk').read_text()
     if 'view' in checks: text+='\n'+(root/'view.lsrk').read_text()
     if 'instances' in checks: text+='\n'+(root/'project.lsrk').read_text()

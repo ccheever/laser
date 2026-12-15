@@ -4,6 +4,7 @@ import re
 # Function, old source, replacement, test, optional replay helper.
 seeds=[
     ('def_name','key>=2','key>2','name_0','name'),
+    ('derives','let d=most+1','let d=most+2','derive_0','derive'),
     ('counts','counts[u]+=1','counts[u]+=2','counts_0','graph'),
     ('prune','1..<17','1..<16','prune_0','graph'),
     ('candidate','depth>63','depth>=63','depth',''),

@@ -34,6 +34,8 @@ fn main(){
     assert_eq!(cl_components_family(0,0,0).unwrap(),2);
     assert_eq!(cl_components_results(&[3,1,0],&mut d).unwrap(),1);
     assert_eq!(cl_components_style_reads(&[3,1,1],&[0],&mut d).unwrap(),5);
+    assert_eq!(cl_components_derives(&[1],&[0,0],&[],&[],&mut d).unwrap(),0);
+    assert_eq!(&d[..4],&[1,1,1,0]);
     let mut links=[0];
     assert_eq!(cl_sharing_new(&[0;5],&mut t,&mut links,0,0).unwrap(),0);
     assert_eq!(t[0],1);

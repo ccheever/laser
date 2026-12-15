@@ -3,6 +3,7 @@
 fn components_oracle() {
     use std::io::Write;
     let mut file = std::fs::File::create(std::env::var_os("CL_VECTORS").unwrap()).unwrap();
+    derive_cases(&mut file);
     graph_cases(&mut file);
     view_cases(&mut file);
     style_cases(&mut file);

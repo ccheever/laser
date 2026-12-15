@@ -13,6 +13,10 @@ def install(lower):
     code=replace(code,'    let mut use_counts =','    if keep.is_empty()', (here/'admit.rs').read_text())
     code=replace(code,'            let mut by_ctx:', '        }\n        if allow_frames', (here/'select.rs').read_text())
     code=replace(code,'fn display_only(', 'fn expr_reads', (here/'display.rs').read_text())
+    code=code.replace('fn component_reads(component: &Component) -> (BTreeSet<&str>, Vec<usize>)','fn initial_reads(component:&Component)->BTreeSet<&str>')
+    code=replace(code,'    let order = derive_order(', '\n}', '    names')
+    code=replace(code,'fn derive_depth(', '/// Whether an element', '')
+    code=replace(code,"fn derive_order<","impl<'a> Lowerer", (here.parent/'derives.rs').read_text()+(here/'derives.rs').read_text())
     p.write_text(code+'\n'+(here.parent/'view.rs').read_text()+(here.parent/'inputs.rs').read_text())
     p=lower/'components_frames.rs'
     code=replace(p.read_text(),'pub(crate) fn reachable_component_use_counts','/// Link each selectively','')

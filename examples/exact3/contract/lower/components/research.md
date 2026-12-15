@@ -88,3 +88,18 @@ No vendored copy was needed beyond the lead's base and frozen types.
 The syntax and type generations, class rows, fonts, full expression
 visitor, host Plan and sites builder remain providers. No external
 crate hash or serialization API occurs in these four source files.
+
+## Derives and overlapping runs
+
+Derive ordering uses iterative postorder with one active slot per
+declaration. Free reads drive dependency visits. All operands, including
+call heads and shadowed reads, contribute to the depth pass in completed
+order. Lexical IDs, an occurrence list in name order and the initial
+view read set still come from the syntax projection. 54 checked examples
+cover unreachable declarations, cycles, calls, lexical shadowing and
+depth limits on both sides of 15. The first full integration run was
+invalidated by an overlapping local ABI build. The final guard reported
+`AssertionError: {'cl_components_derives'}`. Rebuild serially in one
+output directory. The first generic style sweep was stopped when a
+mutant disabling cycle detection ran for over three minutes. The repeat
+uses kmutate's 40 second limit per mutant.

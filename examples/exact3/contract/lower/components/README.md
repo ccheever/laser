@@ -82,3 +82,9 @@ maximum child depth, saved arm and saved instance. The state loan holds
 arm, instance and derive ID. Body operation 0 misses, hits or requests
 compilation. Operation 1 commits and operation 2 unwinds. The caller
 retains the corresponding opaque type until job teardown.
+
+Derive rows are pairs of name ordinal and exclusive reference end.
+References hold a name and a binder range, with CL_NONE at the start
+for a call. Name flags bit zero is an initial read and bit one a prop.
+The result holds maximum depth, order length, a read mask in name order
+then derive ordinals in postorder.
