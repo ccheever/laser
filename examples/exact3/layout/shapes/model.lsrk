@@ -1,0 +1,110 @@
+const SH_INSET: i32=0
+const SH_CIRCLE: i32=1
+const SH_ELLIPSE: i32=2
+const SH_POLYGON: i32=3
+const SH_MASK: i32=4
+const SH_BOTH: i32=0
+const SH_START: i32=1
+const SH_END: i32=2
+const SH_CLEAR: i32=3
+const SH_ROW: u32=17
+const SH_BAD: u64=8589934592
+const SH_LIMIT: u64=12884901888
+const SH_BAD_EDGE: i64=2147483648
+
+// Variant payloads share twelve raw words. Only the two variable-length
+// variants use x and y as an offset and count. Validate before indexing.
+record ShPlacedShape:
+	kind: i32
+	ox: i32
+	oy: i32
+	margin: i32
+	flow: i32
+	x: i32
+	y: i32
+	w: i32
+	h: i32
+	ax: i32
+	ay: i32
+	bx: i32
+	by: i32
+	cx: i32
+	cy: i32
+	dx: i32
+	dy: i32
+
+fn sh_new(kind: i32) -> ShPlacedShape:
+	facets no_gc
+	return ShPlacedShape(kind:,ox: 0,oy: 0,margin: 0,flow: SH_BOTH,x: 0,y: 0,w: 0,h: 0,ax: 0,ay: 0,bx: 0,by: 0,cx: 0,cy: 0,dx: 0,dy: 0)
+
+fn sh_store(s: ShPlacedShape,edit rows: Slice[i32],at: u32) -> bool:
+	facets no_gc
+	if at>rows.len or rows.len-at<SH_ROW: return false
+	rows[at+0]=s.kind
+	rows[at+1]=s.ox
+	rows[at+2]=s.oy
+	rows[at+3]=s.margin
+	rows[at+4]=s.flow
+	rows[at+5]=s.x
+	rows[at+6]=s.y
+	rows[at+7]=s.w
+	rows[at+8]=s.h
+	rows[at+9]=s.ax
+	rows[at+10]=s.ay
+	rows[at+11]=s.bx
+	rows[at+12]=s.by
+	rows[at+13]=s.cx
+	rows[at+14]=s.cy
+	rows[at+15]=s.dx
+	rows[at+16]=s.dy
+	return true
+
+fn sh_read(rows: Slice[i32],at: u32) -> ShPlacedShape:
+	facets no_gc
+	if at>rows.len or rows.len-at<SH_ROW: return sh_new(-1)
+	var s=sh_new(rows[at])
+	s.ox=rows[at+1]
+	s.oy=rows[at+2]
+	s.margin=rows[at+3]
+	s.flow=rows[at+4]
+	s.x=rows[at+5]
+	s.y=rows[at+6]
+	s.w=rows[at+7]
+	s.h=rows[at+8]
+	s.ax=rows[at+9]
+	s.ay=rows[at+10]
+	s.bx=rows[at+11]
+	s.by=rows[at+12]
+	s.cx=rows[at+13]
+	s.cy=rows[at+14]
+	s.dx=rows[at+15]
+	s.dy=rows[at+16]
+	return s
+
+fn sh_valid(s: ShPlacedShape,coords,bytes: u32) -> bool:
+	facets no_gc
+	if s.flow<SH_BOTH or s.flow>SH_CLEAR: return false
+	let off=as_u32(s.x)
+	let n=as_u32(s.y)
+	if s.kind==SH_POLYGON:
+		if off>coords or n>(coords-off)/2: return false
+		return s.w==0 or s.w==1
+	if s.kind==SH_MASK:
+		if off>bytes or n>bytes-off: return false
+		return s.w>=0 and s.w<=255
+	return s.kind>=SH_INSET and s.kind<=SH_ELLIPSE
+
+fn sh_corners(s: ShPlacedShape) -> ShCorners:
+	facets no_gc
+	return ShCorners(ax: sh_raw(s.ax),ay: sh_raw(s.ay),bx: sh_raw(s.bx),by: sh_raw(s.by),cx: sh_raw(s.cx),cy: sh_raw(s.cy),dx: sh_raw(s.dx),dy: sh_raw(s.dy))
+
+// Neither mask dimension can make another byte observable beyond n.
+fn sh_dim(low,high: i32,n: u32) -> u32:
+	facets no_gc
+	if high!=0 or as_u32(low)>n: return n
+	return as_u32(low)
+
+fn sh_short(n: u32) -> u64:
+	facets no_gc
+	if n==0xffffffff: return SH_LIMIT
+	return 4294967296|as_u64(n+%1)
