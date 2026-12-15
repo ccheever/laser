@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+generate/names.lsrk	3	1	or	and	refused	2	return (x>=65 and x<=90) or x==95 or (x>=97 and x<=122)
+generate/names.lsrk	3	1	or	and	refused	3	return (x>=65 and x<=90) or x==95 or (x>=97 and x<=122)
+generate/names.lsrk	3	1	and	or	refused	2	return (x>=65 and x<=90) or x==95 or (x>=97 and x<=122)
+generate/names.lsrk	3	1	>=	>	refused	3	return (x>=65 and x<=90) or x==95 or (x>=97 and x<=122)
+generate/names.lsrk	3	1	>=	>	refused	5	return (x>=65 and x<=90) or x==95 or (x>=97 and x<=122)
+generate/names.lsrk	3	1	and	or	refused	3	return (x>=65 and x<=90) or x==95 or (x>=97 and x<=122)
+generate/names.lsrk	3	1	==	!=	refused	2	return (x>=65 and x<=90) or x==95 or (x>=97 and x<=122)
+generate/names.lsrk	6	1	<=	<	refused	2	return dt_gen_start(x) or (x>=48 and x<=57)
+generate/names.lsrk	6	1	and	or	refused	3	return dt_gen_start(x) or (x>=48 and x<=57)
+generate/names.lsrk	6	1	>=	>	refused	2	return dt_gen_start(x) or (x>=48 and x<=57)
+generate/names.lsrk	10	1	<	<=	refused	2	while j<s.len:
+generate/names.lsrk	10	1	j<s.len	false	refused	2	while j<s.len:
+generate/names.lsrk	11	1	not dt_gen_part(s[j])	true	refused	2	if not dt_gen_part(s[j]): break
+generate/names.lsrk	21	1	base_validate(s)!=as_u64(s.len)	false	refused	0	if base_validate(s)!=as_u64(s.len): return 0xffffffff
+generate/names.lsrk	21	1	base_validate(s)!=as_u64(s.len)	true	refused	0	if base_validate(s)!=as_u64(s.len): return 0xffffffff
+generate/names.lsrk	25	1	i<s.len	false	refused	3	while i<s.len:
+generate/names.lsrk	26	1	line	true	refused	2	if line:
+generate/names.lsrk	28	1	base_whitespace(as_u32(cp))	false	refused	1	if base_whitespace(as_u32(cp)):
+generate/names.lsrk	28	1	base_whitespace(as_u32(cp))	true	refused	1	if base_whitespace(as_u32(cp)):
+generate/names.lsrk	31	1	false	true	refused	2	line=false
+generate/names.lsrk	32	1	dt_gen_start(s[i])	false	refused	2	if dt_gen_start(s[i]):
+generate/names.lsrk	32	1	dt_gen_start(s[i])	true	SURVIVED	4	if dt_gen_start(s[i]):
+generate/names.lsrk	34	1	s.len-end>=3 and s.eq_at(end,b" = ")	true	refused	2	if s.len-end>=3 and s.eq_at(end,b" = "):
+generate/names.lsrk	34	1	and	or	refused	2	if s.len-end>=3 and s.eq_at(end,b" = "):
+generate/names.lsrk	34	1	>=	>	refused	2	if s.len-end>=3 and s.eq_at(end,b" = "):
+generate/names.lsrk	34	1	s.len-end>=3 and s.eq_at(end,b" = ")	false	refused	2	if s.len-end>=3 and s.eq_at(end,b" = "):
+generate/names.lsrk	35	1	or	and	refused	2	if end-i!=3 or not s.eq_at(i,b"let"):
+generate/names.lsrk	35	1	!=	==	refused	3	if end-i!=3 or not s.eq_at(i,b"let"):
+generate/names.lsrk	35	1	end-i!=3 or not s.eq_at(i,b"let")	false	refused	3	if end-i!=3 or not s.eq_at(i,b"let"):
+generate/names.lsrk	35	1	not	(removed)	refused	2	if end-i!=3 or not s.eq_at(i,b"let"):
+generate/names.lsrk	38	1	s[i]==10	true	refused	2	if s[i]==10: line=true
+generate/names.lsrk	38	1	true	false	refused	2	if s[i]==10: line=true
+generate/names.lsrk	39	1	==	!=	refused	2	if dt_gen_start(s[i]) and (i==0 or not dt_gen_part(s[i-1])):
+generate/names.lsrk	39	1	dt_gen_start(s[i]) and (i==0 or not dt_gen_part(s[i-1]))	false	refused	3	if dt_gen_start(s[i]) and (i==0 or not dt_gen_part(s[i-1])):
+generate/names.lsrk	39	1	or	and	refused	3	if dt_gen_start(s[i]) and (i==0 or not dt_gen_part(s[i-1])):
+generate/names.lsrk	39	1	and	or	refused	2	if dt_gen_start(s[i]) and (i==0 or not dt_gen_part(s[i-1])):
+generate/names.lsrk	41	1	i==0 or s[i-1]!=46	false	refused	2	if i==0 or s[i-1]!=46:
+generate/names.lsrk	41	1	i==0 or s[i-1]!=46	true	refused	3	if i==0 or s[i-1]!=46:
+generate/names.lsrk	41	1	==	!=	refused	3	if i==0 or s[i-1]!=46:
+generate/names.lsrk	41	1	or	and	refused	2	if i==0 or s[i-1]!=46:

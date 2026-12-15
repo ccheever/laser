@@ -1,0 +1,2 @@
+file	line	was	became	reason
+generate/names.lsrk	32	dt_gen_start(s[i])	true	The extra assignment targets start with a digit. Their entire identifier run is already invisible because each letter follows an identifier byte. A non-part gives a zero-length run and cannot start space-equals-space after trimming.
