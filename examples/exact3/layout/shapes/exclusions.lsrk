@@ -251,8 +251,22 @@ fn test_sh_root_scaling() -> bool:
 	if base_hypot(x: 3,y: 4)!=5: return false
 	if base_hypot(x: 0x7fd8000000000000,y: 0x7fe0000000000000)!=0x7fe4000000000000: return false
 	if base_hypot(x: inf,y: nan)!=inf: return false
+	if base_hypot(x: inf,y: 0x7fefffffffffffff)!=inf: return false
 	if base_hypot(x: 1,y: one)!=one: return false
 	if base_hypot(x: 0x8000000000000000,y: 0)!=0: return false
 	if base_sqrt(0x8000000000000000)!=0x8000000000000000: return false
 	let invalid=f64_from_bits(base_sqrt(0xbff0000000000000))
 	return invalid!=invalid
+
+@export_abi
+fn test_sh_full_counts_and_empty_ranges() -> bool:
+	facets no_gc, fuel
+	if sh_refused(0xffffffff) or not sh_refused(0x100000000): return false
+	if sh_arc_steps(0.0)!=0 or sh_arc_steps(1.0)!=64: return false
+	// With zero distance the input extent passes through without a
+	// conversion to integer chord coordinates.
+	if sh_curved(cx: 4.0,cy: 0.0,rx: 1.5,ry: 1.5,top: 0.0,bottom: 1.0,margin: 0.0,x: 0.0,width: 10.0,wrap: 0,circle: true)!=sh_pair(a: 2,b: 6): return false
+	// Clamping by available rows must precede multiplication of the
+	// first row and stride. Their product would wrap back to byte zero.
+	var w: FixedArray[u64,2]=fixed_new()
+	return sh_mask(data: b"x",stride: 0x80000000,rows: 3,threshold: 0,top: 128.0,bottom: 129.0,margin: 0.0,x: 0.0,width: 64.0,wrap: 0,used: 0,edit spans: w.as_mut_slice())==0

@@ -109,6 +109,11 @@ fn sh_keep_right(a,b: f64) -> bool:
 	facets no_gc
 	return a<b
 
+fn sh_arc_steps(margin: f64) -> u32:
+	facets no_gc
+	if margin==0.0: return 0
+	return 64
+
 fn sh_arc_done(low,left,right,high: f64) -> bool:
 	facets no_gc
 	return left>=right or left==low or right==high
@@ -121,8 +126,8 @@ fn sh_arc(rx,ry,top,bottom,margin: f64) -> f64:
 	var high=sh_lesser(a: bottom+margin,b: ry)
 	if low>high: return -1.0
 	var best=sh_greater(a: sh_sample_arc(rx:,ry:,top:,bottom:,margin:,y: low),b: sh_sample_arc(rx:,ry:,top:,bottom:,margin:,y: high))
-	if margin==0.0: return best
-	for step in 0..<64:
+	let steps=sh_arc_steps(margin)
+	for step in 0..<steps:
 		let delta=(high-low)/3.0
 		let left=low+delta
 		let right=high-delta

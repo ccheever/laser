@@ -42,7 +42,7 @@ edits = [
     ("integer rounding", "return q+1", "return q"),
     ("high product", "if lhs!=rhs: return lhs>rhs", "if lhs!=rhs: return false"),
     ("ellipse offset", "else: extent=sh_arc(rx:,ry:,top: d,bottom: d,margin:)", "else: extent=rx"),
-    ("arc search", "for step in 0..<64:", "for step in 0..<1:"),
+    ("arc search", "let steps=sh_arc_steps(margin)", "let steps=1"),
     ("corners", "let first=lo+ay", "let first=lo"),
     ("normalization", "return sh_lesser(a: scale,b: length/total)", "return scale"),
     ("inline origin", "let x=sh_raw(s.ox)", "let x=0.0"),
