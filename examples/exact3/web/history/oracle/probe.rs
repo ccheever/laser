@@ -84,6 +84,7 @@ component App:
             Input::keep(&plan,&census).record("keep_indices",&mask);
         }
         sample_persist();
+        sample_guards();
         for label in ["link_window_app","split_app","source"] {
             let part=test.split_once(&format!("let {label} = r#\"")).unwrap().1.split_once("\"#;").unwrap().0;
             let plan=contract::compile(part).unwrap();
@@ -154,6 +155,7 @@ component App:
         }
     }
     // PERSIST
+    // PLAN_CASES
     fn sample_tabs(plan:&Plan) {
         let selection=crate::tab_keys::select(plan);
         use crate::{expr,projection::props};
@@ -183,14 +185,9 @@ component App:
         input.record("tab_select",&flags);
     }
     fn sample(plan:&Plan) {
-        use exact_kernel_style::PropId;
         for i in 0..plan.nodes.len() {
-            let mut flags=vec![split::pane(plan,i) as u8,split::is_placeholder(plan,i) as u8,
-                split::modal(plan,i) as u8,split::owns_modal_presentation(plan,i) as u8,
-                split::owns_property(plan,i,PropId::NavigationSplit) as u8,
-                split::owns_property(plan,i,PropId::NavigationPresentation) as u8];
-            flags.extend(split::width(plan,i).unwrap_or(0.).to_le_bytes());
-            Input::split_site(plan,i).record("split_site",&flags);
+            let (input,flags)=site_row(plan,i);
+            input.record("split_site",&flags);
         }
         let policy=split::history_split_probes(plan);
         kept::sample_kept(plan);

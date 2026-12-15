@@ -42,7 +42,7 @@ def collect(run):
     add('route_instances.rs',Path('oracle/adapter/instances.rs').read_text()+'\n'+Path('oracle/instances.rs').read_text().replace('// HOOKS',hooks).replace('// DEPTH',depth).replace('// LOCALS',locals_))
     tab=(rust/'web/src/tab_keys.rs').read_text()
     guards=tab[tab.index('    let mut guarded ='):tab.index('    for (id, node)')]
-    add('routes.rs',Path('oracle/probe.rs').read_text().replace('// GUARDS',guards).replace('// PERSIST',Path('oracle/persist.rs').read_text()))
+    add('routes.rs',Path('oracle/probe.rs').read_text().replace('// GUARDS',guards).replace('// PLAN_CASES',Path('oracle/plan_cases.rs').read_text()).replace('// PERSIST',Path('oracle/persist.rs').read_text()))
     trace=work/'calls.tsv'
     trace.write_text('')
     log=run('cargo','test','--offline','--locked','-p','exact-static-web','--lib','history_vectors','--','--nocapture',

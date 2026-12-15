@@ -39,6 +39,9 @@ def try_test(src,path):
 
 def mutate(body,tests,work):
     faults=[
+        ('settings_read','if m[slot]!=1: continue','if (m[slot]&1)==0: continue'),
+        ('split_site','if pane and modal: dst[5]=1','if modal: dst[5]=1'),
+        ('route_instances','if needle.len==0: return -3','if needle.len==0: return 0'),
         ('instance_depths','if kept!=0','if kept==0'),
         ('fragment_link','if v!=0: return v\n\t\t\tlet l=web_history_save','if v==0: return v\n\t\t\tlet l=web_history_save'),
         ('fragment_link','if l!=0: return l\n\t\t\tif op!=30','if l==0: return l\n\t\t\tif op!=30'),
