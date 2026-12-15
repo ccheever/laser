@@ -131,3 +131,17 @@ pub fn test_web_windows_transition_input() -> bool:
 	data[0]=21
 	if web_height_validate(written: true, numeric: true, rows: data.as_slice())!=0: return false
 	return web_height_property(selector: 29, printed: true)==0 and web_height_property(selector: 30,printed: false)==1
+
+pub fn test_web_windows_spring_js() -> bool:
+	facets fuel
+	var rows: FixedArray[u64, 7]=fixed_new()
+	var dst: FixedArray[u8, 4096]=fixed_new()
+	rows[0]=3
+	rows[1]=1
+	if web_height_script(rows: rows.as_slice(), edit dst: dst.as_mut_slice())!=0: return false
+	rows[2]=1
+	rows[3]=f64_to_bits(100.0)
+	rows[4]=f64_to_bits(40.0)
+	rows[5]=f64_to_bits(1.0)
+	let n=web_height_script(rows: rows.as_slice(), edit dst: dst.as_mut_slice())
+	return n>0 and dst.as_slice().eq_at(0,b"const heightSpringRate=240,heightSpringLimit=2400,heightSpringRest=0.001,heightSpringConfigs={3:[100,40,1,0]};")
