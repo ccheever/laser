@@ -908,3 +908,9 @@ The compiler binary and pin changed at 17:17 UTC to 91ed8193. The
 older 49a000de2 combined run stopped on its provenance check after
 sources. Its group log records 205, 177 and 13 passes and 33 refused
 early returns. Keep these separate from a new-pin group check.
+
+Update 5 changes the Lean checker with the compiler. The runner now
+records checker_sha256 and verifies both binaries and the pin before
+publishing results. The 17:21 UTC merge check still found 0b618a2e6.
+Nested record imports remain unsupported according to the new notes.
+The public shared record declarations are unchanged.
