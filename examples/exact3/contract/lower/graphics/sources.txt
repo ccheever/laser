@@ -1,2 +1,4 @@
 tags.lsrk
 hoist.lsrk
+ink.lsrk
+tint.lsrk

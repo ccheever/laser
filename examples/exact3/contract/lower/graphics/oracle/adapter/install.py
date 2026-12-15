@@ -20,3 +20,8 @@ pub(crate) use hoist::{constant_children,hoist_conditional_svg};
     path.write_text(text)
     for name in ['hoist','tree']:
         shutil.copyfile(here/(name+'.rs'),lower/'svg'/('graphics_tree.rs' if name=='tree' else 'hoist.rs'))
+    path=lower/'symbols.rs'
+    text=path.read_text().replace('use contract_syntax::{Expr, Span, TemplatePart};',(here/'projection.rs').read_text())
+    path.write_text(text)
+    for name in ['ink','tint']:
+        shutil.copyfile(here/(name+'.rs'),lower/'symbols'/(name+'.rs'))

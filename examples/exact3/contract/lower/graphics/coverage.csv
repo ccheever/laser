@@ -2,6 +2,6 @@ rust_path,rust_lines,kind,status,rung,k_paths,notes
 contract/lower/src/svg.rs,1490,src,partial,1,tags.lsrk hoist.lsrk,Tag length placement and conditional folding
 contract/lower/src/svg/hoist.rs,173,src,partial,1,hoist.lsrk,Preorder distribution and deferred condition requests under integration
 contract/lower/src/symbols.rs,258,src,untouched,0,,Interface only
-contract/lower/src/symbols/ink.rs,99,src,untouched,0,,Interface only
-contract/lower/src/symbols/tint.rs,224,src,untouched,0,,Interface only
+contract/lower/src/symbols/ink.rs,99,src,partial,1,ink.lsrk,Ordered ink and guards awaiting adapter checks
+contract/lower/src/symbols/tint.rs,224,src,partial,1,ink.lsrk tint.lsrk,Warnings through parameter service awaiting integration
 contract/lower/tests/svg_conditions.rs,171,test,untouched,0,,Interface only

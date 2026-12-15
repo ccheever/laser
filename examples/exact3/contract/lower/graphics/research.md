@@ -40,3 +40,19 @@ visitor can now cross a private K call. It cannot capture Rust's mutable
 memo. Keeping explicit requests is preferable to a language extension
 here. No new language proposal. Astra 6.3, Fable and Neon seats remain
 open under the lane's no-reviewer rule.
+
+## Ink and tint
+
+[observed] 448 ink projections and 144 warning projections joined the
+347 tree inputs. A replay helper with nested loops over large local arrays
+gave `cl_graphics_tree_case ... failed Lean cutpoint check` and
+`cl_graphics_tint_case ... failed Lean cutpoint check`. Naming the bounds
+alone left both. Passing the arrays as slices to separate comparison
+functions admitted the identical 191 tests on all four builds.
+
+[inferred] Keep the expression and attribute stores in separate planes.
+The caller needs two words per ink result, three scratch words per
+visited node and three per warning plus message bytes. Searching earlier
+tints and shared places is quadratic. The shared classification baseline
+does not measure this path. Profile large repeated-component views before
+adopting it. No language change proposed.

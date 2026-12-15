@@ -71,7 +71,7 @@ for row in raw.splitlines():
 import overlay,replay
 fixture=Path('oracle/vectors.jsonl')
 rows=fixture.read_text().splitlines()
-if 'quick' not in sys.argv:
+if not {'portable','quick'}.intersection(sys.argv):
     captured=overlay.harvest(tree,work,run)
     if 'harvest' in sys.argv:
         fixture.write_text('\n'.join(captured)+'\n')
@@ -92,6 +92,7 @@ wasm=['build','test.lsrk','--target=wasm32','--release','--lean']
 for name in names: wasm.extend(['--wasm-export','laser_'+name])
 run('wasm',laser,*wasm)
 print(run('wasm_test','node',root/'oracle/wasm.js',str(len(names))))
+if 'portable' in sys.argv: sys.exit()
 edits=[('inside and cl_graphics_has','inside or cl_graphics_has'),('if arms>=32','if arms>=31')]
 for i,(before,after) in enumerate(edits):
     assert before in source

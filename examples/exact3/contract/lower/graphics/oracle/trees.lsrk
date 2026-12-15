@@ -18,13 +18,18 @@ fn cl_graphics_tree_case(text, rows, tags, answers, calls, expected: Slice[u8], 
   let nodes=a.as_slice().take(n)
   let owners=b.as_slice().take(m)
   if cl_svg_plain(text:,nodes:,owners:)!=plain: return false
+  return cl_graphics_exercise(text:,nodes:,owners:,answers:,calls:,expected:,hoist:,success:,edit replies: replies.as_mut_slice(),edit stack: stack.as_mut_slice(),edit folded: folded.as_mut_slice(),edit dst: dst.as_mut_slice())
+
+fn cl_graphics_exercise(text: Slice[u8], nodes, owners: Slice[u32], answers, calls, expected: Slice[u8], hoist, success: bool, edit replies: Slice[u32], edit stack: Slice[u32], edit folded: Slice[u32], edit dst: Slice[u32]) -> bool:
+  facets no_gc, fuel
   let total=calls.len/4
-  for i in 0..<total+1:
+  let steps=total+1
+  for i in 0..<steps:
     var code: u32=0
     if hoist:
-      code=cl_svg_hoist(text:,nodes:,owners:,replies: replies.as_slice(),edit stack: stack.as_mut_slice(),edit folded: folded.as_mut_slice(),edit dst: dst.as_mut_slice())
+      code=cl_svg_hoist(text:,nodes:,owners:,replies: replies,edit stack: stack,edit folded: folded,edit dst: dst)
     else:
-      code=cl_svg_constant_children(text:,nodes:,owners:,replies: replies.as_slice(),edit stack: stack.as_mut_slice(),edit dst: dst.as_mut_slice())
+      code=cl_svg_constant_children(text:,nodes:,owners:,replies: replies,edit stack: stack,edit dst: dst)
     if i<total:
       let key=calls.read_u32_le(i*4)
       if code!=3 or dst[0]!=key: return false
@@ -32,6 +37,5 @@ fn cl_graphics_tree_case(text, rows, tags, answers, calls, expected: Slice[u8], 
     else:
       if not success: return code==0
       if code!=1 or dst[0]!=expected.len/4: return false
-      for j in 0..<dst[0]:
-        if dst[j+1]!=expected.read_u32_le(j*4): return false
-  return true
+      return cl_graphics_compare(data: dst.tail(1).take(dst[0]),expected:)
+  return false

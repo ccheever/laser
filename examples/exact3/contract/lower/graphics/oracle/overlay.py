@@ -19,6 +19,7 @@ def stage(tree,work):
 def harvest(tree,work,run):
     workspace,lower=stage(tree,work)
     (lower/'graphics_tree.rs').write_text((here/'adapter/tree.rs').read_text())
+    shutil.copyfile(here/'adapter/projection.rs',lower/'graphics_projection.rs')
     raw=(lower.parent/'tests/svg_conditions.rs').read_text().replace('contract_lower::','crate::')
     # Record after the owner-deletion fixture has modified the checked tree.
     raw=re.sub(r'(?m)^( +)(?=(?:match crate::lower_all|let (?:plan|error) = crate::lower\())',
@@ -26,7 +27,7 @@ def harvest(tree,work,run):
     assert raw.count('super::inspect')==4
     with (lower/'lib.rs').open('a') as f:
         f.write('\n#[cfg(test)] mod graphics_inputs;\n')
-    (lower/'graphics_inputs.rs').write_text((here/'trees.rs').read_text()+'\nmod fixtures {\n'+raw+'\n}\n')
+    (lower/'graphics_inputs.rs').write_text((here/'trees.rs').read_text()+'\nmod colors {\n'+(here/'colors.rs').read_text()+'\n}'+'\nmod fixtures {\n'+raw+'\n}\n')
     log=run('capture','cargo','test','--offline','--locked','-p','contract-lower','--lib','graphics_inputs::','--','--nocapture','--test-threads=1',cwd=workspace)
     return re.findall('VECTOR ([^\n]+)',log)
 
