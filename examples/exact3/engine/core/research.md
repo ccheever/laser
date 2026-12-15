@@ -1276,3 +1276,123 @@ Exact-core-http's `cost_controls` test also fails on the unmodified tree:
 therefore left out of the integration run. The reproducer is
 `cargo test -p exact-core-http --test cost_controls`, run on a plain copy
 of `rust/` (`scratch/stock-http/run.log`).
+
+## Session
+
+K now owns the turn's gates and the window (`session/turn.lsrk`,
+`session/window.lsrk`):
+
+- a turn's admission: busy writer, open document, epoch overflow, in Rust's
+  order;
+- whether new effects fit under the session's limit;
+- how a removed row retires;
+- what a refused completion becomes;
+- a document's entry rule and which refused binding reads are no value;
+- the window's ten-word state, each request kind's queue ring, the member
+  ring over the visible range, the range differences, each seek's plan,
+  departures, arrivals and the settle.
+
+Rust keeps the session's composition of the other groups' state, turn
+execution, the async stepping and the guarded closures, and in a seek the
+rendering and the layout nodes. See `session/README.md`.
+
+The adapter is generated: `oracle/adapter/make.py` and `make_window.py`
+apply asserted replacements to the unmodified `lib.rs`, `stepped.rs`,
+`document.rs` and `window.rs` in the scratch copy. No adapted copy of
+those files is kept.
+
+[observed] Findings:
+
+- **The crates' tests never refuse a turn's completion.** The probe saw 31
+  distinct gate records and no completion refusal, so
+  `core_turn_finish_fault` is reached only by the edge tests and their
+  seeds, and the integration audit does not require it.
+- **Every recorded seek completed.** All 26 distinct seek records have
+  status 0. The refusals (a stale version, an exhausted sequence, a short
+  ring) come from the edge tests.
+- **Lean cutpoints again.** `core_wt_follow` held the departure, arrival
+  and member loops of a seek's replay in one function. Lean found no
+  cutpoint until each loop moved into its own helper. This is the same
+  friction as keyed's (BLOCKERS.md).
+- **A precedence slip in the first adapter.** The document's packed parent
+  was first written so that the `+ 1` applied outside the `map_or`. That
+  made the top level equal to slot 0. Exact-core's document tests caught
+  it. The pack is now `id.map_or(0, |id| id.bits() + 1)`.
+- **The release sizes check fails on the unmodified tree.**
+  `release_observation` pins `CoreSession` at 1,512 bytes and `LayoutSeam`
+  at 96. The pin's release build measures 1,552 and 128. The adapter's
+  release build prints exactly the same sizes
+  (`oracle/release_sizes.sh` runs both trees and compares them), so K
+  adds no byte to any owner the check measures. The window's K state is
+  a `[u64; 10]` beside three request rings and a member ring, each a
+  `Vec<u64>`. These take the place of Rust's `Window` fields, its three
+  `RequestQueue`s and its `Directory` of members. Windows live in a
+  `Directory` the keyed state holds, so `CoreSession`'s size does not
+  change.
+  [inferred] A member costs 8 bytes in K's ring over the visible range,
+  against Rust's directory pages; neither was measured per window.
+
+### Timing baseline
+
+`session/oracle/bench/bench.rs` is built like keyed's
+(`bench/build.sh`): stock and the K adapter, each as an example of
+exact-core in a scratch copy with the workspace's release profile.
+
+The workloads were fixed before measuring:
+
+- turns: 20,000 turns, each setting the text of one of 64 nodes; every
+  100th turn takes, encodes and acknowledges the revision;
+- seek: a window over 100,000 rows, with 1,000 seeks of a 40-row range
+  moving by 7 rows (33 kept, 7 departing, 7 arriving), each queued in one
+  turn, applied in a document and published;
+- jump: 1,000 seeks alternating between rows 0..40 and 50,000..50,040,
+  so every row departs and arrives, each published.
+
+Timing rule: one warm-up and then 15 rounds per process, each round timing
+every workload once, four alternating processes per build. Both builds
+print digest `15cfe160e6c2244d` over every encoded revision. Raw
+nanoseconds are in `session/oracle/bench/run1/` and `run2/`, and
+`bench/stats.py` gives the bootstrap 95% interval of the ratio of medians.
+The load average was 92–117.
+
+| workload | stock median (ms) | K median (ms) | K/stock | 95% interval |
+|---|---|---|---|---|
+| turns (run 1) | 3.4 | 3.8 | 1.100 | 1.076–1.130 |
+| seek (run 1) | 232.5 | 237.0 | 1.020 | 0.944–1.052 |
+| jump (run 1) | 447.6 | 451.0 | 1.008 | 0.953–1.043 |
+| turns (run 2) | 3.4 | 3.4 | 1.020 | 0.748–1.087 |
+| seek (run 2) | 213.3 | 200.7 | 0.941 | 0.899–1.006 |
+| jump (run 2) | 432.7 | 394.2 | 0.911 | 0.834–0.981 |
+
+Results:
+
+- **Turns: a 10% loss in run 1, inconclusive in run 2.** Each turn
+  crosses the boundary three times (admission, effects, retirement) where
+  Rust tested two fields inline. [inferred] At about 170 ns a turn, three
+  calls through the bridge are a visible share.
+- **Seek: inconclusive.** Both intervals cross 1.
+- **Jump: inconclusive in run 1, 8.9% faster in run 2.** One run is not a
+  win; it needs a quiet machine.
+
+Seeks are dominated by rendering and layout, which stay Rust. The
+window's own work is a small share of these workloads, and no workload
+shows parity across both runs that would justify replacing Rust.
+
+### Checks
+
+`session/check.sh` (`session/evidence.json`, run 2026-12-15) passed:
+
+- 6 replay and edge tests on each of the three arms, plus 6 wasm tests;
+- Lean on native64 (274 approved, 181 residual), wasm32 (274 / 181) and
+  the production build (61 / 54);
+- all 38 seeded mutations rejected;
+- adapter integration: exact-core 233, exact-sdui-host 17, exact-core-plan
+  186 (`hello`) and exact-core-engine 248 (6 ignored) tests, all passing;
+- the release sizes check: it fails on both trees with equal sizes, which
+  the check requires (`release_sizes.sh`). The coverage row for
+  `tests/release_observation/check.rs` claims rung 2, not 3, because the
+  test does not pass.
+
+The first full run failed at that release check. The failure turned out
+to be the unmodified tree's own. It is recorded in BLOCKERS.md with its
+reproducer.

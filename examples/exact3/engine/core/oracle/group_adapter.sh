@@ -55,7 +55,16 @@ for package in "${packages[@]}"; do
     fi
     echo "cargo ${args[*]}" > "$BRIDGE/$package.cmd"
     export LLVM_PROFILE_FILE="$BRIDGE/$package-%p.profraw"
-    if ! cargo "${args[@]}" > "$BRIDGE/$package.log" 2>&1; then
+    if [[ $package == exact-core-release ]]; then
+        # The pinned ceilings fail on the unmodified tree too (CoreSession
+        # 1552 > 1512 bytes): run the check on both, and require that the
+        # adapter print the unmodified tree's sizes.
+        cargo "${args[@]}" > "$BRIDGE/$package.log" 2>&1 || true
+        if ! bash "$CORE/oracle/release_sizes.sh" "${args[@]}"; then
+            status=1
+            continue
+        fi
+    elif ! cargo "${args[@]}" > "$BRIDGE/$package.log" 2>&1; then
         tail -65 "$BRIDGE/$package.log" >&2
         status=1
         continue
