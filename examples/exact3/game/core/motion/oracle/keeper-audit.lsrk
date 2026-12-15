@@ -105,3 +105,43 @@ pub fn test_gc_motion_word_limit() -> bool:
 	if not gc_motion_running(s: s.as_slice(),row: 16,tick: 0,paused: false): return false
 	s[0]=49
 	return not gc_motion_running(s: s.as_slice(),row: 16,tick: 0,paused: false)
+
+pub fn test_gc_motion_replay_header() -> bool:
+	var a: FixedArray[u64,48]=fixed_new()
+	var b: FixedArray[u64,48]=fixed_new()
+	var prior: FixedArray[u64,16]=fixed_new()
+	let _=gc_motion_init(edit s: a.as_mut_slice(),dev: true,fault: 4)
+	let _=gc_motion_begin(edit s: a.as_mut_slice(),edit batch: b.as_mut_slice(),serial: 0)
+	if not gc_motion_test_push(s: a.as_slice(),edit b: b.as_mut_slice(),key: b"",look: 3,has: true,end: 40): return false
+	prior[0]=17
+	if gc_motion_seal(edit s: a.as_mut_slice(),edit batch: b.as_mut_slice(),prior: prior.as_slice())!=0: return false
+	if b[4]!=0 or a[4]!=0: return false
+	prior[0]=16
+	prior[5]=4294967296
+	if gc_motion_seal(edit s: a.as_mut_slice(),edit batch: b.as_mut_slice(),prior: prior.as_slice())!=0: return false
+	prior[5]=0
+	return gc_motion_seal(edit s: a.as_mut_slice(),edit batch: b.as_mut_slice(),prior: prior.as_slice())==32
+
+pub fn test_gc_motion_status() -> bool:
+	var a: FixedArray[u64,48]=fixed_new()
+	var b: FixedArray[u64,48]=fixed_new()
+	let _=gc_motion_init(edit s: a.as_mut_slice(),dev: true,fault: 2)
+	let _=gc_motion_begin(edit s: a.as_mut_slice(),edit batch: b.as_mut_slice(),serial: 0)
+	if not gc_motion_test_push(s: a.as_slice(),edit b: b.as_mut_slice(),key: b"",look: 3,has: false,end: 0): return false
+	if not gc_motion_set(edit s: a.as_mut_slice(),batch: b.as_slice(),row: 16): return false
+	a[5]=0
+	if not gc_motion_set(edit s: a.as_mut_slice(),batch: b.as_slice(),row: 16): return false
+	if not gc_motion_apply(edit s: a.as_mut_slice(),batch: b.as_slice()): return false
+	return a[4]==3 and a[1]==0
+
+pub fn test_gc_motion_release_compaction() -> bool:
+	var a: FixedArray[u64,48]=fixed_new()
+	var b: FixedArray[u64,48]=fixed_new()
+	let _=gc_motion_init(edit s: a.as_mut_slice(),dev: false,fault: 0)
+	a[2]=17
+	let _=gc_motion_begin(edit s: a.as_mut_slice(),edit batch: b.as_mut_slice(),serial: 0)
+	if not gc_motion_test_push(s: a.as_slice(),edit b: b.as_mut_slice(),key: b"",look: 3,has: true,end: 40): return false
+	if not gc_motion_test_commit(edit s: a.as_mut_slice(),edit b: b.as_mut_slice(),serial: 1): return false
+	if a[2]!=1 or a[4]!=0: return false
+	if gc_motion_view_until(have: true,latest: 40,present: true,end: 40): return false
+	return gc_motion_view_until(have: true,latest: 40,present: true,end: 41)

@@ -55,6 +55,10 @@ pub(crate) struct Deadlines {
     root: Vec<u64>,
     batch: Vec<u64>,
     prior: Vec<u64>,
+    // Rust callers borrow an Owner through the end of the read. The K
+    // cursor owns the order and lifetime, this cache only backs references.
+    #[cfg(debug_assertions)]
+    owners: std::cell::OnceCell<Vec<Owner>>,
 }
 fn read(scopes: &Scopes) -> Option<&Deadlines> {
     scopes.deadlines.as_deref()?.downcast_ref()
@@ -136,6 +140,8 @@ fn stage(scopes: &mut Scopes, looks: &Looks, judging: &[(usize, usize)], r: &Reg
 }
 fn publish(scopes: &mut Scopes, looks: &Looks) {
     let d = exclusive(scopes);
+    #[cfg(debug_assertions)]
+    d.owners.take();
     let b = &mut d.batch;
     assert!(k::gc_motion_publish(&mut d.root, b, &d.prior, looks.serial()).unwrap());
     if k::gc_motion_replay(&d.root, b).unwrap() {
@@ -235,15 +241,30 @@ impl Sim {
         usize::try_from(k::gc_sim_deadline_storage(words(&self.scopes)).unwrap()).unwrap()
     }
     #[cfg(debug_assertions)]
-    pub(crate) fn running(&self) -> impl Iterator<Item = (Owner, u64, Tick)> + '_ {
+    pub(crate) fn running(&self) -> impl Iterator<Item = (&Owner, u64, Tick)> + '_ {
         let s = words(&self.scopes);
         let mut p = k::gc_sim_looks_until(s, self.looks().serial()).unwrap();
         let (tick, paused) = (self.tick().0, self.is_paused());
+        let mut rank = 0;
         std::iter::from_fn(move || {
             if !k::gc_motion_running(s, p, tick, paused).unwrap() {
                 return None;
             }
-            let ((owner, look), end) = row(s, p);
+            let owners = read(&self.scopes).unwrap().owners.get_or_init(|| {
+                let mut out = Vec::new();
+                let mut q = k::gc_motion_seen(s).unwrap();
+                while q != 0 {
+                    let ((owner, _), _) = row(s, q);
+                    out.push(owner);
+                    q = k::gc_motion_next(s, q).unwrap();
+                }
+                out
+            });
+            let owner = &owners[rank];
+            rank += 1;
+            let mut fields = [0; 6];
+            assert!(k::gc_motion_row(s, p, &mut fields).unwrap());
+            let (look, end) = (fields[3], Tick(fields[4]));
             p = k::gc_motion_next(s, p).unwrap();
             Some((owner, look, end))
         })

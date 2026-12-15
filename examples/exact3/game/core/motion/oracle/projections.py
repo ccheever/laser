@@ -19,7 +19,7 @@ Path('timed.rs').write_text(s)
 Path('projections.rs').write_bytes((here/'oracle/projections.rs').read_bytes())
 dirs=sorted({str(Path(p).parent) for a in map(json.loads,Path('cargo.jsonl').read_text().splitlines()) for p in a.get('filenames',[])})
 env=dict(os.environ,CARGO_PKG_NAME='exact-game-core')
-core=Path(env['CARGO_TARGET_DIR'])/'debug/libexact_game_core.rlib'
+core, = [Path(p) for a in map(json.loads,Path('cargo.jsonl').read_text().splitlines()) for p in a.get('filenames',[]) if p.endswith('/libexact_game_core.rlib')]
 out=Path.cwd()
 subprocess.run(['rustc','--edition','2021','--extern',f'exact_game_core={core}',*[f'-Ldependency={d}' for d in dirs],str(out/'projections.rs'),'-o',str(out/'projections')],cwd=rust,env=env,check=True)
 cases=subprocess.check_output(['./projections'],text=True)

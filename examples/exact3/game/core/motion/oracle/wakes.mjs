@@ -22,6 +22,17 @@ function call(name,...args) {
 }
 const motion=(name,...args)=>call('motion_'+name,...args);
 const field=i=>mem.getBigUint64(result+8*i,true);
+const empty=loan(root,65536,0);
+assert.equal(motion('replay',root,root),0n);
+assert.equal(motion('retain',root,0,46),46n);
+assert.equal(motion('running',root,16,1n,0),0n);
+assert.equal(motion('end',root,16),0n);
+loan(root,65536,20);
+mem.setBigUint64(empty,17n,true);
+assert.equal(motion('copy',root,batch),0n);
+mem.setBigUint64(empty,16n,true);
+assert.equal(motion('copy',root,batch),1n);
+loan(root,65536,32768);
 let frames=0,staged=0,seen=0;
 for(const file of readdirSync(".").filter(f=>/^bell_.*\.bin$/.test(f)).sort()) {
     const fault=[0,3,4,5][file.split('_')[1]];
