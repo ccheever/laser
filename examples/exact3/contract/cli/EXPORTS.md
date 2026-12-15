@@ -271,3 +271,16 @@ with u32 path, `CliAppParams` params and `CliShownIndex` shown in order.
 
 Reserve the same empty-list ID in each provider's table. The indexed
 token spelling operations remain in vendor/contract/lower/params/shown.lsrk.
+
+## Lean emitter
+
+[lean_emitter.lsrk](shared/lean_emitter.lsrk) defines
+`CliLeanEmitter` with u32 checked, root, first and count, bool queried,
+u32 records and bool format_used. `CliFormatRecord` pairs u32 locale and
+value IDs.
+
+| Operation | Contract |
+| --- | --- |
+| `cli_lean_begin`, `cli_lean_append` | Own an output suffix for a checked document and its expanded root. Roll back each short append in full. |
+| `cli_lean_locales`, `cli_lean_format_find` | Order the base locale first and look up a format by locale. |
+| `cli_lean_formatter` | Cache the first localized records answer including absence. Tell the expression emitter when to read the format slot. |

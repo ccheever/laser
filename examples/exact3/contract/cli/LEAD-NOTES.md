@@ -95,6 +95,15 @@ journal failures and auth and hatch providers remain open.
 
 ## proof
 
+For src/lean.rs, src/lean/components.rs and src/lean/sharing.rs import
+`shared/lean_emitter.lsrk`. Replace Emitter initialization and its String
+with `cli_lean_begin` and `cli_lean_append` on an Arena[u8]. Use
+`cli_lean_locales` before the lowerer's records call. For a localized
+call, invoke that producer only when queried is false. Use
+`cli_lean_formatter` for the OnceCell and the format_used decision,
+then `cli_lean_format_find` for each locale. Return only the owned suffix
+on success. Keep the checker and expanded root through the last append.
+
 In src/lean/components.rs and src/lean/sharing.rs import
 `shared/compile_call.lsrk`. Replace the compiler callback selection with
 `cli_compile_begin`, using 0 for compile and 2 for compile_path_source.
@@ -493,3 +502,6 @@ The audit rejected 36 of 40 changes with no timeouts. See the shared ledger.
 
 The `app_params.lsrk` join on 335a4d45 passed 41 cases on each target.
 The audit rejected 38 of 40 changes with no timeouts. See the shared ledger.
+
+The `lean_emitter.lsrk` join on 335a4d45 passed 44 cases on each target.
+The audit rejected 40 of 40 changes with no timeouts.
