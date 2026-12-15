@@ -39,22 +39,66 @@ or explicit transfer. Ordinary refusals carry progress and cleanup status.
 On a trap discard unpublished bytes and stop. Charges are unknown and any
 completed filesystem publication must be reconciled before retry.
 
-## Verification plan
+## What runs today
 
-Set RUST_TREE to the pinned Exact3 checkout and source the build environment.
-Run `./check.sh` here and `./check.sh bench` for paired elapsed time and
-memory samples. The first workload filters the same sequence of app names
-with optimized Rust and K, including allocation and publication. Compare
-byte counts and contents before timing. Report raw samples in alternating
-order without a performance gate. The real dependent is exact-cli.
+The implementation is experimental and partial. The public table names
+the intended surface. Use [coverage.csv](coverage.csv) for delivered
+functions and [order](order) for the compilation unit. The five Swift
+and header emission files and the plist renderer own their output in K.
+The remaining source files have narrower K implementations.
 
-K owns executable_name. Other entries are planned. The Rust test harness
-and benchmark use 103 Rust lines and 243 Python lines. The initial scratch
-adapter is 20 Rust lines. None count as ported. Use check.sh build or
-check.sh replay to exercise K without reading the reference sources.
+* K emits complete headers and Swift for projected selected plans,
+  including update, reader, launch, native view and calls fragments.
+  It emits workspace JSON, permission strings, entitlements and plist XML.
+* K indexes app.json, validates projected config and window fields,
+  matches workspace identifiers, computes executable and bundle names,
+  assigns providers, selects launch sources and computes SHA-256 digests.
+  K also decides publication and rollback order, tool poll actions, some
+  refusal order and feature eligibility, and worker font weights.
+* Rust still converts JSON subtrees, builds most typed plans and config
+  structures, orchestrates development builds, resolves packages, carries
+  diagnostics and implements substantial filesystem and process logic.
+  The Rust projection reads plan columns. Core-plan operation 13 supplies
+  literal numeric choices and operation 26 supplies application sources.
+  The adapter also supplies Unicode-folded filesystem names. The macOS
+  host retains native file descriptors, application frameworks and tools.
+* K is built from this directory alone. Base 006, Apple selection,
+  plan, core-plan and WebView dependencies are copied without edits.
+  The joiner selects only required declarations from providers with
+  overlapping dependencies. The Rust source tree is used by the oracle
+  and integration drivers. No Rust code supplies K build data.
 
-The update and native-view emitters are now K-owned. Reader and calls
-use K for generation, launch for validation and emission. See the coverage
-notes for retained Rust. The adapter replaces functions in a scratch copy,
-keeping source-only fixtures on disk. Run ./check.sh integrate for the
-mixed-backend test suites. oracle/sweep.sh takes implementation stems.
+## Running the checks
+
+Set LASER, LASER_LEAN_CHECK, LASER_PIN, EXACT3_PIN, LASER_CACHE_DIR,
+CARGO_TARGET_DIR and RUST_TREE in the pinned toolchain environment. Use
+a short scratch root for Cargo because some CLI tests create Unix sockets.
+Run Cargo jobs sequentially against a shared target. On Darwin the test
+driver uses the installed macOS 26 Command Line Tools SDK if available.
+
+| Command | Result |
+| --- | --- |
+| `./check.sh build` | Release static library, bindings, IR hash and Lean counts |
+| `./check.sh replay` | Committed vectors and protocol tests on native optimized, sanitizer and Pilot builds |
+| `./check.sh differential` | Reharvest from locked, offline Rust, compare fixtures, run generated inputs, replay and two deliberate faults |
+| `./check.sh bench` | Six alternating process pairs measuring executable names in bench.json |
+| `./check.sh integrate` | Both unmodified suites in a disposable Rust copy with K-backed bodies |
+| `./check.sh sweeps` | Resample each local K implementation in scratch. Equivalent survivors also cause nonzero exit |
+| `./check.sh` | Differential, two reference failure probes and both integrated suites. Writes evidence.json and integration.json and fails if either integrated suite fails |
+
+The normal command reports the recorded mutation sample separately from
+the deliberate faults it reruns. [Mutation notes](mutation-survivors.tsv)
+explain equivalent survivors. [Case traces](oracle/cases.tsv) count
+successful K returns for unambiguous, passing libtest cases. A blank
+column gives no runtime evidence. A passing original source assertion
+is not a K call. No tests are edited or newly ignored. Each test file
+needs every named case observed for even the provisional replay credit.
+The 200 dedicated tests include one Linux-only case. Six more cases
+live in implementation files. Cargo runs or ignores 205 cases on macOS.
+
+Scaffolding counts are physical source lines. There are 549 Rust adapter
+lines plus 216 in the shared table projector, 553 Rust harness lines,
+956 Python lines including the overlay, 62 shell lines and 300 K protocol
+test lines. None are counted as ported. Generated ABI bindings, fixtures
+and vendored dependencies are excluded from the implementation count.
+This native host targets macOS. The Rust crate has no wasm32 host.

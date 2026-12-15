@@ -3,7 +3,8 @@ pub(crate) fn sources(app: &Path, names: &[String]) -> Result<Vec<PathBuf>, Stri
     let mut result=Vec::<PathBuf>::new();
     for name in names {
         let relative=render(|dst|k::mac_launch_dir(name.as_bytes(),dst));
-        let start=result.len();
+        let mut files=Vec::new();
+        let mut used=0u32;
         let mut components=relative.split('/');
         let mut dir=app.to_owned();
         let mut entries=None::<fs::ReadDir>;
@@ -43,15 +44,20 @@ pub(crate) fn sources(app: &Path, names: &[String]) -> Result<Vec<PathBuf>, Stri
             let old=action;
             action=k::mac_launch_step(reply,raw,&mut state).unwrap();
             if old==7 && action==6 {
-                let mut previous=Vec::new();
-                for p in &result[start..] {
-                    let bytes=p.as_os_str().as_encoded_bytes();
-                    previous.extend(u32::try_from(bytes.len()).unwrap().to_le_bytes());
-                    previous.extend(bytes);
+                let needed=k::mac_launch_retain(raw,used,&mut files).unwrap();
+                let size=u32::try_from(needed).expect("invalid launch source packet");
+                if needed>files.len() as u64 {
+                    files.resize(size as usize,0);
+                    assert_eq!(k::mac_launch_retain(raw,used,&mut files).unwrap(),needed);
                 }
-                let index=k::mac_launch_insert(&previous,raw).unwrap();
-                result.insert(start+index as usize,path);
+                used=size;
             }
+        }
+        let mut list=&files[..used as usize];
+        while !list.is_empty() {
+            let n=u32::from_le_bytes(list[..4].try_into().unwrap()) as usize;
+            result.push(PathBuf::from(std::str::from_utf8(&list[4..4+n]).unwrap()));
+            list=&list[4+n..];
         }
     }
     Ok(result)

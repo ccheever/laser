@@ -78,3 +78,26 @@ def integration(rust, work, scratch):
         print(record, flush=True)
         results[package] = record
     return results
+
+
+def baseline(rust, scratch):
+    """Run the two observed failures against an unmodified checkout."""
+    records = {}
+    for package, target, name in [
+        ('exact-macos','navigation_insets','appkit_navigation_scroll_keeps_native_range_and_indicator_clearance'),
+        ('exact-cli','fixtures','every_cli_id_is_produced_by_its_fixture')
+    ]:
+        args=['cargo','test','--offline','--locked','-p',package,'--test',target,'--', '--exact',name]
+        print('stock', ' '.join(args),flush=True)
+        log=scratch/('stock-'+target+'.log')
+        env=dict(os.environ,TMPDIR=str(Path(os.environ['CARGO_TARGET_DIR']).parent),CARGO_NET_OFFLINE='true')
+        with log.open('w') as f:
+            proc=subprocess.run(args,cwd=rust,env=env,stdout=f,stderr=subprocess.STDOUT)
+        output=log.read_text(errors='replace')
+        lines=[line[:350] for line in output.splitlines() if
+               'The candidate failed the ' in line or 'Precondition failed:' in line or
+               line.startswith(('test result:', 'push.evolution-refused:', 'error['))]
+        records[package]=dict(command=' '.join(args),status=proc.returncode,
+            failed=('test '+name+' ... FAILED') in output,diagnostics=lines)
+        print(records[package],flush=True)
+    return records

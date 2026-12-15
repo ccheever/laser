@@ -13,7 +13,7 @@ import tempfile
 from replay import tests
 from vendor import policy, verify_dependencies, bytecode_dependencies
 from bench import bench
-from integrate import integration
+from integrate import integration, baseline
 
 env = os.environ
 scratch = Path(env['TMPDIR']).resolve()
@@ -195,6 +195,7 @@ def main():
     if 'differential' in sys.argv or 'record' in sys.argv:
         (scratch/'differential.json').write_text(json.dumps(evidence,indent=2)+'\n')
         return
+    evidence["reference_failures"]=baseline(rust,scratch)
     evidence['rung3']=integrated()
     evidence['rung2']['recorded_sweeps']=sweep_summary()
     evidence['rung3_passed']=not failed(evidence['rung3'])

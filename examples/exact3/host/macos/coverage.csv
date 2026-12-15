@@ -4,7 +4,7 @@ host/macos/src/admit_tests.rs,23,test,replayed,1,admit.lsrk providers.lsrk valid
 host/macos/src/build.rs,1494,build,partial,1,build.lsrk prebuilt.lsrk manifest.lsrk,Swift job flags and plan digest and worlds detection. Rust owns tool orchestration and dev host caching
 host/macos/src/build_tests.rs,143,test,untouched,0,,0/4 named cases with recorded K calls. Path aliasing cases rely on stock canonicalization. Swift cache hardware probe is ignored
 host/macos/src/calls.rs,248,src,partial,1,calls.lsrk providers.lsrk bytes.lsrk vendor/engine/core-plan/bytecode/dispatch.lsrk,"K emitter, app source query and provider assignment. Rust still resolves packages and compiles app.ts"
-host/macos/src/launch.rs,79,src,partial,1,launch.lsrk bytes.lsrk,Validation and emission plus directory walk and sorting decisions. Shim owns physical OS paths and retained vectors
+host/macos/src/launch.rs,79,src,partial,1,launch.lsrk bytes.lsrk,"K validates names, emits Swift, requests path reads and retains sorted paths. Rust still sequences modules and handles host errors"
 host/macos/src/lib.rs,406,src,partial,1,config.lsrk validate.lsrk manifest.lsrk,K indexes manifest fields and validates config. Rust converts field values and owns config construction and diagnostics
 host/macos/src/links.rs,1482,src,complete,2,links.lsrk weights.lsrk captured.lsrk,K owns header and Swift and image-source constant. Archive piece comparison delegated to K
 host/macos/src/links_desktop.rs,1237,src,complete,2,links_desktop.lsrk,K owns desktop branch selection and output. Two three-arm fixtures and 257 native pairs

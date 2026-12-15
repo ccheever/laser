@@ -110,3 +110,24 @@ pub fn mac_launch_insert(previous, path: Slice[u8]) -> u32:
 		at+=size
 		index+=1
 	return index
+
+// Keep each module's sorted paths in one growing byte loan. A short
+// loan returns the required length without moving any previously accepted
+// entry. The host materializes PathBuf values only after module commit.
+@export_abi
+pub fn mac_launch_retain(path: Slice[u8], used: u32, edit files: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if used>files.len or base_validate(path)!=as_u64(path.len): return 0xffffffffffffffff
+	let needed=as_u64(used)+4+as_u64(path.len)
+	if needed>as_u64(files.len): return needed
+	let index=mac_launch_insert(previous:files.take(used),path:)
+	if index==0xffffffff: return 0xffffffffffffffff
+	var at: u32=0
+	for i in 0..<index: at+=4+files.read_u32_le(at)
+	var j=used
+	while j>at:
+		j-=1
+		files[j+4+path.len]=files[j]
+	for i in 0..<4: files[at+i]=as_u8(path.len>>(i*8))
+	for i in 0..<path.len: files[at+4+i]=path[i]
+	return needed

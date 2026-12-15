@@ -285,3 +285,16 @@ pub fn test_mac_select_weights() -> bool:
 	for i in 0..<8: values[i]=0x4059000000000000+(as_u64(i)<<46)
 	if mac_font_weights(dynamic:false,choices:values.as_slice().take(7),edit dst:buf.as_mut_slice())!=9: return false
 	return mac_font_weights(dynamic:false,choices:values.as_slice(),edit dst:buf.as_mut_slice())==0
+
+pub fn test_mac_launch_retain() -> bool:
+	facets fuel
+	var files: FixedArray[u8,15]=fixed_new()
+	if mac_launch_retain(path:b"b",used:0,edit files:files.as_mut_slice())!=5: return false
+	if mac_launch_retain(path:b"a",used:5,edit files:files.as_mut_slice().take_mut(9))!=10: return false
+	if files[4]!=98: return false
+	if mac_launch_retain(path:b"a",used:5,edit files:files.as_mut_slice())!=10: return false
+	if mac_launch_retain(path:b"c",used:10,edit files:files.as_mut_slice())!=15: return false
+	if not files.as_slice().eq_at(0,b"\x01\x00\x00\x00a\x01\x00\x00\x00b\x01\x00\x00\x00c"): return false
+	if mac_launch_retain(path:b"x",used:16,edit files:files.as_mut_slice())!=0xffffffffffffffff: return false
+	if mac_launch_retain(path:b"\xff",used:0,edit files:files.as_mut_slice())!=0xffffffffffffffff: return false
+	return mac_launch_retain(path:b"z",used:2,edit files:files.as_mut_slice())==0xffffffffffffffff

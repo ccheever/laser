@@ -32,7 +32,9 @@ fn pack(names: &[String]) -> Vec<u8> {
 }
 
 pub(crate) fn validate_launch(names: &[String]) -> Result<(), String> {
-    if k::mac_launch_valid(&pack(names)).unwrap() {
+    let valid=k::mac_launch_valid(&pack(names)).unwrap();
+    note("mac_launch_valid");
+    if valid {
         Ok(())
     } else {
         Err("launch must list distinct module names matching [a-z][a-z0-9]*".into())
@@ -63,8 +65,10 @@ pub(crate) fn render_plist(c: &MacosAppConfig, fonts: bool, menus: &str) -> Resu
     c.validate()?;
     let fields=plist_fields(c,menus);
     let schemes=pack(&c.url_schemes);
-    Ok(render(|dst| k::mac_plist(&fields,&schemes,&dimensions(c),c.accessory,
-        c.explicit_otp_autofill,fonts,c.window.keep_running,dst)))
+    let answer=render(|dst| k::mac_plist(&fields,&schemes,&dimensions(c),c.accessory,
+        c.explicit_otp_autofill,fonts,c.window.keep_running,dst));
+    note("mac_plist");
+    Ok(answer)
 }
 
 pub(crate) fn entitlement(purposes:&std::collections::BTreeMap<String,String>) -> String {
@@ -123,12 +127,15 @@ pub(crate) fn swift_job(work:&std::path::Path,release:bool,help:&str)->Vec<Strin
     let cache=exact_apple_tool::swift_module_cache(work).join("cas");
     let cache=cache.display().to_string();
     let path=work.display().to_string();
-    render(|dst|k::mac_swift_job(help.as_bytes(),path.as_bytes(),cache.as_bytes(),release,dst))
-        .split('\0').map(String::from).collect()
+    let answer=render(|dst|k::mac_swift_job(help.as_bytes(),path.as_bytes(),cache.as_bytes(),release,dst))
+        .split('\0').map(String::from).collect();
+    note("mac_swift_job");
+    answer
 }
 
 pub fn format_refusal_guidance(raw:&str)->(Option<String>,Option<String>){
     let bytes=render(|dst|k::mac_guidance(raw.as_bytes(),dst));
+    note("mac_guidance");
     match bytes.split_once('\0') {
         None=>(None,None),
         Some((a,b))=>(Some(a.to_owned()),Some(b.to_owned()))
@@ -229,6 +236,7 @@ pub(crate) fn permissions(plan:&exact_plan::Plan,purposes:&std::collections::BTr
     let values=pack(&values);
     let get=|dst:&mut[u8]|k::mac_permissions(&schemes,&pairs,&roles,&values,dst);
     let size=get(&mut []).unwrap();
+    note("mac_permissions");
     if size==u64::MAX-1{return Err("ExactMenuKeys requires a literal".into())}
     if size==u64::MAX-2{return Err("ExactMenuRemove requires a literal".into())}
     assert_ne!(size,u64::MAX);
