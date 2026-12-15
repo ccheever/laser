@@ -1,0 +1,54 @@
+// A request is issued once. A completion records whether the requested
+// effect succeeded and whether the simulation actually moved. On refusal
+// after a partial tape advance the clock must still become unsettled.
+const GS_DONE: u32=0
+const GS_ARRIVAL: u32=1
+const GS_FOLLOW: u32=2
+const GS_SETTLE: u32=3
+const GS_SYNC: u32=4
+const GS_TAPED: u32=5
+const GS_SYNC_TIMED: u32=6
+const GS_TAPED_TIMED: u32=7
+const GS_WITHDRAW: u32=8
+const GS_DELIVER: u32=9
+const GS_STAGED: u32=10
+const GS_REFUSED: u32=11
+
+@export_abi
+pub fn gs_advance(ticks: u64, timed, staged, arriving, installed: bool) -> u32:
+	if staged and ticks>0: return GS_STAGED
+	if arriving and installed: return GS_ARRIVAL
+	return GS_FOLLOW
+
+@export_abi
+pub fn gs_complete(edit clock: GsClock, request: u32, ticks: u64, timed, taped, changed, failed, keep_settled: bool) -> u32:
+	if request>=GS_SYNC and request<=GS_TAPED_TIMED:
+		if changed and not (timed and keep_settled):
+			let _=gs_clock_unsettled(edit c: clock)
+		if failed: return GS_REFUSED
+		return GS_WITHDRAW
+	if failed: return GS_REFUSED
+	if request==GS_ARRIVAL or request==GS_DELIVER: return GS_DONE
+	if request==GS_WITHDRAW: return GS_DELIVER
+	if request==GS_FOLLOW:
+		if ticks==0: return GS_SYNC
+		return GS_SETTLE
+	if request!=GS_SETTLE: return GS_REFUSED
+	if timed:
+		if taped: return GS_TAPED_TIMED
+		return GS_SYNC_TIMED
+	if taped: return GS_TAPED
+	return GS_SYNC
+
+@export_abi
+pub fn gs_after_advance(nudged: bool, ticks: u64) -> bool:
+	return nudged and ticks==0
+
+@export_abi
+pub fn gs_live_due(edit clock: GsClock, now: u64, staged, arriving, split: bool) -> GsDue:
+	if staged and not split: return GsDue(ticks: 0, phase: 0, request: GS_STAGED)
+	if arriving: return GsDue(ticks: 0, phase: 1065353216, request: GS_ARRIVAL)
+	let ticks=gs_clock_due(edit c: clock, now:)
+	let phase=gs_clock_phase(clock)
+	if ticks>0 and not split: return GsDue(ticks:, phase:, request: GS_FOLLOW)
+	return GsDue(ticks:, phase:, request: GS_DONE)

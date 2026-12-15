@@ -54,6 +54,10 @@ pub fn k_tracks(tracks: &[Track], rem: f32) -> (Vec<GridTrackSize>, Option<GridA
         cl_abi::cl_resolve_tracks(&encode(tracks), rem.to_bits(), &mut dst),
         Ok(0)
     );
+    decode_tracks(dst)
+}
+
+fn decode_tracks(dst: Vec<u32>) -> (Vec<GridTrackSize>, Option<GridAutoRepeat>) {
     let mut rows = dst[3..].chunks_exact(7).map(|s| {
         let a = decode(&s[1..4]);
         if s[0] == 0 {

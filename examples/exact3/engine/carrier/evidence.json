@@ -1,6 +1,7 @@
 {
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "compiler_pin": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "macOS-27.0.1-arm64-arm-64bit",
   "rungs": {
     "1": {
@@ -10,12 +11,12 @@
         "laser build --release --lean --target=wasm32"
       ],
       "native64": {
-        "approved": 952,
-        "residual": 645
+        "approved": 2412,
+        "residual": 1106
       },
       "wasm32": {
-        "approved": 952,
-        "residual": 645
+        "approved": 2412,
+        "residual": 1106
       }
     },
     "2": {
@@ -23,16 +24,36 @@
         "cargo run --offline --locked -p exact-engine-carrier --example k_carrier_vectors",
         "laser test replay.lsrk --target=native64 --json",
         "node oracle/wasm.js replay.wasm",
-        "laser test mutant.lsrk --target=native64 --json"
+        "laser test mutant_<index>.lsrk --target=native64 --json"
       ],
-      "tests": 40,
+      "tests": 75,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
         "pilot"
       ],
-      "wasm": 40,
-      "mutations": 20
+      "wasm": 75,
+      "mutations": 102
+    },
+    "3": {
+      "suites": {
+        "suite": {
+          "command": "cargo test --offline --locked --no-fail-fast -p exact-engine-carrier -p caltrain",
+          "passed": 29,
+          "ignored": 2
+        },
+        "cold": {
+          "command": "cargo test --offline --locked --no-fail-fast -p exact-engine-carrier --test built -- --ignored --test-threads=1",
+          "passed": 2,
+          "ignored": 0
+        },
+        "drawing": {
+          "command": "cargo test --offline --locked --no-fail-fast -p exact-engine-carrier --config build.rustflags=['--cfg','exact_canvas_draw'] --test drawing",
+          "passed": 3,
+          "ignored": 0
+        }
+      },
+      "scope": "Only paths exercised through K. See coverage.csv."
     }
   }
 }

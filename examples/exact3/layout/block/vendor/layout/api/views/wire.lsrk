@@ -1,0 +1,52 @@
+// Fixed-width surface for the Rust adapter and for recorded producer replies.
+fn la_views_bit(value: bool) -> u32:
+	if value: return 1
+	return 0
+
+fn la_views_pair(lo,hi: u32) -> u64:
+	return as_u64(lo)|(as_u64(hi)<<32)
+
+fn la_views_sides(s: Slice[u32], i: u32) -> LaLayoutSides:
+	return LaLayoutSides(top: as_i32(s[i]), right: as_i32(s[i+1]), bottom: as_i32(s[i+2]), left: as_i32(s[i+3]))
+
+fn la_views_rect(s: Slice[u32], i: u32) -> LaLayoutRect:
+	return LaLayoutRect(x: as_i32(s[i]), y: as_i32(s[i+1]), width: as_i32(s[i+2]), height: as_i32(s[i+3]))
+
+fn la_views_store_rect(edit d: Slice[u32], i: u32, r: LaLayoutRect) -> u32:
+	d[i]=as_u32(r.x)
+	d[i+1]=as_u32(r.y)
+	d[i+2]=as_u32(r.width)
+	d[i+3]=as_u32(r.height)
+	return i+4
+
+fn la_views_style(s: Slice[u32], i: u32) -> LaScrollStyle:
+	let pair=LaIndexPair(first: s[i], second: s[i+1])
+	return LaScrollStyle(overflow: pair, mode: s[i+2], sizing: s[i+3], content_ratio: s[i+4]!=0, border: la_views_sides(s:, i: i+5), gutter: la_views_sides(s:, i: i+9))
+
+fn la_views_load_content(s: Slice[u32]) -> LaScrollContent:
+	let l=as_i64(la_views_pair(lo: s[0], hi: s[1]))
+	let t=as_i64(la_views_pair(lo: s[2], hi: s[3]))
+	let r=as_i64(la_views_pair(lo: s[4], hi: s[5]))
+	let b=as_i64(la_views_pair(lo: s[6], hi: s[7]))
+	return LaScrollContent(left: l, top: t, right: r, bottom: b, visits: s[8])
+
+fn la_views_store_content(edit d: Slice[u32], c: LaScrollContent) -> u32:
+	d[0]=as_u32(c.left)
+	d[1]=as_u32(as_u64(c.left)>>32)
+	d[2]=as_u32(c.top)
+	d[3]=as_u32(as_u64(c.top)>>32)
+	d[4]=as_u32(c.right)
+	d[5]=as_u32(as_u64(c.right)>>32)
+	d[6]=as_u32(c.bottom)
+	d[7]=as_u32(as_u64(c.bottom)>>32)
+	d[8]=la_scroll_content_visits(c)
+	return 9
+
+fn la_views_edges(s: Slice[u32], i: u32) -> LaEdges:
+	return LaEdges(x0: as_i32(s[i]), y0: as_i32(s[i+1]), x1: as_i32(s[i+2]), y1: as_i32(s[i+3]))
+
+fn la_views_optional(s: Slice[u32], i: u32) -> LaOptionalUnit:
+	return LaOptionalUnit(present: s[i]!=0, raw: as_i32(s[i+1]))
+
+fn la_views_insets(s: Slice[u32], i: u32) -> LaOptionalSides:
+	return LaOptionalSides(top: la_views_optional(s:, i:), right: la_views_optional(s:, i: i+2), bottom: la_views_optional(s:, i: i+4), left: la_views_optional(s:, i: i+6))

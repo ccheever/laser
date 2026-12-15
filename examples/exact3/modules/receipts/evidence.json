@@ -1,17 +1,22 @@
 {
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "compiler_pin": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
   "host": "macOS-27.0.1-arm64-arm-64bit",
   "setup": [
+    "rustc --version",
     "cargo tree --offline",
     "cargo run --offline --locked --quiet -p exact-module-receipts --example vectors"
   ],
-  "source_sha256": "37602dc0a743426b15becdfa50c1e6eddd8d1ac338f1349ccef9d39fe303e8fc",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "compiler_sha256": "eef968f6c544805048be16bf42d0bb0e38aef63bc918c52cd56539f281a60e2e",
+  "source_sha256": "b857a571d9941cf7faee6810962544b6fc48e71ce8f8d504e009d23ff58c42b1",
   "rung2": {
     "vectors": 47,
-    "sha256": "64d6085c54bc4dc88910f1c67664e47b19cb4e2e85fba1710cd077e35bfd52af",
+    "private": 2,
+    "sha256": "662d34d733b1f564661c86a47f5c5283a091df9996d8ac8b7863202d8f5abd4c",
     "commands": [
       "$LASER test $SCRATCH/receipts/replay.lsrk --json",
+      "$LASER test $SCRATCH/receipts/mutant.lsrk --json",
       "$LASER test $SCRATCH/receipts/mutant.lsrk --json",
       "$LASER test $SCRATCH/receipts/mutant.lsrk --json",
       "$LASER test $SCRATCH/receipts/mutant.lsrk --json",
@@ -27,7 +32,7 @@
     ],
     "refused": [
       "s.len!=64|s.len!=63",
-      "return 2|return 0",
+      "if base_compare(a: pin, b: actual)!=0: return 2|if base_compare(a: pin, b: actual)!=0: return 0",
       "if why==2: p=|if why==1: p=",
       "word: b\"\\x1f\"|word: b\"\\x1e\"",
       "if not seen:|if seen:",
@@ -37,14 +42,15 @@
       "word: b\"U\")==unattended|word: b\"U\")!=unattended",
       "if not rc_is(s:, at: 0, word: b\"1\") or|if not rc_is(s:, at: 0, word: b\"1\") and",
       "if (rows&mask)==0: end|if (rows&mask)!=0: end",
-      "if refusal and (supported&mask)==0|if refusal and (supported&mask)!=0"
+      "if refusal and (supported&mask)==0|if refusal and (supported&mask)!=0",
+      "if size<0: return s.len|if size>0: return s.len"
     ],
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "passed": 47
+    "passed": 49
   },
   "rung1": {
     "commands": [
@@ -55,14 +61,14 @@
       "node $CRATE/oracle/wasm.js replay.wasm"
     ],
     "native64": {
-      "approved": 244,
-      "residual": 131
+      "approved": 333,
+      "residual": 190
     },
     "wasm32": {
-      "approved": 244,
-      "residual": 131
+      "approved": 333,
+      "residual": 190
     },
-    "wasm_tests": 47
+    "wasm_tests": 49
   },
   "rung3": {
     "commands": [
@@ -80,20 +86,20 @@
     },
     "crate": [
       "beta_roster::beta_roster_tests::seeded_decentralized_digest_pin_refuses_tampered_or_malformed_sha256",
-      "tests::seeded_release_link_map_scanner_rejects_doubles_fixtures_agent_types_and_fixture_media",
       "beta_roster::beta_roster_tests::locked_13_package_beta_roster_passes_with_six_attended_and_seven_unattended",
       "beta_roster::beta_roster_tests::seeded_unwaived_extra_package_or_missing_web_refusal_is_refused",
+      "tests::seeded_release_link_map_scanner_rejects_doubles_fixtures_agent_types_and_fixture_media",
       "tests::seeded_unverified_signer_or_non_baked_receipt_holds_head_promotion",
       "tests::b1_promotion_verifies_unattended_and_attended_digests_without_mutating_support_table"
     ],
     "crate_passed": 6,
     "crate_ignored": [],
     "dependent": [
-      "tests::android_manifest_declares_the_kotlin_delivery_receiver_unexported",
       "tests::android_destroy_cancels_every_posted_tag_and_fences_in_flight_alarms",
-      "tests::seeded_tap_url_bypass_and_malformed_urls_are_refused",
       "tests::seeded_refuses_invalid_triggers_bad_vapid_and_post_destroy_calls",
+      "tests::android_manifest_declares_the_kotlin_delivery_receiver_unexported",
       "tests::ios_router_join_leave_and_delegate_install_run_on_the_main_actor",
+      "tests::seeded_tap_url_bypass_and_malformed_urls_are_refused",
       "tests::local_only_links_zero_push_entitlements_and_remote_tap_without_navigate_is_preserved",
       "tests::local_slice_ships_its_receiver_manifest_into_the_assembled_app_manifest",
       "tests::regression_tap_url_encoded_traversal_ipv6_ports_and_fifo_wake_order",

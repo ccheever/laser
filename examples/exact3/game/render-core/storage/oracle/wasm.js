@@ -12,3 +12,13 @@ for (const name of tests) {
   new Uint8Array(api.memory.buffer)[result] = 0;
 }
 console.log(tests.length);
+// Probe the last legal chunk directory without placing 8 MiB on a K
+// test stack. The descriptor is the wasm32 (pointer, length) loan.
+const maximum=8388607;
+const heap=api.memory.grow(129)*65536;
+const view=new DataView(api.memory.buffer);
+view.setUint32(heap,heap+64,true);
+view.setUint32(heap+4,maximum,true);
+const status=api.laser_rc_chunks_take(heap,maximum,heap+16);
+if(status || view.getBigUint64(heap+16,true)!==(BigInt(maximum)<<32n) ||
+    view.getUint8(heap+64)!==1) throw Error("last directory cannot reuse chunk zero");

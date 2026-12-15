@@ -4,5 +4,5 @@ game/os-text/src/decode.rs,200,src,complete,2,decode.lsrk,EXSL and EXOG codecs
 game/os-text/src/fallback.rs,400,src,complete,2,fallback.lsrk engine.lsrk,Shaping and pixels
 game/os-text/src/lib.rs,327,src,partial,2,engine.lsrk,Typed bridge and Apple handle remain host-owned
 game/os-text/src/wasm_ffi/tests.rs,26,test,replayed,2,oracle/replay.lsrk,Retry lengths in vectors and overlapping buffers through adapter
-game/os-text/src/wasm_ffi.rs,120,src,partial,2,packet.lsrk,K chooses scratch loan and retry. Browser imports and Mutex are host operations
+game/os-text/src/wasm_ffi.rs,120,src,complete,2,packet.lsrk,K requests lock and separate scratch plus shape or raster imports and controls publication
 game/os-text/tests/os_glyphs.rs,551,test,partial,2,oracle/replay.lsrk,Apple-only cases unavailable

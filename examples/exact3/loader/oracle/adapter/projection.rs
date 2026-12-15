@@ -13,22 +13,29 @@ pub struct Projection {
 }
 impl Projection {
     fn span(&mut self, s: &str) -> [u32; 2] {
-        let at = self.s.len() as u32;
+        let at = u32::try_from(self.s.len()).expect("length exceeds K slice width");
         self.s.extend(s.as_bytes());
-        [at, self.s.len() as u32]
+        [
+            at,
+            u32::try_from(self.s.len()).expect("length exceeds K slice width"),
+        ]
     }
     fn node(&mut self, tag: u32, a: u32, b: u32, c: u32, name: &str) -> u32 {
         let [start, end] = self.span(name);
-        let id = self.nodes.len() as u32;
+        let id = u32::try_from(self.nodes.len()).expect("length exceeds K slice width");
         self.nodes
             .extend([tag, a, b, c, start, end, 0, 0, 0, 0, 0, 0]);
         id
     }
     fn value(&mut self, v: &Value, name: &str) -> u32 {
         match v {
-            Value::Number(n) => {
-                self.node(2, n.to_bits() as u32, (n.to_bits() >> 32) as u32, 0, name)
-            }
+            Value::Number(n) => self.node(
+                2,
+                u32::from_le_bytes(n.to_le_bytes()[..4].try_into().unwrap()),
+                u32::from_le_bytes(n.to_le_bytes()[4..].try_into().unwrap()),
+                0,
+                name,
+            ),
             Value::Bool(b) => self.node(1, *b as u32, 0, 0, name),
             Value::Unit => self.node(6, 0, 0, 0, name),
             Value::Option(None) => self.node(4, 0, 0, 0, name),
@@ -93,40 +100,48 @@ impl Projection {
             args: 0,
             resources: vec![],
         };
-        p.v[0] = plan.routes.len() as u32;
+        p.v[0] = u32::try_from(plan.routes.len()).expect("length exceeds K slice width");
         p.v[3] = plan.router.is_some() as u32;
         for (i, r) in plan.routes.iter().enumerate() {
             let at = 4 + 9 * i;
             let name = p.span(plan.str(r.name));
             let pat = p.span(plan.str(r.pattern));
             let pages = plan.route_static_pages(r);
-            let start = p.v.len() as u32;
+            let start = u32::try_from(p.v.len()).expect("length exceeds K slice width");
             p.v[at..at + 9].copy_from_slice(&[
                 name[0],
                 name[1],
                 pat[0],
                 pat[1],
-                r.parent.map_or(u32::MAX, |q| q.0 as u32),
+                r.parent.map_or(u32::MAX, |q| {
+                    u32::try_from(q.0).expect("K index out of range")
+                }),
                 r.tab as u32,
                 r.notfound as u32,
                 start,
-                pages.as_ref().map_or(u32::MAX, |v| v.len() as u32),
+                pages.as_ref().map_or(u32::MAX, |v| {
+                    u32::try_from(v.len()).expect("length exceeds K slice width")
+                }),
             ]);
             for v in pages.into_iter().flatten() {
                 let text = p.span(&v);
                 p.v.extend(text);
             }
         }
-        p.v[1] = p.v.len() as u32;
-        p.v[2] = plan.query_params.len() as u32;
+        p.v[1] = u32::try_from(p.v.len()).expect("length exceeds K slice width");
+        p.v[2] = u32::try_from(plan.query_params.len()).expect("length exceeds K slice width");
         for q in &plan.query_params {
             let text = p.span(plan.str(q.name));
             p.v.extend(text);
         }
         for g in &plan.route_guards {
-            p.guards.extend([g.route.0 as u32, u32::MAX]);
+            p.guards.extend([
+                u32::try_from(g.route.0).expect("K index out of range"),
+                u32::MAX,
+            ]);
             for r in plan.route_guard_resources(g) {
-                p.guards.extend([g.route.0 as u32, r]);
+                p.guards
+                    .extend([u32::try_from(g.route.0).expect("K index out of range"), r]);
             }
         }
         for r in &plan.resources {

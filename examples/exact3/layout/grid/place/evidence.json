@@ -1,12 +1,20 @@
 {
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
-  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "compiler": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "host": "macOS-27.2.1-arm64-arm-64bit",
   "commands": [
     "$LASER build $WORK/place.lsrk --lean --release --emit-abi $WORK/abi --static-lib $WORK/abi/libplace.a --json",
+    "$LASER build $WORK/cells.lsrk --owner GdPlacementCells --release --lean --emit-abi $WORK/abi --static-lib $WORK/abi/libcells.a --json",
+    "rustc --version",
+    "printenv GRID_COMPILER_COMMIT",
+    "printenv EXACT3_PIN",
     "cargo build --offline --locked --release -p exact-layout-grid --message-format=json",
-    "rustc $PLACE/oracle/harvest.rs --edition=2021 -O -Cpanic=abort -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/exact-layout/731865124b67572a/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-layout-unit/419641e45cdff904/out -Ldependency=$CARGO_TARGET_DIR/release/build/foldhash/6dd3fdc9ca47efa6/out -Ldependency=$CARGO_TARGET_DIR/release/build/hashbrown/ddc7cf17f48196e1/out --extern=exact_layout=$CARGO_TARGET_DIR/release/build/exact-layout/731865124b67572a/out/libexact_layout-731865124b67572a.rlib --extern=exact_layout_grid=$CARGO_TARGET_DIR/release/libexact_layout_grid.rlib -o $WORK/harvest",
+    "rustc $PLACE/oracle/harvest.rs --edition=2021 -O -Cpanic=abort -Clto=thin -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/exact-layout/117d58a1bd606e96/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-layout-unit/8115c832df757362/out -Ldependency=$CARGO_TARGET_DIR/release/build/foldhash/e6c3994fefb0873d/out -Ldependency=$CARGO_TARGET_DIR/release/build/hashbrown/f1900028538c59f7/out --extern=exact_layout=$CARGO_TARGET_DIR/release/build/exact-layout/117d58a1bd606e96/out/libexact_layout-117d58a1bd606e96.rlib --extern=exact_layout_grid=$CARGO_TARGET_DIR/release/libexact_layout_grid.rlib -o $WORK/harvest",
     "$WORK/harvest",
+    "rustc --edition=2021 -O $PLACE/oracle/owner.rs -Lnative=$WORK/abi -lstatic=cells -o $WORK/cell-owner",
+    "$WORK/cell-owner",
+    "$LASER build $WORK/portable.lsrk --target=wasm32 --release --lean -o $WORK/place.wasm",
+    "node oracle/wasm.js $WORK/place.wasm",
     "$LASER test $WORK/replay.lsrk --json",
     "$LASER test $WORK/replay.lsrk --json",
     "$LASER test $WORK/replay.lsrk --json",
@@ -21,31 +29,62 @@
     "$LASER test $WORK/replay.lsrk --json",
     "$LASER test $WORK/replay.lsrk --json",
     "$LASER test $WORK/replay.lsrk --json",
-    "cargo test --offline --locked -p exact-layout-grid -- --test-threads=2 --include-ignored",
-    "cargo test --offline --locked -p exact-layout-block -- --test-threads=2"
+    "$LASER test $WORK/replay.lsrk --json",
+    "$LASER test $WORK/replay.lsrk --json",
+    "$LASER test $WORK/replay.lsrk --json",
+    "$LASER test $WORK/replay.lsrk --json",
+    "$LASER test $WORK/replay.lsrk --json",
+    "$LASER test $WORK/replay.lsrk --json",
+    "$LASER test $WORK/replay.lsrk --json",
+    "$LASER test $WORK/replay.lsrk --json",
+    "$LASER test $WORK/replay.lsrk --json",
+    "$LASER test $WORK/replay.lsrk --json",
+    "$LASER test $WORK/replay.lsrk --json",
+    "$LASER test $WORK/replay.lsrk --json",
+    "cargo test --offline --locked --target-dir $WORK/integrated -p exact-layout-grid -- --test-threads=2 --include-ignored",
+    "cargo test --offline --locked --target-dir $WORK/integrated -p exact-layout-block -- --test-threads=2"
   ],
   "rung3": {
     "bypassed": [
       "layout/grid/src/repeat.rs"
     ],
+    "partial": {
+      "layout/grid/src/placement.rs": [
+        "extent_after",
+        "placement",
+        "positioned_lines",
+        "Occupancy",
+        "Candidate.advance",
+        "Placement.probe",
+        "Placement.mark"
+      ]
+    },
     "exact-layout-grid": {
       "passed": 65,
       "failed": 0,
       "ignored": 0
     },
     "exact-layout-block": {
-      "passed": 181,
+      "passed": 192,
       "failed": 0,
-      "ignored": 4
+      "ignored": 21
     }
   },
   "rung1": {
-    "approved": 11,
-    "residual": 32,
-    "source_sha256": "083ff477baaf75652a81a4ef83eb87d582413b8edea2411cc0ea776bce9c11a8"
+    "approved": 16,
+    "residual": 34,
+    "source_sha256": "15f4bc378df9f8082011cca6f33212c451a2703a774b0b41fa3d4f08a72762eb",
+    "cells": {
+      "approved": 66,
+      "residual": 58,
+      "source_sha256": "502d49489516332066b064f815213be5655a3fa8317101bb95393442525cb5cd"
+    }
   },
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "owner_cycles": 174,
+  "wasm": 227,
   "rung2": {
-    "tests": 210,
+    "tests": 401,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -116,6 +155,66 @@
         "i=i-as_i64(plan.expanded)",
         "i=i",
         29
+      ],
+      [
+        "high-low>as_i64(maximum)",
+        "high-low>=as_i64(maximum)",
+        8
+      ],
+      [
+        "if end>high: high=end",
+        "if end<high: high=end",
+        13
+      ],
+      [
+        "if first<low: low=first",
+        "if first>low: low=first",
+        3
+      ],
+      [
+        "start>GD_COORD_MAX-span",
+        "start>=GD_COORD_MAX-span",
+        1
+      ],
+      [
+        "if low<0 and high>GD_COORD_MAX+low: return refusal",
+        "if low<0 and high>GD_COORD_MAX+low: return GdLine(tag: 1, value: high)",
+        1
+      ],
+      [
+        "if v.left or v.right: definite=1",
+        "if v.left and v.right: definite=1",
+        25
+      ],
+      [
+        "s.auto_group and s.locked",
+        "s.auto_group or s.locked",
+        48
+      ],
+      [
+        "if p.x==p.col+i:",
+        "if p.x>p.col+i:",
+        14
+      ],
+      [
+        "if group!=0: store.wide+=1",
+        "if group==0: store.wide+=1",
+        144
+      ],
+      [
+        "if i.tag==3: return 2",
+        "if i.tag==3: return 1",
+        41
+      ],
+      [
+        "if b.tag==3: return 2",
+        "if b.tag==3: return 1",
+        13
+      ],
+      [
+        "const GD_CELLS_PER_CHARGE: u32=64",
+        "const GD_CELLS_PER_CHARGE: u32=63",
+        25
       ]
     ]
   }

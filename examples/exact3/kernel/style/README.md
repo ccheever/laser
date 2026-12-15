@@ -7,7 +7,9 @@ release. Rust retains all unported bodies and remains the test oracle. Run
 `./check.sh` from this directory for evidence and `./check.sh bench` for
 the paired baseline. Supply LASER (path to the pinned executable), LASER_LEAN_CHECK,
 LASER_CACHE_DIR, CARGO_TARGET_DIR and RUST_TREE (Exact3 at the pin).
-Set LASER_PIN to identify a different compiler. The default is dc92ac9b.
+Set LASER_PIN to identify the compiler build. In a lane the latest
+COMPILER.md update supplies the revision. The checkout must have its
+commit. Set EXACT3_PIN and RUSTUP_TOOLCHAIN for Rust comparisons.
 The check uses Python 3, Cargo offline, LLVM ar, clang, wasm-ld and Node.
 Use `./check.sh build` with only the compiler and output variables for the
 native library and Wasm without Rust sources. Look in
@@ -459,7 +461,7 @@ each file). For a partial file the count is its full Rust size. Only
 the behavior in its notes is claimed. No full-file credit follows
 from passing a suite while another body remains in Rust.
 
-The harness has 370 Rust lines and the adapters have 275. The benchmark
+The harness has 1,617 Rust lines and the adapters have 863. The benchmark
 has 37 more. All scaffolding is excluded from coverage. See
 [evidence](evidence.json) and [research](research.md).
 
@@ -472,3 +474,58 @@ ordered paths. The default is the sorted set of its top-level K files.
 Standalone builds skip the Rust checks. The native import probe exercises
 the full shared layout file, and Wasm uses one joined source. See the
 [lead notes](LEAD-NOTES.md) for current decisions.
+
+## Build adapter
+
+The generator example uses the stock build modules as its oracle.
+`ks_write_validate_domain` takes packed schema rows. Each row starts
+with two little-endian u32 lengths, then flags, then the field and
+codec UTF-8 bytes. Flags in bit order are rare, inherited, cold,
+separate, admits_auto, refuses_percent and ends. Success returns a
+byte length, -1 indicates malformed input, and -2 minus the length
+requests more capacity. A diagnostic carries bit 32 and its own
+length. The Rust build driver supplies schema data and writes the
+output. Generated row operations remain Rust pending their K ports.
+
+`ks_codec_emit` selects a Rust storage type, read or write expression,
+copy flag, optional grid dispatch or storage path. The adapter transports
+the Codec ordinal and borrowed dynamic type name. `ks_emit_row_code`
+emits a patch writer, rare or cold copy block or inherited color visitor.
+The schema provider supplies the codec names, variants, paths and errors.
+The generated Rust code is scaffolding for the runtime overlay.
+
+`ks_schema_default` handles `Codec::default_expr`, `default_of` and
+`role_default` with modes 0, 1 and 2. The adapter supplies JSON values
+already decoded by the outer Rust build driver. It borrows strings,
+passes numeric words as binary64 and passes pairs of tag and payload for
+arrays. K checks integer bounds before conversion, resolves color names
+in order and writes the actual Rust expression or refusal message.
+debug_data.lsrk contains the pinned non-ASCII escape ranges. The Rust
+regeneration tool in oracle/ is included in the harness line total.
+
+`ks_emit_storage` writes the full storage section or its rare, cold
+or separate subsections. Each row starts with four u32 lengths for the
+field, codec, default text and numeric words. The flags and JSON tag
+precede those three strings. Numeric words and color names travel in
+separate slices. Bit 33 requests scratch capacity. K checks storage
+overlap, selects fields, evaluates defaults and orders declarations.
+The constant templates in build_templates.lsrk supply Rust syntax.
+
+`ks_generate` takes the same typed columns and one keywords column.
+Each keyword has a u32 little-endian byte count or all ones for None.
+The grouping buffer holds source offsets and conversion bytes until the
+last arm of set_dynamic is emitted. K groups by byte equality, preserves
+first occurrence and sends grid rows through their own dispatch.
+
+`ks_generated_safe_area_bits` trims plan text and calls the schema
+provider's sc_ignore. All ones indicates a refusal. The Rust adapter
+converts the result to Option<u8>. The build output still implements
+the runtime storage and row methods in Rust.
+
+`ks_decode_error_from_style_domain_error` converts a KsError in domain
+1 into domain 2. The domain and payload conventions are in LEAD-NOTES.md.
+`ks_error_format` writes compact Debug or Display bytes for a borrowed
+error and the static message owned by its caller. The adapter transports
+typed Rust variants and their payloads. Debug derivations on the Rust
+side remain available for testing. Names and format data in error_names
+are in the declaration or wire order of the pinned types.

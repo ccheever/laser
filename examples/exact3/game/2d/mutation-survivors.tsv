@@ -1,0 +1,5 @@
+file	line	was	became	equivalence
+sort.lsrk	13	>=	>	Only negative zero differs in comparison. The preceding magnitude-zero return handles it.
+sort.lsrk	13	0x80000000	0x7fffffff	Only the positive NaN 0x7fffffff changes branch. The preceding nonfinite check already refused it.
+sort.lsrk	21	low==G2_REJECT	false	G2_REJECT has every bit set. OR with any band, layer and mode returns exactly G2_REJECT.
+report.lsrk	46	status!=0	false	No variable inputs. All three fixed alignments use valid tables, six bytes of UTF-8 and a 79-word window. Layout always returns success.

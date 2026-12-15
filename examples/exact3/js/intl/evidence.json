@@ -1,13 +1,16 @@
 {
   "host": "Linux-7.0.0-44-generic-x86_64-with-glibc2.43",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "compiler_pin": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
   "entry": "./check.sh",
   "setup": [
+    "rustc -V",
     "cargo run --offline --locked --release --manifest-path $WORK/ref/Cargo.toml --example vectors"
   ],
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "laser_sha256": "a5e1950cb552a0fff5a088db47a7cf276e2780b98db41599d5bf427ae3d69395",
   "blob": {
-    "source_sha256": "98c5f8645017aa12b8305334509707d7bed3f9cdd1b14ea5dbf224dc0dcbc297",
+    "source_sha256": "58b64af7b4ec787b2565245a52b0d094703285d051cb761949ab12bf514d405c",
     "rung1": [
       "$LASER verify $WORK/blob.lsrk --lean --target=native64 --json",
       "$LASER build $WORK/blob.lsrk --lean --release --target=native64 --emit-abi $WORK --static-lib $WORK/libblob_k.a"
@@ -242,14 +245,14 @@
   "calendars_sha256": "cba526a93638ccb3a34ec4dabe0116d2023c6747bf4965ca9f1366c1e50820ce",
   "asset_sha256": "6f87c08933c988892faf14c620b1bc93bd15fa7b6481f470b6df3f8b13bed9fb",
   "format": {
-    "source_sha256": "f7cc332a21562de501ba8229517325aa5c1228a366f9de6a18e2d830327e7109",
+    "source_sha256": "ddc745d082b9e5e75fbf76438230bb1934447550f4341c0248e0960b05754b4b",
     "rung1": [
       "$LASER verify $WORK/format.lsrk --lean --target=native64 --json",
       "$LASER build $WORK/format.lsrk --lean --release --target=native64 --emit-abi $WORK --static-lib $WORK/libformat_k.a"
     ],
     "native64": {
-      "approved": 1267,
-      "residual": 1444
+      "approved": 1307,
+      "residual": 1488
     },
     "rung2": [
       "$LASER test $WORK/format_test.lsrk --json",
@@ -307,16 +310,20 @@
       "$LASER test $WORK/format_bad.lsrk --json",
       "$LASER test $WORK/format_bad.lsrk --json",
       "$LASER test $WORK/format_bad.lsrk --json",
+      "$LASER test $WORK/format_bad.lsrk --json",
+      "$LASER test $WORK/format_bad.lsrk --json",
+      "$LASER test $WORK/format_bad.lsrk --json",
+      "$LASER test $WORK/format_bad.lsrk --json",
       "$LASER test $WORK/format_bad.lsrk --json"
     ],
-    "tests": 80,
+    "tests": 82,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "vectors_sha256": "c66d0536aac4108729ff94ddb5760a438fc7711602457656ec69c8fc2d929bc8",
-    "assertions": 609,
+    "vectors_sha256": "d0a95bf28346988e1a400fc3575ff2ae3b67a89579390d5a2d0667d4a404ff2d",
+    "assertions": 656,
     "rejected": [
       [
         "if modulo>0: value",
@@ -537,6 +544,22 @@
       [
         "if duplicate and not unicode:",
         "if duplicate and unicode:"
+      ],
+      [
+        "hash: 3297959133)==INTL_NONE: return 4",
+        "hash: 3297959133)==INTL_NONE: return 5"
+      ],
+      [
+        "if intl_category(data: rules, digits: b\"0\")==6:",
+        "if intl_category(data: rules, digits: b\"0\")==7:"
+      ],
+      [
+        "ends: ends.as_slice().take(0), edit dst: dst.as_mut_slice())<0:",
+        "ends: ends.as_slice().take(0), edit dst: dst.as_mut_slice())>0:"
+      ],
+      [
+        "if code==20 and value<5000:",
+        "if code==20 and value<4000:"
       ]
     ],
     "wasm_commands": [
@@ -545,9 +568,9 @@
       "node oracle/wasm.js $WORK/format.wasm"
     ],
     "wasm32": {
-      "approved": 2064,
-      "residual": 1474,
-      "passed": 80
+      "approved": 2135,
+      "residual": 1555,
+      "passed": 82
     }
   },
   "rung3": [
@@ -568,10 +591,10 @@
       "tests::seeded_invalid_collator_blob_is_refused",
       "tests::seeded_invalid_postcard_blob_is_refused"
     ],
-    "public_lines": 4496,
-    "public_sha256": "abe6a90d5e234619436ba7da517a2618a88cda1e71f5a8c05090bbefe994d6c2",
-    "calendar_lines": 6600,
-    "calendar_sha256": "b336c4698469145e52f656bef92c6ef9bae1a118e991c94636810262e24f35ee"
+    "public_lines": 4576,
+    "public_sha256": "cb0cdbfe140da795f8eaf34297445226b0d5e2d8a8173244ffb8e825cf54e2f4",
+    "calendar_lines": 8400,
+    "calendar_sha256": "4d50fca0740c758b5348bc92d8b0ddb226067173c7b7e4dae518a2d25ffa57a5"
   },
   "integrated": {
     "catalogue": 4,
@@ -583,9 +606,9 @@
       "tests::seeded_invalid_collator_blob_is_refused",
       "tests::seeded_invalid_postcard_blob_is_refused"
     ],
-    "public_lines": 4496,
-    "public_sha256": "abe6a90d5e234619436ba7da517a2618a88cda1e71f5a8c05090bbefe994d6c2",
-    "calendar_lines": 6600,
-    "calendar_sha256": "b336c4698469145e52f656bef92c6ef9bae1a118e991c94636810262e24f35ee"
+    "public_lines": 4576,
+    "public_sha256": "cb0cdbfe140da795f8eaf34297445226b0d5e2d8a8173244ffb8e825cf54e2f4",
+    "calendar_lines": 8400,
+    "calendar_sha256": "4d50fca0740c758b5348bc92d8b0ddb226067173c7b7e4dae518a2d25ffa57a5"
   }
 }

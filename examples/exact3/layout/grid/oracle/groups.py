@@ -2,9 +2,11 @@
 import csv
 import hashlib
 import json
+import os
 import re
 import shutil
 import subprocess
+import sys
 from collections import Counter
 from pathlib import Path
 
@@ -19,10 +21,17 @@ def inventory(rust=None):
             name = row['group']
             assert re.fullmatch(r'[a-z0-9_]+', name) and name not in groups
             assert set(row['needs'].split(',')) <= set(groups) | {'-'}, name
-            assert row['ready'] in ('yes','no') and row['state'] in ('done','lead','open')
+            assert row['ready'] in ('yes','no') and row['state'] in ('done','lead','open','staffed')
             groups.append(name)
             files.extend(row['paths'].split(','))
     assert len(files) == len(set(files)) == 22
+    with open('coverage.csv') as f:
+        assert sorted(files)==sorted(row['rust_path'] for row in csv.DictReader(f))
+    # oracle and vendor are shared build inputs, not solver groups.
+    extra = sorted(d.name for d in Path('.').iterdir()
+                   if d.is_dir() and d.name not in ('oracle','vendor') and d.name not in groups
+                   and ((d/'check.sh').exists() or (d/'SOURCES').exists() or any(d.glob('*.lsrk'))))
+    assert not extra, 'missing GROUPS.tsv rows: '+', '.join(extra)
     if rust:
         assert sorted(files) == sorted(str(p.relative_to(rust)) for p in (rust/'layout/grid').rglob('*.rs'))
     return [Path(g) for g in groups if g != 'names' and Path(g).is_dir()]
@@ -62,8 +71,24 @@ def sources(groups):
                     assert file.resolve().is_relative_to(group.resolve()) and file.suffix == '.lsrk'
                     files.append(file)
         else:
-            files.extend(sorted(group.glob('*.lsrk')))
+            files.extend(sorted(f for f in group.glob('*.lsrk') if f.name!='owner.lsrk'))
+        if group.name in ('geometry','place','tracks','sizing'):
+            expected={p for p in group.glob('*.lsrk') if p.name!='owner.lsrk'}
+            assert expected=={p for p in files if p.parent==group},group
+    assert len(set(files))==len(files), 'duplicate path in a SOURCES file'
     return files
+
+def audit_join(text):
+    # The pinned compiler can silently return zero for missing calls.
+    # Strip comments and byte strings before collecting grid and dependency calls.
+    code=re.sub(r'//[^\n]*|b?"(?:\\.|[^"\\])*"', '', text)
+    declarations=Counter(re.findall(r"(?m)^(?:pub )?(?:fn|record|sum|const|owner) +(\w+)",code))
+    duplicates=sorted(name for name,n in declarations.items() if n>1)
+    assert not duplicates, 'duplicate declarations in grid join: '+', '.join(duplicates)
+    calls=set(re.findall(r'\b((?:gd|la|lu|base)_\w+)\s*\(',code))
+    functions=set(re.findall(r'\bfn\s+(\w+)\s*\(',code))
+    missing=sorted(calls-functions)
+    assert not missing, 'unresolved calls in grid join: '+', '.join(missing)
 
 def production(groups, names, distribution=True):
     files = [Path("vendor/layout/api/shared.lsrk")]
@@ -71,13 +96,13 @@ def production(groups, names, distribution=True):
     if distribution:
         files.append(Path("vendor/layout/unit/distribution.lsrk"))
     files += [Path("vendor/layout/api/core", name+".lsrk") for name in ("types","ratio","host","budget")]
-    files.append(Path("vendor/layout/api/lengths/percentage.lsrk"))
+    files.extend(Path("vendor/layout/api/lengths",n+".lsrk") for n in
+                 ("core_power","percentage","calculation","resolve","style_forms"))
+    files.append(Path("vendor/layout/api/views/scroll.lsrk"))
     text = "\n".join(f.read_text() for f in files)+"\n"+names
     for file in sources(groups):
         text += '\n'+re.sub(r'(?m)^from "[^"]+" import [^\n]+$', '', file.read_text())
-    declared = Counter(re.findall(r"(?m)^(?:pub )?(?:fn|record|sum|const|owner) +(\w+)", text))
-    duplicates = [name for name,n in declared.items() if n!=1]
-    assert not duplicates, 'duplicate declarations in grid join: '+', '.join(duplicates)
+    audit_join(text)
     return text
 
 def joined(run, laser, work, groups, names):
@@ -91,13 +116,90 @@ def joined(run, laser, work, groups, names):
     print('Grid join',stats,flush=True)
     return stats
 
-def checks(groups):
+def group_directory(group, work):
+    # Stage each writer's sources and imports without changing its checkout.
+    if group.name not in ('tracks','sizing'):
+        return group
+    stage=work/('stage_'+group.name)
+    stage.mkdir()
+    shutil.copytree(group,stage/group.name)
+    shutil.copyfile(schema,stage/schema)
+    shutil.copytree('vendor/layout',stage/'vendor/layout')
+    script=(group/'oracle/check.py').read_text()
+    if 'lengths/percentage.lsrk' in script and 'lengths/core_power.lsrk' not in script:
+        # Both group builds need the API's power helper beside percentage.
+        lengths=stage/'vendor/layout/api/lengths'
+        percent=lengths/'percentage.lsrk'
+        percent.write_bytes((lengths/'core_power.lsrk').read_bytes()+b'\n'+percent.read_bytes())
+        print('Staging core_power before percentage for', group, flush=True)
+    if group.name=='sizing':
+        (stage/'tracks').mkdir()
+        for src in track_inputs():
+            shutil.copyfile(src,stage/src)
+    if group.name=='tracks' and sys.platform=='darwin' and '-Clto=' not in script:
+        # The shipping release rlibs contain thin bitcode on macOS.
+        flags='"-Cpanic=abort","-Adead_code"'
+        assert script.count(flags)==1
+        print('Linking the tracks harvest with -Clto=thin',flush=True)
+        (stage/group.name/'oracle/check.py').write_text(script.replace(flags,flags+',"-Clto=thin"'))
+    return stage/group.name
+
+def track_inputs():
+    return [Path('tracks/math.lsrk'),Path('tracks/stages.lsrk')]
+
+def checks(groups,work,details=None):
     results = {}
     for group in groups:
         script = group/'check.sh'
         if script.exists():
             print('Running',script,flush=True)
-            results[str(group)] = subprocess.run(['bash','./check.sh'],cwd=group).returncode
+            directory=group_directory(group,work)
+            env=os.environ.copy()
+            if directory!=group:
+                # Both group scripts publish in a fresh child of the target.
+                # Isolate Cargo fingerprints and read only this run's evidence.
+                target=work/('cargo-'+group.name)
+                env['CARGO_TARGET_DIR']=str(target)
+                if env.get('GRID_COMPILER_COMMIT'):
+                    env['LASER_COMMIT']=env['GRID_COMPILER_COMMIT']
+            results[str(group)] = subprocess.run(['bash','./check.sh'],cwd=directory,env=env).returncode
+            if not results[str(group)] and details is not None:
+                artifact=directory/'evidence.json'
+                if directory!=group:
+                    (artifact,)=target.glob('*/evidence.json')
+                data=json.loads(artifact.read_text())
+                info={k:data[k] for k in ('rust','compiler','rustc','rung1','rung2','rung3','wasm','harvest','abi_guards','additional_ignored_block','owner_cycles','targets','supplemental') if k in data}
+                info['command']='cd '+str(group)+' && bash ./check.sh'
+                info['staged']=directory!=group
+                details[str(group)]=info
         else:
             print('Awaiting',script,flush=True)
     return results
+
+def provider_libraries(run, laser, work, abi):
+    """Build the adapter-facing libraries without editing staffed directories."""
+    def library(name, text, owner=None):
+        audit_join(text)
+        src=work/(name+'.lsrk')
+        src.write_text(text)
+        args=['--owner',owner] if owner else []
+        proof=json.loads(run(laser,'build',src,*args,'--release','--lean','--emit-abi',abi,
+                             '--static-lib',abi/('lib'+name+'.a'),'--json'))
+        assert proof['verification_mode']=='lean4'
+        assert (proof['owner']==owner if owner else proof['ok'])
+        assert (abi/(name+'.rs')).exists()
+        if owner:
+            sites=proof['lean_ir']
+            approved,total=sites['approved'],sites['total']
+        else:
+            approved,total=proof['lean_approved'],proof['lean_total']
+        return dict(approved=approved,residual=total-approved,
+                    sha256=hashlib.sha256(src.read_bytes()).hexdigest())
+
+    track=production([Path('tracks')],schema.read_text(),distribution=False)
+    owner=track.replace('@export_abi\n','').replace('pub fn ','fn ')+'\n'+Path('tracks/owner.lsrk').read_text()
+    sizing=[Path('vendor/layout/unit/'+name+'.lsrk') for name in ('types','lib')]
+    sizing+=[schema,*track_inputs(),*sources([Path('sizing')]),Path('sizing/owner.lsrk')]
+    return dict(tracks=library('tracks',track),
+                session=library('session',owner,'GdTrackSession'),
+                sizing=library('sizing','\n'.join(p.read_text() for p in sizing),'GdSizing'))

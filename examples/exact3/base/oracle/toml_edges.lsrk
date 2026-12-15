@@ -1,0 +1,8 @@
+@export_abi
+pub fn test_base_toml_edges() -> bool:
+	facets no_gc, fuel
+	// A prefix cut between UTF-8 bytes uses the byte column.
+	if base_toml_position(s: b"x\xe2\x82\xac", index: 2)!=2: return false
+	var e: FixedArray[u32, 13]=fixed_new()
+	var text: FixedArray[u8, 1]=fixed_new()
+	return base_toml(s: b" ", edit events: e.as_mut_slice(), edit text: text.as_mut_slice())==13

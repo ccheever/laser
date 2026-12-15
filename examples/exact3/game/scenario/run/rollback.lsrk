@@ -70,3 +70,27 @@ pub fn sc_resim(edit state: Slice[u64], ticks: u64, offsets: Slice[u64], ok,empt
 		else if not skip and i<offsets.len and offsets[i]==state[1]:
 			state[0]=6
 	return as_u32(state[0])
+
+@export_abi
+pub fn sc_rollback_message(code: u32, tick: u64, left,right: Slice[u8], edit dst: Slice[u8]) -> u32:
+	if not gd_utf8(left) or not gd_utf8(right): return SC_NONE
+	if code==1: return sc_expand(pattern: b"rollback count does not fit this host; use a smaller rollback count",a: tick,b: 0,key: left,detail: right,scope: b"",edit dst:)
+	if code==2: return sc_expand(pattern: b"rollback count cannot be held by this host; use a smaller rollback count",a: tick,b: 0,key: left,detail: right,scope: b"",edit dst:)
+	if code==13: return sc_expand(pattern: b"speculative rollback output left before confirmation",a: tick,b: 0,key: left,detail: right,scope: b"",edit dst:)
+	if code==14: return sc_expand(pattern: b"rollback diverged at tick \x01: first difference: \x03",a: tick,b: 0,key: left,detail: right,scope: b"",edit dst:)
+	if code==15: return sc_expand(pattern: b"rollback delivery differs from uninterrupted output: expected \x03; saw \x04",a: tick,b: 0,key: left,detail: right,scope: b"",edit dst:)
+	if code==16: return sc_expand(pattern: b"rollback delivered output twice: second delivery \x03",a: tick,b: 0,key: left,detail: right,scope: b"",edit dst:)
+	if code==17: return sc_expand(pattern: b"rollback inputs must be ordered within its ticks; fix their offsets",a: tick,b: 0,key: left,detail: right,scope: b"",edit dst:)
+	if code==18: return sc_expand(pattern: b"rollback diverged at tick \x01: first difference: emitted output differs",a: tick,b: 0,key: left,detail: right,scope: b"",edit dst:)
+	return SC_NONE
+
+// Validate before acquiring a checkpoint. Request the view loans, the
+// independent reference world and both delivery cursors in that order.
+// Capacity is checked only after the two cursors have been initialized.
+@export_abi
+pub fn sc_prepare(phase: u32, ticks: u64, offsets: Slice[u64], ok: bool) -> u32:
+	if not ok: return 12
+	if phase==0 and not sc_rollback(ticks,offsets): return 17
+	if phase<5: return phase+1
+	if phase==5: return 0
+	return SC_NONE

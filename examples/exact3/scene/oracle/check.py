@@ -21,9 +21,10 @@ if sys.argv[1:] not in ([],["bench"],["build"]):
 bench = sys.argv[1:]==["bench"]
 build = sys.argv[1:]==["build"]
 results = {
-    "compiler_pin": env.get("COMPILER_PIN","dc92ac9bdf9c69cb80b57c2959c232341494323a"),
+    "compiler_pin": env.get("COMPILER_PIN","378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe"),
     "exact3_pin": env.get("EXACT3_PIN","fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f"),
     "host": platform.platform(),
+    "compiler_sha256": hashlib.sha256(Path(laser).read_bytes()).hexdigest(),
     "rungs": {str(n): [] for n in range(1,4)},
 }
 dest = src/"evidence.json"
@@ -51,6 +52,7 @@ def run(n, label, cmd, allow_failure=False):
     return item,output
 
 def harvest():
+    results["rustc"]=subprocess.check_output(["rustc","--version"],cwd=env["RUST_TREE"],text=True).strip()
     run(2,"fixtures",["python3",src/"oracle/fixtures.py"])
     for kind in ("vectors","native","measure"):
         run(2,"record-"+kind,["bash",src/"oracle/rust.sh",kind])
@@ -73,6 +75,7 @@ def integration():
     item["failures"]=re.findall(r"^test (.*?) \.\.\. FAILED$",out,re.M)
     item["diagnostics"]=[clean(x[:500]) for x in re.findall(r"panicked at [^\n]+\n(?:[^\n]+\n){1,4}",out)]
     item["native_cargo"]="RUSTFLAGS='--cfg exact_native --cfg exact_typography' cargo test --locked --offline -p exact-scene --lib presented_stack::"
+    item["native_tabs"]="RUSTFLAGS='--cfg exact_native --cfg exact_typography' cargo test --locked --offline -p exact-scene --test unbound_tabs"
     item["packages"]=["exact-scene","exact-scene-images","exact-painted"]
     item["cargo"]="cargo test --locked --offline --no-fail-fast -p exact-scene -p exact-scene-images -p exact-painted --lib --tests"
     print(item["counts"])
@@ -141,6 +144,7 @@ for r in rows:
         if "snapshot" in backing: groups.add("refresh")
         if "text" in backing: groups.add("rich")
         if "pixel_grid" in backing: groups.add("frames")
+        if "read" in backing: groups.add("tabs")
         results["row_vectors"][r["rust_path"]]=sorted(groups)
     assert all((src/p).is_file() for p in r["k_paths"].split())
     assert int(r["rung"])<=2

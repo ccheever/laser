@@ -29,5 +29,56 @@ def prepare(work,rust):
     (plan/'src/components.rs').write_text('#![allow(missing_docs)]\n'+(here/'components.rs').read_text())
     path=plan/'src/lib.rs'
     s=replace(path.read_text(),'is_portable_asset_path','plan_semantics_k::ffi::plan_is_portable_asset_path(source.as_bytes()).unwrap()')
+    shutil.copy(here/'validation.rs',plan/'src')
+    s=s.replace('mod components;', 'mod components;\nmod validation;')
+    for name,arg in [('is_css_family_name','member'),('is_account_source','name'),('runner_owned_source','name'),('host_owned_source','name'),('hatch_platform_bit','platform')]:
+        s=replace(s,name,f'plan_semantics_k::ffi::plan_{name}({arg}.as_bytes()).unwrap()'+(' as u16' if name=='hatch_platform_bit' else ''))
+    for name,body in {
+        'unscoped':'match plan_semantics_k::ffi::plan_semantics_source(0,0,false,name.as_bytes()).unwrap() {0=>Self::Ordinary,1=>Self::Runner,_=>unreachable!()}',
+        'host_owned':'validation::source(self,1)',
+        'account_scoped':'validation::source(self,2)',
+        'account_field':'let id=plan_semantics_k::ffi::plan_account_field(name.as_bytes()).unwrap(); TypeKind::from_wire(u8::try_from(id).ok()?)',
+        'list_maximum':'core::num::NonZeroU32::new(validation::query(self,1,ty.0,0))',
+        'list_length_violation':'core::num::NonZeroU32::new(validation::query(self,2,ty.0,length as u64))',
+        'pagination':'self.resource_pages.get(validation::query(self,3,resource.0,0) as usize)',
+        'persistable':'validation::query(self,4,ty.0,0)!=0',
+        'owner_region':'slot.owner.map(|a|RegionsId(validation::query(self,5,a.0,0)))',
+        'validate_semantics':'validation::validate(self,None)',
+        'validate_mutation_slot':'validation::validate(self,Some(mutation.0))',
+    }.items():
+        s=replace(s,name,body)
+    shutil.copy(here/'edits.rs',plan/'src')
+    s=s.replace('mod validation;', 'mod validation;\nmod edits;')
+    for name,body in {
+        'redecode':'let image=self.encode(); if plan_semantics_k::ffi::plan_semantics_terminal(self.surface.as_bytes()).unwrap(){Plan::decode_terminal(&image)}else{Plan::decode(&image)}',
+        'with_design':'edits::design(self,next)',
+        'without_compiled_values':'let mut candidate=self.clone(); edits::data(&mut candidate,&[],true); candidate',
+        'clear_account_initials':'edits::data(self,sources,false)',
+        'add_hatch':'let r=edits::edit(self,1,platforms as u32,word,("",""),&[],""); self.hatches.push(HatchesRow{word:StrId(r[0]),platforms:r[1] as u16});',
+        'add_view':'let r=edits::edit(self,2,displayed as u32,tag,interface,binds,agent);self.views.push(ViewsRow{tag:StrId(r[0]),extension:StrId(r[1]),package:StrId(r[2]),displayed:r[3]!=0,binds:StrId(r[4]),agent:StrId(r[5])});',
+        'set_module_substitute':'let r=edits::edit(self,3,i as u32,json,("",""),&[],"");self.modules[i].substitute=StrId(r[0]);',
+        'set_tool_face':'let r=edits::edit(self,4,i as u32,json,("",""),&[],"");self.tools[i].face=StrId(r[0]);',
+        'view_named':'self.views.get(edits::named(self,1,tag))',
+        'module_named':'self.modules.get(edits::named(self,2,name))',
+        'fetch_named':'self.fetches.get(edits::named(self,3,name))',
+        'route_hold_slot':'let id=edits::named(self,4,"") as u32; (id!=u32::MAX).then_some(SlotsId(id))',
+        'handles_hatch':'edits::lookup(self,5,word,platform.as_bytes(),0,0,0,&mut[],&mut[])==1',
+        'resource_each':'let mut ids=[0;2]; let n=edits::lookup(self,6,"",&[],r.each.start,r.each.len,0,&mut ids,&mut[]);let [a,b]=ids.map(|v|Code{offset:v as u32,len:(v>>32) as u32});(n==2).then_some((a,b))',
+        'view_event_name':'let mut off=[0];let id=edits::lookup(self,7,"",&self.code,handler.args.start,handler.args.len,handler.event as u32,&mut off,&mut[]);if id==u32::MAX {return None} self.str(StrId(id)).get(off[0] as usize..)',
+        'route_guard_resources':'let s=self.str(row.resources);let mut ids=vec![0;s.len()];let n=edits::lookup(self,8,s,&[],0,0,0,&mut ids,&mut[]);ids[..n as usize].iter().map(|x|*x as u32).collect()',
+        'route_static_pages':'edits::pages(self,route)',
+        'package_extensions':'edits::packages(self)',
+        'fetch_parts':'let pair=plan_semantics_k::ffi::plan_fetch_parts(range.start,range.len,self.fetch_parts.len() as u32).unwrap();self.fetch_parts[pair as u32 as usize..(pair>>32) as usize].iter().map(|p|(self.str(p.name),self.str(p.value)))',
+    }.items():
+        s=replace(s,name,body)
+    for filename in ('diagnostics.rs','labels.rs','ranges.rs'):
+        shutil.copy(here/filename,plan/'src')
+    s=s.replace('mod components;', 'mod components;\nmod diagnostics;')
+    s=replace(s,'raw_for_icon','StrId(plan_semantics_k::ffi::plan_semantics_icon(self.0).unwrap())')
+    s=replace(s,'at','diagnostics::at(self,table,row,field)')
+    for before,after in [('f.write_str("IconPathId(..)")','diagnostics::icon(f)'),
+                          ('write!(f, "{self:?}")','diagnostics::display(self,f)')]:
+        assert s.count(before)==1
+        s=s.replace(before,after)
     path.write_text(s)
     return tree

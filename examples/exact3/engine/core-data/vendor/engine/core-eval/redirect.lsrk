@@ -1,0 +1,118 @@
+// Scope lends a Routes snapshot. Its names, queries and redirect target
+// names are already strings, unlike the plan indices used by cr_canonical.
+@export_abi
+pub fn ce_resolve(p: Slice[u32], raw: Slice[u8], edit a: Slice[u32]) -> u32:
+  if a.len<48 or p.len<48: return 0
+  for i in 0..<32: a[i]=0
+  if a.len<p.len:
+    a[1]=1
+    return 0
+  a[0]=p.len
+  for i in 32..<p.len: a[i]=p[i]
+  let s=loc_lit(edit a:, b: raw)
+  let params=loc_list(edit a:)
+  let q=loc_list(edit a:)
+  let names=p[34]
+  let routes=p[35]
+  let queries=p[37]
+  let redirects=p[38]
+  let end=p[39]
+  for i in names..<routes:
+    let _=loc_push(edit a:, xs: params, k: p[i], v: 0)
+  for i in queries..<redirects:
+    let _=loc_push(edit a:, xs: q, k: p[i], v: 0)
+  a[11]=1
+  a[14]=params
+  a[15]=q
+  let rows=cr_routes(p:, patterns: false, edit a:)
+  if loc_failed(a): return s
+  let _=loc_declared(edit a:, rows:)
+  if loc_check_table(edit a:)==0: return s
+  let list=loc_list(edit a:)
+  var at=redirects
+  while at<end:
+    let row=loc_list(edit a:)
+    let _=loc_push(edit a:, xs: row, k: 0, v: 0)
+    let _=loc_push(edit a:, xs: row, k: p[at+1], v: 0)
+    let _=loc_push(edit a:, xs: row, k: p[at], v: 0)
+    let mapping=cr_map(p:, s: p[at+2], edit a:)
+    let _=loc_push(edit a:, xs: row, k: mapping, v: 0)
+    let status=loc_decimal(edit a:, n: as_u64(p[at+3]), signed: false)
+    let _=loc_push(edit a:, xs: row, k: status, v: 0)
+    let _=loc_push(edit a:, xs: list, k: p[at+1], v: row)
+    at+=4
+  a[6]=list
+  if loc_check_redirects(edit a:, checked: true)==0: return s
+  let result=loc_canonical(edit a:, s:, frag: true, legacy: false)
+  if a[2]!=0: return s
+  return result
+
+@export_abi
+pub fn test_ce_redirect() -> bool:
+  var p: FixedArray[u32, 118]=fixed_new()
+  var a: FixedArray[u32, 4096]=fixed_new()
+  p[34]=48
+  p[35]=49
+  p[36]=67
+  p[37]=74
+  p[38]=74
+  p[39]=78
+  p[40]=78
+  p[48]=78
+  p[49]=86
+  p[50]=91
+  p[51]=4294967295
+  p[58]=81
+  p[59]=93
+  p[67]=1
+  p[68]=78
+  p[69]=1
+  p[71]=1
+  p[74]=81
+  p[75]=103
+  p[77]=301
+  p[78]=2
+  p[79]=105
+  p[80]=100
+  p[81]=4
+  p[82]=105
+  p[83]=116
+  p[84]=101
+  p[85]=109
+  p[86]=4
+  p[87]=104
+  p[88]=111
+  p[89]=109
+  p[90]=101
+  p[91]=1
+  p[92]=47
+  p[93]=9
+  p[94]=47
+  p[95]=105
+  p[96]=116
+  p[97]=101
+  p[98]=109
+  p[99]=47
+  p[100]=58
+  p[101]=105
+  p[102]=100
+  p[103]=8
+  p[104]=47
+  p[105]=111
+  p[106]=108
+  p[107]=100
+  p[108]=47
+  p[109]=58
+  p[110]=105
+  p[111]=100
+  p[76]=112
+  p[112]=5
+  p[113]=105
+  p[114]=100
+  p[115]=61
+  p[116]=105
+  p[117]=100
+  let ok=ce_resolve(p: p.as_slice(), raw: b"/old/42", edit a: a.as_mut_slice())
+  if a[1]!=0 or not loc_is(a: a.as_slice(), s: ok, b: b"/item/42"): return false
+  let invalid=ce_resolve(p: p.as_slice(), raw: b"/old/no", edit a: a.as_mut_slice())
+  return a[1]==0 and loc_is(a: a.as_slice(), s: invalid, b: b"/old/no")

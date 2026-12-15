@@ -1,6 +1,6 @@
 {
-  "scope": "21 pure operations in geometry.rs and logical.rs",
-  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "scope": "21 geometry and logical operations plus Metrics construction, 13 dimension and margin operations and margin trimming plus vertical placement, overflow, intrinsic runs and empty answers",
+  "compiler_pin": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "macOS-27.0.1-arm64-arm-64bit",
   "commands": [
@@ -38,7 +38,204 @@
     "laser test $TMPDIR/geometry/changed.lsrk --json",
     "laser test $TMPDIR/geometry/changed.lsrk --json",
     "laser test $TMPDIR/geometry/changed.lsrk --json",
-    "laser test $TMPDIR/geometry/changed.lsrk --json"
+    "laser test $TMPDIR/geometry/changed.lsrk --json",
+    "python3 oracle/workspace.py reference",
+    "(cd \"$TMPDIR/reference\" && cargo test --offline --locked --target-dir $TMPDIR/target-reference -p exact-layout-block --no-fail-fast -- --nocapture --test-threads=1)",
+    "laser test $TMPDIR/geometry/dimensions.lsrk --json",
+    "laser verify $TMPDIR/geometry/measure.lsrk --target=native64 --lean --json",
+    "laser verify $TMPDIR/geometry/measure.lsrk --target=wasm32 --lean --json",
+    "laser build $TMPDIR/geometry/measure.lsrk --target=wasm32 --release --lean -o $TMPDIR/geometry/sizes_release.wasm --json",
+    "node geometry/oracle/metrics.mjs $TMPDIR/geometry/sizes_release.wasm $TMPDIR/metrics.bin",
+    "laser build $TMPDIR/geometry/measure.lsrk --target=wasm32 --release --lean --force-all-checks -o $TMPDIR/geometry/sizes_forced.wasm --json",
+    "node geometry/oracle/metrics.mjs $TMPDIR/geometry/sizes_forced.wasm $TMPDIR/metrics.bin",
+    "laser test $TMPDIR/geometry/sizechange.lsrk --json",
+    "laser test $TMPDIR/geometry/sizechange.lsrk --json",
+    "laser test $TMPDIR/geometry/sizechange.lsrk --json",
+    "laser test $TMPDIR/geometry/sizechange.lsrk --json",
+    "laser test $TMPDIR/geometry/sizechange.lsrk --json",
+    "laser test $TMPDIR/geometry/sizechange.lsrk --json",
+    "laser test $TMPDIR/geometry/sizechange.lsrk --json",
+    "laser test $TMPDIR/geometry/sizechange.lsrk --json",
+    "laser test $TMPDIR/geometry/sizechange.lsrk --json",
+    "laser test $TMPDIR/geometry/sizechange.lsrk --json",
+    "laser test $TMPDIR/geometry/sizechange.lsrk --json",
+    "laser test $TMPDIR/geometry/sizechange.lsrk --json",
+    "laser test $TMPDIR/geometry/sizechange.lsrk --json",
+    "laser test $TMPDIR/geometry/sizechange.lsrk --json",
+    "laser test $TMPDIR/geometry/sizechange.lsrk --json",
+    "laser test $TMPDIR/geometry/sizechange.lsrk --json",
+    "laser test $TMPDIR/geometry/sizechange.lsrk --json",
+    "laser test $TMPDIR/geometry/sizechange.lsrk --json",
+    "laser test $TMPDIR/geometry/sizechange.lsrk --json",
+    "laser test $TMPDIR/geometry/sizechange.lsrk --json",
+    "laser test $TMPDIR/geometry/sizechange.lsrk --json",
+    "laser test $TMPDIR/geometry/sizechange.lsrk --json",
+    "laser test $TMPDIR/geometry/sizechange.lsrk --json",
+    "laser test $TMPDIR/geometry/sizechange.lsrk --json",
+    "laser test $TMPDIR/geometry/sizechange.lsrk --json",
+    "laser test $TMPDIR/geometry/sizechange.lsrk --json",
+    "laser test $TMPDIR/geometry/sizechange.lsrk --json",
+    "laser test $TMPDIR/geometry/sizechange.lsrk --json",
+    "laser test $TMPDIR/geometry/sizechange.lsrk --json",
+    "python3 oracle/workspace.py reference",
+    "(cd \"$TMPDIR/reference\" && cargo test --offline --locked --target-dir $TMPDIR/target-reference -p exact-layout-block --lib --test features trim -- --nocapture --test-threads=1)",
+    "laser verify $TMPDIR/geometry/trimming.lsrk --target=native64 --lean --json",
+    "laser verify $TMPDIR/geometry/trimming.lsrk --target=wasm32 --lean --json",
+    "laser build $TMPDIR/geometry/trimming.lsrk --target=wasm32 --release --lean -o $TMPDIR/geometry/trim_release.wasm --json",
+    "node geometry/oracle/trim.mjs $TMPDIR/geometry/trim_release.wasm $TMPDIR/trim.bin",
+    "laser build $TMPDIR/geometry/trimming.lsrk --target=wasm32 --release --lean --force-all-checks -o $TMPDIR/geometry/trim_forced.wasm --json",
+    "node geometry/oracle/trim.mjs $TMPDIR/geometry/trim_forced.wasm $TMPDIR/trim.bin",
+    "laser test $TMPDIR/geometry/trim.lsrk --json",
+    "laser test $TMPDIR/geometry/trimchange.lsrk --json",
+    "laser test $TMPDIR/geometry/trimchange.lsrk --json",
+    "laser test $TMPDIR/geometry/trimchange.lsrk --json",
+    "laser test $TMPDIR/geometry/trimchange.lsrk --json",
+    "laser test $TMPDIR/geometry/trimchange.lsrk --json",
+    "laser test $TMPDIR/geometry/trimchange.lsrk --json",
+    "laser test $TMPDIR/geometry/trimchange.lsrk --json",
+    "laser test $TMPDIR/geometry/trimchange.lsrk --json",
+    "laser test $TMPDIR/geometry/trimchange.lsrk --json",
+    "laser test $TMPDIR/geometry/trimchange.lsrk --json",
+    "laser test $TMPDIR/geometry/trimchange.lsrk --json",
+    "laser test $TMPDIR/geometry/trimchange.lsrk --json",
+    "laser test $TMPDIR/geometry/trimchange.lsrk --json",
+    "laser test $TMPDIR/geometry/trimchange.lsrk --json",
+    "laser test $TMPDIR/geometry/trimchange.lsrk --json",
+    "laser test $TMPDIR/geometry/trimchange.lsrk --json",
+    "laser test $TMPDIR/geometry/trimchange.lsrk --json",
+    "laser test $TMPDIR/geometry/trimchange.lsrk --json",
+    "laser test $TMPDIR/geometry/trimchange.lsrk --json",
+    "laser test $TMPDIR/geometry/trimchange.lsrk --json",
+    "laser test $TMPDIR/geometry/trimchange.lsrk --json",
+    "laser test $TMPDIR/geometry/trimchange.lsrk --json",
+    "laser test $TMPDIR/geometry/trimchange.lsrk --json",
+    "laser test $TMPDIR/geometry/trimchange.lsrk --json",
+    "laser test $TMPDIR/geometry/trimchange.lsrk --json",
+    "laser test $TMPDIR/geometry/trimchange.lsrk --json",
+    "laser test $TMPDIR/geometry/trimchange.lsrk --json",
+    "laser test $TMPDIR/geometry/trimchange.lsrk --json",
+    "laser test $TMPDIR/geometry/trimchange.lsrk --json",
+    "python3 oracle/workspace.py reference",
+    "(cd \"$TMPDIR/reference\" && cargo test --offline --locked --target-dir $TMPDIR/target-reference -p exact-layout-block --no-fail-fast -- --nocapture --test-threads=1)",
+    "laser verify $TMPDIR/geometry/valueops.lsrk --target=native64 --lean --json",
+    "laser verify $TMPDIR/geometry/valueops.lsrk --target=wasm32 --lean --json",
+    "laser build $TMPDIR/geometry/valueops.lsrk --target=wasm32 --release --lean -o $TMPDIR/geometry/valueops_release.wasm --json",
+    "node geometry/oracle/metrics.mjs $TMPDIR/geometry/valueops_release.wasm $TMPDIR/values.bin value",
+    "laser build $TMPDIR/geometry/valueops.lsrk --target=wasm32 --release --lean --force-all-checks -o $TMPDIR/geometry/valueops_forced.wasm --json",
+    "node geometry/oracle/metrics.mjs $TMPDIR/geometry/valueops_forced.wasm $TMPDIR/values.bin value",
+    "laser test $TMPDIR/geometry/valueops0.lsrk --json",
+    "laser test $TMPDIR/geometry/valueops15000.lsrk --json",
+    "laser test $TMPDIR/geometry/valueops30000.lsrk --json",
+    "laser test $TMPDIR/geometry/valueops45000.lsrk --json",
+    "laser test $TMPDIR/geometry/valueops60000.lsrk --json",
+    "laser test $TMPDIR/geometry/changedvalue.lsrk --json",
+    "laser test $TMPDIR/geometry/changedvalue.lsrk --json",
+    "laser test $TMPDIR/geometry/changedvalue.lsrk --json",
+    "laser test $TMPDIR/geometry/changedvalue.lsrk --json",
+    "laser test $TMPDIR/geometry/changedvalue.lsrk --json",
+    "laser test $TMPDIR/geometry/changedvalue.lsrk --json",
+    "laser test $TMPDIR/geometry/changedvalue.lsrk --json",
+    "laser test $TMPDIR/geometry/changedvalue.lsrk --json",
+    "laser test $TMPDIR/geometry/changedvalue.lsrk --json",
+    "laser test $TMPDIR/geometry/changedvalue.lsrk --json",
+    "laser test $TMPDIR/geometry/changedvalue.lsrk --json",
+    "laser test $TMPDIR/geometry/changedvalue.lsrk --json",
+    "laser test $TMPDIR/geometry/changedvalue.lsrk --json",
+    "laser test $TMPDIR/geometry/changedvalue.lsrk --json",
+    "laser test $TMPDIR/geometry/changedvalue.lsrk --json",
+    "laser test $TMPDIR/geometry/changedvalue.lsrk --json",
+    "laser test $TMPDIR/geometry/changedvalue.lsrk --json",
+    "laser test $TMPDIR/geometry/changedvalue.lsrk --json",
+    "laser test $TMPDIR/geometry/changedvalue.lsrk --json",
+    "laser test $TMPDIR/geometry/changedvalue.lsrk --json",
+    "laser test $TMPDIR/geometry/changedvalue.lsrk --json",
+    "laser test $TMPDIR/geometry/changedvalue.lsrk --json",
+    "laser test $TMPDIR/geometry/changedvalue.lsrk --json",
+    "laser test $TMPDIR/geometry/changedvalue.lsrk --json",
+    "laser test $TMPDIR/geometry/changedvalue.lsrk --json",
+    "laser test $TMPDIR/geometry/changedvalue.lsrk --json",
+    "laser test $TMPDIR/geometry/changedvalue.lsrk --json",
+    "laser test $TMPDIR/geometry/changedvalue.lsrk --json",
+    "python3 oracle/workspace.py reference",
+    "(cd \"$TMPDIR/reference\" && cargo test --offline --locked --target-dir $TMPDIR/target-reference -p exact-layout-block --no-fail-fast -- --nocapture --test-threads=1)",
+    "laser verify $TMPDIR/geometry/vertical.lsrk --target=native64 --lean --json",
+    "laser verify $TMPDIR/geometry/vertical.lsrk --target=wasm32 --lean --json",
+    "laser build $TMPDIR/geometry/vertical.lsrk --target=wasm32 --release --lean -o $TMPDIR/geometry/vertical_release.wasm --json",
+    "node geometry/oracle/vertical.mjs $TMPDIR/geometry/vertical_release.wasm $TMPDIR/vertical.bin",
+    "laser build $TMPDIR/geometry/vertical.lsrk --target=wasm32 --release --lean --force-all-checks -o $TMPDIR/geometry/vertical_forced.wasm --json",
+    "node geometry/oracle/vertical.mjs $TMPDIR/geometry/vertical_forced.wasm $TMPDIR/vertical.bin",
+    "laser test $TMPDIR/geometry/verticaltest.lsrk --json",
+    "laser test $TMPDIR/geometry/verticalchange.lsrk --json",
+    "laser test $TMPDIR/geometry/verticalchange.lsrk --json",
+    "laser test $TMPDIR/geometry/verticalchange.lsrk --json",
+    "laser test $TMPDIR/geometry/verticalchange.lsrk --json",
+    "laser test $TMPDIR/geometry/verticalchange.lsrk --json",
+    "laser test $TMPDIR/geometry/verticalchange.lsrk --json",
+    "laser test $TMPDIR/geometry/verticalchange.lsrk --json",
+    "laser test $TMPDIR/geometry/verticalchange.lsrk --json",
+    "laser test $TMPDIR/geometry/verticalchange.lsrk --json",
+    "laser test $TMPDIR/geometry/verticalchange.lsrk --json",
+    "laser test $TMPDIR/geometry/verticalchange.lsrk --json",
+    "laser test $TMPDIR/geometry/verticalchange.lsrk --json",
+    "laser test $TMPDIR/geometry/verticalchange.lsrk --json",
+    "laser test $TMPDIR/geometry/verticalchange.lsrk --json",
+    "laser test $TMPDIR/geometry/verticalchange.lsrk --json",
+    "laser test $TMPDIR/geometry/verticalchange.lsrk --json",
+    "laser test $TMPDIR/geometry/verticalchange.lsrk --json",
+    "laser test $TMPDIR/geometry/verticalchange.lsrk --json",
+    "laser test $TMPDIR/geometry/verticalchange.lsrk --json",
+    "laser test $TMPDIR/geometry/verticalchange.lsrk --json",
+    "python3 oracle/workspace.py reference",
+    "(cd \"$TMPDIR/reference\" && cargo test --offline --locked --target-dir $TMPDIR/target-reference -p exact-layout-block --no-fail-fast -- --nocapture --test-threads=1)",
+    "laser verify $TMPDIR/geometry/frameops.lsrk --target=native64 --lean --json",
+    "laser verify $TMPDIR/geometry/frameops.lsrk --target=wasm32 --lean --json",
+    "laser build $TMPDIR/geometry/frameops.lsrk --target=wasm32 --release --lean -o $TMPDIR/geometry/frameops_release.wasm --json",
+    "node geometry/oracle/metrics.mjs $TMPDIR/geometry/frameops_release.wasm $TMPDIR/frame.bin frame",
+    "laser build $TMPDIR/geometry/frameops.lsrk --target=wasm32 --release --lean --force-all-checks -o $TMPDIR/geometry/frameops_forced.wasm --json",
+    "node geometry/oracle/metrics.mjs $TMPDIR/geometry/frameops_forced.wasm $TMPDIR/frame.bin frame",
+    "laser test $TMPDIR/geometry/frameprivate.lsrk --json",
+    "laser test $TMPDIR/geometry/frameops0.lsrk --json",
+    "laser test $TMPDIR/geometry/frameops5000.lsrk --json",
+    "laser test $TMPDIR/geometry/frameops10000.lsrk --json",
+    "laser test $TMPDIR/geometry/frameops15000.lsrk --json",
+    "laser test $TMPDIR/geometry/framechange.lsrk --json",
+    "laser test $TMPDIR/geometry/framechange.lsrk --json",
+    "laser test $TMPDIR/geometry/framechange.lsrk --json",
+    "laser test $TMPDIR/geometry/framechange.lsrk --json",
+    "laser test $TMPDIR/geometry/framechange.lsrk --json",
+    "laser test $TMPDIR/geometry/framechange.lsrk --json",
+    "laser test $TMPDIR/geometry/framechange.lsrk --json",
+    "laser test $TMPDIR/geometry/framechange.lsrk --json",
+    "laser test $TMPDIR/geometry/framechange.lsrk --json",
+    "laser test $TMPDIR/geometry/framechange.lsrk --json",
+    "laser test $TMPDIR/geometry/framechange.lsrk --json",
+    "laser test $TMPDIR/geometry/framechange.lsrk --json",
+    "laser test $TMPDIR/geometry/framechange.lsrk --json",
+    "laser test $TMPDIR/geometry/framechange.lsrk --json",
+    "laser test $TMPDIR/geometry/framechange.lsrk --json",
+    "laser test $TMPDIR/geometry/framechange.lsrk --json",
+    "laser test $TMPDIR/geometry/framechange.lsrk --json",
+    "laser test $TMPDIR/geometry/framechange.lsrk --json",
+    "laser test $TMPDIR/geometry/framechange.lsrk --json",
+    "laser test $TMPDIR/geometry/framechange.lsrk --json",
+    "laser test $TMPDIR/geometry/framechange.lsrk --json",
+    "laser test $TMPDIR/geometry/framechange.lsrk --json",
+    "laser test $TMPDIR/geometry/framechange.lsrk --json",
+    "laser test $TMPDIR/geometry/framechange.lsrk --json",
+    "laser test $TMPDIR/geometry/framechange.lsrk --json",
+    "laser test $TMPDIR/geometry/framechange.lsrk --json",
+    "laser test $TMPDIR/geometry/framechange.lsrk --json",
+    "laser test $TMPDIR/geometry/framechange.lsrk --json",
+    "laser test $TMPDIR/geometry/framechange.lsrk --json",
+    "laser test $TMPDIR/geometry/framechange.lsrk --json",
+    "laser test $TMPDIR/geometry/framechange.lsrk --json",
+    "laser test $TMPDIR/geometry/framechange.lsrk --json",
+    "laser test $TMPDIR/geometry/framechange.lsrk --json",
+    "laser test $TMPDIR/geometry/framechange.lsrk --json",
+    "laser test $TMPDIR/geometry/framechange.lsrk --json",
+    "laser test $TMPDIR/geometry/framechange.lsrk --json",
+    "laser test $TMPDIR/geometry/framechange.lsrk --json",
+    "laser test $TMPDIR/geometry/framechange.lsrk --json"
   ],
   "stock_with_one_extra": {
     "passed": 193,
@@ -47,46 +244,46 @@
   },
   "distinct": 190830,
   "by_operation": {
-    "18": 165300,
-    "19": 2186,
-    "3": 4967,
-    "10": 1729,
-    "5": 6099,
     "1": 3006,
+    "2": 5,
+    "3": 4967,
     "4": 6099,
-    "11": 245,
-    "15": 338,
+    "5": 6099,
     "6": 120,
-    "20": 10,
-    "13": 115,
-    "16": 15,
-    "17": 233,
-    "12": 172,
     "7": 60,
     "8": 25,
     "9": 77,
-    "2": 5,
-    "21": 24,
-    "14": 5
+    "10": 1729,
+    "11": 245,
+    "12": 172,
+    "13": 115,
+    "14": 5,
+    "15": 338,
+    "16": 15,
+    "17": 233,
+    "18": 165300,
+    "19": 2186,
+    "20": 10,
+    "21": 24
   },
   "sha256": "36634bb9340b00494cab08dce1c0bf6e8b47e9e205d7275dff4a590812149ce6",
   "native": {
-    "lean_approved": 213,
-    "lean_total": 267,
+    "lean_approved": 216,
+    "lean_total": 270,
     "checks_emitted": 53
   },
   "wasm": {
     "release": {
-      "lean_approved": 213,
-      "lean_total": 267,
-      "wasm_bytes": 20167,
+      "lean_approved": 216,
+      "lean_total": 270,
+      "wasm_bytes": 20852,
       "checks_emitted": 53
     },
     "forced": {
-      "lean_approved": 213,
-      "lean_total": 267,
-      "wasm_bytes": 20446,
-      "checks_emitted": 75
+      "lean_approved": 216,
+      "lean_total": 270,
+      "wasm_bytes": 21131,
+      "checks_emitted": 76
     }
   },
   "tests": {
@@ -239,6 +436,1038 @@
       "before": "LA_CLEAR_SIDE_RIGHT: return not on_left",
       "after": "LA_CLEAR_SIDE_RIGHT: return on_left",
       "failed": 1
+    }
+  },
+  "metrics": {
+    "distinct": 10289,
+    "sha256": "ba25ca267809b0598ed6753e7f26800364098e0cf5c05b7fa4a878bb01db2e29",
+    "diagnostics": {
+      "0": 10280,
+      "2": 3,
+      "1": 5,
+      "7": 1
+    },
+    "tests": {
+      "passed": 233,
+      "failed": 0,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ]
+    },
+    "native64": {
+      "approved": 676,
+      "total": 900
+    },
+    "wasm32": {
+      "approved": 676,
+      "total": 900
+    },
+    "release": {
+      "lean_approved": 676,
+      "lean_total": 900,
+      "wasm_bytes": 77760,
+      "checks_emitted": 221
+    },
+    "forced": {
+      "lean_approved": 676,
+      "lean_total": 900,
+      "wasm_bytes": 76561,
+      "checks_emitted": 322
+    },
+    "mutations": {
+      "fixed priority": {
+        "before": "if fixed.present:",
+        "after": "if not fixed.present:",
+        "failed": 11
+      },
+      "fixed definite": {
+        "before": "a.definite=fixed.definite",
+        "after": "a.definite=not fixed.definite",
+        "failed": 3
+      },
+      "skip bounds": {
+        "before": "if not skip_bounds:",
+        "after": "if skip_bounds:",
+        "failed": 3
+      },
+      "zero minimum": {
+        "before": "and not lb_zero_px(low)",
+        "after": "and lb_zero_px(low)",
+        "failed": 3
+      },
+      "minimum": {
+        "before": "a.minimum=min_res.value.raw",
+        "after": "a.minimum=0",
+        "failed": 3
+      },
+      "maximum": {
+        "before": "a.maximum=max_res.value.raw",
+        "after": "a.maximum=0",
+        "failed": 3
+      },
+      "size ignored": {
+        "before": "if skip or l.tag",
+        "after": "if not skip or l.tag",
+        "failed": 11
+      },
+      "stretch": {
+        "before": "basis.raw, b: a), b: b",
+        "after": "basis.raw, b: a), b: 0",
+        "failed": 2
+      },
+      "gutter": {
+        "before": "b: g.top)",
+        "after": "b: 0)",
+        "failed": 2
+      },
+      "padding": {
+        "before": "a: pad.inline_low,b: brd.inline_low",
+        "after": "a: pad.inline_low,b: 0",
+        "failed": 2
+      },
+      "transfer orientation": {
+        "before": "inline_target!=la_writing_mode_is_vertical",
+        "after": "inline_target==la_writing_mode_is_vertical",
+        "failed": 2
+      },
+      "ratio height": {
+        "before": "h.size=lb_some(lb_clamp_size(n: height,",
+        "after": "h.size=lb_some(lb_clamp_size(n: 0,",
+        "failed": 2
+      },
+      "grows": {
+        "before": "and not lb_scrollable(s.overflow.first)",
+        "after": "and lb_scrollable(s.overflow.first)",
+        "failed": 1
+      },
+      "ratio error": {
+        "before": "return lb_diagnostic(preferred.diagnostic)",
+        "after": "return lb_diagnostic(0)",
+        "failed": 2
+      },
+      "keyword": {
+        "before": "if keyword and not sp.fixed_inline.present:",
+        "after": "if not keyword and not sp.fixed_inline.present:",
+        "failed": 3
+      },
+      "prefix offset": {
+        "before": "let pos=8+(value.word+i)*32",
+        "after": "let pos=8+i*32",
+        "failed": 9
+      },
+      "prefix tail": {
+        "before": "if n>LA_CALC_NODES: n=LA_CALC_NODES",
+        "after": "if n>1: n=1",
+        "failed": 10
+      },
+      "comparison flag": {
+        "before": "calc.len>=8 and calc.read_u64_le(0)!=0",
+        "after": "false",
+        "failed": 10
+      },
+      "invalid percentage": {
+        "before": "(word&0x7fffffff)>=0x7f800000",
+        "after": "(word&0x7fffffff)>0x7f800000",
+        "failed": 1
+      },
+      "missing basis": {
+        "before": "if value.tag==LA_LENGTH_VALUE_CALC and not basis.present:",
+        "after": "if value.tag==LA_LENGTH_VALUE_CALC and basis.present:",
+        "failed": 2
+      },
+      "decimal": {
+        "before": "la_authored_percentage_against(p: value.percent, basis: basis.raw)",
+        "after": "la_authored_percentage_against(p: value.percent, basis: 0)",
+        "failed": 2
+      },
+      "comparison": {
+        "before": "if tag==1: return la_lengths_min(a:, b:)",
+        "after": "if tag==1: return la_lengths_max(a:, b:)",
+        "failed": 6
+      },
+      "comparison max": {
+        "before": "if tag==2: return la_lengths_max(a:, b:)",
+        "after": "if tag==2: return la_lengths_min(a:, b:)",
+        "failed": 10
+      },
+      "clamp": {
+        "before": "let upper=la_calc_combine(tag: 1,",
+        "after": "let upper=la_calc_combine(tag: 2,",
+        "failed": 3
+      },
+      "sum": {
+        "before": "if tag==4: return a+b",
+        "after": "if tag==4: return a-b",
+        "failed": 5
+      },
+      "difference": {
+        "before": "if tag==5: return a-b",
+        "after": "if tag==5: return a+b",
+        "failed": 2
+      },
+      "product": {
+        "before": "if tag==6: return a*b",
+        "after": "if tag==6: return a+b",
+        "failed": 2
+      },
+      "quotient": {
+        "before": "return a/b\n",
+        "after": "return a*b\n",
+        "failed": 4
+      },
+      "length keyword error": {
+        "before": "diagnostic: LU_NEEDS_INTRINSIC, present: false",
+        "after": "diagnostic: LU_NAN_INPUT, present: false",
+        "failed": 1
+      }
+    }
+  },
+  "trim": {
+    "stock_with_one_extra": {
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0
+    },
+    "resolutions": 914,
+    "sha256": "8d0d07cd27edb6af81d543dc20e3feac0161f38e6b220a6060bcb8e9cdc453cf",
+    "visits": 5215,
+    "edges": 5870,
+    "status": {
+      "2": 75,
+      "0": 553,
+      "4": 172,
+      "3": 111,
+      "5": 3
+    },
+    "native64": {
+      "approved": 782,
+      "total": 990
+    },
+    "wasm32": {
+      "approved": 782,
+      "total": 990
+    },
+    "release": {
+      "lean_approved": 782,
+      "lean_total": 990,
+      "wasm_bytes": 78824,
+      "checks_emitted": 206,
+      "midwalk_retries": 230
+    },
+    "forced": {
+      "lean_approved": 782,
+      "lean_total": 990,
+      "wasm_bytes": 79404,
+      "checks_emitted": 382,
+      "midwalk_retries": 230
+    },
+    "tests": {
+      "passed": 103,
+      "failed": 0,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ]
+    },
+    "mutations": {
+      "container": {
+        "before": " or text or leaf:",
+        "after": " or leaf:",
+        "failed": 1
+      },
+      "container leaf": {
+        "before": " or text or leaf:",
+        "after": " or text:",
+        "failed": 1
+      },
+      "child leaf": {
+        "before": " or leaf or s.mode",
+        "after": " or s.mode",
+        "failed": 2
+      },
+      "column count": {
+        "before": "count: has_count,width: has_width,replaced:) or text",
+        "after": "count: false,width: has_width,replaced:) or text",
+        "failed": 1
+      },
+      "column width": {
+        "before": "count: has_count,width: has_width,replaced:) or text",
+        "after": "count: has_count,width: false,replaced:) or text",
+        "failed": 1
+      },
+      "flow root": {
+        "before": " and display!=LA_DISPLAY_FLOW_ROOT and display!=LA_DISPLAY_INLINE_BLOCK",
+        "after": " and display!=LA_DISPLAY_INLINE_BLOCK",
+        "failed": 3
+      },
+      "clear": {
+        "before": "clear!=LA_CLEAR_SIDE_NONE or ",
+        "after": "",
+        "failed": 1
+      },
+      "sticky": {
+        "before": "position==LA_POSITION_STICKY or ",
+        "after": "",
+        "failed": 10
+      },
+      "hidden": {
+        "before": "display==LA_DISPLAY_NONE or ",
+        "after": "",
+        "failed": 11
+      },
+      "positioned": {
+        "before": "lb_positioned(position) or ",
+        "after": "",
+        "failed": 3
+      },
+      "float": {
+        "before": " or float_side!=LA_FLOAT_SIDE_NONE:",
+        "after": ":",
+        "failed": 11
+      },
+      "ratio": {
+        "before": "if text or s.has_ratio:",
+        "after": "if text:",
+        "failed": 2
+      },
+      "minimum": {
+        "before": " and not lb_zero_px(s.minimum.second):",
+        "after": ":",
+        "failed": 1
+      },
+      "maximum": {
+        "before": "if s.maximum.second.tag!=LA_LENGTH_VALUE_AUTO:",
+        "after": "if s.maximum.second.tag==LA_LENGTH_VALUE_AUTO:",
+        "failed": 25
+      },
+      "padding": {
+        "before": "return lb_trim_px(lb_length_side(s: s.padding,i: as_u32(indices.block_start))) and ",
+        "after": "return ",
+        "failed": 2
+      },
+      "pixel domain": {
+        "before": "v.word<0x7f800000",
+        "after": "v.word<0x7f800001",
+        "failed": 1
+      },
+      "invalid length": {
+        "before": "status: LB_TRIM_INVALID",
+        "after": "status: LB_TRIM_LAYOUT",
+        "failed": 1
+      },
+      "skip mode": {
+        "before": " or s.mode!=state[2]:",
+        "after": ":",
+        "failed": 1
+      },
+      "separate": {
+        "before": "if lb_separate(display:",
+        "after": "if false and lb_separate(display:",
+        "failed": 13
+      },
+      "direction": {
+        "before": "state[8]=count-1-cursor",
+        "after": "state[8]=cursor",
+        "failed": 11
+      },
+      "near edge": {
+        "before": "let near=state[10]",
+        "after": "let near=state[11]",
+        "failed": 23
+      },
+      "far edge": {
+        "before": "let side=state[11]",
+        "after": "let side=state[10]",
+        "failed": 17
+      },
+      "cut": {
+        "before": "state[5]=limit",
+        "after": "state[5]=state[5]",
+        "failed": 3
+      },
+      "collapse": {
+        "before": "if state[p+4]==0:",
+        "after": "if state[p+4]!=0:",
+        "failed": 21
+      },
+      "second end": {
+        "before": "or state[1]!=2:",
+        "after": "or state[1]==2:",
+        "failed": 18
+      },
+      "generation": {
+        "before": "buf[p+1]=edge.generation",
+        "after": "buf[p+1]=edge.generation+1",
+        "failed": 23
+      },
+      "refusal": {
+        "before": "if status==LB_TRIM_PUBLISH:",
+        "after": "if status!=LB_TRIM_CHILD:",
+        "failed": 18
+      },
+      "stale child": {
+        "before": "or row.read_u32_le(8)!=state[8]:",
+        "after": ":",
+        "failed": 1
+      },
+      "short loan": {
+        "before": "if need<32: return 32",
+        "after": "if need<32: return 33",
+        "failed": 1
+      }
+    }
+  },
+  "values": {
+    "distinct": 67309,
+    "sha256": "6e8257f3605f1575bccc046ac77aa7bbbee3ae1fdda6a09c55670991e4394196",
+    "diagnostics": {
+      "0": 66953,
+      "1": 356
+    },
+    "by_tag": {
+      "1": 79,
+      "2": 578,
+      "3": 2280,
+      "4": 19821,
+      "5": 19821,
+      "6": 707,
+      "7": 523,
+      "8": 206,
+      "9": 7675,
+      "10": 3888,
+      "11": 1720,
+      "12": 3726,
+      "13": 6285
+    },
+    "native64": {
+      "approved": 734,
+      "total": 983
+    },
+    "wasm32": {
+      "approved": 734,
+      "total": 983
+    },
+    "release": {
+      "lean_approved": 734,
+      "lean_total": 983,
+      "wasm_bytes": 80888,
+      "checks_emitted": 246
+    },
+    "forced": {
+      "lean_approved": 734,
+      "lean_total": 983,
+      "wasm_bytes": 79854,
+      "checks_emitted": 382
+    },
+    "tests": [
+      {
+        "passed": 319,
+        "failed": 0,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ]
+      },
+      {
+        "passed": 113,
+        "failed": 0,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ]
+      },
+      {
+        "passed": 113,
+        "failed": 0,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ]
+      },
+      {
+        "passed": 113,
+        "failed": 0,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ]
+      },
+      {
+        "passed": 61,
+        "failed": 0,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ]
+      }
+    ],
+    "mutations": {
+      "block bounds": {
+        "before": "first: m.min_block,second: m.max_block",
+        "after": "first: m.max_block,second: m.min_block",
+        "failed": 1
+      },
+      "column width": {
+        "before": "m.size_inline=width",
+        "after": "m.size_inline=0",
+        "failed": 2
+      },
+      "column definite": {
+        "before": "m.definite_inline=1\n\tm.max_inline",
+        "after": "m.definite_inline=0\n\tm.max_inline",
+        "failed": 2
+      },
+      "column cap": {
+        "before": "m.max_block=LU_MAX",
+        "after": "m.max_block=0",
+        "failed": 2
+      },
+      "clamp": {
+        "before": "lb_min(a: n,b: upper)",
+        "after": "lb_max(a: n,b: upper)",
+        "failed": 7
+      },
+      "clamp axis": {
+        "before": "axis==0: return lb_clamp_size",
+        "after": "axis!=0: return lb_clamp_size",
+        "failed": 4
+      },
+      "used natural": {
+        "before": "if has==0: return natural",
+        "after": "if has==0: return size",
+        "failed": 4
+      },
+      "grow": {
+        "before": "if grows!=0: return lb_max",
+        "after": "if grows==0: return lb_max",
+        "failed": 2
+      },
+      "inner bound": {
+        "before": "lu_sub(a: m.size_inline,b: m.edges_inline)",
+        "after": "lu_add(a: m.size_inline,b: m.edges_inline)",
+        "failed": 1
+      },
+      "missing inner": {
+        "before": "m.has_size_block==0: return lb_absent()",
+        "after": "m.has_size_block==0: return lb_some(0)",
+        "failed": 1
+      },
+      "collapse": {
+        "before": "m.edges_block==m.start_y and",
+        "after": "m.edges_block!=m.start_y and",
+        "failed": 2
+      },
+      "empty": {
+        "before": "m.edges_block==0 and lb_metrics_used",
+        "after": "m.edges_block!=0 and lb_metrics_used",
+        "failed": 1
+      },
+      "fixed max": {
+        "before": "if m.has_size_inline==0: high=",
+        "after": "if m.has_size_inline!=0: high=",
+        "failed": 4
+      },
+      "contribution min": {
+        "before": "LA_SIZE_KEYWORD_MIN_CONTENT: high=low",
+        "after": "LA_SIZE_KEYWORD_MIN_CONTENT: low=high",
+        "failed": 2
+      },
+      "contribution max": {
+        "before": "LA_SIZE_KEYWORD_MAX_CONTENT: low=high",
+        "after": "LA_SIZE_KEYWORD_MAX_CONTENT: high=low",
+        "failed": 2
+      },
+      "minimum bound": {
+        "before": "if lower.present: low=",
+        "after": "if not lower.present: low=",
+        "failed": 6
+      },
+      "maximum bound": {
+        "before": "if upper.present: high=",
+        "after": "if not upper.present: high=",
+        "failed": 6
+      },
+      "preferred": {
+        "before": "if preferred.present: base=preferred.raw",
+        "after": "if preferred.present: base=0",
+        "failed": 4
+      },
+      "natural error": {
+        "before": "width: 0,definite: false,diagnostic: r.diagnostic",
+        "after": "width: 0,definite: false,diagnostic: 0",
+        "failed": 2
+      },
+      "min offer": {
+        "before": "LA_AVAILABLE_MIN_CONTENT: base=intrinsic.min_content",
+        "after": "LA_AVAILABLE_MIN_CONTENT: base=intrinsic.max_content",
+        "failed": 3
+      },
+      "definiteness": {
+        "before": "preferred.present or offer.present or m.definite_inline!=0",
+        "after": "m.definite_inline!=0",
+        "failed": 4
+      },
+      "fit offer": {
+        "before": "lb_clamp_size(n: offer.raw,lower: sizes.min_content",
+        "after": "lb_clamp_size(n: 0,lower: sizes.min_content",
+        "failed": 2
+      },
+      "signed side": {
+        "before": "bottom: b.raw, left: l.raw",
+        "after": "bottom: 0, left: l.raw",
+        "failed": 2
+      },
+      "margin diagnostic": {
+        "before": "diagnostic: t.diagnostic, values: zero",
+        "after": "diagnostic: 0, values: zero",
+        "failed": 4
+      },
+      "top trim": {
+        "before": "if (trimmed&1)!=0: sides.top=0",
+        "after": "if (trimmed&1)==0: sides.top=0",
+        "failed": 3
+      },
+      "right trim": {
+        "before": "if (trimmed&2)!=0: sides.right=0",
+        "after": "if (trimmed&2)==0: sides.right=0",
+        "failed": 2
+      },
+      "bottom trim": {
+        "before": "if (trimmed&4)!=0: sides.bottom=0",
+        "after": "if (trimmed&4)==0: sides.bottom=0",
+        "failed": 2
+      },
+      "left trim": {
+        "before": "if (trimmed&8)!=0: sides.left=0",
+        "after": "if (trimmed&8)==0: sides.left=0",
+        "failed": 2
+      }
+    }
+  },
+  "vertical": {
+    "stock_with_extra": {
+      "passed": 193,
+      "failed": 0,
+      "ignored": 21
+    },
+    "cases": 1004,
+    "sha256": "125ac353d2897e4b5aa614b18e6dd9c9be1c293ba4aaeae2ea902e6b1dc1a380",
+    "operations": {
+      "1": 500,
+      "2": 504
+    },
+    "native64": {
+      "approved": 945,
+      "total": 1298
+    },
+    "wasm32": {
+      "approved": 945,
+      "total": 1298
+    },
+    "release": {
+      "lean_approved": 945,
+      "lean_total": 1298,
+      "wasm_bytes": 94863,
+      "checks_emitted": 351
+    },
+    "forced": {
+      "lean_approved": 945,
+      "lean_total": 1298,
+      "wasm_bytes": 95714,
+      "checks_emitted": 582
+    },
+    "tests": {
+      "passed": 18,
+      "failed": 0,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ]
+    },
+    "mutations": {
+      "horizontal skip": {
+        "before": "if mode==LA_WRITING_MODE_HORIZONTAL_TB: n=0",
+        "after": "if mode!=LA_WRITING_MODE_HORIZONTAL_TB: n=0",
+        "failed": 18
+      },
+      "direct static": {
+        "before": "rect_width: as_i32(data[p+2])",
+        "after": "rect_width: 0",
+        "failed": 18
+      },
+      "placed size": {
+        "before": "child_width: size.width",
+        "after": "child_width: 0",
+        "failed": 18
+      },
+      "child offset": {
+        "before": "offset: origin,size:",
+        "after": "offset: logical,size:",
+        "failed": 18
+      },
+      "forward order": {
+        "before": "p: p+18+12*j",
+        "after": "p: p+18+12*(count-1-j)",
+        "failed": 18
+      },
+      "containing block": {
+        "before": "has_containing_block: data[p+4]!=0",
+        "after": "has_containing_block: false",
+        "failed": 18
+      },
+      "fixed child": {
+        "before": "child_position: data[p+11]",
+        "after": "child_position: LA_POSITION_ABSOLUTE",
+        "failed": 18
+      },
+      "key": {
+        "before": "dst[q]=f.node.index",
+        "after": "dst[q]=f.node.index+1",
+        "failed": 18
+      },
+      "border": {
+        "before": "border: lb_v_sides(data:,p: p+9)",
+        "after": "border: lb_zero_sides()",
+        "failed": 18
+      },
+      "gutter": {
+        "before": "gutter: lb_v_sides(data:,p: p+13)",
+        "after": "gutter: lb_zero_sides()",
+        "failed": 18
+      },
+      "low edge": {
+        "before": "lb_min(a: r.x,b: left)",
+        "after": "lb_max(a: r.x,b: left)",
+        "failed": 9
+      },
+      "bottom": {
+        "before": "b: child.height",
+        "after": "b: 0",
+        "failed": 8
+      },
+      "area": {
+        "before": "else if la_has_scrollable_area(r):",
+        "after": "else if true:",
+        "failed": 1
+      },
+      "physical overflow": {
+        "before": "mode: data[p+8],overflow: axes",
+        "after": "mode: 0,overflow: axes",
+        "failed": 17
+      },
+      "flow": {
+        "before": "padding: style.border",
+        "after": "padding: lb_zero_sides()",
+        "failed": 18
+      },
+      "positioned": {
+        "before": "if lb_positioned(data[p+11]):",
+        "after": "if false:",
+        "failed": 18
+      },
+      "reverse": {
+        "before": "la_writing_reversed_physical_axes(lb_v_writing(data:,p: 1))",
+        "after": "LaAxes(x: false,y: false)",
+        "failed": 18
+      },
+      "scrollport": {
+        "before": "p: 5,r: result.value.port",
+        "after": "p: 5,r: result.value.overflow",
+        "failed": 18
+      },
+      "final union": {
+        "before": "bounds=la_scroll_geometry_border_overflow",
+        "after": "let discarded=la_scroll_geometry_border_overflow",
+        "failed": 18
+      },
+      "publish": {
+        "before": "dst[4]=1",
+        "after": "dst[4]=0",
+        "failed": 18
+      }
+    }
+  },
+  "frame": {
+    "distinct": 15113,
+    "sha256": "2460b77ad1f06734bc4df09aa3d0608bf179e3e30cd7dda8d630fd28ff619bee",
+    "diagnostics": {
+      "0": 14567,
+      "1": 546
+    },
+    "by_tag": {
+      "0": 1548,
+      "1": 1186,
+      "2": 1436,
+      "3": 937,
+      "4": 10006
+    },
+    "native64": {
+      "approved": 1188,
+      "total": 1672
+    },
+    "wasm32": {
+      "approved": 1188,
+      "total": 1672
+    },
+    "release": {
+      "lean_approved": 1188,
+      "lean_total": 1672,
+      "wasm_bytes": 114466,
+      "checks_emitted": 481
+    },
+    "forced": {
+      "lean_approved": 1188,
+      "lean_total": 1672,
+      "wasm_bytes": 113802,
+      "checks_emitted": 788
+    },
+    "publication": {
+      "passed": 1,
+      "failed": 0,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ]
+    },
+    "tests": [
+      {
+        "passed": 124,
+        "failed": 0,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ]
+      },
+      {
+        "passed": 162,
+        "failed": 0,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ]
+      },
+      {
+        "passed": 162,
+        "failed": 0,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ]
+      },
+      {
+        "passed": 6,
+        "failed": 0,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ]
+      }
+    ],
+    "mutations": {
+      "clear left": {
+        "before": "clear_left and run.left>0",
+        "after": "clear_left and run.left<0",
+        "failed": 23
+      },
+      "clear right": {
+        "before": "clear_right and run.right>0",
+        "after": "clear_right and run.right<0",
+        "failed": 21
+      },
+      "reset peak": {
+        "before": "clear_left and clear_right: peak=0",
+        "after": "clear_left or clear_right: peak=0",
+        "failed": 12
+      },
+      "clear peak": {
+        "before": "lb_max(a: run.peak,b: sum)",
+        "after": "run.peak",
+        "failed": 5
+      },
+      "float side": {
+        "before": "if lb_left(side:,direction:):",
+        "after": "if not lb_left(side:,direction:):",
+        "failed": 14
+      },
+      "float min": {
+        "before": "a: run.sizes.min_content,b: low),max_content: lb_max(a: cleared",
+        "after": "a: run.sizes.min_content,b: 0),max_content: lb_max(a: cleared",
+        "failed": 14
+      },
+      "float max": {
+        "before": "a: cleared.sizes.max_content,b: sum",
+        "after": "a: cleared.sizes.max_content,b: 0",
+        "failed": 14
+      },
+      "float peak": {
+        "before": "a: cleared.peak,b: sum",
+        "after": "a: cleared.peak,b: 0",
+        "failed": 14
+      },
+      "child float": {
+        "before": "if side!=LA_FLOAT_SIDE_NONE: return lb_record",
+        "after": "if side==LA_FLOAT_SIDE_NONE: return lb_record",
+        "failed": 8
+      },
+      "separate": {
+        "before": "if separate:",
+        "after": "if not separate:",
+        "failed": 5
+      },
+      "reset run": {
+        "before": "left: 0,right: 0,peak: 0",
+        "after": "left: run.left,right: 0,peak: 0",
+        "failed": 5
+      },
+      "child min": {
+        "before": "a: run.sizes.min_content,b: low),max_content: lb_max(a: previous",
+        "after": "a: run.sizes.min_content,b: 0),max_content: lb_max(a: previous",
+        "failed": 5
+      },
+      "margins": {
+        "before": "b: pair.inline_high",
+        "after": "b: 0",
+        "failed": 22
+      },
+      "basis": {
+        "before": "let basis=lb_metrics_inner(m:,axis: 0)",
+        "after": "let basis=lb_absent()",
+        "failed": 22
+      },
+      "replaced": {
+        "before": "if replaced or orthogonal",
+        "after": "if orthogonal",
+        "failed": 17
+      },
+      "orthogonal": {
+        "before": "if replaced or orthogonal",
+        "after": "if replaced",
+        "failed": 15
+      },
+      "intrinsic": {
+        "before": "or lb_intrinsic_keyword(child):",
+        "after": ":",
+        "failed": 17
+      },
+      "margin error": {
+        "before": "if resolved.diagnostic!=0:",
+        "after": "if resolved.diagnostic==0:",
+        "failed": 22
+      },
+      "size error": {
+        "before": "diagnostic: r.diagnostic)",
+        "after": "diagnostic: 0)",
+        "failed": 16
+      },
+      "kind": {
+        "before": "kind!=LA_CACHE_KIND_MEASURE",
+        "after": "kind==LA_CACHE_KIND_MEASURE",
+        "failed": 2
+      },
+      "formatting context": {
+        "before": "not sp.new_formatting_context or ",
+        "after": "",
+        "failed": 2
+      },
+      "fragmentainer": {
+        "before": " or sp.has_fragmentainer or sp.incoming_break",
+        "after": " or sp.incoming_break",
+        "failed": 2
+      },
+      "break": {
+        "before": " or sp.incoming_break.present",
+        "after": "",
+        "failed": 3
+      },
+      "horizontal": {
+        "before": " or sp.writing.mode!=LA_WRITING_MODE_HORIZONTAL_TB",
+        "after": "",
+        "failed": 3
+      },
+      "display": {
+        "before": "display!=LA_DISPLAY_BLOCK or ",
+        "after": "",
+        "failed": 2
+      },
+      "ratio": {
+        "before": " or s.has_ratio or columns",
+        "after": " or columns",
+        "failed": 1
+      },
+      "columns": {
+        "before": " or s.has_ratio or columns",
+        "after": " or s.has_ratio",
+        "failed": 2
+      },
+      "scroll": {
+        "before": " or lb_scrollable(s.overflow.second)",
+        "after": "",
+        "failed": 1
+      },
+      "keyword": {
+        "before": " or lb_intrinsic_keyword(s):",
+        "after": ":",
+        "failed": 1
+      },
+      "children": {
+        "before": " or children or text:",
+        "after": " or text:",
+        "failed": 2
+      },
+      "text": {
+        "before": " or children or text:",
+        "after": " or children:",
+        "failed": 2
+      },
+      "charge": {
+        "before": "edit budget:,units: 1",
+        "after": "edit budget:,units: 2",
+        "failed": 4
+      },
+      "length failure": {
+        "before": "lb_empty_decline(result.diagnostic)",
+        "after": "lb_empty_decline(0)",
+        "failed": 2
+      },
+      "proof": {
+        "before": "and m.definite_block!=0: proof",
+        "after": "and m.definite_block==0: proof",
+        "failed": 4
+      },
+      "offset": {
+        "before": "offset=sp.bfc_offset.y",
+        "after": "offset=0",
+        "failed": 2
+      },
+      "strut": {
+        "before": "var offset=lb_sum(sp.margin_strut)",
+        "after": "var offset: i32=0",
+        "failed": 2
+      },
+      "publication": {
+        "before": "f.padding=answer.padding",
+        "after": "f.padding=answer.border",
+        "failed": 1
+      },
+      "failure publication": {
+        "before": "or answer.diagnostic!=0 or slots.len",
+        "after": "or slots.len",
+        "failed": 1
+      }
     }
   }
 }

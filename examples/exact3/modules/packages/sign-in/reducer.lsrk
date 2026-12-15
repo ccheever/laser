@@ -1,0 +1,30 @@
+@export_abi
+pub fn si_initial(edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	return si_put(edit dst:, at: 0, v: b"{\"session\":{},\"durable\":{\"appleState\":\"authorized\"}}")
+
+// Tags 1, 2 and 3 carry a call, stimulus and tick. Other inputs are inert.
+// Durable state is passed through unchanged. Results are [session,effects].
+@export_abi
+pub fn si_step(tag: u32, name: Slice[u8], id, now: u64, target, session, durable, payload: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if base_validate(name)!=as_u64(name.len): return 4294967294
+	if not si_valid(session) or not si_valid(durable): return 4294967294
+	if not si_valid(payload) or base_validate(target)!=as_u64(target.len): return 4294967294
+	var n=si_put(edit dst:, at: 0, v: b"[")
+	n=si_put(edit dst:, at: n, v: session)
+	n=si_put(edit dst:, at: n, v: b",[")
+	if tag==1:
+		if base_compare(a: name, b: b"signInWithApple")==0:
+			n=si_reply(edit dst:, at: n, id:, err: false)
+			n=si_put(edit dst:, at: n, v: b"{\"identityToken\":\"double-apple-jwt\",\"provider\":\"apple\",\"userId\":\"apple-user-001\"}")
+			return si_done(edit dst:, at: n)
+		if base_compare(a: name, b: b"getAppleCredentialState")==0:
+			n=si_reply(edit dst:, at: n, id:, err: false)
+			n=si_copy(edit dst:, at: n, s: durable, pos: si_field(s: durable, start: 0, key: b"appleState"))
+			return si_done(edit dst:, at: n)
+		if base_compare(a: name, b: b"signInWithGoogle")==0:
+			n=si_reply(edit dst:, at: n, id:, err: false)
+			n=si_put(edit dst:, at: n, v: b"{\"identityToken\":\"double-google-jwt\",\"provider\":\"google\",\"userId\":\"google-user-001\"}")
+			return si_done(edit dst:, at: n)
+	return si_put(edit dst:, at: n, v: b"]]")

@@ -123,8 +123,9 @@ pub fn request_rows(plan: &Plan, row: &FetchesRow, args: &[V]) -> (Vec<u8>, Vec<
     (types, values)
 }
 pub fn projection(plan: &Plan, row: &FetchesRow, ty: exact_plan::TypesId) -> Vec<u8> {
-    let mut b = vec![(plan.str(row.body) == "graphql") as u8];
+    let mut b = Vec::new();
     le_word(&mut b, ty.0 as usize);
+    blob(&mut b, plan.str(row.body));
     blob(&mut b, plan.str(plan.sources[row.source.0 as usize].name));
     blob(&mut b, plan.str(row.pointer));
     blob(&mut b, "");
@@ -169,5 +170,37 @@ pub fn take_value(b: &mut &[u8]) -> V {
             }
         }
         _ => unreachable!(),
+    }
+}
+
+pub fn plan_value(b: &mut Vec<u8>, v: &V) {
+    match v {
+        V::Number(n) => {
+            le_word(b, 0);
+            b.extend(n.to_le_bytes())
+        }
+        V::Bool(x) => {
+            le_word(b, 1);
+            le_word(b, *x as usize)
+        }
+        V::Unit => le_word(b, 4),
+        V::Option(o) => {
+            if let Some(x) = o {
+                plan_value(b, x)
+            }
+            le_word(b, 5);
+            le_word(b, o.is_some() as usize)
+        }
+        V::List(a) | V::Record(a) => {
+            for x in a {
+                plan_value(b, x)
+            }
+            le_word(b, if matches!(v, V::List(_)) { 6 } else { 7 });
+            le_word(b, a.len())
+        }
+        _ => {
+            le_word(b, 3);
+            blob(b, v.text())
+        }
     }
 }

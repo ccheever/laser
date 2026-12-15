@@ -121,7 +121,7 @@ fn cp_index_step(edit s: CpIndexState, edit saved: CpIndexState, edit nodes: Are
 		return 0
 	if op==25: return cp_index_spread(edit s:, edit nodes:, edit undo:, start: as_u32(msg[0]), end: as_u32(msg[1]), delta: f64_from_bits(msg[2]))
 	if op==26: return cp_index_resize(edit s:, edit nodes:, edit bytes:, estimate: f64_from_bits(msg[0]), gap: f64_from_bits(msg[1]), kept: ends)
-	if op==27: return cp_height_preview_total_height(edit s:, edit nodes:, positions: ends, heights: key, edit msg:)
+	if op==27: return cp_height_preview_total_height(edit s:, nodes:, positions: ends, heights: key, edit msg:)
 	if op==28 or op==29:
 		if base_validate(key)!=as_u64(key.len): return 8
 		s.entries+=1
@@ -149,6 +149,8 @@ fn cp_index_message(edit s: CpIndexState, edit saved: CpIndexState, edit nodes: 
 	facets no_gc, fuel
 	if msg.len!=10: return 8
 	s.entries=0
+	s.visits=0
 	let status=cp_index_step(edit s:, edit saved:, edit nodes:, edit bytes:, edit undo:, edit ranges:, op:, key:, ends:, edit msg:)
+	if op==13 or op==15 or op==16 or op==33: msg[8]=s.visits
 	msg[9]=s.entries
 	return status

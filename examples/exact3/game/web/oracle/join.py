@@ -4,7 +4,13 @@ def joined():
     sections=[]
     for path in Path('sources.order').read_text().split():
         src=Path(path).read_text()
-        if path.startswith('vendor/data/'):
+        if path=="vendor/gpu/schema.lsrk":
+            src=src[src.index('const gd_Command:'):src.index('const gd_Frame:')]
+        if path=="vendor/base/text.lsrk":
+            src=src[:src.index("// Case data")]+src[src.index("@export_abi\npub fn base_whitespace"):]
+        if path=='vendor/data/view.lsrk':
+            src=src[src.index('fn gd_escapes'):src.index('fn gd_escape_scalar')]
+        if path=='vendor/data/text.lsrk':
             src=src[:src.index('fn gd_digits')]+src[src.index('fn gd_copy'):src.index('@export_abi\npub fn gd_text')]
         if path.startswith('vendor/core/wire'):
             src=src[:src.index('record GcEventsReader')]

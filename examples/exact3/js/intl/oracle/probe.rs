@@ -314,6 +314,162 @@ fn main() {
         "digits {:?}",
         bad.validate_number_options("en", &NumberOptions::default())
     );
+    let empty = BlobBuilder::new().finish().unwrap();
+    println!("empty {:?}", IntlCatalogue::from_postcard(&empty).err());
+    for (category, prefix) in [
+        (
+            3,
+            b"\x02, \x02\x02, \x06, and \x06\x00\x01\x05 and \x05\x00".as_slice(),
+        ),
+        (2, b"\x00\x01\x1e\x02\x00\x0d\x00\xc1\x00\x00\x00\x00\x01"),
+    ] {
+        let mut broken = raw.clone();
+        let p = broken
+            .windows(prefix.len())
+            .position(|v| v == prefix)
+            .unwrap();
+        broken[p] = 255;
+        let mut bad = IntlCatalogue::from_postcard(&broken).unwrap();
+        let result = if category == 3 {
+            bad.validate_list_options("en", ListKind::Conjunction, ListWidth::Long)
+        } else {
+            bad.validate_plural_options("en", PluralKind::Cardinal)
+        };
+        assert!(result.is_err());
+        println!(
+            "corrupt {category} {result:?} {:?} {}",
+            bad.cache_len(),
+            bad.formatter_builds()
+        );
+    }
+
+    for (category, prefix, offset) in [
+        (
+            "percent",
+            b"\x03\x03\x02\x25\x02\x01\x25\x01\x7e\x01\x2d\x01\x2b".as_slice(),
+            0,
+        ),
+        (
+            "compact",
+            b"\x18\x04\x00\x04\x00\x08\x00\x0c\x00\x03\x00\x01\x4b\x06\x00\x01\x4d\x09\x00\x01"
+                .as_slice(),
+            0,
+        ),
+        (
+            "currency",
+            b"\x18\x04\x00\x02\x00\x06\x00\x0a\x00\x03\x02\x03\x06\xc2\xa0\x05\x04\x28\x29\x05"
+                .as_slice(),
+            0,
+        ),
+        (
+            "day",
+            b"\x01\x1c\x03\x00\x09\x00\x0e\x00\x79\x65\x73\x74\x65\x72\x64\x61\x79\x74\x6f\x64"
+                .as_slice(),
+            1,
+        ),
+        (
+            "date",
+            b"\x83\xb0\x7d\x9c\x01\x07\x00\x13\x00\x26\x00\x36\x00\x46\x00\x5f\x00\x78\x00\x00"
+                .as_slice(),
+            3,
+        ),
+        (
+            "time",
+            b"\x90\xe9\x36\x36\x03\x00\x0a\x00\x1a\x00\x01\x80\x71\x01\x00\x20\x2f\x80\x60\x01"
+                .as_slice(),
+            3,
+        ),
+        (
+            "symbols",
+            b"\x0e\x01\x01\x02\x02\x03\x04\x2d\x2b\x2e\x2c\x6c\x61\x74\x6e\x03\x03\x01".as_slice(),
+            0,
+        ),
+        (
+            "compact-row",
+            b"\x18\x04\x00\x04\x00\x08\x00\x0c\x00\x03\x00\x01\x4b\x06\x00\x01\x4d\x09\x00\x01"
+                .as_slice(),
+            3,
+        ),
+        (
+            "percent-text",
+            b"\x03\x03\x02\x25\x02\x01\x25\x01\x7e\x01\x2d\x01\x2b".as_slice(),
+            2,
+        ),
+    ] {
+        let mut broken = raw.clone();
+        let at = broken
+            .windows(prefix.len())
+            .position(|v| v == prefix)
+            .unwrap();
+        broken[at + offset] = 255;
+        let mut bad = IntlCatalogue::from_postcard(&broken).unwrap();
+        let result = match category {
+            "percent" | "percent-text" => bad.validate_number_options(
+                "en",
+                &NumberOptions {
+                    style: NumberStyle::Percent,
+                    ..Default::default()
+                },
+            ),
+            "compact" | "compact-row" => bad.validate_number_options(
+                "en",
+                &NumberOptions {
+                    notation: NumberNotation::CompactShort,
+                    ..Default::default()
+                },
+            ),
+            "currency" => bad.validate_number_options(
+                "en",
+                &NumberOptions {
+                    style: NumberStyle::Currency {
+                        code: "USD".into(),
+                        display: CurrencyDisplay::Symbol,
+                    },
+                    ..Default::default()
+                },
+            ),
+            "day" => bad
+                .format_relative_time(
+                    "en",
+                    RelativeUnit::Day,
+                    RelativeWidth::Long,
+                    RelativeNumeric::Auto,
+                    2.,
+                )
+                .map(|_| ()),
+            "date" => bad.validate_datetime_options("en", &DateTimeOptions::default()),
+            "time" => bad.validate_datetime_options(
+                "en",
+                &DateTimeOptions {
+                    time_style: Some(StyleLength::Short),
+                    ..Default::default()
+                },
+            ),
+            _ => bad.validate_number_options("en", &NumberOptions::default()),
+        };
+        assert!(result.is_err());
+        println!(
+            "corrupt {category} {result:?} {:?} {}",
+            bad.cache_len(),
+            bad.formatter_builds()
+        );
+    }
+    // Fill the FIFO past the adapter's initial pool, then revisit both
+    // ends and force compaction without promoting hits.
+    let mut large = IntlCatalogue::from_postcard(&raw).unwrap();
+    for i in (0..67).chain([66, 3, 4, 1, 3, 1]) {
+        let mut tag = format!("en-{i:03}");
+        for k in 0..360 {
+            tag.push_str(&format!("-aaaa{k:03}"));
+        }
+        let result = large.validate_number_options(&tag, &NumberOptions::default());
+        println!(
+            "key {i} {} {result:?} {:?} {}",
+            tag.len(),
+            large.cache_len(),
+            large.formatter_builds()
+        );
+    }
     for start in (0..0x110000).step_by(1024) {
         let s: String = (start..start + 1024).filter_map(char::from_u32).collect();
         println!(

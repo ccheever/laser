@@ -1,9 +1,7 @@
 set -eu
-source "$LANE_ROOT/lane-env.sh"
-export TMPDIR="$LANE_ROOT/scratch" CARGO_HOME="$LANE_ROOT/scratch/cargo-home"
 name=$1
 export K_ABI="$TMPDIR/$name"
-driver="$LANE_ROOT/laser/examples/exact3/engine/wire/oracle"
+driver="$EXACT3_DIR/engine/wire/oracle"
 src=$PWD
 cd "$K_ABI"
 clang -O3 -ffp-contract=off -std=c11 -c "$name.c" -o "$name.o"
@@ -12,10 +10,7 @@ if [ "$name" = op ]; then
   # The dependent audits every tracked path and workspace member.
   # Reconstruct the pin's Git inventory in an isolated copy of the archive.
   if [ ! -e inventory/.git/index ]; then
-    mkdir -p inventory
-    cp -cR "$LANE_ROOT/rust/." inventory/
-    git -C inventory init -q
-    git -C inventory add -f -- .
+    python3 "$driver/inventory.py" inventory
   fi
   cd inventory
 else
@@ -28,7 +23,7 @@ case "$name" in
     pkg=engine/stdlib
     cp "$src/oracle/adapter/lib.rs" "$pkg/src/"
     for folder in kernel apps contract/corpus contract/reference; do
-      if [ ! -e "$folder" ]; then ln -s "$LANE_ROOT/rust/$folder" "$folder"; fi
+      if [ ! -e "$folder" ]; then ln -s "$RUST_TREE/$folder" "$folder"; fi
     done
     set -- exact-stdlib contract-types;;
   wire)
@@ -42,7 +37,7 @@ case "$name" in
   style)
     pkg=engine/style/api
     for folder in kernel/tables kernel/style; do
-      if [ ! -e "$folder" ]; then ln -s "$LANE_ROOT/rust/$folder" "$folder"; fi
+      if [ ! -e "$folder" ]; then ln -s "$RUST_TREE/$folder" "$folder"; fi
     done
     python3 "$src/oracle/adapter/install.py"
     set -- exact-style-api exact-session-host;;

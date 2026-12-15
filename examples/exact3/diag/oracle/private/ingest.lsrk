@@ -1,0 +1,46 @@
+fn dg_compile_case(op: u32, table, s: Slice[u8], status: u64, want: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var t: FixedArray[u64,1024]=fixed_new()
+	var b: FixedArray[u8,1024]=fixed_new()
+	var raw: FixedArray[u8,512]=fixed_new()
+	var events: FixedArray[u32,1024]=fixed_new()
+	var dst: FixedArray[u8,1024]=fixed_new()
+	let n=dg_compile(op:, table:, s:, edit t: t.as_mut_slice(), edit b: b.as_mut_slice(), edit events: events.as_mut_slice(), edit raw: raw.as_mut_slice(), edit dst: dst.as_mut_slice())
+	if status!=0: return n==status
+	return n==as_u64(want.len) and dg_at(s: dst.as_slice(), i: 0, v: want)
+
+pub fn test_dg_compile_table() -> bool:
+	facets no_gc, fuel
+	let table=b"budget.ids=1\n[[diagnostic]]\nid='a.b-c1'\nclass='finding'\nseverity='warning'\nlayer='x'\ntitle='A'\nrule=' y '"
+	let id=b"\x06\x00\x00\x00a.b-c1"
+	if not dg_compile_case(op: 22, table:, s: id, status: 0, want: b""): return false
+	if not dg_compile_case(op: 24, table:, s: b"", status: 0, want: b"\x06\x00\x00\x00a.b-c1\x02\x0c\x00\x00\x00a.b-c1/input\x01\x12\x00\x00\x00a.b-c1/record.json\x02\x0f\x00\x00\x00a.b-c1/repaired"): return false
+	if not dg_compile_case(op: 26, table:, s: b"", status: 0, want: b"pub const A_B_C1:Id=Id{name:\"a.b-c1\",class:Class::Finding,severity:Severity::Warning,title:\"A\"};\npub const ALL:&[Id]=&[A_B_C1,];"): return false
+	let archive=b"\x06\x00\x00\x00a.b-c1\x0a\x00\x00\x00\x01\x00\x00\x00x\x01\x00\x00\x00y\x00\x00\x00\x00\x00\x00\x00\x00"
+	let catalog=b"pub const ID_BUDGET:usize=1;\npub static ENTRIES:&[Entry]=&[\nEntry{id:crate::ids::A_B_C1,layer:\"x\",rule:\"y\",input:&[FixtureFile{path:\"x\",bytes:include_bytes!(concat!(env!(\"CARGO_MANIFEST_DIR\"),\"/fixtures/\",\"a.b-c1\",\"/input/\",\"x\"))},],record:include_str!(concat!(env!(\"CARGO_MANIFEST_DIR\"),\"/fixtures/\",\"a.b-c1\",\"/record.json\")),repaired:&[]},\n];"
+	if not dg_compile_case(op: 27, table:, s: archive, status: 0, want: catalog): return false
+	if not dg_compile_case(op: 27, table:, s: id, status: 4294967296, want: b""): return false
+	if not dg_compile_case(op: 24, table: b"foo=1", s: b"", status: 4294967296, want: b""): return false
+	if not dg_compile_case(op: 24, table: b"budget.ids=true\ndiagnostic=[]", s: b"", status: 4294967296, want: b""): return false
+	if not dg_compile_case(op: 24, table: b"x=\n", s: b"", status: 8589934594, want: b""): return false
+	return dg_compile_case(op: 29, table:, s: b"", status: 4294967296, want: b"")
+
+pub fn test_dg_build_storage() -> bool:
+	facets no_gc, fuel
+	var t: FixedArray[u64,256]=fixed_new()
+	var tiny: FixedArray[u64,16]=fixed_new()
+	var b: FixedArray[u8,64]=fixed_new()
+	var events: FixedArray[u32,256]=fixed_new()
+	var raw: FixedArray[u8,64]=fixed_new()
+	var dst: FixedArray[u8,1]=fixed_new()
+	var short_: FixedArray[u8,1]=fixed_new()
+	let s=b"budget.ids=0\ndiagnostic=[]"
+	if not dg_table_ok(s): return false
+	if dg_compile(op: 26, table: s, s: b"", edit t: t.as_mut_slice(), edit b: b.as_mut_slice(), edit events: events.as_mut_slice(), edit raw: raw.as_mut_slice(), edit dst: dst.as_mut_slice())!=~as_u64(0): return false
+	if dg_compile(op: 26, table: s, s: b"", edit t: t.as_mut_slice(), edit b: b.as_mut_slice(), edit events: events.as_mut_slice(), edit raw: short_.as_mut_slice(), edit dst: dst.as_mut_slice())!=~as_u64(0): return false
+	var p=dg_state()
+	let full=dg_import(edit p:, edit t: tiny.as_mut_slice(), edit b: b.as_mut_slice(), s: b"", edit events: events.as_mut_slice(), edit raw: raw.as_mut_slice())
+	if full!=0 or p.err!=1: return false
+	p=dg_state()
+	let bad=dg_import(edit p:, edit t: t.as_mut_slice(), edit b: b.as_mut_slice(), s: b"x=true", edit events: events.as_mut_slice(), edit raw: raw.as_mut_slice())
+	return bad==0 and p.err==0

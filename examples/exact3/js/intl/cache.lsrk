@@ -18,6 +18,7 @@ pub fn intl_open(src: Slice[u8], index: Slice[u32], edit state: Slice[u64]) -> u
 	facets no_gc, fuel
 	if state.len<INTL_WORDS: return 3
 	let iana=intl_range(src:, index:, hash: 3297959133, locale: b"und", attr: b"")
+	if iana==0 and intl_find(src:, index:, hash: 3297959133)==INTL_NONE: return 4
 	let ids=src.tail(as_u32(iana)).take(as_u32(iana>>32))
 	if ids.len==0 or ids[0]!=8: return 1
 	var c=IntlCursor(at: 1, err: 0)
@@ -25,6 +26,7 @@ pub fn intl_open(src: Slice[u8], index: Slice[u32], edit state: Slice[u64]) -> u
 	let names=intl_span(src: ids, edit c:, text: false)
 	if c.err!=0 or (c.at-names)%8!=0: return 1
 	let casing=intl_range(src:, index:, hash: 4057191413, locale: b"und", attr: b"")
+	if casing==0 and intl_find(src:, index:, hash: 4057191413)==INTL_NONE: return 5
 	var table=IntlCase(high: 0, fast: 0, index: 0, index_end: 0, values: 0, values_end: 0, exceptions: 0, end: 0)
 	if not intl_case_table(data: src.tail(as_u32(casing)).take(as_u32(casing>>32)), validate: true, edit table:): return 2
 	state[5127]=casing
@@ -64,7 +66,8 @@ fn intl_num_data(src: Slice[u8], index: Slice[u32], locale, nu: Slice[u8], edit 
 	var sym=intl_range(src:, index:, hash: 826492292, locale:, attr: nu)
 	if sym==0 and nu.len!=0:
 		sym=intl_range(src:, index:, hash: 826492292, locale:, attr: b"")
-	if sym==0: return false
+	plan[0]=826492292
+	if not intl_checked(src:, span: sym, slot: 3): return false
 	let symbols=src.tail(as_u32(sym)).take(as_u32(sym>>32))
 	var c=IntlCursor(at: 0, err: 0)
 	let p=intl_span(src: symbols, edit c:, text: false)
@@ -75,6 +78,7 @@ fn intl_num_data(src: Slice[u8], index: Slice[u32], locale, nu: Slice[u8], edit 
 	if nu.len!=0: digits=intl_range(src:, index:, hash: 2571620857, locale:, attr: nu)
 	if digits==0:
 		digits=intl_range(src:, index:, hash: 2571620857, locale: b"und", attr: symbols.tail(begin).take(c.at-begin))
+	plan[0]=2571620857
 	if digits==0: return false
 	let data=src.tail(as_u32(digits)).take(as_u32(digits>>32))
 	c.at=0
@@ -83,6 +87,7 @@ fn intl_num_data(src: Slice[u8], index: Slice[u32], locale, nu: Slice[u8], edit 
 		if c.err!=0 or first>=c.at or as_u32(base_scalar(s: data, at: first)>>32)!=c.at:
 			plan[0]=as_u64(2571620857)
 			return false
+	plan[0]=0
 	plan[3]=sym
 	plan[4]=digits
 	return true
@@ -98,19 +103,37 @@ fn intl_build(src: Slice[u8], index: Slice[u32], locale, nu, code: Slice[u8], ca
 		if kind==2: hash=3113940182
 		let attr: Slice[u8]=b"WSN"
 		plan[2]=intl_range(src:, index:, hash:, locale:, attr: attr.tail(width).take(1))
-		return plan[2]!=0
+		if plan[2]==0:
+			plan[0]=as_u64(hash)
+			return false
+		// Decode both joiners before publication, even for an empty list.
+		let data=src.tail(as_u32(plan[2])).take(as_u32(plan[2]>>32))
+		var ends: FixedArray[u32, 1]=fixed_new()
+		var dst: FixedArray[u8, 1]=fixed_new()
+		if intl_list(data:, text: b"", ends: ends.as_slice().take(0), edit dst: dst.as_mut_slice())<0:
+			plan[0]=as_u64(hash)
+			return false
+		return true
 	if category==2 or category==4 or (category==0 and (opts&12)!=0):
 		var hash: u32=2122857371
 		if category==2 and opts==1: hash=780269635
 		plan[7]=intl_range(src:, index:, hash:, locale:, attr: b"")
-		if plan[7]==0: return false
+		if plan[7]==0:
+			plan[0]=as_u64(hash)
+			return false
+		// intl_category checks all five rule spans after the first match.
+		let rules=src.tail(as_u32(plan[7])).take(as_u32(plan[7]>>32))
+		if intl_category(data: rules, digits: b"0")==6:
+			plan[0]=as_u64(hash)
+			return false
 		if category==2: return opts<=1
 	if category==1: return intl_date_plan(src:, index:, locale:, nu:, opts:, edit plan:)
 	if not intl_num_data(src:, index:, locale:, nu:, edit plan:): return false
 	if category==4:
 		let hash=intl_relative_hash(opts%24)
 		plan[2]=intl_range(src:, index:, hash:, locale:, attr: b"")
-		return opts<48 and plan[2]!=0
+		plan[0]=as_u64(hash)
+		return opts<48 and intl_checked(src:, span: plan[2], slot: 2)
 	let style=opts&3
 	let notation=(opts>>2)&3
 	if notation>2 or style>2: return false
@@ -119,19 +142,31 @@ fn intl_build(src: Slice[u8], index: Slice[u32], locale, nu, code: Slice[u8], ca
 		if notation==2 and style!=2: hash=3789940648
 		plan[6]=intl_range(src:, index:, hash:, locale:, attr: nu)
 		if plan[6]==0 and nu.len!=0: plan[6]=intl_range(src:, index:, hash:, locale:, attr: b"")
-		if plan[6]==0: return false
+		if not intl_checked(src:, span: plan[6], slot: 6):
+			plan[0]=as_u64(hash)
+			return false
 	if style==1:
 		plan[5]=intl_range(src:, index:, hash: 4191043914, locale:, attr: b"")
-		if plan[5]==0: return false
+		if not intl_checked(src:, span: plan[5], slot: 5):
+			plan[0]=4191043914
+			return false
 	if style==2:
 		let display=(opts>>4)&3
 		if display>2: return false
 		plan[8]=intl_range(src:, index:, hash: 2582761715, locale:, attr: b"")
 		plan[9]=intl_range(src:, index:, hash: 4013492578, locale: b"und", attr: b"")
-		if plan[8]==0 or plan[9]==0: return false
+		if not intl_checked(src:, span: plan[8], slot: 8):
+			plan[0]=2582761715
+			return false
+		if not intl_checked(src:, span: plan[9], slot: 9):
+			plan[0]=4013492578
+			return false
 		if display==1: plan[10]=intl_range(src:, index:, hash: 3656025707, locale:, attr: code)
 		if display!=2 and plan[10]==0:
 			plan[10]=intl_range(src:, index:, hash: 3656025707, locale:, attr: code.take(3))
+		if plan[10]!=0 and not intl_checked(src:, span: plan[10], slot: 10):
+			plan[0]=3656025707
+			return false
 	return true
 
 fn intl_hit(state: Slice[u64], keys, key: Slice[u8], category: u32, flags: u64) -> u32:
@@ -224,6 +259,9 @@ pub fn intl_ensure(src: Slice[u8], index: Slice[u32], tag: Slice[u8], category, 
 	let hit=intl_hit(state:, keys:, key:, category:, flags:)
 	if hit!=0: return as_i64(hit)
 	if not intl_build(src:, index:, locale: key.take(base), nu: numbers, code: symbol.as_slice(), category:, opts: options, edit plan: plan.as_mut_slice()):
-		if plan[0]!=0: return -4294967296-as_i64(plan[0])
+		if plan[0]!=0:
+			let id=as_u32(plan[0])
+			if intl_find(src:, index:, hash: id)==INTL_NONE: return -8589934592-as_i64(id)
+			return -4294967296-as_i64(id)
 		return -3
 	return intl_publish(edit state:, edit keys:, key:, category:, plan: plan.as_slice())

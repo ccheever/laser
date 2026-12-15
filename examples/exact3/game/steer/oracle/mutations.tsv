@@ -29,4 +29,11 @@ index: cur+1	index: cur
 if n==0: return 352	if n==0: return 0
 word: previous,rounds: 1	word: previous,rounds: 2
 ticks: 600	ticks: 599
-dst[i+2]=87+d	dst[i+2]=86+d
+dst[i+2]=87+%d	dst[i+2]=86+d
+fault==2: effective=0	fault==2: effective=plane
+or fault==22: plan.lists	or fault==23: plan.lists
+stored==required	stored!=required
+return square>1.0e-12	return square>=1.0e-12
+token>=16 and token<26	token>16 and token<26
+start=ends[j-1]	start=0
+length>1.0e-6 and length>1.0e-12*scale	length>=1.0e-6 and length>1.0e-12*scale

@@ -1,0 +1,120 @@
+fn ce_windows_decode_case(src: Slice[u8], err: u32, want: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var rows: FixedArray[u64,256]=fixed_new()
+	let status=ce_nav_snapshot_decode(src:, edit words: rows.as_mut_slice())
+	if as_u32(status>>32)!=err: return false
+	if err!=0: return as_u32(status)==0
+	var dst: FixedArray[u8,1024]=fixed_new()
+	let n=ce_nav_snapshot_encode(words: rows.as_slice().take(as_u32(status)), text: src, edit dst: dst.as_mut_slice())
+	return n==as_u64(want.len) and dst.as_slice().eq_at(0,want)
+
+fn ce_windows_registry_case(edit rows: Slice[u64], edit pool: Slice[u8], edit header: Slice[u64], edit url: Slice[u8], edit ids: Slice[u32], edit closed: Slice[u8], op: u32, sid: u64, arg: Slice[u8], value: u32, count, scheme: u32, epoch: u64, path: Slice[u8], matched: bool, expected, mask: u64, calls: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let present=arg.len!=1 or arg[0]!=45
+	var slot: u32=0
+	if op==0:
+		let result=ce_exact_app_register_window(edit rows:, edit pool:, sid:, present:, target: arg)
+		if (result>>32)!=0: return false
+		slot=as_u32(result)
+	if op==1:
+		if ce_exact_app_update_window_target(edit rows:, edit pool:, sid:, present:, target: arg)!=0: return false
+	if op==2:
+		slot=ce_exact_app_unregister_window(edit rows:, edit pool:, sid:)
+	if op==3:
+		let i=ce_windows_find(rows:, sid:)
+		slot=as_u32(rows[3+3*i])
+	if slot!=0:
+		let id=ids[slot-1]
+		if id!=0:
+			header[4]=header[4]|(as_u64(1)<<(id-1))
+			closed[slot-1]=ce_window_waker_close()
+		if op!=3: ids[slot-1]=0
+		if op==0:
+			ids[slot-1]=value
+			closed[slot-1]=ce_window_waker_new()
+	if op==4: header[2]=as_u64(ce_exact_app_set_app_scheme(as_u8(value)))
+	if op==5:
+		if ce_exact_app_broadcast_fence(edit header:, edit url:, next: arg)!=0: return false
+	if op>=4:
+		var wakes: FixedArray[u32,16]=fixed_new()
+		let n=ce_windows_collect(rows:, closed:, origin: sid, edit wakes: wakes.as_mut_slice())
+		if n!=calls.len: return false
+		for i in 0..<n:
+			if ids[wakes[i]-1]!=as_u32(calls[i]): return false
+	if header[4]!=mask or ce_exact_app_window_count(rows)!=count: return false
+	if as_u32(ce_exact_app_app_scheme(as_u8(header[2])))!=scheme: return false
+	if ce_exact_app_auth_epoch(header[1])!=epoch or header[3]!=as_u64(path.len): return false
+	var copy: FixedArray[u8,32]=fixed_new()
+	if ce_exact_app_fence_snapshot(header:, url:, edit dst: copy.as_mut_slice())!=0: return false
+	if not copy.as_slice().eq_at(0,path): return false
+	var found: FixedArray[u64,1]=fixed_new()
+	found[0]=0
+	let ok=ce_exact_app_find_window_by_target(rows:, pool:, closed:, target: arg, edit found: found.as_mut_slice())
+	return ok==matched and found[0]==expected
+
+@export_abi
+fn test_ce_windows_refusals() -> bool:
+	facets no_gc, fuel
+	var rows: FixedArray[u64,4]=fixed_new()
+	rows[0]=0
+	var pool: FixedArray[u8,2]=fixed_new()
+	var header: FixedArray[u64,4]=fixed_new()
+	if not ce_exact_app_new(edit header: header.as_mut_slice(), edit url: pool.as_mut_slice(), plan: 9): return false
+	if ce_exact_app_plan(header.as_slice())!=9: return false
+	header[1]=18446744073709551615
+	if ce_exact_app_broadcast_fence(edit header: header.as_mut_slice(), edit url: pool.as_mut_slice(), next: b"abc")!=1: return false
+	if ce_exact_app_broadcast_fence(edit header: header.as_mut_slice(), edit url: pool.as_mut_slice(), next: b"\xff")!=2: return false
+	if header[3]!=1 or pool[0]!=47: return false
+	if ce_exact_app_broadcast_fence(edit header: header.as_mut_slice(), edit url: pool.as_mut_slice(), next: b"ab")!=0: return false
+	if header[1]!=18446744073709551615: return false
+	if ce_exact_app_update_window_target(edit rows: rows.as_mut_slice().take_mut(0), edit pool: pool.as_mut_slice(), sid: 2, present: true, target: b"ab")!=0: return false
+	if ce_exact_app_register_window(edit rows: rows.as_mut_slice(), edit pool: pool.as_mut_slice(), sid: 2, present: true, target: b"ab")!=1: return false
+	var found: FixedArray[u64,1]=fixed_new()
+	if ce_exact_app_find_window_by_target(rows: rows.as_slice(), pool: pool.as_slice(), closed: b"\x00", target: b"ab", edit found: found.as_mut_slice().take_mut(0)): return false
+	if not ce_exact_app_find_window_by_target(rows: rows.as_slice(), pool: pool.as_slice(), closed: b"\x00", target: b"ab", edit found: found.as_mut_slice()): return false
+	if found[0]!=2: return false
+	if ce_exact_app_register_window(edit rows: rows.as_mut_slice(), edit pool: pool.as_mut_slice(), sid: 2, present: true, target: b"bad")!=4294967296: return false
+	if ce_exact_app_register_window(edit rows: rows.as_mut_slice(), edit pool: pool.as_mut_slice(), sid: 3, present: false, target: b"")!=4294967296: return false
+	if ce_exact_app_update_window_target(edit rows: rows.as_mut_slice(), edit pool: pool.as_mut_slice(), sid: 2, present: true, target: b"\xff")!=2: return false
+	if rows[0]!=1 or rows[1]!=2 or not pool.as_slice().eq_at(0,b"ab"): return false
+	var short: FixedArray[u64,1]=fixed_new()
+	if ce_nav_snapshot_decode(src: b"EXNV123456789012345678901234567890123456", edit words: short.as_mut_slice())!=4294967296: return false
+	if ce_nav_snapshot_encode(words: rows.as_slice(), text: b"", edit dst: pool.as_mut_slice())!=4294967296: return false
+	return ce_exact_app_update_window_target(edit rows: rows.as_mut_slice(), edit pool: pool.as_mut_slice(), sid: 2, present: true, target: b"cd")==0 and pool.as_slice().eq_at(0,b"cd")
+
+@export_abi
+fn test_ce_windows_reserve() -> bool:
+	facets no_gc, fuel
+	var rows: FixedArray[u64,4]=fixed_new()
+	var sizes: FixedArray[u32,2]=fixed_new()
+	rows[0]=0
+	if not ce_windows_reserve(rows: rows.as_slice().take(0), pool_size: 0, incoming: 1, registering: true, sid: 7, edit sizes: sizes.as_mut_slice()): return false
+	if sizes[0]!=8 or sizes[1]!=2: return false
+	rows[0]=1
+	rows[1]=7
+	rows[2]=8589934593
+	rows[3]=1
+	if not ce_windows_reserve(rows: rows.as_slice(), pool_size: 2, incoming: 3, registering: false, sid: 7, edit sizes: sizes.as_mut_slice()): return false
+	if sizes[0]!=4 or sizes[1]!=6: return false
+	if not ce_windows_reserve(rows: rows.as_slice(), pool_size: 2, incoming: 2, registering: true, sid: 1, edit sizes: sizes.as_mut_slice()): return false
+	if sizes[0]!=14 or sizes[1]!=8: return false
+	return not ce_windows_reserve(rows: rows.as_slice(), pool_size: 2, incoming: 4294967295, registering: true, sid: 1, edit sizes: sizes.as_mut_slice())
+
+@export_abi
+fn test_ce_windows_exact_capacity() -> bool:
+	facets no_gc, fuel
+	if ce_windows_span(used: 4294967295, length: 0)!=1: return false
+	if ce_windows_span(used: 4294967294, length: 1)!=8589934591: return false
+	var header: FixedArray[u64,4]=fixed_new()
+	var url: FixedArray[u8,1]=fixed_new()
+	var copy: FixedArray[u8,1]=fixed_new()
+	if not ce_exact_app_new(edit header: header.as_mut_slice(), edit url: url.as_mut_slice(), plan: 1): return false
+	if ce_exact_app_fence_snapshot(header: header.as_slice(), url: url.as_slice(), edit dst: copy.as_mut_slice().take_mut(0))!=1: return false
+	if ce_exact_app_fence_snapshot(header: header.as_slice(), url: url.as_slice().take(0), edit dst: copy.as_mut_slice())!=1: return false
+	if ce_exact_app_fence_snapshot(header: header.as_slice(), url: url.as_slice(), edit dst: copy.as_mut_slice())!=0: return false
+	if copy[0]!=47: return false
+	var sizes: FixedArray[u32,2]=fixed_new()
+	var rows: FixedArray[u64,4]=fixed_new()
+	rows[0]=0
+	if not ce_windows_reserve(rows: rows.as_slice(), pool_size: 2, incoming: 2, registering: true, sid: 0, edit sizes: sizes.as_mut_slice()): return false
+	return sizes[0]==4 and sizes[1]==2

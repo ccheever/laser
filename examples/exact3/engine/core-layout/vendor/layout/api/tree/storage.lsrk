@@ -1,0 +1,527 @@
+// Private K storage for shared records. Offsets count scalar words.
+// Accessors require a reserved span in the same session.
+fn la_tree_bit(value: bool) -> u64:
+	if value: return 1
+	return 0
+
+const LA_TREE_AUTHORED_PERCENTAGE_WORDS: u32=3
+fn la_tree_write_authored_percentage(edit m: Slice[u64], at: u32, v: LaAuthoredPercentage) -> void:
+	m[at+0]=as_u64(v.coeff_lo)
+	m[at+1]=as_u64(v.coeff_hi)
+	m[at+2]=as_u64(as_u32(v.exponent))
+
+fn la_tree_read_authored_percentage(m: Slice[u64], at: u32) -> LaAuthoredPercentage:
+	return LaAuthoredPercentage(coeff_lo: as_u32(m[at+0]), coeff_hi: as_u32(m[at+1]), exponent: as_i32(as_u32(m[at+2])))
+
+fn la_tree_init_authored_percentage() -> LaAuthoredPercentage:
+	return LaAuthoredPercentage(coeff_lo: 0, coeff_hi: 0, exponent: 0)
+
+const LA_TREE_LENGTH_VALUE_WORDS: u32=5
+fn la_tree_write_length_value(edit m: Slice[u64], at: u32, v: LaLengthValue) -> void:
+	m[at+0]=as_u64(v.tag)
+	m[at+1]=as_u64(v.word)
+	let _=la_tree_write_authored_percentage(edit m:, at: at+2, v: v.percent)
+
+fn la_tree_read_length_value(m: Slice[u64], at: u32) -> LaLengthValue:
+	return LaLengthValue(tag: as_u32(m[at+0]), word: as_u32(m[at+1]), percent: la_tree_read_authored_percentage(m:, at: at+2))
+
+fn la_tree_init_length_value() -> LaLengthValue:
+	return LaLengthValue(tag: 0, word: 0, percent: la_tree_init_authored_percentage())
+
+fn la_tree_px(bits: u32) -> LaLengthValue:
+	return LaLengthValue(tag: 1, word: bits, percent: la_tree_init_authored_percentage())
+
+const LA_TREE_LENGTH_SIDES_WORDS: u32=20
+fn la_tree_write_length_sides(edit m: Slice[u64], at: u32, v: LaLengthSides) -> void:
+	let _=la_tree_write_length_value(edit m:, at: at+0, v: v.top)
+	let _=la_tree_write_length_value(edit m:, at: at+5, v: v.right)
+	let _=la_tree_write_length_value(edit m:, at: at+10, v: v.bottom)
+	let _=la_tree_write_length_value(edit m:, at: at+15, v: v.left)
+
+fn la_tree_read_length_sides(m: Slice[u64], at: u32) -> LaLengthSides:
+	return LaLengthSides(top: la_tree_read_length_value(m:, at: at+0), right: la_tree_read_length_value(m:, at: at+5), bottom: la_tree_read_length_value(m:, at: at+10), left: la_tree_read_length_value(m:, at: at+15))
+
+fn la_tree_init_length_sides() -> LaLengthSides:
+	return LaLengthSides(top: la_tree_init_length_value(), right: la_tree_init_length_value(), bottom: la_tree_init_length_value(), left: la_tree_init_length_value())
+
+fn la_tree_zero_sides() -> LaLengthSides:
+	let z=la_tree_px(0)
+	return LaLengthSides(top: z, right: z, bottom: z, left: z)
+
+const LA_TREE_LENGTH_PAIR_WORDS: u32=10
+fn la_tree_write_length_pair(edit m: Slice[u64], at: u32, v: LaLengthPair) -> void:
+	let _=la_tree_write_length_value(edit m:, at: at+0, v: v.first)
+	let _=la_tree_write_length_value(edit m:, at: at+5, v: v.second)
+
+fn la_tree_read_length_pair(m: Slice[u64], at: u32) -> LaLengthPair:
+	return LaLengthPair(first: la_tree_read_length_value(m:, at: at+0), second: la_tree_read_length_value(m:, at: at+5))
+
+fn la_tree_init_length_pair() -> LaLengthPair:
+	return LaLengthPair(first: la_tree_init_length_value(), second: la_tree_init_length_value())
+
+const LA_TREE_LAYOUT_SIDES_WORDS: u32=4
+fn la_tree_write_layout_sides(edit m: Slice[u64], at: u32, v: LaLayoutSides) -> void:
+	m[at+0]=as_u64(as_u32(v.top))
+	m[at+1]=as_u64(as_u32(v.right))
+	m[at+2]=as_u64(as_u32(v.bottom))
+	m[at+3]=as_u64(as_u32(v.left))
+
+fn la_tree_read_layout_sides(m: Slice[u64], at: u32) -> LaLayoutSides:
+	return LaLayoutSides(top: as_i32(as_u32(m[at+0])), right: as_i32(as_u32(m[at+1])), bottom: as_i32(as_u32(m[at+2])), left: as_i32(as_u32(m[at+3])))
+
+fn la_tree_init_layout_sides() -> LaLayoutSides:
+	return LaLayoutSides(top: 0, right: 0, bottom: 0, left: 0)
+
+const LA_TREE_HOST_STYLE_WORDS: u32=86
+fn la_tree_write_host_style(edit m: Slice[u64], at: u32, v: LaHostStyle) -> void:
+	m[at+0]=as_u64(v.position)
+	m[at+1]=as_u64(v.box_sizing)
+	let _=la_tree_write_length_pair(edit m:, at: at+2, v: v.size)
+	let _=la_tree_write_length_pair(edit m:, at: at+12, v: v.max_size)
+	let _=la_tree_write_length_sides(edit m:, at: at+22, v: v.margin)
+	let _=la_tree_write_length_sides(edit m:, at: at+42, v: v.padding)
+	let _=la_tree_write_layout_sides(edit m:, at: at+62, v: v.border)
+	let _=la_tree_write_length_sides(edit m:, at: at+66, v: v.inset)
+
+fn la_tree_read_host_style(m: Slice[u64], at: u32) -> LaHostStyle:
+	return LaHostStyle(position: as_u32(m[at+0]), box_sizing: as_u32(m[at+1]), size: la_tree_read_length_pair(m:, at: at+2), max_size: la_tree_read_length_pair(m:, at: at+12), margin: la_tree_read_length_sides(m:, at: at+22), padding: la_tree_read_length_sides(m:, at: at+42), border: la_tree_read_layout_sides(m:, at: at+62), inset: la_tree_read_length_sides(m:, at: at+66))
+
+fn la_tree_init_host_style() -> LaHostStyle:
+	return LaHostStyle(position: 0, box_sizing: 0, size: la_tree_init_length_pair(), max_size: la_tree_init_length_pair(), margin: la_tree_zero_sides(), padding: la_tree_zero_sides(), border: la_tree_init_layout_sides(), inset: la_tree_init_length_sides())
+
+const LA_TREE_WRITING_WORDS: u32=2
+fn la_tree_write_writing(edit m: Slice[u64], at: u32, v: LaWriting) -> void:
+	m[at+0]=as_u64(v.mode)
+	m[at+1]=as_u64(v.direction)
+
+fn la_tree_read_writing(m: Slice[u64], at: u32) -> LaWriting:
+	return LaWriting(mode: as_u32(m[at+0]), direction: as_u32(m[at+1]))
+
+fn la_tree_init_writing() -> LaWriting:
+	return LaWriting(mode: 0, direction: 0)
+
+const LA_TREE_LEAF_SIZING_WORDS: u32=4
+fn la_tree_write_leaf_sizing(edit m: Slice[u64], at: u32, v: LaLeafSizing) -> void:
+	m[at+0]=as_u64(v.tag)
+	m[at+1]=as_u64(v.em_inline)
+	m[at+2]=as_u64(v.em_block)
+	m[at+3]=la_tree_bit(v.ratio_from_host)
+
+fn la_tree_read_leaf_sizing(m: Slice[u64], at: u32) -> LaLeafSizing:
+	return LaLeafSizing(tag: as_u32(m[at+0]), em_inline: as_u8(m[at+1]), em_block: as_u8(m[at+2]), ratio_from_host: m[at+3]!=0)
+
+fn la_tree_init_leaf_sizing() -> LaLeafSizing:
+	return LaLeafSizing(tag: 0, em_inline: 0, em_block: 0, ratio_from_host: false)
+
+const LA_TREE_INDEX_PAIR_WORDS: u32=2
+fn la_tree_write_index_pair(edit m: Slice[u64], at: u32, v: LaIndexPair) -> void:
+	m[at+0]=as_u64(v.first)
+	m[at+1]=as_u64(v.second)
+
+fn la_tree_read_index_pair(m: Slice[u64], at: u32) -> LaIndexPair:
+	return LaIndexPair(first: as_u32(m[at+0]), second: as_u32(m[at+1]))
+
+fn la_tree_init_index_pair() -> LaIndexPair:
+	return LaIndexPair(first: 0, second: 0)
+
+const LA_TREE_OPTIONAL_ID_WORDS: u32=2
+fn la_tree_write_optional_id(edit m: Slice[u64], at: u32, v: LaOptionalId) -> void:
+	m[at+0]=la_tree_bit(v.present)
+	m[at+1]=as_u64(v.id)
+
+fn la_tree_read_optional_id(m: Slice[u64], at: u32) -> LaOptionalId:
+	return LaOptionalId(present: m[at+0]!=0, id: as_u32(m[at+1]))
+
+fn la_tree_init_optional_id() -> LaOptionalId:
+	return LaOptionalId(present: false, id: 0)
+
+const LA_TREE_FLEX_ITEM_KEYWORDS_WORDS: u32=1
+fn la_tree_write_flex_item_keywords(edit m: Slice[u64], at: u32, v: LaFlexItemKeywords) -> void:
+	m[at+0]=as_u64(v.bits)
+
+fn la_tree_read_flex_item_keywords(m: Slice[u64], at: u32) -> LaFlexItemKeywords:
+	return LaFlexItemKeywords(bits: as_u8(m[at+0]))
+
+fn la_tree_init_flex_item_keywords() -> LaFlexItemKeywords:
+	return LaFlexItemKeywords(bits: 0)
+
+const LA_TREE_ASPECT_RATIO_WORDS: u32=2
+fn la_tree_write_aspect_ratio(edit m: Slice[u64], at: u32, v: LaAspectRatio) -> void:
+	m[at+0]=as_u64(v.width)
+	m[at+1]=as_u64(v.height)
+
+fn la_tree_read_aspect_ratio(m: Slice[u64], at: u32) -> LaAspectRatio:
+	return LaAspectRatio(width: as_u32(m[at+0]), height: as_u32(m[at+1]))
+
+fn la_tree_init_aspect_ratio() -> LaAspectRatio:
+	return LaAspectRatio(width: 0, height: 0)
+
+const LA_TREE_SPAN_WORDS: u32=2
+fn la_tree_write_span(edit m: Slice[u64], at: u32, v: LaSpan) -> void:
+	m[at+0]=as_u64(v.start)
+	m[at+1]=as_u64(v.count)
+
+fn la_tree_read_span(m: Slice[u64], at: u32) -> LaSpan:
+	return LaSpan(start: as_u32(m[at+0]), count: as_u32(m[at+1]))
+
+fn la_tree_init_span() -> LaSpan:
+	return LaSpan(start: 0, count: 0)
+
+const LA_TREE_GRID_STYLE_WORDS: u32=4
+fn la_tree_write_grid_style(edit m: Slice[u64], at: u32, v: LaGridStyle) -> void:
+	let _=la_tree_write_span(edit m:, at: at+0, v: v.columns)
+	let _=la_tree_write_span(edit m:, at: at+2, v: v.rows)
+
+fn la_tree_read_grid_style(m: Slice[u64], at: u32) -> LaGridStyle:
+	return LaGridStyle(columns: la_tree_read_span(m:, at: at+0), rows: la_tree_read_span(m:, at: at+2))
+
+fn la_tree_init_grid_style() -> LaGridStyle:
+	return LaGridStyle(columns: la_tree_init_span(), rows: la_tree_init_span())
+
+const LA_TREE_GRID_AUTO_FLOW_WORDS: u32=2
+fn la_tree_write_grid_auto_flow(edit m: Slice[u64], at: u32, v: LaGridAutoFlow) -> void:
+	m[at+0]=as_u64(v.axis)
+	m[at+1]=as_u64(v.packing)
+
+fn la_tree_read_grid_auto_flow(m: Slice[u64], at: u32) -> LaGridAutoFlow:
+	return LaGridAutoFlow(axis: as_u32(m[at+0]), packing: as_u32(m[at+1]))
+
+fn la_tree_init_grid_auto_flow() -> LaGridAutoFlow:
+	return LaGridAutoFlow(axis: 0, packing: 0)
+
+const LA_TREE_GRID_ALIGNMENT_WORDS: u32=3
+fn la_tree_write_grid_alignment(edit m: Slice[u64], at: u32, v: LaGridAlignment) -> void:
+	m[at+0]=as_u64(v.tag)
+	m[at+1]=as_u64(v.align_self)
+	m[at+2]=la_tree_bit(v.safe)
+
+fn la_tree_read_grid_alignment(m: Slice[u64], at: u32) -> LaGridAlignment:
+	return LaGridAlignment(tag: as_u32(m[at+0]), align_self: as_u32(m[at+1]), safe: m[at+2]!=0)
+
+fn la_tree_init_grid_alignment() -> LaGridAlignment:
+	return LaGridAlignment(tag: 0, align_self: 0, safe: false)
+
+const LA_TREE_GRID_FLOW_TOLERANCE_WORDS: u32=6
+fn la_tree_write_grid_flow_tolerance(edit m: Slice[u64], at: u32, v: LaGridFlowTolerance) -> void:
+	m[at+0]=as_u64(v.tag)
+	let _=la_tree_write_length_value(edit m:, at: at+1, v: v.length)
+
+fn la_tree_read_grid_flow_tolerance(m: Slice[u64], at: u32) -> LaGridFlowTolerance:
+	return LaGridFlowTolerance(tag: as_u32(m[at+0]), length: la_tree_read_length_value(m:, at: at+1))
+
+fn la_tree_init_grid_flow_tolerance() -> LaGridFlowTolerance:
+	return LaGridFlowTolerance(tag: 0, length: la_tree_init_length_value())
+
+const LA_TREE_GRID_CONTAINER_STYLE_WORDS: u32=24
+fn la_tree_write_grid_container_style(edit m: Slice[u64], at: u32, v: LaGridContainerStyle) -> void:
+	let _=la_tree_write_grid_auto_flow(edit m:, at: at+0, v: v.auto_flow)
+	let _=la_tree_write_span(edit m:, at: at+2, v: v.auto_columns)
+	let _=la_tree_write_span(edit m:, at: at+4, v: v.auto_rows)
+	let _=la_tree_write_optional_id(edit m:, at: at+6, v: v.column_repeat)
+	let _=la_tree_write_optional_id(edit m:, at: at+8, v: v.row_repeat)
+	let _=la_tree_write_grid_alignment(edit m:, at: at+10, v: v.justify_items)
+	let _=la_tree_write_grid_alignment(edit m:, at: at+13, v: v.align_items)
+	let _=la_tree_write_grid_flow_tolerance(edit m:, at: at+16, v: v.flow_tolerance)
+	let _=la_tree_write_optional_id(edit m:, at: at+22, v: v.track_limit)
+
+fn la_tree_read_grid_container_style(m: Slice[u64], at: u32) -> LaGridContainerStyle:
+	return LaGridContainerStyle(auto_flow: la_tree_read_grid_auto_flow(m:, at: at+0), auto_columns: la_tree_read_span(m:, at: at+2), auto_rows: la_tree_read_span(m:, at: at+4), column_repeat: la_tree_read_optional_id(m:, at: at+6), row_repeat: la_tree_read_optional_id(m:, at: at+8), justify_items: la_tree_read_grid_alignment(m:, at: at+10), align_items: la_tree_read_grid_alignment(m:, at: at+13), flow_tolerance: la_tree_read_grid_flow_tolerance(m:, at: at+16), track_limit: la_tree_read_optional_id(m:, at: at+22))
+
+fn la_tree_init_grid_container_style() -> LaGridContainerStyle:
+	return LaGridContainerStyle(auto_flow: la_tree_init_grid_auto_flow(), auto_columns: la_tree_init_span(), auto_rows: la_tree_init_span(), column_repeat: la_tree_init_optional_id(), row_repeat: la_tree_init_optional_id(), justify_items: la_tree_init_grid_alignment(), align_items: la_tree_init_grid_alignment(), flow_tolerance: la_tree_init_grid_flow_tolerance(), track_limit: la_tree_init_optional_id())
+
+const LA_TREE_GRID_LINE_WORDS: u32=3
+fn la_tree_write_grid_line(edit m: Slice[u64], at: u32, v: LaGridLine) -> void:
+	m[at+0]=as_u64(v.tag)
+	m[at+1]=as_u64(as_u32(v.line))
+	m[at+2]=as_u64(v.span)
+
+fn la_tree_read_grid_line(m: Slice[u64], at: u32) -> LaGridLine:
+	return LaGridLine(tag: as_u32(m[at+0]), line: as_i32(as_u32(m[at+1])), span: as_u32(m[at+2]))
+
+fn la_tree_init_grid_line() -> LaGridLine:
+	return LaGridLine(tag: 0, line: 0, span: 0)
+
+const LA_TREE_GRID_ITEM_STYLE_WORDS: u32=18
+fn la_tree_write_grid_item_style(edit m: Slice[u64], at: u32, v: LaGridItemStyle) -> void:
+	let _=la_tree_write_grid_line(edit m:, at: at+0, v: v.inline_start)
+	let _=la_tree_write_grid_line(edit m:, at: at+3, v: v.inline_end)
+	let _=la_tree_write_grid_line(edit m:, at: at+6, v: v.block_start)
+	let _=la_tree_write_grid_line(edit m:, at: at+9, v: v.block_end)
+	let _=la_tree_write_grid_alignment(edit m:, at: at+12, v: v.justify_self)
+	let _=la_tree_write_grid_alignment(edit m:, at: at+15, v: v.align_self)
+
+fn la_tree_read_grid_item_style(m: Slice[u64], at: u32) -> LaGridItemStyle:
+	return LaGridItemStyle(inline_start: la_tree_read_grid_line(m:, at: at+0), inline_end: la_tree_read_grid_line(m:, at: at+3), block_start: la_tree_read_grid_line(m:, at: at+6), block_end: la_tree_read_grid_line(m:, at: at+9), justify_self: la_tree_read_grid_alignment(m:, at: at+12), align_self: la_tree_read_grid_alignment(m:, at: at+15))
+
+fn la_tree_init_grid_item_style() -> LaGridItemStyle:
+	return LaGridItemStyle(inline_start: la_tree_init_grid_line(), inline_end: la_tree_init_grid_line(), block_start: la_tree_init_grid_line(), block_end: la_tree_init_grid_line(), justify_self: la_tree_init_grid_alignment(), align_self: la_tree_init_grid_alignment())
+
+const LA_TREE_COUNTS_WORDS: u32=2
+fn la_tree_write_counts(edit m: Slice[u64], at: u32, v: LaCounts) -> void:
+	m[at+0]=v.first
+	m[at+1]=v.second
+
+fn la_tree_read_counts(m: Slice[u64], at: u32) -> LaCounts:
+	return LaCounts(first: m[at+0], second: m[at+1])
+
+fn la_tree_init_counts() -> LaCounts:
+	return LaCounts(first: 0, second: 0)
+
+const LA_TREE_SUBTREE_DEPS_WORDS: u32=8
+fn la_tree_write_subtree_deps(edit m: Slice[u64], at: u32, v: LaSubtreeDeps) -> void:
+	let _=la_tree_write_counts(edit m:, at: at+0, v: v.percentage)
+	let _=la_tree_write_counts(edit m:, at: at+2, v: v.calc)
+	m[at+4]=v.available_block
+	m[at+5]=v.viewport
+	m[at+6]=v.clearance
+	m[at+7]=v.nan_lengths
+
+fn la_tree_read_subtree_deps(m: Slice[u64], at: u32) -> LaSubtreeDeps:
+	return LaSubtreeDeps(percentage: la_tree_read_counts(m:, at: at+0), calc: la_tree_read_counts(m:, at: at+2), available_block: m[at+4], viewport: m[at+5], clearance: m[at+6], nan_lengths: m[at+7])
+
+fn la_tree_init_subtree_deps() -> LaSubtreeDeps:
+	return LaSubtreeDeps(percentage: la_tree_init_counts(), calc: la_tree_init_counts(), available_block: 0, viewport: 0, clearance: 0, nan_lengths: 0)
+
+const LA_TREE_BOX_STYLE_WORDS: u32=205
+fn la_tree_write_box_style(edit m: Slice[u64], at: u32, v: LaBoxStyle) -> void:
+	let _=la_tree_write_host_style(edit m:, at: at+0, v: v.host)
+	m[at+86]=as_u64(v.display)
+	let _=la_tree_write_writing(edit m:, at: at+87, v: v.writing)
+	let _=la_tree_write_leaf_sizing(edit m:, at: at+89, v: v.leaf_sizing)
+	m[at+93]=la_tree_bit(v.hypothetical_inline)
+	let _=la_tree_write_length_pair(edit m:, at: at+94, v: v.min_size)
+	m[at+104]=as_u64(v.trimmed_margins)
+	m[at+105]=as_u64(v.float_side)
+	m[at+106]=as_u64(v.clear)
+	let _=la_tree_write_index_pair(edit m:, at: at+107, v: v.overflow)
+	let _=la_tree_write_layout_sides(edit m:, at: at+109, v: v.scrollbar_gutter)
+	m[at+113]=as_u64(v.flex_direction)
+	m[at+114]=as_u64(v.flex_wrap)
+	m[at+115]=as_u64(f32_to_bits(v.flex_grow))
+	m[at+116]=as_u64(f32_to_bits(v.flex_shrink))
+	let _=la_tree_write_length_value(edit m:, at: at+117, v: v.flex_basis)
+	let _=la_tree_write_optional_id(edit m:, at: at+122, v: v.flex_outset)
+	let _=la_tree_write_flex_item_keywords(edit m:, at: at+124, v: v.flex_item_keywords)
+	m[at+125]=as_u64(v.justify_content)
+	m[at+126]=as_u64(v.align_items)
+	m[at+127]=as_u64(v.align_self)
+	m[at+128]=as_u64(v.align_content)
+	let _=la_tree_write_length_pair(edit m:, at: at+129, v: v.gap)
+	let _=la_tree_write_optional_id(edit m:, at: at+139, v: v.columns)
+	m[at+141]=as_u64(as_u32(v.order))
+	m[at+142]=la_tree_bit(v.has_aspect_ratio)
+	let _=la_tree_write_aspect_ratio(edit m:, at: at+143, v: v.aspect_ratio)
+	m[at+145]=la_tree_bit(v.aspect_ratio_content_box)
+	let _=la_tree_write_grid_style(edit m:, at: at+146, v: v.grid)
+	let _=la_tree_write_grid_container_style(edit m:, at: at+150, v: v.grid_container)
+	let _=la_tree_write_grid_item_style(edit m:, at: at+174, v: v.grid_item)
+	let _=la_tree_write_layout_sides(edit m:, at: at+192, v: v.absolute_clearance)
+	m[at+196]=as_u64(v.inset_credit)
+	let _=la_tree_write_subtree_deps(edit m:, at: at+197, v: v.resolved_deps)
+
+fn la_tree_read_box_style(m: Slice[u64], at: u32) -> LaBoxStyle:
+	return LaBoxStyle(host: la_tree_read_host_style(m:, at: at+0), display: as_u32(m[at+86]), writing: la_tree_read_writing(m:, at: at+87), leaf_sizing: la_tree_read_leaf_sizing(m:, at: at+89), hypothetical_inline: m[at+93]!=0, min_size: la_tree_read_length_pair(m:, at: at+94), trimmed_margins: as_u8(m[at+104]), float_side: as_u32(m[at+105]), clear: as_u32(m[at+106]), overflow: la_tree_read_index_pair(m:, at: at+107), scrollbar_gutter: la_tree_read_layout_sides(m:, at: at+109), flex_direction: as_u32(m[at+113]), flex_wrap: as_u32(m[at+114]), flex_grow: f32_from_bits(as_u32(m[at+115])), flex_shrink: f32_from_bits(as_u32(m[at+116])), flex_basis: la_tree_read_length_value(m:, at: at+117), flex_outset: la_tree_read_optional_id(m:, at: at+122), flex_item_keywords: la_tree_read_flex_item_keywords(m:, at: at+124), justify_content: as_u32(m[at+125]), align_items: as_u32(m[at+126]), align_self: as_u32(m[at+127]), align_content: as_u32(m[at+128]), gap: la_tree_read_length_pair(m:, at: at+129), columns: la_tree_read_optional_id(m:, at: at+139), order: as_i32(as_u32(m[at+141])), has_aspect_ratio: m[at+142]!=0, aspect_ratio: la_tree_read_aspect_ratio(m:, at: at+143), aspect_ratio_content_box: m[at+145]!=0, grid: la_tree_read_grid_style(m:, at: at+146), grid_container: la_tree_read_grid_container_style(m:, at: at+150), grid_item: la_tree_read_grid_item_style(m:, at: at+174), absolute_clearance: la_tree_read_layout_sides(m:, at: at+192), inset_credit: as_u8(m[at+196]), resolved_deps: la_tree_read_subtree_deps(m:, at: at+197))
+
+fn la_tree_init_box_style() -> LaBoxStyle:
+	return LaBoxStyle(host: la_tree_init_host_style(), display: 0, writing: la_tree_init_writing(), leaf_sizing: la_tree_init_leaf_sizing(), hypothetical_inline: false, min_size: la_tree_init_length_pair(), trimmed_margins: 0, float_side: 0, clear: 0, overflow: la_tree_init_index_pair(), scrollbar_gutter: la_tree_init_layout_sides(), flex_direction: 0, flex_wrap: 0, flex_grow: 0.0, flex_shrink: 1.0, flex_basis: la_tree_init_length_value(), flex_outset: la_tree_init_optional_id(), flex_item_keywords: la_tree_init_flex_item_keywords(), justify_content: 0, align_items: 0, align_self: 0, align_content: 0, gap: LaLengthPair(first: la_tree_px(0), second: la_tree_px(0)), columns: la_tree_init_optional_id(), order: 0, has_aspect_ratio: false, aspect_ratio: la_tree_init_aspect_ratio(), aspect_ratio_content_box: false, grid: la_tree_init_grid_style(), grid_container: la_tree_init_grid_container_style(), grid_item: la_tree_init_grid_item_style(), absolute_clearance: la_tree_init_layout_sides(), inset_credit: 0, resolved_deps: la_tree_init_subtree_deps())
+
+const LA_TREE_OPTIONAL_UNIT_WORDS: u32=2
+fn la_tree_write_optional_unit(edit m: Slice[u64], at: u32, v: LaOptionalUnit) -> void:
+	m[at+0]=la_tree_bit(v.present)
+	m[at+1]=as_u64(as_u32(v.raw))
+
+fn la_tree_read_optional_unit(m: Slice[u64], at: u32) -> LaOptionalUnit:
+	return LaOptionalUnit(present: m[at+0]!=0, raw: as_i32(as_u32(m[at+1])))
+
+fn la_tree_init_optional_unit() -> LaOptionalUnit:
+	return LaOptionalUnit(present: false, raw: 0)
+
+const LA_TREE_COLUMN_STYLE_WORDS: u32=14
+fn la_tree_write_column_style(edit m: Slice[u64], at: u32, v: LaColumnStyle) -> void:
+	m[at+0]=as_u64(v.count)
+	let _=la_tree_write_optional_unit(edit m:, at: at+1, v: v.width)
+	let _=la_tree_write_length_value(edit m:, at: at+3, v: v.gap)
+	m[at+8]=as_u64(v.fill)
+	m[at+9]=la_tree_bit(v.spans_all)
+	m[at+10]=la_tree_bit(v.avoid_inside)
+	let _=la_tree_write_index_pair(edit m:, at: at+11, v: v.breaks)
+	m[at+13]=la_tree_bit(v.clone_decorations)
+
+fn la_tree_read_column_style(m: Slice[u64], at: u32) -> LaColumnStyle:
+	return LaColumnStyle(count: as_u32(m[at+0]), width: la_tree_read_optional_unit(m:, at: at+1), gap: la_tree_read_length_value(m:, at: at+3), fill: as_u32(m[at+8]), spans_all: m[at+9]!=0, avoid_inside: m[at+10]!=0, breaks: la_tree_read_index_pair(m:, at: at+11), clone_decorations: m[at+13]!=0)
+
+fn la_tree_init_column_style() -> LaColumnStyle:
+	return LaColumnStyle(count: 0, width: la_tree_init_optional_unit(), gap: la_tree_init_length_value(), fill: 1, spans_all: false, avoid_inside: false, breaks: la_tree_init_index_pair(), clone_decorations: false)
+
+const LA_TREE_FLEX_OUTSET_WORDS: u32=5
+fn la_tree_write_flex_outset(edit m: Slice[u64], at: u32, v: LaFlexOutset) -> void:
+	let _=la_tree_write_layout_sides(edit m:, at: at+0, v: v.by)
+	m[at+4]=as_u64(as_u32(v.fixed))
+
+fn la_tree_read_flex_outset(m: Slice[u64], at: u32) -> LaFlexOutset:
+	return LaFlexOutset(by: la_tree_read_layout_sides(m:, at: at+0), fixed: as_i32(as_u32(m[at+4])))
+
+fn la_tree_init_flex_outset() -> LaFlexOutset:
+	return LaFlexOutset(by: la_tree_init_layout_sides(), fixed: 0)
+
+const LA_TREE_GRID_AUTO_REPEAT_WORDS: u32=4
+fn la_tree_write_grid_auto_repeat(edit m: Slice[u64], at: u32, v: LaGridAutoRepeat) -> void:
+	m[at+0]=as_u64(v.at)
+	let _=la_tree_write_span(edit m:, at: at+1, v: v.tracks)
+	m[at+3]=la_tree_bit(v.fit)
+
+fn la_tree_read_grid_auto_repeat(m: Slice[u64], at: u32) -> LaGridAutoRepeat:
+	return LaGridAutoRepeat(at: as_u32(m[at+0]), tracks: la_tree_read_span(m:, at: at+1), fit: m[at+3]!=0)
+
+fn la_tree_init_grid_auto_repeat() -> LaGridAutoRepeat:
+	return LaGridAutoRepeat(at: 0, tracks: la_tree_init_span(), fit: false)
+
+const LA_TREE_GRID_TRACK_SIZE_WORDS: u32=14
+fn la_tree_write_grid_track_size(edit m: Slice[u64], at: u32, v: LaGridTrackSize) -> void:
+	m[at+0]=as_u64(v.tag)
+	let _=la_tree_write_length_pair(edit m:, at: at+1, v: v.lengths)
+	m[at+11]=as_u64(f32_to_bits(v.fr))
+	let _=la_tree_write_index_pair(edit m:, at: at+12, v: v.min_max)
+
+fn la_tree_read_grid_track_size(m: Slice[u64], at: u32) -> LaGridTrackSize:
+	return LaGridTrackSize(tag: as_u32(m[at+0]), lengths: la_tree_read_length_pair(m:, at: at+1), fr: f32_from_bits(as_u32(m[at+11])), min_max: la_tree_read_index_pair(m:, at: at+12))
+
+fn la_tree_init_grid_track_size() -> LaGridTrackSize:
+	return LaGridTrackSize(tag: 0, lengths: la_tree_init_length_pair(), fr: 0.0, min_max: la_tree_init_index_pair())
+
+const LA_TREE_FONT_INSTANCE_WORDS: u32=2
+fn la_tree_write_font_instance(edit m: Slice[u64], at: u32, v: LaFontInstance) -> void:
+	m[at+0]=as_u64(v.index)
+	m[at+1]=as_u64(v.size_bits)
+
+fn la_tree_read_font_instance(m: Slice[u64], at: u32) -> LaFontInstance:
+	return LaFontInstance(index: as_u32(m[at+0]), size_bits: as_u32(m[at+1]))
+
+fn la_tree_init_font_instance() -> LaFontInstance:
+	return LaFontInstance(index: 0, size_bits: 1098907648)
+
+const LA_TREE_FONT_STYLE_WORDS: u32=5
+fn la_tree_write_font_style(edit m: Slice[u64], at: u32, v: LaFontStyle) -> void:
+	let _=la_tree_write_font_instance(edit m:, at: at+0, v: v.font)
+	m[at+2]=as_u64(f32_to_bits(v.size))
+	m[at+3]=as_u64(v.weight)
+	m[at+4]=as_u64(v.features)
+
+fn la_tree_read_font_style(m: Slice[u64], at: u32) -> LaFontStyle:
+	return LaFontStyle(font: la_tree_read_font_instance(m:, at: at+0), size: f32_from_bits(as_u32(m[at+2])), weight: as_u32(m[at+3]), features: as_u32(m[at+4]))
+
+fn la_tree_init_font_style() -> LaFontStyle:
+	return LaFontStyle(font: la_tree_init_font_instance(), size: 16.0, weight: 400, features: 0)
+
+const LA_TREE_VERTICAL_ALIGN_WORDS: u32=6
+fn la_tree_write_vertical_align(edit m: Slice[u64], at: u32, v: LaVerticalAlign) -> void:
+	m[at+0]=as_u64(v.tag)
+	let _=la_tree_write_length_value(edit m:, at: at+1, v: v.length)
+
+fn la_tree_read_vertical_align(m: Slice[u64], at: u32) -> LaVerticalAlign:
+	return LaVerticalAlign(tag: as_u32(m[at+0]), length: la_tree_read_length_value(m:, at: at+1))
+
+fn la_tree_init_vertical_align() -> LaVerticalAlign:
+	return LaVerticalAlign(tag: 0, length: la_tree_init_length_value())
+
+const LA_TREE_TEXT_STYLE_WORDS: u32=27
+fn la_tree_write_text_style(edit m: Slice[u64], at: u32, v: LaTextStyle) -> void:
+	let _=la_tree_write_font_style(edit m:, at: at+0, v: v.font)
+	m[at+5]=as_u64(v.lang)
+	m[at+6]=as_u64(v.white_space)
+	m[at+7]=as_u64(v.line_break)
+	m[at+8]=as_u64(v.word_break)
+	m[at+9]=as_u64(v.overflow_wrap)
+	m[at+10]=as_u64(v.text_wrap)
+	m[at+11]=as_u64(v.text_align)
+	let _=la_tree_write_vertical_align(edit m:, at: at+12, v: v.vertical_align)
+	m[at+18]=as_u64(v.unicode_bidi)
+	m[at+19]=as_u64(as_u32(v.letter_spacing))
+	m[at+20]=as_u64(as_u32(v.word_spacing))
+	let _=la_tree_write_optional_unit(edit m:, at: at+21, v: v.line_height)
+	let _=la_tree_write_optional_id(edit m:, at: at+23, v: v.properties)
+	m[at+25]=as_u64(v.orphans)
+	m[at+26]=as_u64(v.widows)
+
+fn la_tree_read_text_style(m: Slice[u64], at: u32) -> LaTextStyle:
+	return LaTextStyle(font: la_tree_read_font_style(m:, at: at+0), lang: as_u32(m[at+5]), white_space: as_u32(m[at+6]), line_break: as_u32(m[at+7]), word_break: as_u32(m[at+8]), overflow_wrap: as_u32(m[at+9]), text_wrap: as_u32(m[at+10]), text_align: as_u32(m[at+11]), vertical_align: la_tree_read_vertical_align(m:, at: at+12), unicode_bidi: as_u32(m[at+18]), letter_spacing: as_i32(as_u32(m[at+19])), word_spacing: as_i32(as_u32(m[at+20])), line_height: la_tree_read_optional_unit(m:, at: at+21), properties: la_tree_read_optional_id(m:, at: at+23), orphans: as_u8(m[at+25]), widows: as_u8(m[at+26]))
+
+fn la_tree_init_text_style() -> LaTextStyle:
+	return LaTextStyle(font: la_tree_init_font_style(), lang: 0, white_space: 0, line_break: 0, word_break: 0, overflow_wrap: 0, text_wrap: 0, text_align: 0, vertical_align: la_tree_init_vertical_align(), unicode_bidi: 0, letter_spacing: 0, word_spacing: 0, line_height: la_tree_init_optional_unit(), properties: la_tree_init_optional_id(), orphans: 2, widows: 2)
+
+const LA_TREE_TEXT_INDENT_WORDS: u32=7
+fn la_tree_write_text_indent(edit m: Slice[u64], at: u32, v: LaTextIndent) -> void:
+	let _=la_tree_write_length_value(edit m:, at: at+0, v: v.amount)
+	m[at+5]=la_tree_bit(v.hanging)
+	m[at+6]=la_tree_bit(v.each_line)
+
+fn la_tree_read_text_indent(m: Slice[u64], at: u32) -> LaTextIndent:
+	return LaTextIndent(amount: la_tree_read_length_value(m:, at: at+0), hanging: m[at+5]!=0, each_line: m[at+6]!=0)
+
+fn la_tree_init_text_indent() -> LaTextIndent:
+	return LaTextIndent(amount: la_tree_px(0), hanging: false, each_line: false)
+
+const LA_TREE_TAB_SIZE_WORDS: u32=3
+fn la_tree_write_tab_size(edit m: Slice[u64], at: u32, v: LaTabSize) -> void:
+	m[at+0]=as_u64(v.tag)
+	m[at+1]=as_u64(f32_to_bits(v.spaces))
+	m[at+2]=as_u64(as_u32(v.length))
+
+fn la_tree_read_tab_size(m: Slice[u64], at: u32) -> LaTabSize:
+	return LaTabSize(tag: as_u32(m[at+0]), spaces: f32_from_bits(as_u32(m[at+1])), length: as_i32(as_u32(m[at+2])))
+
+fn la_tree_init_tab_size() -> LaTabSize:
+	return LaTabSize(tag: 0, spaces: 0.0, length: 0)
+
+const LA_TREE_TEXT_TRANSFORM_WORDS: u32=3
+fn la_tree_write_text_transform(edit m: Slice[u64], at: u32, v: LaTextTransform) -> void:
+	m[at+0]=as_u64(v.text_case)
+	m[at+1]=la_tree_bit(v.full_width)
+	m[at+2]=la_tree_bit(v.full_size_kana)
+
+fn la_tree_read_text_transform(m: Slice[u64], at: u32) -> LaTextTransform:
+	return LaTextTransform(text_case: as_u32(m[at+0]), full_width: m[at+1]!=0, full_size_kana: m[at+2]!=0)
+
+fn la_tree_init_text_transform() -> LaTextTransform:
+	return LaTextTransform(text_case: 0, full_width: false, full_size_kana: false)
+
+const LA_TREE_TEXT_PROPERTIES_WORDS: u32=16
+fn la_tree_write_text_properties(edit m: Slice[u64], at: u32, v: LaTextProperties) -> void:
+	let _=la_tree_write_text_indent(edit m:, at: at+0, v: v.indent)
+	m[at+7]=la_tree_bit(v.has_tab_size)
+	let _=la_tree_write_tab_size(edit m:, at: at+8, v: v.tab_size)
+	let _=la_tree_write_text_transform(edit m:, at: at+11, v: v.transform)
+	m[at+14]=la_tree_bit(v.has_line_height_number)
+	m[at+15]=as_u64(f32_to_bits(v.line_height_number))
+
+fn la_tree_read_text_properties(m: Slice[u64], at: u32) -> LaTextProperties:
+	return LaTextProperties(indent: la_tree_read_text_indent(m:, at: at+0), has_tab_size: m[at+7]!=0, tab_size: la_tree_read_tab_size(m:, at: at+8), transform: la_tree_read_text_transform(m:, at: at+11), has_line_height_number: m[at+14]!=0, line_height_number: f32_from_bits(as_u32(m[at+15])))
+
+fn la_tree_init_text_properties() -> LaTextProperties:
+	return LaTextProperties(indent: la_tree_init_text_indent(), has_tab_size: false, tab_size: la_tree_init_tab_size(), transform: la_tree_init_text_transform(), has_line_height_number: false, line_height_number: 0.0)
+
+const LA_TREE_CALC_EXPRESSION_WORDS: u32=5
+fn la_tree_write_calc_expression(edit m: Slice[u64], at: u32, v: LaCalcExpression) -> void:
+	m[at+0]=f64_to_bits(v.px)
+	m[at+1]=f64_to_bits(v.fraction)
+	let _=la_tree_write_authored_percentage(edit m:, at: at+2, v: v.percent)
+
+fn la_tree_read_calc_expression(m: Slice[u64], at: u32) -> LaCalcExpression:
+	return LaCalcExpression(px: f64_from_bits(m[at+0]), fraction: f64_from_bits(m[at+1]), percent: la_tree_read_authored_percentage(m:, at: at+2))
+
+fn la_tree_init_calc_expression() -> LaCalcExpression:
+	return LaCalcExpression(px: 0.0, fraction: 0.0, percent: la_tree_init_authored_percentage())
+
+const LA_TREE_SUBTREE_HINTS_WORDS: u32=3
+fn la_tree_write_subtree_hints(edit m: Slice[u64], at: u32, v: LaSubtreeHints) -> void:
+	m[at+0]=v.unproven_natural_height
+	m[at+1]=v.intrinsic_depends_on_block
+	m[at+2]=as_u64(v.node_flags)
+
+fn la_tree_read_subtree_hints(m: Slice[u64], at: u32) -> LaSubtreeHints:
+	return LaSubtreeHints(unproven_natural_height: m[at+0], intrinsic_depends_on_block: m[at+1], node_flags: as_u8(m[at+2]))
+
+fn la_tree_init_subtree_hints() -> LaSubtreeHints:
+	return LaSubtreeHints(unproven_natural_height: 0, intrinsic_depends_on_block: 0, node_flags: 0)
+

@@ -13,15 +13,19 @@ The [aggregate ledger](coverage.csv) tracks Rust paths across the
 in progress between successful combined runs. The latest merge includes
 [delivery](delivery/coverage.csv), [schema](schema/coverage.csv),
 [pages](pages/coverage.csv), [events](events/coverage.csv),
-[motion](motion/coverage.csv), [World](world/coverage.csv) and
-[pose](pose/coverage.csv). The [lead receipt](evidence.json) gives
+[motion](motion/coverage.csv), [World](world/coverage.csv),
+[pose](pose/coverage.csv), [tree](tree/coverage.csv),
+[content](content/coverage.csv), [reads](reads/coverage.csv) and
+[looks](looks/coverage.csv). The [lead receipt](evidence.json) gives
 the integrated scope for each of the three complete base files and
 the roll projections of World. [The World receipt](world/evidence.json)
 covers additional partial implementations and replayed transactions.
 Each source row counts the entire original file once, including any
-unported methods. The seven checked group ledgers and the base rows
-give five complete files, twelve partial files, five replayed tests
-and 144 untouched files.
+unported methods. The eleven individual group ledgers and the base rows
+give 13 complete files, 33 partial files, 34 replayed tests
+and 86 untouched files. Only World has an individual receipt on
+378c10b8 at this merge. The other ten use dc92ac9b. The last combined
+receipt covers seven earlier groups and must be read at its own pin.
 
 The [frozen shared declarations](types.lsrk) and [base join](base/join)
 are ready for other writers. The base implementation covers
@@ -35,9 +39,20 @@ files are vendored unchanged for gd_utf8 and gd_fnv1a.
 The integration adapter links the joined production library. It delegates
 the methods above, Tick construction, tick frequency, fixed-step duration
 and length-prefixed ordinary resource hashing to the generated ABI.
+It also delegates scratch storage sizing, epochs, loan conflicts, clear
+and retry policy, and proof comparison to [World](world/scratch.lsrk).
+The Rust scratch bridge translates opaque TypeId values into stable
+tokens, retains typed boxes and invokes game callbacks. The three
+simulation histories and unwind mechanism stay in Rust.
 Rust supplies a Vec backing for ABI output, wraps errors, provides the
 raw clock and fault flag and still owns general storage, resource
-serialization, content and paged-resource dispatch. The K resource owner
+serialization, backing cells and the registered typed page callback.
+K selects the resource digest source, reuse policy, publication and
+byte charge in [the hash plan](world/hash_plan.lsrk). The
+[checkpoint planner](world/restore.lsrk) selects captured digests,
+writes, revisions and deferred release order. Rust pins both sets of
+references until planning ends and runs their destructors after
+installing a history. The K resource owner
 in [World](world/README.md) is a separate specialization. Rust still owns the generic
 registry. The adapter takes the chance constant from the K declaration
 during overlay generation. No Rust compressor, decoder or chance fold remains
@@ -879,13 +894,15 @@ rolls independently. The following steps cover the finished base slice.
    copy and run core and Drift tests. The adapter checks Rust test source
    identity. Finally run the Wasm library on every vector.
 
-The 1,179 lines of oracle/base code and 160 lines of oracle/adapter
-code are scaffolding, excluded from Rust coverage. Of the latter, 88
-lines are Rust forwarding code and 72 prepare and run the overlay.
-Another 136 lines in oracle/imports.py and oracle/join.py probe record
-support and assemble the crate. The 91 lines in oracle/ledger.py
+The 1,179 lines of oracle/base code and 379 lines of oracle/adapter
+code are scaffolding, excluded from Rust coverage. Of the latter, 277
+lines are Rust forwarding code and 102 prepare and run the overlay.
+Another 154 lines in oracle/build.sh, oracle/imports.py and oracle/join.py
+probe record support and assemble the crate. The 104 lines in oracle/ledger.py
 validate group coverage against the receipts after a combined run
 and print a new aggregate CSV for review. During a run, pass --groups
 to report individual receipts. The command identifies each group
-awaiting a matching aggregate receipt on standard error. These counts exclude retained vectors,
+awaiting a matching aggregate receipt and prints its compiler pin to
+standard error. Exact3 must match throughout. During an update only
+the last combined compiler or the current pin is accepted in this mode. These counts exclude retained vectors,
 two CSV timing files, the root check.sh and generated build output.

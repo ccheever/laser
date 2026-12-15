@@ -60,6 +60,12 @@ fn diagnostics(s: &str, dst: &mut Vec<u8>) {
     }
 }
 fn main() {
+    resolve_calls();
+    margin_values();
+    arguments();
+    declarations();
+    expectations();
+    names();
     uses();
     let mut blocks = vec![];
     let mut errors = vec![];
@@ -245,4 +251,533 @@ fn uses() {
     }
     std::fs::write("uses.bin", dst).unwrap();
     println!("{count} use vectors");
+}
+
+fn names() {
+    let mut dst = vec![];
+    let mut count = 0;
+    let mut add = |s: &str, mode: usize| {
+        let (msg, pos) = parser::name_capture(s, mode);
+        text(&mut dst, s);
+        put(&mut dst, mode);
+        put(&mut dst, pos);
+        text(&mut dst, &msg);
+        count += 1;
+    };
+    for s in [
+        "",
+        "t interval=1000 running=on tick=step",
+        "t every 1.50 when on then step",
+        "tick",
+        "every=0.25 every=2",
+        "run=\"s\"",
+        "ms 2 period 3 if x active y onTick z",
+        "do call",
+        "interval=0.000001 enabled 0 then 100",
+    ] {
+        add(s, 0);
+        add(s, 1);
+    }
+    for s in [
+        ": T =",
+        ": option<action(abc, num)>",
+        ": list[32] persist",
+        "as foo",
+        "as T?",
+        "as A<B, C> = x",
+        "as T[2.00]",
+        "as 5.0001",
+        "persist",
+        "as",
+        "x",
+    ] {
+        for mode in 2..8 {
+            add(s, mode);
+        }
+    }
+    for op in [
+        "?", ":", "+", "-", "*", "/", "%", "&&", "||", "==", "!=", "<", "<=", ">", ">=", "and",
+        "or", "not", "=", "x", "123", "text",
+    ] {
+        add(&format!("x\n  {op} y\n"), 8);
+    }
+    for s in ["x\n", "x 2", "x\n  y", "x + 3"] {
+        add(s, 9);
+    }
+    for s in [
+        "apple.when=x",
+        "web . w = 3",
+        "android.name=hello",
+        "windows.x.y=2",
+        "linux.y=z",
+        "x.y=z",
+        "web.x",
+        "apple.x == 1",
+    ] {
+        add(s, 10);
+    }
+    std::fs::write("names.bin", dst).unwrap();
+    println!("{count} name vectors");
+}
+
+fn expectations() {
+    let mut dst = vec![];
+    let mut count = 0;
+    for s in [
+        "",
+        ":",
+        "from",
+        "some",
+        "none",
+        "other",
+        "if",
+        "false",
+        "_",
+        "=",
+        "==",
+        "(",
+        "\"xy\"",
+        "\x60raw\x60",
+        "0",
+        "0.25",
+        "2.500",
+        "3px",
+        "10.25ms",
+        "100%",
+    ] {
+        for mode in 0..7 {
+            expected(s, mode, &mut dst);
+            count += 1;
+        }
+    }
+    for (s, m) in [
+        ("action(", 7),
+        ("x(", 7),
+        ("a\n  foo", 8),
+        ("a\nb", 8),
+        ("a\n", 7),
+    ] {
+        expected(s, m, &mut dst);
+        count += 1;
+    }
+    std::fs::write("expected.bin", &dst).unwrap();
+    println!("{count} expectation vectors");
+    dst.clear();
+    count = 0;
+    for names in [
+        "a",
+        "a b",
+        "a aa",
+        "a b c b",
+        "a b a b",
+        "a a b a",
+        "x.y x x.y",
+        "α β α",
+        "name Name",
+        "name NAME name",
+    ] {
+        let words = names.split(' ').collect::<Vec<_>>();
+        let (line, msg, dup) = parser::duplicates_capture(&words);
+        put(&mut dst, words.len());
+        for w in words {
+            text(&mut dst, w);
+        }
+        put(&mut dst, line as usize);
+        text(&mut dst, &msg);
+        text(&mut dst, &dup);
+        count += 1;
+    }
+    std::fs::write("dups.bin", dst).unwrap();
+    println!("{count} duplicate vectors");
+}
+fn expected(s: &str, mode: usize, dst: &mut Vec<u8>) {
+    let (pos, id, msg) = parser::expectation_capture(s, mode);
+    text(dst, s);
+    put(dst, mode);
+    put(dst, pos);
+    text(dst, &id);
+    text(dst, &msg);
+}
+
+fn declarations() {
+    let mut inputs: Vec<String> = [
+        "",
+        ";",
+        "/-",
+        "/- /-",
+        "/- ;\n",
+        "a b\nc d\n",
+        "timeline t",
+        "timeline t\ntimeline t\n",
+        "/- timeline x\ntimeline x\n",
+        "timeline x\n/- /- timeline x\ntimeline y\n",
+        "timeline x = 1\ntimeline y\n",
+        "timeline when\n",
+        "timeline 4\n",
+        "bogus x\n  ignored y\ntimeline ok\n",
+        "timeline\n  + 2\n",
+        "shape Thing\n",
+        "enum Foo\n  Bar\n",
+        "42\n",
+        "use A, B as C from \"file.js\"\ntimeline t\n",
+        "use Name from \"./file.contract\"\n",
+        "use A as B from invalid\n",
+        "use x\n",
+        "use if from \"foo\"\n",
+        "/- use a from \"./x\"\n",
+        "/- bogus y\ntimeline z\n",
+        "timeline T\n/- use Y from \"pkg\"\ntimeline T\n",
+        "timeline t\n  + 3\ntimeline u\n",
+    ]
+    .into_iter()
+    .map(String::from)
+    .collect();
+    for n in [19, 20, 21] {
+        inputs.push(format!("{}timeline last\n", "bad name\n".repeat(n)));
+    }
+    let mut seed = 0x71a6_8ee1u32;
+    for _ in 0..40 {
+        let mut s = String::new();
+        for _ in 0..1 + seed % 6 {
+            seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
+            s.push_str(
+                [
+                    "timeline x\n",
+                    "timeline y\n",
+                    "/- timeline x\n",
+                    "bad decl\n",
+                    "shape Foo\n",
+                    "use a as B from \"stuff\"\n",
+                    "enum foo\n",
+                    "timeline x extra\n",
+                    "use a from 1\n",
+                    "/- /- timeline x\n",
+                    ";\n",
+                    "timeline\n",
+                ][(seed >> 16) as usize % 12],
+            );
+        }
+        inputs.push(s);
+    }
+    let mut out = vec![];
+    for s in &inputs {
+        for recover in [true, false] {
+            let (result, pos, events) = parser::declaration_capture(s, recover);
+            let (file, errors, hidden) = match result {
+                Ok(file) => (Some(file), vec![], vec![]),
+                Err(p) => (p.file.map(|f| *f), p.errors, p.hidden),
+            };
+            if recover {
+                let public = contract_syntax::parse_source_partial_raw(s, 0);
+                let (kept, refused) = match public {
+                    Ok(_) => (true, vec![]),
+                    Err(p) => (p.file.is_some(), p.errors),
+                };
+                assert_eq!(kept, file.is_some(), "{s:?}");
+                assert_eq!(refused.len(), errors.len(), "{s:?}");
+                for (a, b) in refused.iter().zip(&errors) {
+                    assert_eq!(
+                        (a.id, &a.message, a.span.line, a.span.col),
+                        (b.id, &b.message, b.span.line, b.span.col)
+                    );
+                }
+            }
+            let begin = out.len();
+            put(&mut out, 0);
+            text(&mut out, s);
+            for n in [
+                recover as usize,
+                pos,
+                file.is_some() as usize,
+                errors.len(),
+                hidden.len(),
+                events.len(),
+            ] {
+                put(&mut out, n);
+            }
+            for e in errors {
+                let status = match e.id {
+                    "syntax-expected" => 8,
+                    "syntax-expected-name" if e.message.contains(" is reserved") => 9,
+                    "syntax-expected-name" => 10,
+                    "syntax-expected-newline" => 11,
+                    "syntax-expected-path" => 14,
+                    "contract-no-imports" => 15,
+                    "syntax-expected-declaration" => 18,
+                    "syntax-legacy-shape" => 19,
+                    "syntax-legacy-enum" => 20,
+                    "syntax-duplicate-declaration" => 21,
+                    id => panic!("{s:?} {id}"),
+                };
+                put(&mut out, status);
+                for n in [e.span.line, e.span.col, e.span.end_col, e.span.source_id] {
+                    put(&mut out, n as usize);
+                }
+                text(&mut out, &e.message);
+            }
+            for h in hidden {
+                text(&mut out, &h.kind);
+                text(&mut out, &h.name);
+            }
+            for row in events {
+                for n in row {
+                    put(&mut out, n as usize);
+                }
+            }
+            if let Some(f) = file {
+                put(&mut out, f.uses.len());
+                put(&mut out, f.timelines.len());
+                for timeline in f.timelines {
+                    text(&mut out, &timeline.name);
+                    let name = f.names.names[&timeline.span];
+                    for span in [timeline.span, name] {
+                        for n in [span.line, span.col, span.end_col, span.source_id] {
+                            put(&mut out, n as usize);
+                        }
+                    }
+                }
+            }
+            let size = u32::try_from(out.len() - begin - 4).unwrap();
+            out[begin..begin + 4].copy_from_slice(&size.to_le_bytes());
+        }
+    }
+    std::fs::write("declarations.bin", out).unwrap();
+    println!("{} declaration vectors", inputs.len() * 2);
+}
+
+fn arg_span(out: &mut Vec<u8>, s: cs_capture::Span) {
+    for x in [s.line, s.col, s.end_col, s.source_id] {
+        put(out, x as usize);
+    }
+}
+fn arguments() {
+    use cs_capture::Expr;
+    let mut out = vec![];
+    let mut inputs: Vec<String> = [
+        "()",
+        "(1)",
+        "(a=1)",
+        "(a.b=1)",
+        "(a . b . c = 2)",
+        "(if=1,)",
+        "(apple.value=3, 1, 2)",
+        "(1, x=2, a.b.c=3,)",
+        "(apple.if=1)",
+        "(a: 1)",
+        "(if: 1)",
+        "(x=1, y: 2)",
+        "(a=1 2)",
+        "(1 b.c=2)",
+        "(a.b=2",
+        "(1",
+        "(a.b=1, c.d=2, a.b=3)",
+        "(web.key=2,\n android.x=3)",
+    ]
+    .into_iter()
+    .map(String::from)
+    .collect();
+    let mut seed = 0x8219_1077u32;
+    for _ in 0..40 {
+        let mut s = String::from("(");
+        for i in 0..1 + seed % 6 {
+            if i != 0 {
+                s.push_str(", ");
+            }
+            seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
+            s.push_str(
+                ["", "x=", "a.b=", "one . two . three =", "none=", "a . if="]
+                    [(seed >> 16) as usize % 6],
+            );
+            s.push_str(&(seed % 100).to_string());
+        }
+        if seed & 1 == 1 {
+            s.push(',');
+        }
+        s.push(')');
+        inputs.push(s);
+    }
+    for s in &inputs {
+        let (result, pos, last, ranges) = parser::args_capture(s);
+        text(&mut out, s);
+        put(&mut out, pos);
+        put(&mut out, last);
+        put(&mut out, ranges.len());
+        for (a, b) in ranges {
+            arg_span(&mut out, a);
+            arg_span(&mut out, b);
+        }
+        match result {
+            Err(e) => {
+                put(
+                    &mut out,
+                    match e.id {
+                        "syntax-named-argument" => 25,
+                        "syntax-expected" => 8,
+                        id => panic!("{s:?} {id}"),
+                    },
+                );
+                arg_span(&mut out, e.span);
+                text(&mut out, &e.message);
+            }
+            Ok(args) => {
+                put(&mut out, 0);
+                put(&mut out, args.len());
+                for arg in args {
+                    put(&mut out, parser::arg_position(&arg) as usize);
+                    arg_span(&mut out, arg.span());
+                    let number = if let Expr::NamedArg(key, value, _) = arg {
+                        text(&mut out, &key);
+                        *value
+                    } else {
+                        text(&mut out, "");
+                        arg
+                    };
+                    let Expr::Number(n, _) = number else {
+                        panic!("{s:?}")
+                    };
+                    out.extend(n.to_le_bytes());
+                }
+            }
+        }
+    }
+    std::fs::write("args.bin", out).unwrap();
+    println!("{} argument vectors", inputs.len());
+    let mut out = vec![];
+    let cases = [
+        "else",
+        "else\n",
+        "else thing",
+        "else if",
+        "else =",
+        "else\n  y\n",
+        "else 4",
+        "else {",
+        "else:",
+    ];
+    for s in cases {
+        text(&mut out, s);
+        let (pos, error) = parser::after_else_capture(s);
+        put(&mut out, pos);
+        if let Some(e) = error {
+            assert_eq!(e.id, "syntax-expected-newline");
+            text(&mut out, &e.message);
+        } else {
+            text(&mut out, "");
+        }
+    }
+    std::fs::write("after_else.bin", out).unwrap();
+    println!("{} else vectors", cases.len());
+}
+
+fn margin_values() {
+    let mut out = vec![];
+    let mut count = 0;
+    let mut multi = 0;
+    for sep in ["\n", "\r\n"] {
+        for attr in ["margin", "margin-top", "margin-bottom"] {
+            for value in [
+                "-8",
+                "- 40",
+                "0",
+                "1e-3",
+                "\"β\"",
+                "(1 + 2)",
+                "(1 +\n      2)",
+                "(\n      1 +\n      2\n    )",
+                "[1,\n     2]",
+                "get(a,\n        b)",
+            ] {
+                let s = format!("component App\n  view\n    text \"£\" {attr}={value} width=8\n")
+                    .replace('\n', sep);
+                let ranges = parser::margin_capture(&s);
+                let public = contract_syntax::parse_source_partial_raw(&s, 47);
+                let f = match public {
+                    Ok(f) => f,
+                    Err(p) => *p.file.unwrap_or_else(|| panic!("{s:?} {:?}", p.errors)),
+                };
+                assert_eq!(ranges.len(), 1, "{s:?}");
+                let (owner, start, end) = ranges[0];
+                let key = contract_syntax::Span::at(
+                    owner.line,
+                    owner.col,
+                    owner.end_col,
+                    owner.source_id,
+                );
+                let (span, value) = &f.names.margin_values[&key];
+                text(&mut out, &s);
+                arg_span(&mut out, start);
+                arg_span(&mut out, end);
+                spans(&mut out, *span);
+                text(&mut out, value);
+                count += 1;
+                multi += usize::from(start.line != end.line);
+            }
+        }
+    }
+    assert!(multi > 0);
+    std::fs::write("margins.bin", out).unwrap();
+    println!("{count} margin vectors, {multi} multiline");
+    let mut out = vec![];
+    for word in ["if", "for", "when", "IF", "iffy", ""] {
+        let (err, (start, end, replacement)) = parser::retired_capture(word);
+        assert_eq!(err.id, "syntax-view-keyword");
+        text(&mut out, word);
+        text(&mut out, &err.message);
+        arg_span(&mut out, err.span);
+        arg_span(&mut out, start);
+        arg_span(&mut out, end);
+        text(&mut out, &replacement);
+    }
+    std::fs::write("retired.bin", out).unwrap();
+    println!("6 retired view vectors");
+}
+
+fn resolve_calls() {
+    let mut out = vec![];
+    let mut count = 0;
+    for name in ["trim", "length", "lengths", "startsWith"] {
+        for flags in 0..32 {
+            let method = flags & 16 != 0;
+            let in_block = flags & 8 != 0;
+            let host = flags & 4 != 0;
+            let hidden = flags & 2 != 0;
+            let declared = flags & 1 != 0;
+            let (errors, deferred, edits) =
+                parser::resolve_capture(name, declared, hidden, host, in_block, method);
+            assert!(errors.len() + deferred.len() <= 1);
+            let (mode, message) = if let Some(e) = errors.first() {
+                let mode = match e.id {
+                    "syntax-method-form" => 1,
+                    "syntax-method-shadowed" => 2,
+                    id => panic!("{id}"),
+                };
+                (mode, e.message.as_str())
+            } else if let Some(d) = deferred.first() {
+                assert_eq!(d.name, name);
+                assert_eq!(d.in_block, in_block);
+                assert_eq!(
+                    d.error.id,
+                    if d.if_action {
+                        "syntax-method-shadowed"
+                    } else {
+                        "syntax-method-form"
+                    }
+                );
+                (if d.if_action { 4 } else { 3 }, d.error.message.as_str())
+            } else {
+                (0, "")
+            };
+            if !edits.is_empty() {
+                assert_eq!(edits, ["first", "second"]);
+            }
+            text(&mut out, name);
+            put(&mut out, flags);
+            put(&mut out, mode);
+            put(&mut out, edits.len());
+            text(&mut out, message);
+            count += 1;
+        }
+    }
+    std::fs::write("resolve.bin", out).unwrap();
+    println!("{count} resolution vectors");
 }

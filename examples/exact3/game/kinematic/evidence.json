@@ -1,9 +1,11 @@
 {
-  "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "laser": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
-  "compiler_sha256": "26feabfe48664929dcfe5179ae9b55615b62fefbaa6dedf46486aae19b409170",
+  "compiler_sha256": "4bd3d621cac88c05863048f557ace12b06827a60294c50681a8778b4bc0e0075",
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "commands": [
+    {
+      "command": "rustc --version",
+      "exit": 0
+    },
     {
       "command": "$LASER verify $S/port.lsrk --lean --target=native64 --json",
       "exit": 0
@@ -105,37 +107,129 @@
       "exit": 1
     },
     {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
       "command": "python3 oracle/adapter/run.py",
       "exit": 0
     }
   ],
   "audit": {
-    "declarations": 300,
+    "declarations": 431,
     "unresolved": [],
     "duplicates": [],
-    "largest_fixed_locals_bytes": 20,
+    "largest_fixed_locals_bytes": 1920,
     "wasm_stack_bytes": 1048576
   },
-  "source_sha256": "d4ec178de5dd8229c3752ead3bef0cf296ec0067760efcbfb8fe72249e2d916e",
+  "source_sha256": "1200b8ddafed500f9dc7e814c1cc9b3669690a4823c9cd19bb417819364ac6e8",
+  "laser": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "native64": {
-    "lean_approved_sites": 609,
-    "lean_total_sites": 797,
+    "lean_approved_sites": 1010,
+    "lean_total_sites": 1472,
     "lean_certify_ok": true,
-    "residual": 188
+    "residual": 462
   },
   "wasm32": {
-    "lean_approved_sites": 609,
-    "lean_total_sites": 797,
+    "lean_approved_sites": 1010,
+    "lean_total_sites": 1472,
     "lean_certify_ok": true,
-    "residual": 188
+    "residual": 462
   },
   "reference_passed": 116,
-  "vectors": 52,
+  "vectors": 87,
+  "private_cases": [
+    "audit_slide",
+    "audit_update",
+    "audit_sampling",
+    "audit_checkpoint",
+    "audit_plane",
+    "audit_pair_scratch",
+    "audit_walk_limits"
+  ],
   "replay_audit": {
-    "declarations": 359,
+    "declarations": 550,
     "unresolved": [],
     "duplicates": [],
-    "largest_fixed_locals_bytes": 96,
+    "largest_fixed_locals_bytes": 1920,
     "wasm_stack_bytes": 1048576
   },
   "arms": [
@@ -143,8 +237,8 @@
     "native-asan-ubsan",
     "pilot"
   ],
-  "three_arm_passed": 52,
-  "wasm_passed": 52,
+  "three_arm_passed": 94,
+  "wasm_passed": 94,
   "mutations": [
     [
       "a<b",
@@ -164,12 +258,12 @@
     [
       "if s.iteration>=4",
       "if s.iteration>=0",
-      5
+      6
     ],
     [
       "word: world",
       "word: script",
-      1
+      3
     ],
     [
       "i%50<25",
@@ -210,10 +304,197 @@
       "c.height<c.radius+c.radius",
       "c.height<=c.radius+c.radius",
       1
+    ],
+    [
+      "GMPose(t: translation, q: gm_identity()",
+      "GMPose(t: gm_v3_zero(), q: gm_identity()",
+      1
+    ],
+    [
+      "as_u8(87+digit)",
+      "as_u8(88+digit)",
+      1
+    ],
+    [
+      "argument: 600)",
+      "argument: 599)",
+      1
+    ],
+    [
+      "return done.argument",
+      "return done.argument^1",
+      1
+    ],
+    [
+      "order.at(15)",
+      "order.at(14)",
+      6
+    ],
+    [
+      "i%253",
+      "i%252",
+      2
+    ],
+    [
+      "r.fragment=327",
+      "r.fragment=326",
+      2
+    ],
+    [
+      "args[8]=as_u64(touches)",
+      "args[8]=0",
+      10
+    ],
+    [
+      "48+code-320",
+      "48+code-319",
+      14
+    ],
+    [
+      "args[2]=as_u64(raw.at(9))",
+      "args[2]=as_u64(raw.at(10))",
+      5
+    ],
+    [
+      "b\"physics-kinematic\"",
+      "b\"physics-other\"",
+      1
+    ],
+    [
+      "dst[i+4]=as_u8(index>>shift)",
+      "dst[i+4]=as_u8(generation>>shift)",
+      3
+    ],
+    [
+      "r.local=kin_anchor(end:",
+      "r.local=kin_anchor(end: gm_v3_zero()",
+      2
+    ],
+    [
+      "if delta<0: r.action=3",
+      "if delta>0: r.action=3",
+      2
+    ],
+    [
+      "pos: i, c: 118",
+      "pos: i, c: 119",
+      2
+    ],
+    [
+      "if completed==2: return 3",
+      "if completed==2: return 0",
+      2
+    ],
+    [
+      "if mode==0 or completed==5: return 0",
+      "if mode==0 or completed==4: return 0",
+      2
+    ],
+    [
+      "e.first=high",
+      "e.first=low",
+      2
+    ],
+    [
+      "if q.action==2: first=q.slot+1",
+      "if q.action==2: first=q.slot",
+      2
+    ],
+    [
+      "a==low and b<high",
+      "a==low and b<=high",
+      2
     ]
   ],
   "integration": {
     "physics-kinematic": {
+      "k_bodies": [
+        "kin_blocking",
+        "kin_blocks",
+        "kin_body_gone",
+        "kin_body_placement",
+        "kin_body_query",
+        "kin_body_refresh",
+        "kin_body_write",
+        "kin_bounds",
+        "kin_bump",
+        "kin_carry",
+        "kin_changes",
+        "kin_character_in_plane",
+        "kin_character_new",
+        "kin_checkpoint",
+        "kin_checkpoint_cost",
+        "kin_clear",
+        "kin_commit_direct",
+        "kin_components",
+        "kin_create",
+        "kin_deeper",
+        "kin_diff",
+        "kin_direction",
+        "kin_each_limit",
+        "kin_eased",
+        "kin_edit",
+        "kin_extended",
+        "kin_extent",
+        "kin_find_seen",
+        "kin_gone",
+        "kin_ground",
+        "kin_has",
+        "kin_inject",
+        "kin_keep",
+        "kin_leave",
+        "kin_leave_new",
+        "kin_limit",
+        "kin_load",
+        "kin_map_entry",
+        "kin_moved",
+        "kin_mover",
+        "kin_name",
+        "kin_observed",
+        "kin_pages",
+        "kin_pair_bytes",
+        "kin_pair_of",
+        "kin_pair_text",
+        "kin_pairing",
+        "kin_partner",
+        "kin_past",
+        "kin_penetrates",
+        "kin_probe_down",
+        "kin_publish",
+        "kin_publish_mode",
+        "kin_push",
+        "kin_query",
+        "kin_range",
+        "kin_rank",
+        "kin_reach",
+        "kin_reason",
+        "kin_refusal",
+        "kin_remember",
+        "kin_reset_work",
+        "kin_retract",
+        "kin_reverse",
+        "kin_rewind",
+        "kin_ride_motion",
+        "kin_round_push",
+        "kin_seen_edit",
+        "kin_sensing",
+        "kin_sentence",
+        "kin_slide",
+        "kin_slide_new",
+        "kin_stage_cast",
+        "kin_step",
+        "kin_step_new",
+        "kin_support",
+        "kin_tested",
+        "kin_top",
+        "kin_unique",
+        "kin_update",
+        "kin_walk",
+        "kin_walk_each",
+        "kin_walk_new",
+        "kin_walkable",
+        "kin_work"
+      ],
       "k_threads": [
         "a_tick_of_resting_pairs_allocates_nothing",
         "a_walk_allocates_nothing_after_a_warm_up",
@@ -336,6 +617,29 @@
       "ignored": 0
     },
     "physics-core": {
+      "k_bodies": [
+        "kin_bump",
+        "kin_changes",
+        "kin_create",
+        "kin_edit",
+        "kin_has",
+        "kin_limit",
+        "kin_load",
+        "kin_map_entry",
+        "kin_name",
+        "kin_pages",
+        "kin_pair_bytes",
+        "kin_pair_of",
+        "kin_pairing",
+        "kin_publish",
+        "kin_publish_mode",
+        "kin_query",
+        "kin_range",
+        "kin_tested",
+        "kin_unique",
+        "kin_update",
+        "kin_work"
+      ],
       "k_threads": [
         "triggers_continue_after_an_edit_save_and_load"
       ],
@@ -344,6 +648,10 @@
       "ignored": 0
     },
     "test_files": {
+      "src/character/placement.rs": {
+        "cases": 2,
+        "unobserved": []
+      },
       "tests/allocations.rs": {
         "cases": 5,
         "unobserved": []
@@ -399,6 +707,20 @@
       "tests/kinematic/walking.rs": {
         "cases": 19,
         "unobserved": []
+      }
+    },
+    "examples": {
+      "kinematic_digest": {
+        "command": "cargo run --offline --locked -p exact-game-physics-kinematic --example kinematic_digest",
+        "value": 11507865375826531226
+      },
+      "kinematic_digest_wasm": {
+        "command": "cargo build --offline --locked -p exact-game-physics-kinematic --example kinematic_digest_wasm",
+        "native_export": 11507865375826531226
+      },
+      "kinematic_bench": {
+        "command": "cargo run --offline --locked -p exact-game-physics-kinematic --example kinematic_bench",
+        "operations": 9000
       }
     }
   }

@@ -13,6 +13,7 @@ with (s/'schema.lsrk').open('w') as out:
     for m in modules:
         print(Path(m+'.lsrk').read_text(),file=out)
     if args.replay:
+        print(Path('oracle/base_tests.lsrk').read_text(),file=out)
         print(Path('oracle/replay.lsrk').read_text(),file=out)
         rows=Path('oracle/vectors.tsv').read_text().splitlines()
         for i in range(0,len(rows),8):

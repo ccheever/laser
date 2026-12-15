@@ -9,16 +9,17 @@ fn table(set: &GrantSet) -> (Vec<u32>, Vec<u8>) {
 }
 fn path(text: &str) -> PathPrefix {
     let (ns, rest) = text.split_once('/').unwrap();
-    let first = if ns.len() == 2 && ns.ends_with(':') {
-        format!("win:{}", &ns[..1])
-    } else {
-        ns.into()
-    };
-    PathPrefix(
-        std::iter::once(first)
-            .chain(rest.split_terminator('/').map(str::to_owned))
-            .collect(),
-    )
+    let parts = rest.split_terminator('/').map(str::to_owned).collect();
+    if ns.len() == 2 && ns.ends_with(':') {
+        return PathPrefix(
+            crate::WindowsPath {
+                drive: ns.as_bytes()[0],
+                parts,
+            }
+            .grant_components(),
+        );
+    }
+    PathPrefix(std::iter::once(ns.to_owned()).chain(parts).collect())
 }
 pub fn raw(p: &PathPrefix) -> String {
     let ns = p.0[0]
@@ -68,7 +69,7 @@ pub(crate) fn grants(rows: &[u32], text: &[u8]) -> GrantSet {
             let origin = || Origin {
                 scheme: scheme[r[2] as usize].clone(),
                 host: s.into(),
-                port: r[3] as u16,
+                port: u16::try_from(r[3]).unwrap(),
             };
             let loopback = r[3] != 0;
             if r[0] == 1 && r[7] != 128 {
@@ -135,7 +136,9 @@ pub fn permits(set: &GrantSet, o: &Operation) -> bool {
         Fetch { origin } | FetchMethod { origin, .. } | WebSocket { origin } => (
             ids.iter()
                 .position(|s| *s == origin.scheme)
-                .unwrap_or(ids.len()) as u32,
+                .unwrap_or(ids.len())
+                .try_into()
+                .expect("scheme table exceeds u32"),
             origin.port as u32,
         ),
         _ => (0, 0),
@@ -197,9 +200,7 @@ pub fn map(set: &GrantSet, resolve: impl Fn(&str) -> String) -> GrantSet {
         };
         i += 1;
     }
-    GrantSet {
-        grants: values.into_iter().collect(),
-    }
+    values.into_iter().fold(GrantSet::none(), GrantSet::with)
 }
 pub fn origin(url: &str) -> Result<Origin, String> {
     let mut b = vec![0; url.len() * 8 + 256];
@@ -262,4 +263,24 @@ pub fn family(g: &Grant) -> &'static str {
     static NAMES: [std::sync::OnceLock<String>; 9] = [const { std::sync::OnceLock::new() }; 9];
     let (r, _) = crate::subsumes::encode(std::iter::once(g), &mut schemes());
     NAMES[r[0] as usize - 1].get_or_init(|| row(g, 2))
+}
+pub fn insert(set: &mut GrantSet, grant: Grant) {
+    let (r, t) = crate::subsumes::encode(set.iter().chain(std::iter::once(&grant)), &mut schemes());
+    let slot = gr_position(&r, &t).unwrap();
+    if slot != u32::MAX {
+        set.grants.insert(slot as usize, grant);
+    }
+}
+impl std::fmt::Debug for GrantSet {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        struct Items<'a>(&'a [Grant]);
+        impl std::fmt::Debug for Items<'_> {
+            fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+                f.debug_set().entries(self.0).finish()
+            }
+        }
+        f.debug_struct("GrantSet")
+            .field("grants", &Items(&self.grants))
+            .finish()
+    }
 }

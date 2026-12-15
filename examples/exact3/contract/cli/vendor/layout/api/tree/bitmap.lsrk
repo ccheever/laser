@@ -1,0 +1,157 @@
+// The bitmap shares the allocation of its parent's child list.
+// A trailing spare word handles insertion at a 64-child boundary.
+fn la_tree_bits(m: Slice[u64], r: u32) -> u32:
+	return as_u32(m[r+17])+as_u32(m[r+19])
+
+fn la_tree_has(m, h: Slice[u64], r, i: u32) -> bool:
+	if as_u64(i/64)>=m[r+20]: return false
+	return ((h[la_tree_bits(m:, r:)+i/64]>>(i%64))&1)!=0
+
+fn la_tree_next(m, h: Slice[u64], r, start: u32) -> u32:
+	facets fuel
+	let at=la_tree_bits(m:, r:)
+	var j=start/64
+	var low=start%64
+	while j<as_u32(m[r+20]):
+		var word=h[at+j]>>low
+		if word!=0:
+			while (word&1)==0:
+				low=low+1
+				word=word>>1
+			return j*64+low
+		j=j+1
+		low=0
+	return LA_TREE_NONE
+
+fn la_tree_extend(edit m: Slice[u64], edit h: Slice[u64], r, size: u32, edit left: u32) -> bool:
+	facets fuel
+	let at=la_tree_bits(m:, r:)
+	while m[r+20]<as_u64(size):
+		if left==0: return false
+		left=left-1
+		h[at+as_u32(m[r+20])]=0
+		m[r+20]=m[r+20]+1
+		m[12]=m[12]+1
+	return true
+
+fn la_tree_write_flag(edit m: Slice[u64], edit h: Slice[u64], r, i: u32, value: bool, edit left: u32) -> bool:
+	facets fuel
+	if la_tree_has(m:, h:, r:, i:)==value: return true
+	let j=i/64
+	if value and not la_tree_extend(edit m:, edit h:, r:, size: j, edit left:): return false
+	if left==0: return false
+	left=left-1
+	let at=la_tree_bits(m:, r:)+j
+	let mask=as_u64(1)<<(i%64)
+	if value:
+		if m[r+20]==as_u64(j):
+			m[r+20]=m[r+20]+1
+			h[at]=0
+		h[at]=h[at]|mask
+		m[r+21]=m[r+21]+1
+	else:
+		h[at]=h[at]&(~mask)
+		m[r+21]=m[r+21]-1
+		if m[r+21]==0: m[r+20]=0
+	m[12]=m[12]+1
+	return true
+
+record LaTreeBitmapEdit:
+	row: u32
+	clear_first: bool
+	set_last: bool
+	index: u32
+	truncate: u32
+	extend_to: u32
+	low: u32
+	high: u32
+	up: bool
+	carry: u64
+	written: u32
+
+fn la_tree_no_bits() -> LaTreeBitmapEdit:
+	return LaTreeBitmapEdit(row: 0, clear_first: false, set_last: false, index: 0, truncate: LA_TREE_NONE, extend_to: 0, low: 1, high: 0, up: false, carry: 0, written: 0)
+
+// Operation 0 inserts, 1 removes and 2 rotates. For removal to is
+// the number of children left. Capture the old tail before editing.
+fn la_tree_bitmap(m, h: Slice[u64], r, op, i, to: u32, refused: bool) -> LaTreeBitmapEdit:
+	var b=la_tree_no_bits()
+	b.row=r
+	b.index=i
+	let n=as_u32(m[r+20])
+	let size=n*64
+	if op==0:
+		b.set_last=refused
+		if not refused and as_u64(i)==m[r+18]: return la_tree_no_bits()
+		if as_u64(i)==m[r+18] or i>=size: return b
+		b.low=i
+		b.high=size-1
+		b.up=true
+		b.extend_to=n
+		if la_tree_has(m:, h:, r:, i: size-1):
+			b.extend_to=n+1
+			b.high=size
+		return b
+	if n==0: return la_tree_no_bits()
+	let marked=la_tree_has(m:, h:, r:, i:)
+	if op==1:
+		b.clear_first=true
+		b.truncate=(to+63)/64
+		if i<size and (m[r+21]>1 or not marked):
+			b.low=i
+			b.high=size-1
+		return b
+	if i==to or (i>=size and to>=size): return la_tree_no_bits()
+	b.low=i
+	b.high=to
+	b.up=to<i
+	if b.up:
+		b.low=to
+		b.high=i
+	b.extend_to=n
+	if marked:
+		if to>=size: b.extend_to=to/64+1
+		b.carry=as_u64(1)<<(to%64)
+	else:
+		if b.up and i>=size and la_tree_has(m:, h:, r:, i: size-1): b.extend_to=n+1
+		if b.high>=b.extend_to*64: b.high=b.extend_to*64-1
+	return b
+
+fn la_tree_advance_bitmap(edit m: Slice[u64], edit h: Slice[u64], edit b: LaTreeBitmapEdit, edit left: u32) -> bool:
+	facets fuel
+	if b.row==0: return true
+	let r=b.row
+	if b.clear_first:
+		if not la_tree_write_flag(edit m:, edit h:, r:, i: b.index, value: false, edit left:): return false
+		b.clear_first=false
+	if not la_tree_extend(edit m:, edit h:, r:, size: b.extend_to, edit left:): return false
+	let first=b.low/64
+	let last=b.high/64
+	let at=la_tree_bits(m:, r:)
+	let all: u64=0xffffffffffffffff
+	while b.low<=b.high and b.written<=last-first:
+		if left==0: return false
+		left=left-1
+		var j=first+b.written
+		if not b.up: j=last-b.written
+		var mask=all
+		if j==first: mask=mask<<(b.low%64)
+		let shift: u32=63-b.high%64
+		if j==last: mask=mask&(all>>shift)
+		let old=h[at+j]
+		let part=old&mask
+		var shifted: u64=0
+		if b.up:
+			shifted=(part<<1)|b.carry
+			b.carry=part>>63
+		else:
+			shifted=(part>>1)|b.carry
+			b.carry=part<<63
+		h[at+j]=(old&(~mask))|(shifted&mask)
+		b.written=b.written+1
+		m[12]=m[12]+1
+	if b.set_last:
+		if not la_tree_write_flag(edit m:, edit h:, r:, i: b.index, value: true, edit left:): return false
+	if m[r+20]>as_u64(b.truncate): m[r+20]=as_u64(b.truncate)
+	b.row=0
+	return true

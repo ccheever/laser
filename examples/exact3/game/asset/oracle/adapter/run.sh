@@ -2,6 +2,10 @@
 set -euo pipefail
 export CARGO_TARGET_DIR="$S/target"
 here="$PWD/oracle/adapter"
+export GA_HITS="$S/hits.log"
+: >"$GA_HITS"
+python3 oracle/hits.py record
+clang -fPIC -std=c11 -O3 -ffp-contract=off -I"$S/abi" -c "$S/instrumented.c" -o "$S/instrumented.o"
 if [[ ! -d "$S/overlay" ]]; then
     cp -a "$RUST_TREE" "$S/overlay"
 fi
@@ -11,19 +15,38 @@ diff -r "$R/../clips" "$S/overlay/game/clips"
 cd "$S/overlay/game"
 export RUSTFLAGS="-L$S"
 export RUSTDOCFLAGS="$RUSTFLAGS"
+# Only the scratch asset facade needs const_eval_select. Keep the Cargo
+# environment identical while building core and linking the bridge.
+export RUSTC_BOOTSTRAP=exact_game_asset
 cargo build --locked --offline -p exact-game-core
-for core in "$CARGO_TARGET_DIR"/debug/build/exact-game-core/*/out/libexact_game_core-*.rlib; do
+for core in "$CARGO_TARGET_DIR"/debug/{deps,build/exact-game-core/*/out}/libexact_game_core-*.rlib; do
     if [[ "$core" -ef "$CARGO_TARGET_DIR/debug/libexact_game_core.rlib" ]]; then ln -sf "$core" "$S/$(basename "$core")"; fi
 done
 libs=()
 for dir in "$CARGO_TARGET_DIR"/debug/{deps,build/*/*/out}; do libs+=(-L "dependency=$dir"); done
-ar rcsD "$S/libasset.a" "$S/asset.o"
+ar rcs "$S/libasset_instrumented.a" "$S/instrumented.o"
 rustc --edition 2021 --crate-type rlib --crate-name ga_ffi -O "$here/bridge.rs" \
     --extern "exact_game_core=$CARGO_TARGET_DIR/debug/libexact_game_core.rlib" \
-    "${libs[@]}" -L "native=$S" -l static=asset -o "$S/libga_ffi.rlib"
+    "${libs[@]}" -L "native=$S" -l static=asset_instrumented -o "$S/libga_ffi.rlib"
+# Retain only the upstream syntax parser. The declaration payload comes from K.
+sed '/^    let mut consts =/,$d;s/^pub fn expand/fn expand/' "$R/../derive/src/assets.rs" >"$S/assets.rs"
+cat "$here/assets.rs" >>"$S/assets.rs"
+macros=()
+for name in proc_macro2 quote syn; do
+    for lib in "$CARGO_TARGET_DIR"/debug/{deps,build/*/*/out}/lib"$name"-*.rlib; do
+        if [[ -f "$lib" ]]; then macros+=(--extern "$name=$lib"); break; fi
+    done
+done
+rustc --edition 2021 --crate-type proc-macro --crate-name ga_assets "$S/assets.rs" \
+    --extern "ga_ffi=$S/libga_ffi.rlib" "${libs[@]}" "${macros[@]}" -L "$S" \
+    -o "$S/$(rustc --crate-type proc-macro --print file-names --crate-name ga_assets - </dev/null)"
 for package in exact-game-asset exact-game-clips; do
     cargo test --locked --offline -p "$package" | tee "$S/$package.log"
 done
 rustc --edition 2021 "$here/example.rs" --extern "ga_ffi=$S/libga_ffi.rlib" \
     "${libs[@]}" -L "$S" -o "$S/example"
 "$S/example" >"$S/example.log"
+cp "$here/probe.rs" asset/examples/k_probe.rs
+cargo run --locked --offline -p exact-game-asset --example k_probe >"$S/probe.log"
+diff -u "$S/stock-probe.log" "$S/probe.log"
+python3 "$here/../hits.py" check

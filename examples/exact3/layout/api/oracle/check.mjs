@@ -70,3 +70,38 @@ if (process.argv[5]) {
   }
   console.log('wasm32 matches Rust on', ops, 'operations on', tables, 'page tables')
 }
+
+if (process.argv[6]) {
+  const blob = readFileSync(process.argv[6])
+  const cap = 8192
+  const meta = base + 48
+  const buckets = meta + 8 * 3 * (cap + 1)
+  const keys = buckets + 8 * 4 * cap
+  const values = keys + 4 * (cap + 1)
+  const input = values + 4 * (cap + 1)
+  let ops = 0
+  for (let p = 0; p < blob.length;) {
+    const n = blob.readUInt32LE(p)
+    const needed = input + 32 * n - memory.buffer.byteLength
+    if (needed > 0) memory.grow(Math.ceil(needed / 65536))
+    const args = new Uint32Array(memory.buffer, base, 11)
+    new Uint8Array(memory.buffer, input, 32 * n).set(blob.subarray(p + 4, p + 4 + 32 * n))
+    for (const mode of [0, 1]) {
+      args.set([meta, 3 * (cap + 1), buckets, 4 * cap, keys, cap + 1,
+        values, cap + 1, input, 32 * n, 0xffffffff])
+      assert.equal(instance.exports.laser_la_map_stream(
+        base, base + 8, base + 16, base + 24, base + 32, mode, base + 40), 0)
+      assert.equal(args[10], 0, 'map commands after ' + ops)
+    }
+    ops += n
+    p += 4 + 32 * n
+  }
+  console.log('wasm32 matches Rust on', ops, 'map and set operations')
+}
+
+if (process.argv[7] === '--private') {
+  const reply = new Uint32Array(memory.buffer, base, 1)
+  reply[0] = 0xffffffff
+  assert.equal(instance.exports.laser_la_private_checks(base), 0)
+  assert.equal(reply[0], 0, 'private test index')
+}

@@ -1,9 +1,15 @@
 #!/bin/bash
 set -eo pipefail
-source "${LANE_ROOT:-$(cd "$(dirname "$0")/../../../../.." && pwd)}/lane-env.sh"
+cd "$(dirname "$0")"
+if [[ -n "${LANE_ROOT:-}" ]]; then
+    source "$LANE_ROOT/lane-env.sh"
+elif [[ -f ../../../../../lane-env.sh ]]; then
+    source ../../../../../lane-env.sh
+fi
 set -u
-cd "$LANE_ROOT/laser/examples/exact3/store/collection"
-export S="$LANE_ROOT/scratch" TMPDIR="$LANE_ROOT/scratch" PYTHONDONTWRITEBYTECODE=1
+export RUST_TREE="${RUST_TREE:-$LANE_ROOT/rust}"
+export S="${COL_SCRATCH:-$(dirname "$CARGO_TARGET_DIR")}"
+export TMPDIR="$S" PYTHONDONTWRITEBYTECODE=1
 if [[ -d "$S/cargo/registry" ]]; then export CARGO_HOME="$S/cargo"; fi
 mkdir -p "$S/bin" "$S/native"
 if command -v llvm-ar >/dev/null; then ln -sf "$(command -v llvm-ar)" "$S/bin/ar"; fi

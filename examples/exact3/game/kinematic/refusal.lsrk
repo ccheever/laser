@@ -14,3 +14,133 @@ pub fn kin_refusal(c: KinCharacter, motion: GMV3, present, parent, transform: bo
 	if parent: return 323
 	if not transform: return 324
 	return 0
+
+// Plain arguments are the delivery payload. Preserve all IEEE bits,
+// including signed zero and NaN payloads. A nested plane occupies the
+// tenth argument. Its own zero or three arguments follow in the loan.
+@export_abi
+pub fn kin_reason(code: u32, a, b: u64, raw: Slice[u32], touches: u32, planar, seed: bool, edit args: Slice[u64]) -> KinReason:
+	var r=KinReason(code:, count: 2, float_mask: 0, fragment: 0, nested: 0)
+	if seed or raw.len<12 or args.len<12 or code<320 or code>325:
+		r.count=0
+		return r
+	args[0]=a
+	args[1]=b
+	if code==322:
+		r.count=5
+		r.float_mask=28
+		args[2]=as_u64(raw.at(9))
+		args[3]=as_u64(raw.at(10))
+		args[4]=as_u64(raw.at(11))
+	if code==320:
+		r.count=10
+		r.float_mask=252
+		args[2]=as_u64(raw.at(0))
+		args[3]=as_u64(raw.at(1))
+		args[4]=as_u64(raw.at(2))
+		args[5]=as_u64(raw.at(3))
+		args[6]=as_u64(raw.at(4))
+		args[7]=as_u64(raw.at(5))
+		args[8]=as_u64(touches)
+		r.fragment=326
+		if planar:
+			r.fragment=327
+			r.nested=3
+			args[9]=as_u64(raw.at(6))
+			args[10]=as_u64(raw.at(7))
+			args[11]=as_u64(raw.at(8))
+	return r
+
+@export_abi
+pub fn kin_reason_code(code: u32, edit dst: Slice[u8]) -> u32:
+	if code<320 or code>327 or dst.len<5: return 0
+	dst[0]=69
+	dst[1]=48
+	dst[2]=51
+	dst[3]=50
+	dst[4]=as_u8(48+code-320)
+	return 5
+
+// Development output uses the shared binary32 Debug layout.
+fn kin_plane_text(r: KinReason, args: Slice[u64], edit dst: Slice[u8], start: u64) -> u64:
+	var p=start
+	if r.fragment==326:
+		p=num_bytes(edit dst:, pos: p, s: b"None")
+	if r.fragment==327:
+		p=num_bytes(edit dst:, pos: p, s: b"Some(Vec3 {")
+		p=num_bytes(edit dst:, pos: p, s: b" x: ")
+		p=num_float(edit dst:, pos: p, bits: args.at(9), mode: 6, frac: 0)
+		p=num_bytes(edit dst:, pos: p, s: b", y: ")
+		p=num_float(edit dst:, pos: p, bits: args.at(10), mode: 6, frac: 0)
+		p=num_bytes(edit dst:, pos: p, s: b", z: ")
+		p=num_float(edit dst:, pos: p, bits: args.at(11), mode: 6, frac: 0)
+		p=num_bytes(edit dst:, pos: p, s: b" }")
+		p=num_bytes(edit dst:, pos: p, s: b")")
+	return p
+
+@export_abi
+pub fn kin_sentence(r: KinReason, args: Slice[u64], edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var p: u64=0
+	if r.code==320:
+		p=num_bytes(edit dst:, pos: p, s: b"the character ")
+		p=num_unsigned(edit dst:, pos: p, v: args.at(0))
+		p=num_bytes(edit dst:, pos: p, s: b"v")
+		p=num_unsigned(edit dst:, pos: p, v: args.at(1))
+		p=num_bytes(edit dst:, pos: p, s: b" is Character {")
+		p=num_bytes(edit dst:, pos: p, s: b" radius: ")
+		p=num_float(edit dst:, pos: p, bits: args.at(2), mode: 6, frac: 0)
+		p=num_bytes(edit dst:, pos: p, s: b", height: ")
+		p=num_float(edit dst:, pos: p, bits: args.at(3), mode: 6, frac: 0)
+		p=num_bytes(edit dst:, pos: p, s: b", slope: ")
+		p=num_float(edit dst:, pos: p, bits: args.at(4), mode: 6, frac: 0)
+		p=num_bytes(edit dst:, pos: p, s: b", step: ")
+		p=num_float(edit dst:, pos: p, bits: args.at(5), mode: 6, frac: 0)
+		p=num_bytes(edit dst:, pos: p, s: b", snap: ")
+		p=num_float(edit dst:, pos: p, bits: args.at(6), mode: 6, frac: 0)
+		p=num_bytes(edit dst:, pos: p, s: b", skin: ")
+		p=num_float(edit dst:, pos: p, bits: args.at(7), mode: 6, frac: 0)
+		p=num_bytes(edit dst:, pos: p, s: b", touches: ")
+		p=num_unsigned(edit dst:, pos: p, v: args.at(8))
+		p=num_bytes(edit dst:, pos: p, s: b", plane: ")
+		p=kin_plane_text(r:, args:, edit dst:, start: p)
+		p=num_bytes(edit dst:, pos: p, s: b" }")
+		p=num_bytes(edit dst:, pos: p, s: b"; give it a radius above zero, a height of at least twice its radius, a slope from zero to below a right angle, a step and a snap of at least zero, a skin above zero and below its radius, and a plane, if any, of a finite normal that is not zero")
+	if r.code==321:
+		p=num_unsigned(edit dst:, pos: p, v: args.at(0))
+		p=num_bytes(edit dst:, pos: p, s: b"v")
+		p=num_unsigned(edit dst:, pos: p, v: args.at(1))
+		p=num_bytes(edit dst:, pos: p, s: b" has no Character; give it one before walking it")
+	if r.code==322:
+		p=num_bytes(edit dst:, pos: p, s: b"the motion of the character ")
+		p=num_unsigned(edit dst:, pos: p, v: args.at(0))
+		p=num_bytes(edit dst:, pos: p, s: b"v")
+		p=num_unsigned(edit dst:, pos: p, v: args.at(1))
+		p=num_bytes(edit dst:, pos: p, s: b" is Vec3 {")
+		p=num_bytes(edit dst:, pos: p, s: b" x: ")
+		p=num_float(edit dst:, pos: p, bits: args.at(2), mode: 6, frac: 0)
+		p=num_bytes(edit dst:, pos: p, s: b", y: ")
+		p=num_float(edit dst:, pos: p, bits: args.at(3), mode: 6, frac: 0)
+		p=num_bytes(edit dst:, pos: p, s: b", z: ")
+		p=num_float(edit dst:, pos: p, bits: args.at(4), mode: 6, frac: 0)
+		p=num_bytes(edit dst:, pos: p, s: b" }")
+		p=num_bytes(edit dst:, pos: p, s: b"; give it finite coordinates")
+	if r.code==323:
+		p=num_bytes(edit dst:, pos: p, s: b"the character ")
+		p=num_unsigned(edit dst:, pos: p, v: args.at(0))
+		p=num_bytes(edit dst:, pos: p, s: b"v")
+		p=num_unsigned(edit dst:, pos: p, v: args.at(1))
+		p=num_bytes(edit dst:, pos: p, s: b" has a parent; a character is a root of the hierarchy, so its transform is where it is in the world")
+	if r.code==324:
+		p=num_bytes(edit dst:, pos: p, s: b"the character ")
+		p=num_unsigned(edit dst:, pos: p, v: args.at(0))
+		p=num_bytes(edit dst:, pos: p, s: b"v")
+		p=num_unsigned(edit dst:, pos: p, v: args.at(1))
+		p=num_bytes(edit dst:, pos: p, s: b" has no Transform; give it one")
+	if r.code==325:
+		p=num_bytes(edit dst:, pos: p, s: b"the trigger pairs would number ")
+		p=num_unsigned(edit dst:, pos: p, v: args.at(0))
+		p=num_bytes(edit dst:, pos: p, s: b", past the ")
+		p=num_unsigned(edit dst:, pos: p, v: args.at(1))
+		p=num_bytes(edit dst:, pos: p, s: b" the crate was registered with; raise `Limits::PAIRS` in the type the game registers exact-game-physics-kinematic with (each pair is a key in the nodes of 16 to 32 of the saved pairs, and again in those of their index by higher entity), or give sensors fewer layers to touch")
+	return p

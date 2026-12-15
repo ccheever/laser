@@ -22,7 +22,7 @@
       "log": "log3"
     },
     {
-      "command": "rustc --edition=2021 -O -C overflow-checks=yes -C codegen-units=1 -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-core/a9c61a2cabb931f9/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-data/7ff239ea2c6dc76b/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-derive/282599441a28eeb3/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-durable/60cd2b66c2482376/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-math/9311b495a087c338/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-store/ed826e671b5ea418/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-gpu-device/19ae3866e88773f3/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-gpu-manifest/e6928fad913f0840/out -Ldependency=$CARGO_TARGET_DIR/release/build/libm/5f366310a1b03a0b/out -Ldependency=$CARGO_TARGET_DIR/release/build/proc-macro2/fb30319a9321fd25/out -Ldependency=$CARGO_TARGET_DIR/release/build/quote/1b6a69ad02386021/out -Ldependency=$CARGO_TARGET_DIR/release/build/syn/ff4818cc1a0f3e56/out -Ldependency=$CARGO_TARGET_DIR/release/build/unicode-ident/eac5082ca85cf63a/out --extern exact_game_core=$CARGO_TARGET_DIR/release/build/exact-game-core/a9c61a2cabb931f9/out/libexact_game_core-a9c61a2cabb931f9.rlib --extern exact_game_render_core=$CARGO_TARGET_DIR/release/libexact_game_render_core.rlib $work/reference.rs -o $work/reference",
+      "command": "rustc --edition=2021 -O -C overflow-checks=yes -C codegen-units=1 -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-core/a9c61a2cabb931f9/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-data/7ff239ea2c6dc76b/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-derive/282599441a28eeb3/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-durable/60cd2b66c2482376/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-math/9311b495a087c338/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-store/ed826e671b5ea418/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-gpu-device/19ae3866e88773f3/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-gpu-manifest/e6928fad913f0840/out -Ldependency=$CARGO_TARGET_DIR/release/build/libm/5f366310a1b03a0b/out -Ldependency=$CARGO_TARGET_DIR/release/build/proc-macro2/fb30319a9321fd25/out -Ldependency=$CARGO_TARGET_DIR/release/build/quote/1b6a69ad02386021/out -Ldependency=$CARGO_TARGET_DIR/release/build/syn/ff4818cc1a0f3e56/out -Ldependency=$CARGO_TARGET_DIR/release/build/unicode-ident/eac5082ca85cf63a/out --extern exact_game_core=$CARGO_TARGET_DIR/release/build/exact-game-core/a9c61a2cabb931f9/out/libexact_game_core-a9c61a2cabb931f9.rlib --extern exact_game_render_core=$CARGO_TARGET_DIR/release/libexact_game_render_core.rlib -C debug-assertions=yes --cfg test $work/reference.rs -o $work/reference",
       "exit": 0,
       "log": "log4"
     },
@@ -32,24 +32,39 @@
       "log": "log5"
     },
     {
-      "command": "$LASER verify storage.lsrk --json --lean",
+      "command": "rustc --edition=2021 -O -C overflow-checks=yes -C codegen-units=1 -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-core/a9c61a2cabb931f9/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-data/7ff239ea2c6dc76b/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-derive/282599441a28eeb3/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-durable/60cd2b66c2482376/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-math/9311b495a087c338/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-store/ed826e671b5ea418/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-gpu-device/19ae3866e88773f3/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-gpu-manifest/e6928fad913f0840/out -Ldependency=$CARGO_TARGET_DIR/release/build/libm/5f366310a1b03a0b/out -Ldependency=$CARGO_TARGET_DIR/release/build/proc-macro2/fb30319a9321fd25/out -Ldependency=$CARGO_TARGET_DIR/release/build/quote/1b6a69ad02386021/out -Ldependency=$CARGO_TARGET_DIR/release/build/syn/ff4818cc1a0f3e56/out -Ldependency=$CARGO_TARGET_DIR/release/build/unicode-ident/eac5082ca85cf63a/out --extern exact_game_core=$CARGO_TARGET_DIR/release/build/exact-game-core/a9c61a2cabb931f9/out/libexact_game_core-a9c61a2cabb931f9.rlib --extern exact_game_render_core=$CARGO_TARGET_DIR/release/libexact_game_render_core.rlib -C debug-assertions=yes --cfg test $work/adapted.rs -Lnative=$work -lstatic=storage -o $work/adapted",
       "exit": 0,
       "log": "log6"
     },
     {
-      "command": "$LASER test tests.lsrk",
+      "command": "./adapted",
       "exit": 0,
       "log": "log7"
     },
     {
-      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "command": "./reference",
       "exit": 0,
       "log": "log8"
     },
     {
-      "command": "node $group/oracle/wasm.js",
+      "command": "$LASER verify storage.lsrk --json --lean",
       "exit": 0,
       "log": "log9"
+    },
+    {
+      "command": "$LASER test tests.lsrk",
+      "exit": 0,
+      "log": "log10"
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0,
+      "log": "log11"
+    },
+    {
+      "command": "node $CARGO_TARGET_DIR/render.sKLcI7vb/examples/exact3/game/render-core/storage/oracle/wasm.js",
+      "exit": 0,
+      "log": "log12"
     },
     {
       "command": "$LASER test mutation.lsrk",
@@ -215,28 +230,480 @@
       "command": "$LASER test mutation.lsrk",
       "exit": 1,
       "log": "size"
+    },
+    {
+      "command": "$LASER test mutation.lsrk",
+      "exit": 1,
+      "log": "directory"
+    },
+    {
+      "command": "$LASER test mutation.lsrk",
+      "exit": 1,
+      "log": "empty_query"
+    },
+    {
+      "command": "$LASER test mutation.lsrk",
+      "exit": 1,
+      "log": "partition"
+    },
+    {
+      "command": "$LASER test mutation.lsrk",
+      "exit": 1,
+      "log": "count_probe"
+    },
+    {
+      "command": "$LASER test mutation.lsrk",
+      "exit": 1,
+      "log": "endpoint"
+    },
+    {
+      "command": "$LASER test mutation.lsrk",
+      "exit": 1,
+      "log": "prefix_last"
+    },
+    {
+      "command": "$LASER test mutation.lsrk",
+      "exit": 1,
+      "log": "prefix_seek"
+    },
+    {
+      "command": "$LASER test mutation.lsrk",
+      "exit": 1,
+      "log": "limit"
+    },
+    {
+      "command": "$LASER test mutation.lsrk",
+      "exit": 1,
+      "log": "physical"
+    },
+    {
+      "command": "$LASER test mutation.lsrk",
+      "exit": 1,
+      "log": "bad_id"
+    },
+    {
+      "command": "$LASER test mutation.lsrk",
+      "exit": 1,
+      "log": "bad_count"
+    },
+    {
+      "command": "$LASER test mutation.lsrk",
+      "exit": 1,
+      "log": "no_rows"
+    },
+    {
+      "command": "$LASER test mutation.lsrk",
+      "exit": 1,
+      "log": "reversed"
+    },
+    {
+      "command": "$LASER test mutation.lsrk",
+      "exit": 1,
+      "log": "unknown"
+    },
+    {
+      "command": "$LASER test mutation.lsrk",
+      "exit": 1,
+      "log": "sort"
+    },
+    {
+      "command": "$LASER test mutation.lsrk",
+      "exit": 1,
+      "log": "owner_variant"
+    },
+    {
+      "command": "$LASER test mutation.lsrk",
+      "exit": 1,
+      "log": "generation"
+    },
+    {
+      "command": "$LASER test mutation.lsrk",
+      "exit": 1,
+      "log": "scope"
+    },
+    {
+      "command": "$LASER test mutation.lsrk",
+      "exit": 1,
+      "log": "key_byte"
+    },
+    {
+      "command": "$LASER test mutation.lsrk",
+      "exit": 1,
+      "log": "key_prefix"
+    },
+    {
+      "command": "$LASER test mutation.lsrk",
+      "exit": 1,
+      "log": "part"
+    },
+    {
+      "command": "$LASER test mutation.lsrk",
+      "exit": 1,
+      "log": "owner_tag"
+    },
+    {
+      "command": "$LASER test mutation.lsrk",
+      "exit": 1,
+      "log": "pool"
+    },
+    {
+      "command": "$LASER test mutation.lsrk",
+      "exit": 1,
+      "log": "trim"
+    },
+    {
+      "command": "$LASER test mutation.lsrk",
+      "exit": 1,
+      "log": "release"
+    },
+    {
+      "command": "$LASER test mutation.lsrk",
+      "exit": 1,
+      "log": "reservation"
+    },
+    {
+      "command": "$LASER test mutation.lsrk",
+      "exit": 1,
+      "log": "entry_probe"
+    },
+    {
+      "command": "$LASER test mutation.lsrk",
+      "exit": 1,
+      "log": "seek"
+    },
+    {
+      "command": "$LASER test mutation.lsrk",
+      "exit": 1,
+      "log": "seek_loan"
+    },
+    {
+      "command": "$LASER test mutation.lsrk",
+      "exit": 1,
+      "log": "offset"
+    },
+    {
+      "command": "$LASER test mutation.lsrk",
+      "exit": 1,
+      "log": "slot_bytes"
+    },
+    {
+      "command": "$LASER test mutation.lsrk",
+      "exit": 1,
+      "log": "bad_bytes"
+    },
+    {
+      "command": "$LASER test mutation.lsrk",
+      "exit": 1,
+      "log": "split"
+    },
+    {
+      "command": "$LASER test mutation.lsrk",
+      "exit": 1,
+      "log": "tail"
+    },
+    {
+      "command": "$LASER test mutation.lsrk",
+      "exit": 1,
+      "log": "split_observer"
+    },
+    {
+      "command": "$LASER test mutation.lsrk",
+      "exit": 1,
+      "log": "duplicate"
+    },
+    {
+      "command": "$LASER test mutation.lsrk",
+      "exit": 1,
+      "log": "missing"
+    },
+    {
+      "command": "$LASER test mutation.lsrk",
+      "exit": 1,
+      "log": "shrink"
+    },
+    {
+      "command": "$LASER test mutation.lsrk",
+      "exit": 1,
+      "log": "merge_touch"
+    },
+    {
+      "command": "$LASER test mutation.lsrk",
+      "exit": 1,
+      "log": "rewrite"
+    },
+    {
+      "command": "$LASER test mutation.lsrk",
+      "exit": 1,
+      "log": "same"
+    },
+    {
+      "command": "$LASER test mutation.lsrk",
+      "exit": 1,
+      "log": "reinsert"
+    },
+    {
+      "command": "$LASER test mutation.lsrk",
+      "exit": 1,
+      "log": "page_limit"
+    },
+    {
+      "command": "$LASER test mutation.lsrk",
+      "exit": 1,
+      "log": "page_clip"
+    },
+    {
+      "command": "$LASER test mutation.lsrk",
+      "exit": 1,
+      "log": "page_mask"
+    },
+    {
+      "command": "$LASER test mutation.lsrk",
+      "exit": 1,
+      "log": "page_remove"
+    },
+    {
+      "command": "$LASER test mutation.lsrk",
+      "exit": 1,
+      "log": "page_set"
+    },
+    {
+      "command": "$LASER test mutation.lsrk",
+      "exit": 1,
+      "log": "page_count"
+    },
+    {
+      "command": "$LASER test mutation.lsrk",
+      "exit": 1,
+      "log": "page_insert"
+    },
+    {
+      "command": "$LASER test mutation.lsrk",
+      "exit": 1,
+      "log": "page_erase"
+    },
+    {
+      "command": "$LASER test mutation.lsrk",
+      "exit": 1,
+      "log": "page_has"
+    },
+    {
+      "command": "$LASER test mutation.lsrk",
+      "exit": 1,
+      "log": "page_pop"
+    },
+    {
+      "command": "$LASER test mutation.lsrk",
+      "exit": 1,
+      "log": "page_continuation"
+    },
+    {
+      "command": "$LASER test mutation.lsrk",
+      "exit": 1,
+      "log": "runs_last"
+    },
+    {
+      "command": "$LASER test mutation.lsrk",
+      "exit": 1,
+      "log": "runs_skip"
+    },
+    {
+      "command": "$LASER test mutation.lsrk",
+      "exit": 1,
+      "log": "runs_seed"
+    },
+    {
+      "command": "$LASER test mutation.lsrk",
+      "exit": 1,
+      "log": "runs_grow"
+    },
+    {
+      "command": "$LASER test mutation.lsrk",
+      "exit": 1,
+      "log": "runs_suffix"
+    },
+    {
+      "command": "$LASER test mutation.lsrk",
+      "exit": 1,
+      "log": "runs_merge"
+    },
+    {
+      "command": "$LASER test mutation.lsrk",
+      "exit": 1,
+      "log": "runs_overlap"
+    },
+    {
+      "command": "$LASER test mutation.lsrk",
+      "exit": 1,
+      "log": "runs_high"
+    },
+    {
+      "command": "$LASER test mutation.lsrk",
+      "exit": 1,
+      "log": "runs_scan"
+    },
+    {
+      "command": "$LASER test mutation.lsrk",
+      "exit": 1,
+      "log": "runs_compact"
+    },
+    {
+      "command": "$LASER test mutation.lsrk",
+      "exit": 1,
+      "log": "pose_raw_tx"
+    },
+    {
+      "command": "$LASER test mutation.lsrk",
+      "exit": 1,
+      "log": "pose_raw_qw"
+    },
+    {
+      "command": "$LASER test mutation.lsrk",
+      "exit": 1,
+      "log": "pose_raw_sz"
+    },
+    {
+      "command": "$LASER test mutation.lsrk",
+      "exit": 1,
+      "log": "pose_admit"
+    },
+    {
+      "command": "$LASER test mutation.lsrk",
+      "exit": 1,
+      "log": "pose_phase"
+    },
+    {
+      "command": "$LASER test mutation.lsrk",
+      "exit": 1,
+      "log": "pose_endpoint"
+    },
+    {
+      "command": "$LASER test mutation.lsrk",
+      "exit": 1,
+      "log": "pose_word"
+    },
+    {
+      "command": "$LASER test mutation.lsrk",
+      "exit": 1,
+      "log": "pose_short"
+    },
+    {
+      "command": "$LASER test mutation.lsrk",
+      "exit": 1,
+      "log": "pose_break"
+    },
+    {
+      "command": "$LASER test mutation.lsrk",
+      "exit": 1,
+      "log": "pose_now"
+    },
+    {
+      "command": "$LASER test mutation.lsrk",
+      "exit": 1,
+      "log": "pose_second"
+    },
+    {
+      "command": "$LASER test mutation.lsrk",
+      "exit": 1,
+      "log": "pose_settled"
+    },
+    {
+      "command": "$LASER test mutation.lsrk",
+      "exit": 1,
+      "log": "pose_pages"
+    },
+    {
+      "command": "$LASER test mutation.lsrk",
+      "exit": 1,
+      "log": "pose_turn"
+    },
+    {
+      "command": "$LASER test mutation.lsrk",
+      "exit": 1,
+      "log": "pose_stale"
+    },
+    {
+      "command": "$LASER test mutation.lsrk",
+      "exit": 1,
+      "log": "pose_identity"
+    },
+    {
+      "command": "$LASER test mutation.lsrk",
+      "exit": 1,
+      "log": "pose_latest"
+    },
+    {
+      "command": "$LASER test mutation.lsrk",
+      "exit": 1,
+      "log": "pose_generation"
+    },
+    {
+      "command": "$LASER test mutation.lsrk",
+      "exit": 1,
+      "log": "pose_owner"
+    },
+    {
+      "command": "$LASER test mutation.lsrk",
+      "exit": 1,
+      "log": "pose_name"
+    },
+    {
+      "command": "$LASER test mutation.lsrk",
+      "exit": 1,
+      "log": "pose_drop"
+    },
+    {
+      "command": "$LASER test mutation.lsrk",
+      "exit": 1,
+      "log": "pose_side"
+    },
+    {
+      "command": "$LASER test mutation.lsrk",
+      "exit": 1,
+      "log": "dirty_two"
+    },
+    {
+      "command": "$LASER test mutation.lsrk",
+      "exit": 1,
+      "log": "dirty_nested"
+    },
+    {
+      "command": "rustc --version",
+      "exit": 0,
+      "log": "log133"
     }
   ],
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "compiler": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
   "rungs": {
     "1": {
-      "total_fns": 20,
-      "verified_fns": 19,
-      "lean_total_sites": 94,
-      "lean_approved_sites": 94,
+      "total_fns": 95,
+      "verified_fns": 91,
+      "lean_total_sites": 552,
+      "lean_approved_sites": 552,
       "lean_residuals": []
     },
     "2": {
       "inputs": {
+        "pages": 22,
+        "runs": 120,
+        "endpoints": 40,
+        "codec": 8,
+        "generation": 24,
+        "query": 83,
+        "edits": 71,
+        "pool": 12,
+        "compare": 117,
         "mirror": 90,
         "dirty": 13,
         "threshold": 1,
         "capacity": 14
       },
-      "mutations": 33,
-      "wasm": 5,
-      "native": 5,
+      "native_trace_operations": 14240,
+      "generation_frames": 512,
+      "mutations": 120,
+      "wasm": 34,
+      "native": 34,
       "arms": 3
     }
   }

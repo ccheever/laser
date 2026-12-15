@@ -34,6 +34,11 @@ fn item(t: &GridTrackSize) -> [u32; 3] {
 }
 fn tracks(input: &[Track], rem: f32) {
     let (fixed, repeat) = reference(input, rem);
+    let mut src = vec![rem.to_bits()];
+    src.extend(encode(input));
+    emit(1, &src, &track_words(fixed, repeat));
+}
+fn track_words(fixed: Vec<GridTrackSize>, repeat: Option<GridAutoRepeat>) -> Vec<u32> {
     let mut dst = vec![fixed.len() as u32, 0, 0];
     if let Some(r) = &repeat {
         dst[1] = r.at as u32;
@@ -50,9 +55,7 @@ fn tracks(input: &[Track], rem: f32) {
             dst.extend([0; 3]);
         }
     }
-    let mut src = vec![rem.to_bits()];
-    src.extend(encode(input));
-    emit(1, &src, &dst);
+    dst
 }
 
 fn bench(input: &[Track]) {
@@ -85,6 +88,15 @@ fn main() {
         return bench(&columns);
     }
     tracks(&columns, 16.);
+    tables();
+    geometry();
+    fonts();
+    text_cases();
+    turns();
+    column_cases();
+    select_options();
+    reservations();
+    payloads();
     tracks(&[], 0.);
     let mut seed = 738211u32;
     for i in 0..32 {
@@ -113,5 +125,83 @@ fn main() {
         ];
         v.rotate_left(i % 5);
         tracks(&v, [0., 1., 12.5, 16.][i % 4]);
+    }
+}
+
+fn tables() {
+    use exact_core_layout::{group, placement};
+    let fixture: &[u32] = &include!("sparse.in");
+    for s in [
+        fixture,
+        &[0],
+        &[1, 0, u32::MAX, 0, 0, 10, 0, 0, 2, 1],
+        &[3,0,1,2,1,1,1,2,1,1],
+        &[4,1,2,4,2,1,1,3,1,1],
+        &[3, 0, 1, 3, 1, 1, 1, 2, 1, 0],
+    ] {
+        emit(2, s, &group(s));
+    }
+    let mut tall = vec![201];
+    for _ in 0..200 {
+        tall.extend([0, 1000, 0]);
+    }
+    emit(2, &tall, &group(&tall));
+    let mut seed = 781221u32;
+    for rows in 1..13 {
+        let mut src = vec![rows];
+        for r in 0..rows {
+            for _ in 0..(seed % 6) {
+                seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
+                src.extend([r, 1 + seed % 7, (seed >> 8) % 5]);
+            }
+            seed = seed.rotate_left(7) + 1;
+        }
+        emit(2, &src, &group(&src));
+    }
+    for a in [
+        [0, 0, 0, 0, 0],
+        [0, 1, 0, 0, 3],
+        [1, 2, 3, 4, 5],
+        [7, 1, 4094, 3, 7],
+        [2147483646, 0, 4095, 1, 1],
+        [2147483647, 1, 5000, 10, 10],
+        [u32::MAX, 4, u32::MAX, u32::MAX, 0],
+    ] {
+        emit(3, &a, &placement(&a));
+    }
+}
+
+fn column_cases() {
+    use std::collections::BTreeMap;
+    let mut rows = BTreeMap::new();
+    for (id, tracks) in [
+        (17, vec![Track::Size(Breadth::Rem(1.25)), Track::AutoFit(Breadth::Auto, None)]),
+        (u32::MAX, Vec::new()),
+        (0, include!("columns.in").to_vec()),
+        (1, vec![Track::MinMax(Breadth::FitRem(0.5), Breadth::Percent(-37))]),
+    ] {
+        rows.insert(id, tracks);
+    }
+    for map in [BTreeMap::new(), rows] {
+        for key in [0, 1, 2, 16, 17, 18, u32::MAX - 1, u32::MAX] {
+            for (core, rem) in [(true, 0f32), (true, 17.5), (false, 16.)] {
+                let mut input = vec![core as u32, key, rem.to_bits(), map.len() as u32];
+                for (k, ts) in &map { input.extend([*k, ts.len() as u32]); }
+                for ts in map.values() { input.extend(encode(ts)); }
+                let answer = match probe_columns(core, map.clone(), key, rem) {
+                    Err(msg) => {
+                        assert_eq!(msg, "grid templates require the core layout driver");
+                        vec![4]
+                    }
+                    Ok(None) => vec![0],
+                    Ok(Some((fixed, repeat))) => {
+                        let mut dst = vec![1];
+                        dst.extend(track_words(fixed, repeat));
+                        dst
+                    }
+                };
+                emit(20, &input, &answer);
+            }
+        }
     }
 }

@@ -38,23 +38,24 @@ Cairn's press_at helper and the original stable sort and due condition supply
 four tied and unsorted schedules. Recomputed CRCs isolate invalid magic,
 version and payload length. All previous damaged inputs remain in the suite.
 
+## Final integration
+
+K owns the carry request and completion transitions. It selects checkpoint slots by tick, and the host retains the leases. Both branch loops pass a ten-word state to fs_resume. K requests an input, step or sample, processes success or refusal and stops on the corresponding budget boundary. The host drives actual game forks, threads, closures and generic comparisons. K orders worker results. fs_decode now requests capacity and copies the validated save into the caller's buffer. Private tests exercise refusal, missing samples and carry transitions. The 11 original local and seven Chronobounce tests passed.
+
+The checks scan joined declarations and calls, literal byte comparisons, integer slices and fixed local arrays. Floating-point arithmetic was reviewed separately. Both K targets also built with the Rust source path absent. The shared input is provider revision ff3c572c6. The module list names the exact files used. Snapshot 002 and the provider files are copied unchanged where used. There is no local game engine substitute.
+
+## Compiler and mutation audit
+
+K writes the four carry errors including unpadded hexadecimal schema tags, full-width decimal ticks and host-supplied nested error details. Nine new Rust cases check tag mismatch, decode failure and missing checkpoints. The host owns the generic Data codecs and Sim handles. Wasm checks both sides of the 4 MiB limit with independently checksummed chunks, then inflates a multi-row image spanning a stored DEFLATE block boundary and compares every pixel. The original dynamic eq_at repro passes at this pin. Explicit byte comparisons remain in the replay.
+
+## Checkout audit
+
+The check ran from a Git archive on macOS arm64 using Laser 378c10b8 and rustc 1.100.1 (20ddd0171 2026-11-25). Scratch contains the overlay and all generated outputs. The native and Wasm builds used the same joined K inputs with the Rust tree unset. Linux x86-64 was unavailable for execution.
+
+The [sample log](oracle/kmutate.tsv) covers 40 seeded faults in each of 4 implementation files. Of 160 changes, the initial replay refused 142. Follow-up cases caught 13 more, including 3 with a runtime refusal or trap in the changed program. The other 5 have [equivalence arguments](mutation-survivors.tsv). For follow-up verification we ran separate Wasm entry points for the affected private tests with each changed function and its callers isolated by renaming. Extracted comparisons were tested in their new helpers. The fixed mutation suite runs independently in the ordinary check.
+
 ## Final measurements
 
-The hitstop_10000 workload produced 11 paired samples with
-matching checksums. Median elapsed nanoseconds were 291,500 for Rust
-and 288,875 for K including the native boundary. Maximum resident
-size was 2,129,920 bytes for the combined process. No per-language memory
-or whole-game speed comparison follows. See [raw samples](oracle/bench.txt).
+All 93 Rust vectors and 11 private tests passed on optimized native, sanitizer, Pilot and Wasm. All 30 fixed mutations were detected. Lean approved 464 of 773 sites per target under entry assumptions. The other 309 sites retain runtime checks.
 
-The final overlay used 84 Rust differential vectors, 84 three-arm tests,
-84 Wasm replays and 19 detected K mutations. Lean approved
-191 of 316 sites on each target, leaving 125 residual.
-Approval is conditional on entry assumptions. The remaining sites retain
-runtime checks. Only the vector subset runs on all builds. File-level
-replay uses the native overlay and preserves the original Rust assertions.
-The mixed package is not a standalone K implementation.
-
-The shared refresh is from local merge d0361425. Provider sources live
-under vendor/game. The fixed module list defines the actual build inputs.
-Base files use snapshot 002. Native integer record imports cannot remove
-the join on both targets. No other lane's source or compiler was patched.
+For hitstop_10000, 11 paired release samples had matching checksums. Rust took a median 286,542 ns and K including the ABI took 306,000 ns. Joint peak RSS was 2,129,920 bytes. These samples cannot isolate per-language memory or predict frame times. See [raw samples](oracle/bench.txt).

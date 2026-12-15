@@ -14,3 +14,4 @@ invalid: return 4 => invalid: return 7
 if outcome==0: count => if outcome!=0: count
 count[0]=0 => count[0]=1
 b"BiometryLockedOut" => b"Changed"
+if n<0: return 0 => if n<0: return 1

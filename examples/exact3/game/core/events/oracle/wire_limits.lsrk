@@ -1,0 +1,25 @@
+pub fn test_gc_events_wire_reject() -> bool:
+	var r=gc_events_start()
+	if gc_events_take(src: b"Q", edit r:, n: 2): return false
+	if gc_events_take(src: b"Q", edit r:, n: 1) or r.pos!=0: return false
+	let _=gc_events_fail(edit r:, code: 9, at: 5)
+	if r.error!=1 or r.at!=1: return false
+	var f=gc_events_start()
+	if gc_events_flag(src: b"", edit r: f): return false
+	var p=gc_events_start()
+	if gc_events_pointer(src: b"", edit r: p): return false
+	var e=gc_events_start()
+	if gc_events_event(src: b"\x00\x00\x00\x00\x00\x00\x00\x00", edit r: e, slots: true): return false
+	var dst: FixedArray[u8, 24]=fixed_new()
+	let invalid=gc_events_codec(src: b"\x07\x00\x00\x00\x02\x00\x00\x00", slots: true, edit dst: dst.as_mut_slice())
+	if invalid.status!=5: return false
+	let a=gc_events_codec(src: b"\x02\x00\x00\x00\x00\x00\x00\x00\x01\x00\x80\x7f\x00\x00\x00\x80", slots: false, edit dst: dst.as_mut_slice())
+	if a.status!=0 or dst[8]!=0 or dst[10]!=192 or dst[15]!=128: return false
+	return gc_events_kind_write(name: b"Missing", slots: true)==GC_EVENTS_BAD
+
+pub fn test_gc_events_wire_copy() -> bool:
+	var a: FixedArray[u8, 2]=fixed_new()
+	if gc_events_copy(edit dst: a.as_mut_slice(), at: 1, src: b"xx", first: 0, n: 2)!=GC_EVENTS_BAD: return false
+	if gc_events_copy(edit dst: a.as_mut_slice(), at: 0, src: b"x", first: 1, n: 1)!=GC_EVENTS_BAD: return false
+	if gc_events_copy(edit dst: a.as_mut_slice(), at: 0, src: b"ab", first: 0, n: 2)!=2: return false
+	return gc_events_copy(edit dst: a.as_mut_slice(), at: 2, src: b"ab", first: 2, n: 0)==2

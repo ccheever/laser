@@ -2,8 +2,36 @@
 
 Use the names and file assignments in [GROUPS.tsv](GROUPS.tsv). All
 groups can start against the frozen interfaces in [PLAN.md](PLAN.md).
-The lead owns core, including names and faults. The pacing subset is
-integrated. No shared type requests have arrived.
+The lead owns core, including names and faults. The first nine paths have integrated evidence,
+including two partial source rows. No shared type requests have arrived.
+
+See [core/NOTES.md](core/NOTES.md) for the implemented publication,
+name, fault and accounting interfaces. Use fh_names_state for the first
+error latch. The adapter retains the OS error text indicated by its
+return flags. Use fh_name_class for raw leaf and parent byte slices.
+The native import check exercises every shared record. Keep a single
+types.lsrk and join any functions exchanging those records. The root
+check reads your join.txt and invokes your check.sh in scratch.
+
+## Core path and work operations
+
+Use fh_made with the ordered path loan in core/NOTES.md to publish a
+successful create, unlink or rename. Preserve all entries until the
+operation succeeds. A rename can leave two occurrences of the same
+path in the list. A successful unlink removes every matching entry.
+Use fh_name_account for attempted work, including failures. Make one
+charge per logical write regardless of the number of write_at calls.
+Use fh_write_step for short writes and interruptions. These functions
+use the initial FhNames, FhCounters and FhIo layouts.
+
+## Shared providers at ff3c572c6
+
+API merged its public types and implementations in vendor/api/store.lsrk.
+Use that file once and remove the five former modules from your join.
+The files provider now prefixes records with Sfl and functions with
+sfl_. List vendor/files/types.lsrk, vendor/files/utf8.lsrk and
+vendor/files/files.lsrk in order. Keep file-host records in the shared
+types.lsrk. No layout changed in this crate.
 
 ## identity
 

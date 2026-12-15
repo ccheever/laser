@@ -1,19 +1,57 @@
 {
-  "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "laser": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "compiler_sha256": "a5e1950cb552a0fff5a088db47a7cf276e2780b98db41599d5bf427ae3d69395",
+  "source_sha256": "ca42fcfb7e6c4564972feb7221972f885d33aff519c5d4fe796aaef88eee9869",
+  "lean_sha256": "687ec7527ea977e874becf9d7aa3f01c99f04f31a58405a5c9040fcfdbdb5da5",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "Linux-7.0.0-44-generic-x86_64-with-glibc2.43",
   "rung1": {
-    "command": "laser verify background.lsrk --lean",
-    "approved": 553,
-    "residual": 236
+    "commands": [
+      "$LASER verify background.lsrk --lean --json",
+      "$LASER build background.lsrk --release --lean --emit-abi abi --static-lib libbg.a"
+    ],
+    "functions": 122,
+    "approved": 980,
+    "residual": 348
   },
   "rung2": {
     "commands": [
       "cargo run --offline --locked -q -p exact-pkg-background --example bg_vectors",
-      "laser test replay.lsrk",
-      "laser test seed.lsrk"
+      "$LASER test replay.lsrk",
+      "cargo run --offline --locked -q -p exact-pkg-background --example bg_source",
+      "$LASER test source.lsrk",
+      "$LASER build background.lsrk --target=wasm32 --release --lean -o bg.wasm",
+      "node wasm.js",
+      "$LASER test seed0.lsrk",
+      "$LASER test seed16.lsrk",
+      "$LASER test seed32.lsrk",
+      "$LASER test seed48.lsrk",
+      "$LASER test seed64.lsrk",
+      "$LASER test seed80.lsrk"
     ],
-    "vectors": 107,
-    "seeds": 1
+    "vectors": 135,
+    "vector_sha256": "c8ac65b9b80ae3ad063bf06702ee365f6ab85bda447afad4ecae0485c6521e56",
+    "host_commands": 339,
+    "private": 11,
+    "source_searches": 288,
+    "passed_per_arm": 434,
+    "wasm_vectors": 135,
+    "refused_mutations": 96
+  },
+  "rung3": {
+    "commands": [
+      "cargo test --offline --locked -p exact-pkg-background -p exact-module-registry"
+    ],
+    "crates": {
+      "exact-pkg-background": {
+        "passed": 9,
+        "ignored": 0
+      },
+      "exact-module-registry": {
+        "passed": 41,
+        "ignored": 23
+      }
+    }
   }
 }
