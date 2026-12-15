@@ -40,3 +40,20 @@ call needs one contiguous input, hence an internal arena for the framed
 key. A streaming library API would avoid this copy without changing K.
 The jobs microbenchmark says nothing about either workload. Keep the
 experiment separate from shipping Rust.
+
+## Worker and loader state
+
+[observed] The first 284 full-crate vectors matched the development
+harvest byte for byte. A first overlay failed with E0716 because the
+iterator lent temporary vector storage. Consuming that vector passes its
+static path references directly. The concurrency fixture tests real
+worker overlap and its deliberately excessive job bound through the K
+queue. The deterministic replays exercise creation, cancellation and
+completion separately.
+
+[inferred] The caller must hold the queue mutex for exactly one claim or
+cancellation. Holding it across an opaque callback would serialize the
+Rust first-wave barrier. The single-directory path runs on the original
+thread. Loader selection returns an ordered bitmap over borrowed path
+observations, so no pointer survives the call. This split does not move
+filesystem path joins or worker lifetimes into K.

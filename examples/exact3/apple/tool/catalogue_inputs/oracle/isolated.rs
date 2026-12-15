@@ -46,6 +46,7 @@ fn main(){
         println!("{}",sample(&inputs,&arm));
         return;
     }
+    generated_output();
     let mut seed=773u32;
     for i in 0..1_000_000 {
         seed=seed.wrapping_mul(1664525).wrapping_add(1013904223);
@@ -63,4 +64,26 @@ fn main(){
         assert_eq!(k::at_catalogue_jobs(c as u64,s.as_bytes()).unwrap(),recipe_runner::jobs_for(c,&s).unwrap_or(0) as u64,"{c} {s:?}");
     }
     println!("1000000");
+}
+
+#[cfg(compare)]
+fn generated_output() {
+    let mut seed=0xa991ef23_u32;
+    let mut buf=[0u8;48];
+    let mut dst=[0u8;144];
+    for i in 0..1_000_000 {
+        let width=i%49;
+        for ch in &mut buf[..width] {
+            seed=seed.wrapping_mul(1664525).wrapping_add(1013904223);
+            *ch=(seed>>24) as u8;
+        }
+        if width>3 && i%3==0 {
+            buf[0]=b' ';
+            buf[width-1]=b'\t';
+        }
+        let raw=&buf[..width];
+        let expected=String::from_utf8_lossy(raw);
+        let n=k::at_catalogue_output(raw,&mut dst).unwrap();
+        assert_eq!(&dst[..n as usize],expected.trim().as_bytes(),"{raw:?}");
+    }
 }

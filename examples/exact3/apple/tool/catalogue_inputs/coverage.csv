@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 apple/tool/src/build/archive_recipes.rs,137,src,partial,1,archive.lsrk,SDK rows and custom arguments
-apple/tool/src/build/catalogue_inputs.rs,1487,src,partial,1,inputs.lsrk keys.lsrk,Key and bypass decisions. Rust owns resolver and file I/O
+apple/tool/src/build/catalogue_inputs.rs,1487,src,partial,1,inputs.lsrk keys.lsrk loader.lsrk,Key and bypass decisions. Rust owns resolver and file I/O
 apple/tool/src/build/catalogue_metadata_tests.rs,949,test,untouched,0,,Interface only
 apple/tool/src/build/catalogue_recipe.rs,66,src,partial,1,recipe.lsrk output.lsrk,Target and command formatting
 apple/tool/src/build/catalogue_recipe_runner.rs,106,src,partial,1,jobs.lsrk schedule.lsrk,Jobs and queue. Host executes workers.

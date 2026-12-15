@@ -1,3 +1,4 @@
+import schedule
 import replay,shutil,os,sys,re,subprocess,json,platform
 from pathlib import Path
 w=Path(os.environ["W"])
@@ -19,6 +20,7 @@ def source():
     return '\n'.join(sorted(body.splitlines(),key=lambda line:not line.startswith("from ")))+'\n'
 
 def tests():
+    yield from schedule.queues()
     yield from replay.cases()
     yield Path("oracle/state.lsrk").read_text()
     for i,row in enumerate(Path('oracle/jobs.tsv').read_text().splitlines()):
@@ -54,3 +56,13 @@ if __name__=='__main__':
     report["generated_jobs"]=int(run(w/"compare"))
     if "bench" in sys.argv: subprocess.run([sys.executable,"-B","oracle/bench.py"],check=True)
     Path('evidence.json').write_text(json.dumps(report,indent=2)+'\n')
+def wasm():
+    tests_text=''.join(tests())
+    count=tests_text.count('pub fn test_')
+    (w/'portable.lsrk').write_text(source()+tests_text.replace("pub fn test_", "@export_abi\npub fn test_"))
+    cmd=['build','portable.lsrk','--lean','--release','--target=wasm32','-o','portable.wasm']
+    log=run(laser,*cmd,native=True)
+    passed=int(run('node',root/'oracle/wasm.js',str(count)))
+    assert passed==count
+    good,total=map(int,re.search(r'LEAN (\d+)/(\d+)',log).groups())
+    return dict(command="laser "+" ".join(cmd),approved=good,residual=total-good,replay=f"node oracle/wasm.js {count}",passed=passed)

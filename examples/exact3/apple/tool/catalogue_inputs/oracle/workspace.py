@@ -26,6 +26,7 @@ def test(package, name, filters=()):
     env=os.environ.copy()
     env['AT_CI_VECTORS']=str(work/'actual.jsonl')
     env['TMPDIR']=str(work.parent.parent)
+    env['AT_CI_MORE']=str(work/'more.jsonl')
     env.pop("SDKROOT",None)
     env.setdefault('CARGO_HOME',str(Path.home()/'.cargo'))
     env.setdefault('RUSTUP_HOME',str(Path.home()/'.rustup'))
@@ -52,9 +53,10 @@ def harvest():
     original=(tree/'apple/tool/src/build/catalogue_inputs.rs').read_bytes()
     path.write_bytes(original+Path('oracle/harvest.rs').read_bytes())
     try:
-        result=test('exact-apple-tool','harvest',['at_ci_reference'])
-        assert result['exit']==0 and result['passed']==1
+        result=test('exact-apple-tool','harvest',['at_ci_reference','at_ci_more_reference'])
+        assert result['exit']==0 and result['passed']==2
         assert (work/'actual.jsonl').read_bytes()==Path('oracle/vectors.jsonl').read_bytes()
+        assert (work/'more.jsonl').read_bytes()==Path('oracle/more.jsonl').read_bytes()
         return result
     finally:
         path.write_bytes(original)

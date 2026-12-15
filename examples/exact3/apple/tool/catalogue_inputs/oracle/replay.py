@@ -60,9 +60,26 @@ def case(kind,*row):
         return check_write(call+f'outcome: {status},program: {literal(program)},args: {argv},detail: {literal(detail)},stdout: b"",stderr: b""',msg)
     if kind=='literal': return check_write(call+'index: '+str(row[0]),row[1])
     if kind=='cargo': return check_write(call+f'present: {flag(row[0] is not None)},jobs: {row[0] or 0}',row[1] or '')
+    if kind=='composite':
+        bypass,args,key=row
+        setup,parts=spans(args)
+        return setup+check_write(f'at_catalogue_key(bypass: {flag(bypass)},common: {literal([3]*32)},package: {literal([4]*32)},target: {literal([5]*32)},'+parts,key)
+    if kind=='loader':
+        paths,kept=row
+        absolute=[p if p.startswith('/') else '/work/'+p for p in paths]
+        ends=list(itertools.chain.from_iterable(zip(itertools.accumulate(map(len,paths)),itertools.accumulate(map(len,absolute)))))
+        keep=[]
+        for p in paths:
+            used=bool(kept and kept[0]==p)
+            keep.append(int(used))
+            if used: kept.pop(0)
+        assert not kept
+        return [f'var keep: FixedArray[u8,{len(paths)}]=fixed_new()',f'var ends: FixedArray[u32,{len(ends)}]=fixed_new()']+[f'ends[{i}]={n}' for i,n in enumerate(ends)]+[
+            f'if at_catalogue_loader(paths: {literal("".join(paths))},absolute: {literal("".join(absolute))},ends: ends.as_slice(),defaults: b"/work/target",target: b"/override",dispatcher: b"/work/target",prepared: b"/work/target/hourly/prebuilt-artifacts",parent: b"/work/target/hourly/prebuilt-artifacts/debug/deps",home: b"/home/lib",options: 15,edit keep: keep.as_mut_slice())!={len(paths)}: return false',
+            f'return keep.as_slice().eq_at(0,{literal(keep)})']
     raise ValueError(kind)
 
 def cases():
-    for i,line in enumerate(Path('oracle/vectors.jsonl').read_text().splitlines()):
+    for i,line in enumerate((Path('oracle/vectors.jsonl').read_text()+Path('oracle/more.jsonl').read_text()).splitlines()):
         row=json.loads(line)
         yield f'pub fn test_ci_{row[0]}_{i}() -> bool:\n\tfacets fuel\n\t'+'\n\t'.join(case(*row))+'\n'

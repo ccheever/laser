@@ -1,0 +1,60 @@
+from workspace import tree, copy, tool, src, test, work
+from pathlib import Path
+import re, shutil, json
+
+adapter=Path("oracle/adapter")
+
+def replace(source, body):
+    sig=re.match(r'( *)(?:pub\(super\) )?fn (\w+)\(',body)
+    indent,name=sig.groups()
+    start=re.search(r'^'+indent+r'(?:pub\(super\) )?fn '+name+r'\(',source,re.M).start()
+    end=source.index('\n'+indent+'}',start)+2+len(indent)
+    return source[:start]+body+source[end:]
+
+def original(path):
+    return (tree/path.relative_to(copy)).read_text()
+
+def install():
+    shutil.copyfile(adapter/'build.rs',tool/'build.rs')
+    shutil.copyfile(adapter/'bridge.rs',tool/'src/at_ci.rs')
+    lib=tool/'src/lib.rs'
+    lib.write_text(original(lib)+'\nmod at_ci;\n')
+    archive=src/'archive_recipes.rs'
+    text=original(archive)
+    inline=text[text.index('#[cfg(test)]'):text.index('#[cfg(any(unix, test))]',text.index('#[cfg(test)]'))]
+    archive.write_text((adapter/'archive.rs').read_text()+'\n'+inline)
+    shutil.copyfile(adapter/'runner.rs',src/'catalogue_recipe_runner.rs')
+    for module in ('recipe','inputs'):
+        p=src/('catalogue_'+module+'.rs')
+        text=original(p)
+        for body in (adapter/(module+'.rs')).read_text().rstrip().split('\n\n'):
+            text=replace(text,body)
+        if module=='inputs':
+            text=text.replace("declared_sources(&package.name).iter()", "declared_sources(&package.name).into_iter()")
+            paths=set()
+            for literal in re.findall(r'return at_ci_copy\(s: b"([^"]+)"',Path("inputs.lsrk").read_text()):
+                paths.update(literal.split(r'\x00'))
+            arms='\n'.join(f'        "{path}"=>"{path}",' for path in sorted(paths))
+            text=text.replace('// INTERN_K_LITERALS',arms)
+            assert text.count("if after != self.files[file] {")==1
+            text=text.replace("if after != self.files[file] {","if !ci::at_catalogue_snapshot(&at_ci_observation(&self.files[file]),&at_ci_observation(&after)).unwrap() {")
+            text+='\n'+(adapter/'observe.rs').read_text()
+        p.write_text(text)
+    for name in ['catalogue_recipe_runner_tests','catalogue_metadata_tests','device_inputs_tests']:
+        p=src/(name+'.rs')
+        assert p.read_bytes()==(tree/p.relative_to(copy)).read_bytes()
+
+def integrate():
+    install()
+    results=[]
+    for package,name,filters in [
+        ('exact-apple-tool','group',['recipe_runner_tests::','metadata_tests::','device_inputs::','both_sdk_catalogues_declare_fifty_archives']),
+        ('exact-macos','dependent',[]),
+        ('exact-apple-tool','library',[])]:
+        row=test(package,name,filters)
+        results.append(row)
+        (work/'integration.json').write_text(json.dumps(results,indent=2))
+        if 'passed' not in row and name=='group': break
+    return results
+
+if __name__=='__main__': integrate()

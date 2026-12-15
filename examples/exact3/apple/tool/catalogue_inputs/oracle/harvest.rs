@@ -64,3 +64,38 @@ fn at_ci_reference() {
         emit(json!(["cargo",jobs,value]));
     }
 }
+
+#[cfg(test)]
+#[test]
+fn at_ci_more_reference() {
+    use std::io::Write;
+    use serde_json::json;
+    let mut output=fs::File::create(std::env::var_os("AT_CI_MORE").unwrap()).unwrap();
+    let mut emit=|v:serde_json::Value| writeln!(output,"{v}").unwrap();
+    let mut inputs=Inputs::fixture("pkg","device",&[]);
+    inputs.common=[3;32];
+    inputs.packages.get_mut("pkg").unwrap().hash=[4;32];
+    inputs.targets.get_mut("device").unwrap().0=[5;32];
+    for bypass in [None,Some("skip")] {
+        inputs.bypass=bypass;
+        for args in [vec![],strings(&["","--release","/tmp/app"])]{
+            emit(json!(["composite",bypass.is_some(),args,inputs.key("pkg","device",&args)]));
+        }
+    }
+    let home=PathBuf::from(std::env::var_os("HOME").unwrap()).join("lib");
+    let dir="/work/target/hourly/prebuilt-artifacts/debug/deps";
+    for mut paths in [
+        vec![dir,""],vec![dir,"/caller"],vec!["/caller",""],vec![dir,"/caller",dir,"/caller2"],
+        vec!["/work/target-other","/work/target","target/a","/override","/override/tool","/work"],
+        vec!["/a","/usr/local/lib","/usr/lib"],vec!["",""],vec!["/a","/work//target/./lib"],
+        vec!["/lib","/home/lib","/usr/local/lib","/usr/lib"],vec!["/home/lib","/usr/local/lib","/usr/lib"],
+    ]{
+        let inputs=paths.clone();
+        for s in &mut paths { if *s=="/home/lib"{*s=home.to_str().unwrap()} }
+        let value=std::env::join_paths(paths).unwrap();
+        let rows=loader_paths(Path::new("/work"),Some(Path::new("/override")),&value,Some(Dispatcher{
+            target:"/work/target".into(),executable:Some(Path::new(dir).join("catalogue-test")),
+        }));
+        emit(json!(["loader",inputs,rows]));
+    }
+}
