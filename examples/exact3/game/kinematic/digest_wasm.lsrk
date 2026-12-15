@@ -1,0 +1,6 @@
+// The host completes the same script request as the console entry.
+// Return the full unsigned word without conversion through a JS Number.
+@export_abi
+pub fn kinematic_digest(script, world: u64) -> u64:
+	let done=kin_script(phase: 2, script:, world:)
+	return done.argument

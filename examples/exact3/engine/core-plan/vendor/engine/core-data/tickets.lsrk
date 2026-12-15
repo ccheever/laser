@@ -1,0 +1,81 @@
+// The published prefix stays readable while the next batch is prepared.
+// A ticket index is always ticket-1. Limit the retained table to u32 slots.
+// Flags: 1 call, 2 HTTP, 4 released, 8 cancellation, 16 cancellation event.
+fn cd_stage(edit tickets: Arena[CdTicket], record_id, target, work, sequence: u64, limit: u32, http: bool) -> u64:
+	if tickets.len>=limit or record_id==0 or target==0: return 0
+	var flags: u32=5
+	if http: flags=6
+	if not tickets.push(CdTicket(record_id:, target:, work:, sequence:, status: 1, flags:, retire: false)): return 0
+	return as_u64(tickets.len)
+
+fn cd_retire(edit tickets: Arena[CdTicket], ticket, record_id: u64) -> bool:
+	if ticket==0 or ticket>as_u64(tickets.len): return false
+	let i=as_u32(ticket-1)
+	var item=tickets.at(i)
+	if item.status!=1 or item.retire or item.record_id!=record_id: return false
+	item.retire=true
+	tickets[i]=item
+	return true
+
+fn cd_discard(edit tickets: Arena[CdTicket], published: u32) -> bool:
+	if published>tickets.len: return false
+	while tickets.len>published:
+		tickets.pop()
+	for i in 0..<published:
+		var item=tickets.at(i)
+		if item.retire:
+			item.retire=false
+			tickets[i]=item
+	return true
+
+fn cd_install_tickets(edit tickets: Arena[CdTicket]) -> u32:
+	certify no_alloc
+	let n=tickets.len
+	for i in 0..<n:
+		var item=tickets.at(i)
+		if item.retire:
+			item.retire=false
+			item.status=3
+			item.flags=item.flags|24
+			tickets[i]=item
+	return n
+
+fn cd_ticket_state(tickets: Arena[CdTicket], published: u32, ticket, record_id: u64) -> u32:
+	if ticket==0 or ticket>as_u64(published) or published>tickets.len: return 4
+	let item=tickets.at(as_u32(ticket-1))
+	if item.status==1 and item.record_id!=record_id: return 2
+	return item.status
+
+fn cd_target(tickets: Arena[CdTicket], published: u32, ticket, record_id: u64) -> u64:
+	if cd_ticket_state(tickets:, published:, ticket:, record_id:)!=1: return 0
+	let item=tickets.at(as_u32(ticket-1))
+	return item.target
+
+fn cd_spent(edit tickets: Arena[CdTicket], edit refused: Arena[CdRefused], published: u32, ticket, record_id, cause: u64) -> bool:
+	if published!=tickets.len: return false
+	let target=cd_target(tickets:, published:, ticket:, record_id:)
+	if target==0: return false
+	let i=as_u32(ticket-1)
+	var item=tickets.at(i)
+	if item.retire: return false
+	if cause!=0:
+		if not refused.push(CdRefused(target:, sequence: item.sequence, cause:)): return false
+	item.status=2
+	tickets[i]=item
+	return true
+
+fn cd_take_next(edit tickets: Arena[CdTicket], published, flag: u32) -> u64:
+	if flag!=1 and flag!=2 and flag!=4 and flag!=8 and flag!=16: return 0
+	if published>tickets.len: return 0
+	for i in 0..<published:
+		var item=tickets.at(i)
+		if (item.flags&flag)!=0:
+			item.flags=item.flags-flag
+			tickets[i]=item
+			return as_u64(i)+1
+	return 0
+
+fn cd_ticket_work(tickets: Arena[CdTicket], published: u32, ticket: u64) -> u64:
+	if ticket==0 or ticket>as_u64(published) or published>tickets.len: return 0
+	let item=tickets.at(as_u32(ticket-1))
+	return item.work

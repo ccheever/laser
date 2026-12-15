@@ -1,0 +1,15 @@
+fn g2_check_layout(s: Slice[u8]) -> bool:
+	facets fuel
+	let bytes=g2_w(s:, i: 2)
+	let words=7+12*g2_w(s:, i: 8)
+	let text=s.tail(12+words*4)
+	var dst: FixedArray[u32, 199]=fixed_new()
+	let status=g2_fixture_layout(text: text.take(bytes), custom: g2_w(s:, i: 0), align: g2_w(s:, i: 1), edit dst: dst.as_mut_slice())
+	if status!=0: return false
+	for i in 0..<words:
+		if dst[i]!=s.read_u32_le(12+i*4): return false
+	return true
+
+fn g2_check_digest(s: Slice[u8]) -> bool:
+	facets fuel
+	return g2_text_layout_digest()==g2_wide(s:, i: 0)

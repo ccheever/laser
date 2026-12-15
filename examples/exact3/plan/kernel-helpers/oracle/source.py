@@ -15,6 +15,7 @@ def library():
     for group,names in [
         ('grants','types sha256 text paths process presence vocabulary codec sets subsumes json'),
         ('seam','grants'),
+        ('analysis','common viewport'),
         ('base','fields text radix number codec json digest'),
         ('schema','types common symbols node'),
         ('num','records utf8 decimal writer digits text lib'),
@@ -22,5 +23,5 @@ def library():
     ]:
         deps.extend('vendor/'+group+'/'+n for n in names.split())
     vendor=re.sub(r'(?m)^from .* import .*$', '', join(deps)).replace('@export_abi','')
-    local=join('schema types lib capabilities uses activation roles writer decorations bridge design head fonts ordinals props styles'.split())
+    local=join('schema types lib capabilities uses activation roles writer decorations bridge design head fonts ordinals props styles wake theme keyframes layout structure debug paint'.split())
     return reachable(vendor,local)

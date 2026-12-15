@@ -2,6 +2,7 @@ use exact_game_collide::Part;
 include!(concat!(env!("S"), "/cells.rs"));
 
 fn main() {
+    unplaced_cases();
     pair_seeds::cases();
     wide_oracle::cases();
     receipt::cases();
@@ -62,6 +63,12 @@ fn queries(){
     use exact_game_core::Entity;
     use exact_game_math::Vec3;
     let e=|index|Entity{index,generation:0};
+    for phase in [Phase::Began,Phase::Ended] {
+        let c=Contact::new(Entity{index:1,generation:99},Entity{index:17,generation:42},phase);
+        let wire=exact_game_data::encode(&Contacts::new(vec![c]));
+        let bytes=wire.iter().map(|x|format!("\\x{x:02x}")).collect::<String>();
+        println!("co_wire_contact(a: {},b: {},phase: {},wire: b\"{bytes}\")",(1u64<<32)|99,(17u64<<32)|42,phase as u32);
+    }
     let given=include!(concat!(env!("S"),"/contacts.rs"));
     let lit=|items:&[Contact]|items.iter().flat_map(|c|[c.low.index as u8,c.high.index as u8,c.phase as u8]).map(|x|format!("\\x{x:02x}")).collect::<String>();
     let ordered:Vec<_>=Contacts::new(given.clone()).iter().copied().collect();
@@ -223,10 +230,13 @@ mod receipt {
 mod wide_oracle {
     include!(concat!(env!("S"),"/wide_cases.rs"));
     pub fn cases(){
-        for a in [W::new(-3.,4.,-2.),W::ZERO] {
+        for a in [W::new(-3.,4.,-2.),W::ZERO,W::new(f64::NAN,-4.,2.),W::new(f64::NAN,f64::NAN,f64::NAN),W::new(f64::INFINITY,0.,0.)] {
             let b=W::new(2.,-2.,7.);
             let scalar=|x|W::new(x,0.,0.);
             for (op,v) in [Some(scalar(a.at(2))),Some(scalar(a.dot(b))),Some(scalar(a.length())),Some(scalar(a.most())),Some(a.cross(b)),Some(a.abs()),Some(a.max(b)),Some(a.min(b)),a.unit(),Some(a.across()),Some(a+b),Some(a-b),Some(-a),Some(a*b.x),Some(W::of(a.narrow())),Some(W::of(a.narrow()))].into_iter().enumerate(){
+                // Arithmetic NaN payloads are unspecified. Check the exact outputs
+                // of min/max, finite magnitudes and rejected normalization here.
+                if !a.x.is_finite() && !(matches!(op,6|7) || (op==3 && !a.most().is_nan()) || (op==8 && v.is_none())) {continue}
                 let words=|v:W|if op==15 {[v.x,v.y,v.z].map(|k|(k as f32).to_bits() as u64)}else{[v.x,v.y,v.z].map(f64::to_bits)};
                 let w=v.unwrap_or_default();
                 let result=if op==14{[w.x,w.y,w.z].map(|k|(k as f32).to_bits() as u64)}else{[w.x,w.y,w.z].map(f64::to_bits)};
@@ -245,5 +255,17 @@ mod pair_seeds {
         for (a,b) in [(0,0),(1,0),(0,2),(15,22)]{
             println!("co_pair_seeds(left: {a},right: {b})=={}",seeds(&Placed(a),&Placed(b)));
         }
+    }
+}
+
+fn unplaced_cases(){
+    use exact_game_collide::{Unplaced,Shape};
+    use exact_game_math::{Pose,Vec3};
+    let s=Shape::Sphere{radius:-1.};
+    for (i,(err,a,b)) in [(Unplaced::Size(s),format!("{s:?}"),String::new()),
+    (Unplaced::Pose(Pose::IDENTITY),format!("{:?}",Pose::IDENTITY),String::new()),
+    (Unplaced::Offset(Vec3::X),format!("{:?}",Vec3::X),String::new()),
+    (Unplaced::Stretched{shape:s,scale:Vec3::Y},format!("{s:?}"),format!("{:?}",Vec3::Y))].into_iter().enumerate(){
+        println!("co_display_case(tag: {},a: b\"{a}\",b: b\"{b}\",want: b\"{err}\")",i+1);
     }
 }

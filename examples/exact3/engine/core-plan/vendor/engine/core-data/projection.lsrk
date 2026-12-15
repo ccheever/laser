@@ -24,15 +24,6 @@ pub fn cd_project(previous, old, count, maximum: u32) -> u64:
 	if maximum!=0 and n>maximum: return 8589934592
 	return as_u64(n)
 
-// Local exact-plan page_derive for an already checked record/list shape.
-@export_abi
-pub fn cd_derive(code: Slice[u8], settled, owned, paged, same_item: bool) -> u32:
-	if not settled or owned or not paged or not same_item: return CD_NONE
-	if code.len!=19 or code[0]!=8 or code[5]!=48: return CD_NONE
-	if code.read_u32_le(6)!=16 or code[10]!=38 or code.read_u16_le(11)!=0: return CD_NONE
-	if code[13]!=12 or code[16]!=33 or code[17]!=58 or code[18]!=40: return CD_NONE
-	return code.read_u32_le(1)
-
 @export_abi
 pub fn cd_defer_view(reset, held, previous: bool) -> u32:
 	if reset: return 0

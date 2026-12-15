@@ -3,7 +3,7 @@ layout/flex/examples/share_edges.rs,100,example,untouched,0,,frame group. Rust o
 layout/flex/src/alignment.rs,133,src,complete,3,core/alignment.lsrk,All packing decisions and logical share offsets.
 layout/flex/src/distribution.rs,404,src,complete,3,core/distribution.lsrk shared.lsrk,CSS factors and resumable resolution with per-credit failure.
 layout/flex/src/fast_path.rs,353,src,untouched,0,,fast group. Rust owns the file.
-layout/flex/src/geometry.rs,493,src,untouched,0,,core group. Rust owns the file.
+layout/flex/src/geometry.rs,493,src,complete,3,core/geometry.lsrk core/lengths.lsrk core/metrics.lsrk core/style.lsrk,K sizing placement and source order. Frame lends storage on K request and adapter projects input views.
 layout/flex/src/intrinsic.rs,338,src,untouched,0,,measure group. Rust owns the file.
 layout/flex/src/item.rs,1037,src,untouched,0,,item group. Rust owns the file.
 layout/flex/src/item_tests.rs,35,test,untouched,0,,item group. Rust owns the file.

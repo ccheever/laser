@@ -37,3 +37,17 @@ costs are inferred from layouts. Sparse plans may favor Rust. No
 component speedup is claimed. The portable path workload measured
 median 1.384 ms Rust and 6.848 ms K. Paired ratios were 3.43 to 6.05
 between quartiles with median 4.67. The repeat Rust median was 1.600 ms.
+
+## Semantic checks
+
+[observed] The first word replay passed 63 and failed 3. All arms
+disagreed with Rust on a backslash before final LF, CR or FF. Trimming
+trailing CSS whitespace before lexing matches Rust on all 66. An
+earlier nested word search failed the Lean cutpoint check. A single
+scan with a per-word flag passed. A separate function scopes page
+scratch on each iteration (LSR1005). Semantic validation uses the
+landed code, text and value groups. There is no new exact-num or
+external library dependency. Data travels through structural projections.
+The 27 differential validations use sample() and timer fixtures from
+format.rs, then isolated faults. Unchanged Cargo cases exercise the
+larger interaction surface.

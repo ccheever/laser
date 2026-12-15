@@ -10,6 +10,8 @@ from run import commands
 from harvest import record
 from replay import replay
 from mutate import mutations
+from sizing_check import check_sizes
+from size_mutations import mutations as sizing_mutations
 
 
 def portable():
@@ -27,13 +29,15 @@ def check():
     result=compile_geo()
     counts,by,data=record()
     assert data==lzma.decompress(Path("geometry/oracle/geometry.bin.xz").read_bytes())
-    report=dict(scope="21 pure operations in geometry.rs and logical.rs",
+    report=dict(scope="21 geometry and logical operations plus Metrics construction",
                 compiler_pin=(Path(os.environ.get("KPORT","oracle"))/"compiler-pin").read_text().strip(),
                 exact3_pin="fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",host=platform.platform(),
                 commands=commands, stock_with_one_extra=counts, distinct=len(data)//112,
-                by_operation=by, sha256=hashlib.sha256(data).hexdigest(),
+                by_operation=dict(sorted(by.items())), sha256=hashlib.sha256(data).hexdigest(),
                 native={k:result[k] for k in ("lean_approved","lean_total","checks_emitted")},
                 wasm=portable(), tests=replay(data), mutations=mutations(data))
+    report["metrics"]=check_sizes()
+    report["metrics"]["mutations"]=sizing_mutations()
     Path("geometry/evidence.json").write_text(json.dumps(report,indent=2)+"\n")
 
 
