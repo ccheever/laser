@@ -427,7 +427,7 @@ fn dispatch(
         return Err(error(status, p));
     }
     let data = data.unwrap_or_default();
-    if op == FsOp::Unlock {
+    if op == FsOp::Unlock && efs_namespace(p.as_bytes()).unwrap() != 2 {
         return ctx
             .locks
             .ok_or_else(|| error(7, p))?
@@ -452,7 +452,12 @@ fn dispatch(
         )
         .unwrap();
         match action {
-            20 => return Ok(FsResult::Names(vec![lease.relative.clone()])),
+            20 => {
+                if efs_name_budget(0, limit, lease.relative.as_bytes()).unwrap() == u64::MAX {
+                    return Err(guest(8, p));
+                }
+                return Ok(FsResult::Names(vec![lease.relative.clone()]));
+            }
             21 => {
                 return Ok(FsResult::Stat(Stat {
                     is_directory: true,
@@ -463,13 +468,75 @@ fn dispatch(
                     is_symlink: false,
                 }))
             }
-            0 => {}
+            0 | 22 => {}
             _ => return Err(guest(action - 100, p)),
         }
         let root = lease.dir.as_ref().unwrap();
-        let source = walk(root.try_clone()?, &lease.relative, 0, op == FsOp::Mkdir)
-            .map_err(|e| guest(DocumentError::from(e).kind as u32, p))?;
-        return execute(ctx, op as u32, &source, dest.as_ref(), data, p, true);
+        let source = walk_mode(
+            root.try_clone()?,
+            &lease.relative,
+            0,
+            op == FsOp::Mkdir,
+            0o777,
+        )
+        .map_err(|e| guest(DocumentError::from(e).kind as u32, p))?;
+        if action == 22 {
+            use std::os::unix::ffi::OsStrExt;
+            let locate = || -> io::Result<_> {
+                let m = if source.1.is_empty() {
+                    source.0.metadata()?
+                } else {
+                    std::fs::symlink_metadata(source.entry())?
+                };
+                if m.is_symlink() {
+                    return Err(io::Error::from_raw_os_error(libc::ELOOP));
+                }
+                let path = std::fs::read_link(format!("/proc/self/fd/{}", root.as_raw_fd()))?;
+                Ok((root.metadata()?, path.metadata()?, path))
+            };
+            let (held, now, path) =
+                locate().map_err(|e| guest(DocumentError::from(e).kind as u32, p))?;
+            let base = path.as_os_str().as_bytes();
+            let mut out = vec![0; base.len() + 1 + lease.relative.len()];
+            let n = efs_located(
+                now.dev(),
+                now.ino(),
+                held.dev(),
+                held.ino(),
+                base,
+                lease.relative.as_bytes(),
+                &mut out,
+            )
+            .unwrap();
+            if n == 0 {
+                return Err(guest(0, p));
+            }
+            if n == u32::MAX {
+                return Err(guest(2, p));
+            }
+            out.truncate(n as usize);
+            return Ok(FsResult::Text(String::from_utf8(out).unwrap()));
+        }
+        let result = execute(ctx, op as u32, &source, dest.as_ref(), data, p, true);
+        if dest.is_some() {
+            return result;
+        }
+        return result.map_err(|e| {
+            if e.message()
+                .is_some_and(|s| s.starts_with("document ") || s == RESULT_LIMIT)
+            {
+                return e;
+            }
+            guest(
+                match e {
+                    FsError::NotFound(_) => 0,
+                    FsError::IsDirectory(_) => 4,
+                    FsError::PermissionDenied(_) => 1,
+                    _ => 9,
+                },
+                p,
+            )
+        });
     }
     let source = parent(
         ctx,
@@ -479,7 +546,7 @@ fn dispatch(
     )?;
     execute(ctx, op as u32, &source, dest.as_ref(), data, p, false)
 }
-pub use host::{digest, read_bounded_file};
+pub use host::{digest, perform, read_bounded_file};
 pub mod fs_more {
     pub use super::{digest, LockTable};
 }
@@ -524,3 +591,33 @@ pub fn realize(path: &Path) -> PathBuf {
         }
     }
 }
+pub mod fs {
+    pub use super::{
+        admit_fs as admit, normalize, open_read, perform, read_bounded_file, realize, run,
+        run_with_context, run_with_documents, run_with_limits, FsContext, FsOp, FsResult,
+        ResultLimits, Stat, READ_BYTES, RESULT_BYTES, RESULT_LIMIT,
+    };
+}
+pub mod app_fs {
+    pub use super::{resolve_sqlite, AppDirectories, AtomicTarget, Staged};
+}
+pub mod documents {
+    pub use super::{
+        copy_document, run_document, DocumentAccess, DocumentError, DocumentErrorKind,
+        DocumentGuard, DocumentLease, Documents, DOCUMENT_PREFIX,
+    };
+}
+pub mod fs_roots {
+    pub use super::{
+        copy_io_error, is_known_folder, FsRoots, KnownFolder, KnownFolderGuard, KnownFolderResolver,
+    };
+}
+
+impl std::fmt::Display for DocumentError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let mut buf = [0; 48];
+        let n = efs_document_display(self.kind as u32, &mut buf).unwrap();
+        f.write_str(std::str::from_utf8(&buf[..n as usize]).unwrap())
+    }
+}
+impl std::error::Error for DocumentError {}

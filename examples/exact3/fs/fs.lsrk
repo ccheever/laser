@@ -102,6 +102,7 @@ pub fn efs_dispatch(op: u32,path,to: Slice[u8],has: bool,context,rights,other: u
 			if (other&2)==0: return 10
 		if (required&2)!=0 and op!=9 and (rights&2)==0: return 10
 		if op==17 and (context&16)==0: return 7
+		if op==18: return 9
 		return 0
 	if op==18:
 		if (context&16)==0: return 7
@@ -220,3 +221,31 @@ pub fn efs_open_policy(ns,rights,context: u32) -> u32:
 	if ns==1 and (context&1)==0: return 7
 	if (rights&1)==0: return 1
 	return 0
+
+// Unconfined perform takes a host path. Its request is never used for
+// grant-mediated traversal. Metadata and copy use native path operations.
+pub fn efs_perform(op: u32,has,locks,leaf,parent: bool) -> u32:
+	facets no_gc
+	if op>18 or (efs_second(op) and not has): return 108
+	if (op==17 or op==18) and not locks: return 107
+	if (op==3 or op==6) and (not parent or not leaf): return 109
+	if op==7: return 9
+	if op==9: return 16
+	if op==10: return 21
+	if op==14: return 11
+	if op==16: return 8
+	return efs_step(op:,event: 0,err: 0,kind: 0)
+
+pub fn efs_perform_message(op: u32,parent: bool,edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if op==8: return gr_put(edit dst:,p: 0,s: b"rename needs a destination")
+	if op==9: return gr_put(edit dst:,p: 0,s: b"copyFile needs a destination")
+	if op==17: return gr_put(edit dst:,p: 0,s: b"flock requires a session LockTable")
+	if op==18: return gr_put(edit dst:,p: 0,s: b"unlock requires a session LockTable")
+	if op==13: return gr_put(edit dst:,p: 0,s: b"access needs a mode")
+	if op==14: return gr_put(edit dst:,p: 0,s: b"chmod needs a mode")
+	if op==3:
+		if parent: return gr_put(edit dst:,p: 0,s: b"filesystem: atomic write needs a filename")
+		return gr_put(edit dst:,p: 0,s: b"filesystem: atomic write needs a parent")
+	if parent: return gr_put(edit dst:,p: 0,s: b"filesystem: remove needs a filename")
+	return gr_put(edit dst:,p: 0,s: b"filesystem: cannot remove filesystem root")

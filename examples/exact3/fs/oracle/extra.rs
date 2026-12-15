@@ -5,6 +5,7 @@ use exact_grants::GrantSet;
 use std::io::Read;
 fn main() {
     let dir = tempfile::tempdir().unwrap();
+    direct(dir.path());
     let root = dir.path().to_str().unwrap();
     let dirs = AppDirectories::new(root, root, root).unwrap();
     let grants = GrantSet::parse(&format!(
@@ -83,4 +84,44 @@ fn main() {
         .is_err()
     );
     assert!(!other.join("x").exists());
+}
+
+fn direct(dir: &std::path::Path) {
+    use FsOp::*;
+    let locks = LockTable::new();
+    let run = |op, p: &str, to: Option<&str>, data: &[u8]| {
+        let here = dir.join(p);
+        let next = to.map(|s| dir.join(s));
+        let result = perform(Some(&locks), op, &here, next.as_deref(), Some(data)).unwrap();
+        match result {
+            FsResult::Stat(st) => println!("{op:?} {} {} {}", st.is_file, st.is_symlink, st.size),
+            FsResult::Text(s) if op == Realpath => {
+                println!("{op:?} {}", s == dir.join("sub/data").display().to_string())
+            }
+            other => println!("{op:?} {other:?}"),
+        }
+    };
+    run(Mkdir, "sub", None, b"");
+    run(WriteFile, "sub/data", None, b"a");
+    run(AppendFile, "sub/data", None, b"b");
+    run(ReadFile, "sub/data", None, b"");
+    run(AtomicWriteFile, "sub/data", None, b"bytes");
+    run(Chmod, "sub/data", None, b"384");
+    run(Access, "sub/data", None, b"4");
+    run(Stat, "sub/data", None, b"");
+    run(Digest, "sub/data", None, b"SHA-512");
+    run(CopyFile, "sub/data", Some("sub/tmp"), b"");
+    run(Rename, "sub/tmp", Some("sub/copy"), b"");
+    run(Symlink, "sub/link", None, b" data ");
+    run(Realpath, "sub/link", None, b"");
+    run(Lstat, "sub/link", None, b"");
+    run(Readlink, "sub/link", None, b"");
+    run(ReadDir, "sub", None, b"");
+    run(Flock, "sub/data", None, b"10");
+    println!(
+        "{:?}",
+        perform(Some(&locks), Unlock, "1".as_ref(), None, None)
+    );
+    run(Remove, "sub", None, b"");
+    assert!(!dir.join("sub").exists());
 }

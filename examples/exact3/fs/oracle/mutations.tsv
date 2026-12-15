@@ -43,3 +43,9 @@ refusal	publish category	if event==1: return gr_put	if event==3: return gr_put
 sort	UTF8 order	less=a[p]<b[p]	less=a[p]>b[p]
 names	name delimiter	if used>0:	if used>1 and used<3:
 tree	directory completion	if count==0: next=4	if count==0: next=7
+direct	direct arity	if op>18 or (efs_second(op) and not has)	if op>18 or (efs_second(op) and has)
+handle	decimal handle	as_u8(rest%10+48)	as_u8(rest%10+49)
+unlockmsg	missing lock	b"unlock: no lock "	b"unlock: missing lock "
+displaydoc	document display	b"document Io"	b"document IO"
+doc_action	document operation cutoff	if op>7 and op!=9: return 109	if op>11 and op!=9: return 109
+located	located suffix	if base[base.len-1]==47	if base[base.len-1]!=47

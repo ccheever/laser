@@ -131,3 +131,15 @@ The host owns the File loans, call stack, dynamic byte and identity
 buffers, metadata queries and resolver closure. Neither link races nor
 all host fault sequences have differential evidence. The unsupported
 platform branch of app_fs.rs does not compile into the Unix oracle.
+
+## Direct paths and document actions
+
+[observed] All 19 unconfined perform variants now have K requests and
+a separate real-disk differential script. K formats lock handles and
+unlock errors, rejects unsupported document operations before filesystem
+effects, checks location identity and renders DocumentError. The direct
+suite passed 409 tests, 51 mutation refusals, 55 paired Linux observations
+and the unchanged Rust tests. The first handle build reported
+"K line 1408: invalid assignment target" for rest /= 10. Assigning the
+quotient explicitly works. The handle parser and decimal conversion are
+local until a numbered base snapshot includes number.lsrk.
