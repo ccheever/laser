@@ -1767,6 +1767,22 @@ reply 6 0 x x0600000000
 reply 7 0 x x0700000000
 reply 6 2 x x06020000000303
 reply 7 1 x x070100000003
+guard 0 true
+guard 1 false
+guard 2 true
+guard 3 false
+guard 4 true
+guard 5 false
+guard 6 true
+guard 7 false
+guard 8 true
+guard 9 false
+guard 10 true
+guard 11 true
+guard 12 false
+guard 13 true
+guard 14 true
+guard 15 true
 bit 0 0
 bit 1 0
 bit 2 0

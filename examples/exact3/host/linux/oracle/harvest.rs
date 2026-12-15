@@ -10,6 +10,7 @@ fn main() {
     boundaries();
     inputs();
     replies();
+    refusals();
     // Covers both sides of each modifier and every code used by typing and pointer.
     let mut state = 0x1eaf1234u32;
     for code in (0..=160)
@@ -673,5 +674,53 @@ fn replies() {
             "reply {kind} {payload} {} x{bytes}",
             hex(value.as_str().unwrap_or_default())
         );
+    }
+}
+
+// In the pinned dev profile intermediate integer overflow panics.
+// Compare that outcome separately from misses, clamping and empty output.
+fn refusals() {
+    use exact_linux::{frame::faded, Frame, Rect};
+    use std::panic::{catch_unwind, set_hook, take_hook};
+    let hook = take_hook();
+    set_hook(Box::new(|_| {}));
+    let hole = Frame {
+        width: 1,
+        height: 1,
+        pixels: vec![],
+    };
+    let wide = Frame {
+        width: u32::MAX,
+        height: 0,
+        pixels: vec![],
+    };
+    let edge = Rect {
+        x: i32::MAX,
+        y: i32::MAX,
+        w: 1,
+        h: 1,
+    };
+    let flat = Rect { x: 0, w: 1, ..edge };
+    let cases = [
+        catch_unwind(|| hole.pixel(0, 0)).is_err(),
+        catch_unwind(|| hole.pixel(1, 0)).is_err(),
+        catch_unwind(|| hole.scaled(65536)).is_err(),
+        catch_unwind(|| hole.scaled(65535)).is_err(),
+        catch_unwind(|| wide.scaled(2)).is_err(),
+        catch_unwind(|| wide.scaled(1)).is_err(),
+        catch_unwind(|| edge.contains(i32::MAX, 0)).is_err(),
+        catch_unwind(|| edge.contains(0, 0)).is_err(),
+        catch_unwind(|| flat.contains(0, i32::MAX)).is_err(),
+        catch_unwind(|| flat.contains(1, i32::MAX)).is_err(),
+        catch_unwind(|| edge.inset([0, 0, 0, 1])).is_err(),
+        catch_unwind(|| edge.intersect(edge)).is_err(),
+        catch_unwind(|| faded(255, 0x01010101)).is_err(),
+        catch_unwind(|| faded(255, 0x01010102)).is_err(),
+        catch_unwind(|| Frame::new(65536, 65536, 0)).is_err(),
+        catch_unwind(|| Rect::snap(-2147483648., 0., 4294967296., 1.)).is_err(),
+    ];
+    set_hook(hook);
+    for (i, refused) in cases.into_iter().enumerate() {
+        println!("guard {i} {refused}");
     }
 }

@@ -103,6 +103,8 @@ def replay(data):
             expr=f"lx_test_wrap(s: {literal(a[0])},limit: {a[1]},mode: {a[2]},expected: {literal(a[3])})"
         elif kind=="colour":
             expr=f"lx_opaque({a[0]})=={a[2]} and lx_faded(rgba: {a[0]},alpha: {a[1]})=={a[3]}"
+        elif kind=="guard":
+            expr=f"lx_test_guard({a[0]})=={a[1]}"
         elif kind=="snap":
             expr=f"lx_test_snap(v: {a[0]},x: {a[1]},y: {a[2]},w: {a[3]},h: {a[4]})"
         elif kind in ("draw","inner"):

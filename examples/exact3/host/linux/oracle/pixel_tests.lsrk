@@ -45,7 +45,7 @@ fn lx_test_ppm(k,w,h: u32,expected: Slice[u8]) -> bool:
   src[1]=0xff778899
   var dst: FixedArray[u32,18]=fixed_new()
   var buf: FixedArray[u8,100]=fixed_new()
-  if lx_scaled_size(n: 2,scale: k)!=w or lx_scaled_size(n: 1,scale: k)!=h: return false
+  if lx_scaled_size(n: 2,scale: k)!=as_u64(w) or lx_scaled_size(n: 1,scale: k)!=as_u64(h): return false
   if not lx_scaled(src: src.as_slice(),w: 2,h: 1,scale: k,edit dst: dst.as_mut_slice().take_mut(w*h)): return false
   let n=lx_ppm(pixels: dst.as_slice().take(w*h),w:,h:,edit dst: buf.as_mut_slice())
   return n==expected.len and buf.as_slice().eq_at(0,expected)
@@ -67,3 +67,29 @@ fn lx_test_glyph(c,advance: u32,expected: Slice[u8]) -> bool:
   for i in 0..<18:
     if lx_glyph(c:,row: i)!=as_u32(expected.read_u16_le(i*2)): return false
   return true
+
+fn lx_test_guard(id: u32) -> bool:
+  facets fuel
+  var p: FixedArray[u32,1]=fixed_new()
+  var s: FixedArray[i32,8]=fixed_new()
+  var d: FixedArray[i32,4]=fixed_new()
+  let hi: i32=2147483647
+  if id<2: return lx_pixel(pixels: p.as_slice().take(0),w: 1,h: 1,x: as_i32(id),y: 0)==8589934592
+  if id<4: return lx_scaled_count(n: 0,scale: 65538-id)>0xffffffff
+  if id<6: return lx_scaled_size(n: 0xffffffff,scale: 6-id)>0xffffffff
+  if id==6: return lx_contains_status(l: hi,t: hi,w: 1,h: 1,x: hi,y: 0)==2
+  if id==7: return lx_contains_status(l: hi,t: hi,w: 1,h: 1,x: 0,y: 0)==2
+  if id<10: return lx_contains_status(l: 0,t: hi,w: 1,h: 1,x: as_i32(id-8),y: hi)==2
+  s[0]=hi
+  s[1]=hi
+  s[2]=1
+  s[3]=1
+  s[7]=1
+  if id==10: return not lx_rect(s: s.as_slice(),inset: true,edit dst: d.as_mut_slice())
+  s[4]=hi
+  s[5]=hi
+  s[6]=1
+  if id==11: return not lx_rect(s: s.as_slice(),inset: false,edit dst: d.as_mut_slice())
+  if id<14: return lx_fade_checked(rgba: 255,alpha: 0x01010101+id-12)>0xffffffff
+  if id==14: return lx_pixels_needed(w: 65536,h: 65536)>0xffffffff
+  return not lx_snap(x: f32_from_bits(0xcf000000),y: 0.0,w: f32_from_bits(0x4f800000),h: 1.0,edit dst: d.as_mut_slice())

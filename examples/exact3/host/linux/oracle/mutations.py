@@ -3,6 +3,10 @@ import re
 
 # Select one existing oracle result (or private transition check) per fault.
 seeds = [
+    ("pixel test_guard","if i>=as_u64(pixels.len): return 8589934592","if i>=as_u64(pixels.len): return 0","guard 0 "),
+    ("scaled_count test_guard","if k*k>0xffffffff:","if false:","guard 2 "),
+    ("contains_status test_guard","if x<l: return 0","if false: return 0","guard 7 "),
+    ("fade_checked test_guard","*as_u64(alpha)>","*as_u64(alpha)>=","guard 12 "),
     ("sources","j: ids[j])!=0","j: ids[j])==0","test_lx_pictures"),
     ("keep_picture","if cmp==0: return true","if cmp==0: return false","test_lx_pictures"),
     ("face","if empty:","if not empty:","test_lx_faces"),
@@ -78,7 +82,7 @@ seeds = [
     ("opaque", "0xff000000", "0x00000000", "colour 0 "),
     ("faded", "/255", "/254", "colour 4294967295 255 "),
     ("raster test_draw", "colours[3]", "colours[1]", "draw 1 "),
-    ("scaled_size test_ppm", "if scale==0: return n", "if scale==0: return 2*n", "ppm 0 "),
+    ("scaled_size test_ppm", "if scale==0: return as_u64(n)", "if scale==0: return 2*as_u64(n)", "ppm 0 "),
     ("answer", "if dropped:", "if not dropped:", "test_lx_once"),
     ("pass", "index==63", "index==62", "test_lx_pass_limit"),
     ("strike", "if tag==5:", "if tag==7:", "test_lx_session_requests"),

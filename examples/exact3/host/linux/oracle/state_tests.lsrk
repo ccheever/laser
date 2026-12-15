@@ -166,7 +166,7 @@ pub fn test_lx_frame_bounds() -> bool:
   var b: FixedArray[u8,41]=fixed_new()
   if lx_pixels_needed(w: 0xffffffff,h: 2)!=8589934590 or lx_ppm_room(4)!=41: return false
   if lx_scaled_count(n: 1,scale: 65536)!=4294967296: return false
-  if lx_scaled_count(n: 1,scale: 65535)!=4294836225 or lx_scaled_count(n: 0,scale: 65536)!=0: return false
+  if lx_scaled_count(n: 1,scale: 65535)!=4294836225 or lx_scaled_count(n: 0,scale: 65536)!=4294967296: return false
   if not lx_frame_bounds(w: 4,h: 3,edit dst: a.as_mut_slice().take_mut(4)) or a[2]!=4 or a[3]!=3: return false
   if lx_frame_bounds(w: 4,h: 3,edit dst: a.as_mut_slice().take_mut(3)): return false
   s[2]=4
@@ -188,7 +188,7 @@ pub fn test_lx_frame_bounds() -> bool:
   if lx_picture(edit pixels: dst.as_mut_slice(),w: 4,h: 3,s: s.as_slice().take(32),image: c.as_slice(),pw: 2,ph: 2): return false
   if not lx_picture(edit pixels: dst.as_mut_slice(),w: 4,h: 3,s: s.as_slice(),image: c.as_slice().take(0),pw: 0,ph: 1): return false
   if lx_new(edit pixels: dst.as_mut_slice(),w: 4,h: 4,ground: 1): return false
-  if lx_pixel(pixels: c.as_slice(),w: 4,h: 2,x: 0,y: 1)!=0: return false
+  if lx_pixel(pixels: c.as_slice(),w: 4,h: 2,x: 0,y: 1)!=8589934592: return false
   if lx_ppm(pixels: c.as_slice(),w: 4,h: 1,edit dst: b.as_mut_slice().take_mut(40))!=0: return false
   if lx_ppm(pixels: c.as_slice(),w: 4,h: 1,edit dst: b.as_mut_slice())==0: return false
   c[0]=1
