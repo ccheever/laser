@@ -210,3 +210,12 @@ pub fn test_delivery_path() -> bool:
 		if dev_request(edit frame: f.as_mut_slice(), edit queued: q.as_mut_slice(), edit awaiting: a.as_mut_slice(), id: 8, action: as_u64(op), completion: 0)!=6: return false
 	f[0]=10
 	return dev_request(edit frame: f.as_mut_slice(), edit queued: q.as_mut_slice(), edit awaiting: a.as_mut_slice(), id: 0, action: 4, completion: 0)==6
+
+pub fn test_fragment_ends() -> bool:
+	let token=b"{X\"z\":12}"
+	if dev_field(s: token, start: 0, key: b"\"z")!=token.len: return false
+	let separator=b"{\"x\":1]\"y\":2}"
+	if dev_field(s: separator, start: 0, key: b"y")!=separator.len: return false
+	let end=b"{\"x\":1"
+	if dev_field(s: end, start: 0, key: b"y")!=end.len: return false
+	return dev_field(s: b"{", start: 0, key: b"")==1

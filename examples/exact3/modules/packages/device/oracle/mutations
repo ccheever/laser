@@ -29,3 +29,6 @@ delivery_path	if completion!=0:	if true:
 delivery_path	else if previous==9: cmd=10	else if true: cmd=10
 command_table	if op==2: return dev_put	if true: return dev_put
 command_table:dev_script	if step==1:	if false:
+fragment_ends	while i<s.len and s[i]==34:	while i<s.len or s[i]==34:
+fragment_ends	if i>=s.len or s[i]!=44: break	if i>s.len or s[i]!=44: break
+fragment_ends	i>=s.len or s[i]!=44: break	i>=s.len and s[i]!=44: break

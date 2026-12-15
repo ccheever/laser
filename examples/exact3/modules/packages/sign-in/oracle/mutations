@@ -29,3 +29,6 @@ sheet_boundaries	if op>4: return 0	if false: return 0
 sheet_boundaries	if error>=5: return 0	if error>5: return 0
 sheet_boundaries	if args.len<5 or op>2:	if args.len<5 or op>3:
 status_labels	if code==11: return si_put	if false: return si_put
+fragment_ends	while i<s.len and s[i]==34:	while i<s.len or s[i]==34:
+fragment_ends	if i>=s.len or s[i]!=44: break	if i>s.len or s[i]!=44: break
+fragment_ends	i>=s.len or s[i]!=44: break	i>=s.len and s[i]!=44: break

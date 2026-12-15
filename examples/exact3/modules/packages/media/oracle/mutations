@@ -34,3 +34,6 @@ host_refusals	if completion==2: command=9	if false: command=9
 host_refusals	if event==5: return 5	if false: return 5
 media_labels	if code==23: return med_put	if false: return med_put
 media_labels	if code==28: n=med_put	if false: n=med_put
+fragment_ends:med_field	while i<s.len and s[i]==34:	while i<s.len or s[i]==34:
+fragment_ends:med_field	if i>=s.len or s[i]!=44: break	if i>s.len or s[i]!=44: break
+fragment_ends:med_field	i>=s.len or s[i]!=44: break	i>=s.len and s[i]!=44: break
