@@ -307,16 +307,21 @@ in scratch. Each non-benchmark mode writes its own results to evidence.json.
 The root runner snapshots all inputs in scratch to isolate the archive
 and Rust bridges from coordinator merges. If the checkout changes during
 the run, evidence remains in TMPDIR and the check exits unsuccessfully.
+Set CE_CHECK_RUN to a new name to retain a separate tree and logs under
+CARGO_TARGET_DIR/core-engine/runs. Named runs share one Cargo cache
+for the joined Rust adapter. Its lock covers the entire package check.
+The generated build script tracks both static archives as inputs.
+
 The full check copies each landed group to scratch, runs its check, probes
 the shared declarations and builds the production join in manifest
 order. The lead runs paint directly. Group evidence is embedded under
 combined.groups. The bridge uses the joined library. The differential
-mode runs the paint vectors and joined build. Use `engine/check.sh`
+mode runs the paint and URL comparisons and joined build. Use `engine/check.sh`
 for the engine replay alone and `oracle/mutations.sh` for the additional
 sampled mutation audit.
 
 Scaffolding includes 3,051 lines of lead oracle code, 1,500 lines under
-engine/oracle and 2,034 adapter lines. The lead and engine check.sh scripts add 14 and 10 lines.
+engine/oracle and 2,046 adapter lines. The lead and engine check.sh scripts add 14 and 10 lines.
 Data files and generated bindings are excluded.
 
 The combined graph uses each group's join.list and shares identical
@@ -338,6 +343,6 @@ The colour transfer check generates the 256 binary32 words in Wasm with
 the vendored base 005 libm. It checks every word against the locked
 Rust libm 0.2.16 reference and reports platform powf differences in ULPs.
 The production lookup table has no Rust or libm build dependency.
-Use `./check.sh joined` for the joined archive, paint suites and scratch
+Use `./check.sh joined` for the joined archive, paint and URL suites and scratch
 integration while independent group checks run. The default command
 also runs every landed group check.
