@@ -64,8 +64,8 @@ moves to store. Every test file retains its Rust implementation.
 A group supplies an executable check.sh, coverage.csv and NOTES.md in
 its directory. Put requests for shared declarations under `## For the lead`.
 Read [LEAD-NOTES.md](LEAD-NOTES.md) after each merge. The lead publishes
-the aggregate results. Core uses the lead's coverage.csv. Each other
-writer publishes only its assigned paths in its own coverage.csv. The
+the aggregate results. Each group including core publishes only its assigned
+paths in its own coverage.csv. The
 lead keeps the other assignments in pending.csv and retires the
 corresponding untouched rows when a group's own ledger lands.
 The combined check validates the union against the 110 assignments.

@@ -858,3 +858,23 @@ pointed at aa1a78cb3. There was no file-host group directory beyond
 core, no outstanding request under For the lead and no additional
 file-host branch visible in the fetched refs. These observations
 cover published work only.
+
+## One writer for successive groups
+
+The lead now takes the open rows in dependency order. Each claimed
+group has its own coverage, evidence and standalone runner. Core moved
+its nine rows to its own directory. A combined build checks for name
+collisions and stale assignments, while group integration isolates one
+set of replacements at a time. This distinction matters when test names
+are repeated across runs. Do not add test counts to estimate unique
+cases. The group harness compares a sampled call from each test thread,
+so the ledger keeps a test file at zero if even one case lacks evidence.
+
+For ancestor publication I initially tested individual predicates.
+A mock filesystem around the original private Rust method allowed a
+stronger comparison. Supplying a prefix of completions exposes the next
+operation, including the rollback rename on sync failure. The committed
+vectors cover both possible rollback results. The adapter uses a real
+directory and leaves error text in the retained host error. The oracle
+models the compound stage and marker calls as single operations. The
+nested operations still execute in Rust.

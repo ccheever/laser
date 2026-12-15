@@ -1,6 +1,6 @@
 # Unix file host in Laser K
 
-Experimental port of exact-store-file-host at fa6a2bcc. See [coverage](coverage.csv)
+Experimental port of exact-store-file-host at fa6a2bcc. See the group tables under [the inventory](GROUPS.tsv)
 for implemented scope and [the join plan](PLAN.md) for file assignments,
 record tags, failure handling and lifetime rules. The interface below
 includes planned entries. The production implementation remains Rust.
@@ -115,7 +115,7 @@ Scaffolding counts exclude fixtures, manifests, bindings and vendored code.
 [GROUPS.tsv](GROUPS.tsv) is the launch order. Core includes the former A
 and B groups. Start each subsequent group on the shared types and loans
 in PLAN.md. Run checks in the group directory and commit that group's
-own coverage. The root coverage.csv lists only core. The remaining
+own coverage. Core has its own [coverage table](core/coverage.csv). The remaining
 assignments stay in pending.csv until their own ledger arrives. The combined check reads
 the union of these files. Read [LEAD-NOTES.md](LEAD-NOTES.md) for merge decisions.
 The root check validates all paths, compiles the shared schema import
@@ -123,6 +123,33 @@ probe for arguments and returns across modules, verifies and builds
 the joined production source, then runs the available group scripts in dependency order. Other writers' checks run
 in isolated copies in scratch. Group failures and the joined build are
 recorded separately. Missing groups stay pending.
+
+### Additional groups
+
+Run the executable in each group to verify it independently. The
+shared runner in oracle/group.py builds the group's own K with the
+private helpers listed in oracle/imports.txt where present. Each
+oracle/adapter/cases.py records the replacements in scratch and
+specifies the corresponding isolated Rust observations. Only the
+replaced decisions are claimed. Every other body remains Rust for
+that group's run. No serde adapter is involved.
+
+The bridge checks a thread-local marker written after the generated
+binding calls K. Its negative test omits each binding in turn and
+requires the matching assertion. The full integration captures the
+first invocation per entry on each test thread. The checker reruns
+distinct captured inputs against the pinned Rust fragments before
+replaying them on all three arms. Counts can vary with test scheduling
+and the host. No count of integrated cases proves full-file replay on
+its own. See the individual coverage notes.
+
+By default the root check runs every group again. For successive lead
+joins, `FH_RESUME=1 ./check.sh` checks the inventory, imports, Lean and
+native join again and reuses only locally validated group runs with
+unchanged program, harness, reference, compilers and evidence. It
+records every reuse under joined.reused. A clean target has no stamps.
+Run `kmutate identity/ancestor.lsrk --root . --run 'python3 -B oracle/group.py identity mutant'`
+for the separate source mutation sweep, substituting the group and file.
 
 ## Running
 

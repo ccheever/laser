@@ -10,7 +10,6 @@ store/file-host/powercut/ledger.rs,368,src,untouched,0,,group probes
 store/file-host/src/disk.rs,807,src,untouched,0,,group disk
 store/file-host/src/held_tests.rs,439,test,untouched,0,,group disk
 store/file-host/src/lib.rs,960,src,untouched,0,,group store
-store/file-host/src/native/account_tests.rs,1343,test,untouched,0,,group identity
 store/file-host/src/native/clean_tests.rs,97,test,untouched,0,,group store
 store/file-host/src/native/counters_tests.rs,107,test,untouched,0,,group recovery
 store/file-host/src/native/create_tests.rs,278,test,untouched,0,,group native
@@ -47,16 +46,13 @@ store/file-host/src/native/held_tests.rs,488,test,untouched,0,,group volume
 store/file-host/src/native/hold_tests.rs,133,test,untouched,0,,group volume
 store/file-host/src/native/joined_tests.rs,594,test,untouched,0,,group handles
 store/file-host/src/native/keys_tests.rs,72,test,untouched,0,,group handles
-store/file-host/src/native/kind.rs,210,src,untouched,0,,group identity
 store/file-host/src/native/laws_tests.rs,319,test,untouched,0,,group log
 store/file-host/src/native/list_tests.rs,671,test,untouched,0,,group volume
 store/file-host/src/native/log.rs,364,src,untouched,0,,group log
 store/file-host/src/native/mod.rs,1056,src,untouched,0,,group native
-store/file-host/src/native/next_tests.rs,1274,test,untouched,0,,group identity
 store/file-host/src/native/open.rs,473,src,untouched,0,,group recovery
 store/file-host/src/native/open_work_tests.rs,241,test,untouched,0,,group recovery
 store/file-host/src/native/opens_tests.rs,1108,test,untouched,0,,group recovery
-store/file-host/src/native/publication.rs,341,src,untouched,0,,group identity
 store/file-host/src/native/reopen_histories_tests.rs,1134,test,untouched,0,,group recovery
 store/file-host/src/native/retire.rs,145,src,untouched,0,,group handles
 store/file-host/src/native/retire_tests.rs,210,test,untouched,0,,group handles
