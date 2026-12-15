@@ -1,0 +1,187 @@
+fn dg_space(edit p: DgState, s: Slice[u8], json, lines: bool) -> bool:
+	facets no_gc, fuel
+	while p.i<s.len:
+		let a=s[p.i]
+		if a==35 and not json:
+			while p.i<s.len and s[p.i]!=10:
+				p.i+=1
+			continue
+		if a!=32 and a!=9 and a!=13 and not (lines and a==10): break
+		p.i+=1
+	return p.i<s.len
+
+fn dg_eat(edit p: DgState, s: Slice[u8], x: u8) -> bool:
+	facets no_gc, fuel
+	if p.i>=s.len or s[p.i]!=x: return false
+	p.i+=1
+	return true
+
+fn dg_integer(edit p: DgState, s: Slice[u8], json: bool) -> u64:
+	facets no_gc, fuel
+	let neg=dg_eat(edit p:, s:, x: 45)
+	if not neg and not json:
+		let plus=dg_eat(edit p:, s:, x: 43)
+	var limit: u64=9223372036854775807
+	if neg: limit+=1
+	if json: limit=~0
+	var radix: u64=10
+	if not json and not neg and s.len-p.i>=2 and s[p.i]==48:
+		let r=s[p.i+1]
+		if r==120: radix=16
+		if r==111: radix=8
+		if r==98: radix=2
+		if radix!=10: p.i+=2
+	var n: u64=0
+	var count: u32=0
+	var sep=false
+	while p.i<s.len:
+		if not json and count>0 and not sep and s[p.i]==95:
+			sep=true
+			p.i+=1
+			continue
+		let d=as_u64(dg_digit(s[p.i]))
+		if d>=radix: break
+		if count==1 and n==0 and radix==10: break
+		if n>(limit-d)/radix:
+			let large=dg_fail(edit p:, code: 4)
+			return 0
+		n=(n*%radix)+d
+		p.i+=1
+		count+=1
+		sep=false
+	if count==0 or sep or (json and neg):
+		let invalid=dg_fail(edit p:, code: 2)
+	if neg: return as_u64(0)-%n
+	return n
+
+fn dg_key(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], s: Slice[u8], parent: u32, json: bool) -> u64:
+	facets no_gc, fuel
+	let start=p.i
+	var key: u64=0
+	if s[p.i]==34 or (not json and s[p.i]==39):
+		key=dg_string(edit p:, s:, edit b:, json:)
+	else:
+		while not json and p.i<s.len:
+			let a=s[p.i]
+			if a!=95 and a!=45 and not (a>=65 and a<=90) and not (a>=97 and a<=122) and not (a>=48 and a<=57): break
+			p.i+=1
+		if p.i==start:
+			let invalid=dg_fail(edit p:, code: 2)
+			return 0
+		let rest=s.tail(start)
+		let name=rest.take(p.i-start)
+		key=dg_copy(edit p:, edit b:, v: name)
+	var j=dg_first(t:, n: parent)
+	while j!=0:
+		if dg_cmp(b:, a: t[j+1], z: key)==1:
+			p.err=3
+			p.at=start
+			p.width=p.i-start
+			return 0
+		j=dg_next(t:, n: j)
+	let more=dg_space(edit p:, s:, json:, lines: json)
+	var sep: u8=61
+	if json: sep=58
+	if not dg_eat(edit p:, s:, x: sep):
+		let invalid=dg_fail(edit p:, code: 2)
+	return key
+
+// Explicit parent links avoid recursion in the parser and visitor.
+fn dg_value(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], s: Slice[u8], parent: u32, key: u64, json: bool) -> bool:
+	facets no_gc, fuel
+	var par=parent
+	var k=key
+	var depth: u32=0
+	while p.err==0:
+		if not dg_space(edit p:, s:, json:, lines: true): break
+		let a=s[p.i]
+		var kind: u64=2
+		var value: u64=0
+		if a==34 or (not json and a==39):
+			kind=1
+			value=dg_string(edit p:, s:, edit b:, json:)
+		else if a==91 or a==123:
+			kind=3
+			if a==123: kind=4
+			p.i+=1
+		else if dg_at(s:, i: p.i, v: b"true"):
+			kind=6
+			value=1
+			p.i+=4
+		else if dg_at(s:, i: p.i, v: b"false"):
+			kind=6
+			p.i+=5
+		else if json and dg_at(s:, i: p.i, v: b"null"):
+			kind=5
+			p.i+=4
+		else:
+			value=dg_integer(edit p:, s:, json:)
+		if p.err!=0: return false
+		let node=dg_add(edit p:, edit t:, parent: par, key: k, kind:, val: value)
+		if node==0: return false
+		var fresh=kind==3 or kind==4
+		if fresh:
+			par=node
+			depth+=1
+			if json and depth>=128: break
+		while par!=parent:
+			let obj=t[par]==4
+			var close: u8=93
+			if obj: close=125
+			if not dg_space(edit p:, s:, json:, lines: true): return dg_fail(edit p:, code: 2)
+			if not fresh and s[p.i]!=close:
+				if not dg_eat(edit p:, s:, x: 44): return dg_fail(edit p:, code: 2)
+				if not dg_space(edit p:, s:, json:, lines: true): return dg_fail(edit p:, code: 2)
+				if json and s[p.i]==close: return dg_fail(edit p:, code: 2)
+			if not dg_eat(edit p:, s:, x: close):
+				k=0
+				if obj: k=dg_key(edit p:, edit t:, edit b:, s:, parent: par, json:)
+				break
+			par=as_u32(t[par+6])
+			depth=depth-1
+			fresh=false
+		if par==parent: return true
+	return dg_fail(edit p:, code: 2)
+
+fn dg_table(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], s: Slice[u8], single: bool) -> u32:
+	facets no_gc, fuel
+	p.i=0
+	if not dg_utf(s):
+		let invalid=dg_fail(edit p:, code: 2)
+		return 0
+	let root=dg_add(edit p:, edit t:, parent: 0, key: 0, kind: 4, val: 0)
+	if root==0: return 0
+	var row=root
+	if dg_at(s:, i: 0, v: b"\xef\xbb\xbf"): p.i=3
+	while dg_space(edit p:, s:, json: false, lines: true):
+		if not single and dg_eat(edit p:, s:, x: 91):
+			let array=dg_eat(edit p:, s:, x: 91)
+			let skipped=dg_space(edit p:, s:, json: false, lines: false)
+			let start=p.i
+			while p.i<s.len and s[p.i]!=93 and s[p.i]!=32 and s[p.i]!=9:
+				p.i+=1
+			if p.i==start: break
+			let tail=s.tail(start)
+			let name=tail.take(p.i-start)
+			let after=dg_space(edit p:, s:, json: false, lines: false)
+			if not dg_eat(edit p:, s:, x: 93): break
+			if array and not dg_eat(edit p:, s:, x: 93): break
+			var node=dg_get(t:, b:, n: root, key: name)
+			if node==0:
+				let key=dg_copy(edit p:, edit b:, v: name)
+				var kind: u64=4
+				if array: kind=3
+				node=dg_add(edit p:, edit t:, parent: root, key:, kind:, val: 0)
+				if node==0 or p.err!=0: return 0
+			else if not array or t[node]!=3: break
+			row=node
+			if array: row=dg_add(edit p:, edit t:, parent: node, key: 0, kind: 4, val: 0)
+			if row==0: return 0
+		else:
+			let key=dg_key(edit p:, edit t:, edit b:, s:, parent: row, json: false)
+			if p.err!=0: return 0
+			if not dg_value(edit p:, edit t:, edit b:, s:, parent: row, key:, json: false): return 0
+		if dg_space(edit p:, s:, json: false, lines: false) and s[p.i]!=10: break
+	if p.i==s.len and p.err==0: return root
+	let bad=dg_fail(edit p:, code: 2)
+	return 0

@@ -1,0 +1,261 @@
+{
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "commands": [
+    {
+      "rung": 1,
+      "command": "$LASER verify schema.lsrk --target=native64 --lean --json",
+      "exit": 0,
+      "approved": 779,
+      "residual": 557
+    },
+    {
+      "rung": 1,
+      "command": "$LASER build schema.lsrk --target=native64 --lean --release --emit-abi schemaabi --static-lib libschema.a",
+      "exit": 0
+    },
+    {
+      "rung": 1,
+      "command": "$LASER verify schema.lsrk --target=wasm32 --lean --json",
+      "exit": 0,
+      "approved": 779,
+      "residual": 557
+    },
+    {
+      "rung": 1,
+      "command": "$LASER build schema.lsrk --target=wasm32 --lean --release -o schema.wasm",
+      "exit": 0
+    },
+    {
+      "rung": 1,
+      "command": "rustc --edition=2021 $SRC/oracle/emit.rs -L. -lstatic=schema -o emit",
+      "exit": 0
+    },
+    {
+      "rung": 1,
+      "command": "./emit",
+      "exit": 0
+    },
+    {
+      "rung": 1,
+      "command": "$LASER verify rows.lsrk --target=native64 --lean --json",
+      "exit": 0,
+      "approved": 900,
+      "residual": 35
+    },
+    {
+      "rung": 1,
+      "command": "$LASER build rows.lsrk --target=native64 --lean --release --emit-abi rowsabi --static-lib librows.a",
+      "exit": 0
+    },
+    {
+      "rung": 2,
+      "command": "cargo test --offline --locked -p exact-plan --test digest --message-format=json",
+      "exit": 0,
+      "passed": 5
+    },
+    {
+      "rung": 2,
+      "command": "rustup which rustc",
+      "exit": 0
+    },
+    {
+      "rung": 2,
+      "command": "/Users/ccheever/.rustup/toolchains/1.100.1-aarch64-apple-darwin/bin/rustc --edition=2021 harvest.rs -Ldependency=$LANE_ROOT/scratch/target/debug/build/arcstr/aac8fcf3b3d57303/out -Ldependency=$LANE_ROOT/scratch/target/debug/build/block-buffer/8b791123e6c59498/out -Ldependency=$LANE_ROOT/scratch/target/debug/build/cfg-if/df78f9fa07959017/out -Ldependency=$LANE_ROOT/scratch/target/debug/build/cpufeatures/74076bdf57a649d3/out -Ldependency=$LANE_ROOT/scratch/target/debug/build/crypto-common/610fe189ef6bc6f2/out -Ldependency=$LANE_ROOT/scratch/target/debug/build/digest/64d62fec3dee5a9e/out -Ldependency=$LANE_ROOT/scratch/target/debug/build/exact-num/34a8851e61e82a40/out -Ldependency=$LANE_ROOT/scratch/target/debug/build/exact-plan/949cf9ea06e19310/out -Ldependency=$LANE_ROOT/scratch/target/debug/build/form_urlencoded/46e6e27f9ef14869/out -Ldependency=$LANE_ROOT/scratch/target/debug/build/generic-array/80163a1c3698df67/out -Ldependency=$LANE_ROOT/scratch/target/debug/build/itoa/9488ac72b5d12ead/out -Ldependency=$LANE_ROOT/scratch/target/debug/build/libc/90c53ae6089c77a8/out -Ldependency=$LANE_ROOT/scratch/target/debug/build/memchr/4b45b639063e5505/out -Ldependency=$LANE_ROOT/scratch/target/debug/build/percent-encoding/0cde3ba97df619c9/out -Ldependency=$LANE_ROOT/scratch/target/debug/build/proc-macro2/fe568764dec53c0e/out -Ldependency=$LANE_ROOT/scratch/target/debug/build/quote/7bb08c7e85718523/out -Ldependency=$LANE_ROOT/scratch/target/debug/build/serde/44cdfa50b601a5a5/out -Ldependency=$LANE_ROOT/scratch/target/debug/build/serde_core/c5a12bf7e61eb18f/out -Ldependency=$LANE_ROOT/scratch/target/debug/build/serde_json/c16ebf0f847f89ac/out -Ldependency=$LANE_ROOT/scratch/target/debug/build/sha2/d1c3cdc91c41cbae/out -Ldependency=$LANE_ROOT/scratch/target/debug/build/syn/a772f3951965a145/out -Ldependency=$LANE_ROOT/scratch/target/debug/build/triomphe/1f75fb2c228b51f0/out -Ldependency=$LANE_ROOT/scratch/target/debug/build/typenum/7d6811f85215f68b/out -Ldependency=$LANE_ROOT/scratch/target/debug/build/unicode-ident/43ab554fa15d8522/out -Ldependency=$LANE_ROOT/scratch/target/debug/build/version_check/72827fcd33267501/out -Ldependency=$LANE_ROOT/scratch/target/debug/build/zmij/1215132328bc3bb6/out --extern exact_plan=$LANE_ROOT/scratch/target/debug/build/exact-plan/949cf9ea06e19310/out/libexact_plan-949cf9ea06e19310.rlib --extern serde_json=$LANE_ROOT/scratch/target/debug/build/serde_json/c16ebf0f847f89ac/out/libserde_json-c16ebf0f847f89ac.rlib --extern sha2=$LANE_ROOT/scratch/target/debug/build/sha2/d1c3cdc91c41cbae/out/libsha2-d1c3cdc91c41cbae.rlib",
+      "exit": 0
+    },
+    {
+      "rung": 2,
+      "command": "./harvest",
+      "exit": 0
+    },
+    {
+      "rung": 2,
+      "command": "$LASER test tables.lsrk --json",
+      "exit": 0,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "passed": 6,
+      "failed": 0
+    },
+    {
+      "rung": 2,
+      "command": "$LASER test tables0.lsrk --json",
+      "exit": 1,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "passed": 2,
+      "failed": 4,
+      "mutation": [
+        "j*8",
+        "j*7"
+      ]
+    },
+    {
+      "rung": 2,
+      "command": "$LASER test tables1.lsrk --json",
+      "exit": 1,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "passed": 3,
+      "failed": 3,
+      "mutation": [
+        "it.back-=1",
+        "it.front+=1"
+      ]
+    },
+    {
+      "rung": 2,
+      "command": "$LASER test tables2.lsrk --json",
+      "exit": 1,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "passed": 1,
+      "failed": 5,
+      "mutation": [
+        "fresh.rows+=1",
+        "fresh.rows+=2"
+      ]
+    },
+    {
+      "rung": 2,
+      "command": "$LASER test tables3.lsrk --json",
+      "exit": 1,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "passed": 2,
+      "failed": 4,
+      "mutation": [
+        "cells[p+j]=row[j]",
+        "cells[p+j]=0"
+      ]
+    },
+    {
+      "rung": 2,
+      "command": "$LASER test hashes.lsrk --json",
+      "exit": 0,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "passed": 14,
+      "failed": 0
+    },
+    {
+      "rung": 2,
+      "command": "$LASER test short.lsrk --json",
+      "exit": 0,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "passed": 9,
+      "failed": 0
+    },
+    {
+      "rung": 2,
+      "command": "$LASER test short0.lsrk --json",
+      "exit": 1,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "passed": 1,
+      "failed": 8,
+      "mutation": [
+        "s[i+1]==95",
+        "s[i+1]==96"
+      ]
+    },
+    {
+      "rung": 2,
+      "command": "$LASER test short1.lsrk --json",
+      "exit": 1,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "passed": 1,
+      "failed": 8,
+      "mutation": [
+        "s[ext]!=116",
+        "s[ext]==116"
+      ]
+    },
+    {
+      "rung": 2,
+      "command": "$LASER test short2.lsrk --json",
+      "exit": 1,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "passed": 1,
+      "failed": 8,
+      "mutation": [
+        "n: as_u64(i)",
+        "n: as_u64(i)+1"
+      ]
+    },
+    {
+      "rung": 2,
+      "command": "$LASER test short3.lsrk --json",
+      "exit": 1,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "passed": 1,
+      "failed": 8,
+      "mutation": [
+        "FORMAT.SHA256",
+        "FORMAT.SHA257"
+      ]
+    },
+    {
+      "rung": 2,
+      "command": "$LASER test short4.lsrk --json",
+      "exit": 1,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "passed": 1,
+      "failed": 8,
+      "mutation": [
+        "hash.read_u32_le(4)",
+        "hash.read_u32_le(3)"
+      ]
+    }
+  ],
+  "files": {
+    "plan/build.rs": 1,
+    "plan/build/rows.rs": 2,
+    "plan/build/digest.rs": 2
+  },
+  "ok": true,
+  "vectors_sha256": "92c7a281c76eda07d363f76f40b38e339acf1a4cd950a8ae837c393621f02cd0"
+}

@@ -1,0 +1,47 @@
+{
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "entry": "./check.sh",
+  "compiler_sha256": "61abc2236d7afa30b876c3920b2e191949c3a4b4f26ab65957f31af5d7dfd143",
+  "setup": [
+    "clang -dumpversion"
+  ],
+  "source_sha256": "92f178de6b2f15cc18b7ce350a1bc73dedfd578271c8829036da99b9ac90090e",
+  "rung1": [
+    "$LASER verify $WORK/ja.lsrk --lean --target=native64 --json",
+    "$LASER build $WORK/ja.lsrk --lean --release --target=native64 --emit-abi $WORK --static-lib $WORK/libja.a"
+  ],
+  "native64": {
+    "approved": 13,
+    "residual": 7
+  },
+  "rung2": [
+    "cargo run --offline --locked --release -p exact-js-api --example ja_vectors",
+    "$LASER test $WORK/ja_tests.lsrk --json",
+    "$LASER verify $WORK/ja.lsrk --lean --target=wasm32 --json",
+    "$LASER build $WORK/ja_tests.lsrk --lean --release --target=wasm32 -o $WORK/ja.wasm",
+    "node /home/ccheever/k-port/lanes/js-intl-pack-and2/laser/examples/exact3/js/api/../api/oracle/wasm.js $WORK/ja.wasm",
+    "$LASER test $WORK/ja_bad.lsrk --json",
+    "$LASER test $WORK/ja_bad.lsrk --json",
+    "$LASER test $WORK/ja_bad.lsrk --json"
+  ],
+  "tests": 40,
+  "arms": [
+    "native-o3",
+    "native-asan-ubsan",
+    "pilot"
+  ],
+  "vectors_sha256": "43255b3f55beef9dff8d1adb11f3cbb850388b0c64d5af9c2d878cbfe9091d0f",
+  "assertions": 785,
+  "rejected": [
+    "mode==3 and actor\tmode==3 and not actor",
+    "0x0304040304\t0x0304040404",
+    "index-=1\tindex-=0"
+  ],
+  "wasm32": {
+    "approved": 13,
+    "residual": 7,
+    "passed": 40
+  }
+}

@@ -1,0 +1,66 @@
+fn sc_replay(seed: u64, expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var pool: FixedArray[u8, 4096]=fixed_new()
+	var dst: FixedArray[u8, 112000]=fixed_new()
+	var state: FixedArray[u64, 1]=fixed_new()
+	if not sc_init(seed:, edit pool: pool.as_mut_slice(), edit state: state.as_mut_slice()): return false
+	var h: u64=0xcbf29ce484222325
+	var pos: u32=0
+	for i in 0..<400:
+		let n=sc_next(pool: pool.as_slice(), edit state: state.as_mut_slice(), step: as_u64(i), word: 8, edit dst: dst.as_mut_slice())
+		for j in 0..<n:
+			h=(h^as_u64(dst.at(j)))*%0x100000001b3
+		if i==expected.read_u32_le(pos):
+			if n!=expected.read_u32_le(pos+4) or h!=expected.read_u64_le(pos+8): return false
+			pos+=16
+			if pos==expected.len: return true
+	return false
+
+fn sc_model_test(old, new: u64, a, b: u8) -> bool:
+	facets no_gc, fuel
+	var reg: FixedArray[u64, 2]=fixed_new()
+	var detail: FixedArray[u64, 2]=fixed_new()
+	var db: FixedArray[u8, 128]=fixed_new()
+	var stage: FixedArray[u8, 128]=fixed_new()
+	var changes: FixedArray[u8, 128]=fixed_new()
+	var leases: FixedArray[u64, 10]=fixed_new()
+	var offsets: FixedArray[u32, 6]=fixed_new()
+	let packet=b"\x01\x00\x00\x00\x01\x01\x00\x00\x00\x07\x01\x00\x00\x00\x01\x01\x00\x00\x00\x08\x01\x00\x00\x00\x02\x01\x00\x00\x00\x09"
+	let first=sc_open(edit reg: reg.as_mut_slice(), edit leases: leases.as_mut_slice(), edit db: db.as_mut_slice(), epoch: old)
+	let next=sc_open(edit reg: reg.as_mut_slice(), edit leases: leases.as_mut_slice(), edit db: db.as_mut_slice(), epoch: new)
+	if sc_commit(edit reg: reg.as_mut_slice(), leases: leases.as_slice(), edit db: db.as_mut_slice(), token: first, packet:, edit changes: changes.as_mut_slice(), edit stage: stage.as_mut_slice(), edit detail: detail.as_mut_slice())!=4: return false
+	if detail.at(0)!=old or detail.at(1)!=new: return false
+	if sc_commit(edit reg: reg.as_mut_slice(), leases: leases.as_slice(), edit db: db.as_mut_slice(), token: next, packet:, edit changes: changes.as_mut_slice(), edit stage: stage.as_mut_slice(), edit detail: detail.as_mut_slice())!=0: return false
+	if sc_rows(reg: reg.as_slice(), edit leases: leases.as_mut_slice(), db: db.as_slice(), token: next, lo: b"", hi: b"", left: 0, right: 0, limit: 3, reverse: false, edit offsets: offsets.as_mut_slice())!=2: return false
+	if db.at(offsets.at(1))!=a or db.at(offsets.at(4))!=b: return false
+	if sc_close(edit leases: leases.as_mut_slice(), token: first)!=0: return false
+	return sc_close(edit leases: leases.as_mut_slice(), token: next)==0
+
+fn sc_error_test(seed, step: u64, operation, detail, expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var bytes: FixedArray[u8, 1300]=fixed_new()
+	let n=sc_display(seed:, step:, operation:, detail:, edit dst: bytes.as_mut_slice())
+	let view=bytes.as_slice()
+	return sa_compare(a: view.take(n), b: expected)==0
+
+fn sc_progress_test() -> bool:
+	facets no_gc, fuel
+	var p: FixedArray[u64, 4]=fixed_new()
+	if sc_drive(edit state: p.as_mut_slice(), steps: 64, scripted: true, tag: 0, rows: 0)!=1: return false
+	if p.at(1)!=42: return false
+	for i in 0..<63:
+		if sc_drive(edit state: p.as_mut_slice(), steps: 64, scripted: true, tag: 4, rows: 1)!=1: return false
+	if sc_drive(edit state: p.as_mut_slice(), steps: 64, scripted: true, tag: 7, rows: 0)!=4: return false
+	if p.at(0)!=64 or p.at(1)!=43 or p.at(2)!=63 or p.at(3)!=1: return false
+	if sc_handover(count: 0, index: 7)!=8 or sc_handover(count: 1, index: 7)!=9: return false
+	if sc_view(changed: true, before: true, after: false)!=1: return false
+	if sc_view(changed: true, before: false, after: true)!=2: return false
+	if sc_maintain(before: 0, after: 1, owed: false, slices: 1)!=2: return false
+	if sc_maintain(before: 0, after: 0, owed: true, slices: 10)!=3: return false
+	if sc_maintain(before: 0, after: 0, owed: true, slices: 9)!=1: return false
+	if sc_more(success: true, seen: 1, limit: 1) or sc_space(disk: 0, reclaimable: 1): return false
+	var phase: FixedArray[u64, 1]=fixed_new()
+	if sc_script(edit phase: phase.as_mut_slice(), steps: 400, index: 9)!=10 or phase.at(0)!=403: return false
+	var plan: FixedArray[u8, 7]=fixed_new()
+	if not sc_interleave(edit data: plan.as_mut_slice()): return false
+	return plan.at(3)==11 and plan.at(6)==42

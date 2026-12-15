@@ -1,3 +1,4 @@
+
 // Layout mirrors oracle/harvest.rs. All offsets refer to the payload
 // after the opcode. Compare binary64 bits including both zero signs.
 fn color_read_f(s: Slice[u8],i: u32) -> f64:

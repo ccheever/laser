@@ -1,0 +1,68 @@
+// Each snapshot fact occupies 22 little-endian words in structural preorder.
+// The parent is a one-based slot. Word 14 maps a paint index to a slot.
+const PAINTED_ROW: u32=88
+const PAINTED_NONE: u32=4294967295
+
+record PaintedRect:
+	x: f32
+	y: f32
+	w: f32
+	h: f32
+
+record PaintedWriter:
+	pos: u32
+	full: bool
+
+fn painted_word(rows: Slice[u8], i, field: u32) -> u32:
+	return rows.read_u32_le(i*PAINTED_ROW+field*4)
+
+fn painted_rect(rows: Slice[u8], i, field: u32) -> PaintedRect:
+	let x=f32_from_bits(painted_word(rows:, i:, field:))
+	let y=f32_from_bits(painted_word(rows:, i:, field: field+1))
+	let w=f32_from_bits(painted_word(rows:, i:, field: field+2))
+	let h=f32_from_bits(painted_word(rows:, i:, field: field+3))
+	return PaintedRect(x:, y:, w:, h:)
+
+fn painted_frame(rows: Slice[u8], i: u32) -> PaintedRect:
+	facets no_gc, fuel
+	var r=painted_rect(rows:, i:, field: 6)
+	var parent=painted_word(rows:, i:, field: 1)
+	while parent!=0:
+		let other=painted_rect(rows:, i: parent-1, field: 6)
+		r.x=r.x+other.x
+		r.y=r.y+other.y
+		parent=painted_word(rows:, i: parent-1, field: 1)
+	return r
+
+fn painted_intersect(a, b: PaintedRect) -> PaintedRect:
+	var x=a.x
+	var y=a.y
+	var endx=a.x+a.w
+	var endy=a.y+a.h
+	if x<b.x: x=b.x
+	if y<b.y: y=b.y
+	if endx>b.x+b.w: endx=b.x+b.w
+	if endy>b.y+b.h: endy=b.y+b.h
+	if endx<x: endx=x
+	if endy<y: endy=y
+	return PaintedRect(x:, y:, w: endx-x, h: endy-y)
+
+// The outermost native control draws the entire descendant face.
+fn painted_owner(rows: Slice[u8], i: u32) -> u32:
+	facets no_gc, fuel
+	var parent=painted_word(rows:, i:, field: 1)
+	var control: u32=0
+	while parent!=0:
+		let slot=parent-1
+		if (painted_word(rows:, i: slot, field: 4)&512)!=0: control=parent
+		parent=painted_word(rows:, i: slot, field: 1)
+	return control
+
+fn painted_inside(rows: Slice[u8], i, root: u32) -> bool:
+	facets no_gc, fuel
+	var slot=i
+	while slot>root:
+		let parent=painted_word(rows:, i: slot, field: 1)
+		if parent==0: return false
+		slot=parent-1
+	return slot==root

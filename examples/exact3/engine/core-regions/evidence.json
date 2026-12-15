@@ -1,0 +1,99 @@
+{
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "package": "exact-core-regions",
+  "rung2": {
+    "commands": [
+      "cargo build --offline --locked -p exact-core-regions --example vectors",
+      "$LANE_ROOT/scratch/target/debug/examples/vectors",
+      "$LASER test $LANE_ROOT/scratch/regions/test.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/regions/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/regions/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/regions/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/regions/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/regions/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/regions/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/regions/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/regions/mutant.lsrk --json"
+    ],
+    "vectors_sha256": "6edc37e6500c4fe0a40acfe3bde7e6c3b9975e6091a2c235d51d7f853227afd5",
+    "comparisons": 560,
+    "tests": 14,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "rejected": [
+      [
+        "dst[end]=58",
+        "dst[end]=59",
+        1
+      ],
+      [
+        "if pos==first: return 0",
+        "if pos==first: return 1",
+        1
+      ],
+      [
+        "id==62",
+        "id==61",
+        1
+      ],
+      [
+        "body[0]!=8",
+        "body[0]!=9",
+        2
+      ],
+      [
+        "op==10 or",
+        "op==11 or",
+        1
+      ],
+      [
+        "if rows[at]!=0: continue",
+        "if rows[at]==0: continue",
+        8
+      ],
+      [
+        "work[uses[j*2]]==0",
+        "work[uses[j*2]]!=0",
+        1
+      ],
+      [
+        "if rows[i]>1: return",
+        "if rows[i]>5: return",
+        5
+      ]
+    ]
+  },
+  "source_sha256": "1c1d81fe6b66c03410da6c38e5fb8fc2aeb6e582a5104c3db3335abf17bc06e3",
+  "rung1": {
+    "commands": [
+      "$LASER verify $LANE_ROOT/scratch/regions/regions.lsrk --lean --json",
+      "$LASER build $LANE_ROOT/scratch/regions/regions.lsrk --release --lean --emit-abi $LANE_ROOT/scratch/regions/abi --static-lib $LANE_ROOT/scratch/regions/abi/libregions.a"
+    ],
+    "approved": 83,
+    "residual": 98
+  },
+  "wasm32": {
+    "commands": [
+      "$LASER build $LANE_ROOT/scratch/regions/test.lsrk --target=wasm32 --lean --release -o $LANE_ROOT/scratch/regions/regions.wasm",
+      "node oracle/wasm.js $LANE_ROOT/scratch/regions/regions.wasm"
+    ],
+    "passed": 14
+  },
+  "integration": {
+    "scope": "partial adapter",
+    "commands": [
+      "rustc --edition=2021 --crate-name regions_k --crate-type rlib $LANE_ROOT/scratch/regions/abi/regions.rs -L $LANE_ROOT/scratch/regions/abi -lstatic=regions -o $LANE_ROOT/scratch/regions/abi/libregions_k.rlib",
+      "cargo test --offline --locked -p exact-core-regions",
+      "cargo test --offline --locked -p exact-core-products",
+      "cargo test --offline --locked -p exact-core-plan --lib"
+    ],
+    "exact-core-regions": 3,
+    "exact-core-products": 21,
+    "exact-core-plan": 195
+  }
+}

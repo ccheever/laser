@@ -1,0 +1,76 @@
+// Payloads index the matching session-owned records in issue order.
+const EA_COLLECTION_OPEN: u32=0
+const EA_COLLECTION_EDIT: u32=1
+const EA_COLLECTION_READ: u32=2
+const EA_COLLECTION_REPLACE: u32=3
+const EA_COLLECTION_PAGE: u32=4
+
+fn ea_op_kind(op: EaCollectionOp) -> u32:
+	facets no_gc
+	if op.tag>EA_COLLECTION_PAGE: return 4294967295
+	return op.tag
+
+fn ea_reply_kind(reply: EaCollectionReply) -> u32:
+	facets no_gc
+	if reply.tag>EA_COLLECTION_PAGE: return 4294967295
+	return reply.tag
+
+fn ea_collection_result(work: EaCollectionWork, reply: EaCollectionReply, verdict: u32, valid: bool) -> u32:
+	facets no_gc
+	if verdict!=EA_QUEUED: return verdict
+	let kind=ea_op_kind(work.op)
+	if not valid or kind>EA_COLLECTION_PAGE or kind!=ea_reply_kind(reply): return EA_REPLY_REFUSED
+	return EA_ACCEPTED
+
+// Port details 0..6 are the fixed reasons. Store codes use their wire tags.
+fn ea_refusal_text(why: EaPageRefused, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if why.different_rows: return ea_copy(src: b"retry with the committed page rows", edit dst:)
+	let r=why.why
+	if r.kind==1: return ea_copy(src: b"write an origin collection's rows through its edits", edit dst:)
+	if r.kind==2: return ea_copy(src: b"open the collection before replacing its rows", edit dst:)
+	if r.kind==3: return ea_origin_text(code: r.detail, edit dst:)
+	if r.kind==4: return ea_store_text(code: r.detail, edit dst:)
+	if r.kind!=5: return -2
+	var buf: FixedArray[u8, 160]=fixed_new()
+	var n=ea_copy(src: b"a reply too large for one commit: its rows take ", edit dst: buf.as_mut_slice())
+	n+=base_digits(bits: r.actual, signed: false, edit dst: buf.as_mut_slice().tail_mut(as_u32(n)))
+	n+=ea_copy(src: b" bytes of the ", edit dst: buf.as_mut_slice().tail_mut(as_u32(n)))
+	n+=base_digits(bits: r.limit, signed: false, edit dst: buf.as_mut_slice().tail_mut(as_u32(n)))
+	n+=ea_copy(src: b" one commit holds; serve fewer or smaller rows", edit dst: buf.as_mut_slice().tail_mut(as_u32(n)))
+	return ea_copy(src: buf.as_slice().take(as_u32(n)), edit dst:)
+
+fn ea_origin_text(code: u32, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if code==0: return ea_copy(src: b"remove the source binding from the origin", edit dst:)
+	if code==1: return ea_copy(src: b"choose a collection name with a distinct ID", edit dst:)
+	if code==2: return ea_copy(src: b"supply a valid origin catalog containing the collection", edit dst:)
+	if code==3: return ea_copy(src: b"open with the installed origin declaration", edit dst:)
+	if code==4: return ea_copy(src: b"open the origin before editing or reading", edit dst:)
+	if code==5: return ea_copy(src: b"preserve the rows and reopen from an intact head", edit dst:)
+	if code==6: return ea_copy(src: b"reopen and reconcile the pending operation", edit dst:)
+	return -2
+
+fn ea_store_text(code: u32, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if code==0: return ea_copy(src: b"send the missing successor", edit dst:)
+	if code==1 or code==2: return ea_copy(src: b"correct the binding and reuse the successor", edit dst:)
+	if code>=3 and code<=7: return ea_copy(src: b"correct the input and reuse the successor", edit dst:)
+	if code==8: return ea_copy(src: b"recapture the page and reuse the successor", edit dst:)
+	if code==9: return ea_copy(src: b"resume the tokens and reuse the successor", edit dst:)
+	if code==10: return ea_copy(src: b"send complete smaller spans or shorten keys", edit dst:)
+	if code==11 or code==12: return ea_copy(src: b"retry or correct the successor", edit dst:)
+	if code==13: return ea_copy(src: b"regain the grant or epoch", edit dst:)
+	if code==14: return ea_copy(src: b"make room before retrying", edit dst:)
+	if code==15: return ea_copy(src: b"retry after the store is available", edit dst:)
+	if code==16: return ea_copy(src: b"reopen with a compatible store format", edit dst:)
+	if code==17: return ea_copy(src: b"repair and reopen the store", edit dst:)
+	if code==18: return ea_copy(src: b"reopen the partition with a fresh grant", edit dst:)
+	if code==19 or code==20: return ea_copy(src: b"fence the old writer and recover the head and tokens before reusing a number", edit dst:)
+	if code==21: return ea_copy(src: b"refill the replica using the current shape", edit dst:)
+	if code==22: return ea_copy(src: b"ask for a smaller visible window", edit dst:)
+	if code==23: return ea_copy(src: b"close the current lease before opening another", edit dst:)
+	if code==26: return ea_copy(src: b"refill the replica into a new collection id", edit dst:)
+	if code==27: return ea_copy(src: b"cancel or finish a page first", edit dst:)
+	if code==28: return ea_copy(src: b"submit local edits in a strict batch", edit dst:)
+	return -2

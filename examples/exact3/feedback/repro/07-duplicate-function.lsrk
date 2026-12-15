@@ -1,0 +1,7 @@
+// laser test 07-duplicate-function.lsrk -> clang error: redefinition of 'laser_dp_pick'. laser check passes with no diagnostic.
+fn dp_pick(x: u32) -> u32:
+	return x+1
+fn dp_pick(x: u32) -> u32:
+	return x+2
+pub fn test_dp_first() -> bool:
+	return dp_pick(1)==2

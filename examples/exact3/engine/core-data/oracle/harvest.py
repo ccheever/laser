@@ -1,0 +1,45 @@
+"""Add trace taps in a disposable copy. Restore byte-identical tests before integration."""
+import re, shutil
+from pathlib import Path
+
+def harvest(run,work,crate,reference):
+    src=crate/"src"
+    def tap(file,needle,trace):
+        p=src/file
+        s=p.read_text()
+        assert s.count(needle)==1,needle
+        p.write_text(s.replace(needle,needle+'\n'+trace))
+    try:
+        tap("members.rs","let touched = live.visited.borrow().len();",
+            'println!("CDV member {size} {fail} {eager} {touched} {}",live.writes.get());')
+        tap("mutations/tests.rs","let reads = data.refresh_reads.get();",
+            'println!("CDV refresh {n} {seed} {reads} {}",changes.refresh[0]);')
+        tap("mutations/tests.rs","assert_eq!(data.issued.len(), 10);",
+            'println!("CDV batch 5 5 {} {} {:?}",data.issued.len(),data.cancelled.len(),data.cancelled);')
+        with (src/"mutations/due.rs").open("a") as f:
+            f.write(Path("oracle/due.rs").read_text())
+        log=run("cargo","test","--offline","--locked","--quiet","-p","exact-core-data","--lib","--","--nocapture","--test-threads=1",cwd=work)
+    finally:
+        shutil.copytree(reference/"src",src,dirs_exist_ok=True)
+    traces=re.findall(r'CDV ([^\n]+)',log)
+    Path("oracle/state.txt").write_text("\n".join(traces)+"\n")
+    out=[]
+    def case(name,body):
+        out.append(f"pub fn test_cd_{name}() -> bool:\n\t"+body+"\n")
+    due=['var tree: Arena[CdDue]=arena_new(0)','if not cd_deadlines(edit tree:, rows: 3): return false']
+    for i,row in enumerate(traces):
+        op,*x=row.split()
+        if op=='member':
+            case(f"member_{i}",'return cd_member_case(size: {}, fail_it: {}, eager: {}, expected: {}, writes: {})'.format(*x))
+        if op=='refresh':
+            case(f"refresh_{i}",'return cd_refresh_case(size: {}, seed: {}, expected: {}, target: {})'.format(*x))
+        if op=='batch':
+            tickets="".join("\\x%02x"%int(n) for n in re.findall(r'\d+',row.split("[")[1]))
+            case("batch",'return cd_batch_case(repeats: {}, sends: {}, count: {}, cancels: {}, limit: 0, tickets: b"{}")'.format(*x[:4],tickets))
+        if op=='due':
+            j,at,k,index,a,t,d=re.findall(r'\d+',row)
+            due.extend([f'if not cd_set_due(edit tree:, index: {j}, key: CdDue(at: {at}, tag: {k}, id: {index})): return false',
+                        f'let b{i}=cd_first(tree)',f'if b{i}.at!={a} or b{i}.tag!={t} or b{i}.id!={d}: return false'])
+    assert len(out)==13 and len(due)==29
+    case("deadlines","\n\t".join(due+["return true"]))
+    return Path("oracle/state.lsrk").read_text()+"\n"+"".join(out)

@@ -14,8 +14,17 @@ def run(args,log):
     p.check_returncode()
     return text
 def collect():
+    import hashlib
+    h=hashlib.sha256()
+    for path,*_ in list(csv.reader(Path('coverage.csv').read_text().splitlines()))[1:]:
+        h.update((Path(os.environ['R'])/path).read_bytes())
+    result['rust_sources_sha256']=h.hexdigest()
+    assert h.hexdigest()=="6982cd66ac9c220b5c2a61b83a9f27e2b6d40d772697b0647f17ad1b7d672bf2"
     text=run(['bash','oracle/run.sh'],'checks.log')
     r1=result['rungs'][1]=dict(commands=['python3 build/generate.py','python3 join.py'])
+    assert 'schema validation passed' in text
+    r1['digest']=re.search(r'digest (0x[0-9a-f]+)',text)[1]
+    r1['indexed_bytes']=int(re.search(r'indexed bytes (\d+)',text)[1])
     for name in ['reader','audit']:
         log=(S/(name+'.log')).read_text()
         ok,total=map(int,re.search(r'(\d+)/(\d+) CheckIr sites approved by Lean',log).groups())
@@ -38,6 +47,7 @@ def collect():
     counts=re.findall(r'test result: ok. (\d+) passed; 0 failed; (\d+) ignored',integrated)
     assert len(counts)==2 and counts[0][0]=='12' and int(counts[1][0])>0
     result['rungs'][3]=dict(commands=['python3 oracle/adapter/run.py'],counts={key:dict(passed=int(x),ignored=int(y)) for key,(x,y) in zip(['exact-schema','exact-scene-images'],counts)})
+    assert result['compiler']==(Path(os.environ['KPORT'])/'compiler-pin').read_text().strip(), 'compiler pin changed during run'
     result['passed']=True
 try:
     collect()

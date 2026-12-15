@@ -89,3 +89,109 @@ are in a scratch clone. The original const Sip code is private to
 variant_id for static tables. Only the runtime Sip, text functions,
 fixed string constructor, numeric field operations and clamps cross
 to K. The remaining Rust bodies are live. This is not crate-wide rung 3.
+
+[observed] Merged the compiler update at d2a2d276. Pin dc92ac9b
+imports integer-only record declarations. The shared definitions
+already occur once, and the calls that cross these sources still pass
+records (LSR0203 on the smallest two-consumer probe). GDTree also
+includes booleans. The join remains necessary. Base 001 now provides
+UTF-8 validation and search. Deleted the local implementations. The
+vendored text file is byte-for-byte unchanged. The build joins its
+prefix through base_validate, omitting unused Unicode case tables
+after a verification probe spent over four minutes on the full module.
+Hosted vector storage cannot replace a Wasm buffer. Number formatting,
+AVL storage, stable sorting and explicit reference slots remain local.
+
+[observed] Added 25 Rust vectors for inline flags, refusal delivery,
+fixed storage, rewrite, and merge observations. Five pages passed on
+all three native arms. Seeded controls replay a small deterministic
+selection of these and the earlier schema, cursor and count cases.
+
+[observed] Ran ./check.sh bench once at dc92ac9b on Darwin arm64.
+digest-16MiB starts timing after allocation and initialization and
+includes the entry call. Rust and K both produced 6f75c818f992c56b.
+
+| First | Rust ns | K ns |
+|---|---:|---:|
+| Rust | 3630750 | 3806500 |
+| K | 3385042 | 3556792 |
+| Rust | 3463667 | 3552291 |
+
+The combined process peaked at 18,792,448 resident bytes by Darwin
+time -l. No per-arm memory attribution. K took longer on each pair.
+One shared-host run of a fixed stream is weak evidence for whole-crate
+performance. No timing gate or tuning followed.
+
+[observed] The first full run after the pin change passed 55/55 on
+the three native arms and approved 488/963 sites per target. Then
+`wasm-ld: error: undefined symbol: __multi3` stopped the build. Isolated
+to the u64 overflow guard against MAX / width. Multiplying the u32
+count by the two halves of the width and checking the carry fixed
+the link. The unchanged suite ran 55/55 on Wasm. BLOCKERS.md holds
+the reproducer. Another 19 Rust records cover error Display strings,
+repeated plan coherence and byte boundaries including short inputs.
+K returns the field ends into borrowed input, avoiding copies. The
+wire pool uses caller-interned skip identities and compares full plans.
+
+[observed] Added conversion, location and filled-hole traversal. The
+36 Rust inputs compare all reported placements including the current
+shape, encounter index, input end, output position, steps and partial
+output. K visits sorted hole ranges with two binary searches. A reorder
+uses four u32 words per destination node plus temporary u32 storage
+for the record bytes and placements. This is more scratch than the
+reference uses for bytes. Initial three-arm equality passed but Lean
+rejected the cutpoints of gd_replay_convert. Splitting hole unpacking
+and placement checks out of that test driver passed a Wasm Lean build.
+
+[observed] Shape::render, path_names and first_difference share an
+iterative walker. 32 inputs include named and unnamed fields, arrays,
+an enum payload, option mismatches, every integer width, string escapes
+and an exhausted hollow budget. All passed on three arms and the test
+module certified. Code 9 stops formatting for float Debug and string
+characters outside printable ASCII and the explicitly escaped controls.
+The declaration sidecar accepts UTF-8 names. A sign-bit shift combining
+a u64 literal and inline u32 multiplication raised LSR0105. Giving the
+shift its own u32 binding cleared it. gd_decode now certifies no_alloc.
+
+## Scope of the current evidence
+
+[observed] On the Exact3 pin fa6a2bcc the fixture harvester links
+the original data crate and core derives. It instruments scratch copies
+to observe private inputs. It captures the loose reader's actual
+position on both exits. The vector writer uses the original declaration
+default encoders. K knows their canonical bytes, not the function
+values. Synthetic schema and conversion cases add truncations, capacity
+changes, missing paths, reordered fields and zero-width counts. Every
+emitted family needs a replay function or generation fails. The three
+previously restated test files keep their original controls.
+
+[observed] The Rust index tests use arbitrary ordered and destructible
+types, 32-byte alignment, panic recovery and seeded allocation and
+cost faults. Three-arm records cover a bounded scalar mutation trace
+and merge observations. The native comparison exercises the much
+larger operation streams. It uses order-preserving scalar representatives.
+The file stays partial. No exact claim about Rust layouts, destructor
+ordering, allocator movement, generic iterators or panic safety follows.
+
+[observed] The overlay is deliberately incomplete. It uses fresh
+scratch targets and compares the data test directory and dependent
+source tree with their originals. The selected runtime methods
+exercise real consumers. The remaining Rust bodies still take part in
+those runs. No row claims integrated replacement of its whole API.
+The source rows describe only the behaviors named in the ledger.
+The shape checker accepts caller-provided metadata. Handwritten
+Data implementations and typed migration closures still need a
+language-level interface. Malformed internal arenas, arbitrary
+nested plans and untested combinations of faults and reordering remain
+outside this evidence.
+
+[observed] Clean ./check.sh passed on dc92ac9b. Both production
+targets certified 727 of 1,483 sites, leaving 756 runtime checks per
+target. All 5,318 records in 24 families replayed. The combined suite
+passed 62/62 on optimized native, forced-check ASan/UBSan, Pilot
+and Wasm. Another 26 direct ABI comparisons passed. All 55 independent
+edits caused test failures. The original Rust data suite passed 55.
+The selective adapter passed 55 data and 88 dependent input tests.
+Repository checks passed including 22 caps regression tests. The
+checked-in evidence records this run. Rung 2 applies only to the
+implemented portions on partial rows.
