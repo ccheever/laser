@@ -379,3 +379,25 @@ fn test_canvas_private_context_pen() -> bool:
 	if canvas_pen_dash(s: a.as_slice(),edit dst: d.as_mut_slice().take_mut(5))!=0: return false
 	a[2]= -1.0
 	return canvas_pen_dash(s: a.as_slice(),edit dst: d.as_mut_slice())==0
+
+@export_abi
+fn test_canvas_private_detached_snapshot() -> bool:
+	facets no_gc, fuel
+	var bytes: FixedArray[u8,4]=fixed_new()
+	var outline: FixedArray[u32,12]=fixed_new()
+	var shape: FixedArray[u32,12]=fixed_new()
+	var cursor: FixedArray[f64,4]=fixed_new()
+	var point: FixedArray[f64,4]=fixed_new()
+	for i in 0..<12:
+		outline[i]=i+1
+	cursor[0]= -0.0
+	cursor[1]=f64_from_bits(1)
+	cursor[2]=f64_from_bits(0x7ff0000000000000)
+	cursor[3]=f64_from_bits(0x7ff80000000000ff)
+	if canvas_path_snapshot(bytes: b"abcde",outline: outline.as_slice(),cursor: cursor.as_slice(),edit dst: bytes.as_mut_slice(),edit shape: shape.as_mut_slice(),edit point: point.as_mut_slice()): return false
+	if not canvas_path_snapshot(bytes: b"abcd",outline: outline.as_slice(),cursor: cursor.as_slice(),edit dst: bytes.as_mut_slice(),edit shape: shape.as_mut_slice(),edit point: point.as_mut_slice()): return false
+	for i in 0..<12:
+		if shape[i]!=i+1: return false
+	for i in 0..<4:
+		if as_u32(bytes[i])!=97+i or f64_to_bits(cursor[i])!=f64_to_bits(point[i]): return false
+	return true

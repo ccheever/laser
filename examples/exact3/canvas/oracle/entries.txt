@@ -12,7 +12,7 @@ canvas_composite_clips_extent@lib.rs-135
 canvas_curve@geom.rs-107
 canvas_default_font@font.rs-108
 canvas_describe@list.rs-363
-canvas_detached_paint@path2d.rs-253
+canvas_detached_paint@path2d.rs-267
 canvas_draw_image@image.rs-397
 canvas_draw_request@image.rs-394
 canvas_draws_text@list.rs-333
@@ -52,10 +52,11 @@ canvas_outline@outline.rs-11
 canvas_paint_code@context.rs-278
 canvas_parse_color@lib.rs-35
 canvas_parse_font@font.rs-145
-canvas_path_append@path2d.rs-162
-canvas_path_error@path2d.rs-118
-canvas_path_step@path2d.rs-135
-canvas_path_string@path2d.rs-302
+canvas_path_append@path2d.rs-176
+canvas_path_error@path2d.rs-132
+canvas_path_snapshot@path2d.rs-104
+canvas_path_step@path2d.rs-149
+canvas_path_string@path2d.rs-316
 canvas_pattern_matrix@image.rs-353
 canvas_pen_dash@context.rs-990
 canvas_pen_default@context.rs-212
@@ -96,5 +97,5 @@ canvas_writer_info@list.rs-236
 canvas_writer_info@list.rs-240
 canvas_writer_info@list.rs-244
 canvas_writer_new@list.rs-222
-canvas_writer_new@path2d.rs-98
+canvas_writer_new@path2d.rs-112
 canvas_writer_push@list.rs-230

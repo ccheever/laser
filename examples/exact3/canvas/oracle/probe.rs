@@ -92,6 +92,9 @@ fn more() -> String {
     let equal = (gradient == gradient.clone(), pattern == pattern.clone());
     let path = Path2d::new();
     path.add_path(&Path2d::new_with_path_string("M0 0L1 1"));
+    let other = path.clone();
+    other.add_path(&other);
+    ctx.stroke_with_path(&other);
     ctx.stroke_with_path(&path);
     format!(
         "{style:?} {metrics:?} {text:?} {equal:?} {:?}",
