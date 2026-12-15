@@ -946,3 +946,12 @@ The original arena-free replay still passes on 9d7587d8.
 vendor/faults and the arena model on freestanding wasm32. All 107
 previously omitted observations now run. The old unknown LaserArena
 error is resolved on this host. No storage export is accessed by name.
+
+## Rechecking nested Rust test modules
+
+A trace initially credited tests/native_collection.rs for both
+local tests. Its include also loads collection/tests/acceptance.rs.
+The native collection binary ran 302 cases and ignored 23. The
+coverage row is now untouched. checks/trace.py rejects a local-only
+claim for an included suite. The separate include in joined_memory.rs
+supplies measurement helpers, with no tests of its own.
