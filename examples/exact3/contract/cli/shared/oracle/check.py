@@ -14,14 +14,15 @@ def main():
     evidence['rustc_version']=version
     assert version.split()[1]==re.search(r'channel = "([^"]+)"',(rust/'rust-toolchain.toml').read_text())[1]
     shutil.copyfile(repo.parent/'shared.lsrk',work/'shared.lsrk')
-    run(2,'context_methods',['python3',oracle/'context.py'])
-    shutil.copyfile(oracle/'context.rs',work/'context.rs')
-    run(2,'context_compile',['rustc','--edition=2024','context.rs','-o','context'])
-    trace=run(2,'context_observations',['./context'])
-    answers=[line for line in (repo/'context_test.lsrk').read_text().splitlines()
-             if line.startswith('const CLI_CX_')]
-    assert answers and trace.splitlines()==answers
-    evidence['rungs']['2'][-1]['observations']=len(answers)
+    for name,prefix in [('context','CLI_CX_'),('source_table','CLI_SRC_')]:
+        run(2,name+'_methods',['python3',oracle/(name+'.py')])
+        shutil.copyfile(oracle/(name+'.rs'),work/(name+'.rs'))
+        run(2,name+'_compile',['rustc','--edition=2024',name+'.rs','-o',name])
+        trace=run(2,name+'_observations',['./'+name])
+        answers=[line for line in (repo/(name+'_test.lsrk')).read_text().splitlines()
+                 if line.startswith('const '+prefix)]
+        assert answers and trace.splitlines()==answers
+        evidence['rungs']['2'][-1]['observations']=len(answers)
     imports=defaultdict(set)
     bodies=[]
     modules=[]

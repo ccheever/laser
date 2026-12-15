@@ -53,3 +53,23 @@ the verified missing-leaf fallback. Keep all referenced text live.
 | `cli_design_text(designs, cx, key)` | Exact match or absent. A stale revision yields absent. |
 | `cli_advance_design_text(edit designs, edit cx, key, text)` | Require an existing matching revision. False leaves the current selection unchanged. |
 | `cli_verification_edit(cx, app)` | Test the authored verification entry. |
+
+## Source table
+
+[source_table.lsrk](shared/source_table.lsrk) uses `CliSpan`, `CliRange`,
+`CliRelatedLocation` and `CliCompileError` from shared.lsrk. The loader
+zips source columns in load order. All fields are u32 IDs.
+
+| Record or operation | Contract |
+| --- | --- |
+| `CliSourceUnit` | Path, origin, optional home, digest and source text. |
+| `CliSourceTable` | First row and number of rows. IDs are relative to the table. |
+| `cli_source_table(units)` | Start a new table after existing units. |
+| `cli_source_append(edit units, edit table, unit)` | Append one complete unit to the active suffix. |
+| `cli_source_find(units, table, path)` | Return the first local source ID or absent. |
+| `cli_source_unit(units, table, id)` | Read a valid source ID, including its home and digest. |
+| `cli_source_relocate(edit units, table, paths)` | Commit a validated replacement list atomically. The caller must supply the ordered prefix matches. |
+| `cli_source_resolve(units, table, spans, lists, edit related, edit error)` | Replace the primary file and fill absent related files by span. Refuse an invalid handle before editing. |
+
+An error's related ID selects a half-open range in the related-location
+arena. Never overlap the mutable region with another live error's list.

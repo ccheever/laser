@@ -9,24 +9,24 @@
         "cwd": "$WORK",
         "command": "$LASER verify cli_shared_test.lsrk --lean",
         "exit": 0,
-        "approved": 16,
-        "residual": 5
+        "approved": 26,
+        "residual": 18
       },
       {
         "name": "native_join",
         "cwd": "$WORK",
         "command": "$LASER build cli_shared_test.lsrk --lean --release --static-lib libcli_shared.a",
         "exit": 0,
-        "approved": 25,
-        "residual": 19
+        "approved": 44,
+        "residual": 44
       },
       {
         "name": "wasm_join",
         "cwd": "$WORK",
-        "command": "$LASER build cli_shared_test.lsrk --lean --release --target=wasm32 --wasm-export laser_test_cli_canonical_or_authored --wasm-export laser_test_cli_design_revision --wasm-export laser_test_cli_overlay_isolation --wasm-export laser_test_cli_overlay_budget --wasm-export laser_test_cli_diagnostic_order --wasm-export laser_test_cli_diagnostic_suffix --wasm-export laser_test_cli_diagnostic_invalid --wasm-export laser_test_cli_diagnostic_growth -o cli_shared.wasm",
+        "command": "$LASER build cli_shared_test.lsrk --lean --release --target=wasm32 --wasm-export laser_test_cli_canonical_or_authored --wasm-export laser_test_cli_design_revision --wasm-export laser_test_cli_overlay_isolation --wasm-export laser_test_cli_overlay_budget --wasm-export laser_test_cli_diagnostic_order --wasm-export laser_test_cli_diagnostic_suffix --wasm-export laser_test_cli_diagnostic_invalid --wasm-export laser_test_cli_diagnostic_growth --wasm-export laser_test_cli_resolve_files --wasm-export laser_test_cli_relocate --wasm-export laser_test_cli_source_budget -o cli_shared.wasm",
         "exit": 0,
-        "approved": 25,
-        "residual": 19
+        "approved": 44,
+        "residual": 44
       }
     ],
     "2": [
@@ -56,27 +56,47 @@
         "observations": 13
       },
       {
+        "name": "source_table_methods",
+        "cwd": "$WORK",
+        "command": "python3 $SHARED/oracle/source_table.py",
+        "exit": 0
+      },
+      {
+        "name": "source_table_compile",
+        "cwd": "$WORK",
+        "command": "rustc --edition=2024 source_table.rs -o source_table",
+        "exit": 0
+      },
+      {
+        "name": "source_table_observations",
+        "cwd": "$WORK",
+        "command": "./source_table",
+        "exit": 0,
+        "observations": 9
+      },
+      {
         "name": "native_tests",
         "cwd": "$WORK",
         "command": "$LASER test cli_shared_test.lsrk",
         "exit": 0,
-        "passed": 8,
-        "tests": 8
+        "passed": 11,
+        "tests": 11
       },
       {
         "name": "wasm_tests",
         "cwd": "$WORK",
-        "command": "node $SHARED/oracle/wasm.js cli_shared.wasm test_cli_canonical_or_authored test_cli_design_revision test_cli_overlay_isolation test_cli_overlay_budget test_cli_diagnostic_order test_cli_diagnostic_suffix test_cli_diagnostic_invalid test_cli_diagnostic_growth",
+        "command": "node $SHARED/oracle/wasm.js cli_shared.wasm test_cli_canonical_or_authored test_cli_design_revision test_cli_overlay_isolation test_cli_overlay_budget test_cli_diagnostic_order test_cli_diagnostic_suffix test_cli_diagnostic_invalid test_cli_diagnostic_growth test_cli_resolve_files test_cli_relocate test_cli_source_budget",
         "exit": 0,
-        "passed": 8
+        "passed": 11
       },
       {
         "name": "audit_context",
         "cwd": "$WORK/audit",
         "command": "kmutate context.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/context-audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec \"$LASER\" test context_test.lsrk'",
         "exit": 0,
-        "audit_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "reused": true,
         "inputs_sha256": "33861292f6906d5b051b615c00066acf69e27858f027e6b2f7c67b197cacc7b2",
+        "audit_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
         "possible": 91,
         "seeded": 40,
         "refused": 40,
@@ -96,6 +116,31 @@
         "refused": 40,
         "survivors": [],
         "timeouts": []
+      },
+      {
+        "name": "audit_source_table",
+        "cwd": "$WORK/audit",
+        "command": "kmutate source_table.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/source_table-audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec \"$LASER\" test source_table_test.lsrk'",
+        "exit": 1,
+        "reused": true,
+        "inputs_sha256": "d0d0b8f84f56d9d04cd51ac59c46bcd575efcc1e05e6319b773fb759c635246f",
+        "audit_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "possible": 114,
+        "seeded": 40,
+        "refused": 39,
+        "survivors": [
+          {
+            "file": "source_table.lsrk",
+            "line": "38",
+            "class": "1",
+            "was": "<=",
+            "became": "<",
+            "result": "SURVIVED",
+            "seconds": "2",
+            "source": "requires table.first<=units.len"
+          }
+        ],
+        "timeouts": []
       }
     ],
     "3": []
@@ -107,7 +152,8 @@
   "rustc_version": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "modules": [
     "context",
-    "diagnostics"
+    "diagnostics",
+    "source_table"
   ],
   "tests": [
     "test_cli_canonical_or_authored",
@@ -117,7 +163,10 @@
     "test_cli_diagnostic_order",
     "test_cli_diagnostic_suffix",
     "test_cli_diagnostic_invalid",
-    "test_cli_diagnostic_growth"
+    "test_cli_diagnostic_growth",
+    "test_cli_resolve_files",
+    "test_cli_relocate",
+    "test_cli_source_budget"
   ],
   "failed_steps": []
 }

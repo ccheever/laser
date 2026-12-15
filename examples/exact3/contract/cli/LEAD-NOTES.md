@@ -40,6 +40,10 @@ operations. See `oracle/app.py` for both skipped and replaced calls.
 
 ## assertions
 
+Import `shared/source_table.lsrk`. In `src/vnext.rs`, replace `srcs.resolve` by
+`cli_source_resolve` before serializing the query's error. It changes
+the primary file even when the previous diagnostic had a file.
+
 Import `CliCompileCx` from `shared.lsrk` and the overlay operations from
 `shared/context.lsrk`. In `src/vnext.rs`, wire requests 4 and 5 of
 `cli_why_step` to `cli_held_contract_text` with the canonical key and
@@ -58,6 +62,11 @@ and query data are still required.
 
 ## publish
 
+Import `shared/source_table.lsrk`. In `src/reach.rs` pass the same source table to
+`check_build` for package and manifest locations. Use `cli_source_unit`
+by source ID for the path and origin. Auth checks still belong to the
+manifest producer.
+
 Replace the `refused` closure in `src/reach.rs` and the equivalent
 `oracle/adapter/reach.rs` allocation with a one-row batch. Pass the
 app phase, K-selected ID and message, default span, manifest path and
@@ -67,6 +76,10 @@ Keep the first failure while continuing the rollback requests. Typed
 journal failures and auth and hatch providers remain open.
 
 ## proof
+
+Import `shared/source_table.lsrk`. For `src/lean.rs` use `cli_source_unit` for source
+text and home lookup after `sources::load`. Keep the table alive for
+the entire emission of the checked root.
 
 Import `CliCompileCx` from `shared.lsrk` and the overlay operations from
 `shared/context.lsrk`. For `src/lean.rs`, make a fresh `cli_context_empty`
@@ -81,6 +94,11 @@ use phase. Preserve the first-error selection when resolving checked
 input. The emitter still needs checked terms and its record cache.
 
 ## forma_edit
+
+Import `shared/source_table.lsrk`. For `src/forma_contract.rs` and the five test
+rows, feed the loaded path and origin from `cli_source_unit` into the
+graph. Use `cli_source_find` for a changed path and
+`cli_source_resolve` for validation errors after compiling an edit.
 
 Import `CliCompileCx` from `shared.lsrk` and the overlay operations from
 `shared/context.lsrk`. For `src/forma_contract.rs::plan` call
@@ -136,6 +154,17 @@ and read checks with `cli_design_text`, replay with
 their owning providers. Never reuse a cleared store ID while its
 overlay log is live.
 
+## graph
+
+Use `shared/source_table.lsrk` for the five correlated source columns
+in `src/sources.rs`. Call `cli_source_table` once per load and append
+each `CliSourceUnit` in source-ID order with `cli_source_append`.
+Use `cli_source_unit` for path, home and digest reads,
+`cli_source_resolve` for the primary and related locations, and
+`cli_source_relocate` for the final commit of the path vector. The
+first matching captured or canonical prefix must still come from the
+relocation walk. Preserve every column until the last consumer returns.
+
 ## Verification
 
 On compiler 335a4d45 the joined diagnostic build passed four tests on
@@ -150,3 +179,9 @@ Rust methods, including an alias whose target changed. All eight K
 cases passed on the three native arms and on Wasm. All 40 context
 mutations were refused. The capacity tests exercise both a rejected
 initial write and an update that must leave the previous version live.
+
+The source table matched nine values from the original Rust location
+and digest methods. All 11 joined cases passed on native, sanitizers,
+Pilot and Wasm on 335a4d45. The audit refused 39 of 40 changes. The
+remaining stricter bound already follows from the required valid ID and
+suffix length. The ledger records that implication.
