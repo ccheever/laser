@@ -914,3 +914,85 @@ failures:
     source_shadow_edit_prepares_the_candidate_document_scheme
 
 test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 18 filtered out; finished in 0.06s
+latest stock 0 ok
+latest linked 0 ok
+latest stock 1 ok
+latest linked 1 ok
+latest stock 2 ok
+latest linked 2 ok
+latest stock 3 ok
+latest linked 3 ok
+latest stock 4 ok
+latest linked 4 ok
+latest stock 5 ok
+latest linked 5 ok
+latest stock 6 ok
+latest linked 6 ok
+latest stock 7 ok
+latest linked 7 ok
+latest stock 8 ok
+latest linked 8 ok
+latest stock 9 ok
+latest linked 9 ok
+latest stock 10 ok
+latest linked 10 ok
+latest stock 11 ok
+latest linked 11 ok
+latest stock 12 ok
+latest linked 12 ok
+latest stock 13 ok
+latest linked 13 ok
+latest stock 14 ok
+latest linked 14 ok
+latest stock 15 ok
+latest linked 15 ok
+latest stock 16 ok
+latest linked 16 ok
+latest stock 17 ok
+latest linked 17 ok
+latest stock 18 ok
+latest linked 18 ok
+latest stock 19 ok
+latest linked 19 ok
+latest stock 20 ok
+latest linked 20 ok
+latest stock 21 ok
+latest linked 21 ok
+latest stock 22 ok
+latest linked 22 ok
+latest stock 23
+running 1 test
+test source_shadow_edit_prepares_the_candidate_document_scheme ... FAILED
+
+failures:
+
+---- source_shadow_edit_prepares_the_candidate_document_scheme stdout ----
+
+thread 'source_shadow_edit_prepares_the_candidate_document_scheme' (20121076) panicked at web/tests/shadow.rs:246:5:
+assertion `left == right` failed
+  left: None
+ right: Some("ink: editing this token changes the document scheme for a paired box-shadow; rebuild the page")
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    source_shadow_edit_prepares_the_candidate_document_scheme
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 18 filtered out; finished in 0.10s
+latest linked 23 ok
+latest stock 24 ok
+latest linked 24 ok
+latest stock 25 ok
+latest linked 25 ok
+latest stock 26 ok
+latest linked 26 ok
+latest stock 27 ok
+latest linked 27 ok
+latest stock 28 ok
+latest linked 28 ok
+latest stock 29 ok
+latest linked 29 ok
+latest stock 30 ok
+latest linked 30 ok
+latest stock 31 ok
+latest linked 31 ok
