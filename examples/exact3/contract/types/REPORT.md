@@ -383,3 +383,31 @@ for the coordinator. Small compiler reproductions are in BLOCKERS.md.
   both width checks and the disjunction at line 99. Six of the nine
   failed there and the remaining three failed with the exact-size
   probes above. Neither run had a timeout.
+
+## Collections in progress
+
+The count and window slice initially stopped with
+`[LSR0102] unknown K function base_digits`. Including the base
+fields and number modules repaired the build. The 424 observations
+passed 72 tests per arm. Row shape and field checks raised these to
+694 and 117, including the row width on either side of the limit.
+
+Binding validation passed 175 native tests then reported
+`wasm32 Lean certify gate failed (291/571 sites Lean-certified)`
+and `Lean cutpoint check failed` for loops 1146, 1147 and 1159.
+The release build for the suppression check also failed. Moving
+the lookup into a helper still failed at 301/572 on 1146 and 1147.
+Extracting the section scan passed with 1,082 observations and
+183 tests per arm including Wasm. The audit accepted five changes
+at lines 20, 22, 38 and 42. Empty names at the pool boundary and
+out-of-order section storage now reject all 40. The count and shape
+files rejected 22 and 40 respectively.
+
+The first full run stopped in the reference extractor with
+`ValueError: substring not found`. Matching a newline in the Rust
+source fixed it. One million generated count and window cases passed.
+All six suppressed exports through lookup differed from the original
+over 4,466 observations. Independent sampling reported
+`lookup.lsrk 40 seeded 1 survived 0 timeouts`. The surviving shortcut
+at line 52 is equivalent for positive owner IDs. Its proof is in
+collections/mutation-survivors.tsv.
