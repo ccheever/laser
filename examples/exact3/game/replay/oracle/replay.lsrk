@@ -649,6 +649,16 @@ fn gr_check_checkpoint(row: Slice[u8]) -> bool:
 	return q.comparisons<=as_u64(n)*3
 
 fn gr_check_archive(row: Slice[u8]) -> bool:
+	let decreased=gr_history_after(held: gr_history_start(5), added: 0, copied: 4, limit: 0, due: true)
+	if decreased.copied!=0 or decreased.copied_at!=4 or decreased.over!=0: return false
+	if gr_read_chunk(data: b"ab", read: 1, digest: gr_digest(b"ab"))!=517: return false
+	if gr_read_chunk(data: b"ab", read: 2, digest: gr_digest(b"ab"))!=0: return false
+	if gr_archive_end(pos: 2, size: 3, previous: 1, tick: 1, ordered: true)!=5: return false
+	if gr_archive_end(pos: 3, size: 3, previous: 1, tick: 1, ordered: true)!=7: return false
+	if gr_archive_end(pos: 3, size: 3, previous: 1, tick: 2, ordered: true)!=0: return false
+	let idle=gr_play(tick: 4, to: 4)
+	let terminal=gr_play_result(state: idle, present: true, value: 4)
+	if terminal.request!=0 or terminal.steps!=0: return false
 	var saves: FixedArray[u64, 3]=fixed_new()
 	saves[0]=2
 	saves[1]=5
