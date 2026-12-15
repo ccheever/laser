@@ -26,4 +26,3 @@
         Some(index.as_ref()?.lookup(key).map_or(Value::NONE,|v|Value::some(v.clone())))
     }
 }
-

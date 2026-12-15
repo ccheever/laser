@@ -106,7 +106,7 @@ def source(part):
 
 def tests(part):
     text = Path('oracle/'+part+'_test.lsrk').read_text()
-    text=Path('oracle/common.lsrk').read_text()+text
+    text=Path('oracle/common.lsrk').read_text()+'\n'+text
     labels = {
         'harness':{'dispatch':'live known by_name expected','landing':'live due expected'},
         'snapshot':{'scope':'f p b leaf expected root_depth','slots':'s o expected l reads','modes':'tuple data expected'},

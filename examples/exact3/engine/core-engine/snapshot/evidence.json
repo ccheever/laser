@@ -171,6 +171,43 @@
       "total": 136,
       "wasm_total": 136,
       "mutations_refused": 23
+    },
+    "3": {
+      "commands": [
+        "adapter cargo test --offline --locked -p exact-style",
+        "adapter cargo test --offline --locked -p exact-core-engine --features development",
+        "adapter cargo test --offline --locked -p exact-core-engine --features development --lib",
+        "stock cargo test --offline --locked -p exact-core-engine --features development --test contract"
+      ],
+      "suites": {
+        "dependent": {
+          "exit": 0,
+          "passed": 7,
+          "failed": 0,
+          "ignored": 0
+        },
+        "engine": {
+          "exit": 101,
+          "passed": 0,
+          "failed": 0,
+          "ignored": 0,
+          "error": "error[E0063]: missing field `clipboard` in initializer of `Links`\n --> engine/core-engine/tests/../../core-link/tests/fixtures/body.expr:1:1\n  |\n1 | exact_core_plan::Links {"
+        },
+        "engine_lib": {
+          "exit": 0,
+          "passed": 94,
+          "failed": 0,
+          "ignored": 4
+        },
+        "stock_contract": {
+          "exit": 101,
+          "passed": 0,
+          "failed": 0,
+          "ignored": 0,
+          "error": "error[E0063]: missing field `clipboard` in initializer of `Links`\n --> engine/core-engine/tests/../../core-link/tests/fixtures/body.expr:1:1\n  |\n1 | exact_core_plan::Links {"
+        }
+      },
+      "passed": false
     }
   }
 }

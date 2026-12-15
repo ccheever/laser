@@ -46,9 +46,9 @@ path = "lib.rs"
     body=index.read_text()
     body=body[:body.index('        let mut root_items')]+Path('oracle/adapter/index.rs').read_text()+body[body.index('        let mut steps_by_code'):]
     if 'code' in parts:
-        body=body[:body.index('        let mut steps_by_code')]+Path('oracle/adapter/cache.rs').read_text()+body[body.index('        let derives:'):]
+        body=body[:body.index('        let mut steps_by_code')]+Path('oracle/adapter/cache.rs').read_text()+'\n'+body[body.index('        let derives:'):]
         body=body.replace('Option<HashMap<String, Value>>','Option<SnapshotKeys>')
-        body=body[:body.index('        let mut cache = self.pk_indices')]+Path('oracle/adapter/lookup.rs').read_text()+body[body.index('fn compute_const_derive'):]
+        body=body[:body.index('        let mut cache = self.pk_indices')]+Path('oracle/adapter/lookup.rs').read_text()+'\n'+body[body.index('fn compute_const_derive'):]
         body=body[:body.index('fn compute_const_derive')]+Path('oracle/adapter/steps.rs').read_text()+body[body.index('fn compute_const_derive'):]
         body=body[:body.index('        let mut is_const_derive')]+Path('oracle/adapter/adapter_constants.rs').read_text()+body[body.index('        let mut pk_finds'):]
         body=body[:body.index('fn compute_const_derive')]+body[body.index('/// Detect the compiled'):]

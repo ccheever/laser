@@ -24,4 +24,3 @@
             }
             Some(handles[id].clone())
         };
-

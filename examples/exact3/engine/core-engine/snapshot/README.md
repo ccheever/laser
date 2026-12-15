@@ -142,7 +142,7 @@ The separate automatic campaign is recorded in
 [oracle/mutation-results.tsv](oracle/mutation-results.tsv). There are
 1,031 Rust lines of oracle and measurement scaffolding including 73 for
 the benchmark and 107 shared transport lines in rows.rs and viewport.rs.
-The adapter adds 468 Rust and 178 Python lines. Outside the adapter,
-oracle/ has 359 Python, 18 shell, 15 JavaScript and 505 K test lines.
+The adapter adds 466 Rust and 178 Python lines. Outside the adapter,
+oracle/ has 359 Python, 18 shell, 15 JavaScript and 504 K test lines.
 All these counts exclude vectors and generated code. The 928 production
 K lines exclude vendor/ and the 284 lines selected from it in support/.

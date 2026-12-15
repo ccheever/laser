@@ -130,3 +130,19 @@ already supplies the same base UTF-8 functions as the standalone join.
 With paint and snapshot together, Lean verifies 1,524 of 2,474 sites on
 both targets. A control join excluding snapshot still fails on the same
 five native cutpoints as the full graph.
+
+## Integrated rerun
+
+The final adapter passed 94 engine library tests with four ignored by the
+Rust suite and all seven exact-style tests. The complete engine command
+and stock contract control both exited 101 with E0063 at the first line
+of core-link/tests/fixtures/body.expr. The driver consequently exited 1.
+The separate K-only check ran with a nonexistent RUST_TREE and passed
+for both targets. npm run check passed all 22 budget tests, the issue
+format check and the LLP scan with 1,499 references checked.
+
+A separate scratch diagnostic accidentally imported an obsolete local
+dependency selector and reported unknown pa_zero and pa_value_bytes.
+Running the checked-in driver, which resolves imports from oracle/,
+included both declarations. This failure did not require a compiler
+change.
