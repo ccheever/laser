@@ -57,14 +57,21 @@ def summary():
         print(group, inputs, native, refused)
     assert len(rows) == sum(v['src']+v['test'] for v in counts.values())
     samples, survivors = Counter(), Counter()
+    sites = {}
     for path in Path('.').rglob('kmutate.tsv'):
         with path.open() as f:
             for edit in csv.DictReader(f,delimiter='\t'):
                 assert edit['result'] in ('refused','SURVIVED')
+                unit = edit['file']
+                if unit not in sites:
+                    sites[unit] = Path(unit).read_text().splitlines()
+                assert edit['was'] in sites[unit][int(edit['line'])-1], edit
                 samples[edit['result']] += 1
                 if edit['result'] == 'SURVIVED':
                     assert edit['reason'] and edit['reason'] != '-'
                     survivors[tuple(edit.values())] += 1
+    # Records and the committed prelude have no executable fault sites.
+    assert set(sites) == set(joined['sources'])-{'types.lsrk','keys/prelude.lsrk'}
     with Path('mutation-survivors.tsv').open() as f:
         assert survivors == Counter(tuple(x.values()) for x in csv.DictReader(f,delimiter='\t'))
     print('Status', dict(statuses))

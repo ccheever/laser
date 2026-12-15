@@ -154,7 +154,7 @@ copies and generated build outputs earn no ownership credit.
 
 | Group | Rust oracle and bench | Adapter | K replay | Other drivers |
 |---|---:|---:|---:|---:|
-| root | 935 | 859 | 247 | 1,277 |
+| root | 935 | 943 | 247 | 1,279 |
 | values | 234 | 189 | 213 | 10 |
 | keys | 340 | 158 | 197 | 57 |
 | storage | 470 | 1,293 | 1,065 | 468 |
@@ -167,7 +167,7 @@ copies and generated build outputs earn no ownership credit.
 | sync | 159 | 93 | 88 | 57 |
 | passes | 232 | 154 | 102 | 56 |
 | frame | 201 | 139 | 93 | 53 |
-| Total | 4,422 | 3,886 | 2,738 | 2,374 |
+| Total | 4,422 | 3,970 | 2,738 | 2,376 |
 
 ## Public interface contract
 
@@ -780,3 +780,10 @@ all 128 single-bit inputs, 130 tag values and both switch settings.
 See [the study](research.md#full-frame-timing-and-gate-experiment) for
 the measured scope, raw samples and decision. The experiment never
 changes a renderer used in correctness testing.
+
+For the model-limit negative control run
+`python3 oracle/adapter/model_mutation.py "$WORK"` after a root
+check. The script builds a fresh scratch copy missing only the fault
+switch in the joined K guard. It requires the seeded case to fail
+at its catch_unwind assertion and the positive case to pass with
+device output. The vendor source stays unchanged.

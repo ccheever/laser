@@ -4,6 +4,7 @@ from pathlib import Path
 import sys
 
 from join import manifest
+from adapter.routes import check
 
 
 def publish(work):
@@ -21,6 +22,7 @@ def publish(work):
         assert (staged/path.relative_to(root)).read_bytes() == path.read_bytes(), path
     joined['coverage_by_rung'] = counts
     integration = report['rungs']['3']
+    integration['trace_summary'] = check(work)
     cases = dict(integration['group_cases'])
     cases['storage'] = dict(integration['storage_cases'], order=integration['order_queries'],
                             pose_ends_readback=integration['pose_ends_readback'])

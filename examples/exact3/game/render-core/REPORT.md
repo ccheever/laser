@@ -439,3 +439,26 @@ release gate to the caller changed time by −2.02% [−6.99%, +1.29%].
 Keep the original checked adapter for experiments and keep Rust in
 production. The [study](research.md#full-frame-timing-and-gate-experiment)
 has the separate optimized Rust control and all repeated sections.
+
+## Model switch negative control
+
+An early return at gmsh_limit made the positive model-limit test
+fail. The seeded test still passed, since its outer catch_unwind
+accepts any panic. The first attempt at a focused control hit
+FileNotFoundError when creating the Rust binding directory. Creating
+its parent before preparing the scratch tree fixed that. In a
+second build with just the K fault switch removed, the seeded
+test failed on its expected catch_unwind assertion and the
+positive test passed with device output. See the
+[per-command results](oracle/adapter/model-mutation.json).
+
+## Import and source audit
+
+The release build with RUST_TREE set to a nonexistent path passed.
+The 98 imported layouts cover 484 fields. All 64 vendored K files
+match their providers and the base text table matches snapshot 006.
+The independent mutation ledger contains 2,574 edits in 69
+executable units. All original fragments still match their sites.
+The replay checks rejected 2,479. The other 95 have per-site
+equivalence notes. The frozen types and prelude have no executable
+mutation sites.
