@@ -140,8 +140,8 @@ of a test's meaningful inputs entered K.
 ## Scaffolding
 
 There are 2,596 lines of local implementation K across 21 modules.
-The oracle, replay checks and drivers take 4,787 lines, check.sh 22
-and the adapter 3,115, including Rust, Python and the binding trace.
+The oracle, replay checks and drivers take 4,790 lines, check.sh 22
+and the adapter 3,125, including Rust, Python and the binding trace.
 Vectors, mutation data, generated bindings and unchanged vendor code
 are excluded from those counts. No harness or adapter line is counted
 as ported behavior.
