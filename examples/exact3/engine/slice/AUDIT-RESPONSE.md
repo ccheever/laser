@@ -6,7 +6,9 @@ The check now verifies the vendored reader and all four other base files
 against snapshot 007. The event layout is still 16 words. The Rust
 differential in oracle/generated.rs exercises both signs of overflowing
 float literals, signed zero, NaNs, and conflicting dotted and header
-extensions. Only NaN sign and payload are ignored at a known float slot.
+extensions. The pinned toml crate accepts explicit inf but
+refuses decimal 1e400. An initial generator assumed both parsed. The
+corrected comparison requires the refusal in that case. Only NaN sign and payload are ignored at a known float slot.
 The K-only command builds the committed sources with no reference tree.
 
 ## S-2. Integration under load

@@ -31,7 +31,9 @@ host and host-engine suites and the fault-injected method replays remain
 in the check. An exploratory run of the entire stock token_edits target
 also found an unrelated assertion in resident_publications_select_optional_paint_helpers
 about the text resident edit helper (0 instead of 1). The integration
-claim covers token_edit_publications only.
+claim covers token_edit_publications only. Both real runs produced
+1,139 matching records. Both bypass runs produced none. The 315-vector
+overlay and all eight separate replay bypass checks also passed.
 
 ## Remaining scope
 
