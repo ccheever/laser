@@ -34,7 +34,7 @@ pub fn test_plan_builder_pools() -> bool:
 	facets no_gc, fuel
 	return plan_builder_observe({data})==0
 """
-elif path.stem in ('arguments','admission','decoded'):
+elif path.stem in ('arguments','admission','decoded','readers','write'):
     sample=literal('admit',proof['admit']['sha256'])
     entry='const PLAN_ADMIT_TRACE: Slice[u8]='+sample+'\n'
     entry+=(oracle/'admit.lsrk').read_text()+'\n'+(oracle/'admit_test.lsrk').read_text()
@@ -44,8 +44,8 @@ elif path.stem=='body':
     entry+=(oracle/'guard.lsrk').read_text()+'\n'+(oracle/'guard_test.lsrk').read_text()
 else:
     assert folder.name=='collection'
-    name={'write_sites':'sites','pointers':'pointers','frame':'frame','declaration':'frame'}[path.stem]
-    sym={'sites':'PLAN_SITE_TRACE','pointers':'PLAN_POINTER_TRACE','frame':'PLAN_FRAME_TRACE'}[name]
+    name={'diagnostics':'messages','write_sites':'sites','pointers':'pointers','frame':'frame','declaration':'frame'}[path.stem]
+    sym={'messages':'PLAN_MESSAGES_TRACE','sites':'PLAN_SITE_TRACE','pointers':'PLAN_POINTER_TRACE','frame':'PLAN_FRAME_TRACE'}[name]
     entry='const '+sym+': Slice[u8]='+literal(name,proof[name]['sha256'])+'\n'
     entry+=(oracle/(name+'.lsrk')).read_text()
 

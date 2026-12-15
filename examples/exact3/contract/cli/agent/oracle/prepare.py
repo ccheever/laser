@@ -35,3 +35,26 @@ for entry, default in stubs.items():
     project = project[:pos]+'if crate::skip("'+entry+'"){return '+default+';}'+project[pos:]
 Path('project_fault.rs').write_text(project)
 Path('project_entries.txt').write_text('\n'.join(stubs)+'\n')
+
+# Compare every call in the unmodified tests, including the tampered face.
+inputs=Path('inputs.rs').read_text()
+assert '    agent_manifest, mcp_progressive_tools,' in inputs
+inputs=inputs.replace('    agent_manifest, mcp_progressive_tools,','    mcp_progressive_tools,')
+Path('manifest_inputs.rs').write_text(inputs+'\nuse crate::inspect as agent_manifest;\n')
+build = (here/'adapter/build.rs').read_text()
+pos = build.index('{',build.index('fn agent_manifest('))+1
+fault = 'if std::env::args().nth(1).as_deref()==Some("agent_manifest"){return Err(String::new());}'
+Path('build_adapter.rs').write_text(build[:pos]+fault+build[pos:])
+shutil.copyfile(here/'adapter/link.rs','link.rs')
+
+# These inherent methods cannot be added to the upstream crate's types
+# in the driver. Copy the exact method body into a free function probe.
+methods = (here/'adapter/json.rs').read_text()
+names = re.findall(r'impl (\w+) \{', methods)
+assert names == ['AgentManifest','RouteEntry','ShapeEntry','ToolAnnotations','ToolEntry']
+with Path('project_fault.rs').open('a') as out, Path('project_entries.txt').open('a') as entries:
+    for typ,body in re.findall(r'impl (\w+) \{.*?pub fn to_json\(&self\) -> Value \{(.*?)\n    \}', methods, re.S):
+        name='json_'+typ
+        print(name,file=entries)
+        body=re.sub(r'\bself\b','value',body)
+        print(f'#[allow(non_snake_case)] pub fn {name}(value:&{typ})->Value {{ if crate::skip("{name}"){{return Value::Null;}}{body}}}',file=out)

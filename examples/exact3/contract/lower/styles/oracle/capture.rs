@@ -23,6 +23,7 @@ mod decorations {
 }
 mod spelling;
 mod declaration_cases;
+mod paint_cases;
 use declaration_cases::{fields,lint};
 mod tags {
     pub(crate) use crate::spelling::similar_attr;
@@ -122,8 +123,10 @@ fn main() {
     select_cases::run();
     select_cases::pairs();
     select_cases::merges();
+    select_cases::covers();
     declaration_cases::run();
     declaration_cases::indices();
+    paint_cases::run();
     side_cases::run();
     tokens::run();
     face_cases::run();

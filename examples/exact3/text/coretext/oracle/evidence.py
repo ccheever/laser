@@ -1,9 +1,10 @@
 """Only count completed suites, successful ABI calls, and replayed inputs."""
-import json, os, platform, re, subprocess
+import json, os, platform, re, subprocess, sys
 from collections import defaultdict
 from pathlib import Path
 
 src = Path(os.environ["src"])
+extra = "--product" in sys.argv
 def read(name):
     return Path(name).read_text()
 
@@ -18,6 +19,8 @@ def suite(name, command):
     for line in log.splitlines():
         if "Running unittests " in line or "Doc-tests " in line:
             package = "exact-apple-session" if "exact_apple_session" in line else "exact-text-coretext"
+        elif name in ("reference","dynamic"):
+            package = "exact-apple-session"
         elif name in ("measurements", "products"):
             package = "exact-text-coretext"
         match = re.search(r"test result: (?:ok|FAILED)\. (\d+) passed; (\d+) failed; (\d+) ignored;", line)
@@ -33,7 +36,7 @@ def suite(name, command):
 
 def observed():
     cases=defaultdict(set)
-    for f in ["calls.tsv","measurements.tsv"]:
+    for f in ["calls.tsv","measurements.tsv"] + (["dynamic.tsv"] if extra else []):
         for line in read(f).splitlines():
             binary,case,symbol=line.split("\t")
             if case!="main":
@@ -60,6 +63,10 @@ result=dict(compiler=os.environ['LASER_PIN'],rust=os.environ['EXACT3_PIN'],
                         refused=len(mutants),mutations=mutants,**t),
             oracle='Apple only, skipped',integration='Apple only, skipped')
 failed=False
+if extra:
+    result['wasm']=dict(command='bash oracle/wasm.sh',passed=int(read('wasm-count')))
+    assert result['wasm']['passed']==t['passed']
+    assert json.loads(read('wasm-seeds.json'))==mutants
 if platform.system()=='Darwin':
     result['oracle']=dict(command='cargo build --offline --locked --release -p exact-text-coretext and oracle/{record.rs,tables.sh,scalars.sh}',
                           text=counts('record.log'),tables=counts('tables.log'),shaping=counts('scalars.log'))
@@ -73,6 +80,12 @@ if platform.system()=='Darwin':
     result['integration']=dict(command='bash oracle/suites.sh',stock=stock,mixed=mixed,
                                measurements=measures,products=products,same_as_stock=same,calls=audit)
     failed=not audit['passed'] or not same or any(x['exit'] or not x['results'] for x in [stock,mixed,measures,products])
+    if extra:
+        products={x:suite(x,'bash oracle/dependent.sh '+x) for x in ['dynamic','reference']}
+        product_passed=all(x['results'] and not x['exit'] for x in products.values())
+        products["completed_calls"]=sorted(set(row.split("\t")[2] for row in read("dynamic.tsv").splitlines()))
+        result["dynamic_product"]=products
+        failed=failed or not product_passed or not products["completed_calls"]
     print('Compared stock and mixed suites',same,'missing calls',audit['missing'])
 result['passed']=not failed
 (src/'evidence.json').write_text(json.dumps(result,indent=2)+'\n')

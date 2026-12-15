@@ -188,7 +188,11 @@
       "test": "plain_plans_keep_their_wire_image",
       "actual": "5e1cbc29f87ab0cefd8283880693dd19e3799f82d0cadb65c254878f30d8933a",
       "expected": "394a5da3ced8988c47a835b84e062d59d0cdefe2f4a2f880011d09f95bb31d8b",
-      "status": 1
+      "status": 1,
+      "stock": "11 passed, 1 failed with identical digests",
+      "raw_plan_bytes": 257,
+      "raw_plan_sha256": "0237bb994bf9905905bec3a70bebff495e070177ad3e38b432d5c6bc9e291984",
+      "all_bytes_equal": true
     }
   },
   "groups": {
@@ -1111,6 +1115,50 @@
       "88 Wasm node requests matched",
       "12 Wasm conditional suffixes matched",
       "14 Wasm line operations, 9 binder sequences matched",
+      "100 Wasm token expectations, 93 short loans matched",
+      "120 Wasm name cases, 65 short loans matched",
+      "38 Wasm spelling cases, 74 numbers, 60 margins, 6 retired views, 36 method edits matched",
+      "266 Wasm public CST queries matched",
+      "78 Wasm block requests, 11 short loans, 56 discarded items matched",
+      "87 Wasm branch vectors, 40 completed chains matched",
+      "64 Wasm discard frames and depth restorations matched"
+    ]
+  },
+  "token_positions": {
+    "revision": "f801de1d9",
+    "scope": "Focused lex and cursor replay. Only the listed mutations were rerun.",
+    "tests": 74,
+    "approved": 1686,
+    "sites": 2800,
+    "mutations": [
+      "position_empty rejected",
+      "position_next rejected",
+      "position_eof rejected",
+      "position_hit rejected",
+      "position_ahead rejected",
+      "position_advance rejected",
+      "position_kind rejected",
+      "position_punct rejected",
+      "position_bounds rejected",
+      "position_sentinel rejected"
+    ],
+    "integrations": 168,
+    "projections": "64 coordinate pairs, 48 event selections, 110 type displays matched",
+    "syntax_sha256": "fc4f903a4b9ed3b9dccbbd3459a74608bb89ef64f27bf5c7dbc31fca43767234",
+    "ffi_sha256": "6a36f60c1dd0fa39627200b4ab40b5f14e98cac9457a6d501a62be9b8896f417",
+    "installed": [
+      "91 match vectors",
+      "87 branch vectors"
+    ],
+    "wasm": [
+      "117 Wasm trees, 378 nodes matched",
+      "117 Wasm geometry reports matched",
+      "65 Wasm diagnostic streams matched",
+      "66 Wasm file close streams matched",
+      "88 Wasm node requests matched",
+      "12 Wasm conditional suffixes matched",
+      "14 Wasm line operations, 9 binder sequences matched",
+      "40 Wasm word probes, 485 positions matched",
       "100 Wasm token expectations, 93 short loans matched",
       "120 Wasm name cases, 65 short loans matched",
       "38 Wasm spelling cases, 74 numbers, 60 margins, 6 retired views, 36 method edits matched",

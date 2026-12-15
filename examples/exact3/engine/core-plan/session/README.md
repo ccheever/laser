@@ -362,3 +362,27 @@ book, which owns the polling schedule. The operation reads the
 currently committed timer slot after the action, including a change
 of key. The clocks group supplies cp_reschedule_live and the exact
 beat calculation.
+
+## Mounted site and role views
+
+Op 54 takes a mode and three optional node ids in words 0–3.
+The inputs after the mode are occurrence, static site and compact
+row declaration. Zero denotes absence. For present nodes send one
+plus the u32 id. Mode 0 resolves node_site in that order. Mode 1
+resolves site_of without the declaration. Mode 2 returns a boolean
+live flag for the same two sources. Mode 3 selects the handler
+target in occurrence, declaration, static order.
+
+Op 55 takes a static role, repeated role and live-text flag.
+Each role is absent (0), hidden (1) or shown (2). The returned
+source is absent (0), static (1), repeated (2) or live text only (3).
+Word 1 is visibility. Borrow the selected name only for 1 and 2.
+
+Op 56 takes the mode 3 result, node count, first handler index and
+event kind. Supply the handler span as raw event bytes in the key
+argument. The unchanged cr_handler from core-regions selects the
+first matching entry. Zero denotes a miss, including a layout wrapper
+outside the plan table. Success gives one plus the handler index.
+The adapter borrows that handler from the original plan. The native integration uses the regions K trie for static sites,
+control ids and invocation. Rust still provides the backing vector,
+occurrence contexts, repeated row data and expression evaluation.

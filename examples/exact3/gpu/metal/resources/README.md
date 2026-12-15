@@ -10,3 +10,4 @@ Run ./check.sh for the differential and the parent check for integrated
 Metal and painter tests. Pipeline and resource object creation, descriptor
 translation, command visitation, encoder dispatch and GPU buffer lifetime
 still run through Rust.
+Scaffolding includes 202 Rust oracle lines and 50 Rust adapter lines. Overlay.py also bridges the map hash and observes it against the original Hasher.
