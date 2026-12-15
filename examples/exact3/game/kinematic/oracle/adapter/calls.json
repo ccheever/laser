@@ -37,7 +37,6 @@
     "kin_leave_new",
     "kin_moved",
     "kin_mover",
-    "kin_name",
     "kin_probe_down",
     "kin_refusal",
     "kin_slide",
@@ -69,7 +68,6 @@
     "kin_load",
     "kin_moved",
     "kin_mover",
-    "kin_name",
     "kin_probe_down",
     "kin_reach",
     "kin_refusal",
@@ -839,7 +837,6 @@
     "kin_extent",
     "kin_has",
     "kin_mover",
-    "kin_name",
     "kin_reach"
   ],
   "character::placement::the_blocker_is_placed_at_its_admitted_translation": [

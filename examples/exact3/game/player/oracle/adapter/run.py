@@ -96,7 +96,8 @@ results={}
 for package in [pkg,dependent]:
     cmd=['cargo','test','--offline','--locked','-p','exact-game-'+package]
     if package=='audio-player':cmd+=['--features','music']
-    cmd+=['--','--nocapture']
+    # Avoid interleaving a trace with another test's panic hook.
+    cmd+=['--','--nocapture','--test-threads=1']
     result=run(*cmd,cwd=game)
     (s/(package+'.log')).write_text(result)
     counts=re.findall(r'test result: ok\. (\d+) passed; 0 failed; (\d+) ignored',result)

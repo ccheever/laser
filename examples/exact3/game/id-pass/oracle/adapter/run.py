@@ -83,7 +83,8 @@ results={}
 for package in [pkg,dependent]:
     cmd=['cargo','test','--offline','--locked','-p','exact-game-'+package]
     if package=='audio-player':cmd+=['--features','music']
-    cmd+=['--','--nocapture']
+    # Avoid interleaving a trace with another test's panic hook.
+    cmd+=['--','--nocapture','--test-threads=1']
     result=run(*cmd,cwd=game)
     (s/(package+'.log')).write_text(result)
     counts=re.findall(r'test result: ok\. (\d+) passed; 0 failed; (\d+) ignored',result)
@@ -109,7 +110,9 @@ for f in sorted((base/'tests').rglob('*.rs')):
 # The sole permitted absence must reproduce independently on this host.
 gpu='wgpu_end_to_end_rgba8_id_readback_roundtrip'
 row=tests['tests/id_pass.rs']
+geometry='seeded_invalid_geometry_refused_and_gpu_frame_validates_cleanly'
 results['not_run']=[]
+results['not_run_sections']=[]
 if gpu in row['unobserved']:
     example=target/'examples/device_probe.rs'
     example.parent.mkdir(exist_ok=True)
@@ -123,6 +126,10 @@ if gpu in row['unobserved']:
     row['unobserved'].remove(gpu)
     row['not_run']=[gpu]
     results['not_run'].append(dict(test=gpu,reason='WgpuDevice::new failed',probe=' '.join(cmd)))
+    # A second test validates the CPU frame before attempting the device.
+    # Preserve every required call up to that exact boundary.
+    if 'idp_readback' not in primary.get(geometry,set()):
+        results['not_run_sections'].append(dict(test=geometry,section='GPU readback after CPU validation'))
 results[pkg]['observed']=results[pkg]['passed']-len(results['not_run'])
 assert not any(row['unobserved'] for row in tests.values()), tests
 results['test_files']=tests
@@ -155,6 +162,13 @@ observed={t:sorted(primary[t]) for t in sorted(completed.intersection(primary))}
 (s/'calls.json').write_text(json.dumps(observed,indent=2)+'\n')
 needed=json.loads(Path('oracle/adapter/calls.json').read_text())
 skips={r['test'] for r in results.get('not_run',[])}
+if results['not_run_sections']:
+    tail={'idp_index','idp_index_credit','idp_pick','idp_readback','idp_reply_error',
+          'idp_result','idp_size','idp_size_error','idp_table_add','idp_table_credit',
+          'idp_table_new','idp_table_reserve'}
+    assert tail<=set(needed[geometry])
+    needed[geometry]=sorted(set(needed[geometry])-tail)
+    assert 'idp_scene_wire' in needed[geometry] and 'idp_validate' in needed[geometry]
 for case,entries in needed.items():
     if case in skips: continue
     missing=set(entries)-set(observed.get(case,[]))

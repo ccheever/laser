@@ -82,7 +82,8 @@ results={}
 for package in [pkg,dependent]:
     cmd=['cargo','test','--offline','--locked','-p','exact-game-'+package]
     if package=='audio-player':cmd+=['--features','music']
-    cmd+=['--','--nocapture']
+    # Avoid interleaving a trace with another test's panic hook.
+    cmd+=['--','--nocapture','--test-threads=1']
     result=run(*cmd,cwd=game)
     (s/(package+'.log')).write_text(result)
     counts=re.findall(r'test result: ok\. (\d+) passed; 0 failed; (\d+) ignored',result)
@@ -107,6 +108,9 @@ for f in [base/'src/character/placement.rs',*sorted((base/'tests').rglob('*.rs')
     if cases:
         tests[str(f.relative_to(base))]=dict(cases=len(cases),unobserved=[c for c in cases if not any(n.split('::')[-1]==c for n in names)])
 assert not any(row['unobserved'] for row in tests.values()), tests
+# The type name is initialized once per process, by whichever
+# test first requests it. Require the call independently of test order.
+assert 'kin_name' in results[pkg]['k_bodies']
 results['test_files']=tests
 # A check on the result, independent of the presence of a trace.
 # Run the same Rust assertion first normally and then with ONE actual
