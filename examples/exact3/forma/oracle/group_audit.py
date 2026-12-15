@@ -13,7 +13,7 @@ out = Path(os.environ["CARGO_TARGET_DIR"]) / ("forma-audit-" + group.name)
 out.mkdir(exist_ok=True, parents=True)
 source = ('if [ -n "${LANE_ROOT:-}" ] && [ -f "$LANE_ROOT/lane-env.sh" ]; '
           'then . "$LANE_ROOT/lane-env.sh"; fi; ')
-modules = {p.stem: p for p in sorted(group.glob("*.lsrk"))}
+modules = {p.stem: p for p in sorted(group.glob("*.lsrk")) if not p.name.startswith("test_")}
 subset = set(sys.argv[2:]) or set(modules)
 recorded = subset == {"recorded"}
 if recorded:
@@ -27,7 +27,7 @@ assert subset <= modules.keys(), subset - modules.keys()
 # Prepare the exact same release probe once. Only the selected source
 # changes between copies. Keep it verbatim at its relative path and let
 # kmutate copy the two immutable halves with it, including every test.
-if subset:
+if subset and group.name!="shared":
     probe = subprocess.check_output([sys.executable, "oracle/group.py", group.name, "probe-source"])
 driver = """import os, subprocess, sys
 from pathlib import Path
@@ -47,7 +47,11 @@ for name, path in modules.items():
         module = path.read_bytes()
         folder = Path(directory) / "input"
         (folder / group).mkdir(parents=True)
-        if probe.count(module) == 1:
+        if group.name=="shared":
+            import shutil
+            shutil.copytree(group,folder/group,dirs_exist_ok=True)
+            cmd=source+'"$LASER" test shared/test_'+name+'.lsrk'
+        elif probe.count(module) == 1:
             before, after = probe.split(module)
             (folder / path).write_bytes(module)
             (folder / 'before').write_bytes(before)

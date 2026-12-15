@@ -1,0 +1,79 @@
+from "shared.lsrk" import CliCompileCx
+from "context.lsrk" import CliOverlay, CliDesignOverlay, cli_context_empty, cli_overlay_set, cli_held_contract_text, cli_contract_text, cli_design_set, cli_design_text, cli_advance_design_text, cli_verification_edit
+
+// Identical to the Rust overlay trace. Alias 1 originally names path 2,
+// then the symlink is retargeted to 3 while the raw key stays live.
+const CLI_CX_0: u32=4294967295
+const CLI_CX_1: u32=11
+const CLI_CX_2: u32=11
+const CLI_CX_3: u32=12
+const CLI_CX_4: u32=11
+const CLI_CX_5: u32=13
+const CLI_CX_6: u32=12
+const CLI_CX_7: u32=0
+const CLI_CX_8: u32=1
+const CLI_CX_9: u32=0
+const CLI_CX_10: u32=21
+const CLI_CX_11: u32=22
+const CLI_CX_12: u32=4294967295
+
+pub fn test_cli_canonical_or_authored() -> bool:
+	facets no_gc, fuel
+	var overlays: Arena[CliOverlay]=arena_new(0)
+	var cx=cli_context_empty(0)
+	if cli_contract_text(overlays:, cx:, key: 2, raw: 1)!=CLI_CX_0: return false
+	if not cli_overlay_set(edit overlays:, store: 0, raw: 1, key: 2, text: 11): return false
+	if cli_held_contract_text(overlays:, store: 0, key: 2)!=CLI_CX_1: return false
+	if cli_held_contract_text(overlays:, store: 0, key: 1)!=CLI_CX_2: return false
+	if not cli_overlay_set(edit overlays:, store: 0, raw: 2, key: 2, text: 12): return false
+	if cli_contract_text(overlays:, cx:, key: 2, raw: 1)!=CLI_CX_3: return false
+	if cli_contract_text(overlays:, cx:, key: 3, raw: 1)!=CLI_CX_4: return false
+	if not cli_overlay_set(edit overlays:, store: 0, raw: 1, key: 3, text: 13): return false
+	if cli_contract_text(overlays:, cx:, key: 3, raw: 1)!=CLI_CX_5: return false
+	if cli_contract_text(overlays:, cx:, key: 2, raw: 2)!=CLI_CX_6: return false
+	cx.verification_entry=1
+	if cli_verification_edit(cx,2)!=(CLI_CX_7==1): return false
+	return cli_verification_edit(cx,1)==(CLI_CX_8==1)
+
+pub fn test_cli_design_revision() -> bool:
+	facets no_gc, fuel
+	var designs: Arena[CliDesignOverlay]=arena_new(0)
+	var cx=cli_context_empty(4)
+	if cli_advance_design_text(edit designs:,edit cx:,key: 3,text: 0): return false
+	if not cli_design_set(edit designs:,edit cx:,key: 3,text: 21): return false
+	let before=cx
+	if (cli_design_text(designs,cx,2)!=4294967295)!=(CLI_CX_9==1): return false
+	if cli_design_text(designs,cx,3)!=CLI_CX_10: return false
+	if cli_advance_design_text(edit designs:,edit cx:,key: 2,text: 422): return false
+	if not cli_advance_design_text(edit designs:,edit cx:,key: 3,text: 22): return false
+	if cli_design_text(designs,cx,3)!=CLI_CX_11 or cli_design_text(designs,cx,2)!=CLI_CX_12: return false
+	if cli_design_text(designs,before,3)!=21 or designs.len!=2: return false
+	cx.design_overlay=2
+	return cli_design_text(designs,cx,3)==4294967295
+
+pub fn test_cli_overlay_isolation() -> bool:
+	facets no_gc, fuel
+	var overlays: Arena[CliOverlay]=arena_new(0)
+	let cx=cli_context_empty(0)
+	if cx.policy!=4294967295 or cx.design_overlay!=4294967295 or cx.retention!=4294967295: return false
+	if cx.cache!=4294967295 or cx.observed_paths!=4294967295 or cx.diagnostic_sources!=4294967295: return false
+	if cli_verification_edit(cx,0): return false
+	if not cli_overlay_set(edit overlays:,store: 0,raw: 1,key: 2,text: 0): return false
+	if not cli_overlay_set(edit overlays:,store: 1,raw: 1,key: 3,text: 29): return false
+	if cli_held_contract_text(overlays:,store: 1,key: 2)!=4294967295: return false
+	if cli_held_contract_text(overlays:,store: 1,key: 3)!=29: return false
+	if cli_held_contract_text(overlays:,store: 0,key: 3)!=4294967295: return false
+	return cli_held_contract_text(overlays:,store: 0,key: 1)==0
+
+pub fn test_cli_overlay_budget() -> bool:
+	facets no_gc, fuel
+	var designs: Arena[CliDesignOverlay]=arena_new(1)
+	var overlays: Arena[CliOverlay]=arena_new(1)
+	var cx=cli_context_empty(0)
+	if cli_overlay_set(edit overlays:,store: 0,raw: 1,key: 1,text: 23): return false
+	if cli_design_set(edit designs:,edit cx:,key: 1,text: 2): return false
+	if designs.len!=0 or overlays.len!=0 or cx.design_overlay!=4294967295: return false
+	var one: Arena[CliDesignOverlay]=arena_new(8)
+	if not cli_design_set(edit designs: one,edit cx:,key: 1,text: 2): return false
+	if cli_advance_design_text(edit designs: one,edit cx:,key: 1,text: 3): return false
+	return one.len==1 and cx.design_overlay==0 and cli_design_text(one,cx,1)==2

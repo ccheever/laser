@@ -1,6 +1,6 @@
 {
-  "sha256": "96ab6c833aec5560096064af0242de5feb5f91fb13bec25c11e9b48bd0cf5003",
-  "private": 21,
+  "sha256": "2268e49f0408556c54face1ae0c6b3d908499c3347611d08476bd4eecf7b2e1a",
+  "private": 26,
   "faults": [
     [
       "common.lsrk",
@@ -40,6 +40,41 @@
     [
       "list.lsrk",
       198,
+      "-3",
+      "-1",
+      "refused"
+    ],
+    [
+      "list.lsrk",
+      220,
+      "-3",
+      "-1",
+      "refused"
+    ],
+    [
+      "list.lsrk",
+      227,
+      "-3",
+      "-1",
+      "refused"
+    ],
+    [
+      "list.lsrk",
+      228,
+      "-1",
+      "-3",
+      "refused"
+    ],
+    [
+      "list.lsrk",
+      235,
+      "-3",
+      "-1",
+      "refused"
+    ],
+    [
+      "list.lsrk",
+      237,
       "-3",
       "-1",
       "refused"
@@ -138,6 +173,34 @@
     [
       "pointer.lsrk",
       241,
+      "-1",
+      "-3",
+      "refused"
+    ],
+    [
+      "pointer.lsrk",
+      294,
+      "-3",
+      "-1",
+      "refused"
+    ],
+    [
+      "pointer.lsrk",
+      297,
+      "-3",
+      "-1",
+      "refused"
+    ],
+    [
+      "pointer.lsrk",
+      300,
+      "-3",
+      "-1",
+      "refused"
+    ],
+    [
+      "pointer.lsrk",
+      302,
       "-1",
       "-3",
       "refused"

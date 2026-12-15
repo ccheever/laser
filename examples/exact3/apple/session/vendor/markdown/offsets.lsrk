@@ -1,0 +1,4 @@
+// Snapshot 002 returns the failing byte offset or the full valid length.
+fn md_valid(s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return base_validate(s: s)==as_u64(s.len)

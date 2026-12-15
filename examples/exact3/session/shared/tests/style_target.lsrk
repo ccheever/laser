@@ -1,0 +1,15 @@
+pub fn test_ses_style_target() -> bool:
+	var t=ses_style_named(test_id: 7)
+	if t.test_id!=7 or t.place!=0 or t.expect!=0 or t.revision!=0 or t.component!=0 or t.caller!=0: return false
+	if not ses_style_current(target: t,observed: 4): return false
+	var site=SesSite(place: 9,revision: 5,component: 6,caller: 1,held: 0)
+	if not ses_style_select(edit target: t,site:,expect: 3): return false
+	if t.place!=9 or t.expect!=3 or t.revision!=5 or t.component!=6 or t.caller!=1 or t.test_id!=7: return false
+	if not ses_style_current(target: t,observed: 5) or ses_style_current(target: t,observed: 0): return false
+	site.place=0
+	if ses_style_select(edit target: t,site:,expect: 4) or t.place!=9: return false
+	t.place=0
+	if not ses_style_current(target: t,observed: 8): return false
+	t.place=1
+	t.revision=0
+	return ses_style_current(target: t,observed: 8)

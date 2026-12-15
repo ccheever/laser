@@ -1,0 +1,45 @@
+from "shared.lsrk" import CliKept, CliRetained, CliRetentionState
+from "retention.lsrk" import cli_retention_begin, cli_retention_try, cli_retention_save, cli_retention_paths, cli_retention_verify, cli_retention_refused, cli_retention_return, cli_retention_publish
+
+pub fn test_cli_retention_offer() -> bool:
+	facets no_gc, fuel
+	var entries: Arena[CliKept]=arena_new(0)
+	let old=CliKept(file: 3,strings: 4,mapped: 1,types: 5,expanded: 6,scan: 7)
+	var state=cli_retention_begin(offered: 0,stop: 1,paths: 0,capture: 18)
+	if state.keep!=1 or state.stop!=1 or state.capture!=18 or state.stale!=0 or state.kept!=4294967295: return false
+	if cli_retention_try(entries:,edit state:,parses: true,file: 3,strings: 4,mapped: true)!=4294967295: return false
+	if not entries.push(old): return false
+	for i in 0..<4:
+		var file: u32=3
+		var strings: u32=4
+		if i==1: file=2
+		if i==2: strings=4294967295
+		if cli_retention_try(entries:,edit state:,parses: i!=0,file:,strings:,mapped: i!=3)!=4294967295: return false
+		if cli_retention_return(state)!=0 or state.reused!=0 or state.offered_scan!=4294967295: return false
+	if cli_retention_try(entries:,edit state:,parses: true,file: 3,strings: 4,mapped: true)!=0: return false
+	if state.offered!=4294967295 or state.reused!=1 or state.offered_scan!=7: return false
+	if not cli_retention_verify(edit state:,fresh_types: 1,reused_types: 1,fresh_expanded: 2,reused_expanded: 2): return false
+	if state.stale!=0 or state.offered_scan!=7: return false
+	if cli_retention_verify(edit state:,fresh_types: 1,reused_types: 1,fresh_expanded: 1,reused_expanded: 2): return false
+	if state.stale==0 or state.offered_scan!=4294967295: return false
+	if cli_retention_verify(edit state:,fresh_types: 2,reused_types: 1,fresh_expanded: 1,reused_expanded: 1): return false
+	if not cli_retention_save(edit entries:,edit state:,row: old): return false
+	if cli_retention_return(state)!=1 or not cli_retention_paths(edit state:,paths: 12): return false
+	let r=cli_retention_publish(state:,retention: 8,candidates: 9,rows: 10,left: 11)
+	return r.retention==8 and r.candidates==9 and r.rows==10 and r.paths==12 and r.left==11 and r.kept==1 and r.reused==1 and r.stale==1
+
+pub fn test_cli_retention_skip() -> bool:
+	facets no_gc
+	var entries: Arena[CliKept]=arena_new(1)
+	let row=CliKept(file: 3,strings: 4,mapped: 0,types: 5,expanded: 6,scan: 7)
+	var state=cli_retention_begin(offered: 8,stop: 1,paths: 0,capture: 18)
+	let top=cli_retention_begin(offered: 0,stop: 0,paths: 4294967294,capture: 4294967294)
+	if top.capture!=4294967294 or top.paths!=4294967294: return false
+	if not cli_retention_paths(edit state:,paths: 4294967294): return false
+	if state.paths!=4294967294 or not cli_retention_paths(edit state:,paths: 0): return false
+	if cli_retention_save(edit entries:,edit state:,row:): return false
+	state.keep=0
+	if not cli_retention_save(edit entries:,edit state:,row:): return false
+	if cli_retention_paths(edit state:,paths: 4): return false
+	if cli_retention_refused(edit state:): return false
+	return state.paths==0 and state.kept==4294967295 and state.stale==1 and cli_retention_return(state)==8

@@ -1,0 +1,74 @@
+const FORMA_THEME_LONG: u32=65536
+const FORMA_THEME_WRITTEN: u32=16777216
+
+// Word 0 counts substitutions in bytes. Word 1 is the next free
+// memo byte. Word 2 holds the depth. Each of 17 frames retains
+// the entry, continuation and start/end of the pending value.
+fn forma_twpush(id,depth,start: u32,edit memo: Slice[u32]) -> u32:
+	let a=3+4*depth
+	memo[2]=depth
+	memo[a]=id
+	memo[a+1]=0
+	memo[a+2]=start
+	memo[a+3]=start
+	return a
+
+fn forma_twcharge(n: u32,edit memo: Slice[u32]) -> bool:
+	let total=as_u64(memo[0])+as_u64(n)
+	if total>as_u64(FORMA_THEME_WRITTEN):
+		memo[0]=FORMA_THEME_WRITTEN+1
+		return false
+	memo[0]=as_u32(total)
+	return true
+
+fn forma_twappend(s: Slice[u8],edit memo: Slice[u32],edit text: Slice[u8]) -> bool:
+	let a=3+4*memo[2]
+	let end=memo[a+3]
+	let room=FORMA_THEME_LONG+1-(end-memo[a+2])
+	var n=s.len
+	if n>room: n=room
+	let p=forma_add(edit dst: text,pos: end,s: s.take(n))
+	if p==FORMA_SHORT: return false
+	memo[a+3]=p
+	return true
+
+fn forma_twsave(s: Slice[u8],tag: u32,edit memo: Slice[u32],edit pool: Slice[u8]) -> u32:
+	let at=memo[1]
+	let a=forma_write(edit dst: pool,pos: at,v: tag)
+	let p=forma_string(edit dst: pool,pos: a,s:)
+	if p==FORMA_SHORT: return p
+	memo[1]=p
+	return at
+
+fn forma_twmissing(s,key: Slice[u8],tab: Slice[u32],edit memo: Slice[u32],edit pool: Slice[u8]) -> u32:
+	let at=memo[1]
+	let h=forma_write(edit dst: pool,pos: at,v: 1)
+	var p=forma_write(edit dst: pool,pos: h,v: 0)
+	p=forma_add(edit dst: pool,pos: p,s: b"`")
+	p=forma_add(edit dst: pool,pos: p,s: key)
+	let block=forma_twfind(s:,key:,tab:,field: 4)
+	if block!=0:
+		p=forma_add(edit dst: pool,pos: p,s: b"` is redefined in `")
+		p=forma_add(edit dst: pool,pos: p,s: s.tail(s.read_u32_le(block+4)+4).take(forma_count(s:,field: block+4)))
+		p=forma_add(edit dst: pool,pos: p,s: b"`")
+	else: p=forma_add(edit dst: pool,pos: p,s: b"` makes no token of another kind")
+	if p==FORMA_SHORT: return p
+	memo[1]=forma_diag_close(edit dst: pool,size: h,pos: p)
+	return at
+
+fn forma_twcache(id,depth: u32) -> u32:
+	return 71+16*(id-1)+depth
+
+// A failed lookup terminates bare immediately. Every suspended
+// expansion has the same error, so all can point at the one record.
+fn forma_twabort(at: u32,edit memo: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if at==FORMA_SHORT: return at
+	let depth=memo[2]
+	for d in 0..<depth:
+		let id=memo[7+4*d]
+		memo[forma_twcache(id:,depth: d)]=at
+	return at
+
+fn forma_twpast(n: u32) -> bool:
+	return n>FORMA_THEME_LONG

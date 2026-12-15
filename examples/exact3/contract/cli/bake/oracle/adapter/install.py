@@ -62,7 +62,7 @@ replace('bake/tree.rs','    pub(super) fn new(', '    fn alloc(', (here/'tree.rs
 shutil.copyfile(here/'measure_loan.rs',src/'measure_loan.rs')
 with (src/'lib.rs').open('a') as f:
     f.write('mod measure_loan;\n')
-replace('bake/layout.rs','        let size = [', 'fn lower_dim(', (here/'measure.rs').read_text())
+replace('bake/layout.rs','struct TextLeaf {', 'fn lower_dim(', (here/'measure.rs').read_text())
 
 # Keep the original value evaluation, query and projection code in place.
 # K supplies the order of effects including empty lists and cache barriers.
@@ -194,3 +194,111 @@ b=s.index('    let mut size = [',a)
 c=s.index('    if node.node_type == NodeType::Canvas',b)
 e=s.index('    let dir = match',c)
 layout_rs.write_text(s[:a]+s[b:c]+(here/'leaf.rs').read_text()+s[e:])
+
+# The eval loan is the sole copy of settled Values. Publication replaces
+# the four session flag vectors with an opaque K-produced table.
+loan('catalog_loan')
+s=session.read_text()
+a=s.index('    resources: Vec<Option<Value>>,')
+b=s.index('    bake_warnings:',a)
+s=s[:a]+'''    catalog: Vec<u8>,
+    resource_args: Vec<Option<Vec<Value>>>,
+'''+s[b:]
+a=s.index('        let resources = eval.resources.clone();')
+b=s.index('        let mut session = Self {',a)
+s=s[:a]+'''        let input=crate::catalog_loan::publish(&plan,[&resource_is_placeholder,&resource_reads_store,&resource_draws_entropy,&eval.pending_resources]);
+        let mut catalog=vec![0;input.len()];
+        let n=cli_k::cli_bake_catalog(&input,&mut catalog).unwrap();
+        catalog.truncate(usize::try_from(n).expect("invalid publication"));
+'''+s[b:]
+a=s.index('            resources,',s.index('        let mut session = Self {'))
+b=s.index('            bake_warnings,',a)
+s=s[:a]+'''            catalog,
+            resource_args,
+'''+s[b:]
+s=s.replace('self.eval.resources[i] = Some(val.clone());\n                self.resources[i] = Some(val);','self.eval.resources[i] = Some(val);')
+a=s.index('    pub(crate) fn pending(&self)')
+b=s.index('    pub(crate) fn bake_warnings',a)
+s=s[:a]+(here/'catalog.rs').read_text()+s[b:]
+s=s.replace('resources_reading_clock(&self.plan, &self.resource_is_placeholder)',
+            'resources_reading_clock(&self.plan, &self.catalog_request(3,"").into_iter().map(|x|x!=0).collect::<Vec<_>>())')
+session.write_text(s)
+
+loan('fragment_loan')
+s=layout_rs.read_text()
+a=s.index('fn walk_fragments(')
+b=s.index('/// Lay out',a)
+s=s[:a]+(here/'fragments.rs').read_text()+'\n'+s[b:]
+s=s.replace('let mut key_to_view: HashMap<NodeKey, u32> = HashMap::new();','let mut key_to_view = Vec::new();')
+s=s.replace('key_to_view: &mut HashMap<NodeKey, u32>', 'key_to_view: &mut Vec<(NodeKey,u32)>')
+s=s.replace('key_to_view.insert(key, view);','key_to_view.push((key, view));')
+a=s.index('    walk_fragments(')
+b=s.index('    Ok(())',a)
+layout_rs.write_text(s[:a]+'''    publish_fragments(session.arena(),accepted.root,&key_to_view,frames);
+'''+s[b:])
+
+# Keep the index exactly as K published it. Only the query header changes.
+s=tree_rs.read_text()
+a=s.index('    children_by_parent:')
+b=s.index('\n}',a)
+s=s[:a]+'    index: Vec<u8>,'+s[b:]
+a=s.index('    fn init_arm_slots(')
+b=s.index('    fn collect_children(',a)
+s=s[:a]+'''    fn init_arm_slots(&mut self, arm: ArmsId, frames: &mut Vec<BakeFrame>) {
+        for word in self.members(1,None,Some(arm)).chunks_exact(4) {
+            let sid=SlotsId(u32::from_le_bytes(word.try_into().unwrap()));
+            let s=self.plan.slot(sid);
+            if let Ok(v)=self.eval.eval_in(self.plan,s.init,frames) {
+                if let Some(top)=frames.last_mut(){top.slots_mut().insert(sid.0,v);}
+            }
+        }
+    }
+
+'''+s[b:]
+a=s.index('        let items = self',s.index('    fn collect_children('))
+b=s.index('            match item {',a)
+s=s[:a]+'''        let items=self.members(0,parent,arm);
+        let mut out=Vec::with_capacity(items.len()/8);
+        for item in items.chunks_exact(8).map(Self::child) {
+'''+s[b:]
+a=s.index('        let Some(region_id) = self',s.index('    fn emit_list_children('))
+b=s.index('        let r = self.plan.region(region_id);',a)
+tree_rs.write_text(s[:a]+'''        let owner=self.members(2,Some(node_id),None);
+        if owner.is_empty(){return self.collect_children(Some(node_id),arm,frames,tuple);}
+        let region_id=RegionsId(u32::from_le_bytes(owner.try_into().unwrap()));
+'''+s[b:])
+
+s=session.read_text().replace('cached_derives: RefCell<Vec<Option<Value>>>','cached_derives: RefCell<DeriveLoan>')
+s=s.replace('cached_derives: RefCell::new(vec![None; plan.derives.len()])','cached_derives: RefCell::new(DeriveLoan::new(plan.derives.len()))')
+s=s.replace('cached_derives.borrow_mut().fill(None);','cached_derives.borrow_mut().reset();')
+a=s.index('        if let Some(Some(v)) = self.cached_derives')
+b=s.index('        let steps =',a)
+s=s[:a]+'''        let d = &plan.derives[index];
+        if let Some(v)=self.cached_derives.borrow_mut().get(index,d.owner.is_some()){return Ok(v);}
+'''+s[b:]
+a=s.index('        if d.owner.is_none()',a)
+b=s.index('        Ok(v)',a)
+s=s[:a]+'''        self.cached_derives.borrow_mut().publish(index,d.owner.is_some(),&v);
+'''+s[b:]
+a=s.index('        if row.owner.is_none()',s.index('    fn derive(&mut self'))
+b=s.index('        let steps =',a)
+s=s[:a]+'''        if let Some(v)=self.state.cached_derives.borrow_mut().get(i,row.owner.is_some()){return Ok(v);}
+'''+s[b:]
+a=s.index('        if row.owner.is_none()',a)
+b=s.index('        Ok(val)',a)
+s=s[:a]+'''        self.state.cached_derives.borrow_mut().publish(i,row.owner.is_some(),&val);
+'''+s[b:]
+session.write_text(s+'\n'+(here/'memo.rs').read_text())
+
+loan('text_loan')
+s=layout_rs.read_text()
+s=s.replace('use exact_kernel_style::mono_text::{AxisOffer, FromStyleRows as _, Monospace, Paragraph, TextRun};','')
+a=s.index('            let mut resolved = node.style.clone();',s.index('fn make_leaf('))
+b=s.index('        }',s.index('Rc::new(TextLeaf',a))
+s=s[:a]+'''            Rc::new(TextLeaf { input: crate::text_loan::pack(&text,node.style,em,false) })
+'''+s[b:]
+a=s.index('                let mut resolved = node.style.clone();',s.index('fn make_leaf('))
+b=s.index('            } else {',s.index('Rc::new(TextLeaf',a))
+layout_rs.write_text(s[:a]+'''                let textarea=node.props.str(PropId::SemanticTag)==Some("textarea");
+                Rc::new(TextLeaf { input: crate::text_loan::pack(&text,node.style,em,textarea) })
+'''+s[b:])

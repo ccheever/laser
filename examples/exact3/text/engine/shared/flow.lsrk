@@ -1,0 +1,40 @@
+// The slot is a positioned projection of the frozen compact TeCell.
+// The producer keeps its arena. A reader borrows just one copied row.
+pub record TeFlowSlot:
+	index: u32
+	byte: u32
+	packed: u32
+
+pub fn te_slot(index, byte, packed: u32) -> TeFlowSlot:
+	return TeFlowSlot(index:, byte:, packed:)
+
+pub fn te_slot_scalar(row: TeFlowSlot) -> u32:
+	return row.packed&0x1fffff
+
+pub fn te_slot_place(row: TeFlowSlot) -> bool:
+	return (row.packed>>24)==8
+
+pub fn te_slot_outside(row: TeFlowSlot) -> bool:
+	let tag=row.packed>>24
+	return tag==4 or tag==5 or tag==8
+
+// Appends are ordered by byte start. No partial publication on failure.
+pub fn te_slots_append(edit rows: Arena[TeFlowSlot], byte, packed: u32) -> bool:
+	let cp=packed&0x1fffff
+	if (packed>>24)>8 or (packed&0xe00000)!=0: return false
+	if cp>0x10ffff or (cp>=0xd800 and cp<=0xdfff): return false
+	let index=rows.len
+	if index==0:
+		if byte!=0: return false
+	else:
+		if byte<=rows.at(index-1).byte: return false
+	return rows.push(te_slot(index:, byte:, packed:))
+
+pub fn te_slots_at(rows: Arena[TeFlowSlot], index: u32) -> TeFlowSlot:
+	requires index<rows.len
+	return rows.at(index)
+
+pub fn te_slot_tag(edit row: TeFlowSlot, tag: u32) -> bool:
+	requires tag<=8
+	row.packed=te_slot_scalar(row)|(tag<<24)
+	return true

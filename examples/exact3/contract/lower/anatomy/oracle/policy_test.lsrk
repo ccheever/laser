@@ -1,0 +1,12 @@
+fn cl_anatomy_test_policy(tag: Slice[u8],mask,own: u32,data,ids,app,flags,want: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var attrs: FixedArray[u32,64]=fixed_new()
+  var kept: FixedArray[u8,16]=fixed_new()
+  var errors: FixedArray[u32,36]=fixed_new()
+  let size=cl_anatomy_unpack(src: data,edit dst: attrs.as_mut_slice())
+  let n=cl_anatomy_review(tag:,groups: mask,own:,attrs: attrs.as_slice().take(size),ids:,appearance: app,native_rows: flags,edit kept: kept.as_mut_slice(),edit errors: errors.as_mut_slice().take_mut(want.len/4))
+  if n!=want.len/8: return false
+  for i in 0..<want.len/4:
+    if errors[i]!=want.read_u32_le(4*i): return false
+  if n==0: return true
+  return cl_anatomy_review(tag:,groups: mask,own:,attrs: attrs.as_slice().take(size),ids:,appearance: app,native_rows: flags,edit kept: kept.as_mut_slice(),edit errors: errors.as_mut_slice().take_mut(want.len/4-1))==CL_NONE

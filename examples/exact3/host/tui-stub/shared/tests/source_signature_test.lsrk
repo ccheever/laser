@@ -1,0 +1,28 @@
+from "types.lsrk" import TuiSignature
+
+from "source_signature.lsrk" import TuiSourceSignatureRow, tui_source_signature_create, tui_source_signature_find, tui_source_signature_edit
+
+pub fn test_tui_source_signature_rows() -> bool:
+	facets fuel
+	var rows: Arena[TuiSourceSignatureRow]=arena_new(0)
+	var full: Arena[TuiSourceSignatureRow]=arena_new(1)
+	var item=TuiSourceSignatureRow(owner: 1, token: 1, data: TuiSignature(first_param: 1, param_count: 2, ret_ty: 3))
+	if tui_source_signature_find(rows:,owner: 1,token: 1)!=0xffffffff: return false
+	if tui_source_signature_create(edit rows: full,item:)!=0xffffffff: return false
+	if tui_source_signature_create(edit rows:,item:)!=0: return false
+	if tui_source_signature_find(rows:,owner: 1,token: 1)!=0: return false
+	if tui_source_signature_find(rows:,owner: 0,token: 1)!=0xffffffff: return false
+	if tui_source_signature_find(rows:,owner: 1,token: 0)!=0xffffffff: return false
+	item.data.first_param=2
+	item.owner=2
+	if tui_source_signature_edit(edit rows:,slot: 0,item:): return false
+	item.owner=1
+	item.token=2
+	if tui_source_signature_edit(edit rows:,slot: 0,item:): return false
+	if rows.at(0).data.first_param!=1: return false
+	if tui_source_signature_create(edit rows:,item:)!=1: return false
+	item.token=1
+	if not tui_source_signature_edit(edit rows:,slot: 0,item:): return false
+	if rows.at(0).data.first_param!=2: return false
+	if tui_source_signature_create(edit rows:,item:)!=2: return false
+	return tui_source_signature_find(rows:,owner: 1,token: 1)==2 and tui_source_signature_find(rows:,owner: 1,token: 2)==1

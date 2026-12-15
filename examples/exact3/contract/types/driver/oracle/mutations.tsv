@@ -1,0 +1,28 @@
+write-newest	p.len-5*(i+1)	5*(i+1)
+write-line	p[1]==p[j] and p[2]	p[1]!=p[j] and p[2]
+write-column	p[2]==p[j+1] and p[3]	p[2]!=p[j+1] and p[3]
+write-end	p[3]==p[j+2] and p[4]	p[3]!=p[j+2] and p[4]
+write-source	p[4]==p[j+3]	p[4]!=p[j+3]
+write-slot	k: p[j+4]	k: p[j+2]
+action-name	p[1]==11	p[1]==12
+generated-pound	a[i]==35	a[i]==36
+generated-at	a[i]==64	a[i]==65
+walk-first	let frame=count-i	let frame=i+1
+walk-hit	p[0]==1 and p[j+1]!=0	p[0]==1 and p[j+1]==0
+walk-item	kind>=7 and kind<=9	kind>7 and kind<=9
+walk-bound	kind>=7 and kind<=9	kind>=7 and kind<9
+walk-index	index=depth	index=depth+1
+walk-row	x: p[j+1]-1	x: p[j+1]
+walk-region	if p[j]!=0: depth+=1	if p[j]==0: depth+=1
+walk-missing	if p[0]==1: return 0	if p[0]==0: return 0
+push-names	if op==0: return 0x100000000	if op==0: return 0x200000000
+push-region	if op==1: return 0x200000000	if op==1: return 0x100000000
+push-item	let first=ct_ca_selector(n: 0,k: 7	let first=ct_ca_selector(n: 0,k: 8
+push-index	n: first,k: 8	n: first,k: 7
+pop-last	code: p[1]-1	code: p[1]
+start-body	if op==4: return 0x100000000	if op==4: return 0
+end-body	if op==5: return 0	if op==5: return 0x100000000
+read-body	if op==6: return ct_ag_result(code: p[1]	if op==6: return ct_ag_result(code: 0
+push-at	code: p[2]+1	code: p[2]
+component-bytes	if op==8: return ct_ag_result(code: a.len	if op==8: return ct_ag_result(code: 0
+write-length	for i in 1..<6: n=ct_ca_selector	for i in 1..<5: n=ct_ca_selector

@@ -1,0 +1,48 @@
+pub record TeBidiStatus:
+	level: u32
+	direction: u32
+	isolate: u32
+
+pub record TeIsolateLink:
+	cell: u32
+	outer: u32
+	mate: u32
+
+pub fn te_status_push(edit rows: Arena[TeBidiStatus], level, direction: u32, isolate: bool) -> bool:
+	requires direction<=2
+	if level>125: return false
+	if rows.len==0:
+		if level>1 or direction!=0 or isolate: return false
+	else if rows.at(rows.len-1).level>=level: return false
+	return rows.push(TeBidiStatus(level:, direction:, isolate: as_u32(isolate)))
+
+pub fn te_status_pop(edit rows: Arena[TeBidiStatus], pdi: bool) -> bool:
+	facets no_gc, fuel
+	if rows.len<=1: return false
+	if not pdi:
+		if rows.at(rows.len-1).isolate!=0: return false
+		rows.pop()
+		return true
+	var i=rows.len
+	while i>1:
+		i-=1
+		if rows.at(i).isolate!=0:
+			while rows.len>i:
+				rows.pop()
+			return true
+	return false
+
+pub fn te_isolate_enter(edit links: Arena[TeIsolateLink], cell, outer: u32) -> bool:
+	if cell==0xffffffff: return false
+	if outer!=0xffffffff:
+		if outer>=links.len: return false
+		if links.at(outer).mate!=0xffffffff or links.at(outer).cell>=cell: return false
+	return links.push(TeIsolateLink(cell:, outer:, mate: 0xffffffff))
+
+pub fn te_isolate_close(edit links: Arena[TeIsolateLink], head, cell: u32) -> bool:
+	if head>=links.len or cell==0xffffffff: return false
+	var link=links.at(head)
+	if link.mate!=0xffffffff or cell<=link.cell: return false
+	link.mate=cell
+	links[head]=link
+	return true

@@ -20,6 +20,12 @@ for dependency in (java/"javac", java/"javap", aapt, jar):
         sys.exit("missing " + str(dependency))
 home = work / "sdk-home"
 home.mkdir(parents=True, exist_ok=True)
+# The tool finds rustup's cargo through RUSTUP_HOME or HOME/.rustup, and
+# cargo finds its offline registry through CARGO_HOME or HOME/.cargo. Keep
+# both on the real installation while HOME points at the scratch directory.
+for var, default in (("RUSTUP_HOME", ".rustup"), ("CARGO_HOME", ".cargo")):
+    if var not in env and (Path.home()/default).is_dir():
+        env[var] = str(Path.home()/default)
 env.update(HOME=str(home), TMPDIR=str(home), ANDROID_USER_HOME=str(home),
            JAVA_TOOL_OPTIONS=f"-Duser.home={home} -Djava.io.tmpdir={home}",
            PATH=str(java)+os.pathsep+env["PATH"], EXACT_AAPT2=str(aapt),
@@ -80,8 +86,11 @@ with open("oracle/rung3-unreached.tsv") as rows:
 reached = [b for b in unreached if b in report["adapter"]["k_entries_called"]]
 refused = []
 for binding in reached:
-    code, _, passed, out = run_all("adapter", dict(AT_SKIP=binding))
-    if "skipped "+binding+"\n" in out and passed != report["adapter"]["selected"]:
+    skipped = work / "sdk-skipped.txt"
+    skipped.unlink(missing_ok=True)
+    code, _, passed, out = run_all("adapter", dict(AT_SKIP=binding, AT_SKIPPED=str(skipped)))
+    marked = skipped.exists() and binding in skipped.read_text().split()
+    if marked and passed != report["adapter"]["selected"]:
         refused.append(binding)
     else:
         print("SDK test does not depend on", binding, flush=True)

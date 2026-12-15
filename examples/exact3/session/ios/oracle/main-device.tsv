@@ -1,0 +1,7 @@
+file	line	class	was	became	result	seconds	source
+main.lsrk	13	1	ok	false	refused	50	if ok: return 0
+main.lsrk	38	1	code==19	true	refused	49	if code==19: return host_copy(s: b"EOF while parsing a value", edit dst:)
+main.lsrk	43	1	code==24	false	refused	101	if code==24: return host_copy(s: b"expected value", edit dst:)
+main.lsrk	49	1	==	!=	refused	55	if code==30: return host_copy(s: b"key must be a string", edit dst:)
+main.lsrk	52	1	code==33	false	refused	81	if code==33: return host_copy(s: b"trailing characters", edit dst:)
+main.lsrk	67	1	==	!=	refused	65	if s[i]==10:

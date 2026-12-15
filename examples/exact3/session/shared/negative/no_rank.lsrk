@@ -1,0 +1,4 @@
+from "source_files.lsrk" import SesSourceFile, ses_files_tree
+pub fn test_no_rank() -> bool:
+	var files: Arena[SesSourceFile]=arena_new(0)
+	return ses_files_tree(edit files:,rank: 0)==0

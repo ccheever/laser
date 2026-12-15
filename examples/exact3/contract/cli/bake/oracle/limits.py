@@ -18,6 +18,7 @@ assert source.count(guard) == 1
 with tempfile.TemporaryDirectory(dir=parent) as tmp:
     env["TMPDIR"] = tmp
     os.chdir(tmp)
+    shutil.copyfile(root/"view_index.lsrk",Path.cwd()/"view_index.lsrk")
     shutil.copyfile(root/"vendor/base/text.lsrk", "text.lsrk")
     results = {}
     for mode, code in [("control", source), ("fault", source.replace(guard, "if false: return -3"))]:

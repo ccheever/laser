@@ -19,17 +19,17 @@ def trial():
         check.run(["node",str(Path("oracle/wasm.js").resolve()),str(tests.count("pub fn test_"))])
 
 
-def survey(work, tests):
+def survey(work, tests, paths):
     results={}
     with tempfile.TemporaryDirectory(dir=work) as tmp:
         clone=Path(tmp)/"devices"
         shutil.copytree(".",clone)
         shutil.copyfile("../types.lsrk",clone/"types.lsrk")
         (clone/"assertions.txt").write_text(tests)
-        for path in Path("order").read_text().splitlines():
+        for path in paths:
             log=work/(path+".tsv")
             command='if [ -n "${LANE_ROOT:-}" ]; then . "$LANE_ROOT/lane-env.sh"; fi; python3 -B oracle/survey.py'
-            p=subprocess.run(["kmutate",path,"--run",command,"--root",".","--max","4","--jobs","1",
+            p=subprocess.run(["kmutate",path,"--run",command,"--root",".","--max","4","--timeout","30","--jobs","1",
                               "--seed","1","--out",str(log)],cwd=clone)
             if p.returncode>1: raise RuntimeError(path)
             rows=list(csv.DictReader(log.read_text().splitlines(),delimiter="\t",quoting=csv.QUOTE_NONE))

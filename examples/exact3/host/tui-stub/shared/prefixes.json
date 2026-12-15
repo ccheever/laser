@@ -1,0 +1,323 @@
+{
+  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "arms": [
+    "native-o3",
+    "native-asan-ubsan",
+    "pilot"
+  ],
+  "checks": {
+    "OwnedText": {
+      "inputs": "0f4e35e5316f570d4fdf3ef4b3af2cae81b84e3e1b9a2dbb74c06c9813ad1323",
+      "per_arm": 2,
+      "wasm": 2
+    },
+    "ArtifactBytes": {
+      "inputs": "3a16480f65b272d00fa58e06f904ff874bc62ca3d1f392effbd7b1094c77e16b",
+      "per_arm": 3,
+      "wasm": 3
+    },
+    "ReloadDiagnostic": {
+      "inputs": "654c31e32105f8c2b9d134a305300d3a002171635928ef11311dadcd733c0d5f",
+      "per_arm": 4,
+      "wasm": 4
+    },
+    "RootFrame": {
+      "inputs": "8aa13e79bc73866bd14b23c2ed461f016d29f0c75129115557e5df60b26657b1",
+      "per_arm": 5,
+      "wasm": 5
+    },
+    "KernelMetricsRegistry": {
+      "inputs": "d8a3854f5ebf324000c089b169aac4f91ce6fb2f5745f30beef45984bc6e17d7",
+      "per_arm": 6,
+      "wasm": 6
+    },
+    "WakeCallback": {
+      "inputs": "0b79157f6249675dec2aad5cd3b4fce42e6a9e2a3f54e46e716bea67e971223c",
+      "per_arm": 8,
+      "wasm": 8
+    },
+    "ReloadResult": {
+      "inputs": "9bd913eb77fb28a2248c509153e39a8d939fb1e30185755b21c94d556d71e6e6",
+      "per_arm": 9,
+      "wasm": 9
+    },
+    "ReloadStatus": {
+      "inputs": "b23e92851a17b309008210153f29a7b76baf2ffe824f1c0159877edc96e1aa8e",
+      "per_arm": 10,
+      "wasm": 10
+    },
+    "WorkerReloadEvent": {
+      "inputs": "5b931be65d8fa3b83420ccec1a622915416a664fd881a74fbf7edcb174b86695",
+      "per_arm": 11,
+      "wasm": 11
+    },
+    "PropertyRequest": {
+      "inputs": "1f1b46ef0d6d9374a12b6a87f2575be38041b49844be436c515c5a556f4fc187",
+      "per_arm": 13,
+      "wasm": 13
+    },
+    "CapturedLogs": {
+      "inputs": "f47737a731bb0790d0af5a2ae65f764f3037a8c827a01f1d36f546dbf6c2b8fa",
+      "per_arm": 14,
+      "wasm": 14
+    },
+    "ReloadSocket": {
+      "inputs": "7f651aed6d2ca6555411ec96b22bd186f14a6160e6f6bb504f738c1f35449edc",
+      "per_arm": 15,
+      "wasm": 15
+    },
+    "KernelMetricsEntry": {
+      "inputs": "333260d03e4bf093e25dc2e09956d222d3413b3a7f0835a7f6ec083845e73583",
+      "per_arm": 16,
+      "wasm": 16
+    },
+    "ControlMsg": {
+      "inputs": "073c6a85b41ce384466aa9623f7456a4318017e75630c8d3cce1dc937d14952c",
+      "per_arm": 17,
+      "wasm": 17
+    },
+    "HotReloadCtx": {
+      "inputs": "3cdeda16359c9e9f4f65751f95d87025d77abbc7ecf781f9febbd48d5b5b1286",
+      "per_arm": 18,
+      "wasm": 18
+    },
+    "ReloadHook": {
+      "inputs": "079aa8a1451a94b27b79a1e19eebbebe3c3d749cd649d2fddf7db35542bfbd64",
+      "per_arm": 20,
+      "wasm": 20
+    },
+    "TimerHooks": {
+      "inputs": "d74ceabad0aa9d780ae1a024edf638c7e4f582077e781b45893dc2b20c0b8f0d",
+      "per_arm": 22,
+      "wasm": 22
+    },
+    "GenerationRing": {
+      "inputs": "82c2194a69eef192afe46dbf03a65f38013d407acc504ee91de7edd857bf168b",
+      "per_arm": 23,
+      "wasm": 23
+    },
+    "HttpReply": {
+      "inputs": "1a0895dd46195e54a3fec5518d725d98f6bb2659b30b020ee805b10bd3e0c5eb",
+      "per_arm": 24,
+      "wasm": 24
+    },
+    "LatestBinarySlot": {
+      "inputs": "31402241744665038961b2f9247a0a75d9ab9feb7804a666c0e09c54d0070898",
+      "per_arm": 25,
+      "wasm": 25
+    },
+    "LazyTokioRuntime": {
+      "inputs": "bba4649dd72cc5feffc22a13fb1f351c4dfd7d05bf45f9199e77a853660b5c35",
+      "per_arm": 26,
+      "wasm": 26
+    },
+    "ListenerCommands": {
+      "inputs": "9f98e30577993db7c00b06e42912b823b6121e1dea7bc7fbfb2780a604a65577",
+      "per_arm": 27,
+      "wasm": 27
+    },
+    "ServeEvent": {
+      "inputs": "a064e4d383189865834fc8c5a2d0e218736ca459e17ed836e54beac5f57eb413",
+      "per_arm": 28,
+      "wasm": 28
+    },
+    "UpgradeConfig": {
+      "inputs": "78baec0c74f6b9512070ed2dd34a05485c4c54f52480ba2efa560b04be6cfdad",
+      "per_arm": 29,
+      "wasm": 29
+    },
+    "WsOutbound": {
+      "inputs": "52b8880341b22b63afa59e84cbcc0bab2f53c28b87594628f6bf782148d6de2c",
+      "per_arm": 30,
+      "wasm": 30
+    },
+    "SurfaceJsContext": {
+      "inputs": "cdd8eb924948548cb161866fa0c3096825fca854142bb6c4946da486a1da6005",
+      "per_arm": 31,
+      "wasm": 31
+    },
+    "SurfaceListener": {
+      "inputs": "83806a7d20ae3e0a6d25e36555ad581aa968181042a5c244a4b067fe1294cba3",
+      "per_arm": 33,
+      "wasm": 33
+    },
+    "VmRasterKernelOverride": {
+      "inputs": "d712d61fa0e02c35838376bc89aff060e43133025bdff3ae591a842f55c225fc",
+      "per_arm": 34,
+      "wasm": 34
+    },
+    "DevSupervisorOpts": {
+      "inputs": "3a5dffabd84339d720957091bd77986dd577d231951f1562cfb08a050742b9c5",
+      "per_arm": 35,
+      "wasm": 35
+    },
+    "ExportNames": {
+      "inputs": "e04d0f79ce5bc4258f250a3d3c324bf015664d86f7e0a94ff21943ca9b9a9f7c",
+      "per_arm": 36,
+      "wasm": 36
+    },
+    "WorkerConfig": {
+      "inputs": "65ca684d036b7fee6337a641f89de55a8941da314bebc472431d059e5588c184",
+      "per_arm": 37,
+      "wasm": 37
+    },
+    "SourceSignature": {
+      "inputs": "c7d8e3cb10eb8d41358aa1398004001fd1eaf459085b29026d242b960c0abf63",
+      "per_arm": 38,
+      "wasm": 38
+    },
+    "AotBootSpec": {
+      "inputs": "3caf138844ed0b58a7fec7a8329266d5987293beb0e8989de710d4f0aa1df6cc",
+      "per_arm": 39,
+      "wasm": 39
+    },
+    "CoalescerState": {
+      "inputs": "6ec73629915747c25158295bcf03025c43ee224c17e3a3b00e942da5718a0a7e",
+      "per_arm": 40,
+      "wasm": 40
+    },
+    "PromiseContext": {
+      "inputs": "af8594ac34decfd7a20bff8c5d1832f07e3296a95703d5b45d7155de8c2bc882",
+      "per_arm": 41,
+      "wasm": 41
+    },
+    "PromiseHook": {
+      "inputs": "dcce9adcab006db0acf6b45db6eb9a05a65157f28c2e8003fb4c2e4def667593",
+      "per_arm": 43,
+      "wasm": 43
+    },
+    "SettledReply": {
+      "inputs": "6892766dba67e6750be0b6cf9cea4cc9c06e09b59cf3460d4a1f7e1adf1a2cad",
+      "per_arm": 44,
+      "wasm": 44
+    },
+    "SourceSets": {
+      "inputs": "ffa36c49efc4aba16065ba874a4e5a3e2ca1e5d8341e5195534e151cf5336254",
+      "per_arm": 45,
+      "wasm": 45
+    },
+    "StagingInvalidations": {
+      "inputs": "545487687c6fe0485d9ae2ab6c4f1009a22240e6ba0f656de0f934dc9ace809c",
+      "per_arm": 46,
+      "wasm": 46
+    },
+    "WorkerCmd": {
+      "inputs": "a4dd8e4db7450d754c251567f10f67a132f6d1382c176e702bcba69edb1f0296",
+      "per_arm": 47,
+      "wasm": 47
+    },
+    "ActiveServer": {
+      "inputs": "3b2482115d9a1608fc8ebf126178195bdce9e08b28c03554bfb4102675f6d72b",
+      "per_arm": 48,
+      "wasm": 48
+    },
+    "ActiveSocket": {
+      "inputs": "ad5fbae7d30090b71eda9bb0fe7aab2b80e65d79fac2a5a50a65769d284fd647",
+      "per_arm": 49,
+      "wasm": 49
+    },
+    "PendingRequest": {
+      "inputs": "1e70cc89662ed5ced878e274eada941f7f4e46b73093cd4518e2cee0f117b019",
+      "per_arm": 50,
+      "wasm": 50
+    },
+    "ServeHandler": {
+      "inputs": "70fca71a4e3073ba6d9673229064c886bba4fc9a4b685e501dd4ee81650940fd",
+      "per_arm": 52,
+      "wasm": 52
+    },
+    "ServeJsContext": {
+      "inputs": "1422aa71dba63752a20e4c71960a4548bd8bc1b0f980857539bca81f276b4ff8",
+      "per_arm": 53,
+      "wasm": 53
+    },
+    "DriverState": {
+      "inputs": "bd75613b3b74538a9fd7c86a2f38d7b6b3fdef76040b9eb6b38c3f8f686aa096",
+      "per_arm": 54,
+      "wasm": 54
+    },
+    "KernelHistory": {
+      "inputs": "78827e149419e3ccff55cf543ee0b9856e1564b2a432791a67e5378fa15b9e60",
+      "per_arm": 55,
+      "wasm": 55
+    },
+    "KernelStageOutcome": {
+      "inputs": "c476f0da356342fac2ba7209060b52667c69c1d960da85d4c31e6213148a15c2",
+      "per_arm": 56,
+      "wasm": 56
+    },
+    "PendingSwap": {
+      "inputs": "7fe89ec65f0793f06b5fa944ab1bdcee8a32590a399420ed3d734fd02664d089",
+      "per_arm": 57,
+      "wasm": 57
+    },
+    "UndoTarget": {
+      "inputs": "34262806060a7c0ebbbd4aa099e18ea1909e0d5a6d31090fb8fb06542bb70ba7",
+      "per_arm": 58,
+      "wasm": 58
+    },
+    "CompiledTs": {
+      "inputs": "f31a2b1addbd69d92e3271b5b85404e3abfd325d09403f8e5c586a9fd8125480",
+      "per_arm": 59,
+      "wasm": 59
+    },
+    "DigestCache": {
+      "inputs": "221464a3786ee6150412f8bfe61e2eac306e53a69ed7b0fccb97d22b997c60b7",
+      "per_arm": 60,
+      "wasm": 60
+    },
+    "KernelActorCmd": {
+      "inputs": "302ddd189d5f15b88c5127f96fe3a09d6e74f1e8cbdefec03638519f2b9c7e18",
+      "per_arm": 61,
+      "wasm": 61
+    },
+    "KernelVmState": {
+      "inputs": "069a9a2f1fd4bff207996c183b056732997726ae6ba36baafee93e06b68baee1",
+      "per_arm": 62,
+      "wasm": 62
+    },
+    "BudgetGuard": {
+      "inputs": "e4a517003396d28375ff2adf78a4853e963fb66c960521844eb2b8c39b7ef22c",
+      "per_arm": 63,
+      "wasm": 63
+    },
+    "SurfaceBytes": {
+      "inputs": "3880c4790bd0b57e3525e9e28bcb8cb4aa24d6596e48b1d5bc2663a48c90c51f",
+      "per_arm": 64,
+      "wasm": 64
+    },
+    "BuildOpts": {
+      "inputs": "a0d7c185a1853d88d9cc3d01ed74a0c3a44ef6c490a9a2ae7639c3673c4ee0f5",
+      "per_arm": 65,
+      "wasm": 65
+    },
+    "ReloadSocketBuffers": {
+      "inputs": "01ca04e3aac29950ff97ec7195ec4c7fd56e76cb031d5237e2727ff5245e1226",
+      "per_arm": 66,
+      "wasm": 66
+    },
+    "WireDiag": {
+      "inputs": "22fe015b7d33bf86d1acc8f764e2df829e46d2ef0ebd3e0ba589dcc09869d082",
+      "per_arm": 67,
+      "wasm": 67
+    },
+    "WireHeader": {
+      "inputs": "54f463f81b390e8b13db96e1192f0a09dd0dfa024bf3a6b1dfea570041e4dde8",
+      "per_arm": 68,
+      "wasm": 68
+    },
+    "DevReloadOpts": {
+      "inputs": "1b0cd6850a01078cf4bbc63a9f28984c7f07865654c6449d750bf501beccaf3d",
+      "per_arm": 69,
+      "wasm": 69
+    },
+    "ValueTraversal": {
+      "inputs": "d12ab28f803c4f23ff50313c2d50418f3acf4a74a55a5eeb24456b9a3c53e523",
+      "per_arm": 70,
+      "wasm": 70
+    }
+  }
+}

@@ -1,0 +1,92 @@
+file	line	class	was	became	result	seconds	source
+shared/frame_api.lsrk	4	1	>=	>	refused	1	requires st.len>=3
+shared/frame_api.lsrk	4	3	3	4	refused	1	requires st.len>=3
+shared/frame_api.lsrk	4	3	3	2	SURVIVED	1	requires st.len>=3
+shared/frame_api.lsrk	5	3	1	2	refused	1	return AhFrameStore(used:st[0],limit:st[1],pending:st[2])
+shared/frame_api.lsrk	5	3	1	0	refused	1	return AhFrameStore(used:st[0],limit:st[1],pending:st[2])
+shared/frame_api.lsrk	5	3	2	3	refused	1	return AhFrameStore(used:st[0],limit:st[1],pending:st[2])
+shared/frame_api.lsrk	5	3	0	1	refused	1	return AhFrameStore(used:st[0],limit:st[1],pending:st[2])
+shared/frame_api.lsrk	5	3	2	1	refused	1	return AhFrameStore(used:st[0],limit:st[1],pending:st[2])
+shared/frame_api.lsrk	8	1	>=	>	refused	1	requires st.len>=3
+shared/frame_api.lsrk	8	3	3	2	SURVIVED	1	requires st.len>=3
+shared/frame_api.lsrk	8	3	3	4	refused	1	requires st.len>=3
+shared/frame_api.lsrk	9	3	0	1	refused	1	st[0]=s.used
+shared/frame_api.lsrk	10	3	1	2	refused	1	st[1]=s.limit
+shared/frame_api.lsrk	10	3	1	0	refused	1	st[1]=s.limit
+shared/frame_api.lsrk	11	3	2	1	refused	1	st[2]=s.pending
+shared/frame_api.lsrk	11	3	2	3	refused	0	st[2]=s.pending
+shared/frame_api.lsrk	15	1	false	true	refused	1	if st.len<3: return false
+shared/frame_api.lsrk	15	1	<	<=	refused	1	if st.len<3: return false
+shared/frame_api.lsrk	15	1	st.len<3	true	refused	1	if st.len<3: return false
+shared/frame_api.lsrk	15	1	st.len<3	false	refused	1	if st.len<3: return false
+shared/frame_api.lsrk	15	3	3	2	refused	1	if st.len<3: return false
+shared/frame_api.lsrk	15	3	3	4	refused	1	if st.len<3: return false
+shared/frame_api.lsrk	17	1	true	false	refused	1	return true
+shared/frame_api.lsrk	21	1	st.len<3 or st[0]>space	false	refused	1	if st.len<3 or st[0]>space: return 0xffffffffffffffff
+shared/frame_api.lsrk	21	1	st.len<3 or st[0]>space	true	refused	1	if st.len<3 or st[0]>space: return 0xffffffffffffffff
+shared/frame_api.lsrk	21	1	or	and	refused	1	if st.len<3 or st[0]>space: return 0xffffffffffffffff
+shared/frame_api.lsrk	21	1	<	<=	refused	1	if st.len<3 or st[0]>space: return 0xffffffffffffffff
+shared/frame_api.lsrk	21	1	>	>=	refused	1	if st.len<3 or st[0]>space: return 0xffffffffffffffff
+shared/frame_api.lsrk	21	3	0xffffffffffffffff	0xfffffffffffffffe	refused	1	if st.len<3 or st[0]>space: return 0xffffffffffffffff
+shared/frame_api.lsrk	21	3	3	2	refused	1	if st.len<3 or st[0]>space: return 0xffffffffffffffff
+shared/frame_api.lsrk	21	3	0xffffffffffffffff	0x10000000000000000	refused	0	if st.len<3 or st[0]>space: return 0xffffffffffffffff
+shared/frame_api.lsrk	21	3	3	4	refused	1	if st.len<3 or st[0]>space: return 0xffffffffffffffff
+shared/frame_api.lsrk	21	3	0	1	refused	1	if st.len<3 or st[0]>space: return 0xffffffffffffffff
+shared/frame_api.lsrk	29	1	>	>=	refused	1	if st.len<3 or st[0]>st[1]: return false
+shared/frame_api.lsrk	29	1	<	<=	refused	1	if st.len<3 or st[0]>st[1]: return false
+shared/frame_api.lsrk	29	1	false	true	refused	2	if st.len<3 or st[0]>st[1]: return false
+shared/frame_api.lsrk	29	1	st.len<3 or st[0]>st[1]	false	refused	1	if st.len<3 or st[0]>st[1]: return false
+shared/frame_api.lsrk	29	1	st.len<3 or st[0]>st[1]	true	refused	1	if st.len<3 or st[0]>st[1]: return false
+shared/frame_api.lsrk	29	1	or	and	refused	1	if st.len<3 or st[0]>st[1]: return false
+shared/frame_api.lsrk	29	3	1	0	refused	1	if st.len<3 or st[0]>st[1]: return false
+shared/frame_api.lsrk	29	3	3	2	refused	1	if st.len<3 or st[0]>st[1]: return false
+shared/frame_api.lsrk	29	3	0	1	refused	1	if st.len<3 or st[0]>st[1]: return false
+shared/frame_api.lsrk	29	3	1	2	refused	1	if st.len<3 or st[0]>st[1]: return false
+shared/frame_api.lsrk	29	3	3	4	refused	1	if st.len<3 or st[0]>st[1]: return false
+shared/frame_api.lsrk	31	1	not	(removed)	refused	1	if not ah_frame_complete(edit s:,count:,ok:): return false
+shared/frame_api.lsrk	31	1	false	true	refused	1	if not ah_frame_complete(edit s:,count:,ok:): return false
+shared/frame_api.lsrk	31	1	not ah_frame_complete(edit s:,count:,ok:)	false	refused	1	if not ah_frame_complete(edit s:,count:,ok:): return false
+shared/frame_api.lsrk	31	1	not ah_frame_complete(edit s:,count:,ok:)	true	refused	1	if not ah_frame_complete(edit s:,count:,ok:): return false
+shared/frame_api.lsrk	33	1	true	false	refused	1	return true
+shared/frame_api.lsrk	38	1	>	>=	refused	1	if st.len<3 or st[0]>st[1] or st[1]>dst.len: return false
+shared/frame_api.lsrk	38	1	st.len<3 or st[0]>st[1] or st[1]>dst.len	false	refused	1	if st.len<3 or st[0]>st[1] or st[1]>dst.len: return false
+shared/frame_api.lsrk	38	1	or	and	refused	1	if st.len<3 or st[0]>st[1] or st[1]>dst.len: return false
+shared/frame_api.lsrk	38	1	st.len<3 or st[0]>st[1] or st[1]>dst.len	true	refused	1	if st.len<3 or st[0]>st[1] or st[1]>dst.len: return false
+shared/frame_api.lsrk	38	1	>	>=	refused	1	if st.len<3 or st[0]>st[1] or st[1]>dst.len: return false
+shared/frame_api.lsrk	38	1	<	<=	refused	1	if st.len<3 or st[0]>st[1] or st[1]>dst.len: return false
+shared/frame_api.lsrk	38	1	false	true	refused	1	if st.len<3 or st[0]>st[1] or st[1]>dst.len: return false
+shared/frame_api.lsrk	38	1	or	and	refused	1	if st.len<3 or st[0]>st[1] or st[1]>dst.len: return false
+shared/frame_api.lsrk	38	3	1	2	refused	1	if st.len<3 or st[0]>st[1] or st[1]>dst.len: return false
+shared/frame_api.lsrk	38	3	0	1	refused	1	if st.len<3 or st[0]>st[1] or st[1]>dst.len: return false
+shared/frame_api.lsrk	38	3	1	0	refused	1	if st.len<3 or st[0]>st[1] or st[1]>dst.len: return false
+shared/frame_api.lsrk	38	3	1	0	refused	1	if st.len<3 or st[0]>st[1] or st[1]>dst.len: return false
+shared/frame_api.lsrk	38	3	3	2	refused	1	if st.len<3 or st[0]>st[1] or st[1]>dst.len: return false
+shared/frame_api.lsrk	38	3	3	4	refused	1	if st.len<3 or st[0]>st[1] or st[1]>dst.len: return false
+shared/frame_api.lsrk	38	3	1	2	refused	1	if st.len<3 or st[0]>st[1] or st[1]>dst.len: return false
+shared/frame_api.lsrk	40	1	not	(removed)	refused	1	if not ah_frame_copy(edit s:,edit dst:,src:): return false
+shared/frame_api.lsrk	40	1	not ah_frame_copy(edit s:,edit dst:,src:)	false	refused	0	if not ah_frame_copy(edit s:,edit dst:,src:): return false
+shared/frame_api.lsrk	40	1	false	true	refused	1	if not ah_frame_copy(edit s:,edit dst:,src:): return false
+shared/frame_api.lsrk	40	1	not ah_frame_copy(edit s:,edit dst:,src:)	true	refused	0	if not ah_frame_copy(edit s:,edit dst:,src:): return false
+shared/frame_api.lsrk	42	1	true	false	refused	1	return true
+shared/frame_api.lsrk	46	1	st.len<3 or st[0]>space or st[2]!=0	false	refused	1	if st.len<3 or st[0]>space or st[2]!=0: return 0xffffffffffffffff
+shared/frame_api.lsrk	46	1	>	>=	refused	1	if st.len<3 or st[0]>space or st[2]!=0: return 0xffffffffffffffff
+shared/frame_api.lsrk	46	1	st.len<3 or st[0]>space or st[2]!=0	true	refused	1	if st.len<3 or st[0]>space or st[2]!=0: return 0xffffffffffffffff
+shared/frame_api.lsrk	46	1	or	and	refused	1	if st.len<3 or st[0]>space or st[2]!=0: return 0xffffffffffffffff
+shared/frame_api.lsrk	46	1	or	and	refused	1	if st.len<3 or st[0]>space or st[2]!=0: return 0xffffffffffffffff
+shared/frame_api.lsrk	46	1	!=	==	refused	1	if st.len<3 or st[0]>space or st[2]!=0: return 0xffffffffffffffff
+shared/frame_api.lsrk	46	1	<	<=	refused	1	if st.len<3 or st[0]>space or st[2]!=0: return 0xffffffffffffffff
+shared/frame_api.lsrk	46	3	2	1	refused	1	if st.len<3 or st[0]>space or st[2]!=0: return 0xffffffffffffffff
+shared/frame_api.lsrk	46	3	3	4	refused	1	if st.len<3 or st[0]>space or st[2]!=0: return 0xffffffffffffffff
+shared/frame_api.lsrk	46	3	0xffffffffffffffff	0x10000000000000000	refused	0	if st.len<3 or st[0]>space or st[2]!=0: return 0xffffffffffffffff
+shared/frame_api.lsrk	46	3	3	2	refused	1	if st.len<3 or st[0]>space or st[2]!=0: return 0xffffffffffffffff
+shared/frame_api.lsrk	46	3	2	3	refused	1	if st.len<3 or st[0]>space or st[2]!=0: return 0xffffffffffffffff
+shared/frame_api.lsrk	46	3	0	1	refused	1	if st.len<3 or st[0]>space or st[2]!=0: return 0xffffffffffffffff
+shared/frame_api.lsrk	46	3	0xffffffffffffffff	0xfffffffffffffffe	refused	1	if st.len<3 or st[0]>space or st[2]!=0: return 0xffffffffffffffff
+shared/frame_api.lsrk	46	3	0	1	refused	1	if st.len<3 or st[0]>space or st[2]!=0: return 0xffffffffffffffff
+shared/frame_api.lsrk	48	1	not ah_frame_find(s:,start:,len:0)	true	refused	1	if not ah_frame_find(s:,start:,len:0): return 0xffffffffffffffff
+shared/frame_api.lsrk	48	1	not	(removed)	refused	1	if not ah_frame_find(s:,start:,len:0): return 0xffffffffffffffff
+shared/frame_api.lsrk	48	1	not ah_frame_find(s:,start:,len:0)	false	refused	1	if not ah_frame_find(s:,start:,len:0): return 0xffffffffffffffff
+shared/frame_api.lsrk	48	3	0xffffffffffffffff	0x10000000000000000	refused	0	if not ah_frame_find(s:,start:,len:0): return 0xffffffffffffffff
+shared/frame_api.lsrk	48	3	0	1	refused	1	if not ah_frame_find(s:,start:,len:0): return 0xffffffffffffffff
+shared/frame_api.lsrk	48	3	0xffffffffffffffff	0xfffffffffffffffe	refused	1	if not ah_frame_find(s:,start:,len:0): return 0xffffffffffffffff
+shared/frame_api.lsrk	49	2	-	+	refused	1	return as_u64(s.used-start)

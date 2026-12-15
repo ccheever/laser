@@ -3,7 +3,7 @@ from pathlib import Path
 
 
 def writer(text):
-    return text[:text.index("pub(crate) struct Staged")]+Path("oracle/adapter/writer.rs").read_text()
+    return text[:text.index("pub(crate) struct Staged")].replace("path::{Path, PathBuf}", "path::Path")+Path("oracle/adapter/writer.rs").read_text()
 
 
 def install(tree):

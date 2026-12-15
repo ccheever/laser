@@ -99,7 +99,7 @@
       "pilot"
     ],
     "failures": [],
-    "elapsed_ms": 1031.533
+    "elapsed_ms": 855.569
   },
   "wasm": 155,
   "bypasses": [

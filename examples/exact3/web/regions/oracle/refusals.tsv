@@ -23,3 +23,11 @@ graph.lsrk	145	pending_budget
 literal.lsrk	106	literal_branch
 literal.lsrk	158	press_event
 literal.lsrk	166	tint_binding
+name_guards.lsrk	45	merge_runs
+name_guards.lsrk	68	non_boolean
+name_guards.lsrk	116	unindexed_route
+scalar.lsrk	38	scalar_modes
+scalar.lsrk	68	scalar_modes
+scalar.lsrk	85	scalar_modes
+scalar.lsrk	86	scalar_modes
+scalar.lsrk	123	scalar_restricted_ops

@@ -1,0 +1,110 @@
+pub fn test_ce_routes_cache_lifetime() -> bool:
+	var held: FixedArray[u64,8]=fixed_new()
+	var moved: FixedArray[u64,2]=fixed_new()
+	var nodes: FixedArray[u64,3]=fixed_new()
+	moved[0]=10
+	moved[1]=20
+	nodes[0]=ce_routes_number(slot: 0, generation: 1)
+	nodes[1]=9
+	nodes[2]=8
+	held[0]=4
+	held[1]=6
+	if ce_routes_hold(moved: moved.as_slice(), nodes: nodes.as_slice(), edit held: held.as_mut_slice().take_mut(7)): return false
+	if not ce_routes_hold(moved: moved.as_slice(), nodes: nodes.as_slice(), edit held: held.as_mut_slice()): return false
+	if held[2]!=2 or held[3]!=10 or held[4]!=20 or held[5]!=8 or held[6]!=9 or held[7]!=4294967296: return false
+	if ce_routes_seat(held: held.as_slice(), start: 5, end: 7)!=17179869190: return false
+	let offset=ce_routes_read(held: held.as_slice(), moved: moved.as_slice())
+	if offset!=5: return false
+	if not ce_routes_contains(nodes: held.as_slice().tail(offset), key: 8): return false
+	if not ce_routes_contains(nodes: held.as_slice().tail(offset), key: 4294967296): return false
+	if ce_routes_contains(nodes: held.as_slice().tail(offset), key: 7): return false
+	if ce_routes_contains(nodes: held.as_slice().tail(offset), key: 4294967297): return false
+	moved[1]=21
+	if ce_routes_read(held: held.as_slice(), moved: moved.as_slice())!=0: return false
+	if ce_routes_read(held: held.as_slice(), moved: moved.as_slice().take(1))!=0: return false
+	for i in 0..<4:
+		if ce_routes_is_held(i)!=(i==3): return false
+		if ce_routes_forget(i)>2: return false
+		if i<3 and ce_routes_forget(i)!=i: return false
+	if ce_routes_forget(8)!=2 or ce_routes_clear()!=0: return false
+	return ce_routes_seat(held: held.as_slice().take(0), start: 5, end: 7)==21474836487
+
+pub fn test_ce_routes_change() -> bool:
+	var rows: FixedArray[u64,24]=fixed_new()
+	var dst: FixedArray[u64,9]=fixed_new()
+	var keys: FixedArray[u64,2]=fixed_new()
+	keys[0]=0
+	keys[1]=1
+	rows[0]=42
+	rows[1]=1
+	rows[2]=2
+	rows[3]=1
+	rows[8]=43
+	rows[12]=1
+	rows[13]=1
+	rows[16]=44
+	rows[22]=1
+	rows[23]=1
+	if ce_routes_moved(epoch: 7, changes: rows.as_slice(), keys: keys.as_slice(), parents: true, edit dst: dst.as_mut_slice())!=9: return false
+	if dst[0]!=42 or dst[1]!=3 or dst[2]!=2 or dst[3]!=43 or dst[4]!=0 or dst[5]!=0 or dst[6]!=44 or dst[7]!=4 or dst[8]!=0: return false
+	keys[1]=2
+	if ce_routes_moved(epoch: 7, changes: rows.as_slice(), keys: keys.as_slice(), parents: true, edit dst: dst.as_mut_slice())!=1 or dst[0]!=7: return false
+	keys[1]=0
+	if ce_routes_moved(epoch: 8, changes: rows.as_slice(), keys: keys.as_slice(), parents: true, edit dst: dst.as_mut_slice())!=1 or dst[0]!=8: return false
+	rows[9]=1
+	rows[10]=2
+	rows[22]=0
+	if ce_routes_moved(epoch: 9, changes: rows.as_slice(), keys: keys.as_slice().take(0), parents: true, edit dst: dst.as_mut_slice())!=1 or dst[0]!=9: return false
+	if ce_routes_moved(epoch: 9, changes: rows.as_slice(), keys: keys.as_slice(), parents: false, edit dst: dst.as_mut_slice())!=6: return false
+	rows[10]=1
+	if ce_routes_moved(epoch: 9, changes: rows.as_slice(), keys: keys.as_slice(), parents: false, edit dst: dst.as_mut_slice())!=3: return false
+	if ce_routes_moved(epoch: 9, changes: rows.as_slice(), keys: keys.as_slice(), parents: true, edit dst: dst.as_mut_slice().take_mut(8))!=4294967295: return false
+	if not ce_routes_key(raw: b"+18446744073709551615", outlet: true, edit key: keys.as_mut_slice()) or keys[0]!=0xffffffffffffffff: return false
+	if ce_routes_key(raw: b"18446744073709551616", outlet: true, edit key: keys.as_mut_slice()): return false
+	return not ce_routes_key(raw: b"0", outlet: false, edit key: keys.as_mut_slice())
+
+pub fn test_ce_routes_reader_requests() -> bool:
+	for i in 0..<32:
+		let a=(i&1)!=0
+		let b=(i&2)!=0
+		let c=(i&4)!=0
+		let d=(i&8)!=0
+		let e=(i&16)!=0
+		if ce_routes_navigates(native_bar: a, navigation: b, routes: c, router: d)!=((i&3)==3 or (i&12)==12): return false
+		if ce_routes_whole(native_dialogs: a, native_navigation: b, recovering: c, change: d, last: e)!=(i!=24): return false
+		var action: u32=2
+		if not a: action=0
+		else if b and not d: action=3
+		else if not c and not e: action=1
+		if ce_routes_judge(navigates: a, dirty: b, routed: c, known: d, moved: i&16)!=action: return false
+		if (ce_routes_published(mounted: a, session: b, node: 1, held: 2)==2)!=((i&3)==2): return false
+		if ce_routes_live_node(node: i&1, inert: b)!=((i&3)==3): return false
+		var status: u32=0
+		if a and b:
+			status=1
+			if c: status=2
+		if ce_routes_entry_coverage(node: 1, actual: i&1, exists: b, selected: c)!=status: return false
+	if ce_routes_over(original: 2, prior: 2, node: 0, outlet: 1)!=4294967298: return false
+	if ce_routes_over(original: 2, prior: 2, node: 1, outlet: 1)!=1: return false
+	return ce_routes_over(original: 1, prior: 2, node: 1, outlet: 1)==4294967297
+
+pub fn test_ce_routes_cache_bounds() -> bool:
+	var a: FixedArray[u64,6]=fixed_new()
+	var b: FixedArray[u64,6]=fixed_new()
+	for i in 0..<6:
+		let size=ce_routes_read(held: a.as_slice().take(i), moved: b.as_slice().take(0))
+		if (size==3)!=(i>=3): return false
+		if ce_routes_hold(moved: a.as_slice().take(2), nodes: a.as_slice().take(0), edit held: b.as_mut_slice().take_mut(i))!=(i==5): return false
+	if ce_routes_moved(epoch: 0, changes: a.as_slice(), keys: a.as_slice(), parents: false, edit dst: b.as_mut_slice())!=4294967295: return false
+	if ce_routes_moved(epoch: 0, changes: a.as_slice().take(0), keys: a.as_slice(), parents: false, edit dst: b.as_mut_slice().take_mut(0))!=4294967295: return false
+	a[2]=1
+	if ce_routes_read(held: a.as_slice().take(3), moved: b.as_slice().take(1))!=0: return false
+	return ce_routes_read(held: a.as_slice().take(4), moved: b.as_slice().take(1))==4
+
+pub fn test_ce_routes_empty_hold() -> bool:
+	var a: FixedArray[u64,3]=fixed_new()
+	var b: FixedArray[u64,1]=fixed_new()
+	a[0]=4
+	a[1]=7
+	if not ce_routes_hold(moved: b.as_slice().take(0), nodes: b.as_slice().take(0), edit held: a.as_mut_slice()): return false
+	return ce_routes_seat(held: a.as_slice().take(2), start: 5, end: 9)==17179869191

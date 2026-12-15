@@ -78,7 +78,7 @@ pub(super) fn read(css:&str,tail:bool)->Result<Sheet,Vec<Diagnostic>>{
 pub(super) struct Decisions{
     pub mapped:usize,
     pub other:Vec<(usize,u32)>,
-    pub sources:Vec<(String,Vec<Unmapped>)>,
+    pub sources:Vec<u8>,
     pub data:Vec<u8>,pub tab:Vec<u32>
 }
 pub(super) fn decide(decls:&[engine::Decl],names:&engine::Names,fates:&[engine::Fate],tail:bool,out:&mut Vec<Unmapped>)->Decisions{
@@ -94,7 +94,7 @@ pub(super) fn decide(decls:&[engine::Decl],names:&engine::Names,fates:&[engine::
     let mut v=View(&raw);
     let mapped=v.word() as usize;
     let other=(0..v.word()).map(|_|(v.word() as usize,v.word())).collect();
-    let sources=super::theme_sources(&mut v);
+    let sources=super::theme_sources(&mut v).to_vec();
     super::theme_reports(&mut v,out);
     Decisions{mapped,other,sources,data,tab}
 }

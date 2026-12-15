@@ -1,0 +1,7 @@
+// The CLI driver must publish a graph for this immutable source root.
+// The public name comes from the lib.rs row in the lead's README.
+from "driver.lsrk" import cli_source_graph
+from "shared.lsrk" import CliSourceMap
+
+pub fn cli_loc_graph_lease(map: CliSourceMap) -> u32:
+	return map.graph_base
