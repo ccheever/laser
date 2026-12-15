@@ -141,15 +141,10 @@ def targets(rows):
     assert proof["lean_certify_ok"]
     blocked=run(laser,"build",src,"--target=wasm32","--lean","--release","-o",work/"table.wasm",reject=True)
     assert "LaserArena" in blocked
-    # The old pin ignored this budget in native code. New builds must refuse it.
-    old=evidence["compiler"] and evidence["compiler"].startswith("dc92ac9b")
-    result=run(laser,"test","oracle/arena-limit.lsrk",reject=bool(old))
-    if old:
-        assert "pilot=Ok(1)" in result and "test_gd_refusal 0 0" in result
-    else:
-        assert "test_gd_refusal" in result or "1 passed" in result,result
+    arena=json.loads(run(laser,"test","oracle/arena-limit.lsrk","--json"))
+    assert arena["ok"] and arena["passed"]==1
     return dict(wasm_identifiers=count,wasm_table_error=blocked.splitlines()[:2],
-                arena_limit_error=result.splitlines()[0].strip() if old else None)
+                arena_limit_passed=arena["passed"],arena_limit_arms=arena["arms"])
 
 def integration(abi):
     from integration import overlay
@@ -162,6 +157,7 @@ def integration(abi):
     if (abi/'place.rs').exists():
         assert 'gd_repeat_plan_step' in (abi/'place.rs').read_text()
         info["bypassed"].append("layout/grid/src/repeat.rs")
+        info.setdefault("partial",{})["layout/grid/src/placement.rs"]=["extent_after","placement","positioned_lines"]
     for group in ('tracks','sizing'):
         if (abi/(group+'.rs')).exists():
             info['bypassed'].append('layout/grid/src/'+group+'.rs')

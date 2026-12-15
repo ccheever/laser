@@ -1,11 +1,11 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-layout/grid/src/geometry.rs,993,src,partial,2,shared.lsrk geometry/axes.lsrk geometry/limits.lsrk geometry/box.lsrk geometry/item.lsrk geometry/natural.lsrk geometry/style.lsrk vendor/layout/api/core/types.lsrk vendor/layout/unit/lib.lsrk,Fourteen helpers integrated. Sizing and bounded tree walk replayed with borrowed API inputs. Rust still drives constructors and traversal.
+layout/grid/src/geometry.rs,993,src,partial,2,shared.lsrk geometry/axes.lsrk geometry/limits.lsrk geometry/box.lsrk geometry/item.lsrk geometry/natural.lsrk geometry/style.lsrk vendor/layout/api/core/types.lsrk vendor/layout/unit/lib.lsrk vendor/layout/api/lengths/resolve.lsrk vendor/layout/api/lengths/style_forms.lsrk vendor/layout/api/views/scroll.lsrk,Fourteen helpers integrated. Sizing and bounded tree walk replayed with borrowed API inputs. Rust still drives constructors and traversal.
 layout/grid/src/lanes.rs,1233,src,untouched,0,,lanes group. Rust owns all behavior.
 layout/grid/src/lanes/incremental.rs,1296,src,untouched,0,,lane_updates group. Rust owns all behavior.
 layout/grid/src/lib.rs,1424,src,untouched,0,,frame group. Rust owns all behavior.
 layout/grid/src/named_lines.rs,717,src,complete,3,shared.lsrk names/area.lsrk names/debug.lsrk names/edge.lsrk names/identifier.lsrk names/owner.lsrk names/query.lsrk names/resolve.lsrk names/table.lsrk names/template.lsrk vendor/base/002/text.lsrk vendor/base/002/number.lsrk,Native owner. Full name logic bypassed in grid and block. See research.md for target and adapter limits.
 layout/grid/src/oof.rs,258,src,untouched,0,,frame group. Rust owns all behavior.
-layout/grid/src/placement.rs,577,src,partial,2,place/lines.lsrk,Edge resolution only. Rust still owns the placement machine.
+layout/grid/src/placement.rs,577,src,partial,2,place/lines.lsrk,In-flow and absolute edges and checked extents. Rust still owns the placement machine.
 layout/grid/src/position.rs,372,src,untouched,0,,position group. Rust owns all behavior.
 layout/grid/src/repeat.rs,121,src,complete,3,place/lines.lsrk place/repeat.lsrk,Native plan bypassed in grid and block. Geometry and breadth are borrowed.
 layout/grid/src/simple_inline.rs,1069,src,untouched,0,,simple group. Rust owns all behavior.
@@ -14,7 +14,7 @@ layout/grid/src/simple_inline/patch_env.rs,638,src,untouched,0,,patch group. Rus
 layout/grid/src/simple_inline/support.rs,823,src,untouched,0,,support group. Rust owns all behavior.
 layout/grid/src/sizing.rs,1016,src,complete,3,sizing/axis.lsrk sizing/flex.lsrk sizing/groups.lsrk sizing/step.lsrk sizing/track_math.lsrk sizing/spread.lsrk sizing/owner.lsrk,Native owner. Track resolution remains with the track provider
 layout/grid/src/style.rs,101,src,complete,3,shared.lsrk geometry/style.lsrk vendor/layout/api/core/types.lsrk,7880 comparisons on native and Wasm including captured cases. Integrated alongside repeat and names.
-layout/grid/src/tracks.rs,680,src,complete,1,tracks/math.lsrk tracks/stages.lsrk tracks/lengths.lsrk tracks/breadth.lsrk tracks/table.lsrk tracks/planned.lsrk tracks/spread.lsrk tracks/owner.lsrk,Native K owns the entire file. Consolidated differential and integration under test.
+layout/grid/src/tracks.rs,680,src,complete,3,tracks/math.lsrk tracks/stages.lsrk tracks/lengths.lsrk tracks/breadth.lsrk tracks/table.lsrk tracks/planned.lsrk tracks/spread.lsrk tracks/owner.lsrk,7480 vectors passed with 63 mutations rejected. Five-module overlay passed grid and block.
 layout/grid/tests/grid_lanes.rs,853,test,untouched,0,,lanes group. Rust owns all behavior.
 layout/grid/tests/grid_solver.rs,1500,test,untouched,0,,frame group. Rust owns all behavior.
 layout/grid/tests/grid_solver/empty_baseline.rs,189,test,untouched,0,,support group. Rust owns all behavior.

@@ -30,6 +30,8 @@ def overlay(rust, abi, work):
         from runpy import run_path
         run_path('geometry/oracle/install.py')['install'](grid)
     if (abi/'place.rs').exists():
+        from runpy import run_path
+        run_path('place/oracle/install.py')['install'](grid,'gd_native::place')
         adapter=Path('place/oracle/adapter/repeat.rs').read_text()
         assert adapter.count('use gd_place as k;')==1
         (grid/'src/repeat.rs').write_text(adapter.replace('use gd_place as k;', 'use gd_native::place as k;'))

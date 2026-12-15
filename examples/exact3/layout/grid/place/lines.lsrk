@@ -57,3 +57,29 @@ pub fn gd_absolute_edges(explicit, first, end: i64, a: u32, x: i64, b: u32, y: i
 	dst[0]=as_u64(lines.first)
 	dst[1]=as_u64(lines.last)
 	return lines.first_tag+2*lines.last_tag
+
+@export_abi
+pub fn gd_in_flow_pair(explicit: i64, a: u32, x: i64, b: u32, y: i64) -> GdPair:
+	let v=gd_placement(pair: GdPair(first_tag: a, first: x, last_tag: b, last: y), explicit:)
+	var definite: u32=0
+	if v.left or v.right: definite=1
+	return GdPair(first_tag: definite, first: v.start, last_tag: 2, last: v.span)
+
+// The active limit is the u32 override or GD_MAX_GRID_TRACKS. Preserve
+// checked_add and checked_sub refusals before comparing to that limit.
+const GD_COORD_MIN: i64=-9223372036854775808
+const GD_COORD_MAX: i64=9223372036854775807
+
+@export_abi
+pub fn gd_extent_after(first, end, start, span: i64, maximum: u32) -> GdLine:
+	let refusal=GdLine(tag: 3, value: as_i64(maximum))
+	if span>0 and start>GD_COORD_MAX-span: return refusal
+	if span<0 and start<GD_COORD_MIN-span: return refusal
+	var high=start+span
+	if end>high: high=end
+	var low=start
+	if first<low: low=first
+	if low<0 and high>GD_COORD_MAX+low: return refusal
+	if low>0 and high<GD_COORD_MIN+low: return refusal
+	if high-low>as_i64(maximum): return refusal
+	return GdLine(tag: 1, value: high)

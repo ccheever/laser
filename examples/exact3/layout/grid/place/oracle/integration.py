@@ -12,6 +12,8 @@ def overlay(rust, abi, work, files):
         tests=original[original.index('#[cfg(test)]'):] if '#[cfg(test)]' in original else ''
         dest.write_text((Path('oracle/adapter')/name).read_text()+'\n'+tests)
         assert dest.read_text().endswith(tests)
+    from install import install
+    install(grid,"gd_place")
     for crate in ('layout/grid','layout/block'):
         for path in (rust/crate/'tests').rglob('*.rs'):
             assert path.read_bytes()==(dst/path.relative_to(rust)).read_bytes()

@@ -309,3 +309,18 @@ bitcode object file ...libexact_layout_grid.rlib`. The lead stages the
 thin LTO flag on macOS. See LEAD-NOTES.md for the requests to each writer.
 The first joint owner build parser assumed an ok field and raised
 `KeyError: 'ok'`. Owner builds now check the owner and Lean mode directly.
+
+### Layout dependencies and compiler update 2
+
+The local non-Calc evaluator, intrinsic keyword arithmetic, scroll area,
+border, gutter and sizing calculations now use the unchanged layout API
+at e1c90be60. As in the live API, lengths supply a Lu diagnostic and
+the grid maps it into the La order. The caller still supplies results
+for its borrowed Calc table and resolved TRBL margins. The stretch
+helper consumes those already resolved margins. The API accepts authored
+sides, so calling its full resolver here would evaluate them twice.
+
+The compiler changed during a combined pass. The previous expected
+tiny-arena failure instead printed `1/1 passed (Native -O3 == ASan/UBSan
+== Pilot)`. The check now requires success for the refusal assertion.
+The main named-lines owner independently enforces its logical limit.

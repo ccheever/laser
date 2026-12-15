@@ -127,3 +127,18 @@ The macOS harvest failed after 7,267 inputs with
 In oracle/check.py rust_flags(), add "-Clto=thin" beside "-Cpanic=abort".
 The root runner applies this flag to the scratch compiler invocation until
 it lands. The five-way overlay already passed the 65 and 192 tests here.
+
+## layout snapshots
+
+The root join now uses unchanged e1c90be60 unit types, lib and
+distribution, API lengths core_power, percentage, calculation, resolve
+and style_forms and views/scroll. Use the API's seven-word table loan
+for Calc replies. The layout unit diagnostic tags need gd_unit_error
+at the grid boundary. Keep the frozen grid schema unchanged.
+
+## place
+
+Use gd_in_flow_pair(explicit:, a:, x:, b:, y:) for GdPair with optional
+start and required span. gd_extent_after(first:, end:, start:, span:,
+maximum:) returns a GdLine with tag 1 and the new end, or tag 3 with
+the active maximum for the refusal.

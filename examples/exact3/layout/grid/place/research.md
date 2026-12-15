@@ -34,3 +34,14 @@ With repeat.rs replaced, all 65 grid tests and 192 dependent block tests
 passed. Twenty-one dependent tests were ignored by their own suite. The initial
 combined replay killed 13 mutations. The host still provides placement
 apart from the edge slice at this checkpoint.
+
+## Integrated extents and line placement
+
+The joined and standalone overlays use the same in-flow, absolute and
+extent routines. The 17 additional pinned Rust calls cover active limit
+overrides, negative first lines, equal bounds, and signed addition and
+subtraction overflow. The reply carries the active maximum on refusal.
+The Rust machine still owns the order queues, child cursor, occupancy
+and bounds. A K binding named fail produced `LSR0002 expected binding
+name`. The name is now refusal. Across 227 cases the check caught 19
+seeded mutations. The private Rust probe test remains in the test module.

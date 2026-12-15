@@ -103,24 +103,15 @@ fn gd_unit_error(code: u32) -> u32:
 fn gd_error(diagnostic: u32) -> LaResolvedLength:
 	return LaResolvedLength(ok: false, diagnostic:, value: LaOptionalUnit(present: false, raw: 0))
 
-// Local resolver until layout/api/lengths exports la_resolve_length.
-// The caller supplies only Calc replies from the owning calculation table.
+// The calculation owner supplies the reply for its own table IDs.
+// Every other tag uses the published layout resolver with no table rows.
 fn gd_resolve_value(value: LaLengthValue, basis: LaOptionalUnit, calc: LaResolvedLength) -> LaResolvedLength:
 	facets fuel
-	if value.tag==LA_LENGTH_VALUE_AUTO or gd_intrinsic(value) or gd_stretch(value): return gd_none()
-	if value.tag==LA_LENGTH_VALUE_KEYWORD: return gd_error(LA_UNIT_DIAGNOSTIC_NEEDS_INTRINSIC_SIZE)
 	if value.tag==LA_LENGTH_VALUE_CALC: return calc
-	if value.tag==LA_LENGTH_VALUE_AUTHORED_PERCENT:
-		if not basis.present: return gd_none()
-		return gd_some(la_authored_percentage_against(p: value.percent, basis: basis.raw))
-	var px=f32_to_f64(f32_from_bits(value.word))
-	if value.tag==LA_LENGTH_VALUE_PERCENT:
-		if (value.word&0x7fffffff)>=0x7f800000: return gd_error(LA_UNIT_DIAGNOSTIC_NAN_INPUT)
-		if not basis.present: return gd_none()
-		px=lu_percent(basis: basis.raw, fraction: f32_from_bits(value.word))
-	let result=lu_saturating(px:, mode: LU_TRUNC)
-	if result.diagnostic!=0: return gd_error(gd_unit_error(result.diagnostic))
-	return gd_some(result.raw)
+	var empty: FixedArray[u32, 1]=fixed_new()
+	let result=la_resolve_length(value:, basis:, table: LaCalcTable(count: 0, compare: false), rows: empty.as_slice().take(0))
+	if not result.ok: return gd_error(gd_unit_error(result.diagnostic))
+	return result
 
 fn gd_resolve_box_value(value: LaLengthValue, basis: LaOptionalUnit, calc: LaResolvedLength, writing: LaWriting, axis: u32, edges: i32, margins: LaLayoutSides, margin_status: LaResolvedLength) -> LaResolvedLength:
 	facets fuel

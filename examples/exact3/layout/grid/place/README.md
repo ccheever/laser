@@ -13,6 +13,7 @@ crate-private types. The table defines the port boundary.
 | RepeatPlan, Default | GdRepeatPlan, gd_repeat_plan_default | Frame resets one accumulator per axis |
 | RepeatPlan::step | gd_repeat_plan_step | One fixed or repeated breadth per step, then one finish step |
 | RepeatPlan::count, fit_range, track | gd_repeat_plan_count, gd_repeat_plan_fit_range, gd_repeat_plan_track | Read the expanded count, optional fit interval and GdTrackIndex without owning style storage |
+| placement, line_index, extent_after | gd_in_flow_pair, gd_line_index, gd_extent_after | K computes signed starts, spans and checked end coordinates before changing bounds |
 | Item, node, Clone, Copy, range | GdItem, gd_item_range | Value copies retain node index and generation. Range is relative to the first line |
 | Placement::new | gd_placement_new | Frame lends fresh storage. Check explicit tracks before collecting any children |
 | Placement::step | gd_placement_step | One charged transition. Placement owns stable ordering, queues, candidate, bitsets and cursors |

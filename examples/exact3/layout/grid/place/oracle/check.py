@@ -49,6 +49,11 @@ def replay(rows):
         if kind=='repeat':
             yield f'pub fn test_gd_repeat_{i}() -> bool:\n\treturn gd_replay_repeat({literal(values)})\n'
             continue
+        if kind=='extent':
+            assert len(values)==7
+            args=', '.join(k+': '+v for k,v in zip('first end start span maximum tag expected'.split(),values))
+            yield f'pub fn test_gd_extent_{i}() -> bool:\n\treturn gd_extent_test({args})\n'
+            continue
         assert kind=='line' and len(values)==12
         args=', '.join(k+': '+v for k,v in zip('first end a x b y mask l r definite start span'.split(),values))
         yield f'pub fn test_gd_line_{i}() -> bool:\n\treturn gd_line_test({args})\n'

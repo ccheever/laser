@@ -95,7 +95,9 @@ def production(groups, names, distribution=True):
     if distribution:
         files.append(Path("vendor/layout/unit/distribution.lsrk"))
     files += [Path("vendor/layout/api/core", name+".lsrk") for name in ("types","ratio","host","budget")]
-    files.append(Path("vendor/layout/api/lengths/percentage.lsrk"))
+    files.extend(Path("vendor/layout/api/lengths",n+".lsrk") for n in
+                 ("core_power","percentage","calculation","resolve","style_forms"))
+    files.append(Path("vendor/layout/api/views/scroll.lsrk"))
     text = "\n".join(f.read_text() for f in files)+"\n"+names
     for file in sources(groups):
         text += '\n'+re.sub(r'(?m)^from "[^"]+" import [^\n]+$', '', file.read_text())
@@ -146,7 +148,7 @@ def checks(groups,work,details=None):
             results[str(group)] = subprocess.run(['bash','./check.sh'],cwd=directory).returncode
             if not results[str(group)] and details is not None:
                 data=json.loads((directory/'evidence.json').read_text())
-                info={k:data[k] for k in ('rung1','rung2','rung3','wasm','harvest','abi_guards','additional_ignored_block') if k in data}
+                info={k:data[k] for k in ('rung1','rung2','rung3','wasm','harvest','abi_guards','additional_ignored_block','owner_cycles','targets','supplemental') if k in data}
                 info['command']='cd '+str(group)+' && bash ./check.sh'
                 info['staged']=directory!=group
                 details[str(group)]=info

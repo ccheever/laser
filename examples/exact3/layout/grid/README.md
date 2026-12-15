@@ -37,9 +37,9 @@ container and item geometry and the bounded natural-height walk on
 borrowed API facts. See [geometry evidence](geometry/evidence.json). The solver benchmark builds an additional
 optimized copy with only the geometry group changed.
 
-The main check verifies the signatures of two known compiler failures
-recorded under `targets`. The table cannot compile for Wasm and the
-runtime's inline buffer disagrees with Pilot on tiny explicit byte budgets.
+The table cannot compile for Wasm because the runtime lacks arenas.
+The main check records this under `targets` and requires all three test
+arms to reject a third byte in a two-byte arena.
 The production owner uses unbounded arenas with an explicit logical limit
 on key bytes. The native ABI accepts slices up to i32::MAX elements.
 Calls beyond the adapter's representable sizes and cross-thread sharing
