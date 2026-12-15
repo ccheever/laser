@@ -1,0 +1,4 @@
+rust_path,rust_lines,status,k_paths,evidence,notes
+session/verify/api/src/lib.rs,794,partial,evidence.lsrk,oracle/slice.sh,Only Evidence::of ported
+session/verify/api/src/scope_tests.rs,136,untouched,,,interface only
+session/verify/api/tests/receipt.rs,112,partial,receipt_tests.lsrk,oracle/slice.sh,Four receipt cases remain in Rust

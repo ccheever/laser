@@ -1,0 +1,144 @@
+// The 17 binary32 factors have at most 28 fractional bits. Remove
+// 15 common zero bits from their 2^43 weights so the oracle fits i64.
+fn test_lu_exact_distribution_in_css_order() -> bool:
+	facets no_gc, fuel
+	var f: FixedArray[f32,17]=fixed_new()
+	var dst: FixedArray[i32,17]=fixed_new()
+	var sum: i64=0
+	for i in 0..<17:
+		f[i]=f64_to_f32(i32_to_f64(as_i32(i)+%1)/19.0)
+		sum=sum+%f64_to_i64_sat(f32_to_f64(f[i])*268435456.0)
+	for k in 0..<7:
+		var total: i32=0
+		if k==0: total=1073741824
+		if k==1: total=-1073741824
+		if k==2: total=LU_MIN
+		if k==3: total=LU_MAX
+		if k==4: total=1
+		if k==5: total=-1
+		let code=lu_distribute(total:, factors: f.as_slice(), cumulative: true, edit dst: dst.as_mut_slice())
+		if code!=0: return false
+		var prefix: i64=0
+		var assigned: i64=0
+		for i in 0..<17:
+			prefix=prefix+%f64_to_i64_sat(f32_to_f64(f[i])*268435456.0)
+			assigned=assigned+%as_i64(dst[i])
+			let product=as_i64(total)*prefix
+			var target=product/sum
+			if product%sum<0: target=target-%1
+			if assigned!=target: return false
+		if assigned!=as_i64(total): return false
+	var thirds: FixedArray[f32,3]=fixed_new()
+	var shares: FixedArray[i32,3]=fixed_new()
+	for j in 0..<3:
+		thirds[j]=f64_to_f32(1.0)
+	for k in 0..<2:
+		let code=lu_distribute(total: 6400,factors: thirds.as_slice(),cumulative: k==1,edit dst: shares.as_mut_slice())
+		if code!=0 or ((shares[0]+%shares[1]+%shares[2]==6400)!=(k==1)): return false
+	thirds[0]=f64_to_f32(-1.0)
+	thirds[1]=f64_to_f32(0.000000000001)
+	thirds[2]=f32_from_bits(0x7f800000)
+	let bad=lu_distribute(total: 42,factors: thirds.as_slice(),cumulative: true,edit dst: shares.as_mut_slice())
+	var zero: FixedArray[f32,2]=fixed_new()
+	var none: FixedArray[i32,2]=fixed_new()
+	let ok=lu_distribute(total: 42,factors: zero.as_slice(),cumulative: true,edit dst: none.as_mut_slice())
+	return bad==4 and ok==0 and none[0]==0 and none[1]==0
+
+fn lu_test_flex(n,which: u32) -> bool:
+	facets no_gc, fuel
+	var bases: FixedArray[i32,1025]=fixed_new()
+	var lower: FixedArray[i32,1025]=fixed_new()
+	var upper: FixedArray[i32,1025]=fixed_new()
+	var grow: FixedArray[f32,1025]=fixed_new()
+	var shrink: FixedArray[f32,1025]=fixed_new()
+	var sizes: FixedArray[i32,1025]=fixed_new()
+	var container: i32=6400
+	for i in 0..<n:
+		bases[i]=640
+		upper[i]=6400
+		grow[i]=f64_to_f32(1.0)
+		shrink[i]=f64_to_f32(1.0)
+		if which==0:
+			if i==0: upper[i]=1280
+			if i==1: upper[i]=2048
+		if which==1:
+			container=3840
+			upper[i]=5760
+			bases[i]=2560
+			if i==0:
+				bases[i]=5120
+				lower[i]=3200
+		if which==2:
+			bases[i]=0
+			grow[i]=f64_to_f32(0.25)
+		if which==3:
+			container=1000
+			bases[i]=LU_MAX
+			upper[i]=LU_MAX
+			grow[i]=f64_to_f32(0.0)
+			shrink[i]=f64_to_f32(1048576.0)
+		if which==4:
+			container=LU_MAX
+			bases[i]=LU_MAX
+			upper[i]=LU_MAX
+			shrink[i]=f64_to_f32(0.0)
+			if i==1:
+				bases[i]=1000000
+				grow[i]=f64_to_f32(0.0)
+	if true:
+		let a=bases.as_slice()
+		let b=lower.as_slice()
+		let c=upper.as_slice()
+		let g=grow.as_slice()
+		let h=shrink.as_slice()
+		let dst=sizes.as_mut_slice()
+		let rows=a.take(n)
+		let lo=b.take(n)
+		let hi=c.take(n)
+		let gs=g.take(n)
+		let ss=h.take(n)
+		let buf=dst.take_mut(n)
+		let status=lu_flex(container:, bases: rows,lower: lo,upper: hi,grow: gs,shrink: ss,cumulative: true,edit dst: buf)
+		if status!=0: return false
+	if which==0: return sizes[0]==1280 and sizes[1]==2048 and sizes[2]==3072
+	if which==1: return sizes[0]==3200 and sizes[1]==640
+	if which==2: return sizes[0]==1600
+	if which==4: return sizes[0]==LU_MAX and sizes[1]==1000000
+	var assigned: i64=0
+	for i in 0..<n:
+		assigned=assigned+%as_i64(sizes[i])
+		if assigned!=(1000*%(as_i64(i)+%1))/as_i64(n): return false
+	return true
+
+fn test_lu_flex_freezes_violations_and_scales_shrink_by_base() -> bool:
+	facets no_gc, fuel
+	return lu_test_flex(n: 3,which: 0) and lu_test_flex(n: 2,which: 1) and lu_test_flex(n: 1,which: 2)
+
+fn test_lu_clamped_factors_and_wide_scaled_shrink_keep_exact_remainders() -> bool:
+	facets no_gc, fuel
+	var f: FixedArray[f32,6]=fixed_new()
+	var parts: FixedArray[i32,6]=fixed_new()
+	f[0]=f32_from_bits(0x7fc00000)
+	f[1]=f64_to_f32(-1.0)
+	f[3]=f32_from_bits(0x00800000)
+	f[4]=f32_from_bits(0x35800000)
+	f[5]=f[4]
+	let diag=lu_distribute(total: 300,factors: f.as_slice(),cumulative: true,edit dst: parts.as_mut_slice())
+	if diag!=4: return false
+	for i in 0..<3:
+		if parts[i]!=0 or parts[i+%3]!=100: return false
+	var two: FixedArray[f32,2]=fixed_new()
+	var pair: FixedArray[i32,2]=fixed_new()
+	two[0]=f32_from_bits(0x7f7fffff)
+	two[1]=f64_to_f32(1048576.0)
+	let bad=lu_distribute(total: -101,factors: two.as_slice(),cumulative: true,edit dst: pair.as_mut_slice())
+	if bad!=4 or pair[0]!=-51 or pair[1]!=-50: return false
+	return lu_test_flex(n: 17,which: 3) and lu_test_flex(n: 63,which: 3) and lu_test_flex(n: 1025,which: 3)
+
+fn test_lu_distribution_reports_saturation_diagnostic() -> bool:
+	facets no_gc, fuel
+	var f: FixedArray[f32,1]=fixed_new()
+	var parts: FixedArray[i32,1]=fixed_new()
+	f[0]=f64_to_f32(1.0)
+	let status=lu_distribute(total: LU_MIN,factors: f.as_slice(),cumulative: true,edit dst: parts.as_mut_slice())
+	return status==0 and parts[0]==LU_MIN and lu_test_flex(n: 2,which: 4)

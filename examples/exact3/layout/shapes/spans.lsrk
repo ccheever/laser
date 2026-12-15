@@ -1,0 +1,50 @@
+// Packed endpoints sort lexicographically. Each iteration reads an
+// exclusion before it writes a gap. The last gap needs one extra slot.
+fn sh_gaps(width,n: u32,edit spans: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	certify no_alloc, no_trap
+	if n>=spans.len: return 0xffffffff
+	var cursor=0
+	var out_count=0
+	for i in 0..<n:
+		let item=spans[i]
+		let a=as_u32(item>>32)
+		let b=as_u32(item&SH_MAX_WORD)
+		if cursor<a:
+			if out_count>=spans.len: return 0xffffffff
+			spans[out_count]=(as_u64(cursor)<<32)|as_u64(a)
+			out_count+=1
+		if b>cursor: cursor=b
+	if cursor<width:
+		if out_count>=spans.len: return 0xffffffff
+		spans[out_count]=(as_u64(cursor)<<32)|as_u64(width)
+		out_count+=1
+	return out_count
+
+// Heap order uses unsigned packed endpoints. A node with a child is
+// below n/2, so the left child index always fits in u32.
+fn sh_sift(edit work: Slice[u64],base,start,n: u32) -> unit:
+	facets no_gc, fuel
+	var root=start
+	while root<n/2:
+		var child=root*2+1
+		if child+1<n and work[base+child]<work[base+child+1]: child+=1
+		let item=work[base+root]
+		if item>=work[base+child]: break
+		work[base+root]=work[base+child]
+		work[base+child]=item
+		root=child
+
+fn sh_sort(edit work: Slice[u64],base,n: u32) -> unit:
+	facets no_gc, fuel
+	var start=n/2
+	while start>0:
+		start=start-1
+		let sifted=sh_sift(edit work:,base:,start:,n:)
+	var end=n
+	while end>1:
+		end=end-1
+		let item=work[base]
+		work[base]=work[base+end]
+		work[base+end]=item
+		let sifted=sh_sift(edit work:,base:,start: 0,n: end)

@@ -1,0 +1,15 @@
+pub fn test_gh_stamps_choose_their_tick() -> bool:
+	facets no_gc, fuel
+	for k in 0..<5:
+		for s in 0..<62:
+			var expected: u32=0
+			if k!=0: expected=257
+			for i in 0..<k:
+				if s>60-10*(k-i): expected=i+1
+			if gh_place(began: 60, hz: 100000000, k:, stamp: as_u64(s))!=expected: return false
+	return true
+
+pub fn test_gh_clock_ends() -> bool:
+	facets no_gc
+	let last: u64=18446744073709551615
+	return gh_place(began: 0, hz: 4294967295, k: 4, stamp: last)==4 and gh_place(began: last, hz: 4294967295, k: 1, stamp: 0)==257

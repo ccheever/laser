@@ -1,0 +1,6 @@
+rust_path,rust_lines,status,k_paths,evidence,notes
+game/music/src/codec.rs,387,untouched,,,Rust reference only
+game/music/src/lib.rs,20,untouched,,,Rust reference only
+game/music/src/scheduler.rs,319,partial,tick.lsrk,oracle/main.rs,Clock only. Rust still schedules and mixes
+game/music/src/stream.rs,233,untouched,,,Rust reference only
+game/music/tests/music.rs,384,partial,clock_tests.lsrk,laser test,Only rational interval law
