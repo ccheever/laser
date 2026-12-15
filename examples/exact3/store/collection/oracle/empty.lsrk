@@ -1,0 +1,7 @@
+// An empty header has no spare slot. A closed upper bound in the
+// binary search must fail here before a larger trace can stall.
+@export_abi
+pub fn test_col_empty_index() -> bool:
+	var h: FixedArray[u32,2]=fixed_new()
+	if col_buf_query(h: h.as_slice().take(1),data: b"",prefix: b"",lo: b"",hi: b"",point: true): return false
+	return not col_buf_query(h: h.as_slice(),data: b"",prefix: b"",lo: b"",hi: b"",point: true)

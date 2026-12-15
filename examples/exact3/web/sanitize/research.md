@@ -14,8 +14,8 @@ the original function verbatim with rustc -O and the K adapter with the
 same flags over a Lean release library. A counting system allocator sums
 requested sizes including the new size on realloc. This measures allocation
 traffic, excluding stack and allocator metadata. Two alternating warmups
-precede eight alternating samples. K was slower on the initial run and
-both paths requested 7,296,000 bytes in 4,000 calls per sample. No
+precede eight alternating samples. Median times in the new run were 6.47 ms for Rust
+and 33.61 ms for K. Both paths requested 7,296,000 bytes in 4,000 calls per sample. No
 shipping performance conclusion follows from a single string on a shared
 machine. The K path repeats validation and byte scanning on capacity retry.
 
@@ -92,10 +92,10 @@ before the route hook. A new private test covers both. Four edits
 affected two redundant UTF-8 length guards. A validated leading E2
 already implies two continuation bytes. Removing those guards avoids
 the addition mutation that can overflow on very large strings.
-The second exhaustive sweep uses unoptimized Lean Wasm to shorten
-turnaround. The 22 explicit source changes still use release Lean Wasm.
+The later exhaustive sweeps used unoptimized Lean Wasm to shorten
+turnaround. The 23 targeted faults use release Lean Wasm.
 
-The [second sweep](oracle/faults.tsv) tried all 703 mutations. It
+The second sweep tried all 703 mutations. It
 refused 679 with zero timeouts. The [24 survivors](mutation-survivors.tsv)
 have individual equivalence arguments. Several remove checks whose
 failure still prevents any publication. Others change boundaries
@@ -105,47 +105,47 @@ after any negative return.
 
 ## Verification
 
-On both native64 and wasm32 the sanitizer has 122 approved and 43
-residual Lean sites. The release graph with dependencies has 494
-approved and 280 residual sites per target. The remaining checks
-stay in the executable. Running the K checks without a Rust source
-path gave 24 passing tests in optimized native, forced ASan/UBSan
-and Pilot. The 21 batches cover all 1,675 vectors. Three direct K
-tests exercise malformed loans and refusal boundaries. Pilot exhausted
-no fuel. The same bytes and private tests also passed in Wasm.
+The owner has 122 approved and 42 residual Lean sites per target.
+The native residuals cover 20 overflow checks, 10 bounds checks and
+12 slice operations. Of these, 34 lack a certificate and eight are
+classified as nonlinear or wrapping. The removed dynamic comparison
+leaves one fewer residual than the prior build. The runtime checks
+remain enabled.
+
+Running without a Rust source path gave 25 passing tests in optimized
+native, forced ASan/UBSan and Pilot. The 21 batches cover all 1,685
+vectors. Four direct K tests exercise malformed loans, refusal
+boundaries and rejection of incorrect output. Pilot exhausted no
+fuel. The same bytes and private tests also passed in Wasm.
 
 Writable loans need `dst.as_mut_slice().take_mut(n)`. Using `take(n)`
 instead drops writability and led to LSR0105. The extra method name
 makes the borrow explicit. Shared record imports and fixed byte tables
 worked without modifying the compiler or web declarations.
 
-## Package controls
+## Full package run
 
-I ran the checks in stages to separate Cargo workspaces on the shared
-host. The full package run used revision 545d0954d. Its script scanner
-still had two redundant width guards. [Evidence](evidence.json) identifies
-the owner hash for that run separately. It recorded 2,027,481 calls
-from web. The package passed 1,034 tests including its doctest, failed
-50 and ignored 250. [The failure log](oracle/failures/exact-static-web.txt)
-includes the original unit tests, byte ceilings, missing fixtures and
-browser and server diagnostics. No failure is treated as a pass.
+The [current evidence](evidence.json) comes from one invocation of
+`./check.sh`. Cargo ran all 87 web test targets and the doctest, plus
+both session packages. The Linux runner denies Internet sockets,
+including loopback. Several upstream browser fixtures require them.
+The web witness in the verifier exercised both K escapers. The full
+run recorded all the same calls and outcomes in the three assigned
+suites as the earlier scoped run.
 
-The first exact-session-web run recorded 12,236 calls, six passes,
-74 failures and one ignored test. The Linux offline runner prevents
-binding an Internet socket, including loopback. Some session cases
-failed earlier at Unix socket setup. The temporary directory plus
-the session digest, process ID and timestamp exceeded the Unix socket
-path limit. The harness now places the temporary files directly under
-the Cargo target for this package. The initial diagnostics stay in
-[the original log](oracle/failures/exact-session-web.txt).
+| Package | Passed | Failed | Ignored | Sanitizer calls |
+|---|---:|---:|---:|---:|
+| [Web](oracle/failures/exact-static-web.txt) | 1,034 | 50 | 250 | 2,026,203 |
+| [Session verify](oracle/failures/exact-session-verify.txt) | 114 | 6 | 16 | 8 |
+| [Session web](oracle/failures/exact-session-web.txt) | 7 | 73 | 1 | 15,814 |
 
-For each failed target I restored the pinned checkout and ran the
-original failures with the same options. The [web controls](oracle/failures/stock-exact-static-web.txt)
-failed all 50 cases and the [session controls](oracle/failures/stock-exact-session-web.txt)
-failed all 74. The sets of names and the file, line and column of
-each panic matched the linked runs. This isolates existing failures
-in this environment. It gives no evidence about code after a panic
-or skipped tests.
+The [web controls](oracle/failures/stock-exact-static-web.txt),
+[verifier controls](oracle/failures/stock-exact-session-verify.txt)
+and [session web controls](oracle/failures/stock-exact-session-web.txt)
+reproduced all 129 failures by name and panic location. That comparison
+does not exercise code after the first panic or establish behavior
+for ignored cases. The check retained exit 101 for each Cargo package
+and exited 1 overall.
 
 ## Generated native comparison
 
@@ -160,15 +160,14 @@ The intact binary passed and all 18 bypasses produced an assertion
 mismatch in 256 iterations or fewer. These checks complement the
 three-arm replay. Only native runs the million-iteration stream.
 
-## Replay after the guard cleanup
+## Earlier experiments with IPC paths
 
-I repeated the assigned suites and the full session dependents on
-the final K source. Building all 87 web test targets again would
-have required another 14 GiB of executables on a shared filesystem
-that at times had less free space than that. The package-wide web
-numbers above apply only to the initial run. The assigned rerun
-matched the 28 previous outcomes with 5,156 calls, all 800 requests
-in the stock capture and no new inputs. The 27 passing cases include
+The first session web run passed six tests and failed 74. Some
+session cases stopped at Unix socket setup. The temporary directory
+plus the broker digest, process ID and timestamp exceeded the local
+socket path limit. I ran the assigned suites and the two dependents
+again while shortening temporary paths. These earlier runs predate
+the final tag lookup change. The 27 passing assigned cases include
 the publisher source lint, so only 26 exercised the adapter.
 
 | Package | Passed | Failed | Ignored | Sanitizer calls |
@@ -187,3 +186,46 @@ include two CLI scenarios, an unlisted engine static, a retired
 Contract operator and two notes fixture expectations. Session web
 still requires local servers for its browser tests. No test fixture,
 budget or assertion was changed.
+
+Each scoped failure also reproduced at its stock panic location. The
+[assigned control](oracle/failures/stock-assigned-exact-static-web.txt)
+failed once, [session web](oracle/failures/stock-assigned-exact-session-web.txt)
+failed 73 times and the verifier failed [39 times with the long path](oracle/failures/stock-assigned-exact-session-verify.txt)
+and [six with the short path](oracle/failures/stock-assigned-short-exact-session-verify.txt).
+These are separate runs of overlapping tests. All package failures
+remain visible and the assigned integration command exits nonzero.
+Rung 3 remains blocked. Only the sanitizer source and the seven-case
+P1 suite qualify for rung 2.
+
+## Compiler update 4 audit
+
+The integration branch accepted the existing signatures and refusal
+codes. The implementation uses one shared web record declaration and
+unchanged contract URL and base snapshot 006 files. None of the four
+Rust paths appears in another coverage table. There is no partial
+implementation row.
+
+I checked the production source, replay and dependency graph for the
+silent compiler issues. There were no duplicate declarations, unresolved
+calls, f32 expressions, signed 64-bit slices, arenas or oversized stack
+frames in the owner. Its only local arrays hold one u32 each. Two
+variable needles deserved independent checks even after the compiler
+fix. Ordered SVG and MathML lookup now uses base_compare. Replay
+checks bytes in a separate loop after verifying the returned status.
+The remaining literal comparisons fit by length tests or prior scalar
+validation. A negative replay control changes one expected byte without
+changing length. Ten new Rust rows exercise equal-length misspellings
+of tags and an attribute. All previous rows remain.
+
+The [current sweep](oracle/faults.tsv) tried 702 mutations. It rejected 678 and timed out on
+none. The same 24 equivalence arguments apply. All five edits at the
+new lookup comparison and the targeted length-only replacement were
+rejected. The Rust driver checks the two Unicode classifications
+against the pinned char methods across every Unicode scalar. The
+adapter has no serde derives. No operation uses floating-point math.
+
+The [stock](repro/stock.txt) and [linked](repro/linked.txt) trace
+diagnostics identify the same two missing callers. This diagnostic
+fails by design whenever any original case makes no sanitizer call.
+It measures reachability independently from the vector replay and
+does not count toward runnable K tests.

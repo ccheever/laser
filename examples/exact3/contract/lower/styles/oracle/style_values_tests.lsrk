@@ -1,0 +1,62 @@
+fn cl_style_values_compare(ids: Slice[u8], action: u32, stop: u8, status: u32, expected: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var calls: u32=0
+  var rows=1+as_u32(expected[0])
+  for i in 0..<ids.len:
+    var item: u32=0
+    if action==3:
+      calls+=1
+      if calls>=rows or expected[calls]!=3: return false
+      if as_u32(stop)==calls: return status==1 and calls+1==rows and rows==expected.len
+      item=i+5
+    if action==4: item=i+1
+    if status==0:
+      if rows+2>expected.len: return false
+      if expected[rows]!=ids[i] or as_u32(expected[rows+1])!=item: return false
+      rows+=2
+  if action==3 and calls!=as_u32(expected[0]): return false
+  return rows==expected.len and status==0
+
+fn cl_styles_test_style_values(name, input, expected: Slice[u8], status: u32) -> bool:
+  facets no_gc, fuel
+  var nodes: FixedArray[u32,24]=fixed_new()
+  var rows: FixedArray[u8,256]=fixed_new()
+  let n=as_u32(input[2])
+  for i in 0..<n:
+    nodes[i]=as_u32(input[i+3])
+  let projection=nodes.as_slice().take(n)
+  let text=input.tail(3+n)
+  var result=cl_style_values(name:, text:, nodes: projection, reply: 0, edit rows: rows.as_mut_slice())
+  if (result>>32)==2:
+    if expected[0]!=1 or expected[1]!=2: return false
+    if input[1]==1: return status==1 and expected.len==2
+    result=cl_style_values(name:, text:, nodes: projection, reply: 1+as_u32(input[0]), edit rows: rows.as_mut_slice())
+    if (result>>32)!=1 and (result>>32)!=4: return false
+  else:
+    if (result>>32)!=3 and expected[0]!=0: return false
+  if result==CL_TAGS_BAD: return false
+  return cl_style_values_compare(ids: rows.as_slice().take(as_u32(result)), action: as_u32(result>>32), stop: input[1], status:, expected:)
+
+pub fn test_cl_styles_style_values_bounds() -> bool:
+  facets no_gc, fuel
+  var nodes: FixedArray[u32,3]=fixed_new()
+  var rows: FixedArray[u8,4]=fixed_new()
+  if cl_style_values(name: b"padding", text: b"", nodes: nodes.as_slice(), reply: 0, edit rows: rows.as_mut_slice().take_mut(3))!=CL_TAGS_BAD: return false
+  if cl_style_values(name: b"padding", text: b"", nodes: nodes.as_slice(), reply: 5, edit rows: rows.as_mut_slice())!=CL_TAGS_BAD: return false
+  return cl_style_values(name: b"margin", text: b"", nodes: nodes.as_slice().take(2), reply: 0, edit rows: rows.as_mut_slice())==CL_TAGS_BAD
+
+// Rust four_sided is exact about both order and arity. Authored
+// shorthands alone never supply arbitrary two- and four-row lists.
+pub fn test_cl_styles_family_order() -> bool:
+  facets no_gc, fuel
+  if cl_values_four_sided(b"\x00\x00"): return false
+  if cl_values_four_sided(b"\x00\x00\x00\x00"): return false
+  if not cl_values_four_sided(b"\x06\x07\x08\x09"): return false
+  if cl_values_four_sided(b"\x06\x09\x08\x07"): return false
+  if not cl_values_four_sided(b"\x09\x07"): return false
+  if cl_values_four_sided(b"\x07\x09"): return false
+  if not cl_values_four_sided(b"\x06\x08"): return false
+  if cl_values_four_sided(b"\x06\x06"): return false
+  if cl_values_four_sided(b""): return false
+  if cl_values_four_sided(b"\x09"): return false
+  return not cl_values_four_sided(b"\x06\x07\x08")

@@ -1,5 +1,40 @@
 # Block port findings
 
+## Results at compiler 91ed8193
+
+The ledger covers 66 files and 26,519 lines in 12 groups. All 20 source
+files and seven examples have K implementations. The ordinary integration
+runs the original 192 block, 17 columns, 66 flex and 161 parity cases.
+The release linkage, mixed-tree insertion, instruction and corpus results
+are separate. See [products](products/README.md),
+[reuse](reuse/README.md), [bounds](bounds/observed-failures.txt) and
+[corpus output](oracle/corpus-failure.txt). The section history below
+includes failures and workarounds from earlier compiler pins.
+
+The [paired sweep](oracle/baseline-91ed8193.csv) covers only the band
+index. Each process ran 64 iterations of the 11 sessions. All 24
+measurements gave checksum 3911494085880835045. The nine Rust and K
+pairs gave medians of 13.133 ms and 39.525 ms respectively, with peak
+RSS medians of 2,932,736 and 3,047,424 bytes. The paired time changes
+range from +36.1% to +508.7% with median +104.8%. The shared host
+also gave a wide spread on the three Rust against Rust controls.
+
+The first rerun crossed the update from 9d7587d8 to 91ed8193. The
+combined build reported failed Lean cutpoints in base_cbrt,
+lb_resolve_justify, lb_abspos_alignment_shift and lb_product_pixels,
+and a pin assertion failed. I discarded the run. The new compiler
+and its matching checker built the same functions with no edits.
+The vendored layout API includes the three list implementations
+from 0b618a2e6. All nine base files match snapshot 006.
+
+Update 4 resolves the old Wasm arena failure. The original LbBands owner
+now runs inside each Wasm batch on the same source as the native owner.
+The replay exports a byte-slice entry and keeps all handles local.
+Release and forced checks both match the two traces, reject an invalid
+tag after each batch and preserve the input. Lean approved 146 of 211
+sites. The bounded variant remains useful for exact capacity, refusal
+and atomic promotion tests.
+
 ## Free interval projection
 
 The private index in layout/block/src/bands.rs cannot be called directly
@@ -1079,3 +1114,20 @@ The 15 release sequences matched byte for byte across 11,599,245 calls,
 including 132,059 shaping replies, 3,398 single releases, 33,062
 retirement steps, one cancellation, 21 rollback steps and 15 commits.
 See bounds/evidence.json for per-tree digests and event counts.
+
+The original release instruction suite ran alone, one test thread at
+a time. Each build passed 14 and failed 3 of 17. Both found the same
+33 unlisted checkpoint crossings, both exceeded the wide-grid cleanup
+bound, and both stopped the uninterrupted comparison at Removal.
+The readings differ numerically. The original output for each assertion
+is in bounds/observed-failures.txt. The measurements were made against
+the combined library recorded in bounds/readings.json.
+
+The extra release drive retains both budgets on both builds. It ran
+50 jobs on 13 trees and compared 100 accepted layouts, 100 receipts
+and 50 charge counts. All matched across implementations. Only the
+second Removal receipt differs across budgets, at both pairs of offers.
+The changed bytes at zero-based offsets 5 and 6 are in new_root,
+after the present tag and four-byte base_root. The stepped root is
+10,001 and the uninterrupted root is 20,000. The operations and layout
+bytes agree. The port preserves the reference behavior.

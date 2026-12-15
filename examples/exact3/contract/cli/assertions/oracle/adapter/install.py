@@ -19,7 +19,7 @@ def install(work,rust):
         (tree/src/(name+'.rs')).write_text(body+f'\n// Native library {digest}\n')
     write('route_pages',(here/'pages.rs').read_text())
     vn=splice(read('vnext'),'pub(crate) fn format_value','fn eval_code','format.rs')
-    vn=vn.replace('fn rendered(', (here/'value.rs').read_text()+'\nfn rendered(')
+    vn+='\n'+(here/'value.rs').read_text()
     vn=vn.replace('name == "#locale" || name == "#format"','cli_k::cli_assert_slot(name.as_bytes()).unwrap()')
     vn=vn.replace('pub(crate) derive_cache: BTreeMap<u32, Value>,','index: Vec<u32>, derive_cache: Vec<Value>,')
     vn=vn.replace('derive_cache: BTreeMap::new(),','index: vec![0;plan.derives.len()+1], derive_cache: Vec::new(),')
@@ -31,6 +31,23 @@ def install(work,rust):
     vn=splice(vn,'pub fn why_path_json','struct ProvenanceCtx','query.rs')
     vn=splice(vn,'fn component_blast_radius','fn collect_ident_refs','why.rs')
     vn+='\n'+(here/'edges.rs').read_text()
+    vn=splice(vn,'fn collect_ident_refs','fn stmts_assign','matches.rs')
+    vn+='\n'+(here/'refs_input.rs').read_text()
+    i=vn.index('fn collect_why_matches')
+    j=vn.index('fn find_symbol_callers',i)
+    names=vn[i:j]
+    for owner,member in [('router.slot','r.name')]+[('c.name',x+'.name') for x in ('p','inj','b','st','d','r','m','a')]:
+        old=member+' == query || format!("{}.{}", '+owner+', '+member+') == query'
+        assert names.count(old)==1,old
+        names=names.replace(old,f'why_selected(1,&{owner},&{member},query)')
+    names=names.replace('api == query || format!("{api}.{ep}") == query','why_selected(2,api,ep,query)')
+    for bare in ('f.name','s.name','e.name','ename','st.name','d.name','src.name','router.slot','c.name'):
+        old='if '+bare+' == query'
+        assert names.count(old)==1,old
+        names=names.replace(old,f'if why_selected(0,"",&{bare},query)')
+    assert '== query' not in names
+    vn=vn[:i]+names+vn[j:]
+    vn=vn.replace('use exact_plan::{Code, Plan, SlotsId, Value};','use exact_plan::{Plan, SlotsId, Value};')
     write('vnext',vn)
     sc=read('assert_scenarios')
     sc=splice(sc,"fn format_snapshot","fn value_is_finite","diff.rs")
@@ -50,8 +67,13 @@ def install(work,rust):
         Ok(())
 ''' +sc[sc.index('    }\n}\n\nimpl PureScenario'):]
     sc=splice(sc,'        let saved = self.slots.clone();','    }\n}\n\n/// Evaluate every','action.rs')
-    sc=sc.replace('turns += 1;\n                if turns > MAX_ASSERT_TURNS {','''turns = cli_k::cli_eval_scenarios(turns as u32,true).unwrap() as usize;
-                if turns == u32::MAX as usize {''')
+    sc=splice(sc,"    let mut turns = 0usize;","fn check_component_purity","turns.rs")
+    for role,pattern,j in [(2,'req_{step_idx}_{req_idx}','req_idx'),(3,'arg_{step_idx}_{arg_idx}','arg_idx'),
+                           (5,'expect_{step_idx}_lhs','0'),(6,'expect_{step_idx}_rhs','0')]:
+        old='format!("__assert_'+pattern+'")'
+        assert sc.count(old)==1,old
+        sc=sc.replace(old,f'turn_name({role},step_idx,{j})')
+    sc=sc[:sc.index('/// Hard turn cap')]+sc[sc.index('const NAV_VERBS'):]
     sc=sc[:sc.index('fn value_is_finite')]+'''fn value_is_finite(v:&Value)->bool {
         cli_k::cli_value_is_finite(&crate::vnext::prefix(v)).unwrap()
     }

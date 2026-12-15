@@ -428,3 +428,151 @@ native module approved 2,327 of 3,222 sites (895 residual). The
 freestanding arena probe still reports "unknown type name 'LaserArena'".
 The separate emit with RUST_TREE unset regenerated all three outputs.
 Both runs left the schema archive unchanged. The repository gate passed.
+
+## Third audit and compiler update 4
+
+[observed] The independent review of 3b5476346 confirmed the four
+conservative coverage rows and all six preceding fixes. Its remaining
+findings and regressions are in [the response](AUDIT-RESPONSE.md).
+For R3-4 I ran the 33-byte width-seven loan before the fix. The native
+test executable reported 2 for the failing ragged case. The same replay
+now returns 0. A supplemental local comparison using the original Rust
+Row implementation and the hosted adapter also checked a million
+width-seven loans with lengths from zero to 63. It included 843,750
+ragged loans. All materializations, last rows and out-of-range reads at
+2^32 agreed. The regular check uses the deterministic width-fifteen
+grammar and the committed width-seven regression.
+
+### Digest and build ownership
+
+[observed] The original integration used serde_json::to_vec for a typed
+Value. That moved numeric spelling and escaping into Rust. The current
+adapter borrows the existing map order and raw values. A preorder view
+uses two u64 words per node and a single string pool. K uses the existing
+scratch buffers as a stack, quotes strings with base_quote, emits numbers
+with base_display and base_digits and writes punctuation and the
+single-table envelope. A short buffer retries with fresh storage. The
+compact Value entry remains separately tested. An absent raw table index
+is invalid while a caller of table_digest can explicitly supply null.
+The harness keeps those two populations separate.
+
+[observed] The build bridge previously repeated the parse and deserialized
+Schema, Table, Field, Opcode and StdlibEntry in Rust. The compatibility
+generator now exposes its validated token index and canonical bytes to
+the projection. It uses base_unquote on each requested string. The
+harness adds Debug and PartialEq to its copies of the reference structs
+to compare every projected field with the original Deserialize result.
+The first full overlay failed with E0277 because collection::Envelope
+and AccountOrigin deserialize Vec<Field> from their collection.json.
+Keeping only that shared Field derive fixed the build. The overlay still needs the Rust
+struct constructors, defaults, file operations and orchestration for
+the unmodified collection, codec and check_code generators. It computes
+each requested table digest through K from the original bytes. This
+repeats parsing for each table. A shared build owner could reuse the
+token tape inside the joined K module after the companion ports land.
+
+[observed] A call trace alone allowed the Pascal discard fault to pass.
+After each successful binding call the new probe can alter the actual
+data word or output byte. The probe caught its own ineffective perturbation
+of a boolean predicate when a remaining count changed from two to three.
+Changing it to zero makes the observation discriminating. The normal
+Cargo build links the uninstrumented binding.
+
+### Compiler, ownership and split costs
+
+[observed] At 74a884c05 the unmodified lead selector collected 128
+sources. The combined native module passed Lean with 6,364 of 9,057
+sites approved. This resolves the previous snapshot conflict. The
+plan/schema entries in STALE-BASE.tsv still referred to 001 and 002.
+Replacing those files with 006 produced no byte changes. All eight
+dependencies match the published snapshot. The numeric PlanSchemaCursor
+import works. A public PlanProbe with lent: bool still fails with
+"public record fields require a fixed-width integer, f32 or f64".
+We continue to join the frozen nested and boolean declarations.
+
+[observed] The full Wasm store now builds. Internal arena handles stay
+in K. The caller lends input, layout and output slices. Wasm tests
+exercise allocation, fresh calls after short destinations, ragged
+inputs and surrounding canaries. Integration with the frozen Rust
+interface still needs an actual Vec<R>. Once lent to a caller as
+&mut Vec<R>, that storage can be replaced, reserved or cleared without
+returning through an adapter call. There is no valid K arena handle
+that can serve as that reference. Publishing the K store for subsequent
+edits requires changing the callers to explicit edit operations.
+
+[observed] Native Lean approved 1,348 of 2,188 generator sites and
+2,371 of 3,294 store sites. In the store report the three new Value
+functions retained 25 checks. These cover cursor and pool bounds, depth,
+even node pairs, numeric casts and return sizes. The quote helper retains
+three checks on the validated type prefix. The row bridge retains the
+remainder subtraction and output index checks. The executable checks
+remain active. The tests shorten the destination at every byte in two
+typed documents and exercise short stacks and malformed node streams.
+A long single test exceeded the Lean cutpoint check in development.
+Splitting fixture construction, capacity and malformed cases retained
+the probes and passed certification.
+
+### Paired baseline
+
+[observed] [Raw samples](oracle/round3.csv) record nanoseconds per
+core ABI digest of the pinned format.json. Columns are optimized
+shipping Rust, direct K, a repeat of Rust and the hosted Value path.
+The hosted path includes constructing the Rust Value and lending it.
+The three implementations checked the same digest. The release oracle
+uses Cargo JSON artifacts and standalone thin LTO. Disabling Cargo LTO
+without embedding bitcode first produced "Can't find section __bitcode".
+The benchmark now requests bitcode for its final rustc link.
+
+| Path | Median ns | Median ratio to Rust | Paired quartiles | Peak requested bytes | Allocations and reallocations |
+|---|---:|---:|---:|---:|---:|
+| Rust | 184,062 | 1 | — | 381,269 | 3,056 |
+| Direct K | 553,566 | 2.97 | 2.63–3.76 | 476,872 | 3 |
+| Rust repeat | 194,090 | 1.03 | 0.61–2.96 | — | — |
+| Hosted Value | 747,882 | 4.64 | 3.27–5.89 | 903,699 | 3,069 |
+
+[observed] All measured heaps returned to baseline. These counts exclude
+stack and allocator overhead. Eleven paired rounds on the shared host
+show substantial scheduling noise even between Rust controls.
+[inferred] K has no demonstrated parity. Retain shipping Rust. Reuse
+the build tape and profile the integrated bridge separately before
+considering adoption. Lane instructions excluded external reviewers.
+
+[observed] The control spread prompted [two more runs](oracle/round3-repeat.csv)
+of the same binary. Across all 33 pairs the medians were 184,177 ns
+for Rust, 547,680 ns for direct K, 188,500 ns for the Rust repeat and
+712,121 ns for the Value path. The direct paired ratio had quartiles
+2.34, 2.95 and 3.37. For the hosted path they were 3.46, 3.98 and
+4.79. The control's quartiles were 0.77, 0.99 and 1.65. These data
+support keeping the current Rust implementation.
+
+## Clean archive verification at 8ab742c86
+
+[observed] The 91 commands in the fresh receipt passed their expected
+outcomes. The three-arm suite ran 144 distinct tests and 48 short
+repeats per backend. It refused all 27 explicit mutants, including
+M7 at test_plan_validation_8, M8 at test_plan_validation_12 and M16
+in the short digest suite. Across 17 implementation files kmutate
+seeded 609 faults, refused 594 and left 15 documented equivalents.
+The declaration-only cursor had no candidate. The original sweep was
+repeated for rows and wire after augmenting the descriptor tests and
+for validate after augmenting flag and default cases.
+
+[observed] Stock build comparisons covered 86 inputs, with ten accepted
+and 76 refused. Every accepted projection matched all five Rust types.
+The suite passed 110 native limit probes, 10,800 digest comparisons,
+15 seeded million-input comparisons, 33 depth cases and casing over
+1,112,064 Unicode scalars. The Wasm reader passed 240 cases and the
+Wasm arena passed 30. The three generated outputs matched byte for byte.
+Lean counts were identical across native64 and wasm32 for each library.
+
+[observed] Both stock and overlay passed 164 exact-plan tests including
+the five digest cases, with three existing ignores. All three dependent
+exact-plan-observe tests and five adapter boundary tests passed. All 27
+omissions and 27 altered answers were detected. Both substitution controls
+failed as required. A second emit without RUST_TREE succeeded. The two
+runs left the archived schema directory unchanged.
+
+[observed] The repository check first timed out twice in reference
+validation. The standalone validator found zero errors. An unchanged
+retry passed in 58.20 seconds, including all 22 caps tests, issue
+format and 1,978 references in 299 LLP documents.

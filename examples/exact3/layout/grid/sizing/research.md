@@ -57,8 +57,10 @@ arms because the synthetic group lacked an active minimum stage. It
 now supplies the auto-minimum flag. The other private probes cover a
 nonzero refusal slot, a stale frozen flag and exhausted arena pushes.
 Probes fill budgeted stores to refusal and also use one-byte loans
-for records too large to fit. Production uses growing arenas. No
-system allocator fault was injected.
+for records too large to fit. Production uses growing arenas.
+A separate test binary now disables allocation in the generated module
+during collection, then restores it. A draft whose baseline push failed
+must reject further contributions even after memory becomes available.
 
 ## Independent audit preparation
 
@@ -73,8 +75,9 @@ reporting `rust-lld: error: undefined symbol: laser_host__ko8_GdSizing_0c85732a1
 The overlay gets a fresh target per run so generated owner symbols
 and bindings come from the same build. All outputs live under the
 configured target directory. The clean archive needs no Git metadata
-for the port. Tool provenance comes from the compiler checkout and
-the Rust toolchain selected for the reference run.
+for the port. The check records
+the compiler pin from the environment, the binary SHA-256, the reference
+revision and the actual rustc version.
 
 A temporary instrumented build found that grid and block together
 reached 58 of 60 functions and methods. They missed the owner intrinsic
@@ -84,9 +87,9 @@ A six-word read supplies the track state that the reference driver
 reads directly. A separate generated-session test drives each trace
 from the committed input words and checks each result.
 
-A signed slice in an owner failed with `native K build: unsupported
-owner slice or mode`. The request now returns a presence bit and writes
-the signed line as u64 bits, making i64::MIN a valid line. K rejects
+A signed slice in an owner once failed with `native K build: unsupported
+owner slice or mode`. The new compiler accepts an edited Slice[i64]
+and a separate presence bit, making i64::MIN a valid line. K rejects
 axes longer than INT32_MAX minus one before construction because the
 prefix array has one extra slot. Item counts and indices cross the
 bridge at full width and are checked before narrowing. Provider failure
@@ -99,37 +102,52 @@ discard of refused drafts and reuse after destruction.
 The fixed grid declarations are shared unchanged. A source join remains
 necessary for records in call signatures, nested records, edited state
 and explicit targets. The native owner is separate from the ordinary
-join. The unmodified arena version fails the freestanding build with
-`unknown type name 'LaserArena'`. The replay generator replaces arena
-access with generated K readers and writers for 32 rows per array,
-using a 1 MiB Wasm stack. Node checks all 64 axis traces. This verifies
-bounded sizing on Wasm. Native session allocation, lifecycle and storage
-growth remain outside the Wasm result.
+join. The first compiler rejected the arena
+build with `unknown type name 'LaserArena'`. The current compiler accepts
+the original arena code on wasm32. The gate runs all 64 traces in Node
+against both that module and the previous 32-row fixed-array variant,
+with a 1 MiB stack. The Wasm driver renews its view after calls that can
+grow linear memory. Native session lifecycle is tested separately.
+
+## Wrong results and bypass detection
+
+[The audit response](AUDIT-RESPONSE.md) traces the collapsed-row spacing,
+signed-factor and release line overflow failures from the initial
+differential run to the new checks. Positive factors alone can expand
+tracks. The freeze search must still consider nonzero factors, including
+a negative one when there is another positive factor. Reusing the
+ordinary collapse rule in synchronous layout discarded real gaps and
+shifted every later start. The paths now share positioning with an
+explicit flag for simple finalization.
+
+A numerical differential alone also accepted the original Rust answer.
+The edge driver now requires the matching generated binding to complete
+during each operation, even when the expected answer is a panic.
+The control that runs the original Rust finalizer reproduces the exact
+answers and misses the required K call. The regular integrated suites
+run with the uninstrumented bindings.
 
 ## Measurements
 
 [Raw samples](oracle/bench.csv) and [summary](oracle/bench.json) cover
 eleven paired rounds of 2,000 complete jobs after warmup. Each round
 runs the original fixture assertions. The K sample is between two Rust
-runs whose order alternates. Cargo release builds and optimized ThinLTO
-drivers use the same Rust harness. The K owner is built separately with
-release optimization and Lean. The current samples use 2f0700f0. The
-[previous samples](oracle/bench-378c10b8.csv) and [previous summary](oracle/bench-378c10b8.json)
-retain the requested 378c10b8 baseline.
+runs whose order alternates. Both use optimized standalone drivers,
+Cargo release libraries with LTO disabled, and the same job fixtures.
+The native K owner is built separately with release optimization and Lean.
 
-| Compiler | K time change, p25 / median / p75 | Rust repeat, p25 / median / p75 |
-|---|---|---|
-| 378c10b8 | +8.14% / +61.38% / +191.43% | −20.95% / +5.61% / +75.91% |
-| 2f0700f0 | +0.85% / +35.21% / +107.20% | −9.07% / +4.42% / +56.76% |
+| Comparison | p25 | Median | p75 |
+|---|---:|---:|---:|
+| Integrated time relative to stock | −26.22% | +17.84% | +68.51% |
+| Repeated stock time relative to stock | −3.46% | +17.37% | +82.90% |
 
-The shared host was busy and even the Rust control varied widely. These
-runs do not isolate the effect of changing compilers. GNU time reported
-2,359,296 bytes peak process RSS for each sample. That resolution
-cannot separate owner storage from process overhead. An earlier
-Python wait4 probe included the launcher's high-water mark, so the
-benchmark uses a separate system time child on both platforms. The comparison
-includes FFI, copying and one-credit scheduling. It provides no evidence
-of speed parity or isolated allocation costs. Keep shipping Rust.
+The shared host was busy and even the Rust control varied widely. GNU
+time reported 2,359,296 bytes peak process RSS for each sample. That
+resolution cannot separate owner storage from process overhead. An
+earlier Python wait4 probe included the launcher's high-water mark, so
+the benchmark uses a separate system time child on both platforms. The
+comparison includes FFI, copying and one-credit scheduling. It provides
+no evidence of speed parity or isolated allocation costs.
 
 ## Supplemental failure
 
@@ -150,34 +168,39 @@ Their joint SHA-256 is recorded under supplemental in evidence.json.
 This failure remains unresolved in the pin and is excluded from passing
 totals. The million-line clamp and link-map tests remain ignored.
 
-## Seeded faults on 378c10b8
+## Independent fault sample
 
-The default kmutate run tried 40 changes per implementation file with
-seed 1. It used the five production files in SOURCES joined with the
-track and unit helpers, plus the separate owner join for owner.lsrk.
-The command in README reconstructs both checks. The [original results](oracle/kmutate.tsv)
-identify each changed line. No change timed out.
+The seed 5 kmutate run tried 40 changes in each of the six production
+files. The [initial results](oracle/kmutate.tsv) record one-based
+positions. The column distinguishes repeated tokens on the same line.
+The driver in [README.md](README.md) runs against fresh copies.
 
-| File | Initially refused | New regressions | Equivalent |
+| File | Initially refused | New checks | Equivalent |
 |---|---:|---:|---:|
-| axis.lsrk | 37 | 1 | 2 |
-| flex.lsrk | 37 | 2 | 1 |
-| groups.lsrk | 40 | 0 | 0 |
-| spread.lsrk | 37 | 2 | 1 |
-| step.lsrk | 36 | 4 | 0 |
-| owner.lsrk | 40 | 0 | 0 |
+| axis.lsrk | 38 | 1 | 1 |
+| flex.lsrk | 39 | 1 | 0 |
+| groups.lsrk | 38 | 1 | 1 |
+| spread.lsrk | 36 | 4 | 0 |
+| step.lsrk | 40 | 0 | 0 |
+| owner.lsrk | 39 | 1 | 0 |
 
-Of 240 faults, 227 initially failed the copied check. Nine more now
-have dedicated regressions at the end of oracle/mutations.tsv. These
-exercise allocation failure propagation, candidate reuse, the empty
-freeze pass, a zero-size spread, plan length, the fit-content cap and
-the internal prepare result. Four substitutions preserve the result
-even at equality. See [the reasoning](mutation-survivors.tsv).
+Seven of the eight new regression checks run through the named K
+mutations. The eighth forces a real native growth refusal. Replacing
+`if not ok: failed=true` with `if not ok: failed=false` in the
+contribution method produced the following failure after restoring the
+allocator.
 
-## Supplemental adapter sweep on both pins
+```text
+assertion failed: !s.contribute(0, 0, 1, &baseline).unwrap()
+```
 
-A separate scratch run on each pin compared 2,048 traces and 132,399
-progress calls. The reference and both adapter streams hashed to
+[The equivalences](mutation-survivors.tsv) include the previous seed's
+unchanged comparisons. No sampled change timed out.
+
+## Supplemental adapter sweep
+
+A separate run compared 2,048 traces and 132,399 progress calls. The
+reference and adapter streams both hashed to
 `de5a35d2b9426e57cfc5bb611170093172121fb8e6c63333cb0647b44bf12171`.
 These are 32 repetitions of the 64 shapes with different contribution
 seeds. Some shapes do not consume random inputs. This is supplementary

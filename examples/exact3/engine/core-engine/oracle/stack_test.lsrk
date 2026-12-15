@@ -16,7 +16,10 @@ fn ce_test_tree(data: Slice[u8]) -> bool:
 		nodes[2*i+1]=data.read_u32_le(i*16+12)
 		if ce_stack_put(edit rows:rows.as_mut_slice(),id:as_u64(node),value:,erase:false)!=0: return false
 	for i in 0..<7: kids[i]=data.read_u32_le(128+4*i)
-	let n=ce_stack_publish(edit rows:rows.as_mut_slice(),nodes:nodes.as_slice(),children:kids.as_slice(),edit flags:flags.as_mut_slice(),edit mask:mask.as_mut_slice(),edit dst:dst.as_mut_slice())
+	let width=data.read_u32_le(data.len-4)
+	let room=ce_stack_room(nodes:nodes.as_slice(),total:7)
+	if as_u32(room)!=width or (room>>32)!=21: return false
+	let n=ce_stack_publish(edit rows:rows.as_mut_slice(),nodes:nodes.as_slice(),children:kids.as_slice(),edit flags:flags.as_mut_slice().take_mut(width),edit mask:mask.as_mut_slice().take_mut(width),edit dst:dst.as_mut_slice())
 	if n!=data.read_u32_le(156) or ce_stack_charge(7)!=as_u64(data.read_u32_le(160)): return false
 	for i in 0..<n:
 		let node=as_u64(data.read_u32_le(164+16*i))
@@ -193,3 +196,26 @@ fn test_ce_stack_extra() -> bool:
 	if ce_stack_extra(kind:0,read:true,semantic:b"\xff")!=SC_NONE: return false
 	if ce_stack_extra(kind:255,read:true,semantic:b"")!=2: return false
 	return ce_stack_extra(kind:15,read:false,semantic:b"")==0
+
+@export_abi
+fn test_ce_stack_room() -> bool:
+	facets fuel
+	var nodes: FixedArray[u32,6]=fixed_new()
+	let bad: u64=18446744073709551615
+	if ce_stack_room(nodes:nodes.as_slice().take(0),total:0)!=0: return false
+	if ce_stack_room(nodes:nodes.as_slice().take(1),total:0)!=bad: return false
+	if ce_stack_room(nodes:nodes.as_slice(),total:1)!=bad: return false
+	nodes[1]=7
+	nodes[3]=9
+	nodes[5]=12
+	if ce_stack_room(nodes:nodes.as_slice(),total:12)!=154618822663: return false
+	nodes[1]=2
+	if as_u32(ce_stack_room(nodes:nodes.as_slice(),total:12))!=7: return false
+	nodes[1]=7
+	nodes[3]=6
+	if ce_stack_room(nodes:nodes.as_slice(),total:12)!=bad: return false
+	nodes[1]=1431655765
+	let full=ce_stack_room(nodes:nodes.as_slice().take(2),total:1431655765)
+	if as_u32(full)!=1431655765 or (full>>32)!=4294967295: return false
+	nodes[1]=1431655766
+	return ce_stack_room(nodes:nodes.as_slice().take(2),total:1431655766)==bad

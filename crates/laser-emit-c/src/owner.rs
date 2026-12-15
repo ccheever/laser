@@ -10,6 +10,7 @@ use crate::{
 };
 use laser_ir::*;
 use laser_syntax::{ParamMode, compact::HostOwner};
+use std::collections::BTreeMap;
 use std::fmt::Write as _;
 
 type Result<T> = std::result::Result<T, String>;
@@ -23,19 +24,29 @@ fn scalar(ty: Ty) -> bool {
     matches!(ty, Ty::Scalar(s) if s != ScalarTy::Unit)
 }
 
-pub(crate) fn slice_parameter(elem: ScalarTy, writable: bool, mode: ParamMode) -> bool {
-    matches!(
-        elem,
-        ScalarTy::U8
-            | ScalarTy::U32
-            | ScalarTy::I32
-            | ScalarTy::U64
-            | ScalarTy::F32
-            | ScalarTy::F64
-    ) && matches!(
-        (mode, writable),
-        (ParamMode::In, false) | (ParamMode::InOut, true)
-    )
+// @ref LLP 0043.015.004#preserve-signed-words — the ordinary owner
+// wrapper already represents i64 slices. Keep paged methods separate.
+pub(crate) fn slice_parameter(
+    elem: ScalarTy,
+    writable: bool,
+    mode: ParamMode,
+    paged: bool,
+) -> bool {
+    (!paged || elem != ScalarTy::I64)
+        && matches!(
+            elem,
+            ScalarTy::U8
+                | ScalarTy::U32
+                | ScalarTy::I32
+                | ScalarTy::U64
+                | ScalarTy::I64
+                | ScalarTy::F32
+                | ScalarTy::F64
+        )
+        && matches!(
+            (mode, writable),
+            (ParamMode::In, false) | (ParamMode::InOut, true)
+        )
 }
 
 fn stored(ty: Ty, m: &IrModule) -> bool {
@@ -147,6 +158,152 @@ fn storage_type(ty: Ty, m: &IrModule, paged: bool) -> String {
     }
 }
 
+// @ref LLP 0043.013#host-slots — a fixed receiver is initialized in
+// its final slot. No other initializer may produce or use its value.
+fn fixed_initializers(
+    paged: bool,
+    init: &IrFunction,
+    fields: &[Field<'_>],
+    body: &[IrStmt],
+) -> Result<()> {
+    use ScalarTy::*;
+    let mut bytes = 0u32;
+    let mut pending = std::collections::BTreeSet::new();
+    for field in fields {
+        let Ty::FixedArray { elem, len } = field.local.ty else {
+            continue;
+        };
+        if paged
+            || field.shared.is_some()
+            || len == 0
+            || !matches!(elem, U8 | U32 | I32 | U64 | I64 | F32 | F64)
+            || !pending.insert(field.local.id)
+        {
+            return Err("invalid persistent owner array".into());
+        }
+        bytes = len
+            .checked_mul(elem.size_align().0)
+            .and_then(|n| bytes.checked_add(n))
+            .filter(|n| *n <= 4096)
+            .ok_or("owner arrays exceed 4096 bytes in total")?;
+    }
+    for (index, local) in init.locals.iter().enumerate() {
+        if local.id.0 as usize != index
+            || (matches!(local.ty, Ty::FixedArray { .. }) && !pending.contains(&local.id))
+        {
+            return Err("invalid initializer local or temporary owner array".into());
+        }
+    }
+    for stmt in body {
+        let dst = match stmt {
+            IrStmt::Let { dst, .. }
+            | IrStmt::PoolNew { dst, .. }
+            | IrStmt::PoolInsert { dst, .. }
+            | IrStmt::ArenaNew { dst, .. } => dst,
+            _ => continue,
+        };
+        let ty = init
+            .locals
+            .get(dst.0 as usize)
+            .ok_or("invalid initializer destination")?
+            .ty;
+        match stmt {
+            IrStmt::Let {
+                value: value @ PureExpr::FixedZero { .. },
+                ..
+            } => {
+                if value.ty() != ty || !pending.remove(dst) {
+                    return Err("invalid or duplicate fixed owner initializer".into());
+                }
+            }
+            _ if matches!(ty, Ty::FixedArray { .. }) => {
+                return Err("expected zero initialization for owner array".into());
+            }
+            _ => {}
+        }
+    }
+    if !pending.is_empty() {
+        return Err("missing fixed owner initializer".into());
+    }
+    Ok(())
+}
+
+// @ref LLP 0044.008#revision-for-reuse — do not publish or even
+// touch a slot until construction cannot fail. Pools retain their
+// ordinary temporary cleanup path, including any arenas beside them.
+fn arena_slots(
+    paged: bool,
+    init: &IrFunction,
+    fields: &[Field<'_>],
+    body: &[IrStmt],
+) -> Result<BTreeMap<LocalId, usize>> {
+    let mut slots = BTreeMap::new();
+    if paged {
+        return Ok(slots);
+    }
+    let mut expected = BTreeMap::new();
+    for (i, field) in fields.iter().enumerate() {
+        let elem = match field.local.ty {
+            Ty::Arena(id) => Ty::Record(id),
+            Ty::ArenaScalar(s) => Ty::Scalar(s),
+            Ty::ArenaHandle(id) => Ty::Handle(id),
+            _ => continue,
+        };
+        let id = field.local.id;
+        if field.shared.is_some() || expected.insert(id, elem).is_some() {
+            return Err("duplicate or shared owner arena".into());
+        }
+        slots.insert(id, i);
+    }
+    for stmt in body {
+        match stmt {
+            IrStmt::ArenaNew {
+                dst,
+                elem,
+                budget_bytes,
+                ..
+            } => {
+                if expected.remove(dst) != Some(*elem)
+                    || !matches!(budget_bytes, PureExpr::Int(n, Ty::Scalar(ScalarTy::U32), _) if u32::try_from(*n).is_ok())
+                {
+                    return Err("invalid owner arena initializer".into());
+                }
+            }
+            IrStmt::Let { dst, .. }
+            | IrStmt::PoolNew { dst, .. }
+            | IrStmt::PoolInsert { dst, .. }
+                if slots.contains_key(dst) =>
+            {
+                return Err("unexpected owner arena assignment".into());
+            }
+            _ => {}
+        }
+    }
+    if !expected.is_empty()
+        || init.locals.iter().any(|l| {
+            matches!(l.ty, Ty::Arena(_) | Ty::ArenaScalar(_) | Ty::ArenaHandle(_))
+                && !slots.contains_key(&l.id)
+        })
+    {
+        return Err("missing or temporary owner arena".into());
+    }
+    // Validate the same descriptors for a mixed constructor, but
+    // keep local ownership until the last fallible operation succeeds.
+    if body
+        .iter()
+        .any(|s| matches!(s, IrStmt::PoolNew { .. } | IrStmt::PoolInsert { .. }))
+    {
+        slots.clear();
+    }
+    Ok(slots)
+}
+
+struct Constructor {
+    create: String,
+    release: String,
+    direct: bool,
+}
+
 // Only straight-line construction. In particular no hidden moves, external calls,
 // borrows, preconditions, or dependencies on an already running session.
 fn constructor(
@@ -155,7 +312,7 @@ fn constructor(
     init: &IrFunction,
     fields: &[Field<'_>],
     opts: EmitOptions,
-) -> Result<(String, String)> {
+) -> Result<Constructor> {
     let Some((
         IrStmt::Return {
             value: Some(PureExpr::Bool(true, _)),
@@ -172,18 +329,40 @@ fn constructor(
     {
         return Err("invalid owner initializer signature or empty receiver".into());
     }
+    fixed_initializers(paged, init, fields, body)?;
+    let slots = arena_slots(paged, init, fields, body)?;
+    let direct = !slots.is_empty();
     let mut e = CEmitter::new(m, opts);
+    if direct {
+        // @ref LLP 0044.008#hot-reuse — init writes every descriptor
+        // field. Only the inline payload needs clearing on a retired slot.
+        e.c.push_str("    if (slot->phase == @Retired) {\n");
+        for i in slots.values() {
+            writeln!(
+                e.c,
+                "        memset(&slot->f{i}.inline_buf, 0, sizeof(slot->f{i}.inline_buf));"
+            )
+            .unwrap();
+        }
+        e.c.push_str("    }\n");
+    }
     let mut drops = vec![];
     let mut release = String::new();
     let mut fallible = false;
     let mut rows = vec![None; m.records.len()];
     for l in &init.locals {
+        if matches!(l.ty, Ty::FixedArray { .. }) {
+            continue;
+        }
         if !stored(l.ty, m) {
             match l.ty {
                 Ty::Arena(id) => numeric_row(id, m, &mut rows)
                     .map_err(|why| format!("unsupported persistent local {}: {why}", l.name))?,
                 _ => return Err(format!("unsupported persistent local {}", l.name)),
             }
+        }
+        if slots.contains_key(&l.id) {
+            continue;
         }
         writeln!(
             e.c,
@@ -195,9 +374,15 @@ fn constructor(
     }
     for stmt in body {
         let guard = match stmt {
+            IrStmt::Let { value: PureExpr::FixedZero { .. }, .. } => continue,
             IrStmt::Let { value, .. } if literal(value) => None,
             IrStmt::PoolNew { dst, cap: PureExpr::Int(n, ..), .. } if *n > 0 && u32::try_from(*n).is_ok() => Some((dst, "cap")),
             IrStmt::PoolInsert { dst, value, .. } if literal(value) => Some((dst, "gen")),
+            IrStmt::ArenaNew { dst, elem, budget_bytes, .. } if direct => {
+                let budget = e.emit_checked_expr(budget_bytes, init, 1);
+                e.init_arena("    ", &format!("slot->f{}", slots[dst]), *elem, &budget);
+                continue;
+            }
             // The paged descriptor starts empty, with no stale self-pointers or allocation.
             IrStmt::ArenaNew { budget_bytes: PureExpr::Int(0, ..), .. } if paged => continue,
             IrStmt::ArenaNew { .. } if paged => return Err("paged backing needs arena_new(0)".into()),
@@ -238,17 +423,32 @@ fn constructor(
         {
             return Err("missing owner cleanup".into());
         }
+        if slots.contains_key(&f.local.id) {
+            continue;
+        }
+        if matches!(f.local.ty, Ty::FixedArray { .. }) {
+            writeln!(e.c, "    slot->f{i} = ({}){{0}};", c_ty(f.local.ty, m)).unwrap();
+            continue;
+        }
         // LaserPool and LaserArena have relocatable inline storage. On this path
         // the slot takes the single owning copy and consumes its DropLocal.
         writeln!(e.c, "    slot->f{i} = l_{};", f.local.id.0).unwrap();
     }
-    e.c.push_str("    slot->ready = true;\n    return 0;\n");
+    e.c.push_str(if direct {
+        "    slot->phase = @Live;\n    return 0;\n"
+    } else {
+        "    slot->ready = true;\n    return 0;\n"
+    });
     if fallible {
         e.c.push_str("refused:\n");
         e.emit_explicit_drops(&drops, init, 1);
         e.c.push_str("    return 4;\n");
     }
-    Ok((e.c, release))
+    Ok(Constructor {
+        create: e.c,
+        release,
+        direct,
+    })
 }
 
 fn function<'a>(m: &'a IrModule, name: &str) -> Result<&'a IrFunction> {
@@ -328,7 +528,11 @@ fn emit_storage(
             individual.push_str(&declaration);
         }
     }
-    let (create, release) = constructor(paged, m, init, &fields, opts.clone())?;
+    let Constructor {
+        create,
+        release,
+        direct,
+    } = constructor(paged, m, init, &fields, opts.clone())?;
     let mut bundle = if paged {
         let mut emitter = CEmitter::new(m, opts.clone());
         emitter.paged = true;
@@ -449,7 +653,7 @@ const _: () = assert!(core::mem::size_of::<{raw}>() == {} && core::mem::align_of
             if let Ty::Slice { elem, writable } = p.ty {
                 // A descriptor exists only for this call. Neither stored state
                 // nor messages contain views. Rust enforces exclusive outputs.
-                if !slice_parameter(elem, writable, p.mode) {
+                if !slice_parameter(elem, writable, p.mode, paged) {
                     return Err("unsupported owner slice or mode".into());
                 }
                 let (borrow, desc, ptr) = if writable {
@@ -534,7 +738,7 @@ const _: () = assert!(core::mem::size_of::<{raw}>() == {} && core::mem::align_of
     if (i >= s->count) return UINT64_C(3) << 32;
     if (s->poisoned) return UINT64_C(5) << 32;
     @Slot *slot = &s->slots[i];
-    if (!slot->ready) return UINT64_C(1) << 32;
+    if ($CLOSED) return UINT64_C(1) << 32;
     {ct} out = 0;
     if ({target}({list}, &out) != LASER_OK) {{ s->poisoned = true; return UINT64_C(5) << 32; }}
     return out;
@@ -563,7 +767,7 @@ const _: () = assert!(core::mem::size_of::<{raw}>() == {} && core::mem::align_of
     if (i >= s->count) return 3;
     if (s->poisoned) return 5;
     @Slot *slot = &s->slots[i];
-    if (!slot->ready) return 1;
+    if ($CLOSED) return 1;
     if ({target}({list}, out) != LASER_OK) {{ s->poisoned = true; return 5; }}
     return 0;
 }}"
@@ -590,6 +794,29 @@ const _: () = assert!(core::mem::size_of::<{raw}>() == {} && core::mem::align_of
         c.push_str(&storage_c);
         rust.push_str(&storage_rs);
     }
+    // @ref LLP 0044.008#revision-for-reuse — the state byte is private
+    // to these paired artifacts. A retired slot is closed, even after
+    // a second destroy. Begin never resets it to virgin.
+    let (flag, live, closed, retire) = if direct {
+        (
+            "uint8_t phase",
+            "slot->phase == @Live",
+            "slot->phase != @Live",
+            "slot->phase = @Retired",
+        )
+    } else {
+        (
+            "bool ready",
+            "slot->ready",
+            "!slot->ready",
+            "slot->ready = false",
+        )
+    };
+    let prelude = if direct {
+        "enum { @Virgin = 0, @Live = 1, @Retired = 2 };\n_Static_assert(sizeof(uint8_t) == sizeof(bool) && _Alignof(uint8_t) == _Alignof(bool), \"owner flag layout\");\n"
+    } else {
+        ""
+    };
     let native = include_str!("owner.c.in")
         .replace("$SHARED", &shared)
         .replace("$FIELDS", &individual)
@@ -597,20 +824,33 @@ const _: () = assert!(core::mem::size_of::<{raw}>() == {} && core::mem::align_of
         .replace("$CREATE", &create)
         .replace("$RELEASE", &release)
         + &c;
+    let native = prelude.to_owned()
+        + &native
+            .replace("$FLAG", flag)
+            .replace("$CLOSED", closed)
+            .replace("$LIVE", live)
+            .replace("$RETIRE", retire);
     let wrapper = include_str!("owner.rs.in")
         .replace("$ROUTE", route)
         .replace("$RECORDS", &rust)
         .replace("$FFI", &ffi)
         .replace("$METHODS", &methods);
     // Bind layout and signatures to both artifacts, so stale pairs fail to link.
-    let hash = native
-        .bytes()
-        .chain(wrapper.bytes())
-        .chain(bundle.c_source.bytes())
-        .chain(bundle.rust_ffi.bytes())
-        .fold(0xcbf29ce484222325u64, |h, b| {
-            (h ^ u64::from(b)).wrapping_mul(0x100000001b3)
-        });
+    // @ref LLP 0043.016#pairing-and-use — identical C can represent
+    // distinct nominal origins. Frame every part for the new graph case.
+    let imported = m.records.iter().filter_map(|r| {
+        r.defining_mod.as_deref().map(|origin| [origin, r.name.as_str()])
+    });
+    let graph = imported.clone().next().is_some();
+    let mut hash = 0xcbf29ce484222325u64;
+    let parts = [native.as_str(), wrapper.as_str(), &bundle.c_source, &bundle.rust_ffi];
+    for part in parts.into_iter().chain(imported.flatten()) {
+        let len = (part.len() as u64).to_le_bytes();
+        let frame = if graph { &len[..] } else { &[] };
+        for b in frame.iter().chain(part.as_bytes()) {
+            hash = (hash ^ u64::from(*b)).wrapping_mul(0x100000001b3);
+        }
+    }
     let prefix = format!("{}host{tag}{hash:016x}_", opts.symbol_prefix);
     bundle.c_source.push_str(&native.replace('@', &prefix));
     bundle.rust_ffi.push_str(&wrapper.replace('@', &prefix));

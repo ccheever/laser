@@ -1,0 +1,32 @@
+// One outstanding effect per job. The owner retains the three words
+// (epoch, serial, operation) and the host retains only its request copy.
+// A negative result rejects a completion without changing the job.
+// Operations 1..3 resolve tools, collect declarations, check inputs.
+// Operations 4..6 spawn, write, wait. Even a failed write requires wait.
+// Operations 7..9 open, read and close a bounded module file.
+// Operations 10..12 represent the terminal states done, failed, cancelled.
+@export_abi
+pub fn web_data_begin(epoch, first: u32, edit job: Slice[u32]) -> i64:
+	if job.len<3: return -1
+	if epoch==0 or (first!=1 and first!=4 and first!=7): return -3
+	if job[2]!=0 and job[2]<10: return -3
+	if epoch<=job[0]: return -3
+	job[0]=epoch
+	job[1]=1
+	job[2]=first
+	return as_i64(first)
+
+@export_abi
+pub fn web_data_complete(epoch, serial, operation: u32, ok, cancelled: bool, edit job: Slice[u32]) -> i64:
+	if job.len<3: return -1
+	if job[0]!=epoch or job[1]!=serial or job[2]!=operation: return -3
+	if operation==0 or operation>=10 or serial==0xffffffff: return -3
+	var next: u32=11
+	if cancelled: next=12
+	if not cancelled and (operation==5 or operation==8): next=operation+1
+	if not cancelled and operation!=5 and operation!=8 and ok:
+		next=operation+1
+		if operation==3 or operation==6 or operation==9: next=10
+	job[1]=serial+1
+	job[2]=next
+	return as_i64(next)

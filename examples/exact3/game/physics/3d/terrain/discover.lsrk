@@ -1,0 +1,66 @@
+// Three ordered words form a sweep key. Entity index and generation
+// occupy the high and low halves of the first two words. The final
+// word contains the two saved subshape ordinals.
+fn p3_window_seek(keys: Slice[u64], count: u32, low, high, parts: u64) -> u32:
+	facets fuel
+	var left: u32=0
+	var right=count
+	while left<right:
+		let mid=left+(right-left)/2
+		let a=keys[3*mid]
+		let b=keys[3*mid+1]
+		if a<low or (a==low and (b<high or (b==high and keys[3*mid+2]<parts))): left=mid+1
+		else: right=mid
+	return left
+
+fn p3_window_matches(keys: Slice[u64], count, at: u32, low, high, parts: u64) -> bool:
+	if at>=count: return false
+	let base=3*at
+	return keys[base]==low and keys[base+1]==high and keys[base+2]==parts
+
+@export_abi
+fn p3_window_extras(keys: Slice[u64], low, high: u64) -> P3Span:
+	facets fuel
+	let n=keys.len/3
+	let start=p3_window_seek(keys:, count: n, low:, high:, parts: 0)
+	var end=start
+	while end<n:
+		if keys[3*end]!=low or keys[3*end+1]!=high: break
+		end=end+1
+	return P3Span(start:, count: end-start)
+
+// The index may emit duplicates. Only a new key absent from both
+// sorted sets grows this attempt. A full store can be retried.
+@export_abi
+fn p3_window_discover(sweeps: Slice[u64], edit extra: Slice[u64], count: u32, low, high: u64, field_low: bool, id: u32) -> u32:
+	facets fuel
+	if count>extra.len/3: return 0xffffffff
+	var parts=as_u64(id)
+	if field_low: parts=parts<<32
+	let n=sweeps.len/3
+	let found=p3_window_seek(keys: sweeps, count: n, low:, high:, parts:)
+	if p3_window_matches(keys: sweeps, count: n, at: found, low:, high:, parts:): return count
+	let at=p3_window_seek(keys: extra, count:, low:, high:, parts:)
+	if p3_window_matches(keys: extra, count:, at:, low:, high:, parts:): return count
+	if count==extra.len/3: return 0xffffffff
+	var j=3*count
+	while j>3*at:
+		j=j-1
+		extra[j+3]=extra[j]
+	extra[3*at]=low
+	extra[3*at+1]=high
+	extra[3*at+2]=parts
+	return count+1
+
+@export_abi
+fn p3_window_path(paths: Slice[u32], id: u32) -> u32:
+	facets fuel
+	var left: u32=0
+	var right=paths.len/7
+	while left<right:
+		let mid=left+(right-left)/2
+		let key=paths[7*mid]
+		if key==id: return mid
+		if key<id: left=mid+1
+		else: right=mid
+	return 0xffffffff

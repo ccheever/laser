@@ -1,0 +1,13 @@
+file	line	was	became	reason
+assets.lsrk	80	>=	>	The pool classifier returns 0 through 5 or 0xffffffff. It cannot return 6.
+setup.lsrk	25	size!=92	false	One 64-byte entry and the 28-byte header occupy exactly 92 bytes for all four layers. The destination has the exact capacity.
+setup.lsrk	26	false	true	The ASTC capability does not change the accepted encodings of this RGBA8-only fixture.
+setup.lsrk	26	false	true	The BC capability does not change the accepted encodings of this RGBA8-only fixture.
+setup.lsrk	26	false	true	There is only one entry. Omitting the comparison with another picture on the same layer has no effect.
+setup.lsrk	26	false	true	Skipping capability checks leaves the single uncompressed pool and the five empty pools unchanged.
+setup.lsrk	28	r.status==0	true	The final input is always layer 255 with one valid uncompressed picture. The call always succeeds for this input.
+setup.lsrk	31	r.status!=826 and r.status!=838	false	The other inputs are always 0xffffffff, 256 and 4095. Their only possible errors with this fixed catalogue are 826 and 838.
+arrival.lsrk	48	>=	>	When the written count equals the bound the subtraction on the following line also returns zero.
+arrival.lsrk	99	<	<=	At equality there are no parts. The unsigned part index is always at least the resulting count of zero.
+arrival.lsrk	120	<	<=	An empty picture span yields a zero count. Every unsigned index fails the next comparison.
+bundle.lsrk	53	arena[2]!=second.len	false	The validated device decoder consumes the entire frame. The matching normal-mode encoder preserves the field widths, byte length and checksum width. The guard only detects a broken provider contract.

@@ -57,7 +57,7 @@ impl Census {
     }
 
     pub fn want(&mut self, key: String) {
-        self.expected.insert(key);
+        self.expected.push(key);
     }
 
     pub fn record(&mut self, key: String, class: &'static str) {
@@ -81,12 +81,21 @@ impl Census {
 
     pub fn plan(&mut self, plan: &Plan) {
         self.visit_excluded.take();
-        for node in plan.nodes.iter() {
-            let baked = plan.baked_site(&node);
-            let dead = crate::bindings::dead_length_site(plan, &node);
+        let parent = |id: Option<exact_plan::NodesId>| id.map_or(u32::MAX, |n| n.0);
+        let arm = |id: Option<exact_plan::ArmsId>| id.map_or(u32::MAX, |n| n.0);
+        let nodes: Vec<u32> = plan.nodes.iter().flat_map(|n| [parent(n.parent),arm(n.arm)]).collect();
+        let regions: Vec<u32> = plan.regions.iter().enumerate().flat_map(|(i,r)| {
+            let baked = plan.baked_arms().get(&exact_plan::RegionsId(i.try_into().unwrap()));
+            [parent(r.parent),arm(r.arm),r.arms.start,r.arms.len,baked.map_or(u32::MAX,|&n| n.try_into().unwrap())]
+        }).collect();
+        let arms: Vec<u32> = plan.arms.iter().map(|a| a.region.0).collect();
+        let dead: Vec<u8> = plan.nodes.iter().map(|n| u8::from(crate::bindings::dead_length_site(plan,&n))).collect();
+        let mut claims = vec![0;dead.len()];
+        assert_eq!(k::web_census_claims(&nodes,&regions,&arms,&dead,&mut claims).unwrap(),claims.len() as i64);
+        for (node,flags) in plan.nodes.iter().zip(claims) {
             for key in node.handlers.iter().map(|id| census_key(0,id.0))
                 .chain(node.bindings.iter().map(|id| census_key(1,id.0))) {
-                if k::web_census_dead(baked,dead,self.drops(&key)).unwrap() {
+                if flags & 2 != 0 && !self.drops(&key) {
                     self.record(key.clone(), "build");
                 }
                 self.want(key);

@@ -1,3 +1,4 @@
+exec((here/'oracle/invalid.py').read_text())
 def fixture(pkg):
     dest=pkg/'examples'/'defects'
     dest.mkdir(parents=True,exist_ok=True)
@@ -11,7 +12,13 @@ def fixture(pkg):
     source=source.replace('#[cfg(test)]\nuse exact_store_memory','use exact_store_memory')
     source=source.replace('../tests/','../../../tests/')
     tests=(pkg/'src/tests.rs').read_text()
-    probe=(here/'oracle/defects.rs').read_text()
+    probe=(here/'oracle/defects.rs').read_text()+(here/'oracle/probes.rs').read_text()
     (module/'mod.rs').write_text(source+'\npub mod harvest {\n'+tests+'\n'+probe+'\n}\n')
     output=run('cargo','run','--offline','--locked','--release','-p','exact-store-conformance','--example','defects',cwd=pkg)
-    return [line for line in output.splitlines() if line.startswith(('defect ','model '))]
+    keys=[line for line in output.splitlines() if line.startswith('probe ')]
+    assert keys
+    if pkg==ref/'store'/crate:
+        evidence['probe_keys']=keys
+    else:
+        assert keys==evidence['probe_keys'], keys
+    return [line for line in output.splitlines() if line.startswith(('defect ','model '))]+invalid_batches(pkg)

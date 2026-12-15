@@ -1,0 +1,126 @@
+// One style, the owning container's metrics, identity, alignments,
+// growth factors, optional leaf and basis, followed by Calc rows.
+// Result starts with the disposition and the 60-word compact item.
+fn fx_i_edges(d,rows: Slice[u32], edit it: Slice[u32]) -> bool:
+	facets fuel
+	let pad=la_resolve_nonneg_edges(values: fx_length_sides(d:, at: 24), basis: fx_inline_basis(d), table: fx_table(d:, calc: rows), rows:)
+	if pad.diagnostic!=0: return false
+	if not fx_side_array(s: pad.values, edit dst: it.tail_mut(2)): return false
+	for j in 0..<4:
+		it[6+j]=d[16+j]
+		let at=40+4*j
+		if d[at]==0: it[26]=it[26]|(as_u32(1)<<j)
+		else:
+			let v=fx_length(d:, at:, has: (d[90]&1)!=0, basis: as_i32(d[88]), calc: rows)
+			if not v.ok: return false
+			if v.value.present: it[12+j]=as_u32(v.value.raw)
+	for axis in 0..<2:
+		let x=3*(1-axis)
+		let y=1+axis
+		let edge=fx_p_add(x: fx_p_add(x: fx_p_add(x: it[2+x], y: it[2+y]), y: it[6+x]), y: it[6+y])
+		it[10+axis]=edge
+		it[16+axis]=edge
+		let basis=LaOptionalUnit(present: fx_has(mask: d[90], axis:), raw: as_i32(d[88+axis]))
+		for k in 0..<3:
+			let at=56+8*k+4*axis
+			if d[at]!=0 and (k!=0 or not fx_s_zero(d:, i: at)):
+				let v=fx_p_border(d:, at:, basis:, edge: as_i32(edge), rows:)
+				if not v.ok: return false
+				var slot=16
+				if k==1: slot=20
+				if k==2: slot=18
+				if v.value.present: it[slot+axis]=as_u32(v.value.raw)
+	return true
+
+fn fx_i_bound(it: Slice[u32], axis,v: u32) -> u32:
+	return fx_s_clamp(v:, low: it[16+axis], high: it[18+axis])
+
+fn fx_i_offer(it: Slice[u32], axis,width: u32) -> u32:
+	return as_u32(fx_unit(as_i64(as_i32(width))-fx_s_margins(d: it.tail(12), a: axis)))
+
+fn fx_i_transfer(d,it: Slice[u32], to,v: u32) -> i32:
+	let ratio=LaAspectRatio(width: d[7], height: d[8])
+	return fx_s_ratio(ratio:, content: d[2]==LA_BOX_SIZING_CONTENT_BOX or d[9]!=0, edges: it.tail(10), to:, v: as_i32(v))
+
+fn fx_i_suggestion(it: Slice[u32], a: u32, value: i32) -> u32:
+	let sz=as_i32(fx_s_or(x: it[20+a], alt: as_u32(LU_MAX)))
+	let max=as_i32(fx_s_or(x: it[18+a], alt: as_u32(LU_MAX)))
+	return as_u32(fx_s_content(v: as_u32(fx_smaller(a: value, b: fx_smaller(a: sz, b: max))), edge: it[10+a]))
+
+fn fx_i_minimum(d,it: Slice[u32], a: u32) -> u32:
+	let b=1-a
+	var v=fx_larger(a: as_i32(it[10+a]), b: fx_i_transfer(d:, it:, to: a, v: it[16+b]))
+	if it[18+b]!=FX_OPT_NONE and (a!=0 or it[40]==FX_OPT_NONE):
+		let hi=fx_larger(a: as_i32(it[18+b]), b: as_i32(it[16+b]))
+		v=fx_smaller(a: v, b: fx_i_transfer(d:, it:, to: a, v: as_u32(hi)))
+	if it[40]!=FX_OPT_NONE: v=fx_larger(a: v, b: fx_i_transfer(d:, it:, to: a, v: it[40]))
+	return fx_i_suggestion(it:, a:, value: v)
+
+fn fx_i_basis(d,rows: Slice[u32], edit it: Slice[u32]) -> bool:
+	facets fuel
+	let a=d[101]
+	let b=1-a
+	let kids=d[136]!=0
+	let leaf=d[137]!=0
+	let single=d[133]==LA_FLEX_WRAP_NOWRAP
+	let stretch=it[22]<=1 and d[64+4*b]==0 and (it[26]&(as_u32(5)<<a))==0
+	it[25]=as_u32(stretch)|(as_u32(leaf)<<2)|(as_u32(kids)<<3)
+	var ratio=false
+	if not kids and not leaf and d[6]!=0:
+		let r=la_aspect_ratio_preferred(present: true, value: LaAspectRatio(width: d[7], height: d[8]))
+		if not r.ok: return false
+		ratio=r.present
+		if ratio:
+			if a==1 and (d[116]&1)==0 and it[20]==FX_OPT_NONE: return false
+			it[25]=it[25]|64
+	let edge=it[10+a]
+	var base=FX_OPT_NONE
+	if d[140]!=0:
+		let v=fx_length(d:, at: 140, has: fx_has(mask: d[90], axis: a), basis: as_i32(d[88+a]), calc: rows)
+		if not v.ok: return false
+		if v.value.present:
+			base=as_u32(fx_larger(a: 0, b: v.value.raw))
+			if d[2]==LA_BOX_SIZING_BORDER_BOX: base=as_u32(fx_s_content(v: base, edge:))
+	else if it[20+a]!=FX_OPT_NONE: base=fx_p_sub(x: it[20+a], y: edge)
+	var cross=it[20+b]
+	if cross==FX_OPT_NONE and stretch and single and fx_has(mask: d[115]&d[116], axis: b):
+		cross=fx_i_offer(it:, axis: b, width: d[113+b])
+	if cross!=FX_OPT_NONE:
+		it[40]=fx_i_bound(it:, axis: b, v: cross)
+		if ratio and base==FX_OPT_NONE:
+			base=as_u32(fx_s_content(v: as_u32(fx_i_transfer(d:, it:, to: a, v: it[40])), edge:))
+	let known=base!=FX_OPT_NONE
+	if known: it[25]=it[25]|2
+	let auto=d[56+4*a]==0 and fx_s_visible(d[10+a])
+	if ratio and not known and it[40]==FX_OPT_NONE and (as_i32(it[16+b])>as_i32(it[10+b]) or it[18+b]!=FX_OPT_NONE): return false
+	if auto:
+		if ratio: it[37]=fx_i_minimum(d:, it:, a:)
+		if kids or (leaf and known): it[25]=it[25]|128
+	else: it[37]=fx_p_sub(x: it[16+a], y: edge)
+	it[60]=base
+	it[61]=as_u32(auto)
+	it[62]=as_u32(d[138]!=0 and not known and not auto and not ratio and f32_from_bits(d[134])>=1.0 and f32_from_bits(d[135])>=1.0)
+	return true
+
+@export_abi
+fn fx_i_child(d: Slice[u32], edit q: Slice[u32]) -> void:
+	facets no_gc, fuel
+	requires d.len>=144 and q.len>=64
+	q[0]=0
+	if d[101]>1: return
+	if d[3]==LA_DISPLAY_NONE or d[130]==LA_POSITION_ABSOLUTE:
+		q[0]=2
+		return
+	let cross=64+4*(1-d[101])
+	if d[139]!=0 or (d[cross]==LA_LENGTH_VALUE_KEYWORD and d[cross+1]==LA_SIZE_KEYWORD_STRETCH): return
+	let rows=d.tail(144)
+	fx_s_empty_item(edit q: q.tail_mut(1))
+	if not fx_i_edges(d:, rows:, edit it: q.tail_mut(1)): return
+	q[1]=d[128]
+	q[2]=d[129]
+	q[23]=fx_align(parent: d[131], item: d[132])
+	q[24]=d[3]
+	if d[3]==LA_DISPLAY_INLINE: q[24]=LA_DISPLAY_BLOCK
+	q[33]=d[134]
+	q[34]=d[135]
+	if fx_i_basis(d:, rows:, edit it: q.tail_mut(1)): q[0]=1

@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+witness_plan.lsrk	10	1	>	>=	refused	32	if sizes>scratch.len or count>(scratch.len-sizes)/8: return -1
+witness_plan.lsrk	15	1	!=	==	refused	26	if base_validate(text.tail(off).take(n))!=as_u64(n): return -2
+witness_plan.lsrk	15	1	base_validate(text.tail(off).take(n))!=as_u64(n)	true	refused	22	if base_validate(text.tail(off).take(n))!=as_u64(n): return -2
+witness_plan.lsrk	39	1	or	and	refused	35	if candidates.len%5!=0 or strings.len%2!=0 or derives>count: return -3
+witness_plan.lsrk	41	1	<	<=	refused	47	if used<0: return used
+witness_plan.lsrk	53	1	>=	>	refused	36	let action=i>=derives
+witness_plan.lsrk	58	1	n<0	true	refused	32	if n<0: continue
+witness_plan.lsrk	60	1	size<0	true	refused	40	if size<0: return size

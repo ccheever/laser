@@ -10,6 +10,11 @@ fn emit(s: Size, i: Insets) {
             0
         }
         Err(e) => {
+            use exact_game_core::data::refusal::{Argument, Refusal};
+            if let Some(r) = e.downcast_ref::<Refusal>() {
+                eprintln!("{r:?}");
+                return emit_row(a, result, if r.arguments[0] == Argument::Text("view size") { 1 } else { 2 });
+            }
             let text = e.downcast_ref::<String>().unwrap();
             eprintln!("{text}");
             if text.starts_with("view size") {
@@ -20,6 +25,9 @@ fn emit(s: Size, i: Insets) {
             }
         }
     };
+    emit_row(a, result, status)
+}
+fn emit_row(a: [f32; 6], result: [u32; 6], status: u32) {
     for x in a.map(f32::to_bits).into_iter().chain(result) {
         print!("{x} ");
     }

@@ -102,23 +102,96 @@ def factories(src,capture):
         """
         return prefix+'let expr='+emit(capture,20,'&args','&[prop,&value]',body[len('let expr = '):].strip().rstrip(';'))+';\n'
     s=section(s,'let expr = match printer','    Ok(Some(expr))',style)
+    if not capture:
+        s=section(s,'    if scope.component_def.is_none()', '\n}',lambda _:Path('oracle/adapter/style-request.rs').read_text())
+        s=section(s,'fn def_has_slot(', '\n}',lambda _: """fn layout(plan:&Plan, id:ComponentDefsId, scope:&Scope, census:&Census)->String{
+            let def=plan.component_def(id);
+            let df=plan.def_frame(id);
+            let mut facts=vec![id.0,census.emitted_component_defs.contains(&id.0) as u32,def.props.len,
+                df.map_or(0,|f|f.action_props.len),scope.instances as u32,df.map_or(0,|f|f.slots.len)];
+            facts.extend(plan.component_slots.iter().map(|s|s.def.0));
+            crate::shapes_bridge::emit(24,&facts,&[])""")
+        s=section(s,'let name = format!("_c{idx}");','    let carrier_region',lambda _: """let layout=layout(plan,def_id,scope,census);
+        if layout.starts_with('H'){
+            return Ok(crate::shapes_bridge::emit(22,&[idx,1,0,0,0],&[""]));
+        }
+        census.emitted_component_defs.insert(idx);
+        let def=plan.component_def(def_id);
+        let has_actions=layout.as_bytes()[2]==b'1';
+        let has_slot=layout.as_bytes()[3]==b'1';
+        """)
+        s=section(s,'def_scope.instances =',';',lambda _:"def_scope.instances=layout.as_bytes()[4]==b'1'")
+        s=section(s,'let has_props = def.props.len > 0;','let mut values=',lambda _: """let layout=layout(plan,u.def,scope,census);
+        let has_props=layout.as_bytes()[1]==b'1';
+        let has_actions=layout.as_bytes()[2]==b'1';
+        let has_slot=layout.as_bytes()[3]==b'1';
+        """)
+        s=s.replace('let def = plan.component_def(u.def);','').replace('let df = plan.def_frame(u.def);','').replace('let factory = ensure_factory','ensure_factory')
+        s=section(s,"if !name.starts_with('@')", "\n        }",lambda _: """let mut a=[crate::active::numeric(plan,param.ty) as u32,0,0];
+            let mut decision=crate::shapes_bridge::emit(26,&a,&[name,&val]);
+            if decision=="Q"{
+                a[1]=1;
+                a[2]=crate::resource::guarded(plan,Some(expr)) as u32;
+                decision=crate::shapes_bridge::emit(26,&a,&[name,&val]);
+            }
+            if decision.starts_with('F'){plan.facts.expr_finite.set(true);}
+            val=decision[1..].into();""")
+        for tag,site,idx,ci in [(0,'format!("use:{}:{i}", use_id.0)','i','0'),(1,'format!("use_action:{}:{index}", use_id.0)','index','0'),(2,'format!("{site}:c{ci}")','index','ci')]:
+            assert site in s
+            s=s.replace(site,f'crate::shapes_bridge::emit(27,&[{tag},use_id.0,{idx} as u32,{ci} as u32],&[])')
+        s=section(s,'if has_props {','    let count=census.view_functions',lambda _:Path('oracle/adapter/use.rs').read_text())
+        def ordered(body):
+            request="""let forwarded=plan.component_action_prop(ua.target).map(|(_,i)|i as u32);
+            let args=[1,ua.curried.len,forwarded.is_some() as u32,0,0,0,0,0];
+            let mut call_body=String::new();
+            let mut args_iter=ua.curried.iter();
+            for event in crate::shapes_bridge::emit(28,&args,&[]).bytes(){
+                match event {
+                    b'N'=>(),
+                    b'T'=>{let mut ordered=scope.clone();ordered.ordered=true;
+                          call_body=census.action_expression(plan,ua.target,&ordered,&site);},
+                    b'C'=>{
+                        let ci=curried_vals.len();
+                        let arg_id=args_iter.next().unwrap();
+            """
+            return request+body[body.index('let expr: Code'):body.index('curried_vals.push(val);')]+"""curried_vals.push(val);
+                    },
+                    _=>unreachable!()
+                }
+            }
+            """
+        s=section(s,'for (ci, arg_id)','let args=[total_params',ordered)
+        s=s.replace('if forwarded.is_none(){call_body.as_str()}else{""}','call_body.as_str()')
+    else:
+        i=s.index("if !name.starts_with('@')")
+        code=s[i:s.index('\n        }',i)].replace('crate::active::numeric(plan, param.ty)','numeric').replace('crate::resource::guarded(plan, Some(expr))','{ queried=true; arithmetic }').replace('plan.facts.expr_finite.set(true);','finite=true;')
+        s+='\n'+Path('oracle/argument.rs').read_text().replace('// ORIGINAL',code)
     path.write_text(s)
 
 def markup(src,capture):
     path=src/'markup.rs'
     s=path.read_text()
-    table=Path('oracle/adapter/pieces.rs').read_text()
+    table=Path('oracle/adapter/pieces.rs').read_text().replace('exact_markdown::','crate::shapes_markdown::')
     if capture:
         s=s.replace('fn parse(source:', 'fn stock_parse(source:')
-        s+='\n'+table+'\n'+Path('oracle/content.rs').read_text()
+        i=s.index('        if atom.is_some()')
+        j=s.index('        let mut style',i)
+        a=s.index('        let trimmed_href =')
+        b=s.index('        let make =',a)
+        # Run the original atom guard and URL predicate on independent service completions.
+        probe=s[i:j].replace('atom.is_some()', 'atom')+s[a:b].replace('role == exact_markdown::Role::Link','is_link').replace('crate::sanitize::admit_url_scheme(&href, crate::sanitize::UrlSink::Href, &[])\n                .is_ok()', 'admitted')
+        probe=probe[:probe.index('url::Url::parse')]+probe[probe.index('matches!(u.scheme()'):].replace('u.scheme()', 'scheme').replace('"));','");')
+        s+='\n'+Path("oracle/stock-pieces.rs").read_text()+'\n'+Path('oracle/content.rs').read_text().replace('// STOCK LINK',probe)
     else:
         s=s[:s.index('struct Node {')]+s[s.index('pub(crate) fn content'):s.index('fn parse(source:')]
-        s+=table.replace('exact_markdown::','crate::shapes_markdown::')+'\n'+Path('oracle/adapter/content.rs').read_text()
+        s+=table+'\n'+Path('oracle/adapter/content.rs').read_text()
     path.write_text(s)
 
 def rows(src,capture):
     path=src/'markup-row.rs'
     s=path.read_text()
+    from bake import bake,authored
+    s=authored(bake(s,capture),capture)
     def projection(body):
         facts="""let steps=ops(plan,code).collect::<Vec<_>>();
         let mut args=vec![];
@@ -178,6 +251,11 @@ def rows(src,capture):
 def shapes(src,capture):
     path=src/'shapes.rs'
     s=path.read_text()
+    from column import column
+    s=column(s,capture)
+    if not capture:
+        s=section(s,'if !selected(plan) && !plan.facts.flat_view.get()', '\n}',lambda _: """let answer=crate::shapes_bridge::emit(61,&[selected(plan) as u32,plan.facts.flat_view.get() as u32,scoped as u32],&[&runtime]);
+        if answer.starts_with('E'){Err(answer[1..].into())}else{Ok(answer[1..].into())}""")
     def hooks(body):
         pre="""let mut fields=vec![runtime.as_str()];
         for &(a,b) in rows {fields.extend([a,b]);}
@@ -261,6 +339,33 @@ def shapes(src,capture):
 def views(src,capture):
     path=src/'shapes.rs'
     s=path.read_text()
+    if capture:
+        s+='\n'+Path('oracle/shape-cases.rs').read_text()
+    else:
+        s=section(s,'let prefix = template.as_ref()', '\n    }',lambda _: """let data=crate::shapes_bridge::emit(2,&[self.bodies.len() as u32,template.is_some() as u32],&[value]);
+            let (name,decl)=data[1..].split_once('\\n').unwrap();
+            if data.starts_with('T'){template.unwrap().push_str(decl);}
+            self.bodies.push(decl.into());
+            name.into()""")
+        i=s.index('self.bodies',s.index('pub fn declare_named('))
+        s=s[:i]+"""let decl=crate::shapes_bridge::emit(3,&[],&[name,params,body]);
+        self.bodies.push(decl);"""+s[s.index('\n    }',i):]
+        s=section(s,'if !self.retained {','\n    }',lambda _: """let data=crate::shapes_bridge::emit(4,&[1+self.retained as u32],&[]);
+        if data.starts_with('D'){
+            self.bodies.push(crate::tokens::retained(true));
+            self.retained=true;
+        }
+        static NAME:std::sync::OnceLock<String>=std::sync::OnceLock::new();
+        NAME.get_or_init(||data[1..].to_owned()).as_str()""")
+        s=s.replace('std::mem::take(self).bodies.concat()',"""let batch=std::mem::take(self);
+        crate::shapes_bridge::emit(4,&[0],&batch.bodies.iter().map(String::as_str).collect::<Vec<_>>())""")
+        s=section(s,'let mut bodies = self.bodies.borrow_mut();','\n    }',lambda _: """let mut bodies=self.bodies.borrow_mut();
+        let key=(action,body);
+        let old=bodies.get(&key).copied();
+        let next=bodies.len();
+        let data=crate::shapes_bridge::emit(5,&[next as u32,old.is_some() as u32,old.unwrap_or(0) as u32],&[]);
+        if data.starts_with('I'){bodies.insert(key,data[6..].parse().unwrap());}
+        data[1..].into()""")
     def env(body):
         pre="""let values=scope.values(plan);
         let fields=values.iter().map(String::as_str).collect::<Vec<_>>();

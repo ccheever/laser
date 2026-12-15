@@ -13,8 +13,11 @@ fn save(op: u32, t: Tree, out: &[LowerError]) {
         let s = e.span;
         bytes.extend(
             [
-                24 + e.message.len() as u32,
-                i as u32,
+                u32::try_from(e.message.len())
+                    .unwrap()
+                    .checked_add(24)
+                    .unwrap(),
+                u32::try_from(i).unwrap(),
                 s.line,
                 s.col,
                 s.end_col,
@@ -119,7 +122,23 @@ pub(super) fn visit(op: u32, view: &[Node], styles: &[StyleDecl], out: &mut Vec<
     }
     let mut t = Tree::new();
     if op == 12 {
-        t = Tree::drag(view, styles)
+        // Independent expected source order, used only in the Rust oracle.
+        fn order(class: &[Attr], attrs: &[Attr]) -> Vec<Attr> {
+            let mut rows = Vec::new();
+            let mut ordinals = Vec::new();
+            for (i, a) in class
+                .iter()
+                .enumerate()
+                .map(|(i, a)| (attrs.len() + i, a))
+                .chain(attrs.iter().enumerate().filter(|(_, a)| a.name != "class"))
+            {
+                rows.push(a.clone());
+                ordinals.extend(u32::try_from(i).unwrap().to_le_bytes());
+            }
+            record(16, Tree::drag_input(class, attrs), &ordinals);
+            rows
+        }
+        t = Tree::drag(view, styles, order)
     } else {
         t.styles(styles);
         t.view(view);
@@ -194,6 +213,96 @@ fn node(tag: &str, args: &[(&str, &str)], children: Vec<Node>, line: u32) -> Nod
 }
 #[test]
 fn view_cases() {
+    for mut args in [
+        vec![],
+        vec![("background-color", "red")],
+        vec![("appearance", "auto")],
+        vec![("border-width", "#1")],
+    ] {
+        args.push(("gap", "#1"));
+        visit(3, &[node("button", &args, vec![], 1)], &[], &mut vec![]);
+    }
+    let head = node("header", &[], vec![], 1);
+    let list = node("list", &[("flex", "#1")], vec![], 2);
+    let tail = node("text", &[("text", "hi")], vec![], 3);
+    for mut children in [
+        vec![list.clone(), tail.clone()],
+        vec![tail.clone(), list.clone()],
+        vec![
+            list,
+            tail.clone(),
+            node("list", &[("flex", "#1")], vec![], 4),
+        ],
+        vec![tail],
+    ] {
+        fixed(("view", &[]), &children, &mut vec![]);
+        children.insert(0, head.clone());
+        fixed(("view", &[]), &children, &mut vec![]);
+    }
+    for mut args in [
+        vec![],
+        vec![("max-width", "0rem")],
+        vec![("max-width", "2rem")],
+        vec![("max-width", "1em")],
+        vec![("flex", "@x"), ("flex-grow", "#0")],
+        vec![("flex", "@x"), ("flex-grow", "#0"), ("flex-basis", "auto")],
+    ] {
+        args.push(("width", "#40"));
+        text(
+            &[node(
+                "view",
+                &args,
+                vec![node("text", &[("text", "hi")], vec![], 12)],
+                7,
+            )],
+            &[],
+            &TextStyles::new(),
+            &mut vec![],
+        );
+    }
+    for padding in [
+        "0 1px 0 1px",
+        "0 1px 0 1px 0",
+        "0 1px 0 1px 0 1px",
+        "0 0 0 0",
+        "0 0 0 1px",
+        "0\u{85}1px",
+        "0\u{3000}1px",
+        "0\u{200b}1px",
+        "0\u{a0}1px",
+    ] {
+        visit(
+            2,
+            &[node(
+                "column",
+                &[("width", "100%"), ("padding", padding)],
+                vec![],
+                1,
+            )],
+            &[],
+            &mut vec![],
+        );
+    }
+    for border in [
+        "1px solid hidden",
+        "1px solid none",
+        "1px\u{a0}red\nsolid ",
+        "1px 1px 1px 1px 1px 1px groove",
+        "1px solid red hidden  ",
+        "1px SOLID",
+    ] {
+        visit(
+            2,
+            &[node(
+                "column",
+                &[("width", "100%"), ("border", border)],
+                vec![],
+                1,
+            )],
+            &[],
+            &mut vec![],
+        );
+    }
     for display in [
         "",
         "flex",
@@ -506,6 +615,8 @@ fn checked_cases() {
 }
 fn takeRows(xs: Item[]) -> Item[] = xs.slice(0, 1)
 fn relay(xs: Item[]) -> Item[] = takeRows(xs)
+fn keep(xs: Item[]) -> Item[] = xs
+fn indirect(xs: Item[]) -> Item[] = keep(xs)
 component App:
   state items: Item[] = [Item(id=1)]
   state other: Item[32] = []
@@ -557,9 +668,15 @@ component App:
         body,
         span: at,
     };
+    for value in [Expr::List(vec![], at), id("items")] {
+        let mut a = attr("text", "hi");
+        a.value = Expr::Call("slice".into(), vec![value], at);
+        c.expanded.root.view = vec![each("items", vec![element("text", vec![a], vec![], 2)])];
+        row(&c);
+    }
     for call in [
         "filter", "map", "includes", "indexOf", "join", "concat", "slice", "sortBy", "takeRows",
-        "relay", "unknown",
+        "relay", "indirect", "unknown",
     ] {
         for list in ["items", "other", "item"] {
             let v = Expr::Call(call.into(), vec![id(list)], at);
@@ -601,6 +718,42 @@ component App:
             row(&c);
         }
     }
+    for held in [false, true] {
+        let mut file =
+            contract_syntax::parse("component App:\n  view:\n    text \"hi\"\n").unwrap();
+        if held {
+            file.styles.push(StyleDecl {
+                name: "Card".into(),
+                base: None,
+                params: vec![],
+                reduced_motion: vec![],
+                attrs: vec![attr("overflow-y", "hidden")],
+                span: at,
+            });
+        }
+        let mut styled = contract_types::check(&file, crate::tags::style).unwrap();
+        for value in [
+            id("Card"),
+            id("Other"),
+            Expr::Str("Card".into(), at),
+            Expr::Ternary(
+                Box::new(id("flag")),
+                Box::new(id("Other")),
+                Box::new(id("Card")),
+                at,
+            ),
+        ] {
+            let class = Attr {
+                name: "class".into(),
+                value,
+                span: at,
+                written: true,
+            };
+            styled.expanded.root.view =
+                vec![each("items", vec![element("view", vec![class], vec![], 2)])];
+            row(&styled);
+        }
+    }
     for name in ["doc", "@x", "", "wrong"] {
         let handle = node(
             "view",
@@ -640,7 +793,31 @@ component App:
 }
 #[test]
 fn drag_cases() {
+    let class = StyleDecl {
+        name: "Clip".into(),
+        base: None,
+        params: vec![],
+        reduced_motion: vec![],
+        attrs: vec![attr("id", "doc"), attr("scale", "#2")],
+        span: Span::default(),
+    };
+    for args in [
+        vec![("class", "@Clip"), ("scale", "#1")],
+        vec![("class", "@Clip"), (":active scale", "#0"), ("scale", "#2")],
+        vec![("class", "@Clip"), ("id", "other")],
+        vec![("class", "@Clip"), ("padding", "1 2 3 4 5")],
+    ] {
+        let handle = node("view", &[("transformDragFor", "doc")], vec![], 3);
+        visit(
+            12,
+            &[node("box", &args, vec![handle], 2)],
+            std::slice::from_ref(&class),
+            &mut vec![],
+        );
+    }
     for (name, value) in [
+        ("transform", "rotate(25deg) scale(2)"),
+        ("transform", "invalid"),
         ("scale", "#0"),
         ("scale", "#2"),
         ("rotate", "#15"),
@@ -707,6 +884,22 @@ fn drag_cases() {
         otherwise: vec![],
         span: at,
     };
+    for value in [0., 1., -0., 2.] {
+        let cond = Expr::Binary(BinOp::Eq, Box::new(id("i")), Box::new(num(value)), at);
+        c.expanded.root.view = vec![
+            Node::Each {
+                tag: 6,
+                var: "row".into(),
+                index: Some("i".into()),
+                key: id("i"),
+                list: id("items"),
+                body: vec![condition(cond)],
+                span: at,
+            },
+            target.clone(),
+        ];
+        owners(&c, &mut vec![]);
+    }
     for op in [
         BinOp::Eq,
         BinOp::Ne,
@@ -784,6 +977,44 @@ fn drag_cases() {
                 owners(&c, &mut vec![]);
             }
         }
+    }
+    let template = |a: &str, b: &str, v: &str| {
+        Expr::Template(
+            vec![
+                TemplatePart::Text(a.into()),
+                TemplatePart::Expr(id(v)),
+                TemplatePart::Text(b.into()),
+            ],
+            at,
+        )
+    };
+    for (a, b) in [
+        ("doc", "end"),
+        ("do", "nd"),
+        ("d", "z"),
+        ("x", "end"),
+        ("", ""),
+    ] {
+        let mut pair = repeated.clone();
+        if let Node::Element {
+            attrs, children, ..
+        } = &mut pair
+        {
+            attrs[0].value = template("doc", "end", "x");
+            for child in children {
+                if let Node::Element { attrs, .. } = child {
+                    attrs[0].value = template("doc", "end", "x");
+                }
+            }
+        }
+        let outer = Attr {
+            name: "id".into(),
+            value: template(a, b, "y"),
+            span: at,
+            written: true,
+        };
+        c.expanded.root.view = vec![element("view", vec![outer], vec![pair], 1), target.clone()];
+        owners(&c, &mut vec![]);
     }
     for prefix in ["", "d", "x"] {
         for middle in ["o", "other", "dc", "c", "do", "doc"] {
@@ -915,14 +1146,18 @@ fn reference_cases() {
         out.push(resolved.is_some().into());
         for a in resolved.unwrap_or_default() {
             out.extend(
-                (refs.iter().position(|v| std::ptr::eq(*v, a)).unwrap() as u32).to_le_bytes(),
+                u32::try_from(refs.iter().position(|v| std::ptr::eq(*v, a)).unwrap())
+                    .unwrap()
+                    .to_le_bytes(),
             )
         }
         record(14, tree, &out);
         for name in ["class", "height", "gap", "width", "absent"] {
             let (tree, _) = Tree::refs(&input, &[], name);
             let answer = width::last(&input, name).map(|a| {
-                (input.iter().position(|v| std::ptr::eq(*v, a)).unwrap() as u32).to_le_bytes()
+                u32::try_from(input.iter().position(|v| std::ptr::eq(*v, a)).unwrap())
+                    .unwrap()
+                    .to_le_bytes()
             });
             record(15, tree, answer.as_ref().map_or(&[], |x| x.as_slice()));
         }

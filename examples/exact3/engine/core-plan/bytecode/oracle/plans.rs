@@ -404,6 +404,47 @@ fn commands() {
     plan(&p);
     clipboard(&p, "alias");
 }
+// The optional guard is queried for an arbitrary binding, including
+// one sharing an expression with an arm binding of another kind or id.
+fn arm_identity(source: &str) {
+    let wrapped = source
+        .replace(
+            "      view display=",
+            "      if true:\n        view display=",
+        )
+        .replace("        text \"Panel", "          text \"Panel");
+    let mut p = Plan::decode(&contract::compile(&wrapped).unwrap().encode()).unwrap();
+    assert_eq!(p.regions.len(), 1);
+    let index = p
+        .bindings
+        .iter()
+        .position(|b| b.kind == BindingKind::Style && b.id == 31)
+        .unwrap();
+    let display = p.bindings.get(index).unwrap();
+    let prop = BindingsRow {
+        kind: BindingKind::Prop,
+        id: 0,
+        ..display
+    };
+    for arm in [display, prop] {
+        p.bindings.to_mut()[index] = arm;
+        for b in [
+            display,
+            prop,
+            BindingsRow { id: 30, ..display },
+            BindingsRow {
+                written: !arm.written,
+                ..arm
+            },
+        ] {
+            let mut t = Tables::new(&p);
+            t.binding(&b);
+            start(&t, &p);
+            result(17, 0, 1, code::local_display_guard::<true>(&p, &b), &[]);
+        }
+    }
+}
+
 fn plans() {
     choices();
     branch_boundaries();
@@ -431,6 +472,7 @@ fn plans() {
         }
         if path.ends_with("optional-display.contract") {
             display_refusals(&p, true);
+            arm_identity(&source);
         }
         if path.ends_with("display-toggle.contract") {
             display_refusals(&p, false);
@@ -505,6 +547,13 @@ fn plans() {
     for bytes in [
         &[40][..],
         &[],
+        &[33, 62, 40],
+        &[33, 63, 40],
+        &[33, 255, 40],
+        &[48, 9, 0, 0, 0, 38, 1, 0, 36, 40],
+        &[48, 9, 0, 0, 0, 38, 2, 0, 36, 40],
+        &[49, 9, 0, 0, 0, 38, 1, 0, 36, 40],
+        &[49, 9, 0, 0, 0, 38, 2, 0, 36, 40],
         &[37, 38, 0, 0, 39, 40],
         &[39, 40],
         &[38, 0, 0, 40],
@@ -512,6 +561,8 @@ fn plans() {
         &[49, 6, 0, 0, 0, 40, 40],
         &[49, 5, 0, 0, 0, 40],
         &[48, 6, 0, 0, 0, 39, 40],
+        &[48, 7, 0, 0, 0, 39, 37, 40],
+        &[49, 7, 0, 0, 0, 39, 37, 40],
         &[29, 6, 0, 0, 0, 40],
         &[30, 6, 0, 0, 0, 37, 40],
         &[37, 40, 39],
@@ -535,6 +586,11 @@ fn plans() {
         (BindingKind::Style, Opcode::Return, 22),
         (BindingKind::Style, Opcode::Call, 0),
         (BindingKind::Style, Opcode::Call, 255),
+        (BindingKind::Style, Opcode::Call, 256),
+        (BindingKind::Style, Opcode::Call, 278),
+        (BindingKind::Style, Opcode::Call, 0x1_0000_0016),
+        (BindingKind::Style, Opcode::Call, u64::MAX - 233),
+        (BindingKind::Style, Opcode::Call, u64::MAX),
     ] {
         b.id = 31;
         b.kind = kind;
@@ -851,6 +907,21 @@ fn query_boundaries(sample: &Plan) {
         });
         wake_case(&q);
     }
+    let mut q = sample.clone();
+    q.resources[0].name = StrId(q.strings.len() as u32);
+    q.strings.push(q.str(StrId(0)).to_owned());
+    let read = body(&mut q, &[8, 0, 0, 0, 0, 40]);
+    let mut t = Tables::new(&q);
+    t.codes([read].into_iter());
+    start(&t, &q);
+    let reads = api::surface_resource_reads(&q, [read].into_iter());
+    result(
+        28,
+        0,
+        0,
+        true,
+        &reads.iter().map(|s| sid(&q, s)).collect::<Vec<_>>(),
+    );
     for names in [["z", "a"], ["a", "z"], ["x", "x"], ["é", "a"]] {
         let mut q = sample.clone();
         for (i, name) in names.into_iter().enumerate() {

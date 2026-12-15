@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+alternative_values.lsrk	16	1	!=	==	refused	26	if known.len!=4 or printed.len<4: return false
+alternative_values.lsrk	30	1	or	and	refused	18	if left.len<2 or right.len<2 or left.len%2!=0 or right.len%2!=0: return -3
+alternative_values.lsrk	48	1	==	!=	refused	96	if i==0 and off==0xffffffff: continue
+alternative_values.lsrk	71	1	or	and	refused	20	if spans.len==0 or spans.len%2!=0: return -3
+alternative_values.lsrk	71	1	==	!=	refused	17	if spans.len==0 or spans.len%2!=0: return -3
+alternative_values.lsrk	72	1	bounded and spans.len/2>WEB_LOWER_LIMIT	true	refused	27	if bounded and spans.len/2>WEB_LOWER_LIMIT: return -4
+alternative_values.lsrk	87	1	p<0	false	refused	19	if p<0: return p
+alternative_values.lsrk	90	1	p<0	false	SURVIVED	24	if p<0: return p

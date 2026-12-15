@@ -10,23 +10,29 @@ pub(crate) fn check(
     map:&contract::SourceMap,
     inputs:&Inputs,
 )->Result<Option<Diagnostic>,Box<Diagnostic>> {
+    let mut job=super::DataJob::new(1);
     let tools=Tools::resolve();
-    if k::web_data_types_check(tools.is_ok(),false,false,false).unwrap()==1 {
+    let next=job.complete(tools.is_ok());
+    if next==11 {
+        let status=k::web_data_types_check(tools.is_ok(),false,false,false).unwrap();
         let reason=tools.err().unwrap().to_string();
-        return Ok(Some(Diagnostic::new(SKIPPED,message(1,&reason))))
+        return Ok(Some(Diagnostic::new(SKIPPED,message(status,&reason))))
     }
+    assert_eq!(next,2);
     let declarations=map.publication_declarations(plan,true,false);
     let status=k::web_data_types_check(true,declarations.is_ok(),
         matches!(declarations,Ok(Some(_))),false).unwrap();
-    if status==2 || status==3 {
+    if job.complete(status==4)==11 {
         let reason=declarations.err().unwrap_or_default();
         return Err(Box::new(crate::diagnostic::refusal(crate::diagnostic::INPUT,message(status,&reason),"Check the Contract sources")))
     }
     let declarations=declarations.unwrap().unwrap();
-    let plan=declarations.widget_sources.as_ref().unwrap_or(plan);
-    let names=plan.sources.iter().map(|s|plan.str(s.name)).filter(|n|app_source(plan,n)).map(str::to_owned).collect::<Vec<_>>();
+    let widget=declarations.widget_sources.as_ref();
+    let plan=if k::web_data_type_plan(widget.is_some()).unwrap()==1 {widget.unwrap()}else{plan};
+    let names=selected_names(plan);
+    assert_eq!(job.operation(),3);
     let result=check_collected(&tools.unwrap(),inputs,&declarations.text,&names);
-    if k::web_data_types_check(true,true,true,result.is_ok()).unwrap()==0 {return Ok(None)}
+    if job.complete(result.is_ok())==10 {return Ok(None)}
     let error=result.err().unwrap();
     let mut diagnostic=Diagnostic::new(Id{name:error.code,title:"The app.ts module failed TypeScript checking",
         class:Class::Finding,severity:Severity::Error},message(4,&error.message));

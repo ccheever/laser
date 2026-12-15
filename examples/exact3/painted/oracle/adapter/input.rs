@@ -22,7 +22,7 @@ pub fn input(s: &Snapshot) -> (Vec<u8>, Vec<u8>) {
     let slots: HashMap<_, _> = ids
         .iter()
         .enumerate()
-        .map(|(i, &id)| (id, i as u32))
+        .map(|(i, &id)| (id, u32::try_from(i).expect("scene index exceeds u32")))
         .collect();
     let cover: std::collections::HashSet<_> = s.cover_roots().collect();
     let entries: HashMap<_, _> = s

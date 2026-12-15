@@ -1,14 +1,22 @@
 #!/usr/bin/env bash
-set -eo pipefail
-if [[ -n ${LANE_ROOT:-} ]]; then source "$LANE_ROOT/lane-env.sh"; fi
-set -u
+set -euo pipefail
 cd "$(dirname "$0")"
-if [[ -z ${RUST_TREE:-} && -n ${LANE_ROOT:-} ]]; then export RUST_TREE="$LANE_ROOT/rust"; fi
-case ${1:-full} in
-    full|bench) : "${RUST_TREE:?point RUST_TREE at the Exact3 checkout}" ;;
-esac
-export TMPDIR="$(dirname "$CARGO_TARGET_DIR")"
+: "${LASER:?point LASER at the pinned compiler}"
+: "${CARGO_TARGET_DIR:=$(mktemp -d)/target}"
+export CARGO_TARGET_DIR
+export PW_WORK="${PW_WORK:-$(dirname "$CARGO_TARGET_DIR")/pw}"
+mkdir -p "$PW_WORK"
+export TMPDIR="$PW_WORK"
 export PYTHONDONTWRITEBYTECODE=1
+export PYTHONUNBUFFERED=1
+export PYTHONOPTIMIZE=0
+case ${1:-full} in
+    full|bench)
+        export RUST_TREE="${RUST_TREE:-${EXACT3_BASE:-}}"
+        : "${RUST_TREE:?point RUST_TREE at the Exact3 checkout}"
+        ;;
+esac
+python3 ../../base/refresh.py vendor/base
 if [[ ${1:-} == audit ]]; then
     python3 oracle/check.py quick
     exec python3 oracle/audit.py

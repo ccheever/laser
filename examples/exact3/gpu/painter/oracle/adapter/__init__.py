@@ -101,7 +101,16 @@ def integrate(s,r,run,e):
         f.write('extern crate self as exact_gpu_painter;\nmod document;\n')
     replace(src/'glyph.rs','pub fn decode_exgl(', """let mut words=vec![0;bytes.len()+5];
         let n=gp_exgl::gp_decode_exgl(bytes,&mut words).unwrap();
-        if n<0{return Err(crate::document::ERRORS[(-n) as usize])}
+        if n<0 {
+            // Rust's error API promises a static lifetime. Intern K's text by status.
+            static TEXT: [std::sync::OnceLock<String>;16]=[const {std::sync::OnceLock::new()};16];
+            let mut buffer=[0;64];
+            let len=gp_exgl::gp_exgl_error((-n) as u32,&mut buffer).unwrap();
+            let text=std::str::from_utf8(&buffer[..len as usize]).unwrap();
+            let saved=TEXT[(-n) as usize].get_or_init(||text.to_owned());
+            assert_eq!(saved,text);
+            return Err(saved.as_str())
+        }
         Ok(crate::document::unpack(&words[..n as usize]))""")
     replace(src/'glyph.rs','pub fn encode_exgl_v3(', """let words=crate::document::words(doc);
         let mut bytes=vec![0;words.len()*4];

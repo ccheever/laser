@@ -13,3 +13,7 @@ Cannot read schedule	Failed to read schedule	explore_cli_11
 m[39]>=10	m[39]>10	explore_cli_9
 if m[p+1]==as_u64(n) and ex_same	if m[p+1]==as_u64(n) and false and ex_same	explore_overlap
 The wait chain differs from the turn record.	The wait chain matches the turn record.	explore_diagnostics
+if first>last:	if first<last:	ex_mutant_panic
+if old==0: return 95	if old==0: return 1037	ex_panic_order
+if a==0 or b==0: return 94	if a==0 and b==0: return 94	ex_panic_order
+if m[0]>4294967295-as_u64(reply_len):	if m[0]>=4294967295-as_u64(reply_len):	ex_count_limit

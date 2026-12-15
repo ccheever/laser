@@ -41,7 +41,7 @@ fn impacts() -> Vec<(u32, String)> {
     .iter()
     .enumerate()
     {
-        let scope = i as u32;
+        let scope = u32::try_from(i).unwrap();
         for &(key, _) in *table {
             cases.push((scope, key.to_owned()));
             seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);

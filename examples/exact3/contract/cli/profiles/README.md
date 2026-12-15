@@ -32,3 +32,70 @@ the Laser and Cargo environment from PORTING.md. Use `./check.sh bench` for
 paired warm terminal schema lookups over every style ID. Compare elapsed
 nanoseconds per equal batch after checking the results and record memory
 separately. This is a baseline with no shipping decision.
+
+## Views and release
+
+The public schema queries take u32 row IDs. The group uses a private,
+read-only preorder view of the syntax, manifest and completed lowering
+results until the compiler groups join. It is supplied by the typed
+producer in oracle/adapter/view.rs. Each row starts with its exclusive
+byte end, an interned span ID, a one-byte kind and its payload length.
+The three integers are little-endian u32. Children immediately follow
+the payload. Text must be UTF-8. Kind 11 is a binary64 payload and kind
+29 is a u32 ID. Bounds and payload encoding are checked in walk.lsrk.
+The producer guarantees the typed child relationships. This view is
+internal and has no general-purpose untrusted deserializer.
+
+The caller supplies initialized loans. K chooses the traversal, scratch
+offsets, diagnostics and publication length. An error row contains its
+exclusive end, span ID, NUL-terminated ID and message bytes. The picker
+uses a sequence of length-prefixed declarations and a separate route
+workspace. No result borrows its workspace. The adapter retries a short
+loan from the beginning and translates successful rows to CompileError.
+No prefix is published on a negative return. The typed caller supplies
+the default pass name and source map. K selects the diagnostic origin
+with cli_watch_origin, including the root path for a component mismatch.
+
+The syntax projection preserves action blocks, branches, match arms and
+continuations. K decides which rows to visit. The watch helper
+cli_watch_paths uses the paths group's raw Unix join to produce both
+paths, including app.json. The watch sequence uses local operations 21
+through 25 for reading, finding the app root, loading, checking and
+compiling. Each response must repeat session, generation, sequence and
+operation, followed by a status. Only a successful prefix can be extended.
+The host releases call-local handles and partially built results on exit.
+K computes the unqualified attribute offset in cli_watch_plain. Request
+25 carries the capture tag (0 through 7), the app flag and the Web profile
+tag in words 4 through 6. The Rust adapter executes the requested calls,
+supplies lower and snapshot results, resolves graph spans on request and
+holds the graph, plan and sites across requests. The trace oracle runs the
+original driver functions against injected callback failures on both
+loaded and unloaded paths. Cancellation is an additional protocol test.
+
+## Reproduction
+
+Use a Unix host with the pinned Rust toolchain, Node, Clang, Laser,
+Lean and kmutate on the lane environment. The check uses the lead's
+scratch-tree builder and compiler wrapper. It compares harvested vectors
+byte for byte, then checks the native, sanitizer, Pilot and Wasm results.
+The final stages run stock and adapted Cargo suites including
+exact-agent-mcp. **A failed suite keeps the check red** even when the
+same test fails in both runs. The local index, generated ABI, logs and
+build outputs stay under CARGO_TARGET_DIR. Paths in evidence use WORK
+for its profiles subdirectory and TREE for the scratch Rust checkout.
+
+Build K alone by piping the output of `python3 -B oracle/join.py` to a
+source file in scratch and running `$LASER build profiles.lsrk --release
+--lean --emit-abi abi --static-lib libprofiles.a` there. No Rust input
+generates constants or implementation code. Only whole declarations
+needed from the vendored snapshots enter the join. The paths group
+already defines cli_path_join and cli_policy_copy in the full compiler.
+
+## Accounting
+
+The eight implementation files contain 899 lines of K. Excluded from
+that count are all unchanged dependencies, the 585 lines of Rust under
+oracle/adapter and the oracle Rust, Python, JavaScript and K test sources. The 812-line projection packer and its K dependencies are also vendored
+and excluded. The profile tab-separated inputs store hex payloads with a
+dash for a zero-length answer. An empty field within a row is an empty
+input. Only the implementation is counted as port work.
