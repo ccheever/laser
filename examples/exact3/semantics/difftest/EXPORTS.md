@@ -66,3 +66,4 @@ beside each source shows exact call labels and imports.
 | `shrink::seen` | [visitors](shared/visitors.lsrk) | `DtSeen` | `dt_seen_` | apply | Tag 0 discards observations. Tag 1 queues each observed candidate for the suggestion pass. |
 | `script::Expect` | [cases](shared/cases.lsrk) | `DtExpect` | `dt_expect_row_` | add, find, set | Select State, Text or Tree with the operator and ordered value list. |
 | `gen::FnSig` | [generator](shared/generator.lsrk) | `DtGenFn` | `dt_gen_fn_` | add, find, set | Resolve function parameter type lists and result types by interned name. |
+| `property::Count` | [property_rows](shared/property_rows.lsrk) | `DtCount` | `dt_property_count_` | add, find, set | Retain checked, counted and false totals independently at full width. |

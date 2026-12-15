@@ -1,4 +1,4 @@
-from "shared.lsrk" import DtReport
+from "shared.lsrk" import DtReport, DtCount
 
 // property::Report. Group the per-property counters, failures and judged map.
 pub fn dt_property_report_find(rows: Arena[DtReport], counts: u32, start: u32) -> u32:
@@ -17,6 +17,27 @@ pub fn dt_property_report_add(edit rows: Arena[DtReport], value: DtReport, limit
 	return id
 
 pub fn dt_property_report_set(edit rows: Arena[DtReport], id: u32, value: DtReport) -> bool:
+	requires id<rows.len
+	rows[id]=value
+	return true
+
+// property::Count. Retain checked, counted and false totals independently at full width.
+pub fn dt_property_count_find(rows: Arena[DtCount], checked: u64, start: u32) -> u32:
+	requires start<=rows.len
+	for i in start..<rows.len:
+		let row=rows.at(i)
+		if row.checked==checked: return i
+	return 0xffffffff
+
+pub fn dt_property_count_add(edit rows: Arena[DtCount], value: DtCount, limit: u32) -> u32:
+	facets no_gc, fuel
+	requires rows.len<=limit
+	let id=rows.len
+	if id==limit: return 0xffffffff
+	if not rows.push(value): return 0xffffffff
+	return id
+
+pub fn dt_property_count_set(edit rows: Arena[DtCount], id: u32, value: DtCount) -> bool:
 	requires id<rows.len
 	rows[id]=value
 	return true

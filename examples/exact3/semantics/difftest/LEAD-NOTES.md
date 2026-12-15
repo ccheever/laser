@@ -85,6 +85,7 @@ Import `shared/strings.lsrk` for `property.rs`, `suggest.rs`, `finding.rs`. Use 
 * For `property.rs`, `suggest.rs`, replace `BTreeSet<String>` with `DtStrings` via `shared/ordered.lsrk`. Use `dt_set_` with insert, rank. Insert unique byte strings in lexical order and return the rank. Import DtStrings from strings.lsrk.
 * For `finding.rs`, replace `Oracle.stored` with `DtStoredFact` via `shared/oracles.lsrk`. Use `dt_stored_fact_` with add, find, set. Keep persisted names and their typed values in plan order.
 * For `property.rs`, `finding.rs`, replace `property::Report` with `DtReport` via `shared/property_rows.lsrk`. Use `dt_property_report_` with add, find, set. Group the per-property counters, failures and judged map.
+* For `property.rs`, replace `property::Count` with `DtCount` via `shared/property_rows.lsrk`. Use `dt_property_count_` with add, find, set. Retain checked, counted and false totals independently at full width.
 
 ### semantics
 
@@ -140,6 +141,7 @@ Import `shared/strings.lsrk` for `walk.rs`, `receipt.rs`, `verify.rs`. Use push 
 * For `walk.rs`, replace `script::Item` with `DtItem` via `shared/cases.lsrk`. Use `dt_script_item_` with add, find, set. Preserve Event, Expect, Observe, Settle and Until, including the literal and full wait bound.
 * For `receipt.rs`, `verify.rs`, replace `property::Report` with `DtReport` via `shared/property_rows.lsrk`. Use `dt_property_report_` with add, find, set. Group the per-property counters, failures and judged map.
 * For `verify.rs`, replace `shrink::seen` with `DtSeen` via `shared/visitors.lsrk`. Use `dt_seen_` with apply. Tag 0 discards observations. Tag 1 queues each observed candidate for the suggestion pass.
+* For `receipt.rs`, `verify.rs`, replace `property::Count` with `DtCount` via `shared/property_rows.lsrk`. Use `dt_property_count_` with add, find, set. Retain checked, counted and false totals independently at full width.
 
 ### commands
 
