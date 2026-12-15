@@ -69,6 +69,8 @@ path = "lib.rs"
         dst.write_text(path.read_text()+'\n'+tests)
     from . import bridges
     bridges.shared(door/'src')
+    with (door/'src/shared.rs').open('a') as shared:
+        shared.write('\n'+(adapter/'counters.inc').read_text())
     from . import door as driver
     driver.install(door/'src')
     for name in ('sign_in','work','refresh','door'):

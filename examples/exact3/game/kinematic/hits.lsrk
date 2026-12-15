@@ -1,0 +1,51 @@
+// One key per Hit. The bottom word of rank holds the raw distance or
+// depth bits. Bit 32 distinguishes no part from a part whose key is zero.
+fn kin_total(word: u32) -> u32:
+	if word>=0x80000000: return ~word
+	return word^0x80000000
+
+fn kin_hit_less(rank, owners, parts: Slice[u64], i, j: u32, penetrating: bool) -> bool:
+	let a=rank.at(i)
+	let b=rank.at(j)
+	let x=kin_total(as_u32(a))
+	let y=kin_total(as_u32(b))
+	if x!=y:
+		if penetrating: return x>y
+		return x<y
+	if owners.at(i)!=owners.at(j): return owners.at(i)<owners.at(j)
+	if not penetrating:
+		if (a>>32)!=(b>>32): return (a>>32)<(b>>32)
+		if parts.at(i)!=parts.at(j): return parts.at(i)<parts.at(j)
+	// Original position is the final key for the stable permutation.
+	return i<j
+
+fn kin_hit_sift(rank, owners, parts: Slice[u64], edit order: Slice[u32], root, n: u32, penetrating: bool) -> bool:
+	facets no_gc, fuel
+	var i=root
+	let value=order.at(i)
+	while i<n/2:
+		var child=i*2+1
+		if child+1<n and kin_hit_less(rank:, owners:, parts:, i: order.at(child), j: order.at(child+1), penetrating:): child+=1
+		if not kin_hit_less(rank:, owners:, parts:, i: value, j: order.at(child), penetrating:): break
+		order[i]=order.at(child)
+		i=child
+	order[i]=value
+	return true
+
+@export_abi
+pub fn kin_hits(rank, owners, parts: Slice[u64], edit order: Slice[u32], penetrating: bool) -> bool:
+	facets no_gc, fuel
+	let n=rank.len
+	if owners.len!=n or parts.len!=n or order.len<n: return false
+	for i in 0..<n:
+		order[i]=i
+	let half=n/2
+	for j in 0..<half:
+		let built=kin_hit_sift(rank:, owners:, parts:, edit order:, root: half-1-j, n:, penetrating:)
+	for j in 1..<n:
+		let end=n-j
+		let value=order.at(0)
+		order[0]=order.at(end)
+		order[end]=value
+		let restored=kin_hit_sift(rank:, owners:, parts:, edit order:, root: 0, n: end, penetrating:)
+	return true

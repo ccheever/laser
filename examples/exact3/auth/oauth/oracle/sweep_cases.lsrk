@@ -1,0 +1,62 @@
+// Regressions selected by kmutate, including internal representation invariants.
+pub fn test_oa_frame_flight_name() -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,64]=fixed_new()
+  let expected=b"auth.flight.e0030a19e74580a6.r42"
+  let n=oa_key(binding: b"auth.access",kind: 2,slot: 42,edit dst: dst.as_mut_slice())
+  return n==expected.len and dst.as_slice().eq_at(0,expected)
+
+pub fn test_oa_frame_refresh_lengths() -> bool:
+  facets no_gc, fuel
+  var d: FixedArray[u8,65]=fixed_new()
+  d[64]=97
+  if not oa_digest(s: b"a",edit dst: d.as_mut_slice()): return false
+  let x=oa_span(p: 64,n: 1)
+  if oa_valid_refresh(d: d.as_slice(),x:,y: oa_span(p: 0,n: 63)): return false
+  if not oa_digest(s: b"",edit dst: d.as_mut_slice()): return false
+  return not oa_valid_refresh(d: d.as_slice(),x: 0,y: oa_span(p: 0,n: 64))
+
+pub fn test_oa_frame_scalar_compaction() -> bool:
+  facets no_gc, fuel
+  var m: FixedArray[u64,135]=fixed_new()
+  var dst: FixedArray[u8,16]=fixed_new()
+  m[48]=1
+  m[49]=42
+  m[50]=1
+  m[51]=7
+  m[53]=1000000000
+  m[55]=oa_span(p: 1,n: 1)
+  if not oa_compact(edit m: m.as_mut_slice(),d: b"xx",edit dst: dst.as_mut_slice()): return false
+  return m[0]==1 and m[48]==1 and m[49]==42 and m[50]==1 and m[51]==7 and m[53]==1000000000 and m[55]==oa_span(p: 0,n: 1)
+
+pub fn test_oa_record_positional_tail() -> bool:
+  facets no_gc, fuel
+  var r: FixedArray[u64,12]=fixed_new()
+  var dst: FixedArray[u8,128]=fixed_new()
+  if oa_record(s: b"[1,\"secret\",0,2,\"i\",\"s\",null,null]",edit r: r.as_mut_slice(),edit dst: dst.as_mut_slice()): return false
+  if not oa_record(s: b"[1,\"secret\",0,2,\"i\",\"s\",null,null,null]",edit r: r.as_mut_slice(),edit dst: dst.as_mut_slice()): return false
+  return r[1]==2 and r[3]==0
+
+pub fn test_oa_config_authority_limits() -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,128]=fixed_new()
+  if not oa_address(s: b"x%21",custom: false,local: false): return false
+  if oa_address(s: b"x%20",custom: false,local: false): return false
+  if oa_target(s: b"https:/path",role: 1)!=0 or oa_target(s: b"app:/path",role: 3)!=3: return false
+  if oa_domain(host: b"x ",edit dst: dst.as_mut_slice())!=0: return false
+  if oa_domain(host: b"x\x7f",edit dst: dst.as_mut_slice())!=0: return false
+  if oa_domain(host: b"x%",edit dst: dst.as_mut_slice())!=0: return false
+  if oa_pairs(s: b"?&&",role: 3,edit dst: dst.as_mut_slice())!=1: return false
+  return oa_pairs(s: b"?&a=b&&",role: 3,edit dst: dst.as_mut_slice())==11
+
+pub fn test_oa_config_http_defaults() -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,128]=fixed_new()
+  var decoded: FixedArray[u8,128]=fixed_new()
+  var mapped: FixedArray[u8,128]=fixed_new()
+  if oa_http(s: b"https://bad.123/",edit decoded: decoded.as_mut_slice(),edit mapped: mapped.as_mut_slice(),edit dst: dst.as_mut_slice())!=0: return false
+  let n=oa_http(s: b"http://localhost:80/a",edit decoded: decoded.as_mut_slice(),edit mapped: mapped.as_mut_slice(),edit dst: dst.as_mut_slice())
+  if n!=18 or not dst.as_slice().eq_at(0,b"http://localhost/a"): return false
+  if oa_help(tag: 7,edit dst: dst.as_mut_slice())==0 or not dst.as_slice().eq_at(0,b"Use an access secret"): return false
+  let msg=b"Use a loopback HTTP token URL for the fixture."
+  return oa_help(tag: 8,edit dst: dst.as_mut_slice())==msg.len and dst.as_slice().eq_at(0,msg)

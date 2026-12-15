@@ -109,7 +109,10 @@ directory. The corresponding files here are snapshots of a verified run.
   page paths, all HUD slots, and atlas pixel and panic cases. The
   checker replays sampled calls with the original encoder, rejects
   each individually bypassed binding and probes real sort and HUD
-  wrappers with full and partial Rust fallbacks. It checks the trace
+  wrappers with full and partial Rust fallbacks. The probe also substitutes
+  a different answer after the native call. The live adapter must
+  propagate the change. A compiler output check looks for unused
+  results in all overlaid library calls. The runner checks the trace
   against coverage.csv and [mixed-suite witnesses](oracle/adapter/required.tsv).
   Only the full command writes [evidence](evidence.json). The negative runs intentionally return a
   failing test status. Every seed must make its own Pilot test return
@@ -148,26 +151,32 @@ imports the three overlaid page sources directly and checks their
 individual traces. The console runs as its own Cargo example.
 See [the response](AUDIT-RESPONSE.md) for limits of that coverage.
 
-The first argument to g2_projection, g2_layout and g2_anchor is a
-boolean selecting the Rust target's zero tie rule. False selects
-negative zero for a minimum and positive zero for a maximum. True
-selects the incoming zero on a tie. The driver checks both orders
-with independent runtime operands before supplying this flag.
+K owns the zero rule in g2_projection, g2_layout and g2_anchor.
+No host probe or mode argument is needed. When opposite zeros tie,
+K selects negative zero for a minimum and positive zero for a maximum.
+Rust permits either operand. The oracle recognizes the tie from
+the operands and allows either Rust sign only at that zero result.
+The K policy has independent exact-bit checks. The full run compares
+the pinned projection loop and all nine anchors against the K library
+at Rust optimization levels 0, 1, 2, 3, s and z.
 
 ## Scaffolding
 
 There are 2,608 lines of local implementation K across 21 modules.
-The oracle, replay checks and drivers take 4,964 lines, check.sh 17
-and the adapter 3,445, including Rust, Python and the binding trace.
+The oracle, replay checks and drivers take 5,214 lines, check.sh 17
+and the adapter 3,653, including Rust, Python and the binding trace.
 Vectors, mutation data, generated bindings and unchanged vendor code
 are excluded from those counts. No harness or adapter line is counted
 as ported behavior.
 
-Arithmetic NaN results compare by class. Other arithmetic results compare
-bit for bit, including signed zero. Encoded words and payload bytes always
+Arithmetic NaN results compare by class. Outside the mixed-zero
+ties described above, arithmetic results compare bit for bit,
+including signed zero. Encoded words and payload bytes always
 compare exactly, including NaN payloads. The build reads K_PIN or LASER_PIN
-and EXACT3_PIN from the environment and records rustc --version. The test
-driver requests a 1 MiB Wasm stack. Its last run combines both vector sets
+and EXACT3_PIN from the environment and records rustc --version.
+The full run also records the compiler and Lean checker digests.
+If either differs at the end, the run fails before writing evidence.
+The test driver requests a 1 MiB Wasm stack. Its last run combines both vector sets
 without optimization to check the large local arrays.
 
 
@@ -178,8 +187,8 @@ private renderer fields and const-call limitations in [BLOCKERS.md](BLOCKERS.md)
 Pass the work directory printed by the full run to
 `python3 repro/held.py WORK` to count retained source lines.
 
-The latest sample per module is [post-sweep.tsv](oracle/post-sweep.tsv).
-Run `python3 oracle/retry.py oracle/post-sweep.tsv` to repeat the
-non-equivalent survivor checks. [post-recheck.tsv](oracle/post-recheck.tsv)
+The latest sample per module is [round2-sweep.tsv](oracle/round2-sweep.tsv).
+Run `python3 oracle/retry.py oracle/round2-sweep.tsv` to repeat the
+non-equivalent survivor checks. [round2-recheck.tsv](oracle/round2-recheck.tsv)
 records the actual first failing Wasm test by source location. Historical
 sweeps use older line numbers and belong with their original revisions.

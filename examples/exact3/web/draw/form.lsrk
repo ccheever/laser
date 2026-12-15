@@ -13,14 +13,19 @@ fn web_draw_num(edit buf: Arena[u8], x: u64) -> bool:
 	return true
 
 fn web_draw_quote(edit buf: Arena[u8], s: Slice[u8]) -> bool:
-	var tmp: Arena[u8]=arena_new(0)
-	if s.len>715827882: return false
-	for i in 0..<s.len*6+2:
-		if not tmp.push(0): return false
-	let n=base_quote(s:, edit dst: tmp.as_mut_slice())
-	if n<0: return false
-	let text=tmp.as_slice()
-	return web_draw_put(edit buf:, s: text.take(as_u32(n)))
+	// Only ASCII controls, backslash and quote expand. Copy UTF-8 verbatim.
+	if not buf.push(34): return false
+	var tmp: FixedArray[u8,8]=fixed_new()
+	for i in 0..<s.len:
+		if s[i]>=32 and s[i]!=34 and s[i]!=92:
+			if not buf.push(s[i]): return false
+		else:
+			let tail=s.tail(i)
+			let n=base_quote(s: tail.take(1),edit dst: tmp.as_mut_slice())
+			if n<2: return false
+			for j in 1..<as_u32(n)-1:
+				if not buf.push(tmp[j]): return false
+	return buf.push(34)
 
 fn web_draw_id(s: Slice[u8]) -> u64:
 	var buf: Arena[u8]=arena_new(0)
@@ -142,6 +147,10 @@ fn web_draw_scalar(s: Slice[u8], edit pos: u32, edit parts: Arena[WebDrawPart], 
 	return 0
 
 fn web_draw_scan(s: Slice[u8], edit parts: Arena[WebDrawPart], edit buf: Arena[u8]) -> i32:
+	return web_draw_scan_types(s:,checked: true,edit parts:,edit buf:)
+
+// Module signatures describe types, including types no checked call may construct.
+fn web_draw_scan_types(s: Slice[u8],checked: bool,edit parts: Arena[WebDrawPart],edit buf: Arena[u8]) -> i32:
 	var pos: u32=0
 	var arg: u32=0
 	let empty=WebSpan(start: 0,count: 0)
@@ -150,11 +159,12 @@ fn web_draw_scan(s: Slice[u8], edit parts: Arena[WebDrawPart], edit buf: Arena[u
 		var tag=as_u32(s[pos])
 		pos+=1
 		var list: u32=0
-		if tag==6:
+		while tag==6:
 			if pos==s.len: return 3
 			tag=as_u32(s[pos])
 			pos+=1
-			list=1
+			list+=1
+			if checked: break
 		if tag>11: return 3
 		if tag<=3:
 			let rc=web_draw_scalar(s:,edit pos:,edit parts:,tag:,list:,name: empty)
@@ -164,16 +174,18 @@ fn web_draw_scan(s: Slice[u8], edit parts: Arena[WebDrawPart], edit buf: Arena[u
 		if s.len-pos<4: return 3
 		let count=s.read_u32_le(pos)
 		pos+=4
-		if count==0: return web_draw_bad(edit buf:,s:,arg:,list:,tag:,name: empty)
+		if checked and count==0: return web_draw_bad(edit buf:,s:,arg:,list:,tag:,name: empty)
 		if not parts.push(WebDrawPart(ty: 7,list:,name: empty,words: 0,fields: count)): return 1
 		let first=parts.len
 		for i in 0..<count:
 			let name=web_draw_span(s:, edit pos:)
 			if name.start==0 or pos>=s.len: return 3
-			let valid=web_draw_check_name(edit buf:,s:,parts:,first:,arg:,list:,name:)
-			if valid!=0: return valid
+			if checked:
+				let valid=web_draw_check_name(edit buf:,s:,parts:,first:,arg:,list:,name:)
+				if valid!=0: return valid
 			let t=as_u32(s[pos])
 			pos+=1
+			if t==6: return web_draw_bad(edit buf:,s:,arg:,list:,tag: 13,name:)
 			if t>3: return web_draw_bad(edit buf:,s:,arg:,list:,tag: t,name:)
 			let rc=web_draw_scalar(s:,edit pos:,edit parts:,tag: t,list: 0,name:)
 			if rc!=0: return rc

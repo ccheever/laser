@@ -361,3 +361,161 @@ tests. The group run passed 1,127 batches per mode and the separate
 registry selection test. Disabling price events failed the latter case.
 No dependent exists at the pin. The two stock failures recorded in
 units/oracle/stock-failures.log still prevent any clean suite claim.
+
+## Workspace pricing in the joined graph
+
+The 16:13 UTC merge retained 49a000de2. The complete run for
+883302ab8 matched all 172 input files before evidence collection.
+The three-group builds had 451 approvals and 449 residual sites on
+each target. The joined Wasm graph added 99 workspace pricing calls.
+The scheduler passed 78 batches per mode on 776 distinct calls and
+1,954 Wasm observations. Units passed 1,227 batches per mode, the
+million generated catalogs, seven original cases, one contract and
+the separate registry test. All 24 contract bypasses failed.
+
+The joined native library ran 16 original cases and two contracts,
+recording 505 selections and 45 dependency calls. Both joined
+bypasses failed the intended tests. These are overlapping suites.
+Process replay still runs independently and in the joined Wasm graph.
+
+## Process service integration
+
+The 16:33 UTC merge of 74a884c05 brought in command execution,
+configuration, cleanup and lease support. The first combined build
+exited 2 with this diagnostic.
+
+```
+process.lsrk: K line 3: shared type `base_Decimal` conflicts with a declaration in fields.lsrk
+```
+
+Staging a single copy of fields, number and text fixed the conflict.
+Both groups now import the same records. The standalone nested_
+library joins its own dependencies in the process group's order.
+The main archive and Wasm build each reported 1,604 approvals and
+1,403 residual sites on the command and margin sources. The nested
+reader reported 1,578 and 1,224. Digest reported 142 and 17. The
+process group's native fixture linked all three archives. It changed
+and restored an included file and verified the digest followed both
+changes. It also checked the four Rust channel vectors.
+
+The follow-up build probe included the game step, ordered refusals
+and a candidate row selector. It matched 278 process policy and PID
+answers and 17 additional text calls through Wasm. The latter cover
+malformed UTF-8 conversion, shell arguments, capture results and
+I/O messages. These probes exclude the full group adapters. The
+group's own Darwin run still reports a wide ps assertion in both
+the stock and adapted suites. Keep that evidence separate from Linux.
+
+## Linux joined run at a6d45619e
+
+The full check passed with the process services, unit commands and
+margins. The capture matched 248 input files at that revision. All
+89 records and 503 fields passed, as did the three include traversals
+and the 278 process policy and 17 process text calls in Wasm. Linux
+passed 13 process originals in each of stock and adapted form, 38
+replay batches per mode and the 14 mutation controls.
+
+Scheduling passed 78 batches per mode with 774 distinct observations
+and 1,956 Wasm calls. Units passed 1,293 batches per mode. The joined
+native overlay passed 16 original cases and two contracts. It recorded
+507 scheduler selections and 45 dependency lookups. Both bypasses
+failed their intended cases. These counts overlap the standalone
+checks. The later game step, ordered refusal and route changes have
+separate unit evidence.
+
+## Linux joined run at 5fe8d5e08
+
+All 266 source and test inputs matched the staged revision. Game step
+and ordered refusal replay passed through both the separate group and
+the combined Wasm module. The latter compared another 237 steps and
+222 lists. The native and Wasm builds each reported 1,655 approvals
+and 1,426 residual sites. Scheduling passed 78 batches per mode with
+778 distinct inputs and 1,956 Wasm calls. Units passed 1,332 batches
+per mode. The joined adapter passed 16 original cases and two contracts,
+including 506 scheduler calls and 45 dependency lookups. Both bypasses
+failed the intended tests. This run predates the 17:11 UTC integration
+of the larger process buffers and the new typed piece-table source.
+
+## Process growth and the typed reader
+
+The 17:11 UTC merge of 0b618a2e6 added the typed piece-table source
+and updated api, parse and tests. The lead copied all twelve top-level
+K files unchanged and checked their set against the original. The
+piece-table TOML reader matches the vendored base 006 copy.
+
+The joined build probe on the sources of 9f6d1a963 passed all five
+include traversals, including 1,100 aliases that force growth. Native
+and Wasm each reported 1,827 approvals and 1,632 residual sites. Wasm
+also matched 71 covered paths, 300 chains and 425 workspace inputs.
+This probe builds the common graph without running the group suites.
+The unit group independently exercised its own overlays. Its evidence
+and mutation history are in units/research.md.
+
+## Change to compiler 91ed8193
+
+The running check at f9f156fc9 straddled the compiler update. Its
+Linux process step reported 13 originals passing in both stock and
+adapter, 49 replay batches per mode, 17 mutation refusals and 22
+bypass refusals. Discard its build totals for pin-specific evidence.
+
+Two new unit checks and the previous unit source all failed during
+the transition with the following leading diagnostic.
+
+```
+Lean certify gate failed on `number` (237 residual site(s)): base_scale10 (function 2) failed Lean cutpoint check
+```
+
+On the new compiler and checker a clean cache built the extended unit
+graph unchanged in both native and Wasm form. The new whole check uses
+the updated pin. No vendored code has changed for this issue.
+
+## Full Linux run with compiler 91ed8193
+
+The combined check at 0b75b3ad1 passed. All 322 inputs matched the
+staged revision. Scheduling passed 78 batches per mode with 775
+distinct observations and 1,954 Wasm calls. Units passed 1,391 batches
+per mode and a million native comparisons per operation. Process passed
+49 batches per mode, 17 targeted mutations, 22 bypasses and the 13
+stock and adapter cases on Linux. The recorded Darwin failure stands.
+
+The joint archive passed 17 originals and two contracts. It recorded
+506 scheduler selections and 45 dependency lookups. Each of the two
+bypasses failed its selected case. All 89 shared records and 503 fields
+still worked across modules. The service link passed the five include
+traversals and four channel fixtures.
+
+On this graph the compiler moved seven sites from residual to approved
+on each target compared with the earlier build probe. Both now show
+1,834 approved and 1,625 residual. The unit library alone reports 773
+and 750. The scheduler alone reports 77 and 40. These figures overlap.
+The numeric checks left at run time are still enabled.
+
+## Repeat on 0a045889d
+
+The next Linux run passed on 91ed8193. The 322 inputs matched the
+revision before the path index landed. The scheduler captured 773
+distinct observations and matched 1,955 Wasm calls. The number of
+live calls can vary with worker scheduling. The 78 scheduler, 49
+process and 1,391 unit replay batches passed in each mode. The joined
+adapter passed the same 17 originals and two contracts, with 506
+selection and 45 dependency calls. Both bypasses failed as expected.
+The build totals were unchanged. The five includes and four channel
+probes passed again. The 17:57 UTC merge of 513a16a27 now includes
+the compiler pin and brought no additional Loop or vendor changes.
+
+## Joining catalog workspace discovery to process
+
+The workspace fragment now imports lo_process_reason from the
+production process module. No shared layout changed. With the new
+copy pricing, diagnostic ordering and timing file scanner, the
+combined library built on 91ed8193 for both targets. Each reported
+2,094 approved and 1,998 residual sites. All 89 records and 503
+fields passed. The nested service link passed five include traversals
+and four channel cases. The new Wasm entries agreed on 574 timing
+checks, 324 workspace transcripts, 132 sorts and 216 copy walks.
+
+That probe skipped the separate group checks and the combined Rust
+adapter. The larger unit run is in progress. Both evidence files
+retain the previous run's input digests. Reader and census coverage
+await the live replay. See units/research.md for the standalone
+comparisons, the missed cases and the four separate timeout retries.

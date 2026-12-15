@@ -11,7 +11,7 @@ canvas_composite_clips_extent@lib.rs-134
 canvas_curve@geom.rs-107
 canvas_default_font@font.rs-108
 canvas_describe@list.rs-363
-canvas_detached_paint@path2d.rs-270
+canvas_detached_paint@path2d.rs-253
 canvas_draw_image@image.rs-397
 canvas_draw_request@image.rs-394
 canvas_draws_text@list.rs-333
@@ -51,9 +51,10 @@ canvas_outline@outline.rs-11
 canvas_paint_code@context.rs-295
 canvas_parse_color@lib.rs-34
 canvas_parse_font@font.rs-145
-canvas_path_append@path2d.rs-179
-canvas_path_step@path2d.rs-152
-canvas_path_string@path2d.rs-319
+canvas_path_append@path2d.rs-162
+canvas_path_error@path2d.rs-118
+canvas_path_step@path2d.rs-135
+canvas_path_string@path2d.rs-302
 canvas_pattern_matrix@image.rs-353
 canvas_position@text.rs-106
 canvas_prepare_text@font.rs-220

@@ -31,6 +31,20 @@ Run `RUST_TREE=... ./check.sh` in the pinned environment. The benchmark
 `./check.sh bench` measures alternating optimized parse and resolve calls
 on the same margin corpus with a checksum, raw elapsed time and peak RSS.
 
+The Rust generator reports its actual comparison and rejection counts.
+Resolved margins use NaN class equality. Every other floating-point
+result, including signed zero and both infinities, is compared bit
+for bit. Parsed lengths must be finite. The extra resolution cases
+supply infinite ports and a NaN port with a nondefault payload.
+
+Each Cargo build uses debug assertions and omits debug information.
+The original tree, observer and K-backed test build have separate
+target directories. During the full check, the two mutation workers
+run alongside Cargo after the portable checks finish. Each job tests
+a disposable copy against the committed vectors using a private
+compiler cache. The check also repeats the audit edits listed in
+AUDIT-RESPONSE.md and checks the specific failure for each.
+
 ## Calls and data
 
 The production fragments in join.txt take the frozen schema once.
@@ -48,7 +62,9 @@ bytes, an operation, an id, an argument and scratch output. A return
 of zero rejects the request or unpublished work. 0xffffffff asks for
 a larger output buffer. Other values count published words. Queries
 do not retain pointers. Numbers are raw IEEE bits in low word first
-order. Optional indices use 0xffffffff.
+order. Optional indices use 0xffffffff. Parent chains are checked in
+linear time. If any parent index is at least its child's index, K
+uses a temporary arena of byte marks to detect cycles.
 
 | Op | Input | Reply |
 |---|---|---|
@@ -85,8 +101,8 @@ test files stay unchanged.
 
 The handwritten Rust adapter is 643 lines across lists, facts, cells
 and margin, including 242 lines of provider projection shared with
-the observer. The oracle has 634 additional Rust lines, 29 Rust lines
-in adapter/audit.rs for skipped-call controls, 480 Python lines,
-247 K test lines, 14 JavaScript lines and four check.sh lines.
+the observer. The oracle has 661 additional Rust lines, 29 Rust lines
+in adapter/audit.rs for skipped-call controls, 499 Python lines,
+270 K test lines, 14 JavaScript lines and four check.sh lines.
 Generated bindings, test literals and vectors are excluded from these
 counts. None of the scaffolding earns coverage.

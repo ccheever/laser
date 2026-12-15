@@ -7,6 +7,14 @@ directory=''.join(read(name+'.lsrk') for name in ['pool','cursor','index'])
 production=''.join(read('../vendor/game/data/'+f+'.lsrk') for f in ['text','digest'])
 production+=''.join(read(name) for name in read('join').splitlines())
 cases=[
+    ('root_leaf','if d==0 and node!=root: r.action=3','if false: r.action=3','root_leaf'),
+    ('exhausted','if not present: return stop','if false: return stop','stream_policy'),
+    ('retire_ticket','action: 2, id: as_u32(change.key)','action: 2, id: ticket','binding'),
+    ('changed_address','as_u64(width)+as_u64(row)','as_u64(width)+0','changed_slot'),
+    ('dead_hint','return offset<count','return offset<=count','dead_hint'),
+    ('guard_alias','valid=start/32==hint/32','valid=true','hint_alias'),
+    ('probe_init','if init.kind==3: return init','if false: return init','probe_init'),
+    ('guard_open','slot: hint, key:, value:, pop: false','slot: hint, key:, value: 0, pop: false','cross_guard'),
     ('empty_decode','if n>src.len-4:', 'if n>=src.len-4:', 'empty_decode'),
     ('root_serial','if p[a+1]!=GC_PAGES_ROOT or p[a]!=(h>>32):','if p[a+1]!=GC_PAGES_ROOT:', 'root_reuse'),
     ('short_header','status: 1, at: src.len)','status: 1, at: 0)','partial_count'),
@@ -31,7 +39,7 @@ cases=[
     ('wire','w.previous=1','w.previous=0','wire_order'),
     ('sparse','if a==b or pos==32','if pos==32','sparse_paths'),
     ('height','if pos==0: return node','if pos!=0: return node','cross_height'),
-    ('reuse','if page==0:', 'if true:', 'last_guard'),
+    ('reuse','valid=start/32==hint/32', 'valid=false', 'last_guard'),
     ('cursor','if start:', 'if true:', 'last_guard'),
     ('direction','p[node+4+2*n], slot: 1','p[node+4+2*n], slot: 0','order'),
     ('schedule','if cmp!=3: path[36]','if cmp==1: path[36]','order'),

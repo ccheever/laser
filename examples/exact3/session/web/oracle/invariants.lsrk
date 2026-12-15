@@ -179,3 +179,22 @@ pub fn test_sw_binary_source_change() -> bool:
 	if ses_sources_check(t: rows.as_slice(),pool: pool.as_slice(),name: b"app.contract",edited: b"",design: b"",has_edit: false,has_design: false,forma: false,completed: true,ok: true,result: b"\xff",edit dst: dst.as_mut_slice())!=0: return false
 	if ses_sources_check(t: rows.as_slice(),pool: pool.as_slice(),name: b"app.contract",edited: b"",design: b"",has_edit: false,has_design: false,forma: false,completed: true,ok: true,result: b"\xfe",edit dst: dst.as_mut_slice())<=0: return false
 	return dst.as_slice().eq_at(0,b"app.contract changed since the page was published; reopen it before editing")
+
+pub fn test_sw_lookup_diagnostics() -> bool:
+	facets no_gc, fuel
+	var msg: FixedArray[u8,128]=fixed_new()
+	if sw_lookup_reason(op: 5,detail: b"",edit dst: msg.as_mut_slice())<=0 or not msg.as_slice().eq_at(0,b"the executable needs a toolchain directory"): return false
+	if sw_lookup_reason(op: 9,detail: b"",edit dst: msg.as_mut_slice())<=0 or not msg.as_slice().eq_at(0,b"the toolchain needs a cache directory"): return false
+	if sw_lookup_reason(op: 6,detail: b"denied",edit dst: msg.as_mut_slice())<=0 or not msg.as_slice().eq_at(0,b"Read toolchain manifest: denied; repair the installation"): return false
+	if sw_lookup_reason(op: 6,detail: b"denied",edit dst: msg.as_mut_slice().take_mut(1))!=-1: return false
+	if sw_lookup_reason(op: 7,detail: b"\xff",edit dst: msg.as_mut_slice())!=-1: return false
+	if sw_lookup_reason(op: 4,detail: b"",edit dst: msg.as_mut_slice())!=-2: return false
+	return sw_lookup_reason(op: 11,detail: b"",edit dst: msg.as_mut_slice())==-2
+
+pub fn test_sw_role_identity() -> bool:
+	facets no_gc, fuel
+	let same=b"\x00\x03\x00\x00\x00Ink\x01\x03\x00\x00\x00Ink"
+	let folded=b"\x00\x03\x00\x00\x00Ink\x01\x03\x00\x00\x00ink"
+	if forma_edit_role(roles: same,name: b"INK")!=0: return false
+	if forma_edit_role(roles: folded,name: b"INK")!=1: return false
+	return forma_edit_role(roles: folded,name: b"-exact-ink")==0

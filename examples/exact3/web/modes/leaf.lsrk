@@ -64,7 +64,7 @@ fn web_modes_selector(plan, values: Slice[u8], tuple, literal: u32, scoped: bool
 		if pass==0:
 			if not scoped: continue
 			web_modes_put(edit dst:, edit p:, s:b":scope")
-		var stride=kh_tuples(plan)
+		var stride=values.len/4
 		for i in 0..<count:
 			let radix=kh_radix(p:plan,i:)
 			stride=stride/radix
@@ -92,7 +92,7 @@ pub fn web_modes_leaf(plan, property, namespace, values, arms: Slice[u8], token,
 	facets no_gc, fuel
 	if not web_modes_valid(property) or not web_modes_valid(namespace): return -2
 	if arms.len<16 or values.len%4!=0: return -3
-	if values.len!=0 and values.len/4!=kh_tuples(plan): return -3
+	if token==KH_NO and values.len!=0: return -3
 	let first_size=arms.read_u32_le(12)
 	if first_size>arms.len-16: return -3
 	let first=arms.tail(16).take(first_size)
@@ -119,6 +119,7 @@ pub fn web_modes_leaf(plan, property, namespace, values, arms: Slice[u8], token,
 		web_modes_put(edit dst:, edit p:, s:first)
 		return p
 	if token==KH_NO: return -4
+	if values.len!=0 and as_u64(values.len/4)!=kh_tuples(plan): return -3
 	web_modes_put(edit dst:, edit p:, s:property)
 	web_modes_put(edit dst:, edit p:, s:b":var(")
 	web_modes_variable(namespace:,fragment:,literal:,token:,edit dst:,edit p:)

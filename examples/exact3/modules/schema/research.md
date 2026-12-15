@@ -836,3 +836,97 @@ retained above for provenance.
 The repository check twice timed out during the reference scan after
 the merge. The standalone scan succeeded with 1,840 references and
 zero errors. The unmodified full check then passed in 55.82 seconds.
+
+## Follow-up to the independent audit of 49a000de2
+
+I first harvested the audit's comment DEL, final CR and Contract NUL
+with adjacent control cases, all Kotlin keywords, the M2 package split
+and option close around the 128-wrapper limit. The old implementation
+gave 15 byte differences including all five reported answers. The
+shared TOML reader reports an offset. Its caller now distinguishes
+invalid comment characters from a key failure, and recognizes a CR
+before that offset without its LF. The Contract suffix handles
+unexpected controls at the lexer boundary. The changed code matched
+1,971 harvested vectors. Dropping typeof, starting the package search
+one byte later and moving the option guard each failed a test.
+
+The runtime gate used to accept a restored Rust export because the
+entry was outside its required subset. The schema tests still pass
+when the scratch export file is restored, but the missing K call is
+now detected. The original package and the overlay also run the same
+public examples for bindings outside the two suites. The surface
+includes a private scheme check and an explicit schema serialization
+probe. Every entry must have an independent adapter witness outside
+the direct vector replay.
+
+The remaining serde conversions shared one transport problem. The
+published representation contains keys, typed variants, defaulted
+collections and strings for nonfinite bounds. The adapter previously
+mapped those through serde with custom logic for floating fields.
+The new K entry ms_materialize indexes the existing K publication
+and uses the same field and variant tables as the TOML writer.
+It emits fully populated, declaration-order binary rows, including
+map pairs, flattened protocol records and typed default values.
+Rust assigns fields using the inverse of the existing Loan macros.
+This adds a traversal and a buffer round trip to those operations.
+The naming benchmark does not measure that cost.
+
+External JSON still goes through base_accept. Publications are internal,
+so a valid Contract type plus its enclosing fields may exceed the
+external JSON depth. A separate traversal stack has room for 160
+frames. Dedicated K cases cover 159 and 160 nested options plus the
+terminal type. The interface itself keeps the Rust 128-wrapper limit.
+The oracle now also compares the raw binary payload with 22 Rust
+values, including signed zero, subnormal and maximum finite bounds,
+maps, property literals, aliases and a 128-wrapper Contract type.
+Equivalent NaNs are compared by class in the public round trip.
+
+The six changed files each rejected their deterministic kmutate sample
+before the full campaign. The K sources from base are still snapshot
+006. Comparing a join with current Contract source gave identical
+transitive implementations for all 75 schema exports. The frozen
+Plan lookup is unchanged in the portion used by the port. The three
+host files remain partial because filesystem operations run in Rust.
+
+The first clean archive of the new decoder passed all three replay
+arms. All 52 kmutate samples failed tests. The named mutation runner
+then stopped at entry 178 with “AssertionError: if s[start]>=128:”.
+That expression had changed in the Contract fix. I retained the old
+non-ASCII fault by changing the new comparison to equality with DEL,
+preserving the separate control-character branch. Three comparisons
+failed on that fault. The runner now checks every named substitution
+for a matching source and a different replacement before starting
+the expensive stages.
+
+## Final clean comparison on compiler update 5
+
+The installed pin moved to 91ed8193 before both clean archive runs.
+The successful one used 8040d137c, Rust 1.100.1 and Exact3 fa6a2bcc
+on Darwin arm64. The integration merge at 0413b23bf brought in the
+matching compiler crates and changed no schema files. A diff of
+crates/ against the compiler pin was empty. The ten vendored base
+files and two snapshot markers matched 006, including all seven old
+entries in STALE-BASE.tsv.
+
+The check and benchmark preserved all 122 archived crate paths and
+hashes. Fresh Rust vectors were byte-identical to the committed 1,993.
+Both native builds, Pilot and Wasm each passed those and 14 boundary
+tests. A separate build with no Rust environment produced identical
+joined K and the same Lean result for both targets. Lean approved
+6,135 of 9,149 sites per target. The other 3,014 retain runtime checks.
+
+All 223 named and 52 sampled faults failed real tests. All 12 million
+generated comparisons and 1,112,064 Unicode scalar checks passed.
+The private publication transport accounted for 878,423 typed
+comparisons and 121,577 unsupported-tag refusals. Native replay called
+all 75 bindings. Its instrumented C copy entered all 441 schema
+functions. The independent adapter processes matched 56 surface
+outputs and passed 34 schema and six receipts tests. Each of the
+47, 44 and four observed markers respectively was required. Both
+Rust fallback controls were refused, including the original export
+file restored over a passing suite.
+
+On the seven alternating pairs of 500,000 Pascal slugs, median Rust
+elapsed time was 42,624,542 ns and peak RSS was 2,179,072 bytes. K
+through the binding took 25,203,625 ns and 2,162,688 bytes. This
+measures the naming operation alone.

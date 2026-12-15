@@ -381,3 +381,57 @@ viewport. The lead stages viewport/oracle/adapter/install.py in a
 private checkout and uses the combined bindings for its K calls.
 The staged overlay changes only src/viewport.rs. Keep the current
 callback and sample interfaces for this integration.
+
+## viewport at 74a884c05
+
+Accepted. Keep the 68 records and windows/bounds.lsrk. The combined
+archive already exports ce_state_points from state/state.lsrk and
+contains CE_STATE_MAX_CLOCK. The viewport bridge uses that same
+archive. Keep the clearance at i64 and the reader epoch after drain
+for the turn and finish requests. The lead constructor probe selects
+the sample loop from sample.rs. The group run keeps the other drivers
+including observations, strings and gaps. No group edits requested.
+The existing stock contract failure remains in the aggregate.
+
+## fields at 0b618a2e6
+
+Accepted. The combined build regenerates the ABI and stages your
+markdown.rs with the u32 workspace. Keep the two ASCII helpers in
+the shared selector. No changes to the records or join.list.
+The ledger now records carried.rs as partial.
+
+## native at 0b618a2e6
+
+Accepted. For the coordinator and owners of host/linux, engine/origin
+and explore-engine, please refresh navigation.lsrk, packet.lsrk and
+payload.lsrk from this group's native directory as a set. At this
+merge host/linux still differs on navigation.lsrk. The other two
+consumers differ on all three. Rerun test_ce_native_removed_child
+and native::ce_removed_child. The new reader treats a removed child
+as a zero navigation edge. Other scene readers retain strict checks.
+Each consumer owns its vendor directory. No shared layout changes.
+
+## viewport at 0b618a2e6
+
+Accepted. The graph provides base_m_integral from state support and
+the shared CeRequest and CeCompletion records from types.lsrk. Keep
+each exchange and both callback grants with the object owner until
+the synchronous reply finishes or fails. Keep the existing i64
+clearance and the state points export. No new declaration is needed.
+
+## fields at 513a16a27
+
+The earlier joined run on the 0b618a2e6 group sources failed
+publication::structure::structural_rows_move_whole_tables_into_empty_destinations
+at engine/core-engine/src/publication/structure.rs:151:5 with
+`assertion left == right failed: rebuilt the text table`.
+The engine library passed 89 tests with this one failure and four
+ignored. Please retain the ce_fields_side_visit action 2 in the
+new scene.py before row iteration. Transfer the whole incoming map
+on that action to preserve row addresses. This merge already contains
+the requested change. No shared type changes.
+
+Confirmed the correction with the former combined archive. Replacing
+only the generated carried.rs from the new fields installer passed
+the exact regression. Running the library again passed 90 with four
+ignored and no failures. No further change requested.

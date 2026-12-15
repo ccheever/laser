@@ -178,3 +178,64 @@ pub fn test_web_facts_alias_shapes() -> bool:
 	var result: FixedArray[u32,3]=fixed_new()
 	if web_baked_mark(data: two, derives: d.as_slice(), resources: resources.as_slice(), regions: regions.as_slice(), selected:, edit dst: result.as_mut_slice())!=-1: return false
 	return web_baked_mark(data: two, derives: d.as_slice(), resources: resources.as_slice(), regions: regions.as_slice().take(3), selected:, edit dst: result.as_mut_slice())==1
+
+fn web_hint_test_words(b: Slice[u8], edit dst: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	let n=b.len/4
+	if n>dst.len: return false
+	for i in 0..<n:
+		let at=i*4
+		dst[i]=as_u32(b[at])|(as_u32(b[at+1])<<8)|(as_u32(b[at+2])<<16)|(as_u32(b[at+3])<<24)
+	return true
+
+fn web_hint_test_zeros(n: u32, edit dst: Arena[u8]) -> bool:
+	facets no_gc, fuel
+	for i in 0..<n:
+		if not dst.push(0): return false
+	return true
+
+// IEEE edge cases of range(<literal>), expected values from the Rust
+// rule: finite, no fraction, at most zero gives 0, at most 65536 itself.
+pub fn test_web_facts_hint_range_literals() -> bool:
+	if web_hint_range_count(data: b"\x00\x00\x00\x00\x00\x00\x00\x69\x40\x21\x39\x28")!=200: return false
+	if web_hint_range_count(data: b"\x00\x00\x00\x00\x00\x00\x50\x6f\x40\x21\x39\x28")!=-1: return false
+	if web_hint_range_count(data: b"\x00\x00\x00\x00\x00\x00\x00\x08\xc0\x21\x39\x28")!=0: return false
+	if web_hint_range_count(data: b"\x00\x00\x00\x00\x00\x00\x00\x00\x80\x21\x39\x28")!=0: return false
+	if web_hint_range_count(data: b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x21\x39\x28")!=0: return false
+	if web_hint_range_count(data: b"\x00\x00\x00\x00\x00\x00\x00\xf0\x3f\x21\x39\x28")!=1: return false
+	if web_hint_range_count(data: b"\x00\x00\x00\x00\x00\x00\x00\xe0\x3f\x21\x39\x28")!=-1: return false
+	if web_hint_range_count(data: b"\x00\x00\x00\x00\x00\x00\x00\x04\xc0\x21\x39\x28")!=-1: return false
+	if web_hint_range_count(data: b"\x00\x00\x00\x00\x00\x00\x00\xf0\x40\x21\x39\x28")!=65536: return false
+	if web_hint_range_count(data: b"\x00\x00\x00\x00\x00\x10\x00\xf0\x40\x21\x39\x28")!=-1: return false
+	if web_hint_range_count(data: b"\x00\x00\x00\x00\x00\xe0\xff\xef\x40\x21\x39\x28")!=65535: return false
+	if web_hint_range_count(data: b"\x00\x00\x00\x00\x00\x65\xcd\xcd\x41\x21\x39\x28")!=-1: return false
+	if web_hint_range_count(data: b"\x00\x00\x00\x00\x00\x00\x00\xf8\x7f\x21\x39\x28")!=-1: return false
+	if web_hint_range_count(data: b"\x00\x00\x00\x00\x00\x00\x00\xf0\x7f\x21\x39\x28")!=-1: return false
+	if web_hint_range_count(data: b"\x00\x00\x00\x00\x00\x00\x00\xf0\xff\x21\x39\x28")!=-1: return false
+	if web_hint_range_count(data: b"\x00\x01\x00\x00\x00\x00\x00\x00\x00\x21\x39\x28")!=-1: return false
+	if web_hint_range_count(data: b"\x00\x01\x00\x00\x00\x00\x00\x00\x80\x21\x39\x28")!=-1: return false
+	if web_hint_range_count(data: b"\x00\x00\x00\x00\x00\x00\x00\x40\x43\x21\x39\x28")!=-1: return false
+	if web_hint_range_count(data: b"\x00\x00\x00\x00\x00\x00\x00\xb0\xc3\x21\x39\x28")!=0: return false
+	if web_hint_range_count(data: b"\x00\x01\x00\x00\x00\x00\x00\x30\x43\x21\x39\x28")!=-1: return false
+	if web_hint_range_count(data: b"\x00\x00\x00\x00\x00\x00\xe0\x68\x40\x21\x39\x28")!=199: return false
+	if web_hint_range_count(data: b"\x00\x59\xf3\xf8\xc2\x1f\x6e\xa5\x01\x21\x39\x28")!=-1: return false
+	if web_hint_range_count(data: b"\x00\x00\x00\x00\x00\x00\x24\xfe\x40\x21\x39\x28")!=-1: return false
+	if web_hint_range_count(data: b"\x00\x00\x00\x00\x00\x00\xc0\x72\x40\x21\x39\x28\x28")!=-1: return false
+	if web_hint_range_count(data: b"\x00\x00\x00\x00\x00\x00\xc0\x72\x40\x21\x38\x28")!=-1: return false
+	if web_hint_range_count(data: b"\x00\x00\x00\x00\x00\x00\xc0\x72\x40\x21\x39")!=-1: return false
+	return true
+
+// str::trim with Unicode White_Space, then ASCII case folding.
+pub fn test_web_facts_hint_unscrolled_words() -> bool:
+	if not web_hint_unscrolled(s: b"\x20\x56\x69\x73\x69\x62\x6c\x65\x20"): return false
+	if not web_hint_unscrolled(s: b"\x43\x4c\x49\x50"): return false
+	if not web_hint_unscrolled(s: b"\xe3\x80\x80\x63\x6c\x69\x70\xc2\xa0"): return false
+	if not web_hint_unscrolled(s: b"\x09\x76\x69\x73\x69\x62\x6c\x65\x0a"): return false
+	if web_hint_unscrolled(s: b"\x76\x69\x73\x69\x62\x6c\x45\xe2\x80\x8b"): return false
+	if web_hint_unscrolled(s: b""): return false
+	if web_hint_unscrolled(s: b"\x20\x20\x20"): return false
+	if web_hint_unscrolled(s: b"\x61\x75\x74\x6f"): return false
+	if web_hint_unscrolled(s: b"\x63\x6c\x69\x70\x78"): return false
+	if web_hint_unscrolled(s: b"\x76\x69\x73\x20\x69\x62\x6c\x65"): return false
+	if web_hint_unscrolled(s: b"\xc2\x85\x68\x69\x64\x64\x65\x6e"): return false
+	return true

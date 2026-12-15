@@ -112,6 +112,28 @@ impl<const SELECT: u32> Sites<SELECT> {
 }
 
 impl Keyed {
+    // Other projection code can mutate the public indexes between calls.
+    // Lend their lower bounds, including nonmatching successors. K decides
+    // membership in each index before a previous payload can be consumed.
+    fn fields_candidates(&self, node: u32) -> (Option<(u64, u32)>, bool) {
+        let member = |id: u32| {
+            let candidate = [1, u64::from(id) << 32, 0, 0];
+            fields_bindings::ce_keyed_holds(&candidate, node).unwrap()
+        };
+        let previous = self
+            .nodes
+            .range(node..)
+            .next()
+            .filter(|(id, _)| member(**id))
+            .map(|(_, value)| *value);
+        let back = self
+            .backs
+            .range(node..)
+            .next()
+            .is_some_and(|id| member(*id));
+        (previous, back)
+    }
+
     fn fields_apply(
         &mut self,
         node: u32,
@@ -120,7 +142,7 @@ impl Keyed {
         key: Option<u64>,
         outlet: Option<u32>,
     ) {
-        let previous = self.nodes.get(&node).copied();
+        let (previous, was_back) = self.fields_candidates(node);
         let members = previous.map_or(0, |(k, _)| self.by_key[&k].len() as u32);
         let (old, old_outlet) = previous.unwrap_or_default();
         let mut patch = [0; 4];
@@ -129,7 +151,7 @@ impl Keyed {
                 node,
                 walked,
                 back,
-                self.backs.contains(&node),
+                was_back,
                 previous.is_some(),
                 old,
                 old_outlet,

@@ -15,9 +15,9 @@ impl Default for Directory {
         Self {
             reg: Default::default(),
             leases: Default::default(),
-            db: RefCell::new(vec![0; 131072]),
-            changes: RefCell::new(vec![0; 131072]),
-            stage: RefCell::new(vec![0; 131072]),
+            db: RefCell::new(vec![0; 256]),
+            changes: RefCell::new(Vec::new()),
+            stage: RefCell::new(Vec::new()),
         }
     }
 }
@@ -53,9 +53,22 @@ fn pack(packet: &mut Vec<u8>, bytes: &[u8]) -> Result<(), Refusal> {
     Ok(())
 }
 impl Handle<'_> {
-    pub fn submit(&mut self, ops: &[Operation]) -> Result<(), Refusal> {
+    pub fn prepare(&self, ops: &[Operation]) -> Result<Vec<u8>, Refusal> {
         let mut packet = Vec::new();
-        for op in ops {
+        let mut credit = [0];
+        for (i, op) in ops.iter().enumerate() {
+            let (key, bytes) = match op {
+                Operation::Put(k, v) => (k, v.len()),
+                Operation::Delete(k) => (k, 0),
+            };
+            u32::try_from(key.len()).map_err(|_| Refusal::KeyOutOfBounds { bytes: key.len() })?;
+            let status = sc_k::sc_batch_entry(&mut credit, i == 0, key, bytes as u64).unwrap();
+            match status {
+                0 => (),
+                1 => return Err(Refusal::KeyOutOfBounds { bytes: key.len() }),
+                2 => return Err(Refusal::ReservedKey),
+                _ => return Err(Refusal::BatchOutOfBounds),
+            }
             match op {
                 Operation::Put(k, v) => {
                     pack(&mut packet, k)?;
@@ -67,12 +80,24 @@ impl Handle<'_> {
                 }
             }
         }
-        self.send(&packet)
+        Ok(packet)
     }
-    fn send(&mut self, packet: &[u8]) -> Result<(), Refusal> {
+    pub fn send(&mut self, packet: &[u8]) -> Result<(), Refusal> {
         u32::try_from(packet.len()).map_err(|_| Refusal::BatchOutOfBounds)?;
         let mut d = [0; 2];
         let r = self.0;
+        // A wire entry has eight header bytes and a packed entry has six.
+        // Old bytes plus the entire packet cover any merge, even with no overlap.
+        let need = r.reg.borrow()[0] + packet.len() as u64;
+        let need = u32::try_from(need).map_err(|_| Refusal::Full)? as usize;
+        for (loan, size) in [(&r.db, need), (&r.stage, need), (&r.changes, packet.len())] {
+            let mut buf = loan.borrow_mut();
+            if buf.len() < size {
+                let extra = size - buf.len();
+                buf.try_reserve(extra).map_err(|_| Refusal::Full)?;
+                buf.resize(size, 0);
+            }
+        }
         match sc_k::sc_commit(
             &mut *r.reg.borrow_mut(),
             &*r.leases.borrow(),
@@ -91,7 +116,8 @@ impl Handle<'_> {
                 recorded: d[1],
             }),
             6 => Err(Refusal::Full),
-            e => panic!("invalid model request {e}"),
+            5 => Err(Refusal::Busy),
+            _ => Err(Refusal::BatchOutOfBounds),
         }
     }
 }
@@ -130,7 +156,13 @@ impl Store for Handle<'_> {
         let (b, hi) = endpoint(range.hi);
         let r = self.0;
         let db = r.db.borrow();
-        let mut offsets = [0; 3 * 280];
+        // Each live row occupies at least a six-byte header and a key byte.
+        let capacity = range.limit.min(r.reg.borrow()[0] as usize / 7);
+        let mut offsets = Vec::new();
+        offsets
+            .try_reserve(3 * capacity)
+            .map_err(|_| Refusal::Full)?;
+        offsets.resize(3 * capacity, 0);
         let n = sc_k::sc_rows(
             &*r.reg.borrow(),
             &mut *r.leases.borrow_mut(),
@@ -140,7 +172,7 @@ impl Store for Handle<'_> {
             hi,
             a,
             b,
-            u32::try_from(range.limit.min(offsets.len() / 3)).unwrap(),
+            u32::try_from(capacity).map_err(|_| Refusal::Full)?,
             range.reverse,
             &mut offsets,
         )

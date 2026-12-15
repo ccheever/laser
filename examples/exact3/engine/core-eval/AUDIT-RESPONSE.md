@@ -1,5 +1,60 @@
 # Core evaluator audit response
 
+## Round 2 on compiler 9d7587d8
+
+The starting revision was 2877808a9. I merged port/exact3 at 49a000de2
+and lowered four rows in c2889d161. The vendored text file was refreshed
+from snapshot 006 with no byte change. The check verifies all 14 files.
+
+### W1. Public positions and indices
+
+I added the reference and adapter tests in 31ebaebfb before changing K.
+Both tests passed on Rust and both failed on the old adapter with
+`portable word overflow`. The first traces differed on 124 of 180 rows.
+
+The adapter now passes a full position alongside each dispatch pair.
+K retains it across host calls, delegated handlers and callback suspension.
+Marker lookup uses the wire offset's low 32 bits, while the bind lookup
+uses the full position. The actual handler determines how a `Step.operand`
+is used. A caller can change it independently of `Step.run`. Call arity
+comes from K's roster, including when passing arguments to geometry.
+
+K also consumes four u64 words per trap or context row. This preserves
+every PC, optional PC presence, `Arity.expected`,
+`NonFiniteSourceArgument.argument`, `SlotValue.slot`,
+`QuestionSite::Argument` and `ReadSite::Resource`. An out-of-range
+plan lookup still panics when Rust needs the name. A nested Debug
+representation needs only the index. K signals overflow for the debug
+panic on one-based argument numbers and wraps in release.
+
+`audit_wide_fields` runs the three reported bodies and 27 trap shapes
+at 2^32−2, 2^32−1, 2^32, 2^32+1, usize::MAX−1 and usize::MAX.
+The check compares reference and linked traces byte for byte, including
+construction, Debug, both messages, refusal, constraint, nested contexts
+and caught panics. `audit_wide_dispatch`, `audit_wide_operands` and
+`scope_calls_and_redirects` cover delegation, markers, lists, property
+pairs, jumps, calls and local reads. K tests in `review_test.lsrk` also
+exercise diagnostics, saved positions and destinations. I set public
+fields directly. I did not lower a 4 GiB body.
+
+### Guard and evidence gaps
+
+| Finding | Change and check |
+|---|---|
+| G1, N2 | `test_ce_validation_limit` checks three length headers around the 64 MiB boundary. `audit_string_limit` passes real strings at 0, 67,108,863, 67,108,864 and 67,108,865 bytes with capture both ways. |
+| G2, N5 | `test_ce_schema_controls` rejects each unescaped byte 0 through 31 and accepts space in both reader modes. It decodes escaped U+001F. The generated schema comparison includes raw U+001F and space. |
+| G3, N6 | `test_ce_iso_months` sends November 30 and 31 through the formatter. `audit_date_month_ends` checks all four 30-day months and December against Rust. November 31 yields an empty string. |
+| G4, N12 | `test_ce_quadratic_storage` distinguishes this edit. With input `ab`, empty needle, replacement `$'` and a one-byte destination, limit 3 reaches CE_SPACE and limit 2 returns CE_LONG. The mutant returns CE_LONG at equality. |
+| G5 | `audit_access_guard` checks the K refusal before a Rust slice access could mask a skipped guard. It requires success at index 0 of 1 and refusal at 1, 2^32 and u64::MAX. |
+| G6 | `audit_recursive_validation` checks an invalid leaf alongside the valid value at every depth 0 through 130 for lists and options. The skipped-binding control requires this failure, the access failure and the ordering failure, each with its own diagnostic. |
+| G7 | `oracle/proofs.py` reads native and Wasm logs and compares them with an independent build recorded in `oracle/proof-baseline.json`. `oracle/evidence.py` compares measured fault and guard results with the actual edit lists. It also checks test names and both public-field traces. |
+
+`oracle/guards.py` now reproduces N2, N5, N6 and N12 in addition to
+M1 through M12 from the earlier audit. Each of the four new edits
+failed its named K test when run independently.
+
+## Earlier reviews on compiler 2f0700f0
+
 Both reviews audited the earlier port. The second review uses different
 finding numbers. The table maps them to the same changes. Before editing
 the K implementations I ran eight new regressions from
@@ -19,7 +74,7 @@ disputed coverage rows were lowered at 608299fd2.
 | F2 | F8 | The full check rebuilds twelve independent edits in private copies. Each must fail a named K test or a corpus row. See the results below. Added generated comparisons, a skip-K control and proof count checks. |
 | F5 | F8 | `oracle/evidence.py` requires a successful verification line, matching native and Wasm proof totals, approval floors, and the recorded residual and emitted check counts for both modules. The seeded edits are stored individually. The former private trig implementation is gone. |
 
-## Independent edits
+### Independent edits
 
 `python3 oracle/guards.py` runs the second report's edits through the
 same embedded-test and committed-vector runner as the seed campaign.
@@ -61,7 +116,7 @@ the initial refusals and updates each retested survivor. This is a
 sample of local implementations and the modified route codec. Unmodified
 upstream dependencies are outside this sample.
 
-## Reproduction and ownership
+### Reproduction and ownership
 
 Run `./check.sh build` with the tools described in README.md and no
 Rust source tree. The K inputs include all tables and snapshot 006.

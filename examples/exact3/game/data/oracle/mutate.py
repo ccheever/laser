@@ -1,6 +1,6 @@
 """One independent source edit per case. Require a real test failure."""
 from pathlib import Path
-import os, subprocess, tempfile
+import json, os, subprocess, tempfile
 edits = [
     ('data.len<=1024-state.pos','data.len<1024-state.pos'),
     ('rows[4*j+1]==rows[p+1]','rows[4*j+1]!=rows[p+1]'),
@@ -85,47 +85,13 @@ source=(d/'gd.lsrk').read_text()
 private=source.split('// Preorder nodes,')[0]+''.join(p.read_text() for p in sorted(Path('tests').glob('*.lsrk')) if p.name!='slots.lsrk')
 replay=source+(d/'controls.lsrk').read_text()
 cases=[(replay,*pair) for pair in controls]+[(private,*pair) for pair in edits]
+full=(d/'private.lsrk').read_text()+(d/'controls.lsrk').read_text()
+regressions=json.loads(Path('oracle/regressions.json').read_text())
+cases.extend((full,*pair) for pair in regressions)
 for src,before,after in cases:
     assert src.count(before)==1,before
 
-# Keep every controller that calls the edited function, directly or
-# transitively. The complete, unedited suite always runs first. There
-# are no function pointers in these units, so this graph is static.
-import re
-from functools import lru_cache
-@lru_cache(maxsize=2)
-def graph(src):
-    parts=re.split(r'(?m)(?=^(?:@export_abi\n|(?:pub )?fn |const |record ))',src)
-    blocks=[]
-    for part in parts:
-        if blocks and blocks[-1].strip()=='@export_abi':
-            part=blocks.pop()+part
-        blocks.append(part)
-    defs={}
-    for part in blocks:
-        m=re.search(r'^(?:pub )?fn (\w+)\(',part,re.M)
-        if m:defs[m[1]]=part
-    edges={name:set(re.findall(r'\b(\w+)\(',body)) & defs.keys() for name,body in defs.items()}
-    tests={}
-    for root in defs:
-        if not root.startswith('test_gd_'):continue
-        todo=[root]
-        seen=set()
-        while todo:
-            name=todo.pop()
-            if name in seen:continue
-            seen.add(name)
-            todo.extend(edges[name]-seen)
-        tests[root]=seen
-    return blocks,defs,tests
-
-def focus(src,before):
-    blocks,defs,tests=graph(src)
-    target,=[name for name,body in defs.items() if before in body]
-    needed=set().union(*(calls for calls in tests.values() if target in calls))
-    assert target in needed, target
-    omit={body for name,body in defs.items() if name not in needed}
-    return ''.join(block for block in blocks if block not in omit)
+from graph import focus
 
 def check(case):
     src,before,after=case

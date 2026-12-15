@@ -5,7 +5,7 @@ def harvest(crate, examples):
     # swiftc probes run separately with ./check.sh swift.
     s=(crate/'src/tests.rs').read_text()
     names=re.findall(r'#\[test\]\s*fn (\w+)',s)
-    assert len(names)==12
+    assert names and len(set(names))==len(names)
     s=s.replace('#[test]\nfn ', 'fn ')
     s=s.replace('include_bytes!("lib.rs")','include_bytes!("../src/lib.rs")')
     s=s.replace('include_bytes!("native.rs")','include_bytes!("../src/native.rs")')

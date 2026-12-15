@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
+# Standalone rustc consumers need ordinary object code on Apple ld.
+export CARGO_PROFILE_RELEASE_LTO=false
 src=$(cd "$(dirname "$BASH_SOURCE")" && pwd)
 : "${LASER:?}" "${LASER_LEAN_CHECK:?}" "${CARGO_TARGET_DIR:?}" "${LASER_CACHE_DIR:?}"
 mkdir -p "$CARGO_TARGET_DIR" "$LASER_CACHE_DIR"
@@ -61,6 +63,10 @@ if [[ $# == 0 ]]; then
         # with different capture formats. Cargo can reuse test executables
         # across them if they share a target directory.
         (
+            # These two drivers explicitly pass -C lto=thin to rustc.
+            if [[ $group == tree || $group == members ]]; then
+                export CARGO_PROFILE_RELEASE_LTO=thin
+            fi
             export CARGO_TARGET_DIR="$CARGO_TARGET_DIR/contract-syntax/groups/$group"
             mkdir -p "$CARGO_TARGET_DIR" && cd "$here/workspace/contract/syntax/$group" && exec bash ./check.sh
         ) </dev/null > "$here/$group.log" 2>&1

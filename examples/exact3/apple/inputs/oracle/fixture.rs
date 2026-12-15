@@ -104,7 +104,24 @@ fn main(){
         }
     }
     let mut seed=0x045ef373;
+    let mut words=vec![0u32;128];
+    let mut url_seed=0x89ce41;
     for i in 0..n{
+        let mut url=[b"exact3://".as_slice(),b"HTTP://",b"https:",b"x:",b"/a:",b":",b"//",b""]
+            [next(&mut url_seed)%8].to_vec();
+        let parts:[&[u8];16]=[b"",b"/",b"?",b"#",b" a ",b"%20",b"\t",b"/../",b"/.",b"@",
+                                b"x:y",b"&","é".as_bytes(),b"\n",b"a",b"=1"];
+        for _ in 0..next(&mut url_seed)%10{url.extend_from_slice(parts[next(&mut url_seed)%16]);}
+        if i%4==0{url.push((i/4) as u8)}
+        let expected=std::str::from_utf8(&url).ok().map(|s|exact_apple_session::strip_app_scheme(if s.is_empty(){"/"}else{s}));
+        let got=loop {
+            let offset=json_k::ai_location(&mut words,&url).unwrap();
+            if offset<0 {break None}
+            if offset==0 {words.resize(words.len()*2,0);continue}
+            let p=offset as usize;
+            break Some(words[p+1..][..words[p] as usize].iter().map(|&b|u8::try_from(b).unwrap()).collect::<Vec<_>>())
+        };
+        assert_eq!(got.as_deref(),expected.as_ref().map(|s|s.as_bytes()),"url {i}: {url:?}");
         let mut s=[0u8;32];
         for b in &mut s{*b=next(&mut seed) as u8;}
         let (a,b)=(next(&mut seed)%34,next(&mut seed)%34);

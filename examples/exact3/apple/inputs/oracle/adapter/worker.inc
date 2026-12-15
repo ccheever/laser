@@ -111,3 +111,9 @@ match crate::k::ai_after_scroll(v as u32, appkit, completed, prev.is_some(),
     }
     _ => unreachable!(),
 }
+// @exact_worker_open
+let s=&mut *raw.cast::<WorkerSession>();
+let Some(ref worker)=s.worker else {return false};
+let bytes=if url.is_null(){&[][..]} else {slice::from_raw_parts(url,len)};
+let Some(path)=crate::session_k::location(bytes) else {return false};
+worker.open(path).is_ok()

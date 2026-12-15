@@ -38,7 +38,7 @@ for (const n of [12, 1600]) {
   const size = n * 9 + 240
   for (const [prefix, code] of [['changes', 0], ['skipped', 7]]) {
     transfer(`../interrupt/${prefix}-${n}.bin`)
-    const arrays = [ret + 256, size, ret + 256 + size * 4, size]
+    const arrays = [ret + 512, size, ret + 512 + size * 4, size]
     arrays.forEach((v, i) => view.setUint32(ret + 16 + 4 * i, v, true))
     assert.equal(k.laser_gc_twin_interrupt(ret + 8, ret + 16, ret + 24, ret), 0)
     const result = view.getUint32(ret, true)

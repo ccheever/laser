@@ -103,7 +103,26 @@ def build(groups):
                 sha256=hashlib.sha256(source.encode()).hexdigest(), approved=ok, residual=total-ok)
 
 
-def run_group(group, arguments):
+def integration_failures(record):
+    # Diagnostics records the stock and linked failures separately.
+    # Keep the exact commands and test counts, without host-local paths
+    # or multi-page captured output from the copied workspace.
+    probe = record.get("rung3", {})
+    if not isinstance(probe, dict):
+        return []
+    tests = probe.get("tests", [])
+    if not isinstance(tests, list):
+        return []
+    fields = ("command", "status", "suites", "passed", "failed", "ignored",
+              "filtered", "failures", "refusal")
+    failed = []
+    for case in [probe.get("reference_control"), *tests]:
+        if isinstance(case, dict) and case.get("status"):
+            failed.append({key: case[key] for key in fields if key in case})
+    return failed
+
+
+def run_group(group, arguments, details=None):
     if group == "controls":
         return subprocess.call([sys.executable, "-B", "oracle/check.py", *arguments])
     if group == "selection":
@@ -115,13 +134,26 @@ def run_group(group, arguments):
         shutil.copytree(ROOT, clone, symlinks=True, ignore=shutil.ignore_patterns(".git", "__pycache__"))
         env = os.environ.copy()
         env.pop("AT_WORK", None)
-        # LLD 21 cannot read the arm64e.x1 target in macOS 27 stubs.
-        # Apply the same native SDK choice as records and lead replays.
-        if env.get("AT_SDKROOT"):
-            env["SDKROOT"] = env["AT_SDKROOT"]
-        env.update(CARGO_TARGET_DIR=str(WORK / "groups" / group), TMPDIR=scratch)
+        # Pass AT_SDKROOT to the group. Only its native Laser calls
+        # need the older linker stubs. AppKit tests use active Xcode.
+        # Swift identifies a module by its cache path. Reusing the
+        # same Cargo target through a symlink can expose one PCM as
+        # two modules unless Cargo and the overlay agree on the path.
+        target = (WORK / "groups" / group).resolve()
+        env.update(CARGO_TARGET_DIR=str(target), TMPDIR=scratch)
         Path(env["CARGO_TARGET_DIR"]).mkdir(parents=True, exist_ok=True)
-        return subprocess.call(["bash", "check.sh", *arguments], cwd=clone / group, env=env)
+        evidence = clone / group / "evidence.json"
+        previous = evidence.stat().st_mtime_ns if evidence.is_file() else None
+        status = subprocess.call(["bash", "check.sh", *arguments], cwd=clone / group, env=env)
+        if status and details is not None and evidence.is_file() and evidence.stat().st_mtime_ns != previous:
+            try:
+                failures = integration_failures(json.loads(evidence.read_text()))
+            except (ValueError, AttributeError) as err:
+                print(f"Could not read {group} failure evidence: {err}", flush=True)
+            else:
+                if failures:
+                    details["integration_failures"] = failures
+        return status
 
 
 def aggregate(rows):
@@ -135,7 +167,9 @@ def aggregate(rows):
         if path.is_file():
             for row in csv.DictReader(path.read_text().splitlines()):
                 if group != "controls":
-                    row["k_paths"] = " ".join(f"{group}/{p}" for p in row["k_paths"].split())
+                    row["k_paths"] = " ".join(
+                        (ROOT / group / p).resolve().relative_to(ROOT).as_posix()
+                        for p in row["k_paths"].split())
                 local[row["rust_path"]] = row
         for rust in item["paths"].split(","):
             if rust in local:
@@ -165,7 +199,11 @@ def main():
     # A coordinated compiler update can replace the executable while
     # a mutation sweep is still running. Do not accept a mixed run.
     compiler = hashlib.sha256(Path(LASER).read_bytes()).hexdigest()
-    results = {"compiler_sha256": compiler, "base": snapshots, "compiler_pin": os.environ["K_PIN"], "exact3_pin": os.environ["EXACT3_PIN"]}
+    checker = Path(os.environ["LASER_LEAN_CHECK"])
+    proof_hash = hashlib.sha256(checker.read_bytes()).hexdigest()
+    results = {"compiler_sha256": compiler, "checker_sha256": proof_hash,
+               "base": snapshots, "compiler_pin": os.environ["K_PIN"],
+               "exact3_pin": os.environ["EXACT3_PIN"]}
     failures = []
     try:
         results["records"] = records.verify(WORK / "records")
@@ -190,14 +228,15 @@ def main():
         else:
             args = mode if group == "controls" or mode == ["build"] else []
         print("Checking", group, flush=True)
+        details = {}
         try:
-            status = run_group(group, args)
+            status = run_group(group, args, details)
         except OSError as err:
             print(f"Checking {group} failed to start: {err}", file=sys.stderr, flush=True)
             status = 1
         checks[group] = {"command": " ".join(
             (["python3", "-B", "oracle/check.py"] if group == "controls" else [group+"/check.sh"]) + args),
-            "exit": status}
+            "exit": status, **details}
         if status:
             failures.append(group)
     if mode != ["build"] and "selection" in groups and "joined" not in failures:
@@ -212,6 +251,8 @@ def main():
             failures.append("linked")
     if compiler != hashlib.sha256(Path(LASER).read_bytes()).hexdigest():
         failures.append("compiler changed during check")
+    if proof_hash != hashlib.sha256(checker.read_bytes()).hexdigest():
+        failures.append("Lean checker changed during check")
     results.update(checks=checks, failures=failures)
     if mode != ["build"]:
         aggregate(rows)

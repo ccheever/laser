@@ -23,6 +23,14 @@ fn main() {
     let file = tool::artifact(&tool::root().join("Cargo.toml")).unwrap();
     assert_eq!(file.path, "Cargo.toml");
     assert!(file.revision.starts_with("sha256:"));
+    let root = tool::root();
+    let alternate = root
+        .parent()
+        .unwrap()
+        .join(".")
+        .join(root.file_name().unwrap())
+        .join("Cargo.toml");
+    assert_eq!(tool::artifact(&alternate).unwrap(), file);
     // Replay the dispatch inputs even where Windows-only build effects are unavailable.
     for (target, expected) in [
         ("host", serde_json::json!(["prebuild_host"])),
@@ -30,7 +38,7 @@ fn main() {
         ("simulator", serde_json::json!(["prebuild", 1])),
     ] {
         let actual: serde_json::Value =
-            tool::diag_call(30, serde_json::to_vec(&["prebuild", target]).unwrap());
+            serde_json::Value::Array(tool::diag_cli(30, &["prebuild".into(), target.into()]));
         assert_eq!(actual, expected);
     }
     let args = vec![
@@ -48,6 +56,27 @@ fn main() {
     let errors = Failure::finding("ink", &["cargo"]);
     assert_eq!(errors.to_string(), "ink");
     assert_eq!(errors.outcome_of(vec![]).findings[0].message, "ink");
+    assert_eq!(
+        tool::diag_qualification(br#"{"findings":[{}]}"#, None)
+            .unwrap_err()
+            .to_string(),
+        "missing field `id`"
+    );
+    let frame = tool::diag_qualification(br#"{"findings":[],"result":"ok"}"#, None).unwrap();
+    assert_eq!(frame[3], "ok");
+    let rich = include_str!("diagnostic_valid.json");
+    let doc = tool::diag_qualification(rich.as_bytes(), None).unwrap();
+    let findings: Vec<exact_diag::Diagnostic> = serde_json::from_value(doc[5].clone()).unwrap();
+    let mut o =
+        exact_op::Outcome::new(serde_json::json!([i64::MIN, u64::MAX, 1.5, -0.0]), "tested");
+    o.findings = findings.clone();
+    let e = tool::envelope_of("test", vec![], std::time::Instant::now(), Ok(o.clone()));
+    assert_eq!(e.findings, findings);
+    assert_eq!(e.result, o.result);
+    let (bytes, _) = tool::diag_envelope("test", vec![], std::time::Instant::now(), Ok(o));
+    let mut projected: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
+    projected["receipt"]["elapsed_ms"] = serde_json::Value::from(e.receipt.elapsed_ms);
+    assert_eq!(projected, serde_json::to_value(&e).unwrap());
     let mut job = [0; 17];
     assert_eq!(diag_k::at_qualification_step(&mut job, &[]).unwrap(), 0);
     assert_eq!(job[3], 4);

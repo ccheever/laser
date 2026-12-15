@@ -6,7 +6,7 @@ import re,tempfile
 import schedule,arm,edge
 
 def replay(name,root,laser,run):
-    if name in ['fixture.lsrk','debug.lsrk']:
+    if name in ['fixture.lsrk','debug.lsrk','location.lsrk']:
         import fixture
         with tempfile.TemporaryDirectory(dir=root) as tmp:
             return fixture.replay(Path(tmp),laser,run,mutating=True)
@@ -16,6 +16,9 @@ def replay(name,root,laser,run):
     header=re.compile(r'^(?:pub )?(?:fn|const) (\w+)',re.M)
     dirty=set(header.findall(Path(name).read_text()))
     source=''.join(Path(n).read_text()+'\n' for n in Path('order').read_text().splitlines())
+    if name in ('worker_commands.lsrk','worker_haptics.lsrk'):
+        # These two files form a closed subgraph with their FIFO tests.
+        source=''.join(Path(n).read_text()+'\n' for n in ['worker_commands.lsrk','worker_haptics.lsrk'])
     parts=re.split(r'(?m)(?=^(?:pub )?fn )',source)
     while True:
         extra=set()
@@ -54,11 +57,12 @@ def assess(path,name):
 
 def seeds(root,run):
     names=[n for n in Path('order').read_text().splitlines() if not n.startswith('vendor/')]
-    names+=['fixture.lsrk','debug.lsrk']
+    names+=['fixture.lsrk','debug.lsrk','location.lsrk']
     def sample(name):
         path=root/(name+'.tsv')
+        limit=[] if name in ('worker_commands.lsrk','worker_haptics.lsrk') else ['--max','4']
         print(run('kmutate',name,'--root','.','--run','./check.sh mutant '+name,
-                  '--max','4','--seed','1','--out',path,allow_survivors=True),flush=True)
+                  *limit,'--seed','1','--out',path,allow_survivors=True),flush=True)
         return name,assess(path,name)
     # Each job mutates an independent copy. The Cargo phase runs afterwards.
     with ThreadPoolExecutor(max_workers=3) as pool:
