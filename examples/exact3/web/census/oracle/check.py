@@ -91,6 +91,7 @@ def harvest(rust):
     shutil.copyfile('oracle/harvest.rs', tree/'web/src/census_oracle.rs')
     fresh = work/'actual.tsv'
     fresh.unlink(missing_ok=True)
+    fresh.with_suffix('.live').unlink(missing_ok=True)
     output = run('cargo', 'test', '--offline', '--locked', '-p', 'exact-static-web', '--lib',
                  'census::census_oracle::harvest_web_census', '--', '--exact','--nocapture', cwd=tree,
                  env=dict(env, WEB_LIB_DIR=str(work), WEB_VECTORS=str(fresh)))

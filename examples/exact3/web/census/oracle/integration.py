@@ -153,6 +153,9 @@ def finish(stage):
 
 
 def integrate(work, rust, stage, run, clean):
+    live_count = int((work/'actual.live').read_text())
+    assert live_count >= 1_000_000
+    stage['native_live_comparisons'] = dict.fromkeys(['delta','entries','events'],live_count)
     from repro import check
     stage['missing_inputs'] = check(work)
     tree = work/'reference'
