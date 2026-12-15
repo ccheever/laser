@@ -2,7 +2,9 @@
 // separate, unmodified dependency. Translate only types from the test copy.
 use crate::{policy::*, FetchTarget, Grant, GrantSet, Operation};
 use exact_grants as r;
-use serde_json::{json, Value};
+use serde_json::json;
+#[cfg(test)]
+use serde_json::Value;
 use std::io::Write;
 
 fn emit(tag: &str, a: &[u8], b: &[u8], num: u32, expected: &[u8]) {
@@ -569,8 +571,30 @@ fn fixtures_and_seed() {
         "http://[::ffff:1.2.3.4]",
         "https://münchen.de",
         "http://127.1",
+        "https://%65Xample.com",
+        "https://%c3%a9xample.com",
+        "https://Ａ.example",
+        "https://example。test",
+        "custom://example.com:8080",
     ] {
         origin(s);
+    }
+    for bad in [
+        "",
+        "{",
+        "[",
+        "{\"version\":1,}",
+        "[1,]",
+        "[] x",
+        "{bad:1}",
+        "{\"key\" 2}",
+        "[1 2]",
+        "{\"x\":1 \"y\":2}",
+        "{\"x\":}",
+        "{\"a\":",
+        "{\n  \"version\":1,\n}",
+    ] {
+        policy(bad);
     }
     let mut seed = 3650401u32;
     for i in 0..64 {

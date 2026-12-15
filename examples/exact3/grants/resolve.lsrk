@@ -222,14 +222,23 @@ fn gr_resolved(source,graph_data: Slice[u8],edit j: Slice[u32],edit d: Slice[u8]
 	if v!=0: return as_u64(v)<<32
 	return as_u64(root)
 
-pub fn gr_resolve_policy(source,graph_data: Slice[u8],edit j: Slice[u32],edit d: Slice[u8],edit rows: Slice[u32],edit t: Slice[u8],edit dst: Slice[u8]) -> u64:
+// Four zero words open a document. Advance the cursor only after both
+// digests have succeeded. Earlier published roots remain immutable.
+pub fn gr_resolve_policy(source,graph_data: Slice[u8],edit state: Slice[u32],edit j: Slice[u32],edit d: Slice[u8],edit rows: Slice[u32],edit t: Slice[u8],edit buf: Slice[u8],edit dst: Slice[u8]) -> u64:
 	facets no_gc, fuel
+	if state.len!=4: return as_u64(gr_NONE)<<32
 	var doc=gr_doc()
+	if state[0]!=0:
+		if state[0]<12 or state[0]>j.len or state[1]>d.len or state[2]>rows.len or state[3]>t.len: return as_u64(gr_NONE)<<32
+		doc=gr_Doc(next: state[0],used: state[1],used_rows: state[2],used_text: state[3],syntax: 0,line: 1,column: 0)
 	let r=gr_resolved(source:,graph_data:,edit j:,edit d:,edit rows:,edit t:,edit doc:,edit dst:)
 	if (r>>32)!=0: return r
-	if not gr_digests(j:,d:,root: as_u32(r),rows:,t:,edit dst:): return as_u64(gr_NONE)<<32
+	if not gr_digests(j:,d:,root: as_u32(r),rows:,t:,edit buf:,edit dst:): return as_u64(gr_NONE)<<32
+	state[0]=doc.next
+	state[1]=doc.used
+	state[2]=doc.used_rows
+	state[3]=doc.used_text
 	return r
-
 
 // Queries borrow the published document. Zero denotes a missing node,
 // which also represents the empty grant set for an unknown principal.

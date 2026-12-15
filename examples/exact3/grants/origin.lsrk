@@ -189,6 +189,65 @@ fn gr_domain(s: Slice[u8],edit dst: Slice[u8]) -> u32:
 			p+=1
 	return n
 
+// Decode only the host of a special URL. Check delimiters after percent
+// decoding and width mapping, before choosing IPv4 or domain parsing.
+fn gr_host_bytes(raw: Slice[u8],edit decoded: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var p: u32=0
+	var n: u32=0
+	while p<raw.len:
+		if n>=decoded.len: return gr_NONE
+		var c=raw[p]
+		p+=1
+		if c==37:
+			if raw.len-p<2: return gr_NONE
+			let a=gr_hex(raw[p])
+			let b=gr_hex(raw[p+1])
+			if a>=16 or b>=16: return gr_NONE
+			c=as_u8(a*16+b)
+			p+=2
+		decoded[n]=c
+		n+=1
+	if not gr_utf8(decoded.take(n)): return gr_NONE
+	p=0
+	var k: u32=0
+	while p<n:
+		var c=decoded[p]
+		if n-p>=3:
+			let b=decoded[p+1]
+			let v=decoded[p+2]
+			if (c==227 and b==128 and v==130) or (c==239 and b==189 and v==161):
+				c=46
+				p+=2
+			else:
+				if c==239 and ((b==188 and v>=129) or (b==189 and v<=158)):
+					c=v-96
+					if b==189: c+=64
+					p+=2
+		decoded[k]=c
+		p+=1
+		k+=1
+	return k
+
+fn gr_host_name(host: Slice[u8],wild: bool,edit dst: Slice[u8],edit o: gr_Origin) -> u32:
+	facets no_gc, fuel
+	for j in 0..<host.len:
+		let c=host[j]
+		if c<=32 or c==127 or c==91 or c==93 or c==94 or c==124 or c==60 or c==62 or c==37: return 10
+		if c==47 or c==92 or c==35 or c==63 or c==64 or c==58: return 10
+	var v: u32=0
+	if o.scheme!=0: v=gr_ipv4_url(s: host,edit dst:)
+	if v==1: return 9
+	if v!=0:
+		if wild: return 6
+		o.n=v
+	else:
+		if gr_empty_label(host): return 5
+		if wild and (gr_find(s: host,c: 46)==host.len or host[host.len-1]==46): return 7
+		o.n=gr_domain(s: host,edit dst:)
+	if o.n==gr_NONE: return gr_NONE
+	return 0
+
 // 1 syntax, 2 path, 3 empty host, 4 invalid port, 5 empty label,
 // 6 address suffix, 7 too short, 8 IPv6, 9 IPv4, 10 domain, 11 star,
 // 12 no default, 13 userinfo, 14 expected wildcard.
@@ -247,19 +306,12 @@ fn gr_origin(s: Slice[u8],grant,wild: bool,edit dst: Slice[u8],edit o: gr_Origin
 		if o.n==0: return 8
 		if wild: return 6
 	else:
-		for j in 0..<host.len:
-			let c=host[j]
-			if c<=32 or c==127 or c==91 or c==93 or c==94 or c==124 or c==60 or c==62 or c==37: return 10
-		var v: u32=0
-		if o.scheme!=0: v=gr_ipv4_url(s: host,edit dst:)
-		if v==1: return 9
-		if v!=0:
-			if wild: return 6
-			o.n=v
-		else:
-			if gr_empty_label(host): return 5
-			if wild and (gr_find(s: host,c: 46)==host.len or host[host.len-1]==46): return 7
-			o.n=gr_domain(s: host,edit dst:)
+		if o.scheme!=0 and (gr_find(s: host,c: 37)<host.len or gr_find(s: host,c: 239)<host.len or gr_find(s: host,c: 227)<host.len):
+			var buf: FixedArray[u8,4096]=fixed_new()
+			let n=gr_host_bytes(raw: host,edit decoded: buf.as_mut_slice())
+			if n==gr_NONE: return 10
+			return gr_host_name(host: buf.as_slice().take(n),wild:,edit dst:,edit o:)
+		return gr_host_name(host:,wild:,edit dst:,edit o:)
 	if o.n==gr_NONE: return gr_NONE
 	return 0
 

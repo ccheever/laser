@@ -120,12 +120,9 @@ fn gr_check_vector(id: u32,a,b: Slice[u8],num: u32,z: Slice[u8]) -> bool:
 	if id>=21 and id<=23: return gr_algebra(id:,a:,b:,num:)==yes
 	if id==19: return gr_under(host: a,suffix: b)==yes
 	if id==20:
-		let r=gr_origin_of(s: a,edit dst: x.as_mut_slice())
-		if r==0: return gr_answer(z:,ok: false,s: b"host contains an empty DNS label") and gr_empty_label(a.tail(8))
-		var p=gr_scheme_word(id: as_u32(r>>48),edit dst: y.as_mut_slice(),p: 0)
-		p=gr_format(edit dst: y.as_mut_slice(),p:,fmt: b"://$:",a: x.as_slice().take(as_u32(r)),b: b"")
-		p=gr_number(edit dst: y.as_mut_slice(),p:,v: (r>>32)&65535,radix: 10)
-		return gr_answer(z:,ok: true,s: y.as_slice().take(p))
+		let r=gr_origin_text(s: a,edit host: x.as_mut_slice(),edit dst: y.as_mut_slice())
+		if (r>>32)!=0: return gr_answer(z:,ok: false,s: y.as_slice().take(as_u32(r>>32)))
+		return gr_answer(z:,ok: true,s: y.as_slice().take(as_u32(r)))
 	return false
 
 fn gr_replay(id: u32,s: Slice[u8]) -> u32:

@@ -47,3 +47,6 @@ diff	privilegedEdge:$->%	privilegedEdge:%->$	diff
 diff	entitlement $ %	entitlement % $	diff
 ota	OTA package	OTA dependency	ota
 json	1844674407370955161 and x>5	1844674407370955161 and x>4	policy
+origin	c=as_u8(a*16+b)	c=as_u8(b*16+a)	origin
+origin	c=v-96	c=v-95	origin
+json	doc.line+=1	doc.line+=2	policy

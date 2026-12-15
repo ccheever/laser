@@ -248,3 +248,20 @@ pub fn gr_realized(rows: Slice[u32],t: Slice[u8],index: u32,real: Slice[u8],edit
 	var result=gr_blank(f: 0,a: 0)
 	if not gr_map_fs(g:,t:,real:,edit dst:,edit mapped: result): return gr_NONE
 	return result.b
+
+// Unlike the compact scheme enum, this form can represent a custom
+// scheme with an explicit port. It returns the canonical origin spelling.
+pub fn gr_origin_text(s: Slice[u8],edit host: Slice[u8],edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if not gr_utf8(s): return 18446744073709551615
+	var o=gr_Origin(scheme: 0,port: 0,n: 0)
+	let code=gr_origin(s:,grant: false,wild: false,edit dst: host,edit o:)
+	if code!=0: return as_u64(gr_origin_reason(code:,s:,edit dst:,p: 0))<<32
+	let end=gr_find(s:,c: 58)
+	if end>dst.len: return 18446744073709551615
+	for i in 0..<end:
+		dst[i]=gr_lower(s[i])
+	let p=gr_format(edit dst:,p: end,fmt: b"://$:",a: host.take(o.n),b: b"")
+	let n=gr_number(edit dst:,p:,v: as_u64(o.port),radix: 10)
+	if n==gr_NONE: return 18446744073709551615
+	return as_u64(n)
