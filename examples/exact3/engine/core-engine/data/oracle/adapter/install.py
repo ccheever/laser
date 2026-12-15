@@ -113,10 +113,6 @@ def install(package):
     splice('        if scheduled.map(|(at, _)| at) != step.scheduled_ms {', '        let advance_by =', '''        let check=ce_bindings::ce_data_replay_clock(live,firing.live.as_ref().map_or(0,|l|l.samples.len() as u32),scheduled.is_some(),step.scheduled_ms.is_some(),scheduled.map_or(0.,|s|s.0),cutoff,step.scheduled_ms.unwrap_or_default()).unwrap();
         if check!=0{return Verdict::ALL[check as usize];}
 ''')
-    splice('        let live_reply = cap.info.session', '        #[cfg(not(exact_core_no_std))]\n        let live_now', '''        let live_reply=ce_bindings::ce_data_sample_reply(self.view.scene.session(),cap.info.session,self.session.as_ref().map_or(TicketState::Unknown,|s|s.work_state(cap.record)) as u32).unwrap();
-''')
-    splice('                    at <= cutoff','\n                })','''                    ce_bindings::ce_data_due_around_reply(at,cutoff,ce_due_tag(due)).unwrap()''')
-    code=code.replace('let target = arrival.map(|a| a.observed_ms().unwrap_or(a.ms()));','''let target=arrival.map(|a|f64::from_bits(!ce_bindings::ce_replay_delivered(a.ms().to_bits(),a.observed_ms().unwrap_or_default().to_bits(),true,a.observed_ms().is_some()).unwrap()));''')
     data.write_text(code+'''
 fn ce_due_tag(d:exact_core_plan::Due)->u32{
     use exact_core_plan::Due::*;
@@ -159,6 +155,14 @@ fn ce_due_tag(d:exact_core_plan::Due)->u32{
     code=code.replace('        self.session\n            .as_mut()\n            .map_or_else(exact_core_plan::WorkEvents::default, |s| s.work_events())','        if ce_bindings::ce_work_events(true,self.session.is_some()).unwrap(){self.session.as_mut().unwrap().work_events()}else{Default::default()}')
     data.write_text(code)
 
+    code=data.read_text()
+    start=code.index('        #[cfg(test)]\n        if verdict == Verdict::CommitRefused')
+    seeds=code[start:code.index('        #[cfg(not(exact_core_no_std))]',start)]
+    delivery=(here/'delivery.rs').read_text().replace('// ORIGINAL_TEST_SEEDS',seeds)
+    splice('    pub(super) fn deliver_reply(', '    pub(super) fn released_http(',delivery)
+    splice('    fn land_reply(', '    fn land_reply_mode(', '')
+    data.write_text(code.replace('Some((cond_res, expected_key)) = resolved_from_304','Some((_cond_res, expected_key)) = resolved_from_304'))
+
 def witness(package):
     # ABI output stays byte-for-byte unchanged in a separate module.
     import re
@@ -171,7 +175,7 @@ def witness(package):
         actual=','.join(x.split(':')[0].strip() for x in args.split(','))
         body+=f'''
 {signature} {{
-    if std::env::var("CE_DATA_SKIP").as_deref()==Ok("{name}") {{ return Ok(Default::default()); }}
+    if skip("{name}") {{ return Ok(Default::default()); }}
     let v=archive::{name}({actual})?;
     witnessed("{name}");
     Ok(v)

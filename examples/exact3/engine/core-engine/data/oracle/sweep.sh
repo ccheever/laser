@@ -10,6 +10,6 @@ export TMPDIR="$CARGO_TARGET_DIR/ce-data-mutations"
 mkdir -p "$TMPDIR"
 for f in "$@"; do
     export CE_SUBJECT=$f
-    kmutate "$f.lsrk" --root . --run '. "$LANE_ROOT/lane-env.sh" && python3 -B oracle/check.py mutant' --out "oracle/$f-mutations.tsv" || status=$?
+    kmutate "$f.lsrk" --root . --run 'if [ -n "$LANE_ROOT" ]; then . "$LANE_ROOT/lane-env.sh"; fi; python3 -B oracle/check.py mutant' --out "oracle/$f-mutations.tsv" || status=$?
 done
 exit ${status:-0}

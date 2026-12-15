@@ -36,6 +36,7 @@
         let id=ce_bindings::ce_pop_surface_message(&mut q.order,n.try_into().unwrap()).unwrap();
         if id==0{return None}
         q.order.pop();
+        q.free.push(id);
         let result=q.pool[(id-1) as usize].take();
         if q.order.is_empty(){*q=Default::default();}
         result

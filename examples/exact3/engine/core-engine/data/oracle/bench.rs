@@ -2,10 +2,27 @@ mod k {
     include!("abi/data.rs");
 }
 use std::{hint::black_box, time::Instant};
+// Only this single-threaded benchmark binary installs the counting allocator.
+use std::alloc::{GlobalAlloc, Layout, System};
+use std::sync::atomic::{AtomicUsize, Ordering};
+static REQUESTED: AtomicUsize = AtomicUsize::new(0);
+struct Count;
+unsafe impl GlobalAlloc for Count {
+    unsafe fn alloc(&self, layout: Layout) -> *mut u8 {
+        REQUESTED.fetch_add(layout.size(), Ordering::Relaxed);
+        unsafe { System.alloc(layout) }
+    }
+    unsafe fn dealloc(&self, ptr: *mut u8, layout: Layout) {
+        unsafe { System.dealloc(ptr, layout) }
+    }
+}
+#[global_allocator]
+static HEAP: Count = Count;
 const COUNT: u64 = 100_000;
-fn run(laser: bool) -> (u128, u64) {
+fn run(laser: bool) -> (u128, usize) {
     let mut rows = [0; 16];
     let mut rust = engine::<true>();
+    REQUESTED.store(0, Ordering::Relaxed);
     let start = Instant::now();
     for i in 0..COUNT {
         let n = black_box(i % 8);
@@ -31,23 +48,24 @@ fn run(laser: bool) -> (u128, u64) {
         }
     }
     let elapsed = start.elapsed().as_nanos();
-    let sum = if laser {
+    let allocated = REQUESTED.load(Ordering::Relaxed);
+    let sum: u64 = if laser {
         rows.chunks(2).map(|p| p[1]).sum()
     } else {
         rust.module_samples.values().map(|p| p.1).sum()
     };
     assert_eq!(sum, COUNT);
-    (elapsed, sum)
+    (elapsed, allocated)
 }
 fn main() {
-    println!("eight resources, {COUNT} commits, Rust ns, K ns");
+    println!("eight resources, {COUNT} commits, Rust ns, K ns, Rust heap bytes, K heap bytes");
     for i in 0..9 {
         let a = run(i % 2 == 1);
         let b = run(i % 2 == 0);
         if i % 2 == 0 {
-            println!("{} {}", a.0, b.0)
+            println!("{} {} {} {}", a.0, b.0, a.1, b.1)
         } else {
-            println!("{} {}", b.0, a.0)
+            println!("{} {} {} {}", b.0, a.0, b.1, a.1)
         }
     }
     println!(

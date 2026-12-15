@@ -35,3 +35,31 @@ the existing integral helper and UTF-8 check. Only the haptic vocabulary
 is needed from plan/semantics/sources.lsrk. The vendor file is unchanged
 and the join exposes just that declaration to avoid duplicate plan
 definitions. No K code reads the Rust tree at build time.
+
+## Reply lifetime
+
+The delivery frame holds the ticket, serial, next operation, live or
+replayed times and eventual verdict. A mismatched completion cannot
+advance it. A committed delivery clears the change key before recording.
+In the live path an accepted reply may fire timers after recording. A
+replay never reads a new clock, and the unlanded path records separately.
+The original test-only failure hooks stay in the scratch adapter.
+
+The checked clock uses the state group's clamp. Signed-zero probes caught
+two comparison changes that numeric equality alone would miss. The
+remaining sampled survivor changes the HTTP failure branch for Status
+(tag 3) to compute 53 + 3 instead of returning 56.
+
+## Remaining ownership
+
+The session provides work targets, clock visits and settlement receipts.
+At the integration revision, core-plan/GROUPS.tsv lists the data group as
+open. Its data, delivered and scheduled modules have no joined K session
+provider here. The exact JS call and host measurement are external effects.
+The engine API checks the opaque construction stamp. Concrete plan
+values, closures for update_host_facts and the clock visitor, page
+demands, decoding, key derivation, kept image operations, write and
+refusal strings, developer details, routing and recording remain Rust in
+the standalone harness. K does not replace the entire data.rs owner.
+The measured limits also exclude OOM, very large resource IDs and
+cross-process cancellation. No pointer or JS reference is stored in K.

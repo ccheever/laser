@@ -7,7 +7,7 @@ clock.lsrk	10	1	at_ms>now	true	refused	1	if at_ms>now: return at_ms
 clock.lsrk	13	1	not	(removed)	refused	1	if not (end>=now and end<=CE_STATE_MAX_CLOCK): return -1.0
 clock.lsrk	13	1	not (end>=now and end<=CE_STATE_MAX_CLOCK)	false	refused	1	if not (end>=now and end<=CE_STATE_MAX_CLOCK): return -1.0
 clock.lsrk	19	1	sample>end	false	refused	1	if sample>end: through=sample
-clock.lsrk	19	1	>	>=	SURVIVED	1	if sample>end: through=sample
+clock.lsrk	19	1	>	>=	refused	1	if sample>end: through=sample
 clock.lsrk	20	1	>	>=	refused	1	if at_ms>through: return -1.0
 clock.lsrk	25	1	and	or	refused	1	if uncaptured and not selected and due>=2: return false
 clock.lsrk	25	1	false	true	refused	1	if uncaptured and not selected and due>=2: return false
@@ -17,7 +17,7 @@ clock.lsrk	25	1	uncaptured and not selected and due>=2	false	refused	1	if uncapt
 clock.lsrk	26	1	<=	<	refused	1	return arrival>=at_ms and arrival<=CE_STATE_MAX_CLOCK
 clock.lsrk	31	1	sampled<arrival	true	refused	1	if sampled<arrival: return sampled
 clock.lsrk	45	1	target>now	false	refused	1	if target>now: return target-now
-clock.lsrk	45	1	>	>=	SURVIVED	1	if target>now: return target-now
+clock.lsrk	45	1	>	>=	refused	1	if target>now: return target-now
 clock.lsrk	57	1	batch.len<4 or due>4 or verdict>EA_REPLY_REFUSED	true	refused	1	if batch.len<4 or due>4 or verdict>EA_REPLY_REFUSED: return 2
 clock.lsrk	57	1	or	and	refused	1	if batch.len<4 or due>4 or verdict>EA_REPLY_REFUSED: return 2
 clock.lsrk	57	1	<	<=	refused	1	if batch.len<4 or due>4 or verdict>EA_REPLY_REFUSED: return 2

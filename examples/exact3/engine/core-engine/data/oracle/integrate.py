@@ -88,9 +88,13 @@ def exercise(tmp,rust,report):
             if path.startswith('src'): case='kept_answers_tests::'+case
             assert case in names(stock) and case in seen,(path,case)
             subjects[case]=sorted(seen[case])
+    assert subjects
     record['cases']=subjects
+    record['engine_passed']=record['runs']['stock']['passed']
     record['worker_passed']=record['runs']['adapter']['passed']-record['runs']['stock']['passed']
     assert record['worker_passed']>0
+    extra=sorted(t.stem for t in (package/'tests').glob('*.rs') if t.stem not in tests+['contract','ce_data','oracle'])
+    cargo('adapter-extra',sum((['--test',t] for t in extra),[])+['--','--test-threads=1'])
     cargo('adapter-contract',['--test','contract'],fixture=True)
     cargo('adapter-oracle',['--test','oracle','--','--test-threads=1'])
     assert sorted(record['runs']['stock-oracle']['panic'])==sorted(record['runs']['adapter-oracle']['panic'])

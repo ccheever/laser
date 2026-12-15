@@ -1,4 +1,4 @@
-import traces, live
+import traces, live, mutations, integrate, join
 import os, json, subprocess, sys, shutil, platform, hashlib, re
 from pathlib import Path as P
 
@@ -58,7 +58,7 @@ def main():
     subject=env.get('CE_SUBJECT') if 'mutant' in sys.argv else None
     body=program(subject)
     by_file={'subscriptions':P('oracle/sample_tests.lsrk').read_text()+'\n'+samples(),'ibex_carrier':traces.carrier(report)}
-    for f in ('facts','kept','clock','replies'):
+    for f in ('facts','kept','clock','replies','delivery'):
         path=P('oracle/'+f+'_tests.lsrk')
         if path.exists(): by_file[f]=path.read_text()
     if subject:
@@ -85,11 +85,10 @@ def main():
     run(laser,'build','probe.lsrk','--lean','--release','--target=wasm32','-o','probe.wasm')
     report['wasm_tests']=int(run('node',P('../oracle/wasm_test.js').resolve(),'probe.wasm'))
     assert report['wasm_tests']==result['passed']
-    report['rejected']=[]
-    for before,after in [('previous+1','previous+2'),('d[2]==64','d[2]==63')]:
-        assert body.count(before)==1
-        probe(body.replace(before,after)+tests,True)
-        report['rejected'].append(before)
+    mutations.check(report,program,by_file,probe)
+    join.assemble(tmp,report)
+    integrate.exercise(tmp,rust,report)
+    report['rung3']='blocked by stock contract fixture and stock Lean comparison failures'
     P('evidence.json').write_text(json.dumps(report,indent=2)+'\n')
     print(report['replay'],report['native64'],report['wasm32'])
 if __name__=='__main__':
