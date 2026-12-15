@@ -1,7 +1,7 @@
 # Apple gesture session report
 
-The assigned file, apple/src/gestures.rs (1,500 Rust lines), is partial
-at rung 2. No other files or Rust test rows belong to this group.
+One assigned file, apple/src/gestures.rs, is partial at rung 2 on
+335a4d45. No Rust test files belong to this group. No file is complete.
 
 | Highest rung | Files | Rust lines |
 |---|---:|---:|
@@ -10,32 +10,45 @@ at rung 2. No other files or Rust test rows belong to this group.
 | 3 | 0 | 0 |
 | 4 | 0 | 0 |
 
-K owns event selection, queue grants and publication, independent drains,
-detach, motion requests, style guards, row order and viewport checks.
-The motion implementation is vendored K. Rust still owns typed event
-storage, allocation and release, pointer projection and part of the
-invocation sequence. The frozen ABI cannot hold variable-length payloads
-in a shared public record. No whole-file completion is claimed.
+K now retains both queues and tagged commit data in five arenas. It
+compacts retained bytes on detach, matches motion replies, compares
+all style target fields and stages borrowed snapshot text. The typed
+last event batch still lives in the Rust adapter. A borrowed slice
+cannot escape a K owner method, even for u64 events. See
+repro/event_loan.lsrk and the lane BLOCKERS.md. The loan directly
+affects six lines (0.4%). The adapter also projects dependency types,
+lends scratch space, invokes motion calls and walks callbacks. Its
+generated owner binding rejects single slices longer than i32::MAX.
+The K byte pool uses u32 offsets. Giant inputs remain unverified.
 
-On compiler 91ed8193 the release join had 108 Lean approvals and 73
-residual checks. All four replay backends passed 187 cases each. All
-179 adapted observations matched Rust and 12 sampled faults were refused.
-Five focused session cases and one image consumer passed.
+| Check | Result |
+|---|---|
+| Lean release owner | 210 approved, 107 residual |
+| Native O3, ASan/UBSan, Pilot and Wasm | 200 passed on each |
+| Adapted reference trace | 184 of 184 rows matched |
+| C entry bypasses | 23 of 23 refused |
+| Registration and UTF-8 split | One million inputs each, zero mismatches |
+| Seeded mutations | 12 per file, 72 of 72 refused |
+| Focused native tests and image consumer | 5 and 1 passed |
 
-The full Cargo check exits nonzero. Session passed 80 and failed two
-source checks. Inputs passed 58 and ignored two. The image gesture ABI
-test passed separately. Six None arguments to a bool parameter and a
-conflicting borrow prevent the unchanged image lib tests from compiling.
-Both Swift failures reproduced on stock. The Swift total is 23,066
-against a ceiling of 23,000 and ModuleCarrier.swift contains static var.
-These files are outside the group. Rung 3 remains blocked.
+The full check exited 1. All 47 session unit tests passed, including
+the two snapshot cases. The full session suite passed 80 and failed
+two Swift source checks. Inputs passed 58 and ignored two. Cargo
+passed the image gesture consumer by itself. The image library tests
+failed to compile on six None arguments where bool was required and
+one borrow conflict. These test files were unchanged. Both Swift
+failures reproduced on the original tree. Swift has 23,066 lines
+against a ceiling of 23,000 and ModuleCarrier.swift contains static
+state. The failures block rung 3 independently of the event loan.
 
-The median for 1,000 detent transactions was 533,930,250 ns and 2,818,048
-bytes peak RSS for stock, 1,320,521,541 ns and 2,965,504 bytes for K.
-The shared host was busy. See baseline.json for seven pairs.
+For 1,000 detent transactions the median stock result was 281.31 ms
+and 2,785,280 bytes peak RSS. K with adapters took 646.28 ms and
+3,014,656 bytes. See baseline.json for all seven measured pairs.
+The shared host was busy.
 
-The repository npm gate timed out in 94.72 seconds. Its four checks
-passed individually, including 22 budget tests and 2,028 references.
-The compiler workaround and other failures are documented in research.md
-and the lane's BLOCKERS.md. The check uses a pin-specific scratch join
-to lower five unsigned remainders without changing the vendored files.
+The Node 24 repository gate timed out after 61.61 seconds. All four
+checks passed separately, including 22 budget tests and 2,169
+references. See research.md for failure history and evidence.json
+for commands, diagnostics, pins and counts. The next work requires a
+native borrowed view of owner storage and fixes to the pinned suites
+outside this group.

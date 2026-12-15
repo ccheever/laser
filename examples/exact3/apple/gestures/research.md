@@ -187,3 +187,59 @@ projects a node at a time by calling read_commit with an empty byte grant.
 It stops at the owner's first invalid index. It neither maintains a
 mirror nor consumes a pending row. The three gesture tests and the
 foreign visitor passed in the focused native driver after this fix.
+
+## Measured differential coverage
+
+The 335a4d45 gesture join had 210 approved and 107 residual sites under
+Lean. The native owner build reported the same 210 of 317 sites. Each of
+native O3, native ASan/UBSan, Pilot and Wasm passed 200 cases. The Wasm
+release replay was 59,446 bytes with 1,122 approved and 177 residual
+sites. All 184 adapted rows agreed with the Rust reference at fa6a2bcc,
+built with rustc 1.100.1. All 23 entry skips were rejected.
+
+Of one million registration inputs covering all 256 byte values,
+730,480 were UTF-8 and 168,477 returned nonzero program IDs. The same
+one million strings passed the byte-split comparison. Every mutated
+copy ran the join and committed reference replay in Wasm. Seed 19 gave
+12 refusals in each of bridge, queues, snapshot, reorder, payload and
+store. These 72 samples do not constitute exhaustive mutation coverage.
+
+The joined sources had no duplicate declarations, dynamic eq_at needles
+or signed i64 slices. The gesture implementation had no f32 use and no
+fixed local arrays. The largest replay array was 324 bytes. Motion uses
+typed f32 arithmetic and its largest local was 3,264 bytes. The audit
+also checked all 13 vendored base files against published snapshot 006.
+
+## Integration and failures
+
+The first check on 91ed8193 was stopped after discovering the target
+comparison bug. The replacement was superseded by the new pin. On
+335a4d45 the owner instrumentation and then the private-field test
+needed the changes above. The final full check exited 1 on integration
+alone. The initial and final sweeps used the same compiler, K inputs,
+vectors and portable tests. After the compiler guidance changed, the
+final invocation reused the 72 matching samples. A further call to
+the mutation stage checked every row against the previous result and
+added its pin and hash metadata. A clean output tree runs the samples.
+
+The isolated session driver passed five cases and the isolated image
+consumer passed one. Cargo passed the image gesture consumer on its own.
+The combined session and inputs run passed 138, failed two and ignored
+two. Of these, inputs passed 58 and ignored two. Session passed 80
+including all 47 unit tests. No test source was changed. These counts
+overlap the focused cases and are not additive.
+
+The image lib tests stopped with six E0308 errors at input_order_tests.rs
+lines 105, 194, 252, 336, 420 and 498 (None passed to a bool parameter)
+and E0502 at navigation_tests.rs line 127 (revision read during a
+mutable borrow). The Swift source tests reported “Swift has 23066 lines,
+ceiling 23000” and “ModuleCarrier.swift contains process state: static
+var”. The same two tests failed on unmodified Rust. The full diagnostics
+and exits are in evidence.json.
+
+The default Node repository gate ran out of time after 61.86 seconds.
+Node 24.18.0 passed budgets, timed out on the budget tests, issues and
+LLP references, then reported “Gate exceeded its 60-second budget” and
+four failures in 61.61 seconds. Separate checks passed seven budget
+categories, 22 regression tests, issue format and 2,169 references in
+328 LLP documents with zero errors or unchecked references.
