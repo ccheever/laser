@@ -14,7 +14,7 @@ game/tiles/tests/depth.rs,598,test,replayed,1,picture.lsrk payload.lsrk,9 native
 game/tiles/tests/drawing.rs,174,test,replayed,1,picture.lsrk payload.lsrk,4 native cases with SwiftShader
 game/tiles/tests/far.rs,206,test,replayed,1,query.lsrk picture.lsrk,2 native far-coordinate cases
 game/tiles/tests/fixture.rs,20,test,replayed,1,lib.lsrk query.lsrk,Native stopping save and actor position
-game/tiles/tests/gpu.rs,52,test,replayed,1,picture.lsrk payload.lsrk,1 native cases with SwiftShader
+game/tiles/tests/gpu.rs,52,test,replayed,1,picture.lsrk payload.lsrk,1 native case with SwiftShader
 game/tiles/tests/layer.rs,66,test,replayed,1,lib.lsrk text.lsrk query.lsrk,2 native cases including the engine save path
 game/tiles/tests/picture.rs,319,test,replayed,1,picture.lsrk payload.lsrk,7 native cases including replacement and exhaustion
 game/tiles/tests/render_lens.rs,199,test,replayed,1,picture.lsrk payload.lsrk,6 native cases with SwiftShader
