@@ -120,3 +120,23 @@ In the first metrics mutation run the changed loop condition failed to
 terminate. Stopping it left no report. A counted search with the natural
 32-comparison u32 bound refused 39 of 40. The equality change has no
 effect after an equality return. Hot session mutations refused 40 of 40.
+
+## Object fields and call audit
+
+The linked VM enumerated API, status, result, metric and diagnostic
+objects. All 16 combinations of missing diagnostic properties agree.
+K picks field order, names, VM opcodes and optional fields. Rust still
+converts operands, allocates VM objects and handles VM exceptions.
+The real pipe probe checks descriptor flags, wake, read and drain in
+addition to the scripted rustix traces.
+
+The combined library passed 45 tests on each of four targets, 611
+vector assertions and 22 explicit mutation refusals. Lean approved 445
+sites with 200 residual. The default 15 tests and linked probe together
+returned from all 18 K exports. Instrumentation is in the scratch copy
+of emitted bindings, immediately after successful completion. The
+unmodified stock substitution produced no such evidence and failed the
+call gate. Removing any one member from the collected set also failed
+it. This proves use of exports, not full ownership of the Rust bodies.
+One of 40 shape mutants read the longest table unconditionally. The
+unused read is in bounds and overwritten before publication.

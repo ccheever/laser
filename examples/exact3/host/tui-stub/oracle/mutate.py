@@ -4,7 +4,7 @@ import csv, os, re, shutil, subprocess, sys
 dest=Path(os.environ["TMPDIR"])/"mutations"
 dest.mkdir(parents=True,exist_ok=True)
 vectors=Path("oracle/vectors.txt").read_text()
-groups={"hot":("hot",),"metrics":("metric",),"ring":("ring",),"wake":("wake",),"labels":("labels","diagnostics")}
+groups={"shape":("shape",),"hot":("hot",),"metrics":("metric",),"ring":("ring",),"wake":("wake",),"labels":("labels","diagnostics")}
 known={(r["file"],r["line"],r["change"]) for r in csv.DictReader(open("mutation-survivors.tsv"),delimiter="\t")}
 fail=[]
 for name in sys.argv[1:] or groups:

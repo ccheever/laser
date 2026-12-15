@@ -52,6 +52,8 @@ fn main() {
     text();
     metrics();
     hot();
+    real_pipe();
+    fields();
 }
 use exact_tui_stub::reload::{OverlayMode, ReloadDiagnostic, ReloadPhase, current_stub_profile};
 
@@ -370,4 +372,85 @@ fn hot() {
         reload::clear_hot_reload_api();
         println!("\treturn true");
     }
+}
+#[path = "../src/wake.rs"]
+mod wake;
+
+fn real_pipe() {
+    use rustix::fs::{OFlags, fcntl_getfl};
+    use rustix::io::{Errno, read};
+    use std::os::fd::BorrowedFd;
+    let pipe = wake::WakePipe::new().unwrap();
+    // The wake owner outlives this borrowed descriptor.
+    let fd = unsafe { BorrowedFd::borrow_raw(pipe.read_raw_fd()) };
+    assert!(fcntl_getfl(fd).unwrap().contains(OFlags::NONBLOCK));
+    let mut b = [0u8; 2];
+    assert_eq!(read(fd, &mut b[..]), Err(Errno::AGAIN));
+    pipe.signal();
+    assert_eq!(read(fd, &mut b[..]).unwrap(), 1);
+    assert_eq!(b[0], 1);
+    for _ in 0..513 {
+        pipe.signal();
+    }
+    pipe.drain();
+    assert_eq!(read(fd, &mut b[..]), Err(Errno::AGAIN));
+    pipe.signal();
+    pipe.drain();
+    assert_eq!(read(fd, &mut b[..]), Err(Errno::AGAIN));
+}
+fn fields() {
+    let mut vm = Vm::new(VmConfig {
+        lockdown: false,
+        ..VmConfig::default()
+    })
+    .unwrap();
+    let (tx, rx) = mpsc::channel();
+    let logs = Mutex::new(Vec::new());
+    let registry = Arc::new(KernelMetricsRegistry::default());
+    registry.entry("raster").set_vm_active(21);
+    reload::install_hot_reload_api(&mut vm, true, tx, Arc::new(|| {}), registry).unwrap();
+    let record = |vm: &mut Vm, kind: u32, mask: u32, expr: &str| {
+        script(
+            vm,
+            &format!("globalThis.keys=Object.keys({expr}).join(',');"),
+        );
+        let v = vm.get_global("keys");
+        let s = ibex_vm::coerce::to_string_val(vm, v).unwrap();
+        println!(
+            "\tif not tui_shape_case(kind: {kind},mask: {mask},names: {}): return false",
+            bytes(&s)
+        );
+    };
+    println!("pub fn test_tui_shapes() -> bool:");
+    record(&mut vm, 0, 0, "hot");
+    record(&mut vm, 1, 0, "hot.status()");
+    record(&mut vm, 4, 0, "hot.kernels()[0]");
+    for mask in 0..16 {
+        let diagnostic = ReloadDiagnostic {
+            file: (mask & 1 != 0).then(|| "file.ts".into()),
+            line: (mask & 2 != 0).then_some(0),
+            column: (mask & 4 != 0).then_some(4),
+            fix: (mask & 8 != 0).then(|| "retry".into()),
+            ..ReloadDiagnostic::simple("example", "fault")
+        };
+        reload::dispatch_reload_status(
+            &mut vm,
+            reload::ReloadStatus {
+                enabled: true,
+                last_error: Some(vec![diagnostic]),
+                ..Default::default()
+            },
+            &logs,
+        );
+        record(&mut vm, 2, mask, "hot.status().lastError[0]");
+    }
+    script(&mut vm, "hot.apply().then((r)=>{globalThis.result=r});");
+    let WorkerReloadEvent::RequestReload { req_id } = rx.try_recv().unwrap() else {
+        panic!()
+    };
+    reload::settle_reload_request(&mut vm, req_id, &reload::ReloadResult::default(), &logs);
+    let _ = vm.drain_microtasks();
+    record(&mut vm, 3, 0, "globalThis.result");
+    reload::clear_hot_reload_api();
+    println!("\treturn true");
 }
