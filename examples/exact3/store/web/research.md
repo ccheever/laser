@@ -1009,3 +1009,12 @@ Separately, the file host's ignored cases ran on the joined adapter
 for 74 minutes. 26 passed and none failed. The run was stopped
 there because these are long crash-cut explorations. No claim
 covers the remaining 91.
+
+[observed] Rerun under compiler 335a4d45 after merging port/exact3.
+No K source changed. The run passed the same 7,089 cases on three
+builds and Wasm and refused all 1,395 seeds. It passed a million
+generated trials. Lean approved 4,468 of 6,980 sites on both targets,
+the same as under 91ed8193. The integrated runs passed 1,463 tests:
+347 store, 3 allocation, 106 web-host and 1,007 file-host. They also
+passed 141 scheduled and 457 profiling cases, and the negative
+control failed as required. evidence.json records this run.
