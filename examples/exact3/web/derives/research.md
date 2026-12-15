@@ -20,7 +20,7 @@ negative results through each append gives one publication point.
 
 ## Leaf updates
 
-All 127 leaf cases match the original writers in an isolated plan
+All 131 leaf cases match the original writers in an isolated plan
 fixture. They include every combination of the six flags, exact output
 bytes and the exact error for each missing or duplicate work and DOM
 hook. The K test repeats each successful write with one byte too little.
@@ -50,7 +50,7 @@ locale. The new replay includes every function and all nonempty
 functions with one argument missing, in both graph modes. The graph
 fixture uses the Rust stack walker and closure verbatim. A separate
 native check compares one million deterministic text mixtures.
-The nine targeted mutations each run an affected case. The first attempt
+The thirteen targeted mutations each run an affected case. The first attempt
 at a scope mutation ran only the unscoped, unjournaled fast path,
 so that mutation escaped until the selector was corrected.
 
@@ -78,7 +78,67 @@ scope and address providers belong to other web groups. Keep the
 caller and shipping implementation in place. There is no proposed
 language change from this section.
 
-## Timing and memory on 91ed8193
+## Compiler and ownership audit
+
+[observed] The rerun used K 335a4d45 and Rust 1.100.1. One leaf
+cache search used a variable needle. The replacement compares the
+whole candidate byte by byte. Four added cases exercise same-length
+near misses and a real match following a near miss and non-ASCII text.
+The first rerun failed test_web_leaf_67 and test_web_leaf_134. The
+vector generator had printed JSON Unicode escapes in K byte strings.
+Writing each non-ASCII byte with its hex escape fixed both cases.
+The remaining eq_at has a literal needle and a length check. The
+joined definition scan found no duplicate name. Release checking
+rejects undeclared calls. The implementation uses no f32 arithmetic,
+Slice[i64] or positive arena reservations. The largest local byte
+array holds the fixed 4 KiB leaf helper. Arbitrary bindings and indices
+are appended to the caller output. Numeric boundary cases cover both
+signs of zero, NaN and infinity by classification.
+
+[observed] K now pushes and pops pending bodies with an explicit
+open-addressed set of (offset, length) keys. Pop marks a body, preserving
+the first refusal under aliasing. The caller grows the stack on -1.
+A byte arena unions unordered slot reads. A word arena could not lend
+a slice at this pin. A byte mask avoids that loan and a sort, with a
+full slot scan even for sparse inputs. K also marks the union of
+action writes and parameters, then sorts reached sink keys by tag
+and payload with a heap per site. The attachment owner supplies sites
+in enumeration order. [The probes](repro/README.md) locate the three
+unresolved owner contracts. Tagged rows and indexes carry data once
+it is available. The missing operations require access to the parent
+generation. No filesystem, network, clock or serde operation belongs
+to these three production paths.
+
+[observed] The [text generator](oracle/generated.rs) compared one million
+draws each for token classification, first-sensitive selection, field
+projection, input ordering and leaf emission against Rust fixtures.
+It encountered 71,424 invalid UTF-8 inputs and 697,581 hook refusals.
+It checks public hook error bytes and the boundary refusal for invalid
+Rust strings. A [second generator](oracle/writers.json) compared a
+million calls, definitions and boot validator outputs each, including
+71,424 invalid encodings. Its fixed vectors still come from an unlinked
+Rust executable. The generators exercise the projected interfaces.
+They cannot replace stock-plan comparisons.
+
+[observed] A [third generator](oracle/structures.json) checked one
+million sets of decoded rows against Rust collection models. It
+compared slot positions, write and parameter masks, sink order and
+uniqueness, and 24 million interleaved stack and seen-set operations
+including retries. It checks projected facts and data structures.
+Rust still resolves those facts on live plans.
+
+[observed] Update 6 permits nested records and borrowed arenas in
+sibling calls. The current owner records still expose u32 indexes
+without the tables. Rerunning all four probes gave the same diagnostics.
+The first scratch comparison stopped on an unexpected pin difference.
+Between 91ed8193 and 335a4d45 the standalone and joined native archives
+and wasm modules were byte-identical. I stopped the older run after 30
+completed integration targets when the pin changed. The old driver
+exited 143. The full suite and benchmarks started afresh on 335a4d45.
+The earlier leaf median was 2.743 times Rust. Every paired run on both pins favored Rust for that helper.
+The new graph range crosses one.
+
+## Timing and memory on 335a4d45
 
 [observed] The [paired runs](baseline.csv) and [process peaks](baseline.json)
 use the protocol in README.md. Columns below give the min, median and
@@ -87,9 +147,9 @@ The final column is the median ratio for a repeat Rust run.
 
 | Section | K/Rust | K peak | Rust peak | Rust/Rust |
 |---|---|---:|---:|---:|
-| Derive cache runtime | 0.075 / 0.101 / 0.124 | 2719744 | 2850816 | 1.07 |
-| Leaf helper | 1.82 / 2.62 / 5.87 | 2768896 | 3473408 | 1.21 |
-| Two-store graph | 0.36 / 0.49 / 0.73 | 2736128 | 2785280 | 1.00 |
+| Derive cache runtime | 0.027 / 0.108 / 0.286 | 2768896 | 2867200 | 1.174 |
+| Leaf helper | 1.613 / 4.548 / 9.043 | 2752512 | 3424256 | 0.766 |
+| Two-store graph | 0.355 / 0.486 / 3.817 | 2719744 | 2850816 | 0.998 |
 
 [observed] K loses every leaf pair. The fixed helper requires a 4096-byte
 scratch array plus the output. The reference uses String replacements.
@@ -133,17 +193,39 @@ and work cases on the real shop and saves plans, and 44 autofill
 classifications. Two private operations need test-only accessors.
 The original Rust sources are byte-identical prefixes before the
 test-only additions. Only this subset earns differential credit for
-the three partial sources. The other 533 inputs use isolated Rust
+the three partial sources. The other 537 inputs use isolated Rust
 functions and fixture types. Their agreement is useful for debugging
 but cannot establish full plan behavior.
 
-[observed] All 640 vectors and three additional checks passed on
+[observed] All 644 vectors and seven additional checks passed on
 optimized native, native with ASan and UBSan, and Pilot. Standalone
-and joined wasm each made 986 calls. Each of nine targeted source
+and joined wasm each made 1,020 calls. Each of thirteen targeted source
 changes was refused. The seeded kmutate sample refused three edits per
-implementation file. This is a sample, not exhaustive branch coverage.
+implementation file. All three sources remain partial.
 The added cases for alias arities and boundary conditions cover faults
 that earlier runs accepted. There are no survivors in the final sample.
+The sample does not establish exhaustive mutation coverage.
+All 34 individual wasm bypasses broke replay assertions. The linked
+check separately requires each recorded test-to-export edge. An early
+probe confused the input and inputs names. Matching complete tokens
+removed that ambiguity.
+
+[observed] For the first test recorded per linked entry, 18 bypasses
+exited nonzero and nine were caught only by missing calls. The full
+[bypass run](oracle/bypass-cases.json) tested every observed test and function pair. All 132 lost the expected
+trace. Of those, 56 exited nonzero and 76 passed libtest. The credential
+test with an elapsed-time assertion changed exit status between runs.
+An exit alone cannot establish a semantic difference. The six entries
+with no failing libtest when skipped were flat, hook_error, leaf_reads,
+range, standalone and transaction. Keep the individual wasm assertions.
+The adapter tests alone are insufficient for those behaviors.
+
+[observed] A routes trace interrupted one libtest progress line. Counting
+names only from those lines found four of five failures. Collecting the
+last failure list per target recovered all five and excluded an inner
+browser test from the stock comparison. Evidence uses the corrected
+collector. The ordinary harness includes the generated writer and
+collection checks.
 
 [observed] The native adapter runs original Rust tests in a private
 tree. It exposes a trace only on request. Some tests use an inlined
@@ -197,13 +279,12 @@ maximum elapsed time. Memory is the median process peak in bytes.
 
 | Publisher test | Linked/stock | Stock repeat/stock | Linked peak | Stock peak |
 |---|---|---|---:|---:|
-| Modal release and development | 0.112 / 0.996 / 2.158 | 0.102 / 1.234 / 2.042 | 45662208 | 45596672 |
-| State inputs | 0.558 / 1.007 / 1.497 | 0.610 / 0.685 / 12.125 | 42156032 | 42270720 |
+| Modal release and development | 0.512 / 0.846 / 1.204 | 0.456 / 0.847 / 3.487 | 45285376 | 45547520 |
+| State inputs | 0.710 / 0.981 / 2.089 | 0.629 / 1.118 / 1.394 | 42106880 | 42205184 |
 
 [inferred] Both intervals cross one. Process startup and output storage
-are included. The second stock state-input run took up to twelve times
-the first. The profile keeps Rust assertions and the other packages'
-test settings. This measures a partial adapter with Rust still owning
+are included. The slowest repeat modal ratio was 3.487. The profile
+keeps Rust assertions and the other packages' test settings. This measures a partial adapter with Rust still owning
 the plan. Neither parity with shipping Rust nor a memory saving is
 established. Keep shipping Rust. Profile hook scans and repeated plan
 projections once the missing owner interfaces can support a full run.
@@ -248,11 +329,13 @@ those interfaces before replacing the adapter's orchestration.
 The terminal reported the following.
 
 ```
+caps tests: spawnSync /opt/homebrew/Cellar/node@24/24.21.0_1/bin/node ETIMEDOUT
+issues: spawnSync /opt/homebrew/Cellar/node@24/24.21.0_1/bin/node ETIMEDOUT
 LLP references and metadata: spawnSync python3 ETIMEDOUT
 Gate exceeded its 60-second budget.
-2 check(s) failed in 60.01s.
+4 check(s) failed in 60.07s.
 ```
 
 The four commands run separately passed seven budget categories, 22 of
-22 regression tests, issue format, and the LLP validator with 310
-documents, 2,089 references, zero errors and zero unchecked references.
+22 regression tests, issue format, and the LLP validator with 328
+documents, 2,169 references, zero errors and zero unchecked references.
