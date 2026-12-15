@@ -76,7 +76,10 @@ brought compiler Update 3, 2f0700f0. The archive at 966676059 built
 with RUST_TREE unset and with the reference present. The joined K was
 byte-identical. Both widths verified 3,995 of 6,858 sites with 2,863
 runtime checks remaining. These are counts across the joined providers
-and harness. The Rust pin and toolchain stayed fixed.
+and harness. The Rust pin and toolchain stayed fixed. The lead's separate
+production build at the same revision joined 2,449 symbols. On both
+widths Lean approved 6,668 sites with 4,969 residual. The resulting
+737,822-byte Wasm module had no imports.
 
 The updated compiler diagnosed an unresolved graph dependency as
 `LSR0102 unknown K function la_constraint_space_normalize_for`. Joining
