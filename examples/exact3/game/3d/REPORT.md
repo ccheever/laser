@@ -2,6 +2,7 @@
 
 The 13 groups cover 142 files and 37,373 physical Rust lines. All 41
 source files and all eight examples have integrated K counterparts.
+Eight source files are partial during the shared state migration.
 Of 93 test files, 90 are replayed, one is partial and two are blocked.
 Each Rust path has exactly one writer and one coverage row.
 
@@ -15,13 +16,13 @@ Each Rust path has exactly one writer and one coverage row.
 
 ## Current result
 
-The 13:35 production join passed on compiler 335a4d45. It ran
+Before the shared state audit, the 13:35 production join passed on compiler 335a4d45. It ran
 360 replay batches on optimized native, checked native,
 Pilot and Wasm. It rejected 1,495 directed changes and 438 native
 early returns. Both targets recorded 4,834 Lean approvals and 3,760
 residual checks. The [joined receipt](evidence.json) records each
-command and the hashes of the twelve child receipts. The extra animation, model and atlas tests are being checked in
-the follow-up runs. They change no production K or native adapter.
+command and the hashes of the twelve child receipts. The later check was interrupted during models. See the shared state
+audit at the end of this report for the reopened source rows.
 
 The unmodified release programs passed 232 3D and five sky tests
 with 31 ignores. Terrain and foliage passed four each. The producer
@@ -1677,3 +1678,19 @@ approvals and 919 residual checks on each target. Its receipt identifies
 g3_palette_work as the target for edit 176. The extra Wasm client
 compared 128 matrices per owner, 65 commands, 200,704 bytes and six
 one-element-short loans.
+
+## Shared state audit on compiler 335a4d45
+
+At 14:01 the follow-up aggregate was interrupted during models.
+The first seven groups had passed 209 batches and refused 603 edits.
+There was no complete receipt for this attempt. The 14:02 merge
+brought no compiler, provider or group changes.
+
+The group ledgers initially had one partial test and no partial source
+rows. Reviewing the adapters against the new ownership requirement
+found three exceptions. Rust still counted model visits and batches,
+updated the animation and socket readout and searched the active slot
+list. [SEAMS.tsv](SEAMS.tsv) lists the affected files by dependency.
+Eight distinct source rows covering 4,266 lines are reopened as partial.
+The active slot rows overlap the animation readout. The two reference
+failures are independent of these changes.
