@@ -34,3 +34,21 @@ The full lane cannot replace the schema, codec or builder groups.
 [inferred] Prefer this explicit join over multiple local record definitions.
 The scalar and slice ABI needs copies of row projections. Check allocation
 and ordering before treating a passing adapter as a performance result.
+
+## Decoder baseline
+
+[observed] [Raw pairs](bench.csv) compare Rust bytecode::decode with the
+generated K binding, including reader creation, an initialized six-word
+result and the same checksum. Each timed arm processes 50,001 groups of
+Number, Unit, LoadParam and Send. Rust is the shipping implementation
+with ThinLTO, K the release static library. One warm-up precedes 17
+rotating triples. Both algorithms use a borrowed input and zero heap
+allocation per decode. The six u64 outputs cost 48 bytes. The Rust harness
+owns the four input buffers and output array outside the timed loop.
+No measurement of peak stack or process RSS. The first pilot measurement
+used an even iteration count and produced a cancelling checksum. The
+published run uses an odd iteration count and a nonzero checksum.
+
+[inferred] The per-instruction ABI and dynamic width loop are candidates
+for profiling. Try batched iteration and constant-width reads before a
+language change. This baseline cannot establish integrated parity.
