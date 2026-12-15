@@ -1,0 +1,102 @@
+// The caller's finite vocabulary is the search space. Compare each admitted
+// spelling directly with the token instead of materializing rejected edits.
+const CL_SPELL_AMBIGUOUS: u32=4294967294
+
+fn cl_spelling_letter(c: u8) -> bool:
+  facets no_gc
+  return (c>=97 and c<=122) or (c>=65 and c<=90) or (c>=48 and c<=57) or c==45 or c==95
+
+fn cl_spelling_edit(name, candidate: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  if candidate.len>name.len+1 or name.len>candidate.len+1: return false
+  var i: u32=0
+  while i<name.len and i<candidate.len:
+    if name[i]!=candidate[i]: break
+    i+=1
+  if candidate.len>name.len:
+    if not cl_spelling_letter(candidate[i]): return false
+    return cl_same(a: name.tail(i), b: candidate.tail(i+1))
+  if name.len>candidate.len:
+    return cl_same(a: name.tail(i+1), b: candidate.tail(i))
+  if i==name.len: return false
+  if cl_spelling_letter(candidate[i]) and cl_same(a: name.tail(i+1), b: candidate.tail(i+1)): return true
+  if i+1==name.len: return false
+  if name[i]!=candidate[i+1] or name[i+1]!=candidate[i]: return false
+  return cl_same(a: name.tail(i+2), b: candidate.tail(i+2))
+
+fn cl_spelling_take(ordinal: u32, edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if ordinal==CL_NONE or ordinal==CL_SPELL_AMBIGUOUS: return 0
+  if ordinal>=CL_TAGS_STYLE:
+    let offsets=CL_STYLE_OFFSET
+    let table=CL_STYLE_NAMES_STYLE_NAMES
+    let pos=offsets.read_u16_le((ordinal-CL_TAGS_STYLE)*2)
+    let names=table.tail(pos+4+as_u32(table[pos+3]))
+    return cl_put(edit dst:, pos: 0, part: names.take(as_u32(table[pos])))
+  let offsets=CL_TAGS_OFFSETS
+  let table=CL_TAGS_DATA
+  let pos=offsets.read_u16_le(ordinal*2)
+  let names=table.tail(pos+4)
+  return cl_put(edit dst:, pos: 0, part: names.take(as_u32(table[pos+1])))
+
+// Mode 0 selects tags, 1 all attributes, 2 style rows, 3 concrete ARIA roles.
+// Returning an ordinal lets the next word carry the same ambiguity state.
+fn cl_spelling_similar_in(mode: u32, name: Slice[u8], prior: u32) -> u32:
+  facets no_gc, fuel
+  if name.len<3 or name.len>64 or prior==CL_SPELL_AMBIGUOUS: return prior
+  for i in 0..<name.len:
+    if name[i]>127: return prior
+  var start=CL_TAGS_ATTR_START
+  var end=CL_TAGS_ATTR_END
+  if mode==0:
+    start=CL_TAGS_TAG_START
+    end=CL_TAGS_TAG_END
+  if mode==3:
+    start=CL_TAGS_ROLE_START
+    end=CL_TAGS_ROLE_END
+  var found=prior
+  let offsets=CL_TAGS_OFFSETS
+  let table=CL_TAGS_DATA
+  for j in start..<end:
+    let pos=offsets.read_u16_le(j*2)
+    let n=as_u32(table[pos+1])
+    if n+1<name.len or n>name.len+1: continue
+    let data=table.tail(pos+4)
+    let candidate=data.take(n)
+    if mode==2 and cl_tags_kind(j)!=0: continue
+    if mode==1 or mode==2:
+      if cl_same(a: candidate, b: b"alertPart"): continue
+    if cl_spelling_edit(name:, candidate:):
+      if found!=CL_NONE and found!=j: return CL_SPELL_AMBIGUOUS
+      found=j
+  if mode==1 or mode==2:
+    let styles=CL_STYLE_NAMES_STYLE_NAMES
+    let positions=CL_STYLE_OFFSET
+    let size=positions.len/2
+    for j in 0..<size:
+      let pos=positions.read_u16_le(j*2)
+      let n=as_u32(styles[pos])
+      if n+1<name.len or n>name.len+1: continue
+      let data=styles.tail(pos+4+as_u32(styles[pos+3]))
+      let candidate=data.take(n)
+      if cl_same(a: candidate, b: b"-exact-press-opacity-to"): continue
+      if cl_spelling_edit(name:, candidate:):
+        if found!=CL_NONE and found!=CL_TAGS_STYLE+j: return CL_SPELL_AMBIGUOUS
+        found=CL_TAGS_STYLE+j
+  return found
+
+@export_abi
+pub fn cl_spelling_similar_tag(name: Slice[u8], edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if not cl_text(name): return CL_NONE
+  let selected=cl_spelling_similar_in(mode: 0, name:, prior: CL_NONE)
+  return cl_spelling_take(ordinal: selected, edit dst:)
+
+@export_abi
+pub fn cl_spelling_similar_attr(name: Slice[u8], style_only: bool, edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if not cl_text(name): return CL_NONE
+  var mode: u32=1
+  if style_only: mode=2
+  let selected=cl_spelling_similar_in(mode:, name:, prior: CL_NONE)
+  return cl_spelling_take(ordinal: selected, edit dst:)

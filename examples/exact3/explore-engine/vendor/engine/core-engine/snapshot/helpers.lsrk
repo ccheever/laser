@@ -1,0 +1,95 @@
+// Bytes are published only on success. A missing or non-text first scalar
+// is the empty address. Invalid lengths reject the entire key sequence.
+fn ce_snapshot_digits(s: Slice[u8], start: u32) -> u32:
+	facets fuel
+	var at=start
+	while at<s.len:
+		if s[at]<48 or s[at]>57: break
+		at+=1
+	return at
+
+fn ce_snapshot_format_key(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	var start: u32=0
+	if s.len>0 and s[0]==100:
+		let last=ce_snapshot_digits(s:, start: 1)
+		if last>1 and last<s.len and s[last]==58: start=last+1
+	let stripped=s.tail(start)
+	if stripped.len>=2:
+		if stripped.eq_at(0,b"s:"): return base_quote(s: stripped.tail(2), edit dst:)
+		if stripped.eq_at(0,b"n:"):
+			let n=num_parse_f64(stripped.tail(2))
+			if n.status==0:
+				var bits=n.bits
+				if bits==0x8000000000000000: bits=0
+				let wrote=num_format(edit dst:, bits:, mode: 0, frac: 0)
+				if wrote.status!=0: return -1
+				return as_i64(wrote.end)
+			start+=2
+		else if stripped.eq_at(0,b"b:"): start+=2
+	let raw=s.tail(start)
+	if raw.len>dst.len: return -1
+	for i in 0..<raw.len: dst[i]=raw[i]
+	return as_i64(raw.len)
+
+// Negative one requests capacity. Negative two means a malformed address.
+// Each published end is a byte offset in dst, including for an empty key.
+@export_abi
+pub fn ce_snapshot_row_keys_for(address: Slice[u8], edit dst: Slice[u8], edit ends: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	if base_validate(address)!=as_u64(address.len): return -2
+	var at: u32=0
+	var count: u32=0
+	var written: u32=0
+	while at<address.len:
+		let prefix=address[at]
+		at+=1
+		if prefix==47:
+			let next=ce_snapshot_digits(s: address, start: at)
+			if next==at: return -2
+			at=next
+			continue
+		if prefix!=58: return -2
+		if at<address.len and address[at]==43: at+=1
+		let end=ce_snapshot_digits(s: address, start: at)
+		if at==end or end>=address.len or address[end]!=58: return -2
+		var n: u64=0
+		for i in at..<end:
+			n=n*10+as_u64(address[i]-48)
+			if n>as_u64(address.len): return -2
+		let rest=address.tail(end+1)
+		if n>as_u64(rest.len): return -2
+		let len=as_u32(n)
+		let key=rest.take(len)
+		if base_validate(key)!=n: return -2
+		at=end+1+len
+		if ce_snapshot_digits(s: key, start: 0)==len: continue
+		if len>1 and key[0]==117 and ce_snapshot_digits(s: key, start: 1)==len: continue
+		if count>=ends.len: return -1
+		let size=ce_snapshot_format_key(s: key, edit dst: dst.tail_mut(written))
+		if size<0: return size
+		written+=as_u32(size)
+		ends[count]=written
+		count+=1
+	return as_i64(count)
+
+// Admitted resource candidates come from the value codec and plan analysis.
+// Each row carries the viewport, initial, optional earlier resource (+1) and
+// standalone placeholder handles. Handle zero means the attempt failed.
+@export_abi
+pub fn ce_snapshot_static_resources(rows: Slice[u32], edit values: Slice[u32], edit placeholders: Slice[u32]) -> u32:
+	facets fuel
+	let n=rows.len/4
+	if rows.len%4!=0: return 2
+	if values.len<n or placeholders.len<n: return 1
+	for i in 0..<n:
+		let pos=i*4
+		var value=rows[pos]
+		if value==0: value=rows[pos+1]
+		placeholders[i]=0
+		if value==0:
+			let link=rows[pos+2]
+			if link==0: value=rows[pos+3]
+			else if link<=i: value=values[link-1]
+			if value!=0: placeholders[i]=1
+		values[i]=value
+	return 0
