@@ -1,0 +1,415 @@
+use super::*;
+pub fn cases() {
+    use refusal::Argument::*;
+    for (id, code, arguments) in [
+        (10, "E0010", vec![Float(33), Float(45)]),
+        (11, "E0011", vec![Float64(33), Float64(45)]),
+        (12, "E0012", vec![Unsigned(33)]),
+        (1201, "E1201", vec![Unsigned(33)]),
+        (1202, "E1202", vec![Unsigned(33)]),
+        (1203, "E1203", vec![Text("é")]),
+        (1204, "E1204", vec![Owned("é".into())]),
+        (1205, "E1205", vec![]),
+    ] {
+        let mut w = Writer::new();
+        w.u32(id);
+        w.u64(33);
+        w.u64(45);
+        w.str("é");
+        refusal::Refusal { code, arguments }
+            .write(|b| {
+                w.raw(b);
+                Ok::<_, ()>(())
+            })
+            .unwrap();
+        emit("refusal", w);
+    }
+    for text in ["", "é", "éét", "😀", "😀😀"] {
+        let mut w = Writer::new();
+        w.str(text);
+        let x = Str::<4>::new(text);
+        match x {
+            Ok(s) => {
+                outcome(&mut w, None, s.as_str().len());
+                w.raw(s.as_str().as_bytes());
+            }
+            Err(e) => outcome(&mut w, Some(e), 0),
+        }
+        emit("fixed", w);
+    }
+    for row in [b"".as_slice(), b"x", b"\xff\0hello\0"] {
+        for step in [renamed(41, 42), dropped(41)] {
+            let mut r = Reader::new(row);
+            let mut dst = Writer::new();
+            let keep = step.rewrite(&mut r, &mut dst).unwrap();
+            let mut w = Writer::new();
+            w.u64(step.source());
+            w.u64(step.destination().unwrap_or(0));
+            w.bytes(row);
+            w.bool(keep);
+            w.len(r.position());
+            w.bytes(dst.as_bytes());
+            emit("rewrite", w);
+        }
+    }
+    let mut w = Writer::new();
+    w.raw(&DESCRIBED);
+    w.bool(matches!(About::plain(), About::Plain));
+    w.bool(<u8 as SavedField>::INLINE);
+    w.bool(<Shared<u8> as SavedField>::INLINE);
+    emit("metadata", w);
+    for seed in [0, 1, 7, 128, 1024] {
+        let mut held = OrderedMap::new();
+        for i in (0..seed).rev() {
+            held.insert(i, i * 2);
+        }
+        let arrivals = [1, 1, 2, 2, 2, 3, 3, 5, 5];
+        let mut w = Writer::new();
+        w.u32(seed);
+        w.len(arrivals.len());
+        let mut spare = OrderedMap::new();
+        spare.merge_at(
+            &held,
+            arrivals.len(),
+            arrivals.iter().zip(0u32..),
+            |key, v, before, after, equal| {
+                w.u32(*key);
+                w.u32(v);
+                w.u32(before.map_or(u32::MAX, |x| *x.0));
+                w.u32(after.map_or(u32::MAX, |x| *x.0));
+                w.bool(equal);
+                v
+            },
+        );
+        w.len(spare.len());
+        for (k, v) in spare.iter() {
+            w.u32(*k);
+            w.u32(*v);
+        }
+        emit("merge", w);
+    }
+}
+
+fn rec(fields: &[(u32, Shape)]) -> Shape {
+    Shape::Record(Record {
+        id: 99,
+        name: "",
+        retired: Retired::default(),
+        fields: fields
+            .iter()
+            .map(|(tag, s)| Field {
+                tag: *tag,
+                shape: s.clone(),
+                name: "",
+                default: None,
+            })
+            .collect(),
+    })
+}
+
+pub fn diagnostics() {
+    use DecodeError::*;
+    for e in [
+        End { at: 411 },
+        Invalid {
+            at: 99,
+            what: "a bool",
+        },
+        UnknownField {
+            ty: u64::MAX,
+            tag: 32,
+        },
+        MissingField { ty: 3, tag: 10 },
+        UnknownVariant {
+            ty: 11,
+            tag: u32::MAX,
+        },
+        TooLong {
+            capacity: 7,
+            len: 42,
+        },
+        Reshaped { ty: 90 },
+    ] {
+        let mut w = Writer::new();
+        outcome(&mut w, Some(e.clone()), 0);
+        w.str(if let Invalid { what, .. } = e {
+            what
+        } else {
+            ""
+        });
+        w.str(&e.to_string());
+        emit("error", w)
+    }
+    let mut wire = Wire::default();
+    let mut w = Writer::new();
+    for (ty, rows) in [
+        (4, vec![]),
+        (8, vec![(9, 0), (2, 1)]),
+        (8, vec![(9, 0), (2, 1)]),
+        (4, vec![(0, 0)]),
+        (8, vec![(9, 0), (2, 2)]),
+        (8, vec![(2, 1), (9, 0)]),
+    ] {
+        w.bool(wire.is_empty());
+        w.u64(ty);
+        w.len(rows.len());
+        let fields: Vec<_> = rows
+            .iter()
+            .map(|&(tag, k)| {
+                w.u32(tag);
+                w.u32(k);
+                WireField {
+                    tag,
+                    skip: match k {
+                        0 => None,
+                        1 => Some(Shape::U8),
+                        _ => Some(Shape::Bool),
+                    },
+                }
+            })
+            .collect();
+        outcome(&mut w, wire.record_fields(ty, &fields).err(), 0);
+        let saved = Reader::evolving(&[], &wire).saved_fields(ty).unwrap();
+        w.len(saved.len());
+        for f in saved.iter() {
+            w.u32(f.tag);
+            w.u32(u32::from(f.skip.is_some()));
+        }
+    }
+    emit("wire", w);
+    let s = rec(&[
+        (6, Shape::U16),
+        (5, Shape::Bool),
+        (1, Shape::Str(Cap::NONE)),
+    ]);
+    let Shape::Record(r) = &s else { unreachable!() };
+    let data = [1, 2, 0, 2, 0, 0, 0, 33, 44, 55];
+    for n in 0..=data.len() {
+        let mut w = Writer::new();
+        w.bytes(&shape_bytes(&s));
+        w.bytes(&data[..n]);
+        let fields = LoadReport::field_bytes(r, &data[..n]);
+        outcome(&mut w, fields.as_ref().err().cloned(), 0);
+        for f in fields.unwrap_or_default() {
+            w.bytes(&f);
+        }
+        emit("spans", w);
+    }
+}
+
+fn conversion(
+    a: &Shape,
+    b: &Shape,
+    src: &[u8],
+    holes: &[Hole],
+    mode: u32,
+    cap: u32,
+    fault: CodecFault,
+) {
+    let mut w = Writer::new();
+    w.bytes(&shape_bytes(a));
+    w.bytes(&shape_bytes(b));
+    w.bytes(src);
+    w.section(|w| defaults(w, b, None));
+    w.u32(mode);
+    w.u32(cap);
+    w.u32(fault as u32);
+    w.len(holes.len());
+    for (path, id) in holes {
+        w.u32(*id);
+        w.len(path.len());
+        for step in *path {
+            w.u32(*step);
+        }
+    }
+    let mut r = Reader::new(src);
+    r.set_fault(fault);
+    let mut placed = Vec::new();
+    let mut out = Writer::new();
+    let v = if mode == 0 {
+        a.convert(b, &mut r, holes, &mut Bytes::Write(&mut out), &mut placed)
+    } else {
+        a.locate(&mut r, holes, mode == 2, &mut placed)
+    };
+    outcome(&mut w, v.err(), r.position());
+    w.u64(r.steps());
+    w.bytes(out.as_bytes());
+    w.len(placed.len());
+    for p in placed {
+        w.u32(p.hole);
+        w.u32(p.met);
+        w.len(p.at);
+        w.len(p.end);
+        w.bytes(&shape_bytes(p.shape));
+    }
+    emit("convert", w)
+}
+pub fn conversions() {
+    use CodecFault::None as good;
+    use Shape::*;
+    let a = rec(&[(7, U16), (4, U8), (3, Bool)]);
+    let b = rec(&[(3, Bool), (7, U16), (4, U8)]);
+    let h: &[Hole] = &[(&[3], 33), (&[7], 77)];
+    for mode in [0, 1, 2] {
+        let data: &[u8] = if mode == 2 { &[3, 5, 6, 1] } else { &[6] };
+        conversion(&a, &a, data, h, mode, u32::MAX, good);
+        conversion(&a, &a, &[3, 5, 6, 1], &[], mode, u32::MAX, good);
+        conversion(&a, &a, data, &[(&[], 0)], mode, u32::MAX, good);
+    }
+    conversion(&a, &b, &[6], h, 0, u32::MAX, good);
+    conversion(&a, &b, &[3, 5, 6, 1], &[], 0, u32::MAX, good);
+    conversion(&a, &b, &[3, 5, 6, 1], &[(&[8], 1)], 0, u32::MAX, good);
+    let mut c = rec(&[(7, U16), (0, U8), (4, U8), (3, Bool)]);
+    conversion(&a, &c, &[3, 5, 6, 1], &[], 0, u32::MAX, good);
+    if let Record(r) = &mut c {
+        r.fields[1].default = Some(|w| w.u8(255));
+    }
+    conversion(&a, &c, &[3, 5, 6, 1], &[], 0, u32::MAX, good);
+    conversion(&a, &rec(&[]), &[], &[], 0, u32::MAX, good);
+    conversion(&U8, &U32, &[7], &[], 0, u32::MAX, good);
+    let opt = Option(Box::new(U8));
+    for val in [0, 1, 2] {
+        conversion(&opt, &opt, &[val], &[(&[0], 2)], 0, u32::MAX, good);
+    }
+    let array = Array(Box::new(opt), 2);
+    conversion(&array, &array, &[1, 0], &[(&[0, 0], 4)], 0, u32::MAX, good);
+    for cap in [2, u32::MAX] {
+        let s = Seq(Box::new(U8), Cap(cap));
+        for fault in [good, CodecFault::CountInBytes, CodecFault::CountUnbounded] {
+            conversion(&s, &s, &[3, 0, 0, 0, 1, 9], &[(&[1], 2)], 0, cap, fault);
+        }
+        conversion(&s, &s, &[3, 0, 0, 0], &[], 0, cap, good);
+        let z = Seq(Box::new(rec(&[])), Cap(cap));
+        for count in [1u32, 2, 5, u32::MAX] {
+            conversion(&z, &z, &count.to_le_bytes(), &[], 0, cap, good);
+        }
+    }
+}
+
+fn describe(s: &Shape, w: &mut Writer, name: &str) {
+    w.str(name);
+    match s {
+        Shape::Seq(x, _) | Shape::Array(x, _) | Shape::Option(x) => describe(x, w, ""),
+        Shape::Record(r) => {
+            for f in &r.fields {
+                describe(&f.shape, w, f.name)
+            }
+        }
+        Shape::Enum(e) => {
+            for v in &e.variants {
+                w.str(v.name);
+                for f in &v.fields {
+                    describe(&f.shape, w, f.name)
+                }
+            }
+        }
+        _ => {}
+    }
+}
+fn view(s: &Shape, a: &[u8], b: &[u8]) {
+    let mut w = Writer::new();
+    w.bytes(&shape_bytes(s));
+    w.section(|w| describe(s, w, ""));
+    w.bytes(a);
+    w.bytes(b);
+    let mut r = Reader::new(a);
+    let mut text = String::new();
+    let result = s.render(&mut r, &mut text);
+    outcome(&mut w, result.err(), r.position());
+    w.str(&text);
+    let (mut l, mut r) = (Reader::new(a), Reader::new(b));
+    let mut path = Vec::new();
+    let diff = s.first_difference(&mut l, &mut r, &mut path);
+    outcome(&mut w, diff.as_ref().err().cloned(), l.position());
+    w.len(r.position());
+    w.len(path.len());
+    for tag in &path {
+        w.u32(*tag);
+    }
+    w.str(&s.path_names(&path));
+    w.bool(matches!(diff, Ok(Some(_))));
+    if let Ok(Some((a, b))) = diff {
+        w.str(&a);
+        w.str(&b);
+    }
+    emit("view", w)
+}
+pub fn views() {
+    for s in [
+        Shape::U8,
+        Shape::U16,
+        Shape::U32,
+        Shape::U64,
+        Shape::I8,
+        Shape::I16,
+        Shape::I32,
+        Shape::I64,
+    ] {
+        view(&s, &[255; 8], &[0; 8]);
+        view(&s, &[0; 8], &[0; 8]);
+    }
+    view(&Shape::Bool, &[0], &[1]);
+    view(&Shape::Bool, &[2], &[1]);
+    for (a, b) in [("start", "end"), ("a\n\t\0\\\"", "a"), ("", "")] {
+        view(
+            &Shape::Str(Cap::NONE),
+            &encode(&a.to_owned()),
+            &encode(&b.to_owned()),
+        );
+    }
+    let mut cur = rec(&[
+        (
+            2,
+            Shape::Option(Box::new(Shape::Seq(Box::new(Shape::I8), Cap::NONE))),
+        ),
+        (7, Shape::Bool),
+    ]);
+    if let Shape::Record(r) = &mut cur {
+        r.fields[0].name = "items";
+    }
+    let a = [1, 2, 0, 0, 0, 3, 255, 0];
+    for b in [
+        &a[..],
+        &[0, 1],
+        &[1, 0, 0, 0, 0, 1],
+        &[1, 2, 0, 0, 0, 3, 4, 0],
+        &[1, 2, 0, 0, 0, 3, 255, 1],
+        &[1, 2],
+    ] {
+        view(&cur, &a, b)
+    }
+    let en = Shape::Enum(Enum {
+        id: 5,
+        name: "",
+        variants: vec![
+            Variant {
+                tag: 1,
+                name: "Unit",
+                fields: vec![],
+                retired: Retired::default(),
+                planned: Planned(true),
+            },
+            Variant {
+                tag: 2,
+                name: "Pair",
+                fields: vec![Field {
+                    tag: 0,
+                    name: "",
+                    shape: Shape::Array(Box::new(Shape::I8), 2),
+                    default: None,
+                }],
+                retired: Retired::default(),
+                planned: Planned(true),
+            },
+        ],
+    });
+    for b in [
+        [1, 0, 0, 0, 0, 0],
+        [2, 0, 0, 0, 3, 55],
+        [2, 0, 0, 0, 3, 5],
+        [3, 0, 0, 0, 3, 55],
+    ] {
+        view(&en, &[2, 0, 0, 0, 3, 5], &b)
+    }
+    view(&Shape::Array(Box::new(rec(&[])), 100), &[], &[]);
+}

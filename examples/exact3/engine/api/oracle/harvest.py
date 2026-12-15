@@ -12,10 +12,16 @@ api = root / 'engine/api/src'
 stock = lane / 'rust/engine/api/src'
 
 
+fixture = Path('engine/api/tests/completions/image_scene.rs')
+
 def prepare():
+    if root.exists():
+        shutil.copy2(lane/"rust/Cargo.lock", root/"Cargo.lock")
+        shutil.copy2(stock.parent/"Cargo.toml", api.parent/"Cargo.toml")
     if not root.exists():
         shutil.copytree(lane / 'rust', root, symlinks=True,
                         ignore=shutil.ignore_patterns('target', '.git'))
+    shutil.copy2(lane/"rust"/fixture,root/fixture)
     for path in stock.glob('*.rs'):
         shutil.copy2(path, api / path.name)
 
@@ -29,11 +35,23 @@ def splice(source, marker, replacement, start=0):
         depth += (source[right] == '{') - (source[right] == '}')
         right += 1
     body = source[left:right - 1]
-    return source[:left] + '\n' + replacement.replace('@body', body) + '\n' + source[right - 1:]
+    # Receiver discovery reads module-level closing braces from the source.
+    # Keep the original nesting of the method's closing brace.
+    line = source[source.rfind('\n',0,right-1)+1:right-1]
+    indent = line[:len(line)-len(line.lstrip())]
+    return source[:left] + '\n' + replacement.replace('@body', body) + '\n' + indent + source[right - 1:]
 
 
 def harvest():
     prepare()
+    image=(lane/'rust'/fixture).read_text()
+    image=splice(image,'pub fn image_sizes(&mut self, engine:',"""
+    let verdict=(|| {@body})();
+    trace_batch(self,self.scope.0,sizes,verdict);
+    verdict
+""")
+    image=image.replace('if *scope != self.scope {','if *scope != self.scope { trace_batch(self,scope.0,sizes,Verdict::StaleGeneration);')
+    (root/fixture).write_text(image+Path('oracle/image_trace.rs').read_text())
     lib = (stock / 'lib.rs').read_text()
     lib += """
 fn ea_log(value: String) {
@@ -79,6 +97,14 @@ fn ea_log(value: String) {
         receipt.flatten().map_or(255,|e|e.1 as u32),result as u32));
     result
 """)
+    reply = splice(reply, 'fn issue_kind(', '''
+    let result=(|| {@body})();
+    let info=&result.0;
+    let k=match kind {Kind::OneShot=>0,Kind::Subscription=>1,Kind::Durable(r)=>2+r as u32};
+    crate::ea_log(format!("issue {} {} {} {} {} {} {} {} {}",session,ticket,owner,k,
+        info.session,info.ticket,info.owner,info.generation,result.1.0.get()));
+    result
+''')
     reply = splice(reply, 'pub fn scene_generation(', 'crate::ea_log(format!("scene {}",self.0.get()));\n@body')
     reply = splice(reply, 'pub fn construction(', """
     let previous=self.stamp.map_or(0,|s|s.0.get());

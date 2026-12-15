@@ -138,3 +138,16 @@ limit apply. Error classification is acceptance or rejection only.
 sha256 and sha512 accept a byte slice and a disjoint editable byte
 destination. Success writes exactly 32 or 64 bytes and returns that
 length. Short storage returns zero and leaves the destination intact.
+
+## Snapshot 003 interfaces
+
+Each new operation borrows caller storage. The oracle compares the whole
+buffer on refusal where specified. The following interfaces extend 002.
+
+| Module | Counterpart | Caller contract |
+| --- | --- | --- |
+| radix | char::to_digit, from_digit, from_str_radix and integer formatting | nibble returns 16 for invalid input, hex_digit returns 0 for invalid value. hex4 reads four digits at an offset or returns 65536. padded writes a u64 in decimal or hex with minimum width and returns the new end or -1 without writing. |
+| text | char::from_u32, encode_utf8 and is_whitespace | encode_scalar returns the new end, -2 for invalid scalar or -1 for capacity without writing. whitespace tests one code point. |
+| json | serde_json string stream | unquote decodes one quoted token into dst and publishes the next byte in next[0] on success. |
+| cursor | slice ranges, u64::from_le_bytes and to_le_bytes | reserve, read_le, write_le and append use [position, sticky error]. Widths 1 through 8. |
+| checksum | fnv, crc32fast and crc32c | fnv64 and crc32 take the previous result and a byte slice. |

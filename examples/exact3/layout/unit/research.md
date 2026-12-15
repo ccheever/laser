@@ -82,3 +82,25 @@ are centralized in types.lsrk. The audit uses local UTF-8 validation, arena
 grouping, sorted table entries and unsigned decimal output. No numbered
 base snapshot was available in the merged tree. No Exact3 dependency was
 copied. The native artifact contains no Rust implementation or libm call.
+
+## Results
+
+The recorder collected 274,157 calls, with 141,807 distinct tuples in
+70 blocks. Optimized native, forced-check ASan/UBSan and Pilot each passed
+72 replay groups including the example, 43 audit vectors and 17 local
+groups including the same example. Direct native comparison also covered
+32,012 distribution calls plus refusal and retry. All 39 seeded changes
+were detected. The first integration build needed a dependency search
+path for the generated bindings and a copy of tools/browser/cargo.rs for
+the dependent's paid_by_use test. Both are confined to scratch.
+
+The [raw paired samples](oracle/baseline.csv) come from one invocation
+on Apple arm64. Median elapsed time was 23,728,375 ns for Rust and
+11,180,833 ns for K. Median peak process RSS from `/usr/bin/time -l`
+was 2,293,760 and 2,097,152 bytes respectively. Every checksum was
+5709410028309215504. The driver uses rustc -O and the reduced workspace
+Cargo release profile. Generated C uses Clang -O3 -ffp-contract=off.
+The machine was shared. The benchmark bypasses adapter marshalling and
+omits the shipping workspace's profile overrides. Peak RSS includes
+startup and reference preparation. These samples cannot establish
+end-to-end performance or memory savings.

@@ -25,10 +25,18 @@ impl AgentStream {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Sha { Sha256, Sha384, Sha512 }
+pub enum Sha {
+    Sha256,
+    Sha384,
+    Sha512,
+}
 
 pub fn digest(sha: Sha, data: &[u8]) -> Vec<u8> {
-    let bits = match sha { Sha::Sha256 => 256, Sha::Sha384 => 384, Sha::Sha512 => 512 };
+    let bits = match sha {
+        Sha::Sha256 => 256,
+        Sha::Sha384 => 384,
+        Sha::Sha512 => 512,
+    };
     let mut dst = vec![0; 64];
     let n = k::crypto_digest(bits, data, &mut dst).unwrap();
     assert_ne!(n, 0);

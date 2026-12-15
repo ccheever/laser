@@ -11,8 +11,12 @@ fn random(x: &mut u64) -> u64 {
     *x
 }
 fn main() {
-    if std::env::args().nth(1).as_deref()==Some("bench") {return bench()}
+    if std::env::args().nth(1).as_deref() == Some("bench") {
+        return bench();
+    }
     formats();
+    eval_cases();
+    standalone();
     styles();
     events();
     let mut x = 0x1210;
@@ -56,7 +60,7 @@ fn formats() {
             assert_eq!(expected.as_bytes(), &b[..n as usize], "{v} fmt {t}");
         }
     }
-    println!("10360 numeric formats");
+    println!("10360 numeric formats + 1036 JSON numbers");
 }
 
 fn styles() {
@@ -153,23 +157,154 @@ fn events() {
     println!("512 JSON and event traces + 4 sizes");
 }
 
-fn bench(){
-    let mut x=0x5d01;
-    let input:Vec<_>=(0..4096).map(|_|random(&mut x) as u8).collect();
-    let run=|k_mode:bool|{
-        let now=std::time::Instant::now();
-        let mut h=0u64;
+fn bench() {
+    let mut x = 0x5d01;
+    let input: Vec<_> = (0..4096).map(|_| random(&mut x) as u8).collect();
+    let run = |k_mode: bool| {
+        let now = std::time::Instant::now();
+        let mut h = 0u64;
         for _ in 0..4096 {
-            let b=std::hint::black_box(&input);
-            h=h.wrapping_add(if k_mode{k::sw_skeleton_id(b).unwrap()}else{compute_skeleton_id(b)});
+            let b = std::hint::black_box(&input);
+            h = h.wrapping_add(if k_mode {
+                k::sw_skeleton_id(b).unwrap()
+            } else {
+                compute_skeleton_id(b)
+            });
         }
-        (now.elapsed().as_nanos(),h)
+        (now.elapsed().as_nanos(), h)
     };
     for i in 0..3 {
-        let a=run(i==1);
-        let b=run(i!=1);
-        assert_eq!(a.1,b.1);
-        let (r,k)=if i==1{(b,a)}else{(a,b)};
-        println!("paired {i} rust_ns={} k_ns={} checksum={}",r.0,k.0,r.1);
+        let a = run(i == 1);
+        let b = run(i != 1);
+        assert_eq!(a.1, b.1);
+        let (r, k) = if i == 1 { (b, a) } else { (a, b) };
+        println!("paired {i} rust_ns={} k_ns={} checksum={}", r.0, k.0, r.1);
     }
+    if let Ok(status) = std::fs::read_to_string("/proc/self/status") {
+        for line in status.lines().filter(|x| x.starts_with("VmHWM:")) {
+            println!("paired_process {line}");
+        }
+    }
+}
+
+// Compare standalone evaluation at raw binary64 boundaries, including
+// the expensive transcendental cases. Rust computes every expected value.
+#[allow(dead_code)]
+#[path = "adapter/tape.rs"]
+mod tape;
+fn eval_cases() {
+    use FormulaExpr::*;
+    let graph = WidgetCellGraph::build(vec![], vec![], vec![], vec![]).unwrap();
+    let mut seed = 0x5d01;
+    let mut count = 0;
+    for i in 0..2048 {
+        let x = f64::from_bits(random(&mut seed));
+        let y = f64::from_bits(random(&mut seed));
+        let lit = |v| Lit(ScalarValue::Number(v));
+        for (f, args) in [
+            (MathFn::Log, vec![lit(x.abs())]),
+            (MathFn::Pow, vec![lit(x.abs()), lit(y)]),
+            (MathFn::Mod, vec![lit(x), lit(y)]),
+            (MathFn::Exp, vec![lit((i as f64 - 1024.) * 0.72)]),
+            (MathFn::Pow, vec![lit(1. + i as f64 / 500.), lit(1.0 / 3.)]),
+        ] {
+            let expr = Math(f, args);
+            let mut t = tape::Tape::default();
+            t.expr(&expr);
+            let expected = graph.eval(&expr).unwrap().as_number();
+            let mut state = [0; 680];
+            let a = k::sw_turn(
+                21,
+                0,
+                &[],
+                &[0; 4],
+                &[],
+                &t.words,
+                k::SwTurn {
+                    words: 1,
+                    ..Default::default()
+                },
+                &mut state,
+                &mut [],
+                &mut [],
+            )
+            .unwrap();
+            assert_eq!(a.err, 0);
+            assert_eq!(
+                format::canonical_f64(expected).to_bits(),
+                state[2],
+                "{expr:?} expected {expected} got {}",
+                f64::from_bits(state[2])
+            );
+            count += 1;
+        }
+    }
+    println!("{count} graph math evaluations");
+}
+
+// Standalone layout deliberately exceeds both wire bounds. These inputs
+// cannot be transported as an encoded MathBox.
+fn standalone() {
+    use exact_sdui_wire::math_layout::*;
+    struct Custom;
+    impl MathTextMeasurer for Custom {
+        fn measure(&self, s: &str, f: f32, _: bool) -> GlyphMetrics {
+            GlyphMetrics {
+                width: f + s.len() as f32,
+                ascent: 9.25,
+                descent: 3.75,
+            }
+        }
+    }
+    let mut ast = MathBox::Row(vec![MathBox::Ident("λ".into()); 300]);
+    let mut t = [0, 1].repeat(20);
+    for _ in 0..20 {
+        ast = MathBox::Row(vec![ast]);
+    }
+    t.extend([0, 300]);
+    let mut metrics = vec![];
+    for _ in 0..300 {
+        t.extend([1, 2u64 << 32]);
+        let m = Custom.measure("λ", 21., true);
+        metrics.extend([m.width, m.ascent, m.descent].map(f32::to_bits))
+    }
+    let expected = layout_math(&ast, 21., true, &Custom);
+    let mut text = vec![0; 600];
+    let n = 12 * (t.len() + 1);
+    let mut words = vec![0; n];
+    let a = k::sw_layout_in(
+        "λ".as_bytes(),
+        &mut t,
+        21f32.to_bits(),
+        true,
+        false,
+        &metrics,
+        &mut words,
+        &mut text,
+        &mut vec![0; n],
+        &mut vec![0.; n],
+        false,
+    )
+    .unwrap();
+    assert_eq!(a.err, 0);
+    assert_eq!(a.p as usize, 5 + 8 * expected.runs.len());
+    for (i, v) in [expected.width, expected.height, expected.baseline]
+        .into_iter()
+        .enumerate()
+    {
+        assert_eq!(words[i], v.to_bits() as u64);
+    }
+    for (r, fields) in expected.runs.iter().zip(words[5..].chunks_exact(8)) {
+        assert_eq!(
+            fields[..6],
+            [r.x, r.y, r.width, r.height, r.baseline_y, r.font_size_pt].map(|x| x.to_bits() as u64)
+        );
+        assert_eq!(fields[6], r.bold as u64);
+        let s = fields[7];
+        assert_eq!(
+            &text[s as u32 as usize..][..(s >> 32) as usize],
+            r.text.as_bytes()
+        );
+    }
+    println!("300 standalone runs with custom metrics");
 }

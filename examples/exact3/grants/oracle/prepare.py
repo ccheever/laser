@@ -17,6 +17,8 @@ for p in source.glob("*.rs"):
     if p.name=="lib.rs":
         text+='\nmod harvest;\n'
         hook('pub fn parse(spec:', 'harvest::parse(spec);')
+        for name,tag in [('readable_env',5),('kept_secrets',7),('kv_scopes',8)]:
+            hook('pub fn '+name+'(',f'harvest::projection(self,{tag});')
         hook('pub fn permits(', 'harvest::permit(self,operation);')
         hook('pub fn new(path:', 'harvest::path(path);')
         hook('pub fn covers(', 'harvest::cover(self,path);')

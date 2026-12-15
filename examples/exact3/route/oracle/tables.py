@@ -36,7 +36,7 @@ def tables(c,case,rng):
     home=row("home","/",tab=True)
     pair=row("pair","/:a/:b",0,domain=["x","y"])
     article=[home,row("article","/articles/:slug",0,domain=["intro","guide-v2","café"]),
-             row("empty","/empty/:slug",0,domain=[]),fallback]
+             row("empty","/empty/:slug",0,domain=[]),row("missing","")]
     pairs=[home,pair,row("literal_after","/x/z",0),row("catch_all","/:p/:q",0)]
     for routes,urls in [(article,["/articles/"+x for x in ["intro","guide-v2","caf%C3%A9","café",
                                                              "unlisted","caf%c3%a9"]]+["/empty/anything","/"]),

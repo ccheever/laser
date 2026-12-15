@@ -1,3 +1,5 @@
+const SM_EPOCH_ERROR: Slice[u8]=b"the epoch cannot advance"
+
 // Registry directory header: identity, epoch, path length, table length.
 // A directory may move during nested calls. Only its identity survives.
 // Each five-word lease holds token, identity, epoch, mode and pin count.

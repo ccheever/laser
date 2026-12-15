@@ -1,0 +1,27 @@
+// @ref LLP 0040#grid-placement — a name is ASCII, even in a UTF-8 template.
+fn gd_keyword(s, key: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if s.len!=key.len: return false
+	for i in 0..<s.len:
+		var ch=s[i]
+		if ch>=65 and ch<=90: ch+=32
+		if ch!=key[i]: return false
+	return true
+
+@export_abi
+pub fn gd_valid_name(s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	certify no_alloc
+	var first=true
+	for i in 0..<s.len:
+		let ch=s[i]
+		if i==0 and ch==45: continue
+		let alpha=(ch>=65 and ch<=90) or (ch>=97 and ch<=122)
+		let digit=ch>=48 and ch<=57
+		if not alpha and ch!=95 and ch!=45 and (first or not digit): return false
+		first=false
+	if first: return false
+	if gd_keyword(s:, key: b"auto") or gd_keyword(s:, key: b"span"): return false
+	if gd_keyword(s:, key: b"default") or gd_keyword(s:, key: b"initial"): return false
+	if gd_keyword(s:, key: b"inherit") or gd_keyword(s:, key: b"unset"): return false
+	return not gd_keyword(s:, key: b"revert") and not gd_keyword(s:, key: b"revert-layer")

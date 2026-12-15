@@ -1,6 +1,6 @@
 {
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "af0e038d40604495d1dd9d5f1d0fccee0baa4487",
+  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
   "host": "Darwin 27.0.0 arm64",
   "rungs": {
     "1": {
@@ -52,20 +52,20 @@
       "passed": 87,
       "ignored": 0,
       "suites": [
-        "     Running unittests src/lib.rs (/Users/ccheever/k-port/lanes/engine-small/scratch/target/release/deps/contract_types-61225218abe59c7f)",
-        "test result: ok. 45 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s",
-        "     Running tests/origin_collections.rs (/Users/ccheever/k-port/lanes/engine-small/scratch/target/release/deps/origin_collections-6e645c0e8896f432)",
-        "test result: ok. 25 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s",
-        "     Running tests/origin_row_fields.rs (/Users/ccheever/k-port/lanes/engine-small/scratch/target/release/deps/origin_row_fields-11aa6fb5e7884ccc)",
-        "test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
-        "     Running tests/pages.rs (/Users/ccheever/k-port/lanes/engine-small/scratch/target/release/deps/pages-dbb6c71fc03d2fca)",
-        "test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
-        "     Running unittests src/lib.rs (/Users/ccheever/k-port/lanes/engine-small/scratch/target/release/deps/exact_stdlib-1fde37774bb95975)",
-        "test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s",
-        "   Doc-tests contract_types",
-        "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
-        "   Doc-tests exact_stdlib",
-        "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s"
+        "Running unittests src/lib.rs ($LANE_ROOT/scratch/target/release/deps/contract_types-61225218abe59c7f)",
+        "test result: ok. 45 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out",
+        "Running tests/origin_collections.rs ($LANE_ROOT/scratch/target/release/deps/origin_collections-6e645c0e8896f432)",
+        "test result: ok. 25 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out",
+        "Running tests/origin_row_fields.rs ($LANE_ROOT/scratch/target/release/deps/origin_row_fields-11aa6fb5e7884ccc)",
+        "test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out",
+        "Running tests/pages.rs ($LANE_ROOT/scratch/target/release/deps/pages-dbb6c71fc03d2fca)",
+        "test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out",
+        "Running unittests src/lib.rs ($LANE_ROOT/scratch/target/release/deps/exact_stdlib-1fde37774bb95975)",
+        "test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out",
+        "Doc-tests contract_types",
+        "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out",
+        "Doc-tests exact_stdlib",
+        "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out"
       ]
     }
   }

@@ -1,4 +1,4 @@
-fn sw_stream_frame(edit b: Slice[u8], edit c: SwIO, src: Slice[u8], s: u64) -> u32:
+pub fn sw_stream_frame(edit b: Slice[u8], edit c: SwIO, src: Slice[u8], s: u64) -> u32:
 	let _=sw_put(edit b:, edit c:, x: as_u64(sw_len(s)), n: 4)
 	return sw_copy(edit b:, edit c:, src:, s:)
 
@@ -126,3 +126,11 @@ pub fn sw_push(edit s: SwStream, chunk: Slice[u8], edit buf, edit raw: Slice[u8]
 			if status!=0: break
 	if s.err!=0: return SwChunk(err: s.err, consumed: o.consumed, pings: 0, frames: 0, words: 0, bytes: 0)
 	return o
+
+// Pure keepalive input needs neither a frame buffer nor output storage.
+pub fn sw_needs_storage(s: SwStream, chunk: Slice[u8]) -> bool:
+	if s.err!=0 or chunk.len==0: return false
+	if s.mode!=2 or s.expected!=0 or s.header!=0: return true
+	for i in 0..<chunk.len:
+		if chunk[i]!=0: return true
+	return false

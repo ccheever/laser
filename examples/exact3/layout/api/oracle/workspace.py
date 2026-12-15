@@ -6,11 +6,10 @@ import re
 import shutil
 import subprocess
 
-ROOT = Path(os.environ["LANE_ROOT"])
+RUST = Path(os.environ.get("RUST_TREE",".")).resolve()
 API = Path(__file__).resolve().parents[1]
-OUT = ROOT / "scratch" / "core"
-RUST = ROOT / "rust"
-OUT.mkdir(exist_ok=True)
+OUT = Path(os.environ["CARGO_TARGET_DIR"]).resolve() / "layout-api"
+OUT.mkdir(exist_ok=True, parents=True)
 os.environ["TMPDIR"] = str(OUT)
 
 
@@ -118,6 +117,8 @@ def harvest():
     inputs = sorted(set(line.split("\t")[1] for line in lines), key=lambda s:tuple(map(int,s.split())))
     (OUT / "inputs.txt").write_text("\n".join(inputs)+"\n")
     print("unique per-test observations",len(lines),"distinct inputs",len(inputs))
+    counts.update(observations=len(lines), inputs=len(inputs),
+                  threads=len({line.split("\t")[0] for line in lines}))
     return counts
 
 
