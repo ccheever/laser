@@ -1,7 +1,8 @@
 # Contract syntax lane plan
 
 Pin Exact3 fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f. Join at build time
-in the order below. K sibling imports cannot share nominal types yet.
+in the order below. K sibling imports support flat integer records. The shared rows also
+use nested records and sum tags, so the join is still necessary.
 The lead alone writes the frozen `shared.lsrk`, plus the root README, coverage table and research. Each group
 has one writer under its own named directory, including its own tests,
 oracle cases, evidence and proposed coverage rows. The coordinator can
@@ -75,12 +76,20 @@ lead. Neither change the frozen file nor introduce a second definition.
 
 ### lex (1,638 lines)
 
-Needs only the shared types. The scanner owns this work. Lead. Span coordinates, HOST_COMMANDS and typed_event, raw and logical token streams, UTF-8, numeric conversion, escape and template scanners. TypeExpr display waits for tree handles. See the lexer calls above.
+Needs only the shared types. The scanner owns this work. Lead. Span coordinates, HOST_COMMANDS and typed_event, raw and logical token streams, UTF-8, numeric conversion, escape and template scanners. TypeExpr display borrows postorder tree handles. See the packed row layout below. See the lexer calls above.
 
 - `src/lib.rs`
 - `src/grammar_table.rs`
 - `src/lex_raw.rs`
 - `src/lexer.rs`
+
+Pass a TypeExpr root ID and packed rows (type, variant, cell start,
+cell end), u64 cells, range pairs, edges and UTF-8 bytes to
+\`cs_type_expr_fmt\`. Each child precedes its parent. Field types
+distinguish byte and edge range IDs. Action's first cell is CS_NONE
+for a bare action, otherwise a range ID. A span ID occupies the last
+cell and has no effect on spelling. The printer loans two stack words
+per level. CS_NONE discards all output on invalid input or exhaustion.
 
 ### tree (2,806 lines)
 

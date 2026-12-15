@@ -9,6 +9,7 @@ pub fn cs_template_query(src: Slice[u8], start: u32, expr: bool, edit stack: Sli
 
 @export_abi
 pub fn cs_escape_query(src: Slice[u8], edit dst: Slice[u8]) -> CsEscape:
+  if cs_invalid_utf8(src)!=CS_NONE: return CsEscape(refusal: 5, code: 0, next: 0)
   let esc=cs_escape(src:, start: 0, end: src.len)
   if esc.refusal==0: return esc
   let n=cs_escape_message(edit dst:, start: 0, src:, esc:)
@@ -16,7 +17,7 @@ pub fn cs_escape_query(src: Slice[u8], edit dst: Slice[u8]) -> CsEscape:
 
 @export_abi
 pub fn cs_vendor_query(src: Slice[u8], pos: u32) -> u32:
-  if pos>=src.len: return 0
+  if pos>=src.len or cs_invalid_utf8(src)!=CS_NONE: return 0
   return cs_vendor_attr_dashes(src:, pos:)
 
 @export_abi
