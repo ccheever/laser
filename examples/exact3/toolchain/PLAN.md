@@ -92,8 +92,37 @@ returns zero on success or an XtcProblem tag. The four detail words are
 index, value, start and length. The caller owns and releases input and
 detail storage. Never infer success from an empty payload.
 
-The final overlay must run unmodified exact-toolchain and exact-static-web
-with packed-toolchain enabled. Check actual calls through the adapter and
+The default overlay runs unmodified exact-toolchain and its direct
+dependent exact-cli. The supplementary exact-static-web run with
+packed-toolchain enabled exposed missing tools and separate publication
+failures. Preserve these results in the study. Check actual calls through the adapter and
 report every residual Rust body. The target for each group is differential
 evidence before that overlay, including host errors, cancellation, retry
 and seeded mutations. Shipping Rust stays in place.
+
+### Implemented payload driver
+
+Call with a two-byte component and strictness header followed by the
+target UTF-8 bytes. Begin with 32 zero words and an empty name record
+(four zero bytes) at byte offset zero. Preserve the input across calls.
+For the payload driver the operation numbers are local to the group.
+
+| Op | Request | Completion |
+|---|---|---|
+| 1 | Grow job to word 3 slots without changing live slots | errno or a loan of at least the requested size |
+| 2 | Open directory for relative path ID in word 4 | handle as result |
+| 12 | Read one name through handle in word 2 | result 1 and relative name at data ID, or 0 at end |
+| 3 | Close handle in word 2 | completion releases the slot |
+| 4 | Stat word 4 without following links | raw Unix mode and size |
+| 8 | Read the entire named file | data ID |
+| 0 | Finish | inspect status and publication before consuming output |
+| 255 | Invalid call or stale completion | discard malformed completion, preserve outstanding ticket |
+
+Append the host error text to the loan on error. Keep bytes through
+word 7 before executing each new operation. K retains the name pool and
+drops file data after inspection. Words 15..17 carry a diagnostic tag
+and two input IDs (name and detail) until xtc_diagnostic renders the
+reason and remedy. The private header holds component, target, policy,
+mobile count, stack height, sibling boundary, cleanup tag and binary kind.
+Words 32 onward are the K stack. Requesting close while canceled keeps
+the handle live until its completion. Drop the whole job after finish.

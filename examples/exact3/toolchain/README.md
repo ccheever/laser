@@ -55,14 +55,37 @@ and WorkingDirectory map to the same parent handle convention. Internal
 cache operations lock, write_tree, differs, unread, restamp, fast,
 archive_bytes, stage, publish and sweep map to xtc_cache_.
 
-## Reproduction
+## Running the payload slice
 
-Set RUST_TREE to the unmodified Exact3 checkout and supply LASER,
-LASER_LEAN_CHECK, LASER_CACHE_DIR, CARGO_TARGET_DIR, the pinned Rust
-toolchain and the pin files from the lane environment. Run `./check.sh`
-and `./check.sh bench`. Only completed checks in evidence.json count.
+Supply the pinned compiler and checker in LASER and LASER_LEAN_CHECK,
+writable LASER_CACHE_DIR and CARGO_TARGET_DIR, EXACT3_PIN, K_PIN or
+LASER_PIN, and the unmodified Exact3 workspace in RUST_TREE. Use the
+workspace's pinned Rust toolchain. The Unix driver needs Git and the
+locked dependencies available offline. Node and wasm-ld enable Wasm.
+On macOS pass a short scratch directory in TMPDIR or XTC_SESSION_TMP
+for the CLI's Unix sockets. A 55-byte temporary path worked on this
+host. The [evidence](evidence.json) records the exact commands and results.
 
-The initial harness has 313 lines under oracle/ plus the eight-line
-launcher. No adapter yet. Counts exclude data, generated fixture copies,
-generated bindings, manifests and the lockfile. Run `./check.sh build`
-for a Rust-free build and `./check.sh replay` for committed K comparisons.
+| Command | Work |
+|---|---|
+| `./check.sh` | Verify and build, compare fresh Rust answers, replay, seed faults and run the toolchain and CLI suites in a scratch copy |
+| `./check.sh build` | Build the verified static library and bindings without a Rust source tree |
+| `./check.sh replay` | Run three K arms against the committed answers and private tests |
+| `./check.sh host` | Compare the native adapter with stock Rust, including live Unix errors |
+| `./check.sh differential` | Rerun through rung 2 and write evidence for that run only |
+| `./check.sh web` | Rebuild and run the supplementary packed web dependent with toolchain |
+| `./oracle/sweep.sh` | Sample six faults per implementation file with kmutate and one worker |
+| `./check.sh bench` | Print seven alternating process pairs and controls |
+
+Use `./check.sh harvest` only to regenerate reviewed vector files. The
+ordinary check compares them byte for byte before using them. Cargo outputs stay in CARGO_TARGET_DIR. The integration
+workspaces, generated K, host driver and Cargo logs are under xtc/
+there. The CLI uses the caller's temporary directory for session work. The root coverage
+ledger excludes the nested API and vendored sources.
+
+The K implementation has 962 lines in payload/ and 200 shared declaration
+lines. Scaffolding comprises 1,344 lines in oracle/ outside the adapter,
+165 lines of Rust and 62 of Python in oracle/adapter/, plus a twelve-line
+launcher. Counts exclude generated code, manifests, locks and data.
+The driver and byte layout are in [PLAN.md](PLAN.md). See the
+[study](research.md) for unported modules, host limits and test gaps.

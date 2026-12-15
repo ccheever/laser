@@ -37,6 +37,9 @@ for crate in ['exact-toolchain',dependent]:
     calls.write_text('')
     env['XTC_CALLS']=str(calls)
     env['RUST_TEST_THREADS']='1' if crate=='exact-cli' else '2'
+    if crate=='exact-cli':
+        env['TMPDIR']=str(Path(env['XTC_SESSION_TMP']).resolve())
+        Path(env['TMPDIR']).mkdir(parents=True,exist_ok=True)
     cmd=['cargo','test','--offline','--locked','--no-fail-fast','-p',crate]+extra
     log=work/(crate+'.log')
     with log.open('w') as stream:

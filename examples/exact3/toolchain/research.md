@@ -51,3 +51,115 @@ a nested loop failed. The native graph approved 503 sites and retained
 321. All 459 vectors passed the three arms and Wasm, including bad table
 extents, conflicting policies and malformed strings. The integrated host
 and extended mutations remain to be checked.
+
+## Directory walk and platform checks
+
+The current slice replaces payload.rs on Unix. K owns binary dispatch,
+path and target admission, file mode interpretation, sorted depth-first
+visit order, first refusal, mobile counts, cleanup and publication. It
+requests a larger initialized stack before consuming the next directory
+entry. Siblings share a prefix, so byte order on these Unix names matches
+the reference's per-directory path order. Reverse insertion makes the
+smallest sibling the next pop. The tradeoff is quadratic insertion work
+for an ascending large directory. All names remain in the pool for one
+job. K discards file bytes between requests. The caller owns physical
+buffers and the single outstanding OS iterator, performs each requested
+operation once, and translates the static error code and UTF-8 output
+to Rust. No signing, compression or network work is credited here.
+
+XtcSpan and XtcLoad use sibling imports from the frozen types file.
+The compiler's public call boundary takes scalars and slices. Joining
+the API in its own module keeps its private tc_Writer and tag helpers
+together. The K facade in payload/policy.lsrk packs an API row for
+target parsing and calls the vendored component and target rules. Other
+private payload helpers are assembled in payload/order. The snapshots
+were byte-compared with the coordinated tree at aa1a78cb3. No external
+crate stand-in is used for this slice. The local counterparts of helpers
+in toolchain/src/lib.rs are the UTF-8 and separator checks in
+xtc_stat_entry, the WebBake entry and executable tests in xtc_file and
+the Unix link test. Reconcile these with the archive group when it
+lands. Endian reads, Apple container interpretation, ELF lookup, PE
+ranges, extension parsing, the DFS stack and byte diagnostics are K.
+
+## Evidence and limits
+
+The inventory check matches all 46 paths, their pin line counts, single
+owners, dependency order and shared declaration digest. The native graph
+has 1,901 Lean-approved sites and 910 residual sites with checks retained.
+The Rust oracle reuses the fixture constructors and the PE images in
+payload_tests.rs. It calls stock public functions, including directory
+verification for DLLs. The 459 binary and 60 directory answers include
+exact refusal text, remedies and target-versus-payload codes. They
+match the native adapter, Wasm and three-arm replay. An additional K
+test checks short loans, invalid tags and UTF-8, ticket integrity,
+unavailable slots, cancellation, cleanup and injected host errors.
+The synchronous Rust verifier exposes no cancellation or progress
+trace. The scripted requests check the expected operation order and
+final Rust result. They are not observed Rust syscall traces.
+
+The live host pairs cover missing and non-directory roots, a Unix
+socket, an ancestor link, growth through 96 siblings and the first
+sorted refusal. APFS rejected creation of the byte name bad-ff with
+`Os { code: 92, kind: Uncategorized, message: "Illegal byte sequence" }`.
+The host record marks this case unavailable. The K test supplies the
+invalid byte directly. On filesystems that permit that name the
+native comparison runs too. The mixed-case fixture originally disagreed
+at test_xtc_directory_23 because the host retained Rust/Bin when a
+second entry used rust/bin. Separate fixtures exercise both spellings.
+No stock assertion was changed.
+
+The Unix adapter uses read_dir, iterator next, drop, symlink_metadata
+and whole-file read. It supplies raw Unix mode, length and OS error
+strings. The job and bytes must fit u32 indices, including retained
+names and the current file. Real allocation failure in the Rust buffer
+provider can abort. K's injected growth error checks cleanup only.
+Windows reparse-point and wide-name handling require a Windows driver
+and run. PE vectors on macOS give no Windows filesystem evidence.
+The initial Mach-O benchmark does not price this walk.
+
+## Mutation results
+
+All 26 [targeted edits](oracle/seeds.json) built and were rejected by
+output comparisons or the private protocol test. Each Wasm mutation
+is compiled separately. A failed build cannot count as a comparison.
+The [sampled sweep](oracle/mutation-sweep.tsv) used seed 1, one worker
+and six edits in each of the eleven payload files. Of 66 samples,
+63 were refused, none timed out and three were equivalent. The two
+PE guards reject through a neighboring check with the same tag. The
+other edit enables escaping on fixed ASCII component names. See the
+[line-by-line reasons](mutation-survivors.tsv). Early survivors led
+to tests for invalid binary kinds, the longest supported target and
+one extra byte, the mobile counter, simulator signature directories
+and malformed completion offsets. The sample is not exhaustive.
+
+## Timing follow-up
+
+The [expanded graph samples](oracle/expanded-bench.txt) repeat the
+initial optimized workload with the directory policy linked. Median
+times for 500,000 calls were 7,232,209 ns for K, 10,108,291 ns for Rust
+and 2,796,958 ns for the repeated Rust control. The three median RSS
+values were 6,012,928 bytes. K was slower than Rust in the initial
+slice. The large spread between the two Rust runs on the shared machine
+makes the later ordering inconclusive. No end-to-end speed claim.
+
+## Integration
+
+The stock test export initially failed at
+hourly_origin_retains_complete_records_and_shared_parts with
+`fatal: not a git repository (or any of the parent directories): .git`.
+pack_test.py enumerates tracked sources. A scratch Git index restored
+that input. All 96 stock tests passed. In the overlay, the adapter
+replaces only payload.rs and adds the generated binding module and
+link instructions in scratch. All other Rust implementations remain.
+Eight of nine tests in payload_tests.rs called K. The last test,
+seeded_archive_limit_covers_tar_and_gzip_bytes, calls only the archive
+group's compressor. The test file stays at rung zero.
+
+A supplementary `cargo test --offline --locked --no-fail-fast -p
+exact-static-web --features packed-toolchain` run against the earlier
+payload overlay exited 101. It passed 1,041 tests, failed 46 and
+ignored 250, with no observed payload calls. [Failure excerpts](oracle/web-failures.json)
+cover every failed test. The output includes missing bin/esbuild,
+missing node_modules/playwright-core, differing publication hashes
+and a counter.brotli size of 495. The tools were not installed and
+the hash and size mismatches have not been attributed to a cause.
