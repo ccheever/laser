@@ -134,6 +134,18 @@ pub fn test_extra_geometry() -> bool:
 	var w=PcQueryWork(refreshed: 0, movers: 0, candidates: 0, parts: 0, feature_tests: 0)
 	var bad: FixedArray[u32, 1]=fixed_new()
 	var xyz: FixedArray[u64, 3]=fixed_new()
+	var full: FixedArray[u64, 8]=fixed_new()
+	var small: FixedArray[u64, 7]=fixed_new()
+	var bad_edge: FixedArray[u32, 2]=fixed_new()
+	var bad_face: FixedArray[u32, 4]=fixed_new()
+	bad_edge[0]=1
+	bad_face[0]=3
+	bad_face[3]=1
+	if pc_convex(kind: 2, vertices: xyz.as_slice(), radius: 0.0, edges: 1, topology: bad_edge.as_slice(), solid: false, edit dst: a.as_mut_slice())!=0: return false
+	if pc_convex(kind: 2, vertices: xyz.as_slice(), radius: 0.0, edges: 0, topology: bad_face.as_slice(), solid: false, edit dst: a.as_mut_slice())!=0: return false
+	let none=bad_edge.as_slice()
+	if pc_convex(kind: 2, vertices: xyz.as_slice(), radius: 0.0, edges: 0, topology: none.take(0), solid: false, edit dst: full.as_mut_slice())!=8: return false
+	if pc_convex(kind: 2, vertices: xyz.as_slice(), radius: 0.0, edges: 0, topology: none.take(0), solid: false, edit dst: small.as_mut_slice())!=0: return false
 	if pc_convex(kind: 3, vertices: xyz.as_slice(), radius: 0.0, edges: 0, topology: bad.as_slice(), solid: false, edit dst: a.as_mut_slice())!=0: return false
 	bad[0]=3
 	if pc_convex(kind: 2, vertices: xyz.as_slice(), radius: 0.0, edges: 0, topology: bad.as_slice(), solid: true, edit dst: a.as_mut_slice())!=0: return false
@@ -159,7 +171,12 @@ pub fn test_extra_geometry() -> bool:
 	b[0]=0
 	let delta=PcPoint(x: 4.0, y: 0.0, z: 0.0)
 	let hit=pc_sweep(a: a.as_slice(), b: b.as_slice(), delta:, edit work: w)
-	return hit.found and hit.travel==0.5 and hit.point.x==4.0
+	if not hit.found or hit.travel!=0.5 or hit.point.x!=4.0: return false
+	b[0]=f64_to_bits(0.25)
+	b[5]=0
+	b[8]=0
+	let reverse=pc_sweep(a: a.as_slice(), b: b.as_slice(), delta: pc_point_neg(delta), edit work: w)
+	return reverse.found and reverse.travel==0.4375
 
 pub fn test_extra_math() -> bool:
 	var src: FixedArray[u32, 2]=fixed_new()
