@@ -24,6 +24,16 @@ pub fn main() {
     std::hint::black_box(open());
 }
 pub fn open() -> impl Sized {
+    let mut key = [0; 32];
+    let len = cc_env_key(WHICH, &mut key).unwrap();
+    let mut count = [0];
+    if len != 0 {
+        let v = std::env::var(std::str::from_utf8(&key[..len as usize]).unwrap());
+        assert!(
+            cc_row_count(v.is_ok(), v.unwrap_or_default().as_bytes(), &mut count).unwrap(),
+            "invalid row count"
+        );
+    }
     let request = |s, ok: bool| cc_complete(WHICH, s, u32::from(ok)).unwrap();
     let decode = request(0, true);
     let bytes = std::hint::black_box(include_bytes!(concat!(env!("OUT_DIR"), PLAN_PATH)));
@@ -62,7 +72,7 @@ pub fn open() -> impl Sized {
                 cap.is_some()
             }
             6 => {
-                let n = std::env::var("EXACT_NOTES_ROWS").map_or(3, |v| v.parse().unwrap());
+                let n = count[0].try_into().unwrap();
                 let body = std::hint::black_box(exact_core_cost::notes::list(n, false));
                 engine.deliver(
                     cap.as_ref().unwrap(),

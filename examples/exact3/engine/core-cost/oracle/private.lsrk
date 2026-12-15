@@ -345,3 +345,18 @@ pub fn test_cc_product_error() -> bool:
 	var dst: FixedArray[u8, 10]=fixed_new()
 	if cc_binding(i: 7, edit dst: dst.as_mut_slice())!=EC_SHORT: return false
 	return cc_complete(which: 6, step: 7, result: 2)==10 and cc_complete(which: 6, step: 7, result: 0)==9
+
+pub fn test_cc_option() -> bool:
+	facets fuel
+	var text: FixedArray[u8, 16]=fixed_new()
+	if cc_env_key(which: 6, edit dst: text.as_mut_slice())!=16 or not text.as_slice().eq_at(0,b"EXACT_NOTES_ROWS"): return false
+	if cc_env_key(which: 5, edit dst: text.as_mut_slice())!=0: return false
+	if cc_env_key(which: 6, edit dst: text.as_mut_slice().take_mut(15))!=EC_SHORT: return false
+	var d: FixedArray[u64, 1]=fixed_new()
+	if cc_row_count(present: false, value: b"", edit dst: d.as_mut_slice().take_mut(0)): return false
+	if not cc_row_count(present: false, value: b"1", edit dst: d.as_mut_slice()) or d[0]!=3: return false
+	if not cc_row_count(present: true, value: b"\xff", edit dst: d.as_mut_slice()) or d[0]!=3: return false
+	if not cc_row_count(present: true, value: b"+0", edit dst: d.as_mut_slice()) or d[0]!=0: return false
+	if not cc_row_count(present: true, value: b"18446744073709551615", edit dst: d.as_mut_slice()) or d[0]!=0xffffffffffffffff: return false
+	if cc_row_count(present: true, value: b"18446744073709551616", edit dst: d.as_mut_slice()): return false
+	return not cc_row_count(present: true, value: b"", edit dst: d.as_mut_slice())
