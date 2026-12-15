@@ -78,7 +78,7 @@ fn sa_member(s: Slice[u8], p: u32, row: Slice[u8], edit v: SaVisit, edit dst: Sl
 		else:
 			if positional:
 				field=sa_position(s:, p:, row:, start:)
-				if field==s.len and mode!=33: return 2
+				if field==s.len and (mode==61 or mode==63): return 2
 				if i>=row.len and field!=s.len and sa_next_item(s:, p: field)!=s.len: return 2
 			else:
 				field=sa_field(s:, obj: p, name:)
@@ -94,7 +94,7 @@ fn sa_member(s: Slice[u8], p: u32, row: Slice[u8], edit v: SaVisit, edit dst: Sl
 		v.written=sa_byte(edit dst:, at:, c: 58)
 		v.kind=id
 		if mode==43 and field==s.len: v.kind=114
-		if mode==63 and not sa_some(s:, p: field): v.kind=5
+		if (mode==63 or mode==126) and not sa_some(s:, p: field): v.kind=5
 		v.child=field
 		v.cursor=i
 		return 1
@@ -126,6 +126,15 @@ fn sa_leaf(s: Slice[u8], p, kind: u32, edit dst: Slice[u8], at: u32) -> i64:
 		if n<0: return -1
 		return as_i64(at)+n
 	return as_i64(sa_raw(s:, p:, edit dst:, at:))
+
+// One triple holds the enclosing object, schema and resume point.
+// Only aligned depths from the visitor reach this helper.
+fn sa_save(edit stack: Slice[u32], depth, obj, id, cursor: u32) -> bool:
+	if depth>=384 or depth>=stack.len or stack.len-depth<3: return false
+	stack[depth]=obj
+	stack[depth+1]=id
+	stack[depth+2]=cursor
+	return true
 
 @export_abi
 pub fn sa_encode(kind: u32, s: Slice[u8], edit tape: Slice[u32], edit nodes: Slice[u64], edit text: Slice[u8], edit dst: Slice[u8]) -> i64:
@@ -163,10 +172,7 @@ pub fn sa_encode(kind: u32, s: Slice[u8], edit tape: Slice[u32], edit nodes: Sli
 			let step=sa_schema(s:, p: obj, id:, edit v:, edit dst:)
 			if step==2: return -2
 			if step==1:
-				if depth>=384: return -2
-				stack[depth]=obj
-				stack[depth+1]=id
-				stack[depth+2]=v.cursor
+				if not sa_save(edit stack: stack.as_mut_slice(), depth:, obj:, id:, cursor: v.cursor): return -2
 				depth+=3
 				obj=v.child
 				id=v.kind
