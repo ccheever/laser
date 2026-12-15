@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-apple/tool/src/build/order_file.rs,402,src,untouched,0,,Interface defined
-apple/tool/src/launch_link_tests.rs,191,test,untouched,0,,Manifest and product inputs
-apple/tool/tests/core_decoupling.rs,146,test,untouched,0,,Cargo graph and schema inputs
-apple/tool/tests/plan_bytes.rs,67,test,untouched,0,,Contract and ledger inputs
+apple/tool/src/build/order_file.rs,402,src,complete,2,parse.lsrk map.lsrk format.lsrk escape.lsrk stage.lsrk args.lsrk,K owns spans and live index and stage requests through cleanup and argument frames. Host lends storage and projects Rust types and performs OS and atomic ticket requests.
+apple/tool/src/launch_link_tests.rs,191,test,replayed,2,oracle/manifest.lsrk oracle/options.lsrk oracle/hooks.lsrk oracle/launch_cases.lsrk vendor/stamp/info.lsrk,All four cases replay. K owns manifest checks and refusals plus sorted worlds and scheme selection and plist bytes and tested Swift declarations. Rust provides Contract plan compilation and filesystem access and oracle answers.
+apple/tool/tests/core_decoupling.rs,146,test,replayed,2,oracle/fixture.lsrk vendor/schema/bars.lsrk vendor/schema/confirmation.lsrk vendor/schema/fonts.lsrk vendor/schema/paint_order.lsrk,Both Cargo graphs and the schema case replayed. Rust supplies the graphs and style comparison values.
+apple/tool/tests/plan_bytes.rs,67,test,replayed,2,oracle/fixture.lsrk,Both plan budget cases replayed including one added byte. Rust supplies compiled bytes and ledger limits. K checks the ceiling and exact refusal.

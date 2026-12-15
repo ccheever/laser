@@ -1,0 +1,337 @@
+{
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "source_sha256": "72f8fce2a1cdbad8ee7e6567e5e91f5fb083eaa1bcbd3095e980d01d7ddeb140",
+  "compiler_sha256": "8fbe5b55a357696f495f4e19d5d131e63606f4c5c71d4e1bc829f4c03020726c",
+  "rung1": {
+    "command": "laser build ordering.lsrk --release --lean --static-lib libordering.a --emit-abi abi",
+    "approved": 317,
+    "residual": 138
+  },
+  "base": {
+    "fields.lsrk": [
+      "003",
+      "004",
+      "005",
+      "006"
+    ],
+    "json.lsrk": [
+      "006"
+    ],
+    "number.lsrk": [
+      "006"
+    ],
+    "pull.lsrk": [
+      "006"
+    ],
+    "radix.lsrk": [
+      "006"
+    ],
+    "text.lsrk": [
+      "005",
+      "006"
+    ]
+  },
+  "rung2": {
+    "launch": {
+      "build": {
+        "command": "laser build launch_check.lsrk --release --lean --static-lib liblaunch_check.a --emit-abi launch-abi",
+        "approved": 1110,
+        "residual": 701
+      },
+      "command": "cargo test --offline --locked -p exact-apple-tool --lib --no-run --message-format=json",
+      "runs": [
+        "$TEST --exact build::ordering_oracle::harvest --test-threads=1",
+        "ORDER_SKIP=schema $TEST --exact build::ordering_oracle::generated --test-threads=1",
+        "ORDER_SKIP=observe $TEST --exact build::ordering_oracle::generated --test-threads=1",
+        "ORDER_SKIP=scenes $TEST --exact build::ordering_oracle::generated --test-threads=1",
+        "$TEST --exact build::ordering_oracle::generated --test-threads=1"
+      ],
+      "generated": {
+        "grows": 1,
+        "invalid": 50553,
+        "scenes": 1000000,
+        "schemas": 24243,
+        "valid": 949447
+      },
+      "bypass_refused": [
+        "schema",
+        "observe",
+        "scenes"
+      ],
+      "vectors": 126,
+      "kmutate": {
+        "oracle/manifest.lsrk": {
+          "attempted": 4,
+          "refused": 3,
+          "equivalent": 1
+        },
+        "oracle/options.lsrk": {
+          "attempted": 4,
+          "refused": 4,
+          "equivalent": 0
+        },
+        "oracle/hooks.lsrk": {
+          "attempted": 4,
+          "refused": 4,
+          "equivalent": 0
+        }
+      },
+      "source_sha256": "98a61dba5d173b6d14eb54ab8ba54854a56b4cddb2158ad768900865fb1a07e1",
+      "vectors_sha256": "160555b9f09b114d2faddfcc13bf8c36784612045f2f63a831cccffc40b6c787",
+      "mutation_command": "kmutate oracle/<unit>.lsrk --root . --max 4 --jobs 1 --seed 1 --out $WORK/launch-<unit>.tsv --run 'python3 -B oracle/launch_mutations.py'"
+    },
+    "ordering": {
+      "native": {
+        "command": "laser test cases.lsrk --json --pilot-fuel 50000000",
+        "ok": true,
+        "passed": 86,
+        "failed": 0,
+        "pilot_fuel": 50000000,
+        "fuel_exhausted": 0,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "failures": []
+      },
+      "wasm": {
+        "build": {
+          "command": "laser build cases_portable.lsrk --release --lean --target=wasm32 -o cases_portable.wasm",
+          "approved": 710,
+          "residual": 220
+        },
+        "command": "node ./oracle/wasm.js cases_portable.wasm 86",
+        "passed": 86
+      }
+    },
+    "fixtures": {
+      "native": {
+        "command": "laser test fixtures.lsrk --json --pilot-fuel 50000000",
+        "ok": true,
+        "passed": 142,
+        "failed": 0,
+        "pilot_fuel": 50000000,
+        "fuel_exhausted": 0,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "failures": []
+      },
+      "wasm": {
+        "build": {
+          "command": "laser build fixtures_portable.lsrk --release --lean --target=wasm32 -o fixtures_portable.wasm",
+          "approved": 1279,
+          "residual": 699
+        },
+        "command": "node ./oracle/wasm.js fixtures_portable.wasm 142",
+        "passed": 142
+      }
+    },
+    "generated": {
+      "parse": 1000000,
+      "map": 1000000,
+      "resolved": 254684
+    },
+    "bypass_refused": [
+      "at_ordering_size",
+      "at_validated_order_file_parse_bytes",
+      "at_verify_link_map_order",
+      "at_ordering_message",
+      "at_ordering_load",
+      "at_stage_optional",
+      "at_ordering_configured",
+      "at_ordering_read_map",
+      "at_ordering_stage",
+      "at_ordering_release",
+      "at_ordering_resume",
+      "at_ordering_candidate",
+      "at_ordering_args",
+      "at_append_link_tail",
+      "at_ordering_constants"
+    ],
+    "debug_transitions": 1831,
+    "kmutate": {
+      "parse": {
+        "attempted": 12,
+        "refused": 12,
+        "equivalent": 0
+      },
+      "map": {
+        "attempted": 12,
+        "refused": 11,
+        "equivalent": 1
+      },
+      "escape": {
+        "attempted": 0,
+        "refused": 0,
+        "equivalent": 0
+      },
+      "format": {
+        "attempted": 12,
+        "refused": 12,
+        "equivalent": 0
+      },
+      "stage": {
+        "attempted": 12,
+        "refused": 12,
+        "equivalent": 0
+      },
+      "args": {
+        "attempted": 12,
+        "refused": 11,
+        "equivalent": 1
+      }
+    },
+    "fixture_seeds": [
+      {
+        "command": "laser test seeds0.lsrk --json --pilot-fuel 50000000",
+        "failed": 50,
+        "witnesses": [
+          "test_device_4",
+          "test_ordering_schema",
+          "test_schema_styles",
+          "test_graph_0",
+          "test_launch_3",
+          "test_worlds_2",
+          "test_plist_1",
+          "test_hooks_11",
+          "test_hooks_1",
+          "test_hooks_3",
+          "test_scenes_1",
+          "test_preflight_0"
+        ]
+      },
+      {
+        "command": "laser test seeds1.lsrk --json --pilot-fuel 50000000",
+        "failed": 60,
+        "witnesses": [
+          "test_launch_schema",
+          "test_launch_0",
+          "test_worlds_10",
+          "test_plist_4",
+          "test_plist_3",
+          "test_scheme_0",
+          "test_hooks_0",
+          "test_scenes_2",
+          "test_scenes_7"
+        ]
+      },
+      {
+        "command": "laser test seeds2.lsrk --json --pilot-fuel 50000000",
+        "failed": 52,
+        "witnesses": [
+          "test_preflight_2",
+          "test_plist_0",
+          "test_worlds_3",
+          "test_hooks_2",
+          "test_hooks_3",
+          "test_scenes_0"
+        ]
+      },
+      {
+        "command": "laser test seeds3.lsrk --json --pilot-fuel 50000000",
+        "failed": 3,
+        "witnesses": [
+          "test_scenes_3",
+          "test_scenes_5"
+        ]
+      }
+    ],
+    "fixture_seed_failures": 165,
+    "standalone_passed": 8,
+    "commands": [
+      "rustc --edition=2021 --test standalone.rs -L . -lstatic=ordering -o suite && ./suite --test-threads=1",
+      "cargo run --offline --locked -p exact-apple-tool --example ordering_ref",
+      "cargo run --offline --locked -p exact-apple-tool --example ordering_cases",
+      "cargo tree --offline --locked -p exact-apple-session -e normal --target <rustc host> (both fixture flag sets)",
+      "rustc -O --edition=2021 generated.rs -L . -lstatic=ordering -o generated && ./generated",
+      "oracle/probe.py probe(work)",
+      "bash oracle/mutate.sh parse map escape format stage args"
+    ]
+  },
+  "rung3": {
+    "claimed": false,
+    "tests": [
+      {
+        "command": "cargo test --offline --locked -p exact-apple-tool --lib -- --test-threads=1 order_file::tests:: build::launch_link_tests::",
+        "status": 0,
+        "suites": 1,
+        "passed": 8,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 460
+      },
+      {
+        "command": "cargo test --offline --locked -p exact-apple-tool --no-fail-fast --test plan_bytes --test core_decoupling -- --test-threads=1",
+        "status": 0,
+        "suites": 2,
+        "passed": 4,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      },
+      {
+        "command": "cargo test --offline --locked -p exact-macos --no-fail-fast -- --test-threads=1",
+        "status": 0,
+        "suites": 14,
+        "passed": 128,
+        "failed": 0,
+        "ignored": 77,
+        "measured": 0,
+        "filtered": 0
+      },
+      {
+        "command": "cargo test --offline --locked -p exact-apple-tool --lib -- --test-threads=1 --skip terminating_an_exited_process_is_done_and_a_refused_signal_is_not",
+        "status": 101,
+        "suites": 1,
+        "passed": 423,
+        "failed": 1,
+        "ignored": 43,
+        "measured": 0,
+        "filtered": 1,
+        "failures": [
+          "test ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result ... FAILED"
+        ],
+        "output": " simulator::pin_tests::missing_or_unavailable_runtime_is_an_environment_refusal_by_name ... ok\ntest simulator::pin_tests::missing_or_unsupported_device_type_is_an_environment_refusal_by_name ... ok\ntest simulator::pin_tests::selects_the_pinned_runtime_and_device_from_the_recorded_inventory ... ok\ntest simulator::tests::a_stopped_simctl_wait_is_killed_and_reaped_at_the_deadline ... ok\ntest tests::a_carrier_build_starts_under_a_raised_open_file_limit ... ok\ntest tests::a_tool_that_will_not_start_is_the_environment ... ok\ntest tests::build_request_checks_the_plan_before_prebuilding ... ok\ntest tests::failed_qualification_keeps_its_artifacts ... ok\ntest tests::plain_label_styles_agree_in_per_app_and_stamped_hosts ... ok\ntest tests::suspension_image_carrier::image_companion_keeps_a_suspended_reply_until_resume ... ok\ntest tests::suspension_image_carrier::image_companion_refuses_a_foreign_ticket_without_spending_the_owners_ticket ... ok\ntest tests::suspension_publication::image_publisher_settles_the_same_committed_revision_while_suspended ... ok\ntest tests::tool_children_inherit_a_raised_open_file_limit ... ok\n\nfailures:\n\n---- ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result stdout ----\nhello interim byte debt: 1 - 3781968 = -3781967 bytes\nhello executable_bytes: measured 1 bytes against ceiling 3866624 bytes. Lower the ceiling to 16384 bytes in apple/ledger.toml.\nhello bundle_bytes: measured 1 bytes against ceiling 3862528 bytes. Lower the ceiling to 4096 bytes in apple/ledger.toml.\nreference executable_bytes: measured 1 bytes against ceiling 98304 bytes. Lower the ceiling to 16384 bytes in apple/ledger.toml.\nreference bundle_bytes: measured 1 bytes against ceiling 94208 bytes. Lower the ceiling to 4096 bytes in apple/ledger.toml.\n\nthread 'ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result' (1031618991) panicked at apple/tool/src/ratchets_tests.rs:119:51:\ncalled `Result::unwrap()` on an `Err` value: Findings([Diagnostic { id: \"apple.check-failed\", class: Finding, severity: Error, message: \"Swift has 23066 lines, ceiling 23000; reduce its source\", range: None, lost: Some(\"This check does not qualify.\"), expected: None, actual: None, related: [], host_fact: None, fixes: [Fix { title: \"Repair what the check names and rerun it\", applicability: None, action: Command { argv: [\"cargo\", \"test\", \"-p\", \"exact-apple-tool\", \"--test\", \"ratchets\", \"--\", \"--ignored\"] } }], doc: \"diag/REFERENCE.md#apple.check-failed\", consequences: [] }])\n\n\nfailures:\n    ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result\n\ntest result: FAILED. 423 passed; 1 failed; 43 ignored; 0 measured; 1 filtered out; finished in 752.96s\n\nerror: test failed, to rerun pass `-p exact-apple-tool --lib`\n"
+      }
+    ],
+    "reference_control": {
+      "command": "cargo test --offline --locked -p exact-apple-tool --lib -- --test-threads=1 --exact ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result",
+      "status": 101,
+      "suites": 1,
+      "passed": 0,
+      "failed": 1,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 467,
+      "failures": [
+        "test ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result ... FAILED"
+      ],
+      "output": "default\n\nwarning: field `0` is never read\n  --> store/file-host/src/native/names.rs:51:10\n   |\n51 |     Read(usize),\n   |     ---- ^^^^^\n   |     |\n   |     field in this variant\n   |\n   = note: `Op` has a derived impl for the trait `Clone`, but this is intentionally ignored during dead code analysis\nhelp: consider changing the field to be of unit type to suppress this warning while preserving the field numbering, or remove the field\n   |\n51 -     Read(usize),\n51 +     Read(()),\n   |\n\nwarning: `exact-store-file-host` (lib) generated 2 warnings\n   Compiling exact-apple-tool v0.1.0 ($WORK/exact3/apple/tool)\n    Finished `test` profile [unoptimized] target(s) in 1m 01s\n     Running unittests src/lib.rs ($CARGO_TARGET_DIR/debug/build/exact-apple-tool/44f1c9c8111e3858/out/exact_apple_tool-44f1c9c8111e3858)\n\nrunning 1 test\ntest ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result ... FAILED\n\nfailures:\n\n---- ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result stdout ----\nhello interim byte debt: 1 - 3781968 = -3781967 bytes\nhello executable_bytes: measured 1 bytes against ceiling 3866624 bytes. Lower the ceiling to 16384 bytes in apple/ledger.toml.\nhello bundle_bytes: measured 1 bytes against ceiling 3862528 bytes. Lower the ceiling to 4096 bytes in apple/ledger.toml.\nreference executable_bytes: measured 1 bytes against ceiling 98304 bytes. Lower the ceiling to 16384 bytes in apple/ledger.toml.\nreference bundle_bytes: measured 1 bytes against ceiling 94208 bytes. Lower the ceiling to 4096 bytes in apple/ledger.toml.\n\nthread 'ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result' (1031687580) panicked at apple/tool/src/ratchets_tests.rs:119:51:\ncalled `Result::unwrap()` on an `Err` value: Findings([Diagnostic { id: \"apple.check-failed\", class: Finding, severity: Error, message: \"Swift has 23066 lines, ceiling 23000; reduce its source\", range: None, lost: Some(\"This check does not qualify.\"), expected: None, actual: None, related: [], host_fact: None, fixes: [Fix { title: \"Repair what the check names and rerun it\", applicability: None, action: Command { argv: [\"cargo\", \"test\", \"-p\", \"exact-apple-tool\", \"--test\", \"ratchets\", \"--\", \"--ignored\"] } }], doc: \"diag/REFERENCE.md#apple.check-failed\", consequences: [] }])\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 467 filtered out; finished in 0.25s\n\nerror: test failed, to rerun pass `-p exact-apple-tool --lib`\n"
+    },
+    "exclusion": "lib_tests.rs termination case targets PID 1"
+  },
+  "scaffold_lines": {
+    "oracle/adapter/build.rs": 6,
+    "oracle/adapter/constants.rs": 7,
+    "oracle/adapter/host.rs": 146,
+    "oracle/adapter/pure.rs": 57,
+    "oracle/bench.rs": 36,
+    "oracle/debug.rs": 13,
+    "oracle/fixtures.rs": 33,
+    "oracle/generated.rs": 56,
+    "oracle/launch.rs": 459,
+    "oracle/launch_generated.rs": 200,
+    "oracle/probe.rs": 73,
+    "oracle/reference.rs": 135,
+    "oracle/standalone.rs": 9
+  }
+}

@@ -1,0 +1,43 @@
+fn at_ordering_dir(dir: Slice[u8], edit buf: Arena[u8]) -> bool:
+	if not at_ordering_put(edit buf:, s: dir): return false
+	if dir.len!=0 and dir[dir.len-1]!=47: return buf.push(47)
+	return true
+
+@export_abi
+pub fn at_ordering_candidate(dir: Slice[u8], pid, nonce: u64, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var buf: Arena[u8]=arena_new(0)
+	if not at_ordering_dir(dir:, edit buf:): return 0
+	if not at_ordering_put(edit buf:, s: b".exact-order-") or not at_ordering_number(edit buf:, value: pid, radix: 10): return 0
+	if not buf.push(45) or not at_ordering_number(edit buf:, value: nonce, radix: 10): return 0
+	if not at_ordering_put(edit buf:, s: b".order"): return 0
+	return at_ordering_publish(s: buf.as_slice(), edit dst:)
+
+// Each frame ends in one unmodified display path. Split only the
+// specified number of separators, even for a path containing NUL.
+@export_abi
+pub fn at_ordering_args(path: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if base_validate(path)!=as_u64(path.len): return 0
+	var buf: Arena[u8]=arena_new(0)
+	if not at_ordering_put(edit buf:, s: b"-Xlinker\x00-order_file\x00-Xlinker\x00"): return 0
+	if not at_ordering_put(edit buf:, s: path): return 0
+	return at_ordering_publish(s: buf.as_slice(), edit dst:)
+
+@export_abi
+pub fn at_append_link_tail(suffix: bool, path: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if base_validate(path)!=as_u64(path.len): return 0
+	var buf: Arena[u8]=arena_new(0)
+	if suffix:
+		if not at_ordering_put(edit buf:, s: b"-o\x00") or not at_ordering_put(edit buf:, s: path): return 0
+	else:
+		if not at_ordering_put(edit buf:, s: b"-Xlinker\x00-dead_strip\x00-Xlinker\x00-no_adhoc_codesign\x00-Xlinker\x00-map\x00-Xlinker\x00"): return 0
+		if not at_ordering_dir(dir: path, edit buf:) or not at_ordering_put(edit buf:, s: b"link.map"): return 0
+	return at_ordering_publish(s: buf.as_slice(), edit dst:)
+
+@export_abi
+pub fn at_ordering_constants(edit dst: Slice[u8]) -> i64:
+	let n=at_ordering_publish(s: at_ordering_env, edit dst:)
+	if n<0: return n
+	return (as_i64(at_ordering_limit)<<32)|n

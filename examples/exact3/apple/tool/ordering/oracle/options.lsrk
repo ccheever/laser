@@ -1,0 +1,99 @@
+// Only the launch tests' publication interface. Manifest and identifier
+// enter unchanged. K selects defaults, orders declarations and renders XML.
+fn at_ordering_lower(b: u8) -> u8:
+	if b>=65 and b<=90: return b+32
+	return b
+
+fn at_ordering_scheme(id: Slice[u8], edit buf: Arena[u8]) -> bool:
+	var start: u32=0
+	if id.len>=19 and id.eq_at(0,b"org.exact.skeleton."): start=19
+	else if id.len>=11 and id.eq_at(0,b"org.exact3."): start=11
+	else if id.len>=10 and id.eq_at(0,b"org.exact."): start=10
+	if not at_ordering_put(edit buf:, s: b"exact3-"): return false
+	var separator=false
+	for i in start..<id.len:
+		let b=at_ordering_lower(id[i])
+		if (b>=97 and b<=122) or (b>=48 and b<=57):
+			if separator and not buf.push(45): return false
+			if not buf.push(b): return false
+			separator=false
+		else if buf.len>7: separator=true
+	if buf.len==7: return at_ordering_put(edit buf:, s: b"app")
+	return true
+
+fn at_ordering_scheme_is(id, expected: Slice[u8]) -> bool:
+	var result_buf: Arena[u8]=arena_new(0)
+	if not at_ordering_scheme(id:, edit buf: result_buf): return false
+	return sc_eq(a: result_buf.as_slice(), b: expected)
+
+fn at_ordering_has_scheme(data: Arena[u8], name: Slice[u8]) -> bool:
+	facets fuel
+	var i: u32=0
+	while i<data.len:
+		let tag=data.at(i)
+		var size: u32=0
+		for k in 0..<4: size=size|(as_u32(data.at(i+1+k))<<(8*k))
+		i+=5
+		if tag==12 and size==name.len:
+			var equal=true
+			for j in 0..<size:
+				if at_ordering_lower(data.at(i+j))!=at_ordering_lower(name[j]): equal=false
+			if equal: return true
+		i+=size
+	return false
+
+fn at_ordering_schemes(rows: Arena[AtOrderingNode], pool: Slice[u8], list: u32, tag: u8, edit data: Arena[u8]) -> bool:
+	facets fuel
+	if list>=rows.len or rows.at(list).tag!=1: return true
+	var i=list+1
+	while i<rows.at(list).stop:
+		let v=rows.at(i)
+		if v.tag==6:
+			let name=pool.take(v.end).tail(v.start)
+			if tag!=12 or not at_ordering_has_scheme(data:, name:):
+				if not at_ordering_field(edit buf: data, tag:, text: name): return false
+		i=v.stop
+	return true
+
+fn at_ordering_options(id: Slice[u8], rows: Arena[AtOrderingNode], pool: Slice[u8], edit data: Arena[u8]) -> bool:
+	facets fuel
+	var scheme: Arena[u8]=arena_new(0)
+	if not at_ordering_scheme(id:, edit buf: scheme): return false
+	if not at_ordering_field(edit buf: data, tag: 1, text: id): return false
+	if not at_ordering_field(edit buf: data, tag: 2, text: b"Hello"): return false
+	if not at_ordering_field(edit buf: data, tag: 3, text: b"Hello"): return false
+	if not at_ordering_field(edit buf: data, tag: 5, text: b"1"): return false
+	if not at_ordering_field(edit buf: data, tag: 6, text: b"1.0"): return false
+	if not at_ordering_field(edit buf: data, tag: 9, text: b"16.0"): return false
+	if not at_ordering_field(edit buf: data, tag: 12, text: scheme.as_slice()): return false
+	if not at_ordering_field(edit buf: data, tag: 12, text: b"exact3"): return false
+	let host=at_ordering_member(rows:, pool:, obj: 0, key: b"host")
+	let ios=at_ordering_member(rows:, pool:, obj: host, key: b"ios")
+	let declared=at_ordering_member(rows:, pool:, obj: ios, key: b"urlSchemes")
+	if not at_ordering_schemes(rows:, pool:, list: declared, tag: 12, edit data:): return false
+	let open=at_ordering_member(rows:, pool:, obj: 0, key: b"open_url")
+	let queries=at_ordering_member(rows:, pool:, obj: open, key: b"schemes")
+	return at_ordering_schemes(rows:, pool:, list: queries, tag: 22, edit data:)
+
+fn at_ordering_render(id, manifest: Slice[u8], images, refresh, multiple: bool, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var rows: Arena[AtOrderingNode]=arena_new(0)
+	var pool: Arena[u8]=arena_new(0)
+	var data: Arena[u8]=arena_new(0)
+	if not at_ordering_document(s: manifest, edit rows:, edit pool:): return 0
+	if not at_ordering_options(id:, rows:, pool: pool.as_slice(), edit data:): return 0
+	let flags=at_ordering_plist_flags(images:, refresh:, multiple:)
+	return ast_info(data: data.as_slice(), family: b"\x01\x02", flags:, edit dst:)
+
+fn at_ordering_plist(id, manifest: Slice[u8], images, refresh, multiple: bool, expected: Slice[u8]) -> bool:
+	facets fuel
+	var dst: FixedArray[u8,4096]=fixed_new()
+	if at_ordering_render(id:, manifest:, images:, refresh:, multiple:, edit dst: dst.as_mut_slice())!=as_i64(expected.len): return false
+	return expected.len<=dst.len and sc_eq(a: dst.as_slice().take(expected.len), b: expected)
+
+fn at_ordering_plist_flags(images, refresh, multiple: bool) -> u32:
+	var flags: u32=0
+	if refresh: flags=flags|16
+	if multiple: flags=flags|2
+	if images: flags=flags|4
+	return flags
