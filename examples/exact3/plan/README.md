@@ -984,3 +984,16 @@ sentinel-valued ID and all 64 bits of a pitch.
   projected order (field and descending flag), a keep-sealed flag
   and optional paging (u32 maximum pages and an optional pair of
   cursor pointer and query name).
+
+## Additional mutation sweeps
+
+Set PLAN_VECTORS to the root check's printed scratch directory and
+PLAN_ENVELOPES to the directory on the first line of its envelopes.log.
+Set TMPDIR to the scratch parent. From this directory use
+`kmutate writer.lsrk --root . --run 'python3 oracle/fault.py writer.lsrk'`.
+Replace both occurrences of the path for each lead source, including
+envelopes/fields.lsrk and each generator module. Run against matching
+successful evidence. The helper verifies the pinned vector hashes in
+the scratch inputs before embedding them. It uses a native release
+entry point for the larger reader and generator inputs. The ordinary
+check runs those same tests on all three arms.

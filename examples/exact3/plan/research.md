@@ -346,3 +346,22 @@ record signatures and hyphenated ROM names still fail. The scanner
 reported ten false alarms in schema and no value errors in these
 groups. The full standalone envelope rerun on Rust 1.100.1 passed
 the same 120 tests and rejected all 35 mutations.
+
+## Capacity and first-error tests
+
+The original 40-fault writer sample missed four edits. Two changed
+the overflow branch on a buffer close to 4 GiB. A checked K append
+now accepts a caller's exclusive end offset, with the ordinary Writer
+passing PLAN_NONE. This exercises the same subtraction with a small
+buffer. Tests also supply an exact-size output loan and a destination
+too short for even the string length. Both private writer tests pass
+on optimized native, sanitizers and Pilot.
+
+The initial field sweep left ten changes undetected. A new bounded
+store test checks the prefix at each byte of a declaration, projected
+order, page, served part, site and pointer list. The retry test lends
+an undersized descriptor arena, checks rollback to a nonzero offset
+and tries again. An invalid operation followed by another complete
+site must leave the first error in place. All seven loan tests pass
+on the three arms. These tests concern private storage and cursor
+state that the public Rust result cannot express.
