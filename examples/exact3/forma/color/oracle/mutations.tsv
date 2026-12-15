@@ -17,3 +17,21 @@ icon	duplicates	if prior!=0: work[i]=1	if prior==0: work[i]=1
 icon	reject_whens	if s.read_u32_le(row+12)!=0:	if s.read_u32_le(row+12)==0:
 icon	asset_location	pos: a,v: s.read_u32_le(row+24)	pos: a,v: s.read_u32_le(row+16)
 icon	diagnostic_at_value	if code==5: field+=8	if code==5: field+=0
+index	collision	if j==count: j=0	if j==count: j=1
+index	utf8_key_space	if forma_white(as_u32(forma_next(s:,at: i)))	if false
+params	short_name	let h=forma_last(s:,byte: 35)	let h=forma_last(s:,byte: 46)
+params	icons_empty	and icons==0	and icons!=0
+params	identity	if end==name.len: continue	if end!=name.len: continue
+params	full_match	return tab[full+2]-1	return tab[full+2]
+params	ambiguous	if tab[p+2]!=1:	if tab[p+2]==1:
+params	unknown	if tab[k+2]==0: return FORMA_SHORT	if tab[k+2]==0: return 0
+params	called_sort	d: tab[b]+tab[b+1])==2	d: tab[b]+tab[b+1])==0
+params	dedup	if tab[p+2]!=i: continue	if false: continue
+placement	scoped	word.len>6	word.len>16
+placement	icon_kind	b"icon"	b"icOn"
+placement	own_join	if tab[slot+2]==0:	if tab[slot+2]!=0:
+placement	override_line	row=edit_row+8	row=edit_row+12
+placement	compiled_default	else if s.read_u32_le(q+16)!=0:	else if false:
+placement	scope_default	v=tab[p+2]+12	v=tab[p+2]+8
+placement	prefix	v: 7+key.len+second.len	v: 8+key.len+second.len
+params	param_line	536870912	536870913

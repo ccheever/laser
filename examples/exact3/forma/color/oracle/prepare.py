@@ -7,6 +7,11 @@ def cases(c,stock,name,values):
 
 def prepare(c,stock):
     local=c.root/'color/oracle'
+    params=(stock/'forma/src/params.rs').read_text().split('#[cfg(test)]')[1]
+    designs=[json.loads(s) for s in re.findall(r'"(?:[^"\\]|\\.)*"',params) if s.startswith('"forma t')]
+    assert len(designs)==2
+    designs+=(local/'param-bodies.txt').read_text().replace('|','\n').split('---\n')
+    cases(c,stock,'param_designs',designs)
     tests=(stock/'forma/src/icon.rs').read_text().split('#[cfg(test)]')[1]
     texts=re.findall(r'sources\(r#"(.*?)"#\)',tests)+['icon()']
     assert len(texts)==9
@@ -32,4 +37,12 @@ def bypass(c,src,group):
     code=icon.read_text()
     c.write(icon,code[:code.index("/// The `icon(")]+(local/'iconpack.rs').read_text()+
             (local/'adapter/icon.rs').read_text()+code[code.index('#[cfg(test)]'):])
-    return ['icon.rs']
+    params=src/'params.rs'
+    code=params.read_text()
+    assert 'const FORMA_PARAM_LINE: u32=536870912' in (group/'params.lsrk').read_text()
+    assert 'pub const LINE: u32 = 1 << 29;' in code
+    c.write(params,code[:code.index('impl Param {')]+code[code.index("/// Where a param"):code.index('impl Params {')]
+            +code[code.index('/// No params:'):code.index("/// A component's name in its identity")]
+            +(local/'parampack.rs').read_text()+(local/'adapter/params.rs').read_text()
+            +code[code.index('#[cfg(test)]'):])
+    return ['icon.rs','params.rs']

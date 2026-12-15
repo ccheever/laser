@@ -1,0 +1,7 @@
+file	line	was	became	reason
+color/index.lsrk	32	(s[i]&192)==128	false	The guard skips only UTF-8 continuation bytes. base_scalar rejects such a lead with 0xffffffff and base_flags returns zero above U+10FFFF. Testing the extra offsets never reports whitespace.
+color/index.lsrk	32	&	|	The guard skips only UTF-8 continuation bytes. base_scalar rejects such a lead with 0xffffffff and base_flags returns zero above U+10FFFF. Testing the extra offsets never reports whitespace.
+color/index.lsrk	32	128	127	The guard skips only UTF-8 continuation bytes. base_scalar rejects such a lead with 0xffffffff and base_flags returns zero above U+10FFFF. Testing the extra offsets never reports whitespace.
+color/placement.lsrk	82	<	<=	Lookup returns either an index strictly below the list length or one of the two top u32 sentinels. A 20-byte row packet cannot contain that many rows. Equality is unreachable.
+color/placement.lsrk	161	pos==FORMA_SHORT	false	The sentinel is absorbing. Every subsequent write checks pos against the destination length first and returns the same sentinel, or a table shortage returns it earlier. No partial result is published.
+color/placement.lsrk	169	pos==FORMA_SHORT	false	Removing immediate exit keeps the sentinel because every output operation checks remaining capacity before writing. Skipped rows return pos unchanged. The result still requires a retry and has no callbacks.

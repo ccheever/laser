@@ -28,9 +28,7 @@ fn forma_string_len(data: Slice[u8], field: u32) -> u32:
 
 fn forma_word_end(s: Slice[u8], start,end: u32) -> u32:
 	facets no_gc, fuel
-	var at=start
-	while at<end:
-		let next=forma_next(s:, at:)
-		if forma_white(as_u32(next)): break
-		at=as_u32(next>>32)
-	return at
+	for i in start..<end:
+		if (s[i]&192)==128: continue
+		if forma_white(as_u32(forma_next(s:,at: i))): return i
+	return end

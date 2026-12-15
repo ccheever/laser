@@ -1,2 +1,4 @@
 index.lsrk
 icon.lsrk
+params.lsrk
+placement.lsrk
