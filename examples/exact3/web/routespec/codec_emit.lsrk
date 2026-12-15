@@ -1,0 +1,231 @@
+from "sanitize.lsrk" import web_escape_inline_script
+
+// Print one list of route segments. A spelling pass uses the location
+// canonicalizer on non-captures and reports whether a second list is needed.
+fn web_routespec_parts(s: Slice[u8], fallback, spell: bool, edit space: Slice[u32], edit w: WebRoutespecWriter, edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let _=web_routespec_put(edit w:, edit dst:, s: b"[")
+	var changed=false
+	if not fallback and not (s.len==1 and s[0]==47):
+		var p: u32=0
+		while p<s.len and s[p]==47: p+=1
+		while true:
+			let seg=web_routespec_segment(s:, start: p, delim: 47)
+			let part=s.tail(p).take(seg.count)
+			if not spell or (part.len!=0 and part[0]==58):
+				let _=web_routespec_quote(edit w:, edit dst:, s: part)
+			else:
+				if space.len<8:
+					w.err=-1
+					return false
+				space[0]=8
+				space[1]=0
+				let raw=loc_lit(edit a: space, b: part)
+				let word=loc_url_canonical(edit a: space, s: raw)
+				if space[1]!=0 or word==0:
+					w.err=-1
+					return false
+				let n=loc_len(a: space, s: word)
+				if n!=part.len+1: changed=true
+				let _=web_routespec_put(edit w:, edit dst:, s: b"\"")
+				for j in 1..<n:
+					let c=as_u8(loc_byte(a: space, s: word, i: j))
+					if j>part.len or c!=part[j-1]: changed=true
+					if c==92 or c==34:
+						let _=web_routespec_put(edit w:, edit dst:, s: b"\\")
+					if w.n>=dst.len:
+						w.err=-1
+						return false
+					dst[w.n]=c
+					w.n+=1
+				let _=web_routespec_put(edit w:, edit dst:, s: b"\"")
+			p+=seg.count
+			if p==s.len: break
+			p+=1
+			let _=web_routespec_put(edit w:, edit dst:, s: b",")
+	let _=web_routespec_put(edit w:, edit dst:, s: b"]")
+	return changed
+
+fn web_routespec_ancestor(rows: Arena[WebRoutespecRow], r: WebRoutespecRow, count: u32) -> u32:
+	facets no_gc, fuel
+	var parent=r.y
+	for i in 0..<count:
+		if parent==0: return rows.len
+		let idx=web_routespec_find(rows:, tag: 1, x: parent-1)
+		if idx==rows.len: return idx
+		let a=rows.at(idx)
+		if web_routespec_context(rows:, r: a): return idx
+		parent=a.y
+	for i in 0..<rows.len:
+		if web_routespec_context(rows:, r: rows.at(i)): return i
+	return rows.len
+
+// mode 0 = contexts, 1 = idQ, 2 = required, 3 = pages, 4 = identity,
+// 5 = redirect mappings.
+fn web_routespec_list(d: Slice[u8], rows: Arena[WebRoutespecRow], mode, route: u32, edit w: WebRoutespecWriter, edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var more=false
+	for i in 0..<rows.len:
+		let q=rows.at(i)
+		if mode==0 and not web_routespec_context(rows:, r: q): continue
+		if mode==1 and (q.tag!=3 or q.x!=route or (q.z&2)==0): continue
+		if mode==2 and (q.tag!=3 or q.x!=route or (q.z&1)==0): continue
+		if mode==3 and (q.tag!=9 or q.x!=route): continue
+		if mode==4 and q.tag!=5: continue
+		if mode==5 and (q.tag!=11 or q.x!=route): continue
+		if more:
+			let _=web_routespec_put(edit w:, edit dst:, s: b",")
+		else if mode==1:
+			let _=web_routespec_put(edit w:, edit dst:, s: b"\"idQ\":[")
+		else if mode==2:
+			let _=web_routespec_put(edit w:, edit dst:, s: b",\"req\":[")
+		if mode==1 or mode==5:
+			let _=web_routespec_put(edit w:, edit dst:, s: b"[")
+			let _=web_routespec_quote(edit w:, edit dst:, s: d.tail(q.a).take(q.b-q.a))
+			let _=web_routespec_put(edit w:, edit dst:, s: b",")
+			let _=web_routespec_quote(edit w:, edit dst:, s: d.tail(q.b).take(q.c-q.b))
+			let _=web_routespec_put(edit w:, edit dst:, s: b"]")
+		else:
+			let _=web_routespec_quote(edit w:, edit dst:, s: d.tail(q.a).take(q.b-q.a))
+		more=true
+	if more and mode==1:
+		let _=web_routespec_put(edit w:, edit dst:, s: b"],")
+	if more and mode==2:
+		let _=web_routespec_put(edit w:, edit dst:, s: b"]")
+	return w.err==0
+
+// serde_json's default map order is lexicographic, including optional keys.
+fn web_routespec_route(d: Slice[u8], rows: Arena[WebRoutespecRow], r: WebRoutespecRow, f: WebRoutespecFeatures, edit space: Slice[u32], edit w: WebRoutespecWriter, edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let _=web_routespec_put(edit w:, edit dst:, s: b"{")
+	if f.splits and r.y!=0:
+		let _=web_routespec_put(edit w:, edit dst:, s: b"\"anc\":[")
+		var cur=r.y
+		for i in 0..<f.count:
+			if cur==0: break
+			if i!=0:
+				let _=web_routespec_put(edit w:, edit dst:, s: b",")
+			let _=web_routespec_number(edit w:, edit dst:, v: cur-1)
+			let j=web_routespec_find(rows:, tag: 1, x: cur-1)
+			if j==rows.len: break
+			let pr=rows.at(j)
+			cur=pr.y
+		let _=web_routespec_put(edit w:, edit dst:, s: b"],")
+	if f.contexts and (r.z&3)==0:
+		let _=web_routespec_put(edit w:, edit dst:, s: b"\"contexts\":[")
+		let _=web_routespec_list(d:, rows:, mode: 0, route: r.x, edit w:, edit dst:)
+		let _=web_routespec_put(edit w:, edit dst:, s: b"],")
+		let j=web_routespec_ancestor(rows:, r:, count: f.count)
+		if j<rows.len:
+			let anc=rows.at(j)
+			let _=web_routespec_put(edit w:, edit dst:, s: b"\"defaultContext\":")
+			let _=web_routespec_quote(edit w:, edit dst:, s: d.tail(anc.a).take(anc.b-anc.a))
+			let _=web_routespec_put(edit w:, edit dst:, s: b",")
+	if f.identity:
+		let _=web_routespec_list(d:, rows:, mode: 1, route: r.x, edit w:, edit dst:)
+	let _=web_routespec_put(edit w:, edit dst:, s: b"\"name\":")
+	let _=web_routespec_quote(edit w:, edit dst:, s: d.tail(r.a).take(r.b-r.a))
+	let fallback=(r.z&2)!=0
+	if fallback:
+		let _=web_routespec_put(edit w:, edit dst:, s: b",\"notfound\":true")
+	else:
+		let _=web_routespec_put(edit w:, edit dst:, s: b",\"notfound\":false")
+	if (r.z&16)!=0:
+		let _=web_routespec_put(edit w:, edit dst:, s: b",\"pages\":[")
+		let _=web_routespec_list(d:, rows:, mode: 3, route: r.x, edit w:, edit dst:)
+		let _=web_routespec_put(edit w:, edit dst:, s: b"]")
+	let _=web_routespec_put(edit w:, edit dst:, s: b",\"parent\":")
+	if r.y==0:
+		let _=web_routespec_put(edit w:, edit dst:, s: b"null")
+	else:
+		let _=web_routespec_number(edit w:, edit dst:, v: r.y-1)
+	let _=web_routespec_put(edit w:, edit dst:, s: b",\"parts\":")
+	let _=web_routespec_parts(s: d.tail(r.b).take(r.c-r.b), fallback:, spell: false, edit space:, edit w:, edit dst:)
+	let pres=(r.z>>2)&3
+	if pres==1:
+		let _=web_routespec_put(edit w:, edit dst:, s: b",\"presentation\":\"sheet\"")
+	if pres==2:
+		let _=web_routespec_put(edit w:, edit dst:, s: b",\"presentation\":\"fullscreen\"")
+	if pres==3:
+		let _=web_routespec_put(edit w:, edit dst:, s: b",\"presentation\":\"modalOnCompact\"")
+	if f.scoped:
+		let _=web_routespec_keys(d:, rows:, route: r.x, types: false, edit w:, edit dst:)
+		let _=web_routespec_list(d:, rows:, mode: 2, route: r.x, edit w:, edit dst:)
+	let mark=w.n
+	let _=web_routespec_put(edit w:, edit dst:, s: b",\"spell\":")
+	let changed=web_routespec_parts(s: d.tail(r.b).take(r.c-r.b), fallback:, spell: true, edit space:, edit w:, edit dst:)
+	if not changed: w.n=mark
+	if f.typed:
+		let _=web_routespec_keys(d:, rows:, route: r.x, types: true, edit w:, edit dst:)
+	let _=web_routespec_put(edit w:, edit dst:, s: b"}")
+	return changed
+
+fn web_routespec_json(d: Slice[u8], rows: Arena[WebRoutespecRow], f: WebRoutespecFeatures, edit space: Slice[u32], edit w: WebRoutespecWriter, edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let _=web_routespec_put(edit w:, edit dst:, s: b"{")
+	if f.identity:
+		let _=web_routespec_put(edit w:, edit dst:, s: b"\"identityQueries\":[")
+		let _=web_routespec_list(d:, rows:, mode: 4, route: 0, edit w:, edit dst:)
+		let _=web_routespec_put(edit w:, edit dst:, s: b"],")
+	let _=web_routespec_put(edit w:, edit dst:, s: b"\"paramNames\":")
+	let _=web_routespec_name_list(d:, rows:, mode: 0, edit w:, edit dst:)
+	let _=web_routespec_put(edit w:, edit dst:, s: b",\"queryNames\":")
+	let _=web_routespec_name_list(d:, rows:, mode: 1, edit w:, edit dst:)
+	if f.redirect:
+		let _=web_routespec_put(edit w:, edit dst:, s: b",\"routeRedirects\":[")
+		var comma=false
+		for i in 0..<rows.len:
+			let rd=rows.at(i)
+			if rd.tag!=6: continue
+			if comma:
+				let _=web_routespec_put(edit w:, edit dst:, s: b",")
+			let _=web_routespec_put(edit w:, edit dst:, s: b"[")
+			let _=web_routespec_parts(s: d.tail(rd.a).take(rd.b-rd.a), fallback: false, spell: false, edit space:, edit w:, edit dst:)
+			let _=web_routespec_put(edit w:, edit dst:, s: b",")
+			let _=web_routespec_quote(edit w:, edit dst:, s: d.tail(rd.b).take(rd.c-rd.b))
+			let _=web_routespec_put(edit w:, edit dst:, s: b",[")
+			let _=web_routespec_list(d:, rows:, mode: 5, route: rd.x, edit w:, edit dst:)
+			let _=web_routespec_put(edit w:, edit dst:, s: b"],")
+			let _=web_routespec_number(edit w:, edit dst:, v: rd.y)
+			let _=web_routespec_put(edit w:, edit dst:, s: b"]")
+			comma=true
+		let _=web_routespec_put(edit w:, edit dst:, s: b"]")
+	let _=web_routespec_put(edit w:, edit dst:, s: b",\"routeRows\":[")
+	var changed=false
+	var more=false
+	for j in 0..<rows.len:
+		let r=rows.at(j)
+		if r.tag!=1: continue
+		if more:
+			let _=web_routespec_put(edit w:, edit dst:, s: b",")
+		if web_routespec_route(d:, rows:, r:, f:, edit space:, edit w:, edit dst:): changed=true
+		more=true
+	let _=web_routespec_put(edit w:, edit dst:, s: b"]}")
+	return changed
+
+@export_abi
+pub fn web_route_codec_emit(d: Slice[u8], edit space: Slice[u32], edit buf: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var rows: Arena[WebRoutespecRow]=arena_new(0)
+	let err=web_routespec_decode(d:, edit rows:)
+	if err!=0: return err
+	var f=web_routespec_flags(d:, rows:, plan: false)
+	var json=web_routespec_writer()
+	let changed=web_routespec_json(d:, rows:, f:, edit space:, edit w: json, edit dst: buf)
+	if json.err!=0: return json.err
+	f.spell=changed
+	var w=web_routespec_writer()
+	let _=web_routespec_put(edit w:, edit dst:, s: b"const {routeRows,paramNames,queryNames")
+	if f.redirect:
+		let _=web_routespec_put(edit w:, edit dst:, s: b",routeRedirects")
+	if f.identity:
+		let _=web_routespec_put(edit w:, edit dst:, s: b",identityQueries")
+	let _=web_routespec_put(edit w:, edit dst:, s: b"}=")
+	if w.err!=0: return w.err
+	let n=web_escape_inline_script(raw: buf.take(json.n), edit dst: dst.tail_mut(w.n))
+	if n<0: return n
+	w.n+=as_u32(n)
+	let _=web_routespec_put(edit w:, edit dst:, s: b";")
+	let _=web_routespec_runtime(f:, edit w:, edit dst:)
+	return web_routespec_done(w)
+
