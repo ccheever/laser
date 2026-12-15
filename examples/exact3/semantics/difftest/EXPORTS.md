@@ -78,3 +78,4 @@ beside each source shows exact call labels and imports.
 | `property::Step` | [property_rows](shared/property_rows.lsrk) | `DtPropertyStep` | `dt_property_step_` | add, find, set | Hold original lines, label, ran triples, configuration and omission flags. |
 | `CoreRunner.persisted` | [runner](shared/runner.lsrk) | `DtPersistedSlot` | `dt_persisted_slot_` | put, find | Store a slot byte list keyed by the name rank, replacing existing slots even at capacity. |
 | `CoreRunner.trace_commits` | [visitors](shared/visitors.lsrk) | `DtCommitTrace` | `dt_trace_` | start, emit, finish | Open a trace for one apply, append in commit order and close before the next dispatch. |
+| `observe::CoreRunner` | [runner](shared/runner.lsrk) | `DtCoreRunner` | `dt_core_runner_` | add, find, set | Track each linked session, host queues, persisted map, held input and optional trace. |

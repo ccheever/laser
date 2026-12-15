@@ -66,6 +66,7 @@ Import `shared/strings.lsrk` for `observe.rs`, `oracle.rs`. Use push and next fo
 * For `observe.rs`, `oracle.rs`, replace `oracle::Call` with `DtCall` via `shared/oracles.lsrk`. Use `dt_oracle_call_` with add, find, set. Point to the ordered typed argument list and a single typed answer.
 * For `observe.rs`, replace `CoreRunner.persisted` with `DtPersistedSlot` via `shared/runner.lsrk`. Use `dt_persisted_slot_` with put, find. Store a slot byte list keyed by the name rank, replacing existing slots even at capacity.
 * For `observe.rs`, replace `CoreRunner.trace_commits` with `DtCommitTrace` via `shared/visitors.lsrk`. Use `dt_trace_` with start, emit, finish. Open a trace for one apply, append in commit order and close before the next dispatch.
+* For `observe.rs`, replace `observe::CoreRunner` with `DtCoreRunner` via `shared/runner.lsrk`. Use `dt_core_runner_` with add, find, set. Track each linked session, host queues, persisted map, held input and optional trace.
 
 ### scripts
 

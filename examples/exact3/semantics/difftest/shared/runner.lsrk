@@ -1,4 +1,4 @@
-from "shared.lsrk" import DtDriver, DtControl
+from "shared.lsrk" import DtDriver, DtControl, DtCoreRunner
 
 // observe::Driver. Keep plan, optional live runner, oracle and current step together.
 pub fn dt_driver_row_find(rows: Arena[DtDriver], plan_id: u32, start: u32) -> u32:
@@ -74,3 +74,24 @@ pub fn dt_persisted_slot_put(edit rows: Arena[DtPersistedSlot], value: DtPersist
 		rows[count-j]=prev
 	rows[at]=value
 	return at
+
+// observe::CoreRunner. Track each linked session, host queues, persisted map, held input and optional trace.
+pub fn dt_core_runner_find(rows: Arena[DtCoreRunner], session: u32, start: u32) -> u32:
+	requires start<=rows.len
+	for i in start..<rows.len:
+		let row=rows.at(i)
+		if row.session==session: return i
+	return 0xffffffff
+
+pub fn dt_core_runner_add(edit rows: Arena[DtCoreRunner], value: DtCoreRunner, limit: u32) -> u32:
+	facets no_gc, fuel
+	requires rows.len<=limit
+	let id=rows.len
+	if id==limit: return 0xffffffff
+	if not rows.push(value): return 0xffffffff
+	return id
+
+pub fn dt_core_runner_set(edit rows: Arena[DtCoreRunner], id: u32, value: DtCoreRunner) -> bool:
+	requires id<rows.len
+	rows[id]=value
+	return true
