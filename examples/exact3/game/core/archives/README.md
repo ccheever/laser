@@ -54,3 +54,5 @@ protect all referenced blobs from reclamation.
 Run `./check.sh` with the environment in [PORTING](../../../PORTING.md)
 and RUST_TREE pointing to the pinned checkout. Use `./check.sh build` for
 a standalone build and `./check.sh bench` for raw optimized sample pairs.
+
+First replay uses 89 lines of Rust harness and no adapter.
