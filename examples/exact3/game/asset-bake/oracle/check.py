@@ -134,6 +134,8 @@ def replay(line):
         return f'return ab_example_case(arm:{arm}, expected:{expected}, verdicts:{raw(verdicts)}, src:{raw(record)})'
     if kind=="outputs":
         return f'return ab_outputs_case(expected:{args[0]}, data:{raw(args[1])}, ends:{raw(args[2])})'
+    if kind=="rig":
+        return f'return ab_rig_case(code:{args[0]}, src:{raw(args[1])}, expected:{raw(args[2])})'
     if kind=="pose":
         return f'return ab_pose_case(code:{args[0]}, src:{raw(args[1])}, expected:{raw(args[2])})'
     if kind=="palette":
@@ -187,7 +189,7 @@ def replay(line):
     if kind=="makesheet":
         return f'return ab_makesheet_case(code:{args[0]}, header:{raw(args[1])}, names:{raw(args[2])}, rects:{raw(args[3])}, src:{raw(args[4])}, expected:{raw(args[5])})'
     if kind=="bundlefault":
-        return f'return ab_bundle_text_case(stage:{args[0]}, code:{args[1]}, why:{raw(args[2])}, fix:{raw(args[3])})'
+        return f'return ab_bundle_text_case(stage:{args[0]}, code:{args[1]}, digest:{args[4] if len(args)>4 else 0}, why:{raw(args[2])}, fix:{raw(args[3])})'
     if kind=="layoutfault":
         return f'return ab_layout_case(header:{raw(args[0])}, names:{raw(args[1])}, rects:{raw(args[2])}, why:{raw(args[3])}, fix:{raw(args[4])})'
     if kind=="sheet":
@@ -302,6 +304,12 @@ def rust(name):
     shutil.copy("oracle/ktx_errors.rs",d)
     (d/'ktx.rs').write_text(Path('oracle/ktx.rs').read_text()+pict[pict.index('fn build_ktx2('):pict.index('#[test]\nfn bounded_ktx2')]+demo[demo.index('pub extern "C" fn astc_z1_digest'):])
 
+    if name=="grammar":
+        doc=Path("oracle/document.rs").read_text()
+        (d/"grammar_helpers.rs").write_text(
+            doc[doc.index("fn tape("):doc.index("fn sample(")]+
+            doc[doc.index("fn glb("):doc.index("pub fn harvest(")]+
+            pict[pict.index("fn build_ktx2("):pict.index("#[test]\nfn bounded_ktx2")])
     table=Path("oracle/adapter/document.rs").read_text()
     (d/"messages.rs").write_text(table[table.index("pub const MESSAGES"):])
     f=(root/"src/facts.rs").read_text()
@@ -316,7 +324,7 @@ def rust(name):
     (d / 'wav.rs').write_text(Path('oracle/wav.rs').read_text()+test)
     shutil.copy(f"oracle/{name}.rs", d)
     (d/"adapter").mkdir(exist_ok=True)
-    for f in ["wav","inflate","png","bundle"]:
+    for f in ["wav","inflate","png","bundle","settings"]:
         shutil.copy(f"oracle/adapter/{f}.rs",d/"adapter")
     deps = []
     for folder in [lib / "deps", *lib.glob("build/*/*/out")]:
@@ -476,6 +484,8 @@ for arch in ["native64", "wasm32"]:
 report["1"] = dict(commands=commands[:], **lean)
 save()
 commands.clear()
+run("rustc","--edition=2021","-O","oracle/escape.rs","-o",d/"escape")
+assert run(d/"escape")==Path("escape.lsrk").read_text(), "stale Rust Debug escape table"
 vectors = rust("vectors")
 fixture = Path("oracle/vectors.gz")
 if mode in ("harvest","portable"):
@@ -528,6 +538,7 @@ for group, before, after in [
         ("bundle","families[3]=1","families[3]=0"),
         ("modeldigest","as_u64(sample)*32768","as_u64(sample)*16384"),
         ("outputs","if ends.len<3: return 0","if ends.len>=3: return 0"),
+        ("rig","rows[base+2]=length","rows[base+2]=0"),
         ("pose","if sx==0.0 or sy==0.0","if sx!=0.0 or sy!=0.0"),
         ("palette","if same: return i","if same: return GA_NONE"),
         ("curves","let ratio=seconds/","let ratio=seconds*"),
@@ -587,7 +598,7 @@ for group, before, after in [
     probes = [code for key,code in cases.items() if key.startswith("test_ab_"+group+"_")]
     assert probes
     probe = probes[-1] if group in ("place","pack") else probes[0]
-    if group in {"admit","nameerror","bundlefault","layoutfault","dispatch","tagerror","facterror","variants","tagclip","directory","texturefault","animation","sources","binding","makepcm","makesheet","fittext","places4","timeline","getter","simulation","ktx","channel","transaction","shape","publish","layers","namecheck","collision","factcheck","pose","palette","curves","modelstats","motion","tree","material","memo","texturekey","ticks","sprite","keytime","sheet","normalize","disk","walk","geometry"}:
+    if group in {"rig","admit","nameerror","bundlefault","layoutfault","dispatch","tagerror","facterror","variants","tagclip","directory","texturefault","animation","sources","binding","makepcm","makesheet","fittext","places4","timeline","getter","simulation","ktx","channel","transaction","shape","publish","layers","namecheck","collision","factcheck","pose","palette","curves","modelstats","motion","tree","material","memo","texturekey","ticks","sprite","keytime","sheet","normalize","disk","walk","geometry"}:
         probe = "\n".join(probes)
     experiments.append((before,after,probe))
 # Run the same faults together to avoid rebuilding shared callees
@@ -653,6 +664,6 @@ if mode=="portable":
     print(json.dumps(report,indent=2))
     sys.exit()
 tests = json.loads(run(sys.executable, "oracle/adapter/run.py"))
-report["3"] = dict(mixed=True, packages=tests)
+report["3"] = dict(mixed=True, qualified=False, packages=tests, skip_k=json.loads((d/"controls.json").read_text()))
 Path("evidence.json").write_text(json.dumps(report, indent=2) + '\n')
 assert all(item["exit_code"]==0 and item["passed"]>0 for item in tests.values())

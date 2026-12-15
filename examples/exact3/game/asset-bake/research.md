@@ -463,3 +463,30 @@ argument order in the new admission probe. The working corpus has
 1887 cases. The base files used by the join are identical in snapshots
 006 and 007. The new clips-generated math definitions also contain
 shader sources. The join leaves those unused functions out.
+
+### Rig storage and additional checks
+
+ab_rig keeps the source-node offsets in a local Arena[u32]. It writes
+the rest pose, root sampling rows, name bytes, parents and original
+node indices directly into loans consumed by the palette builder,
+animation reader and record encoder. This removes both the Rust
+hierarchy and the second RigNode vector. Only the original private
+unit tests need a RigNode input projection. ab_rig_charge accounts for
+the base record before preflight. A 74-case focused replay passed,
+including the skinned pose inputs, absent animation list, sampler
+fault ID and missing textured bundle record. The last three improve
+observations that kmutate previously missed.
+
+The scratch bridge has a negative control. Setting AB_ORACLE_SKIP_K
+in a fresh test process returns a dedicated failure from every
+generated Rust entry before it reaches the C ABI. The ordinary tests
+run first with the variable removed. The harness requires an actual
+failed Rust test and that specific failure in each selected binary.
+
+For the per-file mutation sample, oracle/mutations.tsv preserves the
+last recorded run for each file. The compiler windows are reconstructed
+from the run timestamps and the updates observed in this lane. Over a
+rollout, the recorded interval names both possible compilers. kmutate
+does not emit the pin per fault. Two samples per source do not cover
+all possible mutations. A follow-up column describes added observations
+and does not recategorize a previous survivor as a rejection.

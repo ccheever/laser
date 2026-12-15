@@ -3,6 +3,7 @@ import filecmp
 import os
 from pathlib import Path
 import shutil
+import re
 import subprocess
 import sys
 
@@ -50,7 +51,19 @@ edition = "2021"
 [lib]
 path = "bake.rs"
 """)
-shutil.copy(s / 'abi/bake.rs', bridge)
+# The negative control uses the same compiled facade as the ordinary
+# tests. Suppress all K calls in a fresh process, before the FFI call.
+bindings=(s/'abi/bake.rs').read_text()
+entry=re.compile(r'(?m)^pub fn (?!from_status)(\w+)\([^\n]*\) -> Result<[^\n]+, LaserError> \{$')
+def instrument(m):
+    return m[0]+"""
+    static SKIP:std::sync::OnceLock<bool>=std::sync::OnceLock::new();
+    if *SKIP.get_or_init(||std::env::var_os("AB_ORACLE_SKIP_K").is_some()){
+        return Err(LaserError::Fail(771901));
+    }"""
+patched,n=entry.subn(instrument,bindings)
+assert n and n==bindings.count('pub fn laser_'),(n,bindings.count('pub fn laser_'))
+(bridge/'bake.rs').write_text(patched)
 shutil.copy(s / 'libbake.a', bridge)
 (bridge / "build.rs").write_text("""fn main() {
     println!("cargo:rustc-link-search=native={}", env!("CARGO_MANIFEST_DIR"));
@@ -208,29 +221,14 @@ fn unpack_key(row:&[u32])->CurveKey{
 ''')
 replace('gltf_motion.rs','    let skins = json.get("skins")','    let meshes = json.get("meshes")',(here/'palette.rs').read_text())
 replace('gltf_motion.rs','    let meshes = json.get("meshes")','    let mut roots = vec![NONE;',(here/'mesh_skin.rs').read_text())
-replace('gltf_motion.rs','    let mut roots = vec![NONE;', '    let mut budget =', '''
-    let common_root=ab_bridge::ab_motion_root(&parents,&palette,&bindings,&weights,&mut vec![0;rig.len()]).unwrap();
-    let base_bytes=40+baked.record.len()+rig.len()*56+palette.len()*4+bindings.len()*4+weights.len()*4+
-        rig.iter().map(|n|n.name.len()).sum::<usize>();
-''')
-replace('gltf_motion.rs','    let views: Vec<_> = animations','    baked.clips =', (here/'animation_write.rs').read_text())
-replace('gltf_motion.rs','        let rest = rest(item, n.matrix)','        rig.push(RigNode {','''
-        let Json(t,text)=json;
-        let mut bits=[0;10];
-        let c=ab_bridge::ab_source_rest(t,text,source as u32,&n.matrix.map(f32::to_bits),&mut bits).unwrap();
-        if c!=0{
-            let why=match c{
-                1=>"export a singular matrix as TRS",
-                2=>"node matrix has shear; export a TRS hierarchy",
-                8=>"wrong vector length",
-                9=>"expected a finite float",
-                _=>"expected an array",
-            };
-            return Err(no("A-model-pose",&format!("nodes[{source}]"),why));
-        }
-        let [a,b,c,x,y,z,w,d,e,f]=bits.map(f32::from_bits);
-        let rest=Pose{translation:Vec3::new(a,b,c),rotation:Quat{x,y,z,w},scale:Vec3::new(d,e,f)};
-''')
+replace('gltf_motion.rs','    let (base_nodes, _, sources)', '    let mut state=[0;6];', (here/'rig.rs').read_text())
+replace('gltf_motion.rs','    let mut roots = vec![NONE;', '    baked.clips =', '''
+    let common_root=ab_bridge::ab_motion_root(&parents,&palette,&bindings,&weights,&mut vec![0;n]).unwrap();
+    let base_bytes=ab_bridge::ab_rig_charge(baked.record.len()as u64,n as u64,palette.len()as u64,
+        bindings.len()as u64,weights.len()as u64,names.len()as u64).unwrap();
+    let mut budget=crate::gltf_animation::Budget::new(base_bytes as usize);
+    let animations=crate::gltf_animation::read_rows(json,bin,&origin,&rest,hz,common_root,&mut budget)?;
+''' + (here/'animation_write.rs').read_text())
 replace('gltf_motion.rs','fn rest(',None,'')
 replace('model_picture.rs','pub fn bake_dual_family(',None,(here/'bundle.rs').read_text())
 replace('bake.rs','    let mut groups: Vec<&str> = held','    notes.sort_unstable();',(here/'catalogue.rs').read_text())
@@ -417,15 +415,17 @@ substitute('fn fnv1a(bytes:&[u8])->u64{ab_bridge::gd_fnv1a(bytes).unwrap()}','')
 substitute('let mut clips=crate::aseprite::clips(', 'let clips=crate::aseprite::clips(')
 replace('gltf.rs','use crate::gltf_accessor::Accessor;', '/// A flattened model', '''use crate::gltf_json::{Json,Result};
 use crate::Fault;
-use exact_game_asset::model::{Material,Node};''')
-replace('gltf.rs','const IDENTITY:', 'pub(crate) type Hierarchy','')
+use exact_game_asset::model::Material;''')
+replace('gltf.rs','const IDENTITY:', 'pub(crate) fn node_rows','')
 replace('gltf_animation.rs','use crate::gltf_accessor::Accessor;', '#[path = "gltf_animation_budget.rs"]','''use crate::gltf_json::Json;
 use crate::Fault;
 use exact_game_asset::animation::{CurveKey,RigNode};
 use exact_game_clips::Clip;''')
 replace('gltf_animation_budget.rs','use exact_game_asset::model::MAX_BYTES;', 'pub(crate) struct Budget', '')
-replace('gltf_motion.rs','use crate::gltf_accessor::Accessor;', 'use exact_game_core::math::','''use crate::gltf_json::Json;
+replace('gltf_motion.rs','use crate::gltf::{', 'type Result<T>', '''use crate::gltf::{geometry,model_fault,BakedModel};
+use crate::gltf_json::Json;
 use crate::Fault;
-use exact_game_asset::animation::RigNode;''')
+''')
+replace('gltf_animation.rs','pub(crate) fn read(', '    json: &Json,', '#[cfg(test)]\npub(crate) fn read(')
 replace('model_picture.rs','use exact_game_asset::model_picture::','use exact_game_asset::AssetBundle;', 'use exact_game_asset::model_picture::Encoding;')
 replace('layout.rs','fn settings_fault(', 'fn flags(', '')
