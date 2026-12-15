@@ -4,3 +4,4 @@ diagram.lsrk	122	deg[u]>0 to deg[u]>=0	A vertex with zero remaining indegree was
 diagram.lsrk	122	deg[u]>0 to true	Same invariant as the >=0 mutation. For nonzero indegree both conditions execute the identical loop.
 parser_messages.lsrk	21	i>=s.len to i>s.len	At equality base_scalar immediately returns 0xffffffff. The following check returns 0 before any write, exactly as the earlier return does.
 hub.lsrk	6	dir.len<2 to dir.len<=2	With two words the only well-formed directory has no entries. The original returns 0 in the next guard for nonzero count or at loop exit for zero count, with no writes.
+request.lsrk	171	digest!=44 to false	The old redundant check followed dst.len>=51 and a seven-byte prefix. web_sha256_b64 encodes the fixed 32-byte hash in 11 padded groups and has at least 44 bytes available. It always returns 44 there. The caller now uses the returned length directly.

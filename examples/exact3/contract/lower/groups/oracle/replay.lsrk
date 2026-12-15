@@ -1,0 +1,65 @@
+fn cl_g_replay(rows: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var p:u32=0
+  var dst:FixedArray[u8,4096]=fixed_new()
+  while p<rows.len:
+    let op=as_u32(rows[p])
+    let n=cl_g_word(x: rows, p: p+1)
+    let answer=cl_g_word(x: rows, p: p+5)
+    let size=cl_g_word(x: rows, p: p+9)
+    p+=13
+    let data=rows.tail(p).take(n)
+    let result=cl_groups_query(op:, x: data, edit dst: dst.as_mut_slice())
+    if result!=answer: return false
+    p+=n
+    if size>0 and not cl_same(a: dst.as_slice().take(size), b: rows.tail(p).take(size)): return false
+    if answer==0:
+      if cl_groups_query(op:, x: data, edit dst: dst.as_mut_slice().tail_mut(4096))!=0: return false
+    if size>0:
+      let base=4096-size
+      if cl_groups_query(op:, x: data, edit dst: dst.as_mut_slice().tail_mut(base+1))!=CL_NONE: return false
+      if cl_groups_query(op:, x: data, edit dst: dst.as_mut_slice().tail_mut(base))!=answer: return false
+      if not cl_same(a: dst.as_slice().tail(base), b: rows.tail(p).take(size)): return false
+    p+=size
+  return true
+
+pub fn test_cl_groups_bad_input() -> bool:
+  facets no_gc, fuel
+  var dst:FixedArray[u8,1]=fixed_new()
+  if cl_groups_query(op: 5, x: b"", edit dst: dst.as_mut_slice())!=CL_NONE-1: return false
+  if cl_groups_query(op: 5, x: b"\x0a\x00\x00\x00\x0a\x00\x00\x00\x00\xff", edit dst: dst.as_mut_slice())!=CL_NONE-1: return false
+  return cl_groups_query(op: 16, x: b"\x09\x00\x00\x00\x09\x00\x00\x00\x00", edit dst: dst.as_mut_slice())==CL_NONE
+
+// Internal projections use absolute offsets and reserve CL_NONE for absence.
+// Invalid shape takes precedence over an empty destination.
+pub fn test_cl_groups_header_limits() -> bool:
+  facets no_gc, fuel
+  var dst:FixedArray[u8,1]=fixed_new()
+  let leaf=b"\x09\x00\x00\x00\x09\x00\x00\x00\x00"
+  if cl_groups_query(op: 16, x: leaf.take(8), edit dst: dst.as_mut_slice())!=CL_NONE-1: return false
+  if cl_groups_query(op: CL_NONE, x: leaf, edit dst: dst.as_mut_slice())!=CL_NONE-1: return false
+  if cl_g_valid(b"\xff\xff\xff\xff\x09\x00\x00\x00\x00"): return false
+  if cl_g_valid(b"\x09\x00\x00\x00\xff\xff\xff\xff\x00"): return false
+  if cl_g_valid(b"\x09\x00\x00\x00\x08\x00\x00\x00\x00"): return false
+  if cl_g_valid(b"\x0a\x00\x00\x00\x09\x00\x00\x00\x00\x00"): return false
+  if cl_g_valid(b"\x12\x00\x00\x00\x09\x00\x00\x00\x00\x11\x00\x00\x00\x12\x00\x00\x00\x00"): return false
+  if cl_g_valid(b"\x12\x00\x00\x00\x09\x00\x00\x00\x00\x13\x00\x00\x00\x12\x00\x00\x00\x00"): return false
+  return cl_g_valid(b"\x12\x00\x00\x00\x09\x00\x00\x00\x00\x12\x00\x00\x00\x12\x00\x00\x00\x00")
+
+pub fn test_cl_groups_counts() -> bool:
+  facets no_gc, fuel
+  if cl_g_count(x: b"\x09\x00\x00\x00\x09\x00\x00\x00\x1b", p: 0, n: 0): return false
+  if not cl_g_count(x: b"\x13\x00\x00\x00\x13\x00\x00\x00\x1b4294967295", p: 0, n: CL_NONE): return false
+  if cl_g_count(x: b"\x13\x00\x00\x00\x13\x00\x00\x00\x1b4294967296", p: 0, n: 0): return false
+  if cl_g_count(x: b"\x13\x00\x00\x00\x13\x00\x00\x00\x1b4294967300", p: 0, n: 4): return false
+  if cl_g_count(x: b"\x0a\x00\x00\x00\x0a\x00\x00\x00\x1b/", p: 0, n: 0): return false
+  return not cl_g_count(x: b"\x0a\x00\x00\x00\x0a\x00\x00\x00\x1b:", p: 0, n: 10)
+
+// A sibling text immediately after an empty button cannot label it.
+// The third sibling has a text inside its own child range.
+pub fn test_cl_groups_button_boundary() -> bool:
+  facets no_gc, fuel
+  let x=b"\xad\x00\x00\x00\x09\x00\x00\x00\x00\x33\x00\x00\x00\x18\x00\x00\x00\x01\x62\x75\x74\x74\x6f\x6e\x21\x00\x00\x00\x21\x00\x00\x00\x00\x2a\x00\x00\x00\x2a\x00\x00\x00\x00\x33\x00\x00\x00\x33\x00\x00\x00\x00\x5b\x00\x00\x00\x40\x00\x00\x00\x01\x74\x65\x78\x74\x49\x00\x00\x00\x49\x00\x00\x00\x00\x52\x00\x00\x00\x52\x00\x00\x00\x00\x5b\x00\x00\x00\x5b\x00\x00\x00\x00\xad\x00\x00\x00\x6a\x00\x00\x00\x01\x62\x75\x74\x74\x6f\x6e\x73\x00\x00\x00\x73\x00\x00\x00\x00\x7c\x00\x00\x00\x7c\x00\x00\x00\x00\xad\x00\x00\x00\x85\x00\x00\x00\x00\xad\x00\x00\x00\x92\x00\x00\x00\x01\x74\x65\x78\x74\x9b\x00\x00\x00\x9b\x00\x00\x00\x00\xa4\x00\x00\x00\xa4\x00\x00\x00\x00\xad\x00\x00\x00\xad\x00\x00\x00\x00"
+  if not cl_g_valid(x:): return false
+  if cl_g_worded(x:, node: cl_g_first(x:, p: 0)): return false
+  return cl_g_worded(x:, node: cl_g_at(x:, p: 0, index: 2))

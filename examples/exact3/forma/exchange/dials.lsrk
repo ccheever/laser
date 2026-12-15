@@ -6,13 +6,15 @@ fn forma_xmentions(s: Slice[u8],row,flag,count,base: u32,edit tab: Slice[u32]) -
 	for j in 0..<n+1:
 		let field=forma_xvalue(s:,row:,i: j)
 		let text=s.tail(s.read_u32_le(field)+4).take(forma_count(s:,field: field))
-		var at: u32=0
-		while at<text.len:
-			let span=forma_xnext(s: text,at:)
-			if span==0: break
-			let a=as_u32(span)
-			at=as_u32(span>>32)
-			let id=forma_xlookup(s:,key: text.tail(a).take(at-a),tab:,start: 0,count:)
+		// Look up each word when its last byte arrives. Delimiters
+		// advance the start, including runs of punctuation.
+		var a: u32=0
+		for i in 0..<text.len:
+			if not forma_xword(text[i]):
+				a=i+1
+				continue
+			if i+1<text.len and forma_xword(text[i+1]): continue
+			let id=forma_xlookup(s:,key: text.tail(a).take(i+1-a),tab:,start: 0,count:)
 			if id!=0: tab[base+id-1]=tab[base+id-1]|flag
 	return n
 

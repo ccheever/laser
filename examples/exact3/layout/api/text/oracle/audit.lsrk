@@ -58,11 +58,11 @@ pub fn test_la_text_allocator() -> bool:
 	return slots[6]==0xffffffff
 
 pub fn test_la_text_glyph_equality() -> bool:
-	var args: FixedArray[u32, 20]=fixed_new()
+	var args: FixedArray[u32, 24]=fixed_new()
 	var words: FixedArray[u32, 6]=fixed_new()
-	for i in 0..<10:
+	for i in 0..<12:
 		args[i]=i+1
-		args[i+10]=i+1
+		args[i+12]=i+1
 	let a=la_text_line_glyph(args.as_slice())
 	if not la_line_glyph_partial_eq(a:, b: a): return false
 	if true:
@@ -70,10 +70,10 @@ pub fn test_la_text_glyph_equality() -> bool:
 		if la_line_glyph_words(g: a, edit dst: small.take_mut(5)): return false
 	if not la_line_glyph_words(g: a, edit dst: words.as_mut_slice()): return false
 	if words[0]!=1 or words[1]!=5 or words[2]!=6 or words[3]!=2 or words[4]!=3 or words[5]!=4: return false
-	for i in 0..<10:
-		args[i+10]=args[i]^0x80000000
+	for i in 0..<12:
+		args[i+12]=args[i]^0x80000000
 		if la_text_line_value(op: 2, v: args.as_slice(), edit dst: words.as_mut_slice()): return false
-		args[i+10]=args[i]
+		args[i+12]=args[i]
 	return true
 
 pub fn test_la_text_identity() -> bool:
@@ -172,3 +172,205 @@ pub fn test_la_text_atomic_tail() -> bool:
 	store[a+4]=1
 	if not la_line_add_hold(edit store: store.as_mut_slice(), p: a): return false
 	return store[a+3]==0 and store[a+4]==2
+
+pub fn test_la_text_borrow() -> bool:
+	var tree: FixedArray[u32, 11]=fixed_new()
+	var store: FixedArray[u32, 27]=fixed_new()
+	var row: FixedArray[u32, 19]=fixed_new()
+	let p=la_line_offer(edit store: store.as_mut_slice(), data: row.as_slice(), count: 1)
+	var job=la_line_intern_of(p)
+	if la_text_finish(edit tree: tree.as_mut_slice(), edit store: store.as_mut_slice(), edit job:)!=0: return false
+	store[p+3]=0
+	store[p+4]=1
+	if la_interned_lines_release(edit tree: tree.as_mut_slice(), edit store: store.as_mut_slice(), id: 0)!=0: return false
+	if store[p+3]!=0xffffffff or store[p+4]!=0: return false
+	return la_line_find(tree: tree.as_slice(), id: 0)!=0
+
+pub fn test_la_text_fragmentation() -> bool:
+	var store: FixedArray[u32, 60]=fixed_new()
+	var row: FixedArray[u32, 19]=fixed_new()
+	var glyph: FixedArray[u32, 29]=fixed_new()
+	glyph[16]=1
+	let a=la_line_offer(edit store: store.as_mut_slice(), data: row.as_slice(), count: 1)
+	let b=la_line_offer(edit store: store.as_mut_slice(), data: row.as_slice(), count: 1)
+	if a!=1 or b!=27: return false
+	let x=la_line_retire(edit store: store.as_mut_slice(), p: a)
+	let y=la_line_retire(edit store: store.as_mut_slice(), p: b)
+	if store[0]!=b: return false
+	return la_line_offer(edit store: store.as_mut_slice(), data: glyph.as_slice(), count: 1)==1 and store[0]==37
+
+pub fn test_la_text_split() -> bool:
+	var store: FixedArray[u32, 79]=fixed_new()
+	var row: FixedArray[u32, 19]=fixed_new()
+	var glyph: FixedArray[u32, 29]=fixed_new()
+	glyph[16]=1
+	let a=la_line_offer(edit store: store.as_mut_slice(), data: row.as_slice(), count: 1)
+	let b=la_line_offer(edit store: store.as_mut_slice(), data: row.as_slice(), count: 1)
+	let c=la_line_offer(edit store: store.as_mut_slice(), data: row.as_slice(), count: 1)
+	let x=la_line_retire(edit store: store.as_mut_slice(), p: a)
+	let y=la_line_retire(edit store: store.as_mut_slice(), p: b)
+	if la_line_offer(edit store: store.as_mut_slice(), data: glyph.as_slice(), count: 1)!=1: return false
+	if store[1]!=36 or store[37]!=16 or store[38]!=0: return false
+	return c==53 and store[c+1]==LA_LINE_OFFER and store[0]==79
+
+pub fn test_la_text_wide() -> bool:
+	var args: FixedArray[u32, 19]=fixed_new()
+	var bounds: FixedArray[u64, 8]=fixed_new()
+	var copy: FixedArray[u64, 4]=fixed_new()
+	bounds[1]=0x100000000
+	bounds[3]=0x100000000
+	bounds[5]=0xffffffff
+	args[7]=1
+	args[12]=1
+	args[14]=1
+	args[15]=0x3f800000
+	if la_text_wide_request(op: 0, bounds: bounds.as_slice(), edit ranges: copy.as_mut_slice(), v: args.as_slice(), text: b"hello")!=1: return false
+	if la_text_wide_request(op: 1, bounds: bounds.as_slice(), edit ranges: copy.as_mut_slice(), v: args.as_slice(), text: b"hello")!=1: return false
+	if copy[1]!=0x100000000 or copy[3]!=copy[1]: return false
+	if la_text_wide_request(op: 2, bounds: bounds.as_slice(), edit ranges: copy.as_mut_slice(), v: args.as_slice(), text: b"hello")!=1: return false
+	bounds[0]=0x100000000
+	if la_text_wide_request(op: 2, bounds: bounds.as_slice(), edit ranges: copy.as_mut_slice(), v: args.as_slice(), text: b"hello")!=0: return false
+	var row: FixedArray[u32, 38]=fixed_new()
+	row[9]=0x80000000
+	row[20]=1
+	if not la_line_valid(data: row.as_slice(), count: 1): return false
+	if true:
+		let partial=row.as_slice()
+		if la_line_valid(data: partial.take(37), count: 1): return false
+	if la_line_end(data: row.as_slice(), at: 0)!=38: return false
+	if la_line_native_index(data: row.as_slice(), record_at: 0, word: 1)!=0x100000000: return false
+	let h=la_lines_hash_of(data: row.as_slice(), start: 0, count: 1)
+	if la_lines_hash_finish(h)!=17971469089672701183: return false
+	var store: FixedArray[u32, 91]=fixed_new()
+	let a=la_line_offer(edit store: store.as_mut_slice(), data: row.as_slice(), count: 1)
+	row[20]=2
+	let b=la_line_offer(edit store: store.as_mut_slice(), data: row.as_slice(), count: 1)
+	var job=la_line_intern_of(a)
+	job.other=b+LA_LINE_META
+	var left: u32=2
+	if la_line_compare(edit job:, store: store.as_slice(), p: b, edit left:)!=1: return false
+	store[b+LA_LINE_META+20]=1
+	store[b+LA_LINE_META+30]=1
+	return la_line_compare(edit job:, store: store.as_slice(), p: b, edit left:)==2 and job.at==b
+
+pub fn test_la_text_order_and_bounds() -> bool:
+	if la_text_order(a: 0xffffffffffffffff, b: 0xffffffffffffffff)!=0: return false
+	var args: FixedArray[u32, 12]=fixed_new()
+	let a=LaShapeParagraph(id: 1, text: LaSpan(start: 0, count: 2), hash: la_text_digest(b"aa").hash)
+	let b=LaShapeParagraph(id: 2, text: LaSpan(start: 2, count: 1), hash: la_text_digest(b"b").hash)
+	let x=la_text_input(v: args.as_slice(), p: a)
+	let y=la_text_input(v: args.as_slice(), p: b)
+	if la_shape_input_ord_cmp(a: x, b: y, store: b"aab")!=1: return false
+	args[0]=1
+	args[1]=1
+	args[3]=2
+	let req=la_shape_input_request(la_text_input(v: args.as_slice(), p: a))
+	var words: FixedArray[u32, 5]=fixed_new()
+	var flags: FixedArray[u8, 2]=fixed_new()
+	let run=la_deterministic_shaper_shaper_shape(shaper: la_deterministic_shaper_default(), req:, store: b"\xc3\xa9", edit words: words.as_mut_slice(), edit flags: flags.as_mut_slice())
+	return not run.ok
+
+pub fn test_la_text_hasher() -> bool:
+	var args: FixedArray[u32, 12]=fixed_new()
+	var dst: FixedArray[u32, 19]=fixed_new()
+	for i in 0..<12: args[i]=i+1
+	if true:
+		let short=dst.as_mut_slice()
+		if la_text_line_value(op: 6, v: args.as_slice(), edit dst: short.take_mut(18)): return false
+		if la_line_glyph_stream(g: la_text_line_glyph(args.as_slice()), first: 11, last: 12, edit dst: short.take_mut(12)): return false
+	if not la_text_line_value(op: 6, v: args.as_slice(), edit dst: dst.as_mut_slice()): return false
+	if dst[0]!=6 or dst[7]!=7 or dst[8]!=11 or dst[9]!=8 or dst[10]!=12: return false
+	if dst[11]!=9 or dst[12]!=10: return false
+	return dst[13]==0 and dst[14]==1 and dst[15]==2 and dst[16]==2 and dst[17]==3 and dst[18]==3
+
+// A narrow gap in a contiguous prefix forces the allocator to visit
+// three occupied intervals before reserving at the tail.
+pub fn test_la_text_heap() -> bool:
+	var slots: FixedArray[u32, 15]=fixed_new()
+	let a=la_shape_paragraph_with_capacity(edit slots: slots.as_mut_slice(), limit: 6, capacity: 1)
+	if not a.ok or slots[13]!=1 or slots[14]!=2: return false
+	let b=la_shape_paragraph_with_capacity(edit slots: slots.as_mut_slice(), limit: 6, capacity: 1)
+	let c=la_shape_paragraph_with_capacity(edit slots: slots.as_mut_slice(), limit: 6, capacity: 1)
+	let d=la_shape_paragraph_with_capacity(edit slots: slots.as_mut_slice(), limit: 6, capacity: 1)
+	if not b.ok or not c.ok or not d.ok or slots[14]!=5: return false
+	if not la_shape_paragraph_release(edit slots: slots.as_mut_slice(), p: b.value): return false
+	if slots[14]!=0: return false
+	let e=la_shape_paragraph_with_capacity(edit slots: slots.as_mut_slice(), limit: 6, capacity: 2)
+	if not e.ok or e.value.id!=3 or e.value.text.start!=4 or slots[14]!=0: return false
+	let f=la_shape_paragraph_with_capacity(edit slots: slots.as_mut_slice(), limit: 6, capacity: 1)
+	return f.ok and f.value.id==12 and f.value.text.start==1
+
+pub fn test_la_text_cache_abi() -> bool:
+	var state: FixedArray[u64, 2]=fixed_new()
+	if la_text_cache(op: 0, edit state: state.as_mut_slice(), actual: 0, wanted: 0): return false
+	if la_text_cache(op: 2, edit state: state.as_mut_slice(), actual: 1, wanted: 1): return false
+	if not la_text_cache(op: 1, edit state: state.as_mut_slice(), actual: 1, wanted: 0): return false
+	if not la_text_cache(op: 0, edit state: state.as_mut_slice(), actual: 0, wanted: 0): return false
+	if la_text_cache(op: 2, edit state: state.as_mut_slice(), actual: 0x100000001, wanted: 1): return false
+	if state[1]!=0x100000001: return false
+	if not la_text_cache(op: 2, edit state: state.as_mut_slice(), actual: 2, wanted: 2): return false
+	if not la_text_cache(op: 3, edit state: state.as_mut_slice(), actual: 0, wanted: 0): return false
+	return not la_text_cache(op: 3, edit state: state.as_mut_slice(), actual: 0, wanted: 0)
+
+pub fn test_la_text_offer_limits() -> bool:
+	var store: FixedArray[u32, 53]=fixed_new()
+	var row: FixedArray[u32, 19]=fixed_new()
+	row[16]=1
+	if la_line_valid(data: row.as_slice(), count: 2): return false
+	row[16]=0
+	let a=la_line_offer(edit store: store.as_mut_slice(), data: row.as_slice(), count: 1)
+	let b=la_line_offer(edit store: store.as_mut_slice(), data: row.as_slice(), count: 1)
+	var job=la_line_intern_of(a)
+	if not la_line_intern_began_in(edit job:, arena: 55): return false
+	if la_line_intern_drop(edit job:, edit store: store.as_mut_slice(), arena: 54)!=0: return false
+	if job.block!=a or store[a+1]!=LA_LINE_OFFER: return false
+	if la_line_intern_drop(edit job:, edit store: store.as_mut_slice(), arena: 55)!=0: return false
+	if store[a+1]!=0 or job.block!=0: return false
+	let c=la_line_offer(edit store: store.as_mut_slice(), data: row.as_slice(), count: 1)
+	return c==1 and b==27 and store[b+1]==LA_LINE_OFFER
+
+pub fn test_la_text_retired() -> bool:
+	var store: FixedArray[u32, 179]=fixed_new()
+	var data: FixedArray[u32, 171]=fixed_new()
+	let p=la_line_offer(edit store: store.as_mut_slice(), data: data.as_slice(), count: 9)
+	if p!=1 or la_line_retire(edit store: store.as_mut_slice(), p:)!=p: return false
+	for i in 0..<9:
+		if la_line_retire_step(edit store: store.as_mut_slice(), p:): return false
+	if store[p+1]!=LA_LINE_RETIRED or not la_line_retire_step(edit store: store.as_mut_slice(), p:): return false
+	return store[0]==1 and store[p+1]==0 and not la_line_retire_step(edit store: store.as_mut_slice(), p:)
+
+pub fn test_la_text_readers() -> bool:
+	var tree: FixedArray[u32, 11]=fixed_new()
+	var store: FixedArray[u32, 27]=fixed_new()
+	var row: FixedArray[u32, 19]=fixed_new()
+	let p=la_line_offer(edit store: store.as_mut_slice(), data: row.as_slice(), count: 1)
+	var job=la_line_intern_of(p)
+	if la_text_finish(edit tree: tree.as_mut_slice(), edit store: store.as_mut_slice(), edit job:)!=0: return false
+	for i in 0..<3:
+		if la_interned_lines_read(tree: tree.as_slice(), edit store: store.as_mut_slice(), id: 0)!=p: return false
+	if not la_interned_lines_end_read(edit store: store.as_mut_slice(), p:): return false
+	if store[p+1]!=LA_LINE_LIVE or store[p+5]!=2: return false
+	if la_interned_lines_release(edit tree: tree.as_mut_slice(), edit store: store.as_mut_slice(), id: 0)!=0: return false
+	if la_interned_lines_records(tree: tree.as_slice(), store: store.as_slice(), id: 0).present: return false
+	if not la_interned_lines_end_read(edit store: store.as_mut_slice(), p:): return false
+	if store[p+1]!=LA_LINE_READING or store[p+5]!=1: return false
+	return la_interned_lines_end_read(edit store: store.as_mut_slice(), p:) and store[p+1]==0
+
+pub fn test_la_text_line_overflow() -> bool:
+	var row: FixedArray[u32, 19]=fixed_new()
+	var state=la_lines_hash_default()
+	state.lines=0xffffffff
+	var left: u32=2
+	if la_lines_hash_add_part(edit state:, data: row.as_slice(), at: 0, edit left:): return false
+	return left==2 and state.lines==0xffffffff
+
+// A formerly equivalent exact-fit change now discards the dense prefix
+// hint. Filling the last reserved byte must leave that hint intact.
+pub fn test_la_text_exact_fit_cache() -> bool:
+	var slots: FixedArray[u32, 6]=fixed_new()
+	var bytes: FixedArray[u8, 1]=fixed_new()
+	let a=la_shape_paragraph_with_capacity(edit slots: slots.as_mut_slice(), limit: 1, capacity: 1)
+	if not a.ok or slots[5]!=2: return false
+	var p=a.value
+	if not la_shape_paragraph_push(edit slots: slots.as_mut_slice(), edit store: bytes.as_mut_slice(), edit p:, ch: 65): return false
+	return slots[5]==2 and bytes[0]==65 and p.text.count==1

@@ -1,0 +1,95 @@
+// The prefix is already in the destination vocabulary. Only the
+// following segments need the digit guard.
+@export_abi
+pub fn forma_import_name(s: Slice[u8],ends: Slice[u32],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var p: u32=0
+	var start: u32=0
+	for i in 0..<ends.len:
+		let end=ends[i]
+		if end==start: continue
+		if p!=0: p=forma_add(edit dst:,pos: p,s: b".")
+		if i!=0 and forma_vdigit(s[start]): p=forma_add(edit dst:,pos: p,s: b"s")
+		p=forma_add(edit dst:,pos: p,s: s.tail(start).take(end-start))
+		start=end
+	return p
+
+@export_abi
+pub fn forma_import_squash(s: Slice[u8],literal: bool,edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if base_validate(s)!=as_u64(s.len): return FORMA_SHORT-1
+	var i=forma_skip(s:,start: 0,stop: s.len)
+	let end=forma_trim(s:,start: i,end: s.len)
+	var p: u32=0
+	var quote: u32=0
+	var space=false
+	var escaped=false
+	while i<end:
+		let step=forma_next(s:,at: i)
+		let c=as_u32(step)
+		let start=i
+		i=as_u32(step>>32)
+		if escaped: escaped=false
+		else if quote!=0:
+			if c==92: escaped=true
+			else if c==quote: quote=0
+		else if forma_white(c):
+			space=true
+			continue
+		else:
+			if space: p=forma_add(edit dst:,pos: p,s: b" ")
+			space=false
+			if not literal and (c==34 or c==39): quote=c
+		p=forma_add(edit dst:,pos: p,s: s.tail(start).take(i-start))
+	return p
+
+@export_abi
+pub fn forma_import_counted(source,mapped,reported: u64,edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if mapped+reported==source: return 0
+	let size=forma_diag_open(edit dst:,pos: 0,line: 1,col: 1,id: b"forma-import-count")
+	var p=forma_write(edit dst:,pos: size,v: 0)
+	p=forma_add(edit dst:,pos: p,s: b"the source has ")
+	p=forma_check_count(edit dst:,pos: p,n: source)
+	p=forma_add(edit dst:,pos: p,s: b" values but ")
+	p=forma_check_count(edit dst:,pos: p,n: mapped)
+	p=forma_add(edit dst:,pos: p,s: b" were mapped and ")
+	p=forma_check_count(edit dst:,pos: p,n: reported)
+	p=forma_add(edit dst:,pos: p,s: b" reported: an importer drops nothing")
+	return forma_diag_close(edit dst:,size:,pos: p)
+
+// Modes: one source value, one Deep reason, one JSON member name,
+// one emitted operation value. The latter uses the Op discriminant.
+@export_abi
+pub fn forma_import_bound(mode,tag,line: u32,name,value: Slice[u8],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if mode==2: return forma_bound_size(edit dst:,pos: 0,line: 1,col: 1,what: b"a name",n: name.len)
+	if mode==3 and tag>3: return 0
+	var high: u32=0
+	var size: u32=0
+	var long=false
+	if mode==1:
+		if forma_equal(a: value,b: b"a custom property's value past 4 KiB"): long=true
+		else if not forma_equal(a: value,b: b"a custom property's value nested past 32 functions"): return 0
+	else if value.len>FORMA_VALUE_BYTES: long=true
+	else:
+		high=forma_vdepth(s: value)
+		if high<=FORMA_VALUE_DEPTH: return 0
+	if long: size=forma_diag_open(edit dst:,pos: 0,line:,col: 1,id: b"forma-value-size")
+	else: size=forma_diag_open(edit dst:,pos: 0,line:,col: 1,id: b"forma-value-depth")
+	let end=forma_xlimit(s: name,start: 0,end: name.len,n: 80)
+	var p=forma_write(edit dst:,pos: size,v: 0)
+	p=forma_add(edit dst:,pos: p,s: b"`")
+	p=forma_add(edit dst:,pos: p,s: name.take(end))
+	p=forma_add(edit dst:,pos: p,s: b"`: ")
+	if long:
+		p=forma_add(edit dst:,pos: p,s: b"a value is at most 4096 bytes")
+		if mode!=1:
+			p=forma_add(edit dst:,pos: p,s: b"; this one is ")
+			p=forma_check_count(edit dst:,pos: p,n: as_u64(value.len))
+	else:
+		p=forma_add(edit dst:,pos: p,s: FORMA_DEEP)
+		if mode!=1:
+			p=forma_add(edit dst:,pos: p,s: b"; this one nests ")
+			p=forma_check_count(edit dst:,pos: p,n: as_u64(high))
+	return forma_diag_close(edit dst:,size:,pos: p)

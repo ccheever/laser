@@ -1,0 +1,39 @@
+// validate_path uses Unix components. An initial ./ is a CurDir,
+// while a dot component after a normal component is ignored. The
+// standalone dot is the explicit wildcard accepted by unit.
+fn lo_units_path_end(path: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if path.len==0 or path[0]==47: return 0
+	if path[0]==46 and path.len>=2 and path[1]==47: return 0
+	var start: u32=0
+	var end: u32=0
+	for i in 0..<path.len:
+		if path[i]==47:
+			if i-start==2 and path.eq_at(start,b".."): return 0
+			start=i+1
+		else:
+			end=i+1
+	if path.len-start==2 and path.eq_at(start,b".."): return 0
+	return end
+
+fn lo_units_definition_blank(key: u64, text: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let start=as_u32(key>>32)
+	return as_u32(lo_units_trim(command: text, start:, stop: start+as_u32(key)))==0
+
+fn lo_units_definition_line(key: u64, text: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if lo_units_definition_blank(key:, text:): return false
+	let start=as_u32(key>>32)
+	for i in 0..<as_u32(key):
+		let c=text[start+i]
+		if c==10 or c==13: return false
+	return true
+
+fn lo_units_definition_readings(flags, measured: u64, readings: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if (flags&4)!=0 or readings.len==0: return true
+	var largest: u64=0
+	for i in 0..<readings.len:
+		if readings[i]>largest: largest=readings[i]
+	return (flags&1024)!=0 and measured==largest

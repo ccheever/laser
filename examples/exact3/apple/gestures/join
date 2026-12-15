@@ -3,3 +3,5 @@ bridge.lsrk
 queues.lsrk
 snapshot.lsrk
 reorder.lsrk
+payload.lsrk
+store.lsrk

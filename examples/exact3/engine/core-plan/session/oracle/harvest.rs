@@ -157,13 +157,28 @@ include!("mount.rs");
 include!("boot_order.rs");
 include!("parent.rs");
 include!("marked.rs");
+include!("forward_cases.rs");
+include!("changes.rs");
+include!("urls.rs");
+include!("answers.rs");
+include!("effects.rs");
+include!("agenda.rs");
+include!("region_work.rs");
+include!("values.rs");
 fn main() {
     if cfg!(cp_appkit) { return delivered_args(); }
     scalar_turns();
     write_sites();
     committed_effects();
     direct_turns();
+    pending_prefix_turn();
+    pending_values_turn();
     marked_turns();
+    forward_cases();
+    changed_slots();
+    window_commands();
+    reply_order::cases();
+    effect_cases::cases();
     named_root_turns();
     timer_views();
     inherited_timers();
@@ -188,11 +203,17 @@ fn main() {
     journal_turns(&stateful);
     callback_drains(&stateful);
     command_batches();
+    command_payloads();
+    modal_batches();
     geometry_turns();
+    if std::env::var_os("CP_TRACE_NUMBERS").is_some() { eprintln!("resource_views start"); }
     resource_views();
+    if std::env::var_os("CP_TRACE_NUMBERS").is_some() { eprintln!("resource_views end"); }
     resource_refresh_views();
     structural_cases();
+    if std::env::var_os("CP_TRACE_NUMBERS").is_some() { eprintln!("resource_page_views start"); }
     resource_page_views();
+    if std::env::var_os("CP_TRACE_NUMBERS").is_some() { eprintln!("resource_page_views end"); }
     component_cases();
     component_failures();
     visible_reads();
@@ -217,6 +238,9 @@ fn main() {
     boot_partitions();
     parent_cases();
     scalar_intents();
+    agenda_cases(&stateful);
+    region_work::cases();
+    value_actions();
     modal_bounds("bounds_empty", &empty);
     for (name, plan) in [("empty", &empty), ("stateful", &stateful)] {
         let mut s = launch(name, plan, exact_core_plan::MAX_CLOCK - 1., true).unwrap();

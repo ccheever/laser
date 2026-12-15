@@ -56,20 +56,23 @@ def source():
     return normalize(joined),normalize(tests)
 def wasm(s):
     (work/'replay.lsrk').write_text(s)
-    msg=run(laser,'build','replay.lsrk','--target=wasm32','--lean','--release','-o','replay.wasm')
+    msg=run(laser,'build','replay.lsrk','--target=wasm32','--lean','--dev' if sample else '--release','-o','replay.wasm')
     count=int(run('node',root/'oracle/wasm.js').strip())
     assert count==s.count('pub fn test_') and count>0
     return dict(tests=count,lean=re.search(r'LEAN (\d+/\d+)',msg)[1])
 def build(s,tests):
     (work/'port.lsrk').write_text(s)
-    msg=run(laser,'build','port.lsrk','--release','--lean','--emit-abi','.', '--static-lib','libport.a')
+    # The owner driver emits no Lean totals. Count sites on exactly the
+    # same portable source and record the native owner build separately.
+    msg=run(laser,'build','port.lsrk','--release','--lean','--static-lib','libportable.a')
+    report['owner_build']=run(laser,'build','port.lsrk','--owner','TicketHistory','--release','--lean','--emit-abi','.', '--static-lib','libport.a')
     report['lean']=re.search(r'\d+/\d+ CheckIr sites approved by Lean, \d+ residual',msg)[0]
     report['wasm']=wasm(s+tests)
     result=json.loads(run(laser,'test','replay.lsrk','--json','--pilot-fuel','200000000'))
     assert result['ok'] and result['passed']==report['wasm']['tests'] and not result['fuel_exhausted']
     report['laser_test']=result
     for line in (root/'oracle/faults').read_text().splitlines():
-        orig,mut=line.split(' => ')
+        orig,mut=line.replace(r'\n','\n').split(' => ')
         assert s.count(orig)==1,orig
         (work/'fault.lsrk').write_text(s.replace(orig,mut)+tests)
         run(laser,'build','fault.lsrk','--target=wasm32','--lean','--release','-o','fault.wasm')
@@ -177,8 +180,11 @@ def save():
     report['lines']={str(f.relative_to(root)):len(f.read_bytes().splitlines()) for f in sorted(root.rglob('*')) if f.suffix in {'.rs','.py','.js','.sh','.lsrk'}}
     (root/'evidence.json').write_text(json.dumps(report,indent=2)+'\n')
 artifacts('exact-apple-development',('--features','app-calls'))
+compile_rs(root/'oracle/history.rs','history','')
+report['history_comparisons']=int(run('./history'))
+assert report['history_comparisons']>0
 probe('sha2')
-controls('dev_bind dev_stream dev_wide dev_bind_error dev_slot dev_rebuild dev_order dev_flags dev_plan_status dev_candidate dev_missing dev_role dev_disposition dev_submit dev_design dev_binding dev_sequence dev_held dev_settle dev_seed dev_batch'.split(),'sha2')
+controls('dev_bind dev_window dev_write dev_stream dev_wide dev_bind_error dev_slot dev_rebuild dev_order dev_flags dev_plan_status dev_candidate dev_missing dev_role dev_disposition dev_submit dev_design dev_binding dev_sequence dev_held dev_settle dev_seed dev_batch'.split(),'sha2')
 integration.install(work)
 src=work/'mixed'
 if src.exists(): shutil.rmtree(src)
@@ -190,8 +196,9 @@ original=(src/'selections.rs').read_text()
 with (src/'lib.rs').open('a') as f: print('\ninclude!(env!("BINDINGS"));',file=f)
 deps='exact_apple_session exact_apple_images exact_engine_api exact_loader exact_schema exact_session_host exact_style exact_plan exact_core_engine exact_scene serde_json sha2'
 compile_rs(src/'lib.rs','mixed_test',deps,'--test')
-report['integrated']=observe(work,report,'listener','dev_bind dev_candidate dev_missing dev_disposition dev_design dev_submit dev_plan_status',lambda:tests('./mixed_test'))
+report['integrated']=observe(work,report,'listener','history_cancellations history_search history_retire history_retired dev_bind dev_candidate dev_missing dev_disposition dev_design dev_submit dev_plan_status',lambda:tests('./mixed_test'))
 omit(report,run,'dev_submit','./mixed_test','--exact','reply_tests::plan_flags_derive_runtime_bits_without_info_plist')
+omit(report,run,'history_cancellations','./mixed_test','--exact','reply_tests::legacy_owner_can_retry_with_the_outstanding_record')
 omit(report,run,'dev_candidate','./mixed_test','--exact','reply_tests::legacy_owner_can_retry_with_the_outstanding_record')
 assert any('checked_metadata' in case for case in report['integrated'])
 assert sorted(report['integrated'])==sorted(report['stock'])

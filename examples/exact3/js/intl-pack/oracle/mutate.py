@@ -5,6 +5,7 @@ target = sys.argv[1]
 modules = Path("oracle/modules").read_text().split()
 vectors = Path("oracle/vectors.txt").read_text()
 vectors += "\n" + Path("oracle/boundaries.lsrk").read_text()
+if target == "pack": vectors += "\n" + Path("oracle/ordering.lsrk").read_text()
 def full_replay():
     # Full pinned provider data. Compare all bytes including the empty filters.
     import hashlib
@@ -46,6 +47,19 @@ parts = {}
 for i,m in enumerate(matches):
     assert m[1] not in parts
     parts[m[1]] = joined[m.start():matches[i+1].start() if i+1<len(matches) else None]
+if target == "tags":
+    # Retain the plain parser and all public vectors. Also inspect its cursor
+    # invariant on the last invalid part. Incrementing beyond the final byte
+    # would overflow on a full u32-length input, invisible on a short tag.
+    parser = parts["jp_parse"].replace("fn jp_parse(", "fn jp_checked_parse(")
+    parser = re.sub(r"^(\t+)begin=end\+1$", r"\1if end>=tag.len or tag[end]!=45: return 5\n\1begin=end+1", parser, flags=re.M)
+    parts["jp_checked_parse"] = parser
+    parts["test_jp_accept_final_part"] = r"""
+fn test_jp_accept_final_part() -> bool:
+	facets no_gc, fuel
+	var loc=IntlTag(lang: 0, script: 0, region: 0, variant: 0, sd: 0)
+	return jp_checked_parse(tag: b"en-b-ab-\xc4\xb0", edit loc:)==0
+"""
 tests = [name for name in parts if name.startswith('test_') and name[5:].startswith(prefixes[target])]
 assert tests
 used = set()

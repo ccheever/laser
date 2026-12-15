@@ -1,0 +1,129 @@
+const CP_LISTS_VIEW:u32=4294967295
+const CP_LISTS_EXTENT:Slice[u8]=b"list.extent-range. Reduce the number or height of list rows so their total fits the signed 1/64-point layout range."
+
+fn cp_lists_equal(s,t:Slice[u8]) -> bool:
+	return s.len==t.len and s.eq_at(0,t)
+
+@export_abi
+pub fn cp_lists_lookup(s:Slice[u8]) -> u32:
+	if cp_lists_equal(s:,t:b"node.List"): return 1
+	if cp_lists_equal(s:,t:b"prop.virtualized"): return 2
+	if cp_lists_equal(s:,t:b"prop.initialItemCount"): return 3
+	if cp_lists_equal(s:,t:b"prop.reachMargin"): return 4
+	if cp_lists_equal(s:,t:b"handlers.event.reachstart"): return 5
+	if cp_lists_equal(s:,t:b"handlers.event.reachend"): return 6
+	if cp_lists_equal(s:,t:b"handlers.event.reorderdrop"): return 7
+	if cp_lists_equal(s:,t:b"command.scrollIntoView"): return 8
+	return 0
+
+@export_abi
+pub fn cp_lists_repair_for(s:Slice[u8]) -> u32:
+	if cp_lists_equal(s:,t:b"list.window-unlinked"): return 1
+	if cp_lists_equal(s:,t:b"list.window-content"): return 2
+	if cp_lists_equal(s:,t:b"list.row-root"): return 3
+	if cp_lists_equal(s:,t:b"list.nested-window"): return 4
+	if cp_lists_equal(s:,t:b"list.intrinsic-row-height"): return 5
+	if cp_lists_equal(s:,t:b"list.grouped-cells"): return 6
+	if cp_lists_equal(s:,t:b"list.scroll-overflow"): return 7
+	if cp_lists_equal(s:,t:b"list.eager-cross-size"): return 8
+	if cp_lists_equal(s:,t:b"list.content-alignment"): return 9
+	if cp_lists_equal(s:,t:b"list.collapsing-margin"): return 10
+	if cp_lists_equal(s:,t:b"list.window-flex-percentage-height"): return 11
+	if cp_lists_equal(s:,t:b"list.row-percentage-height"): return 12
+	if cp_lists_equal(s:,t:b"list.row-percentage-inset"): return 13
+	if cp_lists_equal(s:,t:b"list.row-image"): return 14
+	if cp_lists_equal(s:,t:b"list.row-margin"): return 15
+	if cp_lists_equal(s:,t:b"list.row-flex-basis"): return 16
+	if cp_lists_equal(s:,t:b"list.row-position"): return 17
+	if cp_lists_equal(s:,t:b"list.root-inset"): return 18
+	if cp_lists_equal(s:,t:b"list.root-direction"): return 19
+	if cp_lists_equal(s:,t:b"list.percentage-box"): return 20
+	if cp_lists_equal(s:,t:b"list.window-axis"): return 21
+	if cp_lists_equal(s:,t:b"list.window-insets"): return 22
+	if cp_lists_equal(s:,t:b"list.window-policy"): return 23
+	if cp_lists_equal(s:,t:b"list.edge-without-window"): return 24
+	if cp_lists_equal(s:,t:b"list.estimate"): return 25
+	if cp_lists_equal(s:,t:b"list.estimate-precision"): return 26
+	if cp_lists_equal(s:,t:b"list.initial-count"): return 27
+	if cp_lists_equal(s:,t:b"list.reach-margin"): return 28
+	if cp_lists_equal(s:,t:b"list.follow-end"): return 29
+	if cp_lists_equal(s:,t:b"value.prop.virtualized"): return 30
+	if cp_lists_equal(s:,t:b"value.prop.initialItemCount"): return 31
+	if cp_lists_equal(s:,t:b"value.prop.reachMargin"): return 32
+	return 0
+
+fn cp_lists_append(edit dst:Slice[u8],start:u32,s:Slice[u8]) -> u32:
+	if start>dst.len or s.len>dst.len-start: return CP_LISTS_VIEW
+	for i in 0..<s.len: dst[start+i]=s[i]
+	return start+s.len
+
+@export_abi
+pub fn cp_lists_repair(mask:u64,selected:u32,edit dst:Slice[u8]) -> u32:
+	var n:u32=0
+	if (mask&1)!=0 and (selected&1114112)==1114112:
+		n=cp_lists_append(edit dst:,start:n,s:b". Use an eager list when a row renders the enclosing component\xe2\x80\x99s children")
+	if (mask&2)!=0:
+		n=cp_lists_append(edit dst:,start:n,s:b". Regenerate the product links with the virtual-window entry")
+	if (mask&4)!=0:
+		n=cp_lists_append(edit dst:,start:n,s:b". Give the virtualized list one keyed loop as its only content")
+	if (mask&8)!=0:
+		n=cp_lists_append(edit dst:,start:n,s:b". Give each windowed row one flow root and put its conditional content inside it")
+	if (mask&16)!=0:
+		n=cp_lists_append(edit dst:,start:n,s:b". Use an eager list inside a windowed row")
+	if (mask&32)!=0:
+		n=cp_lists_append(edit dst:,start:n,s:b". Give the measured text or its enclosing row a definite row height")
+	if (mask&64)!=0:
+		n=cp_lists_append(edit dst:,start:n,s:b". Use an ungrouped list or select the grouped-cell host")
+	if (mask&128)!=0:
+		n=cp_lists_append(edit dst:,start:n,s:b". Use auto, scroll or hidden vertical overflow on the eager list so the layout supplies its scroll extent")
+	if (mask&256)!=0:
+		n=cp_lists_append(edit dst:,start:n,s:b". Give the list a positive fixed width, or give its keyed block row a positive minimum width without horizontal margins, translation or scaling")
+	if (mask&512)!=0:
+		n=cp_lists_append(edit dst:,start:n,s:b". Start the list content at its block start instead of aligning overflowing rows to the center or end")
+	if (mask&1024)!=0:
+		n=cp_lists_append(edit dst:,start:n,s:b". Put the vertical spacing inside the row or use a flex parent to contain the list margin")
+	if (mask&2048)!=0:
+		n=cp_lists_append(edit dst:,start:n,s:b". Give the flex row a fixed height or its descendants fixed height bounds")
+	if (mask&4096)!=0:
+		n=cp_lists_append(edit dst:,start:n,s:b". Use fixed height bounds or height 100% through definite boxes in a horizontal flex strip. For a block view, choose a fixed parent height and a percentage that resolves exactly on the 1/64-point grid in every branch. Keep the parent in block flow without vertical padding, borders or height limits")
+	if (mask&8192)!=0:
+		n=cp_lists_append(edit dst:,start:n,s:b". Give vertical padding and margins inside the row fixed point lengths")
+	if (mask&16384)!=0:
+		n=cp_lists_append(edit dst:,start:n,s:b". Use a row with supported content until image layout and publication are available")
+	if (mask&32768)!=0:
+		n=cp_lists_append(edit dst:,start:n,s:b". Give the outer row nonnegative fixed vertical margins")
+	if (mask&65536)!=0:
+		n=cp_lists_append(edit dst:,start:n,s:b". Give the outer row a fixed height and leave its flex basis automatic")
+	if (mask&131072)!=0:
+		n=cp_lists_append(edit dst:,start:n,s:b". Keep the outer row in normal flow and position content inside it")
+	if (mask&262144)!=0:
+		n=cp_lists_append(edit dst:,start:n,s:b". Place the list inside a positioned container and move that container")
+	if (mask&524288)!=0:
+		n=cp_lists_append(edit dst:,start:n,s:b". Put the right-to-left list inside a full-width container")
+	if (mask&1048576)!=0:
+		n=cp_lists_append(edit dst:,start:n,s:b". Give the list fixed lengths for percentage flex basis, horizontal flex padding and rounded corners")
+	if (mask&2097152)!=0:
+		n=cp_lists_append(edit dst:,start:n,s:b". Use a vertical block list")
+	if (mask&4194304)!=0:
+		n=cp_lists_append(edit dst:,start:n,s:b". Put padding and spacing inside each row")
+	if (mask&8388608)!=0:
+		n=cp_lists_append(edit dst:,start:n,s:b". Use `scroll-start=\"start\"` and omit `scroll-restoration`, `keep-mounted` and `estimated-item-width`. `scrollFollowEnd` controls later updates separately.")
+	if (mask&16777216)!=0:
+		n=cp_lists_append(edit dst:,start:n,s:b". Attach reachend to a virtualized list")
+	if (mask&33554432)!=0:
+		n=cp_lists_append(edit dst:,start:n,s:b". Give the row estimate a positive literal height")
+	if (mask&67108864)!=0:
+		n=cp_lists_append(edit dst:,start:n,s:b". Give the estimate in 1/64-point steps within the signed layout range")
+	if (mask&134217728)!=0:
+		n=cp_lists_append(edit dst:,start:n,s:b". Use a literal initial row count from 1 through 64")
+	if (mask&268435456)!=0:
+		n=cp_lists_append(edit dst:,start:n,s:b". Use one or two nonnegative px or percent lengths")
+	if (mask&536870912)!=0:
+		n=cp_lists_append(edit dst:,start:n,s:b". Set scrollFollowEnd to a literal boolean on a virtualized list")
+	if (mask&1073741824)!=0:
+		n=cp_lists_append(edit dst:,start:n,s:b". Set virtualized to a literal boolean on a list")
+	if (mask&2147483648)!=0:
+		n=cp_lists_append(edit dst:,start:n,s:b". Set initialItemCount on a virtualized list")
+	if (mask&4294967296)!=0:
+		n=cp_lists_append(edit dst:,start:n,s:b". Set reachMargin on a virtualized list")
+	return n

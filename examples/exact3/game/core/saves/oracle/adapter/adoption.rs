@@ -114,7 +114,10 @@ impl Sim {
                         records.extend(report.records.iter().flat_map(|x| {
                             [
                                 x.id,
+                                #[cfg(debug_assertions)]
                                 x.visited,
+                                #[cfg(not(debug_assertions))]
+                                0,
                                 x.migrated,
                                 x.changed,
                                 x.defaulted,

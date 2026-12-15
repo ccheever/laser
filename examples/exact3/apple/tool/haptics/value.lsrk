@@ -1,0 +1,50 @@
+// Typed input from an existing Value. Two u32 cells give the token tag
+// and exclusive end in a separate UTF-8 window. Only objects have children.
+// Strings and keys consume bytes. No JSON punctuation is needed here.
+pub fn at_haptics_for_value(cells: Slice[u32], text, log: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if cells.len==0 or (cells.len&1)!=0: return 0
+	var t: Arena[AtHapticToken]=arena_new(0)
+	var stack: Arena[u32]=arena_new(0)
+	if not t.push(AtHapticToken(tag: 0, next: 1, start: 0, size: 0, bits: 0, value: 0.0)): return 0
+	var p: u32=0
+	var key=false
+	for i in 0..<cells.len/2:
+		if i!=0 and stack.len==0: return 0
+		let tag=cells[2*i]
+		let end=cells[2*i+1]
+		if end<p or end>text.len: return 0
+		let size=end-p
+		if tag==5 or tag==6:
+			if base_validate(text.tail(p).take(size))!=as_u64(size): return 0
+		else if size!=0: return 0
+		if tag==4:
+			if stack.len==0 or not key: return 0
+			let start=stack.at(stack.len-1)
+			let _=stack.pop()
+			var obj=t.at(start)
+			obj.next=t.len
+			t[start]=obj
+			continue
+		if key!=(tag==5): return 0
+		if tag==3:
+			if not stack.push(t.len): return 0
+		else if tag!=5 and tag!=6 and tag!=7: return 0
+		if not t.push(AtHapticToken(tag:, next: t.len+1, start: p, size:, bits: 0, value: 0.0)): return 0
+		key=tag!=5
+		p=end
+	if stack.len!=0 or p!=text.len: return 0
+	return at_haptics_resolve(t:, text:, log:, edit dst:)
+
+// Read a path directly out of a published frame. Zero means absent.
+// The high word is the offset and the low word is the byte count.
+pub fn at_haptics_cue(selection, name: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if at_haptics_cue_end(selection)==0: return 0
+	let id=plan_semantics_words(s: name, words: AT_HAPTICS_KINDS, fold: false)
+	var p: u32=2
+	for i in 0..<as_u32(selection[1]):
+		let n=selection.read_u32_le(p+1)
+		if as_u32(selection[p])==id: return (as_u64(p+5)<<32)|as_u64(n)
+		p+=5+n
+	return 0

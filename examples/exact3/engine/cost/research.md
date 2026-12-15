@@ -2,7 +2,7 @@
 
 ## Result
 
-With Laser 378c10b8 and Rust 1.100.1 the counter and resident files
+With Laser 91ed8193 and Rust 1.100.1 the counter and resident files
 are complete at rung 2 (240 Rust lines). The drive and Rows modules
 are partial there (560 lines). Missing Scene and Contract operations
 are identified below. All five test files stay at rung 0. Each has a
@@ -13,7 +13,7 @@ See [evidence](evidence.json) for commands, source digests, counts
 and panic excerpts.
 
 The reference at fa6a2bcc and the native adapter each report 13 passed,
-four failed and eight ignored in release. All 88 native records match. The
+four failed and eight ignored in release. All 111 native records match. The
 failures start at wide_tests.rs line 144.
 The test expects a line ending in column before the nested loop.
 In fixtures/rows.contract a colon ends that line. A second literal in
@@ -21,8 +21,8 @@ row_refusal_plan omits the colon after height=32. Neither source nor
 test was edited. Six ignored cases hit the same first assertion when
 selected separately. The seeded quadratic command deliberately trips a
 law. Positioned press also exceeded 1.25 on the unmodified engine.
-The reference failed at 1.279261 for the middle row. The adapter
-failed at 1.278151 for the first. Instruction ratios vary with the
+The reference failed at 1.280407 for the middle row. The adapter
+failed at 1.291050 for the first. Instruction ratios vary with the
 machine and instrument. Neither clears the law.
 
 ## Evidence and omissions
@@ -31,7 +31,7 @@ The Rust example uses the pinned crate and the real CoreEngine.
 The workspace extracts 17 calls from the seeded acceptance test.
 The window fixture supplies the first sample sequence. Additional
 vectors include boundary values and an LCG seeded with 0xc05e5eed.
-There are 88 records. The observer keeps exact errors, phase labels,
+There are 111 records. The observer keeps exact errors, phase labels,
 ordered requests, bodies, tagged revision keys, bytes, publications,
 probe counts, text and URL witnesses, and journal names. All seven Notes
 turns run with and without the blocked probe. All four Rows turns run
@@ -42,9 +42,9 @@ substitutes process readings and a clock around the Rust counter body.
 Ten pool traces start with the five layouts from the resident test.
 
 The portable checks replay the requests and K-owned projections of the
-99 records. They also compare five full JSON summaries and five reply
-payloads, check twelve phase labels and run 24 private tests. All
-145 pass on optimized native, ASan/UBSan, Pilot and Wasm. Wasm probes
+122 records. They also compare five full JSON summaries and five reply
+payloads, check twelve phase labels and run 25 private tests. All
+169 pass on optimized native, ASan/UBSan, Pilot and Wasm. Wasm probes
 entry refusals for an empty median, short pool and bad ratio index.
 Only the native adapter drives the real engine. The frame projection in
 the observer includes texts and URLs. Equality on arbitrary scene tables
@@ -54,7 +54,7 @@ failed mlock or arbitrary concurrent allocator histories.
 
 ## Audit and mutations
 
-The joined replay has 328 distinct declarations. The largest sum of
+The joined replay has 368 distinct declarations. The largest sum of
 fixed numeric arrays in any one function is 1,940 bytes. This is a
 source count and excludes call depth and compiler temporaries. The
 compiler resolved all function calls. The audit found no variable
@@ -63,14 +63,14 @@ arithmetic on f32 literals in this implementation. No finding in
 SILENT-FINDINGS named engine/cost. The check enforces the name,
 needle, slice, arena and local array guards before replay.
 
-All 92 targeted mutations failed an executed three-arm check. Separately
+All 105 targeted mutations failed an executed three-arm check. Separately
 kmutate runs each local module in a copy, rebuilds the join, regenerates
 tests from the committed records and runs every transitively affected
 replay on Wasm. The text module also has a three-arm fuel check on a
 short destination and a million requested rows. Deferring refusal
 until after all rows would produce the same code but spend the credit.
-Nine modules had 40 mutations each. The types file had no sites.
-Of 360 seeded changes, 348 were refused. The remaining 12 have
+Ten modules had 40 mutations each. The types file had no sites.
+Of 400 seeded changes, 386 were refused. The remaining 14 have
 [case-specific explanations](mutation-survivors.tsv), including ties,
 a zero offset and a private write overwritten before publication.
 The check requires an exact match with the ledger and no timeouts.
@@ -85,17 +85,49 @@ following cursor was zero. A nonzero slab cursor distinguishes it.
 Additional cases cover truncated plans, short output, exact table
 capacities, invalid phase and trial indices, lock contention, callback
 reentry and frame mismatch.
-The final library has 865 Lean approvals and 489 residual sites on
+The final library has 897 Lean approvals and 522 residual sites on
 native and Wasm. These counts include the joined vendor code. They do
 not prove the host adapter, termination, timing or emitted instructions.
+
+The extra checks on styled metrics include output bounds in ec_metrics,
+the integer increment after truncation and byte and scalar additions.
+The callers guard three result slots, and the increment occurs only
+below 2^23. Lengths are checked against the remaining slice before
+advancing. Lean did not recover all those facts across calls or loop
+iterations, so runtime checks remain.
+
+## Independent audit
+
+[The response](AUDIT-RESPONSE.md) records the first failing signed-zero
+cases and the inputs for all three missed mutations. A pair of repeat
+counts near 2^63 showed that even the sticky bit can change a public
+calibration decision. The unsigned conversion was already correct.
+
+The comparison example runs a fixed-seed million iterations through
+plain and styled measurement, JSON reports, equality, names, raw UTF-8,
+row witnesses, work matching and phase parsing. The latter format is
+internal to this port. For it an independent Rust recognizer checks
+the status and every cursor word. Other checks use the stock API or
+the original Rust primitives, including str::from_utf8 on arbitrary
+bytes. A zero tie uses the negative sign on arm64 and the offered width
+on x86-64, per the two observed release implementations. All other
+non-NaN bits must agree as well. This is not a promise about future
+compiler choices for f32::min. The local run covers macOS arm64.
+
+The separate challenge hooks observe native returns and detect a Rust
+substitute even when it computes the correct output. Each hook checks
+one required call. It cannot prove the absence of redundant Rust work
+elsewhere. The original release suites have no instrumentation.
 
 ## Ownership
 
 K owns the in-place selection heap, phase aggregation, JSON writer,
 font arithmetic, names, errors, acceptance laws and calibration.
-The host materializes the Rust Sample, borrows the caller's arrays,
-concatenates styled runs and supplies the first style. K interprets
-width offers and counts scalars or bytes as the original does.
+The host materializes the Rust Sample and lends run records. Each
+record holds a size, a byte count and the run's text. K validates each
+run independently, selects the first style, interprets width offers
+and counts scalars or bytes as the original does. Even a split UTF-8
+sequence that would become valid on concatenation is refused.
 The adapter converts K output to the required serde_json Value.
 The manifest lists toml. No source in this crate calls it.
 
@@ -108,8 +140,8 @@ checks returned Rust variants and appends ordered values. K chooses
 methods and replies, checks the phase cursor and compares frame counts,
 URLs and table equality responses. K now issues the four positioned
 measurement operations and selects the 42 trials, positions, identifiers,
-cell publication, minima, labels and ratios. The host lends each
-callback and its result.
+cell publication, minima, labels and ratios. Each positioned text
+comparison uses ec_same. The host lends each callback and its result.
 The adapter overhead enters instruction brackets, so agreement of
 decisions cannot establish agreement of performance.
 
@@ -124,7 +156,7 @@ waiting cursor unpublished and the adapter panics after unlocking.
 The reference indexes beyond its array under the lock. The allocator
 aborts on an invalid class. No successful allocation is claimed there.
 
-The first adapter on this compiler failed an extra ordinary law at
+An early adapter on Update 2 failed an extra ordinary law at
 tests.rs:566. Three isolated adapter runs reproduced the failure and
 three reference runs passed. Asking K after every successful lock
 operation added enough instructions to change the decoder measurement.
@@ -141,7 +173,7 @@ The host reads the process and clock and retains the opaque result.
 
 ## Shared dependencies and build
 
-The e1c90be60 merge supplied snapshot 004. The unchanged base files under
+The 513a16a27 merge supplied snapshot 006. The unchanged base files under
 vendor provide UTF-8, integer and float output, JSON quoting and map64.
 The new map replaced local probing. A scratch bucket now takes two u64
 words. Median needs only the input vector, so the stable permutation
@@ -197,8 +229,8 @@ Rust uses sort_unstable. Both use one disposable Vec with 72 payload
 bytes per call. K allocates no extra heap. This is a storage count,
 excluding stack, allocator metadata, shared input and process RSS.
 
-The [nine pairs](oracle/bench.csv) have median times of 184,583 ns
-for Rust and 395,750 ns for K. The Rust control took 179,584 ns.
-The median paired K/Rust ratio was 2.205, ranging from 1.599 to 3.155.
+The [nine pairs](oracle/bench.csv) have median times of 215,708 ns
+for Rust and 395,417 ns for K. The Rust control took 212,208 ns.
+The median paired K/Rust ratio was 1.861, ranging from 1.814 to 2.737.
 All checksums matched. These shared-machine observations cover only
 median selection and include ABI overhead.

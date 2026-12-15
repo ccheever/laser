@@ -23,7 +23,6 @@ pub fn web_route_instances(m: Slice[u32], data: Slice[u8], edit dst: Slice[u8]) 
 	let s=a.take(m[1])
 	let needle=b.take(m[3])
 	let replacement=c.take(m[5])
-	if needle.len==0: return -3
 	let first=web_history_ident(s: needle, at: 0)
 	let last=web_history_before(s: needle, at: needle.len)
 	var at: u32=0
@@ -39,6 +38,9 @@ pub fn web_route_instances(m: Slice[u32], data: Slice[u8], edit dst: Slice[u8]) 
 				if x==ch: break
 				if x==92 and at<s.len: at+=1
 			continue
+		// Rust advances through quotes before testing the needle. At an
+		// unquoted byte an empty match would keep the cursor fixed.
+		if needle.len==0: return -3
 		if web_history_matches(s:, at:, word: needle):
 			let end=at+needle.len
 			if not (first and web_history_before(s:, at:)) and not (last and web_history_ident(s:, at: end)):

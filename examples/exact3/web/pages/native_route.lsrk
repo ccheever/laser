@@ -107,21 +107,27 @@ pub fn web_pages_probe(failed, sent, command: bool, changed: Slice[u8], router: 
 fn web_pages_reason(kind, payload: u32) -> u64:
 	return (as_u64(payload)<<32)|as_u64(kind)
 
+// Each live initializer has one continuation. The root frame remains
+// until the last slot and URL check. Allocation failures have code 254.
+record WebPagesProofFrame:
+	code: u32
+	pos: u32
+
 @export_abi
-pub fn web_native_route_prove(headers, reads, slots: Slice[u32], location: bool, edit work: Slice[u32]) -> u64:
+pub fn web_native_route_prove(headers, reads, slots: Slice[u32], location: bool) -> u64:
 	facets fuel
 	let count=slots.len/2
 	if slots.len%2!=0 or headers.len%5!=0 or headers.len/5!=count+1: return 255
-	if work.len<2 or (work.len-2)/3<count: return 254
+	var seen: Arena[u8]=arena_new(0)
+	var frames: Arena[WebPagesProofFrame]=arena_new(0)
 	for i in 0..<count:
-		work[i]=0
-	var depth: u32=0
-	work[count]=0
-	work[count+1]=headers[3]
-	while true:
-		let frame=count+2*depth
-		let code=work[frame]*5
-		let pos=work[frame+1]
+		if not seen.push(0): return 254
+	if not frames.push(WebPagesProofFrame(code: 0, pos: headers[3])): return 254
+	while frames.len>0:
+		let at=frames.len-1
+		let frame=frames.at(at)
+		let code=frame.code
+		let pos=frame.pos
 		let end=headers[code+4]
 		if end>reads.len or pos>end: return 255
 		if headers[code]!=0: return web_pages_reason(kind: 1, payload: headers[code])
@@ -131,10 +137,9 @@ pub fn web_native_route_prove(headers, reads, slots: Slice[u32], location: bool,
 			if input!=0:
 				if not location: return 19
 				return web_pages_reason(kind: 7, payload: input)
-			if depth==0: return 0
-			depth-=1
+			frames.pop()
 			continue
-		work[frame+1]=pos+1
+		frames[at]=WebPagesProofFrame(code:, pos: pos+1)
 		let id=reads[pos]
 		if id>=count: return 255
 		let flags=slots[2*id+1]
@@ -146,9 +151,171 @@ pub fn web_native_route_prove(headers, reads, slots: Slice[u32], location: bool,
 		if (flags&4)!=0:
 			if not location: return 18
 			return web_pages_reason(kind: 6, payload: id)
-		if work[id]!=0: continue
-		work[id]=1
-		depth+=1
-		work[frame+2]=id+1
-		work[frame+3]=headers[(id+1)*5+3]
+		if seen[id]!=0: continue
+		seen[id]=1
+		let start=(id+1)*5
+		if not frames.push(WebPagesProofFrame(code: start, pos: headers[start+3])): return 254
 	return 0
+
+// Gate values 0, 1 and 2 mean false, true and a failed or non-bool
+// evaluation. A failed resource gate cannot prove absence of a request.
+@export_abi
+pub fn web_pages_pending(ends: Slice[u32], gates: Slice[u8]) -> i64:
+	facets fuel
+	var start: u32=0
+	for i in 0..<ends.len:
+		let end=ends[i]
+		if end<start or end>gates.len: return -2
+		var active=true
+		for j in start..<end:
+			if gates[j]==0: active=false
+		if active: return as_i64(i)
+		start=end
+	if start!=gates.len: return -2
+	return -1
+
+@export_abi
+pub fn web_pages_affected(reads: Slice[u32], persisted: Slice[u8]) -> i64:
+	facets fuel
+	for i in 0..<reads.len:
+		let id=reads[i]
+		if id>=persisted.len: return -2
+		if persisted[id]!=0: return as_i64(id)
+	return -1
+
+fn web_pages_timer_reachable(timers: Slice[u32], row: u32, reads: Slice[u32], flags, marks: Slice[u8]) -> i32:
+	facets fuel
+	let base=flags.len
+	let mode=timers[row+1]
+	var active=(mode&1)!=0
+	for j in 0..<2:
+		if j==1 and (mode&2)==0: break
+		let code=row+2+j*3
+		if timers[code]!=0: active=true
+		let start=timers[code+1]
+		let count=timers[code+2]
+		if start>reads.len or count>reads.len-start: return -1
+		for k in 0..<count:
+			let slot=reads[start+k]
+			if slot>=base: return -1
+			if (flags[slot]&8)!=0: continue
+			if (flags[slot]&7)!=0 or marks[slot]!=0: active=true
+	if active: return 1
+	return 0
+
+// Slot ids precede action ids in marks. Each timer row contains its action,
+// flags (ungated, change), then two triples of external-read bit, offset,
+// count. A timer that can be enabled by a write may itself write a slot.
+// Revisit the timer frontier until neither kind of edge adds an action.
+@export_abi
+pub fn web_pages_written(seeds, edges, timers, reads: Slice[u32], flags: Slice[u8], edit marks: Slice[u8]) -> bool:
+	facets fuel
+	let base=flags.len
+	if base>marks.len or timers.len%8!=0 or seeds.len%2!=0: return false
+	let actions=marks.len-base
+	for i in 0..<marks.len:
+		marks[i]=0
+	for i in 0..<seeds.len/2:
+		let id=seeds[i*2]
+		if id>=actions: return false
+		if seeds[i*2+1]==0: marks[base+id]=1
+	var again=true
+	while again:
+		again=false
+		if not web_pages_closure(edges:, edit marks:): return false
+		for i in 0..<timers.len/8:
+			let row=i*8
+			let id=timers[row]
+			if id>=actions: return false
+			if marks[base+id]!=0: continue
+			let reachable=web_pages_timer_reachable(timers:, row:, reads:, flags:, marks:)
+			if reachable<0: return false
+			if reachable==1:
+				marks[base+id]=1
+				again=true
+	return true
+
+// Navigation is a sequence of lowerings and probes. Each owner must be
+// lowered even when there are no hrefs. Cursor payloads are indexes into
+// the caller's immutable node table and K's ordered target permutation.
+sum WebPagesVisit:
+	Lower
+	Evaluate
+	Finished
+
+record WebPagesRequest:
+	kind: WebPagesVisit
+	owner_id: u32
+	target_id: u32
+
+fn web_pages_next_visit(owners: Slice[u8], start: u32) -> WebPagesRequest:
+	facets fuel
+	for i in start..<owners.len:
+		if owners[i]!=0: return WebPagesRequest(kind: WebPagesVisit.Lower, owner_id: i, target_id: 0)
+	return WebPagesRequest(kind: WebPagesVisit.Finished, owner_id: owners.len, target_id: 0)
+
+@export_abi
+pub fn web_pages_navigate(owners: Slice[u8], count, completed, owner_id, target_id: u32, edit cursor: Slice[u32]) -> i32:
+	facets fuel
+	if cursor.len!=3 or completed!=cursor[0] or owner_id!=cursor[1] or target_id!=cursor[2]: return -3
+	if completed>2: return -3
+	var start: u32=0
+	var target: u32=0
+	if completed!=0:
+		if owner_id>=owners.len or owners[owner_id]==0: return -3
+		if completed==2:
+			if target_id>=count: return -3
+			target=target_id+1
+		start=owner_id+1
+	else:
+		if owner_id!=0 or target_id!=0: return -3
+	var request=WebPagesRequest(kind: WebPagesVisit.Evaluate, owner_id:, target_id: target)
+	if completed==0 or target==count: request=web_pages_next_visit(owners:, start:)
+	cursor[1]=request.owner_id
+	cursor[2]=request.target_id
+	match request.kind:
+		WebPagesVisit.Lower:
+			cursor[0]=1
+			return 1
+		WebPagesVisit.Evaluate:
+			cursor[0]=2
+			return 2
+		WebPagesVisit.Finished:
+			cursor[0]=3
+			return 0
+
+// Shell names are paired with their originating file. Zero selects the
+// original document. The other handles are one-based shell indexes.
+@export_abi
+pub fn web_pages_destinations(file: Slice[u8], fixed: bool, sources: Slice[u8], ends: Slice[u32], edit ids: Slice[u32]) -> i64:
+	facets fuel
+	if not web_pages_utf8(file) or not web_pages_table(s: sources, offsets: ends): return -2
+	var n: u32=0
+	if fixed:
+		if ids.len==0: return -1
+		ids[0]=0
+		n=1
+	for i in 0..<ends.len-1:
+		let r=web_pages_span(offsets: ends, i:)
+		if web_pages_eq(a: file, b: sources.tail(r.start).take(r.count)):
+			if n>=ids.len: return -1
+			ids[n]=i+1
+			n+=1
+	return as_i64(n)
+
+// Mirrors BTreeMap::insert for the accumulated (filename, reason) pairs.
+// The last assignment wins, with output in filename order.
+@export_abi
+pub fn web_pages_winners(bytes: Slice[u8], ends: Slice[u32], edit ids: Slice[u32]) -> i64:
+	facets fuel
+	if not web_pages_table(s: bytes, offsets: ends): return -2
+	var sorted: Arena[u32]=arena_new(0)
+	if not web_pages_sort(s: bytes, offsets: ends, edit ids: sorted): return -1
+	let count=ends.len-1
+	var n: u32=0
+	for i in 0..<count:
+		if i+1<count and web_pages_compare(s: bytes, offsets: ends, a: sorted[i], b: sorted[i+1])==0: continue
+		if n==ids.len: return -1
+		ids[n]=sorted[i]
+		n+=1
+	return as_i64(n)

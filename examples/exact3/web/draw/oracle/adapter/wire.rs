@@ -47,3 +47,12 @@ pub fn wire(args: &[SurfaceType]) -> Vec<u8> {
     }
     dst
 }
+
+// Preserve non-UTF-8 component bytes and the host's component boundaries.
+pub fn components(path: &std::path::Path) -> Vec<u8> {
+    let mut fields = Vec::new();
+    for component in path.components() {
+        bytes(&mut fields, component.as_os_str().as_encoded_bytes());
+    }
+    fields
+}

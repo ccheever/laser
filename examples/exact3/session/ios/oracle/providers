@@ -23,3 +23,7 @@ vendor/session/types.lsrk
 vendor/session/editing/stage.lsrk
 vendor/session/editing/lines.lsrk
 vendor/session/editing/calls.lsrk
+vendor/session/host/stage.lsrk
+vendor/session/host/lease.lsrk
+vendor/session/host/identity.lsrk
+vendor/session/host/build_json.lsrk

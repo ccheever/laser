@@ -1,84 +1,84 @@
 file	line	was	became	result
-path.lsrk	6	not	(removed)	refused
-path.lsrk	6	not absolute	true	refused
-path.lsrk	6	not absolute	false	refused
-path.lsrk	7	!=	==	refused
-path.lsrk	7	key_bytes!=64	true	refused
-path.lsrk	7	key_bytes!=64	false	refused
-path.lsrk	13	!=	==	refused
-path.lsrk	13	and	or	refused
-path.lsrk	13	==	!=	refused
-path.lsrk	14	header!=0	false	refused
-path.lsrk	14	header!=0	true	refused
-path.lsrk	14	!=	==	refused
-path.lsrk	15	<	<=	refused
-path.lsrk	17	<	<=	refused
-path.lsrk	17	(c<48 or c>57) and (c<97 or c>102)	false	refused
-path.lsrk	17	or	and	refused
-path.lsrk	17	>	>=	refused
-path.lsrk	17	(c<48 or c>57) and (c<97 or c>102)	true	refused
-path.lsrk	17	>	>=	refused
-path.lsrk	17	and	or	refused
-path.lsrk	17	or	and	refused
-path.lsrk	17	<	<=	refused
-path.lsrk	18	+	-	refused
-path.lsrk	19	base[base.len-1]!=47	true	refused
-path.lsrk	19	base[base.len-1]!=47	false	refused
-path.lsrk	19	!=	==	refused
-path.lsrk	19	-	+	refused
-path.lsrk	24	n>4294967295	true	refused
-path.lsrk	24	>	>=	refused
-path.lsrk	24	n>4294967295	false	refused
-path.lsrk	31	size<=11	false	refused
-path.lsrk	31	<=	<	refused
-path.lsrk	31	size<=11	true	refused
-path.lsrk	32	dst.len<size	false	refused
-path.lsrk	32	<	<=	refused
-path.lsrk	32	dst.len<size	true	refused
-path.lsrk	34	base[base.len-1]!=47	true	refused
-path.lsrk	34	!=	==	refused
-path.lsrk	34	base[base.len-1]!=47	false	refused
-path.lsrk	34	-	+	refused
-refused.lsrk	6	!=	==	refused
-refused.lsrk	7	family==1	false	refused
-refused.lsrk	8	==	!=	refused
+path.lsrk	6	and	or	refused
+path.lsrk	6	==	!=	refused
+path.lsrk	10	not absolute	true	refused
+path.lsrk	10	not absolute	false	refused
+path.lsrk	11	!=	==	refused
+path.lsrk	11	key_bytes!=64	true	refused
+path.lsrk	18	header!=0	true	refused
+path.lsrk	20	suffix==11	false	refused
+path.lsrk	20	==	!=	refused
+path.lsrk	25	key.len!=64	true	refused
+path.lsrk	25	key.len!=64	false	refused
+path.lsrk	26	<	<=	refused
+path.lsrk	28	<	<=	refused
+path.lsrk	28	or	and	refused
+path.lsrk	28	or	and	refused
+path.lsrk	28	and	or	refused
+path.lsrk	28	<	<=	refused
+path.lsrk	28	(c<48 or c>57) and (c<97 or c>102)	true	refused
+path.lsrk	28	>	>=	refused
+path.lsrk	29	==	!=	refused
+path.lsrk	29	last==47	false	refused
+path.lsrk	29	last==47	true	refused
+path.lsrk	34	>	>=	refused
+path.lsrk	34	n>4294967295	true	refused
+path.lsrk	34	n>4294967295	false	refused
+path.lsrk	41	<=	<	refused
+path.lsrk	41	size<=11	false	refused
+path.lsrk	42	dst.len<size	true	refused
+path.lsrk	42	dst.len<size	false	refused
+path.lsrk	49	last!=47	true	refused
+path.lsrk	49	last!=47	false	refused
+path.lsrk	60	>	>=	refused
+path.lsrk	65	dst.len<src.len	true	refused
+path.lsrk	65	<	<=	refused
+path.lsrk	72	n==11	true	refused
+path.lsrk	72	==	!=	refused
+path.lsrk	72	n==11	false	refused
+path.lsrk	73	<	<=	refused
+path.lsrk	73	dst.len<n	false	refused
+path.lsrk	73	dst.len<n	true	refused
+refused.lsrk	6	kind!=7	false	refused
+refused.lsrk	6	kind!=7	true	refused
+refused.lsrk	7	family==1	true	refused
 refused.lsrk	8	or	and	refused
 refused.lsrk	8	==	!=	refused
 refused.lsrk	8	or	and	refused
-refused.lsrk	9	family==2 or family==3	true	refused
-refused.lsrk	9	or	and	refused
+refused.lsrk	8	or	and	refused
+refused.lsrk	9	==	!=	refused
 refused.lsrk	10	==	!=	refused
-refused.lsrk	11	==	!=	refused
-refused.lsrk	11	and	or	refused
-refused.lsrk	12	or	and	refused
-refused.lsrk	30	or	and	refused
-refused.lsrk	30	kind==0 or kind>12	true	refused
-refused.lsrk	33	or	and	refused
-refused.lsrk	33	not	(removed)	refused
-refused.lsrk	33	not sapi_utf8(name) or not sapi_utf8(detail) or not sapi_utf8(app)	true	refused
-refused.lsrk	33	not	(removed)	refused
-refused.lsrk	33	not	(removed)	refused
-refused.lsrk	37	==	!=	refused
-refused.lsrk	37	kind==7 and family==2 and code==305	false	refused
-refused.lsrk	37	and	or	refused
-refused.lsrk	37	and	or	refused
-refused.lsrk	41	kind==2	false	refused
-refused.lsrk	41	==	!=	refused
-refused.lsrk	42	kind==5	true	refused
-refused.lsrk	42	==	!=	refused
-refused.lsrk	43	kind==6	false	refused
-refused.lsrk	43	==	!=	refused
-refused.lsrk	47	==	!=	refused
-refused.lsrk	47	and	or	refused
-refused.lsrk	47	==	!=	refused
-refused.lsrk	47	kind==7 and family==1 and code==SAPI_DENIED	true	refused
-refused.lsrk	49	==	!=	refused
-refused.lsrk	58	kind==10	true	refused
-refused.lsrk	58	kind==10	false	refused
-refused.lsrk	59	kind==11	false	refused
-refused.lsrk	59	kind==11	true	refused
-refused.lsrk	60	kind==12	false	refused
-refused.lsrk	60	kind==12	true	refused
+refused.lsrk	10	true	false	refused
+refused.lsrk	11	>=	>	refused
+refused.lsrk	32	==	!=	refused
+refused.lsrk	33	and	or	refused
+refused.lsrk	33	==	!=	refused
+refused.lsrk	33	kind==7 and family==2 and code==305	false	refused
+refused.lsrk	34	==	!=	refused
+refused.lsrk	34	==	!=	refused
+refused.lsrk	35	kind==2	true	refused
+refused.lsrk	35	==	!=	refused
+refused.lsrk	37	kind==6	false	refused
+refused.lsrk	39	kind==9	false	refused
+refused.lsrk	40	==	!=	refused
+refused.lsrk	41	kind==11	true	refused
+refused.lsrk	41	kind==11	false	refused
+refused.lsrk	49	plan[i]==field	false	refused
+refused.lsrk	49	true	false	refused
+refused.lsrk	60	plan[i]==2	false	refused
+refused.lsrk	61	plan[i]==3	false	refused
+refused.lsrk	62	>	>=	refused
+refused.lsrk	80	not	(removed)	refused
+refused.lsrk	80	or	and	refused
+refused.lsrk	80	not sapi_utf8(name) or not sapi_utf8(detail) or not sapi_utf8(app)	false	refused
+refused.lsrk	84	item==1	true	refused
+refused.lsrk	84	item==1	false	refused
+refused.lsrk	87	item==2	true	refused
+refused.lsrk	87	==	!=	refused
+refused.lsrk	87	item==2	false	refused
+refused.lsrk	103	plan[pos]<=3	false	refused
+refused.lsrk	107	or	and	refused
+refused.lsrk	107	n>=dst.len or n==4294967291	true	refused
 account.lsrk	5	partition	true	refused
 account.lsrk	5	partition	false	refused
 account.lsrk	6	source	false	refused

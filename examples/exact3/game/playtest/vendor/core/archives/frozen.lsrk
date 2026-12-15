@@ -151,5 +151,6 @@ pub fn gc_frozen_snapshot_open(s: GcFrozenSnapshot) -> bool:
 pub fn gc_frozen_snapshot_open_with_content(s: GcFrozenSnapshot) -> GcSpan:
 	return GcSpan(first: 0, count: s.bundles)
 
-fn gc_frozen_snapshot_to_save_bytes(src: Slice[u8], edit nodes: Slice[u64], edit tags: Slice[u32], edit raw: Slice[u8], edit dst: Slice[u8]) -> GDReader:
+@export_abi
+pub fn gc_frozen_snapshot_to_save_bytes(src: Slice[u8], edit nodes: Slice[u64], edit tags: Slice[u32], edit raw: Slice[u8], edit dst: Slice[u8]) -> GDReader:
 	return gc_compact_save(src:, edit nodes:, edit tags:, edit raw:, edit dst:)

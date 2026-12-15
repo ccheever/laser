@@ -52,7 +52,8 @@ LEAF = {"LeafMetrics.fixed":"k::fixed(size)", "LeafMetrics.valid":"k::valid(*sel
 def storage(src):
     path=src/"lib.rs"
     text=path.read_text()
-    text=text.replace("pub use hashbrown::{HashMap, HashSet};",(API/"oracle/adapter/map.rs").read_text())
+    maps="\n".join((API/"oracle/adapter"/file).read_text() for file in ("map.rs","owners.rs"))
+    text=text.replace("pub use hashbrown::{HashMap, HashSet};",maps)
     assert "use hashbrown" not in text
     for function,body in [
         ("new","Self(layout_k::la_hash_seed(0).unwrap())"),
@@ -69,9 +70,38 @@ def storage(src):
         text=method(text,"slot",body="crate::bridge::page_slot("+args+")",start=text.index("impl PageKey for "+typ))
     a=text.index("const PAGES_PER_CHUNK:")
     b=text.index("#[cfg(test)]\nmod tests")
-    body="\n".join((API/"oracle/adapter"/name).read_text() for name in ["marks.rs","pages.rs"])
+    body="\n".join((API/"oracle/adapter"/name).read_text() for name in ["marks.rs","pages.rs","accepted.rs","counters.rs"])
     path.write_text(text[:a]+body+"\n"+text[b:])
     assert path.read_text().endswith(text[b:])
+
+    # Submit each count update as one K operation. The accepted table
+    # returns copies, so remove the dereferences at its read sites.
+    uncount="""if let Some(count) = state.patched_above.get_mut(&above) {
+                *count -= 1;
+                if *count == 0 {
+                    state.patched_above.remove(&above);
+                }
+            }"""
+    for file,old,new in [
+        ("incremental/state.rs","owned: crate::no_std_collections::HashMap<FragmentId, usize>","owned: crate::no_std_collections::FragmentOwners"),
+        ("incremental/state.rs","*owned.entry(id).or_default() += 1;","owned.hold(id);"),
+        ("incremental/state.rs","owned.remove(&id).unwrap_or(0)","owned.take(id)"),
+        ("incremental/state.rs","owned.into_iter().collect()","owned.entries().collect()"),
+        ("job.rs","patched_above: Pages<u32>","patched_above: crate::pages::HeldCounts"),
+        ("receipt.rs","above: &'a Pages<u32>","above: &'a crate::pages::HeldCounts"),
+        ("receipt.rs","above: &Pages<u32>","above: &crate::pages::HeldCounts"),
+        ("incremental.rs","*self.state.patched_above.get_or_insert_with(p, || 0) += 1;","self.state.patched_above.add(p);"),
+        ("incremental/rollback.rs","*self.state.patched_above.get_or_insert_with(above, || 0) += 1;","self.state.patched_above.add(above);"),
+        ("incremental.rs",uncount,"state.patched_above.subtract(above);"),
+        ("job.rs","accepted_roots: Pages<(SpaceId, Solver, FragmentId)>","accepted_roots: crate::pages::AcceptedRoots"),
+        ("incremental.rs",".accepted_roots\n            .get(&key)\n            .copied()",".accepted_roots\n            .get(&key)"),
+        ("incremental/revalidate.rs","Some(&(old_space, old_solver, _))","Some((old_space, old_solver, _))"),
+        ("incremental/revalidate.rs","accepted_roots.get(&node).map(|&(_, _, f)| f)","accepted_roots.get(&node).map(|(_, _, f)| f)"),
+    ]:
+        path=src/file
+        text=path.read_text()
+        assert text.count(old)==1,(file,old)
+        path.write_text(text.replace(old,new))
 
 
 def build_adapter():

@@ -1,0 +1,41 @@
+    Blocking waiting for file lock on build directory
+warning: function `fmt_css_num` is never used
+ --> web/src/css_sheet.rs:9:15
+  |
+9 | pub(crate) fn fmt_css_num(n: impl Into<f64>) -> String {
+  |               ^^^^^^^^^^^
+  |
+  = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `exact-static-web` (lib) generated 1 warning
+   Compiling exact-static-web v0.1.0 ($WORK/reference/web)
+    Finished `test` profile [unoptimized] target(s) in 9.18s
+     Running tests/control_slice.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/b08ea768879bef34/out/control_slice-b08ea768879bef34)
+
+running 24 tests
+test authored_text_can_contain_a_control_hook ... ok
+test constant_siblings_keep_their_native_choice ... ok
+test a_covered_route_closes_its_control_reader ... ok
+test early_text_input_publication ... ok
+test event_repairs_keep_native_normalization_and_the_blank ... ok
+test existing_text_input_keeps_its_event_semantics ... ok
+test helper_selection_is_per_live_control ... ok
+test counted_native_workloads_publish ... ok
+test normalization_is_not_an_edit ... ok
+test observation_and_repair_publications ... ok
+test missing_choice_sequences_publish ... ok
+test observation_lifetime_publications ... ok
+test property_only_helper_bytes_are_reported ... ok
+test press_is_a_click_on_native_controls ... ok
+test range_step_base_agrees_with_the_runner ... ok
+test refused_input_publication ... ok
+test removal_drops_the_kept_observation ... ok
+test restoration_repairs_the_model_without_readers ... ok
+test resource_options_follow_region_ownership ... ok
+test scalar_typing_publications ... ok
+test textarea_bakes_its_value_as_native_text ... ok
+test text_writer_typing_publications ... ok
+test timer_after_cancel_and_change_only_reading_publish ... ok
+test unvalued_select_uses_the_runner_default ... ok
+
+test result: ok. 24 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.82s

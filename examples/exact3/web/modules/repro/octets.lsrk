@@ -1,0 +1,19 @@
+@export_abi
+pub fn octets(host: Slice[u8]) -> i64:
+	facets fuel
+	var parts: FixedArray[u32, 4]=fixed_new()
+	var count: u32=0
+	var at: u32=0
+	while at<host.len:
+		let begin=at
+		while at<host.len and host[at]!=46: at+=1
+		var v: u64=0
+		for k in begin..<at:
+			v=v*10+as_u64(host[k])-48
+		if at<host.len:
+			at+=1
+		else:
+			for k in count..<4:
+				let shift: u32=(3-k)*8
+				parts[k]=as_u32((v>>shift)&255)
+	return as_i64(parts[0])

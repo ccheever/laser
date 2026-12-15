@@ -207,3 +207,34 @@ The final probes select the holder's duration test, actual clock waits,
 a pending end and the unread record case. They require every bypass to
 change the stock transcript or fail an acceptance test as well as omit
 the call marker.
+
+## After the independent audit
+
+[Audit response](AUDIT-RESPONSE.md) describes the four reviewer faults,
+the two substitutions and the headless dependency graph. The new Rust
+driver observes all nine pairs of fallback and presented grades and
+144 surface queries. A separate test exercises multi-page polls. It
+compares the callbacks and the measured input for 28 real batches.
+The adapter still stores a Vec of typed replies for the duration of the
+poll. At most 320 u64 projection words are lent at once. Re-encoding a
+page on the later passes trades CPU time for this bound. Surface lookup
+makes additional host round trips above 64 pairs. Retained history and
+the original batch can still grow with native inputs.
+
+The first post-review sweep exposed unobserved continuations. For
+example, two equal shown replies split across pages must keep the
+earlier time. Other new tests observe omitted pictures during settlement,
+faults before and after the presented command, closure and record errors.
+The new seed-1 sample refused 380 of 385 faults. Five edits were
+equivalent. Three assign an unchanged forecast value and one selects
+an equal id. The last changes the lost flag on a path that already
+requires an absent command. The flag can affect withdrawal only with a
+present command. Two older, documented equivalences are outside this
+sample.
+
+On compiler update 5 the release library approved 571 of 1,341 sites,
+with 770 residual. Both suite targets approved 1,901 of 2,688 sites,
+with 787 residual. All 112 cases passed in optimized native code, under
+ASan/UBSan, in Pilot and on wasm. The four individual reviewer relinks
+each failed only the corresponding Rust test. The separate binding
+control reproduced all 21 unsuccessful exits or transcript differences.

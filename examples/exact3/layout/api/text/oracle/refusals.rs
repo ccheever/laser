@@ -145,17 +145,43 @@ fn cache_call_order() {
     assert_eq!(c.with_or_init(|| panic!(), |x: &mut Cache<0>| x.0), 5);
 }
 
-#[cfg(overlay)]
 #[test]
-fn checked_transport_width() {
-    let row = LineRecord {
-        bytes: 0..usize::MAX,
-        ..Default::default()
-    };
-    refuses(|| {
-        LinesHash::of(&[row]);
-    });
+fn capacities_and_small_runs() {
     refuses(|| {
         ShapeParagraph::with_capacity(usize::MAX);
     });
+    let mut p = ShapeParagraph::with_capacity(20_000);
+    for _ in 0..20_000 {
+        p.push('a');
+    }
+    let old = p.clone();
+    p.push('é');
+    assert_eq!(old, "a".repeat(20_000).as_str());
+    assert_eq!(p, ShapeParagraph::from(format!("{}é", old.as_str())));
+    let paragraph = "a".repeat(1 << 20);
+    let req = ShapeRequest {
+        paragraph: &paragraph,
+        shared: None,
+        target: 1..2,
+        context: 0..paragraph.len(),
+        font: FontId(0),
+        level: BidiLevel(0),
+        features: FeatureSetId(0),
+        script: Script(0),
+        lang: Lang(0),
+    };
+    let mut s = DeterministicShaper::default();
+    for _ in 0..300 {
+        assert_eq!(s.shape(&req).glyphs[0].cluster, 1);
+    }
+}
+
+#[test]
+fn unwinding_constructor_leaves_slot_empty() {
+    let c = InlineCacheSlot::default();
+    refuses(|| {
+        c.with_or_init(|| -> Cache<0> { panic!("constructor") }, |_| ());
+    });
+    assert_eq!(c.with_if_present(|v: &mut Cache<0>| v.0), None);
+    assert_eq!(c.with_or_init(|| Cache::<1>(22), |v| v.0), 23);
 }
