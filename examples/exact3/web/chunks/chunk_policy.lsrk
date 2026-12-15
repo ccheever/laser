@@ -8,10 +8,10 @@ fn web_chunks_put(edit dst: Slice[u8], edit pos: u32, text: Slice[u8]) -> bool:
 	return true
 
 fn web_chunks_equal(a, b: Slice[u8]) -> bool:
-	return a.len==b.len and a.eq_at(0,b)
+	return base_compare(a:, b:)==0
 
 fn web_chunks_prefix(s, prefix: Slice[u8]) -> bool:
-	return prefix.len<=s.len and s.eq_at(0,prefix)
+	return prefix.len<=s.len and web_chunks_equal(a: s.take(prefix.len), b: prefix)
 
 fn web_chunks_span(store: Slice[u8], start, count: u32) -> bool:
 	return start<=store.len and count<=store.len-start

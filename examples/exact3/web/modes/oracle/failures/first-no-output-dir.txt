@@ -1,0 +1,275 @@
+Running tests/mode_pins.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/462b3338d665b251/out/mode_pins-462b3338d665b251)
+failures:
+
+---- changing_mode_count_fixtures_publish stdout ----
+
+thread 'changing_mode_count_fixtures_publish' (803430037) panicked at web/tests/mode_pins.rs:285:21:
+assertion `left == right` failed
+  left: 0
+ right: 1
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- changing_modes_publish_engine_readings stdout ----
+
+thread 'changing_modes_publish_engine_readings' (803432708) panicked at web/tests/mode_pins.rs:558:49:
+browser publication directory
+
+---- changing_modes_refuse_incompatible_binding_shapes_by_name stdout ----
+
+thread 'changing_modes_refuse_incompatible_binding_shapes_by_name' (803432713) panicked at web/tests/mode_pins.rs:749:5:
+0/false: exit=1 messages=["`not` was retired in Contract Slate v1 (LLP 1248): write `!`", "`color=\"ink\"` is not a valid `color`: a color is a CSS colour: hex, `rgb()`, `hsl()`, `hwb()`, a named colour, `transparent`, or one in its own space: `color(display-p3 1 0 0)`, `oklch()`, `oklab()`, `lab()`, `lch()` (LLP 1100) — `light-dark(a, b)` of two, a role (`\"-exact-secondary-label\"`, `\"CanvasText\"`: LLP 1095, LLP 1081), or `-exact-platform-color(ios <name>Color, …, <fallback>)` written whole as a string literal"]
+0/true: exit=1 messages=["`not` was retired in Contract Slate v1 (LLP 1248): write `!`", "`color=\"ink\"` is not a valid `color`: a color is a CSS colour: hex, `rgb()`, `hsl()`, `hwb()`, a named colour, `transparent`, or one in its own space: `color(display-p3 1 0 0)`, `oklch()`, `oklab()`, `lab()`, `lch()` (LLP 1100) — `light-dark(a, b)` of two, a role (`\"-exact-secondary-label\"`, `\"CanvasText\"`: LLP 1095, LLP 1081), or `-exact-platform-color(ios <name>Color, …, <fallback>)` written whole as a string literal"]
+1/false: exit=1 messages=["`not` was retired in Contract Slate v1 (LLP 1248): write `!`"]
+1/true: exit=1 messages=["`not` was retired in Contract Slate v1 (LLP 1248): write `!`"]
+2/false: exit=1 messages=["`not` was retired in Contract Slate v1 (LLP 1248): write `!`", "`height=\"size\"`: `size` is a colour token, and `height` takes no colour"]
+2/true: exit=1 messages=["`not` was retired in Contract Slate v1 (LLP 1248): write `!`", "`height=\"size\"`: `size` is a colour token, and `height` takes no colour"]
+3/false: exit=1 messages=["`not` was retired in Contract Slate v1 (LLP 1248): write `!`"]
+3/true: exit=1 messages=["`not` was retired in Contract Slate v1 (LLP 1248): write `!`"]
+4/false: exit=1 messages=["`not` was retired in Contract Slate v1 (LLP 1248): write `!`"]
+4/true: exit=1 messages=["`not` was retired in Contract Slate v1 (LLP 1248): write `!`"]
+
+---- changing_pin_token_edit_publications stdout ----
+
+thread 'changing_pin_token_edit_publications' (803432749) panicked at web/tests/mode_pins.rs:846:80:
+called `Option::unwrap()` on a `None` value
+
+---- folded_pin_trace_publications stdout ----
+
+thread 'folded_pin_trace_publications' (803432751) panicked at web/tests/mode_pins.rs:827:80:
+called `Option::unwrap()` on a `None` value
+
+---- fragment_ink_publications stdout ----
+
+thread 'fragment_ink_publications' (803432752) panicked at web/tests/mode_pins.rs:1249:49:
+browser publication directory
+
+---- inherited_rows_awaiting_live_pin_projection_are_named stdout ----
+
+thread 'inherited_rows_awaiting_live_pin_projection_are_named' (803432753) panicked at web/tests/mode_pins.rs:1190:69:
+called `Result::unwrap()` on an `Err` value: "implement missing format-7 constructs: {\"style.caret_color\": 1}"
+
+---- ink::boundary_control_ink_publications stdout ----
+
+thread 'ink::boundary_control_ink_publications' (803432759) panicked at web/tests/mode-pins/ink.rs:247:80:
+called `Option::unwrap()` on a `None` value
+
+---- ink::control_hover_token_publications stdout ----
+
+thread 'ink::control_hover_token_publications' (803432764) panicked at web/tests/mode-pins/ink.rs:529:80:
+called `Option::unwrap()` on a `None` value
+
+---- ink::edited_pin_ink_publications stdout ----
+
+thread 'ink::edited_pin_ink_publications' (803432765) panicked at web/tests/mode-pins/ink.rs:327:80:
+called `Option::unwrap()` on a `None` value
+
+---- ink::inherited_keyword_publications stdout ----
+
+thread 'ink::inherited_keyword_publications' (803432766) panicked at web/tests/mode-pins/ink.rs:88:80:
+called `Option::unwrap()` on a `None` value
+
+---- ink::reachable_ink_publications stdout ----
+
+thread 'ink::reachable_ink_publications' (803432767) panicked at web/tests/mode-pins/ink.rs:148:80:
+called `Option::unwrap()` on a `None` value
+
+---- ink::scheme_only_fragment_publications stdout ----
+
+thread 'ink::scheme_only_fragment_publications' (803432776) panicked at web/tests/mode-pins/ink.rs:472:80:
+called `Option::unwrap()` on a `None` value
+
+---- ink::tint_boundary_publications stdout ----
+
+thread 'ink::tint_boundary_publications' (803432777) panicked at web/tests/mode-pins/ink.rs:198:80:
+called `Option::unwrap()` on a `None` value
+
+---- ink::wide_scheme_ink_publications stdout ----
+
+thread 'ink::wide_scheme_ink_publications' (803432779) panicked at web/tests/mode-pins/ink.rs:401:80:
+called `Option::unwrap()` on a `None` value
+
+---- ink::window_ink_publications stdout ----
+
+thread 'ink::window_ink_publications' (803432782) panicked at web/tests/mode-pins/ink.rs:9:80:
+called `Option::unwrap()` on a `None` value
+
+---- mode_delivery_is_selected_by_computed_pins_across_region_arms stdout ----
+
+thread 'mode_delivery_is_selected_by_computed_pins_across_region_arms' (803432785) panicked at web/tests/mode_pins.rs:1000:5:
+selection-axes-false: 1182 bytes, digest c0a822c3c07feb0e397d335e85c90c2c17836401eba2e83760cad131bb47fcbf, expected ffbf6947eac93cee7969eee5f33a232f5068f36abcd691559b57f79a63ead46b
+selection-axes-true: 38032 bytes, digest 2f50e3ada40bad3a868c7e9a8ee82630e86ac1dc4290b733d0e629d42c0c5354, expected f2ebd2767858cbaa9d2351dbefce870a41891c6309e302b16717656abed101f4
+selection-literal-false: 1199 bytes, digest 6ae763d61cf36f681fc759009e0c0d854fccca03db0d3bf6b40bc2efa7b5ecea, expected 5fb76fa4426f50f76f39f7a5da3f1180bf193225ea07cf9ba8eaca7e3a330fa7
+selection-literal-true: 38174 bytes, digest 6578e3b54757b9b41b138a723c7fab1f6840e9277754d08f414e6f88701e69e7, expected 1b7ce88f6141336bdbe16112c6569fdbc991239f1aa6fcbb7ec4d43fbdcd71be
+selection-mixed-false: 6497 bytes, digest 45843d4c82cbfdc61dcaf842cb2a0d82e55a29b678ad359672a000729f8cc1e4, expected dcc77031865093a6a5667667ec1accc04593deee2fa918bc8d736d76e9c6e8b3
+
+---- pin_cascade_publications stdout ----
+
+thread 'pin_cascade_publications' (803433064) panicked at web/tests/mode_pins.rs:1339:80:
+called `Option::unwrap()` on a `None` value
+
+---- pinned_ink_publications stdout ----
+
+thread 'pinned_ink_publications' (803433084) panicked at web/tests/mode_pins.rs:1070:49:
+browser publication directory
+
+---- pressable_boundary_publications stdout ----
+
+thread 'pressable_boundary_publications' (803433085) panicked at web/tests/mode_pins.rs:1007:49:
+browser publication directory
+
+---- repairs::covered_pin_publications stdout ----
+
+thread 'repairs::covered_pin_publications' (803433088) panicked at web/tests/mode-pins/repairs.rs:6:80:
+called `Option::unwrap()` on a `None` value
+
+---- repairs::fragment_sheet_publications stdout ----
+
+thread 'repairs::fragment_sheet_publications' (803433204) panicked at web/tests/mode-pins/repairs.rs:123:80:
+called `Option::unwrap()` on a `None` value
+
+---- repairs::fragment_token_edit_publications stdout ----
+
+thread 'repairs::fragment_token_edit_publications' (803433205) panicked at web/tests/mode-pins/repairs.rs:202:80:
+called `Option::unwrap()` on a `None` value
+
+---- repairs::sibling_pin_publications stdout ----
+
+thread 'repairs::sibling_pin_publications' (803433206) panicked at web/tests/mode-pins/repairs.rs:152:80:
+called `Option::unwrap()` on a `None` value
+
+---- repairs::total_pin_publications stdout ----
+
+thread 'repairs::total_pin_publications' (803433209) panicked at web/tests/mode-pins/repairs.rs:108:5:
+total-equal-false: 6269 bytes, digest a83a65d39486cb3e97192b98fe5cf58929fe2a8b6b2b253001a604b6f9131695, expected bd5829b3dac129f8d3f6e1c12ca2f989542e94bffe47d0e64a888287513ca510
+total-equal-true: 46788 bytes, digest 847a43836663c19225ef9b409b2ad478fb80c6ccc9d802c3aa8de045f08e8f73, expected d119158814942ad2d021a5e0b06329c0ea932f79b6a17ba3b47303063b2f3b0f
+total-greater-false: 6267 bytes, digest c2b3d99054d6905f067f7971839f0b079dd7d1042ac16ce208f485794423e011, expected fbb8ced1574a6257e5eb069b3459e756a18c034358890919ca5e7a00b0cb602e
+total-greater-true: 46785 bytes, digest 8b16211084c62a2673c21d2a574f915b364971d17d1b8d0f2b27ad454b413fb1, expected 12c8361ecf2f9129f1034f60330535831b6a9d585d3a087608583f70039d3677
+
+---- scheme_boundary_publications stdout ----
+
+thread 'scheme_boundary_publications' (803433441) panicked at web/tests/mode_pins.rs:456:49:
+browser publication directory
+
+---- seeded_static_mode_pin_ignored_by_the_emitter_fails_its_css_check stdout ----
+
+thread 'seeded_static_mode_pin_ignored_by_the_emitter_fails_its_css_check' (803433442) panicked at web/tests/mode_pins.rs:111:40:
+called `Result::unwrap()` on an `Err` value: "reader needs row-gap:4px; in  class=\"e0\""
+
+---- static_mode_pins_fold_to_the_engines_css_without_release_script stdout ----
+
+thread 'static_mode_pins_fold_to_the_engines_css_without_release_script' (803433463) panicked at web/tests/mode_pins.rs:90:40:
+called `Result::unwrap()` on an `Err` value: "reader needs row-gap:8px; in  style=\"flex-direction:column;gap:8px;display:flex;\""
+
+---- trapping_pin_publications stdout ----
+
+thread 'trapping_pin_publications' (803433485) panicked at web/tests/mode_pins.rs:756:80:
+called `Option::unwrap()` on a `None` value
+
+---- two_app_mode_publications stdout ----
+
+thread 'two_app_mode_publications' (803433486) panicked at web/tests/mode_pins.rs:905:80:
+called `Option::unwrap()` on a `None` value
+
+---- window::window_batch_publications stdout ----
+
+thread 'window::window_batch_publications' (803433489) panicked at web/tests/mode-pins/window.rs:207:80:
+called `Option::unwrap()` on a `None` value
+
+---- window::window_cold_publications stdout ----
+
+thread 'window::window_cold_publications' (803433490) panicked at web/tests/mode-pins/window.rs:339:80:
+called `Option::unwrap()` on a `None` value
+
+---- window::window_effect_publications stdout ----
+
+thread 'window::window_effect_publications' (803433492) panicked at web/tests/mode-pins/window.rs:549:80:
+called `Option::unwrap()` on a `None` value
+
+---- window::window_lifecycle_publications stdout ----
+
+thread 'window::window_lifecycle_publications' (803433493) panicked at web/tests/mode-pins/window.rs:146:80:
+called `Option::unwrap()` on a `None` value
+
+---- window::window_mode_script_bytes stdout ----
+seeded literal script refused 570 more Brotli bytes
+window script fixture=static development=false literal=(0, 0) dynamic=(493, 257) brotli_delta=257
+window document fixture=static development=false brotli=[175, 454] delta=279
+window script fixture=static development=true literal=(35526, 10045) dynamic=(34163, 9347) brotli_delta=-698
+window document fixture=static development=true brotli=[10177, 9528] delta=-649
+window script fixture=controls development=false literal=(11876, 3596) dynamic=(13537, 4122) brotli_delta=526
+window document fixture=controls development=false brotli=[3788, 4353] delta=565
+window script fixture=controls development=true literal=(45359, 12571) dynamic=(43902, 11928) brotli_delta=-643
+window document fixture=controls development=true brotli=[12735, 12138] delta=-597
+window script fixture=changing-pin development=false literal=(6627, 2204) dynamic=(8174, 2671) brotli_delta=467
+window document fixture=changing-pin development=false brotli=[2426, 2939] delta=513
+window script fixture=changing-pin development=true literal=(43901, 11884) dynamic=(38861, 10493) brotli_delta=-1391
+window document fixture=changing-pin development=true brotli=[12102, 10714] delta=-1388
+
+thread 'window::window_mode_script_bytes' (803433563) panicked at web/tests/mode-pins/window.rs:120:5:
+window-mode script exceeds its Brotli allowance: [("static", false, "document", 279, 271), ("controls", false, "script", 526, 524), ("changing-pin", false, "document", 513, 505)]
+
+---- window::window_order_publications stdout ----
+
+thread 'window::window_order_publications' (803435346) panicked at web/tests/mode-pins/window.rs:566:80:
+called `Option::unwrap()` on a `None` value
+
+---- window::window_refusal_publications stdout ----
+
+thread 'window::window_refusal_publications' (803435350) panicked at web/tests/mode-pins/window.rs:268:80:
+called `Option::unwrap()` on a `None` value
+
+---- window::window_repair_publications stdout ----
+
+thread 'window::window_repair_publications' (803435355) panicked at web/tests/mode-pins/window.rs:427:80:
+called `Option::unwrap()` on a `None` value
+
+---- window_modes_publish_engine_readings stdout ----
+
+thread 'window_modes_publish_engine_readings' (803435370) panicked at web/tests/mode_pins.rs:125:49:
+browser publication directory
+
+
+failures:
+    changing_mode_count_fixtures_publish
+    changing_modes_publish_engine_readings
+    changing_modes_refuse_incompatible_binding_shapes_by_name
+    changing_pin_token_edit_publications
+    folded_pin_trace_publications
+    fragment_ink_publications
+    inherited_rows_awaiting_live_pin_projection_are_named
+    ink::boundary_control_ink_publications
+    ink::control_hover_token_publications
+    ink::edited_pin_ink_publications
+    ink::inherited_keyword_publications
+    ink::reachable_ink_publications
+    ink::scheme_only_fragment_publications
+    ink::tint_boundary_publications
+    ink::wide_scheme_ink_publications
+    ink::window_ink_publications
+    mode_delivery_is_selected_by_computed_pins_across_region_arms
+    pin_cascade_publications
+    pinned_ink_publications
+    pressable_boundary_publications
+    repairs::covered_pin_publications
+    repairs::fragment_sheet_publications
+    repairs::fragment_token_edit_publications
+    repairs::sibling_pin_publications
+    repairs::total_pin_publications
+    scheme_boundary_publications
+    seeded_static_mode_pin_ignored_by_the_emitter_fails_its_css_check
+    static_mode_pins_fold_to_the_engines_css_without_release_script
+    trapping_pin_publications
+    two_app_mode_publications
+    window::window_batch_publications
+    window::window_cold_publications
+    window::window_effect_publications
+    window::window_lifecycle_publications
+    window::window_mode_script_bytes
+    window::window_order_publications
+    window::window_refusal_publications
+    window::window_repair_publications
+    window_modes_publish_engine_readings
+
+test result: FAILED. 2 passed; 39 failed; 0 ignored; 0 measured; 0 filtered out; finished in 11.55s
+
+error: test failed, to rerun pass `-p exact-static-web --test mode_pins`

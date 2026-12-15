@@ -1,0 +1,142 @@
+Running tests/omitted.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/3eb044ba5511cc2c/out/omitted-3eb044ba5511cc2c)
+
+running 21 tests
+test release_recorder_changes_only_selected_rows ... FAILED
+test release_publications_keep_every_byte ... FAILED
+
+failures:
+
+---- release_recorder_changes_only_selected_rows stdout ----
+
+thread 'release_recorder_changes_only_selected_rows' (3721021) panicked at web/tests/omitted.rs:228:5:
+list tracked inputs for apps/web-fixture
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- release_publications_keep_every_byte stdout ----
+
+thread 'release_publications_keep_every_byte' (3717132) panicked at web/tests/omitted.rs:228:5:
+list tracked inputs for apps/apple-gestures
+
+
+failures:
+    release_publications_keep_every_byte
+    release_recorder_changes_only_selected_rows
+
+test result: FAILED. 19 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 12.40s
+
+error: test failed, to rerun pass `-p exact-static-web --test omitted`
+
+     Running tests/paint_edits.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/ec37527df855a356/out/paint_edits-ec37527df855a356)
+
+running 14 tests
+test accepted::a_signed_literal_expansion_keeps_printed_css_on_full_preparation ... FAILED
+
+failures:
+
+---- accepted::a_signed_literal_expansion_keeps_printed_css_on_full_preparation stdout ----
+
+thread 'accepted::a_signed_literal_expansion_keeps_printed_css_on_full_preparation' (3736548) panicked at web/tests/paint_edits/accepted.rs:207:5:
+assertion `left == right` failed
+  left: String("opacity:0;")
+ right: "opacity:-0;"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    accepted::a_signed_literal_expansion_keeps_printed_css_on_full_preparation
+
+test result: FAILED. 13 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 9.18s
+
+error: test failed, to rerun pass `-p exact-static-web --test paint_edits`
+
+     Running tests/products.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/101b7a6ecbb52303/out/products-101b7a6ecbb52303)
+
+running 10 tests
+test products_documents_are_snapshots_without_script ... FAILED
+test seeded_products_zero_ceiling ... FAILED
+
+failures:
+
+---- products_documents_are_snapshots_without_script stdout ----
+
+thread 'products_documents_are_snapshots_without_script' (3747633) panicked at web/tests/products.rs:152:9:
+products.brotli = 300
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- seeded_products_zero_ceiling stdout ----
+
+thread 'seeded_products_zero_ceiling' (3748340) panicked at web/tests/products.rs:152:9:
+products.brotli = 300
+
+
+failures:
+    products_documents_are_snapshots_without_script
+    seeded_products_zero_ceiling
+
+test result: FAILED. 8 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.52s
+
+error: test failed, to rerun pass `-p exact-static-web --test products`
+
+     Running tests/refusals.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/1be81faf36442839/out/refusals-1be81faf36442839)
+
+running 14 tests
+test refused_reply_and_failure_settle_their_work ... FAILED
+test refused_turns_hostless_product ... FAILED
+test release_refuses_navigation_with_a_windowed_row_without_a_site ... FAILED
+89 |   async function importModule(specifier){
+90 |     if(!modules.has(specifier))modules.set(specifier,(async()=>{
+91 |       const prefix=Object.keys(map?.imports??{}).find(key=>specifier.startsWith(key));
+92 |       const path=prefix&&map.imports[prefix]+specifier.slice(prefix.length);
+93 |       const source=p.chunks?.[path];
+94 |       if(!source||!map.integrity?.[path])throw Error(`unpublished module ${specifier}`);
+                                                    ^
+error: unpublished module regions/PaW2xa8_VQ2o9DAGB0EIJ2-RzrXsH0ItCfuLw-CM0qo.js
+      at <anonymous> ($TMPDIR/linked/web/tests/refusals-hostless.mjs:94:48)
+      at importModule ($TMPDIR/linked/web/tests/refusals-hostless.mjs:98:21)
+      at open (evalmachine.<anonymous>:1:79)
+      at evalmachine.<anonymous>:1:622
+      at run ($TMPDIR/linked/web/tests/refusals-hostless.mjs:131:72)
+      at $TMPDIR/linked/web/tests/refusals-hostless.mjs:183:59
+
+test seeded_carrier_without_the_startup_script_refuses_the_routed_case ... FAILED
+test seeded_short_resource_recovery_leaves_the_reply_pending ... FAILED
+
+failures:
+
+---- refused_reply_and_failure_settle_their_work stdout ----
+
+thread 'refused_reply_and_failure_settle_their_work' (3749019) panicked at web/tests/support/refusals.rs:799:85:
+resource-both-refused: CompileError { pass: "syntax", id: "syntax-legacy-boolean-op", message: "`or` was retired in Contract Slate v1 (LLP 1248): write `||`", span: Span { line: 15, col: 35, end_col: 37, source_id: 0 }, file: Some("$TMPDIR/.tmpRCDI9l/resource-both-refused/app.contract"), related: [] }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- refused_turns_hostless_product stdout ----
+
+thread 'refused_turns_hostless_product' (3751246) panicked at web/tests/support/refusals.rs:799:85:
+resource-both-refused: CompileError { pass: "syntax", id: "syntax-legacy-boolean-op", message: "`or` was retired in Contract Slate v1 (LLP 1248): write `||`", span: Span { line: 15, col: 35, end_col: 37, source_id: 0 }, file: Some("$TMPDIR/.tmp5WO0V4/resource-both-refused/app.contract"), related: [] }
+
+---- release_refuses_navigation_with_a_windowed_row_without_a_site stdout ----
+
+thread 'release_refuses_navigation_with_a_windowed_row_without_a_site' (3754525) panicked at web/tests/refusals.rs:189:28:
+missing windowed list refusal: [Diagnostic { id: "web.static-required", class: Finding, severity: Error, message: "property navigationKey needs its structural projection", range: Some(Range { file: "app/app.contract", start: 118, end: 131, line: 8, column: 10 }), lost: Some("No site is published."), expected: None, actual: Some("prop `navigationKey` (binding:1)"), related: [], host_fact: Some(HostFact { host: "web", fact: "This emitter supports static elements, declared URL/resource snapshots, document links, scalar action parameters, text input and declared asynchronous list resources." }), fixes: [Fix { title: "Remove the named requirement or add its web lowering", applicability: None, action: Command { argv: ["exact", "--static-web", "build", "APP", "--out", "DIRECTORY"] } }], doc: "web/README.md#refusals", consequences: [] }]
+
+---- seeded_carrier_without_the_startup_script_refuses_the_routed_case stdout ----
+
+thread 'seeded_carrier_without_the_startup_script_refuses_the_routed_case' (3754572) panicked at web/tests/refusals.rs:71:5:
+assertion failed: differences(&refusals::hostless(&payloads)).is_empty()
+
+---- seeded_short_resource_recovery_leaves_the_reply_pending stdout ----
+
+thread 'seeded_short_resource_recovery_leaves_the_reply_pending' (3755708) panicked at web/tests/support/refusals.rs:799:85:
+resource-both-refused: CompileError { pass: "syntax", id: "syntax-legacy-boolean-op", message: "`or` was retired in Contract Slate v1 (LLP 1248): write `||`", span: Span { line: 15, col: 35, end_col: 37, source_id: 0 }, file: Some("$TMPDIR/.tmpNKttU0/resource-both-refused/app.contract"), related: [] }
+
+
+failures:
+    refused_reply_and_failure_settle_their_work
+    refused_turns_hostless_product
+    release_refuses_navigation_with_a_windowed_row_without_a_site
+    seeded_carrier_without_the_startup_script_refuses_the_routed_case
+    seeded_short_resource_recovery_leaves_the_reply_pending
+
+test result: FAILED. 7 passed; 5 failed; 2 ignored; 0 measured; 0 filtered out; finished in 9.21s
+
+error: test failed, to rerun pass `-p exact-static-web --test refusals`

@@ -1,0 +1,5 @@
+// Append to the production unit. The reference returns bound n, written n.
+pub fn test_web_chunks_escaped_binding() -> bool:
+	var dst: FixedArray[u8,3]=fixed_new()
+	let n=web_session_names(session: b"function s(){let \\u006e=0;n++}", edit dst: dst.as_mut_slice())
+	return n==3 and dst.as_slice().eq_at(0,b"n|n")

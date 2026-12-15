@@ -98,7 +98,10 @@ CpSessionMeta. Insertion reserves all words before moving a suffix.
 Only inserts before a later partition move that partition. A modal
 close changes only the third boundary. Drain compacts the command
 suffix and the caller can still read the previous result on refusal.
-The result arena, attachments and root slot arena are independent.
+The result and root slot arenas are independent. The document walk
+arena stores parent and child pairs below the stack. Attachment edits
+move any suspended walk with the end of that prefix. Restarting a walk
+preserves the prefix. The parent comparison includes the generation.
 
 ## A numeric derive in the same turn
 
@@ -477,3 +480,61 @@ discriminants. Event 9 is a resource failure record. Events 10,
 11 and 12 are the mutation pending bit, failed bit and failure
 record. The observer retains a match across later reads. Rust
 passes through the evaluator's values and traps.
+
+Op 66 resolves a component prop in the active use chain. Word 0
+holds a derive id. For each caller, from outermost to innermost,
+lend four words giving the first prop, prop count, first argument
+and argument count. K searches from inside out, skipping missing
+arguments. Zero returns control to the enclosing scope. Otherwise
+word 0 holds the use position plus one in the high half and the
+argument id in the low half. Evaluate the argument in the prefix
+before that use.
+
+Op 67 enters a derive or component argument evaluation. Supply
+depth, remaining steps and declaration presence. Replies 1, 2 and
+3 mean call depth, malformed reference and iteration limit, in
+that order of precedence. Otherwise the high half gives the nested
+depth and the low half gives the remaining steps. Restore only
+the depth on return. A derive charges its step before lowering.
+A component argument charges its step on successful lowering.
+
+Op 68 advances the visible-read cursor. The first six words are
+the kind of row supplied, its id, the active caller count, remaining
+binding count, parent plus one and arm plus one. Start with kind 0
+and the node's binding range. For a binding (1), give its kind and
+id, then the constants Prop and TestId in the last four words. For
+an ancestor node (2) or a component use (4), lend its parent and
+arm. For an arm (3), lend the region links and the component flag
+in word 6. The answer gives the next kind and id, new caller count,
+remaining bindings, links and an evaluate flag. Evaluate the current
+row before following the next request. Kind 0 in the reply ends
+the walk. A component selects an index into the enclosing use chain.
+
+## Canvas and design traversal
+
+To traverse without serializing, start with op 61 and use op 69
+for each returned slot. Supply its generation and id packed in
+word 0 and lend its children in document order. Word 0 indicates
+another visit, word 1 holds the next slot and word 2 holds the
+depth of the slot just visited. The current slot must match the
+stack top. Empty and repeated roots are valid. Canvas evaluation
+and design replacement consume the resulting order. Rust retains
+the surface expressions, geometry and style patch publication.
+
+## Action arguments
+
+Trace op 70 calls the typed cp_session_param ABI after the id and
+arity checks. Lend the parameter name, type id, type rows, field
+pairs and counted UTF-8 field names. A type row contains the
+evaluator tag, element id, first field, field count and list maximum.
+A field pair gives its type and the byte offset of its name.
+
+The value argument is a private mutable copy of Value::to_bytes().
+K translates the four differing tags in place, then passes the
+whole value and an explicit stack to core-eval's ce_check_value.
+The stack needs three u32 words per open level. On CE_WORDS, retry
+with a larger stack and a fresh copy. The final statuses are 0 for
+success, 1 for a type error, 2 for a nonfinite number and 3 for a
+string above the public limit. A leading @ selects capture semantics.
+Only a typed value loan enters the production check. This entry does
+not implement the plan file reader.

@@ -1,0 +1,41 @@
+// Tags follow ColorValue declaration order. Shadow coordinates retain
+// their original binary32 bits, including infinity and NaN payloads.
+@export_abi
+pub fn web_styles_shadows(colors: Slice[u8], coords: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if as_u64(colors.len)*4!=as_u64(coords.len): return -3
+	for i in 0..<colors.len:
+		for j in 0..<4:
+			let bits=coords[i*4+j]
+			if (bits&0x7f800000)==0x7f800000:
+				return web_styles_put(edit dst:, pos: 0, s: b"box-shadow: lengths must be finite numbers in px")
+		if colors[i]>1:
+			return web_styles_put(edit dst:, pos: 0, s: b"box-shadow: use a plain or light-dark colour")
+	return 0
+
+@export_abi
+pub fn web_styles_clip(url: bool, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if not url: return 0
+	return web_styles_put(edit dst:, pos: 0, s: b"clip-path requires a resolved SVG definition for url(#id)")
+
+// Projection errors have distinct public wording for relative values,
+// corner keywords, and missing stack handles. Do not copy the host label.
+@export_abi
+pub fn web_styles_error(id, kind: u32, text: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if base_validate(text)!=as_u64(text.len): return -2
+	if id>=256 or kind>3: return -3
+	var n: i64=0
+	if kind==1: n=web_styles_put(edit dst:, pos: n, s: b"relative ")
+	n=web_styles_put(edit dst:, pos: n, s: b"style ")
+	n=web_styles_label(id:, property: false, pos: n, edit dst:)
+	if kind==2:
+		n=web_styles_put(edit dst:, pos: n, s: b" value ")
+		n=web_styles_put(edit dst:, pos: n, s: text)
+		return web_styles_put(edit dst:, pos: n, s: b" has no CSS")
+	if kind==3:
+		n=web_styles_put(edit dst:, pos: n, s: b" stack ")
+		n=web_styles_put(edit dst:, pos: n, s: text)
+	if kind==0: n=web_styles_put(edit dst:, pos: n, s: b" value")
+	return web_styles_put(edit dst:, pos: n, s: b" projection")

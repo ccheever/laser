@@ -1,0 +1,80 @@
+fn lceq_load(b: Slice[u8], edit v: Slice[i32]) -> bool:
+	facets fuel
+	if v.len<b.len/4: return false
+	for i in 0..<b.len/4: v[i]=as_i32(b.read_u32_le(4*i))
+	return true
+
+fn lceq_same(v: Slice[i32], e: Slice[u8]) -> bool:
+	facets fuel
+	for i in 0..<e.len/4:
+		if v[i]!=as_i32(e.read_u32_le(4*i)): return false
+	return true
+
+fn lceq_meta_test(a,b,c,d,e: Slice[u8]) -> bool:
+	facets fuel
+	var rows: FixedArray[i32,96]=fixed_new()
+	var p: FixedArray[i32,256]=fixed_new()
+	var x: FixedArray[i32,64]=fixed_new()
+	var s: FixedArray[i32,128]=fixed_new()
+	var w: FixedArray[i32,176]=fixed_new()
+	var output: FixedArray[i32,96]=fixed_new()
+	if not lceq_load(b: a, edit v: rows.as_mut_slice()): return false
+	if not lceq_load(b: b, edit v: p.as_mut_slice()): return false
+	if not lceq_load(b: c, edit v: x.as_mut_slice()): return false
+	if not lceq_load(b: d, edit v: s.as_mut_slice()): return false
+	let input=rows.as_slice().take(a.len/4)
+	let props=p.as_slice().take(b.len/4)
+	let payload=x.as_slice().take(c.len/4)
+	let scalars=s.as_slice().take(d.len/4)
+	let size=e.len/4
+	let work=input.len/6*11
+	if lc_eq_structure(nodes: input, p: props, x: payload, chars: scalars, edit w: w.as_mut_slice().take_mut(work-1), edit dst: output.as_mut_slice())!= -1: return false
+	if lc_eq_structure(nodes: input, p: props, x: payload, chars: scalars, edit w: w.as_mut_slice(), edit dst: output.as_mut_slice().take_mut(size-1))!= -1: return false
+	if lc_eq_structure(nodes: input, p: props, x: payload, chars: scalars, edit w: w.as_mut_slice().take_mut(work), edit dst: output.as_mut_slice().take_mut(size))!=as_i64(size): return false
+	return lceq_same(v: output.as_slice(), e:)
+
+fn lceq_box_test(tag,bx,by,mode: i32, input,e: Slice[u8]) -> bool:
+	facets fuel
+	var p: FixedArray[i32,96]=fixed_new()
+	var output: FixedArray[i32,96]=fixed_new()
+	if not lceq_load(b: input, edit v: p.as_mut_slice()): return false
+	let props=p.as_slice().take(input.len/4)
+	let size=e.len/4
+	if size>0 and lc_eq_box(p: props, element: tag, button_x: bx, button_y: by, mirror: mode!=0, root: mode==1, edit dst: output.as_mut_slice().take_mut(size-1))!= -1: return false
+	if lc_eq_box(p: props, element: tag, button_x: bx, button_y: by, mirror: mode!=0, root: mode==1, edit dst: output.as_mut_slice().take_mut(size))!=as_i64(size): return false
+	return lceq_same(v: output.as_slice(), e:)
+
+fn lceq_diff_test(a,b,m: Slice[u8], code,i,j: i32) -> bool:
+	facets fuel
+	var x: FixedArray[i32,48]=fixed_new()
+	var y: FixedArray[i32,48]=fixed_new()
+	var ids: FixedArray[i32,3]=fixed_new()
+	var result: FixedArray[i32,2]=fixed_new()
+	if not lceq_load(b: a, edit v: x.as_mut_slice()): return false
+	if not lceq_load(b: b, edit v: y.as_mut_slice()): return false
+	if not lceq_load(b: m, edit v: ids.as_mut_slice()): return false
+	let left=x.as_slice().take(a.len/4)
+	let right=y.as_slice().take(b.len/4)
+	if lc_eq_first(left:, right:, map: ids.as_slice(), edit result: result.as_mut_slice())!=code: return false
+	if code!=0 and (result[0]!=i or result[1]!=j): return false
+	if lc_eq_first(left:, right:, map: ids.as_slice(), edit result: result.as_mut_slice().take_mut(1))!= -1: return false
+	if lc_eq_first(left:, right:, map: ids.as_slice().take(0), edit result: result.as_mut_slice())!= -3: return false
+	ids[0]= -1
+	return lc_eq_first(left:, right:, map: ids.as_slice(), edit result: result.as_mut_slice())== -4
+
+pub fn test_lc_eq_invalid() -> bool:
+	facets fuel
+	var data: FixedArray[i32,12]=fixed_new()
+	var w: FixedArray[i32,32]=fixed_new()
+	var output: FixedArray[i32,64]=fixed_new()
+	if lc_eq_box(p: data.as_slice(), element: 0, button_x: 0, button_y: 0, mirror: true, root: true, edit dst: output.as_mut_slice())!= -2: return false
+	data[0]=86
+	if lc_eq_box(p: data.as_slice().take(6), element: 0, button_x: 0, button_y: 0, mirror: true, root: true, edit dst: output.as_mut_slice())!= -2: return false
+	data[0]=0
+	if lc_eq_structure(nodes: data.as_slice(), p: data.as_slice(), x: data.as_slice(), chars: data.as_slice(), edit w: w.as_mut_slice(), edit dst: output.as_mut_slice())!= -2: return false
+	data[6]=1
+	data[9]=3
+	if lc_eq_structure(nodes: data.as_slice(), p: data.as_slice(), x: data.as_slice(), chars: data.as_slice(), edit w: w.as_mut_slice(), edit dst: output.as_mut_slice())!= -2: return false
+	data[0]=1
+	data[1]=12
+	return lc_eq_first(left: data.as_slice(), right: data.as_slice(), map: data.as_slice().tail(3), edit result: output.as_mut_slice())== -2

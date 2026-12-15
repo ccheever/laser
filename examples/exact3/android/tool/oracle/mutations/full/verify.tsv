@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+verify.lsrk	10	1	data.len<22 or row.len<3	false	refused	2	if data.len<22 or row.len<3: return false
+verify.lsrk	17	1	false	true	refused	2	if start>end or rec.read_u32_le(12)!=end-start or at_half(data: rec,i: 20)!=0: return false
+verify.lsrk	25	1	>	>=	refused	2	if directory<32 or directory>data.len: return 0
+verify.lsrk	25	1	or	and	refused	2	if directory<32 or directory>data.len: return 0
+verify.lsrk	29	1	not data.eq_at(directory-16,b"APK Sig Block 42")	true	refused	3	if not data.eq_at(directory-16,b"APK Sig Block 42"): return 0
+verify.lsrk	30	1	at_wide(data:, i: directory-size)!=n	false	refused	2	if at_wide(data:, i: directory-size)!=n: return 0
+verify.lsrk	35	1	row.len<6 or limit>data.len or central.len<46	true	refused	2	if row.len<6 or limit>data.len or central.len<46: return false
+verify.lsrk	35	1	>	>=	refused	2	if row.len<6 or limit>data.len or central.len<46: return false
+verify.lsrk	35	1	or	and	refused	2	if row.len<6 or limit>data.len or central.len<46: return false
+verify.lsrk	46	1	false	true	refused	2	if (flags&1)!=0 or (method!=0 and method!=8) or (method==0 and size!=plain): return false
+verify.lsrk	46	1	!=	==	refused	3	if (flags&1)!=0 or (method!=0 and method!=8) or (method==0 and size!=plain): return false
+verify.lsrk	49	1	at_half(data: local,i: 26)!=names	false	refused	2	if at_half(data: local,i: 26)!=names: return false
+verify.lsrk	51	1	>	>=	refused	2	if start>local.len or size>local.len-start: return false
+verify.lsrk	53	1	false	true	refused	2	if not local.eq_at(30,name) or base_validate(name)!=as_u64(names): return false
+verify.lsrk	60	1	true	false	refused	1	return true
+verify.lsrk	67	1	!=	==	refused	2	if at_half(data:,i: 16)!=3 or at_half(data:,i: 18)!=183 or at_half(data:,i: 54)!=56: return 1
+verify.lsrk	70	1	or	and	refused	2	if start>as_u64(data.len) or count*56>data.len-as_u32(start): return 1
+verify.lsrk	70	1	start>as_u64(data.len) or count*56>data.len-as_u32(start)	false	refused	2	if start>as_u64(data.len) or count*56>data.len-as_u32(start): return 1
+verify.lsrk	72	1	<	<=	refused	0	for j in 0..<count:
+verify.lsrk	74	1	header.read_u32_le(0)!=1	false	refused	2	if header.read_u32_le(0)!=1: continue
+verify.lsrk	74	1	header.read_u32_le(0)!=1	true	refused	2	if header.read_u32_le(0)!=1: continue
+verify.lsrk	81	1	or	and	refused	2	if align<16384 or (align&(align-1))!=0 or offset%align!=address%align: return j+3
+verify.lsrk	81	1	align<16384 or (align&(align-1))!=0 or offset%align!=address%align	false	refused	2	if align<16384 or (align&(align-1))!=0 or offset%align!=address%align: return j+3
+verify.lsrk	81	1	or	and	refused	2	if align<16384 or (align&(align-1))!=0 or offset%align!=address%align: return j+3
+verify.lsrk	82	1	>	>=	refused	3	if file>mem or offset>as_u64(data.len) or file>as_u64(data.len)-offset: return j+3
+verify.lsrk	87	1	and	or	refused	3	return a.len==b.len and a.eq_at(0,b)
+verify.lsrk	90	1	at_eq(a: name,b: b"lib/arm64-v8a/libhello_android.so")	true	refused	2	if at_eq(a: name,b: b"lib/arm64-v8a/libhello_android.so"): return 1
+verify.lsrk	93	1	at_eq(a: name,b: b"assets/hello.plan")	true	refused	2	if at_eq(a: name,b: b"assets/hello.plan"): return 4
+verify.lsrk	94	1	at_eq(a: name,b: b"resources.arsc")	true	refused	2	if at_eq(a: name,b: b"resources.arsc"): return 5
+verify.lsrk	103	1	sizes.len<7 or problem.len<2	true	refused	1	if sizes.len<7 or problem.len<2: return 8
+verify.lsrk	118	1	(at_half(data: central,i: 8)&8)!=0	false	refused	2	if (at_half(data: central,i: 8)&8)!=0: return 3
+verify.lsrk	119	1	not at_entry(data:,limit:,central:,edit row: row.as_mut_slice())	false	refused	2	if not at_entry(data:,limit:,central:,edit row: row.as_mut_slice()): return 1
+verify.lsrk	127	1	==	!=	refused	2	if kind==0 or ((kind==1 or kind==4 or kind==6) and not hello): return 6
+verify.lsrk	128	1	(kind==6 and not delivery) or (kind==5 and row[1]!=0)	true	refused	2	if (kind==6 and not delivery) or (kind==5 and row[1]!=0): return 6
+verify.lsrk	136	1	==	!=	refused	2	if kind==6: slot=4
+verify.lsrk	138	1	index!=end	true	refused	2	if index!=end: return 1
+verify.lsrk	141	1	delivery and (seen&64)==0	false	refused	2	if delivery and (seen&64)==0: return 7
+verify.lsrk	145	1	>	>=	refused	2	if used>parts[0]: return 1
+verify.lsrk	156	1	==	!=	refused	2	if request==0 or request>11: return 31
+verify.lsrk	158	1	==	!=	refused	2	if request==6 or request==11: return 0

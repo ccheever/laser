@@ -1,0 +1,2 @@
+file	line	class	was	became	reason
+number_rows.lsrk	22	3	0	1	The only path reading found has exactly one hit and that hit assigns found before the read.

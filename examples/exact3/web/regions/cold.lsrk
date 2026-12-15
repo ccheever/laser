@@ -1,0 +1,97 @@
+const WEB_REGIONS_BINDINGS: Slice[u8]=b"routeRows,paramNames,routePathname,routeURL,urlEncode"
+const WEB_REGIONS_REFUSED: Slice[u8]=b"error=>console.error(error)"
+const WEB_REGIONS_PRESS: Slice[u8]=b"regionPress"
+const WEB_REGIONS_ENTRY: Slice[u8]=b",entry:location.pathname+location.search"
+const WEB_REGIONS_OPEN_URL: Slice[u8]=b"let d;try{d=routeURL(location.pathname+location.search,true);}catch(refusal){r.textContent=JSON.stringify(refusal);return;}"
+const WEB_REGIONS_TOP: Slice[u8]=b"const routeTop=()=>[0,d.row.name,d.url,'',paramNames.map(n=>d.params[n]||''),''];"
+
+fn web_regions_digest(path: Slice[u8]) -> WebSpan:
+	facets no_gc, fuel
+	var start: u32=0
+	var end=path.len
+	while end-start>=8 and path.eq_at(start,b"regions/"): start+=8
+	while end-start>=3 and path.eq_at(end-3,b".js"): end-=3
+	return WebSpan(start:, count: end-start)
+
+@export_abi
+pub fn web_regions_sri(path: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if not web_regions_valid(path): return -2
+	let span=web_regions_digest(path)
+	if dst.len<8 or span.count>dst.len-8: return -1
+	var pos: u32=0
+	if not web_regions_put(edit dst:, edit pos:, s: b"sha256-"): return -1
+	for i in 0..<span.count:
+		var c=path[span.start+i]
+		if c==45: c=43
+		if c==95: c=47
+		dst[pos+i]=c
+	dst[pos+span.count]=61
+	return as_i64(span.count)+8
+
+@export_abi
+pub fn web_regions_verified(path: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if not web_regions_valid(path): return -2
+	if dst.len<8 or path.len>dst.len-8: return -1
+	var sri: Arena[u8]=arena_new(0)
+	for i in 0..<path.len+8:
+		if not sri.push(0): return -1
+	let count=web_regions_sri(path:, edit dst: sri.as_mut_slice())
+	if count<0: return count
+	var pos: u32=0
+	if not web_regions_put(edit dst:, edit pos:, s: b"verifiedRegion("): return -1
+	if not web_regions_quote(edit dst:, edit pos:, text: path): return -1
+	if not web_regions_put(edit dst:, edit pos:, s: b","): return -1
+	if not web_regions_quote(edit dst:, edit pos:, text: sri.as_slice().take(as_u32(count))): return -1
+	if not web_regions_put(edit dst:, edit pos:, s: b")"): return -1
+	return as_i64(pos)
+
+@export_abi
+pub fn web_regions_module(url, continuation, integrity, loader: Slice[u8], has_loader: bool, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if not web_regions_valid(url) or not web_regions_valid(integrity) or not web_regions_valid(loader): return -2
+	let n=web_regions_declaration(kernel: continuation, edit dst:)
+	if n<0: return n
+	var pos=as_u32(n)
+	if not web_regions_put(edit dst:, edit pos:, s: url): return -1
+	if not web_regions_put(edit dst:, edit pos:, s: b"export {"): return -1
+	if not web_regions_put(edit dst:, edit pos:, s: WEB_REGIONS_BINDINGS): return -1
+	if not web_regions_put(edit dst:, edit pos:, s: b"};const regionIntegrity="): return -1
+	if not web_regions_put(edit dst:, edit pos:, s: integrity): return -1
+	if not web_regions_put(edit dst:, edit pos:, s: b";"): return -1
+	if not web_regions_put(edit dst:, edit pos:, s: WEB_REGIONS_INTEGRITY): return -1
+	if has_loader:
+		if not web_regions_put(edit dst:, edit pos:, s: b"export function open(r,regionState){"): return -1
+		if not web_regions_put(edit dst:, edit pos:, s: loader): return -1
+		if not web_regions_put(edit dst:, edit pos:, s: b"}"): return -1
+	return as_i64(pos)
+
+// Inputs are already lowered by routes, controls, and timers. Local cold
+// slots map to continuation indices, in cold slot order.
+@export_abi
+pub fn web_region_cold_emit(activation, handoff, stop, hooks: Slice[u8], targets: Slice[u32], module_url, press, submit: bool, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if not web_regions_valid(activation) or not web_regions_valid(handoff) or not web_regions_valid(stop) or not web_regions_valid(hooks): return -2
+	let open=b"<script>(()=>{"
+	let close=b"})();</script>"
+	if activation.len<open.len+close.len or not activation.eq_at(0,open) or not activation.eq_at(activation.len-close.len,close): return -3
+	var pos: u32=0
+	if not module_url and not web_regions_put(edit dst:, edit pos:, s: open): return -1
+	if not web_regions_put(edit dst:, edit pos:, s: b"const regionState={slots:[]"): return -1
+	if not press and not web_regions_put(edit dst:, edit pos:, s: WEB_REGIONS_ENTRY): return -1
+	if not web_regions_put(edit dst:, edit pos:, s: b"};"): return -1
+	if not web_regions_put(edit dst:, edit pos:, s: activation.tail(open.len).take(activation.len-open.len-close.len)): return -1
+	for i in 0..<targets.len:
+		if not web_regions_put(edit dst:, edit pos:, s: b"Object.defineProperty(regionState.slots,"): return -1
+		if not web_regions_num(edit dst:, edit pos:, x: targets[i]): return -1
+		if not web_regions_put(edit dst:, edit pos:, s: b",{get:()=>s"): return -1
+		if not web_regions_num(edit dst:, edit pos:, x: i): return -1
+		if not web_regions_put(edit dst:, edit pos:, s: b"});"): return -1
+	if not web_regions_put(edit dst:, edit pos:, s: handoff): return -1
+	if not web_regions_put(edit dst:, edit pos:, s: b"regionState.retire=()=>{hidden=true;"): return -1
+	if not web_regions_put(edit dst:, edit pos:, s: stop): return -1
+	if not web_regions_put(edit dst:, edit pos:, s: hooks): return -1
+	if submit and not web_regions_put(edit dst:, edit pos:, s: b"r.removeEventListener('submit',regionState.submit);"): return -1
+	if not web_regions_put(edit dst:, edit pos:, s: b"};"): return -1
+	return as_i64(pos)

@@ -102,26 +102,22 @@ fn st_near_vectors(data: Slice[u8]) -> u32:
 			let count=data.read_u32_le(at)
 			at+=4
 			let reset=st_account(edit state: state.as_mut_slice(), op: 4, n: 0)
-			var best: u32=0
-			var len: u32=0
-			var stop=false
+			var winner: FixedArray[u8,256]=fixed_new()
+			var answer: i64= -3
 			for i in 0..<count:
 				let n=data.read_u32_le(at)
 				at+=4
-				if not stop:
-					let action=st_candidate(edit state: state.as_mut_slice(), word:, c: data.tail(at).take(n), best: data.tail(best).take(len))
-					if action==3: return at
-					if action==2:
-						best=0
-						len=0
-						stop=true
-					if action==1:
-						best=at
-						len=n
+				if answer== -3:
+					answer=st_search(edit state: state.as_mut_slice(), word:, candidate: data.tail(at).take(n), done: false, edit winner: winner.as_mut_slice())
 				at+=n
-			if (best!=0)!=(data[at]!=0) or len!=data.read_u32_le(at+1): return at
+			if answer== -3:
+				answer=st_search(edit state: state.as_mut_slice(), word:, candidate: b"", done: true, edit winner: winner.as_mut_slice())
+			let len=data.read_u32_le(at+1)
+			if data[at]==0:
+				if answer!= -1: return at
+			else if answer!=as_i64(len): return at
 			at+=5
-			if not data.eq_at(at,data.tail(best).take(len)): return at
+			if not data.eq_at(at,winner.as_slice().take(len)): return at
 			at+=len
 			if st_account(edit state: state.as_mut_slice(), op: 3, n: 0)!=data.read_u64_le(at) or state[2]!=data.read_u64_le(at+8): return at
 			at+=16
@@ -130,6 +126,9 @@ fn st_near_vectors(data: Slice[u8]) -> u32:
 pub fn test_st_short_lex() -> bool:
 	facets no_gc, fuel
 	var b: FixedArray[u8,200]=fixed_new()
+	var n: u32=0
+	let escape=StLexFault(line: 1, col: 2, reason: 5, x: 0)
+	if st_lex_fault(edit dst: b.as_mut_slice().take_mut(16), edit n:, f: escape): return false
 	for i in 0..<121:
 		if st_lex(s: b"\x22", ignore_nul: false, unlimited: false, edit dst: b.as_mut_slice().take_mut(i)) != -1: return false
 	if st_lex(s: b"\x22x", ignore_nul: false, unlimited: false, edit dst: b.as_mut_slice().take_mut(21)) != -1: return false
@@ -233,4 +232,444 @@ fn st_edits(data: Slice[u8]) -> u32:
 		at+=4
 		if not data.eq_at(at,dst.as_slice().take(as_u32(n))): return at
 		at+=as_u32(n)
+	return 0
+
+fn st_exact(data: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var limbs: FixedArray[u32,4]=fixed_new()
+	var tmp: FixedArray[u8,512]=fixed_new()
+	var bits: FixedArray[u64,1]=fixed_new()
+	var at: u32=0
+	while at<data.len:
+		let flags=data[at]
+		let unit=as_u32(data[at+1])
+		let hz=data.read_u32_le(at+2)
+		let s=data.tail(at+10).take(data.read_u32_le(at+6))
+		at+=10+s.len
+		let expected=as_u32(data[at])
+		at+=1
+		if expected!=255:
+			if st_ticks(number: s, hz:, unit:, early: (flags&1)!=0, edit limbs: limbs.as_mut_slice())!=expected: return at
+			if expected<2:
+				for j in 0..<4:
+					if limbs[j]!=data.read_u32_le(at+j*4): return at
+			at+=16
+		let status=st_float(word: s, neg: (flags&2)!=0, single: (flags&4)!=0, through: (flags&8)!=0, edit scratch: tmp.as_mut_slice(), edit dst: bits.as_mut_slice())
+		if status!=as_u32(data[at]): return at
+		if status==0 and data.read_u64_le(at+1)!=bits[0]: return at
+		at+=9
+	return 0
+
+pub fn test_st_default_bad_text() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,8]=fixed_new()
+	return st_default(s: b"\xff", color: false, edit dst: buf.as_mut_slice()) == -2
+
+pub fn test_st_span() -> bool:
+	if st_span(start: 4, end: 8, short: true)!=30064771076: return false
+	if st_alone(start: 1, end: 2, size: 2, faults: false): return false
+	if st_alone(start: 0, end: 1, size: 2, faults: false): return false
+	if st_alone(start: 0, end: 2, size: 2, faults: true): return false
+	return st_alone(start: 0, end: 2, size: 2, faults: false)
+
+pub fn test_st_equal_windows() -> bool:
+	facets no_gc, fuel
+	var ends: FixedArray[u32,2]=fixed_new()
+	ends[0]=2
+	ends[1]=7
+	let pool=b"xxscene"
+	let key=pool.tail(2)
+	if not st_named(pool:, ends: ends.as_slice(), i: 1, expect: key): return false
+	if st_named(pool:, ends: ends.as_slice(), i: 1, expect: b"table"): return false
+	return not st_named(pool:, ends: ends.as_slice(), i: 1, expect: b"scenes")
+
+// Parser ABI probes use the exact storage contract and synthetic tokens
+// the lexer normally coalesces, including a newline after Indent.
+pub fn test_st_grammar_limits() -> bool:
+	facets no_gc, fuel
+	var ends: FixedArray[u32,7]=fixed_new()
+	var rows: FixedArray[u32,73]=fixed_new()
+	ends[0]=1
+	ends[1]=1
+	if st_parse(tags: b"\x01\x06", pool: b"x", ends: ends.as_slice().take(2), flags: 0, single: true, edit rows: rows.as_mut_slice().take_mut(22))!=2: return false
+	if st_parse(tags: b"\x01\x06", pool: b"x", ends: ends.as_slice().take(2), flags: 0, single: true, edit rows: rows.as_mut_slice().take_mut(23))!=0: return false
+	if st_parse(tags: b"$\x06", pool: b"$", ends: ends.as_slice().take(2), flags: 0, single: true, edit rows: rows.as_mut_slice())!=3: return false
+	ends[2]=2
+	ends[1]=2
+	if st_parse(tags: b"$\x01\x06", pool: b"$1", ends: ends.as_slice().take(3), flags: 0, single: true, edit rows: rows.as_mut_slice())!=3: return false
+	ends[0]=5
+	for i in 1..<7:
+		ends[i]=6
+	if st_parse(tags: b"\x01\x01\x03\x04\x03\x05\x06", pool: b"scenex", ends: ends.as_slice(), flags: 0, single: false, edit rows: rows.as_mut_slice())!=0: return false
+	return rows[0]==18 and (rows[8]&255)>=100
+
+fn st_reasons(data: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,256]=fixed_new()
+	var at: u32=0
+	while at<data.len:
+		let why=as_u32(data[at])
+		let path=data.tail(at+5).take(data.read_u32_le(at+1))
+		at+=5+path.len
+		for j in 0..<2:
+			let size=data.read_u32_le(at)
+			at+=4
+			if st_refusal(why:, code: j==0, path:, diagnostics: b"", edit dst: buf.as_mut_slice().take_mut(size))!=as_i64(size): return at
+			if not data.eq_at(at,buf.as_slice().take(size)): return at
+			if st_refusal(why:, code: j==0, path:, diagnostics: b"", edit dst: buf.as_mut_slice().take_mut(size-1))!= -1: return at
+			at+=size
+	return 0
+
+pub fn test_st_edit_protocol() -> bool:
+	facets no_gc, fuel
+	var job: FixedArray[u32,2]=fixed_new()
+	if st_edit_next(edit job: job.as_mut_slice(), mode: 0, files: 0, completion: 0)!=2: return false
+	if st_edit_next(edit job: job.as_mut_slice(), mode: 0, files: 0, completion: 0)!=10: return false
+	for mode in 0..<3:
+		for why in 0..<8:
+			job[0]=0
+			var step=st_edit_next(edit job: job.as_mut_slice(), mode:, files: 2, completion: 0)
+			if mode!=0:
+				if step!=1: return false
+				step=st_edit_next(edit job: job.as_mut_slice(), mode:, files: 2, completion: as_u32(why==1))
+				if why==1:
+					if step!=9: return false
+					continue
+			if step!=2: return false
+			step=st_edit_next(edit job: job.as_mut_slice(), mode:, files: 2, completion: as_u32(why==0))
+			if why==0:
+				if step!=8: return false
+				continue
+			if step!=3 or job[1]!=0: return false
+			if st_edit_next(edit job: job.as_mut_slice(), mode:, files: 2, completion: 1)!=3 or job[1]!=1: return false
+			if why>=2 and why<=6:
+				if st_edit_next(edit job: job.as_mut_slice(), mode:, files: 2, completion: why)!=8+why: return false
+				continue
+			step=st_edit_next(edit job: job.as_mut_slice(), mode:, files: 2, completion: 0)
+			if mode!=0:
+				if step!=4: return false
+				step=st_edit_next(edit job: job.as_mut_slice(), mode:, files: 2, completion: 0)
+			if mode==2:
+				if step!=5: return false
+				if st_edit_next(edit job: job.as_mut_slice(), mode:, files: 2, completion: 1)!=15: return false
+			else if step!=0: return false
+	return true
+
+pub fn test_st_tuning() -> bool:
+	facets no_gc, fuel
+	var rows: FixedArray[u32,23]=fixed_new()
+	var cursor: FixedArray[u32,3]=fixed_new()
+	rows[3]=3
+	rows[8]=8
+	rows[13]=10
+	rows[17]=18
+	if st_tuning(rows: rows.as_slice(), headers: false, edit cursor: cursor.as_mut_slice())!=3 or cursor[2]!=8 or cursor[0]!=18: return false
+	if st_tuning(rows: rows.as_slice(), headers: false, edit cursor: cursor.as_mut_slice())!=0: return false
+	var ends: FixedArray[u64,4]=fixed_new()
+	var dst: FixedArray[u8,256]=fixed_new()
+	ends[0]=12884901889
+	ends[1]=5
+	ends[2]=12884901894
+	ends[3]=10
+	if st_ambiguity(text: b"Xa::XXb::X", fields: ends.as_slice(), edit dst: dst.as_mut_slice())!=0: return false
+	ends[2]=17179869190
+	if st_ambiguity(text: b"Xa::XYb::Y", fields: ends.as_slice(), edit dst: dst.as_mut_slice())!=0: return false
+	if st_ambiguity(text: b"Xa::XXb::X", fields: ends.as_slice(), edit dst: dst.as_mut_slice())<=0: return false
+	if st_ambiguity(text: b"Xa::XXb::X", fields: ends.as_slice(), edit dst: dst.as_mut_slice().take_mut(0))!= -1: return false
+	cursor[0]=5
+	if st_edit_next(edit job: cursor.as_mut_slice().take_mut(2), mode: 2, files: 2, completion: 0)!=0: return false
+	return true
+
+pub fn test_st_edit_windows() -> bool:
+	facets no_gc, fuel
+	var place: FixedArray[u32,3]=fixed_new()
+	var dst: FixedArray[u8,128]=fixed_new()
+	let empty=place.as_slice().take(0)
+	var rows: FixedArray[u32,3]=fixed_new()
+	if st_locate(path: b"x", pool: b"", ends: empty, rows: empty, spans: empty, anywhere: false, bare: false, short: false, edit place: rows.as_mut_slice())!=7: return false
+	if st_locate(path: b"x/y", pool: b"", ends: empty, rows: empty, spans: empty, anywhere: false, bare: false, short: false, edit place: rows.as_mut_slice())!=1: return false
+	if st_refusal(why: 8, code: true, path: b"", diagnostics: b"", edit dst: dst.as_mut_slice())!= -2: return false
+	if st_refusal(why: 1, code: false, path: b"\xff", diagnostics: b"", edit dst: dst.as_mut_slice())!= -2: return false
+	return st_refusal(why: 1, code: false, path: b"", diagnostics: b"\xff", edit dst: dst.as_mut_slice())== -2
+
+fn st_panel_vectors(data: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,512]=fixed_new()
+	var ends: FixedArray[u32,3]=fixed_new()
+	var tags: FixedArray[u32,3]=fixed_new()
+	var at: u32=0
+	while at<data.len:
+		let form=as_u32(data[at])
+		let first=data[at+1]!=0
+		let done=data[at+2]!=0
+		at+=3
+		let tool=data.tail(at+4).take(data.read_u32_le(at))
+		at+=4+tool.len
+		let name=data.tail(at+4).take(data.read_u32_le(at))
+		at+=4+name.len
+		let fields=data.tail(at+4).take(data.read_u32_le(at))
+		at+=4+fields.len
+		let want=data.tail(at+4).take(data.read_u32_le(at))
+		at+=4+want.len
+		let joined=data.tail(at+4).take(data.read_u32_le(at))
+		at+=4+joined.len
+		let key=data.tail(at+4).take(data.read_u32_le(at))
+		at+=4+key.len
+		let n=st_catalog(tool:, name:, fields:, form:, first:, done:, edit dst: buf.as_mut_slice().take_mut(want.len))
+		if n!=as_i64(want.len) or not buf.as_slice().eq_at(0,want): return at
+		if st_catalog(tool:, name:, fields:, form:, first:, done:, edit dst: buf.as_mut_slice().take_mut(want.len-1))!= -1: return at
+		for j in 0..<3:
+			ends[j]=data.read_u32_le(at+4*j)
+			tags[j]=data.read_u32_le(at+12+4*j)
+		at+=24
+		if st_dev_select(pool: joined, ends: ends.as_slice(), tags: tags.as_slice(), start: data.read_u32_le(at), tool: data[at+4]!=0, lookup: data[at+8]!=0, key:)!=data.read_u32_le(at+12): return at
+		if st_command_split(joined)!=data.read_u32_le(at+16): return at
+		at+=20
+	return 0
+
+pub fn test_st_admission() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,128]=fixed_new()
+	for i in 0..<4:
+		if st_admit(stage: i, success: true, detail: b"", edit dst: buf.as_mut_slice())!= -1-as_i64(i): return false
+		if st_admit(stage: i, success: false, detail: b"x", edit dst: buf.as_mut_slice().take_mut(0))!= -5: return false
+		let n=st_admit(stage: i, success: false, detail: b"x", edit dst: buf.as_mut_slice())
+		if i==0 and not buf.as_slice().eq_at(0,b"command\x00name a command from describe before sending it"): return false
+		if i==1 and not buf.as_slice().eq_at(0,b"value\x00write one complete command payload in its declared form"): return false
+		if i>=2 and (n!=8 or not buf.as_slice().eq_at(0,b"fields\x00x")): return false
+	if st_catalog(tool: b"", name: b"", fields: b"", form: 3, first: true, done: false, edit dst: buf.as_mut_slice())!= -2: return false
+	if st_catalog(tool: b"\xff", name: b"", fields: b"", form: 0, first: true, done: false, edit dst: buf.as_mut_slice())!= -2: return false
+	if st_catalog(tool: b"", name: b"\xff", fields: b"", form: 0, first: true, done: false, edit dst: buf.as_mut_slice())!= -2: return false
+	if st_catalog(tool: b"", name: b"", fields: b"\xff", form: 0, first: true, done: false, edit dst: buf.as_mut_slice())!= -2: return false
+	return st_admit(stage: 4, success: false, detail: b"", edit dst: buf.as_mut_slice())== -6
+
+pub fn test_st_command_buffer() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,128]=fixed_new()
+	let s=b"{\"ok\":true,\"topic\":\"exact.dev/a\",\"payload\":\"01020304ff\"}"
+	for n in 0..<s.len+1:
+		let result=st_command_reply(name: b"exact.dev/a", tag: 0x04030201, bytes: b"\xff", edit dst: buf.as_mut_slice().take_mut(n))
+		if n==s.len:
+			if result!=as_i64(n) or not buf.as_slice().eq_at(0,s): return false
+		else if result!= -1: return false
+	return true
+
+fn st_projection_vectors(data: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,512]=fixed_new()
+	var at: u32=0
+	while at<data.len:
+		let role=as_u32(data[at])
+		let present=data[at+1]!=0
+		let first=data[at+2]!=0
+		let index=as_i64(data.read_u64_le(at+3))
+		at+=11
+		let parent=data.tail(at+4).take(data.read_u32_le(at))
+		at+=4+parent.len
+		let name=data.tail(at+4).take(data.read_u32_le(at))
+		at+=4+name.len
+		let path=data.tail(at+4).take(data.read_u32_le(at))
+		at+=4+path.len
+		let ty=data.tail(at+4).take(data.read_u32_le(at))
+		at+=4+ty.len
+		let key=data.tail(at+4).take(data.read_u32_le(at))
+		at+=4+key.len
+		let file=data.tail(at+4).take(data.read_u32_le(at))
+		at+=4+file.len
+		let raw=data.tail(at+4).take(data.read_u32_le(at))
+		at+=4+raw.len
+		let canonical=data.tail(at+4).take(data.read_u32_le(at))
+		at+=4+canonical.len
+		let want=data.tail(at+4).take(data.read_u32_le(at))
+		at+=4+want.len
+		if st_subpath(path: parent, name:, index:, edit dst: buf.as_mut_slice().take_mut(path.len))!=as_i64(path.len) or not buf.as_slice().eq_at(0,path): return at
+		if st_subpath(path: parent, name:, index:, edit dst: buf.as_mut_slice().take_mut(path.len-1))!= -1: return at
+		if st_projection(path:, role:, qualified: ty, key:, file:, raw:, canonical:, present:, first:, done: false, edit dst: buf.as_mut_slice().take_mut(want.len))!=as_i64(want.len): return at
+		if not buf.as_slice().eq_at(0,want): return at
+		if st_projection(path:, role:, qualified: ty, key:, file:, raw:, canonical:, present:, first:, done: false, edit dst: buf.as_mut_slice().take_mut(want.len-1))!= -1: return at
+	return 0
+
+pub fn test_st_view() -> bool:
+	facets no_gc, fuel
+	if not st_same(a: b"a\x00", b: b"a\x00", left: true, right: true): return false
+	if st_same(a: b"a", b: b"b", left: true, right: true): return false
+	if st_same(a: b"ab", b: b"a", left: true, right: true): return false
+	if st_same(a: b"", b: b"", left: false, right: true): return false
+	if st_same(a: b"", b: b"", left: true, right: false): return false
+	var frame: FixedArray[u32,2]=fixed_new()
+	var buf: FixedArray[u8,64]=fixed_new()
+	if st_canonical(bytes: b"", raw: b"\xff", ok: false, edit dst: buf.as_mut_slice())!= -2: return false
+	if st_canonical(bytes: b"", raw: b"r", ok: false, edit dst: buf.as_mut_slice().take_mut(8))!= -1: return false
+	if st_canonical(bytes: b"", raw: b"r", ok: false, edit dst: buf.as_mut_slice().take_mut(9))!=9 or not buf.as_slice().eq_at(0,b"invalid:r"): return false
+	if st_subpath(path: b"\xff", name: b"", index: 1, edit dst: buf.as_mut_slice())!= -2: return false
+	if st_subpath(path: b"", name: b"\xff", index: -1, edit dst: buf.as_mut_slice())!= -2: return false
+	if st_projection(path: b"\xff", role: 3, qualified: b"", key: b"", file: b"", raw: b"", canonical: b"", present: true, first: true, done: false, edit dst: buf.as_mut_slice())!= -2: return false
+	if st_projection(path: b"", role: 3, qualified: b"\xff", key: b"", file: b"", raw: b"", canonical: b"", present: true, first: true, done: false, edit dst: buf.as_mut_slice())!= -2: return false
+	if st_projection(path: b"", role: 3, qualified: b"", key: b"\xff", file: b"", raw: b"", canonical: b"", present: true, first: true, done: false, edit dst: buf.as_mut_slice())!= -2: return false
+	if st_projection(path: b"", role: 3, qualified: b"", key: b"", file: b"\xff", raw: b"", canonical: b"", present: true, first: true, done: false, edit dst: buf.as_mut_slice())!= -2: return false
+	if st_projection(path: b"", role: 3, qualified: b"", key: b"", file: b"", raw: b"\xff", canonical: b"", present: true, first: true, done: false, edit dst: buf.as_mut_slice())!= -2: return false
+	if st_projection(path: b"", role: 3, qualified: b"", key: b"", file: b"", raw: b"", canonical: b"\xff", present: true, first: true, done: false, edit dst: buf.as_mut_slice())!= -2: return false
+	for kind in 0..<7:
+		for count in 0..<3:
+			for is_list in 0..<2:
+				let list=is_list==1
+				if st_visit(edit frame: frame.as_mut_slice(), kind:, count:, list:)!=1: return false
+				if kind==5:
+					if st_visit(edit frame: frame.as_mut_slice(), kind:, count:, list:)!=2: return false
+				if (kind==2 or kind==3) and list:
+					for i in 0..<count:
+						if st_visit(edit frame: frame.as_mut_slice(), kind:, count:, list:)!=3 or frame[1]!=i: return false
+				if st_visit(edit frame: frame.as_mut_slice(), kind:, count:, list:)!=0: return false
+	if st_projection(path: b"", role: 5, qualified: b"", key: b"", file: b"", raw: b"", canonical: b"", present: false, first: true, done: false, edit dst: buf.as_mut_slice())!= -2: return false
+	if st_projection(path: b"", role: 0, qualified: b"", key: b"", file: b"", raw: b"", canonical: b"", present: false, first: true, done: true, edit dst: buf.as_mut_slice())!=2: return false
+	return buf.as_slice().eq_at(0,b"[]")
+
+fn st_types(data: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var tags: FixedArray[u32,64]=fixed_new()
+	var bounds: FixedArray[u64,64]=fixed_new()
+	var buf: FixedArray[u8,48]=fixed_new()
+	var at: u32=0
+	var i: u32=0
+	while at<data.len:
+		let tag=as_u32(data[at])
+		let bound=data.read_u64_le(at+1)
+		tags[i]=tag
+		bounds[i]=bound
+		let want=data.tail(at+13).take(data.read_u32_le(at+9))
+		at+=13+want.len
+		if st_type(tag:, bound:, text: b"X", edit dst: buf.as_mut_slice().take_mut(want.len))!=as_i64(want.len) or not buf.as_slice().eq_at(0,want): return at
+		if st_type(tag:, bound:, text: b"X", edit dst: buf.as_mut_slice().take_mut(want.len-1))!= -1: return at
+		for j in 0..<i+1:
+			let a=st_fit(same: i==j, param: tag, place: tags[j], a: bound, b: bounds[j])
+			let b=st_fit(same: i==j, param: tags[j], place: tag, a: bounds[j], b: bound)
+			if (a!=0)!=(data[at]!=0) or (b!=0)!=(data[at+1]!=0): return at
+			at+=2
+		i+=1
+	return 0
+
+pub fn test_st_fit_edges() -> bool:
+	if st_fit(same: false, param: 2, place: 2, a: 1, b: 1)!=2: return false
+	if st_fit(same: false, param: 1, place: 1, a: 4294967296, b: 4294967296)!=1: return false
+	if st_fit(same: false, param: 3, place: 3, a: 4, b: 4)!=2: return false
+	if st_fit(same: false, param: 3, place: 3, a: 4, b: 5)!=0: return false
+	return st_fit(same: false, param: 4, place: 4, a: 0, b: 0)==2
+
+fn st_controls(data: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var ends: FixedArray[u32,9]=fixed_new()
+	var buf: FixedArray[u8,512]=fixed_new()
+	var at: u32=0
+	while at<data.len:
+		let flags=data[at]
+		let tag=as_u32(data[at+1])
+		let index=as_u32(data[at+2])
+		let selected=data.read_u32_le(at+3)
+		for j in 0..<9:
+			ends[j]=data.read_u32_le(at+7+4*j)
+		at+=43
+		let pool=data.tail(at).take(ends[8])
+		at+=pool.len
+		let want=data.tail(at+4).take(data.read_u32_le(at))
+		at+=4+want.len
+		let name=pool.tail(ends[4]).take(ends[5]-ends[4])
+		if st_member(shape: tag, index:, count: 3, pool: pool.take(ends[2]), ends: ends.as_slice().take(3), name:)!=selected: return at
+		let n=st_control(pool:, ends: ends.as_slice(), effective: (flags&1)!=0, written: (flags&2)!=0, source: (flags&4)!=0, edit dst: buf.as_mut_slice().take_mut(want.len))
+		if n!=as_i64(want.len) or not buf.as_slice().eq_at(0,want): return at
+	return 0
+
+pub fn test_st_wrappers() -> bool:
+	if st_transparent(form: 1, count: 0) or st_transparent(form: 1, count: 2): return false
+	if st_transparent(form: 0, count: 1) or st_transparent(form: 2, count: 1): return false
+	return st_transparent(form: 1, count: 1)
+
+fn st_reports(data: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,512]=fixed_new()
+	var records: FixedArray[u8,512]=fixed_new()
+	var ends: FixedArray[u32,4]=fixed_new()
+	var at: u32=0
+	while at<data.len:
+		let s=data.tail(at+4).take(data.read_u32_le(at))
+		at+=4+s.len
+		for i in 0..<3:
+			let want=data.tail(at+4).take(data.read_u32_le(at))
+			at+=4+want.len
+			if st_fault_text(input: s, mode: (i+2)%3, edit dst: buf.as_mut_slice().take_mut(want.len))!=as_i64(want.len): return at
+			if not buf.as_slice().eq_at(0,want): return at
+		let count=as_u32(data[at])
+		at+=1
+		var n: u32=0
+		for j in 0..<count:
+			let part=data.tail(at+4).take(data.read_u32_le(at))
+			at+=4+part.len
+			if not st_emit(edit dst: records.as_mut_slice(), edit n:, s: part): return at
+			ends[j]=n
+		let expected=data.tail(at+4).take(data.read_u32_le(at))
+		at+=4+expected.len
+		if st_report(records: records.as_slice().take(n), ends: ends.as_slice().take(count), edit dst: buf.as_mut_slice().take_mut(expected.len))!=as_i64(expected.len): return at
+		if not buf.as_slice().eq_at(0,expected): return at
+	return 0
+
+fn st_bounds(data: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var edges: FixedArray[u64,24]=fixed_new()
+	var steps: FixedArray[u64,28]=fixed_new()
+	var result: FixedArray[u64,6]=fixed_new()
+	var faults: FixedArray[u32,6]=fixed_new()
+	var charge: FixedArray[u64,3]=fixed_new()
+	var at: u32=0
+	while at<data.len:
+		let mode=as_u32(data[at])
+		let n=as_u32(data[at+1])
+		let over=data[at+2]!=0
+		let count=as_u32(data[at+3])*4
+		let own=data.read_u64_le(at+4)
+		let prior=data.read_u64_le(at+12)
+		at+=20
+		for i in 0..<count:
+			edges[i]=data.read_u64_le(at)
+			at+=8
+		for i in 0..<count+4:
+			steps[i]=data.read_u64_le(at)
+			at+=8
+		var flags=mode
+		if mode==3: flags=0
+		if st_expand(own:, edges: edges.as_slice().take(count), flags:, edit result: result.as_mut_slice(), edit faults: faults.as_mut_slice())!=n: return at
+		if st_path_charge(steps: steps.as_slice().take(count+4), previous: prior, refused: result[2]!=0, unbounded: mode==3, edit result: charge.as_mut_slice())!=over: return at
+		for i in 0..<6:
+			if result[i]!=data.read_u64_le(at): return at
+			at+=8
+		for i in 0..<3:
+			if charge[i]!=data.read_u64_le(at): return at
+			at+=8
+		for i in 0..<n:
+			if faults[i]!=as_u32(data[at]): return at
+			at+=1
+	return 0
+
+fn st_colors(data: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,4]=fixed_new()
+	var at: u32=0
+	while at<data.len:
+		let flags=as_u32(data[at])
+		let size=as_u32(data[at+1])
+		let want=as_i64(data[at+2])-4
+		at+=3
+		let n=st_color(hex: data.tail(at).take(size), width: 3+flags%2, byte_item: (flags&2)!=0, force_four: flags>=4, edit dst: dst.as_mut_slice())
+		if n!=want: return at
+		at+=size
+		if n>0:
+			if not data.eq_at(at,dst.as_slice().take(as_u32(n))): return at
+			at+=as_u32(n)
+	return 0
+
+pub fn test_st_topic() -> u32:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,16]=fixed_new()
+	for i in 0..<17:
+		let n=st_topic(name: b"Lights", edit dst: dst.as_mut_slice().take_mut(i))
+		if i<16 and n!= -1: return 1
+		if i==16 and (n!=16 or not dst.as_slice().eq_at(0,b"exact.dev/Lights")): return 2
 	return 0

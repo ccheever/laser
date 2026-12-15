@@ -1,0 +1,72 @@
+// Borrow resource names interned once for this catalog. Each range packs
+// the offset in the high half and the number of member slots in the low.
+fn lo_units_resource_has(members: Slice[u32], span: u64, wanted: u32) -> bool:
+	facets no_gc, fuel
+	let start=as_u32(span>>32)
+	for i in 0..<as_u32(span):
+		if members[start+i]==wanted: return true
+	return false
+
+fn lo_units_resource_name(text: Slice[u8], name: u64, prefix: bool) -> bool:
+	facets no_gc
+	let value=text.tail(as_u32(name>>32)).take(as_u32(name))
+	if prefix: return value.len>=6 and value.eq_at(0, b"cache:")
+	return value.len==9 and value.eq_at(0, b"simulator")
+
+fn lo_units_simulator(members: Slice[u32], span: u64, names: Slice[u64], text: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let first=as_u32(span>>32)
+	for i in 0..<as_u32(span):
+		if lo_units_resource_name(text:, name: names[members[first+i]], prefix: false): return true
+	return false
+
+// Scratch starts with the failing row, resource and publisher, then
+// one publisher slot per resource. 0xffffffff is absent. Reject the
+// first bad publisher before inspecting any prebuilt dependency.
+@export_abi
+pub fn lo_units_resources(rows, names: Slice[u64], members: Slice[u32], text: Slice[u8], limit: u64, edit state: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	certify no_alloc
+	if state.len<3 or state.len-3<names.len: return 6
+	for i in 0..<names.len:
+		state[3+i]=0xffffffff
+	let n=rows.len/12
+	for i in 0..<n:
+		let at=12*i
+		state[0]=i
+		state[1]=0xffffffff
+		state[2]=0xffffffff
+		let exclusive=rows[at+10]
+		if rows[at+1]!=0:
+			let slots=rows[at+2]
+			if slots==0 or slots>limit: return 1
+			if not lo_units_simulator(members:, span: exclusive, names:, text:): return 1
+		let name=as_u32(rows[at+9])
+		let needs=as_u32(rows[at+11])
+		if name==0xffffffff and needs==0: continue
+		if lo_units_gate(setting: as_u32(rows[at])): return 2
+		if name!=0xffffffff:
+			state[1]=name
+			if rows[at+3]!=0 or rows[at+4]!=0 or rows[at+5]!=0: return 3
+			if rows[at+6]==0: return 3
+			if not lo_units_resource_name(text:, name: names[name], prefix: true): return 3
+			if not lo_units_resource_has(members:, span: exclusive, wanted: name): return 3
+			if needs!=0 or state[3+name]!=0xffffffff: return 3
+			state[3+name]=i
+	for i in 0..<n:
+		let at=12*i
+		let span=rows[at+11]
+		let first=as_u32(span>>32)
+		for j in 0..<as_u32(span):
+			let name=members[first+j]
+			let publisher=state[3+name]
+			state[0]=i
+			state[1]=name
+			state[2]=publisher
+			if publisher==0xffffffff: return 4
+			let owner=12*publisher
+			let host=lo_units_hourly_host(platform: as_u32(rows[at+7]))
+			if lo_units_hourly_host(platform: as_u32(rows[owner+7]))!=host: return 4
+			if lo_units_resource_has(members:, span: rows[at+10], wanted: name): return 4
+			if rows[owner+8]!=0 and rows[at+8]==0: return 5
+	return 0

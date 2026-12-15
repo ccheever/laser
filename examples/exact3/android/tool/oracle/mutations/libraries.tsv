@@ -1,0 +1,4 @@
+file	line	class	was	became	result	seconds	source
+native_views/libraries.lsrk	4	1	not	(removed)	refused	4	if not known: return 1
+native_views/libraries.lsrk	5	1	not	(removed)	refused	5	if not at_eq(a: version,b: candidate) or not at_eq(a: digest,b: hash): return 2
+native_views/libraries.lsrk	5	1	not at_eq(a: version,b: candidate) or not at_eq(a: digest,b: hash)	true	refused	5	if not at_eq(a: version,b: candidate) or not at_eq(a: digest,b: hash): return 2

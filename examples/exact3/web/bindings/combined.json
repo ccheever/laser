@@ -1,0 +1,84 @@
+{
+  "groups": [
+    "embed",
+    "chunks",
+    "sanitize",
+    "facts",
+    "images",
+    "styles",
+    "draw",
+    "records",
+    "modes",
+    "edits",
+    "bindings"
+  ],
+  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "failure": "conflicting json.lsrk vendors: [PosixPath('vendor/base/006/json.lsrk'), PosixPath('images/vendor/base/006/json.lsrk'), PosixPath('draw/vendor/base/006/json.lsrk'), PosixPath('records/vendor/base/json.lsrk'), PosixPath('records/vendor/op/json.lsrk')]",
+  "subset": {
+    "groups": [
+      "embed",
+      "chunks",
+      "sanitize",
+      "facts",
+      "images",
+      "styles",
+      "draw",
+      "modes",
+      "edits",
+      "bindings"
+    ],
+    "failure": "sanitize/vendor/contract/url.lsrk: missing CtUrlRefusal from shared.lsrk"
+  },
+  "lead": {
+    "groups": [
+      "embed",
+      "facts",
+      "bindings"
+    ],
+    "sources": [
+      "vendor/base/006/json.lsrk",
+      "vendor/base/006/pull.lsrk",
+      "embed/route_embed.lsrk",
+      "embed/windows.lsrk",
+      "facts/vendor/base/006/text.lsrk",
+      "facts/vendor/plan/types.lsrk",
+      "facts/vendor/plan/entry.lsrk",
+      "facts/vendor/plan/reader.lsrk",
+      "facts/vendor/plan/writer.lsrk",
+      "facts/vendor/plan/code/layout.lsrk",
+      "facts/vendor/plan/code/decode.lsrk",
+      "facts/vendor/plan/values/slots.lsrk",
+      "facts/vendor/plan/values/scalar.lsrk",
+      "facts/vendor/plan/values/shared.lsrk",
+      "facts/vendor/plan/values/text.lsrk",
+      "facts/vendor/plan/values/value.lsrk",
+      "facts/baked_arms.lsrk",
+      "bindings/emit.lsrk",
+      "bindings/hooks.lsrk",
+      "bindings/queries.lsrk",
+      "bindings/leaf.lsrk",
+      "bindings/stops.lsrk",
+      "bindings/vendor/base/006/radix.lsrk",
+      "bindings/runtime.lsrk",
+      "bindings/visits.lsrk"
+    ],
+    "sha256": {
+      "fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+      "number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+      "types.lsrk": "c82d3a0e6779e812da2435a622b517ecb7e20b72a37228e659cbd14056fe8f6a",
+      "webjoined.lsrk": "6fd669f73cbc37dd77c3535094ac6d15fd9f5bbaac141ef536b95f4940d4e402"
+    },
+    "native64": {
+      "approved": 1203,
+      "residual": 638
+    },
+    "wasm32": {
+      "approved": 1203,
+      "residual": 638
+    },
+    "embed": {
+      "calls": 189,
+      "bytes": 222478
+    }
+  }
+}

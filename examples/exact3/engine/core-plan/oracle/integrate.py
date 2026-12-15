@@ -152,11 +152,25 @@ def adapted_session(work, dest, env, records):
     if not reads or re.findall(r"^K observe ([0-9,]+) ([01])$", log, re.M) != reads:
         raise RuntimeError("failure observer events differ from the stock reads")
     item["failure_reads"] = len(reads)
+    arguments = [(row[4], row[6]) for row in resources if row[1] == "66"]
+    if not arguments or re.findall(r"^K argument (\d+) (\d+)$", log, re.M) != arguments:
+        raise RuntimeError("component argument resolution differs from the original calls")
+    item["component_arguments"] = len(arguments)
+    entries = [(row[4], row[6]) for row in resources if row[1] == "67"]
+    if not entries or re.findall(r"^K enter ([0-9,]+) (\d+)$", log, re.M) != entries:
+        raise RuntimeError("derive and component guard decisions differ from stock")
+    item["observer_entries"] = len(entries)
+    visits = [(row[4], row[6]) for row in resources if row[1] == "68"]
+    measured = [(args.replace(" ", ""), result.replace(" ", "")) for args, result in
+                re.findall(r"^K visit \[([0-9, ]+)\] \[([0-9, ]+)\]$", log, re.M)]
+    if not visits or measured != visits:
+        raise RuntimeError(f"failure path differs from stock {len(measured)} of {len(visits)}")
+    item["failure_steps"] = len(visits)
     chains = []
     for line in expected.splitlines():
         row = line.split("\t")
         if row[1] == "64":
-            chains.extend([row[6].split(",")[1:]] * (2 if row[0] == "resource_components" else 1))
+            chains.extend([row[6].split(",")[1:]] * (2 if row[0] in ("resource_components", "resource_arguments", "resource_condition") else 1))
     observed = [re.findall(r"\d+", row) for row in re.findall(r"^K component (.*)$", log, re.M)]
     if not chains or observed != chains:
         raise RuntimeError(f"component chains differ from Rust {observed}, expected {chains}")
@@ -189,9 +203,29 @@ def adapted_session(work, dest, env, records):
     if not visits or re.findall(r"^K scene (\d+) (\d+) (\d+) (\d+)$", log, re.M) != visits:
         raise RuntimeError("canonical scene traversal differs from Rust")
     item["scene_visits"] = len(visits)
+    preorder = [(r[4], r[6]) for r in (line.split("\t") for line in expected.splitlines()) if r[1] == "69"]
+    if not preorder or re.findall(r"^K preorder (\d+) ([0-9,]+)$", log, re.M) != preorder:
+        raise RuntimeError("canvas or design preorder differs from stock")
+    item["preorder_steps"] = len(preorder)
+    params = []
+    for line in expected.splitlines():
+        _, op, key, _, arg, _, status = line.split("\t")
+        if op == "70":
+            ty, _, size, _ = arg.split(",")
+            name = bytes.fromhex(key)[:int(size)].decode()
+            if not name.startswith("@"):
+                params.append((name, ty, status))
+    observed = re.findall(r"^K param (\S+) (\d+) (\d+)$", log, re.M)
+    tested = {name for name, _, _ in params}
+    if not params or [entry for entry in observed if entry[0] in tested] != params:
+        raise RuntimeError("parameter errors differ from stock")
+    item.update(checked_parameters=len(observed), parameter_cases=len(params))
     for name in dict.fromkeys(r[0] for r in scene):
         wanted.extend([("0", r[4].split(",")[1]) for r in scene
                        if r[0] == name and r[4].split(",")[2] == "0"] * 2)
+    for row in resources:
+        if row[1] == "54":
+            wanted.extend([("0", row[6])] * 2)
     if not wanted or re.findall(r"^K site (\d+) result (\d+)$", log, re.M) != wanted:
         raise RuntimeError("site lookup calls differ from Rust")
     if not roles or re.findall(r"^K role (\d+) shown (\d+)$", log, re.M) != roles:

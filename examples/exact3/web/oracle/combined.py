@@ -10,8 +10,11 @@ import sys
 import traceback
 
 from join import build
+from offline import restrict
 
 env = os.environ
+if env.get('WEB_NO_NETWORK')=='1':
+    restrict()
 work = Path(env['TMPDIR'])
 with open('GROUPS.tsv') as stream:
     rows = list(csv.DictReader(stream, delimiter='\t'))
@@ -90,19 +93,37 @@ def attempt(name, action):
     except Exception as error:
         traceback.print_exc()
         code = 1
-        report['failures'].append(f'{name}: {error}')
+        message = str(error).replace(str(Path.cwd()), '$WEB')
+        for key in ('TMPDIR','LASER','RUST_TREE','CARGO_TARGET_DIR','HOME'):
+            if key in env:
+                message = message.replace(env[key], '$'+key)
+        report['failures'].append(f'{name}: {message}')
     report['checks'][name] = code
     if code:
         report['failures'].append(f'{name}: exit {code}')
 
 
-attempt('inventory', inventory)
-attempt('interfaces', lambda: subprocess.call([sys.executable, '-B', 'oracle/interfaces.py']))
-if sys.argv[1] == 'check':
-    for name in landed:
-        attempt(name, lambda: check_group(name))
-attempt('joined', lambda: build(landed, work, report['joined']))
-print('failures', report['failures'], flush=True)
-out = 'combined.json' if sys.argv[1] == 'check' else work/'joined.json'
-Path(out).write_text(json.dumps(report, indent=2)+'\n')
-sys.exit(bool(report['failures']))
+def main():
+    task, *chosen = sys.argv[1:]
+    if task == 'groups' and (not chosen or set(chosen)-set(landed)):
+        raise SystemExit(f'Choose one or more landed groups from {landed}')
+    attempt('inventory', inventory)
+    if task != 'groups':
+        attempt('interfaces', lambda: subprocess.call([sys.executable, '-B', 'oracle/interfaces.py']))
+    if task in ('check','groups'):
+        for name in landed:
+            if task == 'check' or name in chosen:
+                attempt(name, lambda: check_group(name))
+    if task != 'groups':
+        attempt('joined', lambda: build(landed, work, report['joined']))
+    print('failures', report['failures'], flush=True)
+    if task == 'groups':
+        out = work/('checks-'+'-'.join(chosen)+'.json')
+    else:
+        out = Path('combined.json') if task == 'check' else work/'joined.json'
+    out.write_text(json.dumps(report, indent=2)+'\n')
+    sys.exit(bool(report['failures']))
+
+
+if __name__ == '__main__':
+    main()

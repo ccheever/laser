@@ -1,0 +1,75 @@
+fn sw_test_reservation(seq: Slice[u8], fault: u32, want: Slice[u8], left, result: u64) -> bool:
+	facets no_gc, fuel
+	var c: FixedArray[u64,7]=fixed_new()
+	var ends: FixedArray[u64,10]=fixed_new()
+	var sources: FixedArray[u32,1]=fixed_new()
+	var saved: FixedArray[u64,5]=fixed_new()
+	var total: u64=0
+	let count=seq.len/32
+	for i in 0..<count:
+		let p=i*32
+		let file=as_u32(sw_u64_at(b: seq, pos: p))
+		let at=sw_u64_at(b: seq, pos: p+8)
+		let size=sw_u64_at(b: seq, pos: p+16)
+		let value=sw_u64_at(b: seq, pos: p+24)!=0
+		total+=size
+		let op=sw_reserve_write(edit s: c.as_mut_slice(), edit ends: ends.as_mut_slice(), edit sources: sources.as_mut_slice(), limit: 524288, at:, size:, have: size, header: 0, file:, source: 0, copied: false, value:)
+		if op>1: return false
+	let n=as_u32(c[2])
+	if n*40!=want.len: return false
+	for i in 0..<n:
+		let end=ends[2*i+1]
+		if sw_u64_at(b: want, pos: 40*i)!=ends[2*i] or sw_u64_at(b: want, pos: 40*i+8)!=end: return false
+		let allocated=sw_reserve_charge(known: 0, end:, written: 64, allocated: 97, ok: fault!=9)
+		if allocated!=sw_u64_at(b: want, pos: 40*i+16): return false
+	if fault==9 or (fault==1 and total!=0): return left==total and result==SW_LIMIT
+	for i in 0..<count:
+		let p=i*32
+		let file=sw_u64_at(b: seq, pos: p)
+		let at=sw_u64_at(b: seq, pos: p+8)
+		let size=sw_u64_at(b: seq, pos: p+16)
+		let value=sw_u64_at(b: seq, pos: p+24)!=0
+		let op=sw_reserve_next(edit s: c.as_mut_slice(), limit: 524288, ready: false, queued: true, size:, value:)
+		if op==0: break
+		if op!=1: return false
+		if sw_reserve_next(edit s: c.as_mut_slice(), limit: 524288, ready: true, queued: true, size:, value:)!=2: return false
+		var idx: u32=0
+		for j in 0..<n:
+			if ends[2*j]==file: idx=j
+		var marks: FixedArray[u64,2]=fixed_new()
+		marks[0]=saved[idx]
+		marks[1]=saved[idx]
+		let took=sw_reserve_done(edit s: c.as_mut_slice(), edit marks: marks.as_mut_slice(), at:, length: size, early: false)
+		if took!=c[6] or took==0 or marks[0]!=marks[1]: return false
+		saved[idx]=marks[0]
+	for i in 0..<n:
+		if sw_u64_at(b: want, pos: 40*i+24)!=saved[i] or sw_u64_at(b: want, pos: 40*i+32)!=saved[i]: return false
+	return left==total-c[5] and result==c[5] and result==c[0]
+
+fn sw_test_reserve_copy(count: u32, size: u64, separate: bool, room, planned, result, memory: u64, stalled: bool) -> bool:
+	facets no_gc, fuel
+	var c: FixedArray[u64,7]=fixed_new()
+	var ends: FixedArray[u64,2]=fixed_new()
+	var sources: FixedArray[u32,3]=fixed_new()
+	c[1]=room
+	var admitted: u32=0
+	for i in 0..<count:
+		var source: u32=10
+		if separate: source+=i
+		let at=64+as_u64(i)*size
+		let op=sw_reserve_write(edit s: c.as_mut_slice(), edit ends: ends.as_mut_slice(), edit sources: sources.as_mut_slice(), limit: 524288, at:, size:, have: 0, header: 64, file: 9, source:, copied: true, value: false)
+		if op==0: break
+		if op!=1: return false
+		admitted+=1
+	if c[0]!=planned or c[0]!=result: return false
+	if admitted!=0 and ends[1]!=64+planned: return false
+	c[5]=planned
+	let op=sw_reserve_next(edit s: c.as_mut_slice(), limit: 524288, ready: false, queued: admitted<count, size:, value: false)
+	if op==0: return memory==0 and not stalled
+	if op!=3: return false
+	let header=sw_header_read(checked: not separate and admitted>0)
+	var plan: FixedArray[u64,3]=fixed_new()
+	let chunk=sw_read_chunk(offset: 64, length: size, have: 0, room: c[1], header:, edit plan: plan.as_mut_slice())
+	var costs: FixedArray[u64,2]=fixed_new()
+	let state=sw_reserve_copy(edit costs: costs.as_mut_slice(), before: 0, after: plan[2], complete: chunk==2, value: false)
+	return state==0 and stalled and costs[0]==memory and costs[1]==memory

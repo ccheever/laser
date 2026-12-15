@@ -1,0 +1,6 @@
+// One declared app source with app.ts needs Contract declarations,
+// package resolution and bytecode. Request 1 stops at that boundary.
+pub fn test_repro_calls() -> bool:
+	facets fuel
+	var mask: FixedArray[u8,1]=fixed_new()
+	return mac_providers(origin:false,swift:false,typescript:true,store:false,file:false,sources:b"\x01\x00\x00\x00x",native:b"",edit retained:mask.as_mut_slice())==1

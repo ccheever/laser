@@ -121,6 +121,13 @@ fn pa_shape(s: Slice[u8], ty, root, start: u32, published: bool, w: Slice[u32], 
 	if p==PA_FULL: return p
 	return pa_copy(edit d:, pos: 0, start:, n: p-start)
 
+fn pa_too_large(bytes: u64, edit d: Slice[u8]) -> u32:
+	if d.len==0: return PA_FULL
+	d[0]=1
+	let size=pa_oversize(bytes:, edit d: d.tail_mut(1))
+	if size==PA_FULL: return size
+	return size+1
+
 fn pa_decode(s: Slice[u8], ty: u32, text: Slice[u8], present, published: bool, edit d: Slice[u8], edit w: Slice[u32]) -> u32:
 	facets no_gc, fuel
 	if s.read_u32_le(pa_row(s:, t: 2, i: ty))!=6: return pa_add(edit d:, p: 0, s: b"\x01expected a record shape")
@@ -130,10 +137,7 @@ fn pa_decode(s: Slice[u8], ty: u32, text: Slice[u8], present, published: bool, e
 	var root: u32=0
 	if present:
 		if as_u64(text.len)>PA_SURFACE_MAX_BYTES:
-			d[0]=1
-			let size=pa_oversize(bytes: as_u64(text.len), edit d: d.tail_mut(1))
-			if size==PA_FULL: return size
-			return size+1
+			return pa_too_large(bytes: as_u64(text.len), edit d:)
 		let error=pa_parse(s: text, edit r:, edit w:, edit d:)
 		if error!=0: return pa_parse_error(edit d:, r:, error:)
 		if w[8]!=6: return pa_add(edit d:, p: 0, s: b"\x01record: expected JSON object")
@@ -161,5 +165,7 @@ fn pa_answer(s: Slice[u8], i: u32, edit d: Slice[u8], edit w: Slice[u32]) -> u32
 pub fn pa_surface(op: u32, s: Slice[u8], edit d: Slice[u8], edit w: Slice[u32]) -> u32:
 	facets no_gc, fuel
 	let ty=s.read_u32_le(92)
+	if op==3 and ty>=pa_count(s:, t: 4): return PA_RANGE
+	if op!=3 and ty>=pa_count(s:, t: 2): return PA_RANGE
 	if op==3: return pa_answer(s:, i: ty, edit d:, edit w:)
 	return pa_decode(s:, ty:, text: s.tail(s.read_u32_le(88)), present: op!=0, published: op==2, edit d:, edit w:)

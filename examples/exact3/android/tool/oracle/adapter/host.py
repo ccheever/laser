@@ -23,15 +23,22 @@ def adapt(src):
     for index,verb in enumerate('preflight game build gen-world-table gen-launch-exls bake-vectors stage-native-views verify-hybrid'.split(),1):
         s=s.replace(f'if command == "{verb}"',f'if command_id == {index}')
     main.write_text(s.replace('[command,','[_command,').replace('[command]','[_command]'))
-    patch('tool','        let failures: Vec<_>', '            .map(|((name, actual)', '''        let mask=crate::ffi::at_check_sizes(&self.parts().map(|p|p.1),&ceiling.parts().map(|p|p.1)).unwrap();
-        let failures:Vec<_>=self.parts().into_iter().zip(ceiling.parts()).enumerate()
-            .filter(|(i,_)|mask&(1<<i)!=0).map(|(_,p)|p)
-''')
-    patch('ledger','        for (name, row)', '        Ok(ledger)', '''        let rows=[("hello",&ledger.hello),("hello_delivery",&ledger.hello_delivery),("reference",&ledger.reference)];
-        let values=|s: Sizes|s.parts().map(|p|p.1);
-        let measured=rows.map(|(_,r)|values(r.measured)).concat();
-        let limits=rows.map(|(_,r)|values(r.ceiling)).concat();
-        let status=crate::ffi::at_ledger(&measured,&limits).unwrap();
+    patch('tool','pub fn preflight()', 'pub use build::build;', '')
+    patch('tool','impl Sizes {','include!("android.rs");',Path("oracle/adapter/tool.rs").read_text())
+    patch('ledger','        let ledger: Self =', '        Ok(ledger)', '''        let mut text=vec![0;input.len()];
+        let (mut m,mut c)=([0;21],[0;21]);
+        let status=crate::ffi::at_read_ledger(input.as_bytes(),&mut text,&mut m,&mut c).unwrap();
+        if status==0xfffffffe {
+            // Rust's syntax/type diagnostic includes a source excerpt and spans.
+            return Err(match toml::from_str::<Self>(input) {
+                Err(error)=>format!("read android/ledger.toml: {error}"),
+                Ok(_)=>"K refused a ledger accepted by Rust".into(),
+            })
+        }
+        let sizes=|data:&[u64]| Sizes {apk:data[0],library:data[1],dex:data[2],resources:data[3],plan:data[4],signature:data[5],zip_overhead:data[6]};
+        let row=|i:usize|LedgerRow{measured:sizes(&m[i..]),ceiling:sizes(&c[i..])};
+        let ledger=Self{hello:row(0),hello_delivery:row(7),reference:row(14)};
+        let rows=[("hello",&ledger.hello),("hello_delivery",&ledger.hello_delivery),("reference",&ledger.reference)];
         if status!=0 {
             let (name,row)=rows[(status>>16) as usize];
             let part=((status>>8)&255) as usize;
@@ -55,9 +62,7 @@ def adapt(src):
         };
         request=crate::ffi::at_rust_src(request,ok).unwrap();
     }''')
-    body('delivery_fixture','hex','''    let mut dst=vec![0;bytes.len()*2];
-    assert!(crate::ffi::at_hex(bytes,&mut dst).unwrap());
-    String::from_utf8(dst).unwrap()''')
+    (src/'delivery_fixture.rs').write_text(Path('oracle/adapter/fixture.rs').read_text())
     body('delivery','inputs','''    let path=app_dir.join("delivery.json");
     let step=|request,ok| crate::ffi::at_delivery(matches!(product,Product::Hello),request,ok).unwrap();
     let mut request=step(0,true);
@@ -90,20 +95,7 @@ def adapt(src):
         return Err(format!("APK build directory {} is inside the checkout; use target/ or a directory outside the checkout",resolved.display()))
     }
     Ok(resolved)''')
-    patch('activity','    let package = product.package();','    assemble_android_manifest', '''    let base=activity_text(product,0);
-''')
-    patch('activity','    let package = product.package();','    io(', '''    let manifest=manifest(product,modules)?;
-    let label=activity_text(product,2);
-    let activity=activity_text(product,1);
-    let label=label.as_str();
-''')
-    with (src/'activity.rs').open('a') as f:
-        f.write('''fn activity_text(product:Product,part:u32)->String {
-    let mut dst=[0;1024];
-    let n=crate::ffi::at_activity(product as u32,part,&mut dst).unwrap();
-    String::from_utf8(dst[..n as usize].to_owned()).unwrap()
-}
-''')
+    (src/'activity.rs').write_text(Path('oracle/adapter/activity.rs').read_text())
     body('native_views','bound','    crate::ffi::at_bound(max.unwrap_or_default(),max.is_some()).unwrap()')
     body('native_views','release_class','''    let mut dst=[0;83];
     assert!(crate::ffi::at_digest(release,resources.unwrap_or_default(),true,&mut dst).unwrap());
@@ -123,33 +115,20 @@ def adapt(src):
         if code!=1 {
             if code==2 {
 ''')
-    patch('native_views/gradle','    for required in [','    let init =', '''    let step=|r,ok|crate::ffi::at_gradle(r,ok).unwrap();
-    let mut req=step(0,true);
-    loop {
-        let names=["","gradle.lockfile","gradle/verification-metadata.xml","build.gradle","build.gradle.kts"];
-        req=match req {
-            1..=4=>step(req,root.join(names[req as usize]).is_file()),
-            5=>break,
-            11|12=>return Err(format!("android/SDK needs {}. Run Gradle with --write-locks --write-verification-metadata sha256.",names[(req-10)as usize])),
-            14=>return Err("android/SDK needs a Gradle library build".into()),
-            _=>unreachable!(),
-        };
-    }
-''')
-    patch('native_views/gradle','    fs::write(&init, EXPORT)','    let output =', '''    let write=fs::write(&init,EXPORT);
-    req=step(req,write.is_ok());
-    if req==15{return Err(write.unwrap_err().to_string())}
-''')
-    patch('native_views/gradle','    if !output.status.success() {','        return Err(format!(','''    req=step(req,output.status.success());
-    if req==16 {
-''')
-    patch('native_views/gradle','    if !scratch.join("graph.json").is_file() {','        return Err(','''    if step(req,scratch.join("graph.json").is_file())==17 {
-''')
-
-    patch('verify','    if !signature.lines().any','        return Err(','''    if !crate::ffi::at_scheme(signature.as_bytes()).unwrap() {
-''')
-    patch('verify','    if actual != expected {','        return Err(','''    if !crate::ffi::at_exports(symbols.as_bytes(),delivery).unwrap() {
-''')
+    (src/'native_views/gradle.rs').write_text(Path('oracle/adapter/gradle.rs').read_text())
+    body('verify','badging','''    let status=crate::ffi::at_badging(output.as_bytes(),product as u32).unwrap();
+    if status==0{return Ok(())}
+    let package=product.package();
+    let activity=format!("{package}.MainActivity");
+    launch_error(status,package,MIN_SDK,TARGET_SDK,&activity)''')
+    p=src/'verify.rs'
+    v=p.read_text()
+    # Replace the SDK driver, remove obsolete ZIP readers and export table.
+    v=v[:v.index('pub(crate) fn verify(')]+v[v.index('pub(crate) fn native_extraction('):]
+    v=v[:v.index('fn word(')]+v[v.index('pub(crate) fn no_driver('):]
+    v=v[:v.index('const DELIVERY_EXPORTS')]+v[v.index('pub(crate) fn exports('):]
+    v=v[:v.index('pub(crate) fn verify_apk(')]+Path('oracle/adapter/inspect.rs').read_text()+'\n'+v[v.index('fn elf_result('):]
+    p.write_text(v)
     p=src/'hybrid_verify.rs'
     markers=p.read_text().split('for needle in [',1)[1].split('] {',1)[0]
     body('hybrid_verify','no_wgsl_payload','''    let code=crate::ffi::at_wgsl(bytes).unwrap();

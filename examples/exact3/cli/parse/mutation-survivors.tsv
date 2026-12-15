@@ -1,0 +1,4 @@
+file	line	was	became	reason
+parse/line.lsrk	104	<	<=	Equality assigns cost its existing value. Both operands are local integers with no side effects.
+parse/line.lsrk	105	<	<=	Equality assigns cost its existing value. The prior comparison already read the same row cell.
+parse/tokens.lsrk	104	>	>=	The branch is inside the double dash option case. A verb index is the first word that is undashed or at most one byte long. Equality is unreachable.
