@@ -236,9 +236,8 @@ fn record_views(m: &IrModule, public: bool, edits_only: bool) -> std::collection
 }
 
 // @ref LLP 0040.002.000#trial-contract — a nested family has a
-// single declaration in a C translation unit. Only the module guard
-// can deduplicate it. Reusing a per-name typedef guard would silently
-// coalesce distinct sibling records, even if a child were a flat row.
+// single declaration in a C translation unit. Keep private declarations
+// separate. Shared records have an origin check and field assertions.
 fn nested_rows(
     m: &IrModule,
     views: &std::collections::HashSet<RecordId>,
@@ -277,6 +276,30 @@ fn emit_record_view(out: &mut String, prefix: &str, r: &RecordDef, edit: bool, m
         out.push_str("#endif\n");
     }
     assert_row_layout(out, r, m);
+}
+
+// @ref LLP 0043.017#final-admission-rules — compatible sibling
+// declarations can appear in either header order. A typedef guard alone
+// cannot tell two different providers with the same spelling apart.
+fn shared_record(m: &IrModule, r: &RecordDef) -> bool {
+    m.closed_calls && (r.is_pub || r.defining_mod.is_some())
+}
+
+fn shared_guard(out: &mut String, m: &IrModule, r: &RecordDef, guard: &str) {
+    if shared_record(m, r) {
+        let origin = r.origin(&m.name);
+        let key = format!("LASER_K_{}_{origin}_{guard}_{}", origin.len(), r.fields.len());
+        let _ = writeln!(out, "#if defined({guard}) && !defined({key})\n#error conflicting shared K record {}\n#endif\n#define {key} 1", r.name);
+    }
+}
+
+fn assert_bool_layout(out: &mut String, r: &RecordDef) {
+    // @ref LLP 0043.018#revised-foreign-contract — bool has exactly
+    // the same representation constraints in code and in headers.
+    if r.fields.iter().any(|f| f.ty == Ty::Scalar(ScalarTy::Bool)) {
+        out.push_str("/* Foreign callers must supply initialized fields with valid bool values (0 or 1). */\n");
+        out.push_str("_Static_assert(sizeof(bool) == 1 && _Alignof(bool) == 1, \"K bool layout\");\n");
+    }
 }
 
 fn assert_row_layout(out: &mut String, r: &RecordDef, m: &IrModule) {
@@ -353,7 +376,9 @@ pub fn emit_c_header_with_prefix(module: &IrModule, symbol_prefix: &str) -> Stri
         // across sibling headers of the SAME consumer prefix without silently shadowing
         // incompatible record layouts across DIFFERENT consumer prefixes!
         let ty_guard = format!("{pfx_upper}TY_{}", r.name);
-        if !nested.contains(&r.id) {
+        let guarded = !nested.contains(&r.id) || shared_record(module, r);
+        if guarded {
+            shared_guard(&mut h, module, r, &ty_guard);
             let _ = writeln!(h, "#ifndef {ty_guard}\n#define {ty_guard}");
         }
         let _ = writeln!(h, "typedef struct {{");
@@ -371,12 +396,13 @@ pub fn emit_c_header_with_prefix(module: &IrModule, symbol_prefix: &str) -> Stri
                 r.name
             );
         }
-        if !nested.contains(&r.id) {
+        if guarded {
             let _ = writeln!(h, "#endif /* {ty_guard} */\n");
         }
+        assert_bool_layout(&mut h, r);
         if views.contains(&r.id) {
             emit_record_view(&mut h, &pfx_upper, r, edits.contains(&r.id), module);
-        } else if nested.contains(&r.id) {
+        } else if nested.contains(&r.id) || shared_record(module, r) {
             assert_row_layout(&mut h, r, module);
         }
     }
@@ -830,8 +856,9 @@ pub(crate) fn emit_aggregates(
                 }
                 let r = m.record(id);
                 let ty_guard = format!("{pfx_upper}TY_{}", r.name);
-                let guard_types = guard_types && !nested.contains(&id);
+                let guard_types = guard_types && (!nested.contains(&id) || shared_record(m, r));
                 if guard_types {
+                    shared_guard(out, m, r, &ty_guard);
                     let _ = writeln!(out, "#ifndef {ty_guard}\n#define {ty_guard}");
                 }
                 out.push_str("typedef struct {\n");
@@ -867,9 +894,10 @@ pub(crate) fn emit_aggregates(
                 if guard_types {
                     let _ = writeln!(out, "#endif /* {ty_guard} */");
                 }
+                assert_bool_layout(out, r);
                 if views.contains(&id) {
                     emit_record_view(out, pfx_upper, r, edits.contains(&id), m);
-                } else if nested.contains(&id) {
+                } else if nested.contains(&id) || shared_record(m, r) {
                     assert_row_layout(out, r, m);
                 }
                 out.push('\n');
