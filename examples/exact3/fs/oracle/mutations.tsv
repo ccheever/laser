@@ -98,3 +98,4 @@ lossy	truncated scalar	if s.len<3 or s[2]<128 or s[2]>191: return 258	if s.len<3
 private_winpath	UNC prefix	base.tail(8)	base.tail(7)
 private_no_native	no path host	if op==10 and (context&64)!=0: return 7	if op==10 and (context&64)==0: return 7
 private_dirty	M4 grant separator	for i in 2..<s.len:	for i in 3..<s.len:
+control	M5 JSON control cost	size+=6	size+=5

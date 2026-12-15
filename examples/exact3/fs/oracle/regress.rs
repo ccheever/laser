@@ -6,6 +6,11 @@ use std::sync::Arc;
 
 pub fn cases() {
     publication(); arguments(); copies();
+    for c in [0u8,1,7,8,9,10,11,12,13,14,31,32,34,92,127] {
+        let v=[c];
+        let n=serde_json::to_vec(std::str::from_utf8(&v).unwrap()).unwrap().len();
+        println!("pub fn test_efs_control_{c}() -> bool:\n\tfacets no_gc, fuel\n\treturn efs_quote_size({})=={n}",bytes(&v));
+    }
     for (i,(a,b)) in [
         ("/a/", "/a"), ("/a//b", "/a/b"), ("/a/./b", "/a/b"),
         ("/nonexistent_audit_a/", "/nonexistent_audit_a"),
