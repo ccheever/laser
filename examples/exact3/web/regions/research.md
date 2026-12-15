@@ -1,8 +1,14 @@
 # Web regions port study
 
+**Type:** Research
+**Status:** Draft
+**Systems:** Exact3, Language, Interop, Verification
+**Author:** Codex, web regions lane
+**Date:** 2026-12-15
+
 ## Decision
 
-Keep Rust in production. The loader has a K counterpart for every item.
+[inferred] Keep Rust in production. The loader has a K counterpart for every item.
 Seven other source files share work with the pinned Rust build. The
 [coverage table](coverage.csv) names the portion compared in each file.
 No row has passed integrated acceptance. This is the author's assessment.
@@ -250,3 +256,46 @@ names. They have no integration claim from that probe. The deterministic
 K faults separately require an explicit failing test without fuel
 exhaustion. No skipped binding that the probe reached retained identical
 observations.
+
+
+## Update 5 integration checks
+
+[observed] The scope is the regions group of the experiment in
+[LLP 0042](../../../../llp/0042-parallel-exact3-port.research.md#how-the-work-is-organized).
+The imported types use the [shared schema](../../../../llp/0040.001.000-native-record-imports.rfc.md#schema-only-revision).
+The region API uses u32 byte spans and indices. A span too large to
+marshal on the host, a deeply recursive host value or allocation
+exhaustion could still fail differently from shipping Rust. The
+differential supports the tested domain. It leaves those limits open.
+
+[observed] The [update 4 record](integration-update4.json) contains
+712 replay cases. The updated decimal capacity test brought update 5
+to 713. Both broad runs started before the final supplemental probes.
+The original skip test falls back from the private harvest to the
+unchanged region tests. That path missed eighteen bindings on update 4.
+The [expanded test](bypass.json) exercises all 61 referenced calls.
+The stock and adapted builds compare ten additional results. These
+include both published HTML documents and region metadata for a form,
+route and alias decisions, two timer settlements and three stack variants.
+The first expansion detected 60 skips. The form can consume a false
+cover decision without changing any published byte. The final probe
+copies the exact local cover statement from each build into its own
+test and varies the joined, already covered and dynamic flags. This is
+a local decision comparison. The reference branch uses the unchanged
+Rust expression. The adapter branch calls the binding at runtime.
+
+[observed] An early return before each binding changed 53 observations,
+failed five tests and caused three caught panics. Returning zero for
+a pending VM request would ask for node zero again, so this binding
+returns the terminal -1 instead. Each negative control runs after a
+passing control. A mutation that exits before visiting the chosen
+binding cannot count as a detection.
+
+[observed] The typed input generator in [values.rs](oracle/values.rs)
+calls the unchanged stock loader in a nested test module and the
+adapter in its parent. One million comparisons per function covered
+rows and continuation declarations. Inputs include nested maps,
+arrays, integers, finite binary64, control bytes, script delimiters,
+long strings and depth 160. This adds two million comparisons to the
+seven million in the broader run. These checks measure equality of
+emitted bytes on native code. They do not test arbitrary VM graphs.

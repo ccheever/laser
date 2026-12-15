@@ -3,8 +3,8 @@ import json, os, platform, re, shutil, subprocess as sp, sys, tempfile
 
 env=os.environ
 mode=sys.argv[1] if len(sys.argv)>1 else "check"
-if mode not in {"check","harvest","verify","replay","bench","boundaries","paths","session"}:
-    raise SystemExit("usage: ./check.sh [check|harvest|verify|replay|bench|boundaries|paths|session]")
+if mode not in {"check","harvest","verify","replay","bench","boundaries","paths","session","bypass"}:
+    raise SystemExit("usage: ./check.sh [check|harvest|verify|replay|bench|boundaries|paths|session|bypass]")
 if mode not in ("replay","boundaries") and not env.get("RUST_TREE"):
     raise SystemExit("Set RUST_TREE to the pinned Exact3 workspace")
 laser=env["LASER"]
@@ -134,6 +134,13 @@ def main(d):
         paths.compare(d,web,src,build,run,ev)
         if mode=="paths": return
     ev["rung1"]=build(d,src)
+    if mode=="bypass":
+        import bypass
+        ev["skip_probe"]=bypass.run(d)
+        Path("bypass.json").write_text(json.dumps(ev,indent=2)+"\n")
+        if set(ev["skip_probe"]["early_return"].values()) & {"unchanged","not_reached"}:
+            raise SystemExit("Skipped K entry undetected or unexercised. See bypass.json")
+        return
     if mode=="session":
         import integrate
         args=integrate.install(d)
