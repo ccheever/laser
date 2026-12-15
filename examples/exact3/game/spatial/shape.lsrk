@@ -1,37 +1,5 @@
 // @ref LLP 0040.001#spatial-queries — the host lends values. A query
 // never holds a pointer into the spatial index after returning.
-record SpacePoint3:
-	x: f32
-	y: f32
-	z: f32
-
-record SpaceWide3:
-	x: f64
-	y: f64
-	z: f64
-
-record SpaceBox3:
-	lo: SpacePoint3
-	hi: SpacePoint3
-
-record SpaceBasis3:
-	x: SpaceWide3
-	y: SpaceWide3
-	z: SpaceWide3
-
-record SpaceBoxSide:
-	low: f32
-	high: f32
-
-record SpaceComponentRange:
-	near: f64
-	far: f64
-
-record SpaceRaySpan:
-	enter: f64
-	exit: f64
-	face: u32
-
 fn game_space_abs64(x: f64) -> f64:
 	facets no_gc
 	return f64_from_bits(f64_to_bits(x)&0x7fffffffffffffff)
@@ -350,16 +318,6 @@ pub fn game_space_pose(t, xyz: SpacePoint3, scalar: f32, scale, offset, half: Sp
 
 // The grid holds only coordinates within +/-2^18. Include one sentinel
 // cell on either side for monotone clipping outside the occupied hull.
-record SpaceGridKey:
-	x: i32
-	y: i32
-	z: i32
-
-record SpaceCellSpan:
-	lo: SpaceGridKey
-	hi: SpaceGridKey
-	ok: u32
-
 @export_abi
 pub fn game_space_cell(x: f64, size: f32) -> i32:
 	facets no_gc

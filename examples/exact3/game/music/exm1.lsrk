@@ -1,15 +1,5 @@
 // @ref LLP 0040.001#streaming-music — EXM1 validation order matches
 // game/music/src/codec.rs. Only the 40-byte header is required to parse.
-record MusicHeader:
-	total: u64
-	start: u64
-	end: u64
-	channels: u32
-	rate: u32
-	bar: u32
-	blocks: u32
-	error: u32
-
 @export_abi
 pub fn game_music_meta(channels, rate, bar: u32, total, start, end: u64) -> MusicHeader:
 	facets no_gc
@@ -202,11 +192,6 @@ fn game_music_step_size(table: FixedArray[i32, 89], index: u32) -> i32:
 	facets no_gc
 	if index>=89: return 32767
 	return table[index]
-
-record MusicIma:
-	predictor: i32
-	index: u32
-	code: u32
 
 fn game_music_begin_ima(table: FixedArray[i32, 89], src: Slice[f32], lane, channels, state: u32) -> MusicIma:
 	facets no_gc

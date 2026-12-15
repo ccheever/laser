@@ -29,12 +29,6 @@ pub fn game_music_track(src: Slice[f32], edit dst: Slice[u8], channels, rate, ba
 		state=game_music_encode(src: data, edit dst: slot, channels:, state:)
 	return h
 
-record MusicBlock:
-	offset: u64
-	index: u32
-	count: u32
-	error: u32
-
 @export_abi
 pub fn game_music_block(h: MusicHeader, index: u32, size: u64) -> MusicBlock:
 	facets no_gc

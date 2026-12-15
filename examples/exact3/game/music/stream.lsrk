@@ -1,14 +1,5 @@
 // The live interval [head,head+used) modulo capacity owns its slots.
 // Each tag combines the block number and valid frame count.
-record MusicQueue:
-	generation: u64
-	cursor: u64
-	missed: u64
-	head: u32
-	used: u32
-	error: u32
-	failed: u32
-
 @export_abi
 pub fn game_music_new() -> MusicQueue:
 	facets no_gc
