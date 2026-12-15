@@ -30,6 +30,10 @@ def install(tree,root):
     src=tree/'apple/inputs'
     for part in ['inputs','transport']:
         shutil.copytree(tree/'apple'/part,root/'apple'/part,dirs_exist_ok=True)
+    fixtures=Path('engine/cost/fixtures')
+    (root/fixtures).mkdir(parents=True,exist_ok=True)
+    shutil.copyfile(tree/fixtures/'rows.contract',root/fixtures/'rows.contract')
+    shutil.copyfile(tree/"apple/link_table.rs",root/"apple/link_table.rs")
     instrument(root/'abi/inputs.rs',dst/'bindings.rs')
     instrument(root/'fixture_abi/fixture.rs',dst/'json_k.rs')
     with (dst/'lib.rs').open('a') as lib:

@@ -26,7 +26,7 @@ def run(*args, cwd=None, allow_survivors=False, expect_failure=None):
     if allow_survivors and p.returncode==1 and 'SURVIVED' in p.stdout+p.stderr:
         return p.stdout+p.stderr
     if p.returncode:
-        (root/'last-failure.log').write_text(p.stdout+p.stderr)
+        if mode!='mutant': (root/'last-failure.log').write_text(p.stdout+p.stderr)
         print(p.stdout[-4000:],p.stderr[-4000:])
         p.check_returncode()
     return p.stdout

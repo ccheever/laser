@@ -4,10 +4,10 @@
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "rung1": {
-    "verified_fns": 59,
-    "total_fns": 81,
-    "lean_approved_sites": 166,
-    "lean_total_sites": 281,
+    "verified_fns": 61,
+    "total_fns": 83,
+    "lean_approved_sites": 176,
+    "lean_total_sites": 291,
     "residual": 115,
     "json": {
       "approved": 677,
@@ -18,14 +18,418 @@
   "rung2": {
     "private_observations": 291,
     "isolated_rust": 50,
-    "three_arm": 313,
-    "wasm": 313,
+    "three_arm": 325,
+    "wasm": 325,
     "json": {
-      "three_arm": 44,
-      "wasm": 44
+      "three_arm": 45,
+      "wasm": 45
+    },
+    "mutations": {
+      "entries.lsrk": {
+        "tried": 4,
+        "refused": 4,
+        "equivalent": 0
+      },
+      "captured.lsrk": {
+        "tried": 4,
+        "refused": 4,
+        "equivalent": 0
+      },
+      "worker.lsrk": {
+        "tried": 4,
+        "refused": 4,
+        "equivalent": 0
+      },
+      "worker_carrier.lsrk": {
+        "tried": 4,
+        "refused": 4,
+        "equivalent": 0
+      },
+      "worker_commands.lsrk": {
+        "tried": 4,
+        "refused": 4,
+        "equivalent": 0
+      },
+      "worker_haptics.lsrk": {
+        "tried": 4,
+        "refused": 4,
+        "equivalent": 0
+      },
+      "worker_mac.lsrk": {
+        "tried": 4,
+        "refused": 4,
+        "equivalent": 0
+      },
+      "worker_modules.lsrk": {
+        "tried": 4,
+        "refused": 4,
+        "equivalent": 0
+      },
+      "lifecycle.lsrk": {
+        "tried": 4,
+        "refused": 4,
+        "equivalent": 0
+      },
+      "fixture.lsrk": {
+        "tried": 4,
+        "refused": 4,
+        "equivalent": 0
+      },
+      "debug.lsrk": {
+        "tried": 4,
+        "refused": 3,
+        "equivalent": 1
+      }
+    },
+    "linked_rust": 50,
+    "generated": {
+      "documents": 1000017,
+      "accepted": 134686,
+      "field": 1000000,
+      "image": 1000000
     }
   },
-  "rung3": null,
+  "rung3": {
+    "stock": {
+      "exact-apple-inputs": {
+        "passed": 34,
+        "ignored": 2
+      },
+      "exact-apple-vectors": {
+        "passed": 14,
+        "ignored": 2
+      }
+    },
+    "mixed": {
+      "exact-apple-inputs": {
+        "passed": 34,
+        "ignored": 2
+      },
+      "exact-apple-vectors": {
+        "passed": 14,
+        "ignored": 2
+      }
+    },
+    "dependent": "exact-apple-vectors",
+    "called": {
+      "exact-apple-inputs": {
+        "exact.engine": [
+          "ai_advance",
+          "ai_callback",
+          "ai_commands",
+          "ai_haptics",
+          "ai_measure",
+          "ai_nodes",
+          "ai_prefix",
+          "ai_projection",
+          "ai_publish",
+          "ai_queue_size",
+          "ai_recovery",
+          "ai_sample"
+        ],
+        "tests::a_press_aborted_in_the_wake_drain_leaves_no_queued_wake": [
+          "ai_arm",
+          "ai_post_shown",
+          "ai_recorded",
+          "ai_turn"
+        ],
+        "tests::a_retired_wake_does_not_acquire_the_later_timer": [
+          "ai_arm",
+          "ai_post_shown",
+          "ai_recorded",
+          "ai_turn",
+          "ai_wake"
+        ],
+        "tests::suspension_carrier::captured_carrier_refuses_a_foreign_ticket_without_spending_the_owners_ticket": [
+          "ai_plan",
+          "apple_links_create"
+        ],
+        "tests::suspension_wake::captured_receiver_keeps_the_arm_and_uses_the_resume_reading": [
+          "ai_arm"
+        ],
+        "tests::the_captured_press_runs_earlier_due_work_without_a_wake": [
+          "ai_arm",
+          "ai_post_shown",
+          "ai_recorded",
+          "ai_turn"
+        ],
+        "tests::the_captured_wake_orders_timers_around_the_posted_press": [
+          "ai_arm",
+          "ai_post_shown",
+          "ai_recorded",
+          "ai_turn",
+          "ai_wake"
+        ],
+        "tests::the_leeway_is_a_tenth_of_the_wait_or_the_declared_tolerance": [
+          "ai_arm"
+        ],
+        "tests::the_wake_exports_refuse_early_and_ask_once": [
+          "ai_arm",
+          "ai_recorded",
+          "ai_turn",
+          "ai_wake"
+        ],
+        "tests::turn_retention::captured_session_forgets_finished_turns": [
+          "ai_post_shown",
+          "ai_recorded",
+          "ai_turn"
+        ],
+        "tests::turn_retention::captured_session_forgets_through_inspection_and_fixtures": [
+          "ai_post_shown",
+          "ai_recorded",
+          "ai_turn"
+        ],
+        "tests::turn_retention::captured_session_keeps_turns_when_requested": [
+          "ai_post_shown",
+          "ai_recorded",
+          "ai_turn"
+        ],
+        "tests::turn_retention::command_only_editor_press_requests_a_take_without_a_scene_change": [
+          "ai_post_shown",
+          "ai_recorded",
+          "ai_turn"
+        ],
+        "tests::turn_retention::forgetting_with_a_reader_loses_captured_session_history": [
+          "ai_post_shown",
+          "ai_recorded",
+          "ai_turn"
+        ],
+        "tests::turn_retention::keeping_without_a_reader_exceeds_the_captured_session_bound": [
+          "ai_post_shown",
+          "ai_recorded",
+          "ai_turn"
+        ],
+        "tests::turn_retention::mounted_editor_focus_waits_for_the_matching_acknowledgement": [
+          "ai_post_shown",
+          "ai_recorded",
+          "ai_turn"
+        ],
+        "tests::turn_retention::refused_editor_revision_discards_focus": [
+          "ai_post_shown",
+          "ai_recorded",
+          "ai_turn"
+        ],
+        "worker::worker_tests::a_full_scroll_queue_is_not_a_session_error": [
+          "ai_after_scroll",
+          "ai_callback",
+          "ai_height",
+          "ai_notification",
+          "ai_notify",
+          "ai_plan",
+          "ai_publish",
+          "ai_retire",
+          "ai_retry",
+          "ai_scroll",
+          "ai_wait",
+          "ea_scroll"
+        ],
+        "worker::worker_tests::carrier_open_kept_strips_per_app_url_scheme": [
+          "ai_plan",
+          "apple_links_create"
+        ],
+        "worker::worker_tests::mac_fonts_release_on_rejection_and_after_worker_measurement": [
+          "ai_height",
+          "ai_plan",
+          "ai_publish"
+        ],
+        "worker::worker_tests::malformed_range_cannot_replace_pending_worker_scroll": [
+          "ai_after_scroll",
+          "ai_callback",
+          "ai_height",
+          "ai_notification",
+          "ai_notify",
+          "ai_plan",
+          "ai_publish",
+          "ai_retire",
+          "ai_retry",
+          "ai_scroll",
+          "ai_wait",
+          "ea_scroll"
+        ],
+        "worker::worker_tests::published_identifiers_come_from_the_taken_worker_revision": [
+          "ai_callback",
+          "ai_height",
+          "ai_notify",
+          "ai_plan",
+          "ai_publish",
+          "ai_retire",
+          "ai_retry"
+        ],
+        "worker::worker_tests::published_identifiers_follow_names_across_display_updates": [
+          "ai_callback",
+          "ai_height",
+          "ai_input",
+          "ai_notification",
+          "ai_notify",
+          "ai_plan",
+          "ai_publish",
+          "ai_retire",
+          "ai_retry",
+          "ai_signal"
+        ],
+        "worker::worker_tests::quiet_key_completion_only_wakes_a_registered_waiter": [
+          "ai_key"
+        ],
+        "worker::worker_tests::refused_worker_signal_leaves_no_payload_for_the_next_turn": [
+          "ai_signal"
+        ],
+        "worker::worker_tests::refusing_a_whole_frame_waits_for_new_input_and_recovers": [
+          "ai_callback",
+          "ai_height",
+          "ai_notification",
+          "ai_notify",
+          "ai_plan",
+          "ai_publish",
+          "ai_retire",
+          "ai_retry"
+        ],
+        "worker::worker_tests::worker_carrier_polls_delivers_and_persists_kept_answers": [
+          "ai_callback",
+          "ai_height",
+          "ai_kept",
+          "ai_notification",
+          "ai_notify",
+          "ai_plan",
+          "ai_poll",
+          "ai_publish",
+          "ai_retire",
+          "ai_retry"
+        ],
+        "worker::worker_tests::worker_delivers_press_and_text_inputs_with_shown_identity": [
+          "ai_callback",
+          "ai_edit",
+          "ai_height",
+          "ai_input",
+          "ai_notification",
+          "ai_notify",
+          "ai_plan",
+          "ai_publish",
+          "ai_ready",
+          "ai_retire",
+          "ai_retry",
+          "ai_signal"
+        ],
+        "worker::worker_tests::worker_scroll_nodes_follow_replacements_and_flag_changes": [
+          "ai_nodes"
+        ],
+        "worker::worker_tests::worker_session_drop_joins_thread_synchronizes_wake_and_avoids_busy_spin": [
+          "ai_callback",
+          "ai_height",
+          "ai_notification",
+          "ai_notify",
+          "ai_plan",
+          "ai_publish",
+          "ai_retire",
+          "ai_retry",
+          "ai_wait"
+        ],
+        "worker::worker_tests::worker_timer_wake_survives_epoch_alignment_and_concurrent_events": [
+          "ai_arm",
+          "ai_callback",
+          "ai_height",
+          "ai_input",
+          "ai_needs_origin",
+          "ai_notification",
+          "ai_notify",
+          "ai_origin",
+          "ai_plan",
+          "ai_publish",
+          "ai_retire",
+          "ai_retry",
+          "ai_signal",
+          "ai_translate",
+          "ai_wake_reply"
+        ],
+        "worker::worker_tests::worker_wakes_for_committed_haptics_without_a_revision": [
+          "ai_callback",
+          "ai_emit",
+          "ai_height",
+          "ai_input",
+          "ai_notification",
+          "ai_notify",
+          "ai_plan",
+          "ai_publish",
+          "ai_retire",
+          "ai_retry",
+          "ai_signal",
+          "ai_take"
+        ],
+        "worker::worker_tests::worker_wakes_once_for_a_revision_with_haptics": [
+          "ai_callback",
+          "ai_emit",
+          "ai_height",
+          "ai_input",
+          "ai_notification",
+          "ai_notify",
+          "ai_plan",
+          "ai_publish",
+          "ai_retire",
+          "ai_retry",
+          "ai_signal",
+          "ai_take"
+        ]
+      },
+      "exact-apple-vectors": {
+        "report_identity_tests::replacement_refuses_image_reports_from_a_different_session_number": [
+          "ai_plan"
+        ],
+        "scroll_tests::companion_checks_retired_targets_before_refusing_a_full_queue": [
+          "ai_recorded"
+        ],
+        "scroll_tests::companion_edit_refuses_a_full_engine_queue_at_post": [
+          "ai_recorded"
+        ],
+        "scroll_tests::companion_press_precedes_later_engine_inputs_even_at_capacity": [
+          "ai_recorded"
+        ],
+        "scroll_tests::core_also_drops_the_middle_offset_after_rows_are_replaced": [
+          "ai_session",
+          "ea_scroll"
+        ],
+        "scroll_tests::older_scroll_drops_when_the_same_list_replaces_its_rows": [
+          "ai_recorded"
+        ],
+        "scroll_tests::scroll_resolves_after_an_earlier_queued_press": [
+          "ai_recorded"
+        ],
+        "scroll_tests::the_owner_reopens_the_core_and_companion_together": [
+          "ai_recorded"
+        ],
+        "scroll_tests::wake_keeps_its_order_after_companion_input": [
+          "ai_recorded",
+          "ai_turn",
+          "ai_wake"
+        ]
+      }
+    },
+    "forced_refusal": "the_leeway_is_a_tenth_of_the_wait_or_the_declared_tolerance",
+    "with_worker_k": {
+      "passed": 34,
+      "ignored": 1
+    },
+    "worker_ops": [
+      0,
+      2,
+      3,
+      11,
+      12,
+      13,
+      14,
+      16,
+      17,
+      18,
+      19,
+      20,
+      22,
+      23,
+      25,
+      29,
+      30,
+      33,
+      35
+    ],
+    "scope": "partial body replacement only"
+  },
   "commands_by_rung": {
     "1": [
       "$LASER verify $BUILD/inputs.lsrk --lean --json",
@@ -43,7 +447,44 @@
       "$LASER test $BUILD/fixture_cases.lsrk",
       "$LASER build $BUILD/fixture_cases.lsrk --target=wasm32 --lean --release -o $BUILD/fixture.wasm",
       "node oracle/wasm.js $BUILD/fixture.wasm",
-      "rustc --version"
+      "rustc --version",
+      "kmutate entries.lsrk --root . --run ./check.sh mutant entries.lsrk --max 4 --seed 1 --out $BUILD/entries.lsrk.tsv",
+      "kmutate captured.lsrk --root . --run ./check.sh mutant captured.lsrk --max 4 --seed 1 --out $BUILD/captured.lsrk.tsv",
+      "kmutate worker.lsrk --root . --run ./check.sh mutant worker.lsrk --max 4 --seed 1 --out $BUILD/worker.lsrk.tsv",
+      "kmutate worker_carrier.lsrk --root . --run ./check.sh mutant worker_carrier.lsrk --max 4 --seed 1 --out $BUILD/worker_carrier.lsrk.tsv",
+      "kmutate worker_commands.lsrk --root . --run ./check.sh mutant worker_commands.lsrk --max 4 --seed 1 --out $BUILD/worker_commands.lsrk.tsv",
+      "kmutate worker_haptics.lsrk --root . --run ./check.sh mutant worker_haptics.lsrk --max 4 --seed 1 --out $BUILD/worker_haptics.lsrk.tsv",
+      "kmutate worker_mac.lsrk --root . --run ./check.sh mutant worker_mac.lsrk --max 4 --seed 1 --out $BUILD/worker_mac.lsrk.tsv",
+      "kmutate worker_modules.lsrk --root . --run ./check.sh mutant worker_modules.lsrk --max 4 --seed 1 --out $BUILD/worker_modules.lsrk.tsv",
+      "kmutate fixture.lsrk --root . --run ./check.sh mutant fixture.lsrk --max 4 --seed 1 --out $BUILD/fixture.lsrk.tsv",
+      "kmutate debug.lsrk --root . --run ./check.sh mutant debug.lsrk --max 4 --seed 1 --out $BUILD/debug.lsrk.tsv",
+      "kmutate lifecycle.lsrk --root . --run ./check.sh mutant lifecycle.lsrk --max 4 --seed 1 --out $BUILD/lifecycle.lsrk.tsv",
+      "cargo test --offline --locked --no-run --message-format=json -p exact-apple-inputs",
+      "rustc --edition=2021 --cfg linked $BUILD/arm.rs --extern exact_apple_inputs=<cargo-artifact> --extern exact_engine_api=<cargo-artifact> -o $BUILD/linked (dependency directories from Cargo JSON)",
+      "$BUILD/linked",
+      "cargo test --offline --locked --no-run --message-format=json -p exact-apple-inputs",
+      "rustc --extern exact_model=<cargo-artifact> --edition=2021 --cfg linked -O $BUILD/query.rs -L $BUILD -lstatic=fixture -lstatic=inputs --extern serde_json=<cargo-artifact> --extern exact_engine_api=<cargo-artifact> --extern exact_loader=<cargo-artifact> -o $BUILD/query (dependency directories from Cargo JSON)",
+      "$BUILD/query debug",
+      "$BUILD/query 0",
+      "$BUILD/query 1000000"
+    ],
+    "3": [
+      "cargo test --offline --locked -p exact-apple-inputs",
+      "cargo test --offline --locked --no-run --message-format=json -p exact-apple-inputs",
+      "rustc --edition=2021 --crate-name exact_apple_inputs --cfg feature=\"captured-carrier\" -L $BUILD -l static=inputs -l static=fixture --extern exact_apple_session=<cargo-artifact> --extern exact_engine_api=<cargo-artifact> --extern exact_engine_worker=<cargo-artifact> --extern exact_loader=<cargo-artifact> --extern exact_scene=<cargo-artifact> --extern serde_json=<cargo-artifact> $BUILD/apple/inputs/lib.rs --test --extern contract=<cargo-artifact> --extern exact_core_engine=<cargo-artifact> --extern exact_plan=<cargo-artifact> --extern exact_engine_cost=<cargo-artifact> --extern libc=<cargo-artifact> -o $BUILD/input_tests (dependency directories from Cargo JSON)",
+      "$BUILD/input_tests",
+      "$BUILD/input_tests the_leeway_is_a_tenth_of_the_wait_or_the_declared_tolerance",
+      "rustc --crate-type=rlib --crate-name exact_engine_worker --edition=2021 --extern exact_engine_api=<cargo-artifact> $BUILD/worker-overlay/engine/worker/src/lib.rs -o $BUILD/worker-overlay/libexact_engine_worker.rlib (dependency directories from Cargo JSON)",
+      "rustc --edition=2021 --crate-name exact_apple_inputs --cfg feature=\"captured-carrier\" -L $BUILD -l static=inputs -l static=fixture --extern exact_apple_session=<cargo-artifact> --extern exact_engine_api=<cargo-artifact> --extern exact_engine_worker=<cargo-artifact> --extern exact_loader=<cargo-artifact> --extern exact_scene=<cargo-artifact> --extern serde_json=<cargo-artifact> $BUILD/apple/inputs/lib.rs --test --extern contract=<cargo-artifact> --extern exact_core_engine=<cargo-artifact> --extern exact_plan=<cargo-artifact> --extern exact_engine_cost=<cargo-artifact> --extern libc=<cargo-artifact> -o $BUILD/worker_input_tests (dependency directories from Cargo JSON)",
+      "$BUILD/worker_input_tests",
+      "rustc --edition=2021 --crate-name exact_apple_inputs --cfg feature=\"captured-carrier\" -L $BUILD -l static=inputs -l static=fixture --extern exact_apple_session=<cargo-artifact> --extern exact_engine_api=<cargo-artifact> --extern exact_engine_worker=<cargo-artifact> --extern exact_loader=<cargo-artifact> --extern exact_scene=<cargo-artifact> --extern serde_json=<cargo-artifact> $BUILD/apple/inputs/lib.rs --crate-type=rlib -o $BUILD/libexact_apple_inputs.rlib (dependency directories from Cargo JSON)",
+      "rustc --edition=2021 --test $BUILD/apple/inputs/tests/scroll_window_cost.rs --extern exact_apple_session=<cargo-artifact> --extern exact_engine_api=<cargo-artifact> --extern exact_engine_worker=<cargo-artifact> --extern exact_loader=<cargo-artifact> --extern exact_scene=<cargo-artifact> --extern serde_json=<cargo-artifact> --extern exact_engine_cost=<cargo-artifact> --extern libc=<cargo-artifact> --extern exact_apple_inputs=<cargo-artifact> --extern contract=<cargo-artifact> --extern exact_plan=<cargo-artifact> --extern exact_core_engine=<cargo-artifact> -o $BUILD/scroll_cost (dependency directories from Cargo JSON)",
+      "$BUILD/scroll_cost",
+      "cargo test --offline --locked -p exact-apple-vectors",
+      "cargo test --offline --locked --no-run --message-format=json -p exact-apple-vectors",
+      "rustc --edition=2021 --crate-name exact_apple_inputs --cfg feature=\"captured-carrier\" -L $BUILD -l static=inputs -l static=fixture --extern exact_apple_session=<cargo-artifact> --extern exact_engine_api=<cargo-artifact> --extern exact_engine_worker=<cargo-artifact> --extern exact_loader=<cargo-artifact> --extern exact_scene=<cargo-artifact> --extern serde_json=<cargo-artifact> $BUILD/apple/inputs/lib.rs --crate-type=rlib -o $BUILD/libexact_apple_inputs.rlib (dependency directories from Cargo JSON)",
+      "rustc --edition=2021 --test --crate-name exact_apple_vectors $RUST_TREE/apple/images/src/lib.rs --extern exact_image_api=<cargo-artifact> --extern exact_apple_session=<cargo-artifact> --extern exact_apple_inputs=<cargo-artifact> --extern exact_engine_api=<cargo-artifact> --extern exact_scene=<cargo-artifact> --extern exact_core_scene=<cargo-artifact> --extern serde_json=<cargo-artifact> --extern contract=<cargo-artifact> --extern exact_core_engine=<cargo-artifact> -o $BUILD/vector_tests (dependency directories from Cargo JSON)",
+      "$BUILD/vector_tests"
     ]
   }
 }

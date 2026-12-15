@@ -1,5 +1,6 @@
 """Run per-module mutant checks against every replay reaching that module."""
 import csv
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import re,tempfile
 import schedule,arm,edge
@@ -52,11 +53,13 @@ def assess(path,name):
     return dict(tried=len(rows),refused=len(rows)-equivalents,equivalent=equivalents)
 
 def seeds(root,run):
-    results={}
-    for name in Path('order').read_text().splitlines()+['fixture.lsrk','debug.lsrk']:
-        if name.startswith('vendor/'): continue
+    names=[n for n in Path('order').read_text().splitlines() if not n.startswith('vendor/')]
+    names+=['fixture.lsrk','debug.lsrk']
+    def sample(name):
         path=root/(name+'.tsv')
         print(run('kmutate',name,'--root','.','--run','./check.sh mutant '+name,
                   '--max','4','--seed','1','--out',path,allow_survivors=True),flush=True)
-        results[name]=assess(path,name)
-    return results
+        return name,assess(path,name)
+    # Each job mutates an independent copy. The Cargo phase runs afterwards.
+    with ThreadPoolExecutor(max_workers=3) as pool:
+        return dict(pool.map(sample,names))

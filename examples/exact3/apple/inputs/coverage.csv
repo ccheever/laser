@@ -1,18 +1,18 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-apple/inputs/captured.rs,1205,src,partial,1,captured.lsrk,Turn and wake requests plus field and dialog validation. Host retains payloads and engine dispatch.
-apple/inputs/entries.rs,256,src,partial,1,entries.lsrk,K deadline and interval math plus session requests. Canvas archive and retained tokens need the Apple shim.
-apple/inputs/lib.rs,12,src,untouched,0,,Archive declarations and external transport reexports have no executable body.
-apple/inputs/suspension_carrier_tests.rs,144,test,untouched,0,,Stock and captured ticket allocation need the Apple archive and transport.
-apple/inputs/suspension_reply_fixture_tests.rs,147,test,untouched,0,,Shared Rust fixture for suspended and foreign reply tests.
-apple/inputs/suspension_wake_tests.rs,121,test,untouched,0,,Session lifecycle and an ignored legacy wake case.
-apple/inputs/tests.rs,1500,test,partial,0,entries.lsrk,Leeway inputs only.
+apple/inputs/captured.rs,1205,src,partial,3,captured.lsrk,Observed plan and link selection plus turn settlement and shown and wake decisions. Rust owns macros and engine objects. Native field and dialog checks are portable only.
+apple/inputs/entries.rs,256,src,partial,3,entries.lsrk,Arm and session scroll exercised including dependent ea_scroll. Canvas interval and deadline archives still need Apple token and session owners.
+apple/inputs/lib.rs,12,src,untouched,0,,Archive module declarations and external transport reexport have no executable body.
+apple/inputs/suspension_carrier_tests.rs,144,test,partial,0,captured.lsrk,One of three enabled cases reached K at setup. Two use Loaded directly and two alternate cases fail stock compilation.
+apple/inputs/suspension_reply_fixture_tests.rs,147,test,untouched,0,,Shared Rust helper with no independent tests. Held replies use the stock loader and engine.
+apple/inputs/suspension_wake_tests.rs,121,test,partial,0,entries.lsrk,One deadline case reached K. The pin ignores the legacy interval case.
+apple/inputs/tests.rs,1500,test,partial,0,entries.lsrk captured.lsrk,Six of 24 cases active and traced. Native and canvas configurations untested.
 apple/inputs/tests/scroll_window_cost.rs,628,test,untouched,0,,Ignored macOS instruction counter requires a dedicated release run.
-apple/inputs/tests/turn_retention.rs,461,test,untouched,0,,Turn retention relies on the Apple session reader and native fields.
-apple/inputs/tests/window_dialogs.rs,112,test,untouched,0,,Requires the exact_native archive and dialog carrier.
-apple/inputs/worker.rs,1500,src,partial,1,worker.lsrk lifecycle.lsrk,K sequences run open resize and close plus clock and scroll decisions. Rust owns the engine and shared payloads.
-apple/inputs/worker_carrier.rs,397,src,partial,1,worker_carrier.lsrk fixture.lsrk debug.lsrk,K cancellation and JSON. Host owns opaque work and loses private JSON syntax details.
-apple/inputs/worker_commands.rs,79,src,partial,1,worker_commands.lsrk,K selects callbacks and producer order. Rust retains clipboard strings and callback ownership.
-apple/inputs/worker_haptics.rs,41,src,partial,1,worker_haptics.lsrk,K controls append wake and emission. Host lends Vec storage and holds lock.
-apple/inputs/worker_mac.rs,1273,src,partial,1,worker_mac.lsrk,K handles keys and recovery plus projection checks. Host retains frames and AppKit objects.
-apple/inputs/worker_modules.rs,217,src,partial,1,worker_modules.lsrk,K live rows and cancellation tested independently. Session leases and delivery still Rust.
-apple/inputs/worker_tests.rs,1279,test,partial,0,worker_mac.lsrk worker.lsrk,Key and signal traces only.
+apple/inputs/tests/turn_retention.rs,461,test,partial,0,captured.lsrk,Eight of 14 cases active and traced. Native reader cases need exact_native.
+apple/inputs/tests/window_dialogs.rs,112,test,untouched,0,,Both cases require exact_native and its window carrier.
+apple/inputs/worker.rs,1500,src,partial,3,worker.lsrk lifecycle.lsrk,K sequences run open resize publication close clock and scroll. Rust holds session synchronization and typed engine payloads.
+apple/inputs/worker_carrier.rs,397,src,partial,3,worker_carrier.lsrk fixture.lsrk debug.lsrk,Traced polling retirement retry kept and wake. JSON is differentially tested only. Rust retains exchange ownership and private syntax details are lost.
+apple/inputs/worker_commands.rs,79,src,partial,3,worker_commands.lsrk,Producer and wake callback selection exercised. Rust holds callback context and feature gated clipboard storage.
+apple/inputs/worker_haptics.rs,41,src,partial,3,worker_haptics.lsrk,K append wake and drain exercised. Host lends Vec storage and invokes callbacks outside the lock.
+apple/inputs/worker_mac.rs,1273,src,partial,3,worker_mac.lsrk,Keys recovery readiness and identifier reuse traced. Rust retains frames and AppKit objects. Window and reader features untested.
+apple/inputs/worker_modules.rs,217,src,partial,1,worker_modules.lsrk,K live stamps notice cancellation and answer selection. Isolated traces only. Swift lease and Pending admission require the module archive.
+apple/inputs/worker_tests.rs,1279,test,partial,3,worker_mac.lsrk worker.lsrk lifecycle.lsrk worker_haptics.lsrk worker_commands.lsrk worker_carrier.lsrk captured.lsrk,All 16 cases reached K. Some reach only construction checks while asserting Rust behavior such as URL stripping. No full replay claim.

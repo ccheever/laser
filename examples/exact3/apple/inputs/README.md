@@ -4,6 +4,18 @@ This experimental port is **partial**. [Coverage](coverage.csv) reports
 file status. [Evidence](evidence.json) separates compiler results, differential
 tests and mixed execution. None of these checks establishes full archive parity.
 
+## Evidence boundaries
+
+Eight rows have integrated evidence for the named subset only. One
+source has portable evidence and eight rows carry no rung credit.
+No file has complete ownership or full replay credit. The mixed run
+matched 34 enabled input and 14 enabled dependent tests. Two ignored
+tests in each remain ignored. Of those passing, 32 input and 9 dependent
+test threads reached K directly. The worker thread is tracked separately.
+`oracle/required-calls` lists the observed input ABI family. The gate
+rejects a missing call family, a missing expected test thread, or a
+leeway test that passes with the K result forcibly refused.
+
 ## Current boundary
 
 The build joins the first library in the sequence in `order`. Its exports
@@ -100,7 +112,7 @@ the platform linker. The checkout and scratch directory must be writable.
 - `./check.sh build` builds both libraries without the Rust tree.
 - `./check.sh verify` compares the isolated bodies and vectors on native
   optimized, ASan/UBSan, Pilot and wasm32. It updates portable evidence.
-- `./check.sh seeds` samples four faults per local implementation file.
+- `./check.sh seeds` samples four faults per local implementation file in up to three independent copies.
   `./check.sh local` combines verification with those mutations.
 - `./check.sh integrate` combines verification with linked and mixed checks.
   The adapter changes a scratch copy of implementation bodies. It checks
@@ -121,7 +133,7 @@ on K. Anonymous worker calls are listed separately.
 
 Physical lines excluding generated bindings, original Rust sources and
 vector data. The 718 local implementation lines and 3,672 unchanged K
-dependency lines are separate. The scratch adapter has 968 lines and the
-unchanged engine worker driver has 668. Other oracle code has 685 Python,
+dependency lines are separate. The scratch adapter has 972 lines and the
+unchanged engine worker driver has 668. Other oracle code has 704 Python,
 420 Rust, 295 K, 14 JavaScript and 7 shell lines. The four vector files
 have 382 rows. Scaffolding and vendor copies earn no port credit.
