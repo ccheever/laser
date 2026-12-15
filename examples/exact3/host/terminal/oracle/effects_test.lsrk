@@ -103,3 +103,14 @@ fn term_check_handler(op: u32,method,url,want: Slice[u8]) -> bool:
 	var dst: FixedArray[u8,128]=fixed_new()
 	let n=term_handlers_text(op:,method:,url:,edit dst: dst.as_mut_slice())
 	return n==want.len and dst.as_slice().eq_at(0,want)
+
+pub fn test_term_edit() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,12]=fixed_new()
+	var ends: FixedArray[u32,12]=fixed_new()
+	let code=term_input_edit(text: b"ab",replacement: b"\xcc\x81",first: 1,last: 1,edit ends: ends.as_mut_slice(),edit dst: dst.as_mut_slice())
+	if code!=4294967300 or not dst.as_slice().eq_at(0,b"a\xcc\x81b"): return false
+	let dropped=term_input_edit(text: b"abc",replacement: b"",first: 1,last: 2,edit ends: ends.as_mut_slice(),edit dst: dst.as_mut_slice())
+	if dropped!=4294967298 or not dst.as_slice().eq_at(0,b"ac"): return false
+	if not term_input_shortcut(list: b"a\x09Ctrl+x  b",chord: b"Ctrl+x"): return false
+	return not term_input_shortcut(list: b"a\x0bCtrl+x",chord: b"Ctrl+x")

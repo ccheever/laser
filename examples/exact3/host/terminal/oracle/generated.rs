@@ -168,6 +168,45 @@ fn rows(i: usize, name: &str) {
         .collect::<Vec<_>>();
     assert_eq!(expected, &words[..3 * n as usize], "rows {i} {name:?}");
 }
+fn stock_edit(
+    mut value: String,
+    range: std::ops::Range<usize>,
+    replacement: &str,
+) -> Option<(String, usize)> {
+    use unicode_segmentation::UnicodeSegmentation;
+    include!("edit.inc")
+}
+fn edits(i: usize, name: &str) {
+    let replacement = ["", "x", "क्", "\u{301}", "\u{200d}", "👨", "\n", "\r\n"][i % 8];
+    let a = (i / 8) % 15;
+    let b = a + (i / 120) % 4;
+    let expected = stock_edit(name.to_string(), a..b, replacement);
+    let mut dst = vec![0; name.len() + replacement.len()];
+    let mut ends = vec![0; dst.len()];
+    let code = k::term_input_edit(
+        name.as_bytes(),
+        replacement.as_bytes(),
+        a as u64,
+        b as u64,
+        &mut ends,
+        &mut dst,
+    )
+    .unwrap();
+    assert_ne!(code, u64::MAX, "edit {i} {name:?}");
+    dst.truncate(code as u32 as usize);
+    let actual =
+        (code != u64::MAX - 1).then(|| (String::from_utf8(dst).unwrap(), (code >> 32) as usize));
+    assert_eq!(
+        expected, actual,
+        "edit {i} {name:?} {a}..{b} {replacement:?}"
+    );
+    let chord = ["Escape", "Ctrl+", "日", "", name, "X", "ArrowUp"][i % 7];
+    assert_eq!(
+        name.split_ascii_whitespace().any(|tok| tok == chord),
+        k::term_input_shortcut(name.as_bytes(), chord.as_bytes()).unwrap(),
+        "shortcut {i} {name:?} {chord:?}"
+    );
+}
 fn texts(count: usize) {
     let mut seed = Seed(0x17cd900d);
     let mut tried = 0;
@@ -233,6 +272,7 @@ fn texts(count: usize) {
         }
         let s = name.as_bytes();
         rows(i, &name);
+        edits(i, &name);
         let key = Key::parse(&name);
         assert_eq!(key, decoder::parse(&name), "parse {i} {name:?}");
         assert_eq!(key.chord(), chord(&key), "chord {i} {name:?}");
@@ -288,7 +328,7 @@ fn texts(count: usize) {
     }
     for entry in [
         "parse", "chord", "format", "fit", "mode", "link", "paste", "query", "cluster", "width",
-        "rows", "glyph",
+        "rows", "glyph", "edit", "shortcut",
     ] {
         println!("{entry} {tried}");
     }

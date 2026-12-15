@@ -119,6 +119,9 @@ def original(module,begin,end):
     start=s.index(begin)
     return s[start:s.index(end,start)]
 
+edit=original("input","let mut boundaries = value.grapheme_indices","self.field_text.insert(node, value.clone());")
+edit=edit.replace("return Ok(());","return None;").replace("self.caret = value","let caret = value")
+(crate/"examples/edit.inc").write_text("{"+edit+"Some((value,caret))}")
 offer=original("measure","let preserve_ws = matches!", "let mut max_w_cols")
 (crate/"examples/offer.inc").write_text("{"+offer+"(max_cols,preserve_ws)}")
 scroll=original("host","let max_off = (content_h - ph).max(0.0);\n                    let desired", "if (next - cur)")
@@ -153,7 +156,7 @@ if mode!="harvest":
     counts=run(Path(env["CARGO_TARGET_DIR"])/"debug/examples/generated")
     print(counts,flush=True)
     evidence["generated"]={op:int(n) for op,n in map(str.split,counts.splitlines())}
-    assert set(evidence["generated"])==set("decoder parse chord format fit mode link paste query cluster header osc color protocol grapheme width rows glyph".split())
+    assert set(evidence["generated"])==set("decoder parse chord format fit mode link paste query cluster header osc color protocol grapheme width rows glyph edit shortcut".split())
     assert min(evidence["generated"].values())>=1_000_000
     (crate/"examples/generated.rs").unlink()
     if mode=="generated": sys.exit()

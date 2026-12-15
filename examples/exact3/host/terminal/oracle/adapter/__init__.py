@@ -212,7 +212,6 @@ fn plane(rects: impl Iterator<Item=CellRect>) -> Vec<i32> {
             let n=crate::k::term_input_paste(pasted.as_bytes(),multiline,&mut bytes).unwrap();
             let clean=std::str::from_utf8(&bytes[..n as usize]).unwrap();
             """+text[text.index("self.edit_field(node, self.caret.."):])
-    swap("input","value.replace_range(start..end, replacement);","drop(boundaries); value.replace_range(start..end, replacement);")
     body("input","fn move_focus(", """
         let ids=self.focusable_order();
         let allowed:Vec<_>=ids.iter().map(|n|u8::from(self.allows_traversal(*n))).collect();
@@ -231,6 +230,18 @@ fn plane(rects: impl Iterator<Item=CellRect>) -> Vec<i32> {
         b=text.index(end,a)
         path.write_text(text[:a]+new+text[b:])
 
+    section("input","let mut value = self.current_field_text(node);","self.field_text.insert(node, value.clone());","""
+        let text=self.current_field_text(node);
+        let mut dst=vec![0;text.len()+replacement.len()];
+        let mut ends=vec![0;dst.len()];
+        let result=crate::k::term_input_edit(text.as_bytes(),replacement.as_bytes(),range.start as u64,range.end as u64,&mut ends,&mut dst).unwrap();
+        if result==u64::MAX-1 {return Ok(());}
+        assert_ne!(result,u64::MAX);
+        self.caret=(result>>32) as usize;
+        dst.truncate(result as u32 as usize);
+        let value=String::from_utf8(dst).unwrap();
+        """)
+    swap("input","sc.split_ascii_whitespace().any(|tok| tok == chord)","crate::k::term_input_shortcut(sc.as_bytes(),chord.as_bytes()).unwrap()")
     section("host","let shown_set:", "self.presented = Some(painted);","""
         let (ids,ages):(Vec<_>,Vec<_>)=self.shown_at_frame.iter().map(|(k,v)|(*k,*v)).unzip();
         let mut slots=vec![0;4*ids.len()];
