@@ -117,6 +117,16 @@ def transition_cases():
         (t,t,f,0,t,0),(t,f,t,0,t,1),(f,f,f,0,t,6),(f,f,t,0,t,3),(t,f,t,1,f,2),(t,f,f,1,t,3),
         (t,f,f,2,f,3),(f,t,t,3,f,7),(t,t,t,3,f,4),(f,t,t,3,t,4),(t,t,t,4,f,0),(f,t,t,4,f,8),(f,t,t,4,t,5),(f,t,t,5,t,0)])
     checks+=['sw_hold(true)','not sw_hold(false)']
+    cases('transport','tag last ok',[
+        (0,0,t,3),(1,0,t,1),(2,0,t,2),(3,0,t,3),(4,0,t,8),
+        (1,1,t,3),(1,1,f,6),(2,2,t,3),(2,2,f,6),(1,2,t,8),(2,1,t,8),
+        (0,3,t,4),(0,3,f,7),(0,4,t,5),(0,4,f,7),(1,5,t,8)])
+    cases('locate','placed last result timed',[
+        (f,0,0,f,2),(t,0,0,f,1),(f,6,0,t,7),(t,7,0,t,9),(t,7,1,f,8),(t,8,0,t,10),
+        *[(op==1,op,result,timed,action) for op in [1,2] for result,timed,action in
+            [(0,t,6),(0,f,7),(1,t,3),(2,f,4),(3,f,5)]]])
+    checks += [f'sw_offering(tag: {tag},checked: {flag(checked)})!={flag(0<tag<4 and checked)}'
+               for tag in range(5) for checked in [f,t]]
     return group('transitions',checks)
 
 def session_cases(rows):
@@ -288,3 +298,23 @@ def restart_cases(rows):
              'not dst.as_slice().eq_at(0,b"port:18446744073709551615")',
              'sw_resource(port: 18446744073709551615,edit dst: dst.as_mut_slice().take_mut(24)) != -1']
     return group('restart',checks,['var dst: FixedArray[u8,25]=fixed_new()'])
+
+def shift_cases(rows):
+    out=[]
+    for row in rows:
+        if row[0]!='shift': continue
+        _,before,after,start,end,reverse,name,at,to,revision,a,b,ok,x,y,new=row
+        data=name+revision
+        # Each invocation begins with a fresh borrowed place and revision.
+        lines=[f'if not ses_shift_new(before: {literal(before)},after: {literal(after)},edit revisions: rev.as_mut_slice(),edit delta: delta.as_mut_slice()): return false',
+               f'if not rev.as_slice().eq_at(0,{literal(a+b)}): return false']
+        lines+=[f'place[{i}]={v}' for i,v in enumerate([0,len(name),len(name),len(revision),at,to,0])]
+        lines.append(f'if ses_shift_apply(file: b"app.contract",before: rev.as_slice().take(16),after: rev.as_slice().tail(16),start: {start},end: {end},delta: delta[0],reverse: {flag(reverse)},data: {literal(data)},edit rows: place.as_mut_slice())!={int(not ok)}: return false')
+        lines.append(f'if place[4]!={x} or place[5]!={y}: return false')
+        assert new==revision or new==(a if reverse else b)
+        lines.append(f'if place[6]!={int(new!=revision)}: return false')
+        out+=lines
+    assert out
+    return '\n'.join(['pub fn test_sw_shifts() -> bool:', '\tfacets no_gc, fuel',
+        '\tvar rev: FixedArray[u8,32]=fixed_new()','\tvar delta: FixedArray[i64,1]=fixed_new()',
+        '\tvar place: FixedArray[u32,7]=fixed_new()']+['\t'+line for line in out]+['\treturn true',''])

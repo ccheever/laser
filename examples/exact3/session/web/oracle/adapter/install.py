@@ -99,6 +99,6 @@ def install(src):
                     }
 ''')
     span('        if !self.closed {\n            if self\n                .exchange(', '\n    }\n}\n\n#[cfg(test)]','''        let _=self.sw_retire(true,true);''')
-    from .state import session
+    from .state import session,exchange
     from .wire import wire,receive,restart
-    return restart(receive(wire(session(src,here),here),here),here)
+    return restart(receive(wire(exchange(session(src,here),here),here),here),here)

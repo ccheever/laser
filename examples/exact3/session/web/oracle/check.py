@@ -3,7 +3,7 @@ from pathlib import Path
 from deps import join, verify_sources, inspect_join
 from audit import audit
 from mutations import mutations
-from replay import literal,build_cases,lookup_cases,carrier_cases,undo_cases,transition_cases,session_cases,command_cases,adopt_cases,receive_cases,restart_cases
+from replay import literal,build_cases,lookup_cases,carrier_cases,undo_cases,transition_cases,session_cases,command_cases,adopt_cases,receive_cases,restart_cases,shift_cases
 
 root = Path.cwd()
 env = os.environ
@@ -89,13 +89,13 @@ def rust(output):
 def replay(vectors):
     rows=[json.loads(line) for line in vectors.splitlines()]
     lines=['pub fn test_sw_receipt() -> bool:', '\tfacets no_gc, fuel','\tvar dst: FixedArray[u8,96]=fixed_new()']
-    for v,res in (r for r in rows if len(r)==2 and r[0]!="wire"):
+    for v,res in (r for r in rows if len(r)==2 and isinstance(r[1],dict) and set(r[1]) in ({"Ok"},{"Err"})):
         s=v if isinstance(v,str) else ''
         answer=next(iter(res.values()))
         n=len(answer) if 'Ok' in res else -len(answer)
         lines.append(f'\tif sw_receipt(value: {literal(s)}, edit dst: dst.as_mut_slice()) != {n}: return false')
         lines.append(f'\tif not dst.as_slice().eq_at(0,{literal(answer)}): return false')
-    return '\n'.join(lines+['\treturn true',''])+build_cases(rows)+lookup_cases(rows)+carrier_cases(rows)+undo_cases(rows)+transition_cases()+session_cases(rows)+command_cases(rows)+adopt_cases()+receive_cases(rows)+restart_cases(rows)
+    return '\n'.join(lines+['\treturn true',''])+build_cases(rows)+lookup_cases(rows)+carrier_cases(rows)+undo_cases(rows)+transition_cases()+session_cases(rows)+command_cases(rows)+adopt_cases()+receive_cases(rows)+restart_cases(rows)+shift_cases(rows)
 
 def test(src, tests, path):
     path.write_text(src+'\n'+tests)
