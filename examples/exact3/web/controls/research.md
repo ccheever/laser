@@ -399,3 +399,21 @@ a paired box-shadow rebuild diagnostic. The exact stock binary passed
 that case alone 50 times and in 20 two-thread runs of all 19 shadow
 tests. This failure remains unexplained. It must stay distinct from
 the stock failures even if it is intermittent.
+
+## Assembly after 7ed7c602a
+
+[observed] The three-group build repeated 5,616 controls comparisons,
+189 embed calls, four event lowerings and eight listener checks.
+Both targets had 2,086 approvals and 1,743 retained checks. The lead
+assembler now handles the earlier NumWidth collision. All 42 groups
+give 34 conflicts, involving edits, styles and windows. The 39 inputs
+from the lead's held.tsv give nine conflicts. CSS pulls styles in
+again. Both errors reproduce without controls.
+
+[observed] To isolate the import I excluded CSS from the second
+diagnostic in scratch. The remaining 38 groups joined 459 sources.
+Each target passed Lean with 27,177 approvals and 16,763 residuals.
+Both sets of exports passed the lead check. The 3,263,125-byte wasm
+module passed the same comparisons as the three-group build. This is
+a diagnostic subset. It earns no integrated coverage. The controls
+join script exposes this roster as available --without-css.

@@ -163,7 +163,7 @@ are recorded separately. The group remains experimental.
 
 The 1,740 production K lines exclude vendor files. Under oracle, adapter/
 contains 864 Rust and 70 Python lines. The harvesting and adapter paths
-share 288 Rust lines in plan.rs and inputs.rs. The remaining 2,946 top-level
+share 288 Rust lines in plan.rs and inputs.rs. The remaining 2,948 top-level
 Rust, Python, JavaScript, shell and private K test lines are harness code. No
 generated binding, test double, vector, dependency or harness contributes
 to the six source-file counts.
@@ -174,6 +174,8 @@ checks embed, events and controls. Four lowered event rows also exercise
 eight listener outcomes across ordinary and text fields. Append `all`
 for every landed web group or `available` for the roster that excludes
 the lead's held groups. Both broader attempts currently stop on conflicting
-motion declarations. See NOTES.md. The dependent suite writes two
+motion declarations. To reproduce the separate 38-group diagnostic at
+7ed7c602a use `python3 -B oracle/joined.py available --without-css`.
+See NOTES.md for the CSS dependency and both failed larger runs. The dependent suite writes two
 JSON reports to target/ under the checkout. The runner prepares that
 directory in each disposable copy.

@@ -49,3 +49,7 @@ escape.lsrk. Nine motion declarations collide with edits. Leaving
 out controls reproduces all nine. Please account for the css dependency
 when holding styles, or split the escape helper from its printer.
 No shared type change is requested.
+
+As a separate diagnostic I left CSS out as well. All 38 remaining
+groups passed the export checks, Lean and wasm replay for controls,
+embed and events. The full 42 and lead 39 attempts remain failures.
