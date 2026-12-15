@@ -21,6 +21,8 @@ groups['child']=groups['scene']+['statics.lsrk','vendor/kernel-style/debug_data.
 
 groups["key"]=groups["child"]+["key.lsrk"]
 
+groups['world']=groups['scene']+['world.lsrk']
+
 def literal(data):
     if isinstance(data,str):
         data=data.encode()
@@ -46,6 +48,14 @@ def cases(group):
             if typ=='record':
                 op,path,key,cp,want=row
                 yield f'vfy_record_case(op: {op},path: {literal(path)},key: {key},checkpoint: {literal(cp)},expected: {literal(want)})'
+    elif group=='world':
+        for typ,*args in records('world'):
+            if typ=='same':
+                s,t,x,expected=args
+                yield f'vfy_same_call(target1: b"t",target2: {literal(t)},source1: {literal("α")},source2: {literal(s)},args1: b"\\x01",args2: {literal([x])})=={str(expected).lower()}'
+            if typ=='line':
+                kind,count,source,why,expected=args
+                yield f'vfy_fixed_case(kind: {kind},count: {count},source: {literal(source)},why: {literal(why)},expected: {literal(expected)})'
     elif group=='seed':
         for reason,want in records('seed'):
             yield f'vfy_seed_case(present: {str(reason is not None).lower()},reason: {literal(reason or "")},want: {literal(want or "")})'

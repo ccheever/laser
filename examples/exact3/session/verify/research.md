@@ -207,3 +207,21 @@ The original BTreeMap nodes and the allocation cost of formatting each
 line separately remain unmeasured. Use one growing destination across
 fields and compare large reversed batches before replacing insertion
 sort. Current K supports this with indexed loans and a retry count.
+
+## World and carrier
+
+Compared the original module on 128 calls, three process replies including
+a stale key before each matched reply, and eight settlement batches. The
+local process protocol uses the external Carrier crate on both sides.
+Its serde work is outside this module. The K step handles cancelled,
+held, exhausted and stale-result paths. Real timeouts use synthetic
+completions, so the check does not wait 30 seconds.
+
+[observed] With 64 fresh worlds and 256 calls per world to 32 fixed
+source/argument pairs, the median K difference was +71.9% (70.6 to 77.7%,
+control −0.2%). The world itself is 40 bytes on each side and holds
+192 payload bytes of keys before the container and the retained replies.
+The K search currently visits retained entries in insertion order. A
+hash-directed list of candidates with exact byte comparison is a plausible
+improvement. Measure hit and miss distributions, then test at walk scale.
+Private target lookup and public collection ownership need further work.

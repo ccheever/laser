@@ -26,7 +26,7 @@ session/verify/src/urls.rs,430,src,untouched,0,,Rust owns module
 session/verify/src/urls_tests.rs,50,test,untouched,0,,Rust oracle only
 session/verify/src/walk.rs,715,src,untouched,0,,Rust owns module
 session/verify/src/walk_tests.rs,130,test,untouched,0,,Rust oracle only
-session/verify/src/world.rs,319,src,untouched,0,,Rust owns module
+session/verify/src/world.rs,319,src,partial,2,world.lsrk,"K controls provider decisions, process requests, cancellation and round sequencing. Private target map, public output maps and pending tuple projection remain in Rust."
 session/verify/tests/cli.rs,918,test,untouched,0,,Rust oracle only
 session/verify/tests/device.rs,201,test,untouched,0,,Rust oracle only
 session/verify/tests/exact_state.rs,534,test,untouched,0,,Rust oracle only

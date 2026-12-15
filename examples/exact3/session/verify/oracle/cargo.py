@@ -15,7 +15,7 @@ os.environ['RUST_TREE']=str(tree)
 if os.environ.get('VFY_ORACLE_TARGET_DIR'):
     os.environ['CARGO_TARGET_DIR']=os.environ['VFY_ORACLE_TARGET_DIR']
 with (out/'original.rs').open('w') as f:
-    for module in ['key','failure_view','seed']:
+    for module in ['key','failure_view','seed','world']:
         path=(tree/'session/verify/src'/(module+'.rs')).resolve()
         print(f'#[allow(dead_code)] #[path={json.dumps(str(path))}] mod {module};',file=f)
 # Expose private helpers inside the oracle only. The pinned file is a
@@ -46,7 +46,7 @@ for line in log.splitlines():
 def compile_rs(*args):
     subprocess.run(['rustc','--edition=2021','-O',*args], check=True)
 link = ['-Lnative='+str(out),'-lstatic=vfy']
-for name in ('exact_session_verify','exact_core_engine','serde_json','exact_engine_api','exact_scene','contract_syntax','contract','exact_plan','exact_schema','exact_session','exact_session_host','exact_style_api'):
+for name in ('exact_session_verify','exact_core_engine','serde_json','exact_engine_api','exact_scene','contract_syntax','contract','exact_plan','exact_schema','exact_session','exact_session_host','exact_style_api','exact_engine_carrier'):
     link.extend(['--extern',f'{name}={deps[name]}'])
 link.extend(['-Ldependency='+p for p in sorted(paths)])
 bindings = (out/'abi/verifier.rs').read_text()

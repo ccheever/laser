@@ -42,7 +42,7 @@ def test():
     return {k:r[k] for k in ('passed','failed','fuel_exhausted','arms')}
 
 def compare():
-    groups={'key':'key','child':'child','seed':'seed','failure_view':'failure_view','reference': None, 'scan': 'scan', 'index':'index', 'inventory':'inventory','scene':'scene'}
+    groups={'world':'world','key':'key','child':'child','seed':'seed','failure_view':'failure_view','reference': None, 'scan': 'scan', 'index':'index', 'inventory':'inventory','scene':'scene'}
     observed={}
     for key,mode in groups.items():
         args = [work/'reference'] if mode is None else [work/'extended',mode]
@@ -54,7 +54,7 @@ def compare():
             observed[key]=observed[key].splitlines()[-1]
             assert observed[key]=='seed 2 restored panics in 6 launches'
         print(key,observed[key],flush=True)
-    entries={'key':['schema','hash','visible','route','read_order','depth','control','key_text','image','state'],'child':['journal_io','child','child_text','previous','input','record','noted','journal'],'seed':['seed','seed_answer'],'failure_view':['target','guard','witness','release','read'], 'scene':['passed','ancestor','pointer','modal','focus','cover','interactive','scroll','message'],
+    entries={'world':['provider','same_call','world_text','settle','outstanding','process'],'key':['schema','hash','visible','route','read_order','depth','control','key_text','image','state'],'child':['journal_io','child','child_text','previous','input','record','noted','journal'],'seed':['seed','seed_answer'],'failure_view':['target','guard','witness','release','read'], 'scene':['passed','ancestor','pointer','modal','focus','cover','interactive','scroll','message'],
              'reference':['canonical'],'scan':['scan'],'index':['index','rehash'],
              'inventory':['root','entry','order','static_class','inventory','visit']}
     skipped=[]

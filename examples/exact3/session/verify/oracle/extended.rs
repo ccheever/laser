@@ -1,3 +1,4 @@
+mod world_cases;
 mod projection;
 include!(concat!(env!("VFY_BUILD"), "/original.rs"));
 mod requests {
@@ -108,11 +109,14 @@ fn main() {
             witness::bench();
             panics::bench();
             journal::bench();
+            world_cases::bench();
             projection::bench();
         }
         "failure_view" => witness::run(),
         "scene" => scene::run(),
         "child" => journal::run(),
+        "world" => world_cases::run(),
+        "carrier" => world_cases::carrier(),
         "key" => projection::run(),
         "--session" => journal::child(),
         "seed" => panics::run(),
