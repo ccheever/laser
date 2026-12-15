@@ -26,6 +26,7 @@ pub mod cc_driver;
 pub mod emit;
 mod emit_expr;
 mod emit_stmt;
+mod names;
 mod owner;
 mod paged;
 pub use paged::emit_checked_pages;

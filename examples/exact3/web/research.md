@@ -17,7 +17,7 @@ K output at build time. The K implementation uses base snapshot 006
 validation. History, light CSS and publication remain in Rust at this step.
 Caller storage is borrowed for one operation. Negative results discard
 the private prefix. No heap-backed state or host operation is required.
-The whole-site costs and the writer baseline are still pending.
+This initial slice had no measurements. Writer samples follow below.
 
 ## Embed defaults, scripts and light scope
 
@@ -45,7 +45,7 @@ descriptors. The full graph is checked separately.
 The first benchmark XOR-reduced repeated results to zero, which made it
 a poor control. The revised workload hashes every byte with FNV-1a,
 compares each result outside the timed interval and requires a nonzero
-matching checksum. See baseline.json for the alternating pairs. On the
+matching checksum. See baseline.json at commit 53a458b90 for the initial pairs. On the
 shared machine the order reversed across pairs. Median elapsed time per
 92,160 calls was 87.92 ms with K and 83.08 ms with Rust. Largest returned
 String capacity was 2,039 and 3,690 bytes respectively. Process peak RSS
@@ -185,3 +185,59 @@ survivor multiset to equal the reviewed file. Separately, each targeted
 change must compile and yield a failing `laser test` result. An independent
 `./check.sh k` run from a fresh output directory with RUST_TREE unset
 passed all 106 cases, the targeted faults and the Wasm replay.
+
+## Whole-package integration
+
+The full command used an isolated copy of the reference. It substituted
+one module declaration and added build-script link instructions, keeping
+every libtest case unchanged. The separate adapter links the static K
+library. The first exploratory run used a symlinked scratch path and
+excluded three direct TCP cases. A Bun test started an indirect loopback
+fixture. That run was stopped. The recorded full run uses canonical
+paths and a Linux wrapper that denies IPv4 and IPv6 socket creation.
+This allows every test to run under the offline lane rule. Network
+tests see EPERM. A preliminary browser run also reported a missing
+playwright-core module. The lane cannot install it or the pinned
+TypeScript tools. The Node fixture's fixed temporary prefix is mapped
+to TMPDIR. No assertions, expectations or error paths are replaced.
+
+| Package | Passed | Failed | Ignored | Output |
+|---|---:|---:|---:|---|
+| exact-static-web | 1,033 | 50 | 250 | [Failures](oracle/failures/exact-static-web.txt) |
+| exact-web-routes-check | 85 | 6 | 21 | [Failures](oracle/failures/exact-web-routes-check.txt) |
+
+The web documentation target also failed to compile in that invocation.
+rustdoc could not find seven crates (E0463). An isolated [rerun](oracle/failures/doc-retry.txt)
+after Cargo rebuilt exact-engine-slice passed the one compile-fail test.
+This retry is separate from the totals above. The first results parser
+expected integration binaries under tests/. The dependent's check.rs is
+at the package root. The current parser recognizes both layouts and
+uses the last summary for each Cargo target, avoiding nested Bun fixtures.
+The table and evidence were regenerated from both original Cargo logs.
+
+All five tests that actually invoked a writer passed. Each of the 18
+observed calls had an input in the harvested vectors. There was no
+writer call from the dependent. Its tests link the new module via the
+web crate and still exercise unported Rust paths. The lead suite passed
+all seven tests, including its two uses of the writer. This leaves the
+source at rung 2 and its test at rung 0. No row is claimed at rung 3.
+
+## Comparison of all failed cases
+
+The [control run](stock.json) copied the original Rust workspace into
+another scratch tree with no adapter or link changes. It selected exactly
+the failed cases from the two Cargo logs and applied the same socket and
+temporary-directory settings. [All 50 web cases](oracle/failures/stock-exact-static-web.txt)
+and [all six routes cases](oracle/failures/stock-exact-web-routes-check.txt)
+failed there too. Each failed at the same Rust source location. This
+comparison checks names and panic locations. It does not assert identical
+diagnostic text, timings, file names or temporary paths.
+
+The failures include unavailable pinned esbuild, unavailable loopback
+sockets, stale content digests and size limits, changed fixture anchors,
+missing route records and retired source syntax. The six routes cases
+cover two missing-record checks, split bytes, a keyboard seed, a reference
+server and a script cost limit. The complete integration command still
+returns failure. No recorded expectation was updated. The coordinator
+needs the other 43 groups and passing integration before treating the
+whole crate as ported.

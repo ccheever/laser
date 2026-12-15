@@ -58,7 +58,8 @@
       "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_record.lsrk --json",
       "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_single.lsrk --json",
       "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_idle.lsrk --json",
-      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_retain.lsrk --json"
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_retain.lsrk --json",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/replay.lsrk --json"
     ],
     "generated": {},
     "vectors": 490,
@@ -75,7 +76,7 @@
       "fh_segment_empty",
       "fh_compact_log"
     ],
-    "tests": 62,
+    "tests": 94,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -110,11 +111,40 @@
       "single": 2,
       "idle": 1,
       "retain": 1
-    }
+    },
+    "observed_vectors": 260
   },
   "rung3": {
-    "commands": [],
-    "passed": 0
+    "commands": [
+      "cd $CARGO_TARGET_DIR/fh/integration && cargo test --offline --locked --release --no-fail-fast -p exact-store-file-host",
+      "cd $CARGO_TARGET_DIR/fh/integration && cargo test --offline --locked --release --no-fail-fast -p exact-store-sqlite",
+      "cd $CARGO_TARGET_DIR/fh && rustc --edition=2021 -O --extern fh_k=$CARGO_TARGET_DIR/fh/libfh_k.rlib -Ldependency=$CARGO_TARGET_DIR/fh captured.rs -o $CARGO_TARGET_DIR/fh/captured",
+      "cd $CARGO_TARGET_DIR/fh && $CARGO_TARGET_DIR/fh/captured"
+    ],
+    "passed": 1063,
+    "exact-store-file-host": {
+      "passed": 1007,
+      "ignored": 117
+    },
+    "exact-store-sqlite": {
+      "passed": 56,
+      "ignored": 7
+    },
+    "observed": {
+      "fh_segment_invalid": 222,
+      "fh_segment_mismatch": 216,
+      "fh_segment_cover": 333,
+      "fh_segment_covered": 333,
+      "fh_segment_replace": 132,
+      "fh_segment_barrier": 9,
+      "fh_segment_allocation": 339,
+      "fh_segment_skip_flush": 337,
+      "fh_segment_ordinary": 154,
+      "fh_segment_empty": 154,
+      "fh_compact_log": 124
+    },
+    "tests_with_calls": 320,
+    "distinct_inputs": 260
   },
   "group": "segments",
   "sources": [

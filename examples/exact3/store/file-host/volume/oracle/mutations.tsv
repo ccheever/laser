@@ -1,0 +1,27 @@
+log	!=108	!=109
+run	!=114	!=115
+canonical	canonical: true	canonical: false
+slots	number<2	number<=2
+actual	or run or	or not run or
+segment	or segment	or not segment
+pending	or pending	or not pending
+besides	not besides	besides
+measured	and measured	and not measured
+known	not run or	run or
+step	tail==0	tail!=0
+round	step-%tail	step+%tail
+prefix	physical, step: 4096	physical, step: 4095
+plus	+%delta	-%delta
+saturation	return 18446744073709551615	return 18446744073709551614
+kept	end+kept	end+%1+%kept
+wait	need>wait	need>=wait
+allocated	need<=allocated	need<allocated
+growth	step: 1048576	step: 524288
+full	allocated>available	allocated>=available
+reserve	aligned<reserved	aligned>reserved
+written	written, step: 4096	written, step: 4095
+failure	success and failed	success or failed
+stop	if stopped:	if not stopped:
+unwind	if refused:	if not refused:
+swept	not swept	swept
+sweep	not disabled	disabled

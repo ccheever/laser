@@ -48,3 +48,10 @@ The lead claimed this open row at 7e2b6a035 after the provider merge.
 The latest fetch still had no clusters directory or request. Atlas and
 sockets can use the frozen G3Lamp, G3Spot, G3LampRow and G3Light carriers.
 The contracts in clusters/README.md include who releases view state.
+
+## Effects
+
+Commit 0cf4fd56e reserves effects for the lead. At f871cbfb9 the
+shared branch still listed effects as open and had no such directory.
+Both models and producer depend on it. The interface in effects/README.md
+uses the frozen records. No layout or path changed.

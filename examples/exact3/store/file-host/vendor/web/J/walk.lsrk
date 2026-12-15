@@ -1,0 +1,18 @@
+// At a tie keep the earlier (newer) source. Every input on that
+// key advances but only a losing pointer surrenders a reference.
+@export_abi
+pub fn sw_merge_first(key, best: Slice[u8], have: bool) -> bool:
+	facets no_gc, fuel
+	return not have or sa_compare(a: key, b: best)<0
+
+@export_abi
+pub fn sw_merge_release(key, chosen: Slice[u8], winner, pointer: bool) -> u32:
+	facets no_gc, fuel
+	if sa_compare(a: key, b: chosen)!=0: return 0
+	if pointer and not winner: return 2
+	return 1
+
+@export_abi
+pub fn sw_merge_overlap(first, last: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return sa_compare(a: first, b: last)<=0

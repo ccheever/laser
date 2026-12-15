@@ -713,3 +713,85 @@ impl Port {
         }
     }
 }
+
+impl Port {
+    pub(super) fn site(
+        &self,
+        mode: u64,
+        occurrence: Option<u32>,
+        fixed: Option<exact_plan::NodesId>,
+        declaration: Option<u32>,
+    ) -> u64 {
+        let encode = |i: u32| i as u64 + 1;
+        let mut msg = [0; 10];
+        msg[..4].copy_from_slice(&[
+            mode,
+            occurrence.map_or(0, encode),
+            fixed.map_or(0, |id| encode(id.0)),
+            declaration.map_or(0, encode),
+        ]);
+        assert_eq!(self.call(54, &mut msg), 0);
+        if std::env::var_os("CP_TRACE_NUMBERS").is_some() {
+            std::eprintln!("K site {mode} result {}", msg[0]);
+        }
+        msg[0]
+    }
+
+    pub(super) fn role<'a>(
+        &self,
+        fixed: Option<(bool, Option<&'a str>)>,
+        repeated: Option<(bool, Option<&'a str>)>,
+        live: bool,
+    ) -> Option<(bool, Option<&'a str>)> {
+        let mut msg = [0; 10];
+        msg[0] = fixed.map_or(0, |(shown, _)| shown as u64 + 1);
+        msg[1] = repeated.map_or(0, |(shown, _)| shown as u64 + 1);
+        msg[2] = live as u64;
+        assert_eq!(self.call(55, &mut msg), 0);
+        if std::env::var_os("CP_TRACE_NUMBERS").is_some() {
+            std::eprintln!("K role {} shown {}", msg[0], msg[1]);
+        }
+        let name = match msg[0] {
+            0 => return None,
+            1 => fixed.unwrap().1,
+            2 => repeated.unwrap().1,
+            3 => None,
+            code => panic!("role source {code}"),
+        };
+        Some((msg[1] != 0, name))
+    }
+
+    pub(super) fn handler(
+        &self,
+        plan: &super::Plan,
+        chosen: u64,
+        kind: exact_plan::EventKind,
+    ) -> Option<exact_plan::HandlersRow> {
+        let range = chosen
+            .checked_sub(1)
+            .and_then(|i| plan.nodes.get(i as usize))
+            .map(|r| r.handlers)
+            .unwrap_or_default();
+        let events: Vec<_> = range.iter().map(|i| plan.handler(i).event as u8).collect();
+        let mut msg = [0; 10];
+        msg[..4].copy_from_slice(&[
+            chosen,
+            plan.nodes.len() as u64,
+            range.start as u64,
+            kind as u64,
+        ]);
+        assert_eq!(
+            self.0
+                .borrow_mut()
+                .send(0, 56, &events, &[], &mut msg)
+                .unwrap(),
+            0
+        );
+        if std::env::var_os("CP_TRACE_NUMBERS").is_some() {
+            std::eprintln!("K handler {} result {}", kind as u64, msg[0]);
+        }
+        msg[0]
+            .checked_sub(1)
+            .map(|i| plan.handler(exact_plan::HandlersId(i as u32)).clone())
+    }
+}

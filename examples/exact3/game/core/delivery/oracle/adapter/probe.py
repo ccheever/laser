@@ -18,7 +18,7 @@ try:
     with lib.open('a') as f:
         f.write((here / 'entries.rs').read_text())
     example.write_text((here / 'probe.rs').read_text().replace(
-        'include!("probe/deep.rs");', (here.parent / 'deep.rs').read_text()))
+        'fn main() {', 'fn main() { exact_game_core::gc_delivery_entries();', 1))
     command = ['cargo', 'run', '--offline', '--locked', '-p', 'exact-game-core',
                '--example', 'gc_delivery_probe']
     with (out / 'probe.log').open('w') as log:
