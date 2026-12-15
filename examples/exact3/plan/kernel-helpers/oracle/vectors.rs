@@ -43,6 +43,7 @@ fn main(){
     regions();
     scans();
     extra();
+    decoration_cases();
 }
 
 mod pack;
@@ -245,4 +246,71 @@ fn extra(){
     for s in ["","IO","unknown"," text_transform"] {
         emit("unknown",s.as_bytes(),kh::uses::Capability::from_name(s).map_or(u32::MAX,|c|c as u32) as u64,b"");
     }
+}
+
+fn decoration_cases(){
+    use exact_plan::Value as V;
+    use kh::decorations::*;
+    use exact_kernel_style::{StyleId,ColorValue::*};
+    use serde_json::json;
+    for s in [" light-dark(#d52c36, #ff6762) ","#1a85d4","","  ","not a colour",
+        "light-dark(#d52c36 #ff6762)","currentcolor","inherit","light-dark(currentcolor, #000)",
+        "var(--x)","var(--x, #fff)","env(safe-area-inset-top)","attr(data-c type(<color>))",
+        "if(media(print): red)","light-dark(if(style(--x: 1): red), #000)","inherit(--x)",
+        "v\\61r(--exact-separator)","var(--exact-lin\u{212A}text)","var(--exact-separator)",
+        "VAR(--exact-separator, inherit)","var(--exact-accent, var(--exact-linktext))",
+        "red","rgb(1,2,3)","light-dark(rgb(2, 3, 5),#fff)","#f008","CanvasText","-apple-system-red"]{
+        let (tag,a,b)=match face_color(s){
+            Some(Fixed(c))=>(1,c.0,0),Some(LightDark(c,d))=>(2,c.0,d.0),
+            Some(Role(r))=>(3,u32::from(r),0),None=>(0,0,0),_=>unreachable!()};
+        emit("color",s.as_bytes(),tag,&[a.to_le_bytes(),b.to_le_bytes()].concat());
+    }
+    let table=json!({"mention":[[StyleId::TextColor as u16,"#1083fe"],[StyleId::TextDecorationLine as u16,"underline"]]}).to_string();
+    for s in [&table[..],"not json",r#"{"bad":[1]}"#,r#"{"bad":[[65535,1]]}"#,r#"{"k":true}"#,r#"{"x":[[1,false]]}"#,r#"{"b":[],"a":[[0,2]]}"#] {
+        let (status,names)=match StyleTable::decode(s){
+            Ok(t)=>(0,t.names().collect::<Vec<_>>().join(",")),
+            Err(e)=>(match e.as_str(){"decoration styles: invalid row"=>3,"decoration styles: expected rows"=>2,"decoration styles: unknown row"=>4,"decoration styles: expected literal"=>6,_=>1},String::new())
+        };
+        emit("styles",s.as_bytes(),status,names.as_bytes());
+    }
+    let span=V::record(vec![V::str("mention"),V::Number(1.),V::Number(3.)]);
+    let record=V::record(vec![V::str("a😀z"),V::list(vec![span])]);
+    let offset=|n| V::record(vec![V::str("a"),V::list(vec![V::record(vec![V::str("h"),V::Number(n),V::Number(2.)])])]);
+    for v in [&record,&V::Unit,&V::record(vec![]),&offset(f64::NAN),&offset(f64::INFINITY),&offset(4294967296.),&offset(-4.2),&V::record(vec![V::Unit,V::Unit]),&V::record(vec![V::Unit,V::list(vec![])])]{
+        let mut w=pack::Wire::default();
+        w.value(v);
+        let (err,result)=match from_value(v){
+            Ok(v)=>(0,v),Err(e)=>(match e.as_str(){"decorations: invalid record shape"=>1,"decorations: expected a list"=>2,"decorations: expected text"=>3,"decorations: offset must be finite"=>4,_=>panic!("{e}")},String::new())
+        };
+        emit("value",&w.0,err,result.as_bytes());
+    }
+    for v in [V::list(vec![V::record((0..8).map(|i|V::str(&format!("x{i}"))).collect())]),V::Unit,V::list(vec![V::Unit]),V::list(vec![V::record(vec![V::Unit;8])])]{
+        let mut w=pack::Wire::default();
+        w.value(&v);
+        let (err,result)=match atom_faces(&v){Ok(v)=>(0,v),Err(e)=>(match e.as_str(){"atomFaces: invalid record shape"=>1,"atomFaces: expected a list"=>2,"atomFaces: expected text"=>3,_=>panic!("{e}")},String::new())};
+        emit("faces",&w.0,err,result.as_bytes());
+    }
+    let text=from_value(&record).unwrap();
+    let mut r=json!({"value":"abc","spans":[{"name":"unknown","start":-4.2,"end":3.9}]});
+    let valid=r.to_string();
+    r["spans"][0]["start"]=json!("bad");
+    for s in [&text,&valid,&r.to_string(),"{}","null","[]","{",r#"{"value":"a"}"#,r#"{"value":"a","spans":[{}]}"#,r#"{"value":"","spans":[{"name":"a","start":0}]}"#,
+        r#"{"value":"a\"\n","spans":[{"name":"\u03b1","start":5e9,"end":0.5}]}"#]{
+        let mut w=pack::Wire::default();
+        let err=match decode(s){
+            Ok(v)=>{w.decoration(&v);emit("encode",&w.0,0,encode(&v).as_bytes());0},
+            Err(e)=>match e.as_str(){
+                "decorations: value must be a string"=>2,"decorations: spans must be a list"=>3,"decorations: name must be a string"=>4,
+                "decorations: start must be a finite offset"=>5,"decorations: end must be a finite offset"=>6,_=>1}
+        };
+        emit("decode",s.as_bytes(),err,&w.0);
+    }
+    let mut b=PlanBuilder::new(exact_kernel_style::SCHEMA_DIGEST,1);
+    let r=binding(&mut b,P::DecorationStyles,r#"{"foo":[[57,1e500]]}"#);
+    b.node(0,None,None,0,&[r],&[],None);
+    b.tool("x","",[false;3],"",exact_plan::ActionsId(0),[None;3]);
+    let id=b.str(r#"{"v":1e500}"#);
+    let mut p=b.plan().clone();
+    p.tools[0].face=id;
+    scan(&p);
 }

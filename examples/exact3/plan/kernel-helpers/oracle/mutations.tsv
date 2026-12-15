@@ -16,3 +16,18 @@ scan:3	b"exactViewport,exactDelivery"	b"exactDelivery"
 scan:10	j[doors]!=2	j[doors]==2
 scan:17	b"web"	b"app"
 scan:19	b"markdown"	b"Markdown"
+styles:2	j[value+3]!=0: return 3	j[value+3]!=0: return 2
+styles:3	index>=256	index>65535
+styles:0	return slot	return KH_NO
+decode:1	exponent<1023	exponent<1025
+decode:10	exponent>=1055: return KH_NO	exponent>=1055: return 0
+decode:0	key:b"spans"	key:b"span"
+decode:2	return 0x500000000	return 0x600000000
+decode:9	return 0x600000000	return 0x500000000
+value:3	kh_bad_float(start) or kh_bad_float(end)	kh_bad_float(end)
+value:1	if not kh_record(p:,a:,n:2): return 0x100000000	if not kh_record(p:,a:,n:2): return 0x200000000
+encode:0	s:b"{\"end\":"	s:b"{\"End\":"
+faces:0	b"source,label,icon,title,color,backgroundColor,direction,ariaLabel"	b"source,label,icon,title,color,backgroundColor,direction,ariaLABEL"
+color:0	dst[1]=as_u32(b)	dst[1]=as_u32(a)
+color:1	dst[0]=as_u32(fixed)	dst[0]=0
+color:18	dst[0]=role	dst[0]=0

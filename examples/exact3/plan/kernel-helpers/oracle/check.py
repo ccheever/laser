@@ -41,7 +41,39 @@ def replay(rows):
     tests=[]
     for i,(tag,data,value,expected) in enumerate(rows):
         pre=""
-        if tag=="unknown":
+        scratch="var j: FixedArray[u32,1536]=fixed_new()\n\tvar d: FixedArray[u8,256]=fixed_new()\n\t"
+        dst="var dst: FixedArray[u8,512]=fixed_new()\n\t"
+        if tag=="color":
+            pre='var rgb: FixedArray[u32,2]=fixed_new()\n\t'
+            pre+=f'if kh_face_color(raw:{literal(data)},edit dst:rgb.as_mut_slice())!={value}: return false\n\t'
+            call='(as_u64(rgb[0])|(as_u64(rgb[1])<<32))'
+            value=int.from_bytes(bytes.fromhex(expected),'little')
+        elif tag=="styles":
+            pre=scratch+f'if kh_style_table(s:{literal(data)},edit j:j.as_mut_slice(),edit d:d.as_mut_slice())!={value}: return false\n\t'
+            if expected:
+                for index,key in enumerate(bytes.fromhex(expected).split(b',')):
+                    pre+=f'if kh_style_get(j:j.as_slice(),d:d.as_slice(),name:{literal(key.hex())})!={index}: return false\n\t'
+            call='kh_style_get(j:j.as_slice(),d:d.as_slice(),name:b"unknown")' if expected else '0'
+            value=4294967295 if expected else 0
+        elif tag in ("value","faces","encode","decode"):
+            pre=dst
+            if tag=="decode":
+                pre+=scratch
+                writer=f'kh_decode(s:{literal(data)},edit j:j.as_mut_slice(),edit d:d.as_mut_slice(),edit dst:dst.as_mut_slice())'
+            elif tag=="encode":
+                writer=f'kh_encode(p:{literal(data)},edit dst:dst.as_mut_slice())'
+            else:
+                fn="kh_from_value" if tag=="value" else "kh_atom_faces"
+                writer=f'{fn}(p:{literal(data)},a:0,edit dst:dst.as_mut_slice())'
+            pre+=f'let n={writer}\n\t'
+            if expected:
+                pre+=f'if n!={len(expected)//2}: return false\n\t'
+                call=f'gr_eq(a:dst.as_slice().take({len(expected)//2}),b:{literal(expected)})'
+                value='true'
+            else:
+                call='n'
+                value=int(value)<<32
+        elif tag=="unknown":
             call=f"kh_from_name({literal(data)})"
         elif tag=="units":
             call=f"kh_uses_units(p:{literal(data)},bits:0)"

@@ -28,6 +28,7 @@ pub fn kh_offers_tools(p: Slice[u8], edit j: Slice[u32], edit d: Slice[u8]) -> u
 		let a=kh_str(p:,id:kh_get(p:,t:9,i: i))
 		let s=p.tail(a+4).take(p.read_u32_le(a))
 		if s.len>d.len or s.len+2>j.len/12: return KH_NO
+		if not base_accept(s): continue
 		var doc=gr_doc()
 		let root=gr_json(s:,edit j:,edit d:,edit doc:)
 		if root==0 or j[root]!=1: continue

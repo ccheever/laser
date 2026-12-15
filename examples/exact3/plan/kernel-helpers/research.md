@@ -69,3 +69,22 @@ Tests include the inline kept-surface builder with both keep settings.
 One-time vendoring keeps the published modules intact. The check links
 only the needed declarations. An import cannot share the JSON document
 parameter across this join or build a freestanding test.
+
+## Decoration wire and role values
+
+322 three-arm and Wasm cases passed. The 33 mutations include a reversed
+light/dark choice, wrong role, invalid shape, nonfinite offset, missing
+field and style ID boundary. Lean approved 1,237 sites and retained 761.
+The base 002 parser now rejects extreme numbers before grants builds
+the object links. A tool and decoration at 1e500 cover this difference.
+The AST is stored in caller scratch with K-owned allocation indices.
+Only a returned prefix is readable. Value loans are preordered nodes with
+offsets, including explicit list and record tags and raw f64 bits.
+The library uses the SVG lane's color reader and a local kernel-style role
+lookup. It covers the inline roles and ordinary sRGB and light-dark paint.
+Scoped profiles, wide/platform colors and themed aliases still need the
+kernel-style session. The K table validates literal rows and supports
+lookup, but the Rust adapter still invokes the kernel's dynamic setter
+and materializes the typed StyleProps. Malformed JSON maps to one syntax
+status rather than serde_json's full source-location diagnostic. Exact
+rounding near integral thresholds needs more tests. Keep this row partial.

@@ -64,3 +64,26 @@ pub fn plan(p:&Plan,units:&[Code])->Vec<u8>{
     for r in &p.keyframes {w.words(&[r.name.0,r.css.0]);}
     w.0
 }
+impl Wire{
+    pub fn value(&mut self,v:&exact_plan::Value)->u32{
+        use exact_plan::Value;
+        let pos=word(self.0.len());
+        match v {
+            Value::Record(r)|Value::List(r)=>{
+                self.words(&[if matches!(v,Value::List(_)){3}else{4},word(r.len())]);
+                let start=self.0.len();
+                self.0.resize(start+4*r.len(),0);
+                for (i,c) in r.iter().enumerate(){let a=self.value(c);self.0[start+i*4..start+i*4+4].copy_from_slice(&a.to_le_bytes());}
+            }
+            Value::Number(n)=>{self.words(&[2]);self.0.extend(n.to_le_bytes());}
+            Value::Bool(v)=>self.words(&[5,(*v).into()]),
+            Value::Option(v)=>{self.words(&[6,v.is_some().into()]);if let Some(x)=v {self.value(x);}}
+            _=>if let Some(t)=v.as_str(){self.words(&[1]);self.blob(t.as_bytes());}else{self.words(&[0]);},
+        }
+        pos
+    }
+    pub fn decoration(&mut self,r:&exact_kernel_style::decorations::Decorations){
+        self.blob(r.value.as_bytes());
+        for x in &r.spans {self.blob(x.name.as_bytes());self.words(&[x.range.start,x.range.end]);}
+    }
+}
