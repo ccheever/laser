@@ -64,3 +64,14 @@ pub(crate) fn image_url(source:&str)->Result<(),String>{k_url(source,crate::sani
 pub(crate) fn media_url(source:&str)->Result<(),String>{k_url(source,crate::sanitize::UrlSink::MediaSrc)}
 pub(crate) fn href_url(source:&str)->Result<(),String>{k_url(source,crate::sanitize::UrlSink::Href)}
 pub(crate) fn href_url_for(source:&str,sink:crate::sanitize::UrlSink)->Result<(),String>{k_url(source,sink)}
+
+fn k_guard(sink:u32,table:&str)->String{
+    crate::nodes_adapter::bytes(4096+table.len()*6,|dst|
+        crate::webnodes_k::ffi::web_nodes_guard_script(sink,table.as_bytes(),dst))
+}
+fn k_table(plan:&Plan)->String {
+    if plan.facts.asset_urls.is_empty(){String::new()}else{serde_json::to_string(&*plan.facts.asset_urls).unwrap()}
+}
+pub(crate) fn image_runtime(plan:&Plan)->String{k_guard(1,&k_table(plan))}
+pub(crate) fn media_runtime(plan:&Plan)->String{k_guard(2,&k_table(plan))}
+pub(crate) fn href_runtime()->String{k_guard(0,"")}

@@ -2,7 +2,7 @@ from "pull.lsrk" import base_pull
 from "images.lsrk" import web_assets_url_for
 from "number.lsrk" import base_display, base_digits, base_float
 from "json.lsrk" import base_quote, base_unquote, base_json
-from "sanitize.lsrk" import web_escape_inline_script
+from "sanitize.lsrk" import web_escape_inline_script, web_image_runtime_js, web_media_runtime_js, web_href_runtime_js
 from "url.lsrk" import ct_admit_url_scheme
 from "types.lsrk" import WebSpan
 from "text.lsrk" import base_validate, base_find, base_compare, base_scalar, base_whitespace

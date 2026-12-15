@@ -31,6 +31,8 @@ def setup():
     lib.write_text(lib.read_text()+'\n'+read('host'))
     nodes=src/'nodes.rs'
     text=nodes.read_text()
+    text=text[:text.index('/// Specialise the live DOM')]+read('runtime')+text[text.index('/// Element selection is fixed'):]
+    text=text[:text.index('fn hook(text:')]+text[text.index('pub(crate) fn extra_attributes'):]
     nodes.write_text(text[:text.index('pub(crate) fn heading_tag')]+read('nodes')+text[text.index("pub(crate) fn element"):])
     props=src/'props.rs'
     text=props.read_text()
@@ -39,12 +41,18 @@ def setup():
                       ('pub(crate) fn editor_scope','pub(crate) fn hatch_word'),
                       ('pub(crate) fn dataset','pub(crate) const ACTIVE_SITE_WORD'),
                       ('/// Sources from app data','pub(crate) fn binding('),
+                      ('pub(crate) fn image_runtime','/// Portable web artwork'),
                       ('/// Shared default','/// Record up to 2'),
                       ('/// Maps internal','pub(crate) fn has_prop')]:
         text=text[:text.index(start)]+text[text.index(end):]
+    start=text.index("    if matches!(\n        disposition(id)",text.index("fn attribute_with_plan("))
+    text=text[:start]+read('attribute')+text[text.index('/// A live row uses native',start):]
     props.write_text(text+'\n'+read('props'))
     ids=src/'idref.rs'
     text=ids.read_text()
+    text=text[:text.index('fn parent_arms(')]+text[text.index('pub(crate) fn site_scope'):]
+    text=text[:text.index('#[derive(PartialEq, serde::Deserialize)]')]+text[text.index('pub(crate) fn share_dialog_copies'):]
+    text=text[:text.index('    for key_value in')]+read('keyed')+text[text.index('fn possible_id'):]
     text=text[:text.index('pub(crate) fn instance_id')]+read('idref')+text[text.index('fn route_owner'):]
     text=text[:text.index('    pub(crate) fn concat(left: Option')]+text[text.index('    fn could_be'):]
     start=text.index('name.starts_with(prefix) && name.ends_with(suffix)')

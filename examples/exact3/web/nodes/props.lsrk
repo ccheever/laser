@@ -147,7 +147,7 @@ fn web_nodes_attribute(id, ns, ty: u32, tag, value, ids: Slice[u8], ends: Slice[
 @export_abi
 pub fn web_nodes_scalar(id, ns, ty: u32, bits: u64, tag, text, ids: Slice[u8], ends: Slice[u32], published: Slice[u8], edit dst: Slice[u8]) -> i64:
 	if ty>3 or not web_nodes_known(id): return -3
-	if WEB_NODES_PROP[15*id]==7 or WEB_NODES_PROP[15*id]==8: return 0
+	if id!=WEB_NODES_P_DATASET and (WEB_NODES_PROP[15*id]==7 or WEB_NODES_PROP[15*id]==8): return 0
 	if ty==0: return web_nodes_attribute(id:, ns:, ty:, tag:, value: text, ids:, ends:, published:, edit dst:)
 	if ty==1:
 		if bits>1: return -3
@@ -304,3 +304,69 @@ pub fn web_nodes_loading_at(rows: Slice[u32], priority: Slice[u8], edit dst: Sli
 	let index=web_nodes_binding(id: WEB_NODES_P_LOADING, rows:)
 	if index<0: return index
 	return web_nodes_loading(explicit: index>0, priority:, edit dst:)
+
+// A failed scalar write can be queried for its source-facing cause.
+// This writer receives the same immutable inputs as web_nodes_scalar.
+fn web_nodes_property_error(id: u32, edit dst: Slice[u8]) -> i64:
+	let p=web_nodes_put(edit dst:, pos: 0, data: b"property ")
+	return web_nodes_copy(span: web_nodes_field(table: WEB_NODES_PROP, index: id, field: 2), edit dst:, pos: p)
+
+fn web_nodes_printer_name(printer: u8, pos: i64, edit dst: Slice[u8]) -> i64:
+	if printer==0: return web_nodes_put(edit dst:, pos:, data: b"String")
+	if printer==1: return web_nodes_put(edit dst:, pos:, data: b"Number")
+	if printer==2: return web_nodes_put(edit dst:, pos:, data: b"Boolean")
+	if printer==3: return web_nodes_put(edit dst:, pos:, data: b"Presence")
+	if printer==4: return web_nodes_put(edit dst:, pos:, data: b"InversePresence")
+	if printer==5: return web_nodes_put(edit dst:, pos:, data: b"Tokens")
+	if printer==6: return web_nodes_put(edit dst:, pos:, data: b"Reference")
+	if printer==7: return web_nodes_put(edit dst:, pos:, data: b"References")
+	if printer==8: return web_nodes_put(edit dst:, pos:, data: b"Image")
+	if printer==9: return web_nodes_put(edit dst:, pos:, data: b"Media")
+	return web_nodes_put(edit dst:, pos:, data: b"Href")
+
+@export_abi
+pub fn web_nodes_scalar_error(id, ns, ty: u32, bits: u64, tag, text, ids: Slice[u8], ends: Slice[u32], edit dst: Slice[u8]) -> i64:
+	if not web_nodes_known(id) or ns>1 or ty>3: return -3
+	if not web_nodes_valid(tag) or not web_nodes_valid(text): return -2
+	let d=WEB_NODES_PROP[id*15]
+	if d==7 or d==8: return 0
+	var p=web_nodes_property_error(id:, edit dst:)
+	var printer=WEB_NODES_PROP[id*15+1]
+	if ns==0 and web_nodes_in(tags: b"iframe exact-preview", tag:) and (id==WEB_NODES_P_SRC or id==WEB_NODES_P_SANDBOX):
+		printer=0
+	else if d==0:
+		let list=web_nodes_field(table: WEB_NODES_PROP, index: id, field: 1)
+		if not web_nodes_accepts(target: WEB_NODES_PROP[id*15+2], tags: WEB_NODES_STRINGS.tail(list.start).take(list.count), tag:, ns:):
+			p=web_nodes_put(edit dst:, pos: p, data: b" is not supported on ")
+			p=web_nodes_put(edit dst:, pos: p, data: tag)
+			return web_nodes_put(edit dst:, pos: p, data: b"; use its declared element")
+	else if d==6 or d==9 or d==10:
+		p=web_nodes_put(edit dst:, pos: p, data: b" projection: ")
+		return web_nodes_copy(span: web_nodes_field(table: WEB_NODES_PROP, index: id, field: 0), edit dst:, pos: p)
+	else if d!=1 or ns!=0 or not web_nodes_in(tags: b"div ul ol", tag:):
+		return web_nodes_put(edit dst:, pos: p, data: b" needs its structural projection")
+	var valid=ty==0
+	if printer==1: valid=ty==2 or (ty==3 and ((bits>>52)&2047)!=2047)
+	if printer>=2 and printer<=4: valid=ty==1 and bits<=1
+	if not valid:
+		p=web_nodes_put(edit dst:, pos: p, data: b" needs a ")
+		p=web_nodes_printer_name(printer:, pos: p, edit dst:)
+		return web_nodes_put(edit dst:, pos: p, data: b" value")
+	if printer==6 or printer==7:
+		let status=web_nodes_references(value: text, single: printer==6, ids:, ends:)
+		if status==2: return -3
+		if status==3: return web_nodes_put(edit dst:, pos: p, data: b" needs one id")
+		var at: u32=0
+		while at<text.len:
+			let t=web_nodes_next(s: text, pos: at)
+			if t.count==0: break
+			let word=text.tail(t.start).take(t.count)
+			if web_nodes_references(value: word, single: true, ids:, ends:)!=0:
+				p=web_nodes_put(edit dst:, pos: p, data: b" references unresolved or duplicate id ")
+				p=web_nodes_put(edit dst:, pos: p, data: word)
+				return web_nodes_put(edit dst:, pos: p, data: b"; give exactly one element that id")
+			at=t.start+t.count
+	if printer==8: return web_nodes_url_error(raw: text, sink: 1, edit dst:)
+	if printer==9: return web_nodes_url_error(raw: text, sink: 2, edit dst:)
+	if printer==10: return web_nodes_url_error(raw: text, sink: ns*3, edit dst:)
+	return 0

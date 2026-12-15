@@ -118,3 +118,29 @@ directed replay list. No equivalent-mutant exemption is claimed.
     metadata.lsrk	50	1	field==1 and (fragment or root!=site)	false	SURVIVED	105	if field==1 and (fragment or root!=site):
     props.lsrk	107	1	printer>=8	true	SURVIVED	91	if printer>=8:
     registry.lsrk	8	3	310	311	SURVIVED	89	const WEB_NODES_P_LOADING: u32=310
+
+## Integration and performance
+
+Five alternating, optimized 58,000-call link-normalization pairs on
+91ed8193 agreed on checksum 1035311387557243720. Median times were
+210,608,375 ns Rust and 262,457,916 ns K. Maximum process ru_maxrss
+was 2,211,840 bytes Rust and 1,998,848 bytes K on this Mac. This
+includes executable startup memory. The machine had many competing
+jobs. Do not infer a whole-application speed or memory ratio.
+
+The larger isolated test ran the typed scalar, full URL refusal,
+source map and schema reader graph. Both Lean builds reported 1,932
+approved and 931 residual sites. All 25 tests passed on all three
+arms. The next run with the activation and attribute-error paths
+passed 28 tests. The 39-group integration at 7ed7c602a identified
+nine conflicts from edits and styles. See NOTES.md. Removing CSS from
+that scratch assembly kept the held styles group out. This checks
+assembly only.
+
+The repository gate checked all seven budget categories then timed out.
+Its output included "caps tests: spawnSync ... ETIMEDOUT", "issues:
+spawnSync ... ETIMEDOUT", "LLP references and metadata: spawnSync
+python3 ETIMEDOUT" and "4 check(s) failed in 61.30s." All four
+components passed individually. The caps suite passed 22 of 22 checks.
+Issue format passed. ref-check reported 310 LLP docs and 2,091 refs
+in 47,036 files with zero errors and zero unchecked.

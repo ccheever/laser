@@ -100,3 +100,43 @@ pub fn web_nodes_runtime(html: Slice[u8], flags: u32, image, media, href, motion
 	for i in 0..<draft.len: dst[i]=draft.at(i)
 	detail[0]=prefix
 	return as_i64(draft.len)
+
+// Node triples are raw kind, inside the active region and input subtype.
+// Subtype 0 absent, 1 native control input, 2 ordinary editor, 3 other.
+// Binding pairs use the same flags as web_nodes_live. The href scan is
+// intentionally across the complete plan, even during cold emission.
+@export_abi
+pub fn web_nodes_runtime_flags(nodes, view, all_rows: Slice[u32], cold, outside, development, transactional, routes, stateful, joined, modal: bool) -> u32:
+	if nodes.len%3!=0: return 4294967295
+	let seen=web_nodes_live(rows: view, joined:, modal:, repeated: false, scoped: false)
+	let global_flags=web_nodes_live(rows: all_rows, joined:, modal:, repeated: false, scoped: false)
+	if seen==4294967295 or global_flags==4294967295: return 4294967295
+	var flags: u32=0
+	if (seen&8)!=0: flags=flags|2
+	if (seen&16)!=0: flags=flags|4
+	if (global_flags&32)!=0: flags=flags|8
+	if (seen&4)!=0: flags=flags|32
+	for i in 0..<nodes.len/3:
+		let kind=nodes[3*i]
+		let included=nodes[3*i+1]
+		let subtype=nodes[3*i+2]
+		if kind>=WEB_NODES_NODE.len/15 or included>1 or subtype>3: return 4294967295
+		if WEB_NODES_NODE[kind*15]==1: flags=flags|16
+		if kind==12: flags=flags|64
+		if cold and not outside and included==0: continue
+		if (kind==8 and subtype==1) or (kind==5 and subtype==3):
+			if development or transactional or (routes and stateful): flags=flags|1
+	return flags
+
+@export_abi
+pub fn web_nodes_hook_error(code: u32, edit dst: Slice[u8]) -> i64:
+	if code==1: return web_nodes_put(edit dst:, pos: 0, data: b"event attachment needs exactly one \x22if(fresh&&row.tag==='input')node.setSelectionRange\x22 hook; restore the DOM attachment seam")
+	if code==2: return web_nodes_put(edit dst:, pos: 0, data: b"Restore one standalone activation wrapper for URL helpers")
+	var p: i64=0
+	if code==3: p=web_nodes_put(edit dst:, pos: p, data: b"symbol contents")
+	if code==4: p=web_nodes_put(edit dst:, pos: p, data: b"SVG live projection")
+	if code==5: p=web_nodes_put(edit dst:, pos: p, data: b"boolean projection")
+	if code==6: p=web_nodes_put(edit dst:, pos: p, data: b"media muted projection")
+	if code==7: p=web_nodes_put(edit dst:, pos: p, data: b"media unmuted projection")
+	if p==0: return -3
+	return web_nodes_put(edit dst:, pos: p, data: b" needs exactly one hook; restore its runtime anchor")

@@ -112,3 +112,20 @@ fn web_nodes_guard(base, table, name: Slice[u8], edit dst: Slice[u8]) -> i64:
 	p=web_nodes_put(edit dst:, pos: p, data: name)
 	p=web_nodes_put(edit dst:, pos: p, data: b"[k]+(i<0?'':p.slice(i)):s;}")
 	return web_nodes_put(edit dst:, pos: p, data: base.tail(as_u32(hit)+anchor.len))
+
+// Use the shared sanitize writers. The table is the publication
+// owner's ordered asset JSON. An empty store means there are no URLs.
+@export_abi
+pub fn web_nodes_guard_script(sink: u32, table: Slice[u8], edit dst: Slice[u8]) -> i64:
+	if sink>2: return -3
+	if sink==0:
+		var empty: FixedArray[u32,1]=fixed_new()
+		return web_href_runtime_js(custom: b"", ends: empty.as_slice().take(0), edit dst:)
+	var base: FixedArray[u8,2048]=fixed_new()
+	var n: i64=0
+	if sink==1:
+		n=web_image_runtime_js(edit dst: base.as_mut_slice())
+	else:
+		n=web_media_runtime_js(edit dst: base.as_mut_slice())
+	if n<0: return n
+	return web_nodes_asset_runtime(media: sink==2, base: base.as_slice().take(as_u32(n)), table:, edit dst:)

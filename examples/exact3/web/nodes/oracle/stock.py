@@ -6,8 +6,8 @@ import subprocess
 
 def capture(work,root,run):
     dest=work/'stock'
-    if not dest.exists():
-        shutil.copytree(root,dest,symlinks=True,ignore=shutil.ignore_patterns('target','.git'))
+    if dest.exists(): shutil.rmtree(dest)
+    shutil.copytree(root,dest,symlinks=True,ignore=shutil.ignore_patterns('target','.git'))
     src=dest/'web/src'
     target=work/'linked.tsv'
     target.unlink(missing_ok=True)
@@ -17,7 +17,10 @@ def capture(work,root,run):
     prelude="""
 #[cfg(test)]
 mod linked_nodes_oracle {
-    use super::{escape, nodes, props};
+    use super::{nodes, props};
+    use props::{href_url, media_url, image_url, href_url_for};
+    use props::idref::IdText;
+    use crate::sanitize;
     use exact_kernel_style::{NodeType,PropId,PropId as P,ControlKind};
     fn record(args:std::fmt::Arguments<'_>){
         use std::io::Write;
@@ -29,8 +32,18 @@ mod linked_nodes_oracle {
 """
     # Only the oracle module's call sites are changed. The crate's own
     # generators and attribute printer supply the inputs and answers.
-    harness=Path('oracle/tables.rs').read_text().split('fn edges()')[0]
-    harness=harness.replace('fn main()','#[test] fn harvest()').replace('    edges();','').replace('    urls();','')
+    import tables
+    section=tables.sections(root)
+    arrays=section[section.index('const IMAGES:'):]
+    ids=src/'idref.rs'
+    ids.write_text(ids.read_text()+"""
+#[cfg(test)]
+impl IdText {
+    pub(crate) fn oracle_edge(&self,name:&str)->bool { self.could_be(name) }
+}
+""")
+    harness=Path('oracle/tables.rs').read_text()
+    harness=harness.replace('fn main()','#[test] fn harvest()').replace('edges.could_be(', 'edges.oracle_edge(')
     import re
     control=(root/'kernel/schema/src/control.rs').read_text()
     variants=re.findall(r'^    (\w+),',control,re.M)
@@ -46,12 +59,15 @@ mod linked_nodes_oracle {
             let attribute=props::attribute(id,&value,tag,if svg {nodes::SVG} else {nodes::HTML},
                 &["target".into()]).unwrap();
 ''' + harness[end:]
-    (src/'projection.rs').write_text(projection+prelude+generators+harness+'\n}\n')
+    (src/'projection.rs').write_text(projection+prelude+generators+arrays+harness+'\n}\n')
     cmd=['cargo','test','--offline','--locked','--manifest-path',dest/'Cargo.toml','-p','exact-static-web',
          '--lib','--','--exact','projection::linked_nodes_oracle::harvest']
     log=run(*cmd,env=dict(os.environ,WEB_NODES_VECTORS=str(target)))
     assert '1 passed' in log
     actual=target.read_text().splitlines()
-    expected=[x for x in Path('oracle/tables.tsv').read_text().splitlines() if not x.startswith(('edges\t','url\t'))]
-    assert actual==expected and len(expected)==611
+    expected=Path('oracle/tables.tsv').read_text().splitlines()
+    if actual!=expected:
+        import difflib
+        raise ValueError('\\n'.join(list(difflib.unified_diff(expected,actual))[:25]))
+    assert len(expected)==1059
     return len(expected)

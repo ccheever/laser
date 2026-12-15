@@ -396,3 +396,53 @@ pub fn test_web_nodes_loading_binding() -> u32:
 	if web_nodes_loading_at(rows: rows.as_slice(), priority: b"high", edit dst: dst.as_mut_slice())!=5: return 2
 	if not dst.as_slice().eq_at(0,b"eager"): return 3
 	return 0
+
+pub fn test_web_nodes_activation_flags() -> u32:
+	var views: FixedArray[u32,9]=fixed_new()
+	views[0]=5
+	views[2]=3
+	views[3]=7
+	views[6]=12
+	var rows: FixedArray[u32,6]=fixed_new()
+	rows[0]=1
+	rows[2]=42
+	rows[4]=14
+	if web_nodes_runtime_flags(nodes: views.as_slice(), view: rows.as_slice().take(4), all_rows: rows.as_slice(), cold: true, outside: false, development: true, transactional: false, routes: false, stateful: false, joined: false, modal: false)!=94: return 1
+	views[1]=1
+	if web_nodes_runtime_flags(nodes: views.as_slice(), view: rows.as_slice().take(4), all_rows: rows.as_slice(), cold: true, outside: false, development: true, transactional: false, routes: false, stateful: false, joined: false, modal: false)!=95: return 2
+	var buf: FixedArray[u8,2048]=fixed_new()
+	if web_nodes_guard_script(sink: 1, table: b"{}", edit dst: buf.as_mut_slice())<=0: return 3
+	if not buf.as_slice().eq_at(0,b"const $imageAssets={};function $image("): return 4
+	if web_nodes_hook_error(code: 4, edit dst: buf.as_mut_slice())<=0: return 5
+	if not buf.as_slice().eq_at(0,b"SVG live projection needs exactly one hook"): return 6
+	return 0
+
+pub fn test_web_nodes_scalar_errors() -> u32:
+	var dst: FixedArray[u8,256]=fixed_new()
+	var ends: FixedArray[u32,1]=fixed_new()
+	let wrong=b"property checked needs a Presence value"
+	let n=web_nodes_scalar_error(id: 4, ns: 0, ty: 0, bits: 0, tag: b"input", text: b"true", ids: b"", ends: ends.as_slice().take(0), edit dst: dst.as_mut_slice())
+	if n!=as_i64(wrong.len) or not dst.as_slice().eq_at(0,wrong): return 1
+	let missing=b"property accessibilityLabelledBy references unresolved or duplicate id gone; give exactly one element that id"
+	let m=web_nodes_scalar_error(id: 235, ns: 0, ty: 0, bits: 0, tag: b"div", text: b"gone", ids: b"", ends: ends.as_slice().take(0), edit dst: dst.as_mut_slice())
+	if m!=as_i64(missing.len) or not dst.as_slice().eq_at(0,missing): return 2
+	return 0
+
+pub fn test_web_nodes_scope_writers() -> u32:
+	var dst: FixedArray[u8,512]=fixed_new()
+	var detail: FixedArray[u32,1]=fixed_new()
+	let a=web_nodes_scoped(id: 14, ns: 0, flags: 3072, literal: false, tag: b"a", value: b"v", raw: b"", target: b"", companion: b"", published: b"", dims: b"", title: b"", message: b"", edit detail: detail.as_mut_slice(), edit dst: dst.as_mut_slice())
+	if a!=17 or detail[0]!=3 or not dst.as_slice().eq_at(0,b"href:routeHref(v)"): return 1
+	let asset=b"loading:'lazy',decoding:'async',src:\x22/assets/a.svg\x22"
+	let b=web_nodes_scoped(id: 1, ns: 0, flags: 0, literal: true, tag: b"img", value: b"", raw: b"assets/a.svg", target: b"", companion: b"", published: b"", dims: b"", title: b"", message: b"", edit detail: detail.as_mut_slice(), edit dst: dst.as_mut_slice())
+	if b!=as_i64(asset.len) or not dst.as_slice().eq_at(0,asset): return 2
+	let rel=b"rel:\x22help noopener\x22"
+	let c=web_nodes_scoped(id: 304, ns: 0, flags: 256, literal: true, tag: b"a", value: b"", raw: b"help", target: b"_BLANK", companion: b"", published: b"", dims: b"", title: b"", message: b"", edit detail: detail.as_mut_slice(), edit dst: dst.as_mut_slice())
+	if c!=as_i64(rel.len) or not dst.as_slice().eq_at(0,rel): return 3
+	let hidden=b"'aria-label':x,'aria-hidden':(x==='')"
+	let d=web_nodes_scoped(id: 3, ns: 0, flags: 8, literal: false, tag: b"svg", value: b"x", raw: b"", target: b"", companion: b"", published: b"", dims: b"", title: b"", message: b"", edit detail: detail.as_mut_slice(), edit dst: dst.as_mut_slice())
+	if d!=as_i64(hidden.len) or not dst.as_slice().eq_at(0,hidden): return 4
+	let alert=b"role:\x22alertdialog\x22,'aria-labelledby':x,'aria-describedby':y"
+	let e=web_nodes_scoped(id: 21, ns: 0, flags: 0, literal: true, tag: b"dialog", value: b"\x22alertdialog\x22", raw: b"alertdialog", target: b"", companion: b"", published: b"", dims: b"", title: b"x", message: b"y", edit detail: detail.as_mut_slice(), edit dst: dst.as_mut_slice())
+	if e!=as_i64(alert.len) or not dst.as_slice().eq_at(0,alert): return 5
+	return 0
