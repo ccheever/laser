@@ -44,6 +44,24 @@ owner CtSession:
 			for j in 0..<data.at(r.first): dst[8+5*j]=target
 		return r.count
 
+	// ct_insert returns a one-based slot and append, upgrade or pressure.
+	// A duplicate insertion carries zero, which preserves the old packet.
+	fn ct_save_packet(event: u64, words: Slice[u32]) -> bool:
+		facets no_gc, fuel
+		if event==0: return true
+		let action=as_u32(event>>32)
+		let slot=as_u32(event)
+		if action==1:
+			if slot!=keys.len+1: return false
+		else if action==2:
+			if slot==0 or slot>keys.len: return false
+		else if action==3:
+			if slot!=1: return false
+			keys.clear()
+			data.clear()
+		else: return false
+		return ct_store_words(edit keys:,edit data:,a: as_u64(slot),b: 0,c: 0,words:)
+
 	fn ct_recent() -> u32:
 		facets no_gc
 		return windows.len

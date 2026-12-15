@@ -1,7 +1,7 @@
 #[derive(Default)]
 pub(super) struct WordCache {
     index: Vec<u32>,
-    payload: Vec<Vec<u32>>,
+    payload: Bank,
 }
 impl WordCacheKey {
     fn raw(&self) -> [u32; 5] {
@@ -15,11 +15,9 @@ impl WordCacheKey {
     }
 }
 impl WordCache {
-    pub(super) fn get(&self, key: &WordCacheKey, word: &str) -> Option<&[u32]> {
+    pub(super) fn get(&self, key: &WordCacheKey, word: &str) -> Option<Vec<u32>> {
         let slot = k::ct_get(&self.index, &key.raw(), word.as_bytes()).unwrap();
-        self.payload
-            .get(slot.checked_sub(1)? as usize)
-            .map(Vec::as_slice)
+        self.payload.read(&(slot as usize), None)
     }
     pub(super) fn len(&self) -> usize {
         k::ct_cache_len(&self.index).unwrap() as usize
@@ -48,17 +46,12 @@ impl WordCache {
             entry.cluster_count.into(),
             &entry.safe_interior_clusters,
         );
-        match r >> 32 {
-            0 => (),
-            1 => self.payload.push(entry),
-            2 => self.payload[r as u32 as usize - 1] = entry,
-            3 => {
-                self.payload.clear();
-                self.payload.push(entry);
-            }
-            _ => panic!("word cache loan rejected"),
-        }
-        assert_eq!(self.len(), self.payload.len());
+        assert!(self
+            .payload
+            .0
+            .get_mut()
+            .ct_save_packet(0, r, &entry)
+            .unwrap());
     }
 }
 pub(super) fn count_clusters(g: &[Glyph]) -> usize {

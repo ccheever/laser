@@ -1007,3 +1007,25 @@ pub fn test_ct_lessons() -> bool:
 	if b[0]!=0x1000005d0 or b[1]!=9: return false
 	a[0]=2
 	return ct_lessons(text: "aא",ranges: a.as_slice(),requested: 7,edit dst: b.as_mut_slice())==0xffffffff
+
+pub fn test_ct_saved_packets() -> bool:
+	facets no_gc, fuel
+	var bank: CtSession=CtSession()
+	var a: FixedArray[u32,4]=fixed_new()
+	var b: FixedArray[u32,4]=fixed_new()
+	let words=a.as_mut_slice()
+	let dst=b.as_mut_slice()
+	if bank.ct_save_packet(event: 0x100000002,words:): return false
+	if bank.ct_save_packet(event: 0x200000001,words:): return false
+	if not bank.ct_save_packet(event: 0x100000001,words: words.take(1)): return false
+	words[0]=23
+	if not bank.ct_save_packet(event: 0,words:): return false
+	if bank.ct_read(a: 1,b: 0,c: 0,scalar: false,target: 0,edit dst:)!=1 or dst[0]!=0: return false
+	if not bank.ct_save_packet(event: 0x100000002,words:): return false
+	words[0]=32
+	if not bank.ct_save_packet(event: 0x200000001,words:): return false
+	if bank.ct_read(a: 1,b: 0,c: 0,scalar: false,target: 0,edit dst:)!=4 or dst[0]!=32: return false
+	if bank.ct_read(a: 2,b: 0,c: 0,scalar: false,target: 0,edit dst:)!=4 or dst[0]!=23: return false
+	if bank.ct_save_packet(event: 0x300000002,words:): return false
+	if not bank.ct_save_packet(event: 0x300000001,words:): return false
+	return bank.ct_read(a: 2,b: 0,c: 0,scalar: false,target: 0,edit dst:)==0xffffffff

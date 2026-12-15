@@ -208,7 +208,7 @@ word('        if glyphs.is_empty() || slice.is_empty()', '    /// Caches an exac
 word('        let mut glyphs = Vec::with_capacity(cached.glyphs.len());', '        Some(ShapedRun {', '''
         let mut glyphs=vec![];
         let mut flags=vec![];
-        let any=emit_packet(cached,target_start,false,&mut glyphs,&mut flags)?;
+        let any=emit_packet(&cached,target_start,false,&mut glyphs,&mut flags)?;
         let safety_bits=k::ct_publish_flags(flags.len() as u32,any).unwrap().then(||flags.into_iter().map(|x|x!=0).collect::<Vec<_>>());
 ''')
 word('        let mut copy = Vec::with_capacity(shaped.glyphs.len());','        let safe_interior = extract_safe_interior', '''
