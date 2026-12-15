@@ -36,3 +36,5 @@ reject('panel_main','monitor_app','--frame','omitted.ppm',artifact=work/'omitted
 for entry,args in [('panel_cli_error',['--frame']),('panel_main_text',['--frame','.'])]:
     reference=subprocess.run([original_bin,*args],cwd=work,capture_output=True,text=True,env=env)
     reject(entry,'monitor_app',*args,expected=(reference.returncode,reference.stdout,reference.stderr))
+for entry in ('panel_dimensions','panel_file','panel_read','panel_stats','panel_slot','panel_picture'):
+    reject(entry,'monitor','--nocapture','--test-threads=1')
