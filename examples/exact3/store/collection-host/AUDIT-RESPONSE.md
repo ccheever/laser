@@ -1,8 +1,76 @@
 # Collection host audit response
 
+## Second review of 95a46ed5c
+
+The reviewer confirmed all 12 coverage rows and observed no answer
+difference. The verdict was VERIFIED WITH GAPS. The following
+changes address the three gaps.
+
+### 1. Rust delegation
+
+The ordinary check now requires ten particular wrong answers after
+linking against faulty K. The five additional calls cover apply,
+coverage, begin_page, cancel_page and take. The stock and unmodified
+adapted calls must agree first.
+
+A second test build instruments temporary copies of the generated
+bindings after the K call succeeds. oracle/calls.rs resets the trace
+for each invocation and requires the expected entry points on 23
+paths. The check requires a trace for every method in the existing
+21 early-return tests. It includes a real open followed by take on a
+live lease, both ordinary and repeated apply, a batch over the cap,
+page commands, grant teardown and queue creation, push, settle and
+step. The borrowed engine accessor simply returns a reference.
+
+I reproduced the five stock substitutions in scratch copies.
+
+| Seed | Substitution | First failed requirement |
+|---|---|---|
+| F1 | Source::read | ch_read |
+| F2 | apply_with_schema | ch_batch_schema |
+| F3 | coverage, begin_page and cancel_page | ch_source on coverage |
+| F4 | ViewPort::take, using the lease word and Rust packet encoding | ch_take |
+| F5 | coverage | ch_source |
+
+All five traces were empty on the substituted call. The control
+observed successful calls on all 23 paths.
+
+### 2. Queue service conditions
+
+The Rust trace harness now queues a Busy write and nine reads,
+serves eight, then pays for the retry. Four streams report debt
+0, 1, 2 and u32::MAX after maintenance. Debt 1 renews the read
+allowance. Otherwise the paid retry goes first. These traces run
+on the three native arms and the packed Wasm queue. A5 removes the
+paid guard and A7 resets the run for any nonzero debt. Both are
+ordinary queue mutations in oracle/queue.py.
+
+### 3. Source and view boundaries
+
+| Edit | Check |
+|---|---|
+| A1 | Three Rust receipt frames use 2^56 minus one, 2^56 and u64::MAX. K must preserve the frame and install the full lease. |
+| A2 | With a live lease and a matching request, cancellation ignores id zero and closes id one. |
+| A13 | Lookup fields are tested one byte short, exactly complete and with one trailing byte. |
+| A14 | With 15 bytes an open cannot read the lease. At 16 and 17 the decoded lease is installed before the incomplete body fails. The test checks both words and status. |
+| A12 | A row at position 3 fails with an upper cut Before(3) and succeeds with After(3). Position 4 fails with After(3). The comparator equality edit is equivalent as explained below. |
+
+ca_position_bytes appends a side byte. ca_position_key uses 1.
+ca_cut_key uses 0 or 2, including one-byte sentinels. ca_cmp checks
+all bytes and length, so a row can never equal an upper cut. The
+check reverses the upper comparison to test the reachable branches.
+The equality edit has a separate line in mutation-survivors.tsv.
+
+The stale collection files were replaced from 49a000de2. All 146
+vendored K files match their upstream copies. The base text file
+matches both 005 and the current 006. The check disables Cargo LTO
+for portable linking of the adapter test executables.
+
+## First review of aa1a78cb3
+
 The independent review of aa1a78cb3 found three behavior differences,
 two surviving mutations and a gap in adapter verification. The results
-below are from the lane. Independent confirmation is pending.
+below describe the first repair and its original rerun.
 
 ## 1. Source reads
 
@@ -105,7 +173,7 @@ comparisons passed but this test failed with
 `K faults hidden by adapter`. The queue's named K faults remain in
 the native replay.
 
-## Clean rerun
+## First clean rerun
 
 The crate and snapshots archived from 251086960 passed in fresh
 output directories on compiler 2f0700f0 and Rust 1.100.1. The 57
