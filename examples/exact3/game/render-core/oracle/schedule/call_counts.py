@@ -5,10 +5,10 @@ import re
 def profile(run, work, rust, target, laser, prepare, compile_frame, oracle):
     run(laser, 'build', 'rc.lsrk', '--release', '--lean', '--emit-abi', 'abi',
         '--static-lib', 'librc.a')
-    bindings = work / 'abi/rc.rs'
+    bindings = work / ('joined-abi/joined.rs' if (work/'libjoined.a').is_file() else 'abi/rc.rs')
     text = bindings.read_text()
     names = re.findall(r'^pub fn (rc_\w+)\(', text, re.M)
-    assert len(names) == len(set(names)) == 27
+    assert len(names) == len(set(names)) >= 27
     report = []
     for name in names:
         counter = 'COUNT_' + name.upper()

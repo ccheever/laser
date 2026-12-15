@@ -20,3 +20,11 @@ its own directory.
 Use NOTES.md under the heading `## For the lead` to request a schema
 change, dependency or build decision. No group requests were present
 at the first merge of a4758abd.
+
+## Compiler 378c10b8
+
+Use the current sourced lane environment. The system ar works.
+Include every function provider in the join or import its declaration.
+Keep f32 literals in typed locals before arithmetic. The copies named
+in SILENT-FINDINGS.md are outside the current join. Recheck reachability
+before including a provider.

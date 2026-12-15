@@ -12,6 +12,8 @@ def order_module(original):
 
 def poses_module(original):
     adapter=Path(__file__).resolve().parent/'adapter'
+    original=(original[:original.index('/// Single slots until')].replace('KeyMap, KeySet, OrderedMap','KeyMap, OrderedMap')+
+              (adapter/'runs.rs').read_text()+original[original.index('/// One slot range, with its pending'):])
     return (original[:original.index('fn update_page(')]+
             original[original.index('/// Sparse slot membership'):original.index('    fn contains(')]+
             original[original.index('    #[inline]\n    fn count_op'):original.index('    fn update_run(')]+

@@ -11,10 +11,10 @@ shipping Rust. The whole renderer is incomplete.
 
 | Highest rung | Sources | Tests and fixtures | Files | Rust lines |
 |---|---:|---:|---:|---:|
-| 0 | 50 | 73 | 123 | 40,371 |
+| 0 | 48 | 72 | 120 | 39,039 |
 | 1 | 0 | 0 | 0 | 0 |
-| 2 | 0 | 0 | 0 | 0 |
-| 3 | 3 | 2 | 5 | 1,045 |
+| 2 | 1 | 0 | 1 | 839 |
+| 3 | 4 | 3 | 7 | 1,538 |
 | 4 | 0 | 0 | 0 | 0 |
 | Total | 53 | 75 | 128 | 41,416 |
 
@@ -27,18 +27,24 @@ The adapter supplies backing storage up to the u32 slice limit.
 
 ## Latest joined run
 
-At integration base a4758abd the native64 and Wasm builds passed
-175/175 sites each for schedule and mirror. The shared declaration
-probe passed 98/98 native imports and three-arm tests using all 484
-fields. Schedule passed nine replay tests and refused 54 mutations.
-Mirror passed five tests and refused 33 mutations across 118 Rust
-cases. The joined overlay passed 500 render-core tests and 236
-exact-game-2d tests with ten ignored. One selected post test passed.
-The first order query slice is under test. Group results live in the
-group directory. The root evidence records the last successful join.
+The last complete overlay at a4758abd checked 428/428 sites on
+native64 and Wasm for schedule, mirrors and order. All 98 native
+imports and 484 fields passed. Schedule passed nine tests and caught
+54 mutations. Storage passed eleven, caught 75 mutations and matched
+401 vectors plus 4,000 edits. The three original span cases ran against
+K. The joined overlay passed 500 render-core tests and 236 exact-game-2d
+tests with ten ignored. One selected post test passed.
 
-The first mirror comparison is in storage/research.md. The K boundary
-regresses versus stock. Continue implementing storage with Rust retained.
+The new pose page and free-run work passed 16 local tests in three
+arms and Wasm, including 22 page and 120 pool vectors. The native
+comparison adds 2,048 page edits and 8,192 allocations and releases.
+A build with compiler 378c10b8 and system ar passed 510/510 sites
+on both targets. See evidence.json for the last complete suite.
+
+With empty loans elided, frames cost 14.72% more than shipping Rust.
+The integrated list is 14.40% faster than shipping Rust and 65.46%
+slower than Rust with batched writes. Keep shipping Rust. See
+research.md and storage/research.md for controls and intervals.
 
 ## Schedule handoff checks
 
@@ -115,6 +121,7 @@ rerun after fixes. Absolute scratch prefixes are omitted.
   include the work directory in the binding identity. The full reruns
   passed without changing the test cases.
 
+
 ## Storage attempts
 
 * The initial K sorter used elif and failed with
@@ -128,3 +135,18 @@ rerun after fixes. Absolute scratch prefixes are omitted.
 * An adjacency mutation survived the initial check with 5/5 passing.
   Added touching intervals to both ends in the stock Rust oracle.
   The expanded trace refuses that change and all 32 others.
+
+* Selecting the first available rlib for an order fixture produced
+  error[E0463], can't find crate for exact_game_core. Use Cargo's
+  artifact paths from the same offline build.
+* The span upper-bound mutation survived 67 queries. The expanded
+  83-query suite catches it. A rewrite after the final chunk was
+  rejected by the initial edit checker. Allow the directory end.
+* The first profile with the complete join failed with
+  FileNotFoundError for imports.json. Run the import probe first.
+* The first allocation comparison raised AssertionError, native
+  storage trace mismatch. First run search count was six instead of
+  two. Start the run counter at activation and retain previous
+  single-slot statistics separately. The rerun matched all 8,192
+  decisions. A targeted mutation script saw page_insert twice across
+  production and oracle. The selector now includes the branch ending.

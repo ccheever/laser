@@ -82,14 +82,26 @@ edits += [
 ]
 edits.extend([
     ('page_limit','remaining>0xffffffff-start','remaining==0'),
-    ('page_clip','if remaining<4096-%lo:', 'if remaining<4000-%lo:'),
+    ('page_clip','if remaining<4096-%lo:', 'if remaining<128:'),
     ('page_mask','mask=mask<<(lo&63)','mask=mask<<(lo&62)'),
     ('page_remove','words[w]=old&(~mask)','words[w]=old|mask'),
     ('page_set','words[w]=old|mask','words[w]=old^mask'),
     ('page_count','old^words[w]','words[w]'),
-    ('page_insert','if live==0: op=1','if live==0: op=0'),
+    ('page_insert','if live==0: op=1\n\telse:', 'if live==0: op=0\n\telse:'),
     ('page_erase','if count==0: op=2','if count==0: op=0'),
     ('page_has','((words[i]>>(slot&63))&1)!=0','((words[i]>>(slot&63))&1)==0'),
     ('page_pop','if single: break','if not single: break'),
     ('page_continuation','if ones<64: break','if ones<=64: break'),
+])
+edits.extend([
+    ('runs_last','if high>0xffffffff-count: return false','if high>0xffffffff-count: return true'),
+    ('runs_skip','if len<count and not split:', 'if len<=count and not split:'),
+    ('runs_seed','if rescan:', 'if not rescan:'),
+    ('runs_grow','s[0]=high+%count','s[0]=high+%1'),
+    ('runs_suffix','first: first+%count,count: len-count','first: first,count: len-count'),
+    ('runs_merge','if many and limit==as_u64(first):','if not many and limit==as_u64(first):'),
+    ('runs_overlap','if start<end: return false','if start<end: return true'),
+    ('runs_high','s[0]=begin','s[0]=end'),
+    ('runs_scan','probes=probes+%1\n\t\t\tif (holes[i]', 'probes=probes+%2\n\t\t\tif (holes[i]'),
+    ('runs_compact','holes[next-1]=last+%1','holes[next-1]=last'),
 ])

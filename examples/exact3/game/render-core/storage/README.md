@@ -61,3 +61,19 @@ rc_page_span lends a page of 64 words. rc_page_edit returns an edit
 code for the directory, its new population and the changed count.
 rc_page_first returns the first present slot and its run length.
 The page map is still the upstream Rust KeyMap.
+
+## Pose and payload slots
+
+The free prefix packs a start and count in one u64 per hole. Single
+slots stay distinct until rc_runs_activate compacts adjacent holes
+in place. rc_runs_give uses one predecessor search and checks both
+neighbors before inserting, joining or lowering high water. Supply
+one spare word on give. rc_runs_take returns the lowest fitting run,
+then splits or erases that hole. Outputs include actual search counts.
+The adapter keeps debug fault switches, the one-time activation flag,
+the free buffer and the last high water published by K.
+
+A predecessor lookup takes logarithmic comparisons. A packed array
+can move a linear suffix when editing interior holes. The work counter
+measures searches and excludes such moves, just as the tested Rust
+contract measures comparisons. Measure fragmented workloads separately.

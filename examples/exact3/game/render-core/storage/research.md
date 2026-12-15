@@ -119,3 +119,17 @@ not peak RSS. No peak allocator measurement yet.
 [inferred] The apparent win over shipping depends on batching, which
 Rust can also do. Retain Rust. Profile boundary calls and compare
 again with batched Rust after the integrated changes.
+
+## Rerun after eliding empty drains
+
+[observed] Raw samples in oracle/mirror-after.csv and order-after.csv
+use the same estimator. List section vs shipping −15.54% [−16.70%,
+−14.78%], vs batched +63.08% [+59.83%, +64.63%]. Integrated vs
+shipping −14.40% [−14.88%, −13.08%], vs batched +65.46% [+62.98%,
++66.98%]. The Rust control differed by +1.45% [+0.92%, +1.82%].
+Mirror section vs shipping +168.15% [+163.64%, +272.00%], vs compact
++668.18% [+660.55%, +939.55%]. Integrated vs shipping +274.01%
+[+227.91%, +367.41%], vs compact +869.60% [+846.21%, +1,190.54%].
+Control +0.09% [−0.06%, +0.14%]. The workloads publish real bytes
+and so exercise the nonempty path. Retain the optimized Rust alternatives
+as comparators. Neither integrated path clears both baselines.

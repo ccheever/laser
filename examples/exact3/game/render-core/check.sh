@@ -11,12 +11,15 @@ mkdir -p "$CARGO_TARGET_DIR" "$LASER_CACHE_DIR"
 work=$(mktemp -d "$CARGO_TARGET_DIR/render.XXXXXXXX")
 export TMPDIR="$work"
 echo "Build and logs in $work"
-mkdir "$work/bin"
-if command -v llvm-ar >/dev/null; then ln -s "$(command -v llvm-ar)" "$work/bin/ar"; fi
-export PATH="$work/bin:$HOME/.bun-1.4.5/bin:$PATH"
+export PATH="$HOME/.bun-1.4.5/bin:$PATH"
 mode=${1:-check}
 case "$mode" in
-    profile|bench) exec python3 oracle/schedule/check.py "$work" "$mode" ;;
+    profile|bench)
+        python3 oracle/imports.py "$work"
+        python3 oracle/join.py "$work" build
+        python3 oracle/schedule/check.py "$work" "$mode"
+        if [[ "$mode" == bench ]]; then (cd storage && ./check.sh bench); fi
+        exit 0 ;;
     check|build) ;;
     *) echo "usage: ./check.sh [check|build|bench|profile]" >&2; exit 2 ;;
 esac

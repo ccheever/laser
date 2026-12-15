@@ -9,7 +9,4 @@ fi
 export CARGO_NET_OFFLINE=true PYTHONDONTWRITEBYTECODE=1
 mkdir -p "$LASER_CACHE_DIR" "$CARGO_TARGET_DIR"
 export TMPDIR="$(mktemp -d "$CARGO_TARGET_DIR/rcstorage.XXXXXXXX")"
-mkdir "$TMPDIR/bin"
-if command -v llvm-ar >/dev/null; then ln -s "$(command -v llvm-ar)" "$TMPDIR/bin/ar"; fi
-export PATH="$TMPDIR/bin:$PATH"
 python3 oracle/run.py "$TMPDIR" "${1:-check}"

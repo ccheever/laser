@@ -146,6 +146,10 @@ impl Mirror {
         self.data.truncate(self.state.bytes as usize);
     }
     pub fn drain(&mut self, mut upload: impl FnMut(u32, &[u8])) {
+        // An empty K-published prefix needs neither a loan nor an acknowledgement.
+        if self.state.dirty == 0 {
+            return;
+        }
         let n = k::rc_mirror_drain(&mut self.state, &mut self.runs).unwrap();
         for &word in &self.runs[..n as usize] {
             let span = k::rc_mirror_upload(&self.state, word).unwrap();

@@ -14,6 +14,7 @@ fn words(kind: &str, row: &[u32]) {
 include!("mirror_cases.rs");
 fn main() {
     poses::harvest_pages();
+    poses::harvest_runs();
     order::harvest();
     order::exercise();
     order::decisions();

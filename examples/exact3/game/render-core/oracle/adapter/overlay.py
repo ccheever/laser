@@ -128,6 +128,11 @@ def integrate(run, work, rust, target, laser):
     assert len(seen)==4,seen
     spans=re.findall(r'test order::tests::(\w+) \.\.\. ok',log)
     assert len(spans)==3,spans
+    storage_cases={}
+    for group,count in [('records::payload_run_tests',8),('consumer_laws',4),('pose_partial',3),('pose_runs',13)]:
+        names=re.findall(r'test '+group+r'::([\w:]+) \.\.\. ok',log)
+        assert len(names)==count,(group,names)
+        storage_cases[group]=names
     # Cargo runs each package's test binaries after its unit tests. Parse
     # those boundaries and the two separately reported doctest programs.
     by_package = {p: {'passed': 0, 'ignored': 0} for p in ['exact_game_render_core','exact_game_2d']}
@@ -142,6 +147,6 @@ def integrate(run, work, rust, target, laser):
     assert sum(row['passed'] for row in by_package.values())==sum(int(x) for x,y in results)
     assert all(row['passed']>0 for row in by_package.values())
     return dict(files=['schedule.rs','depth_fit.rs','mirror.rs','order.rs','poses.rs'],dependent='exact-game-2d',
-                lit_scheduled=seen,post_baseline_readback=3,order_queries=spans,exact_game_post_selected=1,packages=by_package,
+                lit_scheduled=seen,post_baseline_readback=3,order_queries=spans,storage_cases=storage_cases,exact_game_post_selected=1,packages=by_package,
                 passed=sum(int(x) for x,y in results),ignored=sum(int(y) for x,y in results),
                 programs=len(results),archive_sha256=digest)

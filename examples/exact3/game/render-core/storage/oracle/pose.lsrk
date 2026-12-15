@@ -39,3 +39,59 @@ pub fn test_rc_bad_page() -> bool:
 	if rc_page_span(start: 0xffffffff,remaining: 2,total: 0,add: true)!=0xffffffffffffffff: return false
 	if rc_page_change(edit words: words.as_mut_slice(),lo: 1,hi: 4097,add: true)!=0xffffffff: return false
 	return rc_page_change(edit words: words.as_mut_slice(),lo: 1,hi: 1,add: true)==0xffffffff
+
+fn rc_replay_runs(v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var holes: FixedArray[u64,128]=fixed_new()
+	var s: FixedArray[u32,4]=fixed_new()
+	var many=false
+	var searched: u32=0
+	var offset: u32=0
+	while offset<v.len:
+		let r=v.tail(offset)
+		if r.len<24: return false
+		let kind=r.read_u32_le(0)
+		let first=r.read_u32_le(4)
+		let count=r.read_u32_le(8)
+		if kind==0:
+			if not rc_runs_give(edit s: s.as_mut_slice(),edit holes: holes.as_mut_slice(),first:,count:,many:,scan: false): return false
+		else:
+			if kind==2 and not many:
+				s[1]=rc_runs_activate(edit holes: holes.as_mut_slice(),used: s[1])
+				many=true
+			if not rc_runs_take(edit s: s.as_mut_slice(),edit holes: holes.as_mut_slice(),count:,split: false,rescan: false): return false
+			if first!=s[2]: return false
+			if many: searched+=s[3]
+		if (r[16]!=0)!=many or r.read_u32_le(12)!=s[0] or r.read_u32_le(20)!=searched: return false
+		offset+=24
+	return true
+
+pub fn test_rc_free_limits() -> bool:
+	facets no_gc, fuel
+	var holes: FixedArray[u64,2]=fixed_new()
+	var s: FixedArray[u32,4]=fixed_new()
+	s[0]=0xffffffff
+	if rc_runs_take(edit s: s.as_mut_slice(),edit holes: holes.as_mut_slice(),count: 1,split: false,rescan: false): return false
+	s[0]=7
+	if not rc_runs_give(edit s: s.as_mut_slice(),edit holes: holes.as_mut_slice(),first: 2,count: 1,many: true,scan: false): return false
+	if rc_runs_give(edit s: s.as_mut_slice(),edit holes: holes.as_mut_slice(),first: 2,count: 2,many: true,scan: false): return false
+	if not rc_runs_give(edit s: s.as_mut_slice(),edit holes: holes.as_mut_slice(),first: 5,count: 2,many: true,scan: true): return false
+	if s[0]!=5 or s[1]!=1: return false
+	if not rc_runs_take(edit s: s.as_mut_slice(),edit holes: holes.as_mut_slice(),count: 3,split: true,rescan: true): return false
+	return s[2]==2 and s[3]==2
+
+pub fn test_rc_hole_bridge() -> bool:
+	facets no_gc, fuel
+	var holes: FixedArray[u64,6]=fixed_new()
+	var s: FixedArray[u32,4]=fixed_new()
+	s[0]=9
+	for i in 0..<4:
+		if not rc_runs_give(edit s: s.as_mut_slice(),edit holes: holes.as_mut_slice(),first: i,count: 1,many: false,scan: false): return false
+	s[1]=rc_runs_activate(edit holes: holes.as_mut_slice(),used: s[1])
+	if s[1]!=1 or holes[0]!=4: return false
+	if not rc_runs_give(edit s: s.as_mut_slice(),edit holes: holes.as_mut_slice(),first: 5,count: 2,many: true,scan: true): return false
+	if s[3]!=2: return false
+	if not rc_runs_give(edit s: s.as_mut_slice(),edit holes: holes.as_mut_slice(),first: 4,count: 1,many: true,scan: false): return false
+	if s[1]!=1 or holes[0]!=7: return false
+	if not rc_runs_take(edit s: s.as_mut_slice(),edit holes: holes.as_mut_slice(),count: 2,split: false,rescan: false): return false
+	return holes[0]==0x200000005 and s[2]==0

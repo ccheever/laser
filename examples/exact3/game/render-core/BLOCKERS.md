@@ -171,3 +171,29 @@ float.lsrk: K line 1: wrong.lsrk: K line 2: public record fields require a fixed
 
 Use the existing u32 phase bits. Sums use the frozen tag and payload.
 No shared record in this crate currently needs the float exception.
+
+### Sparse page and directory loans
+
+The compiler at 378c10b8 accepts the system ar. The previous ar
+workaround has been removed. SILENT-FINDINGS.md flags dormant copies
+in vendor. No production unit in the current join reaches those files.
+
+A minimal pattern from rc_runs_take is a mutable loan indexed after
+a loop with two conditions.
+
+```text
+pub fn rc_first(edit holes: Slice[u64], used: u32) -> u64:
+	facets no_gc, fuel
+	if used>holes.len or used>0x7fffffff: return 0
+	for i in 0..<used:
+		if i>=holes.len: return 0
+		if holes[i]!=0: return holes[i]
+	return 0
+```
+
+The larger loop without the repeated guard left two holes.len bounds
+and the final write after removal left one more. Lean reported
+`cannot prove -holes.len + i <= -1`. The explicit guard at the loan
+site and another after the helper call take the allocator from 426/429
+to 429/429 with the rest of storage. Desired form uses the prefix
+bound once and retains the slice length across calls.

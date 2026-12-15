@@ -141,9 +141,9 @@ def check():
     assert not missed,missed
     evidence=dict(host=platform.platform(),commands=commands,
         exact3='fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f',
-        compiler=os.environ.get('LASER_PIN','dc92ac9bdf9c69cb80b57c2959c232341494323a'),
+        compiler=(Path(os.environ['KPORT'])/'compiler-pin').read_text().strip() if 'KPORT' in os.environ else os.environ.get('LASER_PIN','unknown'),
         rungs={1:{k:verify[k] for k in ['total_fns','verified_fns','lean_total_sites','lean_approved_sites','lean_residuals']},
-               2:dict(inputs={k:len(v.splitlines()) for k,v in data.items() if k!='stream'},native_trace_operations=6048,mutations=len(edits),wasm=wasm,native=wasm,arms=3)})
+               2:dict(inputs={k:len(v.splitlines()) for k,v in data.items() if k!='stream'},native_trace_operations=14240,mutations=len(edits),wasm=wasm,native=wasm,arms=3)})
     print(evidence['rungs'])
     (root/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
 

@@ -53,7 +53,11 @@ The caller supplies backing buffers, transports callbacks and releases
 the backing at drop. The current slice limit is u32::MAX bytes. The
 order cursor asks Rust for individual immutable keys and directory
 bounds. K chooses every probe and returns physical spans and prefixes.
-Rust retains the order mutations and the rest of the renderer. Passing
+K also chooses chunk ids, compares owner keys and plans edits, splits,
+joins and rekeys. The Rust adapter moves opaque owners and borrows
+adjacent entries. K updates sparse pose pages, converts isolated holes
+to runs and manages first-fit allocation in a borrowed word array.
+Rust still owns the page directory and generation protocol. Passing
 a surrounding suite gives no coverage credit to those implementations.
 
 ## Verification
@@ -62,7 +66,7 @@ Run from this directory. In a lane, source lane-env.sh first. Elsewhere
 set LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR and CARGO_TARGET_DIR, plus
 RUST_TREE pointing to the Exact3 root for checks involving Rust. Use
 the pins in [evidence.json](evidence.json), the game's Rust toolchain
-with cached dependencies, Python 3, Node, Bun 1.4.5 and LLVM ar. The
+with cached dependencies, Python 3, Node and Bun 1.4.5. The
 script prints the scratch directory containing logs and generated
 bindings. Cargo runs locked and offline.
 
@@ -71,7 +75,7 @@ bindings. Cargo runs locked and offline.
 | `./check.sh build` | Independent native modules with shared imports, joined release library and Wasm, no Rust tree needed |
 | `./check.sh` | Check all 98 native imports, build the production join, run every landed group check, replay the schedule vectors, seed mutations and run the joined adapter suites. Write evidence.json on success |
 | `./check.sh profile` | Count calls via instrumented bindings in a separate build of the hostless frame |
-| `./check.sh bench` | Print raw rotated samples, equal-output checks and paired bootstrap intervals for builders, projection, fit and hostless frames |
+| `./check.sh bench` | Print raw rotated samples, equal-output checks and paired bootstrap intervals for builders, projection, fit and hostless frames, then mirror and list samples |
 
 The public oracle links the stock crate. The private oracle compiles
 the two unchanged source modules with a minimal Pass and PipelineId

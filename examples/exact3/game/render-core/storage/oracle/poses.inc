@@ -38,3 +38,35 @@ pub fn harvest_pages() {
     }
     super::words("stream",&[digest as u32,(digest>>32) as u32]);
 }
+
+pub fn harvest_runs() {
+    // Carry the exact holes from single allocations into the first run.
+    let mut slots=Slots::default();
+    let mut live=Vec::new();
+    let mut seed=83u32;
+    let mut digest=0u64;
+    for i in 0..8192 {
+        seed=seed.wrapping_mul(1664525).wrapping_add(1013904223);
+        let (op,first,n)=if !live.is_empty() && ((i>16 && seed%11<5) || i==17 || i==19) {
+            let (first,n)=live.swap_remove(seed as usize%live.len());
+            slots.give(first,n);
+            (0,first,n)
+        } else if i<30 || seed&1==0 {
+            let first=slots.single();
+            live.push((first,1));
+            (1,first,1)
+        } else {
+            let n=2+(seed>>9)%9;
+            let first=slots.run(n);
+            live.push((first,n));
+            (2,first,n)
+        };
+        let searches=slots.many.as_ref().map_or(0,|m|m.allocator.searches);
+        let row=[op,first,n,slots.high(),slots.many.is_some() as u32,searches as u32];
+        if i<120 {super::words("runs",&row);}
+        for word in row { digest=digest.wrapping_mul(1099511628211)^u64::from(word); }
+    }
+    for (first,n) in live {slots.give(first,n);}
+    assert_eq!(slots.high(),0);
+    super::words("stream",&[digest as u32,(digest>>32) as u32]);
+}
