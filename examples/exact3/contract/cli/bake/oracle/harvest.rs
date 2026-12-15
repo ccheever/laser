@@ -651,6 +651,14 @@ fn settle_cases() {
         "component A\n  resource a = read() as shape number\n  derive x = a\n  resource b = moreData(x) as shape number\n  resource c = third(b) as shape number\n  view\n    text \"m\"\n",
     );
     settle(&p);
+    // Row 1 waits for row 2, which waits for row 0. Both readiness
+    // and provenance must revisit the earlier row after marking row 2.
+    let mut chain = p.clone();
+    for (row, dep) in [(1, 2), (2, 0)] {
+        let i = chain.resources[row].args.start as usize;
+        chain.args[i].expr = append_code(&mut chain, &[8, dep, 0, 0, 0]);
+    }
+    settle(&chain);
     p.resources.reverse();
     settle(&p);
     p.resources[0].each.len = 1;

@@ -183,9 +183,19 @@ function treeOverflow() {
   for(let i=0;i<5;i++) mem.setUint32(first+4*i,i===0?count:0,true)
   assert.equal(w.laser_cli_tree_builder_new(start+8,start+16,start),0)
   assert.equal(mem.getBigInt64(start,true),-3n)
+  // Reuse the sparse loan for nested counts whose sum wraps u32.
+  // Both counts individually fit the bytes left after their headers.
+  mem.setUint32(start+12,15+0x80000001,true)
+  for(const [offset,n] of [[0,1],[5,0x80000000],[10,0x80000001]]){
+    mem.setUint8(first+offset,6)
+    mem.setUint32(first+offset+1,n,true)
+  }
+  assert.equal(w.laser_cli_bake_check_finite_args(start+8,start+16,start),0)
+  assert.equal(mem.getBigInt64(start,true),-2n)
 }
 resultCode("bake_preorder_ids",Buffer.alloc(12),0)
 resultCode("lint_request",Buffer.alloc(20),0)
+malformed("lint_request",words(0,0,1,0,0))
 const absent=Buffer.alloc(28)
 absent.writeUInt32LE(1,0)
 absent.writeUInt32LE(1,8)

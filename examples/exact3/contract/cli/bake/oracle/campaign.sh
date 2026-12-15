@@ -6,7 +6,7 @@ export TMPDIR="$CARGO_TARGET_DIR/cli-bake/audit"
 mkdir -p "$TMPDIR"
 result=0
 while read -r name; do
-    kmutate "$name.lsrk" --root . --out "$TMPDIR/$name.tsv" \
+    kmutate "$name.lsrk" --root . --seed 2 --out "$TMPDIR/$name.tsv" \
       --run './oracle/audit.sh' || result=1
 done <order
 exit "$result"
