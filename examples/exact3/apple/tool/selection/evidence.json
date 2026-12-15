@@ -845,6 +845,21 @@
     "text_positive": 43,
     "promotions": 106,
     "marked_sites": 118,
-    "rust_boundary": "The upstream lowerer supplies accepted SVG roots. The K graph owns the descendant walk and the promotion scan."
+    "rust_boundary": "The upstream lowerer supplies accepted SVG roots. The K graph owns the descendant walk and the promotion scan.",
+    "mutations": {
+      "vectors": {
+        "attempted": 53,
+        "refused": 51
+      },
+      "tier": {
+        "attempted": 47,
+        "refused": 46
+      },
+      "directed_retest": {
+        "unchanged": 0,
+        "refused": 3,
+        "scope": "Empty graph with a spare slot, rootless scan with no stack and preservation of every non-skip column."
+      }
+    }
   }
 }

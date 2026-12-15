@@ -412,3 +412,11 @@ recommended 131,072-byte test stack all 1,734 tests passed, matching
 the three native arms. The production slice API stays unchanged.
 The 64-source archive rejected 72 bypasses and passed 125 Apple tool
 and 13 macOS library tests.
+
+The vector sweep rejected 51 of 53 changes and the promotion sweep
+46 of 47. The empty graph formerly supplied only an exact-length mark
+loan. The checker now also supplies spare storage. It requires the fast
+path to succeed with no ancestor stack when there are no roots. It
+dirties the skip column, then compares the whole projection so that
+a write to the node type cannot pass. The unchanged archive succeeded
+and all three previously surviving changes failed the new comparison.

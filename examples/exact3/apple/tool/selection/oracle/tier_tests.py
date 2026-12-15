@@ -65,10 +65,18 @@ def comparison(r):
                           call(stack,n,n,3),"roots_buf[0]=save;"])
             if any(i<=p<n for i,p in enumerate(r["node_parents"])):
                 lines.append(call(0,n,n,2))
+    if n and not r["roots"]:
+        lines.append(call(0,n,n,0))
     if not n:
+        lines.append(call(stack,1,0,0))
         lines.append("roots.len=1;"+call(stack,n,n,3)+"roots.len=0;")
     lines.append(call(stack,n,n,0))
     lines.append(f"if(marked[{n}]!=77||members[{n}]!=88||memcmp(members,{lit(bits.hex())},{n}))return 1;")
+    # The projection can be reused. Dirty every skip word on entry
+    # and verify that the query changes no other column.
+    lines.append(f"uint32_t want[{len(r['display_rows'])}];memcpy(want,display_rows_buf,sizeof(want));")
+    lines.append("uint32_t pos=want[0]+3;for(uint32_t j=0;j<want[1];j++){"
+                 "want[pos+1]=members[j];display_rows_buf[pos+1]=1-members[j];pos+=3+4*want[pos+2];}")
     lines.append(f"out[{size}]=77;")
     for name,expected in [("tier2_text_promotions",size),("needs_tier2_text",int(r["needs"]))]:
         start=f"if(laser_at_selection_{name}(mask,pool,display_rows,(LaserMutSliceU32){{out,"
@@ -76,6 +84,7 @@ def comparison(r):
             result="UINT32_MAX" if name=="tier2_text_promotions" else "2"
             lines.append(f"{start}{size-1}}},&id)||id!={result})return 1;")
         lines.append(f"{start}{size}}},&id)||id!={expected}||out[{size}]!=77)return 1;")
+        lines.append("if(memcmp(want,display_rows_buf,sizeof(want)))return 1;")
         if name=="tier2_text_promotions":
             for j,(node,prop,why) in enumerate(r["promotions"]):
                 lines.append(f"if(out[{3*j}]!={node})return 1;")
