@@ -239,13 +239,13 @@ Raw values and alternated order are in oracle/pairs.json.
 
 | Workload | Median K ns | Median Rust ns | Median ratio | Range | K RSS | Rust RSS |
 | --- | ---: | ---: | ---: | --- | ---: | ---: |
-| Raw jobs sentinel | 5,795,583 | 9,239,916 | 0.643 | 0.386–0.970 | 2,605,056 | 2,637,824 |
-| Linked jobs Result | 23,506,208 | 12,255,542 | 1.890 | 1.518–3.128 | 2,719,744 | 2,736,128 |
-| 50 entries in one directory | 31,749,750 | 10,602,125 | 2.837 | 2.131–4.844 | 3,080,192 | 2,916,352 |
+| Raw jobs sentinel | 5,249,041 | 8,285,208 | 0.624 | 0.450–0.710 | 2,605,056 | 2,637,824 |
+| Linked jobs Result | 15,670,000 | 8,166,333 | 1.804 | 1.695–2.044 | 2,719,744 | 2,719,744 |
+| 50 entries in one directory | 34,059,750 | 9,228,917 | 2.834 | 1.769–6.599 | 3,063,808 | 2,916,352 |
 
 [observed] The job runs repeat 67 inputs 20,000 times. The runner
 executes 10,000 batches with eight jobs and a trivial callback. The
-second Rust arm's median ratios were 1.149, 0.751 and 0.878. The raw
+second Rust arm's median ratios were 1.083, 1.076 and 0.926. The raw
 benchmark charges only Rust for error creation. The linked comparison
 requires both sides to return the same owned error. This changes the
 direction of the result. The single-directory K path pays for ticket
@@ -280,3 +280,18 @@ The two-group build alone needs a fuller number projection as described
 in NOTES.md. The group's standalone replay uses the full published
 sources. The local closure, watch and worker types use integer fields
 only. They do not change a frozen record or depend on its layout.
+
+## Update 6 disposition
+
+[observed] After the missing-edge correction, the 467 native cases
+also passed in Wasm. The four-site sample on each of 15 files rejected
+58 of 60 changes. The surviving comparisons in jobs and archive give
+the same value at equality. See mutation-survivors.tsv. The 17 targeted
+cases and the 36 independent adapter bypasses all failed as intended.
+The latter include the graph traversal and the receipt publication.
+The 22 group, 12 SDK and 13 dependent passes are recorded in
+evidence.json alongside the 424 library passes and the identical
+Swift ceiling failure on the control. The earlier linked attempt was
+interrupted to replace the graph and then restarted from the group
+test. The full effect of the restart is recorded separately from
+the final run. The group has no rung 3 or 4 rows.

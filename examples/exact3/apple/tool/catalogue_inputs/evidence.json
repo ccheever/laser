@@ -856,13 +856,101 @@
       "exit": 1,
       "output": "\n> check\n> node scripts/check.mjs\n\n\nChecking budgets\ncaps \u2014 budgets declared in rules/RULES.md\n\n  rules/RULES.md: 522 words\n  blocking checks: 1 (caps)\n  product-latency row: filled\n  working set: 15 of 15\n  foundation: 4 of 10\n  source files: 14385 scanned, 74 skipped as generated, 298 skipped as vendored\n  skills: 16, largest 954 words of 1100\n\nAll budgets within cap. 7 categories inspected.\n\nChecking caps tests\ncaps tests: spawnSync /opt/homebrew/Cellar/node@24/24.21.0_1/bin/node ETIMEDOUT\n\nChecking issues\nissues: spawnSync /opt/homebrew/Cellar/node@24/24.21.0_1/bin/node ETIMEDOUT\n\nChecking LLP references and metadata\nLLP references and metadata: spawnSync python3 ETIMEDOUT\nGate exceeded its 60-second budget.\n\n4 check(s) failed in 60.47s.\n"
     },
-    "components": "caps \u2014 budgets declared in rules/RULES.md\n\n  rules/RULES.md: 522 words\n  blocking checks: 1 (caps)\n  product-latency row: filled\n  working set: 15 of 15\n  foundation: 4 of 10\n  source files: 14385 scanned, 74 skipped as generated, 298 skipped as vendored\n  skills: 16, largest 954 words of 1100\n\nAll budgets within cap. 7 categories inspected.\ncaps=0\nok    missing rules file fails\nok    unparseable budget fails closed\nok    over the word cap fails\nok    too many blocking checks fails\nok    unfilled product-latency row fails\nok    oversize source file fails\nok    generated file is exempt\nok    a marker matching every file is caught\nok    an over-full working set fails\nok    an over-full foundation fails\nok    a large corpus with a small working set passes\nok    a baseline tolerates pre-existing oversize files\nok    a baseline still catches the file that exceeds it\nok    llp/reviews are not counted as design docs\nok    vendored source is not held to the line cap\nok    an oversize skill fails\nok    a skill within cap passes\nok    an oversize Codex skill fails\nok    an oversize Claude skill fails\nok    oversize Laser source fails\nok    a missing skill budget fails closed\nok    a clean repository passes\n\n22/22 passed\ntests=0\nIssue format passed.\nissue=0\nref-check: ok \u2014 328 LLP docs, 2233 refs in 54191 files, 0 errors, 0 unchecked\nreferences=0\n"
+    "components": "caps \u2014 budgets declared in rules/RULES.md\n\n  rules/RULES.md: 522 words\n  blocking checks: 1 (caps)\n  product-latency row: filled\n  working set: 15 of 15\n  foundation: 4 of 10\n  source files: 14385 scanned, 74 skipped as generated, 298 skipped as vendored\n  skills: 16, largest 954 words of 1100\n\nAll budgets within cap. 7 categories inspected.\ncaps=0\nok    missing rules file fails\nok    unparseable budget fails closed\nok    over the word cap fails\nok    too many blocking checks fails\nok    unfilled product-latency row fails\nok    oversize source file fails\nok    generated file is exempt\nok    a marker matching every file is caught\nok    an over-full working set fails\nok    an over-full foundation fails\nok    a large corpus with a small working set passes\nok    a baseline tolerates pre-existing oversize files\nok    a baseline still catches the file that exceeds it\nok    llp/reviews are not counted as design docs\nok    vendored source is not held to the line cap\nok    an oversize skill fails\nok    a skill within cap passes\nok    an oversize Codex skill fails\nok    an oversize Claude skill fails\nok    oversize Laser source fails\nok    a missing skill budget fails closed\nok    a clean repository passes\n\n22/22 passed\ntests=0\nIssue format passed.\nissue=0\nref-check: ok \u2014 328 LLP docs, 2233 refs in 54191 files, 0 errors, 0 unchecked\nreferences=0\n",
+    "last": {
+      "command": "npm run check",
+      "exit": 1,
+      "output": "\n> check\n> node scripts/check.mjs\n\n\nChecking budgets\ncaps \u2014 budgets declared in rules/RULES.md\n\n  rules/RULES.md: 522 words\n  blocking checks: 1 (caps)\n  product-latency row: filled\n  working set: 15 of 15\n  foundation: 4 of 10\n  source files: 14385 scanned, 74 skipped as generated, 298 skipped as vendored\n  skills: 16, largest 954 words of 1100\n\nAll budgets within cap. 7 categories inspected.\n\nChecking caps tests\nok    missing rules file fails\nok    unparseable budget fails closed\nok    over the word cap fails\nok    too many blocking checks fails\nok    unfilled product-latency row fails\nok    oversize source file fails\nok    generated file is exempt\nok    a marker matching every file is caught\nok    an over-full working set fails\nok    an over-full foundation fails\nok    a large corpus with a small working set passes\nok    a baseline tolerates pre-existing oversize files\nok    a baseline still catches the file that exceeds it\nok    llp/reviews are not counted as design docs\nok    vendored source is not held to the line cap\nok    an oversize skill fails\nok    a skill within cap passes\nok    an oversize Codex skill fails\nok    an oversize Claude skill fails\nok    oversize Laser source fails\nok    a missing skill budget fails closed\nok    a clean repository passes\n\n22/22 passed\n\nChecking issues\nIssue format passed.\n\nChecking LLP references and metadata\nLLP references and metadata: spawnSync python3 ETIMEDOUT\nGate exceeded its 60-second budget.\n\n2 check(s) failed in 60.01s.\n",
+      "components": "caps \u2014 budgets declared in rules/RULES.md\n\n  rules/RULES.md: 522 words\n  blocking checks: 1 (caps)\n  product-latency row: filled\n  working set: 15 of 15\n  foundation: 4 of 10\n  source files: 14385 scanned, 74 skipped as generated, 298 skipped as vendored\n  skills: 16, largest 954 words of 1100\n\nAll budgets within cap. 7 categories inspected.\ncaps=0\nok    missing rules file fails\nok    unparseable budget fails closed\nok    over the word cap fails\nok    too many blocking checks fails\nok    unfilled product-latency row fails\nok    oversize source file fails\nok    generated file is exempt\nok    a marker matching every file is caught\nok    an over-full working set fails\nok    an over-full foundation fails\nok    a large corpus with a small working set passes\nok    a baseline tolerates pre-existing oversize files\nok    a baseline still catches the file that exceeds it\nok    llp/reviews are not counted as design docs\nok    vendored source is not held to the line cap\nok    an oversize skill fails\nok    a skill within cap passes\nok    an oversize Codex skill fails\nok    an oversize Claude skill fails\nok    oversize Laser source fails\nok    a missing skill budget fails closed\nok    a clean repository passes\n\n22/22 passed\ntests=0\nIssue format passed.\nissue=0\nref-check: ok \u2014 328 LLP docs, 2233 refs in 54191 files, 0 errors, 0 unchecked\nreferences=0\n"
+    }
   },
   "bench": {
     "command": "python3 -B oracle/bench.py",
-    "source_sha256": "8088699c1b17644e1b92e9c03acff4b3918caf5cbd3bb76b8b5afed508ef116a",
+    "source_sha256": "1290745c4e596d12826bacbc54058319a8b582d270a2c65e0fa6844ff8e10fe7",
     "data": "oracle/pairs.json",
-    "sha256": "ae9f77f8750b5f0dd6bd0ad05e6c021104916a179cad9d8cca752cd6f1c44370"
+    "sha256": "972985575f8f0f7568389e8c79e6c62e2ce5c23f5b0b57aff3a1fee6e714c0b3"
   },
-  "run": "Staged results.main with warm disposable Cargo workspace. Unmodified Rust control and harvest preceded graph error-order fix. Reused unchanged targeted cases at their pin. Linked runs followed correction."
+  "run": "Staged results.main with warm disposable Cargo workspace. Unmodified Rust control and harvest preceded graph error-order fix. Reused unchanged targeted cases at their pin. Linked runs followed correction.",
+  "integration": [
+    {
+      "command": "cargo test --offline --locked -p exact-apple-tool --lib -- --test-threads=1 recipe_runner_tests:: metadata_tests:: device_inputs:: both_sdk_catalogues_declare_fifty_archives",
+      "exit": 0,
+      "passed": 22,
+      "failed": 0,
+      "ignored": 12,
+      "measured": 0,
+      "filtered": 434
+    },
+    {
+      "command": "cargo test --offline --locked -p exact-apple-tool --lib -- --test-threads=1 --ignored build::catalogue::inputs::metadata_tests::",
+      "exit": 0,
+      "passed": 12,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 456
+    },
+    {
+      "command": "cargo test --offline --locked -p exact-macos --lib -- --test-threads=1",
+      "exit": 0,
+      "passed": 13,
+      "failed": 0,
+      "ignored": 1,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "command": "cargo test --offline --locked -p exact-apple-tool --lib -- --test-threads=1",
+      "exit": 101,
+      "passed": 424,
+      "failed": 1,
+      "ignored": 43,
+      "measured": 0,
+      "filtered": 0,
+      "failure": "me ... ok\ntest simulator::pin_tests::missing_or_unsupported_device_type_is_an_environment_refusal_by_name ... ok\ntest simulator::pin_tests::selects_the_pinned_runtime_and_device_from_the_recorded_inventory ... ok\ntest simulator::tests::a_stopped_simctl_wait_is_killed_and_reaped_at_the_deadline ... ok\ntest tests::a_carrier_build_starts_under_a_raised_open_file_limit ... ok\ntest tests::a_tool_that_will_not_start_is_the_environment ... ok\ntest tests::build_request_checks_the_plan_before_prebuilding ... ok\ntest tests::failed_qualification_keeps_its_artifacts ... ok\ntest tests::plain_label_styles_agree_in_per_app_and_stamped_hosts ... ok\ntest tests::suspension_image_carrier::image_companion_keeps_a_suspended_reply_until_resume ... ok\ntest tests::suspension_image_carrier::image_companion_refuses_a_foreign_ticket_without_spending_the_owners_ticket ... ok\ntest tests::suspension_publication::image_publisher_settles_the_same_committed_revision_while_suspended ... ok\ntest tests::terminating_an_exited_process_is_done_and_a_refused_signal_is_not ... ok\ntest tests::tool_children_inherit_a_raised_open_file_limit ... ok\n\nfailures:\n\n---- ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result stdout ----\nhello interim byte debt: 1 - 3781968 = -3781967 bytes\nhello executable_bytes: measured 1 bytes against ceiling 3866624 bytes. Lower the ceiling to 16384 bytes in apple/ledger.toml.\nhello bundle_bytes: measured 1 bytes against ceiling 3862528 bytes. Lower the ceiling to 4096 bytes in apple/ledger.toml.\nreference executable_bytes: measured 1 bytes against ceiling 98304 bytes. Lower the ceiling to 16384 bytes in apple/ledger.toml.\nreference bundle_bytes: measured 1 bytes against ceiling 94208 bytes. Lower the ceiling to 4096 bytes in apple/ledger.toml.\n\nthread 'ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result' (1036249507) panicked at apple/tool/src/ratchets_tests.rs:119:51:\ncalled `Result::unwrap()` on an `Err` value: Findings([Diagnostic { id: \"apple.check-failed\", class: Finding, severity: Error, message: \"Swift has 23066 lines, ceiling 23000; reduce its source\", range: None, lost: Some(\"This check does not qualify.\"), expected: None, actual: None, related: [], host_fact: None, fixes: [Fix { title: \"Repair what the check names and rerun it\", applicability: None, action: Command { argv: [\"cargo\", \"test\", \"-p\", \"exact-apple-tool\", \"--test\", \"ratchets\", \"--\", \"--ignored\"] } }], doc: \"diag/REFERENCE.md#apple.check-failed\", consequences: [] }])\n\n\nfailures:\n    ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result\n\ntest result: FAILED. 424 passed; 1 failed; 43 ignored; 0 measured; 0 filtered out; finished in 293.35s\n\nerror: test failed, to rerun pass `-p exact-apple-tool --lib`\n"
+    }
+  ],
+  "adapter": {
+    "command": "python3 -B oracle/probe.py",
+    "build": "cargo test --offline --locked --lib -p exact-apple-tool --no-run --message-format=json-render-diagnostics",
+    "bypasses": {
+      "at_catalogue_archive": "vectors",
+      "at_catalogue_archive_key": "assertion",
+      "at_catalogue_build_environment": "vectors",
+      "at_catalogue_cargo": "assertion",
+      "at_catalogue_cfg": "vectors",
+      "at_catalogue_complete": "assertion",
+      "at_catalogue_completion": "assertion",
+      "at_catalogue_config": "assertion",
+      "at_catalogue_core_error": "assertion",
+      "at_catalogue_declared": "vectors",
+      "at_catalogue_environment": "vectors",
+      "at_catalogue_feed": "assertion",
+      "at_catalogue_finish": "assertion",
+      "at_catalogue_flags": "vectors",
+      "at_catalogue_job_value": "assertion",
+      "at_catalogue_key": "assertion",
+      "at_catalogue_limit": "assertion",
+      "at_catalogue_literal": "assertion",
+      "at_catalogue_loader": "assertion",
+      "at_catalogue_lookup": "assertion",
+      "at_catalogue_needs_directory": "assertion",
+      "at_catalogue_next": "assertion",
+      "at_catalogue_output": "assertion",
+      "at_catalogue_publish": "assertion",
+      "at_catalogue_recipe": "vectors",
+      "at_catalogue_recipe_bypass": "vectors",
+      "at_catalogue_rustflags": "vectors",
+      "at_catalogue_schedule": "assertion",
+      "at_catalogue_scope": "vectors",
+      "at_catalogue_share": "assertion",
+      "at_catalogue_snapshot": "assertion",
+      "at_catalogue_sources": "vectors",
+      "at_catalogue_target": "assertion",
+      "at_catalogue_walk": "assertion",
+      "at_catalogue_watch": "assertion",
+      "at_catalogue_watch_next": "assertion"
+    },
+    "refused": 36
+  }
 }
