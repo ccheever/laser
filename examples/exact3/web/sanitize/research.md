@@ -41,3 +41,30 @@ The stock trace covered 808 distinct requests in 26 tests. The publisher
 lint and the JavaScript style trace have no sanitizer calls. Replaying
 the requests directly keeps Rust in charge of all adjacent publications
 and of the test code. Full integration and mutation results follow.
+
+## Adapter and negative controls
+
+The adapter packs slices, translates status and returns owned Rust
+strings. It reads the four constants from the built K library once.
+The two URL enum types come from contract-types to preserve Rust type
+identity. The Rust publisher still owns its inputs and calls. The
+test-only observation hook appends a row for each call and carries no
+policy. The package forbids unsafe code, so bindings live in a separate
+rlib. The source lint in sanitize_tests.rs continues to scan Rust
+publishers and its own negative fixtures. It has no call to the runtime
+sanitizer.
+
+The first standalone rustc link overlapped a build of a second workspace
+using the same target directory. The exact-core rlib became unavailable
+during the link. Rebuilding the original library and linking serially
+fixed it. Cargo JSON supplies all native dependency paths. The package
+test copy and the control copy now use that target sequentially.
+
+Tests pack vectors into batches to keep the K test graph small. The
+expected status, expected length and every byte come from the Rust
+oracle. Rows with output also run one byte short. Extra K tests cover
+invalid UTF-8, invalid tags and every short size of representative
+writers. The Wasm runner checks the immutable row bytes after calls.
+The mutation driver restricts compilation to dependencies reached by
+the sanitizer and differential replay. Its ordinary release build
+still requests Lean. The main builds retain all vendored declarations.
