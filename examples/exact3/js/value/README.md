@@ -102,6 +102,6 @@ sharing, mutable Json and Object traits, the Rows owner and the visitor
 used by reply_reusing. These paths prevent a whole-crate integration claim.
 The shipping code and tests remain unchanged.
 
-The oracle has 1,211 lines outside adapter/ and the adapter has 749 lines,
+The oracle has 1,256 lines outside adapter/ and the adapter has 753 lines,
 including its transfer code and install scripts. Both counts exclude the
 check driver and generated files. Neither contributes ported lines.

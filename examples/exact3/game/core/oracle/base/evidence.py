@@ -2,6 +2,7 @@
 import csv
 import hashlib
 import json
+import os
 from pathlib import Path
 import platform
 import re
@@ -78,6 +79,11 @@ mutants = int(re.fullmatch(r'rejected (\d+) mutations', text('mutations.log'))[1
 assert mutants > 0
 core = rust('exact-game-core.log')
 assert core == rust('harvest.log')
+groups = {}
+for group in text('checks').splitlines():
+    path = g / group / 'evidence.json'
+    if path.is_file():
+        groups[group] = {'evidence': str(path.relative_to(g)), 'sha256': digest(path)}
 receipt = {
     'crate': 'exact-game-core',
     'group': 'base',
@@ -88,12 +94,13 @@ receipt = {
         'wasm32': lean('joined-wasm32.json'),
         'commands': ['./check.sh build', 'bash check.sh (from each listed group)'],
         'group_checks_passed': text('checks').splitlines(),
+        'group_receipts': groups,
         'native_imports': read('imports.json'),
     },
     'exact3_pin': text('exact3-pin'),
     'compiler_pin': text('compiler-pin'),
     'host': {'system': platform.system(), 'release': platform.release(),
-             'machine': platform.machine(), 'rust': command('rustc', '--version'),
+             'machine': platform.machine(), 'rust': subprocess.check_output(['rustc', '--version'], text=True, cwd=Path(os.environ['RUST_TREE']) / 'game').strip(),
              'clang': command('clang', '--version').splitlines()[0],
              'node': command('node', '--version'), 'bun': command('bun', '--version')},
     'entry': './check.sh',

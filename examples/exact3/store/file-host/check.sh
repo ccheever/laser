@@ -1,5 +1,6 @@
 #!/bin/bash
 set -euo pipefail
+export PYTHONDONTWRITEBYTECODE=1
 cd "$(dirname "$0")"
 source "${LANE_ROOT:-$(cd ../../../../.. && pwd)}/lane-env.sh"
 export TMPDIR="$LANE_ROOT/scratch"

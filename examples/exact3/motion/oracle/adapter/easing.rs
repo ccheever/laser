@@ -42,7 +42,7 @@ impl std::fmt::Display for EasingError {
 }
 
 impl Easing {
-    fn packed(&self) -> (k::MotionCurve, Vec<f64>) {
+    pub(crate) fn packed(&self) -> (k::MotionCurve, Vec<f64>) {
         let mut c = k::MotionCurve::default();
         let mut data = Vec::new();
         c.kind = match *self {
@@ -70,23 +70,12 @@ impl Easing {
 
     /// Validate all parameters.
     pub fn validate(&self) -> Result<(), EasingError> {
-        use EasingError::*;
         let (c, s) = self.packed();
         let code = k::motion_easing_validate(&c, &s).unwrap();
-        let errors = [
-            NonFinite,
-            ControlPointOutOfRange,
-            ZeroSteps,
-            JumpNoneNeedsTwoSteps,
-            TooFewStops,
-            StopsNotSorted,
-            StopOutOfRange,
-            TooManyStops,
-        ];
         if code == 0 {
             Ok(())
         } else {
-            Err(errors[code as usize - 1])
+            Err(decode_error(code))
         }
     }
 
@@ -122,4 +111,19 @@ impl Easing {
         let (c, s) = self.packed();
         Self::unpack(k::motion_easing_progress_from(&c, &s, input, before).unwrap())
     }
+}
+
+pub(crate) fn decode_error(code: u32) -> EasingError {
+    use EasingError::*;
+    let errors = [
+        NonFinite,
+        ControlPointOutOfRange,
+        ZeroSteps,
+        JumpNoneNeedsTwoSteps,
+        TooFewStops,
+        StopsNotSorted,
+        StopOutOfRange,
+        TooManyStops,
+    ];
+    errors[code as usize - 1]
 }

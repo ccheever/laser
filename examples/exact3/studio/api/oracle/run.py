@@ -42,6 +42,7 @@ def install(src, dest):
         shutil.copyfile(src,dest)
 
 def clean():
+    (harness/f"examples/bench_{name}.rs").unlink(missing_ok=True)
     install(original/"Cargo.lock",workspace/"Cargo.lock")
     (harness/"examples/studio_client.rs").unlink(missing_ok=True)
     for target in (reference/"src").rglob("*.rs"):

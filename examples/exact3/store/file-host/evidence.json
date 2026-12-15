@@ -4,28 +4,122 @@
   "host": "macOS-27.0.1-arm64-arm-64bit",
   "rung1": {
     "commands": [
-      "$LASER verify $LANE_ROOT/scratch/fh/host.lsrk --lean --json",
-      "$LASER build $LANE_ROOT/scratch/fh/host.lsrk --release --lean --emit-abi $LANE_ROOT/scratch/fh --static-lib $LANE_ROOT/scratch/fh/libfh.a"
+      "cd $LANE_ROOT/scratch/fh && $LASER verify $LANE_ROOT/scratch/fh/host.lsrk --lean --json",
+      "cd $LANE_ROOT/scratch/fh && $LASER build $LANE_ROOT/scratch/fh/host.lsrk --release --lean --emit-abi $LANE_ROOT/scratch/fh --static-lib $LANE_ROOT/scratch/fh/libfh.a"
     ],
-    "functions": 2,
-    "approved": 0,
-    "residual": 0
+    "functions": 12,
+    "approved": 60,
+    "residual": 53
   },
   "rung2": {
     "commands": [
-      "cargo run --offline --locked --release -p exact-store-file-host --features observe --example fh-vectors",
-      "$LASER test $LANE_ROOT/scratch/fh/replay.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/fh/unit.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/fh/bytes.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/fh/entries.lsrk --json"
+      "cd $LANE_ROOT/scratch/fh/tap && cargo test --offline --locked --release -p exact-store-file-host --lib service_tests:: -- --include-ignored --test-threads=1",
+      "cd $LANE_ROOT/scratch/fh/stock && cargo run --offline --locked --release -p exact-store-file-host --features observe --example fh-vectors",
+      "cd $LANE_ROOT/scratch/fh && $LASER test $LANE_ROOT/scratch/fh/replay.lsrk --json",
+      "cd $LANE_ROOT/scratch/fh && $LASER test $LANE_ROOT/scratch/fh/unit.lsrk --json",
+      "cd $LANE_ROOT/scratch/fh && $LASER test $LANE_ROOT/scratch/fh/bytes.lsrk --json",
+      "cd $LANE_ROOT/scratch/fh && $LASER test $LANE_ROOT/scratch/fh/entries.lsrk --json",
+      "cd $LANE_ROOT/scratch/fh && $LASER test $LANE_ROOT/scratch/fh/options.lsrk --json",
+      "cd $LANE_ROOT/scratch/fh && $LASER test $LANE_ROOT/scratch/fh/header.lsrk --json",
+      "cd $LANE_ROOT/scratch/fh && $LASER test $LANE_ROOT/scratch/fh/minimum.lsrk --json",
+      "cd $LANE_ROOT/scratch/fh && $LASER test $LANE_ROOT/scratch/fh/oversize.lsrk --json",
+      "cd $LANE_ROOT/scratch/fh && $LASER test $LANE_ROOT/scratch/fh/empty.lsrk --json",
+      "cd $LANE_ROOT/scratch/fh && $LASER test $LANE_ROOT/scratch/fh/reserve.lsrk --json",
+      "cd $LANE_ROOT/scratch/fh && $LASER test $LANE_ROOT/scratch/fh/capacity.lsrk --json",
+      "cd $LANE_ROOT/scratch/fh && $LASER test $LANE_ROOT/scratch/fh/pressure.lsrk --json",
+      "cd $LANE_ROOT/scratch/fh && $LASER test $LANE_ROOT/scratch/fh/continuation.lsrk --json",
+      "cd $LANE_ROOT/scratch/fh && $LASER test $LANE_ROOT/scratch/fh/strict.lsrk --json",
+      "cd $LANE_ROOT/scratch/fh && $LASER test $LANE_ROOT/scratch/fh/isolate.lsrk --json",
+      "cd $LANE_ROOT/scratch/fh && $LASER test $LANE_ROOT/scratch/fh/saturation.lsrk --json",
+      "cd $LANE_ROOT/scratch/fh && $LASER test $LANE_ROOT/scratch/fh/entry_room.lsrk --json",
+      "cd $LANE_ROOT/scratch/fh && $LASER test $LANE_ROOT/scratch/fh/extent_room.lsrk --json",
+      "cd $LANE_ROOT/scratch/fh && $LASER test $LANE_ROOT/scratch/fh/measure.lsrk --json",
+      "cd $LANE_ROOT/scratch/fh && $LASER test $LANE_ROOT/scratch/fh/window.lsrk --json",
+      "cd $LANE_ROOT/scratch/fh && $LASER test $LANE_ROOT/scratch/fh/extent.lsrk --json",
+      "cd $LANE_ROOT/scratch/fh && $LASER test $LANE_ROOT/scratch/fh/refuse.lsrk --json",
+      "cd $LANE_ROOT/scratch/fh && $LASER test $LANE_ROOT/scratch/fh/needless.lsrk --json",
+      "cd $LANE_ROOT/scratch/fh && $LASER test $LANE_ROOT/scratch/fh/jump.lsrk --json",
+      "cd $LANE_ROOT/scratch/fh && $LASER test $LANE_ROOT/scratch/fh/unlimited.lsrk --json",
+      "cd $LANE_ROOT/scratch/fh && $LASER test $LANE_ROOT/scratch/fh/paid.lsrk --json",
+      "cd $LANE_ROOT/scratch/fh && $LASER test $LANE_ROOT/scratch/fh/continuation_read.lsrk --json",
+      "cd $LANE_ROOT/scratch/fh && $LASER test $LANE_ROOT/scratch/fh/room.lsrk --json",
+      "cd $LANE_ROOT/scratch/fh && $LASER test $LANE_ROOT/scratch/fh/serving.lsrk --json",
+      "cd $LANE_ROOT/scratch/fh && $LASER test $LANE_ROOT/scratch/fh/waiting.lsrk --json",
+      "cd $LANE_ROOT/scratch/fh && $LASER test $LANE_ROOT/scratch/fh/clear.lsrk --json",
+      "cd $LANE_ROOT/scratch/fh && $LASER test $LANE_ROOT/scratch/fh/carry.lsrk --json",
+      "cd $LANE_ROOT/scratch/fh && $LASER test $LANE_ROOT/scratch/fh/near.lsrk --json",
+      "cd $LANE_ROOT/scratch/fh && $LASER test $LANE_ROOT/scratch/fh/cap.lsrk --json",
+      "cd $LANE_ROOT/scratch/fh && $LASER test $LANE_ROOT/scratch/fh/runway.lsrk --json",
+      "cd $LANE_ROOT/scratch/fh && $LASER test $LANE_ROOT/scratch/fh/flush.lsrk --json",
+      "cd $LANE_ROOT/scratch/fh && $LASER test $LANE_ROOT/scratch/fh/priced.lsrk --json",
+      "cd $LANE_ROOT/scratch/fh && $LASER test $LANE_ROOT/scratch/fh/fallback.lsrk --json",
+      "cd $LANE_ROOT/scratch/fh && $LASER test $LANE_ROOT/scratch/fh/wide.lsrk --json",
+      "cd $LANE_ROOT/scratch/fh && $LASER test $LANE_ROOT/scratch/fh/eight.lsrk --json",
+      "cd $LANE_ROOT/scratch/fh && $LASER test $LANE_ROOT/scratch/fh/previous.lsrk --json",
+      "cd $LANE_ROOT/scratch/fh && $LASER test $LANE_ROOT/scratch/fh/one.lsrk --json",
+      "cd $LANE_ROOT/scratch/fh && $LASER test $LANE_ROOT/scratch/fh/uncapped.lsrk --json",
+      "cd $LANE_ROOT/scratch/fh && $LASER test $LANE_ROOT/scratch/fh/zero.lsrk --json",
+      "cd $LANE_ROOT/scratch/fh && $LASER test $LANE_ROOT/scratch/fh/flush_only.lsrk --json"
     ],
-    "vectors": 7,
-    "rejected": {
-      "unit": 1,
-      "bytes": 1,
-      "entries": 1
+    "observed": {
+      "service_tests::a_commit_call_pays_only_for_itself_at_24_000_mixed_rows": 24027,
+      "service_tests::a_commit_call_pays_only_for_itself_at_3_000_mixed_rows": 9006,
+      "service_tests::a_commit_replies_before_its_worker_charge": 26,
+      "service_tests::a_strict_commit_on_an_empty_segment_writes_one_frame_pair": 4,
+      "service_tests::eight_requests_jump_owed_work_and_no_more": 84
     },
-    "tests": 7,
+    "distinct": 9999,
+    "vectors": 34226,
+    "boundary_and_seeded": 1079,
+    "trace_sha256": "c415a5e6c0276c821dd0dcd01da135ff438b884bab307a4a8434e9dc83f6c7c0",
+    "fixture_sha256": "07825077af9319704af8bc9def9b75948532d3b89a055e259109e4407c2186a8",
+    "rejected": {
+      "unit": 2,
+      "bytes": 1,
+      "entries": 1,
+      "options": 1,
+      "header": 8,
+      "minimum": 1,
+      "oversize": 2,
+      "empty": 1,
+      "reserve": 6,
+      "capacity": 1,
+      "pressure": 1,
+      "continuation": 1,
+      "strict": 1,
+      "isolate": 1,
+      "saturation": 2,
+      "entry_room": 1,
+      "extent_room": 1,
+      "measure": 10,
+      "window": 1,
+      "extent": 1,
+      "refuse": 1,
+      "needless": 1,
+      "jump": 3,
+      "unlimited": 1,
+      "paid": 2,
+      "continuation_read": 2,
+      "room": 7,
+      "serving": 2,
+      "waiting": 7,
+      "clear": 6,
+      "carry": 6,
+      "near": 6,
+      "cap": 4,
+      "runway": 5,
+      "flush": 5,
+      "priced": 6,
+      "fallback": 5,
+      "wide": 5,
+      "eight": 5,
+      "previous": 5,
+      "one": 5,
+      "uncapped": 6,
+      "zero": 5,
+      "flush_only": 4
+    },
+    "tests": 280,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -33,14 +127,37 @@
     ]
   },
   "rung3": {
-    "commands": [],
-    "passed": 0
+    "commands": [
+      "cd $LANE_ROOT/scratch/fh && rustc --edition=2021 -O --crate-name fh_k --crate-type=rlib host.rs -Lnative=. -lstatic=fh -o $LANE_ROOT/scratch/fh/libfh_k.rlib",
+      "cd $LANE_ROOT/scratch/fh && rustc --edition=2021 -O --extern fh_k=$LANE_ROOT/scratch/fh/libfh_k.rlib -Ldependency=$LANE_ROOT/scratch/fh $LANE_ROOT/laser/examples/exact3/store/file-host/oracle/adapter/constants.rs -o $LANE_ROOT/scratch/fh/constants",
+      "cd $LANE_ROOT/scratch/fh && $LANE_ROOT/scratch/fh/constants",
+      "cd $LANE_ROOT/scratch/fh/integration && cargo test --offline --locked --release --no-fail-fast -p exact-store-file-host",
+      "cd $LANE_ROOT/scratch/fh/integration && cargo test --offline --locked --release --no-fail-fast -p exact-store-sqlite",
+      "cd $LANE_ROOT/scratch/fh/integration && cargo test --offline --locked --release --no-fail-fast -p exact-store-file-host --lib service_tests:: -- --ignored"
+    ],
+    "passed": 1064,
+    "scope": "A only, bypass src/debt.rs and src/pool.rs in scratch",
+    "whole_crate": false,
+    "exact-store-file-host": {
+      "passed": 1007,
+      "ignored": 117
+    },
+    "exact-store-sqlite": {
+      "passed": 56,
+      "ignored": 7
+    },
+    "hourly_service": {
+      "passed": 1,
+      "ignored": 0
+    }
   },
   "sources": [
     "types.lsrk",
     "vendor/web/types.lsrk",
+    "vendor/api/api.lsrk",
     "A/pool.lsrk",
-    "A/request.lsrk"
+    "A/request.lsrk",
+    "A/service.lsrk"
   ],
-  "sha256": "7f098538b10a2d878c42d3e8456e5340735315ed5cf909c24a19a923fef6c8c0"
+  "sha256": "e00a77678f2a6052f4a8b3f1d8e4828a5a71d48c6356ff54984d353b6128786b"
 }
