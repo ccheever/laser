@@ -29,7 +29,8 @@ fn gc_read_fits(op: u32, x, y, z: u64) -> bool:
 		if x==0: return z<=last
 		if x==4 or x==6: return y<=last
 		return true
-	if op<=2 or op==17 or op==15: return x<=last and y<=last and z<=last
+	if op==17: return y<=last and z<=last
+	if op<=2 or op==15: return x<=last and y<=last and z<=last
 	if op==3 or op==4 or op==7 or (op>=11 and op<=14): return x<=last
 	return true
 

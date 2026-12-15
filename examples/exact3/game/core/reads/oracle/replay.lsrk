@@ -91,7 +91,7 @@ pub fn gc_read_replay(data: Slice[u8]) -> u32:
 			let entity=GcEntity(index: as_u32(x), generation: as_u32(y))
 			if gc_read_world_value(store: mem.as_slice(), op:, entity:)!=as_u32(value): return event
 		if op==17 and mode==3:
-			if gc_read_has_slot(bank:, spill: spill.as_slice(), slot: as_u32(x))!=(value==1): return event
+			if gc_read_has_slot(bank:, spill: spill.as_slice(), slot: x)!=(value==1): return event
 		if op==20 and gc_read_hz(as_u32(x))!=as_u32(value): return event
 		if op==21 and f32_to_bits(gc_read_dt(as_u32(x)))!=as_u32(value): return event
 		if op==22 and gc_read_instance_equal(left: x, right: y)!=(value==1): return event
