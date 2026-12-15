@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-engine/core-engine/src/data.rs,1495,src,untouched,0,,Interface only
+engine/core-engine/src/data.rs,1495,src,partial,1,clock.lsrk replies.lsrk kept.lsrk facts.lsrk,K admission and clock and host facts policy plus conditional map. Rust still drives session callbacks and journal.
 engine/core-engine/src/data/subscriptions.rs,54,src,partial,1,subscriptions.lsrk,Lease and sequence table with controlled session responses
 engine/core-engine/src/ibex_carrier.rs,91,src,partial,1,ibex_carrier.lsrk,Call batch and fence controller. JS owns guest operations.
 engine/core-engine/src/kept_answers_tests.rs,610,test,untouched,0,,Interface only

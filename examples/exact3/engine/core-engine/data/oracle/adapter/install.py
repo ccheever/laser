@@ -45,3 +45,136 @@ def install(package):
         assert_eq!((op,req),(10,[1,2,3]));
         IbexAppCarrier::from_plan((*self.plan).clone(), ibc_bytes, config)''')
     ibex.write_text(code+(here/'ibex.rs').read_text())
+    data=src/'data.rs'
+    code=data.read_text()
+    a=code.index('    /// Deliver each committed clipboard')
+    b=code.index('    fn session_deadline',a)
+    end=code.index('    /// Window activation')
+    code=code[:a]+(here/'messages.rs').read_text()+code[b:end]+(here/'facts.rs').read_text()+(here/'pool.rs').read_text()
+    code=code.replace('        Verdict::Dropped\n    }','        Verdict::ALL[ce_bindings::ce_set_surface_record(false,false,0,0,0).unwrap() as usize]\n    }',1)
+    data.write_text(code)
+    state=src/'state.rs'
+    edit(state,'surface_messages: Vec<SurfaceMessage>', 'surface_messages: crate::data::Messages')
+    state.write_text(state.read_text().replace('surface_messages: Vec::new()', 'surface_messages: Default::default()'))
+    edit(state,'conditional: alloc::collections::BTreeMap<Ticket, (usize, [u8; 32])>', 'conditional: crate::data::Conditional')
+    lib=src/'lib.rs'
+    lib.write_text(lib.read_text().replace('conditional: alloc::collections::BTreeMap::new()', 'conditional: Default::default()'))
+    code=data.read_text()
+    def splice(a,b,new):
+        nonlocal code
+        i=code.index(a)
+        j=code.index(b,i)
+        code=code[:i]+new+code[j:]
+    splice('    fn check_reply_admitted_data(', '    pub(super) fn deliver_reply(', (here/'admission.rs').read_text())
+    splice('k.eq_ignore_ascii_case("if-none-match")','\n                            });','ce_bindings::ce_data_conditional(k.as_bytes()).unwrap()')
+    splice('                                            let mut attached = false;', '                                                store\n', '''                                            let mask=ce_bindings::ce_released_http(issued.work.forced,session.is_resource_current(res_idx),true,has_cond,entry.etag.is_some(),entry.last_modified.is_some()).unwrap();
+                                            if mask&1!=0 {issued.work.request.headers.push(("If-None-Match".into(),entry.etag.clone().unwrap()));}
+                                            if mask&2!=0 {issued.work.request.headers.push(("If-Modified-Since".into(),entry.last_modified.clone().unwrap()));}
+                                            if mask!=0 {
+''')
+    code=code.replace('if current_key != expected_key {','if !ce_bindings::ce_data_revalidate(resource? as u64,cond_res as u64,&current_key,&expected_key).unwrap() {')
+    code=code.replace('if forbids_keep {','''let policy=ce_bindings::ce_data_keep_commit(http,value.is_some(),receipt.answer_committed,true,forbids_keep,resolved_from_304.is_some(),resolved_from_304.is_some_and(|(i,_)|i==res_idx)).unwrap();
+                if policy==1 {''').replace('if cond_res == res_idx {','if policy==2 {')
+    splice('            let extra = if self.calls.keep_finished', '            self.calls.settled.set', '''            self.calls.ticket_visits.set(ce_bindings::ce_data_call_visits(self.calls.ticket_visits.get() as u64,self.calls.settled.get() as u64,self.calls.keep_finished.get()).unwrap().try_into().unwrap());
+''')
+    splice('                return empty(match error {','            }\n            Err(error) => {','''                let suspended=matches!(error,ActionError::Core(CoreVerdict::Door(DoorVerdict::Suspended)));
+                let door=matches!(error,ActionError::Core(CoreVerdict::Door(_)));
+                return empty(Verdict::ALL[ce_bindings::ce_data_receipt(true,suspended,door,invalid).unwrap() as usize]);
+''')
+    splice('                return empty(if invalid {','            }\n        };','''                return empty(Verdict::ALL[ce_bindings::ce_data_receipt(false,false,false,invalid).unwrap() as usize]);
+''')
+    code=code.replace('        (verdict, writes)\n    }\n\n    pub fn set_window_focus', '        (Verdict::ALL[ce_bindings::ce_data_land(invalid,verdict as u32).unwrap() as usize], writes)\n    }\n\n    pub fn set_window_focus')
+    data.write_text(code+(here/'kept.rs').read_text())
+    code=data.read_text()
+    code=code.replace('if const { SELECT & (exact_core_plan::TIMERS | exact_core_plan::CARRIED) != 0 } {','if ce_bindings::ce_issued_deadline(false, SELECT).unwrap() {')
+    splice('        if by_ms.is_none() && self.timing.clock.is_some()', '        #[cfg(not(exact_core_no_std))]\n        let live_end', '''        let mut end=ce_bindings::ce_clock_due(first.at_ms,first.now_ms,by_ms.unwrap_or_default(),by_ms.is_some(),self.timing.clock.is_some()).unwrap();
+        if end<0. {return None;}
+''')
+    code=code.replace('end = end.max(live);','end = ce_bindings::ce_data_seek(first.at_ms,end,live).unwrap();')
+    code=code.replace('if first.at_ms > end {','if ce_bindings::ce_data_seek(first.at_ms,end,end).unwrap()<0. {')
+    splice('        #[cfg(not(exact_core_no_std))]\n        if self.timing.arm.uncaptured_live','        let Some(sample) = self.timing.clock','''        let arm=&self.timing.arm;
+        let due=self.session.as_ref().and_then(Session::due).unwrap().1;
+        if !ce_bindings::ce_data_accept_live(arm.uncaptured_live,arm.selected,ce_due_tag(due),first.at_ms,arrival_ms).unwrap(){return;}
+''')
+    splice('        let now = if (first.now_ms', '\n    }\n\n    fn drive_due(', '''        self.drive_due(ce_bindings::ce_live_due(arrival_ms,sample,first.now_ms).unwrap());''')
+    code=code.replace('let cutoff = live_start.map_or(end, |sample| end.min(sample));','let cutoff=ce_bindings::ce_clock_due_armed(end,live_start.unwrap_or_default(),live_start.is_some()).unwrap();')
+    code=code.replace('let limit_total = live || armed.is_none();','let limit_total=ce_bindings::ce_data_limit_total(live,armed.is_some()).unwrap();')
+    code=code.replace('let target_now = live_start.unwrap_or(at);','let target_now=ce_bindings::ce_data_firing(at,live_start.unwrap_or_default(),live_start.is_some()).unwrap();')
+    for target in ['target_now','at','done','start_now','end_now','now']:
+        code=code.replace(f'({target} - session.now()).max(0.)',f'ce_bindings::ce_data_advance({target},session.now()).unwrap()')
+    code=code.replace('let mut result = Verdict::Accepted;\n        let mut timer_refused = false;', 'let mut batch=[0;4];')
+    code=code.replace('timer_refused = true;', '')
+    splice('                        if result == Verdict::Accepted {','                        (verdict, Vec::new())','')
+    code=code.replace('                let (cause, arrival) = match armed {','''                assert_eq!(ce_bindings::ce_data_due_result(&mut batch,ce_due_tag(due),verdict as u32,any_routed,any_reset).unwrap(),0);
+                let (cause, arrival) = match armed {''')
+    splice('        self.apply_window_commit(any_routed, any_reset, due_opened);','\n    }\n\n    #[cfg(not(exact_core_no_std))]', '''        self.apply_window_commit(batch[2]!=0,batch[3]!=0,due_opened);
+        let result=ce_bindings::ce_data_due_finish(&batch,completed).unwrap();
+        (Verdict::ALL[(result&255) as usize],result&256!=0)''')
+    splice('        if scheduled.map(|(at, _)| at) != step.scheduled_ms {', '        let advance_by =', '''        let check=ce_bindings::ce_data_replay_clock(live,firing.live.as_ref().map_or(0,|l|l.samples.len() as u32),scheduled.is_some(),step.scheduled_ms.is_some(),scheduled.map_or(0.,|s|s.0),cutoff,step.scheduled_ms.unwrap_or_default()).unwrap();
+        if check!=0{return Verdict::ALL[check as usize];}
+''')
+    splice('        let live_reply = cap.info.session', '        #[cfg(not(exact_core_no_std))]\n        let live_now', '''        let live_reply=ce_bindings::ce_data_sample_reply(self.view.scene.session(),cap.info.session,self.session.as_ref().map_or(TicketState::Unknown,|s|s.work_state(cap.record)) as u32).unwrap();
+''')
+    splice('                    at <= cutoff','\n                })','''                    ce_bindings::ce_data_due_around_reply(at,cutoff,ce_due_tag(due)).unwrap()''')
+    code=code.replace('let target = arrival.map(|a| a.observed_ms().unwrap_or(a.ms()));','''let target=arrival.map(|a|f64::from_bits(!ce_bindings::ce_replay_delivered(a.ms().to_bits(),a.observed_ms().unwrap_or_default().to_bits(),true,a.observed_ms().is_some()).unwrap()));''')
+    data.write_text(code+'''
+fn ce_due_tag(d:exact_core_plan::Due)->u32{
+    use exact_core_plan::Due::*;
+    match d {Then(_)=>0,Queue(_)=>1,Timer(_)=>2,Poll(_)=>3,LiveTime=>4}
+}
+''')
+    code=data.read_text()
+    code=code.replace('        let answer = match (http, reply) {','''        let (tag,status,failure,ok)=match &reply{
+            Reply::Response{status,..}=>(0,*status as u32,0,false),
+            Reply::Failed{kind,..}=>(1,0,*kind as u32,false),
+            Reply::Called(r)=>(2,0,0,r.is_ok()),
+            Reply::Durable(_)=>(3,0,0,false),
+            #[cfg(exact_canvas_draw)]
+            Reply::Drawn(_)=>(4,0,0,false),
+        };
+        let op=ce_bindings::ce_deliver_reply(true,http,tag,status,failure,ok).unwrap();
+        let answer = match (op, reply) {''')
+    for old,new in [('(true, Reply::Response { status: 304, .. })','(51, _)'),
+                     ('(true, Reply::Response { status, body, .. }) if (200..300).contains(&status)','(50, Reply::Response { body, .. })'),
+                     ('(true, Reply::Response { status, .. })','(52, Reply::Response { status, .. })'),
+                     ('(true, Reply::Failed { kind, message })','(53..=56, Reply::Failed { message,.. })'),
+                     ('(false, Reply::Called(Err(error)))','(57, Reply::Called(Err(error)))'),
+                     ('(false, Reply::Called(Ok(bytes)))','(58, Reply::Called(Ok(bytes)))'),
+                     ('Some(Ok(value)) if value.conforms(&self.plan, ty)','Some(Ok(value)) if ce_bindings::ce_data_call_answer(true,true,value.conforms(&self.plan,ty)).unwrap()==0')]:
+        assert old in code,old
+        code=code.replace(old,new)
+    splice('                let code = match kind {','                Err(WorkFailure::new(code,','''                let code=["offline","timeout","refused","error"][(op-53) as usize];
+''')
+    splice('            let landed = match target {','            if let Some((index, value))', '''            let family=match target{WorkTarget::Member{family,..}=>Some(family),_=>None};
+            let paged=matches!(target,WorkTarget::Resource(i) if SELECT & exact_core_plan::PAGINATED!=0 && self.plan.pagination(exact_plan::ResourcesId(i as u32)).is_some());
+            let landed=match ce_bindings::ce_data_call_write(http,receipt.answer_committed,family.is_some(),paged,resource.is_some()).unwrap(){
+                2=>family.and_then(|i|session.member_call_write(i).map(|v|(i,v))),
+                1=>resource.map(|i|(i,answer)),
+                _=>None,
+            };
+''')
+    code=code.replace('ROUTES && self.plan.router.is_some_and(|s| slots.contains(&s))','ce_bindings::ce_data_routed(ROUTES,self.plan.router.is_some(),self.plan.router.is_some_and(|s|slots.contains(&s))).unwrap()')
+    code=code.replace('ROUTES && (self.plan.router).is_some_and(|slot| receipt.writes.contains(&slot))','ce_bindings::ce_data_routed(ROUTES,self.plan.router.is_some(),self.plan.router.is_some_and(|s|receipt.writes.contains(&s))).unwrap()')
+    code=code.replace('        Calls::take_calls(self)','        if ce_bindings::ce_released_calls(true).unwrap(){Calls::take_calls(self)}else{Vec::new()}')
+    code=code.replace('        self.session\n            .as_mut()\n            .map_or_else(exact_core_plan::WorkEvents::default, |s| s.work_events())','        if ce_bindings::ce_work_events(true,self.session.is_some()).unwrap(){self.session.as_mut().unwrap().work_events()}else{Default::default()}')
+    data.write_text(code)
+
+def witness(package):
+    # ABI output stays byte-for-byte unchanged in a separate module.
+    import re
+    abi=package/'ce-bindings'
+    generated=abi/'lib.rs'
+    code=generated.read_text()
+    (abi/'archive.rs').write_text(code)
+    body='mod archive;\nuse archive::LaserError;\n'+(here/'witness.rs').read_text()
+    for signature,name,args in re.findall(r'^(pub fn (ce_\w+)\(([^)]*)\) -> Result<[^>]+>) \{',code,re.M):
+        actual=','.join(x.split(':')[0].strip() for x in args.split(','))
+        body+=f'''
+{signature} {{
+    if std::env::var("CE_DATA_SKIP").as_deref()==Ok("{name}") {{ return Ok(Default::default()); }}
+    let v=archive::{name}({actual})?;
+    witnessed("{name}");
+    Ok(v)
+}}
+'''
+    generated.write_text(body)

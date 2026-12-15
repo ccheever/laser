@@ -19,3 +19,19 @@ The 65-batch case stops after 64. One mutation at the exact end of
 the subscription table survived the first test because the replay stored
 its independent counter in a seventh word. A two-word exact-fit test
 now exercises that edge directly.
+
+## Data decisions
+
+The adapter uses the existing API construction check and the original
+session for liveness, landing, codecs, schema and plan lookups. The
+conditional index has moved from a tree to a packed array. Lookup and
+removal are linear. Removal copies the final row over the removed row,
+then scrubs the old tail. The row carries every key bit. The window
+lends opaque message handles. The K transfer shifts a single head or
+clears a batch, and Rust moves each pair of strings.
+
+The local join selects the required declarations from state, including
+the existing integral helper and UTF-8 check. Only the haptic vocabulary
+is needed from plan/semantics/sources.lsrk. The vendor file is unchanged
+and the join exposes just that declaration to avoid duplicate plan
+definitions. No K code reads the Rust tree at build time.

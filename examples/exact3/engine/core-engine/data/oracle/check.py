@@ -1,4 +1,4 @@
-import traces
+import traces, live
 import os, json, subprocess, sys, shutil, platform, hashlib, re
 from pathlib import Path as P
 
@@ -28,10 +28,14 @@ def samples():
     report['samples']=len(out)-2
     return '\n'.join(out+['\treturn true',''])
 
-def program():
+def program(subject=None):
     state=P(env.get('CE_ENGINE','..'))/'state/support/prerequisites.lsrk'
-    external='\n'.join(l for l in state.read_text().splitlines() if l.startswith('const EA_'))
-    return external+'\n'+'\n'.join(P(p).read_text() for p in P('join.list').read_text().splitlines())
+    headers=state.read_text()
+    external=headers[:headers.index('pub fn base_ceilf')]+headers[headers.index('const CE_BAD:'):headers.index('// A pair sorts')]
+    clock=(state.parents[1]/'clock_arm.lsrk').read_text()
+    external+=clock[:clock.index('const CE_STATE_PLAIN')]
+    assert P('support/haptic.lsrk').read_text() in P('vendor/plan/sources.lsrk').read_text()
+    return external+'\n'+'\n'.join(P(p).read_text() for p in P('join.list').read_text().splitlines() if not subject or p in ('support/haptic.lsrk',subject+'.lsrk'))
 
 def probe(body, fail=False):
     (tmp/'probe.lsrk').write_text(body)
@@ -51,13 +55,17 @@ def build(body):
     assert env['K_PIN'][:12] in (tmp/'abi/data.rs').read_text()
 
 def main():
-    body=program()
-    tests=P('oracle/sample_tests.lsrk').read_text()+'\n'+samples()+traces.carrier(report)
-    if 'mutant' in sys.argv:
-        if env.get('CE_SUBJECT')=='subscriptions': tests=P('oracle/sample_tests.lsrk').read_text()+'\n'+samples()
-        if env.get('CE_SUBJECT')=='ibex_carrier': tests=traces.carrier(report)
-        probe(body+tests)
+    subject=env.get('CE_SUBJECT') if 'mutant' in sys.argv else None
+    body=program(subject)
+    by_file={'subscriptions':P('oracle/sample_tests.lsrk').read_text()+'\n'+samples(),'ibex_carrier':traces.carrier(report)}
+    for f in ('facts','kept','clock','replies'):
+        path=P('oracle/'+f+'_tests.lsrk')
+        if path.exists(): by_file[f]=path.read_text()
+    if subject:
+        if subject=='facts': by_file[subject]+=live.tests(report).split('\tif not ce_data_replay_sample')[0]+'\treturn true\n'
+        probe(body+by_file[subject])
         return
+    tests='\n'.join(by_file.values())+'\n'+live.tests(report)
     report['rustc']=run('rustc','--version').strip()
     build(body)
     for f in [src/'data/subscriptions.rs',P('oracle/samples.rs'),P('oracle/bench.rs')]:

@@ -49,3 +49,24 @@ pub fn test_ce_data_carrier_retries() -> bool:
 	if ce_drive_ibex_calls_with_fence(edit d: d.as_mut_slice(), edit verdicts: results.as_mut_slice(), serial: 3, epoch: 91, op: 7, value: 22)!=9: return false
 	if ce_drive_ibex_calls_with_fence(edit d: d.as_mut_slice(), edit verdicts: results.as_mut_slice(), serial: 3, epoch: 91, op: 7, value: 21)!=1: return false
 	return results[1]==21 and d[6]==2 and d[2]==2
+
+pub fn test_ce_data_carrier_invalid() -> bool:
+	var d: FixedArray[u64,8]=fixed_new()
+	var small: FixedArray[u64,2]=fixed_new()
+	var v: FixedArray[u32,1]=fixed_new()
+	if ce_drive_ibex_calls(edit d: small.as_mut_slice(), epoch: 0)!=9: return false
+	if ce_open_ibex_carrier(edit request: small.as_mut_slice(), plan: 1, bytes: 2, config: 3)!=9: return false
+	if ce_drive_ibex_calls_with_fence(edit d: d.as_mut_slice(), edit verdicts: v.as_mut_slice(), serial: 0, epoch: 0, op: 0, value: 0)!=9: return false
+	d[0]=1
+	if ce_drive_ibex_calls_with_fence(edit d: d.as_mut_slice(), edit verdicts: v.as_mut_slice(), serial: 0, epoch: 0, op: 1, value: 0)!=9: return false
+	d[2]=65
+	if ce_drive_ibex_calls_with_fence(edit d: d.as_mut_slice(), edit verdicts: v.as_mut_slice(), serial: 0, epoch: 0, op: 1, value: 0)!=9: return false
+	d[2]=1
+	d[0]=0
+	if ce_drive_ibex_calls_with_fence(edit d: d.as_mut_slice(), edit verdicts: v.as_mut_slice(), serial: 0, epoch: 0, op: 0, value: 0)!=9: return false
+	d[0]=3
+	if ce_drive_ibex_calls_with_fence(edit d: d.as_mut_slice(), edit verdicts: v.as_mut_slice(), serial: 0, epoch: 0, op: 3, value: 0)!=9: return false
+	d[0]=7
+	d[3]=1
+	d[6]=1
+	return ce_drive_ibex_calls_with_fence(edit d: d.as_mut_slice(), edit verdicts: v.as_mut_slice(), serial: 0, epoch: 0, op: 7, value: 0)==9

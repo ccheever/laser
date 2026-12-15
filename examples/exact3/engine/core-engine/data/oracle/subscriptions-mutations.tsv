@@ -14,7 +14,7 @@ subscriptions.lsrk	16	1	not session	true	refused	1	if not session: return EA_OWN
 subscriptions.lsrk	17	1	not	(removed)	refused	1	if not resource: return EA_APP_REFUSED
 subscriptions.lsrk	17	1	not resource	false	refused	1	if not resource: return EA_APP_REFUSED
 subscriptions.lsrk	17	1	not resource	true	refused	1	if not resource: return EA_APP_REFUSED
-subscriptions.lsrk	19	1	>	>=	SURVIVED	1	if extent>as_u64(rows.len):
+subscriptions.lsrk	19	1	>	>=	refused	1	if extent>as_u64(rows.len):
 subscriptions.lsrk	19	1	extent>as_u64(rows.len)	false	refused	1	if extent>as_u64(rows.len):
 subscriptions.lsrk	19	1	extent>as_u64(rows.len)	true	refused	1	if extent>as_u64(rows.len):
 subscriptions.lsrk	20	1	!=	==	refused	1	if sequence!=1: return EA_DROPPED

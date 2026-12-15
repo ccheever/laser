@@ -54,18 +54,22 @@
   ],
   "samples": 79,
   "drives": 19,
+  "live": {
+    "samples": 6,
+    "time_and_place": 88
+  },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "sha256": "19014cb29aa882ed43eeb16cf14a26e81031ce1a382a8e1fc2f69e8fa43c3a3b",
+  "sha256": "000a4adf27cea9e32c8a28e919020045a9d5c96130918e1ca54ea7933cd79037",
   "native64": {
-    "approved": 31,
-    "residual": 25
+    "approved": 76,
+    "residual": 59
   },
   "wasm32": {
-    "approved": 31,
-    "residual": 25
+    "approved": 76,
+    "residual": 59
   },
   "replay": {
-    "passed": 22,
+    "passed": 30,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -73,7 +77,7 @@
     ],
     "failed": 0
   },
-  "wasm_tests": 22,
+  "wasm_tests": 30,
   "rejected": [
     "previous+1",
     "d[2]==64"
