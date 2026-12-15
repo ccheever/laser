@@ -334,10 +334,10 @@ differences which would overflow ordinary interpolation.
 ## Mutation audit at 378c10b8
 
 [observed] The coordinator's kmutate sampled 40 changes in each of
-15 implementation files. Each command rebuilt the changed K with
+17 implementation files. Each command rebuilt the changed K with
 --release --lean for WebAssembly and ran the checked-in vector replay
-through Node. The 600 results in oracle/kmutate.tsv include compile
-refusals. Of these, 538 were refused and 62 survived. Each remaining
+through Node. The 680 results in oracle/kmutate.tsv include compile
+refusals. Of these, 612 were refused and 68 survived. Each remaining
 change has an explanation in mutation-survivors.tsv. The private
 0xfffffffe dirty limit is equivalent at the publication boundary
 only. An extra word in uncommitted scratch is never consumed.
@@ -412,3 +412,22 @@ now require refusal before mutation with a short loan and preservation
 of surviving instance pages. Deleting an absent page while another
 page is present has its own vector. The routing survivor assigns the
 same length when the two lengths are equal.
+
+## Supplemental native readbacks
+
+[observed] The [six additional tests](oracle/adapter/readbacks.json)
+used the same archive as the [routing overlay](oracle/adapter/routing-integration.json).
+The four-event sprite and tile check visited 28,561 paths, or
+114,244 events. Both counted GPU paths ran on Metal. The unmodified
+Rust and overlay runs emitted identical target frames and counted
+frames for the ordinary and seeded exporter, plus 2D packets at
+zero and 16,384 particle slots. All 64,236 bytes matched. These
+are additional integration checks. The ledger gives no new file
+credit for these cases and the default ignored counts remain unchanged.
+
+[observed] The update to WORKAROUNDS through R8 was checked against the
+production join. It contains no Unicode lookup and no platform C math
+calls. The active game-math dependency uses the correctly rounded IEEE
+binary32 square root instruction, matching the Rust game-math sqrt
+entry. The unused manifest copy of base 001 text flagged by ADOPT-005
+is outside the joined subset. Revisit it before enabling a text consumer.

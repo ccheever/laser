@@ -3,7 +3,7 @@
 The schema was frozen in 5e03c9cd. The original plan landed in
 55adc112. GROUPS.tsv now partitions all 128 files among 13 groups of
 850 to 5,670 Rust lines. Schedule is done. The lead owns storage.
-The eleven remaining seats are coordinator assignments. Read
+The eleven remaining groups are coordinator assignments. Read
 LEAD-NOTES.md for group requests and integration decisions. Keep
 shipping Rust. The whole renderer is incomplete.
 
@@ -56,6 +56,17 @@ than shipping. Owner churn cost 18.36% more. The hostless frame
 regressed 28.50%. The control and both Rust comparisons, memory
 and uncertainty are in research.md and storage/research.md.
 Keep shipping Rust.
+
+## Supplemental device checks
+
+The [additional device run](oracle/adapter/readbacks.json) passed
+four normally ignored render-core cases and two normally ignored
+2D cases. The counted draw readbacks ran on Metal. The four-event
+sprite and tile test compared 28,561 paths and 114,244 events. All
+six binary fixtures matched the original Rust producers byte for
+byte, 64,236 bytes in total. The default suites still report ten
+ignored. The other four are two measurement tests, the six-event
+exhaustive model and the hourly multi-crate baked-shader probe.
 
 ## Schedule handoff checks
 
@@ -219,3 +230,9 @@ rerun after fixes. Absolute scratch prefixes are omitted.
   An early tail reproducer returned `index a named slice`. Binding
   the final loan reproduced the proof issue at 3/4. The named
   and guarded version passed 4/4.
+
+* The first manual invocation of the extra renderer cases lacked
+  the overlay link flags and failed with `error[E0463]: can't find
+  crate for rc_ffi_9023b67e697105bd`. The standalone runner supplies
+  the same library search directory as the main integration.
+  All six extra tests and both sets of fixture exports passed.

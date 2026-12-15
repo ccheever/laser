@@ -102,12 +102,20 @@ The integrated check counts 33 storage cases, including both pose
 readbacks, as well as all surrounding tests in both packages. See [research](research.md) for
 the performance gaps, scope of the measurements and proposal.
 
+For optional device checks, use `python3 oracle/adapter/readbacks.py "$WORK"`
+after a combined run. WORK is its printed directory. The script
+uses the existing K archive, native adapter and a GPU. It reruns
+four normally ignored renderer cases and two normally ignored 2D
+cases. It also invokes the unmodified Rust fixture producers and
+compares six packets byte for byte. See [recorded packet hashes](oracle/adapter/readbacks.json).
+Timing output from those debug tests is excluded from the paired study.
+
 | Scaffolding excluded from coverage | Physical lines |
 |---|---:|
 | Rust oracle, reference.rs, private.rs and depth.rs | 513 |
 | K replay, excluding generated data | 247 |
 | Runtime Rust adapters | 400 |
-| Python overlay | 166 |
+| Python overlay and supplemental device runner | 233 |
 | Four Rust benchmarks | 412 |
 | Shell, Python driver, profiling script and Wasm runner | 383 |
 | Import, join, provider and mutation drivers | 335 |
