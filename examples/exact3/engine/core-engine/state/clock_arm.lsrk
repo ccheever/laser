@@ -1,0 +1,7 @@
+// The session cap is the greatest exactly representable consecutive integer.
+const CE_STATE_MAX_CLOCK: f64=9007199254740991.0
+
+@export_abi
+pub fn ce_clamp_clock(sample, floor: f64) -> f64:
+	if sample>=floor and sample<=CE_STATE_MAX_CLOCK: return sample
+	return floor
