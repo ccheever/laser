@@ -12,3 +12,62 @@ pub fn test_web_shapes_empty_slot_set() -> bool:
 	a[1]=0
 	let second=web_shapes_emit(op: 47, a: a.as_slice(), e: e.as_slice(), t: b"", edit d: d.as_mut_slice())
 	return second==1 and d[0]==76
+
+pub fn test_web_shapes_key_capacity() -> bool:
+	facets fuel
+	var data: Arena[u8]=arena_new(1)
+	var ends: FixedArray[u32,2]=fixed_new()
+	var n: u32=0
+	let done=web_shapes_pair(edit data:, edit ends: ends.as_mut_slice(), edit n:, key: b"ab", value: b"")
+	return not done and n==0 and data.len==1
+
+pub fn test_web_shapes_saturating_budget() -> bool:
+	facets fuel
+	if web_shapes_budget_probe(size: 4294966654)!=4294967294: return false
+	if web_shapes_budget_probe(size: 4294966655)!=4294967295: return false
+	return web_shapes_budget_probe(size: 4294966656)==4294967295
+
+// Limit the draft to 400 bytes. The left rewrite needs 397. The right
+// side alone fills the draft before the first key has been appended.
+pub fn test_web_shapes_right_draft_refusal() -> bool:
+	facets fuel
+	var a: FixedArray[u32,3]=fixed_new()
+	var e: FixedArray[u32,2]=fixed_new()
+	var d: FixedArray[u8,512]=fixed_new()
+	a[1]=1
+	let s=b"function kept(id,key,inputs,compute){inputs.length===old.inputs.length&&inputs.every((v,i)=>cacheEqual(v,old.inputs[i]))const value=compute();\nfunction region("
+	var source: Arena[u8]=arena_new(600)
+	for i in 0..<s.len:
+		if not source.push(s[i]): return false
+	for i in 0..<400:
+		if not source.push(97): return false
+	e[1]=source.len
+	let n=web_shapes_pressure_probe(a: a.as_slice(), e: e.as_slice(), t: source.as_slice(), edit d: d.as_mut_slice())
+	return n==-1 and d[0]==79
+
+// In inline mode the data already is JSON. The quotes and ampersand
+// must survive both JS string quoting and HTML entity encoding.
+pub fn test_web_shapes_inline_json() -> bool:
+	facets fuel
+	var a: FixedArray[u32,4]=fixed_new()
+	var e: FixedArray[u32,2]=fixed_new()
+	var d: FixedArray[u8,512]=fixed_new()
+	a[0]=1
+	a[1]=1
+	let s=b"[\"&\"]"
+	e[1]=s.len
+	let n=web_shapes_emit(op: 52, a: a.as_slice(), e: e.as_slice(), t: s, edit d: d.as_mut_slice())
+	return n>0 and d.as_slice().eq_at(0,b"const shapeSites=[\"&\"];")
+
+// The end matches and every range is ordered, but byte zero is unowned.
+// Either conjunction in the entry guard would admit this descriptor.
+pub fn test_web_shapes_orphan_prefix() -> bool:
+	facets fuel
+	var a: FixedArray[u32,1]=fixed_new()
+	var e: FixedArray[u32,3]=fixed_new()
+	var d: FixedArray[u8,32]=fixed_new()
+	e[0]=1
+	e[1]=1
+	e[2]=1
+	let n=web_shapes_emit(op: 1, a: a.as_slice(), e: e.as_slice(), t: b"x", edit d: d.as_mut_slice())
+	return n==-3 and d[0]==0

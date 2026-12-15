@@ -1,5 +1,5 @@
 account.lsrk	if state==1: return ad_copy	if state==0: return ad_copy
-account.lsrk	if state==1: pos=ad_text	if state==2: pos=ad_text
+account.lsrk	if state==1: return 2	if state==2: return 2
 headers.lsrk	if c==0 or c==1 or c==10 or c==13	if c==0 or c==1 or c==10 or c==14
 headers.lsrk	if completed==5: return 2	if completed==5: return 0
 shared.lsrk	slot[4]>=revision	slot[4]>revision
@@ -29,7 +29,7 @@ headers.lsrk	if current>=4294967295 or minimum>4294967295	if current>4294967295 
 sign_in.lsrk	if state[0]==18446744073709551615 and not wrap: return false	if state[0]>=18446744073709551614 and not wrap: return false
 refresh.lsrk	if state[3]==18446744073709551615: return 4	if state[3]>=18446744073709551614: return 4
 headers.lsrk	if window[i]==1: return false	if window[i]==2: return false
-account.lsrk	for j in 0..<4:	for j in 0..<3:
+oracle/private.lsrk	for j in 0..<4:	for j in 0..<3:
 work.lsrk	for i in 0..<4:	for i in 0..<3:
 door.lsrk	for j in 0..<4:	for j in 0..<3:
 headers.lsrk	as_u64(why.len)+128	as_u64(why.len)+12
@@ -37,3 +37,7 @@ sign_in.lsrk	if phase!=1 and phase!=2: return false	if phase!=1 and phase!=2: re
 sign_in.lsrk	state[0]=state[0]+%1	state[0]=state[0]+%2
 refresh.lsrk	flight[0]=flight[0]+%1	flight[0]=flight[0]+%2
 refresh.lsrk	if event==5 or event==6:	if event==6:
+kept.lsrk	dst.len-n<3	dst.len-n<2
+account.lsrk	if phase==8:	if phase==7:
+account.lsrk	if retryable: return 6	if not retryable: return 6
+account.lsrk	job[1]+=1	job[1]+=0

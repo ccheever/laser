@@ -3,8 +3,9 @@ import os, shutil, subprocess, sys
 from pathlib import Path
 d=Path(os.environ["TMPDIR"])
 rust=Path(os.environ.get("RUST_TREE") or Path(os.environ.get("LANE_ROOT","."))/"rust")
-tree=d/"integrated"
-target=d/"native-target"
+common=Path(os.environ["CARGO_TARGET_DIR"])/"apple-gestures"
+tree=common/"integrated"
+target=common/"native-target"
 
 def prepare():
     if not tree.exists():

@@ -1,5 +1,6 @@
 """Combine the completed stages of check.sh, preserving both suite failures."""
 import csv
+import hashlib
 import json
 import os
 import sys
@@ -26,7 +27,7 @@ def mutations():
         entry = read(module+'-audit')
         entry.update(name='kmutate_'+module,cwd='$WORK/audit_'+module)
         steps['2'].append(entry)
-        if entry['exit'] not in [0,1] or entry['seeded']!=5:
+        if entry['exit'] not in [0,1] or not entry['seeded']:
             failures.append(entry['name'])
         for row in entry['survivors']:
             key=tuple(row[k] for k in ('file','line','was','became'))
@@ -38,6 +39,16 @@ def mutations():
 
 def compare():
     suites = {}
+    hashes={name:hashlib.sha256((work/name).read_bytes()).hexdigest()
+            for name in ['abi/profiles.rs','libprofiles.a','libcli_k.rlib']}
+    report['adapter_sha256']=hashes
+    for name in ('watch','orientationlock','terminal','picker'):
+        installed=(work/'tree/contract/cli/src'/(name+'.rs')).read_bytes()
+        assert hashes['libcli_k.rlib'].encode() in installed
+        assert installed.startswith((root/'oracle/adapter'/(name+'.rs')).read_bytes())
+    assert (work/'tree/contract/cli/src/profile_view.rs').read_bytes()==b''.join(
+        (root/'oracle/adapter'/name).read_bytes() for name in ('view.rs','run.rs'))
+
     for mode in ['stock','adapter']:
         suite=read(mode)
         suites[mode]=suite
@@ -64,6 +75,7 @@ def compare():
 if __name__=='__main__':
     try:
         steps["2"].extend(read("wake"))
+        steps["2"].extend(read("cases"))
         mutations()
         compare()
     except Exception as error:

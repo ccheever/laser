@@ -176,3 +176,620 @@ pub fn test_g3_animation_view() -> bool:
 	let w=g3_palette_write(weights: true, start: 9, end: 52)
 	let m=g3_palette_write(weights: false, start: 48, end: 144)
 	return w.offset==0 and w.bytes==52 and m.offset==48 and m.bytes==96
+
+fn g3_animation_compare(expected: Slice[u8], actual: Slice[f32]) -> bool:
+	for i in 0..<actual.len:
+		if expected.read_u32_le(4*i)!=f32_to_bits(actual[i]): return false
+	return true
+
+fn g3_test_pose_at(data: Slice[u8], i: u32) -> bool:
+	facets fuel
+	let size=data.read_u32_le(0)
+	let raw=data.tail(4)
+	let n=raw.read_u32_le(12)
+	let j=raw.read_u32_le(16)
+	var spans: FixedArray[u32,15]=fixed_new()
+	var clocks: FixedArray[u64,9]=fixed_new()
+	var words: FixedArray[u32,640]=fixed_new()
+	var poses: FixedArray[f32,640]=fixed_new()
+	var worlds: FixedArray[f32,768]=fixed_new()
+	var palette: FixedArray[f32,768]=fixed_new()
+	if g3_animation_open(b: raw.take(size), stride: n+j-1, edit spans: spans.as_mut_slice())!=838: return false
+	if g3_animation_open(b: raw.take(size), stride: n+j, edit spans: spans.as_mut_slice())!=0: return false
+	let r=raw.tail(size+i*(76+48*(n+j)))
+	for t in 0..<9: clocks[t]=r.read_u64_le(4+t*8)
+	let st=g3_animation_pose(b: raw.take(size), spans: spans.as_slice(), clocks: clocks.as_slice().take(r.read_u32_le(0)*3), edit words: words.as_mut_slice().take_mut(n*10), edit poses: poses.as_mut_slice().take_mut(n*10), edit worlds: worlds.as_mut_slice().take_mut(n*12), edit palette: palette.as_mut_slice().take_mut(j*12))
+	if st!=0: return false
+	if not g3_animation_compare(expected: r.tail(76), actual: worlds.as_slice().take(n*12)): return false
+	if not g3_animation_compare(expected: r.tail(76+48*n), actual: palette.as_slice().take(j*12)): return false
+	return true
+
+fn g3_test_poses(data: Slice[u8], count: u32) -> bool:
+	facets fuel
+	for i in 0..<count:
+		if not g3_test_pose_at(data:, i:): return false
+	return true
+
+@export_abi
+pub fn test_g3_animation_arm() -> bool:
+	facets fuel
+	return g3_test_poses(data: G3_ANIM_ARM, count: 8)
+
+@export_abi
+pub fn test_g3_animation_blend() -> bool:
+	facets fuel
+	return g3_test_poses(data: G3_ANIM_MIX, count: 5)
+
+@export_abi
+pub fn test_g3_animation_crowd() -> bool:
+	facets fuel
+	return g3_test_poses(data: G3_ANIM_CROWD, count: 3)
+
+fn g3_bad_pose(mode: u32) -> bool:
+	facets fuel
+	let b=G3_ANIM_ARM.tail(4)
+	var spans: FixedArray[u32,15]=fixed_new()
+	var keys: FixedArray[u64,12]=fixed_new()
+	var words: FixedArray[u32,30]=fixed_new()
+	var poses: FixedArray[f32,30]=fixed_new()
+	var worlds: FixedArray[f32,36]=fixed_new()
+	var skin: FixedArray[f32,24]=fixed_new()
+	let size=G3_ANIM_ARM.read_u32_le(0)
+	if g3_animation_open(b: b.take(size), stride: 5, edit spans: spans.as_mut_slice())!=0: return false
+	var expected: u32=827
+	var used: u32=3
+	var ns: u32=15
+	var nw: u32=30
+	var np: u32=30
+	var nm: u32=36
+	var nj: u32=24
+	words[0]=0xfeedbeef
+	if mode==0: ns=14
+	if mode==1: spans[14]-=1
+	if mode==2: spans[7]=spans[6]-1
+	if mode==3: spans[6]+=1
+	if mode==4: spans[8]-=1
+	if mode==5: spans[9]-=1
+	if mode==6: spans[11]+=1
+	if mode==7: nw=29
+	if mode==8: np=29
+	if mode==9: nm=35
+	if mode==10: nj=23
+	if mode==11:
+		used=12
+		expected=824
+	if mode==12:
+		used=2
+		expected=824
+	if mode>=13 and mode<=15:
+		keys[(mode-13)*3]=1
+		used=(mode-12)*3
+		expected=834
+	if mode==16:
+		keys[2]=0x7f800000
+		expected=824
+	if mode==17:
+		keys[0]=0x100000000
+		expected=834
+	let r=g3_animation_pose(b: b.take(size), spans: spans.as_slice().take(ns), clocks: keys.as_slice().take(used), edit words: words.as_mut_slice().take_mut(nw), edit poses: poses.as_mut_slice().take_mut(np), edit worlds: worlds.as_mut_slice().take_mut(nm), edit palette: skin.as_mut_slice().take_mut(nj))
+	return r==expected and (mode>10 or words[0]==0xfeedbeef)
+
+@export_abi
+pub fn test_g3_animation_pose_refusals() -> bool:
+	facets fuel
+	var spans: FixedArray[u32,15]=fixed_new()
+	let b=G3_ANIM_ARM.tail(4)
+	if g3_animation_open(b:, stride: 5, edit spans: spans.as_mut_slice().take_mut(14))!=827: return false
+	if g3_animation_open(b: b.take(39), stride: 5, edit spans: spans.as_mut_slice())!=820: return false
+	let inner=b.tail(40)
+	if g3_animation_open(b: inner.take(b.read_u32_le(8)), stride: 0, edit spans: spans.as_mut_slice())!=1: return false
+	for i in 0..<18:
+		if not g3_bad_pose(i): return false
+	return true
+
+@export_abi
+pub fn test_g3_invalid_pose_headers() -> bool:
+	facets fuel
+	var header: FixedArray[u8,40]=fixed_new()
+	var table: FixedArray[u32,15]=fixed_new()
+	for i in 0..<15: table[i]=40
+	header[5]=2
+	if g3_animation_bounds(b: header.as_slice(), spans: table.as_slice()): return false
+	var spans: FixedArray[u32,15]=fixed_new()
+	let src=G3_ANIM_ARM.tail(4)
+	let size=G3_ANIM_ARM.read_u32_le(0)
+	if g3_animation_open(b: src.take(size), stride: 5, edit spans: spans.as_mut_slice())!=0: return false
+	var raw: FixedArray[u8,1157]=fixed_new()
+	for i in 0..<1157: raw[i]=src[i]
+	raw[5]=1
+	if g3_animation_bounds(b: raw.as_slice(), spans: spans.as_slice()): return false
+	raw[5]=2
+	raw[22]=1
+	if g3_animation_bounds(b: raw.as_slice(), spans: spans.as_slice()): return false
+	return true
+
+fn g3_rig_fill(edit dst: Slice[u8], val: u8) -> u32:
+	for i in 0..<dst.len: dst[i]=val
+	return 0
+
+fn g3_test_binding(row: Slice[u8]) -> u32:
+	facets fuel
+	let size=row.read_u32_le(0)
+	let src=row.tail(4)
+	let v=src.tail(size)
+	let count=v.read_u32_le(4)
+	var spans: FixedArray[u32,15]=fixed_new()
+	var nodes: FixedArray[u32,3]=fixed_new()
+	var weights: FixedArray[u8,104]=fixed_new()
+	var material: FixedArray[u8,88]=fixed_new()
+	let _=g3_rig_fill(edit dst: weights.as_mut_slice(), val: 0xab)
+	let _=g3_rig_fill(edit dst: material.as_mut_slice(), val: 0x5a)
+	if g3_animation_open(b: src.take(size), stride: 5, edit spans: spans.as_mut_slice())!=0: return 0
+	let plan=g3_animation_bind(b: src.take(size), spans: spans.as_slice(), base: 2, old_stride: v.read_u32_le(0), edit nodes: nodes.as_mut_slice(), edit weights: weights.as_mut_slice())
+	if plan.status!=0 or plan.detail!=count or plan.remaining!=as_u64(src.read_u32_le(8)): return 0
+	if count>1 or (count==1 and nodes[0]!=v.read_u32_le(8)): return 0
+	let expected=v.tail(8+4*count)
+	if not expected.eq_at(0,weights.as_slice()) or plan.completed!=as_u64(expected.read_u32_le(0)): return 0
+	let status=g3_animation_material(b: src.take(size), spans: spans.as_slice(), nodes: nodes.as_slice().take(count), part: 0, base: 2, edit bytes: material.as_mut_slice())
+	if status!=0 or not expected.eq_at(104,material.as_slice()): return 0
+	if g3_animation_material(b: src.take(size), spans: spans.as_slice(), nodes: nodes.as_slice().take(count), part: 1, base: 2, edit bytes: material.as_mut_slice())!=1: return 0
+	if g3_animation_material(b: src.take(size), spans: spans.as_slice(), nodes: nodes.as_slice().take(count), part: 0, base: 2, edit bytes: material.as_mut_slice().take_mut(79))!=1: return 0
+	if g3_animation_bind(b: src.take(size), spans: spans.as_slice(), base: 2, old_stride: 0, edit nodes: nodes.as_mut_slice().take_mut(2), edit weights: weights.as_mut_slice()).status!=2: return 0
+	if count==0:
+		if g3_animation_bind(b: src.take(size), spans: spans.as_slice(), base: 2, old_stride: 0, edit nodes: nodes.as_mut_slice(), edit weights: weights.as_mut_slice().take_mut(103)).status!=2: return 0
+		if not expected.eq_at(0,weights.as_slice()): return 0
+	return size+204+4*count
+
+@export_abi
+pub fn test_g3_animated_bindings() -> bool:
+	facets fuel
+	var pos: u32=0
+	for i in 0..<5:
+		let amount=g3_test_binding(G3_ANIM_RIG.tail(pos))
+		if amount==0: return false
+		pos+=amount
+	return pos==G3_ANIM_RIG.len
+
+@export_abi
+pub fn test_g3_missing_clips() -> bool:
+	facets fuel
+	let data=G3_ANIM_RIG.tail(1269+204+2*(985+208))
+	let src=data.tail(4)
+	let size=data.read_u32_le(0)
+	var spans: FixedArray[u32,15]=fixed_new()
+	var ids: FixedArray[u32,3]=fixed_new()
+	var words: FixedArray[u32,30]=fixed_new()
+	var poses: FixedArray[f32,30]=fixed_new()
+	var worlds: FixedArray[f32,36]=fixed_new()
+	var skin: FixedArray[f32,24]=fixed_new()
+	var keys: FixedArray[u64,2]=fixed_new()
+	if g3_animation_open(b: src.take(size), stride: 5, edit spans: spans.as_mut_slice())!=0: return false
+	if g3_animation_pair(b: src.take(size), spans: spans.as_slice(), arrived: true, enabled: true, request: keys.as_slice(), edit index: ids.as_mut_slice())!=1: return false
+	if g3_animation_pose(b: src.take(size), spans: spans.as_slice(), clocks: keys.as_slice().take(0), edit words: words.as_mut_slice(), edit poses: poses.as_mut_slice(), edit worlds: worlds.as_mut_slice(), edit palette: skin.as_mut_slice())!=0: return false
+	return true
+
+fn g3_rig_clock(src: Slice[u8], spans: Slice[u32], edit keys: Slice[u64], edit idx: Slice[u32]) -> u32:
+	facets fuel
+	return g3_animation_pair(b: src, spans:, arrived: true, enabled: true, request: keys, edit index: idx)
+
+@export_abi
+pub fn test_g3_clip_pairing() -> bool:
+	facets fuel
+	let raw=G3_ANIM_MIX.tail(4)
+	let size=G3_ANIM_MIX.read_u32_le(0)
+	var spans: FixedArray[u32,15]=fixed_new()
+	var keys: FixedArray[u64,6]=fixed_new()
+	var idx: FixedArray[u32,3]=fixed_new()
+	if g3_animation_open(b: raw.take(size), stride: 5, edit spans: spans.as_mut_slice())!=0: return false
+	if g3_animation_pair(b: b"", spans: spans.as_slice(), arrived: false, enabled: true, request: keys.as_slice(), edit index: idx.as_mut_slice())!=0: return false
+	if g3_animation_pair(b: b"", spans: spans.as_slice(), arrived: true, enabled: false, request: keys.as_slice(), edit index: idx.as_mut_slice())!=0: return false
+	if g3_animation_pair(b: b"", spans: spans.as_slice(), arrived: true, enabled: true, request: keys.as_slice(), edit index: idx.as_mut_slice())!=1: return false
+	let off=spans[8]+8
+	keys[0]=raw.read_u64_le(off+48)
+	keys[1]=1
+	keys[2]=raw.read_u64_le(off)
+	keys[3]=1
+	keys[4]=raw.read_u64_le(off+24)
+	keys[5]=1
+	if g3_rig_clock(src: raw.take(size), spans: spans.as_slice(), edit keys: keys.as_mut_slice(), edit idx: idx.as_mut_slice())!=0: return false
+	if idx[0]!=2 or idx[1]!=0 or idx[2]!=1: return false
+	if g3_animation_pair(b: raw.take(size), spans: spans.as_slice(), arrived: true, enabled: true, request: keys.as_slice(), edit index: idx.as_mut_slice().take_mut(2))!=4: return false
+	if g3_animation_pair(b: raw.take(size), spans: spans.as_slice(), arrived: true, enabled: true, request: keys.as_slice().take(5), edit index: idx.as_mut_slice())!=4: return false
+	keys[4]=0
+	if g3_rig_clock(src: raw.take(size), spans: spans.as_slice(), edit keys: keys.as_mut_slice(), edit idx: idx.as_mut_slice())!=2: return false
+	keys[1]=2
+	if g3_rig_clock(src: raw.take(size), spans: spans.as_slice(), edit keys: keys.as_mut_slice(), edit idx: idx.as_mut_slice())!=3: return false
+	keys[0]=0
+	keys[3]=0
+	return g3_rig_clock(src: raw.take(size), spans: spans.as_slice(), edit keys: keys.as_mut_slice(), edit idx: idx.as_mut_slice())==3
+
+@export_abi
+pub fn test_g3_sample_cache() -> bool:
+	facets fuel
+	if not g3_animation_playing(ready: true, active: true, before: 0, now: 3): return false
+	if not g3_animation_playing(ready: true, active: true, before: 2, now: 0): return false
+	if g3_animation_playing(ready: true, active: true, before: 2, now: 3): return false
+	if g3_animation_playing(ready: false, active: true, before: 0, now: 0): return false
+	if g3_animation_playing(ready: true, active: false, before: 0, now: 0): return false
+	for i in 0..<256:
+		let side=i&1
+		let old=(i>>1)&1
+		let now=(i>>2)&1
+		let flags=(i>>2)&2
+		let rev=as_u64((i>>4)&1)
+		let cached=(i&32)!=0
+		let loaded=(i&64)!=0
+		let phase=(i>>7)&1
+		let q=g3_animation_evaluate(ready: loaded, side:, phase:, flags:, prior: old, current: now, revision: rev, sampled: cached, old_revision: 1, old_phase: 0)
+		let chosen=side|old
+		var key: u32=0
+		if flags==2:
+			key=phase
+			if chosen==1: key=0x3f800000
+		var expected: u32=2
+		if chosen*now==1: expected=1
+		if not loaded or (cached and rev==1 and key==0): expected=0
+		if q.status!=0 or q.detail!=expected or q.completed!=as_u64(chosen) or q.remaining!=as_u64(key): return false
+	return true
+
+@export_abi
+pub fn test_g3_animated_shaders() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,17529]=fixed_new()
+	var a: FixedArray[u8,2048]=fixed_new()
+	var c: FixedArray[u8,2048]=fixed_new()
+	let src=G3_ANIM_EXPANDED.tail(4)
+	let n=G3_ANIM_EXPANDED.read_u32_le(0)
+	let deform=src.tail(n+4)
+	let m=src.read_u32_le(n)
+	let written=g3_animation_shader(src: src.take(n), deform: deform.take(m), edit dst: dst.as_mut_slice(), edit a: a.as_mut_slice(), edit c: c.as_mut_slice())
+	return written==deform.read_u32_le(m) and deform.eq_at(m+4,dst.as_slice())
+
+@export_abi
+pub fn test_g3_animated_entry() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,19]=fixed_new()
+	if g3_animation_fragment(entry: b"test", cull: true, edit dst: dst.as_mut_slice())!=19: return false
+	if not dst.as_slice().eq_at(0,b"animated_front_test"): return false
+	if g3_animation_fragment(entry: b"test", cull: false, edit dst: dst.as_mut_slice())!=18: return false
+	if not dst.as_slice().eq_at(0,b"animated_both_test"): return false
+	if g3_animation_fragment(entry: b"test", cull: true, edit dst: dst.as_mut_slice().take_mut(18))!=GD_NONE: return false
+	return g3_shader_braces(b"{{}}!") == 4 and g3_shader_braces(b"{x")==0 and g3_shader_braces(b"}")==0
+
+fn g3_placement_floats(src: Slice[u8], edit dst: Slice[f32]) -> u32:
+	for i in 0..<dst.len: dst[i]=f32_from_bits(src.read_u32_le(4*i))
+	return 0
+
+fn g3_placement_camera(src: Slice[u8], edit dst: Slice[u32]) -> u32:
+	for i in 0..<20: dst[i]=src.read_u32_le(48+4*i)
+	return 0
+
+fn g3_placement_at(data: Slice[u8], which: u32) -> bool:
+	facets fuel
+	let size=data.read_u32_le(0)
+	let src=data.tail(4)
+	let count=src.read_u32_le(size)
+	let input=src.tail(size+4)
+	let q=input.tail(count*48+which*152)
+	var rows: FixedArray[f32,60]=fixed_new()
+	var world: FixedArray[f32,12]=fixed_new()
+	var camera: FixedArray[u32,26]=fixed_new()
+	var spans: FixedArray[u32,15]=fixed_new()
+	var bounds: FixedArray[f32,5]=fixed_new()
+	if g3_animation_open(b: src.take(size), stride: 5, edit spans: spans.as_mut_slice())!=0: return false
+	let _=g3_placement_floats(src: input, edit dst: rows.as_mut_slice().take_mut(count*12))
+	let _=g3_placement_floats(src: q, edit dst: world.as_mut_slice())
+	let _=g3_placement_camera(src: q, edit dst: camera.as_mut_slice())
+	let code=g3_animation_report(b: src.take(size), spans: spans.as_slice(), part: 0, rows: rows.as_slice().take(count*12), world: world.as_slice(), view: camera.as_slice(), edit bounds: bounds.as_mut_slice())
+	if code!=q.read_u32_le(128): return false
+	if code==0 and not g3_animation_compare(expected: q.tail(132), actual: bounds.as_slice()): return false
+	if g3_animation_report(b: src.take(size), spans: spans.as_slice(), part: 1, rows: rows.as_slice(), world: world.as_slice(), view: camera.as_slice(), edit bounds: bounds.as_mut_slice())!=2: return false
+	return g3_animation_report(b: src.take(size), spans: spans.as_slice(), part: 0, rows: rows.as_slice().take(count*12-1), world: world.as_slice(), view: camera.as_slice(), edit bounds: bounds.as_mut_slice())==2
+
+@export_abi
+pub fn test_g3_animation_placement() -> bool:
+	facets fuel
+	var p: u32=0
+	for i in 0..<4:
+		let src=G3_ANIM_PLACED.tail(p)
+		if not g3_placement_at(data: src, which: 0): return false
+		if not g3_placement_at(data: src, which: 1): return false
+		if not g3_placement_at(data: src, which: 2): return false
+		let n=src.read_u32_le(0)
+		p+=8+n+src.read_u32_le(n+4)*48+456
+	return p==G3_ANIM_PLACED.len
+
+@export_abi
+pub fn test_g3_rig_capacity_edges() -> bool:
+	facets fuel
+	var table: FixedArray[u32,15]=fixed_new()
+	var raw: FixedArray[u8,1157]=fixed_new()
+	var nodes: FixedArray[u32,3]=fixed_new()
+	var dst: FixedArray[u8,104]=fixed_new()
+	let src=G3_ANIM_ARM.tail(4)
+	if g3_animation_open(b: src.take(1157), stride: 5, edit spans: table.as_mut_slice())!=0: return false
+	if g3_animation_bind(b: src.take(1157), spans: table.as_slice(), base: 0, old_stride: 0, edit nodes: nodes.as_mut_slice(), edit weights: dst.as_mut_slice().take_mut(3)).status!=1: return false
+	if g3_animation_bind(b: src.take(1157), spans: table.as_slice(), base: 0, old_stride: 2, edit nodes: nodes.as_mut_slice(), edit weights: dst.as_mut_slice().take_mut(64)).status!=0: return false
+	nodes[0]=1
+	nodes[1]=2
+	if g3_animation_material(b: src.take(1157), spans: table.as_slice(), nodes: nodes.as_slice().take(2), part: 0, base: 0, edit bytes: dst.as_mut_slice().take_mut(80))!=0: return false
+	if dst.as_slice().read_u32_le(64)!=0x3f800000: return false
+	for i in 0..<1157: raw[i]=src[i]
+	raw[table[9]+4]=1
+	return g3_animation_bind(b: raw.as_slice(), spans: table.as_slice(), base: 0, old_stride: 0, edit nodes: nodes.as_mut_slice(), edit weights: dst.as_mut_slice()).status==1
+
+fn g3_active_rows(record: Slice[u8], rows: Slice[u64], pos, n: u32) -> bool:
+	for i in 0..<n:
+		if rows[i]!=record.read_u64_le(pos+i*8): return false
+	return true
+
+@export_abi
+pub fn test_g3_active_replay() -> bool:
+	facets fuel
+	var playing: FixedArray[u64,6]=fixed_new()
+	var deadlines: FixedArray[u64,8]=fixed_new()
+	var n: u32=0
+	var groups: u32=0
+	for i in 0..<192:
+		let row=G3_ANIM_ACTIVE.tail(152*i)
+		let q=g3_animation_active(slot: row.read_u32_le(0), scope: row.read_u64_le(8), wanted: row.read_u32_le(16)!=0, n:, groups:, edit playing: playing.as_mut_slice(), edit deadlines: deadlines.as_mut_slice())
+		if q.status!=0 or q.completed!=row.read_u64_le(24) or q.remaining!=row.read_u64_le(32): return false
+		n=as_u32(q.completed)
+		groups=as_u32(q.remaining)
+		if not g3_active_rows(record: row, rows: playing.as_slice(), pos: 40, n:): return false
+		if not g3_active_rows(record: row, rows: deadlines.as_slice(), pos: 88, n: groups*2): return false
+	return n==0 and groups==0
+
+@export_abi
+pub fn test_g3_view_policy() -> bool:
+	facets fuel
+	var playing: FixedArray[u64,2]=fixed_new()
+	var deadlines: FixedArray[u64,2]=fixed_new()
+	let add=g3_animation_active(slot: 7, scope: 0x100000000, wanted: true, n: 0, groups: 0, edit playing: playing.as_mut_slice(), edit deadlines: deadlines.as_mut_slice())
+	if add.detail!=1 or playing[0]!=7 or deadlines[1]!=1: return false
+	if g3_animation_active(slot: 0, scope: 12, wanted: true, n: 1, groups: 1, edit playing: playing.as_mut_slice(), edit deadlines: deadlines.as_mut_slice()).status!=2: return false
+	if playing[0]!=7 or deadlines[0]!=0x100000000 or deadlines[1]!=1: return false
+	if not g3_animation_until(view: 0xffffffff, dirty: false, deadlines: deadlines.as_slice()): return false
+	if g3_animation_until(view: 3, dirty: false, deadlines: deadlines.as_slice()): return false
+	if not g3_animation_until(view: 3, dirty: true, deadlines: deadlines.as_slice()): return false
+	deadlines[0]=0
+	if not g3_animation_until(view: 2, dirty: false, deadlines: deadlines.as_slice()): return false
+	if g3_animation_until(view: 2, dirty: false, deadlines: deadlines.as_slice().take(0)): return false
+	if g3_animation_locate(key: 1, view_ids: playing.as_slice())!=2: return false
+	if g3_animation_locate(key: 7, view_ids: playing.as_slice())!=0: return false
+	return g3_animation_active(slot: 7, scope: 0, wanted: false, n: 1, groups: 1, edit playing: playing.as_mut_slice(), edit deadlines: deadlines.as_mut_slice()).detail==2
+
+@export_abi
+pub fn test_g3_animation_slots() -> bool:
+	facets fuel
+	var free: FixedArray[u32,3]=fixed_new()
+	let none: u32=0xffffffff
+	let first=g3_animation_slot(current: none, previous: none, model: 19, live: 1, capacity: 2, count: 0, edit free: free.as_mut_slice())
+	if first.detail!=2 or first.completed!=1 or first.remaining!=0: return false
+	let rest=g3_animation_slot(current: none, previous: none, model: 19, live: 2, capacity: 2, count: 0, edit free: free.as_mut_slice())
+	if rest.detail!=4 or rest.completed!=21: return false
+	let same=g3_animation_slot(current: 0, previous: 8, model: 8, live: 2, capacity: 2, count: 0, edit free: free.as_mut_slice())
+	if same.detail!=0 or same.completed!=0: return false
+	let change=g3_animation_slot(current: 1, previous: 8, model: 19, live: 2, capacity: 2, count: 0, edit free: free.as_mut_slice())
+	if change.detail!=3 or change.completed!=1: return false
+	let drop=g3_animation_slot(current: 1, previous: 19, model: none, live: 2, capacity: 2, count: 0, edit free: free.as_mut_slice())
+	if drop.detail!=1 or drop.remaining!=1 or free[0]!=1: return false
+	let empty=g3_animation_slot(current: none, previous: none, model: none, live: 2, capacity: 2, count: 1, edit free: free.as_mut_slice())
+	if empty.detail!=0 or empty.completed!=0xffffffff or empty.remaining!=1: return false
+	let reused=g3_animation_slot(current: none, previous: none, model: 4, live: 2, capacity: 2, count: 1, edit free: free.as_mut_slice())
+	if reused.detail!=2 or reused.completed!=1 or reused.remaining!=0: return false
+	if g3_animation_slot(current: 2, previous: 1, model: 4, live: 2, capacity: 2, count: 0, edit free: free.as_mut_slice()).status!=1: return false
+	if g3_animation_slot(current: 0, previous: 1, model: none, live: 2, capacity: 2, count: 0, edit free: free.as_mut_slice().take_mut(0)).status!=2: return false
+	return g3_animation_slot(current: none, previous: none, model: 0xfffffffd, live: 2, capacity: 2, count: 0, edit free: free.as_mut_slice()).status==2
+
+@export_abi
+pub fn test_g3_owner_seek() -> bool:
+	facets fuel
+	var a: FixedArray[u32,5]=fixed_new()
+	var b: FixedArray[u32,5]=fixed_new()
+	let init=g3_animation_seek(lo: 0, hi: 9, wanted: a.as_slice(), key: b"a", row: b.as_slice().take(0), text: b"")
+	if init.detail!=1 or init.completed!=4 or init.remaining!=9: return false
+	for i in 0..<5:
+		a[i]=1
+		let next=g3_animation_seek(lo: 0, hi: 9, wanted: a.as_slice(), key: b"a", row: b.as_slice(), text: b"z")
+		if next.detail!=1 or next.completed!=7 or next.remaining!=0x500000009: return false
+		let left=g3_animation_seek(lo: 5, hi: 9, wanted: b.as_slice(), key: b"z", row: a.as_slice(), text: b"a")
+		if left.detail!=1 or left.completed!=6 or left.remaining!=0x500000007: return false
+		b[i]=1
+	let present=g3_animation_seek(lo: 3, hi: 4, wanted: a.as_slice(), key: b"a\x00", row: b.as_slice(), text: b"a\x00")
+	if present.detail!=2 or present.completed!=3: return false
+	let after=g3_animation_seek(lo: 3, hi: 4, wanted: a.as_slice(), key: b"a\x00", row: b.as_slice(), text: b"a")
+	if after.detail!=3 or after.completed!=4: return false
+	let before=g3_animation_seek(lo: 3, hi: 4, wanted: a.as_slice(), key: b"a", row: b.as_slice(), text: b"a\x00")
+	if before.detail!=3 or before.completed!=3: return false
+	return g3_animation_seek(lo: 1, hi: 0, wanted: a.as_slice(), key: b"", row: b.as_slice(), text: b"").status==1
+
+@export_abi
+pub fn test_g3_animation_sync() -> bool:
+	facets fuel
+	let q=g3_animation_sync(previous: 0xffffffff, next: 12, ready: false, had_stand: false, has_stand: true, shape: 99, casts: true, own: false, modifiers: false, has_row: true, unready_fault: false)
+	if q.status!=0 or q.detail!=73 or q.completed!=0x80000c0000000000 or q.remaining!=72: return false
+	let own=g3_animation_sync(previous: 12, next: 2, ready: true, had_stand: true, has_stand: false, shape: 0, casts: false, own: true, modifiers: true, has_row: false, unready_fault: false)
+	if own.detail!=86 or own.remaining!=80: return false
+	if g3_animation_changed(had: true, old_sort: 7, sort: 7, same_payload: true, old_index: 8, old_word: 9, index: 8, word: 9): return false
+	if not g3_animation_changed(had: true, old_sort: 7, sort: 7, same_payload: false, old_index: 8, old_word: 9, index: 8, word: 9): return false
+	if not g3_animation_changed(had: true, old_sort: 7, sort: 7, same_payload: true, old_index: 8, old_word: 9, index: 8, word: 10): return false
+	if g3_animation_wait(op: 1, slot: 2, capacity: 3, present: true, available: false, pending: true)!=0: return false
+	if g3_animation_wait(op: 1, slot: 3, capacity: 3, present: true, available: false, pending: true)!=2: return false
+	if g3_animation_wait(op: 1, slot: 3, capacity: 3, present: false, available: false, pending: true)!=1: return false
+	if g3_animation_wait(op: 2, slot: 0, capacity: 3, present: true, available: true, pending: true)!=3: return false
+	if g3_animation_wait(op: 3, slot: 0, capacity: 3, present: false, available: false, pending: true)!=0: return false
+	if g3_animation_wait(op: 3, slot: 0, capacity: 3, present: false, available: true, pending: true)!=4: return false
+	if g3_animation_playback(had: false, has: false)!=0 or g3_animation_playback(had: false, has: true)!=1: return false
+	if g3_animation_playback(had: true, has: true)!=2 or g3_animation_playback(had: true, has: false)!=3: return false
+	let reg=g3_animation_registration(capacity: 3, models: 2, rows: 4, weights: 4)
+	if reg.status!=0 or reg.detail!=0x000d000c or reg.completed!=960 or reg.remaining!=20: return false
+	if g3_animation_registration(capacity: 3, models: 2, rows: 4, weights: 21).remaining!=21: return false
+	if g3_animation_registration(capacity: 0xffffffff, models: 2, rows: 4, weights: 21).status!=2: return false
+	if g3_animation_pipeline(vertex: b"model_vertex", ready: true, mapped: true)!=3: return false
+	if g3_animation_pipeline(vertex: b"model_vertex2", ready: true, mapped: true)!=2: return false
+	return g3_animation_pipeline(vertex: b"lit_vertex", ready: false, mapped: true)==0
+
+@export_abi
+pub fn test_g3_page_timing() -> bool:
+	facets fuel
+	let start=g3_animation_cpu(loops: 0, n: 0, total: 9, frame_bytes: 12, warm: false)
+	if start.detail!=1 or start.completed!=0 or start.remaining!=0: return false
+	let done=g3_animation_cpu(loops: 0, n: 0, total: 9, frame_bytes: 12, warm: true)
+	if done.detail!=0 or done.completed!=21 or done.remaining!=0: return false
+	let next=g3_animation_cpu(loops: 161, n: 150, total: 0xffffffff, frame_bytes: 6, warm: true)
+	if next.detail!=2 or next.completed!=5 or next.remaining!=0x3f000000: return false
+	let plan=g3_palette_stage_size(2)
+	if plan.status!=0 or plan.detail!=260 or plan.completed!=200704 or plan.remaining!=140032: return false
+	if g3_palette_stage_size(3).status!=1: return false
+	var poses: FixedArray[f32,1]=fixed_new()
+	var worlds: FixedArray[f32,1]=fixed_new()
+	var palette: FixedArray[f32,1]=fixed_new()
+	var sockets: FixedArray[f32,1]=fixed_new()
+	var device: FixedArray[u8,1]=fixed_new()
+	var cmds: FixedArray[u32,1]=fixed_new()
+	let q=g3_palette_work(b: b"", stage: 0, frames: 2, edit poses: poses.as_mut_slice(), edit worlds: worlds.as_mut_slice(), edit palette: palette.as_mut_slice(), edit sockets: sockets.as_mut_slice(), edit device: device.as_mut_slice(), edit commands: cmds.as_mut_slice())
+	return q.status==2
+
+fn g3_bad_placement(mode: u32) -> bool:
+	facets fuel
+	var spans: FixedArray[u32,15]=fixed_new()
+	var raw: FixedArray[u8,1157]=fixed_new()
+	var rows: FixedArray[f32,60]=fixed_new()
+	var camera: FixedArray[u32,26]=fixed_new()
+	var world: FixedArray[f32,12]=fixed_new()
+	var bounds: FixedArray[f32,5]=fixed_new()
+	let b=G3_ANIM_ARM.tail(4)
+	for i in 0..<1157: raw[i]=b[i]
+	if g3_animation_open(b: raw.as_slice(), stride: 5, edit spans: spans.as_mut_slice())!=0: return false
+	var n: u32=26
+	var size: u32=12
+	var m: u32=5
+	if mode==0: n=25
+	if mode==1: size=11
+	if mode==2: m=4
+	if mode==3: spans[1]=spans[2]+1
+	if mode==4: spans[1]=spans[0]+36
+	if mode==5: spans[0]=spans[1]+1
+	if mode==6:
+		spans[2]=spans[6]-24
+		for i in 0..<8: raw[spans[2]+i]=0
+	if mode==7:
+		spans[10]=spans[9]
+		for i in 0..<8: raw[spans[2]+i]=0
+	if mode==8:
+		raw[spans[9]]=3
+		let _=g3_animation_word(edit bytes: raw.as_mut_slice(), p: spans[9]+4, v: 0xffffffff)
+	if mode==9: raw[spans[10]]=2
+	if mode==10: spans[14]-=1
+	if mode>=11:
+		// Empty parts are disallowed at admission. An empty borrowed
+		// range still has a well-defined end at each section boundary.
+		for i in 0..<8: raw[spans[2]+i]=0
+		if mode==11: spans[0]=spans[1]
+		if mode==12: spans[1]=spans[2]
+		if mode==13:
+			let _=g3_animation_word(edit bytes: raw.as_mut_slice(), p: spans[9]+4, v: (spans[11]-spans[10])/20)
+	camera[15]=0x3f800000
+	bounds[0]=25.0
+	let code=g3_animation_report(b: raw.as_slice(), spans: spans.as_slice(), part: 0, rows: rows.as_slice(), world: world.as_slice().take(size), view: camera.as_slice().take(n), edit bounds: bounds.as_mut_slice().take_mut(m))
+	if mode>=11: return code==0
+	if code!=2: return false
+	return mode>=8 or bounds[0]==25.0
+
+@export_abi
+pub fn test_g3_placement_edges() -> bool:
+	facets fuel
+	for i in 0..<14:
+		if not g3_bad_placement(i): return false
+	return true
+
+@export_abi
+pub fn test_g3_animation_session() -> bool:
+	facets fuel
+	var ids: FixedArray[u64,3]=fixed_new()
+	ids[0]=13
+	ids[1]=0x100000000
+	ids[2]=0xffffffffffffffff
+	if g3_animation_index(handles: ids.as_slice(), handle: 13)!=0: return false
+	if g3_animation_index(handles: ids.as_slice(), handle: 0x100000000)!=1: return false
+	if g3_animation_index(handles: ids.as_slice(), handle: 0xffffffffffffffff)!=2: return false
+	if g3_animation_index(handles: ids.as_slice(), handle: 6)!=0xffffffff: return false
+	if g3_animation_index(handles: ids.as_slice().take(2), handle: 0xffffffffffffffff)!=0xffffffff: return false
+	let pair=g3_animation_invalidate(revision: 0xffffffffffffffff, paired: true, turned: false, loaded: true)
+	if pair.completed!=0 or pair.detail!=5: return false
+	let turn=g3_animation_invalidate(revision: 240, paired: false, turned: true, loaded: true)
+	if turn.completed!=241 or turn.detail!=3: return false
+	let keep=g3_animation_invalidate(revision: 240, paired: false, turned: false, loaded: false)
+	if keep.completed!=240 or keep.detail!=0: return false
+	var slots: FixedArray[u32,4]=fixed_new()
+	slots[0]=0xffffffff
+	slots[1]=3
+	slots[2]=4
+	slots[3]=3
+	if g3_animation_notify(models: slots.as_slice(), target: 3, first: 0)!=1: return false
+	if g3_animation_notify(models: slots.as_slice(), target: 3, first: 2)!=3: return false
+	if g3_animation_notify(models: slots.as_slice(), target: 3, first: 4)!=0xffffffff: return false
+	if g3_animation_notify(models: slots.as_slice(), target: 0xffffffff, first: 0)!=0xffffffff: return false
+	if g3_animation_notify(models: slots.as_slice().take(0), target: 3, first: 0)!=0xffffffff: return false
+	if g3_animation_node(node: 63, count: 64, ready: true)!=63: return false
+	if g3_animation_node(node: 64, count: 64, ready: true)!=0xffffffff: return false
+	if g3_animation_node(node: 3, count: 64, ready: false)!=0xffffffff: return false
+	if g3_animation_setup(sockets: true, lamps: true, registered: true)!=1: return false
+	if g3_animation_setup(sockets: false, lamps: true, registered: true)!=2: return false
+	return g3_animation_setup(sockets: true, lamps: false, registered: false)==0
+
+@export_abi
+pub fn test_g3_animation_accounting() -> bool:
+	facets fuel
+	let a=g3_animation_work(first: 90, second: 123, count: 12, rows: 33, upload: false, weights: false, clear: false)
+	if a.completed!=102 or a.remaining!=156: return false
+	let w=g3_animation_work(first: 90, second: 123, count: 192, rows: 33, upload: true, weights: false, clear: false)
+	if w.completed!=94 or w.remaining!=315: return false
+	let z=g3_animation_work(first: 90, second: 123, count: 192, rows: 33, upload: true, weights: true, clear: false)
+	if z.completed!=90 or z.remaining!=315: return false
+	let clear=g3_animation_work(first: 90, second: 123, count: 192, rows: 33, upload: true, weights: false, clear: true)
+	if clear.completed!=0 or clear.remaining!=0: return false
+	if g3_animation_refusal(scope: 0, owner: 1, waiting: true, socket: false, side: 0, previous: 2, current: 3)!=0: return false
+	if g3_animation_refusal(scope: 1, owner: 1, waiting: true, socket: false, side: 0, previous: 2, current: 3)!=1: return false
+	if g3_animation_refusal(scope: 1, owner: 1, waiting: true, socket: true, side: 0, previous: 2, current: 3)!=0: return false
+	if g3_animation_refusal(scope: 0, owner: 0, waiting: false, socket: false, side: 0, previous: 0, current: 3)!=0: return false
+	if g3_animation_refusal(scope: 0, owner: 0, waiting: false, socket: false, side: 0, previous: 2, current: 3)!=3: return false
+	if g3_animation_refusal(scope: 0, owner: 0, waiting: false, socket: false, side: 1, previous: 0, current: 4)!=4: return false
+	let raw=G3_ANIM_ARM.tail(4)
+	let arm=g3_animation_bake(b: raw.take(1157), first: 0, capacity: 3, models: 1, stride: 2, revision: 999)
+	if arm.status!=0 or arm.detail!=2 or arm.completed!=384 or arm.remaining!=1000: return false
+	let base=g3_animation_bake(b: raw.tail(40), first: 0, capacity: 3, models: 1, stride: 2, revision: 999)
+	if base.status!=0 or base.detail!=1 or base.completed!=0 or base.remaining!=999: return false
+	if g3_animation_bake(b: raw.take(40), first: 0, capacity: 3, models: 1, stride: 1, revision: 0).status!=820: return false
+	if g3_animation_bake(b: raw.take(1157), first: 6710884, capacity: 3, models: 1, stride: 1, revision: 0).status!=838: return false
+	return g3_animation_bake(b: raw.take(1157), first: 0, capacity: 0xffffffff, models: 1, stride: 0xffffffff, revision: 0).status==838
+
+@export_abi
+pub fn test_g3_short_shaders() -> bool:
+	facets fuel
+	var small: FixedArray[u8,256]=fixed_new()
+	var a: FixedArray[u8,256]=fixed_new()
+	var c: FixedArray[u8,256]=fixed_new()
+	let a0=b"@vertex\nfn model_vertex() {\n"
+	if g3_shader_vertex(src: a0, edit a: a.as_mut_slice(), edit c: c.as_mut_slice())!=GD_NONE: return false
+	let a1=b"@vertex\nfn model_vertex(@builtin(instance_index)) {\n}"
+	if g3_shader_vertex(src: a1, edit a: a.as_mut_slice(), edit c: c.as_mut_slice().take_mut(55))!=GD_NONE: return false
+	let a2=b"@vertex\nfn model_vertex() {\nexact_world(pose, at)\n}"
+	if g3_shader_vertex(src: a2, edit a: a.as_mut_slice(), edit c: c.as_mut_slice().take_mut(58))!=GD_NONE: return false
+	if g3_animation_shader(src: a2, deform: b"", edit dst: small.as_mut_slice().take_mut(16), edit a: a.as_mut_slice(), edit c: c.as_mut_slice())!=GD_NONE: return false
+	if g3_shader_entry(entry: b"lit_depth", used: GD_NONE, edit dst: small.as_mut_slice(), edit a: a.as_mut_slice(), edit c: c.as_mut_slice())!=GD_NONE: return false
+	let n=gd_copy(edit dst: small.as_mut_slice(), at: 0, src: b"fn lit_depth(in: LitOut) {}")
+	let status=g3_shader_entry(entry: b"lit_depth", used: n, edit dst: small.as_mut_slice().take_mut(n), edit a: a.as_mut_slice(), edit c: c.as_mut_slice())
+	return status==GD_NONE and c.as_slice().eq_at(0,b"fn animated_both_lit_depth")
+
+@export_abi
+pub fn test_g3_animation_list() -> bool:
+	facets fuel
+	var text: FixedArray[u8,64]=fixed_new()
+	for i in 0..<2:
+		let n=g3_animation_name(slot: i, edit dst: text.as_mut_slice())
+		let id=G3_ANIM_LISTING.read_u64_le(8*i)
+		if n==0 or gd_fnv1a(text.as_slice().take(n))!=id or g3_animation_list(i)!=id: return false
+		if g3_animation_name(slot: i, edit dst: text.as_mut_slice().take_mut(n-1))!=0: return false
+	return g3_animation_name(slot: 2, edit dst: text.as_mut_slice())==0 and g3_animation_list(2)==0

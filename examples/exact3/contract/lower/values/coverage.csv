@@ -1,11 +1,11 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 contract/lower/src/box_transform.rs,237,src,complete,3,box_transform.lsrk format.lsrk,51 transform probes. SVG and native predicates supplied by their owners
-contract/lower/src/contain.rs,158,src,complete,3,contain.lsrk,Position decisions and diagnostic bytes. Malformed projection checks
-contract/lower/src/containment.rs,333,src,complete,3,containment.lsrk format.lsrk,90 adapter probes. Stock tests did not reach these calls
+contract/lower/src/contain.rs,158,src,complete,3,contain.lsrk,406 position probes plus malformed projection checks
+contract/lower/src/containment.rs,333,src,complete,3,containment.lsrk format.lsrk,90 direct probes and generated cases. Stock suites do not reach this module
 contract/lower/src/edits.rs,387,src,complete,3,edits.lsrk format.lsrk,Forma and kernel replies supplied at K request
-contract/lower/src/metrics.rs,46,src,complete,3,metrics.lsrk,Schema lookup and authored refusal
+contract/lower/src/metrics.rs,46,src,complete,3,metrics.lsrk,Schema lookup and authored refusal plus exact debug panic diagnostics
 contract/lower/src/overflow.rs,242,src,complete,3,overflow.lsrk,K pairs and flags. Projection retries with larger backing on capacity
-contract/lower/src/values.rs,1450,src,partial,3,values.lsrk arms.lsrk prop_syntax.lsrk style_syntax.lsrk admission.lsrk literals.lsrk flex.lsrk fields.lsrk describe.lsrk style_checks.lsrk,Target ARIA and computed arms. Prop value and flex joined. Style orchestration adapter under test
+contract/lower/src/values.rs,1450,src,complete,3,values.lsrk arms.lsrk prop_syntax.lsrk style_syntax.lsrk admission.lsrk literals.lsrk flex.lsrk fields.lsrk describe.lsrk style_checks.lsrk format.lsrk,K owns style tasks and refusals plus literal and prop admission. Caller projects checked types and external parser replies
 contract/lower/src/values/prop_syntax.rs,67,src,complete,3,prop_syntax.lsrk,All 326 prop wire IDs and media priority
-contract/lower/src/values/style_syntax.rs,145,src,partial,2,style_syntax.lsrk,All style IDs. Grid and gap producer traversal still in adapter
-contract/lower/src/values/tests.rs,156,test,replayed,3,arms.lsrk,All three Rust tests and five top-level calls. Rust and K visit counts matched
+contract/lower/src/values/style_syntax.rs,145,src,complete,3,style_syntax.lsrk,K chooses syntax and grid substitutions and selects gap replies. Theme lengths and computed strings come from their producers
+contract/lower/src/values/tests.rs,156,test,replayed,3,arms.lsrk,Three unchanged Rust tests with five top-level calls. Eight queries with spans and visits including typed arms and shadowing
