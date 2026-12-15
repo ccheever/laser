@@ -18,10 +18,6 @@ The complete exact-core-cost package passes as a dependent.
 
 ## Other pinned failures
 
-K uses fixed word slices in place of Track::MinMax(Breadth, Breadth).
-I would use a payload variant with a typed borrowed sequence if available.
-Nested layout records and floating fields still need a fixed source join.
-
 The stock --no-fail-fast run completed 146 passed, 3 failed, 34 ignored.
 Two additional failures in turns were
 
@@ -61,16 +57,15 @@ declaration. Paths starting with api refer to layout/api and core to
 engine/core. The ranges count physical Rust lines with corresponding
 K work. The fraction is the rest of the file divided by its full size
 at the pin. It includes comments, embedded tests and surrounding Rust
-glue. It bounds the unfinished scope of the file, not how many lines
-would be solved by adding that one operation. Some of that work could
-proceed independently.
+glue. This is an upper bound for unfinished scope. Some of that work
+could proceed independently of the missing operation.
 
 | Source and probe | K ranges | Still outside K | Missing operation |
 |---|---|---:|---|
 | [convert.rs](repro/convert.lsrk) | 97–100, 137–151 | 370/389 (95.1%) | L31 must intern a linear length in this turn. See api/src/incremental.rs:349. |
 | [flush.rs](repro/flush.lsrk) | 216–239 | 225/249 (90.4%) | L103 must resume root validation and return the receipt batch. See api/src/incremental/revalidate.rs:11. |
 | [inline.rs](repro/inline.lsrk) | 341–357 | 1000/1017 (98.3%) | L661 must install text style and invalidate a paragraph transactionally. See api/src/incremental.rs:730. |
-| [leaf.rs](repro/leaf.lsrk) | 522–531, 559–573 | 1454/1479 (98.3%) | L472 must resolve intrinsic text through the session source, including point geometry. See core/src/layout_seam.rs:152. |
+| [leaf.rs](repro/leaf.lsrk) | 522–531, 559–573 | 1454/1479 (98.3%) | L682 must replace a measured leaf and invalidate the old contract. See api/src/incremental.rs:699. |
 | [lib.rs](repro/lib.lsrk) | 370–378, 405–413 | 1428/1446 (98.8%) | L359 must transfer a live job to a bounded release queue. See api/src/retirement.rs:123. |
 | [math.rs](repro/math.lsrk) | 349–371 | 846/869 (97.4%) | L736 must intern nonlinear calculation nodes with rollback. See api/src/incremental.rs:363. |
 | [modal.rs](repro/modal.lsrk) | 378–389 | 421/433 (97.2%) | L148 must replace a shared style with turn rollback. See api/src/incremental.rs:655. |
@@ -96,7 +91,12 @@ orphan children, reparent a node and print its own state. It cannot
 replace the enclosing job's transaction with its fragment lifetime,
 invalidation, memo and receipt state. Likewise la_pages_retire,
 la_graph_retire, la_scene_retire and la_line_retire cover individual
-resources. Returning success for the missing steps would lose state
+resources. For example, txn_set_leaf removes bookmarks and memoized
+answers, saves old fields, changes membership and invalidates the parent
+if the natural-height contract changed. Requesting another width from
+the host cannot perform those mutations. Similarly txn_remove_step must
+mark every orphan dirty, restore accepted roots on rollback and defer
+release until commit. Returning success for the missing steps would lose state
 that the rollback and bounded release tests observe.
 
 The core snapshot has a CoreRoot index for a style, CoreText handles
@@ -112,6 +112,10 @@ allocation, census, drop or generated case inputs. Passing a test
 through the mixed adapter does not show that every case ran in K.
 
 ## Friction
+
+K uses fixed word slices in place of Track::MinMax(Breadth, Breadth).
+I would use a payload variant with a typed borrowed sequence if available.
+Nested layout records and floating fields still need a fixed source join.
 
 * The first private undo payload experiment used a payload sum and the
   first text holder stored a Slice. Both were rejected. Eight words

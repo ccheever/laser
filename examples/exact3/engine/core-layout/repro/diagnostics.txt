@@ -1,36 +1,36 @@
-check convert.lsrk: FAILED (1.50 ms, 1 diags, 0/0 checks deleted)
+check convert.lsrk: FAILED (2.50 ms, 1 diags, 0/0 checks deleted)
   [LSR0102] Error line 1272:2 (27136..27194): unknown K function `la_layout_job_intern_calc`
     hint: Declare the function or import it from its defining module.
-check flush.lsrk: FAILED (2.08 ms, 1 diags, 0/0 checks deleted)
+check flush.lsrk: FAILED (1.35 ms, 1 diags, 0/0 checks deleted)
   [LSR0102] Error line 1272:2 (27163..27245): unknown K function `la_layout_job_txn_revalidate_roots`
     hint: Declare the function or import it from its defining module.
-check inline.lsrk: FAILED (1.58 ms, 1 diags, 0/0 checks deleted)
+check inline.lsrk: FAILED (1.55 ms, 1 diags, 0/0 checks deleted)
   [LSR0102] Error line 1272:2 (27175..27248): unknown K function `la_layout_job_txn_set_text_style`
     hint: Declare the function or import it from its defining module.
-check leaf.lsrk: FAILED (1.36 ms, 1 diags, 0/0 checks deleted)
-  [LSR0102] Error line 892:2 (19163..19237): unknown K function `core_text_source_unwrapped`
+check leaf.lsrk: FAILED (2.22 ms, 1 diags, 0/0 checks deleted)
+  [LSR0102] Error line 1272:2 (27144..27212): unknown K function `la_layout_job_txn_set_leaf`
     hint: Declare the function or import it from its defining module.
-check lib.lsrk: FAILED (1.81 ms, 1 diags, 0/0 checks deleted)
+check lib.lsrk: FAILED (2.00 ms, 1 diags, 0/0 checks deleted)
   [LSR0102] Error line 1272:2 (27140..27199): unknown K function `la_layout_job_retire`
     hint: Declare the function or import it from its defining module.
-check math.lsrk: FAILED (2.01 ms, 1 diags, 0/0 checks deleted)
+check math.lsrk: FAILED (2.19 ms, 1 diags, 0/0 checks deleted)
   [LSR0102] Error line 1272:2 (27138..27202): unknown K function `la_layout_job_intern_calc_value`
     hint: Declare the function or import it from its defining module.
-check modal.lsrk: FAILED (2.62 ms, 1 diags, 0/0 checks deleted)
+check modal.lsrk: FAILED (1.36 ms, 1 diags, 0/0 checks deleted)
   [LSR0102] Error line 1272:2 (27152..27227): unknown K function `la_layout_job_txn_set_shared_style`
     hint: Declare the function or import it from its defining module.
-check observations.lsrk: FAILED (2.08 ms, 1 diags, 0/0 checks deleted)
+check observations.lsrk: FAILED (1.34 ms, 1 diags, 0/0 checks deleted)
   [LSR0102] Error line 1272:2 (27166..27230): unknown K function `la_layout_job_accepted_fragment`
     hint: Declare the function or import it from its defining module.
-check state.lsrk: FAILED (1.82 ms, 1 diags, 0/0 checks deleted)
+check state.lsrk: FAILED (1.33 ms, 1 diags, 0/0 checks deleted)
   [LSR0102] Error line 1272:2 (27148..27210): unknown K function `la_layout_job_state_text`
     hint: Declare the function or import it from its defining module.
-check table.lsrk: FAILED (1.39 ms, 1 diags, 0/0 checks deleted)
+check table.lsrk: FAILED (1.46 ms, 1 diags, 0/0 checks deleted)
   [LSR0102] Error line 1272:2 (27164..27237): unknown K function `la_layout_job_txn_reparent`
     hint: Declare the function or import it from its defining module.
-check terminal.lsrk: FAILED (1.31 ms, 1 diags, 0/0 checks deleted)
+check terminal.lsrk: FAILED (1.34 ms, 1 diags, 0/0 checks deleted)
   [LSR0102] Error line 892:2 (19143..19219): unknown K function `core_layout_driver_flush_sync`
     hint: Declare the function or import it from its defining module.
-check unmount.lsrk: FAILED (1.48 ms, 1 diags, 0/0 checks deleted)
+check unmount.lsrk: FAILED (1.34 ms, 1 diags, 0/0 checks deleted)
   [LSR0102] Error line 1272:2 (27136..27191): unknown K function `la_layout_job_txn_remove_step`
     hint: Declare the function or import it from its defining module.

@@ -1,4 +1,4 @@
-// Negative dependency probe for src/leaf.rs:472. Join with the frozen declarations.
-// Request to resolve intrinsic text through the session source, including point geometry. No fallback in the probe.
-fn cl_probe_leaf(edit owner_words: Slice[u32], text: CoreText, font: CoreRoot, width: i32) -> CoreMeasurement:
-	return core_text_source_unwrapped(edit owner_words:, text:, font:, width:)
+// Negative dependency probe for src/leaf.rs:682. Join with the frozen declarations.
+// Install an indexed source while journaling the previous leaf contract.
+fn cl_probe_leaf(edit owner_words: Slice[u32], node: LaNodeKey, source: LaOptionalId) -> bool:
+	return la_layout_job_txn_set_leaf(edit owner_words:, node:, source:)
