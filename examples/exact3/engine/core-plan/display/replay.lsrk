@@ -5,6 +5,14 @@ fn cp_display_private(op: u32, a: Slice[u32], text: Slice[u8], result: u32, edit
 	if op==301: return cp_display_number(edit dst: dst.take_mut(a[0]), pos: a[1], x: a[2])==result
 	if op==302: return cp_display_flag(cp_display_equal(s: text, lo: a[0], hi: a[1], word: text.tail(a[2])))==result
 	if op==303: return cp_display_direct(expr: text, op: 2)==result
+	if op==307:
+		for i in 0..<a.len:
+			work[i]=a[i]
+		if cp_display_offset_record(edit w: work.take_mut(a.len))!=result: return false
+		if result==CP_DISPLAY_NONE: return true
+		for j in 0..<a.len:
+			if work[j]!=0: return false
+		return true
 	if op==306: return cp_display_selection(op: 28, a: a, text:)==result
 	if op==305: return cp_display_flag(cp_display_inputs(a: a, edit w: work))==result
 	if op==304: return cp_display_flag(cp_display_string(rows: a, pool: text, id: a[0], word: text))==result

@@ -270,3 +270,43 @@ def cases():
     yield case(444,[1,2,0,1,3,0],2,words=[2,0])
     yield case(444,[1,2,0,1,1,1],2,words=[2,0])
     yield case(444,[1,2,1,1,2,1],2,words=[2,1])
+    # Block proof shape, display witnesses, inserted and direct children.
+    yield case(446,[0]*4,0)
+    yield case(446,panel,0,words=[NONE,12,1,1])
+    yield case(146,panel)
+    yield case(46,panel[:3])
+    yield case(46,panel[:-1])
+    yield case(46,panel+[1])
+    yield case(46,panel[:4]+[1]+panel[5:])
+    yield case(46,panel[:5]+[256]+panel[6:])
+    for col,limit in [(0,1),(1,1),(2,1),(8,1),(9,65535),(10,2),(11,1),(12,1),(14,0)]+[(i,1) for i in range(15,21)]:
+        yield case(46,panel[:col]+[limit+1]+panel[col+1:])
+    for col in range(3):
+        yield case(46,panel[:col]+[1]+panel[col+1:],1,words=[12])
+    for guard in (0,1):
+        yield case(46,panel[:15]+[0,0,0,0,0,guard],1-guard,words=[12][:1-guard])
+    yield case(46,panel[:10]+[2]+panel[11:],0)
+    for typ,bad in [(0,0),(1,0),(2,1)]:
+        yield case(46,[0,0,0,2]+panel[4:]+[0,typ,0],bad,words=[12][:bad])
+    for kind,id,tag,word,bad in [(1,23,0,b'static',0),(1,23,1,b'static',1),(1,23,0,b'fixed',1),
+                                 (1,31,0,b'',1),(0,31,0,b'',0),(1,22,0,b'',1),(1,5,0,b'',1)]:
+        extra=[13,kind,id,2,0,tag,0,len(word),0,0,0,0,0,0]
+        yield case(46,panel[:6]+[2]+panel[7:]+extra,bad,word,words=[12][:bad])
+    # Cache writes, malformed parent projections, and empty witnesses.
+    yield case(51,[NONE],0)
+    yield case(151,[0])
+    yield case(52,[0,NONE,0,0,0,0],0,words=[1])
+    yield case(52,[0,NONE,0,0,0,2,0,9,1,0,0,0,0,0]+height,1,words=[2])
+    yield case(52,[0,NONE,0,0,0,2,0,33,1,0,0,0,0,0]+height,0,words=[1])
+    simple=[0,0,0,0,1,1,23,1,1,0,0,8,1]
+    yield case(51,simple,2,b'relative')
+    yield case(51,simple,0,b'absolute')
+    for k in (1,2):
+        yield case(51,simple[:k]+[1]+simple[k+1:],0,b'relative')
+    for i,x in [(5,2),(6,65536),(7,2),(8,2),(9,2),(10,9),(11,9),(12,3)]:
+        yield case(51,simple[:i]+[x]+simple[i+1:],NONE,b'relative')
+    for tag in [0,1,6,7]:
+        yield case(54,[19,tag,0,0,tag,0,0],int(1<=tag<=6))
+    yield case(55,[],0)
+    yield case(307,[2,0,1,2],2)
+    yield case(307,[3],NONE)
