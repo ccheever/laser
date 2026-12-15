@@ -13,12 +13,14 @@ def run(*cmd,cwd=None,negative=False):
     cmd=list(map(str,cmd))
     p=subprocess.run(cmd,cwd=cwd,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
     command=' '.join(cmd).replace(str(s),'$S').replace(str(r),'$R').replace(str(target),'$RELEASE').replace(laser,'$LASER')
+    command=command.replace(str(Path(laser).resolve().parent),'$LASER_DIR')
     command=re.sub(r'(-L dependency=\$RELEASE/build/[^ ]+ )+',r'-L dependency=$RELEASE/build/*/*/out (each) ',command)
-    log.append(dict(cmd=command,status=p.returncode))
+    entry=dict(cmd=command,status=p.returncode)
+    log.append(entry)
     if p.returncode and not negative: (s/"failure.log").write_text(p.stdout)
     if (p.returncode!=0)!=negative:
         print(p.stdout[-2400:])
-        log[-1]['output']=p.stdout[-2400:]
+        entry['output']=p.stdout[-2400:]
         raise RuntimeError(command)
     return p.stdout
 
@@ -143,6 +145,19 @@ def main():
     run(laser,'build',suite,'--target=wasm32','--lean','--release','--wasm-ld-arg','-z','--wasm-ld-arg','stack-size=1048576','-o',s/'suite.wasm')
     wasm=run('node','oracle/wasm.mjs',s/'suite.wasm')
     print(wasm)
+    from concurrent.futures import ThreadPoolExecutor
+    with ThreadPoolExecutor(max_workers=1) as worker:
+        if "slice" not in sys.argv:
+            from adapter.run import integrate
+            integration=worker.submit(integrate,s,r,run,evidence)
+        mutations(body,replay,tests,wasm)
+        if "slice" not in sys.argv:
+            integration.result()
+            evidence['rungs'][3]=dict(status='partial', integrated=evidence.pop('integrated'),
+                remaining=['core handles','capsule graph','event labels','recorder lifetime','replay construction and recovery','rollback maps and worlds'],
+                adapter='oracle/adapter/',crate_complete=False)
+
+def mutations(body,replay,tests,wasm):
     killed=[]
     for line in Path('oracle/mutations.tsv').read_text().splitlines():
         family,old,new=line.split('\t')
@@ -154,16 +169,10 @@ def main():
         if 'FAIL test_gr_'+family not in result:
             raise RuntimeError(result[-1000:])
         killed.append(line)
-        log[-1]['rejected']=line
+        next(item for item in reversed(log) if item['cmd'].endswith('/mutant.lsrk'))['rejected']=line
     evidence['rungs'][2]=dict(vectors=sum(evidence['vectors'].values()),mutants=killed,wasm=wasm.strip(),
                               tests=sum(t.count('pub fn test_') for t in tests.values()))
     print('mutations refused',len(killed),flush=True)
-    if "slice" not in sys.argv:
-        from adapter.run import integrate
-        integrate(s,r,run,evidence)
-        evidence['rungs'][3]=dict(status='partial', integrated=evidence.pop('integrated'),
-            bypassed=['Rust facade and core handles','capsule graph','event declarations','recorder lifetime','replay construction and recovery','rollback maps and worlds'],
-            adapter='oracle/adapter/',crate_complete=False)
 if __name__=='__main__':
     try:
         main()
