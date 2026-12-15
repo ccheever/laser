@@ -8,6 +8,8 @@ pub fn test_ch_link() -> bool:
 	if ch_reserve(op: 10, prefix: 1, base: 2, length: 8, edit dst: dst.as_mut_slice())!=0: return false
 	if ch_route(effect: 20, port: port.as_slice(), data: b"\x0b\x00\x00\x00\x00\x00\x00\x00\x01", edit h: h.as_mut_slice())!=EXPECTED_CANCEL: return false
 	if ch_route(effect: 20, port: port.as_slice(), data: b"\x00\x00\x00\x00\x07", edit h: h.as_mut_slice())!=0 or h[5]!=7: return false
+	// The production resume uses the two-field catalog, never the text fixture.
+	if h[18]!=2: return false
 	if ch_route(effect: 20, port: port.as_slice(), data: b"\x07", edit h: h.as_mut_slice())!=44: return false
 	if ch_route(effect: 21, port: port.as_slice(), data: b"\x03\x00\x00\x00\x00", edit h: h.as_mut_slice())!=29: return false
 	if ch_route(effect: 22, port: port.as_slice(), data: b"\x02", edit h: h.as_mut_slice())!=32: return false
