@@ -13,7 +13,21 @@ def read(p):
     return ''.join(line.expandtabs(2) for line in (src/p).read_text().splitlines(True)
                    if not line.startswith('from '))
 
+def check_base():
+    import hashlib, sys
+    snapshots=src.parents[2]/'base/snapshot'
+    latest=max(p for p in snapshots.iterdir() if p.name.isdecimal()) if snapshots.is_dir() else None
+    checks=(src/'oracle/base.sha256').read_text().splitlines()
+    assert sorted(line.split()[1] for line in checks)==sorted(x+'.lsrk' for x in base if '/' not in x)
+    for entry in checks:
+        digest,name=entry.split()
+        data=(src.parent/'vendor/base'/name).read_bytes()
+        assert hashlib.sha256(data).hexdigest()==digest,name
+        if latest: assert data==(latest/name).read_bytes(),name
+        print(name,"matches snapshot",latest.name if latest else "006 digest",file=sys.stderr)
+
 def join(body=False):
+    check_base()
     return '\n'.join(read(p) for p in (parts if body else shared+parts))
 
 if __name__=='__main__':

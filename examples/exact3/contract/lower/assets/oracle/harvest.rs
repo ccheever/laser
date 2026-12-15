@@ -80,6 +80,25 @@ fn hints() {
         let mut ends=vec![];
         let mut all=String::new();
         for v in allowed {all.push_str(v); ends.push(u32::try_from(all.len()).expect("asset offset exceeds u32"));}
+        for tag in [1u8,2] {
+            let good=allowed[0];
+            for (a,b) in [(good,good),("BAD",good),(good,"BAD"),("BAD","BAD")] {
+                let span=Span::default();
+                let subject=Box::new(Expr::None(span));
+                let some=Box::new(Expr::Str(a.into(),span));
+                let none=Box::new(Expr::Str(b.into(),span));
+                let expr=if tag==1 {Expr::Ternary(subject,some,none,span)}
+                    else {Expr::Match{subject,var:"v".into(),some,none,span}};
+                let mut input=vec![tag];
+                for x in [a,b] {
+                    input.push(0);
+                    input.extend(u32::try_from(x.len()).unwrap().to_le_bytes());
+                    input.extend(x.as_bytes());
+                }
+                let err=images::check_value(p,allowed,&expr,span).err().map(|e|e.message).unwrap_or_default();
+                println!("value\t{}\t{}\t{}\t{}\t{}",hex(name.as_bytes()),hex(all.as_bytes()),words(&ends),hex(&input),hex(err.as_bytes()));
+            }
+        }
         for value in allowed.iter().copied().chain(["BAD","", &allowed[0].to_uppercase()]) {
             let span=Span::default();
             let expr=Expr::Str(value.into(),span);

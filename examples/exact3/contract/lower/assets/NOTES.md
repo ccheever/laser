@@ -1,45 +1,42 @@
 # Assembly
 
-Use `base.txt` and `sources.txt` in the lead join. The group consumes
-`cl_text`, `cl_put`, `cl_same` and `cl_decimal` from foundation. The
-standalone join includes foundation/bytes once. Public calls are synchronous
-projections of the shared generation. See [README](README.md) for the
-storage and publication rules.
+Use `base.txt` and `sources.txt` in the lead join. The group uses
+`cl_text`, `cl_put`, `cl_same` and `cl_decimal` from foundation. Its
+standalone build reads foundation/bytes once. Plan semantics sources,
+number UTF-8 and style words now resolve to the shared vendor files.
+The eleven base modules agree byte for byte with snapshot 006.
+The earlier parent-manifest and duplicate-ledger findings are resolved.
+The group writes only its own coverage rows.
 
 ## For the lead
 
-No shared record change. On integration commit 57ddbe47c and compiler
-378c10b8, run this from `contract/lower` to reproduce the join failure.
+The local synchronous ABI supplies zero-filled u32 slots with room for
+twice the count plus one at these boundaries.
 
-```sh
-PYTHONPATH=oracle python3 -B -c 'import groups; groups.assemble()'
-```
+* `cl_assets_visit` retains the table throughout one ordered visit list.
+* `cl_assets_sound_step` retains it from the first source through completion.
+* `cl_icons_declare` retains it while forms are appended. After all
+  declarations `cl_assets_icon_commit` clears and reuses that storage for
+  the resolved names. Discard unpublished output on failure.
 
-The unique-path assertion in `oracle/groups.py` fails before compilation.
-The following changes belong in the lead or the affected group.
+The sfnt reader takes a u64 logical file length and a flag for an already
+selected table. Result 5 requests another loan at the offset and size in
+the first two words. At `cl_assets_font_step` the corresponding command is
+15 and the range is in words 5 and 6 of the face. The confined-read byte
+count was already u64. None of these changes modifies shared records.
 
-* Keep `vendor_deps['term']` and remove the four `../plan/` entries from
-  `term/base.txt`. They resolve to the same types, reader, code/layout and
-  code/decode files. A lead-side alternative is to collect resolved paths
-  in first-seen order before the assertion.
-* Keep a single copy of `num/records`, `num/decimal` and `num/lib` in the
-  shared prefix. The three copies from `params/vendor/num` have identical
-  bytes. Include `num/writer`, `num/digits` and `num/text` once as well.
-  Assets also needs `plan/types` and `plan/semantics/paths`. Our manifest
-  leaves these injected modules to the aggregate. The standalone build
-  uses the lead's vendor tree directly.
-* Remove the nine asset paths from the checked-in parent `coverage.csv`.
-  In `oracle/coverage.py`, replace the requirement for `current[path]` with
-  an in-memory projection from the group ledger. Keep aggregate output in
-  scratch. The parent currently has stale counts and statuses. Our ledger
-  has the nine physical counts from `wc -l`, totaling 2,885.
+Two issues remain for a full K job.
 
-The lead's six flagged route loops are outside the asset join. Both
-vendor copies now use an unconditional loop with a guarded break.
-The standalone manifest consumes base 005. Set `RUST_TREE` to the
-reference checkout before invoking the aggregate group checks.
+1. Give the lowering generation ownership of the icon name, SF name,
+   refused, used and font stack indexes. The enclosing stores must
+   invalidate or update the indexes at declaration, replacement, clear
+   and generation change. Keep the first match for duplicates, including
+   the original map iteration order on case-insensitive family lookup.
+   In the interim Rust projects the enclosing stores on each query.
+2. Provide leases for paged text, rows and output from the syntax and
+   file providers with u64 logical offsets and u32 window sizes. The
+   current ABI cannot represent an arbitrarily large Rust string or a
+   packed collection as one slice. The group retains checked conversions
+   and records this as a gap in its ledger.
 
-Graphics can call `cl_icons_named` with packed names and SF names, then
-`cl_icons_form` for host text. Design calls `cl_assets_icon_commit`
-after export callbacks. Lend names and cumulative byte ends from each
-list separately. A false return discards the two private output lists.
+See [the audit response](AUDIT-RESPONSE.md) for checks and limitations.

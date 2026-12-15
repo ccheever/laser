@@ -40,23 +40,35 @@ The standalone join reads the shared files beside this group.
   verifies the joined K, builds an optimized archive, runs all three
   native arms and Node Wasm, refuses seeded faults and runs the two
   Cargo suites in a scratch workspace. The generated wrappers record
-  which entry points each suite reached. A supplemental public API driver
+  successful returns for the adapter calls required by `oracle/required.json`.
+  An injected early return must fail each observing executable. A public API driver
   compares plan bytes, diagnostics and target decisions on stock and adapted
-  builds. Logs and fresh `evidence.json` go to `$CARGO_TARGET_DIR/lower-assets`.
+  builds. A separate test binary compares private observations. The
+  seeded [generator](oracle/generated.rs) exercises one million cases per
+  reported category against the release archive, plus every Unicode scalar.
+  Logs and fresh `evidence.json` go to `$CARGO_TARGET_DIR/lower-assets`.
   The [reviewed snapshot](evidence.json) stays unchanged. When the lead
   stages a separate directory without evidence, the check creates it there.
 * `./check.sh replay` tests the committed vectors without harvesting.
   `./check.sh harvest` writes fresh `vectors.tsv` in the same scratch area.
   To update either snapshot, compare the output before copying it back.
 * `./check.sh mutate` is the separate sampled `kmutate` sweep. It defaults to
-  six seed-1 trials per implementation file. `ASSET_MUTATIONS` changes the
+  six seed-2 trials per implementation file. `ASSET_SEED` sets the seed and `ASSET_MUTATIONS` changes the
   sample size. `ASSET_JOBS` defaults to one. The copy contains the whole
   changed file, all replays that call it and their transitive dependencies.
   Each unchanged copy must pass. Timeouts and unexplained survivors fail. The default
   check uses the reproducible edits in [faults.py](oracle/faults.py).
 * `./check.sh bench` emits alternating pairs of elapsed nanoseconds and
   process memory from the platform time utility. The columns always read
-  Rust then K.
+  Rust then K. The separate [index workload](oracle/index_bench.rs)
+  measures K with prepared buffers at four declaration counts. To rerun it
+  from this directory after `./check.sh k-only`, use the same target.
+
+```sh
+work="$CARGO_TARGET_DIR/lower-assets"
+cp oracle/index_bench.rs "$work/"
+(cd "$work" && rustc --edition=2024 -O index_bench.rs -Lnative=. -lstatic=assets && ./index_bench)
+```
 
 ## Boundary and lifetime
 
@@ -71,6 +83,7 @@ after a failed call. A trap discards the job with unknown charge.
   an explicit two-word stack. `cl_assets_visit` checks seven-word source
   observations, filters repeated locations and requests eligible SVG reads.
   The host lends inlined syntax, template constants and filesystem bytes.
+  K validates file text and constructs malformed UTF-8 diagnostics.
   The bundled SVG provider runs from the same K archive.
 * `cl_icons_read_confined` consumes one generation and serial at a time.
   The host executes the operation returned by `cl_assets_request` and
@@ -78,7 +91,9 @@ after a failed call. A trap discards the job with unknown charge.
   the accepted byte count, device/inode match, cancellation and first
   failure. `cl_assets_manifest` selects an admitted value or successive
   paths. K consumes JSON bytes and returns sorted triples of start, end and
-  origin mask. For pre-parsed input Rust serializes the existing typed value.
+  origin mask. For an admitted value the host lends keys and type
+  tags down to the third key level. K quotes the keys. A deep value below
+  those keys cannot exhaust the disk parser's depth allowance.
   `cl_assets_symbol_role` indexes the schema's static strings.
 * `cl_assets_icon_commit` publishes the refusal and export ordinals only
   after validating the whole batch. The context owns paths from unsuccessful
@@ -92,13 +107,21 @@ after a failed call. A trap discards the job with unknown charge.
   token values. The plan builder owns returned family and stack IDs.
 * `cl_assets_sound_step` requests root and file resolution and the read,
   skips duplicates, then returns a diagnostic or WAV fields and SHA-256.
+  K indexes declaration keys and source locations in open-addressed
+  tables. See [assembly notes](NOTES.md) for slot and window lifetimes.
   Profile output gives source, intent and ordered error ordinals.
   The surrounding lowering job appends plan rows and holds the kernel's
   declaration scope. Image hints retain the test observer for work counts.
 
 The Rust scaffolding adapts existing job, builder, filesystem and AST
-interfaces. `oracle/adapter` has 1,689 Rust lines. Harness sources directly
-in `oracle` have 1,703 lines excluding vectors, measurements and logs.
+interfaces. `oracle/adapter` has 1,742 Rust lines. Harness sources directly
+in `oracle` have 2,796 lines excluding vectors, measurements and logs.
 The SVG provider contributes another 790 bridge lines and 28 staging
 lines under `vendor/svg/oracle`. Generated bindings live only in scratch.
 None of these lines count toward coverage.
+
+
+The [audit response](AUDIT-RESPONSE.md) distinguishes the integrated
+rung from source ownership. The other projections still use u32 extents.
+A conversion or an expanded scratch allocation can fail before the stock
+64-bit implementation would run out of index space.

@@ -5,7 +5,7 @@
 The [coverage ledger](coverage.csv) uses the nine paths in the assignment.
 The [replay record](evidence.json) includes the exact compiler, Rust toolchain
 and source hashes. It counts groups of cases as tests. One invocation can
-compare up to eight observations. The test set contains 1,076 Rust
+compare up to eight observations. The test set contains 1,111 Rust
 observations plus private K checks for capacities, file requests, cancellation,
 repeated publication and rejected edits. The three native arms compare
 optimized code, forced checks with sanitizers and Pilot. The Node check
@@ -47,8 +47,8 @@ group in the Rust pipeline. It does not exercise an all-K lowering job.
 * Newly caught mutations included a wrong fvar tag, package-root selection,
   a style suffix without priority, font extension and source diagnostics,
   WAV step selection, an extra even-odd prefix and malformed icon publication.
-  [The sample](oracle/kmutate.tsv) records six seed-1 faults per local
-  implementation file. Five equivalent mutations are explained in
+  [The sample](oracle/kmutate.tsv) records six seed-2 faults per local
+  implementation file. Current and earlier equivalent mutations are explained in
   [mutation-survivors.tsv](mutation-survivors.tsv). The sample covers a small
   fraction of the possible edits. It cannot establish exhaustive boundary
   coverage. The regular check separately clones changed functions and their
@@ -58,12 +58,12 @@ group in the Rust pipeline. It does not exercise an all-K lowering job.
 ## Dependencies and authorship
 
 The shared lower prefix supplies the frozen records, foundation byte helpers
-and base 005. Extra base modules are in `base.txt`. SHA-256 and JSON
+and base 006. Extra base modules are in `base.txt`. SHA-256 and JSON
 decoding run in K. Plan paths, type declarations and semantics sources,
 the SVG provider, its kernel word helpers and exact-num sources are unchanged
 copies. The group join reads shared modules from the lead's vendor directory.
 The aggregate already injects Plan modules for termination and number
-modules for styles. See [assembly notes](NOTES.md) for duplicated inputs. No tables are transcribed
+modules for styles. The [assembly notes](NOTES.md) describe lifetimes and common dependencies. No tables are transcribed
 during a K build. `roles.lsrk` carries the schema spelling-to-ordinal table
 at the pin. Local `families.lsrk` covers the Forma family list and kernel
 token filtering used here. These can move to the providers once those K
@@ -75,7 +75,7 @@ order keeps one declaration for each type. Native declaration imports alone
 could not remove this join. A nested replay loop initially produced
 `Lean cutpoint check failed` for `cl_assets_targets`. Extracting the origin
 description and bounding the cursor let the same checks through the strict
-Wasm gate. Eight checker disagreements in base 005 `base_shortest` remain
+Wasm gate. Eight checker disagreements in base 006 `base_shortest` remain
 runtime checks. Approved sites do not prove termination, native code or the
 external callbacks.
 
@@ -97,55 +97,49 @@ both implementations. The shared host, one fixture and combined RSS make
 this a baseline only. Repeated packing and linear lookup of names in the
 projection bridge are additional costs outside this benchmark.
 
-On macOS arm64 the medians were 1,460,500 ns for Rust and 5,503,167 ns
-for K per batch. K took longer on all nine pairs. The combined peak
-resident size was 2,031,616 bytes.
+On macOS arm64 the median was 1,420,250 ns for Rust and 4,408,042 ns for
+K. K took longer in eight of nine pairs. The combined peak resident size
+was 2,048,000 bytes. The [index measurements](oracle/index_bench.tsv)
+exercise different work. With 65,536 distinct keys, the sound, icon form,
+source visit and publication loops took 12.12, 2.08, 13.66 and 9.71 ms
+on this host. Times include the call boundary and exclude constructing
+the projected inputs. Each workload checks its outputs. A probe compares
+key bytes and, for a visit, the source kind and span. It never treats a
+hash collision as a match. Probing is expected constant time per key
+apart from reading the key. An adversarial cluster can still take linear
+time per probe. There is no claim of a worst-case bound from the timings.
 
-## Audit rerun
+## Independent audit rerun
 
-Compiler 378c10b8 with Rust 1.100.1 approved 2,908 of 4,533 production
-sites, retaining 1,625 checks. All 250 replays passed on all three
-native builds and in Wasm. The reference includes 101 SVG observations
-and 12 face lists. The new cases include truncated paint functions,
-out-of-order weights and mixed variable and static declarations. Axis
-endpoints come from signed 16.16 fixed point. Their scale cannot produce
-a NaN. The checks compare the bits of each present finite endpoint.
-The width-scale literal is bound to a typed f32 local.
+The [audit response](AUDIT-RESPONSE.md) maps both reports to the tests.
+An admitted manifest and an on-disk manifest have different contracts.
+Only the disk input needs serde's depth check. For admitted values the
+adapter lends object keys and type tags. The K projection retains the
+first three key levels, including empty keys and escape sequences. It
+discards the contents below a target key. K sorts target names and
+combines origins. Rust lends the already constructed Value. It no longer
+serializes an entire manifest, even for an irrelevant deep child.
 
-The ordinary gate rejected all 17 independent edits. The larger mutation
-run exposed missing assertions for SVG warnings and distinct reasons,
-the four-byte URL prefix, exact profile storage, malformed image ends,
-mixed font faces and invalid text in icon errors. Two more edits exposed
-a missing test at icon publication. The current tests check each short
-loan and verify that failure leaves the header intact. The complete
-seed-1 sample of six per file rejected 85 of 90. The five equivalent
-programs are listed with their bounds arguments. This sampling does
-not prove every possible edit is detected.
+The full comparison uses the stock Cargo artifacts identified by JSON
+messages, including build-script output directories. Seeded inputs
+exercise the release library in a separate process. Each reported
+category has one million comparisons. Some categories share an input,
+for example the three image operations. These are counts of observations,
+not a claim of distinct documents. The fixed TSV and the private K
+boundary tests separately exercise the native arms and Wasm. The
+adversarial mutation run and the unmodified Cargo suites also have
+separate evidence. The generated wrapper emits its trace only after a
+successful K return. The negative test launches that same executable
+with one wrapper returning early and requires failure at the named call.
 
-The 117 local K functions all have callers reachable from the replay
-exports in the joined source. This is a static check. The runtime traces
-count actual calls through the generated wrappers. The unmodified aggregate
-join stops on a duplicate-path assertion. Removing the seven duplicate
-inputs in scratch yielded 117 files. The combined release archive built
-with 5,779 of 10,037 sites approved. The group did not modify the parent
-manifest or coverage ledger.
+The wide sfnt probe lends a small directory and a separate table across
+a simulated 4 GiB boundary. All axis endpoints originate in signed 16.16
+fixed point and cannot be NaN. The generated test compares their raw
+bits. Other projections still have size limits. See the [ledger](coverage.csv)
+for status by source file, including host and store ownership.
 
-The default Cargo suites passed 205 lowering tests and 25 evaluator
-tests. The generated entry traces in [evidence.json](evidence.json)
-separate these tests from the extra public API driver. The driver compares
-the same Rust caller against both libraries. Its 23 observations matched.
-The lowering suite entered 29 wrappers, the evaluator eight, and the
-supplemental driver 43. Together they entered 50 of 77 wrappers.
-The other 27 have standalone replay paths or K callers. Direct entry from
-the integrated Rust runs remains unobserved for these wrappers. It includes package confinement,
-missing files, native SVG errors, the 64 KiB icon threshold, profile
-precedence, encoded font plans and WAV files of exactly ten seconds,
-one frame more and eleven seconds. Dynamic application observations
-and standalone K tests cover different paths. The traces count calls at
-the Rust boundary, excluding K-to-K calls. The three operand limit cases
-skipped by default are recorded [separately](oracle/operand_limits.txt).
-
-To rerun the latter after `./check.sh`, use the same target and toolchain.
+Three operand-limit tests are ignored by default. To exercise them
+separately after the full check, use the same target and toolchain.
 
 ```sh
 export ASSET_LIB="$CARGO_TARGET_DIR/lower-assets"

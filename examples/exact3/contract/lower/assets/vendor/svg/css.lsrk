@@ -1,16 +1,5 @@
 // Selector specificity fits 9 bits. The low bit records a type and the
 // next seven bits count classes. Zero denotes a dropped selector instead.
-fn svg_alnum(c: u32) -> bool:
-	facets no_gc, fuel
-	if c<128: return (c>=48 and c<=57) or (c>=65 and c<=90) or (c>=97 and c<=122)
-	var lo: u32=0
-	var hi=SVG_ALNUM.len/4
-	while lo<hi:
-		let mid=(lo+hi)/2
-		if SVG_ALNUM.read_u32_le(mid*4)<=c: lo=mid+1
-		else: hi=mid
-	return (lo&1)==1
-
 fn svg_selector(s: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	var i: u32=0
@@ -31,7 +20,7 @@ fn svg_selector(s: Slice[u8]) -> u32:
 		while i<s.len and s[i]!=46 and s[i]!=35:
 			let next=base_scalar(s:,at: i)
 			let c=as_u32(next)
-			if c!=45 and c!=95 and not svg_alnum(c): return 0
+			if c!=45 and c!=95 and not base_alphanumeric(c): return 0
 			i=as_u32(next>>32)
 		if i==start: return 0
 	return score

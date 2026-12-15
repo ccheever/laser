@@ -101,6 +101,15 @@ fn svg_finish(edit ops: Slice[u32],edit t: SvgTree) -> bool:
 	if first==SVG_NONE: return true
 	return svg_op(edit ops:,edit t:,kind: 3,id:,code: first,event: 0,a: 0,b: 0)
 
+// Style blocks and text nodes consume the same contiguous XML text run.
+fn svg_text_run(rows: Slice[u32],edit i: u32) -> u32:
+	facets no_gc, fuel
+	var end=rows[i+2]
+	while i<rows.len and rows[i]==5:
+		end=rows[i+3]
+		i+=6
+	return end
+
 fn svg_sheets(s: Slice[u8],rows: Slice[u32],edit ops: Slice[u32],edit t: SvgTree) -> bool:
 	facets no_gc, fuel
 	var i: u32=0
@@ -112,10 +121,7 @@ fn svg_sheets(s: Slice[u8],rows: Slice[u32],edit ops: Slice[u32],edit t: SvgTree
 				var j=rows[i+5]
 				if j<rows.len and rows[j]==5:
 					let start=rows[j+2]
-					var end=start
-					while j<rows.len and rows[j]==5:
-						end=rows[j+3]
-						j+=6
+					let end=svg_text_run(rows:,edit i: j)
 					if not svg_op(edit ops:,edit t:,kind: 6,id: 0,code: 0,event: i,a: start,b: end): return false
 		i+=6
 	return true
@@ -135,10 +141,7 @@ fn svg_tree(s: Slice[u8],rows: Slice[u32],edit ops: Slice[u32],edit t: SvgTree,e
 			continue
 		if event==5:
 			let start=rows[i+2]
-			var end=start
-			while i<rows.len and rows[i]==5:
-				end=rows[i+3]
-				i+=6
+			let end=svg_text_run(rows:,edit i:)
 			if parent==SVG_NONE or (ops[parent+10]&1)==0 or start==end: continue
 			err=ops[parent+3]
 			var target=ops[parent+1]

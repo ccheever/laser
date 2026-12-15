@@ -1,12 +1,8 @@
-vendor/plan/sources.lsrk
-vendor/kernel/style/words.lsrk
-vendor/num/utf8.lsrk
 vendor/svg/types.lsrk
 vendor/svg/lib.lsrk
 vendor/svg/text.lsrk
 vendor/svg/xml.lsrk
 vendor/svg/natural.lsrk
-vendor/svg/alnum.lsrk
 vendor/svg/css.lsrk
 vendor/svg/values.lsrk
 vendor/svg/schema.lsrk

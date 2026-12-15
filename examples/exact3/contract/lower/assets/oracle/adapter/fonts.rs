@@ -215,10 +215,16 @@ impl Lowerer<'_> {
                 ];
                 let full = root.join(source);
                 let mut real = std::path::PathBuf::new();
-                let mut bytes = vec![];
+                let mut bytes: Vec<u8> = vec![];
                 let mut phase = 0;
                 let mut result: std::io::Result<()> = Ok(());
                 loop {
+                    let data = if phase == 15 {
+                        let start = row[5] as usize;
+                        &bytes[start..start + row[6] as usize]
+                    } else {
+                        &bytes[..bytes.len().min(u32::MAX as usize)]
+                    };
                     phase = k::cl_assets_font_step(
                         phase,
                         result.is_ok(),
@@ -227,7 +233,8 @@ impl Lowerer<'_> {
                         source.as_bytes(),
                         &authored,
                         u32::try_from(j).expect("asset offset exceeds u32"),
-                        &bytes,
+                        data,
+                        bytes.len() as u64,
                         &mut row,
                     )
                     .unwrap();
@@ -236,6 +243,7 @@ impl Lowerer<'_> {
                         11 => full.canonicalize().map(|p| real = p),
                         12 => std::fs::File::open(&real).map(drop),
                         13 => std::fs::read(&real).map(|b| bytes = b),
+                        15 => Ok(()),
                         14 => {
                             let m = real.metadata().ok();
                             self.font_files.push((
