@@ -147,6 +147,11 @@ def integrate():
             info[key+'_ignored']=re.findall(r'test (\S+) \.\.\. ignored',result)
             assert len(info[key])==int(re.search(r'test result: ok. (\d+) passed',result)[1])>0
             print(pkg,len(info[key]),'passed',len(info[key+'_ignored']),'ignored')
+        if sys.argv[1:]==['swift']:
+            result=cargo('test','--lib','-p',name,'--','--ignored','--test-threads=1')
+            info['swift']=re.findall(r'test (\S+) \.\.\. ok',result)
+            print('Swift probes',len(info['swift']))
+            assert len(info['swift'])==len(info['crate_ignored'])
     finally:
         for p in files:
             original=rust/rel/'src'/p.name
