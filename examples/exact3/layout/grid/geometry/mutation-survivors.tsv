@@ -1,2 +1,8 @@
 file	line	was	became	reason
-natural.lsrk	130	used==0	true	After 65 visits there cannot be another pending node. The stack starts with one entry and each push spends a child credit before insertion. At most 64 credits are accepted. Each visit pops exactly one entry or returns early, including in live mode.
+axes.lsrk	50	>	>=	At equality the two i64 operands of gd_high are identical. Both branches return that value.
+axes.lsrk	82	false	true	The new alignment is Standard. gd_resolve_alignment ignores its safe field and always returns safe=false for this tag.
+axes.lsrk	122	false	true	Both physical-axis branches assign reversed before its first read. The only other path returns early.
+box.lsrk	25	false	true	This seed changes the initial basis.present. Every successful return replaces the whole basis. On failure the caller reads only the diagnostic and publishes no geometry.
+limits.lsrk	8	>	>=	At equality the two i32 operands of gd_larger are identical. Both branches return that value.
+limits.lsrk	46	false	true	The LaScrollStyle is used only for gutter extent. This reads overflow, writing mode and gutters. It never uses content_ratio.
+live.lsrk	77	result.diagnostic!=LU_NAN_INPUT	false	Removing this fast path rechecks the same sides in TRBL order. A missing index as the first failure always produced LU_NAN_INPUT in the API. Otherwise a successful scan or an earlier different failure returns the unchanged result.
