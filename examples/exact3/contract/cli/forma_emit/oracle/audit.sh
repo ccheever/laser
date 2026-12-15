@@ -29,5 +29,11 @@ arguments arguments
 writer generate
 markers css
 plan plan
+projection generate
+cascade css
+cascade_rows css
+wire css
+sources plan
+commit export
 CASES
 exit "$status"

@@ -75,6 +75,10 @@ fn main() {
         }
         return;
     }
+    if std::env::args().nth(1).as_deref() == Some("bench") {
+        return cascade_bench();
+    }
+    more_cases();
     let mut seed = 0xc0ffeeu32;
     let mut random = |n: usize| {
         seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);

@@ -24,6 +24,24 @@ def build(work):
         part=part.replace('eprintln!("{USAGE}");','').replace('println!("{USAGE}");','')
         part=part.replace('ExitCode::SUCCESS','Err(1)').replace('ExitCode::from(2)','Err(2)')
         text.extend(['fn '+mod+'(args:&[String])->Result<[Option<String>;4],u32>{',part,'Ok('+value+')}'])
+    gen=stage.source/'forma_gen.rs'
+    forma=stage.rust/'forma/src'
+    text.extend([
+        'mod css {',span(forma/'css.rs','pub const MAX_VALUE_BYTES','/// The id of a value'),' }',
+        span(forma/'import/mod.rs','pub struct Block','/// The design\'s own role overrides'),
+        span(css,'struct Token','pub fn run('),
+        span(css,'struct Decl',"/// A declaration's value without"),
+        'mod fe {', (stage.adapter/'width.rs').read_text(),'}',
+        (stage.adapter/'pairs.rs').read_text(),
+        (stage.adapter/'sheet.rs').read_text(),
+        span(stage.root/'css.rs','fn cascade_answer','fn cascade_cases'),
+        span(forma/'lib.rs','pub fn exports_names',"/// A value's fallback"),
+        span(gen,'pub fn camel','/// One token as'),
+        span(gen,'fn binding','/// The tokens a binding').replace('contract_lower::params::PREFIX','"param."'),
+        'fn admit_names(names:Vec<&str>)->Result<(),String>{',
+        span(gen,'let mut refused = Vec::new();','pub fn run(args:'),
+        (stage.root/'cascade_bench.rs').read_text(),
+        (stage.root/'million.rs').read_text()])
     (work/'original.rs').write_text('\n'.join(text))
     shutil.copyfile(stage.adapter/'packet.rs',work/'packet.rs')
     shutil.copyfile(stage.root/'sweep.rs',work/'sweep.rs')

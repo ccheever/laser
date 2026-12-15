@@ -95,7 +95,9 @@ shutil.copy('oracle/names.rs',work)
 run(2,['rustc','--edition=2021','-O','names.rs','-L','.','-lstatic=emit'])
 if mode==['library']: sys.exit()
 if mode==['bench']:
-    out=run(2,['./names','bench'])
+    sweep.build(work)
+    run(2,['rustc','--edition=2021','-O','sweep.rs','-L','.','-lstatic=emit'])
+    out=run(2,['./names','bench'])+run(2,['./sweep','bench'])
     print(out)
     Path('samples.txt').write_text(out)
     import bench
@@ -166,5 +168,7 @@ report['rungs']['2'][-1].update(passed=count)
 vectors.encode(work,root,False)
 stage.install()
 integration.suite(report,'adapted')
+import routing
+routing.route(report)
 persist()
 sys.exit(int(bool(report.get('failed_steps'))))
