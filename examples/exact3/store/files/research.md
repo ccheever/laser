@@ -9,7 +9,7 @@ also sends refusal equality through K. The fault provider's tests run in
 full. A supplementary web open_law selection exercises a second dependent.
 
 A local u32 shift count avoided mixed integer widths in the trace writer.
-Editable parameters need the mode repeated. sf_utf8 is shared by copy
+Editable parameters need the mode repeated. sfl_utf8 is shared by copy
 with store/api. No physical disk operation is implemented in this crate.
 
 ## Checks

@@ -1,9 +1,18 @@
 handshake	req.op==5 and hide	req.op==5 and not hide
 inventory	dst[i]=files[i]	dst[i]=0
 utf8	if c==237: high=159	if c==237: high=191
-sync	op: SF_SYNC_FILE, name: from	op: SF_RENAME, name: from
-rename	op: SF_RENAME, name: action.name	op: SF_RENAME, name: action.to
-unlink	op: SF_UNLINK, name:, to: name	op: SF_SYNC_FILE, name:, to: name
-parent	op: SF_SYNC_PARENT, name: action.to	op: SF_SYNC_PARENT, name: action.name
+sync	op: SFL_SYNC_FILE, name: from	op: SFL_RENAME, name: from
+rename	op: SFL_RENAME, name: action.name	op: SFL_RENAME, name: action.to
+unlink	op: SFL_UNLINK, name:, to: name	op: SFL_SYNC_FILE, name:, to: name
+parent	op: SFL_SYNC_PARENT, name: action.to	op: SFL_SYNC_PARENT, name: action.name
 failure	error:, failed: true	error:, failed: false
 reason	if x[i]!=y[i]: return false	if x[i]==y[i]: return false
+utf8-max	if c==244: high=143	if c==244: high=191
+utf8-overlong3	if c==224: low=160	if c==224: low=128
+utf8-overlong4	if c==240: low=144	if c==240: low=128
+equal-length	 or x.len!=y.len: return false	: return false
+truncate-at	at: len, bytes: 0	at: 0, bytes: 0
+read-bytes	bytes: as_u64(dst.len)	bytes: 0
+adapter-step-name	return a.op+as_u32(a.name)*256	return a.op+256
+adapter-step-order	action: a, failed:, error: 0	action: a, failed: false, error: 0
+low-status-reason	status<SFL_HOST and reason.len!=0	false and reason.len!=0

@@ -9,3 +9,7 @@ empty	pos: i*4, n: 4294967295	pos: i*4, n: 0
 kind	b"a SQLite store"	b"SQLite"
 display	b"epoch "	b"Epoch "
 capacity	batch.status=SA_FULL	batch.status=SA_BUSY
+utf8-surrogate	if c==237: high=159	if c==237: high=191
+utf8-max	if c==244: high=143	if c==244: high=191
+utf8-overlong3	if c==224: low=160	if c==224: low=128
+utf8-overlong4	if c==240: low=144	if c==240: low=128

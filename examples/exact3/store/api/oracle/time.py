@@ -1,10 +1,15 @@
-"""Paired end-to-end replay times and process peak RSS on macOS."""
-import re, statistics, subprocess, sys
+"""Paired end-to-end replay times and process peak RSS on macOS and Linux."""
+import os, tempfile, statistics, subprocess, sys
 id=sys.argv[1]
 def one(arm):
-    p=subprocess.run(['/usr/bin/time','-l','./'+id+'-release',arm],capture_output=True,text=True,check=True)
-    ns,digest,count=map(int,p.stdout.split())
-    rss=int(re.search(r'(\d+)\s+maximum resident set size',p.stderr)[1])
+    with tempfile.TemporaryFile() as log:
+        with subprocess.Popen(['./'+id+'-release',arm], stdout=log) as p:
+            _, status, usage = os.wait4(p.pid, 0)
+            p.returncode = os.waitstatus_to_exitcode(status)
+            if p.returncode: raise RuntimeError((arm,p.returncode))
+        log.seek(0)
+        ns,digest,count=map(int,log.read().split())
+    rss=usage.ru_maxrss * (1 if sys.platform=='darwin' else 1024)
     return ns/1e6,rss,digest,count
 assert one('k')[2:]==one('rust')[2:]
 print('Pair | Rust ms | K ms | Rust peak B | K peak B')

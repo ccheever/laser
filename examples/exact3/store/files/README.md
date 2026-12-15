@@ -9,23 +9,23 @@ request before asking for the next one.
 | Rust | K | Owner |
 |---|---|---|
 | FileNumber | u32 | provider |
-| Refusal NotFound, ShortRead, NoSpace, Host, AccessDenied | SfReply with status, optional validated UTF-8 reason loan, length for successful len | provider retains reason during response |
-| FileLayer len, read, write, truncate, flush | sf_len, sf_read, sf_write, sf_truncate, sf_flush returning SfRequest with file and u64 position or length | caller lends read destination or write source for that request, provider executes |
-| FileRequests needed, finished | two borrowed Slice[u32] lists, sf_needed, sf_finished | store, host opens or removes between calls |
-| FileInventory present, kept | sf_present copies list, sf_kept default false or provider override | host inventory, caller owns copy |
+| Refusal NotFound, ShortRead, NoSpace, Host, AccessDenied | SflReply with status, optional validated UTF-8 reason loan, length for successful len | provider retains reason during response |
+| FileLayer len, read, write, truncate, flush | sfl_len, sfl_read, sfl_write, sfl_truncate, sfl_flush returning SflRequest with file and u64 position or length | caller lends read destination or write source for that request, provider executes |
+| FileRequests needed, finished | two borrowed Slice[u32] lists, sfl_needed, sfl_finished | store, host opens or removes between calls |
+| FileInventory present, kept | sfl_present copies list, sfl_kept default false or provider override | host inventory, caller owns copy |
 | NativeNames Name, Error | opaque u64 tokens | host |
-| NativeNames sync_file, rename, sync_parent, unlink | SfAction with operation tag and name tokens | host performs one action and returns first error unchanged |
-| publish_name, retire_name | sf_publish_name, sf_retire_name and sf_resume | K owns continuation, stops at first error |
+| NativeNames sync_file, rename, sync_parent, unlink | SflAction with operation tag and name tokens | host performs one action and returns first error unchanged |
+| publish_name, retire_name | sfl_publish_name, sfl_retire_name and sfl_resume | K owns continuation, stops at first error |
 
 ## Calling convention
 
 Use file tags 1 through 5 for len, read, write, truncate and flush.
 The file provider supplies buffers matching the request and must return
 a complete response or a refusal. A write may leave partial bytes.
-sf_reply rejects malformed UTF-8 with boundary status 6. sf_equal compares
+sfl_reply rejects malformed UTF-8 with boundary status 6. sfl_equal compares
 both the refusal variant and the reason. Use the lengths of the provider
-lists to bound sf_needed and sf_finished. For names, perform the current
-action and pass its completion to sf_resume until op is zero. A failed
+lists to bound sfl_needed and sfl_finished. For names, perform the current
+action and pass its completion to sfl_resume until op is zero. A failed
 action is terminal, even when the opaque error token is zero.
 
 The no_std adapter retains the host trait signatures. It forwards
