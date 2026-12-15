@@ -110,3 +110,11 @@ pub fn test_ca_typed_unknown_before_nonfinite() -> bool:
 	h[14]=3
 	h[15]=0x7ff8000000000000
 	return ca_typed_status(spec: spec.as_slice(), top: 16, tag: 2, root: 8, edit h:)==CA_COLLECTION
+
+pub fn test_ca_escape_chunk_capacity() -> bool:
+	var a: FixedArray[u8, 4]=fixed_new()
+	let dst=a.as_mut_slice()
+	if ca_escape_chunk(bytes: b"\x00", last: true, edit dst:)!=4: return false
+	if dst[0]!=0 or dst[1]!=255 or dst[2]!=0 or dst[3]!=0: return false
+	if ca_escape_chunk(bytes: b"a\x00", last: true, edit dst:)!=CA_NONE: return false
+	return ca_escape_chunk(bytes: b"a\x00", last: false, edit dst:)==3

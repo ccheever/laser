@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 store/collection-api/src/apart.rs,573,src,complete,2,apart.lsrk layout.lsrk schema.lsrk,"K issues key lists and bounded ranges, host completes I/O. 168 native open traces passed"
-store/collection-api/src/descriptor.rs,384,src,complete,2,descriptor.lsrk schema.lsrk,"Projection and order keys, including private null rejection"
+store/collection-api/src/descriptor.rs,384,src,complete,2,descriptor.lsrk schema.lsrk projection.lsrk,"Projection and order keys, including private null rejection"
 store/collection-api/src/digest.rs,33,src,complete,3,digest.lsrk,u32 slice length at entry
 store/collection-api/src/evolution.rs,138,src,complete,3,evolution.lsrk,K at runtime for durability and range predicates and both field operations. Rust constructor packs fields. Runtime methods lose const qualification
 store/collection-api/src/evolution_tests.rs,91,test,complete,3,evolution_tests.lsrk,

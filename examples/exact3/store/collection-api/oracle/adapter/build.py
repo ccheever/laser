@@ -78,6 +78,9 @@ replace_between(evolution,'    pub const fn is_valid','/// Persisted-state','}')
 shutil.copyfile(here/'transport.rs',p/'transport.rs')
 with lib.open('a') as f:f.write('\nmod transport;\n')
 
+desc=p/'descriptor.rs'
+desc.write_text(desc.read_text().split("impl Descriptor<'_>")[0].replace("use crate::wire::canonical;","")+(here/'descriptor.rs').read_text())
+
 # Instrument the generated ABI only in the scratch adapter. A selected
 # entry returns a neutral result without touching K or the output lease.
 import re,json

@@ -1,7 +1,7 @@
     pub(crate) fn ca_spec(&self)->Vec<u32>{
         let mut data=vec![self.collections.len() as u32];
         for c in self.collections {
-            data.extend([c.id,c.holding as u32,c.shape,c.version,c.prefix_len as u32,c.fields.len() as u32]);
+            data.extend([c.id,c.holding as u32,c.shape,c.version,u32::try_from(c.prefix_len).unwrap_or(u32::MAX),c.fields.len() as u32]);
             for f in c.fields {
                 data.extend([f.number, f.scalar as u32+1, f.nullable as u32, f.apart.is_some() as u32]);
             }

@@ -8,6 +8,8 @@ mod source_client {
     ));
     pub fn exercise() {
         println!("{:?}", convert_one(Scalar::Signed, "-42e0"));
+        println!("{:?}", convert_one(Scalar::Text, "a\0b"));
+        println!("{:?}",convert_one(Scalar::Text,&"\0".repeat(502)));
     }
 }
 #[allow(dead_code, unused_imports)]
