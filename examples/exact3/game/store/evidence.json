@@ -437,12 +437,12 @@
     "wasm_tests": 16
   },
   "joined": {
-    "declarations": 416,
-    "source_sha256": "f04256461218d5c55af40dbfdf389c1c2e527fd886a8c12e3e3abefdc51fb71f",
+    "declarations": 437,
+    "source_sha256": "c121783e77f5e28451d8d6e021381fc652dc8e9ebd4fc12db26d4d44e0cb5d58",
     "native64": {
-      "approved": 424,
-      "residual": 162,
-      "functions": 171
+      "approved": 455,
+      "residual": 167,
+      "functions": 182
     },
     "imports": [
       "GsSpan",
@@ -459,7 +459,7 @@
     ],
     "built": true
   },
-  "source_sha256": "9353ce584937a783266eccdf22298891cc4b926ad6582674ce88f1a0c2ab5eb9",
+  "source_sha256": "a3b4ed061fc3c086bace06ac1b2facf317d0d83f46aedb033e184ad28dd15562",
   "replay_imports": [
     "GsSpan",
     "GsHandle",
@@ -714,14 +714,14 @@
   ],
   "rung1": {
     "native64": {
-      "approved": 364,
-      "residual": 129,
-      "functions": 139
+      "approved": 395,
+      "residual": 134,
+      "functions": 150
     },
     "wasm32": {
-      "approved": 364,
-      "residual": 129,
-      "functions": 139
+      "approved": 395,
+      "residual": 134,
+      "functions": 150
     }
   },
   "wasm_tests": 33,
@@ -902,7 +902,7 @@
       "native-asan-ubsan",
       "pilot"
     ],
-    "source_sha256": "178d4ba15c5f6e1565587035c3bfa520a128540c32a3ae3d3c733053df2fd1e1",
+    "source_sha256": "94509d5bbcad1601069ebe8dc0625d3871ec49d006e1a461506384714eadbfcd",
     "key_cases": {
       "seed": 1910857453,
       "accepted": 305484,
@@ -910,17 +910,17 @@
     },
     "native_session": "passed",
     "native": {
-      "approved": 50,
-      "residual": 14
+      "approved": 52,
+      "residual": 18
     },
     "wasm32": {
-      "approved": 94,
-      "residual": 26,
-      "functions": 33,
+      "approved": 96,
+      "residual": 30,
+      "functions": 35,
       "blocked": "$LASER build $LANE_ROOT/scratch/store-joined-check/ties-tests.lsrk --target=wasm32 --release --lean -o $LANE_ROOT/scratch/store-joined-check/ties.wasm\nwasm32 clang failed (exit status: 1):\n<stdin>:1700:28: error: unknown type name 'LaserArena'\n 1700 | uint32_t laser_gs_tie_trim(LaserArena * l_0, uint32_t l_1, bool *out_ret);\n      |                            ^"
     },
     "bounded": {
-      "source_sha256": "6de77752ca15c7864789097c8556ca72fc807c91e3fde3e5d8a5c94ceb8c1ab9",
+      "source_sha256": "df389adb3bea3909dd8c3905bb21a48b5456f704827e2100cb54b5729ca07838",
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -928,9 +928,9 @@
       ],
       "tests": 11,
       "wasm32": {
-        "approved": 168,
-        "residual": 63,
-        "functions": 40
+        "approved": 170,
+        "residual": 67,
+        "functions": 42
       },
       "wasm_tests": 11
     }

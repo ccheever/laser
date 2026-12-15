@@ -73,3 +73,7 @@ Base now exports gs_entity_schema. The first output loan holds 21 UTF-8 bytes of
 ## Tenth sync
 
 At 04:00 Pacific on Dec 15, the shared branch held exactly the published GROUPS.tsv. No group scripts, ledgers or NOTES.md files had landed. There are no pending type requests. Each of the seven open groups can start against PLAN.md. The base work queue now validates UTF-8 before storing diagnostic keys. It preserves the queue and the text buffer on refusal. The existing shared type file is unchanged.
+
+## Dependency update
+
+Use vendor/data at a04b82624 with vendor/base/005. The aggregate already provides the text, digest, codec and refusal operations. Use the shared provider list in oracle/groups.py for a local join. The store types and group calls retain their previous signatures.

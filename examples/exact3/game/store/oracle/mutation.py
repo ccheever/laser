@@ -8,6 +8,7 @@ import sys
 import tempfile
 
 import run
+from dependencies import VENDOR
 
 # Every payload below comes from the committed Rust outputs. The harness
 # builds from the copy provided by kmutate, including the file it changes.
@@ -40,7 +41,7 @@ def portable(source):
     sources = [Path(s+'.lsrk') for s in paths.split()]
     assert Path(source+'.lsrk') in sources
     if required.intersection(('charges', 'entity', 'advice', 'columns', 'roots', 'paged', 'cursor')):
-        sources = [Path('vendor/data')/(s+'.lsrk') for s in ('text','digest','codec','refusal')] + sources
+        sources = VENDOR + sources
     parts = [run.join(['types.lsrk', *sources])]
     for name in ('base/replay', 'page/table', 'page/decode', 'life/replay', 'query/replay',
                  'holds/advice', 'save/replay', 'paged/replay'):

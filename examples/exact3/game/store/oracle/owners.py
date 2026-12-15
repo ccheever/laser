@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 import struct
 from bounded import bounded
+from dependencies import diagnostic_text
 
 
 def byte_string(words):
@@ -76,11 +77,7 @@ def assemble(group, raw, vectors):
         # The portable exports already live in libgs. This owner calls the
         # same implementations with module-private linkage.
         ops = (folder/'work.lsrk').read_text().replace('@export_abi\npub fn ', 'fn ')
-        # Use the same vendor decoder as the portable library. Only this
-        # private function is needed by the independent work owner.
-        text = Path('vendor/data/text.lsrk').read_text()
-        utf8 = text[text.index('pub fn gd_utf8('):text.index('fn gd_digits(')]
-        src += '\n' + utf8.removeprefix('pub ')
+        src += '\n' + diagnostic_text()
         src += '\n' + ops + '\n' + (folder/'counters.lsrk').read_text()
         charges = [row[1:] for row in csv.reader(vectors.splitlines())
                    if row[0] == 'counter']

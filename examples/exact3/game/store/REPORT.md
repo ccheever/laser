@@ -19,7 +19,7 @@ K owns reduction choices, entity bytes, work transitions, statistics, page refer
 
 ## Current integrated checkpoint
 
-The tenth combined check ran on f2f3a7693 with fresh build directories. The clean run used Laser 2f0700f0 and rustc 1.100.1. Both packages passed release compilation. The unmodified store suite passed 370 tests with 5 ignored. Dependent core passed 887 with 19 ignored. No Rust test failed.
+At the tenth sync on Dec 15 at 04:00 Pacific, the shared branch held GROUPS.tsv unchanged. No store group branch, check, ledger or request was visible. The second clean build, with game/data a04b82624 and base snapshot 005, finished at 04:14 Pacific. The clean run used Laser 2f0700f0 and rustc 1.100.1. Both packages passed release compilation. The unmodified store suite passed 370 tests with 5 ignored. Dependent core passed 887 with 19 ignored. No Rust test failed.
 
 | Check | Result |
 |---|---|
@@ -31,11 +31,11 @@ The tenth combined check ran on f2f3a7693 with fresh build directories. The clea
 | Generated comparisons | 6,000,000 inputs matched, including 305,484 accepted and 694,516 rejected diagnostic keys |
 | Deliberate faults | 191 targeted K mutations and 95 individual binding bypasses detected |
 
-The combined library built 416 declarations and imported 11 referenced public records. Lean approved 424 of 586 sites in the combined library and 364 of 493 per portable target. The separate native owners approved 24 of 32 in the slab, 15 of 18 in the directory, 27 of 37 in holds and 50 of 64 in work. These suites overlap. Residual checks stay active.
+The combined library built 437 declarations and imported 11 referenced public records. Lean approved 455 of 622 sites in the combined library and 395 of 529 per portable target. The separate native owners approved 24 of 32 in the slab, 15 of 18 in the directory, 27 of 37 in holds and 52 of 70 in work. These suites overlap. Residual checks stay active.
 
-The [latest rounded-key sample](bench.json) showed a median paired K change of -20.40% and a repeat Rust change of -0.32%. Peak RSS was 1,998,848 bytes for Rust and 1,998,848 for K. The [initial sample](bench-initial.json) gave +20.47%. The direction varies on the shared host. These samples cover one scalar boundary only.
+The [latest rounded-key sample](bench.json) showed a median paired K change of -20.19% and a repeat Rust change of +0.06%. Peak RSS was 2,015,232 bytes for Rust and 2,015,232 for K. The [initial sample](bench-initial.json) gave +20.47%. The direction varies on the shared host. These samples cover one scalar boundary only.
 
-The remaining sections preserve earlier measurements and failed checks. Use [evidence.json](evidence.json) for the current build.
+Repository checks passed all 22 cap cases, issue format and 1,639 references. The remaining sections preserve earlier measurements and failed checks. Use [evidence.json](evidence.json) for the current build.
 
 ## Coordinated port
 
@@ -68,7 +68,7 @@ Earlier failed probes and their resolutions are in BLOCKERS.md and research.md. 
 ## Blockers and next ownership boundaries
 
 * K cannot retain or return the typed references required by guards, page readers, dense callbacks or sparse entries. It also lacks generic Rust trait and function parameters. The host owns registered native values, Clone, Drop, arbitrary comparisons, callbacks, lifetimes, panic unwinding and poison cleanup. A panicking destructor can leave a quarantined allocation unreclaimed.
-* The adjacent game/data port is partial. The store uses four unchanged modules from 75f76676. Three unused files from that revision were removed at the sixth merge. General Data codecs, typed maps and arbitrary shape rendering remain in Rust.
+* The adjacent game/data port is partial. The store now uses five unchanged modules from a04b82624 and three supporting files from base snapshot 005. General Data codecs, typed maps and arbitrary shape rendering remain in Rust.
 * Dynamic Arena storage is unavailable in freestanding Wasm. The bounded storage replay establishes behavior for the given capacities. It cannot establish equivalence of dynamic allocation or the full Wasm host.
 * Nested records, sum fields and shared record calls with preconditions still require joining source text. The driver checks for duplicate declarations. Update 2 fixes native arena byte budgets. K enforces logical capacity separately.
 
