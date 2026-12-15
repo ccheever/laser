@@ -165,3 +165,12 @@ The [waiting list](SEAMS.tsv) counts each partial file once per applicable seam.
 * `pub fn lc_paragraph_append(edit p: LcParagraph, edit segments: Arena[LcSegment], node, n, bits, bytes: u32) -> bool`
 * `pub fn lc_paragraph_control(edit p: LcParagraph, edit controls: Arena[LcSourceControl], value: LcSourceControl) -> bool`
 * `pub fn lc_paragraph_owner(p: LcParagraph, edit segments: Arena[LcSegment], offset: u32) -> u32`
+
+## Property lookup by declaration
+
+[shared/declarations.lsrk](shared/declarations.lsrk) Index name:value spans in the immutable declaration tape. Collect generated and simpler values into a dedicated property arena. A repeated spelling replaces its payload without changing its row ID.
+
+* `from "shared.lsrk" import LcProperty, LcSpan`
+* `from "keys.lsrk" import lc_key_get, lc_key_see`
+* `pub fn lc_declaration_find(edit slots: Slice[u64], data: Slice[u8], name_value: LcSpan) -> u32`
+* `pub fn lc_declaration_set(edit rows: Arena[LcProperty], edit slots: Slice[u64], data: Slice[u8], name_value: LcSpan, value: LcProperty) -> bool`
