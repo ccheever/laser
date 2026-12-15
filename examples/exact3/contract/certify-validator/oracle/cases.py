@@ -1,0 +1,73 @@
+import json, random
+rng=random.Random(119603)
+max128=2**127-1
+safe=2**53-1
+
+def domain(name,bounds=None,finite=True,integral=True):
+    return dict(name=name,proven_finite=finite,proven_integral=integral,bounds=bounds)
+
+def iq(rhs,*terms):return dict(terms=terms,rhs=rhs)
+def frame(writes=['ok']):return dict(FrameOnlyWrites=dict(allowed=['ok','b'],writes=writes))
+def emit(root,**kw):
+    c=dict(obligation='proof "α"',ir_digest='ir',claim_digest='claim',step_limit=100,
+           checker_version=1,domains=[domain('a'),domain('b')],base_ineqs=[],base_bools=[],
+           base_eqs=[],base_neqs=[],root=root)
+    print(json.dumps(c|kw,separators=(',',':')))
+def split(rule,*branches):return dict(CaseSplit=[rule,branches])
+def farkas(weights,rows,**kw):emit(dict(Farkas=weights),base_ineqs=rows,**kw)
+def check(op='Add',lhs=[1,3],rhs=[-2,4],out=[-1,7],rhs_var='b',lhs_var='a'):
+    return dict(op=op,lhs_var=lhs_var,rhs_var=rhs_var,lhs=lhs,rhs=rhs,out=out)
+def arith(*checks,**kw):emit(dict(SafeArith=[checks,frame()]),**kw)
+
+rows=[iq(2,('a',1)),iq(-3,('a',-1))]
+farkas([[0,1],[1,1]],rows)
+for bad in [dict(ir_digest=''),dict(step_limit=0),dict(claim_digest=''),dict(domains=[domain('a',[2,1])]),dict(domains=[domain('a',[-safe,safe+1])])]:
+    emit(frame(),**bad)
+emit(frame())
+emit(frame(['ok','c']))
+for w in [[],[[0,0]],[[1,1]],[[2,1]],[[0,2**128-1]],[[0,max128+1]]]:
+    farkas(w,rows)
+for c in [max128,-max128-1,2**94,-7,0]:
+    farkas([[0,2]],[iq(-1,('a',c))])
+    farkas([[0,2]],[iq(c)])
+    farkas([[0,1],[0,1]],[iq(-1,('a',c))])
+    farkas([[0,1],[0,1]],[iq(c)])
+farkas([[0,1]],rows,domains=[])
+farkas([[0,1]],rows,domains=[domain('a',integral=False)])
+farkas([[0,1]],[iq(-max128-1)])
+eq=dict(Equality=['a','b'])
+edges=[['b','c'],['a','c'],['c','a']]
+for eqs,neqs in [(edges,[['b','a']]),(edges,[]),([],[['a','b']])]:
+    emit(eq,base_eqs=eqs,base_neqs=neqs)
+emit(eq,base_eqs=edges,base_neqs=[['a','b']],domains=[domain('a'),domain('a',finite=False)])
+boolean=dict(BoolContradiction='x')
+for bs in [[],[['x',False]],[['x',False],['x',True]]]:emit(boolean,base_bools=bs)
+for op in ['Add','Sub',dict(MulConst=-2),dict(MulConst=max128),dict(MulConst=-max128-1)]:
+    arith(check(op))
+    arith(check(op,out=[-safe,safe]))
+arith(check(out=[-safe,safe+1]))
+arith(check(lhs=[4,2]))
+arith(check(lhs_var='other'))
+arith(check(rhs_var=None),domains=[domain('a',[-5,3])])
+arith(check(),base_ineqs=rows)
+arith(check(),base_ineqs=[iq(7,('a',2)),iq(-1,('a',-2))])
+arith(check(),base_ineqs=[iq(9,('a',2)),iq(-1,('a',-2))])
+arith(check(),check(lhs_var='bad'))
+arith(check(),step_limit=1)
+boolean_rule=dict(Bool='x')
+for limit in [1,2,3]:
+    emit(split(boolean_rule,['true',boolean],['false',frame()]),base_bools=[['x',False]],step_limit=limit)
+emit(split(boolean_rule,['true',frame()],['false',boolean]))
+emit(split(boolean_rule,['true',frame()]))
+emit(split(dict(EnumTag=['a',[]]),['v',frame()]))
+emit(split(dict(EnumTag=['a',['blue']]),['blue',dict(Equality=['a','tag::blue'])],['other',frame()]),base_neqs=[['tag::blue','a']])
+emit(split(dict(EnumTag=['a',['blue','red']]),['blue',frame()]))
+for a in ['a','bad']:
+    emit(split(dict(IntOrder=[a,'b']),['lt',frame()],['ge',frame()]))
+emit(split(dict(IntOrder=['a','b']),['lt',dict(Farkas=[[0,1],[1,1]])],['ge',frame()]),base_ineqs=[iq(0,('b',1),('a',-1))])
+for i in range(32):
+    v=rng.randint(-max128,max128)
+    w=rng.choice([0,1,2,2**64,2**127-1])
+    farkas([[0,w],[1,w]],[iq(0,('a',v)),iq(-1,('a',-v))])
+    k=rng.randint(-1000000,1000000)
+    arith(check(dict(MulConst=k),out=[-safe,safe] if i%2 else [0,1]))
