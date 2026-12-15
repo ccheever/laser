@@ -124,8 +124,8 @@ report = {
             'batches': len(batches), 'chunk_tests': chunks, 'frames': decodes+evaluations,
             'corpus_sha256': digest.hexdigest(), 'decode_and_execution_counts': counts,
             'decode': decodes, 'execution': evaluations,
-            'full_native_mutant_failures': full,
-            'audit_edits': 20, 'rejected_mutants': len(mutants)+3, 'failed_tests_by_source_edit': mutants,
+            'full_native_mutant_failures': dict(sorted(full.items())),
+            'audit_edits': 20, 'rejected_mutants': len(mutants)+3, 'failed_tests_by_source_edit': dict(sorted(mutants.items())),
             'other_mutants': ['retired tag collision', 'unchecked capacities', 'allocation in certified decoder'],
         },
         '3': {
