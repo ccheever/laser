@@ -178,3 +178,19 @@ fn audit_sensors() -> bool:
 	for i in 0..<5:
 		if pairs.at(i*2)!=as_u64(i+1): return false
 	return true
+
+fn audit_refusal_bounds() -> bool:
+	var c=kin_character_new(radius: 1.0, height: 2.0)
+	c.slope=0.0
+	if kin_refusal(c:, motion: gm_v3_zero(), present: true, parent: false, transform: true)!=0: return false
+	c.step=f32_from_bits(0x7fc00000)
+	if kin_refusal(c:, motion: gm_v3_zero(), present: true, parent: false, transform: true)!=320: return false
+	var raw: FixedArray[u32, 12]=fixed_new()
+	var args: FixedArray[u64, 12]=fixed_new()
+	var code: FixedArray[u8, 5]=fixed_new()
+	var text: FixedArray[u8, 512]=fixed_new()
+	if kin_reason_code(code: 320, edit dst: code.as_mut_slice())!=5 or kin_reason_code(code: 327, edit dst: code.as_mut_slice())!=5: return false
+	let r=kin_reason(code: 325, a: 9, b: 5, raw: raw.as_slice(), touches: 0, planar: false, seed: false, edit args: args.as_mut_slice())
+	if r.count!=2: return false
+	let n=kin_sentence(r:, args: args.as_slice(), edit dst: text.as_mut_slice())
+	return n>300 and text.at(0)==116
