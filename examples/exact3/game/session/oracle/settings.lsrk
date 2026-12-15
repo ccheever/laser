@@ -1,0 +1,28 @@
+fn gs_check_settings(b, expected: Slice[u8], err: u32) -> bool:
+	facets fuel
+	let h=gs_settings_header(b)
+	if h.error!=0: return h.error==err
+	var scratch: FixedArray[u64, 32]=fixed_new()
+	let d=gs_decode_volumes(src: b, header: h, edit rows: scratch.as_mut_slice())
+	if d.error!=0: return d.error==err
+	if err!=0 or d.end> b.len or d.end<14: return false
+	let text=b.tail(14)
+	let entries=scratch.as_slice()
+	var dst: FixedArray[u8, 256]=fixed_new()
+	let n=gs_encode_settings(edit dst: dst.as_mut_slice(), present: h.present, text: text.take(d.end-14), rows: entries.take(d.count*2))
+	if n!=expected.len: return false
+	for i in 0..<n:
+		if dst[i]!=expected[i]: return false
+	return true
+
+pub fn test_gs_no_capacity() -> bool:
+	var a: FixedArray[u64, 2]=fixed_new()
+	if gs_set_volume(edit rows: a.as_mut_slice(), n: 0, bus: 9, level: 1)!=1: return false
+	if gs_set_volume(edit rows: a.as_mut_slice(), n: 1, bus: 0, level: 1)!=GS_VOLUME_FULL: return false
+	if a[0]!=9 or a[1]!=1: return false
+	if gs_set_volume(edit rows: a.as_mut_slice(), n: 1, bus: 9, level: 1000)!=1: return false
+	if a[1]!=1000: return false
+	var dst: FixedArray[u8, 27]=fixed_new()
+	dst[0]=99
+	let n=gs_encode_settings(edit dst: dst.as_mut_slice(), present: 0, text: b"", rows: a.as_slice())
+	return n==0 and dst[0]==99

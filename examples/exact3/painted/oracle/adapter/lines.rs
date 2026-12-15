@@ -15,7 +15,7 @@ fn words(b: &mut Vec<u8>, items: &[u32]) {
 fn frame(b: &mut Vec<u8>, (x, y, w, h): (f32, f32, f32, f32)) {
     words(b, &[x.to_bits(), y.to_bits(), w.to_bits(), h.to_bits()]);
 }
-pub fn access(a: &[Accessible], depth: u32, emit: &mut impl FnMut(u32, u32, bool, &[u8])) {
+pub fn access(a: &[Accessible], dst: &mut Vec<u8>) {
     for n in a {
         let mut b = vec![];
         word(&mut b, n.node);
@@ -29,8 +29,10 @@ pub fn access(a: &[Accessible], depth: u32, emit: &mut impl FnMut(u32, u32, bool
         } else {
             field(&mut b, &[])
         }
-        emit(0, depth, n.platform_name, &b);
-        access(&n.children, depth + 1, emit);
+        dst.extend([0, n.platform_name as u8]);
+        field(dst, &b);
+        access(&n.children, dst);
+        dst.push(4);
     }
 }
 pub fn display(r: &Read, emit: &mut impl FnMut(u32, u32, bool, &[u8])) {
@@ -110,4 +112,17 @@ pub fn display(r: &Read, emit: &mut impl FnMut(u32, u32, bool, &[u8])) {
         ids.extend(owner.to_le_bytes());
     }
     emit(3, 0, false, &ids);
+}
+
+pub fn pack(r: &Read, tree: bool) -> Vec<u8> {
+    let mut dst = vec![];
+    if tree {
+        access(&r.accessibility, &mut dst);
+    } else {
+        display(r, &mut |kind, _, _, data| {
+            dst.extend([kind as u8, 0]);
+            field(&mut dst, data);
+        })
+    }
+    dst
 }

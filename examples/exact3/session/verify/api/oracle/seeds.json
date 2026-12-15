@@ -1,16 +1,17 @@
 [
- ["merge", "merge==2 and not degraded","merge==2 and degraded"],
- ["state", "sv_num(s:, a: walk)!=sv_num(s:, a: state)","false"],
+ ["merge", "merge==2 and not degraded", "merge==2 and degraded"],
+ ["state", "sv_num(s:, a: walk)!=sv_num(s:, a: state)", "false"],
  ["observation", "not sv_same(s:, a: first, b: again)", "false"],
  ["contract", "not sv_same(s:, a: tc, b: cp)", "false"],
  ["facts", "if n!=1:", "if n!=2:"],
- ["exit", "counts.failed==0 and counts.unknown==0","counts.failed==0"],
+ ["exit", "counts.failed==0 and counts.unknown==0", "counts.failed==0"],
  ["game", "sv_same(s:, a: digest, b: pin)", "false"],
- ["missing host"," host unavailable"," missing"],
- ["assumptions", "if k==1: group=extra","if k==1: group=assumptions"],
- ["display", "states merged by key","states grouped by key"],
+ ["missing host", " host unavailable", " missing"],
+ ["assumptions", "if k==1: group=extra", "if k==1: group=assumptions"],
+ ["display", "states merged by key", "states grouped by key"],
  ["deferred", "if s.at(deferred+2)>0:", "if false:"],
  ["validator", "contract-termination", "wrong-validator"],
  ["invocation", "pseudo_locale", "locale"],
- ["codec", "if b==10: return", "if b==11: return"]
+ ["codec", "if b==10: return", "if b==11: return"],
+ ["leading zero", "end-i>1 and t.at(i)==48", "end-i>2 and t.at(i)==48"]
 ]

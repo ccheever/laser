@@ -1,0 +1,141 @@
+// The data for the demo is a concrete instance of the public manifest
+// directory. It goes through the ordinary digest and SDK paths.
+@export_abi
+pub fn ss_demo_manifest(edit s: Slice[u8],edit m: Slice[u64]) -> u32:
+	if m.len<30: return 0
+	var c=sw_io()
+	m[0]=7
+	m[1]=16
+	m[2]=19
+	m[3]=24
+	m[4]=27
+	m[5]=27
+	m[6]=27
+	m[7]=ss_append(edit dst: s,edit c:,text: b"column")
+	m[8]=ss_append(edit dst: s,edit c:,text: b"row")
+	m[9]=ss_append(edit dst: s,edit c:,text: b"text")
+	m[10]=ss_append(edit dst: s,edit c:,text: b"button")
+	m[11]=ss_append(edit dst: s,edit c:,text: b"slider")
+	m[12]=ss_append(edit dst: s,edit c:,text: b"kpi")
+	m[13]=ss_append(edit dst: s,edit c:,text: b"chart")
+	m[14]=ss_append(edit dst: s,edit c:,text: b"math")
+	m[15]=ss_append(edit dst: s,edit c:,text: b"diagram")
+	m[16]=ss_append(edit dst: s,edit c:,text: b"surface.primary")
+	m[17]=ss_append(edit dst: s,edit c:,text: b"surface.elevated")
+	m[18]=ss_append(edit dst: s,edit c:,text: b"accent.primary")
+	m[19]=ss_append(edit dst: s,edit c:,text: b"NoteScratchpad")
+	m[20]=0x534455490001
+	m[21]=27
+	m[22]=1
+	m[23]=1
+	m[24]=ss_append(edit dst: s,edit c:,text: b"bump_counter")
+	m[25]=ss_append(edit dst: s,edit c:,text: b"refresh_feed")
+	m[26]=ss_append(edit dst: s,edit c:,text: b"toggle_unknown")
+	m[27]=ss_append(edit dst: s,edit c:,text: b"title")
+	m[28]=ss_append(edit dst: s,edit c:,text: b"string")
+	m[29]=ss_append(edit dst: s,edit c:,text: b"scratch")
+	if c.err!=0: return 0
+	return c.p
+
+@export_abi
+pub fn ss_demo_envelope_digest() -> u64:
+	var s: FixedArray[u8,512]=fixed_new()
+	var m: FixedArray[u64,30]=fixed_new()
+	var dst: FixedArray[u8,512]=fixed_new()
+	let n=ss_demo_manifest(edit s: s.as_mut_slice(),edit m: m.as_mut_slice())
+	var c=sw_io()
+	return ss_manifest_hash(s: s.as_slice().take(n),m: m.as_slice(),edit dst: dst.as_mut_slice(),edit c:)
+
+fn ss_demo_row(edit rows: Slice[u64],idx: u32,kind,kids: u64,style,slot,first,second: Slice[u8],edit dst: Slice[u8],edit c: SwIO) -> unit:
+	let a=12*idx
+	let _=ss_empty_row(edit row: rows.tail_mut(a))
+	rows[a]=kind
+	rows[a+1]=kids
+	if slot.len!=0: rows[a+3]=ss_append(edit dst:,edit c:,text: slot)
+	rows[a+4]=ss_append(edit dst:,edit c:,text: first)
+	rows[a+5]=ss_append(edit dst:,edit c:,text: second)
+	var start: u32=0
+	var field=a+6
+	for j in 0..<style.len:
+		if style[j]!=124: continue
+		rows[field]=ss_append(edit dst:,edit c:,text: style.tail(start).take(j-start))
+		field+=1
+		start=j+1
+
+@export_abi
+pub fn ss_compile_demo_screen(section: Slice[u8],revision,clicks: u32,unknown: bool,edit rows: Slice[u64],edit dst: Slice[u8],edit names: Slice[u64]) -> u64:
+	if rows.len<144 or names.len<2: return 0
+	var buf: FixedArray[u8,256]=fixed_new()
+	let pair=ss_demo_screen_slot_updates(section:,revision:,clicks:,edit dst: buf.as_mut_slice())
+	if pair==0: return 0
+	let summary=buf.as_slice().take(as_u32(pair))
+	let note=buf.as_slice().take(sw_len(pair)).tail(as_u32(pair))
+	var c=sw_io()
+	let _=sw_text(edit b: dst,edit c:,t: b"sdui-demo-")
+	let _=ss_section(edit dst:,edit c:,section:)
+	names[0]=sw_span(p: 0,n: c.p)
+	let begin=c.p
+	let _=sw_text(edit b: dst,edit c:,t: b"SDUI Showcase \xe2\x80\x94 ")
+	let _=ss_section(edit dst:,edit c:,section:)
+	names[1]=sw_span(p: begin,n: c.p-begin)
+	var kids: u64=3
+	if unknown: kids=4
+	let _=ss_demo_row(edit rows:,idx: 0,kind: 0,kids:,style: b"none|default|body|none|md|",slot: b"",first: b"",second: b"",edit dst:,edit c:)
+	let _=ss_demo_row(edit rows:,idx: 1,kind: 2,kids: 2,style: b"card|default|body|md|sm|",slot: b"",first: b"",second: b"",edit dst:,edit c:)
+	let _=ss_demo_row(edit rows:,idx: 2,kind: 4,kids: 0,style: b"none|default|title|none|none|",slot: b"headline",first: b"",second: b"",edit dst:,edit c:)
+	if base_compare(a: section,b: b"finance")==0:
+		rows[28]=ss_append(edit dst:,edit c:,text: b"Finance Feed \xe2\x80\x94 Server-driven amortization & scenario stream")
+	else if base_compare(a: section,b: b"study")==0:
+		rows[28]=ss_append(edit dst:,edit c:,text: b"Study Feed \xe2\x80\x94 Adaptive flashcard & formula coaching stream")
+	else:
+		rows[28]=ss_append(edit dst:,edit c:,text: b"Overview Feed \xe2\x80\x94 Live FirstParty X3RS screen from Rust server")
+	let _=ss_demo_row(edit rows:,idx: 3,kind: 4,kids: 0,style: b"none|muted|caption|none|none|",slot: b"summary",first: summary,second: b"",edit dst:,edit c:)
+	let _=ss_demo_row(edit rows:,idx: 4,kind: 128,kids: 1,style: b"",slot: b"scratch",first: b"NoteScratchpad",second: b"",edit dst:,edit c:)
+	let _=ss_demo_row(edit rows:,idx: 5,kind: 4,kids: 0,style: b"accent-soft|accent|body|sm|none|",slot: b"island_status",first: note,second: b"",edit dst:,edit c:)
+	let _=ss_demo_row(edit rows:,idx: 6,kind: 1,kids: 3,style: b"none|default|body|none|sm|",slot: b"",first: b"",second: b"",edit dst:,edit c:)
+	let _=ss_demo_row(edit rows:,idx: 7,kind: 6,kids: 0,style: b"accent-soft|accent|strong|sm|none|",slot: b"",first: b"Server Action (+1)",second: b"bump_counter",edit dst:,edit c:)
+	let _=ss_demo_row(edit rows:,idx: 8,kind: 6,kids: 0,style: b"subtle|default|strong|sm|none|",slot: b"",first: b"Refresh X3RS Screen",second: b"refresh_feed",edit dst:,edit c:)
+	let _=ss_demo_row(edit rows:,idx: 9,kind: 6,kids: 0,style: b"bordered|default|body|sm|none|",slot: b"toggle_btn",first: b"",second: b"toggle_unknown",edit dst:,edit c:)
+	var count: u64=10
+	if unknown:
+		rows[112]=ss_append(edit dst:,edit c:,text: b"Hide Unknown Component")
+		let _=ss_demo_row(edit rows:,idx: 10,kind: 128,kids: 0,style: b"",slot: b"experimental",first: b"FutureChartV9",second: b"",edit dst:,edit c:)
+		rows[122]=1
+		let _=ss_demo_row(edit rows:,idx: 11,kind: 4,kids: 0,style: b"danger-soft|warning|caption|sm|none|",slot: b"",first: b"Fallback: FutureChartV9 is unknown on this binary and degraded safely to primitive text.",second: b"",edit dst:,edit c:)
+		count=12
+	else:
+		rows[112]=ss_append(edit dst:,edit c:,text: b"Test Unknown Component Fallback")
+	if c.err!=0: return 0
+	return (as_u64(c.p)<<32)|count
+
+@export_abi
+pub fn ss_demo_delta(section: Slice[u8],revision,clicks: u32,id,seq: u64,summary,note: u32,edit dst: Slice[u8]) -> u64:
+	var pool: FixedArray[u8,256]=fixed_new()
+	let lengths=ss_demo_screen_slot_updates(section:,revision:,clicks:,edit dst: pool.as_mut_slice())
+	if lengths==0: return 4
+	let split=as_u32(lengths)
+	var t: FixedArray[u64,6]=fixed_new()
+	t[0]=as_u64(summary)
+	t[1]=2
+	t[2]=sw_span(p: 0,n: split)
+	t[3]=as_u64(note)
+	t[4]=2
+	t[5]=sw_span(p: split,n: sw_len(lengths)-split)
+	var next=seq
+	if next==0: next=1
+	return ss_screen_builder_try_encode_slot_delta(id:,seq: next,s: pool.as_slice(),patches: t.as_slice(),edit dst:)
+
+@export_abi
+pub fn ss_demo_stream(section: Slice[u8],revision,clicks: u32,id,client_id,seq: u64,present: bool,summary,note: u32,init,skeleton,done: Slice[u8],edit dst: Slice[u8]) -> u64:
+	let full=not present or client_id!=id
+	var delta: FixedArray[u8,512]=fixed_new()
+	var ends: FixedArray[u32,1]=fixed_new()
+	var n: u32=0
+	if not full or revision!=1 or clicks!=0:
+		var next=seq
+		if full: next=1
+		let r=ss_demo_delta(section:,revision:,clicks:,id:,seq: next,summary:,note:,edit dst: delta.as_mut_slice())
+		if as_u32(r)!=0: return r
+		ends[0]=as_u32(r>>32)
+		n=1
+	return ss_compiled_screen_encode_stream_with_deltas(init:,skeleton:,deltas: delta.as_slice().take(ends[0]),done:,ends: ends.as_slice().take(n),include_skeleton: full,edit dst:)

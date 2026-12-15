@@ -1,8 +1,8 @@
 # Shared rigid-body physics
 
-Interface for the Exact3 pin in [PORTING](../../../PORTING.md). The table
+Experimental partial port for the Exact3 pin in [PORTING](../../../PORTING.md). The table
 defines the target interface. [Coverage](coverage.csv) records which parts
-actually run. Rust remains responsible for every pending operation.
+actually run. Rust remains responsible for every pending operation. A rung on a partial row applies only to the operations named in its coverage note.
 
 ## Interface and ownership
 
@@ -18,7 +18,7 @@ publish data. A returned refusal retains its field and numeric details.
 |---|---|---|
 | lib modules boundary, lanes, math, query (geometry, request), wide | same named modules | joined library, no globals |
 | Collider, Contact, Contacts, Phase, Shape, Registration | collide and game/core exports | registered world |
-| Work, WorkCell::{bump,take} | counters | session owns six debug totals and resets on take |
+| Work, WorkCell::{bump,take} | work | session owns six debug totals and resets on take |
 | FrequencyRange::max_hz, SweepBound, StepError, capacity | admission | caller receives first refusal by value |
 | SWEEP_MAX_RATE, SWEEP_MAX_COORDINATE, SWEEP_MAX_SUPPORT_COORDINATE, SWEEP_MIN_RADIUS, MAX_INVERSE_MASS, MIN_INVERSE_MASS, MAX_INVERSE_INERTIA, MAX_LEVER_ARM, MAX_SPEED | admission | constants |
 | Limits::{default,sized,validate,scratch_bytes}, PhysicsConfig::{default,validate} | admission | world owns settings, step charges scratch after checks |
@@ -56,8 +56,70 @@ publish data. A returned refusal retains its field and numeric details.
 | angular_span, drift_error, target_snap, pair_at, prescribed_end, turning_cells, straight_roots, straight_advance, Drift::{approach,retained_faces,stage_path,gather_paths} | tier_sweep_paths | drift owns temporary paths |
 | clamp_velocity, contact_response, clamp_velocity_at, Plane, Loads::held_bytes, Drift::{holds_supports,relax_held_supports}, nearest | tier_sweep_paths_clamp | solver owns basis, multipliers and held load scratch |
 
-## Verification
+## Running the checks
 
-Run `./check.sh` in this directory. `./check.sh bench` measures paired
-optimized calls. Oracle and adapter code are excluded from port coverage.
-Scaffolding comprises 59 Rust oracle lines and zero adapter lines.
+From this directory, with the pinned lane checkout available, run
+`./check.sh` for differential and integration evidence, `./check.sh bench`
+for the scratch workload or `./check.sh extended` for those correctness
+checks plus both complete downstream test commands and the ignored query and layout checks. The script sources
+the lane environment. It uses Cargo offline with its lockfile, builds
+under the lane scratch directory, and writes the vectors, hashes and
+evidence here. Do not run these commands concurrently in one lane.
+
+The extended mode returns Cargo's nonzero status on a reference failure
+even when the adapter reproduces it exactly. See
+[paired results](oracle/extended.json). The ordinary gate also compares
+the outcomes of both durable-save targets against stock, preserving
+their failed assertions in [evidence](evidence.json). No credential,
+network request or external runtime package is needed. The default
+command rewrites evidence with only the checks it just ran. Extended
+mode is needed to reproduce the full downstream coverage.
+
+The `modules` file specifies the joined K source. The build takes the
+transitive functions needed from game/math, game/data and game/collide.
+It uses game/core page validation and base 003 order directly. Shared
+records live in types.lsrk or the corresponding unchanged vendor file.
+Native and Wasm builds verify through Lean. Residual checks stay live.
+The integration harness builds a separate bridge with the generated
+Rust bindings and C compiled with `-ffp-contract=off`. The writable
+workspace is an overlay of the pin. Its Rust tests are checked against
+the reference byte for byte. The two tier libraries compile files
+included by path from this crate. The architecture harness separately
+instruments two 300-tick scenes in each dimension and compares every
+post-step hash.
+
+## Concrete calling conventions
+
+The original interface table names the intended owners. The following
+entry points implement the packed or specialized forms. Callers must
+pass correctly sized, disjoint buffers and the exact field layouts.
+The adapter is the executable specification of the Rust projections.
+
+| Entry point | ABI and remaining ownership |
+|---|---|
+| `pc_math` | Opcodes 0–5 check the subnormal environment, scalar, Vec2, Vec3, quaternion and pose. 6–9 orthonormalize, rotate, bucket and normalize zero. 10–15 implement min, max, restitution, friction, tangent and clamp. 16–19 compute soft and joint coefficients, bias and support error. The Rust enum maps status to labels. |
+| `pc_settings` | 20–24 select default limits, sized limits, default settings, limit checks and config checks. Arrays have 16 or 12 words in Rust field order. FrequencyRange carries the actual f32 bits. Scratch uses a separate checked u64 call. |
+| `pc_lanes` | Four raw words per operand. 30–34 arithmetic, 35–39 comparisons, 40–43 mask operators and select, 44–46 up, low and masked division, 47–51 mask, each, splat, bias and below. The host evaluates closures. |
+| `pc_colour` | K sizes scratch and output with `pc_batch_scratch` and `pc_batch_storage`. The result has count, work low/high, order and starts. Rust retains the loans and projects native indices. |
+| `pc_row_decode`, `pc_row_encode` | IDs 0–32 follow the schema constants. One u64 per leaf. Absent option payloads have reserved slots in memory. Rust owns the typed schema, names, derivation and page store. |
+| `pc_work_bump`, `pc_work_take` | The session loans an exclusive six-counter record. Rust invokes its closure and returns the update. |
+| `pc_body_new`, `pc_body_shape_rows`, `pc_joint_distance` | K sets the physical defaults. Generic V and A defaults stay with the Rust caller. Primitive extents mean radius, radius and half-height, or box half-extents. Sealed shapes retain table kind and ordinal. |
+| `pc_physics_list`, `pc_register` | Lists use row IDs and resource, engine and paging flags. Rust executes list and page commands with typed builders and supplies the capability constructor. |
+| `pc_tier_boundary`, `pc_read_saved`, `pc_save` | K orders boundary actions and preflights both ID lists before writing. Rust supplies world lookups, clones, callbacks and backing storage. |
+| `pc_impacts`, `pc_contacts`, `pc_observation` | K validates, orders and merges packed events, diffs sorted keys and selects publication. Rust retains map roots, Data wrappers and resource writes. |
+| `pc_cold_begin`, `pc_cold_step` | PcCold carries remaining credit and requests low lookup, candidate lookup, seek or a final probe. The driver returns the query result and publishes one key when emit is set. Generic joint handlers and change enumeration still use Rust. |
+| `pc_convex`, `pc_request_new`, `pc_request_against`, `pc_retain` | K computes hull sizes, features, bounds and rank. Query tags 0–5 follow the enum order. The host provides shape resolution, heap buffers and bounded Vec insertion at the K-selected index. |
+| `pc_same_pose`, `pc_same_input`, `pc_pushes`, `pc_query_visit` | The adapter reads the private tier rows. K compares saved values, selects movers, orders pushes and filters candidates. World mutation, geometry construction and index traversal are Rust. |
+| `pc_straight_advance`, `pc_turn_step`, `pc_end_step` | K controls clocks, rounding and subdivision. Rust supplies placements, authored supports and separating axes. The dimension-specific drift and flight storage are external. |
+| `pc_clamp_pair`, `pc_held_component`, `pc_project` | K selects the two-body update or projection, visits held components and solves the binding planes. The host resolves carriers and lends temporary arrays. `pc_projection_words` gives a dense upper bound. |
+| `pc_profile_record`, `pc_profile_relax`, `pc_accounted` | K owns the sorted phase map, histograms, two-word time sums and pile checks. Rust samples Instant, backs the buffers and formats the report. |
+
+## Scaffolding
+
+Line counts include blank lines. The collector and smoke test use 852
+Rust lines. The adapter has 428 Rust lines and 630 Python generator
+lines. The build, capture and evidence scripts add 450 Python lines,
+478 K replay helper lines, eight JavaScript lines and six shell lines.
+Generated vectors, the generated ABI, temporary overlay sources, test
+logs and vendor files are excluded from these counts and from the
+ported source total.

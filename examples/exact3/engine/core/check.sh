@@ -15,4 +15,11 @@ if [[ $# == 1 && $1 == bench ]]; then
     exec bash oracle/bench.sh
 fi
 if [[ $# != 0 ]]; then echo "usage: ./check.sh [build|bench]" >&2; exit 2; fi
-exec python3 oracle/check.py
+# Keep each long run on one set of sources, including executable scripts
+# that Bash may still be reading when the next integration lands.
+destination="$CORE/evidence.json"
+snapshot="$(mktemp -d "$TMPDIR/gate.XXXXXXXX")"
+cp -a "$CORE" "$snapshot/core"
+export CORE="$snapshot/core"
+cd "$CORE"
+exec python3 oracle/check.py "$destination"

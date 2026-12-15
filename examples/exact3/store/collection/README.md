@@ -10,7 +10,7 @@ Method groups map in order. Reexports resolve to the defining row.
 | layout, storage | layout.lsrk, storage.lsrk | Key and record codecs own byte order, length checks and output publication |
 | layout::MAX_APART, storage::{field_key, Summary} | collection-api apart bound, field key and summary handles | collection-api owns the field layout |
 | layout::layout_key | layout_key | Layout writer |
-| storage::{collection_prefix,head_key,state_key,primary_key,marker,order_key} | collection_prefix, head_key, state_key, primary_key, marker, order_key | Storage writer borrows descriptor and values |
+| storage::{collection_prefix,head_key,state_key,primary_key,marker,order_key} | collection_prefix, head_key, state_key, primary_begin and primary_push, marker, database_key | Storage writer borrows descriptor and values |
 | storage::PrimaryRecord {body,identity,position,generation,stamp,apart}, encode, decode | PrimaryRecord with matching fields, primary_encode, primary_decode | Record arena owns rows and summaries |
 | Engine, new, new_with_local_collections | Engine, new, new_with_local_collections | Partition owns authority, jobs, tickets, lease, maintenance debt, durable bit and store handle |
 | PreparedOpen, flat, take_layout, attach | PreparedOpen, flat, take_layout, attach | Preparation owns unpublished layout until taken or committed |
@@ -41,7 +41,7 @@ u32 IDs, using optimized builds and a checksum. Report alternating raw pairs
 and peak memory, with no adoption inference. The host owns ABI transport.
 An unexpected trap invalidates unpublished outputs and leaves charge unknown.
 
-Harness 2247 lines including bench and driver. Adapter 1135 lines.
+Harness 2866 lines including bench and driver. Adapter 1617 lines.
 
 ## Persistent state
 

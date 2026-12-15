@@ -18,3 +18,8 @@ if x>255 or n>=bytes.len => if x>=255 or n>=bytes.len
 if action==1: => if action==2:
 if status!=PLAN_OK => if status==PLAN_OK
 if stage==3 and not supplied => if stage==3 and supplied
+if applying==0: return 5 => if applying==0: return 4
+if declaration==0: return 7 => if declaration==0: return 6
+if cells[3]==0: return 9 => if cells[3]==0: return 8
+return 13+event => return 11+event
+as_u32(left)!=as_u32(right) => as_u32(left)==as_u32(right)

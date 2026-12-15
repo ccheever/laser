@@ -1,5 +1,4 @@
 const OA_ALPHABET: Slice[u8]=b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_"
-const OA_HEX: Slice[u8]=b"0123456789ABCDEF"
 fn oa_unreserved(c: u8) -> bool:
   return (c>=65 and c<=90) or (c>=97 and c<=122) or (c>=48 and c<=57) or c==45 or c==46 or c==95 or c==126
 
