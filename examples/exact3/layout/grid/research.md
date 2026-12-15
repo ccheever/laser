@@ -264,3 +264,19 @@ The item constructor computes child offers, bases, flags, fixed sizes and
 ratio-block size. The frame supplies resolved margins, edge status and
 Calc results. None of the box or item constructors yet substitutes for
 the Rust constructor in the integrated run.
+
+### Natural-height checks
+
+The 44 additional tree cases compare both the hinted item decision and
+the private box decision with the exact remaining child budget. They
+include widths 64 and 65, depth exhaustion, fixed heights, out-of-flow and
+measured children, wrapped column flex and nested row track sizing. K
+visits siblings in order with a 65-slot stack and reserves the sibling
+count before descending. Both row lists use pre-order tags with the API
+basis flags. Rust supplies the borrowed tree view, length replies and
+source flags. The scratch Rust module adds a visibility wrapper to call
+natural_box without altering the original implementation. The prototype
+uses a breadth-first capture of the fixture. Its cost may exceed a
+bounded request on a live tree. No end-to-end performance claim covers
+this prototype. All 9,901 comparisons passed the three K test arms and
+Wasm, and the checks detected 44 mutations.
