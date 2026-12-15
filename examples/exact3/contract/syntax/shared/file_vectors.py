@@ -94,6 +94,10 @@ pub fn cs_probe_file(mode: u32) -> u32:''')
     if not cs_file_add(edit declarations: decls, field: 20, id: {function}): return 30
     if mode==7 and not cs_file_add(edit declarations: decls, field: 0, id: {names}): return 31
     if mode==8 and not cs_file_add(edit declarations: decls, field: 26, id: {function}): return 32
+    if mode==9:
+      if cs_file_collect(edit lease:, edit entries:, edit links:, edit rows: rows.as_mut_slice().take_mut({len(rows)}), edit cells: cells.as_mut_slice(), edit ranges: ranges.as_mut_slice(), edit kinds: kinds.as_mut_slice(), edit edges: edges.as_mut_slice(), text:, edit declarations: decls, diagnostics: errors.as_slice()): return 35
+      if kinds[{len(kinds)}]!=0 or lease.root!=4294967295: return 36
+      return 42
     built=cs_file_collect(edit lease:, edit entries:, edit links:, edit rows: rows.as_mut_slice(), edit cells: cells.as_mut_slice(), edit ranges: ranges.as_mut_slice(), edit kinds: kinds.as_mut_slice(), edit edges: edges.as_mut_slice(), text:, edit declarations: decls, diagnostics: errors.as_slice())
   if mode==4 or mode==5 or mode==7 or mode==8:
     if not built and lease.root==4294967295 and lease.errors==0: return 42
@@ -108,6 +112,12 @@ pub fn cs_probe_file(mode: u32) -> u32:''')
   if cs_file_error(lease:, edit links:, index: 1)!={tie}: return 9
   if cs_file_error(lease:, edit links:, index: 2)!={late}: return 10
   if cs_file_error(lease:, edit links:, index: 3)!=4294967295: return 11
+  var stale=lease
+  stale.errors=4
+  if cs_file_error(lease: stale, edit links:, index: 3)!=4294967295: return 37
+  // Edges for appended rows can follow the diagnostic list.
+  if not links.push(CsAstEdge(field: 1, index: 0, child: {number})): return 38
+  if cs_file_error(lease:, edit links:, index: 3)!=4294967295: return 39
   let func=cs_file_declaration(lease:, edit entries:, edit links:, field: 20, index: 0)
   if func!={function} or cs_function_body(lease:, edit entries:, edit links:, node: func)!={number}: return 12
   let app=cs_file_declaration(lease:, edit entries:, edit links:, field: 26, index: 0)
@@ -130,6 +140,6 @@ pub fn cs_probe_file(mode: u32) -> u32:''')
   return 42
 
 pub fn test_cs_live_file() -> bool:
-  for i in 0..<9:
+  for i in 0..<10:
     if cs_probe_file(i)!=42: return false
   return true''')
