@@ -133,3 +133,12 @@ its unit and bits with relative parsing for every fixed unit
 case. Both paths run on the stock and integrated sides. The
 focused retry rejected all four viewport skips and all 34
 lengths skips. The reference vector bytes are unchanged.
+
+[observed] The lengths group check on 91ed8193 compared
+30,619 fixed records and 120,000,000 generated inputs across entries.
+All 1293 tests passed on native O3, forced ASan with UBSan,
+Pilot and Node Wasm. The check rejected 102 seeded changes
+and distinguished all 244 skipped binding calls.
+The stock and integrated builds each passed 153 style tests
+and 30 SVG tests. Native had 5,439 approved and 2,445 residual
+sites. Wasm had 5,439 approved and 2,445 residual sites.
