@@ -1,8 +1,8 @@
 from pathlib import Path
-import re, json, os, subprocess
+import re, json, shlex, subprocess
 from replay import literal
 
-def public(rust,work,run):
+def public(rust,work,run,rows):
     crate=rust/'engine/core-plan'
     table=(crate/'tables/admission.in').read_text().split('    lists {')[1].split('}')[0]
     support=re.findall(r'\("([^"]+)"',table)
@@ -11,7 +11,10 @@ def public(rust,work,run):
     (work/'keys').write_text('\n'.join(support+['']+keys)+'\n')
     (work/'public.rs').write_bytes(Path('oracle/public.rs').read_bytes())
     args='cargo test --locked --offline --no-run --message-format=json -p exact-core-plan -p exact-core-cost'.split()
-    output=subprocess.check_output(args,cwd=rust,text=True)
+    job=subprocess.run(args,cwd=rust,text=True,stdout=subprocess.PIPE)
+    rows.append(dict(command=shlex.join(args),exit=job.returncode,purpose='resolve original Cargo artifacts'))
+    job.check_returncode()
+    output=job.stdout
     links=set()
     library=set()
     for line in output.splitlines():
@@ -24,7 +27,10 @@ def public(rust,work,run):
     lib,=library
     paths=[item for d in sorted(links) for item in ['-L','dependency='+str(d)]]
     run(2,'rustc','--edition=2021','-O','public.rs','-L','abi','-lstatic=cplists','--extern','exact_core_plan='+lib,*paths)
-    result=run(2,'./public',iterations_per_key_reader=1000000)
+    counts,result=run(2,'./public').split('\n',1)
+    n,repair,lookup=map(int,counts.split())
+    rows[-1].update(iterations_per_key_reader=n,repair_misses=n-repair,lookup_misses=n-lookup)
+    assert n>=1_000_000 and 0<repair<n and 0<lookup<n
     assert result==Path('oracle/advice.tsv').read_text()
 
 def advice_suite():

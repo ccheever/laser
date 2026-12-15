@@ -11,6 +11,7 @@ fn main() {
         .collect::<Vec<_>>();
     let mut seed = 7749u64;
     let mut hits = [0; 2];
+    let mut compared = 0;
     for i in 0..1_000_000 {
         seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
         let list = if i % 2 == 0 { &table } else { &keys };
@@ -38,10 +39,12 @@ fn main() {
             table.iter().find(|&&k| k == text).copied(),
             "{i} {name:?}"
         );
+        compared += 1;
         hits[0] += usize::from(fix != 0);
         hits[1] += usize::from(item != 0);
     }
     assert!(hits.iter().all(|&n| n > 0));
+    println!("{compared} {} {}", hits[0], hits[1]);
     println!("{VIEW}\t{EXTENT}");
     for key in table {
         println!("lookup\t{key}");

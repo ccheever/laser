@@ -1,5 +1,6 @@
 import os, sys, re, json, shutil, subprocess, shlex
 from pathlib import Path
+from concurrent.futures import ThreadPoolExecutor
 from source import source
 from replay import suite
 sys.path.append(str(Path('../oracle').resolve()))
@@ -11,6 +12,8 @@ rust=Path(os.environ['RUST_TREE']).resolve()
 work=Path(os.environ['CARGO_TARGET_DIR']).resolve()/'lists'
 work.mkdir(exist_ok=True,parents=True)
 os.environ['TMPDIR']=str(work)
+os.environ['CARGO_PROFILE_TEST_DEBUG']='0'
+os.environ['CARGO_PROFILE_RELEASE_LTO']='false'
 evidence=dict(**pins(rust,laser),rungs={'1':[],'2':[],'3':[]})
 if 'K_PIN' in os.environ: assert evidence['compiler']==os.environ['K_PIN']
 
@@ -97,13 +100,15 @@ def mutations():
     from mutations import seed,results,command
     faults=work/'mutations'
     faults.mkdir(exist_ok=True)
+    reports=[]
     for name in Path('join.txt').read_text().splitlines():
         if name.startswith('vendor/'):continue
         stem=Path(name).stem
         exit_code=seed(stem,faults)
         row=results(stem,faults/(stem+'.tsv'))
-        evidence['rungs']['2'].append(dict(command=shlex.join(command(stem)),exit=exit_code,**row))
+        reports.append(dict(command=shlex.join(command(stem)),exit=exit_code,**row))
         print(row,flush=True)
+    return reports
 
 def native():
     from traces import traces,unpack,calls
@@ -121,7 +126,11 @@ def library():
         assert path.read_bytes()==(base/'snapshot/006'/path.name).read_bytes()
         print(path,'snapshot 006')
     assert dependencies()==Path('vendor/geometry.lsrk').read_text()
-    (work/'lists.lsrk').write_text(source())
+    program=source()
+    declarations=re.findall(r'^(?:pub )?(?:fn|const|record|sum|owner) +([A-Za-z_]\w*)',program,re.M)
+    duplicates=sorted({name for name in declarations if declarations.count(name)>1})
+    assert not duplicates, duplicates
+    (work/'lists.lsrk').write_text(program)
     run(1,laser,'build','lists.lsrk','--release','--lean','--emit-abi','abi','--static-lib','abi/libcplists.a')
 
 def main():
@@ -131,16 +140,19 @@ def main():
     margins()
     if 'bench' in sys.argv:return
     audit()
-    evidence['rungs']['2'].append(dict(command='cargo test --locked --offline --no-run --message-format=json -p exact-core-plan -p exact-core-cost',purpose='resolve original Cargo artifacts'))
-    public(rust,work,run)
-    portable()
-    if 'portable' in sys.argv:return
-    stock(rust,work)
-    execute('probe',rust,work)
-    native()
-    execute('adapter',rust,work)
-    ok=collect(work,evidence)
-    mutations()
+    # At most two mutation workers alongside the two Cargo jobs. Mutants
+    # read only committed fixtures and have their own build directories.
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        campaign=None if 'portable' in sys.argv else pool.submit(mutations)
+        public(rust,work,run,evidence['rungs']['2'])
+        portable()
+        if campaign is None:return
+        stock(rust,work)
+        execute('probe',rust,work)
+        native()
+        execute('adapter',rust,work)
+        ok=collect(work,evidence)
+        evidence['rungs']['2'].extend(campaign.result())
     if not ok:raise SystemExit(1)
 
 if __name__=='__main__':
