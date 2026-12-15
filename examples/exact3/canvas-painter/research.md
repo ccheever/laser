@@ -35,3 +35,14 @@ addition residual for f32 fused multiply-add, and a scaled circle root.
 The overflow path uses sqrt of the binary64 sum of squares of promoted
 f32 coordinates. ULP differences with the system hypot or sin_cos remain
 possible. Private tests and coverage of exceptional inputs are pending.
+
+## Paths and dash requests
+
+The vendored painter provides flattening, device clipping and arc
+subdivision. strokes.lsrk supplies the missing stroke_within dependency
+using the same contour and point types. shapes.lsrk builds rectangles,
+round dots and fixed-point clear spans. Signed shifts in Rust become
+floor division for negative coordinates in K. dashes.lsrk prepares one
+request for the external trait and K consumes its response, including
+remaining points. Two outlines borrow the immutable cut and pay the
+duplicate charge. The current evidence covers compilation only.
