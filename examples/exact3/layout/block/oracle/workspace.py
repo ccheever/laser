@@ -95,3 +95,5 @@ if sys.argv[1]=="parity":
     trim(dst, False)
     from value_overlay import values
     values(dst, False)
+    from vertical_overlay import vertical
+    vertical(dst, False)

@@ -123,7 +123,11 @@ def main():
         return
     replay = differential(library, reference())
     builds["wasm32_fixed"] = portable(library, True)
-    integrated = integration(binding(combined=True))
+    link = binding(combined=True)
+    integrated = integration(link)
+    sys.path.insert(0,"geometry/oracle")
+    from vertical_integrate import integrated_driver
+    vertical_extra = integrated_driver(link)
     assert {k:integrated["block"][k] for k in ("passed","failed","ignored")} == {
         k:replay["stock_block_tests"][k] for k in ("passed","failed","ignored")}
     calls = integrated["block"]["calls"]
@@ -132,8 +136,9 @@ def main():
     report = {
         "exact3_pin":"fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
         "compiler_pin":pin, "host":platform.platform(), "rustc":run("rustc","--version").decode().strip(),
-        "scope":"bands.rs, margin_trim.rs, Metrics construction and 34 operations in geometry.rs and logical.rs",
+        "scope":"bands.rs, margin_trim.rs, logical.rs and the tested subset of geometry.rs",
         "group_evidence":{name:name+"/evidence.json" for name in builds["combined"]["group_checks"] if Path(name,"evidence.json").exists()},
+        "supplemental_vertical":vertical_extra,
         "commands":commands, "rung1":builds, "rung2":replay, "rung3":integrated,
         "limitations":["Wasm uses bounded u64 tables instead of native arenas.",
                        "Separate layout-corpus comparison fails two paragraph-edge checks. See research.md."],

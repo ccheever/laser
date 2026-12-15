@@ -5,8 +5,8 @@ The lead owns geometry, logical coordinates, margin trimming and the
 root. The 21 pure operations in [the overlay](oracle/overlay.py) have
 three-arm and integrated evidence. All arguments are borrowed or passed
 by value, with no persistent storage. K returns all coordinates and flags.
-Unported Rust still owns frame orchestration, vertical finalization and
-overflow. The adapter reads and writes fields and converts discriminants.
+Rust still owns frame orchestration. K now finalizes vertical placement
+and rebuilds overflow from borrowed fragment rows. The adapter reads and writes fields and converts discriminants.
 
 Run ./check.sh here to reharvest the block suite and the extra seeded
 boundary driver. Run ../check.sh to exercise the native integration too.
@@ -55,5 +55,20 @@ metadata and borrowed style bytes. The Wasm driver checks each credential
 and the entire live state before and after a capacity refusal. The native
 private test interleaves opposite traversals and retries a short loan.
 
-The 1,806 lines of harness code and 231 adapter lines in oracle are excluded
-from the port. The remaining geometry and logical bodies are in progress.
+## Vertical flow
+
+The K placement pass maps direct static positions and child offsets, then
+forwards descendants in list order with their true physical parent offsets.
+The host loans immutable node and style fields. It retains unchanged static
+alignment fields and applies the resulting point and containing-block
+updates. K sizes the output before publication. A separate pass computes
+scroll reachability and overflow using the API graph and scroll services.
+The layouts are documented in [vertical.lsrk](vertical.lsrk).
+
+The unchanged block and parity tests made no vertical calls here. A separate
+seeded driver runs 500 placement and 504 overflow cases on stock Rust and
+through the native adapter. Compare the extra trace by its own digest.
+Two Wasm runs check truncation, short capacity and exact capacity as well.
+
+The 2,146 lines of harness code and 340 adapter lines in oracle are excluded
+from the port. The remaining frame methods in geometry.rs are in progress.

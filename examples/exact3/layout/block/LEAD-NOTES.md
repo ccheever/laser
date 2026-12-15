@@ -54,3 +54,10 @@ manifests that include base text use the single joined copy of snapshot
 003. Use one declaration per symbol. Run tests on the joined program
 when a single file does not import its dependencies. Compiler 378c10b8
 rejects previously unresolved calls.
+
+## Vertical placement and overflow
+
+lb_finalize_vertical_flow and lb_rebuild_vertical_overflow_and_scroll use
+read-only u32 input and an exclusive u32 output. See geometry/vertical.lsrk
+for row order and the capacity protocol. The adapter is under
+geometry/oracle/adapter/vertical.rs. Both use the published La helpers.

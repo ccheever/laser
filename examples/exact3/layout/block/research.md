@@ -279,3 +279,22 @@ median increase was 62.7%, with pairs from -25.9% to +442.9%. Rust against
 itself ranged from -39.4% to +47.5%. Peak process RSS medians were
 2,883,584 and 3,047,424 bytes respectively. These are noisy shared-machine
 measurements of a single component. The same checksum appears in every row.
+
+## Vertical finalization
+
+The dedicated Rust driver (seed 0x849ebb5f) is the vertical coverage.
+The unmodified block and parity suites made zero calls to these functions.
+There are 500 flow snapshots and 504 overflow snapshots. A mutation that
+included zero-area rectangles survived the random data. Adding one zero
+and one positive unit on each axis outside the parent rectangle caught it.
+All 20 mutations are now refused and 18 test batches passed on three arms.
+The Wasm drivers check short input, short output and exact output, with
+945/1,298 Lean sites approved for the production test link.
+
+The first comparison of native replies failed to parse a binary record.
+The runner had combined stderr counts and buffered stdout records in one
+stream. An explicit flush after each complete packet fixed the ordering.
+The 1,004 integrated replies then matched all the stock bytes. The two
+passes retain caller-owned lists, asking for output capacity before any
+placement change. The API graph, scroll and out-of-flow K services handle
+child clipping, scroll reachability and forwarding.
