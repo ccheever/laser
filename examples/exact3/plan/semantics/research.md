@@ -308,3 +308,39 @@ and ownership guarantees. Benchmark repeated and disjoint ranges,
 duplicate keys and reverse order. These are algorithm experiments.
 No language change is proposed. The brief prohibits convening the
 design panel, so Astra 6.3, Fable and Neon remain open for that review.
+
+## Integrated release cost
+
+[observed] The [paired data](integrated.csv) covers the Rust public
+calls, with either the stock implementation or the K-backed adapter.
+Both workspaces used the pinned release profile, optimization level 3,
+thin LTO, one codegen unit and abort on panic. Validation and redecode
+use sample() from the original format tests. Design changes one theme
+value from red to blue. The driver checks the round trip and the edited
+theme outside timing. Each fresh process warms up for 100 calls and
+times 2,000 more. The first three pairs are warmups. The following 15
+pairs alternate execution order. The intervals give the exclusive quartiles
+of the paired ratios.
+
+| Workload | Rust ms | K-backed ms | Median paired K/Rust | Middle half | Rust peak MiB | K-backed peak MiB |
+|---|---:|---:|---:|---:|---:|---:|
+| Validate semantics | 0.568 | 5.082 | 8.93 | 7.29–10.25 | 2.84 | 3.05 |
+| Redecode | 4.060 | 21.609 | 5.61 | 5.08–6.52 | 3.06 | 3.22 |
+| With design | 1.555 | 10.997 | 7.13 | 6.62–8.39 | 2.89 | 3.03 |
+
+[observed] Times and peaks are column medians. Peak RSS is wait4's
+whole-process maximum including startup, sample construction and
+postconditions. It cannot isolate the heap used by a single operation.
+The stock Rust arm is the shipping implementation of the same public
+operation. The adapter also pays for temporary projections, image size
+queries, owned copies and publication. This comparison does not isolate
+a K algorithm or model a persistent K owner. The standalone path
+comparison includes an equivalent Rust byte validation arm. Performance
+of equivalent pure K and Rust stores remains unresolved.
+
+[proposed] Keep Rust. Profile before changing the store. First separate
+the time spent projecting all rows for individual queries, creating
+temporary images twice for sizing and publishing the fresh carrier.
+Test a persistent owner and equivalent Rust storage on the same inputs
+before comparing integrated costs again. Do not drop admission checks
+or share mutable memory across calls to improve a measurement.
