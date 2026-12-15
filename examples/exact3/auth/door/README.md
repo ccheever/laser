@@ -7,24 +7,25 @@ controller, engine, backend and writer capabilities. They are dependencies
 of the door. This work does not replace their implementations or change
 the shipping workspace.
 
-The [audit response](AUDIT-RESPONSE.md) records the observed discrepancy,
-regression checks and remaining limits. Nine implementation rows are
-partial, including account projection. The remaining source row is a
-reexport adapter. Runtime integration is measured separately from how
-much Rust each file retains.
+The [audit response](AUDIT-RESPONSE.md) records both reviews. Account
+projection, header expansion and product launch now use K request and
+completion protocols. Six other implementation files still share state
+with Rust. The reexport layer and the original tests stay in Rust.
+Rung 3 records integration. The coordinator alone assigns rung 4.
 
 ## Interface and ownership
 
 Names below omit the K prefix `ad_`. A dash denotes a direct Rust
-loan or forwarding method without a separate K entry. The adapter lends opaque objects, fixed-size state
-arrays and byte buffers. K alone updates the reservation, attempt, flight, header
-and file continuations. Door IDs cross as two u64 words, lengths and indexes
-as u32, counts of bytes on disk as u64. A refused operation publishes only
+loan or forwarding method without a separate K entry. The adapter
+lends opaque objects, fixed-size state arrays and byte buffers. K
+updates the reservation, attempt, flight, header and file continuations.
+Door IDs cross as two u64 words. Slice lengths are u32. Absolute
+header offsets, list positions and file byte counts are u64. A refused operation publishes only
 its refusal. Unpublished output is discarded on a trap.
 
 | Rust public item | K counterpart | State and remaining host work |
 |---|---|---|
-| state_name, account_value, outcome_value | state_name, record | K writes the ordered Value or first field error. Rust lends plan fields and converts the resulting wire value. Four OnceLock loans give the Rust label its static lifetime. |
+| state_name, account_value, outcome_value | state_name, project, selection | K selects ordered fields, typed values, visibility and errors. Rust lends the plan, invokes Value constructors and supplies static label storage. |
 | AccountEngine, Opener, Directories | opener, startup | Rust retains the engine, factory closures and typed directory. |
 | DoorConfig (auth, envelope, read, base, grants, url, silent) | — | Rust owns the configuration and decoder. |
 | DoorCapability (door_id, generation, login, engine, credentialed) | live, scan | Rust stores the engine handle and stamped identity. K checks all identity words. Clones share an atomic resend state. |
@@ -40,9 +41,9 @@ its refusal. Unpublished output is discarded on a trap.
 | Fenced::new, Door, AsyncClose | guard | Rust retains the writer and forwards post, close, pumped, detach_on_drop, worker_ended and begin_close. |
 | FencedDirectory::new, StoreDirectory | guard, fence, publish | K checks before open, open_next, open_next_when and destroy. Rust wraps and closes handles. |
 | FencedStore, Store | guard, fence, publish | Rust holds the lease on commit and forwards opened_durable, get, get_many, range, maintain and space. |
-| fill | next_header, literal, capacity, fill, header_error | K drives list order, growth, grant and read requests and aborts on first refusal. Rust supplies memory, invokes closures and converts typed responses. |
-| Product (session, viewport, platform, draw, row_pairs), opener | opener | K orders platform creation, opening and row-pair configuration. Rust retains factories and creates the engine and live draw closure. |
-| AccountDoor::launch, launch_in | startup, opener | Rust supplies the selected opener to open or open_in. |
+| fill | next_header, literal, expand, append, reason | K owns list order, window progress, growth, callbacks, diagnostics and publication. Rust lends windows and strings and invokes the providers. |
+| Product (session, viewport, platform, draw, row_pairs), opener | opener, product | K captures session, epoch, viewport bits and row-pair support and orders live draws, factory invocation, open and configuration. Rust holds opaque callbacks and engine slots. |
+| AccountDoor::launch, launch_in | launch, opener | K selects the native or supplied directory operation and publishes its result once. Rust calls the requested open method. |
 | RefreshTicket, RefreshWork::ticket, refresh_with, Refreshing::result | issue, claim, finish, batch, commit | K stores one outstanding ticket. Rust retains the typed worker, completion and weak liveness handle. |
 | AccountDoor::take_refresh, refreshed, cancel, parked_visits | claim, landing, land, cancel, unpark, sweep, detach, parked, retry_step, advance_refresh | K owns ticket consumption, cancellation and retry decisions. K counts visits. Rust lends typed slots, holds Instant values and executes atomic updates. |
 | Unheld (Moved, Busy, Unreadable), Committed::holding | lease, hold | K compares observed and expected revisions. Rust acquires and releases the lease across the call. |
@@ -76,13 +77,18 @@ integration is awaiting a rerun.
 
 ### Refusals and limits
 
-The ABI checks individual slice lengths at the u32 boundary. K scans
-literal values in 1 MiB windows, so an unchanged 4 GiB value never
-needs a single ABI slice or a second buffer. A header list, value with
-handles, expansion or diagnostic may still outgrow u32. Account field
-packets, strings and encoded records have the same limit. The adapter
-can then refuse an input that Rust accepts. These limits are recorded
-in the corresponding partial rows.
+Each ABI slice fits u32. Header scanning, seal comparison and replacement
+validation borrow at most 1 MiB at a time. K stores absolute positions
+and growth requests in a ten-word frame. Literal headers reuse the
+input. A draft is published only after the final checked append.
+Diagnostics use separate loans for the name, header and provider error.
+
+The account cursor requests a name at a time. Ten bytes distinguish
+all known fields, whose longest name has nine bytes. Unknown fields
+borrow the entire name for the diagnostic. A selected subject, code,
+message or error is a typed slot, with no packed length. The portable
+replay alone retains the packed account format. Source and grant
+packets in the partial door and work modules still use u32 lengths.
 
 Queue growth and header capacity accept wide counts and check them
 before narrowing. K refuses an exhausted ticket before changing state.
@@ -97,7 +103,8 @@ From this directory run `./check.sh` with the pinned `LASER`,
 `K_PIN`, `EXACT3_PIN` and `RUST_TREE` pointing to the reference root.
 If `RUST_TREE` is unset, Rust comparisons use `EXACT3_BASE`. Python 3,
 Node, Cargo, kmutate and a populated offline registry are required.
-The large comparison allocates a 4 GiB string on the 64-bit host. Run modes
+The large comparisons need a 64-bit host with room for both a 4 GiB
+input and its growing output, plus allocator and tool overhead. Run modes
 sequentially. The driver rebuilds a disposable overlay and writes logs
 under `$CARGO_TARGET_DIR/auth_door`. If the environment does not supply
 a target, it prints the temporary output path it created.
@@ -117,7 +124,8 @@ files in this checkout match base 006.
   runs Laser's three test builds and fixed mutations, runs wasm32, checks
   ten million generated comparisons and runs both unmodified test suites
   plus the vectors through the linked overlay. It includes the 4 GiB
-  literal, full 16 MiB packets and four counter profiles. Each fixed
+  literal and account subject, 2 and 4 GiB handle expansions, full 16 MiB
+  packets and four counter profiles. Each fixed
   fault must produce failing tests. The trace tables record
   completed K calls by test thread. A dash means none was recorded.
   A second pass returns an injected error before each door entry once.
@@ -129,11 +137,11 @@ files in this checkout match base 006.
 - `./check.sh bench` prints alternating optimized state_name samples and
   combined process peak memory. See [research](research.md) for limitations.
 
-The 1,118 local implementation lines exclude all vendor and scaffolding
-files. The local adapter has 2,283 lines, including 557 Python lines with
-inline Rust and 1,726 Rust lines including three fragments. The unchanged
+The 1,189 local implementation lines exclude all vendor and scaffolding
+files. The local adapter has 2,363 lines, including 557 Python lines with
+inline Rust and 1,806 Rust lines including three fragments. The unchanged
 origin-start adapter adds 1,096 Rust lines. The oracle and drivers have
-2,551 lines, including 607 Python, 1,040 Rust, 892 private K and 12 JavaScript,
+3,037 lines, including 627 Python, 1,160 Rust, 1,238 private K and 12 JavaScript,
 plus a four-line shell launcher. Counts exclude tables, generated bindings,
 negative probes and the original Rust source. The adapter installs its
 changes in a disposable copy. Original tests and test support remain intact.

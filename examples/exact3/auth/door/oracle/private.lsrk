@@ -1,3 +1,106 @@
+// Fixed-buffer interface for the original callback and growth vectors.
+// Drive the native K continuation with three-byte loans to split seals,
+// names and replacement strings. Only the portable harness packs output.
+fn ad_header_error(code: u32, header, name, why: Slice[u8], edit job: Slice[u32], edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if as_u64(dst.len)<as_u64(header.len)+as_u64(name.len)+as_u64(why.len)+128: return 4
+	var frame: FixedArray[u64, 10]=fixed_new()
+	var text: FixedArray[u8, 64]=fixed_new()
+	frame[6]=as_u64(code)
+	var n: u32=0
+	for i in 0..<12:
+		let op=ad_reason(edit job: frame.as_mut_slice(), edit text: text.as_mut_slice())
+		if op==11: n=sapi_copy(edit dst:, pos: n, src: text.as_slice().take(as_u32(frame[2])))
+		if op==12: n=sapi_copy(edit dst:, pos: n, src: name)
+		if op==13: n=sapi_copy(edit dst:, pos: n, src: header)
+		if op==14: n=sapi_copy(edit dst:, pos: n, src: why)
+		if op==15:
+			job[0]=5
+			job[2]=n
+			return 5
+	return 6
+
+fn ad_unsealed(header: Slice[u8], edit job: Slice[u32], edit dst: Slice[u8]) -> u32:
+	return ad_header_error(code: 1, header:, name: b"", why: b"", edit job:, edit dst:)
+
+fn ad_chunk(n: u32) -> u32:
+	if n>3: return 3
+	return n
+
+fn ad_replay_step(edit job: Slice[u64], value, seal, answer: Slice[u8], reply: u32) -> u32:
+	var text: FixedArray[u8, 64]=fixed_new()
+	let total=as_u64(value.len)
+	let size=as_u64(seal.len)
+	let width=as_u64(answer.len)
+	if job[0]==1 or job[0]==4:
+		let rest=value.tail(as_u32(job[1]))
+		let part=rest.take(ad_chunk(n: rest.len))
+		var literal: u32=0
+		if ad_literal(window: part): literal=1
+		return ad_expand(edit job:, total:, seal: size, answer: width, reply: literal, part:, peer: b"", edit text: text.as_mut_slice())
+	if job[0]==3:
+		let rest=seal.tail(as_u32(job[5]))
+		let peer=rest.take(ad_chunk(n: rest.len))
+		let part=value.tail(as_u32(job[1])).take(peer.len)
+		return ad_expand(edit job:, total:, seal: size, answer: width, reply:, part:, peer:, edit text: text.as_mut_slice())
+	if job[0]==7:
+		let rest=answer.tail(as_u32(job[5]))
+		let part=rest.take(ad_chunk(n: rest.len))
+		return ad_expand(edit job:, total:, seal: size, answer: width, reply:, part:, peer: b"", edit text: text.as_mut_slice())
+	return ad_expand(edit job:, total:, seal: size, answer: width, reply:, part: b"", peer: b"", edit text: text.as_mut_slice())
+
+fn ad_fill(header, value, seal: Slice[u8], reply: u32, answer: Slice[u8], edit job: Slice[u32], edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if job.len!=5: return 6
+	let phase=job[0]
+	if phase>2 or job[1]>value.len or job[2]>dst.len: return 6
+	if base_validate(header)!=as_u64(header.len) or base_validate(value)!=as_u64(value.len) or base_validate(seal)!=as_u64(seal.len): return 6
+	if base_validate(answer)!=as_u64(answer.len): return 6
+	var s: FixedArray[u64, 10]=fixed_new()
+	s[1]=as_u64(job[1])
+	s[2]=s[1]
+	s[9]=as_u64(job[2])
+	if phase!=0:
+		if job[3]>=job[4] or job[4]>=value.len: return 6
+		s[0]=as_u64(phase)+4
+		s[1]=as_u64(job[4])
+		s[3]=as_u64(job[3])
+		s[4]=as_u64(job[4])
+	// Between two callbacks every follow-up window consumes at least
+	// one byte. A fixed number of transitions can have no data.
+	var left=as_u64(value.len)+as_u64(answer.len)+16
+	while left>0:
+		left-=1
+		let op=ad_replay_step(edit job: s.as_mut_slice(), value:, seal:, answer:, reply:)
+		if op==2:
+			let start=as_u32(s[2])
+			let len=as_u32(s[1])-start
+			if len>dst.len-job[2]: return 4
+			job[2]=sapi_copy(edit dst:, pos: job[2], src: value.tail(start).take(len))
+		if op==5 or op==6:
+			job[3]=as_u32(s[3])
+			job[4]=as_u32(s[4])
+			job[0]=op-4
+			return op-4
+		if op==8:
+			if answer.len>dst.len-job[2]: return 4
+			job[2]=sapi_copy(edit dst:, pos: job[2], src: answer)
+			job[1]=job[4]+1
+			job[0]=0
+		if op==9 or op==16:
+			if op==16:
+				if value.len>dst.len: return 4
+				job[2]=sapi_copy(edit dst:, pos: 0, src: value)
+			job[0]=3
+			return 3
+		if op==10:
+			if s[6]==1: return ad_unsealed(header:, edit job:, edit dst:)
+			let name=value.tail(job[3]).take(job[4]-job[3])
+			if s[6]==5: return ad_header_error(code: 5, header:, name:, why: answer, edit job:, edit dst:)
+			return ad_header_error(code: as_u32(s[6]), header:, name:, why: b"", edit job:, edit dst:)
+		if op==17: return 6
+	return 6
+
 // The portable replay packs plan names and serializes selected fields.
 // Production takes typed slots directly and uses the same K selector.
 fn ad_text(text: Slice[u8], pos: u32, edit dst: Slice[u8]) -> u32:
@@ -348,7 +451,7 @@ pub fn test_ad_moving() -> bool:
 	return true
 
 pub fn test_ad_list() -> bool:
-	var cursor: FixedArray[u32, 1]=fixed_new()
+	var cursor: FixedArray[u64, 1]=fixed_new()
 	if ad_next_header(edit index: cursor.as_mut_slice(), count: 0, completed: 0)!=0: return false
 	if ad_next_header(edit index: cursor.as_mut_slice(), count: 2, completed: 0)!=1: return false
 	if ad_next_header(edit index: cursor.as_mut_slice(), count: 2, completed: 3)!=1 or cursor[0]!=1: return false
@@ -496,20 +599,22 @@ pub fn test_ad_variable_needles() -> bool:
 
 pub fn test_ad_open_slot() -> bool:
 	var short: FixedArray[u64, 2]=fixed_new()
-	if ad_opener(edit job: short.as_mut_slice(), session: 0, epoch: 0, opened: false, pairs: false)!=6: return false
+	if ad_opener(edit job: short.as_mut_slice(), session: 0, epoch: 0, width: 0, height: 0, font: 0, opened: false, pairs: false)!=6: return false
 	for variant in 0..<3:
-		var job: FixedArray[u64, 3]=fixed_new()
-		if ad_opener(edit job: job.as_mut_slice(), session: 9, epoch: 7, opened: false, pairs: false)!=5: return false
-		if ad_opener(edit job: job.as_mut_slice(), session: 0, epoch: 0, opened: false, pairs: false)!=1: return false
-		if ad_opener(edit job: job.as_mut_slice(), session: 0, epoch: 0, opened: false, pairs: false)!=2: return false
+		var job: FixedArray[u64, 7]=fixed_new()
+		if ad_opener(edit job: job.as_mut_slice(), session: 9, epoch: 7, width: 2147483648, height: 2139095040, font: 2143289345, opened: false, pairs: variant==2)!=5: return false
+		if ad_opener(edit job: job.as_mut_slice(), session: 0, epoch: 0, width: 0, height: 0, font: 0, opened: false, pairs: false)!=1: return false
+		if ad_opener(edit job: job.as_mut_slice(), session: 0, epoch: 0, width: 0, height: 0, font: 0, opened: false, pairs: false)!=2: return false
 		if job[1]!=9 or job[2]!=7: return false
-		let action=ad_opener(edit job: job.as_mut_slice(), session: 0, epoch: 0, opened: variant!=0, pairs: variant==2)
+		if job[3]!=2147483648 or job[4]!=2139095040 or job[5]!=2143289345: return false
+		if (job[6]==1)!=(variant==2): return false
+		let action=ad_opener(edit job: job.as_mut_slice(), session: 0, epoch: 0, width: 0, height: 0, font: 0, opened: variant!=0, pairs: variant==2)
 		if variant==0 and action!=4: return false
 		if variant==1 and action!=0: return false
 		if variant==2:
 			if action!=3: return false
-			if ad_opener(edit job: job.as_mut_slice(), session: 0, epoch: 0, opened: true, pairs: true)!=0: return false
-		if job[0]!=6 or ad_opener(edit job: job.as_mut_slice(), session: 0, epoch: 0, opened: true, pairs: true)!=6: return false
+			if ad_opener(edit job: job.as_mut_slice(), session: 0, epoch: 0, width: 0, height: 0, font: 0, opened: true, pairs: true)!=0: return false
+		if job[0]!=6 or ad_opener(edit job: job.as_mut_slice(), session: 0, epoch: 0, width: 0, height: 0, font: 0, opened: true, pairs: true)!=6: return false
 	return true
 
 pub fn test_ad_pending_owner() -> bool:
@@ -827,7 +932,7 @@ pub fn test_ad_wide_loans() -> bool:
 	if ad_capacity(current: 4294967294, minimum: 0)!=4294967295: return false
 	if ad_capacity(current: 4294967295, minimum: 0)!=0: return false
 	if ad_capacity(current: 4294967296, minimum: 0)!=0: return false
-	var index: FixedArray[u32, 1]=fixed_new()
+	var index: FixedArray[u64, 1]=fixed_new()
 	index[0]=4294967294
 	if ad_next_header(edit index: index.as_mut_slice(), count: 4294967295, completed: 4)!=2 or index[0]!=4294967294: return false
 	if ad_next_header(edit index: index.as_mut_slice(), count: 4294967295, completed: 3)!=0 or index[0]!=4294967295: return false
@@ -1018,3 +1123,116 @@ pub fn test_ad_project_limits() -> bool:
 	if ad_test_project(edit j:, count: 1, field: b"", edit bytes:)!=0: return false
 	j[0]=2
 	return ad_test_project(edit j:, count: 1, field: b"", edit bytes:)==11
+
+pub fn test_ad_wide_progress() -> bool:
+	var index: FixedArray[u64, 1]=fixed_new()
+	index[0]=4294967295
+	if ad_next_header(edit index: index.as_mut_slice(), count: 4294967297, completed: 3)!=1 or index[0]!=4294967296: return false
+	if ad_next_header(edit index: index.as_mut_slice(), count: 4294967297, completed: 3)!=0: return false
+	var frame: FixedArray[u64, 10]=fixed_new()
+	var text: FixedArray[u8, 64]=fixed_new()
+	let job=frame.as_mut_slice()
+	let scratch=text.as_mut_slice()
+	let total: u64=4294967301
+	job[0]=1
+	job[1]=4294967294
+	if ad_expand(edit job:, total:, seal: 2, answer: 0, reply: 0, part: b"ab\x01", peer: b"", edit text: scratch)!=2: return false
+	if job[1]!=4294967296 or job[8]!=total or job[9]!=4294967296: return false
+	if ad_expand(edit job:, total:, seal: 2, answer: 0, reply: 0, part: b"", peer: b"", edit text: scratch)!=3: return false
+	if ad_expand(edit job:, total:, seal: 2, answer: 0, reply: 0, part: b"s", peer: b"s", edit text: scratch)!=3: return false
+	if ad_expand(edit job:, total:, seal: 2, answer: 0, reply: 0, part: b"S", peer: b"S", edit text: scratch)!=4: return false
+	if ad_expand(edit job:, total:, seal: 2, answer: 0, reply: 0, part: b"x\x01", peer: b"", edit text: scratch)!=5: return false
+	if job[3]!=4294967299 or job[4]!=4294967300: return false
+	if ad_expand(edit job:, total:, seal: 2, answer: 0, reply: 1, part: b"", peer: b"", edit text: scratch)!=6: return false
+	if ad_expand(edit job:, total:, seal: 2, answer: 4294967297, reply: 1, part: b"", peer: b"", edit text: scratch)!=7: return false
+	job[5]=4294967295
+	if ad_expand(edit job:, total:, seal: 2, answer: 4294967297, reply: 0, part: b"z", peer: b"", edit text: scratch)!=7: return false
+	if ad_expand(edit job:, total:, seal: 2, answer: 4294967297, reply: 0, part: b"z", peer: b"", edit text: scratch)!=8: return false
+	if job[9]!=8589934593 or job[8]<job[9]: return false
+	if ad_expand(edit job:, total:, seal: 2, answer: 0, reply: 0, part: b"", peer: b"", edit text: scratch)!=1: return false
+	if ad_expand(edit job:, total:, seal: 2, answer: 0, reply: 1, part: b"", peer: b"", edit text: scratch)!=2: return false
+	return ad_expand(edit job:, total:, seal: 2, answer: 0, reply: 0, part: b"", peer: b"", edit text: scratch)==9
+
+pub fn test_ad_append_boundaries() -> bool:
+	var s: FixedArray[u64, 10]=fixed_new()
+	let j=s.as_mut_slice()
+	if ad_append(edit job: j, op: 2, size: 16, initial: 1)!=2 or j[8]!=16: return false
+	if ad_append(edit job: j, op: 8, size: 1, initial: 1)!=8 or j[8]!=32: return false
+	if ad_append(edit job: j, op: 2, size: 99, initial: 1)!=2 or j[8]!=116: return false
+	j[8]=4294967295
+	j[9]=4294967295
+	if ad_append(edit job: j, op: 8, size: 1, initial: 1)!=8 or j[8]!=8589934590: return false
+	j[8]=9223372036854775806
+	j[9]=9223372036854775806
+	if ad_append(edit job: j, op: 2, size: 1, initial: 1)!=2 or j[8]!=9223372036854775807: return false
+	if ad_append(edit job: j, op: 2, size: 1, initial: 1)!=17: return false
+	return ad_append(edit job: j, op: 2, size: 9223372036854775808, initial: 1)==17
+
+pub fn test_ad_expand_invalid() -> bool:
+	var short: FixedArray[u64, 9]=fixed_new()
+	var s: FixedArray[u64, 10]=fixed_new()
+	var text: FixedArray[u8, 64]=fixed_new()
+	let j=s.as_mut_slice()
+	let scratch=text.as_mut_slice()
+	if ad_expand(edit job: short.as_mut_slice(), total: 1, seal: 0, answer: 0, reply: 0, part: b"", peer: b"", edit text: scratch)!=17: return false
+	j[1]=2
+	if ad_expand(edit job: j, total: 1, seal: 0, answer: 0, reply: 0, part: b"", peer: b"", edit text: scratch)!=17: return false
+	j[1]=0
+	j[0]=1
+	if ad_expand(edit job: j, total: 1, seal: 0, answer: 0, reply: 0, part: b"xy", peer: b"", edit text: scratch)!=17: return false
+	if ad_expand(edit job: j, total: 1, seal: 0, answer: 0, reply: 1, part: b"", peer: b"", edit text: scratch)!=17: return false
+	if ad_expand(edit job: j, total: 1, seal: 0, answer: 0, reply: 2, part: b"x", peer: b"", edit text: scratch)!=17: return false
+	if ad_expand(edit job: j, total: 1, seal: 0, answer: 0, reply: 0, part: b"x", peer: b"", edit text: scratch)!=17: return false
+	j[0]=2
+	if ad_expand(edit job: j, total: 2, seal: 2, answer: 0, reply: 0, part: b"", peer: b"", edit text: scratch)!=10: return false
+	if j[6]!=1: return false
+	j[0]=3
+	if ad_expand(edit job: j, total: 2, seal: 1, answer: 0, reply: 0, part: b"", peer: b"", edit text: scratch)!=17: return false
+	if ad_expand(edit job: j, total: 2, seal: 1, answer: 0, reply: 0, part: b"s", peer: b"", edit text: scratch)!=17: return false
+	if ad_expand(edit job: j, total: 2, seal: 1, answer: 0, reply: 0, part: b"ss", peer: b"ss", edit text: scratch)!=17: return false
+	j[0]=7
+	if ad_expand(edit job: j, total: 2, seal: 1, answer: 1, reply: 0, part: b"", peer: b"", edit text: scratch)!=17: return false
+	if ad_expand(edit job: j, total: 2, seal: 1, answer: 1, reply: 0, part: b"ab", peer: b"", edit text: scratch)!=17: return false
+	j[0]=8
+	j[4]=2
+	if ad_expand(edit job: j, total: 2, seal: 1, answer: 1, reply: 0, part: b"", peer: b"", edit text: scratch)!=17: return false
+	j[0]=9
+	return ad_expand(edit job: j, total: 2, seal: 1, answer: 1, reply: 0, part: b"", peer: b"", edit text: scratch)==17
+
+pub fn test_ad_expand_controls() -> bool:
+	var frame: FixedArray[u64, 10]=fixed_new()
+	var text: FixedArray[u8, 64]=fixed_new()
+	let job=frame.as_mut_slice()
+	let scratch=text.as_mut_slice()
+	if ad_reason(edit job:, edit text: scratch)!=17: return false
+	job[6]=6
+	if ad_reason(edit job:, edit text: scratch)!=17: return false
+	job[6]=5
+	job[7]=11
+	if ad_reason(edit job:, edit text: scratch)!=17: return false
+	job[7]=10
+	if ad_reason(edit job:, edit text: scratch)!=15: return false
+	job[0]=3
+	job[5]=2
+	if ad_expand(edit job:, total: 4, seal: 2, answer: 0, reply: 0, part: b"s", peer: b"s", edit text: scratch)!=17: return false
+	job[5]=1
+	if ad_expand(edit job:, total: 4, seal: 2, answer: 0, reply: 0, part: b"s", peer: b"s", edit text: scratch)!=4: return false
+	job[8]=16
+	job[9]=16
+	if ad_append(edit job:, op: 2, size: 16, initial: 1)!=2 or job[8]!=32: return false
+	return ad_append(edit job:, op: 2, size: 33, initial: 1)==2 and job[8]==65
+
+pub fn test_ad_launch_routes() -> bool:
+	var short: FixedArray[u32, 1]=fixed_new()
+	var s: FixedArray[u32, 2]=fixed_new()
+	let j=s.as_mut_slice()
+	if ad_launch(edit job: short.as_mut_slice(), native: true, supplied: false, success: true)!=0: return false
+	if ad_launch(edit job: j, native: false, supplied: false, success: true)!=0: return false
+	if ad_launch(edit job: j, native: true, supplied: true, success: false)!=0: return false
+	if ad_launch(edit job: j, native: false, supplied: true, success: false)!=1: return false
+	if ad_launch(edit job: j, native: true, supplied: false, success: false)!=3: return false
+	if ad_launch(edit job: j, native: false, supplied: false, success: true)!=4: return false
+	if ad_launch(edit job: j, native: false, supplied: false, success: true)!=0: return false
+	j[0]=1
+	j[1]=1
+	return ad_launch(edit job: j, native: false, supplied: true, success: false)==0
